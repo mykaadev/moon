@@ -14,6 +14,9 @@ class FAreas final
 public: // Functions
     FAreas() = delete;
 
+    /** Registers the areas overlay in Categories */
+    static void RegisterCategory(class MDebugCategories& Categories);
+
     /** The active Hole areas among Terrain's own children, as capsules on the X and Y axes of Terrain */
     [[nodiscard]] static TArray<FAreaCapsule> GatherHoles(MEntity Terrain);
 
@@ -31,6 +34,15 @@ public: // Functions
 
     /** The closed outline of Area grown by Grow centimeters, as points no more than Spacing apart, going around once; the first point is not repeated */
     [[nodiscard]] static TArray<FVector2> GetOutline(const FAreaCapsule& Area, float Grow, float Spacing);
+
+public: // Variables
+    /** The overlay that outlines the areas: Clear areas with their falloff, and holes */
+    static constexpr FStringView Category = "areas";
+
+    /** The colors of the areas overlay: a Clear area's edge, where its falloff ends, and a hole's edge */
+    static constexpr FColor ClearColor = FColor::FromHex(0xE6B061);
+    static constexpr FColor FalloffColor = FColor::FromHex(0x8A7047);
+    static constexpr FColor HoleColor = FColor::FromHex(0xEE5A5A);
 
 private:
     /** Area of Entity as a capsule in the space of the world transform Space */

@@ -55,9 +55,9 @@ public: // Functions
     static void ShowColliders(MDebugDraw& Debug, bool bShown)
     {
         MDebugCategories Categories;
-        FPhysics3DDebug::RegisterCategories(Categories);
+        Categories.RegisterPhysics();
         Debug.AddCategories(Categories);
-        Debug.SetShown(FPhysics3DDebug::Colliders, bShown);
+        Debug.SetShown(MDebugCategories::Colliders, bShown);
     }
 };
 
@@ -157,7 +157,7 @@ TEST_CASE("The Asset Viewer draws the art's collision pieces at their nodes, els
 {
     MDebugDraw Debug;
     FAssetViewerTest::ShowColliders(Debug, true);
-    const FColor Colliders = Debug.FindCategory(FPhysics3DDebug::Colliders)->Color;
+    const FColor Colliders = Debug.FindCategory(MDebugCategories::Colliders)->Color;
 
     // A piece of one triangle under the node 50 cm up: its three edges, raised with the node, in the category's color
     FMeshData Mesh = FAssetViewerTest::MakeTriangle();
@@ -210,7 +210,7 @@ TEST_CASE("The Asset Viewer decides pieces for the body and each part on its own
 {
     MDebugDraw Debug;
     FAssetViewerTest::ShowColliders(Debug, true);
-    const FColor Colliders = Debug.FindCategory(FPhysics3DDebug::Colliders)->Color;
+    const FColor Colliders = Debug.FindCategory(MDebugCategories::Colliders)->Color;
 
     // A part on the node 50 cm up with one triangle of its own, and the only piece under the part
     FMeshData Mesh = FAssetViewerTest::MakeTriangle();

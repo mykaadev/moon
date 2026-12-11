@@ -230,9 +230,9 @@ void SViewportPanel::DrawModeBar()
     int32 Mode = -1;
     for (const FDebugCategory* const Category : Modes)
     {
-        Mode = Category->Name.Equals(ModeOn, ECaseSensitivity::Insensitive) ? Labels.Num() : Mode;
+        Mode = Category->Name == FName::FromRuntime(ModeOn) ? Labels.Num() : Mode;
         Labels.Add(Category->Label);
-        Tips.Add(FString::Format("show {}", Category->Name));
+        Tips.Add(FString::Format("show {}", Category->Name.GetText()));
     }
     TArray<FStringView> TipViews;
     for (const FString& Tip : Tips)
@@ -247,7 +247,7 @@ void SViewportPanel::DrawModeBar()
     SUI::AlignRight(SUI::GetSegmentedWidth(Labels) + SUI::GetButtonWidth(ShowLabel) + LayoutWidth + SUI::GetItemSpacing().X * 2.0f);
     if (SUI::Segmented("Viewport.Mode", Labels, Mode, TipViews) && Modes.IsValidIndex(Mode))
     {
-        FViewportMenus::SetMode(Editor, Modes[Mode]->Name);
+        FViewportMenus::SetMode(Editor, Modes[Mode]->Name.GetText());
     }
     SUI::SameLine();
     if (SUI::Button(ShowLabel, EUIButton::Ghost))

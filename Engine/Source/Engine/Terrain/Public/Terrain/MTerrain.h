@@ -30,9 +30,6 @@ public: // Functions
     /** Registers the subsystem that worlds with a terrain make, in games and editors */
     static void RegisterSubsystem(class MComponentRegistry& Types);
 
-    /** Registers the areas overlay in Categories */
-    static void RegisterCategories(class MDebugCategories& Categories);
-
     /** A subsystem that builds on InJobs, or at once when null, and keeps the data it makes in InLoader */
     explicit MTerrain(class MJobSystem* InJobs = nullptr, class MAssetLoader* InLoader = nullptr);
 
@@ -59,9 +56,6 @@ public: // Functions
 public: // Variables
     /** The Key of a terrain's generated child that collides; its chunks' Keys are their numbers, row after row */
     static constexpr uint64 ColliderKey = ~uint64{0};
-
-    /** The overlay that outlines the areas: Clear areas with their falloff, and holes */
-    static constexpr FStringView AreasCategory = "areas";
 
 private: // Types
     /** What the workers build for one terrain, and when they finished */

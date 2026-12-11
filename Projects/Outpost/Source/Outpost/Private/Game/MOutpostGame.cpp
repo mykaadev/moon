@@ -255,7 +255,7 @@ void MOutpostGame::RegisterDebugTools(MApplication& Application)
     if (MDebugDraw* const Debug = GameWorld->GetSubsystem<MDebugDraw>())
     {
         Debug->AddCategory({
-            .Name = FString(RouteCategory),
+            .Name = FName::FromRuntime(RouteCategory),
             .Label = "Autopilot Route",
             .Group = "Outpost",
             .Color = FColor::FromHex(0xF0AC46),

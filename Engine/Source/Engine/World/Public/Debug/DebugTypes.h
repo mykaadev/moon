@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Strings/FName.h"
 
 // One color of a view's legend and what it means, such as green for "0" stops from middle gray
 struct FDebugLegendEntry final
@@ -17,8 +18,8 @@ struct FDebugLegendEntry final
 // at a time, and choosing one switches the others off
 struct FDebugCategory final
 {
-    /** The name that the console and the setting debug.Show use, such as "colliders" or "ai.paths" */
-    FString Name;
+    /** The name that the console and the setting debug.Show use, such as "colliders" or "ai.paths"; a literal or a constant, as the name views its text */
+    FName Name;
 
     /** The name in menus, such as "Static Colliders" */
     FString Label;

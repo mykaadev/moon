@@ -4,7 +4,6 @@
 #include "Components/Data/Components.h"
 #include "Components/Library/FGeneratedChildren.h"
 #include "Components/MComponentRegistry.h"
-#include "Debug/MDebugCategories.h"
 #include "Debug/MDebugDraw.h"
 #include "Jobs/MJobSystem.h"
 #include "Misc/Library/FHash.h"
@@ -17,11 +16,6 @@
 #include "World/MWorld.h"
 
 static constexpr FLogCategory LogTerrain{"Terrain"};
-
-/** The colors of the areas overlay: a Clear area's edge, where its falloff ends, and a hole's edge */
-static constexpr FColor ClearColor = FColor::FromHex(0xE6B061);
-static constexpr FColor FalloffColor = FColor::FromHex(0x8A7047);
-static constexpr FColor HoleColor = FColor::FromHex(0xEE5A5A);
 
 /** How far apart the areas overlay's outline points are, and how far above the ground they float, in centimeters */
 static constexpr float AreaLineSpacing = 150.0f;
@@ -39,18 +33,6 @@ void MTerrain::RegisterSubsystem(MComponentRegistry& Types)
         .Group = ETickGroup::PrePhysics,
         .UsedWith = {&FReflection::GetStruct<FTerrainComponent>()},
         .bInEditor = true,
-    });
-}
-
-void MTerrain::RegisterCategories(MDebugCategories& Categories)
-{
-    Categories.Register({
-        .Name = FString(AreasCategory),
-        .Label = "Areas",
-        .Group = "Terrain",
-        .Color = ClearColor,
-        .Legend = {{.Color = ClearColor, .Label = "Clear"}, {.Color = FalloffColor, .Label = "Clear falloff"},
-            {.Color = HoleColor, .Label = "Hole"}},
     });
 }
 
@@ -117,7 +99,7 @@ bool MTerrain::IsLoading() const
 
 void MTerrain::AddDebugShapes(const MDebugDraw& Debug, TArray<FDebugShape>& Out) const
 {
-    if (!Debug.IsShown(AreasCategory))
+    if (!Debug.IsShown(FAreas::Category))
     {
         return;
     }
@@ -159,15 +141,15 @@ void MTerrain::AddDebugShapes(const MDebugDraw& Debug, TArray<FDebugShape>& Out)
             {
                 continue;
             }
-            AddOutline(Area, 0.0f, ClearColor, 2.0f);
+            AddOutline(Area, 0.0f, FAreas::ClearColor, 2.0f);
             if (Area.Falloff > 0.0f)
             {
-                AddOutline(Area, Area.Falloff, FalloffColor, 1.0f);
+                AddOutline(Area, Area.Falloff, FAreas::FalloffColor, 1.0f);
             }
         }
         for (const FAreaCapsule& Area : FAreas::GatherHoles(Made.Terrain))
         {
-            AddOutline(Area, 0.0f, HoleColor, 3.0f);
+            AddOutline(Area, 0.0f, FAreas::HoleColor, 3.0f);
         }
     }
 }

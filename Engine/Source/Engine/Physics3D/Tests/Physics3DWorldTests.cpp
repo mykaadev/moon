@@ -52,7 +52,7 @@ TEST_CASE("The physics' debug categories draw 3D lines: colliders from their com
     TUniquePtr<MWorld> World = MWorld::Create();
     MDebugDraw& Debug = World->AddSubsystem<MDebugDraw>(ETickGroup::PrePhysics);
     MDebugCategories Categories;
-    FPhysics3DDebug::RegisterCategories(Categories);
+    Categories.RegisterPhysics();
     Debug.AddCategories(Categories);
     World->AddSubsystem<MPhysics3D>(ETickGroup::Physics);
     const MEntity Wall = World->CreateEntity("Wall");
@@ -66,10 +66,10 @@ TEST_CASE("The physics' debug categories draw 3D lines: colliders from their com
     FPhysics3DDebug::AddColliderShapes(Debug, *World, 1.0f, Shapes);
     CHECK(Shapes.IsEmpty());
 
-    Debug.SetShown(FPhysics3DDebug::Colliders, true);
+    Debug.SetShown(MDebugCategories::Colliders, true);
     FPhysics3DDebug::AddColliderShapes(Debug, *World, 1.0f, Shapes);
     CHECK(Shapes.Num() == 12);
-    Debug.SetShown(FPhysics3DDebug::Triggers, true);
+    Debug.SetShown(MDebugCategories::Triggers, true);
     Shapes.Clear();
     FPhysics3DDebug::AddColliderShapes(Debug, *World, 1.0f, Shapes);
     CHECK(Shapes.Num() == 12 + 3 * 24);
@@ -83,7 +83,7 @@ TEST_CASE("The physics' debug categories draw 3D lines: colliders from their com
     Probe.Add<FTransformComponent>();
     Probe.Edit<FTransformComponent>().Local.Location = {0.0f, 1000.0f, 0.0f};
     Probe.Add<FBody3DComponent>({.Velocity = {100.0f, 0.0f, 0.0f}});
-    Debug.SetShown(FPhysics3DDebug::Velocities, true);
+    Debug.SetShown(MDebugCategories::Velocities, true);
     World->FixedUpdate(1.0f / 60.0f);
     bool bVelocity = false;
     for (const FDebugShape& Shape : Debug.GetShapes())
@@ -94,8 +94,8 @@ TEST_CASE("The physics' debug categories draw 3D lines: colliders from their com
     CHECK(bVelocity);
 
     // A collider on a layer other than Default draws in that layer's hue
-    const FColor Static = Debug.FindCategory(FPhysics3DDebug::Colliders)->Color;
-    Debug.SetShown(FPhysics3DDebug::Triggers, false);
+    const FColor Static = Debug.FindCategory(MDebugCategories::Colliders)->Color;
+    Debug.SetShown(MDebugCategories::Triggers, false);
     Wall.Edit<FCollider3DComponent>().Layer = "Vehicle";
     World->FixedUpdate(1.0f / 60.0f);
     Shapes.Clear();

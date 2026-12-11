@@ -6,6 +6,7 @@
 #include "Common/Library/FAssetPlacement.h"
 #include "Common/Library/FEntityIcons.h"
 #include "Components/Data/Components.h"
+#include "Debug/MDebugCategories.h"
 #include "Debug/MDebugDraw.h"
 #include "MEditor.h"
 #include "Menus/FEditorMenus.h"
@@ -130,7 +131,7 @@ bool FViewportMenus::SetMode(MEditor& Editor, FStringView Mode)
     {
         return false;
     }
-    Debug->SetShown(Category->Name, true);
+    Debug->SetShown(Category->Name.GetText(), true);
     return true;
 }
 
@@ -153,7 +154,7 @@ TArray<const FDebugCategory*> FViewportMenus::GetBarModes(MEditor& Editor)
 bool FViewportMenus::IsCollisionShown(MEditor& Editor)
 {
     const MDebugDraw* const Debug = Editor.GetDebugDraw();
-    return Debug != nullptr && (Debug->IsShown(FPhysics2DDebug::Colliders) || Debug->IsShown(FPhysics2DDebug::Bodies));
+    return Debug != nullptr && (Debug->IsShown(MDebugCategories::Colliders) || Debug->IsShown(MDebugCategories::Bodies));
 }
 
 void FViewportMenus::ToggleCollision(MEditor& Editor)
@@ -162,7 +163,7 @@ void FViewportMenus::ToggleCollision(MEditor& Editor)
     {
         // Still colliders, moving bodies and triggers together
         const bool bShow = !IsCollisionShown(Editor);
-        for (const FStringView Category : {FPhysics2DDebug::Colliders, FPhysics2DDebug::Bodies, FPhysics2DDebug::Triggers})
+        for (const FStringView Category : {MDebugCategories::Colliders, MDebugCategories::Bodies, MDebugCategories::Triggers})
         {
             Debug->SetShown(Category, bShow);
         }
@@ -210,10 +211,10 @@ void FViewportMenus::AddDebugItems(TArray<FMenuItem>& Items, MEditor& Editor)
             Items.Add(FMenus::Header(Group));
         }
         FMenuItem Item = Category.bMode
-            ? FMenus::Command(Editor, "view.mode", MCommandArguments().Set("mode", Category.Name), Category.Label)
-            : FMenus::Action(Category.Label, EViewportAction::ToggleDebug, false, true, Category.Name);
-        Item.bChecked = Debug->IsShown(Category.Name);
-        Item.Tooltip = FString::Format("show {}", Category.Name);
+            ? FMenus::Command(Editor, "view.mode", MCommandArguments().Set("mode", Category.Name.GetText()), Category.Label)
+            : FMenus::Action(Category.Label, EViewportAction::ToggleDebug, false, true, Category.Name.GetText());
+        Item.bChecked = Debug->IsShown(Category.Name.GetText());
+        Item.Tooltip = FString::Format("show {}", Category.Name.GetText());
         Items.Add(MoveTemp(Item));
     }
 }

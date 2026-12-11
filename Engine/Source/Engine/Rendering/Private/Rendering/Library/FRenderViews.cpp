@@ -1,5 +1,6 @@
 #include "Rendering/Library/FRenderViews.h"
 
+#include "Debug/MDebugCategories.h"
 #include "Debug/MDebugDraw.h"
 #include "Rendering/Library/FDebugShapes.h"
 #include "Rendering/MRenderer.h"
@@ -134,27 +135,27 @@ const FRenderViews::FModeView FRenderViews::Modes[] = {
         .Labels = OcclusionLabels},
 };
 
-void FRenderViews::AddViews(MDebugDraw& Debug)
+void FRenderViews::RegisterViews(MDebugCategories& Categories)
 {
     for (const FModeView& Mode : Modes)
     {
-        Debug.AddCategory({.Name = FString(Mode.Name),
+        Categories.Register({.Name = FName::FromRuntime(Mode.Name),
             .Label = FString(Mode.Label),
             .Group = FString(ModeGroup),
             .bMode = true,
             .Legend = GetLegend(Mode)});
     }
-    Debug.AddCategory({.Name = FString(ProbeCategory),
+    Categories.Register({.Name = FName::FromRuntime(ProbeCategory),
         .Label = "Brightness Probe",
         .Group = "Light",
         .Color = FColor::FromHex(0xE6D04A)});
-    Debug.AddCategory(
-        {.Name = FString(RangesCategory), .Label = "Light Ranges", .Group = "Light", .Color = RangeColor});
-    Debug.AddCategory(
-        {.Name = FString(FreezeCategory), .Label = "Frozen Culling", .Group = "Rendering", .Color = FrozenColor});
-    Debug.AddCategory(
-        {.Name = FString(VolumesCategory), .Label = "Cascade Volumes", .Group = "Rendering", .Color = CascadeRamp[0]});
-    Debug.AddCategory({.Name = FString(PartsCategory),
+    Categories.Register(
+        {.Name = FName::FromRuntime(RangesCategory), .Label = "Light Ranges", .Group = "Light", .Color = RangeColor});
+    Categories.Register(
+        {.Name = FName::FromRuntime(FreezeCategory), .Label = "Frozen Culling", .Group = "Rendering", .Color = FrozenColor});
+    Categories.Register(
+        {.Name = FName::FromRuntime(VolumesCategory), .Label = "Cascade Volumes", .Group = "Rendering", .Color = CascadeRamp[0]});
+    Categories.Register({.Name = FName::FromRuntime(PartsCategory),
         .Label = "Mesh Parts",
         .Group = "Meshes",
         .Color = PartColor,
@@ -163,7 +164,7 @@ void FRenderViews::AddViews(MDebugDraw& Debug)
             {.Color = MissingPartColor, .Label = "Not in its mesh"},
             {.Color = UndrawnPartColor, .Label = "Drawn by no entity"},
         }});
-    Debug.AddCategory({.Name = FString(TexturesCategory),
+    Categories.Register({.Name = FName::FromRuntime(TexturesCategory),
         .Label = "Resident Textures",
         .Group = "Rendering",
         .Color = FColor::FromHex(0xC2A6F4)});

@@ -1,6 +1,7 @@
 #include "Physics3D/MPhysics3D.h"
 
 #include "Assets/MAssetLoader.h"
+#include "Debug/MDebugCategories.h"
 #include "Jobs/MJobSystem.h"
 #include "Profiling/Library/FTrace.h"
 
@@ -536,7 +537,7 @@ void MPhysics3D::DrawDebug(MWorld& World)
     {
         FPhysics3DDebug::DrawContact(*Debug, Contact);
     }
-    if (Debug->IsShown(FPhysics3DDebug::Velocities))
+    if (Debug->IsShown(MDebugCategories::Velocities))
     {
         for (const FBody& Body : Bodies)
         {

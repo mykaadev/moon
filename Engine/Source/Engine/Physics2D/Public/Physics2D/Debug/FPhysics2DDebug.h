@@ -10,9 +10,6 @@ class FPhysics2DDebug final
 public: // Functions
     FPhysics2DDebug() = delete;
 
-    /** Registers the physics' categories in Categories, in the colors of the debug drawing board */
-    static void RegisterCategories(class MDebugCategories& Categories);
-
     /**
      * Adds to Out the shape of each collider of World whose category is on in Debug: static
      * colliders, moving bodies and triggers, from their components, where their transforms are
@@ -28,12 +25,4 @@ public: // Functions
     /** Draws in Debug the way a body at Location goes on Plane in a quarter of a second at Velocity */
     static void DrawVelocity(
         class MDebugDraw& Debug, const struct FScenePlane& Plane, const FVector& Location, FVector2 Velocity);
-
-public: // Variables
-    /** The categories' names, as the console's show and the setting debug.Show write them */
-    static constexpr FStringView Colliders = "colliders";
-    static constexpr FStringView Bodies = "bodies";
-    static constexpr FStringView Triggers = "triggers";
-    static constexpr FStringView Contacts = "contacts";
-    static constexpr FStringView Velocities = "velocities";
 };

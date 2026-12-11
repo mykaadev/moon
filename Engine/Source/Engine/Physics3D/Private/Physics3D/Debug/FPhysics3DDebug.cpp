@@ -32,25 +32,9 @@ static constexpr float ContactDrawTime = 0.5f;
 /** How far a hinge's axis is drawn each way from its joint, in centimeters */
 static constexpr float JointAxisLength = 40.0f;
 
-void FPhysics3DDebug::RegisterCategories(MDebugCategories& Categories)
-{
-    Categories.Register({.Name = FString(Colliders),
-        .Label = "Static Colliders",
-        .Group = "Physics",
-        .Color = FColor::FromHex(0x7DCB9A)});
-    Categories.Register(
-        {.Name = FString(Bodies), .Label = "Moving Bodies", .Group = "Physics", .Color = FColor::FromHex(0x86A9F4)});
-    Categories.Register(
-        {.Name = FString(Triggers), .Label = "Triggers", .Group = "Physics", .Color = FColor::FromHex(0xE6B061)});
-    Categories.Register(
-        {.Name = FString(Contacts), .Label = "Contacts", .Group = "Physics", .Color = FColor::FromHex(0xEE7D86)});
-    Categories.Register(
-        {.Name = FString(Velocities), .Label = "Velocities", .Group = "Physics", .Color = FColor::FromHex(0xC2A6F4)});
-}
-
 void FPhysics3DDebug::AddColliderShapes(const MDebugDraw& Debug, MWorld& World, float Alpha, TArray<FDebugShape>& Out)
 {
-    if (!Debug.IsShown(Colliders) && !Debug.IsShown(Bodies) && !Debug.IsShown(Triggers))
+    if (!Debug.IsShown(MDebugCategories::Colliders) && !Debug.IsShown(MDebugCategories::Bodies) && !Debug.IsShown(MDebugCategories::Triggers))
     {
         return;
     }
@@ -64,8 +48,8 @@ void FPhysics3DDebug::AddColliderShapes(const MDebugDraw& Debug, MWorld& World, 
     });
 
     // Each joint as a line to the body it holds on to, and a hinge's axis through it
-    const FDebugCategory* const Moving = Debug.FindCategory(Bodies);
-    if (!Debug.IsShown(Bodies) || Moving == nullptr)
+    const FDebugCategory* const Moving = Debug.FindCategory(MDebugCategories::Bodies);
+    if (!Debug.IsShown(MDebugCategories::Bodies) || Moving == nullptr)
     {
         return;
     }
@@ -87,7 +71,7 @@ void FPhysics3DDebug::AddCollider(const MDebugDraw& Debug, const MPhysics3D* Phy
     const FBody3DComponent* const Body = Entity.Find<FBody3DComponent>();
     const bool bMoving =
         Body != nullptr && Body->Type != EBody3DType::Static && Collider.Shape != ECollider3DShape::HeightField;
-    const FStringView Category = Collider.bSensor ? Triggers : (bMoving ? Bodies : Colliders);
+    const FStringView Category = Collider.bSensor ? MDebugCategories::Triggers : (bMoving ? MDebugCategories::Bodies : MDebugCategories::Colliders);
     const FDebugCategory* const Found = Debug.FindCategory(Category);
     if (!Debug.IsShown(Category) || Found == nullptr || !Entity.IsActive())
     {
@@ -354,12 +338,12 @@ void FPhysics3DDebug::DrawContact(MDebugDraw& Debug, const FContact3D& Contact)
 {
     for (const FVector Axis : {FVector::Forward(), FVector::Right(), FVector::Up()})
     {
-        Debug.Line3D(Contacts, Contact.Point - Axis * 6.0f, Contact.Point + Axis * 6.0f, ContactDrawTime);
+        Debug.Line3D(MDebugCategories::Contacts, Contact.Point - Axis * 6.0f, Contact.Point + Axis * 6.0f, ContactDrawTime);
     }
-    Debug.Line3D(Contacts, Contact.Point, Contact.Point + Contact.Normal * 30.0f, ContactDrawTime);
+    Debug.Line3D(MDebugCategories::Contacts, Contact.Point, Contact.Point + Contact.Normal * 30.0f, ContactDrawTime);
 }
 
 void FPhysics3DDebug::DrawVelocity(MDebugDraw& Debug, const FVector& Location, const FVector& Velocity)
 {
-    Debug.Line3D(Velocities, Location, Location + Velocity * 0.25f);
+    Debug.Line3D(MDebugCategories::Velocities, Location, Location + Velocity * 0.25f);
 }

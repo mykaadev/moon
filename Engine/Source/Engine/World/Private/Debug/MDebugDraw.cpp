@@ -1,7 +1,9 @@
 #include "Debug/MDebugDraw.h"
 
 #include "Components/Data/Components.h"
+#include "Components/MComponentRegistry.h"
 #include "Debug/MDebugCategories.h"
+#include "World/MSession.h"
 
 void MDebugDraw::OnFixedUpdate(MWorld&, float FixedDeltaTime)
 {
@@ -18,22 +20,42 @@ void MDebugDraw::OnFixedUpdate(MWorld&, float FixedDeltaTime)
 
 void MDebugDraw::AddCategory(const FDebugCategory& Category)
 {
-    if (FindCategory(Category.Name) != nullptr)
+    if (FindCategory(Category.Name.GetText()) != nullptr)
     {
         return;
     }
     Categories.Add(Category);
     if (Category.bMode && Mode.IsEmpty())
     {
-        Mode = Category.Name.ToLower();
+        Mode = FString(Category.Name.GetText()).ToLower();
     }
+}
+
+void MDebugDraw::Initialize(MSession& Session)
+{
+    if (const MDebugCategories* const Registered = Session.Find<MDebugCategories>())
+    {
+        AddCategories(*Registered);
+    }
+}
+
+void MDebugDraw::RegisterSubsystem(MComponentRegistry& Types)
+{
+    Types.RegisterSubsystem<MDebugDraw>({.Scope = ESubsystemScope::Session, .Group = ETickGroup::PrePhysics});
 }
 
 void MDebugDraw::AddCategories(const MDebugCategories& Registered)
 {
-    for (const FDebugCategory& Category : Registered.GetAll())
+    // The modes first, so menus list them above the drawing
+    for (const bool bModes : {true, false})
     {
-        AddCategory(Category);
+        for (const FDebugCategory& Category : Registered.GetAll())
+        {
+            if (Category.bMode == bModes)
+            {
+                AddCategory(Category);
+            }
+        }
     }
 }
 
@@ -41,7 +63,7 @@ const FDebugCategory* MDebugDraw::FindCategory(FStringView Name) const
 {
     return Categories.FindByPredicate([Name](const FDebugCategory& Category)
     {
-        return Category.Name.Equals(Name, ECaseSensitivity::Insensitive);
+        return Category.Name == FName::FromRuntime(Name);
     });
 }
 
@@ -60,7 +82,7 @@ void MDebugDraw::SetShown(FStringView Name, bool bShown)
     {
         if (bShown)
         {
-            Mode = Found->Name.ToLower();
+            Mode = FString(Found->Name.GetText()).ToLower();
         }
         else if (Mode.Equals(Name, ECaseSensitivity::Insensitive))
         {
@@ -69,7 +91,7 @@ void MDebugDraw::SetShown(FStringView Name, bool bShown)
             {
                 return Category.bMode;
             });
-            Mode = First->Name.ToLower();
+            Mode = FString(First->Name.GetText()).ToLower();
         }
         return;
     }
@@ -93,7 +115,7 @@ void MDebugDraw::SetAllShown(bool bShown)
     {
         if (!Category.bMode)
         {
-            SetShown(Category.Name, bShown);
+            SetShown(Category.Name.GetText(), bShown);
         }
     }
 }

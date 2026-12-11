@@ -1,5 +1,6 @@
 #include "Components/MComponentRegistry.h"
 #include "Debug/MDebugCategories.h"
+#include "Debug/MDebugDraw.h"
 #include "Flipbooks/MFlipbookLibrary.h"
 #include "Flipbooks/MFlipbooks.h"
 #include "Modules/MModule.h"
@@ -7,16 +8,20 @@
 #include "Prefabs/MPrefabLibrary.h"
 #include "Tweens/MTweens.h"
 
-// The worlds and scenes: the registries of component types and debug categories, the flipbook
-// component, the session's prefab and flipbook libraries, and the flipbook and tween subsystems
+// The worlds and scenes: the registries of component types and debug categories with the physics'
+// categories, the flipbook component, the session's debug drawing and its prefab and flipbook
+// libraries, and the flipbook and tween subsystems
 class MWorldModule final : public MModule
 {
 public: // Functions
     void Register(MRegistries& Registries) override
     {
         MComponentRegistry& Types = Registries.Add<MComponentRegistry>();
-        Registries.Add<MDebugCategories>();
+        Registries.Add<MDebugCategories>().RegisterPhysics();
         MFlipbooks::RegisterComponents(Types);
+#if !ENGINE_BUILD_SHIPPING
+        MDebugDraw::RegisterSubsystem(Types);
+#endif
 
         // Before each frame draws, prefabs forget their changed files first, then flipbooks
         MPrefabLibrary::RegisterSubsystem(Types);

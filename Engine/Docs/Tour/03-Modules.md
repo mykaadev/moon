@@ -72,9 +72,9 @@ These lines add the components of 3D physics. After that, scenes can load them a
 
 ## An engine module
 
-<!-- stop {"id": "mod-physics", "file": "Engine/Source/Engine/Physics3D/Private/MPhysics3DModule.cpp", "from": "class MPhysics3DModule", "to": "IMPLEMENT_MODULE", "mark": ["Register(", "RegisterCategories(", "IMPLEMENT_MODULE"], "checked": "934db3d431af"} -->
+<!-- stop {"id": "mod-physics", "file": "Engine/Source/Engine/Physics3D/Private/MPhysics3DModule.cpp", "from": "class MPhysics3DModule", "to": "IMPLEMENT_MODULE", "mark": ["Register(", "RegisterSubsystem(", "IMPLEMENT_MODULE"], "checked": "305f8c83639c"} -->
 
-An engine module has the same form as a game module. Register adds the components of 3D physics, its simulation and its debug categories.
+An engine module has the same form as a game module. Register adds the components of 3D physics and its simulation.
 
 [`Engine/Source/Engine/Physics3D/Private/MPhysics3DModule.cpp`](../../Source/Engine/Physics3D/Private/MPhysics3DModule.cpp)
 

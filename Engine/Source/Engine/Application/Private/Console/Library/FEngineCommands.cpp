@@ -80,8 +80,8 @@ void FEngineCommands::Show(MApplication& Application, MConsole& Console, TArrayV
         const FStringView Mode = Debug->GetMode();
         for (const FDebugCategory& Category : Debug->GetCategories())
         {
-            const bool bOn = Category.bMode ? Category.Name.Equals(Mode, ECaseSensitivity::Insensitive) : Debug->IsShown(Category.Name);
-            Console.Print(FString::Format("{} {} ({}, {}){}", bOn ? "on " : "off", Category.Name, Category.Label, Category.Group, Category.bMode ? " [mode]" : ""));
+            const bool bOn = Category.bMode ? Category.Name == FName::FromRuntime(Mode) : Debug->IsShown(Category.Name.GetText());
+            Console.Print(FString::Format("{} {} ({}, {}){}", bOn ? "on " : "off", Category.Name.GetText(), Category.Label, Category.Group, Category.bMode ? " [mode]" : ""));
         }
         return;
     }

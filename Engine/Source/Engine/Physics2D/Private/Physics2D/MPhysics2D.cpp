@@ -2,6 +2,7 @@
 
 #include "Components/Data/Components.h"
 #include "Components/MComponentRegistry.h"
+#include "Debug/MDebugCategories.h"
 #include "Debug/MDebugDraw.h"
 #include "Jobs/MJobSystem.h"
 #include "Physics2D/Debug/FPhysics2DDebug.h"
@@ -440,7 +441,7 @@ void MPhysics2D::DrawDebug(MWorld& World)
     {
         FPhysics2DDebug::DrawContact(*Debug, Plane, Contact);
     }
-    if (Debug->IsShown(FPhysics2DDebug::Velocities))
+    if (Debug->IsShown(MDebugCategories::Velocities))
     {
         for (const FBody& Body : Bodies)
         {

@@ -239,13 +239,13 @@ void MMoonMinerGame::RegisterDebugTools(MApplication& Application)
     if (MDebugDraw* const Debug = GameWorld->GetSubsystem<MDebugDraw>())
     {
         Debug->AddCategory({
-            .Name = FString(MMoonMinerLook::MiningRangeCategory),
+            .Name = FName::FromRuntime(MMoonMinerLook::MiningRangeCategory),
             .Label = "Mining Range",
             .Group = "Moon Miner",
             .Color = FColor::FromHex(0xF2A27E),
         });
         Debug->AddCategory({
-            .Name = FString(MMiningRun::DebrisHitsCategory),
+            .Name = FName::FromRuntime(MMiningRun::DebrisHitsCategory),
             .Label = "Debris Hits",
             .Group = "Moon Miner",
             .Color = FColor::FromHex(0xE06C75),

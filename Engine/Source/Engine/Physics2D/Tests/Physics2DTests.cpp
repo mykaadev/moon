@@ -387,7 +387,7 @@ TEST_CASE("The physics' debug categories draw colliders from their components: a
     TUniquePtr<MWorld> World = MWorld::Create();
     MDebugDraw& Debug = World->AddSubsystem<MDebugDraw>(ETickGroup::PrePhysics);
     MDebugCategories Categories;
-    FPhysics2DDebug::RegisterCategories(Categories);
+    Categories.RegisterPhysics();
     Debug.AddCategories(Categories);
     const MEntity Wall = World->CreateEntity("Wall");
     Wall.Add<FTransformComponent>();
@@ -399,7 +399,7 @@ TEST_CASE("The physics' debug categories draw colliders from their components: a
     TArray<FDebugShape> Shapes;
     FPhysics2DDebug::AddColliderShapes(Debug, *World, 1.0f, Shapes);
     CHECK(Shapes.IsEmpty());
-    Debug.SetShown(FPhysics2DDebug::Triggers, true);
+    Debug.SetShown(MDebugCategories::Triggers, true);
     FPhysics2DDebug::AddColliderShapes(Debug, *World, 1.0f, Shapes);
     REQUIRE(Shapes.Num() == 1);
     CHECK(Shapes[0].Kind == EDebugShape::Circle);

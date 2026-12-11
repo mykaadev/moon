@@ -1,4 +1,5 @@
 #include "Components/Data/Components.h"
+#include "Debug/MDebugCategories.h"
 #include "Debug/MDebugDraw.h"
 #include "FileSystem/Library/FFileSystem.h"
 #include "Meshes/MeshesTypes.h"
@@ -170,7 +171,9 @@ TEST_CASE("Complexity adds one step of its ramp per layer, each channel stopping
 
     TUniquePtr<MWorld> World = MWorld::Create();
     MDebugDraw& Debug = World->AddSubsystem<MDebugDraw>(ETickGroup::PrePhysics);
-    FRenderViews::AddViews(Debug);
+    MDebugCategories Views;
+    FRenderViews::RegisterViews(Views);
+    Debug.AddCategories(Views);
     const FDebugCategory* const Category = Debug.FindCategory("complexity");
     REQUIRE(Category != nullptr);
     CHECK(Category->bMode);
@@ -183,7 +186,9 @@ TEST_CASE("The mip level, shadow cascade and shadow region views have one ramp c
 {
     TUniquePtr<MWorld> World = MWorld::Create();
     MDebugDraw& Debug = World->AddSubsystem<MDebugDraw>(ETickGroup::PrePhysics);
-    FRenderViews::AddViews(Debug);
+    MDebugCategories Views;
+    FRenderViews::RegisterViews(Views);
+    Debug.AddCategories(Views);
 
     // Eight mip levels, the last standing for every smaller one, then the color of surfaces with no texture
     REQUIRE(FRenderViews::FindMode("mips") == ESceneViewMode::MipLevels);
@@ -295,7 +300,9 @@ TEST_CASE(
     const TArrayView<const FColor> Ramp = FRenderViews::GetRamp(ESceneViewMode::Moved);
     REQUIRE(Ramp.Num() == 2);
     MDebugDraw& Debug = World->AddSubsystem<MDebugDraw>(ETickGroup::PrePhysics);
-    FRenderViews::AddViews(Debug);
+    MDebugCategories Views;
+    FRenderViews::RegisterViews(Views);
+    Debug.AddCategories(Views);
     const FDebugCategory* const Category = Debug.FindCategory("moved");
     REQUIRE(Category != nullptr);
     REQUIRE(Category->Legend.Num() == 2);
@@ -308,7 +315,9 @@ TEST_CASE("Frozen culling keeps the frozen view's planes, moved with the eye and
 {
     TUniquePtr<MWorld> World = MWorld::Create();
     MDebugDraw& Debug = World->AddSubsystem<MDebugDraw>(ETickGroup::PrePhysics);
-    FRenderViews::AddViews(Debug);
+    MDebugCategories Views;
+    FRenderViews::RegisterViews(Views);
+    Debug.AddCategories(Views);
     Debug.SetShown(FRenderViews::FreezeCategory, true);
     const FVector2 Size{160.0f, 90.0f};
     FSceneView Frozen;
@@ -386,7 +395,9 @@ TEST_CASE("The frozen culling overlay is registered with the views")
 {
     TUniquePtr<MWorld> World = MWorld::Create();
     MDebugDraw& Debug = World->AddSubsystem<MDebugDraw>(ETickGroup::PrePhysics);
-    FRenderViews::AddViews(Debug);
+    MDebugCategories Views;
+    FRenderViews::RegisterViews(Views);
+    Debug.AddCategories(Views);
     const FDebugCategory* const Category = Debug.FindCategory(FRenderViews::FreezeCategory);
     REQUIRE(Category != nullptr);
     CHECK_FALSE(Category->bMode);
@@ -472,7 +483,9 @@ TEST_CASE("A frame gathers the point and spot lights of active entities, each sp
     // A filter leaves out the lights of the entities it turns down, as the editor does for hidden ones
     TArray<FRenderLight> Shown;
     FRenderFrames::AddLocalLights(*World, 1.0f, Shown, [Torch](MEntity Entity)
-        { return Entity != Torch; });
+    {
+        return Entity != Torch;
+    });
     REQUIRE(Shown.Num() == 1);
     CHECK(Shown[0].CosOuter < -1.0f);
 }
@@ -481,7 +494,9 @@ TEST_CASE("A frame draws the reach of its lights and the cascade volumes only wh
 {
     TUniquePtr<MWorld> World = MWorld::Create();
     MDebugDraw Debug;
-    FRenderViews::AddViews(Debug);
+    MDebugCategories Views;
+    FRenderViews::RegisterViews(Views);
+    Debug.AddCategories(Views);
     CHECK_FALSE(FRenderFrames::Build(*World, 1.0f, &Debug).bLightRanges);
     Debug.SetShown(FRenderViews::RangesCategory, true);
     CHECK(FRenderFrames::Build(*World, 1.0f, &Debug).bLightRanges);

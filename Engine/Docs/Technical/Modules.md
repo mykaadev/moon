@@ -171,7 +171,7 @@ void Register(MRegistries& Registries) override
 }
 ```
 
-The category is then in the debug menus and in the `show` command. If two modules register the same name, the first one stays.
+The category is then in the debug menus and in the `show` command. A name belongs to one module: a second category with the same name stops the program and names both modules. World registers the categories that the 2D and 3D physics share, such as `MDebugCategories::Colliders`.
 
 ### Subsystems
 

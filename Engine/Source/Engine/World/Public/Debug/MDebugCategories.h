@@ -2,26 +2,27 @@
 
 #include "CoreMinimal.h"
 #include "Debug/DebugTypes.h"
-#include "Modules/MRegistry.h"
+#include "Modules/TKeyedRegistry.h"
 
-// The debug categories that modules offer, which the program's debug drawing starts with. Two
-// modules may offer a category of the same name, such as the 2D and the 3D colliders: the first
-// one stays
+// The debug categories that modules offer, which the program's debug drawing starts with. A name
+// belongs to one module: a second category of the same name stops registration. The categories
+// that the 2D and the 3D physics share are registered once, here
 //
 //     void Register(MRegistries& Registries) override
 //     {
 //         Registries.Get<MDebugCategories>().Register({.Name = "ai.paths", .Label = "AI Paths", .Group = "Gameplay"});
 //     }
-class MDebugCategories final : public MRegistry
+class MDebugCategories final : public TKeyedRegistry<FDebugCategory, &FDebugCategory::Name>
 {
 public: // Functions
-    /** Adds Category, unless one with its name is there already */
-    void Register(const FDebugCategory& Category);
+    /** Registers the categories that the 2D and the 3D physics draw in, in the colors of the debug drawing board */
+    void RegisterPhysics();
 
-    /** Every category, in the order they were registered */
-    [[nodiscard]] const TArray<FDebugCategory>& GetAll() const { return Categories; }
-
-private: // Variables
-    /** Every category */
-    TArray<FDebugCategory> Categories;
+public: // Variables
+    /** The physics' category names, as the console's show and the setting debug.Show write them */
+    static constexpr FStringView Colliders = "colliders";
+    static constexpr FStringView Bodies = "bodies";
+    static constexpr FStringView Triggers = "triggers";
+    static constexpr FStringView Contacts = "contacts";
+    static constexpr FStringView Velocities = "velocities";
 };

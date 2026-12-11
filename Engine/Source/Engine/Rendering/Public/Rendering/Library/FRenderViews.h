@@ -25,8 +25,8 @@ class FRenderViews final
 public: // Functions
     FRenderViews() = delete;
 
-    /** Adds the renderer's modes and overlays to Debug, with the legends of the modes that draw a ramp of colors */
-    static void AddViews(class MDebugDraw& Debug);
+    /** Registers the renderer's modes and overlays in Categories, with the legends of the modes that draw a ramp of colors */
+    static void RegisterViews(class MDebugCategories& Categories);
 
     /**
      * While Debug shows frozen culling, View culls by what Frozen saw; the first frozen frame in World fills Frozen

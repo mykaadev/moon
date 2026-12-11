@@ -1,14 +1,21 @@
 #include "Debug/MDebugCategories.h"
 
-void MDebugCategories::Register(const FDebugCategory& Category)
+void MDebugCategories::RegisterPhysics()
 {
-    CheckRegister(FName::FromRuntime(Category.Name), nullptr, {});
-    const bool bFound = Categories.ContainsByPredicate([&Category](const FDebugCategory& Found)
-    {
-        return Found.Name.Equals(Category.Name, ECaseSensitivity::Insensitive);
-    });
-    if (!bFound)
-    {
-        Categories.Add(Category);
-    }
+    Register({.Name = FName::FromRuntime(Colliders),
+        .Label = "Static Colliders",
+        .Group = "Physics",
+        .Color = FColor::FromHex(0x7DCB9A)});
+    Register({.Name = FName::FromRuntime(Bodies),
+        .Label = "Moving Bodies",
+        .Group = "Physics",
+        .Color = FColor::FromHex(0x86A9F4)});
+    Register(
+        {.Name = FName::FromRuntime(Triggers), .Label = "Triggers", .Group = "Physics", .Color = FColor::FromHex(0xE6B061)});
+    Register(
+        {.Name = FName::FromRuntime(Contacts), .Label = "Contacts", .Group = "Physics", .Color = FColor::FromHex(0xEE7D86)});
+    Register({.Name = FName::FromRuntime(Velocities),
+        .Label = "Velocities",
+        .Group = "Physics",
+        .Color = FColor::FromHex(0xC2A6F4)});
 }

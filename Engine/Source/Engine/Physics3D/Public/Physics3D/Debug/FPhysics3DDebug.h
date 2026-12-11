@@ -12,9 +12,6 @@ class FPhysics3DDebug final
 public: // Functions
     FPhysics3DDebug() = delete;
 
-    /** Registers the physics' categories in Categories, in the colors of the debug drawing board; categories already there stay */
-    static void RegisterCategories(class MDebugCategories& Categories);
-
     /**
      * Adds to Out the lines of each 3D collider of World whose category is on in Debug: static
      * colliders, moving bodies and triggers, where their transforms are blended Alpha of the way
@@ -73,12 +70,4 @@ private: // Functions
     /** Adds a coarse grid of lines over the height field of Collider, with its scale in it, from the heights Physics holds, placed at Where's place and turn; its bounds without them */
     static void AddHeightField(const class MPhysics3D* Physics, const struct FCollider3DComponent& Collider,
         const FTransform& Where, FColor Color, TArray<FDebugShape>& Out);
-
-public: // Variables
-    /** The categories' names, as the console's show and the setting debug.Show write them */
-    static constexpr FStringView Colliders = "colliders";
-    static constexpr FStringView Bodies = "bodies";
-    static constexpr FStringView Triggers = "triggers";
-    static constexpr FStringView Contacts = "contacts";
-    static constexpr FStringView Velocities = "velocities";
 };

@@ -11,6 +11,7 @@
 #include "Common/Library/FEditorText.h"
 #include "Components/Data/Components.h"
 #include "Debug/Library/FDebugLines.h"
+#include "Debug/MDebugCategories.h"
 #include "Debug/MDebugDraw.h"
 #include "FileSystem/Library/FFileSystem.h"
 #include "FileSystem/Library/FPath.h"
@@ -228,9 +229,9 @@ TArray<FDebugShape> FAssetViewer::GetShapes(
     const FMeshData& Mesh, const MDebugDraw* Debug, bool bSockets, bool bBounds, FColor BoundsColor)
 {
     TArray<FDebugShape> Shapes;
-    if (Debug != nullptr && Debug->IsShown(FPhysics3DDebug::Colliders))
+    if (Debug != nullptr && Debug->IsShown(MDebugCategories::Colliders))
     {
-        const FDebugCategory* const Category = Debug->FindCategory(FPhysics3DDebug::Colliders);
+        const FDebugCategory* const Category = Debug->FindCategory(MDebugCategories::Colliders);
         FPhysics3DDebug::AddMeshDataCollision(Mesh, FTransform(), Category != nullptr ? Category->Color : FColor::White(), Shapes);
     }
 

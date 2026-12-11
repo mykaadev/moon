@@ -3,6 +3,7 @@
 #include "Modules/MModule.h"
 #include "Modules/MRegistries.h"
 #include "Settings/MSettings.h"
+#include "Terrain/Library/FAreas.h"
 #include "Terrain/MScatter.h"
 #include "Terrain/MTerrain.h"
 
@@ -18,7 +19,7 @@ public: // Functions
         MScatter::RegisterComponents(Types);
         MTerrain::RegisterSubsystem(Types);
         MScatter::RegisterSubsystem(Types);
-        MTerrain::RegisterCategories(Registries.Get<MDebugCategories>());
+        FAreas::RegisterCategory(Registries.Get<MDebugCategories>());
         MScatter::RegisterSettings(Registries.Get<MSettings>());
     }
 };

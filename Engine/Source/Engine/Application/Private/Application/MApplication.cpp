@@ -18,7 +18,6 @@
 #include "Modules/MModule.h"
 #include "Platform/MWindow.h"
 #include "Prefabs/MPrefabLibrary.h"
-#include "Rendering/Library/FRenderViews.h"
 #include "Rendering/MRenderAssets.h"
 #include "Rendering/MRenderer.h"
 #include "Rendering/MWorldRenderer.h"
@@ -127,13 +126,6 @@ void MApplication::StartModules()
 
 void MApplication::StartSession()
 {
-    MDebugDraw* Debug = nullptr;
-#if !ENGINE_BUILD_SHIPPING
-    Debug = &Session.AddSubsystem<MDebugDraw>(ETickGroup::PrePhysics);
-    FRenderViews::AddViews(*Debug);
-    Debug->AddCategories(Registries.Get<MDebugCategories>());
-#endif
-
     // The program's objects, which the subsystems find through the session
     Session.Seed(*Jobs);
     Session.Seed(Settings);
@@ -142,9 +134,10 @@ void MApplication::StartSession()
     Session.Seed(*Renderer);
     Session.Seed(*AssetLoader);
     Session.Seed(GetComponentTypes());
+    Session.Seed(Registries.Get<MDebugCategories>());
     Session.Start(GetComponentTypes());
     FApplicationSettings::ConnectAudio(Settings, EngineSettings, Session.Get<MAudio>());
-    if (Debug != nullptr)
+    if (MDebugDraw* const Debug = Session.Find<MDebugDraw>())
     {
         FApplicationSettings::ConnectDebugDraw(Settings, EngineSettings, *Debug);
     }

@@ -267,9 +267,9 @@ TEST_CASE("Debug drawing shows a joint's line to its other body, and a hinge's a
     TUniquePtr<MWorld> World = MWorld::Create();
     MDebugDraw& Debug = World->AddSubsystem<MDebugDraw>(ETickGroup::PrePhysics);
     MDebugCategories Categories;
-    FPhysics3DDebug::RegisterCategories(Categories);
+    Categories.RegisterPhysics();
     Debug.AddCategories(Categories);
-    Debug.SetShown(FPhysics3DDebug::Bodies, true);
+    Debug.SetShown(MDebugCategories::Bodies, true);
     const MEntity Parent = World->CreateEntity("Parent");
     Parent.Add<FTransformComponent>();
     const MEntity Door = World->CreateEntity("Door");

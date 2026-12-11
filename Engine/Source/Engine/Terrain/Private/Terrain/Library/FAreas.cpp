@@ -1,8 +1,21 @@
 #include "Terrain/Library/FAreas.h"
 
 #include "Components/Data/Components.h"
+#include "Debug/MDebugCategories.h"
 #include "Terrain/Components/TerrainComponents.h"
 #include "World/MWorld.h"
+
+void FAreas::RegisterCategory(MDebugCategories& Categories)
+{
+    Categories.Register({
+        .Name = FName::FromRuntime(Category),
+        .Label = "Areas",
+        .Group = "Terrain",
+        .Color = ClearColor,
+        .Legend = {{.Color = ClearColor, .Label = "Clear"}, {.Color = FalloffColor, .Label = "Clear falloff"},
+            {.Color = HoleColor, .Label = "Hole"}},
+    });
+}
 
 TArray<FAreaCapsule> FAreas::GatherHoles(MEntity Terrain)
 {
