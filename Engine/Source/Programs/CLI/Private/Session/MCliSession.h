@@ -24,7 +24,7 @@ public: // Functions
     MCliSession(const MCliSession&) = delete;
     MCliSession& operator=(const MCliSession&) = delete;
 
-    /** Finds the assets, makes the registries, registers the components and the commands */
+    /** Registers the modules, finds the assets, starts the session and registers the commands */
     TResult<void> Start();
 
     /** Opens Desc's startup scene, the one -Scene names (a name, path or id) or else the project's, or a new scene when

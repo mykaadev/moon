@@ -227,14 +227,17 @@ private:
     /** Constructor */
     explicit MApplication(const FApplicationDesc& InDesc);
 
+    /** Creates every module linked into the program and has each register what it adds, in dependency order; then the registries freeze */
+    void StartModules();
+
     /** Opens the window, starts the renderer and the worker threads */
     [[nodiscard]] TResult<void> StartPlatform();
 
-    /** Opens the project: its assets, the audio, the saves, the modules, the prefabs and an empty world */
+    /** Opens the project: its assets, the saves, the session and an empty world */
     [[nodiscard]] TResult<void> StartProject();
 
-    /** Creates every module linked into the program, registers their types and starts them, in dependency order, with the services the application owns */
-    void StartModules();
+    /** Seeds the session with the application's objects, then starts it: its registered subsystems initialize in order */
+    void StartSession();
 
     /** Starts the UI layer, the developer tools and the panels the command line asks for */
     [[nodiscard]] TResult<void> StartUI();

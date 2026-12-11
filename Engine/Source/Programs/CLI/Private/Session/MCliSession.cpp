@@ -18,13 +18,14 @@ MCliSession::MCliSession(FStringView InContentDirectory, FStringView InProjectFi
 
 TResult<void> MCliSession::Start()
 {
+    // The same order as a game's: the modules register, then the assets are found, then the session starts
+    Modules = MModule::CreateLinked();
+    MModule::RegisterAll(Modules, Registries);
     ENGINE_RETURN_IF_ERROR(FAssetImporter::ImportNewFiles(ContentDirectory));
     TResult<TUniquePtr<MAssetRegistry>> Registry = MAssetRegistry::Create(ContentDirectory);
     ENGINE_RETURN_IF_ERROR(Registry);
     Assets = Registry.StealValue();
     Meshes = MakeUnique<MAssetLoader>(*Assets, nullptr);
-    Modules = MModule::CreateLinked();
-    MModule::RegisterAll(Modules, Registries);
     MComponentRegistry& Types = Registries.Get<MComponentRegistry>();
     Transactions = MakeUnique<MTransactions>(*World, Types);
     Commands.SetHistory(*Transactions);

@@ -40,11 +40,11 @@ The engine reads the active contexts in order of priority, and calculates the va
 
 ## RunFixedSteps
 
-<!-- stop {"id": "fixed", "file": "Engine/Source/Engine/Application/Private/Application/MApplication.cpp", "from": "void MApplication::RunFixedSteps(", "to": null, "mark": ["TakeFixedSteps", "Client.OnFixedUpdate", "GameWorld->FixedUpdate"], "checked": "85addf8b9db1"} -->
+<!-- stop {"id": "fixed", "file": "Engine/Source/Engine/Application/Private/Application/MApplicationFrame.cpp", "from": "void MApplication::RunFixedSteps(", "to": null, "mark": ["TakeFixedSteps", "Client.OnFixedUpdate", "GameWorld->FixedUpdate"], "checked": "85addf8b9db1"} -->
 
 Physics and game rules run in steps of the same length, at any frame rate. A slow frame runs more steps, and a fast frame can run none.
 
-[`Engine/Source/Engine/Application/Private/Application/MApplication.cpp`](../../Source/Engine/Application/Private/Application/MApplication.cpp)
+[`Engine/Source/Engine/Application/Private/Application/MApplicationFrame.cpp`](../../Source/Engine/Application/Private/Application/MApplicationFrame.cpp)
 
 ## MWorld::RunStep
 
@@ -64,11 +64,11 @@ One step of the world starts the new behaviors, and then runs four groups: befor
 
 ## RenderFrame
 
-<!-- stop {"id": "render", "file": "Engine/Source/Engine/Application/Private/Application/MApplication.cpp", "from": "void MApplication::RenderFrame(", "to": null, "mark": ["PollChanges", "Desc.bDrawWorld", "DrawWorld(Client)", "Client.OnRender(*Renderer)", "RenderUI"], "checked": "66ce907fc98b"} -->
+<!-- stop {"id": "render", "file": "Engine/Source/Engine/Application/Private/Application/MApplicationFrame.cpp", "from": "void MApplication::RenderFrame(", "to": null, "mark": ["PollChanges", "Desc.bDrawWorld", "DrawWorld(Client)", "Client.OnRender(*Renderer)", "RenderUI"], "checked": "66ce907fc98b"} -->
 
 The engine finds the files that changed, runs the session subsystems that run before the picture, such as the prefab library and the render assets that forget or reload those files, draws the world, and then draws the interface on top.
 
-[`Engine/Source/Engine/Application/Private/Application/MApplication.cpp`](../../Source/Engine/Application/Private/Application/MApplication.cpp)
+[`Engine/Source/Engine/Application/Private/Application/MApplicationFrame.cpp`](../../Source/Engine/Application/Private/Application/MApplicationFrame.cpp)
 
 ## FGameDrawing::Draw
 

@@ -68,11 +68,11 @@ The editor opens the startup scene of the project. If there is none, or if it do
 
 ## UpdateFrame
 
-<!-- stop {"id": "update", "file": "Engine/Source/Engine/Application/Private/Application/MApplication.cpp", "from": "void MApplication::UpdateFrame(", "to": null, "mark": ["Client.OnUpdate", "GameWorld->Update"], "checked": "283a90067719"} -->
+<!-- stop {"id": "update", "file": "Engine/Source/Engine/Application/Private/Application/MApplicationFrame.cpp", "from": "void MApplication::UpdateFrame(", "to": null, "mark": ["Client.OnUpdate", "GameWorld->Update"], "checked": "283a90067719"} -->
 
 This function runs one time in each frame. It updates the client, then the world, then the session subsystems that run after the world, such as the sound.
 
-[`Engine/Source/Engine/Application/Private/Application/MApplication.cpp`](../../Source/Engine/Application/Private/Application/MApplication.cpp)
+[`Engine/Source/Engine/Application/Private/Application/MApplicationFrame.cpp`](../../Source/Engine/Application/Private/Application/MApplicationFrame.cpp)
 
 ## MEditor::OnUpdate
 
