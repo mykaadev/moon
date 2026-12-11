@@ -30,6 +30,11 @@ void SUI::TextMono(FStringView Text, EUITone Tone, FUISite Site)
 void SUI::TextInFont(FStringView Text, EUIFont Font, EUITone Tone, FUISite Site)
 {
     const SUIRecordScope Record("Text", Text, "Text, TextSize", Site);
+    ColoredTextInFont(Text, Font, FUIStyles::GetToneColor(GetStyle(), Tone));
+}
+
+void SUI::ColoredTextInFont(FStringView Text, EUIFont Font, FColor Color)
+{
     // On a line aligned to fields, text in another size keeps the line's middle; the next item on the line keeps the line's own
     const float LineFontSize = ImGui::GetFontSize();
     const SUIFontScope Scope(Font);
@@ -39,7 +44,7 @@ void SUI::TextInFont(FStringView Text, EUIFont Font, EUITone Tone, FUISite Site)
     {
         Window->DC.CurrLineTextBaseOffset = LineOffset + (LineFontSize - ImGui::GetFontSize()) * 0.5f;
     }
-    SUIDraw::ColoredText(Text, FUIStyles::GetToneColor(GetStyle(), Tone));
+    SUIDraw::ColoredText(Text, Color);
     if (LineOffset > 0.0f)
     {
         Window->DC.PrevLineTextBaseOffset = LineOffset;
@@ -48,15 +53,25 @@ void SUI::TextInFont(FStringView Text, EUIFont Font, EUITone Tone, FUISite Site)
 
 bool SUI::Link(FStringView Text, EUIFont Font, FUISite Site)
 {
-    const SUIRecordScope Record("Link", Text, "Text, TextSize", Site);
-    TextInFont(Text, Font);
-    if (!ImGui::IsItemHovered())
+    const SUIRecordScope Record("Link", Text, "TextCode, Text, TextSize", Site);
+    const FUIColors& Colors = GetStyle().Colors;
+
+    // The hover is known before the text is drawn, so the text brightens in the same frame
+    bool bHovered = false;
+    {
+        const SUIFontScope Scope(Font);
+        const ImVec2 Min = ImGui::GetCursorScreenPos();
+        const ImVec2 Size = ImGui::CalcTextSize(FUIImGui::Begin(Text), FUIImGui::End(Text));
+        bHovered = ImGui::IsWindowHovered() && ImGui::IsMouseHoveringRect(Min, ImVec2(Min.x + Size.x, Min.y + Size.y));
+    }
+    ColoredTextInFont(Text, Font, bHovered ? Colors.Text : Colors.TextCode);
+    if (!bHovered)
     {
         return false;
     }
     const ImVec2 Min = ImGui::GetItemRectMin();
     const ImVec2 Max = ImGui::GetItemRectMax();
-    ImGui::GetWindowDrawList()->AddLine(ImVec2(Min.x, Max.y - 1.0f), ImVec2(Max.x, Max.y - 1.0f), FUIImGui::ToU32(GetStyle().Colors.Text));
+    ImGui::GetWindowDrawList()->AddLine(ImVec2(Min.x, Max.y - 1.0f), ImVec2(Max.x, Max.y - 1.0f), FUIImGui::ToU32(Colors.Text));
     ImGui::SetMouseCursor(ImGuiMouseCursor_Hand);
     return ImGui::IsMouseClicked(ImGuiMouseButton_Left);
 }

@@ -562,6 +562,9 @@ private: // Functions
     /** Ends BeginRecordedContainer */
     static void EndRecordedContainer();
 
+    /** Draws Text in Font and Color, kept on the middle of a line aligned to fields */
+    static void ColoredTextInFont(FStringView Text, EUIFont Font, FColor Color);
+
     /** Starts drawing text in Font */
     static void PushFont(EUIFont Font);
 

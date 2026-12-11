@@ -164,8 +164,9 @@ int32 SUIInspectorPanel::DrawTree(TArrayView<const FUIWidgetRecord> Widgets, TAr
 
 void SUIInspectorPanel::DrawPickLayer(TArrayView<const FUIWidgetRecord> Widgets, TArrayView<const int32> Under)
 {
-    // Esc ends the pick and nothing else, such as a game playing in the editor
+    // Esc ends the pick and nothing else, such as a game playing in the editor; the game gets no keys while it lasts
     SUI::HoldShortcut("Esc");
+    ImGui::SetNextFrameWantCaptureKeyboard(true);
     if (SUI::IsShortcutPressed("Esc", true))
     {
         Data.bPicking = false;
