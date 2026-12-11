@@ -167,6 +167,7 @@ void FEditorScripts::Register(MEditor& Editor)
                 {.Name = "missing", .Type = "bool", .Description = "Expect no such entity or item"},
                 {.Name = "disabled", .Type = "bool", .Description = "Expect the item greyed; left out, it can be chosen"},
                 {.Name = "key", .Type = "text", .Description = "The keys the item shows, such as Ctrl S"},
+                {.Name = "index", .Type = "number", .Description = "The item's place in --menu from 0, separators and submenus counted"},
             },
         .Run = [&Editor](const MCommandArguments& Arguments) -> TResult<FCommandResult>
     {
@@ -309,9 +310,11 @@ TResult<FCommandResult> FEditorScripts::Expect(MEditor& Editor, const MCommandAr
         ENGINE_RETURN_IF_ERROR(Items);
         What = FString::Format("item '{}' in {}", *Item, *Menu);
         const FMenuItem* Found = nullptr;
-        for (const FMenuItem& Each : *Items)
+        int32 FoundIndex = 0;
+        for (int32 Index = 0; Index < Items->Num() && Found == nullptr; ++Index)
         {
-            Found = Found == nullptr && Each.Label == *Item ? &Each : Found;
+            Found = (*Items)[Index].Label == *Item ? &(*Items)[Index] : nullptr;
+            FoundIndex = Index;
         }
         bFound = Found != nullptr;
 
@@ -328,6 +331,11 @@ TResult<FCommandResult> FEditorScripts::Expect(MEditor& Editor, const MCommandAr
             if (Key != nullptr && Found->Shortcut != *Key)
             {
                 return MakeError("Expected the {} to show {}, but it shows '{}'.", What, *Key, Found->Shortcut);
+            }
+            const FString* const Place = Arguments.Find("index");
+            if (Place != nullptr && Place->ToInt32() != FoundIndex)
+            {
+                return MakeError("Expected the {} at {}, but it is at {}.", What, *Place, FoundIndex);
             }
         }
     }

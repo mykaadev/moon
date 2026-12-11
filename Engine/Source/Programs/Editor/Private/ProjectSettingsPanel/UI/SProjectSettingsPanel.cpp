@@ -18,7 +18,8 @@ SProjectSettingsPanel::SProjectSettingsPanel(MEditor& InEditor)
     RegisterPanel({
         .Id = FEditorPanels::ProjectSettings,
         .Title = "Settings",
-        .Group = FString(FEditorMenus::Editor.GetText()),
+        .Group = FUIPanelGroups::Editor,
+        .bMainSection = true,
         .bListed = false,
         .Icon = EUIIcon::Settings,
         .DefaultDock = EUIDock::Center,

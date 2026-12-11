@@ -386,7 +386,7 @@ TArray<FMenuItem> FMainWindow::BuildEntityMenu(MEditor& Editor)
 
 TArray<FMenuItem> FMainWindow::BuildWindowMenu(MEditor& Editor)
 {
-    // The listed panels by their menu order: those of the editor's own groups first, every other one under Debug
+    // The listed panels by their menu order: those of the main section first, every other one under Debug
     TArray<const FUIPanel*> Listed;
     for (const FUIPanel& Panel : Editor.GetApplication().GetUI().GetPanels().GetPanels())
     {
@@ -402,16 +402,16 @@ TArray<FMenuItem> FMainWindow::BuildWindowMenu(MEditor& Editor)
     TArray<FMenuItem> Items;
     for (const FUIPanel* Panel : Listed)
     {
-        if (IsMainGroup(Panel->Desc.Group))
+        if (Panel->Desc.bMainSection)
         {
             Items.Add(PanelItem(Editor, *Panel));
         }
     }
     Items.Add(FMenus::Separator());
-    Items.Add(FMenus::SubmenuBegin("Debug"));
+    Items.Add(FMenus::SubmenuBegin(FUIPanelGroups::Debug.GetText()));
     for (const FUIPanel* Panel : Listed)
     {
-        if (!IsMainGroup(Panel->Desc.Group))
+        if (!Panel->Desc.bMainSection)
         {
             Items.Add(PanelItem(Editor, *Panel));
         }
@@ -458,18 +458,6 @@ FMenuItem FMainWindow::PanelItem(MEditor& Editor, const FUIPanel& Panel)
         return Item;
     }
     return Action(Panel.Desc.Title, EMainWindowAction::TogglePanel, Panel.Desc.Id.GetText(), true, Panel.bOpen);
-}
-
-bool FMainWindow::IsMainGroup(FStringView Group)
-{
-    for (const FName Main : {FEditorMenus::Assets, FEditorMenus::Scene, FEditorMenus::Log, FEditorMenus::Editor})
-    {
-        if (Group == Main.GetText())
-        {
-            return true;
-        }
-    }
-    return false;
 }
 
 FMainWindowData& FMainWindow::GetData(const MEditor& Editor)

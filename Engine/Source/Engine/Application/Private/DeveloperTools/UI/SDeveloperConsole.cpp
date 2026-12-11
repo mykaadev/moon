@@ -27,7 +27,7 @@ void SDeveloperConsole::Start()
     Application.GetUI().GetPanels().Register({
         .Id = FApplicationPanels::ConsoleVariables,
         .Title = "Console Variables",
-        .Group = "Debug",
+        .Group = FUIPanelGroups::Debug,
         .MenuOrder = 30,
         .Icon = EUIIcon::Settings,
         .DefaultDock = EUIDock::Bottom,

@@ -17,7 +17,8 @@ SProblemsPanel::SProblemsPanel(MEditor& InEditor)
     RegisterPanel({
         .Id = FEditorPanels::Problems,
         .Title = "Problems",
-        .Group = FString(FEditorMenus::Scene.GetText()),
+        .Group = FUIPanelGroups::Scene,
+        .bMainSection = true,
         .MenuOrder = 50,
         .Icon = EUIIcon::TriangleAlert,
         .DefaultDock = EUIDock::Bottom,

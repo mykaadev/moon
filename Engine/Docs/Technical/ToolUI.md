@@ -169,7 +169,8 @@ Use the panels in `Engine/Source/Programs/Editor` as examples. See [Editor](Edit
 | --- | --- | --- |
 | `Id` | necessary | An `FName` that no other panel has. The saved layout uses it, so do not change it. Lookups ignore letter case |
 | `Title` | necessary | The text on the tab |
-| `Group` | `General` | The section of the **Window** menu. In the editor, `Scene`, `Assets`, `Log` and `Editor` are at the top, and all other groups are in **Window > Debug** |
+| `Group` | `General` | The section of the **Window** menu, such as `FUIPanelGroups::Debug`, or a name of your own |
+| `bMainSection` | off | The editor lists the panel at the top of its **Window** menu. All other listed panels are in **Window > Debug** |
 | `MenuOrder` | `100` | The place in the editor's **Window** menu. Lower numbers come first. Equal numbers keep the order of registration |
 | `bListed` | on | The editor's **Window** menu shows the panel. Turn it off for a panel that other places open |
 | `ToggleCommand` | none | The command that opens and closes the panel. The editor's **Window** menu shows this command and its keys |

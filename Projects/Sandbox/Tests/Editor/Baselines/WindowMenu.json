@@ -3,47 +3,52 @@
   "lines" : 
   [
     {
-      "line" : "script.expect --menu=Window --item=Content Browser --key=Ctrl Space",
+      "line" : "script.expect --menu=Window --item=Content Browser --key=Ctrl Space --index=0",
       "message" : "The item 'Content Browser' in Window is there, as expected.",
       "ok" : true
     },
     {
-      "line" : "script.expect --menu=Window --item=Outliner",
+      "line" : "script.expect --menu=Window --item=Outliner --index=1",
       "message" : "The item 'Outliner' in Window is there, as expected.",
       "ok" : true
     },
     {
-      "line" : "script.expect --menu=Window --item=Details",
+      "line" : "script.expect --menu=Window --item=Details --index=2",
       "message" : "The item 'Details' in Window is there, as expected.",
       "ok" : true
     },
     {
-      "line" : "script.expect --menu=Window --item=Output Log",
+      "line" : "script.expect --menu=Window --item=Output Log --index=3",
       "message" : "The item 'Output Log' in Window is there, as expected.",
       "ok" : true
     },
     {
-      "line" : "script.expect --menu=Window --item=Problems",
+      "line" : "script.expect --menu=Window --item=Problems --index=4",
       "message" : "The item 'Problems' in Window is there, as expected.",
       "ok" : true
     },
     {
-      "line" : "script.expect --menu=Window --item=Stats",
+      "line" : "script.expect --menu=Window --item=Debug --index=6",
+      "message" : "The item 'Debug' in Window is there, as expected.",
+      "ok" : true
+    },
+    {
+      "line" : "script.expect --menu=Window --item=Stats --index=7",
       "message" : "The item 'Stats' in Window is there, as expected.",
       "ok" : true
     },
     {
-      "line" : "script.expect --menu=Window --item=Insights",
+      "line" : "script.expect --menu=Window --item=Insights --index=8",
       "message" : "The item 'Insights' in Window is there, as expected.",
       "ok" : true
     },
     {
-      "line" : "script.expect --menu=Window --item=Console Variables",
+      "line" : "script.expect --menu=Window --item=Console Variables --index=9",
       "message" : "The item 'Console Variables' in Window is there, as expected.",
       "ok" : true
     },
     {
-      "line" : "script.expect --menu=Window --item=Input Monitor",
+      "line" : "script.expect --menu=Window --item=Input Monitor --index=10",
       "message" : "The item 'Input Monitor' in Window is there, as expected.",
       "ok" : true
     },
@@ -75,6 +80,11 @@
     {
       "line" : "script.expect --menu=Window --item=Settings --missing",
       "message" : "There is no item 'Settings' in Window, as expected.",
+      "ok" : true
+    },
+    {
+      "line" : "script.expect --menu=Window --item=Project Settings --missing",
+      "message" : "There is no item 'Project Settings' in Window, as expected.",
       "ok" : true
     }
   ],

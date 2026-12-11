@@ -15,7 +15,8 @@ SPrefabInstancesPanel::SPrefabInstancesPanel(MEditor& InEditor)
     RegisterPanel({
         .Id = FEditorPanels::PrefabInstances,
         .Title = "Instances",
-        .Group = FString(FEditorMenus::Scene.GetText()),
+        .Group = FUIPanelGroups::Scene,
+        .bMainSection = true,
         .bListed = false,
         .Icon = EUIIcon::Layers,
         .DefaultDock = EUIDock::Bottom,

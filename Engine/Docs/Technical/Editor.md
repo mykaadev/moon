@@ -302,7 +302,8 @@ If the panel needs the selection or the open scene, add it to the editor program
        RegisterPanel({
            .Id = ToolId,
            .Title = "Selection",
-           .Group = FString(FEditorMenus::Scene.GetText()),
+           .Group = FUIPanelGroups::Scene,
+           .bMainSection = true,
            .DefaultDock = EUIDock::RightBottom,
            .Draw = [this]() { Draw(); },
        });

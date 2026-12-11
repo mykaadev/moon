@@ -45,7 +45,8 @@ SAssetViewerPanel::SAssetViewerPanel(MEditor& InEditor)
     RegisterPanel({
         .Id = FEditorPanels::AssetViewer,
         .Title = "Asset Viewer",
-        .Group = FString(FEditorMenus::Assets.GetText()),
+        .Group = FUIPanelGroups::Assets,
+        .bMainSection = true,
         .bListed = false,
         .Icon = EUIIcon::Package,
         .DefaultDock = EUIDock::Center,

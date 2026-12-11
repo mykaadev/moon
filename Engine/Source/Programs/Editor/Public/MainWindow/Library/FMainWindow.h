@@ -86,9 +86,6 @@ private: // Functions
     /** The item that shows or closes Panel, checked while it is open: its toggle command when it has one */
     [[nodiscard]] static FMenuItem PanelItem(class MEditor& Editor, const struct FUIPanel& Panel);
 
-    /** True when the Window menu lists the panels of Group at its top rather than under Debug */
-    [[nodiscard]] static bool IsMainGroup(FStringView Group);
-
     /** The main window's state, held by the toolbar */
     [[nodiscard]] static struct FMainWindowData& GetData(const class MEditor& Editor);
 };

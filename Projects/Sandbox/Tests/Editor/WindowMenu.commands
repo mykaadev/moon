@@ -1,17 +1,20 @@
-# The Window menu comes from the panels' descriptions: the listed panels of the editor's groups
-# at the top, every other listed panel under Debug, and the panels that other places open left out
-script.expect --menu=Window --item=Content Browser --key=Ctrl Space
-script.expect --menu=Window --item=Outliner
-script.expect --menu=Window --item=Details
-script.expect --menu=Window --item=Output Log
-script.expect --menu=Window --item=Problems
-script.expect --menu=Window --item=Stats
-script.expect --menu=Window --item=Insights
-script.expect --menu=Window --item=Console Variables
-script.expect --menu=Window --item=Input Monitor
+# The Window menu comes from the panels' descriptions: the listed panels of the main section at
+# the top, every other listed panel under Debug, and the panels that other places open left out.
+# The indexes check the order and the section of each item, as the editor had them before
+script.expect --menu=Window --item=Content Browser --key=Ctrl Space --index=0
+script.expect --menu=Window --item=Outliner --index=1
+script.expect --menu=Window --item=Details --index=2
+script.expect --menu=Window --item=Output Log --index=3
+script.expect --menu=Window --item=Problems --index=4
+script.expect --menu=Window --item=Debug --index=6
+script.expect --menu=Window --item=Stats --index=7
+script.expect --menu=Window --item=Insights --index=8
+script.expect --menu=Window --item=Console Variables --index=9
+script.expect --menu=Window --item=Input Monitor --index=10
 script.expect --menu=Window --item=Viewport --missing
 script.expect --menu=Window --item=Scenes --missing
 script.expect --menu=Window --item=History --missing
 script.expect --menu=Window --item=Instances --missing
 script.expect --menu=Window --item=Asset Viewer --missing
 script.expect --menu=Window --item=Settings --missing
+script.expect --menu=Window --item=Project Settings --missing

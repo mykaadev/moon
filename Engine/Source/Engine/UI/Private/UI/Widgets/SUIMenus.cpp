@@ -124,7 +124,7 @@ void SUI::PanelMenuItems()
     MUIPanelRegistry& Panels = Context.GetPanels();
 
     // Groups in the order their first panel registered
-    TArray<FString> Groups;
+    TArray<FName> Groups;
     for (const FUIPanel& Panel : Panels.GetPanels())
     {
         Groups.AddUnique(Panel.Desc.Group);
@@ -135,9 +135,9 @@ void SUI::PanelMenuItems()
         return;
     }
 
-    for (const FString& Group : Groups)
+    for (const FName Group : Groups)
     {
-        SUIDraw::MenuSection(Group);
+        SUIDraw::MenuSection(Group.GetText());
         for (const FUIPanel& Panel : Panels.GetPanels())
         {
             if (Panel.Desc.Group != Group)

@@ -29,7 +29,8 @@ SContentBrowserPanel::SContentBrowserPanel(MEditor& InEditor)
     RegisterPanel({
         .Id = FEditorPanels::ContentBrowser,
         .Title = "Content Browser",
-        .Group = FString(FEditorMenus::Assets.GetText()),
+        .Group = FUIPanelGroups::Assets,
+        .bMainSection = true,
         .MenuOrder = 10,
         .ToggleCommand = "content.toggle",
         .Icon = EUIIcon::Folder,

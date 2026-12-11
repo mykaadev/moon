@@ -26,7 +26,7 @@ void SDeveloperInput::Start()
     Application.GetUI().GetPanels().Register({
         .Id = FApplicationPanels::Input,
         .Title = "Input Monitor",
-        .Group = "Debug",
+        .Group = FUIPanelGroups::Debug,
         .MenuOrder = 40,
         .Icon = EUIIcon::Play,
         .DefaultDock = EUIDock::Right,
