@@ -1,23 +1,23 @@
 #include "AssetViewerPanel/UI/SAssetViewerPanel.h"
 #include "Builds/MBuildsTool.h"
 #include "CommandPalette/UI/SCommandPalette.h"
-#include "Common/MAssetThumbnailsTool.h"
 #include "ContentBrowserPanel/UI/SContentBrowserPanel.h"
 #include "DetailsPanel/UI/SDetailsPanel.h"
 #include "EditorRegistries/MEditorTools.h"
 #include "HistoryPanel/UI/SHistoryPanel.h"
 #include "MEditor.h"
+#include "MainWindow/MMainWindowTool.h"
 #include "MainWindow/UI/SEditorStatusBar.h"
-#include "MainWindow/UI/SEditorToolbar.h"
 #include "Modules/MModule.h"
 #include "Modules/MRegistries.h"
 #include "OutlinerPanel/UI/SOutlinerPanel.h"
 #include "PrefabInstancesPanel/UI/SPrefabInstancesPanel.h"
-#include "ProblemsPanel/UI/SProblemsPanel.h"
+#include "ProblemsPanel/MProblemsTool.h"
 #include "ProjectSettingsPanel/UI/SProjectSettingsPanel.h"
-#include "SceneDialogs/UI/SSceneDialogs.h"
+#include "SceneDialogs/MSceneDialogsTool.h"
 #include "Scripts/MScriptsTool.h"
 #include "Tasks/MTasksTool.h"
+#include "Thumbnails/MAssetThumbnailsTool.h"
 #include "ViewportPanel/UI/SViewportPanel.h"
 
 // The editor shell's one module class: the hook through which the shell's own tools register their descs
@@ -31,10 +31,10 @@ public: // Functions
         // every panel that shows them, the background tasks next so the builds' task leaves them before they go, and
         // the Window menu keeps the panels' order among equal MenuOrders
         MEditorTools& Tools = Registries.Get<MEditorTools>();
-        RegisterTool<SEditorToolbar>(Tools);
+        RegisterTool<MMainWindowTool>(Tools);
         RegisterTool<SEditorStatusBar>(Tools);
         RegisterTool<SCommandPalette>(Tools);
-        RegisterTool<SSceneDialogs>(Tools);
+        RegisterTool<MSceneDialogsTool>(Tools);
         RegisterTool<MAssetThumbnailsTool>(Tools);
         RegisterTool<MTasksTool>(Tools);
         RegisterTool<MBuildsTool>(Tools);
@@ -44,7 +44,7 @@ public: // Functions
         RegisterTool<SContentBrowserPanel>(Tools);
         RegisterTool<SAssetViewerPanel>(Tools);
         RegisterTool<SHistoryPanel>(Tools);
-        RegisterTool<SProblemsPanel>(Tools);
+        RegisterTool<MProblemsTool>(Tools);
         RegisterTool<SPrefabInstancesPanel>(Tools);
         RegisterTool<SProjectSettingsPanel>(Tools);
 

@@ -5,7 +5,7 @@
 #include "Console/MConsole.h"
 #include "Documents/MEditorDocument.h"
 #include "MEditor.h"
-#include "SceneDialogs/UI/SSceneDialogs.h"
+#include "SceneDialogs/MSceneDialogsTool.h"
 #include "SceneEditing/MSceneDocument.h"
 #include "Scripts/Library/FEditorScripts.h"
 #include "UI/Widgets/SUI.h"
@@ -228,5 +228,5 @@ void FSceneDialogs::RunPending(MEditor& Editor)
 
 FSceneDialogsData& FSceneDialogs::GetData(const MEditor& Editor)
 {
-    return Editor.FindTool<SSceneDialogs>()->GetData();
+    return Editor.GetTool<MSceneDialogsTool>().Data;
 }

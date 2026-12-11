@@ -6,7 +6,6 @@
 #include "Audio/MSound.h"
 #include "Commands/MCommands.h"
 #include "Common/Library/FAssetPlacement.h"
-#include "Common/Library/FAssetThumbnails.h"
 #include "Common/Library/FEditorText.h"
 #include "FileSystem/Library/FFileSystem.h"
 #include "FileSystem/Library/FPath.h"
@@ -14,6 +13,7 @@
 #include "Platform/Library/FPlatformShell.h"
 #include "Rendering/MTexture.h"
 #include "Scenes/Library/FScene.h"
+#include "Thumbnails/Library/FAssetThumbnails.h"
 #include "Transactions/MTransactions.h"
 
 FRunResult FContentBrowserSteps::OpenAsset(MEditor& Editor, const FAssetEntry& Entry)

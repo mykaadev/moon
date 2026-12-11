@@ -34,7 +34,7 @@ MEntity MEditor::AddEntity(const FVector& Location)
 
 FVector MEditor::GetViewCenter() const
 {
-    return FindTool<SViewportPanel>()->GetViewCenter();
+    return GetTool<SViewportPanel>().GetViewCenter();
 }
 
 MEntity MEditor::GetSelection() const

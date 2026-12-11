@@ -6,11 +6,11 @@
 #include "UI/Widgets/SUICanvas.h"
 
 SSceneDialogs::SSceneDialogs(MEditor& InEditor)
-    : MEditorTool(InEditor), Editor(InEditor)
+    : Editor(InEditor)
 {
 }
 
-void SSceneDialogs::DrawOverlay()
+void SSceneDialogs::Draw()
 {
     if (const FString Dialog = FSceneDialogs::TakeDialogToOpen(Editor); !Dialog.IsEmpty())
     {

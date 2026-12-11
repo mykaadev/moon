@@ -56,6 +56,11 @@ int32 FEditorTasks::Start(FEditorTaskData& Data, FEditorTask Task)
     return Id;
 }
 
+int32 FEditorTasks::Start(MEditor& Editor, FEditorTask Task)
+{
+    return Start(GetData(Editor), MoveTemp(Task));
+}
+
 void FEditorTasks::Update(MEditor& Editor)
 {
     for (const FString& Failure : Advance(GetData(Editor)))
@@ -117,9 +122,14 @@ void FEditorTasks::Remove(FEditorTaskData& Data, int32 Id)
     });
 }
 
+void FEditorTasks::Remove(MEditor& Editor, int32 Id)
+{
+    Remove(GetData(Editor), Id);
+}
+
 FEditorTaskData& FEditorTasks::GetData(const MEditor& Editor)
 {
-    return Editor.FindTool<MTasksTool>()->GetData();
+    return Editor.GetTool<MTasksTool>().Data;
 }
 
 FString FEditorTasks::GetStepText(const FEditorTask& Task)

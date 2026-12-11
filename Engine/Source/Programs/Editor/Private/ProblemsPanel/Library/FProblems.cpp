@@ -3,7 +3,7 @@
 #include "Application/MApplication.h"
 #include "Assets/MAssetRegistry.h"
 #include "MEditor.h"
-#include "ProblemsPanel/UI/SProblemsPanel.h"
+#include "ProblemsPanel/MProblemsTool.h"
 #include "Transactions/MTransactions.h"
 
 const TArray<FSceneProblem>& FProblems::Get(MEditor& Editor)
@@ -70,5 +70,5 @@ TOptional<FString> FProblems::Fix(MEditor& Editor, int32 Index)
 
 FProblemsData& FProblems::GetData(const MEditor& Editor)
 {
-    return Editor.FindTool<SProblemsPanel>()->GetData();
+    return Editor.GetTool<MProblemsTool>().Data;
 }

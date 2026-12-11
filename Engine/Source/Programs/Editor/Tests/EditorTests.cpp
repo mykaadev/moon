@@ -85,6 +85,33 @@ TEST_CASE("A background task advances each frame, shows its steps, stops on canc
     CHECK(FEditorTasks::Describe(Data) == "No background tasks.");
 }
 
+TEST_CASE("A removed background task leaves the list without being stopped")
+{
+    FEditorTaskData Data;
+    bool bStopped = false;
+    const int32 Building = FEditorTasks::Start(Data, {.Text = "Building", .Update = [](FEditorTask&)
+    {
+        return true;
+    },
+                                                         .Cancel = [&bStopped]()
+    {
+        bStopped = true;
+    }});
+    const int32 Waiting = FEditorTasks::Start(Data, {.Text = "Waiting", .Update = [](FEditorTask&)
+    {
+        return true;
+    }});
+
+    FEditorTasks::Remove(Data, Building);
+    CHECK(!bStopped);
+    REQUIRE(Data.Tasks.Num() == 1);
+    CHECK(Data.Tasks[0].Id == Waiting);
+
+    // A number no task has changes nothing
+    FEditorTasks::Remove(Data, 99);
+    CHECK(Data.Tasks.Num() == 1);
+}
+
 TEST_CASE("A view bookmark keeps a view of one scene in one slot, and a new one replaces it")
 {
     FEditorViewPose View;

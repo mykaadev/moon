@@ -37,13 +37,13 @@ public: // Functions
     /** Sets the configuration that Build and Build & Run use, for this run and the next */
     static void SetConfiguration(class MEditor& Editor, FStringView Configuration);
 
-    /** The builds of Editor, kept by its builds tool */
-    [[nodiscard]] static FEditorBuildData& GetData(const class MEditor& Editor);
-
     /** Logs the compiler's errors and warnings among Lines of build output, keeping the first error lines in Errors */
     static void ReadLines(TArray<FString>& Errors, TArrayView<const FString> Lines);
 
 private:
+    /** The builds of Editor, kept by its builds tool */
+    [[nodiscard]] static FEditorBuildData& GetData(const class MEditor& Editor);
+
     /** Makes Started the latest build, with no errors yet, and follows it in a background task named Text */
     static void Take(class MEditor& Editor, TUniquePtr<class MProjectBuildTask> Started, FString Text);
 

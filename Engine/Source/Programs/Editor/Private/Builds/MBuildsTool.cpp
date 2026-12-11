@@ -30,7 +30,7 @@ MBuildsTool::~MBuildsTool()
     {
         Data.Task->Cancel();
     }
-    FEditorTasks::Remove(FEditorTasks::GetData(Editor), Data.TaskId);
+    FEditorTasks::Remove(Editor, Data.TaskId);
     Data.Task.Reset();
     Editor.GetApplication().Get<MSettings>().Unregister("editor.BuildConfiguration");
 }

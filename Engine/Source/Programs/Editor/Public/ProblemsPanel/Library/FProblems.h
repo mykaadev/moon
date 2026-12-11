@@ -27,7 +27,7 @@ public: // Functions
     [[nodiscard]] static TOptional<FString> Fix(class MEditor& Editor, int32 Index);
 
 private: // Functions
-    /** The problems as found last, held by the Problems panel */
+    /** The problems as found last, held by the problems tool */
     [[nodiscard]] static FProblemsData& GetData(const class MEditor& Editor);
 
 private: // Variables

@@ -11,11 +11,11 @@
 #include "UI/Widgets/SUICanvas.h"
 
 SEditorToolbar::SEditorToolbar(MEditor& InEditor)
-    : MEditorTool(InEditor), Editor(InEditor)
+    : Editor(InEditor)
 {
 }
 
-void SEditorToolbar::DrawOverlay()
+void SEditorToolbar::Draw()
 {
     if (SUI::BeginMainMenuBar())
     {
@@ -189,7 +189,7 @@ void SEditorToolbar::DrawPaletteButton(float Width)
     }
     if (Canvas.WasClicked())
     {
-        Editor.FindTool<SCommandPalette>()->Open();
+        Editor.GetTool<SCommandPalette>().Open();
     }
     SUI::Tooltip("Search or Run (Ctrl K)");
 }

@@ -1,8 +1,8 @@
 #pragma once
 
 #include "Assets/Library/FAssetTypes.h"
-#include "Common/Data/FAssetThumbnailData.h"
 #include "CoreMinimal.h"
+#include "Thumbnails/Data/FAssetThumbnailData.h"
 #include "Thumbnails/ThumbnailsTypes.h"
 
 // Pictures of what assets are: a texture itself, a flipbook's frame of now, a prefab's sprites,

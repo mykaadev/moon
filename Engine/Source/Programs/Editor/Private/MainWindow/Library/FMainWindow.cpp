@@ -14,7 +14,7 @@
 #include "FileSystem/Library/FPath.h"
 #include "HistoryPanel/Library/FHistory.h"
 #include "MEditor.h"
-#include "MainWindow/UI/SEditorToolbar.h"
+#include "MainWindow/MMainWindowTool.h"
 #include "Menus/FEditorMenus.h"
 #include "OutlinerPanel/Library/FOutliner.h"
 #include "Panels/FEditorPanels.h"
@@ -462,5 +462,5 @@ FMenuItem FMainWindow::PanelItem(MEditor& Editor, const FUIPanel& Panel)
 
 FMainWindowData& FMainWindow::GetData(const MEditor& Editor)
 {
-    return Editor.FindTool<SEditorToolbar>()->GetData();
+    return Editor.GetTool<MMainWindowTool>().Data;
 }

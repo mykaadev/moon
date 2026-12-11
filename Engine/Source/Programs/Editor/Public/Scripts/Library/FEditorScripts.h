@@ -32,9 +32,6 @@ public: // Functions
     /** True while a command file runs */
     [[nodiscard]] static bool IsRunning(const class MEditor& Editor);
 
-    /** The command file of Editor, kept by its scripts tool */
-    [[nodiscard]] static struct FEditorScriptData& GetData(const class MEditor& Editor);
-
     /** The lines of a command file's text Text, trimmed, without blank lines and lines that start with # */
     [[nodiscard]] static TArray<FString> ReadLines(FStringView Text);
 
@@ -46,6 +43,9 @@ public: // Functions
     [[nodiscard]] static FString MakeReport(const struct FEditorScriptData& Data, FStringView Error);
 
 private:
+    /** The command file of Editor, kept by its scripts tool */
+    [[nodiscard]] static struct FEditorScriptData& GetData(const class MEditor& Editor);
+
     /** Fails unless the entity or the menu item that Arguments name is there, or with --missing is not; with --moved, unless the playing entity stands elsewhere than in the scene */
     [[nodiscard]] static TResult<struct FCommandResult> Expect(class MEditor& Editor, const class MCommandArguments& Arguments);
 

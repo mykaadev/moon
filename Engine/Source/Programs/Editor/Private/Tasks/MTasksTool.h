@@ -8,6 +8,8 @@
 // the tasks each frame and stops the ones left when it goes
 class MTasksTool final : public MEditorTool
 {
+    friend class FEditorTasks;
+
 public: // Functions
     /** The tool's id */
     static constexpr FName ToolId{"Editor.Tasks"};
@@ -20,9 +22,6 @@ public: // Functions
 
     /** Advances every task by a frame */
     void Update() override;
-
-    /** The running tasks, written only by their library */
-    [[nodiscard]] FEditorTaskData& GetData() { return Data; }
 
 private: // Variables
     /** The editor */

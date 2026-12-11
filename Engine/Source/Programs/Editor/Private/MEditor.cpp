@@ -174,13 +174,15 @@ void MEditor::OnShutdown(MApplication& InApplication)
         InApplication.GetConsole().UnregisterCommand(Command);
     }
     ConsoleCommands.SetNum(0);
+
+    // The tools stop their tasks and let go of their pictures' textures before the waiting pictures are dropped
+    DestroyTools();
     InApplication.CancelPictures();
     for (const FString& Name : ShortcutSettings)
     {
         InApplication.Get<MSettings>().Unregister(Name);
     }
     ShortcutSettings.SetNum(0);
-    DestroyTools();
 
     // The commands the editor added call into it, so they go with it; the modules' commands stay
     TArray<FString> EditorCommands;
@@ -487,7 +489,7 @@ bool MEditor::HasUnsavedChanges() const
 void MEditor::OpenAddComponentMenu()
 {
     Application->GetUI().FocusPanel(FEditorPanels::Details);
-    FindTool<SDetailsPanel>()->OpenAddMenu();
+    GetTool<SDetailsPanel>().OpenAddMenu();
 }
 
 MApplication& MEditor::GetApplication() const

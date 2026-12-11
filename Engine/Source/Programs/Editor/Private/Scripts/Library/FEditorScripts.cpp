@@ -482,7 +482,7 @@ bool FEditorScripts::IsRunning(const MEditor& Editor)
 
 FEditorScriptData& FEditorScripts::GetData(const MEditor& Editor)
 {
-    return Editor.FindTool<MScriptsTool>()->GetData();
+    return Editor.GetTool<MScriptsTool>().Data;
 }
 
 TArray<FString> FEditorScripts::ReadLines(FStringView Text)

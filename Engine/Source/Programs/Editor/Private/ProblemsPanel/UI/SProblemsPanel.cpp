@@ -2,34 +2,12 @@
 
 #include "ProblemsPanel/Library/FProblems.h"
 
-#include "Commands/MCommands.h"
 #include "MEditor.h"
-#include "Menus/FEditorMenus.h"
-#include "Panels/FEditorPanels.h"
 #include "UI/Widgets/SUI.h"
 
 SProblemsPanel::SProblemsPanel(MEditor& InEditor)
-    : MEditorTool(InEditor), Editor(InEditor)
+    : Editor(InEditor)
 {
-    // Its tab counts the problems
-    RegisterPanel({
-        .Id = FEditorPanels::Problems,
-        .Title = "Problems",
-        .Group = FUIPanelGroups::Scene,
-        .bMainSection = true,
-        .MenuOrder = 50,
-        .Icon = EUIIcon::TriangleAlert,
-        .DefaultDock = EUIDock::Bottom,
-        .bOpenByDefault = true,
-        .Draw = [this]()
-    {
-        Draw();
-    },
-        .GetCount = [this]()
-    {
-        return FProblems::Count(Editor);
-    },
-    });
 }
 
 void SProblemsPanel::Draw()

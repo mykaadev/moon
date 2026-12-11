@@ -4,7 +4,6 @@
 #include "Assets/MAssetRegistry.h"
 #include "Commands/Library/FWorldCommands.h"
 #include "Commands/MCommands.h"
-#include "Common/Library/FAssetThumbnails.h"
 #include "Components/Data/Components.h"
 #include "FileSystem/Library/FPath.h"
 #include "Flipbooks/Components/FlipbookComponents.h"
@@ -16,6 +15,7 @@
 #include "Rendering/MStaticMesh.h"
 #include "Rendering/MTexture.h"
 #include "SceneEditing/MSceneDocument.h"
+#include "Thumbnails/Library/FAssetThumbnails.h"
 #include "Transactions/MScopedTransaction.h"
 #include "World/MWorld.h"
 

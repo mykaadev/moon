@@ -8,6 +8,8 @@
 // setting, and when it goes it stops the running build and removes the setting
 class MBuildsTool final : public MEditorTool
 {
+    friend class FEditorBuilds;
+
 public: // Functions
     /** The tool's id */
     static constexpr FName ToolId{"Editor.Builds"};
@@ -17,9 +19,6 @@ public: // Functions
 
     /** Stops the running build, drops its task and removes the setting */
     ~MBuildsTool() override;
-
-    /** The builds, written only by their library */
-    [[nodiscard]] FEditorBuildData& GetData() { return Data; }
 
 private: // Variables
     /** The editor */

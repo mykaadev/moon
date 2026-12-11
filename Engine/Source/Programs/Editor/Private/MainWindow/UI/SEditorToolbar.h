@@ -1,26 +1,18 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "MainWindow/Data/FMainWindowData.h"
 #include "MainWindow/MainWindowTypes.h"
-#include "Panels/MEditorTool.h"
 
-// The editor's menu bar: the crescent and the project, the menus, the play controls in the middle, the
+// Draws the editor's menu bar: the crescent and the project, the menus, the play controls in the middle, the
 // palette, Save, and Build & Run with its configuration at the end; and its dialogs
-class SEditorToolbar final : public MEditorTool
+class SEditorToolbar final
 {
 public: // Functions
-    /** The tool's id */
-    static constexpr FName ToolId{"Editor.Toolbar"};
-
     /** The menu bar of InEditor */
     explicit SEditorToolbar(class MEditor& InEditor);
 
     /** Draws the bar and its dialogs, each frame */
-    void DrawOverlay() override;
-
-    /** The main window's state, written only by its library */
-    [[nodiscard]] FMainWindowData& GetData() { return Data; }
+    void Draw();
 
 private:
     /** Draws the menus */
@@ -53,7 +45,4 @@ private:
 private: // Variables
     /** The editor */
     class MEditor& Editor;
-
-    /** The main window's state */
-    FMainWindowData Data;
 };

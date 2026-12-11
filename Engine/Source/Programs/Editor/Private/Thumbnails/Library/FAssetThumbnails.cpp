@@ -1,10 +1,9 @@
-#include "Common/Library/FAssetThumbnails.h"
+#include "Thumbnails/Library/FAssetThumbnails.h"
 
 #include "Application/MApplication.h"
 #include "Assets/MAssetRegistry.h"
 #include "Audio/MAudio.h"
 #include "Audio/MSound.h"
-#include "Common/MAssetThumbnailsTool.h"
 #include "Components/Data/Components.h"
 #include "FileSystem/FileSystemTypes.h"
 #include "FileSystem/Library/FPath.h"
@@ -15,6 +14,7 @@
 #include "Rendering/MRenderAssets.h"
 #include "Rendering/MTexture.h"
 #include "Thumbnails/Library/FAssetKinds.h"
+#include "Thumbnails/MAssetThumbnailsTool.h"
 #include "UI/Widgets/SUI.h"
 #include "World/FScenePlane.h"
 
@@ -178,5 +178,5 @@ void FAssetThumbnails::ShowPrefab(MEditor& Editor, const FAssetEntry& Entry, FAs
 
 FAssetThumbnailData& FAssetThumbnails::GetData(const MEditor& Editor)
 {
-    return Editor.FindTool<MAssetThumbnailsTool>()->GetData();
+    return Editor.GetTool<MAssetThumbnailsTool>().Data;
 }

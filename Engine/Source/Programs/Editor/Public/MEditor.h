@@ -218,11 +218,21 @@ public: // Functions
     /** The name of the project */
     [[nodiscard]] const FString& GetProjectName() const { return ProjectName; }
 
-    /** The tool ToolType, one of the registered tools, found by its ToolId; null before the tools are made or after they go */
+    /** The tool ToolType, one of the registered tools, found by its ToolId; null before the tools are made, and while
+     *  they go for the ones gone and the one going */
     template <typename ToolType>
     [[nodiscard]] ToolType* FindTool() const
     {
         return static_cast<ToolType*>(FindToolById(ToolType::ToolId));
+    }
+
+    /** The tool ToolType, which must be there: made before the caller, and not yet gone */
+    template <typename ToolType>
+    [[nodiscard]] ToolType& GetTool() const
+    {
+        ToolType* const Tool = FindTool<ToolType>();
+        ENGINE_CHECKF(Tool != nullptr, "The editor tool {} is not there", ToolType::ToolId.GetText());
+        return *Tool;
     }
 
     /** The application; valid from OnStart to OnShutdown */

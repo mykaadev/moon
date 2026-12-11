@@ -165,7 +165,7 @@ void MEditor::RegisterEditCommands()
         .Shortcut = "Ctrl K",
         .Run = [this](const MCommandArguments&) -> TResult<FCommandResult>
     {
-        FindTool<SCommandPalette>()->Open();
+        GetTool<SCommandPalette>().Open();
         return FCommandResult{};
     },
     });
@@ -542,7 +542,7 @@ void MEditor::RegisterWindowCommands()
         const TResult<FAssetEntry> Entry = Application->Get<MAssetRegistry>().Resolve(Asset);
         ENGINE_RETURN_IF_ERROR(Entry);
         Application->GetUI().FocusPanel(FEditorPanels::ContentBrowser);
-        FindTool<SContentBrowserPanel>()->BrowseTo(Entry->Id);
+        GetTool<SContentBrowserPanel>().BrowseTo(Entry->Id);
         return FCommandResult{
             .Message = FString::Format("Showing {} in the Content Browser.", MAssetRegistry::GetDisplayName(*Entry))};
     },
@@ -592,7 +592,7 @@ void MEditor::RegisterWindowCommands()
         .Id = "layout.check",
         .Title = "Check Layout Presets",
         .Category = "View",
-        .Description = "Fails when a layout preset names a panel that no panel has.",
+        .Description = "Fails when one of the editor's layout presets names a panel that no panel has; other programs' presets are not checked.",
         .Run = [this](const MCommandArguments&) -> TResult<FCommandResult>
     {
         const MUIPanelRegistry& Panels = Application->GetUI().GetPanels();

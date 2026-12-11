@@ -46,14 +46,14 @@ void FEditorBuilds::Take(MEditor& Editor, TUniquePtr<MProjectBuildTask> Started,
     Data.bRestartAfterBuild = false;
 
     // The previous build has ended, so its task goes; the builds keep one task at a time
-    FEditorTasks::Remove(FEditorTasks::GetData(Editor), Data.TaskId);
+    FEditorTasks::Remove(Editor, Data.TaskId);
 
     // The build advances as a background task, which shows its steps and stops it, and ends when a newer build
     // replaces it
     const MProjectBuildTask* const Build = Data.Task.Get();
-    Data.TaskId = FEditorTasks::Start(FEditorTasks::GetData(Editor), {
-                                                                         .Text = MoveTemp(Text),
-                                                                         .Update = [&Editor, Build](FEditorTask& Task)
+    Data.TaskId = FEditorTasks::Start(Editor, {
+                                                  .Text = MoveTemp(Text),
+                                                  .Update = [&Editor, Build](FEditorTask& Task)
     {
         if (GetTask(Editor) != Build)
         {
@@ -69,14 +69,14 @@ void FEditorBuilds::Take(MEditor& Editor, TUniquePtr<MProjectBuildTask> Started,
         }
         return Build->IsBuilding();
     },
-                                                                         .Cancel = [&Editor, Build]()
+                                                  .Cancel = [&Editor, Build]()
     {
         if (GetTask(Editor) == Build)
         {
             Cancel(Editor);
         }
     },
-                                                                     });
+                                              });
 }
 
 void FEditorBuilds::Cancel(MEditor& Editor)
@@ -95,7 +95,7 @@ bool FEditorBuilds::IsBuilding(const MEditor& Editor)
 
 FEditorBuildData& FEditorBuilds::GetData(const MEditor& Editor)
 {
-    return Editor.FindTool<MBuildsTool>()->GetData();
+    return Editor.GetTool<MBuildsTool>().Data;
 }
 
 FString FEditorBuilds::GetConfiguration(const MEditor& Editor)

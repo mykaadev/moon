@@ -8,6 +8,8 @@
 // the file's next line each frame, after the background tasks advanced
 class MScriptsTool final : public MEditorTool
 {
+    friend class FEditorScripts;
+
 public: // Functions
     /** The tool's id */
     static constexpr FName ToolId{"Editor.Scripts"};
@@ -17,9 +19,6 @@ public: // Functions
 
     /** Runs the next line of the running file when it is ready */
     void Update() override;
-
-    /** The command file that runs, written only by its library */
-    [[nodiscard]] FEditorScriptData& GetData() { return Data; }
 
 private: // Variables
     /** The editor */

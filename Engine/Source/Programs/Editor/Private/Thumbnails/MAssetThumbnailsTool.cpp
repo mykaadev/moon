@@ -1,4 +1,4 @@
-#include "Common/MAssetThumbnailsTool.h"
+#include "Thumbnails/MAssetThumbnailsTool.h"
 
 #include "MEditor.h"
 

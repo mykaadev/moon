@@ -164,6 +164,8 @@ void Register(MRegistries& Registries) override
 
 The tool calls `RegisterPanel` and `RegisterCommand` in its constructor. They go when the editor stops. [Editor](Editor.md) shows a whole tool.
 
+A tool that keeps data is an `M` class, such as `MProblemsTool`. It owns the data, and only its library writes it. Its `S` class, such as `SProblemsPanel`, only draws.
+
 ### Settings
 
 ```cpp
