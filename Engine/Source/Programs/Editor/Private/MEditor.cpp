@@ -545,5 +545,5 @@ MApplication& MEditor::GetApplication() const
 
 MDebugDraw* MEditor::GetDebugDraw() const
 {
-    return GetApplication().GetSession().GetSubsystem<MDebugDraw>();
+    return GetApplication().GetSession().Find<MDebugDraw>();
 }

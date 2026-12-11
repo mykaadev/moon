@@ -70,7 +70,7 @@ void FEngineCommands::RunStartCommands(MConsole& Console, const FApplicationDesc
 #if !ENGINE_BUILD_SHIPPING
 void FEngineCommands::Show(MApplication& Application, MConsole& Console, TArrayView<const FString> Arguments)
 {
-    MDebugDraw* const Debug = Application.GetSession().GetSubsystem<MDebugDraw>();
+    MDebugDraw* const Debug = Application.GetSession().Find<MDebugDraw>();
     if (Debug == nullptr)
     {
         return;

@@ -23,7 +23,7 @@ MWorld::MWorld(const MComponentRegistry* InTypes, EWorldKind InKind)
     TArray<const FComponentType*> Connected;
     for (const FSubsystemType& Type : Types->GetSubsystemTypes())
     {
-        if (Kind == EWorldKind::Edit && !Type.bInEditor)
+        if (Type.Scope == ESubsystemScope::Session || (Kind == EWorldKind::Edit && !Type.bInEditor))
         {
             continue;
         }
@@ -55,6 +55,17 @@ void MWorld::MakeRegisteredSubsystem(const FSubsystemType& Type)
 {
     ENGINE_CHECKF(FindOwnSubsystem(Type.Key) == nullptr, "A world has one subsystem of each type.");
     NewSubsystems.Add({.Group = Type.Group, .Subsystem = Type.Create(), .Key = Type.Key, .Order = Type.Index});
+}
+
+void MWorld::SetPaused(bool bPaused)
+{
+    for (const TArray<FSubsystemEntry>* const List : {&Subsystems, &NewSubsystems})
+    {
+        for (const FSubsystemEntry& Entry : *List)
+        {
+            Entry.Subsystem->OnPaused(bPaused);
+        }
+    }
 }
 
 bool MWorld::IsRegisteredSubsystem(const void* Key) const
@@ -186,7 +197,10 @@ bool MWorld::IsLoading() const
 {
     // One not started yet starts its work at the next step, so it counts as still loading
     bool bLoading = !NewSubsystems.IsEmpty();
-    ForEachSubsystem([&bLoading](const MSubsystem& Subsystem) { bLoading = bLoading || Subsystem.IsLoading(); });
+    ForEachSubsystem([&bLoading](const MSubsystem& Subsystem)
+    {
+        bLoading = bLoading || Subsystem.IsLoading();
+    });
     return bLoading;
 }
 
@@ -246,7 +260,9 @@ void MWorld::SetViewCamera(MEntity Camera)
 void MWorld::AddDebugShapes(const MDebugDraw& Debug, TArray<FDebugShape>& Out) const
 {
     ForEachSubsystem([&Debug, &Out](MSubsystem& Subsystem)
-    { Subsystem.AddDebugShapes(Debug, Out); });
+    {
+        Subsystem.AddDebugShapes(Debug, Out);
+    });
 }
 
 void MWorld::AttachBehavior(MEntity Entity, TUniquePtr<MBehavior> Behavior)
@@ -306,7 +322,9 @@ void MWorld::ReleaseRemovedBehaviors()
     if (!Removed.IsEmpty())
     {
         Scheduled.RemoveAll([](const MBehavior* Behavior)
-        { return Behavior->bRemoved; });
+        {
+            return Behavior->bRemoved;
+        });
         Removed.Clear();
     }
 }

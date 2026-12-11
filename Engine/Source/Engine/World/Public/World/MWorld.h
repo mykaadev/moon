@@ -81,6 +81,9 @@ public: // Functions
     /** The session whose subsystems this world runs too, before its own; the application sets it */
     void SetSession(class MSession* InSession) { Session = InSession; }
 
+    /** Tells each of the world's own subsystems, through OnPaused, that the game holds or goes on; the session's hear it from the session */
+    void SetPaused(bool bPaused);
+
     /** Runs Function(MEntity, const ComponentTypes&...) for every entity with all the components; changes go through Entity.Edit, destruction waits for the step's end */
     template <typename... ComponentTypes, typename FunctionType>
     void Each(FunctionType&& Function);
@@ -545,7 +548,7 @@ SubsystemType* MWorld::GetSubsystem() const
     {
         return static_cast<SubsystemType*>(Entry->Subsystem.Get());
     }
-    return Session != nullptr ? Session->GetSubsystem<SubsystemType>() : nullptr;
+    return Session != nullptr ? Session->Find<SubsystemType>() : nullptr;
 }
 
 template <typename FunctionType>

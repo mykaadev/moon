@@ -64,9 +64,9 @@ One step of the world starts the new behaviors, and then runs four groups: befor
 
 ## RenderFrame
 
-<!-- stop {"id": "render", "file": "Engine/Source/Engine/Application/Private/Application/MApplication.cpp", "from": "void MApplication::RenderFrame(", "to": null, "mark": ["PollChanges", "Desc.bDrawWorld", "DrawWorld(Client)", "Client.OnRender(*Renderer)", "RenderUI"], "checked": "a8de26ff8ef4"} -->
+<!-- stop {"id": "render", "file": "Engine/Source/Engine/Application/Private/Application/MApplication.cpp", "from": "void MApplication::RenderFrame(", "to": null, "mark": ["PollChanges", "Desc.bDrawWorld", "DrawWorld(Client)", "Client.OnRender(*Renderer)", "RenderUI"], "checked": "3d6aa2e7826a"} -->
 
-The engine loads the files that changed, draws the world, and then draws the interface on top.
+The engine loads the files that changed, runs the session subsystems that run before the picture, draws the world, and then draws the interface on top.
 
 [`Engine/Source/Engine/Application/Private/Application/MApplication.cpp`](../../Source/Engine/Application/Private/Application/MApplication.cpp)
 

@@ -334,9 +334,91 @@ TEST_CASE("Subsystems are found by type; a session subsystem outlives its world 
     // A world subsystem of the same type goes first, and lives only as long as its world
     MScoreKeeper& Own = Next->AddSubsystem<MScoreKeeper>(ETickGroup::Late);
     CHECK(Next->GetSubsystem<MScoreKeeper>() == &Own);
-    CHECK(Session.GetSubsystem<MScoreKeeper>() == &Scores);
+    CHECK(Session.Find<MScoreKeeper>() == &Scores);
     TUniquePtr<MWorld> Alone = MWorld::Create();
     CHECK(Alone->GetSubsystem<MScoreKeeper>() == nullptr);
+}
+
+// A program's own object that the session is seeded with
+struct FTestClock final
+{
+    /** The seconds that went by */
+    float Seconds = 0.0f;
+};
+
+// A session subsystem that writes its life into a log and moves the seeded clock on in its frame phase
+class MPhaseKeeper final : public MSubsystem
+{
+public: // Functions
+    /** A keeper that writes into InLog */
+    explicit MPhaseKeeper(TArray<FString>& InLog)
+        : Log(InLog)
+    {
+    }
+
+    void Initialize(MSession& Session) override
+    {
+        Clock = &Session.Get<FTestClock>();
+        Session.Get<MScoreKeeper>().Score = 1;
+        Log.Add("initialize");
+    }
+
+    void Deinitialize() override { Log.Add("deinitialize"); }
+
+    void OnStart(MWorld&) override { Log.Add("start"); }
+
+    void OnFrame(float DeltaTime) override { Clock->Seconds += DeltaTime; }
+
+    void OnPaused(bool bPaused) override { Log.Add(bPaused ? "paused" : "goes on"); }
+
+private: // Variables
+    /** Where it writes what it did */
+    TArray<FString>& Log;
+
+    /** The clock it moves on */
+    FTestClock* Clock = nullptr;
+};
+
+TEST_CASE("A session makes its registered subsystems when it starts; a frame phase runs without a world")
+{
+    TArray<FString> Log;
+    MComponentRegistry Types;
+    Types.RegisterSubsystem<MPhaseKeeper>({
+        .Scope = ESubsystemScope::Session,
+        .Phase = EFramePhase::AfterWorld,
+        .Create = [&Log]()
+    {
+        return MakeUnique<MPhaseKeeper>(Log);
+    },
+    });
+    FTestClock Clock;
+    MSession Session;
+    Session.Seed(Clock);
+    MScoreKeeper& Scores = Session.AddSubsystem<MScoreKeeper>(ETickGroup::PrePhysics);
+    CHECK(Session.Find<MPhaseKeeper>() == nullptr);
+    Session.Start(Types);
+    CHECK(Session.IsStarted());
+    CHECK(Scores.Score == 1);
+    CHECK(Log == TArray<FString>{"initialize"});
+
+    // Only its phase runs it, with the time it is given
+    Session.RunPhase(EFramePhase::BeginFrame, 1.0f);
+    Session.RunPhase(EFramePhase::AfterWorld, 0.5f);
+    CHECK(Clock.Seconds == 0.5f);
+
+    // Worlds neither make it nor start it; pausing reaches it through the session
+    {
+        TUniquePtr<MWorld> World = MWorld::Create(&Types);
+        World->SetSession(&Session);
+        World->FixedUpdate(1.0f / 60.0f);
+        CHECK(World->GetSubsystem<MPhaseKeeper>() == &Session.Get<MPhaseKeeper>());
+        Session.SetPaused(true);
+    }
+    Session.Stop();
+    CHECK_FALSE(Session.IsStarted());
+    CHECK(Session.Find<MScoreKeeper>() == nullptr);
+    CHECK(Session.Find<FTestClock>() == &Clock);
+    CHECK(Log == TArray<FString>{"initialize", "paused", "deinitialize"});
 }
 
 // A subsystem that says it still builds something while bBuilding is set
@@ -374,7 +456,8 @@ TEST_CASE("Destroying inside a step waits for its end, and takes the children al
     World->Each<FCounterComponent>([&SeenInLoop](MEntity Entity, const FCounterComponent&)
     {
         Entity.Destroy();
-        SeenInLoop += Entity.IsValid() ? 1 : 0; });
+        SeenInLoop += Entity.IsValid() ? 1 : 0;
+    });
     CHECK(SeenInLoop == 1);
     CHECK_FALSE(Ship.IsValid());
     CHECK_FALSE(Flame.IsValid());

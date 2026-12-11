@@ -7,7 +7,8 @@
 // save system, the physics. A scene subsystem belongs to one world and lives as long as it; a
 // session subsystem lives across the whole session, through every world the program makes, such
 // as when Play stops or another scene opens. Each runs in its tick group, before the behaviors
-// of the entities:
+// of the entities; a session subsystem with a frame phase runs in that phase of every frame
+// instead, with real time, whether or not a world runs:
 //
 //     World.AddSubsystem<MSpawner>(ETickGroup::PrePhysics);              // a scene subsystem
 //     Application.GetSession().AddSubsystem<MRecords>(ETickGroup::Late); // a session subsystem
@@ -17,6 +18,18 @@ class MSubsystem
 public: // Functions
     /** Virtual, so a world or the session can destroy any subsystem */
     virtual ~MSubsystem() = default;
+
+    /** Runs once when Session starts, or when it joins a session that started; Session finds the program's other services */
+    virtual void Initialize([[maybe_unused]] class MSession& Session) {}
+
+    /** Runs once when its session stops, in the reverse order of Initialize, while the other services still exist */
+    virtual void Deinitialize() {}
+
+    /** Runs once per program frame in the frame phase it was registered for, with real time */
+    virtual void OnFrame([[maybe_unused]] float DeltaTime) {}
+
+    /** Runs when the game holds, as when Play pauses, with bPaused true, and when it goes on, with bPaused false */
+    virtual void OnPaused([[maybe_unused]] bool bPaused) {}
 
     /** Runs once in World, before the subsystem's first step there */
     virtual void OnStart([[maybe_unused]] class MWorld& World) {}

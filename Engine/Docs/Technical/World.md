@@ -217,6 +217,9 @@ The table shows the places to add a subsystem:
 | `World.AddSubsystem<MScore>(Group)` | As long as this world |
 | `Application.GetSession().AddSubsystem<MScore>(Group)` | As long as the program, through each world |
 | `Types.RegisterSubsystem<MScore>({.Group = Group})` in `Startup` of your module | As long as its world. Each new world makes its own |
+| `Types.RegisterSubsystem<MScore>({.Scope = ESubsystemScope::Session})` in `Startup` of your module | As long as the program. The session makes it when the program starts |
+
+A session subsystem registered with a `.Phase`, such as `EFramePhase::AfterWorld`, runs its `OnFrame` once in each frame, with real time, also when no world runs. `Initialize` runs when the session starts and `Deinitialize` when it stops. `OnPaused` runs when the game pauses and continues.
 
 ### React to an event
 

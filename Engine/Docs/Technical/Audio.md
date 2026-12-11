@@ -116,7 +116,7 @@ Application.SetUserSetting("audio.MusicVolume", "0.5");
 
 ### Stop the sounds in a menu
 
-`Sounds->SetPaused(true)` holds the sounds of the world, and `SetPaused(false)` continues them. `SetMuted(true)` stops them and prevents new ones.
+The sounds of the world hold while the game pauses, and continue when it goes on. `SetMuted(true)` stops them and prevents new ones.
 
 ## Reference
 

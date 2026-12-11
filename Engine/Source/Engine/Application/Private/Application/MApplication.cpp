@@ -7,7 +7,6 @@
 #include "Assets/MAssetLoader.h"
 #include "Assets/MAssetRegistry.h"
 #include "Audio/MAudio.h"
-#include "Audio/MSoundPlayer.h"
 #include "Benchmark/MBenchmark.h"
 #include "Components/Data/Components.h"
 #include "Console/Library/FEngineCommands.h"
@@ -157,6 +156,7 @@ void MApplication::StartModules()
         .Debug = Debug,
     };
     MModule::StartupAll(Modules, Context);
+    Session.Start(ComponentTypes);
     if (Debug != nullptr)
     {
         FApplicationSettings::ConnectDebugDraw(Settings, EngineSettings, *Debug);
@@ -292,6 +292,7 @@ void MApplication::RunFrame(MApplicationClient& Client)
     // A benchmark or a golden-image test moves on by one fixed step every frame, so every machine plays the same run
     const float DeltaTime = Clock.BeginFrame(Benchmark.IsValid() || Desc.Golden.IsSet(), GetFixedDeltaTime());
     Input->UpdateActions(DeltaTime);
+    Session.RunPhase(EFramePhase::BeginFrame, DeltaTime);
     // While a benchmark or a golden-image test waits for its assets the game's clock stands still,
     // so work that follows game time or fixed steps starts every run from the same state
     const bool bWaiting = LoadWait.IsSet() && !LoadWait->IsOver();
@@ -351,6 +352,7 @@ void MApplication::UpdateFrame(MApplicationClient& Client, float DeltaTime, floa
         GameWorld->Update(GameDeltaTime);
     }
     Audio->Update(DeltaTime);
+    Session.RunPhase(EFramePhase::AfterWorld, DeltaTime);
 #if !ENGINE_BUILD_SHIPPING
     if (DeveloperTools.IsValid())
     {
@@ -369,6 +371,7 @@ void MApplication::RenderFrame(MApplicationClient& Client, float DeltaTime)
         Audio->ForgetChanged(*AssetRegistry);
         Flipbooks->ForgetChanged();
         Prefabs->ForgetChanged();
+        Session.RunPhase(EFramePhase::BeforeRender, DeltaTime);
         Renderer->BeginFrame(DeltaTime);
         if (Desc.bDrawWorld)
         {
@@ -396,7 +399,7 @@ void MApplication::DrawWorld(MApplicationClient& Client)
     Renderer->SetViewport(GamePosition * PixelScale, GamePixels);
 
     // The world as the game sees it, into the central area
-    const MDebugDraw* const Debug = Session.GetSubsystem<MDebugDraw>();
+    const MDebugDraw* const Debug = Session.Find<MDebugDraw>();
     ENGINE_TRACE_COUNTER("World.Entities", GameWorld->GetEntityCount());
     FGameDrawOptions Options;
     Options.Alpha = GetFixedStepAlpha();
@@ -474,10 +477,8 @@ void MApplication::ResetWorld()
 void MApplication::SetWorldRunning(bool bRunning)
 {
     bWorldRunning = bRunning;
-    if (MSoundPlayer* const Sounds = GameWorld->GetSubsystem<MSoundPlayer>())
-    {
-        Sounds->SetPaused(!bRunning);
-    }
+    Session.SetPaused(!bRunning);
+    GameWorld->SetPaused(!bRunning);
 }
 
 void MApplication::SetUserSetting(FStringView Name, FStringView Value)

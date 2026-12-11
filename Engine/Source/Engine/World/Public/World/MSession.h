@@ -5,67 +5,131 @@
 #include "World/MSubsystem.h"
 #include "World/WorldTypes.h"
 
-// The subsystems that live across the whole session. Every world that the application steps
-// runs them, in their tick group, before the world's own subsystems and behaviors; they keep
-// their state when a world ends. The application owns the session:
+// The subsystems that live across the whole session, and the program's own objects they find.
+// Every world that the application steps runs them, in their tick group, before the world's own
+// subsystems and behaviors; one with a frame phase runs in that phase of every frame instead. They
+// keep their state when a world ends. The program seeds its own objects, such as the jobs, then
+// starts the session, which makes the registered session subsystems and initializes them all:
 //
-//     Application.GetSession().AddSubsystem<MScoreKeeper>(ETickGroup::PostPhysics);
-//     MScoreKeeper* Scores = World.GetSubsystem<MScoreKeeper>();
+//     Session.Seed(Jobs);
+//     Session.Start(Types);
+//     MAudio& Audio = Session.Get<MAudio>();
+//     Session.RunPhase(EFramePhase::AfterWorld, DeltaTime);
 class MSession final
 {
 public: // Functions
-    /** Adds the session subsystem SubsystemType to Group, made with Arguments; there is one of each type */
+    /** An empty session that has not started */
+    MSession() = default;
+
+    /** Stops the session */
+    ~MSession();
+
+    MSession(const MSession&) = delete;
+    MSession& operator=(const MSession&) = delete;
+
+    /** Adds Object, which the program owns and which outlives the session, so subsystems find it with Get; one of each type */
+    template <typename ObjectType>
+    void Seed(ObjectType& Object);
+
+    /** Makes each session subsystem registered with Types that it lacks, then initializes every subsystem, in their order */
+    void Start(const class MComponentRegistry& Types);
+
+    /** Deinitializes every subsystem, in reverse order, then destroys them; the worlds that ran them must be gone */
+    void Stop();
+
+    /** True between Start and Stop */
+    [[nodiscard]] bool IsStarted() const { return bStarted; }
+
+    /** Adds the session subsystem SubsystemType to Group, made with Arguments; there is one of each type. It initializes at once when the session started */
     template <typename SubsystemType, typename... ArgumentTypes>
     SubsystemType& AddSubsystem(ETickGroup Group, ArgumentTypes&&... Arguments);
 
-    /** The session subsystem of SubsystemType, or null */
-    template <typename SubsystemType>
-    [[nodiscard]] SubsystemType* GetSubsystem() const;
+    /** The subsystem or seeded object of ObjectType; a check failure when there is none */
+    template <typename ObjectType>
+    [[nodiscard]] ObjectType& Get() const;
+
+    /** The subsystem or seeded object of ObjectType, or null */
+    template <typename ObjectType>
+    [[nodiscard]] ObjectType* Find() const;
+
+    /** Runs OnFrame with DeltaTime, real time, on each subsystem of Phase, in their order */
+    void RunPhase(EFramePhase Phase, float DeltaTime);
+
+    /** Tells each subsystem, through OnPaused, that the game holds or goes on */
+    void SetPaused(bool bPaused);
 
 private:
     // Worlds run the session's subsystems
     friend class MWorld;
 
-    /** Marks each subsystem that has not started as started and adds it to OutStarting, in the order they were added */
+    /** An object the program owns and seeded, with the key of its type */
+    struct FSeededObject final
+    {
+        /** A key unique to its type */
+        const void* Key = nullptr;
+
+        /** The object */
+        void* Object = nullptr;
+    };
+
+    /** Marks each subsystem of a tick group that has not started as started and adds it to OutStarting, in the order they were added */
     void TakeUnstarted(TArray<MSubsystem*>& OutStarting);
+
+    /** Adds Entry, and initializes its subsystem when the session started */
+    void AddEntry(FSubsystemEntry Entry);
+
+    /** The subsystem whose type key is Key, or null */
+    [[nodiscard]] MSubsystem* FindSubsystem(const void* Key) const;
+
+    /** The seeded object whose type key is Key, or null */
+    [[nodiscard]] void* FindSeeded(const void* Key) const;
 
 private: // Variables
     /** The subsystems, in the order they were added */
     TArray<FSubsystemEntry> Subsystems;
+
+    /** The program's objects, in the order they were seeded */
+    TArray<FSeededObject> Seeded;
+
+    /** True between Start and Stop */
+    bool bStarted = false;
 };
+
+template <typename ObjectType>
+void MSession::Seed(ObjectType& Object)
+{
+    ENGINE_CHECKF(Find<ObjectType>() == nullptr, "The session has one object of each type.");
+    Seeded.Add({.Key = &SubsystemTypeKey<ObjectType>, .Object = &Object});
+}
 
 template <typename SubsystemType, typename... ArgumentTypes>
 SubsystemType& MSession::AddSubsystem(ETickGroup Group, ArgumentTypes&&... Arguments)
 {
     static_assert(TIsDerivedFrom<SubsystemType, MSubsystem>, "AddSubsystem takes a class that derives from MSubsystem.");
-    ENGINE_CHECKF(GetSubsystem<SubsystemType>() == nullptr, "The session has one subsystem of each type.");
+    ENGINE_CHECKF(Find<SubsystemType>() == nullptr, "The session has one subsystem of each type.");
     TUniquePtr<SubsystemType> Subsystem = MakeUnique<SubsystemType>(Forward<ArgumentTypes>(Arguments)...);
     SubsystemType& Result = *Subsystem;
-    Subsystems.Add({.Group = Group, .Subsystem = MoveTemp(Subsystem), .Key = &SubsystemTypeKey<SubsystemType>});
+    AddEntry({.Group = Group, .Subsystem = MoveTemp(Subsystem), .Key = &SubsystemTypeKey<SubsystemType>});
     return Result;
 }
 
-inline void MSession::TakeUnstarted(TArray<MSubsystem*>& OutStarting)
+template <typename ObjectType>
+ObjectType& MSession::Get() const
 {
-    for (FSubsystemEntry& Entry : Subsystems)
-    {
-        if (!Entry.bStarted)
-        {
-            Entry.bStarted = true;
-            OutStarting.Add(Entry.Subsystem.Get());
-        }
-    }
+    ObjectType* const Found = Find<ObjectType>();
+    ENGINE_CHECKF(Found != nullptr, "The session has no such subsystem or object. Register or seed it before the session starts.");
+    return *Found;
 }
 
-template <typename SubsystemType>
-SubsystemType* MSession::GetSubsystem() const
+template <typename ObjectType>
+ObjectType* MSession::Find() const
 {
-    for (const FSubsystemEntry& Entry : Subsystems)
+    if constexpr (TIsDerivedFrom<ObjectType, MSubsystem>)
     {
-        if (Entry.Key == &SubsystemTypeKey<SubsystemType>)
+        if (MSubsystem* const Subsystem = FindSubsystem(&SubsystemTypeKey<ObjectType>))
         {
-            return static_cast<SubsystemType*>(Entry.Subsystem.Get());
+            return static_cast<ObjectType*>(Subsystem);
         }
     }
-    return nullptr;
+    return static_cast<ObjectType*>(FindSeeded(&SubsystemTypeKey<ObjectType>));
 }

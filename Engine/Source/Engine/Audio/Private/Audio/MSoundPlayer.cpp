@@ -79,7 +79,7 @@ void MSoundPlayer::Stop(FSoundHandle Handle)
     Audio.Stop(Handle);
 }
 
-void MSoundPlayer::SetPaused(bool bInPaused)
+void MSoundPlayer::OnPaused(bool bInPaused)
 {
     bPaused = bInPaused;
     for (const FSoundHandle Handle : Playing)

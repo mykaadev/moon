@@ -4,8 +4,10 @@
 #include "World/MSubsystem.h"
 #include "World/WorldTypes.h"
 
-// A scene subsystem that a module registers, so each world makes it when it needs it: at once
-// when UsedWith is empty, or when one of those components is first added to the world
+// A subsystem that a module registers. A scene subsystem is made by each world when it needs it:
+// at once when UsedWith is empty, or when one of those components is first added to the world. A
+// session subsystem is made once, when the session starts, and runs in Group with every world,
+// or in Phase with real time whether or not a world runs
 //
 //     Types.RegisterSubsystem<MFlipbooks>({
 //         .Group = ETickGroup::Late,
@@ -13,10 +15,17 @@
 //         .Create = [Assets]() { return MakeUnique<MFlipbooks>(*Assets); },
 //     });
 //     Types.RegisterSubsystem<MTweens>({.Group = ETickGroup::Late});
+//     Types.RegisterSubsystem<MMusic>({.Scope = ESubsystemScope::Session, .Phase = EFramePhase::AfterWorld});
 struct FSubsystemType final
 {
-    /** When it runs */
+    /** Whether each world makes it or the session makes one */
+    ESubsystemScope Scope = ESubsystemScope::World;
+
+    /** When it runs in a world's step */
     ETickGroup Group = ETickGroup::PrePhysics;
+
+    /** For a session subsystem, the frame phase it runs in through OnFrame instead of a world's Group */
+    TOptional<EFramePhase> Phase{};
 
     /** The components that make a world need it; empty for every world */
     TArray<const struct FStructInfo*> UsedWith{};

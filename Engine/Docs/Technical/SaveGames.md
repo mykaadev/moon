@@ -97,7 +97,7 @@ Add it in `OnStart` of your game:
 
 ```cpp
 MSession& Session = Application.GetSession();
-if (Session.GetSubsystem<MRecords>() == nullptr)
+if (Session.Find<MRecords>() == nullptr)
 {
     Session.AddSubsystem<MRecords>(ETickGroup::PostPhysics, Application.GetSaveGames());
 }

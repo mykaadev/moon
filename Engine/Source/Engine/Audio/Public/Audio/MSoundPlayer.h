@@ -41,8 +41,8 @@ public: // Functions
     /** Stops the sound of Handle */
     void Stop(FSoundHandle Handle);
 
-    /** Holds every sound of the world, or lets them go on */
-    void SetPaused(bool bInPaused);
+    /** Holds every sound of the world while the game holds, and lets them go on with it */
+    void OnPaused(bool bInPaused) override;
 
     /** True while the world's sounds are held */
     [[nodiscard]] bool IsPaused() const { return bPaused; }

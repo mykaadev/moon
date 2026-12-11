@@ -56,9 +56,9 @@ The engine finds the assets, starts the modules, and then makes the world. The w
 
 ## StartModules
 
-<!-- stop {"id": "modules-start", "file": "Engine/Source/Engine/Application/Private/Application/MApplication.cpp", "from": "void MApplication::StartModules()", "to": null, "mark": ["CreateLinked", "RegisterAll(", "RegisterAllTypes", "StartupAll"], "checked": "15beda9bc16f"} -->
+<!-- stop {"id": "modules-start", "file": "Engine/Source/Engine/Application/Private/Application/MApplication.cpp", "from": "void MApplication::StartModules()", "to": null, "mark": ["CreateLinked", "RegisterAll(", "RegisterAllTypes", "StartupAll"], "checked": "a1ca066615c5"} -->
 
-The application makes the modules and calls each of them three times: to register what they add, to register their types, and to start. The context gives a module what it needs, such as assets and audio.
+The application makes the modules and calls each of them three times: to register what they add, to register their types, and to start. The context gives a module what it needs, such as assets and audio. Then the session starts: it makes its registered subsystems and initializes them.
 
 [`Engine/Source/Engine/Application/Private/Application/MApplication.cpp`](../../Source/Engine/Application/Private/Application/MApplication.cpp)
 
@@ -104,8 +104,8 @@ This is the game class of a new project. It has the same functions in the game a
 
 ## RunFrame
 
-<!-- stop {"id": "frame", "file": "Engine/Source/Engine/Application/Private/Application/MApplication.cpp", "from": "void MApplication::RunFrame(", "to": null, "mark": ["PumpEvents(", "UpdateActions(", "RunFixedSteps(Client", "UpdateFrame(Client", "RenderFrame(Client", "Renderer->EndFrame"], "checked": "6e5f28ef5b00"} -->
+<!-- stop {"id": "frame", "file": "Engine/Source/Engine/Application/Private/Application/MApplication.cpp", "from": "void MApplication::RunFrame(", "to": null, "mark": ["PumpEvents(", "UpdateActions(", "RunFixedSteps(Client", "UpdateFrame(Client", "RenderFrame(Client", "Renderer->EndFrame"], "checked": "f9f3e36221ff"} -->
 
-One frame reads the input, runs the fixed steps, updates the game, and draws the picture. While the window is minimized, the engine waits and draws nothing.
+One frame reads the input, runs the fixed steps, updates the game, and draws the picture. Session subsystems with a frame phase run at three points of it, with real time. While the window is minimized, the engine waits and draws nothing.
 
 [`Engine/Source/Engine/Application/Private/Application/MApplication.cpp`](../../Source/Engine/Application/Private/Application/MApplication.cpp)
