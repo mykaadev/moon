@@ -25,6 +25,9 @@ public: // Functions
     /** Opens or closes the panel Id */
     void SetOpen(FStringView Id, bool bOpen);
 
+    /** Runs the Create of the panel Id when it has not run yet */
+    void CreateOnce(FStringView Id);
+
     /** True when the panel Id is registered and open */
     [[nodiscard]] bool IsOpen(FStringView Id) const;
 

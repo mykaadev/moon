@@ -54,3 +54,21 @@ TEST_CASE("The UI module makes the panel registry, which takes panels after the 
     CHECK(Panels.IsOpen("Game.Debug"));
     CHECK(Panels.Find("Game.Debug")->Module == "Program");
 }
+
+TEST_CASE("A panel's Create runs once, and again after it registers anew")
+{
+    MUIPanelRegistry Registry;
+    int32 Created = 0;
+    Registry.Register({.Id = "Game.Map", .Title = "Map", .Create = [&Created]() { ++Created; }});
+    CHECK(Created == 0);
+    Registry.CreateOnce("Game.Map");
+    Registry.CreateOnce("Game.Map");
+    CHECK(Created == 1);
+    CHECK(Registry.Find("Game.Map")->bCreated);
+
+    Registry.Unregister("Game.Map");
+    Registry.Register({.Id = "Game.Map", .Title = "Map", .Create = [&Created]() { ++Created; }});
+    Registry.CreateOnce("Game.Map");
+    CHECK(Created == 2);
+    Registry.CreateOnce("Missing");
+}

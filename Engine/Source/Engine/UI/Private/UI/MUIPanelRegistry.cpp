@@ -64,6 +64,22 @@ void MUIPanelRegistry::SetOpen(FStringView Id, bool bOpen)
     }
 }
 
+void MUIPanelRegistry::CreateOnce(FStringView Id)
+{
+    FUIPanel* const Panel = Find(Id);
+    if (Panel == nullptr || Panel->bCreated)
+    {
+        return;
+    }
+    Panel->bCreated = true;
+    if (Panel->Desc.Create)
+    {
+        // A copy: creating may register panels, which may move the list and the panel with it
+        const TFunction<void()> Create = Panel->Desc.Create;
+        Create();
+    }
+}
+
 const FUIPanel* MUIPanelRegistry::Find(FStringView Id) const
 {
     return Panels.FindByPredicate([Id](const FUIPanel& Panel)

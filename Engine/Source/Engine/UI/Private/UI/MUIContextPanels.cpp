@@ -107,6 +107,10 @@ void MUIContext::DrawPanels()
     {
         if (List[Index].bOpen)
         {
+            if (!List[Index].bCreated)
+            {
+                Panels.CreateOnce(List[Index].Desc.Id);
+            }
             DrawPanel(List[Index]);
         }
     }
@@ -332,6 +336,12 @@ void MUIContext::DrawTabMenu(const FUIPanel& Panel)
     if (SUI::MenuItem("Reset to Default Place", "", false, !IsAt(Panel.Desc.DefaultDock)))
     {
         MovePanel(Id, Panel.Desc.DefaultDock);
+    }
+    if (Panel.Desc.TabMenu)
+    {
+        // A copy: the menu's items may register panels, which may move the panel
+        const TFunction<void()> TabMenu = Panel.Desc.TabMenu;
+        TabMenu();
     }
     if (TabMenuExtension)
     {

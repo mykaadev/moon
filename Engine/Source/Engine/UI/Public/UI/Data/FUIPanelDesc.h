@@ -17,6 +17,15 @@ struct FUIPanelDesc final
     /** The group the panel is listed under in the Window menu, such as "Debug", "Scene" or "Assets" */
     FString Group = "General";
 
+    /** Where the panel goes in its Window menu group: lower numbers come first, equal numbers sort by title */
+    int32 MenuOrder = 0;
+
+    /** False for a panel the Window menu leaves out, such as one another panel opens */
+    bool bListed = true;
+
+    /** The console command that opens and closes the panel, whose shortcut the Window menu shows; empty for none */
+    FString ToggleCommand{};
+
     /** The icon in menus */
     EUIIcon Icon = EUIIcon::None;
 
@@ -35,11 +44,17 @@ struct FUIPanelDesc final
     /** True for a panel whose content reaches its left and right edges, such as a list whose rows span the panel; the panel indents its other content with SUI::GetPanelMargin */
     bool bEdgeToEdge = false;
 
+    /** Builds what the panel needs, once, the first time the panel opens and before its first Draw */
+    TFunction<void()> Create{};
+
     /** Draws the content, each frame while the panel is open. It may register more panels */
     TFunction<void()> Draw{};
 
     /** A number that the panel's tab shows after its title, such as new or waiting items; 0 or null shows none */
     TFunction<int32()> GetCount{};
+
+    /** Adds items at the end of the menu the panel's tab opens with a right click */
+    TFunction<void()> TabMenu{};
 
     /** True when Name is the panel's id, or one it had before */
     [[nodiscard]] bool HasId(FStringView Name) const { return Id == Name || OldIds.Contains(FString(Name)); }

@@ -12,6 +12,9 @@ struct FUIPanel final
     /** True while the panel is open */
     bool bOpen = false;
 
+    /** True once the panel's Create ran */
+    bool bCreated = false;
+
     /** The module that registered the panel, named when another registers the same id */
     FString Module;
 };
