@@ -16,7 +16,7 @@
 void FDeveloperTools::Update(FDeveloperToolsData& Data, MApplication& Application)
 {
     MUIContext& UI = Application.GetUI();
-    if (Data.ToggleKey.IsSet() && Application.GetInput().WasKeyPressed(Data.ToggleKey.GetValue()))
+    if (Data.ToggleKey.IsSet() && Application.Get<MInput>().WasKeyPressed(Data.ToggleKey.GetValue()))
     {
         UI.SetPanelsVisible(!UI.ArePanelsVisible());
     }

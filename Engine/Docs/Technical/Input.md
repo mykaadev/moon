@@ -58,7 +58,7 @@ if (const TResult<void> Added = Application.AddInputActions(InputActions); Added
     FLog::Error(LogGame, "Cannot load the input file: {}", Added.GetError().Message);
     return;
 }
-Application.GetInput().ActivateContext("Play");
+Application.Get<MInput>().ActivateContext("Play");
 ```
 
 ### 3. Read the action
@@ -179,7 +179,7 @@ A key name is a position on a US keyboard. A gamepad button name is also a posit
 
 ## How it works
 
-In each frame, the application does these steps before it updates the world:
+`MInput` is a session subsystem that the Input module registers. It runs in the `BeginFrame` phase, so actions follow real time also when no world runs. In each frame, these steps happen before the world updates:
 
 1. The window sends its events to the UI, then to `MInput`. The window records whether the UI keeps the keyboard or the mouse, and `MInput` skips those presses. Releases and the developer keys always reach it.
 2. It reads the gamepad.

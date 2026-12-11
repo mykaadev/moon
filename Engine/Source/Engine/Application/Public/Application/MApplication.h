@@ -10,7 +10,6 @@
 #include "Components/MComponentRegistry.h"
 #include "Console/MConsole.h"
 #include "CoreMinimal.h"
-#include "Input/MInput.h"
 #include "Misc/MCommandLine.h"
 #include "Modules/MRegistries.h"
 #include "Rendering/RenderingTypes.h"
@@ -48,12 +47,6 @@ public: // Functions
     /** Drops the pictures asked for and not saved yet, without telling their OnSaved, as when what asked goes away */
     void CancelPictures();
 
-    /** The input devices and the actions they drive, for this frame */
-    [[nodiscard]] MInput& GetInput() { return *Input; }
-
-    /** The input devices and the actions they drive, for this frame */
-    [[nodiscard]] const MInput& GetInput() const { return *Input; }
-
     /** The renderer that draws the frames */
     [[nodiscard]] class MRenderer& GetRenderer() { return *Renderer; }
 
@@ -68,13 +61,20 @@ public: // Functions
     [[nodiscard]] bool IsLoading() const;
 
     /**
-     * The session's subsystem or program object of ObjectType, such as MAudio, MFlipbookLibrary,
-     * MPrefabLibrary or MRenderAssets; a check failure when there is none
+     * The session's subsystem or program object of ObjectType, such as MInput, MAudio,
+     * MFlipbookLibrary, MPrefabLibrary or MRenderAssets; a check failure when there is none
      *
      *     MAudio& Audio = Application.Get<MAudio>();
      */
     template <typename ObjectType>
     [[nodiscard]] ObjectType& Get()
+    {
+        return Session.Get<ObjectType>();
+    }
+
+    /** The session's subsystem or program object of ObjectType, read only; a check failure when there is none */
+    template <typename ObjectType>
+    [[nodiscard]] const ObjectType& Get() const
     {
         return Session.Get<ObjectType>();
     }
@@ -293,9 +293,6 @@ private: // Variables
 
     /** The window */
     TUniquePtr<class MWindow> Window;
-
-    /** The input devices and actions, a subsystem of the session */
-    MInput* Input = nullptr;
 
     /** Draws the frames */
     TUniquePtr<class MRenderer> Renderer;

@@ -1,5 +1,7 @@
 #include "Game/M{{ProjectName}}Game.h"
 
+#include "Input/MInput.h"
+
 static constexpr FLogCategory Log{{ProjectName}}{"{{ProjectName}}"};
 
 void M{{ProjectName}}Game::OnStart(MApplication& Application)
@@ -10,7 +12,7 @@ void M{{ProjectName}}Game::OnStart(MApplication& Application)
 
 void M{{ProjectName}}Game::OnUpdate(MApplication& Application, float /*DeltaTime*/)
 {
-    if (Application.GetInput().WasKeyPressed(EKey::Escape))
+    if (Application.Get<MInput>().WasKeyPressed(EKey::Escape))
     {
         Application.RequestExit();
     }

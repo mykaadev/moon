@@ -177,7 +177,7 @@ void FViewportNavigation::DragDisc(FViewportData& Data, const FViewportInput& In
 
 FViewportInput FViewportNavigation::ReadInput(const SUICanvas& Canvas, MEditor& Editor)
 {
-    const MInput& Devices = Editor.GetApplication().GetInput();
+    const MInput& Devices = Editor.GetApplication().Get<MInput>();
     return {
         .Mouse = Canvas.GetMousePosition(),
         .Delta = Devices.IsMouseCaptured() ? Devices.GetMouseMotion() : Canvas.GetMouseDelta(),
@@ -196,7 +196,7 @@ void FViewportNavigation::HoldMouse(const FViewportData& Data, MEditor& Editor, 
 {
     if (WantsMouseCapture(Data, Input))
     {
-        Editor.GetApplication().GetInput().CaptureMouse();
+        Editor.GetApplication().Get<MInput>().CaptureMouse();
     }
 }
 

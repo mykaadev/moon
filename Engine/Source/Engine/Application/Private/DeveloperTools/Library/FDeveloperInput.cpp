@@ -8,7 +8,7 @@
 
 void FDeveloperInput::Update(FDeveloperInputData& Data, MApplication& Application)
 {
-    for (const FInputActionEvent& Event : Application.GetInput().GetActions().GetEvents())
+    for (const FInputActionEvent& Event : Application.Get<MInput>().GetActions().GetEvents())
     {
         Data.Events.Add(Event);
     }
@@ -20,7 +20,7 @@ void FDeveloperInput::Update(FDeveloperInputData& Data, MApplication& Applicatio
 
 void FDeveloperInput::SetContextActive(MApplication& Application, FStringView Name, bool bActive)
 {
-    MInput& Input = Application.GetInput();
+    MInput& Input = Application.Get<MInput>();
     if (bActive)
     {
         Input.ActivateContext(Name);
@@ -34,7 +34,7 @@ void FDeveloperInput::SetContextActive(MApplication& Application, FStringView Na
 FDeveloperInputActions FDeveloperInput::GetActions(MApplication& Application)
 {
     FDeveloperInputActions Sorted;
-    for (const FInputActionInfo& Action : Application.GetInput().GetActions().GetActions())
+    for (const FInputActionInfo& Action : Application.Get<MInput>().GetActions().GetActions())
     {
         (Action.Type == EInputValueType::Axis2D ? Sorted.Pads : Sorted.Lamps).Add(Action);
     }

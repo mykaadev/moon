@@ -17,10 +17,13 @@
 class MInput final : public MSubsystem
 {
 public: // Functions
+    /** Registers the input with Types as a subsystem of the session, run at the start of each frame */
+    static void RegisterSubsystem(class MComponentRegistry& Types);
+
     /** No devices down and no actions */
     MInput() = default;
 
-    /** Disconnects, unless the application did so already */
+    /** Disconnects, unless the session did so already */
     ~MInput() override;
 
     MInput(const MInput&) = delete;
@@ -126,8 +129,8 @@ public: // Functions
      */
     void ListenTo(class MWindow& InWindow, TArray<EKey> InToolKeys);
 
-    /** Closes the gamepad and stops listening to the window. The application calls it before it closes the window, as the platform layer stops with it */
-    void Disconnect();
+    /** Closes the gamepad and stops listening to the window. The session ends before the window closes, as the platform layer stops with it */
+    void Deinitialize() override;
 
     /** Adds Motion to this frame's mouse motion */
     void OnMouseMotion(FVector2 Motion);
@@ -148,7 +151,7 @@ public: // Functions
     void ReleaseAll();
 
     /** Reads the gamepad, then evaluates the actions. DeltaTime is the real time since the last frame, in seconds */
-    void UpdateActions(float DeltaTime);
+    void OnFrame(float DeltaTime) override;
 
     /** The key for a platform scancode, or nothing for a key that has no EKey */
     [[nodiscard]] static TOptional<EKey> FindKey(uint32 Scancode);

@@ -15,26 +15,26 @@ void FDeveloperConsole::Start(FDeveloperConsoleData& Data, MApplication& Applica
         .Name = "stat fps",
         .Description = "Show or hide the frame rate",
         .Run = [&Data](MConsole&, TArrayView<const FString>)
-        {
-            Data.bShowFrameRate = !Data.bShowFrameRate;
-        },
+    {
+        Data.bShowFrameRate = !Data.bShowFrameRate;
+    },
     });
     Console.RegisterCommand({
         .Name = "stat unit",
         .Description = "Show or hide the frame, game, render and UI times",
         .Run = [&Data](MConsole&, TArrayView<const FString>)
-        {
-            Data.bShowFrameTimes = !Data.bShowFrameTimes;
-        },
+    {
+        Data.bShowFrameTimes = !Data.bShowFrameTimes;
+    },
     });
     Console.RegisterCommand({
         .Name = "stat none",
         .Description = "Hide the stats",
         .Run = [&Data](MConsole&, TArrayView<const FString>)
-        {
-            Data.bShowFrameRate = false;
-            Data.bShowFrameTimes = false;
-        },
+    {
+        Data.bShowFrameRate = false;
+        Data.bShowFrameTimes = false;
+    },
     });
 
     Console.Print(FString::Format("{} \xC2\xB7 {} \xC2\xB7 console ready. Type help.", Application.GetTitle(), FBuild::GetConfigurationName()), EConsoleTone::Muted);
@@ -57,7 +57,7 @@ void FDeveloperConsole::Stop(FDeveloperConsoleData& Data, MApplication& Applicat
 void FDeveloperConsole::Update(FDeveloperConsoleData& Data, MApplication& Application)
 {
     Data.bJustOpened = false;
-    if (Data.ToggleKey.IsSet() && Application.GetInput().WasKeyPressed(Data.ToggleKey.GetValue()))
+    if (Data.ToggleKey.IsSet() && Application.Get<MInput>().WasKeyPressed(Data.ToggleKey.GetValue()))
     {
         Data.bOpen = !Data.bOpen;
         Data.bJustOpened = Data.bOpen;
@@ -171,7 +171,7 @@ TArray<FString> FDeveloperConsole::GetStatsLines(const FDeveloperConsoleData& Da
     // The newest complete frame of the trace: the loop records its own zones
     const FString MaxSteps = FString::Format("{}", Application.GetMaxFixedStepsPerFrame());
     FTrace::ReadFrames([&Lines, &MaxSteps](TArrayView<const FTraceFrame> Frames)
-        {
+    {
         if (Frames.IsEmpty())
         {
             return;
@@ -195,7 +195,8 @@ TArray<FString> FDeveloperConsole::GetStatsLines(const FDeveloperConsoleData& Da
         Lines.Add(FString::Format("Game   {:6.2f} ms", Game));
         Lines.Add(FString::Format("Render {:6.2f} ms", Render));
         Lines.Add(FString::Format("UI     {:6.2f} ms", Tools));
-        Lines.Add(FString::Format("Steps  {} / {}", Steps, MaxSteps)); });
+        Lines.Add(FString::Format("Steps  {} / {}", Steps, MaxSteps));
+    });
     if (Lines.Num() <= (Data.bShowFrameRate ? 1 : 0))
     {
         Lines.Add("measuring\xE2\x80\xA6");

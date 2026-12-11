@@ -16,6 +16,7 @@
 #include "DeveloperTools/MFrameCapture.h"
 #include "DeveloperTools/UI/SDeveloperTools.h"
 #include "FileSystem/Library/FPath.h"
+#include "Input/MInput.h"
 #include "Jobs/MJobSystem.h"
 #include "Misc/Library/FSystem.h"
 #include "Modules/MModule.h"
@@ -70,8 +71,6 @@ TResult<TUniquePtr<MApplication>> MApplication::Create(const FApplicationDesc& D
 MApplication::MApplication(const FApplicationDesc& InDesc)
     : Desc(InDesc)
 {
-    Input = &Session.AddSubsystem<MInput>(ETickGroup::PrePhysics);
-
     // The files come first, so each setting gets its value when it registers
     FApplicationSettings::LoadFiles(Settings, Desc);
     FApplicationSettings::Register(Settings, Desc, EngineSettings);
@@ -172,7 +171,7 @@ TResult<void> MApplication::StartUI()
             ToolKeys.Add(Key.GetValue());
         }
     }
-    Input->ListenTo(*Window, MoveTemp(ToolKeys));
+    Session.Get<MInput>().ListenTo(*Window, MoveTemp(ToolKeys));
 
     FApplicationSettings::LoadLayouts(Desc, *UIContext);
 #if !ENGINE_BUILD_SHIPPING
@@ -198,8 +197,7 @@ MApplication::~MApplication()
     }
     UIContext.Reset();
 
-    // The session's subsystems, the audio among them, end before the objects it seeded
-    Input->Disconnect();
+    // The session's subsystems, the input and the audio among them, end before the objects it seeded
     Session.Stop();
     AssetLoader.Reset();
     Renderer.Reset();
@@ -255,7 +253,7 @@ void MApplication::RunFrame(MApplicationClient& Client)
 {
     ENGINE_TRACE_FRAME();
     StartBenchmarkPhase(EBenchmarkPhase::Frame);
-    Input->BeginFrame();
+    Session.Get<MInput>().BeginFrame();
     bool bCloseRequested = false;
     {
         ENGINE_TRACE_SCOPE("PumpEvents");
@@ -285,7 +283,6 @@ void MApplication::RunFrame(MApplicationClient& Client)
     // p.TimeScale; game time follows p.TimeScale, and the frame rate and the tools real time.
     // A benchmark or a golden-image test moves on by one fixed step every frame, so every machine plays the same run
     const float DeltaTime = Clock.BeginFrame(Benchmark.IsValid() || Desc.Golden.IsSet(), GetFixedDeltaTime());
-    Input->UpdateActions(DeltaTime);
     Session.RunPhase(EFramePhase::BeginFrame, DeltaTime);
     // While a benchmark or a golden-image test waits for its assets the game's clock stands still,
     // so work that follows game time or fixed steps starts every run from the same state
@@ -523,7 +520,7 @@ TResult<void> MApplication::WriteGameSettings(FAssetId File, const FStructInfo& 
 
 TResult<void> MApplication::AddInputActions(FAssetId Id)
 {
-    return Input->AddActions(*AssetRegistry, Id);
+    return Session.Get<MInput>().AddActions(*AssetRegistry, Id);
 }
 
 void MApplication::SavePicture(FStringView Path, FStringView PanelId, TFunction<void(TResult<void>)> OnSaved)

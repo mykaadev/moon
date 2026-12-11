@@ -10,7 +10,7 @@
 //
 //    TResult<TUniquePtr<SOutpostHud>> Hud = SOutpostHud::Load(Application.Get<MRenderAssets>(), Application.GetUI(),
 // Settings.Hud);
-//     Hud.GetValue()->Draw(Canvas, State, Application.GetInput());
+//     Hud.GetValue()->Draw(Canvas, State, Application.Get<MInput>());
 class SOutpostHud final
 {
 public: // Functions

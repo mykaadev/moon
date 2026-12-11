@@ -1,5 +1,6 @@
 #include "Input/MInput.h"
 
+#include "Components/MComponentRegistry.h"
 #include "Input/Library/FInputActionFile.h"
 #include "Platform/MWindow.h"
 
@@ -163,12 +164,17 @@ void MInput::ListenTo(MWindow& InWindow, TArray<EKey> InToolKeys)
     });
 }
 
-MInput::~MInput()
+void MInput::RegisterSubsystem(MComponentRegistry& Types)
 {
-    Disconnect();
+    Types.RegisterSubsystem<MInput>({.Scope = ESubsystemScope::Session, .Phase = EFramePhase::BeginFrame});
 }
 
-void MInput::Disconnect()
+MInput::~MInput()
+{
+    Deinitialize();
+}
+
+void MInput::Deinitialize()
 {
     CloseGamepad();
     if (Window != nullptr)
@@ -331,7 +337,7 @@ void MInput::ReleaseAll()
     AskWindowHold();
 }
 
-void MInput::UpdateActions(float DeltaTime)
+void MInput::OnFrame(float DeltaTime)
 {
     // The gamepad is read once a frame. Its buttons and axes are in the order of EGamepadInput
     if (Gamepad != nullptr)

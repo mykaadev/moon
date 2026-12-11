@@ -46,7 +46,7 @@ Bindings = [
 const TResult<FAssetEntry> Actions = Application.GetAssetRegistry().Resolve("Input/CoinPilot", EAssetType::InputActions);
 if (Actions.IsOk() && Application.AddInputActions(Actions->Id).IsOk())
 {
-    Application.GetInput().ActivateContext("Game");
+    Application.Get<MInput>().ActivateContext("Game");
 }
 ```
 

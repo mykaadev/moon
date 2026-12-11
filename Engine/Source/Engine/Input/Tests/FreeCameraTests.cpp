@@ -60,7 +60,7 @@ public: // Functions
 TEST_CASE("A free camera without input leaves its camera exactly as it was, and turns its context on only while it runs")
 {
     MSession Session;
-    MInput& Input = Session.AddSubsystem<MInput>(ETickGroup::PrePhysics);
+    MInput& Input = Session.AddSubsystem<MInput>(EFramePhase::BeginFrame);
     const TResult<FInputActionSet> Set = FInputActionFile::Parse(FreeCameraActions, "FreeCamera.input");
     REQUIRE(Set.IsOk());
     REQUIRE(Input.AddActions(*Set).IsOk());
@@ -83,7 +83,7 @@ TEST_CASE("A free camera whose game declares no free camera actions stays idle")
 {
     // A session whose input has no actions, and a world with no input at all
     MSession Session;
-    MInput& Input = Session.AddSubsystem<MInput>(ETickGroup::PrePhysics);
+    MInput& Input = Session.AddSubsystem<MInput>(EFramePhase::BeginFrame);
     TUniquePtr<MWorld> World = MWorld::Create(nullptr, EWorldKind::Game, &Session);
     const MEntity Camera = FFreeCameraTestWorld::AddCamera(*World);
     const FTransform Placed = Camera.Get<FTransformComponent>().Local;
@@ -100,7 +100,7 @@ TEST_CASE("A free camera whose game declares no free camera actions stays idle")
 TEST_CASE("Only the viewed camera's free camera owns the context, which comes back when it is switched on again")
 {
     MSession Session;
-    MInput& Input = Session.AddSubsystem<MInput>(ETickGroup::PrePhysics);
+    MInput& Input = Session.AddSubsystem<MInput>(EFramePhase::BeginFrame);
     const TResult<FInputActionSet> Set = FInputActionFile::Parse(FreeCameraActions, "FreeCamera.input");
     REQUIRE(Set.IsOk());
     REQUIRE(Input.AddActions(*Set).IsOk());

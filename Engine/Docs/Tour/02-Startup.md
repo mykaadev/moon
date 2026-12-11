@@ -64,7 +64,7 @@ The application makes the modules and calls each of them once, to register what 
 
 ## StartUI
 
-<!-- stop {"id": "ui", "file": "Engine/Source/Engine/Application/Private/Application/MApplication.cpp", "from": "TResult<void> MApplication::StartUI()", "to": null, "mark": ["MUIContext::Create", "MUIPanelRegistry", "Input->ListenTo", "SDeveloperTools::Create"], "checked": "5e3fd7965bb2"} -->
+<!-- stop {"id": "ui", "file": "Engine/Source/Engine/Application/Private/Application/MApplication.cpp", "from": "TResult<void> MApplication::StartUI()", "to": null, "mark": ["MUIContext::Create", "MUIPanelRegistry", "ListenTo(*Window", "SDeveloperTools::Create"], "checked": "7250f42cf884"} -->
 
 The engine starts the interface and loads the saved layouts. Shipping builds do not contain the developer tools.
 
@@ -96,7 +96,7 @@ A scene has an id, not a fixed path. The asset registry finds the file for the i
 
 ## The game starts
 
-<!-- stop {"id": "game-start", "file": "Engine/Templates/Blank/Source/__ProjectName__/Private/Game/M__ProjectName__Game.cpp", "from": "void M{{ProjectName}}Game::OnStart(", "to": "IMPLEMENT_GAME", "mark": ["::OnStart(", "IMPLEMENT_GAME"], "checked": "e6ad8d704f3d"} -->
+<!-- stop {"id": "game-start", "file": "Engine/Templates/Blank/Source/__ProjectName__/Private/Game/M__ProjectName__Game.cpp", "from": "void M{{ProjectName}}Game::OnStart(", "to": "IMPLEMENT_GAME", "mark": ["::OnStart(", "IMPLEMENT_GAME"], "checked": "b4e2c638382e"} -->
 
 This is the game class of a new project. It has the same functions in the game and in the editor, so you write it one time.
 
@@ -104,8 +104,8 @@ This is the game class of a new project. It has the same functions in the game a
 
 ## RunFrame
 
-<!-- stop {"id": "frame", "file": "Engine/Source/Engine/Application/Private/Application/MApplication.cpp", "from": "void MApplication::RunFrame(", "to": null, "mark": ["PumpEvents(", "UpdateActions(", "RunFixedSteps(Client", "UpdateFrame(Client", "RenderFrame(Client", "Renderer->EndFrame"], "checked": "f9f3e36221ff"} -->
+<!-- stop {"id": "frame", "file": "Engine/Source/Engine/Application/Private/Application/MApplication.cpp", "from": "void MApplication::RunFrame(", "to": null, "mark": ["PumpEvents(", "RunPhase(EFramePhase::BeginFrame", "RunFixedSteps(Client", "UpdateFrame(Client", "RenderFrame(Client", "Renderer->EndFrame"], "checked": "291632382b1b"} -->
 
-One frame reads the input, runs the fixed steps, updates the game, and draws the picture. Session subsystems with a frame phase run at three points of it, with real time. While the window is minimized, the engine waits and draws nothing.
+One frame reads the input, runs the fixed steps, updates the game, and draws the picture. Session subsystems with a frame phase run at three points of it, with real time; the input updates its actions in the first. While the window is minimized, the engine waits and draws nothing.
 
 [`Engine/Source/Engine/Application/Private/Application/MApplication.cpp`](../../Source/Engine/Application/Private/Application/MApplication.cpp)

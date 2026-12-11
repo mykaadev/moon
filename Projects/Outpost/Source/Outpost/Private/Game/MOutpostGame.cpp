@@ -24,7 +24,7 @@ MOutpostGame::~MOutpostGame() = default;
 void MOutpostGame::OnStart(MApplication& Application)
 {
     GameWorld = &Application.GetWorld();
-    PlayerInput = &Application.GetInput();
+    PlayerInput = &Application.Get<MInput>();
     if (const TResult<void> Ready = SetUp(Application); Ready.IsError())
     {
         FLog::Error(LogOutpost, "{}", Ready.GetError().Message);
@@ -66,7 +66,7 @@ TResult<void> MOutpostGame::SetUp(MApplication& Application)
 TResult<void> MOutpostGame::SetUpInput(MApplication& Application)
 {
     ENGINE_RETURN_IF_ERROR(Application.AddInputActions(Settings.InputActions));
-    MInput& Input = Application.GetInput();
+    MInput& Input = Application.Get<MInput>();
     ENGINE_RETURN_IF_ERROR(Input.RequireActions(RequiredActions));
     QuitAction = Input.FindAction("Quit");
     PhotoModeAction = Input.FindAction("PhotoMode");
@@ -184,7 +184,7 @@ void MOutpostGame::OnFixedUpdate(MApplication&, float)
 void MOutpostGame::OnUpdate(MApplication& Application, float DeltaTime)
 {
     RunTime += DeltaTime;
-    MInput& Input = Application.GetInput();
+    MInput& Input = Application.Get<MInput>();
     if (Input.WasActionPressed(QuitAction))
     {
         Application.RequestExit();

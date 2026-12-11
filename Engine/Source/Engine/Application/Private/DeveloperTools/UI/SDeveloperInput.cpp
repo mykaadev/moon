@@ -5,6 +5,7 @@
 
     #include "Application/MApplication.h"
     #include "DeveloperTools/Library/FDeveloperInput.h"
+    #include "Input/MInput.h"
     #include "UI/MUIContext.h"
     #include "UI/Widgets/SUI.h"
     #include "UI/Widgets/SUICanvas.h"
@@ -56,7 +57,7 @@ void SDeveloperInput::Update()
 
 void SDeveloperInput::DrawPanel()
 {
-    const MInput& Input = Application.GetInput();
+    const MInput& Input = Application.Get<MInput>();
     if (Input.GetGamepadName().IsEmpty())
     {
         SUI::Text("No gamepad connected.", EUITone::Faint);
@@ -75,7 +76,7 @@ void SDeveloperInput::DrawContexts()
 {
     SUI::SectionLabel("Contexts");
     static constexpr FUIColumn Columns[] = {{"On", 32.0f}, {"Context"}, {"Priority", 64.0f}, {"Active when", 0.0f, 1.6f}};
-    const TArray<FInputContextInfo> Contexts = Application.GetInput().GetActions().GetContexts();
+    const TArray<FInputContextInfo> Contexts = Application.Get<MInput>().GetActions().GetContexts();
     if (SUI::BeginTable("Contexts", Columns, SUI::GetTableHeight(Contexts.Num())))
     {
         for (const FInputContextInfo& Context : Contexts)

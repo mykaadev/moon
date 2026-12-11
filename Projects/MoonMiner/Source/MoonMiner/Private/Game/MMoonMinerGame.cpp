@@ -28,7 +28,7 @@ void MMoonMinerGame::OnStart(MApplication& Application)
 {
     GameWorld = &Application.GetWorld();
     Audio = &Application.Get<MAudio>();
-    PlayerInput = &Application.GetInput();
+    PlayerInput = &Application.Get<MInput>();
     Benchmark = Application.GetBenchmark();
     if (const TResult<void> Loaded = LoadView(Application); Loaded.IsError())
     {
@@ -43,10 +43,10 @@ void MMoonMinerGame::OnStart(MApplication& Application)
     NextSeed = static_cast<uint64>(CommandLine.GetInt("Seed").Get(1));
     SetUpField(Application);
     ResetRun(NextSeed);
-    SetState(Application.GetInput(), EMoonMinerState::Title);
+    SetState(Application.Get<MInput>(), EMoonMinerState::Title);
     if (CommandLine.HasFlag("Play") || Benchmark != nullptr)
     {
-        StartRun(Application.GetInput());
+        StartRun(Application.Get<MInput>());
     }
     bAutopilot = Benchmark != nullptr;
 #if !ENGINE_BUILD_SHIPPING
@@ -67,7 +67,7 @@ void MMoonMinerGame::OnFixedUpdate(MApplication& Application, float)
     // The world steps the run after this; here the game reacts to the last step and sets the controls
     if (!Run->IsActive())
     {
-        EndRun(Application.GetInput());
+        EndRun(Application.Get<MInput>());
     }
 
     // The title screen shows the field drifting by; the ship stays still. While playing, the ship reads the
@@ -81,7 +81,7 @@ void MMoonMinerGame::OnFixedUpdate(MApplication& Application, float)
 
 void MMoonMinerGame::OnUpdate(MApplication& Application, float DeltaTime)
 {
-    MInput& Input = Application.GetInput();
+    MInput& Input = Application.Get<MInput>();
     if (Input.WasActionPressed(QuitAction))
     {
         Application.RequestExit();
@@ -128,7 +128,7 @@ TResult<void> MMoonMinerGame::SetUpInput(MApplication& Application)
 {
     ENGINE_RETURN_IF_ERROR(Application.AddInputActions(View.InputActions));
 
-    MInput& Input = Application.GetInput();
+    MInput& Input = Application.Get<MInput>();
     ENGINE_RETURN_IF_ERROR(Input.RequireActions(RequiredActions));
     QuitAction = Input.FindAction("Quit");
     StartAction = Input.FindAction("Start");

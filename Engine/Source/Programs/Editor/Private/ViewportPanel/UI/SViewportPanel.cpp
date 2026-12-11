@@ -3,6 +3,7 @@
 #include "Application/MApplication.h"
 #include "Application/MGame.h"
 #include "Debug/MDebugDraw.h"
+#include "Input/MInput.h"
 #include "MEditor.h"
 #include "Menus/FEditorMenus.h"
 #include "Menus/UI/SMenuList.h"
@@ -209,7 +210,7 @@ bool SViewportPanel::HandlePaneInput(const SUICanvas& Canvas, bool bOverNavigati
     const bool bDragging = Input.bDraggingLeft || Input.bDraggingRight || Input.bDraggingMiddle;
 
     // While a button holds the picture, or the mouse is held, its keys fly, play or do nothing rather than run commands
-    if ((bDragging && !bViewingGame) || Editor.GetApplication().GetInput().IsMouseCaptured())
+    if ((bDragging && !bViewingGame) || Editor.GetApplication().Get<MInput>().IsMouseCaptured())
     {
         Editor.HoldShortcuts();
     }

@@ -172,7 +172,7 @@ void MSandboxGame::StartScene(MApplication& Application)
             }
         });
     }
-    MInput& Input = Application.GetInput();
+    MInput& Input = Application.Get<MInput>();
 #if !ENGINE_BUILD_SHIPPING
     // The developer overlay shows at once with the square's panel, and hides for the scenes
     Application.GetUI().SetPanelsVisible(!bSceneMode);
@@ -198,7 +198,7 @@ TResult<void> MSandboxGame::SetUpInput(MApplication& Application)
 {
     const TResult<void> Added = Application.AddInputActions(FAssetId::Parse(InputActionsId).GetValue());
     ENGINE_RETURN_IF_ERROR(Added);
-    MInput& Input = Application.GetInput();
+    MInput& Input = Application.Get<MInput>();
     ENGINE_RETURN_IF_ERROR(Input.RequireActions(RequiredActions));
     QuitAction = Input.FindAction("Quit");
     MoveAction = Input.FindAction("SquareMove");
@@ -219,7 +219,7 @@ void MSandboxGame::OnFixedUpdate(MApplication& Application, float FixedDeltaTime
 void MSandboxGame::MoveSquare(MApplication& Application, float FixedDeltaTime)
 {
     // Screen Y points down, so "up" is negative Y
-    const FVector2 Move = Application.GetInput().GetAxis2D(MoveAction);
+    const FVector2 Move = Application.Get<MInput>().GetAxis2D(MoveAction);
     const FVector2 Direction{Move.X, -Move.Y};
 
     // A diagonal moves as fast as a straight line; a stick pushed part of the way moves slower
@@ -233,7 +233,7 @@ void MSandboxGame::MoveSquare(MApplication& Application, float FixedDeltaTime)
 
 void MSandboxGame::OnUpdate(MApplication& Application, float)
 {
-    const MInput& Input = Application.GetInput();
+    const MInput& Input = Application.Get<MInput>();
     if (Input.WasActionPressed(QuitAction))
     {
         Application.RequestExit();

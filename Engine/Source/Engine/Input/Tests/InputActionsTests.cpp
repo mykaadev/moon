@@ -250,7 +250,7 @@ public: // Variables
 TEST_CASE("A behavior reads the input of its world's session")
 {
     MSession Session;
-    MInput& Input = Session.AddSubsystem<MInput>(ETickGroup::PrePhysics);
+    MInput& Input = Session.AddSubsystem<MInput>(EFramePhase::BeginFrame);
     const TResult<FInputActionSet> Set = FInputActionFile::Parse(TestActions, "Test.input");
     REQUIRE(Set.IsOk());
     REQUIRE(Input.AddActions(*Set).IsOk());

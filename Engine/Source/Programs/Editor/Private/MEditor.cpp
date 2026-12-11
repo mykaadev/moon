@@ -17,6 +17,7 @@
 #include "Documents/MEditorDocument.h"
 #include "FileSystem/Library/FPath.h"
 #include "HistoryPanel/UI/SHistoryPanel.h"
+#include "Input/MInput.h"
 #include "MainWindow/UI/SEditorStatusBar.h"
 #include "MainWindow/UI/SEditorToolbar.h"
 #include "Menus/UI/SMenuList.h"
@@ -320,7 +321,7 @@ void MEditor::CopyIntoPlayWorld(MWorld& World)
 void MEditor::SetEjected(bool bInEjected)
 {
     bEjected = Game.IsValid() && bInEjected;
-    Application->GetInput().SetActionsMuted(bEjected);
+    Application->Get<MInput>().SetActionsMuted(bEjected);
 }
 
 float MEditor::GetTimeScale() const
@@ -377,7 +378,7 @@ void MEditor::Stop()
     // input actions go too, so the next Play adds them again
     Game->OnShutdown(*Application);
     Application->ResetWorld();
-    Application->GetInput().ClearActions();
+    Application->Get<MInput>().ClearActions();
     Application->SetWorldRunning(true);
     Game.Reset();
     bPaused = false;
