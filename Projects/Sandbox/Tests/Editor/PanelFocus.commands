@@ -1,0 +1,11 @@
+# Brings panels to the front by ids spelled in other letter cases: History and Details share a
+# dock, so each one shown hides the other
+scene.open --scene=Scenes/Lights/LocalLights
+script.wait --frames=5
+panel.show --panel=scene.history
+script.wait --frames=5
+script.expect --front=Scene.History
+panel.show --panel=SCENE.DETAILS
+script.wait --frames=5
+script.expect --front=scene.details
+script.expect --front=Scene.History --missing

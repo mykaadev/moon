@@ -6,7 +6,7 @@
 
 struct FUIPanelDesc final
 {
-    /** Unique id, such as "MoonMiner.Run", a constant of the module that owns the panel. Saved layouts refer to it, so keep it stable */
+    /** Unique id, such as "MoonMiner.Run". Saved layouts refer to it, so keep it stable; the registry keeps its own copy of the text */
     FName Id;
 
     /** The ids the panel had before a rename: layouts and states saved with one of them still place and open the panel */
@@ -45,7 +45,7 @@ struct FUIPanelDesc final
     /** True for a panel whose content reaches its left and right edges, such as a list whose rows span the panel; the panel indents its other content with SUI::GetPanelMargin */
     bool bEdgeToEdge = false;
 
-    /** Builds what the panel needs, once, the first time the panel opens and before its first Draw */
+    /** Builds what the panel needs before its first Draw, once per registration; the owner undoes it when it unregisters the panel */
     TFunction<void()> Create{};
 
     /** Draws the content, each frame while the panel is open. It may register more panels */

@@ -13,7 +13,7 @@ static constexpr float MinSideWidth = 280.0f;
 static constexpr float MinSideHeight = 160.0f;
 
 void FUIDockTrees::Build(const FUILayout& Layout, uint32 DockSpaceId, const MUIPanelRegistry& Panels, float Scale,
-    FUIDockTree& Tree, TArray<FString>& Docked, TArray<FString>& ActiveTabs)
+    FUIDockTree& Tree, TArray<FName>& Docked, TArray<FName>& ActiveTabs)
 {
     const ImGuiViewport* const Viewport = ImGui::GetMainViewport();
     ImGui::DockBuilderRemoveNode(DockSpaceId);
@@ -117,11 +117,11 @@ void FUIDockTrees::BuildLeaf(FBuild& Build, const FUILayoutNode& Node, uint32 Do
             continue;
         }
         ImGui::DockBuilderDockWindow(GetWindowName(Panel->Desc).GetCStr(), DockNode);
-        Build.Docked.Add(FString(Panel->Desc.Id.GetText()));
+        Build.Docked.Add(Panel->Desc.Id);
     }
     if (const FUIPanel* const Active = Node.Active.IsEmpty() ? nullptr : Build.Panels.Find(FName::FromRuntime(Node.Active)))
     {
-        Build.ActiveTabs.Add(FString(Active->Desc.Id.GetText()));
+        Build.ActiveTabs.Add(Active->Desc.Id);
     }
 }
 

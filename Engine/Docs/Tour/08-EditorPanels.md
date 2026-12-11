@@ -44,9 +44,9 @@ This is the complete description of the Problems panel: an id, a title, an icon,
 
 ## The panel registry
 
-<!-- stop {"id": "panel-registry", "file": "Engine/Source/Engine/UI/Private/UI/MUIPanelRegistry.cpp", "from": "void MUIPanelRegistry::Register(", "to": null, "mark": ["CheckRegister", "IsSavedIn(SavedOpen)", "Panels.Add"], "checked": "2045385398bd"} -->
+<!-- stop {"id": "panel-registry", "file": "Engine/Source/Engine/UI/Private/UI/MUIPanelRegistry.cpp", "from": "void MUIPanelRegistry::Register(", "to": null, "mark": ["CheckRegister", "IsSavedIn(SavedOpen)", "Panels.Add"], "checked": "f3b11c7aada0"} -->
 
-The registry keeps the list of panels. Two panels cannot have the same id. The registry also opens the panels that you had open the last time.
+The registry keeps the list of panels. Two panels cannot have the same id, and the registry keeps its own copy of each id. The registry also opens the panels that you had open the last time.
 
 [`Engine/Source/Engine/UI/Private/UI/MUIPanelRegistry.cpp`](../../Source/Engine/UI/Private/UI/MUIPanelRegistry.cpp)
 

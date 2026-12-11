@@ -16,8 +16,11 @@ public: // Functions
     /** Makes an empty registry that takes panels at any time */
     MUIPanelRegistry() { bRegistersAfterFreeze = true; }
 
-    /** Adds a panel. Checks that its id is new, naming both modules otherwise */
+    /** Adds a panel. Checks that its id is new, naming both modules otherwise. The registry keeps its own copy of the id texts */
     void Register(FUIPanelDesc Desc);
+
+    /** An id equal to Id whose text the registry keeps while it lives, for ids held longer than their caller's text */
+    [[nodiscard]] FName KeepId(FName Id);
 
     /** Removes the panel Id. Does nothing when there is none */
     void Unregister(FName Id);
@@ -64,6 +67,9 @@ public: // Functions
 private: // Variables
     /** The panels, in the order they were registered */
     TArray<FUIPanel> Panels;
+
+    /** The text of every id kept, by its name hash; never removed, so names that view it stay valid */
+    TMap<uint64, TUniquePtr<FString>> KeptIds;
 
     /** Ids saved as open */
     TSet<FString> SavedOpen;

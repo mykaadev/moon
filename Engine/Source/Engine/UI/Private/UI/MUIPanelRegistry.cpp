@@ -22,12 +22,27 @@ void MUIPanelRegistry::Register(FUIPanelDesc Desc)
         }
         return false;
     };
+    Desc.Id = KeepId(Desc.Id);
+    for (FName& OldId : Desc.OldIds)
+    {
+        OldId = KeepId(OldId);
+    }
     FUIPanel Panel;
     Panel.bOpen = IsSavedIn(SavedOpen) || (!IsSavedIn(SavedClosed) && Desc.bOpenByDefault);
     Panel.Desc = MoveTemp(Desc);
     Panel.Module = FString(GetRegisteringModule());
     Panels.Add(MoveTemp(Panel));
     ++Revision;
+}
+
+FName MUIPanelRegistry::KeepId(FName Id)
+{
+    TUniquePtr<FString>& Text = KeptIds.FindOrAdd(Id.GetTypeHash());
+    if (!Text)
+    {
+        Text = MakeUnique<FString>(Id.GetText());
+    }
+    return FName::FromRuntime(*Text);
 }
 
 void MUIPanelRegistry::Unregister(FName Id)

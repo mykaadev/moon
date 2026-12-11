@@ -58,12 +58,12 @@ TEST_CASE("A layout builds into dock nodes and reads back with the same shape")
     MUIPanelRegistry Panels;
     Panels.Register({.Id = "Test.Outliner", .Title = "Outliner", .DefaultDock = EUIDock::Left});
     FUIDockTree Tree;
-    TArray<FString> Docked;
-    TArray<FString> ActiveTabs;
+    TArray<FName> Docked;
+    TArray<FName> ActiveTabs;
     FUIDockTrees::Build(FUIDockTreeTestLibrary::MakeLayout(), TestDockSpace, Panels, 1.0f, Tree, Docked, ActiveTabs);
 
     // The registered panel docks; the missing one is kept with its node, for saving
-    CHECK(Docked == TArray<FString>{"Test.Outliner"});
+    CHECK(Docked == TArray<FName>{"Test.Outliner"});
     const uint32 Left = Tree.Nodes[static_cast<int32>(EUIDock::Left)];
     REQUIRE(Left != 0);
     CHECK(Tree.Nodes[static_cast<int32>(EUIDock::Center)] != 0);
@@ -87,8 +87,8 @@ TEST_CASE("A side of a layout with nothing to show gives its space to the centra
     const FUIDockTreeTestFrame Frame;
     MUIPanelRegistry Panels;
     FUIDockTree Tree;
-    TArray<FString> Docked;
-    TArray<FString> ActiveTabs;
+    TArray<FName> Docked;
+    TArray<FName> ActiveTabs;
     FUIDockTrees::Build(FUIDockTreeTestLibrary::MakeLayout(), TestDockSpace, Panels, 1.0f, Tree, Docked, ActiveTabs);
     CHECK(Docked.IsEmpty());
 
@@ -106,8 +106,8 @@ TEST_CASE("A dock position the layout lacks is split off the central area once, 
     MUIPanelRegistry Panels;
     Panels.Register({.Id = "Test.Outliner", .Title = "Outliner", .DefaultDock = EUIDock::Left});
     FUIDockTree Tree;
-    TArray<FString> Docked;
-    TArray<FString> ActiveTabs;
+    TArray<FName> Docked;
+    TArray<FName> ActiveTabs;
     FUIDockTrees::Build(FUIDockTreeTestLibrary::MakeLayout(), TestDockSpace, Panels, 1.0f, Tree, Docked, ActiveTabs);
 
     const uint32 Left = Tree.Nodes[static_cast<int32>(EUIDock::Left)];
@@ -133,8 +133,8 @@ TEST_CASE("A captured layout keeps a closed panel's window at its tab, and an op
     const FUIPanelDesc Log{.Id = "Test.Log", .Title = "Log"};
     Panels.Register(Outliner);
     FUIDockTree Tree;
-    TArray<FString> Docked;
-    TArray<FString> ActiveTabs;
+    TArray<FName> Docked;
+    TArray<FName> ActiveTabs;
     FUIDockTrees::Build(FUIDockTreeTestLibrary::MakeLayout(), TestDockSpace, Panels, 1.0f, Tree, Docked, ActiveTabs);
 
     // The outliner's window is docked by the build; the log's is placed by hand and left undocked

@@ -361,16 +361,16 @@ private: // Variables
     TArray<FUILayoutFloating> UnknownFloating;
 
     /** Ids of the panels that the layout has placed */
-    TSet<FString> PlacedPanels;
+    TSet<FName> PlacedPanels;
 
     /** Ids of the panels to bring to the front in the next frame */
-    TSet<FString> PanelsToFocus;
+    TSet<FName> PanelsToFocus;
 
     /** Panels to move in the next frame, and where to */
-    TMap<FString, EUIDock> PendingMoves;
+    TMap<FName, EUIDock> PendingMoves;
 
     /** Floating panels to place in the next frame, by panel id */
-    TMap<FString, FUILayoutFloating> PendingFloating;
+    TMap<FName, FUILayoutFloating> PendingFloating;
 
     /** True while the Save Layout as dialog is open */
     bool bSaveLayoutDialogOpen = false;

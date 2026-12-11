@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Strings/FName.h"
 #include "UI/Data/FUIDockTree.h"
 #include "UI/Data/FUILayout.h"
 
@@ -21,7 +22,7 @@ public: // Functions
      * that it names. Fills Tree; adds the docked panels' ids to Docked and the front tabs' ids to ActiveTabs
      */
     static void Build(const FUILayout& Layout, uint32 DockSpaceId, const class MUIPanelRegistry& Panels, float Scale,
-        FUIDockTree& Tree, TArray<FString>& Docked, TArray<FString>& ActiveTabs);
+        FUIDockTree& Tree, TArray<FName>& Docked, TArray<FName>& ActiveTabs);
 
     /** The dock node for Dock in Tree, made by splitting the central area of DockSpaceId when Tree has none */
     [[nodiscard]] static uint32 EnsureNode(FUIDockTree& Tree, uint32 DockSpaceId, EUIDock Dock, float Scale);
@@ -56,10 +57,10 @@ private: // Functions
         FUIDockTree& Tree;
 
         /** The ids of the panels docked */
-        TArray<FString>& Docked;
+        TArray<FName>& Docked;
 
         /** The ids of the front tabs */
-        TArray<FString>& ActiveTabs;
+        TArray<FName>& ActiveTabs;
     };
 
     /** Builds the node NodeId of the layout into the dock node DockNode */

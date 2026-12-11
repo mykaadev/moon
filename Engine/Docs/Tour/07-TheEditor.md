@@ -84,9 +84,9 @@ The editor runs its shortcuts and draws its toolbar, and during play it also upd
 
 ## Drawing the panels
 
-<!-- stop {"id": "draw-panels", "file": "Engine/Source/Engine/UI/Private/UI/MUIContextPanels.cpp", "from": "void MUIContext::DrawPanels()", "to": null, "mark": ["DockSpaceOverViewport", "DrawPanel(List[Index])"], "checked": "187b97851181"} -->
+<!-- stop {"id": "draw-panels", "file": "Engine/Source/Engine/UI/Private/UI/MUIContextPanels.cpp", "from": "void MUIContext::DrawPanels()", "to": null, "mark": ["DockSpaceOverViewport", "Panels.CreateOnce(Id)", "DrawPanel(*Panel)"], "checked": "a9e95d8cf2e6"} -->
 
-Each open panel draws itself again in each frame. A panel reads the current data each time, so it always shows the correct values.
+Each open panel draws itself again in each frame. Before its first draw, a panel runs its Create once. A panel reads the current data each time, so it always shows the correct values.
 
 [`Engine/Source/Engine/UI/Private/UI/MUIContextPanels.cpp`](../../Source/Engine/UI/Private/UI/MUIContextPanels.cpp)
 

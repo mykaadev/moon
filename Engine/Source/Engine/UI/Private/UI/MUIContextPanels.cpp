@@ -29,7 +29,7 @@ void MUIContext::FocusPanel(FName Id)
     const FUIPanel* const Panel = FindPanel(Id);
     if (Panel == nullptr)
     {
-        PanelsToFocus.Add(FString(Id.GetText()));
+        PanelsToFocus.Add(Panels.KeepId(Id));
         return;
     }
 
@@ -51,7 +51,7 @@ void MUIContext::FocusPanel(FName Id)
         }
     }
     Panels.SetOpen(Id, true);
-    PanelsToFocus.Add(FString(Id.GetText()));
+    PanelsToFocus.Add(Panel->Desc.Id);
 }
 
 bool MUIContext::IsPanelInFront(FName Id) const
@@ -91,7 +91,7 @@ FName MUIContext::FindPanelInFrontOf(FName Id) const
 
 void MUIContext::MovePanel(FName Id, EUIDock Dock)
 {
-    PendingMoves.Add(FString(Id.GetText()), Dock);
+    PendingMoves.Add(Panels.KeepId(Id), Dock);
 }
 
 void MUIContext::DrawPanels()
@@ -105,13 +105,17 @@ void MUIContext::DrawPanels()
     const TArray<FUIPanel>& List = Panels.GetPanels();
     for (int32 Index = 0; Index < List.Num(); ++Index)
     {
-        if (List[Index].bOpen)
+        if (!List[Index].bOpen)
         {
-            if (!List[Index].bCreated)
-            {
-                Panels.CreateOnce(List[Index].Desc.Id);
-            }
-            DrawPanel(List[Index]);
+            continue;
+        }
+
+        // Creating may register or remove panels, which moves the list: find the panel again by its id
+        const FName Id = List[Index].Desc.Id;
+        Panels.CreateOnce(Id);
+        if (const FUIPanel* const Panel = Panels.Find(Id); Panel != nullptr)
+        {
+            DrawPanel(*Panel);
         }
     }
     UpdateLayoutModified();
@@ -149,7 +153,7 @@ void MUIContext::DrawPanel(const FUIPanel& Panel)
     const FUIPanelDesc& Desc = Panel.Desc;
     ImGui::SetNextWindowSize(ImVec2(320.0f * GetScale(), 240.0f * GetScale()), ImGuiCond_FirstUseEver);
     PlaceFloatingPanel(Desc);
-    const bool bFocus = PanelsToFocus.Contains(FString(Desc.Id.GetText()));
+    const bool bFocus = PanelsToFocus.Contains(Desc.Id);
     if (bFocus)
     {
         ImGui::SetNextWindowFocus();
@@ -175,7 +179,7 @@ void MUIContext::DrawPanel(const FUIPanel& Panel)
     // A new window takes focus before docking moves it, so ask again after its first frame
     if (bFocus && !ImGui::IsWindowAppearing())
     {
-        PanelsToFocus.Remove(FString(Desc.Id.GetText()));
+        PanelsToFocus.Remove(Desc.Id);
     }
     DrawTabMenu(Panel);
     if (bVisible && Desc.Draw)
@@ -192,7 +196,7 @@ void MUIContext::DrawPanel(const FUIPanel& Panel)
 void MUIContext::PlaceFloatingPanel(const FUIPanelDesc& Desc)
 {
     // Setting the position takes a docked window out of its dock. A floating panel stays inside the window
-    const FUILayoutFloating* const Floating = PendingFloating.Find(FString(Desc.Id.GetText()));
+    const FUILayoutFloating* const Floating = PendingFloating.Find(Desc.Id);
     if (Floating == nullptr)
     {
         return;
@@ -204,7 +208,7 @@ void MUIContext::PlaceFloatingPanel(const FUIPanelDesc& Desc)
         FMath::Clamp(Viewport->Pos.y + Floating->Position.Y * GetScale(), Viewport->WorkPos.y, Viewport->WorkPos.y + Viewport->WorkSize.y - Size.y));
     ImGui::SetNextWindowPos(Position, ImGuiCond_Always);
     ImGui::SetNextWindowSize(Size, ImGuiCond_Always);
-    PendingFloating.Remove(FString(Desc.Id.GetText()));
+    PendingFloating.Remove(Desc.Id);
 }
 
 void MUIContext::PlacePanels(uint32 DockSpaceId)
@@ -212,17 +216,17 @@ void MUIContext::PlacePanels(uint32 DockSpaceId)
     PlaceNewPanels(DockSpaceId);
     for (const auto& [Id, Dock] : PendingMoves)
     {
-        const FUIPanel* const Panel = FindPanel(FName::FromRuntime(Id));
+        const FUIPanel* const Panel = FindPanel(Id);
         if (Panel == nullptr)
         {
             continue;
         }
         Panels.SetOpen(Panel->Desc.Id, true);
-        PanelsToFocus.Add(Id);
+        PanelsToFocus.Add(Panel->Desc.Id);
         if (Dock == EUIDock::Floating)
         {
             const FVector2 Size{360.0f, 260.0f};
-            PendingFloating.Add(Id, FUILayoutFloating{Id, GetFloatPosition(Panel->Desc, Size), Size});
+            PendingFloating.Add(Panel->Desc.Id, FUILayoutFloating{FString(Panel->Desc.Id.GetText()), GetFloatPosition(Panel->Desc, Size), Size});
         }
         else
         {
@@ -238,11 +242,11 @@ void MUIContext::PlaceNewPanels(uint32 DockSpaceId)
     // Panels that the layout does not place go where the layout keeps their id, or else to their default dock, once
     for (const FUIPanel& Panel : Panels.GetPanels())
     {
-        if (PlacedPanels.Contains(FString(Panel.Desc.Id.GetText())))
+        if (PlacedPanels.Contains(Panel.Desc.Id))
         {
             continue;
         }
-        PlacedPanels.Add(FString(Panel.Desc.Id.GetText()));
+        PlacedPanels.Add(Panel.Desc.Id);
         if (const uint32 KeptNode = TakeKeptNode(Panel.Desc); KeptNode != 0)
         {
             ImGui::DockBuilderDockWindow(FUIDockTrees::GetWindowName(Panel.Desc).GetCStr(), KeptNode);
