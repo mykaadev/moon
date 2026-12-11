@@ -168,12 +168,11 @@ Use the panels in `Engine/Source/Programs/Editor` as examples. See [Editor](Edit
 | Value | Default | Meaning |
 | --- | --- | --- |
 | `Id` | necessary | An `FName` that no other panel has. The saved layout uses it, so do not change it. Lookups ignore letter case |
-| `OldIds` | none | The ids the panel had before, so old layouts still find it |
 | `Title` | necessary | The text on the tab |
 | `Group` | `General` | The section of the **Window** menu |
-| `MenuOrder` | `0` | The place in its **Window** menu section. Lower numbers come first |
-| `bListed` | on | The **Window** menu shows the panel |
-| `ToggleCommand` | none | The console command that opens and closes the panel |
+| `MenuOrder` | `0` | The place in its **Window** menu section. Lower numbers come first. Not read yet: the editor's **Window** menu has its own list |
+| `bListed` | on | The **Window** menu shows the panel. Not read yet |
+| `ToggleCommand` | none | The console command that opens and closes the panel. Not read yet |
 | `Icon` | none | The icon on the tab |
 | `DefaultDock` | `Right` | The first place of the panel: `Left`, `Right`, `RightTop`, `RightBottom`, `Bottom`, `Center` or `Floating` |
 | `bOpenByDefault` | off | The panel is open the first time |

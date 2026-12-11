@@ -77,40 +77,40 @@ void SInsights::RegisterCommands()
         .Name = FString(CommandNames[0]),
         .Description = "Save the frames Insights shows as an .mtrace file in the traces folder",
         .Run = [this](MConsole& Out, TArrayView<const FString>)
-        {
-            Out.PrintResult(FInsights::SaveTrace(Data), "Saved");
-        },
+    {
+        Out.PrintResult(FInsights::SaveTrace(Data), "Saved");
+    },
     });
     Target.RegisterCommand({
         .Name = FString(CommandNames[1]),
         .Arguments = "<file>",
         .Description = "Show a saved trace in Insights: a path, or a name in the traces folder",
         .Run = [this](MConsole& Out, TArrayView<const FString> Arguments)
+    {
+        if (Arguments.IsEmpty())
         {
-            if (Arguments.IsEmpty())
-            {
-                Out.Print("trace.open needs a file, such as Frames-1-600.mtrace", EConsoleTone::Error);
-                return;
-            }
-            Out.PrintResult(FInsights::OpenTrace(Data, Arguments[0]), FString::Format("Showing {}", Arguments[0]));
-            Application.GetUI().FocusPanel(FApplicationPanels::Insights);
-        },
+            Out.Print("trace.open needs a file, such as Frames-1-600.mtrace", EConsoleTone::Error);
+            return;
+        }
+        Out.PrintResult(FInsights::OpenTrace(Data, Arguments[0]), FString::Format("Showing {}", Arguments[0]));
+        Application.GetUI().FocusPanel(FApplicationPanels::Insights);
+    },
     });
     Target.RegisterCommand({
         .Name = FString(CommandNames[2]),
         .Description = "Write the frames Insights shows as a Chrome trace JSON file, for chrome://tracing and Perfetto",
         .Run = [this](MConsole& Out, TArrayView<const FString>)
-        {
-            Out.PrintResult(FInsights::ExportTrace(Data), "Exported");
-        },
+    {
+        Out.PrintResult(FInsights::ExportTrace(Data), "Exported");
+    },
     });
     Target.RegisterCommand({
         .Name = FString(CommandNames[3]),
         .Description = "Show this program's trace in Insights again",
         .Run = [this](MConsole&, TArrayView<const FString>)
-        {
-            FInsights::ShowLiveTrace(Data);
-        },
+    {
+        FInsights::ShowLiveTrace(Data);
+    },
     });
 }
 
@@ -353,7 +353,7 @@ void SInsights::DrawChildren(TArrayView<const int32> Children)
             {
                 FInsights::SelectZone(Data, Child);
             }
-            SUI::Swatch(FInsightsStats::GetZoneColor(Zone.Name));
+            SUI::Swatch(FInsightsStats::GetZoneColor(SUI::GetStyle(), Zone.Name));
             SUI::SameLine(6.0f);
             SUI::Text(Zone.Name);
             SUI::TableColumn();
@@ -381,7 +381,7 @@ void SInsights::DrawBudget(const FInsightsDetails& Details)
             {
                 break;
             }
-            Bar.FillRect({X, 0.0f}, {X + FMath::Max(Width, 1.0f), Size.Y}, FInsightsStats::GetZoneColor(Part.Name));
+            Bar.FillRect({X, 0.0f}, {X + FMath::Max(Width, 1.0f), Size.Y}, FInsightsStats::GetZoneColor(SUI::GetStyle(), Part.Name));
             if (Bar.IsHovered() && Bar.GetMousePosition().X >= X && Bar.GetMousePosition().X < X + Width)
             {
                 SUI::Tooltip(FString::Format("{} \xC2\xB7 {}", Part.Name, FInsightsStats::FormatMilliseconds(Part.Milliseconds)));
@@ -391,7 +391,7 @@ void SInsights::DrawBudget(const FInsightsDetails& Details)
     }
     for (const FInsightsBudgetPart& Part : Details.Budget)
     {
-        SUI::Swatch(FInsightsStats::GetZoneColor(Part.Name));
+        SUI::Swatch(FInsightsStats::GetZoneColor(SUI::GetStyle(), Part.Name));
         SUI::SameLine(6.0f);
         SUI::TextInFont(FString::Format("{} {}", Part.Name, FInsightsStats::FormatMilliseconds(Part.Milliseconds)), EUIFont::Small, EUITone::Muted);
     }

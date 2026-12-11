@@ -222,14 +222,16 @@ int32 SInsightsFrames::DrawZones(const SUICanvas& Canvas, const FInsightsData& D
             continue;
         }
         const int32 LaneIndex = Lanes.IndexOfByPredicate([&Zone](const FInsightsLane& Lane)
-            { return Lane.Thread == Zone.Thread; });
+        {
+            return Lane.Thread == Zone.Thread;
+        });
         const float Y0 = LaneTop[LaneIndex] + SUI::Scaled(4.0f) + static_cast<float>(Zone.Depth) * SUI::Scaled(RowHeight);
         const FVector2 Min{X0, Y0};
         const FVector2 Max{FMath::Max(X1, X0 + 1.0f), Y0 + ZoneHeight};
 
         const FStringView Name(Zone.Name);
         const bool bDimmed = !Data.HighlightedTimer.IsEmpty() && Name != Data.HighlightedTimer;
-        Canvas.FillRect(Min, Max, bDimmed ? FInsightsStats::GetZoneColor(Name).WithAlpha(80) : FInsightsStats::GetZoneColor(Name), SUI::Scaled(2.0f));
+        Canvas.FillRect(Min, Max, bDimmed ? FInsightsStats::GetZoneColor(SUI::GetStyle(), Name).WithAlpha(80) : FInsightsStats::GetZoneColor(SUI::GetStyle(), Name), SUI::Scaled(2.0f));
         if (Index == Data.SelectedZone)
         {
             Canvas.StrokeRect(Min, Max, Colors.Accent, SUI::Scaled(1.5f), SUI::Scaled(2.0f));
@@ -328,7 +330,7 @@ void SInsightsFrames::DrawTimers(FInsightsData& Data)
         {
             FInsights::HighlightTimer(Data, Timer.Name);
         }
-        SUI::Swatch(FInsightsStats::GetZoneColor(Timer.Name));
+        SUI::Swatch(FInsightsStats::GetZoneColor(SUI::GetStyle(), Timer.Name));
         SUI::SameLine(6.0f);
         SUI::Text(Timer.Name);
         SUI::TableColumn();
