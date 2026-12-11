@@ -303,8 +303,8 @@ private: // Variables
     /** The index of every asset of the project */
     TUniquePtr<class MAssetRegistry> AssetRegistry;
 
-    /** Loads the textures and meshes of the project */
-    TUniquePtr<class MRenderAssets> RenderAssets;
+    /** Reads and shares the CPU data of meshes and height maps, for the render assets and the physics */
+    TUniquePtr<class MAssetLoader> AssetLoader;
 
     /** Measures the run for -Benchmark; null otherwise */
     TUniquePtr<class MBenchmark> Benchmark;

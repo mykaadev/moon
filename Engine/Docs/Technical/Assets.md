@@ -151,7 +151,8 @@ A game needs some assets that belong to no entity, such as its first menu. Put t
 | `FAssetId` | The id of an asset |
 | `MAssetRegistry` | Finds the file of an id |
 | `TAssetRef` | A reference to one type of asset, such as `TAssetRef<MSound>` |
-| `MRenderAssets` | Loads textures and meshes and keeps them |
+| `MRenderAssets` | A session subsystem that loads textures and meshes, keeps them, and reloads changed ones before each frame draws |
+| `MAssetLoader` | Reads the CPU data of meshes and height maps. Find it with `Application.Get<MAssetLoader>()` |
 | `FCook` | Cooks models |
 
 The module is in `Engine/Source/Engine/Assets`.

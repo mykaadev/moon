@@ -12,7 +12,6 @@
 #include "FileSystem/Library/FPath.h"
 #include "MEditor.h"
 #include "Platform/Library/FPlatformShell.h"
-#include "Rendering/MRenderAssets.h"
 #include "Rendering/MTexture.h"
 #include "Scenes/Library/FScene.h"
 #include "Transactions/MTransactions.h"
@@ -126,7 +125,7 @@ void FContentBrowserSteps::RefreshReferences(FContentBrowserData& Data, MEditor&
 
 void FContentBrowserSteps::ReadMeshInfo(FContentBrowserData& Data, MEditor& Editor, FAssetId Id)
 {
-    MAssetLoader& Loader = Editor.GetApplication().Get<MRenderAssets>().GetLoader();
+    MAssetLoader& Loader = Editor.GetApplication().Get<MAssetLoader>();
     Loader.RequestMeshData(Id);
     const TSharedPtr<const FMeshData> Mesh = Loader.FindMeshData(Id);
     if (!Mesh.IsValid())

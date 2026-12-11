@@ -3,6 +3,7 @@
 #include "Application/MApplication.h"
 #include "AssetViewerPanel/Library/FAssetViewer.h"
 #include "AssetViewerPanel/UI/SAssetViewerPanel.h"
+#include "Assets/MAssetLoader.h"
 #include "Assets/MAssetRegistry.h"
 #include "Builds/Library/FEditorBuilds.h"
 #include "Commands/Library/FAuthoringCommands.h"
@@ -15,7 +16,6 @@
 #include "FileSystem/Library/FPath.h"
 #include "Panels/FEditorPanels.h"
 #include "Prefabs/MPrefabLibrary.h"
-#include "Rendering/MRenderAssets.h"
 #include "SceneDialogs/Library/FSceneDialogs.h"
 #include "SceneEditing/MSceneDocument.h"
 #include "Scripts/Library/FEditorScripts.h"
@@ -102,7 +102,7 @@ void MEditor::RegisterLibraryCommands()
             .Assets = &Application->GetAssetRegistry(),
             .Types = &Application->GetComponentTypes(),
             .Prefabs = &Application->Get<MPrefabLibrary>(),
-            .Meshes = &Application->Get<MRenderAssets>().GetLoader(),
+            .Meshes = &Application->Get<MAssetLoader>(),
             .ProjectFile = GetProjectFile(),
             .GetDocuments = GetOpenFiles,
             .OpenPrefab = OpenPrefab,

@@ -95,7 +95,7 @@ TSharedPtr<const FMeshData> FViewportScene::GetPickData(MEditor& Editor, FAssetI
     {
         return nullptr;
     }
-    MAssetLoader& Loader = Assets.GetLoader();
+    MAssetLoader& Loader = Editor.GetApplication().Get<MAssetLoader>();
     if (TSharedPtr<const FMeshData> Shared = Loader.FindMeshData(Id); Shared.IsValid())
     {
         return Shared;

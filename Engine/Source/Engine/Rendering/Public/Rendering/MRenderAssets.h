@@ -3,27 +3,26 @@
 #include "Assets/FAssetId.h"
 #include "CoreMinimal.h"
 #include "Jobs/JobsTypes.h"
+#include "World/MSubsystem.h"
 
 // Loads the textures and meshes of the project by id. Each texture is loaded once: loading it again returns the same
 // object while anything still holds it. The CPU data of meshes and height maps comes from its loader. Textures and
-// meshes whose files change reload in place
+// meshes whose files change reload in place. A subsystem of the session, which takes the changes and the decoded
+// images before each frame draws
 //
 //     TResult<TSharedPtr<MTexture>> Ship = Application.Get<MRenderAssets>().LoadTexture(ShipId);
 //     if (Ship.IsError()) { FLog::Error(LogGame, "{}", Ship.GetError().Message); }
-class MRenderAssets final
+class MRenderAssets final : public MSubsystem
 {
 public: // Functions
-    /**
-     * Loads the textures and meshes of InRegistry, which must outlive it, through InRenderer; textures are decoded on
-     * InJobs's workers
-     */
-    MRenderAssets(const class MAssetRegistry& InRegistry, class MRenderer& InRenderer, class MJobSystem& InJobs);
+    /** Registers the manager with Types as a subsystem of the session, run before each frame draws */
+    static void RegisterSubsystem(class MComponentRegistry& Types);
+
+    /** Finds the session's renderer, jobs, asset registry and asset loader, which outlive it */
+    void Initialize(class MSession& Session) override;
 
     /** Waits for the decodes still running, and releases the cache */
-    ~MRenderAssets();
-
-    MRenderAssets(const MRenderAssets&) = delete;
-    MRenderAssets& operator=(const MRenderAssets&) = delete;
+    ~MRenderAssets() override;
 
     /** The texture of the image asset Id, loaded now if it is not loaded yet */
     [[nodiscard]] TResult<TSharedPtr<class MTexture>> LoadTexture(FAssetId Id);
@@ -38,10 +37,10 @@ public: // Functions
     [[nodiscard]] TSharedPtr<class MTexture> FindTexture(FAssetId Id) const;
 
     /**
-     * Reloads the textures and meshes whose files changed, and turns the images that workers decoded into textures. The
-     * application calls it once per frame, on the main thread, after the registry found the changes
+     * Reloads the textures and meshes whose files changed, and turns the images that workers decoded into textures. Runs
+     * once per frame, on the main thread, after the registry found the changes
      */
-    void Update();
+    void OnFrame(float DeltaTime) override;
 
     /** The mesh of the asset Id, read now if it is not loaded yet */
     [[nodiscard]] TResult<TSharedPtr<class MStaticMesh>> LoadMesh(FAssetId Id);
@@ -68,7 +67,7 @@ public: // Functions
     [[nodiscard]] class MAssetLoader& GetLoader() { return *Loader; }
 
     /** The index of every asset of the project */
-    [[nodiscard]] const class MAssetRegistry& GetRegistry() const { return Registry; }
+    [[nodiscard]] const class MAssetRegistry& GetRegistry() const { return *Registry; }
 
 private: // Types
     /** What a decoded image becomes */
@@ -156,16 +155,16 @@ private: // Functions
 
 private: // Variables
     /** Creates the textures and fonts */
-    class MRenderer& Renderer;
+    class MRenderer* Renderer = nullptr;
 
     /** Decodes textures off the main thread */
-    class MJobSystem& Jobs;
+    class MJobSystem* Jobs = nullptr;
 
     /** The index of every asset of the project */
-    const class MAssetRegistry& Registry;
+    const class MAssetRegistry* Registry = nullptr;
 
     /** Reads and shares the CPU data of meshes and height maps */
-    TUniquePtr<class MAssetLoader> Loader;
+    class MAssetLoader* Loader = nullptr;
 
     /** Loaded textures, by asset, while anything holds them */
     TMap<FAssetId, TWeakPtr<class MTexture>> Textures;

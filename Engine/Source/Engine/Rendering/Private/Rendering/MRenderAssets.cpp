@@ -2,6 +2,7 @@
 
 #include "Assets/MAssetLoader.h"
 #include "Assets/MAssetRegistry.h"
+#include "Components/MComponentRegistry.h"
 #include "FileSystem/Library/FPath.h"
 #include "Images/Data/FImage.h"
 #include "Images/Library/FImageFile.h"
@@ -12,6 +13,7 @@
 #include "Rendering/MRenderer.h"
 #include "Rendering/MStaticMesh.h"
 #include "Rendering/MTexture.h"
+#include "World/MSession.h"
 
 static constexpr FLogCategory LogRenderAssets{"Assets"};
 
@@ -25,12 +27,17 @@ struct FTextureDecode final
     FString Error;
 };
 
-MRenderAssets::MRenderAssets(const MAssetRegistry& InRegistry, MRenderer& InRenderer, MJobSystem& InJobs)
-    : Renderer(InRenderer),
-      Jobs(InJobs),
-      Registry(InRegistry),
-      Loader(MakeUnique<MAssetLoader>(InRegistry, &InJobs))
+void MRenderAssets::RegisterSubsystem(MComponentRegistry& Types)
 {
+    Types.RegisterSubsystem<MRenderAssets>({.Scope = ESubsystemScope::Session, .Phase = EFramePhase::BeforeRender});
+}
+
+void MRenderAssets::Initialize(MSession& Session)
+{
+    Renderer = &Session.Get<MRenderer>();
+    Jobs = &Session.Get<MJobSystem>();
+    Registry = &Session.Get<MAssetRegistry>();
+    Loader = &Session.Get<MAssetLoader>();
 }
 
 MRenderAssets::~MRenderAssets()
@@ -38,7 +45,7 @@ MRenderAssets::~MRenderAssets()
     // A decode still running writes into its own shared result, so it may finish after the manager
     for (const FPendingTexture& Pending : PendingTextures)
     {
-        Jobs.Wait(Pending.Job);
+        Jobs->Wait(Pending.Job);
     }
 }
 
@@ -52,12 +59,12 @@ TResult<TSharedPtr<MTexture>> MRenderAssets::LoadTexture(FAssetId Id)
         }
     }
 
-    const TResult<FString> SourcePath = Registry.FindSourcePath(Id, EAssetType::Texture);
+    const TResult<FString> SourcePath = Registry->FindSourcePath(Id, EAssetType::Texture);
     ENGINE_RETURN_IF_ERROR(SourcePath);
 
     const TResult<FImage> Image = FImageFile::Load(SourcePath.GetValue());
     ENGINE_RETURN_IF_ERROR(Image);
-    TResult<TUniquePtr<MTexture>> Loaded = Renderer.CreateTexture(Image.GetValue(), GetDebugName(Id));
+    TResult<TUniquePtr<MTexture>> Loaded = Renderer->CreateTexture(Image.GetValue(), GetDebugName(Id));
     ENGINE_RETURN_IF_ERROR(Loaded);
     TSharedPtr<MTexture> Texture(Loaded.StealValue());
     Textures.Add(Id, TWeakPtr<MTexture>(Texture));
@@ -77,7 +84,7 @@ void MRenderAssets::RequestTexture(FAssetId Id)
     {
         return;
     }
-    const TResult<FString> SourcePath = Registry.FindSourcePath(Id, EAssetType::Texture);
+    const TResult<FString> SourcePath = Registry->FindSourcePath(Id, EAssetType::Texture);
     if (SourcePath.IsError())
     {
         FLog::Error(LogRenderAssets, "A texture cannot be loaded: {}", SourcePath.GetError().Message);
@@ -93,7 +100,7 @@ void MRenderAssets::StartDecode(FAssetId Id, FStringView Path, ETextureUse Use, 
     // The worker only reads the file and decodes it; the texture is made on the main thread
     TSharedPtr<FTextureDecode> Result = MakeShared<FTextureDecode>();
     const FString File(Path);
-    const FJobHandle Job = Jobs.Start(1, 1,
+    const FJobHandle Job = Jobs->Start(1, 1,
         [Result, File, Use](int32, int32, int32)
     {
         TResult<FImage> Image = FImageFile::Load(File);
@@ -134,7 +141,7 @@ TArray<FAssetId> MRenderAssets::RequestMeshTextures(const FMeshData& Data)
                 return;
             }
         }
-        const TResult<FString> SourcePath = Registry.FindSourcePath(Id, EAssetType::Texture);
+        const TResult<FString> SourcePath = Registry->FindSourcePath(Id, EAssetType::Texture);
         if (SourcePath.IsError())
         {
             FLog::Error(LogRenderAssets, "A material's image cannot be loaded: {}", SourcePath.GetError().Message);
@@ -177,9 +184,9 @@ TSharedPtr<MTexture> MRenderAssets::FindTexture(FAssetId Id) const
     return {};
 }
 
-void MRenderAssets::Update()
+void MRenderAssets::OnFrame([[maybe_unused]] float DeltaTime)
 {
-    if (!Registry.GetChangedAssets().IsEmpty())
+    if (!Registry->GetChangedAssets().IsEmpty())
     {
         ApplyChanges();
     }
@@ -206,7 +213,7 @@ void MRenderAssets::FinishTextures()
             continue;
         }
         TResult<TUniquePtr<MTexture>> Created = Pending.Result->Image.IsSet()
-            ? Renderer.CreateTexture(Pending.Result->Image.GetValue(), GetDebugName(Pending.Id))
+            ? Renderer->CreateTexture(Pending.Result->Image.GetValue(), GetDebugName(Pending.Id))
             : TResult<TUniquePtr<MTexture>>(MakeError("{}", Pending.Result->Error));
         if (Created.IsError())
         {
@@ -262,7 +269,7 @@ TResult<TSharedPtr<MStaticMesh>> MRenderAssets::LoadMesh(FAssetId Id)
         {
             if (Waiting.Contains(Pending.Id))
             {
-                Jobs.Wait(Pending.Job);
+                Jobs->Wait(Pending.Job);
             }
         }
         FinishTextures();
@@ -342,7 +349,7 @@ void MRenderAssets::FinishMeshes()
 TResult<TUniquePtr<MStaticMesh>> MRenderAssets::MakeMesh(
     FAssetId Id, const FMeshData& Data, TArrayView<const FImage> Images) const
 {
-    return Renderer.CreateMesh(
+    return Renderer->CreateMesh(
         Data, Images, [this](FAssetId Image, bool bSrgb)
     {
         return FindMeshTexture(Image, bSrgb);
@@ -352,9 +359,9 @@ TResult<TUniquePtr<MStaticMesh>> MRenderAssets::MakeMesh(
 void MRenderAssets::ApplyChanges()
 {
     // A changed texture reloads where it is used; a changed mesh is read again
-    for (const FAssetId Id : Registry.GetChangedAssets())
+    for (const FAssetId Id : Registry->GetChangedAssets())
     {
-        const FAssetEntry* const Entry = Registry.Find(Id);
+        const FAssetEntry* const Entry = Registry->Find(Id);
         if (Entry == nullptr)
         {
             continue;
@@ -389,7 +396,7 @@ void MRenderAssets::ApplyChanges()
 
 FString MRenderAssets::GetDebugName(FAssetId Id) const
 {
-    const FAssetEntry* const Entry = Registry.Find(Id);
+    const FAssetEntry* const Entry = Registry->Find(Id);
     return Entry != nullptr && !Entry->SourcePath.IsEmpty() ? FPath::GetFileName(Entry->SourcePath)
                                                             : FString::Format("{}", Id);
 }

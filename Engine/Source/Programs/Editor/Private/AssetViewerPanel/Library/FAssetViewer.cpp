@@ -102,7 +102,7 @@ TResult<FCommandResult> FAssetViewer::Open(FAssetViewerData& Data, MEditor& Edit
         Data.Import = Meta.IsOk() ? Meta->Import : FMeshImportSettings();
         Data.Preview = MakePreview(Entry.Id, Name);
         Editor.GetApplication().Get<MRenderAssets>().RequestMesh(Entry.Id);
-        Editor.GetApplication().Get<MRenderAssets>().GetLoader().RequestMeshData(Entry.Id);
+        Editor.GetApplication().Get<MAssetLoader>().RequestMeshData(Entry.Id);
         Data.bFramed = false;
         Data.View.GetPane().View.SwitchView(EEditorView::Perspective, Data.View.GetPane().PictureSize);
     }
@@ -202,7 +202,7 @@ bool FAssetViewer::FrameMesh(FAssetViewerData& Data, MEditor& Editor, bool bSmoo
 
 TSharedPtr<const FMeshData> FAssetViewer::FindMesh(const FAssetViewerData& Data, MEditor& Editor)
 {
-    return Data.Asset.IsValid() ? Editor.GetApplication().Get<MRenderAssets>().GetLoader().FindMeshData(Data.Asset) : nullptr;
+    return Data.Asset.IsValid() ? Editor.GetApplication().Get<MAssetLoader>().FindMeshData(Data.Asset) : nullptr;
 }
 
 TArray<FDebugShape> FAssetViewer::GetShapes(

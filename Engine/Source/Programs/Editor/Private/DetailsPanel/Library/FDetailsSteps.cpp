@@ -14,7 +14,6 @@
 #include "Prefabs/MPrefabLibrary.h"
 #include "Properties/Library/FProperties.h"
 #include "Reflection/Library/FPropertyText.h"
-#include "Rendering/MRenderAssets.h"
 #include "Transactions/MTransactions.h"
 #include "UI/Widgets/SUI.h"
 #include "World/MBehavior.h"
@@ -160,7 +159,7 @@ FDetailsComponentsView FDetailsSteps::BuildComponents(FDetailsData& Data, MEdito
         };
         Block.Context.GetMeshParts = [&Application](const FAssetId& Mesh)
         {
-            return GetMeshParts(Application.Get<MRenderAssets>().GetLoader(), Mesh);
+            return GetMeshParts(Application.Get<MAssetLoader>(), Mesh);
         };
         Block.Context.OnBrowseAsset = [&Editor](const FAssetId& Asset)
         {

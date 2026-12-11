@@ -110,8 +110,8 @@ TResult<void> MApplication::StartProject()
 
     // Files changed by other programs, such as an image editor, reload while the program runs
     AssetRegistry->WatchFiles();
-    RenderAssets = TUniquePtr<MRenderAssets>(new MRenderAssets(*AssetRegistry, *Renderer, *Jobs));
-    RenderAssets->GetLoader().SetReadCooked(Desc.bReadCooked);
+    AssetLoader = MakeUnique<MAssetLoader>(*AssetRegistry, Jobs.Get());
+    AssetLoader->SetReadCooked(Desc.bReadCooked);
 
     // Automated runs keep their saves in memory, so they never change a player's progress
     SaveGames = MakeUnique<MSaveGames>(Desc.IsAutomated() ? FString() : Desc.SaveDirectory);
@@ -119,7 +119,7 @@ TResult<void> MApplication::StartProject()
     Prefabs = MakeUnique<MPrefabLibrary>(*AssetRegistry, GetComponentTypes());
     Session.Seed(*Prefabs);
     ResetWorld();
-    WorldRenderer = MakeUnique<MWorldRenderer>(*RenderAssets, *Renderer);
+    WorldRenderer = MakeUnique<MWorldRenderer>(Session.Get<MRenderAssets>(), *Renderer);
     if (Desc.GameSettings.IsValid())
     {
         if (const TResult<FString> Found = AssetRegistry->FindSourcePath(Desc.GameSettings, EAssetType::Data); Found.IsError())
@@ -148,8 +148,7 @@ void MApplication::StartModules()
     Session.Seed(*AssetRegistry);
     Session.Seed(*Window);
     Session.Seed(*Renderer);
-    Session.Seed(*RenderAssets);
-    Session.Seed(RenderAssets->GetLoader());
+    Session.Seed(*AssetLoader);
     Session.Start(GetComponentTypes());
     FApplicationSettings::ConnectAudio(Settings, EngineSettings, Session.Get<MAudio>());
     if (Debug != nullptr)
@@ -203,7 +202,7 @@ MApplication::~MApplication()
     // The session's subsystems, the audio among them, end before the objects it seeded
     Input->Disconnect();
     Session.Stop();
-    RenderAssets.Reset();
+    AssetLoader.Reset();
     Renderer.Reset();
     Window.Reset();
 }
@@ -362,7 +361,6 @@ void MApplication::RenderFrame(MApplicationClient& Client, float DeltaTime)
         ENGINE_TRACE_SCOPE("Render");
         // Each cache drops or reloads the assets whose files changed
         AssetRegistry->PollChanges();
-        RenderAssets->Update();
         Prefabs->ForgetChanged();
         Session.RunPhase(EFramePhase::BeforeRender, DeltaTime);
         Renderer->BeginFrame(DeltaTime);
@@ -415,7 +413,7 @@ void MApplication::DrawWorld(MApplicationClient& Client)
 
 bool MApplication::IsLoading() const
 {
-    return RenderAssets->IsLoading() || GameWorld->IsLoading() || (RunningClient != nullptr && RunningClient->IsLoading());
+    return Session.Get<MRenderAssets>().IsLoading() || GameWorld->IsLoading() || (RunningClient != nullptr && RunningClient->IsLoading());
 }
 
 void MApplication::StartBenchmarkPhase(EBenchmarkPhase Phase)
@@ -494,7 +492,7 @@ TResult<void> MApplication::ResetSetting(FStringView Name, ESettingLayer Layer)
 TResult<int32> MApplication::LoadScene(FAssetId Scene)
 {
     // The mesh data of the scene before is freed, unless something still holds it
-    RenderAssets->GetLoader().ReleaseUnused();
+    AssetLoader->ReleaseUnused();
     const TResult<FString> SceneFile = AssetRegistry->FindSourcePath(Scene, EAssetType::Scene);
     ENGINE_RETURN_IF_ERROR(SceneFile);
     const TResult<int32> Loaded = FScene::Load(*GameWorld, GetComponentTypes(), *SceneFile, Prefabs.Get());
