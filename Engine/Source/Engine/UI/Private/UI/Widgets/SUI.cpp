@@ -301,25 +301,21 @@ SUIDisabledScope::~SUIDisabledScope()
 
 SUIRecordScope::~SUIRecordScope()
 {
-    if (MUIWidgetRecorder* const Recorder = SUI::FindRecorder())
+    if (MUIWidgetRecorder* const Recorder = SUI::FindRecording())
     {
         Recorder->AddLastWidget(Kind, Id, Tokens, Site);
     }
 }
 
-MUIWidgetRecorder* SUI::FindRecorder()
+MUIWidgetRecorder* SUI::FindRecording()
 {
-    if (ImGui::GetCurrentContext() == nullptr || ImGui::GetIO().UserData == nullptr)
-    {
-        return nullptr;
-    }
-    MUIWidgetRecorder& Recorder = MUIContext::Get().GetRecorder();
-    return Recorder.IsRecording() ? &Recorder : nullptr;
+    MUIContext* const Context = MUIContext::Find();
+    return Context != nullptr && Context->GetRecorder().IsRecording() ? &Context->GetRecorder() : nullptr;
 }
 
 void SUI::BeginRecordedContainer(FStringView Kind, FStringView Id, FStringView Tokens, FUISite Site, FVector2 Min, FVector2 Max)
 {
-    if (MUIWidgetRecorder* const Recorder = FindRecorder())
+    if (MUIWidgetRecorder* const Recorder = FindRecording())
     {
         Recorder->BeginContainer(Kind, Id, Tokens, Site, Min, Max);
     }
@@ -329,7 +325,7 @@ void SUI::BeginRecordedWindow(FStringView Kind, FStringView Id, FStringView Toke
 {
     const ImVec2 Position = ImGui::GetWindowPos();
     const ImVec2 Size = ImGui::GetWindowSize();
-    if (MUIWidgetRecorder* const Recorder = FindRecorder())
+    if (MUIWidgetRecorder* const Recorder = FindRecording())
     {
         // A window that is no child of another, such as a menu, is a window of its own
         const bool bOwnWindow = (ImGui::GetCurrentWindowRead()->Flags & ImGuiWindowFlags_ChildWindow) == 0;
@@ -339,7 +335,7 @@ void SUI::BeginRecordedWindow(FStringView Kind, FStringView Id, FStringView Toke
 
 void SUI::EndRecordedContainer()
 {
-    if (MUIWidgetRecorder* const Recorder = FindRecorder())
+    if (MUIWidgetRecorder* const Recorder = FindRecording())
     {
         Recorder->EndContainer();
     }

@@ -1,26 +1,24 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "Panels/UI/SEditorPanel.h"
+#include "Panels/FEditorPanels.h"
+#include "Panels/MEditorTool.h"
 #include "ProjectSettingsPanel/Data/FProjectSettingsData.h"
 #include "ProjectSettingsPanel/Library/FProjectSettings.h"
 
 // The Project Settings window (Editor.ProjectSettings): the sections on the left, and on the
 // right each setting with its value, the layer it comes from, a reset arrow and, unfolded,
 // what each layer holds. Along the top: the search, Modified, and the layer changes go to
-class SProjectSettingsPanel final : public SEditorPanel
+class SProjectSettingsPanel final : public MEditorTool
 {
 public: // Functions
+    /** The tool's id, the id of its main panel */
+    static constexpr FName ToolId = FEditorPanels::ProjectSettings;
+
     /** The settings window of InEditor */
     explicit SProjectSettingsPanel(class MEditor& InEditor);
 
 private:
-    //~ Begin SEditorPanel
-    [[nodiscard]] TArray<FUIPanelDesc> MakeTabs() override;
-    void OnStart() override;
-    void OnStop() override;
-    //~ End SEditorPanel
-
     /** Draws the window */
     void Draw();
 

@@ -2,34 +2,30 @@
 
 #include "HistoryPanel/Library/FHistory.h"
 
-#include "Application/MApplication.h"
 #include "MEditor.h"
 #include "Menus/FEditorMenus.h"
 #include "Panels/FEditorPanels.h"
 #include "Profiling/Library/FTrace.h"
-#include "UI/MUIContext.h"
 #include "UI/Widgets/SUI.h"
 #include "UI/Widgets/SUICanvas.h"
 
 SHistoryPanel::SHistoryPanel(MEditor& InEditor)
-    : SEditorPanel(InEditor), Editor(InEditor)
+    : MEditorTool(InEditor), Editor(InEditor)
 {
-}
-
-TArray<FUIPanelDesc> SHistoryPanel::MakeTabs()
-{
-    return {FUIPanelDesc{
+    RegisterPanel({
         .Id = FEditorPanels::History,
         .OldIds = {"Level.History"},
         .Title = "History",
-        .Group = FString(FEditorMenus::Scene.GetText()),
+        .Group = FUIPanelGroups::Scene,
+        .bMainSection = true,
+        .bListed = false,
         .Icon = EUIIcon::History,
         .DefaultDock = EUIDock::RightBottom,
         .Draw = [this]()
     {
         Draw();
     },
-    }};
+    });
 }
 
 void SHistoryPanel::Draw()

@@ -22,11 +22,8 @@ public: // Variables
 public: // Functions
     FUIInspector() = delete;
 
-    /** The context of the UI being drawn, or null in a program that draws no UI */
-    [[nodiscard]] static class MUIContext* FindContext();
-
-    /** The widget recorder of the UI being drawn, or null in a program that draws no UI */
-    [[nodiscard]] static class MUIWidgetRecorder* FindRecorder();
+    /** The point that "x,y" names, in pixels of the window */
+    [[nodiscard]] static TResult<FVector2> ParsePoint(FStringView Text);
 
     /** The indices of the widget at Point and of every container that holds it, outermost first; empty when no widget is there. Only the windows in front at Point count; among their widgets the smallest wins, and of two the same size the one drawn later */
     [[nodiscard]] static TArray<int32> FindPathAt(TArrayView<const FUIWidgetRecord> Widgets, FVector2 Point);
@@ -43,14 +40,11 @@ public: // Functions
     /** The program and arguments that open Line of File, from CodeEditor: its words, with {File} and {Line} replaced */
     [[nodiscard]] static TArray<FString> GetCodeEditorArguments(FStringView CodeEditor, FStringView File, int32 Line);
 
-    /** The code editor setting's command line, or empty when there is none */
-    [[nodiscard]] static FString GetCodeEditor();
+    /** The file name of the program of the CodeEditor command line, such as "code"; empty when CodeEditor is */
+    [[nodiscard]] static FString GetCodeEditorName(FStringView CodeEditor);
 
-    /** The file name of the code editor's program, such as "code"; empty when none is set */
-    [[nodiscard]] static FString GetCodeEditorName();
-
-    /** Opens Line of File in the code editor that the code editor setting names. Returns what it opened, for people */
-    [[nodiscard]] static TResult<FString> OpenCode(FStringView File, int32 Line);
+    /** Opens Line of File with the CodeEditor command line. Returns what it opened, for people */
+    [[nodiscard]] static TResult<FString> OpenCode(FStringView CodeEditor, FStringView File, int32 Line);
 
     /** Keeps the line Open Code opens for Widget in Data: the line of the file that lays it out, else the line of code that drew it; none for null */
     static void SetShown(FUIInspectorData& Data, const FUIWidgetRecord* Widget);
@@ -63,6 +57,9 @@ public: // Functions
 
     /** A text that names Widget among the widgets beside it from frame to frame: its kind, id and the line that drew it */
     [[nodiscard]] static FString GetWidgetKey(const FUIWidgetRecord& Widget);
+
+    /** Starts a pick when bPicking, else ends the one going on */
+    static void SetPicking(FUIInspectorData& Data, bool bPicking);
 
     /** Picks the widget at the end of Path, which ends a pick going on and folds the tree back to its path */
     static void Pick(FUIInspectorData& Data, TArrayView<const FUIWidgetRecord> Widgets, TArrayView<const int32> Path);

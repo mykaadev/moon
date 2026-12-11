@@ -3,19 +3,10 @@
 #include "CoreMinimal.h"
 #include "Strings/FName.h"
 
-// The names of the editor's menus: the groups of the Window menu, and the extension points where
-// modules add their commands to a menu. Saved in no file, but modules name them, so they never change
+// The names of the editor's menus, the extension points where modules add their commands to a menu.
+// Saved in no file, but modules name them, so they never change
 struct FEditorMenus final
 {
-    /** The Window menu group of the scene tools */
-    static constexpr FName Scene{"Scene"};
-
-    /** The Window menu group of the asset tools */
-    static constexpr FName Assets{"Assets"};
-
-    /** The Window menu group of the editor's own windows */
-    static constexpr FName Editor{"Editor"};
-
     /** The File menu of the main menu bar */
     static constexpr FName MainFile{"MainMenu.File"};
 

@@ -220,6 +220,32 @@ FString FUILayouts::GetShape(const FUILayout& Layout)
     return Shape;
 }
 
+TArray<FString> FUILayouts::GetPanelIds(const FUILayout& Layout)
+{
+    TArray<FString> Ids;
+    for (const FUILayoutNode& Node : Layout.Nodes)
+    {
+        for (const FString& Tab : Node.Tabs)
+        {
+            Ids.AddUnique(Tab);
+        }
+    }
+    for (const FUILayoutFloating& Floating : Layout.Floating)
+    {
+        Ids.AddUnique(Floating.Panel);
+    }
+    for (const FString& Id : Layout.Panels.Open)
+    {
+        Ids.AddUnique(Id);
+    }
+    for (const FString& Id : Layout.Panels.Closed)
+    {
+        Ids.AddUnique(Id);
+    }
+    Ids.Sort();
+    return Ids;
+}
+
 TArrayView<const FUILayouts::FPreset> FUILayouts::GetPresets()
 {
     // Each file names itself and its place in the menu; both are unique

@@ -1,33 +1,23 @@
 #include "DetailsPanel/UI/SDetailsPanel.h"
 
-#include "Application/MApplication.h"
 #include "DetailsPanel/Library/FDetails.h"
 #include "MEditor.h"
 #include "Menus/FEditorMenus.h"
 #include "Menus/UI/SMenuList.h"
 #include "Panels/FEditorPanels.h"
 #include "Properties/UI/SPropertyGrid.h"
-#include "UI/MUIContext.h"
 #include "UI/Widgets/SUI.h"
 
 SDetailsPanel::SDetailsPanel(MEditor& InEditor)
-    : SEditorPanel(InEditor), Editor(InEditor)
+    : MEditorTool(InEditor), Editor(InEditor)
 {
-}
-
-void SDetailsPanel::OpenAddMenu()
-{
-    Data.bOpenAddMenu = true;
-}
-
-TArray<FUIPanelDesc> SDetailsPanel::MakeTabs()
-{
-    TArray<FUIPanelDesc> Tabs;
-    Tabs.Add({
+    RegisterPanel({
         .Id = FEditorPanels::Details,
         .OldIds = {"Level.Details", "Scene.WorldSettings", "Level.WorldSettings"},
         .Title = "Details",
-        .Group = FString(FEditorMenus::Scene.GetText()),
+        .Group = FUIPanelGroups::Scene,
+        .bMainSection = true,
+        .MenuOrder = 30,
         .Icon = EUIIcon::Settings,
         .DefaultDock = EUIDock::RightBottom,
         .bOpenByDefault = true,
@@ -36,7 +26,11 @@ TArray<FUIPanelDesc> SDetailsPanel::MakeTabs()
         Draw();
     },
     });
-    return Tabs;
+}
+
+void SDetailsPanel::OpenAddMenu()
+{
+    Data.bOpenAddMenu = true;
 }
 
 void SDetailsPanel::DrawMenu(const TArray<FMenuItem>& Items)

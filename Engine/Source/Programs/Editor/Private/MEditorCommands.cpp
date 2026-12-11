@@ -6,6 +6,7 @@
 #include "Assets/MAssetLoader.h"
 #include "Assets/MAssetRegistry.h"
 #include "Builds/Library/FEditorBuilds.h"
+#include "CommandPalette/UI/SCommandPalette.h"
 #include "Commands/Library/FAuthoringCommands.h"
 #include "Commands/Library/FWorldCommands.h"
 #include "Common/Library/FAssetPlacement.h"
@@ -18,9 +19,8 @@
 #include "Prefabs/MPrefabLibrary.h"
 #include "SceneDialogs/Library/FSceneDialogs.h"
 #include "SceneEditing/MSceneDocument.h"
-#include "Scripts/Library/FEditorScripts.h"
 #include "Settings/MSettings.h"
-#include "Tasks/Library/FEditorTasks.h"
+#include "UI/Library/FUILayouts.h"
 #include "UI/MUIContext.h"
 #include "UI/Widgets/SUI.h"
 #include "ViewportPanel/Library/FViewport.h"
@@ -34,8 +34,6 @@ void MEditor::RegisterCommands()
     RegisterProjectCommands();
     RegisterRestartCommands();
     RegisterWindowCommands();
-    FEditorScripts::Register(*this);
-    FEditorTasks::Register(*this);
     RegisterConsoleCommands();
 }
 
@@ -167,7 +165,7 @@ void MEditor::RegisterEditCommands()
         .Shortcut = "Ctrl K",
         .Run = [this](const MCommandArguments&) -> TResult<FCommandResult>
     {
-        OpenCommandPalette();
+        GetTool<SCommandPalette>().Open();
         return FCommandResult{};
     },
     });
@@ -418,6 +416,7 @@ void MEditor::RegisterRestartCommands()
 FAssetId MEditor::FindViewedAsset() const
 {
     const MUIContext& UI = Application->GetUI();
+    const SAssetViewerPanel* const AssetViewer = FindTool<SAssetViewerPanel>();
     if (AssetViewer == nullptr || !UI.IsPanelInFront(FEditorPanels::AssetViewer) || UI.IsPanelShown(FEditorPanels::Viewport))
     {
         return {};
@@ -428,6 +427,7 @@ FAssetId MEditor::FindViewedAsset() const
 
 FAssetId MEditor::GetBrowsedAsset() const
 {
+    const SContentBrowserPanel* const ContentBrowser = FindTool<SContentBrowserPanel>();
     return ContentBrowser != nullptr ? ContentBrowser->GetSelected() : FAssetId();
 }
 
@@ -542,7 +542,7 @@ void MEditor::RegisterWindowCommands()
         const TResult<FAssetEntry> Entry = Application->Get<MAssetRegistry>().Resolve(Asset);
         ENGINE_RETURN_IF_ERROR(Entry);
         Application->GetUI().FocusPanel(FEditorPanels::ContentBrowser);
-        ContentBrowser->BrowseTo(Entry->Id);
+        GetTool<SContentBrowserPanel>().BrowseTo(Entry->Id);
         return FCommandResult{
             .Message = FString::Format("Showing {} in the Content Browser.", MAssetRegistry::GetDisplayName(*Entry))};
     },
@@ -555,7 +555,7 @@ void MEditor::RegisterWindowCommands()
         .Inputs = {{.Name = "asset", .Type = "asset", .Description = "The asset's name, its path in Content, or its id; left out, the selected one"}},
         .Run = [this](const MCommandArguments& Arguments) -> TResult<FCommandResult>
     {
-        FAssetId Id = ContentBrowser->GetSelected();
+        FAssetId Id = GetBrowsedAsset();
         if (const FString* const Asset = Arguments.Find("asset"))
         {
             const TResult<FAssetEntry> Entry = Application->Get<MAssetRegistry>().Resolve(*Asset);
@@ -586,6 +586,35 @@ void MEditor::RegisterWindowCommands()
         }
         UI.FocusPanel(FName::FromRuntime(Id));
         return FCommandResult{.Message = FString::Format("Showed {}.", Id)};
+    },
+    });
+    Commands->Register({
+        .Id = "layout.check",
+        .Title = "Check Layout Presets",
+        .Category = "View",
+        .Description = "Fails when one of the editor's layout presets names a panel that no panel has; other programs' presets are not checked.",
+        .Run = [this](const MCommandArguments&) -> TResult<FCommandResult>
+    {
+        const MUIPanelRegistry& Panels = Application->GetUI().GetPanels();
+        const TArray<FString> Names = FUILayouts::GetNames("");
+        TArray<FString> Unknown;
+        for (const FString& Name : Names)
+        {
+            const TResult<FUILayout> Layout = FUILayouts::Find(Name, "");
+            ENGINE_RETURN_IF_ERROR(Layout);
+            for (const FString& Id : FUILayouts::GetPanelIds(Layout.GetValue()))
+            {
+                if (Panels.FindDesc(FName::FromRuntime(Id)) == nullptr)
+                {
+                    Unknown.Add(FString::Format("{} in {}", Id, Name));
+                }
+            }
+        }
+        if (!Unknown.IsEmpty())
+        {
+            return MakeError("No panel has these ids: {}.", FString::Join(Unknown, ", "));
+        }
+        return FCommandResult{.Message = FString::Format("Every panel that the presets {} name is registered.", FString::Join(Names, ", "))};
     },
     });
     Commands->Register({

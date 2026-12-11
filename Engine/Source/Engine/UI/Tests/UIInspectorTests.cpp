@@ -1,9 +1,32 @@
-#include "Developer/UIInspector/Library/FUIInspector.h"
-#include "UI/Data/FUIStyle.h"
-#include "UI/MUIWidgetRecorder.h"
+#include "Commands/MCommands.h"
+#include "Developer/FUIDeveloper.h"
+#include "Modules/MRegistries.h"
+#include "UI/Data/FUIPanels.h"
+#include "UI/MUIPanelRegistry.h"
 
 #include <doctest/doctest.h>
-#include <imgui.h>
+
+TEST_CASE("Only builds other than Shipping register the UI inspector's panel and commands")
+{
+    MRegistries Registries;
+    Registries.Add<MUIPanelRegistry>();
+    FUIDeveloper::Register(Registries);
+    const bool bRegistered = !ENGINE_BUILD_SHIPPING;
+    CHECK((Registries.Get<MUIPanelRegistry>().FindDesc(FUIPanels::Inspector) != nullptr) == bRegistered);
+    for (const FStringView Id : {"ui.inspect", "ui.pick", "ui.code", "ui.style"})
+    {
+        CHECK((Registries.Get<MCommands>().Find(Id) != nullptr) == bRegistered);
+    }
+}
+
+// The inspector's library, which Shipping builds leave out
+#if !ENGINE_BUILD_SHIPPING
+
+    #include "Developer/UIInspector/Library/FUIInspector.h"
+    #include "UI/Data/FUIStyle.h"
+    #include "UI/MUIWidgetRecorder.h"
+
+    #include <imgui.h>
 
 TEST_CASE("The UI inspector finds the smallest widget at a point, after the containers that hold it")
 {
@@ -102,7 +125,7 @@ TEST_CASE("The UI inspector opens a line of code with the code editor's command 
     CHECK(Arguments[2] == "/src/SUI.cpp:42");
     CHECK(FUIInspector::GetCodeEditorArguments("zed {File}:{Line}", "A.cpp", 7)[1] == "A.cpp:7");
     CHECK(FUIInspector::GetCodeEditorArguments("", "A.cpp", 7).IsEmpty());
-    CHECK(FUIInspector::OpenCode("", 0).IsError());
+    CHECK(FUIInspector::OpenCode("", "", 0).IsError());
 }
 
 TEST_CASE("A recorded widget built from another with the same box takes its place, inside a container that grows")
@@ -227,3 +250,5 @@ TEST_CASE("A widget a file lays out records behind every window, and opens at it
     FUIInspector::SetShown(Data, nullptr);
     CHECK(Data.ShownLine == 0);
 }
+
+#endif

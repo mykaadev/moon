@@ -2,24 +2,20 @@
 
 #include "PrefabInstancesPanel/Library/FPrefabInstances.h"
 
-#include "Application/MApplication.h"
 #include "MEditor.h"
 #include "Menus/FEditorMenus.h"
 #include "Panels/FEditorPanels.h"
-#include "UI/MUIContext.h"
 #include "UI/Widgets/SUI.h"
 
 SPrefabInstancesPanel::SPrefabInstancesPanel(MEditor& InEditor)
-    : SEditorPanel(InEditor), Editor(InEditor)
+    : MEditorTool(InEditor), Editor(InEditor)
 {
-}
-
-TArray<FUIPanelDesc> SPrefabInstancesPanel::MakeTabs()
-{
-    return {FUIPanelDesc{
+    RegisterPanel({
         .Id = FEditorPanels::PrefabInstances,
         .Title = "Instances",
-        .Group = FString(FEditorMenus::Scene.GetText()),
+        .Group = FUIPanelGroups::Scene,
+        .bMainSection = true,
+        .bListed = false,
         .Icon = EUIIcon::Layers,
         .DefaultDock = EUIDock::Bottom,
         .bOpenByDefault = false,
@@ -27,7 +23,7 @@ TArray<FUIPanelDesc> SPrefabInstancesPanel::MakeTabs()
     {
         Draw();
     },
-    }};
+    });
 }
 
 void SPrefabInstancesPanel::Draw()

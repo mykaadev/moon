@@ -88,7 +88,7 @@ bool SUI::BeginMenu(FStringView Label, bool bEnabled, FUISite Site)
     }
 
     // The menu's title is the last item, in the window that holds it; the open menu is a window of its own
-    if (MUIWidgetRecorder* const Recorder = FindRecorder())
+    if (MUIWidgetRecorder* const Recorder = FindRecording())
     {
         Recorder->AddLastWidget("Menu", Label, "Hover, Text", Site);
     }
@@ -147,7 +147,7 @@ void SUI::PanelMenuItems()
     MUIPanelRegistry& Panels = Context.GetPanels();
 
     // Groups in the order their first panel registered
-    TArray<FString> Groups;
+    TArray<FName> Groups;
     for (const FUIPanel& Panel : Panels.GetPanels())
     {
         Groups.AddUnique(Panel.Desc.Group);
@@ -158,9 +158,9 @@ void SUI::PanelMenuItems()
         return;
     }
 
-    for (const FString& Group : Groups)
+    for (const FName Group : Groups)
     {
-        SUIDraw::MenuSection(Group);
+        SUIDraw::MenuSection(Group.GetText());
         for (const FUIPanel& Panel : Panels.GetPanels())
         {
             if (Panel.Desc.Group != Group)

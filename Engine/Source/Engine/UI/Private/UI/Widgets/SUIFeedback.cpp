@@ -15,7 +15,7 @@ static constexpr float TaskBarMinWidth = 120.0f;
 void SUI::Tooltip(FStringView Text)
 {
     // A widget without a label of its own, such as an icon button, takes the tooltip as its id
-    if (MUIWidgetRecorder* const Recorder = FindRecorder())
+    if (MUIWidgetRecorder* const Recorder = FindRecording())
     {
         Recorder->NameLastWidget(Text);
     }

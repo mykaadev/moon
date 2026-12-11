@@ -15,10 +15,12 @@
 #include "Misc/Library/FSystem.h"
 #include "OutlinerPanel/Library/FOutliner.h"
 #include "Panels/FEditorPanels.h"
+#include "Panels/MEditorTool.h"
 #include "Platform/Library/FPlatformPaths.h"
 #include "Platform/MWindow.h"
 #include "Profiling/Library/FTrace.h"
 #include "SceneEditing/MSceneDocument.h"
+#include "Scripts/MScriptsTool.h"
 #include "Tasks/Library/FEditorTasks.h"
 #include "Transactions/MTransactions.h"
 #include "ViewportPanel/Library/FViewport.h"
@@ -34,10 +36,9 @@ static constexpr int32 MaxLoadSeconds = 60;
 /** The seconds a line waits for the background tasks to end; past them the line that asked fails */
 static constexpr int32 MaxTaskSeconds = 1800;
 
-void FEditorScripts::Register(MEditor& Editor)
+void FEditorScripts::RegisterCommands(MEditorTool& Tool, MEditor& Editor)
 {
-    MCommands& Commands = Editor.GetCommands();
-    Commands.Register({
+    Tool.RegisterCommand({
         .Id = "script.run",
         .Title = "Run a Command File",
         .Category = "Script",
@@ -50,7 +51,7 @@ void FEditorScripts::Register(MEditor& Editor)
         return FCommandResult{.Message = FString::Format("Running '{}'.", *Arguments.Find("file"))};
     },
     });
-    Commands.Register({
+    Tool.RegisterCommand({
         .Id = "script.wait",
         .Title = "Wait",
         .Category = "Script",
@@ -64,7 +65,7 @@ void FEditorScripts::Register(MEditor& Editor)
             },
         .Run = [&Editor](const MCommandArguments& Arguments) -> TResult<FCommandResult>
     {
-        FEditorScriptData& Data = Editor.GetScriptData();
+        FEditorScriptData& Data = GetData(Editor);
         if (!Data.bInLine)
         {
             return MakeError("script.wait works only as a line of a command file.");
@@ -89,13 +90,13 @@ void FEditorScripts::Register(MEditor& Editor)
         if (bTasks)
         {
             Data.bWaitForTasks = true;
-            Waits.Add(FString::FormatCount(FEditorTasks::GetTasks(Editor.GetTaskData()).Num(), "background task",
+            Waits.Add(FString::FormatCount(FEditorTasks::GetTasks(Editor).Num(), "background task",
                 "background tasks"));
         }
         return FCommandResult{.Message = FString::Format("Waiting for {}.", FString::Join(Waits, " and "))};
     },
     });
-    Commands.Register({
+    Tool.RegisterCommand({
         .Id = "script.key",
         .Title = "Press a Key",
         .Category = "Script",
@@ -129,7 +130,7 @@ void FEditorScripts::Register(MEditor& Editor)
         return FCommandResult{.Message = FString::Format("{} {}.", Done, Key)};
     },
     });
-    Commands.Register({
+    Tool.RegisterCommand({
         .Id = "script.type",
         .Title = "Type Text",
         .Category = "Script",
@@ -142,7 +143,7 @@ void FEditorScripts::Register(MEditor& Editor)
         return FCommandResult{.Message = FString::Format("Typed '{}'.", Text)};
     },
     });
-    Commands.Register({
+    Tool.RegisterCommand({
         .Id = "script.expect",
         .Title = "Expect",
         .Category = "Script",
@@ -166,13 +167,14 @@ void FEditorScripts::Register(MEditor& Editor)
                 {.Name = "missing", .Type = "bool", .Description = "Expect no such entity or item"},
                 {.Name = "disabled", .Type = "bool", .Description = "Expect the item greyed; left out, it can be chosen"},
                 {.Name = "key", .Type = "text", .Description = "The keys the item shows, such as Ctrl S"},
+                {.Name = "index", .Type = "number", .Description = "The item's place in --menu from 0, separators and submenus counted"},
             },
         .Run = [&Editor](const MCommandArguments& Arguments) -> TResult<FCommandResult>
     {
         return Expect(Editor, Arguments);
     },
     });
-    Commands.Register({
+    Tool.RegisterCommand({
         .Id = "capture.screenshot",
         .Title = "Capture Screenshot",
         .Category = "Capture",
@@ -202,7 +204,7 @@ void FEditorScripts::Register(MEditor& Editor)
 
 TResult<void> FEditorScripts::Start(MEditor& Editor, FStringView Path, bool bExitWhenDone, FStringView ReportPath)
 {
-    FEditorScriptData& Data = Editor.GetScriptData();
+    FEditorScriptData& Data = GetData(Editor);
     if (Data.bRunning)
     {
         return MakeError("'{}' runs already: wait for it to end before running '{}'.", Data.Path, Path);
@@ -308,9 +310,11 @@ TResult<FCommandResult> FEditorScripts::Expect(MEditor& Editor, const MCommandAr
         ENGINE_RETURN_IF_ERROR(Items);
         What = FString::Format("item '{}' in {}", *Item, *Menu);
         const FMenuItem* Found = nullptr;
-        for (const FMenuItem& Each : *Items)
+        int32 FoundIndex = 0;
+        for (int32 Index = 0; Index < Items->Num() && Found == nullptr; ++Index)
         {
-            Found = Found == nullptr && Each.Label == *Item ? &Each : Found;
+            Found = (*Items)[Index].Label == *Item ? &(*Items)[Index] : nullptr;
+            FoundIndex = Index;
         }
         bFound = Found != nullptr;
 
@@ -327,6 +331,11 @@ TResult<FCommandResult> FEditorScripts::Expect(MEditor& Editor, const MCommandAr
             if (Key != nullptr && Found->Shortcut != *Key)
             {
                 return MakeError("Expected the {} to show {}, but it shows '{}'.", What, *Key, Found->Shortcut);
+            }
+            const FString* const Place = Arguments.Find("index");
+            if (Place != nullptr && Place->ToInt32() != FoundIndex)
+            {
+                return MakeError("Expected the {} at {}, but it is at {}.", What, *Place, FoundIndex);
             }
         }
     }
@@ -390,7 +399,7 @@ TResult<FCommandResult> FEditorScripts::Expect(MEditor& Editor, const MCommandAr
 
 void FEditorScripts::Update(MEditor& Editor)
 {
-    FEditorScriptData& Data = Editor.GetScriptData();
+    FEditorScriptData& Data = GetData(Editor);
     if (!Data.bRunning)
     {
         return;
@@ -408,11 +417,11 @@ void FEditorScripts::Update(MEditor& Editor)
     }
     if (Data.bWaitForTasks)
     {
-        if (!FEditorTasks::GetTasks(Editor.GetTaskData()).IsEmpty() && !HasWaited(Data, MaxTaskSeconds))
+        if (!FEditorTasks::GetTasks(Editor).IsEmpty() && !HasWaited(Data, MaxTaskSeconds))
         {
             return;
         }
-        if (!FEditorTasks::GetTasks(Editor.GetTaskData()).IsEmpty())
+        if (!FEditorTasks::GetTasks(Editor).IsEmpty())
         {
             Editor.GetApplication().GetConsole().Print(
                 FString::Format("Background tasks still run after {} s.", MaxTaskSeconds), EConsoleTone::Error);
@@ -468,7 +477,12 @@ void FEditorScripts::Update(MEditor& Editor)
 
 bool FEditorScripts::IsRunning(const MEditor& Editor)
 {
-    return Editor.GetScriptData().bRunning;
+    return GetData(Editor).bRunning;
+}
+
+FEditorScriptData& FEditorScripts::GetData(const MEditor& Editor)
+{
+    return Editor.GetTool<MScriptsTool>().Data;
 }
 
 TArray<FString> FEditorScripts::ReadLines(FStringView Text)
@@ -488,7 +502,7 @@ TArray<FString> FEditorScripts::ReadLines(FStringView Text)
 TResult<FCommandResult> FEditorScripts::SavePicture(MEditor& Editor, FStringView Path, FStringView PanelId)
 {
     MApplication& Application = Editor.GetApplication();
-    FEditorScriptData& Data = Editor.GetScriptData();
+    FEditorScriptData& Data = GetData(Editor);
     const FString Saved = FString(Path);
 
     // Only a picture a file's line asked for holds the file and goes in its report
@@ -514,7 +528,7 @@ TResult<FCommandResult> FEditorScripts::SavePicture(MEditor& Editor, FStringView
 
 void FEditorScripts::CloseLine(MEditor& Editor)
 {
-    FEditorScriptData& Data = Editor.GetScriptData();
+    FEditorScriptData& Data = GetData(Editor);
     const MConsole& Console = Editor.GetApplication().GetConsole();
     const TArray<FConsoleLine>& Lines = Console.GetLines();
     const int32 Printed = static_cast<int32>(
@@ -545,7 +559,7 @@ void FEditorScripts::CloseLine(MEditor& Editor)
 
 void FEditorScripts::Finish(MEditor& Editor)
 {
-    FEditorScriptData& Data = Editor.GetScriptData();
+    FEditorScriptData& Data = GetData(Editor);
     Data.bRunning = false;
     int32 Failed = 0;
     for (const FCommandRecord& Record : Data.Records)

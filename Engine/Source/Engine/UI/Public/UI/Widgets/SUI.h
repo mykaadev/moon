@@ -543,7 +543,7 @@ public: // Functions
     [[nodiscard]] static const FUIStyle& GetStyle();
 
     /** The widget recorder while the UI inspector records, or null; UI drawn without widgets, such as a game screen, records itself to it */
-    [[nodiscard]] static class MUIWidgetRecorder* FindRecorder();
+    [[nodiscard]] static class MUIWidgetRecorder* FindRecording();
 
 private: // Functions
     // The scopes turn widgets off and on, and switch fonts

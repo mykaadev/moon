@@ -146,6 +146,26 @@ void Register(MRegistries& Registries) override
 
 [Tool Panels](ToolUI.md) shows what you can draw in a panel.
 
+### Editor tools
+
+A panel that needs the editor, such as its selection or its open scene, is part of an editor tool. Only an editor module (`KIND Editor`) makes one. The editor is not there yet in `Register`, so the module registers a desc that makes the tool, and the editor makes it when it starts:
+
+```cpp
+#include "EditorRegistries/MEditorTools.h"
+
+void Register(MRegistries& Registries) override
+{
+    Registries.Get<MEditorTools>().Register({
+        .Id = SWeatherPanel::ToolId,
+        .Create = [](MEditorContext& Editor) -> TUniquePtr<MEditorTool> { return MakeUnique<SWeatherPanel>(Editor); },
+    });
+}
+```
+
+The tool calls `RegisterPanel` and `RegisterCommand` in its constructor. They go when the editor stops. [Editor](Editor.md) shows a whole tool.
+
+A tool that keeps data is an `M` class, such as `MProblemsTool`. It owns the data, and only its library writes it. Its `S` class, such as `SProblemsPanel`, only draws.
+
 ### Settings
 
 ```cpp
@@ -233,6 +253,20 @@ The editor and the command-line program link all editor modules. A game links no
 
 Put panels and commands that help developers while the game runs in `Private/Developer/` of a runtime module. Shipping builds do not compile these files.
 
+`F<Module>Developer::Register(MRegistries&)` in that folder registers them, and the module class always calls it. In Shipping it is an empty inline function, so the module class has no `#if`. A tool's state lives in an `M` tool class that its panel and its commands share, not in the module class:
+
+```cpp
+class FUIDeveloper final
+{
+public:
+#if ENGINE_BUILD_SHIPPING
+    static void Register(class MRegistries&) {}
+#else
+    static void Register(class MRegistries& Registries);
+#endif
+};
+```
+
 ## How it works
 
 1. The build finds each module in `Source` of the engine and of your project.
@@ -262,5 +296,6 @@ At the start, the log shows the line `Registered the modules:` with the modules 
 | `MModule` | The base class of each module |
 | `MRegistries` | Gives a module the lists of types, commands, panels, settings and debug categories |
 | `TKeyedRegistry` | A list of descs found by one name, for a new registry |
+| `MEditorTools` | The tools that editor modules add to the editor, made when the editor starts |
 
-The code is in `Engine/Source/Engine/Core/Public/Modules`.
+The code is in `Engine/Source/Engine/Core/Public/Modules`; `MEditorTools` is in `Engine/Source/Editor/EditorFramework`.

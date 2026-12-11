@@ -62,6 +62,9 @@ public: // Functions
     /** The recorder of the widgets drawn, which the UI inspector starts while it is open */
     [[nodiscard]] MUIWidgetRecorder& GetRecorder() { return Recorder; }
 
+    /** The context of the current ImGui context, or null in a program that draws no UI */
+    [[nodiscard]] static MUIContext* Find();
+
     /** Shows or hides all panels at once, for example with a developer key; while the panels are kept
      *  shown, a call to hide them does nothing */
     void SetPanelsVisible(bool bVisible);
@@ -127,9 +130,6 @@ public: // Functions
     /** Shows a short message in the corner of the window for a few seconds */
     void Notify(EUINotify Kind, FStringView Text);
 
-    /** Draws more items at the end of each panel tab's menu, given the panel's id; null for none */
-    void SetTabMenuExtension(TFunction<void(FStringView PanelId)> Extension) { TabMenuExtension = MoveTemp(Extension); }
-
     /** Starts the UI's frame, before anything builds its windows */
     void BeginFrame();
 
@@ -154,9 +154,6 @@ private: // Functions
 
     // The dialog and the notifications read and change the layout and notification state
     friend class SUIOverlays;
-
-    // The UI inspector reads the widgets that the recorder of the current context records
-    friend class FUIInspector;
 
     /** One notification on screen */
     struct FNotification final
@@ -267,9 +264,6 @@ private: // Functions
 private: // Variables
     /** The ImGui context, which the UI context creates and destroys */
     struct ImGuiContext* ImGuiState = nullptr;
-
-    /** Draws more items at the end of each panel tab's menu, or null */
-    TFunction<void(FStringView PanelId)> TabMenuExtension;
 
     /** The window whose events ImGui reads; null until it starts reading them */
     class MWindow* PlatformWindow = nullptr;

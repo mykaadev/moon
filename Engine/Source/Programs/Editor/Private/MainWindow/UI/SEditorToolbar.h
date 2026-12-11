@@ -3,7 +3,7 @@
 #include "CoreMinimal.h"
 #include "MainWindow/MainWindowTypes.h"
 
-// The editor's menu bar: the crescent and the project, the menus, the play controls in the middle, the
+// Draws the editor's menu bar: the crescent and the project, the menus, the play controls in the middle, the
 // palette, Save, and Build & Run with its configuration at the end; and its dialogs
 class SEditorToolbar final
 {
@@ -11,7 +11,7 @@ public: // Functions
     /** The menu bar of InEditor */
     explicit SEditorToolbar(class MEditor& InEditor);
 
-    /** Draws the bar and its dialogs; call it each frame */
+    /** Draws the bar and its dialogs, each frame */
     void Draw();
 
 private:

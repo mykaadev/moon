@@ -20,8 +20,8 @@ class FAssetViewer final
 public: // Functions
     FAssetViewer() = delete;
 
-    /** Registers asset.view, which opens the panel on an asset */
-    static void Start(FAssetViewerData& Data, class MEditor& Editor);
+    /** Registers asset.view, which opens the panel on an asset, through Tool */
+    static void Start(class MEditorTool& Tool, FAssetViewerData& Data, class MEditor& Editor);
 
     /** Stops the sound and lets the preview world go */
     static void Stop(FAssetViewerData& Data, class MEditor& Editor);

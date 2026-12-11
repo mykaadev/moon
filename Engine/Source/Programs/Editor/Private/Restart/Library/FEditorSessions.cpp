@@ -31,7 +31,7 @@ FEditorSession FEditorSessions::Capture(MEditor& Editor)
             Session.Selection.Add(FEntityRef::To(Entity));
         }
     }
-    Session.Views = Editor.GetViewport().WriteViews();
+    Session.Views = Editor.GetTool<SViewportPanel>().WriteViews();
     return Session;
 }
 
@@ -73,7 +73,7 @@ void FEditorSessions::Restore(MEditor& Editor, const FEditorSession& Session)
         }
     }
     Editor.SelectMany(Entities);
-    Editor.GetViewport().ReadViews(Session.Views);
+    Editor.GetTool<SViewportPanel>().ReadViews(Session.Views);
     FLog::Info(LogEditorSessions, "Restored the session: {}, {} open, {} selected.",
         Scene == nullptr ? FString("an untitled scene") : MAssetRegistry::GetDisplayName(*Scene),
         FString::FormatCount(DocumentCount, "tab", "tabs"), Entities.Num());

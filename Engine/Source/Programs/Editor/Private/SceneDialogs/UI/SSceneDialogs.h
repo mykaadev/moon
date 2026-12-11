@@ -2,7 +2,7 @@
 
 #include "CoreMinimal.h"
 
-// The editor's scene dialogs: Open Scene, with a list of the project's scenes; Save Scene as,
+// Draws the editor's scene dialogs: Open Scene, with a list of the project's scenes; Save Scene as,
 // which asks for a name; and "Save changes before closing?", with Save All, Don't Save and Cancel
 class SSceneDialogs final
 {
@@ -10,7 +10,7 @@ public: // Functions
     /** The dialogs of InEditor */
     explicit SSceneDialogs(class MEditor& InEditor);
 
-    /** Draws the open dialog; call it every frame */
+    /** Draws the open dialog, each frame */
     void Draw();
 
 private:

@@ -5,13 +5,14 @@
 #include "Commands/MCommands.h"
 #include "Console/MConsole.h"
 #include "MEditor.h"
+#include "Panels/MEditorTool.h"
+#include "Tasks/MTasksTool.h"
 
 static constexpr FLogCategory LogEditorTasks{"EditorTasks"};
 
-void FEditorTasks::Register(MEditor& Editor)
+void FEditorTasks::RegisterCommands(MEditorTool& Tool, MEditor& Editor)
 {
-    MCommands& Commands = Editor.GetCommands();
-    Commands.Register({
+    Tool.RegisterCommand({
         .Id = "task.list",
         .Title = "List Background Tasks",
         .Category = "Task",
@@ -19,10 +20,10 @@ void FEditorTasks::Register(MEditor& Editor)
                        "whether it can be stopped.",
         .Run = [&Editor](const MCommandArguments&) -> TResult<FCommandResult>
     {
-        return FCommandResult{.Message = Describe(Editor.GetTaskData())};
+        return FCommandResult{.Message = Describe(GetData(Editor))};
     },
     });
-    Commands.Register({
+    Tool.RegisterCommand({
         .Id = "task.cancel",
         .Title = "Cancel Background Task",
         .Category = "Task",
@@ -30,7 +31,7 @@ void FEditorTasks::Register(MEditor& Editor)
         .Inputs = {{.Name = "id", .Type = "number", .Description = "The task's number, as task.list prints it"}},
         .Run = [&Editor](const MCommandArguments& Arguments) -> TResult<FCommandResult>
     {
-        FEditorTaskData& Data = Editor.GetTaskData();
+        FEditorTaskData& Data = GetData(Editor);
         if (const FString* const Id = Arguments.Find("id"))
         {
             const TOptional<int32> Number = Id->ToInt32();
@@ -55,9 +56,14 @@ int32 FEditorTasks::Start(FEditorTaskData& Data, FEditorTask Task)
     return Id;
 }
 
+int32 FEditorTasks::Start(MEditor& Editor, FEditorTask Task)
+{
+    return Start(GetData(Editor), MoveTemp(Task));
+}
+
 void FEditorTasks::Update(MEditor& Editor)
 {
-    for (const FString& Failure : Advance(Editor.GetTaskData()))
+    for (const FString& Failure : Advance(GetData(Editor)))
     {
         FLog::Error(LogEditorTasks, "{}", Failure);
         Editor.GetApplication().GetConsole().Print(Failure, EConsoleTone::Error);
@@ -106,6 +112,24 @@ void FEditorTasks::CancelAll(FEditorTaskData& Data)
 {
     CancelEach(Data);
     Data.Tasks.SetNum(0);
+}
+
+void FEditorTasks::Remove(FEditorTaskData& Data, int32 Id)
+{
+    Data.Tasks.RemoveAll([Id](const FEditorTask& Task)
+    {
+        return Task.Id == Id;
+    });
+}
+
+void FEditorTasks::Remove(MEditor& Editor, int32 Id)
+{
+    Remove(GetData(Editor), Id);
+}
+
+FEditorTaskData& FEditorTasks::GetData(const MEditor& Editor)
+{
+    return Editor.GetTool<MTasksTool>().Data;
 }
 
 FString FEditorTasks::GetStepText(const FEditorTask& Task)

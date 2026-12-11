@@ -2,18 +2,11 @@
 
 #include "Application/MApplicationClient.h"
 #include "Assets/FAssetId.h"
-#include "Builds/Data/FEditorBuildData.h"
 #include "Commands/MCommands.h"
-#include "Common/Data/FAssetThumbnailData.h"
 #include "CoreMinimal.h"
 #include "EditorContext/MEditorContext.h"
 #include "GameProgram.h"
-#include "MainWindow/Data/FMainWindowData.h"
-#include "ProblemsPanel/Data/FProblemsData.h"
-#include "SceneDialogs/Data/FSceneDialogsData.h"
-#include "Scripts/Data/FEditorScriptData.h"
 #include "Settings/MSettings.h"
-#include "Tasks/Data/FEditorTaskData.h"
 #include "World/MWorld.h"
 
 // The editor of a project: it edits the open documents through undoable commands, and Play
@@ -192,38 +185,8 @@ public: // Functions
     /** Runs the command Id on the scene, whichever document is active, such as for a prefab's instances */
     TOptional<FCommandResult> RunCommandInScene(FStringView Id, const MCommandArguments& Arguments = {});
 
-    /** The scene dialogs: Open Scene, Save Scene as, and the question before changes are lost */
-    [[nodiscard]] FSceneDialogsData& GetSceneDialogsData() { return SceneDialogsData; }
-
-    /** The menu bar's and the status bar's state */
-    [[nodiscard]] FMainWindowData& GetMainWindowData() { return MainWindowData; }
-
-    /** What was loaded to picture assets */
-    [[nodiscard]] FAssetThumbnailData& GetThumbnails() { return Thumbnails; }
-
     /** Makes new files in the content folder assets, such as a scene just saved, so the Content Browser lists them */
     void OnSceneFilesAdded();
-
-    /** The problems of the edit world as found last */
-    [[nodiscard]] FProblemsData& GetProblemsData() { return ProblemsData; }
-
-    /** The builds: the latest one, its configuration and its errors */
-    [[nodiscard]] FEditorBuildData& GetBuildData() { return BuildData; }
-
-    /** The builds, to read: the latest one, its configuration and its errors */
-    [[nodiscard]] const FEditorBuildData& GetBuildData() const { return BuildData; }
-
-    /** The command file that runs, written by its library */
-    [[nodiscard]] FEditorScriptData& GetScriptData() { return ScriptData; }
-
-    /** The command file that runs */
-    [[nodiscard]] const FEditorScriptData& GetScriptData() const { return ScriptData; }
-
-    /** The background tasks, written by their library */
-    [[nodiscard]] FEditorTaskData& GetTaskData() { return TaskData; }
-
-    /** The background tasks */
-    [[nodiscard]] const FEditorTaskData& GetTaskData() const { return TaskData; }
 
     /**
      * Adds an entity with a transform to the shown world at Location, and selects it: with entity.create while editing,
@@ -237,9 +200,6 @@ public: // Functions
     /** Destroys the selected entity and its children: with entity.delete while editing, at once while playing */
     void DestroySelection();
 
-    /** Opens the command palette */
-    void OpenCommandPalette();
-
     /** Brings Details to the front with its menu of components to add open */
     void OpenAddComponentMenu();
 
@@ -252,8 +212,22 @@ public: // Functions
     /** The name of the project */
     [[nodiscard]] const FString& GetProjectName() const { return ProjectName; }
 
-    /** The Viewport panel */
-    [[nodiscard]] class SViewportPanel& GetViewport() const { return *Viewport; }
+    /** The tool ToolType, one of the registered tools, found by its ToolId; null before the tools are made, and while
+     *  they go for the ones gone and the one going */
+    template <typename ToolType>
+    [[nodiscard]] ToolType* FindTool() const
+    {
+        return static_cast<ToolType*>(FindToolById(ToolType::ToolId));
+    }
+
+    /** The tool ToolType, which must be there: made before the caller, and not yet gone */
+    template <typename ToolType>
+    [[nodiscard]] ToolType& GetTool() const
+    {
+        ToolType* const Tool = FindTool<ToolType>();
+        ENGINE_CHECKF(Tool != nullptr, "The editor tool {} is not there", ToolType::ToolId.GetText());
+        return *Tool;
+    }
 
     /** The application; valid from OnStart to OnShutdown */
     [[nodiscard]] class MApplication& GetApplication() const override;
@@ -274,15 +248,14 @@ private: // Functions
     /** Fills the play world, made fresh, with copies of the objects of World */
     void CopyIntoPlayWorld(MWorld& World);
 
-    /** Makes the bars and the palette, then makes and starts the panels */
-    void CreatePanels();
+    /** Makes each registered tool, in registration order */
+    void CreateTools();
 
-    /** Adds Panel to the panels, and returns it */
-    template <typename PanelType>
-    PanelType* AddPanel(TUniquePtr<PanelType> Panel);
+    /** Destroys the tools in reverse registration order */
+    void DestroyTools();
 
-    /** Stops and destroys the panels, bars and dialogs */
-    void DestroyPanels();
+    /** The tool registered as Id, or null */
+    [[nodiscard]] class MEditorTool* FindToolById(FName Id) const;
 
     /** Follows -RestoreSession and -Play */
     void ReadCommandLine();
@@ -417,57 +390,15 @@ private: // Variables
     /** How many times HiddenInEditor changed */
     uint32 HiddenChanges = 0;
 
-    /** The menu bar with the play controls */
-    TUniquePtr<class SEditorToolbar> Toolbar;
+    /** The tools, made from their registered descs in registration order */
+    TArray<TUniquePtr<class MEditorTool>> Tools;
 
-    /** The panels, in the order they start and the Window menu lists them */
-    TArray<TUniquePtr<class SEditorPanel>> Panels;
-
-    /** The Viewport panel, one of the panels */
-    class SViewportPanel* Viewport = nullptr;
-
-    /** The Details panel, one of the panels */
-    class SDetailsPanel* Details = nullptr;
-
-    /** The Content Browser panel, one of the panels */
-    class SContentBrowserPanel* ContentBrowser = nullptr;
-
-    /** The Asset Viewer panel, one of the panels */
-    class SAssetViewerPanel* AssetViewer = nullptr;
-
-    /** The command palette */
-    TUniquePtr<class SCommandPalette> Palette;
-
-    /** The scene dialogs' state */
-    FSceneDialogsData SceneDialogsData;
-
-    /** The menu bar's and the status bar's state */
-    FMainWindowData MainWindowData;
-
-    /** What was loaded to picture assets */
-    FAssetThumbnailData Thumbnails;
-
-    /** The scene dialogs */
-    TUniquePtr<class SSceneDialogs> SceneDialogs;
-
-    /** The status bar */
-    TUniquePtr<class SEditorStatusBar> StatusBar;
-
-    /** The problems of the edit world as found last */
-    FProblemsData ProblemsData;
+    /** The id of each tool, at the same index as Tools */
+    TArray<FName> ToolIds;
 
     /** The names of the keys settings */
     TArray<FString> ShortcutSettings;
 
     /** The last frame that held back the keys of the commands; unset when none has */
     TOptional<uint64> ShortcutsHeldFrame;
-
-    /** The builds */
-    FEditorBuildData BuildData;
-
-    /** The command file that runs */
-    FEditorScriptData ScriptData;
-
-    /** The background tasks */
-    FEditorTaskData TaskData;
 };

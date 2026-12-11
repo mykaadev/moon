@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "Strings/FName.h"
+#include "UI/Data/FUIPanelGroups.h"
 #include "UI/Data/FUISite.h"
 #include "UI/UITypes.h"
 
@@ -16,11 +17,14 @@ struct FUIPanelDesc final
     /** The title on the panel's tab */
     FString Title;
 
-    /** The group the panel is listed under in the Window menu, such as "Debug", "Scene" or "Assets" */
-    FString Group = "General";
+    /** The group the panel is listed under in the Window menu, one of FUIPanelGroups */
+    FName Group = FUIPanelGroups::General;
 
-    /** Where the panel goes in its Window menu group: lower numbers come first, equal numbers sort by title */
-    int32 MenuOrder = 0;
+    /** True for a panel an editor lists in the top section of its Window menu; every other listed panel goes under Debug */
+    bool bMainSection = false;
+
+    /** Where the panel goes in the Window menu: lower numbers come first, equal numbers keep the order they registered */
+    int32 MenuOrder = 100;
 
     /** False for a panel the Window menu leaves out, such as one another panel opens */
     bool bListed = true;

@@ -10,13 +10,13 @@ Each engine feature is a module, and so is your game. The build lists the module
 
 <!-- stop {"id": "main-ed"} -->
 
-## RunEditorProgram
+## RunEditorShell
 
-<!-- stop {"id": "run-ed", "file": "Engine/Source/Programs/Editor/Private/EditorProgram.cpp", "from": "int RunEditorProgram(", "to": null, "mark": ["bDrawWorld = false", "bLoadStartupScene = false", "MApplication::Create", "MEditor Editor", "Run(Editor)"], "checked": "d1fe5cdc5a5c"} -->
+<!-- stop {"id": "run-ed", "file": "Engine/Source/Programs/Editor/Private/EditorShell.cpp", "from": "int RunEditorShell(", "to": null, "mark": ["bDrawWorld = false", "bLoadStartupScene = false", "MApplication::Create", "MEditor Editor", "Run(Editor)"], "checked": "51e2c8998b0b"} -->
 
 The editor and the game run the same MApplication, with a different client. Here the editor tells the application not to draw the world and not to load the first scene. The editor does both itself.
 
-[`Engine/Source/Programs/Editor/Private/EditorProgram.cpp`](../../Source/Programs/Editor/Private/EditorProgram.cpp)
+[`Engine/Source/Programs/Editor/Private/EditorShell.cpp`](../../Source/Programs/Editor/Private/EditorShell.cpp)
 
 ## [MApplication::Create](02-Startup.md#mapplicationcreate)
 
@@ -80,16 +80,16 @@ An engine module has the same form as a game module. Register adds the component
 
 ## MEditor::OnStart
 
-<!-- stop {"id": "ed-start", "file": "Engine/Source/Programs/Editor/Private/MEditor.cpp", "from": "void MEditor::OnStart(", "to": null, "mark": ["MakeDocument()", "Get<MCommands>()", "SetHistory", "CreatePanels();", "RegisterCommands();", "OpenFirstScene();"], "checked": "52390e1ca607"} -->
+<!-- stop {"id": "ed-start", "file": "Engine/Source/Programs/Editor/Private/MEditor.cpp", "from": "void MEditor::OnStart(", "to": null, "mark": ["MakeDocument()", "Get<MCommands>()", "SetHistory", "CreateTools();", "RegisterCommands();", "OpenFirstScene();"], "checked": "e6db880277db"} -->
 
-The editor opens a document for the scene, takes the commands, makes its panels, and opens the first scene.
+The editor opens a document for the scene, takes the commands, makes its tools with their panels, and opens the first scene.
 
 [`Engine/Source/Programs/Editor/Private/MEditor.cpp`](../../Source/Programs/Editor/Private/MEditor.cpp)
 
 ## Module commands
 
-<!-- stop {"id": "mod-commands", "file": "Engine/Source/Programs/Editor/Private/MEditorCommands.cpp", "from": "void MEditor::RegisterCommands()", "to": null, "mark": ["RegisterEditCommands();", "FEditorScripts::Register"], "checked": "b455f8f295e5"} -->
+<!-- stop {"id": "mod-commands", "file": "Engine/Source/Programs/Editor/Private/MEditorCommands.cpp", "from": "void MEditor::RegisterCommands()", "to": null, "mark": ["RegisterEditCommands();", "RegisterConsoleCommands();"], "checked": "cb4e441c5d16"} -->
 
-The editor adds its commands in groups, to the same list that the modules use. You can run each command from the command palette.
+The editor adds its commands in groups, to the same list that the modules use. Its tools add their own commands when they are made. You can run each command from the command palette.
 
 [`Engine/Source/Programs/Editor/Private/MEditorCommands.cpp`](../../Source/Programs/Editor/Private/MEditorCommands.cpp)

@@ -4,7 +4,6 @@
 #include "Assets/MAssetRegistry.h"
 #include "Commands/Library/FWorldCommands.h"
 #include "Commands/MCommands.h"
-#include "Common/Library/FAssetThumbnails.h"
 #include "Components/Data/Components.h"
 #include "FileSystem/Library/FPath.h"
 #include "Flipbooks/Components/FlipbookComponents.h"
@@ -16,6 +15,7 @@
 #include "Rendering/MStaticMesh.h"
 #include "Rendering/MTexture.h"
 #include "SceneEditing/MSceneDocument.h"
+#include "Thumbnails/Library/FAssetThumbnails.h"
 #include "Transactions/MScopedTransaction.h"
 #include "World/MWorld.h"
 
@@ -145,7 +145,7 @@ bool FAssetPlacement::GetSprite(MEditor& Editor, const FAssetEntry& Entry, const
     if (Entry.Type == EAssetType::Texture)
     {
         // As large as the texture, a centimeter for each pixel
-        const TSharedPtr<MTexture> Picture = FAssetThumbnails::FindPicture(Editor.GetThumbnails(), Editor, Entry.Id);
+        const TSharedPtr<MTexture> Picture = FAssetThumbnails::FindPicture(Editor, Entry.Id);
         OutTexture = &Entry;
         OutSize = Picture.IsValid() ? Picture->GetSize() : FVector2{100.0f, 100.0f};
         OutFlipbook = nullptr;

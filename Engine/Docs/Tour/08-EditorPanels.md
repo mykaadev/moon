@@ -10,7 +10,7 @@ A panel describes itself to a registry, and then draws its content in each frame
 
 <!-- stop {"id": "main-ed"} -->
 
-## [RunEditorProgram](03-Modules.md#runeditorprogram)
+## [RunEditorShell](03-Modules.md#runeditorshell)
 
 <!-- stop {"id": "run-ed"} -->
 
@@ -26,21 +26,21 @@ A panel describes itself to a registry, and then draws its content in each frame
 
 <!-- stop {"id": "ed-start"} -->
 
-## [CreatePanels](07-TheEditor.md#createpanels)
+## [CreateTools](07-TheEditor.md#createtools)
 
 <!-- stop {"id": "ed-panels"} -->
 
-## [SEditorPanel::Start](07-TheEditor.md#seditorpanelstart)
+## [MEditorTool::RegisterPanel](07-TheEditor.md#meditortoolregisterpanel)
 
 <!-- stop {"id": "panel-start"} -->
 
 ## A panel describes itself
 
-<!-- stop {"id": "maketabs", "file": "Engine/Source/Programs/Editor/Private/ProblemsPanel/UI/SProblemsPanel.cpp", "from": "TArray<FUIPanelDesc> SProblemsPanel::MakeTabs()", "to": null, "mark": [".Id =", ".Title", ".DefaultDock", ".Draw"], "checked": "6faa48efc908"} -->
+<!-- stop {"id": "maketabs", "file": "Engine/Source/Programs/Editor/Private/ProblemsPanel/MProblemsTool.cpp", "from": "MProblemsTool::MProblemsTool(", "to": null, "mark": [".Id =", ".Title", ".DefaultDock", ".Draw"], "checked": "4feab5cd09a7"} -->
 
-This is the complete description of the Problems panel: an id, a title, an icon, its first position, and a function that draws it.
+The problems tool holds the problems and registers the Problems panel. This is the complete description of the panel: an id, a title, its group, section and place in the Window menu, an icon, its first position, and a function that draws it.
 
-[`Engine/Source/Programs/Editor/Private/ProblemsPanel/UI/SProblemsPanel.cpp`](../../Source/Programs/Editor/Private/ProblemsPanel/UI/SProblemsPanel.cpp)
+[`Engine/Source/Programs/Editor/Private/ProblemsPanel/MProblemsTool.cpp`](../../Source/Programs/Editor/Private/ProblemsPanel/MProblemsTool.cpp)
 
 ## The panel registry
 
@@ -64,8 +64,8 @@ SUI::Button draws a button, and returns true when you click it. The panel only d
 
 ## The Window menu
 
-<!-- stop {"id": "panel-lists", "file": "Engine/Source/Programs/Editor/Private/MainWindow/Library/FMainWindow.cpp", "from": "static constexpr FName WorkPanels", "to": 9, "mark": ["WorkPanels", "UnlistedPanels"], "checked": "f08a08184d3f"} -->
+<!-- stop {"id": "panel-lists", "file": "Engine/Source/Programs/Editor/Private/MainWindow/Library/FMainWindow.cpp", "from": "TArray<FMenuItem> FMainWindow::BuildWindowMenu", "to": null, "mark": ["bListed", "MenuOrder", "bMainSection"], "checked": "d01740ba614d"} -->
 
-These lists tell the Window menu where to put each panel.
+The Window menu reads each panel's description. `bListed` says if the menu shows the panel, `MenuOrder` gives its place, and `bMainSection` puts it at the top or under Debug.
 
 [`Engine/Source/Programs/Editor/Private/MainWindow/Library/FMainWindow.cpp`](../../Source/Programs/Editor/Private/MainWindow/Library/FMainWindow.cpp)

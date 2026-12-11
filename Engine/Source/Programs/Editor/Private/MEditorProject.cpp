@@ -6,7 +6,6 @@
 #include "Builds/Library/FEditorBuilds.h"
 #include "Commands/Library/FAuthoringCommands.h"
 #include "Commands/Library/FPrefabCommands.h"
-#include "Common/Library/FAssetThumbnails.h"
 #include "Documents/MEditorDocument.h"
 #include "FileSystem/FileSystemTypes.h"
 #include "FileSystem/Library/FFileSystem.h"
@@ -17,6 +16,7 @@
 #include "Projects/Library/FProjects.h"
 #include "Restart/Library/FEditorSessions.h"
 #include "SceneEditing/MSceneDocument.h"
+#include "Thumbnails/Library/FAssetThumbnails.h"
 #include "UI/Widgets/SUI.h"
 
 void MEditor::FollowContentChanges()
@@ -26,7 +26,7 @@ void MEditor::FollowContentChanges()
     {
         return;
     }
-    FAssetThumbnails::ForgetChanged(Thumbnails, *this);
+    FAssetThumbnails::ForgetChanged(*this);
 
     // New files become assets, as if they were imported
     const auto IsNewFile = [](const FFileChange& Change)

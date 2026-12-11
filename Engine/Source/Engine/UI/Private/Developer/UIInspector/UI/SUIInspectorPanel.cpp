@@ -1,6 +1,8 @@
 #include "Developer/UIInspector/UI/SUIInspectorPanel.h"
 
+#include "Commands/CommandsTypes.h"
 #include "Developer/UIInspector/Library/FUIInspector.h"
+#include "Developer/UIInspector/MUIInspectorTool.h"
 #include "UI/Data/FUIColumn.h"
 #include "UI/Data/FUIStyle.h"
 #include "UI/Library/FUIImGui.h"
@@ -12,34 +14,26 @@
 #include <imgui.h>
 #include <imgui_internal.h>
 
+SUIInspectorPanel::SUIInspectorPanel(MUIInspectorTool& InTool)
+    : Tool(InTool)
+{
+}
+
 void SUIInspectorPanel::Draw()
 {
-    MUIWidgetRecorder* const Recorder = FUIInspector::FindRecorder();
-    if (Recorder == nullptr)
-    {
-        return;
-    }
-    Recorder->Start();
-    const TArrayView<const FUIWidgetRecord> Widgets = Recorder->GetLastFrame();
-
-    // Changed tokens hold over other changes to the style, such as a new density
-    FUIStyle Style = SUI::GetStyle();
-    if (FUIInspector::ApplyTokenEdits(Data, Style))
-    {
-        FUIInspector::FindContext()->SetStyle(Style);
-    }
+    const FUIInspectorData& Data = Tool.GetData();
+    const TArrayView<const FUIWidgetRecord> Widgets = Tool.GetLastFrame();
 
     // While picking, the widget under the mouse shows in the tree and the facts, unless the mouse is on this panel
     const ImVec2 Position = ImGui::GetWindowPos();
     const ImVec2 Size = ImGui::GetWindowSize();
-    PanelMin = FUIImGui::FromVec2(Position);
-    PanelMax = FVector2{Position.x + Size.x, Position.y + Size.y};
     const ImVec2 Mouse = ImGui::GetMousePos();
-    const bool bMouseOnPanel = Mouse.x >= PanelMin.X && Mouse.x < PanelMax.X && Mouse.y >= PanelMin.Y && Mouse.y < PanelMax.Y;
+    const bool bMouseOnPanel =
+        Mouse.x >= Position.x && Mouse.x < Position.x + Size.x && Mouse.y >= Position.y && Mouse.y < Position.y + Size.y;
     const TOptional<FVector2> MouseOutside = bMouseOnPanel || !ImGui::IsMousePosValid() ? TOptional<FVector2>() : FUIImGui::FromVec2(Mouse);
     const TArray<int32> Picked = FUIInspector::FindPicked(Data, Widgets);
     const TArray<int32> Shown = FUIInspector::GetShown(Data, Widgets, Picked, MouseOutside);
-    FUIInspector::SetShown(Data, Shown.IsEmpty() ? nullptr : &Widgets[Shown.Last()]);
+    Tool.SetShown(Shown.IsEmpty() ? nullptr : &Widgets[Shown.Last()]);
 
     DrawToolbar();
     const int32 HoveredRow = DrawTree(Widgets, Shown);
@@ -54,22 +48,23 @@ void SUIInspectorPanel::Draw()
     }
     if (Data.bPicking)
     {
-        DrawPickLayer(Widgets, Shown);
+        DrawPickLayer(Widgets, Shown, bMouseOnPanel);
     }
 }
 
-void SUIInspectorPanel::OpenCode(FStringView File, int32 Line)
+void SUIInspectorPanel::OpenCode(FStringView File, int32 Line) const
 {
-    const TResult<FString> Opened = FUIInspector::OpenCode(File, Line);
+    const TResult<FString> Opened = Tool.OpenCode(File, Line);
     SUI::Notify(Opened.IsError() ? EUINotify::Error : EUINotify::Info, Opened.IsError() ? Opened.GetError().Message : Opened.GetValue());
 }
 
 void SUIInspectorPanel::DrawToolbar()
 {
+    const FUIInspectorData& Data = Tool.GetData();
     // Pick on the left, lit while a pick goes on; Open Code on the right, for the widget shown
     if (SUI::ToolButton("Pick", EUIIcon::MousePointer, Data.bPicking ? EUITone::Accent : EUITone::Normal))
     {
-        Data.bPicking = !Data.bPicking;
+        Tool.TogglePick();
     }
     SUI::Tooltip("Pick (Ctrl Shift C)\nPoint at any widget and click it. Esc cancels.");
     SUI::SameLine();
@@ -83,11 +78,12 @@ void SUIInspectorPanel::DrawToolbar()
     if (bShown)
     {
         SUI::Tooltip(FString::Format("Open Code (Ctrl Shift O)\n{}:{} in {}", FUIInspector::GetShortFile(Data.ShownFile), Data.ShownLine,
-            FUIInspector::GetCodeEditorName()));
+            FUIInspector::GetCodeEditorName(Tool.GetCodeEditor())));
     }
     if (bOpen)
     {
-        OpenCode(Data.ShownFile, Data.ShownLine);
+        const TResult<FCommandResult> Opened = Tool.RunCode();
+        SUI::Notify(Opened.IsError() ? EUINotify::Error : EUINotify::Info, Opened.IsError() ? Opened.GetError().Message : Opened.GetValue().Message);
     }
 }
 
@@ -97,7 +93,7 @@ int32 SUIInspectorPanel::DrawTree(TArrayView<const FUIWidgetRecord> Widgets, TAr
     // the kind's icon, the kind and the id
     static constexpr float LevelStep = 14.0f;
     static constexpr FUIColumn Columns[] = {{.Label = "Widget"}};
-    const TArray<FUIInspectorRow> Rows = FUIInspector::GetRows(Data, Widgets, Shown);
+    const TArray<FUIInspectorRow> Rows = FUIInspector::GetRows(Tool.GetData(), Widgets, Shown);
     if (Shown.IsEmpty())
     {
         SUI::Text("Click Pick, then any widget.", EUITone::Faint);
@@ -122,13 +118,13 @@ int32 SUIInspectorPanel::DrawTree(TArrayView<const FUIWidgetRecord> Widgets, TAr
         if (SUI::SelectableRow(FString::Format("Row.{}", Index), Row.bSelected))
         {
             const TArray<int32> Path = FUIInspector::GetPathTo(Widgets, Row.Widget);
-            FUIInspector::Pick(Data, Widgets, Path);
+            Tool.Pick(Widgets, Path);
         }
         if (ImGui::IsItemHovered())
         {
             Hovered = Row.Widget;
         }
-        if (FUIInspector::TakeReveal(Data, Row))
+        if (Tool.TakeReveal(Row))
         {
             SUI::RevealLast();
         }
@@ -139,7 +135,7 @@ int32 SUIInspectorPanel::DrawTree(TArrayView<const FUIWidgetRecord> Widgets, TAr
         {
             if (SUI::IconButton(Row.bOpen ? EUIIcon::ChevronDown : EUIIcon::ChevronRight, Row.bOpen ? "Fold" : "Unfold"))
             {
-                FUIInspector::ToggleFold(Data, Row);
+                Tool.ToggleFold(Row);
             }
             SUI::SameLine(2.0f);
         }
@@ -162,22 +158,20 @@ int32 SUIInspectorPanel::DrawTree(TArrayView<const FUIWidgetRecord> Widgets, TAr
     return Hovered;
 }
 
-void SUIInspectorPanel::DrawPickLayer(TArrayView<const FUIWidgetRecord> Widgets, TArrayView<const int32> Under)
+void SUIInspectorPanel::DrawPickLayer(TArrayView<const FUIWidgetRecord> Widgets, TArrayView<const int32> Under, bool bMouseOnPanel)
 {
     // Esc ends the pick and nothing else, such as a game playing in the editor; the game gets no keys while it lasts
     SUI::HoldShortcut("Esc");
     ImGui::SetNextFrameWantCaptureKeyboard(true);
     if (SUI::IsShortcutPressed("Esc", true))
     {
-        Data.bPicking = false;
+        Tool.EndPick();
         return;
     }
 
     // A window with no background in front of all others takes the clicks meant for the widgets
     // below; over this panel the mouse passes through, so its own tools still work
     const ImGuiViewport* const Viewport = ImGui::GetMainViewport();
-    const ImVec2 Mouse = ImGui::GetMousePos();
-    const bool bMouseOnPanel = Mouse.x >= PanelMin.X && Mouse.x < PanelMax.X && Mouse.y >= PanelMin.Y && Mouse.y < PanelMax.Y;
     ImGuiWindowFlags Flags = ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoBackground | ImGuiWindowFlags_NoMove
         | ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoDocking | ImGuiWindowFlags_NoNav | ImGuiWindowFlags_NoFocusOnAppearing;
     if (bMouseOnPanel)
@@ -195,7 +189,7 @@ void SUIInspectorPanel::DrawPickLayer(TArrayView<const FUIWidgetRecord> Widgets,
     ImGui::SetCursorScreenPos(Viewport->Pos);
     if (ImGui::InvisibleButton("Pick", Viewport->Size) && !Under.IsEmpty())
     {
-        FUIInspector::Pick(Data, Widgets, Under);
+        Tool.Pick(Widgets, Under);
     }
     ImGui::End();
 }
@@ -254,7 +248,7 @@ void SUIInspectorPanel::DrawHighlight(const FUIWidgetRecord& Widget)
     }
 }
 
-void SUIInspectorPanel::DrawFacts(const FUIWidgetRecord& Widget)
+void SUIInspectorPanel::DrawFacts(const FUIWidgetRecord& Widget) const
 {
     // A label column and a value column: the box and padding with the colors of their marks on
     // the screen, more facts, the state as chips, the line of the file that lays it out and the line of code that drew it
@@ -337,7 +331,7 @@ void SUIInspectorPanel::DrawFacts(const FUIWidgetRecord& Widget)
     SUI::EndTable();
 }
 
-void SUIInspectorPanel::DrawCodeRow(FStringView Label, FStringView File, int32 Line)
+void SUIInspectorPanel::DrawCodeRow(FStringView Label, FStringView File, int32 Line) const
 {
     SUI::TableRow();
     SUI::TableColumn();
@@ -357,7 +351,8 @@ void SUIInspectorPanel::DrawStyle(const FUIWidgetRecord& Widget)
 {
     // A header with Reset All while anything is changed, then a row per token: a changed dot,
     // the name, a swatch for a color, the value's field (red while it writes no value) and a reset
-    FUIStyle Style = SUI::GetStyle();
+    const FUIInspectorData& Data = Tool.GetData();
+    const FUIStyle& Style = SUI::GetStyle();
     const TArray<FStringView> Tokens = FUIInspector::GetTokens(Widget);
     if (!Data.TokenEdits.IsEmpty())
     {
@@ -371,8 +366,7 @@ void SUIInspectorPanel::DrawStyle(const FUIWidgetRecord& Widget)
         SUI::AlignRight(SUI::GetButtonWidth("Reset All"));
         if (SUI::Button("Reset All", EUIButton::Ghost))
         {
-            FUIInspector::ResetTokens(Data, Style);
-            FUIInspector::FindContext()->SetStyle(Style);
+            Tool.ResetTokens();
         }
         SUI::Tooltip("Reset All\nEvery token back to its value.");
     }
@@ -408,15 +402,14 @@ void SUIInspectorPanel::DrawStyle(const FUIWidgetRecord& Widget)
         SUI::SetNextWidth(-(SUI::GetFieldHeight() + SUI::Scaled(4.0f)));
         if (SUI::TextField(FString::Format("Token.{}", Token), Text, "", EUIFont::MonoSmall, bValid ? EUITone::Normal : EUITone::Error))
         {
-            FUIInspector::EditToken(Data, Style, Token, Text);
+            Tool.EditToken(Token, Text);
         }
         if (bChanged || !bValid)
         {
             SUI::SameLine(4.0f);
             if (SUI::IconButton(EUIIcon::RotateCcw, FString::Format("Reset to {}", Default)))
             {
-                FUIInspector::ResetToken(Data, Style, Token);
-                FUIInspector::FindContext()->SetStyle(Style);
+                Tool.ResetToken(Token);
             }
         }
     }

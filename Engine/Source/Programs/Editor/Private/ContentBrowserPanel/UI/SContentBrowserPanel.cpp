@@ -1,7 +1,6 @@
 #include "ContentBrowserPanel/UI/SContentBrowserPanel.h"
 #include "UI/Library/FUIStyles.h"
 
-#include "Application/MApplication.h"
 #include "ContentBrowserPanel/Library/FContentBrowser.h"
 #include "MEditor.h"
 #include "Menus/FEditorMenus.h"
@@ -9,7 +8,6 @@
 #include "Panels/FEditorPanels.h"
 #include "Thumbnails/Library/FAssetKinds.h"
 #include "Thumbnails/UI/SAssetThumbnail.h"
-#include "UI/MUIContext.h"
 #include "UI/Widgets/SUI.h"
 #include "UI/Widgets/SUICanvas.h"
 
@@ -23,28 +21,16 @@ static constexpr float MinDetailsWidth = 160.0f;
 static constexpr float MinTilesWidth = 120.0f;
 
 SContentBrowserPanel::SContentBrowserPanel(MEditor& InEditor)
-    : SEditorPanel(InEditor), Editor(InEditor)
-{
-}
-
-SContentBrowserPanel::~SContentBrowserPanel() = default;
-
-void SContentBrowserPanel::OnStart()
+    : MEditorTool(InEditor), Editor(InEditor)
 {
     FContentBrowser::Start(Data, Editor);
-}
-
-void SContentBrowserPanel::OnStop()
-{
-    FContentBrowser::Stop(Editor);
-}
-
-TArray<FUIPanelDesc> SContentBrowserPanel::MakeTabs()
-{
-    return {FUIPanelDesc{
+    RegisterPanel({
         .Id = FEditorPanels::ContentBrowser,
         .Title = "Content Browser",
-        .Group = FString(FEditorMenus::Assets.GetText()),
+        .Group = FUIPanelGroups::Assets,
+        .bMainSection = true,
+        .MenuOrder = 10,
+        .ToggleCommand = "content.toggle",
         .Icon = EUIIcon::Folder,
         .DefaultDock = EUIDock::Bottom,
         .bOpenByDefault = true,
@@ -52,7 +38,12 @@ TArray<FUIPanelDesc> SContentBrowserPanel::MakeTabs()
     {
         Draw();
     },
-    }};
+    });
+}
+
+SContentBrowserPanel::~SContentBrowserPanel()
+{
+    FContentBrowser::Stop(Editor);
 }
 
 void SContentBrowserPanel::BrowseTo(FAssetId Id)

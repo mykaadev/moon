@@ -28,7 +28,8 @@ void SInsights::Start()
     Application.GetUI().GetPanels().Register({
         .Id = FApplicationPanels::Insights,
         .Title = "Insights",
-        .Group = "Debug",
+        .Group = FUIPanelGroups::Debug,
+        .MenuOrder = 20,
         .Icon = EUIIcon::History,
         .DefaultDock = EUIDock::Bottom,
         .bOpenByDefault = false,

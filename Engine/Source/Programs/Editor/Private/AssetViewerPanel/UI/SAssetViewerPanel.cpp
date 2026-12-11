@@ -37,39 +37,31 @@ static constexpr float FactIndent = 24.0f;
 static constexpr float LabelShare = 0.44f;
 
 SAssetViewerPanel::SAssetViewerPanel(MEditor& InEditor)
-    : SEditorPanel(InEditor), Editor(InEditor)
-{
-}
-
-SAssetViewerPanel::~SAssetViewerPanel() = default;
-
-void SAssetViewerPanel::OnStart()
+    : MEditorTool(InEditor), Editor(InEditor)
 {
     MApplication& Application = Editor.GetApplication();
     WorldRenderer = MakeUnique<MWorldRenderer>(Application.Get<MRenderAssets>(), Application.Get<MAssetLoader>(), Application.Get<MRenderer>());
-    FAssetViewer::Start(Data, Editor);
-}
-
-void SAssetViewerPanel::OnStop()
-{
-    FAssetViewer::Stop(Data, Editor);
-    Picture.Reset();
-    WorldRenderer.Reset();
-}
-
-TArray<FUIPanelDesc> SAssetViewerPanel::MakeTabs()
-{
-    return {FUIPanelDesc{
+    FAssetViewer::Start(*this, Data, Editor);
+    RegisterPanel({
         .Id = FEditorPanels::AssetViewer,
         .Title = "Asset Viewer",
-        .Group = FString(FEditorMenus::Assets.GetText()),
+        .Group = FUIPanelGroups::Assets,
+        .bMainSection = true,
+        .bListed = false,
         .Icon = EUIIcon::Package,
         .DefaultDock = EUIDock::Center,
         .Draw = [this]()
     {
         Draw();
     },
-    }};
+    });
+}
+
+SAssetViewerPanel::~SAssetViewerPanel()
+{
+    FAssetViewer::Stop(Data, Editor);
+    Picture.Reset();
+    WorldRenderer.Reset();
 }
 
 void SAssetViewerPanel::Draw()

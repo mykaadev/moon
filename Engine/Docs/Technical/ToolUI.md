@@ -64,7 +64,7 @@ Do this when the game ends:
 
 You can drag a panel by its tab to a different place. The engine saves the layout.
 
-A preset layout is a `.toml` file in a module's or a program's `Config/Layouts/` folder. The build embeds in each program the presets of that program and of the modules it links, so no code registers them and a game gets no editor preset. The file's `[Layout]` table must give its `Name` and its `Order` in **Window > Layout**; both are unique, and a missing or broken one stops the program. The file names panels by their ids. The ids of the engine's developer panels are in `FApplicationPanels`.
+A preset layout is a `.toml` file in a module's or a program's `Config/Layouts/` folder. The build embeds in each program the presets of that program and of the modules it links, so no code registers them and a game gets no editor preset. The file's `[Layout]` table must give its `Name` and its `Order` in **Window > Layout**; both are unique, and a missing or broken one stops the program. The file names panels by their ids. The ids of the engine's developer panels are in `FApplicationPanels`. The editor command `layout.check` fails when a preset names an id that no registered panel has.
 
 ## Common tasks
 
@@ -164,7 +164,7 @@ The panel shows a tree of the windows, opened down to the picked widget. Click a
 
 To pick with the mouse, click **Pick** or press Ctrl Shift C (the `ui.pick` command). The widget under the mouse shows in the tree and is marked on the screen: its box, its padding as a band, and a label with its kind and id. A click picks it, and Esc ends the pick and does nothing else. While the pick lasts, a game gets no keys. Only the window in front counts. Hold the mouse over a tree row to mark its widget. A widget without a label, such as an icon button, takes its tooltip as its id. Ids leave out their `##` part. The main menu bar holds its menus, and an open menu or popup is a window of its own.
 
-A game screen records too: the screen, then each widget by its name, with its anchor, style, text, value and flags as the file writes them. Its **Asset** line is its table in the `.widget` file, and **Drawn by** is the line of code that drew it. A screen drawn behind the panels is behind every window. UI that draws without widgets records itself with `MUIWidgetRecorder::AddWidget`, through `SUI::FindRecorder`.
+A game screen records too: the screen, then each widget by its name, with its anchor, style, text, value and flags as the file writes them. Its **Asset** line is its table in the `.widget` file, and **Drawn by** is the line of code that drew it. A screen drawn behind the panels is behind every window. UI that draws without widgets records itself with `MUIWidgetRecorder::AddWidget`, through `SUI::FindRecording`.
 
 The **Style** section lists the tokens that the shown widget reads, such as `Accent` or `FramePadding`, with their values. Type a new value to see it at once: a color as `#RRGGBB` or `#RRGGBBAA`, a padding as `8, 6`, a size as `3`. A value that is not valid shows in red and changes nothing. A dot marks each changed token; its reset button, or **Reset All**, puts the values back. Changes last until the program closes and are never written to the theme. From the console: `ui.style --token=Accent --value=#FF66AA` changes a token, `ui.style --token=Accent` resets it, and `ui.style` resets all. Tokens are the properties of `FUIColors` and `FUIMetrics`, found by name.
 
@@ -176,13 +176,13 @@ The panel, the commands and the setting are not in Shipping builds.
 
 ### Add a panel to the editor itself
 
-A panel that belongs to the editor, and not to a game, derives from `SEditorPanel`.
+A panel that belongs to the editor, and not to a game, is part of an editor tool.
 
-1. Make a class that derives from `SEditorPanel`.
-2. Override `MakeTabs` to return the description of the panel.
-3. Add the class to `MEditor::CreatePanels`.
+1. Make a class that derives from `MEditorTool`, with a `ToolId` and a constructor that takes `MEditorContext&`.
+2. In its constructor, call `RegisterPanel` with the description of the panel.
+3. In the `Register` of your editor module, add the tool to `MEditorTools` with an `FEditorToolDesc`.
 
-Use the panels in `Engine/Source/Programs/Editor` as examples. See [Editor](Editor.md).
+See [Editor](Editor.md) for the whole example.
 
 ## Reference
 
@@ -192,10 +192,11 @@ Use the panels in `Engine/Source/Programs/Editor` as examples. See [Editor](Edit
 | --- | --- | --- |
 | `Id` | necessary | An `FName` that no other panel has. The saved layout uses it, so do not change it. Lookups ignore letter case |
 | `Title` | necessary | The text on the tab |
-| `Group` | `General` | The section of the **Window** menu |
-| `MenuOrder` | `0` | The place in its **Window** menu section. Lower numbers come first. Not read yet: the editor's **Window** menu has its own list |
-| `bListed` | on | The **Window** menu shows the panel. Not read yet |
-| `ToggleCommand` | none | The console command that opens and closes the panel. Not read yet |
+| `Group` | `General` | The section of the **Window** menu, such as `FUIPanelGroups::Debug`, or a name of your own |
+| `bMainSection` | off | The editor lists the panel at the top of its **Window** menu. All other listed panels are in **Window > Debug** |
+| `MenuOrder` | `100` | The place in the editor's **Window** menu. Lower numbers come first. Equal numbers keep the order of registration |
+| `bListed` | on | The editor's **Window** menu shows the panel. Turn it off for a panel that other places open |
+| `ToggleCommand` | none | The command that opens and closes the panel. The editor's **Window** menu shows this command and its keys |
 | `Icon` | none | The icon on the tab |
 | `DefaultDock` | `Right` | The first place of the panel: `Left`, `Right`, `RightTop`, `RightBottom`, `Bottom`, `Center` or `Floating` |
 | `DefaultSize` | `320, 240` | The size of the panel the first time that it floats |
@@ -255,6 +256,6 @@ The last parameter of most widgets is `Site`, the line of code that draws the wi
 | `MUIContext` | Owns the UI and its layouts |
 | `MUIWidgetRecorder` | Records the widgets of each frame for the UI inspector |
 | `SDeveloperTools` | Shows the panels on top of a game |
-| `SEditorPanel` | The base of a panel of the editor |
+| `MEditorTool` | The base of a tool of the editor, which registers its panels |
 
 The modules are in `Engine/Source/Engine/UI` and `Engine/Source/Engine/Application`.

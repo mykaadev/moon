@@ -8,30 +8,18 @@
 #include "Panels/FEditorPanels.h"
 #include "ProjectSettingsPanel/Library/FProjectSettings.h"
 #include "Properties/UI/SPropertyGrid.h"
-#include "UI/MUIContext.h"
 #include "UI/Widgets/SUI.h"
 
 SProjectSettingsPanel::SProjectSettingsPanel(MEditor& InEditor)
-    : SEditorPanel(InEditor), Editor(InEditor)
+    : MEditorTool(InEditor), Editor(InEditor)
 {
-}
-
-void SProjectSettingsPanel::OnStart()
-{
-    FProjectSettings::RegisterCommands(Data, Editor);
-}
-
-void SProjectSettingsPanel::OnStop()
-{
-    FProjectSettings::UnregisterCommands(Editor);
-}
-
-TArray<FUIPanelDesc> SProjectSettingsPanel::MakeTabs()
-{
-    return {FUIPanelDesc{
+    FProjectSettings::RegisterCommands(*this, Data, Editor);
+    RegisterPanel({
         .Id = FEditorPanels::ProjectSettings,
         .Title = "Settings",
-        .Group = FString(FEditorMenus::Editor.GetText()),
+        .Group = FUIPanelGroups::Editor,
+        .bMainSection = true,
+        .bListed = false,
         .Icon = EUIIcon::Settings,
         .DefaultDock = EUIDock::Center,
         .bOpenByDefault = false,
@@ -39,7 +27,7 @@ TArray<FUIPanelDesc> SProjectSettingsPanel::MakeTabs()
     {
         Draw();
     },
-    }};
+    });
 }
 
 void SProjectSettingsPanel::Draw()

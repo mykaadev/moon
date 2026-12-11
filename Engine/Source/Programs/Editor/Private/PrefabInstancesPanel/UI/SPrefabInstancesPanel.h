@@ -1,23 +1,23 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "Panels/UI/SEditorPanel.h"
+#include "Panels/FEditorPanels.h"
+#include "Panels/MEditorTool.h"
 #include "PrefabInstancesPanel/Data/FPrefabInstancesData.h"
 
 // The Instances panel (Scene.PrefabInstances): the instances of the prefab in the active tab,
 // or of the selected instance's prefab, scene by scene; an instance of the open scene opens
 // to show each value it overrides, with Revert and Apply to Prefab
-class SPrefabInstancesPanel final : public SEditorPanel
+class SPrefabInstancesPanel final : public MEditorTool
 {
 public: // Functions
+    /** The tool's id, the id of its main panel */
+    static constexpr FName ToolId = FEditorPanels::PrefabInstances;
+
     /** An Instances panel for InEditor */
     explicit SPrefabInstancesPanel(class MEditor& InEditor);
 
 private:
-    //~ Begin SEditorPanel
-    [[nodiscard]] TArray<FUIPanelDesc> MakeTabs() override;
-    //~ End SEditorPanel
-
     /** Draws the panel */
     void Draw();
 

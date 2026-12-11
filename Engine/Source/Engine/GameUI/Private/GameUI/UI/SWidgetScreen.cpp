@@ -12,7 +12,7 @@
 void SWidgetScreen::DrawWidgets(const SUICanvas& Canvas, const MWidgetScreen& Screen, const FWidgetBindings& Bindings, float Scale)
 {
     // While the inspector looks, each widget records inside the record of its parent, or of the screen
-    MUIWidgetRecorder* const Recorder = SUI::FindRecorder();
+    MUIWidgetRecorder* const Recorder = SUI::FindRecording();
     TArray<int32> Records;
     const int32 ScreenRecord = Recorder != nullptr ? RecordScreen(Canvas, Screen, *Recorder) : -1;
     for (int32 Index = 0; Index < Screen.Tree.Nodes.Num(); ++Index)

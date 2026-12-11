@@ -3,20 +3,24 @@
 #include "ContentBrowserPanel/Data/FContentBrowserData.h"
 #include "CoreMinimal.h"
 #include "Menus/Library/FMenus.h"
-#include "Panels/UI/SEditorPanel.h"
+#include "Panels/FEditorPanels.h"
+#include "Panels/MEditorTool.h"
 
 // The Content Browser panel (Assets.ContentBrowser). Along the top: the folder as a breadcrumb,
 // the search, the filter, Import… and ⋯. Then three columns,
 // which bars between them resize: the folders of Content as a striped tree; the assets of the
 // folder as tiles; and the selected asset's details, actions and references
-class SContentBrowserPanel final : public SEditorPanel
+class SContentBrowserPanel final : public MEditorTool
 {
 public: // Functions
+    /** The tool's id, the id of its main panel */
+    static constexpr FName ToolId = FEditorPanels::ContentBrowser;
+
     /** The content browser of InEditor */
     explicit SContentBrowserPanel(class MEditor& InEditor);
 
     /** Releases the pictures */
-    ~SContentBrowserPanel();
+    ~SContentBrowserPanel() override;
 
     /** Shows the folder of the asset Id and selects it */
     void BrowseTo(FAssetId Id);
@@ -25,12 +29,6 @@ public: // Functions
     [[nodiscard]] FAssetId GetSelected() const { return Data.Selected; }
 
 private:
-    //~ Begin SEditorPanel
-    [[nodiscard]] TArray<FUIPanelDesc> MakeTabs() override;
-    void OnStart() override;
-    void OnStop() override;
-    //~ End SEditorPanel
-
     /** Draws the panel */
     void Draw();
 

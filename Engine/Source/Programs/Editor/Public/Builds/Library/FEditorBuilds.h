@@ -13,12 +13,6 @@ class FEditorBuilds final
 public: // Functions
     FEditorBuilds() = delete;
 
-    /** Makes the editor.BuildConfiguration setting, offering every build configuration */
-    static void Register(class MEditor& Editor);
-
-    /** Stops the running build, lets go of it and removes the setting */
-    static void Unregister(class MEditor& Editor);
-
     /** Builds the game with the build configuration, then starts it when bRun; the editor's own program is left alone */
     static TResult<void> Start(class MEditor& Editor, bool bRun);
 
@@ -47,6 +41,9 @@ public: // Functions
     static void ReadLines(TArray<FString>& Errors, TArrayView<const FString> Lines);
 
 private:
+    /** The builds of Editor, kept by its builds tool */
+    [[nodiscard]] static FEditorBuildData& GetData(const class MEditor& Editor);
+
     /** Makes Started the latest build, with no errors yet, and follows it in a background task named Text */
     static void Take(class MEditor& Editor, TUniquePtr<class MProjectBuildTask> Started, FString Text);
 

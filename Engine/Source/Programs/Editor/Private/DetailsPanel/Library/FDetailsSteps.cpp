@@ -4,7 +4,6 @@
 #include "Assets/MAssetLoader.h"
 #include "Assets/MAssetRegistry.h"
 #include "Commands/Library/FWorldCommands.h"
-#include "Common/Library/FAssetThumbnails.h"
 #include "Common/Library/FEditorText.h"
 #include "Components/Data/Components.h"
 #include "Components/MComponentRegistry.h"
@@ -14,6 +13,7 @@
 #include "Prefabs/MPrefabLibrary.h"
 #include "Properties/Library/FProperties.h"
 #include "Reflection/Library/FPropertyText.h"
+#include "Thumbnails/Library/FAssetThumbnails.h"
 #include "Transactions/MTransactions.h"
 #include "UI/Widgets/SUI.h"
 #include "World/MBehavior.h"
@@ -155,7 +155,7 @@ FDetailsComponentsView FDetailsSteps::BuildComponents(FDetailsData& Data, MEdito
             .Search = bNameMatches ? FStringView() : Search};
         Block.Context.DescribeAsset = [&Editor](const FAssetEntry& Asset)
         {
-            return FAssetThumbnails::Describe(Editor.GetThumbnails(), Editor, Asset);
+            return FAssetThumbnails::Describe(Editor, Asset);
         };
         Block.Context.GetMeshParts = [&Application](const FAssetId& Mesh)
         {

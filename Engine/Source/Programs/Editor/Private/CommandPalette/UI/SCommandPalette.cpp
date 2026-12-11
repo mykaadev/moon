@@ -11,7 +11,7 @@
 static constexpr FStringView PaletteId = "CommandPalette";
 
 SCommandPalette::SCommandPalette(MEditor& InEditor)
-    : Editor(InEditor)
+    : MEditorTool(InEditor), Editor(InEditor)
 {
 }
 
@@ -20,7 +20,7 @@ void SCommandPalette::Open()
     FPalette::RequestOpen(Data);
 }
 
-void SCommandPalette::Draw()
+void SCommandPalette::DrawOverlay()
 {
     if (FPalette::TakeOpenRequest(Data))
     {

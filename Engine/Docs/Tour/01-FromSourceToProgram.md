@@ -64,8 +64,8 @@ CreateLinked makes one object for each module in the program. The build writes t
 
 ## main() of the editor
 
-<!-- stop {"id": "main-ed", "file": "Engine/CMake/Templates/EditorMain.cpp.in", "from": "int main", "to": 4, "mark": ["RunEditorProgram"], "checked": "b27cd6d9349f"} -->
+<!-- stop {"id": "main-ed", "file": "Engine/CMake/Templates/EditorShellMain.cpp.in", "from": "int main", "to": 4, "mark": ["RunEditorShell"], "checked": "5a6207b99ccf"} -->
 
 The build makes this file from a template and puts in the name of the project. CreateGame makes the project's game, so the editor can run a game that it does not know.
 
-[`Engine/CMake/Templates/EditorMain.cpp.in`](../../CMake/Templates/EditorMain.cpp.in)
+[`Engine/CMake/Templates/EditorShellMain.cpp.in`](../../CMake/Templates/EditorShellMain.cpp.in)

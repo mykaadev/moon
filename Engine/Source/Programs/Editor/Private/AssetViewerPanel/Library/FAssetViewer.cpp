@@ -7,7 +7,6 @@
 #include "Audio/MAudio.h"
 #include "Commands/Library/FAssetCommands.h"
 #include "Commands/MCommands.h"
-#include "Common/Library/FAssetThumbnails.h"
 #include "Common/Library/FEditorText.h"
 #include "Components/Data/Components.h"
 #include "Debug/Library/FDebugLines.h"
@@ -18,12 +17,14 @@
 #include "MEditor.h"
 #include "Meshes/Library/FMeshes.h"
 #include "Panels/FEditorPanels.h"
+#include "Panels/MEditorTool.h"
 #include "Physics3D/Debug/FPhysics3DDebug.h"
 #include "Platform/Library/FPlatformShell.h"
 #include "Rendering/MRenderAssets.h"
 #include "Rendering/MTexture.h"
 #include "SceneEditing/MSceneDocument.h"
 #include "Thumbnails/Library/FAssetKinds.h"
+#include "Thumbnails/Library/FAssetThumbnails.h"
 #include "Transactions/MTransactions.h"
 #include "UI/MUIContext.h"
 #include "UI/Widgets/SUI.h"
@@ -50,9 +51,9 @@ static_assert(GetArrayCount(ShapePluralNames) == ShapeKinds && static_cast<int32
 // The preview's background, near black as the scene view's
 static constexpr FColor BackgroundColor = FColor::FromHex(0x0B0D11);
 
-void FAssetViewer::Start(FAssetViewerData& Data, MEditor& Editor)
+void FAssetViewer::Start(MEditorTool& Tool, FAssetViewerData& Data, MEditor& Editor)
 {
-    Editor.GetCommands().Register({
+    Tool.RegisterCommand({
         .Id = "asset.view",
         .Title = "View Asset",
         .Category = "Asset",
@@ -68,7 +69,7 @@ void FAssetViewer::Start(FAssetViewerData& Data, MEditor& Editor)
         return Open(Data, Editor, Asset != nullptr ? FStringView(*Asset) : FStringView());
     },
     });
-    Editor.GetCommands().Register({
+    Tool.RegisterCommand({
         .Id = "asset.play",
         .Title = "Play Sound",
         .Category = "Asset",
@@ -134,7 +135,7 @@ FRunResult FAssetViewer::PlaySound(FAssetViewerData& Data, MEditor& Editor)
 {
     MAudio& Audio = Editor.GetApplication().Get<MAudio>();
     Audio.Stop(Data.Hearing);
-    const TSharedPtr<MSound> Sound = FAssetThumbnails::FindSound(Editor.GetThumbnails(), Editor, Data.Asset);
+    const TSharedPtr<MSound> Sound = FAssetThumbnails::FindSound(Editor, Data.Asset);
     if (!Sound.IsValid())
     {
         return {.Message = FString::Format("{} cannot be read.", GetTitle(Data, Editor)), .Kind = EUINotify::Warning};
@@ -167,7 +168,7 @@ FRunResult FAssetViewer::SaveImport(const FAssetViewerData& Data, MEditor& Edito
 
 TSharedPtr<MTexture> FAssetViewer::FindPicture(const FAssetViewerData& Data, MEditor& Editor)
 {
-    return Data.Type == EAssetType::Texture ? FAssetThumbnails::FindPicture(Editor.GetThumbnails(), Editor, Data.Asset) : nullptr;
+    return Data.Type == EAssetType::Texture ? FAssetThumbnails::FindPicture(Editor, Data.Asset) : nullptr;
 }
 
 TUniquePtr<MWorld> FAssetViewer::MakePreview(FAssetId Mesh, FStringView Name)

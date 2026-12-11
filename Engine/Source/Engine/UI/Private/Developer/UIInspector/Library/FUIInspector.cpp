@@ -3,25 +3,18 @@
 #include "FileSystem/Library/FPath.h"
 #include "Platform/MProcess.h"
 #include "Reflection/Library/FReflection.h"
-#include "Settings/MSettings.h"
 #include "UI/Data/FUIStyle.h"
-#include "UI/MUIContext.h"
 
-#include <imgui.h>
-
-MUIContext* FUIInspector::FindContext()
+TResult<FVector2> FUIInspector::ParsePoint(FStringView Text)
 {
-    if (ImGui::GetCurrentContext() == nullptr || ImGui::GetIO().UserData == nullptr)
+    const int32 Comma = Text.FindChar(',');
+    const TOptional<float> X = Comma == IndexNone ? TOptional<float>() : Text.Left(Comma).TrimStartAndEnd().ToFloat();
+    const TOptional<float> Y = Comma == IndexNone ? TOptional<float>() : Text.RightChop(Comma + 1).TrimStartAndEnd().ToFloat();
+    if (!X.IsSet() || !Y.IsSet())
     {
-        return nullptr;
+        return MakeError("'{}' is not a point. Give it as x,y in pixels, such as 120,48.", Text);
     }
-    return &MUIContext::Get();
-}
-
-MUIWidgetRecorder* FUIInspector::FindRecorder()
-{
-    MUIContext* const Context = FindContext();
-    return Context != nullptr ? &Context->GetRecorder() : nullptr;
+    return FVector2{X.GetValue(), Y.GetValue()};
 }
 
 TArray<int32> FUIInspector::FindPathAt(TArrayView<const FUIWidgetRecord> Widgets, FVector2 Point)
@@ -123,26 +116,19 @@ TArray<FString> FUIInspector::GetCodeEditorArguments(FStringView CodeEditor, FSt
     return Arguments;
 }
 
-FString FUIInspector::GetCodeEditor()
+FString FUIInspector::GetCodeEditorName(FStringView CodeEditor)
 {
-    MUIContext* const Context = FindContext();
-    const TSetting<FString> CodeEditor = Context != nullptr ? Context->Settings->Find<FString>(CodeEditorSetting) : TSetting<FString>();
-    return CodeEditor.IsValid() ? CodeEditor.Get() : FString();
-}
-
-FString FUIInspector::GetCodeEditorName()
-{
-    const TArray<FString> Words = GetCodeEditor().Split(" ", true);
+    const TArray<FString> Words = FString(CodeEditor).Split(" ", true);
     return Words.IsEmpty() ? FString() : FPath::GetFileName(Words[0]);
 }
 
-TResult<FString> FUIInspector::OpenCode(FStringView File, int32 Line)
+TResult<FString> FUIInspector::OpenCode(FStringView CodeEditor, FStringView File, int32 Line)
 {
     if (Line == 0)
     {
         return MakeError("No widget is picked. Pick one, then open its code.");
     }
-    const TArray<FString> Arguments = GetCodeEditorArguments(GetCodeEditor(), File, Line);
+    const TArray<FString> Arguments = GetCodeEditorArguments(CodeEditor, File, Line);
     if (Arguments.IsEmpty())
     {
         return MakeError("No code editor is set. Give its command line in the setting {}, such as code --goto {{File}}:{{Line}}.",
@@ -150,7 +136,7 @@ TResult<FString> FUIInspector::OpenCode(FStringView File, int32 Line)
     }
     const TResult<void> Launched = MProcess::Launch({.Arguments = Arguments, .WorkingDirectory = FString()});
     ENGINE_RETURN_IF_ERROR(Launched);
-    return FString::Format("Opened {}:{} in {}.", GetShortFile(File), Line, GetCodeEditorName());
+    return FString::Format("Opened {}:{} in {}.", GetShortFile(File), Line, GetCodeEditorName(CodeEditor));
 }
 
 void FUIInspector::SetShown(FUIInspectorData& Data, const FUIWidgetRecord* Widget)
@@ -191,6 +177,11 @@ FString FUIInspector::DescribeState(const FUIWidgetRecord& Widget)
 FString FUIInspector::GetWidgetKey(const FUIWidgetRecord& Widget)
 {
     return FString::Format("{} '{}' {}:{}", Widget.Kind, Widget.Id, GetShortFile(Widget.Site.File), Widget.Site.Line);
+}
+
+void FUIInspector::SetPicking(FUIInspectorData& Data, bool bPicking)
+{
+    Data.bPicking = bPicking;
 }
 
 void FUIInspector::Pick(FUIInspectorData& Data, TArrayView<const FUIWidgetRecord> Widgets, TArrayView<const int32> Path)

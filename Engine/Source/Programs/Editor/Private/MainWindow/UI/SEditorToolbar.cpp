@@ -1,6 +1,7 @@
 #include "MainWindow/UI/SEditorToolbar.h"
 
 #include "Application/MApplication.h"
+#include "CommandPalette/UI/SCommandPalette.h"
 #include "MEditor.h"
 #include "MainWindow/Library/FMainWindow.h"
 #include "Menus/UI/SMenuList.h"
@@ -188,7 +189,7 @@ void SEditorToolbar::DrawPaletteButton(float Width)
     }
     if (Canvas.WasClicked())
     {
-        Editor.OpenCommandPalette();
+        Editor.GetTool<SCommandPalette>().Open();
     }
     SUI::Tooltip("Search or Run (Ctrl K)");
 }

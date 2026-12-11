@@ -3,7 +3,6 @@
 #include "Application/MApplication.h"
 #include "Assets/MAssetRegistry.h"
 #include "Commands/MCommands.h"
-#include "Common/Library/FAssetThumbnails.h"
 #include "Components/Data/Components.h"
 #include "ContentBrowserPanel/Library/FContentBrowserSteps.h"
 #include "FileSystem/Library/FPath.h"
@@ -12,6 +11,7 @@
 #include "Platform/MWindow.h"
 #include "Settings/MSettings.h"
 #include "Thumbnails/Library/FAssetKinds.h"
+#include "Thumbnails/Library/FAssetThumbnails.h"
 #include "UI/Widgets/SUI.h"
 
 void FContentBrowser::Start(FContentBrowserData& Data, MEditor& Editor)
@@ -251,7 +251,7 @@ TArray<FContentTileView> FContentBrowser::GetTiles(FContentBrowserData& Data, ME
         FContentTileView Tile{.Id = Entry.Id,
             .Name = MAssetRegistry::GetDisplayName(Entry),
             .TypeName = FString(FAssetKinds::GetName(Entry.Type))};
-        Tile.Thumbnail = FAssetThumbnails::Describe(Editor.GetThumbnails(), Editor, Entry);
+        Tile.Thumbnail = FAssetThumbnails::Describe(Editor, Entry);
         Tile.bSelected = Entry.Id == Data.Selected;
 
         Tile.Tooltip = Registry.Describe(Entry);

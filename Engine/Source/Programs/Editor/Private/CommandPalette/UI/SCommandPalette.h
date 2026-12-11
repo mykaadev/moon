@@ -2,20 +2,24 @@
 
 #include "CommandPalette/Data/FPaletteData.h"
 #include "CoreMinimal.h"
+#include "Panels/MEditorTool.h"
 
 // The command palette (Ctrl K): a search over every command, the matches on the left, and the
 // chosen one on the right with its description and the values it needs
-class SCommandPalette final
+class SCommandPalette final : public MEditorTool
 {
 public: // Functions
+    /** The tool's id */
+    static constexpr FName ToolId{"Editor.Palette"};
+
     /** A palette for InEditor */
     explicit SCommandPalette(class MEditor& InEditor);
 
     /** Opens the palette with an empty search */
     void Open();
 
-    /** Draws the palette while it is open; call it every frame */
-    void Draw();
+    /** Draws the palette while it is open, each frame */
+    void DrawOverlay() override;
 
 private:
     /** Draws the search box that keeps the keyboard, Width pixels wide */

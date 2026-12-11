@@ -285,6 +285,11 @@ float MUIContext::GetFontSize(EUIFont Font) const
     return FUIFonts::TextLineHeight(Style.Metrics.TextSize);
 }
 
+MUIContext* MUIContext::Find()
+{
+    return ImGui::GetCurrentContext() != nullptr ? static_cast<MUIContext*>(ImGui::GetIO().UserData) : nullptr;
+}
+
 MUIContext& MUIContext::Get()
 {
     MUIContext* const Context = static_cast<MUIContext*>(ImGui::GetIO().UserData);

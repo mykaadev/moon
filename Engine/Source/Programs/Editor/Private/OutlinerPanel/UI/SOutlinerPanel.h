@@ -2,7 +2,8 @@
 
 #include "CoreMinimal.h"
 #include "OutlinerPanel/Data/FOutlinerData.h"
-#include "Panels/UI/SEditorPanel.h"
+#include "Panels/FEditorPanels.h"
+#include "Panels/MEditorTool.h"
 
 // The Outliner panel (Scene.Outliner), as the Main board draws it: a Filter menu (show only
 // unsaved entities, entities with problems or prefab instances; types; folders), a search by
@@ -13,19 +14,16 @@
 // foot counts what shows, what is unsaved and what is selected. A right-click opens a menu of
 // commands for an entity, a folder or the empty space; F2 renames the selected entity in
 // place. Beside it, the Scenes panel lists the project's scenes
-class SOutlinerPanel final : public SEditorPanel
+class SOutlinerPanel final : public MEditorTool
 {
 public: // Functions
+    /** The tool's id, the id of its main panel */
+    static constexpr FName ToolId = FEditorPanels::Outliner;
+
     /** The Outliner of InEditor */
     explicit SOutlinerPanel(class MEditor& InEditor);
 
 private:
-    //~ Begin SEditorPanel
-    [[nodiscard]] TArray<FUIPanelDesc> MakeTabs() override;
-    void OnStart() override;
-    void OnStop() override;
-    //~ End SEditorPanel
-
     /** Draws the panel */
     void Draw();
 
