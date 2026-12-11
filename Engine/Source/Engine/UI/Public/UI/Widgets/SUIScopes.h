@@ -47,7 +47,7 @@ public: // Functions
 //     for (const FItem& Item : Items)
 //     {
 //         const SUIIdScope Scope(Item.Name);
-//         if (SUI::IconButton(EUIIcon::Delete, "Delete")) { ... }
+//         if (SUI::IconButton(EUIIcon::Trash, "Delete")) { ... }
 //     }
 class SUIIdScope final
 {

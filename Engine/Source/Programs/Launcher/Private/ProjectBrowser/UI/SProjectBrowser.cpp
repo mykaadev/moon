@@ -64,8 +64,8 @@ void SProjectBrowser::DrawSidebar(FProjectBrowserData& Data, bool bCompact)
     };
     static constexpr FNavEntry Entries[] = {
         {EUIIcon::Folder, "Projects", EBrowserView::Projects},
-        {EUIIcon::NewProject, "New Project", EBrowserView::NewProject},
-        {EUIIcon::Template, "Templates", EBrowserView::Templates},
+        {EUIIcon::FolderPlus, "New Project", EBrowserView::NewProject},
+        {EUIIcon::LayoutTemplate, "Templates", EBrowserView::Templates},
     };
     for (const FNavEntry& Entry : Entries)
     {
@@ -75,7 +75,7 @@ void SProjectBrowser::DrawSidebar(FProjectBrowserData& Data, bool bCompact)
             FProjectBrowser::SetView(Data, Entry.Target);
         }
     }
-    const bool bOpenDocs = bCompact ? SUI::IconButton(EUIIcon::Documentation, "Documentation") : SUI::NavItem(EUIIcon::Documentation, "Documentation", false);
+    const bool bOpenDocs = bCompact ? SUI::IconButton(EUIIcon::BookOpen, "Documentation") : SUI::NavItem(EUIIcon::BookOpen, "Documentation", false);
     if (!bCompact)
     {
         SUI::Tooltip("Opens the engine documentation in your Markdown viewer.");
@@ -103,7 +103,7 @@ void SProjectBrowser::DrawToolchain(const FProjectBrowserData& Data)
     SUI::SectionLabel("Toolchain");
     for (const FToolchainLine& Line : Lines)
     {
-        SUI::Icon(Line.bGood ? EUIIcon::Check : EUIIcon::Warning, Line.bGood ? EUITone::Ok : EUITone::Warning);
+        SUI::Icon(Line.bGood ? EUIIcon::Check : EUIIcon::TriangleAlert, Line.bGood ? EUITone::Ok : EUITone::Warning);
         SUI::SameLine(6.0f);
         SUI::Text(Line.Text);
     }
@@ -339,7 +339,7 @@ bool SProjectBrowser::DrawProjectActions(FProjectBrowserData& Data, MApplication
     }
     SUI::Tooltip("Builds the project and opens its editor. Shipping builds have no editor, so a Development build opens.");
     SUI::SameLine();
-    if (SUI::IconButton(EUIIcon::More, "More", EUIButton::Secondary))
+    if (SUI::IconButton(EUIIcon::Ellipsis, "More", EUIButton::Secondary))
     {
         SUI::OpenPopupMenu("ProjectActions");
     }

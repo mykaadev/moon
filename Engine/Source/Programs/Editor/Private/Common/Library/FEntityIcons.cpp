@@ -55,10 +55,10 @@ EUIIcon FEntityIcons::GetIcon(EEntityKind Kind)
 {
     switch (Kind)
     {
-    case EEntityKind::Prefab: return EUIIcon::Prefab;
-    case EEntityKind::Camera: return EUIIcon::Scene;
-    case EEntityKind::Sprite: return EUIIcon::Sprite;
-    default:                  return EUIIcon::Entity;
+    case EEntityKind::Prefab: return EUIIcon::Layers;
+    case EEntityKind::Camera: return EUIIcon::Map;
+    case EEntityKind::Sprite: return EUIIcon::Image;
+    default:                  return EUIIcon::Box;
     }
 }
 
@@ -67,7 +67,7 @@ FColor FEntityIcons::GetColor(EEntityKind Kind)
     const FUIColors& Colors = SUI::GetStyle().Colors;
     switch (Kind)
     {
-    case EEntityKind::Prefab:  return Colors.Prefab;
+    case EEntityKind::Prefab:  return Colors.Code;
     case EEntityKind::Light:   return Colors.EntityLight;
     case EEntityKind::Camera:  return Colors.EntityCamera;
     case EEntityKind::Terrain: return Colors.EntityTerrain;

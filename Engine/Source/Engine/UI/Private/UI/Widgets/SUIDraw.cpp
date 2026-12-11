@@ -75,7 +75,7 @@ bool SUIDraw::MenuRow(FStringView Id, EUIMenuMark Mark, FStringView Title, FStri
         const SUIFontScope Scope(EUIFont::Section);
         const ImVec2 Min(Start.x + MarkWidth + Gap + TitleWidth + Gap, Middle - BadgeText.y * 0.5f - SUI::Scaled(1.0f));
         const ImVec2 Max(Min.x + BadgeText.x + BadgePadding * 2.0f, Middle + BadgeText.y * 0.5f + SUI::Scaled(1.0f));
-        const FUIChipColors Chip = FUIStyles::GetChipColors(Style, EUITone::Agent);
+        const FUIChipColors Chip = FUIStyles::GetChipColors(Style, EUITone::Special);
         DrawList->AddRectFilled(Min, Max, FUIImGui::ToU32(Chip.Background), SUI::Scaled(3.0f));
         DrawList->AddText(ImVec2(Min.x + BadgePadding, Min.y + SUI::Scaled(1.0f)), FUIImGui::ToU32(bEnabled ? Chip.Text : Style.Colors.TextQuiet),
             FUIImGui::Begin(Badge), FUIImGui::End(Badge));

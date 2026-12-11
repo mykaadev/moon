@@ -150,7 +150,7 @@ void SDeveloperTools::DrawLogPanel()
     }
     SUI::SameLine();
     const FString Count = FString::Format("{} of {} lines", Log.Shown.Num(), Log.Total);
-    const float EndWidth = SUI::GetButtonWidth("", EUIIcon::Delete) + SUI::MeasureText(Count, EUIFont::Small) + SUI::GetItemSpacing().X * 2.0f;
+    const float EndWidth = SUI::GetButtonWidth("", EUIIcon::Trash) + SUI::MeasureText(Count, EUIFont::Small) + SUI::GetItemSpacing().X * 2.0f;
     SUI::SetNextWidth(SUI::GetAvailableSize().X - EndWidth);
     FString Filter = Data.LogFilter;
     if (SUI::SearchBox("Filter", Filter, "Filter"))
@@ -158,7 +158,7 @@ void SDeveloperTools::DrawLogPanel()
         FDeveloperTools::SetLogFilter(Data, Filter);
     }
     SUI::SameLine();
-    if (SUI::IconButton(EUIIcon::Delete, "Clear the log"))
+    if (SUI::IconButton(EUIIcon::Trash, "Clear the log"))
     {
         FDeveloperTools::ClearLog(LogHistory);
     }

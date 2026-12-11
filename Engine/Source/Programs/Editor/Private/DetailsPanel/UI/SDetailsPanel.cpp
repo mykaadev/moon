@@ -119,7 +119,7 @@ void SDetailsPanel::DrawHeader()
 
 void SDetailsPanel::DrawMoreButton()
 {
-    if (SUI::IconButton(EUIIcon::More, "More\nCopy Id, Collapse All, Expand All and Delete."))
+    if (SUI::IconButton(EUIIcon::Ellipsis, "More\nCopy Id, Collapse All, Expand All and Delete."))
     {
         SUI::OpenPopupMenu("Details.More");
     }
@@ -132,7 +132,7 @@ void SDetailsPanel::DrawMoreButton()
 
 void SDetailsPanel::DrawPrefabBar(const FDetailsHeaderView& Header)
 {
-    SUI::Tag(Header.PrefabTag, EUITone::Prefab);
+    SUI::Tag(Header.PrefabTag, EUITone::Code);
     SUI::SameLine(6.0f);
     SUI::Text(Header.PrefabLabel, Header.bPrefabMissing ? EUITone::Error : EUITone::Normal);
     if (!Header.PartOf.IsEmpty())
@@ -249,7 +249,7 @@ bool SDetailsPanel::DrawComponentHeader(const FDetailsComponentView& Block)
     }
     SUI::SameLine();
     SUI::AlignRight(SUI::GetFieldHeight());
-    if (SUI::IconButton(EUIIcon::More, FString::Format("More\nRemove {}.", Block.DisplayName)))
+    if (SUI::IconButton(EUIIcon::Ellipsis, FString::Format("More\nRemove {}.", Block.DisplayName)))
     {
         SUI::OpenPopupMenu("Details.Component");
     }
@@ -291,7 +291,7 @@ void SDetailsPanel::DrawWorldSettings()
 {
     // The open scene, with where it is kept in its name's tooltip, then its settings entity's values
     const FWorldSettingsView View = FDetails::GetWorldSettings(Editor);
-    SUI::Icon(EUIIcon::Scene, View.IconColor);
+    SUI::Icon(EUIIcon::Map, View.IconColor);
     SUI::SameLine();
     SUI::Text(View.Heading, View.HeadingTone);
     SUI::Tooltip(View.Where);

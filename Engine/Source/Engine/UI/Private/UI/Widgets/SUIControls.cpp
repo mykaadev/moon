@@ -335,7 +335,7 @@ bool SUI::SearchBox(FStringView Id, FString& Text, FStringView Hint)
     {
         ImGui::SameLine(0.0f, ImGui::GetStyle().ItemInnerSpacing.x);
         ImGui::PushID(FUIImGui::Begin(Id), FUIImGui::End(Id));
-        if (IconButton(EUIIcon::Close, "Clear the search"))
+        if (IconButton(EUIIcon::X, "Clear the search"))
         {
             Text.Clear();
             bChanged = true;

@@ -20,7 +20,7 @@ TArray<FUIPanelDesc> SProblemsPanel::MakeTabs()
         .Id = FString(FProblems::PanelId),
         .Title = "Problems",
         .Group = "Scene",
-        .Icon = EUIIcon::Warning,
+        .Icon = EUIIcon::TriangleAlert,
         .DefaultDock = EUIDock::Bottom,
         .bOpenByDefault = true,
         .Draw = [this]()
@@ -44,7 +44,7 @@ void SProblemsPanel::Draw()
     }
     for (const FProblemView& Problem : Problems)
     {
-        SUI::Icon(EUIIcon::Warning, EUITone::Warning);
+        SUI::Icon(EUIIcon::TriangleAlert, EUITone::Warning);
         SUI::SameLine();
         SUI::TextInFont(Problem.Name, EUIFont::Strong);
         SUI::SameLine(4.0f);

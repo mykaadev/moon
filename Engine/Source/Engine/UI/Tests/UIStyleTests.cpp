@@ -24,8 +24,8 @@ TEST_CASE("The default style uses the colors of the approved design")
     CHECK(Colors.Ok == FColor::FromHex(0x7DCB9A));
     CHECK(Colors.Warning == FColor::FromHex(0xE6B061));
     CHECK(Colors.Error == FColor::FromHex(0xEE7D86));
-    CHECK(Colors.Agent == FColor::FromHex(0xC2B0F4));
-    CHECK(Colors.Prefab == FColor::FromHex(0x8FD3E0));
+    CHECK(Colors.Special == FColor::FromHex(0xC2B0F4));
+    CHECK(Colors.Code == FColor::FromHex(0x8FD3E0));
     CHECK(Colors.AxisX == FColor::FromHex(0xEE6B6B));
     CHECK(Colors.AxisY == FColor::FromHex(0x7DCB7A));
     CHECK(Colors.AxisZ == FColor::FromHex(0x6E9BF5));
@@ -38,7 +38,7 @@ TEST_CASE("Every text color is readable on every surface that holds text")
     const FUIStyle Style = FUIStyles::Make();
     const FUIColors& Colors = Style.Colors;
     const FColor Surfaces[] = {Colors.Panel, Colors.RowAlt, Colors.Section, Colors.Raised, Colors.Field};
-    const EUITone Tones[] = {EUITone::Normal, EUITone::Muted, EUITone::Faint, EUITone::Accent, EUITone::Ok, EUITone::Warning, EUITone::Error, EUITone::Agent, EUITone::Prefab};
+    const EUITone Tones[] = {EUITone::Normal, EUITone::Muted, EUITone::Faint, EUITone::Accent, EUITone::Ok, EUITone::Warning, EUITone::Error, EUITone::Special, EUITone::Code};
     for (const FColor Surface : Surfaces)
     {
         for (const EUITone Tone : Tones)
@@ -48,4 +48,15 @@ TEST_CASE("Every text color is readable on every surface that holds text")
         }
     }
     CHECK(FColor::GetContrastRatio(Colors.OnAccent, Colors.Accent) >= 4.5f);
+}
+
+TEST_CASE("Hues and icons map to the theme's colors and the icon font's characters")
+{
+    const FUIStyle Style = FUIStyles::Make();
+    CHECK(FUIStyles::GetHueColor(Style, EUIHue::Blue) == Style.Colors.HueBlue);
+    CHECK(FUIStyles::GetHueColor(Style, EUIHue::Violet) == Style.Colors.HueViolet);
+    CHECK(FUIStyles::GetIconGlyph(EUIIcon::None) == 0);
+    CHECK(FUIStyles::GetIconGlyph(EUIIcon::Play) == 0xE13C);
+    CHECK(FUIStyles::GetIconGlyph(EUIIcon::LayoutPanelTop) == 0xE471);
+    CHECK(FUIStyles::GetIconGlyph(EUIIcon::Count) == 0);
 }

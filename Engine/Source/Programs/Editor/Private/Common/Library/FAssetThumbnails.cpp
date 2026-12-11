@@ -102,7 +102,7 @@ FColor FAssetThumbnails::GetTypeColor(EAssetType Type)
     switch (Type)
     {
     case EAssetType::Scene:        return Colors.KindScene;
-    case EAssetType::Prefab:       return Colors.Prefab;
+    case EAssetType::Prefab:       return Colors.Code;
     case EAssetType::Texture:      return Colors.KindTexture;
     case EAssetType::Flipbook:     return Colors.KindFlipbook;
     case EAssetType::Sound:        return Colors.KindSound;
@@ -126,15 +126,15 @@ EUIIcon FAssetThumbnails::GetTypeIcon(EAssetType Type)
 {
     switch (Type)
     {
-    case EAssetType::Scene:        return EUIIcon::Scene;
-    case EAssetType::Prefab:       return EUIIcon::Prefab;
-    case EAssetType::Texture:      return EUIIcon::Sprite;
+    case EAssetType::Scene:        return EUIIcon::Map;
+    case EAssetType::Prefab:       return EUIIcon::Layers;
+    case EAssetType::Texture:      return EUIIcon::Image;
     case EAssetType::Flipbook:     return EUIIcon::Film;
-    case EAssetType::Sound:        return EUIIcon::Sound;
+    case EAssetType::Sound:        return EUIIcon::Music;
     case EAssetType::Font:         return EUIIcon::Type;
     case EAssetType::Data:         return EUIIcon::Braces;
     case EAssetType::InputActions: return EUIIcon::Gamepad;
-    case EAssetType::Widget:       return EUIIcon::LayoutPanel;
+    case EAssetType::Widget:       return EUIIcon::LayoutPanelTop;
     case EAssetType::Style:        return EUIIcon::Palette;
     case EAssetType::Mesh:         return EUIIcon::Package;
     }

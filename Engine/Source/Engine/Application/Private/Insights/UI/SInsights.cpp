@@ -155,7 +155,7 @@ void SInsights::DrawToolbar()
     SUI::TextInFont(Status, EUIFont::MonoSmall, Data.bFollowing ? EUITone::Ok : EUITone::Faint);
     SUI::SameLine(12.0f);
     const bool bStopLabel = bCanFollow && Data.bFollowing;
-    if (SUI::Button(bStopLabel ? "Stop Recording" : "Record", bStopLabel ? EUIButton::Alert : EUIButton::Outline, bStopLabel ? EUIIcon::Stop : EUIIcon::None))
+    if (SUI::Button(bStopLabel ? "Stop Recording" : "Record", bStopLabel ? EUIButton::Alert : EUIButton::Outline, bStopLabel ? EUIIcon::Square : EUIIcon::None))
     {
         FInsights::ToggleFollowing(Data);
     }

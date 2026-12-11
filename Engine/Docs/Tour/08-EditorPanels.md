@@ -36,7 +36,7 @@ A panel describes itself to a registry, and then draws its content in each frame
 
 ## A panel describes itself
 
-<!-- stop {"id": "maketabs", "file": "Engine/Source/Programs/Editor/Private/ProblemsPanel/UI/SProblemsPanel.cpp", "from": "TArray<FUIPanelDesc> SProblemsPanel::MakeTabs()", "to": null, "mark": [".Id =", ".Title", ".DefaultDock", ".Draw"], "checked": "871621bd7fd8"} -->
+<!-- stop {"id": "maketabs", "file": "Engine/Source/Programs/Editor/Private/ProblemsPanel/UI/SProblemsPanel.cpp", "from": "TArray<FUIPanelDesc> SProblemsPanel::MakeTabs()", "to": null, "mark": [".Id =", ".Title", ".DefaultDock", ".Draw"], "checked": "30ee9d2f413e"} -->
 
 This is the complete description of the Problems panel: an id, a title, an icon, its first position, and a function that draws it.
 
@@ -56,7 +56,7 @@ The registry keeps the list of panels. Two panels cannot have the same id. The r
 
 ## A panel's Draw
 
-<!-- stop {"id": "panel-draw", "file": "Engine/Source/Programs/Editor/Private/ProblemsPanel/UI/SProblemsPanel.cpp", "from": "void SProblemsPanel::Draw()", "to": null, "mark": ["FProblems::GetViews", "if (SUI::Button", "FProblems::Select"], "checked": "a4d014e97b9f"} -->
+<!-- stop {"id": "panel-draw", "file": "Engine/Source/Programs/Editor/Private/ProblemsPanel/UI/SProblemsPanel.cpp", "from": "void SProblemsPanel::Draw()", "to": null, "mark": ["FProblems::GetViews", "if (SUI::Button", "FProblems::Select"], "checked": "37622df03359"} -->
 
 SUI::Button draws a button, and returns true when you click it. The panel only draws, and the library FProblems does the work.
 

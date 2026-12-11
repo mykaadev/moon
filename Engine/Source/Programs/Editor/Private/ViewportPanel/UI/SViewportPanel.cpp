@@ -63,7 +63,7 @@ TArray<FUIPanelDesc> SViewportPanel::MakeTabs()
         .OldIds = {"Level.Viewport"},
         .Title = "Viewport",
         .Group = "Scene",
-        .Icon = EUIIcon::Scene,
+        .Icon = EUIIcon::Map,
         .DefaultDock = EUIDock::Center,
         .bOpenByDefault = true,
         .bCanClose = false,

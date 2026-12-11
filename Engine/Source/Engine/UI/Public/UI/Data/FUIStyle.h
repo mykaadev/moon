@@ -90,11 +90,11 @@ struct FUIColors final
     /** Errors and destructive actions */
     FColor Error = FColor::FromHex(0xEE7D86);
 
-    /** Anything an AI agent did */
-    FColor Agent = FColor::FromHex(0xC2B0F4);
+    /** Things set apart from the rest, such as an agent's work */
+    FColor Special = FColor::FromHex(0xC2B0F4);
 
-    /** Prefab assets and instances, commands and code */
-    FColor Prefab = FColor::FromHex(0x8FD3E0);
+    /** Commands, code and command-line values */
+    FColor Code = FColor::FromHex(0x8FD3E0);
 
     /** Every folder icon: in trees, on tiles and in Details */
     FColor Folder = FColor::FromHex(0xE6B061);
@@ -147,6 +147,45 @@ struct FUIColors final
     /** Any other entity, and assets of an unknown kind */
     FColor EntityOther = FColor::FromHex(0xC5CAD3);
 
+    /** The gray hue that modules pick for their kinds of things */
+    FColor HueGray = FColor::FromHex(0xC5CAD3);
+
+    /** The blue hue that modules pick for their kinds of things */
+    FColor HueBlue = FColor::FromHex(0x86A9F4);
+
+    /** The steel hue that modules pick for their kinds of things */
+    FColor HueSteel = FColor::FromHex(0x9FB8D8);
+
+    /** The cyan hue that modules pick for their kinds of things */
+    FColor HueCyan = FColor::FromHex(0x8FD3E0);
+
+    /** The teal hue that modules pick for their kinds of things */
+    FColor HueTeal = FColor::FromHex(0x7FD1B9);
+
+    /** The mint hue that modules pick for their kinds of things */
+    FColor HueMint = FColor::FromHex(0x7DCB9A);
+
+    /** The green hue that modules pick for their kinds of things */
+    FColor HueGreen = FColor::FromHex(0xA9D18E);
+
+    /** The sand hue that modules pick for their kinds of things */
+    FColor HueSand = FColor::FromHex(0xD9C27E);
+
+    /** The gold hue that modules pick for their kinds of things */
+    FColor HueGold = FColor::FromHex(0xF2CC8F);
+
+    /** The amber hue that modules pick for their kinds of things */
+    FColor HueAmber = FColor::FromHex(0xE6B061);
+
+    /** The orange hue that modules pick for their kinds of things */
+    FColor HueOrange = FColor::FromHex(0xF2A27E);
+
+    /** The pink hue that modules pick for their kinds of things */
+    FColor HuePink = FColor::FromHex(0xE58AB5);
+
+    /** The violet hue that modules pick for their kinds of things */
+    FColor HueViolet = FColor::FromHex(0xC2A6F4);
+
     /** The X axis in gizmos: forward and depth */
     FColor AxisX = FColor::FromHex(0xEE6B6B);
 
@@ -198,17 +237,17 @@ struct FUIColors final
     /** Error chips: text */
     FColor ChipErrorText = FColor::FromHex(0xF5A3AA);
 
-    /** Agent chips: background */
-    FColor ChipAgent = FColor::FromHex(0x2A2440);
+    /** Chips of special things, such as an agent's work: background */
+    FColor ChipSpecial = FColor::FromHex(0x2A2440);
 
-    /** Agent chips: text */
-    FColor ChipAgentText = FColor::FromHex(0xC2B0F4);
+    /** Chips of special things: text */
+    FColor ChipSpecialText = FColor::FromHex(0xC2B0F4);
 
-    /** Prefab, command and CLI chips: background */
-    FColor ChipPrefab = FColor::FromHex(0x15292E);
+    /** Command, code and command-line chips: background */
+    FColor ChipCode = FColor::FromHex(0x15292E);
 
-    /** Prefab, command and CLI chips: text */
-    FColor ChipPrefabText = FColor::FromHex(0x8FD3E0);
+    /** Command, code and command-line chips: text */
+    FColor ChipCodeText = FColor::FromHex(0x8FD3E0);
 };
 
 // Sizes of the UI, in pixels before display scaling. Text sizes are em sizes, as in

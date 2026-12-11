@@ -3,6 +3,8 @@
 #if !ENGINE_BUILD_SHIPPING
 
     #include "Insights/Library/FInsights.h"
+    #include "UI/Library/FUIStyles.h"
+    #include "UI/Widgets/SUI.h"
 
 TArray<FTraceTimer> FInsightsStats::GetTimers(const FInsightsData& Data)
 {
@@ -160,13 +162,17 @@ FString FInsightsStats::FormatMilliseconds(double Milliseconds)
 
 FColor FInsightsStats::GetZoneColor(FStringView Name)
 {
-    static constexpr uint32 Palette[] = {0x35567F, 0x3E6F54, 0x76592A, 0x5E4785, 0x4E5868, 0x874550, 0x3F6286, 0x57507F};
+    static constexpr EUIHue Hues[] = {EUIHue::Blue, EUIHue::Mint, EUIHue::Amber, EUIHue::Violet, EUIHue::Steel, EUIHue::Pink,
+        EUIHue::Cyan, EUIHue::Orange};
     uint64 Hash = 1469598103934665603ull;
     for (const char Character : Name)
     {
         Hash = (Hash ^ static_cast<uint8>(Character)) * 1099511628211ull;
     }
-    return FColor::FromHex(Palette[Hash % 8]);
+    // Zones stay dark enough for light text on top
+    const FUIStyle& Style = SUI::GetStyle();
+    const EUIHue Hue = Hues[Hash % static_cast<uint64>(GetArrayCount(Hues))];
+    return FColor::Lerp(Style.Colors.Base, FUIStyles::GetHueColor(Style, Hue), 0.45f);
 }
 
 void FInsightsStats::AddFrameDetails(FInsightsDetails& Details, const FTraceFrame& Frame)

@@ -96,7 +96,7 @@ The Asset Viewer shows an asset with its file size and the things that use it. A
 
 ## Colors and icons
 
-<!-- stop {"id": "asset-icon", "file": "Engine/Source/Programs/Editor/Private/Common/Library/FAssetThumbnails.cpp", "from": "FColor FAssetThumbnails::GetTypeColor(", "to": "EUIIcon FAssetThumbnails::GetTypeIcon(", "mark": ["case EAssetType::Mesh"], "checked": "307014e97d15"} -->
+<!-- stop {"id": "asset-icon", "file": "Engine/Source/Programs/Editor/Private/Common/Library/FAssetThumbnails.cpp", "from": "FColor FAssetThumbnails::GetTypeColor(", "to": "EUIIcon FAssetThumbnails::GetTypeIcon(", "mark": ["case EAssetType::Mesh"], "checked": "1ffb38dec74e"} -->
 
 Each type of asset has its own color in the Content Browser, so you can find it quickly.
 

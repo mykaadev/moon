@@ -41,7 +41,7 @@ void MSandboxGame::OnStart(MApplication& Application)
         .Id = FString(PanelId),
         .Title = "Sandbox",
         .Group = "Sandbox",
-        .Icon = EUIIcon::Entity,
+        .Icon = EUIIcon::Box,
         .DefaultDock = EUIDock::Right,
         .bOpenByDefault = true,
         .Draw = DrawPanel,

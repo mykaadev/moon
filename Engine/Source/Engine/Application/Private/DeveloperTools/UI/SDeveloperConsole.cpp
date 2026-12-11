@@ -132,7 +132,7 @@ void SDeveloperConsole::DrawSuggestions(float Top)
             }
             SUI::TextMono(Suggestion.Label);
             SUI::TableColumn();
-            SUI::TextInFont(Suggestion.Type, EUIFont::MonoSmall, EUITone::Prefab);
+            SUI::TextInFont(Suggestion.Type, EUIFont::MonoSmall, EUITone::Code);
             SUI::TableColumn();
             SUI::TextMono(Suggestion.Value, EUITone::Warning);
             SUI::TableColumn();
@@ -214,7 +214,7 @@ void SDeveloperConsole::DrawVariableRow(const FSettingInfo& Setting)
     if (Setting.Source == ESettingLayer::Console)
     {
         SUI::SameLine();
-        if (SUI::IconButton(EUIIcon::Reset, FString::Format("Undo the console's change to {}", Setting.Name)))
+        if (SUI::IconButton(EUIIcon::RotateCcw, FString::Format("Undo the console's change to {}", Setting.Name)))
         {
             FDeveloperConsole::ResetValue(Application, Setting.Name);
         }
@@ -333,7 +333,7 @@ EUITone SDeveloperConsole::GetLayerTone(ESettingLayer Layer)
     case ESettingLayer::Project:     return EUITone::Accent;
     case ESettingLayer::Platform:    return EUITone::Accent;
     case ESettingLayer::User:        return EUITone::Ok;
-    case ESettingLayer::CommandLine: return EUITone::Prefab;
+    case ESettingLayer::CommandLine: return EUITone::Code;
     case ESettingLayer::Console:     return EUITone::Warning;
     }
     return EUITone::Muted;

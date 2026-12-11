@@ -33,10 +33,10 @@ struct FViewportToolInfo
 
 // The tools, in the bar's order
 static constexpr FViewportToolInfo ViewportTools[] = {
-    {EViewportTool::Select, "tool.select", "Select", "Q", EUIIcon::Select},
+    {EViewportTool::Select, "tool.select", "Select", "Q", EUIIcon::MousePointer},
     {EViewportTool::Move, "tool.move", "Move", "W", EUIIcon::Move},
-    {EViewportTool::Rotate, "tool.rotate", "Rotate", "E", EUIIcon::Rotate},
-    {EViewportTool::Scale, "tool.scale", "Scale", "R", EUIIcon::Scale},
+    {EViewportTool::Rotate, "tool.rotate", "Rotate", "E", EUIIcon::RotateCw},
+    {EViewportTool::Scale, "tool.scale", "Scale", "R", EUIIcon::Scaling},
 };
 
 void FViewportCommands::Register(FViewportData& Data, MEditor& Editor)

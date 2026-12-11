@@ -18,7 +18,7 @@ TArray<FUIPanelDesc> SPrefabInstancesPanel::MakeTabs()
         .Id = FString(FPrefabInstances::PanelId),
         .Title = "Instances",
         .Group = "Scene",
-        .Icon = EUIIcon::Prefab,
+        .Icon = EUIIcon::Layers,
         .DefaultDock = EUIDock::Bottom,
         .bOpenByDefault = false,
         .Draw = [this]()
@@ -36,7 +36,7 @@ void SPrefabInstancesPanel::Draw()
         SUI::TextInFont(View.Empty, EUIFont::Small, EUITone::Faint);
         return;
     }
-    SUI::Icon(EUIIcon::Prefab, EUITone::Prefab);
+    SUI::Icon(EUIIcon::Layers, EUITone::Code);
     SUI::SameLine();
     SUI::TextInFont(View.Prefab, EUIFont::Strong);
     SUI::SameLine();
@@ -79,13 +79,13 @@ void SPrefabInstancesPanel::DrawInstance(const FPrefabInstanceView& Instance, in
         SUI::Icon(Instance.bExpanded ? EUIIcon::ChevronDown : EUIIcon::ChevronRight, EUITone::Faint);
     }
     SUI::TableColumn();
-    SUI::Icon(EUIIcon::Prefab, EUITone::Prefab);
+    SUI::Icon(EUIIcon::Layers, EUITone::Code);
     SUI::SameLine();
     SUI::Text(Instance.Name);
     SUI::TableColumn();
     SUI::TextInFont(Instance.Scene, EUIFont::MonoSmall, EUITone::Muted);
     SUI::TableColumn();
-    SUI::Text(Instance.Overrides, Instance.bOverridden ? EUITone::Prefab : EUITone::Faint);
+    SUI::Text(Instance.Overrides, Instance.bOverridden ? EUITone::Code : EUITone::Faint);
     SUI::TableColumn();
     SUI::Text(Instance.Status, EUITone::Muted);
     if (Instance.bInOpenScene)
@@ -123,7 +123,7 @@ void SPrefabInstancesPanel::DrawOverrides(const FPrefabInstanceView& Instance, i
         SUI::SameLine();
         SUI::Text("\xE2\x86\x92", EUITone::Dim);
         SUI::TableColumn();
-        SUI::TextInFont(Override.InstanceValue, EUIFont::MonoSmall, EUITone::Prefab);
+        SUI::TextInFont(Override.InstanceValue, EUIFont::MonoSmall, EUITone::Code);
         SUI::TableColumn();
         if (SUI::Button(FString::Format("Revert##Override{}_{}", Index, Row), EUIButton::Outline))
         {

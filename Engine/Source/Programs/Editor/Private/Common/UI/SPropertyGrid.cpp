@@ -117,7 +117,7 @@ bool SPropertyGrid::DrawValueRow(
     {
         SUI::SameLine();
         SUI::AlignRight(SUI::GetFieldHeight());
-        if (SUI::IconButton(EUIIcon::Reset, Row.ResetTooltip))
+        if (SUI::IconButton(EUIIcon::RotateCcw, Row.ResetTooltip))
         {
             bChanged = FProperties::Reset(Row, OnBeforeEdit) || bChanged;
         }
@@ -141,7 +141,7 @@ bool SPropertyGrid::DrawListRow(const FPropertyRowView& Row, const FPropertyEdit
     if (Row.bChanged)
     {
         SUI::SameLine();
-        if (SUI::IconButton(EUIIcon::Reset, Row.ResetTooltip))
+        if (SUI::IconButton(EUIIcon::RotateCcw, Row.ResetTooltip))
         {
             bChanged = FProperties::Reset(Row, OnBeforeEdit) || bChanged;
         }
@@ -300,17 +300,17 @@ bool SPropertyGrid::DrawChoices(const FPropertyRowView& Row, const FPropertyGrid
     const FPropertyPickerView Picker = FProperties::DescribePicker(Row, Context);
     // An entity field shows the plain entity icon, an asset field its kind's icon in the kind's color
     const FUIColors& Colors = SUI::GetStyle().Colors;
-    EUIIcon Icon = EUIIcon::Entity;
+    EUIIcon Icon = EUIIcon::Box;
     FColor IconColor = Colors.EntityOther;
     if (Property.Kind == EPropertyKind::Enum || Property.Kind == EPropertyKind::String)
     {
-        Icon = EUIIcon::More;
+        Icon = EUIIcon::Ellipsis;
         IconColor = Colors.TextMuted;
     }
     else if (Property.Kind == EPropertyKind::AssetId)
     {
         const TOptional<EAssetType> Kind = FPropertiesSteps::GetAssetKind(Property);
-        Icon = Kind.IsSet() ? FAssetThumbnails::GetTypeIcon(Kind.GetValue()) : EUIIcon::Sprite;
+        Icon = Kind.IsSet() ? FAssetThumbnails::GetTypeIcon(Kind.GetValue()) : EUIIcon::Image;
         IconColor = Kind.IsSet() ? FAssetThumbnails::GetTypeColor(Kind.GetValue()) : Colors.EntityOther;
     }
     const FString MenuId = FString::Format("{}.Choices", Id);

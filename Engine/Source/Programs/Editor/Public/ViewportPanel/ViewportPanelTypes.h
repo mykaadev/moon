@@ -345,7 +345,7 @@ struct FSceneStripView final
     FString Piloted{};
 
     /** The piloted entity's icon, as its Outliner row shows it */
-    EUIIcon PilotedIcon = EUIIcon::Entity;
+    EUIIcon PilotedIcon = EUIIcon::Box;
 
     /** The piloted entity's icon color */
     FColor PilotedColor{};

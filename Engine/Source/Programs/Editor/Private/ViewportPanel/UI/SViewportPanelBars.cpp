@@ -87,8 +87,8 @@ float SViewportPanel::DrawDocumentTab(const SUICanvas& Canvas, const FDocumentTa
         Canvas.FillCircle({Left + SUI::Scaled(4.0f), Size.Y * 0.5f}, SUI::Scaled(2.5f), Colors.Accent);
     }
     Canvas.Line({Left + Width - 0.5f, SUI::Scaled(5.0f)}, {Left + Width - 0.5f, Size.Y - SUI::Scaled(5.0f)}, Colors.LineSoft);
-    const FColor KindColor = Tab.bCanClose ? Colors.Prefab : Colors.KindScene;
-    Canvas.Text({Left + SUI::Scaled(10.0f), TextTop}, SUI::IconText(Tab.bCanClose ? EUIIcon::Prefab : EUIIcon::Scene),
+    const FColor KindColor = Tab.bCanClose ? Colors.Code : Colors.KindScene;
+    Canvas.Text({Left + SUI::Scaled(10.0f), TextTop}, SUI::IconText(Tab.bCanClose ? EUIIcon::Layers : EUIIcon::Map),
         Tab.bActive ? KindColor : FColor::Lerp(Colors.Base, KindColor, 0.6f));
     Canvas.Text({Left + SUI::Scaled(28.0f), TextTop}, Tab.Name, Tab.bActive ? Colors.Text : Colors.TextMuted);
     const bool bOverClose = Tab.bCanClose && bHovered && Mouse.X >= Left + Width - CloseWidth - SUI::Scaled(4.0f);
@@ -133,7 +133,7 @@ void SViewportPanel::DrawPrefabStrip(const FPrefabStripView& Prefab)
     }
     SUI::Tooltip("Shows the prefab's origin, where an instance's place is");
     SUI::SameLine(12.0f);
-    if (SUI::ToolButton(Prefab.bSimulating ? "Stop" : "Simulate", Prefab.bSimulating ? EUIIcon::Stop : EUIIcon::Play,
+    if (SUI::ToolButton(Prefab.bSimulating ? "Stop" : "Simulate", Prefab.bSimulating ? EUIIcon::Square : EUIIcon::Play,
             Prefab.bSimulating ? EUITone::Warning : EUITone::Ok))
     {
         Editor.RunCommand(Prefab.bSimulating ? "play.stop" : "prefab.simulate");
@@ -151,7 +151,7 @@ void SViewportPanel::DrawPilotStrip(const FSceneStripView& Strip)
     SUI::SameLine();
     SUI::TextInFont("moving or zooming the view moves the camera", EUIFont::Small, EUITone::Faint);
     SUI::SameLine();
-    if (SUI::Button("Stop Piloting", EUIButton::Ghost, EUIIcon::Close))
+    if (SUI::Button("Stop Piloting", EUIButton::Ghost, EUIIcon::X))
     {
         (void)Editor.RunCommand("view.stopPiloting");
     }
@@ -204,8 +204,8 @@ void SViewportPanel::DrawSnaps()
     };
     static constexpr FSnap Snaps[] = {
         {"16", EUIIcon::Grid, "Snap location to a 16 cm grid"},
-        {"15\xC2\xB0", EUIIcon::Rotate, "Snap rotation to 15\xC2\xB0"},
-        {"0.25", EUIIcon::Scale, "Snap scale to 0.25"},
+        {"15\xC2\xB0", EUIIcon::RotateCw, "Snap rotation to 15\xC2\xB0"},
+        {"0.25", EUIIcon::Scaling, "Snap scale to 0.25"},
     };
     int32 Index = 0;
     for (const FSnap& Snap : Snaps)
