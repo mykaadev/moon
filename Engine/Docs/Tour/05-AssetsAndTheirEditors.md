@@ -96,11 +96,11 @@ Shows any asset: its name, its size and what uses it. Some types add more, such 
 
 ## Colors and icons
 
-<!-- stop {"id": "asset-icon", "file": "Engine/Source/Programs/Editor/Private/Common/Library/FAssetThumbnails.cpp", "from": "FColor FAssetThumbnails::GetTypeColor(", "to": "EUIIcon FAssetThumbnails::GetTypeIcon(", "mark": ["case EAssetType::Mesh"], "checked": "307014e97d15"} -->
+<!-- stop {"id": "asset-icon", "file": "Engine/Source/Editor/EditorFramework/Private/Thumbnails/FAssetKinds.cpp", "from": "FColor FAssetKinds::GetColor(", "to": "EUIIcon FAssetKinds::GetIcon(", "mark": ["case EAssetType::Mesh"], "checked": "81bc4c98fbab"} -->
 
-How each type looks in the Content Browser.
+How each type looks in every editor list: one color and one icon per type.
 
-[`Engine/Source/Programs/Editor/Private/Common/Library/FAssetThumbnails.cpp`](../../Source/Programs/Editor/Private/Common/Library/FAssetThumbnails.cpp)
+[`Engine/Source/Editor/EditorFramework/Private/Thumbnails/FAssetKinds.cpp`](../../Source/Editor/EditorFramework/Private/Thumbnails/FAssetKinds.cpp)
 
 ## An asset's editor
 

@@ -1,10 +1,10 @@
 #include "ProjectSettingsPanel/UI/SProjectSettingsPanel.h"
 
 #include "Application/MApplication.h"
-#include "Common/UI/SPropertyGrid.h"
 #include "MEditor.h"
 #include "Menus/SMenuList.h"
 #include "ProjectSettingsPanel/Library/FProjectSettings.h"
+#include "Properties/SPropertyGrid.h"
 #include "UI/MUIContext.h"
 #include "UI/Widgets/SUI.h"
 

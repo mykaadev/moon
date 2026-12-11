@@ -1,5 +1,5 @@
-#include "Common/Library/FProperties.h"
-#include "Common/Library/FPropertiesSteps.h"
+#include "Properties/FProperties.h"
+#include "Properties/FPropertiesSteps.h"
 
 #include "Assets/FAssetId.h"
 #include "Assets/Library/FAssetTypes.h"

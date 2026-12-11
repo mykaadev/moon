@@ -1,7 +1,7 @@
 #pragma once
 
-#include "Common/CommonTypes.h"
 #include "CoreMinimal.h"
+#include "Properties/PropertiesTypes.h"
 #include "UI/UITypes.h"
 
 // How big the Content Browser's tiles are

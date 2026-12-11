@@ -3,7 +3,6 @@
 #include "Application/MApplication.h"
 #include "Assets/MAssetRegistry.h"
 #include "Commands/Library/FWorldCommands.h"
-#include "Common/Library/FAssetThumbnails.h"
 #include "Common/Library/FEntityIcons.h"
 #include "Components/Data/Components.h"
 #include "Components/MComponentRegistry.h"
@@ -12,6 +11,7 @@
 #include "Prefabs/MPrefabLibrary.h"
 #include "SceneEditing/MSceneDocument.h"
 #include "Scenes/Library/FScene.h"
+#include "Thumbnails/FAssetKinds.h"
 
 void FDetails::BeginFrame(FDetailsData& Data, MEditor& Editor)
 {
@@ -295,7 +295,7 @@ FWorldSettingsView FDetails::GetWorldSettings(MEditor& Editor)
         .Where = FString::Format("{} \xC2\xB7 {}", Where,
             bPlaying ? FStringView("playing: changes here are gone when Play stops") : FStringView("select an entity to edit it")),
         .HeadingTone = bPlaying ? EUITone::Warning : EUITone::Normal,
-        .IconColor = FAssetThumbnails::GetTypeColor(EAssetType::Scene),
+        .IconColor = FAssetKinds::GetColor(EAssetType::Scene),
         .Settings = Settings,
     };
 }

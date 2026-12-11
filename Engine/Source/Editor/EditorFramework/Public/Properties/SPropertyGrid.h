@@ -1,7 +1,7 @@
 #pragma once
 
-#include "Common/CommonTypes.h"
 #include "CoreMinimal.h"
+#include "Properties/PropertiesTypes.h"
 #include "UI/UITypes.h"
 
 // Draws the properties of a reflected struct as rows of labels and fields under category

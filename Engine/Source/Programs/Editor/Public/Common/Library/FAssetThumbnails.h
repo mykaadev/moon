@@ -1,12 +1,12 @@
 #pragma once
 
 #include "Assets/Library/FAssetTypes.h"
-#include "Common/CommonTypes.h"
 #include "Common/Data/FAssetThumbnailData.h"
 #include "CoreMinimal.h"
+#include "Thumbnails/ThumbnailsTypes.h"
 
 // Pictures of what assets are: a texture itself, a flipbook's frame of now, a prefab's sprites,
-// a sound's waveform, or the kind's icon. Each kind of asset has one color and one icon
+// a sound's waveform, or the kind's icon
 class FAssetThumbnails final
 {
 public: // Functions
@@ -26,18 +26,6 @@ public: // Functions
 
     /** Lets go of everything loaded, before the renderer goes */
     static void Clear(FAssetThumbnailData& Data);
-
-    /** The color of a kind of asset */
-    [[nodiscard]] static FColor GetTypeColor(EAssetType Type);
-
-    /** The dark tint behind a kind of asset's picture */
-    [[nodiscard]] static FColor GetTypeBackground(EAssetType Type);
-
-    /** The icon of a kind of asset */
-    [[nodiscard]] static EUIIcon GetTypeIcon(EAssetType Type);
-
-    /** The name of a kind of asset for people, such as "Input" for input actions */
-    [[nodiscard]] static FStringView GetTypeName(EAssetType Type);
 
 private:
     /** Shows the flipbook Entry's frame of now in View: its sheet, and the frame's part of it */

@@ -2,11 +2,11 @@
 #include "UI/Library/FUIStyles.h"
 
 #include "Application/MApplication.h"
-#include "Common/Library/FAssetPlacement.h"
-#include "Common/UI/SAssetThumbnail.h"
 #include "ContentBrowserPanel/Library/FContentBrowser.h"
 #include "MEditor.h"
 #include "Menus/SMenuList.h"
+#include "Thumbnails/FAssetKinds.h"
+#include "Thumbnails/SAssetThumbnail.h"
 #include "UI/MUIContext.h"
 #include "UI/Widgets/SUI.h"
 #include "UI/Widgets/SUICanvas.h"
@@ -280,7 +280,7 @@ bool SContentBrowserPanel::DrawTile(const FContentTileView& Tile, float Width)
     const SUICanvas Canvas(FString::Format("Asset.{}", Tile.Id.ToString()), {Width, Height});
 
     // Dragging the tile carries the asset to the view or to an asset field, its picture under the mouse
-    const bool bDragging = Canvas.BeginDragSource(FAssetPlacement::DragType, Tile.Id.ToString());
+    const bool bDragging = Canvas.BeginDragSource(FAssetKinds::DragType, Tile.Id.ToString());
     if (bDragging)
     {
         {

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Properties/PropertiesTypes.h"
 #include "UI/UITypes.h"
 #include "World/MEntity.h"
 

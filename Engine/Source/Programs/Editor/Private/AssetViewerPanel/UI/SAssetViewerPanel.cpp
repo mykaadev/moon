@@ -2,16 +2,16 @@
 
 #include "Application/MApplication.h"
 #include "AssetViewerPanel/Library/FAssetViewer.h"
-#include "Common/Library/FAssetThumbnails.h"
-#include "Common/UI/SPropertyGrid.h"
 #include "ContentBrowserPanel/Library/FContentBrowser.h"
 #include "MEditor.h"
 #include "Menus/SMenuList.h"
+#include "Properties/SPropertyGrid.h"
 #include "Rendering/Library/FDebugShapes.h"
 #include "Rendering/Library/FRenderViews.h"
 #include "Rendering/MRenderer.h"
 #include "Rendering/MTexture.h"
 #include "Rendering/MWorldRenderer.h"
+#include "Thumbnails/FAssetKinds.h"
 #include "UI/MUIContext.h"
 #include "UI/Widgets/SUI.h"
 #include "UI/Widgets/SUICanvas.h"
@@ -123,11 +123,11 @@ void SAssetViewerPanel::DrawFacts(FVector2 Size)
         const SUICanvas Header("Facts.Header", {Width, RowHeight + SUI::Scaled(6.0f)});
         Header.FillRect(FVector2::Zero(), Header.GetSize(), Colors.PanelHeader);
         const float Middle = Header.GetSize().Y * 0.5f;
-        Header.Icon(FAssetThumbnails::GetTypeIcon(Data.Type), {SUI::Scaled(15.0f), Middle}, SUI::Scaled(14.0f), FAssetThumbnails::GetTypeColor(Data.Type));
+        Header.Icon(FAssetKinds::GetIcon(Data.Type), {SUI::Scaled(15.0f), Middle}, SUI::Scaled(14.0f), FAssetKinds::GetColor(Data.Type));
         const SUIFontScope Strong(EUIFont::Strong);
         Header.Text({SUI::Scaled(28.0f), FMath::Round(Middle - SUI::GetLineHeight(EUIFont::Strong) * 0.5f)}, FAssetViewer::GetTitle(Data, Editor), Colors.Text);
     }
-    SUI::Tooltip(FAssetThumbnails::GetTypeName(Data.Type));
+    SUI::Tooltip(FAssetKinds::GetName(Data.Type));
     SUI::SetNextWidth(Width);
     (void)SUI::SearchBox("Facts.Search", Data.Search, "Search properties");
     DrawSections(FAssetViewer::GetFacts(Data, Editor), Width);
@@ -215,8 +215,8 @@ void SAssetViewerPanel::DrawSections(const TArray<FAssetFactSectionView>& Sectio
             if (bUser)
             {
                 // An asset that uses this one: its icon in its kind's color and its name; a click opens it
-                Canvas.Icon(FAssetThumbnails::GetTypeIcon(Fact.UserType), {Indent + SUI::Scaled(6.0f), Top + RowHeight * 0.5f},
-                    SUI::Scaled(13.0f), FAssetThumbnails::GetTypeColor(Fact.UserType));
+                Canvas.Icon(FAssetKinds::GetIcon(Fact.UserType), {Indent + SUI::Scaled(6.0f), Top + RowHeight * 0.5f},
+                    SUI::Scaled(13.0f), FAssetKinds::GetColor(Fact.UserType));
                 Canvas.Text({Indent + SUI::Scaled(18.0f), Top + TextTop}, Fact.Value, Colors.Text);
                 if (bOver && Canvas.WasClicked())
                 {

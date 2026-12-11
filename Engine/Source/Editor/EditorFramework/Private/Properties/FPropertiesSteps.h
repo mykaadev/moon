@@ -1,8 +1,8 @@
 #pragma once
 
 #include "Assets/AssetsTypes.h"
-#include "Common/CommonTypes.h"
 #include "CoreMinimal.h"
+#include "Properties/PropertiesTypes.h"
 #include "Reflection/Data/FReflectionInfo.h"
 #include "World/MEntity.h"
 

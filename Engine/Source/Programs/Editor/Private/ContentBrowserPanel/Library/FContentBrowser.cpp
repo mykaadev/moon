@@ -10,6 +10,7 @@
 #include "Flipbooks/Components/FlipbookComponents.h"
 #include "MEditor.h"
 #include "Settings/MSettings.h"
+#include "Thumbnails/FAssetKinds.h"
 #include "UI/Widgets/SUI.h"
 
 void FContentBrowser::Start(FContentBrowserData& Data, MEditor& Editor)
@@ -156,7 +157,7 @@ TArray<FMenuItem> FContentBrowser::BuildFilterMenu(const FContentBrowserData& Da
         }
         if (Count > 0 || Data.TypeFilters.Contains(Type))
         {
-            FMenuItem Item = FMenus::Action(FString::Format("{}  ({})", FAssetThumbnails::GetTypeName(Type), Count),
+            FMenuItem Item = FMenus::Action(FString::Format("{}  ({})", FAssetKinds::GetName(Type), Count),
                 EContentAction::ToggleType, Data.TypeFilters.Contains(Type), true);
             Item.Value = FString(FAssetTypes::GetName(Type));
             Items.Add(MoveTemp(Item));
@@ -248,7 +249,7 @@ TArray<FContentTileView> FContentBrowser::GetTiles(FContentBrowserData& Data, ME
         }
         FContentTileView Tile{.Id = Entry.Id,
             .Name = MAssetRegistry::GetDisplayName(Entry),
-            .TypeName = FString(FAssetThumbnails::GetTypeName(Entry.Type))};
+            .TypeName = FString(FAssetKinds::GetName(Entry.Type))};
         Tile.Thumbnail = FAssetThumbnails::Describe(Editor.GetThumbnails(), Editor, Entry);
         Tile.bSelected = Entry.Id == Data.Selected;
 

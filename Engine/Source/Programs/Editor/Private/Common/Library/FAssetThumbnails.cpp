@@ -13,15 +13,16 @@
 #include "Prefabs/MPrefabLibrary.h"
 #include "Rendering/MRenderAssets.h"
 #include "Rendering/MTexture.h"
+#include "Thumbnails/FAssetKinds.h"
 #include "UI/Widgets/SUI.h"
 #include "World/FScenePlane.h"
 
 FAssetThumbnailView FAssetThumbnails::Describe(FAssetThumbnailData& Data, MEditor& Editor, const FAssetEntry& Entry)
 {
     // The kind's look, then a picture of the asset itself where it has one
-    FAssetThumbnailView View{.Color = GetTypeColor(Entry.Type),
-        .Background = GetTypeBackground(Entry.Type),
-        .Icon = GetTypeIcon(Entry.Type)};
+    FAssetThumbnailView View{.Color = FAssetKinds::GetColor(Entry.Type),
+        .Background = FAssetKinds::GetBackground(Entry.Type),
+        .Icon = FAssetKinds::GetIcon(Entry.Type)};
     switch (Entry.Type)
     {
     case EAssetType::Texture:
@@ -94,56 +95,6 @@ void FAssetThumbnails::Clear(FAssetThumbnailData& Data)
     Data.Pictures.Clear();
     Data.Sounds.Clear();
     Data.Waveforms.Clear();
-}
-
-FColor FAssetThumbnails::GetTypeColor(EAssetType Type)
-{
-    const FUIColors& Colors = SUI::GetStyle().Colors;
-    switch (Type)
-    {
-    case EAssetType::Scene:        return Colors.KindScene;
-    case EAssetType::Prefab:       return Colors.Prefab;
-    case EAssetType::Texture:      return Colors.KindTexture;
-    case EAssetType::Flipbook:     return Colors.KindFlipbook;
-    case EAssetType::Sound:        return Colors.KindSound;
-    case EAssetType::Font:         return Colors.KindFont;
-    case EAssetType::Data:         return Colors.KindData;
-    case EAssetType::InputActions: return Colors.KindInput;
-    case EAssetType::Widget:       return Colors.KindWidget;
-    case EAssetType::Style:        return Colors.KindStyle;
-    case EAssetType::Mesh:         return Colors.KindMesh;
-    }
-    return Colors.EntityOther;
-}
-
-FColor FAssetThumbnails::GetTypeBackground(EAssetType Type)
-{
-    // The kind's color, a sixth of the way from the panel's dark
-    return FColor::Lerp(FColor::FromHex(0x15181D), GetTypeColor(Type), 0.16f);
-}
-
-EUIIcon FAssetThumbnails::GetTypeIcon(EAssetType Type)
-{
-    switch (Type)
-    {
-    case EAssetType::Scene:        return EUIIcon::Scene;
-    case EAssetType::Prefab:       return EUIIcon::Prefab;
-    case EAssetType::Texture:      return EUIIcon::Sprite;
-    case EAssetType::Flipbook:     return EUIIcon::Film;
-    case EAssetType::Sound:        return EUIIcon::Sound;
-    case EAssetType::Font:         return EUIIcon::Type;
-    case EAssetType::Data:         return EUIIcon::Braces;
-    case EAssetType::InputActions: return EUIIcon::Gamepad;
-    case EAssetType::Widget:       return EUIIcon::LayoutPanel;
-    case EAssetType::Style:        return EUIIcon::Palette;
-    case EAssetType::Mesh:         return EUIIcon::Package;
-    }
-    return EUIIcon::File;
-}
-
-FStringView FAssetThumbnails::GetTypeName(EAssetType Type)
-{
-    return Type == EAssetType::InputActions ? FStringView("Input") : FAssetTypes::GetName(Type);
 }
 
 void FAssetThumbnails::ShowFlipbook(FAssetThumbnailData& Data, MEditor& Editor, const FAssetEntry& Entry, FAssetThumbnailView& View)

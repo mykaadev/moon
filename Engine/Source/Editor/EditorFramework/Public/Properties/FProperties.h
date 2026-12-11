@@ -1,7 +1,7 @@
 #pragma once
 
-#include "Common/CommonTypes.h"
 #include "CoreMinimal.h"
+#include "Properties/PropertiesTypes.h"
 
 // The rows of a reflected struct's properties, whether each value differs from its default or
 // a prefab's, what pickers offer, and every write: a value, a pick from a menu, a reset
@@ -31,7 +31,7 @@ public: // Functions
 
     /** Sets an asset field to the asset whose id is Payload, after OnBeforeEdit hears of it; false when it does not take it */
     static bool Drop(const FPropertyRowView& Row, const FPropertyGridContext& Context, FStringView Payload,
-                     const FPropertyEditFunction& OnBeforeEdit);
+        const FPropertyEditFunction& OnBeforeEdit);
 
     /** Sets a picker row's value to its menu's choice Index, after OnBeforeEdit hears of it; false when nothing changes */
     static bool Pick(const FPropertyRowView& Row, const FPropertyGridContext& Context, int32 Index,

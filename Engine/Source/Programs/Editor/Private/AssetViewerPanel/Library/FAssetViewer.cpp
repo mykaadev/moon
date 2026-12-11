@@ -21,6 +21,7 @@
 #include "Rendering/MRenderAssets.h"
 #include "Rendering/MTexture.h"
 #include "SceneEditing/MSceneDocument.h"
+#include "Thumbnails/FAssetKinds.h"
 #include "Transactions/MTransactions.h"
 #include "UI/MUIContext.h"
 #include "UI/Widgets/SUI.h"
@@ -383,7 +384,7 @@ TArray<FAssetFactSectionView> FAssetViewer::GetFacts(const FAssetViewerData& Dat
     TArray<FAssetFactSectionView> Sections;
     const FString Folder = FPath::GetDirectory(Editor.GetApplication().GetAssetRegistry().GetContentPath(*Entry));
     Sections.Add({.Name = "Asset",
-        .Facts = {{.Label = "Type", .Value = FString(FAssetThumbnails::GetTypeName(Data.Type))},
+        .Facts = {{.Label = "Type", .Value = FString(FAssetKinds::GetName(Data.Type))},
             {.Label = "Folder", .Value = Folder.IsEmpty() ? FString("Content") : Folder}}});
     if (Data.Type == EAssetType::Mesh)
     {
@@ -412,7 +413,7 @@ TArray<FAssetFactSectionView> FAssetViewer::GetFacts(const FAssetViewerData& Dat
     }
     else if (!FileSize.IsEmpty())
     {
-        Sections.Add({.Name = FString(FAssetThumbnails::GetTypeName(Data.Type)), .Facts = {{.Label = "File Size", .Value = FileSize}}});
+        Sections.Add({.Name = FString(FAssetKinds::GetName(Data.Type)), .Facts = {{.Label = "File Size", .Value = FileSize}}});
     }
     Sections.Add(MakeUsers(Data, Editor));
 
@@ -583,7 +584,7 @@ FAssetFactSectionView FAssetViewer::MakeUsers(const FAssetViewerData& Data, MEdi
         FAssetFactView& User = Users.Facts[Index];
         const FString Uses = FAssetCommands::IsFolderAsset(User.UserType) ? FString::FormatCount(Counts[Index], "entity", "entities")
                                                                           : FString::FormatCount(Counts[Index], "field", "fields");
-        User.Tooltip = FString::Format("Open {} ({}){}{}", User.Value, FAssetThumbnails::GetTypeName(User.UserType), FEditorText::Separator, Uses);
+        User.Tooltip = FString::Format("Open {} ({}){}{}", User.Value, FAssetKinds::GetName(User.UserType), FEditorText::Separator, Uses);
     }
     return Users;
 }

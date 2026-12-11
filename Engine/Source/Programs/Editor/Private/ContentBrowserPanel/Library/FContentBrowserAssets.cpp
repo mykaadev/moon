@@ -3,13 +3,12 @@
 #include "Application/MApplication.h"
 #include "Assets/MAssetRegistry.h"
 #include "Commands/MCommands.h"
-#include "Common/Library/FAssetPlacement.h"
-#include "Common/Library/FAssetThumbnails.h"
 #include "ContentBrowserPanel/Library/FContentBrowserSteps.h"
 #include "FileSystem/Library/FPath.h"
 #include "MEditor.h"
 #include "Menus/FEditorMenus.h"
 #include "SceneEditing/MSceneDocument.h"
+#include "Thumbnails/FAssetKinds.h"
 
 FRunResult FContentBrowser::Open(MEditor& Editor, FAssetId Id)
 {
@@ -112,7 +111,7 @@ FContentDetailsView FContentBrowser::GetDetails(FContentBrowserData& Data, MEdit
     FContentBrowserSteps::RefreshReferences(Data, Editor);
 
     // The kind, the name, a line about it and where it is
-    const FStringView TypeName = FAssetThumbnails::GetTypeName(Entry.Type);
+    const FStringView TypeName = FAssetKinds::GetName(Entry.Type);
     View.bHasAsset = true;
     View.TypeTag = FString(TypeName).ToUpper();
     View.Tone = FContentBrowserSteps::GetTone(Entry.Type);

@@ -2,7 +2,6 @@
 
 #include "Application/MApplication.h"
 #include "Application/MGame.h"
-#include "Common/Library/FAssetPlacement.h"
 #include "Debug/MDebugDraw.h"
 #include "MEditor.h"
 #include "Menus/SMenuList.h"
@@ -14,6 +13,7 @@
 #include "Rendering/MWorldRenderer.h"
 #include "Rendering/UI/STextureOverlay.h"
 #include "Rendering/UI/SViewOverlay.h"
+#include "Thumbnails/FAssetKinds.h"
 #include "UI/MUIContext.h"
 #include "UI/Widgets/SUI.h"
 #include "UI/Widgets/SUICanvas.h"
@@ -252,7 +252,7 @@ void SViewportPanel::DrawDrop(const SUICanvas& Canvas, int32 Index, FVector2 Siz
 {
     // An asset dragged from the Content Browser: each pane that can place it is outlined, and the one under the mouse
     // says what letting go does
-    const TOptional<FString> Dragged = SUI::GetDragged(FAssetPlacement::DragType);
+    const TOptional<FString> Dragged = SUI::GetDragged(FAssetKinds::DragType);
     if (!Dragged.IsSet())
     {
         if (Data.DropPreview.IsValid())
@@ -262,7 +262,7 @@ void SViewportPanel::DrawDrop(const SUICanvas& Canvas, int32 Index, FVector2 Siz
         return;
     }
     const FString Action = FViewport::DescribeDrop(Editor, Dragged.GetValue());
-    const FUIDrop Drop = Action.IsEmpty() ? FUIDrop() : Canvas.GetDrop(FAssetPlacement::DragType, true);
+    const FUIDrop Drop = Action.IsEmpty() ? FUIDrop() : Canvas.GetDrop(FAssetKinds::DragType, true);
     if (Drop.bOver)
     {
         FViewport::UpdateDropPreview(Data, Editor, Drop.Payload, Canvas.GetMousePosition());
