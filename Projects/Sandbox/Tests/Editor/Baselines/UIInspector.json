@@ -98,6 +98,16 @@
       "ok" : true
     },
     {
+      "line" : "ui.CodeEditor true {File}:{Line}",
+      "message" : "ui.CodeEditor = true {File}:{Line}",
+      "ok" : true
+    },
+    {
+      "line" : "ui.code",
+      "message" : "Opened Engine/Source/Programs/Editor/Private/ContentBrowserPanel/UI/SContentBrowserPanel.cpp:166 in true.",
+      "ok" : true
+    },
+    {
       "line" : "ui.inspect",
       "message" : "Closed the UI inspector.",
       "ok" : true

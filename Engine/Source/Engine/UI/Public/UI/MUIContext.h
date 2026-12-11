@@ -280,6 +280,9 @@ private: // Variables
     /** The fonts added from files, by path */
     TMap<FString, FUIFont> FileFonts;
 
+    /** The shortcuts whose commands something held back, with the frame that last held each */
+    TMap<FString, int32> HeldShortcuts;
+
     /** The application's settings, where the UI keeps its own; they outlive the context */
     class MSettings* Settings = nullptr;
 

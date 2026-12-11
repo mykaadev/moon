@@ -14,7 +14,7 @@ public: // Variables
 public: // Functions
     FUIDeveloper() = delete;
 
-    /** Registers the UI Inspector panel, which Inspector draws, and the UI's developer commands in Registries */
+    /** Registers the UI Inspector panel, which Inspector draws, and the UI's developer commands and settings in Registries */
     static void Register(class MRegistries& Registries, class SUIInspectorPanel& Inspector);
 
 private:

@@ -6,6 +6,7 @@
 #include "Developer/UIInspector/UI/SUIInspectorPanel.h"
 #include "FileSystem/Library/FFileSystem.h"
 #include "Modules/MRegistries.h"
+#include "Settings/MSettings.h"
 #include "UI/Data/FUIStyle.h"
 #include "UI/MUIContext.h"
 #include "UI/MUIPanelRegistry.h"
@@ -55,6 +56,26 @@ void FUIDeveloper::Register(MRegistries& Registries, SUIInspectorPanel& Inspecto
         return RunPick(Panels, Inspector);
     },
     });
+    Registries.Get<MCommands>().Register({
+        .Id = "ui.code",
+        .Title = "Open Code",
+        .Category = "UI",
+        .Description = "Opens the line of code that drew the widget the UI inspector shows, in the code editor that the "
+                       "setting ui.CodeEditor names.",
+        .Shortcut = "Ctrl Shift O",
+        .Run = [&Inspector](const MCommandArguments&) -> TResult<FCommandResult>
+    {
+        const TResult<FString> Opened = FUIInspector::OpenCode(Inspector.GetData().ShownSite);
+        ENGINE_RETURN_IF_ERROR(Opened);
+        return FCommandResult{.Message = Opened.GetValue()};
+    },
+    });
+    static_cast<void>(Registries.Get<MSettings>().Register<FString>(
+        {
+            .Name = FString(FUIInspector::CodeEditorSetting),
+            .Description = "The code editor that opens a widget's line of code: a command line where {File} and {Line} stand for the line",
+        },
+        FString("code --goto {File}:{Line}")));
     Registries.Get<MCommands>().Register({
         .Id = "ui.style",
         .Title = "Change a Style Token",

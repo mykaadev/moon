@@ -1,6 +1,7 @@
 #include "UI/Widgets/SUI.h"
 
 #include "UI/Library/FUIImGui.h"
+#include "UI/MUIContext.h"
 #include "UI/Widgets/SUIDraw.h"
 
 #include <imgui_internal.h>
@@ -94,6 +95,17 @@ bool SUI::IsShortcutPressed(FStringView Shortcut, bool bWhileTyping)
     }
     const ImGuiIO& IO = ImGui::GetIO();
     return Key != ImGuiKey_None && IO.KeyCtrl == bCtrl && IO.KeyShift == bShift && IO.KeyAlt == bAlt && ImGui::IsKeyPressed(Key, false);
+}
+
+void SUI::HoldShortcut(FStringView Shortcut)
+{
+    MUIContext::Get().HeldShortcuts.FindOrAdd(FString(Shortcut)) = ImGui::GetFrameCount();
+}
+
+bool SUI::IsShortcutHeld(FStringView Shortcut)
+{
+    const int32* const Frame = MUIContext::Get().HeldShortcuts.Find(FString(Shortcut));
+    return Frame != nullptr && *Frame >= ImGui::GetFrameCount() - 1;
 }
 
 void SUI::CopyToClipboard(FStringView Text)

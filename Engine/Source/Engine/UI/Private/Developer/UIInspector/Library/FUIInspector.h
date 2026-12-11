@@ -15,6 +15,10 @@
 //     const FString Report = FUIInspector::DescribePath(Recorder.GetLastFrame(), Path);
 class FUIInspector final
 {
+public: // Variables
+    /** The setting that names the code editor: a command line where {File} and {Line} stand for the line to open */
+    static constexpr FStringView CodeEditorSetting{"ui.CodeEditor"};
+
 public: // Functions
     FUIInspector() = delete;
 
@@ -35,6 +39,18 @@ public: // Functions
 
     /** Every widget of Path on its own lines, outermost first: kind, id, box, state, style tokens and the line that drew it */
     [[nodiscard]] static FString DescribePath(TArrayView<const FUIWidgetRecord> Widgets, TArrayView<const int32> Path);
+
+    /** The program and arguments that open Line of File, from CodeEditor: its words, with {File} and {Line} replaced */
+    [[nodiscard]] static TArray<FString> GetCodeEditorArguments(FStringView CodeEditor, FStringView File, int32 Line);
+
+    /** The code editor setting's command line, or empty when there is none */
+    [[nodiscard]] static FString GetCodeEditor();
+
+    /** The file name of the code editor's program, such as "code"; empty when none is set */
+    [[nodiscard]] static FString GetCodeEditorName();
+
+    /** Opens the line of Site in the code editor that the code editor setting names. Returns what it opened, for people */
+    [[nodiscard]] static TResult<FString> OpenCode(const FUISite& Site);
 
     /** File from its Engine or Projects folder on, such as "Engine/Source/Engine/UI/Private/UI/Widgets/SUI.cpp"; the whole name when it has neither */
     [[nodiscard]] static FStringView GetShortFile(FStringView File);

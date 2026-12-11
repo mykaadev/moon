@@ -39,8 +39,9 @@ void SUIInspectorPanel::Draw()
     const TOptional<FVector2> MouseOutside = bMouseOnPanel || !ImGui::IsMousePosValid() ? TOptional<FVector2>() : FUIImGui::FromVec2(Mouse);
     const TArray<int32> Picked = FUIInspector::FindPicked(Data, Widgets);
     const TArray<int32> Shown = FUIInspector::GetShown(Data, Widgets, Picked, MouseOutside);
+    Data.ShownSite = Shown.IsEmpty() ? FUISite() : Widgets[Shown.Last()].Site;
 
-    DrawToolbar(Widgets, Picked);
+    DrawToolbar();
     const int32 HoveredRow = DrawTree(Widgets, Shown);
     if (!Shown.IsEmpty())
     {
@@ -57,9 +58,15 @@ void SUIInspectorPanel::Draw()
     }
 }
 
-void SUIInspectorPanel::DrawToolbar(TArrayView<const FUIWidgetRecord> Widgets, TArrayView<const int32> Picked)
+void SUIInspectorPanel::OpenCode(const FUISite& Site)
 {
-    // Pick on the left, lit while a pick goes on; Open Code on the right, for the picked widget
+    const TResult<FString> Opened = FUIInspector::OpenCode(Site);
+    SUI::Notify(Opened.IsError() ? EUINotify::Error : EUINotify::Info, Opened.IsError() ? Opened.GetError().Message : Opened.GetValue());
+}
+
+void SUIInspectorPanel::DrawToolbar()
+{
+    // Pick on the left, lit while a pick goes on; Open Code on the right, for the widget shown
     if (SUI::ToolButton("Pick", EUIIcon::MousePointer, Data.bPicking ? EUITone::Accent : EUITone::Normal))
     {
         Data.bPicking = !Data.bPicking;
@@ -67,14 +74,20 @@ void SUIInspectorPanel::DrawToolbar(TArrayView<const FUIWidgetRecord> Widgets, T
     SUI::Tooltip("Pick (Ctrl Shift C)\nPoint at any widget and click it. Esc cancels.");
     SUI::SameLine();
     SUI::AlignRight(SUI::GetButtonWidth("Open Code", EUIIcon::Code));
+    const bool bShown = Data.ShownSite.Line != 0;
+    bool bOpen = false;
     {
-        const SUIDisabledScope Disabled(Picked.IsEmpty());
-        static_cast<void>(SUI::Button("Open Code", EUIButton::Secondary, EUIIcon::Code));
+        const SUIDisabledScope Disabled(!bShown);
+        bOpen = SUI::Button("Open Code", EUIButton::Secondary, EUIIcon::Code);
     }
-    if (!Picked.IsEmpty())
+    if (bShown)
     {
-        const FUIWidgetRecord& Widget = Widgets[Picked[Picked.Num() - 1]];
-        SUI::Tooltip(FString::Format("Open Code (Ctrl Shift O)\n{}:{}", FUIInspector::GetShortFile(Widget.Site.File), Widget.Site.Line));
+        SUI::Tooltip(FString::Format("Open Code (Ctrl Shift O)\n{}:{} in {}", FUIInspector::GetShortFile(Data.ShownSite.File), Data.ShownSite.Line,
+            FUIInspector::GetCodeEditorName()));
+    }
+    if (bOpen)
+    {
+        OpenCode(Data.ShownSite);
     }
 }
 
@@ -151,6 +164,8 @@ int32 SUIInspectorPanel::DrawTree(TArrayView<const FUIWidgetRecord> Widgets, TAr
 
 void SUIInspectorPanel::DrawPickLayer(TArrayView<const FUIWidgetRecord> Widgets, TArrayView<const int32> Under)
 {
+    // Esc ends the pick and nothing else, such as a game playing in the editor
+    SUI::HoldShortcut("Esc");
     if (SUI::IsShortcutPressed("Esc", true))
     {
         Data.bPicking = false;
@@ -308,8 +323,12 @@ void SUIInspectorPanel::DrawFacts(const FUIWidgetRecord& Widget)
     SUI::TableColumn();
     const FStringView File = FUIInspector::GetShortFile(Widget.Site.File);
     const int32 Slash = File.FindLast("/");
-    SUI::TextInFont(FString::Format("{}:{}", Slash == IndexNone ? File : File.RightChop(Slash + 1), Widget.Site.Line), EUIFont::MonoSmall);
+    const bool bOpen = SUI::Link(FString::Format("{}:{}", Slash == IndexNone ? File : File.RightChop(Slash + 1), Widget.Site.Line));
     SUI::Tooltip(FString::Format("{}:{}", File, Widget.Site.Line));
+    if (bOpen)
+    {
+        OpenCode(Widget.Site);
+    }
     SUI::EndTable();
 }
 

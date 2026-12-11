@@ -46,6 +46,21 @@ void SUI::TextInFont(FStringView Text, EUIFont Font, EUITone Tone, FUISite Site)
     }
 }
 
+bool SUI::Link(FStringView Text, EUIFont Font, FUISite Site)
+{
+    const SUIRecordScope Record("Link", Text, "Text, TextSize", Site);
+    TextInFont(Text, Font);
+    if (!ImGui::IsItemHovered())
+    {
+        return false;
+    }
+    const ImVec2 Min = ImGui::GetItemRectMin();
+    const ImVec2 Max = ImGui::GetItemRectMax();
+    ImGui::GetWindowDrawList()->AddLine(ImVec2(Min.x, Max.y - 1.0f), ImVec2(Max.x, Max.y - 1.0f), FUIImGui::ToU32(GetStyle().Colors.Text));
+    ImGui::SetMouseCursor(ImGuiMouseCursor_Hand);
+    return ImGui::IsMouseClicked(ImGuiMouseButton_Left);
+}
+
 void SUI::Title(FStringView Text, FUISite Site)
 {
     const SUIRecordScope Record("Title", Text, "Text, TitleSize", Site);

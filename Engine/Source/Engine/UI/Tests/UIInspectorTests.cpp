@@ -90,6 +90,18 @@ TEST_CASE("The UI inspector names a file from its Engine or Projects folder")
     CHECK(FUIInspector::GetShortFile("Other.cpp") == "Other.cpp");
 }
 
+TEST_CASE("The UI inspector opens a line of code with the code editor's command line")
+{
+    const TArray<FString> Arguments = FUIInspector::GetCodeEditorArguments("code  --goto {File}:{Line}", "/src/SUI.cpp", 42);
+    REQUIRE(Arguments.Num() == 3);
+    CHECK(Arguments[0] == "code");
+    CHECK(Arguments[1] == "--goto");
+    CHECK(Arguments[2] == "/src/SUI.cpp:42");
+    CHECK(FUIInspector::GetCodeEditorArguments("zed {File}:{Line}", "A.cpp", 7)[1] == "A.cpp:7");
+    CHECK(FUIInspector::GetCodeEditorArguments("", "A.cpp", 7).IsEmpty());
+    CHECK(FUIInspector::OpenCode(FUISite()).IsError());
+}
+
 TEST_CASE("A recorded widget built from another with the same box takes its place, inside a container that grows")
 {
     ImGui::CreateContext();

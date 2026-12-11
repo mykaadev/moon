@@ -1,6 +1,9 @@
 #include "Developer/UIInspector/Library/FUIInspector.h"
 
+#include "FileSystem/Library/FPath.h"
+#include "Platform/MProcess.h"
 #include "Reflection/Library/FReflection.h"
+#include "Settings/MSettings.h"
 #include "UI/Data/FUIStyle.h"
 #include "UI/MUIContext.h"
 
@@ -91,6 +94,46 @@ FString FUIInspector::DescribePath(TArrayView<const FUIWidgetRecord> Widgets, TA
         Text.Append(FString::Format("{}  Code    {}:{}\n", Indent, GetShortFile(Widget.Site.File), Widget.Site.Line));
     }
     return Text;
+}
+
+TArray<FString> FUIInspector::GetCodeEditorArguments(FStringView CodeEditor, FStringView File, int32 Line)
+{
+    TArray<FString> Arguments = FString(CodeEditor).Split(" ", true);
+    for (FString& Argument : Arguments)
+    {
+        Argument = Argument.Replace("{File}", File).Replace("{Line}", FString::Format("{}", Line));
+    }
+    return Arguments;
+}
+
+FString FUIInspector::GetCodeEditor()
+{
+    MUIContext* const Context = FindContext();
+    const TSetting<FString> CodeEditor = Context != nullptr ? Context->Settings->Find<FString>(CodeEditorSetting) : TSetting<FString>();
+    return CodeEditor.IsValid() ? CodeEditor.Get() : FString();
+}
+
+FString FUIInspector::GetCodeEditorName()
+{
+    const TArray<FString> Words = GetCodeEditor().Split(" ", true);
+    return Words.IsEmpty() ? FString() : FPath::GetFileName(Words[0]);
+}
+
+TResult<FString> FUIInspector::OpenCode(const FUISite& Site)
+{
+    if (Site.Line == 0)
+    {
+        return MakeError("No widget is picked. Pick one, then open its code.");
+    }
+    const TArray<FString> Arguments = GetCodeEditorArguments(GetCodeEditor(), Site.File, Site.Line);
+    if (Arguments.IsEmpty())
+    {
+        return MakeError("No code editor is set. Give its command line in the setting {}, such as code --goto {{File}}:{{Line}}.",
+            CodeEditorSetting);
+    }
+    const TResult<void> Launched = MProcess::Launch({.Arguments = Arguments, .WorkingDirectory = FString()});
+    ENGINE_RETURN_IF_ERROR(Launched);
+    return FString::Format("Opened {}:{} in {}.", GetShortFile(Site.File), Site.Line, GetCodeEditorName());
 }
 
 FStringView FUIInspector::GetShortFile(FStringView File)

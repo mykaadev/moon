@@ -19,13 +19,16 @@ public: // Functions
 
 private:
     /** Draws the Pick and Open Code tools */
-    void DrawToolbar(TArrayView<const struct FUIWidgetRecord> Widgets, TArrayView<const int32> Picked);
+    void DrawToolbar();
 
     /** Draws the widget tree, opened down to Shown; a click on a row picks its widget. Returns the widget of the row under the mouse, or -1 */
     [[nodiscard]] int32 DrawTree(TArrayView<const struct FUIWidgetRecord> Widgets, TArrayView<const int32> Shown);
 
     /** While picking: a clear layer over the whole window, except this panel, whose click picks the widget at the end of Under and whose Esc ends the pick */
     void DrawPickLayer(TArrayView<const struct FUIWidgetRecord> Widgets, TArrayView<const int32> Under);
+
+    /** Opens the line of Site in the code editor, and tells how that went */
+    static void OpenCode(const struct FUISite& Site);
 
     /** Marks Widget on top of everything: its box, the band of its padding and a label with its kind and id */
     static void DrawHighlight(const struct FUIWidgetRecord& Widget);

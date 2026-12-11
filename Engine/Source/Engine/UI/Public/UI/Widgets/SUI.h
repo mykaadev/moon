@@ -39,6 +39,9 @@ public: // Functions
     /** Draws text in the font Font */
     static void TextInFont(FStringView Text, EUIFont Font, EUITone Tone = EUITone::Normal, FUISite Site = FUISite::Here());
 
+    /** Draws text that acts when clicked, such as a line of code to open; it is underlined under the mouse. True in the frame it is clicked */
+    [[nodiscard]] static bool Link(FStringView Text, EUIFont Font = EUIFont::MonoSmall, FUISite Site = FUISite::Here());
+
     /** Moves the next widget, Width pixels wide, to the right edge of the space left on this line or in this table cell */
     static void AlignRight(float Width);
 
@@ -351,6 +354,12 @@ public: // Functions
 
     /** True in the frame the keys of Shortcut are pressed with exactly its modifiers. Shortcut is the names of the keys with spaces between, modifiers first, such as "Ctrl Shift N", "Del", "F2" or "Alt P". False while a text field has the keyboard, unless bWhileTyping */
     [[nodiscard]] static bool IsShortcutPressed(FStringView Shortcut, bool bWhileTyping = false);
+
+    /** Holds back the command whose keys are Shortcut for this frame and the next, such as Esc while a panel reads it itself; call it each frame */
+    static void HoldShortcut(FStringView Shortcut);
+
+    /** True when something held back the command whose keys are Shortcut in this frame or the last */
+    [[nodiscard]] static bool IsShortcutHeld(FStringView Shortcut);
 
     /** Gives the keyboard to the next widget, such as the search field of a dialog that just opened */
     static void FocusNext();

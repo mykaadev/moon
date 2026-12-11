@@ -354,7 +354,7 @@ void SAssetViewerPanel::HandleMouse(const SUICanvas& Canvas)
     }
     if (Canvas.IsHovered())
     {
-        Editor.HoldShortcut("F");
+        SUI::HoldShortcut("F");
     }
     FAssetViewer::HandleInput(Data, Editor, Input, Canvas.IsHovered() && SUI::IsShortcutPressed("F"));
     FViewportNavigation::HoldMouse(Data.View, Editor, Input);
