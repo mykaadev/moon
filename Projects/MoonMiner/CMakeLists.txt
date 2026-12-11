@@ -7,3 +7,11 @@ endif()
 include("${ENGINE_DIR}/CMake/EngineProject.cmake")
 
 engine_project(MoonMiner)
+
+# The game links only the modules its module names: a 2D game without terrain registers no
+# Terrain module
+add_test(NAME MoonMinerGame.NamedModules COMMAND MoonMinerGame -ExitAfterFrames=1)
+set_tests_properties(MoonMinerGame.NamedModules PROPERTIES
+    ENVIRONMENT "SDL_VIDEO_DRIVER=dummy;MOON_COOKED_DATA="
+    PASS_REGULAR_EXPRESSION "Registered the modules:[^\n]*Physics2D"
+    FAIL_REGULAR_EXPRESSION "Registered the modules:[^\n]*Terrain")

@@ -199,13 +199,13 @@ The subsystem finds the audio, the asset loader, the jobs and the other systems 
 | `Terrain` | Landscapes | `World`, `Physics3D` |
 | `Rendering` | Draws the world | `World`, `UI`, `Platform` |
 | `GameUI` | The menus and the HUD of a game | `Input`, `Rendering`, `UI` |
-| `Application` | The main loop and `MGame` | All modules above |
+| `Application` | The main loop and `MGame` | All modules above but `Terrain` and `GameUI` |
 | `Authoring` | Changes scenes, imports assets, undo | `World`, `Physics3D` |
 | `Projects` | Reads and makes project files | `Assets` |
 | `ProjectBuild` | Builds a project from the editor or the Launcher | `Platform`, `Projects`, `Authoring` |
 | `EditorFramework` | The base of the editor: panels, menus, the property grid, the editor registries | `Application`, `Authoring` |
 
-A game module usually uses `Application`, which gives it all modules above it in the table.
+A game module usually uses `Application`. It also names each feature module it uses: `Physics2D`, `Physics3D`, `Terrain` or `GameUI`. A program registers only the modules it links, so a game without `Terrain` has no terrain components, settings or debug categories. The editor links the physics and terrain modules for its own tools.
 
 ## Editor modules
 

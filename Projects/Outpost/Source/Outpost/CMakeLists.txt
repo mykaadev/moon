@@ -1,4 +1,5 @@
 engine_module(Outpost
     PUBLIC_DEPS  Core World Application Physics3D
-    TEST_DEPS    Authoring
+    PRIVATE_DEPS Terrain GameUI
+    TEST_DEPS    Authoring Terrain
 )
