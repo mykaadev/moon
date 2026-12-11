@@ -5,6 +5,7 @@
 #include "Common/Library/FMenus.h"
 #include "CoreMinimal.h"
 #include "Meshes/Data/FMeshData.h"
+#include "Panels/FEditorPanels.h"
 #include "Rendering/Data/FRenderFrame.h"
 
 // The Asset Viewer's library: one asset on its own, with a column of facts beside it. A mesh sits
@@ -21,7 +22,7 @@ public: // Functions
     FAssetViewer() = delete;
 
     /** The id of the panel */
-    static constexpr FStringView PanelId = "Assets.Viewer";
+    static constexpr FStringView PanelId = FEditorPanels::AssetViewer.GetText();
 
     /** Registers asset.view, which opens the panel on an asset */
     static void Start(FAssetViewerData& Data, class MEditor& Editor);

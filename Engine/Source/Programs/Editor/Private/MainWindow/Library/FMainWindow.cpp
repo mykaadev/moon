@@ -13,6 +13,7 @@
 #include "FileSystem/Library/FPath.h"
 #include "HistoryPanel/Library/FHistory.h"
 #include "MEditor.h"
+#include "Menus/FEditorMenus.h"
 #include "OutlinerPanel/Library/FOutliner.h"
 #include "Platform/Library/FPlatformShell.h"
 #include "PrefabInstancesPanel/Library/FPrefabInstances.h"
@@ -47,27 +48,27 @@ TArray<FMenuItem> FMainWindow::BuildMenu(MEditor& Editor, EMainMenu Menu)
     {
     case EMainMenu::File:
         Items = BuildFileMenu(Editor);
-        Point = "MainMenu.File";
+        Point = FEditorMenus::MainFile.GetText();
         break;
     case EMainMenu::Edit:
         Items = BuildEditMenu(Editor);
-        Point = "MainMenu.Edit";
+        Point = FEditorMenus::MainEdit.GetText();
         break;
     case EMainMenu::Entity:
         Items = BuildEntityMenu(Editor);
-        Point = "MainMenu.Entity";
+        Point = FEditorMenus::MainEntity.GetText();
         break;
     case EMainMenu::Window:
         Items = BuildWindowMenu(Editor);
-        Point = "MainMenu.Window";
+        Point = FEditorMenus::MainWindow.GetText();
         break;
     case EMainMenu::Build:
         Items = BuildBuildMenu(Editor);
-        Point = "MainMenu.Build";
+        Point = FEditorMenus::MainBuild.GetText();
         break;
     case EMainMenu::Help:
         Items = BuildHelpMenu();
-        Point = "MainMenu.Help";
+        Point = FEditorMenus::MainHelp.GetText();
         break;
     }
     FMenus::AddExtensions(Items, Editor, Point);

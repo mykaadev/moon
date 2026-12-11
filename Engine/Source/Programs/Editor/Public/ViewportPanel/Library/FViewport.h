@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Panels/FEditorPanels.h"
 #include "ViewportPanel/Data/FViewportData.h"
 
 // The viewport's library: its settings and commands, panes, document tabs, the mouse over the
@@ -15,7 +16,7 @@ public: // Functions
     FViewport() = delete;
 
     /** The id of the panel */
-    static constexpr FStringView PanelId = "Scene.Viewport";
+    static constexpr FStringView PanelId = FEditorPanels::Viewport.GetText();
 
     /** Registers the viewport's settings and commands */
     static void Start(FViewportData& Data, class MEditor& Editor);

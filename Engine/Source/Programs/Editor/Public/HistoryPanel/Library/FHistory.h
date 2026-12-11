@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "HistoryPanel/Data/FHistoryData.h"
+#include "Panels/FEditorPanels.h"
 
 // The History panel's logic: which transactions show their commands, and undo and redo
 class FHistory final
@@ -10,7 +11,7 @@ public: // Functions
     FHistory() = delete;
 
     /** The id of the History panel */
-    static constexpr FStringView PanelId = "Scene.History";
+    static constexpr FStringView PanelId = FEditorPanels::History.GetText();
 
     /** The transactions, the newest first, as the panel shows them */
     [[nodiscard]] static TArray<FHistoryRowView> GetRows(const FHistoryData& Data, class MEditor& Editor);

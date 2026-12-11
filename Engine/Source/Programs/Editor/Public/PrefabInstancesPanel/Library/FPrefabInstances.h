@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Panels/FEditorPanels.h"
 #include "PrefabInstancesPanel/Data/FPrefabInstancesData.h"
 #include "PrefabInstancesPanel/PrefabInstancesPanelTypes.h"
 
@@ -12,7 +13,7 @@ public: // Functions
     FPrefabInstances() = delete;
 
     /** The id of the Prefab Instances panel */
-    static constexpr FStringView PanelId = "Scene.PrefabInstances";
+    static constexpr FStringView PanelId = FEditorPanels::PrefabInstances.GetText();
 
     /** What the panel shows */
     [[nodiscard]] static FPrefabInstancesView GetView(FPrefabInstancesData& Data, class MEditor& Editor);

@@ -7,6 +7,7 @@
 #include "Components/Data/Components.h"
 #include "Debug/MDebugDraw.h"
 #include "MEditor.h"
+#include "Menus/FEditorMenus.h"
 #include "OutlinerPanel/Library/FOutliner.h"
 #include "Physics2D/Debug/FPhysics2DDebug.h"
 #include "Rendering/Library/FRenderViews.h"
@@ -239,7 +240,7 @@ TArray<FMenuItem> FViewportMenus::BuildContextMenu(const FViewportData& Data, ME
         AddPlaceItems(Items, Editor, At);
         Items.Add(FMenus::Paste(Editor));
     }
-    FMenus::AddExtensions(Items, Editor, "Viewport.Context", Subject);
+    FMenus::AddExtensions(Items, Editor, FEditorMenus::ViewportContext.GetText(), Subject);
     return Items;
 }
 

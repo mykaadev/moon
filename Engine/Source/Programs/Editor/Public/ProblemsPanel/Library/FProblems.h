@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Panels/FEditorPanels.h"
 #include "ProblemsPanel/Data/FProblemView.h"
 #include "ProblemsPanel/Data/FProblemsData.h"
 
@@ -12,7 +13,7 @@ public: // Functions
     FProblems() = delete;
 
     /** The id of the Problems panel */
-    static constexpr FStringView PanelId = "Debug.Problems";
+    static constexpr FStringView PanelId = FEditorPanels::Problems.GetText();
 
     /** The problems of the edit world, found again when it changed or a second has passed */
     [[nodiscard]] static const TArray<FSceneProblem>& Get(class MEditor& Editor);

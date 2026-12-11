@@ -8,6 +8,7 @@
 #include "ContentBrowserPanel/Library/FContentBrowserSteps.h"
 #include "FileSystem/Library/FPath.h"
 #include "MEditor.h"
+#include "Menus/FEditorMenus.h"
 #include "SceneEditing/MSceneDocument.h"
 
 FRunResult FContentBrowser::Open(MEditor& Editor, FAssetId Id)
@@ -60,7 +61,7 @@ TArray<FMenuItem> FContentBrowser::BuildAssetMenu(const FContentBrowserData& Dat
     Items.Add(FMenus::Separator());
     Items.Add(FMenus::Action("Show References", EContentAction::ShowReferences, false, true, {},
         "The details beside the tiles list what points at the asset"));
-    FMenus::AddExtensions(Items, Editor, "ContentBrowser.Context", MCommandArguments().Set("asset", Entry->Id.ToString()));
+    FMenus::AddExtensions(Items, Editor, FEditorMenus::ContentBrowserContext.GetText(), MCommandArguments().Set("asset", Entry->Id.ToString()));
 
     Items.Add(FMenus::Separator());
     FMenuItem Delete = FMenus::Action("Delete", EContentAction::Delete, false, bCanEdit, {},

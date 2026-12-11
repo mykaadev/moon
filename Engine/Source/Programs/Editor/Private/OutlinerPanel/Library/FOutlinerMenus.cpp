@@ -5,6 +5,7 @@
 #include "Components/Data/Components.h"
 #include "DetailsPanel/Library/FDetails.h"
 #include "MEditor.h"
+#include "Menus/FEditorMenus.h"
 #include "OutlinerPanel/Library/FOutlinerSteps.h"
 #include "ProblemsPanel/Library/FProblems.h"
 
@@ -98,7 +99,7 @@ TArray<FMenuItem> FOutliner::BuildEntityMenu(FOutlinerData& Data, MEditor& Edito
     FOutlinerSteps::AddMoveToFolderItems(Items, Data, Editor, Entity, TargetList);
     FMenus::AddPrefabItems(Items, Editor, Entity, !bMany);
     FMenus::AddExtensions(
-        Items, Editor, "Outliner.Context", MCommandArguments().Set("entity", Reference).Set("entities", TargetList));
+        Items, Editor, FEditorMenus::OutlinerContext.GetText(), MCommandArguments().Set("entity", Reference).Set("entities", TargetList));
     return Items;
 }
 

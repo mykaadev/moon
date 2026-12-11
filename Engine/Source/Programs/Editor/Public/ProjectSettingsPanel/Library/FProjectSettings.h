@@ -2,6 +2,7 @@
 
 #include "Common/CommonTypes.h"
 #include "CoreMinimal.h"
+#include "Panels/FEditorPanels.h"
 #include "ProjectSettingsPanel/Data/FProjectSettingsData.h"
 
 // Project Settings' logic: the sections, the rows each shows, the layer a change goes to, and
@@ -12,7 +13,7 @@ public: // Functions
     FProjectSettings() = delete;
 
     /** The id of the window */
-    static constexpr FStringView PanelId = "Editor.ProjectSettings";
+    static constexpr FStringView PanelId = FEditorPanels::ProjectSettings.GetText();
 
     /** Registers settings.open, which shows a section */
     static void RegisterCommands(FProjectSettingsData& Data, class MEditor& Editor);

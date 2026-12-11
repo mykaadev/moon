@@ -4,6 +4,7 @@
 #include "Common/Library/FMenus.h"
 #include "CoreMinimal.h"
 #include "DetailsPanel/Data/FDetailsData.h"
+#include "Panels/FEditorPanels.h"
 
 // Details' library: what Details shows for the selection (one entity, several, or an Outliner
 // folder) and for the scene's World Settings, and every change. In the edit world, each edit is
@@ -15,7 +16,7 @@ public: // Functions
     FDetails() = delete;
 
     /** The id of the Details panel */
-    static constexpr FStringView DetailsPanelId = "Scene.Details";
+    static constexpr FStringView DetailsPanelId = FEditorPanels::Details.GetText();
 
     /**
      * Each frame, before drawing Details: ends an edit of an entity no longer selected, and forgets revealed values of
