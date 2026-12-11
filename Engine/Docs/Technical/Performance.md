@@ -70,6 +70,12 @@ The column **See it** gives a [view](Views.md) to type in the console, a counter
 | Compressed textures | Less GPU memory | Only for the pictures in cooked models | `Render.TextureMemory` |
 | Release at scene load | Mesh data that the new scene does not need leaves the CPU memory | Meshes and textures stay in GPU memory | `show textures` |
 
+## Tools
+
+| Method | Benefit | Cost or limit | See it |
+| --- | --- | --- | --- |
+| Widget records on request | Widgets record their box, state and code line only while the UI inspector is open | Closed, each widget still makes one check | `ui.inspect` |
+
 ## Make your game faster
 
 Do these in order, and measure after each change.

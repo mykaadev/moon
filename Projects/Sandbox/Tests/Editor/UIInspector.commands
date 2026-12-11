@@ -1,0 +1,10 @@
+# The UI inspector records the widgets of each frame while it is open, and names the widget at a
+# point with the window and the containers that hold it: a number field in Details, a row of the
+# Outliner and a button of the Content Browser. The full description goes to a file
+scene.open --scene=Scenes/Lights/LocalLights
+ui.inspect
+script.wait --frames=3
+ui.inspect --at=1710,645 --file=Gravity.txt
+ui.inspect --at=1570,140
+ui.inspect --at=1845,794
+ui.inspect

@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "Strings/FName.h"
+#include "UI/Data/FUISite.h"
 #include "UI/UITypes.h"
 
 struct FUIPanelDesc final
@@ -56,6 +57,9 @@ struct FUIPanelDesc final
 
     /** Adds items at the end of the menu the panel's tab opens with a right click */
     TFunction<void()> TabMenu{};
+
+    /** The line of code that made the description, which the UI inspector opens for the panel's window */
+    FUISite Site = FUISite::Here();
 
     /** True when Name is the panel's id, or one it had before */
     [[nodiscard]] bool HasId(FName Name) const { return Id == Name || OldIds.Contains(Name); }

@@ -186,9 +186,21 @@ void MUIContext::DrawPanel(const FUIPanel& Panel)
     {
         // A copy: registering a panel while drawing may move the registry's list, and Desc with it
         const TFunction<void()> Draw = Desc.Draw;
+        const bool bRecording = Recorder.IsRecording();
+        if (bRecording)
+        {
+            const ImVec2 Position = ImGui::GetWindowPos();
+            const ImVec2 Size = ImGui::GetWindowSize();
+            Recorder.BeginContainer("Window", Desc.Title, "Panel, Line, WindowPadding", Desc.Site, FUIImGui::FromVec2(Position),
+                FVector2{Position.x + Size.x, Position.y + Size.y});
+        }
         ImGui::PushItemWidth(FUIImGui::FillWidth);
         Draw();
         ImGui::PopItemWidth();
+        if (bRecording)
+        {
+            Recorder.EndContainer();
+        }
     }
     ImGui::End();
 }

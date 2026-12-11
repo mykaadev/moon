@@ -69,6 +69,7 @@ void MUIContext::BeginFrame()
 {
     ImGui_ImplSDL3_NewFrame();
     ImGui::NewFrame();
+    Recorder.BeginFrame();
 }
 
 ImDrawData* MUIContext::EndFrame()

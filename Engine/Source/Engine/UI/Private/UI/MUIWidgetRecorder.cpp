@@ -1,0 +1,110 @@
+#include "UI/MUIWidgetRecorder.h"
+
+#include <imgui.h>
+#include <imgui_internal.h>
+
+void MUIWidgetRecorder::Start()
+{
+    bRecording = true;
+}
+
+void MUIWidgetRecorder::Stop()
+{
+    bRecording = false;
+    Frame.Clear();
+    LastFrame.Clear();
+    OpenContainers.Clear();
+}
+
+void MUIWidgetRecorder::BeginFrame()
+{
+    if (!bRecording)
+    {
+        return;
+    }
+    // The arrays trade places, so each keeps the memory it grew to
+    TArray<FUIWidgetRecord> Ended = MoveTemp(Frame);
+    Frame = MoveTemp(LastFrame);
+    Frame.Clear();
+    LastFrame = MoveTemp(Ended);
+    OpenContainers.Clear();
+}
+
+void MUIWidgetRecorder::AddLastWidget(FStringView Kind, FStringView Id, FStringView Tokens, FUISite Site)
+{
+    const FVector2 Min{ImGui::GetItemRectMin().x, ImGui::GetItemRectMin().y};
+    const FVector2 Max{ImGui::GetItemRectMax().x, ImGui::GetItemRectMax().y};
+    const int32 Parent = OpenContainers.IsEmpty() ? -1 : OpenContainers.Last().Index;
+    FUIWidgetRecord Widget{
+        .Kind = Kind,
+        .Id = FString(Id),
+        .Min = Min,
+        .Max = Max,
+        .Parent = Parent,
+        .Tokens = Tokens,
+        .Site = Site,
+        .bHovered = ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled),
+        .bActive = ImGui::IsItemActive(),
+        .bDisabled = (ImGui::GetItemFlags() & ImGuiItemFlags_Disabled) != 0,
+        .bFocused = ImGui::IsItemFocused(),
+    };
+    const bool bBuiltFromLast = !Frame.IsEmpty() && Frame.Last().Parent == Parent && Frame.Last().Min == Min && Frame.Last().Max == Max;
+    if (bBuiltFromLast)
+    {
+        Frame.Last() = MoveTemp(Widget);
+    }
+    else
+    {
+        Frame.Add(MoveTemp(Widget));
+    }
+    GrowContainers(Min, Max);
+}
+
+void MUIWidgetRecorder::BeginContainer(FStringView Kind, FStringView Id, FStringView Tokens, FUISite Site, FVector2 Min, FVector2 Max)
+{
+    const bool bFixedBox = Min != Max;
+    Frame.Add(FUIWidgetRecord{
+        .Kind = Kind,
+        .Id = FString(Id),
+        .Min = Min,
+        .Max = Max,
+        .Parent = OpenContainers.IsEmpty() ? -1 : OpenContainers.Last().Index,
+        .Tokens = Tokens,
+        .Site = Site,
+        .bHovered = bFixedBox && ImGui::IsMouseHoveringRect(ImVec2(Min.X, Min.Y), ImVec2(Max.X, Max.Y), false),
+        .bFocused = bFixedBox && ImGui::IsWindowFocused(ImGuiFocusedFlags_ChildWindows),
+    });
+    if (bFixedBox)
+    {
+        GrowContainers(Min, Max);
+    }
+    OpenContainers.Add(FOpenContainer{.Index = Frame.Num() - 1, .bFixedBox = bFixedBox});
+}
+
+void MUIWidgetRecorder::EndContainer()
+{
+    if (!OpenContainers.IsEmpty())
+    {
+        OpenContainers.Pop();
+    }
+}
+
+void MUIWidgetRecorder::GrowContainers(FVector2 Min, FVector2 Max)
+{
+    for (const FOpenContainer& Open : OpenContainers)
+    {
+        if (Open.bFixedBox)
+        {
+            continue;
+        }
+        FUIWidgetRecord& Container = Frame[Open.Index];
+        if (Container.Min == Container.Max)
+        {
+            Container.Min = Min;
+            Container.Max = Max;
+            continue;
+        }
+        Container.Min = FVector2{FMath::Min(Container.Min.X, Min.X), FMath::Min(Container.Min.Y, Min.Y)};
+        Container.Max = FVector2{FMath::Max(Container.Max.X, Max.X), FMath::Max(Container.Max.Y, Max.Y)};
+    }
+}

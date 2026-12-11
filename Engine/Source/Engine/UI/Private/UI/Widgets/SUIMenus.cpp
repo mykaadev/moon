@@ -108,8 +108,9 @@ void SUI::EndPopupMenu()
     ImGui::EndPopup();
 }
 
-bool SUI::MenuItem(FStringView Label, FStringView Shortcut, bool bChecked, bool bEnabled, FStringView Badge)
+bool SUI::MenuItem(FStringView Label, FStringView Shortcut, bool bChecked, bool bEnabled, FStringView Badge, FUISite Site)
 {
+    const SUIRecordScope Record("MenuItem", Label, "Raised, Hover, Text, Accent", Site);
     return SUIDraw::MenuRow(Label, bChecked ? EUIMenuMark::Check : EUIMenuMark::None, Label, Shortcut, bEnabled, EUITone::Normal, Badge);
 }
 

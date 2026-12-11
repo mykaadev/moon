@@ -1,0 +1,43 @@
+{
+  "error" : null,
+  "lines" : 
+  [
+    {
+      "line" : "scene.open --scene=Scenes/Lights/LocalLights",
+      "message" : "Opened the scene LocalLights (16 entities).",
+      "ok" : true
+    },
+    {
+      "line" : "ui.inspect",
+      "message" : "Opened the UI inspector. Widgets record from the next frame.",
+      "ok" : true
+    },
+    {
+      "line" : "script.wait --frames=3",
+      "message" : "Waiting for 3 frames.",
+      "ok" : true
+    },
+    {
+      "line" : "ui.inspect --at=1710,645 --file=Gravity.txt",
+      "message" : "DragFloat 'Physics2DSettings.Gravity.0' in Window 'Details' \u203a Properties 'Physics2DSettings'",
+      "ok" : true
+    },
+    {
+      "line" : "ui.inspect --at=1570,140",
+      "message" : "Text 'Lamp Near' in Window 'Outliner' \u203a Table 'Entities.falsefalse'",
+      "ok" : true
+    },
+    {
+      "line" : "ui.inspect --at=1845,794",
+      "message" : "Button 'Import\u2026' in Window 'Content Browser'",
+      "ok" : true
+    },
+    {
+      "line" : "ui.inspect",
+      "message" : "Closed the UI inspector.",
+      "ok" : true
+    }
+  ],
+  "ok" : true,
+  "pictures" : []
+}

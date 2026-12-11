@@ -6,13 +6,14 @@
 
 #include <imgui_internal.h>
 
-bool SUI::BeginWindow(FStringView Title, bool* bOpen)
+bool SUI::BeginWindow(FStringView Title, bool* bOpen, FUISite Site)
 {
     const float Margin = Scaled(12.0f);
     const ImGuiViewport* const Viewport = ImGui::GetMainViewport();
     ImGui::SetNextWindowPos(ImVec2(Viewport->WorkPos.x + Margin, Viewport->WorkPos.y + Margin), ImGuiCond_FirstUseEver);
     const FString Name(Title);
     const bool bVisible = ImGui::Begin(Name.GetCStr(), bOpen, ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoSavedSettings);
+    BeginRecordedWindow("Window", Title, "Panel, Line, WindowPadding", Site);
     ImGui::PushItemWidth(Scaled(160.0f));
     return bVisible;
 }
@@ -20,10 +21,11 @@ bool SUI::BeginWindow(FStringView Title, bool* bOpen)
 void SUI::EndWindow()
 {
     ImGui::PopItemWidth();
+    EndRecordedContainer();
     ImGui::End();
 }
 
-void SUI::BeginOverlay(FStringView Id, FVector2 Position, FVector2 Size, EUIOverlay Kind, bool bInteractive)
+void SUI::BeginOverlay(FStringView Id, FVector2 Position, FVector2 Size, EUIOverlay Kind, bool bInteractive, FUISite Site)
 {
     const FUIColors& Colors = GetStyle().Colors;
     const ImGuiViewport* const Viewport = ImGui::GetMainViewport();
@@ -73,16 +75,18 @@ void SUI::BeginOverlay(FStringView Id, FVector2 Position, FVector2 Size, EUIOver
         const ImVec2 Max(Min.x + ImGui::GetWindowWidth(), Min.y + ImGui::GetWindowHeight());
         ImGui::GetWindowDrawList()->AddRectFilled(ImVec2(Min.x, Max.y - Scaled(2.0f)), Max, FUIImGui::ToU32(Colors.Accent));
     }
+    BeginRecordedWindow("Overlay", Id, "Chrome, Raised, PopupLine, Accent", Site);
     ImGui::PushItemWidth(FUIImGui::FillWidth);
 }
 
 void SUI::EndOverlay()
 {
     ImGui::PopItemWidth();
+    EndRecordedContainer();
     ImGui::End();
 }
 
-void SUI::BeginFullWindow(FStringView Id, EUISurface Surface)
+void SUI::BeginFullWindow(FStringView Id, EUISurface Surface, FUISite Site)
 {
     const ImGuiViewport* const Viewport = ImGui::GetMainViewport();
     ImGui::SetNextWindowPos(Viewport->WorkPos);
@@ -97,16 +101,18 @@ void SUI::BeginFullWindow(FStringView Id, EUISurface Surface)
     ImGui::Begin(Name.GetCStr(), nullptr, Flags);
     ImGui::PopStyleColor();
     ImGui::PopStyleVar(2);
+    BeginRecordedWindow("Window", Id, "Base, Chrome", Site);
     ImGui::PushItemWidth(FUIImGui::FillWidth);
 }
 
 void SUI::EndFullWindow()
 {
     ImGui::PopItemWidth();
+    EndRecordedContainer();
     ImGui::End();
 }
 
-void SUI::BeginPanel(FStringView Id, FVector2 Size, EUISurface Surface, bool bBorder)
+void SUI::BeginPanel(FStringView Id, FVector2 Size, EUISurface Surface, bool bBorder, FUISite Site)
 {
     const FUIColors& Colors = GetStyle().Colors;
     ImGui::PushStyleColor(ImGuiCol_ChildBg, FUIImGui::ToVec4(FUIStyles::GetSurfaceColor(GetStyle(), Surface)));
@@ -115,12 +121,14 @@ void SUI::BeginPanel(FStringView Id, FVector2 Size, EUISurface Surface, bool bBo
     ImGui::PushID(FUIImGui::Begin(Id), FUIImGui::End(Id));
     ImGui::BeginChild("##Panel", FUIImGui::ToVec2(Size), Flags);
     ImGui::PopStyleColor(2);
+    BeginRecordedWindow("Panel", Id, "Panel, LineSoft, WindowPadding", Site);
     ImGui::PushItemWidth(FUIImGui::FillWidth);
 }
 
 void SUI::EndPanel()
 {
     ImGui::PopItemWidth();
+    EndRecordedContainer();
     ImGui::EndChild();
     ImGui::PopID();
 }

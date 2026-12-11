@@ -1,0 +1,67 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include "UI/Data/FUIWidgetRecord.h"
+
+// Records the widgets of each frame for the UI inspector: their kind, box, state, style
+// tokens and the line that drew them, nested in the windows and containers that hold them.
+// It records only while started, so widgets cost one check while no inspector looks. Kinds
+// and tokens are text literals, kept by view
+//
+//     Recorder.Start();
+//     // ... a frame later
+//     for (const FUIWidgetRecord& Widget : Recorder.GetLastFrame()) { ... }
+class MUIWidgetRecorder final
+{
+public: // Functions
+    /** Records from the next frame on */
+    void Start();
+
+    /** Stops recording and forgets the frames */
+    void Stop();
+
+    /** True while recording */
+    [[nodiscard]] bool IsRecording() const { return bRecording; }
+
+    /** Ends the frame recorded so far, which GetLastFrame then gives, and starts the next one */
+    void BeginFrame();
+
+    /** Adds the widget drawn last. A widget built from another one, with the same box, takes its place */
+    void AddLastWidget(FStringView Kind, FStringView Id, FStringView Tokens, FUISite Site);
+
+    /** Starts a container with the screen box Min to Max that holds the widgets drawn until EndContainer. A box with no size grows to hold its widgets */
+    void BeginContainer(FStringView Kind, FStringView Id, FStringView Tokens, FUISite Site, FVector2 Min, FVector2 Max);
+
+    /** Ends BeginContainer */
+    void EndContainer();
+
+    /** The widgets of the last whole frame, each after the container that holds it */
+    [[nodiscard]] TArrayView<const FUIWidgetRecord> GetLastFrame() const { return LastFrame; }
+
+private:
+    /** A container open now */
+    struct FOpenContainer
+    {
+        /** Its index in Frame */
+        int32 Index = 0;
+
+        /** True when its box was given, so its widgets never grow it */
+        bool bFixedBox = false;
+    };
+
+    /** Grows the boxes of the open containers to hold Min and Max */
+    void GrowContainers(FVector2 Min, FVector2 Max);
+
+private: // Variables
+    /** True while recording */
+    bool bRecording = false;
+
+    /** The widgets of the frame being drawn */
+    TArray<FUIWidgetRecord> Frame;
+
+    /** The widgets of the last whole frame */
+    TArray<FUIWidgetRecord> LastFrame;
+
+    /** The containers open now, innermost last */
+    TArray<FOpenContainer> OpenContainers;
+};

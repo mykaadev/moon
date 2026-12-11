@@ -151,6 +151,17 @@ if (Canvas.WasClicked())
 
 Positions start at the top left of the area. `SUI::Scaled` makes a size follow the UI scale of the user.
 
+### Find the code that drew a widget
+
+The UI inspector records each widget that is drawn: its kind, its box, its state, the style tokens that it reads, and the file and line that drew it. It records only while it is open.
+
+1. In the console, type `ui.inspect` to open it.
+2. Type `ui.inspect --at=120,48` to name the widget at that point and the windows and containers that hold it.
+3. Add `--file=Widget.txt` to write each of them with its box, state, style tokens and line of code.
+4. Type `ui.inspect` again to close it.
+
+The command is not in Shipping builds.
+
 ### Add a panel to the editor itself
 
 A panel that belongs to the editor, and not to a game, derives from `SEditorPanel`.
@@ -182,6 +193,7 @@ Use the panels in `Engine/Source/Programs/Editor` as examples. See [Editor](Edit
 | `Create` | none | A function that runs once, before the first `Draw` |
 | `Draw` | necessary | The function that draws the panel |
 | `TabMenu` | none | A function that adds items to the menu of the tab |
+| `Site` | the line that made it | The file and line that the UI inspector shows for the panel |
 
 ### Widgets
 
@@ -201,6 +213,8 @@ All of these are functions of `SUI`.
 | A message | `Tooltip`, `Notify`, `OpenConfirm` |
 
 Each `Begin` function has an `End` function. Call `End` only if `Begin` returned true. `BeginRegion` is different: always call `EndRegion`.
+
+The last parameter of most widgets is `Site`, the line of code that draws the widget, for the UI inspector. Leave it out: it fills itself in.
 
 ### Settings
 
@@ -226,6 +240,7 @@ Each `Begin` function has an `End` function. Call `End` only if `Begin` returned
 | `SUICanvas` | Draws shapes and reads the mouse |
 | `MUIPanelRegistry` | Holds all panels |
 | `MUIContext` | Owns the UI and its layouts |
+| `MUIWidgetRecorder` | Records the widgets of each frame for the UI inspector |
 | `SDeveloperTools` | Shows the panels on top of a game |
 | `SEditorPanel` | The base of a panel of the editor |
 

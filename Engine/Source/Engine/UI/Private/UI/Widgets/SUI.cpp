@@ -8,25 +8,28 @@
 
 #include <imgui_internal.h>
 
-void SUI::Text(FStringView Text, EUITone Tone)
+void SUI::Text(FStringView Text, EUITone Tone, FUISite Site)
 {
+    const SUIRecordScope Record("Text", Text, "Text, TextSize", Site);
     SUIDraw::ColoredText(Text, FUIStyles::GetToneColor(GetStyle(), Tone));
 }
 
-void SUI::TextWrapped(FStringView Text, EUITone Tone)
+void SUI::TextWrapped(FStringView Text, EUITone Tone, FUISite Site)
 {
+    const SUIRecordScope Record("Text", Text, "Text, TextSize", Site);
     ImGui::PushTextWrapPos(0.0f);
     SUIDraw::ColoredText(Text, FUIStyles::GetToneColor(GetStyle(), Tone));
     ImGui::PopTextWrapPos();
 }
 
-void SUI::TextMono(FStringView Text, EUITone Tone)
+void SUI::TextMono(FStringView Text, EUITone Tone, FUISite Site)
 {
-    TextInFont(Text, EUIFont::Mono, Tone);
+    TextInFont(Text, EUIFont::Mono, Tone, Site);
 }
 
-void SUI::TextInFont(FStringView Text, EUIFont Font, EUITone Tone)
+void SUI::TextInFont(FStringView Text, EUIFont Font, EUITone Tone, FUISite Site)
 {
+    const SUIRecordScope Record("Text", Text, "Text, TextSize", Site);
     // On a line aligned to fields, text in another size keeps the line's middle; the next item on the line keeps the line's own
     const float LineFontSize = ImGui::GetFontSize();
     const SUIFontScope Scope(Font);
@@ -43,21 +46,23 @@ void SUI::TextInFont(FStringView Text, EUIFont Font, EUITone Tone)
     }
 }
 
-void SUI::Title(FStringView Text)
+void SUI::Title(FStringView Text, FUISite Site)
 {
+    const SUIRecordScope Record("Title", Text, "Text, TitleSize", Site);
     TextInFont(Text, EUIFont::Title);
 }
 
-void SUI::Heading(FStringView Text)
+void SUI::Heading(FStringView Text, FUISite Site)
 {
+    const SUIRecordScope Record("Heading", Text, "Text, TextSize", Site);
     TextInFont(Text, EUIFont::Strong);
 }
 
-void SUI::TextClipped(FStringView Text, float Width, EUITone Tone)
+void SUI::TextClipped(FStringView Text, float Width, EUITone Tone, FUISite Site)
 {
     if (ImGui::CalcTextSize(FUIImGui::Begin(Text), FUIImGui::End(Text)).x <= Width)
     {
-        SUI::Text(Text, Tone);
+        SUI::Text(Text, Tone, Site);
         return;
     }
 
@@ -78,12 +83,13 @@ void SUI::TextClipped(FStringView Text, float Width, EUITone Tone)
             break;
         }
     }
-    SUI::Text(FString::Format("{}{}", Text.Left(Length), Ellipsis), Tone);
+    SUI::Text(FString::Format("{}{}", Text.Left(Length), Ellipsis), Tone, Site);
     SUI::Tooltip(Text);
 }
 
-void SUI::SectionLabel(FStringView Text)
+void SUI::SectionLabel(FStringView Text, FUISite Site)
 {
+    const SUIRecordScope Record("SectionLabel", Text, "TextFaint, SectionSize", Site);
     TextInFont(FString(Text).ToUpper(), EUIFont::Section, EUITone::Faint);
 }
 
@@ -118,8 +124,9 @@ void SUI::Message(EUITone Tone, FStringView Text)
     ImGui::PopTextWrapPos();
 }
 
-void SUI::Badge(FStringView Text, EUITone Tone)
+void SUI::Badge(FStringView Text, EUITone Tone, FUISite Site)
 {
+    const SUIRecordScope Record("Badge", Text, "ChipNeutral, ChipNeutralText, SmallSize", Site);
     // A status pill: the designed fill and text of its tone, fully rounded
     SUIDraw::Chip(Text, FUIStyles::GetChipColors(GetStyle(), Tone), 0.5f);
 }
@@ -260,4 +267,45 @@ SUIDisabledScope::SUIDisabledScope(bool bDisabled)
 SUIDisabledScope::~SUIDisabledScope()
 {
     SUI::EndDisabled();
+}
+
+SUIRecordScope::~SUIRecordScope()
+{
+    if (MUIWidgetRecorder* const Recorder = SUI::FindRecorder())
+    {
+        Recorder->AddLastWidget(Kind, Id, Tokens, Site);
+    }
+}
+
+MUIWidgetRecorder* SUI::FindRecorder()
+{
+    if (ImGui::GetCurrentContext() == nullptr || ImGui::GetIO().UserData == nullptr)
+    {
+        return nullptr;
+    }
+    MUIWidgetRecorder& Recorder = MUIContext::Get().GetRecorder();
+    return Recorder.IsRecording() ? &Recorder : nullptr;
+}
+
+void SUI::BeginRecordedContainer(FStringView Kind, FStringView Id, FStringView Tokens, FUISite Site, FVector2 Min, FVector2 Max)
+{
+    if (MUIWidgetRecorder* const Recorder = FindRecorder())
+    {
+        Recorder->BeginContainer(Kind, Id, Tokens, Site, Min, Max);
+    }
+}
+
+void SUI::BeginRecordedWindow(FStringView Kind, FStringView Id, FStringView Tokens, FUISite Site)
+{
+    const ImVec2 Position = ImGui::GetWindowPos();
+    const ImVec2 Size = ImGui::GetWindowSize();
+    BeginRecordedContainer(Kind, Id, Tokens, Site, FUIImGui::FromVec2(Position), FVector2{Position.x + Size.x, Position.y + Size.y});
+}
+
+void SUI::EndRecordedContainer()
+{
+    if (MUIWidgetRecorder* const Recorder = FindRecorder())
+    {
+        Recorder->EndContainer();
+    }
 }
