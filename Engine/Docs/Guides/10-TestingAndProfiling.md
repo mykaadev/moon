@@ -1,73 +1,80 @@
 # 10. Testing and Profiling
 
-**Guide 10 of 13** · Previous: [9. Reading Input](09-ReadingInput.md) · Next: [11. Adding a Test Bench Scene](11-AddingATestBenchScene.md)
+**Guide 10 of 13** · Previous: [Showing a Score](09-ShowingAScore.md) · Next: [Sharing a Game](11-SharingAGame.md)
 
-You will test a game rule without a window, run the tests, and find a slow frame with Insights.
+In this guide, you check two things about your game: that the code is correct, and that the game is fast.
 
-You need: a project with a behavior or a rule to check (guide 6).
+## Before you start
 
-## 1. Test a rule
+- Finish the game from [guide 9](09-ShowingAScore.md).
 
-A test loads your content into a world of its own and steps it, 60 steps for each second. Moon Miner checks that the ship loses oxygen outside the base:
+## 1. Write a test
+
+A **test** is a small piece of code that runs your code and checks the result. This one checks that `MSpin` turns an entity by 90 degrees in one second.
+
+1. Make a folder called `Tests` in `Source/CoinPilot`.
+2. Make a file called `SpinTests.cpp` in it:
 
 ```cpp
-TEST_CASE("Oxygen drops by 2.5 each second outside the base")
-{
-    FTestRun Test;
-    MMiningRun& Run = *Test.Run;
-    REQUIRE(Run.Reset(1).IsOk());
-    LeaveBaseAndStop(Test);
+#include "Behaviors/MSpin.h"
+#include "World/MWorld.h"
 
-    const float Before = Run.GetOxygen();
-    StepFor(Test, FShipControls(), 2.0f);
-    CHECK(Before - Run.GetOxygen() == doctest::Approx(5.0f).epsilon(0.01));
+#include <doctest/doctest.h>
+
+TEST_CASE("Spin turns its entity")
+{
+    TUniquePtr<MWorld> World = MWorld::Create();
+    MEntity Coin = World->CreateEntity("Coin");
+    Coin.Add<FTransformComponent>({});
+    Coin.AddBehavior<MSpin>().Speed = 90.0f;
+
+    World->Update(1.0f);
+
+    const FRotator Turned = Coin.Get<FTransformComponent>().Local.Rotation.ToRotator();
+    CHECK(Turned.Yaw == doctest::Approx(90.0f));
 }
 ```
 
-`FTestRun` is a small class at the top of the file: it registers the game's types, loads the Moon scene into a new world with `FScene::Load`, and adds the run to it. `StepFor` calls `World->FixedUpdate(1.0f / 60.0f)` once for each step. There is no window, no sound and no input, so the test gives the same result every time.
+The test makes a world without a window, puts one coin in it and lets one second go by. *Yaw* is the angle around the Z axis.
 
-- `CHECK` notes a failure and goes on; `REQUIRE` stops the test.
-- Put tests in your module's `Tests/` folder. They see its `Public/` headers.
+## 2. Run the test
 
-## 2. Run the tests
-
-```sh
-Engine/Build.sh Debug --project Projects/MyGame --test
-```
-
-It builds, then runs every test program and prints each failure with its file and line. To run one test while you work on it:
+1. Close the Editor.
+2. Run this command in the `moon` folder:
 
 ```sh
-Projects/MyGame/Binaries/Debug/MyGameTests -tc="Oxygen*"
+Engine/Build.sh --project Projects/CoinPilot --test
 ```
 
-## 3. Find a slow frame
+The command builds the project, then runs your test and some tests of its own. The last lines tell you how many tests passed.
 
-Insights records every frame of Debug and Development builds. Open it with **Window → Debug → Insights** in the editor, or press **F1** in the game and choose **Window → Insights**.
+3. Change `90.0f` in the `CHECK` line to `80.0f`, and run it again. The test fails and shows the two numbers.
+4. Change the number back.
 
-![Insights with a zone selected: frame graph, timeline, timers, and the zone's details](Images/Guide-Insights.png)
+## 3. Find slow frames
 
-1. **Frames** draws a bar for each frame: green under 8.3 ms, orange over budget, red for a hitch over 16.7 ms. **Stop Recording** holds the frames still to look at them; **Record** takes new ones again.
-2. Click a bar, or press **Next Hitch** to jump to the next red one. The timeline shows that frame's zones, in the order a frame runs them ([World](../Technical/World.md#a-frame)).
-3. Click a zone. **Details** shows how long it took, its children, and a hint when there is one.
-4. **Timers** adds the zones up, for this frame or the last 40. Click a timer to pick out its zones in the timeline.
+A game draws a picture, called a **frame**, many times each second. For 60 frames each second, a frame has 16.7 milliseconds. **Insights** is the tool that shows where this time goes.
 
-Zoom the timeline with **−** and **+**, or Ctrl and the mouse wheel; **Fit Frame** shows the whole frame. The `GPU.` zones are the renderer's steps, in the order [Inside the Renderer](../Technical/Renderer.md#a-frame) draws them. To see why a step is slow, switch a view with the console's `show`: `show complexity` for overdraw, `show draws` for draw counts, `show lod` for levels of detail; [Inside the Views](../Technical/Views.md#every-mode) lists them all.
+1. Open CoinPilot in the Editor.
+2. Press `Alt P`.
+3. Select **Window > Debug > Insights**.
+4. Click **Record**.
+5. Wait some seconds, then click **Stop Recording**.
 
-Time your own code with a zone:
+![Insights, with a row of bars for the frames and a list of timers below it](Images/Guide-Insights.png)
 
-```cpp
-ENGINE_TRACE_SCOPE("MyGame.SpawnWave");
-```
+6. Click the tallest bar. Each bar is one frame, and a tall bar is a slow frame.
+7. Read the **Timers** list. It shows the parts of that frame and the time of each one.
 
-Each thread has its own track. Loading and terrain building run on worker threads, so their zones show there ([the job system](../Technical/Jobs.md)).
+> [!TIP]
+> Ignore `Present` when you look for a problem. Usually it is only the game's wait for the screen.
 
-## 4. Save and compare
+CoinPilot is so small that all its frames are fast. In a larger game, this is how you find the slow part.
 
-To compare two versions of your code, run `MyGame -Benchmark` with each and compare the reports; [Profiling](../Technical/Profiling.md#benchmarks) explains them.
+## Result
 
-The save button writes the frames to an `.mtrace` file in the traces folder. [How it records](../Technical/Profiling.md#how-it-records) explains what a zone costs and why GPU zones arrive two frames late. The standalone viewer, `Engine/Binaries/Debug/Insights`, lists those files under **Sessions**. While it is open, every running game or editor also shows there as a live session, so you can watch a game from outside it.
+You have a test that protects your code, and you know where to look when a game is slow. [Profiling](../Technical/Profiling.md) explains Insights in full.
 
 ## Next
 
-You have finished the guides. [The index](../README.md) lists every reference page by topic. [Profiling](../Technical/Profiling.md) explains channels, counters and the trace format.
+[Guide 11: Sharing a Game](11-SharingAGame.md)

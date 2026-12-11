@@ -1,0 +1,95 @@
+# 12. Automating the Editor
+
+**Guide 12 of 13** · Previous: [Sharing a Game](11-SharingAGame.md) · Next: [Learning Selene](13-LearningSelene.md)
+
+In this guide, you change a scene without the mouse. This is useful when you must do the same job many times.
+
+Almost everything in the Editor is a **command**. A click on **Save All** runs the command `file.saveAll`, for example. You can run the same commands from a terminal or from a file.
+
+## Before you start
+
+- Use the project from [guide 8](08-MakingAPrefab.md) or later. The examples need its coin prefab.
+- Save the scene and close the Editor.
+- Build the project, to get its command-line tool:
+
+```sh
+Engine/Build.sh --project Projects/CoinPilot
+```
+
+## 1. Run one command
+
+Your project has a program called `CoinPilotCLI`. It opens the startup scene without a window, runs your commands, and stops.
+
+1. Give it a shorter name in this terminal:
+
+```sh
+CLI=Projects/CoinPilot/Binaries/Development/CoinPilotCLI
+```
+
+2. List the entities of the scene:
+
+```sh
+$CLI "entity.list"
+```
+
+3. See all the commands, then the help of one:
+
+```sh
+$CLI "help"
+$CLI "help prefab.place"
+```
+
+## 2. Change the scene
+
+Each text in quotes is one command. Add `-Save` to keep the changes.
+
+1. Add two coins:
+
+```sh
+$CLI "prefab.place Coin --location=[300, 200, 0]" "prefab.place Coin --location=[300, -200, 0]" -Save
+```
+
+2. Open the project in the Editor. The two coins are in the scene.
+3. Close the Editor.
+
+With a loop, you can add a whole row:
+
+```sh
+for Y in -300 -150 0 150 300; do
+    $CLI "prefab.place Coin --location=[-400, $Y, 0]" -Save
+done
+```
+
+## 3. Run a file in the Editor
+
+The command-line tool draws nothing. To take a picture or to check a menu, run the Editor itself with a file of commands.
+
+1. Make a file called `Check.commands` in the `moon` folder:
+
+```
+scene.open Field
+script.expect Ship
+script.wait --frames=10
+capture.screenshot --file=Field.png
+```
+
+2. Run it in the Editor, without a window:
+
+```sh
+SDL_VIDEO_DRIVER=offscreen Projects/CoinPilot/Binaries/Development/CoinPilotEditor -RunFile=Check.commands -RunReport=Report.json
+```
+
+The Editor runs one line after the other, then it closes. `script.expect Ship` fails when the scene has no entity called *Ship*. `Report.json` has the result of each line.
+
+The program's exit code is 1 when a line fails. So a script can stop when something is wrong.
+
+> [!TIP]
+> To learn the name of a command, press `Ctrl K` in the Editor and search for it.
+
+## Result
+
+You can change and check scenes from a script. [Command line](../Technical/CommandLine.md) lists all the options.
+
+## Next
+
+[Guide 13: Learning Selene](13-LearningSelene.md)

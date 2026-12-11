@@ -1,84 +1,97 @@
 # 7. Making Things Collide
 
-**Guide 7 of 13** · Previous: [6. Your First Behavior](06-YourFirstBehavior.md) · Next: [8. Making a Prefab](08-MakingAPrefab.md)
+**Guide 7 of 13** · Previous: [Reading Input](06-ReadingInput.md) · Next: [Making a Prefab](08-MakingAPrefab.md)
 
-You will give a ship and a wall bodies so they bump, add gravity, and make a pickup that a behavior removes when the ship touches it.
+In this guide, the ship collects the coin when they touch.
 
-You need: a scene with a ship picture and a rock picture in it (guide 5).
+For this, both need a **collider**, the shape that the physics uses. The coin's collider will be a **sensor**. A sensor notices a touch, but it does not push anything away.
 
-## 1. Give the ship a body
+## Before you start
 
-Select the ship. In Details, press **Add → Body 2D**, then **Add → Collider 2D**.
+- Make the ship fly, as in [guide 6](06-ReadingInput.md).
 
-![A rock's Body 2D and Collider 2D in Details, its circle drawn in the view](Images/Guide-Collide.png)
+## 1. Count the coins
 
-- **Body 2D** makes it move. **Type** says how: `Dynamic` bounces off what it touches, `Kinematic` moves only at its velocity and pushes others, `Static` never moves.
-- **Collider 2D** is the shape it touches with: a circle or a box. Set **Radius** to about half the picture.
+The ship must remember how many coins it has.
 
-To see the shapes, open the view's **Show** menu and tick **Physics → Moving Bodies** and **Static Colliders**.
+1. Open `MShip.h`.
+2. Add this variable below `Speed`:
 
-## 2. Add a wall
+```cpp
+/** How many coins it has */
+MPROPERTY(VisibleAnywhere)
+int32 Coins = 0;
+```
 
-Put the rock to the right of the ship, and add only a **Collider 2D** to it. Without a body, a collider is a wall that never moves.
+`VisibleAnywhere` shows the number in Details, but nobody can change it there.
 
-Set the ship's **Body 2D → Velocity** to `200, 0` and press **Play**: the ship flies right and stops at the rock. Set the ship's **Collider 2D → Restitution** to `0.8` to make it bounce.
+## 2. Write the coin's behavior
 
-## 3. Turn on gravity
-
-Gravity belongs to the scene. Open **World Settings → Physics 2D** and set **Gravity**:
-
-| Scene | Gravity |
-| --- | --- |
-| Top-down, the default | `0, 0` |
-| Side view: **World Settings → Plane** set to `Side` | `0, -980` |
-
-A body's **Gravity Scale** says how strongly it is pulled: `0` floats.
-
-The physics steps at a fixed rate, apart from the frames, and takes from the world only what changed since its last step: [Inside the physics](../Technical/Physics2D.md#inside-the-physics) shows the flow. A 3D body works the same way, with more to it: [3D](../Technical/Physics3D.md#inside-the-physics).
-
-## 4. React to a touch
-
-Make the rock a pickup: tick its collider's **Sensor**. A sensor stops nothing; it only notices what goes into it. Then add this behavior to it:
+1. Make `MCoin.h` in the `Behaviors` folder:
 
 ```cpp
 #pragma once
 
-#include "CoreMinimal.h"
+#include "Behaviors/MShip.h"
 #include "Physics2D/Components/Physics2DComponents.h"
 #include "World/MBehavior.h"
-#include "World/MWorld.h"
 
-// A pickup that disappears when a body goes into it
-class MPickup final : public MBehavior
+// A coin that the ship collects when they touch
+class MCoin final : public MBehavior
 {
 public: // Functions
-    /** Listens for bodies going into the pickup */
     void OnSetup() override
     {
-        GetEntity().FindOrAdd<FBody2DEvents>().OnTouchBegin.Add(this, &MPickup::OnTouchBegin);
+        GetEntity().FindOrAdd<FBody2DEvents>().OnTouchBegin.Add(this, &MCoin::OnTouchBegin);
     }
 
-private:
-    /** Takes the pickup away */
     void OnTouchBegin(const FTouch2D& Touch)
     {
-        Taker = Touch.Other;
-        GetWorld().DestroyEntity(GetEntity());
+        if (MShip* Ship = Touch.Other.FindBehavior<MShip>())
+        {
+            ++Ship->Coins;
+            GetEntity().Destroy();
+        }
     }
-
-    /** The entity that took it */
-    MEntity Taker;
 };
 ```
 
-- `OnTouchBegin` fires right after the physics step in which the touch began. `OnTouchEnd` fires when it ends.
-- `FTouch2D` holds the other entity, the point and the direction of the touch.
-- You never unbind: a removed behavior's bindings go on their own, and a switched-off behavior hears nothing.
+`OnSetup` runs one time. It asks the physics to call `OnTouchBegin` when something touches the coin. `Touch.Other` is the entity that touched it. If that entity is a ship, the ship gets one coin and the coin disappears.
 
-Register it as in guide 6, rebuild, and fly the ship into the rock.
+2. Register `MCoin` in `MCoinPilotModule.cpp`.
+3. Save the scene, then press `Ctrl Alt R`.
 
-Moon Miner's debris does the same: `MDebris` hits the ship from `OnTouchBegin` and stops when `OnTouchEnd` says the ship left.
+## 3. Add the colliders
+
+1. Select *Ship*.
+2. Add a **Collider 2D** component.
+3. Set its **Radius** to `45`.
+4. Select *Coin*.
+5. Add a **Collider 2D** component.
+6. Set its **Radius** to `32`.
+7. Switch on **Sensor**.
+8. Add the **Coin** behavior.
+9. Save the scene.
+
+Sometimes it helps to see the shapes. Here is a rock from *MoonMiner*, with a circle for its collider:
+
+![A round rock with a thin circle around it, next to the values of its collider](Images/Guide-Collide.png)
+
+## 4. Play
+
+1. Press `Alt P`.
+2. Click *Ship* in the Outliner, and look at **Coins** in Details.
+3. Click the Viewport, then fly into the coin.
+
+The coin disappears, and **Coins** changes to 1.
+
+> [!NOTE]
+> Does nothing happen? Make sure that the coin has all three parts: a collider, **Sensor** switched on, and the **Coin** behavior.
+
+## Result
+
+The game has a goal: collect the coin. [Physics 2D](../Technical/Physics2D.md) tells you about walls, gravity and other shapes.
 
 ## Next
 
-[Physics 2D](../Technical/Physics2D.md) has every setting. [8. Making a Prefab](08-MakingAPrefab.md) turns the rock into a reusable prefab.
+[Guide 8: Making a Prefab](08-MakingAPrefab.md)

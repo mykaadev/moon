@@ -1,92 +1,190 @@
-# Physics 2D
+# 2D Physics
 
-The 2D physics moves bodies, makes them bounce off each other, and tells your behaviors when things touch. An entity takes part with two components: a **Body 2D** says how it moves, a **Collider 2D** gives it a shape. Every game world has the physics already; it runs each fixed step, in the `Physics` tick group, with [Box2D](https://box2d.org).
+The 2D physics moves the entities of a flat game and finds what they hit. You add two components to an entity: one to make it move, and one to give it a shape. Your code then sets its velocity and reacts when it touches something.
 
-![Moon Miner with show colliders, bodies and velocities: a circle around each body, a line for the ship's velocity](Images/Reference-Physics2D.png)
+![Moon Miner with its colliders drawn as blue circles](Images/Reference-Physics2D.png)
 
-## A body
+## Concepts
 
-```cpp
-FBody2DComponent& Body = Ship.Add<FBody2DComponent>();     // Dynamic by default
-FCollider2DComponent& Shape = Ship.Add<FCollider2DComponent>();
-Shape.Radius = 45.0f;                                        // a circle, in centimeters
-Shape.Restitution = 0.4f;                                    // keeps 40% of its speed in a bounce
-```
-
-| Body type | Moves | Pushed by others |
-| --- | --- | --- |
-| `Static` | never: walls, the ground | no |
-| `Kinematic` | at its velocity: moving platforms, drifting rocks | no, but it pushes dynamic bodies |
-| `Dynamic` | at its velocity, and bounces: the player, crates | yes |
-
-A Collider 2D without a Body 2D is a static body of its own, such as a wall. A collider is a `Circle` (`Radius`) or a `Box` (`Size`), moved off the entity's center with `Offset`. `Density`, `Friction` and `Restitution` set how heavy, grippy and bouncy it is.
-
-## Steering
-
-Set the velocity to steer a body; set the entity's transform to move it there at once. The physics reads both before its step and writes the new place and velocity back after it.
-
-```cpp
-void MShipController::OnFixedUpdate(float FixedDeltaTime)
-{
-    FBody2DComponent& Body = GetEntity().Edit<FBody2DComponent>();
-    Body.AngularVelocity = Turn * TurnRate;                 // degrees per second
-    Body.Velocity += Forward * (Thrust * FixedDeltaTime);   // centimeters per second
-}
-```
-
-Steer in `PrePhysics`, the default group, and read the results in `PostPhysics`. `LinearDamping` and `AngularDamping` slow a body on its own, `bFixedRotation` stops bumps from turning it, and `bBullet` keeps a small, fast body from passing through thin walls.
-
-## Touches
-
-A behavior hears its entity's touches through `FBody2DEvents`. Bind in `OnSetup`:
-
-```cpp
-void MDebris::OnSetup()
-{
-    FBody2DEvents& Events = GetEntity().FindOrAdd<FBody2DEvents>();
-    Events.OnTouchBegin.Add(this, &MDebris::OnTouchBegin);   // const FTouch2D&: Other, Point, Normal
-    Events.OnTouchEnd.Add(this, &MDebris::OnTouchEnd);       // MEntity Other
-}
-```
-
-The events fire right after the physics step. A destroyed entity gives no `OnTouchEnd`, a switched-off behavior hears nothing, and a binding goes away on its own with its behavior.
-
-A **sensor** (`bSensor` on the collider) touches nothing; it only notices bodies inside it: a pickup, a trigger zone, a base you fly into. Its touches fire the same events.
-
-To ask instead of listening, use the physics subsystem: `IsTouching(A, B)`, `GetTouching(Entity)`, or `GetContacts()` for the pairs that began to touch in the last step.
-
-## Units and the plane
-
-| Measure | Unit |
+| Term | Meaning |
 | --- | --- |
-| places, sizes, radii | centimeters |
-| velocity | centimeters per second, on the 2D plane: x right, y up |
-| turning | degrees per second, counterclockwise |
-| gravity | centimeters per second squared |
+| Body | The **Body 2D** component. It gives an entity a velocity |
+| Collider | The **Collider 2D** component. It gives an entity a shape that touches other shapes |
+| Sensor | A collider that stops nothing. It only finds the bodies that are inside it |
+| Touch event | A call to your code when two colliders start or stop their contact |
 
-Bodies lie on the scene's plane, top-down or side ([Rendering](Rendering.md#cameras)). Gravity is set per scene in the World Settings, under **Physics 2D** (Details with nothing selected): zero for a top-down game, about `(0, -980)` for a side view. `GravityScale` on a body changes how strongly it pulls that body. A body under a parent entity simulates in world space, and its local transform is written back relative to the parent.
+An entity with only a collider is an object that does not move, such as a wall. An entity with only a body moves, but goes through everything.
 
-The same history always gives the same result, so replays and tests repeat exactly.
+## Make a ball that falls and bounces
 
-## Inside the physics
+### 1. Make the scene a side view
 
-The subsystem `MPhysics2D` keeps a Box2D world and works as the [3D physics](Physics3D.md#sync-from-change-lists) does: each step takes only the entities on its change list.
+A new scene is a view from above, with no gravity. For a side view, change two settings:
 
+1. In the editor, click an empty place in the viewport. **Details** then shows the **World Settings**.
+2. Set **Plane** to `Side`.
+3. Under **Physics 2D**, set **Gravity** to `(0, -980)`.
+
+### 2. Add the ground and the ball
+
+1. Make an entity for the ground and add a **Collider 2D** component.
+2. Set **Shape** to `Box` and **Size** to `(2000, 100)`.
+3. Make an entity for the ball, above the ground.
+4. Add a **Body 2D** component and a **Collider 2D** component.
+5. In the collider of the ball, set **Restitution** to `0.8`.
+
+Click **Play**. The ball falls and bounces. Restitution is the part of the speed that remains after a bounce.
+
+You can make the same entities in code:
+
+```cpp
+const MEntity Ball = World.CreateEntity("Ball");
+Ball.Add<FTransformComponent>();
+Ball.Add<FBody2DComponent>();
+Ball.Add<FCollider2DComponent>({.Radius = 50.0f, .Restitution = 0.8f});
 ```
-Take     TakeChanges ─▶ only the entities whose Transform, Body 2D or Collider 2D changed
-Step     Box2D, 4 sub-steps, its tasks on the job system
-Write    every body that is not static ─▶ Edit its transform and velocities, only when different
-Events   began and ended touches ─▶ OnTouchBegin, OnTouchEnd
+
+## Common tasks
+
+### Move a body
+
+Set its velocity, in centimeters per second. X is right and Y is up.
+
+```cpp
+FBody2DComponent& Body = GetEntity().Edit<FBody2DComponent>();
+Body.Velocity = {600.0f, 0.0f};
 ```
 
-Only these differ: a new setting or collider makes the body again, so it wakes and forgets its touches; a new scene plane makes every body again; a switched off entity loses its body and gets a new one when switched on; and the write-back looks at every body that is not static, at rest or not. What this buys, measured, is on [Performance](Performance.md).
+To push a body, such as with an engine, add to the velocity in each fixed step:
 
-Insights counts the entities taken as `Physics2D.Taken` (0 for a world at rest) and times the step's parts as `Physics2D.Take`, `Physics2D.Step` and `Physics2D.Write`.
+```cpp
+void MShip::OnFixedUpdate(float FixedDeltaTime)
+{
+    GetEntity().Edit<FBody2DComponent>().Velocity += Direction * Acceleration * FixedDeltaTime;
+}
+```
 
-## Seeing it
+To put a body in a different place immediately, change the location in its transform.
 
-Run `show colliders` in the console, or pick from the viewport's **Show** menu in the editor. The categories are `colliders`, `bodies`, `triggers`, `contacts` and `velocities`; `show all` turns them all on. Insights counts the bodies that are awake after each step as `Physics2D.AwakeBodies`; a body at rest falls asleep and costs nothing until something wakes it.
+### Know when two things touch
 
-## Next
+Bind a function of your behavior to the touch event. Do this in `OnSetup`:
 
-[Guide 7](../Guides/07-MakingThingsCollide.md) gives entities bodies and makes them react to touches.
+```cpp
+void MShip::OnSetup()
+{
+    GetEntity().FindOrAdd<FBody2DEvents>().OnTouchBegin.Add(this, &MShip::OnTouchBegin);
+}
+
+void MShip::OnTouchBegin(const FTouch2D& Touch)
+{
+    FLog::Info(LogShip, "Hit {}.", Touch.Other.GetName());
+}
+```
+
+`Touch` contains the other entity, the point of contact, and the direction to the other entity. `OnTouchEnd` runs when the contact stops. Its function takes one `MEntity`, the other entity.
+
+### Make a trigger
+
+A trigger is an area that reacts when something goes into it, such as a coin or a finish line.
+
+1. Add a **Collider 2D** to the entity and set **Sensor** to on.
+2. Bind a function to `OnTouchBegin`, as above.
+
+```cpp
+void MCoin::OnTouchBegin(const FTouch2D& Touch)
+{
+    GetEntity().Destroy();
+}
+```
+
+### Find what is in contact now
+
+```cpp
+const MPhysics2D* const Physics = GetWorld().GetSubsystem<MPhysics2D>();
+if (Physics != nullptr)
+{
+    for (const MEntity Other : Physics->GetTouching(GetEntity()))
+    {
+        // ...
+    }
+}
+```
+
+`IsTouching(A, B)` answers for two entities. `GetContacts` returns each pair that started contact in the last step.
+
+`GetSubsystem` returns null until the world has its first body or collider.
+
+### Make a moving platform
+
+Set the **Type** of the body to `Kinematic` and set a velocity. A kinematic body pushes dynamic bodies, and nothing pushes it back.
+
+### Stop a bullet from going through a wall
+
+Set **Bullet** to on in the body of the small, fast object. This costs more time, so use it only where necessary.
+
+## Reference
+
+### Body 2D
+
+| Property | Default | Meaning |
+| --- | --- | --- |
+| `Type` | `Dynamic` | `Static` does not move. `Kinematic` moves and is not pushed. `Dynamic` moves, falls and bounces |
+| `Velocity` | `(0, 0)` | Speed, in centimeters per second |
+| `AngularVelocity` | `0` | Turn speed, in degrees per second, counterclockwise |
+| `LinearDamping` | `0` | How quickly the body slows down. `0` keeps its speed |
+| `AngularDamping` | `0` | How quickly the turn slows down |
+| `GravityScale` | `1` | The part of the scene gravity that applies |
+| `bFixedRotation` | off | Contacts do not turn the body |
+| `bBullet` | off | The body does not go through thin walls at high speed |
+
+### Collider 2D
+
+| Property | Default | Meaning |
+| --- | --- | --- |
+| `Shape` | `Circle` | `Circle` or `Box` |
+| `Radius` | `50` | The radius of a circle, in centimeters |
+| `Size` | `(100, 100)` | The size of a box, in centimeters. X is along the direction that the entity faces |
+| `Offset` | `(0, 0)` | The center of the shape, measured from the entity |
+| `Density` | `1` | How heavy the shape is for its size |
+| `Friction` | `0.6` | The grip. `0` is ice |
+| `Restitution` | `0` | The bounce, from `0` to `1`. The larger value of the two shapes applies |
+| `bSensor` | off | The collider only finds bodies and stops nothing |
+
+### Scene settings
+
+| Property | Default | Meaning |
+| --- | --- | --- |
+| **Gravity** in **Physics 2D** | `(0, 0)` | The pull on each dynamic body, in centimeters per second squared |
+
+## How it works
+
+The physics uses the Box2D library. It runs one time in each fixed step:
+
+1. It reads each transform, body and collider that your code changed.
+2. It moves all bodies and finds their contacts.
+3. It writes the new transforms and velocities into the entities.
+4. It runs the touch events.
+
+A behavior normally runs before the physics. To read positions after the physics, call `SetTickGroup(ETickGroup::PostPhysics)` in the constructor of your behavior.
+
+## Debug
+
+In the editor, open **Show** in the viewport and turn on **Static Colliders**, **Moving Bodies** or **Triggers**. In a game, open the console and type `show colliders`, `show bodies` or `show triggers`. `show contacts` and `show velocities` also help.
+
+## Limits
+
+- The scale of an entity does not change its collider. Set the size in the collider.
+- An entity has one collider.
+- There are no ray casts in 2D. Use a sensor to find what is near.
+
+## Source
+
+| Type | Responsibility |
+| --- | --- |
+| `MPhysics2D` | Runs the physics of a world and holds its contacts |
+| `FBody2DComponent`, `FCollider2DComponent` | The settings of one entity |
+| `FBody2DEvents` | The touch events of one entity |
+| `FPhysics2DDebug` | Draws the colliders |
+
+The module is in `Engine/Source/Engine/Physics2D`.

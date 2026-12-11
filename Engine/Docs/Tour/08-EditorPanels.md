@@ -2,9 +2,9 @@
 
 <!-- route {"id": "panel", "family": "editor"} -->
 
-*How one panel is made and drawn.*
+*How to make a panel and draw it.*
 
-A panel is a small class that describes itself and draws its content each frame.
+A panel describes itself to a registry, and then draws its content in each frame.
 
 ## [main() of the editor](01-FromSourceToProgram.md#main-of-the-editor)
 
@@ -38,7 +38,7 @@ A panel is a small class that describes itself and draws its content each frame.
 
 <!-- stop {"id": "maketabs", "file": "Engine/Source/Programs/Editor/Private/ProblemsPanel/UI/SProblemsPanel.cpp", "from": "TArray<FUIPanelDesc> SProblemsPanel::MakeTabs()", "to": null, "mark": [".Id =", ".Title", ".DefaultDock", ".Draw"], "checked": "871621bd7fd8"} -->
 
-The Problems panel: an id, a title, an icon, where it docks at first, and the function that draws it. Nothing more is needed for a panel.
+This is the complete description of the Problems panel: an id, a title, an icon, its first position, and a function that draws it.
 
 [`Engine/Source/Programs/Editor/Private/ProblemsPanel/UI/SProblemsPanel.cpp`](../../Source/Programs/Editor/Private/ProblemsPanel/UI/SProblemsPanel.cpp)
 
@@ -46,7 +46,7 @@ The Problems panel: an id, a title, an icon, where it docks at first, and the fu
 
 <!-- stop {"id": "panel-registry", "file": "Engine/Source/Engine/UI/Private/UI/MUIPanelRegistry.cpp", "from": "void MUIPanelRegistry::Register(", "to": null, "mark": ["CheckRegister", "IsSavedIn(SavedOpen)", "Panels.Add"], "checked": "83ed5ff9cfb0"} -->
 
-Holds every panel and whether it is open. A second panel with the same id is a check failure that names both modules. As a panel registers, the registry restores whether it was open in the last session.
+The registry keeps the list of panels. Two panels cannot have the same id. The registry also opens the panels that you had open the last time.
 
 [`Engine/Source/Engine/UI/Private/UI/MUIPanelRegistry.cpp`](../../Source/Engine/UI/Private/UI/MUIPanelRegistry.cpp)
 
@@ -58,7 +58,7 @@ Holds every panel and whether it is open. A second panel with the same id is a c
 
 <!-- stop {"id": "panel-draw", "file": "Engine/Source/Programs/Editor/Private/ProblemsPanel/UI/SProblemsPanel.cpp", "from": "void SProblemsPanel::Draw()", "to": null, "mark": ["FProblems::GetViews", "if (SUI::Button", "FProblems::Select"], "checked": "a4d014e97b9f"} -->
 
-SUI::Button draws a button and returns true in the frame it is pressed. The panel class only draws. What its buttons do lives in a library, FProblems, and every panel is split this way.
+SUI::Button draws a button, and returns true when you click it. The panel only draws, and the library FProblems does the work.
 
 [`Engine/Source/Programs/Editor/Private/ProblemsPanel/UI/SProblemsPanel.cpp`](../../Source/Programs/Editor/Private/ProblemsPanel/UI/SProblemsPanel.cpp)
 
@@ -66,6 +66,6 @@ SUI::Button draws a button and returns true in the frame it is pressed. The pane
 
 <!-- stop {"id": "panel-lists", "file": "Engine/Source/Programs/Editor/Private/MainWindow/Library/FMainWindow.cpp", "from": "static constexpr FStringView WorkPanels", "to": 9, "mark": ["WorkPanels", "UnlistedPanels"], "checked": "491e3f7cbfc4"} -->
 
-The Window menu groups the panels by these lists.
+These lists tell the Window menu where to put each panel.
 
 [`Engine/Source/Programs/Editor/Private/MainWindow/Library/FMainWindow.cpp`](../../Source/Programs/Editor/Private/MainWindow/Library/FMainWindow.cpp)

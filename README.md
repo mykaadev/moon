@@ -30,9 +30,7 @@
 </div>
 
 ## 👀 Summary
-moon is a game engine with its own editor, renderer and physics. Games for it are written in C++, and a game is a plain folder of files that you can read, search and keep in git.
-
-I'm building it to learn how engines work, and to make my own games with it.
+moon is a game engine with its own editor, renderer and physics. Games for it are written in C++.
 
 <div align="center">
  <img src="Engine/Docs/Images/MoonlitYard.jpg" alt="Painted crates, lamps and rocks under moonlight, drawn by moon" width="750">
@@ -47,7 +45,7 @@ I'm building it to learn how engines work, and to make my own games with it.
 - **Physics**: Bodies, colliders and triggers, in 2D and in 3D.
 - **Terrain**: Ground from a height map, with rocks and props scattered by rules.
 - **Game basics**: Keyboard, mouse and gamepad input, sound, menus and saved games.
-- **Insights**: A window that finds slow frames.
+- **Insights**: A profiler that helps you debug performance.
 
 <div align="center">
  <a href="Engine/Docs/Images/Editor.png"><img src="Engine/Docs/Images/Editor.png" alt="The editor" height="125"></a>

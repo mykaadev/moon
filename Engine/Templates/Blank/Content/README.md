@@ -1,3 +1,15 @@
-Game content goes in this folder: pictures (.png), sounds (.wav, .ogg), fonts (.ttf), data (.toml), input (.input), scenes and prefabs.
+# Content
 
-Each asset has a .meta file next to it with its asset id. Keep them together; the editor's Content Browser moves and renames both. Guide 3, Adding Content (Engine/Docs/Guides/03-AddingContent.md), shows how.
+Put the files of your game in this folder.
+
+| Content | Files |
+| --- | --- |
+| Images | `.png` |
+| 3D models | `.gltf`, `.glb` |
+| Sounds | `.wav`, `.ogg` |
+| Fonts | `.ttf` |
+| Data | `.toml` |
+| Input actions | `.input` |
+| Scenes and prefabs | `.scene`, `.prefab` |
+
+The editor makes a `.meta` file beside each asset, with its id. Keep the two files together. The Content Browser moves and renames both for you.

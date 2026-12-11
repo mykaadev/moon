@@ -1,82 +1,76 @@
 # 2. Creating a Project
 
-**Guide 2 of 13** · Previous: [1. Getting Started](01-GettingStarted.md) · Next: [3. Adding Content](03-AddingContent.md)
+**Guide 2 of 13** · Previous: [Getting Started](01-GettingStarted.md) · Next: [Using the Editor](03-UsingTheEditor.md)
 
-You will make a new game project, build it, and learn what each of its folders is for.
+In this guide, you make a new project called *CoinPilot* and run it. It is an empty game for now, but it is yours.
 
-You need: the engine built (guide 1).
+## Before you start
 
-## 1. Create it in the Launcher
+- Finish [guide 1](01-GettingStarted.md).
+- Open the Launcher. If you closed it, run `Engine/Build.sh --run` again.
 
-Press **New Project**.
+## 1. Make the project
 
-![The New Project page](Images/Guide-NewProject.png)
+1. Click **New Project** in the Launcher.
+2. Type `CoinPilot` in **Name**.
+3. Keep the **Folder** that the Launcher gives. It is the `Projects` folder of moon.
+4. Click **Create Project**.
 
-- **Template**: `Blank`, an empty game that opens a window and quits on Escape.
-- **Name**: letters, digits and underscores, starting with a letter. It becomes the folder, the module, the program and the game class, so `My Game` is refused. The line under the field says why as you type.
-- **Folder**: where the project folder goes. Projects can live anywhere.
-- **Description**: one optional line.
+![The New Project page, with the name, the folder and the files that it will create](Images/Guide-NewProject.png)
 
-**Will create** shows the files before you press **Create Project**. The new project appears at the top of the list.
+> [!NOTE]
+> Use the name `CoinPilot` exactly. The code in the next guides uses it.
 
-## 2. Or create it in the terminal
+## 2. Run it
 
-```sh
-Engine/Binaries/Development/Launcher -NewProject=MyGame -Location=$HOME/Games
+1. Select **CoinPilot** on the **Projects** page.
+2. Select **Development**.
+3. Click **Build & Run**.
+
+A dark, empty window opens. That is correct: a new game has nothing to show.
+
+4. Press `Escape` to close it.
+
+## 3. Look at the files
+
+Open the folder `Projects/CoinPilot`. These are the parts that you will use:
+
+```
+CoinPilot/
+├─ CoinPilot.project                  the name and the settings of the game
+├─ Content/                           pictures, sounds and everything that is not code
+└─ Source/CoinPilot/Private/
+   ├─ MCoinPilotModule.cpp            the list of the types that your code adds
+   └─ Game/
+      ├─ MCoinPilotGame.h
+      └─ MCoinPilotGame.cpp           the code that starts with the game
 ```
 
-`-Template=Blank` picks the template; Blank is the default.
+The build adds two more folders, `Intermediate` and `Binaries`. You never change files there.
 
-## 3. Build and run it
+Open `MCoinPilotGame.cpp` in your code editor. It has two functions:
 
-Select it and press **Build & Run**, or:
+| Function | When moon calls it |
+| --- | --- |
+| `OnStart` | One time, when the game starts |
+| `OnUpdate` | Many times each second, while the game runs |
 
-```sh
-Engine/Build.sh --project ~/Games/MyGame --run
-```
-
-A dark window opens. Press Escape to quit.
-
-## 4. Know the folders
-
-```text
-MyGame/
-  MyGame.project        the name, id, version and description
-  CMakeLists.txt        the project; its modules are the folders of Source/
-  CMakePresets.json     Debug, Development and Shipping, for IDEs
-  Content/              pictures, sounds, fonts, scenes and prefabs
-  Source/
-    MyGame/             the gameplay module
-      CMakeLists.txt
-      Private/
-        MMyGameModule.cpp  registers the module's components and behaviors
-      Private/Game/
-        MMyGameGame.h   the game class
-        MMyGameGame.cpp
-  Binaries/             the built programs (made by the build)
-  Intermediate/         the build files (made by the build, safe to delete)
-```
-
-- `Source/MyGame` is a **module**: a folder of code that builds into one library. Each folder of `Source/` with a `CMakeLists.txt` is one, found by the build; [guide 4](04-BuildingAndRunning.md) adds more.
-- `Content/` holds every asset of the game. [Guide 3](03-AddingContent.md) fills it.
-- `Binaries/` and `Intermediate/` are not saved in git.
-
-## 5. Read the game class
+The `OnUpdate` function is the one that closes the game:
 
 ```cpp
-// The game: opens a window and quits on Escape
-class MMyGameGame final : public MGame
+if (Application.GetInput().WasKeyPressed(EKey::Escape))
 {
-public: // Functions
-    void OnStart(MApplication& Application) override;
-    void OnUpdate(MApplication& Application, float DeltaTime) override;
-};
-
-IMPLEMENT_GAME(MMyGameGame)
+    Application.RequestExit();
+}
 ```
 
-`IMPLEMENT_GAME` tells the engine which class is the game. Most gameplay lives on entities as behaviors instead, as [guide 6](06-YourFirstBehavior.md) shows.
+> [!TIP]
+> Names in moon start with a letter that shows their kind. `M` is a class with its own state, `F` is plain data, and `E` is a list of choices.
+
+## Result
+
+You have a project that builds and runs. Next, you open it in the Editor and put something in it.
 
 ## Next
 
-[3. Adding Content](03-AddingContent.md) brings in pictures and sounds. [Build System](../Technical/BuildSystem.md) has every option.
+[Guide 3: Using the Editor](03-UsingTheEditor.md)

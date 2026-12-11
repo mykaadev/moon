@@ -1,58 +1,161 @@
 # Jobs
 
-The job system splits work over worker threads: loading, decoding and the physics' inner work run on it while the game thread goes on. Gameplay itself stays on one thread.
+Your gameplay code runs on one thread, the main thread. If one function takes too long, the game stops until it ends. A job runs that function on a different CPU core, and the game continues.
 
-## An example
+Use a job for heavy work on plain data, such as a path search or a generated map. Do not use one for small work: to start a job also takes time.
+
+## Concepts
+
+| Term | Meaning |
+| --- | --- |
+| Main thread | The thread that runs your behaviors, the world and the renderer |
+| Worker | A thread that runs jobs. The engine starts one for each CPU core except one, up to 8 |
+| Job | A function and a number of items to run it on |
+| Batch | A part of the items of a job. Each worker takes one batch at a time |
+
+## Run a job in the background
+
+This game makes a map while the player sees a menu. The job writes to its own result, and the main thread reads the result after the job ends.
+
+### 1. Keep the job and its result
 
 ```cpp
-MJobSystem& Jobs = Application.GetJobs();
-const FJobHandle Job = Jobs.Start(Images.Num(), 1, [&Images](int32 Begin, int32 End, int32 WorkerIndex)
+#include "Jobs/JobsTypes.h"
+
+/** The map. The job writes to it */
+TSharedPtr<TArray<float>> Map;
+
+/** The job that makes the map */
+FJobHandle MapJob;
+```
+
+### 2. Start the job
+
+`Application` is the `MApplication` that your game receives.
+
+```cpp
+#include "Jobs/MJobSystem.h"
+
+Map = MakeShared<TArray<float>>();
+MapJob = Application.GetJobs().Start(1, 1, [Result = Map](int32, int32, int32)
+{
+    *Result = MakeMap();
+});
+```
+
+`Start` returns immediately. The two numbers are the count of items and the smallest batch. This job has one item.
+
+The lambda copies the `TSharedPtr`, so the array lives until the job ends.
+
+### 3. Use the result
+
+Examine the job in each `OnUpdate`:
+
+```cpp
+if (Map.IsValid() && MJobSystem::IsDone(MapJob))
+{
+    ShowMap(*Map);
+    Map.Reset();
+}
+```
+
+## Common tasks
+
+### Use all cores for one loop
+
+`ParallelFor` divides a loop between the threads and returns when all items are done. Use it when the same frame needs the result.
+
+```cpp
+Jobs.ParallelFor(Points.Num(), 64, [&Points](int32 Begin, int32 End, int32)
 {
     for (int32 Index = Begin; Index < End; ++Index)
     {
-        Decode(Images[Index]);
+        Points[Index] = Smooth(Points[Index]);
     }
 });
-DoOtherWork();
-Jobs.Wait(Job);
 ```
 
-`Start` takes the number of items, the smallest batch worth sending to another thread, and the work for one range of items. `ParallelFor` is `Start` then `Wait`; `IsDone` asks without waiting.
+The `64` is the smallest batch: the function gets at least 64 items, unless fewer remain. Use a large batch when each item is quick.
 
-## How it works
+Each call can change only its own items, from `Begin` to `End - 1`.
 
-The application makes one job system as it starts, with a worker thread for every core but one, at most 8. With no workers, on one core, every job runs at once on the thread that starts it.
+### Wait for a job
 
-```
-Start(100 items) with 3 workers: 4 threads × about 4 batches = batches of 7
+`Wait` stops the main thread until the job ends. Wait before you destroy something that the job uses:
 
-        the queue, oldest first, behind one lock
-        ┌──────────────────────────────────────────────┐
-        │ A0  A1  A2  …  A14 │ B0  B1  …                │
-        └──────────────────────────────────────────────┘
-          ▲       ▲       ▲             ▲
-      worker 1 worker 2 worker 3   the thread in Wait(A): A's batches first
+```cpp
+void MMyGame::OnShutdown(MApplication& Application)
+{
+    Application.GetJobs().Wait(MapJob);
+}
 ```
 
-`Start` cuts the items into about four batches per thread, so a thread done early finds more, and queues them; workers take batches oldest first. Each batch gets the number of the thread running it, 0 for any thread that is not a worker and 1 to the worker count for workers, so work can keep a slot per thread with no lock.
+### Use jobs in a subsystem
 
-A wait never sleeps:
+A subsystem cannot reach `MApplication`, so its module gives it the job system. The `Startup` function of a module receives it as `Context.Jobs`. Keep a pointer to it in your subsystem. See [Modules](Modules.md).
 
-| Call | While its job is not done |
+### Share data between threads
+
+Two threads must not change the same data at the same time. Usually, give each job its own result, as in the first example. If threads must share data, use one of these types:
+
+| Type | Use |
 | --- | --- |
-| `Wait(Job)` | runs its own job's batches first, then any other job's; spins when the workers hold what is left |
-| `WaitOwn(Job)` | runs only its own job's batches; the asset loader uses it when a model must be ready now, so the game thread never picks up someone else's long decode |
+| `TAtomic<T>` | One number or flag. Use `Load`, `Store` and `FetchAdd` |
+| `MMutex` | Larger data. Only one thread at a time can hold it |
 
-`StartTask(Task, Handles)` starts one task and keeps its handle in `Handles` until the caller empties them; the physics hands Box2D's and Box3D's step tasks to it.
+```cpp
+MMutex Mutex;
+TArray<FString> Names;
 
-What runs on it: each model's read, parse and image decode (one job per model), a terrain's chunks and the collision made for new meshes, the 2D and 3D physics' own tasks inside each step, the BC7 encode of `asset.cook`, and the writing of a live Insights session to its file.
+// In the job
+MScopeLock Lock(Mutex);
+Names.Add(Name);
+```
 
-| The job system | |
+The lock ends at the end of the block.
+
+### Keep data for each thread
+
+The third number that your function gets is the worker index. The thread that started the job is `0`, and the workers are `1` to `GetWorkerCount()`. Use it to select an element in an array, so that threads do not share data:
+
+```cpp
+TArray<int32> Counts;
+Counts.SetNum(Jobs.GetWorkerCount() + 1);
+Jobs.ParallelFor(Points.Num(), 64, [&](int32 Begin, int32 End, int32 WorkerIndex)
+{
+    Counts[WorkerIndex] += CountVisible(Points, Begin, End);
+});
+```
+
+## Reference
+
+| Function | Effect |
 | --- | --- |
-| What it buys | the game thread does not wait for disks or decoders; the physics step uses every core; a thread that waits does work instead of sleeping |
-| The catch | one queue behind one lock suits tens of batches a frame, not thousands of tiny ones; batches run oldest first, with no priority, so a long load ahead in the queue keeps a physics batch off the workers (the waiting thread still runs it); a `Wait` may pick up another job's long batch; a wait with nothing left to take spins, keeping its core busy |
-| How to see it | Insights' timeline has a track per thread: the work on the workers shows as zones on their tracks (`Gltf.Load`, `Gltf.LoadImages`, `Images.MakeMips`, `Assets.ReadCooked`, `Terrain.Build`); no counter counts batches yet |
+| `Start(Count, MinBatch, Work)` | Start a job and return immediately |
+| `ParallelFor(Count, MinBatch, Work)` | Start a job and return when it ends |
+| `Wait(Job)` | Return when the job ends. The thread helps with all jobs while it waits |
+| `WaitOwn(Job)` | Return when the job ends. The thread helps only with that job |
+| `IsDone(Job)` | Tell if the job ended. An empty handle is also done |
+| `GetWorkerCount()` | The number of workers |
 
-## Next
+## Debug
 
-[Core Types](CoreTypes.md) has the locks and atomics that work shared between threads uses; [Guide 10](../Guides/10-TestingAndProfiling.md) reads the worker tracks in Insights.
+Open the **Insights** panel to see what each worker does. Put `ENGINE_TRACE_SCOPE` in your job, so that its name shows in the timeline. See [Profiling](Profiling.md).
+
+A Debug build also finds many memory errors, such as a job that uses a destroyed object.
+
+## Limits
+
+- Do not use entities, components, assets or the renderer in a job. Copy the data that the job needs before you start it.
+- You cannot stop a job, or make one job wait for a different one.
+- A computer with one core has no workers. `Start` then runs the job before it returns.
+
+## Source
+
+| Type | Responsibility |
+| --- | --- |
+| `MJobSystem` | Starts the workers and runs jobs |
+| `FJobHandle` | Refers to a job |
+| `MMutex`, `MScopeLock`, `TAtomic` | Protect shared data |
+
+The code is in `Engine/Source/Engine/Core`, in `Jobs` and `Threading`.

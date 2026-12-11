@@ -1,99 +1,168 @@
 # Save Games
 
-A save game keeps a player's progress between runs: a best score, unlocked levels, options chosen in the game's own menus. The engine keeps saves in named **slots**. Each slot holds one reflected struct, so whatever is marked `MPROPERTY` in it is saved and loaded with no extra code.
+A save game keeps the progress of a player after the game closes. You put the values in a struct and give the save a name. The engine writes a file for it.
 
-```
-Application.GetSaveGames()
-├─ Records.sav     FMoonMinerSave   BestScore = 4200
-└─ Progress.sav    FMyProgress      Level = 3 · bTutorialDone = true
-```
+## Save and load
 
-## An example: Moon Miner's best score
-
-The struct is plain data:
+### 1. Write a struct
 
 ```cpp
-// What Moon Miner keeps between runs of the game
-struct MSTRUCT() FMoonMinerSave final
+struct FProgress final
 {
-    /** The best score ever banked */
+    MPROPERTY()
+    int32 Level = 1;
+
     MPROPERTY()
     int32 BestScore = 0;
+
+    MPROPERTY()
+    TArray<FString> UnlockedShips;
 };
 ```
 
-A session subsystem reads the slot when the game starts and writes it when a run beats the best:
+The engine saves each variable with `MPROPERTY`. [Properties](Reflection.md) lists the types that you can use. You do not register the struct.
+
+### 2. Load it when the game starts
 
 ```cpp
-MMoonMinerRecords::MMoonMinerRecords(MSaveGames& InSaves)
-    : Saves(InSaves)
-{
-    if (const TResult<bool> Loaded = Saves.Load("Records", Save); Loaded.IsError())
-    {
-        FLog::Warning(LogMoonMiner, "The records start empty: {}", Loaded.GetError().Message);
-    }
-}
+#include "SaveGame/MSaveGames.h"
 
-void MMoonMinerRecords::AddScore(int32 Score)
+FProgress Progress;
+const TResult<bool> Loaded = Application.GetSaveGames().Load("Progress", Progress);
+if (Loaded.IsError())
 {
-    if (Score <= Save.BestScore)
-    {
-        return;
-    }
-    Save.BestScore = Score;
-    if (const TResult<void> Saved = Saves.Save("Records", Save); Saved.IsError())
-    {
-        FLog::Warning(LogMoonMiner, "The best score is not saved: {}", Saved.GetError().Message);
-    }
+    FLog::Warning(LogGame, "The progress cannot load: {}", Loaded.GetError().Message);
 }
 ```
 
-It lives in the session rather than in a world, so in the editor the best score lasts from one Play to the next.
+`"Progress"` is the name of the slot. `Load` has three results:
 
-## The calls
-
-| Call | Does |
+| Result | Meaning |
 | --- | --- |
-| `Save(Slot, Struct)` | writes the struct to the slot, replacing what it held |
-| `Load(Slot, Struct)` | reads the slot into the struct; `false`, with the struct untouched, when the slot is empty |
-| `Exists(Slot)` | true when the slot holds a save |
-| `Delete(Slot)` | empties the slot |
-| `GetDirectory()` | the folder of the slots; empty when they live in memory |
+| `true` | The struct holds the saved values |
+| `false` | There is no save with this name. The struct did not change |
+| An error | The save is damaged, or it is of a different type |
 
-A slot name uses letters, digits, `-` and `_`. Every call returns a `TResult`, so a full disk or a broken file is a message in the log, never a crash.
+### 3. Save it when something changes
 
-## Where saves live
+```cpp
+Progress.BestScore = Score;
+const TResult<void> Saved = Application.GetSaveGames().Save("Progress", Progress);
+```
 
-Each slot is one file, `<user data>/<Project>/SaveGames/<Slot>.sav`:
+A save replaces the one before it. If the game stops in the middle of a save, the old save stays good.
 
-| Platform | Folder |
+## Common tasks
+
+### Offer more than one slot
+
+Use a different name for each slot. A name can contain letters, digits, `-` and `_`.
+
+```cpp
+const FString Slot = FString::Format("Slot{}", Index);
+const bool bUsed = Application.GetSaveGames().Exists(Slot);
+```
+
+`Delete` removes a slot.
+
+### Save from a behavior
+
+A behavior cannot get the application. Put the save in a subsystem that lives as long as the program. The subsystem loads when it starts, and each behavior can find it:
+
+```cpp
+class MRecords final : public MSubsystem
+{
+public: // Functions
+    explicit MRecords(MSaveGames& InSaves) : Saves(InSaves)
+    {
+        (void)Saves.Load("Records", Save);
+    }
+
+    void AddScore(int32 Score)
+    {
+        if (Score > Save.BestScore)
+        {
+            Save.BestScore = Score;
+            (void)Saves.Save("Records", Save);
+        }
+    }
+
+private: // Variables
+    MSaveGames& Saves;
+    FProgress Save;
+};
+```
+
+Add it in `OnStart` of your game:
+
+```cpp
+MSession& Session = Application.GetSession();
+if (Session.GetSubsystem<MRecords>() == nullptr)
+{
+    Session.AddSubsystem<MRecords>(ETickGroup::PostPhysics, Application.GetSaveGames());
+}
+```
+
+The test is necessary because the editor calls `OnStart` each time that you play. A behavior then calls `GetWorld().GetSubsystem<MRecords>()->AddScore(Score)`. [World](World.md) explains subsystems.
+
+### Save the state of the level
+
+The engine does not save entities for you. Copy the values that you need into your struct, such as the location of the player. After you load, put them back on the entities.
+
+To keep a reference to an entity of the scene, save an `FEntityRef`. Its id is the same each time that the scene loads.
+
+### Keep a value out of the save
+
+Remove its `MPROPERTY`, or add `Transient`.
+
+### Change the struct in a later version
+
+| You | Old saves |
 | --- | --- |
-| Linux | `~/.local/share/MoonMiner/SaveGames/` |
-| Windows | `%APPDATA%\MoonMiner\SaveGames\` |
+| Add a property | Load. The new property keeps its default |
+| Remove a property | Load, without the old value |
+| Rename a property | Load, if you add `Redirect("OldName")` |
+| Change the type of a property | Can give an error |
+| Rename the struct | Give an error |
 
-The game and its editor share the folder. A file is TOML, with a header that names the struct, then the values that differ from the struct's defaults:
+## Reference
+
+### Where the files are
+
+| System | Folder |
+| --- | --- |
+| Linux | `~/.local/share/<Project>/SaveGames/` |
+| Windows | `%APPDATA%\<Project>\SaveGames\` |
+
+The editor uses the same folder as the game. The file is text, so you can read it:
 
 ```toml
 [SaveGame]
-Type = "FMoonMinerSave"
+Type = "FProgress"
 Format = 1
 
 [Values]
-BestScore = 4200
+BestScore = 120
 ```
 
-- A save is written to a temporary file first, then moved over the old one, so a crash never leaves half a save.
-- Loading checks the header's `Type`: a slot that holds another struct fails with a message instead of filling the wrong fields.
-- A field added to the struct later keeps the value it had when an old save loads; a value whose field is gone is ignored. `Redirect("OldName")` on a renamed field still reads the old name.
+### Functions of MSaveGames
 
-**Automated runs** (`-ExitAfterFrames`, `-Benchmark`, the tests) keep the slots in memory instead, so every run starts from the same state and never touches the player's saves.
+| Function | Result |
+| --- | --- |
+| `Save(Slot, Object)` | Writes the struct |
+| `Load(Slot, Object)` | Reads the struct |
+| `Exists(Slot)` | True if the slot holds a save |
+| `Delete(Slot)` | Removes the save |
+| `GetDirectory()` | The folder of the saves |
 
-## What to put in a save
+## Limits
 
-Save what the player earned or chose: scores, progress, unlocks. Leave out what the game can work out again, and what belongs to the developer, such as cheats and debug options: those are [settings](SettingsAndConsole.md).
+- The file holds only the values that are different from the defaults. If you change a default in your code, an old save gets the new default.
+- Load into a new struct. A value that is not in the file keeps what the struct holds before the load.
+- If `Load` gives an error, the struct can hold some of the saved values. Do not use it.
+- Automated runs, such as a benchmark or a run with `-ExitAfterFrames`, keep their saves in memory. They do not change the files of the player.
+- A player can read and change the file.
 
-A save struct may hold any [property kind](Reflection.md#what-a-property-may-hold), nested structs included. `Transient` fields are never saved. A component's field marked `SaveGame` is written to save games only, never to scenes.
+## Source
 
-## Next
-
-[Reflection](Reflection.md) lists what a save struct may hold. [Guide 6](../Guides/06-YourFirstBehavior.md) adds a subsystem like the records above.
+`MSaveGames` is in `Engine/Source/Engine/Application`, in `SaveGame`.

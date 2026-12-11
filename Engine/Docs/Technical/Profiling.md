@@ -1,139 +1,163 @@
-# Profiling with Insights
+# Profiling
 
-**Insights** is the engine's profiler. Every Debug and Development program records its last 600 frames: how long each took, the timed **zones** inside it, **counters** such as the number of entities, and the log lines written. Insights shows them as a frame graph and a timeline, live or from a saved file.
+When your game is slow, do not guess the cause. Measure it. `moon` records how long each part of a frame takes, and the **Insights** panel shows the result.
 
-![Insights in the editor while Moon Miner plays](Images/Reference-Profiling.png)
+## Before you measure
 
-## Opening it
+1. Build in **Development**. A Debug build is slow for reasons that are not in your game, and a Shipping build cannot record.
+2. Start the game with `-r.VSync=false`. VSync makes each frame wait for the display, which hides the true time.
+3. Go to the place in the game that is slow.
 
-| Where | How |
+A frame must take less than 16.7 ms for 60 frames in each second, or 8.3 ms for 120. Look at milliseconds, because you can add and compare them.
+
+## Find the slow part
+
+### 1. Look at the frame times
+
+Press `` ` `` to open the console and type `stat unit`. The game shows these times:
+
+| Line | Time for |
 | --- | --- |
-| the editor | **Window → Debug → Insights**: a tab like any panel |
-| a game | F1 shows the developer panels; **Window → Insights** |
-| on its own | `Engine/Binaries/Development/Insights`, or `-Trace=<file>` to open a saved trace |
+| Frame | The full frame |
+| Game | Your gameplay code, the world and physics |
+| Render | The preparation of the picture |
+| UI | The tool panels |
 
-## The panel
+Type `stat none` to hide them. `stat fps` shows only the frame rate.
 
-| Part | Does |
+### 2. Open Insights
+
+1. In a game, press `F1` to show the developer menu. The editor always shows its menu.
+2. Select **Window > Debug > Insights**.
+
+The graph at the top has one bar for each frame. A red bar is a hitch: a frame that took more than 16.7 ms.
+
+3. Click a red bar, or **Next Hitch**, to stop at a slow frame.
+4. Look at the timeline. It has one row for each thread, and one for the GPU. A wide block is slow.
+5. Click a block to see its name and its time.
+
+The **Timers** tab shows the same data as a list. Sort it by **Exclusive** to see which zone does the most work itself.
+
+| Column | Meaning |
 | --- | --- |
-| **Sessions** | this program, other running programs (live), and the saved traces; a click shows one |
-| **Trace channels** | what is recorded: **CPU** zones, **Counters**, **Log** and **GPU** zones. Frames are always recorded |
-| **Frames** | one bar per frame, green under 8.3 ms, amber over budget, red for a hitch over 16.7 ms; a click selects a frame |
-| Timeline | the selected frame's zones, one track per thread, and a **GPU** track: `GPU.Draw`, `GPU.UI` and `GPU.Copy` show how long the graphics card took for the frame, which it does just after the frame ends. **−** and **+** or Ctrl and the wheel zoom, **◀ ▶** pan, **Fit Frame** shows it whole; a click selects a zone |
-| **Timers** | time per zone name for **This frame**, or merged over **40 frames**: count, inclusive, exclusive, average, max |
-| **Counters** | each counter over the shown frames, as a small graph |
-| **Log** | the log lines, with the frame each one came in |
-| Details | the selected frame's facts and its budget bar, or the selected zone's path, children and hints |
+| **Inclusive** | Time in the zone and all zones inside it |
+| **Exclusive** | Time in the zone alone |
+| **Count** | How many times the zone ran |
 
-**Stop Recording** freezes the view so you can look around; **Record** follows the newest frame again. **Next Hitch ›** jumps to the next red bar.
+### 3. Find the cause
 
-## Measuring your own code
+| What you see | Cause | What to do |
+| --- | --- | --- |
+| `World.Update` or `World.FixedUpdate` is wide | Your behaviors or subsystems | [Add zones](#add-your-own-zones) to your code |
+| `Physics2D.Step` or `Physics3D.Step` is wide | Too many bodies that move or touch | Use fewer bodies and simpler shapes |
+| Many `FixedUpdate` blocks in one frame | A slow frame before it | Find what made the first frame slow |
+| `Render.Record` or `Render.Upload` is wide | Too many objects that move or change | Type `show uploaded` to see them |
+| `Render.WaitForGpu` or `Present` is wide | The main thread waits for the GPU | Look at the GPU row |
+| `GPU.Shadows` is wide | Too many or too detailed shadow casters | See [Shadows](Shadows.md) |
+| `GPU.Meshes` is wide | Too many triangles or layers of pixels | Type `show complexity` or `show lod`. See [View Modes](Views.md) |
+| A single hitch, then normal frames | A load, or many new entities | Load before you need the asset. See [Assets](Assets.md) |
+
+[Performance](Performance.md) tells you how to correct each cause.
+
+## Common tasks
+
+### Add your own zones
+
+A zone measures a block of your code. Write it at the start of the block:
 
 ```cpp
-void MRockField::Spawn()
+void MEnemySpawner::OnFixedUpdate(float FixedDeltaTime)
 {
-    ENGINE_TRACE_SCOPE("RockField.Spawn");                    // times the rest of this scope
-    ...
-    ENGINE_TRACE_COUNTER("RockField.Rocks", Rocks.Num());     // one value per frame
+    ENGINE_TRACE_SCOPE("MyGame.Spawn");
+    // ...
 }
 ```
 
-Names are string literals, written `Area.What`. Zones nest: a zone inside another shows under it in the timeline, and its time counts as the parent's inclusive time but not its exclusive time. Shipping builds compile both macros out.
+The zone ends at the end of the block. Its name must be text in quotes, not a variable. Zones also work in [jobs](Jobs.md).
 
-The engine's own zones include `Update`, `World.Update`, `Render`, `UI` and `Present`. Inside a frame's drawing, `Render.WaitForGpu` is the wait for the GPU to finish the frame two before, `Render.Record` writes the GPU's commands, `Render.Upload` copies a 3D scene's changed meshes to the GPU, `Render.Draws` lays out its draws, and `Render.Acquire`, `Render.Submit` and `Render.QueuePresent` hand the frame to the GPU and the window.
+### Count something
 
-Its counters include `Application.FixedSteps`, `World.Entities`, `Render.GpuDraws` (every draw the GPU runs: sprites, meshes per view and cascade, bloom passes, tonemaps), `Render.CascadesDrawn` (shadow cascades drawn this frame), `Render.ShadowRegionsDrawn` (regions of the far cascades' kept maps drawn again, 64 to a map, summed over the views; 0 while no still caster under them changes), `Render.ShadowMovingCasters` (casters moving lately, drawn over the kept maps each frame, summed over the views), `Render.Meshes` (the runs of triangles of the placed meshes, one per material and level of detail, summed over the views), `Render.Scenes.Empty` (3D scenes with no meshes, which skip lighting), `Render.InstancesUploaded` (kept meshes sent to the renderer this frame: what changed, what moves, what stopped), `Render.Triangles` and `Render.ShadowTriangles` (the triangles culling let through for the cameras and for the shadow cascades, read back two frames late), `Render.ShadowDraws` (the shadow cascades' draws that had a copy, also two frames late), `Render.Occluded` (runs of meshes in a camera's view, not drawn as seen last frame, that occlusion culling hid, also two frames late), `Render.Sprites` and `Render.SpriteBatches`.
+A counter records a number in each frame:
 
-The GPU track nests the 3D work under `GPU.Scene`: `GPU.Culling`, `GPU.Shadows` with one zone per cascade (`GPU.Shadows.0` to `GPU.Shadows.3`) and `GPU.Shadows.Copy` (the kept far map copied into the shared one), `GPU.Meshes` with `GPU.Meshes.Occlusion` (the depth pyramid and the second culling pass) between its two passes, `GPU.Exposure`, `GPU.Bloom` and `GPU.Outline.Mask` (tools only), then `GPU.Tonemap` in the target's drawing with `GPU.Outline` inside it. A frame times at most 256 GPU zones; past that the log warns once and the rest are left out.
+```cpp
+ENGINE_TRACE_COUNTER("MyGame.Enemies", Enemies.Num());
+```
 
-## Saving and sharing
+Find it in the **Counters** tab. Shipping builds remove zones and counters.
 
-| Console command | Does |
+### Save a trace
+
+A trace is a file with the recorded frames. Save one to compare later, or to send to another person.
+
+| Console command | Effect |
 | --- | --- |
-| `trace.save` | saves the shown frames as an `.mtrace` file in the traces folder |
-| `trace.open <file>` | shows a saved trace: a path, or a name in the traces folder |
-| `trace.export` | writes the shown frames as Chrome trace JSON, for `chrome://tracing` and Perfetto |
-| `trace.live` | shows this program's frames again |
+| `trace.save` | Save the recorded frames |
+| `trace.open <file>` | Show a saved trace |
+| `trace.export` | Save in a format that Chrome and Perfetto open. In Chrome, go to `chrome://tracing` |
+| `trace.live` | Go back to the program that you run |
 
-The traces folder is `<user data>/Engine/Traces` (`~/.local/share/Engine/Traces` on Linux). The toolbar's **Open Trace…**, save and export buttons do the same.
+Traces are in `~/.local/share/Engine/Traces` on Linux and in `%APPDATA%\Engine\Traces` on Windows.
 
-## Watching another program
+### Profile from outside the game
 
-While an Insights panel is on screen, it asks the other Debug and Development programs on the machine to share their frames. They then write their newest 300 frames, with the channels you chose, into `Traces/Live` about once a second, and appear under **Sessions** as live. When no one listens for a few seconds, they stop and remove their files. So the standalone viewer, or the editor's Insights tab, can watch a game running in its own window.
+The panel takes some time in each frame. To keep it out of your measurement, start the Insights program:
 
-## Benchmarks
-
-`-Benchmark=Seconds` measures a game for that much game time, 30 seconds by default, and quits:
-
-```sh
-MyGame -Benchmark=60 -Offscreen
+```text
+Engine/Binaries/Development/Insights
 ```
 
-Every frame moves the game and the drawing (exposure, the kept shadow cascade) on by exactly one fixed step, so each machine plays the same frames, and VSync is off. First the run waits, up to a minute, until `Application.IsLoading()` says nothing loads any more (textures, meshes, terrain chunks), counted from before the scene opens, with the game's clock standing still from the second frame (the first one runs, so it can ask for its assets), so the measured frames draw the whole scene and work that follows game time or fixed steps starts from the same state; then two seconds warm up. Neither is counted. A wait that gives up still measures, but the report says `AssetsLoaded = false` and the program exits with code 1. The game sees the benchmark through `Application.GetBenchmark()`: it plays its scripted run, such as an autopilot, and adds notes with `AddNote`.
+Select your game in its **Sessions** list. To open a saved trace, add `-Trace=File`.
 
-The report is a TOML file among the user's benchmarks, or at `-BenchmarkReport=File`. It holds frames per second, the slowest one percent, entities and sounds, how long the run waited for the assets (`AssetWaitSeconds`) and whether they loaded, the game's notes, and for each part of a frame (`Frame`, `FixedSteps`, `Update`, `Render`, `Present`) the average, median, 95th and 99th percentile and the slowest. Debug and Development builds also save the last frames beside it as an `.mtrace` file, for Insights, and add a `[Traced]` table: the median of each GPU zone (summed in a frame) and each counter (its last value in a frame) over those frames, so GPU time and triangle counts compare without opening Insights:
+### Measure a change
 
-```toml
-[Traced]
-"GPU.Frame" = 0.477
-"GPU.Shadows" = 0.204
-"Render.Occluded" = 118.000
-"Render.Triangles" = 62832.000
+A benchmark runs the game for a fixed time and writes a report. All runs play the same, so you can compare a report from before your change with one from after.
+
+```text
+Binaries/Development/MyGame -Benchmark=30 -r.VSync=false -BenchmarkReport=Before.toml
 ```
 
-`Engine/CMake/CheckBenchmarkReport.cmake` runs a one-second benchmark of a scene and fails when one `[Traced]` value is below a minimum; `SandboxGame.OcclusionHides` uses it. `MBenchmark::ReadReport` reads a report back into an `FBenchmarkReport`, the same struct `WriteReport` writes.
+The `30` is a time in seconds. The benchmark starts after all assets load. The report contains the average frame rate, and the average, middle and worst times of each part of a frame.
 
-The Sandbox measures every one of its scenes, each in a program of its own without a window, and writes one report, `Report.md`, with each scene's report and trace beside it under `Projects/Sandbox/Saved/Benchmarks/<time>/`. Start it with `-Offscreen`: this program only waits on the scenes' programs and opens no scene itself:
+You can add facts about your game to the report. `GetBenchmark` returns null in a normal run.
 
-```sh
-Sandbox -Offscreen -BenchmarkScenes=5 -Only=Shadows -Compare="Saved/Benchmarks/2026-12-08 02-38-02"
+```cpp
+if (MBenchmark* const Benchmark = Application.GetBenchmark())
+{
+    Benchmark->AddNote("Enemies", FString::Format("{}", Enemies.Num()));
+}
 ```
 
-`-Only` keeps the scenes whose path holds its text, and fails when none does; `-Compare` names an earlier run's folder from the project's folder, adds each scene's change in frame time from it and logs it, and fails when the folder holds no reports. A scene fails when its program fails, measured a scene still loading, or runs far past its time, which stops it. Each row also shows the most sounds playing and the seconds the scene waited for its assets.
+## Reference
 
-When `Assets/Loading` is among its scenes, the run first cooks every model of the project from nothing into a folder of its own, and puts the time, the models and their sizes before and after in the report's heading; then it brings the project's cooked files up to date, so every scene loads as a game does. `Assets/Loading`, one of every model, runs twice: from the cooked files, and again as `Assets/Loading (sources)` with `-NoCooked`, reading each model from its `.glb`. Their asset waits compare the two loads.
+### Counters of the engine
 
-Every game's tests include a one-second benchmark. A note records what the game made, not what was asked: Outpost's `Crates` note is the number of crates it dropped, at most the game settings' Max Crates.
-
-The Sandbox's scenes carry their load with them as behaviors; `Projects/Sandbox/README.md` lists the behaviors and the scenes.
-
-## How it records
-
-The recorder, `FTrace`, is one service for the whole program, like the log. It keeps the frame being recorded and the last 600 finished ones:
-
-```
-any thread                          FTrace
-ENGINE_TRACE_SCOPE ─ begin: push name + start time on the thread's own stack
-                   └ end:   pop ─▶ lock ─▶ add a zone to the current frame
-ENGINE_TRACE_COUNTER ─────────────▶ lock ─▶ add (name, value)
-log line ─────────────────────────▶ lock ─▶ add the message
-ENGINE_TRACE_FRAME (thread 0) ────▶ close the frame ─▶ kept frames (600, oldest dropped)
-```
-
-- **A zone** is a name, a start, an end, its nesting depth and its thread. The open zones live on a stack of 64 per thread, with no lock; only the finished zone takes the lock, once. Threads get numbers in the order they first time something, the frame's own thread being 0.
-- **Names** are string literals, stored as pointers, so recording copies no text. A saved trace copies them into the file.
-- **Channels** (CPU, Counters, Log, GPU) are bits; an off channel costs one check, and an open zone still nests so its children keep their depth.
-- **Timers** are worked out when Insights shows a frame, not while recording: a zone's exclusive time is its time minus that of the zones one level deeper inside it on the same thread.
-- **Log lines** written before the first frame, such as loading, go into the first one.
-
-**GPU zones.** The renderer writes a timestamp before and after each GPU zone, at most 512 a frame (256 zones). It reads them when that frame's slot comes round again, two frames later, turns GPU ticks into the trace's clock (matched to the CPU's clock when the device can calibrate them, otherwise starting at the frame's submit) and adds the zones to the frame they belong to, which has usually ended by then. Counters read back from the GPU, such as `Render.Triangles`, also arrive two frames late.
-
-| Gives | Costs |
+| Counter | Counts |
 | --- | --- |
-| always on in Debug and Development at little cost: one lock per finished zone or counter, no text copied, nothing written to disk | every thread shares one lock, so thousands of tiny zones on many workers wait on each other: time a job, not each item in it; frames older than 600 are gone unless saved; Shipping builds compile the macros out, so a Shipping frame cannot be traced |
+| `Application.FixedSteps` | Fixed steps in the frame |
+| `World.Entities` | Entities in the world |
+| `World.TransformsChanged` | Entities that moved |
+| `Physics2D.AwakeBodies`, `Physics3D.AwakeBodies` | Bodies that are not asleep |
+| `Render.VisibleInstances` | Meshes that the GPU draws |
+| `Render.Occluded` | Meshes that are hidden, so the GPU skips them |
+| `Render.Triangles`, `Render.ShadowTriangles` | Triangles in the picture and in the shadows |
+| `Render.GpuDraws` | Draw calls for meshes |
+| `Render.SpriteBatches` | Draw calls for sprites |
+| `Render.InstancesUploaded` | Meshes that the CPU sent to the GPU |
+| `Render.Lights.Dropped` | Lamps that are too many to draw |
+| `Render.TextureMemory` | Memory of the textures, in MB |
 
-The Timeline shows every zone by thread; the **Trace channels** switch what is kept.
+## Limits
 
-**Sharing frames.** A program with Insights on screen writes a `Listening` file in `Traces/Live` once a second, with the channels it wants. Every other Debug or Development program checks that file's change stamp each second (a stamp seen for the first time may be an old file, so only a change counts); while it changes, each writes its newest 300 frames to its own live file on a worker and swaps the file in whole. A live file unchanged for 3 seconds is no longer shown as live, and the listener removes one unchanged for 30 seconds, which clears what a killed program left behind.
+- The graph keeps the last 600 frames.
+- A minimized game runs no frames.
+- A benchmark does not read the settings of the user. Give settings on the [command line](CommandLine.md).
 
-## Reading a frame
+## Source
 
-Start from a red bar. In Details, the budget bar shows which zones filled the frame. Then:
+| Type | Responsibility |
+| --- | --- |
+| `FTrace` | Records zones and counters |
+| `SInsights` | Draws the panel |
+| `MBenchmark` | Runs a benchmark and writes the report |
 
-- a long `Present` means the program waited for the display (VSync), not that it worked;
-- a high `Application.FixedSteps` means the frame ran several fixed steps to catch up after a slow one;
-- **40 frames** in Timers shows whether a zone is always slow or only sometimes.
-
-## Next
-
-[Guide 10](../Guides/10-TestingAndProfiling.md) times a piece of game code and finds a hitch. [Performance](Performance.md) lists every technique the engine uses to run fast, and its catch.
+`FTrace` is in `Engine/Source/Engine/Core`. The other types are in `Engine/Source/Engine/Application`.
