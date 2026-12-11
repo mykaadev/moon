@@ -272,7 +272,7 @@ void MTransactions::ApplyComponents(MEntity Entity, const FEntityState& State)
         }
     }
     Entity.MarkChanged();
-    MComponentRegistry::Validate(Entity);
+    MComponentRegistry::ValidateBehaviors(Entity);
 }
 
 void MTransactions::ApplyPlacement(MEntity Entity, const FEntityState& State)

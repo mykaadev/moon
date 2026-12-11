@@ -48,7 +48,7 @@ The engine opens the window, starts the Vulkan renderer, and starts the worker t
 
 ## StartProject
 
-<!-- stop {"id": "project", "file": "Engine/Source/Engine/Application/Private/Application/MApplication.cpp", "from": "TResult<void> MApplication::StartProject()", "to": null, "mark": ["MAssetRegistry::Create", "WatchFiles", "StartModules();", "ResetWorld();"], "checked": "6b117bd89e02"} -->
+<!-- stop {"id": "project", "file": "Engine/Source/Engine/Application/Private/Application/MApplication.cpp", "from": "TResult<void> MApplication::StartProject()", "to": null, "mark": ["MAssetRegistry::Create", "WatchFiles", "StartModules();", "ResetWorld();"], "checked": "40a9bc378048"} -->
 
 The engine finds the assets, starts the modules, and then makes the world. The world comes after the modules because they give it the types that it can hold.
 
@@ -56,9 +56,9 @@ The engine finds the assets, starts the modules, and then makes the world. The w
 
 ## StartModules
 
-<!-- stop {"id": "modules-start", "file": "Engine/Source/Engine/Application/Private/Application/MApplication.cpp", "from": "void MApplication::StartModules()", "to": null, "mark": ["CreateLinked", "RegisterAll(", "RegisterAllTypes", "StartupAll"], "checked": "a1ca066615c5"} -->
+<!-- stop {"id": "modules-start", "file": "Engine/Source/Engine/Application/Private/Application/MApplication.cpp", "from": "void MApplication::StartModules()", "to": null, "mark": ["CreateLinked", "RegisterAll(", "StartupAll"], "checked": "916917e0bfed"} -->
 
-The application makes the modules and calls each of them three times: to register what they add, to register their types, and to start. The context gives a module what it needs, such as assets and audio. Then the session starts: it makes its registered subsystems and initializes them.
+The application makes the modules and calls each of them twice: to register what they add, such as their types, and to start. The context gives a module what it needs, such as assets and audio. Then the session starts: it makes its registered subsystems and initializes them.
 
 [`Engine/Source/Engine/Application/Private/Application/MApplication.cpp`](../../Source/Engine/Application/Private/Application/MApplication.cpp)
 
@@ -88,7 +88,7 @@ The application loads the first scene and then calls OnStart. When a game starts
 
 ## LoadScene
 
-<!-- stop {"id": "load-scene", "file": "Engine/Source/Engine/Application/Private/Application/MApplication.cpp", "from": "TResult<int32> MApplication::LoadScene(", "to": null, "mark": ["FindSourcePath", "FScene::Load"], "checked": "47e264128860"} -->
+<!-- stop {"id": "load-scene", "file": "Engine/Source/Engine/Application/Private/Application/MApplication.cpp", "from": "TResult<int32> MApplication::LoadScene(", "to": null, "mark": ["FindSourcePath", "FScene::Load"], "checked": "acc94d963370"} -->
 
 A scene has an id, not a fixed path. The asset registry finds the file for the id, and the engine loads it into the world.
 

@@ -1,13 +1,16 @@
+#include "Components/MComponentRegistry.h"
 #include "Flipbooks/MFlipbooks.h"
 #include "Modules/FModuleContext.h"
 #include "Modules/MModule.h"
+#include "Modules/MRegistries.h"
 #include "Tweens/MTweens.h"
 
-// The worlds and scenes: the flipbook component, and the flipbook and tween subsystems
+// The worlds and scenes: the registry of component types, the flipbook component, and the
+// flipbook and tween subsystems
 class MWorldModule final : public MModule
 {
 public: // Functions
-    void RegisterTypes(MComponentRegistry& Types) override { MFlipbooks::RegisterComponents(Types); }
+    void Register(MRegistries& Registries) override { MFlipbooks::RegisterComponents(Registries.Add<MComponentRegistry>()); }
 
     void Startup(const FModuleContext& Context) override
     {

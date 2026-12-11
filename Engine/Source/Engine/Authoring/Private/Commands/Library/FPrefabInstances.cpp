@@ -77,7 +77,7 @@ void FPrefabInstances::CopyComponents(const MComponentRegistry& Types, MEntity F
         }
     }
     To.MarkChanged();
-    MComponentRegistry::Validate(To);
+    MComponentRegistry::ValidateBehaviors(To);
 }
 
 bool FPrefabInstances::IsTransform(const FComponentType& Type)
@@ -133,7 +133,7 @@ void FPrefabInstances::RestoreFollowers(
             }
         }
         Follower.Entity.MarkChanged();
-        MComponentRegistry::Validate(Follower.Entity);
+        MComponentRegistry::ValidateBehaviors(Follower.Entity);
     }
     World.RefreshTransforms();
 }

@@ -48,15 +48,15 @@ Each module file ends with this line. It defines the function that the generated
 
 ## Registering, then starting
 
-<!-- stop {"id": "mod-all", "file": "Engine/Source/Engine/Core/Private/Modules/MModule.cpp", "from": "void MModule::RegisterAll(", "to": "FLog::Info", "mark": ["Register(Registries)", "ValidateAndFreeze()", "RegisterTypes(Types)", "Startup(Context)"], "checked": "cdc814dc2e55"} -->
+<!-- stop {"id": "mod-all", "file": "Engine/Source/Engine/Core/Private/Modules/MModule.cpp", "from": "void MModule::RegisterAll(", "to": "FLog::Info", "mark": ["Register(Registries)", "ValidateAndFreeze()", "Startup(Context)"], "checked": "3511b16098df"} -->
 
-Each module registers what it adds, and then the registries check the entries and close. Modules start only after all types are known, so a module can use the types of another one.
+Each module registers what it adds, its types too, and then the registries check the entries and close. Modules start only after all types are known, so a module can use the types of another one.
 
 [`Engine/Source/Engine/Core/Private/Modules/MModule.cpp`](../../Source/Engine/Core/Private/Modules/MModule.cpp)
 
 ## A game's module
 
-<!-- stop {"id": "mod-game", "file": "Engine/Templates/Blank/Source/__ProjectName__/Private/M__ProjectName__Module.cpp", "from": "class M{{ProjectName}}Module", "to": "IMPLEMENT_MODULE", "mark": ["RegisterTypes", "IMPLEMENT_MODULE"], "checked": "b1285bc6e053"} -->
+<!-- stop {"id": "mod-game", "file": "Engine/Templates/Blank/Source/__ProjectName__/Private/M__ProjectName__Module.cpp", "from": "class M{{ProjectName}}Module", "to": "IMPLEMENT_MODULE", "mark": ["Register(", "IMPLEMENT_MODULE"], "checked": "83a014f849d6"} -->
 
 This is the module of a new project. Register your components and behaviors here, and the editor can show and save them.
 
@@ -72,9 +72,9 @@ These lines add the components of 3D physics. After that, scenes can load them a
 
 ## An engine module
 
-<!-- stop {"id": "mod-physics", "file": "Engine/Source/Engine/Physics3D/Private/MPhysics3DModule.cpp", "from": "class MPhysics3DModule", "to": "IMPLEMENT_MODULE", "mark": ["RegisterTypes", "Startup(", "IMPLEMENT_MODULE"], "checked": "3c09451307bf"} -->
+<!-- stop {"id": "mod-physics", "file": "Engine/Source/Engine/Physics3D/Private/MPhysics3DModule.cpp", "from": "class MPhysics3DModule", "to": "IMPLEMENT_MODULE", "mark": ["Register(", "Startup(", "IMPLEMENT_MODULE"], "checked": "31d63f3d8f3e"} -->
 
-An engine module has the same form as a game module. RegisterTypes adds the components of 3D physics, and Startup adds its simulation.
+An engine module has the same form as a game module. Register adds the components of 3D physics, and Startup adds its simulation.
 
 [`Engine/Source/Engine/Physics3D/Private/MPhysics3DModule.cpp`](../../Source/Engine/Physics3D/Private/MPhysics3DModule.cpp)
 

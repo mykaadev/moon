@@ -57,12 +57,12 @@ moon must know that the behavior exists.
 #include "Behaviors/MSpin.h"
 ```
 
-3. Replace the `RegisterTypes` function:
+3. Replace the `Register` function:
 
 ```cpp
-void RegisterTypes(MComponentRegistry& Types) override
+void Register(MRegistries& Registries) override
 {
-    Types.Register<MSpin>();
+    Registries.Get<MComponentRegistry>().Register<MSpin>();
 }
 ```
 

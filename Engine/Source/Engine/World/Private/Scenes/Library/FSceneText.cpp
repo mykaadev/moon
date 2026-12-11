@@ -146,7 +146,7 @@ TResult<void> FSceneText::ReadComponents(MEntity Entity, const MComponentRegistr
         }
     }
     Entity.MarkChanged();
-    MComponentRegistry::Validate(Entity);
+    MComponentRegistry::ValidateBehaviors(Entity);
     return {};
 }
 

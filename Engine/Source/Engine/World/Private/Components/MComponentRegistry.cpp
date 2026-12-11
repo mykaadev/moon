@@ -108,7 +108,7 @@ bool MComponentRegistry::RemapValue(const FPropertyInfo& Property, void* Value, 
     return Mapped != nullptr;
 }
 
-void MComponentRegistry::Validate(MEntity Entity)
+void MComponentRegistry::ValidateBehaviors(MEntity Entity)
 {
     for (MBehavior* const Behavior : Entity.GetBehaviors())
     {

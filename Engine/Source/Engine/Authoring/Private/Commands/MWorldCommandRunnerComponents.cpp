@@ -166,7 +166,7 @@ TResult<FCommandResult> MWorldCommandRunner::ResetProperty(const MCommandArgumen
     GetTransactions().Modify(*Entity);
     Entity->MarkChanged();
     FReflection::ResetToDefault(*Target->Owner, *Target->Property, Target->Object);
-    MComponentRegistry::Validate(*Entity);
+    MComponentRegistry::ValidateBehaviors(*Entity);
     GetWorld().RefreshTransforms();
     return FCommandResult{.Message = FString::Format("Reset {} of '{}'.", Path, Entity->GetName()), .Entity = Entity->GetNumber()};
 }
@@ -198,7 +198,7 @@ TResult<FCommandResult> MWorldCommandRunner::SetProperty(const MCommandArguments
         }
         return Kept.GetError();
     }
-    MComponentRegistry::Validate(*Entity);
+    MComponentRegistry::ValidateBehaviors(*Entity);
     GetWorld().RefreshTransforms();
     const FString Message = bStruct ? FString::Format("Set {} of '{}'.", Path, Entity->GetName())
                                     : FString::Format("Set {} of '{}': {} \xE2\x86\x92 {}.", Path, Entity->GetName(),

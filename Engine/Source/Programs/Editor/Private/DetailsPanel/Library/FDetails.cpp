@@ -200,7 +200,7 @@ void FDetails::AfterEdit(FDetailsData& Data, MEditor& Editor)
     // A moved entity jumps to its new place instead of sliding there; its behaviors check their new values
     for (const MEntity Entity : Selected)
     {
-        MComponentRegistry::Validate(Entity);
+        MComponentRegistry::ValidateBehaviors(Entity);
         if (FTransformComponent* const Transform = Entity.FindToEdit<FTransformComponent>())
         {
             Transform->bTeleport = true;

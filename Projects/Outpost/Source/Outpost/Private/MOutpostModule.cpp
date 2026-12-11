@@ -1,14 +1,13 @@
+#include "Components/MComponentRegistry.h"
 #include "FOutpostTypes.h"
 #include "Modules/MModule.h"
+#include "Modules/MRegistries.h"
 
 // The Outpost game's module: registers its components, behaviors and settings structs
 class MOutpostModule final : public MModule
 {
 public: // Functions
-    void RegisterTypes(MComponentRegistry& Types) override
-    {
-        FOutpostTypes::Register(Types);
-    }
+    void Register(MRegistries& Registries) override { FOutpostTypes::Register(Registries.Get<MComponentRegistry>()); }
 };
 
 IMPLEMENT_MODULE(MOutpostModule)

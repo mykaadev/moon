@@ -106,8 +106,8 @@ public: // Functions
     /** The game's world. The application steps it after the game's own callbacks, and draws its sprites */
     [[nodiscard]] MWorld& GetWorld() { return *GameWorld; }
 
-    /** The component types and scene subsystems that tools can show, edit and save, and that the worlds make; a game registers its own before it starts */
-    [[nodiscard]] MComponentRegistry& GetComponentTypes() { return ComponentTypes; }
+    /** The component types and scene subsystems that tools can show, edit and save, and that the worlds make; each module registers its own in its Register */
+    [[nodiscard]] MComponentRegistry& GetComponentTypes() { return Registries.Get<MComponentRegistry>(); }
 
     /** The project's prefabs: scenes read their instances through it, and a game places prefabs with Instantiate */
     [[nodiscard]] class MPrefabLibrary& GetPrefabs() { return *Prefabs; }
@@ -335,9 +335,6 @@ private: // Variables
 
     /** The client Run drives, while it runs */
     class MApplicationClient* RunningClient = nullptr;
-
-    /** The component types that tools know */
-    MComponentRegistry ComponentTypes;
 
     /** The modules linked into the program, in dependency order; they shut down in reverse */
     TArray<TUniquePtr<class MModule>> Modules;

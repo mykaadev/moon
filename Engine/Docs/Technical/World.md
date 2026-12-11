@@ -66,9 +66,9 @@ void MSpinner::OnFixedUpdate(float FixedDeltaTime)
 Open the module file of your game, such as `Source/Outpost/Private/MOutpostModule.cpp`. Add one line for each component and behavior:
 
 ```cpp
-void RegisterTypes(MComponentRegistry& Types) override
+void Register(MRegistries& Registries) override
 {
-    Types.Register<MSpinner>();
+    Registries.Get<MComponentRegistry>().Register<MSpinner>();
 }
 ```
 

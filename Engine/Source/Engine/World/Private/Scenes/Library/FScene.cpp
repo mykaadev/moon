@@ -159,7 +159,7 @@ void FScene::CopyEntity(MEntity From, MEntity To, const MComponentRegistry& Type
     To.SetName(From.GetName());
     To.SetFolder(From.GetFolder());
     To.SetActive(From.IsActiveSelf());
-    MComponentRegistry::Validate(To);
+    MComponentRegistry::ValidateBehaviors(To);
 }
 
 void FScene::LinkParents(TArrayView<const MEntity> Sources, TArrayView<const MEntity> Copies, MWorld& World, const TMap<FEntityId, FEntityId>& Ids)

@@ -14,17 +14,17 @@
 class MSandboxModule final : public MModule
 {
 public: // Functions
-    void RegisterTypes(MComponentRegistry& Types) override
+    void Register(MRegistries& Registries) override
     {
+        MComponentRegistry& Types = Registries.Get<MComponentRegistry>();
         Types.Register<MCameraPath>();
         Types.Register<MCellSwitch>();
         Types.Register<MNameTagLoad>();
         Types.Register<MSoundSwarm>();
         Types.Register<MStressGrid>();
         Types.Register<MViewTour>();
+        FSandboxCommands::Register(Registries.Get<MCommands>());
     }
-
-    void Register(MRegistries& Registries) override { FSandboxCommands::Register(Registries.Get<MCommands>()); }
 };
 
 IMPLEMENT_MODULE(MSandboxModule)

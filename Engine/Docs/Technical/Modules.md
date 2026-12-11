@@ -49,14 +49,15 @@ A new project already has one module. A second one is useful when a part of your
    ```cpp
    #include "Components/MComponentRegistry.h"
    #include "Modules/MModule.h"
+   #include "Modules/MRegistries.h"
    #include "Weather/FRainComponent.h"
 
    class MWeatherModule final : public MModule
    {
    public:
-       void RegisterTypes(MComponentRegistry& Types) override
+       void Register(MRegistries& Registries) override
        {
-           Types.Register<FRainComponent>();
+           Registries.Get<MComponentRegistry>().Register<FRainComponent>();
        }
    };
 
@@ -85,16 +86,16 @@ Your module class overrides one or more of these functions:
 
 | Function | What you do in it |
 | --- | --- |
-| `Register` | Add commands and panels |
-| `RegisterTypes` | Add components, behaviors and other types |
+| `Register` | Add commands, panels, components, behaviors and other types |
 | `Startup` | Add subsystems and settings |
 | `Shutdown` | Stop what `Startup` started |
 
 ### Types
 
 ```cpp
-void RegisterTypes(MComponentRegistry& Types) override
+void Register(MRegistries& Registries) override
 {
+    MComponentRegistry& Types = Registries.Get<MComponentRegistry>();
     Types.Register<FRainComponent>();                  // A component or a behavior
     Types.RegisterSceneSettings<FWeatherSettings>();   // Values that each scene has once
     Types.RegisterStruct<FWeatherGameSettings>();      // Values in a data file
@@ -219,7 +220,7 @@ Put panels and commands that help developers while the game runs in `Private/Dev
 
 1. The build finds each module in `Source` of the engine and of your project.
 2. When a program starts, it makes one object of each module class. A module always comes after the modules that it uses.
-3. The program calls `Register` on all modules, then `RegisterTypes` on all, then `Startup` on all.
+3. The program calls `Register` on all modules, then `Startup` on all.
 4. When the program ends, it calls `Shutdown` in the opposite order.
 
 The command-line program of a project does not call `Startup`. Refer to [Command Line](CommandLine.md).
@@ -228,7 +229,7 @@ The command-line program of a project does not call `Startup`. Refer to [Command
 
 | Problem | Cause |
 | --- | --- |
-| **Add** in **Details** does not show your component | `RegisterTypes` does not register it, or the editor is not built again |
+| **Add** in **Details** does not show your component | `Register` does not register it, or the editor is not built again |
 | The module class never runs | The file does not have the name `Private/M<Module>Module.cpp`, or `IMPLEMENT_MODULE` is missing |
 | "'Weather' depends on 'Wrld', which is neither a module nor a registered third-party library" | The name in `CMakeLists.txt` is incorrect |
 | "'Weather' depends on 'EditorFramework', a KIND Editor module that only editors and command-line tools link" | A runtime module uses an editor module. Move the code to an editor module, or give the module `KIND Editor`. |

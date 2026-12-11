@@ -25,10 +25,11 @@ TResult<void> MCliSession::Start()
     Meshes = MakeUnique<MAssetLoader>(*Assets, nullptr);
     Modules = MModule::CreateLinked();
     MModule::RegisterAll(Modules, Registries);
-    MModule::RegisterAllTypes(Modules, Types);
-    Commands.SetHistory(Transactions);
+    MComponentRegistry& Types = Registries.Get<MComponentRegistry>();
+    Transactions = MakeUnique<MTransactions>(*World, Types);
+    Commands.SetHistory(*Transactions);
     Prefabs = MakeUnique<MPrefabLibrary>(*Assets, Types);
-    Scene = MakeUnique<MSceneDocument>(Transactions, Types, ContentDirectory, Prefabs.Get());
+    Scene = MakeUnique<MSceneDocument>(*Transactions, Types, ContentDirectory, Prefabs.Get());
 
     // The same commands as the editor's; a command without --entity uses the last entity made or named
     const auto Rescan = [this]()

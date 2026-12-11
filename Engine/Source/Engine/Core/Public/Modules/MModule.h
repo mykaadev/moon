@@ -6,8 +6,8 @@
 // derived from MModule, in its Private/M<Module>Module.cpp, declared there with IMPLEMENT_MODULE.
 // The build finds that file, and each program makes one of every module it links, in dependency
 // order: a module registers and starts after the modules it depends on, and shuts down before
-// them. Nothing else names the module. Register is the hook a module fills; RegisterTypes and
-// Startup stay until the types and services become registries too
+// them. Nothing else names the module. Register is the hook a module fills; Startup stays until
+// the services become session subsystems
 //
 //     // Audio/Private/MAudioModule.cpp
 //     class MAudioModule final : public MModule
@@ -29,9 +29,6 @@ public: // Functions
      */
     static void RegisterAll(const TArray<TUniquePtr<MModule>>& Modules, class MRegistries& Registries);
 
-    /** Registers the types of each of Modules with Types, in their order; a tool that makes worlds without an application passes CreateLinked() */
-    static void RegisterAllTypes(const TArray<TUniquePtr<MModule>>& Modules, class MComponentRegistry& Types);
-
     /** Starts each of Modules with Context, in their order, and logs their names */
     static void StartupAll(const TArray<TUniquePtr<MModule>>& Modules, const struct FModuleContext& Context);
 
@@ -41,11 +38,8 @@ public: // Functions
     /** Destroys the module */
     virtual ~MModule() = default;
 
-    /** Adds the module's descs to Registries, found by type; it makes only the registries it owns and calls no service */
+    /** Adds the module's descs, such as its commands and component types, to Registries, found by type; it makes only the registries it owns and calls no service */
     virtual void Register(class MRegistries& /*Registries*/) {}
-
-    /** Registers the module's components, behaviors, scene settings and data structs. Every program calls it, tools without a window too, before any scene loads */
-    virtual void RegisterTypes(class MComponentRegistry& /*Types*/) {}
 
     /** Starts the module once the application's services exist, such as by registering its scene subsystems or adding session subsystems */
     virtual void Startup(const struct FModuleContext& /*Context*/) {}

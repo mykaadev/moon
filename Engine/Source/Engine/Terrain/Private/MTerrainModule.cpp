@@ -1,5 +1,7 @@
+#include "Components/MComponentRegistry.h"
 #include "Modules/FModuleContext.h"
 #include "Modules/MModule.h"
+#include "Modules/MRegistries.h"
 #include "Terrain/MScatter.h"
 #include "Terrain/MTerrain.h"
 
@@ -7,8 +9,9 @@
 class MTerrainModule final : public MModule
 {
 public: // Functions
-    void RegisterTypes(MComponentRegistry& Types) override
+    void Register(MRegistries& Registries) override
     {
+        MComponentRegistry& Types = Registries.Get<MComponentRegistry>();
         MTerrain::RegisterComponents(Types);
         MScatter::RegisterComponents(Types);
     }

@@ -62,11 +62,8 @@ private: // Variables
     /** The registries the linked modules fill in their Register */
     MRegistries Registries;
 
-    /** The component types of the linked modules */
-    MComponentRegistry Types;
-
-    /** The world's undo history */
-    MTransactions Transactions{*World, Types};
+    /** The world's undo history, made once the linked modules registered their component types */
+    TUniquePtr<MTransactions> Transactions;
 
     /** The editor's commands, which the registries own */
     MCommands& Commands = Registries.Get<MCommands>();

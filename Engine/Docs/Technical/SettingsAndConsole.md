@@ -158,7 +158,7 @@ const TOptional<FString> Open = CommandLine.GetValue("Open");
 Settings are for single values. For the values that make your game, such as its prefabs and its speeds, use one struct in a data file. The editor shows it as a form.
 
 1. Write a struct with [properties](Reflection.md).
-2. Register it in `RegisterTypes` of your module: `Types.RegisterStruct<FMyGameSettings>();`
+2. Register it in `Register` of your module: `Registries.Get<MComponentRegistry>().RegisterStruct<FMyGameSettings>();`
 3. Build the project and open the editor.
 4. Open **Edit > Settings > Scenes & Startup**.
 5. Select **Create My Game Settings**. This makes the file and names it in the project.

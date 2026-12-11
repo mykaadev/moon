@@ -15,14 +15,6 @@ void MModule::RegisterAll(const TArray<TUniquePtr<MModule>>& Modules, MRegistrie
     Registries.ValidateAndFreeze();
 }
 
-void MModule::RegisterAllTypes(const TArray<TUniquePtr<MModule>>& Modules, MComponentRegistry& Types)
-{
-    for (const TUniquePtr<MModule>& Module : Modules)
-    {
-        Module->RegisterTypes(Types);
-    }
-}
-
 void MModule::StartupAll(const TArray<TUniquePtr<MModule>>& Modules, const FModuleContext& Context)
 {
     TArray<FString> Names;

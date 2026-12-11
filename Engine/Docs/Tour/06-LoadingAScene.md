@@ -56,7 +56,7 @@ If the file names a prefab, the engine makes a copy of the prefab. If not, it ma
 
 ## From text to components
 
-<!-- stop {"id": "read-components", "file": "Engine/Source/Engine/World/Private/Scenes/Library/FSceneText.cpp", "from": "TResult<void> FSceneText::ReadComponents(", "to": null, "mark": ["FindOrAddPart", "FPropertyText::Read", "is skipped"], "checked": "5b8f877551f4"} -->
+<!-- stop {"id": "read-components", "file": "Engine/Source/Engine/World/Private/Scenes/Library/FSceneText.cpp", "from": "TResult<void> FSceneText::ReadComponents(", "to": null, "mark": ["FindOrAddPart", "FPropertyText::Read", "is skipped"], "checked": "6974aea9c40e"} -->
 
 The engine finds each component by its name, adds it to the entity, and sets its values. If it does not know a name, it logs a warning and continues.
 

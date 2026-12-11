@@ -3,6 +3,7 @@
 #include "Components/Data/FComponentPart.h"
 #include "Components/Data/FComponentType.h"
 #include "CoreMinimal.h"
+#include "Modules/MRegistry.h"
 #include "Reflection/Library/FReflection.h"
 #include "World/Data/FSubsystemType.h"
 #include "World/MWorld.h"
@@ -11,13 +12,15 @@
 
 // The types a game registers, in the order they were registered: more than components. It holds
 // the component and behavior types that tools can show, edit and save, the subsystems a scene
-// makes, and the structs of settings that data files hold. The application owns one; the world's
-// own components are in it from the start, and each module registers its own in its RegisterTypes:
+// makes, and the structs of settings that data files hold. The World module makes it in the
+// program's registries with the world's own components in it; each module registers its own in
+// its Register:
 //
+//     MComponentRegistry& Types = Registries.Get<MComponentRegistry>();
 //     Types.Register<FShipComponent>();
 //     Types.Register<MShipController>();
 //     Types.RegisterStruct<FShipGameSettings>();
-class MComponentRegistry final
+class MComponentRegistry final : public MRegistry
 {
 public: // Functions
     /** A registry that knows the world's own components: name, transform, sprite, camera, static mesh, the four lights and the scene's settings */
@@ -152,7 +155,7 @@ public: // Functions
     [[nodiscard]] const TArray<FComponentType>& GetTypes() const { return Types; }
 
     /** Runs OnValidate on each behavior of Entity */
-    static void Validate(MEntity Entity);
+    static void ValidateBehaviors(MEntity Entity);
 
 private:
     /** The component of Entity, or null */

@@ -120,7 +120,7 @@ TResult<void> MApplication::StartProject()
     Audio = MAudio::Create();
     FApplicationSettings::ConnectAudio(Settings, EngineSettings, *Audio);
     StartModules();
-    Prefabs = MakeUnique<MPrefabLibrary>(*AssetRegistry, ComponentTypes);
+    Prefabs = MakeUnique<MPrefabLibrary>(*AssetRegistry, GetComponentTypes());
     ResetWorld();
     WorldRenderer = MakeUnique<MWorldRenderer>(*RenderAssets, *Renderer);
     if (Desc.GameSettings.IsValid())
@@ -143,7 +143,7 @@ void MApplication::StartModules()
 #endif
     Modules = MModule::CreateLinked();
     MModule::RegisterAll(Modules, Registries);
-    MModule::RegisterAllTypes(Modules, ComponentTypes);
+    MComponentRegistry& ComponentTypes = GetComponentTypes();
     const FModuleContext Context{
         .Types = ComponentTypes,
         .Session = Session,
@@ -468,7 +468,7 @@ void MApplication::ResetWorld()
 {
     // The sounds of the old world end with it
     Audio->StopAll();
-    GameWorld = MWorld::Create(&ComponentTypes);
+    GameWorld = MWorld::Create(&GetComponentTypes());
     GameWorld->SetSession(&Session);
     SetWorldRunning(bWorldRunning);
     bWorldStepPending = false;
@@ -505,7 +505,7 @@ TResult<int32> MApplication::LoadScene(FAssetId Scene)
     RenderAssets->GetLoader().ReleaseUnused();
     const TResult<FString> SceneFile = AssetRegistry->FindSourcePath(Scene, EAssetType::Scene);
     ENGINE_RETURN_IF_ERROR(SceneFile);
-    const TResult<int32> Loaded = FScene::Load(*GameWorld, ComponentTypes, *SceneFile, Prefabs.Get());
+    const TResult<int32> Loaded = FScene::Load(*GameWorld, GetComponentTypes(), *SceneFile, Prefabs.Get());
     if (Loaded.IsOk())
     {
         // The scene's background shows where nothing is drawn
@@ -520,7 +520,7 @@ TResult<int32> MApplication::LoadScene(FAssetId Scene)
 
 TResult<const FStructInfo*> MApplication::FindGameSettingsStruct(FAssetId File) const
 {
-    return FApplicationSettings::FindGameSettingsStruct(*AssetRegistry, ComponentTypes, File);
+    return FApplicationSettings::FindGameSettingsStruct(*AssetRegistry, Registries.Get<MComponentRegistry>(), File);
 }
 
 TResult<void> MApplication::ReadGameSettings(FAssetId File, const FStructInfo& Struct, void* OutValues) const

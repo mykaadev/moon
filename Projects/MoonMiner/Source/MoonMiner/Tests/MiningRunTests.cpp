@@ -2,9 +2,9 @@
 #include "Autopilot/Library/FMiningAutopilot.h"
 #include "Components/Data/Components.h"
 #include "Components/MComponentRegistry.h"
-#include "FMoonMinerTypes.h"
 #include "FileSystem/Library/FPath.h"
-#include "Modules/MModule.h"
+#include "Modules/FTestRegistries.h"
+#include "Modules/MRegistries.h"
 #include "Physics2D/MPhysics2D.h"
 #include "Platform/Library/FPlatformPaths.h"
 #include "Prefabs/MPrefabLibrary.h"
@@ -26,10 +26,8 @@ public: // Functions
     /** A world with the Moon scene and a run on it, made from the project's prefabs */
     FTestRun()
     {
-        MModule::RegisterAllTypes(MModule::CreateLinked(), Types);
         MPhysics2D::RegisterSubsystem(Types, nullptr, nullptr);
         MTweens::RegisterSubsystem(Types);
-        FMoonMinerTypes::Register(Types);
         const FString Content = FPath::Combine(FPlatformPaths::GetExecutableDirectory(), "../../Content");
         TResult<TUniquePtr<MAssetRegistry>> Created = MAssetRegistry::Create(Content);
         REQUIRE(Created.IsOk());
@@ -48,8 +46,11 @@ public: // Functions
     }
 
 public: // Variables
-    /** The game's types */
-    MComponentRegistry Types;
+    /** The registries the linked modules filled */
+    TUniquePtr<MRegistries> Registries = FTestRegistries::MakeWithLinkedModules();
+
+    /** The game's types, which the game's module registered */
+    MComponentRegistry& Types = Registries->Get<MComponentRegistry>();
 
     /** The project's content */
     TUniquePtr<MAssetRegistry> Assets;

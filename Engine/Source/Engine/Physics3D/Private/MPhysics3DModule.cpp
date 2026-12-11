@@ -1,12 +1,14 @@
+#include "Components/MComponentRegistry.h"
 #include "Modules/FModuleContext.h"
 #include "Modules/MModule.h"
+#include "Modules/MRegistries.h"
 #include "Physics3D/MPhysics3D.h"
 
 // The 3D physics: its components and settings, and the subsystem that steps them
 class MPhysics3DModule final : public MModule
 {
 public: // Functions
-    void RegisterTypes(MComponentRegistry& Types) override { MPhysics3D::RegisterComponents(Types); }
+    void Register(MRegistries& Registries) override { MPhysics3D::RegisterComponents(Registries.Get<MComponentRegistry>()); }
 
     void Startup(const FModuleContext& Context) override
     {
