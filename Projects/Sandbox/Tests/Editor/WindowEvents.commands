@@ -14,6 +14,7 @@ script.expect --entity=Camera
 play.start
 panel.show --panel=Scene.Viewport
 script.wait --frames=10
+script.expect --entity=Camera --moved --missing
 script.key --key=W --down
 script.wait --frames=20
 script.key --key=W --up

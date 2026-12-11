@@ -20,6 +20,9 @@ public: // Functions
     /** No devices down and no actions */
     MInput() = default;
 
+    /** Disconnects, unless the application did so already */
+    ~MInput() override;
+
     MInput(const MInput&) = delete;
     MInput& operator=(const MInput&) = delete;
 
@@ -118,13 +121,13 @@ public: // Functions
     void BeginFrame();
 
     /**
-     * Listens to the events of Window from now on: the devices get what the UI does not keep, and ToolKeys still reach
+     * Listens to the events of Window from now on: the devices get what the UI does not keep, as the window records it, and ToolKeys still reach
      * them while the UI has the keyboard. Holds the mouse in Window while the input holds it
      */
     void ListenTo(class MWindow& InWindow, TArray<EKey> InToolKeys);
 
-    /** Closes the gamepad and stops listening to the window. The application calls it before it closes the window */
-    void StopListening();
+    /** Closes the gamepad and stops listening to the window. The application calls it before it closes the window, as the platform layer stops with it */
+    void Disconnect();
 
     /** Adds Motion to this frame's mouse motion */
     void OnMouseMotion(FVector2 Motion);

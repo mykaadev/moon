@@ -208,7 +208,7 @@ MApplication::~MApplication()
     UIContext.Reset();
     RenderAssets.Reset();
     Renderer.Reset();
-    Input->StopListening();
+    Input->Disconnect();
     Window.Reset();
 }
 

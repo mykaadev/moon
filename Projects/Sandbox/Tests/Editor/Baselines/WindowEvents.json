@@ -73,6 +73,11 @@
       "ok" : true
     },
     {
+      "line" : "script.expect --entity=Camera --moved --missing",
+      "message" : "There is no entity 'Camera' moved in play, as expected.",
+      "ok" : true
+    },
+    {
       "line" : "script.key --key=W --down",
       "message" : "Holding W.",
       "ok" : true

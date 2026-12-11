@@ -111,6 +111,10 @@ void FEditorScripts::Register(MEditor& Editor)
         MWindow& Window = Editor.GetApplication().GetWindow();
         const bool bDown = Arguments.IsOn("down");
         const bool bUp = Arguments.IsOn("up");
+        if (bDown && bUp)
+        {
+            return MakeError("script.key takes --down or --up, not both; with neither it presses and lets go.");
+        }
         if (!bUp)
         {
             ENGINE_RETURN_IF_ERROR(Window.QueueKey(Key, true));
@@ -267,7 +271,28 @@ TResult<FCommandResult> FEditorScripts::Expect(MEditor& Editor, const MCommandAr
     // What to look for: an entity of the open scene, or an item of a menu
     FString What;
     bool bFound = false;
-    if (const FString* const Menu = Arguments.Find("menu"))
+    if (Arguments.IsOn("moved"))
+    {
+        // The playing copy of the entity stands elsewhere than the scene's own
+        const FString* const Reference = Arguments.Find("entity");
+        if (Reference == nullptr)
+        {
+            return MakeError("script.expect --moved needs --entity, such as --entity=Camera --moved.");
+        }
+        if (!Editor.IsPlaying())
+        {
+            return MakeError("script.expect --moved works only while the game plays.");
+        }
+        const TResult<MEntity> Edited = FWorldCommands::FindEntity(MTransactions::FromCommands(Editor.GetCommands()).GetWorld(), *Reference);
+        ENGINE_RETURN_IF_ERROR(Edited);
+        const TResult<MEntity> Played = FWorldCommands::FindEntity(Editor.GetShownWorld(), *Reference);
+        ENGINE_RETURN_IF_ERROR(Played);
+        const FTransformComponent* const EditedPlace = Edited->Find<FTransformComponent>();
+        const FTransformComponent* const PlayedPlace = Played->Find<FTransformComponent>();
+        What = FString::Format("entity '{}' moved in play", *Reference);
+        bFound = EditedPlace != nullptr && PlayedPlace != nullptr && !EditedPlace->Local.Location.Equals(PlayedPlace->Local.Location);
+    }
+    else if (const FString* const Menu = Arguments.Find("menu"))
     {
         const FString* const Item = Arguments.Find("item");
         if (Item == nullptr)
@@ -300,26 +325,10 @@ TResult<FCommandResult> FEditorScripts::Expect(MEditor& Editor, const MCommandAr
             }
         }
     }
-    else if (const FString* const Reference = Arguments.Find("entity"); Reference != nullptr && !Arguments.IsOn("moved"))
+    else if (const FString* const Reference = Arguments.Find("entity"))
     {
         What = FString::Format("entity '{}'", *Reference);
         bFound = FWorldCommands::FindEntity(MTransactions::FromCommands(Editor.GetCommands()).GetWorld(), *Reference).IsOk();
-    }
-    else if (Reference != nullptr)
-    {
-        // The playing copy of the entity stands elsewhere than the scene's own
-        if (!Editor.IsPlaying())
-        {
-            return MakeError("script.expect --moved works only while the game plays.");
-        }
-        const TResult<MEntity> Edited = FWorldCommands::FindEntity(MTransactions::FromCommands(Editor.GetCommands()).GetWorld(), *Reference);
-        ENGINE_RETURN_IF_ERROR(Edited);
-        const TResult<MEntity> Played = FWorldCommands::FindEntity(Editor.GetShownWorld(), *Reference);
-        ENGINE_RETURN_IF_ERROR(Played);
-        const FTransformComponent* const EditedPlace = Edited->Find<FTransformComponent>();
-        const FTransformComponent* const PlayedPlace = Played->Find<FTransformComponent>();
-        What = FString::Format("entity '{}' moved in play", *Reference);
-        bFound = EditedPlace != nullptr && PlayedPlace != nullptr && !(EditedPlace->Local.Location == PlayedPlace->Local.Location);
     }
     else if (const FString* const Chosen = Arguments.Find("selected"))
     {

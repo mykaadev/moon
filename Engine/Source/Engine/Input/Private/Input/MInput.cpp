@@ -2,7 +2,6 @@
 
 #include "Input/Library/FInputActionFile.h"
 #include "Platform/MWindow.h"
-#include "UI/Widgets/SUI.h"
 
 #include <SDL3/SDL_events.h>
 #include <SDL3/SDL_gamepad.h>
@@ -164,7 +163,12 @@ void MInput::ListenTo(MWindow& InWindow, TArray<EKey> InToolKeys)
     });
 }
 
-void MInput::StopListening()
+MInput::~MInput()
+{
+    Disconnect();
+}
+
+void MInput::Disconnect()
 {
     CloseGamepad();
     if (Window != nullptr)
@@ -184,6 +188,7 @@ void MInput::AskWindowHold()
 
 void MInput::OnWindowEvent(const SDL_Event& Event)
 {
+    // Only the window this input listens to calls it, so Window is set here
     switch (Event.type)
     {
     case SDL_EVENT_KEY_DOWN:
@@ -191,7 +196,7 @@ void MInput::OnWindowEvent(const SDL_Event& Event)
         // Keys typed into a text field do not reach gameplay, except the tool keys, which close
         // what took the keyboard. The system's key repeat is ignored: gameplay wants the physical state
         if (!Event.key.repeat
-            && (!SUI::WantsKeyboard() || !Event.key.down || IsToolKey(static_cast<uint32>(Event.key.scancode))))
+            && (!Window->IsKeyboardTaken() || !Event.key.down || IsToolKey(static_cast<uint32>(Event.key.scancode))))
         {
             OnKeyEvent(static_cast<uint32>(Event.key.scancode), Event.key.down);
         }
@@ -204,7 +209,7 @@ void MInput::OnWindowEvent(const SDL_Event& Event)
     case SDL_EVENT_MOUSE_BUTTON_DOWN:
     case SDL_EVENT_MOUSE_BUTTON_UP:
         // Clicks on the tools' panels do not reach gameplay; releases always do
-        if (!SUI::WantsMouse() || !Event.button.down)
+        if (!Window->IsMouseTaken() || !Event.button.down)
         {
             OnMouseButtonEvent(Event.button.button, Event.button.down);
         }

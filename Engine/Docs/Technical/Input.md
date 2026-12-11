@@ -181,7 +181,7 @@ A key name is a position on a US keyboard. A gamepad button name is also a posit
 
 In each frame, the application does these steps before it updates the world:
 
-1. It sends the window events to the UI. Input that the UI does not use goes to `MInput`.
+1. The window sends its events to the UI, then to `MInput`. The window records whether the UI keeps the keyboard or the mouse, and `MInput` skips those presses. Releases and the developer keys always reach it.
 2. It reads the gamepad.
 3. It reads the active contexts, from the highest priority to the lowest.
 4. It adds the values of all bindings that fire, and limits the sum to the range of the action type.

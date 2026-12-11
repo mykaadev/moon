@@ -59,6 +59,7 @@ MUIContext::~MUIContext()
     if (PlatformWindow != nullptr)
     {
         PlatformWindow->RemoveEventListener(EventListenerId);
+        PlatformWindow->SetInputTaken(false, false);
         ImGui_ImplSDL3_Shutdown();
     }
     ImGui::DestroyContext(ImGuiState);
@@ -79,6 +80,9 @@ ImDrawData* MUIContext::EndFrame()
 
 void MUIContext::OnWindowEvent(const SDL_Event& Event)
 {
+    // The listeners after the UI skip the presses it keeps
+    const ImGuiIO& IO = ImGui::GetIO();
+    PlatformWindow->SetInputTaken(IO.WantCaptureKeyboard, IO.WantCaptureMouse);
     if (!PlatformWindow->IsHoldingMouse() || Event.type != SDL_EVENT_MOUSE_MOTION)
     {
         ImGui_ImplSDL3_ProcessEvent(&Event);
