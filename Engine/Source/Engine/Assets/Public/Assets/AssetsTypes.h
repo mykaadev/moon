@@ -2,6 +2,8 @@
 
 #include "Assets/FAssetId.h"
 #include "CoreMinimal.h"
+#include "Strings/FName.h"
+#include "Style/StyleNames.h"
 
 // The kinds of asset the engine can load
 enum class EAssetType : uint8
@@ -30,4 +32,43 @@ struct FAssetEntry final
 
     /** The source file, such as Content/Sprites/Ship.png */
     FString SourcePath;
+};
+
+// One kind of asset, which the module that owns it registers in MAssetKinds
+//
+//     Registries.Get<MAssetKinds>().Register({.Name = FAudioAssetKinds::Sound, .Extensions = {"wav", "ogg"},
+//         .Icon = EUIIcon::Music, .Hue = EUIHue::Violet, .Order = 4});
+struct FAssetKindDesc final
+{
+public: // Functions
+    /** The name people see, such as "Input" */
+    [[nodiscard]] FStringView GetLabel() const { return Label.IsEmpty() ? Name.GetText() : Label; }
+
+    /** The word in messages, such as "input actions" or "texture" */
+    [[nodiscard]] FString GetNoun() const { return Noun.IsEmpty() ? FString(Name.GetText()).ToLower() : FString(Noun); }
+
+public: // Variables
+    /** The name written in .meta files, such as "Texture"; compared without regard to case */
+    FName Name{};
+
+    /** The extensions of its source files, without the dot, such as "wav" and "ogg" */
+    TArray<FStringView> Extensions{};
+
+    /** The name people see, such as "Input"; the name when empty */
+    FStringView Label{};
+
+    /** The word in messages, such as "input actions"; the name in lowercase when empty */
+    FStringView Noun{};
+
+    /** Whether an asset in a folder of its own name is shown and found as that folder, such as a scene */
+    bool bFolderAsset = false;
+
+    /** The icon of the kind in the editor */
+    EUIIcon Icon = EUIIcon::None;
+
+    /** The color of the kind in the editor */
+    EUIHue Hue = EUIHue::Gray;
+
+    /** Where the kind sits in lists of kinds, lower first */
+    int32 Order = 0;
 };

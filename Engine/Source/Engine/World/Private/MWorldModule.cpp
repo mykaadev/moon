@@ -1,3 +1,4 @@
+#include "Assets/MAssetKinds.h"
 #include "Components/MComponentRegistry.h"
 #include "Debug/MDebugCategories.h"
 #include "Debug/MDebugDraw.h"
@@ -9,8 +10,9 @@
 #include "Settings/MSettings.h"
 #include "Tweens/MTweens.h"
 #include "World/Data/FWorldDebugSettings.h"
+#include "World/FWorldAssetKinds.h"
 
-// The worlds and scenes: the registries of component types and debug categories with the physics'
+// The worlds and scenes: the scene, prefab and flipbook asset kinds, the registries of component types and debug categories with the physics'
 // categories, the flipbook component, the session's debug drawing and its settings, its prefab and
 // flipbook libraries, and the flipbook and tween subsystems
 class MWorldModule final : public MModule
@@ -18,6 +20,7 @@ class MWorldModule final : public MModule
 public: // Functions
     void Register(MRegistries& Registries) override
     {
+        FWorldAssetKinds::Register(Registries.Get<MAssetKinds>());
         MComponentRegistry& Types = Registries.Add<MComponentRegistry>();
         Registries.Add<MDebugCategories>().RegisterPhysics();
         MFlipbooks::RegisterComponents(Types);
