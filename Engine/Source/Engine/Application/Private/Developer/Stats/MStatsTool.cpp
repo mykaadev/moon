@@ -1,25 +1,31 @@
 #include "Developer/Stats/MStatsTool.h"
 
 #include "Application/FApplicationPanels.h"
-#include "Application/MApplication.h"
-#include "Developer/FApplicationDeveloper.h"
+#include "Application/MFrameClock.h"
+#include "Rendering/MRenderer.h"
+#include "Settings/MSettings.h"
 #include "UI/Data/FUIPanelGroups.h"
 #include "UI/MUIPanelRegistry.h"
 #include "World/MSession.h"
 
-MStatsTool::~MStatsTool()
+MStatsTool::MStatsTool()
+    : Panel(*this)
 {
-    Deinitialize();
 }
 
 void MStatsTool::Initialize(MSession& Session)
 {
-    Panels = FApplicationDeveloper::FindPanels(Session);
-    if (Panels == nullptr)
+    // A session without the panels, the clock or the renderer, such as a tool's, draws nothing
+    MUIPanelRegistry* const SessionPanels = Session.Find<MUIPanelRegistry>();
+    Clock = Session.Find<const MFrameClock>();
+    Settings = Session.Find<const MSettings>();
+    Renderer = Session.Find<const MRenderer>();
+    if (SessionPanels == nullptr || Clock == nullptr || Settings == nullptr || Renderer == nullptr)
     {
+        Deinitialize();
         return;
     }
-    Panel = MakeUnique<SStatsPanel>(*Session.Find<MApplication>());
+    Panels = SessionPanels;
     Panels->Register({
         .Id = FApplicationPanels::Stats,
         .Title = "Stats",
@@ -30,7 +36,7 @@ void MStatsTool::Initialize(MSession& Session)
         .bOpenByDefault = true,
         .Draw = [this]()
     {
-        Panel->Draw();
+        Panel.Draw();
     },
     });
 }
@@ -42,5 +48,7 @@ void MStatsTool::Deinitialize()
         Panels->Unregister(FApplicationPanels::Stats);
         Panels = nullptr;
     }
-    Panel.Reset();
+    Clock = nullptr;
+    Settings = nullptr;
+    Renderer = nullptr;
 }

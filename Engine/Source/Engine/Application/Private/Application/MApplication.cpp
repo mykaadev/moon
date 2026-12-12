@@ -135,7 +135,7 @@ void MApplication::StartModules()
 void MApplication::StartSession()
 {
     // The program's objects, which the subsystems find through the session
-    Session.Seed(*this);
+    Session.Seed(static_cast<const MFrameClock&>(Clock));
     Session.Seed(*Jobs);
     Session.Seed(Settings);
     Session.Seed(*AssetRegistry);
@@ -144,7 +144,12 @@ void MApplication::StartSession()
     Session.Seed(*AssetLoader);
     Session.Seed(GetComponentTypes());
     Session.Seed(Registries.Get<MDebugCategories>());
-    Session.Seed(Registries.Get<MUIPanelRegistry>());
+
+    // Only the developer tools find the panels, so a program without them, such as the Launcher, adds none
+    if (Desc.DeveloperTools != EDeveloperTools::None)
+    {
+        Session.Seed(Registries.Get<MUIPanelRegistry>());
+    }
     Session.Start(GetComponentTypes());
 }
 

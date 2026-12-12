@@ -11,7 +11,7 @@ SOutputLogPanel::SOutputLogPanel(MOutputLogTool& InTool)
 
 void SOutputLogPanel::Draw()
 {
-    const FLogView Log = FOutputLog::GetLog(Tool.GetData(), Tool.GetHistory());
+    const FOutputLogView Log = Tool.GetLog();
 
     // The levels, the filter, Clear, and how many lines show
     static constexpr FStringView Levels[] = {"All", "Warnings", "Errors"};
@@ -32,7 +32,7 @@ void SOutputLogPanel::Draw()
     SUI::SameLine();
     if (SUI::IconButton(EUIIcon::Trash, "Clear the log"))
     {
-        FOutputLog::Clear(Tool.GetHistory());
+        Tool.Clear();
     }
     SUI::SameLine();
     SUI::TextInFont(Count, EUIFont::Small, EUITone::Faint);

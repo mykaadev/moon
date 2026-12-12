@@ -171,9 +171,6 @@ public: // Functions
     /** The name of the program, as in its window title */
     [[nodiscard]] const FString& GetTitle() const { return Desc.Title; }
 
-    /** How the program shows the developer tools: not at all, over the game, or docked */
-    [[nodiscard]] EDeveloperTools GetDeveloperTools() const { return Desc.DeveloperTools; }
-
     /** Loads the .input asset Id and adds its contexts and actions to the input */
     TResult<void> AddInputActions(FAssetId Id);
 
@@ -295,7 +292,7 @@ private: // Variables
     /** The game's save slots */
     TUniquePtr<class MSaveGames> SaveGames;
 
-    /** The session subsystems, which every world of the application runs, such as the audio and the flipbooks */
+    /** The session subsystems, which every world of the application runs, such as the audio and the flipbooks. Declared after Registries, which its tools add panels to, so it ends first */
     MSession Session;
 
     /** The data file of the game's settings, or invalid when the project names none */

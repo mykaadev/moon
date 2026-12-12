@@ -6,15 +6,12 @@
 #include "World/MSubsystem.h"
 
 // The Input Monitor as a tool: a session subsystem that keeps the newest action events of the
-// input each frame, and adds its panel when the program has panels
+// input each frame, and adds its panel when the session has the developer tools' panels
 class MInputMonitorTool final : public MSubsystem
 {
 public: // Functions
     /** A tool that has not started */
     MInputMonitorTool();
-
-    /** Removes the panel */
-    ~MInputMonitorTool() override;
 
     MInputMonitorTool(const MInputMonitorTool&) = delete;
     MInputMonitorTool& operator=(const MInputMonitorTool&) = delete;
@@ -35,7 +32,7 @@ public: // Functions
     [[nodiscard]] const FInputMonitorData& GetData() const { return Data; }
 
 private: // Variables
-    /** The session's input; null before Initialize or when the session has none */
+    /** The session's input; null while the panel is not added */
     class MInput* Input = nullptr;
 
     /** The panels the panel was added to; null while it is not added */

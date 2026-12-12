@@ -1,28 +1,25 @@
 #include "Developer/OutputLog/MOutputLogTool.h"
 
 #include "Application/FApplicationPanels.h"
-#include "Developer/FApplicationDeveloper.h"
+#include "Developer/OutputLog/Library/FOutputLog.h"
 #include "UI/Data/FUIPanelGroups.h"
 #include "UI/MUIPanelRegistry.h"
+#include "World/MSession.h"
 
 MOutputLogTool::MOutputLogTool()
     : Panel(*this)
 {
 }
 
-MOutputLogTool::~MOutputLogTool()
-{
-    Deinitialize();
-}
-
 void MOutputLogTool::Initialize(MSession& Session)
 {
-    Panels = FApplicationDeveloper::FindPanels(Session);
+    // A session without the panels, such as a tool's, keeps no lines
+    Panels = Session.Find<MUIPanelRegistry>();
     if (Panels == nullptr)
     {
         return;
     }
-    History = MakeUnique<MLogHistory>();
+    FLog::AddListener(*this);
     Panels->Register({
         .Id = FApplicationPanels::Output,
         .Title = "Output Log",
@@ -45,6 +42,24 @@ void MOutputLogTool::Deinitialize()
     {
         Panels->Unregister(FApplicationPanels::Output);
         Panels = nullptr;
+        FLog::RemoveListener(*this);
     }
-    History.Reset();
+}
+
+void MOutputLogTool::OnLogLine(const FLogLine& Line)
+{
+    const MScopeLock Lock(Mutex);
+    FOutputLog::AddLine(Data, Line);
+}
+
+FOutputLogView MOutputLogTool::GetLog() const
+{
+    const MScopeLock Lock(Mutex);
+    return FOutputLog::GetLog(Data);
+}
+
+void MOutputLogTool::Clear()
+{
+    const MScopeLock Lock(Mutex);
+    FOutputLog::Clear(Data);
 }

@@ -12,20 +12,16 @@ MInputMonitorTool::MInputMonitorTool()
 {
 }
 
-MInputMonitorTool::~MInputMonitorTool()
-{
-    Deinitialize();
-}
-
 void MInputMonitorTool::Initialize(MSession& Session)
 {
     // A tool session without the input or the panels keeps no events and draws nothing
-    Input = Session.Find<MInput>();
+    MInput* const SessionInput = Session.Find<MInput>();
     MUIPanelRegistry* const SessionPanels = Session.Find<MUIPanelRegistry>();
-    if (Input == nullptr || SessionPanels == nullptr)
+    if (SessionInput == nullptr || SessionPanels == nullptr)
     {
         return;
     }
+    Input = SessionInput;
     Panels = SessionPanels;
     Panels->Register({
         .Id = FInputPanels::Monitor,
@@ -49,6 +45,7 @@ void MInputMonitorTool::Deinitialize()
         Panels->Unregister(FInputPanels::Monitor);
         Panels = nullptr;
     }
+    Input = nullptr;
 }
 
 void MInputMonitorTool::OnFrame([[maybe_unused]] float DeltaTime)

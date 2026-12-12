@@ -15,8 +15,5 @@ public: // Functions
 #else
     /** Registers the tools in Registries */
     static void Register(class MRegistries& Registries);
-
-    /** The panels a tool of Session adds its panel to; null when the session has no application that shows developer tools */
-    [[nodiscard]] static class MUIPanelRegistry* FindPanels(class MSession& Session);
 #endif
 };

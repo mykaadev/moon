@@ -279,7 +279,7 @@ public:
 1. The build finds each module in `Source` of the engine and of your project.
 2. When a program starts, it makes one object of each module class. A module always comes after the modules that it uses.
 3. The program calls `Register` on all modules. Then the registries freeze. This is before the window opens and before the assets are found.
-4. The program finds the assets and seeds the session with its own objects, such as the application, the window, the renderer, the jobs, the settings and the assets.
+4. The program finds the assets and seeds the session with its own objects, such as the frame clock, the window, the renderer, the jobs, the settings and the assets. It seeds the panels only when it shows the developer tools.
 5. The session starts: it makes its registered subsystems and initializes them in order. Then the program makes the world.
 
 The command-line program of a project uses the same order. Refer to [Command Line](CommandLine.md).

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Developer/InputMonitor/Data/FInputMonitorActions.h"
 #include "Developer/InputMonitor/Data/FInputMonitorData.h"
 
 // The Input Monitor's work: keeping the newest action events, switching contexts on and off to
