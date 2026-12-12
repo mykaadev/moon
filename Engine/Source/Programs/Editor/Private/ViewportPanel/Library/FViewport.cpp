@@ -54,7 +54,7 @@ void FViewport::Start(MEditorTool& Tool, FViewportData& Data, MEditor& Editor)
         }
     }
     const TSetting<int32> PaneSetting = Settings.Register<int32>(
-        {.Name = "editor.ViewportPanes", .Description = "How many panes the viewport shows: 1, 2 or 4"}, 1);
+        {.Name = "editor.ViewportPanes", .Description = "How many panes the viewport shows: 1, 2 or 4", .Section = "Editor", .bPreference = true}, 1);
     Data.Layout = GetLayout(PaneSetting.Get());
     while (Data.Panes.Num() < GetPaneCount(Data))
     {
@@ -65,7 +65,9 @@ void FViewport::Start(MEditorTool& Tool, FViewportData& Data, MEditor& Editor)
     }
     const TSetting<float> FlySpeedSetting = Settings.Register<float>(
         {.Name = "editor.FlySpeed",
-            .Description = "How fast the editor's perspective view flies, in centimeters per second"},
+            .Description = "How fast the editor's perspective view flies, in centimeters per second",
+            .Section = "Editor",
+            .bPreference = true},
         FViewportData{}.FlySpeed);
     Data.FlySpeed = FViewportNavigation::ClampFlySpeed(FlySpeedSetting.Get());
 

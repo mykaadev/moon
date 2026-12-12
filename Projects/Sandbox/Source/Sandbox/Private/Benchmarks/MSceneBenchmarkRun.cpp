@@ -100,7 +100,7 @@ void MSceneBenchmarkRun::StartNext()
     };
     if (Run.bFromSources)
     {
-        Desc.Arguments.Add("-NoCooked");
+        Desc.Arguments.Add("-assets.ReadCooked=false");
     }
     TResult<TUniquePtr<MProcess>> Started = MProcess::Create(Desc);
     if (Started.IsError())

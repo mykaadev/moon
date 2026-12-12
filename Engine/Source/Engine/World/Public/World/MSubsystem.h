@@ -29,6 +29,9 @@ public: // Functions
     /** Runs once when its session stops or its world ends, in the reverse order of Initialize, while the other services still exist */
     virtual void Deinitialize() {}
 
+    /** Runs on a session subsystem after a setting of the registered settings struct Settings changed, so it reads the struct again; a world subsystem gets none */
+    virtual void OnSettingsChanged([[maybe_unused]] const struct FStructInfo& Settings) {}
+
     /** Runs once per program frame in the frame phase it was registered for, with real time */
     virtual void OnFrame([[maybe_unused]] float DeltaTime) {}
 

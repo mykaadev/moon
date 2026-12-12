@@ -1,0 +1,7 @@
+# r.VSync reaches the renderer while the editor runs: the renderer follows its settings struct.
+# --vsync checks what the renderer was told; the swapchain takes the same value from it
+script.expect --vsync
+r.VSync false
+script.expect --vsync --missing
+reset r.VSync
+script.expect --vsync

@@ -11,14 +11,8 @@ class FProjectSettingsSteps final
 public: // Functions
     FProjectSettingsSteps() = delete;
 
-    /** The section that the setting named Name belongs to: r is Rendering, p is Physics, ui is Appearance */
-    [[nodiscard]] static FString GetSectionOf(FStringView Name);
-
-    /** True for the sections of the Editor group, which always go to the user's own file */
-    [[nodiscard]] static bool IsPreference(FStringView Section);
-
-    /** True for a section with its own page instead of the settings list, such as Keyboard Shortcuts */
-    [[nodiscard]] static bool HasOwnPage(FStringView Section);
+    /** The section that Info shows in: its own, or Other when it has none */
+    [[nodiscard]] static FString GetSectionOf(const struct FSettingInfo& Info);
 
     /** The name of a setting for people: "p.FixedStepRate" is "Fixed Step Rate"; "MoonMiner.Cheats.Seed" is "Cheats · Seed" */
     [[nodiscard]] static FString GetDisplayName(FStringView Name);
@@ -29,8 +23,8 @@ public: // Functions
     /** The tone of Layer's chip */
     [[nodiscard]] static EUITone GetLayerTone(ESettingLayer Layer);
 
-    /** The layer that changes to the setting Name go to: the user's file for preferences and keys */
-    [[nodiscard]] static ESettingLayer GetTarget(const FProjectSettingsData& Data, FStringView Name);
+    /** The layer that changes to the setting Name go to: the user's file for preferences */
+    [[nodiscard]] static ESettingLayer GetTarget(const FProjectSettingsData& Data, class MEditor& Editor, FStringView Name);
 
     /** A warning with Result's error, or nothing when it worked */
     [[nodiscard]] static FRunResult Warn(const TResult<void>& Result);
@@ -52,27 +46,4 @@ public: // Functions
 
     /** Saves Project to the project file, with a line for people */
     [[nodiscard]] static FRunResult SaveProject(class MEditor& Editor, const struct FProjectDescriptor& Project);
-
-private:
-    /** A first part of settings' names with the section they show in */
-    struct FKnownArea
-    {
-        /** The first part of a setting's name */
-        FStringView Area;
-
-        /** The section its settings show in */
-        FStringView Section;
-
-        /** True when the section is an Editor Preference, saved in the user's own file */
-        bool bPreference = false;
-
-        /** True when the section has its own page instead of the settings list */
-        bool bOwnPage = false;
-    };
-
-    /** The areas whose sections have their own names, or are preferences */
-    [[nodiscard]] static TArrayView<const FKnownArea> GetKnownAreas();
-
-    /** The known area whose section is Section, or null */
-    [[nodiscard]] static const FKnownArea* FindSection(FStringView Section);
 };

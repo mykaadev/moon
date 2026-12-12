@@ -4,8 +4,6 @@
 
 #include <doctest/doctest.h>
 
-#include <array>
-
 TEST_CASE("A setting takes the value of its highest layer, and goes back down when that value is reset")
 {
     MSettings Settings;
@@ -53,7 +51,8 @@ TEST_CASE("Values are checked against the type and the options of their setting"
 TEST_CASE("A read-only setting keeps the value it had when it was registered")
 {
     MSettings Settings;
-    MCommandLine CommandLine = MCommandLine::Parse(3, std::array<const char*, 3>{"Game", "-p.FixedStepRate=120", "-ExitAfterFrames=5"}.data());
+    const char* Arguments[] = {"Game", "-p.FixedStepRate=120", "-ExitAfterFrames=5"};
+    MCommandLine CommandLine = MCommandLine::Parse(3, Arguments);
     Settings.LoadCommandLine(CommandLine);
     const TSetting<int32> Rate = Settings.Register<int32>({.Name = "p.FixedStepRate", .bReadOnly = true}, 60);
     CHECK(Rate.Get() == 120);
@@ -154,4 +153,118 @@ TEST_CASE("A setting's info tells what each layer holds")
     CHECK_FALSE(Info->LayerValues[static_cast<int32>(ESettingLayer::Platform)].IsSet());
     CHECK(Info->LayerValues[static_cast<int32>(ESettingLayer::User)].GetValue() == "8");
     CHECK(Info->Source == ESettingLayer::User);
+}
+
+// How well the sounds of the test settings mix
+enum class ETestQuality : uint8
+{
+    Low,
+    High,
+};
+
+// Settings of a test module, one of each kind a setting holds
+struct FTestSoundSettings final
+{
+    /** How loud every sound plays */
+    MPROPERTY(Setting, Tooltip("How loud every sound plays"))
+    float Volume = 1.0f;
+
+    /** True to play sounds */
+    MPROPERTY(Setting, Tooltip("True to play sounds"))
+    bool bEnabled = true;
+
+    /** The most sounds at once */
+    MPROPERTY(Setting, ReadAtStart, Tooltip("The most sounds at once"))
+    int32 MaxVoices = 32;
+
+    /** The output device */
+    MPROPERTY(Setting, Cheat, Tooltip("The output device"))
+    FString Device = "Default";
+
+    /** How well sounds mix */
+    MPROPERTY(Setting, Tooltip("How well sounds mix"))
+    ETestQuality Quality = ETestQuality::High;
+
+    /** Not a setting */
+    MPROPERTY()
+    float Hidden = 2.0f;
+};
+
+TEST_CASE("A settings struct listener may add and remove listeners while it runs")
+{
+    MSettings Settings;
+    Settings.Register<FTestSoundSettings>({.Prefix = "audio"});
+    TArray<FString> Calls;
+    const int32 First = 0;
+    const int32 Second = 0;
+    const int32 Added = 0;
+    Settings.AddOnStructChanged(&First, [&](const FStructInfo&)
+    {
+        Calls.Add("First");
+        Settings.RemoveOnStructChanged(&Second);
+        Settings.AddOnStructChanged(&Added, [&Calls](const FStructInfo&)
+        {
+            Calls.Add("Added");
+        });
+    });
+    Settings.AddOnStructChanged(&Second, [&Calls](const FStructInfo&)
+    {
+        Calls.Add("Second");
+    });
+
+    REQUIRE(Settings.SetValue("audio.Volume", "0.5", ESettingLayer::Console).IsOk());
+    CHECK(Calls == TArray<FString>{"First"});
+
+    Settings.RemoveOnStructChanged(&First);
+    Calls.Clear();
+    REQUIRE(Settings.SetValue("audio.Volume", "0.6", ESettingLayer::Console).IsOk());
+    CHECK(Calls == TArray<FString>{"Added"});
+}
+
+TEST_CASE("A settings struct registers a setting for each member marked Setting and keeps the struct up to date")
+{
+    MSettings Settings;
+    TArray<FString> Changed;
+    const int32 Owner = 0;
+    Settings.AddOnStructChanged(&Owner, [&Changed](const FStructInfo& Struct)
+    {
+        Changed.Add(Struct.Name);
+    });
+    const FTestSoundSettings& Sound = Settings.Register<FTestSoundSettings>({.Prefix = "audio", .Section = "Audio"});
+    CHECK(&Settings.Get<FTestSoundSettings>() == &Sound);
+    CHECK(Changed.IsEmpty());
+
+    const TOptional<FSettingInfo> Volume = Settings.FindSetting("audio.Volume");
+    REQUIRE(Volume.IsSet());
+    CHECK(Volume->Description == "How loud every sound plays");
+    CHECK(Volume->Section == "Audio");
+    CHECK(Volume->Type == ESettingType::Float);
+    CHECK(Settings.FindSetting("audio.MaxVoices")->bReadOnly);
+    CHECK(Settings.FindSetting("audio.Device")->bCheat);
+    CHECK(Settings.FindSetting("audio.Quality")->Options == TArray<FString>{"Low", "High"});
+    CHECK(Settings.FindSetting("audio.Quality")->Value == "High");
+    CHECK_FALSE(Settings.FindSetting("audio.Hidden").IsSet());
+    CHECK_FALSE(Settings.FindSetting("audio.bEnabled").IsSet());
+
+    REQUIRE(Settings.SetValue("audio.Volume", "0.3", ESettingLayer::Console).IsOk());
+    CHECK(Sound.Volume == 0.3f);
+    CHECK(Changed == TArray<FString>{"FTestSoundSettings"});
+    REQUIRE(Settings.SetValue("audio.Enabled", "false", ESettingLayer::Console).IsOk());
+    REQUIRE(Settings.SetValue("audio.Quality", "low", ESettingLayer::Console).IsOk());
+    CHECK_FALSE(Sound.bEnabled);
+    CHECK(Sound.Quality == ETestQuality::Low);
+    CHECK(Settings.SetValue("audio.MaxVoices", "8", ESettingLayer::Console).IsError());
+    CHECK(Sound.MaxVoices == 32);
+
+    // A value the layers had before the struct registered is its first value
+    MSettings Loaded;
+    const char* Arguments[] = {"Game", "-audio.Volume=0.25"};
+    Loaded.LoadCommandLine(MCommandLine::Parse(2, Arguments));
+    CHECK(Loaded.Register<FTestSoundSettings>({.Prefix = "audio"}).Volume == 0.25f);
+
+    Settings.RemoveOnStructChanged(&Owner);
+    Changed.Clear();
+    Settings.ResetValue("audio.Volume", ESettingLayer::Console);
+    CHECK(Sound.Volume == 1.0f);
+    CHECK(Changed.IsEmpty());
 }

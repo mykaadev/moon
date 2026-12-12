@@ -76,36 +76,50 @@ The file of the user layer is in `~/.local/share/Engine/Settings/` on Linux and 
 
 ## Add your own setting
 
-Register the setting in `Register` of the module of your game. The code that reads it finds the handle by its name. Here, a subsystem finds it in its `Initialize`:
+Put the settings of a module in one struct, and mark each one with `Setting`. Register the struct in `Register` of the module. Each member becomes a setting with the name `<Prefix>.<Member>`, and its `Tooltip` is its description. A `bool` member keeps its `b` out of the name, so `bVSync` is `r.VSync`:
 
 ```cpp
 #include "Modules/MRegistries.h"
 #include "Settings/MSettings.h"
 
+struct FSpawnSettings final
+{
+    MPROPERTY(Setting, Tooltip("Enemies for each minute"))
+    float SpawnRate = 10.0f;
+};
+
 void Register(MRegistries& Registries) override
 {
-    static_cast<void>(Registries.Get<MSettings>().Register<float>(
-        {.Name = "game.SpawnRate", .Description = "Enemies for each minute"}, 10.0f));
-}
-
-void MSpawner::Initialize(MSession& Session)
-{
-    SpawnRate = Session.Get<MSettings>().Find<float>("game.SpawnRate");
+    static_cast<void>(Registries.Get<MSettings>().Register<FSpawnSettings>({.Prefix = "game", .Section = "Game"}));
 }
 ```
 
-The subsystem keeps the `TSetting<float>` as a member and reads it with `SpawnRate.Get()`. This is fast, so you can read it in each step. It always gives the newest value.
+The settings keep the values of the struct up to date. A session subsystem reads them in its `Initialize`, and again in `OnSettingsChanged`, which runs after each change:
 
-A setting can be a `bool`, an `int32`, a `float` or an `FString`. These fields describe it:
+```cpp
+void MSpawner::Initialize(MSession& Session)
+{
+    Settings = &Session.Get<MSettings>().Get<FSpawnSettings>();
+}
 
-| Field | Default | Meaning |
-| --- | --- | --- |
-| `Name` | necessary | An area, a dot and a name. Use letters, digits and `_` |
-| `Description` | empty | One line of help |
-| `Options` | empty | For text: the values that you can give |
-| `bReadOnly` | `false` | Read the value one time, at the start. The console cannot change it |
-| `bCheat` | `false` | Shipping builds always use the default |
-| `OnChanged` | empty | A function that runs after each change. It does not run for the first value |
+void MSpawner::OnSettingsChanged(const FStructInfo& Struct)
+{
+    if (&Struct == &FReflection::GetStruct<FSpawnSettings>()) { ... }
+}
+```
+
+A world subsystem gets no `OnSettingsChanged`. It keeps a pointer to the struct, which the settings keep up to date.
+
+A setting can be a `bool`, an `int32`, a `float`, an `FString` or an enum. `Section` is the section of **Edit > Settings** that shows them. These specifiers describe a member:
+
+| Specifier | Meaning |
+| --- | --- |
+| `Setting` | The member is a setting |
+| `Tooltip("...")` | One line of help. Each setting needs one |
+| `ReadAtStart` | Read the value one time, at the start. The console cannot change it |
+| `Cheat` | Shipping builds always use the default |
+
+For one value that only the console uses, `Register<float>({.Name = "game.Debug", .Section = "Game"}, 0.0f)` gives a `TSetting<float>` handle. Read it with `Get()`. A setting with `.bPreference = true`, or a struct registered with it, is a person's own choice, such as the look of the editor: **Edit > Settings** shows its section in the Editor group and saves it in the user file.
 
 ## Add your own command
 
@@ -183,13 +197,14 @@ ENGINE_RETURN_IF_ERROR(Settings);
 | `p.TimeScale` | `1` | The speed of the game, from `0` to `10`. A cheat |
 | `audio.Volume` | `1` | The volume of all sounds, from `0` to `1` |
 | `audio.MusicVolume`, `audio.EffectsVolume`, `audio.UIVolume` | `1` | The volume of one type of sound |
-| `log.Level` | `Info` | The least important message in the log: `Verbose`, `Info`, `Warning` or `Error` |
+| `assets.ReadCooked` | `true` | Read models from their cooked data when it is there. Read at the start. Picture tests read the source files |
+| `log.Level` | `Info` | The least important message in the log: `Verbose`, `Info`, `Warning` or `Error`. `-Verbose` sets `Verbose` |
 | `debug.Show` | empty | The debug drawing that is on, such as `colliders,contacts` |
 | `scatter.Density` | `1` | Multiplies the number of scattered objects on a [terrain](Terrain.md) |
 | `ui.Density` | `Compact` | The rows of the tool panels: `Compact` or `Comfortable` |
 | `ui.Scale` | `1` | The size of the tool panels, from `0.5` to `3` |
 
-The editor adds its own settings, which start with `editor.` and `keys.`.
+Each area is a settings struct of the module that owns it: `FRenderSettings`, `FTimeSettings`, `FAudioSettings`, `FAssetSettings`, `FLogSettings`, `FWorldDebugSettings` and `FScatterSettings`. The editor adds its own settings, which start with `editor.` and `keys.`.
 
 ### Console commands
 
@@ -221,7 +236,6 @@ The editor adds its own settings, which start with `editor.` and `keys.`.
 | `-BenchmarkReport=File` | Write the result of the benchmark to this file |
 | `-Golden=File` | Do a picture test. `-GoldenOutput=Folder` selects where the pictures go |
 | `-Validation` | Check the calls to the graphics card. Debug builds always do this |
-| `-NoCooked` | Read models from their source files |
 | `-ShowPanels=Id,Id` | Open these tool panels |
 | `-Layout=Name` | Start with this panel layout |
 | `-Trace=File` | Open a profiling trace |

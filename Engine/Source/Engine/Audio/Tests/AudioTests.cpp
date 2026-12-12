@@ -1,3 +1,4 @@
+#include "Audio/Data/FAudioSettings.h"
 #include "Audio/Library/FAudioSpace.h"
 #include "Audio/MAudio.h"
 #include "Audio/MSound.h"
@@ -6,6 +7,7 @@
 #include "Misc/Library/FSystem.h"
 #include "Reflection/Library/FReflection.h"
 #include "Reflection/PropertyMarkers.h"
+#include "Settings/MSettings.h"
 #include "World/MSession.h"
 
 #include <doctest/doctest.h>
@@ -196,6 +198,27 @@ TEST_CASE("A sound follows its bus's volume, and a placed sound plays without a 
     Audio->SetPosition(Placed, {-300.0f, 0.0f});
     FAudioTest::WaitUntilStopped(*Audio, Placed);
     CHECK_FALSE(Audio->IsPlaying(Placed));
+}
+
+TEST_CASE("A saved audio.Volume plays from the first frame, and a changed bus volume applies at once")
+{
+    const FString File = FPath::Combine(FFileSystem::GetTempDirectory(), FString::Format("EngineTests-{}.toml", FGuid::NewGuid()));
+    REQUIRE(FFileSystem::WriteTextFile(File, "[audio]\nVolume = 0.3\n").IsOk());
+    MSettings Settings;
+    REQUIRE(Settings.LoadFile(ESettingLayer::User, File).IsOk());
+    (void)FFileSystem::DeleteFile(File);
+    static_cast<void>(Settings.Register<FAudioSettings>({.Prefix = "audio", .Section = "Audio"}));
+
+    MSession Session;
+    Session.Seed(Settings);
+    const MAudio& Audio = Session.AddSubsystem<MAudio>(EFramePhase::AfterWorld);
+    Session.Start();
+    CHECK(Audio.GetMasterVolume() == doctest::Approx(0.3f));
+    CHECK(Audio.GetBusVolume("Music") == 1.0f);
+
+    REQUIRE(Settings.SetValue("audio.MusicVolume", "0.5", ESettingLayer::Console).IsOk());
+    CHECK(Audio.GetBusVolume("Music") == 0.5f);
+    Session.Stop();
 }
 
 TEST_CASE("A held sound waits where it is, and goes on to its end when let go")

@@ -1,4 +1,5 @@
 #include "Application/Data/FApplicationDesc.h"
+#include "Application/Data/FLogSettings.h"
 #include "Application/Library/FApplicationCommandLine.h"
 #include "Assets/MAssetRegistry.h"
 #include "FileSystem/Library/FFileSystem.h"
@@ -49,4 +50,14 @@ TEST_CASE("-Scene names the startup scene by id, or by name once the assets are 
     CHECK(Missing.StartupScene == Project);
     CHECK(Missing.StartupSceneName.IsEmpty());
     (void)FFileSystem::DeleteDirectoryRecursively(Content);
+}
+
+TEST_CASE("-Verbose asks the setting log.Level for every message")
+{
+    const char* const Arguments[] = {"Game", "-Verbose"};
+    FApplicationDesc Desc;
+    REQUIRE(FApplicationCommandLine::Apply(Desc, MCommandLine::Parse(2, Arguments)).IsOk());
+    const TOptional<FString> Level = Desc.CommandLine.GetValue(FLogSettings::LevelName);
+    REQUIRE(Level.IsSet());
+    CHECK(Level.GetValue() == "Verbose");
 }

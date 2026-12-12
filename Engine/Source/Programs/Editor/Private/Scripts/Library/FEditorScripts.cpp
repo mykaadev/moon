@@ -19,6 +19,9 @@
 #include "Platform/Library/FPlatformPaths.h"
 #include "Platform/MWindow.h"
 #include "Profiling/Library/FTrace.h"
+#include "ProjectSettingsPanel/Data/FProjectSettingsData.h"
+#include "ProjectSettingsPanel/Library/FProjectSettings.h"
+#include "Rendering/MRenderer.h"
 #include "SceneEditing/MSceneDocument.h"
 #include "Scripts/MScriptsTool.h"
 #include "Tasks/Library/FEditorTasks.h"
@@ -149,7 +152,9 @@ void FEditorScripts::RegisterCommands(MEditorTool& Tool, MEditor& Editor)
         .Category = "Script",
         .Description = "Fails unless the open scene has an entity of that name, a menu of the main window has an "
                        "item of that name, that entity is selected, the Content Browser has that asset selected, "
-                       "that document or panel is in front, the panels show, a sound plays, or that playing entity "
+                       "that document or panel is in front, the panels show, a sound plays, frames wait for the display, "
+                       "Project Settings lists that section, "
+                       "or that playing entity "
                        "moved; "
                        "with --missing, unless it is not: a check that the lines before it did what they should.",
         .Inputs =
@@ -163,6 +168,8 @@ void FEditorScripts::RegisterCommands(MEditorTool& Tool, MEditor& Editor)
                 {.Name = "front", .Type = "panel id", .Description = "A panel that is open and in front of its dock, such as Scene.History"},
                 {.Name = "panels", .Type = "bool", .Description = "Expect the panels shown; with --missing, hidden"},
                 {.Name = "sound", .Type = "bool", .Description = "Expect a sound playing; with --missing, none"},
+                {.Name = "vsync", .Type = "bool", .Description = "Expect frames to wait for the display; with --missing, not"},
+                {.Name = "section", .Type = "text", .Description = "A section of Project Settings as Group/Name, such as Project/Rendering; with --index, at that place"},
                 {.Name = "moved", .Type = "bool", .Description = "With --entity, while playing: expect it to stand elsewhere than in the scene"},
                 {.Name = "missing", .Type = "bool", .Description = "Expect no such entity or item"},
                 {.Name = "disabled", .Type = "bool", .Description = "Expect the item greyed; left out, it can be chosen"},
@@ -378,9 +385,25 @@ TResult<FCommandResult> FEditorScripts::Expect(MEditor& Editor, const MCommandAr
         What = FString("sound playing");
         bFound = Editor.GetApplication().Get<MAudio>().GetPlayingCount() > 0;
     }
+    else if (Arguments.IsOn("vsync"))
+    {
+        What = FString("vsync");
+        bFound = Editor.GetApplication().Get<MRenderer>().IsVSync();
+    }
+    else if (const FString* const Section = Arguments.Find("section"))
+    {
+        What = FString::Format("Project Settings section '{}'", *Section);
+        const TArray<FSettingsSectionView> Sections = FProjectSettings::GetSections(FProjectSettingsData{}, Editor);
+        const FString* const Index = Arguments.Find("index");
+        for (int32 Place = 0; Place < Sections.Num() && !bFound; ++Place)
+        {
+            const bool bAtPlace = Index == nullptr || Index->ToInt32() == Place;
+            bFound = bAtPlace && FString::Format("{}/{}", Sections[Place].Group, Sections[Place].Name) == *Section;
+        }
+    }
     else
     {
-        return MakeError("script.expect needs --entity, --selected, --browsed, --document, --front, --panels, --sound, or --menu "
+        return MakeError("script.expect needs --entity, --selected, --browsed, --document, --front, --panels, --sound, --vsync, --section, or --menu "
                          "with --item.");
     }
 

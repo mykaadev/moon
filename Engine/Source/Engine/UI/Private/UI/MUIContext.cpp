@@ -126,7 +126,9 @@ void MUIContext::RegisterSettings()
     DensitySetting = Settings->Register<FString>({
                                                      .Name = "ui.Density",
                                                      .Description = "Compact or comfortable rows in tool panels",
+                                                     .Section = "Appearance",
                                                      .Options = DensityNames,
+                                                     .bPreference = true,
                                                      .OnChanged = [this]()
     {
         SetStyle(MakeSettingsStyle());
@@ -136,6 +138,8 @@ void MUIContext::RegisterSettings()
     ScaleSetting = Settings->Register<float>({
                                                  .Name = "ui.Scale",
                                                  .Description = "The size of tool panels on top of the display scale, such as 1.25",
+                                                 .Section = "Appearance",
+                                                 .bPreference = true,
                                                  .OnChanged = [this]()
     {
         SetStyle(MakeSettingsStyle());

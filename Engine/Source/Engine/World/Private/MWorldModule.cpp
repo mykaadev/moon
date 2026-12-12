@@ -6,11 +6,13 @@
 #include "Modules/MModule.h"
 #include "Modules/MRegistries.h"
 #include "Prefabs/MPrefabLibrary.h"
+#include "Settings/MSettings.h"
 #include "Tweens/MTweens.h"
+#include "World/Data/FWorldDebugSettings.h"
 
 // The worlds and scenes: the registries of component types and debug categories with the physics'
-// categories, the flipbook component, the session's debug drawing and its prefab and flipbook
-// libraries, and the flipbook and tween subsystems
+// categories, the flipbook component, the session's debug drawing and its settings, its prefab and
+// flipbook libraries, and the flipbook and tween subsystems
 class MWorldModule final : public MModule
 {
 public: // Functions
@@ -20,6 +22,7 @@ public: // Functions
         Registries.Add<MDebugCategories>().RegisterPhysics();
         MFlipbooks::RegisterComponents(Types);
 #if !ENGINE_BUILD_SHIPPING
+        static_cast<void>(Registries.Get<MSettings>().Register<FWorldDebugSettings>({.Prefix = FString(FWorldDebugSettings::Prefix), .Section = "Debug"}));
         MDebugDraw::RegisterSubsystem(Types);
 #endif
 

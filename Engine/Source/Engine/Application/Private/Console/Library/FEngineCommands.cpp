@@ -5,6 +5,7 @@
 #include "Debug/MDebugDraw.h"
 #include "Reflection/Library/FReflection.h"
 #include "Settings/MSettings.h"
+#include "World/Data/FWorldDebugSettings.h"
 
 static constexpr FLogCategory LogApplication{"Application"};
 
@@ -109,7 +110,7 @@ void FEngineCommands::Show(MApplication& Application, MConsole& Console, TArrayV
     {
         Debug->SetShown(Name, !Debug->IsShown(Name));
     }
-    (void)Application.Get<MSettings>().SetValue("debug.Show", Debug->GetShownList(), ESettingLayer::Console);
+    (void)Application.Get<MSettings>().SetValue(FWorldDebugSettings::ShowName, Debug->GetShownList(), ESettingLayer::Console);
     Console.Print(FString::Format("debug.Show = {}", Debug->GetShownList().IsEmpty() ? FString("(none)") : Debug->GetShownList()), EConsoleTone::Success);
 }
 
@@ -171,6 +172,6 @@ void FEngineCommands::Exposure(MApplication& Application, MConsole& Console, TAr
 void FEngineCommands::Slomo(MApplication& Application, MConsole& Console, TArrayView<const FString> Arguments)
 {
     const FString Scale = Arguments.IsEmpty() ? FString("1") : Arguments[0];
-    const TResult<void> Set = Application.Get<MSettings>().SetValue("p.TimeScale", Scale, ESettingLayer::Console);
+    const TResult<void> Set = Application.Get<MSettings>().SetValue(FTimeSettings::TimeScaleName, Scale, ESettingLayer::Console);
     Console.PrintResult(Set, FString::Format("p.TimeScale = {}", Application.GetTimeScale()));
 }

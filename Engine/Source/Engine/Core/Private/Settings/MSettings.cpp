@@ -4,6 +4,7 @@
 #include "FileSystem/Library/FPath.h"
 #include "Logging/Library/FLog.h"
 #include "Math/Library/FMath.h"
+#include "Strings/Library/FChar.h"
 #include "Toml/FTomlNode.h"
 #include "Toml/Library/FTomlWriter.h"
 
@@ -13,14 +14,39 @@ MSettings::~MSettings() = default;
 
 void MSettings::Unregister(FStringView Name)
 {
+    const FEntry* const Entry = FindEntry(Name);
+    ENGINE_CHECKF(Entry == nullptr || Entry->Property == nullptr, "{} is a member of a settings struct, which keeps its settings.", Name);
     Entries.Remove(MakeKey(Name));
 }
 
-void MSettings::SetOnChanged(FStringView Name, TFunction<void()> OnChanged)
+void MSettings::AddOnStructChanged(const void* Owner, TFunction<void(const FStructInfo&)> OnChanged)
 {
-    FEntry* const Entry = FindEntry(Name);
-    ENGINE_CHECKF(Entry != nullptr, "No setting is named '{}'.", Name);
-    Entry->Desc.OnChanged = MoveTemp(OnChanged);
+    ENGINE_CHECKF(Owner != nullptr, "A settings struct listener needs an owner.");
+    StructListeners.Add({.Owner = Owner, .OnChanged = MoveTemp(OnChanged)});
+}
+
+void MSettings::RemoveOnStructChanged(const void* Owner)
+{
+    // While listeners run, a removed one is only cleared, so the running loop keeps its indices
+    for (FStructListener& Listener : StructListeners)
+    {
+        if (Listener.Owner == Owner)
+        {
+            Listener.Owner = nullptr;
+        }
+    }
+    if (NotifyDepth == 0)
+    {
+        RemoveClearedListeners();
+    }
+}
+
+void MSettings::RemoveClearedListeners()
+{
+    StructListeners.RemoveAll([](const FStructListener& Listener)
+    {
+        return Listener.Owner == nullptr;
+    });
 }
 
 TResult<void> MSettings::LoadFile(ESettingLayer Layer, FStringView Path)
@@ -227,16 +253,25 @@ FStringView MSettings::GetLayerName(ESettingLayer Layer)
     return "Default";
 }
 
-MSettings::FEntry& MSettings::AddEntry(FSettingDesc Desc, ESettingType Type, FString DefaultText)
+MSettings::FEntry& MSettings::AddEntry(FSettingDesc Desc, ESettingType Type, FString DefaultText, const FPropertyInfo* Property, void* Field)
 {
     ENGINE_CHECKF(IsValidName(Desc.Name), "'{}' is not a setting name. Use the form area.Name, such as r.VSync.", Desc.Name);
     const FString Key = MakeKey(Desc.Name);
     ENGINE_CHECKF(Entries.Find(Key) == nullptr, "A setting named '{}' is already registered.", Desc.Name);
 
+    // One section shows in one place: its settings are all preferences, or none are
+    for (const auto& [OtherKey, Other] : Entries)
+    {
+        ENGINE_CHECKF(Desc.Section.IsEmpty() || Other->Desc.Section != Desc.Section || Other->Desc.bPreference == Desc.bPreference,
+            "{} and {} share the section '{}', but only one is a preference.", Desc.Name, Other->Desc.Name, Desc.Section);
+    }
+
     TUniquePtr<FEntry> NewEntry = MakeUnique<FEntry>();
     NewEntry->Desc = MoveTemp(Desc);
     NewEntry->Type = Type;
     NewEntry->DefaultText = MoveTemp(DefaultText);
+    NewEntry->Property = Property;
+    NewEntry->Field = Field;
     ENGINE_CHECKF(Normalize(*NewEntry, NewEntry->DefaultText).IsSet(), "The default of {} is not one of its options.", NewEntry->Desc.Name);
     FEntry& Entry = *Entries.Add(Key, MoveTemp(NewEntry));
 
@@ -254,6 +289,130 @@ MSettings::FEntry& MSettings::AddEntry(FSettingDesc Desc, ESettingType Type, FSt
     Resolve(Entry);
     Entry.Desc.OnChanged = MoveTemp(OnChanged);
     return Entry;
+}
+
+void MSettings::AddStruct(const FStructInfo& Struct, FSettingStructDesc Desc, TUniquePtr<FStructEntry> Entry)
+{
+    ENGINE_CHECKF(!Struct.Name.IsEmpty(), "A settings struct needs reflection.");
+    for (const TUniquePtr<FStructEntry>& Existing : Structs)
+    {
+        ENGINE_CHECKF(Existing->Struct != &Struct, "The settings struct {} is already registered.", Struct.Name);
+    }
+    Entry->Struct = &Struct;
+    void* const Values = Entry->Values;
+    Structs.Add(MoveTemp(Entry));
+
+    for (const FPropertyInfo& Property : Struct.Properties)
+    {
+        if (!Property.bSetting)
+        {
+            continue;
+        }
+        ENGINE_CHECKF(!Property.Tooltip.IsEmpty(), "{}.{} is a Setting without a Tooltip, which the console and the panels show.", Struct.Name, Property.Name);
+        void* const Field = Property.GetAddress(Values);
+        FSettingDesc Setting{
+            .Name = FString::Format("{}.{}", Desc.Prefix, GetSettingName(Property)),
+            .Description = Property.Tooltip,
+            .Section = Desc.Section,
+            .bReadOnly = Property.bReadAtStart,
+            .bCheat = Property.bCheat,
+            .bPreference = Desc.bPreference,
+            .OnChanged = [this, &Struct]()
+        {
+            NotifyStructChanged(Struct);
+        },
+        };
+        ESettingType Type = ESettingType::Text;
+        FString DefaultText;
+        switch (Property.Kind)
+        {
+        case EPropertyKind::Bool:
+            Type = ESettingType::Bool;
+            DefaultText = ToText(Property.Get<bool>(Values));
+            break;
+        case EPropertyKind::Int32:
+            Type = ESettingType::Int;
+            DefaultText = ToText(Property.Get<int32>(Values));
+            break;
+        case EPropertyKind::Float:
+            Type = ESettingType::Float;
+            DefaultText = ToText(Property.Get<float>(Values));
+            break;
+        case EPropertyKind::String:
+            DefaultText = Property.Get<FString>(Values);
+            break;
+        case EPropertyKind::Enum:
+        {
+            const int32 Index = Property.Enum->Find(Property.Enum->GetValue(Field));
+            ENGINE_CHECKF(Index != IndexNone, "The default of {}.{} is not one of its enum's names.", Struct.Name, Property.Name);
+            Setting.Options = Property.Enum->Names;
+            DefaultText = Property.Enum->Names[Index];
+            break;
+        }
+        default:
+            ENGINE_CHECKF(false, "{}.{} is a Setting, but a setting holds a bool, an int32, a float, an FString or an enum.", Struct.Name, Property.Name);
+        }
+        AddEntry(MoveTemp(Setting), Type, MoveTemp(DefaultText), &Property, Field);
+    }
+}
+
+FStringView MSettings::GetSettingName(const FPropertyInfo& Property)
+{
+    // A bool's b prefix stays out of the name, so bVSync is the setting r.VSync
+    const FStringView Name = Property.Name;
+    const bool bPrefixed = Property.Kind == EPropertyKind::Bool && Name.Len() > 1 && Name[0] == 'b' && FChar::IsUpper(Name[1]);
+    return bPrefixed ? Name.Mid(1) : Name;
+}
+
+const void* MSettings::GetStructValues(const FStructInfo& Struct) const
+{
+    for (const TUniquePtr<FStructEntry>& Entry : Structs)
+    {
+        if (Entry->Struct == &Struct)
+        {
+            return Entry->Values;
+        }
+    }
+    ENGINE_CHECKF(false, "The settings struct {} is not registered. Register it in the module's Register.", Struct.Name);
+    return nullptr;
+}
+
+void MSettings::NotifyStructChanged(const FStructInfo& Struct)
+{
+    // Listeners added while this runs wait for the next change; removed ones are skipped
+    ++NotifyDepth;
+    const int32 Count = StructListeners.Num();
+    for (int32 Index = 0; Index < Count; ++Index)
+    {
+        if (StructListeners[Index].Owner != nullptr)
+        {
+            // A copy, since a listener that adds one may move the array
+            const TFunction<void(const FStructInfo&)> OnChanged = StructListeners[Index].OnChanged;
+            OnChanged(Struct);
+        }
+    }
+    if (--NotifyDepth == 0)
+    {
+        RemoveClearedListeners();
+    }
+}
+
+void MSettings::WriteField(const FEntry& Entry)
+{
+    switch (Entry.Property->Kind)
+    {
+    case EPropertyKind::Bool:   *static_cast<bool*>(Entry.Field) = Entry.BoolValue; break;
+    case EPropertyKind::Int32:  *static_cast<int32*>(Entry.Field) = Entry.IntValue; break;
+    case EPropertyKind::Float:  *static_cast<float*>(Entry.Field) = Entry.FloatValue; break;
+    case EPropertyKind::String: *static_cast<FString*>(Entry.Field) = Entry.TextValue; break;
+    case EPropertyKind::Enum:
+    {
+        const FEnumInfo& Enum = *Entry.Property->Enum;
+        Enum.SetValue(Entry.Field, Enum.Values[Enum.FindName(Entry.TextValue)]);
+        break;
+    }
+    default: break;
+    }
 }
 
 MSettings::FEntry* MSettings::FindEntry(FStringView Name)
@@ -310,6 +469,10 @@ void MSettings::Resolve(FEntry& Entry)
     case ESettingType::Text:
         Entry.TextValue = Text;
         break;
+    }
+    if (Entry.Field != nullptr)
+    {
+        WriteField(Entry);
     }
     if (Previous != Text && Entry.Desc.OnChanged)
     {
@@ -445,10 +608,12 @@ FSettingInfo MSettings::MakeInfo(const FEntry& Entry) const
     FSettingInfo Info;
     Info.Name = Entry.Desc.Name;
     Info.Description = Entry.Desc.Description;
+    Info.Section = Entry.Desc.Section;
     Info.Type = Entry.Type;
     Info.Options = Entry.Desc.Options;
     Info.bReadOnly = Entry.Desc.bReadOnly;
     Info.bCheat = Entry.Desc.bCheat;
+    Info.bPreference = Entry.Desc.bPreference;
     Info.DefaultValue = Entry.DefaultText;
     Info.Source = Entry.Source;
     Info.LayerValues.Add(Entry.DefaultText);

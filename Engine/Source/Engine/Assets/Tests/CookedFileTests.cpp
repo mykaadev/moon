@@ -1,9 +1,12 @@
+#include "Assets/Data/FAssetSettings.h"
 #include "Assets/Library/FCookedFile.h"
 #include "Assets/MAssetLoader.h"
 #include "Assets/MAssetRegistry.h"
 #include "AssetsTestHelpers.h"
 #include "Meshes/Library/FGltfFile.h"
 #include "Misc/Library/FHash.h"
+#include "Misc/MCommandLine.h"
+#include "Settings/MSettings.h"
 
 // Data the cooked file tests share
 class FCookedFileTest final
@@ -252,6 +255,15 @@ TEST_CASE("The loader reads a model's cooked data when it matches the model, and
         CHECK(Loader.GetCookedHits() == 1);
     }
 
+    // With bReadCooked off, the loader reads the source whatever cooked data is there
+    {
+        MAssetLoader Loader(*Registry, nullptr, {.bReadCooked = false});
+        const TResult<TSharedPtr<const FMeshData>> Data = Loader.LoadMeshData(Id);
+        REQUIRE(Data.IsOk());
+        CHECK_FALSE((*Data)->Warnings.Contains("Read from the cooked data."));
+        CHECK(Loader.GetCookedHits() == 0);
+    }
+
     // Images that were not cooked come from the source; the data still comes from the cooked file
     {
         MAssetLoader Loader(*Registry, nullptr);
@@ -282,4 +294,16 @@ TEST_CASE("The loader reads a model's cooked data when it matches the model, and
         CHECK_FALSE((*Data)->Warnings.Contains("Read from the cooked data."));
         CHECK(Loader.GetCookedMisses() == 1);
     }
+}
+
+TEST_CASE("assets.ReadCooked comes from the command line and keeps its value after start")
+{
+    MSettings Settings;
+    const char* Arguments[] = {"Game", "-assets.ReadCooked=false"};
+    const MCommandLine CommandLine = MCommandLine::Parse(2, Arguments);
+    Settings.LoadCommandLine(CommandLine);
+    const FAssetSettings& Values = Settings.Register<FAssetSettings>({.Prefix = FString(FAssetSettings::Prefix), .Section = "Assets"});
+    CHECK_FALSE(Values.bReadCooked);
+    CHECK(Settings.SetValue("assets.ReadCooked", "true", ESettingLayer::Console).IsError());
+    CHECK_FALSE(Values.bReadCooked);
 }

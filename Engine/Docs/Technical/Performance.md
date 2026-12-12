@@ -42,7 +42,7 @@ The column **See it** gives a [view](Views.md) to type in the console, a counter
 | Method | Benefit | Cost or limit | See it |
 | --- | --- | --- | --- |
 | Background loads | Worker threads read and decode files while the game runs | An object can appear late | The worker rows in Insights |
-| Cooked models | Models load faster, and their pictures use less memory | Run `asset.cook` again after you change a model | `Assets.CookedHits`, `-NoCooked` |
+| Cooked models | Models load faster, and their pictures use less memory | Run `asset.cook` again after you change a model | `Assets.CookedHits`, `-assets.ReadCooked=false` |
 | Shared assets | Each asset loads one time, for all entities that use it | It stays in memory while the game uses it | `show textures` |
 
 ## Physics
@@ -75,6 +75,7 @@ The column **See it** gives a [view](Views.md) to type in the console, a counter
 | Method | Benefit | Cost or limit | See it |
 | --- | --- | --- | --- |
 | Widget records on request | Widgets record their box, state and code line only while the UI inspector is open; Shipping leaves the inspector out | Closed, each widget still makes one check, not yet measured by a benchmark; in Shipping the check and the code lines compile to nothing | `ui.inspect` |
+| Settings structs | Code reads a setting as a plain struct member, with no lookup by name | Every file that includes `MSettings.h` also compiles the reflection templates; the build time this adds is not measured | **Edit > Settings** |
 
 ## Make your game faster
 

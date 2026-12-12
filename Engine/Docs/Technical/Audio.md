@@ -129,6 +129,8 @@ The sounds of the world hold while the game pauses, and continue when it goes on
 | `audio.EffectsVolume` | `1` | The volume of the `Effects` bus |
 | `audio.UIVolume` | `1` | The volume of the `UI` bus |
 
+The audio module registers these settings as the struct `FAudioSettings`, in the `Audio` section. `MAudio` reads them as it starts, so a saved volume applies from the first frame, and again after each change.
+
 ### Sound parameters
 
 `MAudio::Play` takes these values:

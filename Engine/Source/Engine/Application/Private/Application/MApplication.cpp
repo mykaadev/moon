@@ -1,7 +1,9 @@
 #include "Application/MApplication.h"
 
+#include "Application/Data/FLogSettings.h"
 #include "Application/Library/FApplicationCommandLine.h"
 #include "Application/Library/FApplicationSettings.h"
+#include "Assets/Data/FAssetSettings.h"
 #include "Assets/MAssetLoader.h"
 #include "Assets/MAssetRegistry.h"
 #include "Audio/MAudio.h"
@@ -9,7 +11,6 @@
 #include "Components/Data/Components.h"
 #include "Console/Library/FEngineCommands.h"
 #include "Debug/MDebugCategories.h"
-#include "Debug/MDebugDraw.h"
 #include "DeveloperTools/MFrameCapture.h"
 #include "DeveloperTools/UI/SDeveloperTools.h"
 #include "FileSystem/Library/FPath.h"
@@ -45,13 +46,12 @@ extern "C" const char* __lsan_default_options()
 TResult<TUniquePtr<MApplication>> MApplication::Create(const FApplicationDesc& Desc)
 {
     // From here on, an early return is safe: the destructor releases what exists
-    ENGINE_CHECKF(Desc.FixedUpdateRate > 0.0f, "FixedUpdateRate must be positive.");
     TUniquePtr<MApplication> Application(new MApplication(Desc));
-    if (Application->EngineSettings.FixedStepRate.Get() <= 0.0f)
-    {
-        return MakeError("p.FixedStepRate must be above 0, not {}.", Application->EngineSettings.FixedStepRate.Get());
-    }
     Application->StartModules();
+    if (const float Rate = Application->Settings.Get<FTimeSettings>().FixedStepRate; Rate <= 0.0f)
+    {
+        return MakeError("p.FixedStepRate must be above 0, not {}.", Rate);
+    }
     ENGINE_RETURN_IF_ERROR(Application->StartPlatform());
     ENGINE_RETURN_IF_ERROR(Application->StartProject());
     ENGINE_RETURN_IF_ERROR(Application->StartUI());
@@ -64,7 +64,6 @@ MApplication::MApplication(const FApplicationDesc& InDesc)
 {
     // The files come first, so each setting gets its value when it registers
     FApplicationSettings::LoadFiles(Settings, Desc);
-    FApplicationSettings::Register(Settings, Desc, EngineSettings);
     FEngineCommands::Register(*this);
 }
 
@@ -80,10 +79,10 @@ TResult<void> MApplication::StartPlatform()
     ENGINE_RETURN_IF_ERROR(NewWindow);
     Window = NewWindow.StealValue();
 
-    TResult<TUniquePtr<MRenderer>> NewRenderer = MRenderer::Create(*Window, Registries.Get<MRenderViews>(), EngineSettings.VSync.Get(), Desc.bValidation);
+    TResult<TUniquePtr<MRenderer>> NewRenderer =
+        MRenderer::Create(*Window, Registries.Get<MRenderViews>(), Settings, Desc.bValidation);
     ENGINE_RETURN_IF_ERROR(NewRenderer);
     Renderer = NewRenderer.StealValue();
-    FApplicationSettings::ConnectRenderer(Settings, EngineSettings, *Renderer);
     Jobs = MakeUnique<MJobSystem>(MJobSystem::GetDefaultWorkerCount());
     return {};
 }
@@ -100,8 +99,7 @@ TResult<void> MApplication::StartProject()
 
     // Files changed by other programs, such as an image editor, reload while the program runs
     AssetRegistry->WatchFiles();
-    AssetLoader = MakeUnique<MAssetLoader>(*AssetRegistry, Jobs.Get());
-    AssetLoader->SetReadCooked(Desc.bReadCooked);
+    AssetLoader = MakeUnique<MAssetLoader>(*AssetRegistry, Jobs.Get(), Settings.Get<FAssetSettings>());
 
     // Automated runs keep their saves in memory, so they never change a player's progress
     SaveGames = MakeUnique<MSaveGames>(Desc.IsAutomated() ? FString() : Desc.SaveDirectory);
@@ -123,6 +121,16 @@ void MApplication::StartModules()
 {
     Modules = MModule::CreateLinked();
     MModule::RegisterAll(Modules, Registries);
+
+    // The log writes what log.Level asks from the start, and again after each change
+    FLog::SetMinimumLevel(Settings.Get<FLogSettings>().Level);
+    Settings.AddOnStructChanged(this, [this](const FStructInfo& Struct)
+    {
+        if (&Struct == &FReflection::GetStruct<FLogSettings>())
+        {
+            FLog::SetMinimumLevel(Settings.Get<FLogSettings>().Level);
+        }
+    });
 }
 
 void MApplication::StartSession()
@@ -137,11 +145,6 @@ void MApplication::StartSession()
     Session.Seed(GetComponentTypes());
     Session.Seed(Registries.Get<MDebugCategories>());
     Session.Start(GetComponentTypes());
-    FApplicationSettings::ConnectAudio(Settings, EngineSettings, Session.Get<MAudio>());
-    if (MDebugDraw* const Debug = Session.Find<MDebugDraw>())
-    {
-        FApplicationSettings::ConnectDebugDraw(Settings, EngineSettings, *Debug);
-    }
 }
 
 TResult<void> MApplication::StartUI()
@@ -191,6 +194,7 @@ MApplication::~MApplication()
     AssetLoader.Reset();
     Renderer.Reset();
     Window.Reset();
+    Settings.RemoveOnStructChanged(this);
 }
 
 void MApplication::ResetWorld()

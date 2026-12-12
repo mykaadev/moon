@@ -22,8 +22,11 @@ public: // Functions
     /** Registers the session subsystem, which every world runs in the PrePhysics group */
     static void RegisterSubsystem(class MComponentRegistry& Types);
 
-    /** Adds the categories the session's registry holds */
+    /** Adds the categories the session's registry holds, then shows what FWorldDebugSettings names */
     void Initialize(class MSession& Session) override;
+
+    /** Shows again what FWorldDebugSettings names after one of its settings changed */
+    void OnSettingsChanged(const struct FStructInfo& Struct) override;
 
     /** Forgets the shapes whose time ran out and counts down the others; it runs at the start of each fixed step */
     void OnFixedUpdate(MWorld& World, float FixedDeltaTime) override;
@@ -83,7 +86,13 @@ private:
     /** Keeps Shape, in Category's color, when Category is on */
     void Add(FStringView Category, FDebugShape Shape);
 
+    /** Shows the categories that the session's FWorldDebugSettings names, when the session has settings */
+    void ApplySettings();
+
 private:
+    /** The session's settings, which hold FWorldDebugSettings; null without settings or before Initialize */
+    const class MSettings* Settings = nullptr;
+
     /** Every category */
     TArray<FDebugCategory> Categories;
 

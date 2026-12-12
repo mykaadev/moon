@@ -2,7 +2,6 @@
 
 #include "CoreMinimal.h"
 #include "Images/Data/FGrayImage.h"
-#include "Settings/TSetting.h"
 #include "Terrain/Components/TerrainComponents.h"
 #include "Terrain/TerrainTypes.h"
 #include "World/MEntity.h"
@@ -26,9 +25,6 @@ public: // Functions
 
     /** Registers the subsystem that worlds with a scatter make, in games and editors */
     static void RegisterSubsystem(class MComponentRegistry& Types);
-
-    /** Registers the setting scatter.Density with Settings, which multiplies the density of every scatter */
-    static void RegisterSettings(class MSettings& Settings);
 
     /** Multiplies every scatter's density by the session's scatter.Density, or by 1 when the session has no settings */
     void Initialize(class MSession& Session) override;
@@ -108,8 +104,8 @@ private: // Functions
     [[nodiscard]] static MEntity FindTerrain(class MWorld& World, MEntity Scatter);
 
 private: // Variables
-    /** Multiplies every scatter's density; empty for 1 */
-    TSetting<float> Density;
+    /** The session's scatter settings, kept up to date by the settings; null for a density of 1 */
+    const struct FScatterSettings* ScatterSettings = nullptr;
 
     /** The scatters seen, with what they were placed from */
     TArray<FPlaced> Scatters;

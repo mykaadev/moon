@@ -57,8 +57,9 @@ public: // Functions
     /** The right side's heading: the section's name, or what the search matches */
     [[nodiscard]] static FString GetHeading(const FProjectSettingsData& Data);
 
-    /** Where changes to the shown settings go, as a line for people */
-    [[nodiscard]] static FString DescribeTarget(const FProjectSettingsData& Data, class MEditor& Editor);
+    /** Where changes to the shown settings go, as a line for people; Sections are what GetSections gave */
+    [[nodiscard]] static FString DescribeTarget(
+        const FProjectSettingsData& Data, class MEditor& Editor, const TArray<FSettingsSectionView>& Sections);
 
     /** The rows of the shown settings: the section's, or every match of the search */
     [[nodiscard]] static TArray<FSettingRowView> GetSettingRows(FProjectSettingsData& Data, class MEditor& Editor, bool bEditing);

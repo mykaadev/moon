@@ -1,0 +1,93 @@
+{
+  "error" : null,
+  "lines" : 
+  [
+    {
+      "line" : "panel.show --panel=Editor.ProjectSettings",
+      "message" : "Showed Editor.ProjectSettings.",
+      "ok" : true
+    },
+    {
+      "line" : "script.wait --frames=5",
+      "message" : "Waiting for 5 frames.",
+      "ok" : true
+    },
+    {
+      "line" : "script.expect --front=Editor.ProjectSettings",
+      "message" : "The panel 'Editor.ProjectSettings' in front is there, as expected.",
+      "ok" : true
+    },
+    {
+      "line" : "script.expect --section=Project/General --index=0",
+      "message" : "The Project Settings section 'Project/General' is there, as expected.",
+      "ok" : true
+    },
+    {
+      "line" : "script.expect --section=Project/Scenes & Startup --index=1",
+      "message" : "The Project Settings section 'Project/Scenes & Startup' is there, as expected.",
+      "ok" : true
+    },
+    {
+      "line" : "script.expect --section=Project/Assets --index=2",
+      "message" : "The Project Settings section 'Project/Assets' is there, as expected.",
+      "ok" : true
+    },
+    {
+      "line" : "script.expect --section=Project/Audio --index=3",
+      "message" : "The Project Settings section 'Project/Audio' is there, as expected.",
+      "ok" : true
+    },
+    {
+      "line" : "script.expect --section=Project/Debug --index=4",
+      "message" : "The Project Settings section 'Project/Debug' is there, as expected.",
+      "ok" : true
+    },
+    {
+      "line" : "script.expect --section=Project/Logging --index=5",
+      "message" : "The Project Settings section 'Project/Logging' is there, as expected.",
+      "ok" : true
+    },
+    {
+      "line" : "script.expect --section=Project/Physics --index=6",
+      "message" : "The Project Settings section 'Project/Physics' is there, as expected.",
+      "ok" : true
+    },
+    {
+      "line" : "script.expect --section=Project/Rendering --index=7",
+      "message" : "The Project Settings section 'Project/Rendering' is there, as expected.",
+      "ok" : true
+    },
+    {
+      "line" : "script.expect --section=Project/Scatter --index=8",
+      "message" : "The Project Settings section 'Project/Scatter' is there, as expected.",
+      "ok" : true
+    },
+    {
+      "line" : "script.expect --section=Editor/Appearance --index=9",
+      "message" : "The Project Settings section 'Editor/Appearance' is there, as expected.",
+      "ok" : true
+    },
+    {
+      "line" : "script.expect --section=Editor/Editor --index=10",
+      "message" : "The Project Settings section 'Editor/Editor' is there, as expected.",
+      "ok" : true
+    },
+    {
+      "line" : "script.expect --section=Editor/Keyboard Shortcuts --index=11",
+      "message" : "The Project Settings section 'Editor/Keyboard Shortcuts' is there, as expected.",
+      "ok" : true
+    },
+    {
+      "line" : "script.expect --section=Project/Other --missing",
+      "message" : "There is no Project Settings section 'Project/Other', as expected.",
+      "ok" : true
+    },
+    {
+      "line" : "capture.screenshot --file=ProjectSettings/Window.png --panel=window",
+      "message" : "Saving a picture to 'ProjectSettings/Window.png'. Saved a picture to 'ProjectSettings/Window.png'.",
+      "ok" : true
+    }
+  ],
+  "ok" : true,
+  "pictures" : [ "ProjectSettings/Window.png" ]
+}

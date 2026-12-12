@@ -93,6 +93,15 @@ public: // Variables
     /** True when it is saved only to save games: SaveGame */
     bool bSaveGame = false;
 
+    /** True for a setting of a settings struct: Setting */
+    bool bSetting = false;
+
+    /** True for a setting that is a cheat: Cheat */
+    bool bCheat = false;
+
+    /** True for a setting read once, at start: ReadAtStart */
+    bool bReadAtStart = false;
+
     /** The smallest value the editor accepts, for numbers */
     TOptional<float> ClampMin;
 

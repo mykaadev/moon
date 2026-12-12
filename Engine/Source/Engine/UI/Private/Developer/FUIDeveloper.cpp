@@ -18,6 +18,8 @@ void FUIDeveloper::Register(MRegistries& Registries)
         {
             .Name = FString(FUIInspector::CodeEditorSetting),
             .Description = "The code editor that opens a widget's line of code: a command line where {File} and {Line} stand for the line",
+            .Section = "Appearance",
+            .bPreference = true,
         },
         FString("code --goto {File}:{Line}"));
     const TSharedPtr<MUIInspectorTool> Tool = MakeShared<MUIInspectorTool>(Panels, CodeEditor);

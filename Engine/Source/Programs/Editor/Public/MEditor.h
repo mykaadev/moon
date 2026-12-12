@@ -13,6 +13,10 @@
 // runs the game in a play world of its own, shown in the viewport, which Stop throws away
 class MEditor final : public MApplicationClient, public MEditorContext
 {
+public: // Variables
+    /** The section of the keys.* settings, the shortcut keys; Project Settings gives it its own page */
+    static constexpr FStringView ShortcutsSection = "Keyboard Shortcuts";
+
 public: // Functions
     /** An editor for the project ProjectName, which plays the game that InCreateGame makes */
     MEditor(FStringView InProjectName, FCreateGameFunction InCreateGame);

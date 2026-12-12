@@ -36,14 +36,15 @@ void SProjectSettingsPanel::Draw()
 
     // The sections on the left, the rows on the right
     const FVector2 Room = SUI::GetAvailableSize();
-    DrawSections(Room.Y);
+    const TArray<FSettingsSectionView> Sections = FProjectSettings::GetSections(Data, Editor);
+    DrawSections(Sections, Room.Y);
     SUI::SameLine();
     SUI::BeginRegion("Rows", {0.0f, Room.Y});
     SUI::Heading(FProjectSettings::GetHeading(Data));
     switch (FProjectSettings::GetPage(Data))
     {
     case ESettingsPage::Settings:
-        DrawSettings();
+        DrawSettings(Sections);
         break;
     case ESettingsPage::General:
     case ESettingsPage::MapsStartup:
@@ -91,11 +92,11 @@ void SProjectSettingsPanel::DrawBar()
     SUI::TextInFont("Editor settings always go to your own file", EUIFont::Small, EUITone::Faint);
 }
 
-void SProjectSettingsPanel::DrawSections(float Height)
+void SProjectSettingsPanel::DrawSections(const TArray<FSettingsSectionView>& Sections, float Height)
 {
     SUI::BeginRegion("Sections", {SUI::Scaled(190.0f), Height}, true);
     FString Group;
-    for (const FSettingsSectionView& Section : FProjectSettings::GetSections(Data, Editor))
+    for (const FSettingsSectionView& Section : Sections)
     {
         if (Section.Group != Group)
         {
@@ -111,9 +112,9 @@ void SProjectSettingsPanel::DrawSections(float Height)
     SUI::EndRegion();
 }
 
-void SProjectSettingsPanel::DrawSettings()
+void SProjectSettingsPanel::DrawSettings(const TArray<FSettingsSectionView>& Sections)
 {
-    SUI::TextInFont(FProjectSettings::DescribeTarget(Data, Editor), EUIFont::Small, EUITone::Faint);
+    SUI::TextInFont(FProjectSettings::DescribeTarget(Data, Editor, Sections), EUIFont::Small, EUITone::Faint);
     const TArray<FSettingRowView> Rows = FProjectSettings::GetSettingRows(Data, Editor, SUI::IsAnyItemActive());
     if (SUI::BeginProperties("Settings"))
     {

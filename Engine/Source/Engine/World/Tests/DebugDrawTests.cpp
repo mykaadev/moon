@@ -1,5 +1,8 @@
 #include "Debug/Library/FDebugLines.h"
 #include "Debug/MDebugDraw.h"
+#include "Settings/MSettings.h"
+#include "World/Data/FWorldDebugSettings.h"
+#include "World/MSession.h"
 #include "World/MWorld.h"
 
 #include <doctest/doctest.h>
@@ -64,6 +67,22 @@ TEST_CASE("A shown list set before its categories are added reads back the same"
     Debug.AddCategory({.Name = "ai.paths", .Label = "AI Paths", .Group = "Gameplay"});
     CHECK(Debug.IsShown("contacts"));
     CHECK(Debug.GetShownList() == "ai.paths,contacts");
+}
+
+TEST_CASE("The session's debug drawing shows what debug.Show names as it starts and after each change")
+{
+    MSettings Settings;
+    static_cast<void>(Settings.Register<FWorldDebugSettings>({.Prefix = "debug", .Section = "Debug"}));
+    REQUIRE(Settings.SetValue("debug.Show", "colliders", ESettingLayer::Project).IsOk());
+    MSession Session;
+    Session.Seed(Settings);
+    MDebugDraw& Debug = Session.AddSubsystem<MDebugDraw>(ETickGroup::PrePhysics);
+    Session.Start();
+    CHECK(Debug.GetShownList() == "colliders");
+
+    REQUIRE(Settings.SetValue("debug.Show", "contacts,colliders", ESettingLayer::Console).IsOk());
+    CHECK(Debug.GetShownList() == "colliders,contacts");
+    Session.Stop();
 }
 
 TEST_CASE("Debug shapes and texts with seconds stay for that long in game time")

@@ -58,6 +58,9 @@ struct FSettingDesc final
     /** One line for the console and the settings panels */
     FString Description{};
 
+    /** The section of the settings panels that shows it, such as "Rendering" */
+    FString Section{};
+
     /** For text: the values allowed, compared without regard to case. Empty allows any text */
     TArray<FString> Options{};
 
@@ -67,8 +70,25 @@ struct FSettingDesc final
     /** True for a cheat, such as god mode. Shipping builds keep the default value */
     bool bCheat = false;
 
+    /** True for a person's own choice, such as the editor's look. The settings panels save it in the user's file */
+    bool bPreference = false;
+
     /** Runs after the value changes. It must not register or unregister settings */
     TFunction<void()> OnChanged{};
+};
+
+// A settings struct, given when it is registered. Each member marked Setting becomes the setting
+// Prefix.Member, described by its Tooltip
+struct FSettingStructDesc final
+{
+    /** The area of its settings, such as "audio" for audio.Volume. Keep it stable */
+    FString Prefix{};
+
+    /** The section of the settings panels that shows its settings, such as "Audio" */
+    FString Section{};
+
+    /** True when its settings are a person's own choices, saved in the user's file */
+    bool bPreference = false;
 };
 
 // The state of one setting, for the console and the settings panels
@@ -79,6 +99,9 @@ struct FSettingInfo final
 
     /** One line about it */
     FString Description;
+
+    /** The section of the settings panels that shows it, or empty */
+    FString Section;
 
     /** The kind of value */
     ESettingType Type = ESettingType::Bool;
@@ -91,6 +114,9 @@ struct FSettingInfo final
 
     /** True for a cheat */
     bool bCheat = false;
+
+    /** True for a person's own choice, saved in the user's file */
+    bool bPreference = false;
 
     /** The value in use, as text */
     FString Value;

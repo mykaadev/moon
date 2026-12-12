@@ -528,7 +528,7 @@ function(engine_project Name)
     endif()
 
     # Benchmark smoke test: a short benchmark that writes its report into the build folder
-    _engine_add_test(${Name}Game.Benchmark COMMAND ${Name}Game -Benchmark=1 -NoCooked "-BenchmarkReport=${CMAKE_CURRENT_BINARY_DIR}/Benchmark.toml" ENVIRONMENT "SDL_VIDEO_DRIVER=dummy")
+    _engine_add_test(${Name}Game.Benchmark COMMAND ${Name}Game -Benchmark=1 -assets.ReadCooked=false "-BenchmarkReport=${CMAKE_CURRENT_BINARY_DIR}/Benchmark.toml" ENVIRONMENT "SDL_VIDEO_DRIVER=dummy")
 
     # Golden-image tests: each Tests/Golden/<Test>.toml draws a scene offscreen and compares the
     # frame with <Test>.png beside it; the frame and the difference go into the build folder

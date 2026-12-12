@@ -1,10 +1,12 @@
 #include "Audio/MAudio.h"
 
 #include "Assets/MAssetRegistry.h"
+#include "Audio/Data/FAudioSettings.h"
 #include "Audio/Library/FAudioSpace.h"
 #include "Audio/MSound.h"
 #include "Components/MComponentRegistry.h"
 #include "Misc/Library/FMemory.h"
+#include "Settings/MSettings.h"
 #include "World/MSession.h"
 
 #include <SDL3/SDL.h>
@@ -24,6 +26,8 @@ MAudio::~MAudio()
 void MAudio::Initialize(MSession& Session)
 {
     AssetRegistry = Session.Find<MAssetRegistry>();
+    Settings = Session.Find<MSettings>();
+    ApplySettings();
 
     // Without SDL's audio or a device, the sounds still keep their time, silently
     if (!SDL_InitSubSystem(SDL_INIT_AUDIO))
@@ -37,6 +41,27 @@ void MAudio::Initialize(MSession& Session)
     {
         FLog::Info(LogAudio, "No audio device: {}. Sounds play silently.", SDL_GetError());
     }
+}
+
+void MAudio::OnSettingsChanged(const FStructInfo& Struct)
+{
+    if (&Struct == &FReflection::GetStruct<FAudioSettings>())
+    {
+        ApplySettings();
+    }
+}
+
+void MAudio::ApplySettings()
+{
+    if (Settings == nullptr)
+    {
+        return;
+    }
+    const FAudioSettings& Values = Settings->Get<FAudioSettings>();
+    SetMasterVolume(Values.Volume);
+    SetBusVolume("Music", Values.MusicVolume);
+    SetBusVolume("Effects", Values.EffectsVolume);
+    SetBusVolume("UI", Values.UIVolume);
 }
 
 void MAudio::Deinitialize()

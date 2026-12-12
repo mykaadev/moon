@@ -186,6 +186,9 @@ If you forget, this is the result:
 | `Units("cm")` | Numbers | The unit that the editor shows. It does not convert the value |
 | `AssetType("Texture")` | `FAssetId` | The type of asset that you can select |
 | `MeshPartOf("Mesh")` | `FString` | Offers the parts of the mesh that the property `Mesh` selects |
+| `Setting` | Settings structs | The property is a setting. Refer to [Settings and Console](SettingsAndConsole.md) |
+| `ReadAtStart` | Settings | The setting is read one time, at the start |
+| `Cheat` | Settings | Shipping builds use the default of the setting |
 
 `MSTRUCT` takes only `DisplayName`.
 

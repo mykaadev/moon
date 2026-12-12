@@ -20,19 +20,25 @@ void FContentBrowser::Start(FContentBrowserData& Data, MEditor& Editor)
     Data.FoldersWidth =
         Settings
             .Register<float>({.Name = FString(FContentBrowserSteps::FoldersWidthSetting),
-                                 .Description = "The width of the Content Browser's folders, in pixels before scaling"},
+                                 .Description = "The width of the Content Browser's folders, in pixels before scaling",
+                                 .Section = "Editor",
+                                 .bPreference = true},
                 170.0f)
             .Get();
     Data.DetailsWidth =
         Settings
             .Register<float>({.Name = FString(FContentBrowserSteps::DetailsWidthSetting),
-                                 .Description = "The width of the Content Browser's details, in pixels before scaling"},
+                                 .Description = "The width of the Content Browser's details, in pixels before scaling",
+                                 .Section = "Editor",
+                                 .bPreference = true},
                 270.0f)
             .Get();
     const FString Tiles =
         Settings
             .Register<FString>({.Name = FString(FContentBrowserSteps::TilesSetting),
-                                   .Description = "How big the Content Browser's tiles are: Small, Medium or Large"},
+                                   .Description = "How big the Content Browser's tiles are: Small, Medium or Large",
+                                   .Section = "Editor",
+                                   .bPreference = true},
                 FString("Medium"))
             .Get();
     Data.TileSize = Tiles == "Small" ? EContentTileSize::Small : (Tiles == "Large" ? EContentTileSize::Large : EContentTileSize::Medium);

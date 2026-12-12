@@ -730,6 +730,8 @@ void MEditor::RegisterShortcutSettings()
                 .Name = Name,
                 .Description = FString::Format(
                     "The keys of {}: modifiers then a key, such as Ctrl Shift D; empty for none", Command->Title),
+                .Section = FString(ShortcutsSection),
+                .bPreference = true,
                 .OnChanged =
                     [this, Id, Name]()
         {

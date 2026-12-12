@@ -15,6 +15,9 @@ struct FSettingsSectionView final
     /** Its icon */
     EUIIcon Icon = EUIIcon::Settings;
 
+    /** True for a section of preferences, which go to the user's own file */
+    bool bPreference = false;
+
     /** True when it is the section shown */
     bool bSelected = false;
 };

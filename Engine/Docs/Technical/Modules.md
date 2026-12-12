@@ -171,14 +171,19 @@ A tool that keeps data is an `M` class, such as `MProblemsTool`. It owns the dat
 ```cpp
 #include "Settings/MSettings.h"
 
+struct FWeatherSettings final
+{
+    MPROPERTY(Setting, Tooltip("The speed of the wind"))
+    float Wind = 5.0f;
+};
+
 void Register(MRegistries& Registries) override
 {
-    static_cast<void>(Registries.Get<MSettings>().Register<float>(
-        {.Name = "weather.Wind", .Description = "The speed of the wind"}, 5.0f));
+    static_cast<void>(Registries.Get<MSettings>().Register<FWeatherSettings>({.Prefix = "weather", .Section = "Weather"}));
 }
 ```
 
-A subsystem finds the setting in its `Initialize`, with `Session.Get<MSettings>().Find<float>("weather.Wind")`, and reads the value with `Get()`. A person can change it in the editor, in a file or in the console. Refer to [Settings and Console](SettingsAndConsole.md).
+The member is then the setting `weather.Wind`. A session subsystem reads the struct in its `Initialize`, with `Session.Get<MSettings>().Get<FWeatherSettings>()`, and again in `OnSettingsChanged`. A world subsystem gets no `OnSettingsChanged`: it keeps a pointer to the struct, which the settings keep up to date. A person can change it in the editor, in a file or in the console. Refer to [Settings and Console](SettingsAndConsole.md).
 
 ### Debug categories
 

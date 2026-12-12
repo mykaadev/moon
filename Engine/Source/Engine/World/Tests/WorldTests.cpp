@@ -1,5 +1,6 @@
 #include "Components/Data/Components.h"
 #include "Components/MComponentRegistry.h"
+#include "Settings/MSettings.h"
 #include "World/FScenePlane.h"
 #include "World/MWorld.h"
 
@@ -403,6 +404,54 @@ TEST_CASE("A session makes its registered subsystems when it starts; a frame pha
     CHECK(Session.Find<MScoreKeeper>() == nullptr);
     CHECK(Session.Find<FTestClock>() == &Clock);
     CHECK(Log == TArray<FString>{"initialize", "paused", "deinitialize"});
+}
+
+// Settings of a test service
+struct FTestServiceSettings final
+{
+    /** How fast the service runs */
+    MPROPERTY(Setting, Tooltip("How fast the service runs"))
+    float Speed = 1.0f;
+};
+
+// A service that reads its settings in Initialize and again after each change
+class MSettingsReader final : public MSubsystem
+{
+public: // Functions
+    void Initialize(MSession& Session) override
+    {
+        Settings = &Session.Get<MSettings>();
+        Speed = Settings->Get<FTestServiceSettings>().Speed;
+    }
+
+    void OnSettingsChanged(const FStructInfo& Struct) override
+    {
+        if (&Struct == &FReflection::GetStruct<FTestServiceSettings>())
+        {
+            Speed = Settings->Get<FTestServiceSettings>().Speed;
+        }
+    }
+
+public: // Variables
+    const MSettings* Settings = nullptr;
+    float Speed = 0.0f;
+};
+
+TEST_CASE("A session subsystem reads its settings in Initialize and hears of each change until the session stops")
+{
+    MSettings Settings;
+    static_cast<void>(Settings.Register<FTestServiceSettings>({.Prefix = "test"}));
+    REQUIRE(Settings.SetValue("test.Speed", "2", ESettingLayer::Project).IsOk());
+    MSession Session;
+    Session.Seed(Settings);
+    MSettingsReader& Reader = Session.AddSubsystem<MSettingsReader>(ETickGroup::PrePhysics);
+    Session.Start();
+    CHECK(Reader.Speed == 2.0f);
+
+    REQUIRE(Settings.SetValue("test.Speed", "3", ESettingLayer::Console).IsOk());
+    CHECK(Reader.Speed == 3.0f);
+    Session.Stop();
+    CHECK(Settings.SetValue("test.Speed", "4", ESettingLayer::Console).IsOk());
 }
 
 // A subsystem that says it still builds something while bBuilding is set

@@ -25,11 +25,11 @@ private:
     /** Draws the bar: the search, Modified, and where project changes go */
     void DrawBar();
 
-    /** Draws the sections, grouped, Height pixels tall */
-    void DrawSections(float Height);
+    /** Draws Sections, grouped, Height pixels tall */
+    void DrawSections(const TArray<struct FSettingsSectionView>& Sections, float Height);
 
-    /** Draws the shown settings */
-    void DrawSettings();
+    /** Draws the shown settings; Sections tell where their changes go */
+    void DrawSettings(const TArray<struct FSettingsSectionView>& Sections);
 
     /** Draws one setting's row */
     void DrawSetting(const FSettingRowView& Row);

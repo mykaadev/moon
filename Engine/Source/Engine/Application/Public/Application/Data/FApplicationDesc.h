@@ -19,15 +19,6 @@ struct FApplicationDesc final
     /** Requested window height, in screen points */
     int32 WindowHeight = 720;
 
-    /** True to wait for the display between frames. The default of the setting r.VSync */
-    bool bVSync = true;
-
-    /** Fixed simulation steps per second. The default of the setting p.FixedStepRate */
-    float FixedUpdateRate = 60.0f;
-
-    /** The most fixed steps in one frame; simulation time beyond this is dropped instead of piling up. The default of the setting p.MaxStepsPerFrame */
-    int32 MaxFixedStepsPerFrame = 5;
-
     /** The folder with the project's settings files, Project.toml and Platforms/<Platform>.toml. Empty for an application without a project */
     FString ConfigDirectory;
 
@@ -48,9 +39,6 @@ struct FApplicationDesc final
 
     /** True to check every GPU call with the Vulkan validation layer, when it is installed. -Validation; always on in Debug builds */
     bool bValidation = ENGINE_BUILD_DEBUG != 0;
-
-    /** True to read models from their cooked data when it is there. -NoCooked and golden-image tests turn it off, so the pixels never depend on what a machine has cooked */
-    bool bReadCooked = true;
 
     /** True for a run driven by a command file, which reads and saves no user settings either */
     bool bScripted = false;
