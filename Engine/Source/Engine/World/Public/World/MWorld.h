@@ -159,7 +159,7 @@ public: // Functions
     /** Moves the world's origin by Offset: every entity without a parent moves by -Offset, so nothing moves in the universe; subsystems and behaviors hear of it. Not inside Each */
     void ShiftOrigin(const FVector& Offset);
 
-    /** Adds to Out the shapes that Debug shows from each subsystem of this world and of its session, placed Alpha of the way from the last step to this one */
+    /** Adds to Out the shapes that Debug shows from each subsystem of this world and of its session, placed Alpha of the way from the last step to this one; not const, as the subsystems walk its entities */
     void AddDebugShapes(const class MDebugDraw& Debug, float Alpha, TArray<struct FDebugShape>& Out);
 
 private: // Types

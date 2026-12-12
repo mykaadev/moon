@@ -40,6 +40,17 @@ public: // Functions
     }
 };
 
+// A subsystem that shows one circle on the 2D plane in every frame
+class MCircleShower final : public MSubsystem
+{
+public: // Functions
+    /** Adds its circle */
+    void AddDebugShapes(MWorld&, const MDebugDraw&, float, TArray<FDebugShape>& Out) const override
+    {
+        Out.Add({.Kind = EDebugShape::Circle, .Radius = 10.0f});
+    }
+};
+
 TEST_CASE("A camera with perspective shows a 3D scene before any mesh is placed")
 {
     TUniquePtr<MWorld> World = MWorld::Create();
@@ -84,6 +95,28 @@ TEST_CASE("A flat 2D frame draws a 3D scene for a gameplay 3D line or point, wit
     REQUIRE(WithLine.DebugShapes.Num() == 1);
     CHECK(WithLine.DebugShapes[0].Kind == EDebugShape::Line3D);
     CHECK_FALSE(WithLine.DebugShapes[0].bOnTop);
+}
+
+TEST_CASE("A frame lists the subsystems' debug shapes before gameplay's, and flat shapes leave the 3D scene off")
+{
+    TUniquePtr<MWorld> World = MWorld::Create();
+    FRenderFrameTestLibrary::AddCamera(*World, ECameraProjection::Orthographic);
+    MDebugDraw& Debug = World->AddSubsystem<MDebugDraw>(ETickGroup::PrePhysics);
+    World->AddSubsystem<MCircleShower>(ETickGroup::PrePhysics);
+    World->FixedUpdate(1.0f / 60.0f);
+    Debug.SetShown("ai.paths", true);
+    Debug.Line("ai.paths", FVector::Zero(), {100.0f, 0.0f, 0.0f});
+    World->RefreshTransforms();
+
+    const FRenderFrame Frame = FRenderFrames::Build(*World, 1.0f, &Debug, nullptr);
+    CHECK_FALSE(Frame.bScene);
+#if ENGINE_BUILD_SHIPPING
+    CHECK(Frame.DebugShapes.IsEmpty());
+#else
+    REQUIRE(Frame.DebugShapes.Num() == 2);
+    CHECK(Frame.DebugShapes[0].Kind == EDebugShape::Circle);
+    CHECK(Frame.DebugShapes[1].Kind == EDebugShape::Line);
+#endif
 }
 
 TEST_CASE("Two shining directional lights are reported as several suns; one is not")

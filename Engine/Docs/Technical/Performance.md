@@ -18,6 +18,7 @@ The column **See it** gives a [view](Views.md) to type in the console, a counter
 | Sprite batches | One draw call draws many sprites | Only sprites that follow each other in the draw order and have the same texture | `show draws`, `Render.SpriteBatches` |
 | Mip levels | A distant texture uses less memory bandwidth and does not flicker | One third more memory. Not for sprites | `show mips` |
 | Lamp limit | At most 32 point and spot lights draw in a view | The farthest lamps disappear | `show lights`, `Render.Lights.Dropped` |
+| No debug shapes in Shipping | A Shipping frame does not ask the subsystems for debug shapes | Shipping cannot show colliders or other debug shapes | `show colliders` outside Shipping |
 | Frames in flight | The CPU prepares a frame while the GPU draws the one before | The picture is one frame late | The GPU row in Insights |
 
 ## Shadows
@@ -53,6 +54,7 @@ The column **See it** gives a [view](Views.md) to type in the console, a counter
 | Sleep | Bodies at rest cost almost nothing | A touch wakes a body | `Physics2D.AwakeBodies`, `Physics3D.AwakeBodies` |
 | Shared shapes | All copies of a mesh use one collision shape | | `show colliders` |
 | Fixed steps | Physics can run less often than the picture. The engine blends between steps | A high step rate costs more in each frame | `p.FixedStepRate` |
+| Made on first use | A world makes the 2D physics only when a 2D body or collider is added | An edit world with a 2D collider also makes it, so the collider can draw. It does not step there | `show colliders` |
 
 ## Terrain
 

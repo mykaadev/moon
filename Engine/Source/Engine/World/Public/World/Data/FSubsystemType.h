@@ -30,7 +30,7 @@ struct FSubsystemType final
     /** The components that make a world need it; empty for every world */
     TArray<const struct FStructInfo*> UsedWith{};
 
-    /** True when the editor's worlds run it too, between steps, through its OnEditUpdate */
+    /** True when the editor's worlds make it too: its OnEditUpdate runs between steps and its debug shapes draw */
     bool bInEditor = false;
 
     /** Makes the subsystem without arguments, which the registry sets */

@@ -53,7 +53,7 @@ public: // Functions
     /** Runs when World's origin moved by Offset: every location in it is now Offset less */
     virtual void OnOriginShifted([[maybe_unused]] class MWorld& World, [[maybe_unused]] const FVector& Offset) {}
 
-    /** Adds to Out the shapes of World that Debug shows, such as colliders or outlines on the ground, placed Alpha of the way from the last step to this one */
+    /** Adds to Out the shapes of World that Debug shows, such as colliders or outlines on the ground, placed Alpha of the way from the last step to this one; World is not const, as walking its entities needs it */
     virtual void AddDebugShapes([[maybe_unused]] class MWorld& World, [[maybe_unused]] const class MDebugDraw& Debug,
         [[maybe_unused]] float Alpha, [[maybe_unused]] TArray<struct FDebugShape>& Out) const
     {

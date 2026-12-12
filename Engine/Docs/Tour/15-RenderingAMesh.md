@@ -32,7 +32,7 @@ A mesh goes from the world to a list of instances, and from there to the GPU and
 
 ## The world as plain data
 
-<!-- stop {"id": "frame-data", "file": "Engine/Source/Engine/Rendering/Private/Rendering/Library/FRenderFrames.cpp", "from": "FRenderFrame FRenderFrames::Build(", "to": null, "mark": ["AddCamera", "AddLights", "AddSprites"], "checked": "6c6c9b052817"} -->
+<!-- stop {"id": "frame-data", "file": "Engine/Source/Engine/Rendering/Private/Rendering/Library/FRenderFrames.cpp", "from": "FRenderFrame FRenderFrames::Build(", "to": null, "mark": ["AddCamera", "AddLights", "AddSprites"], "checked": "e7329e0ebee3"} -->
 
 The engine copies the camera, the lights and the sprites of the world into one structure, with the view mode to draw in. After that, the code that draws them does not need the world.
 

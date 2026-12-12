@@ -1,7 +1,7 @@
 engine_module(EditorShell KIND Editor
     PUBLIC_DEPS  Application GameProgram Authoring EditorFramework
     PRIVATE_DEPS Projects ProjectBuild Physics2D Physics3D Terrain
-    TEST_DEPS    Physics3D Terrain
+    TEST_DEPS    Physics2D Physics3D Terrain
 )
 
 # Build & Run calls the engine's build script

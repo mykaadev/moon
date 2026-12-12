@@ -33,8 +33,8 @@ public: // Functions
         class MWorld& World, float Alpha, const class MDebugDraw* Debug, const class MRenderViews* Views);
 
     /**
-     * Adds to Frame Debug's own shapes, then the shapes World's subsystems add for Debug, placed Alpha of the way from
-     * the last step to this one; a 3D shape makes the frame show its scene
+     * Adds to Frame the shapes World's subsystems add for Debug, placed Alpha of the way from the last step to this
+     * one, then Debug's own shapes; a 3D shape makes the frame show its scene
      */
     static void AddDebugShapes(const class MDebugDraw& Debug, class MWorld& World, float Alpha, struct FRenderFrame& Frame);
 

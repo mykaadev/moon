@@ -28,7 +28,8 @@ FRenderFrame FRenderFrames::Build(MWorld& World, float Alpha, const MDebugDraw* 
 
     AddSprites(World, Frame.Plane, Alpha, Frame.Sprites);
 
-    if (Debug != nullptr)
+    // Shipping draws no debug shapes, so it never asks the subsystems for theirs
+    if (Debug != nullptr && !ENGINE_BUILD_SHIPPING)
     {
         AddDebugShapes(*Debug, World, Alpha, Frame);
     }
@@ -98,11 +99,12 @@ bool FRenderFrames::IsDrawnBefore(const FSortedSprite& Left, const FSortedSprite
 
 void FRenderFrames::AddDebugShapes(const MDebugDraw& Debug, MWorld& World, float Alpha, FRenderFrame& Frame)
 {
+    // The subsystems' shapes first, so the ones gameplay asked for draw on top
+    World.AddDebugShapes(Debug, Alpha, Frame.DebugShapes);
     for (const FDebugShape& Shape : Debug.GetShapes())
     {
         Frame.DebugShapes.Add(Shape);
     }
-    World.AddDebugShapes(Debug, Alpha, Frame.DebugShapes);
     Frame.bScene = Frame.bScene || Frame.DebugShapes.ContainsByPredicate([](const FDebugShape& Shape)
     {
         return Shape.Kind == EDebugShape::Line3D || Shape.Kind == EDebugShape::Point3D;

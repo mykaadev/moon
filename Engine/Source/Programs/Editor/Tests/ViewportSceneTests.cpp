@@ -3,6 +3,7 @@
 #include "Debug/MDebugCategories.h"
 #include "Debug/MDebugDraw.h"
 #include "Meshes/Library/FMeshes.h"
+#include "Physics2D/MPhysics2D.h"
 #include "Physics3D/MPhysics3D.h"
 #include "Rendering/MRenderViews.h"
 #include "Transactions/MTransactions.h"
@@ -364,4 +365,28 @@ TEST_CASE("The Collision toggle shows and hides every collision category togethe
     Shapes.Clear();
     World->AddDebugShapes(Debug, 1.0f, Shapes);
     CHECK(Shapes.IsEmpty());
+}
+
+TEST_CASE("An edit world makes the 2D physics for a 2D collider, and its collider draws while Collision is on")
+{
+    MComponentRegistry Types;
+    MPhysics2D::RegisterComponents(Types);
+    MPhysics2D::RegisterSubsystem(Types);
+    TUniquePtr<MWorld> World = MWorld::Create(&Types, EWorldKind::Edit);
+    MDebugDraw& Debug = World->AddSubsystem<MDebugDraw>(ETickGroup::PrePhysics);
+    MDebugCategories Categories;
+    Categories.RegisterPhysics();
+    Debug.AddCategories(Categories);
+    const MEntity Crate = World->CreateEntity("Crate");
+    Crate.Add<FTransformComponent>();
+    Crate.Add<FCollider2DComponent>({.Shape = ECollider2DShape::Circle, .Radius = 8.0f});
+    World->EditUpdate(0.0f);
+    CHECK(World->Find<MPhysics2D>() != nullptr);
+
+    FViewportMenus::ToggleCollision(&Debug);
+    TArray<FDebugShape> Shapes;
+    World->AddDebugShapes(Debug, 1.0f, Shapes);
+    REQUIRE(Shapes.Num() == 1);
+    CHECK(Shapes[0].Kind == EDebugShape::Circle);
+    CHECK(Shapes[0].Radius == doctest::Approx(8.0f));
 }

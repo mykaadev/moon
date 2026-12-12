@@ -145,7 +145,7 @@ A category is off at the start. To see it, type `show ai.paths` in the console, 
 
 A shape stays until the next fixed step. To keep it longer, give a number of seconds as the last argument.
 A mode with `BarOrder` above 0 is also a button on the viewport's bar. Categories with `bCollision` switch together with the viewport's **Collision** toggle.
-A subsystem that shows its data in each frame, such as the colliders of the physics, overrides `AddDebugShapes(World, Debug, Alpha, Out)` instead. Each frame of the game and of the editor's viewport calls it.
+A subsystem that shows its data in each frame, such as the colliders of the physics, overrides `AddDebugShapes(World, Debug, Alpha, Out)` instead. Each frame of the game and of the editor's viewport calls it, and draws the shapes that gameplay asked for on top. Shipping builds skip it.
 In a Shipping build `MDebugDraw` is there but empty: it has no categories and keeps no shapes. `Find<MDebugDraw>` can still return null in a world without a session, so check the pointer.
 
 ## Reference

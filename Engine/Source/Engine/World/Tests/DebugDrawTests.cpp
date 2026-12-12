@@ -1,5 +1,8 @@
+#include "Components/MComponentRegistry.h"
 #include "Debug/Library/FDebugLines.h"
+#include "Debug/MDebugCategories.h"
 #include "Debug/MDebugDraw.h"
+#include "Modules/MRegistries.h"
 #include "Settings/MSettings.h"
 #include "World/Data/FWorldDebugSettings.h"
 #include "World/MSession.h"
@@ -161,15 +164,24 @@ TEST_CASE("Line builders make a box of twelve different edges, a triangle of thr
 
 TEST_CASE("The session's debug drawing keeps shapes outside Shipping, and stays empty in Shipping")
 {
+    MRegistries Registries;
+    Registries.Add<MDebugCategories>().Register({.Name = "ai.paths", .Label = "AI Paths", .Group = "Gameplay"});
+    Registries.Get<MDebugCategories>().Register({.Name = "lit", .Label = "Lit", .Group = "View Mode", .bMode = true});
+    MComponentRegistry Types;
+    MDebugDraw::RegisterSubsystem(Types);
     MSession Session;
-    MDebugDraw& Debug = Session.AddSubsystem<MDebugDraw>(ETickGroup::PrePhysics);
-    Session.Start();
-    Debug.AddCategory({.Name = "ai.paths", .Label = "AI Paths", .Group = "Gameplay"});
+    Session.Seed(Registries.Get<MDebugCategories>());
+    Session.Start(Types);
+    MDebugDraw& Debug = Session.Get<MDebugDraw>();
     Debug.SetShown("ai.paths", true);
     Debug.Line("ai.paths", FVector::Zero(), FVector(1.0f, 0.0f, 0.0f));
 #if ENGINE_BUILD_SHIPPING
+    CHECK(Debug.GetCategories().IsEmpty());
+    CHECK(Debug.GetMode().IsEmpty());
     CHECK(Debug.GetShapes().IsEmpty());
 #else
+    CHECK(Debug.GetCategories().Num() == 2);
+    CHECK(Debug.GetMode() == "lit");
     CHECK(Debug.GetShapes().Num() == 1);
 #endif
     Session.Stop();

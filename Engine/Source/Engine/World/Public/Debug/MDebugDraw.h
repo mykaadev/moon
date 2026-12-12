@@ -9,7 +9,7 @@
 // last until the next fixed step begins, so a frame without a step still shows them, or for the
 // Seconds given, counted in game time, so a paused game keeps them. The session makes one, which
 // starts with the categories the modules registered, so every world finds it. In Shipping builds
-// it stays empty: it has no categories and keeps no shapes:
+// it keeps no shapes, and the session gives it no categories:
 //
 //     if (MDebugDraw* const Debug = World.Find<MDebugDraw>())
 //     {
