@@ -2,12 +2,13 @@
 
 #include "Assets/MAssetRegistry.h"
 #include "FileSystem/Library/FFileSystem.h"
+#include "Input/FInputAssetKinds.h"
 #include "Reflection/Library/FPropertyText.h"
 #include "Reflection/Library/FReflection.h"
 
 TResult<FInputActionSet> FInputActionFile::Load(const MAssetRegistry& Assets, FAssetId Id)
 {
-    const TResult<FString> SourcePath = Assets.FindSourcePath(Id, EAssetType::InputActions);
+    const TResult<FString> SourcePath = Assets.FindSourcePath(Id, FInputAssetKinds::InputActions);
     ENGINE_RETURN_IF_ERROR(SourcePath);
     const TResult<FString> Text = FFileSystem::ReadTextFile(SourcePath.GetValue());
     ENGINE_RETURN_IF_ERROR(Text);

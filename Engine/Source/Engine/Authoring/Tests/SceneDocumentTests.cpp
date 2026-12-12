@@ -1,4 +1,5 @@
 #include "AssetImport/Library/FAssetImporter.h"
+#include "Assets/MAssetKinds.h"
 #include "Assets/MAssetRegistry.h"
 #include "Commands/Library/FWorldCommands.h"
 #include "Commands/MCommands.h"
@@ -6,11 +7,14 @@
 #include "Components/MComponentRegistry.h"
 #include "FileSystem/Library/FFileSystem.h"
 #include "FileSystem/Library/FPath.h"
+#include "Modules/FTestRegistries.h"
+#include "Modules/MRegistries.h"
 #include "SceneEditing/Library/FSceneCommands.h"
 #include "SceneEditing/Library/FSceneProblems.h"
 #include "SceneEditing/MSceneDocument.h"
 #include "Scenes/Library/FScene.h"
 #include "Transactions/MTransactions.h"
+#include "World/FWorldAssetKinds.h"
 
 #include <doctest/doctest.h>
 
@@ -78,10 +82,10 @@ public: // Functions
     /** Scans the content folder again, giving new files their .meta files first */
     void Rescan()
     {
-        REQUIRE(FAssetImporter::ImportNewFiles(Content).IsOk());
+        REQUIRE(FAssetImporter::ImportNewFiles(Content, FTestRegistries::GetLinked().Get<MAssetKinds>()).IsOk());
         if (!Registry.IsValid())
         {
-            TResult<TUniquePtr<MAssetRegistry>> Created = MAssetRegistry::Create(Content);
+            TResult<TUniquePtr<MAssetRegistry>> Created = MAssetRegistry::Create(Content, FTestRegistries::GetLinked().Get<MAssetKinds>());
             REQUIRE(Created.IsOk());
             Registry = Created.StealValue();
             return;
@@ -124,7 +128,7 @@ TEST_CASE("A scene is saved with a name, then only its changed objects are writt
     CHECK(!Test.Scene.GetAssetId().IsValid());
     Test.Run("scene.saveAs --name=Arena");
     CHECK(Test.Scene.GetName() == "Arena");
-    const FAssetId Arena = Test.Registry->Resolve("Arena", EAssetType::Scene)->Id;
+    const FAssetId Arena = Test.Registry->Resolve("Arena", FWorldAssetKinds::Scene)->Id;
     CHECK(Test.Scene.GetAssetId() == Arena);
     CHECK(Test.Scene.GetReference() == "Scenes/Arena");
     CHECK(Test.Scene.GetUnsavedCount() == 0);
@@ -217,7 +221,7 @@ TEST_CASE("Scene settings live in World Settings, are saved with the scene, and 
 TEST_CASE("Scene problems leave out generated entities, which point at data made in code")
 {
     FSceneDocumentTest Test;
-    const TUniquePtr<MAssetRegistry> Assets = MAssetRegistry::Create(Test.Content).StealValue();
+    const TUniquePtr<MAssetRegistry> Assets = MAssetRegistry::Create(Test.Content, FTestRegistries::GetLinked().Get<MAssetKinds>()).StealValue();
     const MEntity Authored = Test.World->CreateEntity("Authored");
     Authored.Add<FStaticMeshComponent>().Mesh = FAssetId::New();
     const MEntity Generated = Test.World->CreateEntity("Generated");
@@ -240,7 +244,7 @@ TEST_CASE("A scene or prefab file may have another name than its folder")
     Test.Rescan();
     CHECK(Test.Run("scene.open Scenes/Arena --discard").Message.Contains("Opened the scene Harbor"));
     CHECK(Test.Run("scene.open Harbor --discard").Message.Contains("Opened the scene Harbor"));
-    CHECK(Test.Scene.GetAssetId() == Test.Registry->Resolve("Harbor", EAssetType::Scene)->Id);
+    CHECK(Test.Scene.GetAssetId() == Test.Registry->Resolve("Harbor", FWorldAssetKinds::Scene)->Id);
 }
 
 TEST_CASE("Two scenes in one folder are two assets, each with its own path")
@@ -253,14 +257,14 @@ TEST_CASE("Two scenes in one folder are two assets, each with its own path")
     Test.Rescan();
 
     TArray<FString> Paths;
-    for (const FAssetEntry& Entry : Test.Registry->GetEntries(EAssetType::Scene))
+    for (const FAssetEntry& Entry : Test.Registry->GetEntries(FWorldAssetKinds::Scene))
     {
         Paths.Add(Test.Registry->GetDisplayPath(Entry));
     }
     CHECK(Paths == TArray<FString>{"Content/Scenes/Arena", "Content/Scenes/Arena/Second"});
     CHECK(Test.Run("scene.open Content/Scenes/Arena/Second --discard").Message.Contains("Opened the scene Second"));
     CHECK(Test.Run("scene.open Content/Scenes/Arena --discard").Message.Contains("Opened the scene Arena"));
-    CHECK(Test.Scene.GetAssetId() == Test.Registry->Resolve("Arena", EAssetType::Scene)->Id);
+    CHECK(Test.Scene.GetAssetId() == Test.Registry->Resolve("Arena", FWorldAssetKinds::Scene)->Id);
     Test.Run("scene.new");
     CHECK(!Test.Scene.GetAssetId().IsValid());
 }

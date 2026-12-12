@@ -1,6 +1,6 @@
 #include "Assets/Library/FAssetMetaFile.h"
 
-#include "Assets/Library/FAssetTypes.h"
+#include "Assets/MAssetKinds.h"
 #include "FileSystem/Library/FFileSystem.h"
 #include "FileSystem/Library/FPath.h"
 #include "Reflection/Library/FPropertyText.h"
@@ -25,14 +25,9 @@ TResult<FAssetMeta> FAssetMetaFile::Load(FStringView MetaPath, TArray<FString>* 
     {
         return MakeError("'{}': the Id '{}' is not a valid GUID.", MetaPath, *IdText);
     }
-    const TOptional<EAssetType> Type = FAssetTypes::FromName(*TypeName);
-    if (!Type.IsSet())
-    {
-        return MakeError("'{}': the Type '{}' is not an asset type. Use Texture, Font or Data.", MetaPath, *TypeName);
-    }
-    FAssetMeta Meta{.Id = Id.GetValue(), .Type = Type.GetValue()};
+    FAssetMeta Meta{.Id = Id.GetValue(), .Kind = *TypeName};
     // A mesh's import settings, when it has any. A bad value keeps the asset, with the defaults
-    if (Meta.Type == EAssetType::Mesh && (*Root)["Import"].IsTable())
+    if (FName::FromRuntime(Meta.Kind) == MAssetKinds::Mesh && (*Root)["Import"].IsTable())
     {
         TArray<FString> UnknownKeys;
         FMeshImportSettings Import{};
@@ -61,8 +56,8 @@ TResult<void> FAssetMetaFile::Save(const FAssetMeta& Meta, FStringView MetaPath)
 {
     FString Text = FTomlWriter::Table("Asset", true);
     Text += FTomlWriter::Line("Id", FTomlWriter::String(Meta.Id.ToString()));
-    Text += FTomlWriter::Line("Type", FTomlWriter::String(FAssetTypes::GetName(Meta.Type)));
-    if (Meta.Type == EAssetType::Mesh)
+    Text += FTomlWriter::Line("Type", FTomlWriter::String(Meta.Kind));
+    if (FName::FromRuntime(Meta.Kind) == MAssetKinds::Mesh)
     {
         const FString Import = FPropertyText::Write(FReflection::GetStruct<FMeshImportSettings>(), &Meta.Import);
         if (!Import.IsEmpty())

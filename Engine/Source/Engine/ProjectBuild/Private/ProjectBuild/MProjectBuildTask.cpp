@@ -1,6 +1,7 @@
 #include "ProjectBuild/MProjectBuildTask.h"
 
 #include "AssetImport/Library/FAssetImporter.h"
+#include "Assets/MAssetKinds.h"
 #include "FileSystem/Library/FFileSystem.h"
 #include "FileSystem/Library/FPath.h"
 #include "Platform/Library/FPlatformPaths.h"
@@ -24,7 +25,7 @@ TArray<FString> MProjectBuildTask::GetBuildArguments(FStringView EngineDirectory
     return Arguments;
 }
 
-TResult<TUniquePtr<MProjectBuildTask>> MProjectBuildTask::Create(FStringView EngineDirectory, FStringView ProjectFile, FStringView Configuration, EBuildTarget Target, bool bOnlyTheGame)
+TResult<TUniquePtr<MProjectBuildTask>> MProjectBuildTask::Create(FStringView EngineDirectory, FStringView ProjectFile, FStringView Configuration, EBuildTarget Target, const MAssetKinds& Kinds, bool bOnlyTheGame)
 {
     const TResult<FProjectDescriptor> Descriptor = FProjects::LoadDescriptor(ProjectFile);
     ENGINE_RETURN_IF_ERROR(Descriptor);
@@ -36,7 +37,7 @@ TResult<TUniquePtr<MProjectBuildTask>> MProjectBuildTask::Create(FStringView Eng
     Task->Target = Target;
 
     // New content files get their .meta files before the game sees the content folder
-    const TResult<int32> Imported = FAssetImporter::ImportNewFiles(FPath::Combine(Task->ProjectDirectory, "Content"));
+    const TResult<int32> Imported = FAssetImporter::ImportNewFiles(FPath::Combine(Task->ProjectDirectory, "Content"), Kinds);
     ENGINE_RETURN_IF_ERROR(Imported);
 
     FProcessDesc Build;

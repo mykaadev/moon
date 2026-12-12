@@ -1,9 +1,12 @@
+#include "Assets/MAssetKinds.h"
 #include "Assets/MAssetRegistry.h"
 #include "Builds/Library/FEditorBuilds.h"
 #include "Components/Data/Components.h"
 #include "Components/MComponentRegistry.h"
 #include "FileSystem/Library/FFileSystem.h"
 #include "FileSystem/Library/FPath.h"
+#include "Modules/FTestRegistries.h"
+#include "Modules/MRegistries.h"
 #include "Properties/Library/FProperties.h"
 #include "Reflection/Library/FReflection.h"
 #include "Restart/Library/FEditorSessions.h"
@@ -282,7 +285,7 @@ TEST_CASE("An asset field shows the asset by its name, its path in the tooltip, 
     CHECK(FFileSystem::WriteTextFile(FPath::Combine(Content, "Meshes/Crate.glb.meta"),
         FString::Format("[Asset]\nId = \"{}\"\nType = \"Mesh\"\n", Crate))
             .IsOk());
-    const TResult<TUniquePtr<MAssetRegistry>> Registry = MAssetRegistry::Create(Content);
+    const TResult<TUniquePtr<MAssetRegistry>> Registry = MAssetRegistry::Create(Content, FTestRegistries::GetLinked().Get<MAssetKinds>());
     CHECK(Registry.IsOk());
     if (Registry.IsOk())
     {

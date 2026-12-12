@@ -1,5 +1,6 @@
 #include "AssetImport/Library/FCook.h"
 #include "Assets/Library/FCookedFile.h"
+#include "Assets/MAssetKinds.h"
 #include "Assets/MAssetLoader.h"
 #include "Assets/MAssetRegistry.h"
 #include "Commands/Library/FAssetCommands.h"
@@ -11,6 +12,8 @@
 #include "Jobs/MJobSystem.h"
 #include "Meshes/Library/FGltfFile.h"
 #include "Misc/Library/FHash.h"
+#include "Modules/FTestRegistries.h"
+#include "Modules/MRegistries.h"
 #include "Transactions/MTransactions.h"
 #include "World/MWorld.h"
 
@@ -41,7 +44,7 @@ public: // Functions
         REQUIRE(FFileSystem::WriteTextFile(
             FString::Format("{}.meta", Model), FString::Format("[Asset]\nId = \"{}\"\nType = \"Mesh\"\n{}", Id, Extra))
                 .IsOk());
-        Registry = MAssetRegistry::Create(Content).StealValue();
+        Registry = MAssetRegistry::Create(Content, FTestRegistries::GetLinked().Get<MAssetKinds>()).StealValue();
     }
 
 public: // Variables

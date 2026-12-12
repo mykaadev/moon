@@ -12,7 +12,11 @@
 #include "Scenes/Library/FScene.h"
 #include "Transactions/MTransactions.h"
 
+#include "Assets/MAssetKinds.h"
+#include "Modules/FTestRegistries.h"
+#include "Modules/MRegistries.h"
 #include "World/FEntityRef.h"
+#include "World/FWorldAssetKinds.h"
 #include "World/MSession.h"
 
 #include <doctest/doctest.h>
@@ -33,7 +37,7 @@ public: // Functions
     FPrefabCommandTest()
     {
         REQUIRE(FFileSystem::CreateDirectories(Content).IsOk());
-        TResult<TUniquePtr<MAssetRegistry>> Created = MAssetRegistry::Create(Content);
+        TResult<TUniquePtr<MAssetRegistry>> Created = MAssetRegistry::Create(Content, FTestRegistries::GetLinked().Get<MAssetKinds>());
         REQUIRE(Created.IsOk());
         Registry = Created.StealValue();
         Session.Seed(*Registry);
@@ -132,7 +136,7 @@ TEST_CASE("Making a prefab writes its files and makes the entities its first ins
     Test.MakeRock();
     const TResult<FAssetEntry> Prefab = Test.Registry->Resolve("Prefabs/Rock/Rock.prefab");
     REQUIRE(Prefab.IsOk());
-    CHECK(Prefab->Type == EAssetType::Prefab);
+    CHECK(Prefab->Kind == FWorldAssetKinds::Prefab);
     const MEntity Rock = Test.Find("Rock");
     CHECK(Rock.Get<FPrefabLinkComponent>().Prefab == Prefab->Id);
     CHECK(Test.Find("Crystal").Get<FPrefabLinkComponent>().Prefab == Prefab->Id);

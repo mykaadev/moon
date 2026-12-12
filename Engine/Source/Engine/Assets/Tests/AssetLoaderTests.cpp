@@ -15,7 +15,7 @@ public: // Functions
         Directory.WriteFile("Heights.png", "not an image");
         Directory.WriteFile("Rock.gltf.meta", FString::Format("[Asset]\nId = \"{}\"\nType = \"Mesh\"\n", Rock));
         Directory.WriteFile("Heights.png.meta", FString::Format("[Asset]\nId = \"{}\"\nType = \"Texture\"\n", Heights));
-        Registry = MAssetRegistry::Create(Directory.GetPath()).StealValue();
+        Registry = MAssetRegistry::Create(Directory.GetPath(), FAssetsTestKinds::Get()).StealValue();
     }
 
     /** Writes the model again, Size meters across */

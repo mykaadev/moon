@@ -2,6 +2,7 @@
 
 #include "AssetImport/Library/FCook.h"
 #include "Assets/Library/FCookedFile.h"
+#include "Assets/MAssetKinds.h"
 #include "Assets/MAssetRegistry.h"
 #include "Benchmarks/Library/FSceneBenchmarkReport.h"
 #include "FileSystem/Library/FFileSystem.h"
@@ -184,7 +185,7 @@ void MSceneBenchmarkRun::Cook()
     TArray<FString> Models;
     for (const FAssetEntry& Entry : Assets.GetEntries())
     {
-        if (Entry.Type == EAssetType::Mesh && FCookedFile::CanCook(Entry.SourcePath))
+        if (Entry.Kind == MAssetKinds::Mesh && FCookedFile::CanCook(Entry.SourcePath))
         {
             Models.Add(Entry.SourcePath);
         }

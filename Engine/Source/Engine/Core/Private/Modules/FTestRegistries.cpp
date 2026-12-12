@@ -9,3 +9,9 @@ TUniquePtr<MRegistries> FTestRegistries::MakeWithLinkedModules()
     MModule::RegisterAll(MModule::CreateLinked(), *Registries);
     return Registries;
 }
+
+const MRegistries& FTestRegistries::GetLinked()
+{
+    static const TUniquePtr<MRegistries> Linked = MakeWithLinkedModules();
+    return *Linked;
+}

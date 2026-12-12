@@ -1,6 +1,5 @@
 #include "SceneEditing/MSceneDocument.h"
 
-#include "AssetImport/Library/FAssetImporter.h"
 #include "Assets/Library/FAssetMetaFile.h"
 #include "Components/Data/Components.h"
 #include "Components/MComponentRegistry.h"
@@ -9,6 +8,7 @@
 #include "Prefabs/MPrefabLibrary.h"
 #include "Reflection/Library/FPropertyText.h"
 #include "Scenes/Library/FScene.h"
+#include "World/FWorldAssetKinds.h"
 
 // The name in an object file's [Object] table
 struct FSceneDocumentObjectName final
@@ -118,7 +118,8 @@ TResult<int32> MSceneDocument::SaveAs(FStringView Name)
     }
     ENGINE_RETURN_IF_ERROR(FFileSystem::CreateDirectories(FScene::GetObjectsDirectory(File)));
     ENGINE_RETURN_IF_ERROR(FFileSystem::WriteTextFile(File, FScene::MakeSceneFileText()));
-    ENGINE_RETURN_IF_ERROR(FAssetImporter::ImportNewFiles(ContentDirectory));
+    const FAssetMeta Meta{.Id = FAssetId::New(), .Kind = FString(FWorldAssetKinds::Scene.GetText())};
+    ENGINE_RETURN_IF_ERROR(FAssetMetaFile::Save(Meta, FAssetMetaFile::GetMetaPath(File)));
     SceneFile = File;
     ReadAssetId();
     Saved = TMap<FString, FString>();

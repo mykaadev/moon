@@ -32,9 +32,6 @@ public: // Functions
      *  names */
     [[nodiscard]] static TArray<FAssetId> FindDependencies(FAssetId Id, const FAssetCommandContext& Context);
 
-    /** True for an asset that is a folder of objects with its file inside: a scene or a prefab */
-    [[nodiscard]] static bool IsFolderAsset(EAssetType Type);
-
     /** Why Name cannot name a file, a prefab or another asset, called Noun in the error, such as "a prefab", if it
      *  cannot: empty, with spaces around it, a dot or two dots alone, or with slashes or colons */
     [[nodiscard]] static TResult<void> CheckName(FStringView Name, FStringView Noun);

@@ -2,6 +2,7 @@
 
 #include "Assets/MAssetRegistry.h"
 #include "Audio/Data/FAudioSettings.h"
+#include "Audio/FAudioAssetKinds.h"
 #include "Audio/Library/FAudioSpace.h"
 #include "Audio/MSound.h"
 #include "Components/MComponentRegistry.h"
@@ -115,7 +116,7 @@ TResult<TSharedPtr<MSound>> MAudio::LoadSound(const MAssetRegistry& Assets, FAss
             return Alive;
         }
     }
-    const TResult<FString> SourcePath = Assets.FindSourcePath(Id, EAssetType::Sound);
+    const TResult<FString> SourcePath = Assets.FindSourcePath(Id, FAudioAssetKinds::Sound);
     ENGINE_RETURN_IF_ERROR(SourcePath);
     TResult<TUniquePtr<MSound>> Loaded = MSound::Load(SourcePath.GetValue());
     ENGINE_RETURN_IF_ERROR(Loaded);

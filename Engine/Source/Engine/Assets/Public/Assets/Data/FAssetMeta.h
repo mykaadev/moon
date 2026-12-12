@@ -24,8 +24,8 @@ public: // Variables
     /** The identity of the asset */
     FAssetId Id;
 
-    /** The kind of asset */
-    EAssetType Type = EAssetType::Data;
+    /** The kind of asset as written, such as "Texture"; kept as text so an unknown kind saves back unchanged */
+    FString Kind;
 
     /** How a mesh is imported; the defaults for every other kind */
     FMeshImportSettings Import{};

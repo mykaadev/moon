@@ -7,7 +7,7 @@
 // Checks a project's content against the 3D physics, so a mesh or a height map that would
 // break the physics is found by a test, not in a game
 //
-//     const TResult<int32> Checked = FPhysics3DContentCheck::CheckFolder(ContentDirectory, Types);
+//     const TResult<int32> Checked = FPhysics3DContentCheck::CheckFolder(ContentDirectory, Kinds, Types);
 //     CHECK(Checked.IsOk());    // else Checked.GetError().Message lists every problem
 class FPhysics3DContentCheck final
 {
@@ -20,12 +20,13 @@ public: // Functions
      * must stay finite; a ball dropped where a ray down the static body's middle meets it must
      * touch it. A flat card, which makes no hull, gets no dynamic copy. Each height map that
      * a Collider 3D of a scene or a prefab names becomes that field, with a ball dropped on its
-     * middle that must still lie on it, within its height range, once it lands. Types must know the components of the scenes
+     * middle that must still lie on it, within its height range, once it lands. Kinds are the asset kinds to read; Types must know the components of the scenes
      * and prefabs; Jobs, when set, reads and builds on its threads. Returns how many meshes and
      * height maps it checked, or every problem it found, one per line
      */
     [[nodiscard]] static TResult<int32> CheckFolder(
-        FStringView Path, const class MComponentRegistry& Types, class MJobSystem* Jobs = nullptr);
+        FStringView Path, const class MAssetKinds& Kinds, const class MComponentRegistry& Types,
+        class MJobSystem* Jobs = nullptr);
 
 private: // Types
     /** A mesh being checked: a static body of it, a dynamic copy beside it, and a ball dropped on the static body */

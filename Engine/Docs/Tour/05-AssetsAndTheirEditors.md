@@ -24,39 +24,39 @@ The engine gives each content file an id and a type, loads it, and reloads it wh
 
 ## Finding the assets
 
-<!-- stop {"id": "rescan", "file": "Engine/Source/Engine/Assets/Private/Assets/MAssetRegistry.cpp", "from": "TResult<void> MAssetRegistry::Rescan()", "to": null, "mark": ["ListFiles(ContentDirectory", "IsMetaPath", "Entries.Add"], "checked": "d9199aed47d4"} -->
+<!-- stop {"id": "rescan", "file": "Engine/Source/Engine/Assets/Private/Assets/MAssetRegistry.cpp", "from": "TResult<void> MAssetRegistry::Rescan()", "to": null, "mark": ["ListFiles(ContentDirectory", "IsMetaPath", "Kinds.Find", "Entries.Add"], "checked": "71c06c88ffc2"} -->
 
-Each asset has a .meta file beside it with its id and type. The registry reads all of them, so you can move or rename a file and nothing loses it.
+Each asset has a .meta file beside it with its id and kind. The registry reads all of them, so you can move or rename a file and nothing loses it. If no module registered the kind, the registry skips the asset with a warning.
 
 [`Engine/Source/Engine/Assets/Private/Assets/MAssetRegistry.cpp`](../../Source/Engine/Assets/Private/Assets/MAssetRegistry.cpp)
 
-## The asset types
+## The asset kinds
 
-<!-- stop {"id": "asset-enum", "file": "Engine/Source/Engine/Assets/Public/Assets/AssetsTypes.h", "from": "enum class EAssetType", "to": 14, "mark": ["Mesh,"], "checked": "eee530868cb0"} -->
+<!-- stop {"id": "asset-kind", "file": "Engine/Source/Engine/Assets/Public/Assets/AssetsTypes.h", "from": "struct FAssetKindDesc final", "to": "int32 Order", "mark": ["FName Name", "Extensions", "bFolderAsset"], "checked": "df85045da183"} -->
 
-These are all the kinds of asset that the engine knows.
+A kind of asset is a desc: its name in .meta files, the extensions of its files, and how tools show it. The module that loads a kind registers it, so the engine has no fixed list of kinds.
 
 [`Engine/Source/Engine/Assets/Public/Assets/AssetsTypes.h`](../../Source/Engine/Assets/Public/Assets/AssetsTypes.h)
 
-## Types and files
+## Kinds and files
 
-<!-- stop {"id": "asset-table", "file": "Engine/Source/Engine/Assets/Private/Assets/Library/FAssetTypes.cpp", "from": "static constexpr FAssetTypeInfo AssetTypes[]", "to": "static_assert(std::size", "mark": ["\"Flipbook\"", "static_assert"], "checked": "4a9c7d908d45"} -->
+<!-- stop {"id": "kind-register", "file": "Engine/Source/Engine/World/Private/World/FWorldAssetKinds.cpp", "from": "void FWorldAssetKinds::Register", "to": null, "mark": ["\"scene\"", "bFolderAsset = true"], "checked": "a49678bf7f54"} -->
 
-This table gives each type its name and its file extensions. If a type has no row here, the code does not compile.
+The world registers its kinds with their extensions. A scene and a prefab are folders, with their objects beside the file. If two kinds claim one extension, the startup check fails.
 
-[`Engine/Source/Engine/Assets/Private/Assets/Library/FAssetTypes.cpp`](../../Source/Engine/Assets/Private/Assets/Library/FAssetTypes.cpp)
+[`Engine/Source/Engine/World/Private/World/FWorldAssetKinds.cpp`](../../Source/Engine/World/Private/World/FWorldAssetKinds.cpp)
 
 ## Importing
 
-<!-- stop {"id": "importer", "file": "Engine/Source/Engine/Authoring/Private/AssetImport/Library/FAssetImporter.cpp", "from": "TResult<int32> FAssetImporter::ImportNewFiles", "to": "return Created", "mark": ["FromFileExtension", "FAssetId::New()", "FAssetMetaFile::Save"], "checked": "9f1758f38a0d"} -->
+<!-- stop {"id": "importer", "file": "Engine/Source/Engine/Authoring/Private/AssetImport/Library/FAssetImporter.cpp", "from": "TResult<int32> FAssetImporter::ImportNewFiles", "to": "return Created", "mark": ["FindByExtension", "FAssetId::New()", "FAssetMetaFile::Save"], "checked": "62630c9a6edf"} -->
 
-When you add a file with a known extension, the importer writes a .meta file for it with a new id. The file is then an asset.
+When you add a file whose extension a registered kind claims, the importer writes a .meta file for it with a new id. The file is then an asset. The importer skips other extensions and logs each one time.
 
 [`Engine/Source/Engine/Authoring/Private/AssetImport/Library/FAssetImporter.cpp`](../../Source/Engine/Authoring/Private/AssetImport/Library/FAssetImporter.cpp)
 
 ## Loading an asset
 
-<!-- stop {"id": "asset-load", "file": "Engine/Source/Engine/World/Private/Flipbooks/MFlipbookLibrary.cpp", "from": "const FFlipbook* MFlipbookLibrary::Find(", "to": null, "mark": ["Flipbooks.Find(Id)", "Assets->LoadText", "FFlipbooks::Parse"], "checked": "1900236d7c30"} -->
+<!-- stop {"id": "asset-load", "file": "Engine/Source/Engine/World/Private/Flipbooks/MFlipbookLibrary.cpp", "from": "const FFlipbook* MFlipbookLibrary::Find(", "to": null, "mark": ["Flipbooks.Find(Id)", "Assets->LoadText", "FFlipbooks::Parse"], "checked": "0131381fc989"} -->
 
 The library reads a file the first time that something asks for it, and then keeps it. If the file is bad, the library logs the error one time.
 

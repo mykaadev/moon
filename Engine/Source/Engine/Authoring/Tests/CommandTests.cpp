@@ -1,3 +1,4 @@
+#include "Assets/MAssetKinds.h"
 #include "Assets/MAssetLoader.h"
 #include "Assets/MAssetRegistry.h"
 #include "Commands/Library/FWorldCommands.h"
@@ -7,6 +8,8 @@
 #include "FileSystem/Library/FFileSystem.h"
 #include "FileSystem/Library/FPath.h"
 #include "Logging/Library/FLog.h"
+#include "Modules/FTestRegistries.h"
+#include "Modules/MRegistries.h"
 #include "Scenes/Library/FScene.h"
 #include "Transactions/MScopedTransaction.h"
 #include "Transactions/MTransactions.h"
@@ -715,7 +718,7 @@ TEST_CASE("mesh.addparts gives a mesh's entity a child for each part, at its res
     const FString Project =
         FPath::Combine(FFileSystem::GetTempDirectory(), FString::Format("EngineTests-{}", FGuid::NewGuid()));
     REQUIRE(FFileSystem::CreateDirectories(Project).IsOk());
-    TUniquePtr<MAssetRegistry> Registry = MAssetRegistry::Create(Project).StealValue();
+    TUniquePtr<MAssetRegistry> Registry = MAssetRegistry::Create(Project, FTestRegistries::GetLinked().Get<MAssetKinds>()).StealValue();
     MAssetLoader Meshes(*Registry, nullptr);
     FMeshData Antenna;
     Antenna.Vertices = {

@@ -5,6 +5,7 @@
 #include "FileSystem/Library/FPath.h"
 #include "SceneEditing/MSceneDocument.h"
 #include "Scenes/Library/FScene.h"
+#include "World/FWorldAssetKinds.h"
 #include "World/MWorld.h"
 
 /** The mark between a scene and one of its objects in a reference's place */
@@ -84,11 +85,6 @@ void FAssetCommands::Register(MCommands& Commands, const FAssetCommandContext& C
         .Run = MCommands::Bind(&FAssetFiles::Cook, Context)});
 }
 
-bool FAssetCommands::IsFolderAsset(EAssetType Type)
-{
-    return Type == EAssetType::Scene || Type == EAssetType::Prefab;
-}
-
 TArray<FAssetReference> FAssetCommands::FindReferences(FAssetId Id, const FAssetCommandContext& Context)
 {
     TArray<FAssetReference> References;
@@ -106,7 +102,7 @@ TArray<FAssetReference> FAssetCommands::FindReferences(FAssetId Id, const FAsset
             continue;
         }
         const FString Path = Context.Assets->GetDisplayPath(Entry);
-        const bool bFolderAsset = IsFolderAsset(Entry.Type);
+        const bool bFolderAsset = Context.Assets->IsFolderAsset(Entry.Kind);
         for (const FString& Text : FAssetFiles::ReadTexts(Entry, Context))
         {
             for (const FAssetFiles::FTextReference& Found : FAssetFiles::FindInText(Text, IdText))

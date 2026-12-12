@@ -1,11 +1,11 @@
 #include "Prefabs/MPrefabLibrary.h"
 
-#include "Assets/Library/FAssetTypes.h"
 #include "Assets/MAssetRegistry.h"
 #include "Components/Data/Components.h"
 #include "Components/MComponentRegistry.h"
 #include "FileSystem/Library/FPath.h"
 #include "Scenes/Library/FScene.h"
+#include "World/FWorldAssetKinds.h"
 #include "World/MSession.h"
 
 void MPrefabLibrary::RegisterSubsystem(MComponentRegistry& Types)
@@ -31,7 +31,7 @@ TResult<FString> MPrefabLibrary::GetFile(FAssetId Prefab) const
     {
         return MakeError("No asset has the id {}.", Prefab.ToString());
     }
-    if (Entry->Type != EAssetType::Prefab && Entry->Type != EAssetType::Scene)
+    if (Entry->Kind != FWorldAssetKinds::Prefab && Entry->Kind != FWorldAssetKinds::Scene)
     {
         return MakeError("'{}' is neither a prefab nor a scene.", Entry->SourcePath);
     }
@@ -41,7 +41,7 @@ TResult<FString> MPrefabLibrary::GetFile(FAssetId Prefab) const
 bool MPrefabLibrary::IsScene(FAssetId Prefab) const
 {
     const FAssetEntry* const Entry = Assets->Find(Prefab);
-    return Entry != nullptr && Entry->Type == EAssetType::Scene;
+    return Entry != nullptr && Entry->Kind == FWorldAssetKinds::Scene;
 }
 
 FString MPrefabLibrary::MakePath(MEntity Entity, FEntityId PrefabRoot)

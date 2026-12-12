@@ -1,6 +1,9 @@
+#include "Assets/MAssetKinds.h"
 #include "Assets/MAssetLoader.h"
 #include "Assets/MAssetRegistry.h"
 #include "Components/Data/Components.h"
+#include "Modules/FTestRegistries.h"
+#include "Modules/MRegistries.h"
 #include "Physics3D/Components/Physics3DComponents.h"
 #include "Physics3D/MPhysics3D.h"
 #include "Terrain/Components/TerrainComponents.h"
@@ -16,7 +19,7 @@ class FTerrainTest final
 public: // Functions
     /** Constructor */
     FTerrainTest()
-        : Registry(MAssetRegistry::Create("TerrainTests-NoContent").StealValue()),
+        : Registry(MAssetRegistry::Create("TerrainTests-NoContent", FTestRegistries::GetLinked().Get<MAssetKinds>()).StealValue()),
           Loader(MakeUnique<MAssetLoader>(*Registry, nullptr)),
           World(MWorld::Create(nullptr, EWorldKind::Edit, &Session))
     {

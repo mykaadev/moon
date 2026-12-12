@@ -1,6 +1,7 @@
 #include "Builds/Library/FEditorBuilds.h"
 
 #include "Application/MApplication.h"
+#include "Assets/MAssetKinds.h"
 #include "Builds/MBuildsTool.h"
 #include "MEditor.h"
 #include "MainWindow/Library/FMainWindow.h"
@@ -16,7 +17,8 @@ TResult<void> FEditorBuilds::Start(MEditor& Editor, bool bRun)
         return MakeError("A build is running already.");
     }
     TResult<TUniquePtr<MProjectBuildTask>> Started = MProjectBuildTask::Create(ENGINE_DIRECTORY,
-        Editor.GetProjectFile(), GetConfiguration(Editor), bRun ? EBuildTarget::Game : EBuildTarget::None, true);
+        Editor.GetProjectFile(), GetConfiguration(Editor), bRun ? EBuildTarget::Game : EBuildTarget::None,
+        Editor.GetApplication().GetRegistries().Get<MAssetKinds>(), true);
     ENGINE_RETURN_IF_ERROR(Started);
     Take(Editor, Started.StealValue(), FString::Format("Building {} ({})", Editor.GetProjectName(), GetConfiguration(Editor)));
     return {};
@@ -29,7 +31,8 @@ TResult<void> FEditorBuilds::StartEditor(MEditor& Editor, FStringView Configurat
         return MakeError("A build is running already.");
     }
     TResult<TUniquePtr<MProjectBuildTask>> Started =
-        MProjectBuildTask::Create(ENGINE_DIRECTORY, Editor.GetProjectFile(), Configuration, EBuildTarget::Editor);
+        MProjectBuildTask::Create(ENGINE_DIRECTORY, Editor.GetProjectFile(), Configuration, EBuildTarget::Editor,
+            Editor.GetApplication().GetRegistries().Get<MAssetKinds>());
     ENGINE_RETURN_IF_ERROR(Started);
     Take(Editor, Started.StealValue(), FString::Format("Building the editor ({}) to restart", Configuration));
     FEditorBuildData& Data = GetData(Editor);

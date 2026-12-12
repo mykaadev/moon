@@ -1,3 +1,4 @@
+#include "Assets/MAssetKinds.h"
 #include "Assets/MAssetRegistry.h"
 #include "Autopilot/Library/FMiningAutopilot.h"
 #include "Components/Data/Components.h"
@@ -26,7 +27,7 @@ public: // Functions
     FTestRun()
     {
         const FString Content = FPath::Combine(FPlatformPaths::GetExecutableDirectory(), "../../Content");
-        TResult<TUniquePtr<MAssetRegistry>> Created = MAssetRegistry::Create(Content);
+        TResult<TUniquePtr<MAssetRegistry>> Created = MAssetRegistry::Create(Content, FTestRegistries::GetLinked().Get<MAssetKinds>());
         REQUIRE(Created.IsOk());
         Assets = Created.StealValue();
         Session.Seed(*Assets);

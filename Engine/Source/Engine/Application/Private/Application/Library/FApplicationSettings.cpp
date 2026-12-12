@@ -1,6 +1,7 @@
 #include "Application/Library/FApplicationSettings.h"
 
 #include "Application/Data/FApplicationDesc.h"
+#include "Assets/MAssetKinds.h"
 #include "Assets/MAssetRegistry.h"
 #include "Components/MComponentRegistry.h"
 #include "FileSystem/Library/FFileSystem.h"
@@ -94,7 +95,7 @@ TResult<const FStructInfo*> FApplicationSettings::FindGameSettingsStruct(const M
     {
         return MakeError("The project names no game settings file.");
     }
-    const TResult<FString> File = Registry.FindSourcePath(GameSettings, EAssetType::Data);
+    const TResult<FString> File = Registry.FindSourcePath(GameSettings, MAssetKinds::Data);
     ENGINE_RETURN_IF_ERROR(File);
     const TResult<FString> Text = FFileSystem::ReadTextFile(File.GetValue());
     ENGINE_RETURN_IF_ERROR(Text);
@@ -118,7 +119,7 @@ TResult<void> FApplicationSettings::ReadGameSettings(const MAssetRegistry& Regis
     {
         return MakeError("The project names no game settings file.");
     }
-    const TResult<FString> File = Registry.FindSourcePath(GameSettings, EAssetType::Data);
+    const TResult<FString> File = Registry.FindSourcePath(GameSettings, MAssetKinds::Data);
     ENGINE_RETURN_IF_ERROR(File);
     const TResult<FString> Text = FFileSystem::ReadTextFile(File.GetValue());
     ENGINE_RETURN_IF_ERROR(Text);
@@ -141,7 +142,7 @@ TResult<void> FApplicationSettings::WriteGameSettings(const MAssetRegistry& Regi
     {
         return MakeError("The project names no game settings file.");
     }
-    const TResult<FString> File = Registry.FindSourcePath(GameSettings, EAssetType::Data);
+    const TResult<FString> File = Registry.FindSourcePath(GameSettings, MAssetKinds::Data);
     ENGINE_RETURN_IF_ERROR(File);
     return FFileSystem::WriteTextFile(File.GetValue(), FPropertyText::WriteDocument(Struct, Values, MComponentRegistry::GetKey(Struct)));
 }

@@ -47,7 +47,7 @@ public: // Functions
         const MCommandArguments& Arguments, const FAssetCommandContext& Context);
 
     /** Copies Entry's files beside them under a free name; the new source path */
-    [[nodiscard]] static TResult<FString> CopyBeside(const FAssetEntry& Entry);
+    [[nodiscard]] static TResult<FString> CopyBeside(const FAssetEntry& Entry, const FAssetCommandContext& Context);
 
     /** asset.move */
     [[nodiscard]] static TResult<FCommandResult> Move(
@@ -74,13 +74,14 @@ public: // Functions
         const MCommandArguments& Arguments, const FAssetCommandContext& Context, bool bNotOpenScene);
 
     /** Moves Entry's files so its source becomes NewSource; a scene's folder follows. Keeps the id */
-    [[nodiscard]] static TResult<void> MoveFiles(const FAssetEntry& Entry, FStringView NewSource);
+    [[nodiscard]] static TResult<void> MoveFiles(
+        const FAssetEntry& Entry, FStringView NewSource, const FAssetCommandContext& Context);
 
     /** Moves the folder of the folder asset Entry so its source becomes NewSource */
     [[nodiscard]] static TResult<void> MoveFolder(const FAssetEntry& Entry, FStringView NewSource);
 
-    /** Gives the asset at Source a .meta file with a new id and Type; the id */
-    [[nodiscard]] static TResult<FAssetId> SaveNewMeta(FStringView Source, EAssetType Type);
+    /** Gives the asset at Source a .meta file with a new id and the kind Kind; the id */
+    [[nodiscard]] static TResult<FAssetId> SaveNewMeta(FStringView Source, FName Kind);
 
     /** A path in Directory named Base and Extension (with its dot, or empty) that no file or directory has: Base,
      *  then "Base_2", "Base_3"... with a number Base ends in counting on */

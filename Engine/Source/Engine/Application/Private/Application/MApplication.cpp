@@ -4,6 +4,7 @@
 #include "Application/Library/FApplicationCommandLine.h"
 #include "Application/Library/FApplicationSettings.h"
 #include "Assets/Data/FAssetSettings.h"
+#include "Assets/MAssetKinds.h"
 #include "Assets/MAssetLoader.h"
 #include "Assets/MAssetRegistry.h"
 #include "Audio/MAudio.h"
@@ -25,6 +26,7 @@
 #include "SaveGame/MSaveGames.h"
 #include "Scenes/Library/FScene.h"
 #include "UI/MUIContext.h"
+#include "World/FWorldAssetKinds.h"
 
 static constexpr FLogCategory LogApplication{"Application"};
 
@@ -87,7 +89,7 @@ TResult<void> MApplication::StartPlatform()
 
 TResult<void> MApplication::StartProject()
 {
-    TResult<TUniquePtr<MAssetRegistry>> NewRegistry = MAssetRegistry::Create(Desc.ContentDirectory);
+    TResult<TUniquePtr<MAssetRegistry>> NewRegistry = MAssetRegistry::Create(Desc.ContentDirectory, Registries.Get<MAssetKinds>());
     ENGINE_RETURN_IF_ERROR(NewRegistry);
     AssetRegistry = NewRegistry.StealValue();
     FLog::Info(LogApplication, "Found {} asset(s) in '{}'.", AssetRegistry->Num(), Desc.ContentDirectory);
@@ -106,7 +108,7 @@ TResult<void> MApplication::StartProject()
     WorldRenderer = MakeUnique<MWorldRenderer>(Session.Get<MRenderAssets>(), Session.Get<MAssetLoader>(), *Renderer);
     if (Desc.GameSettings.IsValid())
     {
-        if (const TResult<FString> Found = AssetRegistry->FindSourcePath(Desc.GameSettings, EAssetType::Data); Found.IsError())
+        if (const TResult<FString> Found = AssetRegistry->FindSourcePath(Desc.GameSettings, MAssetKinds::Data); Found.IsError())
         {
             return MakeError("Cannot find the game settings of the project: {}", Found.GetError().Message);
         }
@@ -233,7 +235,7 @@ TResult<int32> MApplication::LoadScene(FAssetId Scene)
 {
     // The mesh data of the scene before is freed, unless something still holds it
     AssetLoader->ReleaseUnused();
-    const TResult<FString> SceneFile = AssetRegistry->FindSourcePath(Scene, EAssetType::Scene);
+    const TResult<FString> SceneFile = AssetRegistry->FindSourcePath(Scene, FWorldAssetKinds::Scene);
     ENGINE_RETURN_IF_ERROR(SceneFile);
     const TResult<int32> Loaded = FScene::Load(*GameWorld, GetComponentTypes(), *SceneFile, &Session.Get<MPrefabLibrary>());
     if (Loaded.IsOk())

@@ -1,4 +1,7 @@
+#include "Assets/MAssetKinds.h"
 #include "MPhysics3DTest.h"
+#include "Modules/FTestRegistries.h"
+#include "Modules/MRegistries.h"
 
 TEST_CASE("A dynamic body falls with the Moon's gravity, in centimeters, and rests on a static box")
 {
@@ -157,7 +160,7 @@ TEST_CASE("A height field has no ground over its image's hole cells, which follo
 
 TEST_CASE("An editor's world gives generated entities no bodies, except height fields, the ground made from a scene")
 {
-    const TUniquePtr<MAssetRegistry> Registry = MAssetRegistry::Create("Physics3DTests-NoContent").StealValue();
+    const TUniquePtr<MAssetRegistry> Registry = MAssetRegistry::Create("Physics3DTests-NoContent", FTestRegistries::GetLinked().Get<MAssetKinds>()).StealValue();
     MAssetLoader Loader(*Registry, nullptr);
     const FAssetId Flat = FAssetId::New();
     Loader.AddHeightMap(Flat, FGrayImage{.Width = 2, .Height = 2, .Pixels = {0, 0, 0, 0}});

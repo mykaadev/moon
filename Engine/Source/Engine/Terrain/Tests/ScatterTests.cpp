@@ -1,7 +1,10 @@
+#include "Assets/MAssetKinds.h"
 #include "Assets/MAssetLoader.h"
 #include "Assets/MAssetRegistry.h"
 #include "Components/Data/Components.h"
 #include "Components/Library/FGeneratedChildren.h"
+#include "Modules/FTestRegistries.h"
+#include "Modules/MRegistries.h"
 #include "Terrain/Components/TerrainComponents.h"
 #include "Terrain/Library/FAreas.h"
 #include "Terrain/Library/FScatterRules.h"
@@ -75,7 +78,7 @@ class FScatterWorld final
 public: // Functions
     /** Constructor */
     explicit FScatterWorld(const FVector& Origin)
-        : Registry(MAssetRegistry::Create("ScatterTests-NoContent").StealValue()),
+        : Registry(MAssetRegistry::Create("ScatterTests-NoContent", FTestRegistries::GetLinked().Get<MAssetKinds>()).StealValue()),
           Loader(MakeUnique<MAssetLoader>(*Registry, nullptr)),
           World(MWorld::Create(nullptr, EWorldKind::Edit, &Session))
     {

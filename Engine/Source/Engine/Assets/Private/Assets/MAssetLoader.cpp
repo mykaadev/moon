@@ -1,6 +1,7 @@
 #include "Assets/MAssetLoader.h"
 
 #include "Assets/Library/FCookedFile.h"
+#include "Assets/MAssetKinds.h"
 #include "Assets/MAssetRegistry.h"
 #include "FileSystem/Library/FFileSystem.h"
 #include "Images/Library/FImageFile.h"
@@ -109,7 +110,7 @@ TResult<TSharedPtr<const FGrayImage>> MAssetLoader::LoadHeightMap(FAssetId Id)
     }
     if (Entry.Error.IsEmpty())
     {
-        const TResult<FString> Path = Registry.FindSourcePath(Id, EAssetType::Texture);
+        const TResult<FString> Path = Registry.FindSourcePath(Id, MAssetKinds::Texture);
         TResult<FGrayImage> Read =
             Path.IsOk() ? FImageFile::LoadGray(Path.GetValue()) : TResult<FGrayImage>(Path.GetError());
         if (Read.IsOk())
@@ -270,7 +271,7 @@ void MAssetLoader::StartRead(FAssetId Id, FMeshEntry& Entry, bool bData, bool bI
     Read->bData = bData;
     Read->bImages = bImages;
     Entry.Read = Read;
-    const TResult<FString> Path = Registry.FindSourcePath(Id, EAssetType::Mesh);
+    const TResult<FString> Path = Registry.FindSourcePath(Id, MAssetKinds::Mesh);
     if (Path.IsError())
     {
         Read->Error = Path.GetError().Message;

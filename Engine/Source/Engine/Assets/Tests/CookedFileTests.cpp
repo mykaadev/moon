@@ -234,7 +234,7 @@ TEST_CASE("The loader reads a model's cooked data when it matches the model, and
     REQUIRE(FFileSystem::CreateDirectories(Content).IsOk());
     REQUIRE(FFileSystem::WriteBinaryFile(Model, Pebble).IsOk());
     Project.WriteFile("Content/Pebble.glb.meta", FString::Format("[Asset]\nId = \"{}\"\nType = \"Mesh\"\n", Id));
-    const TUniquePtr<MAssetRegistry> Registry = MAssetRegistry::Create(Content).StealValue();
+    const TUniquePtr<MAssetRegistry> Registry = MAssetRegistry::Create(Content, FAssetsTestKinds::Get()).StealValue();
     const TResult<FMeshData> Source = FGltfFile::Load(Model);
     REQUIRE(Source.IsOk());
     FMeshData Marked = Source.GetValue();

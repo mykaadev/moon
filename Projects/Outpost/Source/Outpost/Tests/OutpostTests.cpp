@@ -1,3 +1,4 @@
+#include "Assets/MAssetKinds.h"
 #include "Assets/MAssetLoader.h"
 #include "Assets/MAssetRegistry.h"
 #include "Components/Data/Components.h"
@@ -11,6 +12,8 @@
 #include "Jobs/MJobSystem.h"
 #include "Meshes/Data/FMeshData.h"
 #include "Meshes/Library/FMeshes.h"
+#include "Modules/FTestRegistries.h"
+#include "Modules/MRegistries.h"
 #include "Physics3D/Components/Physics3DComponents.h"
 #include "Physics3D/MPhysics3D.h"
 #include "Platform/Library/FPlatformPaths.h"
@@ -23,6 +26,7 @@
 #include "Terrain/Components/TerrainComponents.h"
 #include "Terrain/MScatter.h"
 #include "Terrain/MTerrain.h"
+#include "World/FWorldAssetKinds.h"
 #include "World/MSession.h"
 #include "World/MWorld.h"
 
@@ -40,7 +44,7 @@ public: // Functions
         MTerrain::RegisterComponents(Types);
         MScatter::RegisterComponents(Types);
         FOutpostTypes::Register(Types);
-        TResult<TUniquePtr<MAssetRegistry>> Created = MAssetRegistry::Create(ContentDirectory());
+        TResult<TUniquePtr<MAssetRegistry>> Created = MAssetRegistry::Create(ContentDirectory(), FTestRegistries::GetLinked().Get<MAssetKinds>());
         REQUIRE(Created.IsOk());
         Assets = Created.StealValue();
         Loader = MakeUnique<MAssetLoader>(*Assets, nullptr);
@@ -95,7 +99,7 @@ public: // Functions
     {
         for (const FAssetEntry& Entry : Assets->GetEntries())
         {
-            if (Entry.Type == EAssetType::Prefab && Entry.SourcePath.EndsWith(Path))
+            if (Entry.Kind == FWorldAssetKinds::Prefab && Entry.SourcePath.EndsWith(Path))
             {
                 return Entry.Id;
             }
@@ -357,7 +361,7 @@ TEST_CASE("Every mesh and height map of the Outpost content works in the physics
     MPhysics3D::RegisterComponents(Types);
     FOutpostTypes::Register(Types);
     MJobSystem Jobs(3);
-    const TResult<int32> Checked = FPhysics3DContentCheck::CheckFolder(FOutpostTest::ContentDirectory(), Types, &Jobs);
+    const TResult<int32> Checked = FPhysics3DContentCheck::CheckFolder(FOutpostTest::ContentDirectory(), FTestRegistries::GetLinked().Get<MAssetKinds>(), Types, &Jobs);
     INFO(doctest::String(Checked.IsOk() ? "" : Checked.GetError().Message.GetCStr()));
     REQUIRE(Checked.IsOk());
 
@@ -373,7 +377,7 @@ TEST_CASE("Every Outpost model has its full material, tangents and simpler level
     {
         // The Earth is one sphere with one image, seen only from far away
         const FString Name = FPath::GetBaseFileName(Entry.SourcePath);
-        if (Entry.Type != EAssetType::Mesh || Name == "Earth")
+        if (Entry.Kind != MAssetKinds::Mesh || Name == "Earth")
         {
             continue;
         }

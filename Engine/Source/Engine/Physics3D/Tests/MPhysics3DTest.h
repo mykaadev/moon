@@ -1,11 +1,14 @@
 #pragma once
 
+#include "Assets/MAssetKinds.h"
 #include "Assets/MAssetLoader.h"
 #include "Assets/MAssetRegistry.h"
 #include "Components/Data/Components.h"
 #include "Debug/MDebugCategories.h"
 #include "Debug/MDebugDraw.h"
 #include "Jobs/MJobSystem.h"
+#include "Modules/FTestRegistries.h"
+#include "Modules/MRegistries.h"
 #include "Physics3D/Library/FPhysics3DDebug.h"
 #include "Physics3D/MPhysics3D.h"
 
@@ -17,7 +20,7 @@ class MPhysics3DTest final
 public: // Functions
     /** A world with physics, and World Settings with Gravity */
     explicit MPhysics3DTest(FVector Gravity = {}, MJobSystem* Jobs = nullptr)
-        : Registry(MAssetRegistry::Create("Physics3DTests-NoContent").StealValue()),
+        : Registry(MAssetRegistry::Create("Physics3DTests-NoContent", FTestRegistries::GetLinked().Get<MAssetKinds>()).StealValue()),
           Loader(MakeUnique<MAssetLoader>(*Registry, nullptr)),
           World(MakeWorld(Session, Jobs, *Loader)),
           Physics(World->AddSubsystem<MPhysics3D>(ETickGroup::Physics))

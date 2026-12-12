@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Assets/AssetsTypes.h"
+#include "Assets/MAssetKinds.h"
 #include "CoreMinimal.h"
 #include "FileSystem/FileSystemTypes.h"
 
@@ -9,7 +10,7 @@
 // watching, it also finds the content files that other programs change, so each cache of
 // loaded assets drops the ones whose files changed
 //
-//     TResult<TUniquePtr<MAssetRegistry>> Registry = MAssetRegistry::Create(ContentDirectory);
+//     TResult<TUniquePtr<MAssetRegistry>> Registry = MAssetRegistry::Create(ContentDirectory, Kinds);
 //     if (const FAssetEntry* Entry = Registry.GetValue()->Find(Id)) { ... Entry->SourcePath ... }
 //     for (const FAssetId Changed : Registry.GetValue()->GetChangedAssets()) { Cache.Remove(Changed); }
 class MAssetRegistry final
@@ -18,9 +19,10 @@ public: // Functions
     /**
      * Scans ContentDirectory and its subdirectories. Fails with a list of every problem when
      * two .meta files share an id, a .meta file is invalid, or its source file is missing.
-     * A missing ContentDirectory gives an empty registry
+     * An asset of a kind that InKinds does not hold is skipped with a warning. A missing
+     * ContentDirectory gives an empty registry. InKinds must outlive the registry
      */
-    [[nodiscard]] static TResult<TUniquePtr<MAssetRegistry>> Create(FStringView ContentDirectory);
+    [[nodiscard]] static TResult<TUniquePtr<MAssetRegistry>> Create(FStringView ContentDirectory, const MAssetKinds& InKinds);
 
     /** Stops watching */
     ~MAssetRegistry();
@@ -46,15 +48,15 @@ public: // Functions
      *  fresh */
     [[nodiscard]] const TArray<FAssetId>& GetChangedAssets() const { return ChangedAssets; }
 
-    /** The text of the asset Id's file, read now, after checking that it is of the type Expected, such as a .widget
+    /** The text of the asset Id's file, read now, after checking that it is of the kind Expected, such as a .widget
      *  file */
-    [[nodiscard]] TResult<FString> LoadText(FAssetId Id, EAssetType Expected) const;
+    [[nodiscard]] TResult<FString> LoadText(FAssetId Id, FName Expected) const;
 
     /** The asset with Id, or null when there is none */
     [[nodiscard]] const FAssetEntry* Find(FAssetId Id) const { return Entries.Find(Id); }
 
-    /** The source file of the asset Id, after checking that the asset exists and is of the type Expected */
-    [[nodiscard]] TResult<FString> FindSourcePath(FAssetId Id, EAssetType Expected) const;
+    /** The source file of the asset Id, after checking that the asset exists and is of the kind Expected */
+    [[nodiscard]] TResult<FString> FindSourcePath(FAssetId Id, FName Expected) const;
 
     /** Number of assets */
     [[nodiscard]] int32 Num() const { return Entries.Num(); }
@@ -62,8 +64,8 @@ public: // Functions
     /** Every asset, sorted by source path, for tools that list them */
     [[nodiscard]] TArray<FAssetEntry> GetEntries() const;
 
-    /** Every asset of the kind Type, sorted by source path */
-    [[nodiscard]] TArray<FAssetEntry> GetEntries(EAssetType Type) const;
+    /** Every asset of the kind Kind, sorted by source path */
+    [[nodiscard]] TArray<FAssetEntry> GetEntries(FName Kind) const;
 
     /** The scanned directory */
     [[nodiscard]] const FString& GetContentDirectory() const { return ContentDirectory; }
@@ -84,31 +86,40 @@ public: // Functions
     [[nodiscard]] static FString GetDisplayName(const FAssetEntry& Entry);
 
     /**
-     * The asset that Text names, of one of the kinds Kinds when any are given. Text is an id, a path in the content
+     * The asset that Text names, of one of the kinds Wanted when any are given. Text is an id, a path in the content
      * directory with or without its extension, the folder of a scene or a prefab, or a name unique among the assets
      * of those kinds, compared without spaces. An ambiguous name fails with the paths of every match
      */
-    [[nodiscard]] TResult<FAssetEntry> Resolve(FStringView Text, TArrayView<const EAssetType> Kinds = {}) const;
+    [[nodiscard]] TResult<FAssetEntry> Resolve(FStringView Text, TArrayView<const FName> Wanted = {}) const;
 
     /** The asset that Text names, of the kind Kind */
-    [[nodiscard]] TResult<FAssetEntry> Resolve(FStringView Text, EAssetType Kind) const
+    [[nodiscard]] TResult<FAssetEntry> Resolve(FStringView Text, FName Kind) const
     {
-        return Resolve(Text, TArrayView<const EAssetType>(&Kind, 1));
+        return Resolve(Text, TArrayView<const FName>(&Kind, 1));
     }
 
-    /** The word for Type in messages, such as "texture" or "input actions" */
-    [[nodiscard]] static FString GetNoun(EAssetType Type);
+    /** The word for Kind in messages, such as "texture" or "input actions" */
+    [[nodiscard]] FString GetNoun(FName Kind) const;
+
+    /** Whether assets of the kind Kind are folders of objects with their file inside, shown and found as the folder,
+     *  such as a scene */
+    [[nodiscard]] bool IsFolderAsset(FName Kind) const;
+
+    /** The kinds the registry knows */
+    [[nodiscard]] const MAssetKinds& GetKinds() const { return Kinds; }
 
 private:
     /** Constructor */
-    explicit MAssetRegistry(FStringView InContentDirectory);
+    MAssetRegistry(FStringView InContentDirectory, const MAssetKinds& InKinds);
 
-    /** True when Wanted names the asset at Path of the kind Type: without a slash, by its name with or without the
-     *  extension and spaces; with one, by its path with or without the extension, or, for a scene or a prefab, by
-     *  its folder */
-    [[nodiscard]] static bool IsNamedBy(FStringView Path, EAssetType Type, FStringView Wanted);
+    /** True when Wanted names the asset at Path: without a slash, by its name with or without the extension and
+     *  spaces; with one, by its path with or without the extension, or, for a folder asset, by its folder */
+    [[nodiscard]] static bool IsNamedBy(FStringView Path, bool bFolderAsset, FStringView Wanted);
 
 private: // Variables
+    /** The kinds the registry knows */
+    const MAssetKinds& Kinds;
+
     /** The scanned directory */
     FString ContentDirectory;
 

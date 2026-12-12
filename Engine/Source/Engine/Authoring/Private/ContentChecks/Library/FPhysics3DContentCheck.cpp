@@ -1,5 +1,6 @@
 #include "ContentChecks/Library/FPhysics3DContentCheck.h"
 
+#include "Assets/MAssetKinds.h"
 #include "Assets/MAssetLoader.h"
 #include "Assets/MAssetRegistry.h"
 #include "Components/Data/Components.h"
@@ -9,6 +10,7 @@
 #include "Physics3D/MPhysics3D.h"
 #include "Prefabs/MPrefabLibrary.h"
 #include "Scenes/Library/FScene.h"
+#include "World/FWorldAssetKinds.h"
 #include "World/MSession.h"
 #include "World/MWorld.h"
 
@@ -23,9 +25,10 @@ static constexpr float MeshBallRadius = 10.0f;
 // A mesh thinner than this along an axis, in centimeters, is a flat card: its points make no hull, so it can only be static
 static constexpr float FlatThickness = 0.01f;
 
-TResult<int32> FPhysics3DContentCheck::CheckFolder(FStringView Path, const MComponentRegistry& Types, MJobSystem* Jobs)
+TResult<int32> FPhysics3DContentCheck::CheckFolder(
+    FStringView Path, const MAssetKinds& Kinds, const MComponentRegistry& Types, MJobSystem* Jobs)
 {
-    TResult<TUniquePtr<MAssetRegistry>> Assets = MAssetRegistry::Create(Path);
+    TResult<TUniquePtr<MAssetRegistry>> Assets = MAssetRegistry::Create(Path, Kinds);
     ENGINE_RETURN_IF_ERROR(Assets);
     MAssetLoader Loader(*Assets.GetValue(), Jobs);
 
@@ -46,7 +49,7 @@ int32 FPhysics3DContentCheck::CheckMeshes(
     TArray<FAssetEntry> Meshes;
     for (FAssetEntry& Entry : Assets.GetEntries())
     {
-        if (Entry.Type == EAssetType::Mesh)
+        if (Entry.Kind == MAssetKinds::Mesh)
         {
             Loader.RequestMeshData(Entry.Id);
             Meshes.Add(MoveTemp(Entry));
@@ -186,12 +189,12 @@ int32 FPhysics3DContentCheck::CheckHeightFields(
     TArray<FAssetId> Checked;
     for (const FAssetEntry& Entry : Assets.GetEntries())
     {
-        if (Entry.Type != EAssetType::Scene && Entry.Type != EAssetType::Prefab)
+        if (Entry.Kind != FWorldAssetKinds::Scene && Entry.Kind != FWorldAssetKinds::Prefab)
         {
             continue;
         }
         TUniquePtr<MWorld> World = MWorld::Create();
-        if (Entry.Type == EAssetType::Scene)
+        if (Entry.Kind == FWorldAssetKinds::Scene)
         {
             const TResult<int32> Loaded = FScene::Load(*World, Types, Entry.SourcePath, &Prefabs);
             if (!Loaded.IsOk())

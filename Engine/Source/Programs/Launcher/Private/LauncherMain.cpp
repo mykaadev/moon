@@ -1,11 +1,14 @@
 #include "Application/Library/FApplicationCommandLine.h"
 #include "Application/MApplication.h"
 #include "AssetImport/Library/FAssetImporter.h"
+#include "Assets/MAssetKinds.h"
 #include "CoreMinimal.h"
 #include "FileSystem/Library/FFileSystem.h"
 #include "FileSystem/Library/FPath.h"
 #include "MLauncher.h"
 #include "Misc/MCommandLine.h"
+#include "Modules/MModule.h"
+#include "Modules/MRegistries.h"
 #include "Platform/Library/FPlatformPaths.h"
 #include "Projects/Library/FProjects.h"
 
@@ -63,7 +66,10 @@ public: // Functions
             return 1;
         }
 
-        const TResult<int32> Imported = FAssetImporter::ImportNewFiles(FPath::Combine(FPath::GetDirectory(ProjectFile), "Content"));
+        // The modules register their asset kinds, as at a program's start
+        MRegistries Registries;
+        MModule::RegisterAll(MModule::CreateLinked(), Registries);
+        const TResult<int32> Imported = FAssetImporter::ImportNewFiles(FPath::Combine(FPath::GetDirectory(ProjectFile), "Content"), Registries.Get<MAssetKinds>());
         if (Imported.IsError())
         {
             FLog::Error(LogLauncherMain, "{}", Imported.GetError().Message);

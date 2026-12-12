@@ -1,6 +1,7 @@
 #include "AssetImport/Library/FAssetImporter.h"
 #include "Assets/Data/FAssetMeta.h"
 #include "Assets/Library/FAssetMetaFile.h"
+#include "Assets/MAssetKinds.h"
 #include "Assets/MAssetRegistry.h"
 #include "Commands/Library/FAssetCommands.h"
 #include "Commands/Library/FWorldCommands.h"
@@ -8,6 +9,8 @@
 #include "Components/MComponentRegistry.h"
 #include "FileSystem/Library/FFileSystem.h"
 #include "FileSystem/Library/FPath.h"
+#include "Modules/FTestRegistries.h"
+#include "Modules/MRegistries.h"
 #include "SceneEditing/Library/FSceneCommands.h"
 #include "SceneEditing/MSceneDocument.h"
 #include "Transactions/MTransactions.h"
@@ -24,7 +27,7 @@ public: // Functions
     {
         REQUIRE(FFileSystem::CreateDirectories(FPath::Combine(Content, "Sprites")).IsOk());
         REQUIRE(FFileSystem::WriteTextFile(FPath::Combine(Content, "Sprites/Ship.png"), "not a real picture").IsOk());
-        REQUIRE(FAssetImporter::ImportNewFiles(Content).IsOk());
+        REQUIRE(FAssetImporter::ImportNewFiles(Content, FTestRegistries::GetLinked().Get<MAssetKinds>()).IsOk());
         Rescan();
         FWorldCommands::Register(Commands, {.Types = &Types});
         FSceneCommands::Register(Commands,
@@ -35,7 +38,7 @@ public: // Functions
                 .Assets = Registry.Get(),
                 .OnSceneAdded = [this]()
         {
-            (void)FAssetImporter::ImportNewFiles(Content);
+            (void)FAssetImporter::ImportNewFiles(Content, FTestRegistries::GetLinked().Get<MAssetKinds>());
             Rescan();
         }});
         FAssetCommands::Register(Commands, GetContext());
@@ -107,7 +110,7 @@ public: // Functions
     {
         if (!Registry.IsValid())
         {
-            TResult<TUniquePtr<MAssetRegistry>> Created = MAssetRegistry::Create(Content);
+            TResult<TUniquePtr<MAssetRegistry>> Created = MAssetRegistry::Create(Content, FTestRegistries::GetLinked().Get<MAssetKinds>());
             REQUIRE(Created.IsOk());
             Registry = Created.StealValue();
             return;
@@ -201,7 +204,7 @@ TEST_CASE("A duplicated mesh keeps its import settings")
     FAssetCommandTest Test;
     const FString Rock = FPath::Combine(Test.Content, "Rock.glb");
     REQUIRE(FFileSystem::WriteTextFile(Rock, "not a real model").IsOk());
-    const FAssetMeta Meta{.Id = FAssetId::New(), .Type = EAssetType::Mesh, .Import = {.bSelene = true}};
+    const FAssetMeta Meta{.Id = FAssetId::New(), .Kind = "Mesh", .Import = {.bSelene = true}};
     REQUIRE(FAssetMetaFile::Save(Meta, FAssetMetaFile::GetMetaPath(Rock)).IsOk());
     Test.Rescan();
     Test.Run("asset.duplicate --asset=Rock.glb");
@@ -220,7 +223,7 @@ TEST_CASE("A data asset is made from text, with its own id")
     REQUIRE(Created.IsOk());
     const FAssetEntry Entry = Test.Find("Settings/Ship.toml");
     CHECK(Entry.Id.Guid == Created->Asset);
-    CHECK(Entry.Type == EAssetType::Data);
+    CHECK(Entry.Kind == MAssetKinds::Data);
     const TResult<FString> Text = FFileSystem::ReadTextFile(Entry.SourcePath);
     REQUIRE(Text.IsOk());
     CHECK(Text->Contains("MaxHealth = 250.0"));

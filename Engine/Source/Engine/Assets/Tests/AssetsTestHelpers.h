@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Assets/MAssetKinds.h"
 #include "CoreMinimal.h"
 #include "FileSystem/Library/FFileSystem.h"
 #include "FileSystem/Library/FPath.h"
@@ -185,5 +186,35 @@ public: // Functions
             }
         }
         return true;
+    }
+};
+
+// The kinds the asset tests read: those of Assets, with scenes and prefabs as folder assets
+struct FAssetsTestKinds final
+{
+public: // Functions
+    /** The kinds, made on the first call and kept until the tests end */
+    [[nodiscard]] static const MAssetKinds& Get()
+    {
+        static const TUniquePtr<MAssetKinds> Kinds = Make();
+        return *Kinds;
+    }
+
+public: // Variables
+    /** A scene, a folder asset */
+    static constexpr FName Scene{"Scene"};
+
+    /** A prefab, a folder asset */
+    static constexpr FName Prefab{"Prefab"};
+
+private:
+    /** Registers the kinds */
+    [[nodiscard]] static TUniquePtr<MAssetKinds> Make()
+    {
+        TUniquePtr<MAssetKinds> Kinds = MakeUnique<MAssetKinds>();
+        Kinds->RegisterAssets();
+        Kinds->Register({.Name = Scene, .Extensions = {"scene"}, .bFolderAsset = true});
+        Kinds->Register({.Name = Prefab, .Extensions = {"prefab"}, .bFolderAsset = true});
+        return Kinds;
     }
 };

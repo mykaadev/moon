@@ -10,13 +10,34 @@ TEST_CASE("An asset keeps its id and type through a .meta save and load")
 
     FAssetMeta Original;
     Original.Id = FAssetId::New();
-    Original.Type = EAssetType::Texture;
+    Original.Kind = "Texture";
     REQUIRE(FAssetMetaFile::Save(Original, MetaPath).IsOk());
 
     const TResult<FAssetMeta> Loaded = FAssetMetaFile::Load(MetaPath);
     REQUIRE(Loaded.IsOk());
     CHECK(Loaded->Id == Original.Id);
-    CHECK(Loaded->Type == EAssetType::Texture);
+    CHECK(Loaded->Kind == "Texture");
+}
+
+TEST_CASE("A .meta file of a kind no module loads saves back byte for byte, and the scan skips its asset")
+{
+    const MTemporaryDirectory Temporary;
+    const FString Text = FString::Format("[Asset]\nId = \"{}\"\nType = \"Hologram\"\n", FAssetId::New());
+    Temporary.WriteFile("Ghost.holo", "bytes");
+    Temporary.WriteFile("Ghost.holo.meta", Text);
+    const FString MetaPath = FPath::Combine(Temporary.GetPath(), "Ghost.holo.meta");
+
+    const TResult<FAssetMeta> Loaded = FAssetMetaFile::Load(MetaPath);
+    REQUIRE(Loaded.IsOk());
+    CHECK(Loaded->Kind == "Hologram");
+    REQUIRE(FAssetMetaFile::Save(*Loaded, MetaPath).IsOk());
+    const TResult<FString> Saved = FFileSystem::ReadTextFile(MetaPath);
+    REQUIRE(Saved.IsOk());
+    CHECK(*Saved == Text);
+
+    const TResult<TUniquePtr<MAssetRegistry>> Registry = MAssetRegistry::Create(Temporary.GetPath(), FAssetsTestKinds::Get());
+    REQUIRE(Registry.IsOk());
+    CHECK(Registry.GetValue()->Num() == 0);
 }
 
 TEST_CASE("A mesh's import settings go under [Import] only when they differ from the defaults, and read back")
@@ -24,7 +45,7 @@ TEST_CASE("A mesh's import settings go under [Import] only when they differ from
     const MTemporaryDirectory Temporary;
     const FString MetaPath = FAssetMetaFile::GetMetaPath(FPath::Combine(Temporary.GetPath(), "Rock.glb"));
 
-    FAssetMeta Rock{.Id = FAssetId::New(), .Type = EAssetType::Mesh};
+    FAssetMeta Rock{.Id = FAssetId::New(), .Kind = "Mesh"};
     REQUIRE(FAssetMetaFile::Save(Rock, MetaPath).IsOk());
     const TResult<FString> Plain = FFileSystem::ReadTextFile(MetaPath);
     REQUIRE(Plain.IsOk());
@@ -43,7 +64,7 @@ TEST_CASE("A mesh's import settings go under [Import] only when they differ from
     CHECK(On->Import.bSelene);
 
     // Only a mesh has import settings
-    const FAssetMeta Picture{.Id = FAssetId::New(), .Type = EAssetType::Texture, .Import = {.bSelene = true}};
+    const FAssetMeta Picture{.Id = FAssetId::New(), .Kind = "Texture", .Import = {.bSelene = true}};
     REQUIRE(FAssetMetaFile::Save(Picture, MetaPath).IsOk());
     const TResult<FAssetMeta> Read = FAssetMetaFile::Load(MetaPath);
     REQUIRE(Read.IsOk());
@@ -83,12 +104,12 @@ TEST_CASE("The registry finds assets by id, also after a move")
     Temporary.WriteFile("Sprites/Ship.png.meta", FString::Format("[Asset]\nId = \"{}\"\nType = \"Texture\"\n", ShipId));
     Temporary.WriteFile("README.md", "not an asset");
 
-    TResult<TUniquePtr<MAssetRegistry>> Registry = MAssetRegistry::Create(Temporary.GetPath());
+    TResult<TUniquePtr<MAssetRegistry>> Registry = MAssetRegistry::Create(Temporary.GetPath(), FAssetsTestKinds::Get());
     REQUIRE(Registry.IsOk());
     CHECK(Registry.GetValue()->Num() == 1);
     const FAssetEntry* const Ship = Registry.GetValue()->Find(ShipId);
     REQUIRE(Ship != nullptr);
-    CHECK(Ship->Type == EAssetType::Texture);
+    CHECK(Ship->Kind == MAssetKinds::Texture);
     CHECK(Ship->SourcePath.EndsWith("Sprites/Ship.png"));
 
     // Moving the file with its .meta file keeps the id
@@ -112,7 +133,7 @@ TEST_CASE("The registry reports duplicate ids and orphan .meta files")
     Temporary.WriteFile(
         "Gone.png.meta", FString::Format("[Asset]\nId = \"{}\"\nType = \"Texture\"\n", FAssetId::New()));
 
-    const TResult<TUniquePtr<MAssetRegistry>> Registry = MAssetRegistry::Create(Temporary.GetPath());
+    const TResult<TUniquePtr<MAssetRegistry>> Registry = MAssetRegistry::Create(Temporary.GetPath(), FAssetsTestKinds::Get());
     REQUIRE(Registry.IsError());
     CHECK(Registry.GetError().Message.Contains("same asset id"));
     CHECK(Registry.GetError().Message.Contains("does not exist"));
@@ -122,7 +143,7 @@ TEST_CASE("A missing content directory gives an empty registry")
 {
     const MTemporaryDirectory Temporary;
     const TResult<TUniquePtr<MAssetRegistry>> Registry =
-        MAssetRegistry::Create(FPath::Combine(Temporary.GetPath(), "Missing"));
+        MAssetRegistry::Create(FPath::Combine(Temporary.GetPath(), "Missing"), FAssetsTestKinds::Get());
     REQUIRE(Registry.IsOk());
     CHECK(Registry.GetValue()->Num() == 0);
 }
@@ -167,7 +188,7 @@ TEST_CASE("An asset shows by its name and is found by its name, its path with or
     const FAssetId CratePrefab = Add("Prefabs/Crate/Crate.prefab", "Prefab");
     const FAssetId Arena = Add("Scenes/Arena/Arena.scene", "Scene");
     const FAssetId Chase = Add("Prefabs/Camera/ChaseCamera.prefab", "Prefab");
-    const TResult<TUniquePtr<MAssetRegistry>> Created = MAssetRegistry::Create(Temporary.GetPath());
+    const TResult<TUniquePtr<MAssetRegistry>> Created = MAssetRegistry::Create(Temporary.GetPath(), FAssetsTestKinds::Get());
     REQUIRE(Created.IsOk());
     const MAssetRegistry& Registry = *Created.GetValue();
 
@@ -182,7 +203,7 @@ TEST_CASE("An asset shows by its name and is found by its name, its path with or
     CHECK(Registry.GetDisplayPath(*Registry.Find(Chase)) == "Content/Prefabs/Camera/ChaseCamera");
     CHECK(Registry.Describe(*Registry.Find(CratePrefab)) == "Crate \xC2\xB7 Prefab \xC2\xB7 Content/Prefabs/Crate");
 
-    const auto Resolves = [&Registry](FStringView Text, FAssetId Wanted, TOptional<EAssetType> Kind = {})
+    const auto Resolves = [&Registry](FStringView Text, FAssetId Wanted, TOptional<FName> Kind = {})
     {
         const TResult<FAssetEntry> Entry = Kind.IsSet() ? Registry.Resolve(Text, *Kind) : Registry.Resolve(Text);
         INFO(Text);
@@ -197,8 +218,8 @@ TEST_CASE("An asset shows by its name and is found by its name, its path with or
     Resolves("Meshes/Crate", CrateMesh);
     Resolves("Prefabs/Crate", CratePrefab);
     Resolves("Prefabs/Crate/Crate", CratePrefab);
-    Resolves("Crate", CratePrefab, EAssetType::Prefab);
-    Resolves("Crate", CrateMesh, EAssetType::Mesh);
+    Resolves("Crate", CratePrefab, FAssetsTestKinds::Prefab);
+    Resolves("Crate", CrateMesh, MAssetKinds::Mesh);
     Resolves("Arena", Arena);
     Resolves("Prefabs/Camera", Chase);
     Resolves("ChaseCamera", Chase);
@@ -210,10 +231,10 @@ TEST_CASE("An asset shows by its name and is found by its name, its path with or
     REQUIRE(Ambiguous.IsError());
     CHECK(Ambiguous.GetError().Message.Contains("Content/Meshes/Crate (mesh)"));
     CHECK(Ambiguous.GetError().Message.Contains("Content/Prefabs/Crate (prefab)"));
-    static constexpr EAssetType Placeable[] = {EAssetType::Prefab, EAssetType::Scene};
+    static constexpr FName Placeable[] = {FAssetsTestKinds::Prefab, FAssetsTestKinds::Scene};
     CHECK(Registry.Resolve("Crate", Placeable)->Id == CratePrefab);
     CHECK(Registry.Resolve("Ship", Placeable).GetError().Message.Contains("No prefab or scene is named 'Ship'"));
-    CHECK(Registry.Resolve(Ship.ToString(), EAssetType::Scene).IsError());
+    CHECK(Registry.Resolve(Ship.ToString(), FAssetsTestKinds::Scene).IsError());
     CHECK(Registry.Resolve("Rover").IsError());
-    CHECK(Registry.Resolve("Ship", EAssetType::Scene).GetError().Message.Contains("No scene is named 'Ship'"));
+    CHECK(Registry.Resolve("Ship", FAssetsTestKinds::Scene).GetError().Message.Contains("No scene is named 'Ship'"));
 }

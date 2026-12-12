@@ -21,8 +21,9 @@ TResult<void> MCliSession::Start()
     // The same order as a game's: the modules register, then the assets are found, then the session starts
     Modules = MModule::CreateLinked();
     MModule::RegisterAll(Modules, Registries);
-    ENGINE_RETURN_IF_ERROR(FAssetImporter::ImportNewFiles(ContentDirectory));
-    TResult<TUniquePtr<MAssetRegistry>> Registry = MAssetRegistry::Create(ContentDirectory);
+    const MAssetKinds& Kinds = Registries.Get<MAssetKinds>();
+    ENGINE_RETURN_IF_ERROR(FAssetImporter::ImportNewFiles(ContentDirectory, Kinds));
+    TResult<TUniquePtr<MAssetRegistry>> Registry = MAssetRegistry::Create(ContentDirectory, Kinds);
     ENGINE_RETURN_IF_ERROR(Registry);
     Assets = Registry.StealValue();
     Meshes = MakeUnique<MAssetLoader>(*Assets, nullptr);
@@ -38,7 +39,7 @@ TResult<void> MCliSession::Start()
     // The same commands as the editor's; a command without --entity uses the last entity made or named
     const auto Rescan = [this]()
     {
-        (void)FAssetImporter::ImportNewFiles(ContentDirectory);
+        (void)FAssetImporter::ImportNewFiles(ContentDirectory, Assets->GetKinds());
         if (const TResult<void> Scanned = Assets->Rescan(); Scanned.IsError())
         {
             FLog::Warning(LogCli, "The content folder cannot be read again: {}", Scanned.GetError().Message);

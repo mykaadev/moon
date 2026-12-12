@@ -1,12 +1,16 @@
 #include "Assets/Library/FAssetMetaFile.h"
+#include "Assets/MAssetKinds.h"
 #include "Assets/MAssetRegistry.h"
 #include "Components/Data/Components.h"
 #include "Components/MComponentRegistry.h"
 #include "FileSystem/Library/FFileSystem.h"
 #include "FileSystem/Library/FPath.h"
+#include "Modules/FTestRegistries.h"
+#include "Modules/MRegistries.h"
 #include "Prefabs/MPrefabLibrary.h"
 #include "Scenes/Library/FScene.h"
 #include "World/FEntityRef.h"
+#include "World/FWorldAssetKinds.h"
 #include "World/MSession.h"
 
 #include <doctest/doctest.h>
@@ -69,9 +73,9 @@ public: // Functions
         RockSource = Rock.GetId();
         FAssetMeta Meta;
         Meta.Id = PrefabId;
-        Meta.Type = EAssetType::Prefab;
+        Meta.Kind = "Prefab";
         REQUIRE(FAssetMetaFile::Save(Meta, FAssetMetaFile::GetMetaPath(PrefabFile)).IsOk());
-        TResult<TUniquePtr<MAssetRegistry>> Created = MAssetRegistry::Create(Content);
+        TResult<TUniquePtr<MAssetRegistry>> Created = MAssetRegistry::Create(Content, FTestRegistries::GetLinked().Get<MAssetKinds>());
         REQUIRE(Created.IsOk());
         Registry = Created.StealValue();
         Session.Seed(*Registry);
@@ -251,7 +255,7 @@ TEST_CASE("Prefabs nest, a change to the inner prefab reaches through, and a sce
     }
     FAssetMeta Meta;
     Meta.Id = FAssetId::New();
-    Meta.Type = EAssetType::Prefab;
+    Meta.Kind = "Prefab";
     REQUIRE(FAssetMetaFile::Save(Meta, FAssetMetaFile::GetMetaPath(ClusterFile)).IsOk());
 
     // The Arena scene: its settings, a plain entity and a Rock instance
@@ -272,7 +276,7 @@ TEST_CASE("Prefabs nest, a change to the inner prefab reaches through, and a sce
     }
     FAssetMeta ArenaMeta;
     ArenaMeta.Id = FAssetId::New();
-    ArenaMeta.Type = EAssetType::Scene;
+    ArenaMeta.Kind = "Scene";
     REQUIRE(FAssetMetaFile::Save(ArenaMeta, FAssetMetaFile::GetMetaPath(ArenaFile)).IsOk());
     REQUIRE(Test.Registry->Rescan().IsOk());
 

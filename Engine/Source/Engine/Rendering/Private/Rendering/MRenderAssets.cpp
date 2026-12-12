@@ -1,5 +1,6 @@
 #include "Rendering/MRenderAssets.h"
 
+#include "Assets/MAssetKinds.h"
 #include "Assets/MAssetLoader.h"
 #include "Assets/MAssetRegistry.h"
 #include "Components/MComponentRegistry.h"
@@ -59,7 +60,7 @@ TResult<TSharedPtr<MTexture>> MRenderAssets::LoadTexture(FAssetId Id)
         }
     }
 
-    const TResult<FString> SourcePath = Registry->FindSourcePath(Id, EAssetType::Texture);
+    const TResult<FString> SourcePath = Registry->FindSourcePath(Id, MAssetKinds::Texture);
     ENGINE_RETURN_IF_ERROR(SourcePath);
 
     const TResult<FImage> Image = FImageFile::Load(SourcePath.GetValue());
@@ -84,7 +85,7 @@ void MRenderAssets::RequestTexture(FAssetId Id)
     {
         return;
     }
-    const TResult<FString> SourcePath = Registry->FindSourcePath(Id, EAssetType::Texture);
+    const TResult<FString> SourcePath = Registry->FindSourcePath(Id, MAssetKinds::Texture);
     if (SourcePath.IsError())
     {
         FLog::Error(LogRenderAssets, "A texture cannot be loaded: {}", SourcePath.GetError().Message);
@@ -141,7 +142,7 @@ TArray<FAssetId> MRenderAssets::RequestMeshTextures(const FMeshData& Data)
                 return;
             }
         }
-        const TResult<FString> SourcePath = Registry->FindSourcePath(Id, EAssetType::Texture);
+        const TResult<FString> SourcePath = Registry->FindSourcePath(Id, MAssetKinds::Texture);
         if (SourcePath.IsError())
         {
             FLog::Error(LogRenderAssets, "A material's image cannot be loaded: {}", SourcePath.GetError().Message);
@@ -366,17 +367,17 @@ void MRenderAssets::ApplyChanges()
         {
             continue;
         }
-        switch (Entry->Type)
+        if (Entry->Kind == MAssetKinds::Texture)
         {
-        case EAssetType::Texture:
             Loader->Reload(Id);
             FailedTextures.Remove(Id);
             if (FindTexture(Id).IsValid())
             {
                 StartDecode(Id, FPath::Normalize(Entry->SourcePath), ETextureUse::Sprite, true);
             }
-            break;
-        case EAssetType::Mesh:
+        }
+        else if (Entry->Kind == MAssetKinds::Mesh)
+        {
             // Read again, with its images when it draws; the old mesh draws until the new one is ready
             FailedMeshes.Remove(Id);
             if (FindMesh(Id).IsValid() || PendingMeshes.Contains(Id))
@@ -388,8 +389,6 @@ void MRenderAssets::ApplyChanges()
             {
                 Loader->Reload(Id);
             }
-            break;
-        default: break;
         }
     }
 }

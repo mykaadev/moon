@@ -5,6 +5,7 @@
 #include "FileSystem/Library/FFileSystem.h"
 #include "FileSystem/Library/FPath.h"
 #include "SceneEditing/MSceneDocument.h"
+#include "World/FWorldAssetKinds.h"
 
 void FSceneCommands::Register(MCommands& Commands, const FSceneCommandContext& Context)
 {
@@ -62,7 +63,7 @@ void FSceneCommands::Register(MCommands& Commands, const FSceneCommandContext& C
         .Run = MCommands::Bind(&SaveAll, Context)});
 }
 
-TResult<FString> FSceneCommands::FindFile(FStringView Text, EAssetType Kind, const FSceneCommandContext& Context)
+TResult<FString> FSceneCommands::FindFile(FStringView Text, FName Kind, const FSceneCommandContext& Context)
 {
     if (Context.Assets == nullptr)
     {
@@ -85,7 +86,7 @@ TResult<FCommandResult> FSceneCommands::Open(const MCommandArguments& Arguments,
 {
     MSceneDocument& Scene = Context.GetScene();
     ENGINE_RETURN_IF_ERROR(CheckDiscard(Scene, Arguments));
-    const TResult<FString> File = FindFile(*Arguments.Find("scene"), EAssetType::Scene, Context);
+    const TResult<FString> File = FindFile(*Arguments.Find("scene"), FWorldAssetKinds::Scene, Context);
     ENGINE_RETURN_IF_ERROR(File);
     const TResult<int32> Opened = Scene.Open(*File);
     ENGINE_RETURN_IF_ERROR(Opened);
@@ -113,7 +114,7 @@ TResult<FCommandResult> FSceneCommands::SaveAs(const MCommandArguments& Argument
 TResult<FCommandResult> FSceneCommands::EditPrefab(
     const MCommandArguments& Arguments, const FSceneCommandContext& Context)
 {
-    const TResult<FString> File = FindFile(*Arguments.Find("prefab"), EAssetType::Prefab, Context);
+    const TResult<FString> File = FindFile(*Arguments.Find("prefab"), FWorldAssetKinds::Prefab, Context);
     ENGINE_RETURN_IF_ERROR(File);
     MSceneDocument& Scene = Context.GetScene();
 
