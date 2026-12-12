@@ -6,21 +6,15 @@
 #include "Common/Library/FAssetPlacement.h"
 #include "Common/Library/FEntityIcons.h"
 #include "Components/Data/Components.h"
-#include "Debug/MDebugCategories.h"
 #include "Debug/MDebugDraw.h"
 #include "MEditor.h"
 #include "Menus/FEditorMenus.h"
 #include "OutlinerPanel/Library/FOutliner.h"
-#include "Physics2D/Debug/FPhysics2DDebug.h"
-#include "Rendering/Library/FRenderViews.h"
 #include "SceneEditing/MSceneDocument.h"
 #include "Settings/MSettings.h"
 #include "ViewportPanel/Library/FViewBookmarks.h"
 #include "ViewportPanel/Library/FViewport.h"
 #include "ViewportPanel/Library/FViewportCommands.h"
-
-// The view modes the bar offers, in its order
-static constexpr FStringView BarModes[] = {FRenderViews::LitMode, "unlit", FRenderViews::WireframeMode, "lighting", "complexity"};
 
 // A thing the viewport shows or hides
 struct FViewportShownThing
@@ -136,37 +130,54 @@ bool FViewportMenus::SetMode(MEditor& Editor, FStringView Mode)
     return true;
 }
 
-TArray<const FDebugCategory*> FViewportMenus::GetBarModes(MEditor& Editor)
+TArray<const FDebugCategory*> FViewportMenus::GetBarModes(const MDebugDraw* Debug)
 {
     TArray<const FDebugCategory*> Modes;
-    if (const MDebugDraw* const Debug = Editor.GetDebugDraw())
+    if (Debug != nullptr)
     {
-        for (const FStringView Name : BarModes)
+        for (const FDebugCategory& Category : Debug->GetCategories())
         {
-            if (const FDebugCategory* const Category = Debug->FindCategory(Name); Category != nullptr && Category->bMode)
+            if (Category.bMode && Category.BarOrder > 0)
             {
-                Modes.Add(Category);
+                Modes.Add(&Category);
             }
         }
     }
+    Modes.Sort([](const FDebugCategory* Left, const FDebugCategory* Right)
+    {
+        return Left->BarOrder < Right->BarOrder;
+    });
     return Modes;
 }
 
-bool FViewportMenus::IsCollisionShown(MEditor& Editor)
+bool FViewportMenus::IsCollisionShown(const MDebugDraw* Debug)
 {
-    const MDebugDraw* const Debug = Editor.GetDebugDraw();
-    return Debug != nullptr && (Debug->IsShown(MDebugCategories::Colliders) || Debug->IsShown(MDebugCategories::Bodies));
+    if (Debug == nullptr)
+    {
+        return false;
+    }
+    for (const FDebugCategory& Category : Debug->GetCategories())
+    {
+        if (Category.bCollision && Debug->IsShown(Category.Name.GetText()))
+        {
+            return true;
+        }
+    }
+    return false;
 }
 
-void FViewportMenus::ToggleCollision(MEditor& Editor)
+void FViewportMenus::ToggleCollision(MDebugDraw* Debug)
 {
-    if (MDebugDraw* const Debug = Editor.GetDebugDraw())
+    if (Debug == nullptr)
     {
-        // Still colliders, moving bodies and triggers together
-        const bool bShow = !IsCollisionShown(Editor);
-        for (const FStringView Category : {MDebugCategories::Colliders, MDebugCategories::Bodies, MDebugCategories::Triggers})
+        return;
+    }
+    const bool bShow = !IsCollisionShown(Debug);
+    for (const FDebugCategory& Category : Debug->GetCategories())
+    {
+        if (Category.bCollision)
         {
-            Debug->SetShown(Category, bShow);
+            Debug->SetShown(Category.Name.GetText(), bShow);
         }
     }
 }

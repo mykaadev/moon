@@ -92,11 +92,15 @@ static constexpr float FrozenDepth = 10000.0f;
 static constexpr FStringView ModeGroup = "View Mode";
 
 const FRenderViews::FModeView FRenderViews::Modes[] = {
-    {.Name = LitMode, .Label = "Lit", .ViewMode = ESceneViewMode::Lit},
-    {.Name = "unlit", .Label = "Unlit", .ViewMode = ESceneViewMode::Unlit},
-    {.Name = WireframeMode, .Label = "Wireframe", .ViewMode = ESceneViewMode::Wireframe},
-    {.Name = "lighting", .Label = "Lighting", .ViewMode = ESceneViewMode::Lighting},
-    {.Name = "complexity", .Label = "Complexity", .ViewMode = ESceneViewMode::Complexity, .Colors = ComplexityRamp},
+    {.Name = LitMode, .Label = "Lit", .ViewMode = ESceneViewMode::Lit, .BarOrder = 1},
+    {.Name = "unlit", .Label = "Unlit", .ViewMode = ESceneViewMode::Unlit, .BarOrder = 2},
+    {.Name = WireframeMode, .Label = "Wireframe", .ViewMode = ESceneViewMode::Wireframe, .BarOrder = 3},
+    {.Name = "lighting", .Label = "Lighting", .ViewMode = ESceneViewMode::Lighting, .BarOrder = 4},
+    {.Name = "complexity",
+        .Label = "Complexity",
+        .ViewMode = ESceneViewMode::Complexity,
+        .Colors = ComplexityRamp,
+        .BarOrder = 5},
     {.Name = "exposure", .Label = "Exposure False Color", .ViewMode = ESceneViewMode::ExposureFalseColor},
     {.Name = "draws", .Label = "Draws", .ViewMode = ESceneViewMode::Draws},
     {.Name = "instances", .Label = "Instances", .ViewMode = ESceneViewMode::Instances},
@@ -143,6 +147,7 @@ void FRenderViews::RegisterViews(MDebugCategories& Categories)
             .Label = FString(Mode.Label),
             .Group = FString(ModeGroup),
             .bMode = true,
+            .BarOrder = Mode.BarOrder,
             .Legend = GetLegend(Mode)});
     }
     Categories.Register({.Name = FName::FromRuntime(ProbeCategory),

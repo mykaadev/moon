@@ -123,7 +123,7 @@ void SViewportPanel::DrawPrefabStrip(const FPrefabStripView& Prefab)
     if (SUI::ToolButton("Collision", Prefab.bCollision ? EUIIcon::Check : EUIIcon::None,
             Prefab.bCollision ? EUITone::Accent : EUITone::Muted))
     {
-        FViewportMenus::ToggleCollision(Editor);
+        FViewportMenus::ToggleCollision(Editor.GetDebugDraw());
     }
     SUI::Tooltip("Shows the colliders of still and moving bodies, and the triggers");
     SUI::SameLine(2.0f);
@@ -223,7 +223,7 @@ void SViewportPanel::DrawSnaps()
 void SViewportPanel::DrawModeBar()
 {
     // The view modes the bar has, the one on highlighted, each telling its console command
-    const TArray<const FDebugCategory*> Modes = FViewportMenus::GetBarModes(Editor);
+    const TArray<const FDebugCategory*> Modes = FViewportMenus::GetBarModes(Editor.GetDebugDraw());
     const FStringView ModeOn = FViewportMenus::GetMode(Editor);
     TArray<FStringView> Labels;
     TArray<FString> Tips;

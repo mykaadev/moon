@@ -219,7 +219,7 @@ FSceneStripView FViewport::GetSceneStrip(const FViewportData& Data, MEditor& Edi
     {
         Strip.Prefab = {
             .bShown = true,
-            .bCollision = FViewportMenus::IsCollisionShown(Editor),
+            .bCollision = FViewportMenus::IsCollisionShown(Editor.GetDebugDraw()),
             .bPivot = Data.bShowPivot,
             .bSimulating = Editor.IsSimulatingPrefab(),
         };

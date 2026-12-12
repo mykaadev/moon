@@ -1,12 +1,16 @@
 #include "Components/Data/Components.h"
 #include "Components/MComponentRegistry.h"
+#include "Debug/MDebugCategories.h"
+#include "Debug/MDebugDraw.h"
 #include "Meshes/Library/FMeshes.h"
+#include "Physics3D/MPhysics3D.h"
 #include "Transactions/MTransactions.h"
 #include "UI/Widgets/SUI.h"
 #include "ViewportPanel/Library/FViewport.h"
 #include "ViewportPanel/Library/FViewportBadges.h"
 #include "ViewportPanel/Library/FViewportDrawing.h"
 #include "ViewportPanel/Library/FViewportEdits.h"
+#include "ViewportPanel/Library/FViewportMenus.h"
 #include "ViewportPanel/Library/FViewportScene.h"
 #include "ViewportPanel/MEditorViewCamera.h"
 #include "World/FScenePlane.h"
@@ -308,4 +312,55 @@ TEST_CASE("A camera made from the view under a moved, turned and evenly scaled p
     REQUIRE(FlatLines.Num() == 2);
     CHECK(FlatLines[0].Contains("--path=Camera.Projection --value=Orthographic"));
     CHECK(FlatLines[1].Contains("--path=Camera.ViewSize --value=1800"));
+}
+
+TEST_CASE("The viewport's bar takes the modes with a bar order, by that order, and no other category")
+{
+    MDebugCategories Categories;
+    Categories.Register({.Name = "second", .Label = "Second", .Group = "Test", .bMode = true, .BarOrder = 2});
+    Categories.Register({.Name = "off", .Label = "Off", .Group = "Test", .bMode = true});
+    Categories.Register({.Name = "first", .Label = "First", .Group = "Test", .bMode = true, .BarOrder = 1});
+    Categories.Register({.Name = "overlay", .Label = "Overlay", .Group = "Test", .BarOrder = 3});
+    MDebugDraw Debug;
+    Debug.AddCategories(Categories);
+    const TArray<const FDebugCategory*> Modes = FViewportMenus::GetBarModes(&Debug);
+    REQUIRE(Modes.Num() == 2);
+    CHECK(Modes[0]->Label == "First");
+    CHECK(Modes[1]->Label == "Second");
+    CHECK(FViewportMenus::GetBarModes(nullptr).IsEmpty());
+}
+
+TEST_CASE("The Collision toggle shows and hides every collision category together, and 3D colliders draw with them")
+{
+    TUniquePtr<MWorld> World = MWorld::Create(nullptr, EWorldKind::Edit);
+    MDebugDraw& Debug = World->AddSubsystem<MDebugDraw>(ETickGroup::PrePhysics);
+    MDebugCategories Categories;
+    Categories.RegisterPhysics();
+    Debug.AddCategories(Categories);
+    World->AddSubsystem<MPhysics3D>(ETickGroup::Physics);
+    const MEntity Wall = World->CreateEntity("Wall");
+    Wall.Add<FTransformComponent>();
+    Wall.Add<FCollider3DComponent>({.Shape = ECollider3DShape::Box});
+    World->EditUpdate(0.0f);
+    TArray<FDebugShape> Shapes;
+    World->AddDebugShapes(Debug, 1.0f, Shapes);
+    CHECK(Shapes.IsEmpty());
+    CHECK_FALSE(FViewportMenus::IsCollisionShown(&Debug));
+
+    FViewportMenus::ToggleCollision(&Debug);
+    CHECK(FViewportMenus::IsCollisionShown(&Debug));
+    for (const FStringView Name : {MDebugCategories::Colliders, MDebugCategories::Bodies, MDebugCategories::Triggers})
+    {
+        CHECK(Debug.IsShown(Name));
+    }
+    CHECK_FALSE(Debug.IsShown(MDebugCategories::Contacts));
+    World->AddDebugShapes(Debug, 1.0f, Shapes);
+    REQUIRE(Shapes.Num() == 12);
+    CHECK(Shapes[0].Kind == EDebugShape::Line3D);
+
+    FViewportMenus::ToggleCollision(&Debug);
+    CHECK_FALSE(FViewportMenus::IsCollisionShown(&Debug));
+    Shapes.Clear();
+    World->AddDebugShapes(Debug, 1.0f, Shapes);
+    CHECK(Shapes.IsEmpty());
 }

@@ -28,14 +28,14 @@ public: // Functions
     /** Switches every view to the view mode named Mode; false when there is no mode of that name */
     static bool SetMode(class MEditor& Editor, FStringView Mode);
 
-    /** The view modes the bar offers: lit, unlit, wireframe, lighting and complexity, those that exist, in that order */
-    [[nodiscard]] static TArray<const FDebugCategory*> GetBarModes(class MEditor& Editor);
+    /** The view modes Debug puts on the bar, by their bar order; none without debug drawing */
+    [[nodiscard]] static TArray<const FDebugCategory*> GetBarModes(const class MDebugDraw* Debug);
 
-    /** True while the still colliders or the moving bodies show */
-    [[nodiscard]] static bool IsCollisionShown(class MEditor& Editor);
+    /** True while any collision category of Debug shows */
+    [[nodiscard]] static bool IsCollisionShown(const class MDebugDraw* Debug);
 
-    /** Shows or hides the colliders of still and moving bodies, and the triggers */
-    static void ToggleCollision(class MEditor& Editor);
+    /** Shows every collision category of Debug, 2D and 3D, or hides them all while any shows */
+    static void ToggleCollision(class MDebugDraw* Debug);
 
     /** The layout menu: one, two or four panes */
     [[nodiscard]] static TArray<FMenuItem> BuildLayoutMenu(const FViewportData& Data, class MEditor& Editor);

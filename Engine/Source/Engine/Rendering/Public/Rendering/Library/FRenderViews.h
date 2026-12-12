@@ -118,6 +118,9 @@ private:
 
         /** Whether the legend ends with the color of pixels the ramp has no color for */
         bool bNoValue = false;
+
+        /** Its place on the editor viewport's bar, from 1 at the left; 0 keeps it off the bar */
+        int32 BarOrder = 0;
     };
 
     /** The legend Mode shows under its label: its ramp's colors and names, or the stops or layer counts it builds */
