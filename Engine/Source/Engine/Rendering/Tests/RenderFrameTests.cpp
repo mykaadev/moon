@@ -45,7 +45,7 @@ TEST_CASE("A camera with perspective shows a 3D scene before any mesh is placed"
     TUniquePtr<MWorld> World = MWorld::Create();
     FRenderFrameTestLibrary::AddCamera(*World, ECameraProjection::Perspective);
     World->RefreshTransforms();
-    const FRenderFrame Frame = FRenderFrames::Build(*World, 1.0f, nullptr);
+    const FRenderFrame Frame = FRenderFrames::Build(*World, 1.0f, nullptr, nullptr);
     CHECK(Frame.bScene);
 }
 
@@ -54,7 +54,7 @@ TEST_CASE("A flat 2D frame with no meshes and no lights draws no 3D scene")
     TUniquePtr<MWorld> World = MWorld::Create();
     FRenderFrameTestLibrary::AddCamera(*World, ECameraProjection::Orthographic);
     World->RefreshTransforms();
-    const FRenderFrame Frame = FRenderFrames::Build(*World, 1.0f, nullptr);
+    const FRenderFrame Frame = FRenderFrames::Build(*World, 1.0f, nullptr, nullptr);
     CHECK_FALSE(Frame.bScene);
     CHECK_FALSE(Frame.bSeveralSuns);
 }
@@ -66,10 +66,10 @@ TEST_CASE("A flat 2D frame draws a 3D scene for a gameplay 3D line or point, wit
     MDebugDraw& Debug = World->AddSubsystem<MDebugDraw>(ETickGroup::PrePhysics);
     Debug.SetShown("ai.paths", true);
     World->RefreshTransforms();
-    CHECK_FALSE(FRenderFrames::Build(*World, 1.0f, &Debug).bScene);
+    CHECK_FALSE(FRenderFrames::Build(*World, 1.0f, &Debug, nullptr).bScene);
 
     Debug.Point3D("ai.paths", {0.0f, 0.0f, 100.0f}, 0.0f, 9.0f, true);
-    const FRenderFrame WithPoint = FRenderFrames::Build(*World, 1.0f, &Debug);
+    const FRenderFrame WithPoint = FRenderFrames::Build(*World, 1.0f, &Debug, nullptr);
     CHECK(WithPoint.bScene);
     REQUIRE(WithPoint.DebugShapes.Num() == 1);
     CHECK(WithPoint.DebugShapes[0].Kind == EDebugShape::Point3D);
@@ -79,7 +79,7 @@ TEST_CASE("A flat 2D frame draws a 3D scene for a gameplay 3D line or point, wit
     // The next step forgets the point; a line alone starts the scene too, tested against depth by default
     World->FixedUpdate(1.0f / 60.0f);
     Debug.Line3D("ai.paths", FVector::Zero(), {100.0f, 0.0f, 0.0f});
-    const FRenderFrame WithLine = FRenderFrames::Build(*World, 1.0f, &Debug);
+    const FRenderFrame WithLine = FRenderFrames::Build(*World, 1.0f, &Debug, nullptr);
     CHECK(WithLine.bScene);
     REQUIRE(WithLine.DebugShapes.Num() == 1);
     CHECK(WithLine.DebugShapes[0].Kind == EDebugShape::Line3D);
@@ -92,11 +92,11 @@ TEST_CASE("Two shining directional lights are reported as several suns; one is n
     FRenderFrameTestLibrary::AddCamera(*World, ECameraProjection::Perspective);
     FRenderFrameTestLibrary::AddSun(*World, 100000.0f);
     World->RefreshTransforms();
-    CHECK_FALSE(FRenderFrames::Build(*World, 1.0f, nullptr).bSeveralSuns);
+    CHECK_FALSE(FRenderFrames::Build(*World, 1.0f, nullptr, nullptr).bSeveralSuns);
 
     FRenderFrameTestLibrary::AddSun(*World, 0.3f);
     World->RefreshTransforms();
-    const FRenderFrame Frame = FRenderFrames::Build(*World, 1.0f, nullptr);
+    const FRenderFrame Frame = FRenderFrames::Build(*World, 1.0f, nullptr, nullptr);
     CHECK(Frame.bSeveralSuns);
     CHECK(Frame.Scene.SunLight.R == doctest::Approx(100000.0f));
 }
@@ -109,7 +109,7 @@ TEST_CASE("Of two active sky lights the brightest lights the frame, with its gro
     Day.Add<FSkyLightComponent>(
         {.Luminance = 5000.0f, .Color = FColor::White(), .GroundColor = FColor::FromHex(0xFFFFFF)});
     World->RefreshTransforms();
-    const FRenderFrame One = FRenderFrames::Build(*World, 1.0f, nullptr);
+    const FRenderFrame One = FRenderFrames::Build(*World, 1.0f, nullptr, nullptr);
     CHECK_FALSE(One.bSeveralSkies);
     CHECK(One.Scene.SkyLight.G == doctest::Approx(5000.0f));
     CHECK(One.Scene.GroundAlbedo.G == doctest::Approx(1.0f));
@@ -118,7 +118,7 @@ TEST_CASE("Of two active sky lights the brightest lights the frame, with its gro
     Night.Add<FSkyLightComponent>(
         {.Luminance = 0.001f, .Color = FColor::White(), .GroundColor = FColor::FromHex(0x000000)});
     World->RefreshTransforms();
-    const FRenderFrame Two = FRenderFrames::Build(*World, 1.0f, nullptr);
+    const FRenderFrame Two = FRenderFrames::Build(*World, 1.0f, nullptr, nullptr);
     CHECK(Two.bSeveralSkies);
     CHECK(Two.Scene.SkyLight.G == doctest::Approx(5000.0f));
     CHECK(Two.Scene.GroundAlbedo.G == doctest::Approx(1.0f));
@@ -143,7 +143,7 @@ TEST_CASE("A frame takes the camera's exposure and the sun's shadow settings who
     Sun.Add<FDirectionalLightComponent>(Light);
     World->RefreshTransforms();
 
-    const FRenderFrame Frame = FRenderFrames::Build(*World, 1.0f, nullptr);
+    const FRenderFrame Frame = FRenderFrames::Build(*World, 1.0f, nullptr, nullptr);
     CHECK_FALSE(Frame.Scene.Exposure.bAutomatic);
     CHECK(Frame.Scene.Exposure.ExposureValue == doctest::Approx(7.0f));
     CHECK(Frame.Scene.Exposure.Tonemapper == ETonemapper::PbrNeutral);
@@ -183,6 +183,42 @@ TEST_CASE("Complexity adds one step of its ramp per layer, each channel stopping
     REQUIRE(Category->Legend.Num() == 7);
     CHECK(Category->Legend[0].Color == Step);
     CHECK(Category->Legend[6].Label == "64+");
+}
+
+TEST_CASE("A frame draws in the mode its debug draw has on, with the mode's ramp; lit without views")
+{
+    const TUniquePtr<MRegistries> Registries = FTestRegistries::MakeWithLinkedModules();
+    const MRenderViews& Views = Registries->Get<MRenderViews>();
+    TUniquePtr<MWorld> World = MWorld::Create();
+    MDebugDraw& Debug = World->AddSubsystem<MDebugDraw>(ETickGroup::PrePhysics);
+    Debug.AddCategories(Registries->Get<MDebugCategories>());
+    Debug.SetShown("mips", true);
+    World->RefreshTransforms();
+
+    const FRenderFrame Frame = FRenderFrames::Build(*World, 1.0f, &Debug, &Views);
+    CHECK(Frame.Scene.ViewMode == ESceneViewMode::MipLevels);
+    CHECK(Frame.Scene.Ramp.Num() == Views.FindMode("mips").Ramp.Num());
+    CHECK(FRenderFrames::Build(*World, 1.0f, &Debug, nullptr).Scene.ViewMode == ESceneViewMode::Lit);
+}
+
+TEST_CASE("A mode added to the views is also a View Mode category with its bar place and legend")
+{
+    MRegistries Registries;
+    Registries.Add<MDebugCategories>();
+    Registries.Add<MRenderViews>();
+    static constexpr FColor Colors[] = {FColor::FromHex(0x112233), FColor::FromHex(0x445566)};
+    static constexpr FStringView Labels[] = {"Near", "Far"};
+    FRenderViews::AddMode(
+        Registries, {.Name = "test.depth", .Label = "Test Depth", .Output = ESceneViewMode::Lod, .Ramp = Colors, .Labels = Labels}, 9);
+
+    CHECK(Registries.Get<MRenderViews>().FindMode("test.depth").Output == ESceneViewMode::Lod);
+    const FDebugCategory* const Category = Registries.Get<MDebugCategories>().Find(FName::FromRuntime("test.depth"));
+    REQUIRE(Category != nullptr);
+    CHECK(Category->bMode);
+    CHECK(Category->Group == MRenderViews::Group);
+    CHECK(Category->BarOrder == 9);
+    REQUIRE(Category->Legend.Num() == 2);
+    CHECK(Category->Legend[1].Label == "Far");
 }
 
 TEST_CASE("The mip level, shadow cascade and shadow region views have one ramp color per value, named in their legends")
@@ -470,7 +506,7 @@ TEST_CASE("A frame gathers the point and spot lights of active entities, each sp
     Dark.Add<FPointLightComponent>({.Intensity = 0.0f});
     World->RefreshTransforms();
 
-    const FRenderFrame Frame = FRenderFrames::Build(*World, 1.0f, nullptr);
+    const FRenderFrame Frame = FRenderFrames::Build(*World, 1.0f, nullptr, nullptr);
     REQUIRE(Frame.Lights.Num() == 2);
     const FRenderLight& Point = Frame.Lights[0];
     CHECK(Point.Position.Equals({0.0f, 0.0f, 300.0f}, 0.001f));
@@ -499,12 +535,12 @@ TEST_CASE("A frame draws the reach of its lights and the cascade volumes only wh
     TUniquePtr<MWorld> World = MWorld::Create();
     MDebugDraw Debug;
     Debug.AddCategories(Registries->Get<MDebugCategories>());
-    CHECK_FALSE(FRenderFrames::Build(*World, 1.0f, &Debug).bLightRanges);
+    CHECK_FALSE(FRenderFrames::Build(*World, 1.0f, &Debug, nullptr).bLightRanges);
     Debug.SetShown(FRenderViews::RangesCategory, true);
-    CHECK(FRenderFrames::Build(*World, 1.0f, &Debug).bLightRanges);
-    CHECK_FALSE(FRenderFrames::Build(*World, 1.0f, &Debug).Scene.bCascadeVolumes);
+    CHECK(FRenderFrames::Build(*World, 1.0f, &Debug, nullptr).bLightRanges);
+    CHECK_FALSE(FRenderFrames::Build(*World, 1.0f, &Debug, nullptr).Scene.bCascadeVolumes);
     Debug.SetShown(FRenderViews::VolumesCategory, true);
-    CHECK(FRenderFrames::Build(*World, 1.0f, &Debug).Scene.bCascadeVolumes);
+    CHECK(FRenderFrames::Build(*World, 1.0f, &Debug, nullptr).Scene.bCascadeVolumes);
 }
 
 TEST_CASE(

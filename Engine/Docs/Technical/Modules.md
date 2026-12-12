@@ -198,7 +198,7 @@ void Register(MRegistries& Registries) override
 
 The category is then in the debug menus and in the `show` command. A name belongs to one module: a second category with the same name stops the program and names both modules. World registers the categories that the 2D and 3D physics share, such as `MDebugCategories::Colliders`.
 
-A view mode registers with `Registries.Get<MRenderViews>().Register(...)`, which also adds its category; a `BarOrder` above 0 puts it on the viewport bar. A subsystem draws its debug shapes in its override of `AddDebugShapes`. Refer to [Rendering](Rendering.md).
+A view mode registers with `FRenderViews::AddMode(Registries, ...)`, which adds it to `MRenderViews` and adds its category; a bar order above 0 puts it on the viewport bar. A subsystem draws its debug shapes in its override of `AddDebugShapes`. Refer to [Rendering](Rendering.md).
 
 ### Subsystems
 

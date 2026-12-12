@@ -92,51 +92,21 @@ static constexpr float FrozenDepth = 10000.0f;
 
 void FRenderViews::RegisterViews(MRegistries& Registries)
 {
-    MRenderViews& Views = Registries.Add<MRenderViews>();
-    Views.Register(MRenderViews::Lit);
-    Views.Register({.Name = "unlit", .Label = "Unlit", .Output = ESceneViewMode::Unlit, .BarOrder = 2});
-    Views.Register(
-        {.Name = FName::FromRuntime(WireframeMode), .Label = "Wireframe", .Output = ESceneViewMode::Wireframe, .BarOrder = 3});
-    Views.Register({.Name = "lighting", .Label = "Lighting", .Output = ESceneViewMode::Lighting, .BarOrder = 4});
-    Views.Register({.Name = "complexity",
-        .Label = "Complexity",
-        .Output = ESceneViewMode::Complexity,
-        .Ramp = ComplexityRamp,
-        .BarOrder = 5});
-    Views.Register({.Name = "exposure", .Label = "Exposure False Color", .Output = ESceneViewMode::ExposureFalseColor});
-    Views.Register({.Name = "draws", .Label = "Draws", .Output = ESceneViewMode::Draws});
-    Views.Register({.Name = "instances", .Label = "Instances", .Output = ESceneViewMode::Instances});
-    Views.Register({.Name = "mips",
-        .Label = "Mip Levels",
-        .Output = ESceneViewMode::MipLevels,
-        .Ramp = MipRamp,
-        .Labels = MipLabels,
-        .bNoValue = true});
-    Views.Register({.Name = "cascades",
-        .Label = "Shadow Cascades",
-        .Output = ESceneViewMode::ShadowCascades,
-        .Ramp = CascadeRamp,
-        .Labels = CascadeLabels,
-        .bNoValue = true});
-    Views.Register({.Name = "shadow.regions",
-        .Label = "Shadow Regions Redrawn",
-        .Output = ESceneViewMode::ShadowRegions,
-        .Ramp = RegionRamp,
-        .Labels = RegionLabels});
-    Views.Register(
-        {.Name = "moved", .Label = "Moved", .Output = ESceneViewMode::Moved, .Ramp = MovedRamp, .Labels = MovedLabels});
-    Views.Register(
-        {.Name = "lod", .Label = "Levels of Detail", .Output = ESceneViewMode::Lod, .Ramp = MipRamp, .Labels = LodLabels});
-    Views.Register({.Name = "uploaded",
-        .Label = "Instances Uploaded",
-        .Output = ESceneViewMode::Uploaded,
-        .Ramp = UploadedRamp,
-        .Labels = UploadedLabels});
-    Views.Register({.Name = "occlusion",
-        .Label = "Occlusion",
-        .Output = ESceneViewMode::Occlusion,
-        .Ramp = OcclusionRamp,
-        .Labels = OcclusionLabels});
+    AddMode(Registries, MRenderViews::Lit, 1);
+    AddMode(Registries, {.Name = "unlit", .Label = "Unlit", .Output = ESceneViewMode::Unlit}, 2);
+    AddMode(Registries, {.Name = FName::FromRuntime(WireframeMode), .Label = "Wireframe", .Output = ESceneViewMode::Wireframe}, 3);
+    AddMode(Registries, {.Name = "lighting", .Label = "Lighting", .Output = ESceneViewMode::Lighting}, 4);
+    AddMode(Registries, {.Name = "complexity", .Label = "Complexity", .Output = ESceneViewMode::Complexity, .Ramp = ComplexityRamp}, 5);
+    AddMode(Registries, {.Name = "exposure", .Label = "Exposure False Color", .Output = ESceneViewMode::ExposureFalseColor});
+    AddMode(Registries, {.Name = "draws", .Label = "Draws", .Output = ESceneViewMode::Draws});
+    AddMode(Registries, {.Name = "instances", .Label = "Instances", .Output = ESceneViewMode::Instances});
+    AddMode(Registries, {.Name = "mips", .Label = "Mip Levels", .Output = ESceneViewMode::MipLevels, .Ramp = MipRamp, .Labels = MipLabels, .bNoValue = true});
+    AddMode(Registries, {.Name = "cascades", .Label = "Shadow Cascades", .Output = ESceneViewMode::ShadowCascades, .Ramp = CascadeRamp, .Labels = CascadeLabels, .bNoValue = true});
+    AddMode(Registries, {.Name = "shadow.regions", .Label = "Shadow Regions Redrawn", .Output = ESceneViewMode::ShadowRegions, .Ramp = RegionRamp, .Labels = RegionLabels});
+    AddMode(Registries, {.Name = "moved", .Label = "Moved", .Output = ESceneViewMode::Moved, .Ramp = MovedRamp, .Labels = MovedLabels});
+    AddMode(Registries, {.Name = "lod", .Label = "Levels of Detail", .Output = ESceneViewMode::Lod, .Ramp = MipRamp, .Labels = LodLabels});
+    AddMode(Registries, {.Name = "uploaded", .Label = "Instances Uploaded", .Output = ESceneViewMode::Uploaded, .Ramp = UploadedRamp, .Labels = UploadedLabels});
+    AddMode(Registries, {.Name = "occlusion", .Label = "Occlusion", .Output = ESceneViewMode::Occlusion, .Ramp = OcclusionRamp, .Labels = OcclusionLabels});
 
     MDebugCategories& Categories = Registries.Get<MDebugCategories>();
     Categories.Register({.Name = FName::FromRuntime(ProbeCategory),
@@ -162,6 +132,17 @@ void FRenderViews::RegisterViews(MRegistries& Registries)
         .Label = "Resident Textures",
         .Group = "Rendering",
         .Color = FColor::FromHex(0xC2A6F4)});
+}
+
+void FRenderViews::AddMode(MRegistries& Registries, FRenderViewDesc Desc, int32 BarOrder)
+{
+    Registries.Get<MDebugCategories>().Register({.Name = Desc.Name,
+        .Label = Desc.Label,
+        .Group = FString(MRenderViews::Group),
+        .bMode = true,
+        .BarOrder = BarOrder,
+        .Legend = GetLegend(Desc)});
+    Registries.Get<MRenderViews>().Register(MoveTemp(Desc));
 }
 
 TArray<FDebugLegendEntry> FRenderViews::GetLegend(const FRenderViewDesc& Mode)

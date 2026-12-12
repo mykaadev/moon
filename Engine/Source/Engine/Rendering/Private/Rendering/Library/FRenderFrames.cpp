@@ -4,14 +4,17 @@
 #include "Debug/MDebugDraw.h"
 #include "Meshes/MeshesTypes.h"
 #include "Rendering/Library/FRenderViews.h"
+#include "Rendering/MRenderViews.h"
 #include "Scenes/Library/FScene.h"
 #include "World/FScenePlane.h"
 #include "World/MWorld.h"
 
-FRenderFrame FRenderFrames::Build(MWorld& World, float Alpha, const MDebugDraw* Debug)
+FRenderFrame FRenderFrames::Build(MWorld& World, float Alpha, const MDebugDraw* Debug, const MRenderViews* Views)
 {
     FRenderFrame Frame;
     Frame.Alpha = Alpha;
+    FRenderViews::SetMode(
+        Debug != nullptr && Views != nullptr ? Views->FindMode(Debug->GetMode()) : MRenderViews::Lit, Frame.Scene);
     Frame.Plane = FScenePlane::Of(World);
     AddCamera(World, Alpha, Frame);
     const FFoundLights Found = AddLights(World, Frame.Scene);

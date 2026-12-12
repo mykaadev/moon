@@ -33,10 +33,6 @@ protected:
     /** The module whose Register runs now, to keep with each desc; empty outside the modules' Register calls */
     [[nodiscard]] FStringView GetRegisteringModule() const;
 
-    /** The registries that own this one, where a desc may add the descs it brings to other registries; null for a
-     *  registry made on its own */
-    [[nodiscard]] class MRegistries* GetRegistries() const { return Registries; }
-
 protected: // Variables
     /** Whether descs may still be added after the registries froze, as the tools add theirs once they start */
     bool bRegistersAfterFreeze = false;
@@ -47,5 +43,5 @@ private:
 
 private: // Variables
     /** The registries that own this one, which know the module registering now and whether they froze */
-    class MRegistries* Registries = nullptr;
+    const class MRegistries* Registries = nullptr;
 };

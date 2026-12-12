@@ -147,9 +147,9 @@ TEST_CASE("The view of a frame is where its camera is, blended between the last 
 
     const FVector2 Picture{640.0f, 360.0f};
     const TOptional<FCameraView> FromFrame =
-        FRenderFrames::GetCameraView(FRenderFrames::Build(*World, 1.0f, nullptr), Picture);
+        FRenderFrames::GetCameraView(FRenderFrames::Build(*World, 1.0f, nullptr, nullptr), Picture);
     const TOptional<FCameraView> Between =
-        FRenderFrames::GetCameraView(FRenderFrames::Build(*World, 0.5f, nullptr), Picture);
+        FRenderFrames::GetCameraView(FRenderFrames::Build(*World, 0.5f, nullptr, nullptr), Picture);
     REQUIRE(FromFrame.IsSet());
     REQUIRE(Between.IsSet());
     CHECK(FromFrame->Location.Equals({500.0f, 0.0f, 100.0f}));

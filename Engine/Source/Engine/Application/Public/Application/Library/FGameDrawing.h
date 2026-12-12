@@ -11,17 +11,17 @@
 //     FGameDrawOptions Options;
 //     Options.Alpha = Application.GetFixedStepAlpha();
 //     Options.PictureSize = Pixels;
-//     const FRenderFrame Frame = FGameDrawing::Draw(Game, World, Debug, Renderer, WorldRenderer, Options, Frozen);
+//     const FRenderFrame Frame = FGameDrawing::Draw(Game, World, Debug, Views, Renderer, WorldRenderer, Options, Frozen);
 class FGameDrawing final
 {
 public: // Functions
     FGameDrawing() = delete;
 
     /**
-     * Draws World for Client with WorldRenderer, showing what Debug shows; Frozen keeps the culling a frozen view
+     * Draws World for Client with WorldRenderer, showing what Debug shows in its mode of Views; Frozen keeps the culling a frozen view
      * holds. Returns the frame drawn, for the UI drawn over it
      */
     static FRenderFrame Draw(class MApplicationClient& Client, class MWorld& World, const class MDebugDraw* Debug,
-        class MRenderer& Renderer, class MWorldRenderer& WorldRenderer, const FGameDrawOptions& Options,
+        const class MRenderViews& Views, class MRenderer& Renderer, class MWorldRenderer& WorldRenderer, const FGameDrawOptions& Options,
         TOptional<FFrozenCulling>& Frozen);
 };

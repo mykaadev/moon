@@ -17,6 +17,7 @@
 #include "Rendering/Library/FDebugShapes.h"
 #include "Rendering/Library/FRenderFrames.h"
 #include "Rendering/MRenderAssets.h"
+#include "Rendering/MRenderViews.h"
 #include "Rendering/MRenderer.h"
 #include "Rendering/UI/SViewOverlay.h"
 #include "UI/MUIContext.h"
@@ -207,11 +208,12 @@ void MApplication::DrawWorld(MApplicationClient& Client)
 
     // The world as the game sees it, into the central area
     const MDebugDraw* const Debug = Session.Find<MDebugDraw>();
+    const MRenderViews& Views = Registries.Get<MRenderViews>();
     ENGINE_TRACE_COUNTER("World.Entities", GameWorld->GetEntityCount());
     FGameDrawOptions Options;
     Options.Alpha = GetFixedStepAlpha();
     Options.PictureSize = GamePixels;
-    const FRenderFrame Frame = FGameDrawing::Draw(Client, *GameWorld, Debug, *Renderer, *WorldRenderer, Options, FrozenCulling);
+    const FRenderFrame Frame = FGameDrawing::Draw(Client, *GameWorld, Debug, Views, *Renderer, *WorldRenderer, Options, FrozenCulling);
     Renderer->ResetViewport();
     SUICanvas Canvas(GamePosition, GameSize, EUICanvasLayer::BehindPanels);
     const TOptional<FCameraView> View = FRenderFrames::GetCameraView(Frame, GameSize);
@@ -222,7 +224,7 @@ void MApplication::DrawWorld(MApplicationClient& Client)
     // The view tools over the game's own UI, so its hints never hide them, then a golden run's own probes, so theirs are the ones read
     if (Debug != nullptr)
     {
-        SViewOverlay::Draw(Canvas, Font, *Debug, *Renderer, PixelScale);
+        SViewOverlay::Draw(Canvas, Font, *Debug, Views, *Renderer, PixelScale);
     }
     FrameCapture->ReadProbes();
 }

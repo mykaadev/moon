@@ -12,6 +12,7 @@
 #include "Rendering/Library/FDebugShapes.h"
 #include "Rendering/Library/FRenderViews.h"
 #include "Rendering/MRenderAssets.h"
+#include "Rendering/MRenderViews.h"
 #include "Rendering/MRenderer.h"
 #include "Rendering/MTexture.h"
 #include "Rendering/MWorldRenderer.h"
@@ -240,7 +241,8 @@ void SViewportPanel::DrawGameUI(const SUICanvas& Canvas, int32 Index)
     {
         MRenderer& Renderer = Editor.GetApplication().Get<MRenderer>();
         FViewport::SetProbePixel(Data,
-            SViewOverlay::Draw(Canvas, Font, *Debug, Renderer, FVector2::One() * SUI::GetPixelDensity(), Picture));
+            SViewOverlay::Draw(Canvas, Font, *Debug,
+                Editor.GetApplication().GetRegistries().Get<MRenderViews>(), Renderer, FVector2::One() * SUI::GetPixelDensity(), Picture));
     }
 }
 

@@ -18,15 +18,21 @@
 //     show textures      the textures in GPU memory, largest first, with format, size and memory
 //     show lit           back to the lit scene
 //
-//     FRenderViews::SetMode(Renderer.GetViews().FindMode(Debug->GetMode()), Frame.Scene);
+//     FRenderViews::SetMode(Registries.Get<MRenderViews>().FindMode(Debug->GetMode()), Frame.Scene);
 //     FRenderViews::FreezeCulling(Debug, World, Size, Frame.Scene, Frozen);
 class FRenderViews final
 {
 public: // Functions
     FRenderViews() = delete;
 
-    /** Makes the view modes' registry in Registries, then registers the renderer's modes and overlays */
+    /** Registers the renderer's modes and overlays in Registries */
     static void RegisterViews(class MRegistries& Registries);
+
+    /**
+     * Adds Desc to the view modes of Registries, and its debug category with its legend, so show switches it. A
+     * BarOrder above 0 puts it on the editor viewport's bar, from 1 at the left
+     */
+    static void AddMode(class MRegistries& Registries, struct FRenderViewDesc Desc, int32 BarOrder = 0);
 
     /** Has View draw in Mode: its shader output and its colors */
     static void SetMode(const struct FRenderViewDesc& Mode, FSceneView& View);

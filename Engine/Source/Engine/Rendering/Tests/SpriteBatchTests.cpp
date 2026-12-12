@@ -27,7 +27,7 @@ TEST_CASE("Sprites of one draw order gather by texture, so a frame draws in as f
     }
     AddSprite(*World, Rock, {0.0f, 0.0f}, 20);
     World->RefreshTransforms();
-    const FRenderFrame Frame = FRenderFrames::Build(*World, 1.0f, nullptr);
+    const FRenderFrame Frame = FRenderFrames::Build(*World, 1.0f, nullptr, nullptr);
     REQUIRE(Frame.Sprites.Num() == 7);
     const TArray<FSpriteBatch> Batches = FSpriteBatches::MakeBatches(Frame.Sprites);
     REQUIRE(Batches.Num() == 3);
@@ -46,7 +46,7 @@ TEST_CASE("A scene that sorts by height draws sprites lower on the screen on top
     AddSprite(*World, Tree, {0.0f, 500.0f}, 0);
     AddSprite(*World, Tree, {0.0f, 100.0f}, 0);
     World->RefreshTransforms();
-    const FRenderFrame Frame = FRenderFrames::Build(*World, 1.0f, nullptr);
+    const FRenderFrame Frame = FRenderFrames::Build(*World, 1.0f, nullptr, nullptr);
     REQUIRE(Frame.Sprites.Num() == 3);
     CHECK(Frame.Sprites[0].Center.Y == 500.0f);
     CHECK(Frame.Sprites[1].Center.Y == 100.0f);

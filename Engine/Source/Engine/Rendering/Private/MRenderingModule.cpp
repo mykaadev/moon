@@ -4,6 +4,7 @@
 #include "Rendering/Data/FRenderSettings.h"
 #include "Rendering/Library/FRenderViews.h"
 #include "Rendering/MRenderAssets.h"
+#include "Rendering/MRenderViews.h"
 #include "Settings/MSettings.h"
 
 // The renderer, the GPU assets and the scene drawing: the session's render assets, the view modes, the overlays and
@@ -14,6 +15,7 @@ public: // Functions
     void Register(MRegistries& Registries) override
     {
         MRenderAssets::RegisterSubsystem(Registries.Get<MComponentRegistry>());
+        Registries.Add<MRenderViews>();
         FRenderViews::RegisterViews(Registries);
         static_cast<void>(Registries.Get<MSettings>().Register<FRenderSettings>({.Prefix = FString(FRenderSettings::Prefix), .Section = "Rendering"}));
     }

@@ -15,7 +15,7 @@ static constexpr FVector2 SwatchSize{30.0f, 14.0f};
 // The space around the legend and the probe's reading, in points
 static constexpr float Padding = 6.0f;
 
-TOptional<FVector2> SViewOverlay::Draw(const SUICanvas& Canvas, FUIFont Font, const MDebugDraw& Debug, MRenderer& Renderer, FVector2 PixelScale, const MTexture* Picture)
+TOptional<FVector2> SViewOverlay::Draw(const SUICanvas& Canvas, FUIFont Font, const MDebugDraw& Debug, const MRenderViews& Views, MRenderer& Renderer, FVector2 PixelScale, const MTexture* Picture)
 {
     if (const FDebugCategory* const Mode = Debug.FindCategory(Debug.GetMode()))
     {
@@ -30,7 +30,7 @@ TOptional<FVector2> SViewOverlay::Draw(const SUICanvas& Canvas, FUIFont Font, co
     {
         return {};
     }
-    if (!FRenderViews::HasSceneLight(Renderer.GetViews().FindMode(Debug.GetMode()).Output))
+    if (!FRenderViews::HasSceneLight(Views.FindMode(Debug.GetMode()).Output))
     {
         DrawProbe(Canvas, Font, Mouse, {});
         return {};

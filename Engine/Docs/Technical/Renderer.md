@@ -158,11 +158,11 @@ If the pass needs an image of its own:
 A mode that draws with an output the shaders already have is one registration in a module's `Register`:
 
 ```cpp
-Registries.Get<MRenderViews>().Register(
+FRenderViews::AddMode(Registries,
     {.Name = "terrain.lod", .Label = "Terrain Detail", .Output = ESceneViewMode::Lod, .Ramp = LodColors});
 ```
 
-`MRenderViews` also registers the mode's debug category, with its legend. A new shader output needs more:
+`AddMode` also registers the mode's debug category, with its legend. A frame reads the mode from `MRenderViews` when `FRenderFrames::Build` makes it. A new shader output needs more:
 
 1. Add a value to `ESceneViewMode`.
 2. Add the color to `DebugViews.slang`.

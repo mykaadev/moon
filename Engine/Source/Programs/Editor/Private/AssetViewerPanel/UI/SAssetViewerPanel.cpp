@@ -372,7 +372,7 @@ void SAssetViewerPanel::Render(MRenderer& Renderer)
     }
 
     // The mesh in the view mode, then its collision, sockets and box and the grid on the ground
-    const FRenderViewDesc& Mode = Renderer.GetViews().FindMode(FViewportMenus::GetMode(Editor));
+    const FRenderViewDesc& Mode = Editor.GetApplication().GetRegistries().Get<MRenderViews>().FindMode(FViewportMenus::GetMode(Editor));
     Renderer.SetRenderTarget(Picture.Get());
     Renderer.Clear(FRenderViews::GetBackground(Mode.Output, FAssetViewer::GetBackground()));
     Renderer.SetCamera(FCameraView());
