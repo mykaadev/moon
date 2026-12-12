@@ -1,0 +1,30 @@
+# The UI inspector records the widgets of each frame while it is open, and names the widget at a
+# point with the window and the containers that hold it: a number field in Details, a row of the
+# Outliner and a button of the Content Browser. The full description goes to a file. A pick
+# marks the picked widget on the screen; ui.pick opens the inspector to pick and ends the pick.
+# ui.style changes a style token at once and puts it back. ui.code opens the shown widget's line
+# in the code editor that ui.CodeEditor names, here a program that does nothing. The main menu
+# bar holds its menus
+scene.open --scene=Scenes/Lights/LocalLights
+ui.inspect
+script.wait --frames=3
+ui.inspect --at=1710,645 --file=Gravity.txt
+script.wait --frames=2
+capture.screenshot --file=UIInspector/Highlight.png --panel=window
+ui.style --token=Accent --value=#FF66AA
+ui.style --token=FramePadding --value=10,5
+script.wait --frames=2
+capture.screenshot --file=UIInspector/Style.png --panel=window
+ui.style --token=FramePadding
+ui.style
+ui.inspect --at=1570,140
+ui.inspect --at=1845,794
+ui.inspect
+ui.pick
+script.wait --frames=2
+capture.screenshot --file=UIInspector/Picking.png --panel=window
+ui.pick
+ui.CodeEditor true {File}:{Line}
+ui.code
+ui.inspect --at=90,15
+ui.inspect

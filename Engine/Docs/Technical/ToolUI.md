@@ -151,6 +151,29 @@ if (Canvas.WasClicked())
 
 Positions start at the top left of the area. `SUI::Scaled` makes a size follow the UI scale of the user.
 
+### Find the code that drew a widget
+
+The UI inspector records each widget that is drawn: its kind, its box, its state, the style tokens that it reads, and the file and line that drew it. It records only while its panel is open.
+
+1. In the console, type `ui.inspect` to open the **UI Inspector** panel.
+2. Type `ui.inspect --at=120,48` to pick the widget at that point. The command names it and the windows and containers that hold it.
+3. Add `--file=Widget.txt` to write each of them with its box, state, style tokens and line of code.
+4. Type `ui.inspect` again to close it.
+
+The panel shows a tree of the windows, opened down to the picked widget. Click a row to pick its widget. Below the tree are the box, the padding, the state and the line of code of the pick.
+
+To pick with the mouse, click **Pick** or press Ctrl Shift C (the `ui.pick` command). The widget under the mouse shows in the tree and is marked on the screen: its box, its padding as a band, and a label with its kind and id. A click picks it, and Esc ends the pick and does nothing else. While the pick lasts, a game gets no keys. Only the window in front counts. Hold the mouse over a tree row to mark its widget. A widget without a label, such as an icon button, takes its tooltip as its id. Ids leave out their `##` part. The main menu bar holds its menus, and an open menu or popup is a window of its own.
+
+A game screen records too: the screen, then each widget by its name, with its anchor, style, text, value and flags as the file writes them. Its **Asset** line is its table in the `.widget` file, and **Drawn by** is the line of code that drew it. A screen drawn behind the panels is behind every window. UI that draws without widgets records itself with `MUIWidgetRecorder::AddWidget`, through `SUI::FindRecording`.
+
+The **Style** section lists the tokens that the shown widget reads, such as `Accent` or `FramePadding`, with their values. Type a new value to see it at once: a color as `#RRGGBB` or `#RRGGBBAA`, a padding as `8, 6`, a size as `3`. A value that is not valid shows in red and changes nothing. A dot marks each changed token; its reset button, or **Reset All**, puts the values back. Changes last until the program closes and are never written to the theme. From the console: `ui.style --token=Accent --value=#FF66AA` changes a token, `ui.style --token=Accent` resets it, and `ui.style` resets all. Tokens are the properties of `FUIColors` and `FUIMetrics`, found by name.
+
+To open the line of code (for a game widget, its line in the `.widget` file), click **Open Code**, click the line in the facts, or press Ctrl Shift O (the `ui.code` command). The setting `ui.CodeEditor` names the code editor as a command line, where `{File}` and `{Line}` stand for the line. The default is `code --goto {File}:{Line}`. Set your own in your user settings, or in the console for this run.
+
+A panel that reads a key that is also a command's shortcut calls `SUI::HoldShortcut` with the keys each frame, and a panel that takes the whole keyboard, such as a flying viewport, calls `SUI::HoldShortcuts`. The command then does not run, so Esc ends a pick and does not stop play. `SUI::FindPressedCommand` finds the command whose shortcut was pressed. The editor runs it, and in a game the developer overlay runs it, so Ctrl Shift C and Ctrl Shift O also work in games.
+
+The panel, the commands and the setting are not in Shipping builds.
+
 ### Add a panel to the editor itself
 
 A panel that belongs to the editor, and not to a game, is part of an editor tool.
@@ -176,6 +199,7 @@ See [Editor](Editor.md) for the whole example.
 | `ToggleCommand` | none | The command that opens and closes the panel. The editor's **Window** menu shows this command and its keys |
 | `Icon` | none | The icon on the tab |
 | `DefaultDock` | `Right` | The first place of the panel: `Left`, `Right`, `RightTop`, `RightBottom`, `Bottom`, `Center` or `Floating` |
+| `DefaultSize` | `320, 240` | The size of the panel the first time that it floats |
 | `bOpenByDefault` | off | The panel is open the first time |
 | `bCanClose` | on | The user can close the panel |
 | `bEdgeToEdge` | off | Removes the space around the content |
@@ -183,6 +207,7 @@ See [Editor](Editor.md) for the whole example.
 | `Create` | none | A function that runs once, before the first `Draw` |
 | `Draw` | necessary | The function that draws the panel |
 | `TabMenu` | none | A function that adds items to the menu of the tab |
+| `Site` | the line that made it | The file and line that the UI inspector shows for the panel |
 
 ### Widgets
 
@@ -190,7 +215,7 @@ All of these are functions of `SUI`.
 
 | To make | Use |
 | --- | --- |
-| Text | `Text`, `TextMono`, `TextWrapped`, `Heading`, `SectionLabel`, `Badge` |
+| Text | `Text`, `TextMono`, `TextWrapped`, `Heading`, `SectionLabel`, `Badge`, `Link` |
 | A button | `Button`, `IconButton` |
 | A choice | `Checkbox`, `Switch`, `Segmented` |
 | A number | `DragFloat`, `DragInt`, `SliderFloat` |
@@ -202,6 +227,8 @@ All of these are functions of `SUI`.
 | A message | `Tooltip`, `Notify`, `OpenConfirm` |
 
 Each `Begin` function has an `End` function. Call `End` only if `Begin` returned true. `BeginRegion` is different: always call `EndRegion`.
+
+The last parameter of most widgets is `Site`, the line of code that draws the widget, for the UI inspector. Leave it out: it fills itself in. In Shipping it stays empty, so no source paths go into a game.
 
 ### Settings
 
@@ -227,6 +254,7 @@ Each `Begin` function has an `End` function. Call `End` only if `Begin` returned
 | `SUICanvas` | Draws shapes and reads the mouse |
 | `MUIPanelRegistry` | Holds all panels |
 | `MUIContext` | Owns the UI and its layouts |
+| `MUIWidgetRecorder` | Records the widgets of each frame for the UI inspector |
 | `SDeveloperTools` | Shows the panels on top of a game |
 | `MEditorTool` | The base of a tool of the editor, which registers its panels |
 

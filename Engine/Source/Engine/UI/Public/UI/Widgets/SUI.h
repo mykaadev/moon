@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "UI/Data/FUIColumn.h"
 #include "UI/Data/FUIDragFloat.h"
+#include "UI/Data/FUISite.h"
 #include "UI/Library/FUIStyles.h"
 #include "UI/UITypes.h"
 #include "UI/Widgets/SUIScopes.h"
@@ -28,16 +29,19 @@ public: // Functions
     // Text
 
     /** Draws a line of text in the color of Tone */
-    static void Text(FStringView Text, EUITone Tone = EUITone::Normal);
+    static void Text(FStringView Text, EUITone Tone = EUITone::Normal, FUISite Site = FUISite::Here());
 
     /** Draws text that wraps at the edge of the panel */
-    static void TextWrapped(FStringView Text, EUITone Tone = EUITone::Normal);
+    static void TextWrapped(FStringView Text, EUITone Tone = EUITone::Normal, FUISite Site = FUISite::Here());
 
     /** Draws text in the monospace font, for paths, ids and commands */
-    static void TextMono(FStringView Text, EUITone Tone = EUITone::Normal);
+    static void TextMono(FStringView Text, EUITone Tone = EUITone::Normal, FUISite Site = FUISite::Here());
 
     /** Draws text in the font Font */
-    static void TextInFont(FStringView Text, EUIFont Font, EUITone Tone = EUITone::Normal);
+    static void TextInFont(FStringView Text, EUIFont Font, EUITone Tone = EUITone::Normal, FUISite Site = FUISite::Here());
+
+    /** Draws text that acts when clicked, such as a line of code to open; it is underlined under the mouse. True in the frame it is clicked */
+    [[nodiscard]] static bool Link(FStringView Text, EUIFont Font = EUIFont::MonoSmall, FUISite Site = FUISite::Here());
 
     /** Moves the next widget, Width pixels wide, to the right edge of the space left on this line or in this table cell */
     static void AlignRight(float Width);
@@ -64,7 +68,7 @@ public: // Functions
     static void AlignToFields();
 
     /** Draws text cut to Width pixels, ending in "…" when it does not fit; the whole text shows as a tooltip then */
-    static void TextClipped(FStringView Text, float Width, EUITone Tone = EUITone::Normal);
+    static void TextClipped(FStringView Text, float Width, EUITone Tone = EUITone::Normal, FUISite Site = FUISite::Here());
 
     /** Moves the following widgets Width pixels to the right, until Unindent; a width of 0 moves nothing */
     static void Indent(float Width);
@@ -73,13 +77,13 @@ public: // Functions
     static void Unindent(float Width);
 
     /** Draws a dialog title */
-    static void Title(FStringView Text);
+    static void Title(FStringView Text, FUISite Site = FUISite::Here());
 
     /** Draws a panel title or a header in semibold text */
-    static void Heading(FStringView Text);
+    static void Heading(FStringView Text, FUISite Site = FUISite::Here());
 
     /** Draws a small section label in capitals, such as "TOOLCHAIN" */
-    static void SectionLabel(FStringView Text);
+    static void SectionLabel(FStringView Text, FUISite Site = FUISite::Here());
 
     /** Draws an icon in the color of Tone */
     static void Icon(EUIIcon Icon, EUITone Tone = EUITone::Muted);
@@ -91,7 +95,7 @@ public: // Functions
     static void Message(EUITone Tone, FStringView Text);
 
     /** Draws a small rounded label, such as a status */
-    static void Badge(FStringView Text, EUITone Tone);
+    static void Badge(FStringView Text, EUITone Tone, FUISite Site = FUISite::Here());
 
     /** Draws a chip that turns on and off, in Color: its border and text in Color while off, filled with Color while on, as a filter. True in the frame it is clicked */
     [[nodiscard]] static bool ToggleChip(FStringView Id, FStringView Label, FColor Color, bool bOn);
@@ -120,19 +124,19 @@ public: // Functions
     // Buttons
 
     /** Draws a button with an optional icon. True in the frame it is pressed */
-    [[nodiscard]] static bool Button(FStringView Label, EUIButton Kind = EUIButton::Secondary, EUIIcon Icon = EUIIcon::None);
+    [[nodiscard]] static bool Button(FStringView Label, EUIButton Kind = EUIButton::Secondary, EUIIcon Icon = EUIIcon::None, FUISite Site = FUISite::Here());
 
     /** Draws a quiet toolbar button with an icon and an optional label, both in the color of Tone, at least MinWidth pixels wide. True in the frame it is pressed */
-    [[nodiscard]] static bool ToolButton(FStringView Label, EUIIcon Icon, EUITone Tone = EUITone::Normal, float MinWidth = 0.0f);
+    [[nodiscard]] static bool ToolButton(FStringView Label, EUIIcon Icon, EUITone Tone = EUITone::Normal, float MinWidth = 0.0f, FUISite Site = FUISite::Here());
 
     /** Draws a button that fills the width of the panel, less Reserve pixels left for widgets after it on the line. True in the frame it is pressed */
-    [[nodiscard]] static bool WideButton(FStringView Label, EUIButton Kind = EUIButton::Secondary, EUIIcon Icon = EUIIcon::None, float Reserve = 0.0f);
+    [[nodiscard]] static bool WideButton(FStringView Label, EUIButton Kind = EUIButton::Secondary, EUIIcon Icon = EUIIcon::None, float Reserve = 0.0f, FUISite Site = FUISite::Here());
 
     /** Draws a square icon button with a tooltip. True in the frame it is pressed */
-    [[nodiscard]] static bool IconButton(EUIIcon Icon, FStringView Tooltip, EUIButton Kind = EUIButton::Ghost);
+    [[nodiscard]] static bool IconButton(EUIIcon Icon, FStringView Tooltip, EUIButton Kind = EUIButton::Ghost, FUISite Site = FUISite::Here());
 
     /** Draws a quiet square icon button whose icon has IconColor. True in the frame it is pressed */
-    [[nodiscard]] static bool IconButton(EUIIcon Icon, FStringView Tooltip, FColor IconColor);
+    [[nodiscard]] static bool IconButton(EUIIcon Icon, FStringView Tooltip, FColor IconColor, FUISite Site = FUISite::Here());
 
     /** Draws an entry of a sidebar: an icon and a label over the full width. True in the frame it is pressed */
     [[nodiscard]] static bool NavItem(EUIIcon Icon, FStringView Label, bool bSelected);
@@ -140,19 +144,20 @@ public: // Functions
     // Fields
 
     /** Draws a checkbox. True in the frame the value changes */
-    static bool Checkbox(FStringView Label, bool& bValue);
+    static bool Checkbox(FStringView Label, bool& bValue, FUISite Site = FUISite::Here());
 
     /** Draws an on/off switch. True in the frame the value changes */
-    static bool Switch(FStringView Label, bool& bValue);
+    static bool Switch(FStringView Label, bool& bValue, FUISite Site = FUISite::Here());
 
     /** Draws options side by side, one of them selected. Tooltips, when given, has one entry per option. With a Width in pixels, the options share it equally. True in the frame the selection changes */
-    static bool Segmented(FStringView Id, TArrayView<const FStringView> Options, int32& Selected, TArrayView<const FStringView> Tooltips = {}, float Width = 0.0f);
+    static bool Segmented(FStringView Id, TArrayView<const FStringView> Options, int32& Selected, TArrayView<const FStringView> Tooltips = {}, float Width = 0.0f,
+        FUISite Site = FUISite::Here());
 
     /** The width of a segmented control with Options, in pixels */
     [[nodiscard]] static float GetSegmentedWidth(TArrayView<const FStringView> Options);
 
     /** Draws a one-line text field that fills the given width, its text in the color of Tone; an Error tone also colors its border. True in the frame the text changes */
-    static bool TextField(FStringView Id, FString& Value, FStringView Hint = "", EUIFont Font = EUIFont::Text, EUITone Tone = EUITone::Normal);
+    static bool TextField(FStringView Id, FString& Value, FStringView Hint = "", EUIFont Font = EUIFont::Text, EUITone Tone = EUITone::Normal, FUISite Site = FUISite::Here());
 
     /** Draws a one-line field for typed commands, in the monospace font and without a frame. Reports Enter and Escape. OnKey gets Tab, Up and Down, and returns the text to put in the field, or nothing to leave it. With bFocus, the field takes the keyboard */
     static EUIFieldEvent CommandField(FStringView Id, FString& Value, FStringView Hint, bool bFocus, const TFunction<TOptional<FString>(EUIFieldKey)>& OnKey);
@@ -161,16 +166,16 @@ public: // Functions
     static EUIFieldEvent RenameField(FStringView Id, FString& Value, bool bFocus);
 
     /** Draws a search field with an icon and a clear button. True in the frame the text changes */
-    static bool SearchBox(FStringView Id, FString& Text, FStringView Hint = "Search");
+    static bool SearchBox(FStringView Id, FString& Text, FStringView Hint = "Search", FUISite Site = FUISite::Here());
 
     /** Draws a number field: drag to change it, or double-click to type. True in the frame the value changes */
-    static bool DragFloat(FStringView Id, float& Value, const FUIDragFloat& Options = {});
+    static bool DragFloat(FStringView Id, float& Value, const FUIDragFloat& Options = {}, FUISite Site = FUISite::Here());
 
     /** Draws a whole-number field changed by dragging or typing, kept between Min and Max. True in the frame it changes */
-    static bool DragInt(FStringView Id, int32& Value, int32 Min = INT32_MIN, int32 Max = INT32_MAX);
+    static bool DragInt(FStringView Id, int32& Value, int32 Min = INT32_MIN, int32 Max = INT32_MAX, FUISite Site = FUISite::Here());
 
     /** Draws a color: a swatch that opens a picker, and the channels as numbers. True in the frame it changes */
-    static bool ColorField(FStringView Id, FColor& Value);
+    static bool ColorField(FStringView Id, FColor& Value, FUISite Site = FUISite::Here());
 
     /** Draws a color as a swatch, which opens a picker, and its "#RRGGBBAA" text, which can be typed. True in the frame it changes */
     static bool ColorHexField(FStringView Id, FColor& Value);
@@ -179,7 +184,7 @@ public: // Functions
     static bool CurveField(FStringView Id, struct FCurve& Value, float Width);
 
     /** Draws a slider from Min to Max with the value on it, Decimals digits after the point. True in the frame it changes */
-    static bool SliderFloat(FStringView Id, float& Value, float Min, float Max, int32 Decimals = 2);
+    static bool SliderFloat(FStringView Id, float& Value, float Min, float Max, int32 Decimals = 2, FUISite Site = FUISite::Here());
 
     /** Makes the next field Width pixels wide; a negative width leaves that many pixels free on the right */
     static void SetNextWidth(float Width);
@@ -202,7 +207,7 @@ public: // Functions
     static void EndGroup();
 
     /** Starts a region of its own, Size pixels big, that scrolls when its content is taller; 0 fills the room left on that axis. Call EndRegion in every case */
-    static void BeginRegion(FStringView Id, FVector2 Size, bool bBorder = false);
+    static void BeginRegion(FStringView Id, FVector2 Size, bool bBorder = false, FUISite Site = FUISite::Here());
 
     /** Ends the region */
     static void EndRegion();
@@ -259,25 +264,26 @@ public: // Functions
     [[nodiscard]] static float GetPanelMargin();
 
     /** Starts a floating panel with a title bar, which the user can move, close (when bOpen is given) and dock. Fill it when it returns true; call EndWindow in every case */
-    [[nodiscard]] static bool BeginWindow(FStringView Title, bool* bOpen = nullptr);
+    [[nodiscard]] static bool BeginWindow(FStringView Title, bool* bOpen = nullptr, FUISite Site = FUISite::Here());
 
     /** Ends BeginWindow */
     static void EndWindow();
 
     /** Fills the main window with a panel without a title bar, for applications whose whole window is UI. Call EndFullWindow after it */
-    static void BeginFullWindow(FStringView Id, EUISurface Surface = EUISurface::Base);
+    static void BeginFullWindow(FStringView Id, EUISurface Surface = EUISurface::Base, FUISite Site = FUISite::Here());
 
     /** Ends BeginFullWindow */
     static void EndFullWindow();
 
     /** Starts a window without a title bar at a fixed place, such as a console or a stats corner, drawn as Kind. Position and Size are in pixels; a width or height of 0 fits the content. Without bInteractive, the mouse passes through it. Call EndOverlay after it */
-    static void BeginOverlay(FStringView Id, FVector2 Position, FVector2 Size, EUIOverlay Kind, bool bInteractive);
+    static void BeginOverlay(FStringView Id, FVector2 Position, FVector2 Size, EUIOverlay Kind, bool bInteractive,
+        FUISite Site = FUISite::Here());
 
     /** Ends BeginOverlay */
     static void EndOverlay();
 
     /** Starts a region of Size pixels (0 fills the rest) on a surface, with padding and a border. Call EndPanel after it */
-    static void BeginPanel(FStringView Id, FVector2 Size, EUISurface Surface = EUISurface::Panel, bool bBorder = true);
+    static void BeginPanel(FStringView Id, FVector2 Size, EUISurface Surface = EUISurface::Panel, bool bBorder = true, FUISite Site = FUISite::Here());
 
     /** Ends BeginPanel */
     static void EndPanel();
@@ -288,7 +294,7 @@ public: // Functions
     // Tables, lists and properties
 
     /** Starts a table with striped rows. Height 0 fills the rest of the panel. When it returns true, fill it with TableRow and TableColumn, then call EndTable */
-    [[nodiscard]] static bool BeginTable(FStringView Id, TArrayView<const FUIColumn> Columns, float Height = 0.0f, bool bShowHeader = true);
+    [[nodiscard]] static bool BeginTable(FStringView Id, TArrayView<const FUIColumn> Columns, float Height = 0.0f, bool bShowHeader = true, FUISite Site = FUISite::Here());
 
     /** The height of a table that shows Rows rows of one line each without scrolling, in pixels */
     [[nodiscard]] static float GetTableHeight(int32 Rows, bool bShowHeader = true);
@@ -315,7 +321,7 @@ public: // Functions
     static void TableColumn();
 
     /** Makes the whole current row selectable, and stays in its first cell. True in the frame it is clicked */
-    [[nodiscard]] static bool SelectableRow(FStringView Id, bool bSelected, float Height = 0.0f);
+    [[nodiscard]] static bool SelectableRow(FStringView Id, bool bSelected, float Height = 0.0f, FUISite Site = FUISite::Here());
 
     /** Ends BeginTable */
     static void EndTable();
@@ -350,6 +356,18 @@ public: // Functions
     /** True in the frame the keys of Shortcut are pressed with exactly its modifiers. Shortcut is the names of the keys with spaces between, modifiers first, such as "Ctrl Shift N", "Del", "F2" or "Alt P". False while a text field has the keyboard, unless bWhileTyping */
     [[nodiscard]] static bool IsShortcutPressed(FStringView Shortcut, bool bWhileTyping = false);
 
+    /** Holds back the command whose keys are Shortcut for this frame and the next, such as Esc while a panel reads it itself; call it each frame */
+    static void HoldShortcut(FStringView Shortcut);
+
+    /** Holds back the commands of every shortcut for this frame and the next, such as while the viewport flies with W, A, S and D; call it each frame the keys belong to something else */
+    static void HoldShortcuts();
+
+    /** True when something held back the command whose keys are Shortcut, or every shortcut, in this frame or the last */
+    [[nodiscard]] static bool IsShortcutHeld(FStringView Shortcut);
+
+    /** The first command of Commands whose keys were pressed this frame, not held back, that can run; with Categories, only a command of one of them. Null when none */
+    [[nodiscard]] static const struct FCommandDesc* FindPressedCommand(const class MCommands& Commands, TArrayView<const FString> Categories = {});
+
     /** Gives the keyboard to the next widget, such as the search field of a dialog that just opened */
     static void FocusNext();
 
@@ -360,13 +378,13 @@ public: // Functions
     static void RevealLast();
 
     /** Starts a property grid: labels on the left, values on the right, striped rows. When it returns true, fill it with Property, then call EndProperties */
-    [[nodiscard]] static bool BeginProperties(FStringView Id);
+    [[nodiscard]] static bool BeginProperties(FStringView Id, FUISite Site = FUISite::Here());
 
     /** Starts a property row with Label. The next widget goes in the value column */
-    static void Property(FStringView Label);
+    static void Property(FStringView Label, FUISite Site = FUISite::Here());
 
     /** Starts a property row whose label has a dot before it: in the accent color, and the label brighter, when bChanged; the dot's room stays empty otherwise */
-    static void Property(FStringView Label, bool bChanged);
+    static void Property(FStringView Label, bool bChanged, FUISite Site = FUISite::Here());
 
     /** Ends BeginProperties */
     static void EndProperties();
@@ -398,7 +416,7 @@ public: // Functions
     // Menus
 
     /** Starts the menu bar at the top of the window. When it returns true, add menus, then call EndMainMenuBar */
-    [[nodiscard]] static bool BeginMainMenuBar();
+    [[nodiscard]] static bool BeginMainMenuBar(FUISite Site = FUISite::Here());
 
     /** Ends BeginMainMenuBar */
     static void EndMainMenuBar();
@@ -413,13 +431,13 @@ public: // Functions
     static void MenuBarBrand(FStringView Name);
 
     /** Starts a menu. When it returns true, add items, then call EndMenu */
-    [[nodiscard]] static bool BeginMenu(FStringView Label, bool bEnabled = true);
+    [[nodiscard]] static bool BeginMenu(FStringView Label, bool bEnabled = true, FUISite Site = FUISite::Here());
 
     /** Opens the popup menu Id, such as the menu of a ⋯ button. Draw it every frame with BeginPopupMenu */
     static void OpenPopupMenu(FStringView Id);
 
     /** Starts the popup menu Id while it is open. Add MenuItem calls, then call EndPopupMenu when it returns true */
-    [[nodiscard]] static bool BeginPopupMenu(FStringView Id);
+    [[nodiscard]] static bool BeginPopupMenu(FStringView Id, FUISite Site = FUISite::Here());
 
     /** Ends BeginPopupMenu */
     static void EndPopupMenu();
@@ -435,7 +453,7 @@ public: // Functions
      * in the frame it is chosen
      */
     [[nodiscard]] static bool MenuItem(FStringView Label, FStringView Shortcut = "", bool bChecked = false, bool bEnabled = true,
-        FStringView Badge = {});
+        FStringView Badge = {}, FUISite Site = FUISite::Here());
 
     /** Draws a menu item whose label has the color of Tone, such as Error for a destructive action. True in the frame it is chosen */
     [[nodiscard]] static bool ToneMenuItem(FStringView Label, FStringView Shortcut, EUITone Tone, bool bEnabled = true);
@@ -528,10 +546,32 @@ public: // Functions
     /** The look in use, for widgets that draw their own shapes; the default look while no UI runs, as in tests */
     [[nodiscard]] static const FUIStyle& GetStyle();
 
+    /** The widget recorder while the UI inspector records, or null; UI drawn without widgets, such as a game screen, records itself to it */
+#if ENGINE_BUILD_SHIPPING
+    [[nodiscard]] static constexpr class MUIWidgetRecorder* FindRecording()
+    {
+        return nullptr;
+    }
+#else
+    [[nodiscard]] static class MUIWidgetRecorder* FindRecording();
+#endif
+
 private: // Functions
     // The scopes turn widgets off and on, and switch fonts
     friend class SUIDisabledScope;
     friend class SUIFontScope;
+
+    /** Starts a container of Kind named Id with the screen box Min to Max for the UI inspector while it records; a box with no size grows to hold its widgets */
+    static void BeginRecordedContainer(FStringView Kind, FStringView Id, FStringView Tokens, FUISite Site, FVector2 Min, FVector2 Max);
+
+    /** Starts a container of Kind named Id with the box of the current window for the UI inspector while it records; a window that is no child window has no parent */
+    static void BeginRecordedWindow(FStringView Kind, FStringView Id, FStringView Tokens, FUISite Site);
+
+    /** Ends BeginRecordedContainer */
+    static void EndRecordedContainer();
+
+    /** Draws Text in Font and Color, kept on the middle of a line aligned to fields */
+    static void ColoredTextInFont(FStringView Text, EUIFont Font, FColor Color);
 
     /** Starts drawing text in Font */
     static void PushFont(EUIFont Font);

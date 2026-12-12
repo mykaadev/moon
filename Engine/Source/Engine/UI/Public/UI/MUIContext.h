@@ -8,6 +8,7 @@
 #include "UI/Data/FUIStyle.h"
 #include "UI/Library/FUIStyles.h"
 #include "UI/MUIPanelRegistry.h"
+#include "UI/MUIWidgetRecorder.h"
 #include "UI/UITypes.h"
 
 // The UI layer of one application: its style, its fonts, its panels and their layout, and
@@ -57,6 +58,12 @@ public: // Functions
 
     /** The panels that the UI draws, docked or floating */
     [[nodiscard]] const MUIPanelRegistry& GetPanels() const { return Panels; }
+
+    /** The recorder of the widgets drawn, which the UI inspector starts while it is open */
+    [[nodiscard]] MUIWidgetRecorder& GetRecorder() { return Recorder; }
+
+    /** The context of the current ImGui context, or null in a program that draws no UI */
+    [[nodiscard]] static MUIContext* Find();
 
     /** Shows or hides all panels at once, for example with a developer key; while the panels are kept
      *  shown, a call to hide them does nothing */
@@ -267,6 +274,12 @@ private: // Variables
     /** The fonts added from files, by path */
     TMap<FString, FUIFont> FileFonts;
 
+    /** The shortcuts whose commands something held back, with the frame that last held each */
+    TMap<FString, int32> HeldShortcuts;
+
+    /** The frame that last held back every shortcut; unset when none has */
+    TOptional<int32> ShortcutsHeldFrame;
+
     /** The application's settings, where the UI keeps its own; they outlive the context */
     class MSettings* Settings = nullptr;
 
@@ -311,6 +324,9 @@ private: // Variables
 
     /** The panels that the UI draws, which the registries own */
     MUIPanelRegistry& Panels;
+
+    /** The widgets drawn, while the UI inspector looks */
+    MUIWidgetRecorder Recorder;
 
     /** True while the panels are shown */
     bool bPanelsVisible = true;

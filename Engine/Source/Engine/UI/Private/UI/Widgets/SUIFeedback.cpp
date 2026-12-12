@@ -2,6 +2,7 @@
 
 #include "UI/Library/FUIImGui.h"
 #include "UI/MUIContext.h"
+#include "UI/MUIWidgetRecorder.h"
 #include "UI/Widgets/SUICanvas.h"
 #include "UI/Widgets/SUIDraw.h"
 #include "UI/Widgets/SUIScopes.h"
@@ -13,6 +14,11 @@ static constexpr float TaskBarMinWidth = 120.0f;
 
 void SUI::Tooltip(FStringView Text)
 {
+    // A widget without a label of its own, such as an icon button, takes the tooltip as its id
+    if (MUIWidgetRecorder* const Recorder = FindRecording())
+    {
+        Recorder->NameLastWidget(Text);
+    }
     if (ImGui::IsItemHovered(ImGuiHoveredFlags_ForTooltip | ImGuiHoveredFlags_AllowWhenDisabled))
     {
         ImGui::BeginTooltip();

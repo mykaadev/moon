@@ -265,6 +265,7 @@ In the `[Widget]` section, `Styles` is the id of the style file. `Height` is the
 - If a text does not appear, make sure that its style has a font.
 - If a text shows `{Score}`, your code did not add that binding.
 - If a file has an error, the screen keeps its last correct version. The log tells you what is wrong.
+- To find a widget on the screen, open the UI inspector (`ui.inspect`) and pick it. It shows the widget's anchor, text, style and flags, and **Open Code** opens its line in the `.widget` file. See [Tool UI](ToolUI.md).
 
 ## Source
 

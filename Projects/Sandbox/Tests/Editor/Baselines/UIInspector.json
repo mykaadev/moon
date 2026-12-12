@@ -1,0 +1,128 @@
+{
+  "error" : null,
+  "lines" : 
+  [
+    {
+      "line" : "scene.open --scene=Scenes/Lights/LocalLights",
+      "message" : "Opened the scene LocalLights (16 entities).",
+      "ok" : true
+    },
+    {
+      "line" : "ui.inspect",
+      "message" : "Opened the UI inspector. Widgets record from the next frame.",
+      "ok" : true
+    },
+    {
+      "line" : "script.wait --frames=3",
+      "message" : "Waiting for 3 frames.",
+      "ok" : true
+    },
+    {
+      "line" : "ui.inspect --at=1710,645 --file=Gravity.txt",
+      "message" : "DragFloat 'Physics2DSettings.Gravity.0' in Window 'Details' \u203a Properties 'Physics2DSettings'",
+      "ok" : true
+    },
+    {
+      "line" : "script.wait --frames=2",
+      "message" : "Waiting for 2 frames.",
+      "ok" : true
+    },
+    {
+      "line" : "capture.screenshot --file=UIInspector/Highlight.png --panel=window",
+      "message" : "Saving a picture to 'UIInspector/Highlight.png'. Saved a picture to 'UIInspector/Highlight.png'.",
+      "ok" : true
+    },
+    {
+      "line" : "ui.style --token=Accent --value=#FF66AA",
+      "message" : "Accent is #FF66AA until reset; the theme is unchanged.",
+      "ok" : true
+    },
+    {
+      "line" : "ui.style --token=FramePadding --value=10,5",
+      "message" : "FramePadding is 10, 5 until reset; the theme is unchanged.",
+      "ok" : true
+    },
+    {
+      "line" : "script.wait --frames=2",
+      "message" : "Waiting for 2 frames.",
+      "ok" : true
+    },
+    {
+      "line" : "capture.screenshot --file=UIInspector/Style.png --panel=window",
+      "message" : "Saving a picture to 'UIInspector/Style.png'. Saved a picture to 'UIInspector/Style.png'.",
+      "ok" : true
+    },
+    {
+      "line" : "ui.style --token=FramePadding",
+      "message" : "FramePadding is back to 6, 3.",
+      "ok" : true
+    },
+    {
+      "line" : "ui.style",
+      "message" : "Every style token is back to its value.",
+      "ok" : true
+    },
+    {
+      "line" : "ui.inspect --at=1570,140",
+      "message" : "Text 'Lamp Near' in Window 'Outliner' \u203a Table 'Entities'",
+      "ok" : true
+    },
+    {
+      "line" : "ui.inspect --at=1845,794",
+      "message" : "Button 'Import\u2026' in Window 'Content Browser'",
+      "ok" : true
+    },
+    {
+      "line" : "ui.inspect",
+      "message" : "Closed the UI inspector.",
+      "ok" : true
+    },
+    {
+      "line" : "ui.pick",
+      "message" : "Picking: click any widget, or press Esc.",
+      "ok" : true
+    },
+    {
+      "line" : "script.wait --frames=2",
+      "message" : "Waiting for 2 frames.",
+      "ok" : true
+    },
+    {
+      "line" : "capture.screenshot --file=UIInspector/Picking.png --panel=window",
+      "message" : "Saving a picture to 'UIInspector/Picking.png'. Saved a picture to 'UIInspector/Picking.png'.",
+      "ok" : true
+    },
+    {
+      "line" : "ui.pick",
+      "message" : "Stopped picking.",
+      "ok" : true
+    },
+    {
+      "line" : "ui.CodeEditor true {File}:{Line}",
+      "message" : "ui.CodeEditor = true {File}:{Line}",
+      "ok" : true
+    },
+    {
+      "line" : "ui.code",
+      "message" : "Opened Engine/Source/Programs/Editor/Private/ContentBrowserPanel/UI/SContentBrowserPanel.cpp:157 in true.",
+      "ok" : true
+    },
+    {
+      "line" : "ui.inspect --at=90,15",
+      "message" : "Menu 'File' in MenuBar 'Main Menu'",
+      "ok" : true
+    },
+    {
+      "line" : "ui.inspect",
+      "message" : "Closed the UI inspector.",
+      "ok" : true
+    }
+  ],
+  "ok" : true,
+  "pictures" : 
+  [
+    "UIInspector/Highlight.png",
+    "UIInspector/Style.png",
+    "UIInspector/Picking.png"
+  ]
+}

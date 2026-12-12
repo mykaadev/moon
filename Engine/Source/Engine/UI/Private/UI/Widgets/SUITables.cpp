@@ -1,10 +1,11 @@
 #include "UI/Widgets/SUI.h"
 
 #include "UI/Library/FUIImGui.h"
+#include "UI/Widgets/FUIRecordScope.h"
 
 #include <imgui_internal.h>
 
-bool SUI::BeginTable(FStringView Id, TArrayView<const FUIColumn> Columns, float Height, bool bShowHeader)
+bool SUI::BeginTable(FStringView Id, TArrayView<const FUIColumn> Columns, float Height, bool bShowHeader, FUISite Site)
 {
     const ImGuiTableFlags Flags = ImGuiTableFlags_RowBg | ImGuiTableFlags_ScrollY | ImGuiTableFlags_PadOuterX;
     const FString Name(Id);
@@ -13,6 +14,8 @@ bool SUI::BeginTable(FStringView Id, TArrayView<const FUIColumn> Columns, float 
     {
         return false;
     }
+    const ImRect Box = ImGui::GetCurrentTable()->OuterRect;
+    BeginRecordedContainer("Table", Id, "RowAlt, LineSoft, Section, CellPadding", Site, FUIImGui::FromVec2(Box.Min), FUIImGui::FromVec2(Box.Max));
     for (const FUIColumn& Column : Columns)
     {
         const FString Label(Column.Label);
@@ -175,8 +178,9 @@ bool SUI::Splitter(FStringView Id, float& Size, float Min, float Max, float Heig
     return ImGui::IsItemDeactivated();
 }
 
-bool SUI::SelectableRow(FStringView Id, bool bSelected, float Height)
+bool SUI::SelectableRow(FStringView Id, bool bSelected, float Height, FUISite Site)
 {
+    const FUIRecordScope Record("Row", Id, "RowAlt, Hover, Accent, CellPadding, RowHeight", Site);
     // The highlight covers the whole row, from its top padding, while the content after it stays in the middle
     const ImVec2 Start = ImGui::GetCursorPos();
     float RowHeight = Scaled(Height > 0.0f ? Height : GetStyle().Metrics.RowHeight) - ImGui::GetStyle().CellPadding.y * 2.0f;
@@ -218,6 +222,7 @@ bool SUI::SelectableRow(FStringView Id, bool bSelected, float Height)
 void SUI::EndTable()
 {
     ImGui::EndTable();
+    EndRecordedContainer();
 }
 
 bool SUI::WasDoubleClicked()
@@ -225,7 +230,7 @@ bool SUI::WasDoubleClicked()
     return ImGui::IsItemHovered() && ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left);
 }
 
-bool SUI::BeginProperties(FStringView Id)
+bool SUI::BeginProperties(FStringView Id, FUISite Site)
 {
     const FString Name(Id);
     const ImGuiTableFlags Flags = ImGuiTableFlags_RowBg | ImGuiTableFlags_PadOuterX;
@@ -233,13 +238,16 @@ bool SUI::BeginProperties(FStringView Id)
     {
         return false;
     }
+    const FVector2 Start = FUIImGui::FromVec2(ImGui::GetCursorScreenPos());
+    BeginRecordedContainer("Properties", Id, "RowAlt, LineSoft, CellPadding", Site, Start, Start);
     ImGui::TableSetupColumn("Label", ImGuiTableColumnFlags_WidthStretch, 0.42f);
     ImGui::TableSetupColumn("Value", ImGuiTableColumnFlags_WidthStretch, 0.58f);
     return true;
 }
 
-void SUI::Property(FStringView Label)
+void SUI::Property(FStringView Label, FUISite Site)
 {
+    const FUIRecordScope Record("Property", Label, "TextMuted, RowAlt, CellPadding", Site);
     TableRow();
     TableColumn();
     Text(Label, EUITone::Muted);
@@ -263,8 +271,9 @@ void SUI::MarkRowChanged()
     DrawList->PopClipRect();
 }
 
-void SUI::Property(FStringView Label, bool bChanged)
+void SUI::Property(FStringView Label, bool bChanged, FUISite Site)
 {
+    const FUIRecordScope Record("Property", Label, "TextMuted, RowAlt, CellPadding", Site);
     TableRow();
     TableColumn();
     if (bChanged)
@@ -297,4 +306,5 @@ bool SUI::WasRightClicked(bool bHovered)
 void SUI::EndProperties()
 {
     ImGui::EndTable();
+    EndRecordedContainer();
 }

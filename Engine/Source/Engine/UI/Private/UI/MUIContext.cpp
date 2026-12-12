@@ -69,6 +69,7 @@ void MUIContext::BeginFrame()
 {
     ImGui_ImplSDL3_NewFrame();
     ImGui::NewFrame();
+    Recorder.BeginFrame();
 }
 
 ImDrawData* MUIContext::EndFrame()
@@ -286,6 +287,11 @@ float MUIContext::GetFontSize(EUIFont Font) const
     case EUIFont::MonoSmall: return FUIFonts::MonoLineHeight(Style.Metrics.MonoSmallSize);
     }
     return FUIFonts::TextLineHeight(Style.Metrics.TextSize);
+}
+
+MUIContext* MUIContext::Find()
+{
+    return ImGui::GetCurrentContext() != nullptr ? static_cast<MUIContext*>(ImGui::GetIO().UserData) : nullptr;
 }
 
 MUIContext& MUIContext::Get()

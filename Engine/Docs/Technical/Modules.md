@@ -258,6 +258,20 @@ The editor and the command-line program link all editor modules. A game links no
 
 Put panels and commands that help developers while the game runs in `Private/Developer/` of a runtime module. Shipping builds do not compile these files.
 
+`F<Module>Developer::Register(MRegistries&)` in that folder registers them, and the module class always calls it. In Shipping it is an empty inline function, so the module class has no `#if`. A tool's state lives in an `M` tool class that its panel and its commands share, not in the module class:
+
+```cpp
+class FUIDeveloper final
+{
+public:
+#if ENGINE_BUILD_SHIPPING
+    static void Register(class MRegistries&) {}
+#else
+    static void Register(class MRegistries& Registries);
+#endif
+};
+```
+
 ## How it works
 
 1. The build finds each module in `Source` of the engine and of your project.

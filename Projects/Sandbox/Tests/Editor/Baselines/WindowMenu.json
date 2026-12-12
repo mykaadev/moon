@@ -53,6 +53,11 @@
       "ok" : true
     },
     {
+      "line" : "script.expect --menu=Window --item=UI Inspector --index=11",
+      "message" : "The item 'UI Inspector' in Window is there, as expected.",
+      "ok" : true
+    },
+    {
       "line" : "script.expect --menu=Window --item=Viewport --missing",
       "message" : "There is no item 'Viewport' in Window, as expected.",
       "ok" : true

@@ -151,7 +151,7 @@ void MUIContext::BuildPendingLayout(uint32 DockSpaceId)
 void MUIContext::DrawPanel(const FUIPanel& Panel)
 {
     const FUIPanelDesc& Desc = Panel.Desc;
-    ImGui::SetNextWindowSize(ImVec2(320.0f * GetScale(), 240.0f * GetScale()), ImGuiCond_FirstUseEver);
+    ImGui::SetNextWindowSize(ImVec2(Desc.DefaultSize.X * GetScale(), Desc.DefaultSize.Y * GetScale()), ImGuiCond_FirstUseEver);
     PlaceFloatingPanel(Desc);
     const bool bFocus = PanelsToFocus.Contains(Desc.Id);
     if (bFocus)
@@ -186,9 +186,21 @@ void MUIContext::DrawPanel(const FUIPanel& Panel)
     {
         // A copy: registering a panel while drawing may move the registry's list, and Desc with it
         const TFunction<void()> Draw = Desc.Draw;
+        const bool bRecording = Recorder.IsRecording();
+        if (bRecording)
+        {
+            const ImVec2 Position = ImGui::GetWindowPos();
+            const ImVec2 Size = ImGui::GetWindowSize();
+            Recorder.BeginContainer("Window", Desc.Title, "Panel, Line, WindowPadding", Desc.Site, FUIImGui::FromVec2(Position),
+                FVector2{Position.x + Size.x, Position.y + Size.y});
+        }
         ImGui::PushItemWidth(FUIImGui::FillWidth);
         Draw();
         ImGui::PopItemWidth();
+        if (bRecording)
+        {
+            Recorder.EndContainer();
+        }
     }
     ImGui::End();
 }

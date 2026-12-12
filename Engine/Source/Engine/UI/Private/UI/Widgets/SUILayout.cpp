@@ -121,15 +121,17 @@ void SUI::Unindent(float Width)
     }
 }
 
-void SUI::BeginRegion(FStringView Id, FVector2 Size, bool bBorder)
+void SUI::BeginRegion(FStringView Id, FVector2 Size, bool bBorder, FUISite Site)
 {
     ImGui::PushStyleColor(ImGuiCol_Border, FUIImGui::ToVec4(GetStyle().Colors.LineSoft));
     ImGui::PushID(FUIImGui::Begin(Id), FUIImGui::End(Id));
     ImGui::BeginChild("##Region", ImVec2(Size.X, Size.Y), bBorder ? ImGuiChildFlags_Borders : ImGuiChildFlags_None);
+    BeginRecordedWindow("Region", Id, "LineSoft", Site);
 }
 
 void SUI::EndRegion()
 {
+    EndRecordedContainer();
     ImGui::EndChild();
     ImGui::PopID();
     ImGui::PopStyleColor();

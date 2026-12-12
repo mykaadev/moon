@@ -48,6 +48,9 @@ struct FWidgetNode final
 
     /** The texture an image shows */
     FAssetId Image{};
+
+    /** The line of its [[Node]] table in its file; 0 when no file placed it */
+    int32 Line = 0;
 };
 
 // A screen of game UI: its widgets, parents before their children, and the styles they use
@@ -61,4 +64,7 @@ struct FWidgetTree final
 
     /** The screen's height in its own units; the screen is scaled to fill the picture's height */
     float Height = 720.0f;
+
+    /** The line of its [Widget] table in its file; 0 when it has none */
+    int32 Line = 0;
 };

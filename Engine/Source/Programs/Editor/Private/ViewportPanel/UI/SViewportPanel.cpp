@@ -205,7 +205,7 @@ bool SViewportPanel::HandlePaneInput(const SUICanvas& Canvas, bool bOverNavigati
     // While a button holds the picture, or the mouse is held, its keys fly, play or do nothing rather than run commands
     if ((bDragging && !bViewingGame) || Editor.GetApplication().Get<MInput>().IsMouseCaptured())
     {
-        Editor.HoldShortcuts();
+        SUI::HoldShortcuts();
     }
     const bool bOpenMenu = FViewport::HandleInput(Data, Editor, Input, bOverNavigation);
 

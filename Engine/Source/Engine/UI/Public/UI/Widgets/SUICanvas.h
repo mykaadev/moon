@@ -39,6 +39,9 @@ public: // Functions
     /** The top-left corner on the screen, in points */
     [[nodiscard]] FVector2 GetOrigin() const { return Origin; }
 
+    /** True when it draws behind every panel */
+    [[nodiscard]] bool IsBehindPanels() const { return bBehindPanels; }
+
     /** True while the mouse is over the canvas and not over a panel in front of it */
     [[nodiscard]] bool IsHovered() const { return bHovered; }
 

@@ -11,6 +11,7 @@ script.expect --menu=Window --item=Stats --index=7
 script.expect --menu=Window --item=Insights --index=8
 script.expect --menu=Window --item=Console Variables --index=9
 script.expect --menu=Window --item=Input Monitor --index=10
+script.expect --menu=Window --item=UI Inspector --index=11
 script.expect --menu=Window --item=Viewport --missing
 script.expect --menu=Window --item=Scenes --missing
 script.expect --menu=Window --item=History --missing

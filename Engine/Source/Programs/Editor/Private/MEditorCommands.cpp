@@ -748,54 +748,33 @@ void MEditor::RegisterShortcutSettings()
     }
 }
 
-void MEditor::HoldShortcuts()
-{
-    ShortcutsHeldFrame = Application->GetFrameCount();
-}
-
-void MEditor::HoldShortcut(FStringView Shortcut)
-{
-    HeldShortcut = FString(Shortcut);
-    ShortcutHeldFrame = Application->GetFrameCount();
-}
-
 void MEditor::RunShortcuts()
 {
-    // While something held the keys this frame or the last, they run nothing
-    if (ShortcutsHeldFrame.IsSet() && Application->GetFrameCount() <= ShortcutsHeldFrame.GetValue() + 1)
+    // While the game has the keyboard, only the play controls listen, so Esc still stops it, and the capture ones, so a
+    // picture of the game can be taken
+    const bool bGameHasKeys = IsPlaying() && !SUI::WantsKeyboard();
+    const TArray<FString> Categories = bGameHasKeys ? TArray<FString>{"Play", "Capture"} : TArray<FString>();
+    const FCommandDesc* const Command = SUI::FindPressedCommand(*Commands, Categories);
+    if (Command == nullptr)
     {
         return;
     }
 
-    // While the game has the keyboard, only the play controls listen, so Esc still stops it, and the capture ones, so a
-    // picture of the game can be taken
-    const bool bGameHasKeys = IsPlaying() && !SUI::WantsKeyboard();
-    const bool bOneHeld = ShortcutHeldFrame.IsSet() && Application->GetFrameCount() <= ShortcutHeldFrame.GetValue() + 1;
-    for (const FCommandDesc& Command : Commands->GetCommands())
+    // Saving, opening and starting a scene go through their dialogs, which ask for what they need
+    if (Command->Id == "file.saveAll")
     {
-        if (Command.Shortcut.IsEmpty() || (bGameHasKeys && Command.Category != "Play" && Command.Category != "Capture") || (bOneHeld && Command.Shortcut == HeldShortcut)
-            || !SUI::IsShortcutPressed(Command.Shortcut) || !Commands->CanRun(Command.Id))
-        {
-            continue;
-        }
-
-        // Saving, opening and starting a scene go through their dialogs, which ask for what they need
-        if (Command.Id == "file.saveAll")
-        {
-            FSceneDialogs::SaveAll(*this);
-        }
-        else if (Command.Id == "scene.open")
-        {
-            FSceneDialogs::ShowOpen(*this);
-        }
-        else if (Command.Id == "scene.new")
-        {
-            FSceneDialogs::New(*this);
-        }
-        else
-        {
-            RunCommand(Command.Id);
-        }
-        return;
+        FSceneDialogs::SaveAll(*this);
+    }
+    else if (Command->Id == "scene.open")
+    {
+        FSceneDialogs::ShowOpen(*this);
+    }
+    else if (Command->Id == "scene.new")
+    {
+        FSceneDialogs::New(*this);
+    }
+    else
+    {
+        RunCommand(Command->Id);
     }
 }

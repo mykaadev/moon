@@ -342,11 +342,11 @@ void SAssetViewerPanel::HandleMouse(const SUICanvas& Canvas)
     Input.bAlt = true;
     if (Input.bDraggingLeft || Input.bDraggingRight || Input.bDraggingMiddle)
     {
-        Editor.HoldShortcuts();
+        SUI::HoldShortcuts();
     }
     if (Canvas.IsHovered())
     {
-        Editor.HoldShortcut("F");
+        SUI::HoldShortcut("F");
     }
     FAssetViewer::HandleInput(Data, Editor, Input, Canvas.IsHovered() && SUI::IsShortcutPressed("F"));
     FViewportNavigation::HoldMouse(Data.View, Editor, Input);
