@@ -1,0 +1,26 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include "Reflection/PropertyMarkers.h"
+
+// How the application steps time, such as p.TimeScale. The application reads them each frame
+struct FTimeSettings final
+{
+    /** The area of these settings */
+    static constexpr FStringView Prefix = "p";
+
+    /** The full name of TimeScale's setting, for the console */
+    static constexpr FStringView TimeScaleName = "p.TimeScale";
+
+    /** Fixed simulation steps per second */
+    MPROPERTY(Setting, ReadAtStart, Tooltip("Fixed simulation steps per second"))
+    float FixedStepRate = 60.0f;
+
+    /** The most fixed steps in one frame; simulation time beyond them is dropped */
+    MPROPERTY(Setting, Tooltip("The most fixed steps in one frame, to catch up after a slow frame"))
+    int32 MaxStepsPerFrame = 5;
+
+    /** Game time for each second of real time */
+    MPROPERTY(Setting, Cheat, Tooltip("Game time for each second of real time: 0.5 is half speed, 0 pauses"))
+    float TimeScale = 1.0f;
+};

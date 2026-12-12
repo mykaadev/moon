@@ -19,12 +19,6 @@ struct FApplicationDesc final
     /** Requested window height, in screen points */
     int32 WindowHeight = 720;
 
-    /** Fixed simulation steps per second. The default of the setting p.FixedStepRate */
-    float FixedUpdateRate = 60.0f;
-
-    /** The most fixed steps in one frame; simulation time beyond this is dropped instead of piling up. The default of the setting p.MaxStepsPerFrame */
-    int32 MaxFixedStepsPerFrame = 5;
-
     /** The folder with the project's settings files, Project.toml and Platforms/<Platform>.toml. Empty for an application without a project */
     FString ConfigDirectory;
 

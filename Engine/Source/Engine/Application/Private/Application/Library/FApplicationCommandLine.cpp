@@ -1,6 +1,7 @@
 #include "Application/Library/FApplicationCommandLine.h"
 
 #include "Application/Data/FApplicationDesc.h"
+#include "Application/Data/FLogSettings.h"
 #include "Application/MApplication.h"
 #include "Assets/MAssetRegistry.h"
 #include "DeveloperTools/Library/FScriptedClicks.h"
@@ -56,6 +57,10 @@ TResult<void> FApplicationCommandLine::Apply(FApplicationDesc& Desc, const MComm
     ENGINE_RETURN_IF_ERROR(ApplyBenchmark(Desc, CommandLine));
     Desc.bOffscreen = CommandLine.HasFlag("Offscreen");
     Desc.bValidation = Desc.bValidation || CommandLine.HasFlag("Validation");
+    if (CommandLine.HasFlag("Verbose"))
+    {
+        Desc.CommandLine.AddArguments(FString::Format("-{}=Verbose", FLogSettings::LevelName));
+    }
 
     // After -Golden, which also picks the last frame
     if (const TOptional<FString> Clicks = CommandLine.GetValue("Click"))

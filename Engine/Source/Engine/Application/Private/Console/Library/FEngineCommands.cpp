@@ -171,6 +171,6 @@ void FEngineCommands::Exposure(MApplication& Application, MConsole& Console, TAr
 void FEngineCommands::Slomo(MApplication& Application, MConsole& Console, TArrayView<const FString> Arguments)
 {
     const FString Scale = Arguments.IsEmpty() ? FString("1") : Arguments[0];
-    const TResult<void> Set = Application.Get<MSettings>().SetValue("p.TimeScale", Scale, ESettingLayer::Console);
+    const TResult<void> Set = Application.Get<MSettings>().SetValue(FTimeSettings::TimeScaleName, Scale, ESettingLayer::Console);
     Console.PrintResult(Set, FString::Format("p.TimeScale = {}", Application.GetTimeScale()));
 }

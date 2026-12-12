@@ -161,7 +161,7 @@ void MSandboxGame::StartScene(MApplication& Application)
     if (Benchmark && Scenes.IsValidIndex(CurrentScene))
     {
         // A run that reads the models' sources is reported apart from the one that reads their cooked files
-        Benchmark->AddNote("Scene", MSceneBenchmarkRun::GetReportName(Scenes[CurrentScene], !Application.Get<MSettings>().Get<FAssetSettings>().ReadCooked));
+        Benchmark->AddNote("Scene", MSceneBenchmarkRun::GetReportName(Scenes[CurrentScene], !Application.Get<MSettings>().Get<FAssetSettings>().bReadCooked));
     }
 
     // A camera path flies only while a benchmark measures; otherwise the camera stays for the player

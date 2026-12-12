@@ -291,7 +291,7 @@ float MEditor::GetTimeScale() const
 void MEditor::SetTimeScale(float Scale)
 {
     if (const TResult<void> Set =
-            Application->Get<MSettings>().SetValue("p.TimeScale", FString::Format("{}", Scale), ESettingLayer::Console);
+            Application->Get<MSettings>().SetValue(FTimeSettings::TimeScaleName, FString::Format("{}", Scale), ESettingLayer::Console);
         Set.IsError())
     {
         FLog::Warning(LogEditor, "{}", Set.GetError().Message);

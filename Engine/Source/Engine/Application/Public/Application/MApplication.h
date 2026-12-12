@@ -2,7 +2,7 @@
 
 #include "Application/ApplicationTypes.h"
 #include "Application/Data/FApplicationDesc.h"
-#include "Application/Data/FEngineSettings.h"
+#include "Application/Data/FTimeSettings.h"
 #include "Application/MFrameClock.h"
 #include "Application/MLoadWait.h"
 #include "Assets/FAssetId.h"
@@ -184,10 +184,10 @@ public: // Functions
     [[nodiscard]] float GetFrameRate() const { return Clock.GetFrameRate(); }
 
     /** The most fixed steps the application takes in one frame, to catch up after a slow one */
-    [[nodiscard]] int32 GetMaxFixedStepsPerFrame() const { return EngineSettings.MaxSteps.Get(); }
+    [[nodiscard]] int32 GetMaxFixedStepsPerFrame() const { return Settings.Get<FTimeSettings>().MaxStepsPerFrame; }
 
     /** Seconds that each fixed step advances */
-    [[nodiscard]] float GetFixedDeltaTime() const { return 1.0f / EngineSettings.FixedStepRate.Get(); }
+    [[nodiscard]] float GetFixedDeltaTime() const { return 1.0f / Settings.Get<FTimeSettings>().FixedStepRate; }
 
     /**
      * How far the current frame lies between the last fixed step and the next one, from 0
@@ -198,7 +198,7 @@ public: // Functions
     [[nodiscard]] float GetFixedStepAlpha() const { return Clock.GetFixedStepRemainder() / GetFixedDeltaTime(); }
 
     /** Game time for each second of real time: the setting p.TimeScale */
-    [[nodiscard]] float GetTimeScale() const { return EngineSettings.TimeScale.Get(); }
+    [[nodiscard]] float GetTimeScale() const { return Settings.Get<FTimeSettings>().TimeScale; }
 
     /** Asks the game to start its player at Location, as an editor's Play from Here does; nothing for the game's own start */
     void SetPlayStart(TOptional<FVector> Location) { PlayStart = Location; }
@@ -261,9 +261,6 @@ private: // Variables
 
     /** The engine's settings and the game's, kept with the registries */
     MSettings& Settings = Registries.Get<MSettings>();
-
-    /** The engine's own settings, such as p.TimeScale */
-    FEngineSettings EngineSettings;
 
     /** The worker threads for loading, decoding and physics; it outlives the worlds */
     TUniquePtr<class MJobSystem> Jobs;

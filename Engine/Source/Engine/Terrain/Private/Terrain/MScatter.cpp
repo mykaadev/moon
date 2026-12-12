@@ -7,6 +7,7 @@
 #include "Profiling/MTraceScope.h"
 #include "Settings/MSettings.h"
 #include "Terrain/Components/TerrainComponents.h"
+#include "Terrain/Data/FScatterSettings.h"
 #include "Terrain/Library/FAreas.h"
 #include "Terrain/Library/FScatterRules.h"
 #include "Terrain/Library/FTerrainChunks.h"
@@ -14,9 +15,6 @@
 #include "World/MWorld.h"
 
 static constexpr FLogCategory LogScatter{"Scatter"};
-
-/** The setting that multiplies every scatter's density */
-static constexpr FStringView DensityName = "scatter.Density";
 
 void MScatter::RegisterComponents(MComponentRegistry& Types)
 {
@@ -32,21 +30,11 @@ void MScatter::RegisterSubsystem(MComponentRegistry& Types)
     });
 }
 
-void MScatter::RegisterSettings(MSettings& Settings)
-{
-    const FSettingDesc Desc{
-        .Name = FString(DensityName),
-        .Description = "Multiplies every scatter's density, such as 5 for five times as many rocks",
-        .Section = "Scatter",
-    };
-    static_cast<void>(Settings.Register<float>(Desc, 1.0f));
-}
-
 void MScatter::Initialize(MSession& Session)
 {
     if (const MSettings* const Settings = Session.Find<MSettings>())
     {
-        Density = Settings->Find<float>(DensityName);
+        ScatterSettings = &Settings->Get<FScatterSettings>();
     }
 }
 
@@ -153,7 +141,7 @@ bool MScatter::Place(MWorld& World, FPlaced& Placed, int32& OutTouched)
         .Clear = FAreas::GatherClear(Terrain),
         .Size = Ground.Size,
         .HeightRange = Ground.HeightRange,
-        .Scale = Density.IsValid() ? FMath::Max(Density.Get(), 0.0f) : 1.0f,
+        .Scale = ScatterSettings != nullptr ? FMath::Max(ScatterSettings->Density, 0.0f) : 1.0f,
         .Ground = Heights.Get()};
     if (Placed.Inputs.IsSet() && *Placed.Inputs == Inputs)
     {

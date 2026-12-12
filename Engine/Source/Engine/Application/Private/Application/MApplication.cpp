@@ -1,5 +1,6 @@
 #include "Application/MApplication.h"
 
+#include "Application/Data/FLogSettings.h"
 #include "Application/Library/FApplicationCommandLine.h"
 #include "Application/Library/FApplicationSettings.h"
 #include "Assets/FAssetSettings.h"
@@ -44,13 +45,12 @@ extern "C" const char* __lsan_default_options()
 TResult<TUniquePtr<MApplication>> MApplication::Create(const FApplicationDesc& Desc)
 {
     // From here on, an early return is safe: the destructor releases what exists
-    ENGINE_CHECKF(Desc.FixedUpdateRate > 0.0f, "FixedUpdateRate must be positive.");
     TUniquePtr<MApplication> Application(new MApplication(Desc));
-    if (Application->EngineSettings.FixedStepRate.Get() <= 0.0f)
-    {
-        return MakeError("p.FixedStepRate must be above 0, not {}.", Application->EngineSettings.FixedStepRate.Get());
-    }
     Application->StartModules();
+    if (const float Rate = Application->Settings.Get<FTimeSettings>().FixedStepRate; Rate <= 0.0f)
+    {
+        return MakeError("p.FixedStepRate must be above 0, not {}.", Rate);
+    }
     ENGINE_RETURN_IF_ERROR(Application->StartPlatform());
     ENGINE_RETURN_IF_ERROR(Application->StartProject());
     ENGINE_RETURN_IF_ERROR(Application->StartUI());
@@ -63,7 +63,6 @@ MApplication::MApplication(const FApplicationDesc& InDesc)
 {
     // The files come first, so each setting gets its value when it registers
     FApplicationSettings::LoadFiles(Settings, Desc);
-    FApplicationSettings::Register(Settings, Desc, EngineSettings);
     FEngineCommands::Register(*this);
 }
 
@@ -128,6 +127,16 @@ void MApplication::StartModules()
 {
     Modules = MModule::CreateLinked();
     MModule::RegisterAll(Modules, Registries);
+
+    // The log writes what log.Level asks from the start, and again after each change
+    FLog::SetMinimumLevel(Settings.Get<FLogSettings>().Level);
+    Settings.AddOnStructChanged(this, [this](const FStructInfo& Struct)
+    {
+        if (&Struct == &FReflection::GetStruct<FLogSettings>())
+        {
+            FLog::SetMinimumLevel(Settings.Get<FLogSettings>().Level);
+        }
+    });
 }
 
 void MApplication::StartSession()
@@ -191,6 +200,7 @@ MApplication::~MApplication()
     AssetLoader.Reset();
     Renderer.Reset();
     Window.Reset();
+    Settings.RemoveOnStructChanged(this);
 }
 
 void MApplication::ResetWorld()

@@ -48,7 +48,7 @@ int32 MApplication::Run(MApplicationClient& Client)
 void MApplication::StartRun(MApplicationClient& Client)
 {
     // The game reads the benchmark in OnStart
-    Benchmark = MBenchmark::Create(Desc.BenchmarkSeconds, EngineSettings.FixedStepRate.Get());
+    Benchmark = MBenchmark::Create(Desc.BenchmarkSeconds, Settings.Get<FTimeSettings>().FixedStepRate);
     FrameCapture = MakeUnique<MFrameCapture>(*this, Desc);
 
     // The wait counts from now, before the scene opens, so loads made while it opens count too
@@ -109,7 +109,7 @@ void MApplication::RunFrame(MApplicationClient& Client)
     // so work that follows game time or fixed steps starts every run from the same state
     const bool bWaiting = LoadWait.IsSet() && !LoadWait->IsOver();
     const bool bGameClockStill = LoadWait.IsSet() && LoadWait->IsHolding();
-    const float GameDeltaTime = bGameClockStill ? 0.0f : DeltaTime * FMath::Clamp(EngineSettings.TimeScale.Get(), 0.0f, 10.0f);
+    const float GameDeltaTime = bGameClockStill ? 0.0f : DeltaTime * FMath::Clamp(GetTimeScale(), 0.0f, 10.0f);
     Renderer->NewUIFrame();
     UIContext->BeginFrame();
     StartBenchmarkPhase(EBenchmarkPhase::FixedSteps);
@@ -139,7 +139,7 @@ void MApplication::RunFrame(MApplicationClient& Client)
 void MApplication::RunFixedSteps(MApplicationClient& Client, float DeltaTime)
 {
     const float FixedDeltaTime = GetFixedDeltaTime();
-    const int32 Steps = Clock.TakeFixedSteps(DeltaTime, FixedDeltaTime, FMath::Max(EngineSettings.MaxSteps.Get(), 1));
+    const int32 Steps = Clock.TakeFixedSteps(DeltaTime, FixedDeltaTime, FMath::Max(GetMaxFixedStepsPerFrame(), 1));
     for (int32 Step = 0; Step < Steps; ++Step)
     {
         ENGINE_TRACE_SCOPE("FixedUpdate");

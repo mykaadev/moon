@@ -1,7 +1,6 @@
 #include "Application/Library/FApplicationSettings.h"
 
 #include "Application/Data/FApplicationDesc.h"
-#include "Application/Data/FEngineSettings.h"
 #include "Assets/MAssetRegistry.h"
 #include "Components/MComponentRegistry.h"
 #include "FileSystem/Library/FFileSystem.h"
@@ -39,26 +38,6 @@ void FApplicationSettings::LoadFiles(MSettings& Settings, const FApplicationDesc
     }
 #endif
     Settings.LoadCommandLine(Desc.CommandLine);
-}
-
-void FApplicationSettings::Register(MSettings& Settings, const FApplicationDesc& Desc, FEngineSettings& Out)
-{
-    Out.FixedStepRate = Settings.Register<float>({.Name = "p.FixedStepRate", .Description = "Fixed simulation steps per second", .Section = "Physics", .bReadOnly = true}, Desc.FixedUpdateRate);
-    Out.MaxSteps = Settings.Register<int32>({.Name = "p.MaxStepsPerFrame", .Description = "The most fixed steps in one frame, to catch up after a slow frame", .Section = "Physics"}, Desc.MaxFixedStepsPerFrame);
-    Out.TimeScale = Settings.Register<float>({.Name = "p.TimeScale", .Description = "Game time for each second of real time: 0.5 is half speed, 0 pauses", .Section = "Physics", .bCheat = true}, 1.0f);
-    const TFunction<void()> OnLogLevelChanged = [&Out]()
-    {
-        ApplyLogLevel(Out.LogLevel.Get());
-    };
-    const FEnumInfo& LogLevels = FReflection::GetEnum<ELogLevel>();
-    const FString DefaultLogLevel = LogLevels.Names[LogLevels.Find(static_cast<int64>(FLog::GetMinimumLevel()))];
-    Out.LogLevel = Settings.Register<FString>({.Name = "log.Level", .Description = "The least important log messages that are written", .Section = "Logging", .Options = LogLevels.Names, .OnChanged = OnLogLevelChanged}, DefaultLogLevel);
-
-    // A setting's first value does not run OnChanged, so the log level is applied here
-    if (Settings.FindSetting("log.Level")->Source != ESettingLayer::Default)
-    {
-        ApplyLogLevel(Out.LogLevel.Get());
-    }
 }
 
 void FApplicationSettings::LoadLayouts(const FApplicationDesc& Desc, MUIContext& UI)
@@ -165,13 +144,4 @@ TResult<void> FApplicationSettings::WriteGameSettings(const MAssetRegistry& Regi
     const TResult<FString> File = Registry.FindSourcePath(GameSettings, EAssetType::Data);
     ENGINE_RETURN_IF_ERROR(File);
     return FFileSystem::WriteTextFile(File.GetValue(), FPropertyText::WriteDocument(Struct, Values, MComponentRegistry::GetKey(Struct)));
-}
-
-void FApplicationSettings::ApplyLogLevel(FStringView Name)
-{
-    const FEnumInfo& LogLevels = FReflection::GetEnum<ELogLevel>();
-    if (const int32 Index = LogLevels.FindName(Name); Index != IndexNone)
-    {
-        FLog::SetMinimumLevel(static_cast<ELogLevel>(LogLevels.Values[Index]));
-    }
 }
