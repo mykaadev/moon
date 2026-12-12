@@ -1,7 +1,5 @@
 #include "ProjectBuild/MProjectBuildTask.h"
 
-#include "AssetImport/Library/FAssetImporter.h"
-#include "Assets/MAssetKinds.h"
 #include "FileSystem/Library/FFileSystem.h"
 #include "FileSystem/Library/FPath.h"
 #include "Platform/Library/FPlatformPaths.h"
@@ -25,7 +23,13 @@ TArray<FString> MProjectBuildTask::GetBuildArguments(FStringView EngineDirectory
     return Arguments;
 }
 
-TResult<TUniquePtr<MProjectBuildTask>> MProjectBuildTask::Create(FStringView EngineDirectory, FStringView ProjectFile, FStringView Configuration, EBuildTarget Target, const MAssetKinds& Kinds, bool bOnlyTheGame)
+TArray<FString> MProjectBuildTask::GetImportArguments(FStringView ProjectDirectory, FStringView ProjectName, FStringView Configuration)
+{
+    const FString ExecutableName = FPlatformPaths::GetExecutableFileName(FString::Format("{}CLI", ProjectName));
+    return {FPath::Combine(ProjectDirectory, FString::Format("Binaries/{}/{}", Configuration, ExecutableName))};
+}
+
+TResult<TUniquePtr<MProjectBuildTask>> MProjectBuildTask::Create(FStringView EngineDirectory, FStringView ProjectFile, FStringView Configuration, EBuildTarget Target, bool bOnlyTheGame)
 {
     const TResult<FProjectDescriptor> Descriptor = FProjects::LoadDescriptor(ProjectFile);
     ENGINE_RETURN_IF_ERROR(Descriptor);
@@ -36,10 +40,6 @@ TResult<TUniquePtr<MProjectBuildTask>> MProjectBuildTask::Create(FStringView Eng
     Task->Configuration = FString(Configuration);
     Task->Target = Target;
 
-    // New content files get their .meta files before the game sees the content folder
-    const TResult<int32> Imported = FAssetImporter::ImportNewFiles(FPath::Combine(Task->ProjectDirectory, "Content"), Kinds);
-    ENGINE_RETURN_IF_ERROR(Imported);
-
     FProcessDesc Build;
     Build.Arguments = GetBuildArguments(EngineDirectory, Task->ProjectDirectory, Task->Configuration, bOnlyTheGame ? FStringView(Task->ProjectName) : FStringView());
     Build.WorkingDirectory = FString(EngineDirectory);
@@ -48,10 +48,6 @@ TResult<TUniquePtr<MProjectBuildTask>> MProjectBuildTask::Create(FStringView Eng
     ENGINE_RETURN_IF_ERROR(Process);
     Task->BuildProcess = Process.StealValue();
     Task->Status = FString::Format("Building {} ({})...", Task->ProjectName, Task->Configuration);
-    if (Imported.GetValue() > 0)
-    {
-        Task->AppendLog(FString::Format("Imported {} new content file(s).\n", Imported.GetValue()));
-    }
     Task->AppendLog(FString::Format("> {}\n", FString::Join(Build.Arguments, " ")));
     FLog::Info(LogProjectBuild, "{}", Task->Status);
     return Task;
@@ -65,6 +61,24 @@ void MProjectBuildTask::Update()
 {
     if (State != EBuildState::Building)
     {
+        return;
+    }
+
+    if (ImportProcess)
+    {
+        AppendLog(ImportProcess->ReadOutput());
+        const TOptional<int32> ImportExitCode = ImportProcess->GetExitCode();
+        if (!ImportExitCode.IsSet())
+        {
+            return;
+        }
+        AppendLog(ImportProcess->ReadOutput());
+        if (ImportExitCode.GetValue() != 0)
+        {
+            AppendLog(FString::Format("The import of new content files ended with exit code {}.\n", ImportExitCode.GetValue()));
+        }
+        ImportProcess.Reset();
+        LaunchTarget();
         return;
     }
 
@@ -85,8 +99,13 @@ void MProjectBuildTask::Update()
     {
         Finish(EBuildState::Succeeded, FString::Format("Built {} ({}).", ProjectName, Configuration));
     }
+    else if (Target == EBuildTarget::Game)
+    {
+        StartImport();
+    }
     else
     {
+        // The editor imports the new content files itself when it opens the project
         LaunchTarget();
     }
 }
@@ -174,7 +193,36 @@ void MProjectBuildTask::Cancel()
         return;
     }
     BuildProcess->Kill();
+    if (ImportProcess)
+    {
+        ImportProcess->Kill();
+    }
     Finish(EBuildState::Canceled, FString::Format("Canceled the build of {}.", ProjectName));
+}
+
+void MProjectBuildTask::StartImport()
+{
+    // The game never imports: new content files get their .meta files before it sees the content folder
+    FProcessDesc Import;
+    Import.Arguments = GetImportArguments(ProjectDirectory, ProjectName, Configuration);
+    Import.WorkingDirectory = ProjectDirectory;
+    if (!FFileSystem::IsFile(Import.Arguments[0]))
+    {
+        AppendLog(FString::Format("There is no '{}', so new content files get no .meta files.\n", Import.Arguments[0]));
+        LaunchTarget();
+        return;
+    }
+
+    TResult<TUniquePtr<MProcess>> Process = MProcess::Create(Import);
+    if (Process.IsError())
+    {
+        AppendLog(FString::Format("New content files get no .meta files: {}\n", Process.GetError().Message));
+        LaunchTarget();
+        return;
+    }
+    ImportProcess = Process.StealValue();
+    Status = FString::Format("Importing new content files of {}...", ProjectName);
+    AppendLog(FString::Format("> {}\n", FString::Join(Import.Arguments, " ")));
 }
 
 void MProjectBuildTask::LaunchTarget()

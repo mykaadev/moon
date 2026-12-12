@@ -53,3 +53,10 @@ TEST_CASE("Trimming the build output keeps the next lines whole")
     MProjectBuildTask::TrimLog(Log, Taken, 100);
     CHECK(Log == "two\nthree\n");
 }
+
+TEST_CASE("The import after a build runs the project's command-line tool with no command")
+{
+    const TArray<FString> Arguments = MProjectBuildTask::GetImportArguments("/Projects/Space", "Space", "Development");
+    REQUIRE(Arguments.Num() == 1);
+    CHECK(Arguments[0].StartsWith("/Projects/Space/Binaries/Development/SpaceCLI"));
+}

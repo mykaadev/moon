@@ -93,6 +93,8 @@ Registries.Get<MAssetKinds>().Register({
 
 The extensions tell the import which files are assets of the type. The icon, hue, tone and summary are how the **Content Browser** and the **Asset Viewer** show it. Two types cannot have the same name or extension, and each `AssetType` marker of a registered component must name a registered type. The engine checks this at startup.
 
+New files get their `.meta` files from the programs that link the project's modules: the editor, and `<Project>CLI` when it starts. The game never imports, so a build that starts the game first runs `<Project>CLI` with no command.
+
 ## Common tasks
 
 ### Import a file from the editor

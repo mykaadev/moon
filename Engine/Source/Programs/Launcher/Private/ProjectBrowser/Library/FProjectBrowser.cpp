@@ -13,11 +13,10 @@
 
 static constexpr FLogCategory LogLauncher{"Launcher"};
 
-void FProjectBrowser::Start(FProjectBrowserData& Data, FStringView EngineDirectory, FStringView SettingsPath, const MAssetKinds& AssetKinds)
+void FProjectBrowser::Start(FProjectBrowserData& Data, FStringView EngineDirectory, FStringView SettingsPath)
 {
     Data.EngineDirectory = FString(EngineDirectory);
     Data.SettingsPath = FString(SettingsPath);
-    Data.AssetKinds = &AssetKinds;
     if (!Data.SettingsPath.IsEmpty())
     {
         Data.Settings = FLauncherSettingsFile::Load(Data.SettingsPath);
@@ -152,7 +151,7 @@ void FProjectBrowser::OpenProject(FProjectBrowserData& Data, FStringView Project
     // Shipping builds are for players and have no editor, so the editor opens from a Development build
     const bool bEditor = Target == EBuildTarget::Editor;
     const FString Configuration = bEditor && Data.Settings.BuildConfiguration == "Shipping" ? FString("Development") : Data.Settings.BuildConfiguration;
-    TResult<TUniquePtr<MProjectBuildTask>> Task = MProjectBuildTask::Create(Data.EngineDirectory, ProjectFile, Configuration, Target, *Data.AssetKinds);
+    TResult<TUniquePtr<MProjectBuildTask>> Task = MProjectBuildTask::Create(Data.EngineDirectory, ProjectFile, Configuration, Target);
     if (Task.IsError())
     {
         ShowError(Data, Task.GetError().Message);

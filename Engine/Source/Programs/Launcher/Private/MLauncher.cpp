@@ -1,7 +1,6 @@
 #include "MLauncher.h"
 
 #include "Application/MApplication.h"
-#include "Assets/MAssetKinds.h"
 #include "ProjectBrowser/Library/FProjectBrowser.h"
 #include "ProjectBrowser/UI/SProjectBrowser.h"
 
@@ -10,9 +9,9 @@ MLauncher::MLauncher(FStringView InEngineDirectory, FStringView InSettingsPath)
 {
 }
 
-void MLauncher::OnStart(MApplication& Application)
+void MLauncher::OnStart(MApplication& /*Application*/)
 {
-    FProjectBrowser::Start(Data, EngineDirectory, SettingsPath, Application.GetRegistries().Get<MAssetKinds>());
+    FProjectBrowser::Start(Data, EngineDirectory, SettingsPath);
 }
 
 void MLauncher::OnUpdate(MApplication& Application, float /*DeltaTime*/)

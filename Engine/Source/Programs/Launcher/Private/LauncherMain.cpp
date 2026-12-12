@@ -1,14 +1,10 @@
 #include "Application/Library/FApplicationCommandLine.h"
 #include "Application/MApplication.h"
-#include "AssetImport/Library/FAssetImporter.h"
-#include "Assets/MAssetKinds.h"
 #include "CoreMinimal.h"
 #include "FileSystem/Library/FFileSystem.h"
 #include "FileSystem/Library/FPath.h"
 #include "MLauncher.h"
 #include "Misc/MCommandLine.h"
-#include "Modules/MModule.h"
-#include "Modules/MRegistries.h"
 #include "Platform/Library/FPlatformPaths.h"
 #include "Projects/Library/FProjects.h"
 
@@ -55,30 +51,6 @@ public: // Functions
         FLog::Info(LogLauncherMain, "Created '{}'.", ProjectFile.GetValue());
         return 0;
     }
-
-    /** Gives the new content files of the project that -ImportContent names their .meta files. Returns the process exit code */
-    static int32 ImportContent(const MCommandLine& CommandLine)
-    {
-        const FString ProjectFile = FPath::MakeAbsolute(CommandLine.GetValue("ImportContent").Get(""));
-        if (!FFileSystem::IsFile(ProjectFile))
-        {
-            FLog::Error(LogLauncherMain, "-ImportContent needs the path of a .project file, for example -ImportContent=Projects/MoonMiner/MoonMiner.project.");
-            return 1;
-        }
-
-        // The modules register their asset kinds, as at a program's start
-        MRegistries Registries;
-        MModule::RegisterAll(MModule::CreateLinked(), Registries);
-        const TResult<int32> Imported = FAssetImporter::ImportNewFiles(FPath::Combine(FPath::GetDirectory(ProjectFile), "Content"), Registries.Get<MAssetKinds>());
-        if (Imported.IsError())
-        {
-            FLog::Error(LogLauncherMain, "{}", Imported.GetError().Message);
-            return 1;
-        }
-
-        FLog::Info(LogLauncherMain, "Imported {} new content file(s).", Imported.GetValue());
-        return 0;
-    }
 };
 
 /**
@@ -94,7 +66,6 @@ public: // Functions
  *   -NewProject=Name       create a project, then exit
  *   -Location=Folder       where -NewProject creates it (default: the current folder)
  *   -Template=Name         which template -NewProject uses (default: Blank)
- *   -ImportContent=File    give the new content files of the project File their .meta files, then exit
  */
 int main(int ArgumentCount, char** Arguments)
 {
@@ -115,10 +86,6 @@ int main(int ArgumentCount, char** Arguments)
     if (CommandLine.HasFlag("NewProject"))
     {
         return FLauncherCommandLine::CreateProject(CommandLine, EngineDirectory);
-    }
-    if (CommandLine.HasFlag("ImportContent"))
-    {
-        return FLauncherCommandLine::ImportContent(CommandLine);
     }
 
     FApplicationDesc Desc;

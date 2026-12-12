@@ -9,8 +9,8 @@ class FProjectBrowser final
 public: // Functions
     FProjectBrowser() = delete;
 
-    /** Reads the settings, fills the project list (with the projects next to the engine on a first run) and finds the templates. AssetKinds must outlive Data */
-    static void Start(FProjectBrowserData& Data, FStringView EngineDirectory, FStringView SettingsPath, const class MAssetKinds& AssetKinds);
+    /** Reads the settings, fills the project list (with the projects next to the engine on a first run) and finds the templates. */
+    static void Start(FProjectBrowserData& Data, FStringView EngineDirectory, FStringView SettingsPath);
 
     /** Takes what the dialogs chose and follows the build. True when the project's program started and the launcher's work is done */
     [[nodiscard]] static bool Update(FProjectBrowserData& Data);

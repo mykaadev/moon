@@ -4,11 +4,12 @@
 #include "ProjectBuild/ProjectBuildTypes.h"
 
 // Builds a game project with the build script of the engine, then starts the game or the
-// editor of the project when the build succeeds, or nothing. The Launcher opens projects
-// with it, and the editor's Build & Run builds and starts the game. Update advances it; call
-// it each frame
+// editor of the project when the build succeeds, or nothing. Before the game starts, the
+// project's command-line tool gives new content files their .meta files, with the asset
+// kinds of the project's own modules. The Launcher opens projects with it, and the editor's
+// Build & Run builds and starts the game. Update advances it; call it each frame
 //
-//     TResult<TUniquePtr<MProjectBuildTask>> Task = MProjectBuildTask::Create(EngineDirectory, ProjectFile, "Development", EBuildTarget::Game, Kinds);
+//     TResult<TUniquePtr<MProjectBuildTask>> Task = MProjectBuildTask::Create(EngineDirectory, ProjectFile, "Development", EBuildTarget::Game);
 class MProjectBuildTask final
 {
 public: // Variables
@@ -19,8 +20,11 @@ public: // Functions
     /** The command line that builds the project in ProjectDirectory in Configuration with the engine in EngineDirectory. With GameTarget, only that target is built */
     [[nodiscard]] static TArray<FString> GetBuildArguments(FStringView EngineDirectory, FStringView ProjectDirectory, FStringView Configuration, FStringView GameTarget = {});
 
-    /** Validates the project file, gives its new content files of the kinds Kinds their .meta files and starts its build with the given configuration; Target starts when it finishes. With bOnlyTheGame, only the game is built, so a running editor of the project is left alone */
-    [[nodiscard]] static TResult<TUniquePtr<MProjectBuildTask>> Create(FStringView EngineDirectory, FStringView ProjectFile, FStringView Configuration, EBuildTarget Target, const class MAssetKinds& Kinds, bool bOnlyTheGame = false);
+    /** The command line that runs the command-line tool of the project ProjectName in ProjectDirectory, built in Configuration, with no command: it only imports the new content files */
+    [[nodiscard]] static TArray<FString> GetImportArguments(FStringView ProjectDirectory, FStringView ProjectName, FStringView Configuration);
+
+    /** Validates the project file and starts its build with the given configuration; Target starts when it finishes. With bOnlyTheGame, only the game is built, so a running editor of the project is left alone */
+    [[nodiscard]] static TResult<TUniquePtr<MProjectBuildTask>> Create(FStringView EngineDirectory, FStringView ProjectFile, FStringView Configuration, EBuildTarget Target, bool bOnlyTheGame = false);
 
     /** Stops tracking the build */
     ~MProjectBuildTask();
@@ -86,6 +90,9 @@ private: // Functions
     /** Adds Text to the log, and drops the oldest output beyond MaxLogLength */
     void AppendLog(FStringView Text);
 
+    /** Runs the project's command-line tool, which imports the new content files, or starts the target when there is no such tool */
+    void StartImport();
+
     /** Starts the built game or editor of the project */
     void LaunchTarget();
 
@@ -113,6 +120,9 @@ private: // Variables
 
     /** The running build */
     TUniquePtr<class MProcess> BuildProcess;
+
+    /** The running import after the build, before the game starts */
+    TUniquePtr<class MProcess> ImportProcess;
 
     /** Where the task is */
     EBuildState State = EBuildState::Building;

@@ -19,9 +19,6 @@ struct FProjectBrowserData final
     /** The settings file; an empty path keeps the settings in memory only */
     FString SettingsPath;
 
-    /** The asset kinds that new content files of a project become, before its build */
-    const class MAssetKinds* AssetKinds = nullptr;
-
     /** What the launcher remembers between runs */
     FLauncherSettings Settings;
 
