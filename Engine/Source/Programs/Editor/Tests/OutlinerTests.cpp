@@ -3,7 +3,6 @@
 #include "OutlinerPanel/Library/FOutliner.h"
 #include "OutlinerPanel/Library/FOutlinerSteps.h"
 #include "Terrain/Components/TerrainComponents.h"
-#include "Thumbnails/Library/FAssetKinds.h"
 #include "UI/Widgets/SUI.h"
 #include "World/MWorld.h"
 
@@ -259,14 +258,14 @@ TEST_CASE("An entity's kind comes from its main component, and its name, icon an
         {Spot, EEntityKind::Light, "Light", EUIIcon::Box, Colors.EntityLight},
         {Camera, EEntityKind::Camera, "Camera", EUIIcon::Map, Colors.EntityCamera},
         {Ground, EEntityKind::Terrain, "Terrain", EUIIcon::Box, Colors.EntityTerrain},
-        {Rock, EEntityKind::Mesh, "Mesh", EUIIcon::Box, FAssetKinds::GetColor(EAssetType::Mesh)},
-        {Scatter, EEntityKind::Mesh, "Mesh", EUIIcon::Box, FAssetKinds::GetColor(EAssetType::Mesh)},
+        {Rock, EEntityKind::Mesh, "Mesh", EUIIcon::Box, Colors.KindMesh},
+        {Scatter, EEntityKind::Mesh, "Mesh", EUIIcon::Box, Colors.KindMesh},
         {Area, EEntityKind::Area, "Area", EUIIcon::Box, Colors.EntityArea},
         {Sprite, EEntityKind::Sprite, "Sprite", EUIIcon::Image, Colors.EntityOther},
         {Empty, EEntityKind::Entity, "Entity", EUIIcon::Box, Colors.EntityOther},
         {LitRock, EEntityKind::Light, "Light", EUIIcon::Box, Colors.EntityLight},
-        {Crate, EEntityKind::Prefab, "Prefab", EUIIcon::Layers, FAssetKinds::GetColor(EAssetType::Prefab)},
-        {Part, EEntityKind::Mesh, "Mesh", EUIIcon::Box, FAssetKinds::GetColor(EAssetType::Mesh)},
+        {Crate, EEntityKind::Prefab, "Prefab", EUIIcon::Layers, Colors.Code},
+        {Part, EEntityKind::Mesh, "Mesh", EUIIcon::Box, Colors.KindMesh},
     };
     for (const auto& Case : Cases)
     {

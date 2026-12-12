@@ -115,22 +115,6 @@ enum class EUIDensity : uint8
     Comfortable, // 26 px rows and fields, for touchpads and large screens
 };
 
-// What a piece of text or a badge means, which picks its color
-enum class EUITone : uint8
-{
-    Normal,  // Values, names and titles
-    Muted,   // Labels and descriptions
-    Faint,   // Hints, counts, units, times and section labels
-    Quiet,   // Disabled things
-    Dim,     // Empty values, such as a dash in a table
-    Accent,  // Focus, selection and the primary action
-    Ok,      // Built, passed, connected
-    Warning, // Warnings and play-in-editor
-    Error,   // Errors and destructive actions
-    Special, // Things set apart from the rest, such as an agent's work
-    Code,    // Commands, code and command-line values
-};
-
 // Where a panel sits in the default layout
 enum class EUIDock : uint8
 {

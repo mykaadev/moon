@@ -53,6 +53,12 @@ public: // Variables
     /** The color of the kind in the editor */
     EUIHue Hue = EUIHue::Gray;
 
+    /** The tone of the kind's tag in the editor */
+    EUITone Tone = EUITone::Muted;
+
+    /** A line about an asset of the kind for people, such as "a 3D model"; empty for none */
+    FStringView Summary{};
+
     /** Where the kind sits in lists of kinds, lower first */
     int32 Order = 0;
 };

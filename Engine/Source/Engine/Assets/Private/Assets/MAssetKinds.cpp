@@ -2,9 +2,9 @@
 
 void MAssetKinds::RegisterAssets()
 {
-    Register({.Name = Texture, .Extensions = {"png"}, .Icon = EUIIcon::Image, .Hue = EUIHue::Green, .Order = 2});
-    Register({.Name = Data, .Extensions = {"toml"}, .Icon = EUIIcon::Braces, .Hue = EUIHue::Amber, .Order = 6});
-    Register({.Name = Mesh, .Extensions = {"gltf", "glb"}, .Icon = EUIIcon::Package, .Hue = EUIHue::Steel, .Order = 10});
+    Register({.Name = Texture, .Extensions = {"png"}, .Icon = EUIIcon::Image, .Hue = EUIHue::Green, .Tone = EUITone::Ok, .Order = 2});
+    Register({.Name = Data, .Extensions = {"toml"}, .Icon = EUIIcon::Braces, .Hue = EUIHue::Amber, .Tone = EUITone::Normal, .Summary = "authored values", .Order = 6});
+    Register({.Name = Mesh, .Extensions = {"gltf", "glb"}, .Icon = EUIIcon::Package, .Hue = EUIHue::Steel, .Tone = EUITone::Normal, .Summary = "a 3D model", .Order = 10});
 }
 
 const FAssetKindDesc* MAssetKinds::FindByExtension(FStringView Extension) const

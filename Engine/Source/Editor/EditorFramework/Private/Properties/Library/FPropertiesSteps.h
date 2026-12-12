@@ -40,8 +40,8 @@ public: // Functions
     /** The context of a struct's inner rows: no hidden property, the search unless the struct's name matches it, and the base's struct */
     [[nodiscard]] static FPropertyGridContext MakeInnerContext(const FPropertyInfo& Property, const FPropertyGridContext& Context);
 
-    /** The asset kind an asset field takes; unset when it takes any */
-    [[nodiscard]] static TOptional<EAssetType> GetAssetKind(const FPropertyInfo& Property);
+    /** The asset kind an asset field takes; empty when it takes any */
+    [[nodiscard]] static FName GetAssetKind(const FPropertyInfo& Property);
 
     /** Tells OnBeforeEdit about Edit, when it is set */
     static void NotifyBeforeEdit(const FPropertyEditFunction& OnBeforeEdit, const FPropertyEdit& Edit);

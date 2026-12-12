@@ -83,7 +83,7 @@ FWidgetBindings Bindings;
 5. Load the widget at the end of `OnStart`:
 
 ```cpp
-const TResult<FAssetEntry> Widget = Application.Get<MAssetRegistry>().Resolve("UI/Hud", EAssetType::Widget);
+const TResult<FAssetEntry> Widget = Application.Get<MAssetRegistry>().Resolve("UI/Hud", FGameUIAssetKinds::Widget);
 if (Widget.IsOk())
 {
     TResult<TUniquePtr<MWidgetScreen>> Loaded =

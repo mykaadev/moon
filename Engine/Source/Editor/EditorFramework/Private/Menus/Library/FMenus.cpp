@@ -11,6 +11,7 @@
 #include "Transactions/MScopedTransaction.h"
 #include "Transactions/MTransactions.h"
 #include "UI/Widgets/SUI.h"
+#include "World/FWorldAssetKinds.h"
 
 FMenuItem FMenus::Command(MEditorContext& Editor, FStringView Id, const MCommandArguments& Arguments, FStringView Label, EUITone Tone)
 {
@@ -102,7 +103,7 @@ void FMenus::AddPrefabs(TArray<FMenuItem>& Items, MEditorContext& Editor, FStrin
     int32 Count = 0;
     for (const FAssetEntry& Entry : Registry.GetEntries())
     {
-        if (Entry.Type != EAssetType::Prefab)
+        if (Entry.Kind != FWorldAssetKinds::Prefab)
         {
             continue;
         }
@@ -133,7 +134,7 @@ void FMenus::AddEditPrefab(TArray<FMenuItem>& Items, MEditorContext& Editor, MEn
 {
     const FPrefabLinkComponent* const Link = Entity.IsValid() ? Entity.Find<FPrefabLinkComponent>() : nullptr;
     const FAssetEntry* const Prefab = Link != nullptr ? Editor.GetApplication().Get<MAssetRegistry>().Find(Link->Prefab) : nullptr;
-    if (Prefab != nullptr && Prefab->Type == EAssetType::Prefab)
+    if (Prefab != nullptr && Prefab->Kind == FWorldAssetKinds::Prefab)
     {
         Items.Add(Command(Editor, "prefab.edit", MCommandArguments().Set("prefab", Link->Prefab.ToString()),
             FString::Format("Edit {}", FPath::GetBaseFileName(Prefab->SourcePath))));

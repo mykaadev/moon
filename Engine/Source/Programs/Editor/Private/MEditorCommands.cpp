@@ -24,6 +24,7 @@
 #include "UI/MUIContext.h"
 #include "UI/Widgets/SUI.h"
 #include "ViewportPanel/Library/FViewport.h"
+#include "World/FWorldAssetKinds.h"
 
 void MEditor::RegisterCommands()
 {
@@ -492,7 +493,7 @@ void MEditor::RegisterWindowCommands()
         const TResult<FAssetEntry> Entry = Application->Get<MAssetRegistry>().Resolve(*Arguments.Find("asset"));
         ENGINE_RETURN_IF_ERROR(Entry);
         const FString Id = Entry->Id.ToString();
-        if (Entry->Type != EAssetType::Scene && Entry->Type != EAssetType::Prefab)
+        if (Entry->Kind != FWorldAssetKinds::Scene && Entry->Kind != FWorldAssetKinds::Prefab)
         {
             return Commands->Run("asset.view", MCommandArguments().Set("asset", Id), EChangeSource::Editor);
         }
@@ -502,7 +503,7 @@ void MEditor::RegisterWindowCommands()
         {
             return MakeError("Stop playing to open {}.", MAssetRegistry::GetDisplayName(*Entry));
         }
-        if (Entry->Type == EAssetType::Prefab)
+        if (Entry->Kind == FWorldAssetKinds::Prefab)
         {
             return Commands->Run("prefab.edit", MCommandArguments().Set("prefab", Id), EChangeSource::Editor);
         }

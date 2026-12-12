@@ -18,7 +18,6 @@
 #include "Rendering/MWorldRenderer.h"
 #include "Rendering/UI/STextureOverlay.h"
 #include "Rendering/UI/SViewOverlay.h"
-#include "Thumbnails/Library/FAssetKinds.h"
 #include "UI/MUIContext.h"
 #include "UI/Widgets/SUI.h"
 #include "UI/Widgets/SUICanvas.h"
@@ -250,7 +249,7 @@ void SViewportPanel::DrawDrop(const SUICanvas& Canvas, int32 Index, FVector2 Siz
 {
     // An asset dragged from the Content Browser: each pane that can place it is outlined, and the one under the mouse
     // says what letting go does
-    const TOptional<FString> Dragged = SUI::GetDragged(FAssetKinds::DragType.GetText());
+    const TOptional<FString> Dragged = SUI::GetDragged(FEditorMenus::AssetDrag.GetText());
     if (!Dragged.IsSet())
     {
         if (Data.DropPreview.IsValid())
@@ -260,7 +259,7 @@ void SViewportPanel::DrawDrop(const SUICanvas& Canvas, int32 Index, FVector2 Siz
         return;
     }
     const FString Action = FViewport::DescribeDrop(Editor, Dragged.GetValue());
-    const FUIDrop Drop = Action.IsEmpty() ? FUIDrop() : Canvas.GetDrop(FAssetKinds::DragType.GetText(), true);
+    const FUIDrop Drop = Action.IsEmpty() ? FUIDrop() : Canvas.GetDrop(FEditorMenus::AssetDrag.GetText(), true);
     if (Drop.bOver)
     {
         FViewport::UpdateDropPreview(Data, Editor, Drop.Payload, Canvas.GetMousePosition());

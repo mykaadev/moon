@@ -1,12 +1,12 @@
 #pragma once
 
 #include "Assets/FAssetId.h"
-#include "Assets/Library/FAssetTypes.h"
 #include "Audio/MAudio.h"
 #include "Commands/AuthoringCommandsTypes.h"
 #include "CoreMinimal.h"
 #include "Debug/DebugTypes.h"
 #include "Meshes/Data/FMeshImportSettings.h"
+#include "Strings/FName.h"
 #include "ViewportPanel/Data/FViewportData.h"
 #include "World/MWorld.h"
 
@@ -18,7 +18,7 @@ struct FAssetViewerData final
     FAssetId Asset{};
 
     /** The kind of the asset shown */
-    EAssetType Type = EAssetType::Data;
+    FName Kind{};
 
     /** A world with only the asset's mesh, at the origin; none when the asset is not a mesh */
     TUniquePtr<MWorld> Preview;

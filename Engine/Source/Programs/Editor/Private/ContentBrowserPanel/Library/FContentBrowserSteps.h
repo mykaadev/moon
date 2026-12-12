@@ -19,11 +19,6 @@ public: // Functions
     /** The user setting that keeps how big the tiles are */
     static constexpr FStringView TilesSetting = "editor.ContentBrowser.Tiles";
 
-    /** Every kind of asset, in the order of the filter menu */
-    static constexpr EAssetType ContentTypes[] = {EAssetType::Scene, EAssetType::Prefab, EAssetType::Texture, EAssetType::Flipbook,
-        EAssetType::Sound, EAssetType::Font, EAssetType::Data, EAssetType::InputActions,
-        EAssetType::Widget, EAssetType::Style, EAssetType::Mesh};
-
     /** The folder of Entry in Content: the directory of its file, or for a scene or a prefab the directory of its folder */
     [[nodiscard]] static FString GetFolderOf(class MEditor& Editor, const FAssetEntry& Entry);
 
@@ -53,9 +48,6 @@ public: // Functions
 
     /** Runs the asset command Id on the selected asset with Arguments; keeps its message as the note */
     static void RunOnSelected(FContentBrowserData& Data, class MEditor& Editor, FStringView Id, MCommandArguments Arguments);
-
-    /** The tone of a kind of asset */
-    [[nodiscard]] static EUITone GetTone(EAssetType Type);
 
     /** A line about Entry for people, such as "32 × 48 px" or "14 object files" */
     [[nodiscard]] static FString Describe(class MEditor& Editor, const FAssetEntry& Entry);

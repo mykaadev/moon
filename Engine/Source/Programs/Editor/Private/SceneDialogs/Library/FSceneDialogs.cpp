@@ -9,6 +9,7 @@
 #include "SceneEditing/MSceneDocument.h"
 #include "Scripts/Library/FEditorScripts.h"
 #include "UI/Widgets/SUI.h"
+#include "World/FWorldAssetKinds.h"
 
 void FSceneDialogs::New(MEditor& Editor)
 {
@@ -140,7 +141,7 @@ TArray<FSceneChoice> FSceneDialogs::GetScenes(MEditor& Editor)
     const MAssetRegistry& Registry = Editor.GetApplication().Get<MAssetRegistry>();
     const FAssetId Open = Editor.GetActiveFile().GetAssetId();
     TArray<FSceneChoice> Scenes;
-    for (const FAssetEntry& Entry : Registry.GetEntries(EAssetType::Scene))
+    for (const FAssetEntry& Entry : Registry.GetEntries(FWorldAssetKinds::Scene))
     {
         Scenes.Add({.Id = Entry.Id,
             .Name = MAssetRegistry::GetDisplayName(Entry),

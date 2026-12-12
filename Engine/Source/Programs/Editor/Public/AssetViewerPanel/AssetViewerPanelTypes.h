@@ -1,8 +1,8 @@
 #pragma once
 
 #include "Assets/FAssetId.h"
-#include "Assets/Library/FAssetTypes.h"
 #include "CoreMinimal.h"
+#include "Strings/FName.h"
 
 // One row of the Asset Viewer's facts column: a label and its value, a warning, or an asset that uses the one shown
 struct FAssetFactView final
@@ -20,7 +20,7 @@ struct FAssetFactView final
     FAssetId User{};
 
     /** The using asset's kind, for its icon and color */
-    EAssetType UserType = EAssetType::Data;
+    FName UserKind{};
 };
 
 // A section of the Asset Viewer's facts column, such as Geometry, with its rows

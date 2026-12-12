@@ -11,7 +11,9 @@
 #include "Prefabs/MPrefabLibrary.h"
 #include "SceneEditing/MSceneDocument.h"
 #include "Scenes/Library/FScene.h"
-#include "Thumbnails/Library/FAssetKinds.h"
+#include "UI/Library/FUIStyles.h"
+#include "UI/Widgets/SUI.h"
+#include "World/FWorldAssetKinds.h"
 
 void FDetails::BeginFrame(FDetailsData& Data, MEditor& Editor)
 {
@@ -76,7 +78,7 @@ FDetailsHeaderView FDetails::GetHeader(MEditor& Editor)
         const MAssetRegistry& Registry = Editor.GetApplication().Get<MAssetRegistry>();
         const FAssetEntry* const Prefab = Registry.Find(Link->Prefab);
         const MEntity Root = MPrefabLibrary::FindInstanceRoot(Entity);
-        const bool bScene = Prefab != nullptr && Prefab->Type == EAssetType::Scene;
+        const bool bScene = Prefab != nullptr && Prefab->Kind == FWorldAssetKinds::Scene;
         View.bPrefab = true;
         View.PrefabTag = FString(bScene ? FStringView("SCENE") : FStringView("PREFAB"));
         View.PrefabLabel = Prefab != nullptr ? MAssetRegistry::GetDisplayName(*Prefab) : FString("Missing prefab");
@@ -290,12 +292,13 @@ FWorldSettingsView FDetails::GetWorldSettings(MEditor& Editor)
         : Asset != nullptr                   ? Editor.GetApplication().Get<MAssetRegistry>().GetDisplayPath(*Asset)
                                              : Scene.GetName();
     const bool bPlaying = Editor.IsPlaying();
+    const FAssetKindDesc* const SceneKind = Editor.GetApplication().Get<MAssetRegistry>().GetKinds().Find(FWorldAssetKinds::Scene);
     return {
         .Heading = Scene.IsUntitled() ? FString("Untitled scene") : Scene.GetName(),
         .Where = FString::Format("{} \xC2\xB7 {}", Where,
             bPlaying ? FStringView("playing: changes here are gone when Play stops") : FStringView("select an entity to edit it")),
         .HeadingTone = bPlaying ? EUITone::Warning : EUITone::Normal,
-        .IconColor = FAssetKinds::GetColor(EAssetType::Scene),
+        .IconColor = SceneKind != nullptr ? FUIStyles::GetHueColor(SUI::GetStyle(), SceneKind->Hue) : SUI::GetStyle().Colors.EntityOther,
         .Settings = Settings,
     };
 }

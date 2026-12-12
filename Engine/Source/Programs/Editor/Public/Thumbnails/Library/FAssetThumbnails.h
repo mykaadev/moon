@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Assets/Library/FAssetTypes.h"
+#include "Assets/AssetsTypes.h"
 #include "CoreMinimal.h"
 #include "Thumbnails/Data/FAssetThumbnailData.h"
 #include "Thumbnails/ThumbnailsTypes.h"

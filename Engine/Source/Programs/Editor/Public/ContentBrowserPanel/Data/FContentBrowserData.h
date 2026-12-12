@@ -1,7 +1,6 @@
 #pragma once
 
 #include "Assets/FAssetId.h"
-#include "Assets/Library/FAssetTypes.h"
 #include "Commands/Library/FAssetCommands.h"
 #include "ContentBrowserPanel/ContentBrowserPanelTypes.h"
 #include "CoreMinimal.h"
@@ -15,7 +14,7 @@ struct FContentBrowserData final
     FString Folder{};
 
     /** The kinds shown, or every kind when empty */
-    TArray<EAssetType> TypeFilters{};
+    TArray<FName> TypeFilters{};
 
     /** Text that the shown names or ids must contain */
     FString Search{};

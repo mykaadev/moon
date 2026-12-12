@@ -1,8 +1,10 @@
 #include "ContentBrowserPanel/Library/FContentBrowserSteps.h"
 
 #include "Application/MApplication.h"
+#include "Assets/MAssetKinds.h"
 #include "Assets/MAssetLoader.h"
 #include "Assets/MAssetRegistry.h"
+#include "Audio/FAudioAssetKinds.h"
 #include "Audio/MSound.h"
 #include "Commands/MCommands.h"
 #include "Common/Library/FAssetPlacement.h"
@@ -15,6 +17,7 @@
 #include "Scenes/Library/FScene.h"
 #include "Thumbnails/Library/FAssetThumbnails.h"
 #include "Transactions/MTransactions.h"
+#include "World/FWorldAssetKinds.h"
 
 FRunResult FContentBrowserSteps::OpenAsset(MEditor& Editor, const FAssetEntry& Entry)
 {
@@ -25,79 +28,34 @@ FRunResult FContentBrowserSteps::OpenAsset(MEditor& Editor, const FAssetEntry& E
 
 FString FContentBrowserSteps::GetFolderOf(MEditor& Editor, const FAssetEntry& Entry)
 {
-    const FString Path = Editor.GetApplication().Get<MAssetRegistry>().GetContentPath(Entry);
-    const FString Directory = FPath::GetDirectory(Path);
-    return FAssetCommands::IsFolderAsset(Entry.Type) ? FPath::GetDirectory(Directory) : Directory;
-}
-
-EUITone FContentBrowserSteps::GetTone(EAssetType Type)
-{
-    switch (Type)
-    {
-    case EAssetType::Texture:
-        return EUITone::Ok;
-    case EAssetType::Font:
-        return EUITone::Muted;
-    case EAssetType::Data:
-        return EUITone::Normal;
-    case EAssetType::InputActions:
-        return EUITone::Warning;
-    case EAssetType::Scene:
-    case EAssetType::Sound:
-        return EUITone::Accent;
-    case EAssetType::Prefab:
-        return EUITone::Code;
-    case EAssetType::Widget:
-    case EAssetType::Style:
-        return EUITone::Special;
-    case EAssetType::Flipbook:
-        return EUITone::Ok;
-    case EAssetType::Mesh:
-        return EUITone::Normal;
-    }
-    return EUITone::Muted;
+    const MAssetRegistry& Registry = Editor.GetApplication().Get<MAssetRegistry>();
+    const FString Directory = FPath::GetDirectory(Registry.GetContentPath(Entry));
+    return Registry.IsFolderAsset(Entry.Kind) ? FPath::GetDirectory(Directory) : Directory;
 }
 
 FString FContentBrowserSteps::Describe(MEditor& Editor, const FAssetEntry& Entry)
 {
-    switch (Entry.Type)
-    {
-    case EAssetType::Texture:
+    if (Entry.Kind == MAssetKinds::Texture)
     {
         const TSharedPtr<MTexture> Picture = FAssetThumbnails::FindPicture(Editor, Entry.Id);
         return Picture.IsValid()
             ? FString::Format("{:.0f} \xC3\x97 {:.0f} px", Picture->GetSize().X, Picture->GetSize().Y)
             : FString("an image that cannot be loaded");
     }
-    case EAssetType::Font:
-        return FString("TrueType font");
-    case EAssetType::Data:
-        return FString("authored values");
-    case EAssetType::InputActions:
-        return FString("input contexts, actions and bindings");
-    case EAssetType::Widget:
-        return FString("a screen of game UI");
-    case EAssetType::Style:
-        return FString("fonts and colors for game UI");
-    case EAssetType::Flipbook:
-        return FString("frames of a sprite sheet");
-    case EAssetType::Mesh:
-        return FString("a 3D model");
-    case EAssetType::Sound:
+    if (Entry.Kind == FAudioAssetKinds::Sound)
     {
         const TSharedPtr<MSound> Sound = FAssetThumbnails::FindSound(Editor, Entry.Id);
         return Sound.IsValid() ? FString::Format("{:.2f} s sound", Sound->GetDuration()) : FString("a sound that cannot be read");
     }
-    case EAssetType::Prefab:
-    case EAssetType::Scene:
+    if (Entry.Kind == FWorldAssetKinds::Prefab || Entry.Kind == FWorldAssetKinds::Scene)
     {
         const TResult<TArray<FString>> Files = FFileSystem::ListFiles(FScene::GetObjectsDirectory(Entry.SourcePath));
         const int32 Count = Files.IsOk() ? Files->Num() : 0;
-        return Entry.Type == EAssetType::Prefab ? FString::FormatCount(Count, "entity", "entities")
-                                                : FString::Format("{} object {}", Count, Count == 1 ? "file" : "files");
+        return Entry.Kind == FWorldAssetKinds::Prefab ? FString::FormatCount(Count, "entity", "entities")
+                                                      : FString::Format("{} object {}", Count, Count == 1 ? "file" : "files");
     }
-    }
-    return FString();
+    const FAssetKindDesc* const Kind = Editor.GetApplication().Get<MAssetRegistry>().GetKinds().Find(Entry.Kind);
+    return Kind != nullptr ? FString(Kind->Summary) : FString();
 }
 
 void FContentBrowserSteps::RefreshReferences(FContentBrowserData& Data, MEditor& Editor)
@@ -117,7 +75,7 @@ void FContentBrowserSteps::RefreshReferences(FContentBrowserData& Data, MEditor&
     Data.InfoMore = FString();
     Data.InfoWarnings = FString();
     Data.bInfoPending = false;
-    if (Entry != nullptr && Entry->Type == EAssetType::Mesh)
+    if (Entry != nullptr && Entry->Kind == MAssetKinds::Mesh)
     {
         ReadMeshInfo(Data, Editor, Entry->Id);
     }
@@ -217,7 +175,7 @@ FRunResult FContentBrowserSteps::RunAssetAction(FContentBrowserData& Data, MEdit
     case EContentAction::Open:
         return OpenAsset(Editor, Entry);
     case EContentAction::PlaceInScene:
-        if (Entry.Type == EAssetType::Mesh || Entry.Type == EAssetType::Texture || Entry.Type == EAssetType::Flipbook)
+        if (Entry.Kind == MAssetKinds::Mesh || Entry.Kind == MAssetKinds::Texture || Entry.Kind == FWorldAssetKinds::Flipbook)
         {
             FAssetPlacement::Place(Editor, Entry, Editor.GetViewCenter());
             break;
@@ -225,7 +183,7 @@ FRunResult FContentBrowserSteps::RunAssetAction(FContentBrowserData& Data, MEdit
         (void)Editor.RunCommandInScene("prefab.place", MCommandArguments().Set("prefab", Entry.Id.ToString()));
         break;
     case EContentAction::ShowInFileManager:
-        return OpenWithSystem(FAssetCommands::IsFolderAsset(Entry.Type)
+        return OpenWithSystem(Editor.GetApplication().Get<MAssetRegistry>().IsFolderAsset(Entry.Kind)
                 ? FPath::GetDirectory(FPath::GetDirectory(Entry.SourcePath))
                 : FPath::GetDirectory(Entry.SourcePath));
     case EContentAction::Rename:
@@ -252,11 +210,11 @@ void FContentBrowserSteps::RunViewAction(FContentBrowserData& Data, MEditor& Edi
     switch (Action)
     {
     case EContentAction::ToggleType:
-        if (const TOptional<EAssetType> Type = FAssetTypes::FromName(Value))
+        if (const FAssetKindDesc* const Kind = Editor.GetApplication().Get<MAssetRegistry>().GetKinds().Find(FName::FromRuntime(Value)))
         {
-            if (Data.TypeFilters.Remove(Type.GetValue()) == 0)
+            if (Data.TypeFilters.Remove(Kind->Name) == 0)
             {
-                Data.TypeFilters.Add(Type.GetValue());
+                Data.TypeFilters.Add(Kind->Name);
             }
         }
         break;

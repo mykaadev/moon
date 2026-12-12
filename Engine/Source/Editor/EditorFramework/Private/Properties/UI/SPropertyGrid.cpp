@@ -2,11 +2,12 @@
 
 #include "Assets/MAssetRegistry.h"
 #include "Math/FCurve.h"
+#include "Menus/FEditorMenus.h"
 #include "Properties/Library/FProperties.h"
 #include "Properties/Library/FPropertiesSteps.h"
 #include "Reflection/Data/FReflectionInfo.h"
-#include "Thumbnails/Library/FAssetKinds.h"
 #include "Thumbnails/UI/SAssetThumbnail.h"
+#include "UI/Library/FUIStyles.h"
 #include "UI/Widgets/SUI.h"
 #include "UI/Widgets/SUICanvas.h"
 #include "UI/Widgets/SUIScopes.h"
@@ -308,13 +309,14 @@ bool SPropertyGrid::DrawChoices(const FPropertyRowView& Row, const FPropertyGrid
     }
     else if (Property.Kind == EPropertyKind::AssetId)
     {
-        const TOptional<EAssetType> Kind = FPropertiesSteps::GetAssetKind(Property);
-        Icon = Kind.IsSet() ? FAssetKinds::GetIcon(Kind.GetValue()) : EUIIcon::Image;
-        IconColor = Kind.IsSet() ? FAssetKinds::GetColor(Kind.GetValue()) : Colors.EntityOther;
+        const FAssetKindDesc* const Kind =
+            Context.Assets != nullptr ? Context.Assets->GetKinds().Find(FPropertiesSteps::GetAssetKind(Property)) : nullptr;
+        Icon = Kind != nullptr ? Kind->Icon : EUIIcon::Image;
+        IconColor = Kind != nullptr ? FUIStyles::GetHueColor(SUI::GetStyle(), Kind->Hue) : Colors.EntityOther;
     }
     const FString MenuId = FString::Format("{}.Choices", Id);
     // An asset dragged from the Content Browser that the field takes: outlined while it is dragged, set when let go on it
-    const TOptional<FString> Dragged = SUI::GetDragged(FAssetKinds::DragType.GetText());
+    const TOptional<FString> Dragged = SUI::GetDragged(FEditorMenus::AssetDrag.GetText());
     const bool bWelcome = Dragged.IsSet() && FProperties::CanDrop(Row, Context, Dragged.GetValue());
     // An asset field ends with Browse to Asset, which shows the asset in the Content Browser
     const bool bBrowse = Property.Kind == EPropertyKind::AssetId && Context.OnBrowseAsset;
@@ -451,7 +453,7 @@ bool SPropertyGrid::DrawPicker(FStringView Id, EUIIcon Icon, FColor IconColor, F
     // While an asset it takes is dragged: outlined, and filled while the drag is over it
     if (bWelcome)
     {
-        OutDrop = Picker.GetDrop(FAssetKinds::DragType.GetText());
+        OutDrop = Picker.GetDrop(FEditorMenus::AssetDrag.GetText());
         if (OutDrop.bOver)
         {
             Picker.FillRect({0.0f, 0.0f}, Size, Colors.Accent.WithAlpha(40), Rounding);

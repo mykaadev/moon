@@ -1,7 +1,6 @@
 #include "Properties/Library/FPropertiesSteps.h"
 
 #include "Assets/FAssetId.h"
-#include "Assets/Library/FAssetTypes.h"
 #include "Assets/MAssetRegistry.h"
 #include "Components/MComponentRegistry.h"
 #include "Properties/Library/FProperties.h"
@@ -102,9 +101,9 @@ FPropertyGridContext FPropertiesSteps::MakeInnerContext(const FPropertyInfo& Pro
     return Inner;
 }
 
-TOptional<EAssetType> FPropertiesSteps::GetAssetKind(const FPropertyInfo& Property)
+FName FPropertiesSteps::GetAssetKind(const FPropertyInfo& Property)
 {
-    return Property.AssetType.IsEmpty() ? TOptional<EAssetType>() : FAssetTypes::FromName(Property.AssetType);
+    return FName::FromRuntime(Property.AssetType);
 }
 
 void FPropertiesSteps::NotifyBeforeEdit(const FPropertyEditFunction& OnBeforeEdit, const FPropertyEdit& Edit)
@@ -299,9 +298,7 @@ void FPropertiesSteps::DescribeAssetPicker(FPropertyPickerView& View, const FPro
         if (bPictured)
         {
             View.Thumbnails.Add(Context.DescribeAsset(Candidate));
-            View.Notes.Add(
-                FString(Candidate.Type == EAssetType::InputActions ? FStringView("Input")
-                                                                   : FAssetTypes::GetName(Candidate.Type)));
+            View.Notes.Add(Context.Assets->GetLabel(Candidate.Kind));
             View.Paths.Add(Context.Assets->GetDisplayPath(Candidate));
         }
     }
@@ -348,10 +345,10 @@ TArray<FAssetEntry> FPropertiesSteps::GetAssetChoices(const FPropertyInfo& Prope
     {
         return Choices;
     }
-    const TOptional<EAssetType> Kind = GetAssetKind(Property);
+    const FName Kind = GetAssetKind(Property);
     for (const FAssetEntry& Candidate : Context.Assets->GetEntries())
     {
-        if (!Kind.IsSet() || Candidate.Type == Kind.GetValue())
+        if (Kind.IsEmpty() || Candidate.Kind == Kind)
         {
             Choices.Add(Candidate);
         }

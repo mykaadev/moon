@@ -154,6 +154,12 @@ FString MAssetRegistry::GetNoun(FName Kind) const
     return Desc != nullptr ? Desc->GetNoun() : FString(Kind.GetText()).ToLower();
 }
 
+FString MAssetRegistry::GetLabel(FName Kind) const
+{
+    const FAssetKindDesc* const Desc = Kinds.Find(Kind);
+    return FString(Desc != nullptr ? Desc->GetLabel() : Kind.GetText());
+}
+
 bool MAssetRegistry::IsFolderAsset(FName Kind) const
 {
     const FAssetKindDesc* const Desc = Kinds.Find(Kind);

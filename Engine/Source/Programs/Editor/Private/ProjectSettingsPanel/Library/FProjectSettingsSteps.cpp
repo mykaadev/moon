@@ -101,7 +101,7 @@ FString FProjectSettingsSteps::GetDraft(FProjectSettingsData& Data, FStringView 
     return Draft;
 }
 
-void FProjectSettingsSteps::DescribeAsset(MEditor& Editor, FAssetId Id, EAssetType Type, FString& OutLabel,
+void FProjectSettingsSteps::DescribeAsset(MEditor& Editor, FAssetId Id, FName Kind, FString& OutLabel,
     TArray<FAssetChoiceView>& OutChoices)
 {
     const MAssetRegistry& Registry = Editor.GetApplication().Get<MAssetRegistry>();
@@ -121,7 +121,7 @@ void FProjectSettingsSteps::DescribeAsset(MEditor& Editor, FAssetId Id, EAssetTy
     OutChoices.Add({.Id = FAssetId(), .Label = FString("None"), .bChosen = !Id.IsValid()});
     for (const FAssetEntry& Candidate : Registry.GetEntries())
     {
-        if (Candidate.Type == Type)
+        if (Candidate.Kind == Kind)
         {
             OutChoices.Add({.Id = Candidate.Id,
                 .Label = MAssetRegistry::GetDisplayName(Candidate),

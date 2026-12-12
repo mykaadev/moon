@@ -101,6 +101,9 @@ public: // Functions
     /** The word for Kind in messages, such as "texture" or "input actions" */
     [[nodiscard]] FString GetNoun(FName Kind) const;
 
+    /** The name people see for Kind, such as "Input" for input actions */
+    [[nodiscard]] FString GetLabel(FName Kind) const;
+
     /** Whether assets of the kind Kind are folders of objects with their file inside, shown and found as the folder,
      *  such as a scene */
     [[nodiscard]] bool IsFolderAsset(FName Kind) const;

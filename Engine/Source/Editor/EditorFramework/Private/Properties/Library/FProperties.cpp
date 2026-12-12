@@ -2,7 +2,6 @@
 #include "Properties/Library/FPropertiesSteps.h"
 
 #include "Assets/FAssetId.h"
-#include "Assets/Library/FAssetTypes.h"
 #include "Assets/MAssetRegistry.h"
 #include "Components/MComponentRegistry.h"
 #include "FileSystem/Library/FPath.h"
@@ -84,8 +83,8 @@ bool FProperties::CanDrop(const FPropertyRowView& Row, const FPropertyGridContex
     }
     const TOptional<FAssetId> Id = FAssetId::Parse(Payload);
     const FAssetEntry* const Entry = Id.IsSet() ? Context.Assets->Find(Id.GetValue()) : nullptr;
-    const TOptional<EAssetType> Kind = FPropertiesSteps::GetAssetKind(*Row.Property);
-    return Entry != nullptr && (!Kind.IsSet() || Entry->Type == Kind.GetValue());
+    const FName Kind = FPropertiesSteps::GetAssetKind(*Row.Property);
+    return Entry != nullptr && (Kind.IsEmpty() || Entry->Kind == Kind);
 }
 
 bool FProperties::Drop(const FPropertyRowView& Row, const FPropertyGridContext& Context, FStringView Payload,

@@ -1,6 +1,7 @@
 #include "ContentBrowserPanel/Library/FContentBrowser.h"
 
 #include "Application/MApplication.h"
+#include "Assets/MAssetKinds.h"
 #include "Assets/MAssetRegistry.h"
 #include "Commands/MCommands.h"
 #include "ContentBrowserPanel/Library/FContentBrowserSteps.h"
@@ -8,7 +9,7 @@
 #include "MEditor.h"
 #include "Menus/FEditorMenus.h"
 #include "SceneEditing/MSceneDocument.h"
-#include "Thumbnails/Library/FAssetKinds.h"
+#include "World/FWorldAssetKinds.h"
 
 FRunResult FContentBrowser::Open(MEditor& Editor, FAssetId Id)
 {
@@ -28,12 +29,12 @@ TArray<FMenuItem> FContentBrowser::BuildAssetMenu(const FContentBrowserData& Dat
 
     // Opening, editing, finding, and the delete last
     const bool bCanEdit = !Editor.IsPlaying();
-    const bool bEditedElsewhere = Entry->Type == EAssetType::Scene || Entry->Type == EAssetType::Prefab;
+    const bool bEditedElsewhere = Entry->Kind == FWorldAssetKinds::Scene || Entry->Kind == FWorldAssetKinds::Prefab;
     FMenuItem Open = FMenus::Action("Open", EContentAction::Open, false, bCanEdit || !bEditedElsewhere, {},
         bCanEdit || !bEditedElsewhere ? FStringView("command: asset.open") : FStringView("Stop playing to open it."));
     Open.Shortcut = "Enter";
     Items.Add(MoveTemp(Open));
-    if (Entry->Type == EAssetType::Scene)
+    if (Entry->Kind == FWorldAssetKinds::Scene)
     {
         // A scene goes into another as an instance; not into itself
         const bool bOpen = FPath::Normalize(Entry->SourcePath) == FPath::Normalize(Editor.GetActiveFile().GetSceneFile());
@@ -42,11 +43,11 @@ TArray<FMenuItem> FContentBrowser::BuildAssetMenu(const FContentBrowserData& Dat
                   : "Places this scene as an instance: its entities under a new root, without its World Settings. "
                     "command: prefab.place"));
     }
-    else if (Entry->Type == EAssetType::Prefab)
+    else if (Entry->Kind == FWorldAssetKinds::Prefab)
     {
         Items.Add(FMenus::Action("Place in Scene", EContentAction::PlaceInScene, false, bCanEdit, {}, "command: prefab.place"));
     }
-    else if (Entry->Type == EAssetType::Mesh || Entry->Type == EAssetType::Texture || Entry->Type == EAssetType::Flipbook)
+    else if (Entry->Kind == MAssetKinds::Mesh || Entry->Kind == MAssetKinds::Texture || Entry->Kind == FWorldAssetKinds::Flipbook)
     {
         Items.Add(FMenus::Action("Place in Scene", EContentAction::PlaceInScene, false, bCanEdit, {},
             "Places it in the middle of the view"));
@@ -111,10 +112,11 @@ FContentDetailsView FContentBrowser::GetDetails(FContentBrowserData& Data, MEdit
     FContentBrowserSteps::RefreshReferences(Data, Editor);
 
     // The kind, the name, a line about it and where it is
-    const FStringView TypeName = FAssetKinds::GetName(Entry.Type);
+    const FAssetKindDesc* const Kind = Registry.GetKinds().Find(Entry.Kind);
+    const FString TypeName = Registry.GetLabel(Entry.Kind);
     View.bHasAsset = true;
-    View.TypeTag = FString(TypeName).ToUpper();
-    View.Tone = FContentBrowserSteps::GetTone(Entry.Type);
+    View.TypeTag = TypeName.ToUpper();
+    View.Tone = Kind != nullptr ? Kind->Tone : EUITone::Muted;
     View.Name = MAssetRegistry::GetDisplayName(Entry);
     View.Line = FString::Format("{} \xC2\xB7 {}", TypeName, Data.Info);
     View.MoreLine = Data.InfoMore;

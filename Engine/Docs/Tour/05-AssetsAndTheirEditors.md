@@ -32,7 +32,7 @@ Each asset has a .meta file beside it with its id and kind. The registry reads a
 
 ## The asset kinds
 
-<!-- stop {"id": "asset-kind", "file": "Engine/Source/Engine/Assets/Public/Assets/AssetsTypes.h", "from": "struct FAssetKindDesc final", "to": "int32 Order", "mark": ["FName Name", "Extensions", "bFolderAsset"], "checked": "df85045da183"} -->
+<!-- stop {"id": "asset-kind", "file": "Engine/Source/Engine/Assets/Public/Assets/AssetsTypes.h", "from": "struct FAssetKindDesc final", "to": "int32 Order", "mark": ["FName Name", "Extensions", "bFolderAsset"], "checked": "e9c5f314854a"} -->
 
 A kind of asset is a desc: its name in .meta files, the extensions of its files, and how tools show it. The module that loads a kind registers it, so the engine has no fixed list of kinds.
 
@@ -40,7 +40,7 @@ A kind of asset is a desc: its name in .meta files, the extensions of its files,
 
 ## Kinds and files
 
-<!-- stop {"id": "kind-register", "file": "Engine/Source/Engine/World/Private/World/FWorldAssetKinds.cpp", "from": "void FWorldAssetKinds::Register", "to": null, "mark": ["\"scene\"", "bFolderAsset = true"], "checked": "a49678bf7f54"} -->
+<!-- stop {"id": "kind-register", "file": "Engine/Source/Engine/World/Private/World/FWorldAssetKinds.cpp", "from": "void FWorldAssetKinds::Register", "to": null, "mark": ["\"scene\"", "bFolderAsset = true"], "checked": "278ff9bceeb1"} -->
 
 The world registers its kinds with their extensions. A scene and a prefab are folders, with their objects beside the file. If two kinds claim one extension, the startup check fails.
 
@@ -80,27 +80,27 @@ The Content Browser does not open an asset itself. It runs the command asset.ope
 
 ## Choosing the editor
 
-<!-- stop {"id": "asset-open", "file": "Engine/Source/Programs/Editor/Private/MEditorCommands.cpp", "from": "if (Entry->Type != EAssetType::Scene && Entry->Type", "to": "return FCommandResult{};", "mark": ["asset.view", "prefab.edit", "scene.open"], "checked": "135add3477a9"} -->
+<!-- stop {"id": "asset-open", "file": "Engine/Source/Programs/Editor/Private/MEditorCommands.cpp", "from": "if (Entry->Kind != FWorldAssetKinds::Scene && Entry->Kind", "to": "return FCommandResult{};", "mark": ["asset.view", "prefab.edit", "scene.open"], "checked": "eb0894a1219c"} -->
 
-The type of the asset selects the editor. Scenes and prefabs open where you edit them, and all other types open in the Asset Viewer.
+The kind of the asset selects the editor. Scenes and prefabs open where you edit them, and all other kinds open in the Asset Viewer.
 
 [`Engine/Source/Programs/Editor/Private/MEditorCommands.cpp`](../../Source/Programs/Editor/Private/MEditorCommands.cpp)
 
 ## The Asset Viewer
 
-<!-- stop {"id": "asset-viewer", "file": "Engine/Source/Programs/Editor/Private/AssetViewerPanel/Library/FAssetViewer.cpp", "from": "TResult<FCommandResult> FAssetViewer::Open(", "to": null, "mark": ["Viewable[]", "Data.Asset =", "MakePreview", "FocusPanel"], "checked": "79435b88cd8d"} -->
+<!-- stop {"id": "asset-viewer", "file": "Engine/Source/Programs/Editor/Private/AssetViewerPanel/Library/FAssetViewer.cpp", "from": "TResult<FCommandResult> FAssetViewer::Open(", "to": null, "mark": ["TArray<FName> Viewable", "Data.Asset =", "MakePreview", "FocusPanel"], "checked": "b29d918cb7fb"} -->
 
-The Asset Viewer shows an asset with its file size and the things that use it. A mesh also gets a small world of its own, so that you can see it in 3D.
+The Asset Viewer opens every registered kind that is not a folder asset. It shows an asset with its file size and the things that use it. A mesh also gets a small world of its own, so that you can see it in 3D.
 
 [`Engine/Source/Programs/Editor/Private/AssetViewerPanel/Library/FAssetViewer.cpp`](../../Source/Programs/Editor/Private/AssetViewerPanel/Library/FAssetViewer.cpp)
 
 ## Colors and icons
 
-<!-- stop {"id": "asset-icon", "file": "Engine/Source/Editor/EditorFramework/Private/Thumbnails/Library/FAssetKinds.cpp", "from": "FColor FAssetKinds::GetColor(", "to": "EUIIcon FAssetKinds::GetIcon(", "mark": ["case EAssetType::Mesh"], "checked": "0f2412554f26"} -->
+<!-- stop {"id": "asset-icon", "file": "Engine/Source/Programs/Editor/Private/Thumbnails/Library/FAssetThumbnails.cpp", "from": "FAssetThumbnailView FAssetThumbnails::Describe(", "to": "if (Entry.Kind == MAssetKinds::Texture)", "mark": ["GetHueColor", "Kind->Icon"], "checked": "556a1080bf01"} -->
 
-Each type of asset has its own color in the Content Browser, so you can find it quickly.
+Each kind of asset has its own color and icon. The module that registers the kind picks them, and the Content Browser draws them, so you can find an asset quickly.
 
-[`Engine/Source/Editor/EditorFramework/Private/Thumbnails/Library/FAssetKinds.cpp`](../../Source/Editor/EditorFramework/Private/Thumbnails/Library/FAssetKinds.cpp)
+[`Engine/Source/Programs/Editor/Private/Thumbnails/Library/FAssetThumbnails.cpp`](../../Source/Programs/Editor/Private/Thumbnails/Library/FAssetThumbnails.cpp)
 
 ## An asset's editor
 

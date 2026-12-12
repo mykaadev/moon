@@ -6,7 +6,6 @@
 #include "Menus/FEditorMenus.h"
 #include "Menus/UI/SMenuList.h"
 #include "Panels/FEditorPanels.h"
-#include "Thumbnails/Library/FAssetKinds.h"
 #include "Thumbnails/UI/SAssetThumbnail.h"
 #include "UI/Widgets/SUI.h"
 #include "UI/Widgets/SUICanvas.h"
@@ -273,7 +272,7 @@ bool SContentBrowserPanel::DrawTile(const FContentTileView& Tile, float Width)
     const SUICanvas Canvas(FString::Format("Asset.{}", Tile.Id.ToString()), {Width, Height});
 
     // Dragging the tile carries the asset to the view or to an asset field, its picture under the mouse
-    const bool bDragging = Canvas.BeginDragSource(FAssetKinds::DragType.GetText(), Tile.Id.ToString());
+    const bool bDragging = Canvas.BeginDragSource(FEditorMenus::AssetDrag.GetText(), Tile.Id.ToString());
     if (bDragging)
     {
         {

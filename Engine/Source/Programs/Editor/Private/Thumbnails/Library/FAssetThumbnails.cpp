@@ -1,7 +1,9 @@
 #include "Thumbnails/Library/FAssetThumbnails.h"
 
 #include "Application/MApplication.h"
+#include "Assets/MAssetKinds.h"
 #include "Assets/MAssetRegistry.h"
+#include "Audio/FAudioAssetKinds.h"
 #include "Audio/MAudio.h"
 #include "Audio/MSound.h"
 #include "Components/Data/Components.h"
@@ -13,33 +15,39 @@
 #include "Prefabs/MPrefabLibrary.h"
 #include "Rendering/MRenderAssets.h"
 #include "Rendering/MTexture.h"
-#include "Thumbnails/Library/FAssetKinds.h"
 #include "Thumbnails/MAssetThumbnailsTool.h"
+#include "UI/Library/FUIStyles.h"
 #include "UI/Widgets/SUI.h"
 #include "World/FScenePlane.h"
+#include "World/FWorldAssetKinds.h"
 
 FAssetThumbnailView FAssetThumbnails::Describe(MEditor& Editor, const FAssetEntry& Entry)
 {
-    // The kind's look, then a picture of the asset itself where it has one
-    FAssetThumbnailView View{.Color = FAssetKinds::GetColor(Entry.Type),
-        .Background = FAssetKinds::GetBackground(Entry.Type),
-        .Icon = FAssetKinds::GetIcon(Entry.Type)};
-    switch (Entry.Type)
+    // The kind's look: its icon in its color, on the color a sixth of the way from the panel's dark; then a picture
+    // of the asset itself where it has one
+    const FAssetKindDesc* const Kind = Editor.GetApplication().Get<MAssetRegistry>().GetKinds().Find(Entry.Kind);
+    const FColor Color = Kind != nullptr ? FUIStyles::GetHueColor(SUI::GetStyle(), Kind->Hue) : SUI::GetStyle().Colors.EntityOther;
+    FAssetThumbnailView View{.Color = Color,
+        .Background = FColor::Lerp(FColor::FromHex(0x15181D), Color, 0.16f),
+        .Icon = Kind != nullptr ? Kind->Icon : EUIIcon::File};
+    if (Entry.Kind == MAssetKinds::Texture)
     {
-    case EAssetType::Texture:
         if (const TSharedPtr<MTexture> Picture = FindPicture(Editor, Entry.Id); Picture.IsValid())
         {
             View.PictureId = Picture->GetUITextureId();
             View.PictureSize = Picture->GetSize();
         }
-        break;
-    case EAssetType::Flipbook:
+    }
+    else if (Entry.Kind == FWorldAssetKinds::Flipbook)
+    {
         ShowFlipbook(Editor, Entry, View);
-        break;
-    case EAssetType::Prefab:
+    }
+    else if (Entry.Kind == FWorldAssetKinds::Prefab)
+    {
         ShowPrefab(Editor, Entry, View);
-        break;
-    case EAssetType::Sound:
+    }
+    else if (Entry.Kind == FAudioAssetKinds::Sound)
+    {
         if (const TArray<float>* const Found = GetData(Editor).Waveforms.Find(Entry.Id))
         {
             View.Waveform = *Found;
@@ -49,9 +57,6 @@ FAssetThumbnailView FAssetThumbnails::Describe(MEditor& Editor, const FAssetEntr
             const TSharedPtr<MSound> Sound = FindSound(Editor, Entry.Id);
             View.Waveform = GetData(Editor).Waveforms.Add(Entry.Id, Sound.IsValid() ? Sound->GetPeaks(40) : TArray<float>());
         }
-        break;
-    default:
-        break;
     }
     return View;
 }
@@ -85,7 +90,7 @@ void FAssetThumbnails::ForgetChanged(MEditor& Editor)
     {
         for (const FAssetEntry& Entry : Editor.GetApplication().Get<MAssetRegistry>().GetEntries())
         {
-            if (Entry.Type == EAssetType::Sound && FPath::Normalize(Entry.SourcePath) == Change.Path)
+            if (Entry.Kind == FAudioAssetKinds::Sound && FPath::Normalize(Entry.SourcePath) == Change.Path)
             {
                 Data.Sounds.Remove(Entry.Id);
                 Data.Waveforms.Remove(Entry.Id);
