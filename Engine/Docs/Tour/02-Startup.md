@@ -66,7 +66,7 @@ The application makes the modules and calls each of them once, to register what 
 
 <!-- stop {"id": "ui", "file": "Engine/Source/Engine/Application/Private/Application/MApplication.cpp", "from": "TResult<void> MApplication::StartUI()", "to": null, "mark": ["MUIContext::Create", "MUIPanelRegistry", "ListenTo(*Window", "SDeveloperTools::Create"], "checked": "7250f42cf884"} -->
 
-The engine starts the interface and loads the saved layouts. Shipping builds do not contain the developer tools.
+The engine starts the interface and loads the saved layouts. The Stats, Output Log and Input panels are already there: session subsystems added them when the session started. Shipping builds do not contain the developer tools.
 
 [`Engine/Source/Engine/Application/Private/Application/MApplication.cpp`](../../Source/Engine/Application/Private/Application/MApplication.cpp)
 

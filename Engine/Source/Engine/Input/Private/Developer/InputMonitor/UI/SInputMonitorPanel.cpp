@@ -1,62 +1,21 @@
-#include "DeveloperTools/UI/SDeveloperInput.h"
+#include "Developer/InputMonitor/UI/SInputMonitorPanel.h"
+
+#include "Developer/InputMonitor/Library/FInputMonitor.h"
+#include "Developer/InputMonitor/MInputMonitorTool.h"
+#include "Input/MInput.h"
+#include "Input/MInputActions.h"
 #include "UI/Library/FUIStyles.h"
+#include "UI/Widgets/SUI.h"
+#include "UI/Widgets/SUICanvas.h"
 
-#if !ENGINE_BUILD_SHIPPING
-
-    #include "Application/FApplicationPanels.h"
-    #include "Application/MApplication.h"
-    #include "DeveloperTools/Library/FDeveloperInput.h"
-    #include "Input/MInput.h"
-    #include "UI/MUIContext.h"
-    #include "UI/Widgets/SUI.h"
-    #include "UI/Widgets/SUICanvas.h"
-
-SDeveloperInput::SDeveloperInput(MApplication& InApplication)
-    : Application(InApplication)
+SInputMonitorPanel::SInputMonitorPanel(MInputMonitorTool& InTool)
+    : Tool(InTool)
 {
 }
 
-SDeveloperInput::~SDeveloperInput()
+void SInputMonitorPanel::Draw()
 {
-    ENGINE_CHECKF(!Data.bStarted, "SDeveloperInput::Stop was not called before it was destroyed.");
-}
-
-void SDeveloperInput::Start()
-{
-    Application.GetUI().GetPanels().Register({
-        .Id = FApplicationPanels::Input,
-        .Title = "Input Monitor",
-        .Group = FUIPanelGroups::Debug,
-        .MenuOrder = 40,
-        .Icon = EUIIcon::Play,
-        .DefaultDock = EUIDock::Right,
-        .bOpenByDefault = false,
-        .Draw = [this]()
-    {
-        DrawPanel();
-    },
-    });
-    Data.bStarted = true;
-}
-
-void SDeveloperInput::Stop()
-{
-    if (!Data.bStarted)
-    {
-        return;
-    }
-    Application.GetUI().GetPanels().Unregister(FApplicationPanels::Input);
-    Data.bStarted = false;
-}
-
-void SDeveloperInput::Update()
-{
-    FDeveloperInput::Update(Data, Application);
-}
-
-void SDeveloperInput::DrawPanel()
-{
-    const MInput& Input = Application.Get<MInput>();
+    const MInput& Input = Tool.GetInput();
     if (Input.GetGamepadName().IsEmpty())
     {
         SUI::Text("No gamepad connected.", EUITone::Faint);
@@ -71,11 +30,11 @@ void SDeveloperInput::DrawPanel()
     DrawEvents();
 }
 
-void SDeveloperInput::DrawContexts()
+void SInputMonitorPanel::DrawContexts()
 {
     SUI::SectionLabel("Contexts");
     static constexpr FUIColumn Columns[] = {{"On", 32.0f}, {"Context"}, {"Priority", 64.0f}, {"Active when", 0.0f, 1.6f}};
-    const TArray<FInputContextInfo> Contexts = Application.Get<MInput>().GetActions().GetContexts();
+    const TArray<FInputContextInfo> Contexts = Tool.GetInput().GetActions().GetContexts();
     if (SUI::BeginTable("Contexts", Columns, SUI::GetTableHeight(Contexts.Num())))
     {
         for (const FInputContextInfo& Context : Contexts)
@@ -85,7 +44,7 @@ void SDeveloperInput::DrawContexts()
             bool bActive = Context.bActive;
             if (SUI::Checkbox(FString::Format("##{}", Context.Name), bActive))
             {
-                FDeveloperInput::SetContextActive(Application, Context.Name, bActive);
+                FInputMonitor::SetContextActive(Tool.GetInput(), Context.Name, bActive);
             }
             SUI::Tooltip("Turn the context on or off, to try it");
             SUI::TableColumn();
@@ -99,10 +58,10 @@ void SDeveloperInput::DrawContexts()
     }
 }
 
-void SDeveloperInput::DrawActions()
+void SInputMonitorPanel::DrawActions()
 {
     SUI::SectionLabel("Actions");
-    const FDeveloperInputActions Sorted = FDeveloperInput::GetActions(Application);
+    const FInputMonitorActions Sorted = FInputMonitor::GetActions(Tool.GetInput());
     for (int32 Index = 0; Index < Sorted.Pads.Num(); ++Index)
     {
         if (Index > 0)
@@ -127,25 +86,25 @@ void SDeveloperInput::DrawActions()
     }
 }
 
-void SDeveloperInput::DrawEvents()
+void SInputMonitorPanel::DrawEvents()
 {
     // The newest event first: green when an action started, amber when a context blocked it
     SUI::SectionLabel("Recent");
     SUI::BeginLog("Events", {0.0f, 0.0f}, EUILog::Plain);
-    for (int32 Index = Data.Events.Num() - 1; Index >= 0; --Index)
+    for (int32 Index = Tool.GetData().Events.Num() - 1; Index >= 0; --Index)
     {
-        const FInputActionEvent& Event = Data.Events[Index];
+        const FInputActionEvent& Event = Tool.GetData().Events[Index];
         const EUITone Tone = Event.Change == EInputActionChange::Started ? EUITone::Ok : (Event.Change == EInputActionChange::Blocked ? EUITone::Warning : EUITone::Faint);
-        SUI::LogLine(FDeveloperInput::FormatEvent(Event), Tone);
+        SUI::LogLine(FInputMonitor::FormatEvent(Event), Tone);
     }
-    if (Data.Events.IsEmpty())
+    if (Tool.GetData().Events.IsEmpty())
     {
         SUI::LogLine("Press a key or a button to see its actions.", EUITone::Faint);
     }
     SUI::EndLog(false);
 }
 
-void SDeveloperInput::DrawPad(const FInputActionInfo& Action)
+void SInputMonitorPanel::DrawPad(const FInputActionInfo& Action)
 {
     const FUIColors& Colors = SUI::GetStyle().Colors;
     const float Diameter = SUI::Scaled(120.0f);
@@ -173,7 +132,7 @@ void SDeveloperInput::DrawPad(const FInputActionInfo& Action)
     SUI::EndGroup();
 }
 
-void SDeveloperInput::DrawLamp(const FInputActionInfo& Action, float Width)
+void SInputMonitorPanel::DrawLamp(const FInputActionInfo& Action, float Width)
 {
     const FUIStyle& Style = SUI::GetStyle();
     const FUIColors& Colors = Style.Colors;
@@ -200,5 +159,3 @@ void SDeveloperInput::DrawLamp(const FInputActionInfo& Action, float Width)
     Canvas.Text({Size.X - StateWidth - SUI::Scaled(10.0f), Middle - SUI::GetLineHeight(EUIFont::MonoSmall) * 0.5f}, State, Colors.TextFaint);
     SUI::Tooltip(FString::Join(Action.Bindings, "\n"));
 }
-
-#endif

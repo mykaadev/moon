@@ -243,7 +243,7 @@ The subsystem finds the audio, the asset loader, the jobs and the other systems 
 | `World` | Entities, components, scenes, prefabs | `Core`, `Assets` |
 | `Platform` | The window, processes, file dialogs | `Core` |
 | `UI` | Panels of the editor and of developer tools | `Core` |
-| `Input` | Keyboard, mouse and gamepad | `World`, `Platform` |
+| `Input` | Keyboard, mouse and gamepad | `World`, `Platform`, `UI` (for the Input Monitor only) |
 | `Audio` | Sounds and music | `World` |
 | `Physics2D` | 2D collision and movement | `World` |
 | `Physics3D` | 3D collision and movement | `World` |
@@ -273,26 +273,25 @@ The editor and the command-line program link all editor modules. A game links no
 
 Put panels and commands that help developers while the game runs in `Private/Developer/` of a runtime module. Shipping builds do not compile these files.
 
-`F<Module>Developer::Register(MRegistries&)` in that folder registers them, and the module class always calls it. In Shipping it is an empty inline function, so the module class has no `#if`. A tool's state lives in an `M` tool class that its panel and its commands share, not in the module class:
+`F<Module>Developer::Register(MRegistries&)` in that folder registers them, and the module class always calls it. In Shipping it is an empty inline function, so the module class has no `#if`.
+
+A tool is an `M` session subsystem that `Register` adds. Its `Initialize` finds the services it needs and adds its panel through `Session.Find<MUIPanelRegistry>()`, and its `Deinitialize` removes the panel. The program seeds the panels only when it shows the developer tools, so a tool session or the Launcher gets no panel:
 
 ```cpp
-class FUIDeveloper final
+void FInputDeveloper::Register(MRegistries& Registries)
 {
-public:
-#if ENGINE_BUILD_SHIPPING
-    static void Register(class MRegistries&) {}
-#else
-    static void Register(class MRegistries& Registries);
-#endif
-};
+    Registries.Get<MComponentRegistry>().RegisterSubsystem<MInputMonitorTool>({.Scope = ESubsystemScope::Session, .Phase = EFramePhase::AfterWorld});
+}
 ```
+
+The tool holds its data and its panel. With a `Phase`, its `OnFrame` runs once per frame. Its panel draws the tool, and the tool's library does the work.
 
 ## How it works
 
 1. The build finds each module in `Source` of the engine and of your project.
 2. When a program starts, it makes one object of each module class. A module always comes after the modules that it uses.
 3. The program calls `Register` on all modules. Then the registries freeze. This is before the window opens and before the assets are found.
-4. The program finds the assets and seeds the session with its own objects, such as the window, the renderer, the jobs, the settings and the assets.
+4. The program finds the assets and seeds the session with its own objects, such as the frame clock, the window, the renderer, the jobs, the settings and the assets. It seeds the panels only when it shows the developer tools.
 5. The session starts: it makes its registered subsystems and initializes them in order. Then the program makes the world.
 
 The command-line program of a project uses the same order. Refer to [Command Line](CommandLine.md).

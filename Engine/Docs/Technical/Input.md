@@ -188,7 +188,7 @@ A key name is a position on a US keyboard. A gamepad button name is also a posit
 
 ## Debug
 
-Open **Window > Debug > Input Monitor** in the editor. It shows the contexts, the actions, and the inputs that a context blocked.
+Open **Window > Debug > Input Monitor** in the editor or in the developer overlay of a game. It shows the contexts, the actions, and the inputs that a context blocked. Shipping builds do not have it.
 
 ## Limits
 
@@ -205,5 +205,6 @@ Open **Window > Debug > Input Monitor** in the editor. It shows the contexts, th
 | `MInputActions` | Calculates the actions from the contexts and bindings |
 | `FInputActionFile` | Reads and checks `.input` files |
 | `MFreeCamera` | A behavior that flies a camera with input actions |
+| `MInputMonitorTool` | The Input Monitor: a session subsystem that keeps the newest action events and adds the panel |
 
 The module is in `Engine/Source/Engine/Input`.

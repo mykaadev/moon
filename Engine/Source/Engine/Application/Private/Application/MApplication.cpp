@@ -12,7 +12,7 @@
 #include "Components/Data/Components.h"
 #include "Console/Library/FEngineCommands.h"
 #include "Debug/MDebugCategories.h"
-#include "DeveloperTools/MFrameCapture.h"
+#include "Capture/MFrameCapture.h"
 #include "DeveloperTools/UI/SDeveloperTools.h"
 #include "FileSystem/Library/FPath.h"
 #include "Input/MInput.h"
@@ -26,6 +26,7 @@
 #include "SaveGame/MSaveGames.h"
 #include "Scenes/Library/FScene.h"
 #include "UI/MUIContext.h"
+#include "UI/MUIPanelRegistry.h"
 #include "World/FWorldAssetKinds.h"
 
 static constexpr FLogCategory LogApplication{"Application"};
@@ -136,6 +137,7 @@ void MApplication::StartModules()
 void MApplication::StartSession()
 {
     // The program's objects, which the subsystems find through the session
+    Session.Seed(static_cast<const MFrameClock&>(Clock));
     Session.Seed(*Jobs);
     Session.Seed(Settings);
     Session.Seed(*AssetRegistry);
@@ -144,6 +146,12 @@ void MApplication::StartSession()
     Session.Seed(*AssetLoader);
     Session.Seed(GetComponentTypes());
     Session.Seed(Registries.Get<MDebugCategories>());
+
+    // Only the developer tools find the panels, so a program without them, such as the Launcher, adds none
+    if (Desc.DeveloperTools != EDeveloperTools::None)
+    {
+        Session.Seed(Registries.Get<MUIPanelRegistry>());
+    }
     Session.Start(GetComponentTypes());
 }
 

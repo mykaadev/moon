@@ -255,7 +255,8 @@ The last parameter of most widgets is `Site`, the line of code that draws the wi
 | `MUIPanelRegistry` | Holds all panels |
 | `MUIContext` | Owns the UI and its layouts |
 | `MUIWidgetRecorder` | Records the widgets of each frame for the UI inspector |
-| `SDeveloperTools` | Shows the panels on top of a game |
+| `SDeveloperTools` | Shows the panels on top of a game, with the menu bar and the console |
+| `MStatsTool`, `MOutputLogTool` | Session subsystems that add the Stats and Output Log panels |
 | `MEditorTool` | The base of a tool of the editor, which registers its panels |
 
 The modules are in `Engine/Source/Engine/UI` and `Engine/Source/Engine/Application`.

@@ -292,7 +292,7 @@ private: // Variables
     /** The game's save slots */
     TUniquePtr<class MSaveGames> SaveGames;
 
-    /** The session subsystems, which every world of the application runs, such as the audio and the flipbooks */
+    /** The session subsystems, which every world of the application runs, such as the audio and the flipbooks. Declared after Registries, which its tools add panels to, so it ends first */
     MSession Session;
 
     /** The data file of the game's settings, or invalid when the project names none */

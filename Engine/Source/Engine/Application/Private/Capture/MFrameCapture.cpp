@@ -1,4 +1,4 @@
-#include "DeveloperTools/MFrameCapture.h"
+#include "Capture/MFrameCapture.h"
 
 #include "Application/Data/FApplicationDesc.h"
 #include "Application/MApplication.h"

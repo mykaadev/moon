@@ -8,7 +8,7 @@
 #include "Console/Library/FEngineCommands.h"
 #include "Debug/MDebugDraw.h"
 #include "DeveloperTools/Library/FScriptedClicks.h"
-#include "DeveloperTools/MFrameCapture.h"
+#include "Capture/MFrameCapture.h"
 #include "DeveloperTools/UI/SDeveloperTools.h"
 #include "Input/MInput.h"
 #include "Misc/Library/FSystem.h"
