@@ -13,8 +13,13 @@
 //
 //     MAudio& Audio = Application.GetSubsystem<MAudio>();
 //     const TResult<TSharedPtr<MSound>> HitSound = Audio.LoadSound(Application.GetSubsystem<MAssetRegistry>(), HitId);
-//     Audio.Play(HitSound.GetValue(), {.Volume = 0.8f});
-//     const FSoundHandle Engine = Audio.Play(EngineSound, {.Volume = 0.5f, .bLoop = true});
+//     FSoundParams Hit;
+//     Hit.Volume = 0.8f;
+//     Audio.Play(HitSound.GetValue(), Hit);
+//     FSoundParams Loop;
+//     Loop.Volume = 0.5f;
+//     Loop.bLoop = true;
+//     const FSoundHandle Engine = Audio.Play(EngineSound, Loop);
 //     Audio.Stop(Engine);
 class MAudio final : public MSubsystem
 {

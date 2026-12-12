@@ -215,8 +215,16 @@ private:
     {
         TUniquePtr<MAssetTypes> AssetTypes = MakeUnique<MAssetTypes>();
         FAssetsAssetTypes::Register(*AssetTypes);
-        AssetTypes->Register({.Name = Scene, .Extensions = {"scene"}, .bFolderAsset = true});
-        AssetTypes->Register({.Name = Prefab, .Extensions = {"prefab"}, .bFolderAsset = true});
+        FAssetTypeDesc SceneDesc;
+        SceneDesc.Name = Scene;
+        SceneDesc.Extensions = {"scene"};
+        SceneDesc.bFolderAsset = true;
+        AssetTypes->Register(SceneDesc);
+        FAssetTypeDesc PrefabDesc;
+        PrefabDesc.Name = Prefab;
+        PrefabDesc.Extensions = {"prefab"};
+        PrefabDesc.bFolderAsset = true;
+        AssetTypes->Register(PrefabDesc);
         return AssetTypes;
     }
 };

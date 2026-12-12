@@ -79,6 +79,12 @@ struct FGltfTangents final
     /** Three corners per triangle that has a corner without a tangent from the file, wound for MikkTSpace */
     TArray<uint32> Faces{};
 
+    /** Constructor */
+    FGltfTangents(FMeshData& InMesh, const TArray<uint8>& InFileTangents, TArray<uint32> InFaces)
+        : Mesh(InMesh), FileTangents(InFileTangents), Faces(MoveTemp(InFaces))
+    {
+    }
+
     /** The corner Vertex of the triangle Face */
     [[nodiscard]] FMeshVertex& GetCorner(int Face, int Vertex) const;
 

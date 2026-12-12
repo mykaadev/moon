@@ -49,7 +49,11 @@ void MFreeCamera::OnUpdate(float DeltaTime)
     const FRotator Facing = Transform.Local.Rotation.ToRotator();
     const float Yaw = FRotator::NormalizeAxis(Facing.Yaw + Look.X * TurnRate * DeltaTime);
     const float Pitch = FMath::Clamp(Facing.Pitch + Look.Y * TurnRate * DeltaTime, -89.0f, 89.0f);
-    const FQuat Rotation = FRotator{.Pitch = Pitch, .Yaw = Yaw, .Roll = 0.0f}.ToQuat();
+    FRotator Turned;
+    Turned.Pitch = Pitch;
+    Turned.Yaw = Yaw;
+    Turned.Roll = 0.0f;
+    const FQuat Rotation = Turned.ToQuat();
 
     // Flying goes where the camera looks and lifting goes straight up or down, never faster than
     // full speed when they mix. The move shows at once, without blending from the last step

@@ -26,7 +26,10 @@ class FTomlNode;
 // Code registers a setting and reads it; people change it, in files, on the command line,
 // or in the console:
 //
-//     TSetting<bool> VSync = Settings.Register<bool>({.Name = "r.VSync", .Description = "Wait for the display"}, true);
+//     FSettingDesc Desc;
+//     Desc.Name = "r.VSync";
+//     Desc.Description = "Wait for the display";
+//     TSetting<bool> VSync = Settings.Register<bool>(Desc, true);
 //     if (VSync.Get()) { ... }
 //
 // Files are TOML, with the area as the table:
@@ -38,7 +41,10 @@ class FTomlNode;
 // its subsystems read the struct in Initialize and again in OnSettingsChanged:
 //
 //     struct FAudioSettings final { MPROPERTY(Setting, Tooltip("How loud every sound plays")) float Volume = 1.0f; };
-//     Settings.Register<FAudioSettings>({.Prefix = "audio", .Section = "Audio"});
+//     FSettingStructDesc AudioDesc;
+//     AudioDesc.Prefix = "audio";
+//     AudioDesc.Section = "Audio";
+//     Settings.Register<FAudioSettings>(AudioDesc);
 //     const float Volume = Settings.GetComponent<FAudioSettings>().Volume;
 //
 // Values for settings that no code has registered yet are kept, so a setting that registers

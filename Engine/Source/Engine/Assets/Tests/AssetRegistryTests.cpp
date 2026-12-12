@@ -51,7 +51,9 @@ TEST_CASE("A mesh's import settings go under [Import] only when they differ from
     const MTemporaryDirectory Temporary;
     const FString MetaPath = FAssetMetaFile::GetMetaPath(FPath::Combine(Temporary.GetPath(), "Rock.glb"));
 
-    FAssetMeta Rock{.Id = FAssetId::New(), .Type = "Mesh"};
+    FAssetMeta Rock;
+    Rock.Id = FAssetId::New();
+    Rock.Type = "Mesh";
     REQUIRE(FAssetMetaFile::Save(Rock, MetaPath).IsOk());
     const TResult<FString> Plain = FFileSystem::ReadTextFile(MetaPath);
     REQUIRE(Plain.IsOk());
@@ -70,7 +72,10 @@ TEST_CASE("A mesh's import settings go under [Import] only when they differ from
     CHECK(On->Import.bSelene);
 
     // Only a mesh has import settings
-    const FAssetMeta Picture{.Id = FAssetId::New(), .Type = "Texture", .Import = {.bSelene = true}};
+    FAssetMeta Picture;
+    Picture.Id = FAssetId::New();
+    Picture.Type = "Texture";
+    Picture.Import.bSelene = true;
     REQUIRE(FAssetMetaFile::Save(Picture, MetaPath).IsOk());
     const TResult<FAssetMeta> Read = FAssetMetaFile::Load(MetaPath);
     REQUIRE(Read.IsOk());

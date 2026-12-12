@@ -14,7 +14,10 @@
 //
 //     if (SUI::Button("Build & Run", EUIButton::Primary, EUIIcon::Play)) { Build(); }
 //     SUI::Checkbox("Show colliders", bShowColliders);
-//     SUI::DragFloat("Speed", Speed, {.Min = 0.0f, .Unit = "cm/s"});
+//     FUIDragFloat SpeedOptions;
+//     SpeedOptions.Min = 0.0f;
+//     SpeedOptions.Unit = "cm/s";
+//     SUI::DragFloat("Speed", Speed, SpeedOptions);
 //
 // Spacings and the fixed sizes of widgets are in design pixels, which the UI scales for
 // the display. Sizes of regions (panels, logs, cards, field widths) are in screen pixels,

@@ -23,7 +23,7 @@ void FUIDockTrees::Build(const FUILayout& Layout, uint32 DockSpaceId, const MUIP
     Tree.Nodes.Fill(0);
     Tree.UnknownTabs.Clear();
 
-    FBuild Build{.Layout = Layout, .Panels = Panels, .Scale = Scale, .Tree = Tree, .Docked = Docked, .ActiveTabs = ActiveTabs};
+    FBuild Build(Layout, Panels, Scale, Tree, Docked, ActiveTabs);
     if (!Layout.Nodes.IsEmpty())
     {
         if (IsNodeUsed(Build, Layout.Nodes[0].Id))
@@ -264,7 +264,9 @@ int32 FUIDockTrees::CaptureNode(const FUIDockTree& Tree, uint32 NodeId, FUILayou
     // Ids follow the order the nodes are visited, root first, so the file stays stable
     const int32 Index = Layout.Nodes.Num();
     const int32 Id = Index + 1;
-    Layout.Nodes.Add(FUILayoutNode{.Id = Id});
+    FUILayoutNode LayoutNode;
+    LayoutNode.Id = Id;
+    Layout.Nodes.Add(MoveTemp(LayoutNode));
 
     if (Node.IsSplitNode())
     {

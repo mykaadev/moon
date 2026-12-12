@@ -70,7 +70,10 @@ float MWindow::GetUIScale() const
 uint32 MWindow::AddEventListener(TFunction<void(const SDL_Event&)> Listener)
 {
     const uint32 Id = NextListenerId++;
-    Listeners.Add({.Id = Id, .Call = MoveTemp(Listener)});
+    FEventListener Entry;
+    Entry.Id = Id;
+    Entry.Call = MoveTemp(Listener);
+    Listeners.Add(MoveTemp(Entry));
     return Id;
 }
 
@@ -121,13 +124,18 @@ TResult<void> MWindow::QueueKey(FStringView KeyName, bool bDown)
     {
         return MakeError("There is no key named '{}'; keys are named such as W, Space or Return.", KeyName);
     }
-    QueuedInputs.Add({.Text = {}, .Scancode = static_cast<uint32>(Scancode), .bDown = bDown});
+    FQueuedInput Input;
+    Input.Scancode = static_cast<uint32>(Scancode);
+    Input.bDown = bDown;
+    QueuedInputs.Add(MoveTemp(Input));
     return {};
 }
 
 void MWindow::QueueText(FStringView Text)
 {
-    QueuedInputs.Add({.Text = FString(Text)});
+    FQueuedInput Input;
+    Input.Text = FString(Text);
+    QueuedInputs.Add(MoveTemp(Input));
 }
 
 void MWindow::HandOutQueued()

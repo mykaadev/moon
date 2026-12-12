@@ -113,7 +113,10 @@ TResult<FImage> FImages::Crop(const FImage& Image, int32 X, int32 Y, int32 Width
             Image.Height);
     }
 
-    FImage Cropped{.Width = Right - Left, .Height = Bottom - Top, .bSrgb = Image.bSrgb};
+    FImage Cropped;
+    Cropped.Width = Right - Left;
+    Cropped.Height = Bottom - Top;
+    Cropped.bSrgb = Image.bSrgb;
     const int32 RowBytes = Cropped.Width * 4;
     Cropped.Pixels.SetNum(RowBytes * Cropped.Height);
     for (int32 Row = 0; Row < Cropped.Height; ++Row)

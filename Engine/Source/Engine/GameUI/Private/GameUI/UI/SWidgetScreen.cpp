@@ -40,20 +40,22 @@ int32 SWidgetScreen::RecordScreen(const SUICanvas& Canvas, const MWidgetScreen& 
     const int32 Slash = File.FindLastChar('/');
     const FStringView Name = Slash == IndexNone ? File : File.RightChop(Slash + 1);
     const int32 Dot = Name.FindLastChar('.');
-    FUIWidgetRecord Record{
-        .Type = "Screen",
-        .Id = FString(Dot == IndexNone ? Name : Name.Left(Dot)),
-        .Min = Canvas.GetOrigin(),
-        .Max = Canvas.GetOrigin() + Canvas.GetSize(),
-        .Site = FUISite::Here(),
-        .bHovered = Canvas.IsHovered(),
-        .AssetFile = Screen.WidgetFile,
-        .AssetLine = Screen.Tree.Line,
-    };
+    FUIWidgetRecord Record;
+    Record.Type = "Screen";
+    Record.Id = FString(Dot == IndexNone ? Name : Name.Left(Dot));
+    Record.Min = Canvas.GetOrigin();
+    Record.Max = Canvas.GetOrigin() + Canvas.GetSize();
+    Record.Site = FUISite::Here();
+    Record.bHovered = Canvas.IsHovered();
+    Record.AssetFile = Screen.WidgetFile;
+    Record.AssetLine = Screen.Tree.Line;
     if (!Screen.StyleFile.IsEmpty())
     {
         const FStringView Styles = Screen.StyleFile;
-        Record.Facts.Add({.Name = "Styles", .Value = FString(Styles.RightChop(Styles.FindLastChar('/') + 1))});
+        FUIWidgetRecord::FFact Fact;
+        Fact.Name = "Styles";
+        Fact.Value = FString(Styles.RightChop(Styles.FindLastChar('/') + 1));
+        Record.Facts.Add(MoveTemp(Fact));
     }
     return Recorder.AddWidget(MoveTemp(Record), Canvas.IsBehindPanels());
 }
@@ -63,28 +65,33 @@ int32 SWidgetScreen::RecordWidget(const SUICanvas& Canvas, const MWidgetScreen& 
     const FWidgetNode& Node = Screen.Tree.Nodes[Index];
     const FWidgetRect& Rect = Screen.Rects[Index];
     const FVector2 Min = Canvas.GetOrigin() + Rect.Position;
-    FUIWidgetRecord Record{
-        .Type = GetEnumName(Node.Type),
-        .Id = Node.Name,
-        .Min = Min,
-        .Max = Min + Rect.Size,
-        .Parent = Parent,
-        .Site = FUISite::Here(),
-        .bHovered = Canvas.IsHovered() && Rect.Contains(Canvas.GetMousePosition()),
-        .bFocused = Index == Screen.Focused,
-        .AssetFile = Screen.WidgetFile,
-        .AssetLine = Node.Line,
-    };
+    FUIWidgetRecord Record;
+    Record.Type = GetEnumName(Node.Type);
+    Record.Id = Node.Name;
+    Record.Min = Min;
+    Record.Max = Min + Rect.Size;
+    Record.Parent = Parent;
+    Record.Site = FUISite::Here();
+    Record.bHovered = Canvas.IsHovered() && Rect.Contains(Canvas.GetMousePosition());
+    Record.bFocused = Index == Screen.Focused;
+    Record.AssetFile = Screen.WidgetFile;
+    Record.AssetLine = Node.Line;
 
     // The fields the file sets, as it writes them
-    Record.Facts.Add({.Name = "Anchor", .Value = FString::Format("{} · {:g}, {:g}", GetEnumName(Node.Anchor), Node.Offset.X, Node.Offset.Y)});
+    FUIWidgetRecord::FFact AnchorFact;
+    AnchorFact.Name = "Anchor";
+    AnchorFact.Value = FString::Format("{} · {:g}, {:g}", GetEnumName(Node.Anchor), Node.Offset.X, Node.Offset.Y);
+    Record.Facts.Add(MoveTemp(AnchorFact));
     const FStringView Names[] = {"Follow", "Style", "Text", "Value", "Color", "Visible"};
     const FString* const Values[] = {&Node.Follow, &Node.Style, &Node.Text, &Node.Value, &Node.Color, &Node.Visible};
     for (int32 Field = 0; Field < 6; ++Field)
     {
         if (!Values[Field]->IsEmpty())
         {
-            Record.Facts.Add({.Name = Names[Field], .Value = *Values[Field]});
+            FUIWidgetRecord::FFact Fact;
+            Fact.Name = Names[Field];
+            Fact.Value = *Values[Field];
+            Record.Facts.Add(MoveTemp(Fact));
         }
     }
     return Recorder.AddWidget(MoveTemp(Record));

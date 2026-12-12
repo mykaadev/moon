@@ -134,7 +134,10 @@ TResult<FString> FUIInspector::OpenCode(FStringView CodeEditor, FStringView File
         return MakeError("No code editor is set. Give its command line in the setting {}, such as code --goto {{File}}:{{Line}}.",
             CodeEditorSetting);
     }
-    const TResult<void> Launched = MProcess::Launch({.Arguments = Arguments, .WorkingDirectory = FString()});
+    FProcessDesc Desc;
+    Desc.Arguments = Arguments;
+    Desc.WorkingDirectory = FString();
+    const TResult<void> Launched = MProcess::Launch(Desc);
     ENGINE_RETURN_IF_ERROR(Launched);
     return FString::Format("Opened {}:{} in {}.", GetShortFile(File), Line, GetCodeEditorName(CodeEditor));
 }
@@ -247,13 +250,12 @@ void FUIInspector::AddRows(const FUIInspectorData& Data, TArrayView<const FUIWid
         {
             continue;
         }
-        FUIInspectorRow Row{
-            .Widget = Index,
-            .Depth = Depth,
-            .bHasChildren = !Children[Index].IsEmpty(),
-            .bSelected = !Picked.IsEmpty() && Picked[Picked.Num() - 1] == Index,
-            .PathKey = FString::Format("{}/{}", ParentKey, GetWidgetKey(Widgets[Index])),
-        };
+        FUIInspectorRow Row;
+        Row.Widget = Index;
+        Row.Depth = Depth;
+        Row.bHasChildren = !Children[Index].IsEmpty();
+        Row.bSelected = !Picked.IsEmpty() && Picked[Picked.Num() - 1] == Index;
+        Row.PathKey = FString::Format("{}/{}", ParentKey, GetWidgetKey(Widgets[Index]));
         const bool* const Fold = Data.Folds.Find(Row.PathKey);
         Row.bOpen = Row.bHasChildren && (Fold != nullptr ? *Fold : Picked.Contains(Index));
         const bool bOpen = Row.bOpen;

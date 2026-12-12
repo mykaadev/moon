@@ -163,7 +163,13 @@ FUIButtonColors FUIStyles::GetButtonColors(const FUIStyle& Style, EUIButton Type
         TextColor = Colors.ChipErrorText;
         break;
     }
-    return {.Fill = Fill, .Hovered = Hovered, .Pressed = Pressed, .Border = Border, .Text = TextColor};
+    FUIButtonColors Result;
+    Result.Fill = Fill;
+    Result.Hovered = Hovered;
+    Result.Pressed = Pressed;
+    Result.Border = Border;
+    Result.Text = TextColor;
+    return Result;
 }
 
 FColor FUIStyles::GetHueColor(const FUIStyle& Style, EUIHue Hue)

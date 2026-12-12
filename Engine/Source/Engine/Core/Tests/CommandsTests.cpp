@@ -25,16 +25,18 @@ class MTestCommandModule final : public MModule
 public: // Functions
     void Register(MRegistries& Registries) override
     {
-        Registries.GetRegistry<MCommands>().Register({
-            .Id = "test.ping",
-            .Title = "Ping",
-            .Category = "Test",
-            .Description = "Answers.",
-            .Run = [](const MCommandArguments& /*Arguments*/) -> TResult<FCommandResult>
+        FCommandDesc Ping;
+        Ping.Id = "test.ping";
+        Ping.Title = "Ping";
+        Ping.Category = "Test";
+        Ping.Description = "Answers.";
+        Ping.Run = [](const MCommandArguments& /*Arguments*/) -> TResult<FCommandResult>
         {
-            return FCommandResult{.Message = "Pong."};
-        },
-        });
+            FCommandResult Result;
+            Result.Message = "Pong.";
+            return Result;
+        };
+        Registries.GetRegistry<MCommands>().Register(Ping);
     }
 };
 
@@ -42,18 +44,24 @@ TEST_CASE("An undoable command runs inside a change of the history, which record
 {
     MTestCommandHistory History;
     MCommands Commands(History);
-    Commands.Register({
-        .Id = "test.rename",
-        .Title = "Rename",
-        .Category = "Test",
-        .Description = "Renames.",
-        .Inputs = {{.Name = "name", .Type = "text", .bRequired = true}},
-        .bUndoable = true,
-        .Run = [](const MCommandArguments& Arguments) -> TResult<FCommandResult>
+    FCommandInput NameInput;
+    NameInput.Name = "name";
+    NameInput.Type = "text";
+    NameInput.bRequired = true;
+    FCommandDesc Rename;
+    Rename.Id = "test.rename";
+    Rename.Title = "Rename";
+    Rename.Category = "Test";
+    Rename.Description = "Renames.";
+    Rename.Inputs = {NameInput};
+    Rename.bUndoable = true;
+    Rename.Run = [](const MCommandArguments& Arguments) -> TResult<FCommandResult>
     {
-        return FCommandResult{.Message = *Arguments.FindArgument("name")};
-    },
-    });
+        FCommandResult Result;
+        Result.Message = *Arguments.FindArgument("name");
+        return Result;
+    };
+    Commands.Register(Rename);
 
     const TResult<FCommandResult> Result = Commands.RunLine("test.rename Hero", EChangeSource::Console);
     REQUIRE(Result.IsOk());
@@ -86,16 +94,16 @@ TEST_CASE("The tools still add their commands once the registries froze")
     MModule::RegisterAll(Modules, Registries);
 
     MCommands& Commands = Registries.GetRegistry<MCommands>();
-    Commands.Register({
-        .Id = "test.late",
-        .Title = "Late",
-        .Category = "Test",
-        .Description = "Added by a tool.",
-        .Run = [](const MCommandArguments& /*Arguments*/) -> TResult<FCommandResult>
+    FCommandDesc Late;
+    Late.Id = "test.late";
+    Late.Title = "Late";
+    Late.Category = "Test";
+    Late.Description = "Added by a tool.";
+    Late.Run = [](const MCommandArguments& /*Arguments*/) -> TResult<FCommandResult>
     {
         return FCommandResult{};
-    },
-    });
+    };
+    Commands.Register(Late);
     CHECK(Commands.FindCommand("test.late") != nullptr);
 }
 
@@ -104,16 +112,16 @@ TEST_CASE("Command ids compare as names, and a removed command leaves the others
     MCommands Commands;
     for (const char* Id : {"test.first", "test.second", "test.third"})
     {
-        Commands.Register({
-            .Id = Id,
-            .Title = Id,
-            .Category = "Test",
-            .Description = "A test command.",
-            .Run = [](const MCommandArguments& /*Arguments*/) -> TResult<FCommandResult>
+        FCommandDesc Command;
+        Command.Id = Id;
+        Command.Title = Id;
+        Command.Category = "Test";
+        Command.Description = "A test command.";
+        Command.Run = [](const MCommandArguments& /*Arguments*/) -> TResult<FCommandResult>
         {
             return FCommandResult{};
-        },
-        });
+        };
+        Commands.Register(Command);
     }
     CHECK(Commands.FindCommand("Test.Second") == &Commands.GetCommands()[1]);
 

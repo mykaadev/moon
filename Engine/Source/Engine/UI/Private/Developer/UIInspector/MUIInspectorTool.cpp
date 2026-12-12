@@ -57,10 +57,14 @@ TResult<FCommandResult> MUIInspectorTool::RunInspect(const MCommandArguments& Ar
         if (Panels.IsOpen(FUIPanels::Inspector))
         {
             Panels.SetOpen(FUIPanels::Inspector, false);
-            return FCommandResult{.Message = "Closed the UI inspector."};
+            FCommandResult Closed;
+            Closed.Message = "Closed the UI inspector.";
+            return Closed;
         }
         Panels.SetOpen(FUIPanels::Inspector, true);
-        return FCommandResult{.Message = "Opened the UI inspector. Widgets record from the next frame."};
+        FCommandResult Opened;
+        Opened.Message = "Opened the UI inspector. Widgets record from the next frame.";
+        return Opened;
     }
 
     const TResult<FVector2> Point = FUIInspector::ParsePoint(*At);
@@ -78,7 +82,9 @@ TResult<FCommandResult> MUIInspectorTool::RunInspect(const MCommandArguments& Ar
         const TResult<void> Written = FFileSystem::WriteTextFile(*File, FUIInspector::DescribePath(Widgets, Path));
         ENGINE_RETURN_IF_ERROR(Written);
     }
-    return FCommandResult{.Message = FUIInspector::DescribeWidget(Widgets, Path)};
+    FCommandResult Result;
+    Result.Message = FUIInspector::DescribeWidget(Widgets, Path);
+    return Result;
 }
 
 TResult<FCommandResult> MUIInspectorTool::RunPick()
@@ -89,7 +95,9 @@ TResult<FCommandResult> MUIInspectorTool::RunPick()
     }
     FUIInspector::SetPicking(Data, !Panels.IsOpen(FUIPanels::Inspector) || !Data.bPicking);
     Panels.SetOpen(FUIPanels::Inspector, true);
-    return FCommandResult{.Message = Data.bPicking ? "Picking: click any widget, or press Esc." : "Stopped picking."};
+    FCommandResult Result;
+    Result.Message = Data.bPicking ? "Picking: click any widget, or press Esc." : "Stopped picking.";
+    return Result;
 }
 
 TResult<FCommandResult> MUIInspectorTool::RunCode()
@@ -100,7 +108,9 @@ TResult<FCommandResult> MUIInspectorTool::RunCode()
     }
     const TResult<FString> Opened = OpenCode(Data.ShownFile, Data.ShownLine);
     ENGINE_RETURN_IF_ERROR(Opened);
-    return FCommandResult{.Message = Opened.GetValue()};
+    FCommandResult Result;
+    Result.Message = Opened.GetValue();
+    return Result;
 }
 
 TResult<FCommandResult> MUIInspectorTool::RunStyle(const MCommandArguments& Arguments)
@@ -116,7 +126,9 @@ TResult<FCommandResult> MUIInspectorTool::RunStyle(const MCommandArguments& Argu
     if (Token == nullptr)
     {
         ResetTokens();
-        return FCommandResult{.Message = "Every style token is back to its value."};
+        FCommandResult Result;
+        Result.Message = "Every style token is back to its value.";
+        return Result;
     }
     const TOptional<FString> Current = FUIInspector::GetTokenText(Style, *Token);
     if (!Current.IsSet())
@@ -126,8 +138,9 @@ TResult<FCommandResult> MUIInspectorTool::RunStyle(const MCommandArguments& Argu
     if (Value == nullptr)
     {
         ResetToken(*Token);
-        return FCommandResult{
-            .Message = FString::Format("{} is back to {}.", *Token, FUIInspector::GetTokenText(Context->GetStyle(), *Token).Get(FString()))};
+        FCommandResult Result;
+        Result.Message = FString::Format("{} is back to {}.", *Token, FUIInspector::GetTokenText(Context->GetStyle(), *Token).Get(FString()));
+        return Result;
     }
     if (FUIStyle Check = Style; !FUIInspector::SetToken(Check, *Token, *Value))
     {
@@ -136,8 +149,9 @@ TResult<FCommandResult> MUIInspectorTool::RunStyle(const MCommandArguments& Argu
     FUIInspector::EditToken(Data, Style, *Token, *Value);
     static_cast<void>(FUIInspector::ApplyTokenEdits(Data, Style));
     Context->SetStyle(Style);
-    return FCommandResult{.Message = FString::Format("{} is {} until reset; the theme is unchanged.", *Token,
-                              FUIInspector::GetTokenText(Style, *Token).Get(FString()))};
+    FCommandResult Result;
+    Result.Message = FString::Format("{} is {} until reset; the theme is unchanged.", *Token, FUIInspector::GetTokenText(Style, *Token).Get(FString()));
+    return Result;
 }
 
 void MUIInspectorTool::TogglePick()

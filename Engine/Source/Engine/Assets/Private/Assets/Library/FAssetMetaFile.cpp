@@ -25,7 +25,9 @@ TResult<FAssetMeta> FAssetMetaFile::Load(FStringView MetaPath, TArray<FString>* 
     {
         return MakeError("'{}': the Id '{}' is not a valid GUID.", MetaPath, *IdText);
     }
-    FAssetMeta Meta{.Id = Id.GetValue(), .Type = *TypeName};
+    FAssetMeta Meta;
+    Meta.Id = Id.GetValue();
+    Meta.Type = *TypeName;
     // A mesh's import settings, when it has any. A bad value keeps the asset, with the defaults
     if (FName::FromRuntime(Meta.Type) == FAssetsAssetTypes::Mesh && (*Root)["Import"].IsTable())
     {

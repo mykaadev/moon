@@ -125,7 +125,11 @@ int32 FGltfReader::AddImage(
         Import.Mesh.Warnings.AddUnique("Material feature ignored: texture transforms.");
     }
     const int32 FileImage = static_cast<int32>(cgltf_image_index(Import.Data, View.texture->image));
-    return Import.Mesh.Images.AddUnique(FMeshImage{.FileImage = FileImage, .bSrgb = bSrgb, .Cutoff = Cutoff});
+    FMeshImage Image;
+    Image.FileImage = FileImage;
+    Image.bSrgb = bSrgb;
+    Image.Cutoff = Cutoff;
+    return Import.Mesh.Images.AddUnique(Image);
 }
 
 bool FGltfReader::ReadCells(FStringView Extras, FMeshMaterial& Material)

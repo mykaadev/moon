@@ -166,7 +166,10 @@ void MInput::ListenTo(MWindow& InWindow, TArray<EKey> InToolKeys)
 
 void MInput::RegisterSubsystem(MComponentRegistry& Types)
 {
-    Types.RegisterSubsystem<MInput>({.Scope = ESubsystemScope::Session, .Phase = EFramePhase::BeginFrame});
+    FSubsystemType Type;
+    Type.Scope = ESubsystemScope::Session;
+    Type.Phase = EFramePhase::BeginFrame;
+    Types.RegisterSubsystem<MInput>(Type);
 }
 
 MInput::~MInput()

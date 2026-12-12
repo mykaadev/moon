@@ -61,7 +61,11 @@ void FMeshes::BuildBvh(FMeshData& Data)
     };
     TArray<FPending> Pending;
     Data.BvhNodes.Add(FMeshBvhNode());
-    Pending.Add({.Node = 0, .Begin = 0, .End = Data.BvhTriangles.Num()});
+    FPending Root;
+    Root.Node = 0;
+    Root.Begin = 0;
+    Root.End = Data.BvhTriangles.Num();
+    Pending.Add(Root);
     while (!Pending.IsEmpty())
     {
         const FPending Next = Pending.Pop();
@@ -76,14 +80,24 @@ void FMeshes::BuildBvh(FMeshData& Data)
         const int32 Middle = Next.Begin + Count / 2;
         Data.BvhTriangles.SelectNth(Next.Begin, Middle, Next.End,
             [&Centers, Axis](int32 Left, int32 Right)
-        { return Centers[Left][Axis] < Centers[Right][Axis]; });
+        {
+            return Centers[Left][Axis] < Centers[Right][Axis];
+        });
         const int32 Child = Data.BvhNodes.Num();
         Data.BvhNodes.Add(FMeshBvhNode());
         Data.BvhNodes.Add(FMeshBvhNode());
         Data.BvhNodes[Next.Node].FirstOrChild = Child;
         Data.BvhNodes[Next.Node].Count = 0;
-        Pending.Add({.Node = Child, .Begin = Next.Begin, .End = Middle});
-        Pending.Add({.Node = Child + 1, .Begin = Middle, .End = Next.End});
+        FPending Front;
+        Front.Node = Child;
+        Front.Begin = Next.Begin;
+        Front.End = Middle;
+        Pending.Add(Front);
+        FPending Back;
+        Back.Node = Child + 1;
+        Back.Begin = Middle;
+        Back.End = Next.End;
+        Pending.Add(Back);
     }
 }
 
@@ -375,7 +389,9 @@ TOptional<float> FMeshes::Raycast(
 int32 FMeshes::FindNode(const FMeshData& Data, FStringView Name)
 {
     return Data.Nodes.IndexOfByPredicate([Name](const FMeshNode& Node)
-    { return Node.Name == Name; });
+    {
+        return Node.Name == Name;
+    });
 }
 
 int32 FMeshes::FindPart(const FMeshData& Data, FStringView Name)

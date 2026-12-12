@@ -23,11 +23,15 @@ TEST_CASE("Assets registers its types, found by name in any letter case and by e
 
 TEST_CASE("A type's label and noun default to its name")
 {
-    const FAssetTypeDesc Texture{.Name = FAssetsAssetTypes::Texture};
+    FAssetTypeDesc Texture;
+    Texture.Name = FAssetsAssetTypes::Texture;
     CHECK(Texture.GetLabel() == "Texture");
     CHECK(Texture.GetNoun() == "texture");
 
-    const FAssetTypeDesc Input{.Name = "InputActions", .Label = "Input", .Noun = "input actions"};
+    FAssetTypeDesc Input;
+    Input.Name = "InputActions";
+    Input.Label = "Input";
+    Input.Noun = "input actions";
     CHECK(Input.GetLabel() == "Input");
     CHECK(Input.GetNoun() == "input actions");
 }
@@ -35,8 +39,16 @@ TEST_CASE("A type's label and noun default to its name")
 TEST_CASE("AssetTypes list in their order, whatever order modules registered them in")
 {
     MAssetTypes AssetTypes;
-    AssetTypes.Register({.Name = "Late", .Extensions = {"late"}, .Order = 2});
-    AssetTypes.Register({.Name = "Early", .Extensions = {"early"}, .Order = 1});
+    FAssetTypeDesc Late;
+    Late.Name = "Late";
+    Late.Extensions = {"late"};
+    Late.Order = 2;
+    AssetTypes.Register(Late);
+    FAssetTypeDesc Early;
+    Early.Name = "Early";
+    Early.Extensions = {"early"};
+    Early.Order = 1;
+    AssetTypes.Register(Early);
     const TArray<const FAssetTypeDesc*> Sorted = AssetTypes.GetSorted();
     REQUIRE(Sorted.Num() == 2);
     CHECK(Sorted[0]->Name.GetText() == "Early");

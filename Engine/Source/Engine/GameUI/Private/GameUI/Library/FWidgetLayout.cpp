@@ -4,7 +4,9 @@ TArray<FWidgetRect> FWidgetLayout::Arrange(const FWidgetTree& Tree, FVector2 Scr
 {
     // Laid out in the tree's own units, then scaled to the screen's pixels
     TArray<FWidgetRect> Rects;
-    const FWidgetRect Whole{.Position = FVector2::Zero(), .Size = Screen / Scale};
+    FWidgetRect Whole;
+    Whole.Position = FVector2::Zero();
+    Whole.Size = Screen / Scale;
     for (const FWidgetNode& Node : Tree.Nodes)
     {
         const FWidgetRect& Parent = Node.Parent >= 0 && Node.Parent < Rects.Num() ? Rects[Node.Parent] : Whole;
@@ -19,7 +21,12 @@ TArray<FWidgetRect> FWidgetLayout::Arrange(const FWidgetTree& Tree, FVector2 Scr
 
         // A widget that follows a point keeps to its anchor around it, as in a box of no size there, and hides while it is unbound
         const FVector2* const Point = Node.Follow.IsEmpty() ? nullptr : Bindings.Points.Find(Node.Follow);
-        const FWidgetRect Box = Point != nullptr ? FWidgetRect{.Position = *Point / Scale} : Parent;
+        FWidgetRect AroundPoint;
+        if (Point != nullptr)
+        {
+            AroundPoint.Position = *Point / Scale;
+        }
+        const FWidgetRect Box = Point != nullptr ? AroundPoint : Parent;
         FWidgetRect Rect = Place(Box, Node.Anchor, Node.Offset, Size);
         Rect.bShown = Parent.bShown && IsShown(Node, Bindings) && (Node.Follow.IsEmpty() || Point != nullptr);
         Rects.Add(Rect);
@@ -36,7 +43,10 @@ FWidgetRect FWidgetLayout::Place(const FWidgetRect& Parent, EWidgetAnchor Anchor
 {
     if (Anchor == EWidgetAnchor::Fill)
     {
-        return {.Position = Parent.Position + Offset, .Size = {FMath::Max(0.0f, Parent.Size.X - Offset.X * 2.0f), FMath::Max(0.0f, Parent.Size.Y - Offset.Y * 2.0f)}};
+        FWidgetRect Filled;
+        Filled.Position = Parent.Position + Offset;
+        Filled.Size = {FMath::Max(0.0f, Parent.Size.X - Offset.X * 2.0f), FMath::Max(0.0f, Parent.Size.Y - Offset.Y * 2.0f)};
+        return Filled;
     }
 
     // 0 keeps to the start, 1 to the middle, 2 to the end, on each axis
@@ -46,10 +56,10 @@ FWidgetRect FWidgetLayout::Place(const FWidgetRect& Parent, EWidgetAnchor Anchor
     {
         return Side == 0 ? Start + Inward : (Side == 1 ? Start + (Room - Length) * 0.5f + Inward : Start + Room - Inward - Length);
     };
-    return {
-        .Position = {Along(Column, Parent.Position.X, Parent.Size.X, Offset.X, Size.X), Along(Row, Parent.Position.Y, Parent.Size.Y, Offset.Y, Size.Y)},
-        .Size = Size,
-    };
+    FWidgetRect Placed;
+    Placed.Position = {Along(Column, Parent.Position.X, Parent.Size.X, Offset.X, Size.X), Along(Row, Parent.Position.Y, Parent.Size.Y, Offset.Y, Size.Y)};
+    Placed.Size = Size;
+    return Placed;
 }
 
 bool FWidgetLayout::IsShown(const FWidgetNode& Node, const FWidgetBindings& Bindings)

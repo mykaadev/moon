@@ -4,8 +4,20 @@ FCurve FCurve::MakeLine(float FromTime, float FromValue, float ToTime, float ToV
 {
     FCurve Curve;
     const float Slope = ToTime != FromTime ? (ToValue - FromValue) / (ToTime - FromTime) : 0.0f;
-    Curve.Keys.Add({.Time = FromTime, .Value = FromValue, .ArriveTangent = Slope, .LeaveTangent = Slope, .Mode = ECurveMode::Linear});
-    Curve.Keys.Add({.Time = ToTime, .Value = ToValue, .ArriveTangent = Slope, .LeaveTangent = Slope, .Mode = ECurveMode::Linear});
+    FCurveKey From;
+    From.Time = FromTime;
+    From.Value = FromValue;
+    From.ArriveTangent = Slope;
+    From.LeaveTangent = Slope;
+    From.Mode = ECurveMode::Linear;
+    Curve.Keys.Add(From);
+    FCurveKey To;
+    To.Time = ToTime;
+    To.Value = ToValue;
+    To.ArriveTangent = Slope;
+    To.LeaveTangent = Slope;
+    To.Mode = ECurveMode::Linear;
+    Curve.Keys.Add(To);
     return Curve;
 }
 
@@ -56,7 +68,11 @@ int32 FCurve::AddKey(float Time, float Value, ECurveMode Mode)
     {
         ++Index;
     }
-    Keys.Insert({.Time = Time, .Value = Value, .Mode = Mode}, Index);
+    FCurveKey Key;
+    Key.Time = Time;
+    Key.Value = Value;
+    Key.Mode = Mode;
+    Keys.Insert(Key, Index);
     SmoothKey(Index);
     return Index;
 }
@@ -166,7 +182,13 @@ TOptional<FCurve> FCurve::FromText(FStringView Text)
         {
             return {};
         }
-        Curve.Keys.Add({.Time = Numbers[0], .Value = Numbers[1], .ArriveTangent = Numbers[2], .LeaveTangent = Numbers[3], .Mode = Mode.GetValue()});
+        FCurveKey Key;
+        Key.Time = Numbers[0];
+        Key.Value = Numbers[1];
+        Key.ArriveTangent = Numbers[2];
+        Key.LeaveTangent = Numbers[3];
+        Key.Mode = Mode.GetValue();
+        Curve.Keys.Add(Key);
     }
     return Curve;
 }

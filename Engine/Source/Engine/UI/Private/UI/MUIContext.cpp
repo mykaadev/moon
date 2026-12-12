@@ -123,29 +123,27 @@ void MUIContext::RegisterSettings()
     {
         DensityNames.Add(FString(FUIStyles::GetDensityName(Density)));
     }
-    DensitySetting = Settings->Register<FString>({
-                                                     .Name = "ui.Density",
-                                                     .Description = "Compact or comfortable rows in tool panels",
-                                                     .Section = "Appearance",
-                                                     .Options = DensityNames,
-                                                     .bPreference = true,
-                                                     .OnChanged = [this]()
+    FSettingDesc DensityDesc;
+    DensityDesc.Name = "ui.Density";
+    DensityDesc.Description = "Compact or comfortable rows in tool panels";
+    DensityDesc.Section = "Appearance";
+    DensityDesc.Options = DensityNames;
+    DensityDesc.bPreference = true;
+    DensityDesc.OnChanged = [this]()
     {
         SetStyle(MakeSettingsStyle());
-    },
-                                                 },
-        FString(FUIStyles::GetDensityName(EUIDensity::Compact)));
-    ScaleSetting = Settings->Register<float>({
-                                                 .Name = "ui.Scale",
-                                                 .Description = "The size of tool panels on top of the display scale, such as 1.25",
-                                                 .Section = "Appearance",
-                                                 .bPreference = true,
-                                                 .OnChanged = [this]()
+    };
+    DensitySetting = Settings->Register<FString>(DensityDesc, FString(FUIStyles::GetDensityName(EUIDensity::Compact)));
+    FSettingDesc ScaleDesc;
+    ScaleDesc.Name = "ui.Scale";
+    ScaleDesc.Description = "The size of tool panels on top of the display scale, such as 1.25";
+    ScaleDesc.Section = "Appearance";
+    ScaleDesc.bPreference = true;
+    ScaleDesc.OnChanged = [this]()
     {
         SetStyle(MakeSettingsStyle());
-    },
-                                             },
-        1.0f);
+    };
+    ScaleSetting = Settings->Register<float>(ScaleDesc, 1.0f);
 }
 
 FUIStyle MUIContext::MakeSettingsStyle() const
@@ -204,7 +202,8 @@ FUIFont MUIContext::FindOrAddFont(FStringView Path)
     {
         return {};
     }
-    const FUIFont Font{.Font = FUIFonts::AddFileFont(Data.GetValue())};
+    FUIFont Font;
+    Font.Font = FUIFonts::AddFileFont(Data.GetValue());
     FileFonts.Add(FString(Path), Font);
     return Font;
 }

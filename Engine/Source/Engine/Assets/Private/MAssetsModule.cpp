@@ -13,7 +13,10 @@ public: // Functions
     void Register(MRegistries& Registries) override
     {
         FAssetsAssetTypes::Register(Registries.AddRegistry<MAssetTypes>());
-        static_cast<void>(Registries.GetRegistry<MSettings>().Register<FAssetSettings>({.Prefix = FString(FAssetSettings::Prefix), .Section = "Assets"}));
+        FSettingStructDesc SettingsDesc;
+        SettingsDesc.Prefix = FString(FAssetSettings::Prefix);
+        SettingsDesc.Section = "Assets";
+        static_cast<void>(Registries.GetRegistry<MSettings>().Register<FAssetSettings>(SettingsDesc));
     }
 };
 

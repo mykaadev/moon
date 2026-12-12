@@ -5,7 +5,9 @@
 
 // A program that this one started, with its output captured
 //
-//     TResult<TUniquePtr<MProcess>> Build = MProcess::Create({.Arguments = {"cmake", "--version"}});
+//     FProcessDesc Desc;
+//     Desc.Arguments = {"cmake", "--version"};
+//     TResult<TUniquePtr<MProcess>> Build = MProcess::Create(Desc);
 //     // each frame:
 //     Log += Build.GetValue()->ReadOutput();
 //     if (TOptional<int32> ExitCode = Build.GetValue()->GetExitCode()) { ... finished ... }

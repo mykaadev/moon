@@ -186,7 +186,10 @@ bool SUICurveEditor::DrawNumber(FStringView Label, float& Number)
     SUI::TextInFont(Label, EUIFont::Small, EUITone::Muted);
     SUI::SameLine();
     SUI::SetNextWidth(SUI::Scaled(90.0f));
-    return SUI::DragFloat(Label, Number, {.Speed = 0.01f, .Decimals = 3});
+    FUIDragFloat Options;
+    Options.Speed = 0.01f;
+    Options.Decimals = 3;
+    return SUI::DragFloat(Label, Number, Options);
 }
 
 bool SUICurveEditor::DrawShapes(FCurve& Value)
@@ -209,13 +212,23 @@ bool SUICurveEditor::DrawShapes(FCurve& Value)
     SUI::SameLine();
     if (SUI::Button("Ease", EUIButton::Outline))
     {
-        Value.Keys = {{.Time = MinTime, .Value = MinValue}, {.Time = MaxTime, .Value = MaxValue}};
+        FCurveKey Start;
+        Start.Time = MinTime;
+        Start.Value = MinValue;
+        FCurveKey End;
+        End.Time = MaxTime;
+        End.Value = MaxValue;
+        Value.Keys = {Start, End};
         bChanged = true;
     }
     SUI::SameLine();
     if (SUI::Button("Flat", EUIButton::Outline))
     {
-        Value.Keys = {{.Time = MinTime, .Value = MaxValue, .Mode = ECurveMode::Constant}};
+        FCurveKey Flat;
+        Flat.Time = MinTime;
+        Flat.Value = MaxValue;
+        Flat.Mode = ECurveMode::Constant;
+        Value.Keys = {Flat};
         bChanged = true;
     }
     return bChanged;

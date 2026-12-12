@@ -50,7 +50,11 @@ struct FMeshImage final
 // One surface a layered material blends in, such as rock or sand, read from image assets that
 // repeat Tiling times across the mesh's texture coordinates
 //
-//     Ground.Layers.Add({.BaseColor = SandColor, .Orm = SandOrm, .Tiling = 64.0f});
+//     FMaterialLayer Sand;
+//     Sand.BaseColor = SandColor;
+//     Sand.Orm = SandOrm;
+//     Sand.Tiling = 64.0f;
+//     Ground.Layers.Add(Sand);
 struct MSTRUCT(DisplayName("Material Layer")) FMaterialLayer final
 {
     /** The color image, display-encoded; empty for white */

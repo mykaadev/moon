@@ -16,7 +16,11 @@
 //
 //     Application.GetUI().SetDensity(EUIDensity::Comfortable);
 //     Application.GetUI().Notify(EUINotify::Success, "Project created.");
-//     Application.GetUI().GetPanels().Register({.Id = "MyGame.Stats", .Title = "Stats", .Draw = ...});
+//     FUIPanelDesc Stats;
+//     Stats.Id = "MyGame.Stats";
+//     Stats.Title = "Stats";
+//     Stats.Draw = ...;
+//     Application.GetUI().GetPanels().Register(Stats);
 //     Application.GetUI().ApplyLayout("Debug");
 class MUIContext final
 {

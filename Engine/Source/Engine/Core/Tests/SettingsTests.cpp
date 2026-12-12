@@ -7,7 +7,10 @@
 TEST_CASE("A setting takes the value of its highest layer, and goes back down when that value is reset")
 {
     MSettings Settings;
-    const TSetting<bool> VSync = Settings.Register<bool>({.Name = "r.VSync", .Description = "Wait for the display"}, true);
+    FSettingDesc Desc;
+    Desc.Name = "r.VSync";
+    Desc.Description = "Wait for the display";
+    const TSetting<bool> VSync = Settings.Register<bool>(Desc, true);
     CHECK(VSync.Get());
     CHECK(Settings.FindSetting("r.VSync")->Source == ESettingLayer::Default);
 
@@ -29,9 +32,16 @@ TEST_CASE("A setting takes the value of its highest layer, and goes back down wh
 TEST_CASE("Values are checked against the type and the options of their setting")
 {
     MSettings Settings;
-    const TSetting<int32> Steps = Settings.Register<int32>({.Name = "p.MaxStepsPerFrame"}, 5);
-    const TSetting<float> Scale = Settings.Register<float>({.Name = "ui.Scale"}, 1.0f);
-    const TSetting<FString> Density = Settings.Register<FString>({.Name = "ui.Density", .Options = {"Compact", "Comfortable"}}, FString("Compact"));
+    FSettingDesc StepsDesc;
+    StepsDesc.Name = "p.MaxStepsPerFrame";
+    const TSetting<int32> Steps = Settings.Register<int32>(StepsDesc, 5);
+    FSettingDesc ScaleDesc;
+    ScaleDesc.Name = "ui.Scale";
+    const TSetting<float> Scale = Settings.Register<float>(ScaleDesc, 1.0f);
+    FSettingDesc DensityDesc;
+    DensityDesc.Name = "ui.Density";
+    DensityDesc.Options = {"Compact", "Comfortable"};
+    const TSetting<FString> Density = Settings.Register<FString>(DensityDesc, FString("Compact"));
 
     CHECK(Settings.SetValue("p.MaxStepsPerFrame", "8", ESettingLayer::Console).IsOk());
     CHECK(Steps.Get() == 8);
@@ -54,7 +64,10 @@ TEST_CASE("A read-only setting keeps the value it had when it was registered")
     const char* Arguments[] = {"Game", "-p.FixedStepRate=120", "-ExitAfterFrames=5"};
     MCommandLine CommandLine = MCommandLine::Parse(3, Arguments);
     Settings.LoadCommandLine(CommandLine);
-    const TSetting<int32> Rate = Settings.Register<int32>({.Name = "p.FixedStepRate", .bReadOnly = true}, 60);
+    FSettingDesc RateDesc;
+    RateDesc.Name = "p.FixedStepRate";
+    RateDesc.bReadOnly = true;
+    const TSetting<int32> Rate = Settings.Register<int32>(RateDesc, 60);
     CHECK(Rate.Get() == 120);
     CHECK(Settings.FindSetting("p.FixedStepRate")->Source == ESettingLayer::CommandLine);
 
@@ -69,11 +82,14 @@ TEST_CASE("OnChanged runs when the value changes, not when it is registered or s
 {
     MSettings Settings;
     int32 Changes = 0;
-    const TSetting<bool> GodMode = Settings.Register<bool>({.Name = "game.GodMode", .bCheat = true, .OnChanged = [&Changes]()
+    FSettingDesc GodModeDesc;
+    GodModeDesc.Name = "game.GodMode";
+    GodModeDesc.bCheat = true;
+    GodModeDesc.OnChanged = [&Changes]()
     {
         ++Changes;
-    }},
-        false);
+    };
+    const TSetting<bool> GodMode = Settings.Register<bool>(GodModeDesc, false);
     CHECK(Changes == 0);
 #if ENGINE_BUILD_SHIPPING
     // Shipping builds refuse cheats and keep their default
@@ -95,9 +111,13 @@ TEST_CASE("A settings file keeps its values through a save and a load, including
     {
         MSettings Settings;
         REQUIRE(Settings.LoadFile(ESettingLayer::User, File).IsOk());
-        (void)Settings.Register<bool>({.Name = "r.VSync"}, true);
-        (void)Settings.Register<float>({.Name = "ui.Scale"}, 1.0f);
-        (void)Settings.Register<FString>({.Name = "MoonMiner.Cheats.Seed"}, FString("x"));
+        FSettingDesc Desc;
+        Desc.Name = "r.VSync";
+        (void)Settings.Register<bool>(Desc, true);
+        Desc.Name = "ui.Scale";
+        (void)Settings.Register<float>(Desc, 1.0f);
+        Desc.Name = "MoonMiner.Cheats.Seed";
+        (void)Settings.Register<FString>(Desc, FString("x"));
         REQUIRE(Settings.SetValue("r.VSync", "false", ESettingLayer::User).IsOk());
         REQUIRE(Settings.SetValue("ui.Scale", "2", ESettingLayer::User).IsOk());
         REQUIRE(Settings.SetValue("MoonMiner.Cheats.Seed", "a \"quoted\" seed", ESettingLayer::User).IsOk());
@@ -115,9 +135,13 @@ TEST_CASE("A settings file keeps its values through a save and a load, including
     REQUIRE(Settings.LoadFile(ESettingLayer::User, File).IsOk());
     REQUIRE(Settings.SaveFile(ESettingLayer::User).IsOk());
     REQUIRE(Settings.LoadFile(ESettingLayer::User, File).IsOk());
-    const TSetting<bool> VSync = Settings.Register<bool>({.Name = "r.VSync"}, true);
-    const TSetting<float> Scale = Settings.Register<float>({.Name = "ui.Scale"}, 1.0f);
-    const TSetting<FString> Seed = Settings.Register<FString>({.Name = "MoonMiner.Cheats.Seed"}, FString("x"));
+    FSettingDesc Desc;
+    Desc.Name = "r.VSync";
+    const TSetting<bool> VSync = Settings.Register<bool>(Desc, true);
+    Desc.Name = "ui.Scale";
+    const TSetting<float> Scale = Settings.Register<float>(Desc, 1.0f);
+    Desc.Name = "MoonMiner.Cheats.Seed";
+    const TSetting<FString> Seed = Settings.Register<FString>(Desc, FString("x"));
     CHECK_FALSE(VSync.Get());
     CHECK(Scale.Get() == doctest::Approx(2.0f));
     CHECK(Seed.Get() == "a \"quoted\" seed");
@@ -142,7 +166,9 @@ TEST_CASE("A broken settings file is refused with its line, and a missing one is
 TEST_CASE("A setting's info tells what each layer holds")
 {
     MSettings Settings;
-    (void)Settings.Register<int32>({.Name = "p.MaxStepsPerFrame"}, 5);
+    FSettingDesc Desc;
+    Desc.Name = "p.MaxStepsPerFrame";
+    (void)Settings.Register<int32>(Desc, 5);
     REQUIRE(Settings.SetValue("p.MaxStepsPerFrame", "3", ESettingLayer::Project).IsOk());
     REQUIRE(Settings.SetValue("p.MaxStepsPerFrame", "8", ESettingLayer::User).IsOk());
     const TOptional<FSettingInfo> Info = Settings.FindSetting("p.MaxStepsPerFrame");
@@ -193,7 +219,9 @@ struct FTestSoundSettings final
 TEST_CASE("A settings struct listener may add and remove listeners while it runs")
 {
     MSettings Settings;
-    Settings.Register<FTestSoundSettings>({.Prefix = "audio"});
+    FSettingStructDesc Desc;
+    Desc.Prefix = "audio";
+    Settings.Register<FTestSoundSettings>(Desc);
     TArray<FString> Calls;
     const int32 First = 0;
     const int32 Second = 0;
@@ -230,7 +258,10 @@ TEST_CASE("A settings struct registers a setting for each member marked Setting 
     {
         Changed.Add(Struct.Name);
     });
-    const FTestSoundSettings& Sound = Settings.Register<FTestSoundSettings>({.Prefix = "audio", .Section = "Audio"});
+    FSettingStructDesc Desc;
+    Desc.Prefix = "audio";
+    Desc.Section = "Audio";
+    const FTestSoundSettings& Sound = Settings.Register<FTestSoundSettings>(Desc);
     CHECK(&Settings.GetSettings<FTestSoundSettings>() == &Sound);
     CHECK(Changed.IsEmpty());
 
@@ -260,7 +291,9 @@ TEST_CASE("A settings struct registers a setting for each member marked Setting 
     MSettings Loaded;
     const char* Arguments[] = {"Game", "-audio.Volume=0.25"};
     Loaded.LoadCommandLine(MCommandLine::Parse(2, Arguments));
-    CHECK(Loaded.Register<FTestSoundSettings>({.Prefix = "audio"}).Volume == 0.25f);
+    FSettingStructDesc LoadedDesc;
+    LoadedDesc.Prefix = "audio";
+    CHECK(Loaded.Register<FTestSoundSettings>(LoadedDesc).Volume == 0.25f);
 
     Settings.RemoveOnStructChanged(&Owner);
     Changed.Clear();

@@ -22,7 +22,10 @@ void MSettings::Unregister(FStringView Name)
 void MSettings::AddOnStructChanged(const void* Owner, TFunction<void(const FStructInfo&)> OnChanged)
 {
     ENGINE_CHECKF(Owner != nullptr, "A settings struct listener needs an owner.");
-    StructListeners.Add({.Owner = Owner, .OnChanged = MoveTemp(OnChanged)});
+    FStructListener Listener;
+    Listener.Owner = Owner;
+    Listener.OnChanged = MoveTemp(OnChanged);
+    StructListeners.Add(MoveTemp(Listener));
 }
 
 void MSettings::RemoveOnStructChanged(const void* Owner)
@@ -310,17 +313,16 @@ void MSettings::AddStruct(const FStructInfo& Struct, FSettingStructDesc Desc, TU
         }
         ENGINE_CHECKF(!Property.Tooltip.IsEmpty(), "{}.{} is a Setting without a Tooltip, which the console and the panels show.", Struct.Name, Property.Name);
         void* const Field = Property.GetAddress(Values);
-        FSettingDesc Setting{
-            .Name = FString::Format("{}.{}", Desc.Prefix, GetSettingName(Property)),
-            .Description = Property.Tooltip,
-            .Section = Desc.Section,
-            .bReadOnly = Property.bReadAtStart,
-            .bCheat = Property.bCheat,
-            .bPreference = Desc.bPreference,
-            .OnChanged = [this, &Struct]()
+        FSettingDesc Setting;
+        Setting.Name = FString::Format("{}.{}", Desc.Prefix, GetSettingName(Property));
+        Setting.Description = Property.Tooltip;
+        Setting.Section = Desc.Section;
+        Setting.bReadOnly = Property.bReadAtStart;
+        Setting.bCheat = Property.bCheat;
+        Setting.bPreference = Desc.bPreference;
+        Setting.OnChanged = [this, &Struct]()
         {
             NotifyStructChanged(Struct);
-        },
         };
         ESettingType Type = ESettingType::Text;
         FString DefaultText;

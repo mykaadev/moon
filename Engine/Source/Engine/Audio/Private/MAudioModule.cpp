@@ -16,7 +16,10 @@ public: // Functions
     {
         FAudioAssetTypes::Register(Registries.GetRegistry<MAssetTypes>());
         MAudio::RegisterSubsystem(Registries.GetRegistry<MComponentRegistry>());
-        static_cast<void>(Registries.GetRegistry<MSettings>().Register<FAudioSettings>({.Prefix = FString(FAudioSettings::Prefix), .Section = "Audio"}));
+        FSettingStructDesc SettingsDesc;
+        SettingsDesc.Prefix = FString(FAudioSettings::Prefix);
+        SettingsDesc.Section = "Audio";
+        static_cast<void>(Registries.GetRegistry<MSettings>().Register<FAudioSettings>(SettingsDesc));
 
         // Runs in the Late group, after the world module's flipbooks and tweens
         MSoundPlayer::RegisterSubsystem(Registries.GetRegistry<MComponentRegistry>());

@@ -8,7 +8,10 @@
 // closed before that. The window is resizable and sharp on high-density displays. Each frame it
 // hands the platform's events to its listeners, such as the UI and the input
 //
-//     TResult<TUniquePtr<MWindow>> Window = MWindow::Create({.Title = "Moon Miner", .bGpuSurface = true});
+//     FWindowDesc Desc;
+//     Desc.Title = "Moon Miner";
+//     Desc.bGpuSurface = true;
+//     TResult<TUniquePtr<MWindow>> Window = MWindow::Create(Desc);
 //     Window.GetValue()->AddEventListener([](const SDL_Event& Event) { ... });
 //     const bool bCloseRequested = Window.GetValue()->PumpEvents();
 class MWindow final

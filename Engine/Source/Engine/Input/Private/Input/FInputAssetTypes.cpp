@@ -4,5 +4,16 @@
 
 void FInputAssetTypes::Register(MAssetTypes& AssetTypes)
 {
-    AssetTypes.Register({.Name = InputActions, .Extensions = {"input"}, .Label = "Input", .Noun = "input actions", .bTextReferences = true, .Icon = EUIIcon::Gamepad, .Hue = EUIHue::Orange, .Tone = EUITone::Warning, .Summary = "input contexts, actions and bindings", .Order = 7});
+    FAssetTypeDesc InputDesc;
+    InputDesc.Name = InputActions;
+    InputDesc.Extensions = {"input"};
+    InputDesc.Label = "Input";
+    InputDesc.Noun = "input actions";
+    InputDesc.bTextReferences = true;
+    InputDesc.Icon = EUIIcon::Gamepad;
+    InputDesc.Hue = EUIHue::Orange;
+    InputDesc.Tone = EUITone::Warning;
+    InputDesc.Summary = "input contexts, actions and bindings";
+    InputDesc.Order = 7;
+    AssetTypes.Register(InputDesc);
 }

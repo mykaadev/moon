@@ -178,7 +178,10 @@ FBuildSteps MProjectBuildTask::GetSteps() const
             const TOptional<int32> Steps = Line.Mid(Slash + 1, Close - Slash - 1).ToInt32();
             if (Step.IsSet() && Steps.IsSet() && Steps.GetValue() > 0)
             {
-                return {.Done = Step.GetValue(), .Total = Steps.GetValue()};
+                FBuildSteps Progress;
+                Progress.Done = Step.GetValue();
+                Progress.Total = Steps.GetValue();
+                return Progress;
             }
         }
         End = Start > 0 ? Start - 1 : 0;

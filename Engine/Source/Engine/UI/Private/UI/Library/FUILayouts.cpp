@@ -336,11 +336,11 @@ TResult<FUILayoutFloating> FUILayouts::ReadFloating(const FTomlNode& Table, FStr
     {
         return MakeError("'{}': every [[Floating]] needs a Panel and a Rect of four numbers.", FileName);
     }
-    return FUILayoutFloating{
-        .Panel = Panel.GetValue(),
-        .Position = {static_cast<float>(Rect[0]), static_cast<float>(Rect[1])},
-        .Size = {static_cast<float>(Rect[2]), static_cast<float>(Rect[3])},
-    };
+    FUILayoutFloating Floating;
+    Floating.Panel = Panel.GetValue();
+    Floating.Position = {static_cast<float>(Rect[0]), static_cast<float>(Rect[1])};
+    Floating.Size = {static_cast<float>(Rect[2]), static_cast<float>(Rect[3])};
+    return Floating;
 }
 
 TResult<void> FUILayouts::CheckChildren(const FUILayout& Layout, FStringView FileName)

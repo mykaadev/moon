@@ -92,7 +92,8 @@ int32 SUIInspectorPanel::DrawTree(TArrayView<const FUIWidgetRecord> Widgets, TAr
     // Every window, and inside each row that holds the picked widget its children: a fold arrow,
     // the type's icon, the type and the id
     static constexpr float LevelStep = 14.0f;
-    static constexpr FUIColumn Columns[] = {{.Label = "Widget"}};
+    FUIColumn Columns[1];
+    Columns[0].Label = "Widget";
     const TArray<FUIInspectorRow> Rows = FUIInspector::GetRows(Tool.GetData(), Widgets, Shown);
     if (Shown.IsEmpty())
     {
@@ -252,7 +253,10 @@ void SUIInspectorPanel::DrawFacts(const FUIWidgetRecord& Widget) const
 {
     // A label column and a value column: the box and padding with the colors of their marks on
     // the screen, more facts, the state as chips, the line of the file that lays it out and the line of code that drew it
-    static constexpr FUIColumn Columns[] = {{.Label = "Fact", .Width = 88.0f}, {.Label = "Value"}};
+    FUIColumn Columns[2];
+    Columns[0].Label = "Fact";
+    Columns[0].Width = 88.0f;
+    Columns[1].Label = "Value";
     const FStringView PaddingToken = FUIInspector::FindPaddingToken(Widget);
     const bool bAsset = !Widget.AssetFile.IsEmpty();
     const int32 Rows = 3 + (PaddingToken.IsEmpty() ? 0 : 1) + Widget.Facts.Num() + (bAsset ? 1 : 0);

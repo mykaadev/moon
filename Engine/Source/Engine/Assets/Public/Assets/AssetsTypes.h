@@ -20,8 +20,13 @@ struct FAssetEntry final
 
 // One type of asset, which the module that owns it registers in MAssetTypes
 //
-//     AssetTypes.Register({.Name = FAudioAssetTypes::Sound, .Extensions = {"wav", "ogg"},
-//         .Icon = EUIIcon::Music, .Hue = EUIHue::Violet, .Order = 4});
+//     FAssetTypeDesc Desc;
+//     Desc.Name = FAudioAssetTypes::Sound;
+//     Desc.Extensions = {"wav", "ogg"};
+//     Desc.Icon = EUIIcon::Music;
+//     Desc.Hue = EUIHue::Violet;
+//     Desc.Order = 4;
+//     AssetTypes.Register(Desc);
 struct FAssetTypeDesc final
 {
 public: // Functions

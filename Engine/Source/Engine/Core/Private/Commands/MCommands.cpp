@@ -23,7 +23,10 @@ TResult<MCommandArguments> MCommandArguments::Parse(TArrayView<const FString> Wo
             {
                 return MakeError("{} is given twice. Use: {}", Name, MCommands::GetUsage(Command));
             }
-            Arguments.Values.Add({.Name = Name, .Value = Equals < 0 ? FString("true") : FString(Pair.Mid(Equals + 1))});
+            FCommandArgument Argument;
+            Argument.Name = Name;
+            Argument.Value = Equals < 0 ? FString("true") : FString(Pair.Mid(Equals + 1));
+            Arguments.Values.Add(MoveTemp(Argument));
             continue;
         }
 
@@ -35,7 +38,10 @@ TResult<MCommandArguments> MCommandArguments::Parse(TArrayView<const FString> Wo
             {
                 return MakeError("{} takes no input without a name. Use: {}", Command.Id, MCommands::GetUsage(Command));
             }
-            Arguments.Values.Add({.Name = Positional->Name, .Value = FString(Word)});
+            FCommandArgument Argument;
+            Argument.Name = Positional->Name;
+            Argument.Value = FString(Word);
+            Arguments.Values.Add(MoveTemp(Argument));
             continue;
         }
         FString& Value = Arguments.Values.Last().Value;
@@ -55,7 +61,10 @@ MCommandArguments& MCommandArguments::SetArgument(FStringView Name, FStringView 
             return *this;
         }
     }
-    Values.Add({.Name = FString(Name), .Value = FString(Value)});
+    FCommandArgument Argument;
+    Argument.Name = FString(Name);
+    Argument.Value = FString(Value);
+    Values.Add(MoveTemp(Argument));
     return *this;
 }
 

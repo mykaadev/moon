@@ -12,7 +12,11 @@
 //
 //     void Register(MRegistries& Registries) override
 //     {
-//         Registries.GetRegistry<MCommands>().Register({.Id = "audio.mute", .Title = "Mute", .Run = ...});
+//         FCommandDesc Mute;
+//         Mute.Id = "audio.mute";
+//         Mute.Title = "Mute";
+//         Mute.Run = ...;
+//         Registries.GetRegistry<MCommands>().Register(Mute);
 //     }
 class MRegistries final
 {
@@ -39,7 +43,10 @@ public: // Functions
         TUniquePtr<RegistryType> Registry = MakeUnique<RegistryType>();
         RegistryType& Result = *Registry;
         Registry->Registries = this;
-        Entries.Add({.Key = &RegistryTypeKey<RegistryType>, .Registry = MoveTemp(Registry)});
+        FEntry Entry;
+        Entry.Key = &RegistryTypeKey<RegistryType>;
+        Entry.Registry = MoveTemp(Registry);
+        Entries.Add(MoveTemp(Entry));
         return Result;
     }
 

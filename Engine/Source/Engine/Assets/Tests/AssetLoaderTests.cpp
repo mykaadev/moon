@@ -123,15 +123,22 @@ TEST_CASE("The loader explains assets it cannot read, and takes data made in cod
 
     // Made in code: each is a new shared copy, a mesh gets its box, and neither is released or reloaded
     const FAssetId Made = FAssetId::New();
-    Loader.AddHeightMap(Made, FGrayImage{.Width = 1, .Height = 1, .Pixels = {7}});
+    FGrayImage MadeHeights;
+    MadeHeights.Width = 1;
+    MadeHeights.Height = 1;
+    MadeHeights.Pixels = {7};
+    Loader.AddHeightMap(Made, MadeHeights);
     const TResult<TSharedPtr<const FGrayImage>> Heights = Loader.LoadHeightMap(Made);
     REQUIRE(Heights.IsOk());
     CHECK(Heights.GetValue()->Pixels[0] == 7);
     FMeshData Mesh;
-    Mesh.Vertices = {
-        {.Position = {0.0f, 0.0f, 0.0f}}, {.Position = {10.0f, 0.0f, 0.0f}}, {.Position = {0.0f, 10.0f, 0.0f}}};
+    Mesh.Vertices.SetNum(3);
+    Mesh.Vertices[0].Position = {0.0f, 0.0f, 0.0f};
+    Mesh.Vertices[1].Position = {10.0f, 0.0f, 0.0f};
+    Mesh.Vertices[2].Position = {0.0f, 10.0f, 0.0f};
     Mesh.Indices = {0, 1, 2};
-    Mesh.Sections = {{.IndexCount = 3}};
+    Mesh.Sections.SetNum(1);
+    Mesh.Sections[0].IndexCount = 3;
     const FAssetId MadeMesh = FAssetId::New();
     Loader.AddMeshData(MadeMesh, Mesh);
     const TSharedPtr<const FMeshData> Once = Loader.FindMeshData(MadeMesh);

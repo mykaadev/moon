@@ -13,7 +13,8 @@ TResult<FMeshData> FGltfFile::Load(FStringView FilePath)
     ENGINE_TRACE_SCOPE("Gltf.Load");
     MGltfData Data;
     ENGINE_RETURN_IF_ERROR(Data.Open(FilePath));
-    FGltfImport Import{.Data = &Data.Get()};
+    FGltfImport Import;
+    Import.Data = &Data.Get();
     FGltfReader::AddMaterials(Import);
     const cgltf_scene* const Scene = Data.Get().scene != nullptr
         ? Data.Get().scene
@@ -136,7 +137,12 @@ TResult<void> FGltfReader::AddNode(FGltfImport& Import, const cgltf_node& Node, 
     FMatrix44 Local;
     cgltf_node_transform_local(&Node, &Local.M[0][0]);
     const bool bSocket = Node.mesh == nullptr && Node.children_count == 0 && !Collision.IsSet();
-    Import.Mesh.Nodes.Add({.Name = Name, .Parent = Parent, .Transform = ToEngineTransform(Local), .bSocket = bSocket});
+    FMeshNode MeshNode;
+    MeshNode.Name = Name;
+    MeshNode.Parent = Parent;
+    MeshNode.Transform = ToEngineTransform(Local);
+    MeshNode.bSocket = bSocket;
+    Import.Mesh.Nodes.Add(MeshNode);
 
     FMatrix44 World;
     cgltf_node_transform_world(&Node, &World.M[0][0]);
@@ -190,7 +196,10 @@ int32 FGltfReader::GetPart(
     {
         return Found;
     }
-    Import.Mesh.Parts.Add({.Node = NodeIndex, .Parent = ParentPart});
+    FMeshPart MeshPart;
+    MeshPart.Node = NodeIndex;
+    MeshPart.Parent = ParentPart;
+    Import.Mesh.Parts.Add(MeshPart);
     Import.PartInverses.Add(World.GetAffineInverse());
     return Import.Mesh.Parts.Num() - 1;
 }
@@ -242,19 +251,24 @@ void FGltfReader::AddLight(
     const float Length = Axis.Length();
     const bool bSpot = Light.type == cgltf_light_type_spot;
     const float Outer = bSpot ? FMath::RadiansToDegrees(Light.spot_outer_cone_angle) : 180.0f;
-    Import.Mesh.Lights.Add({.Position = ToEngine(World.GetColumn(3), CentimetersPerMeter),
-        .Direction = Length > 1.0e-12f ? Axis / Length : FVector::Forward(),
-        .Color = {Light.color[0], Light.color[1], Light.color[2], 1.0f},
-        .Intensity = FMath::Max(Light.intensity, 0.0f),
-        .Range = FMath::Max(Light.range, 0.0f) * CentimetersPerMeter,
-        .InnerConeAngle = bSpot ? FMath::Min(FMath::RadiansToDegrees(Light.spot_inner_cone_angle), Outer) : 0.0f,
-        .OuterConeAngle = Outer});
+    FMeshLight MeshLight;
+    MeshLight.Position = ToEngine(World.GetColumn(3), CentimetersPerMeter);
+    MeshLight.Direction = Length > 1.0e-12f ? Axis / Length : FVector::Forward();
+    MeshLight.Color = {Light.color[0], Light.color[1], Light.color[2], 1.0f};
+    MeshLight.Intensity = FMath::Max(Light.intensity, 0.0f);
+    MeshLight.Range = FMath::Max(Light.range, 0.0f) * CentimetersPerMeter;
+    MeshLight.InnerConeAngle = bSpot ? FMath::Min(FMath::RadiansToDegrees(Light.spot_inner_cone_angle), Outer) : 0.0f;
+    MeshLight.OuterConeAngle = Outer;
+    Import.Mesh.Lights.Add(MeshLight);
 }
 
 void FGltfReader::AddCollision(FGltfImport& Import, const cgltf_node& Node, EMeshCollisionShape Shape, int32 NodeIndex,
     int32 Part, FStringView Name)
 {
-    FMeshCollision Collision{.Shape = Shape, .Node = NodeIndex, .Part = Part};
+    FMeshCollision Collision;
+    Collision.Shape = Shape;
+    Collision.Node = NodeIndex;
+    Collision.Part = Part;
     for (cgltf_size Primitive = 0; Node.mesh != nullptr && Primitive < Node.mesh->primitives_count; ++Primitive)
     {
         const cgltf_accessor* const Positions = FindAttributes(Node.mesh->primitives[Primitive]).Positions;
@@ -268,7 +282,9 @@ void FGltfReader::AddCollision(FGltfImport& Import, const cgltf_node& Node, EMes
 
     // Corners that triangles share appear once
     Collision.Points.SortUnique([](const FVector& A, const FVector& B)
-    { return A.X != B.X ? A.X < B.X : (A.Y != B.Y ? A.Y < B.Y : A.Z < B.Z); });
+    {
+        return A.X != B.X ? A.X < B.X : (A.Y != B.Y ? A.Y < B.Y : A.Z < B.Z);
+    });
     if (Collision.Points.IsEmpty())
     {
         Import.Mesh.Warnings.AddUnique(

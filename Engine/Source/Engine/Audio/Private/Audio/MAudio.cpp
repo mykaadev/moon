@@ -16,7 +16,10 @@ static constexpr FLogCategory LogAudio{"Audio"};
 
 void MAudio::RegisterSubsystem(MComponentRegistry& Types)
 {
-    Types.RegisterSubsystem<MAudio>({.Scope = ESubsystemScope::Session, .Phase = EFramePhase::AfterWorld});
+    FSubsystemType Type;
+    Type.Scope = ESubsystemScope::Session;
+    Type.Phase = EFramePhase::AfterWorld;
+    Types.RegisterSubsystem<MAudio>(Type);
 }
 
 MAudio::~MAudio()
@@ -131,26 +134,27 @@ FSoundHandle MAudio::Play(const TSharedPtr<MSound>& Sound, const FSoundParams& P
     {
         return {};
     }
-    FVoice Voice{
-        .Id = NextId++,
-        .Sound = Sound,
-        .Volume = FMath::Clamp(Params.Volume, 0.0f, 1.0f),
-        .Bus = Params.Bus,
-        .Position = Params.Position,
-        .bLoop = Params.bLoop,
-    };
+    FVoice Voice;
+    Voice.Id = NextId++;
+    Voice.Sound = Sound;
+    Voice.Volume = FMath::Clamp(Params.Volume, 0.0f, 1.0f);
+    Voice.Bus = Params.Bus;
+    Voice.Position = Params.Position;
+    Voice.bLoop = Params.bLoop;
     PlaceSamples(Voice);
 
     // A stream that turns the samples' format into the device's. A loop starts with two copies, so it never runs dry
     // between frames
     if (Device != 0)
     {
-        const SDL_AudioSpec Recorded{
-            .format = static_cast<SDL_AudioFormat>(Sound->FormatCode),
-            .channels = Sound->Channels,
-            .freq = Sound->SampleRate,
-        };
-        const SDL_AudioSpec Placed{.format = SDL_AUDIO_F32, .channels = 2, .freq = Sound->SampleRate};
+        SDL_AudioSpec Recorded{};
+        Recorded.format = static_cast<SDL_AudioFormat>(Sound->FormatCode);
+        Recorded.channels = Sound->Channels;
+        Recorded.freq = Sound->SampleRate;
+        SDL_AudioSpec Placed{};
+        Placed.format = SDL_AUDIO_F32;
+        Placed.channels = 2;
+        Placed.freq = Sound->SampleRate;
         const SDL_AudioSpec Source = Voice.Placed.IsEmpty() ? Recorded : Placed;
         SDL_AudioSpec Output{};
         if (!SDL_GetAudioDeviceFormat(Device, &Output, nullptr))
@@ -176,7 +180,8 @@ FSoundHandle MAudio::Play(const TSharedPtr<MSound>& Sound, const FSoundParams& P
     }
     FLog::Verbose(LogAudio, "Sound {} plays: {:.2f} s{}, at volume {:.2f}, on {}.", Voice.Id, Sound->GetDuration(),
         Voice.bLoop ? " in a loop" : "", Voice.Volume, Voice.Bus);
-    const FSoundHandle Handle{.Id = Voice.Id};
+    FSoundHandle Handle;
+    Handle.Id = Voice.Id;
     Voices.Add(MoveTemp(Voice));
     return Handle;
 }
@@ -190,9 +195,14 @@ void MAudio::PlaceSamples(FVoice& Voice) const
 
     // The sound as 32-bit stereo, then each speaker's gain for the sound's side
     const MSound& Sound = *Voice.Sound;
-    const SDL_AudioSpec Source{
-        .format = static_cast<SDL_AudioFormat>(Sound.FormatCode), .channels = Sound.Channels, .freq = Sound.SampleRate};
-    const SDL_AudioSpec Stereo{.format = SDL_AUDIO_F32, .channels = 2, .freq = Sound.SampleRate};
+    SDL_AudioSpec Source{};
+    Source.format = static_cast<SDL_AudioFormat>(Sound.FormatCode);
+    Source.channels = Sound.Channels;
+    Source.freq = Sound.SampleRate;
+    SDL_AudioSpec Stereo{};
+    Stereo.format = SDL_AUDIO_F32;
+    Stereo.channels = 2;
+    Stereo.freq = Sound.SampleRate;
     Uint8* Converted = nullptr;
     int ConvertedBytes = 0;
     if (!SDL_ConvertAudioSamples(&Source, Sound.Samples, static_cast<int>(Sound.ByteCount), &Stereo, &Converted, &ConvertedBytes))

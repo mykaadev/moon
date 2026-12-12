@@ -28,19 +28,29 @@ TResult<void> MInputActions::AddSet(const FInputActionSet& Set)
 
     for (const FInputContextDesc& ContextDesc : Set.Contexts)
     {
-        FContext Context{.Name = ContextDesc.Name, .Priority = ContextDesc.Priority, .Description = ContextDesc.Description};
+        FContext Context;
+        Context.Name = ContextDesc.Name;
+        Context.Priority = ContextDesc.Priority;
+        Context.Description = ContextDesc.Description;
         for (const FInputActionDesc& ActionDesc : ContextDesc.Actions)
         {
             FInputActionId Id = FindAction(ActionDesc.Name);
             if (!Id.IsValid())
             {
                 Id.Index = Actions.Num();
-                Actions.Add({.Name = ActionDesc.Name, .Type = ActionDesc.Type});
+                FAction NewAction;
+                NewAction.Name = ActionDesc.Name;
+                NewAction.Type = ActionDesc.Type;
+                Actions.Add(MoveTemp(NewAction));
             }
-            FMapping Mapping{.Action = Id.Index, .bConsume = ActionDesc.bConsume, .Bindings = {}};
+            FMapping Mapping;
+            Mapping.Action = Id.Index;
+            Mapping.bConsume = ActionDesc.bConsume;
             for (const FInputBinding& Binding : ActionDesc.Bindings)
             {
-                Mapping.Bindings.Add({.Binding = Binding});
+                FBindingState State;
+                State.Binding = Binding;
+                Mapping.Bindings.Add(MoveTemp(State));
             }
             Context.Mappings.Add(MoveTemp(Mapping));
         }
@@ -125,12 +135,12 @@ void MInputActions::Update(const FInputDeviceState& Current, const FInputDeviceS
                     Current.Read(Source).Length() >= PressThreshold && Previous.Read(Source).Length() < PressThreshold;
                 if (Blocker != nullptr && bPressed)
                 {
-                    Events.Add({
-                        .Action = Action.Name,
-                        .Change = EInputActionChange::Blocked,
-                        .Input = Source.GetName(),
-                        .BlockedBy = Blocker->Context,
-                    });
+                    FInputActionEvent Event;
+                    Event.Action = Action.Name;
+                    Event.Change = EInputActionChange::Blocked;
+                    Event.Input = Source.GetName();
+                    Event.BlockedBy = Blocker->Context;
+                    Events.Add(MoveTemp(Event));
                 }
 
                 // A consumed input reads as released, so its binding stops firing
@@ -144,7 +154,10 @@ void MInputActions::Update(const FInputDeviceState& Current, const FInputDeviceS
             // An input consumed twice keeps its first context, the one found first above
             for (const FBindingState& State : Mapping.Bindings)
             {
-                Consumed.Add({.Source = State.Binding.Input, .Context = Context->Name});
+                FConsumedInput Taken;
+                Taken.Source = State.Binding.Input;
+                Taken.Context = Context->Name;
+                Consumed.Add(Taken);
             }
         }
     }
@@ -202,14 +215,12 @@ TArray<FInputActionInfo> MInputActions::GetActions() const
     for (int32 Index = 0; Index < Actions.Num(); ++Index)
     {
         const FAction& Action = Actions[Index];
-        FInputActionInfo Info{
-            .Name = Action.Name,
-            .Type = Action.Type,
-            .Value = Action.Value,
-            .bActive = Action.bActive,
-            .bInActiveContext = false,
-            .Bindings = {},
-        };
+        FInputActionInfo Info;
+        Info.Name = Action.Name;
+        Info.Type = Action.Type;
+        Info.Value = Action.Value;
+        Info.bActive = Action.bActive;
+        Info.bInActiveContext = false;
         for (const FContext& Context : Contexts)
         {
             for (const FMapping& Mapping : Context.Mappings)
@@ -381,10 +392,17 @@ void MInputActions::FinishAction(FAction& Action)
     }
     if (Action.bActive && !Action.bWasActive)
     {
-        Events.Add({.Action = Action.Name, .Change = EInputActionChange::Started, .Input = Action.FiredBy.GetName()});
+        FInputActionEvent Event;
+        Event.Action = Action.Name;
+        Event.Change = EInputActionChange::Started;
+        Event.Input = Action.FiredBy.GetName();
+        Events.Add(MoveTemp(Event));
     }
     else if (!Action.bActive && Action.bWasActive)
     {
-        Events.Add({.Action = Action.Name, .Change = EInputActionChange::Ended});
+        FInputActionEvent Event;
+        Event.Action = Action.Name;
+        Event.Change = EInputActionChange::Ended;
+        Events.Add(MoveTemp(Event));
     }
 }

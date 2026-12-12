@@ -52,7 +52,11 @@ FQuat FQuat::GetNormalized() const
 
 FQuat FQuat::GetYawOnly() const
 {
-    return FRotator{.Pitch = 0.0f, .Yaw = ToRotator().Yaw, .Roll = 0.0f}.ToQuat();
+    FRotator YawOnly;
+    YawOnly.Pitch = 0.0f;
+    YawOnly.Yaw = ToRotator().Yaw;
+    YawOnly.Roll = 0.0f;
+    return YawOnly.ToQuat();
 }
 
 FRotator FQuat::ToRotator() const

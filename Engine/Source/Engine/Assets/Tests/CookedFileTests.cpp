@@ -23,20 +23,25 @@ public: // Functions
         Data.Indices = {0, 1, 2};
         Data.Tangents = {{FVector(1.0f, 0.0f, 0.0f), -1.0f}, {}, {}};
         Data.Sections = {{0, 3, 0, 0, -1}, {0, 3, 1, 1, 0}};
-        Data.Materials = {{.BaseColor = FLinearColor(0.5f, 0.25f, 1.0f, 1.0f),
-                              .Metallic = 1.0f,
-                              .Roughness = 0.2f,
-                              .Emissive = FLinearColor(2.0f, 0.0f, 0.0f, 0.0f),
-                              .BaseColorImage = 0,
-                              .NormalImage = 2,
-                              .Layers = {{}},
-                              .ColorMap = FAssetId::New()},
-            {}};
+        FMeshMaterial Material;
+        Material.BaseColor = FLinearColor(0.5f, 0.25f, 1.0f, 1.0f);
+        Material.Metallic = 1.0f;
+        Material.Roughness = 0.2f;
+        Material.Emissive = FLinearColor(2.0f, 0.0f, 0.0f, 0.0f);
+        Material.BaseColorImage = 0;
+        Material.NormalImage = 2;
+        Material.Layers = {{}};
+        Material.ColorMap = FAssetId::New();
+        Data.Materials = {Material, {}};
         Data.Nodes = {{"Body", -1, FTransform{}, false}, {"PART_Dish", 0, FTransform{}, false},
             {"Socket", 1, FTransform{}, true}};
         Data.Nodes[1].Transform.Location = FVector(0.0f, 0.0f, 100.0f);
         Data.Parts = {{1, -1, FVector(-1.0f, 0.0f, 0.0f), FVector(1.0f, 2.0f, 3.0f)}};
-        Data.Lights = {{.Position = FVector(0.0f, 0.0f, 50.0f), .Intensity = 400.0f, .OuterConeAngle = 30.0f}};
+        FMeshLight Light;
+        Light.Position = FVector(0.0f, 0.0f, 50.0f);
+        Light.Intensity = 400.0f;
+        Light.OuterConeAngle = 30.0f;
+        Data.Lights = {Light};
         Data.Collision = {
             {EMeshCollisionShape::Capsule, 0, 0, {FVector(1.0f, 1.0f, 1.0f), FVector(-1.0f, -1.0f, -1.0f)}}};
         Data.BoundsMin = FVector(-1.0f, 0.0f, 0.0f);
@@ -52,10 +57,16 @@ public: // Functions
     {
         TArray<FImage> Images;
         Images.SetNum(3);
-        Images[0] = FImage{.Width = 2, .Height = 2, .MipCount = 2, .bSrgb = false, .Pixels = {}};
+        Images[0].Width = 2;
+        Images[0].Height = 2;
+        Images[0].MipCount = 2;
+        Images[0].bSrgb = false;
         Images[0].Pixels.SetNum(20);
-        Images[2] =
-            FImage{.Width = 8, .Height = 4, .MipCount = 1, .bSrgb = true, .Format = EImageFormat::Bc7, .Pixels = {}};
+        Images[2].Width = 8;
+        Images[2].Height = 4;
+        Images[2].MipCount = 1;
+        Images[2].bSrgb = true;
+        Images[2].Format = EImageFormat::Bc7;
         Images[2].Pixels.SetNum(32);
         for (int32 Index = 0; Index < 32; ++Index)
         {
@@ -257,7 +268,9 @@ TEST_CASE("The loader reads a model's cooked data when it matches the model, and
 
     // With bReadCooked off, the loader reads the source whatever cooked data is there
     {
-        MAssetLoader Loader(*Registry, nullptr, {.bReadCooked = false});
+        FAssetSettings SourceOnly;
+        SourceOnly.bReadCooked = false;
+        MAssetLoader Loader(*Registry, nullptr, SourceOnly);
         const TResult<TSharedPtr<const FMeshData>> Data = Loader.LoadMeshData(Id);
         REQUIRE(Data.IsOk());
         CHECK_FALSE((*Data)->Warnings.Contains("Read from the cooked data."));
@@ -302,7 +315,10 @@ TEST_CASE("assets.ReadCooked comes from the command line and keeps its value aft
     const char* Arguments[] = {"Game", "-assets.ReadCooked=false"};
     const MCommandLine CommandLine = MCommandLine::Parse(2, Arguments);
     Settings.LoadCommandLine(CommandLine);
-    const FAssetSettings& Values = Settings.Register<FAssetSettings>({.Prefix = FString(FAssetSettings::Prefix), .Section = "Assets"});
+    FSettingStructDesc Desc;
+    Desc.Prefix = FString(FAssetSettings::Prefix);
+    Desc.Section = "Assets";
+    const FAssetSettings& Values = Settings.Register<FAssetSettings>(Desc);
     CHECK_FALSE(Values.bReadCooked);
     CHECK(Settings.SetValue("assets.ReadCooked", "true", ESettingLayer::Console).IsError());
     CHECK_FALSE(Values.bReadCooked);

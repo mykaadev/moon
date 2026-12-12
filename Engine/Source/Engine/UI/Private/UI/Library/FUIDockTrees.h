@@ -61,6 +61,13 @@ private: // Functions
 
         /** The ids of the front tabs */
         TArray<FName>& ActiveTabs;
+
+        /** Constructor */
+        FBuild(const FUILayout& InLayout, const class MUIPanelRegistry& InPanels, float InScale, FUIDockTree& InTree, TArray<FName>& InDocked,
+            TArray<FName>& InActiveTabs)
+            : Layout(InLayout), Panels(InPanels), Scale(InScale), Tree(InTree), Docked(InDocked), ActiveTabs(InActiveTabs)
+        {
+        }
     };
 
     /** Builds the node NodeId of the layout into the dock node DockNode */

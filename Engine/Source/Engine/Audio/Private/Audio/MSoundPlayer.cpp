@@ -11,7 +11,9 @@ static constexpr FLogCategory LogSounds{"Sounds"};
 
 void MSoundPlayer::RegisterSubsystem(MComponentRegistry& Types)
 {
-    Types.RegisterSubsystem<MSoundPlayer>({.Group = ETickGroup::Late});
+    FSubsystemType Type;
+    Type.Group = ETickGroup::Late;
+    Types.RegisterSubsystem<MSoundPlayer>(Type);
 }
 
 void MSoundPlayer::Initialize(MSession& Session)
@@ -44,7 +46,10 @@ void MSoundPlayer::OnUpdate(MWorld& World, float)
 
 FSoundHandle MSoundPlayer::Play(const FSoundCue& Cue, TOptional<FVector2> Position, float VolumeScale)
 {
-    return Start(Cue, {.Volume = Cue.Volume * VolumeScale, .Position = Position});
+    FSoundParams Params;
+    Params.Volume = Cue.Volume * VolumeScale;
+    Params.Position = Position;
+    return Start(Cue, Params);
 }
 
 FSoundHandle MSoundPlayer::Start(const FSoundCue& Cue, const FSoundParams& Params)
@@ -67,7 +72,10 @@ void MSoundPlayer::SetLooping(FSoundHandle& Handle, const FSoundCue& Cue, bool b
 {
     if (bOn && !IsPlaying(Handle))
     {
-        Handle = Start(Cue, {.Volume = Cue.Volume, .bLoop = true});
+        FSoundParams Params;
+        Params.Volume = Cue.Volume;
+        Params.bLoop = true;
+        Handle = Start(Cue, Params);
     }
     else if (!bOn && IsPlaying(Handle))
     {

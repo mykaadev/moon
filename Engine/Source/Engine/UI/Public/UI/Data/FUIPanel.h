@@ -22,5 +22,9 @@ struct FUIPanel final
 // The panels of one application, and which of them are open. It remembers the open state
 // of panels between runs, also for panels that register after the state was loaded
 //
-//     Application.GetUI().GetPanels().Register({.Id = "MyGame.Stats", .Title = "Stats", .Draw = [this]() { DrawStats(); }});
+//     FUIPanelDesc Stats;
+//     Stats.Id = "MyGame.Stats";
+//     Stats.Title = "Stats";
+//     Stats.Draw = [this]() { DrawStats(); };
+//     Application.GetUI().GetPanels().Register(Stats);
 //     Application.GetUI().GetPanels().Unregister("MyGame.Stats");   // in OnShutdown

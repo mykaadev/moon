@@ -17,7 +17,10 @@ public: // Functions
     {
         const FEntry* Found = Entries.Find(Name);
         CheckRegister(Name, Found != nullptr ? &Found->Name : nullptr, Found != nullptr ? Found->Module : FString());
-        Entries.Add(Name, FEntry{.Name = Name, .Module = FString(GetRegisteringModule())});
+        FEntry Entry;
+        Entry.Name = Name;
+        Entry.Module = FString(GetRegisteringModule());
+        Entries.Add(Name, Entry);
     }
 
     /** The module that registered Name, or empty */

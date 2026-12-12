@@ -23,19 +23,19 @@ void MInputMonitorTool::Initialize(MSession& Session)
     }
     Input = SessionInput;
     Panels = SessionPanels;
-    Panels->Register({
-        .Id = FInputPanels::Monitor,
-        .Title = "Input Monitor",
-        .Group = FUIPanelGroups::Debug,
-        .MenuOrder = 40,
-        .Icon = EUIIcon::Play,
-        .DefaultDock = EUIDock::Right,
-        .bOpenByDefault = false,
-        .Draw = [this]()
+    FUIPanelDesc Desc;
+    Desc.Id = FInputPanels::Monitor;
+    Desc.Title = "Input Monitor";
+    Desc.Group = FUIPanelGroups::Debug;
+    Desc.MenuOrder = 40;
+    Desc.Icon = EUIIcon::Play;
+    Desc.DefaultDock = EUIDock::Right;
+    Desc.bOpenByDefault = false;
+    Desc.Draw = [this]()
     {
         Panel.Draw();
-    },
-    });
+    };
+    Panels->Register(Desc);
 }
 
 void MInputMonitorTool::Deinitialize()

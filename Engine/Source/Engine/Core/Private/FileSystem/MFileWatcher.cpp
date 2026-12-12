@@ -218,5 +218,8 @@ void MFileWatcher::AddChange(TArray<FFileChange>& Changes, FStringView Path, EFi
         }
         return;
     }
-    Changes.Add({.Path = FString(Path), .Change = Change});
+    FFileChange NewChange;
+    NewChange.Path = FString(Path);
+    NewChange.Change = Change;
+    Changes.Add(MoveTemp(NewChange));
 }

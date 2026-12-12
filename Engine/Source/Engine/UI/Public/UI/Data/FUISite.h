@@ -23,7 +23,10 @@ struct FUISite final
 #else
     [[nodiscard]] static consteval FUISite Here(const char* File = __builtin_FILE(), int32 Line = __builtin_LINE())
     {
-        return FUISite{.File = File, .Line = Line};
+        FUISite Site;
+        Site.File = File;
+        Site.Line = Line;
+        return Site;
     }
 #endif
 };
