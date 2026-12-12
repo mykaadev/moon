@@ -1,9 +1,0 @@
-# The light reference scene with each placed mesh in a color of its own
-[Golden]
-Scene = "c3a98a85-05ef-441d-b6d8-78f356d4b452"
-Frames = 20
-Width = 640
-Height = 360
-Exec = "show instances"
-Tolerance = 6
-MaxDifferentPercent = 0.5

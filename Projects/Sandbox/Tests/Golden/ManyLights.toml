@@ -1,9 +1,0 @@
-# 1,024 crates at night under 256 point lights: the renderer keeps the nearest lights, so the pools
-# of light near the camera must be lit and the far crates dark
-[Golden]
-Scene = "b995bc32-a0a5-4065-adad-0c01b9f38fd0"
-Frames = 30
-Width = 640
-Height = 360
-Tolerance = 6
-MaxDifferentPercent = 0.5

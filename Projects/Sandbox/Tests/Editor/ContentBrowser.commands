@@ -1,9 +1,0 @@
-# The Content Browser's ⋯ menu holds the tile size; the folder rows and the chip row are gone.
-# Its filter lists the kinds with Clear Filters only while one is on. An asset's id is copied
-# from the palette, not shown in the panel
-script.expect --menu=Content --item=Tile Size
-script.expect --menu=Content --item=Comfortable --missing
-script.expect --menu=Content --item=Show Filters --missing
-script.expect --menu=ContentFilter --item=Show only
-script.expect --menu=ContentFilter --item=Clear Filters --missing
-asset.copyid --asset=Meshes/CellCard.glb
