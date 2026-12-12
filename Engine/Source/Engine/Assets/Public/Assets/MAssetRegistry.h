@@ -19,7 +19,7 @@ public: // Functions
     /**
      * Scans ContentDirectory and its subdirectories. Fails with a list of every problem when
      * two .meta files share an id, a .meta file is invalid, or its source file is missing.
-     * An asset of a kind that InKinds does not hold is skipped with a warning. A missing
+     * An asset of a kind that InKinds does not hold is kept under its raw kind name, with one warning per kind. A missing
      * ContentDirectory gives an empty registry. InKinds must outlive the registry
      */
     [[nodiscard]] static TResult<TUniquePtr<MAssetRegistry>> Create(FStringView ContentDirectory, const MAssetKinds& InKinds);
@@ -119,6 +119,9 @@ private:
      *  spaces; with one, by its path with or without the extension, or, for a folder asset, by its folder */
     [[nodiscard]] static bool IsNamedBy(FStringView Path, bool bFolderAsset, FStringView Wanted);
 
+    /** The name of Kind, a kind no module registered, kept alive by the registry; warns the first time it is seen */
+    [[nodiscard]] FName GetUnknownKind(const FString& Kind);
+
 private: // Variables
     /** The kinds the registry knows */
     const MAssetKinds& Kinds;
@@ -128,6 +131,9 @@ private: // Variables
 
     /** The assets, by id */
     TMap<FAssetId, FAssetEntry> Entries;
+
+    /** The kinds no module registered that scans found, which their entries' names point into; never shrinks */
+    TArray<TUniquePtr<FString>> UnknownKinds;
 
     /** Watches the content directory once WatchFiles started it; null otherwise */
     TUniquePtr<class MFileWatcher> Watcher;

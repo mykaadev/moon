@@ -1,4 +1,5 @@
 #include "AssetImport/Library/FAssetImporter.h"
+#include "Assets/Library/FAssetMetaFile.h"
 #include "Assets/MAssetKinds.h"
 #include "Assets/MAssetRegistry.h"
 #include "Commands/Library/FWorldCommands.h"
@@ -126,8 +127,12 @@ TEST_CASE("A scene is saved with a name, then only its changed objects are writt
     CHECK(Test.Fail("scene.saveAs --name=9lives").Contains("cannot name a scene"));
 
     CHECK(!Test.Scene.GetAssetId().IsValid());
+    const FString Picture = FPath::Combine(Test.Content, "Sky.png");
+    REQUIRE(FFileSystem::WriteTextFile(Picture, "bytes").IsOk());
     Test.Run("scene.saveAs --name=Arena");
     CHECK(Test.Scene.GetName() == "Arena");
+    // Save As makes the other new content files assets too
+    CHECK(FFileSystem::IsFile(FAssetMetaFile::GetMetaPath(Picture)));
     const FAssetId Arena = Test.Registry->Resolve("Arena", FWorldAssetKinds::Scene)->Id;
     CHECK(Test.Scene.GetAssetId() == Arena);
     CHECK(Test.Scene.GetReference() == "Scenes/Arena");

@@ -298,13 +298,7 @@ TResult<void> MAssetRegistry::Rescan()
         }
 
         const FAssetKindDesc* const Kind = Kinds.Find(FName::FromRuntime(Meta->Kind));
-        if (Kind == nullptr)
-        {
-            FLog::Warning(LogAssetRegistry, "'{}': no module loads the kind '{}'. The asset is skipped.", File, Meta->Kind);
-            continue;
-        }
-
-        Entries.Add(Meta->Id, FAssetEntry{Meta->Id, Kind->Name, SourcePath});
+        Entries.Add(Meta->Id, FAssetEntry{Meta->Id, Kind != nullptr ? Kind->Name : GetUnknownKind(Meta->Kind), SourcePath});
     }
 
     if (!Problems.IsEmpty())
@@ -313,6 +307,21 @@ TResult<void> MAssetRegistry::Rescan()
             FString::Join(Problems, "\n"));
     }
     return {};
+}
+
+FName MAssetRegistry::GetUnknownKind(const FString& Kind)
+{
+    for (const TUniquePtr<FString>& Known : UnknownKinds)
+    {
+        if (*Known == Kind)
+        {
+            return FName::FromRuntime(*Known);
+        }
+    }
+
+    FLog::Warning(LogAssetRegistry, "No module loads the kind '{}'. Its assets are listed and saved back unchanged.", Kind);
+    UnknownKinds.Add(MakeUnique<FString>(Kind));
+    return FName::FromRuntime(*UnknownKinds.Last());
 }
 
 TResult<FString> MAssetRegistry::FindSourcePath(FAssetId Id, FName Expected) const

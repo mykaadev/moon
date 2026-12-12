@@ -159,7 +159,7 @@ A game needs some assets that belong to no entity, such as its first menu. Put t
 ## Limits
 
 - If one `.meta` file is incorrect or its asset is missing, the project does not start. The message lists each problem.
-- A `.meta` file whose type no linked module registers gives a warning, and its asset is skipped. The file does not change.
+- A `.meta` file whose type no linked module registers keeps its asset under that raw type name, with one warning per type. The asset is listed and found, and `asset.*` commands save its file back unchanged.
 - You cannot rename, move or delete the scene that is open.
 - You cannot undo a rename, a move or a delete.
 - **Show References** does not read `.widget` and `.style` files. Check those yourself before you delete a font or an image.

@@ -19,7 +19,7 @@ TEST_CASE("An asset keeps its id and type through a .meta save and load")
     CHECK(Loaded->Kind == "Texture");
 }
 
-TEST_CASE("A .meta file of a kind no module loads saves back byte for byte, and the scan skips its asset")
+TEST_CASE("A .meta file of a kind no module loads saves back byte for byte, and the scan keeps its asset")
 {
     const MTemporaryDirectory Temporary;
     const FString Text = FString::Format("[Asset]\nId = \"{}\"\nType = \"Hologram\"\n", FAssetId::New());
@@ -37,7 +37,13 @@ TEST_CASE("A .meta file of a kind no module loads saves back byte for byte, and 
 
     const TResult<TUniquePtr<MAssetRegistry>> Registry = MAssetRegistry::Create(Temporary.GetPath(), FAssetsTestKinds::Get());
     REQUIRE(Registry.IsOk());
-    CHECK(Registry.GetValue()->Num() == 0);
+    REQUIRE(Registry.GetValue()->Num() == 1);
+    const FAssetEntry* const Ghost = Registry.GetValue()->Find(Loaded->Id);
+    REQUIRE(Ghost != nullptr);
+    CHECK(Ghost->Kind == FName::FromRuntime("Hologram"));
+    CHECK(Registry.GetValue()->GetNoun(Ghost->Kind) == "hologram");
+    REQUIRE(Registry.GetValue()->Rescan().IsOk());
+    CHECK(Registry.GetValue()->Find(Loaded->Id)->Kind == FName::FromRuntime("Hologram"));
 }
 
 TEST_CASE("A mesh's import settings go under [Import] only when they differ from the defaults, and read back")
