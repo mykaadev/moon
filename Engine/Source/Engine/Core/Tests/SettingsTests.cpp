@@ -171,25 +171,56 @@ struct FTestSoundSettings final
     float Volume = 1.0f;
 
     /** True to play sounds */
-    MPROPERTY(Setting)
+    MPROPERTY(Setting, Tooltip("True to play sounds"))
     bool bEnabled = true;
 
     /** The most sounds at once */
-    MPROPERTY(Setting, ReadAtStart)
+    MPROPERTY(Setting, ReadAtStart, Tooltip("The most sounds at once"))
     int32 MaxVoices = 32;
 
     /** The output device */
-    MPROPERTY(Setting, Cheat)
+    MPROPERTY(Setting, Cheat, Tooltip("The output device"))
     FString Device = "Default";
 
     /** How well sounds mix */
-    MPROPERTY(Setting)
+    MPROPERTY(Setting, Tooltip("How well sounds mix"))
     ETestQuality Quality = ETestQuality::High;
 
     /** Not a setting */
     MPROPERTY()
     float Hidden = 2.0f;
 };
+
+TEST_CASE("A settings struct listener may add and remove listeners while it runs")
+{
+    MSettings Settings;
+    Settings.Register<FTestSoundSettings>({.Prefix = "audio"});
+    TArray<FString> Calls;
+    const int32 First = 0;
+    const int32 Second = 0;
+    const int32 Added = 0;
+    Settings.AddOnStructChanged(&First, [&](const FStructInfo&)
+    {
+        Calls.Add("First");
+        Settings.RemoveOnStructChanged(&Second);
+        Settings.AddOnStructChanged(&Added, [&Calls](const FStructInfo&)
+        {
+            Calls.Add("Added");
+        });
+    });
+    Settings.AddOnStructChanged(&Second, [&Calls](const FStructInfo&)
+    {
+        Calls.Add("Second");
+    });
+
+    REQUIRE(Settings.SetValue("audio.Volume", "0.5", ESettingLayer::Console).IsOk());
+    CHECK(Calls == TArray<FString>{"First"});
+
+    Settings.RemoveOnStructChanged(&First);
+    Calls.Clear();
+    REQUIRE(Settings.SetValue("audio.Volume", "0.6", ESettingLayer::Console).IsOk());
+    CHECK(Calls == TArray<FString>{"Added"});
+}
 
 TEST_CASE("A settings struct registers a setting for each member marked Setting and keeps the struct up to date")
 {
@@ -214,11 +245,12 @@ TEST_CASE("A settings struct registers a setting for each member marked Setting 
     CHECK(Settings.FindSetting("audio.Quality")->Options == TArray<FString>{"Low", "High"});
     CHECK(Settings.FindSetting("audio.Quality")->Value == "High");
     CHECK_FALSE(Settings.FindSetting("audio.Hidden").IsSet());
+    CHECK_FALSE(Settings.FindSetting("audio.bEnabled").IsSet());
 
     REQUIRE(Settings.SetValue("audio.Volume", "0.3", ESettingLayer::Console).IsOk());
     CHECK(Sound.Volume == 0.3f);
     CHECK(Changed == TArray<FString>{"FTestSoundSettings"});
-    REQUIRE(Settings.SetValue("audio.bEnabled", "false", ESettingLayer::Console).IsOk());
+    REQUIRE(Settings.SetValue("audio.Enabled", "false", ESettingLayer::Console).IsOk());
     REQUIRE(Settings.SetValue("audio.Quality", "low", ESettingLayer::Console).IsOk());
     CHECK_FALSE(Sound.bEnabled);
     CHECK(Sound.Quality == ETestQuality::Low);

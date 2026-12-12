@@ -410,7 +410,7 @@ TEST_CASE("A session makes its registered subsystems when it starts; a frame pha
 struct FTestServiceSettings final
 {
     /** How fast the service runs */
-    MPROPERTY(Setting)
+    MPROPERTY(Setting, Tooltip("How fast the service runs"))
     float Speed = 1.0f;
 };
 

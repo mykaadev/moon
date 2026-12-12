@@ -100,9 +100,9 @@ MRenderer::~MRenderer()
 void MRenderer::ApplySettings()
 {
     const FRenderSettings& Values = Settings->Get<FRenderSettings>();
-    bVSync = Values.VSync;
-    bShadowCache = Values.ShadowCache;
-    bOcclusionCulling = Values.OcclusionCulling;
+    bVSync = Values.bVSync;
+    bShadowCache = Values.bShadowCache;
+    bOcclusionCulling = Values.bOcclusionCulling;
     LodError = FMath::Max(Values.LodError, 0.0f);
     if (Swapchain.IsValid())
     {

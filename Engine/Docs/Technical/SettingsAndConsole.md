@@ -76,7 +76,7 @@ The file of the user layer is in `~/.local/share/Engine/Settings/` on Linux and 
 
 ## Add your own setting
 
-Put the settings of a module in one struct, and mark each one with `Setting`. Register the struct in `Register` of the module. Each member becomes a setting with the name `<Prefix>.<Member>`, and its `Tooltip` is its description:
+Put the settings of a module in one struct, and mark each one with `Setting`. Register the struct in `Register` of the module. Each member becomes a setting with the name `<Prefix>.<Member>`, and its `Tooltip` is its description. A `bool` member keeps its `b` out of the name, so `bVSync` is `r.VSync`:
 
 ```cpp
 #include "Modules/MRegistries.h"
@@ -113,11 +113,11 @@ A setting can be a `bool`, an `int32`, a `float`, an `FString` or an enum. `Sect
 | Specifier | Meaning |
 | --- | --- |
 | `Setting` | The member is a setting |
-| `Tooltip("...")` | One line of help |
+| `Tooltip("...")` | One line of help. Each setting needs one |
 | `ReadAtStart` | Read the value one time, at the start. The console cannot change it |
 | `Cheat` | Shipping builds always use the default |
 
-For one value that only the console uses, `Register<float>({.Name = "game.Debug", .Section = "Game"}, 0.0f)` gives a `TSetting<float>` handle. Read it with `Get()`. A setting with `.bPreference = true` is a person's own choice, such as the look of the editor: **Edit > Settings** shows its section in the Editor group and saves it in the user file.
+For one value that only the console uses, `Register<float>({.Name = "game.Debug", .Section = "Game"}, 0.0f)` gives a `TSetting<float>` handle. Read it with `Get()`. A setting with `.bPreference = true`, or a struct registered with it, is a person's own choice, such as the look of the editor: **Edit > Settings** shows its section in the Editor group and saves it in the user file.
 
 ## Add your own command
 

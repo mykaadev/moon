@@ -295,7 +295,7 @@ TEST_CASE("assets.ReadCooked comes from the command line and keeps its value aft
     const MCommandLine CommandLine = MCommandLine::Parse(2, std::array<const char*, 2>{"Game", "-assets.ReadCooked=false"}.data());
     Settings.LoadCommandLine(CommandLine);
     const FAssetSettings& Values = Settings.Register<FAssetSettings>({.Prefix = "assets", .Section = "Assets"});
-    CHECK_FALSE(Values.ReadCooked);
+    CHECK_FALSE(Values.bReadCooked);
     CHECK(Settings.SetValue("assets.ReadCooked", "true", ESettingLayer::Console).IsError());
-    CHECK_FALSE(Values.ReadCooked);
+    CHECK_FALSE(Values.bReadCooked);
 }

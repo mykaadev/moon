@@ -8,5 +8,5 @@ struct FAssetSettings final
 {
     /** True to read models from their cooked data when it is there; false reads their sources only */
     MPROPERTY(Setting, ReadAtStart, Tooltip("Read models from their cooked data when it is there; false reads their source files"))
-    bool ReadCooked = true;
+    bool bReadCooked = true;
 };

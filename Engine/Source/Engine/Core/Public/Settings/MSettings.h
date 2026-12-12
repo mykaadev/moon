@@ -225,7 +225,13 @@ private:
     [[nodiscard]] const void* GetStructValues(const FStructInfo& Struct) const;
 
     /** Runs every listener's OnChanged with Struct */
-    void NotifyStructChanged(const FStructInfo& Struct) const;
+    void NotifyStructChanged(const FStructInfo& Struct);
+
+    /** Drops the listeners that RemoveOnStructChanged cleared */
+    void RemoveClearedListeners();
+
+    /** The member part of the setting name of Property: its name, without the b of a bool */
+    [[nodiscard]] static FStringView GetSettingName(const FPropertyInfo& Property);
 
     /** Writes the value in use of Entry, a member of a settings struct, into the struct */
     static void WriteField(const FEntry& Entry);
@@ -331,4 +337,7 @@ private: // Variables
 
     /** What runs after a change of a settings struct */
     TArray<FStructListener> StructListeners;
+
+    /** How many NotifyStructChanged calls are running */
+    int32 NotifyDepth = 0;
 };

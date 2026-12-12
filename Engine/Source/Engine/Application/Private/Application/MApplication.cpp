@@ -106,7 +106,7 @@ TResult<void> MApplication::StartProject()
     AssetLoader = MakeUnique<MAssetLoader>(*AssetRegistry, Jobs.Get());
 
     // Golden-image tests read the sources, so the pixels never depend on what a machine has cooked
-    AssetLoader->SetReadCooked(Settings.Get<FAssetSettings>().ReadCooked && !Desc.Golden.IsSet());
+    AssetLoader->SetReadCooked(Settings.Get<FAssetSettings>().bReadCooked && !Desc.Golden.IsSet());
 
     // Automated runs keep their saves in memory, so they never change a player's progress
     SaveGames = MakeUnique<MSaveGames>(Desc.IsAutomated() ? FString() : Desc.SaveDirectory);

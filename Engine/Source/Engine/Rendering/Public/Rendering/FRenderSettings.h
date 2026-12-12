@@ -9,15 +9,15 @@ struct FRenderSettings final
 {
     /** True when frames wait for the display */
     MPROPERTY(Setting, Tooltip("Wait for the display between frames"))
-    bool VSync = true;
+    bool bVSync = true;
 
     /** True when the farthest shadow cascade may be kept over frames */
     MPROPERTY(Setting, Tooltip("Keep the farthest shadow cascade over frames, drawing again only where its casters changed"))
-    bool ShadowCache = true;
+    bool bShadowCache = true;
 
     /** True when the camera skips meshes hidden behind others */
     MPROPERTY(Setting, Tooltip("Skip meshes hidden behind what the camera saw last frame, tested against a depth pyramid in a second culling pass"))
-    bool OcclusionCulling = true;
+    bool bOcclusionCulling = true;
 
     /** The most pixels a simpler level of detail may stray from the full mesh on screen */
     MPROPERTY(Setting, Tooltip("The most pixels a simpler level of detail may stray from the full mesh on screen; 0 draws only full meshes"))

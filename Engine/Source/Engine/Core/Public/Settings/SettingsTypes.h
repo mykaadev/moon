@@ -86,6 +86,9 @@ struct FSettingStructDesc final
 
     /** The section of the settings panels that shows its settings, such as "Audio" */
     FString Section{};
+
+    /** True when its settings are a person's own choices, saved in the user's file */
+    bool bPreference = false;
 };
 
 // The state of one setting, for the console and the settings panels

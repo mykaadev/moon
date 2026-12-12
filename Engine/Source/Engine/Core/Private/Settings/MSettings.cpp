@@ -4,6 +4,7 @@
 #include "FileSystem/Library/FPath.h"
 #include "Logging/Library/FLog.h"
 #include "Math/Library/FMath.h"
+#include "Strings/Library/FChar.h"
 #include "Toml/FTomlNode.h"
 #include "Toml/Library/FTomlWriter.h"
 
@@ -13,19 +14,38 @@ MSettings::~MSettings() = default;
 
 void MSettings::Unregister(FStringView Name)
 {
+    const FEntry* const Entry = FindEntry(Name);
+    ENGINE_CHECKF(Entry == nullptr || Entry->Property == nullptr, "{} is a member of a settings struct, which keeps its settings.", Name);
     Entries.Remove(MakeKey(Name));
 }
 
 void MSettings::AddOnStructChanged(const void* Owner, TFunction<void(const FStructInfo&)> OnChanged)
 {
+    ENGINE_CHECKF(Owner != nullptr, "A settings struct listener needs an owner.");
     StructListeners.Add({.Owner = Owner, .OnChanged = MoveTemp(OnChanged)});
 }
 
 void MSettings::RemoveOnStructChanged(const void* Owner)
 {
-    StructListeners.RemoveAll([Owner](const FStructListener& Listener)
+    // While listeners run, a removed one is only cleared, so the running loop keeps its indices
+    for (FStructListener& Listener : StructListeners)
     {
-        return Listener.Owner == Owner;
+        if (Listener.Owner == Owner)
+        {
+            Listener.Owner = nullptr;
+        }
+    }
+    if (NotifyDepth == 0)
+    {
+        RemoveClearedListeners();
+    }
+}
+
+void MSettings::RemoveClearedListeners()
+{
+    StructListeners.RemoveAll([](const FStructListener& Listener)
+    {
+        return Listener.Owner == nullptr;
     });
 }
 
@@ -281,13 +301,15 @@ void MSettings::AddStruct(const FStructInfo& Struct, FSettingStructDesc Desc, TU
         {
             continue;
         }
+        ENGINE_CHECKF(!Property.Tooltip.IsEmpty(), "{}.{} is a Setting without a Tooltip, which the console and the panels show.", Struct.Name, Property.Name);
         void* const Field = Property.GetAddress(Values);
         FSettingDesc Setting{
-            .Name = FString::Format("{}.{}", Desc.Prefix, Property.Name),
+            .Name = FString::Format("{}.{}", Desc.Prefix, GetSettingName(Property)),
             .Description = Property.Tooltip,
             .Section = Desc.Section,
             .bReadOnly = Property.bReadAtStart,
             .bCheat = Property.bCheat,
+            .bPreference = Desc.bPreference,
             .OnChanged = [this, &Struct]()
         {
             NotifyStructChanged(Struct);
@@ -313,14 +335,26 @@ void MSettings::AddStruct(const FStructInfo& Struct, FSettingStructDesc Desc, TU
             DefaultText = Property.Get<FString>(Values);
             break;
         case EPropertyKind::Enum:
+        {
+            const int32 Index = Property.Enum->Find(Property.Enum->GetValue(Field));
+            ENGINE_CHECKF(Index != IndexNone, "The default of {}.{} is not one of its enum's names.", Struct.Name, Property.Name);
             Setting.Options = Property.Enum->Names;
-            DefaultText = Property.Enum->Names[Property.Enum->Find(Property.Enum->GetValue(Field))];
+            DefaultText = Property.Enum->Names[Index];
             break;
+        }
         default:
             ENGINE_CHECKF(false, "{}.{} is a Setting, but a setting holds a bool, an int32, a float, an FString or an enum.", Struct.Name, Property.Name);
         }
         AddEntry(MoveTemp(Setting), Type, MoveTemp(DefaultText), &Property, Field);
     }
+}
+
+FStringView MSettings::GetSettingName(const FPropertyInfo& Property)
+{
+    // A bool's b prefix stays out of the name, so bVSync is the setting r.VSync
+    const FStringView Name = Property.Name;
+    const bool bPrefixed = Property.Kind == EPropertyKind::Bool && Name.Len() > 1 && Name[0] == 'b' && FChar::IsUpper(Name[1]);
+    return bPrefixed ? Name.Mid(1) : Name;
 }
 
 const void* MSettings::GetStructValues(const FStructInfo& Struct) const
@@ -336,11 +370,23 @@ const void* MSettings::GetStructValues(const FStructInfo& Struct) const
     return nullptr;
 }
 
-void MSettings::NotifyStructChanged(const FStructInfo& Struct) const
+void MSettings::NotifyStructChanged(const FStructInfo& Struct)
 {
-    for (const FStructListener& Listener : StructListeners)
+    // Listeners added while this runs wait for the next change; removed ones are skipped
+    ++NotifyDepth;
+    const int32 Count = StructListeners.Num();
+    for (int32 Index = 0; Index < Count; ++Index)
     {
-        Listener.OnChanged(Struct);
+        if (StructListeners[Index].Owner != nullptr)
+        {
+            // A copy, since a listener that adds one may move the array
+            const TFunction<void(const FStructInfo&)> OnChanged = StructListeners[Index].OnChanged;
+            OnChanged(Struct);
+        }
+    }
+    if (--NotifyDepth == 0)
+    {
+        RemoveClearedListeners();
     }
 }
 
