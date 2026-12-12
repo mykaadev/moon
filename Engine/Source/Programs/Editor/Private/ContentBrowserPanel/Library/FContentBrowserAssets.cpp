@@ -14,14 +14,14 @@
 FRunResult FContentBrowser::Open(MEditor& Editor, FAssetId Id)
 {
     // Every type opens the same way; placing is a drag or Place in Scene
-    const FAssetEntry* const Found = Editor.GetApplication().Get<MAssetRegistry>().Find(Id);
+    const FAssetEntry* const Found = Editor.GetApplication().GetSubsystem<MAssetRegistry>().FindAsset(Id);
     return Found != nullptr ? FContentBrowserSteps::OpenAsset(Editor, *Found) : FRunResult{};
 }
 
 TArray<FMenuItem> FContentBrowser::BuildAssetMenu(const FContentBrowserData& Data, MEditor& Editor)
 {
     TArray<FMenuItem> Items;
-    const FAssetEntry* const Entry = Editor.GetApplication().Get<MAssetRegistry>().Find(Data.Selected);
+    const FAssetEntry* const Entry = Editor.GetApplication().GetSubsystem<MAssetRegistry>().FindAsset(Data.Selected);
     if (Entry == nullptr)
     {
         return Items;
@@ -61,7 +61,7 @@ TArray<FMenuItem> FContentBrowser::BuildAssetMenu(const FContentBrowserData& Dat
     Items.Add(FMenus::Separator());
     Items.Add(FMenus::Action("Show References", EContentAction::ShowReferences, false, true, {},
         "The details beside the tiles list what points at the asset"));
-    FMenus::AddExtensions(Items, Editor, FEditorMenus::ContentBrowserContext.GetText(), MCommandArguments().Set("asset", Entry->Id.ToString()));
+    FMenus::AddExtensions(Items, Editor, FEditorMenus::ContentBrowserContext.GetText(), MCommandArguments().SetArgument("asset", Entry->Id.ToString()));
 
     Items.Add(FMenus::Separator());
     FMenuItem Delete = FMenus::Action("Delete", EContentAction::Delete, false, bCanEdit, {},
@@ -102,8 +102,8 @@ FRunResult FContentBrowser::RunMenuItem(FContentBrowserData& Data, MEditor& Edit
 FContentDetailsView FContentBrowser::GetDetails(FContentBrowserData& Data, MEditor& Editor)
 {
     FContentDetailsView View;
-    const MAssetRegistry& Registry = Editor.GetApplication().Get<MAssetRegistry>();
-    const FAssetEntry* const Found = Registry.Find(Data.Selected);
+    const MAssetRegistry& Registry = Editor.GetApplication().GetSubsystem<MAssetRegistry>();
+    const FAssetEntry* const Found = Registry.FindAsset(Data.Selected);
     if (Found == nullptr)
     {
         return View;
@@ -112,7 +112,7 @@ FContentDetailsView FContentBrowser::GetDetails(FContentBrowserData& Data, MEdit
     FContentBrowserSteps::RefreshReferences(Data, Editor);
 
     // The type, the name, a line about it and where it is
-    const FAssetTypeDesc* const Type = Registry.GetAssetTypes().Find(Entry.Type);
+    const FAssetTypeDesc* const Type = Registry.GetAssetTypes().FindDesc(Entry.Type);
     const FString TypeName = Registry.GetLabel(Entry.Type);
     View.bHasAsset = true;
     View.TypeTag = TypeName.ToUpper();
@@ -148,7 +148,7 @@ FContentDetailsView FContentBrowser::GetDetails(FContentBrowserData& Data, MEdit
     }
     for (const FAssetId Dependency : Data.Dependencies)
     {
-        if (const FAssetEntry* const Used = Registry.Find(Dependency))
+        if (const FAssetEntry* const Used = Registry.FindAsset(Dependency))
         {
             View.Dependencies.Add({.Id = Dependency,
                 .Name = MAssetRegistry::GetDisplayName(*Used),
@@ -160,7 +160,7 @@ FContentDetailsView FContentBrowser::GetDetails(FContentBrowserData& Data, MEdit
 
 void FContentBrowser::StartRename(FContentBrowserData& Data, MEditor& Editor)
 {
-    const FAssetEntry* const Entry = Editor.GetApplication().Get<MAssetRegistry>().Find(Data.Selected);
+    const FAssetEntry* const Entry = Editor.GetApplication().GetSubsystem<MAssetRegistry>().FindAsset(Data.Selected);
     if (Entry == nullptr)
     {
         return;
@@ -178,7 +178,7 @@ void FContentBrowser::SetDraft(FContentBrowserData& Data, FStringView Text)
 
 void FContentBrowser::ConfirmRename(FContentBrowserData& Data, MEditor& Editor)
 {
-    FContentBrowserSteps::RunOnSelected(Data, Editor, "asset.rename", MCommandArguments().Set("name", Data.Draft));
+    FContentBrowserSteps::RunOnSelected(Data, Editor, "asset.rename", MCommandArguments().SetArgument("name", Data.Draft));
     Data.bRenaming = Data.bNoteFailed;
 }
 
@@ -189,7 +189,7 @@ void FContentBrowser::Duplicate(FContentBrowserData& Data, MEditor& Editor)
 
 void FContentBrowser::StartMove(FContentBrowserData& Data, MEditor& Editor)
 {
-    if (const FAssetEntry* const Entry = Editor.GetApplication().Get<MAssetRegistry>().Find(Data.Selected))
+    if (const FAssetEntry* const Entry = Editor.GetApplication().GetSubsystem<MAssetRegistry>().FindAsset(Data.Selected))
     {
         Data.MoveTarget = FContentBrowserSteps::GetFolderOf(Editor, *Entry);
     }
@@ -197,7 +197,7 @@ void FContentBrowser::StartMove(FContentBrowserData& Data, MEditor& Editor)
 
 TArray<FContentMoveChoiceView> FContentBrowser::GetMoveChoices(const FContentBrowserData& Data, MEditor& Editor)
 {
-    const FAssetEntry* const Entry = Editor.GetApplication().Get<MAssetRegistry>().Find(Data.Selected);
+    const FAssetEntry* const Entry = Editor.GetApplication().GetSubsystem<MAssetRegistry>().FindAsset(Data.Selected);
     const FString Current = Entry != nullptr ? FContentBrowserSteps::GetFolderOf(Editor, *Entry) : FString();
     TArray<FContentMoveChoiceView> Choices;
     for (const FContentFolderView& Folder : FContentBrowserSteps::GatherFolders(Editor))
@@ -211,10 +211,10 @@ TArray<FContentMoveChoiceView> FContentBrowser::GetMoveChoices(const FContentBro
 
 void FContentBrowser::MoveTo(FContentBrowserData& Data, MEditor& Editor, FStringView Folder)
 {
-    const FAssetEntry* const Entry = Editor.GetApplication().Get<MAssetRegistry>().Find(Data.Selected);
+    const FAssetEntry* const Entry = Editor.GetApplication().GetSubsystem<MAssetRegistry>().FindAsset(Data.Selected);
     if (Entry != nullptr && Folder != FContentBrowserSteps::GetFolderOf(Editor, *Entry))
     {
-        FContentBrowserSteps::RunOnSelected(Data, Editor, "asset.move", MCommandArguments().Set("folder", Folder));
+        FContentBrowserSteps::RunOnSelected(Data, Editor, "asset.move", MCommandArguments().SetArgument("folder", Folder));
     }
 }
 
@@ -226,6 +226,6 @@ void FContentBrowser::AskDelete(FContentBrowserData& Data)
 
 void FContentBrowser::ConfirmDelete(FContentBrowserData& Data, MEditor& Editor)
 {
-    FContentBrowserSteps::RunOnSelected(Data, Editor, "asset.delete", MCommandArguments().Set("force", "true"));
+    FContentBrowserSteps::RunOnSelected(Data, Editor, "asset.delete", MCommandArguments().SetArgument("force", "true"));
     Data.bConfirmingDelete = false;
 }

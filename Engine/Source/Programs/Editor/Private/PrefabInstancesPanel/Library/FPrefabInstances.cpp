@@ -24,7 +24,7 @@ FPrefabInstancesView FPrefabInstances::GetView(FPrefabInstancesData& Data, MEdit
         .Expanded = Data.Expanded,
         .Runs = Editor.GetCommands().GetRunCount(),
         .Changes = Editor.GetTransactions().GetChangeCount(),
-        .Reloads = Editor.GetApplication().Get<MPrefabLibrary>().GetForgetCount(),
+        .Reloads = Editor.GetApplication().GetSubsystem<MPrefabLibrary>().GetForgetCount(),
     };
     if (Data.ViewKey != Key)
     {
@@ -38,7 +38,7 @@ FPrefabInstancesView FPrefabInstances::MakeView(FPrefabInstancesData& Data, MEdi
 {
     FPrefabInstancesView View;
     const FAssetId Prefab = Key.Prefab;
-    const FAssetEntry* const Entry = Prefab.IsValid() ? Editor.GetApplication().Get<MAssetRegistry>().Find(Prefab) : nullptr;
+    const FAssetEntry* const Entry = Prefab.IsValid() ? Editor.GetApplication().GetSubsystem<MAssetRegistry>().FindAsset(Prefab) : nullptr;
     if (Entry == nullptr)
     {
         View.Empty = "Open a prefab (double-click it in the Content Browser) or select an instance to see its "
@@ -54,7 +54,7 @@ FPrefabInstancesView FPrefabInstances::MakeView(FPrefabInstancesData& Data, MEdi
     for (const MEntity Root : Roots)
     {
         const TArray<FPrefabOverride> Overrides = FPrefabCommands::ListOverrides(
-            Root, Editor.GetApplication().GetComponentTypes(), Editor.GetApplication().Get<MPrefabLibrary>());
+            Root, Editor.GetApplication().GetComponentTypes(), Editor.GetApplication().GetSubsystem<MPrefabLibrary>());
         FPrefabInstanceView Instance{
             .Name = FString(Root.GetName()),
             .Scene = SceneName,
@@ -133,10 +133,10 @@ void FPrefabInstances::Revert(FPrefabInstancesData&, MEditor& Editor, int32 Inde
     // A component the prefab does not have goes; any other value takes the prefab's
     if (Override.PrefabValue.IsEmpty() && !Override.Path.Contains("."))
     {
-        Run(Editor, "component.remove", MCommandArguments().Set("entity", Entity).Set("component", Override.Path));
+        Run(Editor, "component.remove", MCommandArguments().SetArgument("entity", Entity).SetArgument("component", Override.Path));
         return;
     }
-    Run(Editor, "prefab.revert", MCommandArguments().Set("entity", Entity).Set("path", Override.Path));
+    Run(Editor, "prefab.revert", MCommandArguments().SetArgument("entity", Entity).SetArgument("path", Override.Path));
 }
 
 void FPrefabInstances::Apply(FPrefabInstancesData&, MEditor& Editor, int32 Index, int32 Row)
@@ -147,11 +147,11 @@ void FPrefabInstances::Apply(FPrefabInstancesData&, MEditor& Editor, int32 Index
         return;
     }
     const FPrefabOverride& Override = Overrides[Row];
-    const MCommandArguments Arguments = MCommandArguments().Set("entity", FWorldCommands::GetReference(Override.Entity));
+    const MCommandArguments Arguments = MCommandArguments().SetArgument("entity", FWorldCommands::GetReference(Override.Entity));
     Run(Editor, "prefab.apply",
         Override.PrefabValue.IsEmpty() && !Override.Path.Contains(".")
             ? Arguments
-            : MCommandArguments(Arguments).Set("path", Override.Path));
+            : MCommandArguments(Arguments).SetArgument("path", Override.Path));
 }
 
 FAssetId FPrefabInstances::FindPrefab(MEditor& Editor)
@@ -161,7 +161,7 @@ FAssetId FPrefabInstances::FindPrefab(MEditor& Editor)
         return Active.GetAssetId();
     }
     const MEntity Root = MPrefabLibrary::FindInstanceRoot(Editor.GetSelection());
-    return Root.IsValid() ? Root.Get<FPrefabLinkComponent>().Prefab : FAssetId();
+    return Root.IsValid() ? Root.GetComponent<FPrefabLinkComponent>().Prefab : FAssetId();
 }
 
 TArray<MEntity> FPrefabInstances::FindInstances(MEditor& Editor, FAssetId Prefab)
@@ -194,7 +194,7 @@ void FPrefabInstances::RefreshOtherScenes(FPrefabInstancesData& Data, MEditor& E
     const FAssetId Open = Editor.GetSceneDocument().GetAssetId();
     for (const FAssetReference& Reference : FAssetCommands::FindReferences(Prefab, Editor.GetAssetContext()))
     {
-        const FAssetEntry* const Holder = Editor.GetApplication().Get<MAssetRegistry>().Find(Reference.Holder);
+        const FAssetEntry* const Holder = Editor.GetApplication().GetSubsystem<MAssetRegistry>().FindAsset(Reference.Holder);
         if (Reference.Field != "Prefab" || Holder == nullptr || (Open.IsValid() && Reference.Holder == Open))
         {
             continue;
@@ -222,7 +222,7 @@ TArray<FPrefabOverride> FPrefabInstances::GetOverrides(MEditor& Editor, int32 In
         return {};
     }
     return FPrefabCommands::ListOverrides(
-        Roots[Index], Editor.GetApplication().GetComponentTypes(), Editor.GetApplication().Get<MPrefabLibrary>());
+        Roots[Index], Editor.GetApplication().GetComponentTypes(), Editor.GetApplication().GetSubsystem<MPrefabLibrary>());
 }
 
 void FPrefabInstances::Run(MEditor& Editor, FStringView Id, const MCommandArguments& Arguments)

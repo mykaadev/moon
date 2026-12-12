@@ -6,7 +6,7 @@
 
 // Reads .input files into an FInputActionSet, and names value types and triggers as files write them
 //
-//     TResult<FInputActionSet> Actions = FInputActionFile::Load(Application.Get<MAssetRegistry>(), ActionsId);
+//     TResult<FInputActionSet> Actions = FInputActionFile::Load(Application.GetSubsystem<MAssetRegistry>(), ActionsId);
 class FInputActionFile final
 {
 public: // Functions

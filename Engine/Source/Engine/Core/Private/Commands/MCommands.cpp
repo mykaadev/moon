@@ -19,7 +19,7 @@ TResult<MCommandArguments> MCommandArguments::Parse(TArrayView<const FString> Wo
                 return MakeError("'{}' has no input name. Use: {}", Word, MCommands::GetUsage(Command));
             }
             const FString Name(Equals < 0 ? Pair : Pair.Left(Equals));
-            if (Arguments.Find(Name) != nullptr)
+            if (Arguments.FindArgument(Name) != nullptr)
             {
                 return MakeError("{} is given twice. Use: {}", Name, MCommands::GetUsage(Command));
             }
@@ -45,7 +45,7 @@ TResult<MCommandArguments> MCommandArguments::Parse(TArrayView<const FString> Wo
     return Arguments;
 }
 
-MCommandArguments& MCommandArguments::Set(FStringView Name, FStringView Value)
+MCommandArguments& MCommandArguments::SetArgument(FStringView Name, FStringView Value)
 {
     for (FCommandArgument& Argument : Values)
     {
@@ -59,7 +59,7 @@ MCommandArguments& MCommandArguments::Set(FStringView Name, FStringView Value)
     return *this;
 }
 
-const FString* MCommandArguments::Find(FStringView Name) const
+const FString* MCommandArguments::FindArgument(FStringView Name) const
 {
     for (const FCommandArgument& Argument : Values)
     {
@@ -73,7 +73,7 @@ const FString* MCommandArguments::Find(FStringView Name) const
 
 bool MCommandArguments::IsOn(FStringView Name) const
 {
-    const FString* const Value = Find(Name);
+    const FString* const Value = FindArgument(Name);
     return Value != nullptr && *Value != "false";
 }
 
@@ -137,7 +137,7 @@ void MCommands::Unregister(FStringView Id)
     }
 }
 
-const FCommandDesc* MCommands::Find(FStringView Id) const
+const FCommandDesc* MCommands::FindCommand(FStringView Id) const
 {
     const int32 Index = FindIndex(Id);
     return Index < 0 ? nullptr : &Commands[Index];
@@ -165,7 +165,7 @@ TArray<const FCommandDesc*> MCommands::GetMenuCommands(FStringView Menu) const
 
 bool MCommands::CanRun(FStringView Id) const
 {
-    const FCommandDesc* const Command = Find(Id);
+    const FCommandDesc* const Command = FindCommand(Id);
     return Command != nullptr && (!Command->CanRun || Command->CanRun());
 }
 
@@ -173,7 +173,7 @@ TResult<FCommandResult> MCommands::Run(FStringView Id, const MCommandArguments& 
 {
     const FString Line =
         Arguments.GetValues().IsEmpty() ? FString(Id) : FString::Format("{} {}", Id, Arguments.ToString());
-    const FCommandDesc* const Command = Find(Id);
+    const FCommandDesc* const Command = FindCommand(Id);
     if (Command == nullptr)
     {
         return CountRun(Line, Source, MakeError("There is no command '{}'.", Id));
@@ -195,7 +195,7 @@ TResult<FCommandResult> MCommands::Run(FStringView Id, const MCommandArguments& 
     }
     for (const FCommandInput& Input : Command->Inputs)
     {
-        if (Input.bRequired && Arguments.Find(Input.Name) == nullptr)
+        if (Input.bRequired && Arguments.FindArgument(Input.Name) == nullptr)
         {
             const FString Shown = &Input == FindPositionalInput(*Command) ? FString::Format("<{}>", Input.Name)
                                                                           : FString::Format("--{}", Input.Name);
@@ -242,7 +242,7 @@ TResult<FCommandResult> MCommands::RunLine(FStringView Line, EChangeSource Sourc
     {
         return CountRun(Line, Source, MakeError("The line has no command."));
     }
-    const FCommandDesc* const Command = Find(Words[0]);
+    const FCommandDesc* const Command = FindCommand(Words[0]);
     if (Command == nullptr)
     {
         return CountRun(Line, Source, MakeError("There is no command '{}'.", Words[0]));

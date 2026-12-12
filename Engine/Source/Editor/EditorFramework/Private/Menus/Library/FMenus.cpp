@@ -16,7 +16,7 @@
 FMenuItem FMenus::Command(MEditorContext& Editor, FStringView Id, const MCommandArguments& Arguments, FStringView Label, EUITone Tone)
 {
     FMenuItem Item{.Type = EMenuItemType::Command, .Label = FString(Label), .Tone = Tone, .CommandId = FString(Id), .Arguments = Arguments};
-    const FCommandDesc* const Desc = Editor.GetCommands().Find(Id);
+    const FCommandDesc* const Desc = Editor.GetCommands().FindCommand(Id);
     if (Desc == nullptr)
     {
         Item.bEnabled = false;
@@ -35,7 +35,7 @@ FMenuItem FMenus::Command(MEditorContext& Editor, FStringView Id, const MCommand
 
 FMenuItem FMenus::Lines(MEditorContext& Editor, FStringView Id, FStringView Label, TArrayView<const FString> Lines)
 {
-    const FCommandDesc* const Desc = Editor.GetCommands().Find(Id);
+    const FCommandDesc* const Desc = Editor.GetCommands().FindCommand(Id);
     FMenuItem Item{.Type = EMenuItemType::Lines, .Label = FString(Label)};
     Item.bEnabled = Desc == nullptr || !Desc->CanRun || Desc->CanRun();
     for (const FString& Line : Lines)
@@ -48,13 +48,13 @@ FMenuItem FMenus::Lines(MEditorContext& Editor, FStringView Id, FStringView Labe
 
 FMenuItem FMenus::BrowseToAsset(MEditorContext& Editor, const TResult<FAssetId>& Asset)
 {
-    const FCommandDesc* const Desc = Editor.GetCommands().Find("content.browse");
+    const FCommandDesc* const Desc = Editor.GetCommands().FindCommand("content.browse");
     const FStringView Keys = Desc != nullptr ? FStringView(Desc->Shortcut) : FStringView();
     if (Asset.IsError())
     {
         return Unavailable(Desc != nullptr ? FStringView(Desc->Title) : FStringView("Browse to Asset"), Asset.GetError().Message, Keys);
     }
-    return Command(Editor, "content.browse", MCommandArguments().Set("asset", Asset->ToString()));
+    return Command(Editor, "content.browse", MCommandArguments().SetArgument("asset", Asset->ToString()));
 }
 
 FMenuItem FMenus::Unavailable(FStringView Label, FStringView Why, FStringView Shortcut)
@@ -99,7 +99,7 @@ FMenuItem FMenus::SubmenuEnd()
 void FMenus::AddPrefabs(TArray<FMenuItem>& Items, MEditorContext& Editor, FStringView Where)
 {
     // The project's prefabs; one placed runs prefab.place with Where, as one undo step named after it
-    const MAssetRegistry& Registry = Editor.GetApplication().Get<MAssetRegistry>();
+    const MAssetRegistry& Registry = Editor.GetApplication().GetSubsystem<MAssetRegistry>();
     int32 Count = 0;
     for (const FAssetEntry& Entry : Registry.GetEntries())
     {
@@ -132,11 +132,11 @@ FMenuItem FMenus::Paste(MEditorContext& Editor)
 
 void FMenus::AddEditPrefab(TArray<FMenuItem>& Items, MEditorContext& Editor, MEntity Entity)
 {
-    const FPrefabLinkComponent* const Link = Entity.IsValid() ? Entity.Find<FPrefabLinkComponent>() : nullptr;
-    const FAssetEntry* const Prefab = Link != nullptr ? Editor.GetApplication().Get<MAssetRegistry>().Find(Link->Prefab) : nullptr;
+    const FPrefabLinkComponent* const Link = Entity.IsValid() ? Entity.FindComponent<FPrefabLinkComponent>() : nullptr;
+    const FAssetEntry* const Prefab = Link != nullptr ? Editor.GetApplication().GetSubsystem<MAssetRegistry>().FindAsset(Link->Prefab) : nullptr;
     if (Prefab != nullptr && Prefab->Type == FWorldAssetTypes::Prefab)
     {
-        Items.Add(Command(Editor, "prefab.edit", MCommandArguments().Set("prefab", Link->Prefab.ToString()),
+        Items.Add(Command(Editor, "prefab.edit", MCommandArguments().SetArgument("prefab", Link->Prefab.ToString()),
             FString::Format("Edit {}", FPath::GetBaseFileName(Prefab->SourcePath))));
     }
 }
@@ -153,8 +153,8 @@ FMenuItem FMenus::ForSelection(FMenuItem Item, bool bSelected)
 
 void FMenus::AddPrefabItems(TArray<FMenuItem>& Items, MEditorContext& Editor, MEntity Entity, bool bCanMake)
 {
-    const MCommandArguments OnEntity = MCommandArguments().Set("entity", FWorldCommands::GetReference(Entity));
-    if (Entity.Has<FPrefabLinkComponent>())
+    const MCommandArguments OnEntity = MCommandArguments().SetArgument("entity", FWorldCommands::GetReference(Entity));
+    if (Entity.HasComponent<FPrefabLinkComponent>())
     {
         Items.Add(Command(Editor, "prefab.unpack", OnEntity));
     }
@@ -181,7 +181,7 @@ void FMenus::AddExtensions(TArray<FMenuItem>& Items, MEditorContext& Editor, FSt
             {
                 if (Input.Name == Value.Name)
                 {
-                    Arguments.Set(Value.Name, Value.Value);
+                    Arguments.SetArgument(Value.Name, Value.Value);
                     bGiven = true;
                 }
             }
@@ -210,7 +210,7 @@ FRunResult FMenus::Run(MEditorContext& Editor, const FMenuItem& Item)
     if (Item.Type == EMenuItemType::Command)
     {
         // A command that only answers, such as one that lists references, shows its answer
-        const FCommandDesc* const Desc = Editor.GetCommands().Find(Item.CommandId);
+        const FCommandDesc* const Desc = Editor.GetCommands().FindCommand(Item.CommandId);
         const TOptional<FCommandResult> Result = Editor.RunCommand(Item.CommandId, Item.Arguments);
         if (Result.IsSet() && Desc != nullptr && !Desc->bUndoable && !Result->Message.IsEmpty())
         {

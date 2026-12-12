@@ -106,7 +106,7 @@ public: // Functions
     [[nodiscard]] static SettingsType GetSettings(MWorld& World)
     {
         const MEntity Settings = FindSettings(World);
-        const SettingsType* const Found = Settings.Find<SettingsType>();
+        const SettingsType* const Found = Settings.FindComponent<SettingsType>();
         return Found != nullptr ? *Found : SettingsType{};
     }
 

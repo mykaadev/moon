@@ -99,10 +99,10 @@ void MEditor::RegisterLibraryCommands()
     FAuthoringCommands::RegisterAll(*Commands,
         {
             .GetScene = GetScene,
-            .Assets = &Application->Get<MAssetRegistry>(),
+            .Assets = &Application->GetSubsystem<MAssetRegistry>(),
             .Types = &Application->GetComponentTypes(),
-            .Prefabs = &Application->Get<MPrefabLibrary>(),
-            .Meshes = &Application->Get<MAssetLoader>(),
+            .Prefabs = &Application->GetSubsystem<MPrefabLibrary>(),
+            .Meshes = &Application->GetSubsystem<MAssetLoader>(),
             .ProjectFile = GetProjectFile(),
             .GetDocuments = GetOpenFiles,
             .OpenPrefab = OpenPrefab,
@@ -230,10 +230,10 @@ void MEditor::RegisterPlayCommands()
         .Inputs = {{.Name = "scale", .Type = "number", .bRequired = true, .Description = "From 0 to 10"}},
         .Run = [this](const MCommandArguments& Arguments) -> TResult<FCommandResult>
     {
-        const TOptional<double> Scale = Arguments.Find("scale")->ToDouble();
+        const TOptional<double> Scale = Arguments.FindArgument("scale")->ToDouble();
         if (!Scale.IsSet() || Scale.GetValue() < 0.0 || Scale.GetValue() > 10.0)
         {
-            return MakeError("The time scale must be a number from 0 to 10, not '{}'.", *Arguments.Find("scale"));
+            return MakeError("The time scale must be a number from 0 to 10, not '{}'.", *Arguments.FindArgument("scale"));
         }
         SetTimeScale(static_cast<float>(Scale.GetValue()));
         return FCommandResult{.Message = FString::Format("Time scale {}.", GetTimeScale())};
@@ -423,7 +423,7 @@ FAssetId MEditor::FindViewedAsset() const
         return {};
     }
     const FAssetId Asset = AssetViewer->GetAsset();
-    return Application->Get<MAssetRegistry>().Find(Asset) != nullptr ? Asset : FAssetId();
+    return Application->GetSubsystem<MAssetRegistry>().FindAsset(Asset) != nullptr ? Asset : FAssetId();
 }
 
 FAssetId MEditor::GetBrowsedAsset() const
@@ -434,7 +434,7 @@ FAssetId MEditor::GetBrowsedAsset() const
 
 const FAssetEntry* MEditor::FindDocumentAsset(const MSceneDocument& File) const
 {
-    return File.GetAssetId().IsValid() ? Application->Get<MAssetRegistry>().Find(File.GetAssetId()) : nullptr;
+    return File.GetAssetId().IsValid() ? Application->GetSubsystem<MAssetRegistry>().FindAsset(File.GetAssetId()) : nullptr;
 }
 
 TResult<FAssetId> MEditor::FindBrowseTarget() const
@@ -490,12 +490,12 @@ void MEditor::RegisterWindowCommands()
             {.Name = "discard", .Type = "bool", .Description = "Leave the scene even with unsaved changes"}},
         .Run = [this](const MCommandArguments& Arguments) -> TResult<FCommandResult>
     {
-        const TResult<FAssetEntry> Entry = Application->Get<MAssetRegistry>().Resolve(*Arguments.Find("asset"));
+        const TResult<FAssetEntry> Entry = Application->GetSubsystem<MAssetRegistry>().Resolve(*Arguments.FindArgument("asset"));
         ENGINE_RETURN_IF_ERROR(Entry);
         const FString Id = Entry->Id.ToString();
         if (Entry->Type != FWorldAssetTypes::Scene && Entry->Type != FWorldAssetTypes::Prefab)
         {
-            return Commands->Run("asset.view", MCommandArguments().Set("asset", Id), EChangeSource::Editor);
+            return Commands->Run("asset.view", MCommandArguments().SetArgument("asset", Id), EChangeSource::Editor);
         }
 
         // Scenes and prefabs open where they are edited, which play cannot share
@@ -505,11 +505,11 @@ void MEditor::RegisterWindowCommands()
         }
         if (Entry->Type == FWorldAssetTypes::Prefab)
         {
-            return Commands->Run("prefab.edit", MCommandArguments().Set("prefab", Id), EChangeSource::Editor);
+            return Commands->Run("prefab.edit", MCommandArguments().SetArgument("prefab", Id), EChangeSource::Editor);
         }
         if (Arguments.IsOn("discard"))
         {
-            return Commands->Run("scene.open", MCommandArguments().Set("scene", Id).Set("discard", "true"), EChangeSource::Editor);
+            return Commands->Run("scene.open", MCommandArguments().SetArgument("scene", Id).SetArgument("discard", "true"), EChangeSource::Editor);
         }
         FSceneDialogs::Open(*this, Entry->Id.ToString());
         return FCommandResult{};
@@ -530,7 +530,7 @@ void MEditor::RegisterWindowCommands()
         .Run = [this](const MCommandArguments& Arguments) -> TResult<FCommandResult>
     {
         FString Asset;
-        if (const FString* const Named = Arguments.Find("asset"))
+        if (const FString* const Named = Arguments.FindArgument("asset"))
         {
             Asset = *Named;
         }
@@ -540,7 +540,7 @@ void MEditor::RegisterWindowCommands()
             ENGINE_RETURN_IF_ERROR(Target);
             Asset = Target->ToString();
         }
-        const TResult<FAssetEntry> Entry = Application->Get<MAssetRegistry>().Resolve(Asset);
+        const TResult<FAssetEntry> Entry = Application->GetSubsystem<MAssetRegistry>().Resolve(Asset);
         ENGINE_RETURN_IF_ERROR(Entry);
         Application->GetUI().FocusPanel(FEditorPanels::ContentBrowser);
         GetTool<SContentBrowserPanel>().BrowseTo(Entry->Id);
@@ -557,9 +557,9 @@ void MEditor::RegisterWindowCommands()
         .Run = [this](const MCommandArguments& Arguments) -> TResult<FCommandResult>
     {
         FAssetId Id = GetBrowsedAsset();
-        if (const FString* const Asset = Arguments.Find("asset"))
+        if (const FString* const Asset = Arguments.FindArgument("asset"))
         {
-            const TResult<FAssetEntry> Entry = Application->Get<MAssetRegistry>().Resolve(*Asset);
+            const TResult<FAssetEntry> Entry = Application->GetSubsystem<MAssetRegistry>().Resolve(*Asset);
             ENGINE_RETURN_IF_ERROR(Entry);
             Id = Entry->Id;
         }
@@ -579,7 +579,7 @@ void MEditor::RegisterWindowCommands()
         .Inputs = {{.Name = "panel", .Type = "panel id", .bRequired = true}},
         .Run = [this](const MCommandArguments& Arguments) -> TResult<FCommandResult>
     {
-        const FString& Id = *Arguments.Find("panel");
+        const FString& Id = *Arguments.FindArgument("panel");
         MUIContext& UI = Application->GetUI();
         if (UI.GetPanels().FindDesc(FName::FromRuntime(Id)) == nullptr)
         {
@@ -601,7 +601,7 @@ void MEditor::RegisterWindowCommands()
         TArray<FString> Unknown;
         for (const FString& Name : Names)
         {
-            const TResult<FUILayout> Layout = FUILayouts::Find(Name, "");
+            const TResult<FUILayout> Layout = FUILayouts::FindLayout(Name, "");
             ENGINE_RETURN_IF_ERROR(Layout);
             for (const FString& Id : FUILayouts::GetPanelIds(Layout.GetValue()))
             {
@@ -669,7 +669,7 @@ void MEditor::RegisterConsoleCommands()
 
 void MEditor::RunFromConsole(MConsole& Console, FStringView Id, TArrayView<const FString> Words)
 {
-    const FCommandDesc* const Command = Commands->Find(Id);
+    const FCommandDesc* const Command = Commands->FindCommand(Id);
     const TResult<MCommandArguments> Arguments =
         Command != nullptr ? MCommandArguments::Parse(Words, *Command) : TResult<MCommandArguments>(MCommandArguments());
     const TResult<FCommandResult> Result = Arguments.IsOk() ? Commands->Run(Id, *Arguments, EChangeSource::Console)
@@ -713,7 +713,7 @@ void MEditor::SelectFromConsole(MConsole& Console, TArrayView<const FString> Wor
 void MEditor::RegisterShortcutSettings()
 {
     // keys.entity.duplicate = "Ctrl D": files, the console and Project Settings can change it
-    MSettings& Settings = Application->Get<MSettings>();
+    MSettings& Settings = Application->GetSubsystem<MSettings>();
     TArray<FString> Ids;
     for (const FCommandDesc& Command : Commands->GetCommands())
     {
@@ -725,7 +725,7 @@ void MEditor::RegisterShortcutSettings()
     for (const FString& Id : Ids)
     {
         const FString Name = FString::Format("keys.{}", Id);
-        const FCommandDesc* const Command = Commands->Find(Id);
+        const FCommandDesc* const Command = Commands->FindCommand(Id);
         const TSetting<FString> Keys = Settings.Register<FString>(
             {
                 .Name = Name,
@@ -736,7 +736,7 @@ void MEditor::RegisterShortcutSettings()
                 .OnChanged =
                     [this, Id, Name]()
         {
-            if (const TOptional<FSettingInfo> Info = Application->Get<MSettings>().FindSetting(Name))
+            if (const TOptional<FSettingInfo> Info = Application->GetSubsystem<MSettings>().FindSetting(Name))
             {
                 Commands->SetShortcut(Id, Info->Value);
             }

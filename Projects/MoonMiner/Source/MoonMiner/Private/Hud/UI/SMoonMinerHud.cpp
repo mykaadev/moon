@@ -19,7 +19,7 @@ TResult<TUniquePtr<SMoonMinerHud>> SMoonMinerHud::Load(MApplication& Application
     for (int32 Index = 0; Index < GetArrayCount(Ids); ++Index)
     {
         TResult<TUniquePtr<MWidgetScreen>> Loaded =
-            MWidgetScreen::Load(Application.Get<MRenderAssets>(), Application.GetUI(), Ids[Index]);
+            MWidgetScreen::Load(Application.GetSubsystem<MRenderAssets>(), Application.GetUI(), Ids[Index]);
         ENGINE_RETURN_IF_ERROR(Loaded);
         *Targets[Index] = Loaded.StealValue();
     }
@@ -39,7 +39,7 @@ void SMoonMinerHud::Draw(const SUICanvas& Canvas, const FMoonMinerHudState& Stat
     case EMoonMinerState::Title:
     {
         FWidgetBindings Bindings;
-        FWidgetKeys::Add(Bindings, Input);
+        FWidgetKeys::AddKeyBindings(Bindings, Input);
         Title->Draw(Canvas, Bindings);
         break;
     }

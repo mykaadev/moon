@@ -19,7 +19,7 @@ TArray<FPrefabOverride> FPrefabInstances::ListOverrides(
     MEntity Root, const MComponentRegistry& Types, MPrefabLibrary& Prefabs)
 {
     TArray<FPrefabOverride> Overrides;
-    const FPrefabLinkComponent* const RootLink = Root.Find<FPrefabLinkComponent>();
+    const FPrefabLinkComponent* const RootLink = Root.FindComponent<FPrefabLinkComponent>();
     if (RootLink == nullptr)
     {
         return Overrides;
@@ -29,7 +29,7 @@ TArray<FPrefabOverride> FPrefabInstances::ListOverrides(
     const TMap<FString, FString> PrefabToInstance = GetIds(Prefabs, RootLink->Prefab, Root.GetId(), false);
     for (const MEntity Member : MPrefabLibrary::GetInstanceEntities(Root))
     {
-        const MEntity Base = Prefabs.FindPath(RootLink->Prefab, Member.Get<FPrefabLinkComponent>().Path);
+        const MEntity Base = Prefabs.FindPath(RootLink->Prefab, Member.GetComponent<FPrefabLinkComponent>().Path);
         if (Base.IsValid())
         {
             AddOverrides(Types, Member, Base, Member == Root, PrefabToInstance, Overrides);

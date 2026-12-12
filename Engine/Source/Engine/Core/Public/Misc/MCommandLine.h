@@ -51,7 +51,7 @@ private:
     void AddArgument(FStringView Argument);
 
     /** The last entry called Name, or null */
-    [[nodiscard]] const FEntry* Find(FStringView Name) const;
+    [[nodiscard]] const FEntry* FindOption(FStringView Name) const;
 
 private: // Variables
     /** The arguments, in the order given */

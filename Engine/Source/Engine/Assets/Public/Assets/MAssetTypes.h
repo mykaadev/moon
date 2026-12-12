@@ -10,7 +10,7 @@
 //
 //     void Register(MRegistries& Registries) override
 //     {
-//         FAudioAssetTypes::Register(Registries.Get<MAssetTypes>());
+//         FAudioAssetTypes::Register(Registries.GetRegistry<MAssetTypes>());
 //     }
 //     const FAssetTypeDesc* Type = AssetTypes.FindByExtension("png");
 class MAssetTypes final : public TKeyedRegistry<FAssetTypeDesc, &FAssetTypeDesc::Name>

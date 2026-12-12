@@ -58,7 +58,7 @@ Open `MCoinPilotGame.cpp` in your code editor. It has two functions:
 The `OnUpdate` function is the one that closes the game:
 
 ```cpp
-if (Application.Get<MInput>().WasKeyPressed(EKey::Escape))
+if (Application.GetSubsystem<MInput>().WasKeyPressed(EKey::Escape))
 {
     Application.RequestExit();
 }

@@ -19,7 +19,7 @@
 //
 //     TUniquePtr<MWorld> World = MWorld::Create();
 //     MEntity Rock = World->CreateEntity("Rock");
-//     Rock.Add<FTransformComponent>();
+//     Rock.AddComponent<FTransformComponent>();
 //     Rock.AddBehavior<MSpinner>();
 //     World->FixedUpdate(1.0f / 60.0f);
 //
@@ -56,7 +56,7 @@ public: // Functions
     MEntity CreateEntity(FStringView Name);
 
     /** The first entity named Name, or an invalid handle */
-    [[nodiscard]] MEntity Find(FStringView Name);
+    [[nodiscard]] MEntity FindEntity(FStringView Name);
 
     /** The living entity with Number (GetNumber), or an invalid handle */
     [[nodiscard]] MEntity GetEntity(uint32 Number);
@@ -82,7 +82,7 @@ public: // Functions
 
     /** The subsystem of SubsystemType: the world's own, or else the session's. Null when there is none, which is the case for a registered one until its first component is added */
     template <typename SubsystemType>
-    [[nodiscard]] SubsystemType* Find() const;
+    [[nodiscard]] SubsystemType* FindSubsystem() const;
 
     /** Tells each of the world's own subsystems, through OnPaused, that the game holds or goes on; the session's hear it from the session */
     void SetPaused(bool bPaused);
@@ -448,10 +448,10 @@ private: // Variables
 };
 
 template <typename ComponentType, typename... ArgumentTypes>
-ComponentType& MEntity::Add(ArgumentTypes&&... Arguments) const
+ComponentType& MEntity::AddComponent(ArgumentTypes&&... Arguments) const
 {
     ENGINE_CHECKF(IsValid(), "MEntity::Add was called on an invalid entity.");
-    ENGINE_CHECKF(!Has<ComponentType>(), "The entity {} already has this component.", Handle);
+    ENGINE_CHECKF(!HasComponent<ComponentType>(), "The entity {} already has this component.", Handle);
     if constexpr (TIsAggregate<ComponentType>)
     {
         return World->Registry.emplace<ComponentType>(MWorld::ToStorage(Handle), ComponentType{Forward<ArgumentTypes>(Arguments)...});
@@ -463,23 +463,23 @@ ComponentType& MEntity::Add(ArgumentTypes&&... Arguments) const
 }
 
 template <typename ComponentType>
-ComponentType& MEntity::Add(ComponentType Value) const
+ComponentType& MEntity::AddComponent(ComponentType Value) const
 {
     ENGINE_CHECKF(IsValid(), "MEntity::Add was called on an invalid entity.");
-    ENGINE_CHECKF(!Has<ComponentType>(), "The entity {} already has this component.", Handle);
+    ENGINE_CHECKF(!HasComponent<ComponentType>(), "The entity {} already has this component.", Handle);
     return World->Registry.emplace<ComponentType>(MWorld::ToStorage(Handle), MoveTemp(Value));
 }
 
 template <typename ComponentType>
-const ComponentType& MEntity::Get() const
+const ComponentType& MEntity::GetComponent() const
 {
-    const ComponentType* const Component = Find<ComponentType>();
+    const ComponentType* const Component = FindComponent<ComponentType>();
     ENGINE_CHECKF(Component != nullptr, "The entity {} has no such component.", Handle);
     return *Component;
 }
 
 template <typename ComponentType>
-const ComponentType* MEntity::Find() const
+const ComponentType* MEntity::FindComponent() const
 {
     return FindUnmarked<ComponentType>();
 }
@@ -491,34 +491,34 @@ ComponentType* MEntity::FindUnmarked() const
 }
 
 template <typename ComponentType>
-ComponentType& MEntity::Edit() const
+ComponentType& MEntity::EditComponent() const
 {
-    ENGINE_CHECKF(Has<ComponentType>(), "The entity {} has no such component to edit.", Handle);
+    ENGINE_CHECKF(HasComponent<ComponentType>(), "The entity {} has no such component to edit.", Handle);
     return World->Registry.patch<ComponentType>(MWorld::ToStorage(Handle));
 }
 
 template <typename ComponentType, typename FieldType>
 bool MEntity::SetIfChanged(FieldType ComponentType::* Field, const FieldType& Value) const
 {
-    if (Get<ComponentType>().*Field == Value)
+    if (GetComponent<ComponentType>().*Field == Value)
     {
         return false;
     }
-    Edit<ComponentType>().*Field = Value;
+    EditComponent<ComponentType>().*Field = Value;
     return true;
 }
 
 template <typename ComponentType>
-ComponentType* MEntity::FindToEdit() const
+ComponentType* MEntity::FindComponentToEdit() const
 {
-    return Has<ComponentType>() ? &World->Registry.patch<ComponentType>(MWorld::ToStorage(Handle)) : nullptr;
+    return HasComponent<ComponentType>() ? &World->Registry.patch<ComponentType>(MWorld::ToStorage(Handle)) : nullptr;
 }
 
 template <typename ComponentType>
-ComponentType& MEntity::FindOrAdd() const
+ComponentType& MEntity::FindOrAddComponent() const
 {
     ENGINE_CHECKF(IsValid(), "MEntity::FindOrAdd was called on an invalid entity.");
-    if (Has<ComponentType>())
+    if (HasComponent<ComponentType>())
     {
         return World->Registry.patch<ComponentType>(MWorld::ToStorage(Handle));
     }
@@ -526,13 +526,13 @@ ComponentType& MEntity::FindOrAdd() const
 }
 
 template <typename ComponentType>
-bool MEntity::Has() const
+bool MEntity::HasComponent() const
 {
     return IsValid() && World->Registry.all_of<ComponentType>(MWorld::ToStorage(Handle));
 }
 
 template <typename ComponentType>
-void MEntity::Remove() const
+void MEntity::RemoveComponent() const
 {
     if (IsValid())
     {
@@ -557,14 +557,14 @@ SubsystemType& MWorld::AddSubsystem(ETickGroup Group, ArgumentTypes&&... Argumen
 }
 
 template <typename SubsystemType>
-SubsystemType* MWorld::Find() const
+SubsystemType* MWorld::FindSubsystem() const
 {
     if (const FSubsystemEntry* const Entry = FindOwnSubsystem(&SubsystemTypeKey<SubsystemType>))
     {
         return static_cast<SubsystemType*>(Entry->Subsystem.Get());
     }
     const MSession* const Running = GetRunSession();
-    return Running != nullptr ? Running->Find<SubsystemType>() : nullptr;
+    return Running != nullptr ? Running->FindSubsystem<SubsystemType>() : nullptr;
 }
 
 template <typename FunctionType>
@@ -633,7 +633,7 @@ BehaviorType& MEntity::AddBehavior(ArgumentTypes&&... Arguments) const
 template <typename BehaviorType>
 BehaviorType* MEntity::FindBehavior() const
 {
-    const FBehaviorListComponent* const List = Find<FBehaviorListComponent>();
+    const FBehaviorListComponent* const List = FindComponent<FBehaviorListComponent>();
     if (List == nullptr)
     {
         return nullptr;

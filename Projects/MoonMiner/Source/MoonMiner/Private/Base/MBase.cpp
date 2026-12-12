@@ -12,8 +12,8 @@ MBase::MBase()
 
 void MBase::OnSetup()
 {
-    Run = GetWorld().Find<MMiningRun>();
-    Sounds = GetWorld().Find<MSoundPlayer>();
+    Run = GetWorld().FindSubsystem<MMiningRun>();
+    Sounds = GetWorld().FindSubsystem<MSoundPlayer>();
 }
 
 void MBase::OnFixedUpdate(float FixedDeltaTime)
@@ -30,7 +30,7 @@ void MBase::OnFixedUpdate(float FixedDeltaTime)
 void MBase::OnUpdate(float DeltaTime)
 {
     // It turns in frame time, so it is not blended between steps
-    FTransformComponent& Transform = GetEntity().Edit<FTransformComponent>();
+    FTransformComponent& Transform = GetEntity().EditComponent<FTransformComponent>();
     const FScenePlane Plane = FScenePlane::Of(GetWorld());
     const float Angle = Plane.ToPlaneAngle(Transform.Local.Rotation) + FMath::DegreesToRadians(TurnRate) * DeltaTime;
     Transform.Local.Rotation = Plane.FromPlaneAngle(Angle);

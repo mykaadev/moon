@@ -15,8 +15,8 @@ MInputMonitorTool::MInputMonitorTool()
 void MInputMonitorTool::Initialize(MSession& Session)
 {
     // A tool session without the input or the panels keeps no events and draws nothing
-    MInput* const SessionInput = Session.Find<MInput>();
-    MUIPanelRegistry* const SessionPanels = Session.Find<MUIPanelRegistry>();
+    MInput* const SessionInput = Session.FindSubsystem<MInput>();
+    MUIPanelRegistry* const SessionPanels = Session.FindSubsystem<MUIPanelRegistry>();
     if (SessionInput == nullptr || SessionPanels == nullptr)
     {
         return;

@@ -289,12 +289,12 @@ float MUIContext::GetFontSize(EUIFont Font) const
     return FUIFonts::TextLineHeight(Style.Metrics.TextSize);
 }
 
-MUIContext* MUIContext::Find()
+MUIContext* MUIContext::FindCurrent()
 {
     return ImGui::GetCurrentContext() != nullptr ? static_cast<MUIContext*>(ImGui::GetIO().UserData) : nullptr;
 }
 
-MUIContext& MUIContext::Get()
+MUIContext& MUIContext::GetCurrent()
 {
     MUIContext* const Context = static_cast<MUIContext*>(ImGui::GetIO().UserData);
     ENGINE_CHECKF(Context != nullptr, "A UI widget was drawn without a UI context. The application creates it after the ImGui context.");

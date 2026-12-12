@@ -83,11 +83,11 @@ FWidgetBindings Bindings;
 5. Load the widget at the end of `OnStart`:
 
 ```cpp
-const TResult<FAssetEntry> Widget = Application.Get<MAssetRegistry>().Resolve("UI/Hud", FGameUIAssetTypes::Widget);
+const TResult<FAssetEntry> Widget = Application.GetSubsystem<MAssetRegistry>().Resolve("UI/Hud", FGameUIAssetTypes::Widget);
 if (Widget.IsOk())
 {
     TResult<TUniquePtr<MWidgetScreen>> Loaded =
-        MWidgetScreen::Load(Application.Get<MRenderAssets>(), Application.GetUI(), Widget->Id);
+        MWidgetScreen::Load(Application.GetSubsystem<MRenderAssets>(), Application.GetUI(), Widget->Id);
     if (Loaded.IsOk())
     {
         Hud = Loaded.StealValue();
@@ -138,7 +138,7 @@ public: // Variables
 3. Play it, above `GetEntity().Destroy();`:
 
 ```cpp
-if (MSoundPlayer* Player = GetWorld().Find<MSoundPlayer>())
+if (MSoundPlayer* Player = GetWorld().FindSubsystem<MSoundPlayer>())
 {
     Player->Play(CollectSound);
 }

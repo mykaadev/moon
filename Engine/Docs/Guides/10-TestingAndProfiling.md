@@ -25,12 +25,12 @@ TEST_CASE("Spin turns its entity")
 {
     TUniquePtr<MWorld> World = MWorld::Create();
     MEntity Coin = World->CreateEntity("Coin");
-    Coin.Add<FTransformComponent>({});
+    Coin.AddComponent<FTransformComponent>({});
     Coin.AddBehavior<MSpin>().Speed = 90.0f;
 
     World->Update(1.0f);
 
-    const FRotator Turned = Coin.Get<FTransformComponent>().Local.Rotation.ToRotator();
+    const FRotator Turned = Coin.GetComponent<FTransformComponent>().Local.Rotation.ToRotator();
     CHECK(Turned.Yaw == doctest::Approx(90.0f));
 }
 ```

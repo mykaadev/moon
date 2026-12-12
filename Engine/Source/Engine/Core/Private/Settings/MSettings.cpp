@@ -328,18 +328,18 @@ void MSettings::AddStruct(const FStructInfo& Struct, FSettingStructDesc Desc, TU
         {
         case EPropertyType::Bool:
             Type = ESettingType::Bool;
-            DefaultText = ToText(Property.Get<bool>(Values));
+            DefaultText = ToText(Property.GetValue<bool>(Values));
             break;
         case EPropertyType::Int32:
             Type = ESettingType::Int;
-            DefaultText = ToText(Property.Get<int32>(Values));
+            DefaultText = ToText(Property.GetValue<int32>(Values));
             break;
         case EPropertyType::Float:
             Type = ESettingType::Float;
-            DefaultText = ToText(Property.Get<float>(Values));
+            DefaultText = ToText(Property.GetValue<float>(Values));
             break;
         case EPropertyType::String:
-            DefaultText = Property.Get<FString>(Values);
+            DefaultText = Property.GetValue<FString>(Values);
             break;
         case EPropertyType::Enum:
         {

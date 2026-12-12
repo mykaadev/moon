@@ -20,11 +20,11 @@ void MMoonMinerLook::OnFixedUpdate(MWorld& World, float)
     ShapeCrystals(Plane);
 
     // Juice: the base pulses when ore is banked, and the ship squashes and springs back when debris hits it
-    if (MTweens* const Tweens = World.Find<MTweens>())
+    if (MTweens* const Tweens = World.FindSubsystem<MTweens>())
     {
         PlayJuice(*Tweens, Run->GetState());
     }
-    MDebugDraw* const Debug = World.Find<MDebugDraw>();
+    MDebugDraw* const Debug = World.FindSubsystem<MDebugDraw>();
     if (Debug != nullptr && Debug->IsShown(MiningRangeCategory) && bFlying)
     {
         DrawMiningRange(*Debug, Plane, Ship);
@@ -61,26 +61,26 @@ void MMoonMinerLook::JumpCamera()
 void MMoonMinerLook::MoveCamera(const FScenePlane& Plane, const FShip& Ship)
 {
     const FVector Location = bFlying ? Plane.FromPlane(Ship.Position) : FVector::Zero();
-    if (bCameraJump || Camera.Get<FTransformComponent>().Local.Location != Location)
+    if (bCameraJump || Camera.GetComponent<FTransformComponent>().Local.Location != Location)
     {
-        FTransformComponent& Transform = Camera.Edit<FTransformComponent>();
+        FTransformComponent& Transform = Camera.EditComponent<FTransformComponent>();
         Transform.Local.Location = Location;
         Transform.bTeleport = bCameraJump;
         bCameraJump = false;
     }
     const bool bZooms = bFlying && !SpeedZoom.Keys.IsEmpty();
     const float Size = ViewSize * (bZooms ? SpeedZoom.Evaluate(Ship.Velocity.Length()) : 1.0f);
-    if (Camera.Get<FCameraComponent>().ViewSize != Size)
+    if (Camera.GetComponent<FCameraComponent>().ViewSize != Size)
     {
-        Camera.Edit<FCameraComponent>().ViewSize = Size;
+        Camera.EditComponent<FCameraComponent>().ViewSize = Size;
     }
 }
 
 void MMoonMinerLook::ShowShip()
 {
-    if (ShipLook.IsValid() && ShipLook.Get<FSpriteComponent>().bVisible != bFlying)
+    if (ShipLook.IsValid() && ShipLook.GetComponent<FSpriteComponent>().bVisible != bFlying)
     {
-        ShipLook.Edit<FSpriteComponent>().bVisible = bFlying;
+        ShipLook.EditComponent<FSpriteComponent>().bVisible = bFlying;
     }
 }
 
@@ -93,12 +93,12 @@ void MMoonMinerLook::ShapeCrystals(const FScenePlane& Plane)
         const float OreFraction = static_cast<float>(Rock.Ore) / static_cast<float>(FMath::Max(1, Rock.StartOre));
         const float Scale = 0.5f + 0.5f * OreFraction;
         const FVector CrystalScale(Scale, Scale, 1.0f);
-        const FQuat CrystalRotation = RockEntity.Get<FTransformComponent>().Local.Rotation.Inverse() * Upright;
+        const FQuat CrystalRotation = RockEntity.GetComponent<FTransformComponent>().Local.Rotation.Inverse() * Upright;
         const MEntity CrystalEntity = RockEntity.FindChild("Crystal");
-        const FTransformComponent& Current = CrystalEntity.Get<FTransformComponent>();
+        const FTransformComponent& Current = CrystalEntity.GetComponent<FTransformComponent>();
         if (Current.Local.Scale != CrystalScale || Current.Local.Rotation != CrystalRotation)
         {
-            FTransformComponent& Crystal = CrystalEntity.Edit<FTransformComponent>();
+            FTransformComponent& Crystal = CrystalEntity.EditComponent<FTransformComponent>();
             Crystal.Local.Scale = CrystalScale;
             Crystal.Local.Rotation = CrystalRotation;
         }
@@ -137,19 +137,19 @@ void MMoonMinerLook::PlayJuice(MTweens& Tweens, const FMiningRunState& RunState)
 void MMoonMinerLook::PulseBase(MTweens& Tweens)
 {
     const MEntity Base = Run->GetBase();
-    if (!Base.IsValid() || !Base.Has<FSpriteComponent>())
+    if (!Base.IsValid() || !Base.HasComponent<FSpriteComponent>())
     {
         return;
     }
     if (!Tweens.IsActive(BasePulse))
     {
-        BaseRestSize = Base.Get<FSpriteComponent>().Size;
+        BaseRestSize = Base.GetComponent<FSpriteComponent>().Size;
     }
     Tweens.Cancel(BasePulse);
     const FVector2 Rest = BaseRestSize;
     const auto SetSize = [Base, Rest](float Scale)
     {
-        Base.Edit<FSpriteComponent>().Size = Rest * Scale;
+        Base.EditComponent<FSpriteComponent>().Size = Rest * Scale;
     };
     BasePulse = Tweens.Create(1.0f, 1.12f, 0.12f)
                     .WithEase(EEase::OutQuad)
@@ -164,7 +164,7 @@ void MMoonMinerLook::SquashShip(MTweens& Tweens)
     Tweens.CancelAll(Ship);
     const auto SetScale = [Ship](float Scale)
     {
-        Ship.Edit<FTransformComponent>().Local.Scale = FVector(Scale, Scale, 1.0f);
+        Ship.EditComponent<FTransformComponent>().Local.Scale = FVector(Scale, Scale, 1.0f);
     };
     Tweens.Create(0.7f, 1.0f, 0.45f).WithEase(EEase::OutElastic).WithEntity(Ship).Bind(SetScale);
 }

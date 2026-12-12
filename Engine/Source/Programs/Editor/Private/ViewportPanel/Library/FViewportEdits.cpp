@@ -23,7 +23,7 @@ bool FViewportEdits::UpdateDrag(FViewportData& Data, MEditor& Editor, const FVie
     // The gizmo works on the selection in the edit world, or the play world while paused or ejected; not while the view
     // flies or orbits, or the navigation disc is held
     const MEntity Entity = Editor.GetSelection();
-    FTransformComponent* const Transform = Entity.IsValid() ? Entity.FindToEdit<FTransformComponent>() : nullptr;
+    FTransformComponent* const Transform = Entity.IsValid() ? Entity.FindComponentToEdit<FTransformComponent>() : nullptr;
     const bool bUsable = Transform != nullptr && Data.Tool != EViewportTool::Select
         && (!Editor.IsPlaying() || Editor.IsPaused() || Editor.IsEjected()) && !Data.bFlying && !Data.bOrbiting
         && !Data.bDiscHeld;
@@ -121,7 +121,7 @@ void FViewportEdits::HoverGizmo(FViewportData& Data, MEditor& Editor, const FVie
         {
             if (Other != Entity)
             {
-                Data.Drag.Entities.Add({Other, Other.Get<FTransformComponent>().World});
+                Data.Drag.Entities.Add({Other, Other.GetComponent<FTransformComponent>().World});
             }
         }
     }
@@ -286,7 +286,7 @@ TResult<FCommandResult> FViewportEdits::SnapToFloor(MEditor& Editor)
     for (const MEntity Root : Roots)
     {
         // The box of its meshes, or its place alone while it has none
-        const FVector Location = Root.Get<FTransformComponent>().World.Location;
+        const FVector Location = Root.GetComponent<FTransformComponent>().World.Location;
         if (!FViewportScene::GetEntityBounds(Editor, Root, Min, Max, bLoading))
         {
             Min = Location;
@@ -311,8 +311,8 @@ TResult<FCommandResult> FViewportEdits::SnapToFloor(MEditor& Editor)
 
 void FViewportEdits::Pilot(FViewportData& Data, MEditor& Editor, MEntity Camera)
 {
-    const FCameraComponent* const Lens = Camera.IsValid() ? Camera.Find<FCameraComponent>() : nullptr;
-    const FTransformComponent* const Transform = Camera.IsValid() ? Camera.Find<FTransformComponent>() : nullptr;
+    const FCameraComponent* const Lens = Camera.IsValid() ? Camera.FindComponent<FCameraComponent>() : nullptr;
+    const FTransformComponent* const Transform = Camera.IsValid() ? Camera.FindComponent<FTransformComponent>() : nullptr;
     if (Lens == nullptr || Transform == nullptr || Editor.IsPlaying())
     {
         return;
@@ -377,8 +377,8 @@ void FViewportEdits::UpdatePilot(FViewportData& Data, MEditor& Editor, bool bMou
     // Only the pane that piloted moves the camera; a perspective camera is piloted in perspective, any other in a flat
     // view; a view switched to the other type lets the camera go
     const MEntity Camera = Editor.IsPlaying() ? MEntity() : Editor.GetShownWorld().FindById(Data.Piloted);
-    const FCameraComponent* const Lens = Camera.IsValid() ? Camera.Find<FCameraComponent>() : nullptr;
-    if (Lens == nullptr || !Camera.Has<FTransformComponent>() || Data.CurrentPane != Data.PilotPane
+    const FCameraComponent* const Lens = Camera.IsValid() ? Camera.FindComponent<FCameraComponent>() : nullptr;
+    if (Lens == nullptr || !Camera.HasComponent<FTransformComponent>() || Data.CurrentPane != Data.PilotPane
         || (Lens->Projection == ECameraProjection::Perspective) == Pane.View.GetPose().IsOrthographic())
     {
         StopPiloting(Data);
@@ -418,23 +418,23 @@ TResult<FCommandResult> FViewportEdits::CreateCameraFromView(FViewportData& Data
 
     // One undo step: the entity, its camera, and its place and lens
     BeginEdit(Editor, "Camera from View", {});
-    MCommandArguments Create = MCommandArguments().Set("name", "Camera");
+    MCommandArguments Create = MCommandArguments().SetArgument("name", "Camera");
     if (const MEntity Root = FAssetPlacement::FindPrefabRoot(Editor); Root.IsValid())
     {
-        Create.Set("parent", FWorldCommands::GetReference(Root));
+        Create.SetArgument("parent", FWorldCommands::GetReference(Root));
     }
     const TOptional<FCommandResult> Created = Editor.RunCommand("entity.create", Create);
     const MEntity Camera = Created.IsSet() ? FWorldCommands::GetResultEntity(Editor.GetTransactions().GetWorld(), *Created) : MEntity();
     if (!Camera.IsValid()
         || !Editor
             .RunCommand("component.add",
-                MCommandArguments().Set("entity", FWorldCommands::GetReference(Camera)).Set("component", "Camera"))
+                MCommandArguments().SetArgument("entity", FWorldCommands::GetReference(Camera)).SetArgument("component", "Camera"))
             .IsSet())
     {
         // A bare entity made on the way is taken away again, which leaves the undo step empty
         if (Camera.IsValid())
         {
-            Editor.RunCommand("entity.delete", MCommandArguments().Set("entities", FWorldCommands::GetReference(Camera)));
+            Editor.RunCommand("entity.delete", MCommandArguments().SetArgument("entities", FWorldCommands::GetReference(Camera)));
         }
         Editor.GetTransactions().End();
         return MakeError("The camera could not be made.");
@@ -461,7 +461,7 @@ void FViewportEdits::EndEdit(MEditor& Editor, TArrayView<const MEntity> Entities
     MTransactions& Transactions = Editor.GetTransactions();
     for (const MEntity Entity : Entities)
     {
-        const FTransformComponent* const Transform = Entity.IsValid() ? Entity.Find<FTransformComponent>() : nullptr;
+        const FTransformComponent* const Transform = Entity.IsValid() ? Entity.FindComponent<FTransformComponent>() : nullptr;
         if (Transform == nullptr)
         {
             continue;
@@ -493,7 +493,7 @@ void FViewportEdits::WriteCamera(const FViewportData& Data, MTransactions& Trans
     // Where the view ends up, with its lens
     ENGINE_CHECK(Transactions.IsOpen());
     const FEditorViewPose& Final = Pane.View.GetFinalPose();
-    FCameraComponent& Lens = Camera.Edit<FCameraComponent>();
+    FCameraComponent& Lens = Camera.EditComponent<FCameraComponent>();
     const FString Reference = FWorldCommands::GetReference(Camera);
     const ECameraProjection Projection = Final.IsOrthographic() ? ECameraProjection::Orthographic : ECameraProjection::Perspective;
     if (Lens.Projection != Projection)
@@ -528,9 +528,9 @@ void FViewportEdits::WriteCamera(const FViewportData& Data, MTransactions& Trans
 
 void FViewportEdits::SetWorldPlace(MEntity Entity, const FVector& Location, const TOptional<FQuat>& Rotation)
 {
-    FTransformComponent& Transform = Entity.Edit<FTransformComponent>();
+    FTransformComponent& Transform = Entity.EditComponent<FTransformComponent>();
     const MEntity Parent = Entity.GetParent();
-    const FTransformComponent* const ParentTransform = Parent.IsValid() ? Parent.Find<FTransformComponent>() : nullptr;
+    const FTransformComponent* const ParentTransform = Parent.IsValid() ? Parent.FindComponent<FTransformComponent>() : nullptr;
     const FTransform World{Location, Rotation.IsSet() ? Rotation.GetValue() : Transform.World.Rotation, Transform.World.Scale};
     const FTransform Local = ParentTransform != nullptr ? World.GetRelativeTo(ParentTransform->World) : World;
     Transform.Local.Location = Local.Location;
@@ -605,7 +605,7 @@ TArray<MEntity> FViewportEdits::GetSelectionRoots(const MEditor& Editor)
         {
             bParentSelected = Editor.IsSelected(Parent);
         }
-        if (!bParentSelected && Entity.Has<FTransformComponent>())
+        if (!bParentSelected && Entity.HasComponent<FTransformComponent>())
         {
             Roots.Add(Entity);
         }

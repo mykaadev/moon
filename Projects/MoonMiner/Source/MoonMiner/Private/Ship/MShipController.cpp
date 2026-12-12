@@ -8,10 +8,10 @@
 
 void MShipController::OnSetup()
 {
-    Run = GetWorld().Find<MMiningRun>();
-    Input = GetWorld().Find<MInput>();
-    Sounds = GetWorld().Find<MSoundPlayer>();
-    GetEntity().FindOrAdd<FBody2DEvents>().OnTouchBegin.Add(this, &MShipController::OnTouchBegin);
+    Run = GetWorld().FindSubsystem<MMiningRun>();
+    Input = GetWorld().FindSubsystem<MInput>();
+    Sounds = GetWorld().FindSubsystem<MSoundPlayer>();
+    GetEntity().FindOrAddComponent<FBody2DEvents>().OnTouchBegin.Add(this, &MShipController::OnTouchBegin);
     if (Input != nullptr)
     {
         TurnAction = Input->FindAction("Turn");
@@ -44,7 +44,7 @@ void MShipController::OnFixedUpdate(float FixedDeltaTime)
     }
 
     // The physics moves the ship, and bounces it off the walls and the rocks
-    FBody2DComponent& Body = GetEntity().Edit<FBody2DComponent>();
+    FBody2DComponent& Body = GetEntity().EditComponent<FBody2DComponent>();
     Turning = FMath::Clamp(Controls.Turn, -1.0f, 1.0f);
     Body.AngularVelocity = Turning * TurnRate;
     bThrusting = Controls.bThrust;
@@ -83,11 +83,11 @@ void MShipController::OnDisable()
 
 void MShipController::OnTouchBegin(const FTouch2D& Touch)
 {
-    const FCollider2DComponent* const Collider = Touch.Other.Find<FCollider2DComponent>();
+    const FCollider2DComponent* const Collider = Touch.Other.FindComponent<FCollider2DComponent>();
     if (Sounds == nullptr || Run == nullptr || !Run->IsActive() || (Collider != nullptr && Collider->bSensor))
     {
         return;
     }
-    const float Speed = GetEntity().Get<FBody2DComponent>().Velocity.Length();
+    const float Speed = GetEntity().GetComponent<FBody2DComponent>().Velocity.Length();
     Sounds->Play(BumpSound, Touch.Point, FMath::Clamp(Speed / 600.0f, 0.25f, 1.0f));
 }

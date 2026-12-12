@@ -13,7 +13,7 @@
 //
 //     Session.Seed(Jobs);
 //     Session.Start(Types);
-//     MAudio& Audio = Session.Get<MAudio>();
+//     MAudio& Audio = Session.GetSubsystem<MAudio>();
 //     Session.RunPhase(EFramePhase::AfterWorld, DeltaTime);
 class MSession final
 {
@@ -53,11 +53,11 @@ public: // Functions
 
     /** The subsystem or seeded object of ObjectType; a check failure when there is none */
     template <typename ObjectType>
-    [[nodiscard]] ObjectType& Get() const;
+    [[nodiscard]] ObjectType& GetSubsystem() const;
 
     /** The subsystem or seeded object of ObjectType, or null */
     template <typename ObjectType>
-    [[nodiscard]] ObjectType* Find() const;
+    [[nodiscard]] ObjectType* FindSubsystem() const;
 
     /** Runs OnFrame with DeltaTime, real time, on each subsystem of Phase, in their order */
     void RunPhase(EFramePhase Phase, float DeltaTime);
@@ -109,7 +109,7 @@ template <typename ObjectType>
 void MSession::Seed(ObjectType& Object)
 {
     using PlainType = TRemoveCVRef<ObjectType>;
-    ENGINE_CHECKF(Find<const PlainType>() == nullptr, "The session has one object of each type.");
+    ENGINE_CHECKF(FindSubsystem<const PlainType>() == nullptr, "The session has one object of each type.");
     Seeded.Add({.Key = &SubsystemTypeKey<PlainType>, .Object = const_cast<PlainType*>(&Object), .bReadOnly = TIsConst<ObjectType>});
 }
 
@@ -117,7 +117,7 @@ template <typename SubsystemType, typename... ArgumentTypes>
 SubsystemType& MSession::AddSubsystem(ETickGroup Group, ArgumentTypes&&... Arguments)
 {
     static_assert(TIsDerivedFrom<SubsystemType, MSubsystem>, "AddSubsystem takes a class that derives from MSubsystem.");
-    ENGINE_CHECKF(Find<SubsystemType>() == nullptr, "The session has one subsystem of each type.");
+    ENGINE_CHECKF(FindSubsystem<SubsystemType>() == nullptr, "The session has one subsystem of each type.");
     TUniquePtr<SubsystemType> Subsystem = MakeUnique<SubsystemType>(Forward<ArgumentTypes>(Arguments)...);
     SubsystemType& Result = *Subsystem;
     AddEntry({.Group = Group, .Subsystem = MoveTemp(Subsystem), .Key = &SubsystemTypeKey<SubsystemType>});
@@ -128,7 +128,7 @@ template <typename SubsystemType, typename... ArgumentTypes>
 SubsystemType& MSession::AddSubsystem(EFramePhase Phase, ArgumentTypes&&... Arguments)
 {
     static_assert(TIsDerivedFrom<SubsystemType, MSubsystem>, "AddSubsystem takes a class that derives from MSubsystem.");
-    ENGINE_CHECKF(Find<SubsystemType>() == nullptr, "The session has one subsystem of each type.");
+    ENGINE_CHECKF(FindSubsystem<SubsystemType>() == nullptr, "The session has one subsystem of each type.");
     TUniquePtr<SubsystemType> Subsystem = MakeUnique<SubsystemType>(Forward<ArgumentTypes>(Arguments)...);
     SubsystemType& Result = *Subsystem;
     AddEntry({.Phase = Phase, .Subsystem = MoveTemp(Subsystem), .Key = &SubsystemTypeKey<SubsystemType>});
@@ -136,15 +136,15 @@ SubsystemType& MSession::AddSubsystem(EFramePhase Phase, ArgumentTypes&&... Argu
 }
 
 template <typename ObjectType>
-ObjectType& MSession::Get() const
+ObjectType& MSession::GetSubsystem() const
 {
-    ObjectType* const Found = Find<ObjectType>();
+    ObjectType* const Found = FindSubsystem<ObjectType>();
     ENGINE_CHECKF(Found != nullptr, "The session has no such subsystem or object. Register or seed it before the session starts.");
     return *Found;
 }
 
 template <typename ObjectType>
-ObjectType* MSession::Find() const
+ObjectType* MSession::FindSubsystem() const
 {
     using PlainType = TRemoveCVRef<ObjectType>;
     if constexpr (TIsDerivedFrom<PlainType, MSubsystem>)

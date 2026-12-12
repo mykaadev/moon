@@ -8,7 +8,7 @@
 // screen and the game-over screen, each from its widget file
 //
 //     TResult<TUniquePtr<SMoonMinerHud>> Hud = SMoonMinerHud::Load(Application, View, Content.Arrow);
-//     Hud.GetValue()->Draw(Canvas, State, Application.Get<MInput>(), CameraView);
+//     Hud.GetValue()->Draw(Canvas, State, Application.GetSubsystem<MInput>(), CameraView);
 class SMoonMinerHud final
 {
 public: // Variables

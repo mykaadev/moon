@@ -61,10 +61,10 @@ TArray<FSpriteQuad> FViewportDrawing::GatherWorldSprites(FViewportData& Data, ME
         FAssetId Texture = Sprite.Texture;
         FVector2 RegionPosition = Sprite.RegionPosition;
         FVector2 RegionSize = Sprite.RegionSize;
-        if (const FFlipbookComponent* const Player = Editor.IsPlaying() ? nullptr : Entity.Find<FFlipbookComponent>();
+        if (const FFlipbookComponent* const Player = Editor.IsPlaying() ? nullptr : Entity.FindComponent<FFlipbookComponent>();
             Player != nullptr && Player->Flipbook.IsValid())
         {
-            if (const FFlipbook* const Flipbook = Editor.GetApplication().Get<MFlipbookLibrary>().Find(Player->Flipbook))
+            if (const FFlipbook* const Flipbook = Editor.GetApplication().GetSubsystem<MFlipbookLibrary>().FindFlipbook(Player->Flipbook))
             {
                 const float Seconds = Player->Time
                     + (Player->bPlaying ? static_cast<float>(Editor.GetApplication().GetRunSeconds()) * Player->Speed
@@ -226,18 +226,18 @@ FColor FViewportDrawing::GetAxisLineColor(const FVector& Direction)
 FColor FViewportDrawing::GetBackground(MEditor& Editor, FColor Base)
 {
     const MEntity SceneSettings = FScene::FindSettings(Editor.GetShownWorld());
-    return SceneSettings.IsValid() ? SceneSettings.Get<FSceneSettingsComponent>().Background : Base;
+    return SceneSettings.IsValid() ? SceneSettings.GetComponent<FSceneSettingsComponent>().Background : Base;
 }
 
 bool FViewportDrawing::GetPlaySelection(const FViewportData& Data, MEditor& Editor, FVector2& OutPlace, float& OutRadius)
 {
     const FScenePlane Plane = FScenePlane::Of(Editor.GetShownWorld());
     const MEntity Selected = Editor.GetSelection();
-    if (!Selected.IsValid() || !Selected.Has<FTransformComponent>() || !Data.PlayView.IsSet() || !Data.PlayView.GetValue().bOrthographic)
+    if (!Selected.IsValid() || !Selected.HasComponent<FTransformComponent>() || !Data.PlayView.IsSet() || !Data.PlayView.GetValue().bOrthographic)
     {
         return false;
     }
-    OutPlace = Plane.ToPlane(Selected.Get<FTransformComponent>().World.Location);
+    OutPlace = Plane.ToPlane(Selected.GetComponent<FTransformComponent>().World.Location);
     OutRadius = 9.0f / Data.PlayView.GetValue().PixelsPerCentimeter;
     return true;
 }
@@ -281,8 +281,8 @@ FViewportOverlayView FViewportDrawing::GetMarks(const FViewportData& Data, MEdit
     const FScenePlane Plane = FScenePlane::Of(World);
     for (const MEntity Entity : Editor.GetSelectedEntities())
     {
-        const FSpriteComponent* const Sprite = Entity.Find<FSpriteComponent>();
-        const FTransformComponent* const Transform = Entity.Find<FTransformComponent>();
+        const FSpriteComponent* const Sprite = Entity.FindComponent<FSpriteComponent>();
+        const FTransformComponent* const Transform = Entity.FindComponent<FTransformComponent>();
         if (Sprite == nullptr || Transform == nullptr || Editor.IsHiddenInEditor(Entity))
         {
             continue;
@@ -352,7 +352,7 @@ FViewportOverlayView FViewportDrawing::GetOverlay(
 
     // The gizmo of the tool on the selection: arrows, rings, or boxes, with the handle under the mouse or dragged lit
     const MEntity Selection = Editor.GetSelection();
-    const FTransformComponent* const Transform = Selection.IsValid() ? Selection.Find<FTransformComponent>() : nullptr;
+    const FTransformComponent* const Transform = Selection.IsValid() ? Selection.FindComponent<FTransformComponent>() : nullptr;
     if (Transform != nullptr && Data.Tool != EViewportTool::Select)
     {
         const FCameraView Camera = Pane.View.GetCameraView();

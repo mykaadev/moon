@@ -9,7 +9,7 @@
 // components their runtime modules own. EditorFramework makes it; editor modules fill it in their
 // Register
 //
-//     Registries.Get<MComponentEditors>().Register<FSoundComponent>({});
+//     Registries.GetRegistry<MComponentEditors>().Register<FSoundComponent>({});
 class MComponentEditors final : public TKeyedRegistry<FComponentEditorDesc, &FComponentEditorDesc::Component>
 {
 public: // Functions

@@ -13,8 +13,8 @@
 void FUIDeveloper::Register(MRegistries& Registries)
 {
     // The panel and the commands share the tool, so it lives as long as the last of them
-    MUIPanelRegistry& Panels = Registries.Get<MUIPanelRegistry>();
-    const TSetting<FString> CodeEditor = Registries.Get<MSettings>().Register<FString>(
+    MUIPanelRegistry& Panels = Registries.GetRegistry<MUIPanelRegistry>();
+    const TSetting<FString> CodeEditor = Registries.GetRegistry<MSettings>().Register<FString>(
         {
             .Name = FString(FUIInspector::CodeEditorSetting),
             .Description = "The code editor that opens a widget's line of code: a command line where {File} and {Line} stand for the line",
@@ -38,7 +38,7 @@ void FUIDeveloper::Register(MRegistries& Registries)
         Tool->Draw();
     },
     });
-    MCommands& Commands = Registries.Get<MCommands>();
+    MCommands& Commands = Registries.GetRegistry<MCommands>();
     Commands.Register({
         .Id = FString(InspectCommand),
         .Title = "UI Inspector",

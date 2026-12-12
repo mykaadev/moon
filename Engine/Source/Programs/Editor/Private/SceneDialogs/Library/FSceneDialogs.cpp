@@ -123,7 +123,7 @@ void FSceneDialogs::ConfirmSaveAs(MEditor& Editor)
 {
     FSceneDialogsData& Data = GetData(Editor);
     if (const TOptional<FCommandResult> Result =
-            Editor.RunCommand("scene.saveAs", MCommandArguments().Set("name", Data.Name));
+            Editor.RunCommand("scene.saveAs", MCommandArguments().SetArgument("name", Data.Name));
         Result.IsSet())
     {
         SUI::Notify(EUINotify::Success, Result->Message);
@@ -138,7 +138,7 @@ void FSceneDialogs::ConfirmSaveAs(MEditor& Editor)
 
 TArray<FSceneChoice> FSceneDialogs::GetScenes(MEditor& Editor)
 {
-    const MAssetRegistry& Registry = Editor.GetApplication().Get<MAssetRegistry>();
+    const MAssetRegistry& Registry = Editor.GetApplication().GetSubsystem<MAssetRegistry>();
     const FAssetId Open = Editor.GetActiveFile().GetAssetId();
     TArray<FSceneChoice> Scenes;
     for (const FAssetEntry& Entry : Registry.GetEntries(FWorldAssetTypes::Scene))
@@ -209,7 +209,7 @@ void FSceneDialogs::RunPending(MEditor& Editor)
     case ESceneDialogsPending::None:
         break;
     case ESceneDialogsPending::New:
-        Editor.RunCommand("scene.new", MCommandArguments().Set("discard", "true"));
+        Editor.RunCommand("scene.new", MCommandArguments().SetArgument("discard", "true"));
         break;
     case ESceneDialogsPending::Quit:
         Editor.GetApplication().RequestExit();
@@ -217,7 +217,7 @@ void FSceneDialogs::RunPending(MEditor& Editor)
     case ESceneDialogsPending::Open:
     {
         MCommandArguments Arguments;
-        Arguments.Set("scene", Data.PendingReference).Set("discard", "true");
+        Arguments.SetArgument("scene", Data.PendingReference).SetArgument("discard", "true");
         if (const TOptional<FCommandResult> Result = Editor.RunCommand("scene.open", Arguments); Result.IsSet())
         {
             SUI::Notify(EUINotify::Info, Result->Message);

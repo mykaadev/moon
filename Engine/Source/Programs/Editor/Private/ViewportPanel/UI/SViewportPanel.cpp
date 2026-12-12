@@ -38,7 +38,7 @@ SViewportPanel::SViewportPanel(MEditor& InEditor)
     : MEditorTool(InEditor), Editor(InEditor)
 {
     MApplication& Application = Editor.GetApplication();
-    WorldRenderer = MakeUnique<MWorldRenderer>(Application.Get<MRenderAssets>(), Application.Get<MAssetLoader>(), Application.Get<MRenderer>());
+    WorldRenderer = MakeUnique<MWorldRenderer>(Application.GetSubsystem<MRenderAssets>(), Application.GetSubsystem<MAssetLoader>(), Application.GetSubsystem<MRenderer>());
     FViewport::Start(*this, Data, Editor);
     RegisterPanel({
         .Id = FEditorPanels::Viewport,
@@ -168,7 +168,7 @@ bool SViewportPanel::DrawPane(int32 Index, FVector2 Size, bool bSplit)
     if (const MDebugDraw* const Debug = Editor.GetDebugDraw())
     {
         STextureOverlay::DrawIfShown(Canvas, Editor.GetApplication().GetUI().GetToolFont(EUIFont::MonoSmall), *Debug,
-            Editor.GetApplication().Get<MRenderer>());
+            Editor.GetApplication().GetSubsystem<MRenderer>());
     }
     if (Editor.IsPlaying())
     {
@@ -203,7 +203,7 @@ bool SViewportPanel::HandlePaneInput(const SUICanvas& Canvas, bool bOverNavigati
     const bool bDragging = Input.bDraggingLeft || Input.bDraggingRight || Input.bDraggingMiddle;
 
     // While a button holds the picture, or the mouse is held, its keys fly, play or do nothing rather than run commands
-    if ((bDragging && !bViewingGame) || Editor.GetApplication().Get<MInput>().IsMouseCaptured())
+    if ((bDragging && !bViewingGame) || Editor.GetApplication().GetSubsystem<MInput>().IsMouseCaptured())
     {
         SUI::HoldShortcuts();
     }
@@ -238,10 +238,10 @@ void SViewportPanel::DrawGameUI(const SUICanvas& Canvas, int32 Index)
     // The view tools over the game's own UI, so its hints never hide them; the next picture reads the probe's pixel
     if (const MTexture* const Picture = GetPicture(Index))
     {
-        MRenderer& Renderer = Editor.GetApplication().Get<MRenderer>();
+        MRenderer& Renderer = Editor.GetApplication().GetSubsystem<MRenderer>();
         FViewport::SetProbePixel(Data,
             SViewOverlay::Draw(Canvas, Font, *Debug,
-                Editor.GetApplication().GetRegistries().Get<MRenderViews>(), Renderer, FVector2::One() * SUI::GetPixelDensity(), Picture));
+                Editor.GetApplication().GetRegistries().GetRegistry<MRenderViews>(), Renderer, FVector2::One() * SUI::GetPixelDensity(), Picture));
     }
 }
 

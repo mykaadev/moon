@@ -6,7 +6,7 @@
 
 FTransform FOutpostSetup::FindStart(MWorld& World, const FOutpostGameSettings& Settings)
 {
-    const MEntity Start = World.Find(Settings.PlayerStartName);
+    const MEntity Start = World.FindEntity(Settings.PlayerStartName);
     if (!Start.IsValid())
     {
         return {};
@@ -23,7 +23,7 @@ TResult<MEntity> FOutpostSetup::PlaceRover(MWorld& World, MPrefabLibrary& Prefab
 {
     TResult<MEntity> Placed = Prefabs.Instantiate(World, Rover);
     ENGINE_RETURN_IF_ERROR(Placed);
-    FTransformComponent& Transform = Placed.GetValue().FindOrAdd<FTransformComponent>();
+    FTransformComponent& Transform = Placed.GetValue().FindOrAddComponent<FTransformComponent>();
     Transform.Local.Location = Start.Location + FVector::Up() * Lift;
     Transform.Local.Rotation = Start.Rotation;
     return Placed;
@@ -35,19 +35,19 @@ TResult<MEntity> FOutpostSetup::PlaceCamera(MWorld& World, MPrefabLibrary& Prefa
     const MEntity SceneCamera = World.FindViewCamera();
     TResult<MEntity> Placed = Prefabs.Instantiate(World, Camera);
     ENGINE_RETURN_IF_ERROR(Placed);
-    FCameraComponent& Lens = Placed.GetValue().FindOrAdd<FCameraComponent>();
-    (void)Placed.GetValue().FindOrAdd<FTransformComponent>();
+    FCameraComponent& Lens = Placed.GetValue().FindOrAddComponent<FCameraComponent>();
+    (void)Placed.GetValue().FindOrAddComponent<FTransformComponent>();
     if (SceneCamera.IsValid())
     {
         // The scene's lens, with the prefab's exposure, which is tuned for the sunlit ground the rover drives on
-        const FCameraComponent& Scene = SceneCamera.Get<FCameraComponent>();
+        const FCameraComponent& Scene = SceneCamera.GetComponent<FCameraComponent>();
         Lens.Priority = FMath::Max(Lens.Priority, Scene.Priority + 1);
         Lens.bActive = true;
         Lens.Projection = ECameraProjection::Perspective;
         Lens.FieldOfView = Scene.FieldOfView;
         Lens.NearClip = Scene.NearClip;
         Lens.Exposure.Tonemapper = Scene.Exposure.Tonemapper;
-        Placed.GetValue().Edit<FTransformComponent>().Local = SceneCamera.ComputeWorldTransform();
+        Placed.GetValue().EditComponent<FTransformComponent>().Local = SceneCamera.ComputeWorldTransform();
     }
     return Placed;
 }
@@ -67,7 +67,7 @@ TResult<int32> FOutpostSetup::DropCrates(MWorld& World, MPrefabLibrary& Prefabs,
         const int32 Layer = Index / PerLayer;
         const int32 Row = (Index % PerLayer) / PerRow;
         const int32 Column = Index % PerRow;
-        FTransformComponent& Transform = Placed.GetValue().FindOrAdd<FTransformComponent>();
+        FTransformComponent& Transform = Placed.GetValue().FindOrAddComponent<FTransformComponent>();
         const FVector Cell{
             static_cast<float>(Column) - Half,
             static_cast<float>(Row) - Half,
@@ -89,7 +89,7 @@ TArray<FVector> FOutpostSetup::ReadRoute(MWorld& World)
         {
             return;
         }
-        const FTransform Placed = Entity.Has<FTransformComponent>() ? Entity.ComputeWorldTransform() : FTransform{};
+        const FTransform Placed = Entity.HasComponent<FTransformComponent>() ? Entity.ComputeWorldTransform() : FTransform{};
         for (const FVector& Point : Route.Points)
         {
             Points.Add(Placed.TransformPosition(Point));

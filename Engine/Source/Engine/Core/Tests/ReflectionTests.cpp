@@ -83,8 +83,8 @@ TEST_CASE("Reflected properties read and write the members of an instance, and k
     CHECK(FReflection::IsDefault(Health, Health.Properties[0], &Miner));
     CHECK(FReflection::IsDefault(Health, Health.Properties[4], &Miner));
 
-    Health.Properties[0].Get<float>(&Miner) = 250.0f;
-    Health.Properties[3].Get<FString>(&Miner) = "Captain";
+    Health.Properties[0].GetValue<float>(&Miner) = 250.0f;
+    Health.Properties[3].GetValue<FString>(&Miner) = "Captain";
     CHECK(Miner.MaxHealth == 250.0f);
     CHECK(Miner.Title == "Captain");
     CHECK_FALSE(FReflection::IsDefault(Health, Health.Properties[0], &Miner));
@@ -92,7 +92,7 @@ TEST_CASE("Reflected properties read and write the members of an instance, and k
     // A struct differs from its default when any of its properties does
     const FPropertyInfo& Spawn = Health.Properties[4];
     void* const SpawnValue = Spawn.GetAddress(&Miner);
-    Spawn.Struct->Properties[1].Get<int32>(SpawnValue) = 9;
+    Spawn.Struct->Properties[1].GetValue<int32>(SpawnValue) = 9;
     CHECK(Miner.Spawn.Floor == 9);
     CHECK_FALSE(FReflection::IsDefault(Health, Spawn, &Miner));
 

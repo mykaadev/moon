@@ -63,7 +63,7 @@ public: // Functions
     [[nodiscard]] MUIWidgetRecorder& GetRecorder() { return Recorder; }
 
     /** The context of the current ImGui context, or null in a program that draws no UI */
-    [[nodiscard]] static MUIContext* Find();
+    [[nodiscard]] static MUIContext* FindCurrent();
 
     /** Shows or hides all panels at once, for example with a developer key; while the panels are kept
      *  shown, a call to hide them does nothing */
@@ -196,7 +196,7 @@ private: // Functions
     void ApplyStyle();
 
     /** The context of the current ImGui context. Checks that one exists */
-    [[nodiscard]] static MUIContext& Get();
+    [[nodiscard]] static MUIContext& GetCurrent();
 
     /** The ImGui font of Font. The ImGui font atlas owns it */
     [[nodiscard]] struct ImFont* GetFont(EUIFont Font) const;

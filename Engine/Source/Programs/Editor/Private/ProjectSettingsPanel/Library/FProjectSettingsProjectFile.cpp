@@ -166,9 +166,9 @@ FRunResult FProjectSettings::CreateGameSettings(FProjectSettingsData& Data, MEdi
 
     // The file, with only its table: every value is its default
     MCommandArguments Arguments;
-    Arguments.Set("name", Project->Name);
-    Arguments.Set("folder", "Settings");
-    Arguments.Set("text", FPropertyText::WriteDocument(Struct, Struct.Defaults, MComponentRegistry::GetKey(Struct)));
+    Arguments.SetArgument("name", Project->Name);
+    Arguments.SetArgument("folder", "Settings");
+    Arguments.SetArgument("text", FPropertyText::WriteDocument(Struct, Struct.Defaults, MComponentRegistry::GetKey(Struct)));
     const TOptional<FCommandResult> Created = Editor.RunCommand("asset.create", Arguments);
     if (!Created.IsSet())
     {

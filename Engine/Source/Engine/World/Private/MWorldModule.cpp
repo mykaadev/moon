@@ -20,12 +20,12 @@ class MWorldModule final : public MModule
 public: // Functions
     void Register(MRegistries& Registries) override
     {
-        FWorldAssetTypes::Register(Registries.Get<MAssetTypes>());
-        MComponentRegistry& Types = Registries.Add<MComponentRegistry>();
-        Registries.Add<MDebugCategories>().RegisterPhysics();
+        FWorldAssetTypes::Register(Registries.GetRegistry<MAssetTypes>());
+        MComponentRegistry& Types = Registries.AddRegistry<MComponentRegistry>();
+        Registries.AddRegistry<MDebugCategories>().RegisterPhysics();
         MFlipbooks::RegisterComponents(Types);
 #if !ENGINE_BUILD_SHIPPING
-        static_cast<void>(Registries.Get<MSettings>().Register<FWorldDebugSettings>({.Prefix = FString(FWorldDebugSettings::Prefix), .Section = "Debug"}));
+        static_cast<void>(Registries.GetRegistry<MSettings>().Register<FWorldDebugSettings>({.Prefix = FString(FWorldDebugSettings::Prefix), .Section = "Debug"}));
 #endif
         MDebugDraw::RegisterSubsystem(Types);
 

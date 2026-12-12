@@ -17,8 +17,8 @@ void MSoundPlayer::RegisterSubsystem(MComponentRegistry& Types)
 void MSoundPlayer::Initialize(MSession& Session)
 {
     // Without the audio or the assets, the player plays nothing
-    Assets = Session.Find<MAssetRegistry>();
-    Audio = Assets != nullptr ? Session.Find<MAudio>() : nullptr;
+    Assets = Session.FindSubsystem<MAssetRegistry>();
+    Audio = Assets != nullptr ? Session.FindSubsystem<MAudio>() : nullptr;
 }
 
 MSoundPlayer::~MSoundPlayer()
@@ -34,7 +34,7 @@ void MSoundPlayer::OnUpdate(MWorld& World, float)
     }
     if (const MEntity Camera = World.FindViewCamera(); Camera.IsValid())
     {
-        Audio->SetListener(FScenePlane::Of(World).ToPlane(Camera.Get<FTransformComponent>().World.Location));
+        Audio->SetListener(FScenePlane::Of(World).ToPlane(Camera.GetComponent<FTransformComponent>().World.Location));
     }
     Playing.RemoveAll([this](FSoundHandle Handle)
     {
@@ -49,7 +49,7 @@ FSoundHandle MSoundPlayer::Play(const FSoundCue& Cue, TOptional<FVector2> Positi
 
 FSoundHandle MSoundPlayer::Start(const FSoundCue& Cue, const FSoundParams& Params)
 {
-    const TSharedPtr<MSound> Found = bMuted || Audio == nullptr ? nullptr : Find(Cue.Sound);
+    const TSharedPtr<MSound> Found = bMuted || Audio == nullptr ? nullptr : FindSound(Cue.Sound);
     if (!Found.IsValid())
     {
         return {};
@@ -107,7 +107,7 @@ bool MSoundPlayer::IsPlaying(FSoundHandle Handle) const
     return Audio != nullptr && Audio->IsPlaying(Handle);
 }
 
-TSharedPtr<MSound> MSoundPlayer::Find(const TAssetRef<MSound>& Reference)
+TSharedPtr<MSound> MSoundPlayer::FindSound(const TAssetRef<MSound>& Reference)
 {
     if (!Reference.IsSet())
     {

@@ -11,10 +11,10 @@ class MEditorFrameworkModule final : public MModule
 public: // Functions
     void Register(MRegistries& Registries) override
     {
-        Registries.Add<MAssetEditors>();
-        Registries.Add<MComponentEditors>();
-        Registries.Add<MPropertyOptions>();
-        Registries.Add<MEditorTools>();
+        Registries.AddRegistry<MAssetEditors>();
+        Registries.AddRegistry<MComponentEditors>();
+        Registries.AddRegistry<MPropertyOptions>();
+        Registries.AddRegistry<MEditorTools>();
     }
 };
 

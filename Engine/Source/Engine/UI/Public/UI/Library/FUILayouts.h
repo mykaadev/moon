@@ -25,7 +25,7 @@ public: // Functions
     [[nodiscard]] static FString GetFilePath(FStringView Name, FStringView Directory);
 
     /** The layout Name: a preset, or else the file Name.toml in Directory. Directory may be empty */
-    [[nodiscard]] static TResult<FUILayout> Find(FStringView Name, FStringView Directory);
+    [[nodiscard]] static TResult<FUILayout> FindLayout(FStringView Name, FStringView Directory);
 
     /** Writes Layout to Layout.Name.toml in Directory, creating the directory when missing */
     [[nodiscard]] static TResult<void> Save(const FUILayout& Layout, FStringView Directory);

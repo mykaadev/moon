@@ -117,6 +117,6 @@ void SEditorStatusBar::DrawTaskList()
 void SEditorStatusBar::CancelTask(int32 Id)
 {
     MCommandArguments Arguments;
-    Arguments.Set("id", FString::Format("{}", Id));
+    Arguments.SetArgument("id", FString::Format("{}", Id));
     Editor.RunCommand("task.cancel", Arguments);
 }

@@ -30,7 +30,7 @@ public: // Functions
         // reverse; the bars and dialogs come first and draw in this order, the asset pictures next so they go after
         // every panel that shows them, the background tasks next so the builds' task leaves them before they go, and
         // the Window menu keeps the panels' order among equal MenuOrders
-        MEditorTools& Tools = Registries.Get<MEditorTools>();
+        MEditorTools& Tools = Registries.GetRegistry<MEditorTools>();
         RegisterTool<MMainWindowTool>(Tools);
         RegisterTool<SEditorStatusBar>(Tools);
         RegisterTool<SCommandPalette>(Tools);

@@ -110,7 +110,7 @@ void FUIDockTrees::BuildLeaf(FBuild& Build, const FUILayoutNode& Node, uint32 Do
     }
     for (const FString& Tab : Node.Tabs)
     {
-        const FUIPanel* const Panel = Build.Panels.Find(FName::FromRuntime(Tab));
+        const FUIPanel* const Panel = Build.Panels.FindPanel(FName::FromRuntime(Tab));
         if (Panel == nullptr)
         {
             Build.Tree.UnknownTabs.FindOrAdd(DockNode).AddUnique(Tab);
@@ -119,7 +119,7 @@ void FUIDockTrees::BuildLeaf(FBuild& Build, const FUILayoutNode& Node, uint32 Do
         ImGui::DockBuilderDockWindow(GetWindowName(Panel->Desc).GetCStr(), DockNode);
         Build.Docked.Add(Panel->Desc.Id);
     }
-    if (const FUIPanel* const Active = Node.Active.IsEmpty() ? nullptr : Build.Panels.Find(FName::FromRuntime(Node.Active)))
+    if (const FUIPanel* const Active = Node.Active.IsEmpty() ? nullptr : Build.Panels.FindPanel(FName::FromRuntime(Node.Active)))
     {
         Build.ActiveTabs.Add(Active->Desc.Id);
     }

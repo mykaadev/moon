@@ -48,7 +48,7 @@ The button only runs a command. The keyboard shortcut and the command palette ru
 
 ## MCommands::Run
 
-<!-- stop {"id": "run-command", "file": "Engine/Source/Engine/Core/Private/Commands/MCommands.cpp", "from": "TResult<FCommandResult> MCommands::Run(FStringView Id, const", "to": null, "mark": ["Find(Id)", "CanRun()", "History->Begin", "Function(Arguments)"], "checked": "62346c2532ef"} -->
+<!-- stop {"id": "run-command", "file": "Engine/Source/Engine/Core/Private/Commands/MCommands.cpp", "from": "TResult<FCommandResult> MCommands::Run(FStringView Id, const", "to": null, "mark": ["FindCommand(Id)", "CanRun()", "History->Begin", "Function(Arguments)"], "checked": "bc1323a5c662"} -->
 
 All editor commands run through this function. It checks the inputs, checks that the command can run now, and records an undo step if the command needs one.
 
@@ -72,7 +72,7 @@ The editor copies the scene into the play world, makes the game, and starts it.
 
 ## Copying the world
 
-<!-- stop {"id": "copy-world", "file": "Engine/Source/Programs/Editor/Private/MEditor.cpp", "from": "void MEditor::CopyIntoPlayWorld(", "to": null, "mark": ["ResetWorld()", "WriteObject", "ReadObjects"], "checked": "af6905a13614"} -->
+<!-- stop {"id": "copy-world", "file": "Engine/Source/Programs/Editor/Private/MEditor.cpp", "from": "void MEditor::CopyIntoPlayWorld(", "to": null, "mark": ["ResetWorld()", "WriteObject", "ReadObjects"], "checked": "ccd5d204a7b2"} -->
 
 The editor writes each entity as text and reads it into the play world, the same as a save and a load. The scene that you edit does not change.
 
@@ -96,7 +96,7 @@ The application steps the editor, and the editor steps the game. When you pause,
 
 ## Drawing the game in the viewport
 
-<!-- stop {"id": "render-game", "file": "Engine/Source/Programs/Editor/Private/ViewportPanel/UI/SViewportPanelRendering.cpp", "from": "void SViewportPanel::RenderGame(", "to": null, "mark": ["FGameDrawing::Draw"], "checked": "2cdb27697060"} -->
+<!-- stop {"id": "render-game", "file": "Engine/Source/Programs/Editor/Private/ViewportPanel/UI/SViewportPanelRendering.cpp", "from": "void SViewportPanel::RenderGame(", "to": null, "mark": ["FGameDrawing::Draw"], "checked": "02498b2b9ad7"} -->
 
 The viewport draws the game with the same function as the game program. What you see in the editor is thus what the player sees.
 
@@ -104,7 +104,7 @@ The viewport draws the game with the same function as the game program. What you
 
 ## MEditor::Stop
 
-<!-- stop {"id": "stop", "file": "Engine/Source/Programs/Editor/Private/MEditor.cpp", "from": "void MEditor::Stop()", "to": null, "mark": ["Game->OnShutdown", "ResetWorld();", "Game.Reset();"], "checked": "9386d72f31bf"} -->
+<!-- stop {"id": "stop", "file": "Engine/Source/Programs/Editor/Private/MEditor.cpp", "from": "void MEditor::Stop()", "to": null, "mark": ["Game->OnShutdown", "ResetWorld();", "Game.Reset();"], "checked": "dd2d6fc9fe15"} -->
 
 The editor shuts down the game, removes its world, and then deletes the game. The game goes last because behaviors in its world can still use it.
 

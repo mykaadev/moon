@@ -5,9 +5,9 @@
 #include "Application/Library/FApplicationSettings.h"
 #include "Assets/Data/FAssetSettings.h"
 #include "Assets/FAssetsAssetTypes.h"
-#include "Assets/MAssetTypes.h"
 #include "Assets/MAssetLoader.h"
 #include "Assets/MAssetRegistry.h"
+#include "Assets/MAssetTypes.h"
 #include "Audio/MAudio.h"
 #include "Benchmark/MBenchmark.h"
 #include "Capture/MFrameCapture.h"
@@ -51,7 +51,7 @@ TResult<TUniquePtr<MApplication>> MApplication::Create(const FApplicationDesc& D
     // From here on, an early return is safe: the destructor releases what exists
     TUniquePtr<MApplication> Application(new MApplication(Desc));
     Application->StartModules();
-    if (const float Rate = Application->Settings.Get<FTimeSettings>().FixedStepRate; Rate <= 0.0f)
+    if (const float Rate = Application->Settings.GetSettings<FTimeSettings>().FixedStepRate; Rate <= 0.0f)
     {
         return MakeError("p.FixedStepRate must be above 0, not {}.", Rate);
     }
@@ -91,7 +91,7 @@ TResult<void> MApplication::StartPlatform()
 
 TResult<void> MApplication::StartProject()
 {
-    TResult<TUniquePtr<MAssetRegistry>> NewRegistry = MAssetRegistry::Create(Desc.ContentDirectory, Registries.Get<MAssetTypes>());
+    TResult<TUniquePtr<MAssetRegistry>> NewRegistry = MAssetRegistry::Create(Desc.ContentDirectory, Registries.GetRegistry<MAssetTypes>());
     ENGINE_RETURN_IF_ERROR(NewRegistry);
     AssetRegistry = NewRegistry.StealValue();
     FLog::Info(LogApplication, "Found {} asset(s) in '{}'.", AssetRegistry->Num(), Desc.ContentDirectory);
@@ -101,13 +101,13 @@ TResult<void> MApplication::StartProject()
 
     // Files changed by other programs, such as an image editor, reload while the program runs
     AssetRegistry->WatchFiles();
-    AssetLoader = MakeUnique<MAssetLoader>(*AssetRegistry, Jobs.Get(), Settings.Get<FAssetSettings>());
+    AssetLoader = MakeUnique<MAssetLoader>(*AssetRegistry, Jobs.Get(), Settings.GetSettings<FAssetSettings>());
 
     // Automated runs keep their saves in memory, so they never change a player's progress
     SaveGames = MakeUnique<MSaveGames>(Desc.IsAutomated() ? FString() : Desc.SaveDirectory);
     StartSession();
     ResetWorld();
-    WorldRenderer = MakeUnique<MWorldRenderer>(Session.Get<MRenderAssets>(), Session.Get<MAssetLoader>(), *Renderer);
+    WorldRenderer = MakeUnique<MWorldRenderer>(Session.GetSubsystem<MRenderAssets>(), Session.GetSubsystem<MAssetLoader>(), *Renderer);
     if (Desc.GameSettings.IsValid())
     {
         if (const TResult<FString> Found = AssetRegistry->FindSourcePath(Desc.GameSettings, FAssetsAssetTypes::Data); Found.IsError())
@@ -125,12 +125,12 @@ void MApplication::StartModules()
     MModule::RegisterAll(Modules, Registries);
 
     // The log writes what log.Level asks from the start, and again after each change
-    FLog::SetMinimumLevel(Settings.Get<FLogSettings>().Level);
+    FLog::SetMinimumLevel(Settings.GetSettings<FLogSettings>().Level);
     Settings.AddOnStructChanged(this, [this](const FStructInfo& Struct)
     {
         if (&Struct == &FReflection::GetStruct<FLogSettings>())
         {
-            FLog::SetMinimumLevel(Settings.Get<FLogSettings>().Level);
+            FLog::SetMinimumLevel(Settings.GetSettings<FLogSettings>().Level);
         }
     });
 }
@@ -146,19 +146,19 @@ void MApplication::StartSession()
     Session.Seed(*Renderer);
     Session.Seed(*AssetLoader);
     Session.Seed(GetComponentTypes());
-    Session.Seed(Registries.Get<MDebugCategories>());
+    Session.Seed(Registries.GetRegistry<MDebugCategories>());
 
     // Only the developer tools find the panels, so a program without them, such as the Launcher, adds none
     if (Desc.DeveloperTools != EDeveloperTools::None)
     {
-        Session.Seed(Registries.Get<MUIPanelRegistry>());
+        Session.Seed(Registries.GetRegistry<MUIPanelRegistry>());
     }
     Session.Start(GetComponentTypes());
 }
 
 TResult<void> MApplication::StartUI()
 {
-    TResult<TUniquePtr<MUIContext>> NewUIContext = MUIContext::Create(Settings, Registries.Get<MUIPanelRegistry>(), *Window);
+    TResult<TUniquePtr<MUIContext>> NewUIContext = MUIContext::Create(Settings, Registries.GetRegistry<MUIPanelRegistry>(), *Window);
     ENGINE_RETURN_IF_ERROR(NewUIContext);
     UIContext = NewUIContext.StealValue();
 
@@ -172,7 +172,7 @@ TResult<void> MApplication::StartUI()
             ToolKeys.Add(Key.GetValue());
         }
     }
-    Session.Get<MInput>().ListenTo(*Window, MoveTemp(ToolKeys));
+    Session.GetSubsystem<MInput>().ListenTo(*Window, MoveTemp(ToolKeys));
 
     FApplicationSettings::LoadLayouts(Desc, *UIContext);
 #if !ENGINE_BUILD_SHIPPING
@@ -209,7 +209,7 @@ MApplication::~MApplication()
 void MApplication::ResetWorld()
 {
     // The sounds of the old world end with it
-    Session.Get<MAudio>().StopAll();
+    Session.GetSubsystem<MAudio>().StopAll();
     GameWorld = MWorld::Create(&GetComponentTypes(), EWorldType::Game, &Session);
     SetWorldRunning(bWorldRunning);
     bWorldStepPending = false;
@@ -246,13 +246,13 @@ TResult<int32> MApplication::LoadScene(FAssetId Scene)
     AssetLoader->ReleaseUnused();
     const TResult<FString> SceneFile = AssetRegistry->FindSourcePath(Scene, FWorldAssetTypes::Scene);
     ENGINE_RETURN_IF_ERROR(SceneFile);
-    const TResult<int32> Loaded = FScene::Load(*GameWorld, GetComponentTypes(), *SceneFile, &Session.Get<MPrefabLibrary>());
+    const TResult<int32> Loaded = FScene::Load(*GameWorld, GetComponentTypes(), *SceneFile, &Session.GetSubsystem<MPrefabLibrary>());
     if (Loaded.IsOk())
     {
         // The scene's background shows where nothing is drawn
         if (const MEntity SceneSettings = FScene::FindSettings(*GameWorld); SceneSettings.IsValid())
         {
-            Renderer->SetClearColor(SceneSettings.Get<FSceneSettingsComponent>().Background);
+            Renderer->SetClearColor(SceneSettings.GetComponent<FSceneSettingsComponent>().Background);
         }
         FLog::Info(LogApplication, "Loaded the scene {} ({} entities).", FPath::GetBaseFileName(*SceneFile), *Loaded);
     }
@@ -261,7 +261,7 @@ TResult<int32> MApplication::LoadScene(FAssetId Scene)
 
 TResult<const FStructInfo*> MApplication::FindGameSettingsStruct(FAssetId File) const
 {
-    return FApplicationSettings::FindGameSettingsStruct(*AssetRegistry, Registries.Get<MComponentRegistry>(), File);
+    return FApplicationSettings::FindGameSettingsStruct(*AssetRegistry, Registries.GetRegistry<MComponentRegistry>(), File);
 }
 
 TResult<void> MApplication::ReadGameSettings(FAssetId File, const FStructInfo& Struct, void* OutValues) const
@@ -276,7 +276,7 @@ TResult<void> MApplication::WriteGameSettings(FAssetId File, const FStructInfo& 
 
 TResult<void> MApplication::AddInputActions(FAssetId Id)
 {
-    return Session.Get<MInput>().AddActions(*AssetRegistry, Id);
+    return Session.GetSubsystem<MInput>().AddActions(*AssetRegistry, Id);
 }
 
 void MApplication::SavePicture(FStringView Path, FStringView PanelId, TFunction<void(TResult<void>)> OnSaved)

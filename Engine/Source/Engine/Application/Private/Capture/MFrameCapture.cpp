@@ -86,7 +86,7 @@ TResult<FImage> MFrameCapture::ReadFrame()
     {
         return FrameRead.GetValue();
     }
-    TResult<FImage> Captured = Application.Get<MRenderer>().CaptureFrame();
+    TResult<FImage> Captured = Application.GetSubsystem<MRenderer>().CaptureFrame();
     ENGINE_RETURN_IF_ERROR(Captured);
     FrameRead = Captured.StealValue();
     return FrameRead.GetValue();
@@ -119,7 +119,7 @@ void MFrameCapture::ReadProbes()
 {
     if (Probes.IsValid())
     {
-        Probes->Read(Application.Get<MRenderer>());
+        Probes->Read(Application.GetSubsystem<MRenderer>());
     }
 }
 

@@ -42,7 +42,7 @@ class MCoin final : public MBehavior
 public: // Functions
     void OnSetup() override
     {
-        GetEntity().FindOrAdd<FBody2DEvents>().OnTouchBegin.Add(this, &MCoin::OnTouchBegin);
+        GetEntity().FindOrAddComponent<FBody2DEvents>().OnTouchBegin.Add(this, &MCoin::OnTouchBegin);
     }
 
     void OnTouchBegin(const FTouch2D& Touch)

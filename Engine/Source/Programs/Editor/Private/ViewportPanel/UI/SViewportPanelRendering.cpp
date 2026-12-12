@@ -80,7 +80,7 @@ void SViewportPanel::RenderGame(MRenderer& Renderer, MGame& Game, FVector2 Pictu
     Options.ProbePixel = Data.ProbePixel;
     UseMeshRules(false);
     const FRenderFrame Frame = FGameDrawing::Draw(Game, World, Editor.GetDebugDraw(),
-        Editor.GetApplication().GetRegistries().Get<MRenderViews>(), Renderer, *WorldRenderer, Options, Frozen);
+        Editor.GetApplication().GetRegistries().GetRegistry<MRenderViews>(), Renderer, *WorldRenderer, Options, Frozen);
     FViewport::NoteGameFrame(Data, Frame, PictureSize);
     DrawPlaySelection(Renderer);
 }
@@ -89,7 +89,7 @@ void SViewportPanel::RenderEditView(MRenderer& Renderer, TOptional<FFrozenCullin
 {
     // The edit world as the view sees it: a scene with its meshes, its debug drawing and the overlay, then the sprites over it
     Editor.GetShownWorld().RefreshTransforms();
-    const FRenderViewDesc& Mode = Editor.GetApplication().GetRegistries().Get<MRenderViews>().FindMode(FViewportMenus::GetMode(Editor));
+    const FRenderViewDesc& Mode = Editor.GetApplication().GetRegistries().GetRegistry<MRenderViews>().FindMode(FViewportMenus::GetMode(Editor));
     Renderer.Clear(FRenderViews::GetBackground(Mode.Output, FViewportDrawing::GetBackground(Editor, SUI::GetStyle().Colors.Base)));
     Renderer.SetCamera(FCameraView());
     RenderScene(Renderer, Mode, Frozen);

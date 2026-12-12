@@ -44,7 +44,7 @@ FString FProjectSettingsSteps::GetLayerLabel(MEditor& Editor, ESettingLayer Laye
         return FString("Project");
     case ESettingLayer::Platform:
     {
-        const FString& File = Editor.GetApplication().Get<MSettings>().GetFile(ESettingLayer::Platform);
+        const FString& File = Editor.GetApplication().GetSubsystem<MSettings>().GetFile(ESettingLayer::Platform);
         return File.IsEmpty() ? FString("Platform") : FPath::GetBaseFileName(File);
     }
     case ESettingLayer::User:
@@ -78,7 +78,7 @@ EUITone FProjectSettingsSteps::GetLayerTone(ESettingLayer Layer)
 
 ESettingLayer FProjectSettingsSteps::GetTarget(const FProjectSettingsData& Data, MEditor& Editor, FStringView Name)
 {
-    const TOptional<FSettingInfo> Info = Editor.GetApplication().Get<MSettings>().FindSetting(Name);
+    const TOptional<FSettingInfo> Info = Editor.GetApplication().GetSubsystem<MSettings>().FindSetting(Name);
     return Info.IsSet() && Info->bPreference ? ESettingLayer::User : Data.Target;
 }
 
@@ -104,8 +104,8 @@ FString FProjectSettingsSteps::GetDraft(FProjectSettingsData& Data, FStringView 
 void FProjectSettingsSteps::DescribeAsset(MEditor& Editor, FAssetId Id, FName Type, FString& OutLabel,
     TArray<FAssetChoiceView>& OutChoices)
 {
-    const MAssetRegistry& Registry = Editor.GetApplication().Get<MAssetRegistry>();
-    const FAssetEntry* const Entry = Id.IsValid() ? Registry.Find(Id) : nullptr;
+    const MAssetRegistry& Registry = Editor.GetApplication().GetSubsystem<MAssetRegistry>();
+    const FAssetEntry* const Entry = Id.IsValid() ? Registry.FindAsset(Id) : nullptr;
     if (!Id.IsValid())
     {
         OutLabel = FString("None");
@@ -180,7 +180,7 @@ void FProjectSettingsSteps::AddLayers(FSettingRowView& Row, MEditor& Editor, con
         }
         const ESettingLayer Type = static_cast<ESettingLayer>(Layer);
         const bool bInUse = Type == Info.Source;
-        const FString& File = Editor.GetApplication().Get<MSettings>().GetFile(Type);
+        const FString& File = Editor.GetApplication().GetSubsystem<MSettings>().GetFile(Type);
         FString Note("in use");
         if (!bInUse)
         {

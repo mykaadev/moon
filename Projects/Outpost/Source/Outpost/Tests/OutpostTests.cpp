@@ -1,7 +1,7 @@
 #include "Assets/FAssetsAssetTypes.h"
-#include "Assets/MAssetTypes.h"
 #include "Assets/MAssetLoader.h"
 #include "Assets/MAssetRegistry.h"
+#include "Assets/MAssetTypes.h"
 #include "Components/Data/Components.h"
 #include "Components/MComponentRegistry.h"
 #include "ContentChecks/Library/FPhysics3DContentCheck.h"
@@ -45,7 +45,7 @@ public: // Functions
         MTerrain::RegisterComponents(Types);
         MScatter::RegisterComponents(Types);
         FOutpostTypes::Register(Types);
-        TResult<TUniquePtr<MAssetRegistry>> Created = MAssetRegistry::Create(ContentDirectory(), FTestRegistries::GetLinked().Get<MAssetTypes>());
+        TResult<TUniquePtr<MAssetRegistry>> Created = MAssetRegistry::Create(ContentDirectory(), FTestRegistries::GetLinked().GetRegistry<MAssetTypes>());
         REQUIRE(Created.IsOk());
         Assets = Created.StealValue();
         Loader = MakeUnique<MAssetLoader>(*Assets, nullptr);
@@ -81,11 +81,11 @@ public: // Functions
     void AddFlatGround()
     {
         MEntity WorldSettings = World->CreateEntity("World Settings");
-        WorldSettings.Add<FSceneSettingsComponent>();
-        WorldSettings.Add<FPhysics3DSettings>({.Gravity = {0.0f, 0.0f, -162.0f}});
+        WorldSettings.AddComponent<FSceneSettingsComponent>();
+        WorldSettings.AddComponent<FPhysics3DSettings>({.Gravity = {0.0f, 0.0f, -162.0f}});
         MEntity Ground = World->CreateEntity("Ground");
-        Ground.Add<FTransformComponent>().Local.Location = {0.0f, 0.0f, -50.0f};
-        Ground.Add<FCollider3DComponent>({.Shape = ECollider3DShape::Box, .Size = {40000.0f, 40000.0f, 100.0f}, .Friction = 0.9f});
+        Ground.AddComponent<FTransformComponent>().Local.Location = {0.0f, 0.0f, -50.0f};
+        Ground.AddComponent<FCollider3DComponent>({.Shape = ECollider3DShape::Box, .Size = {40000.0f, 40000.0f, 100.0f}, .Friction = 0.9f});
     }
 
     /** Loads the Outpost scene, as the level designer made it, into the world */
@@ -130,7 +130,7 @@ public: // Functions
     {
         TResult<MEntity> Placed = Prefabs->Instantiate(*World, Settings.Crate);
         REQUIRE(Placed.IsOk());
-        Placed.GetValue().FindOrAdd<FTransformComponent>().Local.Location = Location;
+        Placed.GetValue().FindOrAddComponent<FTransformComponent>().Local.Location = Location;
         return Placed.GetValue();
     }
 
@@ -160,7 +160,7 @@ public: // Functions
     {
         for (const MEntity Child : Entity.GetChildren())
         {
-            const FCollider3DComponent* Collider = Child.Find<FCollider3DComponent>();
+            const FCollider3DComponent* Collider = Child.FindComponent<FCollider3DComponent>();
             if ((Collider != nullptr && !Collider->bSensor) || HasColliderUnder(Child))
             {
                 return true;
@@ -174,7 +174,7 @@ public: // Functions
     {
         const MEntity Parent = Entity.GetParent();
         const FTransform Frame = Parent.IsValid() ? Parent.ComputeWorldTransform() : FTransform{};
-        FTransformComponent& Transform = Entity.Edit<FTransformComponent>();
+        FTransformComponent& Transform = Entity.EditComponent<FTransformComponent>();
         Transform.Local.Location = Frame.Rotation.Inverse().RotateVector(Location - Frame.Location);
         Transform.bTeleport = true;
     }
@@ -261,7 +261,7 @@ TEST_CASE("Crates pushed into the hangar bay count as delivered, once; crates al
     const MEntity Outside = Test.PlaceCrate({3000.0f, 0.0f, 20.0f});
     Test.Step(1.0f);
     CHECK(Test.Delivery->GetBays().Num() == 1);
-    CHECK_FALSE(Stock.Has<FCargoComponent>());
+    CHECK_FALSE(Stock.HasComponent<FCargoComponent>());
     CHECK(Test.Delivery->GetStockCount() == 1);
     CHECK(Test.Delivery->GetCargoCount() == 1);
     CHECK(Test.Delivery->GetDeliveredCount() == 0);
@@ -271,8 +271,8 @@ TEST_CASE("Crates pushed into the hangar bay count as delivered, once; crates al
     Test.Step(2.0f);
     CHECK(Test.Delivery->GetCargoCount() == 2);
     CHECK(Test.Delivery->GetDeliveredCount() == 1);
-    CHECK(Inside.Get<FCargoComponent>().bDelivered);
-    CHECK_FALSE(Outside.Get<FCargoComponent>().bDelivered);
+    CHECK(Inside.GetComponent<FCargoComponent>().bDelivered);
+    CHECK_FALSE(Outside.GetComponent<FCargoComponent>().bDelivered);
     CHECK_FALSE(Test.Delivery->IsComplete());
     CHECK_FALSE(Test.Delivery->Deliver(Inside));
     Test.Step(2.0f);
@@ -301,11 +301,11 @@ TEST_CASE("Every structure of the Outpost scene collides, with one set of collid
     const auto CheckStructure = [&Structures](MEntity Entity, const FStaticMeshComponent& Mesh)
     {
         // A moving part of a mesh is drawn on its own; the entity of the mesh's body collides
-        if (Entity.GetName() == "Earth" || Entity.Has<FGeneratedComponent>() || !Mesh.Part.IsEmpty())
+        if (Entity.GetName() == "Earth" || Entity.HasComponent<FGeneratedComponent>() || !Mesh.Part.IsEmpty())
         {
             return;
         }
-        const bool bOwn = Entity.Has<FCollider3DComponent>();
+        const bool bOwn = Entity.HasComponent<FCollider3DComponent>();
         const bool bUnder = FOutpostTest::HasColliderUnder(Entity);
         INFO(Entity.GetName());
         CHECK((bOwn || bUnder));
@@ -316,7 +316,7 @@ TEST_CASE("Every structure of the Outpost scene collides, with one set of collid
     CHECK(Structures >= 30);
 
     // Every collider gets its shapes, the terrain's height field too, so no mesh or height map failed, and every structure has some
-    const MPhysics3D* Physics = Test.World->Find<MPhysics3D>();
+    const MPhysics3D* Physics = Test.World->FindSubsystem<MPhysics3D>();
     REQUIRE(Physics != nullptr);
     int32 Fields = 0;
     const auto CheckCollider = [Physics, &Fields](MEntity Entity, const FCollider3DComponent& Collider)
@@ -329,7 +329,7 @@ TEST_CASE("Every structure of the Outpost scene collides, with one set of collid
     CHECK(Fields == 1);
     const auto CheckShapes = [Physics](MEntity Entity, const FStaticMeshComponent& Mesh)
     {
-        if (Entity.GetName() != "Earth" && !Entity.Has<FGeneratedComponent>() && Mesh.Part.IsEmpty())
+        if (Entity.GetName() != "Earth" && !Entity.HasComponent<FGeneratedComponent>() && Mesh.Part.IsEmpty())
         {
             INFO(Entity.GetName());
             CHECK(FOutpostTest::CountShapesUnder(*Physics, Entity) > 0);
@@ -344,11 +344,11 @@ TEST_CASE("Every structure of the Outpost scene collides, with one set of collid
         for (const FScatterMesh& Type : Component.Meshes)
         {
             INFO(Type.Mesh.ToString().GetCStr());
-            CHECK(Test.Assets->Find(Type.Mesh) != nullptr);
+            CHECK(Test.Assets->FindAsset(Type.Mesh) != nullptr);
         }
         for (const MEntity Child : Scatter.GetChildren())
         {
-            Rocks += Child.Has<FGeneratedComponent>() ? 1 : 0;
+            Rocks += Child.HasComponent<FGeneratedComponent>() ? 1 : 0;
         }
     };
     Test.World->Each<FScatterComponent>(CountRocks);
@@ -362,7 +362,7 @@ TEST_CASE("Every mesh and height map of the Outpost content works in the physics
     MPhysics3D::RegisterComponents(Types);
     FOutpostTypes::Register(Types);
     MJobSystem Jobs(3);
-    const TResult<int32> Checked = FPhysics3DContentCheck::CheckFolder(FOutpostTest::ContentDirectory(), FTestRegistries::GetLinked().Get<MAssetTypes>(), Types, &Jobs);
+    const TResult<int32> Checked = FPhysics3DContentCheck::CheckFolder(FOutpostTest::ContentDirectory(), FTestRegistries::GetLinked().GetRegistry<MAssetTypes>(), Types, &Jobs);
     INFO(doctest::String(Checked.IsOk() ? "" : Checked.GetError().Message.GetCStr()));
     REQUIRE(Checked.IsOk());
 
@@ -437,19 +437,19 @@ TEST_CASE("Every part the Outpost scene draws is a part of its mesh, and the com
     CHECK(Parts >= 2);
 
     // The mount turns about up and the dish tilts, both from where the scene put them
-    const MEntity Mount = Test.World->Find("Mount");
-    const MEntity Dish = Test.World->Find("Dish");
+    const MEntity Mount = Test.World->FindEntity("Mount");
+    const MEntity Dish = Test.World->FindEntity("Dish");
     REQUIRE(Mount.IsValid());
     REQUIRE(Dish.IsValid());
-    const FQuat MountRest = Mount.Get<FTransformComponent>().Local.Rotation;
-    const FQuat DishRest = Dish.Get<FTransformComponent>().Local.Rotation;
+    const FQuat MountRest = Mount.GetComponent<FTransformComponent>().Local.Rotation;
+    const FQuat DishRest = Dish.GetComponent<FTransformComponent>().Local.Rotation;
     for (int32 Frame = 0; Frame < 60; ++Frame)
     {
         Test.World->Update(1.0f / 30.0f);
     }
-    CHECK_FALSE(Mount.Get<FTransformComponent>().Local.Rotation.Equals(MountRest));
-    CHECK_FALSE(Dish.Get<FTransformComponent>().Local.Rotation.Equals(DishRest));
-    CHECK(Mount.Get<FTransformComponent>().Local.Location.Equals({0.0f, 0.0f, 460.0f}));
+    CHECK_FALSE(Mount.GetComponent<FTransformComponent>().Local.Rotation.Equals(MountRest));
+    CHECK_FALSE(Dish.GetComponent<FTransformComponent>().Local.Rotation.Equals(DishRest));
+    CHECK(Mount.GetComponent<FTransformComponent>().Local.Location.Equals({0.0f, 0.0f, 460.0f}));
 }
 
 TEST_CASE("The habitat's hatch hangs on its art's hinge, swings out for the rover in the airlock's sensor, not for a "
@@ -457,8 +457,8 @@ TEST_CASE("The habitat's hatch hangs on its art's hinge, swings out for the rove
 {
     FOutpostTest Test;
     Test.LoadOutpostScene();
-    const MEntity Airlock = Test.World->Find("Airlock");
-    const MEntity Hatch = Test.World->Find("Hatch");
+    const MEntity Airlock = Test.World->FindEntity("Airlock");
+    const MEntity Hatch = Test.World->FindEntity("Hatch");
     REQUIRE(Airlock.IsValid());
     REQUIRE(Hatch.IsValid());
     const auto Run = [&Test](float Seconds)
@@ -471,25 +471,25 @@ TEST_CASE("The habitat's hatch hangs on its art's hinge, swings out for the rove
     };
 
     // The scene places the hatch where the habitat's art puts its PART_Hatch node, so the hatch turns about the hinge
-    const FStaticMeshComponent& Mesh = Hatch.Get<FStaticMeshComponent>();
+    const FStaticMeshComponent& Mesh = Hatch.GetComponent<FStaticMeshComponent>();
     const TResult<TSharedPtr<const FMeshData>> Data = Test.Loader->LoadMeshData(Mesh.Mesh);
     REQUIRE(Data.IsOk());
     const int32 Part = FMeshes::FindPart(**Data, Mesh.Part);
     REQUIRE(Part != -1);
     const FTransform Hinge = FMeshes::GetNodeTransform(**Data, (*Data)->Parts[Part].Node);
-    CHECK(Hatch.Get<FTransformComponent>().Local.Location.Equals(Hinge.Location, 0.5f));
+    CHECK(Hatch.GetComponent<FTransformComponent>().Local.Location.Equals(Hinge.Location, 0.5f));
 
     // A crate in the sensor keeps it shut
-    const FQuat Shut = Hatch.Get<FTransformComponent>().Local.Rotation;
+    const FQuat Shut = Hatch.GetComponent<FTransformComponent>().Local.Rotation;
     const FVector Sensor = Airlock.ComputeWorldTransform().Location;
     Test.PlaceCrate(Sensor + FVector{0.0f, 0.0f, 50.0f});
     Run(2.0f);
-    CHECK(Hatch.Get<FTransformComponent>().Local.Rotation.Equals(Shut));
+    CHECK(Hatch.GetComponent<FTransformComponent>().Local.Rotation.Equals(Shut));
 
     // The rover opens it the whole way, its free edge swinging out of the habitat, along the habitat's +X
     const MEntity Rover = Test.PlaceRover(Sensor);
     Run(3.0f);
-    const FQuat Open = Hatch.Get<FTransformComponent>().Local.Rotation;
+    const FQuat Open = Hatch.GetComponent<FTransformComponent>().Local.Rotation;
     CHECK(Open.Equals(Shut * FQuat::FromAxisAngle(FVector::Up(), FMath::DegreesToRadians(100.0f)), 1.0e-3f));
     const FVector Middle = ((*Data)->Parts[Part].BoundsMin + (*Data)->Parts[Part].BoundsMax) * 0.5f;
     CHECK(Open.RotateVector(Middle).X > Shut.RotateVector(Middle).X + 10.0f);
@@ -497,14 +497,14 @@ TEST_CASE("The habitat's hatch hangs on its art's hinge, swings out for the rove
     // Driven away, it shuts, though the crate is still inside
     FOutpostTest::Teleport(Rover, Sensor + FVector{0.0f, 0.0f, 5000.0f});
     Run(3.0f);
-    CHECK(Hatch.Get<FTransformComponent>().Local.Rotation.Equals(Shut));
+    CHECK(Hatch.GetComponent<FTransformComponent>().Local.Rotation.Equals(Shut));
 }
 
 TEST_CASE("The rover starts at the Outpost scene's player start, facing the way it faces")
 {
     FOutpostTest Test;
     Test.LoadOutpostScene();
-    REQUIRE(Test.World->Find(Test.Settings.PlayerStartName).IsValid());
+    REQUIRE(Test.World->FindEntity(Test.Settings.PlayerStartName).IsValid());
     const FTransform Start = FOutpostSetup::FindStart(*Test.World, Test.Settings);
     CHECK(Start.Location.Equals({-400.0f, 400.0f, 50.0f}));
     CHECK(Start.Rotation.ToRotator().Yaw == doctest::Approx(28.0f).epsilon(0.001));
@@ -534,7 +534,7 @@ TEST_CASE("The Outpost scene's crates are cargo, and its hangar bay takes them")
     FOutpostTest::Teleport(Cargo[0], {Bay.X, Bay.Y, 120.0f});
     Test.Step(2.0f);
     CHECK(Test.Delivery->GetDeliveredCount() == 1);
-    CHECK(Cargo[0].Get<FCargoComponent>().bDelivered);
+    CHECK(Cargo[0].GetComponent<FCargoComponent>().bDelivered);
 }
 
 TEST_CASE("The autopilot drives its whole route round the Outpost scene")
@@ -575,7 +575,7 @@ TEST_CASE("Reset puts an overturned rover back on its wheels")
     REQUIRE(Controller != nullptr);
 
     // Rolled onto its roof, as after a crash
-    FTransformComponent& Transform = Rover.Edit<FTransformComponent>();
+    FTransformComponent& Transform = Rover.EditComponent<FTransformComponent>();
     Transform.Local.Rotation = FRotator{.Pitch = 0.0f, .Yaw = 30.0f, .Roll = 180.0f}.ToQuat();
     Transform.Local.Location.Z += 300.0f;
     Transform.bTeleport = true;

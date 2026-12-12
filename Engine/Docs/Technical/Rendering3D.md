@@ -16,8 +16,8 @@ In C++, add a Static Mesh component to an entity. `RockMesh` is the asset id of 
 
 ```cpp
 MEntity Rock = GetWorld().CreateEntity("Rock");
-Rock.Add<FTransformComponent>().Local.Location = {500.0f, 0.0f, 0.0f};
-Rock.Add<FStaticMeshComponent>({.Mesh = RockMesh});
+Rock.AddComponent<FTransformComponent>().Local.Location = {500.0f, 0.0f, 0.0f};
+Rock.AddComponent<FStaticMeshComponent>({.Mesh = RockMesh});
 ```
 
 The X axis points forward, Y points right, and Z points up. One unit is one centimeter.

@@ -12,7 +12,7 @@
 //     class MAudioModule final : public MModule
 //     {
 //     public: // Functions
-//         void Register(MRegistries& Registries) override { Registries.Get<MCommands>().Register({...}); }
+//         void Register(MRegistries& Registries) override { Registries.GetRegistry<MCommands>().Register({...}); }
 //     };
 //
 //     IMPLEMENT_MODULE(MAudioModule)

@@ -31,14 +31,14 @@ You can now select the prefab in the editor.
 
 ### 2. Make an instance
 
-`MPrefabLibrary` makes the instances. It is a session subsystem, and it forgets its prefabs before a frame draws when their files changed. Your game gets it from the application, with `Application.Get<MPrefabLibrary>()`.
+`MPrefabLibrary` makes the instances. It is a session subsystem, and it forgets its prefabs before a frame draws when their files changed. Your game gets it from the application, with `Application.GetSubsystem<MPrefabLibrary>()`.
 
 ```cpp
 #include "Prefabs/MPrefabLibrary.h"
 
 const TResult<MEntity> Rock = Prefabs.Instantiate(World, RockPrefab);
 ENGINE_RETURN_IF_ERROR(Rock);
-Rock->Edit<FTransformComponent>().Local.Location = {500.0f, 0.0f, 100.0f};
+Rock->EditComponent<FTransformComponent>().Local.Location = {500.0f, 0.0f, 100.0f};
 ```
 
 `Instantiate` returns the root of the instance, or an error, for example when the property is empty. Its behaviors start at the next step.
@@ -69,10 +69,10 @@ private: // Variables
 ```cpp
 // In OnStart of the game
 MWorld& World = Application.GetWorld();
-World.AddSubsystem<MSpawner>(ETickGroup::PrePhysics, World, Application.Get<MPrefabLibrary>());
+World.AddSubsystem<MSpawner>(ETickGroup::PrePhysics, World, Application.GetSubsystem<MPrefabLibrary>());
 
 // In a behavior
-const TResult<MEntity> Rock = GetWorld().Find<MSpawner>()->Spawn(RockPrefab);
+const TResult<MEntity> Rock = GetWorld().FindSubsystem<MSpawner>()->Spawn(RockPrefab);
 ```
 
 [World](World.md) explains subsystems.
@@ -88,7 +88,7 @@ Application.ResetWorld();
 const TResult<int32> Loaded = Application.LoadScene(NextScene);
 ```
 
-`NextScene` is an `FAssetId`. To find it by name, call `Application.Get<MAssetRegistry>().Resolve("Arena", FWorldAssetTypes::Scene)` and use the `Id` of the result.
+`NextScene` is an `FAssetId`. To find it by name, call `Application.GetSubsystem<MAssetRegistry>().Resolve("Arena", FWorldAssetTypes::Scene)` and use the `Id` of the result.
 
 **Caution:** do this only in `OnFixedUpdate` or `OnUpdate` of your game class. `ResetWorld` destroys all entities and the subsystems of the world, so a behavior must not call it. After the call, all the entity handles that you kept are invalid, and the game must add its subsystems again.
 

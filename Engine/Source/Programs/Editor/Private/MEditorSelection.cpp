@@ -20,14 +20,14 @@ MEntity MEditor::AddEntity(const FVector& Location)
     if (!IsPlaying())
     {
         const TOptional<FCommandResult> Result = RunCommand("entity.create",
-            MCommandArguments().Set("location", FString::Format("[{}, {}, {}]", Location.X, Location.Y, Location.Z)));
+            MCommandArguments().SetArgument("location", FString::Format("[{}, {}, {}]", Location.X, Location.Y, Location.Z)));
         return Result.IsSet() ? FWorldCommands::GetResultEntity(GetTransactions().GetWorld(), *Result) : MEntity();
     }
 
     // The play world keeps no history
     MWorld& World = GetShownWorld();
     const MEntity Entity = World.CreateEntity(FWorldCommands::MakeUniqueName(World, "Entity"));
-    Entity.Add<FTransformComponent>({.Local = {Location, FQuat::Identity(), FVector::One()}});
+    Entity.AddComponent<FTransformComponent>({.Local = {Location, FQuat::Identity(), FVector::One()}});
     Select(Entity);
     return Entity;
 }
@@ -64,7 +64,7 @@ TArray<MEntity> MEditor::GetSelectedEntities() const
 
 MEntity MEditor::GetSelectable(MEntity Entity)
 {
-    while (Entity.IsValid() && Entity.Has<FGeneratedComponent>())
+    while (Entity.IsValid() && Entity.HasComponent<FGeneratedComponent>())
     {
         Entity = Entity.GetParent();
     }

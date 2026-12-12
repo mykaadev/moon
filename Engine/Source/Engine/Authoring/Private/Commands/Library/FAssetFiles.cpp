@@ -101,7 +101,7 @@ TArray<FString> FAssetFiles::ReadTexts(const FAssetEntry& Entry, const FAssetCom
             Texts = Read.StealValue();
         }
     }
-    else if (const FAssetTypeDesc* const Type = Context.Assets->GetAssetTypes().Find(Entry.Type); Type != nullptr && Type->bTextReferences)
+    else if (const FAssetTypeDesc* const Type = Context.Assets->GetAssetTypes().FindDesc(Entry.Type); Type != nullptr && Type->bTextReferences)
     {
         if (TResult<FString> Text = FFileSystem::ReadTextFile(Entry.SourcePath); Text.IsOk())
         {
@@ -158,7 +158,7 @@ TResult<TArray<FString>> FAssetFiles::GetModelsToCook(
         return MakeError("There is no project, so there is nothing to cook.");
     }
     TArray<FString> Models;
-    if (const FString* const Asset = Arguments.Find("asset"); Asset != nullptr && !Asset->IsEmpty())
+    if (const FString* const Asset = Arguments.FindArgument("asset"); Asset != nullptr && !Asset->IsEmpty())
     {
         const TResult<FAssetEntry> Entry = Context.Assets->Resolve(*Asset);
         ENGINE_RETURN_IF_ERROR(Entry);
@@ -185,7 +185,7 @@ TResult<FCommandResult> FAssetFiles::Import(const MCommandArguments& Arguments, 
     {
         return MakeError("The project has no content folder.");
     }
-    const FString& File = *Arguments.Find("file");
+    const FString& File = *Arguments.FindArgument("file");
     if (!FFileSystem::IsFile(File))
     {
         return MakeError("There is no file at '{}'.", File);
@@ -216,9 +216,9 @@ TResult<FCommandResult> FAssetFiles::Create(const MCommandArguments& Arguments, 
     {
         return MakeError("The project has no content folder.");
     }
-    const FString& Name = *Arguments.Find("name");
+    const FString& Name = *Arguments.FindArgument("name");
     ENGINE_RETURN_IF_ERROR(FAssetCommands::CheckName(Name, "a file"));
-    const FString* const Text = Arguments.Find("text");
+    const FString* const Text = Arguments.FindArgument("text");
     const FStringView Contents = Text != nullptr ? Text->View() : FStringView();
     if (const TResult<FTomlNode> Parsed = FTomlNode::Parse(Contents, Name); Parsed.IsError())
     {
@@ -245,7 +245,7 @@ TResult<FCommandResult> FAssetFiles::Rename(const MCommandArguments& Arguments, 
 {
     const TResult<FAssetEntry> Entry = GetAsset(Arguments, Context, true);
     ENGINE_RETURN_IF_ERROR(Entry);
-    const FString& Name = *Arguments.Find("name");
+    const FString& Name = *Arguments.FindArgument("name");
     ENGINE_RETURN_IF_ERROR(FAssetCommands::CheckName(Name, "a file"));
 
     // A scene's folder takes the new name too
@@ -321,7 +321,7 @@ TResult<FCommandResult> FAssetFiles::Move(const MCommandArguments& Arguments, co
     }
     ENGINE_RETURN_IF_ERROR(MoveFiles(*Entry, NewSource, Context));
     NotifyChanged(Context);
-    const FString* const Given = Arguments.Find("folder");
+    const FString* const Given = Arguments.FindArgument("folder");
     const FString Folder = Given != nullptr ? FPath::Normalize(*Given) : FString();
     return FCommandResult{.Message = FString::Format("Moved {} to {}.", MAssetRegistry::GetDisplayName(*Entry),
                               Folder.IsEmpty() ? FString("Content") : Folder)};
@@ -335,7 +335,7 @@ TResult<FCommandResult> FAssetFiles::Delete(const MCommandArguments& Arguments, 
     // Something that still points at the asset would break, so it takes --force
     const TArray<FAssetReference> References = FAssetCommands::FindReferences(Entry->Id, Context);
     const FStringView ReferenceNoun = References.Num() == 1 ? "reference" : "references";
-    const FString* const Force = Arguments.Find("force");
+    const FString* const Force = Arguments.FindArgument("force");
     if (!References.IsEmpty() && (Force == nullptr || *Force != "true"))
     {
         TArray<FString> Places;
@@ -369,7 +369,7 @@ TResult<FCommandResult> FAssetFiles::Delete(const MCommandArguments& Arguments, 
 
 TResult<FString> FAssetFiles::GetFolder(const MCommandArguments& Arguments, const FAssetCommandContext& Context)
 {
-    const FString* const Given = Arguments.Find("folder");
+    const FString* const Given = Arguments.FindArgument("folder");
     const TResult<FString> Folder = FAssetCommands::CheckFolder(Given != nullptr ? Given->View() : FStringView());
     ENGINE_RETURN_IF_ERROR(Folder);
     const FString Content(Context.Assets->GetContentDirectory());
@@ -383,7 +383,7 @@ TResult<FAssetEntry> FAssetFiles::GetAsset(
     {
         return MakeError("The project has no assets.");
     }
-    TResult<FAssetEntry> Entry = Context.Assets->Resolve(*Arguments.Find("asset"));
+    TResult<FAssetEntry> Entry = Context.Assets->Resolve(*Arguments.FindArgument("asset"));
     if (Entry.IsOk() && bNotOpenScene && IsOpenScene(*Entry, Context))
     {
         return MakeError("{} is the open scene: open another scene first.", MAssetRegistry::GetDisplayName(*Entry));

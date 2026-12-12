@@ -38,8 +38,8 @@ FEditorSession FEditorSessions::Capture(MEditor& Editor)
 void FEditorSessions::Restore(MEditor& Editor, const FEditorSession& Session)
 {
     // The scene, unless it is the one open already, then the prefab tabs; an asset that is gone is skipped
-    const MAssetRegistry& Registry = Editor.GetApplication().Get<MAssetRegistry>();
-    const FAssetEntry* const Scene = Registry.Find(Session.Scene);
+    const MAssetRegistry& Registry = Editor.GetApplication().GetSubsystem<MAssetRegistry>();
+    const FAssetEntry* const Scene = Registry.FindAsset(Session.Scene);
     if (Scene != nullptr && Session.Scene != Editor.GetSceneDocument().GetAssetId())
     {
         if (const TResult<int32> Opened = Editor.GetSceneDocument().Open(Scene->SourcePath); Opened.IsError())
@@ -49,7 +49,7 @@ void FEditorSessions::Restore(MEditor& Editor, const FEditorSession& Session)
     }
     for (const FAssetId Prefab : Session.Prefabs)
     {
-        const FAssetEntry* const Entry = Registry.Find(Prefab);
+        const FAssetEntry* const Entry = Registry.FindAsset(Prefab);
         if (Entry == nullptr)
         {
             FLog::Warning(LogEditorSessions, "A prefab of the session is gone: {}.", Prefab.ToString());

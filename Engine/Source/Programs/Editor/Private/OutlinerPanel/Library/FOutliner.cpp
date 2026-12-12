@@ -42,7 +42,7 @@ FOutlinerList FOutliner::GatherList(const FOutlinerData& Data, MEditor& Editor)
         [&List, &SortNames](MEntity Entity, const FNameComponent& Name)
     {
         // The scene's settings show in Details with nothing selected, not here, and generated entities nowhere
-        if (!Entity.Has<FSceneSettingsComponent>() && !Entity.Has<FGeneratedComponent>())
+        if (!Entity.HasComponent<FSceneSettingsComponent>() && !Entity.HasComponent<FGeneratedComponent>())
         {
             List.Rows.Add({.Entity = Entity, .Parent = Entity.GetParent(), .Type = FEntityIcons::GetName(FEntityIcons::GetType(Entity)), .bMatches = true});
             SortNames.Add(Name.Name.ToLower());
@@ -371,7 +371,7 @@ void FOutliner::EndRename(FOutlinerData& Data, MEditor& Editor, bool bSubmitted)
     if (bSubmitted && Entity.IsValid() && !Data.RenameDraft.IsEmpty() && Data.RenameDraft != Entity.GetName())
     {
         (void)Editor.RunCommand("entity.rename",
-            MCommandArguments().Set("entity", FWorldCommands::GetReference(Entity)).Set("name", Data.RenameDraft));
+            MCommandArguments().SetArgument("entity", FWorldCommands::GetReference(Entity)).SetArgument("name", Data.RenameDraft));
     }
 }
 

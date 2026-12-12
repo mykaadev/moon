@@ -47,7 +47,7 @@ FName MUIPanelRegistry::KeepId(FName Id)
 
 void MUIPanelRegistry::Unregister(FName Id)
 {
-    const FUIPanel* const Panel = Find(Id);
+    const FUIPanel* const Panel = FindPanel(Id);
     if (Panel == nullptr)
     {
         return;
@@ -62,7 +62,7 @@ void MUIPanelRegistry::Unregister(FName Id)
 
 void MUIPanelRegistry::SetOpen(FName Id, bool bOpen)
 {
-    FUIPanel* const Panel = Find(Id);
+    FUIPanel* const Panel = FindPanel(Id);
     if (Panel != nullptr && Panel->bOpen != bOpen)
     {
         Panel->bOpen = bOpen;
@@ -72,7 +72,7 @@ void MUIPanelRegistry::SetOpen(FName Id, bool bOpen)
 
 void MUIPanelRegistry::CreateOnce(FName Id)
 {
-    FUIPanel* const Panel = Find(Id);
+    FUIPanel* const Panel = FindPanel(Id);
     if (Panel == nullptr || Panel->bCreated)
     {
         return;
@@ -86,7 +86,7 @@ void MUIPanelRegistry::CreateOnce(FName Id)
     }
 }
 
-const FUIPanel* MUIPanelRegistry::Find(FName Id) const
+const FUIPanel* MUIPanelRegistry::FindPanel(FName Id) const
 {
     return Panels.FindByPredicate([Id](const FUIPanel& Panel)
     {
@@ -94,20 +94,20 @@ const FUIPanel* MUIPanelRegistry::Find(FName Id) const
     });
 }
 
-FUIPanel* MUIPanelRegistry::Find(FName Id)
+FUIPanel* MUIPanelRegistry::FindPanel(FName Id)
 {
-    return const_cast<FUIPanel*>(static_cast<const MUIPanelRegistry&>(*this).Find(Id));
+    return const_cast<FUIPanel*>(static_cast<const MUIPanelRegistry&>(*this).FindPanel(Id));
 }
 
 const FUIPanelDesc* MUIPanelRegistry::FindDesc(FName Id) const
 {
-    const FUIPanel* const Panel = Find(Id);
+    const FUIPanel* const Panel = FindPanel(Id);
     return Panel != nullptr ? &Panel->Desc : nullptr;
 }
 
 bool MUIPanelRegistry::IsOpen(FName Id) const
 {
-    const FUIPanel* const Panel = Find(Id);
+    const FUIPanel* const Panel = FindPanel(Id);
     return Panel != nullptr && Panel->bOpen;
 }
 

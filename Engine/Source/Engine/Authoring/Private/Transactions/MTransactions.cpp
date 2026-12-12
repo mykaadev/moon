@@ -56,7 +56,7 @@ void MTransactions::Modify(MEntity Entity)
     {
         for (const MEntity Child : Family[Index].GetChildren())
         {
-            if (!Child.Has<FGeneratedComponent>())
+            if (!Child.HasComponent<FGeneratedComponent>())
             {
                 Family.Add(Child);
             }
@@ -164,7 +164,7 @@ void MTransactions::Clear()
 
 MTransactions::FEntityState MTransactions::Capture(MEntity Entity)
 {
-    ENGINE_CHECKF(!Entity.Has<FGeneratedComponent>(),
+    ENGINE_CHECKF(!Entity.HasComponent<FGeneratedComponent>(),
         "'{}' was made by a subsystem or tool, which makes it again; an undo step keeps what made it instead.",
         Entity.GetName());
     if (!Entity.GetId().IsValid())
@@ -173,7 +173,7 @@ MTransactions::FEntityState MTransactions::Capture(MEntity Entity)
     }
     FEntityState State{
         .bAlive = true, .Name = FString(Entity.GetName()), .Id = Entity.GetId(), .Folder = FString(Entity.GetFolder())};
-    if (const FPrefabLinkComponent* const Link = Entity.Find<FPrefabLinkComponent>())
+    if (const FPrefabLinkComponent* const Link = Entity.FindComponent<FPrefabLinkComponent>())
     {
         State.Prefab = Link->Prefab;
         State.PrefabPath = Link->Path;
@@ -284,18 +284,18 @@ void MTransactions::ApplyPlacement(MEntity Entity, const FEntityState& State)
     if (State.Prefab.IsValid())
     {
         const FPrefabLinkComponent Wanted{.Prefab = State.Prefab, .Path = State.PrefabPath, .Root = State.PrefabRoot};
-        if (FPrefabLinkComponent* const Link = Entity.FindToEdit<FPrefabLinkComponent>())
+        if (FPrefabLinkComponent* const Link = Entity.FindComponentToEdit<FPrefabLinkComponent>())
         {
             *Link = Wanted;
         }
         else
         {
-            Entity.Add<FPrefabLinkComponent>(Wanted);
+            Entity.AddComponent<FPrefabLinkComponent>(Wanted);
         }
     }
-    else if (Entity.Has<FPrefabLinkComponent>())
+    else if (Entity.HasComponent<FPrefabLinkComponent>())
     {
-        Entity.Remove<FPrefabLinkComponent>();
+        Entity.RemoveComponent<FPrefabLinkComponent>();
     }
     if (Entity.IsActiveSelf() != State.bActiveSelf)
     {

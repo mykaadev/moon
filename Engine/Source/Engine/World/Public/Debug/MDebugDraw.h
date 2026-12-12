@@ -11,7 +11,7 @@
 // starts with the categories the modules registered, so every world finds it. In Shipping builds
 // it keeps no shapes, and the session gives it no categories:
 //
-//     if (MDebugDraw* const Debug = World.Find<MDebugDraw>())
+//     if (MDebugDraw* const Debug = World.FindSubsystem<MDebugDraw>())
 //     {
 //         Debug->Line("ai.paths", From, To);
 //         Debug->Text("ai.paths", Guard, "chasing", 2.0f);
@@ -84,7 +84,7 @@ public: // Functions
 
 private:
     /** Keeps Shape, in Category's color, when Category is on */
-    void Add(FStringView Category, FDebugShape Shape);
+    void AddShape(FStringView Category, FDebugShape Shape);
 
     /** Shows the categories that the session's FWorldDebugSettings names, when the session has settings */
     void ApplySettings();

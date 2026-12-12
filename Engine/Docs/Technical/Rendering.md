@@ -17,8 +17,8 @@ You can do the same in a C++ behavior. `ShipTexture` is the asset id of the text
 
 ```cpp
 MEntity Ship = GetWorld().CreateEntity("Ship");
-Ship.Add<FTransformComponent>().Local.Location = {0.0f, 200.0f, 0.0f};
-Ship.Add<FSpriteComponent>({.Texture = ShipTexture, .Size = {125.0f, 125.0f}, .DrawOrder = 30});
+Ship.AddComponent<FTransformComponent>().Local.Location = {0.0f, 200.0f, 0.0f};
+Ship.AddComponent<FSpriteComponent>({.Texture = ShipTexture, .Size = {125.0f, 125.0f}, .DrawOrder = 30});
 ```
 
 The scene also needs a camera. Right-click in the viewport and select **Place Here > Camera**.
@@ -30,8 +30,8 @@ The scene also needs a camera. Right-click in the viewport and select **Place He
 Read a component with `Get`, and change it with `Edit`:
 
 ```cpp
-Ship.Edit<FSpriteComponent>().Tint = FColor::FromHex(0xF0AC46);
-Ship.Edit<FSpriteComponent>().bVisible = false;
+Ship.EditComponent<FSpriteComponent>().Tint = FColor::FromHex(0xF0AC46);
+Ship.EditComponent<FSpriteComponent>().bVisible = false;
 ```
 
 ### Choose which sprite is on top
@@ -125,7 +125,7 @@ void MMyGame::OnRenderBackground(MRenderer& Renderer)
 Debug shapes show what your code does, such as the path of an enemy. First, get `MDebugDraw` and add a category:
 
 ```cpp
-if (MDebugDraw* const Debug = World.Find<MDebugDraw>())
+if (MDebugDraw* const Debug = World.FindSubsystem<MDebugDraw>())
 {
     Debug->AddCategory({.Name = "ai.paths", .Label = "AI Paths", .Group = "My Game", .Color = FColor::FromHex(0xF0AC46)});
 }
@@ -134,7 +134,7 @@ if (MDebugDraw* const Debug = World.Find<MDebugDraw>())
 Then draw in each fixed step:
 
 ```cpp
-if (MDebugDraw* const Debug = World.Find<MDebugDraw>())
+if (MDebugDraw* const Debug = World.FindSubsystem<MDebugDraw>())
 {
     Debug->Line("ai.paths", EnemyLocation, TargetLocation);
     Debug->Circle("ai.paths", TargetLocation, 50.0f);

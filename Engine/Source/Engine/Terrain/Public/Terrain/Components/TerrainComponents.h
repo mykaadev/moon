@@ -11,9 +11,9 @@
 // a strip with round ends. A Clear area keeps every scatter out, thinning it over Falloff; a
 // Hole area, placed under a terrain, cuts the terrain's ground away inside it
 //
-//     Road.Add<FAreaComponent>({.Radius = 400.0f, .Length = 6000.0f, .Falloff = 300.0f});
+//     Road.AddComponent<FAreaComponent>({.Radius = 400.0f, .Length = 6000.0f, .Falloff = 300.0f});
 //     CaveMouth.SetParent(Terrain);
-//     CaveMouth.Add<FAreaComponent>({.Radius = 800.0f, .Use = EAreaUse::Hole});
+//     CaveMouth.AddComponent<FAreaComponent>({.Radius = 800.0f, .Use = EAreaUse::Hole});
 struct MSTRUCT(DisplayName("Area")) FAreaComponent final
 {
     /** The radius of the circle, or half the strip's width, in centimeters */
@@ -40,7 +40,7 @@ struct MSTRUCT(DisplayName("Area")) FAreaComponent final
 // cells, each with simpler levels of detail for the distance, and collides as a height field.
 // Hole areas among its children cut its ground away
 //
-//     Ground.Add<FTerrainComponent>({.Heights = HeightImage, .Size = {50000.0f, 50000.0f}, .HeightRange = {-2000.0f, 1200.0f}});
+//     Ground.AddComponent<FTerrainComponent>({.Heights = HeightImage, .Size = {50000.0f, 50000.0f}, .HeightRange = {-2000.0f, 1200.0f}});
 struct MSTRUCT(DisplayName("Terrain")) FTerrainComponent final
 {
     /** The heights, a 16-bit grayscale image */
@@ -152,7 +152,7 @@ struct MSTRUCT(DisplayName("Scatter Mesh")) FScatterMesh final
 // same for the same seed: Density meshes per square meter, times the factor of each rule and of
 // every Clear area nearby. The meshes are generated children, never saved
 //
-//     Rocks.Add<FScatterComponent>({.Size = {49000.0f, 49000.0f}, .Density = 0.08f, .Meshes = {{.Mesh = Rock}}});
+//     Rocks.AddComponent<FScatterComponent>({.Size = {49000.0f, 49000.0f}, .Density = 0.08f, .Meshes = {{.Mesh = Rock}}});
 struct MSTRUCT(DisplayName("Scatter")) FScatterComponent final
 {
     /** The size of the rectangle around the entity that gets meshes, in centimeters */

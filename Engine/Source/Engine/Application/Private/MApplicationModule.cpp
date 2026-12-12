@@ -11,7 +11,7 @@ class MApplicationModule final : public MModule
 public: // Functions
     void Register(MRegistries& Registries) override
     {
-        MSettings& Settings = Registries.Get<MSettings>();
+        MSettings& Settings = Registries.GetRegistry<MSettings>();
         static_cast<void>(Settings.Register<FTimeSettings>({.Prefix = FString(FTimeSettings::Prefix), .Section = "Physics"}));
         static_cast<void>(Settings.Register<FLogSettings>({.Prefix = FString(FLogSettings::Prefix), .Section = "Logging"}));
         FApplicationDeveloper::Register(Registries);

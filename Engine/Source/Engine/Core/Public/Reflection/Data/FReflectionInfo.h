@@ -19,14 +19,14 @@ struct FPropertyInfo final
 public: // Functions
     /** The property's value in Object, an instance of the type that has the property */
     template <typename ValueType>
-    [[nodiscard]] ValueType& Get(void* Object) const
+    [[nodiscard]] ValueType& GetValue(void* Object) const
     {
         return *static_cast<ValueType*>(GetAddress(Object));
     }
 
     /** The property's value in Object, an instance of the type that has the property */
     template <typename ValueType>
-    [[nodiscard]] const ValueType& Get(const void* Object) const
+    [[nodiscard]] const ValueType& GetValue(const void* Object) const
     {
         return *static_cast<const ValueType*>(GetAddress(const_cast<void*>(Object)));
     }

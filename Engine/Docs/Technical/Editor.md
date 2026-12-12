@@ -226,7 +226,7 @@ class MSandboxModule final : public MModule
 public:
     void Register(MRegistries& Registries) override
     {
-        Registries.Get<MCommands>().Register({
+        Registries.GetRegistry<MCommands>().Register({
             .Id = "sandbox.hello",
             .Title = "Say Hello",
             .Category = "Sandbox",
@@ -321,7 +321,7 @@ If the panel needs the selection or the open scene, make it an editor tool in yo
 
    void Register(MRegistries& Registries) override
    {
-       Registries.Get<MEditorTools>().Register({
+       Registries.GetRegistry<MEditorTools>().Register({
            .Id = SSelectionPanel::ToolId,
            .Create = [](MEditorContext& Editor) -> TUniquePtr<MEditorTool> { return MakeUnique<SSelectionPanel>(Editor); },
        });

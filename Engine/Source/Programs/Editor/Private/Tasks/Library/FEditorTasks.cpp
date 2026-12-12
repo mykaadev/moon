@@ -32,7 +32,7 @@ void FEditorTasks::RegisterCommands(MEditorTool& Tool, MEditor& Editor)
         .Run = [&Editor](const MCommandArguments& Arguments) -> TResult<FCommandResult>
     {
         FEditorTaskData& Data = GetData(Editor);
-        if (const FString* const Id = Arguments.Find("id"))
+        if (const FString* const Id = Arguments.FindArgument("id"))
         {
             const TOptional<int32> Number = Id->ToInt32();
             if (!Number.IsSet())

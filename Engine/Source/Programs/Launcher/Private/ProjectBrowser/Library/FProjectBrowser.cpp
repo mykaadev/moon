@@ -176,7 +176,7 @@ void FProjectBrowser::OpenOther(FProjectBrowserData& Data, MApplication& Applica
         return;
     }
     Data.LocatingProjectFile.Clear();
-    Data.OpenProjectDialog.OpenFile(Application.Get<MWindow>(), "Project files", FProjectDescriptor::FileExtension, GetDefaultNewProjectFolder(Data));
+    Data.OpenProjectDialog.OpenFile(Application.GetSubsystem<MWindow>(), "Project files", FProjectDescriptor::FileExtension, GetDefaultNewProjectFolder(Data));
 }
 
 void FProjectBrowser::LocateSelectedProject(FProjectBrowserData& Data, MApplication& Application)
@@ -187,14 +187,14 @@ void FProjectBrowser::LocateSelectedProject(FProjectBrowserData& Data, MApplicat
         return;
     }
     Data.LocatingProjectFile = Project->File;
-    Data.OpenProjectDialog.OpenFile(Application.Get<MWindow>(), "Project files", FProjectDescriptor::FileExtension, GetDefaultNewProjectFolder(Data));
+    Data.OpenProjectDialog.OpenFile(Application.GetSubsystem<MWindow>(), "Project files", FProjectDescriptor::FileExtension, GetDefaultNewProjectFolder(Data));
 }
 
 void FProjectBrowser::BrowseNewProjectFolder(FProjectBrowserData& Data, MApplication& Application)
 {
     if (!Data.ChooseFolderDialog.IsOpen())
     {
-        Data.ChooseFolderDialog.OpenFolder(Application.Get<MWindow>(), Data.NewProjectFolder);
+        Data.ChooseFolderDialog.OpenFolder(Application.GetSubsystem<MWindow>(), Data.NewProjectFolder);
     }
 }
 

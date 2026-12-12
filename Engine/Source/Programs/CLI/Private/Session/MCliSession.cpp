@@ -21,13 +21,13 @@ TResult<void> MCliSession::Start()
     // The same order as a game's: the modules register, then the assets are found, then the session starts
     Modules = MModule::CreateLinked();
     MModule::RegisterAll(Modules, Registries);
-    const MAssetTypes& AssetTypes = Registries.Get<MAssetTypes>();
+    const MAssetTypes& AssetTypes = Registries.GetRegistry<MAssetTypes>();
     ENGINE_RETURN_IF_ERROR(FAssetImporter::ImportNewFiles(ContentDirectory, AssetTypes));
     TResult<TUniquePtr<MAssetRegistry>> Registry = MAssetRegistry::Create(ContentDirectory, AssetTypes);
     ENGINE_RETURN_IF_ERROR(Registry);
     Assets = Registry.StealValue();
     Meshes = MakeUnique<MAssetLoader>(*Assets, nullptr);
-    MComponentRegistry& Types = Registries.Get<MComponentRegistry>();
+    MComponentRegistry& Types = Registries.GetRegistry<MComponentRegistry>();
     Transactions = MakeUnique<MTransactions>(*World, Types);
     Commands.SetHistory(*Transactions);
     Session.Seed(*Assets);
@@ -75,7 +75,7 @@ TResult<void> MCliSession::Start()
 TResult<void> MCliSession::OpenScene(FApplicationDesc& Desc)
 {
     FApplicationCommandLine::ResolveStartupScene(Desc, *Assets);
-    const FAssetEntry* const Entry = Desc.StartupScene.IsValid() ? Assets->Find(Desc.StartupScene) : nullptr;
+    const FAssetEntry* const Entry = Desc.StartupScene.IsValid() ? Assets->FindAsset(Desc.StartupScene) : nullptr;
     if (Entry == nullptr)
     {
         Scene->New();
@@ -112,7 +112,7 @@ FString MCliSession::Help(FStringView Id) const
 {
     if (!Id.IsEmpty())
     {
-        const FCommandDesc* const Command = Commands.Find(Id);
+        const FCommandDesc* const Command = Commands.FindCommand(Id);
         if (Command == nullptr)
         {
             return FString::Format("There is no command '{}'. \"help\" lists them.", Id);

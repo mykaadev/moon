@@ -32,9 +32,9 @@ void MScatter::RegisterSubsystem(MComponentRegistry& Types)
 
 void MScatter::Initialize(MSession& Session)
 {
-    if (const MSettings* const Settings = Session.Find<MSettings>())
+    if (const MSettings* const Settings = Session.FindSubsystem<MSettings>())
     {
-        ScatterSettings = &Settings->Get<FScatterSettings>();
+        ScatterSettings = &Settings->GetSettings<FScatterSettings>();
     }
 }
 
@@ -64,7 +64,7 @@ void MScatter::Refresh(MWorld& World)
     TArray<MEntity> Sources;
     World.Each<FScatterComponent>([&Sources](MEntity Entity, const FScatterComponent&)
     {
-        if (Entity.IsActive() && Entity.Has<FTransformComponent>())
+        if (Entity.IsActive() && Entity.HasComponent<FTransformComponent>())
         {
             Sources.Add(Entity);
         }
@@ -121,7 +121,7 @@ bool MScatter::Place(MWorld& World, FPlaced& Placed, int32& OutTouched)
         }
         return false;
     }
-    const MTerrain* const Terrains = World.Find<MTerrain>();
+    const MTerrain* const Terrains = World.FindSubsystem<MTerrain>();
     const TSharedPtr<const FGrayImage> Heights =
         Terrains != nullptr ? Terrains->FindGround(Terrain) : TSharedPtr<const FGrayImage>();
     if (!Heights.IsValid())
@@ -133,8 +133,8 @@ bool MScatter::Place(MWorld& World, FPlaced& Placed, int32& OutTouched)
     }
 
     // Everything the meshes are placed from, in the terrain's space so that moving both together changes nothing
-    const FTerrainComponent& Ground = Terrain.Get<FTerrainComponent>();
-    const FScatterComponent& Settings = Source.Get<FScatterComponent>();
+    const FTerrainComponent& Ground = Terrain.GetComponent<FTerrainComponent>();
+    const FScatterComponent& Settings = Source.GetComponent<FScatterComponent>();
     const FTransform Area = Source.ComputeWorldTransform().GetRelativeTo(Terrain.ComputeWorldTransform());
     FInputs Inputs{.Settings = Settings,
         .Area = Area,
@@ -183,7 +183,7 @@ int32 MScatter::Apply(
     TArray<MEntity> Shown = FGeneratedChildren::Gather(Scatter);
     Shown.Sort([](const MEntity& Left, const MEntity& Right)
     {
-        return Left.Get<FGeneratedComponent>().Key < Right.Get<FGeneratedComponent>().Key;
+        return Left.GetComponent<FGeneratedComponent>().Key < Right.GetComponent<FGeneratedComponent>().Key;
     });
 
     // Walks both lists in key order: a cell only before is destroyed, one only now is made, and one in both changes only what differs
@@ -193,7 +193,7 @@ int32 MScatter::Apply(
     int32 New = 0;
     while (Old < Shown.Num() || New < Points.Num())
     {
-        const uint64 OldKey = Old < Shown.Num() ? Shown[Old].Get<FGeneratedComponent>().Key : 0;
+        const uint64 OldKey = Old < Shown.Num() ? Shown[Old].GetComponent<FGeneratedComponent>().Key : 0;
         if (New == Points.Num() || (Old < Shown.Num() && OldKey < Points[New].Key))
         {
             Shown[Old++].Destroy();
@@ -206,11 +206,11 @@ int32 MScatter::Apply(
         if (Old == Shown.Num() || Point.Key < OldKey)
         {
             const MEntity Mesh = FGeneratedChildren::Make(Scatter, Point.Key, Name);
-            Mesh.Edit<FTransformComponent>().Local = Local;
-            Mesh.Add<FStaticMeshComponent>().Mesh = Type.Mesh;
+            Mesh.EditComponent<FTransformComponent>().Local = Local;
+            Mesh.AddComponent<FStaticMeshComponent>().Mesh = Type.Mesh;
             if (Type.bCollides)
             {
-                Mesh.Add<FCollider3DComponent>(MakeCollider(Type));
+                Mesh.AddComponent<FCollider3DComponent>(MakeCollider(Type));
             }
             ++Changed;
             continue;
@@ -224,20 +224,20 @@ bool MScatter::UpdateMesh(MEntity Mesh, const FScatterMesh& Type, const FTransfo
 {
     bool bChanged = Mesh.SetIfChanged(&FTransformComponent::Local, Local);
     bChanged = Mesh.SetIfChanged(&FStaticMeshComponent::Mesh, Type.Mesh) || bChanged;
-    const FCollider3DComponent* const Collider = Mesh.Find<FCollider3DComponent>();
+    const FCollider3DComponent* const Collider = Mesh.FindComponent<FCollider3DComponent>();
     if (!Type.bCollides && Collider != nullptr)
     {
-        Mesh.Remove<FCollider3DComponent>();
+        Mesh.RemoveComponent<FCollider3DComponent>();
         bChanged = true;
     }
     else if (Type.bCollides && Collider == nullptr)
     {
-        Mesh.Add<FCollider3DComponent>(MakeCollider(Type));
+        Mesh.AddComponent<FCollider3DComponent>(MakeCollider(Type));
         bChanged = true;
     }
     else if (Type.bCollides && *Collider != MakeCollider(Type))
     {
-        Mesh.Edit<FCollider3DComponent>() = MakeCollider(Type);
+        Mesh.EditComponent<FCollider3DComponent>() = MakeCollider(Type);
         bChanged = true;
     }
     return bChanged;
@@ -254,7 +254,7 @@ MEntity MScatter::FindTerrain(MWorld& World, MEntity Scatter)
     MEntity Found;
     World.Each<FTerrainComponent>([&Found, &Place](MEntity Entity, const FTerrainComponent& Terrain)
     {
-        if (Found.IsValid() || !Entity.IsActive() || !Entity.Has<FTransformComponent>())
+        if (Found.IsValid() || !Entity.IsActive() || !Entity.HasComponent<FTransformComponent>())
         {
             return;
         }

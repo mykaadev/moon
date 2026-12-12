@@ -20,7 +20,7 @@
 //     MPhysics3D::RegisterSubsystem(Types);
 //
 //     // In a behavior
-//     const MPhysics3D* Physics = World.Find<MPhysics3D>();    // null until the first body or collider
+//     const MPhysics3D* Physics = World.FindSubsystem<MPhysics3D>();    // null until the first body or collider
 //     if (const TOptional<FHit3D> Hit = Physics->CastRay(Eye, Eye + Forward * 10000.0f, GetEntity()))
 //     {
 //         ... Hit->Entity, Hit->Point ...

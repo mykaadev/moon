@@ -174,7 +174,7 @@ FVector2 SUI::GetAvailableSize()
 
 float SUI::Scaled(float Size)
 {
-    return Size * MUIContext::Get().GetScale();
+    return Size * MUIContext::GetCurrent().GetScale();
 }
 
 float SUI::MeasureText(FStringView Text)
@@ -248,7 +248,7 @@ float SUI::GetPanelMargin()
 
 FVector2 SUI::GetCentralPosition()
 {
-    const MUIContext& Context = MUIContext::Get();
+    const MUIContext& Context = MUIContext::GetCurrent();
     if (Context.bPanelsVisible && Context.bDockTreeBuilt && Context.Panels.HasOpenPanels())
     {
         if (const ImGuiDockNode* const Central = ImGui::DockBuilderGetCentralNode(MUIContext::GetDockSpaceId()))
@@ -261,7 +261,7 @@ FVector2 SUI::GetCentralPosition()
 
 FVector2 SUI::GetCentralSize()
 {
-    const MUIContext& Context = MUIContext::Get();
+    const MUIContext& Context = MUIContext::GetCurrent();
     if (Context.bPanelsVisible && Context.bDockTreeBuilt && Context.Panels.HasOpenPanels())
     {
         if (const ImGuiDockNode* const Central = ImGui::DockBuilderGetCentralNode(MUIContext::GetDockSpaceId()))

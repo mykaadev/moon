@@ -58,7 +58,7 @@ if (const TResult<void> Added = Application.AddInputActions(InputActions); Added
     FLog::Error(LogGame, "Cannot load the input file: {}", Added.GetError().Message);
     return;
 }
-Application.Get<MInput>().ActivateContext("Play");
+Application.GetSubsystem<MInput>().ActivateContext("Play");
 ```
 
 ### 3. Read the action
@@ -68,7 +68,7 @@ Find each action one time, in `OnSetup`. Then read it in `OnUpdate`.
 ```cpp
 void MPlayer::OnSetup()
 {
-    Input = GetWorld().Find<MInput>();
+    Input = GetWorld().FindSubsystem<MInput>();
     JumpAction = Input->FindAction("Jump");
     MoveAction = Input->FindAction("Move");
 }

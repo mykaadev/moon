@@ -14,7 +14,7 @@ MBuildsTool::MBuildsTool(MEditor& InEditor)
     {
         Configurations.Add(FString(Configuration));
     }
-    Data.Configuration = Editor.GetApplication().Get<MSettings>().Register<FString>(
+    Data.Configuration = Editor.GetApplication().GetSubsystem<MSettings>().Register<FString>(
         {
             .Name = "editor.BuildConfiguration",
             .Description = "The configuration that the editor's Build and Build & Run use",
@@ -34,5 +34,5 @@ MBuildsTool::~MBuildsTool()
     }
     FEditorTasks::Remove(Editor, Data.TaskId);
     Data.Task.Reset();
-    Editor.GetApplication().Get<MSettings>().Unregister("editor.BuildConfiguration");
+    Editor.GetApplication().GetSubsystem<MSettings>().Unregister("editor.BuildConfiguration");
 }

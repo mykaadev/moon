@@ -86,7 +86,7 @@ TResult<FCommandResult> FSceneCommands::Open(const MCommandArguments& Arguments,
 {
     MSceneDocument& Scene = Context.GetScene();
     ENGINE_RETURN_IF_ERROR(CheckDiscard(Scene, Arguments));
-    const TResult<FString> File = FindFile(*Arguments.Find("scene"), FWorldAssetTypes::Scene, Context);
+    const TResult<FString> File = FindFile(*Arguments.FindArgument("scene"), FWorldAssetTypes::Scene, Context);
     ENGINE_RETURN_IF_ERROR(File);
     const TResult<int32> Opened = Scene.Open(*File);
     ENGINE_RETURN_IF_ERROR(Opened);
@@ -100,7 +100,7 @@ TResult<FCommandResult> FSceneCommands::SaveAs(const MCommandArguments& Argument
     {
         return MakeError("{} is a prefab, which keeps its file: save it with file.saveAll.", Scene.GetName());
     }
-    const TResult<int32> Written = Scene.SaveAs(*Arguments.Find("name"));
+    const TResult<int32> Written = Scene.SaveAs(*Arguments.FindArgument("name"));
     ENGINE_RETURN_IF_ERROR(Written);
     if (Context.OnSceneAdded)
     {
@@ -114,7 +114,7 @@ TResult<FCommandResult> FSceneCommands::SaveAs(const MCommandArguments& Argument
 TResult<FCommandResult> FSceneCommands::EditPrefab(
     const MCommandArguments& Arguments, const FSceneCommandContext& Context)
 {
-    const TResult<FString> File = FindFile(*Arguments.Find("prefab"), FWorldAssetTypes::Prefab, Context);
+    const TResult<FString> File = FindFile(*Arguments.FindArgument("prefab"), FWorldAssetTypes::Prefab, Context);
     ENGINE_RETURN_IF_ERROR(File);
     MSceneDocument& Scene = Context.GetScene();
 
@@ -178,7 +178,7 @@ TResult<int32> FSceneCommands::Save(MSceneDocument& Document, MSceneDocument& Sc
 
 TResult<void> FSceneCommands::CheckDiscard(MSceneDocument& Document, const MCommandArguments& Arguments)
 {
-    const FString* const Discard = Arguments.Find("discard");
+    const FString* const Discard = Arguments.FindArgument("discard");
     const int32 Unsaved = Document.GetUnsavedCount();
     if (Unsaved > 0 && (Discard == nullptr || *Discard != "true"))
     {

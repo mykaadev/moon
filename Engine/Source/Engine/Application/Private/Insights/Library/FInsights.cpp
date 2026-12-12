@@ -111,7 +111,7 @@ void FInsights::ShowLiveTrace(FInsightsData& Data)
 void FInsights::OpenTraceDialog(FInsightsData& Data, MApplication& Application)
 {
     const TResult<FString> Folder = GetTracesDirectory();
-    Data.OpenDialog.OpenFile(Application.Get<MWindow>(), "Traces", MTraceRecording::FileExtension, Folder.IsOk() ? FStringView(Folder.GetValue()) : FStringView());
+    Data.OpenDialog.OpenFile(Application.GetSubsystem<MWindow>(), "Traces", MTraceRecording::FileExtension, Folder.IsOk() ? FStringView(Folder.GetValue()) : FStringView());
 }
 
 void FInsights::ToggleFollowing(FInsightsData& Data)

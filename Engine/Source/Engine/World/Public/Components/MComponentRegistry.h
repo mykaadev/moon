@@ -18,7 +18,7 @@ class MAssetTypes;
 // program's registries with the world's own components in it; each module registers its own in
 // its Register, since nothing registers once the registries froze:
 //
-//     MComponentRegistry& Types = Registries.Get<MComponentRegistry>();
+//     MComponentRegistry& Types = Registries.GetRegistry<MComponentRegistry>();
 //     Types.Register<FShipComponent>();
 //     Types.Register<MShipController>();
 //     Types.RegisterSubsystem<MShipSpawner>({.Group = ETickGroup::PrePhysics});
@@ -39,7 +39,7 @@ public: // Functions
         static_assert(FReflection::IsReflected<ComponentType>(), "Only a component with at least one MPROPERTY, or a behavior, can be registered.");
         const FStructInfo& Struct = FReflection::GetStruct<ComponentType>();
         CheckRegister(FName::FromRuntime(Struct.Name), nullptr, FStringView());
-        if (Find(Struct.Name) != nullptr)
+        if (FindComponentType(Struct.Name) != nullptr)
         {
             return;
         }
@@ -112,7 +112,7 @@ public: // Functions
     bool AddSceneSettings(MEntity Settings) const;
 
     /** The type named Name, such as "FSpriteComponent", or null */
-    [[nodiscard]] const FComponentType* Find(FStringView Name) const;
+    [[nodiscard]] const FComponentType* FindComponentType(FStringView Name) const;
 
     /** The type that Name names: its type's name, its display name or its key, such as FBody2DComponent, Body 2D or Body2D; or null */
     [[nodiscard]] const FComponentType* FindByAnyName(FStringView Name) const;
@@ -174,14 +174,14 @@ private:
     template <typename ComponentType>
     static void AddTo(MEntity Entity)
     {
-        Entity.Add<ComponentType>(ComponentType{});
+        Entity.AddComponent<ComponentType>(ComponentType{});
     }
 
     /** Removes the component from Entity */
     template <typename ComponentType>
     static void RemoveFrom(MEntity Entity)
     {
-        Entity.Remove<ComponentType>();
+        Entity.RemoveComponent<ComponentType>();
     }
 
     /** True when Behavior is of exactly BehaviorType */

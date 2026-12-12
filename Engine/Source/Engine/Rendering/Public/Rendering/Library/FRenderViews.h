@@ -18,7 +18,7 @@
 //     show textures      the textures in GPU memory, largest first, with format, size and memory
 //     show lit           back to the lit scene
 //
-//     FRenderViews::SetMode(Registries.Get<MRenderViews>().FindMode(Debug->GetMode()), Frame.Scene);
+//     FRenderViews::SetMode(Registries.GetRegistry<MRenderViews>().FindMode(Debug->GetMode()), Frame.Scene);
 //     FRenderViews::FreezeCulling(Debug, World, Size, Frame.Scene, Frozen);
 class FRenderViews final
 {

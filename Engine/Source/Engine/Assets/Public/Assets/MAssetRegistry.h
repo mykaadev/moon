@@ -53,7 +53,7 @@ public: // Functions
     [[nodiscard]] TResult<FString> LoadText(FAssetId Id, FName Expected) const;
 
     /** The asset with Id, or null when there is none */
-    [[nodiscard]] const FAssetEntry* Find(FAssetId Id) const { return Entries.Find(Id); }
+    [[nodiscard]] const FAssetEntry* FindAsset(FAssetId Id) const { return Entries.Find(Id); }
 
     /** The source file of the asset Id, after checking that the asset exists and is of the type Expected */
     [[nodiscard]] TResult<FString> FindSourcePath(FAssetId Id, FName Expected) const;

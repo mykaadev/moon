@@ -24,7 +24,7 @@ MOutpostGame::~MOutpostGame() = default;
 void MOutpostGame::OnStart(MApplication& Application)
 {
     GameWorld = &Application.GetWorld();
-    PlayerInput = &Application.Get<MInput>();
+    PlayerInput = &Application.GetSubsystem<MInput>();
     if (const TResult<void> Ready = SetUp(Application); Ready.IsError())
     {
         FLog::Error(LogOutpost, "{}", Ready.GetError().Message);
@@ -49,7 +49,7 @@ TResult<void> MOutpostGame::SetUp(MApplication& Application)
     Settings = Read.StealValue();
     ENGINE_RETURN_IF_ERROR(SetUpInput(Application));
     TResult<TUniquePtr<SOutpostHud>> Loaded =
-        SOutpostHud::Load(Application.Get<MRenderAssets>(), Application.GetUI(), Settings.Hud);
+        SOutpostHud::Load(Application.GetSubsystem<MRenderAssets>(), Application.GetUI(), Settings.Hud);
     ENGINE_RETURN_IF_ERROR(Loaded);
     Hud = Loaded.StealValue();
 
@@ -66,7 +66,7 @@ TResult<void> MOutpostGame::SetUp(MApplication& Application)
 TResult<void> MOutpostGame::SetUpInput(MApplication& Application)
 {
     ENGINE_RETURN_IF_ERROR(Application.AddInputActions(Settings.InputActions));
-    MInput& Input = Application.Get<MInput>();
+    MInput& Input = Application.GetSubsystem<MInput>();
     ENGINE_RETURN_IF_ERROR(Input.RequireActions(RequiredActions));
     QuitAction = Input.FindAction("Quit");
     PhotoModeAction = Input.FindAction("PhotoMode");
@@ -84,14 +84,14 @@ TResult<void> MOutpostGame::PlaceRover(MApplication& Application)
     {
         Start.Location = PlayStart.GetValue();
     }
-    else if (!GameWorld->Find(Settings.PlayerStartName).IsValid())
+    else if (!GameWorld->FindEntity(Settings.PlayerStartName).IsValid())
     {
         FLog::Warning(LogOutpost, "The scene has no entity named '{}', so the rover starts at the origin "
                                   "facing +X.",
             Settings.PlayerStartName);
     }
     TResult<MEntity> Placed =
-        FOutpostSetup::PlaceRover(*GameWorld, Application.Get<MPrefabLibrary>(), Settings.Rover, Start, Settings.StartLift);
+        FOutpostSetup::PlaceRover(*GameWorld, Application.GetSubsystem<MPrefabLibrary>(), Settings.Rover, Start, Settings.StartLift);
     ENGINE_RETURN_IF_ERROR(Placed);
     Rover = Placed.GetValue();
     Controller = Rover.FindBehavior<MRoverController>();
@@ -111,7 +111,7 @@ TResult<int32> MOutpostGame::DropCrates(MApplication& Application)
         return 0;
     }
     const int32 Count = static_cast<int32>(FMath::Clamp(Crates.GetValue(), int64{0}, int64{Settings.MaxCrates}));
-    TResult<int32> Dropped = FOutpostSetup::DropCrates(*GameWorld, Application.Get<MPrefabLibrary>(), Settings, Count);
+    TResult<int32> Dropped = FOutpostSetup::DropCrates(*GameWorld, Application.GetSubsystem<MPrefabLibrary>(), Settings, Count);
     if (Dropped.IsOk())
     {
         FLog::Info(LogOutpost, "Dropped {} crates.", Dropped.GetValue());
@@ -121,7 +121,7 @@ TResult<int32> MOutpostGame::DropCrates(MApplication& Application)
 
 TResult<void> MOutpostGame::PlaceCamera(MApplication& Application)
 {
-    TResult<MEntity> Camera = FOutpostSetup::PlaceCamera(*GameWorld, Application.Get<MPrefabLibrary>(), Settings.ChaseCamera);
+    TResult<MEntity> Camera = FOutpostSetup::PlaceCamera(*GameWorld, Application.GetSubsystem<MPrefabLibrary>(), Settings.ChaseCamera);
     ENGINE_RETURN_IF_ERROR(Camera);
     Chase = Camera.GetValue().FindBehavior<MChaseCamera>();
     FreeCamera = Camera.GetValue().FindBehavior<MFreeCamera>();
@@ -169,9 +169,9 @@ void MOutpostGame::OnFixedUpdate(MApplication&, float)
     }
 
     // A rover that fell out of the world goes back to where it started
-    if (Rover.Get<FTransformComponent>().Local.Location.Z < FallLimit)
+    if (Rover.GetComponent<FTransformComponent>().Local.Location.Z < FallLimit)
     {
-        FTransformComponent& Transform = Rover.Edit<FTransformComponent>();
+        FTransformComponent& Transform = Rover.EditComponent<FTransformComponent>();
         Transform.Local.Location = Start.Location;
         Transform.Local.Rotation = Start.Rotation;
         Controller->RequestReset();
@@ -184,7 +184,7 @@ void MOutpostGame::OnFixedUpdate(MApplication&, float)
 void MOutpostGame::OnUpdate(MApplication& Application, float DeltaTime)
 {
     RunTime += DeltaTime;
-    MInput& Input = Application.Get<MInput>();
+    MInput& Input = Application.GetSubsystem<MInput>();
     if (Input.WasActionPressed(QuitAction))
     {
         Application.RequestExit();
@@ -252,7 +252,7 @@ void MOutpostGame::RegisterDebugTools(MApplication& Application)
         .bOpenByDefault = false,
         .Draw = DrawPanel,
     });
-    if (MDebugDraw* const Debug = GameWorld->Find<MDebugDraw>())
+    if (MDebugDraw* const Debug = GameWorld->FindSubsystem<MDebugDraw>())
     {
         Debug->AddCategory({
             .Name = FName::FromRuntime(RouteCategory),

@@ -108,7 +108,7 @@ void FRenderViews::RegisterViews(MRegistries& Registries)
     AddMode(Registries, {.Name = "uploaded", .Label = "Instances Uploaded", .Output = ESceneViewMode::Uploaded, .Ramp = UploadedRamp, .Labels = UploadedLabels});
     AddMode(Registries, {.Name = "occlusion", .Label = "Occlusion", .Output = ESceneViewMode::Occlusion, .Ramp = OcclusionRamp, .Labels = OcclusionLabels});
 
-    MDebugCategories& Categories = Registries.Get<MDebugCategories>();
+    MDebugCategories& Categories = Registries.GetRegistry<MDebugCategories>();
     Categories.Register({.Name = FName::FromRuntime(ProbeCategory),
         .Label = "Brightness Probe",
         .Group = "Light",
@@ -136,13 +136,13 @@ void FRenderViews::RegisterViews(MRegistries& Registries)
 
 void FRenderViews::AddMode(MRegistries& Registries, FRenderViewDesc Desc, int32 BarOrder)
 {
-    Registries.Get<MDebugCategories>().Register({.Name = Desc.Name,
+    Registries.GetRegistry<MDebugCategories>().Register({.Name = Desc.Name,
         .Label = Desc.Label,
         .Group = FString(MRenderViews::Group),
         .bMode = true,
         .BarOrder = BarOrder,
         .Legend = GetLegend(Desc)});
-    Registries.Get<MRenderViews>().Register(MoveTemp(Desc));
+    Registries.GetRegistry<MRenderViews>().Register(MoveTemp(Desc));
 }
 
 TArray<FDebugLegendEntry> FRenderViews::GetLegend(const FRenderViewDesc& Mode)

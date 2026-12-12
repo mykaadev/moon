@@ -47,7 +47,7 @@ FString FSceneText::WriteOverrides(MEntity Root, FAssetId Prefab, const MCompone
     FString Text;
     for (const MEntity Member : MPrefabLibrary::GetInstanceEntities(Root))
     {
-        const FString& Path = Member.Get<FPrefabLinkComponent>().Path;
+        const FString& Path = Member.GetComponent<FPrefabLinkComponent>().Path;
         const MEntity Base = Path.IsEmpty() ? MEntity() : Prefabs.FindPath(Prefab, Path);
         if (!Base.IsValid())
         {
@@ -118,7 +118,7 @@ MEntity FSceneText::MakeEntity(MWorld& World, const FSceneObjectHeader& Header, 
     Entity.SetId(Id);
     if (Prefab.IsSet())
     {
-        Entity.Add<FPrefabLinkComponent>({.Prefab = Prefab.GetValue(), .Path = FString(), .Root = Id});
+        Entity.AddComponent<FPrefabLinkComponent>({.Prefab = Prefab.GetValue(), .Path = FString(), .Root = Id});
     }
     return Entity;
 }
@@ -157,7 +157,7 @@ TResult<void> FSceneText::ReadOverrides(MEntity Root, const MComponentRegistry& 
     for (const FString& Path : *Paths)
     {
         const MEntity Entity = Root.GetWorld()->FindById(MPrefabLibrary::GetInstanceId(Root.GetId(), Path));
-        const FPrefabLinkComponent* const Link = Entity.Find<FPrefabLinkComponent>();
+        const FPrefabLinkComponent* const Link = Entity.FindComponent<FPrefabLinkComponent>();
         if (Link == nullptr || Link->Root != Root.GetId())
         {
             FLog::Warning(FScene::LogScene, "'{}' changes an entity, {}, that its prefab no longer has. The change is dropped.", Root.GetName(), Path);

@@ -32,7 +32,7 @@ void MSession::Start()
     {
         Subsystems[Index].Subsystem->Initialize(*this);
     }
-    if (MSettings* const Settings = Find<MSettings>())
+    if (MSettings* const Settings = FindSubsystem<MSettings>())
     {
         Settings->AddOnStructChanged(this, [this](const FStructInfo& Struct)
         {
@@ -48,7 +48,7 @@ void MSession::Stop()
 {
     if (bStarted)
     {
-        if (MSettings* const Settings = Find<MSettings>())
+        if (MSettings* const Settings = FindSubsystem<MSettings>())
         {
             Settings->RemoveOnStructChanged(this);
         }

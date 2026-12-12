@@ -14,12 +14,12 @@ class MAudioModule final : public MModule
 public: // Functions
     void Register(MRegistries& Registries) override
     {
-        FAudioAssetTypes::Register(Registries.Get<MAssetTypes>());
-        MAudio::RegisterSubsystem(Registries.Get<MComponentRegistry>());
-        static_cast<void>(Registries.Get<MSettings>().Register<FAudioSettings>({.Prefix = FString(FAudioSettings::Prefix), .Section = "Audio"}));
+        FAudioAssetTypes::Register(Registries.GetRegistry<MAssetTypes>());
+        MAudio::RegisterSubsystem(Registries.GetRegistry<MComponentRegistry>());
+        static_cast<void>(Registries.GetRegistry<MSettings>().Register<FAudioSettings>({.Prefix = FString(FAudioSettings::Prefix), .Section = "Audio"}));
 
         // Runs in the Late group, after the world module's flipbooks and tweens
-        MSoundPlayer::RegisterSubsystem(Registries.Get<MComponentRegistry>());
+        MSoundPlayer::RegisterSubsystem(Registries.GetRegistry<MComponentRegistry>());
     }
 };
 

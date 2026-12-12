@@ -26,7 +26,7 @@ class MSpin final : public MBehavior
 public: // Functions
     void OnUpdate(float DeltaTime) override
     {
-        FTransform& Local = GetEntity().Edit<FTransformComponent>().Local;
+        FTransform& Local = GetEntity().EditComponent<FTransformComponent>().Local;
         const float Angle = FMath::DegreesToRadians(Speed * DeltaTime);
         Local.Rotation = FQuat::FromAxisAngle({0.0f, 0.0f, 1.0f}, Angle) * Local.Rotation;
     }
@@ -62,7 +62,7 @@ moon must know that the behavior exists.
 ```cpp
 void Register(MRegistries& Registries) override
 {
-    Registries.Get<MComponentRegistry>().Register<MSpin>();
+    Registries.GetRegistry<MComponentRegistry>().Register<MSpin>();
 }
 ```
 

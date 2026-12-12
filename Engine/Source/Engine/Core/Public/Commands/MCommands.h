@@ -41,7 +41,7 @@ public: // Functions
     bool SetShortcut(FStringView Id, FStringView Shortcut);
 
     /** The command with Id, or null */
-    [[nodiscard]] const FCommandDesc* Find(FStringView Id) const;
+    [[nodiscard]] const FCommandDesc* FindCommand(FStringView Id) const;
 
     /** The commands whose Menus name the extension point Menu, in the order they were registered */
     [[nodiscard]] TArray<const FCommandDesc*> GetMenuCommands(FStringView Menu) const;

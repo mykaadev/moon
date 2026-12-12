@@ -40,7 +40,7 @@ A behavior is a C++ class that runs on an entity. The editor shows its propertie
 
 ## Register<T>()
 
-<!-- stop {"id": "register-type", "file": "Engine/Source/Engine/World/Public/Components/MComponentRegistry.h", "from": "void Register()", "to": 22, "mark": ["GetStruct<ComponentType>", "TIsDerivedFrom<ComponentType, MBehavior>", ".Find = &FindOn"], "checked": "fcf7ad34a840"} -->
+<!-- stop {"id": "register-type", "file": "Engine/Source/Engine/World/Public/Components/MComponentRegistry.h", "from": "void Register()", "to": 22, "mark": ["GetStruct<ComponentType>", "TIsDerivedFrom<ComponentType, MBehavior>", ".Find = &FindOn"], "checked": "13b72abf4e28"} -->
 
 The registry stores how to find, add and remove one type on an entity. With that, the editor and the scene loader can use a component by its name.
 
@@ -64,7 +64,7 @@ The compiler runs this loop. It uses C++26 reflection to find each member with t
 
 ## The Details panel
 
-<!-- stop {"id": "details-blocks", "file": "Engine/Source/Programs/Editor/Private/DetailsPanel/Library/FDetailsSteps.cpp", "from": "    // One block for each component, then", "to": "AddEditHooks(Data", "mark": ["Types.GetParts(Entity)", ".Struct = Type.Struct", ".Component = Part.Object", "AddEditHooks"], "checked": "82d08cf3355e"} -->
+<!-- stop {"id": "details-blocks", "file": "Engine/Source/Programs/Editor/Private/DetailsPanel/Library/FDetailsSteps.cpp", "from": "    // One block for each component, then", "to": "AddEditHooks(Data", "mark": ["Types.GetParts(Entity)", ".Struct = Type.Struct", ".Component = Part.Object", "AddEditHooks"], "checked": "3827cdea236b"} -->
 
 The Details panel makes one block for each component of the selected entity. It reads the list of properties, so a new component needs no interface code.
 
@@ -88,7 +88,7 @@ The subsystems run first, and then the behaviors, in the order that you added th
 
 ## A behavior's update
 
-<!-- stop {"id": "camera-cpp", "file": "Engine/Source/Engine/Input/Private/Input/MFreeCamera.cpp", "from": "void MFreeCamera::OnUpdate(", "to": null, "mark": ["Edit<FTransformComponent>()", "Local.Location +="], "checked": "023e299e322e"} -->
+<!-- stop {"id": "camera-cpp", "file": "Engine/Source/Engine/Input/Private/Input/MFreeCamera.cpp", "from": "void MFreeCamera::OnUpdate(", "to": null, "mark": ["EditComponent<FTransformComponent>()", "Local.Location +="], "checked": "a5cf6183ae11"} -->
 
 The behavior reads its input actions, and then turns and moves the camera. Edit gives the component to change, and marks it as changed.
 

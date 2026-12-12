@@ -68,7 +68,7 @@ bool FOutlinerSteps::Matches(const FOutlinerData& Data, const FOutlinerRow& Row)
         Row.Entity.GetId().IsValid() ? Row.Entity.GetId().ToString() : FString());
     return (Data.Search.IsEmpty() || Text.Contains(Data.Search, ECaseSensitivity::Insensitive))
         && (!Data.bOnlyUnsaved || Row.bUnsaved) && (!Data.bOnlyProblems || !Row.Problem.IsEmpty())
-        && (!Data.bOnlyPrefabs || Row.Entity.Has<FPrefabLinkComponent>())
+        && (!Data.bOnlyPrefabs || Row.Entity.HasComponent<FPrefabLinkComponent>())
         && !Data.HiddenTypes.Contains(FString(Row.Type));
 }
 
@@ -204,12 +204,12 @@ void FOutlinerSteps::AddMoveToFolderItems(
     {
         if (Folder != Entity.GetFolder())
         {
-            Items.Add(FMenus::Command(Editor, "entity.move", MCommandArguments().Set("entities", Targets).Set("folder", Folder), Folder));
+            Items.Add(FMenus::Command(Editor, "entity.move", MCommandArguments().SetArgument("entities", Targets).SetArgument("folder", Folder), Folder));
         }
     }
     if (!Entity.GetFolder().IsEmpty())
     {
-        Items.Add(FMenus::Command(Editor, "entity.move", MCommandArguments().Set("entities", Targets), "Out of Its Folder"));
+        Items.Add(FMenus::Command(Editor, "entity.move", MCommandArguments().SetArgument("entities", Targets), "Out of Its Folder"));
     }
     if (Entity.GetParent().IsValid())
     {
@@ -229,6 +229,6 @@ void FOutlinerSteps::MoveToNewFolder(FOutlinerData& Data, MEditor& Editor)
         return;
     }
     (void)Editor.RunCommand("entity.move",
-        MCommandArguments().Set("entities", JoinReferences(Data.MoveTargets)).Set("folder", Data.NewFolder));
+        MCommandArguments().SetArgument("entities", JoinReferences(Data.MoveTargets)).SetArgument("folder", Data.NewFolder));
     Data.NewFolder.Clear();
 }

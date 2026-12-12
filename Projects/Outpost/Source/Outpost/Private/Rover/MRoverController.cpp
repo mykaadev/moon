@@ -12,13 +12,13 @@ void MRoverController::OnSetup()
     SteeringReach = 0.0f;
     for (const MEntity Child : GetEntity().GetChildren())
     {
-        const FWheel3DComponent* const Wheel = Child.Find<FWheel3DComponent>();
-        const FCollider3DComponent* const Collider = Child.Find<FCollider3DComponent>();
-        if (Wheel == nullptr || Collider == nullptr || !Child.Has<FTransformComponent>())
+        const FWheel3DComponent* const Wheel = Child.FindComponent<FWheel3DComponent>();
+        const FCollider3DComponent* const Collider = Child.FindComponent<FCollider3DComponent>();
+        if (Wheel == nullptr || Collider == nullptr || !Child.HasComponent<FTransformComponent>())
         {
             continue;
         }
-        const FTransform& Rest = Child.Get<FTransformComponent>().Local;
+        const FTransform& Rest = Child.GetComponent<FTransformComponent>().Local;
         const float SteeringSign = !Wheel->bSteering ? 0.0f : (Rest.Location.X >= 0.0f ? 1.0f : -1.0f);
         const float Circumference = 2.0f * FMath::Pi * FMath::Max(Collider->Radius, 1.0f);
         Wheels.Add({
@@ -30,7 +30,7 @@ void MRoverController::OnSetup()
         SteeringReach = Wheel->bSteering ? FMath::Max(SteeringReach, FMath::Abs(Rest.Location.X)) : SteeringReach;
     }
 
-    Input = GetWorld().Find<MInput>();
+    Input = GetWorld().FindSubsystem<MInput>();
     if (Input != nullptr)
     {
         ThrottleAction = Input->FindAction("Throttle");
@@ -65,7 +65,7 @@ void MRoverController::SetControls(const FRoverControls& InControls)
 
 float MRoverController::GetForwardSpeed() const
 {
-    const FBody3DComponent* const Body = GetEntity().Find<FBody3DComponent>();
+    const FBody3DComponent* const Body = GetEntity().FindComponent<FBody3DComponent>();
     if (Body == nullptr)
     {
         return 0.0f;
@@ -127,7 +127,7 @@ void MRoverController::SetWheels(float WheelSpeed, float Torque)
     const float TurnSide = SteeringAngle >= 0.0f ? 1.0f : -1.0f;
     for (const FWheel& Wheel : Wheels)
     {
-        FWheel3DComponent* const Settings = Wheel.Entity.FindToEdit<FWheel3DComponent>();
+        FWheel3DComponent* const Settings = Wheel.Entity.FindComponentToEdit<FWheel3DComponent>();
         if (Settings == nullptr)
         {
             continue;
@@ -144,14 +144,14 @@ void MRoverController::SetWheels(float WheelSpeed, float Torque)
 void MRoverController::ResetUpright()
 {
     // Only the heading is kept: the rover stands level, a little above where it was, and stops
-    FTransformComponent& Transform = GetEntity().Edit<FTransformComponent>();
+    FTransformComponent& Transform = GetEntity().EditComponent<FTransformComponent>();
     Transform.Local.Rotation = Transform.Local.Rotation.GetYawOnly();
     Transform.Local.Location += FVector::Up() * ResetLift;
     Transform.bTeleport = true;
     StopBody(GetEntity());
     for (const FWheel& Wheel : Wheels)
     {
-        FTransformComponent& WheelTransform = Wheel.Entity.Edit<FTransformComponent>();
+        FTransformComponent& WheelTransform = Wheel.Entity.EditComponent<FTransformComponent>();
         WheelTransform.Local = Wheel.Rest;
         WheelTransform.bTeleport = true;
         StopBody(Wheel.Entity);
@@ -161,7 +161,7 @@ void MRoverController::ResetUpright()
 
 void MRoverController::StopBody(MEntity Entity)
 {
-    if (FBody3DComponent* const Body = Entity.FindToEdit<FBody3DComponent>())
+    if (FBody3DComponent* const Body = Entity.FindComponentToEdit<FBody3DComponent>())
     {
         Body->Velocity = FVector::Zero();
         Body->AngularVelocity = FVector::Zero();

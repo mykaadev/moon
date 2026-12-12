@@ -36,7 +36,7 @@ TArray<MEntity> FPropertiesSteps::GetEntityChoices(const FPropertyInfo& Property
         return Choices;
     }
     const FComponentType* const Required = Property.GetRequiredType != nullptr && Context.Types != nullptr
-        ? Context.Types->Find(Property.GetRequiredType().Name)
+        ? Context.Types->FindComponentType(Property.GetRequiredType().Name)
         : nullptr;
     for (const MEntity Candidate : Context.World->GetAuthoredEntities())
     {
@@ -58,11 +58,11 @@ TOptional<TArray<FString>> FPropertiesSteps::GetPartChoices(const FPropertyRowVi
     {
         return Sibling.Name == Row.Property->MeshPartOf && Sibling.Type == EPropertyType::AssetId;
     });
-    if (Mesh == nullptr || !Mesh->Get<FAssetId>(static_cast<const void*>(Row.Object)).IsValid())
+    if (Mesh == nullptr || !Mesh->GetValue<FAssetId>(static_cast<const void*>(Row.Object)).IsValid())
     {
         return TArray<FString>();
     }
-    return Context.GetMeshParts(Mesh->Get<FAssetId>(static_cast<const void*>(Row.Object)));
+    return Context.GetMeshParts(Mesh->GetValue<FAssetId>(static_cast<const void*>(Row.Object)));
 }
 
 FString FPropertiesSteps::DescribeReadOnly(const FPropertyInfo& Property, const void* Value, const FPropertyGridContext& Context)
@@ -268,7 +268,7 @@ void FPropertiesSteps::DescribeAssetPicker(FPropertyPickerView& View, const FPro
 {
     const FPropertyInfo& Property = *Row.Property;
     const FAssetId& Asset = FProperties::Read<FAssetId>(Row);
-    const FAssetEntry* const Entry = Context.Assets != nullptr && Asset.IsValid() ? Context.Assets->Find(Asset) : nullptr;
+    const FAssetEntry* const Entry = Context.Assets != nullptr && Asset.IsValid() ? Context.Assets->FindAsset(Asset) : nullptr;
     View.bMissing = Asset.IsValid() && Entry == nullptr;
     View.Label = !Asset.IsValid()
         ? FString("None")

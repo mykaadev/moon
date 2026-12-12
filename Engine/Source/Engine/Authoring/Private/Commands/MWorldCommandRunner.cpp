@@ -10,14 +10,14 @@
 TResult<TArray<MEntity>> MWorldCommandRunner::GetEntities(const MCommandArguments& Arguments) const
 {
     TArray<MEntity> Entities;
-    if (Arguments.Find("entity") != nullptr)
+    if (Arguments.FindArgument("entity") != nullptr)
     {
         const TResult<MEntity> One = GetEntity(Arguments);
         ENGINE_RETURN_IF_ERROR(One);
         Entities.Add(*One);
         return Entities;
     }
-    if (const FString* const List = Arguments.Find("entities"))
+    if (const FString* const List = Arguments.FindArgument("entities"))
     {
         for (const FString& Reference : List->Split(",", true))
         {
@@ -54,7 +54,7 @@ MEntity MWorldCommandRunner::MakeEntity(FStringView Name, const FTransform& Loca
     const MEntity Entity = GetWorld().CreateEntity(FWorldCommands::MakeUniqueName(GetWorld(), Name));
     GetTransactions().Created(Entity);
     Entity.SetId(FEntityId::New());
-    Entity.Add<FTransformComponent>({.Local = Local});
+    Entity.AddComponent<FTransformComponent>({.Local = Local});
     Entity.SetParent(Parent);
     return Entity;
 }
@@ -65,7 +65,7 @@ TResult<FCommandResult> MWorldCommandRunner::Create(const MCommandArguments& Arg
     ENGINE_RETURN_IF_ERROR(Location);
     const TResult<MEntity> Parent = FWorldCommands::GetOptionalEntity(GetWorld(), Arguments, "parent");
     ENGINE_RETURN_IF_ERROR(Parent);
-    const FString* const Name = Arguments.Find("name");
+    const FString* const Name = Arguments.FindArgument("name");
     const MEntity Entity = MakeEntity(Name != nullptr && !Name->IsEmpty() ? FStringView(*Name) : FStringView("Entity"),
         {*Location, FQuat::Identity(), FVector::One()}, *Parent);
     GetWorld().RefreshTransforms();
@@ -79,7 +79,7 @@ TResult<FCommandResult> MWorldCommandRunner::Rename(const MCommandArguments& Arg
     ENGINE_RETURN_IF_ERROR(Entity);
     const FString Old(Entity->GetName());
     GetTransactions().Modify(*Entity);
-    Entity->SetName(*Arguments.Find("name"));
+    Entity->SetName(*Arguments.FindArgument("name"));
     return FCommandResult{
         .Message = FString::Format("Renamed '{}' to '{}'.", Old, Entity->GetName()), .Entity = Entity->GetNumber()};
 }
@@ -91,7 +91,7 @@ TResult<FCommandResult> MWorldCommandRunner::Delete(const MCommandArguments& Arg
     // An instance's entities come from its prefab, so they go only with the whole instance
     for (const MEntity Entity : *Entities)
     {
-        const FPrefabLinkComponent* const Link = Entity.Find<FPrefabLinkComponent>();
+        const FPrefabLinkComponent* const Link = Entity.FindComponent<FPrefabLinkComponent>();
         if (Link == nullptr || Link->Path.IsEmpty())
         {
             continue;
@@ -146,7 +146,7 @@ TResult<FCommandResult> MWorldCommandRunner::Duplicate(const MCommandArguments& 
 
 TResult<MEntity> MWorldCommandRunner::DuplicateOne(MEntity Source) const
 {
-    if (Source.Has<FGeneratedComponent>())
+    if (Source.HasComponent<FGeneratedComponent>())
     {
         return MakeError("'{}' was made by a subsystem or tool, which makes it again; duplicate what made it instead.",
             Source.GetName());
@@ -197,7 +197,7 @@ FString MWorldCommandRunner::DescribeEntity(MEntity Entity) const
     {
         Parts.Add(FString::Format("in {}", Entity.GetFolder()));
     }
-    if (const FPrefabLinkComponent* const Link = Entity.Find<FPrefabLinkComponent>())
+    if (const FPrefabLinkComponent* const Link = Entity.FindComponent<FPrefabLinkComponent>())
     {
         Parts.Add(Link->Path.IsEmpty()
                 ? FString("prefab instance")
@@ -253,7 +253,7 @@ TResult<FCommandResult> MWorldCommandRunner::MoveToFolder(const MCommandArgument
 {
     const TResult<TArray<MEntity>> Entities = GetEntities(Arguments);
     ENGINE_RETURN_IF_ERROR(Entities);
-    const FString* const Folder = Arguments.Find("folder");
+    const FString* const Folder = Arguments.FindArgument("folder");
     const FString Target = Folder != nullptr ? Folder->TrimStartAndEnd() : FString();
     for (const MEntity Entity : *Entities)
     {
@@ -270,7 +270,7 @@ TResult<FCommandResult> MWorldCommandRunner::SetActive(const MCommandArguments& 
 {
     const TResult<MEntity> Entity = GetEntity(Arguments);
     ENGINE_RETURN_IF_ERROR(Entity);
-    const FString& Value = *Arguments.Find("active");
+    const FString& Value = *Arguments.FindArgument("active");
     if (Value != "true" && Value != "false")
     {
         return MakeError("--active must be true or false.");
@@ -284,8 +284,8 @@ TResult<FCommandResult> MWorldCommandRunner::SetActive(const MCommandArguments& 
 
 TResult<FCommandResult> MWorldCommandRunner::RenameFolder(const MCommandArguments& Arguments)
 {
-    const FString& Folder = *Arguments.Find("folder");
-    const FString Name = Arguments.Find("name")->TrimStartAndEnd();
+    const FString& Folder = *Arguments.FindArgument("folder");
+    const FString Name = Arguments.FindArgument("name")->TrimStartAndEnd();
     if (Name.IsEmpty())
     {
         return MakeError("A folder needs a name.");

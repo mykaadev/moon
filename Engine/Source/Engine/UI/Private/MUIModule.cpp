@@ -9,7 +9,7 @@ class MUIModule final : public MModule
 public: // Functions
     void Register(MRegistries& Registries) override
     {
-        Registries.Add<MUIPanelRegistry>();
+        Registries.AddRegistry<MUIPanelRegistry>();
         FUIDeveloper::Register(Registries);
     }
 };

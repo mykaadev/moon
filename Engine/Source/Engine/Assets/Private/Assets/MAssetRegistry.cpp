@@ -150,19 +150,19 @@ FString MAssetRegistry::Describe(const FAssetEntry& Entry) const
 
 FString MAssetRegistry::GetNoun(FName Type) const
 {
-    const FAssetTypeDesc* const Desc = AssetTypes.Find(Type);
+    const FAssetTypeDesc* const Desc = AssetTypes.FindDesc(Type);
     return Desc != nullptr ? Desc->GetNoun() : FString(Type.GetText()).ToLower();
 }
 
 FString MAssetRegistry::GetLabel(FName Type) const
 {
-    const FAssetTypeDesc* const Desc = AssetTypes.Find(Type);
+    const FAssetTypeDesc* const Desc = AssetTypes.FindDesc(Type);
     return FString(Desc != nullptr ? Desc->GetLabel() : Type.GetText());
 }
 
 bool MAssetRegistry::IsFolderAsset(FName Type) const
 {
-    const FAssetTypeDesc* const Desc = AssetTypes.Find(Type);
+    const FAssetTypeDesc* const Desc = AssetTypes.FindDesc(Type);
     return Desc != nullptr && Desc->bFolderAsset;
 }
 
@@ -182,7 +182,7 @@ TResult<FAssetEntry> MAssetRegistry::Resolve(FStringView Text, TArrayView<const 
     // An id names one asset, which must be of a type asked for
     if (const TOptional<FAssetId> Id = FAssetId::Parse(Text); Id.IsSet())
     {
-        const FAssetEntry* const Entry = Find(Id.GetValue());
+        const FAssetEntry* const Entry = FindAsset(Id.GetValue());
         if (Entry == nullptr)
         {
             return MakeError("No asset has the id {}.", Text);
@@ -297,7 +297,7 @@ TResult<void> MAssetRegistry::Rescan()
             continue;
         }
 
-        const FAssetTypeDesc* const Type = AssetTypes.Find(FName::FromRuntime(Meta->Type));
+        const FAssetTypeDesc* const Type = AssetTypes.FindDesc(FName::FromRuntime(Meta->Type));
         Entries.Add(Meta->Id, FAssetEntry{Meta->Id, Type != nullptr ? Type->Name : GetUnknownType(Meta->Type), SourcePath});
     }
 
@@ -326,7 +326,7 @@ FName MAssetRegistry::GetUnknownType(const FString& Type)
 
 TResult<FString> MAssetRegistry::FindSourcePath(FAssetId Id, FName Expected) const
 {
-    const FAssetEntry* const Entry = Find(Id);
+    const FAssetEntry* const Entry = FindAsset(Id);
     if (Entry == nullptr)
     {
         return MakeError(

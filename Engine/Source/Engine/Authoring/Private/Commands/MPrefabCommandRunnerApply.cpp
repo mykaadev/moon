@@ -26,7 +26,7 @@ TResult<FCommandResult> MPrefabCommandRunner::Apply(const MCommandArguments& Arg
     {
         return MakeError("'{}' is not part of a prefab instance.", Entity->GetName());
     }
-    const FAssetId Prefab = Root.Get<FPrefabLinkComponent>().Prefab;
+    const FAssetId Prefab = Root.GetComponent<FPrefabLinkComponent>().Prefab;
     if (Context.Prefabs->IsScene(Prefab))
     {
         return MakeError("'{}' is an instance of a scene: open that scene to change it.", Root.GetName());
@@ -40,7 +40,7 @@ TResult<FCommandResult> MPrefabCommandRunner::Apply(const MCommandArguments& Arg
     }
 
     // Every other instance takes the prefab's new values and keeps its own
-    const FString* const Path = Arguments.Find("path");
+    const FString* const Path = Arguments.FindArgument("path");
     int32 Others = 0;
     const TResult<int32> Written = FPrefabInstances::FollowPrefabs(GetWorld(), *Context.Types, *Context.Prefabs,
         Root.GetId(),
@@ -77,7 +77,7 @@ TResult<FCommandResult> MPrefabCommandRunner::Apply(const MCommandArguments& Arg
 
 TResult<void> MPrefabCommandRunner::ApplyProperty(MEntity Entity, FAssetId Prefab, FStringView Path) const
 {
-    const MEntity Target = Context.Prefabs->FindPath(Prefab, Entity.Get<FPrefabLinkComponent>().Path);
+    const MEntity Target = Context.Prefabs->FindPath(Prefab, Entity.GetComponent<FPrefabLinkComponent>().Path);
     if (Target.IsValid() && Path == "Name")
     {
         Target.SetName(Entity.GetName());
@@ -111,7 +111,7 @@ void MPrefabCommandRunner::ApplyInstance(MEntity Root, FAssetId Prefab) const
         FPrefabInstances::GetIds(*Context.Prefabs, Prefab, Root.GetId(), true);
     for (const MEntity Member : MPrefabLibrary::GetInstanceEntities(Root))
     {
-        const MEntity Target = Context.Prefabs->FindPath(Prefab, Member.Get<FPrefabLinkComponent>().Path);
+        const MEntity Target = Context.Prefabs->FindPath(Prefab, Member.GetComponent<FPrefabLinkComponent>().Path);
         if (!Target.IsValid())
         {
             continue;
@@ -129,7 +129,7 @@ TResult<FCommandResult> MPrefabCommandRunner::Revert(const MCommandArguments& Ar
 {
     const TResult<MEntity> Entity = GetEntity(Arguments);
     ENGINE_RETURN_IF_ERROR(Entity);
-    const FPrefabLinkComponent* const Link = Entity->Find<FPrefabLinkComponent>();
+    const FPrefabLinkComponent* const Link = Entity->FindComponent<FPrefabLinkComponent>();
     if (Link == nullptr)
     {
         return MakeError("'{}' is not part of a prefab instance.", Entity->GetName());
@@ -140,7 +140,7 @@ TResult<FCommandResult> MPrefabCommandRunner::Revert(const MCommandArguments& Ar
         return MakeError("The prefab of '{}' cannot be found.", Entity->GetName());
     }
     GetTransactions().Modify(*Entity);
-    if (const FString* const Path = Arguments.Find("path"))
+    if (const FString* const Path = Arguments.FindArgument("path"))
     {
         return RevertProperty(*Entity, Base, *Path);
     }
@@ -199,22 +199,22 @@ TResult<FCommandResult> MPrefabCommandRunner::Unpack(const MCommandArguments& Ar
 
     // One level: an entity of an instance nested in the prefab stays part of that instance;
     // the rest become plain entities
-    const FAssetId Prefab = Root.Get<FPrefabLinkComponent>().Prefab;
+    const FAssetId Prefab = Root.GetComponent<FPrefabLinkComponent>().Prefab;
     const TArray<MEntity> Members = MPrefabLibrary::GetInstanceEntities(Root);
     int32 Plain = 0;
     for (const MEntity Member : Members)
     {
-        const MEntity Inner = Context.Prefabs->FindPath(Prefab, Member.Get<FPrefabLinkComponent>().Path);
-        const FPrefabLinkComponent* const InnerLink = Inner.IsValid() ? Inner.Find<FPrefabLinkComponent>() : nullptr;
+        const MEntity Inner = Context.Prefabs->FindPath(Prefab, Member.GetComponent<FPrefabLinkComponent>().Path);
+        const FPrefabLinkComponent* const InnerLink = Inner.IsValid() ? Inner.FindComponent<FPrefabLinkComponent>() : nullptr;
         GetTransactions().Modify(Member);
         if (InnerLink == nullptr)
         {
-            Member.Remove<FPrefabLinkComponent>();
+            Member.RemoveComponent<FPrefabLinkComponent>();
             ++Plain;
             continue;
         }
         const FString NestedRoot = Context.Prefabs->GetPathOf(Prefab, Inner.GetWorld()->FindById(InnerLink->Root));
-        Member.Edit<FPrefabLinkComponent>() = FPrefabLinkComponent{.Prefab = InnerLink->Prefab,
+        Member.EditComponent<FPrefabLinkComponent>() = FPrefabLinkComponent{.Prefab = InnerLink->Prefab,
             .Path = InnerLink->Path,
             .Root = MPrefabLibrary::GetInstanceId(Root.GetId(), NestedRoot)};
     }

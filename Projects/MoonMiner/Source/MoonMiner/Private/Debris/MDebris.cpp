@@ -8,9 +8,9 @@
 
 void MDebris::OnSetup()
 {
-    Run = GetWorld().Find<MMiningRun>();
-    Sounds = GetWorld().Find<MSoundPlayer>();
-    FBody2DEvents& Events = GetEntity().FindOrAdd<FBody2DEvents>();
+    Run = GetWorld().FindSubsystem<MMiningRun>();
+    Sounds = GetWorld().FindSubsystem<MSoundPlayer>();
+    FBody2DEvents& Events = GetEntity().FindOrAddComponent<FBody2DEvents>();
     Events.OnTouchBegin.Add(this, &MDebris::OnTouchBegin);
     Events.OnTouchEnd.Add(this, &MDebris::OnTouchEnd);
 }
@@ -43,7 +43,7 @@ void MDebris::OnFixedUpdate(float)
     if (bWrapped)
     {
         FMiningRules::SetPosition(GetEntity(), Position);
-        GetEntity().Edit<FTransformComponent>().bTeleport = true;
+        GetEntity().EditComponent<FTransformComponent>().bTeleport = true;
     }
 }
 

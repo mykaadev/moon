@@ -28,7 +28,7 @@ void MPhysics2D::RegisterSubsystem(MComponentRegistry& Types)
 
 void MPhysics2D::Initialize(MSession& Session)
 {
-    Jobs = Session.Find<MJobSystem>();
+    Jobs = Session.FindSubsystem<MJobSystem>();
     MakePhysicsWorld();
 }
 
@@ -144,8 +144,8 @@ void MPhysics2D::TakeFromEntities(MWorld& World)
 
 bool MPhysics2D::WantsBody(MEntity Entity)
 {
-    return Entity.IsValid() && Entity.IsActive() && Entity.Has<FTransformComponent>()
-        && (Entity.Has<FBody2DComponent>() || Entity.Has<FCollider2DComponent>());
+    return Entity.IsValid() && Entity.IsActive() && Entity.HasComponent<FTransformComponent>()
+        && (Entity.HasComponent<FBody2DComponent>() || Entity.HasComponent<FCollider2DComponent>());
 }
 
 void MPhysics2D::TakeEntity(MEntity Entity)
@@ -163,9 +163,9 @@ void MPhysics2D::TakeEntity(MEntity Entity)
         return;
     }
     ++TakenCount;
-    const FBody2DComponent* const Settings = Entity.Find<FBody2DComponent>();
-    const FCollider2DComponent* const Collider = Entity.Find<FCollider2DComponent>();
-    const FTransform& Placed = Entity.Get<FTransformComponent>().World;
+    const FBody2DComponent* const Settings = Entity.FindComponent<FBody2DComponent>();
+    const FCollider2DComponent* const Collider = Entity.FindComponent<FCollider2DComponent>();
+    const FTransform& Placed = Entity.GetComponent<FTransformComponent>().World;
 
     // A new entity gets a body; a known one whose settings or collider changed gets it again, where the entity is now
     FBody* Body = Index != nullptr ? &Bodies[*Index] : nullptr;
@@ -220,8 +220,8 @@ void MPhysics2D::RemoveBody(int32 Index)
 
 void MPhysics2D::MakeBody(FBody& Body, const FTransform& WorldTransform)
 {
-    const FBody2DComponent* const Settings = Body.Entity.Find<FBody2DComponent>();
-    const FCollider2DComponent* const Collider = Body.Entity.Find<FCollider2DComponent>();
+    const FBody2DComponent* const Settings = Body.Entity.FindComponent<FBody2DComponent>();
+    const FCollider2DComponent* const Collider = Body.Entity.FindComponent<FCollider2DComponent>();
     Body.Settings = Settings != nullptr ? TOptional<FBody2DComponent>(*Settings) : TOptional<FBody2DComponent>();
     Body.Collider =
         Collider != nullptr ? TOptional<FCollider2DComponent>(*Collider) : TOptional<FCollider2DComponent>();
@@ -268,7 +268,7 @@ void MPhysics2D::WriteToEntities()
         Placed.Location = Plane.FromPlane(FBox2D::FromMeters(b2Body_GetPosition(Id)), Plane.GetDepth(Placed.Location));
         Placed.Rotation = Plane.FromPlaneAngle(b2Rot_GetAngle(b2Body_GetRotation(Id)));
         const MEntity Parent = Body.Entity.GetParent();
-        const bool bHasParent = Parent.IsValid() && Parent.Has<FTransformComponent>();
+        const bool bHasParent = Parent.IsValid() && Parent.HasComponent<FTransformComponent>();
         const FTransform Local = bHasParent ? Placed.GetRelativeTo(Parent.ComputeWorldTransform()) : Placed;
 
         // A body at rest changes nothing, so the change lists hear only of the bodies that moved
@@ -279,10 +279,10 @@ void MPhysics2D::WriteToEntities()
         }
         const FVector2 Velocity = FBox2D::FromMeters(b2Body_GetLinearVelocity(Id));
         const float AngularVelocity = FMath::RadiansToDegrees(b2Body_GetAngularVelocity(Id));
-        if (const FBody2DComponent& Settings = Body.Entity.Get<FBody2DComponent>();
+        if (const FBody2DComponent& Settings = Body.Entity.GetComponent<FBody2DComponent>();
             Settings.Velocity != Velocity || Settings.AngularVelocity != AngularVelocity)
         {
-            FBody2DComponent& Changed = Body.Entity.Edit<FBody2DComponent>();
+            FBody2DComponent& Changed = Body.Entity.EditComponent<FBody2DComponent>();
             Changed.Velocity = Velocity;
             Changed.AngularVelocity = AngularVelocity;
         }
@@ -379,7 +379,7 @@ void MPhysics2D::FireEvents(MWorld& World)
 
 void MPhysics2D::FireTouchBegin(MWorld& World, MEntity Entity, const FTouch2D& Touch)
 {
-    if (const FBody2DEvents* const Events = Entity.Find<FBody2DEvents>(); Events != nullptr && Touch.Other.IsValid())
+    if (const FBody2DEvents* const Events = Entity.FindComponent<FBody2DEvents>(); Events != nullptr && Touch.Other.IsValid())
     {
         Events->OnTouchBegin.Broadcast(World, Touch);
     }
@@ -387,7 +387,7 @@ void MPhysics2D::FireTouchBegin(MWorld& World, MEntity Entity, const FTouch2D& T
 
 void MPhysics2D::FireTouchEnd(MWorld& World, MEntity Entity, MEntity Other)
 {
-    if (const FBody2DEvents* const Events = Entity.Find<FBody2DEvents>(); Events != nullptr && Other.IsValid())
+    if (const FBody2DEvents* const Events = Entity.FindComponent<FBody2DEvents>(); Events != nullptr && Other.IsValid())
     {
         Events->OnTouchEnd.Broadcast(World, Other);
     }
@@ -424,7 +424,7 @@ TArray<MEntity> MPhysics2D::GetTouching(MEntity Entity) const
 
 void MPhysics2D::DrawDebug(MWorld& World)
 {
-    MDebugDraw* const Debug = World.Find<MDebugDraw>();
+    MDebugDraw* const Debug = World.FindSubsystem<MDebugDraw>();
     if (Debug == nullptr)
     {
         return;

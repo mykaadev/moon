@@ -100,17 +100,17 @@ bool SUI::IsShortcutPressed(FStringView Shortcut, bool bWhileTyping)
 
 void SUI::HoldShortcut(FStringView Shortcut)
 {
-    MUIContext::Get().HeldShortcuts.FindOrAdd(FString(Shortcut)) = ImGui::GetFrameCount();
+    MUIContext::GetCurrent().HeldShortcuts.FindOrAdd(FString(Shortcut)) = ImGui::GetFrameCount();
 }
 
 void SUI::HoldShortcuts()
 {
-    MUIContext::Get().ShortcutsHeldFrame = ImGui::GetFrameCount();
+    MUIContext::GetCurrent().ShortcutsHeldFrame = ImGui::GetFrameCount();
 }
 
 bool SUI::IsShortcutHeld(FStringView Shortcut)
 {
-    const MUIContext& Context = MUIContext::Get();
+    const MUIContext& Context = MUIContext::GetCurrent();
     const int32 LastFrame = ImGui::GetFrameCount() - 1;
     if (Context.ShortcutsHeldFrame.IsSet() && Context.ShortcutsHeldFrame.GetValue() >= LastFrame)
     {

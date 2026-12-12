@@ -7,7 +7,7 @@
 // An image in GPU memory, ready to draw. The renderer creates textures; game code gets
 // them from the render assets
 //
-//     TResult<TSharedPtr<MTexture>> Ship = Application.Get<MRenderAssets>().LoadTexture(ShipId);
+//     TResult<TSharedPtr<MTexture>> Ship = Application.GetSubsystem<MRenderAssets>().LoadTexture(ShipId);
 class MTexture final
 {
 public: // Functions

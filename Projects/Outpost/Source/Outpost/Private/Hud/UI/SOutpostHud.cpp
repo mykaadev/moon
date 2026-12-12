@@ -23,7 +23,7 @@ void SOutpostHud::Draw(const SUICanvas& Canvas, const FOutpostHudState& State, c
 {
     // The widget file lays out the numbers; the game tells it the values and which parts show
     FWidgetBindings Bindings;
-    FWidgetKeys::Add(Bindings, Input, true);
+    FWidgetKeys::AddKeyBindings(Bindings, Input, true);
     const int32 Seconds = static_cast<int32>(FMath::Floor(State.ElapsedTime));
     const FString Time = FString::Format("{}:{:02}", Seconds / 60, Seconds % 60);
     Bindings.Texts.Add("Speed", FString::Format("{:.0f}", FMath::Abs(State.SpeedKilometersPerHour)));

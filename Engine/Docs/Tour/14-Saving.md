@@ -48,7 +48,7 @@ The editor compares the text of each entity with the last save. It writes only t
 
 ## An entity as text
 
-<!-- stop {"id": "write-object", "file": "Engine/Source/Engine/World/Private/Scenes/Library/FScene.cpp", "from": "FString FScene::WriteObject(", "to": null, "mark": ["WriteEntity", "WriteOverrides"], "checked": "e73b0e41ec8b"} -->
+<!-- stop {"id": "write-object", "file": "Engine/Source/Engine/World/Private/Scenes/Library/FScene.cpp", "from": "FString FScene::WriteObject(", "to": null, "mark": ["WriteEntity", "WriteOverrides"], "checked": "2e04e6502736"} -->
 
 An entity becomes text with all its components. A copy of a prefab saves only the id of the prefab and what is different from it.
 

@@ -8,7 +8,7 @@
 // The project's flipbooks: each is read once from its file and kept until the file changes. A
 // subsystem of the session, which forgets the changed ones before each frame draws
 //
-//     MFlipbookLibrary& Flipbooks = Session.Get<MFlipbookLibrary>();
+//     MFlipbookLibrary& Flipbooks = Session.GetSubsystem<MFlipbookLibrary>();
 //     if (const FFlipbook* const Walk = Flipbooks.Find(WalkId)) { ... Walk->FrameSize ... }
 class MFlipbookLibrary final : public MSubsystem
 {
@@ -23,7 +23,7 @@ public: // Functions
     void OnFrame(float DeltaTime) override;
 
     /** The flipbook Id, read once and kept until its file changes; null, after logging why, when it cannot be read */
-    [[nodiscard]] const FFlipbook* Find(FAssetId Id);
+    [[nodiscard]] const FFlipbook* FindFlipbook(FAssetId Id);
 
 private: // Variables
     /** Finds the flipbooks' files */

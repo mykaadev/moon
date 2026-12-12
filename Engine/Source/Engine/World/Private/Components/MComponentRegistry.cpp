@@ -120,7 +120,7 @@ void MComponentRegistry::ValidateBehaviors(MEntity Entity)
 
 void MComponentRegistry::Validate(const MRegistries& AllRegistries) const
 {
-    const MAssetTypes& AssetTypes = AllRegistries.Get<MAssetTypes>();
+    const MAssetTypes& AssetTypes = AllRegistries.GetRegistry<MAssetTypes>();
     for (const FComponentType& Type : Types)
     {
         ValidateAssetTypes(*Type.Struct, AssetTypes);
@@ -135,7 +135,7 @@ void MComponentRegistry::ValidateAssetTypes(const FStructInfo& Struct, const MAs
 {
     for (const FPropertyInfo& Property : Struct.Properties)
     {
-        ENGINE_CHECKF(Property.AssetType.IsEmpty() || AssetTypes.Find(FName::FromRuntime(Property.AssetType)) != nullptr,
+        ENGINE_CHECKF(Property.AssetType.IsEmpty() || AssetTypes.FindDesc(FName::FromRuntime(Property.AssetType)) != nullptr,
             "{}::{} holds assets of the type '{}', which no linked module registers.", Struct.Name, Property.Name,
             Property.AssetType);
         const FPropertyInfo& Value = Property.List != nullptr ? Property.List->Element : Property;
@@ -374,7 +374,7 @@ const FComponentType* MComponentRegistry::FindByStruct(const FStructInfo& Struct
     });
 }
 
-const FComponentType* MComponentRegistry::Find(FStringView Name) const
+const FComponentType* MComponentRegistry::FindComponentType(FStringView Name) const
 {
     return Types.FindByPredicate([Name](const FComponentType& Type)
     {

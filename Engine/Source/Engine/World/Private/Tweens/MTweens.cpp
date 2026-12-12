@@ -93,7 +93,7 @@ bool MTweens::Advance(FTween& Tween, float DeltaTime)
 
 void MTweens::Cancel(FTweenHandle Handle)
 {
-    if (FTween* const Tween = Find(Handle.Id))
+    if (FTween* const Tween = FindTween(Handle.Id))
     {
         Tween->bEnded = true;
         RemoveEnded();
@@ -102,7 +102,7 @@ void MTweens::Cancel(FTweenHandle Handle)
 
 void MTweens::Complete(FTweenHandle Handle)
 {
-    FTween* const Tween = Find(Handle.Id);
+    FTween* const Tween = FindTween(Handle.Id);
     if (Tween == nullptr)
     {
         return;
@@ -125,7 +125,7 @@ void MTweens::Complete(FTweenHandle Handle)
 
 void MTweens::SetPaused(FTweenHandle Handle, bool bPaused)
 {
-    if (FTween* const Tween = Find(Handle.Id))
+    if (FTween* const Tween = FindTween(Handle.Id))
     {
         Tween->bPaused = bPaused;
     }
@@ -133,7 +133,7 @@ void MTweens::SetPaused(FTweenHandle Handle, bool bPaused)
 
 bool MTweens::IsActive(FTweenHandle Handle) const
 {
-    return Find(Handle.Id) != nullptr;
+    return FindTween(Handle.Id) != nullptr;
 }
 
 int32 MTweens::GetActiveCount() const
@@ -155,10 +155,12 @@ void MTweens::CancelAll(MEntity Entity)
     RemoveEnded();
 }
 
-MTweens::FTween* MTweens::Find(uint64 Id) const
+MTweens::FTween* MTweens::FindTween(uint64 Id) const
 {
     const TUniquePtr<FTween>* const Found = Tweens.FindByPredicate([Id](const TUniquePtr<FTween>& Tween)
-    { return Tween->Id == Id && !Tween->bEnded; });
+    {
+        return Tween->Id == Id && !Tween->bEnded;
+    });
     return Found != nullptr ? Found->Get() : nullptr;
 }
 
@@ -167,6 +169,8 @@ void MTweens::RemoveEnded()
     if (!bUpdating)
     {
         Tweens.RemoveAll([](const TUniquePtr<FTween>& Tween)
-        { return Tween->bEnded; });
+        {
+            return Tween->bEnded;
+        });
     }
 }

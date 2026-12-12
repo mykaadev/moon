@@ -8,14 +8,14 @@ TEST_CASE("A dynamic body falls with the Moon's gravity, in centimeters, and res
     const MPhysics3DTest Test({0.0f, 0.0f, -162.0f});
     const MEntity Ground = Test.MakeGround();
     const MEntity Ball = Test.Make("Ball", {0.0f, 0.0f, 500.0f});
-    Ball.Add<FBody3DComponent>();
-    Ball.Add<FBody3DEvents>();
-    Ball.Add<FCollider3DComponent>({.Radius = 50.0f});
+    Ball.AddComponent<FBody3DComponent>();
+    Ball.AddComponent<FBody3DEvents>();
+    Ball.AddComponent<FCollider3DComponent>({.Radius = 50.0f});
 
     // One second of free fall: z = 500 - 162 / 2, within the error of stepping
     Test.Step(60);
     CHECK(MPhysics3DTest::GetLocation(Ball).Z == doctest::Approx(500.0f - 81.0f).epsilon(0.01));
-    CHECK(Ball.Get<FBody3DComponent>().Velocity.Z == doctest::Approx(-162.0f).epsilon(0.01));
+    CHECK(Ball.GetComponent<FBody3DComponent>().Velocity.Z == doctest::Approx(-162.0f).epsilon(0.01));
 
     // Then it rests on the ground: its center one radius above the top
     Test.Step(360);
@@ -31,14 +31,14 @@ TEST_CASE("Boxes and capsules rest on their faces and ends, and a kinematic body
     const MPhysics3DTest Test({0.0f, 0.0f, -980.0f});
     const MEntity Ground = Test.MakeGround();
     const MEntity Crate = Test.Make("Crate", {0.0f, 0.0f, 200.0f});
-    Crate.Add<FBody3DComponent>();
-    Crate.Add<FBody3DEvents>();
-    Crate.Add<FCollider3DComponent>({.Shape = ECollider3DShape::Box, .Size = {100.0f, 60.0f, 40.0f}});
+    Crate.AddComponent<FBody3DComponent>();
+    Crate.AddComponent<FBody3DEvents>();
+    Crate.AddComponent<FCollider3DComponent>({.Shape = ECollider3DShape::Box, .Size = {100.0f, 60.0f, 40.0f}});
     const MEntity Pillar = Test.Make("Pillar", {500.0f, 0.0f, 200.0f});
-    Pillar.Add<FBody3DComponent>({.bFixedRotation = true});
-    Pillar.Add<FCollider3DComponent>({.Shape = ECollider3DShape::Capsule, .Radius = 30.0f, .Height = 180.0f});
+    Pillar.AddComponent<FBody3DComponent>({.bFixedRotation = true});
+    Pillar.AddComponent<FCollider3DComponent>({.Shape = ECollider3DShape::Capsule, .Radius = 30.0f, .Height = 180.0f});
     const MEntity Platform = Test.Make("Platform", {0.0f, 2000.0f, 0.0f});
-    Platform.Add<FBody3DComponent>(
+    Platform.AddComponent<FBody3DComponent>(
         {.Type = EBody3DType::Kinematic, .Velocity = {100.0f, 0.0f, 0.0f}, .AngularVelocity = {0.0f, 0.0f, 90.0f}});
     Test.Step(120);
     CHECK(MPhysics3DTest::GetLocation(Crate).Z == doctest::Approx(20.0f).epsilon(0.02));
@@ -47,11 +47,11 @@ TEST_CASE("Boxes and capsules rest on their faces and ends, and a kinematic body
 
     // Two seconds at 100 cm/s, and half a turn about up: forward now points back
     CHECK(MPhysics3DTest::GetLocation(Platform).X == doctest::Approx(200.0f).epsilon(0.001));
-    const FVector Facing = Platform.Get<FTransformComponent>().Local.Rotation.RotateVector(FVector::Forward());
+    const FVector Facing = Platform.GetComponent<FTransformComponent>().Local.Rotation.RotateVector(FVector::Forward());
     CHECK(Facing.X == doctest::Approx(-1.0f).epsilon(0.001));
 
     // A transform that gameplay sets moves the body there at once
-    Platform.Edit<FTransformComponent>().Local.Location = {0.0f, 3000.0f, 0.0f};
+    Platform.EditComponent<FTransformComponent>().Local.Location = {0.0f, 3000.0f, 0.0f};
     Test.Step();
     CHECK(MPhysics3DTest::GetLocation(Platform).Y == doctest::Approx(3000.0f));
 }
@@ -73,7 +73,7 @@ TEST_CASE("A height field from a 16-bit image holds a body, with its rows along 
     const auto MakeField = [&Test](FAssetId Image, float Y)
     {
         const MEntity Field = Test.Make("Field", {0.0f, Y, 0.0f});
-        Field.Add<FCollider3DComponent>({.Shape = ECollider3DShape::HeightField,
+        Field.AddComponent<FCollider3DComponent>({.Shape = ECollider3DShape::HeightField,
             .Size = {2000.0f, 2000.0f, 0.0f},
             .HeightMap = Image,
             .HeightRange = {0.0f, 1000.0f}});
@@ -83,9 +83,9 @@ TEST_CASE("A height field from a 16-bit image holds a body, with its rows along 
     MakeField(AlongRows, 10000.0f);
     MakeField(AlongColumns, 20000.0f);
     const MEntity Ball = Test.Make("Ball", {0.0f, 0.0f, 1000.0f});
-    Ball.Add<FBody3DComponent>();
-    Ball.Add<FBody3DEvents>();
-    Ball.Add<FCollider3DComponent>({.Radius = 50.0f});
+    Ball.AddComponent<FBody3DComponent>();
+    Ball.AddComponent<FBody3DEvents>();
+    Ball.AddComponent<FCollider3DComponent>({.Radius = 50.0f});
     Test.Step(180);
     CHECK(MPhysics3DTest::GetLocation(Ball).Z == doctest::Approx(550.0f).epsilon(0.01));
     CHECK(Test.Physics.IsTouching(Ball, FlatField));
@@ -125,7 +125,7 @@ TEST_CASE("A height field from a 16-bit image holds a body, with its rows along 
 
     // A sensor that reaches into a field notices the ball on it, and leaves the field alone
     const MEntity Zone = Test.Make("Zone", {0.0f, 0.0f, 500.0f});
-    Zone.Add<FCollider3DComponent>({.Shape = ECollider3DShape::Box, .Size = {400.0f, 400.0f, 400.0f}, .bSensor = true});
+    Zone.AddComponent<FCollider3DComponent>({.Shape = ECollider3DShape::Box, .Size = {400.0f, 400.0f, 400.0f}, .bSensor = true});
     Test.Step(2);
     CHECK(MPhysics3DTest::GetLocation(Ball).Z == doctest::Approx(550.0f).epsilon(0.01));
 }
@@ -141,7 +141,7 @@ TEST_CASE("A height field has no ground over its image's hole cells, which follo
             .Pixels = {32768, 32768, 32768, 32768, 32768, 32768, 32768, 32768, 32768},
             .Holes = {0, 1, 0, 0}});
     const MEntity Field = Test.Make("Field", {});
-    Field.Add<FCollider3DComponent>({.Shape = ECollider3DShape::HeightField,
+    Field.AddComponent<FCollider3DComponent>({.Shape = ECollider3DShape::HeightField,
         .Size = {2000.0f, 2000.0f, 0.0f},
         .HeightMap = Holed,
         .HeightRange = {0.0f, 1000.0f}});
@@ -160,7 +160,7 @@ TEST_CASE("A height field has no ground over its image's hole cells, which follo
 
 TEST_CASE("An editor's world gives generated entities no bodies, except height fields, the ground made from a scene")
 {
-    const TUniquePtr<MAssetRegistry> Registry = MAssetRegistry::Create("Physics3DTests-NoContent", FTestRegistries::GetLinked().Get<MAssetTypes>()).StealValue();
+    const TUniquePtr<MAssetRegistry> Registry = MAssetRegistry::Create("Physics3DTests-NoContent", FTestRegistries::GetLinked().GetRegistry<MAssetTypes>()).StealValue();
     MAssetLoader Loader(*Registry, nullptr);
     const FAssetId Flat = FAssetId::New();
     Loader.AddHeightMap(Flat, FGrayImage{.Width = 2, .Height = 2, .Pixels = {0, 0, 0, 0}});
@@ -171,9 +171,9 @@ TEST_CASE("An editor's world gives generated entities no bodies, except height f
     const auto MakeGenerated = [&World](FVector Location, const FCollider3DComponent& Collider)
     {
         const MEntity Entity = World->CreateEntity("Generated");
-        Entity.Add<FGeneratedComponent>();
-        Entity.Add<FTransformComponent>().Local.Location = Location;
-        Entity.Add<FCollider3DComponent>(Collider);
+        Entity.AddComponent<FGeneratedComponent>();
+        Entity.AddComponent<FTransformComponent>().Local.Location = Location;
+        Entity.AddComponent<FCollider3DComponent>(Collider);
         return Entity;
     };
     const MEntity Ground = MakeGenerated({},
@@ -197,29 +197,29 @@ TEST_CASE(
     const MPhysics3DTest Test({0.0f, 0.0f, -980.0f});
     const float Capped = 1.0e12f * 6.0f / (400.0f * 400.0f);
     const MEntity Block = Test.Make("Block", {0.0f, 0.0f, 0.0f});
-    Block.Add<FBody3DComponent>();
-    Block.Add<FCollider3DComponent>({.Shape = ECollider3DShape::Box, .Size = {40000.0f, 40000.0f, 40000.0f}});
+    Block.AddComponent<FBody3DComponent>();
+    Block.AddComponent<FCollider3DComponent>({.Shape = ECollider3DShape::Box, .Size = {40000.0f, 40000.0f, 40000.0f}});
     const MEntity Platform = Test.Make("Platform", {100000.0f, 0.0f, 0.0f});
-    Platform.Add<FBody3DComponent>({.Type = EBody3DType::Kinematic});
-    Platform.Add<FCollider3DComponent>({.Shape = ECollider3DShape::Box, .Size = {40000.0f, 40000.0f, 40000.0f}});
+    Platform.AddComponent<FBody3DComponent>({.Type = EBody3DType::Kinematic});
+    Platform.AddComponent<FCollider3DComponent>({.Shape = ECollider3DShape::Box, .Size = {40000.0f, 40000.0f, 40000.0f}});
     Test.Step(1);
     CHECK(Test.Physics.GetMass(Block) == doctest::Approx(Capped).epsilon(0.01));
 
-    Platform.Edit<FBody3DComponent>().Type = EBody3DType::Dynamic;
+    Platform.EditComponent<FBody3DComponent>().Type = EBody3DType::Dynamic;
     Test.Step(30);
     CHECK(Test.Physics.GetMass(Platform) == doctest::Approx(Capped).epsilon(0.01));
-    CHECK(Block.Get<FBody3DComponent>().Velocity.Z < -400.0f);
-    CHECK(Platform.Get<FBody3DComponent>().Velocity.Z < -400.0f);
+    CHECK(Block.GetComponent<FBody3DComponent>().Velocity.Z < -400.0f);
+    CHECK(Platform.GetComponent<FBody3DComponent>().Velocity.Z < -400.0f);
 }
 
 TEST_CASE("Continuous collision stops a small, fast body at a thin wall")
 {
     const MPhysics3DTest Test;
     const MEntity Wall = Test.Make("Wall", {500.0f, 0.0f, 0.0f});
-    Wall.Add<FCollider3DComponent>({.Shape = ECollider3DShape::Box, .Size = {10.0f, 500.0f, 500.0f}});
+    Wall.AddComponent<FCollider3DComponent>({.Shape = ECollider3DShape::Box, .Size = {10.0f, 500.0f, 500.0f}});
     const MEntity Bullet = Test.Make("Bullet", {0.0f, 0.0f, 0.0f});
-    Bullet.Add<FBody3DComponent>({.Velocity = {30000.0f, 0.0f, 0.0f}});
-    Bullet.Add<FCollider3DComponent>({.Radius = 5.0f});
+    Bullet.AddComponent<FBody3DComponent>({.Velocity = {30000.0f, 0.0f, 0.0f}});
+    Bullet.AddComponent<FCollider3DComponent>({.Radius = 5.0f});
     Test.Step(10);
     CHECK(MPhysics3DTest::GetLocation(Bullet).X < 500.0f);
 }
@@ -228,17 +228,17 @@ TEST_CASE("Bodies follow their entities: switched off, destroyed or changed")
 {
     const MPhysics3DTest Test;
     const MEntity Rock = Test.Make("Rock", {0.0f, 0.0f, 0.0f});
-    Rock.Add<FCollider3DComponent>();
+    Rock.AddComponent<FCollider3DComponent>();
     const MEntity Probe = Test.Make("Probe", {500.0f, 0.0f, 0.0f});
-    Probe.Add<FBody3DComponent>({.Velocity = {10.0f, 0.0f, 0.0f}});
+    Probe.AddComponent<FBody3DComponent>({.Velocity = {10.0f, 0.0f, 0.0f}});
     Test.Step();
     CHECK(Test.Physics.GetBodyCount() == 2);
 
     // A changed collider makes the body again, where the entity is now, at its speed
-    Probe.Add<FCollider3DComponent>({.Radius = 30.0f});
+    Probe.AddComponent<FCollider3DComponent>({.Radius = 30.0f});
     Test.Step();
     CHECK(Test.Physics.GetBodyCount() == 2);
-    CHECK(Probe.Get<FBody3DComponent>().Velocity.X == doctest::Approx(10.0f));
+    CHECK(Probe.GetComponent<FBody3DComponent>().Velocity.X == doctest::Approx(10.0f));
     CHECK(Test.Physics.OverlapSphere({500.0f, 0.0f, 0.0f}, 1.0f) == TArray<MEntity>{Probe});
 
     // A switched off entity keeps its body, out of the physics world until it is switched on
@@ -258,16 +258,16 @@ TEST_CASE("A body changed in place keeps sleeping and touching, also after the o
     const MPhysics3DTest Test({0.0f, 0.0f, -980.0f});
     const MEntity Ground = Test.MakeGround();
     const MEntity Ball = Test.Make("Ball", {0.0f, 0.0f, 50.0f});
-    Ball.Add<FBody3DComponent>();
-    Ball.Add<FCollider3DComponent>({.Radius = 50.0f});
+    Ball.AddComponent<FBody3DComponent>();
+    Ball.AddComponent<FCollider3DComponent>({.Radius = 50.0f});
     MPhysics3DTestGate& Gate = Ball.AddBehavior<MPhysics3DTestGate>();
     Test.Step(300);
     REQUIRE(Test.Physics.IsTouching(Ball, Ground));
     REQUIRE(Test.Physics.GetTakenCount() == 0);
 
     // A new damping or friction is taken once; the body still sleeps, so nothing moves after
-    Ball.Edit<FBody3DComponent>().LinearDamping = 0.5f;
-    Ball.Edit<FCollider3DComponent>().Friction = 0.9f;
+    Ball.EditComponent<FBody3DComponent>().LinearDamping = 0.5f;
+    Ball.EditComponent<FCollider3DComponent>().Friction = 0.9f;
     Test.Step();
     CHECK(Test.Physics.GetTakenCount() == 1);
     Test.Step();
@@ -278,7 +278,7 @@ TEST_CASE("A body changed in place keeps sleeping and touching, also after the o
     const FVector Offset{50000.0f, 0.0f, 0.0f};
     Test.World->ShiftOrigin(Offset);
     Test.Step();
-    Ball.Edit<FBody3DComponent>().AngularDamping = 0.5f;
+    Ball.EditComponent<FBody3DComponent>().AngularDamping = 0.5f;
     Test.Step();
     Test.Step();
     CHECK(Test.Physics.GetTakenCount() == 0);
@@ -286,7 +286,7 @@ TEST_CASE("A body changed in place keeps sleeping and touching, also after the o
     CHECK(Gate.Left == 0);
 
     // A new radius makes the shape again, on the same body
-    Ball.Edit<FCollider3DComponent>().Radius = 60.0f;
+    Ball.EditComponent<FCollider3DComponent>().Radius = 60.0f;
     Test.Step(120);
     CHECK(Test.Physics.GetBodyCount() == 2);
     CHECK(MPhysics3DTest::GetLocation(Ball).Z == doctest::Approx(60.0f).epsilon(0.02));
@@ -297,39 +297,39 @@ TEST_CASE(
 {
     const MPhysics3DTest Test({0.0f, 0.0f, -980.0f});
     const MEntity Crate = Test.Make("Crate", {0.0f, 0.0f, 1000.0f});
-    Crate.Add<FBody3DComponent>({.Velocity = {100.0f, 0.0f, 0.0f}});
-    Crate.Add<FCollider3DComponent>({.Shape = ECollider3DShape::Box});
+    Crate.AddComponent<FBody3DComponent>({.Velocity = {100.0f, 0.0f, 0.0f}});
+    Crate.AddComponent<FCollider3DComponent>({.Shape = ECollider3DShape::Box});
     Test.Step(30);
-    const float FallSpeed = Crate.Get<FBody3DComponent>().Velocity.Z;
+    const float FallSpeed = Crate.GetComponent<FBody3DComponent>().Velocity.Z;
     REQUIRE(FallSpeed < -400.0f);
 
-    Crate.Edit<FBody3DComponent>().Type = EBody3DType::Kinematic;
+    Crate.EditComponent<FBody3DComponent>().Type = EBody3DType::Kinematic;
     Test.Step(30);
-    CHECK(Crate.Get<FBody3DComponent>().Velocity.Z == doctest::Approx(FallSpeed).epsilon(0.01));
-    CHECK(Crate.Get<FBody3DComponent>().Velocity.X == doctest::Approx(100.0f).epsilon(0.01));
+    CHECK(Crate.GetComponent<FBody3DComponent>().Velocity.Z == doctest::Approx(FallSpeed).epsilon(0.01));
+    CHECK(Crate.GetComponent<FBody3DComponent>().Velocity.X == doctest::Approx(100.0f).epsilon(0.01));
     CHECK(Test.Physics.GetBodyCount() == 1);
 
-    Crate.Edit<FBody3DComponent>().Type = EBody3DType::Dynamic;
+    Crate.EditComponent<FBody3DComponent>().Type = EBody3DType::Dynamic;
     Test.Step(30);
-    CHECK(Crate.Get<FBody3DComponent>().Velocity.Z < FallSpeed - 400.0f);
+    CHECK(Crate.GetComponent<FBody3DComponent>().Velocity.Z < FallSpeed - 400.0f);
 }
 
 TEST_CASE("A kinematic body moved by its transform carries what rests on it; a teleport sets it there")
 {
     const MPhysics3DTest Test({0.0f, 0.0f, -980.0f});
     const MEntity Platform = Test.Make("Platform", {0.0f, 0.0f, -50.0f});
-    Platform.Add<FBody3DComponent>({.Type = EBody3DType::Kinematic});
-    Platform.Add<FCollider3DComponent>(
+    Platform.AddComponent<FBody3DComponent>({.Type = EBody3DType::Kinematic});
+    Platform.AddComponent<FCollider3DComponent>(
         {.Shape = ECollider3DShape::Box, .Size = {2000.0f, 2000.0f, 100.0f}, .Friction = 1.0f});
     const MEntity Crate = Test.Make("Crate", {0.0f, 0.0f, 50.0f});
-    Crate.Add<FBody3DComponent>();
-    Crate.Add<FCollider3DComponent>({.Shape = ECollider3DShape::Box, .Friction = 1.0f});
+    Crate.AddComponent<FBody3DComponent>();
+    Crate.AddComponent<FCollider3DComponent>({.Shape = ECollider3DShape::Box, .Friction = 1.0f});
     Test.Step(60);
 
     // Moved a little each step, it sweeps there: the crate rides along
     for (int32 Index = 0; Index < 60; ++Index)
     {
-        Platform.Edit<FTransformComponent>().Local.Location.X += 2.0f;
+        Platform.EditComponent<FTransformComponent>().Local.Location.X += 2.0f;
         Test.Step();
     }
     CHECK(MPhysics3DTest::GetLocation(Platform).X == doctest::Approx(120.0f));
@@ -338,13 +338,13 @@ TEST_CASE("A kinematic body moved by its transform carries what rests on it; a t
     // Left alone, it stays where it was sent, with the speed gameplay gave it
     Test.Step(30);
     CHECK(MPhysics3DTest::GetLocation(Platform).X == doctest::Approx(120.0f));
-    CHECK(Platform.Get<FBody3DComponent>().Velocity.X == doctest::Approx(0.0f));
+    CHECK(Platform.GetComponent<FBody3DComponent>().Velocity.X == doctest::Approx(0.0f));
     CHECK(Test.Physics.OverlapBox({1050.0f, 0.0f, -50.0f}, {50.0f, 50.0f, 50.0f}, FQuat::Identity())
         == TArray<MEntity>{Platform});
 
     // A teleport sets it there: nothing is carried, so the crate stays and falls off
-    Platform.Edit<FTransformComponent>().Local.Location.X = 5000.0f;
-    Platform.Edit<FTransformComponent>().bTeleport = true;
+    Platform.EditComponent<FTransformComponent>().Local.Location.X = 5000.0f;
+    Platform.EditComponent<FTransformComponent>().bTeleport = true;
     Test.Step(30);
     CHECK(MPhysics3DTest::GetLocation(Crate).X == doctest::Approx(120.0f).epsilon(0.05));
     CHECK(MPhysics3DTest::GetLocation(Crate).Z < 0.0f);
@@ -354,14 +354,14 @@ TEST_CASE("A sleeping kinematic body moved too slowly to wake still goes where i
 {
     const MPhysics3DTest Test;
     const MEntity Lift = Test.Make("Lift", {0.0f, 0.0f, -5.0f});
-    Lift.Add<FBody3DComponent>({.Type = EBody3DType::Kinematic});
-    Lift.Add<FCollider3DComponent>({.Shape = ECollider3DShape::Box, .Size = {200.0f, 200.0f, 10.0f}});
+    Lift.AddComponent<FBody3DComponent>({.Type = EBody3DType::Kinematic});
+    Lift.AddComponent<FCollider3DComponent>({.Shape = ECollider3DShape::Box, .Size = {200.0f, 200.0f, 10.0f}});
     Test.Step(120);
 
     // Half a millimeter a step is below the speed that wakes a body
     for (int32 Index = 0; Index < 100; ++Index)
     {
-        Lift.Edit<FTransformComponent>().Local.Location.Z += 0.05f;
+        Lift.EditComponent<FTransformComponent>().Local.Location.Z += 0.05f;
         Test.Step();
     }
     const TOptional<FHit3D> Top = Test.Physics.CastRay({0.0f, 0.0f, 100.0f}, {0.0f, 0.0f, -100.0f});
@@ -373,14 +373,14 @@ TEST_CASE("A kinematic child of a moving body follows it, and keeps its place on
 {
     const MPhysics3DTest Test;
     const MEntity Rover = Test.Make("Rover", {});
-    Rover.Add<FBody3DComponent>({.Velocity = {300.0f, 0.0f, 0.0f}, .AngularVelocity = {0.0f, 0.0f, 30.0f}});
-    Rover.Add<FCollider3DComponent>({.Shape = ECollider3DShape::Box, .Size = {100.0f, 100.0f, 40.0f}});
+    Rover.AddComponent<FBody3DComponent>({.Velocity = {300.0f, 0.0f, 0.0f}, .AngularVelocity = {0.0f, 0.0f, 30.0f}});
+    Rover.AddComponent<FCollider3DComponent>({.Shape = ECollider3DShape::Box, .Size = {100.0f, 100.0f, 40.0f}});
     const MEntity Mast = Test.Make("Mast", {0.0f, 0.0f, 80.0f});
     REQUIRE(Mast.SetParent(Rover));
-    Mast.Add<FBody3DComponent>({.Type = EBody3DType::Kinematic});
-    Mast.Add<FCollider3DComponent>({.Radius = 10.0f});
+    Mast.AddComponent<FBody3DComponent>({.Type = EBody3DType::Kinematic});
+    Mast.AddComponent<FCollider3DComponent>({.Radius = 10.0f});
     Test.Step(60);
-    CHECK(Mast.Get<FTransformComponent>().Local.Location.Equals({0.0f, 0.0f, 80.0f}, 0.01f));
+    CHECK(Mast.GetComponent<FTransformComponent>().Local.Location.Equals({0.0f, 0.0f, 80.0f}, 0.01f));
     const FVector Top = MPhysics3DTest::GetLocation(Rover) + FVector{0.0f, 0.0f, 80.0f};
     CHECK(MPhysics3DTest::GetLocation(Mast).Equals(Top, 0.01f));
 
@@ -395,31 +395,31 @@ TEST_CASE("The same scene, changed the same way, gives the same result to the bi
         MPhysics3DTest Test({0.0f, 0.0f, -980.0f});
         Test.MakeGround();
         const MEntity Paddle = Test.Make("Paddle", {-400.0f, 0.0f, 40.0f});
-        Paddle.Add<FBody3DComponent>({.Type = EBody3DType::Kinematic});
-        Paddle.Add<FCollider3DComponent>({.Shape = ECollider3DShape::Box, .Size = {40.0f, 800.0f, 80.0f}});
+        Paddle.AddComponent<FBody3DComponent>({.Type = EBody3DType::Kinematic});
+        Paddle.AddComponent<FCollider3DComponent>({.Shape = ECollider3DShape::Box, .Size = {40.0f, 800.0f, 80.0f}});
         TArray<MEntity> Balls;
         for (int32 Index = 0; Index < 60; ++Index)
         {
             const MEntity Ball = Test.Make("Ball",
                 {static_cast<float>(Index % 6) * 60.0f - 150.0f, static_cast<float>(Index / 6) * 60.0f - 300.0f,
                     100.0f});
-            Ball.Add<FBody3DComponent>();
-            Ball.Add<FCollider3DComponent>({.Radius = 25.0f});
+            Ball.AddComponent<FBody3DComponent>();
+            Ball.AddComponent<FCollider3DComponent>({.Radius = 25.0f});
             Balls.Add(Ball);
         }
         for (int32 Step = 0; Step < 180; ++Step)
         {
-            Paddle.Edit<FTransformComponent>().Local.Location.X += 3.0f;
+            Paddle.EditComponent<FTransformComponent>().Local.Location.X += 3.0f;
             if (Step == 30)
             {
-                Balls[3].Edit<FBody3DComponent>().LinearDamping = 2.0f;
-                Balls[4].Edit<FCollider3DComponent>().Radius = 20.0f;
+                Balls[3].EditComponent<FBody3DComponent>().LinearDamping = 2.0f;
+                Balls[4].EditComponent<FCollider3DComponent>().Radius = 20.0f;
                 Balls[5].SetActive(false);
             }
             if (Step == 60)
             {
                 Balls[5].SetActive(true);
-                Balls[6].Edit<FBody3DComponent>().Type = EBody3DType::Kinematic;
+                Balls[6].EditComponent<FBody3DComponent>().Type = EBody3DType::Kinematic;
             }
             Test.Step();
         }

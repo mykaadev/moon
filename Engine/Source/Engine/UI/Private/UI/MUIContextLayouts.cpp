@@ -34,7 +34,7 @@ void MUIContext::ApplyCommandLine(const MCommandLine& CommandLine)
 
 void MUIContext::ApplyLayout(FStringView Name)
 {
-    TResult<FUILayout> Layout = FUILayouts::Find(Name, GetSavedLayoutDirectory());
+    TResult<FUILayout> Layout = FUILayouts::FindLayout(Name, GetSavedLayoutDirectory());
     if (Layout.IsError())
     {
         Notify(EUINotify::Error, Layout.GetError().Message);

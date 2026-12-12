@@ -50,7 +50,7 @@ private: // Variables
 class MTestNameModule final : public MModule
 {
 public: // Functions
-    void Register(MRegistries& Registries) override { Registries.Add<MTestNameRegistry>().Register(FName("Sound")); }
+    void Register(MRegistries& Registries) override { Registries.AddRegistry<MTestNameRegistry>().Register(FName("Sound")); }
 };
 
 TEST_CASE("A name equals another with the same text in any letter case, and the hash is made at compile time")
@@ -69,9 +69,9 @@ TEST_CASE("A name equals another with the same text in any letter case, and the 
 TEST_CASE("The registries make each registry once and find it by type")
 {
     MRegistries Registries;
-    MTestNameRegistry& Made = Registries.Add<MTestNameRegistry>();
-    CHECK(&Registries.Add<MTestNameRegistry>() == &Made);
-    CHECK(&Registries.Get<MTestNameRegistry>() == &Made);
+    MTestNameRegistry& Made = Registries.AddRegistry<MTestNameRegistry>();
+    CHECK(&Registries.AddRegistry<MTestNameRegistry>() == &Made);
+    CHECK(&Registries.GetRegistry<MTestNameRegistry>() == &Made);
     CHECK_FALSE(Registries.IsFrozen());
 }
 
@@ -83,7 +83,7 @@ TEST_CASE("Registering every module keeps the module with each desc, then valida
     MRegistries Registries;
     MModule::RegisterAll(Modules, Registries);
 
-    const MTestNameRegistry& Names = Registries.Get<MTestNameRegistry>();
+    const MTestNameRegistry& Names = Registries.GetRegistry<MTestNameRegistry>();
     CHECK(Names.ValidateCount == 1);
     CHECK(Registries.IsFrozen());
     CHECK(Registries.GetRegisteringModule() == "Program");
@@ -94,5 +94,5 @@ TEST_CASE("Test registries hold what the linked modules registered, checked and 
 {
     const TUniquePtr<MRegistries> Registries = FTestRegistries::MakeWithLinkedModules();
     CHECK(Registries->IsFrozen());
-    CHECK(Registries->Get<MCommands>().GetCommands().IsEmpty());
+    CHECK(Registries->GetRegistry<MCommands>().GetCommands().IsEmpty());
 }

@@ -38,7 +38,7 @@ void FPhysics3DDebug::AddColliderShapes(const MDebugDraw& Debug, MWorld& World, 
     {
         return;
     }
-    const MPhysics3D* const Physics = World.Find<MPhysics3D>();
+    const MPhysics3D* const Physics = World.FindSubsystem<MPhysics3D>();
     World.Each<FCollider3DComponent, FTransformComponent>(
         [&Debug, Alpha, &Out, Physics](
             MEntity Entity, const FCollider3DComponent& Collider, const FTransformComponent& Transform)
@@ -68,7 +68,7 @@ void FPhysics3DDebug::AddCollider(const MDebugDraw& Debug, const MPhysics3D* Phy
     const FCollider3DComponent& Collider, const FTransform& Blended, TArray<FDebugShape>& Out)
 {
     // A sensor is a trigger; a collider with a body that moves is a moving body; any other is static
-    const FBody3DComponent* const Body = Entity.Find<FBody3DComponent>();
+    const FBody3DComponent* const Body = Entity.FindComponent<FBody3DComponent>();
     const bool bMoving =
         Body != nullptr && Body->Type != EBody3DType::Static && Collider.Shape != ECollider3DShape::HeightField;
     const FStringView Category = Collider.bSensor ? MDebugCategories::Triggers : (bMoving ? MDebugCategories::Bodies : MDebugCategories::Colliders);
@@ -109,7 +109,7 @@ void FPhysics3DDebug::AddJoint(MWorld& World, MEntity Entity, const FJoint3DComp
 {
     const FTransform Blended = FTransform::Blend(Transform.PreviousWorld, Transform.World, Alpha);
     const MEntity Other = Joint.Other.IsSet() ? Joint.Other.Resolve(World) : Entity.GetParent();
-    if (const FTransformComponent* const OtherTransform = Other.IsValid() ? Other.Find<FTransformComponent>() : nullptr)
+    if (const FTransformComponent* const OtherTransform = Other.IsValid() ? Other.FindComponent<FTransformComponent>() : nullptr)
     {
         FDebugLines::AddLine(Out, Color, Blended.Location,
             FTransform::Blend(OtherTransform->PreviousWorld, OtherTransform->World, Alpha).Location);

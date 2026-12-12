@@ -24,7 +24,7 @@ public: // Functions
     }
 
     /** The desc registered under DescKey, or null */
-    [[nodiscard]] const DescType* Find(FName DescKey) const
+    [[nodiscard]] const DescType* FindDesc(FName DescKey) const
     {
         const int32* const Found = Indices.Find(DescKey.GetTypeHash());
         return Found != nullptr ? &Descs[*Found] : nullptr;

@@ -53,7 +53,7 @@ Make `MSpinner.cpp`:
 
 void MSpinner::OnFixedUpdate(float FixedDeltaTime)
 {
-    FTransformComponent& Transform = GetEntity().Edit<FTransformComponent>();
+    FTransformComponent& Transform = GetEntity().EditComponent<FTransformComponent>();
     const float Angle = FMath::DegreesToRadians(Speed) * FixedDeltaTime;
     Transform.Local.Rotation = FQuat::FromAxisAngle(FVector::Up(), Angle) * Transform.Local.Rotation;
 }
@@ -68,7 +68,7 @@ Open the module file of your game, such as `Source/Outpost/Private/MOutpostModul
 ```cpp
 void Register(MRegistries& Registries) override
 {
-    Registries.Get<MComponentRegistry>().Register<MSpinner>();
+    Registries.GetRegistry<MComponentRegistry>().Register<MSpinner>();
 }
 ```
 
@@ -102,9 +102,9 @@ Register it as you register a behavior. Keep data that only one behavior uses in
 ### Read and change components
 
 ```cpp
-const FHealthComponent& Health = Entity.Get<FHealthComponent>();      // to read
-Entity.Edit<FHealthComponent>().Health -= 10.0f;                      // to change
-if (const FHealthComponent* Found = Entity.Find<FHealthComponent>())  // null when it is missing
+const FHealthComponent& Health = Entity.GetComponent<FHealthComponent>();      // to read
+Entity.EditComponent<FHealthComponent>().Health -= 10.0f;                      // to change
+if (const FHealthComponent* Found = Entity.FindComponent<FHealthComponent>())  // null when it is missing
 {
 }
 ```
@@ -119,7 +119,7 @@ Most of the time, you spawn a [prefab](ScenesAndPrefabs.md). You can also make a
 
 ```cpp
 MEntity Rock = GetWorld().CreateEntity("Rock");
-Rock.Add<FTransformComponent>().Local.Location = {0.0f, 200.0f, 0.0f};
+Rock.AddComponent<FTransformComponent>().Local.Location = {0.0f, 200.0f, 0.0f};
 Rock.AddBehavior<MSpinner>();
 ```
 
@@ -207,7 +207,7 @@ Add it when the game starts, in `OnStart` of your `MGame` class. Then each behav
 Application.GetWorld().AddSubsystem<MScore>(ETickGroup::PostPhysics);
 
 // In a behavior
-MScore* Score = GetWorld().Find<MScore>();
+MScore* Score = GetWorld().FindSubsystem<MScore>();
 ```
 
 The table shows the places to add a subsystem:
@@ -219,7 +219,7 @@ The table shows the places to add a subsystem:
 | `Types.RegisterSubsystem<MScore>({.Group = Group})` in `Register` of your module | As long as its world. Each new world makes its own |
 | `Types.RegisterSubsystem<MScore>({.Scope = ESubsystemScope::Session})` in `Register` of your module | As long as the program. The session makes it when the program starts |
 
-A session subsystem registered with a `.Phase`, such as `EFramePhase::AfterWorld`, runs its `OnFrame` once in each frame, with real time, also when no world runs. `Initialize` runs when the session starts and `Deinitialize` when it stops. A world's own subsystem gets `Initialize` when the world makes it, and `Deinitialize` when the world ends; a world made without a session gives it an empty one. In `Initialize`, a subsystem finds the program's services, such as `Session.Get<MAudio>()`. A world's own subsystem uses `Session.Find` and works without what is missing, as a tool's or a test's session may hold nothing. Its constructor takes no services. A game finds them with `Application.Get<MAudio>()`. `OnPaused` runs when the game world pauses and continues. The editor holds the game world while you edit, so a session service that tools use too, such as sound, ignores it.
+A session subsystem registered with a `.Phase`, such as `EFramePhase::AfterWorld`, runs its `OnFrame` once in each frame, with real time, also when no world runs. `Initialize` runs when the session starts and `Deinitialize` when it stops. A world's own subsystem gets `Initialize` when the world makes it, and `Deinitialize` when the world ends; a world made without a session gives it an empty one. In `Initialize`, a subsystem finds the program's services, such as `Session.GetSubsystem<MAudio>()`. A world's own subsystem uses `Session.Find` and works without what is missing, as a tool's or a test's session may hold nothing. Its constructor takes no services. A game finds them with `Application.GetSubsystem<MAudio>()`. `OnPaused` runs when the game world pauses and continues. The editor holds the game world while you edit, so a session service that tools use too, such as sound, ignores it.
 
 A tool that needs only a few session subsystems seeds its objects, adds them with `Session.AddSubsystem<MPrefabLibrary>(EFramePhase::BeforeRender)`, and calls `Session.Start()` with no types. Only the added subsystems start.
 
@@ -230,7 +230,7 @@ Some systems call you when something happens. Connect the event to a function of
 ```cpp
 void MDeliveryBay::OnSetup()
 {
-    GetEntity().FindOrAdd<FBody3DEvents>().OnTouchBegin.Add(this, &MDeliveryBay::OnTouchBegin);
+    GetEntity().FindOrAddComponent<FBody3DEvents>().OnTouchBegin.Add(this, &MDeliveryBay::OnTouchBegin);
 }
 ```
 
@@ -245,12 +245,12 @@ The connection ends with the behavior. To offer an event of your own, make a `TB
 `MTweens` changes a value during some time. This makes an entity grow and shrink one time:
 
 ```cpp
-MTweens* Tweens = GetWorld().Find<MTweens>();
+MTweens* Tweens = GetWorld().FindSubsystem<MTweens>();
 Tweens->Create(1.0f, 1.3f, 0.15f)
     .WithEase(EEase::OutQuad)
     .WithLoops(2, ETweenLoop::Yoyo)
     .WithEntity(GetEntity())
-    .Bind([Entity = GetEntity()](float Scale) { Entity.Edit<FTransformComponent>().Local.Scale = FVector::One() * Scale; });
+    .Bind([Entity = GetEntity()](float Scale) { Entity.EditComponent<FTransformComponent>().Local.Scale = FVector::One() * Scale; });
 ```
 
 The value goes from 1 to 1.3 in 0.15 seconds, then back.

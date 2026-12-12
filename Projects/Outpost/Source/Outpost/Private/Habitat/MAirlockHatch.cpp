@@ -7,7 +7,7 @@
 
 void MAirlockHatch::OnSetup()
 {
-    FBody3DEvents& Events = GetEntity().FindOrAdd<FBody3DEvents>();
+    FBody3DEvents& Events = GetEntity().FindOrAddComponent<FBody3DEvents>();
     Events.OnTouchBegin.Add(this, &MAirlockHatch::OnTouchBegin);
     Events.OnTouchEnd.Add(this, &MAirlockHatch::OnTouchEnd);
 }
@@ -16,7 +16,7 @@ void MAirlockHatch::OnStart()
 {
     const MEntity Parent = GetEntity().GetParent();
     Hatch = Parent.IsValid() ? Parent.FindPartChild("PART_Hatch") : MEntity();
-    HatchRest = Hatch.IsValid() ? Hatch.Get<FTransformComponent>().Local.Rotation : FQuat::Identity();
+    HatchRest = Hatch.IsValid() ? Hatch.GetComponent<FTransformComponent>().Local.Rotation : FQuat::Identity();
     Angle = 0.0f;
 }
 
@@ -27,7 +27,10 @@ void MAirlockHatch::OnUpdate(float DeltaTime)
         return;
     }
     // A vehicle destroyed inside the sensor never leaves it, so it stops counting once gone
-    Inside.RemoveAll([](const MEntity& Other) { return !Other.IsValid(); });
+    Inside.RemoveAll([](const MEntity& Other)
+    {
+        return !Other.IsValid();
+    });
 
     // Toward open or shut at the swing speed, touching the hatch only while it moves
     const float Target = Inside.IsEmpty() ? 0.0f : OpenAngle;
@@ -38,7 +41,7 @@ void MAirlockHatch::OnUpdate(float DeltaTime)
         return;
     }
     Angle = Next;
-    Hatch.Edit<FTransformComponent>().Local.Rotation =
+    Hatch.EditComponent<FTransformComponent>().Local.Rotation =
         HatchRest * FQuat::FromAxisAngle(FVector::Up(), FMath::DegreesToRadians(Angle));
 }
 
@@ -57,6 +60,6 @@ void MAirlockHatch::OnTouchEnd(MEntity Other)
 
 bool MAirlockHatch::OpensFor(MEntity Other) const
 {
-    const FCollider3DComponent* const Collider = Other.IsValid() ? Other.Find<FCollider3DComponent>() : nullptr;
+    const FCollider3DComponent* const Collider = Other.IsValid() ? Other.FindComponent<FCollider3DComponent>() : nullptr;
     return Collider != nullptr && Collider->Layer == OpensForLayer;
 }

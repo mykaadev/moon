@@ -8,16 +8,16 @@
 TEST_CASE("Assets registers its types, found by name in any letter case and by extension")
 {
     const TUniquePtr<MRegistries> Registries = FTestRegistries::MakeWithLinkedModules();
-    const MAssetTypes& AssetTypes = Registries->Get<MAssetTypes>();
+    const MAssetTypes& AssetTypes = Registries->GetRegistry<MAssetTypes>();
 
     CHECK(FName("Mesh") == FName::FromRuntime("mesh"));
-    const FAssetTypeDesc* const Mesh = AssetTypes.Find(FName::FromRuntime("mesh"));
+    const FAssetTypeDesc* const Mesh = AssetTypes.FindDesc(FName::FromRuntime("mesh"));
     REQUIRE(Mesh != nullptr);
     CHECK(Mesh->Name.GetText() == "Mesh");
     CHECK(AssetTypes.FindByExtension("GLB") == Mesh);
     CHECK(AssetTypes.FindByExtension("gltf") == Mesh);
-    CHECK(AssetTypes.FindByExtension("png") == AssetTypes.Find(FAssetsAssetTypes::Texture));
-    CHECK(AssetTypes.FindByExtension("toml") == AssetTypes.Find(FAssetsAssetTypes::Data));
+    CHECK(AssetTypes.FindByExtension("png") == AssetTypes.FindDesc(FAssetsAssetTypes::Texture));
+    CHECK(AssetTypes.FindByExtension("toml") == AssetTypes.FindDesc(FAssetsAssetTypes::Data));
     CHECK(AssetTypes.FindByExtension("txt") == nullptr);
 }
 

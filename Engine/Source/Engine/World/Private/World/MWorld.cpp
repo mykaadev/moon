@@ -182,7 +182,7 @@ TArray<MEntity> MWorld::GetAuthoredEntities()
     return Entities;
 }
 
-MEntity MWorld::Find(FStringView Name)
+MEntity MWorld::FindEntity(FStringView Name)
 {
     for (const entt::entity Handle : Registry.view<FNameComponent>())
     {
@@ -270,7 +270,7 @@ void MWorld::SetViewCamera(MEntity Camera)
     {
         Highest = FMath::Max(Highest, Other.Priority);
     });
-    FCameraComponent& Lens = Camera.Edit<FCameraComponent>();
+    FCameraComponent& Lens = Camera.EditComponent<FCameraComponent>();
     Lens.bActive = true;
     if (Camera != Viewed)
     {
@@ -295,7 +295,7 @@ void MWorld::AttachBehavior(MEntity Entity, TUniquePtr<MBehavior> Behavior)
     FBehaviorListComponent* List = Entity.FindUnmarked<FBehaviorListComponent>();
     if (List == nullptr)
     {
-        List = &Entity.Add<FBehaviorListComponent>();
+        List = &Entity.AddComponent<FBehaviorListComponent>();
     }
     List->Behaviors.Add(MoveTemp(Behavior));
 }
@@ -376,7 +376,7 @@ void MWorld::DestroyNow(MEntity Entity)
 
     // Its behaviors go first, in order, each seeing its entity still there. The list is found
     // again each time, because what their OnDestroy adds can move the lists in memory
-    for (const FBehaviorListComponent* List = Entity.Find<FBehaviorListComponent>(); List != nullptr && !List->Behaviors.IsEmpty(); List = Entity.Find<FBehaviorListComponent>())
+    for (const FBehaviorListComponent* List = Entity.FindComponent<FBehaviorListComponent>(); List != nullptr && !List->Behaviors.IsEmpty(); List = Entity.FindComponent<FBehaviorListComponent>())
     {
         DetachBehavior(*List->Behaviors[0]);
     }

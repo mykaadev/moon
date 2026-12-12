@@ -246,7 +246,7 @@ FString SUI::IconLabel(EUIIcon Icon, FStringView Label)
 const FUIStyle& SUI::GetStyle()
 {
     static const FUIStyle Default;
-    return ImGui::GetCurrentContext() != nullptr && ImGui::GetIO().UserData != nullptr ? MUIContext::Get().GetStyle() : Default;
+    return ImGui::GetCurrentContext() != nullptr && ImGui::GetIO().UserData != nullptr ? MUIContext::GetCurrent().GetStyle() : Default;
 }
 
 void SUI::BeginDisabled(bool bDisabled)
@@ -261,7 +261,7 @@ void SUI::EndDisabled()
 
 void SUI::PushFont(EUIFont Font)
 {
-    const MUIContext& Context = MUIContext::Get();
+    const MUIContext& Context = MUIContext::GetCurrent();
     ImGui::PushFont(Context.GetFont(Font), Context.GetFontSize(Font));
 }
 
@@ -303,7 +303,7 @@ SUIDisabledScope::~SUIDisabledScope()
 #if !ENGINE_BUILD_SHIPPING
 MUIWidgetRecorder* SUI::FindRecording()
 {
-    MUIContext* const Context = MUIContext::Find();
+    MUIContext* const Context = MUIContext::FindCurrent();
     return Context != nullptr && Context->GetRecorder().IsRecording() ? &Context->GetRecorder() : nullptr;
 }
 #endif

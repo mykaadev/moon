@@ -82,7 +82,7 @@ bool FProperties::CanDrop(const FPropertyRowView& Row, const FPropertyGridContex
         return false;
     }
     const TOptional<FAssetId> Id = FAssetId::Parse(Payload);
-    const FAssetEntry* const Entry = Id.IsSet() ? Context.Assets->Find(Id.GetValue()) : nullptr;
+    const FAssetEntry* const Entry = Id.IsSet() ? Context.Assets->FindAsset(Id.GetValue()) : nullptr;
     const FName Type = FPropertiesSteps::GetAssetType(*Row.Property);
     return Entry != nullptr && (Type.IsEmpty() || Entry->Type == Type);
 }

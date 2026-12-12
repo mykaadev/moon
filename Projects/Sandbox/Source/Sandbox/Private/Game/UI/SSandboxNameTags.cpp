@@ -30,7 +30,7 @@ void SSandboxNameTags::Gather(MWorld& World)
         const TArrayView<const MEntity> Copies = Grid->GetCopies();
         for (const int32 Index : Load->GetTagged())
         {
-            const FTransformComponent* const Transform = Copies.IsValidIndex(Index) ? Copies[Index].Find<FTransformComponent>() : nullptr;
+            const FTransformComponent* const Transform = Copies.IsValidIndex(Index) ? Copies[Index].FindComponent<FTransformComponent>() : nullptr;
             if (Transform != nullptr)
             {
                 Tags.Add({

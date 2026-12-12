@@ -7,7 +7,7 @@
 
 void FApplicationDeveloper::Register(MRegistries& Registries)
 {
-    MComponentRegistry& Components = Registries.Get<MComponentRegistry>();
+    MComponentRegistry& Components = Registries.GetRegistry<MComponentRegistry>();
     Components.RegisterSubsystem<MStatsTool>({.Scope = ESubsystemScope::Session});
     Components.RegisterSubsystem<MOutputLogTool>({.Scope = ESubsystemScope::Session});
 }

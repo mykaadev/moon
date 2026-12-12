@@ -46,7 +46,7 @@ void MEditor::OnStart(MApplication& InApplication)
     Application->GetUI().KeepPanelsShown(true);
     Documents.Add(MakeDocument());
     ActiveDocument = 0;
-    Commands = &Application->GetRegistries().Get<MCommands>();
+    Commands = &Application->GetRegistries().GetRegistry<MCommands>();
     for (const FCommandDesc& Command : Commands->GetCommands())
     {
         ModuleCommands.Add(Command.Id);
@@ -63,7 +63,7 @@ void MEditor::OnStart(MApplication& InApplication)
 
 void MEditor::CreateTools()
 {
-    for (const FEditorToolDesc& Desc : Application->GetRegistries().Get<MEditorTools>().GetAll())
+    for (const FEditorToolDesc& Desc : Application->GetRegistries().GetRegistry<MEditorTools>().GetAll())
     {
         ToolIds.Add(Desc.Id);
         Tools.Add(Desc.Create(*this));
@@ -180,7 +180,7 @@ void MEditor::OnShutdown(MApplication& InApplication)
     InApplication.CancelPictures();
     for (const FString& Name : ShortcutSettings)
     {
-        InApplication.Get<MSettings>().Unregister(Name);
+        InApplication.GetSubsystem<MSettings>().Unregister(Name);
     }
     ShortcutSettings.SetNum(0);
 
@@ -267,10 +267,10 @@ void MEditor::CopyIntoPlayWorld(MWorld& World)
     TArray<FString> Objects;
     for (const MEntity Entity : FScene::GetObjectEntities(World))
     {
-        Objects.Add(FScene::WriteObject(Entity, Application->GetComponentTypes(), &Application->Get<MPrefabLibrary>()));
+        Objects.Add(FScene::WriteObject(Entity, Application->GetComponentTypes(), &Application->GetSubsystem<MPrefabLibrary>()));
     }
     if (const TResult<TArray<MEntity>> Copied = FScene::ReadObjects(
-            Application->GetWorld(), Application->GetComponentTypes(), Objects, &Application->Get<MPrefabLibrary>());
+            Application->GetWorld(), Application->GetComponentTypes(), Objects, &Application->GetSubsystem<MPrefabLibrary>());
         Copied.IsError())
     {
         FLog::Error(LogEditor, "The objects cannot be copied into the play world: {}", Copied.GetError().Message);
@@ -280,7 +280,7 @@ void MEditor::CopyIntoPlayWorld(MWorld& World)
 void MEditor::SetEjected(bool bInEjected)
 {
     bEjected = Game.IsValid() && bInEjected;
-    Application->Get<MInput>().SetActionsMuted(bEjected);
+    Application->GetSubsystem<MInput>().SetActionsMuted(bEjected);
 }
 
 float MEditor::GetTimeScale() const
@@ -291,7 +291,7 @@ float MEditor::GetTimeScale() const
 void MEditor::SetTimeScale(float Scale)
 {
     if (const TResult<void> Set =
-            Application->Get<MSettings>().SetValue(FTimeSettings::TimeScaleName, FString::Format("{}", Scale), ESettingLayer::Console);
+            Application->GetSubsystem<MSettings>().SetValue(FTimeSettings::TimeScaleName, FString::Format("{}", Scale), ESettingLayer::Console);
         Set.IsError())
     {
         FLog::Warning(LogEditor, "{}", Set.GetError().Message);
@@ -337,7 +337,7 @@ void MEditor::Stop()
     // input actions go too, so the next Play adds them again
     Game->OnShutdown(*Application);
     Application->ResetWorld();
-    Application->Get<MInput>().ClearActions();
+    Application->GetSubsystem<MInput>().ClearActions();
     Application->SetWorldRunning(true);
     Game.Reset();
     bPaused = false;
@@ -415,7 +415,7 @@ TResult<int32> MEditor::OpenPrefabDocument(FStringView File)
 TUniquePtr<MEditorDocument> MEditor::MakeDocument() const
 {
     return MakeUnique<MEditorDocument>(Application->GetComponentTypes(), Application->GetSession(),
-        Application->Get<MAssetRegistry>().GetContentDirectory());
+        Application->GetSubsystem<MAssetRegistry>().GetContentDirectory());
 }
 
 void MEditor::CloseDocument(int32 Index)
@@ -500,5 +500,5 @@ MApplication& MEditor::GetApplication() const
 
 MDebugDraw* MEditor::GetDebugDraw() const
 {
-    return GetApplication().GetSession().Find<MDebugDraw>();
+    return GetApplication().GetSession().FindSubsystem<MDebugDraw>();
 }

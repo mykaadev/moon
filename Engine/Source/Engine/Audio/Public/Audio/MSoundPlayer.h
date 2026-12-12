@@ -10,7 +10,7 @@
 // and stop when the world goes. It plays through the audio of its world's session; a world
 // without the session's audio plays nothing
 //
-//     if (MSoundPlayer* const Sounds = GetWorld().Find<MSoundPlayer>())
+//     if (MSoundPlayer* const Sounds = GetWorld().FindSubsystem<MSoundPlayer>())
 //     {
 //         Sounds->Play(HitSound);
 //     }
@@ -65,7 +65,7 @@ private:
     void StopAll();
 
     /** The sound of Reference, loaded on first use; null when it cannot load */
-    [[nodiscard]] TSharedPtr<MSound> Find(const TAssetRef<MSound>& Reference);
+    [[nodiscard]] TSharedPtr<MSound> FindSound(const TAssetRef<MSound>& Reference);
 
 private: // Variables
     /** Plays the sounds; null when the session has no audio or assets */

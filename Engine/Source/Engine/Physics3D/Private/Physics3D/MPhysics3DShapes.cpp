@@ -11,14 +11,14 @@ static constexpr float MinCapsuleLength = 1.0f;
 
 void MPhysics3D::MakeBody(FBody& Body, const FTransform& WorldTransform)
 {
-    const FBody3DComponent* const Settings = Body.Entity.Find<FBody3DComponent>();
-    const FCollider3DComponent* const Collider = Body.Entity.Find<FCollider3DComponent>();
+    const FBody3DComponent* const Settings = Body.Entity.FindComponent<FBody3DComponent>();
+    const FCollider3DComponent* const Collider = Body.Entity.FindComponent<FCollider3DComponent>();
     Body.Settings = Settings != nullptr ? TOptional<FBody3DComponent>(*Settings) : TOptional<FBody3DComponent>();
     Body.Collider = Collider != nullptr
         ? TOptional<FCollider3DComponent>(GetScaledCollider(*Collider, WorldTransform.Scale))
         : TOptional<FCollider3DComponent>();
-    Body.bWheel = Body.Entity.Has<FWheel3DComponent>();
-    Body.bListens = Body.Entity.Has<FBody3DEvents>();
+    Body.bWheel = Body.Entity.HasComponent<FWheel3DComponent>();
+    Body.bListens = Body.Entity.HasComponent<FBody3DEvents>();
     Body.MeshKey = Collider != nullptr && Collider->Shape == ECollider3DShape::Mesh
         ? MCollisions::GetMeshKey(Body.Entity, *Collider)
         : FMeshKey{};
@@ -46,7 +46,7 @@ void MPhysics3D::MakeBody(FBody& Body, const FTransform& WorldTransform)
     // The wheels and joints on the entity join its new body, and so may the joints waiting for their other body
     for (const MEntity Child : Body.Entity.GetChildren())
     {
-        if (Child.Has<FWheel3DComponent>() || Child.Has<FJoint3DComponent>())
+        if (Child.HasComponent<FWheel3DComponent>() || Child.HasComponent<FJoint3DComponent>())
         {
             JointsToTake.Add(Child);
         }
@@ -302,7 +302,7 @@ void MPhysics3D::MakeMeshShapes(FBody& Body, const b3ShapeDef& Shape)
     }
     if (Collision.Part == MCollisions::FAssetCollision::MissingPart)
     {
-        const FStaticMeshComponent* const Drawn = Body.Entity.Find<FStaticMeshComponent>();
+        const FStaticMeshComponent* const Drawn = Body.Entity.FindComponent<FStaticMeshComponent>();
         const FString Part = Drawn != nullptr ? Drawn->Part : FString();
         Collisions->Report(
             Body.MeshKey, Body.Entity, FString::Format("It has no part '{}', the part its Static Mesh draws.", Part));

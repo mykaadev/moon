@@ -32,7 +32,7 @@ This function turns the project file into settings: the content folder, the firs
 
 ## MApplication::Create
 
-<!-- stop {"id": "create", "file": "Engine/Source/Engine/Application/Private/Application/MApplication.cpp", "from": "TResult<TUniquePtr<MApplication>> MApplication::Create(", "to": null, "mark": ["StartModules", "StartPlatform", "StartProject", "StartUI"], "checked": "088e5a7dbc72"} -->
+<!-- stop {"id": "create", "file": "Engine/Source/Engine/Application/Private/Application/MApplication.cpp", "from": "TResult<TUniquePtr<MApplication>> MApplication::Create(", "to": null, "mark": ["StartModules", "StartPlatform", "StartProject", "StartUI"], "checked": "5e0832150e90"} -->
 
 First the modules register what they add. Then startup has three parts, always in this order: the platform, the project, and the interface. If one part fails, startup stops and returns the error.
 
@@ -48,7 +48,7 @@ The engine opens the window, starts the Vulkan renderer, and starts the worker t
 
 ## StartProject
 
-<!-- stop {"id": "project", "file": "Engine/Source/Engine/Application/Private/Application/MApplication.cpp", "from": "TResult<void> MApplication::StartProject()", "to": null, "mark": ["MAssetRegistry::Create", "WatchFiles", "StartSession();", "ResetWorld();"], "checked": "4e567c1332be"} -->
+<!-- stop {"id": "project", "file": "Engine/Source/Engine/Application/Private/Application/MApplication.cpp", "from": "TResult<void> MApplication::StartProject()", "to": null, "mark": ["MAssetRegistry::Create", "WatchFiles", "StartSession();", "ResetWorld();"], "checked": "f0f1f17d97ad"} -->
 
 The engine finds the assets and starts the session. StartSession seeds the session with the application's own objects, such as the jobs and the assets. Then the session makes its registered subsystems, such as the audio, and initializes them, and they find those objects through the session. The world comes last because it uses the registered types and the session.
 
@@ -56,7 +56,7 @@ The engine finds the assets and starts the session. StartSession seeds the sessi
 
 ## StartModules
 
-<!-- stop {"id": "modules-start", "file": "Engine/Source/Engine/Application/Private/Application/MApplication.cpp", "from": "void MApplication::StartModules()", "to": null, "mark": ["CreateLinked", "RegisterAll("], "checked": "fc9e642f0430"} -->
+<!-- stop {"id": "modules-start", "file": "Engine/Source/Engine/Application/Private/Application/MApplication.cpp", "from": "void MApplication::StartModules()", "to": null, "mark": ["CreateLinked", "RegisterAll("], "checked": "68048eba709a"} -->
 
 The application makes the modules and calls each of them once, to register what they add, such as their types, subsystems, settings and debug categories. Then the registries freeze. This comes first, before the window and the assets, so everything later finds the full lists.
 
@@ -64,7 +64,7 @@ The application makes the modules and calls each of them once, to register what 
 
 ## StartUI
 
-<!-- stop {"id": "ui", "file": "Engine/Source/Engine/Application/Private/Application/MApplication.cpp", "from": "TResult<void> MApplication::StartUI()", "to": null, "mark": ["MUIContext::Create", "MUIPanelRegistry", "ListenTo(*Window", "SDeveloperTools::Create"], "checked": "7250f42cf884"} -->
+<!-- stop {"id": "ui", "file": "Engine/Source/Engine/Application/Private/Application/MApplication.cpp", "from": "TResult<void> MApplication::StartUI()", "to": null, "mark": ["MUIContext::Create", "MUIPanelRegistry", "ListenTo(*Window", "SDeveloperTools::Create"], "checked": "dd4391e9e82d"} -->
 
 The engine starts the interface and loads the saved layouts. The Stats, Output Log and Input panels are already there: session subsystems added them when the session started. Shipping builds do not contain the developer tools.
 
@@ -80,7 +80,7 @@ This is the life of the program: start, run frames until something asks to exit,
 
 ## StartRun
 
-<!-- stop {"id": "start-run", "file": "Engine/Source/Engine/Application/Private/Application/MApplicationFrame.cpp", "from": "void MApplication::StartRun(", "to": null, "mark": ["bLoadStartupScene", "Client.OnStart(*this)"], "checked": "61d63f6e3f43"} -->
+<!-- stop {"id": "start-run", "file": "Engine/Source/Engine/Application/Private/Application/MApplicationFrame.cpp", "from": "void MApplication::StartRun(", "to": null, "mark": ["bLoadStartupScene", "Client.OnStart(*this)"], "checked": "feeb16511e63"} -->
 
 The application loads the first scene and then calls OnStart. When a game starts, its scene is already in the world.
 
@@ -88,7 +88,7 @@ The application loads the first scene and then calls OnStart. When a game starts
 
 ## LoadScene
 
-<!-- stop {"id": "load-scene", "file": "Engine/Source/Engine/Application/Private/Application/MApplication.cpp", "from": "TResult<int32> MApplication::LoadScene(", "to": null, "mark": ["FindSourcePath", "FScene::Load"], "checked": "bf09e72e9ec6"} -->
+<!-- stop {"id": "load-scene", "file": "Engine/Source/Engine/Application/Private/Application/MApplication.cpp", "from": "TResult<int32> MApplication::LoadScene(", "to": null, "mark": ["FindSourcePath", "FScene::Load"], "checked": "59c0e1098db8"} -->
 
 A scene has an id, not a fixed path. The asset registry finds the file for the id, and the engine loads it into the world.
 
@@ -104,7 +104,7 @@ This is the game class of a new project. It has the same functions in the game a
 
 ## RunFrame
 
-<!-- stop {"id": "frame", "file": "Engine/Source/Engine/Application/Private/Application/MApplicationFrame.cpp", "from": "void MApplication::RunFrame(", "to": null, "mark": ["PumpEvents(", "RunPhase(EFramePhase::BeginFrame", "RunFixedSteps(Client", "UpdateFrame(Client", "RenderFrame(Client", "Renderer->EndFrame"], "checked": "b68dccf2871a"} -->
+<!-- stop {"id": "frame", "file": "Engine/Source/Engine/Application/Private/Application/MApplicationFrame.cpp", "from": "void MApplication::RunFrame(", "to": null, "mark": ["PumpEvents(", "RunPhase(EFramePhase::BeginFrame", "RunFixedSteps(Client", "UpdateFrame(Client", "RenderFrame(Client", "Renderer->EndFrame"], "checked": "a7776b72957e"} -->
 
 One frame reads the input, runs the fixed steps, updates the game, and draws the picture. Session subsystems with a frame phase run at three points of it, with real time; the input updates its actions in the first. While the window is minimized, the engine waits and draws nothing.
 

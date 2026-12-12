@@ -72,7 +72,7 @@ These lines add the components of 3D physics. After that, scenes can load them a
 
 ## An engine module
 
-<!-- stop {"id": "mod-physics", "file": "Engine/Source/Engine/Physics3D/Private/MPhysics3DModule.cpp", "from": "class MPhysics3DModule", "to": "IMPLEMENT_MODULE", "mark": ["Register(", "RegisterSubsystem(", "IMPLEMENT_MODULE"], "checked": "305f8c83639c"} -->
+<!-- stop {"id": "mod-physics", "file": "Engine/Source/Engine/Physics3D/Private/MPhysics3DModule.cpp", "from": "class MPhysics3DModule", "to": "IMPLEMENT_MODULE", "mark": ["Register(", "RegisterSubsystem(", "IMPLEMENT_MODULE"], "checked": "e96237bc25a2"} -->
 
 An engine module has the same form as a game module. Register adds the components of 3D physics and its simulation.
 
@@ -80,7 +80,7 @@ An engine module has the same form as a game module. Register adds the component
 
 ## MEditor::OnStart
 
-<!-- stop {"id": "ed-start", "file": "Engine/Source/Programs/Editor/Private/MEditor.cpp", "from": "void MEditor::OnStart(", "to": null, "mark": ["MakeDocument()", "Get<MCommands>()", "SetHistory", "CreateTools();", "RegisterCommands();", "OpenFirstScene();"], "checked": "e6db880277db"} -->
+<!-- stop {"id": "ed-start", "file": "Engine/Source/Programs/Editor/Private/MEditor.cpp", "from": "void MEditor::OnStart(", "to": null, "mark": ["MakeDocument()", "GetRegistry<MCommands>()", "SetHistory", "CreateTools();", "RegisterCommands();", "OpenFirstScene();"], "checked": "917c9f62743f"} -->
 
 The editor opens a document for the scene, takes the commands, makes its tools with their panels, and opens the first scene.
 

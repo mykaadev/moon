@@ -77,7 +77,7 @@ Load the screen when the game starts, and keep it in a `TUniquePtr<MWidgetScreen
 #include "GameUI/MWidgetScreen.h"
 
 TResult<TUniquePtr<MWidgetScreen>> Loaded =
-    MWidgetScreen::Load(Application.Get<MRenderAssets>(), Application.GetUI(), HudScreen);
+    MWidgetScreen::Load(Application.GetSubsystem<MRenderAssets>(), Application.GetUI(), HudScreen);
 if (Loaded.IsError())
 {
     FLog::Error(LogGame, "{}", Loaded.GetError().Message);

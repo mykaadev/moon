@@ -19,7 +19,7 @@ void MFlipbooks::RegisterSubsystem(MComponentRegistry& Types)
 
 void MFlipbooks::Initialize(MSession& Session)
 {
-    Library = Session.Find<MFlipbookLibrary>();
+    Library = Session.FindSubsystem<MFlipbookLibrary>();
 }
 
 void MFlipbooks::OnUpdate(MWorld& World, float DeltaTime)
@@ -28,7 +28,7 @@ void MFlipbooks::OnUpdate(MWorld& World, float DeltaTime)
     {
         if (Player.bPlaying)
         {
-            Entity.Edit<FFlipbookComponent>().Time += DeltaTime * Player.Speed;
+            Entity.EditComponent<FFlipbookComponent>().Time += DeltaTime * Player.Speed;
         }
     };
     World.Each<FFlipbookComponent>(Play);
@@ -42,7 +42,7 @@ void MFlipbooks::ShowFrames(MWorld& World, MFlipbookLibrary& Library)
 {
     const auto Show = [&Library](MEntity Entity, const FFlipbookComponent& Player, const FSpriteComponent& Sprite)
     {
-        const FFlipbook* const Flipbook = Player.Flipbook.IsValid() ? Library.Find(Player.Flipbook) : nullptr;
+        const FFlipbook* const Flipbook = Player.Flipbook.IsValid() ? Library.FindFlipbook(Player.Flipbook) : nullptr;
         if (Flipbook == nullptr)
         {
             return;
@@ -52,7 +52,7 @@ void MFlipbooks::ShowFrames(MWorld& World, MFlipbookLibrary& Library)
         const FVector2 Position = FFlipbooks::GetFramePosition(*Flipbook, FFlipbooks::GetFrameAt(*Flipbook, Player.Time));
         if (Sprite.Texture != Flipbook->Texture || Sprite.RegionPosition != Position || Sprite.RegionSize != Flipbook->FrameSize)
         {
-            FSpriteComponent& Shown = Entity.Edit<FSpriteComponent>();
+            FSpriteComponent& Shown = Entity.EditComponent<FSpriteComponent>();
             Shown.Texture = Flipbook->Texture;
             Shown.RegionPosition = Position;
             Shown.RegionSize = Flipbook->FrameSize;

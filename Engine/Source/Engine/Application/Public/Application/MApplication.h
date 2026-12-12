@@ -59,19 +59,19 @@ public: // Functions
      * MPrefabLibrary or MRenderAssets, or what the program made, such as the MRenderer, MWindow,
      * MAssetRegistry, MSettings or MJobSystem; a check failure when there is none
      *
-     *     MAudio& Audio = Application.Get<MAudio>();
+     *     MAudio& Audio = Application.GetSubsystem<MAudio>();
      */
     template <typename ObjectType>
-    [[nodiscard]] ObjectType& Get()
+    [[nodiscard]] ObjectType& GetSubsystem()
     {
-        return Session.Get<ObjectType>();
+        return Session.GetSubsystem<ObjectType>();
     }
 
     /** The session's subsystem or program object of ObjectType, read only; a check failure when there is none */
     template <typename ObjectType>
-    [[nodiscard]] const ObjectType& Get() const
+    [[nodiscard]] const ObjectType& GetSubsystem() const
     {
-        return Session.Get<ObjectType>();
+        return Session.GetSubsystem<ObjectType>();
     }
 
     /** The UI layer: its style, fonts and notifications */
@@ -99,7 +99,7 @@ public: // Functions
     [[nodiscard]] MWorld& GetWorld() { return *GameWorld; }
 
     /** The component types and scene subsystems that tools can show, edit and save, and that the worlds make; each module registers its own in its Register */
-    [[nodiscard]] MComponentRegistry& GetComponentTypes() { return Registries.Get<MComponentRegistry>(); }
+    [[nodiscard]] MComponentRegistry& GetComponentTypes() { return Registries.GetRegistry<MComponentRegistry>(); }
 
     /** Stops or resumes stepping the game's world, and holds its sounds while it stops; the client's own callbacks still run. An editor pauses a game this way */
     void SetWorldRunning(bool bRunning);
@@ -184,10 +184,10 @@ public: // Functions
     [[nodiscard]] float GetFrameRate() const { return Clock.GetFrameRate(); }
 
     /** The most fixed steps the application takes in one frame, to catch up after a slow one */
-    [[nodiscard]] int32 GetMaxFixedStepsPerFrame() const { return Settings.Get<FTimeSettings>().MaxStepsPerFrame; }
+    [[nodiscard]] int32 GetMaxFixedStepsPerFrame() const { return Settings.GetSettings<FTimeSettings>().MaxStepsPerFrame; }
 
     /** Seconds that each fixed step advances */
-    [[nodiscard]] float GetFixedDeltaTime() const { return 1.0f / Settings.Get<FTimeSettings>().FixedStepRate; }
+    [[nodiscard]] float GetFixedDeltaTime() const { return 1.0f / Settings.GetSettings<FTimeSettings>().FixedStepRate; }
 
     /**
      * How far the current frame lies between the last fixed step and the next one, from 0
@@ -198,7 +198,7 @@ public: // Functions
     [[nodiscard]] float GetFixedStepAlpha() const { return Clock.GetFixedStepRemainder() / GetFixedDeltaTime(); }
 
     /** Game time for each second of real time: the setting p.TimeScale */
-    [[nodiscard]] float GetTimeScale() const { return Settings.Get<FTimeSettings>().TimeScale; }
+    [[nodiscard]] float GetTimeScale() const { return Settings.GetSettings<FTimeSettings>().TimeScale; }
 
     /** Asks the game to start its player at Location, as an editor's Play from Here does; nothing for the game's own start */
     void SetPlayStart(TOptional<FVector> Location) { PlayStart = Location; }
@@ -260,7 +260,7 @@ private: // Variables
     MRegistries Registries;
 
     /** The engine's settings and the game's, kept with the registries */
-    MSettings& Settings = Registries.Get<MSettings>();
+    MSettings& Settings = Registries.GetRegistry<MSettings>();
 
     /** The worker threads for loading, decoding and physics; it outlives the worlds */
     TUniquePtr<class MJobSystem> Jobs;

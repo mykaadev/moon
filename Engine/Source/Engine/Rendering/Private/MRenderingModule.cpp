@@ -14,10 +14,10 @@ class MRenderingModule final : public MModule
 public: // Functions
     void Register(MRegistries& Registries) override
     {
-        MRenderAssets::RegisterSubsystem(Registries.Get<MComponentRegistry>());
-        Registries.Add<MRenderViews>();
+        MRenderAssets::RegisterSubsystem(Registries.GetRegistry<MComponentRegistry>());
+        Registries.AddRegistry<MRenderViews>();
         FRenderViews::RegisterViews(Registries);
-        static_cast<void>(Registries.Get<MSettings>().Register<FRenderSettings>({.Prefix = FString(FRenderSettings::Prefix), .Section = "Rendering"}));
+        static_cast<void>(Registries.GetRegistry<MSettings>().Register<FRenderSettings>({.Prefix = FString(FRenderSettings::Prefix), .Section = "Rendering"}));
     }
 };
 

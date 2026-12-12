@@ -13,7 +13,7 @@
 // make a menu that the keys, a gamepad or the mouse move through. Outside Shipping builds it
 // reads its files again when they change
 //
-//     TResult<TUniquePtr<MWidgetScreen>> Hud = MWidgetScreen::Load(Application.Get<MRenderAssets>(), Application.GetUI(), HudId);
+//     TResult<TUniquePtr<MWidgetScreen>> Hud = MWidgetScreen::Load(Application.GetSubsystem<MRenderAssets>(), Application.GetUI(), HudId);
 //     Bindings.Texts.Add("Score", "480");
 //     Hud.GetValue()->Draw(Canvas, Bindings);
 class MWidgetScreen final

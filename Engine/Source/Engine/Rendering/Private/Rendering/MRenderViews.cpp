@@ -7,6 +7,6 @@ const FRenderViewDesc MRenderViews::Lit = {
 
 const FRenderViewDesc& MRenderViews::FindMode(FStringView Name) const
 {
-    const FRenderViewDesc* const Found = Find(FName::FromRuntime(Name));
+    const FRenderViewDesc* const Found = FindDesc(FName::FromRuntime(Name));
     return Found != nullptr ? *Found : Lit;
 }

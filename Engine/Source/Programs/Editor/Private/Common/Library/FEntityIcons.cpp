@@ -11,28 +11,28 @@ EEntityType FEntityIcons::GetType(MEntity Entity)
     {
         return EEntityType::Prefab;
     }
-    if (Entity.Has<FDirectionalLightComponent>() || Entity.Has<FSkyLightComponent>() || Entity.Has<FPointLightComponent>()
-        || Entity.Has<FSpotLightComponent>())
+    if (Entity.HasComponent<FDirectionalLightComponent>() || Entity.HasComponent<FSkyLightComponent>() || Entity.HasComponent<FPointLightComponent>()
+        || Entity.HasComponent<FSpotLightComponent>())
     {
         return EEntityType::Light;
     }
-    if (Entity.Has<FCameraComponent>())
+    if (Entity.HasComponent<FCameraComponent>())
     {
         return EEntityType::Camera;
     }
-    if (Entity.Has<FTerrainComponent>())
+    if (Entity.HasComponent<FTerrainComponent>())
     {
         return EEntityType::Terrain;
     }
-    if (Entity.Has<FStaticMeshComponent>() || Entity.Has<FScatterComponent>())
+    if (Entity.HasComponent<FStaticMeshComponent>() || Entity.HasComponent<FScatterComponent>())
     {
         return EEntityType::Mesh;
     }
-    if (Entity.Has<FAreaComponent>())
+    if (Entity.HasComponent<FAreaComponent>())
     {
         return EEntityType::Area;
     }
-    return Entity.Has<FSpriteComponent>() ? EEntityType::Sprite : EEntityType::Entity;
+    return Entity.HasComponent<FSpriteComponent>() ? EEntityType::Sprite : EEntityType::Entity;
 }
 
 FStringView FEntityIcons::GetName(EEntityType Type)
@@ -79,6 +79,6 @@ FColor FEntityIcons::GetColor(EEntityType Type)
 
 bool FEntityIcons::IsPrefabInstance(MEntity Entity)
 {
-    const FPrefabLinkComponent* const Link = Entity.Find<FPrefabLinkComponent>();
+    const FPrefabLinkComponent* const Link = Entity.FindComponent<FPrefabLinkComponent>();
     return Link != nullptr && Link->Path.IsEmpty();
 }

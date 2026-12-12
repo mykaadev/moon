@@ -48,7 +48,7 @@ TArray<MPhysics3D::MCollisions::FWanted> MPhysics3D::MCollisions::FindWanted(TAr
     TArray<FWanted> Wanted;
     for (const MEntity Entity : Entities)
     {
-        const FCollider3DComponent* const Collider = WantsBody(Entity) ? Entity.Find<FCollider3DComponent>() : nullptr;
+        const FCollider3DComponent* const Collider = WantsBody(Entity) ? Entity.FindComponent<FCollider3DComponent>() : nullptr;
         if (Collider == nullptr || Collider->Shape != ECollider3DShape::Mesh)
         {
             continue;
@@ -58,7 +58,7 @@ TArray<MPhysics3D::MCollisions::FWanted> MPhysics3D::MCollisions::FindWanted(TAr
         {
             continue;
         }
-        const FBody3DComponent* const Settings = Entity.Find<FBody3DComponent>();
+        const FBody3DComponent* const Settings = Entity.FindComponent<FBody3DComponent>();
         const TOptional<FBody3DComponent> Body =
             Settings != nullptr ? TOptional<FBody3DComponent>(*Settings) : TOptional<FBody3DComponent>();
         TUniquePtr<FAssetCollision>& Made = Collisions.FindOrAdd(Key);
@@ -313,7 +313,7 @@ bool MPhysics3D::MCollisions::FitRoundPiece(const FMeshCollision& Source, const 
 MPhysics3D::FMeshKey MPhysics3D::MCollisions::GetMeshKey(MEntity Entity, const FCollider3DComponent& Collider)
 {
     // The part the entity draws moves with the entity, so its collision does too
-    const FStaticMeshComponent* const Mesh = Entity.Find<FStaticMeshComponent>();
+    const FStaticMeshComponent* const Mesh = Entity.FindComponent<FStaticMeshComponent>();
     const FAssetId Id = Collider.Mesh.IsValid() ? Collider.Mesh : (Mesh != nullptr ? Mesh->Mesh : FAssetId{});
     const bool bPart = Mesh != nullptr && Mesh->Mesh == Id && !Mesh->Part.IsEmpty();
     return {.Id = Id, .Part = bPart ? FMeshes::GetPartKey(Mesh->Part) : 0};

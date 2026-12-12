@@ -3,9 +3,9 @@
 #include "Application/MApplication.h"
 #include "AssetViewerPanel/Library/FAssetViewer.h"
 #include "Assets/FAssetsAssetTypes.h"
-#include "Assets/MAssetTypes.h"
 #include "Assets/MAssetLoader.h"
 #include "Assets/MAssetRegistry.h"
+#include "Assets/MAssetTypes.h"
 #include "Audio/FAudioAssetTypes.h"
 #include "ContentBrowserPanel/Library/FContentBrowser.h"
 #include "MEditor.h"
@@ -45,7 +45,7 @@ SAssetViewerPanel::SAssetViewerPanel(MEditor& InEditor)
     : MEditorTool(InEditor), Editor(InEditor)
 {
     MApplication& Application = Editor.GetApplication();
-    WorldRenderer = MakeUnique<MWorldRenderer>(Application.Get<MRenderAssets>(), Application.Get<MAssetLoader>(), Application.Get<MRenderer>());
+    WorldRenderer = MakeUnique<MWorldRenderer>(Application.GetSubsystem<MRenderAssets>(), Application.GetSubsystem<MAssetLoader>(), Application.GetSubsystem<MRenderer>());
     FAssetViewer::Start(*this, Data, Editor);
     RegisterPanel({
         .Id = FEditorPanels::AssetViewer,
@@ -120,8 +120,8 @@ void SAssetViewerPanel::DrawFacts(FVector2 Size)
     const float RowHeight = SUI::Scaled(SUI::GetStyle().Metrics.RowHeight);
 
     // The type's icon in its color, then the name; the type is in the tooltip
-    const MAssetTypes& AssetTypes = Editor.GetApplication().Get<MAssetRegistry>().GetAssetTypes();
-    const FAssetTypeDesc* const Type = AssetTypes.Find(Data.Type);
+    const MAssetTypes& AssetTypes = Editor.GetApplication().GetSubsystem<MAssetRegistry>().GetAssetTypes();
+    const FAssetTypeDesc* const Type = AssetTypes.FindDesc(Data.Type);
     {
         const SUICanvas Header("Facts.Header", {Width, RowHeight + SUI::Scaled(6.0f)});
         Header.FillRect(FVector2::Zero(), Header.GetSize(), Colors.PanelHeader);
@@ -221,7 +221,7 @@ void SAssetViewerPanel::DrawSections(const TArray<FAssetFactSectionView>& Sectio
             if (bUser)
             {
                 // An asset that uses this one: its icon in its type's color and its name; a click opens it
-                if (const FAssetTypeDesc* const UserType = Editor.GetApplication().Get<MAssetRegistry>().GetAssetTypes().Find(Fact.UserType))
+                if (const FAssetTypeDesc* const UserType = Editor.GetApplication().GetSubsystem<MAssetRegistry>().GetAssetTypes().FindDesc(Fact.UserType))
                 {
                     Canvas.Icon(UserType->Icon, {Indent + SUI::Scaled(6.0f), Top + RowHeight * 0.5f}, SUI::Scaled(13.0f),
                         FUIStyles::GetHueColor(SUI::GetStyle(), UserType->Hue));
@@ -384,7 +384,7 @@ void SAssetViewerPanel::Render(MRenderer& Renderer)
     }
 
     // The mesh in the view mode, then its collision, sockets and box and the grid on the ground
-    const FRenderViewDesc& Mode = Editor.GetApplication().GetRegistries().Get<MRenderViews>().FindMode(FViewportMenus::GetMode(Editor));
+    const FRenderViewDesc& Mode = Editor.GetApplication().GetRegistries().GetRegistry<MRenderViews>().FindMode(FViewportMenus::GetMode(Editor));
     Renderer.SetRenderTarget(Picture.Get());
     Renderer.Clear(FRenderViews::GetBackground(Mode.Output, FAssetViewer::GetBackground()));
     Renderer.SetCamera(FCameraView());

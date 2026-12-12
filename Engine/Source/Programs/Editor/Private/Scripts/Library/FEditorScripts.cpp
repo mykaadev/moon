@@ -50,8 +50,8 @@ void FEditorScripts::RegisterCommands(MEditorTool& Tool, MEditor& Editor)
         .Inputs = {{.Name = "file", .Type = "path", .bRequired = true}},
         .Run = [&Editor](const MCommandArguments& Arguments) -> TResult<FCommandResult>
     {
-        ENGINE_RETURN_IF_ERROR(Start(Editor, *Arguments.Find("file"), false, {}));
-        return FCommandResult{.Message = FString::Format("Running '{}'.", *Arguments.Find("file"))};
+        ENGINE_RETURN_IF_ERROR(Start(Editor, *Arguments.FindArgument("file"), false, {}));
+        return FCommandResult{.Message = FString::Format("Running '{}'.", *Arguments.FindArgument("file"))};
     },
     });
     Tool.RegisterCommand({
@@ -74,7 +74,7 @@ void FEditorScripts::RegisterCommands(MEditorTool& Tool, MEditor& Editor)
             return MakeError("script.wait works only as a line of a command file.");
         }
         const bool bTasks = Arguments.IsOn("tasks");
-        const FString* const FramesText = Arguments.Find("frames");
+        const FString* const FramesText = Arguments.FindArgument("frames");
         if (FramesText == nullptr && !bTasks)
         {
             return MakeError("script.wait needs --frames=<n>, --tasks or both.");
@@ -113,8 +113,8 @@ void FEditorScripts::RegisterCommands(MEditorTool& Tool, MEditor& Editor)
             },
         .Run = [&Editor](const MCommandArguments& Arguments) -> TResult<FCommandResult>
     {
-        const FString& Key = *Arguments.Find("key");
-        MWindow& Window = Editor.GetApplication().Get<MWindow>();
+        const FString& Key = *Arguments.FindArgument("key");
+        MWindow& Window = Editor.GetApplication().GetSubsystem<MWindow>();
         const bool bDown = Arguments.IsOn("down");
         const bool bUp = Arguments.IsOn("up");
         if (bDown && bUp)
@@ -141,8 +141,8 @@ void FEditorScripts::RegisterCommands(MEditorTool& Tool, MEditor& Editor)
         .Inputs = {{.Name = "text", .Type = "text", .bRequired = true}},
         .Run = [&Editor](const MCommandArguments& Arguments) -> TResult<FCommandResult>
     {
-        const FString& Text = *Arguments.Find("text");
-        Editor.GetApplication().Get<MWindow>().QueueText(Text);
+        const FString& Text = *Arguments.FindArgument("text");
+        Editor.GetApplication().GetSubsystem<MWindow>().QueueText(Text);
         return FCommandResult{.Message = FString::Format("Typed '{}'.", Text)};
     },
     });
@@ -195,8 +195,8 @@ void FEditorScripts::RegisterCommands(MEditorTool& Tool, MEditor& Editor)
             },
         .Run = [&Editor](const MCommandArguments& Arguments) -> TResult<FCommandResult>
     {
-        const FString* const File = Arguments.Find("file");
-        const FString* const Panel = Arguments.Find("panel");
+        const FString* const File = Arguments.FindArgument("file");
+        const FString* const Panel = Arguments.FindArgument("panel");
         const FStringView PanelId = Panel == nullptr ? FEditorPanels::Viewport.GetText() : Panel->View();
         if (File != nullptr)
         {
@@ -288,7 +288,7 @@ TResult<FCommandResult> FEditorScripts::Expect(MEditor& Editor, const MCommandAr
     if (Arguments.IsOn("moved"))
     {
         // The playing copy of the entity stands elsewhere than the scene's own
-        const FString* const Reference = Arguments.Find("entity");
+        const FString* const Reference = Arguments.FindArgument("entity");
         if (Reference == nullptr)
         {
             return MakeError("script.expect --moved needs --entity, such as --entity=Camera --moved.");
@@ -301,14 +301,14 @@ TResult<FCommandResult> FEditorScripts::Expect(MEditor& Editor, const MCommandAr
         ENGINE_RETURN_IF_ERROR(Edited);
         const TResult<MEntity> Played = FWorldCommands::FindEntity(Editor.GetShownWorld(), *Reference);
         ENGINE_RETURN_IF_ERROR(Played);
-        const FTransformComponent* const EditedPlace = Edited->Find<FTransformComponent>();
-        const FTransformComponent* const PlayedPlace = Played->Find<FTransformComponent>();
+        const FTransformComponent* const EditedPlace = Edited->FindComponent<FTransformComponent>();
+        const FTransformComponent* const PlayedPlace = Played->FindComponent<FTransformComponent>();
         What = FString::Format("entity '{}' moved in play", *Reference);
         bFound = EditedPlace != nullptr && PlayedPlace != nullptr && !EditedPlace->Local.Location.Equals(PlayedPlace->Local.Location);
     }
-    else if (const FString* const Menu = Arguments.Find("menu"))
+    else if (const FString* const Menu = Arguments.FindArgument("menu"))
     {
-        const FString* const Item = Arguments.Find("item");
+        const FString* const Item = Arguments.FindArgument("item");
         if (Item == nullptr)
         {
             return MakeError("script.expect --menu needs --item, such as --menu=File --item=Save All.");
@@ -334,43 +334,43 @@ TResult<FCommandResult> FEditorScripts::Expect(MEditor& Editor, const MCommandAr
                 return MakeError("Expected the {} {}, but it is {}.", What, bDisabled ? "greyed" : "enabled",
                     Found->bEnabled ? "enabled" : "greyed");
             }
-            const FString* const Key = Arguments.Find("key");
+            const FString* const Key = Arguments.FindArgument("key");
             if (Key != nullptr && Found->Shortcut != *Key)
             {
                 return MakeError("Expected the {} to show {}, but it shows '{}'.", What, *Key, Found->Shortcut);
             }
-            const FString* const Place = Arguments.Find("index");
+            const FString* const Place = Arguments.FindArgument("index");
             if (Place != nullptr && Place->ToInt32() != FoundIndex)
             {
                 return MakeError("Expected the {} at {}, but it is at {}.", What, *Place, FoundIndex);
             }
         }
     }
-    else if (const FString* const Reference = Arguments.Find("entity"))
+    else if (const FString* const Reference = Arguments.FindArgument("entity"))
     {
         What = FString::Format("entity '{}'", *Reference);
         bFound = FWorldCommands::FindEntity(MTransactions::FromCommands(Editor.GetCommands()).GetWorld(), *Reference).IsOk();
     }
-    else if (const FString* const Chosen = Arguments.Find("selected"))
+    else if (const FString* const Chosen = Arguments.FindArgument("selected"))
     {
         const TResult<MEntity> Entity = FWorldCommands::FindEntity(MTransactions::FromCommands(Editor.GetCommands()).GetWorld(), *Chosen);
         ENGINE_RETURN_IF_ERROR(Entity);
         What = FString::Format("entity '{}' selected", *Chosen);
         bFound = Editor.IsSelected(*Entity);
     }
-    else if (const FString* const Asset = Arguments.Find("browsed"))
+    else if (const FString* const Asset = Arguments.FindArgument("browsed"))
     {
-        const TResult<FAssetEntry> Entry = Editor.GetApplication().Get<MAssetRegistry>().Resolve(*Asset);
+        const TResult<FAssetEntry> Entry = Editor.GetApplication().GetSubsystem<MAssetRegistry>().Resolve(*Asset);
         ENGINE_RETURN_IF_ERROR(Entry);
         What = FString::Format("asset '{}' selected in the Content Browser", *Asset);
         bFound = Editor.GetBrowsedAsset() == Entry->Id;
     }
-    else if (const FString* const Document = Arguments.Find("document"))
+    else if (const FString* const Document = Arguments.FindArgument("document"))
     {
         What = FString::Format("document '{}' in front", *Document);
         bFound = Editor.GetActiveFile().GetName() == *Document;
     }
-    else if (const FString* const Panel = Arguments.Find("front"))
+    else if (const FString* const Panel = Arguments.FindArgument("front"))
     {
         What = FString::Format("panel '{}' in front", *Panel);
         bFound = Editor.GetApplication().GetUI().IsPanelInFront(FName::FromRuntime(*Panel));
@@ -383,18 +383,18 @@ TResult<FCommandResult> FEditorScripts::Expect(MEditor& Editor, const MCommandAr
     else if (Arguments.IsOn("sound"))
     {
         What = FString("sound playing");
-        bFound = Editor.GetApplication().Get<MAudio>().GetPlayingCount() > 0;
+        bFound = Editor.GetApplication().GetSubsystem<MAudio>().GetPlayingCount() > 0;
     }
     else if (Arguments.IsOn("vsync"))
     {
         What = FString("vsync");
-        bFound = Editor.GetApplication().Get<MRenderer>().IsVSync();
+        bFound = Editor.GetApplication().GetSubsystem<MRenderer>().IsVSync();
     }
-    else if (const FString* const Section = Arguments.Find("section"))
+    else if (const FString* const Section = Arguments.FindArgument("section"))
     {
         What = FString::Format("Project Settings section '{}'", *Section);
         const TArray<FSettingsSectionView> Sections = FProjectSettings::GetSections(FProjectSettingsData{}, Editor);
-        const FString* const Index = Arguments.Find("index");
+        const FString* const Index = Arguments.FindArgument("index");
         for (int32 Place = 0; Place < Sections.Num() && !bFound; ++Place)
         {
             const bool bAtPlace = Index == nullptr || Index->ToInt32() == Place;

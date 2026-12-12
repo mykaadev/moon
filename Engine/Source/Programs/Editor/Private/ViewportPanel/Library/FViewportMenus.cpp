@@ -90,7 +90,7 @@ static constexpr FViewportPlaceChoice PlaceLights[] = {
 
 void FViewportMenus::LoadShown(FViewportData& Data, MEditor& Editor)
 {
-    Data.ShowSetting = Editor.GetApplication().Get<MSettings>().Register<FString>(
+    Data.ShowSetting = Editor.GetApplication().GetSubsystem<MSettings>().Register<FString>(
         {.Name = "editor.ViewportShown",
             .Description = "What the editor's viewport shows: Grid, Sprites, Icons, CameraFrames, Bounds",
             .Section = "Editor",
@@ -189,7 +189,7 @@ TArray<FMenuItem> FViewportMenus::BuildLayoutMenu(const FViewportData& Data, MEd
     TArray<FMenuItem> Items;
     for (const FViewportLayoutChoice& Choice : LayoutChoices)
     {
-        FMenuItem Item = FMenus::Command(Editor, "view.layout", MCommandArguments().Set("panes", Choice.Panes), Choice.Label);
+        FMenuItem Item = FMenus::Command(Editor, "view.layout", MCommandArguments().SetArgument("panes", Choice.Panes), Choice.Label);
         Item.bChecked = Data.Layout == Choice.Layout;
         Items.Add(MoveTemp(Item));
     }
@@ -225,7 +225,7 @@ void FViewportMenus::AddDebugItems(TArray<FMenuItem>& Items, MEditor& Editor)
             Items.Add(FMenus::Header(Group));
         }
         FMenuItem Item = Category.bMode
-            ? FMenus::Command(Editor, "view.mode", MCommandArguments().Set("mode", Category.Name.GetText()), Category.Label)
+            ? FMenus::Command(Editor, "view.mode", MCommandArguments().SetArgument("mode", Category.Name.GetText()), Category.Label)
             : FMenus::Action(Category.Label, EViewportAction::ToggleDebug, false, true, Category.Name.GetText());
         Item.bChecked = Debug->IsShown(Category.Name.GetText());
         Item.Tooltip = FString::Format("show {}", Category.Name.GetText());
@@ -241,7 +241,7 @@ TArray<FMenuItem> FViewportMenus::BuildContextMenu(const FViewportData& Data, ME
     const FVector Point = Data.ContextPoint;
     const FString At = FString::Format("[{:.0f}, {:.0f}, {:.0f}]", Point.X, Point.Y, Point.Z);
     MCommandArguments Subject;
-    Subject.Set("location", At);
+    Subject.SetArgument("location", At);
     if (Selected.IsValid())
     {
         const int32 SelectedCount = Editor.GetSelectedEntities().Num();
@@ -249,7 +249,7 @@ TArray<FMenuItem> FViewportMenus::BuildContextMenu(const FViewportData& Data, ME
                 ? FString::Format("{} entities", SelectedCount)
                 : FString::Format("{} \xC2\xB7 {}", Selected.GetName(), FEntityIcons::GetName(FEntityIcons::GetType(Selected)))));
         AddSelectionItems(Items, Editor, Selected);
-        Subject.Set("entity", FWorldCommands::GetReference(Selected));
+        Subject.SetArgument("entity", FWorldCommands::GetReference(Selected));
     }
     else
     {
@@ -299,9 +299,9 @@ void FViewportMenus::AddSelectionItems(TArray<FMenuItem>& Items, MEditor& Editor
     FMenus::AddEditPrefab(Items, Editor, Selected);
     Items.Add(FMenus::BrowseToAsset(Editor, FAssetPlacement::FindAssetOf(Selected)));
     Items.Add(FMenus::Command(Editor, "view.focus"));
-    if (Selected.Has<FCameraComponent>() && Selected.Has<FTransformComponent>())
+    if (Selected.HasComponent<FCameraComponent>() && Selected.HasComponent<FTransformComponent>())
     {
-        Items.Add(FMenus::Command(Editor, "view.pilot", MCommandArguments().Set("entity", Reference), "Pilot"));
+        Items.Add(FMenus::Command(Editor, "view.pilot", MCommandArguments().SetArgument("entity", Reference), "Pilot"));
     }
     Items.Add(FMenus::Separator());
     Items.Add(FMenus::Command(Editor, "entity.duplicate"));

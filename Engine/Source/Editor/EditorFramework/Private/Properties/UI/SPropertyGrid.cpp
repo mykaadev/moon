@@ -310,7 +310,7 @@ bool SPropertyGrid::DrawChoices(const FPropertyRowView& Row, const FPropertyGrid
     else if (Property.Type == EPropertyType::AssetId)
     {
         const FAssetTypeDesc* const Type =
-            Context.Assets != nullptr ? Context.Assets->GetAssetTypes().Find(FPropertiesSteps::GetAssetType(Property)) : nullptr;
+            Context.Assets != nullptr ? Context.Assets->GetAssetTypes().FindDesc(FPropertiesSteps::GetAssetType(Property)) : nullptr;
         Icon = Type != nullptr ? Type->Icon : EUIIcon::Image;
         IconColor = Type != nullptr ? FUIStyles::GetHueColor(SUI::GetStyle(), Type->Hue) : Colors.EntityOther;
     }
@@ -364,7 +364,7 @@ bool SPropertyGrid::DrawChoices(const FPropertyRowView& Row, const FPropertyGrid
 void SPropertyGrid::DrawBrowseButton(const FPropertyRowView& Row, const FPropertyGridContext& Context)
 {
     const FAssetId& Asset = FProperties::Read<FAssetId>(Row);
-    const bool bKnown = Asset.IsValid() && Context.Assets != nullptr && Context.Assets->Find(Asset) != nullptr;
+    const bool bKnown = Asset.IsValid() && Context.Assets != nullptr && Context.Assets->FindAsset(Asset) != nullptr;
     const SUIIdScope Scope(Row.Id);
     SUI::SameLine();
     const SUIDisabledScope Disabled(!bKnown);

@@ -37,7 +37,7 @@ FJobHandle MapJob;
 #include "Jobs/MJobSystem.h"
 
 Map = MakeShared<TArray<float>>();
-MapJob = Application.Get<MJobSystem>().Start(1, 1, [Result = Map](int32, int32, int32)
+MapJob = Application.GetSubsystem<MJobSystem>().Start(1, 1, [Result = Map](int32, int32, int32)
 {
     *Result = MakeMap();
 });
@@ -86,7 +86,7 @@ Each call can change only its own items, from `Begin` to `End - 1`.
 ```cpp
 void MMyGame::OnShutdown(MApplication& Application)
 {
-    Application.Get<MJobSystem>().Wait(MapJob);
+    Application.GetSubsystem<MJobSystem>().Wait(MapJob);
 }
 ```
 
@@ -97,7 +97,7 @@ A subsystem cannot reach `MApplication`. It finds the job system in its `Initial
 ```cpp
 void MMySubsystem::Initialize(MSession& Session)
 {
-    Jobs = Session.Find<MJobSystem>();
+    Jobs = Session.FindSubsystem<MJobSystem>();
 }
 ```
 

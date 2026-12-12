@@ -14,7 +14,7 @@ TArray<FSceneProblem> FSceneProblems::Find(MWorld& World, const MComponentRegist
         [&](MEntity Entity, const FNameComponent&)
     {
         // Made by a system and never saved, so nothing the author could fix
-        if (Entity.Has<FGeneratedComponent>())
+        if (Entity.HasComponent<FGeneratedComponent>())
         {
             return;
         }
@@ -23,7 +23,7 @@ TArray<FSceneProblem> FSceneProblems::Find(MWorld& World, const MComponentRegist
             const FString& Prefix = Part.Index > 0 ? Part.Key : Part.Type->Struct->DisplayName;
             FindInProperties(Entity, *Part.Type->Struct, Part.Object, Prefix, Assets, Problems);
         }
-        if (Entity.Has<FSpriteComponent>() && !Entity.Has<FTransformComponent>())
+        if (Entity.HasComponent<FSpriteComponent>() && !Entity.HasComponent<FTransformComponent>())
         {
             Problems.Add({
                 .Entity = Entity,
@@ -73,7 +73,7 @@ void FSceneProblems::FindInValue(MEntity Entity, const FPropertyInfo& Property, 
     {
         const FString Id = Property.ToText(Value);
         const TOptional<FAssetId> Asset = FAssetId::Parse(Id);
-        if (Asset.IsSet() && Asset->IsValid() && Assets.Find(Asset.GetValue()) == nullptr)
+        if (Asset.IsSet() && Asset->IsValid() && Assets.FindAsset(Asset.GetValue()) == nullptr)
         {
             Message = FString::Format("points at the asset {}, which no longer exists.", Id);
         }

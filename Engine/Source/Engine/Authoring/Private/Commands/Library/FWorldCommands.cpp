@@ -28,7 +28,7 @@ TResult<MEntity> FWorldCommands::FindEntity(MWorld& World, FStringView Reference
         }
         return Entity;
     }
-    const MEntity Entity = World.Find(Reference);
+    const MEntity Entity = World.FindEntity(Reference);
     if (!Entity.IsValid())
     {
         return MakeError("No entity is named '{}'.", Reference);
@@ -47,8 +47,8 @@ FString FWorldCommands::GetReference(MEntity Entity)
     {
         return FString();
     }
-    return Entity.GetWorld()->Find(Entity.GetName()) == Entity ? FString(Entity.GetName())
-                                                               : FString::Format("#{}", Entity.GetNumber());
+    return Entity.GetWorld()->FindEntity(Entity.GetName()) == Entity ? FString(Entity.GetName())
+                                                                     : FString::Format("#{}", Entity.GetNumber());
 }
 
 TResult<FPropertyTarget> FWorldCommands::FindProperty(const MComponentRegistry& Types, MEntity Entity, FStringView Path)
@@ -127,7 +127,7 @@ FString FWorldCommands::MakeUniqueName(MWorld& World, FStringView Base)
 {
     return FindFreeName(Base, ' ', [&World](FStringView Name)
     {
-        return World.Find(Name).IsValid();
+        return World.FindEntity(Name).IsValid();
     });
 }
 
@@ -221,7 +221,7 @@ TResult<void> FWorldCommands::CheckLimits(const FPropertyInfo& Property, const v
 TResult<MEntity> FWorldCommands::GetEntity(
     MWorld& World, const MCommandArguments& Arguments, const TFunction<MEntity()>& GetSelection, FStringView Input)
 {
-    if (const FString* const Reference = Arguments.Find(Input))
+    if (const FString* const Reference = Arguments.FindArgument(Input))
     {
         return FindEntity(World, *Reference);
     }
@@ -235,7 +235,7 @@ TResult<MEntity> FWorldCommands::GetEntity(
 
 TResult<MEntity> FWorldCommands::GetOptionalEntity(MWorld& World, const MCommandArguments& Arguments, FStringView Input)
 {
-    const FString* const Reference = Arguments.Find(Input);
+    const FString* const Reference = Arguments.FindArgument(Input);
     return Reference != nullptr ? FindEntity(World, *Reference) : TResult<MEntity>(MEntity());
 }
 
@@ -243,7 +243,7 @@ TResult<FVector> FWorldCommands::ReadLocation(
     const MCommandArguments& Arguments, const TFunction<FVector()>& GetNewLocation)
 {
     FVector Location = GetNewLocation ? GetNewLocation() : FVector::Zero();
-    if (const FString* const Text = Arguments.Find("location"))
+    if (const FString* const Text = Arguments.FindArgument("location"))
     {
         FPropertyInfo LocationProperty;
         LocationProperty.Name = "location";
@@ -256,7 +256,7 @@ TResult<FVector> FWorldCommands::ReadLocation(
 int32 FWorldCommands::RecordCreated(MTransactions& Transactions, MEntity Made)
 {
     const TArray<MEntity> Members =
-        Made.Has<FPrefabLinkComponent>() ? MPrefabLibrary::GetInstanceEntities(Made) : TArray<MEntity>{Made};
+        Made.HasComponent<FPrefabLinkComponent>() ? MPrefabLibrary::GetInstanceEntities(Made) : TArray<MEntity>{Made};
     for (const MEntity Member : Members)
     {
         Transactions.Created(Member);

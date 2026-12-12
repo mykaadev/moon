@@ -99,7 +99,7 @@ FRunResult FPalette::Run(const FPaletteData& Data, MEditor& Editor, const FComma
     {
         if (!Argument.Value.IsEmpty())
         {
-            Given.Set(Argument.Name, Argument.Value);
+            Given.SetArgument(Argument.Name, Argument.Value);
         }
     }
     const TOptional<FCommandResult> Result = Editor.RunCommand(Id, Given);

@@ -329,7 +329,7 @@ FStringView FUIInspector::FindPaddingToken(const FUIWidgetRecord& Widget)
 FVector2 FUIInspector::GetPadding(FStringView Token, const FUIMetrics& Metrics)
 {
     const FPropertyInfo* const Property = FReflection::FindProperty(FReflection::GetStruct<FUIMetrics>(), Token);
-    return Property != nullptr && Property->Type == EPropertyType::Vector2 ? Property->Get<FVector2>(&Metrics) : FVector2::Zero();
+    return Property != nullptr && Property->Type == EPropertyType::Vector2 ? Property->GetValue<FVector2>(&Metrics) : FVector2::Zero();
 }
 
 TArray<FStringView> FUIInspector::GetTokens(const FUIWidgetRecord& Widget)

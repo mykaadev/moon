@@ -7,7 +7,7 @@
 class MOutpostModule final : public MModule
 {
 public: // Functions
-    void Register(MRegistries& Registries) override { FOutpostTypes::Register(Registries.Get<MComponentRegistry>()); }
+    void Register(MRegistries& Registries) override { FOutpostTypes::Register(Registries.GetRegistry<MComponentRegistry>()); }
 };
 
 IMPLEMENT_MODULE(MOutpostModule)

@@ -8,9 +8,9 @@
 // the hangar bay from its widget file, and a compass strip that it draws itself, as a widget
 // file cannot turn with the view
 //
-//    TResult<TUniquePtr<SOutpostHud>> Hud = SOutpostHud::Load(Application.Get<MRenderAssets>(), Application.GetUI(),
+//    TResult<TUniquePtr<SOutpostHud>> Hud = SOutpostHud::Load(Application.GetSubsystem<MRenderAssets>(), Application.GetUI(),
 // Settings.Hud);
-//     Hud.GetValue()->Draw(Canvas, State, Application.Get<MInput>());
+//     Hud.GetValue()->Draw(Canvas, State, Application.GetSubsystem<MInput>());
 class SOutpostHud final
 {
 public: // Functions

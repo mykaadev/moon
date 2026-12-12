@@ -14,10 +14,10 @@ TResult<FCommandResult> MPrefabCommandRunner::Create(const MCommandArguments& Ar
 {
     const TResult<MEntity> Root = GetEntity(Arguments);
     ENGINE_RETURN_IF_ERROR(Root);
-    const FString* const GivenName = Arguments.Find("name");
+    const FString* const GivenName = Arguments.FindArgument("name");
     const FString Name = GivenName != nullptr ? *GivenName : FString(Root->GetName());
     ENGINE_RETURN_IF_ERROR(FAssetCommands::CheckName(Name, "a prefab"));
-    const FString* const GivenFolder = Arguments.Find("folder");
+    const FString* const GivenFolder = Arguments.FindArgument("folder");
     const TResult<FString> CheckedFolder =
         FAssetCommands::CheckFolder(GivenFolder != nullptr ? GivenFolder->View() : FStringView("Prefabs"));
     ENGINE_RETURN_IF_ERROR(CheckedFolder);
@@ -82,7 +82,7 @@ TResult<FAssetId> MPrefabCommandRunner::WritePrefab(const FString& File, const F
     const MEntity CopiedRoot = (*Copies)[0];
     CopiedRoot.SetName(Name);
     CopiedRoot.SetFolder("");
-    if (FTransformComponent* const Transform = CopiedRoot.FindToEdit<FTransformComponent>())
+    if (FTransformComponent* const Transform = CopiedRoot.FindComponentToEdit<FTransformComponent>())
     {
         Transform->Local.Location = FVector::Zero();
     }
@@ -119,8 +119,8 @@ TResult<MEntity> MPrefabCommandRunner::ReplaceWithInstance(
     const FString RootFolder(Root.GetFolder());
     const MEntity Parent = Root.GetParent();
     const FEntityId RootId = Root.GetId();
-    const TOptional<FTransform> Place = Root.Has<FTransformComponent>()
-        ? TOptional<FTransform>(Root.Get<FTransformComponent>().Local)
+    const TOptional<FTransform> Place = Root.HasComponent<FTransformComponent>()
+        ? TOptional<FTransform>(Root.GetComponent<FTransformComponent>().Local)
         : TOptional<FTransform>();
     for (const MEntity Entity : Entities)
     {
@@ -142,7 +142,7 @@ TResult<MEntity> MPrefabCommandRunner::ReplaceWithInstance(
             Context.Types->RemapReferences(Other, InstanceIds);
         }
     }
-    if (FTransformComponent* const Transform = Instance->FindToEdit<FTransformComponent>();
+    if (FTransformComponent* const Transform = Instance->FindComponentToEdit<FTransformComponent>();
         Transform != nullptr && Place.IsSet())
     {
         Transform->Local = Place.GetValue();
@@ -156,7 +156,7 @@ TResult<MEntity> MPrefabCommandRunner::ReplaceWithInstance(
 TResult<FCommandResult> MPrefabCommandRunner::Place(const MCommandArguments& Arguments)
 {
     static constexpr FName Placeable[] = {FWorldAssetTypes::Prefab, FWorldAssetTypes::Scene};
-    const TResult<FAssetEntry> Entry = Context.Assets->Resolve(*Arguments.Find("prefab"), Placeable);
+    const TResult<FAssetEntry> Entry = Context.Assets->Resolve(*Arguments.FindArgument("prefab"), Placeable);
     ENGINE_RETURN_IF_ERROR(Entry);
     const TResult<MEntity> Parent = FWorldCommands::GetOptionalEntity(GetWorld(), Arguments, "parent");
     ENGINE_RETURN_IF_ERROR(Parent);
@@ -166,7 +166,7 @@ TResult<FCommandResult> MPrefabCommandRunner::Place(const MCommandArguments& Arg
     ENGINE_RETURN_IF_ERROR(Root);
     FWorldCommands::RecordCreated(GetTransactions(), *Root);
     FWorldCommands::GiveFreeName(*Root);
-    if (FTransformComponent* const Transform = Root->FindToEdit<FTransformComponent>())
+    if (FTransformComponent* const Transform = Root->FindComponentToEdit<FTransformComponent>())
     {
         Transform->Local.Location = *Location;
         Transform->bTeleport = true;

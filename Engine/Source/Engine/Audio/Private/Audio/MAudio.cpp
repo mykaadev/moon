@@ -26,8 +26,8 @@ MAudio::~MAudio()
 
 void MAudio::Initialize(MSession& Session)
 {
-    AssetRegistry = Session.Find<MAssetRegistry>();
-    Settings = Session.Find<MSettings>();
+    AssetRegistry = Session.FindSubsystem<MAssetRegistry>();
+    Settings = Session.FindSubsystem<MSettings>();
     ApplySettings();
 
     // Without SDL's audio or a device, the sounds still keep their time, silently
@@ -58,7 +58,7 @@ void MAudio::ApplySettings()
     {
         return;
     }
-    const FAudioSettings& Values = Settings->Get<FAudioSettings>();
+    const FAudioSettings& Values = Settings->GetSettings<FAudioSettings>();
     SetMasterVolume(Values.Volume);
     SetBusVolume("Music", Values.MusicVolume);
     SetBusVolume("Effects", Values.EffectsVolume);

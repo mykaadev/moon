@@ -55,7 +55,9 @@ TEST_CASE("A registered struct of settings is found by its key, is no component,
 
     float Speed = 0.0f;
     Struct.WithNew([&Speed](void* Object)
-    { Speed = static_cast<FRegistryTestGameSettings*>(Object)->Speed; });
+    {
+        Speed = static_cast<FRegistryTestGameSettings*>(Object)->Speed;
+    });
     CHECK(Speed == 100.0f);
 }
 
@@ -101,7 +103,7 @@ TEST_CASE("Entity references inside a list of structs follow the ids they map to
     const FEntityId New = FEntityId::New();
     const FEntityId Other = FEntityId::New();
     const MEntity Holder = World->CreateEntity("Holder");
-    FRegistryTestLinksComponent& Links = Holder.Add<FRegistryTestLinksComponent>();
+    FRegistryTestLinksComponent& Links = Holder.AddComponent<FRegistryTestLinksComponent>();
     Links.Links.SetNum(3);
     Links.Links[0].Target.Id = Old;
     Links.Links[2].Target.Id = Other;
@@ -110,7 +112,7 @@ TEST_CASE("Entity references inside a list of structs follow the ids they map to
     Ids.Add(Old, New);
     CHECK(Types.HasReferencesTo(Holder, Ids));
     Types.RemapReferences(Holder, Ids);
-    CHECK(Holder.Get<FRegistryTestLinksComponent>().Links[0].Target.Id == New);
-    CHECK_FALSE(Holder.Get<FRegistryTestLinksComponent>().Links[1].Target.IsSet());
-    CHECK(Holder.Get<FRegistryTestLinksComponent>().Links[2].Target.Id == Other);
+    CHECK(Holder.GetComponent<FRegistryTestLinksComponent>().Links[0].Target.Id == New);
+    CHECK_FALSE(Holder.GetComponent<FRegistryTestLinksComponent>().Links[1].Target.IsSet());
+    CHECK(Holder.GetComponent<FRegistryTestLinksComponent>().Links[2].Target.Id == Other);
 }

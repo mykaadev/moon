@@ -30,7 +30,7 @@ void MCargoDelivery::OnFixedUpdate(MWorld& World, float FixedDeltaTime)
 
 bool MCargoDelivery::Deliver(MEntity Cargo)
 {
-    FCargoComponent* const Piece = Cargo.IsValid() ? Cargo.FindToEdit<FCargoComponent>() : nullptr;
+    FCargoComponent* const Piece = Cargo.IsValid() ? Cargo.FindComponentToEdit<FCargoComponent>() : nullptr;
     if (Piece == nullptr || Piece->bDelivered)
     {
         return false;
@@ -39,7 +39,7 @@ bool MCargoDelivery::Deliver(MEntity Cargo)
     // A bay's touches of the first step are what it held from the start: stock on its shelves, not a delivery
     if (!bStarted)
     {
-        Cargo.Remove<FCargoComponent>();
+        Cargo.RemoveComponent<FCargoComponent>();
         ++StockCount;
         return false;
     }

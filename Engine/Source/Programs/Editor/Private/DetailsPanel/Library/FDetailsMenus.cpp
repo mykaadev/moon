@@ -93,7 +93,7 @@ TArray<FMenuItem> FDetails::BuildPropertyMenu(const FDetailsData& Data, MEditor&
     const TOptional<FMenuItem> Revert = FDetailsSteps::GetPrefabItem(Data, Editor, *Target, Reference);
     Items.Add(Revert.IsSet() ? Revert.GetValue() : FDetailsSteps::GetResetItem(Editor, *Target, Data.ContextPath, Reference));
     FMenus::AddExtensions(
-        Items, Editor, "Details.Property", MCommandArguments().Set("entity", Reference).Set("path", Data.ContextPath));
+        Items, Editor, "Details.Property", MCommandArguments().SetArgument("entity", Reference).SetArgument("path", Data.ContextPath));
     return Items;
 }
 

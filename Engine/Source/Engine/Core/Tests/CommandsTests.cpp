@@ -25,7 +25,7 @@ class MTestCommandModule final : public MModule
 public: // Functions
     void Register(MRegistries& Registries) override
     {
-        Registries.Get<MCommands>().Register({
+        Registries.GetRegistry<MCommands>().Register({
             .Id = "test.ping",
             .Title = "Ping",
             .Category = "Test",
@@ -51,7 +51,7 @@ TEST_CASE("An undoable command runs inside a change of the history, which record
         .bUndoable = true,
         .Run = [](const MCommandArguments& Arguments) -> TResult<FCommandResult>
     {
-        return FCommandResult{.Message = *Arguments.Find("name")};
+        return FCommandResult{.Message = *Arguments.FindArgument("name")};
     },
     });
 
@@ -73,8 +73,8 @@ TEST_CASE("The commands are a registry that modules fill in their Register")
     MRegistries Registries;
     MModule::RegisterAll(Modules, Registries);
 
-    const MCommands& Commands = Registries.Get<MCommands>();
-    REQUIRE(Commands.Find("test.ping") != nullptr);
+    const MCommands& Commands = Registries.GetRegistry<MCommands>();
+    REQUIRE(Commands.FindCommand("test.ping") != nullptr);
     CHECK(Commands.GetHistory() == nullptr);
     CHECK(Registries.IsFrozen());
 }
@@ -85,7 +85,7 @@ TEST_CASE("The tools still add their commands once the registries froze")
     MRegistries Registries;
     MModule::RegisterAll(Modules, Registries);
 
-    MCommands& Commands = Registries.Get<MCommands>();
+    MCommands& Commands = Registries.GetRegistry<MCommands>();
     Commands.Register({
         .Id = "test.late",
         .Title = "Late",
@@ -96,7 +96,7 @@ TEST_CASE("The tools still add their commands once the registries froze")
         return FCommandResult{};
     },
     });
-    CHECK(Commands.Find("test.late") != nullptr);
+    CHECK(Commands.FindCommand("test.late") != nullptr);
 }
 
 TEST_CASE("Command ids compare as names, and a removed command leaves the others found")
@@ -115,12 +115,12 @@ TEST_CASE("Command ids compare as names, and a removed command leaves the others
         },
         });
     }
-    CHECK(Commands.Find("Test.Second") == &Commands.GetCommands()[1]);
+    CHECK(Commands.FindCommand("Test.Second") == &Commands.GetCommands()[1]);
 
     Commands.Unregister("TEST.FIRST");
-    CHECK(Commands.Find("test.first") == nullptr);
-    REQUIRE(Commands.Find("test.third") != nullptr);
-    CHECK(Commands.Find("test.third")->Id == "test.third");
+    CHECK(Commands.FindCommand("test.first") == nullptr);
+    REQUIRE(Commands.FindCommand("test.third") != nullptr);
+    CHECK(Commands.FindCommand("test.third")->Id == "test.third");
     CHECK(Commands.SetShortcut("test.second", "Ctrl D"));
     CHECK(Commands.GetCommands()[0].Shortcut == "Ctrl D");
 }

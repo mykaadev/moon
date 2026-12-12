@@ -6,7 +6,7 @@
 #include "World/MWorld.h"
 
 MEditorDocument::MEditorDocument(const MComponentRegistry& Types, MSession& Session, FStringView ContentDirectory)
-    : World(MWorld::Create(&Types, EWorldType::Edit, &Session)), Transactions(MakeUnique<MTransactions>(*World, Types)), File(MakeUnique<MSceneDocument>(*Transactions, Types, ContentDirectory, Session.Find<MPrefabLibrary>()))
+    : World(MWorld::Create(&Types, EWorldType::Edit, &Session)), Transactions(MakeUnique<MTransactions>(*World, Types)), File(MakeUnique<MSceneDocument>(*Transactions, Types, ContentDirectory, Session.FindSubsystem<MPrefabLibrary>()))
 {
 }
 

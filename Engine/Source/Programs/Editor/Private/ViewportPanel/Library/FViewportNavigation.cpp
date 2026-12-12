@@ -178,7 +178,7 @@ void FViewportNavigation::DragDisc(FViewportData& Data, const FViewportInput& In
 
 FViewportInput FViewportNavigation::ReadInput(const SUICanvas& Canvas, MEditor& Editor)
 {
-    const MInput& Devices = Editor.GetApplication().Get<MInput>();
+    const MInput& Devices = Editor.GetApplication().GetSubsystem<MInput>();
     return {
         .Mouse = Canvas.GetMousePosition(),
         .Delta = Devices.IsMouseCaptured() ? Devices.GetMouseMotion() : Canvas.GetMouseDelta(),
@@ -197,7 +197,7 @@ void FViewportNavigation::HoldMouse(const FViewportData& Data, MEditor& Editor, 
 {
     if (WantsMouseCapture(Data, Input))
     {
-        Editor.GetApplication().Get<MInput>().CaptureMouse();
+        Editor.GetApplication().GetSubsystem<MInput>().CaptureMouse();
     }
 }
 
@@ -264,9 +264,9 @@ void FViewportNavigation::TakeView(FViewportData& Data, MEditor& Editor)
         Pose.Pitch = FEditorViewPose{}.Pitch;
         Pane.View.MoveTo(Pose);
         const MEntity GameCamera = Shown.FindViewCamera();
-        if (GameCamera.IsValid() && GameCamera.Get<FCameraComponent>().Projection == ECameraProjection::Perspective)
+        if (GameCamera.IsValid() && GameCamera.GetComponent<FCameraComponent>().Projection == ECameraProjection::Perspective)
         {
-            const FTransform& Placed = GameCamera.Get<FTransformComponent>().World;
+            const FTransform& Placed = GameCamera.GetComponent<FTransformComponent>().World;
             Pane.View.LookFrom(Placed.Location, Placed.Rotation.RotateVector(FVector::Forward()));
             return;
         }
@@ -333,7 +333,7 @@ void FViewportNavigation::RunWaitingLook(FViewportData& Data)
 void FViewportNavigation::SetPlaneView(FViewportData& Data, MEditor& Editor)
 {
     const MEntity SceneSettings = Editor.GetActiveFile().GetSettings();
-    const bool bSide = SceneSettings.IsValid() && SceneSettings.Get<FSceneSettingsComponent>().Plane == EScenePlane::Side;
+    const bool bSide = SceneSettings.IsValid() && SceneSettings.GetComponent<FSceneSettingsComponent>().Plane == EScenePlane::Side;
     Data.GetPane().View.ShowPlane(bSide ? EEditorView::Front : EEditorView::Top, Data.GetPane().PictureSize);
 }
 
@@ -453,7 +453,7 @@ FStringView FViewportNavigation::GetMoveKeys(const FViewportData& Data)
 
 float FViewportNavigation::ReadSavedFlySpeed(MEditor& Editor, float Current)
 {
-    const TOptional<FSettingInfo> Setting = Editor.GetApplication().Get<MSettings>().FindSetting("editor.FlySpeed");
+    const TOptional<FSettingInfo> Setting = Editor.GetApplication().GetSubsystem<MSettings>().FindSetting("editor.FlySpeed");
     const TOptional<double> Speed = Setting.IsSet() ? Setting->Value.View().ToDouble() : TOptional<double>{};
     return ClampFlySpeed(Speed.IsSet() ? static_cast<float>(Speed.GetValue()) : Current);
 }

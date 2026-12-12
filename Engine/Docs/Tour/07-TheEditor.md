@@ -40,7 +40,7 @@ The editor is a client of the same application that runs the game. It draws its 
 
 ## CreateTools
 
-<!-- stop {"id": "ed-panels", "file": "Engine/Source/Programs/Editor/Private/MEditor.cpp", "from": "void MEditor::CreateTools()", "to": null, "mark": ["MEditorTools", "Desc.Create(*this)"], "checked": "0fcb3b8104fe"} -->
+<!-- stop {"id": "ed-panels", "file": "Engine/Source/Programs/Editor/Private/MEditor.cpp", "from": "void MEditor::CreateTools()", "to": null, "mark": ["MEditorTools", "Desc.Create(*this)"], "checked": "2b772763f935"} -->
 
 The editor makes each tool that the modules registered, in their order: the menu bar, the status bar, the dialogs, the viewport, the Outliner, the Details panel and the others.
 
@@ -56,7 +56,7 @@ Each tool calls this function for each of its panels. It adds the panel to the p
 
 ## OpenFirstScene
 
-<!-- stop {"id": "first-scene", "file": "Engine/Source/Programs/Editor/Private/MEditorProject.cpp", "from": "void MEditor::OpenFirstScene()", "to": null, "mark": ["GetStartupScene", "GetSceneDocument().Open(File)"], "checked": "8a5d1e66c0e5"} -->
+<!-- stop {"id": "first-scene", "file": "Engine/Source/Programs/Editor/Private/MEditorProject.cpp", "from": "void MEditor::OpenFirstScene()", "to": null, "mark": ["GetStartupScene", "GetSceneDocument().Open(File)"], "checked": "e69ae5a3f7aa"} -->
 
 The editor opens the startup scene of the project. If there is none, or if it does not load, the editor makes a new empty scene.
 
@@ -84,7 +84,7 @@ The editor updates its tools, runs its shortcuts and lets each tool draw its bar
 
 ## Drawing the panels
 
-<!-- stop {"id": "draw-panels", "file": "Engine/Source/Engine/UI/Private/UI/MUIContextPanels.cpp", "from": "void MUIContext::DrawPanels()", "to": null, "mark": ["DockSpaceOverViewport", "Panels.CreateOnce(Id)", "DrawPanel(*Panel)"], "checked": "a9e95d8cf2e6"} -->
+<!-- stop {"id": "draw-panels", "file": "Engine/Source/Engine/UI/Private/UI/MUIContextPanels.cpp", "from": "void MUIContext::DrawPanels()", "to": null, "mark": ["DockSpaceOverViewport", "Panels.CreateOnce(Id)", "DrawPanel(*Panel)"], "checked": "cd7a478233fb"} -->
 
 Each open panel draws itself again in each frame. Before its first draw, a panel runs its Create once. A panel reads the current data each time, so it always shows the correct values.
 

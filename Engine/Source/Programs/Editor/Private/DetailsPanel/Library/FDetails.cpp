@@ -55,7 +55,7 @@ EDetailsPage FDetails::GetPage(MEditor& Editor)
 
 FString FDetails::GetViewedAssetText(MEditor& Editor)
 {
-    const FAssetEntry* const Entry = Editor.GetApplication().Get<MAssetRegistry>().Find(Editor.FindViewedAsset());
+    const FAssetEntry* const Entry = Editor.GetApplication().GetSubsystem<MAssetRegistry>().FindAsset(Editor.FindViewedAsset());
     return Entry != nullptr ? FString::Format("{}'s details are in the Asset Viewer, beside its preview.", MAssetRegistry::GetDisplayName(*Entry))
                             : FString();
 }
@@ -73,10 +73,10 @@ FDetailsHeaderView FDetails::GetHeader(MEditor& Editor)
             : FStringView("On, but a parent is off, so it does not run"));
 
     // An instance's prefab, and what moves values between the two; a scene changes where it is open, not through its instances
-    if (const FPrefabLinkComponent* const Link = Entity.Find<FPrefabLinkComponent>())
+    if (const FPrefabLinkComponent* const Link = Entity.FindComponent<FPrefabLinkComponent>())
     {
-        const MAssetRegistry& Registry = Editor.GetApplication().Get<MAssetRegistry>();
-        const FAssetEntry* const Prefab = Registry.Find(Link->Prefab);
+        const MAssetRegistry& Registry = Editor.GetApplication().GetSubsystem<MAssetRegistry>();
+        const FAssetEntry* const Prefab = Registry.FindAsset(Link->Prefab);
         const MEntity Root = MPrefabLibrary::FindInstanceRoot(Entity);
         const bool bScene = Prefab != nullptr && Prefab->Type == FWorldAssetTypes::Scene;
         View.bPrefab = true;
@@ -119,19 +119,19 @@ void FDetails::SetActive(MEditor& Editor, bool bActive)
     }
     (void)Editor.RunCommand("entity.setActive",
         MCommandArguments()
-            .Set("entity", FWorldCommands::GetReference(Entity))
-            .Set("active", bActive ? "true" : "false"));
+            .SetArgument("entity", FWorldCommands::GetReference(Entity))
+            .SetArgument("active", bActive ? "true" : "false"));
 }
 
 void FDetails::RevertToPrefab(MEditor& Editor)
 {
-    (void)Editor.RunCommand("prefab.revert", MCommandArguments().Set("entity", FWorldCommands::GetReference(Editor.GetSelection())));
+    (void)Editor.RunCommand("prefab.revert", MCommandArguments().SetArgument("entity", FWorldCommands::GetReference(Editor.GetSelection())));
 }
 
 FRunResult FDetails::ApplyToPrefab(MEditor& Editor)
 {
     if (const TOptional<FCommandResult> Applied = Editor.RunCommand(
-            "prefab.apply", MCommandArguments().Set("entity", FWorldCommands::GetReference(Editor.GetSelection()))))
+            "prefab.apply", MCommandArguments().SetArgument("entity", FWorldCommands::GetReference(Editor.GetSelection()))))
     {
         return {.Message = Applied->Message, .Type = EUINotify::Success};
     }
@@ -140,7 +140,7 @@ FRunResult FDetails::ApplyToPrefab(MEditor& Editor)
 
 void FDetails::Unpack(MEditor& Editor)
 {
-    (void)Editor.RunCommand("prefab.unpack", MCommandArguments().Set("entity", FWorldCommands::GetReference(Editor.GetSelection())));
+    (void)Editor.RunCommand("prefab.unpack", MCommandArguments().SetArgument("entity", FWorldCommands::GetReference(Editor.GetSelection())));
 }
 
 FDetailsComponentsView FDetails::GetComponents(FDetailsData& Data, MEditor& Editor)
@@ -156,7 +156,7 @@ void FDetails::SetBehaviorEnabled(FDetailsData& Data, MEditor& Editor, const FDe
         if (Property.Name == "bEnabled" && Property.Type == EPropertyType::Bool)
         {
             Block.OnBeforeEdit(FPropertyEdit{.Path = Property.Name});
-            Property.Get<bool>(Block.Component) = bEnabled;
+            Property.GetValue<bool>(Block.Component) = bEnabled;
             AfterEdit(Data, Editor);
             return;
         }
@@ -203,7 +203,7 @@ void FDetails::AfterEdit(FDetailsData& Data, MEditor& Editor)
     for (const MEntity Entity : Selected)
     {
         MComponentRegistry::ValidateBehaviors(Entity);
-        if (FTransformComponent* const Transform = Entity.FindToEdit<FTransformComponent>())
+        if (FTransformComponent* const Transform = Entity.FindComponentToEdit<FTransformComponent>())
         {
             Transform->bTeleport = true;
         }
@@ -277,7 +277,7 @@ FDetailsFolderView FDetails::GetFolder(FDetailsData& Data, MEditor& Editor)
 void FDetails::RenameFolder(FDetailsData& Data, MEditor& Editor)
 {
     const FString Old = Editor.GetSelectedFolder();
-    if (Editor.RunCommand("folder.rename", MCommandArguments().Set("folder", Old).Set("name", Data.FolderName)).IsSet())
+    if (Editor.RunCommand("folder.rename", MCommandArguments().SetArgument("folder", Old).SetArgument("name", Data.FolderName)).IsSet())
     {
         Editor.SelectFolder(Data.FolderName);
     }
@@ -289,10 +289,10 @@ FWorldSettingsView FDetails::GetWorldSettings(MEditor& Editor)
     const MEntity Settings = FScene::FindSettings(Editor.GetShownWorld());
     const FAssetEntry* const Asset = Editor.FindDocumentAsset(Scene);
     const FString Where = Scene.IsUntitled() ? FString("Not saved yet")
-        : Asset != nullptr                   ? Editor.GetApplication().Get<MAssetRegistry>().GetDisplayPath(*Asset)
+        : Asset != nullptr                   ? Editor.GetApplication().GetSubsystem<MAssetRegistry>().GetDisplayPath(*Asset)
                                              : Scene.GetName();
     const bool bPlaying = Editor.IsPlaying();
-    const FAssetTypeDesc* const SceneType = Editor.GetApplication().Get<MAssetRegistry>().GetAssetTypes().Find(FWorldAssetTypes::Scene);
+    const FAssetTypeDesc* const SceneType = Editor.GetApplication().GetSubsystem<MAssetRegistry>().GetAssetTypes().FindDesc(FWorldAssetTypes::Scene);
     return {
         .Heading = Scene.IsUntitled() ? FString("Untitled scene") : Scene.GetName(),
         .Where = FString::Format("{} \xC2\xB7 {}", Where,

@@ -6,12 +6,12 @@
 
 void MRock::OnSetup()
 {
-    Run = GetWorld().Find<MMiningRun>();
+    Run = GetWorld().FindSubsystem<MMiningRun>();
 }
 
 float MRock::GetRadius() const
 {
-    const FCollider2DComponent* const Collider = GetEntity().Find<FCollider2DComponent>();
+    const FCollider2DComponent* const Collider = GetEntity().FindComponent<FCollider2DComponent>();
     return Collider != nullptr ? Collider->Radius : 0.0f;
 }
 
@@ -22,7 +22,7 @@ void MRock::OnFixedUpdate(float)
         return;
     }
     const float Radius = GetRadius();
-    FBody2DComponent& Body = GetEntity().Edit<FBody2DComponent>();
+    FBody2DComponent& Body = GetEntity().EditComponent<FBody2DComponent>();
     FVector2 Position = FMiningRules::GetPosition(GetEntity());
 
     // Rocks turn back before they reach the base, so the way home stays open

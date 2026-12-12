@@ -38,12 +38,12 @@ TEST_CASE("A .meta file of a type no module loads saves back byte for byte, and 
     const TResult<TUniquePtr<MAssetRegistry>> Registry = MAssetRegistry::Create(Temporary.GetPath(), FAssetsTestTypes::Get());
     REQUIRE(Registry.IsOk());
     REQUIRE(Registry.GetValue()->Num() == 1);
-    const FAssetEntry* const Ghost = Registry.GetValue()->Find(Loaded->Id);
+    const FAssetEntry* const Ghost = Registry.GetValue()->FindAsset(Loaded->Id);
     REQUIRE(Ghost != nullptr);
     CHECK(Ghost->Type == FName::FromRuntime("Hologram"));
     CHECK(Registry.GetValue()->GetNoun(Ghost->Type) == "hologram");
     REQUIRE(Registry.GetValue()->Rescan().IsOk());
-    CHECK(Registry.GetValue()->Find(Loaded->Id)->Type == FName::FromRuntime("Hologram"));
+    CHECK(Registry.GetValue()->FindAsset(Loaded->Id)->Type == FName::FromRuntime("Hologram"));
 }
 
 TEST_CASE("A mesh's import settings go under [Import] only when they differ from the defaults, and read back")
@@ -113,7 +113,7 @@ TEST_CASE("The registry finds assets by id, also after a move")
     TResult<TUniquePtr<MAssetRegistry>> Registry = MAssetRegistry::Create(Temporary.GetPath(), FAssetsTestTypes::Get());
     REQUIRE(Registry.IsOk());
     CHECK(Registry.GetValue()->Num() == 1);
-    const FAssetEntry* const Ship = Registry.GetValue()->Find(ShipId);
+    const FAssetEntry* const Ship = Registry.GetValue()->FindAsset(ShipId);
     REQUIRE(Ship != nullptr);
     CHECK(Ship->Type == FAssetsAssetTypes::Texture);
     CHECK(Ship->SourcePath.EndsWith("Sprites/Ship.png"));
@@ -124,8 +124,8 @@ TEST_CASE("The registry finds assets by id, also after a move")
     Temporary.WriteFile("Moved/Hero.png.meta", FString::Format("[Asset]\nId = \"{}\"\nType = \"Texture\"\n", ShipId));
     REQUIRE(FFileSystem::DeleteDirectoryRecursively(FPath::Combine(Temporary.GetPath(), "Sprites")).IsOk());
     REQUIRE(Registry.GetValue()->Rescan().IsOk());
-    REQUIRE(Registry.GetValue()->Find(ShipId) != nullptr);
-    CHECK(Registry.GetValue()->Find(ShipId)->SourcePath.EndsWith("Moved/Hero.png"));
+    REQUIRE(Registry.GetValue()->FindAsset(ShipId) != nullptr);
+    CHECK(Registry.GetValue()->FindAsset(ShipId)->SourcePath.EndsWith("Moved/Hero.png"));
 }
 
 TEST_CASE("The registry reports duplicate ids and orphan .meta files")
@@ -199,15 +199,15 @@ TEST_CASE("An asset shows by its name and is found by its name, its path with or
     const MAssetRegistry& Registry = *Created.GetValue();
 
     // Names never show the extension; the path in Content keeps it
-    CHECK(MAssetRegistry::GetDisplayName(*Registry.Find(Ship)) == "Ship");
-    CHECK(MAssetRegistry::GetDisplayName(*Registry.Find(Arena)) == "Arena");
-    CHECK(Registry.GetContentPath(*Registry.Find(CratePrefab)) == "Prefabs/Crate/Crate.prefab");
-    CHECK(Registry.GetDisplayPath(*Registry.Find(Ship)) == "Content/Sprites/Ship");
+    CHECK(MAssetRegistry::GetDisplayName(*Registry.FindAsset(Ship)) == "Ship");
+    CHECK(MAssetRegistry::GetDisplayName(*Registry.FindAsset(Arena)) == "Arena");
+    CHECK(Registry.GetContentPath(*Registry.FindAsset(CratePrefab)) == "Prefabs/Crate/Crate.prefab");
+    CHECK(Registry.GetDisplayPath(*Registry.FindAsset(Ship)) == "Content/Sprites/Ship");
 
     // A scene or prefab named after its folder shows as the folder; one named otherwise keeps its name
-    CHECK(Registry.GetDisplayPath(*Registry.Find(CratePrefab)) == "Content/Prefabs/Crate");
-    CHECK(Registry.GetDisplayPath(*Registry.Find(Chase)) == "Content/Prefabs/Camera/ChaseCamera");
-    CHECK(Registry.Describe(*Registry.Find(CratePrefab)) == "Crate \xC2\xB7 Prefab \xC2\xB7 Content/Prefabs/Crate");
+    CHECK(Registry.GetDisplayPath(*Registry.FindAsset(CratePrefab)) == "Content/Prefabs/Crate");
+    CHECK(Registry.GetDisplayPath(*Registry.FindAsset(Chase)) == "Content/Prefabs/Camera/ChaseCamera");
+    CHECK(Registry.Describe(*Registry.FindAsset(CratePrefab)) == "Crate \xC2\xB7 Prefab \xC2\xB7 Content/Prefabs/Crate");
 
     const auto Resolves = [&Registry](FStringView Text, FAssetId Wanted, TOptional<FName> Type = {})
     {

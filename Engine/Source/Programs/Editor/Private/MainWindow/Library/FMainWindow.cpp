@@ -94,7 +94,7 @@ TArray<FMenuItem> FMainWindow::BuildPlayOptions(MEditor& Editor)
     TArray<FMenuItem> Items;
     Items.Add(FMenus::Command(Editor, "play.start"));
     // Alt P plays in the viewport, so the key shows on that item only
-    FMenuItem FromHere = FMenus::Command(Editor, "play.start", MCommandArguments().Set("here", "true"), "Play from Here");
+    FMenuItem FromHere = FMenus::Command(Editor, "play.start", MCommandArguments().SetArgument("here", "true"), "Play from Here");
     FromHere.Shortcut.Clear();
     Items.Add(MoveTemp(FromHere));
     Items.Add(FMenus::Separator());
@@ -105,7 +105,7 @@ TArray<FMenuItem> FMainWindow::BuildPlayOptions(MEditor& Editor)
         const TOptional<double> Parsed = FString(Scale).ToDouble();
         const float Value = Parsed.IsSet() ? static_cast<float>(Parsed.GetValue()) : 1.0f;
         FMenuItem Item = FMenus::Command(
-            Editor, "play.timeScale", MCommandArguments().Set("scale", Scale), FString::Format("{}\xC3\x97", Scale));
+            Editor, "play.timeScale", MCommandArguments().SetArgument("scale", Scale), FString::Format("{}\xC3\x97", Scale));
         Item.bChecked = FMath::Abs(Current - Value) < 0.001f;
         Items.Add(Item);
     }
@@ -239,7 +239,7 @@ FStatusBarView FMainWindow::GetStatusBar(MEditor& Editor)
     if (!Data.bBranchFound)
     {
         Data.Branch = FProjects::FindSourceBranch(
-            FPath::GetDirectory(FPath::Normalize(Editor.GetApplication().Get<MAssetRegistry>().GetContentDirectory())));
+            FPath::GetDirectory(FPath::Normalize(Editor.GetApplication().GetSubsystem<MAssetRegistry>().GetContentDirectory())));
         Data.bBranchFound = true;
     }
     View.Branch = Data.Branch;
@@ -356,7 +356,7 @@ TArray<FMenuItem> FMainWindow::BuildEntityMenu(MEditor& Editor)
     TArray<FMenuItem> Items;
     const MEntity Entity = Editor.GetSelection();
     const bool bSelected = Entity.IsValid();
-    const MCommandArguments OnEntity = MCommandArguments().Set("entity", bSelected ? FWorldCommands::GetReference(Entity) : FString());
+    const MCommandArguments OnEntity = MCommandArguments().SetArgument("entity", bSelected ? FWorldCommands::GetReference(Entity) : FString());
     const bool bOne = bSelected && Editor.GetSelectedEntities().Num() == 1;
     FMenuItem AddComponent = Action("Add Component\xE2\x80\xA6", EMainWindowAction::AddComponent, {}, bOne && !Editor.IsPlaying());
     if (bSelected && !bOne)

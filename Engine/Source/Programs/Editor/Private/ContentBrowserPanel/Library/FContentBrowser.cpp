@@ -15,7 +15,7 @@
 
 void FContentBrowser::Start(FContentBrowserData& Data, MEditor& Editor)
 {
-    MSettings& Settings = Editor.GetApplication().Get<MSettings>();
+    MSettings& Settings = Editor.GetApplication().GetSubsystem<MSettings>();
     Data.FoldersWidth =
         Settings
             .Register<float>({.Name = FString(FContentBrowserSteps::FoldersWidthSetting),
@@ -48,13 +48,13 @@ void FContentBrowser::Stop(MEditor& Editor)
     for (const FStringView Name : {FContentBrowserSteps::FoldersWidthSetting, FContentBrowserSteps::DetailsWidthSetting,
              FContentBrowserSteps::TilesSetting})
     {
-        Editor.GetApplication().Get<MSettings>().Unregister(Name);
+        Editor.GetApplication().GetSubsystem<MSettings>().Unregister(Name);
     }
 }
 
 FRunResult FContentBrowser::Update(FContentBrowserData& Data, MEditor& Editor)
 {
-    if (Data.Selected.IsValid() && Editor.GetApplication().Get<MAssetRegistry>().Find(Data.Selected) == nullptr)
+    if (Data.Selected.IsValid() && Editor.GetApplication().GetSubsystem<MAssetRegistry>().FindAsset(Data.Selected) == nullptr)
     {
         Data.Selected = FAssetId();
         FContentBrowserSteps::ResetSelectionState(Data);
@@ -64,10 +64,10 @@ FRunResult FContentBrowser::Update(FContentBrowserData& Data, MEditor& Editor)
     if (const TOptional<FString> Picked = Data.ImportDialog.TakeResult())
     {
         MCommandArguments Arguments;
-        Arguments.Set("file", Picked.GetValue());
+        Arguments.SetArgument("file", Picked.GetValue());
         if (!Data.Folder.IsEmpty())
         {
-            Arguments.Set("folder", Data.Folder);
+            Arguments.SetArgument("folder", Data.Folder);
         }
         if (const TOptional<FCommandResult> Result = Editor.RunCommand("asset.import", Arguments))
         {
@@ -83,7 +83,7 @@ FRunResult FContentBrowser::Update(FContentBrowserData& Data, MEditor& Editor)
 
 void FContentBrowser::BrowseTo(FContentBrowserData& Data, MEditor& Editor, FAssetId Id)
 {
-    const FAssetEntry* const Entry = Editor.GetApplication().Get<MAssetRegistry>().Find(Id);
+    const FAssetEntry* const Entry = Editor.GetApplication().GetSubsystem<MAssetRegistry>().FindAsset(Id);
     if (Entry == nullptr)
     {
         return;
@@ -152,7 +152,7 @@ TArray<FContentCrumbView> FContentBrowser::GetCrumbs(const FContentBrowserData& 
 TArray<FMenuItem> FContentBrowser::BuildFilterMenu(const FContentBrowserData& Data, MEditor& Editor)
 {
     // Each type the project has, with its count; several show together
-    const MAssetRegistry& Registry = Editor.GetApplication().Get<MAssetRegistry>();
+    const MAssetRegistry& Registry = Editor.GetApplication().GetSubsystem<MAssetRegistry>();
     const TArray<FAssetEntry> Entries = Registry.GetEntries();
     TArray<FMenuItem> Items{FMenus::Section("Show only")};
     for (const FAssetTypeDesc* const Type : Registry.GetAssetTypes().GetSorted())
@@ -191,7 +191,7 @@ FString FContentBrowser::GetImportTooltip(const FContentBrowserData& Data)
 
 void FContentBrowser::Import(FContentBrowserData& Data, MEditor& Editor)
 {
-    Data.ImportDialog.OpenFile(Editor.GetApplication().Get<MWindow>(), "Images, sounds, fonts, data and input", "png;wav;ogg;ttf;toml;input");
+    Data.ImportDialog.OpenFile(Editor.GetApplication().GetSubsystem<MWindow>(), "Images, sounds, fonts, data and input", "png;wav;ogg;ttf;toml;input");
 }
 
 TArray<FMenuItem> FContentBrowser::BuildMoreMenu(const FContentBrowserData& Data)
@@ -238,7 +238,7 @@ TArray<FContentFolderView> FContentBrowser::GetFolders(const FContentBrowserData
 TArray<FContentTileView> FContentBrowser::GetTiles(FContentBrowserData& Data, MEditor& Editor)
 {
     TArray<FContentTileView> Tiles;
-    const MAssetRegistry& Registry = Editor.GetApplication().Get<MAssetRegistry>();
+    const MAssetRegistry& Registry = Editor.GetApplication().GetSubsystem<MAssetRegistry>();
     const FString Search = Data.Search.Replace(" ", "");
     for (const FAssetEntry& Entry : Registry.GetEntries())
     {
@@ -278,7 +278,7 @@ float FContentBrowser::GetPictureHeight(const FContentBrowserData& Data)
 
 FStringView FContentBrowser::GetNoTilesText(MEditor& Editor)
 {
-    return Editor.GetApplication().Get<MAssetRegistry>().GetEntries().IsEmpty()
+    return Editor.GetApplication().GetSubsystem<MAssetRegistry>().GetEntries().IsEmpty()
         ? FStringView("The project has no assets yet. Import a file, or put files in its Content folder.")
         : FStringView("Nothing here matches the filter.");
 }

@@ -144,7 +144,7 @@ bool SUI::ToneMenuItem(FStringView Label, FStringView Shortcut, EUITone Tone, bo
 
 void SUI::PanelMenuItems()
 {
-    MUIContext& Context = MUIContext::Get();
+    MUIContext& Context = MUIContext::GetCurrent();
     MUIPanelRegistry& Panels = Context.GetPanels();
 
     // Groups in the order their first panel registered
@@ -187,7 +187,7 @@ void SUI::PanelMenuItems()
 void SUI::LayoutMenuItems()
 {
     // The program's own layout as Default, then the ones people saved
-    MUIContext& Context = MUIContext::Get();
+    MUIContext& Context = MUIContext::GetCurrent();
     const FString Default = Context.GetDefaultLayout();
     const FString Current = Context.GetLayoutName();
     // Every preset is reached through Default, so a preset in use marks it

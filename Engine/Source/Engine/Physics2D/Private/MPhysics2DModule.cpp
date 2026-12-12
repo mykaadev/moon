@@ -9,7 +9,7 @@ class MPhysics2DModule final : public MModule
 public: // Functions
     void Register(MRegistries& Registries) override
     {
-        MComponentRegistry& Types = Registries.Get<MComponentRegistry>();
+        MComponentRegistry& Types = Registries.GetRegistry<MComponentRegistry>();
         MPhysics2D::RegisterComponents(Types);
         MPhysics2D::RegisterSubsystem(Types);
     }

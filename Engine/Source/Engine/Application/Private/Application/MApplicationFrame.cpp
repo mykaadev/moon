@@ -5,10 +5,10 @@
 #include "Assets/MAssetRegistry.h"
 #include "Audio/MAudio.h"
 #include "Benchmark/MBenchmark.h"
+#include "Capture/MFrameCapture.h"
 #include "Console/Library/FEngineCommands.h"
 #include "Debug/MDebugDraw.h"
 #include "DeveloperTools/Library/FScriptedClicks.h"
-#include "Capture/MFrameCapture.h"
 #include "DeveloperTools/UI/SDeveloperTools.h"
 #include "Input/MInput.h"
 #include "Misc/Library/FSystem.h"
@@ -49,7 +49,7 @@ int32 MApplication::Run(MApplicationClient& Client)
 void MApplication::StartRun(MApplicationClient& Client)
 {
     // The game reads the benchmark in OnStart
-    Benchmark = MBenchmark::Create(Desc.BenchmarkSeconds, Settings.Get<FTimeSettings>().FixedStepRate);
+    Benchmark = MBenchmark::Create(Desc.BenchmarkSeconds, Settings.GetSettings<FTimeSettings>().FixedStepRate);
     FrameCapture = MakeUnique<MFrameCapture>(*this, Desc);
 
     // The wait counts from now, before the scene opens, so loads made while it opens count too
@@ -75,7 +75,7 @@ void MApplication::RunFrame(MApplicationClient& Client)
 {
     ENGINE_TRACE_FRAME();
     StartBenchmarkPhase(EBenchmarkPhase::Frame);
-    Session.Get<MInput>().BeginFrame();
+    Session.GetSubsystem<MInput>().BeginFrame();
     bool bCloseRequested = false;
     {
         ENGINE_TRACE_SCOPE("PumpEvents");
@@ -207,8 +207,8 @@ void MApplication::DrawWorld(MApplicationClient& Client)
     Renderer->SetViewport(GamePosition * PixelScale, GamePixels);
 
     // The world as the game sees it, into the central area
-    const MDebugDraw* const Debug = Session.Find<MDebugDraw>();
-    const MRenderViews& Views = Registries.Get<MRenderViews>();
+    const MDebugDraw* const Debug = Session.FindSubsystem<MDebugDraw>();
+    const MRenderViews& Views = Registries.GetRegistry<MRenderViews>();
     ENGINE_TRACE_COUNTER("World.Entities", GameWorld->GetEntityCount());
     FGameDrawOptions Options;
     Options.Alpha = GetFixedStepAlpha();
@@ -231,7 +231,7 @@ void MApplication::DrawWorld(MApplicationClient& Client)
 
 bool MApplication::IsLoading() const
 {
-    return Session.Get<MRenderAssets>().IsLoading() || GameWorld->IsLoading() || (RunningClient != nullptr && RunningClient->IsLoading());
+    return Session.GetSubsystem<MRenderAssets>().IsLoading() || GameWorld->IsLoading() || (RunningClient != nullptr && RunningClient->IsLoading());
 }
 
 void MApplication::StartBenchmarkPhase(EBenchmarkPhase Phase)
@@ -264,7 +264,7 @@ void MApplication::UpdateLoadWait()
 
 void MApplication::EndBenchmarkFrame(bool bWaiting)
 {
-    Benchmark->EndFrame(GameWorld->GetEntityCount(), Session.Get<MAudio>().GetPlayingCount(), bWaiting);
+    Benchmark->EndFrame(GameWorld->GetEntityCount(), Session.GetSubsystem<MAudio>().GetPlayingCount(), bWaiting);
     if (Benchmark->IsDone())
     {
         Benchmark->Finish(Desc.Title, Desc.BenchmarkReportPath);

@@ -67,7 +67,7 @@ private: // Variables
     TUniquePtr<MTransactions> Transactions;
 
     /** The editor's commands, which the registries own */
-    MCommands& Commands = Registries.Get<MCommands>();
+    MCommands& Commands = Registries.GetRegistry<MCommands>();
 
     /** The project's assets */
     TUniquePtr<MAssetRegistry> Assets;

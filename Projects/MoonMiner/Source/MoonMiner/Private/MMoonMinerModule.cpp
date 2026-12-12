@@ -7,7 +7,7 @@
 class MMoonMinerModule final : public MModule
 {
 public: // Functions
-    void Register(MRegistries& Registries) override { FMoonMinerTypes::Register(Registries.Get<MComponentRegistry>()); }
+    void Register(MRegistries& Registries) override { FMoonMinerTypes::Register(Registries.GetRegistry<MComponentRegistry>()); }
 };
 
 IMPLEMENT_MODULE(MMoonMinerModule)

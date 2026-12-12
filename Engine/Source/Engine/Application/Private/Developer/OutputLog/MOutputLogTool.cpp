@@ -14,7 +14,7 @@ MOutputLogTool::MOutputLogTool()
 void MOutputLogTool::Initialize(MSession& Session)
 {
     // A session without the panels, such as a tool's, keeps no lines
-    Panels = Session.Find<MUIPanelRegistry>();
+    Panels = Session.FindSubsystem<MUIPanelRegistry>();
     if (Panels == nullptr)
     {
         return;

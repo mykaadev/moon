@@ -12,7 +12,7 @@
 //
 //     World.AddSubsystem<MSpawner>(ETickGroup::PrePhysics);              // a scene subsystem
 //     Application.GetSession().AddSubsystem<MRecords>(ETickGroup::Late); // a session subsystem
-//     MRecords* Records = World.Find<MRecords>();
+//     MRecords* Records = World.FindSubsystem<MRecords>();
 class MSubsystem
 {
 public: // Functions

@@ -185,7 +185,7 @@ TSet<uint64> MWorldRenderer::GetDrawnParts(MEntity Body, FAssetId Mesh)
     while (!Under.IsEmpty())
     {
         const MEntity Child = Under.Pop();
-        const FStaticMeshComponent* const ChildMesh = Child.Find<FStaticMeshComponent>();
+        const FStaticMeshComponent* const ChildMesh = Child.FindComponent<FStaticMeshComponent>();
         if (ChildMesh != nullptr && ChildMesh->Mesh == Mesh && !ChildMesh->Part.IsEmpty())
         {
             Drawn.Add(FMeshes::GetPartKey(ChildMesh->Part));
@@ -233,7 +233,7 @@ void MWorldRenderer::SendMesh(const FRenderMesh& Mesh)
         && !MissingParts.Contains(HashCombine(Mesh.Mesh.GetTypeHash(), Mesh.PartKey)))
     {
         MissingParts.Add(HashCombine(Mesh.Mesh.GetTypeHash(), Mesh.PartKey));
-        const FAssetEntry* const Asset = Assets.GetRegistry().Find(Mesh.Mesh);
+        const FAssetEntry* const Asset = Assets.GetRegistry().FindAsset(Mesh.Mesh);
         FLog::Warning(LogWorldRenderer, "An entity names a part that the mesh '{}' does not have, so it draws nothing.",
             Asset != nullptr ? Asset->SourcePath : Mesh.Mesh.ToString());
     }

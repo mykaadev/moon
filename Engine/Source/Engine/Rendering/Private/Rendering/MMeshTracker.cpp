@@ -123,8 +123,8 @@ void MMeshTracker::Consider(
     {
         return;
     }
-    const FStaticMeshComponent* const Mesh = Entity.IsValid() ? Entity.Find<FStaticMeshComponent>() : nullptr;
-    const FTransformComponent* const Transform = Mesh != nullptr ? Entity.Find<FTransformComponent>() : nullptr;
+    const FStaticMeshComponent* const Mesh = Entity.IsValid() ? Entity.FindComponent<FStaticMeshComponent>() : nullptr;
+    const FTransformComponent* const Transform = Mesh != nullptr ? Entity.FindComponent<FTransformComponent>() : nullptr;
     const bool bActive = Transform != nullptr && Entity.IsActive();
     const bool bDraws = Transform != nullptr && Mesh->bVisible && Mesh->Mesh.IsValid() && (bActive || bDimInactive)
         && !(IsHidden && IsHidden(Entity));

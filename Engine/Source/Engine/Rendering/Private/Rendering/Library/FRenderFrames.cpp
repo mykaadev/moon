@@ -47,7 +47,7 @@ void FRenderFrames::AddSprites(
     // share a texture together, so they draw in one batch, then by entity, the same every frame
     const MEntity Settings = FScene::FindSettings(World);
     const FSceneSettingsComponent* const SceneSettings =
-        Settings.IsValid() ? Settings.Find<FSceneSettingsComponent>() : nullptr;
+        Settings.IsValid() ? Settings.FindComponent<FSceneSettingsComponent>() : nullptr;
     const bool bByHeight = SceneSettings != nullptr && SceneSettings->SpriteSort == ESpriteSort::DrawOrderThenHeight;
     TArray<FSortedSprite> Sorted;
     World.Each<FSpriteComponent, FTransformComponent>(
@@ -119,8 +119,8 @@ void FRenderFrames::AddCamera(MWorld& World, float Alpha, FRenderFrame& Frame)
     {
         return;
     }
-    const FCameraComponent& Camera = ViewCamera.Get<FCameraComponent>();
-    const FTransformComponent& Transform = ViewCamera.Get<FTransformComponent>();
+    const FCameraComponent& Camera = ViewCamera.GetComponent<FCameraComponent>();
+    const FTransformComponent& Transform = ViewCamera.GetComponent<FTransformComponent>();
     const FTransform Blended = FTransform::Blend(Transform.PreviousWorld, Transform.World, Alpha);
     Frame.Camera = {
         .bValid = true, .Center = Frame.Plane.ToPlane(Blended.Location), .ViewSize = FMath::Max(Camera.ViewSize, 1.0f)};

@@ -1,5 +1,5 @@
-#include "Assets/MAssetTypes.h"
 #include "Assets/MAssetRegistry.h"
+#include "Assets/MAssetTypes.h"
 #include "Autopilot/Library/FMiningAutopilot.h"
 #include "Components/Data/Components.h"
 #include "Components/MComponentRegistry.h"
@@ -27,7 +27,7 @@ public: // Functions
     FTestRun()
     {
         const FString Content = FPath::Combine(FPlatformPaths::GetExecutableDirectory(), "../../Content");
-        TResult<TUniquePtr<MAssetRegistry>> Created = MAssetRegistry::Create(Content, FTestRegistries::GetLinked().Get<MAssetTypes>());
+        TResult<TUniquePtr<MAssetRegistry>> Created = MAssetRegistry::Create(Content, FTestRegistries::GetLinked().GetRegistry<MAssetTypes>());
         REQUIRE(Created.IsOk());
         Assets = Created.StealValue();
         Session.Seed(*Assets);
@@ -51,7 +51,7 @@ public: // Variables
     TUniquePtr<MRegistries> Registries = FTestRegistries::MakeWithLinkedModules();
 
     /** The game's types, which the game's module registered */
-    MComponentRegistry& Types = Registries->Get<MComponentRegistry>();
+    MComponentRegistry& Types = Registries->GetRegistry<MComponentRegistry>();
 
     /** The project's content */
     TUniquePtr<MAssetRegistry> Assets;
@@ -152,13 +152,13 @@ TEST_CASE("The infinite oxygen cheat is a setting that the rules read in play")
 
     MEntity Settings = FScene::FindSettings(*Test.World);
     REQUIRE(Settings.IsValid());
-    Settings.Edit<FMiningRunSettings>().bInfiniteOxygen = true;
+    Settings.EditComponent<FMiningRunSettings>().bInfiniteOxygen = true;
     Test.Step(FShipControls());
     const float Before = Run.GetOxygen();
     StepFor(Test, FShipControls(), 2.0f);
     CHECK(Run.GetOxygen() == Before);
 
-    Settings.Edit<FMiningRunSettings>().bInfiniteOxygen = false;
+    Settings.EditComponent<FMiningRunSettings>().bInfiniteOxygen = false;
     StepFor(Test, FShipControls(), 2.0f);
     CHECK(Run.GetOxygen() < Before);
 }
@@ -177,7 +177,7 @@ TEST_CASE("The ship's three thruster flames show while it thrusts and turns, and
     REQUIRE(RightPuff.IsValid());
     const auto IsShown = [](MEntity Entity)
     {
-        return Entity.Get<FSpriteComponent>().bVisible;
+        return Entity.GetComponent<FSpriteComponent>().bVisible;
     };
 
     Test.Step({.bThrust = true});

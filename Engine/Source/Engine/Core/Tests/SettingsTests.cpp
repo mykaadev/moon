@@ -231,7 +231,7 @@ TEST_CASE("A settings struct registers a setting for each member marked Setting 
         Changed.Add(Struct.Name);
     });
     const FTestSoundSettings& Sound = Settings.Register<FTestSoundSettings>({.Prefix = "audio", .Section = "Audio"});
-    CHECK(&Settings.Get<FTestSoundSettings>() == &Sound);
+    CHECK(&Settings.GetSettings<FTestSoundSettings>() == &Sound);
     CHECK(Changed.IsEmpty());
 
     const TOptional<FSettingInfo> Volume = Settings.FindSetting("audio.Volume");

@@ -27,9 +27,9 @@ The crate falls onto the floor. The same crate in code:
 
 ```cpp
 const MEntity Crate = World.CreateEntity("Crate");
-Crate.Add<FTransformComponent>({.Local = {.Location = {0.0f, 0.0f, 500.0f}}});
-Crate.Add<FBody3DComponent>();
-Crate.Add<FCollider3DComponent>({.Shape = ECollider3DShape::Box, .Size = {100.0f, 100.0f, 100.0f}});
+Crate.AddComponent<FTransformComponent>({.Local = {.Location = {0.0f, 0.0f, 500.0f}}});
+Crate.AddComponent<FBody3DComponent>();
+Crate.AddComponent<FCollider3DComponent>({.Shape = ECollider3DShape::Box, .Size = {100.0f, 100.0f, 100.0f}});
 ```
 
 ## Choose a shape
@@ -68,14 +68,14 @@ To add collision objects, make simple objects in your 3D program and name them w
 Set its velocity, in centimeters per second. To push it, add to the velocity in each fixed step.
 
 ```cpp
-FBody3DComponent& Body = GetEntity().Edit<FBody3DComponent>();
+FBody3DComponent& Body = GetEntity().EditComponent<FBody3DComponent>();
 Body.Velocity += FVector::Up() * 500.0f;
 ```
 
 To move a body to a different place immediately, change its transform and set `bTeleport`. Without `bTeleport`, the picture shows the body as it slides to the new place.
 
 ```cpp
-FTransformComponent& Transform = GetEntity().Edit<FTransformComponent>();
+FTransformComponent& Transform = GetEntity().EditComponent<FTransformComponent>();
 Transform.Local.Location = Start;
 Transform.bTeleport = true;
 ```
@@ -91,7 +91,7 @@ Add `FBody3DEvents` to the entity in `OnSetup`, and bind your functions:
 ```cpp
 void MDoor::OnSetup()
 {
-    FBody3DEvents& Events = GetEntity().FindOrAdd<FBody3DEvents>();
+    FBody3DEvents& Events = GetEntity().FindOrAddComponent<FBody3DEvents>();
     Events.OnTouchBegin.Add(this, &MDoor::OnTouchBegin);
     Events.OnTouchEnd.Add(this, &MDoor::OnTouchEnd);
 }
@@ -113,7 +113,7 @@ For an area that only finds bodies, such as the space before an automatic door, 
 `CastRay` returns the first collider between two points. Use it for shots, for a line of sight, or to find the ground.
 
 ```cpp
-const MPhysics3D* const Physics = GetWorld().Find<MPhysics3D>();
+const MPhysics3D* const Physics = GetWorld().FindSubsystem<MPhysics3D>();
 if (Physics == nullptr)
 {
     return;
@@ -176,7 +176,7 @@ A vehicle is one body with wheels as children. The [Outpost](../../../Projects/O
 Then drive the wheels in `OnFixedUpdate`:
 
 ```cpp
-FWheel3DComponent& Wheel = WheelEntity.Edit<FWheel3DComponent>();
+FWheel3DComponent& Wheel = WheelEntity.EditComponent<FWheel3DComponent>();
 Wheel.MotorSpeed = Throttle * 720.0f;   // degrees per second
 Wheel.MaxMotorTorque = 100.0f;          // newton meters
 Wheel.SteeringAngle = Steer * 30.0f;    // degrees, positive to the right

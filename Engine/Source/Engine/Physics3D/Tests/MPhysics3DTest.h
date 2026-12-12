@@ -1,8 +1,8 @@
 #pragma once
 
-#include "Assets/MAssetTypes.h"
 #include "Assets/MAssetLoader.h"
 #include "Assets/MAssetRegistry.h"
+#include "Assets/MAssetTypes.h"
 #include "Components/Data/Components.h"
 #include "Debug/MDebugCategories.h"
 #include "Debug/MDebugDraw.h"
@@ -20,22 +20,22 @@ class MPhysics3DTest final
 public: // Functions
     /** A world with physics, and World Settings with Gravity */
     explicit MPhysics3DTest(FVector Gravity = {}, MJobSystem* Jobs = nullptr)
-        : Registry(MAssetRegistry::Create("Physics3DTests-NoContent", FTestRegistries::GetLinked().Get<MAssetTypes>()).StealValue()),
+        : Registry(MAssetRegistry::Create("Physics3DTests-NoContent", FTestRegistries::GetLinked().GetRegistry<MAssetTypes>()).StealValue()),
           Loader(MakeUnique<MAssetLoader>(*Registry, nullptr)),
           World(MakeWorld(Session, Jobs, *Loader)),
           Physics(World->AddSubsystem<MPhysics3D>(ETickGroup::Physics))
     {
         const MEntity Settings = World->CreateEntity("World Settings");
-        Settings.Add<FSceneSettingsComponent>();
-        Settings.Add<FPhysics3DSettings>({.Gravity = Gravity});
+        Settings.AddComponent<FSceneSettingsComponent>();
+        Settings.AddComponent<FPhysics3DSettings>({.Gravity = Gravity});
     }
 
     /** An entity at Location, in centimeters */
     [[nodiscard]] MEntity Make(FStringView Name, FVector Location) const
     {
         const MEntity Entity = World->CreateEntity(Name);
-        Entity.Add<FTransformComponent>();
-        Entity.Edit<FTransformComponent>().Local.Location = Location;
+        Entity.AddComponent<FTransformComponent>();
+        Entity.EditComponent<FTransformComponent>().Local.Location = Location;
         return Entity;
     }
 
@@ -43,7 +43,7 @@ public: // Functions
     MEntity MakeGround(float Height = 0.0f, FVector Size = {10000.0f, 10000.0f, 100.0f}) const
     {
         const MEntity Ground = Make("Ground", {0.0f, 0.0f, Height - Size.Z * 0.5f});
-        Ground.Add<FCollider3DComponent>({.Shape = ECollider3DShape::Box, .Size = Size});
+        Ground.AddComponent<FCollider3DComponent>({.Shape = ECollider3DShape::Box, .Size = Size});
         return Ground;
     }
 
@@ -192,7 +192,7 @@ class MPhysics3DTestGate final : public MBehavior
 public: // Functions
     void OnSetup() override
     {
-        FBody3DEvents& Events = GetEntity().FindOrAdd<FBody3DEvents>();
+        FBody3DEvents& Events = GetEntity().FindOrAddComponent<FBody3DEvents>();
         Events.OnTouchBegin.Add(this, &MPhysics3DTestGate::OnEntered);
         Events.OnTouchEnd.Add(this, &MPhysics3DTestGate::OnLeft);
     }

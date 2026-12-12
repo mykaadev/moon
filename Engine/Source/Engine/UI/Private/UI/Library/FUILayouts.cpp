@@ -112,7 +112,7 @@ TOptional<EUIDock> FUILayouts::FindDock(FStringView Name)
     return static_cast<EUIDock>(Docks.Values[Index]);
 }
 
-TResult<FUILayout> FUILayouts::Find(FStringView Name, FStringView Directory)
+TResult<FUILayout> FUILayouts::FindLayout(FStringView Name, FStringView Directory)
 {
     if (const FPreset* const Preset = FindPreset(Name))
     {

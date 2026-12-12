@@ -33,7 +33,7 @@ To show the mesh, give its id to a component. The engine loads the file for you.
 ```cpp
 if (CrateMesh.IsValid())
 {
-    Entity.Add<FStaticMeshComponent>({.Mesh = CrateMesh});
+    Entity.AddComponent<FStaticMeshComponent>({.Mesh = CrateMesh});
 }
 ```
 
@@ -42,18 +42,18 @@ An id is all that most code needs. The next table shows how to load each type.
 | To get | Use |
 | --- | --- |
 | A mesh or a sprite on an entity | Set the id in its component |
-| A prefab in the world | `Application.Get<MPrefabLibrary>().Instantiate(World, Id)` |
+| A prefab in the world | `Application.GetSubsystem<MPrefabLibrary>().Instantiate(World, Id)` |
 | A different scene | `Application.LoadScene(Id)` |
 | Input actions | `Application.AddInputActions(Id)`. See [Input](Input.md) |
 | A sound to play | An `FSoundCue` property. See [Audio](Audio.md) |
 | A screen of game UI | `MWidgetScreen::Load`. See [Game UI](GameUI.md) |
-| A texture for your own drawing | `Application.Get<MRenderAssets>().LoadTexture(Id)` |
-| The text of a data file | `Application.Get<MAssetRegistry>().LoadText(Id, FAssetsAssetTypes::Data)` |
+| A texture for your own drawing | `Application.GetSubsystem<MRenderAssets>().LoadTexture(Id)` |
+| The text of a data file | `Application.GetSubsystem<MAssetRegistry>().LoadText(Id, FAssetsAssetTypes::Data)` |
 
 Most of these functions return a `TResult`, because the file can be missing or incorrect. Check it before you use the value:
 
 ```cpp
-const TResult<MEntity> Crate = Application.Get<MPrefabLibrary>().Instantiate(World, CratePrefab);
+const TResult<MEntity> Crate = Application.GetSubsystem<MPrefabLibrary>().Instantiate(World, CratePrefab);
 if (Crate.IsError())
 {
     FLog::Error(LogGame, "No crate: {}", Crate.GetError().Message);
@@ -130,7 +130,7 @@ Export a `.glb` file from your 3D program. The engine converts its axes and unit
 `LoadTexture` waits until the file is loaded, which can stop the game for a moment. To load in the background, request the texture first:
 
 ```cpp
-MRenderAssets& Assets = Application.Get<MRenderAssets>();
+MRenderAssets& Assets = Application.GetSubsystem<MRenderAssets>();
 Assets.RequestTexture(Id);
 
 // In a later frame:
@@ -173,7 +173,7 @@ A game needs some assets that belong to no entity, such as its first menu. Put t
 | `MAssetRegistry` | Finds the file of an id |
 | `TAssetRef` | A reference to one type of asset, such as `TAssetRef<MSound>` |
 | `MRenderAssets` | A session subsystem that loads textures and meshes, keeps them, and reloads changed ones before each frame draws |
-| `MAssetLoader` | Reads the CPU data of meshes and height maps. Find it with `Application.Get<MAssetLoader>()` |
+| `MAssetLoader` | Reads the CPU data of meshes and height maps. Find it with `Application.GetSubsystem<MAssetLoader>()` |
 | `FCook` | Cooks models |
 
 The module is in `Engine/Source/Engine/Assets`.

@@ -6,13 +6,13 @@ TEST_CASE("Shifting the origin keeps bodies, velocities and touches, and bodies 
     const MPhysics3DTest Test({0.0f, 0.0f, -162.0f});
     const FVector Out{100000.0f, 0.0f, 0.0f};
     const MEntity Ground = Test.Make("Ground", Out + FVector{0.0f, 0.0f, -50.0f});
-    Ground.Add<FCollider3DComponent>({.Shape = ECollider3DShape::Box, .Size = {10000.0f, 10000.0f, 100.0f}});
+    Ground.AddComponent<FCollider3DComponent>({.Shape = ECollider3DShape::Box, .Size = {10000.0f, 10000.0f, 100.0f}});
     const MEntity Ball = Test.Make("Ball", Out + FVector{0.0f, 0.0f, 50.0f});
-    Ball.Add<FBody3DComponent>();
-    Ball.Add<FCollider3DComponent>({.Radius = 50.0f});
+    Ball.AddComponent<FBody3DComponent>();
+    Ball.AddComponent<FCollider3DComponent>({.Radius = 50.0f});
     const MEntity Puck = Test.Make("Puck", Out + FVector{0.0f, 1000.0f, 20.0f});
-    Puck.Add<FBody3DComponent>({.Velocity = {100.0f, 0.0f, 0.0f}, .bFixedRotation = true});
-    Puck.Add<FCollider3DComponent>({.Shape = ECollider3DShape::Box, .Size = {40.0f, 40.0f, 40.0f}, .Friction = 0.0f});
+    Puck.AddComponent<FBody3DComponent>({.Velocity = {100.0f, 0.0f, 0.0f}, .bFixedRotation = true});
+    Puck.AddComponent<FCollider3DComponent>({.Shape = ECollider3DShape::Box, .Size = {40.0f, 40.0f, 40.0f}, .Friction = 0.0f});
     MPhysics3DTestGate& Gate = Ball.AddBehavior<MPhysics3DTestGate>();
     Test.Step(120);
     REQUIRE(Test.Physics.IsTouching(Ball, Ground));
@@ -27,7 +27,7 @@ TEST_CASE("Shifting the origin keeps bodies, velocities and touches, and bodies 
     CHECK(MPhysics3DTest::GetLocation(Ball).Z == doctest::Approx(50.0f).epsilon(0.01));
     CHECK(FMath::Abs(MPhysics3DTest::GetLocation(Ball).X) < 0.1f);
     CHECK(MPhysics3DTest::GetLocation(Puck).X == doctest::Approx(PuckX + 100.0f).epsilon(0.001));
-    CHECK(Puck.Get<FBody3DComponent>().Velocity.X == doctest::Approx(100.0f).epsilon(0.001));
+    CHECK(Puck.GetComponent<FBody3DComponent>().Velocity.X == doctest::Approx(100.0f).epsilon(0.001));
 
     // Ten thousand kilometers from the physics origin, a ball falls and rests as exactly as near it
     for (const MEntity Entity : {Ground, Ball, Puck})
@@ -37,9 +37,9 @@ TEST_CASE("Shifting the origin keeps bodies, velocities and touches, and bodies 
     Test.World->ShiftOrigin({1000000000.0f, 0.0f, 0.0f});
     const MEntity FarGround = Test.MakeGround();
     const MEntity Far = Test.Make("Far", {0.0f, -1000.0f, 300.0f});
-    Far.Add<FBody3DComponent>();
-    Far.Add<FBody3DEvents>();
-    Far.Add<FCollider3DComponent>({.Radius = 50.0f});
+    Far.AddComponent<FBody3DComponent>();
+    Far.AddComponent<FBody3DEvents>();
+    Far.AddComponent<FCollider3DComponent>({.Radius = 50.0f});
     Test.Step(600);
     CHECK(MPhysics3DTest::GetLocation(Far).Z == doctest::Approx(50.0f).epsilon(0.01));
     CHECK(FMath::Abs(MPhysics3DTest::GetLocation(Far).X) < 0.1f);
@@ -56,11 +56,11 @@ TEST_CASE("The physics' debug categories draw 3D lines: colliders from their com
     Debug.AddCategories(Categories);
     World->AddSubsystem<MPhysics3D>(ETickGroup::Physics);
     const MEntity Wall = World->CreateEntity("Wall");
-    Wall.Add<FTransformComponent>();
-    Wall.Add<FCollider3DComponent>({.Shape = ECollider3DShape::Box});
+    Wall.AddComponent<FTransformComponent>();
+    Wall.AddComponent<FCollider3DComponent>({.Shape = ECollider3DShape::Box});
     const MEntity Zone = World->CreateEntity("Zone");
-    Zone.Add<FTransformComponent>();
-    Zone.Add<FCollider3DComponent>({.bSensor = true});
+    Zone.AddComponent<FTransformComponent>();
+    Zone.AddComponent<FCollider3DComponent>({.bSensor = true});
     World->RefreshTransforms();
     TArray<FDebugShape> Shapes;
     FPhysics3DDebug::AddColliderShapes(Debug, *World, 1.0f, Shapes);
@@ -80,9 +80,9 @@ TEST_CASE("The physics' debug categories draw 3D lines: colliders from their com
 
     // A moving body draws where it goes
     const MEntity Probe = World->CreateEntity("Probe");
-    Probe.Add<FTransformComponent>();
-    Probe.Edit<FTransformComponent>().Local.Location = {0.0f, 1000.0f, 0.0f};
-    Probe.Add<FBody3DComponent>({.Velocity = {100.0f, 0.0f, 0.0f}});
+    Probe.AddComponent<FTransformComponent>();
+    Probe.EditComponent<FTransformComponent>().Local.Location = {0.0f, 1000.0f, 0.0f};
+    Probe.AddComponent<FBody3DComponent>({.Velocity = {100.0f, 0.0f, 0.0f}});
     Debug.SetShown(MDebugCategories::Velocities, true);
     World->FixedUpdate(1.0f / 60.0f);
     bool bVelocity = false;
@@ -96,7 +96,7 @@ TEST_CASE("The physics' debug categories draw 3D lines: colliders from their com
     // A collider on a layer other than Default draws in that layer's hue
     const FColor Static = Debug.FindCategory(MDebugCategories::Colliders)->Color;
     Debug.SetShown(MDebugCategories::Triggers, false);
-    Wall.Edit<FCollider3DComponent>().Layer = "Vehicle";
+    Wall.EditComponent<FCollider3DComponent>().Layer = "Vehicle";
     World->FixedUpdate(1.0f / 60.0f);
     Shapes.Clear();
     FPhysics3DDebug::AddColliderShapes(Debug, *World, 1.0f, Shapes);
@@ -118,8 +118,8 @@ TEST_CASE("The physics gives the same result, to the bit, with workers and witho
                 {static_cast<float>(Index % 10) * 60.0f - 300.0f,
                     static_cast<float>((Index / 10) % 10) * 60.0f - 300.0f,
                     100.0f + static_cast<float>(Index / 100) * 70.0f});
-            Ball.Add<FBody3DComponent>();
-            Ball.Add<FCollider3DComponent>({.Radius = 25.0f + static_cast<float>(Index % 3)});
+            Ball.AddComponent<FBody3DComponent>();
+            Ball.AddComponent<FCollider3DComponent>({.Radius = 25.0f + static_cast<float>(Index % 3)});
             Balls.Add(Ball);
         }
         Test.Step(120);
@@ -159,10 +159,10 @@ TEST_CASE("The collision of many meshes is made on workers before the first step
                 Mesh, MPhysics3DTest::MakeBoxes({{-Half * 2.0f, 0.0f, 0.0f}, {Half * 2.0f, 0.0f, 0.0f}}, Half));
             const float X = static_cast<float>(Index) * 500.0f;
             const MEntity Still = Test.Make("Still", {X, 0.0f, 0.0f});
-            Still.Add<FCollider3DComponent>({.Shape = ECollider3DShape::Mesh, .Mesh = Mesh});
+            Still.AddComponent<FCollider3DComponent>({.Shape = ECollider3DShape::Mesh, .Mesh = Mesh});
             const MEntity Fall = Test.Make("Fall", {X, 2000.0f, 0.0f});
-            Fall.Add<FBody3DComponent>();
-            Fall.Add<FCollider3DComponent>({.Shape = ECollider3DShape::Mesh, .Mesh = Mesh});
+            Fall.AddComponent<FBody3DComponent>();
+            Fall.AddComponent<FCollider3DComponent>({.Shape = ECollider3DShape::Mesh, .Mesh = Mesh});
             Falling.Add(Fall);
         }
         Test.Step();
@@ -207,15 +207,15 @@ TEST_CASE(
         const MEntity Box = Test.Make("Box",
             {static_cast<float>(Index % 200) * 200.0f - 20000.0f, static_cast<float>(Index / 200) * 200.0f - 10000.0f,
                 -1000.0f});
-        Box.Add<FCollider3DComponent>({.Shape = ECollider3DShape::Box, .Size = {100.0f, 100.0f, 100.0f}});
+        Box.AddComponent<FCollider3DComponent>({.Shape = ECollider3DShape::Box, .Size = {100.0f, 100.0f, 100.0f}});
     }
     for (int32 Index = 0; Index < 300; ++Index)
     {
         const MEntity Ball = Test.Make("Ball",
             {static_cast<float>(Index % 20) * 150.0f - 1500.0f, static_cast<float>(Index / 20) * 150.0f - 1100.0f,
                 100.0f});
-        Ball.Add<FBody3DComponent>();
-        Ball.Add<FCollider3DComponent>({.Radius = 25.0f});
+        Ball.AddComponent<FBody3DComponent>();
+        Ball.AddComponent<FCollider3DComponent>({.Radius = 25.0f});
     }
     const uint64 Start = FTrace::Now();
     Test.Step();

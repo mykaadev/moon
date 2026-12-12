@@ -42,7 +42,9 @@ void MWorld::ShiftOrigin(const FVector& Offset)
         Transform.World = MEntity(this, ToHandle(Handle)).ComputeWorldTransform();
     }
     ForEachSubsystem([this, &Offset](MSubsystem& Subsystem)
-    { Subsystem.OnOriginShifted(*this, Offset); });
+    {
+        Subsystem.OnOriginShifted(*this, Offset);
+    });
     for (MBehavior* const Behavior : Scheduled)
     {
         if (!Behavior->bRemoved)
@@ -55,7 +57,7 @@ void MWorld::ShiftOrigin(const FVector& Offset)
 void MWorld::KeepOriginNearCamera()
 {
     // Found in place rather than copied, as this runs every frame
-    const FSceneSettingsComponent* const Scene = FScene::FindSettings(*this).Find<FSceneSettingsComponent>();
+    const FSceneSettingsComponent* const Scene = FScene::FindSettings(*this).FindComponent<FSceneSettingsComponent>();
     if (Scene == nullptr || Scene->OriginShiftDistance <= 0.0f)
     {
         return;
@@ -67,7 +69,7 @@ void MWorld::KeepOriginNearCamera()
     }
 
     // To the camera, in whole meters, so locations keep round numbers
-    const FVector Location = Camera.Get<FTransformComponent>().World.Location;
+    const FVector Location = Camera.GetComponent<FTransformComponent>().World.Location;
     if (Location.Length() > Scene->OriginShiftDistance)
     {
         ShiftOrigin({FMath::Round(Location.X / 100.0f) * 100.0f, FMath::Round(Location.Y / 100.0f) * 100.0f, FMath::Round(Location.Z / 100.0f) * 100.0f});

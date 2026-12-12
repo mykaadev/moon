@@ -91,12 +91,12 @@ FRenderFrame FViewportScene::MakeFrame(MWorld& World, const MEditorViewCamera& V
 
 TSharedPtr<const FMeshData> FViewportScene::GetPickData(MEditor& Editor, FAssetId Id, bool bWait)
 {
-    MRenderAssets& Assets = Editor.GetApplication().Get<MRenderAssets>();
+    MRenderAssets& Assets = Editor.GetApplication().GetSubsystem<MRenderAssets>();
     if (!Assets.FindMesh(Id).IsValid())
     {
         return nullptr;
     }
-    MAssetLoader& Loader = Editor.GetApplication().Get<MAssetLoader>();
+    MAssetLoader& Loader = Editor.GetApplication().GetSubsystem<MAssetLoader>();
     if (TSharedPtr<const FMeshData> Shared = Loader.FindMeshData(Id); Shared.IsValid())
     {
         return Shared;
@@ -165,7 +165,7 @@ TOptional<FMeshHit> FViewportScene::TraceMeshes(
 TArray<FViewportScene::FMeshCandidate> FViewportScene::GatherMeshCandidates(
     MEditor& Editor, MWorld& World, const FViewRay& Ray, TArrayView<const MEntity> Ignored)
 {
-    MRenderAssets& Assets = Editor.GetApplication().Get<MRenderAssets>();
+    MRenderAssets& Assets = Editor.GetApplication().GetSubsystem<MRenderAssets>();
     const bool bEditWorld = &World == &Editor.GetShownWorld() && !Editor.IsPlaying();
     TArray<FMeshCandidate> Candidates;
     const auto AddCandidate = [&Editor, &Ray, Ignored, &Assets, bEditWorld, &Candidates](MEntity Entity,
@@ -213,23 +213,23 @@ bool FViewportScene::IsUnderAny(MEntity Entity, TArrayView<const MEntity> Roots)
 
 TOptional<EBadgePicture> FViewportScene::GetBadge(MEntity Entity)
 {
-    if (Entity.Has<FDirectionalLightComponent>())
+    if (Entity.HasComponent<FDirectionalLightComponent>())
     {
         return EBadgePicture::Sun;
     }
-    if (Entity.Has<FSkyLightComponent>())
+    if (Entity.HasComponent<FSkyLightComponent>())
     {
         return EBadgePicture::Sky;
     }
-    if (Entity.Has<FPointLightComponent>())
+    if (Entity.HasComponent<FPointLightComponent>())
     {
         return EBadgePicture::Point;
     }
-    if (Entity.Has<FSpotLightComponent>())
+    if (Entity.HasComponent<FSpotLightComponent>())
     {
         return EBadgePicture::Spot;
     }
-    if (Entity.Has<FCameraComponent>())
+    if (Entity.HasComponent<FCameraComponent>())
     {
         return EBadgePicture::Camera;
     }
@@ -238,7 +238,7 @@ TOptional<EBadgePicture> FViewportScene::GetBadge(MEntity Entity)
 
 bool FViewportScene::NeedsDot(MEntity Entity)
 {
-    return !Entity.Has<FStaticMeshComponent>() && !Entity.Has<FSpriteComponent>() && !GetBadge(Entity).IsSet();
+    return !Entity.HasComponent<FStaticMeshComponent>() && !Entity.HasComponent<FSpriteComponent>() && !GetBadge(Entity).IsSet();
 }
 
 MEntity FViewportScene::PickBadge(const FViewportData& Data, MEditor& Editor, FVector2 Pixel)
@@ -271,7 +271,7 @@ bool FViewportScene::GetBounds(MEditor& Editor, TArrayView<const MEntity> Entiti
     bOutLoading = false;
     for (const MEntity Entity : Entities)
     {
-        const FTransformComponent* const Transform = Entity.Find<FTransformComponent>();
+        const FTransformComponent* const Transform = Entity.FindComponent<FTransformComponent>();
         if (Transform == nullptr)
         {
             continue;
@@ -299,20 +299,20 @@ bool FViewportScene::GetEntityBounds(MEditor& Editor, MEntity Entity, FVector& O
     OutMin = {FLT_MAX, FLT_MAX, FLT_MAX};
     OutMax = {-FLT_MAX, -FLT_MAX, -FLT_MAX};
     bOutLoading = false;
-    MRenderAssets& Assets = Editor.GetApplication().Get<MRenderAssets>();
+    MRenderAssets& Assets = Editor.GetApplication().GetSubsystem<MRenderAssets>();
     TArray<MEntity> Family{Entity};
     for (int32 Index = 0; Index < Family.Num(); ++Index)
     {
         const MEntity Member = Family[Index];
         Family.Append(Member.GetChildren());
-        const FTransformComponent* const Transform = Member.Find<FTransformComponent>();
+        const FTransformComponent* const Transform = Member.FindComponent<FTransformComponent>();
         if (Transform == nullptr)
         {
             continue;
         }
         FVector Min;
         FVector Max;
-        const FStaticMeshComponent* const Mesh = Member.Find<FStaticMeshComponent>();
+        const FStaticMeshComponent* const Mesh = Member.FindComponent<FStaticMeshComponent>();
         if (Mesh != nullptr && Mesh->Mesh.IsValid() && !Assets.FindMesh(Mesh->Mesh).IsValid())
         {
             // Asked for now; while the assets still load it may be on its way, and once they stop it has failed
@@ -325,7 +325,7 @@ bool FViewportScene::GetEntityBounds(MEditor& Editor, MEntity Entity, FVector& O
         {
             Transform->World.TransformBox(MeshMin, MeshMax, Min, Max);
         }
-        else if (const FSpriteComponent* const Sprite = Member.Find<FSpriteComponent>())
+        else if (const FSpriteComponent* const Sprite = Member.FindComponent<FSpriteComponent>())
         {
             const float Half = FMath::Max(Sprite->Size.X * Transform->World.Scale.X, Sprite->Size.Y * Transform->World.Scale.Y) * 0.5f;
             Min = Transform->World.Location - FVector{Half, Half, Half};
@@ -345,7 +345,7 @@ bool FViewportScene::GetMeshBounds(MEditor& Editor, MWorld& World, FVector& OutM
 {
     OutMin = {FLT_MAX, FLT_MAX, FLT_MAX};
     OutMax = {-FLT_MAX, -FLT_MAX, -FLT_MAX};
-    MRenderAssets& Assets = Editor.GetApplication().Get<MRenderAssets>();
+    MRenderAssets& Assets = Editor.GetApplication().GetSubsystem<MRenderAssets>();
     const auto AddMesh = [&OutMin, &OutMax, &Assets](MEntity Entity, const FStaticMeshComponent&, const FTransformComponent& Transform)
     {
         FVector Min = Transform.World.Location - FVector::One() * 100.0f;
@@ -366,11 +366,11 @@ bool FViewportScene::GetMeshBounds(MEditor& Editor, MWorld& World, FVector& OutM
 void FViewportScene::AddSelectionLines(
     TArray<FDebugShape>& Lines, const FViewportData& Data, MEditor& Editor, FColor Accent, FColor BoundsColor)
 {
-    MRenderAssets& Assets = Editor.GetApplication().Get<MRenderAssets>();
+    MRenderAssets& Assets = Editor.GetApplication().GetSubsystem<MRenderAssets>();
     TArray<MEntity> Shown;
     for (const MEntity Entity : Editor.GetSelectedEntities())
     {
-        if (Entity.Has<FTransformComponent>() && (Editor.IsPlaying() || !Editor.IsHiddenInEditor(Entity)))
+        if (Entity.HasComponent<FTransformComponent>() && (Editor.IsPlaying() || !Editor.IsHiddenInEditor(Entity)))
         {
             Shown.Add(Entity);
         }
@@ -404,7 +404,7 @@ FRenderOutline FViewportScene::MakeOutline(const FViewportData& Data, MEditor& E
     // The hover belongs to the world it was found in; the ground, and a group too large to read, show no hover
     const FViewportPane& Pane = Data.GetPane();
     const MEntity Hovered = Pane.HoverWorld == Editor.GetShownWorld().GetSerial() ? Pane.HoveredEntity : MEntity();
-    if (Hovered.IsValid() && !Editor.IsSelected(Hovered) && !Hovered.Has<FTerrainComponent>()
+    if (Hovered.IsValid() && !Editor.IsSelected(Hovered) && !Hovered.HasComponent<FTerrainComponent>()
         && !AddOutlined(Outline.Hovered, Hovered, MaxSelectionShapes))
     {
         Outline.Hovered.Clear();
@@ -463,14 +463,14 @@ void FViewportScene::AddEntityLines(TArray<FDebugShape>& Lines, const FViewportD
     for (const MEntity Entity : Entities)
     {
         const int32 First = Lines.Num();
-        const FTransform& World = Entity.Get<FTransformComponent>().World;
+        const FTransform& World = Entity.GetComponent<FTransformComponent>().World;
         const float WorldPerPixel = FViewportGizmo::GetWorldPerPixel(Camera, Pane.PictureSize, World.Location) * Data.Density;
-        if (const FCameraComponent* const Lens = Entity.Find<FCameraComponent>();
+        if (const FCameraComponent* const Lens = Entity.FindComponent<FCameraComponent>();
             Lens != nullptr && Lens->Projection == ECameraProjection::Perspective)
         {
             AddFrustum(Lines, World, *Lens, WorldPerPixel, Data.Density, Style);
         }
-        if (Entity.Has<FDirectionalLightComponent>())
+        if (Entity.HasComponent<FDirectionalLightComponent>())
         {
             AddSunArrow(Lines, World, WorldPerPixel, Style);
         }
@@ -505,7 +505,7 @@ void FViewportScene::AddSelectionBox(TArray<FDebugShape>& Lines, TArrayView<cons
     FVector Max{-FLT_MAX, -FLT_MAX, -FLT_MAX};
     for (const MEntity Entity : Entities)
     {
-        const FTransform& World = Entity.Get<FTransformComponent>().World;
+        const FTransform& World = Entity.GetComponent<FTransformComponent>().World;
         FVector BoxMin = World.Location - FVector::One() * 50.0f;
         FVector BoxMax = World.Location + FVector::One() * 50.0f;
         FVector LocalMin;
@@ -639,7 +639,7 @@ TOptional<float> FViewportScene::IntersectMesh(const FViewRay& Ray, const FTrans
 
 bool FViewportScene::FindMeshBox(MRenderAssets& Assets, MEntity Entity, FVector& OutMin, FVector& OutMax)
 {
-    const FStaticMeshComponent* const Mesh = Entity.Find<FStaticMeshComponent>();
+    const FStaticMeshComponent* const Mesh = Entity.FindComponent<FStaticMeshComponent>();
     if (Mesh == nullptr || !Mesh->Mesh.IsValid())
     {
         return false;

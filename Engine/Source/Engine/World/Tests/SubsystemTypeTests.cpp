@@ -93,7 +93,7 @@ public: // Functions
         if (!bSpawned)
         {
             bSpawned = true;
-            World.CreateEntity("Spawned").Add<FUsedTestComponent>();
+            World.CreateEntity("Spawned").AddComponent<FUsedTestComponent>();
         }
     }
 
@@ -138,21 +138,21 @@ TEST_CASE("A world made with types makes every-world subsystems at once and the 
 {
     MSubsystemTestTypes Test;
     TUniquePtr<MWorld> World = MWorld::Create(&Test.Types);
-    CHECK(World->Find<MEveryWorldTestSubsystem>() != nullptr);
-    CHECK(World->Find<MUsedTestSubsystem>() == nullptr);
+    CHECK(World->FindSubsystem<MEveryWorldTestSubsystem>() != nullptr);
+    CHECK(World->FindSubsystem<MUsedTestSubsystem>() == nullptr);
 
     const MEntity Entity = World->CreateEntity("Entity");
-    Entity.Add<FUsedTestComponent>();
-    MUsedTestSubsystem* const Used = World->Find<MUsedTestSubsystem>();
+    Entity.AddComponent<FUsedTestComponent>();
+    MUsedTestSubsystem* const Used = World->FindSubsystem<MUsedTestSubsystem>();
     REQUIRE(Used != nullptr);
-    CHECK(World->Find<MOtherUsedTestSubsystem>() == nullptr);
+    CHECK(World->FindSubsystem<MOtherUsedTestSubsystem>() == nullptr);
 
     // A second component makes nothing new, and a world without types makes nothing
-    World->CreateEntity("Second").Add<FUsedTestComponent>();
-    CHECK(World->Find<MUsedTestSubsystem>() == Used);
+    World->CreateEntity("Second").AddComponent<FUsedTestComponent>();
+    CHECK(World->FindSubsystem<MUsedTestSubsystem>() == Used);
     TUniquePtr<MWorld> Plain = MWorld::Create();
-    Plain->CreateEntity("Entity").Add<FUsedTestComponent>();
-    CHECK(Plain->Find<MUsedTestSubsystem>() == nullptr);
+    Plain->CreateEntity("Entity").AddComponent<FUsedTestComponent>();
+    CHECK(Plain->FindSubsystem<MUsedTestSubsystem>() == nullptr);
 }
 
 TEST_CASE("Registered subsystems run in registration order, whatever order their components came in, before added ones")
@@ -160,8 +160,8 @@ TEST_CASE("Registered subsystems run in registration order, whatever order their
     MSubsystemTestTypes Test;
     TUniquePtr<MWorld> World = MWorld::Create(&Test.Types);
     World->AddSubsystem<MUnregisteredTestSubsystem>(ETickGroup::PrePhysics);
-    World->CreateEntity("Used").Add<FUsedTestComponent>();
-    World->CreateEntity("Other").Add<FOtherUsedTestComponent>();
+    World->CreateEntity("Used").AddComponent<FUsedTestComponent>();
+    World->CreateEntity("Other").AddComponent<FOtherUsedTestComponent>();
     World->FixedUpdate(1.0f / 60.0f);
     CHECK(Test.Log == TArray<FString>{"Other", "Used", "Every", "Added"});
 }
@@ -187,11 +187,11 @@ TEST_CASE("An Edit world makes only the subsystems made for the editor, and runs
     MSubsystemTestTypes Test;
     TUniquePtr<MWorld> World = MWorld::Create(&Test.Types, EWorldType::Edit);
     CHECK(World->GetType() == EWorldType::Edit);
-    CHECK(World->Find<MEveryWorldTestSubsystem>() == nullptr);
-    World->CreateEntity("Other").Add<FOtherUsedTestComponent>();
-    World->CreateEntity("Used").Add<FUsedTestComponent>();
-    CHECK(World->Find<MOtherUsedTestSubsystem>() == nullptr);
-    REQUIRE(World->Find<MUsedTestSubsystem>() != nullptr);
+    CHECK(World->FindSubsystem<MEveryWorldTestSubsystem>() == nullptr);
+    World->CreateEntity("Other").AddComponent<FOtherUsedTestComponent>();
+    World->CreateEntity("Used").AddComponent<FUsedTestComponent>();
+    CHECK(World->FindSubsystem<MOtherUsedTestSubsystem>() == nullptr);
+    REQUIRE(World->FindSubsystem<MUsedTestSubsystem>() != nullptr);
     World->EditUpdate(1.0f / 60.0f);
     CHECK(Test.Log == TArray<FString>{"Used edit"});
 }
@@ -216,21 +216,21 @@ public: // Functions
         }
         for (const MEntity Source : World.TakeChanges(Changes))
         {
-            if (!Source.IsValid() || !Source.Has<FGeneratorTestComponent>())
+            if (!Source.IsValid() || !Source.HasComponent<FGeneratorTestComponent>())
             {
                 continue;
             }
             for (const MEntity Child : Source.GetChildren())
             {
-                if (Child.Has<FGeneratedComponent>())
+                if (Child.HasComponent<FGeneratedComponent>())
                 {
                     Child.Destroy();
                 }
             }
-            for (int32 Index = 0; Index < Source.Get<FGeneratorTestComponent>().Count; ++Index)
+            for (int32 Index = 0; Index < Source.GetComponent<FGeneratorTestComponent>().Count; ++Index)
             {
                 const MEntity Child = World.CreateEntity("Generated");
-                Child.Add<FGeneratedComponent>();
+                Child.AddComponent<FGeneratedComponent>();
                 Child.SetParent(Source);
             }
         }
@@ -274,7 +274,7 @@ public: // Functions
         int32 Count = 0;
         for (const MEntity Child : Source.GetChildren())
         {
-            Count += Child.Has<FGeneratedComponent>() ? 1 : 0;
+            Count += Child.HasComponent<FGeneratedComponent>() ? 1 : 0;
         }
         return Count;
     }
@@ -289,8 +289,8 @@ TEST_CASE("An Edit world's subsystem makes generated children between edits, and
     MGeneratorTestTypes Test;
     TUniquePtr<MWorld> World = MWorld::Create(&Test.Types, EWorldType::Edit);
     const MEntity Source = World->CreateEntity("Source");
-    Source.Add<FTransformComponent>();
-    Source.Add<FGeneratorTestComponent>();
+    Source.AddComponent<FTransformComponent>();
+    Source.AddComponent<FGeneratorTestComponent>();
     MCountingTestBehavior& Behavior = Source.AddBehavior<MCountingTestBehavior>();
     World->EditUpdate(1.0f / 60.0f);
     CHECK(MGeneratorTestTypes::CountGenerated(Source) == 2);
@@ -301,7 +301,7 @@ TEST_CASE("An Edit world's subsystem makes generated children between edits, and
     CHECK(Source.GetChildren() == Before);
 
     // An edit makes them again, as many as it says
-    Source.Edit<FGeneratorTestComponent>().Count = 5;
+    Source.EditComponent<FGeneratorTestComponent>().Count = 5;
     World->EditUpdate(1.0f / 60.0f);
     CHECK(MGeneratorTestTypes::CountGenerated(Source) == 5);
     for (const MEntity Old : Before)

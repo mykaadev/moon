@@ -9,7 +9,7 @@
 // the pieces that move on their own, its parts. The renderer creates meshes; game code gets them
 // from the render assets
 //
-//     TResult<TSharedPtr<MStaticMesh>> Rock = Application.Get<MRenderAssets>().LoadMesh(RockId);
+//     TResult<TSharedPtr<MStaticMesh>> Rock = Application.GetSubsystem<MRenderAssets>().LoadMesh(RockId);
 //     const int32 Dish = Antenna->FindPart(FMeshes::GetPartKey("PART_Dish"));
 class MStaticMesh final
 {

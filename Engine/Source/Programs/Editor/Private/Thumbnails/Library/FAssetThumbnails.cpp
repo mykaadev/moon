@@ -25,7 +25,7 @@ FAssetThumbnailView FAssetThumbnails::Describe(MEditor& Editor, const FAssetEntr
 {
     // The type's look: its icon in its color, on the color a sixth of the way from the panel header's dark; then a picture
     // of the asset itself where it has one
-    const FAssetTypeDesc* const Type = Editor.GetApplication().Get<MAssetRegistry>().GetAssetTypes().Find(Entry.Type);
+    const FAssetTypeDesc* const Type = Editor.GetApplication().GetSubsystem<MAssetRegistry>().GetAssetTypes().FindDesc(Entry.Type);
     const FColor Color = Type != nullptr ? FUIStyles::GetHueColor(SUI::GetStyle(), Type->Hue) : SUI::GetStyle().Colors.EntityOther;
     FAssetThumbnailView View{.Color = Color,
         .Background = FColor::Lerp(SUI::GetStyle().Colors.PanelHeader, Color, 0.16f),
@@ -68,7 +68,7 @@ TSharedPtr<MTexture> FAssetThumbnails::FindPicture(MEditor& Editor, FAssetId Id)
     {
         return *Found;
     }
-    TResult<TSharedPtr<MTexture>> Loaded = Editor.GetApplication().Get<MRenderAssets>().LoadTexture(Id);
+    TResult<TSharedPtr<MTexture>> Loaded = Editor.GetApplication().GetSubsystem<MRenderAssets>().LoadTexture(Id);
     return Data.Pictures.Add(Id, Loaded.IsOk() ? Loaded.StealValue() : TSharedPtr<MTexture>());
 }
 
@@ -79,16 +79,16 @@ TSharedPtr<MSound> FAssetThumbnails::FindSound(MEditor& Editor, FAssetId Id)
     {
         return *Found;
     }
-    TResult<TSharedPtr<MSound>> Loaded = Editor.GetApplication().Get<MAudio>().LoadSound(Editor.GetApplication().Get<MAssetRegistry>(), Id);
+    TResult<TSharedPtr<MSound>> Loaded = Editor.GetApplication().GetSubsystem<MAudio>().LoadSound(Editor.GetApplication().GetSubsystem<MAssetRegistry>(), Id);
     return Data.Sounds.Add(Id, Loaded.IsOk() ? Loaded.StealValue() : TSharedPtr<MSound>());
 }
 
 void FAssetThumbnails::ForgetChanged(MEditor& Editor)
 {
     FAssetThumbnailData& Data = GetData(Editor);
-    for (const FFileChange& Change : Editor.GetApplication().Get<MAssetRegistry>().GetChangedFiles())
+    for (const FFileChange& Change : Editor.GetApplication().GetSubsystem<MAssetRegistry>().GetChangedFiles())
     {
-        for (const FAssetEntry& Entry : Editor.GetApplication().Get<MAssetRegistry>().GetEntries())
+        for (const FAssetEntry& Entry : Editor.GetApplication().GetSubsystem<MAssetRegistry>().GetEntries())
         {
             if (Entry.Type == FAudioAssetTypes::Sound && FPath::Normalize(Entry.SourcePath) == Change.Path)
             {
@@ -101,7 +101,7 @@ void FAssetThumbnails::ForgetChanged(MEditor& Editor)
 
 void FAssetThumbnails::ShowFlipbook(MEditor& Editor, const FAssetEntry& Entry, FAssetThumbnailView& View)
 {
-    const FFlipbook* const Flipbook = Editor.GetApplication().Get<MFlipbookLibrary>().Find(Entry.Id);
+    const FFlipbook* const Flipbook = Editor.GetApplication().GetSubsystem<MFlipbookLibrary>().FindFlipbook(Entry.Id);
     const TSharedPtr<MTexture> Sheet = Flipbook != nullptr ? FindPicture(Editor, Flipbook->Texture) : TSharedPtr<MTexture>();
     if (!Sheet.IsValid())
     {
@@ -118,7 +118,7 @@ void FAssetThumbnails::ShowFlipbook(MEditor& Editor, const FAssetEntry& Entry, F
 
 void FAssetThumbnails::ShowPrefab(MEditor& Editor, const FAssetEntry& Entry, FAssetThumbnailView& View)
 {
-    MPrefabLibrary& Prefabs = Editor.GetApplication().Get<MPrefabLibrary>();
+    MPrefabLibrary& Prefabs = Editor.GetApplication().GetSubsystem<MPrefabLibrary>();
     if (MWorld* const World = Prefabs.GetWorld(Entry.Id))
     {
         World->RefreshTransforms();
@@ -133,13 +133,13 @@ void FAssetThumbnails::ShowPrefab(MEditor& Editor, const FAssetEntry& Entry, FAs
     const bool bAnyShown = Paths.ContainsByPredicate([&Prefabs, &Entry](const FString& Path)
     {
         const MEntity Member = Prefabs.FindPath(Entry.Id, Path);
-        return Member.IsValid() && Member.Has<FSpriteComponent>() && Member.Get<FSpriteComponent>().bVisible;
+        return Member.IsValid() && Member.HasComponent<FSpriteComponent>() && Member.GetComponent<FSpriteComponent>().bVisible;
     });
     for (const FString& Path : Paths)
     {
         const MEntity Member = Prefabs.FindPath(Entry.Id, Path);
-        const FSpriteComponent* const Sprite = Member.IsValid() ? Member.Find<FSpriteComponent>() : nullptr;
-        const FTransformComponent* const Transform = Member.IsValid() ? Member.Find<FTransformComponent>() : nullptr;
+        const FSpriteComponent* const Sprite = Member.IsValid() ? Member.FindComponent<FSpriteComponent>() : nullptr;
+        const FTransformComponent* const Transform = Member.IsValid() ? Member.FindComponent<FTransformComponent>() : nullptr;
         const TSharedPtr<MTexture> Picture =
             Sprite != nullptr && (Sprite->bVisible || !bAnyShown) && Transform != nullptr
             ? FindPicture(Editor, Sprite->Texture)

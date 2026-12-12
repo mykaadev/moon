@@ -35,10 +35,10 @@ public: // Functions
     [[nodiscard]] bool IsOpen(FName Id) const;
 
     /** The registered panel Id, or under one of its old ids, or null */
-    [[nodiscard]] const FUIPanel* Find(FName Id) const;
+    [[nodiscard]] const FUIPanel* FindPanel(FName Id) const;
 
     /** The registered panel Id, or under one of its old ids, or null, to change */
-    [[nodiscard]] FUIPanel* Find(FName Id);
+    [[nodiscard]] FUIPanel* FindPanel(FName Id);
 
     /** The description of the registered panel Id, or null */
     [[nodiscard]] const FUIPanelDesc* FindDesc(FName Id) const;

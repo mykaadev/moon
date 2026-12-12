@@ -116,12 +116,12 @@ TResult<FRockSizes> MMiningRun::ReadRockSizes() const
     {
         const MEntity Template = Prefabs.FindPath(GetRockPrefab(static_cast<ERockSize>(Index)), "");
         const MRock* const Rock = Template.IsValid() ? Template.FindBehavior<MRock>() : nullptr;
-        if (Rock == nullptr || !Template.Has<FCollider2DComponent>())
+        if (Rock == nullptr || !Template.HasComponent<FCollider2DComponent>())
         {
             return MakeError("The Mining Run settings need three rock prefabs, each with a Rock behavior and a "
                              "Collider 2D.");
         }
-        Sizes[Index] = {.Radius = Template.Get<FCollider2DComponent>().Radius, .BaseOre = Rock->BaseOre};
+        Sizes[Index] = {.Radius = Template.GetComponent<FCollider2DComponent>().Radius, .BaseOre = Rock->BaseOre};
     }
     return Sizes;
 }
@@ -136,7 +136,7 @@ TResult<void> MMiningRun::MakeShip(const FScenePlane& Plane)
     }
     State.Ship = *Ship;
     const FTransform Facing = FMiningRules::MakeTransform(Plane, FVector2::Zero(), FMath::Pi / 2.0f);
-    State.Ship.Edit<FTransformComponent>().Local = Facing;
+    State.Ship.EditComponent<FTransformComponent>().Local = Facing;
     return {};
 }
 
@@ -177,8 +177,8 @@ TResult<MEntity> MMiningRun::MakeMover(FAssetId Prefab, const FScenePlane& Plane
 {
     TResult<MEntity> Entity = Prefabs.Instantiate(World, Prefab);
     ENGINE_RETURN_IF_ERROR(Entity);
-    Entity->Edit<FTransformComponent>().Local = FMiningRules::MakeTransform(Plane, Position, Angle);
-    FBody2DComponent& Body = Entity->Edit<FBody2DComponent>();
+    Entity->EditComponent<FTransformComponent>().Local = FMiningRules::MakeTransform(Plane, Position, Angle);
+    FBody2DComponent& Body = Entity->EditComponent<FBody2DComponent>();
     Body.Velocity = Velocity;
     Body.AngularVelocity = FMath::RadiansToDegrees(SpinRate);
     return Entity;
@@ -195,8 +195,8 @@ void MMiningRun::MakeWalls(const FScenePlane& Plane)
     {
         const MEntity Wall = World.CreateEntity("Wall");
         const float Angle = Index < 2 ? FMath::Pi / 2.0f : 0.0f;
-        Wall.Add<FTransformComponent>({.Local = FMiningRules::MakeTransform(Plane, WallPlaces[Index], Angle)});
-        Wall.Add<FCollider2DComponent>({.Shape = ECollider2DShape::Box, .Size = {WallLength, WallThickness}});
+        Wall.AddComponent<FTransformComponent>({.Local = FMiningRules::MakeTransform(Plane, WallPlaces[Index], Angle)});
+        Wall.AddComponent<FCollider2DComponent>({.Shape = ECollider2DShape::Box, .Size = {WallLength, WallThickness}});
         State.Walls.Add(Wall);
     }
 }
@@ -225,7 +225,7 @@ FShip MMiningRun::GetShip() const
     return {
         .Position = FMiningRules::GetPosition(State.Ship),
         .PreviousPosition = FMiningRules::GetPreviousPosition(State.Ship),
-        .Velocity = State.Ship.Get<FBody2DComponent>().Velocity,
+        .Velocity = State.Ship.GetComponent<FBody2DComponent>().Velocity,
         .Angle = FMiningRules::GetAngle(State.Ship),
         .bThrusting = Controller != nullptr && Controller->IsThrusting(),
     };
@@ -237,7 +237,7 @@ TArray<FOreRock> MMiningRun::GetRocks() const
     for (const MEntity Entity : State.Rocks)
     {
         const MRock& Rock = *Entity.FindBehavior<MRock>();
-        const FBody2DComponent& Body = Entity.Get<FBody2DComponent>();
+        const FBody2DComponent& Body = Entity.GetComponent<FBody2DComponent>();
         Rocks.Add({
             .Position = FMiningRules::GetPosition(Entity),
             .PreviousPosition = FMiningRules::GetPreviousPosition(Entity),
@@ -258,7 +258,7 @@ TArray<FDebris> MMiningRun::GetDebris() const
     TArray<FDebris> Debris;
     for (const MEntity Piece : State.Debris)
     {
-        const FBody2DComponent& Body = Piece.Get<FBody2DComponent>();
+        const FBody2DComponent& Body = Piece.GetComponent<FBody2DComponent>();
         Debris.Add({
             .Position = FMiningRules::GetPosition(Piece),
             .PreviousPosition = FMiningRules::GetPreviousPosition(Piece),
@@ -330,8 +330,8 @@ bool MMiningRun::HitShip(MEntity Piece)
     }
     const FVector2 Offset = FMiningRules::GetPosition(State.Ship) - FMiningRules::GetPosition(Piece);
     const FVector2 Normal = Offset.IsNearlyZero() ? FVector2{0.0f, 1.0f} : Offset.GetSafeNormal();
-    FBody2DComponent& ShipBody = State.Ship.Edit<FBody2DComponent>();
-    FBody2DComponent& PieceBody = Piece.Edit<FBody2DComponent>();
+    FBody2DComponent& ShipBody = State.Ship.EditComponent<FBody2DComponent>();
+    FBody2DComponent& PieceBody = Piece.EditComponent<FBody2DComponent>();
     ShipBody.Velocity += Normal * Settings.DebrisPush;
     PieceBody.Velocity -= Normal * (2.0f * FVector2::DotProduct(PieceBody.Velocity, Normal));
     State.Oxygen = FMath::Max(0.0f, State.Oxygen - Settings.DebrisHitOxygen);
@@ -339,7 +339,7 @@ bool MMiningRun::HitShip(MEntity Piece)
     State.HitFlashTime = Settings.HitFlashLength;
 
     // For development: where the hit was, for a moment
-    if (MDebugDraw* const Debug = World.Find<MDebugDraw>())
+    if (MDebugDraw* const Debug = World.FindSubsystem<MDebugDraw>())
     {
         const FScenePlane Plane = FScenePlane::Of(World);
         const FVector2 At = FMiningRules::GetPosition(State.Ship);

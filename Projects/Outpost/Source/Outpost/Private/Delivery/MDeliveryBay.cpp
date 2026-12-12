@@ -6,12 +6,12 @@
 
 void MDeliveryBay::OnSetup()
 {
-    Delivery = GetWorld().Find<MCargoDelivery>();
+    Delivery = GetWorld().FindSubsystem<MCargoDelivery>();
     if (Delivery != nullptr)
     {
         Delivery->AddBay(GetEntity());
     }
-    GetEntity().FindOrAdd<FBody3DEvents>().OnTouchBegin.Add(this, &MDeliveryBay::OnTouchBegin);
+    GetEntity().FindOrAddComponent<FBody3DEvents>().OnTouchBegin.Add(this, &MDeliveryBay::OnTouchBegin);
 }
 
 void MDeliveryBay::OnTouchBegin(const FTouch3D& Touch)
@@ -20,7 +20,7 @@ void MDeliveryBay::OnTouchBegin(const FTouch3D& Touch)
     {
         return;
     }
-    if (FStaticMeshComponent* const Mesh = Touch.Other.FindToEdit<FStaticMeshComponent>())
+    if (FStaticMeshComponent* const Mesh = Touch.Other.FindComponentToEdit<FStaticMeshComponent>())
     {
         Mesh->Tint = DeliveredTint;
     }

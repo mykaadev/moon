@@ -7,7 +7,7 @@
 class MGameUIModule final : public MModule
 {
 public: // Functions
-    void Register(MRegistries& Registries) override { FGameUIAssetTypes::Register(Registries.Get<MAssetTypes>()); }
+    void Register(MRegistries& Registries) override { FGameUIAssetTypes::Register(Registries.GetRegistry<MAssetTypes>()); }
 };
 
 IMPLEMENT_MODULE(MGameUIModule)

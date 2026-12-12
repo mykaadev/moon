@@ -129,7 +129,7 @@ void MPhysics3D::FireEvents(MWorld& World)
 
 void MPhysics3D::FireTouchBegin(MWorld& World, MEntity Entity, const FTouch3D& Touch)
 {
-    if (const FBody3DEvents* const Events = Entity.Find<FBody3DEvents>(); Events != nullptr && Touch.Other.IsValid())
+    if (const FBody3DEvents* const Events = Entity.FindComponent<FBody3DEvents>(); Events != nullptr && Touch.Other.IsValid())
     {
         Events->OnTouchBegin.Broadcast(World, Touch);
     }
@@ -137,7 +137,7 @@ void MPhysics3D::FireTouchBegin(MWorld& World, MEntity Entity, const FTouch3D& T
 
 void MPhysics3D::FireTouchEnd(MWorld& World, MEntity Entity, MEntity Other)
 {
-    if (const FBody3DEvents* const Events = Entity.Find<FBody3DEvents>(); Events != nullptr && Other.IsValid())
+    if (const FBody3DEvents* const Events = Entity.FindComponent<FBody3DEvents>(); Events != nullptr && Other.IsValid())
     {
         Events->OnTouchEnd.Broadcast(World, Other);
     }

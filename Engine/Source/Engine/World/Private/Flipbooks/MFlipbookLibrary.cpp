@@ -15,10 +15,10 @@ void MFlipbookLibrary::RegisterSubsystem(MComponentRegistry& Types)
 
 void MFlipbookLibrary::Initialize(MSession& Session)
 {
-    Assets = &Session.Get<MAssetRegistry>();
+    Assets = &Session.GetSubsystem<MAssetRegistry>();
 }
 
-const FFlipbook* MFlipbookLibrary::Find(FAssetId Id)
+const FFlipbook* MFlipbookLibrary::FindFlipbook(FAssetId Id)
 {
     if (const TOptional<FFlipbook>* const Read = Flipbooks.Find(Id))
     {

@@ -7,8 +7,8 @@ class MRegistries;
 // Registries for tests: what a program gets at startup, with no window or GPU
 //
 //     const TUniquePtr<MRegistries> Registries = FTestRegistries::MakeWithLinkedModules();
-//     CHECK(Registries->Get<MUIPanelRegistry>().FindDesc(PanelId));
-//     MAssetRegistry::Create(Content, FTestRegistries::GetLinked().Get<MAssetTypes>());
+//     CHECK(Registries->GetRegistry<MUIPanelRegistry>().FindDesc(PanelId));
+//     MAssetRegistry::Create(Content, FTestRegistries::GetLinked().GetSubsystem<MAssetTypes>());
 struct FTestRegistries final
 {
     /** Registries that every module linked into the test registered into, then checked and frozen */

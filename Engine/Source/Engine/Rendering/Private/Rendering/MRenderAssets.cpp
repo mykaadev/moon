@@ -35,10 +35,10 @@ void MRenderAssets::RegisterSubsystem(MComponentRegistry& Types)
 
 void MRenderAssets::Initialize(MSession& Session)
 {
-    Renderer = &Session.Get<MRenderer>();
-    Jobs = &Session.Get<MJobSystem>();
-    Registry = &Session.Get<MAssetRegistry>();
-    Loader = &Session.Get<MAssetLoader>();
+    Renderer = &Session.GetSubsystem<MRenderer>();
+    Jobs = &Session.GetSubsystem<MJobSystem>();
+    Registry = &Session.GetSubsystem<MAssetRegistry>();
+    Loader = &Session.GetSubsystem<MAssetLoader>();
 }
 
 MRenderAssets::~MRenderAssets()
@@ -362,7 +362,7 @@ void MRenderAssets::ApplyChanges()
     // A changed texture reloads where it is used; a changed mesh is read again
     for (const FAssetId Id : Registry->GetChangedAssets())
     {
-        const FAssetEntry* const Entry = Registry->Find(Id);
+        const FAssetEntry* const Entry = Registry->FindAsset(Id);
         if (Entry == nullptr)
         {
             continue;
@@ -395,7 +395,7 @@ void MRenderAssets::ApplyChanges()
 
 FString MRenderAssets::GetDebugName(FAssetId Id) const
 {
-    const FAssetEntry* const Entry = Registry->Find(Id);
+    const FAssetEntry* const Entry = Registry->FindAsset(Id);
     return Entry != nullptr && !Entry->SourcePath.IsEmpty() ? FPath::GetFileName(Entry->SourcePath)
                                                             : FString::Format("{}", Id);
 }

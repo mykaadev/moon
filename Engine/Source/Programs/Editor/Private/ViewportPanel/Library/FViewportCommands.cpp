@@ -116,7 +116,7 @@ void FViewportCommands::RegisterLooks(MEditorTool& Tool, FViewportData& Data, ME
 {
     const auto HasPlacedSelection = [&Editor]()
     {
-        return Editor.GetSelection().IsValid() && Editor.GetSelection().Has<FTransformComponent>();
+        return Editor.GetSelection().IsValid() && Editor.GetSelection().HasComponent<FTransformComponent>();
     };
 
     Tool.RegisterCommand({
@@ -127,9 +127,9 @@ void FViewportCommands::RegisterLooks(MEditorTool& Tool, FViewportData& Data, ME
         .Inputs = {{.Name = "mode", .Type = "lit | unlit | wireframe | ...", .bRequired = true}},
         .Run = [&Editor](const MCommandArguments& Arguments) -> TResult<FCommandResult>
     {
-        if (!FViewportMenus::SetMode(Editor, *Arguments.Find("mode")))
+        if (!FViewportMenus::SetMode(Editor, *Arguments.FindArgument("mode")))
         {
-            return MakeError("There is no view mode '{}': the Show menu lists them.", *Arguments.Find("mode"));
+            return MakeError("There is no view mode '{}': the Show menu lists them.", *Arguments.FindArgument("mode"));
         }
         return FCommandResult{};
     },
@@ -198,7 +198,7 @@ void FViewportCommands::RegisterBookmarks(MEditorTool& Tool, FViewportData& Data
             .Inputs = {{.Name = "panes", .Type = "1, 2 or 4", .bRequired = true}},
             .Run = [&Data, &Editor](const MCommandArguments& Arguments) -> TResult<FCommandResult>
     {
-        const FString& Panes = *Arguments.Find("panes");
+        const FString& Panes = *Arguments.FindArgument("panes");
         if (Panes != "1" && Panes != "2" && Panes != "4")
         {
             return MakeError("The viewport shows 1, 2 or 4 panes, not '{}'.", Panes);
@@ -245,7 +245,7 @@ void FViewportCommands::RegisterEdits(MEditorTool& Tool, FViewportData& Data, ME
 {
     const auto CanMoveSelection = [&Editor]()
     {
-        return !Editor.IsPlaying() && Editor.GetSelection().IsValid() && Editor.GetSelection().Has<FTransformComponent>();
+        return !Editor.IsPlaying() && Editor.GetSelection().IsValid() && Editor.GetSelection().HasComponent<FTransformComponent>();
     };
     const auto CanEdit = [&Editor]()
     {
@@ -314,11 +314,11 @@ void FViewportCommands::RegisterPiloting(MEditorTool& Tool, FViewportData& Data,
             .CanRun = CanEdit,
             .Run = [&Data, &Editor](const MCommandArguments& Arguments) -> TResult<FCommandResult>
     {
-        const FString* const Name = Arguments.Find("entity");
+        const FString* const Name = Arguments.FindArgument("entity");
         const TResult<MEntity> Found = Name != nullptr ? FWorldCommands::FindEntity(Editor.GetShownWorld(), *Name)
                                                        : TResult<MEntity>(Editor.GetSelection());
         ENGINE_RETURN_IF_ERROR(Found);
-        if (!Found->IsValid() || !Found->Has<FCameraComponent>() || !Found->Has<FTransformComponent>())
+        if (!Found->IsValid() || !Found->HasComponent<FCameraComponent>() || !Found->HasComponent<FTransformComponent>())
         {
             return MakeError("Piloting needs an entity with a Camera and a Transform.");
         }

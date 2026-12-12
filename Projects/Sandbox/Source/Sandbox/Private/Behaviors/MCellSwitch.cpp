@@ -11,8 +11,8 @@ void MCellSwitch::OnUpdate(float DeltaTime)
         return;
     }
     Elapsed += DeltaTime;
-    if (Elapsed > AfterSeconds && GetEntity().Has<FStaticMeshComponent>())
+    if (Elapsed > AfterSeconds && GetEntity().HasComponent<FStaticMeshComponent>())
     {
-        GetEntity().Edit<FStaticMeshComponent>().Cell = Cell;
+        GetEntity().EditComponent<FStaticMeshComponent>().Cell = Cell;
     }
 }

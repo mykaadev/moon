@@ -12,8 +12,8 @@ class MAssetsModule final : public MModule
 public: // Functions
     void Register(MRegistries& Registries) override
     {
-        FAssetsAssetTypes::Register(Registries.Add<MAssetTypes>());
-        static_cast<void>(Registries.Get<MSettings>().Register<FAssetSettings>({.Prefix = FString(FAssetSettings::Prefix), .Section = "Assets"}));
+        FAssetsAssetTypes::Register(Registries.AddRegistry<MAssetTypes>());
+        static_cast<void>(Registries.GetRegistry<MSettings>().Register<FAssetSettings>({.Prefix = FString(FAssetSettings::Prefix), .Section = "Assets"}));
     }
 };
 

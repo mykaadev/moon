@@ -21,7 +21,7 @@ void MThrusterFlame::OnValidate()
     {
         FlameEntity = FlameEntity.IsValid() ? FlameEntity.FindChild(Name) : MEntity{};
     }
-    if (Flame.IsEmpty() || (FlameEntity.IsValid() && !FlameEntity.Has<FSpriteComponent>()))
+    if (Flame.IsEmpty() || (FlameEntity.IsValid() && !FlameEntity.HasComponent<FSpriteComponent>()))
     {
         FlameEntity = MEntity{};
     }
@@ -60,6 +60,6 @@ void MThrusterFlame::SetShown(bool bShown)
 {
     if (FlameEntity.IsValid())
     {
-        FlameEntity.Edit<FSpriteComponent>().bVisible = bShown;
+        FlameEntity.EditComponent<FSpriteComponent>().bVisible = bShown;
     }
 }

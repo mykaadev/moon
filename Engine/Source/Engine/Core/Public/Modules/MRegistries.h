@@ -12,7 +12,7 @@
 //
 //     void Register(MRegistries& Registries) override
 //     {
-//         Registries.Get<MCommands>().Register({.Id = "audio.mute", .Title = "Mute", .Run = ...});
+//         Registries.GetRegistry<MCommands>().Register({.Id = "audio.mute", .Title = "Mute", .Run = ...});
 //     }
 class MRegistries final
 {
@@ -29,7 +29,7 @@ public: // Functions
     /** Makes the registry RegistryType, or keeps the one already made; the module that owns the registry calls it */
     template <typename RegistryType>
         requires TIsDerivedFrom<RegistryType, MRegistry>
-    RegistryType& Add()
+    RegistryType& AddRegistry()
     {
         if (RegistryType* Found = static_cast<RegistryType*>(FindRegistry(&RegistryTypeKey<RegistryType>)))
         {
@@ -46,7 +46,7 @@ public: // Functions
     /** The registry RegistryType; a check failure when no linked module made it */
     template <typename RegistryType>
         requires TIsDerivedFrom<RegistryType, MRegistry>
-    [[nodiscard]] RegistryType& Get()
+    [[nodiscard]] RegistryType& GetRegistry()
     {
         MRegistry* Found = FindRegistry(&RegistryTypeKey<RegistryType>);
         ENGINE_CHECKF(Found != nullptr, "A registry is used that no linked module made. Link the module that owns it.");
@@ -56,9 +56,9 @@ public: // Functions
     /** The registry RegistryType, to read; a check failure when no linked module made it */
     template <typename RegistryType>
         requires TIsDerivedFrom<RegistryType, MRegistry>
-    [[nodiscard]] const RegistryType& Get() const
+    [[nodiscard]] const RegistryType& GetRegistry() const
     {
-        return const_cast<MRegistries*>(this)->Get<RegistryType>();
+        return const_cast<MRegistries*>(this)->GetRegistry<RegistryType>();
     }
 
     /** Checks every registry's descs, then freezes them all: a later Register or Add is a check failure */

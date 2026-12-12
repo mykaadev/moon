@@ -15,13 +15,13 @@ class MTerrainModule final : public MModule
 public: // Functions
     void Register(MRegistries& Registries) override
     {
-        MComponentRegistry& Types = Registries.Get<MComponentRegistry>();
+        MComponentRegistry& Types = Registries.GetRegistry<MComponentRegistry>();
         MTerrain::RegisterComponents(Types);
         MScatter::RegisterComponents(Types);
         MTerrain::RegisterSubsystem(Types);
         MScatter::RegisterSubsystem(Types);
-        FAreas::RegisterCategory(Registries.Get<MDebugCategories>());
-        static_cast<void>(Registries.Get<MSettings>().Register<FScatterSettings>({.Prefix = FString(FScatterSettings::Prefix), .Section = "Scatter"}));
+        FAreas::RegisterCategory(Registries.GetRegistry<MDebugCategories>());
+        static_cast<void>(Registries.GetRegistry<MSettings>().Register<FScatterSettings>({.Prefix = FString(FScatterSettings::Prefix), .Section = "Scatter"}));
     }
 };
 

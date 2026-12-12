@@ -5,8 +5,8 @@
 
 MRegistries::MRegistries()
 {
-    Add<MCommands>();
-    Add<MSettings>();
+    AddRegistry<MCommands>();
+    AddRegistry<MSettings>();
 }
 
 MRegistries::~MRegistries()

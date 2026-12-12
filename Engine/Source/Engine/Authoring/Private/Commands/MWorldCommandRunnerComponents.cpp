@@ -12,7 +12,7 @@ TResult<FCommandResult> MWorldCommandRunner::AddParts(const MCommandArguments& A
     const TResult<MEntity> Found = GetEntity(Arguments);
     ENGINE_RETURN_IF_ERROR(Found);
     const MEntity Owner = *Found;
-    const FStaticMeshComponent* const Body = Owner.Find<FStaticMeshComponent>();
+    const FStaticMeshComponent* const Body = Owner.FindComponent<FStaticMeshComponent>();
     if (Body == nullptr || !Body->Mesh.IsValid())
     {
         return MakeError("'{}' has no mesh to take parts from.", Owner.GetName());
@@ -69,7 +69,7 @@ int32 MWorldCommandRunner::AddPartEntities(
         const MEntity Entity = MakeEntity(FMeshes::GetPartDisplayName(Names[Index]), Local, Parent);
         FStaticMeshComponent Piece = Template;
         Piece.Part = Names[Index];
-        Entity.Add<FStaticMeshComponent>(MoveTemp(Piece));
+        Entity.AddComponent<FStaticMeshComponent>(MoveTemp(Piece));
         PartEntities[Index] = Entity;
         ++Added;
     }
@@ -81,7 +81,7 @@ TResult<FCommandResult> MWorldCommandRunner::AddOrRemove(const MCommandArguments
     const TResult<MEntity> Entity = GetEntity(Arguments);
     ENGINE_RETURN_IF_ERROR(Entity);
     // A behavior can be added again; a part is removed by its key, such as Spinner-2
-    const FString& Name = *Arguments.Find("component");
+    const FString& Name = *Arguments.FindArgument("component");
     const TOptional<FComponentPart> Part = Context.Types->FindPart(*Entity, Name);
     const FComponentType* const Type = Part.IsSet() ? Part->Type : Context.Types->FindPartType(Name);
     ENGINE_RETURN_IF_ERROR(CheckComponentChange(*Entity, Name, Part, Type, bAdd));
@@ -126,7 +126,7 @@ TResult<void> MWorldCommandRunner::CheckComponentChange(MEntity Entity, FStringV
     }
 
     // An instance keeps the components its prefab gives it, so the prefab's changes still reach them
-    const FPrefabLinkComponent* const Link = Entity.Find<FPrefabLinkComponent>();
+    const FPrefabLinkComponent* const Link = Entity.FindComponent<FPrefabLinkComponent>();
     if (bAdd || Link == nullptr || Context.Prefabs == nullptr)
     {
         return {};
@@ -156,7 +156,7 @@ TResult<FCommandResult> MWorldCommandRunner::ResetProperty(const MCommandArgumen
 {
     const TResult<MEntity> Entity = GetEntity(Arguments);
     ENGINE_RETURN_IF_ERROR(Entity);
-    const FString& Path = *Arguments.Find("path");
+    const FString& Path = *Arguments.FindArgument("path");
     const TResult<FPropertyTarget> Target = FindEditable(*Entity, Path);
     ENGINE_RETURN_IF_ERROR(Target);
     if (Target->Owner == nullptr)
@@ -175,7 +175,7 @@ TResult<FCommandResult> MWorldCommandRunner::SetProperty(const MCommandArguments
 {
     const TResult<MEntity> Entity = GetEntity(Arguments);
     ENGINE_RETURN_IF_ERROR(Entity);
-    const FString& Path = *Arguments.Find("path");
+    const FString& Path = *Arguments.FindArgument("path");
     const TResult<FPropertyTarget> Target = FindEditable(*Entity, Path);
     ENGINE_RETURN_IF_ERROR(Target);
     const FPropertyInfo& Property = *Target->Property;
@@ -186,7 +186,7 @@ TResult<FCommandResult> MWorldCommandRunner::SetProperty(const MCommandArguments
     // A value that is not of the property's form, or outside its limits, leaves it as it was
     const bool bStruct = Property.Type == EPropertyType::Struct;
     const FString Old = bStruct ? FString() : FPropertyText::WriteValue(Property, Value);
-    const TResult<FString> Text = GetValueText(Property, *Arguments.Find("value"));
+    const TResult<FString> Text = GetValueText(Property, *Arguments.FindArgument("value"));
     ENGINE_RETURN_IF_ERROR(Text);
     const TResult<void> Read = FPropertyText::ReadValue(Property, Value, *Text);
     const TResult<void> Kept = Read.IsError() ? Read : FWorldCommands::CheckLimits(Property, Value, Path);

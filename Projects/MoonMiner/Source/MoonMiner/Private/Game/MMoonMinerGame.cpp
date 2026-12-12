@@ -27,8 +27,8 @@ MMoonMinerGame::~MMoonMinerGame() = default;
 void MMoonMinerGame::OnStart(MApplication& Application)
 {
     GameWorld = &Application.GetWorld();
-    Audio = &Application.Get<MAudio>();
-    PlayerInput = &Application.Get<MInput>();
+    Audio = &Application.GetSubsystem<MAudio>();
+    PlayerInput = &Application.GetSubsystem<MInput>();
     Benchmark = Application.GetBenchmark();
     if (const TResult<void> Loaded = LoadView(Application); Loaded.IsError())
     {
@@ -43,10 +43,10 @@ void MMoonMinerGame::OnStart(MApplication& Application)
     NextSeed = static_cast<uint64>(CommandLine.GetInt("Seed").Get(1));
     SetUpField(Application);
     ResetRun(NextSeed);
-    SetState(Application.Get<MInput>(), EMoonMinerState::Title);
+    SetState(Application.GetSubsystem<MInput>(), EMoonMinerState::Title);
     if (CommandLine.HasFlag("Play") || Benchmark != nullptr)
     {
-        StartRun(Application.Get<MInput>());
+        StartRun(Application.GetSubsystem<MInput>());
     }
     bAutopilot = Benchmark != nullptr;
 #if !ENGINE_BUILD_SHIPPING
@@ -67,7 +67,7 @@ void MMoonMinerGame::OnFixedUpdate(MApplication& Application, float)
     // The world steps the run after this; here the game reacts to the last step and sets the controls
     if (!Run->IsActive())
     {
-        EndRun(Application.Get<MInput>());
+        EndRun(Application.GetSubsystem<MInput>());
     }
 
     // The title screen shows the field drifting by; the ship stays still. While playing, the ship reads the
@@ -81,7 +81,7 @@ void MMoonMinerGame::OnFixedUpdate(MApplication& Application, float)
 
 void MMoonMinerGame::OnUpdate(MApplication& Application, float DeltaTime)
 {
-    MInput& Input = Application.Get<MInput>();
+    MInput& Input = Application.GetSubsystem<MInput>();
     if (Input.WasActionPressed(QuitAction))
     {
         Application.RequestExit();
@@ -128,7 +128,7 @@ TResult<void> MMoonMinerGame::SetUpInput(MApplication& Application)
 {
     ENGINE_RETURN_IF_ERROR(Application.AddInputActions(View.InputActions));
 
-    MInput& Input = Application.Get<MInput>();
+    MInput& Input = Application.GetSubsystem<MInput>();
     ENGINE_RETURN_IF_ERROR(Input.RequireActions(RequiredActions));
     QuitAction = Input.FindAction("Quit");
     StartAction = Input.FindAction("Start");
@@ -152,9 +152,9 @@ void MMoonMinerGame::SetUpPlayStart(MApplication& Application)
 void MMoonMinerGame::SetUpWorld(MApplication& Application)
 {
     // The rules and the look run on the application's world, which steps them
-    Run = &MMiningRun::AddSubsystems(*GameWorld, Application.Get<MPrefabLibrary>());
+    Run = &MMiningRun::AddSubsystems(*GameWorld, Application.GetSubsystem<MPrefabLibrary>());
     Look = &GameWorld->AddSubsystem<MMoonMinerLook>(ETickGroup::PostPhysics);
-    Records = GameWorld->Find<MMoonMinerRecords>();
+    Records = GameWorld->FindSubsystem<MMoonMinerRecords>();
     if (Records == nullptr)
     {
         MSession& Session = Application.GetSession();
@@ -163,14 +163,14 @@ void MMoonMinerGame::SetUpWorld(MApplication& Application)
 
     // Without a camera of its own in the scene, the game makes one
     const MEntity Found = View.Camera.Resolve(*GameWorld);
-    const MEntity Camera = Found.IsValid() && Found.Has<FCameraComponent>() ? Found : GameWorld->CreateEntity("Camera");
-    if (!Camera.Has<FCameraComponent>())
+    const MEntity Camera = Found.IsValid() && Found.HasComponent<FCameraComponent>() ? Found : GameWorld->CreateEntity("Camera");
+    if (!Camera.HasComponent<FCameraComponent>())
     {
-        Camera.Add<FCameraComponent>();
+        Camera.AddComponent<FCameraComponent>();
     }
-    if (!Camera.Has<FTransformComponent>())
+    if (!Camera.HasComponent<FTransformComponent>())
     {
-        Camera.Add<FTransformComponent>();
+        Camera.AddComponent<FTransformComponent>();
     }
     Look->Follow(*Run, Camera, View.SpeedZoom);
 }
@@ -186,7 +186,7 @@ void MMoonMinerGame::SetUpField(MApplication& Application)
     }
     const MEntity SceneSettings = FScene::FindSettings(*GameWorld);
     FMiningRunSettings* const Field =
-        SceneSettings.IsValid() ? SceneSettings.FindToEdit<FMiningRunSettings>() : nullptr;
+        SceneSettings.IsValid() ? SceneSettings.FindComponentToEdit<FMiningRunSettings>() : nullptr;
     if (Field == nullptr)
     {
         FLog::Warning(LogMoonMiner, "The scene has no Mining Run settings, so -Rocks, -Debris and -Benchmark leave "
@@ -236,7 +236,7 @@ void MMoonMinerGame::RegisterDebugTools(MApplication& Application)
     });
 
     // The console's show and the viewport's Show menu switch these with the engine's categories
-    if (MDebugDraw* const Debug = GameWorld->Find<MDebugDraw>())
+    if (MDebugDraw* const Debug = GameWorld->FindSubsystem<MDebugDraw>())
     {
         Debug->AddCategory({
             .Name = FName::FromRuntime(MMoonMinerLook::MiningRangeCategory),
@@ -286,7 +286,7 @@ void MMoonMinerGame::GiveOre(MConsole& Console, TArrayView<const FString> Argume
 void MMoonMinerGame::SetState(MInput& Input, EMoonMinerState NewState)
 {
     // Only a played run makes sounds, and its start and end are heard
-    if (MSoundPlayer* const Sounds = GameWorld->Find<MSoundPlayer>())
+    if (MSoundPlayer* const Sounds = GameWorld->FindSubsystem<MSoundPlayer>())
     {
         Sounds->SetMuted(NewState != EMoonMinerState::Playing);
     }
@@ -313,7 +313,7 @@ void MMoonMinerGame::ResetRun(uint64 Seed)
     }
     if (ShipStart.IsSet())
     {
-        FTransformComponent& Ship = Run->GetState().Ship.Edit<FTransformComponent>();
+        FTransformComponent& Ship = Run->GetState().Ship.EditComponent<FTransformComponent>();
         const FScenePlane Plane = FScenePlane::Of(*GameWorld);
         Ship.Local.Location = Plane.FromPlane(ShipStart.GetValue(), Plane.GetDepth(Ship.Local.Location));
     }

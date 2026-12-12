@@ -14,9 +14,9 @@
 // starts it; it runs in game time, so it pauses with the world and follows its time scale.
 // A tween tied to an entity ends when the entity goes
 //
-//     MTweens& Tweens = *World.Find<MTweens>();
+//     MTweens& Tweens = *World.FindSubsystem<MTweens>();
 //     Tweens.Create(1.0f, 1.3f, 0.15f).WithEase(EEase::OutQuad).WithLoops(2, ETweenLoop::Yoyo).WithEntity(Base)
-//         .Bind([Base](float Scale) { Base.Edit<FTransformComponent>().Local.Scale = FVector(Scale); });
+//         .Bind([Base](float Scale) { Base.EditComponent<FTransformComponent>().Local.Scale = FVector(Scale); });
 class MTweens final : public MSubsystem
 {
 private: // Types
@@ -181,7 +181,7 @@ private:
     [[nodiscard]] static bool Advance(FTween& Tween, float DeltaTime);
 
     /** The tween with Id that has not ended, or null */
-    [[nodiscard]] FTween* Find(uint64 Id) const;
+    [[nodiscard]] FTween* FindTween(uint64 Id) const;
 
     /** Removes the ended tweens, unless an update runs */
     void RemoveEnded();

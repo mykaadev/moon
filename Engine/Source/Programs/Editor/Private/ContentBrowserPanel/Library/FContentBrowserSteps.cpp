@@ -22,13 +22,13 @@
 FRunResult FContentBrowserSteps::OpenAsset(MEditor& Editor, const FAssetEntry& Entry)
 {
     const TResult<FCommandResult> Result = Editor.GetCommands().Run(
-        "asset.open", MCommandArguments().Set("asset", Entry.Id.ToString()), EChangeSource::Editor);
+        "asset.open", MCommandArguments().SetArgument("asset", Entry.Id.ToString()), EChangeSource::Editor);
     return Result.IsError() ? FRunResult{.Message = Result.GetError().Message, .Type = EUINotify::Warning} : FRunResult{};
 }
 
 FString FContentBrowserSteps::GetFolderOf(MEditor& Editor, const FAssetEntry& Entry)
 {
-    const MAssetRegistry& Registry = Editor.GetApplication().Get<MAssetRegistry>();
+    const MAssetRegistry& Registry = Editor.GetApplication().GetSubsystem<MAssetRegistry>();
     const FString Directory = FPath::GetDirectory(Registry.GetContentPath(Entry));
     return Registry.IsFolderAsset(Entry.Type) ? FPath::GetDirectory(Directory) : Directory;
 }
@@ -54,7 +54,7 @@ FString FContentBrowserSteps::Describe(MEditor& Editor, const FAssetEntry& Entry
         return Entry.Type == FWorldAssetTypes::Prefab ? FString::FormatCount(Count, "entity", "entities")
                                                       : FString::Format("{} object {}", Count, Count == 1 ? "file" : "files");
     }
-    const FAssetTypeDesc* const Type = Editor.GetApplication().Get<MAssetRegistry>().GetAssetTypes().Find(Entry.Type);
+    const FAssetTypeDesc* const Type = Editor.GetApplication().GetSubsystem<MAssetRegistry>().GetAssetTypes().FindDesc(Entry.Type);
     return Type != nullptr ? FString(Type->Summary) : FString();
 }
 
@@ -70,7 +70,7 @@ void FContentBrowserSteps::RefreshReferences(FContentBrowserData& Data, MEditor&
     const FAssetCommandContext Context = Editor.GetAssetContext();
     Data.References = FAssetCommands::FindReferences(Data.Selected, Context);
     Data.Dependencies = FAssetCommands::FindDependencies(Data.Selected, Context);
-    const FAssetEntry* const Entry = Editor.GetApplication().Get<MAssetRegistry>().Find(Data.Selected);
+    const FAssetEntry* const Entry = Editor.GetApplication().GetSubsystem<MAssetRegistry>().FindAsset(Data.Selected);
     Data.Info = Entry != nullptr ? Describe(Editor, *Entry) : FString();
     Data.InfoMore = FString();
     Data.InfoWarnings = FString();
@@ -83,7 +83,7 @@ void FContentBrowserSteps::RefreshReferences(FContentBrowserData& Data, MEditor&
 
 void FContentBrowserSteps::ReadMeshInfo(FContentBrowserData& Data, MEditor& Editor, FAssetId Id)
 {
-    MAssetLoader& Loader = Editor.GetApplication().Get<MAssetLoader>();
+    MAssetLoader& Loader = Editor.GetApplication().GetSubsystem<MAssetLoader>();
     Loader.RequestMeshData(Id);
     const TSharedPtr<const FMeshData> Mesh = Loader.FindMeshData(Id);
     if (!Mesh.IsValid())
@@ -105,7 +105,7 @@ void FContentBrowserSteps::ReadMeshInfo(FContentBrowserData& Data, MEditor& Edit
 
 void FContentBrowserSteps::RunOnSelected(FContentBrowserData& Data, MEditor& Editor, FStringView Id, MCommandArguments Arguments)
 {
-    Arguments.Set("asset", Data.Selected.ToString());
+    Arguments.SetArgument("asset", Data.Selected.ToString());
     const TResult<FCommandResult> Result = Editor.GetCommands().Run(Id, Arguments, EChangeSource::Editor);
     Data.bNoteFailed = Result.IsError();
     Data.Note = Result.IsError() ? Result.GetError().Message : Result->Message;
@@ -114,7 +114,7 @@ void FContentBrowserSteps::RunOnSelected(FContentBrowserData& Data, MEditor& Edi
 
 TArray<FContentFolderView> FContentBrowserSteps::GatherFolders(MEditor& Editor)
 {
-    const TArray<FAssetEntry> Entries = Editor.GetApplication().Get<MAssetRegistry>().GetEntries();
+    const TArray<FAssetEntry> Entries = Editor.GetApplication().GetSubsystem<MAssetRegistry>().GetEntries();
     TArray<FContentFolderView> Folders{{.Path = FString(), .Name = FString("Content"), .Count = Entries.Num()}};
     for (const FAssetEntry& Entry : Entries)
     {
@@ -168,7 +168,7 @@ void FContentBrowserSteps::Show(FContentBrowserData& Data, const FContentPlace& 
 
 FRunResult FContentBrowserSteps::RunAssetAction(FContentBrowserData& Data, MEditor& Editor, EContentAction Action)
 {
-    const FAssetEntry* const Found = Editor.GetApplication().Get<MAssetRegistry>().Find(Data.Selected);
+    const FAssetEntry* const Found = Editor.GetApplication().GetSubsystem<MAssetRegistry>().FindAsset(Data.Selected);
     const FAssetEntry Entry = Found != nullptr ? *Found : FAssetEntry();
     switch (Action)
     {
@@ -180,10 +180,10 @@ FRunResult FContentBrowserSteps::RunAssetAction(FContentBrowserData& Data, MEdit
             FAssetPlacement::Place(Editor, Entry, Editor.GetViewCenter());
             break;
         }
-        (void)Editor.RunCommandInScene("prefab.place", MCommandArguments().Set("prefab", Entry.Id.ToString()));
+        (void)Editor.RunCommandInScene("prefab.place", MCommandArguments().SetArgument("prefab", Entry.Id.ToString()));
         break;
     case EContentAction::ShowInFileManager:
-        return OpenWithSystem(Editor.GetApplication().Get<MAssetRegistry>().IsFolderAsset(Entry.Type)
+        return OpenWithSystem(Editor.GetApplication().GetSubsystem<MAssetRegistry>().IsFolderAsset(Entry.Type)
                 ? FPath::GetDirectory(FPath::GetDirectory(Entry.SourcePath))
                 : FPath::GetDirectory(Entry.SourcePath));
     case EContentAction::Rename:
@@ -210,7 +210,7 @@ void FContentBrowserSteps::RunViewAction(FContentBrowserData& Data, MEditor& Edi
     switch (Action)
     {
     case EContentAction::ToggleType:
-        if (const FAssetTypeDesc* const Type = Editor.GetApplication().Get<MAssetRegistry>().GetAssetTypes().Find(FName::FromRuntime(Value)))
+        if (const FAssetTypeDesc* const Type = Editor.GetApplication().GetSubsystem<MAssetRegistry>().GetAssetTypes().FindDesc(FName::FromRuntime(Value)))
         {
             if (Data.TypeFilters.Remove(Type->Name) == 0)
             {

@@ -23,7 +23,7 @@ void FPhysics2DDebug::AddColliderShapes(const MDebugDraw& Debug, MWorld& World, 
             MEntity Entity, const FCollider2DComponent& Collider, const FTransformComponent& Transform)
     {
         // A sensor is a trigger; a collider with a body that moves is a moving body; any other is static
-        const FBody2DComponent* const Body = Entity.Find<FBody2DComponent>();
+        const FBody2DComponent* const Body = Entity.FindComponent<FBody2DComponent>();
         const FStringView Category =
             Collider.bSensor ? MDebugCategories::Triggers : (Body != nullptr && Body->Type != EBody2DType::Static ? MDebugCategories::Bodies : MDebugCategories::Colliders);
         const FDebugCategory* const Found = Debug.FindCategory(Category);

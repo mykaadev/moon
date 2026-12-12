@@ -17,7 +17,7 @@ const TArray<FSceneProblem>& FProblems::Get(MEditor& Editor)
     if (Data.World != World || Data.ChangeCount != Transactions.GetChangeCount() || Frame >= Data.Frame + SearchFrames)
     {
         Data.Problems =
-            FSceneProblems::Find(Transactions.GetWorld(), Application.GetComponentTypes(), Application.Get<MAssetRegistry>());
+            FSceneProblems::Find(Transactions.GetWorld(), Application.GetComponentTypes(), Application.GetSubsystem<MAssetRegistry>());
         Data.World = World;
         Data.ChangeCount = Transactions.GetChangeCount();
         Data.Frame = Frame;

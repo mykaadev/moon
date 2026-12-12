@@ -17,7 +17,7 @@ MUIInspectorTool::MUIInspectorTool(MUIPanelRegistry& InPanels, TSetting<FString>
 
 void MUIInspectorTool::Draw()
 {
-    MUIContext* const Context = MUIContext::Find();
+    MUIContext* const Context = MUIContext::FindCurrent();
     if (Context == nullptr)
     {
         return;
@@ -35,7 +35,7 @@ void MUIInspectorTool::Draw()
 
 TArrayView<const FUIWidgetRecord> MUIInspectorTool::GetLastFrame() const
 {
-    MUIContext* const Context = MUIContext::Find();
+    MUIContext* const Context = MUIContext::FindCurrent();
     return Context != nullptr ? Context->GetRecorder().GetLastFrame() : TArrayView<const FUIWidgetRecord>();
 }
 
@@ -46,12 +46,12 @@ FString MUIInspectorTool::GetCodeEditor() const
 
 TResult<FCommandResult> MUIInspectorTool::RunInspect(const MCommandArguments& Arguments)
 {
-    MUIContext* const Context = MUIContext::Find();
+    MUIContext* const Context = MUIContext::FindCurrent();
     if (Context == nullptr)
     {
         return MakeError("The UI inspector needs a window that draws a UI, and this program has none.");
     }
-    const FString* const At = Arguments.Find("at");
+    const FString* const At = Arguments.FindArgument("at");
     if (At == nullptr)
     {
         if (Panels.IsOpen(FUIPanels::Inspector))
@@ -73,7 +73,7 @@ TResult<FCommandResult> MUIInspectorTool::RunInspect(const MCommandArguments& Ar
     const TArrayView<const FUIWidgetRecord> Widgets = Recorder.GetLastFrame();
     const TArray<int32> Path = FUIInspector::FindPathAt(Widgets, Point.GetValue());
     FUIInspector::Pick(Data, Widgets, Path);
-    if (const FString* const File = Arguments.Find("file"))
+    if (const FString* const File = Arguments.FindArgument("file"))
     {
         const TResult<void> Written = FFileSystem::WriteTextFile(*File, FUIInspector::DescribePath(Widgets, Path));
         ENGINE_RETURN_IF_ERROR(Written);
@@ -83,7 +83,7 @@ TResult<FCommandResult> MUIInspectorTool::RunInspect(const MCommandArguments& Ar
 
 TResult<FCommandResult> MUIInspectorTool::RunPick()
 {
-    if (MUIContext::Find() == nullptr)
+    if (MUIContext::FindCurrent() == nullptr)
     {
         return MakeError("The UI inspector needs a window that draws a UI, and this program has none.");
     }
@@ -105,14 +105,14 @@ TResult<FCommandResult> MUIInspectorTool::RunCode()
 
 TResult<FCommandResult> MUIInspectorTool::RunStyle(const MCommandArguments& Arguments)
 {
-    MUIContext* const Context = MUIContext::Find();
+    MUIContext* const Context = MUIContext::FindCurrent();
     if (Context == nullptr)
     {
         return MakeError("Style tokens need a window that draws a UI, and this program has none.");
     }
     FUIStyle Style = Context->GetStyle();
-    const FString* const Token = Arguments.Find("token");
-    const FString* const Value = Arguments.Find("value");
+    const FString* const Token = Arguments.FindArgument("token");
+    const FString* const Value = Arguments.FindArgument("value");
     if (Token == nullptr)
     {
         ResetTokens();
@@ -172,7 +172,7 @@ void MUIInspectorTool::SetShown(const FUIWidgetRecord* Widget)
 
 void MUIInspectorTool::EditToken(FStringView Token, FStringView Text)
 {
-    if (MUIContext* const Context = MUIContext::Find())
+    if (MUIContext* const Context = MUIContext::FindCurrent())
     {
         FUIInspector::EditToken(Data, Context->GetStyle(), Token, Text);
     }
@@ -180,7 +180,7 @@ void MUIInspectorTool::EditToken(FStringView Token, FStringView Text)
 
 void MUIInspectorTool::ResetToken(FStringView Token)
 {
-    if (MUIContext* const Context = MUIContext::Find())
+    if (MUIContext* const Context = MUIContext::FindCurrent())
     {
         FUIStyle Style = Context->GetStyle();
         FUIInspector::ResetToken(Data, Style, Token);
@@ -190,7 +190,7 @@ void MUIInspectorTool::ResetToken(FStringView Token)
 
 void MUIInspectorTool::ResetTokens()
 {
-    if (MUIContext* const Context = MUIContext::Find())
+    if (MUIContext* const Context = MUIContext::FindCurrent())
     {
         FUIStyle Style = Context->GetStyle();
         FUIInspector::ResetTokens(Data, Style);

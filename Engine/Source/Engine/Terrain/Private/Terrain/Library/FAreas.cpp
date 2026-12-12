@@ -27,7 +27,7 @@ TArray<FAreaCapsule> FAreas::GatherHoles(MEntity Terrain)
     const FTransform Space = Terrain.ComputeWorldTransform();
     for (const MEntity Child : Terrain.GetChildren())
     {
-        const FAreaComponent* const Area = Child.Find<FAreaComponent>();
+        const FAreaComponent* const Area = Child.FindComponent<FAreaComponent>();
         if (Area != nullptr && Area->Use == EAreaUse::Hole && Child.IsActive())
         {
             Areas.Add(MakeCapsule(Child, *Area, Space));

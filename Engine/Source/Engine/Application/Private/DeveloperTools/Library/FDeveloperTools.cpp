@@ -12,7 +12,7 @@
 void FDeveloperTools::Update(FDeveloperToolsData& Data, MApplication& Application)
 {
     MUIContext& UI = Application.GetUI();
-    if (Data.ToggleKey.IsSet() && Application.Get<MInput>().WasKeyPressed(Data.ToggleKey.GetValue()))
+    if (Data.ToggleKey.IsSet() && Application.GetSubsystem<MInput>().WasKeyPressed(Data.ToggleKey.GetValue()))
     {
         UI.SetPanelsVisible(!UI.ArePanelsVisible());
     }
@@ -22,7 +22,7 @@ void FDeveloperTools::Update(FDeveloperToolsData& Data, MApplication& Applicatio
     {
         return;
     }
-    MCommands& Commands = Application.GetRegistries().Get<MCommands>();
+    MCommands& Commands = Application.GetRegistries().GetRegistry<MCommands>();
     if (const FCommandDesc* const Command = SUI::FindPressedCommand(Commands))
     {
         const TResult<FCommandResult> Result = Commands.Run(Command->Id, MCommandArguments(), EChangeSource::Editor);

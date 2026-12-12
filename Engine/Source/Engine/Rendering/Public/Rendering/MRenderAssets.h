@@ -10,7 +10,7 @@
 // meshes whose files change reload in place. A subsystem of the session, which takes the changes and the decoded
 // images before each frame draws
 //
-//     TResult<TSharedPtr<MTexture>> Ship = Application.Get<MRenderAssets>().LoadTexture(ShipId);
+//     TResult<TSharedPtr<MTexture>> Ship = Application.GetSubsystem<MRenderAssets>().LoadTexture(ShipId);
 //     if (Ship.IsError()) { FLog::Error(LogGame, "{}", Ship.GetError().Message); }
 class MRenderAssets final : public MSubsystem
 {

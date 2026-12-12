@@ -10,7 +10,10 @@
 MEntity FScene::FindSettings(MWorld& World)
 {
     MEntity Found;
-    const auto KeepFirst = [&Found](MEntity Entity, const FSceneSettingsComponent&) { Found = Found.IsValid() ? Found : Entity; };
+    const auto KeepFirst = [&Found](MEntity Entity, const FSceneSettingsComponent&)
+    {
+        Found = Found.IsValid() ? Found : Entity;
+    };
     World.Each<FSceneSettingsComponent>(KeepFirst);
     return Found;
 }
@@ -53,7 +56,7 @@ FString FScene::WriteEntity(MEntity Entity, const MComponentRegistry& Types)
 
 FString FScene::WriteObject(MEntity Entity, const MComponentRegistry& Types, MPrefabLibrary* Prefabs)
 {
-    const FPrefabLinkComponent* const Link = Entity.Find<FPrefabLinkComponent>();
+    const FPrefabLinkComponent* const Link = Entity.FindComponent<FPrefabLinkComponent>();
     if (Link == nullptr || !Link->Path.IsEmpty() || Prefabs == nullptr)
     {
         return WriteEntity(Entity, Types);
@@ -82,7 +85,7 @@ TResult<TArray<MEntity>> FScene::CopyObjects(TArrayView<const MEntity> AllSource
     TArray<MEntity> Sources;
     for (const MEntity Source : AllSources)
     {
-        if (!Source.Has<FGeneratedComponent>())
+        if (!Source.HasComponent<FGeneratedComponent>())
         {
             Sources.Add(Source);
         }
@@ -125,7 +128,7 @@ TResult<MEntity> FScene::MakeCopy(MEntity Source, MWorld& Into, MPrefabLibrary* 
 {
     // An instance's root makes its whole instance, each entity with the id its path gives
     const FEntityId NewId = FEntityId::New();
-    const FPrefabLinkComponent* const Link = Source.Find<FPrefabLinkComponent>();
+    const FPrefabLinkComponent* const Link = Source.FindComponent<FPrefabLinkComponent>();
     if (Link != nullptr && Link->Path.IsEmpty() && Prefabs != nullptr)
     {
         const TResult<MEntity> Instance = Prefabs->Instantiate(Into, Link->Prefab, MEntity(), NewId);
@@ -133,7 +136,7 @@ TResult<MEntity> FScene::MakeCopy(MEntity Source, MWorld& Into, MPrefabLibrary* 
         OutMembers = MPrefabLibrary::GetInstanceEntities(Source);
         for (const MEntity Member : OutMembers)
         {
-            Ids.Add(Member.GetId(), MPrefabLibrary::GetInstanceId(NewId, Member.Get<FPrefabLinkComponent>().Path));
+            Ids.Add(Member.GetId(), MPrefabLibrary::GetInstanceId(NewId, Member.GetComponent<FPrefabLinkComponent>().Path));
         }
         return *Instance;
     }

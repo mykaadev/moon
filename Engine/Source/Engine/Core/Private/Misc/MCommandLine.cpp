@@ -50,12 +50,12 @@ void MCommandLine::AddArgument(FStringView Argument)
 
 bool MCommandLine::HasFlag(FStringView Name) const
 {
-    return Find(Name) != nullptr;
+    return FindOption(Name) != nullptr;
 }
 
 TOptional<FString> MCommandLine::GetValue(FStringView Name) const
 {
-    const FEntry* const Entry = Find(Name);
+    const FEntry* const Entry = FindOption(Name);
     if (Entry == nullptr || !Entry->bHasValue)
     {
         return {};
@@ -73,7 +73,7 @@ TOptional<int64> MCommandLine::GetInt(FStringView Name) const
     return Text->ToInt64();
 }
 
-const MCommandLine::FEntry* MCommandLine::Find(FStringView Name) const
+const MCommandLine::FEntry* MCommandLine::FindOption(FStringView Name) const
 {
     for (int32 Index = Entries.Num() - 1; Index >= 0; --Index)
     {

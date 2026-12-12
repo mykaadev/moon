@@ -56,7 +56,7 @@ void MSandboxGame::OnStart(MApplication& Application)
 
 void MSandboxGame::SetUpScenes(MApplication& Application)
 {
-    Scenes = FSandboxSceneList::Find(Application.Get<MAssetRegistry>());
+    Scenes = FSandboxSceneList::Find(Application.GetSubsystem<MAssetRegistry>());
 
     // A run of the scene benchmarks opens no scene: it only waits on the scenes' own programs
     if (Application.GetCommandLine().HasFlag("BenchmarkScenes"))
@@ -116,7 +116,7 @@ void MSandboxGame::StartSceneBenchmarks(MApplication& Application)
 
     // The reports go in the project's Saved folder, in a folder named after the time; an earlier
     // run to compare with is found from the project's folder too
-    const FString ProjectFolder = FPath::Normalize(FPath::Combine(Application.Get<MAssetRegistry>().GetContentDirectory(), ".."));
+    const FString ProjectFolder = FPath::Normalize(FPath::Combine(Application.GetSubsystem<MAssetRegistry>().GetContentDirectory(), ".."));
     const FString Folder = FPath::Combine(ProjectFolder, FString::Format("Saved/Benchmarks/{}", FSystem::GetLocalFileStamp()));
     const TOptional<FString> Compare = CommandLine.GetValue("Compare");
     const FString EarlierFolder = Compare.IsSet() ? FPath::Normalize(FPath::Combine(ProjectFolder, Compare.GetValue())) : FString();
@@ -129,7 +129,7 @@ void MSandboxGame::StartSceneBenchmarks(MApplication& Application)
     FLog::Info(LogSandbox, "Measuring {} scenes for {} seconds each, into '{}'.", Measured.Num(), Seconds, Folder);
     BenchmarkRun = MakeUnique<MSceneBenchmarkRun>(
         FPlatformPaths::GetExecutablePath(), MoveTemp(Measured), static_cast<float>(Seconds), Folder, EarlierFolder,
-        Application.Get<MAssetRegistry>(), Application.Get<MJobSystem>());
+        Application.GetSubsystem<MAssetRegistry>(), Application.GetSubsystem<MJobSystem>());
 }
 
 void MSandboxGame::OpenScene(MApplication& Application, int32 Index)
@@ -161,7 +161,7 @@ void MSandboxGame::StartScene(MApplication& Application)
     if (Benchmark && Scenes.IsValidIndex(CurrentScene))
     {
         // A run that reads the models' sources is reported apart from the one that reads their cooked files
-        Benchmark->AddNote("Scene", MSceneBenchmarkRun::GetReportName(Scenes[CurrentScene], !Application.Get<MSettings>().Get<FAssetSettings>().bReadCooked));
+        Benchmark->AddNote("Scene", MSceneBenchmarkRun::GetReportName(Scenes[CurrentScene], !Application.GetSubsystem<MSettings>().GetSettings<FAssetSettings>().bReadCooked));
     }
 
     // A camera path flies only while a benchmark measures; otherwise the camera stays for the player
@@ -175,7 +175,7 @@ void MSandboxGame::StartScene(MApplication& Application)
             }
         });
     }
-    MInput& Input = Application.Get<MInput>();
+    MInput& Input = Application.GetSubsystem<MInput>();
 #if !ENGINE_BUILD_SHIPPING
     // The developer overlay shows at once with the square's panel, and hides for the scenes
     Application.GetUI().SetPanelsVisible(!bSceneMode);
@@ -188,7 +188,7 @@ void MSandboxGame::StartScene(MApplication& Application)
     }
     Input.ActivateContext(SquareContext);
 
-    MRenderer& Renderer = Application.Get<MRenderer>();
+    MRenderer& Renderer = Application.GetSubsystem<MRenderer>();
     Renderer.SetClearColor(BackgroundColor);
     Position = (Renderer.GetOutputSize() - SquareSize) * 0.5f;
     PreviousPosition = Position;
@@ -201,7 +201,7 @@ TResult<void> MSandboxGame::SetUpInput(MApplication& Application)
 {
     const TResult<void> Added = Application.AddInputActions(FAssetId::Parse(InputActionsId).GetValue());
     ENGINE_RETURN_IF_ERROR(Added);
-    MInput& Input = Application.Get<MInput>();
+    MInput& Input = Application.GetSubsystem<MInput>();
     ENGINE_RETURN_IF_ERROR(Input.RequireActions(RequiredActions));
     QuitAction = Input.FindAction("Quit");
     MoveAction = Input.FindAction("SquareMove");
@@ -222,21 +222,21 @@ void MSandboxGame::OnFixedUpdate(MApplication& Application, float FixedDeltaTime
 void MSandboxGame::MoveSquare(MApplication& Application, float FixedDeltaTime)
 {
     // Screen Y points down, so "up" is negative Y
-    const FVector2 Move = Application.Get<MInput>().GetAxis2D(MoveAction);
+    const FVector2 Move = Application.GetSubsystem<MInput>().GetAxis2D(MoveAction);
     const FVector2 Direction{Move.X, -Move.Y};
 
     // A diagonal moves as fast as a straight line; a stick pushed part of the way moves slower
     PreviousPosition = Position;
     Position += (Direction.Length() > 1.0f ? Direction.GetSafeNormal() : Direction) * Speed * FixedDeltaTime;
 
-    const FVector2 MaxPosition = Application.Get<MRenderer>().GetOutputSize() - SquareSize;
+    const FVector2 MaxPosition = Application.GetSubsystem<MRenderer>().GetOutputSize() - SquareSize;
     Position.X = FMath::Clamp(Position.X, 0.0f, FMath::Max(MaxPosition.X, 0.0f));
     Position.Y = FMath::Clamp(Position.Y, 0.0f, FMath::Max(MaxPosition.Y, 0.0f));
 }
 
 void MSandboxGame::OnUpdate(MApplication& Application, float)
 {
-    const MInput& Input = Application.Get<MInput>();
+    const MInput& Input = Application.GetSubsystem<MInput>();
     if (Input.WasActionPressed(QuitAction))
     {
         Application.RequestExit();

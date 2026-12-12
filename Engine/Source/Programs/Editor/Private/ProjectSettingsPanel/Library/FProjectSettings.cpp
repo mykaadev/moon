@@ -21,7 +21,7 @@ void FProjectSettings::RegisterCommands(MEditorTool& Tool, FProjectSettingsData&
         .Inputs = {{.Name = "section", .Type = "text", .Description = "The section to show; left out, General"}},
         .Run = [&Data, &Editor](const MCommandArguments& Arguments) -> TResult<FCommandResult>
     {
-        const FString* const Wanted = Arguments.Find("section");
+        const FString* const Wanted = Arguments.FindArgument("section");
         Show(Data, Editor, Wanted != nullptr ? FStringView(*Wanted) : FStringView("General"));
         return FCommandResult{};
     },
@@ -63,7 +63,7 @@ TArray<FSettingsSectionView> FProjectSettings::GetSections(const FProjectSetting
     Sections.Add({.Name = FString("Scenes & Startup"), .Group = FString("Project"), .Icon = EUIIcon::Settings});
     TArray<FString> ProjectSections;
     TArray<FString> PreferenceSections;
-    for (const FSettingInfo& Info : Editor.GetApplication().Get<MSettings>().GetSettings())
+    for (const FSettingInfo& Info : Editor.GetApplication().GetSubsystem<MSettings>().GetSettings())
     {
         (Info.bPreference ? PreferenceSections : ProjectSections).AddUnique(FProjectSettingsSteps::GetSectionOf(Info));
     }
@@ -120,7 +120,7 @@ FString FProjectSettings::DescribeTarget(const FProjectSettingsData& Data, MEdit
         return Section.bSelected;
     });
     const ESettingLayer Target = Shown != nullptr && Shown->bPreference ? ESettingLayer::User : Data.Target;
-    const FString& File = Editor.GetApplication().Get<MSettings>().GetFile(Target);
+    const FString& File = Editor.GetApplication().GetSubsystem<MSettings>().GetFile(Target);
     return File.IsEmpty() ? FString::Format("Changes go to the {} layer for this run only: it has no file",
                                 FProjectSettingsSteps::GetLayerLabel(Editor, Target))
                           : FString::Format("Changes go to {}", File);
@@ -129,7 +129,7 @@ FString FProjectSettings::DescribeTarget(const FProjectSettingsData& Data, MEdit
 TArray<FSettingRowView> FProjectSettings::GetSettingRows(FProjectSettingsData& Data, MEditor& Editor, bool bEditing)
 {
     TArray<FSettingRowView> Rows;
-    for (const FSettingInfo& Info : Editor.GetApplication().Get<MSettings>().GetSettings())
+    for (const FSettingInfo& Info : Editor.GetApplication().GetSubsystem<MSettings>().GetSettings())
     {
         if (!FProjectSettingsSteps::IsListed(Data, Info))
         {
@@ -185,7 +185,7 @@ FRunResult FProjectSettings::TypeText(
     FProjectSettingsData& Data, MEditor& Editor, const FSettingRowView& Row, FStringView Text, bool bSubmitted)
 {
     Data.Drafts.FindOrAdd(Row.Name) = FString(Text);
-    const TOptional<FSettingInfo> Info = Editor.GetApplication().Get<MSettings>().FindSetting(Row.Name);
+    const TOptional<FSettingInfo> Info = Editor.GetApplication().GetSubsystem<MSettings>().FindSetting(Row.Name);
     if (!bSubmitted || !Info.IsSet() || Info->Value == Text)
     {
         return {};
@@ -209,7 +209,7 @@ void FProjectSettings::ToggleUnfolded(FProjectSettingsData& Data, FStringView Na
 TArray<FShortcutRowView> FProjectSettings::GetShortcutRows(const FProjectSettingsData& Data, MEditor& Editor)
 {
     // Which commands share keys, to warn about them
-    MSettings& Settings = Editor.GetApplication().Get<MSettings>();
+    MSettings& Settings = Editor.GetApplication().GetSubsystem<MSettings>();
     TMap<FString, TArray<FString>> ByKeys;
     for (const FCommandDesc& Command : Editor.GetCommands().GetCommands())
     {

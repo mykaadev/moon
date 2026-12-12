@@ -58,7 +58,7 @@ void FDeveloperConsole::Stop(FDeveloperConsoleData& Data, MApplication& Applicat
 void FDeveloperConsole::Update(FDeveloperConsoleData& Data, MApplication& Application)
 {
     Data.bJustOpened = false;
-    if (Data.ToggleKey.IsSet() && Application.Get<MInput>().WasKeyPressed(Data.ToggleKey.GetValue()))
+    if (Data.ToggleKey.IsSet() && Application.GetSubsystem<MInput>().WasKeyPressed(Data.ToggleKey.GetValue()))
     {
         Data.bOpen = !Data.bOpen;
         Data.bJustOpened = Data.bOpen;
@@ -235,12 +235,12 @@ TArray<FSettingInfo> FDeveloperConsole::GetShownSettings(const FDeveloperConsole
 
 TResult<void> FDeveloperConsole::SetValue(MApplication& Application, FStringView Name, FStringView Value)
 {
-    return Application.Get<MSettings>().SetValue(Name, Value, ESettingLayer::Console);
+    return Application.GetSubsystem<MSettings>().SetValue(Name, Value, ESettingLayer::Console);
 }
 
 void FDeveloperConsole::ResetValue(MApplication& Application, FStringView Name)
 {
-    Application.Get<MSettings>().ResetValue(Name, ESettingLayer::Console);
+    Application.GetSubsystem<MSettings>().ResetValue(Name, ESettingLayer::Console);
 }
 
 bool FDeveloperConsole::CanKeepChanges(const MSettings& Settings)
@@ -255,7 +255,7 @@ bool FDeveloperConsole::HasUserFile(const MSettings& Settings)
 
 TResult<void> FDeveloperConsole::KeepChanges(MApplication& Application)
 {
-    MSettings& Settings = Application.Get<MSettings>();
+    MSettings& Settings = Application.GetSubsystem<MSettings>();
     Settings.MoveValues(ESettingLayer::Console, ESettingLayer::User);
     return Settings.SaveFile(ESettingLayer::User);
 }

@@ -19,7 +19,7 @@ void MPhysics3D::TakeJoints()
 
 void MPhysics3D::TakeWheel(FBody& Body)
 {
-    const FWheel3DComponent* const Wheel = Body.Entity.Find<FWheel3DComponent>();
+    const FWheel3DComponent* const Wheel = Body.Entity.FindComponent<FWheel3DComponent>();
     const FBody* const Parent = FindBody(Body.Entity.GetParent());
     const bool bDynamic = Body.Settings.IsSet() && Body.Settings->Type == EBody3DType::Dynamic;
     const bool bWanted =
@@ -49,7 +49,7 @@ void MPhysics3D::TakeWheel(FBody& Body)
 
 void MPhysics3D::TakeJoint(FBody& Body)
 {
-    const FJoint3DComponent* const Joint = Body.Entity.Find<FJoint3DComponent>();
+    const FJoint3DComponent* const Joint = Body.Entity.FindComponent<FJoint3DComponent>();
     uint64 OtherId = 0;
     const bool bWanted = Joint != nullptr && FindJointOther(Body, *Joint, OtherId);
     const bool bAlive = Body.JointId != 0 && b3Joint_IsValid(b3LoadJointId(Body.JointId));

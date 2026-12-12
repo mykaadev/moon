@@ -137,7 +137,7 @@ void SUI::CommandLine(FStringView Command)
 
 void SUI::Notify(EUINotify Type, FStringView Text)
 {
-    MUIContext::Get().Notify(Type, Text);
+    MUIContext::GetCurrent().Notify(Type, Text);
 }
 
 void SUI::OpenConfirm(FStringView Id)

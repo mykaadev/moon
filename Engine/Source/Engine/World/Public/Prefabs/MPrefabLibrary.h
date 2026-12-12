@@ -21,7 +21,7 @@
 // its own, so instances can be made and compared with it. A subsystem of the session, which
 // forgets the prefabs before each frame draws when their files changed
 //
-//     MPrefabLibrary& Prefabs = Session.Get<MPrefabLibrary>();
+//     MPrefabLibrary& Prefabs = Session.GetSubsystem<MPrefabLibrary>();
 //     TResult<MEntity> Rock = Prefabs.Instantiate(World, RockPrefab);
 class MPrefabLibrary final : public MSubsystem
 {

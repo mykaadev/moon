@@ -20,7 +20,7 @@ void MUIContext::KeepPanelsShown(bool bKeep)
 
 const FUIPanel* MUIContext::FindPanel(FName Id) const
 {
-    return Panels.Find(Id);
+    return Panels.FindPanel(Id);
 }
 
 void MUIContext::FocusPanel(FName Id)
@@ -113,7 +113,7 @@ void MUIContext::DrawPanels()
         // Creating may register or remove panels, which moves the list: find the panel again by its id
         const FName Id = List[Index].Desc.Id;
         Panels.CreateOnce(Id);
-        if (const FUIPanel* const Panel = Panels.Find(Id); Panel != nullptr)
+        if (const FUIPanel* const Panel = Panels.FindPanel(Id); Panel != nullptr)
         {
             DrawPanel(*Panel);
         }
@@ -126,7 +126,7 @@ void MUIContext::BuildPendingLayout(uint32 DockSpaceId)
     // Changes to the dock tree go before the dock space is drawn in this frame
     if (!bDockTreeBuilt && !PendingLayout.IsSet())
     {
-        TResult<FUILayout> Default = FUILayouts::Find(DefaultLayoutName, GetSavedLayoutDirectory());
+        TResult<FUILayout> Default = FUILayouts::FindLayout(DefaultLayoutName, GetSavedLayoutDirectory());
         PendingLayout = Default.IsOk() ? Default.StealValue() : FUILayout();
 
         // The panels the user opened and closed last time win over the layout's lists; without that, the layout's lists decide

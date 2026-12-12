@@ -146,7 +146,7 @@ TArray<FAssetReference> FAssetCommands::FindReferences(FAssetId Id, const FAsset
 TArray<FAssetId> FAssetCommands::FindDependencies(FAssetId Id, const FAssetCommandContext& Context)
 {
     TArray<FAssetId> Dependencies;
-    const FAssetEntry* const Entry = Context.Assets != nullptr ? Context.Assets->Find(Id) : nullptr;
+    const FAssetEntry* const Entry = Context.Assets != nullptr ? Context.Assets->FindAsset(Id) : nullptr;
     if (Entry == nullptr)
     {
         return Dependencies;

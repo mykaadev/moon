@@ -186,7 +186,7 @@ void SDeveloperConsole::DrawVariablesPanel()
     const float FooterHeight = SUI::GetLineHeight(EUIFont::Text) + SUI::GetItemSpacing().Y * 4.0f + SUI::Scaled(8.0f);
     if (SUI::BeginTable("Variables", Columns, SUI::GetAvailableSize().Y - FooterHeight))
     {
-        for (const FSettingInfo& Setting : FDeveloperConsole::GetShownSettings(Data, Application.Get<MSettings>()))
+        for (const FSettingInfo& Setting : FDeveloperConsole::GetShownSettings(Data, Application.GetSubsystem<MSettings>()))
         {
             DrawVariableRow(Setting);
         }
@@ -237,7 +237,7 @@ void SDeveloperConsole::DrawVariableRow(const FSettingInfo& Setting)
 void SDeveloperConsole::DrawVariablesFooter()
 {
     static constexpr FStringView SaveLabel = "Save Changes to User";
-    const bool bHasUserFile = FDeveloperConsole::HasUserFile(Application.Get<MSettings>());
+    const bool bHasUserFile = FDeveloperConsole::HasUserFile(Application.GetSubsystem<MSettings>());
     const float ButtonWidth = SUI::GetButtonWidth(SaveLabel);
 
     SUI::Separator();
@@ -250,7 +250,7 @@ void SDeveloperConsole::DrawVariablesFooter()
     SUI::SameLine();
     SUI::AlignRight(ButtonWidth);
     {
-        const SUIDisabledScope Disabled(!FDeveloperConsole::CanKeepChanges(Application.Get<MSettings>()));
+        const SUIDisabledScope Disabled(!FDeveloperConsole::CanKeepChanges(Application.GetSubsystem<MSettings>()));
         if (SUI::Button(SaveLabel, EUIButton::Outline))
         {
             if (const TResult<void> Kept = FDeveloperConsole::KeepChanges(Application); Kept.IsError())

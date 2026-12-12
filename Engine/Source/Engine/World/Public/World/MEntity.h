@@ -8,8 +8,8 @@
 // turns false, and a new entity never answers to an old handle
 //
 //     MEntity Ship = World.CreateEntity("Ship");
-//     Ship.Add<FTransformComponent>();
-//     Ship.Edit<FTransformComponent>().Local.Location = {0.0f, 100.0f, 0.0f};
+//     Ship.AddComponent<FTransformComponent>();
+//     Ship.EditComponent<FTransformComponent>().Local.Location = {0.0f, 100.0f, 0.0f};
 class MEntity final
 {
 public: // Functions
@@ -21,27 +21,27 @@ public: // Functions
 
     /** Adds a component made from Arguments and returns it. The entity must not have one yet */
     template <typename ComponentType, typename... ArgumentTypes>
-    ComponentType& Add(ArgumentTypes&&... Arguments) const;
+    ComponentType& AddComponent(ArgumentTypes&&... Arguments) const;
 
-    /** Adds Value as a component, such as Add<FNameComponent>({.Name = "Rock"}). The entity must not have one yet */
+    /** Adds Value as a component, such as AddComponent<FNameComponent>({.Name = "Rock"}). The entity must not have one yet */
     template <typename ComponentType>
-    ComponentType& Add(ComponentType Value) const;
+    ComponentType& AddComponent(ComponentType Value) const;
 
     /** The component of the entity, to read. Checks that it has one */
     template <typename ComponentType>
-    [[nodiscard]] const ComponentType& Get() const;
+    [[nodiscard]] const ComponentType& GetComponent() const;
 
     /** The component of the entity, to read, or null when it has none */
     template <typename ComponentType>
-    [[nodiscard]] const ComponentType* Find() const;
+    [[nodiscard]] const ComponentType* FindComponent() const;
 
     /** The component of the entity, to change: the world's change lists hear that it changed. Checks that it has one */
     template <typename ComponentType>
-    [[nodiscard]] ComponentType& Edit() const;
+    [[nodiscard]] ComponentType& EditComponent() const;
 
     /** The component of the entity, to change, or null when it has none: the world's change lists hear that it changed */
     template <typename ComponentType>
-    [[nodiscard]] ComponentType* FindToEdit() const;
+    [[nodiscard]] ComponentType* FindComponentToEdit() const;
 
     /**
      * Sets the field Field of the entity's component to Value when it differs, so the world's
@@ -57,15 +57,15 @@ public: // Functions
 
     /** The component of the entity, to change, added with its defaults when it has none; the world's change lists hear that it changed */
     template <typename ComponentType>
-    ComponentType& FindOrAdd() const;
+    ComponentType& FindOrAddComponent() const;
 
     /** True when the entity has the component */
     template <typename ComponentType>
-    [[nodiscard]] bool Has() const;
+    [[nodiscard]] bool HasComponent() const;
 
     /** Removes the component, when the entity has one */
     template <typename ComponentType>
-    void Remove() const;
+    void RemoveComponent() const;
 
     /** Makes Parent the parent of this entity, keeping its local transform. Returns false, and changes nothing, when that would make a loop. An invalid Parent detaches the entity */
     bool SetParent(MEntity Parent) const;

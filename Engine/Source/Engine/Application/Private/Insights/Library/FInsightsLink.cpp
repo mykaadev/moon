@@ -20,7 +20,7 @@ void FInsightsLink::Start(FInsightsData& Data, const MApplication& Application)
 
 void FInsightsLink::Stop(FInsightsData& Data, MApplication& Application)
 {
-    Application.Get<MJobSystem>().Wait(Data.PublishJob);
+    Application.GetSubsystem<MJobSystem>().Wait(Data.PublishJob);
     if (Data.bPublishing)
     {
         if (const TResult<FString> Folder = GetLiveDirectory(); Folder.IsOk())
@@ -151,7 +151,7 @@ void FInsightsLink::Publish(FInsightsData& Data, MApplication& Application, FStr
         const int32 First = FMath::Max(0, Frames.Num() - PublishedFrames);
         Recording = MakeShared<MTraceRecording>(MTraceRecording::FromFrames(TArrayView<const FTraceFrame>(Frames.GetData() + First, Frames.Num() - First)));
     });
-    Data.PublishJob = Application.Get<MJobSystem>().Start(1, 1, [Recording, LivePath](int32, int32, int32)
+    Data.PublishJob = Application.GetSubsystem<MJobSystem>().Start(1, 1, [Recording, LivePath](int32, int32, int32)
     {
         const FString Temporary = FString::Format("{}.tmp", LivePath);
         if (Recording->Save(Temporary).IsOk())

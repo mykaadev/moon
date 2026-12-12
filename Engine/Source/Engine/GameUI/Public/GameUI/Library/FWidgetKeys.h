@@ -11,5 +11,5 @@ public: // Functions
     FWidgetKeys() = delete;
 
     /** Adds a Keys.<Action> text to Bindings for each action of Input, in upper case when bUpperCase */
-    static void Add(FWidgetBindings& Bindings, const class MInput& Input, bool bUpperCase = false);
+    static void AddKeyBindings(FWidgetBindings& Bindings, const class MInput& Input, bool bUpperCase = false);
 };

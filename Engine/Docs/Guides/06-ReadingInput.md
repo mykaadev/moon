@@ -44,10 +44,10 @@ Bindings = [
 3. Add this code at the end of `OnStart`:
 
 ```cpp
-const TResult<FAssetEntry> Actions = Application.Get<MAssetRegistry>().Resolve("Input/CoinPilot", FInputAssetTypes::InputActions);
+const TResult<FAssetEntry> Actions = Application.GetSubsystem<MAssetRegistry>().Resolve("Input/CoinPilot", FInputAssetTypes::InputActions);
 if (Actions.IsOk() && Application.AddInputActions(Actions->Id).IsOk())
 {
-    Application.Get<MInput>().ActivateContext("Game");
+    Application.GetSubsystem<MInput>().ActivateContext("Game");
 }
 ```
 
@@ -69,7 +69,7 @@ class MShip final : public MBehavior
 public: // Functions
     void OnStart() override
     {
-        Input = GetWorld().Find<MInput>();
+        Input = GetWorld().FindSubsystem<MInput>();
         if (Input != nullptr)
         {
             MoveAction = Input->FindAction("Move");
@@ -78,9 +78,9 @@ public: // Functions
 
     void OnFixedUpdate(float /*FixedDeltaTime*/) override
     {
-        if (Input != nullptr && GetEntity().Has<FBody2DComponent>())
+        if (Input != nullptr && GetEntity().HasComponent<FBody2DComponent>())
         {
-            GetEntity().Edit<FBody2DComponent>().Velocity = Input->GetAxis2D(MoveAction) * Speed;
+            GetEntity().EditComponent<FBody2DComponent>().Velocity = Input->GetAxis2D(MoveAction) * Speed;
         }
     }
 

@@ -6,22 +6,22 @@
 
 FVector2 FMiningRules::GetPosition(MEntity Entity)
 {
-    return FScenePlane::Of(*Entity.GetWorld()).ToPlane(Entity.Get<FTransformComponent>().Local.Location);
+    return FScenePlane::Of(*Entity.GetWorld()).ToPlane(Entity.GetComponent<FTransformComponent>().Local.Location);
 }
 
 FVector2 FMiningRules::GetPreviousPosition(MEntity Entity)
 {
-    return FScenePlane::Of(*Entity.GetWorld()).ToPlane(Entity.Get<FTransformComponent>().PreviousWorld.Location);
+    return FScenePlane::Of(*Entity.GetWorld()).ToPlane(Entity.GetComponent<FTransformComponent>().PreviousWorld.Location);
 }
 
 float FMiningRules::GetAngle(MEntity Entity)
 {
-    return FScenePlane::Of(*Entity.GetWorld()).ToPlaneAngle(Entity.Get<FTransformComponent>().Local.Rotation);
+    return FScenePlane::Of(*Entity.GetWorld()).ToPlaneAngle(Entity.GetComponent<FTransformComponent>().Local.Rotation);
 }
 
 void FMiningRules::SetPosition(MEntity Entity, FVector2 Position)
 {
-    FTransformComponent& Transform = Entity.Edit<FTransformComponent>();
+    FTransformComponent& Transform = Entity.EditComponent<FTransformComponent>();
     const FScenePlane Plane = FScenePlane::Of(*Entity.GetWorld());
     Transform.Local.Location = Plane.FromPlane(Position, Plane.GetDepth(Transform.Local.Location));
 }

@@ -118,7 +118,7 @@ void FDetailsSteps::AddOrRemove(MEditor& Editor, MEntity Entity, FStringView Nam
         return;
     }
     (void)Editor.RunCommand(bAdd ? "component.add" : "component.remove",
-        MCommandArguments().Set("entity", FWorldCommands::GetReference(Entity)).Set("component", Name));
+        MCommandArguments().SetArgument("entity", FWorldCommands::GetReference(Entity)).SetArgument("component", Name));
 }
 
 FDetailsComponentsView FDetailsSteps::BuildComponents(FDetailsData& Data, MEditor& Editor, MEntity Entity, bool bRemovable, bool bFiltered)
@@ -129,8 +129,8 @@ FDetailsComponentsView FDetailsSteps::BuildComponents(FDetailsData& Data, MEdito
     const FStringView Search = bFiltered ? Data.Search.View() : FStringView();
 
     // An instance's values compare with its prefab's; its root's place is its own
-    const FPrefabLinkComponent* const Link = Entity.Find<FPrefabLinkComponent>();
-    const MEntity PrefabSource = Link != nullptr ? Application.Get<MPrefabLibrary>().FindPath(Link->Prefab, Link->Path) : MEntity();
+    const FPrefabLinkComponent* const Link = Entity.FindComponent<FPrefabLinkComponent>();
+    const MEntity PrefabSource = Link != nullptr ? Application.GetSubsystem<MPrefabLibrary>().FindPath(Link->Prefab, Link->Path) : MEntity();
     const bool bInstanceRoot = PrefabSource.IsValid() && Link->Path.IsEmpty();
 
     // One block for each component, then each behavior in the order they run
@@ -149,7 +149,7 @@ FDetailsComponentsView FDetailsSteps::BuildComponents(FDetailsData& Data, MEdito
             .bRemovable = bRemovable,
             .Struct = Type.Struct,
             .Component = Part.Object};
-        Block.Context = {.Assets = &Application.Get<MAssetRegistry>(),
+        Block.Context = {.Assets = &Application.GetSubsystem<MAssetRegistry>(),
             .World = &Editor.GetShownWorld(),
             .Types = &Types,
             .Search = bNameMatches ? FStringView() : Search};
@@ -159,11 +159,11 @@ FDetailsComponentsView FDetailsSteps::BuildComponents(FDetailsData& Data, MEdito
         };
         Block.Context.GetMeshParts = [&Application](const FAssetId& Mesh)
         {
-            return GetMeshParts(Application.Get<MAssetLoader>(), Mesh);
+            return GetMeshParts(Application.GetSubsystem<MAssetLoader>(), Mesh);
         };
         Block.Context.OnBrowseAsset = [&Editor](const FAssetId& Asset)
         {
-            (void)Editor.RunCommand("content.browse", MCommandArguments().Set("asset", Asset.ToString()));
+            (void)Editor.RunCommand("content.browse", MCommandArguments().SetArgument("asset", Asset.ToString()));
         };
         const TOptional<FComponentPart> BasePart = PrefabSource.IsValid() && !bRootPlace
             ? Types.FindPart(PrefabSource, Part.Key)
@@ -282,7 +282,7 @@ FMenuItem FDetailsSteps::GetResetItem(MEditor& Editor, const FPropertyTarget& Ta
         return FMenus::Unavailable("Reset to Default", "It already has that value.");
     }
     FMenuItem Item =
-        FMenus::Command(Editor, "property.reset", MCommandArguments().Set("entity", Reference).Set("path", Path), "Reset to Default");
+        FMenus::Command(Editor, "property.reset", MCommandArguments().SetArgument("entity", Reference).SetArgument("path", Path), "Reset to Default");
     Item.Tooltip = DefaultText.IsEmpty() ? FString() : FString::Format("Reset to Default: {}", FEditorText::Shorten(DefaultText));
     return Item;
 }
@@ -298,20 +298,20 @@ void FDetailsSteps::AddValueItems(TArray<FMenuItem>& Items, MEditor& Editor, con
         return;
     }
     Items.Add(FMenus::Command(Editor, "property.set",
-        MCommandArguments().Set("entity", Reference).Set("path", Path).Set("value", Clipboard), "Paste"));
+        MCommandArguments().SetArgument("entity", Reference).SetArgument("path", Path).SetArgument("value", Clipboard), "Paste"));
 }
 
 TOptional<FMenuItem> FDetailsSteps::GetPrefabItem(
     const FDetailsData& Data, MEditor& Editor, const FPropertyTarget& Target, const FString& Reference)
 {
     // Only on an instance whose prefab has the property; an instance root's place is its own
-    const FPrefabLinkComponent* const Link = Data.ContextEntity.Find<FPrefabLinkComponent>();
+    const FPrefabLinkComponent* const Link = Data.ContextEntity.FindComponent<FPrefabLinkComponent>();
     if (Link != nullptr && Link->Path.IsEmpty() && Data.ContextPath.StartsWith("Transform."))
     {
         return {};
     }
-    const MEntity Source = Link != nullptr ? Editor.GetApplication().Get<MPrefabLibrary>().FindPath(Link->Prefab, Link->Path) : MEntity();
-    const FAssetEntry* const Prefab = Link != nullptr ? Editor.GetApplication().Get<MAssetRegistry>().Find(Link->Prefab) : nullptr;
+    const MEntity Source = Link != nullptr ? Editor.GetApplication().GetSubsystem<MPrefabLibrary>().FindPath(Link->Prefab, Link->Path) : MEntity();
+    const FAssetEntry* const Prefab = Link != nullptr ? Editor.GetApplication().GetSubsystem<MAssetRegistry>().FindAsset(Link->Prefab) : nullptr;
     if (!Source.IsValid() || Prefab == nullptr)
     {
         return {};
@@ -328,7 +328,7 @@ TOptional<FMenuItem> FDetailsSteps::GetPrefabItem(
         return FMenus::Unavailable(Label, "It already has that value.");
     }
     FMenuItem Item = FMenus::Command(
-        Editor, "prefab.revert", MCommandArguments().Set("entity", Reference).Set("path", Data.ContextPath), Label);
+        Editor, "prefab.revert", MCommandArguments().SetArgument("entity", Reference).SetArgument("path", Data.ContextPath), Label);
     if (Target.Property->Type != EPropertyType::Struct)
     {
         Item.Tooltip = FString::Format("{}: {}", Label,

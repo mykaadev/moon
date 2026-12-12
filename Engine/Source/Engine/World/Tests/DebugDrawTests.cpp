@@ -165,14 +165,14 @@ TEST_CASE("Line builders make a box of twelve different edges, a triangle of thr
 TEST_CASE("The session's debug drawing keeps shapes outside Shipping, and stays empty in Shipping")
 {
     MRegistries Registries;
-    Registries.Add<MDebugCategories>().Register({.Name = "ai.paths", .Label = "AI Paths", .Group = "Gameplay"});
-    Registries.Get<MDebugCategories>().Register({.Name = "lit", .Label = "Lit", .Group = "View Mode", .bMode = true});
+    Registries.AddRegistry<MDebugCategories>().Register({.Name = "ai.paths", .Label = "AI Paths", .Group = "Gameplay"});
+    Registries.GetRegistry<MDebugCategories>().Register({.Name = "lit", .Label = "Lit", .Group = "View Mode", .bMode = true});
     MComponentRegistry Types;
     MDebugDraw::RegisterSubsystem(Types);
     MSession Session;
-    Session.Seed(Registries.Get<MDebugCategories>());
+    Session.Seed(Registries.GetRegistry<MDebugCategories>());
     Session.Start(Types);
-    MDebugDraw& Debug = Session.Get<MDebugDraw>();
+    MDebugDraw& Debug = Session.GetSubsystem<MDebugDraw>();
     Debug.SetShown("ai.paths", true);
     Debug.Line("ai.paths", FVector::Zero(), FVector(1.0f, 0.0f, 0.0f));
 #if ENGINE_BUILD_SHIPPING

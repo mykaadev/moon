@@ -72,7 +72,7 @@ void FEngineCommands::RunStartCommands(MConsole& Console, const FApplicationDesc
 #if !ENGINE_BUILD_SHIPPING
 void FEngineCommands::Show(MApplication& Application, MConsole& Console, TArrayView<const FString> Arguments)
 {
-    MDebugDraw* const Debug = Application.GetSession().Find<MDebugDraw>();
+    MDebugDraw* const Debug = Application.GetSession().FindSubsystem<MDebugDraw>();
     if (Debug == nullptr)
     {
         return;
@@ -110,7 +110,7 @@ void FEngineCommands::Show(MApplication& Application, MConsole& Console, TArrayV
     {
         Debug->SetShown(Name, !Debug->IsShown(Name));
     }
-    (void)Application.Get<MSettings>().SetValue(FWorldDebugSettings::ShowName, Debug->GetShownList(), ESettingLayer::Console);
+    (void)Application.GetSubsystem<MSettings>().SetValue(FWorldDebugSettings::ShowName, Debug->GetShownList(), ESettingLayer::Console);
     Console.Print(FString::Format("debug.Show = {}", Debug->GetShownList().IsEmpty() ? FString("(none)") : Debug->GetShownList()), EConsoleTone::Success);
 }
 
@@ -127,8 +127,8 @@ void FEngineCommands::Camera(MApplication& Application, MConsole& Console, TArra
         return;
     }
     const FString Name = FString::Join(Arguments, " ");
-    const MEntity Chosen = World.Find(Name);
-    if (!Chosen.IsValid() || !Chosen.Has<FCameraComponent>())
+    const MEntity Chosen = World.FindEntity(Name);
+    if (!Chosen.IsValid() || !Chosen.HasComponent<FCameraComponent>())
     {
         Console.Print(FString::Format("No camera is named '{}'. 'camera' lists them.", Name), EConsoleTone::Error);
         return;
@@ -145,7 +145,7 @@ void FEngineCommands::Exposure(MApplication& Application, MConsole& Console, TAr
         Console.Print("exposure needs a world with a camera.", EConsoleTone::Error);
         return;
     }
-    FCameraComponent& Lens = Camera.Edit<FCameraComponent>();
+    FCameraComponent& Lens = Camera.EditComponent<FCameraComponent>();
     if (Arguments.Num() == 1 && Arguments[0] == "auto")
     {
         Lens.Exposure.bAutomatic = true;
@@ -172,6 +172,6 @@ void FEngineCommands::Exposure(MApplication& Application, MConsole& Console, TAr
 void FEngineCommands::Slomo(MApplication& Application, MConsole& Console, TArrayView<const FString> Arguments)
 {
     const FString Scale = Arguments.IsEmpty() ? FString("1") : Arguments[0];
-    const TResult<void> Set = Application.Get<MSettings>().SetValue(FTimeSettings::TimeScaleName, Scale, ESettingLayer::Console);
+    const TResult<void> Set = Application.GetSubsystem<MSettings>().SetValue(FTimeSettings::TimeScaleName, Scale, ESettingLayer::Console);
     Console.PrintResult(Set, FString::Format("p.TimeScale = {}", Application.GetTimeScale()));
 }

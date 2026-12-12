@@ -99,12 +99,12 @@ MRenderer::~MRenderer()
 
 bool MRenderer::IsVSync() const
 {
-    return Settings->Get<FRenderSettings>().bVSync;
+    return Settings->GetSettings<FRenderSettings>().bVSync;
 }
 
 void MRenderer::ApplySettings()
 {
-    const FRenderSettings& Values = Settings->Get<FRenderSettings>();
+    const FRenderSettings& Values = Settings->GetSettings<FRenderSettings>();
     bShadowCache = Values.bShadowCache;
     bOcclusionCulling = Values.bOcclusionCulling;
     LodError = FMath::Max(Values.LodError, 0.0f);

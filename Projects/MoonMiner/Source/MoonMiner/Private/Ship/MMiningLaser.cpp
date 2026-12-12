@@ -14,9 +14,9 @@ MMiningLaser::MMiningLaser()
 
 void MMiningLaser::OnSetup()
 {
-    Run = GetWorld().Find<MMiningRun>();
+    Run = GetWorld().FindSubsystem<MMiningRun>();
     Controller = FindBehavior<MShipController>();
-    Sounds = GetWorld().Find<MSoundPlayer>();
+    Sounds = GetWorld().FindSubsystem<MSoundPlayer>();
 }
 
 void MMiningLaser::OnDisable()
@@ -61,7 +61,7 @@ void MMiningLaser::OnFixedUpdate(float FixedDeltaTime)
         Run->AddCarriedOre(1);
         if (Sounds != nullptr)
         {
-            const FVector RockLocation = InRange.Get<FTransformComponent>().World.Location;
+            const FVector RockLocation = InRange.GetComponent<FTransformComponent>().World.Location;
             Sounds->Play(OreSound, FScenePlane::Of(GetWorld()).ToPlane(RockLocation));
         }
     }

@@ -7,5 +7,5 @@
 void FInputDeveloper::Register(MRegistries& Registries)
 {
     // After the world, so the monitor sees the actions of the whole frame
-    Registries.Get<MComponentRegistry>().RegisterSubsystem<MInputMonitorTool>({.Scope = ESubsystemScope::Session, .Phase = EFramePhase::AfterWorld});
+    Registries.GetRegistry<MComponentRegistry>().RegisterSubsystem<MInputMonitorTool>({.Scope = ESubsystemScope::Session, .Phase = EFramePhase::AfterWorld});
 }

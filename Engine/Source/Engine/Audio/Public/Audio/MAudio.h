@@ -11,8 +11,8 @@
 // the same. A subsystem of the session, which opens the device as it starts and keeps the sounds
 // going after each frame's world
 //
-//     MAudio& Audio = Application.Get<MAudio>();
-//     const TResult<TSharedPtr<MSound>> HitSound = Audio.LoadSound(Application.Get<MAssetRegistry>(), HitId);
+//     MAudio& Audio = Application.GetSubsystem<MAudio>();
+//     const TResult<TSharedPtr<MSound>> HitSound = Audio.LoadSound(Application.GetSubsystem<MAssetRegistry>(), HitId);
 //     Audio.Play(HitSound.GetValue(), {.Volume = 0.8f});
 //     const FSoundHandle Engine = Audio.Play(EngineSound, {.Volume = 0.5f, .bLoop = true});
 //     Audio.Stop(Engine);

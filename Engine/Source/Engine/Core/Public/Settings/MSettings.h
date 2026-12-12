@@ -39,7 +39,7 @@ class FTomlNode;
 //
 //     struct FAudioSettings final { MPROPERTY(Setting, Tooltip("How loud every sound plays")) float Volume = 1.0f; };
 //     Settings.Register<FAudioSettings>({.Prefix = "audio", .Section = "Audio"});
-//     const float Volume = Settings.Get<FAudioSettings>().Volume;
+//     const float Volume = Settings.GetComponent<FAudioSettings>().Volume;
 //
 // Values for settings that no code has registered yet are kept, so a setting that registers
 // later still gets them. A program keeps its settings with its registries, so modules register
@@ -80,7 +80,7 @@ public: // Functions
     /** The values of the registered settings struct StructType; a check failure when it is not registered */
     template <typename StructType>
         requires(!CSettingValue<StructType>)
-    [[nodiscard]] const StructType& Get() const
+    [[nodiscard]] const StructType& GetSettings() const
     {
         return *static_cast<const StructType*>(GetStructValues(FReflection::GetStruct<StructType>()));
     }

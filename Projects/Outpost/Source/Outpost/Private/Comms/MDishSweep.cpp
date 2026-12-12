@@ -8,8 +8,8 @@ void MDishSweep::OnStart()
 {
     Mount = GetEntity().FindPartChild("PART_Mount");
     Dish = Mount.IsValid() ? Mount.FindPartChild("PART_Dish") : MEntity();
-    MountRest = Mount.IsValid() ? Mount.Get<FTransformComponent>().Local.Rotation : FQuat::Identity();
-    DishRest = Dish.IsValid() ? Dish.Get<FTransformComponent>().Local.Rotation : FQuat::Identity();
+    MountRest = Mount.IsValid() ? Mount.GetComponent<FTransformComponent>().Local.Rotation : FQuat::Identity();
+    DishRest = Dish.IsValid() ? Dish.GetComponent<FTransformComponent>().Local.Rotation : FQuat::Identity();
     PanPhase = 0.0f;
     TiltPhase = 0.0f;
 }
@@ -25,11 +25,11 @@ void MDishSweep::OnUpdate(float DeltaTime)
     if (Mount.IsValid())
     {
         const float Pan = FMath::DegreesToRadians(PanRange) * FMath::Sin(2.0f * FMath::Pi * PanPhase);
-        Mount.Edit<FTransformComponent>().Local.Rotation = MountRest * FQuat::FromAxisAngle(FVector::Up(), Pan);
+        Mount.EditComponent<FTransformComponent>().Local.Rotation = MountRest * FQuat::FromAxisAngle(FVector::Up(), Pan);
     }
     if (Dish.IsValid())
     {
         const float Tilt = FMath::DegreesToRadians(TiltRange) * FMath::Sin(2.0f * FMath::Pi * TiltPhase);
-        Dish.Edit<FTransformComponent>().Local.Rotation = DishRest * FQuat::FromAxisAngle(FVector::Right(), Tilt);
+        Dish.EditComponent<FTransformComponent>().Local.Rotation = DishRest * FQuat::FromAxisAngle(FVector::Right(), Tilt);
     }
 }

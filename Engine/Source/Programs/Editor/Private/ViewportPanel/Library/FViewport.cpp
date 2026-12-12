@@ -35,7 +35,7 @@ static constexpr FStringView ViewportSettings[] = {
 void FViewport::Start(MEditorTool& Tool, FViewportData& Data, MEditor& Editor)
 {
     // The shown things, the layout, the bookmarks and the fly speed last between runs
-    MSettings& Settings = Editor.GetApplication().Get<MSettings>();
+    MSettings& Settings = Editor.GetApplication().GetSubsystem<MSettings>();
     FViewportMenus::LoadShown(Data, Editor);
     Data.bKeepBookmarks = !Settings.GetFile(ESettingLayer::User).IsEmpty();
     if (Data.bKeepBookmarks)
@@ -78,7 +78,7 @@ void FViewport::Stop(MEditor& Editor)
 {
     for (const FStringView Name : ViewportSettings)
     {
-        Editor.GetApplication().Get<MSettings>().Unregister(Name);
+        Editor.GetApplication().GetSubsystem<MSettings>().Unregister(Name);
     }
 }
 
@@ -237,7 +237,7 @@ FSceneStripView FViewport::GetSceneStrip(const FViewportData& Data, MEditor& Edi
             .bActive = Index == Editor.GetActiveDocument(),
             .bUnsaved = File.GetUnsavedCount() > 0,
             .bCanClose = bPrefab && !Editor.IsPlaying(),
-            .Tooltip = bPrefab ? (Asset != nullptr ? Editor.GetApplication().Get<MAssetRegistry>().Describe(*Asset) : File.GetName())
+            .Tooltip = bPrefab ? (Asset != nullptr ? Editor.GetApplication().GetSubsystem<MAssetRegistry>().Describe(*Asset) : File.GetName())
                                : FString(Editor.IsPlaying() ? FStringView("The scene being played")
                                                             : FStringView("The open scene; + opens another one")),
         });
@@ -442,7 +442,7 @@ void FViewport::UpdateDropPreview(FViewportData& Data, MEditor& Editor, FStringV
 
     // Rested as the drop rests it, again each frame so a mesh that loads during the drag lifts
     FTransformComponent* const Transform =
-        Data.DropPreviewRoot.IsValid() ? Data.DropPreviewRoot.FindToEdit<FTransformComponent>() : nullptr;
+        Data.DropPreviewRoot.IsValid() ? Data.DropPreviewRoot.FindComponentToEdit<FTransformComponent>() : nullptr;
     const FVector Resting = FAssetPlacement::GetRestingPoint(Editor, *Entry, Data.PreviewPoint);
     if (Transform != nullptr && Transform->Local.Location != Resting)
     {
@@ -530,7 +530,7 @@ MEntity FViewport::PickInPlay(const FViewportData& Data, MEditor& Editor, FVecto
         const float Scale = View.bOrthographic ? View.PixelsPerCentimeter : Size.Y * View.FocalPerHeight / OnScreen.Depth;
         const float Distance = (Point - OnScreen.Screen).Length();
         float Radius = 9.0f;
-        if (const FSpriteComponent* const Sprite = Entity.Find<FSpriteComponent>())
+        if (const FSpriteComponent* const Sprite = Entity.FindComponent<FSpriteComponent>())
         {
             Radius = FMath::Max(Radius, FMath::Max(Sprite->Size.X, Sprite->Size.Y) * 0.5f * Scale);
         }

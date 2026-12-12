@@ -13,9 +13,9 @@ class MInputModule final : public MModule
 public: // Functions
     void Register(MRegistries& Registries) override
     {
-        FInputAssetTypes::Register(Registries.Get<MAssetTypes>());
-        MInput::RegisterSubsystem(Registries.Get<MComponentRegistry>());
-        Registries.Get<MComponentRegistry>().Register<MFreeCamera>();
+        FInputAssetTypes::Register(Registries.GetRegistry<MAssetTypes>());
+        MInput::RegisterSubsystem(Registries.GetRegistry<MComponentRegistry>());
+        Registries.GetRegistry<MComponentRegistry>().Register<MFreeCamera>();
         FInputDeveloper::Register(Registries);
     }
 };

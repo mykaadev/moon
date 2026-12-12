@@ -40,8 +40,8 @@ MPhysics3D::MPhysics3D()
 
 void MPhysics3D::Initialize(MSession& Session)
 {
-    Jobs = Session.Find<MJobSystem>();
-    Collisions = MakeUnique<MCollisions>(Jobs, Session.Find<MAssetLoader>());
+    Jobs = Session.FindSubsystem<MJobSystem>();
+    Collisions = MakeUnique<MCollisions>(Jobs, Session.FindSubsystem<MAssetLoader>());
     MakePhysicsWorld();
 }
 
@@ -152,14 +152,14 @@ void MPhysics3D::TakeFromEntities(MWorld& World, float StepTime)
 
 bool MPhysics3D::WantsBody(MEntity Entity)
 {
-    if (!Entity.IsValid() || !Entity.Has<FTransformComponent>()
-        || (!Entity.Has<FBody3DComponent>() && !Entity.Has<FCollider3DComponent>()))
+    if (!Entity.IsValid() || !Entity.HasComponent<FTransformComponent>()
+        || (!Entity.HasComponent<FBody3DComponent>() && !Entity.HasComponent<FCollider3DComponent>()))
     {
         return false;
     }
-    const FCollider3DComponent* const Collider = Entity.Find<FCollider3DComponent>();
+    const FCollider3DComponent* const Collider = Entity.FindComponent<FCollider3DComponent>();
     const bool bGround = Collider != nullptr && Collider->Shape == ECollider3DShape::HeightField;
-    return Entity.GetWorld()->GetType() != EWorldType::Edit || !Entity.Has<FGeneratedComponent>() || bGround;
+    return Entity.GetWorld()->GetType() != EWorldType::Edit || !Entity.HasComponent<FGeneratedComponent>() || bGround;
 }
 
 void MPhysics3D::TakeEntity(MEntity Entity, float StepTime)
@@ -180,19 +180,19 @@ void MPhysics3D::TakeEntity(MEntity Entity, float StepTime)
     FBody& Body = MakeOrChangeBody(Entity, Index);
 
     // A wheel or a joint, or one that went away, follows its entity once every body is taken
-    if (Entity.Has<FWheel3DComponent>() || Entity.Has<FJoint3DComponent>() || Body.WheelJointId != 0
+    if (Entity.HasComponent<FWheel3DComponent>() || Entity.HasComponent<FJoint3DComponent>() || Body.WheelJointId != 0
         || Body.JointId != 0)
     {
         JointsToTake.Add(Entity);
     }
     TakeEnabled(Body);
-    TakeTransform(Body, Entity.Get<FTransformComponent>(), StepTime);
+    TakeTransform(Body, Entity.GetComponent<FTransformComponent>(), StepTime);
 }
 
 MPhysics3D::FBody& MPhysics3D::MakeOrChangeBody(MEntity Entity, const int32* Index)
 {
     // A new entity gets a body; a known one changes its body in place, so it keeps sleeping, touching and its id
-    const FTransform& Placed = Entity.Get<FTransformComponent>().World;
+    const FTransform& Placed = Entity.GetComponent<FTransformComponent>().World;
     if (Index == nullptr)
     {
         BodyIndices.Add(Entity.GetNumber(), Bodies.Num());
@@ -205,13 +205,13 @@ MPhysics3D::FBody& MPhysics3D::MakeOrChangeBody(MEntity Entity, const int32* Ind
 
     // Box3D sets fast turning, which wheels need, only when it makes a body; a height field's body sits at a corner of the field
     FBody& Body = Bodies[*Index];
-    const FCollider3DComponent* const Collider = Entity.Find<FCollider3DComponent>();
+    const FCollider3DComponent* const Collider = Entity.FindComponent<FCollider3DComponent>();
     const bool bHeightField = (Collider != nullptr && Collider->Shape == ECollider3DShape::HeightField)
         || (Body.Collider.IsSet() && Body.Collider->Shape == ECollider3DShape::HeightField);
     const TOptional<FCollider3DComponent> NewCollider = Collider != nullptr
         ? TOptional<FCollider3DComponent>(GetScaledCollider(*Collider, Placed.Scale))
         : TOptional<FCollider3DComponent>();
-    if (Body.bWheel != Entity.Has<FWheel3DComponent>()
+    if (Body.bWheel != Entity.HasComponent<FWheel3DComponent>()
         || (bHeightField && !HasSameGeometry(Body.Collider, NewCollider)))
     {
         DestroyBody(Body);
@@ -219,11 +219,11 @@ MPhysics3D::FBody& MPhysics3D::MakeOrChangeBody(MEntity Entity, const int32* Ind
     }
     else
     {
-        ChangeBody(Body, Entity.Find<FBody3DComponent>(), NewCollider, Placed.Scale);
+        ChangeBody(Body, Entity.FindComponent<FBody3DComponent>(), NewCollider, Placed.Scale);
     }
 
     // A body that starts or stops listening reports touches from new shapes, so it hears those it is in already
-    if (Entity.Has<FBody3DEvents>() != Body.bListens)
+    if (Entity.HasComponent<FBody3DEvents>() != Body.bListens)
     {
         Body.bListens = !Body.bListens;
         RemakeShapes(Body);
@@ -409,10 +409,10 @@ void MPhysics3D::WriteBody(FBody& Body)
     Body.Entity.SetIfChanged(&FTransformComponent::Local, Local);
     const FVector Velocity = FBox3D::FromMeters(b3Body_GetLinearVelocity(Id));
     const FVector AngularVelocity = FBox3D::FromRadians(b3Body_GetAngularVelocity(Id));
-    if (const FBody3DComponent& Settings = Body.Entity.Get<FBody3DComponent>();
+    if (const FBody3DComponent& Settings = Body.Entity.GetComponent<FBody3DComponent>();
         Settings.Velocity != Velocity || Settings.AngularVelocity != AngularVelocity)
     {
-        FBody3DComponent& Changed = Body.Entity.Edit<FBody3DComponent>();
+        FBody3DComponent& Changed = Body.Entity.EditComponent<FBody3DComponent>();
         Changed.Velocity = Velocity;
         Changed.AngularVelocity = AngularVelocity;
     }
@@ -425,8 +425,8 @@ FTransform MPhysics3D::ComputeNewWorld(MEntity Entity, FTransform* OutLocal) con
 {
     // A body that the step moved is where the step left it; anything else keeps its place on its parent
     const MEntity Parent = Entity.GetParent();
-    const bool bParent = Parent.IsValid() && Parent.Has<FTransformComponent>();
-    const FTransformComponent& Transform = Entity.Get<FTransformComponent>();
+    const bool bParent = Parent.IsValid() && Parent.HasComponent<FTransformComponent>();
+    const FTransformComponent& Transform = Entity.GetComponent<FTransformComponent>();
     const FTransform ParentWorld = bParent ? ComputeNewWorld(Parent, nullptr) : FTransform();
     const FBody* const Body = FindBody(Entity);
     if (Body == nullptr || !Body->bMoved)
@@ -522,7 +522,7 @@ void MPhysics3D::OnOriginShifted(MWorld&, const FVector& Offset)
 
 void MPhysics3D::DrawDebug(MWorld& World)
 {
-    MDebugDraw* const Debug = World.Find<MDebugDraw>();
+    MDebugDraw* const Debug = World.FindSubsystem<MDebugDraw>();
     if (Debug == nullptr)
     {
         return;
