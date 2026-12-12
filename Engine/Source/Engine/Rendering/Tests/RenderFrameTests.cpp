@@ -81,6 +81,10 @@ TEST_CASE("A flat 2D frame draws a 3D scene for a gameplay 3D line or point, wit
 
     Debug.Point3D("ai.paths", {0.0f, 0.0f, 100.0f}, 0.0f, 9.0f, true);
     const FRenderFrame WithPoint = FRenderFrames::Build(*World, 1.0f, &Debug, nullptr);
+#if ENGINE_BUILD_SHIPPING
+    CHECK_FALSE(WithPoint.bScene);
+    CHECK(WithPoint.DebugShapes.IsEmpty());
+#else
     CHECK(WithPoint.bScene);
     REQUIRE(WithPoint.DebugShapes.Num() == 1);
     CHECK(WithPoint.DebugShapes[0].Kind == EDebugShape::Point3D);
@@ -95,6 +99,7 @@ TEST_CASE("A flat 2D frame draws a 3D scene for a gameplay 3D line or point, wit
     REQUIRE(WithLine.DebugShapes.Num() == 1);
     CHECK(WithLine.DebugShapes[0].Kind == EDebugShape::Line3D);
     CHECK_FALSE(WithLine.DebugShapes[0].bOnTop);
+#endif
 }
 
 TEST_CASE("A frame lists the subsystems' debug shapes before gameplay's, and flat shapes leave the 3D scene off")
