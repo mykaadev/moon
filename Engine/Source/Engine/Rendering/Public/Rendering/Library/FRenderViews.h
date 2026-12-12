@@ -3,9 +3,9 @@
 #include "CoreMinimal.h"
 #include "Rendering/RenderingTypes.h"
 
-// The renderer's views, as debug categories that the console's show and the editor's view menu
-// switch: the modes, each a whole way of drawing the scene, and the overlays drawn over it. A view
-// owner reads the mode that is on and hands it to its scene view:
+// The renderer's views, which the console's show and the editor's view menu switch: the modes,
+// each a whole way of drawing the scene, and the overlays drawn over it as debug categories. A
+// view owner reads the mode that is on and hands it to its scene view:
 //
 //     show exposure      each pixel colored by its stops from middle gray
 //     show complexity    each pixel colored by the layers of surface it drew
@@ -18,15 +18,21 @@
 //     show textures      the textures in GPU memory, largest first, with format, size and memory
 //     show lit           back to the lit scene
 //
-//     Frame.Scene.ViewMode = FRenderViews::FindMode(Debug->GetMode());
+//     FRenderViews::SetMode(Renderer.GetViews().FindMode(Debug->GetMode()), Frame.Scene);
 //     FRenderViews::FreezeCulling(Debug, World, Size, Frame.Scene, Frozen);
 class FRenderViews final
 {
 public: // Functions
     FRenderViews() = delete;
 
-    /** Registers the renderer's modes and overlays in Categories, with the legends of the modes that draw a ramp of colors */
-    static void RegisterViews(class MDebugCategories& Categories);
+    /** Makes the view modes' registry in Registries, then registers the renderer's modes and overlays */
+    static void RegisterViews(class MRegistries& Registries);
+
+    /** Has View draw in Mode: its shader output and its colors */
+    static void SetMode(const struct FRenderViewDesc& Mode, FSceneView& View);
+
+    /** The legend Mode shows under its label: its ramp's colors and names, or the stops or layer counts it builds */
+    [[nodiscard]] static TArray<struct FDebugLegendEntry> GetLegend(const struct FRenderViewDesc& Mode);
 
     /**
      * While Debug shows frozen culling, View culls by what Frozen saw; the first frozen frame in World fills Frozen
@@ -51,14 +57,8 @@ public: // Functions
      */
     [[nodiscard]] static TStaticArray<FPlane, 6> GetCullPlanes(const FSceneView& View, const FMatrix44& ViewProjection);
 
-    /** The mode named Mode; an empty name, or one that is no renderer mode, gives the lit scene */
-    [[nodiscard]] static ESceneViewMode FindMode(FStringView Mode);
-
-    /**
-     * The colors that Mode's shaders draw with, in display space; in Complexity one color, what each layer of surface
-     * adds
-     */
-    [[nodiscard]] static TArrayView<const FColor> GetRamp(ESceneViewMode Mode);
+    /** The colors of the shadow cascades, from the nearest, as the cascade view and the cascade volumes draw them */
+    [[nodiscard]] static TArrayView<const FColor> GetCascadeColors();
 
     /**
      * True when a view in Mode holds the scene's light, which the brightness probe reads: the lit scene, the light
@@ -97,34 +97,6 @@ private:
      */
     static void DrawCircle(
         class MRenderer& Renderer, const FVector& Center, const FVector& A, const FVector& B, float Radius);
-
-    // A mode: its names, how the scene draws it, and the colors it draws with
-    struct FModeView final
-    {
-        /** The name that the console's show uses */
-        FStringView Name;
-
-        /** The name in menus and the legend's title */
-        FStringView Label;
-
-        /** How the scene draws it */
-        ESceneViewMode ViewMode = ESceneViewMode::Lit;
-
-        /** The colors its shaders draw with, in display space; none for a mode without a ramp */
-        TArrayView<const FColor> Colors = {};
-
-        /** The legend's name for each color; none when the mode builds its legend otherwise */
-        TArrayView<const FStringView> Labels = {};
-
-        /** Whether the legend ends with the color of pixels the ramp has no color for */
-        bool bNoValue = false;
-
-        /** Its place on the editor viewport's bar, from 1 at the left; 0 keeps it off the bar */
-        int32 BarOrder = 0;
-    };
-
-    /** The legend Mode shows under its label: its ramp's colors and names, or the stops or layer counts it builds */
-    [[nodiscard]] static TArray<struct FDebugLegendEntry> GetLegend(const FModeView& Mode);
 
     /** The false-color legend's label for Stop: its signed number, or "<" and ">" past the ramp's ends */
     [[nodiscard]] static FString GetStopLabel(int32 Stop);
@@ -165,8 +137,4 @@ public: // Variables
 
     /** The brightest whole stop the ramp tells apart; everything brighter has the ramp's last color */
     static constexpr int32 HighestStop = 5;
-
-private: // Variables
-    /** Every mode, in menu order */
-    static const FModeView Modes[];
 };

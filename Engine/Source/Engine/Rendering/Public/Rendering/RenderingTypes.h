@@ -24,7 +24,7 @@ struct FRenderVertex final
     FVector2 TextureCoordinate{};
 };
 
-// What a 3D view shows
+// What the shaders of a 3D view draw, numbered as the shaders number them
 enum class ESceneViewMode : uint8
 {
     /** The lit scene, exposed and tonemapped */
@@ -172,6 +172,9 @@ struct FSceneView final
 
     /** What the view shows */
     ESceneViewMode ViewMode = ESceneViewMode::Lit;
+
+    /** The colors the view mode's shaders draw with, in display space; none for a mode without a ramp */
+    TArrayView<const FColor> Ramp = {};
 
     /**
      * True to draw over the scene the part of the view each shadow cascade culls its casters by, with lines from its

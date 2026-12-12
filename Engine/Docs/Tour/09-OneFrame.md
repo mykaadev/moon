@@ -72,7 +72,7 @@ The engine finds the files that changed, runs the session subsystems that run be
 
 ## FGameDrawing::Draw
 
-<!-- stop {"id": "game-draw", "file": "Engine/Source/Engine/Application/Private/Application/Library/FGameDrawing.cpp", "from": "FRenderFrame FGameDrawing::Draw(", "to": null, "mark": ["FRenderFrames::Build", "DrawMeshes(World, Frame)", "DrawSprites", "Client.OnRender(Renderer)"], "checked": "cf474b82cced"} -->
+<!-- stop {"id": "game-draw", "file": "Engine/Source/Engine/Application/Private/Application/Library/FGameDrawing.cpp", "from": "FRenderFrame FGameDrawing::Draw(", "to": null, "mark": ["FRenderFrames::Build", "DrawMeshes(World, Frame)", "DrawSprites", "Client.OnRender(Renderer)"], "checked": "8cb770b1b94c"} -->
 
 This function draws a game: the 3D meshes first, then the sprites, then the drawing of the game itself. The editor viewport uses the same function.
 

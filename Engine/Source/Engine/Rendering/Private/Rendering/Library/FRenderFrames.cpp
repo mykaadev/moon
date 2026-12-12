@@ -14,7 +14,6 @@ FRenderFrame FRenderFrames::Build(MWorld& World, float Alpha, const MDebugDraw* 
     Frame.Alpha = Alpha;
     Frame.Plane = FScenePlane::Of(World);
     AddCamera(World, Alpha, Frame);
-    Frame.Scene.ViewMode = FRenderViews::FindMode(Debug != nullptr ? Debug->GetMode() : FStringView());
     const FFoundLights Found = AddLights(World, Frame.Scene);
     Frame.bSeveralSuns = Found.SunCount > 1;
     Frame.bSeveralSkies = Found.SkyCount > 1;

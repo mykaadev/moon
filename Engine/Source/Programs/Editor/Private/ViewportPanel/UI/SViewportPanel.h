@@ -134,7 +134,7 @@ private:
      * Starts the current pane's scene in the view Mode and draws its meshes, with the drop preview's, and its debug
      * drawing; Frozen is the pane's frozen culling
      */
-    void RenderScene(class MRenderer& Renderer, ESceneViewMode Mode, TOptional<FFrozenCulling>& Frozen);
+    void RenderScene(class MRenderer& Renderer, const struct FRenderViewDesc& Mode, TOptional<FFrozenCulling>& Frozen);
 
     /** Draws the sprite quads, textured, or as outlines when bWireframe */
     void DrawSpriteQuads(class MRenderer& Renderer, const TArray<FSpriteQuad>& Quads, bool bWireframe);

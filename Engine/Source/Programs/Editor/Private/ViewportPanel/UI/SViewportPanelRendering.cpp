@@ -7,6 +7,7 @@
 #include "Rendering/Library/FDebugShapes.h"
 #include "Rendering/Library/FRenderFrames.h"
 #include "Rendering/Library/FRenderViews.h"
+#include "Rendering/MRenderViews.h"
 #include "Rendering/MRenderer.h"
 #include "Rendering/MTexture.h"
 #include "Rendering/MWorldRenderer.h"
@@ -87,8 +88,8 @@ void SViewportPanel::RenderEditView(MRenderer& Renderer, TOptional<FFrozenCullin
 {
     // The edit world as the view sees it: a scene with its meshes, its debug drawing and the overlay, then the sprites over it
     Editor.GetShownWorld().RefreshTransforms();
-    const ESceneViewMode Mode = FRenderViews::FindMode(FViewportMenus::GetMode(Editor));
-    Renderer.Clear(FRenderViews::GetBackground(Mode, FViewportDrawing::GetBackground(Editor, SUI::GetStyle().Colors.Base)));
+    const FRenderViewDesc& Mode = Renderer.GetViews().FindMode(FViewportMenus::GetMode(Editor));
+    Renderer.Clear(FRenderViews::GetBackground(Mode.Output, FViewportDrawing::GetBackground(Editor, SUI::GetStyle().Colors.Base)));
     Renderer.SetCamera(FCameraView());
     RenderScene(Renderer, Mode, Frozen);
     DrawSceneOverlay(Renderer);
@@ -100,8 +101,8 @@ void SViewportPanel::RenderEditView(MRenderer& Renderer, TOptional<FFrozenCullin
     };
     TArray<FSpriteQuad> Quads = Data.bShowSprites ? FViewportDrawing::GatherSprites(Data, Editor, FindTexture) : TArray<FSpriteQuad>();
     Quads.Append(FViewportDrawing::GatherDropPreview(Data, Editor, FindTexture));
-    Renderer.SetViewMode(Mode);
-    DrawSpriteQuads(Renderer, Quads, Mode == ESceneViewMode::Wireframe);
+    Renderer.SetViewMode(Mode.Output);
+    DrawSpriteQuads(Renderer, Quads, Mode.Output == ESceneViewMode::Wireframe);
     Renderer.SetViewMode(ESceneViewMode::Lit);
 }
 
@@ -133,7 +134,7 @@ void SViewportPanel::DrawSpriteQuads(MRenderer& Renderer, const TArray<FSpriteQu
     }
 }
 
-void SViewportPanel::RenderScene(MRenderer& Renderer, ESceneViewMode Mode, TOptional<FFrozenCulling>& Frozen)
+void SViewportPanel::RenderScene(MRenderer& Renderer, const FRenderViewDesc& Mode, TOptional<FFrozenCulling>& Frozen)
 {
     // The shown world's meshes and the drop preview's, kept from frame to frame in one scene that every pane shows
     MWorld& World = Editor.GetShownWorld();

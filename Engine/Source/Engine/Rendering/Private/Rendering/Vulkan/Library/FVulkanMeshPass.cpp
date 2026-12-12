@@ -35,7 +35,7 @@ void FVulkanMeshPass::WriteConstants(FVulkanScenePass& Pass, const FVulkanShadow
     Constants.AmbientSky = View.SkyLight;
     Constants.AmbientGround = View.GroundAlbedo * (View.SunLight * SunOnGround + View.SkyLight);
     FVulkanShadows::WriteCascades(Shadows, Constants);
-    const TArrayView<const FColor> Ramp = FRenderViews::GetRamp(View.ViewMode);
+    const TArrayView<const FColor> Ramp = View.Ramp;
     for (int32 Index = 0; Index < FMath::Min(Ramp.Num(), 8); ++Index)
     {
         const FColor Color = Ramp[Index];

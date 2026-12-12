@@ -3,11 +3,14 @@
 #include "Debug/MDebugDraw.h"
 #include "FileSystem/Library/FFileSystem.h"
 #include "Meshes/MeshesTypes.h"
+#include "Modules/FTestRegistries.h"
+#include "Modules/MRegistries.h"
 #include "Reflection/Library/FPropertyText.h"
 #include "Reflection/Library/FReflection.h"
 #include "Rendering/Library/FRenderFrames.h"
 #include "Rendering/Library/FRenderViews.h"
 #include "Rendering/MMeshTracker.h"
+#include "Rendering/MRenderViews.h"
 #include "Rendering/MRenderer.h"
 #include "Rendering/MShaderReloader.h"
 #include "World/MWorld.h"
@@ -152,11 +155,13 @@ TEST_CASE("A frame takes the camera's exposure and the sun's shadow settings who
 TEST_CASE("Complexity adds one step of its ramp per layer, each channel stopping at full, on black, with a legend of "
           "layer counts")
 {
-    REQUIRE(FRenderViews::FindMode("Complexity") == ESceneViewMode::Complexity);
-    CHECK(FRenderViews::FindMode("no such view") == ESceneViewMode::Lit);
-    const TArrayView<const FColor> Ramp = FRenderViews::GetRamp(ESceneViewMode::Complexity);
+    const TUniquePtr<MRegistries> Registries = FTestRegistries::MakeWithLinkedModules();
+    const MRenderViews& Views = Registries->Get<MRenderViews>();
+    REQUIRE(Views.FindMode("Complexity").Output == ESceneViewMode::Complexity);
+    CHECK(Views.FindMode("no such view").Output == ESceneViewMode::Lit);
+    const TArrayView<const FColor> Ramp = Views.FindMode("complexity").Ramp;
     REQUIRE(Ramp.Num() == 1);
-    CHECK(FRenderViews::GetRamp(ESceneViewMode::Lit).Num() == 0);
+    CHECK(Views.FindMode("lit").Ramp.Num() == 0);
 
     // One layer is the step itself, two are twice it, and enough layers are white
     const FColor Step = Ramp[0];
@@ -165,15 +170,13 @@ TEST_CASE("Complexity adds one step of its ramp per layer, each channel stopping
     CHECK(FRenderViews::GetComplexityColor(2)
         == FColor{static_cast<uint8>(Step.R * 2), static_cast<uint8>(Step.G * 2), static_cast<uint8>(Step.B * 2), 255});
     CHECK(FRenderViews::GetComplexityColor(64) == FColor::White());
-    CHECK(FRenderViews::FindMode("") == ESceneViewMode::Lit);
+    CHECK(Views.FindMode("").Output == ESceneViewMode::Lit);
     CHECK(FRenderViews::GetBackground(ESceneViewMode::Complexity, FColor::Red()) == FColor::Black());
     CHECK(FRenderViews::GetBackground(ESceneViewMode::Lit, FColor::Red()) == FColor::Red());
 
     TUniquePtr<MWorld> World = MWorld::Create();
     MDebugDraw& Debug = World->AddSubsystem<MDebugDraw>(ETickGroup::PrePhysics);
-    MDebugCategories Views;
-    FRenderViews::RegisterViews(Views);
-    Debug.AddCategories(Views);
+    Debug.AddCategories(Registries->Get<MDebugCategories>());
     const FDebugCategory* const Category = Debug.FindCategory("complexity");
     REQUIRE(Category != nullptr);
     CHECK(Category->bMode);
@@ -184,15 +187,15 @@ TEST_CASE("Complexity adds one step of its ramp per layer, each channel stopping
 
 TEST_CASE("The mip level, shadow cascade and shadow region views have one ramp color per value, named in their legends")
 {
+    const TUniquePtr<MRegistries> Registries = FTestRegistries::MakeWithLinkedModules();
+    const MRenderViews& Views = Registries->Get<MRenderViews>();
     TUniquePtr<MWorld> World = MWorld::Create();
     MDebugDraw& Debug = World->AddSubsystem<MDebugDraw>(ETickGroup::PrePhysics);
-    MDebugCategories Views;
-    FRenderViews::RegisterViews(Views);
-    Debug.AddCategories(Views);
+    Debug.AddCategories(Registries->Get<MDebugCategories>());
 
     // Eight mip levels, the last standing for every smaller one, then the color of surfaces with no texture
-    REQUIRE(FRenderViews::FindMode("mips") == ESceneViewMode::MipLevels);
-    const TArrayView<const FColor> Mips = FRenderViews::GetRamp(ESceneViewMode::MipLevels);
+    REQUIRE(Views.FindMode("mips").Output == ESceneViewMode::MipLevels);
+    const TArrayView<const FColor> Mips = Views.FindMode("mips").Ramp;
     REQUIRE(Mips.Num() == 8);
     for (int32 Level = 1; Level < Mips.Num(); ++Level)
     {
@@ -207,10 +210,10 @@ TEST_CASE("The mip level, shadow cascade and shadow region views have one ramp c
     CHECK(MipCategory->Legend[8].Label == "None");
 
     // One color per cascade, four for where a pixel lies in the kept cascade, and one for casters moving lately
-    REQUIRE(FRenderViews::FindMode("cascades") == ESceneViewMode::ShadowCascades);
-    CHECK(FRenderViews::GetRamp(ESceneViewMode::ShadowCascades).Num() == 4);
-    REQUIRE(FRenderViews::FindMode("shadow.regions") == ESceneViewMode::ShadowRegions);
-    CHECK(FRenderViews::GetRamp(ESceneViewMode::ShadowRegions).Num() == 5);
+    REQUIRE(Views.FindMode("cascades").Output == ESceneViewMode::ShadowCascades);
+    CHECK(Views.FindMode("cascades").Ramp.Num() == 4);
+    REQUIRE(Views.FindMode("shadow.regions").Output == ESceneViewMode::ShadowRegions);
+    CHECK(Views.FindMode("shadow.regions").Ramp.Num() == 5);
     const FDebugCategory* const Regions = Debug.FindCategory("shadow.regions");
     REQUIRE(Regions != nullptr);
     CHECK(Regions->bMode);
@@ -221,8 +224,10 @@ TEST_CASE("The mip level, shadow cascade and shadow region views have one ramp c
 
 TEST_CASE("The Draws and Instances views give each value a lasting color of its own, never dark")
 {
-    CHECK(FRenderViews::FindMode("draws") == ESceneViewMode::Draws);
-    CHECK(FRenderViews::FindMode("instances") == ESceneViewMode::Instances);
+    const TUniquePtr<MRegistries> Registries = FTestRegistries::MakeWithLinkedModules();
+    const MRenderViews& Views = Registries->Get<MRenderViews>();
+    CHECK(Views.FindMode("draws").Output == ESceneViewMode::Draws);
+    CHECK(Views.FindMode("instances").Output == ESceneViewMode::Instances);
     CHECK(FRenderViews::GetHashColor(7) == FRenderViews::GetHashColor(7));
 
     // Known outputs of the hash, which the shaders compute the same way
@@ -270,6 +275,8 @@ TEST_CASE("Each kept mesh carries its entity's number, so the Instances view kee
 TEST_CASE(
     "Kept meshes are marked when they moved in the last step, which the Moved view shows in its ramp's first color")
 {
+    const TUniquePtr<MRegistries> Registries = FTestRegistries::MakeWithLinkedModules();
+    const MRenderViews& Views = Registries->Get<MRenderViews>();
     TUniquePtr<MWorld> World = MWorld::Create();
     FRenderFrameTestLibrary::AddCamera(*World, ECameraProjection::Perspective);
     const MEntity Mover = World->CreateEntity("Mover");
@@ -296,13 +303,11 @@ TEST_CASE(
     }
     CHECK(MovedCount == 1);
 
-    CHECK(FRenderViews::FindMode("moved") == ESceneViewMode::Moved);
-    const TArrayView<const FColor> Ramp = FRenderViews::GetRamp(ESceneViewMode::Moved);
+    CHECK(Views.FindMode("moved").Output == ESceneViewMode::Moved);
+    const TArrayView<const FColor> Ramp = Views.FindMode("moved").Ramp;
     REQUIRE(Ramp.Num() == 2);
     MDebugDraw& Debug = World->AddSubsystem<MDebugDraw>(ETickGroup::PrePhysics);
-    MDebugCategories Views;
-    FRenderViews::RegisterViews(Views);
-    Debug.AddCategories(Views);
+    Debug.AddCategories(Registries->Get<MDebugCategories>());
     const FDebugCategory* const Category = Debug.FindCategory("moved");
     REQUIRE(Category != nullptr);
     REQUIRE(Category->Legend.Num() == 2);
@@ -313,11 +318,10 @@ TEST_CASE(
 TEST_CASE("Frozen culling keeps the frozen view's planes, moved with the eye and the world's origin, and lets go when "
           "turned off or the world changes")
 {
+    const TUniquePtr<MRegistries> Registries = FTestRegistries::MakeWithLinkedModules();
     TUniquePtr<MWorld> World = MWorld::Create();
     MDebugDraw& Debug = World->AddSubsystem<MDebugDraw>(ETickGroup::PrePhysics);
-    MDebugCategories Views;
-    FRenderViews::RegisterViews(Views);
-    Debug.AddCategories(Views);
+    Debug.AddCategories(Registries->Get<MDebugCategories>());
     Debug.SetShown(FRenderViews::FreezeCategory, true);
     const FVector2 Size{160.0f, 90.0f};
     FSceneView Frozen;
@@ -393,11 +397,10 @@ TEST_CASE("Frozen culling keeps the frozen view's planes, moved with the eye and
 
 TEST_CASE("The frozen culling overlay is registered with the views")
 {
+    const TUniquePtr<MRegistries> Registries = FTestRegistries::MakeWithLinkedModules();
     TUniquePtr<MWorld> World = MWorld::Create();
     MDebugDraw& Debug = World->AddSubsystem<MDebugDraw>(ETickGroup::PrePhysics);
-    MDebugCategories Views;
-    FRenderViews::RegisterViews(Views);
-    Debug.AddCategories(Views);
+    Debug.AddCategories(Registries->Get<MDebugCategories>());
     const FDebugCategory* const Category = Debug.FindCategory(FRenderViews::FreezeCategory);
     REQUIRE(Category != nullptr);
     CHECK_FALSE(Category->bMode);
@@ -492,11 +495,10 @@ TEST_CASE("A frame gathers the point and spot lights of active entities, each sp
 
 TEST_CASE("A frame draws the reach of its lights and the cascade volumes only while their categories are shown")
 {
+    const TUniquePtr<MRegistries> Registries = FTestRegistries::MakeWithLinkedModules();
     TUniquePtr<MWorld> World = MWorld::Create();
     MDebugDraw Debug;
-    MDebugCategories Views;
-    FRenderViews::RegisterViews(Views);
-    Debug.AddCategories(Views);
+    Debug.AddCategories(Registries->Get<MDebugCategories>());
     CHECK_FALSE(FRenderFrames::Build(*World, 1.0f, &Debug).bLightRanges);
     Debug.SetShown(FRenderViews::RangesCategory, true);
     CHECK(FRenderFrames::Build(*World, 1.0f, &Debug).bLightRanges);

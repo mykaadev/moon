@@ -12,6 +12,7 @@
 #include "Rendering/Library/FDebugShapes.h"
 #include "Rendering/Library/FRenderViews.h"
 #include "Rendering/MRenderAssets.h"
+#include "Rendering/MRenderViews.h"
 #include "Rendering/MRenderer.h"
 #include "Rendering/MTexture.h"
 #include "Rendering/MWorldRenderer.h"
@@ -371,9 +372,9 @@ void SAssetViewerPanel::Render(MRenderer& Renderer)
     }
 
     // The mesh in the view mode, then its collision, sockets and box and the grid on the ground
-    const ESceneViewMode Mode = FRenderViews::FindMode(FViewportMenus::GetMode(Editor));
+    const FRenderViewDesc& Mode = Renderer.GetViews().FindMode(FViewportMenus::GetMode(Editor));
     Renderer.SetRenderTarget(Picture.Get());
-    Renderer.Clear(FRenderViews::GetBackground(Mode, FAssetViewer::GetBackground()));
+    Renderer.Clear(FRenderViews::GetBackground(Mode.Output, FAssetViewer::GetBackground()));
     Renderer.SetCamera(FCameraView());
     const FRenderFrame Frame = FAssetViewer::MakeFrame(Data, Mode, SUI::GetStyle().Colors.LineSoft);
     WorldRenderer->DrawMeshes(*Data.Preview, Frame);

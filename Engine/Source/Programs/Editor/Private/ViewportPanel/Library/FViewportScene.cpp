@@ -10,6 +10,7 @@
 #include "Rendering/Library/FRenderFrames.h"
 #include "Rendering/Library/FRenderViews.h"
 #include "Rendering/MRenderAssets.h"
+#include "Rendering/MRenderViews.h"
 #include "Rendering/MStaticMesh.h"
 #include "Terrain/Components/TerrainComponents.h"
 #include "ViewportPanel/Library/FViewportGizmo.h"
@@ -38,7 +39,7 @@ bool FViewportScene::HasMeshes(MWorld& World)
     return World.HasAny<FStaticMeshComponent>();
 }
 
-FRenderFrame FViewportScene::MakeFrame(MWorld& World, const MEditorViewCamera& View, FVector2 PictureSize, ESceneViewMode Mode)
+FRenderFrame FViewportScene::MakeFrame(MWorld& World, const MEditorViewCamera& View, FVector2 PictureSize, const FRenderViewDesc& Mode)
 {
     FRenderFrame Frame;
     Frame.bScene = true;
@@ -49,10 +50,10 @@ FRenderFrame FViewportScene::MakeFrame(MWorld& World, const MEditorViewCamera& V
     Scene.FieldOfView = View.GetFieldOfView();
     Scene.ViewSize = FMath::Max(FMath::Min(PictureSize.X, PictureSize.Y), 1.0f) / FMath::Max(View.GetPose().PixelsPerCentimeter, 1.0e-6f);
     Scene.NearClip = 2.0f;
-    Scene.ViewMode = Mode;
+    FRenderViews::SetMode(Mode, Scene);
 
     // A view that draws no light, such as Unlit, needs no point or spot light
-    Frame.bLocalLights = FRenderViews::HasSceneLight(Mode);
+    Frame.bLocalLights = FRenderViews::HasSceneLight(Mode.Output);
 
     // The exposure of the scene's camera, the active one with the highest priority, else automatic
     const FCameraComponent* SceneCamera = nullptr;

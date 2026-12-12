@@ -16,11 +16,11 @@ class MRenderer final
 {
 public: // Functions
     /**
-     * Starts the GPU for Window, which must outlive the renderer. Validation checks every GPU call when the checking
-     * layer is installed
+     * Starts the GPU for Window, which must outlive the renderer, drawing in the view modes of Views. Validation checks
+     * every GPU call when the checking layer is installed
      */
     [[nodiscard]] static TResult<TUniquePtr<MRenderer>> Create(
-        const class MWindow& Window, bool bVSync, bool bValidation);
+        const class MWindow& Window, const class MRenderViews& Views, bool bVSync, bool bValidation);
 
     /** Waits for the GPU, then releases it */
     ~MRenderer();
@@ -199,6 +199,9 @@ public: // Functions
     /** The color that each frame starts with */
     [[nodiscard]] FColor GetClearColor() const { return ClearColor; }
 
+    /** The view modes it draws in */
+    [[nodiscard]] const class MRenderViews& GetViews() const { return Views; }
+
     /** Sets the camera that world-space drawing uses */
     void SetCamera(const FCameraView& InCamera);
 
@@ -285,8 +288,8 @@ private: // Types
     };
 
 private:
-    /** A renderer that draws into InWindow */
-    explicit MRenderer(const class MWindow& InWindow);
+    /** A renderer that draws into InWindow, in the view modes of InViews */
+    MRenderer(const class MWindow& InWindow, const class MRenderViews& InViews);
 
     /**
      * Draws the part of Texture at SourcePosition and SourceSize into the screen rectangle at TargetPosition and
@@ -337,6 +340,9 @@ private:
 private: // Variables
     /** The window it draws into */
     const class MWindow& Window;
+
+    /** The view modes it draws in */
+    const class MRenderViews& Views;
 
     /** The GPU */
     TUniquePtr<class MVulkanDevice> Device;

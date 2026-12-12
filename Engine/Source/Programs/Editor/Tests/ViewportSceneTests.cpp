@@ -4,6 +4,7 @@
 #include "Debug/MDebugDraw.h"
 #include "Meshes/Library/FMeshes.h"
 #include "Physics3D/MPhysics3D.h"
+#include "Rendering/MRenderViews.h"
 #include "Transactions/MTransactions.h"
 #include "UI/Widgets/SUI.h"
 #include "ViewportPanel/Library/FViewport.h"
@@ -223,12 +224,12 @@ TEST_CASE("The view's frame marks several sky lights where they are placed, and 
     }
     World->RefreshTransforms();
     MEditorViewCamera Camera;
-    const FRenderFrame Lit = FViewportScene::MakeFrame(*World, Camera, TestPicture, ESceneViewMode::Lit);
+    const FRenderFrame Lit = FViewportScene::MakeFrame(*World, Camera, TestPicture, MRenderViews::Lit);
     CHECK(Lit.bScene);
     CHECK(Lit.bSeveralSkies);
     CHECK_FALSE(Lit.bSeveralSuns);
     CHECK(Lit.bLocalLights);
-    CHECK_FALSE(FViewportScene::MakeFrame(*World, Camera, TestPicture, ESceneViewMode::Unlit).bLocalLights);
+    CHECK_FALSE(FViewportScene::MakeFrame(*World, Camera, TestPicture, {.Name = "unlit", .Label = "Unlit", .Output = ESceneViewMode::Unlit}).bLocalLights);
 }
 
 TEST_CASE("Snapping to the floor rests a box on the highest thing under it, on the ground when nothing is under it, "

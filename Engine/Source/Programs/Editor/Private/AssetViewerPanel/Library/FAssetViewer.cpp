@@ -277,7 +277,7 @@ TArray<FDebugShape> FAssetViewer::GetShapes(
     return Shapes;
 }
 
-FRenderFrame FAssetViewer::MakeFrame(FAssetViewerData& Data, ESceneViewMode Mode, FColor GridColor)
+FRenderFrame FAssetViewer::MakeFrame(FAssetViewerData& Data, const FRenderViewDesc& Mode, FColor GridColor)
 {
     // The preview world has no light of its own, so it gets the fixed sun and sky and automatic exposure
     FRenderFrame Frame = FViewportScene::MakeFrame(*Data.Preview, Data.View.GetPane().View, Data.View.GetPane().PictureSize, Mode);

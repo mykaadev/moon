@@ -3,6 +3,7 @@
 #include "Debug/DebugTypes.h"
 #include "Debug/MDebugDraw.h"
 #include "Rendering/Library/FRenderViews.h"
+#include "Rendering/MRenderViews.h"
 #include "Rendering/MRenderer.h"
 #include "Rendering/UI/STextureOverlay.h"
 #include "UI/Widgets/SUICanvas.h"
@@ -29,7 +30,7 @@ TOptional<FVector2> SViewOverlay::Draw(const SUICanvas& Canvas, FUIFont Font, co
     {
         return {};
     }
-    if (!FRenderViews::HasSceneLight(FRenderViews::FindMode(Debug.GetMode())))
+    if (!FRenderViews::HasSceneLight(Renderer.GetViews().FindMode(Debug.GetMode()).Output))
     {
         DrawProbe(Canvas, Font, Mouse, {});
         return {};

@@ -155,11 +155,20 @@ If the pass needs an image of its own:
 
 ## Add a view mode
 
+A mode that draws with an output the shaders already have is one registration in a module's `Register`:
+
+```cpp
+Registries.Get<MRenderViews>().Register(
+    {.Name = "terrain.lod", .Label = "Terrain Detail", .Output = ESceneViewMode::Lod, .Ramp = LodColors});
+```
+
+`MRenderViews` also registers the mode's debug category, with its legend. A new shader output needs more:
+
 1. Add a value to `ESceneViewMode`.
-2. Add a row to the list in `FRenderViews`.
-3. Add the color to `DebugViews.slang`.
-4. Choose its pipeline in `FVulkanMeshPass::GetPipeline`.
-5. Choose its tonemapping in `FVulkanPostProcess::GetTonemapMode`.
+2. Add the color to `DebugViews.slang`.
+3. Choose its pipeline in `FVulkanMeshPass::GetPipeline`.
+4. Choose its tonemapping in `FVulkanPostProcess::GetTonemapMode`.
+5. Register a mode that draws with it.
 
 The mode then appears in the **Show** menu and in the `show` command. [View Modes](Views.md) lists them all.
 

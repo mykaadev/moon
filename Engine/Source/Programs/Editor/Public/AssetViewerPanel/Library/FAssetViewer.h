@@ -65,7 +65,7 @@ public: // Functions
      * exposure, never the open scene's light, so every mesh is seen the same way; with its collision, sockets and
      * box, and the grid in GridColor when it is shown
      */
-    [[nodiscard]] static FRenderFrame MakeFrame(FAssetViewerData& Data, ESceneViewMode Mode, FColor GridColor);
+    [[nodiscard]] static FRenderFrame MakeFrame(FAssetViewerData& Data, const struct FRenderViewDesc& Mode, FColor GridColor);
 
     /** The Show menu: Grid, Bounds and Sockets, then the view modes and the debug drawing every view shares */
     [[nodiscard]] static TArray<FMenuItem> BuildShowMenu(const FAssetViewerData& Data, class MEditor& Editor);

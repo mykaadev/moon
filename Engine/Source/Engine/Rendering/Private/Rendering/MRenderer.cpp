@@ -20,9 +20,9 @@
 
 static constexpr FLogCategory LogRendering{"Rendering"};
 
-TResult<TUniquePtr<MRenderer>> MRenderer::Create(const MWindow& Window, bool bVSync, bool bValidation)
+TResult<TUniquePtr<MRenderer>> MRenderer::Create(const MWindow& Window, const MRenderViews& Views, bool bVSync, bool bValidation)
 {
-    TUniquePtr<MRenderer> Renderer(new MRenderer(Window));
+    TUniquePtr<MRenderer> Renderer(new MRenderer(Window, Views));
     const bool bShows = (SDL_GetWindowFlags(Window.GetPlatformHandle()) & SDL_WINDOW_VULKAN) != 0;
     TResult<TUniquePtr<MVulkanDevice>> Device =
         MVulkanDevice::Create(bShows ? Window.GetPlatformHandle() : nullptr, bValidation);
@@ -69,7 +69,7 @@ TResult<TUniquePtr<MRenderer>> MRenderer::Create(const MWindow& Window, bool bVS
     return Renderer;
 }
 
-MRenderer::MRenderer(const MWindow& InWindow) : Window(InWindow), DrawList(MakeUnique<FDrawList>())
+MRenderer::MRenderer(const MWindow& InWindow, const MRenderViews& InViews) : Window(InWindow), Views(InViews), DrawList(MakeUnique<FDrawList>())
 {
 }
 

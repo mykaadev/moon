@@ -2,7 +2,9 @@
 
 #include "Debug/MDebugCategories.h"
 #include "Debug/MDebugDraw.h"
+#include "Modules/MRegistries.h"
 #include "Rendering/Library/FDebugShapes.h"
+#include "Rendering/MRenderViews.h"
 #include "Rendering/MRenderer.h"
 #include "World/MWorld.h"
 
@@ -88,68 +90,55 @@ static constexpr FColor PartColor = FColor::FromHex(0x86A9F4);
 // sees both ways around its eye
 static constexpr float FrozenDepth = 10000.0f;
 
-// The menu group of the modes
-static constexpr FStringView ModeGroup = "View Mode";
-
-const FRenderViews::FModeView FRenderViews::Modes[] = {
-    {.Name = LitMode, .Label = "Lit", .ViewMode = ESceneViewMode::Lit, .BarOrder = 1},
-    {.Name = "unlit", .Label = "Unlit", .ViewMode = ESceneViewMode::Unlit, .BarOrder = 2},
-    {.Name = WireframeMode, .Label = "Wireframe", .ViewMode = ESceneViewMode::Wireframe, .BarOrder = 3},
-    {.Name = "lighting", .Label = "Lighting", .ViewMode = ESceneViewMode::Lighting, .BarOrder = 4},
-    {.Name = "complexity",
-        .Label = "Complexity",
-        .ViewMode = ESceneViewMode::Complexity,
-        .Colors = ComplexityRamp,
-        .BarOrder = 5},
-    {.Name = "exposure", .Label = "Exposure False Color", .ViewMode = ESceneViewMode::ExposureFalseColor},
-    {.Name = "draws", .Label = "Draws", .ViewMode = ESceneViewMode::Draws},
-    {.Name = "instances", .Label = "Instances", .ViewMode = ESceneViewMode::Instances},
-    {.Name = "mips",
-        .Label = "Mip Levels",
-        .ViewMode = ESceneViewMode::MipLevels,
-        .Colors = MipRamp,
-        .Labels = MipLabels,
-        .bNoValue = true},
-    {.Name = "cascades",
-        .Label = "Shadow Cascades",
-        .ViewMode = ESceneViewMode::ShadowCascades,
-        .Colors = CascadeRamp,
-        .Labels = CascadeLabels,
-        .bNoValue = true},
-    {.Name = "shadow.regions",
-        .Label = "Shadow Regions Redrawn",
-        .ViewMode = ESceneViewMode::ShadowRegions,
-        .Colors = RegionRamp,
-        .Labels = RegionLabels},
-    {.Name = "moved", .Label = "Moved", .ViewMode = ESceneViewMode::Moved, .Colors = MovedRamp, .Labels = MovedLabels},
-    {.Name = "lod",
-        .Label = "Levels of Detail",
-        .ViewMode = ESceneViewMode::Lod,
-        .Colors = MipRamp,
-        .Labels = LodLabels},
-    {.Name = "uploaded",
-        .Label = "Instances Uploaded",
-        .ViewMode = ESceneViewMode::Uploaded,
-        .Colors = UploadedRamp,
-        .Labels = UploadedLabels},
-    {.Name = "occlusion",
-        .Label = "Occlusion",
-        .ViewMode = ESceneViewMode::Occlusion,
-        .Colors = OcclusionRamp,
-        .Labels = OcclusionLabels},
-};
-
-void FRenderViews::RegisterViews(MDebugCategories& Categories)
+void FRenderViews::RegisterViews(MRegistries& Registries)
 {
-    for (const FModeView& Mode : Modes)
-    {
-        Categories.Register({.Name = FName::FromRuntime(Mode.Name),
-            .Label = FString(Mode.Label),
-            .Group = FString(ModeGroup),
-            .bMode = true,
-            .BarOrder = Mode.BarOrder,
-            .Legend = GetLegend(Mode)});
-    }
+    MRenderViews& Views = Registries.Add<MRenderViews>();
+    Views.Register(MRenderViews::Lit);
+    Views.Register({.Name = "unlit", .Label = "Unlit", .Output = ESceneViewMode::Unlit, .BarOrder = 2});
+    Views.Register(
+        {.Name = FName::FromRuntime(WireframeMode), .Label = "Wireframe", .Output = ESceneViewMode::Wireframe, .BarOrder = 3});
+    Views.Register({.Name = "lighting", .Label = "Lighting", .Output = ESceneViewMode::Lighting, .BarOrder = 4});
+    Views.Register({.Name = "complexity",
+        .Label = "Complexity",
+        .Output = ESceneViewMode::Complexity,
+        .Ramp = ComplexityRamp,
+        .BarOrder = 5});
+    Views.Register({.Name = "exposure", .Label = "Exposure False Color", .Output = ESceneViewMode::ExposureFalseColor});
+    Views.Register({.Name = "draws", .Label = "Draws", .Output = ESceneViewMode::Draws});
+    Views.Register({.Name = "instances", .Label = "Instances", .Output = ESceneViewMode::Instances});
+    Views.Register({.Name = "mips",
+        .Label = "Mip Levels",
+        .Output = ESceneViewMode::MipLevels,
+        .Ramp = MipRamp,
+        .Labels = MipLabels,
+        .bNoValue = true});
+    Views.Register({.Name = "cascades",
+        .Label = "Shadow Cascades",
+        .Output = ESceneViewMode::ShadowCascades,
+        .Ramp = CascadeRamp,
+        .Labels = CascadeLabels,
+        .bNoValue = true});
+    Views.Register({.Name = "shadow.regions",
+        .Label = "Shadow Regions Redrawn",
+        .Output = ESceneViewMode::ShadowRegions,
+        .Ramp = RegionRamp,
+        .Labels = RegionLabels});
+    Views.Register(
+        {.Name = "moved", .Label = "Moved", .Output = ESceneViewMode::Moved, .Ramp = MovedRamp, .Labels = MovedLabels});
+    Views.Register(
+        {.Name = "lod", .Label = "Levels of Detail", .Output = ESceneViewMode::Lod, .Ramp = MipRamp, .Labels = LodLabels});
+    Views.Register({.Name = "uploaded",
+        .Label = "Instances Uploaded",
+        .Output = ESceneViewMode::Uploaded,
+        .Ramp = UploadedRamp,
+        .Labels = UploadedLabels});
+    Views.Register({.Name = "occlusion",
+        .Label = "Occlusion",
+        .Output = ESceneViewMode::Occlusion,
+        .Ramp = OcclusionRamp,
+        .Labels = OcclusionLabels});
+
+    MDebugCategories& Categories = Registries.Get<MDebugCategories>();
     Categories.Register({.Name = FName::FromRuntime(ProbeCategory),
         .Label = "Brightness Probe",
         .Group = "Light",
@@ -175,10 +164,10 @@ void FRenderViews::RegisterViews(MDebugCategories& Categories)
         .Color = FColor::FromHex(0xC2A6F4)});
 }
 
-TArray<FDebugLegendEntry> FRenderViews::GetLegend(const FModeView& Mode)
+TArray<FDebugLegendEntry> FRenderViews::GetLegend(const FRenderViewDesc& Mode)
 {
     TArray<FDebugLegendEntry> Legend;
-    if (Mode.ViewMode == ESceneViewMode::ExposureFalseColor)
+    if (Mode.Output == ESceneViewMode::ExposureFalseColor)
     {
         // A swatch per whole stop; the ends stand for everything past them
         for (int32 Stop = LowestStop - 1; Stop <= HighestStop + 1; ++Stop)
@@ -186,7 +175,7 @@ TArray<FDebugLegendEntry> FRenderViews::GetLegend(const FModeView& Mode)
             Legend.Add({.Color = GetFalseColor(Stop), .Label = GetStopLabel(Stop)});
         }
     }
-    if (Mode.ViewMode == ESceneViewMode::Complexity)
+    if (Mode.Output == ESceneViewMode::Complexity)
     {
         const TArrayView<const int32> AllLayers(ComplexityLegendLayers);
         for (const int32 Layers : AllLayers)
@@ -198,7 +187,7 @@ TArray<FDebugLegendEntry> FRenderViews::GetLegend(const FModeView& Mode)
     }
     for (int32 Index = 0; Index < Mode.Labels.Num(); ++Index)
     {
-        Legend.Add({.Color = Mode.Colors[Index], .Label = FString(Mode.Labels[Index])});
+        Legend.Add({.Color = Mode.Ramp[Index], .Label = FString(Mode.Labels[Index])});
     }
     if (Mode.bNoValue)
     {
@@ -328,28 +317,15 @@ TStaticArray<FPlane, 6> FRenderViews::GetCullPlanes(const FSceneView& View, cons
     return Planes;
 }
 
-ESceneViewMode FRenderViews::FindMode(FStringView Mode)
+void FRenderViews::SetMode(const FRenderViewDesc& Mode, FSceneView& View)
 {
-    for (const FModeView& Known : Modes)
-    {
-        if (Known.Name.Equals(Mode, ECaseSensitivity::Insensitive))
-        {
-            return Known.ViewMode;
-        }
-    }
-    return ESceneViewMode::Lit;
+    View.ViewMode = Mode.Output;
+    View.Ramp = Mode.Ramp;
 }
 
-TArrayView<const FColor> FRenderViews::GetRamp(ESceneViewMode Mode)
+TArrayView<const FColor> FRenderViews::GetCascadeColors()
 {
-    for (const FModeView& Known : Modes)
-    {
-        if (Known.ViewMode == Mode)
-        {
-            return Known.Colors;
-        }
-    }
-    return {};
+    return CascadeRamp;
 }
 
 FColor FRenderViews::GetHashColor(uint32 Value)

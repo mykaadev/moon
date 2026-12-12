@@ -12,7 +12,7 @@
 // selection, and the badges of lights and cameras with the selected camera's frustum, as lines and
 // markers in the world. Positions on the picture are in its pixels unless they say UI pixels
 //
-//     FRenderFrame Frame = FViewportScene::MakeFrame(World, Data.GetPane().View, Data.GetPane().PictureSize, ESceneViewMode::Lit);
+//     FRenderFrame Frame = FViewportScene::MakeFrame(World, Data.GetPane().View, Data.GetPane().PictureSize, MRenderViews::Lit);
 //     const FMeshHit Hit = FViewportScene::PickMesh(Data, Editor, MousePixel, true);
 //     const FVector Place = FViewportScene::FindPlacePoint(Data, Editor, World, MousePixel);
 class FViewportScene final
@@ -27,7 +27,7 @@ public: // Functions
      * A frame, meshes still to add, of World seen by View in Mode: the scene's sun, sky and camera exposure, or
      * defaults so a new scene is never black
      */
-    [[nodiscard]] static FRenderFrame MakeFrame(MWorld& World, const MEditorViewCamera& View, FVector2 PictureSize, ESceneViewMode Mode);
+    [[nodiscard]] static FRenderFrame MakeFrame(MWorld& World, const MEditorViewCamera& View, FVector2 PictureSize, const struct FRenderViewDesc& Mode);
 
     /**
      * The nearest visible mesh entity of the shown world that the line of sight through Pixel meets; an invalid entity

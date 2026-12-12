@@ -19,6 +19,7 @@
 #include "Platform/MWindow.h"
 #include "Prefabs/MPrefabLibrary.h"
 #include "Rendering/MRenderAssets.h"
+#include "Rendering/MRenderViews.h"
 #include "Rendering/MRenderer.h"
 #include "Rendering/MWorldRenderer.h"
 #include "SaveGame/MSaveGames.h"
@@ -79,7 +80,7 @@ TResult<void> MApplication::StartPlatform()
     ENGINE_RETURN_IF_ERROR(NewWindow);
     Window = NewWindow.StealValue();
 
-    TResult<TUniquePtr<MRenderer>> NewRenderer = MRenderer::Create(*Window, EngineSettings.VSync.Get(), Desc.bValidation);
+    TResult<TUniquePtr<MRenderer>> NewRenderer = MRenderer::Create(*Window, Registries.Get<MRenderViews>(), EngineSettings.VSync.Get(), Desc.bValidation);
     ENGINE_RETURN_IF_ERROR(NewRenderer);
     Renderer = NewRenderer.StealValue();
     FApplicationSettings::ConnectRenderer(Settings, EngineSettings, *Renderer);

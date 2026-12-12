@@ -172,7 +172,8 @@ The **Show** menu of the editor saves its overlays in the `debug.Show` setting. 
 
 | Type | Responsibility |
 |---|---|
-| `FRenderViews` | The list of modes and their legends |
+| `MRenderViews` | The registry of modes; each mode is also a debug category |
+| `FRenderViews` | The renderer's own modes and overlays, and their legends |
 | `MDebugDraw` | Keeps which views are on |
 | `DebugViews.slang` | The colors |
 
