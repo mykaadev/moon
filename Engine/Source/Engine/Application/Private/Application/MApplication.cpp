@@ -4,15 +4,16 @@
 #include "Application/Library/FApplicationCommandLine.h"
 #include "Application/Library/FApplicationSettings.h"
 #include "Assets/Data/FAssetSettings.h"
+#include "Assets/FAssetsAssetKinds.h"
 #include "Assets/MAssetKinds.h"
 #include "Assets/MAssetLoader.h"
 #include "Assets/MAssetRegistry.h"
 #include "Audio/MAudio.h"
 #include "Benchmark/MBenchmark.h"
+#include "Capture/MFrameCapture.h"
 #include "Components/Data/Components.h"
 #include "Console/Library/FEngineCommands.h"
 #include "Debug/MDebugCategories.h"
-#include "Capture/MFrameCapture.h"
 #include "DeveloperTools/UI/SDeveloperTools.h"
 #include "FileSystem/Library/FPath.h"
 #include "Input/MInput.h"
@@ -109,7 +110,7 @@ TResult<void> MApplication::StartProject()
     WorldRenderer = MakeUnique<MWorldRenderer>(Session.Get<MRenderAssets>(), Session.Get<MAssetLoader>(), *Renderer);
     if (Desc.GameSettings.IsValid())
     {
-        if (const TResult<FString> Found = AssetRegistry->FindSourcePath(Desc.GameSettings, MAssetKinds::Data); Found.IsError())
+        if (const TResult<FString> Found = AssetRegistry->FindSourcePath(Desc.GameSettings, FAssetsAssetKinds::Data); Found.IsError())
         {
             return MakeError("Cannot find the game settings of the project: {}", Found.GetError().Message);
         }

@@ -1,3 +1,4 @@
+#include "Assets/FAssetsAssetKinds.h"
 #include "Assets/MAssetKinds.h"
 #include "Modules/FTestRegistries.h"
 #include "Modules/MRegistries.h"
@@ -15,14 +16,14 @@ TEST_CASE("Assets registers its kinds, found by name in any letter case and by e
     CHECK(Mesh->Name.GetText() == "Mesh");
     CHECK(Kinds.FindByExtension("GLB") == Mesh);
     CHECK(Kinds.FindByExtension("gltf") == Mesh);
-    CHECK(Kinds.FindByExtension("png") == Kinds.Find(MAssetKinds::Texture));
-    CHECK(Kinds.FindByExtension("toml") == Kinds.Find(MAssetKinds::Data));
+    CHECK(Kinds.FindByExtension("png") == Kinds.Find(FAssetsAssetKinds::Texture));
+    CHECK(Kinds.FindByExtension("toml") == Kinds.Find(FAssetsAssetKinds::Data));
     CHECK(Kinds.FindByExtension("txt") == nullptr);
 }
 
 TEST_CASE("A kind's label and noun default to its name")
 {
-    const FAssetKindDesc Texture{.Name = MAssetKinds::Texture};
+    const FAssetKindDesc Texture{.Name = FAssetsAssetKinds::Texture};
     CHECK(Texture.GetLabel() == "Texture");
     CHECK(Texture.GetNoun() == "texture");
 

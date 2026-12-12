@@ -1,13 +1,13 @@
 #include "Commands/Library/FAssetFiles.h"
 
 #include "AssetImport/Library/FCook.h"
+#include "Assets/FAssetsAssetKinds.h"
 #include "Assets/Library/FAssetMetaFile.h"
 #include "Assets/Library/FCookedFile.h"
 #include "Assets/MAssetKinds.h"
 #include "Commands/Library/FWorldCommands.h"
 #include "FileSystem/Library/FFileSystem.h"
 #include "FileSystem/Library/FPath.h"
-#include "Input/FInputAssetKinds.h"
 #include "Jobs/MJobSystem.h"
 #include "SceneEditing/MSceneDocument.h"
 #include "Scenes/Library/FScene.h"
@@ -101,7 +101,7 @@ TArray<FString> FAssetFiles::ReadTexts(const FAssetEntry& Entry, const FAssetCom
             Texts = Read.StealValue();
         }
     }
-    else if (Entry.Kind == MAssetKinds::Data || Entry.Kind == FInputAssetKinds::InputActions)
+    else if (const FAssetKindDesc* const Kind = Context.Assets->GetKinds().Find(Entry.Kind); Kind != nullptr && Kind->bTextReferences)
     {
         if (TResult<FString> Text = FFileSystem::ReadTextFile(Entry.SourcePath); Text.IsOk())
         {
@@ -162,7 +162,7 @@ TResult<TArray<FString>> FAssetFiles::GetModelsToCook(
     {
         const TResult<FAssetEntry> Entry = Context.Assets->Resolve(*Asset);
         ENGINE_RETURN_IF_ERROR(Entry);
-        if (Entry->Kind != MAssetKinds::Mesh || !FCookedFile::CanCook(Entry->SourcePath))
+        if (Entry->Kind != FAssetsAssetKinds::Mesh || !FCookedFile::CanCook(Entry->SourcePath))
         {
             return MakeError("'{}' is not a .glb model, and only those are cooked.", *Asset);
         }
@@ -171,7 +171,7 @@ TResult<TArray<FString>> FAssetFiles::GetModelsToCook(
     }
     for (const FAssetEntry& Entry : Context.Assets->GetEntries())
     {
-        if (Entry.Kind == MAssetKinds::Mesh && FCookedFile::CanCook(Entry.SourcePath))
+        if (Entry.Kind == FAssetsAssetKinds::Mesh && FCookedFile::CanCook(Entry.SourcePath))
         {
             Models.Add(Entry.SourcePath);
         }
@@ -230,7 +230,7 @@ TResult<FCommandResult> FAssetFiles::Create(const MCommandArguments& Arguments, 
     const FString Target = FindFreePath(*Folder, Name, ".toml");
     ENGINE_RETURN_IF_ERROR(FFileSystem::WriteTextFile(Target, Contents));
     // A file without its meta would be an asset with no id, so it goes when the meta cannot be saved
-    const TResult<FAssetId> Id = SaveNewMeta(Target, MAssetKinds::Data);
+    const TResult<FAssetId> Id = SaveNewMeta(Target, FAssetsAssetKinds::Data);
     if (Id.IsError())
     {
         (void)FFileSystem::DeleteFile(Target);

@@ -1,6 +1,6 @@
 #include "Assets/Library/FAssetMetaFile.h"
 
-#include "Assets/MAssetKinds.h"
+#include "Assets/FAssetsAssetKinds.h"
 #include "FileSystem/Library/FFileSystem.h"
 #include "FileSystem/Library/FPath.h"
 #include "Reflection/Library/FPropertyText.h"
@@ -27,7 +27,7 @@ TResult<FAssetMeta> FAssetMetaFile::Load(FStringView MetaPath, TArray<FString>* 
     }
     FAssetMeta Meta{.Id = Id.GetValue(), .Kind = *TypeName};
     // A mesh's import settings, when it has any. A bad value keeps the asset, with the defaults
-    if (FName::FromRuntime(Meta.Kind) == MAssetKinds::Mesh && (*Root)["Import"].IsTable())
+    if (FName::FromRuntime(Meta.Kind) == FAssetsAssetKinds::Mesh && (*Root)["Import"].IsTable())
     {
         TArray<FString> UnknownKeys;
         FMeshImportSettings Import{};
@@ -57,7 +57,7 @@ TResult<void> FAssetMetaFile::Save(const FAssetMeta& Meta, FStringView MetaPath)
     FString Text = FTomlWriter::Table("Asset", true);
     Text += FTomlWriter::Line("Id", FTomlWriter::String(Meta.Id.ToString()));
     Text += FTomlWriter::Line("Type", FTomlWriter::String(Meta.Kind));
-    if (FName::FromRuntime(Meta.Kind) == MAssetKinds::Mesh)
+    if (FName::FromRuntime(Meta.Kind) == FAssetsAssetKinds::Mesh)
     {
         const FString Import = FPropertyText::Write(FReflection::GetStruct<FMeshImportSettings>(), &Meta.Import);
         if (!Import.IsEmpty())

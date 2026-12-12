@@ -24,7 +24,7 @@ Give your behavior or component a property. The engine then shows a list in **De
 ```cpp
 #include "Assets/FAssetId.h"
 
-MPROPERTY(EditAnywhere, AssetType(MAssetKinds::Mesh))
+MPROPERTY(EditAnywhere, AssetType(FAssetsAssetKinds::Mesh))
 FAssetId CrateMesh{};
 ```
 
@@ -48,7 +48,7 @@ An id is all that most code needs. The next table shows how to load each type.
 | A sound to play | An `FSoundCue` property. See [Audio](Audio.md) |
 | A screen of game UI | `MWidgetScreen::Load`. See [Game UI](GameUI.md) |
 | A texture for your own drawing | `Application.Get<MRenderAssets>().LoadTexture(Id)` |
-| The text of a data file | `Application.Get<MAssetRegistry>().LoadText(Id, MAssetKinds::Data)` |
+| The text of a data file | `Application.Get<MAssetRegistry>().LoadText(Id, FAssetsAssetKinds::Data)` |
 
 Most of these functions return a `TResult`, because the file can be missing or incorrect. Check it before you use the value:
 
@@ -76,12 +76,12 @@ if (Crate.IsError())
 | `Flipbook` | `.flipbook` | A sprite animation |
 | `Data` | `.toml` | Your own data |
 
-Each type belongs to the module that loads it. The module registers the type in `MAssetKinds` and keeps its name as a constant, such as `FAudioAssetKinds::Sound` or `MAssetKinds::Texture`. Code and the `AssetType` marker use the constant, so a misspelled type does not compile. Include the header of the constant, such as `Audio/FAudioAssetKinds.h`.
+Each type belongs to the module that loads it. The module registers the type in `MAssetKinds` and keeps its name as a constant, such as `FAudioAssetKinds::Sound` or `FAssetsAssetKinds::Texture`. Code and the `AssetType` marker use the constant, so a misspelled type does not compile. Include the header of the constant, such as `Audio/FAudioAssetKinds.h`.
 
-A module that loads a new type registers it in its `Register`:
+A module that loads a new type registers it in the `Register` of its `F<Module>AssetKinds`, which the module's `Register` calls:
 
 ```cpp
-Registries.Get<MAssetKinds>().Register({
+Kinds.Register({
     .Name = FAudioAssetKinds::Sound,
     .Extensions = {"wav", "ogg"},
     .Icon = EUIIcon::Music,
@@ -91,7 +91,7 @@ Registries.Get<MAssetKinds>().Register({
 });
 ```
 
-The extensions tell the import which files are assets of the type. The icon, hue, tone and summary are how the **Content Browser** and the **Asset Viewer** show it. Two types cannot have the same name or extension, and each `AssetType` marker of a registered component must name a registered type. The engine checks this at startup.
+The extensions tell the import which files are assets of the type. `bTextReferences` marks TOML text that can name other assets by id, so the reference search reads it. The icon, hue, tone and summary are how the **Content Browser** and the **Asset Viewer** show it. Two types cannot have the same name or extension, and each `AssetType` marker of a registered component must name a registered type. The engine checks this at startup.
 
 New files get their `.meta` files from the programs that link the project's modules: the editor, and `<Project>CLI` when it starts. The game never imports, so a build that starts the game first runs `<Project>CLI` with no command.
 

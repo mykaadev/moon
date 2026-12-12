@@ -156,7 +156,7 @@ public: // Functions
     /** The member's previous name, so files that use it still load */
     static consteval FText Redirect(const char* OldName) { return MakeText(ETextKind::Redirect, OldName); }
 
-    /** The kind of asset an asset id may hold, such as AssetType(MAssetKinds::Texture); the editor offers only those */
+    /** The kind of asset an asset id may hold, such as AssetType(FAssetsAssetKinds::Texture); the editor offers only those */
     static consteval FText AssetType(FName Kind)
     {
         return {ETextKind::AssetType, std::define_static_string(std::string_view(Kind.GetText().GetData(), Kind.GetText().Len()))};

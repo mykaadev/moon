@@ -1,5 +1,6 @@
 #include "AssetImport/Library/FAssetImporter.h"
 #include "Assets/Data/FAssetMeta.h"
+#include "Assets/FAssetsAssetKinds.h"
 #include "Assets/Library/FAssetMetaFile.h"
 #include "Assets/MAssetKinds.h"
 #include "Assets/MAssetRegistry.h"
@@ -223,7 +224,7 @@ TEST_CASE("A data asset is made from text, with its own id")
     REQUIRE(Created.IsOk());
     const FAssetEntry Entry = Test.Find("Settings/Ship.toml");
     CHECK(Entry.Id.Guid == Created->Asset);
-    CHECK(Entry.Kind == MAssetKinds::Data);
+    CHECK(Entry.Kind == FAssetsAssetKinds::Data);
     const TResult<FString> Text = FFileSystem::ReadTextFile(Entry.SourcePath);
     REQUIRE(Text.IsOk());
     CHECK(Text->Contains("MaxHealth = 250.0"));

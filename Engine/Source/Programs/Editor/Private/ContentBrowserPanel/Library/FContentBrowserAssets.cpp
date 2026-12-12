@@ -1,7 +1,7 @@
 #include "ContentBrowserPanel/Library/FContentBrowser.h"
 
 #include "Application/MApplication.h"
-#include "Assets/MAssetKinds.h"
+#include "Assets/FAssetsAssetKinds.h"
 #include "Assets/MAssetRegistry.h"
 #include "Commands/MCommands.h"
 #include "ContentBrowserPanel/Library/FContentBrowserSteps.h"
@@ -47,7 +47,7 @@ TArray<FMenuItem> FContentBrowser::BuildAssetMenu(const FContentBrowserData& Dat
     {
         Items.Add(FMenus::Action("Place in Scene", EContentAction::PlaceInScene, false, bCanEdit, {}, "command: prefab.place"));
     }
-    else if (Entry->Kind == MAssetKinds::Mesh || Entry->Kind == MAssetKinds::Texture || Entry->Kind == FWorldAssetKinds::Flipbook)
+    else if (Entry->Kind == FAssetsAssetKinds::Mesh || Entry->Kind == FAssetsAssetKinds::Texture || Entry->Kind == FWorldAssetKinds::Flipbook)
     {
         Items.Add(FMenus::Action("Place in Scene", EContentAction::PlaceInScene, false, bCanEdit, {},
             "Places it in the middle of the view"));

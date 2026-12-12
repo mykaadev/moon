@@ -20,7 +20,7 @@ struct FAssetEntry final
 
 // One kind of asset, which the module that owns it registers in MAssetKinds
 //
-//     Registries.Get<MAssetKinds>().Register({.Name = FAudioAssetKinds::Sound, .Extensions = {"wav", "ogg"},
+//     Kinds.Register({.Name = FAudioAssetKinds::Sound, .Extensions = {"wav", "ogg"},
 //         .Icon = EUIIcon::Music, .Hue = EUIHue::Violet, .Order = 4});
 struct FAssetKindDesc final
 {
@@ -46,6 +46,9 @@ public: // Variables
 
     /** Whether an asset in a folder of its own name is shown and found as that folder, such as a scene */
     bool bFolderAsset = false;
+
+    /** Whether its source file is TOML text that may name other assets by id, such as authored values */
+    bool bTextReferences = false;
 
     /** The icon of the kind in the editor */
     EUIIcon Icon = EUIIcon::None;

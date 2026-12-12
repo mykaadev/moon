@@ -1,8 +1,8 @@
 #include "AssetViewerPanel/Library/FAssetViewer.h"
 
 #include "Application/MApplication.h"
+#include "Assets/FAssetsAssetKinds.h"
 #include "Assets/Library/FAssetMetaFile.h"
-#include "Assets/MAssetKinds.h"
 #include "Assets/MAssetLoader.h"
 #include "Assets/MAssetRegistry.h"
 #include "Audio/FAudioAssetKinds.h"
@@ -125,7 +125,7 @@ TResult<FCommandResult> FAssetViewer::Open(FAssetViewerData& Data, MEditor& Edit
     Data.Search = FString();
     Data.Preview.Reset();
     Data.Import = FMeshImportSettings();
-    if (Entry.Kind == MAssetKinds::Mesh)
+    if (Entry.Kind == FAssetsAssetKinds::Mesh)
     {
         const TResult<FAssetMeta> Meta = FAssetMetaFile::Load(FAssetMetaFile::GetMetaPath(Entry.SourcePath));
         Data.Import = Meta.IsOk() ? Meta->Import : FMeshImportSettings();
@@ -156,7 +156,7 @@ FRunResult FAssetViewer::SaveImport(const FAssetViewerData& Data, MEditor& Edito
 {
     // The .meta file is read again, so only the import settings change
     const FAssetEntry* const Entry = Editor.GetApplication().Get<MAssetRegistry>().Find(Data.Asset);
-    if (Entry == nullptr || Entry->Kind != MAssetKinds::Mesh)
+    if (Entry == nullptr || Entry->Kind != FAssetsAssetKinds::Mesh)
     {
         return {.Message = "Only a mesh has import settings.", .Kind = EUINotify::Warning};
     }
@@ -176,7 +176,7 @@ FRunResult FAssetViewer::SaveImport(const FAssetViewerData& Data, MEditor& Edito
 
 TSharedPtr<MTexture> FAssetViewer::FindPicture(const FAssetViewerData& Data, MEditor& Editor)
 {
-    return Data.Kind == MAssetKinds::Texture ? FAssetThumbnails::FindPicture(Editor, Data.Asset) : nullptr;
+    return Data.Kind == FAssetsAssetKinds::Texture ? FAssetThumbnails::FindPicture(Editor, Data.Asset) : nullptr;
 }
 
 TUniquePtr<MWorld> FAssetViewer::MakePreview(FAssetId Mesh, FStringView Name)
@@ -416,7 +416,7 @@ TArray<FAssetFactSectionView> FAssetViewer::GetFacts(const FAssetViewerData& Dat
     Sections.Add({.Name = "Asset",
         .Facts = {{.Label = "Type", .Value = Editor.GetApplication().Get<MAssetRegistry>().GetLabel(Data.Kind)},
             {.Label = "Folder", .Value = Folder.IsEmpty() ? FString("Content") : Folder}}});
-    if (Data.Kind == MAssetKinds::Mesh)
+    if (Data.Kind == FAssetsAssetKinds::Mesh)
     {
         if (const TSharedPtr<const FMeshData> Mesh = FindMesh(Data, Editor); Mesh.IsValid())
         {
@@ -427,7 +427,7 @@ TArray<FAssetFactSectionView> FAssetViewer::GetFacts(const FAssetViewerData& Dat
             Sections.Add({.Name = "Geometry", .Facts = {{.Label = "Triangles", .Value = "reading\xE2\x80\xA6"}}});
         }
     }
-    else if (Data.Kind == MAssetKinds::Texture)
+    else if (Data.Kind == FAssetsAssetKinds::Texture)
     {
         FAssetFactSectionView Image{.Name = "Image"};
         if (const TSharedPtr<MTexture> Picture = FindPicture(Data, Editor); Picture.IsValid())

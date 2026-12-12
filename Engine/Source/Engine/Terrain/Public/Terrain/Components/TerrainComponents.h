@@ -1,7 +1,7 @@
 #pragma once
 
 #include "Assets/FAssetId.h"
-#include "Assets/MAssetKinds.h"
+#include "Assets/FAssetsAssetKinds.h"
 #include "CoreMinimal.h"
 #include "Meshes/MeshesTypes.h"
 #include "Reflection/PropertyMarkers.h"
@@ -44,7 +44,7 @@ struct MSTRUCT(DisplayName("Area")) FAreaComponent final
 struct MSTRUCT(DisplayName("Terrain")) FTerrainComponent final
 {
     /** The heights, a 16-bit grayscale image */
-    MPROPERTY(EditAnywhere, AssetType(MAssetKinds::Texture),
+    MPROPERTY(EditAnywhere, AssetType(FAssetsAssetKinds::Texture),
         Tooltip("16-bit grayscale PNG. Its top row is the back edge (-X), its left column the right edge (+Y). Best "
                 "2^n + 1 pixels a side, such as 513"))
     FAssetId Heights{};
@@ -69,12 +69,12 @@ struct MSTRUCT(DisplayName("Terrain")) FTerrainComponent final
     TArray<FMaterialLayer> Layers{};
 
     /** The image whose red, green, blue and alpha weigh the layers in order, stretched over the whole terrain; empty weighs them equally */
-    MPROPERTY(EditAnywhere, Category("Material"), AssetType(MAssetKinds::Texture),
+    MPROPERTY(EditAnywhere, Category("Material"), AssetType(FAssetsAssetKinds::Texture),
         Tooltip("Red, green, blue and alpha weigh layers 1 to 4, stretched over the whole terrain"))
     FAssetId LayerWeights{};
 
     /** A color image stretched over the whole terrain that tints it; empty for none */
-    MPROPERTY(EditAnywhere, Category("Material"), AssetType(MAssetKinds::Texture),
+    MPROPERTY(EditAnywhere, Category("Material"), AssetType(FAssetsAssetKinds::Texture),
         Tooltip("Tints the whole terrain, stretched over it, for color that changes over large distances"))
     FAssetId ColorMap{};
 
@@ -117,7 +117,7 @@ struct MSTRUCT(DisplayName("Scatter Rule")) FScatterRule final
 struct MSTRUCT(DisplayName("Scatter Mesh")) FScatterMesh final
 {
     /** The mesh; empty leaves this kind out */
-    MPROPERTY(EditAnywhere, AssetType(MAssetKinds::Mesh))
+    MPROPERTY(EditAnywhere, AssetType(FAssetsAssetKinds::Mesh))
     FAssetId Mesh{};
 
     /** Its share of the meshes placed, against the other kinds' weights */

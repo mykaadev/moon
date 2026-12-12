@@ -66,7 +66,7 @@ TResult<int32> MSceneDocument::Open(FStringView InFile)
 {
     // The file is copied first: it may be this document's own file, which Clear resets
     const FString File(InFile);
-    const EDocumentKind NewKind = FPath::GetExtension(File).Equals("prefab", ECaseSensitivity::Insensitive)
+    const EDocumentKind NewKind = FPath::GetExtension(File).Equals(MPrefabLibrary::FileExtension, ECaseSensitivity::Insensitive)
         ? EDocumentKind::Prefab
         : EDocumentKind::Scene;
     const TResult<TArray<FString>> Texts = FScene::ReadObjectFiles(File);

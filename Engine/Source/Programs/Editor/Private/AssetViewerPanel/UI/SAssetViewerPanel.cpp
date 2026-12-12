@@ -2,6 +2,7 @@
 
 #include "Application/MApplication.h"
 #include "AssetViewerPanel/Library/FAssetViewer.h"
+#include "Assets/FAssetsAssetKinds.h"
 #include "Assets/MAssetKinds.h"
 #include "Assets/MAssetLoader.h"
 #include "Assets/MAssetRegistry.h"
@@ -137,7 +138,7 @@ void SAssetViewerPanel::DrawFacts(FVector2 Size)
     (void)SUI::SearchBox("Facts.Search", Data.Search, "Search properties");
     DrawSections(FAssetViewer::GetFacts(Data, Editor), Width);
 
-    if (Data.Kind == MAssetKinds::Mesh)
+    if (Data.Kind == FAssetsAssetKinds::Mesh)
     {
         DrawImport(Width);
     }

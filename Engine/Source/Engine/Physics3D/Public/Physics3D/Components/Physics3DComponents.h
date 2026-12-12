@@ -1,7 +1,7 @@
 #pragma once
 
 #include "Assets/FAssetId.h"
-#include "Assets/MAssetKinds.h"
+#include "Assets/FAssetsAssetKinds.h"
 #include "CoreMinimal.h"
 #include "Physics3D/Physics3DTypes.h"
 #include "Reflection/PropertyMarkers.h"
@@ -101,11 +101,11 @@ struct MSTRUCT(DisplayName("Collider 3D")) FCollider3DComponent final
 
     /** The mesh whose collision the shape is, an asset id; none for the entity's Static Mesh */
     MPROPERTY(
-        EditAnywhere, AssetType(MAssetKinds::Mesh), EditCondition("Shape == Mesh"), Tooltip("Empty for the entity's Static Mesh"))
+        EditAnywhere, AssetType(FAssetsAssetKinds::Mesh), EditCondition("Shape == Mesh"), Tooltip("Empty for the entity's Static Mesh"))
     FAssetId Mesh{};
 
     /** The 16-bit grayscale image of a height field, an asset id: its top row lies along the back edge (-X), its left column along the right edge (+Y) */
-    MPROPERTY(EditAnywhere, AssetType(MAssetKinds::Texture), EditCondition("Shape == HeightField"),
+    MPROPERTY(EditAnywhere, AssetType(FAssetsAssetKinds::Texture), EditCondition("Shape == HeightField"),
         Tooltip("16-bit grayscale PNG. Its top row is the back edge (-X), its left column the right edge (+Y)"))
     FAssetId HeightMap{};
 

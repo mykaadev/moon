@@ -1,4 +1,5 @@
 #include "Assets/Data/FAssetSettings.h"
+#include "Assets/FAssetsAssetKinds.h"
 #include "Assets/MAssetKinds.h"
 #include "Modules/MModule.h"
 #include "Modules/MRegistries.h"
@@ -11,7 +12,7 @@ class MAssetsModule final : public MModule
 public: // Functions
     void Register(MRegistries& Registries) override
     {
-        Registries.Add<MAssetKinds>().RegisterAssets();
+        FAssetsAssetKinds::Register(Registries.Add<MAssetKinds>());
         static_cast<void>(Registries.Get<MSettings>().Register<FAssetSettings>({.Prefix = FString(FAssetSettings::Prefix), .Section = "Assets"}));
     }
 };

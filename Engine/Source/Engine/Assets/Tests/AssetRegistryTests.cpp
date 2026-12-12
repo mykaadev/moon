@@ -109,7 +109,7 @@ TEST_CASE("The registry finds assets by id, also after a move")
     CHECK(Registry.GetValue()->Num() == 1);
     const FAssetEntry* const Ship = Registry.GetValue()->Find(ShipId);
     REQUIRE(Ship != nullptr);
-    CHECK(Ship->Kind == MAssetKinds::Texture);
+    CHECK(Ship->Kind == FAssetsAssetKinds::Texture);
     CHECK(Ship->SourcePath.EndsWith("Sprites/Ship.png"));
 
     // Moving the file with its .meta file keeps the id
@@ -219,7 +219,7 @@ TEST_CASE("An asset shows by its name and is found by its name, its path with or
     Resolves("Prefabs/Crate", CratePrefab);
     Resolves("Prefabs/Crate/Crate", CratePrefab);
     Resolves("Crate", CratePrefab, FAssetsTestKinds::Prefab);
-    Resolves("Crate", CrateMesh, MAssetKinds::Mesh);
+    Resolves("Crate", CrateMesh, FAssetsAssetKinds::Mesh);
     Resolves("Arena", Arena);
     Resolves("Prefabs/Camera", Chase);
     Resolves("ChaseCamera", Chase);

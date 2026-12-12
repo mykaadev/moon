@@ -1,7 +1,7 @@
 #include "ContentBrowserPanel/Library/FContentBrowserSteps.h"
 
 #include "Application/MApplication.h"
-#include "Assets/MAssetKinds.h"
+#include "Assets/FAssetsAssetKinds.h"
 #include "Assets/MAssetLoader.h"
 #include "Assets/MAssetRegistry.h"
 #include "Audio/FAudioAssetKinds.h"
@@ -35,7 +35,7 @@ FString FContentBrowserSteps::GetFolderOf(MEditor& Editor, const FAssetEntry& En
 
 FString FContentBrowserSteps::Describe(MEditor& Editor, const FAssetEntry& Entry)
 {
-    if (Entry.Kind == MAssetKinds::Texture)
+    if (Entry.Kind == FAssetsAssetKinds::Texture)
     {
         const TSharedPtr<MTexture> Picture = FAssetThumbnails::FindPicture(Editor, Entry.Id);
         return Picture.IsValid()
@@ -75,7 +75,7 @@ void FContentBrowserSteps::RefreshReferences(FContentBrowserData& Data, MEditor&
     Data.InfoMore = FString();
     Data.InfoWarnings = FString();
     Data.bInfoPending = false;
-    if (Entry != nullptr && Entry->Kind == MAssetKinds::Mesh)
+    if (Entry != nullptr && Entry->Kind == FAssetsAssetKinds::Mesh)
     {
         ReadMeshInfo(Data, Editor, Entry->Id);
     }
@@ -175,7 +175,7 @@ FRunResult FContentBrowserSteps::RunAssetAction(FContentBrowserData& Data, MEdit
     case EContentAction::Open:
         return OpenAsset(Editor, Entry);
     case EContentAction::PlaceInScene:
-        if (Entry.Kind == MAssetKinds::Mesh || Entry.Kind == MAssetKinds::Texture || Entry.Kind == FWorldAssetKinds::Flipbook)
+        if (Entry.Kind == FAssetsAssetKinds::Mesh || Entry.Kind == FAssetsAssetKinds::Texture || Entry.Kind == FWorldAssetKinds::Flipbook)
         {
             FAssetPlacement::Place(Editor, Entry, Editor.GetViewCenter());
             break;

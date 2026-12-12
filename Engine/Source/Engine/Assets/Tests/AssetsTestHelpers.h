@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Assets/FAssetsAssetKinds.h"
 #include "Assets/MAssetKinds.h"
 #include "CoreMinimal.h"
 #include "FileSystem/Library/FFileSystem.h"
@@ -189,7 +190,8 @@ public: // Functions
     }
 };
 
-// The kinds the asset tests read: those of Assets, with scenes and prefabs as folder assets
+// The kinds the asset tests read: those of Assets, with copies of the scene and prefab kinds as folder
+// assets, since Assets cannot link the module that owns them; for tests only
 struct FAssetsTestKinds final
 {
 public: // Functions
@@ -212,7 +214,7 @@ private:
     [[nodiscard]] static TUniquePtr<MAssetKinds> Make()
     {
         TUniquePtr<MAssetKinds> Kinds = MakeUnique<MAssetKinds>();
-        Kinds->RegisterAssets();
+        FAssetsAssetKinds::Register(*Kinds);
         Kinds->Register({.Name = Scene, .Extensions = {"scene"}, .bFolderAsset = true});
         Kinds->Register({.Name = Prefab, .Extensions = {"prefab"}, .bFolderAsset = true});
         return Kinds;

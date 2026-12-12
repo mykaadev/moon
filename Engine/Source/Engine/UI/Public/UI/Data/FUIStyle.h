@@ -135,43 +135,15 @@ struct FUIColors final
     MPROPERTY()
     FColor FolderCurrent = FColor::FromHex(0xF2CC8F);
 
-    /** Scene assets */
+    /** Scene tabs in the viewport bar */
     MPROPERTY()
     FColor KindScene = FColor::FromHex(0x86A9F4);
 
-    /** Texture assets */
-    MPROPERTY()
-    FColor KindTexture = FColor::FromHex(0xA9D18E);
-
-    /** Flipbook assets */
-    MPROPERTY()
-    FColor KindFlipbook = FColor::FromHex(0x7FD1B9);
-
-    /** Sound assets */
-    MPROPERTY()
-    FColor KindSound = FColor::FromHex(0xC2A6F4);
-
-    /** Font assets */
-    MPROPERTY()
-    FColor KindFont = FColor::FromHex(0xC5CAD3);
-
-    /** Data assets */
-    MPROPERTY()
-    FColor KindData = FColor::FromHex(0xE6B061);
-
-    /** Input action assets */
-    MPROPERTY()
-    FColor KindInput = FColor::FromHex(0xF2A27E);
-
-    /** Widget assets */
+    /** Widgets in the UI inspector */
     MPROPERTY()
     FColor KindWidget = FColor::FromHex(0xE58AB5);
 
-    /** Style assets */
-    MPROPERTY()
-    FColor KindStyle = FColor::FromHex(0xD9C27E);
-
-    /** Mesh assets, and entities that draw a mesh or a scatter */
+    /** Entities that draw a mesh or a scatter */
     MPROPERTY()
     FColor KindMesh = FColor::FromHex(0x9FB8D8);
 

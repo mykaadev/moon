@@ -32,7 +32,7 @@ Each asset has a .meta file beside it with its id and kind. The registry reads a
 
 ## The asset kinds
 
-<!-- stop {"id": "asset-kind", "file": "Engine/Source/Engine/Assets/Public/Assets/AssetsTypes.h", "from": "struct FAssetKindDesc final", "to": "int32 Order", "mark": ["FName Name", "Extensions", "bFolderAsset"], "checked": "e9c5f314854a"} -->
+<!-- stop {"id": "asset-kind", "file": "Engine/Source/Engine/Assets/Public/Assets/AssetsTypes.h", "from": "struct FAssetKindDesc final", "to": "int32 Order", "mark": ["FName Name", "Extensions", "bFolderAsset"], "checked": "dc26eb56f2fb"} -->
 
 A kind of asset is a desc: its name in .meta files, the extensions of its files, and how tools show it. The module that loads a kind registers it, so the engine has no fixed list of kinds.
 
@@ -40,7 +40,7 @@ A kind of asset is a desc: its name in .meta files, the extensions of its files,
 
 ## Kinds and files
 
-<!-- stop {"id": "kind-register", "file": "Engine/Source/Engine/World/Private/World/FWorldAssetKinds.cpp", "from": "void FWorldAssetKinds::Register", "to": null, "mark": ["\"scene\"", "bFolderAsset = true"], "checked": "278ff9bceeb1"} -->
+<!-- stop {"id": "kind-register", "file": "Engine/Source/Engine/World/Private/World/FWorldAssetKinds.cpp", "from": "void FWorldAssetKinds::Register", "to": null, "mark": ["FScene::FileExtension", "bFolderAsset = true"], "checked": "e0e214a51aa8"} -->
 
 The world registers its kinds with their extensions. A scene and a prefab are folders, with their objects beside the file. If two kinds claim one extension, the startup check fails.
 
@@ -48,7 +48,7 @@ The world registers its kinds with their extensions. A scene and a prefab are fo
 
 ## Importing
 
-<!-- stop {"id": "importer", "file": "Engine/Source/Engine/Authoring/Private/AssetImport/Library/FAssetImporter.cpp", "from": "TResult<int32> FAssetImporter::ImportNewFiles", "to": "return Created", "mark": ["FindByExtension", "FAssetId::New()", "FAssetMetaFile::Save"], "checked": "62630c9a6edf"} -->
+<!-- stop {"id": "importer", "file": "Engine/Source/Engine/Authoring/Private/AssetImport/Library/FAssetImporter.cpp", "from": "TResult<int32> FAssetImporter::ImportNewFiles", "to": "return Created", "mark": ["FindByExtension", "FAssetId::New()", "FAssetMetaFile::Save"], "checked": "7624b9b70d8d"} -->
 
 When you add a file whose extension a registered kind claims, the importer writes a .meta file for it with a new id. The file is then an asset. The importer skips other extensions and logs each one time.
 
@@ -88,7 +88,7 @@ The kind of the asset selects the editor. Scenes and prefabs open where you edit
 
 ## The Asset Viewer
 
-<!-- stop {"id": "asset-viewer", "file": "Engine/Source/Programs/Editor/Private/AssetViewerPanel/Library/FAssetViewer.cpp", "from": "TResult<FCommandResult> FAssetViewer::Open(", "to": null, "mark": ["TArray<FName> Viewable", "Data.Asset =", "MakePreview", "FocusPanel"], "checked": "b29d918cb7fb"} -->
+<!-- stop {"id": "asset-viewer", "file": "Engine/Source/Programs/Editor/Private/AssetViewerPanel/Library/FAssetViewer.cpp", "from": "TResult<FCommandResult> FAssetViewer::Open(", "to": null, "mark": ["TArray<FName> Viewable", "Data.Asset =", "MakePreview", "FocusPanel"], "checked": "d28070536122"} -->
 
 The Asset Viewer opens every registered kind that is not a folder asset. It shows an asset with its file size and the things that use it. A mesh also gets a small world of its own, so that you can see it in 3D.
 
@@ -96,7 +96,7 @@ The Asset Viewer opens every registered kind that is not a folder asset. It show
 
 ## Colors and icons
 
-<!-- stop {"id": "asset-icon", "file": "Engine/Source/Programs/Editor/Private/Thumbnails/Library/FAssetThumbnails.cpp", "from": "FAssetThumbnailView FAssetThumbnails::Describe(", "to": "if (Entry.Kind == MAssetKinds::Texture)", "mark": ["GetHueColor", "Kind->Icon"], "checked": "556a1080bf01"} -->
+<!-- stop {"id": "asset-icon", "file": "Engine/Source/Programs/Editor/Private/Thumbnails/Library/FAssetThumbnails.cpp", "from": "FAssetThumbnailView FAssetThumbnails::Describe(", "to": "if (Entry.Kind == FAssetsAssetKinds::Texture)", "mark": ["GetHueColor", "Kind->Icon"], "checked": "204ad5dda3db"} -->
 
 Each kind of asset has its own color and icon. The module that registers the kind picks them, and the Content Browser draws them, so you can find an asset quickly.
 

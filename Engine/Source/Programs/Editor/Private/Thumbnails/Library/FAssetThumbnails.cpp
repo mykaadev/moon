@@ -1,7 +1,7 @@
 #include "Thumbnails/Library/FAssetThumbnails.h"
 
 #include "Application/MApplication.h"
-#include "Assets/MAssetKinds.h"
+#include "Assets/FAssetsAssetKinds.h"
 #include "Assets/MAssetRegistry.h"
 #include "Audio/FAudioAssetKinds.h"
 #include "Audio/MAudio.h"
@@ -23,14 +23,14 @@
 
 FAssetThumbnailView FAssetThumbnails::Describe(MEditor& Editor, const FAssetEntry& Entry)
 {
-    // The kind's look: its icon in its color, on the color a sixth of the way from the panel's dark; then a picture
+    // The kind's look: its icon in its color, on the color a sixth of the way from the panel header's dark; then a picture
     // of the asset itself where it has one
     const FAssetKindDesc* const Kind = Editor.GetApplication().Get<MAssetRegistry>().GetKinds().Find(Entry.Kind);
     const FColor Color = Kind != nullptr ? FUIStyles::GetHueColor(SUI::GetStyle(), Kind->Hue) : SUI::GetStyle().Colors.EntityOther;
     FAssetThumbnailView View{.Color = Color,
-        .Background = FColor::Lerp(FColor::FromHex(0x15181D), Color, 0.16f),
+        .Background = FColor::Lerp(SUI::GetStyle().Colors.PanelHeader, Color, 0.16f),
         .Icon = Kind != nullptr ? Kind->Icon : EUIIcon::File};
-    if (Entry.Kind == MAssetKinds::Texture)
+    if (Entry.Kind == FAssetsAssetKinds::Texture)
     {
         if (const TSharedPtr<MTexture> Picture = FindPicture(Editor, Entry.Id); Picture.IsValid())
         {

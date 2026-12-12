@@ -1,5 +1,6 @@
 #include "ContentChecks/Library/FPhysics3DContentCheck.h"
 
+#include "Assets/FAssetsAssetKinds.h"
 #include "Assets/MAssetKinds.h"
 #include "Assets/MAssetLoader.h"
 #include "Assets/MAssetRegistry.h"
@@ -49,7 +50,7 @@ int32 FPhysics3DContentCheck::CheckMeshes(
     TArray<FAssetEntry> Meshes;
     for (FAssetEntry& Entry : Assets.GetEntries())
     {
-        if (Entry.Kind == MAssetKinds::Mesh)
+        if (Entry.Kind == FAssetsAssetKinds::Mesh)
         {
             Loader.RequestMeshData(Entry.Id);
             Meshes.Add(MoveTemp(Entry));

@@ -65,7 +65,7 @@ void MEditor::FollowContentChanges()
         const TResult<TArray<FString>> Files = FFileSystem::ListFiles(FPath::GetDirectory(FPath::GetDirectory(Change.Path)));
         return Files.IsOk() && Files->ContainsByPredicate([](const FString& File)
         {
-            return FPath::GetExtension(File).Equals("prefab", ECaseSensitivity::Insensitive);
+            return FPath::GetExtension(File).Equals(MPrefabLibrary::FileExtension, ECaseSensitivity::Insensitive);
         });
     };
     const bool bPrefabChanged = bOthersChanged || Changes.ContainsByPredicate(IsPrefabFile);

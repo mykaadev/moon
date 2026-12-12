@@ -1,7 +1,7 @@
 #include "Common/Library/FAssetPlacement.h"
 
 #include "Application/MApplication.h"
-#include "Assets/MAssetKinds.h"
+#include "Assets/FAssetsAssetKinds.h"
 #include "Assets/MAssetRegistry.h"
 #include "Commands/Library/FWorldCommands.h"
 #include "Commands/MCommands.h"
@@ -23,7 +23,7 @@
 
 bool FAssetPlacement::CanPlace(MEditor& Editor, const FAssetEntry& Entry)
 {
-    if (Entry.Kind == MAssetKinds::Texture || Entry.Kind == MAssetKinds::Mesh)
+    if (Entry.Kind == FAssetsAssetKinds::Texture || Entry.Kind == FAssetsAssetKinds::Mesh)
     {
         return true;
     }
@@ -62,7 +62,7 @@ bool FAssetPlacement::Place(MEditor& Editor, const FAssetEntry& Entry, const FVe
         PlaceSprite(Editor, *Texture, Local, Size, Flipbook, Parent);
         return true;
     }
-    if (Entry.Kind == MAssetKinds::Mesh)
+    if (Entry.Kind == FAssetsAssetKinds::Mesh)
     {
         PlaceMesh(Editor, Entry, Local, Parent);
         return true;
@@ -80,7 +80,7 @@ bool FAssetPlacement::Place(MEditor& Editor, const FAssetEntry& Entry, const FVe
 
 FVector FAssetPlacement::GetRestingPoint(MEditor& Editor, const FAssetEntry& Entry, const FVector& Location)
 {
-    if (Entry.Kind != MAssetKinds::Mesh)
+    if (Entry.Kind != FAssetsAssetKinds::Mesh)
     {
         return Location;
     }
@@ -128,7 +128,7 @@ MEntity FAssetPlacement::BuildPreview(MEditor& Editor, const FAssetEntry& Entry,
         }
         return Sprite;
     }
-    if (Entry.Kind == MAssetKinds::Mesh)
+    if (Entry.Kind == FAssetsAssetKinds::Mesh)
     {
         Editor.GetApplication().Get<MRenderAssets>().RequestMesh(Entry.Id);
         const MEntity Mesh = World.CreateEntity(MAssetRegistry::GetDisplayName(Entry));
@@ -147,7 +147,7 @@ MEntity FAssetPlacement::BuildPreview(MEditor& Editor, const FAssetEntry& Entry,
 bool FAssetPlacement::GetSprite(MEditor& Editor, const FAssetEntry& Entry, const FAssetEntry*& OutTexture,
     FVector2& OutSize, const FAssetEntry*& OutFlipbook)
 {
-    if (Entry.Kind == MAssetKinds::Texture)
+    if (Entry.Kind == FAssetsAssetKinds::Texture)
     {
         // As large as the texture, a centimeter for each pixel
         const TSharedPtr<MTexture> Picture = FAssetThumbnails::FindPicture(Editor, Entry.Id);

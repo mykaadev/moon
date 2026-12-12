@@ -203,15 +203,17 @@ A view mode registers with `FRenderViews::AddMode(Registries, ...)`, which adds 
 ### Asset kinds
 
 ```cpp
-#include "Assets/MAssetKinds.h"
-
-void Register(MRegistries& Registries) override
+// Weather/Private/Weather/FWeatherAssetKinds.cpp
+void FWeatherAssetKinds::Register(MAssetKinds& Kinds)
 {
-    Registries.Get<MAssetKinds>().Register({.Name = FWeatherAssetKinds::Cloud, .Extensions = {"cloud"}, .Icon = EUIIcon::File});
+    Kinds.Register({.Name = Cloud, .Extensions = {"cloud"}, .Icon = EUIIcon::File});
 }
+
+// In the module's Register
+FWeatherAssetKinds::Register(Registries.Get<MAssetKinds>());
 ```
 
-The module keeps the name as a `static constexpr FName` in `F<Module>AssetKinds`, so code and `AssetType` markers use the constant. The import makes assets of the kind from files with its extensions. The desc also gives the icon, the hue, the tag tone and the summary that the editor shows. A name or an extension belongs to one kind, and a marker of a registered type must name a registered kind; the check is at the freeze. Refer to [Assets](Assets.md).
+The module keeps the name as a `static constexpr FName` in `F<Module>AssetKinds`, beside its `Register`, so code and `AssetType` markers use the constant. The import makes assets of the kind from files with its extensions. The desc also gives the icon, the hue, the tag tone, the summary and the list order that the editor shows. A name or an extension belongs to one kind, and a marker of a registered type must name a registered kind; the check is at the freeze. Refer to [Assets](Assets.md).
 
 ### Subsystems
 

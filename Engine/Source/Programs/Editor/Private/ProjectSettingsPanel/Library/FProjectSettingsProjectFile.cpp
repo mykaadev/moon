@@ -1,4 +1,4 @@
-#include "Assets/MAssetKinds.h"
+#include "Assets/FAssetsAssetKinds.h"
 #include "ProjectSettingsPanel/Library/FProjectSettings.h"
 #include "ProjectSettingsPanel/Library/FProjectSettingsSteps.h"
 
@@ -25,7 +25,7 @@ FProjectFileView FProjectSettings::GetProjectFile(FProjectSettingsData& Data, ME
     View.Version = FProjectSettingsSteps::GetDraft(Data, "Project.Version", Loaded->Version, bEditing);
     View.Description = FProjectSettingsSteps::GetDraft(Data, "Project.Description", Loaded->Description, bEditing);
     FProjectSettingsSteps::DescribeAsset(Editor, Loaded->StartupScene, FWorldAssetKinds::Scene, View.StartupSceneLabel, View.Scenes);
-    FProjectSettingsSteps::DescribeAsset(Editor, Loaded->GameSettings, MAssetKinds::Data, View.GameSettingsLabel, View.DataFiles);
+    FProjectSettingsSteps::DescribeAsset(Editor, Loaded->GameSettings, FAssetsAssetKinds::Data, View.GameSettingsLabel, View.DataFiles);
     if (!Loaded->GameSettings.IsValid())
     {
         for (const FStructInfo* const Struct : Editor.GetApplication().GetComponentTypes().GetStructs())

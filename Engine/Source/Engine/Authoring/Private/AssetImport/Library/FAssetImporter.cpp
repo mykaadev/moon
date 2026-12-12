@@ -35,7 +35,7 @@ TResult<int32> FAssetImporter::ImportNewFiles(FStringView ContentDirectory, cons
             if (!Skipped.Contains(Extension))
             {
                 Skipped.Add(Extension);
-                FLog::Verbose(LogAssetImporter, "Files ending in '.{}' are not assets: no module loads them.", Extension);
+                FLog::Info(LogAssetImporter, "Files ending in '.{}' are not assets: no module loads them.", Extension);
             }
             continue;
         }

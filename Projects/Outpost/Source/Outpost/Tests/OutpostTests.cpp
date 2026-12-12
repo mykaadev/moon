@@ -1,3 +1,4 @@
+#include "Assets/FAssetsAssetKinds.h"
 #include "Assets/MAssetKinds.h"
 #include "Assets/MAssetLoader.h"
 #include "Assets/MAssetRegistry.h"
@@ -377,7 +378,7 @@ TEST_CASE("Every Outpost model has its full material, tangents and simpler level
     {
         // The Earth is one sphere with one image, seen only from far away
         const FString Name = FPath::GetBaseFileName(Entry.SourcePath);
-        if (Entry.Kind != MAssetKinds::Mesh || Name == "Earth")
+        if (Entry.Kind != FAssetsAssetKinds::Mesh || Name == "Earth")
         {
             continue;
         }

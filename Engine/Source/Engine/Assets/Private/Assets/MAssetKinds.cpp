@@ -1,12 +1,5 @@
 #include "Assets/MAssetKinds.h"
 
-void MAssetKinds::RegisterAssets()
-{
-    Register({.Name = Texture, .Extensions = {"png"}, .Icon = EUIIcon::Image, .Hue = EUIHue::Green, .Tone = EUITone::Ok, .Order = 2});
-    Register({.Name = Data, .Extensions = {"toml"}, .Icon = EUIIcon::Braces, .Hue = EUIHue::Amber, .Tone = EUITone::Normal, .Summary = "authored values", .Order = 6});
-    Register({.Name = Mesh, .Extensions = {"gltf", "glb"}, .Icon = EUIIcon::Package, .Hue = EUIHue::Steel, .Tone = EUITone::Normal, .Summary = "a 3D model", .Order = 10});
-}
-
 const FAssetKindDesc* MAssetKinds::FindByExtension(FStringView Extension) const
 {
     for (const FAssetKindDesc& Kind : GetAll())
