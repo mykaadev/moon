@@ -16,7 +16,7 @@
 //
 //     Application.GetUI().SetDensity(EUIDensity::Comfortable);
 //     Application.GetUI().Notify(EUINotify::Success, "Project created.");
-//     FUIPanelDesc Stats;
+//     FUIPanelDesc Stats{};
 //     Stats.Id = "MyGame.Stats";
 //     Stats.Title = "Stats";
 //     Stats.Draw = ...;

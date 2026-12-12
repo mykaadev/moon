@@ -23,7 +23,7 @@ void MInputMonitorTool::Initialize(MSession& Session)
     }
     Input = SessionInput;
     Panels = SessionPanels;
-    FUIPanelDesc Desc;
+    FUIPanelDesc Desc{};
     Desc.Id = FInputPanels::Monitor;
     Desc.Title = "Input Monitor";
     Desc.Group = FUIPanelGroups::Debug;

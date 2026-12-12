@@ -22,7 +22,7 @@ void FUIDeveloper::Register(MRegistries& Registries)
     const TSetting<FString> CodeEditor = Registries.GetRegistry<MSettings>().Register<FString>(CodeEditorDesc, FString("code --goto {File}:{Line}"));
     const TSharedPtr<MUIInspectorTool> Tool = MakeShared<MUIInspectorTool>(Panels, CodeEditor);
 
-    FUIPanelDesc Panel;
+    FUIPanelDesc Panel{};
     Panel.Id = FUIPanels::Inspector;
     Panel.Title = "UI Inspector";
     Panel.Group = FUIPanelGroups::Debug;
