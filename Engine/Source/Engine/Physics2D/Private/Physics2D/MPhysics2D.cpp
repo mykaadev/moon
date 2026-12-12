@@ -5,8 +5,8 @@
 #include "Debug/MDebugCategories.h"
 #include "Debug/MDebugDraw.h"
 #include "Jobs/MJobSystem.h"
-#include "Physics2D/Debug/FPhysics2DDebug.h"
 #include "Physics2D/Library/FBox2D.h"
+#include "Physics2D/Library/FPhysics2DDebug.h"
 #include "Profiling/Library/FTrace.h"
 #include "Scenes/Library/FScene.h"
 

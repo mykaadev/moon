@@ -2,7 +2,7 @@
 #include "Debug/MDebugCategories.h"
 #include "Debug/MDebugDraw.h"
 #include "Jobs/MJobSystem.h"
-#include "Physics2D/Debug/FPhysics2DDebug.h"
+#include "Physics2D/Library/FPhysics2DDebug.h"
 #include "Physics2D/MPhysics2D.h"
 #include "World/FScenePlane.h"
 

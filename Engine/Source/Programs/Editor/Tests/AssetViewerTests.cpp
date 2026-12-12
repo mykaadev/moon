@@ -7,7 +7,7 @@
 #include "FileSystem/Library/FPath.h"
 #include "Meshes/Library/FGltfFile.h"
 #include "Meshes/Library/FMeshes.h"
-#include "Physics3D/Debug/FPhysics3DDebug.h"
+#include "Physics3D/Library/FPhysics3DDebug.h"
 
 #include <doctest/doctest.h>
 

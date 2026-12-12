@@ -8,8 +8,8 @@
 #include "Components/Data/Components.h"
 #include "Components/MComponentRegistry.h"
 #include "Debug/MDebugDraw.h"
-#include "Physics3D/Debug/FPhysics3DDebug.h"
 #include "Physics3D/Library/FBox3D.h"
+#include "Physics3D/Library/FPhysics3DDebug.h"
 #include "Physics3D/MPhysics3DCollisions.h"
 #include "Scenes/Library/FScene.h"
 

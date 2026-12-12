@@ -6,7 +6,7 @@
 #include "Debug/MDebugCategories.h"
 #include "Debug/MDebugDraw.h"
 #include "Jobs/MJobSystem.h"
-#include "Physics3D/Debug/FPhysics3DDebug.h"
+#include "Physics3D/Library/FPhysics3DDebug.h"
 #include "Physics3D/MPhysics3D.h"
 
 #include <doctest/doctest.h>

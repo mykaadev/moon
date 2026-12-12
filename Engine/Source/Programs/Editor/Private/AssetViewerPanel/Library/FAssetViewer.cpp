@@ -18,7 +18,7 @@
 #include "Meshes/Library/FMeshes.h"
 #include "Panels/FEditorPanels.h"
 #include "Panels/MEditorTool.h"
-#include "Physics3D/Debug/FPhysics3DDebug.h"
+#include "Physics3D/Library/FPhysics3DDebug.h"
 #include "Platform/Library/FPlatformShell.h"
 #include "Rendering/MRenderAssets.h"
 #include "Rendering/MTexture.h"

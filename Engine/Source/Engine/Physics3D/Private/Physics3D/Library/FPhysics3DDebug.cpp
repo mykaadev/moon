@@ -1,4 +1,4 @@
-#include "Physics3D/Debug/FPhysics3DDebug.h"
+#include "Physics3D/Library/FPhysics3DDebug.h"
 
 #include "Components/Data/Components.h"
 #include "Debug/Library/FDebugLines.h"
