@@ -8,7 +8,7 @@
 
 void FDebugShapes::Draw(MRenderer& Renderer, const FScenePlane& Plane, const FDebugShape& Shape)
 {
-    switch (Shape.Kind)
+    switch (Shape.Type)
     {
     case EDebugShape::Line:
     case EDebugShape::Circle:
@@ -26,11 +26,11 @@ void FDebugShapes::Draw(MRenderer& Renderer, const FScenePlane& Plane, const FDe
         }
 
         // Without one, a line or a circle of the 2D drawing, and a box as four of its lines
-        if (Shape.Kind == EDebugShape::Line)
+        if (Shape.Type == EDebugShape::Line)
         {
             Renderer.DrawWorldLine(Plane.ToPlane(Shape.From), Plane.ToPlane(Shape.To), Shape.Color);
         }
-        else if (Shape.Kind == EDebugShape::Circle)
+        else if (Shape.Type == EDebugShape::Circle)
         {
             Renderer.DrawWorldCircle(Plane.ToPlane(Shape.From), Shape.Radius, Shape.Color);
         }
@@ -62,7 +62,7 @@ TArray<FVector> FDebugShapes::GetPlaneSegments(const FScenePlane& Plane, const F
     const FVector2 Center = Plane.ToPlane(Shape.From);
     const float Depth = Plane.GetDepth(Shape.From);
     TArray<FVector2> Corners;
-    switch (Shape.Kind)
+    switch (Shape.Type)
     {
     case EDebugShape::Line: Corners = {Center, Plane.ToPlane(Shape.To)}; break;
     case EDebugShape::Circle:
@@ -114,7 +114,7 @@ void FDebugShapes::DrawTexts(
     static constexpr float FontSize = 13.0f;
     for (const FDebugShape& Shape : Shapes)
     {
-        if (Shape.Kind != EDebugShape::Text)
+        if (Shape.Type != EDebugShape::Text)
         {
             continue;
         }

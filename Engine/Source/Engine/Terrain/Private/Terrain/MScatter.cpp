@@ -168,7 +168,7 @@ bool MScatter::Place(MWorld& World, FPlaced& Placed, int32& OutTouched)
     OutTouched += Apply(Source, Settings, Area, Made.Points);
     ENGINE_TRACE_COUNTER("Scatter.Candidates", Made.Candidates);
     ENGINE_TRACE_COUNTER("Scatter.Placed", Made.Points.Num());
-    if (World.GetKind() != EWorldKind::Edit)
+    if (World.GetType() != EWorldType::Edit)
     {
         FLog::Info(
             LogScatter, "'{}' placed {} meshes from {} cells.", Source.GetName(), Made.Points.Num(), Made.Candidates);
@@ -201,51 +201,51 @@ int32 MScatter::Apply(
             continue;
         }
         const FScatterPoint& Point = Points[New++];
-        const FScatterMesh& Kind = Settings.Meshes[Point.Mesh];
+        const FScatterMesh& Type = Settings.Meshes[Point.Mesh];
         const FTransform Local = Point.Transform.GetRelativeTo(Area);
         if (Old == Shown.Num() || Point.Key < OldKey)
         {
             const MEntity Mesh = FGeneratedChildren::Make(Scatter, Point.Key, Name);
             Mesh.Edit<FTransformComponent>().Local = Local;
-            Mesh.Add<FStaticMeshComponent>().Mesh = Kind.Mesh;
-            if (Kind.bCollides)
+            Mesh.Add<FStaticMeshComponent>().Mesh = Type.Mesh;
+            if (Type.bCollides)
             {
-                Mesh.Add<FCollider3DComponent>(MakeCollider(Kind));
+                Mesh.Add<FCollider3DComponent>(MakeCollider(Type));
             }
             ++Changed;
             continue;
         }
-        Changed += UpdateMesh(Shown[Old++], Kind, Local) ? 1 : 0;
+        Changed += UpdateMesh(Shown[Old++], Type, Local) ? 1 : 0;
     }
     return Changed;
 }
 
-bool MScatter::UpdateMesh(MEntity Mesh, const FScatterMesh& Kind, const FTransform& Local)
+bool MScatter::UpdateMesh(MEntity Mesh, const FScatterMesh& Type, const FTransform& Local)
 {
     bool bChanged = Mesh.SetIfChanged(&FTransformComponent::Local, Local);
-    bChanged = Mesh.SetIfChanged(&FStaticMeshComponent::Mesh, Kind.Mesh) || bChanged;
+    bChanged = Mesh.SetIfChanged(&FStaticMeshComponent::Mesh, Type.Mesh) || bChanged;
     const FCollider3DComponent* const Collider = Mesh.Find<FCollider3DComponent>();
-    if (!Kind.bCollides && Collider != nullptr)
+    if (!Type.bCollides && Collider != nullptr)
     {
         Mesh.Remove<FCollider3DComponent>();
         bChanged = true;
     }
-    else if (Kind.bCollides && Collider == nullptr)
+    else if (Type.bCollides && Collider == nullptr)
     {
-        Mesh.Add<FCollider3DComponent>(MakeCollider(Kind));
+        Mesh.Add<FCollider3DComponent>(MakeCollider(Type));
         bChanged = true;
     }
-    else if (Kind.bCollides && *Collider != MakeCollider(Kind))
+    else if (Type.bCollides && *Collider != MakeCollider(Type))
     {
-        Mesh.Edit<FCollider3DComponent>() = MakeCollider(Kind);
+        Mesh.Edit<FCollider3DComponent>() = MakeCollider(Type);
         bChanged = true;
     }
     return bChanged;
 }
 
-FCollider3DComponent MScatter::MakeCollider(const FScatterMesh& Kind)
+FCollider3DComponent MScatter::MakeCollider(const FScatterMesh& Type)
 {
-    return {.Shape = ECollider3DShape::Mesh, .Friction = Kind.Friction};
+    return {.Shape = ECollider3DShape::Mesh, .Friction = Type.Friction};
 }
 
 MEntity MScatter::FindTerrain(MWorld& World, MEntity Scatter)

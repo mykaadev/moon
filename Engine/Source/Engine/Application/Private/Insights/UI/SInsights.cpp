@@ -244,12 +244,12 @@ void SInsights::DrawSessions(float Width, float Height)
         const FVector2 Size = Row.GetSize();
         const FColor Fill = Session.bShown ? Colors.Accent.WithAlpha(46) : (Row.IsHovered() ? Colors.Hover : (Index % 2 == 0 ? Colors.Panel : Colors.RowAlt));
         Row.FillRect(FVector2::Zero(), Size, Fill);
-        const bool bRunning = Session.Kind == EInsightsSessionKind::ThisProgram || Session.Kind == EInsightsSessionKind::Live;
+        const bool bRunning = Session.Type == EInsightsSessionType::ThisProgram || Session.Type == EInsightsSessionType::Live;
         Row.FillCircle({SUI::Scaled(10.0f), SUI::Scaled(12.0f)}, SUI::Scaled(3.0f), bRunning ? Colors.Ok : Colors.TextFaint);
         Row.TextInBox({SUI::Scaled(20.0f), SUI::Scaled(4.0f)}, {Size.X - SUI::Scaled(4.0f), SUI::Scaled(20.0f)}, Session.Name, Colors.Text);
         {
             const SUIFontScope Small(EUIFont::MonoSmall);
-            Row.TextInBox({SUI::Scaled(20.0f), SUI::Scaled(19.0f)}, {Size.X - SUI::Scaled(4.0f), Size.Y}, Session.Detail, Session.Kind == EInsightsSessionKind::Live ? Colors.Ok : Colors.TextFaint);
+            Row.TextInBox({SUI::Scaled(20.0f), SUI::Scaled(19.0f)}, {Size.X - SUI::Scaled(4.0f), Size.Y}, Session.Detail, Session.Type == EInsightsSessionType::Live ? Colors.Ok : Colors.TextFaint);
         }
         if (Row.IsHovered() && !Session.Path.IsEmpty())
         {

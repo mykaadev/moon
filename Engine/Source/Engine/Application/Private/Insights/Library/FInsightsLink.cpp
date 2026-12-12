@@ -68,13 +68,13 @@ TArray<FInsightsSession> FInsightsLink::GetSessions(const FInsightsData& Data, d
             .Name = Base.Len() > 9 ? Base.LeftChop(9) : Base,
             .Detail = bLive ? FString::Format("live \xC2\xB7 {}", Base.Right(8)) : FString("ended"),
             .Path = Path,
-            .Kind = bLive ? EInsightsSessionKind::Live : EInsightsSessionKind::Ended,
+            .Type = bLive ? EInsightsSessionType::Live : EInsightsSessionType::Ended,
             .bShown = Data.ShownPath == Path,
         });
     }
     Sessions.Sort([](const FInsightsSession& First, const FInsightsSession& Second)
     {
-        return First.Kind != Second.Kind ? First.Kind == EInsightsSessionKind::Live : First.Name < Second.Name;
+        return First.Type != Second.Type ? First.Type == EInsightsSessionType::Live : First.Name < Second.Name;
     });
     return Sessions;
 }

@@ -2,9 +2,9 @@
 
 #include "Assets/FAssetId.h"
 #include "CoreMinimal.h"
-#include "GameUI/FGameUIAssetKinds.h"
-#include "Input/FInputAssetKinds.h"
-#include "World/FWorldAssetKinds.h"
+#include "GameUI/FGameUIAssetTypes.h"
+#include "Input/FInputAssetTypes.h"
+#include "World/FWorldAssetTypes.h"
 
 // How Outpost sets up a scene to play: the prefabs it places, the player's actions and HUD, and
 // the numbers of the stress test. The project's game settings file holds it, and Project
@@ -14,23 +14,23 @@
 struct MSTRUCT(DisplayName("Outpost Game Settings")) FOutpostGameSettings final
 {
     /** The rover the player drives */
-    MPROPERTY(EditAnywhere, AssetType(FWorldAssetKinds::Prefab), Category("Prefabs"))
+    MPROPERTY(EditAnywhere, AssetType(FWorldAssetTypes::Prefab), Category("Prefabs"))
     FAssetId Rover{};
 
     /** The camera that follows the rover, and flies in photo mode */
-    MPROPERTY(EditAnywhere, AssetType(FWorldAssetKinds::Prefab), Category("Prefabs"))
+    MPROPERTY(EditAnywhere, AssetType(FWorldAssetTypes::Prefab), Category("Prefabs"))
     FAssetId ChaseCamera{};
 
     /** The crate that -Crates drops */
-    MPROPERTY(EditAnywhere, AssetType(FWorldAssetKinds::Prefab), Category("Prefabs"))
+    MPROPERTY(EditAnywhere, AssetType(FWorldAssetTypes::Prefab), Category("Prefabs"))
     FAssetId Crate{};
 
     /** The player's actions */
-    MPROPERTY(EditAnywhere, AssetType(FInputAssetKinds::InputActions), Category("Assets"))
+    MPROPERTY(EditAnywhere, AssetType(FInputAssetTypes::InputActions), Category("Assets"))
     FAssetId InputActions{};
 
     /** The HUD while driving */
-    MPROPERTY(EditAnywhere, AssetType(FGameUIAssetKinds::Widget), Category("Assets"))
+    MPROPERTY(EditAnywhere, AssetType(FGameUIAssetTypes::Widget), Category("Assets"))
     FAssetId Hud{};
 
     /** The name of the scene entity where the rover starts; without one it starts at the origin facing +X */

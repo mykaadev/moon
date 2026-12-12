@@ -3,18 +3,18 @@
 #include "CoreMinimal.h"
 #include "Strings/FName.h"
 
-class MAssetKinds;
+class MAssetTypes;
 
-// The kinds of asset that the game UI owns: their names, as .meta files write them
+// The types of asset that the game UI owns: their names, as .meta files write them
 //
-//     const TArray<FAssetEntry> Found = Registry.GetEntries(FGameUIAssetKinds::Font);
-struct FGameUIAssetKinds final
+//     const TArray<FAssetEntry> Found = Registry.GetEntries(FGameUIAssetTypes::Font);
+struct FGameUIAssetTypes final
 {
 public: // Functions
-    FGameUIAssetKinds() = delete;
+    FGameUIAssetTypes() = delete;
 
-    /** Registers fonts, widgets and styles in Kinds */
-    static void Register(MAssetKinds& Kinds);
+    /** Registers fonts, widgets and styles in AssetTypes */
+    static void Register(MAssetTypes& AssetTypes);
 
 public: // Variables
     /** A TrueType font: .ttf */

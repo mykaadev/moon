@@ -19,20 +19,20 @@ TArray<FMenuItem> FOutliner::BuildFilterMenu(const FOutlinerData& Data, MEditor&
         FString::Format("Unsaved Changes  ({})", List.Unsaved), EOutlinerAction::ToggleOnlyUnsaved, Data.bOnlyUnsaved));
     Items.Add(FMenus::Action(FString::Format("Has Problems  ({})", FProblems::Get(Editor).Num()),
         EOutlinerAction::ToggleOnlyProblems, Data.bOnlyProblems));
-    Items.Add(FMenus::Action(FString::Format("Prefab Instances  ({})", FOutlinerSteps::CountKind(List, "Prefab")),
+    Items.Add(FMenus::Action(FString::Format("Prefab Instances  ({})", FOutlinerSteps::CountType(List, "Prefab")),
         EOutlinerAction::ToggleOnlyPrefabs, Data.bOnlyPrefabs));
 
-    // The kinds that the scene has, with their counts
+    // The types that the scene has, with their counts
     Items.Add(FMenus::Separator());
     Items.Add(FMenus::Section("Types"));
-    for (const EEntityKind Each : FEntityIcons::Kinds)
+    for (const EEntityType Each : FEntityIcons::AssetTypes)
     {
-        const FStringView Kind = FEntityIcons::GetName(Each);
-        const int32 Count = FOutlinerSteps::CountKind(List, Kind);
+        const FStringView Type = FEntityIcons::GetName(Each);
+        const int32 Count = FOutlinerSteps::CountType(List, Type);
         if (Count > 0)
         {
-            Items.Add(FMenus::Action(FString::Format("{}  ({})", Kind, Count), EOutlinerAction::ToggleKind,
-                !Data.HiddenKinds.Contains(FString(Kind)), true, Kind));
+            Items.Add(FMenus::Action(FString::Format("{}  ({})", Type, Count), EOutlinerAction::ToggleType,
+                !Data.HiddenTypes.Contains(FString(Type)), true, Type));
         }
     }
     if (HasFilters(Data))
@@ -78,7 +78,7 @@ TArray<FMenuItem> FOutliner::BuildEntityMenu(FOutlinerData& Data, MEditor& Edito
     // What the menu is about, then opening and framing it, editing, and folders and prefabs
     TArray<FMenuItem> Items;
     Items.Add(FMenus::Header(bMany ? FString::Format("{} entities", Targets.Num())
-                                   : FString::Format("{} \xC2\xB7 {}", Entity.GetName(), FEntityIcons::GetName(FEntityIcons::GetKind(Entity)))));
+                                   : FString::Format("{} \xC2\xB7 {}", Entity.GetName(), FEntityIcons::GetName(FEntityIcons::GetType(Entity)))));
     if (!bMany)
     {
         FMenus::AddEditPrefab(Items, Editor, Entity);
@@ -139,7 +139,7 @@ TArray<FMenuItem> FOutliner::BuildEmptyMenu(MEditor& Editor)
 
 FRunResult FOutliner::RunMenuItem(FOutlinerData& Data, MEditor& Editor, const FMenuItem& Item, const FMenuChoice& Choice)
 {
-    if (Item.Kind != EMenuItemKind::Action && Item.Kind != EMenuItemKind::Field)
+    if (Item.Type != EMenuItemType::Action && Item.Type != EMenuItemType::Field)
     {
         return FMenus::Run(Editor, Item);
     }
@@ -154,10 +154,10 @@ FRunResult FOutliner::RunMenuItem(FOutlinerData& Data, MEditor& Editor, const FM
     case EOutlinerAction::ToggleOnlyPrefabs:
         Data.bOnlyPrefabs = !Data.bOnlyPrefabs;
         break;
-    case EOutlinerAction::ToggleKind:
-        if (Data.HiddenKinds.Remove(Item.Value) == 0)
+    case EOutlinerAction::ToggleType:
+        if (Data.HiddenTypes.Remove(Item.Value) == 0)
         {
-            Data.HiddenKinds.Add(Item.Value);
+            Data.HiddenTypes.Add(Item.Value);
         }
         break;
     case EOutlinerAction::ToggleFolders:

@@ -17,7 +17,7 @@ Visible = "Driving"
 
 [[Node]]
 Name = "Speed"
-Kind = "Text"
+Type = "Text"
 Parent = "Gauge"
 Anchor = "TopLeft"
 Offset = [14, 6]
@@ -26,7 +26,7 @@ Text = "{Speed}"
 
 [[Node]]
 Name = "SpeedUnit"
-Kind = "Text"
+Type = "Text"
 Parent = "Gauge"
 Anchor = "TopRight"
 Offset = [14, 34]
@@ -36,7 +36,7 @@ Text = "KM/H"
 
 [[Node]]
 Name = "Base"
-Kind = "Text"
+Type = "Text"
 Parent = "Gauge"
 Anchor = "BottomLeft"
 Offset = [14, 12]
@@ -68,7 +68,7 @@ Style = "BayDot"
 
 [[Node]]
 Name = "BayLabel"
-Kind = "Text"
+Type = "Text"
 Parent = "BayMarker"
 Anchor = "Top"
 Offset = [0, -20]
@@ -79,7 +79,7 @@ Color = "CargoColor"
 # The job, top right
 [[Node]]
 Name = "Cargo"
-Kind = "Text"
+Type = "Text"
 Anchor = "TopRight"
 Offset = [20, 20]
 Style = "Hud"
@@ -90,7 +90,7 @@ Visible = "Driving"
 
 [[Node]]
 Name = "Time"
-Kind = "Text"
+Type = "Text"
 Anchor = "TopRight"
 Offset = [20, 50]
 Style = "HudMuted"
@@ -100,7 +100,7 @@ Visible = "Driving"
 
 [[Node]]
 Name = "Autopilot"
-Kind = "Text"
+Type = "Text"
 Anchor = "TopLeft"
 Offset = [20, 20]
 Style = "Small"
@@ -111,7 +111,7 @@ Visible = "Autopilot"
 # What just happened, at the bottom
 [[Node]]
 Name = "Message"
-Kind = "Text"
+Type = "Text"
 Anchor = "Bottom"
 Offset = [0, 38]
 Style = "Hud"
@@ -131,7 +131,7 @@ Visible = "ShowHints"
 
 [[Node]]
 Name = "HintDrive"
-Kind = "Text"
+Type = "Text"
 Parent = "Hints"
 Anchor = "TopRight"
 Offset = [12, 8]
@@ -141,7 +141,7 @@ Text = "{Keys.Throttle}  DRIVE"
 
 [[Node]]
 Name = "HintSteer"
-Kind = "Text"
+Type = "Text"
 Parent = "Hints"
 Anchor = "TopRight"
 Offset = [12, 30]
@@ -151,7 +151,7 @@ Text = "{Keys.Steer}  STEER"
 
 [[Node]]
 Name = "HintHandbrake"
-Kind = "Text"
+Type = "Text"
 Parent = "Hints"
 Anchor = "TopRight"
 Offset = [12, 52]
@@ -161,7 +161,7 @@ Text = "{Keys.Handbrake}  HANDBRAKE"
 
 [[Node]]
 Name = "HintReset"
-Kind = "Text"
+Type = "Text"
 Parent = "Hints"
 Anchor = "TopRight"
 Offset = [12, 74]
@@ -171,7 +171,7 @@ Text = "{Keys.Reset}  RESET"
 
 [[Node]]
 Name = "HintPhoto"
-Kind = "Text"
+Type = "Text"
 Parent = "Hints"
 Anchor = "TopRight"
 Offset = [12, 96]
@@ -182,7 +182,7 @@ Text = "{Keys.PhotoMode}  PHOTO MODE"
 # Photo mode: only how to leave it
 [[Node]]
 Name = "PhotoHint"
-Kind = "Text"
+Type = "Text"
 Anchor = "Bottom"
 Offset = [0, 20]
 Style = "SmallMuted"

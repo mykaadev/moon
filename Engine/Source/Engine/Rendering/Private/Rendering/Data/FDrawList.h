@@ -54,7 +54,7 @@ struct FDrawShape final
     uint32 Color = 0xFFFFFFFF;
 
     /** What it is */
-    EShapeKind Kind = EShapeKind::Line;
+    EShapeType Type = EShapeType::Line;
 
     /** A billboard's texture; 0 for plain white */
     uint32 Texture = 0;

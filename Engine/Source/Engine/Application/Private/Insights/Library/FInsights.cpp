@@ -54,7 +54,7 @@ TArray<FInsightsSession> FInsights::GetSessions(const FInsightsData& Data, const
         .Name = FString::Format("{} \xC2\xB7 this program", Application.GetTitle()),
         .Detail = Data.ShownPath.IsEmpty() && Data.bFollowing ? FString("recording") : FString("live"),
         .Path = FString(),
-        .Kind = EInsightsSessionKind::ThisProgram,
+        .Type = EInsightsSessionType::ThisProgram,
         .bShown = Data.ShownPath.IsEmpty(),
     });
     Sessions.Append(FInsightsLink::GetSessions(Data, Application.GetRunSeconds()));
@@ -67,7 +67,7 @@ TArray<FInsightsSession> FInsights::GetSessions(const FInsightsData& Data, const
             const FString& File = (*Files)[Index];
             if (File.EndsWith(FString::Format(".{}", MTraceRecording::FileExtension)))
             {
-                Sessions.Add({.Name = FPath::GetBaseFileName(File), .Detail = "saved trace", .Path = File, .Kind = EInsightsSessionKind::Saved, .bShown = Data.ShownPath == File});
+                Sessions.Add({.Name = FPath::GetBaseFileName(File), .Detail = "saved trace", .Path = File, .Type = EInsightsSessionType::Saved, .bShown = Data.ShownPath == File});
             }
         }
     }
@@ -76,7 +76,7 @@ TArray<FInsightsSession> FInsights::GetSessions(const FInsightsData& Data, const
 
 TResult<void> FInsights::ShowSession(FInsightsData& Data, const FInsightsSession& Session)
 {
-    if (Session.Kind == EInsightsSessionKind::ThisProgram)
+    if (Session.Type == EInsightsSessionType::ThisProgram)
     {
         ShowLiveTrace(Data);
         return {};

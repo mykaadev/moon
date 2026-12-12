@@ -6,7 +6,7 @@
 // Builds a game project with the build script of the engine, then starts the game or the
 // editor of the project when the build succeeds, or nothing. Before the game starts, the
 // project's command-line tool gives new content files their .meta files, with the asset
-// kinds of the project's own modules. The Launcher opens projects with it, and the editor's
+// types of the project's own modules. The Launcher opens projects with it, and the editor's
 // Build & Run builds and starts the game. Update advances it; call it each frame
 //
 //     TResult<TUniquePtr<MProjectBuildTask>> Task = MProjectBuildTask::Create(EngineDirectory, ProjectFile, "Development", EBuildTarget::Game);

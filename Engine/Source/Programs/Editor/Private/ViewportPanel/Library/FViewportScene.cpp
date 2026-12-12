@@ -448,7 +448,7 @@ void FViewportScene::AddEntityLines(TArray<FDebugShape>& Lines, const FViewportD
     const FViewportPane& Pane = Data.GetPane();
     // In the flat views the selection is always seen; in perspective the scene hides it, and it shows through faintly
     const bool bPerspective = !Pane.View.GetPose().IsOrthographic();
-    const FDebugShape Style{.Kind = EDebugShape::Line3D, .Thickness = 1.5f * Data.Density, .bOnTop = !bPerspective, .Color = Accent};
+    const FDebugShape Style{.Type = EDebugShape::Line3D, .Thickness = 1.5f * Data.Density, .bOnTop = !bPerspective, .Color = Accent};
     if (Entities.Num() > MaxSelectionShapes)
     {
         if (Data.bShowBounds)

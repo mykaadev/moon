@@ -167,19 +167,19 @@ void SDeveloperConsole::DrawStats()
 
 void SDeveloperConsole::DrawVariablesPanel()
 {
-    // The filter first, then which kinds of settings show
-    static constexpr FStringView Kinds[] = {"All", "Cheat", "Read at start"};
-    SUI::SetNextWidth(SUI::GetAvailableSize().X - SUI::GetSegmentedWidth(Kinds) - SUI::GetItemSpacing().X);
+    // The filter first, then which types of settings show
+    static constexpr FStringView EntryTypes[] = {"All", "Cheat", "Read at start"};
+    SUI::SetNextWidth(SUI::GetAvailableSize().X - SUI::GetSegmentedWidth(EntryTypes) - SUI::GetItemSpacing().X);
     FString Filter = Data.VariableFilter;
     if (SUI::SearchBox("Filter", Filter, "Filter, e.g. r. or game."))
     {
         FDeveloperConsole::SetVariableFilter(Data, Filter);
     }
     SUI::SameLine();
-    int32 Kind = Data.VariableKindFilter;
-    if (SUI::Segmented("Kind", Kinds, Kind))
+    int32 Type = Data.VariableTypeFilter;
+    if (SUI::Segmented("Type", EntryTypes, Type))
     {
-        FDeveloperConsole::SetVariableKind(Data, Kind);
+        FDeveloperConsole::SetVariableType(Data, Type);
     }
 
     static constexpr FUIColumn Columns[] = {{"Name", 0.0f, 1.3f}, {"Value", 0.0f, 1.0f}, {"Default", 80.0f}, {"Set by", 104.0f}, {"Flags", 90.0f}};

@@ -1,7 +1,7 @@
 #include "Common/Library/FAssetPlacement.h"
 
 #include "Application/MApplication.h"
-#include "Assets/FAssetsAssetKinds.h"
+#include "Assets/FAssetsAssetTypes.h"
 #include "Assets/MAssetRegistry.h"
 #include "Commands/Library/FWorldCommands.h"
 #include "Commands/MCommands.h"
@@ -18,24 +18,24 @@
 #include "SceneEditing/MSceneDocument.h"
 #include "Thumbnails/Library/FAssetThumbnails.h"
 #include "Transactions/MScopedTransaction.h"
-#include "World/FWorldAssetKinds.h"
+#include "World/FWorldAssetTypes.h"
 #include "World/MWorld.h"
 
 bool FAssetPlacement::CanPlace(MEditor& Editor, const FAssetEntry& Entry)
 {
-    if (Entry.Kind == FAssetsAssetKinds::Texture || Entry.Kind == FAssetsAssetKinds::Mesh)
+    if (Entry.Type == FAssetsAssetTypes::Texture || Entry.Type == FAssetsAssetTypes::Mesh)
     {
         return true;
     }
-    if (Entry.Kind == FWorldAssetKinds::Flipbook)
+    if (Entry.Type == FWorldAssetTypes::Flipbook)
     {
         return Editor.GetApplication().Get<MFlipbookLibrary>().Find(Entry.Id) != nullptr;
     }
-    if (Entry.Kind == FWorldAssetKinds::Prefab)
+    if (Entry.Type == FWorldAssetTypes::Prefab)
     {
         return !Editor.IsPlaying();
     }
-    if (Entry.Kind == FWorldAssetKinds::Scene)
+    if (Entry.Type == FWorldAssetTypes::Scene)
     {
         return !Editor.IsPlaying() && FPath::Normalize(Entry.SourcePath) != FPath::Normalize(Editor.GetActiveFile().GetSceneFile());
     }
@@ -62,7 +62,7 @@ bool FAssetPlacement::Place(MEditor& Editor, const FAssetEntry& Entry, const FVe
         PlaceSprite(Editor, *Texture, Local, Size, Flipbook, Parent);
         return true;
     }
-    if (Entry.Kind == FAssetsAssetKinds::Mesh)
+    if (Entry.Type == FAssetsAssetTypes::Mesh)
     {
         PlaceMesh(Editor, Entry, Local, Parent);
         return true;
@@ -80,7 +80,7 @@ bool FAssetPlacement::Place(MEditor& Editor, const FAssetEntry& Entry, const FVe
 
 FVector FAssetPlacement::GetRestingPoint(MEditor& Editor, const FAssetEntry& Entry, const FVector& Location)
 {
-    if (Entry.Kind != FAssetsAssetKinds::Mesh)
+    if (Entry.Type != FAssetsAssetTypes::Mesh)
     {
         return Location;
     }
@@ -128,7 +128,7 @@ MEntity FAssetPlacement::BuildPreview(MEditor& Editor, const FAssetEntry& Entry,
         }
         return Sprite;
     }
-    if (Entry.Kind == FAssetsAssetKinds::Mesh)
+    if (Entry.Type == FAssetsAssetTypes::Mesh)
     {
         Editor.GetApplication().Get<MRenderAssets>().RequestMesh(Entry.Id);
         const MEntity Mesh = World.CreateEntity(MAssetRegistry::GetDisplayName(Entry));
@@ -136,7 +136,7 @@ MEntity FAssetPlacement::BuildPreview(MEditor& Editor, const FAssetEntry& Entry,
         Mesh.Add<FStaticMeshComponent>({.Mesh = Entry.Id});
         return Mesh;
     }
-    if (Entry.Kind != FWorldAssetKinds::Prefab && Entry.Kind != FWorldAssetKinds::Scene)
+    if (Entry.Type != FWorldAssetTypes::Prefab && Entry.Type != FWorldAssetTypes::Scene)
     {
         return {};
     }
@@ -147,7 +147,7 @@ MEntity FAssetPlacement::BuildPreview(MEditor& Editor, const FAssetEntry& Entry,
 bool FAssetPlacement::GetSprite(MEditor& Editor, const FAssetEntry& Entry, const FAssetEntry*& OutTexture,
     FVector2& OutSize, const FAssetEntry*& OutFlipbook)
 {
-    if (Entry.Kind == FAssetsAssetKinds::Texture)
+    if (Entry.Type == FAssetsAssetTypes::Texture)
     {
         // As large as the texture, a centimeter for each pixel
         const TSharedPtr<MTexture> Picture = FAssetThumbnails::FindPicture(Editor, Entry.Id);
@@ -156,7 +156,7 @@ bool FAssetPlacement::GetSprite(MEditor& Editor, const FAssetEntry& Entry, const
         OutFlipbook = nullptr;
         return true;
     }
-    const FFlipbook* const Flipbook = Entry.Kind == FWorldAssetKinds::Flipbook ? Editor.GetApplication().Get<MFlipbookLibrary>().Find(Entry.Id) : nullptr;
+    const FFlipbook* const Flipbook = Entry.Type == FWorldAssetTypes::Flipbook ? Editor.GetApplication().Get<MFlipbookLibrary>().Find(Entry.Id) : nullptr;
     if (Flipbook == nullptr)
     {
         return false;

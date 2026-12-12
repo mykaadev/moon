@@ -43,9 +43,9 @@ struct FDeveloperConsoleData final
     bool bShowFrameRate = false;
     bool bShowFrameTimes = false;
 
-    /** The Console Variables panel: the name filter, and which kinds of settings show (0 all, 1 cheats, 2 read at start) */
+    /** The Console Variables panel: the name filter, and which types of settings show (0 all, 1 cheats, 2 read at start) */
     FString VariableFilter;
-    int32 VariableKindFilter = 0;
+    int32 VariableTypeFilter = 0;
 };
 
 #endif

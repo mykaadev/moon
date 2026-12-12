@@ -283,7 +283,7 @@ void SProjectSettingsPanel::DrawGameSettings(const FProjectFileView& File)
     {
         return SPropertyGrid::Draw("GameSettings", Struct, Object, Context);
     });
-    if (Result.Kind == EUINotify::Warning)
+    if (Result.Type == EUINotify::Warning)
     {
         SUI::TextWrapped(Result.Message, EUITone::Faint);
     }

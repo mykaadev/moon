@@ -11,7 +11,7 @@ struct FWidgetNode final
     FString Name{};
 
     /** What it is */
-    EWidgetKind Kind = EWidgetKind::Panel;
+    EWidgetType Type = EWidgetType::Panel;
 
     /** The widget it sits in, by its place in the tree; -1 for the screen */
     int32 Parent = -1;

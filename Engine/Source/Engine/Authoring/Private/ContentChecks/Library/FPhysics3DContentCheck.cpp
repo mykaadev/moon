@@ -1,7 +1,7 @@
 #include "ContentChecks/Library/FPhysics3DContentCheck.h"
 
-#include "Assets/FAssetsAssetKinds.h"
-#include "Assets/MAssetKinds.h"
+#include "Assets/FAssetsAssetTypes.h"
+#include "Assets/MAssetTypes.h"
 #include "Assets/MAssetLoader.h"
 #include "Assets/MAssetRegistry.h"
 #include "Components/Data/Components.h"
@@ -11,7 +11,7 @@
 #include "Physics3D/MPhysics3D.h"
 #include "Prefabs/MPrefabLibrary.h"
 #include "Scenes/Library/FScene.h"
-#include "World/FWorldAssetKinds.h"
+#include "World/FWorldAssetTypes.h"
 #include "World/MSession.h"
 #include "World/MWorld.h"
 
@@ -27,9 +27,9 @@ static constexpr float MeshBallRadius = 10.0f;
 static constexpr float FlatThickness = 0.01f;
 
 TResult<int32> FPhysics3DContentCheck::CheckFolder(
-    FStringView Path, const MAssetKinds& Kinds, const MComponentRegistry& Types, MJobSystem* Jobs)
+    FStringView Path, const MAssetTypes& AssetTypes, const MComponentRegistry& Types, MJobSystem* Jobs)
 {
-    TResult<TUniquePtr<MAssetRegistry>> Assets = MAssetRegistry::Create(Path, Kinds);
+    TResult<TUniquePtr<MAssetRegistry>> Assets = MAssetRegistry::Create(Path, AssetTypes);
     ENGINE_RETURN_IF_ERROR(Assets);
     MAssetLoader Loader(*Assets.GetValue(), Jobs);
 
@@ -50,7 +50,7 @@ int32 FPhysics3DContentCheck::CheckMeshes(
     TArray<FAssetEntry> Meshes;
     for (FAssetEntry& Entry : Assets.GetEntries())
     {
-        if (Entry.Kind == FAssetsAssetKinds::Mesh)
+        if (Entry.Type == FAssetsAssetTypes::Mesh)
         {
             Loader.RequestMeshData(Entry.Id);
             Meshes.Add(MoveTemp(Entry));
@@ -64,7 +64,7 @@ int32 FPhysics3DContentCheck::CheckMeshes(
     {
         Session.Seed(*Jobs);
     }
-    TUniquePtr<MWorld> World = MWorld::Create(nullptr, EWorldKind::Game, &Session);
+    TUniquePtr<MWorld> World = MWorld::Create(nullptr, EWorldType::Game, &Session);
     const MPhysics3D& Physics = World->AddSubsystem<MPhysics3D>(ETickGroup::Physics);
     TArray<FMeshCheck> Checks;
     float Cursor = 0.0f;
@@ -190,12 +190,12 @@ int32 FPhysics3DContentCheck::CheckHeightFields(
     TArray<FAssetId> Checked;
     for (const FAssetEntry& Entry : Assets.GetEntries())
     {
-        if (Entry.Kind != FWorldAssetKinds::Scene && Entry.Kind != FWorldAssetKinds::Prefab)
+        if (Entry.Type != FWorldAssetTypes::Scene && Entry.Type != FWorldAssetTypes::Prefab)
         {
             continue;
         }
         TUniquePtr<MWorld> World = MWorld::Create();
-        if (Entry.Kind == FWorldAssetKinds::Scene)
+        if (Entry.Type == FWorldAssetTypes::Scene)
         {
             const TResult<int32> Loaded = FScene::Load(*World, Types, Entry.SourcePath, &Prefabs);
             if (!Loaded.IsOk())
@@ -239,7 +239,7 @@ void FPhysics3DContentCheck::CheckHeightField(const FCollider3DComponent& Placed
 
     MSession Session;
     Session.Seed(Loader);
-    TUniquePtr<MWorld> World = MWorld::Create(nullptr, EWorldKind::Game, &Session);
+    TUniquePtr<MWorld> World = MWorld::Create(nullptr, EWorldType::Game, &Session);
     const MPhysics3D& Physics = World->AddSubsystem<MPhysics3D>(ETickGroup::Physics);
     MEntity Field = World->CreateEntity("Field");
     Field.Add<FTransformComponent>().Local = Place;

@@ -65,7 +65,7 @@ if (Application.Get<MInput>().WasKeyPressed(EKey::Escape))
 ```
 
 > [!TIP]
-> Names in moon start with a letter that shows their kind. `M` is a class with its own state, `F` is plain data, and `E` is a list of choices.
+> Names in moon start with a letter that shows their type. `M` is a class with its own state, `F` is plain data, and `E` is a list of choices.
 
 ## Result
 

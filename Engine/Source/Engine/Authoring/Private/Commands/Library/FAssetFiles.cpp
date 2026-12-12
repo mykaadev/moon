@@ -1,10 +1,10 @@
 #include "Commands/Library/FAssetFiles.h"
 
 #include "AssetImport/Library/FCook.h"
-#include "Assets/FAssetsAssetKinds.h"
+#include "Assets/FAssetsAssetTypes.h"
 #include "Assets/Library/FAssetMetaFile.h"
 #include "Assets/Library/FCookedFile.h"
-#include "Assets/MAssetKinds.h"
+#include "Assets/MAssetTypes.h"
 #include "Commands/Library/FWorldCommands.h"
 #include "FileSystem/Library/FFileSystem.h"
 #include "FileSystem/Library/FPath.h"
@@ -12,7 +12,7 @@
 #include "SceneEditing/MSceneDocument.h"
 #include "Scenes/Library/FScene.h"
 #include "Toml/FTomlNode.h"
-#include "World/FWorldAssetKinds.h"
+#include "World/FWorldAssetTypes.h"
 
 static constexpr FLogCategory LogCook{"Cook"};
 
@@ -27,7 +27,7 @@ static constexpr int32 MaxListedReferences = 3;
 
 bool FAssetFiles::IsOpenScene(const FAssetEntry& Entry, const FAssetCommandContext& Context)
 {
-    return Entry.Kind == FWorldAssetKinds::Scene && Context.Scene != nullptr && !Context.Scene->IsUntitled()
+    return Entry.Type == FWorldAssetTypes::Scene && Context.Scene != nullptr && !Context.Scene->IsUntitled()
         && FPath::Normalize(Context.Scene->GetSceneFile()) == FPath::Normalize(Entry.SourcePath);
 }
 
@@ -94,14 +94,14 @@ TArray<FString> FAssetFiles::ReadTexts(const FAssetEntry& Entry, const FAssetCom
             Texts.Add(FScene::WriteObject(Entity, *Context.Types, Context.Scene->GetPrefabs()));
         }
     }
-    else if (Context.Assets->IsFolderAsset(Entry.Kind))
+    else if (Context.Assets->IsFolderAsset(Entry.Type))
     {
         if (TResult<TArray<FString>> Read = FScene::ReadObjectFiles(Entry.SourcePath); Read.IsOk())
         {
             Texts = Read.StealValue();
         }
     }
-    else if (const FAssetKindDesc* const Kind = Context.Assets->GetKinds().Find(Entry.Kind); Kind != nullptr && Kind->bTextReferences)
+    else if (const FAssetTypeDesc* const Type = Context.Assets->GetAssetTypes().Find(Entry.Type); Type != nullptr && Type->bTextReferences)
     {
         if (TResult<FString> Text = FFileSystem::ReadTextFile(Entry.SourcePath); Text.IsOk())
         {
@@ -162,7 +162,7 @@ TResult<TArray<FString>> FAssetFiles::GetModelsToCook(
     {
         const TResult<FAssetEntry> Entry = Context.Assets->Resolve(*Asset);
         ENGINE_RETURN_IF_ERROR(Entry);
-        if (Entry->Kind != FAssetsAssetKinds::Mesh || !FCookedFile::CanCook(Entry->SourcePath))
+        if (Entry->Type != FAssetsAssetTypes::Mesh || !FCookedFile::CanCook(Entry->SourcePath))
         {
             return MakeError("'{}' is not a .glb model, and only those are cooked.", *Asset);
         }
@@ -171,7 +171,7 @@ TResult<TArray<FString>> FAssetFiles::GetModelsToCook(
     }
     for (const FAssetEntry& Entry : Context.Assets->GetEntries())
     {
-        if (Entry.Kind == FAssetsAssetKinds::Mesh && FCookedFile::CanCook(Entry.SourcePath))
+        if (Entry.Type == FAssetsAssetTypes::Mesh && FCookedFile::CanCook(Entry.SourcePath))
         {
             Models.Add(Entry.SourcePath);
         }
@@ -190,10 +190,10 @@ TResult<FCommandResult> FAssetFiles::Import(const MCommandArguments& Arguments, 
     {
         return MakeError("There is no file at '{}'.", File);
     }
-    const FAssetKindDesc* const Kind = Context.Assets->GetKinds().FindByExtension(FPath::GetExtension(File));
-    if (Kind == nullptr || Kind->bFolderAsset)
+    const FAssetTypeDesc* const Type = Context.Assets->GetAssetTypes().FindByExtension(FPath::GetExtension(File));
+    if (Type == nullptr || Type->bFolderAsset)
     {
-        return MakeError("'{}' is not a kind of file that can be imported: give an image (.png), a font (.ttf), data "
+        return MakeError("'{}' is not a type of file that can be imported: give an image (.png), a font (.ttf), data "
                          "(.toml) or input (.input). Scenes and prefabs are made in the editor.",
             FPath::GetFileName(File));
     }
@@ -202,11 +202,11 @@ TResult<FCommandResult> FAssetFiles::Import(const MCommandArguments& Arguments, 
     ENGINE_RETURN_IF_ERROR(FFileSystem::CreateDirectories(*Folder));
     const FString Target = FindFreePath(*Folder, FPath::GetBaseFileName(File), FPath::GetDottedExtension(File));
     ENGINE_RETURN_IF_ERROR(FFileSystem::CopyFile(File, Target));
-    const TResult<FAssetId> Id = SaveNewMeta(Target, Kind->Name);
+    const TResult<FAssetId> Id = SaveNewMeta(Target, Type->Name);
     ENGINE_RETURN_IF_ERROR(Id);
     NotifyChanged(Context);
     return FCommandResult{.Message = FString::Format("Imported {} ({}).", FPath::GetBaseFileName(Target),
-                              Kind->Name.GetText()),
+                              Type->Name.GetText()),
         .Asset = Id.GetValue().Guid};
 }
 
@@ -230,7 +230,7 @@ TResult<FCommandResult> FAssetFiles::Create(const MCommandArguments& Arguments, 
     const FString Target = FindFreePath(*Folder, Name, ".toml");
     ENGINE_RETURN_IF_ERROR(FFileSystem::WriteTextFile(Target, Contents));
     // A file without its meta would be an asset with no id, so it goes when the meta cannot be saved
-    const TResult<FAssetId> Id = SaveNewMeta(Target, FAssetsAssetKinds::Data);
+    const TResult<FAssetId> Id = SaveNewMeta(Target, FAssetsAssetTypes::Data);
     if (Id.IsError())
     {
         (void)FFileSystem::DeleteFile(Target);
@@ -251,7 +251,7 @@ TResult<FCommandResult> FAssetFiles::Rename(const MCommandArguments& Arguments, 
     // A scene's folder takes the new name too
     const FString FileName = FString::Format("{}{}", Name, FPath::GetDottedExtension(Entry->SourcePath));
     const FString Directory = FPath::GetDirectory(Entry->SourcePath);
-    const FString NewSource = Context.Assets->IsFolderAsset(Entry->Kind)
+    const FString NewSource = Context.Assets->IsFolderAsset(Entry->Type)
         ? FPath::Combine(FPath::Combine(FPath::GetDirectory(Directory), Name), FileName)
         : FPath::Combine(Directory, FileName);
     if (FPath::Normalize(NewSource) == FPath::Normalize(Entry->SourcePath))
@@ -287,7 +287,7 @@ TResult<FString> FAssetFiles::CopyBeside(const FAssetEntry& Entry, const FAssetC
 {
     const FString Dot = FPath::GetDottedExtension(Entry.SourcePath);
     const FString Base = FPath::GetBaseFileName(Entry.SourcePath);
-    if (!Context.Assets->IsFolderAsset(Entry.Kind))
+    if (!Context.Assets->IsFolderAsset(Entry.Type))
     {
         const FString NewSource = FindFreePath(FPath::GetDirectory(Entry.SourcePath), Base, Dot);
         ENGINE_RETURN_IF_ERROR(FFileSystem::CopyFile(Entry.SourcePath, NewSource));
@@ -312,7 +312,7 @@ TResult<FCommandResult> FAssetFiles::Move(const MCommandArguments& Arguments, co
     const TResult<FString> Target = GetFolder(Arguments, Context);
     ENGINE_RETURN_IF_ERROR(Target);
     const FString FileName = FPath::GetFileName(Entry->SourcePath);
-    const FString NewSource = Context.Assets->IsFolderAsset(Entry->Kind)
+    const FString NewSource = Context.Assets->IsFolderAsset(Entry->Type)
         ? FPath::Combine(FPath::Combine(*Target, FPath::GetFileName(FPath::GetDirectory(Entry->SourcePath))), FileName)
         : FPath::Combine(*Target, FileName);
     if (FPath::Normalize(NewSource) == FPath::Normalize(Entry->SourcePath))
@@ -352,7 +352,7 @@ TResult<FCommandResult> FAssetFiles::Delete(const MCommandArguments& Arguments, 
     const FString Project = FPath::GetDirectory(FPath::Normalize(Context.Assets->GetContentDirectory()));
     const FString Deleted = FPath::Combine(Project, "Saved/Deleted");
     const FString Scene = FPath::GetDirectory(Path);
-    const FString NewSource = Context.Assets->IsFolderAsset(Entry->Kind)
+    const FString NewSource = Context.Assets->IsFolderAsset(Entry->Type)
         ? FPath::Combine(
               FindFreePath(FPath::Combine(Deleted, FPath::GetDirectory(Scene)), FPath::GetFileName(Scene), ""),
               FPath::GetFileName(Entry->SourcePath))
@@ -394,7 +394,7 @@ TResult<FAssetEntry> FAssetFiles::GetAsset(
 TResult<void> FAssetFiles::MoveFiles(
     const FAssetEntry& Entry, FStringView NewSource, const FAssetCommandContext& Context)
 {
-    if (Context.Assets->IsFolderAsset(Entry.Kind))
+    if (Context.Assets->IsFolderAsset(Entry.Type))
     {
         return MoveFolder(Entry, NewSource);
     }
@@ -425,9 +425,9 @@ TResult<void> FAssetFiles::MoveFolder(const FAssetEntry& Entry, FStringView NewS
     return FFileSystem::Move(FAssetMetaFile::GetMetaPath(MovedSource), FAssetMetaFile::GetMetaPath(NewSource));
 }
 
-TResult<FAssetId> FAssetFiles::SaveNewMeta(FStringView Source, FName Kind)
+TResult<FAssetId> FAssetFiles::SaveNewMeta(FStringView Source, FName Type)
 {
-    const FAssetMeta Meta{.Id = FAssetId::New(), .Kind = FString(Kind.GetText())};
+    const FAssetMeta Meta{.Id = FAssetId::New(), .Type = FString(Type.GetText())};
     ENGINE_RETURN_IF_ERROR(FAssetMetaFile::Save(Meta, FAssetMetaFile::GetMetaPath(Source)));
     return Meta.Id;
 }

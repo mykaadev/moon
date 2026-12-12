@@ -2,7 +2,7 @@
 
 void MWorld::FixedUpdate(float FixedDeltaTime)
 {
-    ENGINE_CHECKF(Kind == EWorldKind::Game, "An Edit world does not take steps. Its tool calls EditUpdate.");
+    ENGINE_CHECKF(WorldType == EWorldType::Game, "An Edit world does not take steps. Its tool calls EditUpdate.");
     SettleMovedTransforms();
     RunStep(EStep::Fixed, FixedDeltaTime);
 }
@@ -70,7 +70,7 @@ void MWorld::StartNewSubsystems()
 
 void MWorld::EditUpdate(float DeltaTime)
 {
-    ENGINE_CHECKF(Kind == EWorldKind::Edit, "MWorld::EditUpdate runs only an Edit world; a game's world takes steps.");
+    ENGINE_CHECKF(WorldType == EWorldType::Edit, "MWorld::EditUpdate runs only an Edit world; a game's world takes steps.");
     bStepping = true;
     StartNewSubsystems();
 

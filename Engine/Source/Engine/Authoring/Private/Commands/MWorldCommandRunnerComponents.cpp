@@ -184,7 +184,7 @@ TResult<FCommandResult> MWorldCommandRunner::SetProperty(const MCommandArguments
     Entity->MarkChanged();
 
     // A value that is not of the property's form, or outside its limits, leaves it as it was
-    const bool bStruct = Property.Kind == EPropertyKind::Struct;
+    const bool bStruct = Property.Type == EPropertyType::Struct;
     const FString Old = bStruct ? FString() : FPropertyText::WriteValue(Property, Value);
     const TResult<FString> Text = GetValueText(Property, *Arguments.Find("value"));
     ENGINE_RETURN_IF_ERROR(Text);
@@ -209,7 +209,7 @@ TResult<FCommandResult> MWorldCommandRunner::SetProperty(const MCommandArguments
 TResult<FString> MWorldCommandRunner::GetValueText(const FPropertyInfo& Property, const FString& Text) const
 {
     const FString Unquoted = Text.Replace("\"", "");
-    if (Property.Kind != EPropertyKind::EntityRef || Text.IsEmpty() || FEntityId::Parse(Unquoted).IsSet())
+    if (Property.Type != EPropertyType::EntityRef || Text.IsEmpty() || FEntityId::Parse(Unquoted).IsSet())
     {
         return Text;
     }

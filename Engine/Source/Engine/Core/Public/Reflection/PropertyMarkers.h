@@ -86,13 +86,13 @@ public:
     };
 
     /** What a text specifier says */
-    enum class ETextKind : uint8
+    enum class ETextType : uint8
     {
         Category,    // the group the property shows under
         DisplayName, // the name shown in place of the member's or the type's own
         Tooltip,     // the text shown when the mouse rests on it
         Redirect,    // the member's previous name, for old files
-        AssetType,   // the kind of asset an asset id may hold, by the name .meta files write
+        AssetType,   // the type of asset an asset id may hold, by the name .meta files write
         EditCondition, // the sibling bool or enum value that shows the property in the editor
         Units,       // the unit a number is in, shown next to it
         MeshPartOf,  // the sibling asset id whose mesh's parts a string names
@@ -102,7 +102,7 @@ public:
     struct FText final
     {
         /** What it says */
-        ETextKind Kind = ETextKind::Category;
+        ETextType Type = ETextType::Category;
 
         /** The text, in static storage */
         const char* Value = "";
@@ -145,31 +145,31 @@ public: // Variables
 
 public: // Functions
     /** The group the property shows under in the editor */
-    static consteval FText Category(const char* Name) { return MakeText(ETextKind::Category, Name); }
+    static consteval FText Category(const char* Name) { return MakeText(ETextType::Category, Name); }
 
     /** The name the editor shows, in place of the member's or the type's own */
-    static consteval FText DisplayName(const char* Name) { return MakeText(ETextKind::DisplayName, Name); }
+    static consteval FText DisplayName(const char* Name) { return MakeText(ETextType::DisplayName, Name); }
 
     /** The text that shows when the mouse rests on the property */
-    static consteval FText Tooltip(const char* Text) { return MakeText(ETextKind::Tooltip, Text); }
+    static consteval FText Tooltip(const char* Text) { return MakeText(ETextType::Tooltip, Text); }
 
     /** The member's previous name, so files that use it still load */
-    static consteval FText Redirect(const char* OldName) { return MakeText(ETextKind::Redirect, OldName); }
+    static consteval FText Redirect(const char* OldName) { return MakeText(ETextType::Redirect, OldName); }
 
-    /** The kind of asset an asset id may hold, such as AssetType(FAssetsAssetKinds::Texture); the editor offers only those */
-    static consteval FText AssetType(FName Kind)
+    /** The type of asset an asset id may hold, such as AssetType(FAssetsAssetTypes::Texture); the editor offers only those */
+    static consteval FText AssetType(FName Type)
     {
-        return {ETextKind::AssetType, std::define_static_string(std::string_view(Kind.GetText().GetData(), Kind.GetText().Len()))};
+        return {ETextType::AssetType, std::define_static_string(std::string_view(Type.GetText().GetData(), Type.GetText().Len()))};
     }
 
     /** Shows the property in the editor only when a sibling has a value: "bHasShadow", "!bHasShadow", or "Shape == Box | Sphere" */
-    static consteval FText EditCondition(const char* Condition) { return MakeText(ETextKind::EditCondition, Condition); }
+    static consteval FText EditCondition(const char* Condition) { return MakeText(ETextType::EditCondition, Condition); }
 
     /** The unit a number is in, such as Units("cm"); the editor shows it next to the value */
-    static consteval FText Units(const char* Name) { return MakeText(ETextKind::Units, Name); }
+    static consteval FText Units(const char* Name) { return MakeText(ETextType::Units, Name); }
 
     /** For a string that names a part of a mesh, such as MeshPartOf("Mesh"): the sibling asset id that holds the mesh; the editor offers its parts */
-    static consteval FText MeshPartOf(const char* MeshProperty) { return MakeText(ETextKind::MeshPartOf, MeshProperty); }
+    static consteval FText MeshPartOf(const char* MeshProperty) { return MakeText(ETextType::MeshPartOf, MeshProperty); }
 
     /** The smallest value the editor accepts */
     static consteval FLimit ClampMin(float Value) { return {false, Value}; }
@@ -178,8 +178,8 @@ public: // Functions
     static consteval FLimit ClampMax(float Value) { return {true, Value}; }
 
 private: // Functions
-    /** A text specifier of Kind, with Value copied to static storage */
-    static consteval FText MakeText(ETextKind Kind, const char* Value) { return {Kind, std::define_static_string(std::string_view(Value))}; }
+    /** A text specifier of Type, with Value copied to static storage */
+    static consteval FText MakeText(ETextType Type, const char* Value) { return {Type, std::define_static_string(std::string_view(Value))}; }
 };
 
     // One annotation per specifier, each looked up in FPropertySpecifiers

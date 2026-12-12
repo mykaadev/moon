@@ -78,7 +78,7 @@ Projects/MoonMiner/Binaries/Development/MoonMiner -Benchmark=30 -Rocks=5000 -Deb
 | `Source/MoonMiner/Private/Game` | The game class: the title, the run and the end screen |
 | `Source/MoonMiner/Private/Run` | The run and its rules |
 | `Source/MoonMiner/Private/Ship` | The controls, the laser and the engine flames |
-| `Source/MoonMiner/Private/Rocks`, `Debris`, `Base` | One behavior for each kind of object |
+| `Source/MoonMiner/Private/Rocks`, `Debris`, `Base` | One behavior for each type of object |
 | `Source/MoonMiner/Private/Hud`, `Look` | The screens, the camera and the effects |
 | `Source/MoonMiner/Private/Records` | The best score |
 | `Source/MoonMiner/Private/Autopilot` | The pilot for tests and benchmarks |

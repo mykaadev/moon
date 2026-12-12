@@ -118,7 +118,7 @@ FColor FUIStyles::GetSurfaceColor(const FUIStyle& Style, EUISurface Surface)
     return Colors.Panel;
 }
 
-FUIButtonColors FUIStyles::GetButtonColors(const FUIStyle& Style, EUIButton Kind)
+FUIButtonColors FUIStyles::GetButtonColors(const FUIStyle& Style, EUIButton Type)
 {
     const FUIColors& Colors = Style.Colors;
     FColor Fill = Colors.Control;
@@ -126,7 +126,7 @@ FUIButtonColors FUIStyles::GetButtonColors(const FUIStyle& Style, EUIButton Kind
     FColor Pressed = Colors.ControlActive;
     FColor Border = Colors.ControlLine;
     FColor TextColor = Colors.Text;
-    switch (Kind)
+    switch (Type)
     {
     case EUIButton::Primary:
         Fill = Colors.Accent;
@@ -205,9 +205,9 @@ EUIIcon FUIStyles::GetMessageIcon(EUITone Tone)
     }
 }
 
-EUITone FUIStyles::GetNotifyTone(EUINotify Kind)
+EUITone FUIStyles::GetNotifyTone(EUINotify Type)
 {
-    switch (Kind)
+    switch (Type)
     {
     case EUINotify::Info:    return EUITone::Accent;
     case EUINotify::Success: return EUITone::Ok;

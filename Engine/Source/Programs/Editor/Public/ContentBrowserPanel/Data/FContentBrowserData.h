@@ -13,7 +13,7 @@ struct FContentBrowserData final
     /** The shown folder in Content; empty for Content itself */
     FString Folder{};
 
-    /** The kinds shown, or every kind when empty */
+    /** The types shown, or every type when empty */
     TArray<FName> TypeFilters{};
 
     /** Text that the shown names or ids must contain */

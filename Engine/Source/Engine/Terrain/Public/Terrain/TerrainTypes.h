@@ -35,7 +35,7 @@ enum class EScatterRule : uint8
     Noise, // A smooth random value from 0 to 1 that changes over the rule's NoiseSize, for clumps with bare ground between
 };
 
-// One mesh a scatter places: which of its kinds, and where, in the terrain's space
+// One mesh a scatter places: which of its types, and where, in the terrain's space
 struct FScatterPoint final
 {
     /** The cell it came from, the same for the same place whatever else changes */
@@ -47,7 +47,7 @@ struct FScatterPoint final
     /** Where it stands, how it is turned and how large it is, in the terrain's space */
     FTransform Transform{};
 
-    /** True when key, kind and transform all match Other's */
+    /** True when key, type and transform all match Other's */
     [[nodiscard]] constexpr bool operator==(const FScatterPoint& Other) const = default;
 };
 

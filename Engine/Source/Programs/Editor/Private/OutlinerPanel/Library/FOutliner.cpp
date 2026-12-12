@@ -44,7 +44,7 @@ FOutlinerList FOutliner::GatherList(const FOutlinerData& Data, MEditor& Editor)
         // The scene's settings show in Details with nothing selected, not here, and generated entities nowhere
         if (!Entity.Has<FSceneSettingsComponent>() && !Entity.Has<FGeneratedComponent>())
         {
-            List.Rows.Add({.Entity = Entity, .Parent = Entity.GetParent(), .Kind = FEntityIcons::GetName(FEntityIcons::GetKind(Entity)), .bMatches = true});
+            List.Rows.Add({.Entity = Entity, .Parent = Entity.GetParent(), .Type = FEntityIcons::GetName(FEntityIcons::GetType(Entity)), .bMatches = true});
             SortNames.Add(Name.Name.ToLower());
         }
     });
@@ -212,7 +212,7 @@ FOutlinerEntityView FOutliner::DescribeEntity(const FOutlinerData& Data, MEditor
 {
     const FOutlinerRow& Row = Data.List.Rows[Line.Index];
     const MEntity Entity = Row.Entity;
-    FOutlinerEntityView View{.Entity = Entity, .Name = FString(Entity.GetName()), .Kind = Row.Kind};
+    FOutlinerEntityView View{.Entity = Entity, .Name = FString(Entity.GetName()), .Type = Row.Type};
     View.Icon = FEntityIcons::GetIcon(Entity);
     View.IconColor = FEntityIcons::GetColor(Entity);
     View.bSelected = Editor.IsSelected(Entity);
@@ -267,7 +267,7 @@ FString FOutliner::GetFootText(const FOutlinerData& Data, const FOutlinerList& L
 
 int32 FOutliner::CountFilters(const FOutlinerData& Data)
 {
-    return (Data.bOnlyUnsaved ? 1 : 0) + (Data.bOnlyProblems ? 1 : 0) + (Data.bOnlyPrefabs ? 1 : 0) + Data.HiddenKinds.Num();
+    return (Data.bOnlyUnsaved ? 1 : 0) + (Data.bOnlyProblems ? 1 : 0) + (Data.bOnlyPrefabs ? 1 : 0) + Data.HiddenTypes.Num();
 }
 
 void FOutliner::ClearFilters(FOutlinerData& Data)
@@ -275,7 +275,7 @@ void FOutliner::ClearFilters(FOutlinerData& Data)
     Data.bOnlyUnsaved = false;
     Data.bOnlyProblems = false;
     Data.bOnlyPrefabs = false;
-    Data.HiddenKinds.SetNum(0);
+    Data.HiddenTypes.SetNum(0);
     Data.Search.Clear();
 }
 

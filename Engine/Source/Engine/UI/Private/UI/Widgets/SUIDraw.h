@@ -21,8 +21,8 @@ class SUIDraw final
 public: // Functions
     SUIDraw() = delete;
 
-    /** Draws a button of Kind with Label (which may start with an icon) and Size in pixels (0 fits the label) */
-    [[nodiscard]] static bool StyledButton(FStringView Label, EUIButton Kind, FVector2 Size);
+    /** Draws a button of Type with Label (which may start with an icon) and Size in pixels (0 fits the label) */
+    [[nodiscard]] static bool StyledButton(FStringView Label, EUIButton Type, FVector2 Size);
 
     /** Draws a chip: Text in small semibold type on a filled box. A Rounding of 0.5 or less is a share of the height; more is pixels */
     static void Chip(FStringView Text, const FUIChipColors& Colors, float Rounding);

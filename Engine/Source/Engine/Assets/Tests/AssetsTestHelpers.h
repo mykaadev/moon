@@ -1,7 +1,7 @@
 #pragma once
 
-#include "Assets/FAssetsAssetKinds.h"
-#include "Assets/MAssetKinds.h"
+#include "Assets/FAssetsAssetTypes.h"
+#include "Assets/MAssetTypes.h"
 #include "CoreMinimal.h"
 #include "FileSystem/Library/FFileSystem.h"
 #include "FileSystem/Library/FPath.h"
@@ -94,7 +94,7 @@ public: // Functions
     }
 
 private:
-    /** Adds Data as a view and an accessor of Count elements of Type, made of components of the kind Component */
+    /** Adds Data as a view and an accessor of Count elements of Type, made of components of the type Component */
     int32 Add(TArrayView<const uint8> Data, int32 Component, int32 Count, FStringView Type)
     {
         while (Bytes.Num() % 4 != 0)
@@ -190,16 +190,16 @@ public: // Functions
     }
 };
 
-// The kinds the asset tests read: those of Assets, with copies of the scene and prefab kinds as folder
+// The types the asset tests read: those of Assets, with copies of the scene and prefab types as folder
 // assets, since Assets cannot link the module that owns them; for tests only
-struct FAssetsTestKinds final
+struct FAssetsTestTypes final
 {
 public: // Functions
-    /** The kinds, made on the first call and kept until the tests end */
-    [[nodiscard]] static const MAssetKinds& Get()
+    /** The types, made on the first call and kept until the tests end */
+    [[nodiscard]] static const MAssetTypes& Get()
     {
-        static const TUniquePtr<MAssetKinds> Kinds = Make();
-        return *Kinds;
+        static const TUniquePtr<MAssetTypes> AssetTypes = Make();
+        return *AssetTypes;
     }
 
 public: // Variables
@@ -210,13 +210,13 @@ public: // Variables
     static constexpr FName Prefab{"Prefab"};
 
 private:
-    /** Registers the kinds */
-    [[nodiscard]] static TUniquePtr<MAssetKinds> Make()
+    /** Registers the types */
+    [[nodiscard]] static TUniquePtr<MAssetTypes> Make()
     {
-        TUniquePtr<MAssetKinds> Kinds = MakeUnique<MAssetKinds>();
-        FAssetsAssetKinds::Register(*Kinds);
-        Kinds->Register({.Name = Scene, .Extensions = {"scene"}, .bFolderAsset = true});
-        Kinds->Register({.Name = Prefab, .Extensions = {"prefab"}, .bFolderAsset = true});
-        return Kinds;
+        TUniquePtr<MAssetTypes> AssetTypes = MakeUnique<MAssetTypes>();
+        FAssetsAssetTypes::Register(*AssetTypes);
+        AssetTypes->Register({.Name = Scene, .Extensions = {"scene"}, .bFolderAsset = true});
+        AssetTypes->Register({.Name = Prefab, .Extensions = {"prefab"}, .bFolderAsset = true});
+        return AssetTypes;
     }
 };

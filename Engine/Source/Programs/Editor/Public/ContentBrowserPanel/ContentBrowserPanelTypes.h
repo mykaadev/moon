@@ -65,7 +65,7 @@ struct FContentTileView final
     /** Its name, without the extension */
     FString Name{};
 
-    /** Its kind's name */
+    /** Its type's name */
     FString TypeName{};
 
     /** The picture of what it is */
@@ -74,7 +74,7 @@ struct FContentTileView final
     /** True when it is the selected asset */
     bool bSelected = false;
 
-    /** Its name, kind and file in Content, and what a double click does */
+    /** Its name, type and file in Content, and what a double click does */
     FString Tooltip{};
 };
 
@@ -107,16 +107,16 @@ struct FContentDetailsView final
     /** False when no asset is selected */
     bool bHasAsset = false;
 
-    /** Its kind's name in capitals */
+    /** Its type's name in capitals */
     FString TypeTag{};
 
-    /** Its kind's tone */
+    /** Its type's tone */
     EUITone Tone = EUITone::Muted;
 
     /** Its name without the extension */
     FString Name{};
 
-    /** Its kind and a line about it */
+    /** Its type and a line about it */
     FString Line{};
 
     /** A second line, empty when there is none */
@@ -194,6 +194,6 @@ enum class EContentAction : uint8
     TilesSmall,
     TilesMedium,
     TilesLarge,
-    ToggleType, // Value: the kind's name, as .meta files write it
+    ToggleType, // Value: the type's name, as .meta files write it
     ClearFilters,
 };

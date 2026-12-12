@@ -18,8 +18,8 @@ struct FUIWidgetRecord final
         FString Value{};
     };
 
-    /** The kind of widget, such as "Button", "DragFloat" or "Window" */
-    FStringView Kind{};
+    /** The type of widget, such as "Button", "DragFloat" or "Window" */
+    FStringView Type{};
 
     /** The identity in its panel: the label, or the id of a widget without one */
     FString Id{};

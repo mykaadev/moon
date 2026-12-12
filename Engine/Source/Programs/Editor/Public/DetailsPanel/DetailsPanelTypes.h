@@ -50,7 +50,7 @@ enum class EDetailsPage : uint8
 // The top of Details for one entity: its name, Active, and its prefab
 struct FDetailsHeaderView final
 {
-    /** The icon of the entity's kind */
+    /** The icon of the entity's type */
     EUIIcon Icon = EUIIcon::Box;
 
     /** The icon's color, the color of the entity's main component */
@@ -172,7 +172,7 @@ struct FWorldSettingsView final
     /** The name's tone: the play color while the game plays, since edits then are lost */
     EUITone HeadingTone = EUITone::Normal;
 
-    /** The Scene kind's color, for its icon */
+    /** The Scene type's color, for its icon */
     FColor IconColor{};
 
     /** The settings entity, or an invalid one when the world has none */

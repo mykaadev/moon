@@ -24,7 +24,7 @@ struct FPropertyGridContext final
     /** The project's assets, for asset ids, or null */
     const class MAssetRegistry* Assets = nullptr;
 
-    /** The picture of an asset and its kind's name, for the pickers' menus; may be empty */
+    /** The picture of an asset and its type's name, for the pickers' menus; may be empty */
     TFunction<FAssetThumbnailView(const struct FAssetEntry& Entry)> DescribeAsset{};
 
     /** The world of the drawn object, for entity references, or null */
@@ -76,7 +76,7 @@ enum class EPropertyRow : uint8
 struct FPropertyRowView final
 {
     /** What the row is */
-    EPropertyRow Kind = EPropertyRow::Value;
+    EPropertyRow Type = EPropertyRow::Value;
 
     /** The label, indented by its depth */
     FString Label{};
@@ -151,7 +151,7 @@ struct FPropertyPickerView final
     /** For assets, when the grid can picture them: a picture for each entry; empty otherwise */
     TArray<FAssetThumbnailView> Thumbnails{};
 
-    /** For assets, when the grid can picture them: the kind's name for each entry; empty otherwise */
+    /** For assets, when the grid can picture them: the type's name for each entry; empty otherwise */
     TArray<FString> Notes{};
 
     /** For assets, when the grid can picture them: each entry's path, such as "Content/Meshes/Crate"; empty

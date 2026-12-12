@@ -127,7 +127,7 @@ public: // Functions
      *  the text needs more. Returns the height of the lines drawn */
     float TextLines(FVector2 Position, float Width, int32 MaxLines, FStringView Text, FColor Color) const;
 
-    /** A drag of the kind Type over the canvas: over it now, let go on it in this frame, and what it carries */
+    /** A drag of the type Type over the canvas: over it now, let go on it in this frame, and what it carries */
     [[nodiscard]] FUIDrop GetDrop(FStringView Type, bool bHideDragPicture = false) const;
 
     /** True when a drag that began on the canvas is starting or going on: then draw what follows the mouse, and call

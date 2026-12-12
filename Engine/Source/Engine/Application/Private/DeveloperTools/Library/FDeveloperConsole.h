@@ -48,9 +48,9 @@ public: // Functions
     /** The stats corner's lines; "Insights paused" is the last one while the trace does not record */
     [[nodiscard]] static TArray<FString> GetStatsLines(const FDeveloperConsoleData& Data, class MApplication& Application);
 
-    /** Filters the Console Variables panel by name, and by kind (0 all, 1 cheats, 2 read at start) */
+    /** Filters the Console Variables panel by name, and by type (0 all, 1 cheats, 2 read at start) */
     static void SetVariableFilter(FDeveloperConsoleData& Data, FStringView Filter);
-    static void SetVariableKind(FDeveloperConsoleData& Data, int32 Kind);
+    static void SetVariableType(FDeveloperConsoleData& Data, int32 Type);
 
     /** The settings the panel shows, through its filters */
     [[nodiscard]] static TArray<FSettingInfo> GetShownSettings(const FDeveloperConsoleData& Data, const MSettings& Settings);

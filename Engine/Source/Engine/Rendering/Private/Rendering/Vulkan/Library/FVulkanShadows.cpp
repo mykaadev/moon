@@ -148,7 +148,7 @@ void FVulkanShadows::AddCascadeVolumes(
             .Size = Width,
             .To = {To.X, To.Y, To.Z},
             .Color = Color.GetPacked(),
-            .Kind = EShapeKind::Line,
+            .Type = EShapeType::Line,
             .Texture = 0,
             .OnTop = 1,
             .Unused = 0});

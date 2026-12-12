@@ -34,6 +34,6 @@ struct FEditorMenus final
     /** The menu of an asset right-clicked in the Content Browser */
     static constexpr FName ContentBrowserContext{"ContentBrowser.Context"};
 
-    /** The kind of drag that carries an asset's id, from the Content Browser to the view and to asset fields */
+    /** The type of drag that carries an asset's id, from the Content Browser to the view and to asset fields */
     static constexpr FName AssetDrag{"Asset"};
 };

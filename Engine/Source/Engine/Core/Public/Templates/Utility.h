@@ -60,7 +60,7 @@ template <typename ElementType, std::size_t Count>
     return static_cast<int32>(Count);
 }
 
-/** True when DerivedType is BaseType or a class derived from it, for the checks of templates that take a kind of class */
+/** True when DerivedType is BaseType or a class derived from it, for the checks of templates that take a type of class */
 template <typename DerivedType, typename BaseType>
 inline constexpr bool TIsDerivedFrom = std::is_base_of_v<BaseType, DerivedType>;
 

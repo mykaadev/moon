@@ -11,7 +11,7 @@ static constexpr int64 MaxCells = 4000000;
 float FScatterRules::Evaluate(const FScatterRule& Rule, float SlopeDegrees, FVector2 Point, int32 Seed)
 {
     const float Value =
-        Rule.Kind == EScatterRule::Slope ? SlopeDegrees : Noise(Point, FMath::Max(Rule.NoiseSize, 1.0f), Seed);
+        Rule.Type == EScatterRule::Slope ? SlopeDegrees : Noise(Point, FMath::Max(Rule.NoiseSize, 1.0f), Seed);
     if (Value < Rule.Range.X || Value > Rule.Range.Y)
     {
         return 0.0f;
@@ -99,8 +99,8 @@ FScatterPlacement FScatterRules::Place(const FScatterComponent& Settings, const 
             {
                 continue;
             }
-            const int32 Kind = PickMesh(Settings, Choice);
-            const FScatterMesh& Mesh = Settings.Meshes[Kind];
+            const int32 Type = PickMesh(Settings, Choice);
+            const FScatterMesh& Mesh = Settings.Meshes[Type];
 
             // Turned about its own up, leaned at random, then stood on the ground as GroundAlignment says
             const FVector Scales = GetScale(Settings, Mesh, SizeAlpha, Shape);
@@ -113,7 +113,7 @@ FScatterPlacement FScatterRules::Place(const FScatterComponent& Settings, const 
             const FVector Ground{Point.X, Point.Y, FTerrainChunks::SampleHeight(Heights, Size, HeightRange, Point)};
             const FTransform Transform{
                 .Location = Ground - Up * (Mesh.Sink * Scales.Z), .Rotation = Rotation, .Scale = Scales};
-            Placed.Points.Add({.Key = CellKey(X, Y), .Mesh = Kind, .Transform = Transform});
+            Placed.Points.Add({.Key = CellKey(X, Y), .Mesh = Type, .Transform = Transform});
         }
     }
     Placed.Points.Sort([](const FScatterPoint& Left, const FScatterPoint& Right)
@@ -214,9 +214,9 @@ FVector FScatterRules::GetScale(
 int32 FScatterRules::PickMesh(const FScatterComponent& Settings, float Choice)
 {
     float Total = 0.0f;
-    for (const FScatterMesh& Kind : Settings.Meshes)
+    for (const FScatterMesh& Type : Settings.Meshes)
     {
-        Total += Kind.Mesh.IsValid() ? FMath::Max(Kind.Weight, 0.0f) : 0.0f;
+        Total += Type.Mesh.IsValid() ? FMath::Max(Type.Weight, 0.0f) : 0.0f;
     }
     if (Total <= 0.0f)
     {
@@ -226,13 +226,13 @@ int32 FScatterRules::PickMesh(const FScatterComponent& Settings, float Choice)
     int32 Last = IndexNone;
     for (int32 Index = 0; Index < Settings.Meshes.Num(); ++Index)
     {
-        const FScatterMesh& Kind = Settings.Meshes[Index];
-        if (!Kind.Mesh.IsValid() || Kind.Weight <= 0.0f)
+        const FScatterMesh& Type = Settings.Meshes[Index];
+        if (!Type.Mesh.IsValid() || Type.Weight <= 0.0f)
         {
             continue;
         }
         Last = Index;
-        Remaining -= Kind.Weight;
+        Remaining -= Type.Weight;
         if (Remaining < 0.0f)
         {
             return Index;

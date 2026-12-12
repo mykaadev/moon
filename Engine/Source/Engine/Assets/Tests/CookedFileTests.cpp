@@ -110,7 +110,7 @@ TEST_CASE("Cooked images read back exactly, with the warnings reading them gave"
     CHECK(FCookedFile::WriteImages(Read.GetValue(), {"The image 1 cannot be read."}, 7) == Bytes);
 }
 
-TEST_CASE("A cooked file that is cut short, damaged, of another kind or for another key is an error")
+TEST_CASE("A cooked file that is cut short, damaged, of another type or for another key is an error")
 {
     const TArray<uint8> Mesh = FCookedFile::WriteMesh(FCookedFileTest::MakeMesh(), 42);
     TArray<FString> Warnings;
@@ -234,7 +234,7 @@ TEST_CASE("The loader reads a model's cooked data when it matches the model, and
     REQUIRE(FFileSystem::CreateDirectories(Content).IsOk());
     REQUIRE(FFileSystem::WriteBinaryFile(Model, Pebble).IsOk());
     Project.WriteFile("Content/Pebble.glb.meta", FString::Format("[Asset]\nId = \"{}\"\nType = \"Mesh\"\n", Id));
-    const TUniquePtr<MAssetRegistry> Registry = MAssetRegistry::Create(Content, FAssetsTestKinds::Get()).StealValue();
+    const TUniquePtr<MAssetRegistry> Registry = MAssetRegistry::Create(Content, FAssetsTestTypes::Get()).StealValue();
     const TResult<FMeshData> Source = FGltfFile::Load(Model);
     REQUIRE(Source.IsOk());
     FMeshData Marked = Source.GetValue();

@@ -1,5 +1,5 @@
-#include "Assets/FAssetsAssetKinds.h"
-#include "Assets/MAssetKinds.h"
+#include "Assets/FAssetsAssetTypes.h"
+#include "Assets/MAssetTypes.h"
 #include "Assets/MAssetLoader.h"
 #include "Assets/MAssetRegistry.h"
 #include "Components/Data/Components.h"
@@ -27,7 +27,7 @@
 #include "Terrain/Components/TerrainComponents.h"
 #include "Terrain/MScatter.h"
 #include "Terrain/MTerrain.h"
-#include "World/FWorldAssetKinds.h"
+#include "World/FWorldAssetTypes.h"
 #include "World/MSession.h"
 #include "World/MWorld.h"
 
@@ -45,7 +45,7 @@ public: // Functions
         MTerrain::RegisterComponents(Types);
         MScatter::RegisterComponents(Types);
         FOutpostTypes::Register(Types);
-        TResult<TUniquePtr<MAssetRegistry>> Created = MAssetRegistry::Create(ContentDirectory(), FTestRegistries::GetLinked().Get<MAssetKinds>());
+        TResult<TUniquePtr<MAssetRegistry>> Created = MAssetRegistry::Create(ContentDirectory(), FTestRegistries::GetLinked().Get<MAssetTypes>());
         REQUIRE(Created.IsOk());
         Assets = Created.StealValue();
         Loader = MakeUnique<MAssetLoader>(*Assets, nullptr);
@@ -60,7 +60,7 @@ public: // Functions
         REQUIRE(FPropertyText::Read(FReflection::GetStruct<FOutpostGameSettings>(), &Settings, SettingsText.GetValue(), "OutpostGameSettings", &Unknown).IsOk());
         CHECK(Unknown.IsEmpty());
 
-        World = MWorld::Create(nullptr, EWorldKind::Game, &Session);
+        World = MWorld::Create(nullptr, EWorldType::Game, &Session);
         World->AddSubsystem<MTerrain>(ETickGroup::PrePhysics);
         World->AddSubsystem<MPhysics3D>(ETickGroup::Physics);
     }
@@ -100,7 +100,7 @@ public: // Functions
     {
         for (const FAssetEntry& Entry : Assets->GetEntries())
         {
-            if (Entry.Kind == FWorldAssetKinds::Prefab && Entry.SourcePath.EndsWith(Path))
+            if (Entry.Type == FWorldAssetTypes::Prefab && Entry.SourcePath.EndsWith(Path))
             {
                 return Entry.Id;
             }
@@ -341,10 +341,10 @@ TEST_CASE("Every structure of the Outpost scene collides, with one set of collid
     int32 Rocks = 0;
     const auto CountRocks = [&Test, &Rocks](MEntity Scatter, const FScatterComponent& Component)
     {
-        for (const FScatterMesh& Kind : Component.Meshes)
+        for (const FScatterMesh& Type : Component.Meshes)
         {
-            INFO(Kind.Mesh.ToString().GetCStr());
-            CHECK(Test.Assets->Find(Kind.Mesh) != nullptr);
+            INFO(Type.Mesh.ToString().GetCStr());
+            CHECK(Test.Assets->Find(Type.Mesh) != nullptr);
         }
         for (const MEntity Child : Scatter.GetChildren())
         {
@@ -362,7 +362,7 @@ TEST_CASE("Every mesh and height map of the Outpost content works in the physics
     MPhysics3D::RegisterComponents(Types);
     FOutpostTypes::Register(Types);
     MJobSystem Jobs(3);
-    const TResult<int32> Checked = FPhysics3DContentCheck::CheckFolder(FOutpostTest::ContentDirectory(), FTestRegistries::GetLinked().Get<MAssetKinds>(), Types, &Jobs);
+    const TResult<int32> Checked = FPhysics3DContentCheck::CheckFolder(FOutpostTest::ContentDirectory(), FTestRegistries::GetLinked().Get<MAssetTypes>(), Types, &Jobs);
     INFO(doctest::String(Checked.IsOk() ? "" : Checked.GetError().Message.GetCStr()));
     REQUIRE(Checked.IsOk());
 
@@ -378,7 +378,7 @@ TEST_CASE("Every Outpost model has its full material, tangents and simpler level
     {
         // The Earth is one sphere with one image, seen only from far away
         const FString Name = FPath::GetBaseFileName(Entry.SourcePath);
-        if (Entry.Kind != FAssetsAssetKinds::Mesh || Name == "Earth")
+        if (Entry.Type != FAssetsAssetTypes::Mesh || Name == "Earth")
         {
             continue;
         }

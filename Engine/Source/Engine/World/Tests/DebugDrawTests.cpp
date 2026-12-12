@@ -96,7 +96,7 @@ TEST_CASE("Debug shapes and texts with seconds stay for that long in game time")
     Debug.Text("ai.goals", {10.0f, 20.0f, 0.0f}, "chasing", 0.5f);
     Debug.Circle("ai.goals", FVector::Zero(), 50.0f);
     REQUIRE(Debug.GetShapes().Num() == 2);
-    CHECK(Debug.GetShapes()[0].Kind == EDebugShape::Text);
+    CHECK(Debug.GetShapes()[0].Type == EDebugShape::Text);
     CHECK(Debug.GetShapes()[0].Text == "chasing");
 
     // The circle goes with the next step; the text stays half a second
@@ -128,7 +128,7 @@ TEST_CASE("Line builders make a box of twelve different edges, a triangle of thr
     REQUIRE(Lines.Num() == 12);
     for (const FDebugShape& Line : Lines)
     {
-        CHECK(Line.Kind == EDebugShape::Line3D);
+        CHECK(Line.Type == EDebugShape::Line3D);
         CHECK(FMath::Abs(Line.From.X - 100.0f) == doctest::Approx(10.0f));
         CHECK(FMath::Abs(Line.To.Z) == doctest::Approx(30.0f));
     }

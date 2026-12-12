@@ -3,8 +3,8 @@
 #include "CoreMinimal.h"
 #include "Thumbnails/ThumbnailsTypes.h"
 
-// Draws a picture of what an asset is: the picture fitted on the kind's tint, a prefab's
-// sprites, a sound's waveform, or the kind's icon
+// Draws a picture of what an asset is: the picture fitted on the type's tint, a prefab's
+// sprites, a sound's waveform, or the type's icon
 class SAssetThumbnail final
 {
 public: // Functions

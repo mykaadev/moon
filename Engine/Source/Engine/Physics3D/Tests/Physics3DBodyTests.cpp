@@ -1,4 +1,4 @@
-#include "Assets/MAssetKinds.h"
+#include "Assets/MAssetTypes.h"
 #include "MPhysics3DTest.h"
 #include "Modules/FTestRegistries.h"
 #include "Modules/MRegistries.h"
@@ -160,13 +160,13 @@ TEST_CASE("A height field has no ground over its image's hole cells, which follo
 
 TEST_CASE("An editor's world gives generated entities no bodies, except height fields, the ground made from a scene")
 {
-    const TUniquePtr<MAssetRegistry> Registry = MAssetRegistry::Create("Physics3DTests-NoContent", FTestRegistries::GetLinked().Get<MAssetKinds>()).StealValue();
+    const TUniquePtr<MAssetRegistry> Registry = MAssetRegistry::Create("Physics3DTests-NoContent", FTestRegistries::GetLinked().Get<MAssetTypes>()).StealValue();
     MAssetLoader Loader(*Registry, nullptr);
     const FAssetId Flat = FAssetId::New();
     Loader.AddHeightMap(Flat, FGrayImage{.Width = 2, .Height = 2, .Pixels = {0, 0, 0, 0}});
     MSession Session;
     Session.Seed(Loader);
-    const TUniquePtr<MWorld> World = MWorld::Create(nullptr, EWorldKind::Edit, &Session);
+    const TUniquePtr<MWorld> World = MWorld::Create(nullptr, EWorldType::Edit, &Session);
     MPhysics3D& Physics = World->AddSubsystem<MPhysics3D>(ETickGroup::Physics);
     const auto MakeGenerated = [&World](FVector Location, const FCollider3DComponent& Collider)
     {

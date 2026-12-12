@@ -139,7 +139,7 @@ private:
         /** The name */
         FString Name;
 
-        /** The kind of value */
+        /** The type of value */
         EInputValueType Type = EInputValueType::Bool;
 
         /** The value in this frame */

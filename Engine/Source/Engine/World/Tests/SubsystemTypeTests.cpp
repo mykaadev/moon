@@ -185,8 +185,8 @@ TEST_CASE("A registered subsystem made in the middle of a step starts in time fo
 TEST_CASE("An Edit world makes only the subsystems made for the editor, and runs them between edits")
 {
     MSubsystemTestTypes Test;
-    TUniquePtr<MWorld> World = MWorld::Create(&Test.Types, EWorldKind::Edit);
-    CHECK(World->GetKind() == EWorldKind::Edit);
+    TUniquePtr<MWorld> World = MWorld::Create(&Test.Types, EWorldType::Edit);
+    CHECK(World->GetType() == EWorldType::Edit);
     CHECK(World->Find<MEveryWorldTestSubsystem>() == nullptr);
     World->CreateEntity("Other").Add<FOtherUsedTestComponent>();
     World->CreateEntity("Used").Add<FUsedTestComponent>();
@@ -287,7 +287,7 @@ public: // Variables
 TEST_CASE("An Edit world's subsystem makes generated children between edits, and makes them again when their source changes")
 {
     MGeneratorTestTypes Test;
-    TUniquePtr<MWorld> World = MWorld::Create(&Test.Types, EWorldKind::Edit);
+    TUniquePtr<MWorld> World = MWorld::Create(&Test.Types, EWorldType::Edit);
     const MEntity Source = World->CreateEntity("Source");
     Source.Add<FTransformComponent>();
     Source.Add<FGeneratorTestComponent>();

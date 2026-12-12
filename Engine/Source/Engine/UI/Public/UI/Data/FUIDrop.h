@@ -6,7 +6,7 @@
 // in this frame, and what it carries
 struct FUIDrop final
 {
-    /** True while a drag of the asked kind is over the canvas */
+    /** True while a drag of the asked type is over the canvas */
     bool bOver = false;
 
     /** True in the frame it was let go over the canvas */

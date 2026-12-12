@@ -94,7 +94,7 @@ TResult<FPropertyTarget> FWorldCommands::FindProperty(const MComponentRegistry& 
         }
         if (Index + 1 < Names.Num())
         {
-            if (Target.Property->Kind != EPropertyKind::Struct)
+            if (Target.Property->Type != EPropertyType::Struct)
             {
                 return MakeError("{} holds no properties of its own.", Name);
             }
@@ -185,17 +185,17 @@ TResult<void> FWorldCommands::CheckLimits(const FPropertyInfo& Property, const v
         return true;
     };
     bool bWithin = true;
-    switch (Property.Kind)
+    switch (Property.Type)
     {
-    case EPropertyKind::Int32:
+    case EPropertyType::Int32:
     {
         const float Number = static_cast<float>(*static_cast<const int32*>(Value));
         bWithin = IsWithin(&Number, 1);
         break;
     }
-    case EPropertyKind::Float:   bWithin = IsWithin(static_cast<const float*>(Value), 1); break;
-    case EPropertyKind::Vector2: bWithin = IsWithin(&static_cast<const FVector2*>(Value)->X, 2); break;
-    case EPropertyKind::Vector:  bWithin = IsWithin(&static_cast<const FVector*>(Value)->X, 3); break;
+    case EPropertyType::Float:   bWithin = IsWithin(static_cast<const float*>(Value), 1); break;
+    case EPropertyType::Vector2: bWithin = IsWithin(&static_cast<const FVector2*>(Value)->X, 2); break;
+    case EPropertyType::Vector:  bWithin = IsWithin(&static_cast<const FVector*>(Value)->X, 3); break;
     default:                     break;
     }
     if (bWithin)
@@ -247,7 +247,7 @@ TResult<FVector> FWorldCommands::ReadLocation(
     {
         FPropertyInfo LocationProperty;
         LocationProperty.Name = "location";
-        LocationProperty.Kind = EPropertyKind::Vector;
+        LocationProperty.Type = EPropertyType::Vector;
         ENGINE_RETURN_IF_ERROR(FPropertyText::ReadValue(LocationProperty, &Location, *Text));
     }
     return Location;

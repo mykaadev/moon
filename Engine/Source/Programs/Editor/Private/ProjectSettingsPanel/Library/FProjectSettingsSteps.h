@@ -32,8 +32,8 @@ public: // Functions
     /** The text being typed for Key: the value itself while nothing is being edited */
     [[nodiscard]] static FString GetDraft(FProjectSettingsData& Data, FStringView Key, FStringView Value, bool bEditing);
 
-    /** The label of the asset Id in a project field's button, and the assets of the kind Kind to choose from */
-    static void DescribeAsset(class MEditor& Editor, FAssetId Id, FName Kind, FString& OutLabel, TArray<FAssetChoiceView>& OutChoices);
+    /** The label of the asset Id in a project field's button, and the assets of the type Type to choose from */
+    static void DescribeAsset(class MEditor& Editor, FAssetId Id, FName Type, FString& OutLabel, TArray<FAssetChoiceView>& OutChoices);
 
     /** True when Info shows: in the section, or matching the search; never in a section with its own page */
     [[nodiscard]] static bool IsListed(const FProjectSettingsData& Data, const struct FSettingInfo& Info);

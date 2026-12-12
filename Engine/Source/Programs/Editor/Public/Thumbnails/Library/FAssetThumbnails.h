@@ -6,7 +6,7 @@
 #include "Thumbnails/ThumbnailsTypes.h"
 
 // Pictures of what assets are: a texture itself, a flipbook's frame of now, a prefab's sprites,
-// a sound's waveform, or the kind's icon
+// a sound's waveform, or the type's icon
 class FAssetThumbnails final
 {
 public: // Functions

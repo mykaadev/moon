@@ -3,8 +3,8 @@
 #include "CoreMinimal.h"
 #include "World/MEntity.h"
 
-// What kind of file a document is
-enum class EDocumentKind : uint8
+// What type of file a document is
+enum class EDocumentType : uint8
 {
     Scene,  // A .scene: a level, with its World Settings
     Prefab, // A .prefab: entities that scenes place as instances

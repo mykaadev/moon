@@ -137,15 +137,15 @@ struct FUIColors final
 
     /** Scene tabs in the viewport bar */
     MPROPERTY()
-    FColor KindScene = FColor::FromHex(0x86A9F4);
+    FColor TypeScene = FColor::FromHex(0x86A9F4);
 
     /** Widgets in the UI inspector */
     MPROPERTY()
-    FColor KindWidget = FColor::FromHex(0xE58AB5);
+    FColor TypeWidget = FColor::FromHex(0xE58AB5);
 
     /** Entities that draw a mesh or a scatter */
     MPROPERTY()
-    FColor KindMesh = FColor::FromHex(0x9FB8D8);
+    FColor TypeMesh = FColor::FromHex(0x9FB8D8);
 
     /** Entities with a light: directional, point, spot or sky */
     MPROPERTY()
@@ -163,59 +163,59 @@ struct FUIColors final
     MPROPERTY()
     FColor EntityArea = FColor::FromHex(0xF2A27E);
 
-    /** Any other entity, and assets of an unknown kind */
+    /** Any other entity, and assets of an unknown type */
     MPROPERTY()
     FColor EntityOther = FColor::FromHex(0xC5CAD3);
 
-    /** The gray hue that modules pick for their kinds of things */
+    /** The gray hue that modules pick for their types of things */
     MPROPERTY()
     FColor HueGray = FColor::FromHex(0xC5CAD3);
 
-    /** The blue hue that modules pick for their kinds of things */
+    /** The blue hue that modules pick for their types of things */
     MPROPERTY()
     FColor HueBlue = FColor::FromHex(0x86A9F4);
 
-    /** The steel hue that modules pick for their kinds of things */
+    /** The steel hue that modules pick for their types of things */
     MPROPERTY()
     FColor HueSteel = FColor::FromHex(0x9FB8D8);
 
-    /** The cyan hue that modules pick for their kinds of things */
+    /** The cyan hue that modules pick for their types of things */
     MPROPERTY()
     FColor HueCyan = FColor::FromHex(0x8FD3E0);
 
-    /** The teal hue that modules pick for their kinds of things */
+    /** The teal hue that modules pick for their types of things */
     MPROPERTY()
     FColor HueTeal = FColor::FromHex(0x7FD1B9);
 
-    /** The mint hue that modules pick for their kinds of things */
+    /** The mint hue that modules pick for their types of things */
     MPROPERTY()
     FColor HueMint = FColor::FromHex(0x7DCB9A);
 
-    /** The green hue that modules pick for their kinds of things */
+    /** The green hue that modules pick for their types of things */
     MPROPERTY()
     FColor HueGreen = FColor::FromHex(0xA9D18E);
 
-    /** The sand hue that modules pick for their kinds of things */
+    /** The sand hue that modules pick for their types of things */
     MPROPERTY()
     FColor HueSand = FColor::FromHex(0xD9C27E);
 
-    /** The gold hue that modules pick for their kinds of things */
+    /** The gold hue that modules pick for their types of things */
     MPROPERTY()
     FColor HueGold = FColor::FromHex(0xF2CC8F);
 
-    /** The amber hue that modules pick for their kinds of things */
+    /** The amber hue that modules pick for their types of things */
     MPROPERTY()
     FColor HueAmber = FColor::FromHex(0xE6B061);
 
-    /** The orange hue that modules pick for their kinds of things */
+    /** The orange hue that modules pick for their types of things */
     MPROPERTY()
     FColor HueOrange = FColor::FromHex(0xF2A27E);
 
-    /** The pink hue that modules pick for their kinds of things */
+    /** The pink hue that modules pick for their types of things */
     MPROPERTY()
     FColor HuePink = FColor::FromHex(0xE58AB5);
 
-    /** The violet hue that modules pick for their kinds of things */
+    /** The violet hue that modules pick for their types of things */
     MPROPERTY()
     FColor HueViolet = FColor::FromHex(0xC2A6F4);
 

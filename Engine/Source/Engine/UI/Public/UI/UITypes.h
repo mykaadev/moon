@@ -3,7 +3,7 @@
 #include "CoreMinimal.h"
 #include "Style/StyleNames.h"
 
-// The kind of a button, which picks its look
+// The type of a button, which picks its look
 enum class EUIButton : uint8
 {
     Primary,   // The main action of a panel or dialog: one per view
@@ -60,7 +60,7 @@ enum class EUISurface : uint8
     Field,  // A sunken box for code or logs
 };
 
-// The kind of a notification
+// The type of a notification
 enum class EUINotify : uint8
 {
     Info,

@@ -144,7 +144,7 @@ private:
         /** What the setting is */
         FSettingDesc Desc;
 
-        /** The kind of value */
+        /** The type of value */
         ESettingType Type = ESettingType::Bool;
 
         /** The default, as text */
@@ -267,7 +267,7 @@ private:
     /** True when Name is of the form "area.Name", with letters, digits and '_' between the dots */
     [[nodiscard]] static bool IsValidName(FStringView Name);
 
-    /** The kind of value of ValueType */
+    /** The type of value of ValueType */
     template <CSettingValue ValueType>
     [[nodiscard]] static constexpr ESettingType GetTypeOf()
     {

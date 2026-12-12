@@ -85,7 +85,7 @@ TArray<FMenuItem> FDetails::BuildPropertyMenu(const FDetailsData& Data, MEditor&
 
     // Copy and Paste, then back to the prefab's value on an instance, or to the default
     const FString Reference = FWorldCommands::GetReference(Data.ContextEntity);
-    if (Target->Property->Kind != EPropertyKind::Struct)
+    if (Target->Property->Type != EPropertyType::Struct)
     {
         FDetailsSteps::AddValueItems(Items, Editor, *Target->Property, Data.ContextPath, Reference);
         Items.Add(FMenus::Separator());
@@ -99,7 +99,7 @@ TArray<FMenuItem> FDetails::BuildPropertyMenu(const FDetailsData& Data, MEditor&
 
 FRunResult FDetails::RunMenuItem(FDetailsData& Data, MEditor& Editor, const FMenuItem& Item)
 {
-    if (Item.Kind != EMenuItemKind::Action)
+    if (Item.Type != EMenuItemType::Action)
     {
         return FMenus::Run(Editor, Item);
     }
@@ -119,7 +119,7 @@ FRunResult FDetails::RunMenuItem(FDetailsData& Data, MEditor& Editor, const FMen
         break;
     case EDetailsAction::CopyId:
         SUI::CopyToClipboard(Editor.GetSelection().GetId().ToString());
-        return {.Message = FString::Format("Copied the id of {}.", Editor.GetSelection().GetName()), .Kind = EUINotify::Success};
+        return {.Message = FString::Format("Copied the id of {}.", Editor.GetSelection().GetName()), .Type = EUINotify::Success};
     case EDetailsAction::CollapseAll:
     case EDetailsAction::ExpandAll:
         Data.Folded.SetNum(0);

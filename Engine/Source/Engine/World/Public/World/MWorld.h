@@ -27,18 +27,18 @@
 // used with a component is made when the first such component is added. With a session, the
 // world initializes each of its own with that session, and a game world runs the session's too
 //
-//     TUniquePtr<MWorld> Game = MWorld::Create(&Types, EWorldKind::Game, &Session);
-//     TUniquePtr<MWorld> Edited = MWorld::Create(&Types, EWorldKind::Edit, &Session);
+//     TUniquePtr<MWorld> Game = MWorld::Create(&Types, EWorldType::Game, &Session);
+//     TUniquePtr<MWorld> Edited = MWorld::Create(&Types, EWorldType::Edit, &Session);
 class MWorld final
 {
 public: // Functions
     /**
-     * An empty world of Kind; with Types, it makes the registered subsystems of that kind, each when first needed.
+     * An empty world of InWorldType; with Types, it makes the registered subsystems of that type, each when first needed.
      * Its own initialize with Session, or with an empty session when null; a Game world runs the session's subsystems too.
      * Both must outlive the world
      */
     [[nodiscard]] static TUniquePtr<MWorld> Create(
-        const class MComponentRegistry* Types = nullptr, EWorldKind Kind = EWorldKind::Game, class MSession* Session = nullptr);
+        const class MComponentRegistry* Types = nullptr, EWorldType InWorldType = EWorldType::Game, class MSession* Session = nullptr);
 
     /** Destroys the world's behaviors and subsystems, then every entity */
     ~MWorld();
@@ -47,7 +47,7 @@ public: // Functions
     MWorld& operator=(const MWorld&) = delete;
 
     /** What the world is for: a game's world, or a tool's edit world */
-    [[nodiscard]] EWorldKind GetKind() const { return Kind; }
+    [[nodiscard]] EWorldType GetType() const { return WorldType; }
 
     /** A number no other world made in this run has, which tells a new world from one gone before it */
     [[nodiscard]] uint64 GetSerial() const { return WorldSerial; }
@@ -196,8 +196,8 @@ private:
     // A registered component type connects the signal that makes the subsystems used with it
     friend class MComponentRegistry;
 
-    /** An empty world of InKind that makes the subsystems InTypes registers and runs those of InSession */
-    MWorld(const class MComponentRegistry* InTypes, EWorldKind InKind, class MSession* InSession);
+    /** An empty world of InWorldType that makes the subsystems InTypes registers and runs those of InSession */
+    MWorld(const class MComponentRegistry* InTypes, EWorldType InWorldType, class MSession* InSession);
 
     /** Takes one fixed or frame step: starts what is new, runs the tick groups, destroys what was queued */
     void RunStep(EStep Step, float DeltaTime);
@@ -231,7 +231,7 @@ private:
     void AddNewSubsystem(FSubsystemEntry Entry);
 
     /** The session whose subsystems the world runs: a game world's session; null for an edit world, which only initializes with it */
-    [[nodiscard]] class MSession* GetRunSession() const { return Kind == EWorldKind::Game ? Session : nullptr; }
+    [[nodiscard]] class MSession* GetRunSession() const { return WorldType == EWorldType::Game ? Session : nullptr; }
 
     /** True when the world's types register the subsystem whose type key is Key */
     [[nodiscard]] bool IsRegisteredSubsystem(const void* Key) const;
@@ -304,12 +304,12 @@ private:
     template <typename ComponentType>
     void Watch()
     {
-        const uint32 Type = entt::type_hash<ComponentType>::value();
-        if (WatchedTypes.Contains(Type))
+        const uint32 TypeHash = entt::type_hash<ComponentType>::value();
+        if (WatchedTypes.Contains(TypeHash))
         {
             return;
         }
-        WatchedTypes.Add(Type);
+        WatchedTypes.Add(TypeHash);
         Connections.Add(Registry.on_construct<ComponentType>().template connect<&MWorld::OnWatchedChange<ComponentType>>(*this));
         Connections.Add(Registry.on_update<ComponentType>().template connect<&MWorld::OnWatchedChange<ComponentType>>(*this));
         Connections.Add(Registry.on_destroy<ComponentType>().template connect<&MWorld::OnWatchedChange<ComponentType>>(*this));
@@ -417,7 +417,7 @@ private: // Variables
     const class MComponentRegistry* Types = nullptr;
 
     /** What the world is for */
-    EWorldKind Kind = EWorldKind::Game;
+    EWorldType WorldType = EWorldType::Game;
 
     /** The session the world's subsystems initialize with, whose subsystems a game world runs too */
     class MSession* Session = nullptr;

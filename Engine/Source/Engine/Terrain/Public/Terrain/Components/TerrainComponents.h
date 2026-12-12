@@ -1,7 +1,7 @@
 #pragma once
 
 #include "Assets/FAssetId.h"
-#include "Assets/FAssetsAssetKinds.h"
+#include "Assets/FAssetsAssetTypes.h"
 #include "CoreMinimal.h"
 #include "Meshes/MeshesTypes.h"
 #include "Reflection/PropertyMarkers.h"
@@ -44,7 +44,7 @@ struct MSTRUCT(DisplayName("Area")) FAreaComponent final
 struct MSTRUCT(DisplayName("Terrain")) FTerrainComponent final
 {
     /** The heights, a 16-bit grayscale image */
-    MPROPERTY(EditAnywhere, AssetType(FAssetsAssetKinds::Texture),
+    MPROPERTY(EditAnywhere, AssetType(FAssetsAssetTypes::Texture),
         Tooltip("16-bit grayscale PNG. Its top row is the back edge (-X), its left column the right edge (+Y). Best "
                 "2^n + 1 pixels a side, such as 513"))
     FAssetId Heights{};
@@ -69,12 +69,12 @@ struct MSTRUCT(DisplayName("Terrain")) FTerrainComponent final
     TArray<FMaterialLayer> Layers{};
 
     /** The image whose red, green, blue and alpha weigh the layers in order, stretched over the whole terrain; empty weighs them equally */
-    MPROPERTY(EditAnywhere, Category("Material"), AssetType(FAssetsAssetKinds::Texture),
+    MPROPERTY(EditAnywhere, Category("Material"), AssetType(FAssetsAssetTypes::Texture),
         Tooltip("Red, green, blue and alpha weigh layers 1 to 4, stretched over the whole terrain"))
     FAssetId LayerWeights{};
 
     /** A color image stretched over the whole terrain that tints it; empty for none */
-    MPROPERTY(EditAnywhere, Category("Material"), AssetType(FAssetsAssetKinds::Texture),
+    MPROPERTY(EditAnywhere, Category("Material"), AssetType(FAssetsAssetTypes::Texture),
         Tooltip("Tints the whole terrain, stretched over it, for color that changes over large distances"))
     FAssetId ColorMap{};
 
@@ -86,14 +86,14 @@ struct MSTRUCT(DisplayName("Terrain")) FTerrainComponent final
 // A rule that changes a scatter's density with what it measures: inside Range the density is
 // multiplied by a factor going from Factor.X at Range.X to Factor.Y at Range.Y; outside it, by 0
 //
-//     Rocks.Rules.Add({.Kind = EScatterRule::Slope, .Range = {0.0f, 38.0f}, .Factor = {1.0f, 3.0f}});
-//     Rocks.Rules.Add({.Kind = EScatterRule::Noise, .Range = {0.0f, 1.0f}, .Factor = {0.4f, 1.0f}, .NoiseSize = 3000.0f});
+//     Rocks.Rules.Add({.Type = EScatterRule::Slope, .Range = {0.0f, 38.0f}, .Factor = {1.0f, 3.0f}});
+//     Rocks.Rules.Add({.Type = EScatterRule::Noise, .Range = {0.0f, 1.0f}, .Factor = {0.4f, 1.0f}, .NoiseSize = 3000.0f});
 struct MSTRUCT(DisplayName("Scatter Rule")) FScatterRule final
 {
     /** What the rule measures */
     MPROPERTY(
         EditAnywhere, Tooltip("Slope: the ground's steepness in degrees. Noise: a smooth random value from 0 to 1"))
-    EScatterRule Kind = EScatterRule::Slope;
+    EScatterRule Type = EScatterRule::Slope;
 
     /** The values that keep meshes; outside them the rule leaves none */
     MPROPERTY(EditAnywhere, Tooltip("The values that keep meshes; outside them the rule leaves none"))
@@ -105,23 +105,23 @@ struct MSTRUCT(DisplayName("Scatter Rule")) FScatterRule final
     FVector2 Factor{1.0f, 1.0f};
 
     /** How far apart the noise's clumps are, in centimeters */
-    MPROPERTY(EditAnywhere, ClampMin(100.0f), Units("cm"), EditCondition("Kind == Noise"))
+    MPROPERTY(EditAnywhere, ClampMin(100.0f), Units("cm"), EditCondition("Type == Noise"))
     float NoiseSize = 2000.0f;
 
     /** True when every setting is the same */
     [[nodiscard]] bool operator==(const FScatterRule& Other) const = default;
 };
 
-// One kind of mesh a scatter places: how often it comes up, how large it is, how deep it sits
+// One type of mesh a scatter places: how often it comes up, how large it is, how deep it sits
 // in the ground and whether it blocks
 struct MSTRUCT(DisplayName("Scatter Mesh")) FScatterMesh final
 {
-    /** The mesh; empty leaves this kind out */
-    MPROPERTY(EditAnywhere, AssetType(FAssetsAssetKinds::Mesh))
+    /** The mesh; empty leaves this type out */
+    MPROPERTY(EditAnywhere, AssetType(FAssetsAssetTypes::Mesh))
     FAssetId Mesh{};
 
-    /** Its share of the meshes placed, against the other kinds' weights */
-    MPROPERTY(EditAnywhere, ClampMin(0.0f), Tooltip("Its share of the meshes placed, against the other kinds' weights"))
+    /** Its share of the meshes placed, against the other types' weights */
+    MPROPERTY(EditAnywhere, ClampMin(0.0f), Tooltip("Its share of the meshes placed, against the other types' weights"))
     float Weight = 1.0f;
 
     /** The smallest scale it is placed at */
@@ -179,7 +179,7 @@ struct MSTRUCT(DisplayName("Scatter")) FScatterComponent final
     MPROPERTY(EditAnywhere, Category("Rules"))
     TArray<FScatterRule> Rules{};
 
-    /** How the sizes spread between each kind's smallest and largest: 1 evenly, above 1 more small ones */
+    /** How the sizes spread between each type's smallest and largest: 1 evenly, above 1 more small ones */
     MPROPERTY(EditAnywhere, ClampMin(0.1f), Category("Placement"),
         Tooltip("1 spreads sizes evenly; above 1 makes small ones more common, as in nature"))
     float SizeBias = 1.0f;
@@ -196,7 +196,7 @@ struct MSTRUCT(DisplayName("Scatter")) FScatterComponent final
     MPROPERTY(EditAnywhere, ClampMin(0.0f), ClampMax(0.9f), Category("Placement"))
     float ShapeVariation = 0.15f;
 
-    /** The kinds of mesh it places */
+    /** The types of mesh it places */
     MPROPERTY(EditAnywhere, Category("Meshes"))
     TArray<FScatterMesh> Meshes{};
 

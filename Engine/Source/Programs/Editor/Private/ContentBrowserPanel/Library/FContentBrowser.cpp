@@ -71,12 +71,12 @@ FRunResult FContentBrowser::Update(FContentBrowserData& Data, MEditor& Editor)
         }
         if (const TOptional<FCommandResult> Result = Editor.RunCommand("asset.import", Arguments))
         {
-            return {.Message = Result->Message, .Kind = EUINotify::Success};
+            return {.Message = Result->Message, .Type = EUINotify::Success};
         }
     }
     if (const TOptional<FString> Error = Data.ImportDialog.TakeError())
     {
-        return {.Message = Error.GetValue(), .Kind = EUINotify::Warning};
+        return {.Message = Error.GetValue(), .Type = EUINotify::Warning};
     }
     return {};
 }
@@ -151,22 +151,22 @@ TArray<FContentCrumbView> FContentBrowser::GetCrumbs(const FContentBrowserData& 
 
 TArray<FMenuItem> FContentBrowser::BuildFilterMenu(const FContentBrowserData& Data, MEditor& Editor)
 {
-    // Each kind the project has, with its count; several show together
+    // Each type the project has, with its count; several show together
     const MAssetRegistry& Registry = Editor.GetApplication().Get<MAssetRegistry>();
     const TArray<FAssetEntry> Entries = Registry.GetEntries();
     TArray<FMenuItem> Items{FMenus::Section("Show only")};
-    for (const FAssetKindDesc* const Kind : Registry.GetKinds().GetSorted())
+    for (const FAssetTypeDesc* const Type : Registry.GetAssetTypes().GetSorted())
     {
         int32 Count = 0;
         for (const FAssetEntry& Entry : Entries)
         {
-            Count += Entry.Kind == Kind->Name ? 1 : 0;
+            Count += Entry.Type == Type->Name ? 1 : 0;
         }
-        if (Count > 0 || Data.TypeFilters.Contains(Kind->Name))
+        if (Count > 0 || Data.TypeFilters.Contains(Type->Name))
         {
-            FMenuItem Item = FMenus::Action(FString::Format("{}  ({})", Kind->GetLabel(), Count),
-                EContentAction::ToggleType, Data.TypeFilters.Contains(Kind->Name), true);
-            Item.Value = FString(Kind->Name.GetText());
+            FMenuItem Item = FMenus::Action(FString::Format("{}  ({})", Type->GetLabel(), Count),
+                EContentAction::ToggleType, Data.TypeFilters.Contains(Type->Name), true);
+            Item.Value = FString(Type->Name.GetText());
             Items.Add(MoveTemp(Item));
         }
     }
@@ -242,11 +242,11 @@ TArray<FContentTileView> FContentBrowser::GetTiles(FContentBrowserData& Data, ME
     const FString Search = Data.Search.Replace(" ", "");
     for (const FAssetEntry& Entry : Registry.GetEntries())
     {
-        // In the shown folder or under it, of the chosen kind, with the search in its name (spaces aside) or id
+        // In the shown folder or under it, of the chosen type, with the search in its name (spaces aside) or id
         const FString EntryFolder = FContentBrowserSteps::GetFolderOf(Editor, Entry);
         const bool bInFolder = Data.Folder.IsEmpty() || EntryFolder == Data.Folder
             || EntryFolder.StartsWith(FString::Format("{}/", Data.Folder));
-        const bool bType = Data.TypeFilters.IsEmpty() || Data.TypeFilters.Contains(Entry.Kind);
+        const bool bType = Data.TypeFilters.IsEmpty() || Data.TypeFilters.Contains(Entry.Type);
         const bool bSearch = Search.IsEmpty()
             || MAssetRegistry::GetDisplayName(Entry).Replace(" ", "").Contains(Search, ECaseSensitivity::Insensitive)
             || Entry.Id.ToString().Contains(Data.Search, ECaseSensitivity::Insensitive);
@@ -256,7 +256,7 @@ TArray<FContentTileView> FContentBrowser::GetTiles(FContentBrowserData& Data, ME
         }
         FContentTileView Tile{.Id = Entry.Id,
             .Name = MAssetRegistry::GetDisplayName(Entry),
-            .TypeName = Registry.GetLabel(Entry.Kind)};
+            .TypeName = Registry.GetLabel(Entry.Type)};
         Tile.Thumbnail = FAssetThumbnails::Describe(Editor, Entry);
         Tile.bSelected = Entry.Id == Data.Selected;
 

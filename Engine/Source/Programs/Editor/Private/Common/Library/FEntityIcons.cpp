@@ -5,74 +5,74 @@
 #include "UI/Widgets/SUI.h"
 #include "World/MWorld.h"
 
-EEntityKind FEntityIcons::GetKind(MEntity Entity)
+EEntityType FEntityIcons::GetType(MEntity Entity)
 {
     if (IsPrefabInstance(Entity))
     {
-        return EEntityKind::Prefab;
+        return EEntityType::Prefab;
     }
     if (Entity.Has<FDirectionalLightComponent>() || Entity.Has<FSkyLightComponent>() || Entity.Has<FPointLightComponent>()
         || Entity.Has<FSpotLightComponent>())
     {
-        return EEntityKind::Light;
+        return EEntityType::Light;
     }
     if (Entity.Has<FCameraComponent>())
     {
-        return EEntityKind::Camera;
+        return EEntityType::Camera;
     }
     if (Entity.Has<FTerrainComponent>())
     {
-        return EEntityKind::Terrain;
+        return EEntityType::Terrain;
     }
     if (Entity.Has<FStaticMeshComponent>() || Entity.Has<FScatterComponent>())
     {
-        return EEntityKind::Mesh;
+        return EEntityType::Mesh;
     }
     if (Entity.Has<FAreaComponent>())
     {
-        return EEntityKind::Area;
+        return EEntityType::Area;
     }
-    return Entity.Has<FSpriteComponent>() ? EEntityKind::Sprite : EEntityKind::Entity;
+    return Entity.Has<FSpriteComponent>() ? EEntityType::Sprite : EEntityType::Entity;
 }
 
-FStringView FEntityIcons::GetName(EEntityKind Kind)
+FStringView FEntityIcons::GetName(EEntityType Type)
 {
-    switch (Kind)
+    switch (Type)
     {
-    case EEntityKind::Prefab:  return "Prefab";
-    case EEntityKind::Light:   return "Light";
-    case EEntityKind::Camera:  return "Camera";
-    case EEntityKind::Terrain: return "Terrain";
-    case EEntityKind::Mesh:    return "Mesh";
-    case EEntityKind::Area:    return "Area";
-    case EEntityKind::Sprite:  return "Sprite";
-    case EEntityKind::Entity:  return "Entity";
+    case EEntityType::Prefab:  return "Prefab";
+    case EEntityType::Light:   return "Light";
+    case EEntityType::Camera:  return "Camera";
+    case EEntityType::Terrain: return "Terrain";
+    case EEntityType::Mesh:    return "Mesh";
+    case EEntityType::Area:    return "Area";
+    case EEntityType::Sprite:  return "Sprite";
+    case EEntityType::Entity:  return "Entity";
     }
     return "Entity";
 }
 
-EUIIcon FEntityIcons::GetIcon(EEntityKind Kind)
+EUIIcon FEntityIcons::GetIcon(EEntityType Type)
 {
-    switch (Kind)
+    switch (Type)
     {
-    case EEntityKind::Prefab: return EUIIcon::Layers;
-    case EEntityKind::Camera: return EUIIcon::Map;
-    case EEntityKind::Sprite: return EUIIcon::Image;
+    case EEntityType::Prefab: return EUIIcon::Layers;
+    case EEntityType::Camera: return EUIIcon::Map;
+    case EEntityType::Sprite: return EUIIcon::Image;
     default:                  return EUIIcon::Box;
     }
 }
 
-FColor FEntityIcons::GetColor(EEntityKind Kind)
+FColor FEntityIcons::GetColor(EEntityType Type)
 {
     const FUIColors& Colors = SUI::GetStyle().Colors;
-    switch (Kind)
+    switch (Type)
     {
-    case EEntityKind::Prefab:  return Colors.Code;
-    case EEntityKind::Light:   return Colors.EntityLight;
-    case EEntityKind::Camera:  return Colors.EntityCamera;
-    case EEntityKind::Terrain: return Colors.EntityTerrain;
-    case EEntityKind::Mesh:    return Colors.KindMesh;
-    case EEntityKind::Area:    return Colors.EntityArea;
+    case EEntityType::Prefab:  return Colors.Code;
+    case EEntityType::Light:   return Colors.EntityLight;
+    case EEntityType::Camera:  return Colors.EntityCamera;
+    case EEntityType::Terrain: return Colors.EntityTerrain;
+    case EEntityType::Mesh:    return Colors.TypeMesh;
+    case EEntityType::Area:    return Colors.EntityArea;
     default:                   return Colors.EntityOther;
     }
 }

@@ -324,24 +324,24 @@ void MSettings::AddStruct(const FStructInfo& Struct, FSettingStructDesc Desc, TU
         };
         ESettingType Type = ESettingType::Text;
         FString DefaultText;
-        switch (Property.Kind)
+        switch (Property.Type)
         {
-        case EPropertyKind::Bool:
+        case EPropertyType::Bool:
             Type = ESettingType::Bool;
             DefaultText = ToText(Property.Get<bool>(Values));
             break;
-        case EPropertyKind::Int32:
+        case EPropertyType::Int32:
             Type = ESettingType::Int;
             DefaultText = ToText(Property.Get<int32>(Values));
             break;
-        case EPropertyKind::Float:
+        case EPropertyType::Float:
             Type = ESettingType::Float;
             DefaultText = ToText(Property.Get<float>(Values));
             break;
-        case EPropertyKind::String:
+        case EPropertyType::String:
             DefaultText = Property.Get<FString>(Values);
             break;
-        case EPropertyKind::Enum:
+        case EPropertyType::Enum:
         {
             const int32 Index = Property.Enum->Find(Property.Enum->GetValue(Field));
             ENGINE_CHECKF(Index != IndexNone, "The default of {}.{} is not one of its enum's names.", Struct.Name, Property.Name);
@@ -360,7 +360,7 @@ FStringView MSettings::GetSettingName(const FPropertyInfo& Property)
 {
     // A bool's b prefix stays out of the name, so bVSync is the setting r.VSync
     const FStringView Name = Property.Name;
-    const bool bPrefixed = Property.Kind == EPropertyKind::Bool && Name.Len() > 1 && Name[0] == 'b' && FChar::IsUpper(Name[1]);
+    const bool bPrefixed = Property.Type == EPropertyType::Bool && Name.Len() > 1 && Name[0] == 'b' && FChar::IsUpper(Name[1]);
     return bPrefixed ? Name.Mid(1) : Name;
 }
 
@@ -399,13 +399,13 @@ void MSettings::NotifyStructChanged(const FStructInfo& Struct)
 
 void MSettings::WriteField(const FEntry& Entry)
 {
-    switch (Entry.Property->Kind)
+    switch (Entry.Property->Type)
     {
-    case EPropertyKind::Bool:   *static_cast<bool*>(Entry.Field) = Entry.BoolValue; break;
-    case EPropertyKind::Int32:  *static_cast<int32*>(Entry.Field) = Entry.IntValue; break;
-    case EPropertyKind::Float:  *static_cast<float*>(Entry.Field) = Entry.FloatValue; break;
-    case EPropertyKind::String: *static_cast<FString*>(Entry.Field) = Entry.TextValue; break;
-    case EPropertyKind::Enum:
+    case EPropertyType::Bool:   *static_cast<bool*>(Entry.Field) = Entry.BoolValue; break;
+    case EPropertyType::Int32:  *static_cast<int32*>(Entry.Field) = Entry.IntValue; break;
+    case EPropertyType::Float:  *static_cast<float*>(Entry.Field) = Entry.FloatValue; break;
+    case EPropertyType::String: *static_cast<FString*>(Entry.Field) = Entry.TextValue; break;
+    case EPropertyType::Enum:
     {
         const FEnumInfo& Enum = *Entry.Property->Enum;
         Enum.SetValue(Entry.Field, Enum.Values[Enum.FindName(Entry.TextValue)]);

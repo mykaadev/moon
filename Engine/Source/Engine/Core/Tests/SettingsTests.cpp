@@ -162,7 +162,7 @@ enum class ETestQuality : uint8
     High,
 };
 
-// Settings of a test module, one of each kind a setting holds
+// Settings of a test module, one of each type a setting holds
 struct FTestSoundSettings final
 {
     /** How loud every sound plays */

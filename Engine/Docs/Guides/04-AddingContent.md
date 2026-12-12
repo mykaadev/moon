@@ -60,7 +60,7 @@ You can also see them in the real game:
 
 ## Result
 
-The scene shows a ship and a coin. [Assets](../Technical/Assets.md) tells you which kinds of files moon can read.
+The scene shows a ship and a coin. [Assets](../Technical/Assets.md) tells you which types of files moon can read.
 
 ## Next
 

@@ -44,7 +44,7 @@ Styles = "25fe8963-0c6d-4379-9439-cd1d1de73cfb"
 
 [[Node]]
 Name = "Score"
-Kind = "Text"
+Type = "Text"
 Anchor = "TopRight"
 Offset = [20, 20]
 Style = "Hud"
@@ -52,7 +52,7 @@ Text = "SCORE {Score}"
 
 [[Node]]
 Name = "HealthBar"
-Kind = "Bar"
+Type = "Bar"
 Anchor = "TopLeft"
 Offset = [20, 20]
 Size = [260, 14]
@@ -67,7 +67,7 @@ Each `[[Node]]` is one widget. `Anchor` is the corner that it stays in, and `Off
 Add a property to a component or to the settings of your game, and select the file in the editor:
 
 ```cpp
-MPROPERTY(EditAnywhere, AssetType(FGameUIAssetKinds::Widget))
+MPROPERTY(EditAnywhere, AssetType(FGameUIAssetTypes::Widget))
 FAssetId HudScreen{};
 ```
 
@@ -114,7 +114,7 @@ Add buttons to a screen:
 ```toml
 [[Node]]
 Name = "Play"
-Kind = "Button"
+Type = "Button"
 Anchor = "Center"
 Size = [240, 34]
 Align = "Center"
@@ -123,7 +123,7 @@ Text = "PLAY"
 
 [[Node]]
 Name = "Quit"
-Kind = "Button"
+Type = "Button"
 Anchor = "Center"
 Offset = [0, 40]
 Size = [240, 34]
@@ -231,7 +231,7 @@ The two points are corners, measured from the top left of the picture. `SUICanva
 | Key | Default | Meaning |
 | --- | --- | --- |
 | `Name` | necessary | The name of the widget |
-| `Kind` | `"Panel"` | `Panel`, `Text`, `Bar`, `Image` or `Button` |
+| `Type` | `"Panel"` | `Panel`, `Text`, `Bar`, `Image` or `Button` |
 | `Parent` | empty | The widget that contains this one. Empty is the whole screen |
 | `Anchor` | `"TopLeft"` | `TopLeft`, `Top`, `TopRight`, `Left`, `Center`, `Right`, `BottomLeft`, `Bottom`, `BottomRight` or `Fill` |
 | `Offset` | `[0, 0]` | The distance from the anchor, toward the center |

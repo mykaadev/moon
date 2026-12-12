@@ -38,7 +38,7 @@ struct FInputActionDesc final
     /** The name gameplay code finds it by, such as "Move". The same name in two contexts is the same action */
     FString Name;
 
-    /** The kind of value */
+    /** The type of value */
     MPROPERTY()
     EInputValueType Type = EInputValueType::Bool;
 

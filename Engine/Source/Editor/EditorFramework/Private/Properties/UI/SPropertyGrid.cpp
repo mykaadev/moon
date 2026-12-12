@@ -22,7 +22,7 @@ bool SPropertyGrid::Draw(FStringView Id, const FStructInfo& Struct, void* Object
     bool bChanged = false;
     for (const FPropertyRowView& Row : FProperties::BuildRows(Id, Struct, Object, Context))
     {
-        if (Row.Kind == EPropertyRow::Category)
+        if (Row.Type == EPropertyRow::Category)
         {
             SUI::TableRow();
             SUI::TableColumn();
@@ -30,7 +30,7 @@ bool SPropertyGrid::Draw(FStringView Id, const FStructInfo& Struct, void* Object
             continue;
         }
         bChanged = DrawLabel(Row, Context, OnBeforeEdit) || bChanged;
-        switch (Row.Kind)
+        switch (Row.Type)
         {
         case EPropertyRow::Struct:
             SUI::Text(Row.Text, EUITone::Faint);
@@ -156,9 +156,9 @@ bool SPropertyGrid::DrawValue(const FPropertyRowView& Row, const FPropertyGridCo
     const FPropertyInfo& Property = *Row.Property;
     const FStringView Id = Row.Id;
     SUI::SetNextWidth(Width);
-    switch (Property.Kind)
+    switch (Property.Type)
     {
-    case EPropertyKind::Bool:
+    case EPropertyType::Bool:
     {
         bool bEdited = FProperties::Read<bool>(Row);
         if (!SUI::Checkbox(FString::Format("##{}", Id), bEdited))
@@ -168,7 +168,7 @@ bool SPropertyGrid::DrawValue(const FPropertyRowView& Row, const FPropertyGridCo
         FProperties::Write(Row, bEdited, OnBeforeEdit);
         return true;
     }
-    case EPropertyKind::Int32:
+    case EPropertyType::Int32:
     {
         int32 Edited = FProperties::Read<int32>(Row);
         const int32 Min = Property.ClampMin.IsSet() ? static_cast<int32>(Property.ClampMin.GetValue()) : INT32_MIN;
@@ -180,9 +180,9 @@ bool SPropertyGrid::DrawValue(const FPropertyRowView& Row, const FPropertyGridCo
         FProperties::Write(Row, Edited, OnBeforeEdit);
         return true;
     }
-    case EPropertyKind::Float:
+    case EPropertyType::Float:
         return DrawFloat(Row, Width, OnBeforeEdit);
-    case EPropertyKind::String:
+    case EPropertyType::String:
     {
         if (!Property.MeshPartOf.IsEmpty())
         {
@@ -196,7 +196,7 @@ bool SPropertyGrid::DrawValue(const FPropertyRowView& Row, const FPropertyGridCo
         FProperties::Write(Row, MoveTemp(Edited), OnBeforeEdit);
         return true;
     }
-    case EPropertyKind::Vector2:
+    case EPropertyType::Vector2:
     {
         FVector2 Edited = FProperties::Read<FVector2>(Row);
         if (!DrawNumbers(Id, &Edited.X, 2, 1.0f, Property.Units, Property, Width))
@@ -206,7 +206,7 @@ bool SPropertyGrid::DrawValue(const FPropertyRowView& Row, const FPropertyGridCo
         FProperties::Write(Row, Edited, OnBeforeEdit);
         return true;
     }
-    case EPropertyKind::Vector:
+    case EPropertyType::Vector:
     {
         FVector Edited = FProperties::Read<FVector>(Row);
         if (!DrawNumbers(Id, &Edited.X, 3, 1.0f, Property.Units, Property, Width))
@@ -216,7 +216,7 @@ bool SPropertyGrid::DrawValue(const FPropertyRowView& Row, const FPropertyGridCo
         FProperties::Write(Row, Edited, OnBeforeEdit);
         return true;
     }
-    case EPropertyKind::Rotation:
+    case EPropertyType::Rotation:
     {
         FVector Angles = FProperties::GetAngles(Row);
         if (!DrawNumbers(Id, &Angles.X, 3, 0.5f, "\xC2\xB0", Property, Width))
@@ -226,7 +226,7 @@ bool SPropertyGrid::DrawValue(const FPropertyRowView& Row, const FPropertyGridCo
         FProperties::SetAngles(Row, Angles, OnBeforeEdit);
         return true;
     }
-    case EPropertyKind::Color:
+    case EPropertyType::Color:
     {
         FColor Edited = FProperties::Read<FColor>(Row);
         if (!SUI::ColorHexField(Id, Edited))
@@ -236,7 +236,7 @@ bool SPropertyGrid::DrawValue(const FPropertyRowView& Row, const FPropertyGridCo
         FProperties::Write(Row, Edited, OnBeforeEdit);
         return true;
     }
-    case EPropertyKind::Curve:
+    case EPropertyType::Curve:
     {
         FCurve Edited = FProperties::Read<FCurve>(Row);
         if (!SUI::CurveField(Id, Edited, Width))
@@ -246,17 +246,17 @@ bool SPropertyGrid::DrawValue(const FPropertyRowView& Row, const FPropertyGridCo
         FProperties::Write(Row, MoveTemp(Edited), OnBeforeEdit);
         return true;
     }
-    case EPropertyKind::Name:
+    case EPropertyType::Name:
     {
         SUI::TextClipped(Property.ToText(Row.Value), Width);
         return false;
     }
-    case EPropertyKind::Enum:
-    case EPropertyKind::AssetId:
-    case EPropertyKind::EntityRef:
+    case EPropertyType::Enum:
+    case EPropertyType::AssetId:
+    case EPropertyType::EntityRef:
         return DrawChoices(Row, Context, Width, OnBeforeEdit);
-    case EPropertyKind::Struct:
-    case EPropertyKind::List:
+    case EPropertyType::Struct:
+    case EPropertyType::List:
         return false;
     }
     return false;
@@ -298,28 +298,28 @@ bool SPropertyGrid::DrawChoices(const FPropertyRowView& Row, const FPropertyGrid
     const FPropertyInfo& Property = *Row.Property;
     const FStringView Id = Row.Id;
     const FPropertyPickerView Picker = FProperties::DescribePicker(Row, Context);
-    // An entity field shows the plain entity icon, an asset field its kind's icon in the kind's color
+    // An entity field shows the plain entity icon, an asset field its type's icon in the type's color
     const FUIColors& Colors = SUI::GetStyle().Colors;
     EUIIcon Icon = EUIIcon::Box;
     FColor IconColor = Colors.EntityOther;
-    if (Property.Kind == EPropertyKind::Enum || Property.Kind == EPropertyKind::String)
+    if (Property.Type == EPropertyType::Enum || Property.Type == EPropertyType::String)
     {
         Icon = EUIIcon::Ellipsis;
         IconColor = Colors.TextMuted;
     }
-    else if (Property.Kind == EPropertyKind::AssetId)
+    else if (Property.Type == EPropertyType::AssetId)
     {
-        const FAssetKindDesc* const Kind =
-            Context.Assets != nullptr ? Context.Assets->GetKinds().Find(FPropertiesSteps::GetAssetKind(Property)) : nullptr;
-        Icon = Kind != nullptr ? Kind->Icon : EUIIcon::Image;
-        IconColor = Kind != nullptr ? FUIStyles::GetHueColor(SUI::GetStyle(), Kind->Hue) : Colors.EntityOther;
+        const FAssetTypeDesc* const Type =
+            Context.Assets != nullptr ? Context.Assets->GetAssetTypes().Find(FPropertiesSteps::GetAssetType(Property)) : nullptr;
+        Icon = Type != nullptr ? Type->Icon : EUIIcon::Image;
+        IconColor = Type != nullptr ? FUIStyles::GetHueColor(SUI::GetStyle(), Type->Hue) : Colors.EntityOther;
     }
     const FString MenuId = FString::Format("{}.Choices", Id);
     // An asset dragged from the Content Browser that the field takes: outlined while it is dragged, set when let go on it
     const TOptional<FString> Dragged = SUI::GetDragged(FEditorMenus::AssetDrag.GetText());
     const bool bWelcome = Dragged.IsSet() && FProperties::CanDrop(Row, Context, Dragged.GetValue());
     // An asset field ends with Browse to Asset, which shows the asset in the Content Browser
-    const bool bBrowse = Property.Kind == EPropertyKind::AssetId && Context.OnBrowseAsset;
+    const bool bBrowse = Property.Type == EPropertyType::AssetId && Context.OnBrowseAsset;
     const float BrowseWidth = bBrowse ? SUI::GetFieldHeight() + SUI::GetItemSpacing().X : 0.0f;
     FUIDrop Drop;
     if (DrawPicker(FString::Format("{}.Picker", Id), Icon, IconColor, Picker.Label, Picker.bMissing, Width - BrowseWidth,
@@ -342,7 +342,7 @@ bool SPropertyGrid::DrawChoices(const FPropertyRowView& Row, const FPropertyGrid
     bool bPicked = false;
     if (!Picker.Thumbnails.IsEmpty() && SUI::BeginPopupMenu(MenuId))
     {
-        // Assets as rows, each with its picture and kind
+        // Assets as rows, each with its picture and type
         const int32 Picked = DrawAssetMenu(Id, Picker);
         SUI::EndPopupMenu();
         return Picked != IndexNone && FProperties::Pick(Row, Context, Picked, OnBeforeEdit);
@@ -473,7 +473,7 @@ int32 SPropertyGrid::DrawAssetMenu(FStringView Id, const FPropertyPickerView& Pi
     int32 Picked = IndexNone;
     for (int32 Index = 0; Index < Picker.Choices.Num(); ++Index)
     {
-        // A row: the picture, then the name over the kind in its color; the one in use is marked
+        // A row: the picture, then the name over the type in its color; the one in use is marked
         bool bClicked = false;
         {
             const SUICanvas Row(FString::Format("{}.Choice{}", Id, Index), {RowWidth, RowHeight});

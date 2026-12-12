@@ -32,7 +32,7 @@ private:
     /** A row of the facts table named Label, with a link that opens Line of File */
     void DrawCodeRow(FStringView Label, FStringView File, int32 Line) const;
 
-    /** Marks Widget on top of everything: its box, the band of its padding and a label with its kind and id */
+    /** Marks Widget on top of everything: its box, the band of its padding and a label with its type and id */
     static void DrawHighlight(const struct FUIWidgetRecord& Widget);
 
     /** Draws the box, padding, state and code line of Widget */

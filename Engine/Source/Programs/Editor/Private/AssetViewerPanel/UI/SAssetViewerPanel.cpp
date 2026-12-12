@@ -2,11 +2,11 @@
 
 #include "Application/MApplication.h"
 #include "AssetViewerPanel/Library/FAssetViewer.h"
-#include "Assets/FAssetsAssetKinds.h"
-#include "Assets/MAssetKinds.h"
+#include "Assets/FAssetsAssetTypes.h"
+#include "Assets/MAssetTypes.h"
 #include "Assets/MAssetLoader.h"
 #include "Assets/MAssetRegistry.h"
-#include "Audio/FAudioAssetKinds.h"
+#include "Audio/FAudioAssetTypes.h"
 #include "ContentBrowserPanel/Library/FContentBrowser.h"
 #include "MEditor.h"
 #include "Menus/FEditorMenus.h"
@@ -119,26 +119,26 @@ void SAssetViewerPanel::DrawFacts(FVector2 Size)
     const float Width = SUI::GetAvailableSize().X;
     const float RowHeight = SUI::Scaled(SUI::GetStyle().Metrics.RowHeight);
 
-    // The kind's icon in its color, then the name; the kind is in the tooltip
-    const MAssetKinds& Kinds = Editor.GetApplication().Get<MAssetRegistry>().GetKinds();
-    const FAssetKindDesc* const Kind = Kinds.Find(Data.Kind);
+    // The type's icon in its color, then the name; the type is in the tooltip
+    const MAssetTypes& AssetTypes = Editor.GetApplication().Get<MAssetRegistry>().GetAssetTypes();
+    const FAssetTypeDesc* const Type = AssetTypes.Find(Data.Type);
     {
         const SUICanvas Header("Facts.Header", {Width, RowHeight + SUI::Scaled(6.0f)});
         Header.FillRect(FVector2::Zero(), Header.GetSize(), Colors.PanelHeader);
         const float Middle = Header.GetSize().Y * 0.5f;
-        if (Kind != nullptr)
+        if (Type != nullptr)
         {
-            Header.Icon(Kind->Icon, {SUI::Scaled(15.0f), Middle}, SUI::Scaled(14.0f), FUIStyles::GetHueColor(SUI::GetStyle(), Kind->Hue));
+            Header.Icon(Type->Icon, {SUI::Scaled(15.0f), Middle}, SUI::Scaled(14.0f), FUIStyles::GetHueColor(SUI::GetStyle(), Type->Hue));
         }
         const SUIFontScope Strong(EUIFont::Strong);
         Header.Text({SUI::Scaled(28.0f), FMath::Round(Middle - SUI::GetLineHeight(EUIFont::Strong) * 0.5f)}, FAssetViewer::GetTitle(Data, Editor), Colors.Text);
     }
-    SUI::Tooltip(Kind != nullptr ? Kind->GetLabel() : Data.Kind.GetText());
+    SUI::Tooltip(Type != nullptr ? Type->GetLabel() : Data.Type.GetText());
     SUI::SetNextWidth(Width);
     (void)SUI::SearchBox("Facts.Search", Data.Search, "Search properties");
     DrawSections(FAssetViewer::GetFacts(Data, Editor), Width);
 
-    if (Data.Kind == FAssetsAssetKinds::Mesh)
+    if (Data.Type == FAssetsAssetTypes::Mesh)
     {
         DrawImport(Width);
     }
@@ -220,11 +220,11 @@ void SAssetViewerPanel::DrawSections(const TArray<FAssetFactSectionView>& Sectio
             Canvas.FillRect({0.0f, Top}, {Width, Top + RowHeight}, bUser && bOver ? Colors.Hover : (Index % 2 == 0 ? Colors.Panel : Colors.RowAlt));
             if (bUser)
             {
-                // An asset that uses this one: its icon in its kind's color and its name; a click opens it
-                if (const FAssetKindDesc* const UserKind = Editor.GetApplication().Get<MAssetRegistry>().GetKinds().Find(Fact.UserKind))
+                // An asset that uses this one: its icon in its type's color and its name; a click opens it
+                if (const FAssetTypeDesc* const UserType = Editor.GetApplication().Get<MAssetRegistry>().GetAssetTypes().Find(Fact.UserType))
                 {
-                    Canvas.Icon(UserKind->Icon, {Indent + SUI::Scaled(6.0f), Top + RowHeight * 0.5f}, SUI::Scaled(13.0f),
-                        FUIStyles::GetHueColor(SUI::GetStyle(), UserKind->Hue));
+                    Canvas.Icon(UserType->Icon, {Indent + SUI::Scaled(6.0f), Top + RowHeight * 0.5f}, SUI::Scaled(13.0f),
+                        FUIStyles::GetHueColor(SUI::GetStyle(), UserType->Hue));
                 }
                 Canvas.Text({Indent + SUI::Scaled(18.0f), Top + TextTop}, Fact.Value, Colors.Text);
                 if (bOver && Canvas.WasClicked())
@@ -270,7 +270,7 @@ void SAssetViewerPanel::DrawFlat(const SUICanvas& Canvas)
         return;
     }
     const FStringView Hint = !Data.Asset.IsValid() ? FStringView("Double-click an asset in the Content Browser to open it.")
-                                                   : (Data.Kind == FAudioAssetKinds::Sound ? FStringView("Press Play to hear it.") : FStringView("No preview yet."));
+                                                   : (Data.Type == FAudioAssetTypes::Sound ? FStringView("Press Play to hear it.") : FStringView("No preview yet."));
     Canvas.Text({FMath::Round((Size.X - SUI::MeasureText(Hint)) * 0.5f), FMath::Round(Size.Y * 0.5f)}, Hint,
         SUI::GetStyle().Colors.TextFaint);
 }
@@ -294,7 +294,7 @@ void SAssetViewerPanel::DrawBar()
 {
     const FString Title = FAssetViewer::GetTitle(Data, Editor);
     SUI::Text(Title.IsEmpty() ? FStringView("No asset") : FStringView(Title), Title.IsEmpty() ? EUITone::Faint : EUITone::Normal);
-    if (Data.Kind == FAudioAssetKinds::Sound && Data.Asset.IsValid())
+    if (Data.Type == FAudioAssetTypes::Sound && Data.Asset.IsValid())
     {
         SUI::SameLine();
         if (SUI::Button("Play", EUIButton::Ghost))

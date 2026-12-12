@@ -16,9 +16,9 @@
 class FUIRecordScope final
 {
 public: // Functions
-    /** Starts the scope of a widget of Kind named Id, which reads the style tokens Tokens and was drawn at Site. Kind and Tokens are text literals */
-    FUIRecordScope(FStringView InKind, FStringView InId, FStringView InTokens, FUISite InSite)
-        : Kind(InKind), Id(InId), Tokens(InTokens), Site(InSite)
+    /** Starts the scope of a widget of Type named Id, which reads the style tokens Tokens and was drawn at Site. Type and Tokens are text literals */
+    FUIRecordScope(FStringView InType, FStringView InId, FStringView InTokens, FUISite InSite)
+        : Type(InType), Id(InId), Tokens(InTokens), Site(InSite)
     {
     }
 
@@ -27,7 +27,7 @@ public: // Functions
     {
         if (MUIWidgetRecorder* const Recorder = SUI::FindRecording())
         {
-            Recorder->AddLastWidget(Kind, Id, Tokens, Site);
+            Recorder->AddLastWidget(Type, Id, Tokens, Site);
         }
     }
 
@@ -35,8 +35,8 @@ public: // Functions
     FUIRecordScope& operator=(const FUIRecordScope&) = delete;
 
 private: // Variables
-    /** The kind of widget */
-    FStringView Kind;
+    /** The type of widget */
+    FStringView Type;
 
     /** The identity of the widget in its panel */
     FStringView Id;

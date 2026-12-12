@@ -106,7 +106,7 @@ enum class EDepthTest : uint8
 };
 
 // What a shape drawn in a 3D scene is
-enum class EShapeKind : uint32
+enum class EShapeType : uint32
 {
     Line,      // A line between two points, some pixels wide
     Point,     // A square some pixels across

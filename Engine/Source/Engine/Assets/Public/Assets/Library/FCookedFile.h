@@ -75,9 +75,9 @@ private: // Functions
     /** Puts the hash of everything after the header into the header of Bytes, a whole file */
     static void SealHeader(TArray<uint8>& Bytes);
 
-    /** Checks that the file in Bytes holds Tag, Kind by name, cooked for Key, and that its data matches its hash */
+    /** Checks that the file in Bytes holds Tag, Type by name, cooked for Key, and that its data matches its hash */
     [[nodiscard]] static TResult<void> CheckHeader(
-        TArrayView<const uint8> Bytes, uint64 Tag, uint64 Key, FStringView Kind);
+        TArrayView<const uint8> Bytes, uint64 Tag, uint64 Key, FStringView Type);
 
     /** True when every index Data holds names a vertex, index, node, part or triangle it has */
     [[nodiscard]] static bool IsWhole(const FMeshData& Data);

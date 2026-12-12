@@ -54,9 +54,9 @@ public: // Variables
 
 // An input is a value that reflected properties may hold; files hold its name
 template <>
-struct TPropertyKind<FInputSource>
+struct TPropertyType<FInputSource>
 {
-    static constexpr EPropertyKind Kind = EPropertyKind::Name;
+    static constexpr EPropertyType Type = EPropertyType::Name;
 
     /** The name, such as "Keyboard.W", or empty for no input */
     [[nodiscard]] static FString ToText(const FInputSource& Value) { return Value.IsValid() ? Value.GetName() : FString(); }

@@ -294,7 +294,7 @@ struct FNavigationBall final
     bool bCurrent = false;
 };
 
-// The tab over the picture: the open scene and the kind of its view
+// The tab over the picture: the open scene and the type of its view
 struct FDocumentTabView final
 {
     /** The document's name, such as "Moon" or "Ship" */

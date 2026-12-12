@@ -11,7 +11,7 @@ Style = "Shade"
 
 [[Node]]
 Name = "Reason"
-Kind = "Text"
+Type = "Text"
 Anchor = "Top"
 Offset = [0, 202]
 Style = "Title"
@@ -20,7 +20,7 @@ Color = "ReasonColor"
 
 [[Node]]
 Name = "Banked"
-Kind = "Text"
+Type = "Text"
 Anchor = "Top"
 Offset = [0, 302]
 Style = "HudOre"
@@ -28,7 +28,7 @@ Text = "ORE BANKED {Banked}"
 
 [[Node]]
 Name = "Score"
-Kind = "Text"
+Type = "Text"
 Anchor = "Top"
 Offset = [0, 336]
 Style = "Hud"
@@ -36,7 +36,7 @@ Text = "SCORE {Score}"
 
 [[Node]]
 Name = "Best"
-Kind = "Text"
+Type = "Text"
 Anchor = "Top"
 Offset = [0, 370]
 Style = "HudMuted"
@@ -44,7 +44,7 @@ Text = "BEST {Best}"
 
 [[Node]]
 Name = "Again"
-Kind = "Button"
+Type = "Button"
 Anchor = "Top"
 Offset = [0, 440]
 Size = [240, 34]
@@ -54,7 +54,7 @@ Text = "PLAY AGAIN"
 
 [[Node]]
 Name = "Quit"
-Kind = "Button"
+Type = "Button"
 Anchor = "Top"
 Offset = [0, 478]
 Size = [240, 34]

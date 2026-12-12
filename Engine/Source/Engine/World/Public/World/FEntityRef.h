@@ -35,9 +35,9 @@ public: // Variables
 // An entity reference is a value that reflected properties may hold; files hold the id's text,
 // or "" for an empty reference
 template <>
-struct TPropertyKind<FEntityRef>
+struct TPropertyType<FEntityRef>
 {
-    static constexpr EPropertyKind Kind = EPropertyKind::EntityRef;
+    static constexpr EPropertyType Type = EPropertyType::EntityRef;
 
     /** The id's text, or "" */
     [[nodiscard]] static FString ToText(const FEntityRef& Value) { return Value.IsSet() ? Value.Id.ToString() : FString(); }

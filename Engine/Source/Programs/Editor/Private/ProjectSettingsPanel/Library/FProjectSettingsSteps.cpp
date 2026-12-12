@@ -88,7 +88,7 @@ FRunResult FProjectSettingsSteps::Warn(const TResult<void>& Result)
     {
         return {};
     }
-    return {.Message = Result.GetError().Message, .Kind = EUINotify::Warning};
+    return {.Message = Result.GetError().Message, .Type = EUINotify::Warning};
 }
 
 FString FProjectSettingsSteps::GetDraft(FProjectSettingsData& Data, FStringView Key, FStringView Value, bool bEditing)
@@ -101,7 +101,7 @@ FString FProjectSettingsSteps::GetDraft(FProjectSettingsData& Data, FStringView 
     return Draft;
 }
 
-void FProjectSettingsSteps::DescribeAsset(MEditor& Editor, FAssetId Id, FName Kind, FString& OutLabel,
+void FProjectSettingsSteps::DescribeAsset(MEditor& Editor, FAssetId Id, FName Type, FString& OutLabel,
     TArray<FAssetChoiceView>& OutChoices)
 {
     const MAssetRegistry& Registry = Editor.GetApplication().Get<MAssetRegistry>();
@@ -121,7 +121,7 @@ void FProjectSettingsSteps::DescribeAsset(MEditor& Editor, FAssetId Id, FName Ki
     OutChoices.Add({.Id = FAssetId(), .Label = FString("None"), .bChosen = !Id.IsValid()});
     for (const FAssetEntry& Candidate : Registry.GetEntries())
     {
-        if (Candidate.Kind == Kind)
+        if (Candidate.Type == Type)
         {
             OutChoices.Add({.Id = Candidate.Id,
                 .Label = MAssetRegistry::GetDisplayName(Candidate),
@@ -178,16 +178,16 @@ void FProjectSettingsSteps::AddLayers(FSettingRowView& Row, MEditor& Editor, con
         {
             continue;
         }
-        const ESettingLayer Kind = static_cast<ESettingLayer>(Layer);
-        const bool bInUse = Kind == Info.Source;
-        const FString& File = Editor.GetApplication().Get<MSettings>().GetFile(Kind);
+        const ESettingLayer Type = static_cast<ESettingLayer>(Layer);
+        const bool bInUse = Type == Info.Source;
+        const FString& File = Editor.GetApplication().Get<MSettings>().GetFile(Type);
         FString Note("in use");
         if (!bInUse)
         {
             Note = File.IsEmpty() ? FString("overridden") : FString::Format("overridden \xC2\xB7 {}", FPath::GetFileName(File));
         }
         Row.Layers.Add({
-            .Label = FString::Format("   {}", GetLayerLabel(Editor, Kind)),
+            .Label = FString::Format("   {}", GetLayerLabel(Editor, Type)),
             .Value = Info.LayerValues[Layer].GetValue(),
             .Note = MoveTemp(Note),
             .bInUse = bInUse,
@@ -204,6 +204,6 @@ FRunResult FProjectSettingsSteps::SaveProject(MEditor& Editor, const FProjectDes
     }
     return {
         .Message = FString::Format("Saved {}. The game and the editor use it when they start.", FPath::GetFileName(File)),
-        .Kind = EUINotify::Success,
+        .Type = EUINotify::Success,
     };
 }

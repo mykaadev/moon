@@ -19,7 +19,7 @@ bool FPropertiesSteps::IsShown(const FPropertyInfo& Property, const void* Object
     {
         return false;
     }
-    if (Property.Kind == EPropertyKind::Struct)
+    if (Property.Type == EPropertyType::Struct)
     {
         return FProperties::HasShown(
             *Property.Struct, Property.GetAddress(const_cast<void*>(Object)), MakeInnerContext(Property, Context));
@@ -56,7 +56,7 @@ TOptional<TArray<FString>> FPropertiesSteps::GetPartChoices(const FPropertyRowVi
     }
     const FPropertyInfo* const Mesh = Row.Struct->Properties.FindByPredicate([&Row](const FPropertyInfo& Sibling)
     {
-        return Sibling.Name == Row.Property->MeshPartOf && Sibling.Kind == EPropertyKind::AssetId;
+        return Sibling.Name == Row.Property->MeshPartOf && Sibling.Type == EPropertyType::AssetId;
     });
     if (Mesh == nullptr || !Mesh->Get<FAssetId>(static_cast<const void*>(Row.Object)).IsValid())
     {
@@ -67,13 +67,13 @@ TOptional<TArray<FString>> FPropertiesSteps::GetPartChoices(const FPropertyRowVi
 
 FString FPropertiesSteps::DescribeReadOnly(const FPropertyInfo& Property, const void* Value, const FPropertyGridContext& Context)
 {
-    if (Property.Kind == EPropertyKind::Enum)
+    if (Property.Type == EPropertyType::Enum)
     {
         const int64 Number = Property.Enum->GetValue(Value);
         const int32 Found = Property.Enum->Find(Number);
         return Found != IndexNone ? Property.Enum->DisplayNames[Found] : FString::Format("{}", Number);
     }
-    if (Property.Kind == EPropertyKind::EntityRef)
+    if (Property.Type == EPropertyType::EntityRef)
     {
         const MEntity Entity = Context.World != nullptr ? static_cast<const FEntityRef*>(Value)->Resolve(*Context.World) : MEntity();
         return Entity.IsValid() ? FString(Entity.GetName()) : FString("None");
@@ -101,7 +101,7 @@ FPropertyGridContext FPropertiesSteps::MakeInnerContext(const FPropertyInfo& Pro
     return Inner;
 }
 
-FName FPropertiesSteps::GetAssetKind(const FPropertyInfo& Property)
+FName FPropertiesSteps::GetAssetType(const FPropertyInfo& Property)
 {
     return FName::FromRuntime(Property.AssetType);
 }
@@ -128,14 +128,14 @@ void FPropertiesSteps::AddElementRows(TArray<FPropertyRowView>& Rows, FStringVie
     Row.List = &List;
     Row.ListValue = ListValue;
     Row.ListPath = FString(ListPath);
-    if (List.Element.Kind != EPropertyKind::Struct)
+    if (List.Element.Type != EPropertyType::Struct)
     {
         Rows.Add(MoveTemp(Row));
         return;
     }
 
     // A struct element compares its values with its type's defaults
-    Row.Kind = EPropertyRow::Struct;
+    Row.Type = EPropertyRow::Struct;
     Row.Text = List.Element.Struct->DisplayName;
     Row.bChanged = FProperties::CountChanged(*List.Element.Struct, Element) > 0;
     const FString InnerPrefix = FString::Format("{}.", Row.Path);
@@ -153,7 +153,7 @@ void FPropertiesSteps::AddStructRows(
 {
     const FPropertyInfo& Property = *Row.Property;
     const FPropertyGridContext Inner = MakeInnerContext(Property, Context);
-    Row.Kind = EPropertyRow::Struct;
+    Row.Type = EPropertyRow::Struct;
     Row.bChanged = FProperties::CountChanged(*Property.Struct, Row.Value, Inner.Base) > 0;
     Row.Text = Property.Struct->DisplayName;
     const FString InnerPrefix = FString::Format("{}.", Row.Path);
@@ -167,7 +167,7 @@ void FPropertiesSteps::AddListRows(TArray<FPropertyRowView>& Rows, FPropertyRowV
 {
     const FListInfo& List = *Row.Property->List;
     const int32 Count = List.GetNum(Row.Value);
-    Row.Kind = EPropertyRow::List;
+    Row.Type = EPropertyRow::List;
     Row.bChanged = !IsUnchanged(*Row.Struct, *Row.Property, Row.Object, Context.Base);
     Row.Text = FString::FormatCount(Count, "item", "items");
     Row.ResetTooltip = FString(Context.Base != nullptr ? FStringView("Back to the prefab's list")
@@ -190,13 +190,13 @@ void FPropertiesSteps::AddValueRow(TArray<FPropertyRowView>& Rows, FPropertyRowV
                                                        : FStringView("Back to the default value"));
     if (!Property.bEditable)
     {
-        Row.Kind = EPropertyRow::ReadOnly;
+        Row.Type = EPropertyRow::ReadOnly;
         Row.Text = DescribeReadOnly(Property, Row.Value, Context);
         Row.bTransient = Property.bTransient;
     }
     else if (Context.IsMixed && Context.IsMixed(Row.Path))
     {
-        Row.Kind = EPropertyRow::Mixed;
+        Row.Type = EPropertyRow::Mixed;
     }
     Rows.Add(MoveTemp(Row));
 }
@@ -213,11 +213,11 @@ void FPropertiesSteps::AddPropertyRows(TArray<FPropertyRowView>& Rows, FStringVi
     Row.Object = Object;
     Row.Value = Property.GetAddress(Object);
     Row.Base = Context.Base;
-    if (Property.Kind == EPropertyKind::Struct)
+    if (Property.Type == EPropertyType::Struct)
     {
         AddStructRows(Rows, MoveTemp(Row), Context, Depth);
     }
-    else if (Property.Kind == EPropertyKind::List && Property.bEditable && !(Context.IsMixed && Context.IsMixed(Row.Path)))
+    else if (Property.Type == EPropertyType::List && Property.bEditable && !(Context.IsMixed && Context.IsMixed(Row.Path)))
     {
         AddListRows(Rows, MoveTemp(Row), Context, Depth);
     }
@@ -248,7 +248,7 @@ void FPropertiesSteps::AddRows(TArray<FPropertyRowView>& Rows, FStringView Id, F
             }
             if (!bHeaderAdded)
             {
-                Rows.Add({.Kind = EPropertyRow::Category, .Label = Category.ToUpper()});
+                Rows.Add({.Type = EPropertyRow::Category, .Label = Category.ToUpper()});
                 bHeaderAdded = true;
             }
             AddPropertyRows(Rows, Id, PathPrefix, Struct, Property, Object, Context, Depth);
@@ -298,7 +298,7 @@ void FPropertiesSteps::DescribeAssetPicker(FPropertyPickerView& View, const FPro
         if (bPictured)
         {
             View.Thumbnails.Add(Context.DescribeAsset(Candidate));
-            View.Notes.Add(Context.Assets->GetLabel(Candidate.Kind));
+            View.Notes.Add(Context.Assets->GetLabel(Candidate.Type));
             View.Paths.Add(Context.Assets->GetDisplayPath(Candidate));
         }
     }
@@ -345,10 +345,10 @@ TArray<FAssetEntry> FPropertiesSteps::GetAssetChoices(const FPropertyInfo& Prope
     {
         return Choices;
     }
-    const FName Kind = GetAssetKind(Property);
+    const FName Type = GetAssetType(Property);
     for (const FAssetEntry& Candidate : Context.Assets->GetEntries())
     {
-        if (Kind.IsEmpty() || Candidate.Kind == Kind)
+        if (Type.IsEmpty() || Candidate.Type == Type)
         {
             Choices.Add(Candidate);
         }

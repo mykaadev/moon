@@ -128,7 +128,7 @@ public: // Functions
     TResult<void> SetSettingsFile(FStringView Path);
 
     /** Shows a short message in the corner of the window for a few seconds */
-    void Notify(EUINotify Kind, FStringView Text);
+    void Notify(EUINotify Type, FStringView Text);
 
     /** Starts the UI's frame, before anything builds its windows */
     void BeginFrame();
@@ -158,8 +158,8 @@ private: // Functions
     /** One notification on screen */
     struct FNotification final
     {
-        /** The kind, which picks the icon and color */
-        EUINotify Kind = EUINotify::Info;
+        /** The type, which picks the icon and color */
+        EUINotify Type = EUINotify::Info;
 
         /** The message */
         FString Text;

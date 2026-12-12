@@ -1,11 +1,11 @@
 #include "AssetViewerPanel/Library/FAssetViewer.h"
 
 #include "Application/MApplication.h"
-#include "Assets/FAssetsAssetKinds.h"
+#include "Assets/FAssetsAssetTypes.h"
 #include "Assets/Library/FAssetMetaFile.h"
 #include "Assets/MAssetLoader.h"
 #include "Assets/MAssetRegistry.h"
-#include "Audio/FAudioAssetKinds.h"
+#include "Audio/FAudioAssetTypes.h"
 #include "Audio/MAudio.h"
 #include "Commands/Library/FAssetCommands.h"
 #include "Commands/MCommands.h"
@@ -43,11 +43,11 @@ static constexpr float SocketAxisShare = 0.08f;
 // The color of the sockets' points and names
 static constexpr FColor SocketColor = FColor::FromHex(0xE58BD8);
 
-// Each collision shape's name, alone and many, in the order of its kinds
+// Each collision shape's name, alone and many, in the order of its types
 static constexpr FStringView ShapeNames[] = {"box", "sphere", "capsule", "hull"};
 static constexpr FStringView ShapePluralNames[] = {"boxes", "spheres", "capsules", "hulls"};
-static constexpr int32 ShapeKinds = GetArrayCount(ShapeNames);
-static_assert(GetArrayCount(ShapePluralNames) == ShapeKinds && static_cast<int32>(EMeshCollisionShape::Hull) == ShapeKinds - 1);
+static constexpr int32 ShapeTypes = GetArrayCount(ShapeNames);
+static_assert(GetArrayCount(ShapePluralNames) == ShapeTypes && static_cast<int32>(EMeshCollisionShape::Hull) == ShapeTypes - 1);
 
 // The preview's background, near black as the scene view's
 static constexpr FColor BackgroundColor = FColor::FromHex(0x0B0D11);
@@ -77,12 +77,12 @@ void FAssetViewer::Start(MEditorTool& Tool, FAssetViewerData& Data, MEditor& Edi
         .Description = "Plays the sound open in the Asset Viewer once, as its Play button does.",
         .Run = [&Data, &Editor](const MCommandArguments&) -> TResult<FCommandResult>
     {
-        if (Data.Kind != FAudioAssetKinds::Sound || !Data.Asset.IsValid())
+        if (Data.Type != FAudioAssetTypes::Sound || !Data.Asset.IsValid())
         {
             return MakeError("The Asset Viewer has no sound open: open one first, such as asset.view Sounds/Hit.wav.");
         }
         const FRunResult Played = PlaySound(Data, Editor);
-        if (Played.Kind == EUINotify::Warning)
+        if (Played.Type == EUINotify::Warning)
         {
             return MakeError("{}", Played.Message);
         }
@@ -99,14 +99,14 @@ void FAssetViewer::Stop(FAssetViewerData& Data, MEditor& Editor)
 
 TResult<FCommandResult> FAssetViewer::Open(FAssetViewerData& Data, MEditor& Editor, FStringView Asset)
 {
-    // Scenes and prefabs open where they are edited, so a name shared with one finds the other kind
+    // Scenes and prefabs open where they are edited, so a name shared with one finds the other type
     const MAssetRegistry& Registry = Editor.GetApplication().Get<MAssetRegistry>();
     TArray<FName> Viewable;
-    for (const FAssetKindDesc* const Kind : Registry.GetKinds().GetSorted())
+    for (const FAssetTypeDesc* const Type : Registry.GetAssetTypes().GetSorted())
     {
-        if (!Kind->bFolderAsset)
+        if (!Type->bFolderAsset)
         {
-            Viewable.Add(Kind->Name);
+            Viewable.Add(Type->Name);
         }
     }
     const TResult<FAssetEntry> Found = Registry.Resolve(Asset, Viewable);
@@ -118,14 +118,14 @@ TResult<FCommandResult> FAssetViewer::Open(FAssetViewerData& Data, MEditor& Edit
     // sockets and facts
     Editor.GetApplication().Get<MAudio>().Stop(Data.Hearing);
     Data.Asset = Entry.Id;
-    Data.Kind = Entry.Kind;
+    Data.Type = Entry.Type;
     Data.FileBytes = FFileSystem::GetFileSize(Entry.SourcePath);
     Data.References = FAssetCommands::FindReferences(Entry.Id, Editor.GetAssetContext());
     Data.ReferencesAt = Editor.GetTransactions().GetChangeCount();
     Data.Search = FString();
     Data.Preview.Reset();
     Data.Import = FMeshImportSettings();
-    if (Entry.Kind == FAssetsAssetKinds::Mesh)
+    if (Entry.Type == FAssetsAssetTypes::Mesh)
     {
         const TResult<FAssetMeta> Meta = FAssetMetaFile::Load(FAssetMetaFile::GetMetaPath(Entry.SourcePath));
         Data.Import = Meta.IsOk() ? Meta->Import : FMeshImportSettings();
@@ -146,7 +146,7 @@ FRunResult FAssetViewer::PlaySound(FAssetViewerData& Data, MEditor& Editor)
     const TSharedPtr<MSound> Sound = FAssetThumbnails::FindSound(Editor, Data.Asset);
     if (!Sound.IsValid())
     {
-        return {.Message = FString::Format("{} cannot be read.", GetTitle(Data, Editor)), .Kind = EUINotify::Warning};
+        return {.Message = FString::Format("{} cannot be read.", GetTitle(Data, Editor)), .Type = EUINotify::Warning};
     }
     Data.Hearing = Audio.Play(Sound);
     return {};
@@ -156,27 +156,27 @@ FRunResult FAssetViewer::SaveImport(const FAssetViewerData& Data, MEditor& Edito
 {
     // The .meta file is read again, so only the import settings change
     const FAssetEntry* const Entry = Editor.GetApplication().Get<MAssetRegistry>().Find(Data.Asset);
-    if (Entry == nullptr || Entry->Kind != FAssetsAssetKinds::Mesh)
+    if (Entry == nullptr || Entry->Type != FAssetsAssetTypes::Mesh)
     {
-        return {.Message = "Only a mesh has import settings.", .Kind = EUINotify::Warning};
+        return {.Message = "Only a mesh has import settings.", .Type = EUINotify::Warning};
     }
     const FString MetaPath = FAssetMetaFile::GetMetaPath(Entry->SourcePath);
     TResult<FAssetMeta> Meta = FAssetMetaFile::Load(MetaPath);
     if (Meta.IsError())
     {
-        return {.Message = Meta.GetError().Message, .Kind = EUINotify::Warning};
+        return {.Message = Meta.GetError().Message, .Type = EUINotify::Warning};
     }
     Meta->Import = Data.Import;
     if (const TResult<void> Saved = FAssetMetaFile::Save(*Meta, MetaPath); Saved.IsError())
     {
-        return {.Message = Saved.GetError().Message, .Kind = EUINotify::Warning};
+        return {.Message = Saved.GetError().Message, .Type = EUINotify::Warning};
     }
     return {.Message = FString::Format("Saved the import settings of {}.", GetTitle(Data, Editor))};
 }
 
 TSharedPtr<MTexture> FAssetViewer::FindPicture(const FAssetViewerData& Data, MEditor& Editor)
 {
-    return Data.Kind == FAssetsAssetKinds::Texture ? FAssetThumbnails::FindPicture(Editor, Data.Asset) : nullptr;
+    return Data.Type == FAssetsAssetTypes::Texture ? FAssetThumbnails::FindPicture(Editor, Data.Asset) : nullptr;
 }
 
 TUniquePtr<MWorld> FAssetViewer::MakePreview(FAssetId Mesh, FStringView Name)
@@ -256,7 +256,7 @@ TArray<FDebugShape> FAssetViewer::GetShapes(
                 continue;
             }
             const FTransform Place = FMeshes::GetNodeTransform(Mesh, Index);
-            Shapes.Add({.Kind = EDebugShape::Point3D,
+            Shapes.Add({.Type = EDebugShape::Point3D,
                 .From = Place.Location,
                 .Thickness = SocketPixels,
                 .bOnTop = true,
@@ -264,12 +264,12 @@ TArray<FDebugShape> FAssetViewer::GetShapes(
             const FVector Axes[] = {FVector::Forward(), FVector::Right(), FVector::Up()};
             for (int32 Axis = 0; Axis < 3; ++Axis)
             {
-                Shapes.Add({.Kind = EDebugShape::Line3D,
+                Shapes.Add({.Type = EDebugShape::Line3D,
                     .From = Place.Location,
                     .To = Place.Location + Place.Rotation.RotateVector(Axes[Axis]) * Reach,
                     .Color = FViewportGizmo::GetAxisColor(Axis)});
             }
-            Shapes.Add({.Kind = EDebugShape::Text,
+            Shapes.Add({.Type = EDebugShape::Text,
                 .From = Place.Location + FVector::Up() * (Reach * 0.5f),
                 .Text = Mesh.Nodes[Index].Name,
                 .Color = SocketColor});
@@ -313,7 +313,7 @@ TArray<FMenuItem> FAssetViewer::BuildShowMenu(const FAssetViewerData& Data, MEdi
 FRunResult FAssetViewer::RunMenuItem(FAssetViewerData& Data, MEditor& Editor, const FMenuItem& Item)
 {
     // The viewer's own things last only while the editor runs
-    if (Item.Kind == EMenuItemKind::Action && Item.Action == static_cast<int32>(EViewportAction::ToggleShow))
+    if (Item.Type == EMenuItemType::Action && Item.Action == static_cast<int32>(EViewportAction::ToggleShow))
     {
         bool* const Shown = Item.Value == "grid"
             ? &Data.bShowGrid
@@ -340,7 +340,7 @@ TArray<FMenuItem> FAssetViewer::BuildAssetMenu(const FAssetViewerData& Data, MEd
 
 FRunResult FAssetViewer::RunAssetMenuItem(const FAssetViewerData& Data, MEditor& Editor, const FMenuItem& Item)
 {
-    if (Item.Kind != EMenuItemKind::Action)
+    if (Item.Type != EMenuItemType::Action)
     {
         return FMenus::Run(Editor, Item);
     }
@@ -355,7 +355,7 @@ FRunResult FAssetViewer::RunAssetMenuItem(const FAssetViewerData& Data, MEditor&
     {
     case EAssetViewerAction::CopyPath:
         SUI::CopyToClipboard(Registry.GetContentPath(*Entry));
-        return {.Message = FString("Copied the path."), .Kind = EUINotify::Success};
+        return {.Message = FString("Copied the path."), .Type = EUINotify::Success};
     case EAssetViewerAction::ShowInFileManager:
         Opened = FPlatformShell::OpenFile(FPath::GetDirectory(Entry->SourcePath));
         break;
@@ -363,7 +363,7 @@ FRunResult FAssetViewer::RunAssetMenuItem(const FAssetViewerData& Data, MEditor&
         Opened = FPlatformShell::OpenFile(Entry->SourcePath);
         break;
     }
-    return Opened.IsError() ? FRunResult{.Message = Opened.GetError().Message, .Kind = EUINotify::Warning} : FRunResult{};
+    return Opened.IsError() ? FRunResult{.Message = Opened.GetError().Message, .Type = EUINotify::Warning} : FRunResult{};
 }
 
 FString FAssetViewer::GetTitle(const FAssetViewerData& Data, MEditor& Editor)
@@ -410,13 +410,13 @@ TArray<FAssetFactSectionView> FAssetViewer::GetFacts(const FAssetViewerData& Dat
     }
     const FString FileSize = Data.FileBytes.IsSet() ? FEditorText::FormatBytes(Data.FileBytes.GetValue()) : FString();
 
-    // What it is and where it lives, then what its kind holds
+    // What it is and where it lives, then what its type holds
     TArray<FAssetFactSectionView> Sections;
     const FString Folder = FPath::GetDirectory(Editor.GetApplication().Get<MAssetRegistry>().GetContentPath(*Entry));
     Sections.Add({.Name = "Asset",
-        .Facts = {{.Label = "Type", .Value = Editor.GetApplication().Get<MAssetRegistry>().GetLabel(Data.Kind)},
+        .Facts = {{.Label = "Type", .Value = Editor.GetApplication().Get<MAssetRegistry>().GetLabel(Data.Type)},
             {.Label = "Folder", .Value = Folder.IsEmpty() ? FString("Content") : Folder}}});
-    if (Data.Kind == FAssetsAssetKinds::Mesh)
+    if (Data.Type == FAssetsAssetTypes::Mesh)
     {
         if (const TSharedPtr<const FMeshData> Mesh = FindMesh(Data, Editor); Mesh.IsValid())
         {
@@ -427,7 +427,7 @@ TArray<FAssetFactSectionView> FAssetViewer::GetFacts(const FAssetViewerData& Dat
             Sections.Add({.Name = "Geometry", .Facts = {{.Label = "Triangles", .Value = "reading\xE2\x80\xA6"}}});
         }
     }
-    else if (Data.Kind == FAssetsAssetKinds::Texture)
+    else if (Data.Type == FAssetsAssetTypes::Texture)
     {
         FAssetFactSectionView Image{.Name = "Image"};
         if (const TSharedPtr<MTexture> Picture = FindPicture(Data, Editor); Picture.IsValid())
@@ -443,7 +443,7 @@ TArray<FAssetFactSectionView> FAssetViewer::GetFacts(const FAssetViewerData& Dat
     }
     else if (!FileSize.IsEmpty())
     {
-        Sections.Add({.Name = Editor.GetApplication().Get<MAssetRegistry>().GetLabel(Data.Kind), .Facts = {{.Label = "File Size", .Value = FileSize}}});
+        Sections.Add({.Name = Editor.GetApplication().Get<MAssetRegistry>().GetLabel(Data.Type), .Facts = {{.Label = "File Size", .Value = FileSize}}});
     }
     Sections.Add(MakeUsers(Data, Editor));
 
@@ -556,20 +556,20 @@ void FAssetViewer::AddMeshFacts(TArray<FAssetFactSectionView>& Sections, const F
     }
     Sections.Add(Materials);
 
-    // The shapes the art gives for collision, counted by kind
+    // The shapes the art gives for collision, counted by type
     if (!Mesh.Collision.IsEmpty())
     {
-        int32 Counts[ShapeKinds] = {};
+        int32 Counts[ShapeTypes] = {};
         for (const FMeshCollision& Shape : Mesh.Collision)
         {
             ++Counts[static_cast<int32>(Shape.Shape)];
         }
         TArray<FString> Parts;
-        for (int32 Kind = 0; Kind < ShapeKinds; ++Kind)
+        for (int32 Type = 0; Type < ShapeTypes; ++Type)
         {
-            if (Counts[Kind] > 0)
+            if (Counts[Type] > 0)
             {
-                Parts.Add(FString::FormatCount(Counts[Kind], ShapeNames[Kind], ShapePluralNames[Kind]));
+                Parts.Add(FString::FormatCount(Counts[Type], ShapeNames[Type], ShapePluralNames[Type]));
             }
         }
         Sections.Add({.Name = "Collision", .Facts = {{.Label = "Shapes", .Value = FString::Join(Parts, ", ")}}});
@@ -606,15 +606,15 @@ FAssetFactSectionView FAssetViewer::MakeUsers(const FAssetViewerData& Data, MEdi
             ++Counts[Index];
             continue;
         }
-        Users.Facts.Add({.Value = MAssetRegistry::GetDisplayName(*Holder), .User = Holder->Id, .UserKind = Holder->Kind});
+        Users.Facts.Add({.Value = MAssetRegistry::GetDisplayName(*Holder), .User = Holder->Id, .UserType = Holder->Type});
         Counts.Add(1);
     }
     for (int32 Index = 0; Index < Users.Facts.Num(); ++Index)
     {
         FAssetFactView& User = Users.Facts[Index];
-        const FString Uses = Assets.IsFolderAsset(User.UserKind) ? FString::FormatCount(Counts[Index], "entity", "entities")
+        const FString Uses = Assets.IsFolderAsset(User.UserType) ? FString::FormatCount(Counts[Index], "entity", "entities")
                                                                  : FString::FormatCount(Counts[Index], "field", "fields");
-        User.Tooltip = FString::Format("Open {} ({}){}{}", User.Value, Assets.GetLabel(User.UserKind), FEditorText::Separator, Uses);
+        User.Tooltip = FString::Format("Open {} ({}){}{}", User.Value, Assets.GetLabel(User.UserType), FEditorText::Separator, Uses);
     }
     return Users;
 }

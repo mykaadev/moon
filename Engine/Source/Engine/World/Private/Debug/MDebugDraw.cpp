@@ -178,30 +178,30 @@ void MDebugDraw::Add(FStringView Category, FDebugShape Shape)
 
 void MDebugDraw::Line(FStringView Category, FVector From, FVector To, float Seconds)
 {
-    Add(Category, {.Kind = EDebugShape::Line, .From = From, .To = To, .SecondsLeft = Seconds});
+    Add(Category, {.Type = EDebugShape::Line, .From = From, .To = To, .SecondsLeft = Seconds});
 }
 
 void MDebugDraw::Line3D(FStringView Category, FVector From, FVector To, float Seconds, float Thickness, bool bOnTop)
 {
-    Add(Category, {.Kind = EDebugShape::Line3D, .From = From, .To = To, .Thickness = Thickness, .bOnTop = bOnTop, .SecondsLeft = Seconds});
+    Add(Category, {.Type = EDebugShape::Line3D, .From = From, .To = To, .Thickness = Thickness, .bOnTop = bOnTop, .SecondsLeft = Seconds});
 }
 
 void MDebugDraw::Point3D(FStringView Category, FVector At, float Seconds, float Size, bool bOnTop)
 {
-    Add(Category, {.Kind = EDebugShape::Point3D, .From = At, .Thickness = Size, .bOnTop = bOnTop, .SecondsLeft = Seconds});
+    Add(Category, {.Type = EDebugShape::Point3D, .From = At, .Thickness = Size, .bOnTop = bOnTop, .SecondsLeft = Seconds});
 }
 
 void MDebugDraw::Circle(FStringView Category, FVector Center, float Radius, float Seconds)
 {
-    Add(Category, {.Kind = EDebugShape::Circle, .From = Center, .Radius = Radius, .SecondsLeft = Seconds});
+    Add(Category, {.Type = EDebugShape::Circle, .From = Center, .Radius = Radius, .SecondsLeft = Seconds});
 }
 
 void MDebugDraw::Box(FStringView Category, FVector Center, FVector2 Size, FQuat Rotation, float Seconds)
 {
-    Add(Category, {.Kind = EDebugShape::Box, .From = Center, .Size = Size, .Rotation = Rotation, .SecondsLeft = Seconds});
+    Add(Category, {.Type = EDebugShape::Box, .From = Center, .Size = Size, .Rotation = Rotation, .SecondsLeft = Seconds});
 }
 
 void MDebugDraw::Text(FStringView Category, FVector At, FStringView Words, float Seconds)
 {
-    Add(Category, {.Kind = EDebugShape::Text, .From = At, .Text = FString(Words), .SecondsLeft = Seconds});
+    Add(Category, {.Type = EDebugShape::Text, .From = At, .Text = FString(Words), .SecondsLeft = Seconds});
 }

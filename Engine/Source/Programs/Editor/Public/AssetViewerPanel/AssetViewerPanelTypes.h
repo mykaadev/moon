@@ -19,8 +19,8 @@ struct FAssetFactView final
     /** The asset that uses the one shown, which a click opens; invalid for other rows */
     FAssetId User{};
 
-    /** The using asset's kind, for its icon and color */
-    FName UserKind{};
+    /** The using asset's type, for its icon and color */
+    FName UserType{};
 };
 
 // A section of the Asset Viewer's facts column, such as Geometry, with its rows

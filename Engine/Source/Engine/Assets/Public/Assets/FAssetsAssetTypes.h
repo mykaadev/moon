@@ -3,18 +3,18 @@
 #include "CoreMinimal.h"
 #include "Strings/FName.h"
 
-class MAssetKinds;
+class MAssetTypes;
 
-// The kinds of asset that Assets owns: their names, as .meta files write them
+// The types of asset that Assets owns: their names, as .meta files write them
 //
-//     const TArray<FAssetEntry> Found = Registry.GetEntries(FAssetsAssetKinds::Texture);
-struct FAssetsAssetKinds final
+//     const TArray<FAssetEntry> Found = Registry.GetEntries(FAssetsAssetTypes::Texture);
+struct FAssetsAssetTypes final
 {
 public: // Functions
-    FAssetsAssetKinds() = delete;
+    FAssetsAssetTypes() = delete;
 
-    /** Registers data, textures and meshes in Kinds */
-    static void Register(MAssetKinds& Kinds);
+    /** Registers data, textures and meshes in AssetTypes */
+    static void Register(MAssetTypes& AssetTypes);
 
 public: // Variables
     /** Authored values: .toml */

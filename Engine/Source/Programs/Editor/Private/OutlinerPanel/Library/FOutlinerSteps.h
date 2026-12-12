@@ -32,8 +32,8 @@ public: // Functions
     /** The places in List of the roots in each folder, by folder */
     [[nodiscard]] static TMap<FString, TArray<int32>> GetFolderRoots(const FOutlinerList& List);
 
-    /** How many rows of List are of Kind */
-    [[nodiscard]] static int32 CountKind(const FOutlinerList& List, FStringView Kind);
+    /** How many rows of List are of Type */
+    [[nodiscard]] static int32 CountType(const FOutlinerList& List, FStringView Type);
 
     // The lines
 

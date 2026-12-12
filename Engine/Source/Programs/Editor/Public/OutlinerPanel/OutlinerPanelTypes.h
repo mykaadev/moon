@@ -13,8 +13,8 @@ struct FOutlinerRow final
     /** Its parent, or an invalid handle */
     MEntity Parent{};
 
-    /** Its kind for people: Prefab, Camera, Sprite or Entity */
-    FStringView Kind{};
+    /** Its type for people: Prefab, Camera, Sprite or Entity */
+    FStringView Type{};
 
     /** True when it passes the search and the filters */
     bool bMatches = true;
@@ -79,10 +79,10 @@ struct FOutlinerEntityView final
     /** Its name */
     FString Name{};
 
-    /** Its kind for people */
-    FStringView Kind{};
+    /** Its type for people */
+    FStringView Type{};
 
-    /** The icon of its kind */
+    /** The icon of its type */
     EUIIcon Icon{};
 
     /** The icon's color: the color of its main component, also while selected */
@@ -135,7 +135,7 @@ enum class EOutlinerAction : uint8
     ToggleOnlyUnsaved,  // Show only the unsaved entities, or all
     ToggleOnlyProblems, // Show only the entities with problems, or all
     ToggleOnlyPrefabs,  // Show only the entities of prefab instances, or all
-    ToggleKind,         // Hide or show a kind; Value: the kind
+    ToggleType,         // Hide or show a type; Value: the type
     ToggleFolders,      // Group the roots by folder, or not
     ToggleTypes,        // Show the Type column, or hide it
     ToggleIds,          // Show the Id column, or hide it

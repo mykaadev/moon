@@ -94,11 +94,11 @@ private: // Functions
     static int32 Apply(MEntity Scatter, const struct FScatterComponent& Settings, const FTransform& Area,
         TArrayView<const FScatterPoint> Points);
 
-    /** Gives the placed Mesh the transform Local, and Kind's mesh and collider; true when anything changed */
-    static bool UpdateMesh(MEntity Mesh, const struct FScatterMesh& Kind, const FTransform& Local);
+    /** Gives the placed Mesh the transform Local, and Type's mesh and collider; true when anything changed */
+    static bool UpdateMesh(MEntity Mesh, const struct FScatterMesh& Type, const FTransform& Local);
 
-    /** The collider of a placed mesh of Kind that collides */
-    [[nodiscard]] static struct FCollider3DComponent MakeCollider(const struct FScatterMesh& Kind);
+    /** The collider of a placed mesh of Type that collides */
+    [[nodiscard]] static struct FCollider3DComponent MakeCollider(const struct FScatterMesh& Type);
 
     /** The active terrain whose area holds Scatter's place, or an empty entity */
     [[nodiscard]] static MEntity FindTerrain(class MWorld& World, MEntity Scatter);

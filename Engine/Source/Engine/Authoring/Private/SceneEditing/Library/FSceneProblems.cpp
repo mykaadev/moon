@@ -51,12 +51,12 @@ void FSceneProblems::FindInProperties(MEntity Entity, const FStructInfo& Struct,
 void FSceneProblems::FindInValue(MEntity Entity, const FPropertyInfo& Property, const void* Value, FStringView Path,
     const MAssetRegistry& Assets, TArray<FSceneProblem>& Problems)
 {
-    if (Property.Kind == EPropertyKind::Struct)
+    if (Property.Type == EPropertyType::Struct)
     {
         FindInProperties(Entity, *Property.Struct, Value, Path, Assets, Problems);
         return;
     }
-    if (Property.Kind == EPropertyKind::List)
+    if (Property.Type == EPropertyType::List)
     {
         for (int32 Index = 0; Index < Property.List->GetNum(Value); ++Index)
         {
@@ -69,7 +69,7 @@ void FSceneProblems::FindInValue(MEntity Entity, const FPropertyInfo& Property, 
 
     // A reference that points at nothing: the fix sets it back to its default, which points at nothing on purpose
     FString Message;
-    if (Property.Kind == EPropertyKind::AssetId && Property.ToText != nullptr)
+    if (Property.Type == EPropertyType::AssetId && Property.ToText != nullptr)
     {
         const FString Id = Property.ToText(Value);
         const TOptional<FAssetId> Asset = FAssetId::Parse(Id);
@@ -78,7 +78,7 @@ void FSceneProblems::FindInValue(MEntity Entity, const FPropertyInfo& Property, 
             Message = FString::Format("points at the asset {}, which no longer exists.", Id);
         }
     }
-    else if (Property.Kind == EPropertyKind::EntityRef)
+    else if (Property.Type == EPropertyType::EntityRef)
     {
         const FEntityRef& Reference = *static_cast<const FEntityRef*>(Value);
         if (Reference.IsSet() && !Reference.Resolve(*Entity.GetWorld()).IsValid())

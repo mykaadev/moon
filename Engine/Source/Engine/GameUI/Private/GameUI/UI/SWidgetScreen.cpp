@@ -41,7 +41,7 @@ int32 SWidgetScreen::RecordScreen(const SUICanvas& Canvas, const MWidgetScreen& 
     const FStringView Name = Slash == IndexNone ? File : File.RightChop(Slash + 1);
     const int32 Dot = Name.FindLastChar('.');
     FUIWidgetRecord Record{
-        .Kind = "Screen",
+        .Type = "Screen",
         .Id = FString(Dot == IndexNone ? Name : Name.Left(Dot)),
         .Min = Canvas.GetOrigin(),
         .Max = Canvas.GetOrigin() + Canvas.GetSize(),
@@ -64,7 +64,7 @@ int32 SWidgetScreen::RecordWidget(const SUICanvas& Canvas, const MWidgetScreen& 
     const FWidgetRect& Rect = Screen.Rects[Index];
     const FVector2 Min = Canvas.GetOrigin() + Rect.Position;
     FUIWidgetRecord Record{
-        .Kind = GetEnumName(Node.Kind),
+        .Type = GetEnumName(Node.Type),
         .Id = Node.Name,
         .Min = Min,
         .Max = Min + Rect.Size,
@@ -110,22 +110,22 @@ void SWidgetScreen::DrawWidget(const SUICanvas& Canvas, const MWidgetScreen& Scr
     {
         Canvas.FillRect(Rect.Position, Rect.Position + Rect.Size, Background);
     }
-    switch (Node.Kind)
+    switch (Node.Type)
     {
-    case EWidgetKind::Panel:
+    case EWidgetType::Panel:
         break;
-    case EWidgetKind::Bar:
+    case EWidgetType::Bar:
     {
         const float* const Value = Bindings.Numbers.Find(Node.Value);
         const float Fraction = FMath::Clamp(Value != nullptr ? *Value : 0.0f, 0.0f, 1.0f);
         Canvas.FillRect(Rect.Position, Rect.Position + FVector2{Rect.Size.X * Fraction, Rect.Size.Y}, Bound != nullptr ? *Bound : Style.Fill);
         break;
     }
-    case EWidgetKind::Image:
+    case EWidgetType::Image:
         DrawImage(Canvas, Screen.Assets, Node.Image, Rect, Bound != nullptr ? *Bound : Style.Color);
         break;
-    case EWidgetKind::Text:
-    case EWidgetKind::Button:
+    case EWidgetType::Text:
+    case EWidgetType::Button:
     {
         const FColor Color = bFocused ? Style.FocusColor : (Bound != nullptr ? *Bound : Style.Color);
         DrawText(Canvas, Screen.GetStyleFont(Node.Style), Node.Align, Rect, FWidgetLayout::ResolveText(Node.Text, Bindings), Style.FontSize * Scale, Color);

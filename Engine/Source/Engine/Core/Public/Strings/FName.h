@@ -9,7 +9,7 @@
 // read at runtime views that text, which must outlive it
 //
 //     static constexpr FName Sound{"Sound"};
-//     const bool bIsSound = FName::FromRuntime(KindText) == Sound;
+//     const bool bIsSound = FName::FromRuntime(TypeText) == Sound;
 class FName final
 {
 public: // Functions

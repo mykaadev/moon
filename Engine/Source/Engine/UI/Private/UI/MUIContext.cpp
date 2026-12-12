@@ -180,16 +180,16 @@ void MUIContext::SetDisplayScale(float InDisplayScale)
     ApplyStyle();
 }
 
-void MUIContext::Notify(EUINotify Kind, FStringView Text)
+void MUIContext::Notify(EUINotify Type, FStringView Text)
 {
     if (Notifications.Num() >= MaxNotifications)
     {
         Notifications.RemoveAt(0);
     }
     FNotification Notification;
-    Notification.Kind = Kind;
+    Notification.Type = Type;
     Notification.Text = FString(Text);
-    Notification.TimeLeft = Kind == EUINotify::Error ? ErrorNotificationSeconds : NotificationSeconds;
+    Notification.TimeLeft = Type == EUINotify::Error ? ErrorNotificationSeconds : NotificationSeconds;
     Notifications.Add(MoveTemp(Notification));
 }
 

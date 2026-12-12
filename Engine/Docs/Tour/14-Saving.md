@@ -56,7 +56,7 @@ An entity becomes text with all its components. A copy of a prefab saves only th
 
 ## Properties as text
 
-<!-- stop {"id": "write-props", "file": "Engine/Source/Engine/Core/Private/Reflection/Library/FPropertyText.cpp", "from": "void FPropertyText::WriteProperties(", "to": 16, "mark": ["Struct.Properties", "Property.bTransient", "IsEqual("], "checked": "4fe1ba053049"} -->
+<!-- stop {"id": "write-props", "file": "Engine/Source/Engine/Core/Private/Reflection/Library/FPropertyText.cpp", "from": "void FPropertyText::WriteProperties(", "to": 16, "mark": ["Struct.Properties", "Property.bTransient", "IsEqual("], "checked": "cdb9f258f033"} -->
 
 The file holds only the values that are different from the default. This keeps the files short and easy to read.
 

@@ -92,7 +92,7 @@ TResult<void> FWidgetFile::ReadNode(const FTomlNode& Table, const FWidgetTree& T
         }
     }
     const TResult<void> Reads[] = {
-        ReadEnum(Table, "Kind", Where, Node.Kind),
+        ReadEnum(Table, "Type", Where, Node.Type),
         ReadEnum(Table, "Anchor", Where, Node.Anchor),
         ReadEnum(Table, "Align", Where, Node.Align),
         ReadPair(Table, "Offset", Where, Node.Offset),

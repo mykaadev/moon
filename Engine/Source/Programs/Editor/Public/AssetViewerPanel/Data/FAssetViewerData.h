@@ -17,8 +17,8 @@ struct FAssetViewerData final
     /** The asset shown; invalid before one is opened */
     FAssetId Asset{};
 
-    /** The kind of the asset shown */
-    FName Kind{};
+    /** The type of the asset shown */
+    FName Type{};
 
     /** A world with only the asset's mesh, at the origin; none when the asset is not a mesh */
     TUniquePtr<MWorld> Preview;

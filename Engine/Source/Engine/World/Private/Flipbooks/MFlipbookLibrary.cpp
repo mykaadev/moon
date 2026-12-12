@@ -3,7 +3,7 @@
 #include "Assets/MAssetRegistry.h"
 #include "Components/MComponentRegistry.h"
 #include "Flipbooks/Library/FFlipbooks.h"
-#include "World/FWorldAssetKinds.h"
+#include "World/FWorldAssetTypes.h"
 #include "World/MSession.h"
 
 static constexpr FLogCategory LogFlipbooks{"Assets"};
@@ -24,7 +24,7 @@ const FFlipbook* MFlipbookLibrary::Find(FAssetId Id)
     {
         return Read->IsSet() ? &Read->GetValue() : nullptr;
     }
-    const TResult<FString> Text = Assets->LoadText(Id, FWorldAssetKinds::Flipbook);
+    const TResult<FString> Text = Assets->LoadText(Id, FWorldAssetTypes::Flipbook);
     TResult<FFlipbook> Parsed = Text.IsOk() ? FFlipbooks::Parse(Text.GetValue(), FString::Format("{}", Id)) : TResult<FFlipbook>(Text.GetError());
     if (Parsed.IsError())
     {

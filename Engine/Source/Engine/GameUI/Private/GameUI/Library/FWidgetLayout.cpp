@@ -11,7 +11,7 @@ TArray<FWidgetRect> FWidgetLayout::Arrange(const FWidgetTree& Tree, FVector2 Scr
 
         // A text or a button without a width, or a height, takes its text's
         FVector2 Size = Node.Size;
-        if ((Node.Kind == EWidgetKind::Text || Node.Kind == EWidgetKind::Button) && (Size.X <= 0.0f || Size.Y <= 0.0f))
+        if ((Node.Type == EWidgetType::Text || Node.Type == EWidgetType::Button) && (Size.X <= 0.0f || Size.Y <= 0.0f))
         {
             const FVector2 Measured = MeasureText ? MeasureText(Node, ResolveText(Node.Text, Bindings)) : FVector2{};
             Size = {Size.X > 0.0f ? Size.X : Measured.X, Size.Y > 0.0f ? Size.Y : Measured.Y};
@@ -92,7 +92,7 @@ TArray<int32> FWidgetLayout::GetShownButtons(const FWidgetTree& Tree, const TArr
     TArray<int32> Buttons;
     for (int32 Index = 0; Index < Tree.Nodes.Num(); ++Index)
     {
-        if (Tree.Nodes[Index].Kind == EWidgetKind::Button && (!Rects.IsValidIndex(Index) || Rects[Index].bShown))
+        if (Tree.Nodes[Index].Type == EWidgetType::Button && (!Rects.IsValidIndex(Index) || Rects[Index].bShown))
         {
             Buttons.Add(Index);
         }
@@ -104,7 +104,7 @@ int32 FWidgetLayout::FindButton(const FWidgetTree& Tree, const TArray<FWidgetRec
 {
     for (int32 Index = 0; Index < Tree.Nodes.Num() && Index < Rects.Num(); ++Index)
     {
-        if (Tree.Nodes[Index].Kind == EWidgetKind::Button && Rects[Index].bShown && Rects[Index].Contains(Point))
+        if (Tree.Nodes[Index].Type == EWidgetType::Button && Rects[Index].bShown && Rects[Index].Contains(Point))
         {
             return Index;
         }

@@ -35,7 +35,7 @@ public: // Functions
     /** Writes the shown mesh's import settings, Data.Import, into its .meta file */
     [[nodiscard]] static FRunResult SaveImport(const FAssetViewerData& Data, class MEditor& Editor);
 
-    /** The shown texture's picture; null for other kinds or before it is read */
+    /** The shown texture's picture; null for other types or before it is read */
     [[nodiscard]] static TSharedPtr<class MTexture> FindPicture(const FAssetViewerData& Data, class MEditor& Editor);
 
     /** The preview world Open makes: only an entity named Name that shows the mesh asset Mesh, at the origin */
@@ -84,8 +84,8 @@ public: // Functions
     static void Refresh(FAssetViewerData& Data, class MEditor& Editor);
 
     /**
-     * The facts column: Asset, then what the kind holds (a mesh's Geometry, LODs, Materials, Collision and Warnings,
-     * a texture's Image, the file's size for other kinds), then Used By. A section shows only when it has rows; the
+     * The facts column: Asset, then what the type holds (a mesh's Geometry, LODs, Materials, Collision and Warnings,
+     * a texture's Image, the file's size for other types), then Used By. A section shows only when it has rows; the
      * search keeps the sections whose name matches and the rows whose label or value does
      */
     [[nodiscard]] static TArray<FAssetFactSectionView> GetFacts(const FAssetViewerData& Data, class MEditor& Editor);

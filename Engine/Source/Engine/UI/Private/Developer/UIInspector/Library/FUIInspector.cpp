@@ -68,11 +68,11 @@ FString FUIInspector::DescribeWidget(TArrayView<const FUIWidgetRecord> Widgets, 
         return "No widget there.";
     }
     const FUIWidgetRecord& Widget = Widgets[Path[Path.Num() - 1]];
-    FString Text = FString::Format("{} '{}'", Widget.Kind, Widget.Id);
+    FString Text = FString::Format("{} '{}'", Widget.Type, Widget.Id);
     for (int32 Depth = 0; Depth + 1 < Path.Num(); ++Depth)
     {
         const FUIWidgetRecord& Container = Widgets[Path[Depth]];
-        Text.Append(Depth == 0 ? " in " : " › ").Append(FString::Format("{} '{}'", Container.Kind, Container.Id));
+        Text.Append(Depth == 0 ? " in " : " › ").Append(FString::Format("{} '{}'", Container.Type, Container.Id));
     }
     return Text;
 }
@@ -84,7 +84,7 @@ FString FUIInspector::DescribePath(TArrayView<const FUIWidgetRecord> Widgets, TA
     {
         const FUIWidgetRecord& Widget = Widgets[Path[Depth]];
         const FString Indent = FString::Format("{:{}}", "", Depth * 2);
-        Text.Append(FString::Format("{}{} '{}'\n", Indent, Widget.Kind, Widget.Id));
+        Text.Append(FString::Format("{}{} '{}'\n", Indent, Widget.Type, Widget.Id));
         Text.Append(FString::Format("{}  Box     {:.0f}, {:.0f} · {:.0f} × {:.0f}\n", Indent, Widget.Min.X, Widget.Min.Y,
             Widget.Max.X - Widget.Min.X, Widget.Max.Y - Widget.Min.Y));
         Text.Append(FString::Format("{}  State   {}\n", Indent, DescribeState(Widget)));
@@ -176,7 +176,7 @@ FString FUIInspector::DescribeState(const FUIWidgetRecord& Widget)
 
 FString FUIInspector::GetWidgetKey(const FUIWidgetRecord& Widget)
 {
-    return FString::Format("{} '{}' {}:{}", Widget.Kind, Widget.Id, GetShortFile(Widget.Site.File), Widget.Site.Line);
+    return FString::Format("{} '{}' {}:{}", Widget.Type, Widget.Id, GetShortFile(Widget.Site.File), Widget.Site.Line);
 }
 
 void FUIInspector::SetPicking(FUIInspectorData& Data, bool bPicking)
@@ -207,7 +207,7 @@ TArray<int32> FUIInspector::FindPicked(const FUIInspectorData& Data, TArrayView<
         for (int32 Index = Parent + 1; Index < Widgets.Num() && Found == -1; ++Index)
         {
             const FUIWidgetRecord& Widget = Widgets[Index];
-            if (Widget.Parent == Parent && Key.StartsWith(Widget.Kind) && GetWidgetKey(Widget) == Key)
+            if (Widget.Parent == Parent && Key.StartsWith(Widget.Type) && GetWidgetKey(Widget) == Key)
             {
                 Found = Index;
             }
@@ -297,17 +297,17 @@ void FUIInspector::ToggleFold(FUIInspectorData& Data, const FUIInspectorRow& Row
     Data.Folds.FindOrAdd(Row.PathKey) = !Row.bOpen;
 }
 
-EUIIcon FUIInspector::GetKindIcon(FStringView Kind)
+EUIIcon FUIInspector::GetTypeIcon(FStringView Type)
 {
-    if (Kind == "Window" || Kind == "Screen")
+    if (Type == "Window" || Type == "Screen")
     {
         return EUIIcon::LayoutTemplate;
     }
-    if (Kind == "Panel" || Kind == "Properties" || Kind == "Table" || Kind == "Region")
+    if (Type == "Panel" || Type == "Properties" || Type == "Table" || Type == "Region")
     {
         return EUIIcon::LayoutPanelTop;
     }
-    if (Kind == "Text" || Kind == "Heading" || Kind == "Property")
+    if (Type == "Text" || Type == "Heading" || Type == "Property")
     {
         return EUIIcon::Type;
     }
@@ -329,7 +329,7 @@ FStringView FUIInspector::FindPaddingToken(const FUIWidgetRecord& Widget)
 FVector2 FUIInspector::GetPadding(FStringView Token, const FUIMetrics& Metrics)
 {
     const FPropertyInfo* const Property = FReflection::FindProperty(FReflection::GetStruct<FUIMetrics>(), Token);
-    return Property != nullptr && Property->Kind == EPropertyKind::Vector2 ? Property->Get<FVector2>(&Metrics) : FVector2::Zero();
+    return Property != nullptr && Property->Type == EPropertyType::Vector2 ? Property->Get<FVector2>(&Metrics) : FVector2::Zero();
 }
 
 TArray<FStringView> FUIInspector::GetTokens(const FUIWidgetRecord& Widget)
@@ -351,18 +351,18 @@ TArray<FStringView> FUIInspector::GetTokens(const FUIWidgetRecord& Widget)
 
 TOptional<FString> FUIInspector::GetTokenText(const FUIStyle& Style, FStringView Token)
 {
-    EPropertyKind Kind = EPropertyKind::Float;
-    const void* const Value = FindToken(const_cast<FUIStyle&>(Style), Token, Kind);
+    EPropertyType Type = EPropertyType::Float;
+    const void* const Value = FindToken(const_cast<FUIStyle&>(Style), Token, Type);
     if (Value == nullptr)
     {
         return {};
     }
-    if (Kind == EPropertyKind::Color)
+    if (Type == EPropertyType::Color)
     {
         const FColor Color = *static_cast<const FColor*>(Value);
         return Color.A == 255 ? FString::Format("#{:02X}{:02X}{:02X}", Color.R, Color.G, Color.B) : Color.ToText();
     }
-    if (Kind == EPropertyKind::Vector2)
+    if (Type == EPropertyType::Vector2)
     {
         const FVector2 Size = *static_cast<const FVector2*>(Value);
         return FString::Format("{:g}, {:g}", Size.X, Size.Y);
@@ -372,9 +372,9 @@ TOptional<FString> FUIInspector::GetTokenText(const FUIStyle& Style, FStringView
 
 TOptional<FColor> FUIInspector::GetTokenColor(const FUIStyle& Style, FStringView Token)
 {
-    EPropertyKind Kind = EPropertyKind::Float;
-    const void* const Value = FindToken(const_cast<FUIStyle&>(Style), Token, Kind);
-    if (Value == nullptr || Kind != EPropertyKind::Color)
+    EPropertyType Type = EPropertyType::Float;
+    const void* const Value = FindToken(const_cast<FUIStyle&>(Style), Token, Type);
+    if (Value == nullptr || Type != EPropertyType::Color)
     {
         return {};
     }
@@ -383,14 +383,14 @@ TOptional<FColor> FUIInspector::GetTokenColor(const FUIStyle& Style, FStringView
 
 bool FUIInspector::SetToken(FUIStyle& Style, FStringView Token, FStringView Text)
 {
-    EPropertyKind Kind = EPropertyKind::Float;
-    void* const Value = FindToken(Style, Token, Kind);
+    EPropertyType Type = EPropertyType::Float;
+    void* const Value = FindToken(Style, Token, Type);
     const FStringView Trimmed = Text.TrimStartAndEnd();
     if (Value == nullptr)
     {
         return false;
     }
-    if (Kind == EPropertyKind::Color)
+    if (Type == EPropertyType::Color)
     {
         const TOptional<FColor> Color = FColor::FromText(Trimmed);
         if (Color.IsSet())
@@ -399,7 +399,7 @@ bool FUIInspector::SetToken(FUIStyle& Style, FStringView Token, FStringView Text
         }
         return Color.IsSet();
     }
-    if (Kind == EPropertyKind::Vector2)
+    if (Type == EPropertyType::Vector2)
     {
         const int32 Comma = Trimmed.FindChar(',');
         const TOptional<float> X = Comma == IndexNone ? TOptional<float>() : ParseSize(Trimmed.Left(Comma));
@@ -483,16 +483,16 @@ bool FUIInspector::ApplyTokenEdits(const FUIInspectorData& Data, FUIStyle& Style
     return bChanged;
 }
 
-void* FUIInspector::FindToken(FUIStyle& Style, FStringView Token, EPropertyKind& OutKind)
+void* FUIInspector::FindToken(FUIStyle& Style, FStringView Token, EPropertyType& OutType)
 {
     if (const FPropertyInfo* const Color = FReflection::FindProperty(FReflection::GetStruct<FUIColors>(), Token))
     {
-        OutKind = Color->Kind;
+        OutType = Color->Type;
         return Color->GetAddress(&Style.Colors);
     }
     if (const FPropertyInfo* const Size = FReflection::FindProperty(FReflection::GetStruct<FUIMetrics>(), Token))
     {
-        OutKind = Size->Kind;
+        OutType = Size->Type;
         return Size->GetAddress(&Style.Metrics);
     }
     return nullptr;

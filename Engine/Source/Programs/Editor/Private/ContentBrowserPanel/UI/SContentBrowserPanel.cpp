@@ -297,7 +297,7 @@ bool SContentBrowserPanel::DrawTile(const FContentTileView& Tile, float Width)
     const float PictureBottom = Padding + PictureHeight;
     SAssetThumbnail::Draw(Canvas, Tile.Thumbnail, {Padding, Padding}, {Size.X - Padding, PictureBottom}, SUI::Scaled(3.0f));
 
-    // The name in up to two lines, then the kind in its color
+    // The name in up to two lines, then the type in its color
     const float NameTop = PictureBottom + SUI::Scaled(3.0f);
     {
         const SUIFontScope Small(EUIFont::Small);
@@ -344,7 +344,7 @@ void SContentBrowserPanel::DrawDetails(float Width, float Height)
 
 void SContentBrowserPanel::DrawDetailsHeader(const FContentDetailsView& Details)
 {
-    // The kind, the name (which Rename turns into a field), and a line about it
+    // The type, the name (which Rename turns into a field), and a line about it
     SUI::Tag(Details.TypeTag, Details.Tone);
     SUI::SameLine();
     if (Details.bRenaming)

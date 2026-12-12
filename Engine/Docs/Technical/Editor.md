@@ -262,7 +262,7 @@ To add items to the menu of a panel's tab, give the panel a `TabMenu`.
 
 If the panel also helps while the game runs alone, make it in your game. Refer to [Tool Panels](ToolUI.md). The editor then shows it in **Window > Debug**.
 
-If the panel needs the selection or the open scene, make it an editor tool in your editor module, such as `WeatherEditor` (`KIND Editor`, with `EditorFramework` and `UI` in its `PRIVATE_DEPS`):
+If the panel needs the selection or the open scene, make it an editor tool in your editor module, such as `WeatherEditor` (`TYPE Editor`, with `EditorFramework` and `UI` in its `PRIVATE_DEPS`):
 
 1. Make the files `SelectionPanel/UI/SSelectionPanel.h` and `.cpp` in the module's `Private` folder:
 

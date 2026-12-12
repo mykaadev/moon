@@ -5,7 +5,7 @@ static constexpr int32 CircleSegments = 24;
 
 void FDebugLines::AddLine(TArray<FDebugShape>& Out, FColor Color, const FVector& From, const FVector& To)
 {
-    Out.Add({.Kind = EDebugShape::Line3D, .From = From, .To = To, .Color = Color});
+    Out.Add({.Type = EDebugShape::Line3D, .From = From, .To = To, .Color = Color});
 }
 
 void FDebugLines::AddTriangle(

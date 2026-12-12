@@ -27,7 +27,7 @@ public: // Functions
     [[nodiscard]] static FMenuItem Action(FStringView Label, ActionType Action, bool bChecked = false,
         bool bEnabled = true, FStringView Value = {}, FStringView Tooltip = {})
     {
-        return {.Kind = EMenuItemKind::Action,
+        return {.Type = EMenuItemType::Action,
             .Label = FString(Label),
             .Tooltip = FString(Tooltip),
             .bEnabled = bEnabled,
@@ -64,7 +64,7 @@ public: // Functions
     template <typename ActionType>
     [[nodiscard]] static FMenuItem Field(FStringView Hint, FStringView Value, ActionType Action, bool bSameLine = false)
     {
-        return {.Kind = EMenuItemKind::Field,
+        return {.Type = EMenuItemType::Field,
             .Label = FString(Hint),
             .Action = static_cast<int32>(Action),
             .Value = FString(Value),
@@ -94,6 +94,6 @@ public: // Functions
     static void AddExtensions(
         TArray<FMenuItem>& Items, class MEditorContext& Editor, FStringView Menu, const MCommandArguments& Subject = {});
 
-    /** Runs Item when it is a command or lines; nothing for the other kinds */
+    /** Runs Item when it is a command or lines; nothing for the other types */
     [[nodiscard]] static FRunResult Run(class MEditorContext& Editor, const FMenuItem& Item);
 };

@@ -397,7 +397,7 @@ TEST_CASE("A step marks as moved what moved in it, children of a moved parent to
 
 TEST_CASE("An edit world counts as moved only what moved since its last update, tools' refreshes included")
 {
-    TUniquePtr<MWorld> World = MWorld::Create(nullptr, EWorldKind::Edit);
+    TUniquePtr<MWorld> World = MWorld::Create(nullptr, EWorldType::Edit);
     const MEntity Mover = World->CreateEntity("Mover");
     Mover.Add<FTransformComponent>();
     World->EditUpdate(1.0f / 60.0f);

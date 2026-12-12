@@ -1,6 +1,6 @@
 #include "Components/MComponentRegistry.h"
 
-#include "Assets/MAssetKinds.h"
+#include "Assets/MAssetTypes.h"
 #include "Components/Data/Components.h"
 #include "Modules/MRegistries.h"
 #include "Reflection/Library/FPropertyText.h"
@@ -84,11 +84,11 @@ bool MComponentRegistry::RemapReferences(const FStructInfo& Struct, void* Object
 
 bool MComponentRegistry::RemapValue(const FPropertyInfo& Property, void* Value, const TMap<FEntityId, FEntityId>& Ids, bool bOnlyFind)
 {
-    if (Property.Kind == EPropertyKind::Struct)
+    if (Property.Type == EPropertyType::Struct)
     {
         return RemapReferences(*Property.Struct, Value, Ids, bOnlyFind);
     }
-    if (Property.Kind == EPropertyKind::List)
+    if (Property.Type == EPropertyType::List)
     {
         bool bFound = false;
         for (int32 Index = 0; Index < Property.List->GetNum(Value); ++Index)
@@ -97,7 +97,7 @@ bool MComponentRegistry::RemapValue(const FPropertyInfo& Property, void* Value, 
         }
         return bFound;
     }
-    if (Property.Kind != EPropertyKind::EntityRef)
+    if (Property.Type != EPropertyType::EntityRef)
     {
         return false;
     }
@@ -120,28 +120,28 @@ void MComponentRegistry::ValidateBehaviors(MEntity Entity)
 
 void MComponentRegistry::Validate(const MRegistries& AllRegistries) const
 {
-    const MAssetKinds& Kinds = AllRegistries.Get<MAssetKinds>();
+    const MAssetTypes& AssetTypes = AllRegistries.Get<MAssetTypes>();
     for (const FComponentType& Type : Types)
     {
-        ValidateAssetKinds(*Type.Struct, Kinds);
+        ValidateAssetTypes(*Type.Struct, AssetTypes);
     }
     for (const FStructInfo* const Struct : Structs)
     {
-        ValidateAssetKinds(*Struct, Kinds);
+        ValidateAssetTypes(*Struct, AssetTypes);
     }
 }
 
-void MComponentRegistry::ValidateAssetKinds(const FStructInfo& Struct, const MAssetKinds& Kinds)
+void MComponentRegistry::ValidateAssetTypes(const FStructInfo& Struct, const MAssetTypes& AssetTypes)
 {
     for (const FPropertyInfo& Property : Struct.Properties)
     {
-        ENGINE_CHECKF(Property.AssetType.IsEmpty() || Kinds.Find(FName::FromRuntime(Property.AssetType)) != nullptr,
-            "{}::{} holds assets of the kind '{}', which no linked module registers.", Struct.Name, Property.Name,
+        ENGINE_CHECKF(Property.AssetType.IsEmpty() || AssetTypes.Find(FName::FromRuntime(Property.AssetType)) != nullptr,
+            "{}::{} holds assets of the type '{}', which no linked module registers.", Struct.Name, Property.Name,
             Property.AssetType);
         const FPropertyInfo& Value = Property.List != nullptr ? Property.List->Element : Property;
         if (Value.Struct != nullptr)
         {
-            ValidateAssetKinds(*Value.Struct, Kinds);
+            ValidateAssetTypes(*Value.Struct, AssetTypes);
         }
     }
 }
@@ -266,7 +266,7 @@ void MComponentRegistry::SetParts(MEntity Entity, TArrayView<const FString> Keys
         }
     }
 
-    // Behaviors: when their kinds or order differ, all of them made again in the order of Keys
+    // Behaviors: when their types or order differ, all of them made again in the order of Keys
     TArray<FString> Have;
     for (const FComponentPart& Part : Parts)
     {

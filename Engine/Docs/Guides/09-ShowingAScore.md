@@ -45,7 +45,7 @@ Styles = "paste the style's id here"
 
 [[Node]]
 Name = "Score"
-Kind = "Text"
+Type = "Text"
 Anchor = "TopLeft"
 Offset = [20, 20]
 Style = "Score"
@@ -79,11 +79,11 @@ TUniquePtr<MWidgetScreen> Hud;
 FWidgetBindings Bindings;
 ```
 
-4. Add `#include "Behaviors/MShip.h"` and `#include "GameUI/FGameUIAssetKinds.h"` to `MCoinPilotGame.cpp`.
+4. Add `#include "Behaviors/MShip.h"` and `#include "GameUI/FGameUIAssetTypes.h"` to `MCoinPilotGame.cpp`.
 5. Load the widget at the end of `OnStart`:
 
 ```cpp
-const TResult<FAssetEntry> Widget = Application.Get<MAssetRegistry>().Resolve("UI/Hud", FGameUIAssetKinds::Widget);
+const TResult<FAssetEntry> Widget = Application.Get<MAssetRegistry>().Resolve("UI/Hud", FGameUIAssetTypes::Widget);
 if (Widget.IsOk())
 {
     TResult<TUniquePtr<MWidgetScreen>> Loaded =

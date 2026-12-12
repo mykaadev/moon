@@ -24,7 +24,7 @@ Give your behavior or component a property. The engine then shows a list in **De
 ```cpp
 #include "Assets/FAssetId.h"
 
-MPROPERTY(EditAnywhere, AssetType(FAssetsAssetKinds::Mesh))
+MPROPERTY(EditAnywhere, AssetType(FAssetsAssetTypes::Mesh))
 FAssetId CrateMesh{};
 ```
 
@@ -48,7 +48,7 @@ An id is all that most code needs. The next table shows how to load each type.
 | A sound to play | An `FSoundCue` property. See [Audio](Audio.md) |
 | A screen of game UI | `MWidgetScreen::Load`. See [Game UI](GameUI.md) |
 | A texture for your own drawing | `Application.Get<MRenderAssets>().LoadTexture(Id)` |
-| The text of a data file | `Application.Get<MAssetRegistry>().LoadText(Id, FAssetsAssetKinds::Data)` |
+| The text of a data file | `Application.Get<MAssetRegistry>().LoadText(Id, FAssetsAssetTypes::Data)` |
 
 Most of these functions return a `TResult`, because the file can be missing or incorrect. Check it before you use the value:
 
@@ -76,13 +76,13 @@ if (Crate.IsError())
 | `Flipbook` | `.flipbook` | A sprite animation |
 | `Data` | `.toml` | Your own data |
 
-Each type belongs to the module that loads it. The module registers the type in `MAssetKinds` and keeps its name as a constant, such as `FAudioAssetKinds::Sound` or `FAssetsAssetKinds::Texture`. Code and the `AssetType` marker use the constant, so a misspelled type does not compile. Include the header of the constant, such as `Audio/FAudioAssetKinds.h`.
+Each type belongs to the module that loads it. The module registers the type in `MAssetTypes` and keeps its name as a constant, such as `FAudioAssetTypes::Sound` or `FAssetsAssetTypes::Texture`. Code and the `AssetType` marker use the constant, so a misspelled type does not compile. Include the header of the constant, such as `Audio/FAudioAssetTypes.h`.
 
-A module that loads a new type registers it in the `Register` of its `F<Module>AssetKinds`, which the module's `Register` calls:
+A module that loads a new type registers it in the `Register` of its `F<Module>AssetTypes`, which the module's `Register` calls:
 
 ```cpp
-Kinds.Register({
-    .Name = FAudioAssetKinds::Sound,
+AssetTypes.Register({
+    .Name = FAudioAssetTypes::Sound,
     .Extensions = {"wav", "ogg"},
     .Icon = EUIIcon::Music,
     .Hue = EUIHue::Violet,
@@ -169,7 +169,7 @@ A game needs some assets that belong to no entity, such as its first menu. Put t
 | Type | Responsibility |
 | --- | --- |
 | `FAssetId` | The id of an asset |
-| `MAssetKinds` | The types of asset, with `FAssetKindDesc` for each |
+| `MAssetTypes` | The types of asset, with `FAssetTypeDesc` for each |
 | `MAssetRegistry` | Finds the file of an id |
 | `TAssetRef` | A reference to one type of asset, such as `TAssetRef<MSound>` |
 | `MRenderAssets` | A session subsystem that loads textures and meshes, keeps them, and reloads changed ones before each frame draws |

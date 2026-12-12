@@ -375,7 +375,7 @@ void FViewportEdits::UpdatePilot(FViewportData& Data, MEditor& Editor, bool bMou
     }
 
     // Only the pane that piloted moves the camera; a perspective camera is piloted in perspective, any other in a flat
-    // view; a view switched to the other kind lets the camera go
+    // view; a view switched to the other type lets the camera go
     const MEntity Camera = Editor.IsPlaying() ? MEntity() : Editor.GetShownWorld().FindById(Data.Piloted);
     const FCameraComponent* const Lens = Camera.IsValid() ? Camera.Find<FCameraComponent>() : nullptr;
     if (Lens == nullptr || !Camera.Has<FTransformComponent>() || Data.CurrentPane != Data.PilotPane

@@ -214,9 +214,9 @@ void FDeveloperConsole::SetVariableFilter(FDeveloperConsoleData& Data, FStringVi
     Data.VariableFilter = FString(Filter);
 }
 
-void FDeveloperConsole::SetVariableKind(FDeveloperConsoleData& Data, int32 Kind)
+void FDeveloperConsole::SetVariableType(FDeveloperConsoleData& Data, int32 Type)
 {
-    Data.VariableKindFilter = FMath::Clamp(Kind, 0, 2);
+    Data.VariableTypeFilter = FMath::Clamp(Type, 0, 2);
 }
 
 TArray<FSettingInfo> FDeveloperConsole::GetShownSettings(const FDeveloperConsoleData& Data, const MSettings& Settings)
@@ -224,8 +224,8 @@ TArray<FSettingInfo> FDeveloperConsole::GetShownSettings(const FDeveloperConsole
     TArray<FSettingInfo> Shown;
     for (const FSettingInfo& Setting : Settings.GetSettings())
     {
-        const bool bKindShown = Data.VariableKindFilter == 0 || (Data.VariableKindFilter == 1 && Setting.bCheat) || (Data.VariableKindFilter == 2 && Setting.bReadOnly);
-        if (bKindShown && (Data.VariableFilter.IsEmpty() || Setting.Name.Contains(Data.VariableFilter, ECaseSensitivity::Insensitive)))
+        const bool bTypeShown = Data.VariableTypeFilter == 0 || (Data.VariableTypeFilter == 1 && Setting.bCheat) || (Data.VariableTypeFilter == 2 && Setting.bReadOnly);
+        if (bTypeShown && (Data.VariableFilter.IsEmpty() || Setting.Name.Contains(Data.VariableFilter, ECaseSensitivity::Insensitive)))
         {
             Shown.Add(Setting);
         }

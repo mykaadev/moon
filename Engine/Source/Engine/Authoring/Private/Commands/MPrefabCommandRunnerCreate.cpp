@@ -8,7 +8,7 @@
 #include "FileSystem/Library/FPath.h"
 #include "Prefabs/MPrefabLibrary.h"
 #include "Scenes/Library/FScene.h"
-#include "World/FWorldAssetKinds.h"
+#include "World/FWorldAssetTypes.h"
 
 TResult<FCommandResult> MPrefabCommandRunner::Create(const MCommandArguments& Arguments)
 {
@@ -91,7 +91,7 @@ TResult<FAssetId> MPrefabCommandRunner::WritePrefab(const FString& File, const F
     ENGINE_RETURN_IF_ERROR(FFileSystem::CreateDirectories(FScene::GetObjectsDirectory(File)));
     ENGINE_RETURN_IF_ERROR(FFileSystem::WriteTextFile(File, MPrefabLibrary::MakePrefabFileText()));
     ENGINE_RETURN_IF_ERROR(SavePrefab(File, *Scratch));
-    const FAssetMeta Meta{.Id = FAssetId::New(), .Kind = FString(FWorldAssetKinds::Prefab.GetText())};
+    const FAssetMeta Meta{.Id = FAssetId::New(), .Type = FString(FWorldAssetTypes::Prefab.GetText())};
     ENGINE_RETURN_IF_ERROR(FAssetMetaFile::Save(Meta, FAssetMetaFile::GetMetaPath(File)));
     if (Context.OnChanged)
     {
@@ -155,7 +155,7 @@ TResult<MEntity> MPrefabCommandRunner::ReplaceWithInstance(
 
 TResult<FCommandResult> MPrefabCommandRunner::Place(const MCommandArguments& Arguments)
 {
-    static constexpr FName Placeable[] = {FWorldAssetKinds::Prefab, FWorldAssetKinds::Scene};
+    static constexpr FName Placeable[] = {FWorldAssetTypes::Prefab, FWorldAssetTypes::Scene};
     const TResult<FAssetEntry> Entry = Context.Assets->Resolve(*Arguments.Find("prefab"), Placeable);
     ENGINE_RETURN_IF_ERROR(Entry);
     const TResult<MEntity> Parent = FWorldCommands::GetOptionalEntity(GetWorld(), Arguments, "parent");

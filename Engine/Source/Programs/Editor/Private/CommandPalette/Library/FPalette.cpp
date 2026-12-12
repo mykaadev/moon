@@ -92,7 +92,7 @@ FRunResult FPalette::Run(const FPaletteData& Data, MEditor& Editor, const FComma
     const TResult<MCommandArguments> Arguments = MCommandArguments::Parse(Words, Command);
     if (Arguments.IsError())
     {
-        return {.Message = Arguments.GetError().Message, .Kind = EUINotify::Warning};
+        return {.Message = Arguments.GetError().Message, .Type = EUINotify::Warning};
     }
     MCommandArguments Given;
     for (const FCommandArgument& Argument : Arguments->GetValues())
@@ -103,7 +103,7 @@ FRunResult FPalette::Run(const FPaletteData& Data, MEditor& Editor, const FComma
         }
     }
     const TOptional<FCommandResult> Result = Editor.RunCommand(Id, Given);
-    return {.Message = Result.IsSet() ? Result->Message : FString(), .Kind = EUINotify::Success};
+    return {.Message = Result.IsSet() ? Result->Message : FString(), .Type = EUINotify::Success};
 }
 
 FString FPalette::GetUnavailableReason(MEditor& Editor, const FCommandDesc& Command)

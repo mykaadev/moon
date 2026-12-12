@@ -1,4 +1,4 @@
-#include "Assets/FAssetsAssetKinds.h"
+#include "Assets/FAssetsAssetTypes.h"
 #include "ProjectSettingsPanel/Library/FProjectSettings.h"
 #include "ProjectSettingsPanel/Library/FProjectSettingsSteps.h"
 
@@ -8,7 +8,7 @@
 #include "MEditor.h"
 #include "Projects/Library/FProjects.h"
 #include "Reflection/Library/FPropertyText.h"
-#include "World/FWorldAssetKinds.h"
+#include "World/FWorldAssetTypes.h"
 
 FProjectFileView FProjectSettings::GetProjectFile(FProjectSettingsData& Data, MEditor& Editor, bool bEditing)
 {
@@ -24,8 +24,8 @@ FProjectFileView FProjectSettings::GetProjectFile(FProjectSettingsData& Data, ME
     View.Name = Loaded->Name;
     View.Version = FProjectSettingsSteps::GetDraft(Data, "Project.Version", Loaded->Version, bEditing);
     View.Description = FProjectSettingsSteps::GetDraft(Data, "Project.Description", Loaded->Description, bEditing);
-    FProjectSettingsSteps::DescribeAsset(Editor, Loaded->StartupScene, FWorldAssetKinds::Scene, View.StartupSceneLabel, View.Scenes);
-    FProjectSettingsSteps::DescribeAsset(Editor, Loaded->GameSettings, FAssetsAssetKinds::Data, View.GameSettingsLabel, View.DataFiles);
+    FProjectSettingsSteps::DescribeAsset(Editor, Loaded->StartupScene, FWorldAssetTypes::Scene, View.StartupSceneLabel, View.Scenes);
+    FProjectSettingsSteps::DescribeAsset(Editor, Loaded->GameSettings, FAssetsAssetTypes::Data, View.GameSettingsLabel, View.DataFiles);
     if (!Loaded->GameSettings.IsValid())
     {
         for (const FStructInfo* const Struct : Editor.GetApplication().GetComponentTypes().GetStructs())
@@ -47,7 +47,7 @@ FRunResult FProjectSettings::TypeProjectField(
     TResult<FProjectDescriptor> Loaded = FProjects::LoadDescriptor(Editor.GetProjectFile());
     if (Loaded.IsError())
     {
-        return {.Message = Loaded.GetError().Message, .Kind = EUINotify::Warning};
+        return {.Message = Loaded.GetError().Message, .Type = EUINotify::Warning};
     }
     FString& Value = Field == EProjectField::Version ? Loaded->Version : Loaded->Description;
     if (Value == Text)
@@ -63,7 +63,7 @@ FRunResult FProjectSettings::SetProjectAsset(FProjectSettingsData& Data, MEditor
     TResult<FProjectDescriptor> Loaded = FProjects::LoadDescriptor(Editor.GetProjectFile());
     if (Loaded.IsError())
     {
-        return {.Message = Loaded.GetError().Message, .Kind = EUINotify::Warning};
+        return {.Message = Loaded.GetError().Message, .Type = EUINotify::Warning};
     }
     if (Field == EProjectField::StartupScene)
     {
@@ -84,7 +84,7 @@ FRunResult FProjectSettings::EditGameSettings(FProjectSettingsData& Data, MEdito
     const TResult<FProjectDescriptor> Project = FProjects::LoadDescriptor(Editor.GetProjectFile());
     if (Project.IsError() || !Project->GameSettings.IsValid())
     {
-        return {.Message = FString("The project names no game settings file."), .Kind = EUINotify::Warning};
+        return {.Message = FString("The project names no game settings file."), .Type = EUINotify::Warning};
     }
     MApplication& Application = Editor.GetApplication();
     const MComponentRegistry& Types = Application.GetComponentTypes();
@@ -98,7 +98,7 @@ FRunResult FProjectSettings::EditGameSettings(FProjectSettingsData& Data, MEdito
         const TResult<const FStructInfo*> Found = Application.FindGameSettingsStruct(Project->GameSettings);
         if (Found.IsError())
         {
-            return {.Message = Found.GetError().Message, .Kind = EUINotify::Warning};
+            return {.Message = Found.GetError().Message, .Type = EUINotify::Warning};
         }
         TResult<void> Read;
         Found.GetValue()->WithNew([&Data, &Application, &Read, &Project, Struct = Found.GetValue()](void* Object)
@@ -111,7 +111,7 @@ FRunResult FProjectSettings::EditGameSettings(FProjectSettingsData& Data, MEdito
         });
         if (Read.IsError())
         {
-            return {.Message = Read.GetError().Message, .Kind = EUINotify::Warning};
+            return {.Message = Read.GetError().Message, .Type = EUINotify::Warning};
         }
         Data.GameSettingsId = Project->GameSettings;
     }
@@ -130,7 +130,7 @@ FRunResult FProjectSettings::EditGameSettings(FProjectSettingsData& Data, MEdito
                 *Struct, Object, Data.GameSettingsText, MComponentRegistry::GetKey(*Struct));
             Read.IsError())
         {
-            Result = FRunResult{.Message = Read.GetError().Message, .Kind = EUINotify::Warning};
+            Result = FRunResult{.Message = Read.GetError().Message, .Type = EUINotify::Warning};
             return;
         }
         if (DrawGrid(*Struct, Object))
@@ -143,7 +143,7 @@ FRunResult FProjectSettings::EditGameSettings(FProjectSettingsData& Data, MEdito
             Data.bGameSettingsChanged = false;
             if (const TResult<void> Saved = Application.WriteGameSettings(Data.GameSettingsId, *Struct, Object); Saved.IsError())
             {
-                Result = FRunResult{.Message = Saved.GetError().Message, .Kind = EUINotify::Warning};
+                Result = FRunResult{.Message = Saved.GetError().Message, .Type = EUINotify::Warning};
             }
         }
     });
@@ -161,7 +161,7 @@ FRunResult FProjectSettings::CreateGameSettings(FProjectSettingsData& Data, MEdi
     const TResult<FProjectDescriptor> Project = FProjects::LoadDescriptor(Editor.GetProjectFile());
     if (Project.IsError())
     {
-        return {.Message = Project.GetError().Message, .Kind = EUINotify::Warning};
+        return {.Message = Project.GetError().Message, .Type = EUINotify::Warning};
     }
 
     // The file, with only its table: every value is its default

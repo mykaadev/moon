@@ -8,7 +8,7 @@
 #include "Prefabs/MPrefabLibrary.h"
 #include "Reflection/Library/FPropertyText.h"
 #include "Scenes/Library/FScene.h"
-#include "World/FWorldAssetKinds.h"
+#include "World/FWorldAssetTypes.h"
 
 // The name in an object file's [Object] table
 struct FSceneDocumentObjectName final
@@ -30,7 +30,7 @@ MSceneDocument::MSceneDocument(MTransactions& InTransactions, const MComponentRe
 void MSceneDocument::New()
 {
     Clear();
-    Kind = EDocumentKind::Scene;
+    Type = EDocumentType::Scene;
     EnsureSettings();
     ++OpenCount;
 }
@@ -66,9 +66,9 @@ TResult<int32> MSceneDocument::Open(FStringView InFile)
 {
     // The file is copied first: it may be this document's own file, which Clear resets
     const FString File(InFile);
-    const EDocumentKind NewKind = FPath::GetExtension(File).Equals(MPrefabLibrary::FileExtension, ECaseSensitivity::Insensitive)
-        ? EDocumentKind::Prefab
-        : EDocumentKind::Scene;
+    const EDocumentType NewType = FPath::GetExtension(File).Equals(MPrefabLibrary::FileExtension, ECaseSensitivity::Insensitive)
+        ? EDocumentType::Prefab
+        : EDocumentType::Scene;
     const TResult<TArray<FString>> Texts = FScene::ReadObjectFiles(File);
     ENGINE_RETURN_IF_ERROR(Texts);
 
@@ -81,7 +81,7 @@ TResult<int32> MSceneDocument::Open(FStringView InFile)
         New();
         return MakeError("'{}' cannot open: {}", FPath::GetBaseFileName(File), Entities.GetError().Message);
     }
-    Kind = NewKind;
+    Type = NewType;
     SceneFile = File;
     ReadAssetId();
     Saved = WriteObjects();
@@ -118,7 +118,7 @@ TResult<int32> MSceneDocument::SaveAs(FStringView Name)
     }
     ENGINE_RETURN_IF_ERROR(FFileSystem::CreateDirectories(FScene::GetObjectsDirectory(File)));
     ENGINE_RETURN_IF_ERROR(FFileSystem::WriteTextFile(File, FScene::MakeSceneFileText()));
-    const FAssetMeta Meta{.Id = FAssetId::New(), .Kind = FString(FWorldAssetKinds::Scene.GetText())};
+    const FAssetMeta Meta{.Id = FAssetId::New(), .Type = FString(FWorldAssetTypes::Scene.GetText())};
     ENGINE_RETURN_IF_ERROR(FAssetMetaFile::Save(Meta, FAssetMetaFile::GetMetaPath(File)));
     SceneFile = File;
     ReadAssetId();

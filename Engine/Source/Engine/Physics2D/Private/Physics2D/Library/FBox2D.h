@@ -31,7 +31,7 @@ public: // Functions
     /** Which way the world transform Placed turns a body on Plane */
     [[nodiscard]] static b2Rot GetRotation(const FScenePlane& Plane, const FTransform& Placed);
 
-    /** The physics' kind of body for Settings; static without them */
+    /** The physics' type of body for Settings; static without them */
     [[nodiscard]] static b2BodyType GetType(const TOptional<FBody2DComponent>& Settings);
 
     /** The body definition of an entity numbered Number at Placed on Plane, with Settings when it has a Body 2D */

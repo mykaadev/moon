@@ -1,14 +1,14 @@
 #include "AssetImport/Library/FAssetImporter.h"
 
 #include "Assets/Library/FAssetMetaFile.h"
-#include "Assets/MAssetKinds.h"
+#include "Assets/MAssetTypes.h"
 #include "FileSystem/Library/FFileSystem.h"
 #include "FileSystem/Library/FPath.h"
 #include "Scenes/Library/FScene.h"
 
 static constexpr FLogCategory LogAssetImporter{"Authoring"};
 
-TResult<int32> FAssetImporter::ImportNewFiles(FStringView ContentDirectory, const MAssetKinds& Kinds)
+TResult<int32> FAssetImporter::ImportNewFiles(FStringView ContentDirectory, const MAssetTypes& AssetTypes)
 {
     if (!FFileSystem::IsDirectory(ContentDirectory))
     {
@@ -29,8 +29,8 @@ TResult<int32> FAssetImporter::ImportNewFiles(FStringView ContentDirectory, cons
         }
 
         const FString Extension = FPath::GetExtension(File).ToLower();
-        const FAssetKindDesc* const Kind = Kinds.FindByExtension(Extension);
-        if (Kind == nullptr)
+        const FAssetTypeDesc* const Type = AssetTypes.FindByExtension(Extension);
+        if (Type == nullptr)
         {
             if (!Skipped.Contains(Extension))
             {
@@ -48,10 +48,10 @@ TResult<int32> FAssetImporter::ImportNewFiles(FStringView ContentDirectory, cons
 
         FAssetMeta Meta;
         Meta.Id = FAssetId::New();
-        Meta.Kind = FString(Kind->Name.GetText());
+        Meta.Type = FString(Type->Name.GetText());
         ENGINE_RETURN_IF_ERROR(FAssetMetaFile::Save(Meta, MetaPath));
 
-        FLog::Info(LogAssetImporter, "Imported '{}' as {} {}.", File, Meta.Kind, Meta.Id);
+        FLog::Info(LogAssetImporter, "Imported '{}' as {} {}.", File, Meta.Type, Meta.Id);
         ++Created;
     }
     return Created;

@@ -57,7 +57,7 @@ enum class EGamepadInput : uint8
 };
 // clang-format on
 
-// The kind of device an input comes from
+// The type of device an input comes from
 enum class EInputDevice : uint8
 {
     Keyboard,
@@ -66,7 +66,7 @@ enum class EInputDevice : uint8
     Count, // The number of devices; not a device
 };
 
-// The kind of value an action gives
+// The type of value an action gives
 enum class EInputValueType : uint8
 {
     Bool,   // On or off, such as Jump
@@ -129,7 +129,7 @@ struct FInputActionInfo final
     /** The name */
     FString Name;
 
-    /** The kind of value */
+    /** The type of value */
     EInputValueType Type = EInputValueType::Bool;
 
     /** The value: X for a one-axis action, 1 or 0 for a bool */

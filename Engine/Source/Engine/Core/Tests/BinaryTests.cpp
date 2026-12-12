@@ -2,8 +2,8 @@
 
 #include <doctest/doctest.h>
 
-// A kind the binary tests store
-enum class EBinaryTestKind : uint8
+// A type the binary tests store
+enum class EBinaryTestType : uint8
 {
     /** A plain rock */
     Rock,
@@ -37,7 +37,7 @@ struct FBinaryTestPart final
     [[nodiscard]] bool operator==(const FBinaryTestPart& Other) const = default;
 };
 
-// Every kind of member the binary data holds
+// Every type of member the binary data holds
 struct FBinaryTestValue final
 {
     /** A bool */
@@ -47,7 +47,7 @@ struct FBinaryTestValue final
     int64 Count = 0;
 
     /** An enum */
-    EBinaryTestKind Kind = EBinaryTestKind::Rock;
+    EBinaryTestType Type = EBinaryTestType::Rock;
 
     /** A fixed array */
     TStaticArray<float, 3> Weights;
@@ -97,7 +97,7 @@ public: // Functions
         FBinaryTestValue Value;
         Value.bVisible = true;
         Value.Count = -1234567890123;
-        Value.Kind = EBinaryTestKind::Crystal;
+        Value.Type = EBinaryTestType::Crystal;
         Value.Weights[0] = 0.25f;
         Value.Weights[2] = 4.0f;
         Value.Flags[1] = 9;

@@ -1,10 +1,10 @@
 #include "ContentBrowserPanel/Library/FContentBrowserSteps.h"
 
 #include "Application/MApplication.h"
-#include "Assets/FAssetsAssetKinds.h"
+#include "Assets/FAssetsAssetTypes.h"
 #include "Assets/MAssetLoader.h"
 #include "Assets/MAssetRegistry.h"
-#include "Audio/FAudioAssetKinds.h"
+#include "Audio/FAudioAssetTypes.h"
 #include "Audio/MSound.h"
 #include "Commands/MCommands.h"
 #include "Common/Library/FAssetPlacement.h"
@@ -17,45 +17,45 @@
 #include "Scenes/Library/FScene.h"
 #include "Thumbnails/Library/FAssetThumbnails.h"
 #include "Transactions/MTransactions.h"
-#include "World/FWorldAssetKinds.h"
+#include "World/FWorldAssetTypes.h"
 
 FRunResult FContentBrowserSteps::OpenAsset(MEditor& Editor, const FAssetEntry& Entry)
 {
     const TResult<FCommandResult> Result = Editor.GetCommands().Run(
         "asset.open", MCommandArguments().Set("asset", Entry.Id.ToString()), EChangeSource::Editor);
-    return Result.IsError() ? FRunResult{.Message = Result.GetError().Message, .Kind = EUINotify::Warning} : FRunResult{};
+    return Result.IsError() ? FRunResult{.Message = Result.GetError().Message, .Type = EUINotify::Warning} : FRunResult{};
 }
 
 FString FContentBrowserSteps::GetFolderOf(MEditor& Editor, const FAssetEntry& Entry)
 {
     const MAssetRegistry& Registry = Editor.GetApplication().Get<MAssetRegistry>();
     const FString Directory = FPath::GetDirectory(Registry.GetContentPath(Entry));
-    return Registry.IsFolderAsset(Entry.Kind) ? FPath::GetDirectory(Directory) : Directory;
+    return Registry.IsFolderAsset(Entry.Type) ? FPath::GetDirectory(Directory) : Directory;
 }
 
 FString FContentBrowserSteps::Describe(MEditor& Editor, const FAssetEntry& Entry)
 {
-    if (Entry.Kind == FAssetsAssetKinds::Texture)
+    if (Entry.Type == FAssetsAssetTypes::Texture)
     {
         const TSharedPtr<MTexture> Picture = FAssetThumbnails::FindPicture(Editor, Entry.Id);
         return Picture.IsValid()
             ? FString::Format("{:.0f} \xC3\x97 {:.0f} px", Picture->GetSize().X, Picture->GetSize().Y)
             : FString("an image that cannot be loaded");
     }
-    if (Entry.Kind == FAudioAssetKinds::Sound)
+    if (Entry.Type == FAudioAssetTypes::Sound)
     {
         const TSharedPtr<MSound> Sound = FAssetThumbnails::FindSound(Editor, Entry.Id);
         return Sound.IsValid() ? FString::Format("{:.2f} s sound", Sound->GetDuration()) : FString("a sound that cannot be read");
     }
-    if (Entry.Kind == FWorldAssetKinds::Prefab || Entry.Kind == FWorldAssetKinds::Scene)
+    if (Entry.Type == FWorldAssetTypes::Prefab || Entry.Type == FWorldAssetTypes::Scene)
     {
         const TResult<TArray<FString>> Files = FFileSystem::ListFiles(FScene::GetObjectsDirectory(Entry.SourcePath));
         const int32 Count = Files.IsOk() ? Files->Num() : 0;
-        return Entry.Kind == FWorldAssetKinds::Prefab ? FString::FormatCount(Count, "entity", "entities")
+        return Entry.Type == FWorldAssetTypes::Prefab ? FString::FormatCount(Count, "entity", "entities")
                                                       : FString::Format("{} object {}", Count, Count == 1 ? "file" : "files");
     }
-    const FAssetKindDesc* const Kind = Editor.GetApplication().Get<MAssetRegistry>().GetKinds().Find(Entry.Kind);
-    return Kind != nullptr ? FString(Kind->Summary) : FString();
+    const FAssetTypeDesc* const Type = Editor.GetApplication().Get<MAssetRegistry>().GetAssetTypes().Find(Entry.Type);
+    return Type != nullptr ? FString(Type->Summary) : FString();
 }
 
 void FContentBrowserSteps::RefreshReferences(FContentBrowserData& Data, MEditor& Editor)
@@ -75,7 +75,7 @@ void FContentBrowserSteps::RefreshReferences(FContentBrowserData& Data, MEditor&
     Data.InfoMore = FString();
     Data.InfoWarnings = FString();
     Data.bInfoPending = false;
-    if (Entry != nullptr && Entry->Kind == FAssetsAssetKinds::Mesh)
+    if (Entry != nullptr && Entry->Type == FAssetsAssetTypes::Mesh)
     {
         ReadMeshInfo(Data, Editor, Entry->Id);
     }
@@ -143,7 +143,7 @@ FRunResult FContentBrowserSteps::OpenWithSystem(FStringView Path)
 {
     if (const TResult<void> Opened = FPlatformShell::OpenFile(Path); Opened.IsError())
     {
-        return {.Message = Opened.GetError().Message, .Kind = EUINotify::Warning};
+        return {.Message = Opened.GetError().Message, .Type = EUINotify::Warning};
     }
     return {};
 }
@@ -175,7 +175,7 @@ FRunResult FContentBrowserSteps::RunAssetAction(FContentBrowserData& Data, MEdit
     case EContentAction::Open:
         return OpenAsset(Editor, Entry);
     case EContentAction::PlaceInScene:
-        if (Entry.Kind == FAssetsAssetKinds::Mesh || Entry.Kind == FAssetsAssetKinds::Texture || Entry.Kind == FWorldAssetKinds::Flipbook)
+        if (Entry.Type == FAssetsAssetTypes::Mesh || Entry.Type == FAssetsAssetTypes::Texture || Entry.Type == FWorldAssetTypes::Flipbook)
         {
             FAssetPlacement::Place(Editor, Entry, Editor.GetViewCenter());
             break;
@@ -183,7 +183,7 @@ FRunResult FContentBrowserSteps::RunAssetAction(FContentBrowserData& Data, MEdit
         (void)Editor.RunCommandInScene("prefab.place", MCommandArguments().Set("prefab", Entry.Id.ToString()));
         break;
     case EContentAction::ShowInFileManager:
-        return OpenWithSystem(Editor.GetApplication().Get<MAssetRegistry>().IsFolderAsset(Entry.Kind)
+        return OpenWithSystem(Editor.GetApplication().Get<MAssetRegistry>().IsFolderAsset(Entry.Type)
                 ? FPath::GetDirectory(FPath::GetDirectory(Entry.SourcePath))
                 : FPath::GetDirectory(Entry.SourcePath));
     case EContentAction::Rename:
@@ -210,11 +210,11 @@ void FContentBrowserSteps::RunViewAction(FContentBrowserData& Data, MEditor& Edi
     switch (Action)
     {
     case EContentAction::ToggleType:
-        if (const FAssetKindDesc* const Kind = Editor.GetApplication().Get<MAssetRegistry>().GetKinds().Find(FName::FromRuntime(Value)))
+        if (const FAssetTypeDesc* const Type = Editor.GetApplication().Get<MAssetRegistry>().GetAssetTypes().Find(FName::FromRuntime(Value)))
         {
-            if (Data.TypeFilters.Remove(Kind->Name) == 0)
+            if (Data.TypeFilters.Remove(Type->Name) == 0)
             {
-                Data.TypeFilters.Add(Kind->Name);
+                Data.TypeFilters.Add(Type->Name);
             }
         }
         break;

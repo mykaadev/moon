@@ -115,7 +115,7 @@ TArray<FMenuItem> FMainWindow::BuildPlayOptions(MEditor& Editor)
 
 FRunResult FMainWindow::RunMenuItem(MEditor& Editor, const FMenuItem& Item)
 {
-    if (Item.Kind != EMenuItemKind::Action)
+    if (Item.Type != EMenuItemType::Action)
     {
         return FMenus::Run(Editor, Item);
     }
@@ -152,7 +152,7 @@ FRunResult FMainWindow::RunMenuItem(MEditor& Editor, const FMenuItem& Item)
     case EMainWindowAction::OpenDocument:
         if (const TResult<void> Opened = FPlatformShell::OpenFile(FPath::Combine(ENGINE_DIRECTORY, Item.Value)); Opened.IsError())
         {
-            return {.Message = Opened.GetError().Message, .Kind = EUINotify::Warning};
+            return {.Message = Opened.GetError().Message, .Type = EUINotify::Warning};
         }
         break;
     case EMainWindowAction::ShowAbout:

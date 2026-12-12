@@ -26,8 +26,8 @@ public: // Functions
     /** The background color of Surface */
     [[nodiscard]] static FColor GetSurfaceColor(const FUIStyle& Style, EUISurface Surface);
 
-    /** The fill, border and text colors of a button of the kind Kind */
-    [[nodiscard]] static FUIButtonColors GetButtonColors(const FUIStyle& Style, EUIButton Kind);
+    /** The fill, border and text colors of a button of the type Type */
+    [[nodiscard]] static FUIButtonColors GetButtonColors(const FUIStyle& Style, EUIButton Type);
 
     /** Style's color of Hue */
     [[nodiscard]] static FColor GetHueColor(const FUIStyle& Style, EUIHue Hue);
@@ -38,8 +38,8 @@ public: // Functions
     /** The icon that goes with a message of Tone */
     [[nodiscard]] static EUIIcon GetMessageIcon(EUITone Tone);
 
-    /** The tone a notification of Kind is shown in */
-    [[nodiscard]] static EUITone GetNotifyTone(EUINotify Kind);
+    /** The tone a notification of Type is shown in */
+    [[nodiscard]] static EUITone GetNotifyTone(EUINotify Type);
 
     /** The densities people can choose, in menu order */
     [[nodiscard]] static TArrayView<const EUIDensity> GetDensities();

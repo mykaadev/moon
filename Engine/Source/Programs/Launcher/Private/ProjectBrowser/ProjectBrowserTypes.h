@@ -56,7 +56,7 @@ struct FProjectStatus final
 struct FBrowserNotice final
 {
     /** How serious it is */
-    EUINotify Kind = EUINotify::Info;
+    EUINotify Type = EUINotify::Info;
 
     /** What it says */
     FString Text;

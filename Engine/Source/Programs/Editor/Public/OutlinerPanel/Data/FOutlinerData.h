@@ -19,8 +19,8 @@ struct FOutlinerData final
     /** Show only the entities of prefab instances */
     bool bOnlyPrefabs = false;
 
-    /** The kinds not shown */
-    TArray<FString> HiddenKinds{};
+    /** The types not shown */
+    TArray<FString> HiddenTypes{};
 
     /** Group the roots by folder */
     bool bShowFolders = true;

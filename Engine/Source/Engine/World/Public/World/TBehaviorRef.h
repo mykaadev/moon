@@ -47,19 +47,19 @@ public: // Variables
 
 // A behavior reference is saved as its entity's id
 template <typename BehaviorType>
-struct TPropertyKind<TBehaviorRef<BehaviorType>>
+struct TPropertyType<TBehaviorRef<BehaviorType>>
 {
     static_assert(TIsStandardLayout<TBehaviorRef<BehaviorType>>, "Tools read a behavior reference as the entity reference it starts with.");
 
-    static constexpr EPropertyKind Kind = EPropertyKind::EntityRef;
+    static constexpr EPropertyType Type = EPropertyType::EntityRef;
 
     /** The entity's id, or "" */
-    [[nodiscard]] static FString ToText(const TBehaviorRef<BehaviorType>& Value) { return TPropertyKind<FEntityRef>::ToText(Value.Entity); }
+    [[nodiscard]] static FString ToText(const TBehaviorRef<BehaviorType>& Value) { return TPropertyType<FEntityRef>::ToText(Value.Entity); }
 
     /** The reference from its text, or nothing */
     [[nodiscard]] static TOptional<TBehaviorRef<BehaviorType>> FromText(FStringView Text)
     {
-        const TOptional<FEntityRef> Entity = TPropertyKind<FEntityRef>::FromText(Text);
+        const TOptional<FEntityRef> Entity = TPropertyType<FEntityRef>::FromText(Text);
         return Entity.IsSet() ? TOptional<TBehaviorRef<BehaviorType>>(TBehaviorRef<BehaviorType>{.Entity = Entity.GetValue()}) : TOptional<TBehaviorRef<BehaviorType>>();
     }
 

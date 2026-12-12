@@ -34,7 +34,7 @@ public: // Functions
     /** One line about the widget at the end of Path and its containers, such as "DragFloat 'Location.0' in Window 'Details' › Properties 'Transform'" */
     [[nodiscard]] static FString DescribeWidget(TArrayView<const FUIWidgetRecord> Widgets, TArrayView<const int32> Path);
 
-    /** Every widget of Path on its own lines, outermost first: kind, id, box, state, style tokens, more facts, the line of the file that lays it out and the line that drew it */
+    /** Every widget of Path on its own lines, outermost first: type, id, box, state, style tokens, more facts, the line of the file that lays it out and the line that drew it */
     [[nodiscard]] static FString DescribePath(TArrayView<const FUIWidgetRecord> Widgets, TArrayView<const int32> Path);
 
     /** The program and arguments that open Line of File, from CodeEditor: its words, with {File} and {Line} replaced */
@@ -55,7 +55,7 @@ public: // Functions
     /** The state words of Widget, such as "hovered focused", or "-" when it has none */
     [[nodiscard]] static FString DescribeState(const FUIWidgetRecord& Widget);
 
-    /** A text that names Widget among the widgets beside it from frame to frame: its kind, id and the line that drew it */
+    /** A text that names Widget among the widgets beside it from frame to frame: its type, id and the line that drew it */
     [[nodiscard]] static FString GetWidgetKey(const FUIWidgetRecord& Widget);
 
     /** Starts a pick when bPicking, else ends the one going on */
@@ -81,8 +81,8 @@ public: // Functions
     /** Folds an open row or unfolds a folded one */
     static void ToggleFold(FUIInspectorData& Data, const FUIInspectorRow& Row);
 
-    /** The icon of a kind of widget: windows, containers, text and controls each have their own */
-    [[nodiscard]] static EUIIcon GetKindIcon(FStringView Kind);
+    /** The icon of a type of widget: windows, containers, text and controls each have their own */
+    [[nodiscard]] static EUIIcon GetTypeIcon(FStringView Type);
 
     /** The padding token Widget reads, such as "FramePadding", or empty when it reads none */
     [[nodiscard]] static FStringView FindPaddingToken(const FUIWidgetRecord& Widget);
@@ -99,7 +99,7 @@ public: // Functions
     /** The color of Token in Style; unset when Token is no color */
     [[nodiscard]] static TOptional<FColor> GetTokenColor(const struct FUIStyle& Style, FStringView Token);
 
-    /** Sets Token in Style to the value Text writes, in the form GetTokenText gives; false, with Style unchanged, when Text writes no value of the token's kind or a size outside 0 to 120 */
+    /** Sets Token in Style to the value Text writes, in the form GetTokenText gives; false, with Style unchanged, when Text writes no value of the token's type or a size outside 0 to 120 */
     static bool SetToken(struct FUIStyle& Style, FStringView Token, FStringView Text);
 
     /** Keeps Text as the user's value of Token, and Token's value in Style before its first change */
@@ -121,8 +121,8 @@ public: // Functions
     [[nodiscard]] static bool ApplyTokenEdits(const FUIInspectorData& Data, struct FUIStyle& Style);
 
 private:
-    /** The address of the token Token in Style and its kind of value; null when Style has no such token */
-    [[nodiscard]] static void* FindToken(struct FUIStyle& Style, FStringView Token, EPropertyKind& OutKind);
+    /** The address of the token Token in Style and its type of value; null when Style has no such token */
+    [[nodiscard]] static void* FindToken(struct FUIStyle& Style, FStringView Token, EPropertyType& OutType);
 
     /** The size Text writes, when it is one from 0 to 120 */
     [[nodiscard]] static TOptional<float> ParseSize(FStringView Text);

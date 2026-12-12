@@ -16,7 +16,7 @@ void FEngineCommands::Register(MApplication& Application)
     Console.RegisterCommand({
         .Name = "show",
         .Arguments = "[category | mode | all | none]",
-        .Description = "Switch a kind of debug drawing on or off, such as colliders or contacts, or choose a view mode, such as unlit; alone, list them",
+        .Description = "Switch a type of debug drawing on or off, such as colliders or contacts, or choose a view mode, such as unlit; alone, list them",
         .Run = Bind(Application, &Show),
     });
     Console.RegisterCommand({

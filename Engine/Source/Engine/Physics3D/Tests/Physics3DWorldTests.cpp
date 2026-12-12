@@ -75,7 +75,7 @@ TEST_CASE("The physics' debug categories draw 3D lines: colliders from their com
     CHECK(Shapes.Num() == 12 + 3 * 24);
     for (const FDebugShape& Shape : Shapes)
     {
-        CHECK(Shape.Kind == EDebugShape::Line3D);
+        CHECK(Shape.Type == EDebugShape::Line3D);
     }
 
     // A moving body draws where it goes
@@ -89,7 +89,7 @@ TEST_CASE("The physics' debug categories draw 3D lines: colliders from their com
     for (const FDebugShape& Shape : Debug.GetShapes())
     {
         bVelocity =
-            bVelocity || (Shape.Kind == EDebugShape::Line3D && Shape.To.X - Shape.From.X == doctest::Approx(25.0f));
+            bVelocity || (Shape.Type == EDebugShape::Line3D && Shape.To.X - Shape.From.X == doctest::Approx(25.0f));
     }
     CHECK(bVelocity);
 

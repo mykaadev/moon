@@ -103,8 +103,8 @@ void SUIOverlays::DrawNotificationCard(const MUIContext& Context, const MUIConte
     const ImVec2 Min = ImGui::GetCursorScreenPos();
     const ImVec2 Max(Min.x + Padding.x * 2.0f + DotSize + DotGap + TextWidth, Min.y + TextSize.y + Padding.y * 2.0f);
     const float LineMiddle = Min.y + Padding.y + ImGui::GetTextLineHeight() * 0.5f;
-    const FColor Border = Notification.Kind == EUINotify::Error ? Style.Colors.DangerLine : Style.Colors.PopupLine;
-    const FColor Dot = FUIStyles::GetToneColor(Style, FUIStyles::GetNotifyTone(Notification.Kind));
+    const FColor Border = Notification.Type == EUINotify::Error ? Style.Colors.DangerLine : Style.Colors.PopupLine;
+    const FColor Dot = FUIStyles::GetToneColor(Style, FUIStyles::GetNotifyTone(Notification.Type));
     ImDrawList* const DrawList = ImGui::GetWindowDrawList();
     DrawList->AddRectFilled(Min, Max, FUIImGui::ToU32(Style.Colors.Raised), Rounding);
     DrawList->AddRect(Min, Max, FUIImGui::ToU32(Border), Rounding);

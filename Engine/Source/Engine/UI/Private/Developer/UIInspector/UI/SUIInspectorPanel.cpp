@@ -90,7 +90,7 @@ void SUIInspectorPanel::DrawToolbar()
 int32 SUIInspectorPanel::DrawTree(TArrayView<const FUIWidgetRecord> Widgets, TArrayView<const int32> Shown)
 {
     // Every window, and inside each row that holds the picked widget its children: a fold arrow,
-    // the kind's icon, the kind and the id
+    // the type's icon, the type and the id
     static constexpr float LevelStep = 14.0f;
     static constexpr FUIColumn Columns[] = {{.Label = "Widget"}};
     const TArray<FUIInspectorRow> Rows = FUIInspector::GetRows(Tool.GetData(), Widgets, Shown);
@@ -128,7 +128,7 @@ int32 SUIInspectorPanel::DrawTree(TArrayView<const FUIWidgetRecord> Widgets, TAr
         {
             SUI::RevealLast();
         }
-        SUI::Tooltip(FString::Format("{} {}\n{}:{}", Widget.Kind, Widget.Id, FUIInspector::GetShortFile(Widget.Site.File), Widget.Site.Line));
+        SUI::Tooltip(FString::Format("{} {}\n{}:{}", Widget.Type, Widget.Id, FUIInspector::GetShortFile(Widget.Site.File), Widget.Site.Line));
         SUI::IndentGuides(Row.Depth, LevelStep);
         SUI::Indent(static_cast<float>(Row.Depth) * LevelStep);
         if (Row.bHasChildren)
@@ -143,9 +143,9 @@ int32 SUIInspectorPanel::DrawTree(TArrayView<const FUIWidgetRecord> Widgets, TAr
         {
             SUI::Indent(SUI::GetFieldHeight() / SUI::Scaled(1.0f) + 2.0f);
         }
-        SUI::Icon(FUIInspector::GetKindIcon(Widget.Kind), Colors.KindWidget);
+        SUI::Icon(FUIInspector::GetTypeIcon(Widget.Type), Colors.TypeWidget);
         SUI::SameLine(6.0f);
-        SUI::Text(Widget.Kind, EUITone::Muted);
+        SUI::Text(Widget.Type, EUITone::Muted);
         SUI::SameLine(6.0f);
         SUI::TextInFont(Widget.Id, EUIFont::MonoSmall);
         if (!Row.bHasChildren)
@@ -204,29 +204,29 @@ void SUIInspectorPanel::DrawHighlight(const FUIWidgetRecord& Widget)
     const ImVec2 Max = FUIImGui::ToVec2(Widget.Max);
     const float PadX = FMath::Min(SUI::Scaled(Padding.X), (Max.x - Min.x) * 0.5f);
     const float PadY = FMath::Min(SUI::Scaled(Padding.Y), (Max.y - Min.y) * 0.5f);
-    const ImU32 Band = FUIImGui::ToU32(Colors.KindWidget.WithAlpha(92));
+    const ImU32 Band = FUIImGui::ToU32(Colors.TypeWidget.WithAlpha(92));
     ImDrawList* const DrawList = ImGui::GetForegroundDrawList(ImGui::GetMainViewport());
     DrawList->AddRectFilled(ImVec2(Min.x, Min.y), ImVec2(Max.x, Min.y + PadY), Band);
     DrawList->AddRectFilled(ImVec2(Min.x, Max.y - PadY), ImVec2(Max.x, Max.y), Band);
     DrawList->AddRectFilled(ImVec2(Min.x, Min.y + PadY), ImVec2(Min.x + PadX, Max.y - PadY), Band);
     DrawList->AddRectFilled(ImVec2(Max.x - PadX, Min.y + PadY), ImVec2(Max.x, Max.y - PadY), Band);
-    DrawList->AddRectFilled(ImVec2(Min.x + PadX, Min.y + PadY), ImVec2(Max.x - PadX, Max.y - PadY), FUIImGui::ToU32(Colors.KindWidget.WithAlpha(36)));
-    DrawList->AddRect(Min, Max, FUIImGui::ToU32(Colors.KindWidget));
+    DrawList->AddRectFilled(ImVec2(Min.x + PadX, Min.y + PadY), ImVec2(Max.x - PadX, Max.y - PadY), FUIImGui::ToU32(Colors.TypeWidget.WithAlpha(36)));
+    DrawList->AddRect(Min, Max, FUIImGui::ToU32(Colors.TypeWidget));
 
-    // The label above the box, or below it at the top of the window: the kind, then the id
+    // The label above the box, or below it at the top of the window: the type, then the id
     const float Gap = SUI::Scaled(6.0f);
     const float LabelHeight = SUI::Scaled(17.0f);
-    ImVec2 KindSize;
+    ImVec2 TypeSize;
     {
         const SUIFontScope Font(EUIFont::Text);
-        KindSize = ImGui::CalcTextSize(FUIImGui::Begin(Widget.Kind), FUIImGui::End(Widget.Kind));
+        TypeSize = ImGui::CalcTextSize(FUIImGui::Begin(Widget.Type), FUIImGui::End(Widget.Type));
     }
     ImVec2 IdSize;
     {
         const SUIFontScope Font(EUIFont::MonoSmall);
         IdSize = ImGui::CalcTextSize(FUIImGui::Begin(Widget.Id), FUIImGui::End(Widget.Id));
     }
-    const float LabelWidth = Gap * 2.0f + KindSize.x + (Widget.Id.IsEmpty() ? 0.0f : Gap + IdSize.x);
+    const float LabelWidth = Gap * 2.0f + TypeSize.x + (Widget.Id.IsEmpty() ? 0.0f : Gap + IdSize.x);
     const ImVec2 Screen = ImGui::GetMainViewport()->Size;
     const float LabelX = FMath::Max(SUI::Scaled(2.0f), FMath::Min(Min.x, Screen.x - LabelWidth - SUI::Scaled(2.0f)));
     const float LabelY = Min.y >= LabelHeight + SUI::Scaled(3.0f) ? Min.y - LabelHeight - SUI::Scaled(2.0f) : Max.y + SUI::Scaled(3.0f);
@@ -234,16 +234,16 @@ void SUIInspectorPanel::DrawHighlight(const FUIWidgetRecord& Widget)
     const ImVec2 LabelMax(LabelX + LabelWidth, LabelY + LabelHeight);
     const float Rounding = SUI::Scaled(3.0f);
     DrawList->AddRectFilled(LabelMin, LabelMax, FUIImGui::ToU32(Colors.OnAccent), Rounding);
-    DrawList->AddRect(LabelMin, LabelMax, FUIImGui::ToU32(Colors.KindWidget), Rounding);
+    DrawList->AddRect(LabelMin, LabelMax, FUIImGui::ToU32(Colors.TypeWidget), Rounding);
     {
         const SUIFontScope Font(EUIFont::Text);
-        DrawList->AddText(ImVec2(LabelX + Gap, LabelY + (LabelHeight - KindSize.y) * 0.5f), FUIImGui::ToU32(Colors.TextMuted),
-            FUIImGui::Begin(Widget.Kind), FUIImGui::End(Widget.Kind));
+        DrawList->AddText(ImVec2(LabelX + Gap, LabelY + (LabelHeight - TypeSize.y) * 0.5f), FUIImGui::ToU32(Colors.TextMuted),
+            FUIImGui::Begin(Widget.Type), FUIImGui::End(Widget.Type));
     }
     if (!Widget.Id.IsEmpty())
     {
         const SUIFontScope Font(EUIFont::MonoSmall);
-        DrawList->AddText(ImVec2(LabelX + Gap * 2.0f + KindSize.x, LabelY + (LabelHeight - IdSize.y) * 0.5f), FUIImGui::ToU32(Colors.Text),
+        DrawList->AddText(ImVec2(LabelX + Gap * 2.0f + TypeSize.x, LabelY + (LabelHeight - IdSize.y) * 0.5f), FUIImGui::ToU32(Colors.Text),
             FUIImGui::Begin(Widget.Id), FUIImGui::End(Widget.Id));
     }
 }
@@ -263,7 +263,7 @@ void SUIInspectorPanel::DrawFacts(const FUIWidgetRecord& Widget) const
     const FUIColors& Colors = SUI::GetStyle().Colors;
     SUI::TableRow();
     SUI::TableColumn();
-    SUI::Swatch(Colors.KindWidget);
+    SUI::Swatch(Colors.TypeWidget);
     SUI::SameLine(6.0f);
     SUI::Text("Box", EUITone::Muted);
     SUI::TableColumn();
@@ -277,7 +277,7 @@ void SUIInspectorPanel::DrawFacts(const FUIWidgetRecord& Widget) const
         const FVector2 Padding = FUIInspector::GetPadding(PaddingToken, SUI::GetStyle().Metrics);
         SUI::TableRow();
         SUI::TableColumn();
-        SUI::Swatch(Colors.KindWidget.WithAlpha(92));
+        SUI::Swatch(Colors.TypeWidget.WithAlpha(92));
         SUI::SameLine(6.0f);
         SUI::Text("Padding", EUITone::Muted);
         SUI::TableColumn();

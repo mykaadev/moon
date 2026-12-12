@@ -26,7 +26,7 @@ int32 FProperties::CountChanged(const FStructInfo& Struct, const void* Object, c
         {
             continue;
         }
-        if (Property.Kind == EPropertyKind::Struct)
+        if (Property.Type == EPropertyType::Struct)
         {
             Count += CountChanged(*Property.Struct, Property.GetAddress(const_cast<void*>(Object)),
                 Base != nullptr ? Property.GetAddress(const_cast<void*>(Base)) : nullptr);
@@ -55,19 +55,19 @@ FPropertyPickerView FProperties::DescribePicker(const FPropertyRowView& Row, con
 {
     FPropertyPickerView View;
     const FPropertyInfo& Property = *Row.Property;
-    if (Property.Kind == EPropertyKind::Enum)
+    if (Property.Type == EPropertyType::Enum)
     {
         FPropertiesSteps::DescribeEnumPicker(View, Row);
     }
-    else if (Property.Kind == EPropertyKind::AssetId)
+    else if (Property.Type == EPropertyType::AssetId)
     {
         FPropertiesSteps::DescribeAssetPicker(View, Row, Context);
     }
-    else if (Property.Kind == EPropertyKind::String && !Property.MeshPartOf.IsEmpty())
+    else if (Property.Type == EPropertyType::String && !Property.MeshPartOf.IsEmpty())
     {
         FPropertiesSteps::DescribePartPicker(View, Row, Context);
     }
-    else if (Property.Kind == EPropertyKind::EntityRef)
+    else if (Property.Type == EPropertyType::EntityRef)
     {
         FPropertiesSteps::DescribeEntityPicker(View, Row, Context);
     }
@@ -76,15 +76,15 @@ FPropertyPickerView FProperties::DescribePicker(const FPropertyRowView& Row, con
 
 bool FProperties::CanDrop(const FPropertyRowView& Row, const FPropertyGridContext& Context, FStringView Payload)
 {
-    // An asset of the field's kind, or of any kind when it names none
-    if (Row.Property->Kind != EPropertyKind::AssetId || Context.Assets == nullptr)
+    // An asset of the field's type, or of any type when it names none
+    if (Row.Property->Type != EPropertyType::AssetId || Context.Assets == nullptr)
     {
         return false;
     }
     const TOptional<FAssetId> Id = FAssetId::Parse(Payload);
     const FAssetEntry* const Entry = Id.IsSet() ? Context.Assets->Find(Id.GetValue()) : nullptr;
-    const FName Kind = FPropertiesSteps::GetAssetKind(*Row.Property);
-    return Entry != nullptr && (Kind.IsEmpty() || Entry->Kind == Kind);
+    const FName Type = FPropertiesSteps::GetAssetType(*Row.Property);
+    return Entry != nullptr && (Type.IsEmpty() || Entry->Type == Type);
 }
 
 bool FProperties::Drop(const FPropertyRowView& Row, const FPropertyGridContext& Context, FStringView Payload,
@@ -102,7 +102,7 @@ bool FProperties::Pick(const FPropertyRowView& Row, const FPropertyGridContext& 
     const FPropertyEditFunction& OnBeforeEdit)
 {
     const FPropertyInfo& Property = *Row.Property;
-    if (Property.Kind == EPropertyKind::Enum)
+    if (Property.Type == EPropertyType::Enum)
     {
         const FEnumInfo& Enum = *Property.Enum;
         if (Index < 0 || Index >= Enum.Values.Num() || Enum.Find(Enum.GetValue(Row.Value)) == Index)
@@ -113,7 +113,7 @@ bool FProperties::Pick(const FPropertyRowView& Row, const FPropertyGridContext& 
         Enum.SetValue(Row.Value, Enum.Values[Index]);
         return true;
     }
-    if (Property.Kind == EPropertyKind::AssetId)
+    if (Property.Type == EPropertyType::AssetId)
     {
         FAssetId Picked;
         const TArray<FAssetEntry> Choices = FPropertiesSteps::GetAssetChoices(Property, Context);
@@ -124,7 +124,7 @@ bool FProperties::Pick(const FPropertyRowView& Row, const FPropertyGridContext& 
         Write(Row, Picked, OnBeforeEdit);
         return true;
     }
-    if (Property.Kind == EPropertyKind::String && !Property.MeshPartOf.IsEmpty())
+    if (Property.Type == EPropertyType::String && !Property.MeshPartOf.IsEmpty())
     {
         const TArray<FString> Parts = FPropertiesSteps::GetPartChoices(Row, Context).Get(TArray<FString>());
         if (Index < 0 || Index > Parts.Num())
@@ -134,7 +134,7 @@ bool FProperties::Pick(const FPropertyRowView& Row, const FPropertyGridContext& 
         Write(Row, Index == 0 ? FString() : Parts[Index - 1], OnBeforeEdit);
         return true;
     }
-    if (Property.Kind == EPropertyKind::EntityRef)
+    if (Property.Type == EPropertyType::EntityRef)
     {
         FEntityRef Picked;
         if (Index > 0)

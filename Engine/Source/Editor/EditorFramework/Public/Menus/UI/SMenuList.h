@@ -19,7 +19,7 @@ public: // Functions
     /** Draws the items that modules add to the menu with the extension point Menu, given its Subject, and runs the one chosen */
     static void DrawExtensions(class MEditorContext& Editor, FStringView Menu, const MCommandArguments& Subject);
 
-    /** Shows Result as a notice of its kind; nothing when its message is empty */
+    /** Shows Result as a notice of its type; nothing when its message is empty */
     static void Notify(const FRunResult& Result);
 
 private:

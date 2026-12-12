@@ -3,7 +3,7 @@
 #include "CoreMinimal.h"
 #include "Modules/MRegistry.h"
 
-// The registries of a program, one of each kind, found by type. The module that owns a kind
+// The registries of a program, one of each type, found by type. The module that owns a type
 // of registry makes it with Add at the start of its Register; every module after it adds descs
 // through Get. Once every module registered, the registries are checked and frozen, so a desc
 // never moves and any thread may read them. A registry that still takes descs after the freeze,

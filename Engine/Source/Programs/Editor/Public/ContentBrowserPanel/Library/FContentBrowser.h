@@ -6,7 +6,7 @@
 #include "Menus/Library/FMenus.h"
 #include "World/MEntity.h"
 
-// The Content Browser's library: the project's Content folder as a breadcrumb, kind chips,
+// The Content Browser's library: the project's Content folder as a breadcrumb, type chips,
 // folders and tiles; the selected asset's identity and references; and everything done to
 // assets, each through an asset command. Also the browser's columns and view options
 class FContentBrowser final
@@ -49,7 +49,7 @@ public: // Functions
     /** Returns to the place Back left */
     static void GoForward(FContentBrowserData& Data);
 
-    /** The filter menu: a check for each kind the project has, with its count, then Clear Filters while one is on */
+    /** The filter menu: a check for each type the project has, with its count, then Clear Filters while one is on */
     [[nodiscard]] static TArray<FMenuItem> BuildFilterMenu(const FContentBrowserData& Data, class MEditor& Editor);
 
     /** Turns every filter off */
@@ -124,7 +124,7 @@ public: // Functions
 
     // The selected asset
 
-    /** Its kind, name and path, what was said about the last change, its rename and delete, and what points at it and what it points at */
+    /** Its type, name and path, what was said about the last change, its rename and delete, and what points at it and what it points at */
     [[nodiscard]] static FContentDetailsView GetDetails(FContentBrowserData& Data, class MEditor& Editor);
 
     /** Starts typing a new name for the asset */

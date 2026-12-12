@@ -83,9 +83,9 @@ public: // Variables
 };
 
 template <>
-struct TPropertyKind<FCurve>
+struct TPropertyType<FCurve>
 {
-    static constexpr EPropertyKind Kind = EPropertyKind::Curve;
+    static constexpr EPropertyType Type = EPropertyType::Curve;
 
     /** The curve's text */
     [[nodiscard]] static FString ToText(const FCurve& Value) { return Value.ToText(); }

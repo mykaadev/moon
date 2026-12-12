@@ -20,6 +20,6 @@ public: // Functions
     static void Apply(TArrayView<const FScriptedClick> Clicks, uint64 FrameCount, class MUIContext& UI);
 
 private:
-    /** The kind a click's last word names: nothing for a left click, right, move, down or up; unset for any other word */
-    [[nodiscard]] static TOptional<EScriptedClickKind> ParseKind(FStringView Text);
+    /** The type a click's last word names: nothing for a left click, right, move, down or up; unset for any other word */
+    [[nodiscard]] static TOptional<EScriptedClickType> ParseType(FStringView Text);
 };

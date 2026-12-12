@@ -5,7 +5,7 @@
 #include "FileSystem/Library/FPath.h"
 #include "SceneEditing/MSceneDocument.h"
 #include "Scenes/Library/FScene.h"
-#include "World/FWorldAssetKinds.h"
+#include "World/FWorldAssetTypes.h"
 #include "World/MWorld.h"
 
 /** The mark between a scene and one of its objects in a reference's place */
@@ -102,7 +102,7 @@ TArray<FAssetReference> FAssetCommands::FindReferences(FAssetId Id, const FAsset
             continue;
         }
         const FString Path = Context.Assets->GetDisplayPath(Entry);
-        const bool bFolderAsset = Context.Assets->IsFolderAsset(Entry.Kind);
+        const bool bFolderAsset = Context.Assets->IsFolderAsset(Entry.Type);
         for (const FString& Text : FAssetFiles::ReadTexts(Entry, Context))
         {
             for (const FAssetFiles::FTextReference& Found : FAssetFiles::FindInText(Text, IdText))

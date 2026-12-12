@@ -26,7 +26,7 @@ public: // Functions
     /** What a picker row shows: an enum's value, an asset's file or an entity's name, and the menu of choices */
     [[nodiscard]] static FPropertyPickerView DescribePicker(const FPropertyRowView& Row, const FPropertyGridContext& Context);
 
-    /** True when the row is an asset field that takes the asset whose id is Payload: one of its kind */
+    /** True when the row is an asset field that takes the asset whose id is Payload: one of its type */
     [[nodiscard]] static bool CanDrop(const FPropertyRowView& Row, const FPropertyGridContext& Context, FStringView Payload);
 
     /** Sets an asset field to the asset whose id is Payload, after OnBeforeEdit hears of it; false when it does not take it */

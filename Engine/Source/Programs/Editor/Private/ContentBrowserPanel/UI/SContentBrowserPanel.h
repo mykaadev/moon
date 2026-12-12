@@ -56,7 +56,7 @@ private:
     /** Draws the details of the selected asset, Width pixels wide */
     void DrawDetails(float Width, float Height);
 
-    /** Draws the selected asset's kind, its name or the field that renames it, and the lines about it */
+    /** Draws the selected asset's type, its name or the field that renames it, and the lines about it */
     void DrawDetailsHeader(const FContentDetailsView& Details);
 
     /** Draws where the asset is and the last command's note */

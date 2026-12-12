@@ -6,7 +6,7 @@ Styles = "25fe8963-0c6d-4379-9439-cd1d1de73cfb"
 
 [[Node]]
 Name = "HitFlash"
-Kind = "Bar"
+Type = "Bar"
 Anchor = "Fill"
 Style = "Flash"
 Value = "Full"
@@ -15,7 +15,7 @@ Visible = "Hit"
 
 [[Node]]
 Name = "OxygenLabel"
-Kind = "Text"
+Type = "Text"
 Anchor = "TopLeft"
 Offset = [20, 20]
 Style = "Small"
@@ -31,7 +31,7 @@ Style = "BarBack"
 
 [[Node]]
 Name = "OxygenFill"
-Kind = "Bar"
+Type = "Bar"
 Parent = "OxygenBack"
 Anchor = "TopLeft"
 Offset = [2, 2]
@@ -41,7 +41,7 @@ Color = "OxygenFill"
 
 [[Node]]
 Name = "Ore"
-Kind = "Text"
+Type = "Text"
 Anchor = "TopLeft"
 Offset = [20, 70]
 Style = "Hud"
@@ -50,7 +50,7 @@ Color = "OreColor"
 
 [[Node]]
 Name = "Score"
-Kind = "Text"
+Type = "Text"
 Anchor = "TopRight"
 Offset = [20, 20]
 Style = "Hud"
@@ -58,7 +58,7 @@ Text = "SCORE {Score}"
 
 [[Node]]
 Name = "Time"
-Kind = "Text"
+Type = "Text"
 Anchor = "TopRight"
 Offset = [20, 50]
 Style = "HudMuted"
@@ -67,7 +67,7 @@ Color = "TimeColor"
 
 [[Node]]
 Name = "Message"
-Kind = "Text"
+Type = "Text"
 Anchor = "Bottom"
 Offset = [0, 38]
 Style = "Hud"

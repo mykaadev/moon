@@ -6,7 +6,7 @@
 // A registry of descs found by one FName member, Key. A lookup is one hash; a second desc with
 // the same key stops registration and names both modules
 //
-//     class MAssetEditors final : public TKeyedRegistry<FAssetEditorDesc, &FAssetEditorDesc::Kind> {};
+//     class MAssetEditors final : public TKeyedRegistry<FAssetEditorDesc, &FAssetEditorDesc::Type> {};
 template <typename DescType, FName DescType::* Key>
 class TKeyedRegistry : public MRegistry
 {

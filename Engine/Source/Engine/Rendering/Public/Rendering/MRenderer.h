@@ -302,10 +302,10 @@ private:
         FColor Color, uint32 Texture);
 
     /**
-     * Adds a shape of Kind to the scene started last, placed at From and To, with Texture, Color, Size and DepthTest;
+     * Adds a shape of Type to the scene started last, placed at From and To, with Texture, Color, Size and DepthTest;
      * nothing without a scene
      */
-    void AddShape(EShapeKind Kind, uint32 Texture, const FVector& From, const FVector& To, FColor Color, float Size,
+    void AddShape(EShapeType Type, uint32 Texture, const FVector& From, const FVector& To, FColor Color, float Size,
         EDepthTest DepthTest);
 
     /** The batch that the next indices join */

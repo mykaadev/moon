@@ -75,10 +75,10 @@ Pixels are what you see. The same distance can be fine for a small stone and too
 
 ## 3. Freeze the culling
 
-To **cull** is to skip what the camera cannot see. The first kind is simple: skip what is outside the picture.
+To **cull** is to skip what the camera cannot see. The first type is simple: skip what is outside the picture.
 
 1. Press `Tab` and select *CrateField*. It has 11,000 objects.
-2. Type `r.OcclusionCulling false`, so that you see only one kind of culling.
+2. Type `r.OcclusionCulling false`, so that you see only one type of culling.
 3. Type `show culling.freeze`. moon now remembers this view, and it still culls for it when you move.
 4. Close the console.
 5. Fly up and back, then turn around.

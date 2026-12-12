@@ -1,7 +1,7 @@
 #pragma once
 
 #include "Assets/FAssetId.h"
-#include "Assets/FAssetsAssetKinds.h"
+#include "Assets/FAssetsAssetTypes.h"
 #include "CoreMinimal.h"
 #include "Math/FLinearColor.h"
 #include "Reflection/PropertyMarkers.h"
@@ -54,16 +54,16 @@ struct FMeshImage final
 struct MSTRUCT(DisplayName("Material Layer")) FMaterialLayer final
 {
     /** The color image, display-encoded; empty for white */
-    MPROPERTY(EditAnywhere, AssetType(FAssetsAssetKinds::Texture))
+    MPROPERTY(EditAnywhere, AssetType(FAssetsAssetTypes::Texture))
     FAssetId BaseColor{};
 
     /** The normal map, its tilt in red and green; empty for a flat surface */
-    MPROPERTY(EditAnywhere, AssetType(FAssetsAssetKinds::Texture))
+    MPROPERTY(EditAnywhere, AssetType(FAssetsAssetTypes::Texture))
     FAssetId Normal{};
 
     /** The image with ambient occlusion in red, roughness in green and metalness in blue; empty for a fully rough,
      *  unoccluded non-metal */
-    MPROPERTY(EditAnywhere, AssetType(FAssetsAssetKinds::Texture), DisplayName("ORM"),
+    MPROPERTY(EditAnywhere, AssetType(FAssetsAssetTypes::Texture), DisplayName("ORM"),
         Tooltip("Ambient occlusion in red, roughness in green, metalness in blue. Empty: fully rough, not metal"))
     FAssetId Orm{};
 
@@ -214,7 +214,7 @@ struct FMeshLight final
     float OuterConeAngle = 180.0f;
 };
 
-// The kind of shape a collision node of a mesh stands for
+// The type of shape a collision node of a mesh stands for
 enum class EMeshCollisionShape : uint8
 {
     Box,     // The box around the points

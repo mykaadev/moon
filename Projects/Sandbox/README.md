@@ -61,7 +61,7 @@ The reports go into a new folder in `Saved/Benchmarks`.
 | `Lights/SkyLight` | The sky light |
 | `Materials/Fence` | A material with holes |
 | `Materials/MaterialProbes` | Shapes and cards with different materials |
-| `Materials/MaterialSample` | A material with each kind of image |
+| `Materials/MaterialSample` | A material with each type of image |
 | `Materials/NormalMap` | A normal image |
 | `Physics2D/BouncingCrates` | 3,000 bodies between four walls |
 | `Physics3D/CrateStacks` | 200 stacks of 10 crates that fall |

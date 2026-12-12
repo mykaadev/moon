@@ -1,4 +1,4 @@
-# Every kind opens the same way, and opening never places anything: a texture shows its picture in the Asset
+# Every type opens the same way, and opening never places anything: a texture shows its picture in the Asset
 # Viewer, a sound and an input map open there too, and a mesh gets its preview. The scene keeps its entities
 scene.open --scene=Scenes/Rendering/LightReference
 asset.open Terrain/Tint

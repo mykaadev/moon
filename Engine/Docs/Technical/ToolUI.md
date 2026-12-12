@@ -153,7 +153,7 @@ Positions start at the top left of the area. `SUI::Scaled` makes a size follow t
 
 ### Find the code that drew a widget
 
-The UI inspector records each widget that is drawn: its kind, its box, its state, the style tokens that it reads, and the file and line that drew it. It records only while its panel is open.
+The UI inspector records each widget that is drawn: its type, its box, its state, the style tokens that it reads, and the file and line that drew it. It records only while its panel is open.
 
 1. In the console, type `ui.inspect` to open the **UI Inspector** panel.
 2. Type `ui.inspect --at=120,48` to pick the widget at that point. The command names it and the windows and containers that hold it.
@@ -162,7 +162,7 @@ The UI inspector records each widget that is drawn: its kind, its box, its state
 
 The panel shows a tree of the windows, opened down to the picked widget. Click a row to pick its widget. Below the tree are the box, the padding, the state and the line of code of the pick.
 
-To pick with the mouse, click **Pick** or press Ctrl Shift C (the `ui.pick` command). The widget under the mouse shows in the tree and is marked on the screen: its box, its padding as a band, and a label with its kind and id. A click picks it, and Esc ends the pick and does nothing else. While the pick lasts, a game gets no keys. Only the window in front counts. Hold the mouse over a tree row to mark its widget. A widget without a label, such as an icon button, takes its tooltip as its id. Ids leave out their `##` part. The main menu bar holds its menus, and an open menu or popup is a window of its own.
+To pick with the mouse, click **Pick** or press Ctrl Shift C (the `ui.pick` command). The widget under the mouse shows in the tree and is marked on the screen: its box, its padding as a band, and a label with its type and id. A click picks it, and Esc ends the pick and does nothing else. While the pick lasts, a game gets no keys. Only the window in front counts. Hold the mouse over a tree row to mark its widget. A widget without a label, such as an icon button, takes its tooltip as its id. Ids leave out their `##` part. The main menu bar holds its menus, and an open menu or popup is a window of its own.
 
 A game screen records too: the screen, then each widget by its name, with its anchor, style, text, value and flags as the file writes them. Its **Asset** line is its table in the `.widget` file, and **Drawn by** is the line of code that drew it. A screen drawn behind the panels is behind every window. UI that draws without widgets records itself with `MUIWidgetRecorder::AddWidget`, through `SUI::FindRecording`.
 

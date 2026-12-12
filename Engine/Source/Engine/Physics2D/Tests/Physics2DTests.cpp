@@ -38,7 +38,7 @@ public: // Functions
         {
             Session.Seed(*Jobs);
         }
-        return MWorld::Create(nullptr, EWorldKind::Game, &Session);
+        return MWorld::Create(nullptr, EWorldType::Game, &Session);
     }
 
     /** Takes Steps fixed steps */
@@ -415,7 +415,7 @@ TEST_CASE("The physics' debug categories draw colliders from their components: a
     Debug.SetShown(MDebugCategories::Triggers, true);
     FPhysics2DDebug::AddColliderShapes(Debug, *World, 1.0f, Shapes);
     REQUIRE(Shapes.Num() == 1);
-    CHECK(Shapes[0].Kind == EDebugShape::Circle);
+    CHECK(Shapes[0].Type == EDebugShape::Circle);
 }
 
 TEST_CASE("The physics gives the same result, to the bit, with workers and without")

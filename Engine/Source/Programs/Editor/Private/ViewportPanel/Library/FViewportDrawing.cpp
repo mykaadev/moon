@@ -207,7 +207,7 @@ void FViewportDrawing::AddGridLevel(TArray<FDebugShape>& Lines, const FVector& O
             }
             const FVector Base = Origin + Across * (static_cast<float>(Step) * Spacing);
             const FColor LineColor = Step == 0 ? GetAxisLineColor(Along) : Color;
-            Lines.Add({.Kind = EDebugShape::Line3D,
+            Lines.Add({.Type = EDebugShape::Line3D,
                 .From = Base + Along * (OtherMiddle - OtherWidth),
                 .To = Base + Along * (OtherMiddle + OtherWidth),
                 .Thickness = Thickness,
@@ -292,7 +292,7 @@ FViewportOverlayView FViewportDrawing::GetMarks(const FViewportData& Data, MEdit
         for (int32 Index = 0; Index < 4; ++Index)
         {
             Marks.Lines.Add({
-                .Kind = EDebugShape::Line3D,
+                .Type = EDebugShape::Line3D,
                 .From = Plane.FromPlane(Corners[Index], SpriteDepth),
                 .To = Plane.FromPlane(Corners[(Index + 1) % 4], SpriteDepth),
                 .Thickness = 1.5f * Data.Density,
@@ -320,7 +320,7 @@ FViewportOverlayView FViewportDrawing::GetOverlay(
     {
         for (const FDebugShape& Shape : Debug->GetShapes())
         {
-            if (Shape.Kind != EDebugShape::Text)
+            if (Shape.Type != EDebugShape::Text)
             {
                 continue;
             }
@@ -427,7 +427,7 @@ void FViewportDrawing::AddCameraFrames(
         for (int32 Index = 0; Index < 4; ++Index)
         {
             Overlay.Lines.Add({
-                .Kind = EDebugShape::Line3D,
+                .Type = EDebugShape::Line3D,
                 .From = Plane.FromPlane(Center + Offsets[Index], CameraDepth),
                 .To = Plane.FromPlane(Center + Offsets[(Index + 1) % 4], CameraDepth),
                 .Thickness = Data.Density,

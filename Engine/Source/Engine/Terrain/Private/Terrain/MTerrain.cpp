@@ -117,7 +117,7 @@ void MTerrain::AddDebugShapes(MWorld&, const MDebugDraw& Debug, float, TArray<FD
                 const float ToHeight =
                     FTerrainChunks::SampleHeight(*Made.Heights, Terrain.Size, Terrain.HeightRange, To) + AreaLineLift;
                 Out.Add({
-                    .Kind = EDebugShape::Line3D,
+                    .Type = EDebugShape::Line3D,
                     .From = Space.TransformPosition({From.X, From.Y, FromHeight}),
                     .To = Space.TransformPosition({To.X, To.Y, ToHeight}),
                     .Thickness = Thickness,

@@ -74,11 +74,11 @@ bool SUI::Card(FStringView Id, FStringView Title, FStringView Description, bool 
     return bClicked;
 }
 
-bool SUI::Button(FStringView Label, EUIButton Kind, EUIIcon Icon, FUISite Site)
+bool SUI::Button(FStringView Label, EUIButton Type, EUIIcon Icon, FUISite Site)
 {
     const FUIRecordScope Record("Button", Label, "Control, ControlLine, Text, FramePadding, Rounding", Site);
     const FString Text = IconLabel(Icon, Label);
-    return SUIDraw::StyledButton(Text, Kind, FVector2::Zero());
+    return SUIDraw::StyledButton(Text, Type, FVector2::Zero());
 }
 
 bool SUI::ToolButton(FStringView Label, EUIIcon Icon, EUITone Tone, float MinWidth, FUISite Site)
@@ -99,17 +99,17 @@ bool SUI::ToolButton(FStringView Label, EUIIcon Icon, EUITone Tone, float MinWid
     return bPressed;
 }
 
-bool SUI::WideButton(FStringView Label, EUIButton Kind, EUIIcon Icon, float Reserve, FUISite Site)
+bool SUI::WideButton(FStringView Label, EUIButton Type, EUIIcon Icon, float Reserve, FUISite Site)
 {
     const FUIRecordScope Record("Button", Label, "Control, ControlLine, Text, FramePadding, Rounding", Site);
     const FString Text = IconLabel(Icon, Label);
-    return SUIDraw::StyledButton(Text, Kind, FVector2{Reserve > 0.0f ? ImGui::GetContentRegionAvail().x - Reserve : FUIImGui::FillWidth, 0.0f});
+    return SUIDraw::StyledButton(Text, Type, FVector2{Reserve > 0.0f ? ImGui::GetContentRegionAvail().x - Reserve : FUIImGui::FillWidth, 0.0f});
 }
 
-bool SUI::IconButton(EUIIcon Icon, FStringView Tooltip, EUIButton Kind, FUISite Site)
+bool SUI::IconButton(EUIIcon Icon, FStringView Tooltip, EUIButton Type, FUISite Site)
 {
     const FUIRecordScope Record("IconButton", Tooltip, "TextMuted, Hover, FramePadding, Rounding", Site);
-    return DrawIconButton(Icon, Tooltip, Kind, FUIStyles::GetButtonColors(GetStyle(), Kind).Text);
+    return DrawIconButton(Icon, Tooltip, Type, FUIStyles::GetButtonColors(GetStyle(), Type).Text);
 }
 
 bool SUI::IconButton(EUIIcon Icon, FStringView Tooltip, FColor IconColor, FUISite Site)
@@ -118,11 +118,11 @@ bool SUI::IconButton(EUIIcon Icon, FStringView Tooltip, FColor IconColor, FUISit
     return DrawIconButton(Icon, Tooltip, EUIButton::Ghost, IconColor);
 }
 
-bool SUI::DrawIconButton(EUIIcon Icon, FStringView Tooltip, EUIButton Kind, FColor IconColor)
+bool SUI::DrawIconButton(EUIIcon Icon, FStringView Tooltip, EUIButton Type, FColor IconColor)
 {
     // The icon's own shape sits in the middle of the square, whatever room the font leaves around it
     const float Size = ImGui::GetFrameHeight();
-    const bool bPressed = SUIDraw::StyledButton(FString::Format("##{}", Tooltip), Kind, FVector2{Size, Size});
+    const bool bPressed = SUIDraw::StyledButton(FString::Format("##{}", Tooltip), Type, FVector2{Size, Size});
     const ImVec2 Min = ImGui::GetItemRectMin();
     const ImVec2 Max = ImGui::GetItemRectMax();
     SUIGlyphs::DrawCentered(*ImGui::GetWindowDrawList(), ImVec2((Min.x + Max.x) * 0.5f, (Min.y + Max.y) * 0.5f), IconText(Icon), ImGui::GetColorU32(FUIImGui::ToVec4(IconColor)));

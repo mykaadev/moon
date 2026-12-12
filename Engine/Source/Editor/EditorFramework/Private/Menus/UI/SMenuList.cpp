@@ -14,43 +14,43 @@ FMenuChoice SMenuList::Draw(TArrayView<const FMenuItem> Items)
         // Inside a submenu that is not open, only the nesting counts
         if (Closed > 0)
         {
-            Closed += Item.Kind == EMenuItemKind::SubmenuBegin ? 1 : (Item.Kind == EMenuItemKind::SubmenuEnd ? -1 : 0);
+            Closed += Item.Type == EMenuItemType::SubmenuBegin ? 1 : (Item.Type == EMenuItemType::SubmenuEnd ? -1 : 0);
             continue;
         }
-        switch (Item.Kind)
+        switch (Item.Type)
         {
-        case EMenuItemKind::Command:
-        case EMenuItemKind::Lines:
-        case EMenuItemKind::Action:
+        case EMenuItemType::Command:
+        case EMenuItemType::Lines:
+        case EMenuItemType::Action:
             if (DrawChoosable(Item))
             {
                 Choice.Index = Index;
             }
             break;
-        case EMenuItemKind::Unavailable:
+        case EMenuItemType::Unavailable:
             (void)SUI::MenuItem(Item.Label, Item.Shortcut, false, false);
             SUI::Tooltip(Item.Tooltip);
             break;
-        case EMenuItemKind::Header:
+        case EMenuItemType::Header:
             SUI::TextInFont(Item.Label, EUIFont::Small, EUITone::Faint);
             SUI::Separator();
             break;
-        case EMenuItemKind::Section:
+        case EMenuItemType::Section:
             SUI::SectionLabel(Item.Label);
             break;
-        case EMenuItemKind::Separator:
+        case EMenuItemType::Separator:
             SUI::Separator();
             break;
-        case EMenuItemKind::Note:
+        case EMenuItemType::Note:
             SUI::TextInFont(Item.Label, EUIFont::Small, EUITone::Faint);
             break;
-        case EMenuItemKind::SubmenuBegin:
+        case EMenuItemType::SubmenuBegin:
             Closed = SUI::BeginMenu(Item.Label, Item.bEnabled) ? 0 : 1;
             break;
-        case EMenuItemKind::SubmenuEnd:
+        case EMenuItemType::SubmenuEnd:
             SUI::EndMenu();
             break;
-        case EMenuItemKind::Field:
+        case EMenuItemType::Field:
             if (TOptional<FString> Text = DrawField(Item, Index); Text.IsSet())
             {
                 Choice = {.Index = Index, .Value = MoveTemp(Text.GetValue())};
@@ -85,7 +85,7 @@ void SMenuList::Notify(const FRunResult& Result)
 {
     if (!Result.Message.IsEmpty())
     {
-        SUI::Notify(Result.Kind, Result.Message);
+        SUI::Notify(Result.Type, Result.Message);
     }
 }
 

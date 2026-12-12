@@ -102,9 +102,9 @@ void SUIDraw::ColoredText(FStringView Text, FColor Color)
     ImGui::PopStyleColor();
 }
 
-bool SUIDraw::StyledButton(FStringView Label, EUIButton Kind, FVector2 Size)
+bool SUIDraw::StyledButton(FStringView Label, EUIButton Type, FVector2 Size)
 {
-    const FUIButtonColors Colors = FUIStyles::GetButtonColors(SUI::GetStyle(), Kind);
+    const FUIButtonColors Colors = FUIStyles::GetButtonColors(SUI::GetStyle(), Type);
     ImGui::PushStyleColor(ImGuiCol_Button, FUIImGui::ToVec4(Colors.Fill));
     ImGui::PushStyleColor(ImGuiCol_ButtonHovered, FUIImGui::ToVec4(Colors.Hovered));
     ImGui::PushStyleColor(ImGuiCol_ButtonActive, FUIImGui::ToVec4(Colors.Pressed));

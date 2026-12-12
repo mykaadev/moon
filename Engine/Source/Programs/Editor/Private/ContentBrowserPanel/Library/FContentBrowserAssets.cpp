@@ -1,7 +1,7 @@
 #include "ContentBrowserPanel/Library/FContentBrowser.h"
 
 #include "Application/MApplication.h"
-#include "Assets/FAssetsAssetKinds.h"
+#include "Assets/FAssetsAssetTypes.h"
 #include "Assets/MAssetRegistry.h"
 #include "Commands/MCommands.h"
 #include "ContentBrowserPanel/Library/FContentBrowserSteps.h"
@@ -9,11 +9,11 @@
 #include "MEditor.h"
 #include "Menus/FEditorMenus.h"
 #include "SceneEditing/MSceneDocument.h"
-#include "World/FWorldAssetKinds.h"
+#include "World/FWorldAssetTypes.h"
 
 FRunResult FContentBrowser::Open(MEditor& Editor, FAssetId Id)
 {
-    // Every kind opens the same way; placing is a drag or Place in Scene
+    // Every type opens the same way; placing is a drag or Place in Scene
     const FAssetEntry* const Found = Editor.GetApplication().Get<MAssetRegistry>().Find(Id);
     return Found != nullptr ? FContentBrowserSteps::OpenAsset(Editor, *Found) : FRunResult{};
 }
@@ -29,12 +29,12 @@ TArray<FMenuItem> FContentBrowser::BuildAssetMenu(const FContentBrowserData& Dat
 
     // Opening, editing, finding, and the delete last
     const bool bCanEdit = !Editor.IsPlaying();
-    const bool bEditedElsewhere = Entry->Kind == FWorldAssetKinds::Scene || Entry->Kind == FWorldAssetKinds::Prefab;
+    const bool bEditedElsewhere = Entry->Type == FWorldAssetTypes::Scene || Entry->Type == FWorldAssetTypes::Prefab;
     FMenuItem Open = FMenus::Action("Open", EContentAction::Open, false, bCanEdit || !bEditedElsewhere, {},
         bCanEdit || !bEditedElsewhere ? FStringView("command: asset.open") : FStringView("Stop playing to open it."));
     Open.Shortcut = "Enter";
     Items.Add(MoveTemp(Open));
-    if (Entry->Kind == FWorldAssetKinds::Scene)
+    if (Entry->Type == FWorldAssetTypes::Scene)
     {
         // A scene goes into another as an instance; not into itself
         const bool bOpen = FPath::Normalize(Entry->SourcePath) == FPath::Normalize(Editor.GetActiveFile().GetSceneFile());
@@ -43,11 +43,11 @@ TArray<FMenuItem> FContentBrowser::BuildAssetMenu(const FContentBrowserData& Dat
                   : "Places this scene as an instance: its entities under a new root, without its World Settings. "
                     "command: prefab.place"));
     }
-    else if (Entry->Kind == FWorldAssetKinds::Prefab)
+    else if (Entry->Type == FWorldAssetTypes::Prefab)
     {
         Items.Add(FMenus::Action("Place in Scene", EContentAction::PlaceInScene, false, bCanEdit, {}, "command: prefab.place"));
     }
-    else if (Entry->Kind == FAssetsAssetKinds::Mesh || Entry->Kind == FAssetsAssetKinds::Texture || Entry->Kind == FWorldAssetKinds::Flipbook)
+    else if (Entry->Type == FAssetsAssetTypes::Mesh || Entry->Type == FAssetsAssetTypes::Texture || Entry->Type == FWorldAssetTypes::Flipbook)
     {
         Items.Add(FMenus::Action("Place in Scene", EContentAction::PlaceInScene, false, bCanEdit, {},
             "Places it in the middle of the view"));
@@ -73,7 +73,7 @@ TArray<FMenuItem> FContentBrowser::BuildAssetMenu(const FContentBrowserData& Dat
 
 FRunResult FContentBrowser::RunMenuItem(FContentBrowserData& Data, MEditor& Editor, const FMenuItem& Item)
 {
-    if (Item.Kind != EMenuItemKind::Action)
+    if (Item.Type != EMenuItemType::Action)
     {
         return FMenus::Run(Editor, Item);
     }
@@ -111,12 +111,12 @@ FContentDetailsView FContentBrowser::GetDetails(FContentBrowserData& Data, MEdit
     const FAssetEntry Entry = *Found;
     FContentBrowserSteps::RefreshReferences(Data, Editor);
 
-    // The kind, the name, a line about it and where it is
-    const FAssetKindDesc* const Kind = Registry.GetKinds().Find(Entry.Kind);
-    const FString TypeName = Registry.GetLabel(Entry.Kind);
+    // The type, the name, a line about it and where it is
+    const FAssetTypeDesc* const Type = Registry.GetAssetTypes().Find(Entry.Type);
+    const FString TypeName = Registry.GetLabel(Entry.Type);
     View.bHasAsset = true;
     View.TypeTag = TypeName.ToUpper();
-    View.Tone = Kind != nullptr ? Kind->Tone : EUITone::Muted;
+    View.Tone = Type != nullptr ? Type->Tone : EUITone::Muted;
     View.Name = MAssetRegistry::GetDisplayName(Entry);
     View.Line = FString::Format("{} \xC2\xB7 {}", TypeName, Data.Info);
     View.MoreLine = Data.InfoMore;

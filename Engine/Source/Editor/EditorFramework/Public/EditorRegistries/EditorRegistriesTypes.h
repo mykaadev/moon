@@ -3,11 +3,11 @@
 #include "CoreMinimal.h"
 #include "Strings/FName.h"
 
-// What an editor module tells the editor about one asset kind it owns
+// What an editor module tells the editor about one asset type it owns
 struct FAssetEditorDesc final
 {
-    /** The asset kind, as its runtime module registered it */
-    FName Kind;
+    /** The asset type, as its runtime module registered it */
+    FName Type;
 };
 
 // What an editor module tells the editor about one component type it owns

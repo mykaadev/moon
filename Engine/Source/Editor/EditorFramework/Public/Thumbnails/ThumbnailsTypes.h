@@ -28,13 +28,13 @@ struct FAssetPicturePart final
 // A picture of what an asset is, as a tile or a picker draws it
 struct FAssetThumbnailView final
 {
-    /** The kind's color */
+    /** The type's color */
     FColor Color{};
 
     /** The tint behind the picture */
     FColor Background{};
 
-    /** The kind's icon, shown when there is no picture */
+    /** The type's icon, shown when there is no picture */
     EUIIcon Icon = EUIIcon::File;
 
     /** The picture: a texture's, or a flipbook's sheet; none for an asset that has none */

@@ -86,7 +86,7 @@ private: // Functions
     /** The key of the cell X, Y: the same cell gives the same key */
     [[nodiscard]] static uint64 CellKey(int32 X, int32 Y);
 
-    /** The kind of Settings whose share of the summed weights holds Choice, from 0 to 1; IndexNone when no kind has a mesh and a weight */
+    /** The type of Settings whose share of the summed weights holds Choice, from 0 to 1; IndexNone when no type has a mesh and a weight */
     [[nodiscard]] static int32 PickMesh(const struct FScatterComponent& Settings, float Choice);
 
     /** A smooth value from 0 to 1 that changes over about Size centimeters, the same for the same Point and Seed */

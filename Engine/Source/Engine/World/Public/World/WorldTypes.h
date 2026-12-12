@@ -12,7 +12,7 @@ enum class ETickGroup : uint8
 };
 
 // What a world is for, which decides the registered subsystems it runs
-enum class EWorldKind : uint8
+enum class EWorldType : uint8
 {
     Game, // a world that plays and takes steps
     Edit, // a tool's world that a person edits: it runs only the subsystems made for the editor, between edits

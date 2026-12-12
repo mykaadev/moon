@@ -24,7 +24,7 @@ private:
     [[nodiscard]] static TFunction<void(class MConsole&, TArrayView<const FString>)> Bind(class MApplication& Application, void (*Command)(class MApplication&, class MConsole&, TArrayView<const FString>));
 
 #if !ENGINE_BUILD_SHIPPING
-    /** show [category | mode | all | none]: switches a kind of debug drawing or chooses a view mode; alone, lists them */
+    /** show [category | mode | all | none]: switches a type of debug drawing or chooses a view mode; alone, lists them */
     static void Show(class MApplication& Application, class MConsole& Console, TArrayView<const FString> Arguments);
 
     /** camera [name]: views the world through the named camera; alone, lists the cameras */

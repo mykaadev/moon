@@ -1,4 +1,4 @@
-#include "Assets/MAssetKinds.h"
+#include "Assets/MAssetTypes.h"
 #include "Benchmark/MBenchmark.h"
 #include "Benchmarks/Library/FSceneBenchmarkReport.h"
 #include "Components/MComponentRegistry.h"
@@ -21,7 +21,7 @@ TEST_CASE("Every mesh of the Sandbox content works in the physics")
     MPhysics3D::RegisterComponents(Types);
     MJobSystem Jobs(3);
     const FString ContentDirectory = FPath::Combine(FPlatformPaths::GetExecutableDirectory(), "../../Content");
-    const TResult<int32> Checked = FPhysics3DContentCheck::CheckFolder(ContentDirectory, FTestRegistries::GetLinked().Get<MAssetKinds>(), Types, &Jobs);
+    const TResult<int32> Checked = FPhysics3DContentCheck::CheckFolder(ContentDirectory, FTestRegistries::GetLinked().Get<MAssetTypes>(), Types, &Jobs);
     INFO(doctest::String(Checked.IsOk() ? "" : Checked.GetError().Message.GetCStr()));
     REQUIRE(Checked.IsOk());
 

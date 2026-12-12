@@ -1,13 +1,13 @@
 # The build vocabulary for engine and game code
 #
-#   engine_module(Name [KIND Editor] PUBLIC_DEPS ... PRIVATE_DEPS ... TEST_DEPS ... LINUX_DEPS ... WINDOWS_DEPS ...)
+#   engine_module(Name [TYPE Editor] PUBLIC_DEPS ... PRIVATE_DEPS ... TEST_DEPS ... LINUX_DEPS ... WINDOWS_DEPS ...)
 #       A static library made of every file under the module's Public/ and Private/
 #       folders. Public/ headers are visible to modules that depend on it; Private/ ones
 #       are not. Files under Private/Developer/ are left out of Shipping builds. A Tests/
 #       folder, when present, becomes a <Name>Tests executable, which also links TEST_DEPS,
-#       such as Authoring's content checks. KIND Editor makes a tools-only module: it is
+#       such as Authoring's content checks. TYPE Editor makes a tools-only module: it is
 #       linked into every editor and command-line tool, never into a game, and only
-#       another KIND Editor module, editor or command-line tool may depend on it; a game's
+#       another TYPE Editor module, editor or command-line tool may depend on it; a game's
 #       ENGINE list and a program's DEPS may not name it
 #
 #   engine_program(Name DEPS ... LINUX_DEPS ... WINDOWS_DEPS ... SMOKE_TEST_ARGUMENTS ...)
@@ -18,7 +18,7 @@
 #   engine_project(Name ENGINE ...)
 #       A game project: adds every folder Source/<Module> that holds a CMakeLists.txt as a
 #       module, and builds the game executable <Name> from the engine's game program plus
-#       those modules. Its KIND Editor modules go only into its editor and command-line
+#       those modules. Its TYPE Editor modules go only into its editor and command-line
 #       tool. ENGINE names extra engine modules to link
 #
 # A module with startup code has a Private/M<Name>Module.cpp. Each executable
@@ -178,8 +178,8 @@ function(_engine_check_dependencies)
                 "registered third-party library. Check the spelling.")
         elseif(Dependency IN_LIST EditorModules AND NOT Requester IN_LIST EditorModules AND NOT Requester IN_LIST EditorPrograms)
             message(SEND_ERROR
-                "'${Requester}' depends on '${Dependency}', a KIND Editor module that only "
-                "editors and command-line tools link. Make '${Requester}' KIND Editor, or "
+                "'${Requester}' depends on '${Dependency}', a TYPE Editor module that only "
+                "editors and command-line tools link. Make '${Requester}' TYPE Editor, or "
                 "move what it needs into a runtime module.")
         endif()
     endforeach()
@@ -319,14 +319,14 @@ function(_engine_add_module_tests Name TestDependencies)
 endfunction()
 
 function(engine_module Name)
-    cmake_parse_arguments(PARSE_ARGV 1 Arg "" "KIND" "PUBLIC_DEPS;PRIVATE_DEPS;TEST_DEPS;LINUX_DEPS;WINDOWS_DEPS")
+    cmake_parse_arguments(PARSE_ARGV 1 Arg "" "TYPE" "PUBLIC_DEPS;PRIVATE_DEPS;TEST_DEPS;LINUX_DEPS;WINDOWS_DEPS")
     if(Arg_UNPARSED_ARGUMENTS)
         message(FATAL_ERROR
             "engine_module(${Name}): unexpected '${Arg_UNPARSED_ARGUMENTS}'. "
-            "Expected KIND, PUBLIC_DEPS, PRIVATE_DEPS, TEST_DEPS, LINUX_DEPS or WINDOWS_DEPS.")
+            "Expected TYPE, PUBLIC_DEPS, PRIVATE_DEPS, TEST_DEPS, LINUX_DEPS or WINDOWS_DEPS.")
     endif()
-    if(DEFINED Arg_KIND AND NOT Arg_KIND STREQUAL "Editor")
-        message(FATAL_ERROR "engine_module(${Name}): unknown KIND '${Arg_KIND}'. The only kind is Editor.")
+    if(DEFINED Arg_TYPE AND NOT Arg_TYPE STREQUAL "Editor")
+        message(FATAL_ERROR "engine_module(${Name}): unknown TYPE '${Arg_TYPE}'. The only type is Editor.")
     endif()
 
     file(GLOB_RECURSE Sources CONFIGURE_DEPENDS
@@ -365,7 +365,7 @@ function(engine_module Name)
     set_property(GLOBAL APPEND PROPERTY ENGINE_MODULES ${Name})
     set_property(GLOBAL PROPERTY ENGINE_SOURCE_DIR_${Name} "${CMAKE_CURRENT_SOURCE_DIR}")
     # Only editor modules, their tests, editors and command-line tools may depend on an editor module
-    if(Arg_KIND STREQUAL "Editor")
+    if(Arg_TYPE STREQUAL "Editor")
         set_property(GLOBAL APPEND PROPERTY ENGINE_EDITOR_MODULES ${Name})
         set_property(GLOBAL APPEND PROPERTY ENGINE_EDITOR_PROGRAMS ${Name}Tests)
     endif()
@@ -487,7 +487,7 @@ function(engine_project Name)
     endforeach()
     set_property(GLOBAL APPEND PROPERTY ENGINE_EDITOR_PROGRAMS ${Name}Editor ${Name}CLI)
     if(NOT GameModules)
-        message(FATAL_ERROR "engine_project(${Name}): no runtime module found. A game needs a module that is not KIND Editor.")
+        message(FATAL_ERROR "engine_project(${Name}): no runtime module found. A game needs a module that is not TYPE Editor.")
     endif()
 
     set(ENGINE_PROJECT_NAME "${Name}")

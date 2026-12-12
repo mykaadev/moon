@@ -11,7 +11,7 @@ Style = "Shade"
 
 [[Node]]
 Name = "Name"
-Kind = "Text"
+Type = "Text"
 Anchor = "Top"
 Offset = [0, 144]
 Style = "Title"
@@ -19,7 +19,7 @@ Text = "MOON MINER"
 
 [[Node]]
 Name = "Line1"
-Kind = "Text"
+Type = "Text"
 Anchor = "Top"
 Offset = [0, 234]
 Style = "HudMuted"
@@ -27,7 +27,7 @@ Text = "Mine ore. Dodge debris."
 
 [[Node]]
 Name = "Line2"
-Kind = "Text"
+Type = "Text"
 Anchor = "Top"
 Offset = [0, 262]
 Style = "HudMuted"
@@ -41,7 +41,7 @@ Size = [600, 120]
 
 [[Node]]
 Name = "Keys0"
-Kind = "Text"
+Type = "Text"
 Parent = "Controls"
 Anchor = "TopRight"
 Offset = [312, 0]
@@ -50,7 +50,7 @@ Text = "{Keys.Thrust}"
 
 [[Node]]
 Name = "Action0"
-Kind = "Text"
+Type = "Text"
 Parent = "Controls"
 Anchor = "TopLeft"
 Offset = [312, 0]
@@ -59,7 +59,7 @@ Text = "thrust"
 
 [[Node]]
 Name = "Keys1"
-Kind = "Text"
+Type = "Text"
 Parent = "Controls"
 Anchor = "TopRight"
 Offset = [312, 24]
@@ -68,7 +68,7 @@ Text = "{Keys.Turn}"
 
 [[Node]]
 Name = "Action1"
-Kind = "Text"
+Type = "Text"
 Parent = "Controls"
 Anchor = "TopLeft"
 Offset = [312, 24]
@@ -77,7 +77,7 @@ Text = "turn"
 
 [[Node]]
 Name = "Keys2"
-Kind = "Text"
+Type = "Text"
 Parent = "Controls"
 Anchor = "TopRight"
 Offset = [312, 48]
@@ -86,7 +86,7 @@ Text = "{Keys.Brake}"
 
 [[Node]]
 Name = "Action2"
-Kind = "Text"
+Type = "Text"
 Parent = "Controls"
 Anchor = "TopLeft"
 Offset = [312, 48]
@@ -95,7 +95,7 @@ Text = "brake"
 
 [[Node]]
 Name = "Keys3"
-Kind = "Text"
+Type = "Text"
 Parent = "Controls"
 Anchor = "TopRight"
 Offset = [312, 72]
@@ -104,7 +104,7 @@ Text = "{Keys.Mine} (hold)"
 
 [[Node]]
 Name = "Action3"
-Kind = "Text"
+Type = "Text"
 Parent = "Controls"
 Anchor = "TopLeft"
 Offset = [312, 72]
@@ -113,7 +113,7 @@ Text = "mine"
 
 [[Node]]
 Name = "Keys4"
-Kind = "Text"
+Type = "Text"
 Parent = "Controls"
 Anchor = "TopRight"
 Offset = [312, 96]
@@ -122,7 +122,7 @@ Text = "{Keys.Quit}"
 
 [[Node]]
 Name = "Action4"
-Kind = "Text"
+Type = "Text"
 Parent = "Controls"
 Anchor = "TopLeft"
 Offset = [312, 96]
@@ -131,7 +131,7 @@ Text = "quit"
 
 [[Node]]
 Name = "Start"
-Kind = "Button"
+Type = "Button"
 Anchor = "Top"
 Offset = [0, 470]
 Size = [240, 34]
@@ -141,7 +141,7 @@ Text = "START"
 
 [[Node]]
 Name = "Quit"
-Kind = "Button"
+Type = "Button"
 Anchor = "Top"
 Offset = [0, 508]
 Size = [240, 34]
@@ -151,7 +151,7 @@ Text = "QUIT"
 
 [[Node]]
 Name = "Hint"
-Kind = "Text"
+Type = "Text"
 Anchor = "Bottom"
 Offset = [0, 24]
 Style = "SmallMuted"

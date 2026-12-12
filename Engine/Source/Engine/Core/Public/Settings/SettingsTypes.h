@@ -36,7 +36,7 @@ enum class ESettingLayer : uint8
     Console,
 };
 
-// The kind of value a setting holds
+// The type of value a setting holds
 enum class ESettingType : uint8
 {
     Bool,
@@ -103,7 +103,7 @@ struct FSettingInfo final
     /** The section of the settings panels that shows it, or empty */
     FString Section;
 
-    /** The kind of value */
+    /** The type of value */
     ESettingType Type = ESettingType::Bool;
 
     /** For text: the values allowed */

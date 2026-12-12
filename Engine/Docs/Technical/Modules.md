@@ -148,7 +148,7 @@ void Register(MRegistries& Registries) override
 
 ### Editor tools
 
-A panel that needs the editor, such as its selection or its open scene, is part of an editor tool. Only an editor module (`KIND Editor`) makes one. The editor is not there yet in `Register`, so the module registers a desc that makes the tool, and the editor makes it when it starts:
+A panel that needs the editor, such as its selection or its open scene, is part of an editor tool. Only an editor module (`TYPE Editor`) makes one. The editor is not there yet in `Register`, so the module registers a desc that makes the tool, and the editor makes it when it starts:
 
 ```cpp
 #include "EditorRegistries/MEditorTools.h"
@@ -200,20 +200,20 @@ The category is then in the debug menus and in the `show` command. A name belong
 
 A view mode registers with `FRenderViews::AddMode(Registries, ...)`, which adds it to `MRenderViews` and adds its category; a bar order above 0 puts it on the viewport bar. A subsystem draws its debug shapes in its override of `AddDebugShapes`. Refer to [Rendering](Rendering.md).
 
-### Asset kinds
+### Asset types
 
 ```cpp
-// Weather/Private/Weather/FWeatherAssetKinds.cpp
-void FWeatherAssetKinds::Register(MAssetKinds& Kinds)
+// Weather/Private/Weather/FWeatherAssetTypes.cpp
+void FWeatherAssetTypes::Register(MAssetTypes& AssetTypes)
 {
-    Kinds.Register({.Name = Cloud, .Extensions = {"cloud"}, .Icon = EUIIcon::File});
+    AssetTypes.Register({.Name = Cloud, .Extensions = {"cloud"}, .Icon = EUIIcon::File});
 }
 
 // In the module's Register
-FWeatherAssetKinds::Register(Registries.Get<MAssetKinds>());
+FWeatherAssetTypes::Register(Registries.Get<MAssetTypes>());
 ```
 
-The module keeps the name as a `static constexpr FName` in `F<Module>AssetKinds`, beside its `Register`, so code and `AssetType` markers use the constant. The import makes assets of the kind from files with its extensions. The desc also gives the icon, the hue, the tag tone, the summary and the list order that the editor shows. A name or an extension belongs to one kind, and a marker of a registered type must name a registered kind; the check is at the freeze. Refer to [Assets](Assets.md).
+The module keeps the name as a `static constexpr FName` in `F<Module>AssetTypes`, beside its `Register`, so code and `AssetType` markers use the constant. The import makes assets of the type from files with its extensions. The desc also gives the icon, the hue, the tag tone, the summary and the list order that the editor shows. A name or an extension belongs to one type, and a marker of a registered type must name a registered type; the check is at the freeze. Refer to [Assets](Assets.md).
 
 ### Subsystems
 
@@ -262,11 +262,11 @@ A game module usually uses `Application`. It also names each feature module it u
 
 ## Editor modules
 
-An editor module holds tools that only the editor and the command-line program use. It is in `Engine/Source/Editor/`, or in the `Source/` of a project, and it has `KIND Editor`:
+An editor module holds tools that only the editor and the command-line program use. It is in `Engine/Source/Editor/`, or in the `Source/` of a project, and it has `TYPE Editor`:
 
 ```cmake
 engine_module(WeatherEditor
-    KIND Editor
+    TYPE Editor
     PUBLIC_DEPS Weather EditorFramework
 )
 ```
@@ -305,7 +305,7 @@ The command-line program of a project uses the same order. Refer to [Command Lin
 | **Add** in **Details** does not show your component | `Register` does not register it, or the editor is not built again |
 | The module class never runs | The file does not have the name `Private/M<Module>Module.cpp`, or `IMPLEMENT_MODULE` is missing |
 | "'Weather' depends on 'Wrld', which is neither a module nor a registered third-party library" | The name in `CMakeLists.txt` is incorrect |
-| "'Weather' depends on 'EditorFramework', a KIND Editor module that only editors and command-line tools link" | A runtime module uses an editor module. Move the code to an editor module, or give the module `KIND Editor`. |
+| "'Weather' depends on 'EditorFramework', a TYPE Editor module that only editors and command-line tools link" | A runtime module uses an editor module. Move the code to an editor module, or give the module `TYPE Editor`. |
 | The program stops because two things have the same id | Two modules registered it. The message gives the names of the two. |
 
 At the start, the log shows the line `Registered the modules:` with the modules in their order.
@@ -315,7 +315,7 @@ At the start, the log shows the line `Registered the modules:` with the modules 
 | Type | Responsibility |
 | --- | --- |
 | `MModule` | The base class of each module |
-| `MRegistries` | Gives a module the lists of types, commands, panels, settings, debug categories and asset kinds |
+| `MRegistries` | Gives a module the lists of types, commands, panels, settings, debug categories and asset types |
 | `TKeyedRegistry` | A list of descs found by one name, for a new registry |
 | `MEditorTools` | The tools that editor modules add to the editor, made when the editor starts |
 

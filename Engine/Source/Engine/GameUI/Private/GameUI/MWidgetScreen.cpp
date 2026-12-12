@@ -3,7 +3,7 @@
 #include "Assets/MAssetRegistry.h"
 #include "FileSystem/FileSystemTypes.h"
 #include "FileSystem/Library/FPath.h"
-#include "GameUI/FGameUIAssetKinds.h"
+#include "GameUI/FGameUIAssetTypes.h"
 #include "GameUI/Library/FWidgetFile.h"
 #include "GameUI/Library/FWidgetLayout.h"
 #include "GameUI/UI/SWidgetScreen.h"
@@ -29,9 +29,9 @@ TResult<void> MWidgetScreen::Reload()
 {
     // The widgets, then the styles they name, then a font for each style
     const MAssetRegistry& Registry = Assets.GetRegistry();
-    const TResult<FString> Path = Registry.FindSourcePath(WidgetId, FGameUIAssetKinds::Widget);
+    const TResult<FString> Path = Registry.FindSourcePath(WidgetId, FGameUIAssetTypes::Widget);
     ENGINE_RETURN_IF_ERROR(Path);
-    const TResult<FString> Text = Registry.LoadText(WidgetId, FGameUIAssetKinds::Widget);
+    const TResult<FString> Text = Registry.LoadText(WidgetId, FGameUIAssetTypes::Widget);
     ENGINE_RETURN_IF_ERROR(Text);
     TResult<FWidgetTree> Parsed = FWidgetFile::ParseTree(Text.GetValue(), FPath::GetFileName(Path.GetValue()));
     ENGINE_RETURN_IF_ERROR(Parsed);
@@ -60,9 +60,9 @@ TResult<void> MWidgetScreen::ReadStyles(FAssetId StylesId, FWidgetStyleSet& OutS
         return {};
     }
     const MAssetRegistry& Registry = Assets.GetRegistry();
-    const TResult<FString> StyleText = Registry.LoadText(StylesId, FGameUIAssetKinds::Style);
+    const TResult<FString> StyleText = Registry.LoadText(StylesId, FGameUIAssetTypes::Style);
     ENGINE_RETURN_IF_ERROR(StyleText);
-    const TResult<FString> StylePath = Registry.FindSourcePath(StylesId, FGameUIAssetKinds::Style);
+    const TResult<FString> StylePath = Registry.FindSourcePath(StylesId, FGameUIAssetTypes::Style);
     OutStyleFile = StylePath.IsOk() ? FPath::Normalize(StylePath.GetValue()) : FString();
     TResult<FWidgetStyleSet> Parsed = FWidgetFile::ParseStyles(StyleText.GetValue(), FPath::GetFileName(OutStyleFile));
     ENGINE_RETURN_IF_ERROR(Parsed);
@@ -79,7 +79,7 @@ TResult<TMap<FString, FUIFont>> MWidgetScreen::LoadFonts(const FWidgetStyleSet& 
         {
             continue;
         }
-        const TResult<FString> FontPath = Assets.GetRegistry().FindSourcePath(Style.Font, FGameUIAssetKinds::Font);
+        const TResult<FString> FontPath = Assets.GetRegistry().FindSourcePath(Style.Font, FGameUIAssetTypes::Font);
         const FUIFont Font = FontPath.IsOk() ? UI.FindOrAddFont(FontPath.GetValue()) : FUIFont{};
         if (!Font.IsValid())
         {
@@ -138,7 +138,7 @@ void MWidgetScreen::Focus(FStringView Name)
 {
     for (int32 Index = 0; Index < Tree.Nodes.Num(); ++Index)
     {
-        if (Tree.Nodes[Index].Kind == EWidgetKind::Button && Tree.Nodes[Index].Name == Name)
+        if (Tree.Nodes[Index].Type == EWidgetType::Button && Tree.Nodes[Index].Name == Name)
         {
             Focused = Index;
         }

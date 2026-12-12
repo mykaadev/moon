@@ -37,7 +37,7 @@ public: // Functions
     /** Runs an action of the asset menu on the selected asset */
     [[nodiscard]] static FRunResult RunAssetAction(FContentBrowserData& Data, class MEditor& Editor, EContentAction Action);
 
-    /** Runs an action of the filter or ⋯ menu; Value names the kind for a filter */
+    /** Runs an action of the filter or ⋯ menu; Value names the type for a filter */
     static void RunViewAction(FContentBrowserData& Data, class MEditor& Editor, EContentAction Action, FStringView Value);
 
     /** Opens the asset Entry through asset.open; a failure is the note */

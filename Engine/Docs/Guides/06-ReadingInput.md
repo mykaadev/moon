@@ -38,13 +38,13 @@ Bindings = [
 
 ```cpp
 #include "Assets/MAssetRegistry.h"
-#include "Input/FInputAssetKinds.h"
+#include "Input/FInputAssetTypes.h"
 ```
 
 3. Add this code at the end of `OnStart`:
 
 ```cpp
-const TResult<FAssetEntry> Actions = Application.Get<MAssetRegistry>().Resolve("Input/CoinPilot", FInputAssetKinds::InputActions);
+const TResult<FAssetEntry> Actions = Application.Get<MAssetRegistry>().Resolve("Input/CoinPilot", FInputAssetTypes::InputActions);
 if (Actions.IsOk() && Application.AddInputActions(Actions->Id).IsOk())
 {
     Application.Get<MInput>().ActivateContext("Game");

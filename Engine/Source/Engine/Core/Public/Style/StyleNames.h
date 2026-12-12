@@ -75,7 +75,7 @@ enum class EUIIcon : uint8
     Count,              // Not an icon: the number of icons
 };
 
-// The named colors a module can pick for its kinds of things, such as an asset type in the
+// The named colors a module can pick for its types of things, such as an asset type in the
 // Content Browser. The UI's theme gives each one its color
 enum class EUIHue : uint8
 {

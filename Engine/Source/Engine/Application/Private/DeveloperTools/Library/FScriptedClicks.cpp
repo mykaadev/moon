@@ -16,15 +16,15 @@ TResult<TArray<FScriptedClick>> FScriptedClicks::Parse(FStringView Text)
         {
             return MakeError("-Click takes frame:x,y, or frame:x,y, then right, move, down or up, separated by ';', such as -Click=40:1200,300,right. '{}' is not one.", Click);
         }
-        const TOptional<EScriptedClickKind> Kind = ParseKind(Parts.Num() >= 3 ? Parts[2].View() : FStringView());
-        if (!Kind.IsSet() || Parts.Num() > 3)
+        const TOptional<EScriptedClickType> Type = ParseType(Parts.Num() >= 3 ? Parts[2].View() : FStringView());
+        if (!Type.IsSet() || Parts.Num() > 3)
         {
             return MakeError("-Click ends each click with nothing, right, move, down or up, such as -Click=40:1200,300,right. '{}' is not one.", Click);
         }
         Clicks.Add({
             .Frame = static_cast<uint64>(Frame.GetValue()),
             .Position = {static_cast<float>(X.GetValue()), static_cast<float>(Y.GetValue())},
-            .Kind = Kind.GetValue(),
+            .Type = Type.GetValue(),
         });
     }
     return Clicks;
@@ -34,26 +34,26 @@ void FScriptedClicks::Apply(TArrayView<const FScriptedClick> Clicks, uint64 Fram
 {
     for (const FScriptedClick& Click : Clicks)
     {
-        const bool bRight = Click.Kind == EScriptedClickKind::Right;
-        switch (Click.Kind)
+        const bool bRight = Click.Type == EScriptedClickType::Right;
+        switch (Click.Type)
         {
             // A move, a press or a release happens only at its frame
-            case EScriptedClickKind::Move:
-            case EScriptedClickKind::Down:
-            case EScriptedClickKind::Up:
+            case EScriptedClickType::Move:
+            case EScriptedClickType::Down:
+            case EScriptedClickType::Up:
                 if (Click.Frame == FrameCount)
                 {
                     UI.AddMousePosition(Click.Position);
-                    if (Click.Kind != EScriptedClickKind::Move)
+                    if (Click.Type != EScriptedClickType::Move)
                     {
-                        UI.AddMouseButton(false, Click.Kind == EScriptedClickKind::Down);
+                        UI.AddMouseButton(false, Click.Type == EScriptedClickType::Down);
                     }
                 }
                 break;
 
             // A click's mouse arrives a frame before it presses, as a hand's would, so widgets that wait a frame for the hover take it
-            case EScriptedClickKind::Left:
-            case EScriptedClickKind::Right:
+            case EScriptedClickType::Left:
+            case EScriptedClickType::Right:
                 if (Click.Frame == FrameCount + 1)
                 {
                     UI.AddMousePosition(Click.Position);
@@ -72,27 +72,27 @@ void FScriptedClicks::Apply(TArrayView<const FScriptedClick> Clicks, uint64 Fram
     }
 }
 
-TOptional<EScriptedClickKind> FScriptedClicks::ParseKind(FStringView Text)
+TOptional<EScriptedClickType> FScriptedClicks::ParseType(FStringView Text)
 {
     if (Text.IsEmpty())
     {
-        return EScriptedClickKind::Left;
+        return EScriptedClickType::Left;
     }
     if (Text == "right")
     {
-        return EScriptedClickKind::Right;
+        return EScriptedClickType::Right;
     }
     if (Text == "move")
     {
-        return EScriptedClickKind::Move;
+        return EScriptedClickType::Move;
     }
     if (Text == "down")
     {
-        return EScriptedClickKind::Down;
+        return EScriptedClickType::Down;
     }
     if (Text == "up")
     {
-        return EScriptedClickKind::Up;
+        return EScriptedClickType::Up;
     }
     return {};
 }

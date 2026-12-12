@@ -10,7 +10,7 @@ void MWorld::RefreshTransforms()
     UpdateWorldTransforms();
 
     // An edit world keeps its moves marked until its next update, so a view can show what tools moved
-    if (Kind == EWorldKind::Game)
+    if (WorldType == EWorldType::Game)
     {
         SettleMovedTransforms();
     }

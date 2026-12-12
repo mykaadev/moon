@@ -3,18 +3,18 @@
 #include "CoreMinimal.h"
 #include "Strings/FName.h"
 
-class MAssetKinds;
+class MAssetTypes;
 
-// The kinds of asset that the worlds own: their names, as .meta files write them
+// The types of asset that the worlds own: their names, as .meta files write them
 //
-//     const TArray<FAssetEntry> Found = Registry.GetEntries(FWorldAssetKinds::Scene);
-struct FWorldAssetKinds final
+//     const TArray<FAssetEntry> Found = Registry.GetEntries(FWorldAssetTypes::Scene);
+struct FWorldAssetTypes final
 {
 public: // Functions
-    FWorldAssetKinds() = delete;
+    FWorldAssetTypes() = delete;
 
-    /** Registers scenes, prefabs and flipbooks in Kinds */
-    static void Register(MAssetKinds& Kinds);
+    /** Registers scenes, prefabs and flipbooks in AssetTypes */
+    static void Register(MAssetTypes& AssetTypes);
 
 public: // Variables
     /** A scene: .scene, with its objects in the Objects folder beside it */

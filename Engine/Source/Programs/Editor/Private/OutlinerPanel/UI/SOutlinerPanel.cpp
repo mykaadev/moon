@@ -284,7 +284,7 @@ void SOutlinerPanel::DrawEntityRow(const FOutlinerEntityView& Row, int32 Depth)
     if (FOutliner::AreTypesShown(Data))
     {
         SUI::TableColumn();
-        SUI::Text(Row.Kind, EUITone::Muted);
+        SUI::Text(Row.Type, EUITone::Muted);
     }
     if (FOutliner::AreIdsShown(Data))
     {

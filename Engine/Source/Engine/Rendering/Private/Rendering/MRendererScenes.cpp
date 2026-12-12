@@ -144,23 +144,23 @@ TOptional<FVector2> MRenderer::ProjectToScreen(const FVector& Point) const
 
 void MRenderer::DrawLine3D(const FVector& From, const FVector& To, FColor Color, float Thickness, EDepthTest DepthTest)
 {
-    AddShape(EShapeKind::Line, 0, From, To, Color, Thickness, DepthTest);
+    AddShape(EShapeType::Line, 0, From, To, Color, Thickness, DepthTest);
 }
 
 void MRenderer::DrawPoint3D(const FVector& At, FColor Color, float Size, EDepthTest DepthTest)
 {
-    AddShape(EShapeKind::Point, 0, At, At, Color, Size, DepthTest);
+    AddShape(EShapeType::Point, 0, At, At, Color, Size, DepthTest);
 }
 
 void MRenderer::DrawPoint3D(const MTexture& Texture, const FVector& At, float Size, FColor Tint, EDepthTest DepthTest)
 {
-    AddShape(EShapeKind::Point, Texture.Image->TextureIndex, At, At, Tint, Size, DepthTest);
+    AddShape(EShapeType::Point, Texture.Image->TextureIndex, At, At, Tint, Size, DepthTest);
 }
 
 void MRenderer::DrawBillboard(
     const MTexture& Texture, const FVector& Center, float Size, FColor Tint, EDepthTest DepthTest)
 {
-    AddShape(EShapeKind::Billboard, Texture.Image->TextureIndex, Center, Center, Tint, Size, DepthTest);
+    AddShape(EShapeType::Billboard, Texture.Image->TextureIndex, Center, Center, Tint, Size, DepthTest);
 }
 
 bool MRenderer::HasScene() const
@@ -182,7 +182,7 @@ const FDrawScene* MRenderer::FindScene() const
     return &DrawList->Passes.Last().Scene.GetValue();
 }
 
-void MRenderer::AddShape(EShapeKind Kind, uint32 Texture, const FVector& From, const FVector& To, FColor Color,
+void MRenderer::AddShape(EShapeType Type, uint32 Texture, const FVector& From, const FVector& To, FColor Color,
     float Size, EDepthTest DepthTest)
 {
     FDrawScene* const Scene = FindScene();
@@ -197,7 +197,7 @@ void MRenderer::AddShape(EShapeKind Kind, uint32 Texture, const FVector& From, c
         .Size = Size,
         .To = To - Scene->View.Eye,
         .Color = Color.GetPacked(),
-        .Kind = Kind,
+        .Type = Type,
         .Texture = Texture,
         .OnTop = DepthTest == EDepthTest::OnTop ? 1u : 0u,
         .Unused = 0,

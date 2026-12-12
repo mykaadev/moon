@@ -4,8 +4,8 @@
 #include "Application/Library/FApplicationCommandLine.h"
 #include "Application/Library/FApplicationSettings.h"
 #include "Assets/Data/FAssetSettings.h"
-#include "Assets/FAssetsAssetKinds.h"
-#include "Assets/MAssetKinds.h"
+#include "Assets/FAssetsAssetTypes.h"
+#include "Assets/MAssetTypes.h"
 #include "Assets/MAssetLoader.h"
 #include "Assets/MAssetRegistry.h"
 #include "Audio/MAudio.h"
@@ -28,7 +28,7 @@
 #include "Scenes/Library/FScene.h"
 #include "UI/MUIContext.h"
 #include "UI/MUIPanelRegistry.h"
-#include "World/FWorldAssetKinds.h"
+#include "World/FWorldAssetTypes.h"
 
 static constexpr FLogCategory LogApplication{"Application"};
 
@@ -91,7 +91,7 @@ TResult<void> MApplication::StartPlatform()
 
 TResult<void> MApplication::StartProject()
 {
-    TResult<TUniquePtr<MAssetRegistry>> NewRegistry = MAssetRegistry::Create(Desc.ContentDirectory, Registries.Get<MAssetKinds>());
+    TResult<TUniquePtr<MAssetRegistry>> NewRegistry = MAssetRegistry::Create(Desc.ContentDirectory, Registries.Get<MAssetTypes>());
     ENGINE_RETURN_IF_ERROR(NewRegistry);
     AssetRegistry = NewRegistry.StealValue();
     FLog::Info(LogApplication, "Found {} asset(s) in '{}'.", AssetRegistry->Num(), Desc.ContentDirectory);
@@ -110,7 +110,7 @@ TResult<void> MApplication::StartProject()
     WorldRenderer = MakeUnique<MWorldRenderer>(Session.Get<MRenderAssets>(), Session.Get<MAssetLoader>(), *Renderer);
     if (Desc.GameSettings.IsValid())
     {
-        if (const TResult<FString> Found = AssetRegistry->FindSourcePath(Desc.GameSettings, FAssetsAssetKinds::Data); Found.IsError())
+        if (const TResult<FString> Found = AssetRegistry->FindSourcePath(Desc.GameSettings, FAssetsAssetTypes::Data); Found.IsError())
         {
             return MakeError("Cannot find the game settings of the project: {}", Found.GetError().Message);
         }
@@ -210,7 +210,7 @@ void MApplication::ResetWorld()
 {
     // The sounds of the old world end with it
     Session.Get<MAudio>().StopAll();
-    GameWorld = MWorld::Create(&GetComponentTypes(), EWorldKind::Game, &Session);
+    GameWorld = MWorld::Create(&GetComponentTypes(), EWorldType::Game, &Session);
     SetWorldRunning(bWorldRunning);
     bWorldStepPending = false;
 }
@@ -244,7 +244,7 @@ TResult<int32> MApplication::LoadScene(FAssetId Scene)
 {
     // The mesh data of the scene before is freed, unless something still holds it
     AssetLoader->ReleaseUnused();
-    const TResult<FString> SceneFile = AssetRegistry->FindSourcePath(Scene, FWorldAssetKinds::Scene);
+    const TResult<FString> SceneFile = AssetRegistry->FindSourcePath(Scene, FWorldAssetTypes::Scene);
     ENGINE_RETURN_IF_ERROR(SceneFile);
     const TResult<int32> Loaded = FScene::Load(*GameWorld, GetComponentTypes(), *SceneFile, &Session.Get<MPrefabLibrary>());
     if (Loaded.IsOk())

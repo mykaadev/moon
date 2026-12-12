@@ -11,18 +11,18 @@ struct FAssetEntry final
     /** The identity of the asset */
     FAssetId Id;
 
-    /** The kind of asset, the name of its registered kind, such as "Texture" */
-    FName Kind{};
+    /** The type of asset, the name of its registered type, such as "Texture" */
+    FName Type{};
 
     /** The source file, such as Content/Sprites/Ship.png */
     FString SourcePath;
 };
 
-// One kind of asset, which the module that owns it registers in MAssetKinds
+// One type of asset, which the module that owns it registers in MAssetTypes
 //
-//     Kinds.Register({.Name = FAudioAssetKinds::Sound, .Extensions = {"wav", "ogg"},
+//     AssetTypes.Register({.Name = FAudioAssetTypes::Sound, .Extensions = {"wav", "ogg"},
 //         .Icon = EUIIcon::Music, .Hue = EUIHue::Violet, .Order = 4});
-struct FAssetKindDesc final
+struct FAssetTypeDesc final
 {
 public: // Functions
     /** The name people see, such as "Input" */
@@ -50,18 +50,18 @@ public: // Variables
     /** Whether its source file is TOML text that may name other assets by id, such as authored values */
     bool bTextReferences = false;
 
-    /** The icon of the kind in the editor */
+    /** The icon of the type in the editor */
     EUIIcon Icon = EUIIcon::None;
 
-    /** The color of the kind in the editor */
+    /** The color of the type in the editor */
     EUIHue Hue = EUIHue::Gray;
 
-    /** The tone of the kind's tag in the editor */
+    /** The tone of the type's tag in the editor */
     EUITone Tone = EUITone::Muted;
 
-    /** A line about an asset of the kind for people, such as "a 3D model"; empty for none */
+    /** A line about an asset of the type for people, such as "a 3D model"; empty for none */
     FStringView Summary{};
 
-    /** Where the kind sits in lists of kinds, lower first */
+    /** Where the type sits in lists of types, lower first */
     int32 Order = 0;
 };

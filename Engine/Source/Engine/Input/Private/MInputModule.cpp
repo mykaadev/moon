@@ -1,19 +1,19 @@
-#include "Assets/MAssetKinds.h"
+#include "Assets/MAssetTypes.h"
 #include "Components/MComponentRegistry.h"
 #include "Developer/FInputDeveloper.h"
-#include "Input/FInputAssetKinds.h"
+#include "Input/FInputAssetTypes.h"
 #include "Input/MFreeCamera.h"
 #include "Input/MInput.h"
 #include "Modules/MModule.h"
 #include "Modules/MRegistries.h"
 
-// The input: the input actions asset kind, the session's input, the free camera behavior and the developer tools
+// The input: the input actions asset type, the session's input, the free camera behavior and the developer tools
 class MInputModule final : public MModule
 {
 public: // Functions
     void Register(MRegistries& Registries) override
     {
-        FInputAssetKinds::Register(Registries.Get<MAssetKinds>());
+        FInputAssetTypes::Register(Registries.Get<MAssetTypes>());
         MInput::RegisterSubsystem(Registries.Get<MComponentRegistry>());
         Registries.Get<MComponentRegistry>().Register<MFreeCamera>();
         FInputDeveloper::Register(Registries);

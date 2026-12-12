@@ -194,7 +194,7 @@ void SViewportPanel::DrawPlaySelection(MRenderer& Renderer)
     {
         const FScenePlane Plane = FScenePlane::Of(Editor.GetShownWorld());
         FDebugShapes::Draw(Renderer, Plane,
-            {.Kind = EDebugShape::Circle,
+            {.Type = EDebugShape::Circle,
                 .From = Plane.FromPlane(Place, 0.0f),
                 .Radius = Radius,
                 .Color = SUI::GetStyle().Colors.Accent});

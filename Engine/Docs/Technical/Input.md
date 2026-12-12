@@ -46,7 +46,7 @@ This file makes one context, `Play`, with two actions. Space or the bottom gamep
 Give your code an asset property, so that you can select the file in the editor:
 
 ```cpp
-MPROPERTY(EditAnywhere, AssetType(FInputAssetKinds::InputActions))
+MPROPERTY(EditAnywhere, AssetType(FInputAssetTypes::InputActions))
 FAssetId InputActions{};
 ```
 

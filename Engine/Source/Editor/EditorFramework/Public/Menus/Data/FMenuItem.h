@@ -9,7 +9,7 @@
 struct FMenuItem final
 {
     /** What it is */
-    EMenuItemKind Kind = EMenuItemKind::Command;
+    EMenuItemType Type = EMenuItemType::Command;
 
     /** What it says */
     FString Label{};

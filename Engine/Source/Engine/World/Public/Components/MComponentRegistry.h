@@ -8,7 +8,7 @@
 #include "World/Data/FSubsystemType.h"
 #include "World/MWorld.h"
 
-class MAssetKinds;
+class MAssetTypes;
 
 #include <typeinfo>
 
@@ -159,7 +159,7 @@ public: // Functions
     /** Runs OnValidate on each behavior of Entity */
     static void ValidateBehaviors(MEntity Entity);
 
-    /** Checks that each asset kind a property of a registered type names is a registered kind */
+    /** Checks that each asset type a property of a registered type names is a registered type */
     void Validate(const MRegistries& AllRegistries) const override;
 
 private:
@@ -197,8 +197,8 @@ private:
     /** Points the entity references in Value, one value of Property, inside structs and lists too, at their mapped ids; bOnlyFind changes nothing. True when one was found */
     static bool RemapValue(const FPropertyInfo& Property, void* Value, const TMap<FEntityId, FEntityId>& Ids, bool bOnlyFind);
 
-    /** Checks that each asset kind a property of Struct names, inside structs and lists too, is in Kinds */
-    static void ValidateAssetKinds(const FStructInfo& Struct, const MAssetKinds& Kinds);
+    /** Checks that each asset type a property of Struct names, inside structs and lists too, is in AssetTypes */
+    static void ValidateAssetTypes(const FStructInfo& Struct, const MAssetTypes& AssetTypes);
 
     /** How many of Parts are of Type */
     [[nodiscard]] static int32 CountParts(const TArray<FComponentPart>& Parts, const FComponentType* Type);

@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Assets/FAssetsAssetKinds.h"
+#include "Assets/FAssetsAssetTypes.h"
 #include "Assets/TAssetRef.h"
 #include "CoreMinimal.h"
 #include "Meshes/MeshesTypes.h"
@@ -135,5 +135,5 @@ private: // Variables
 template <>
 struct TAssetTypeName<MStaticMesh>
 {
-    static constexpr FName Name = FAssetsAssetKinds::Mesh;
+    static constexpr FName Name = FAssetsAssetTypes::Mesh;
 };

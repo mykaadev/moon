@@ -87,7 +87,7 @@ TArray<FString> FDetailsSteps::GetChangeCommands(MEditor& Editor, const FDetails
         {
             const TResult<FPropertyTarget> Property =
                 FWorldCommands::FindProperty(Editor.GetApplication().GetComponentTypes(), Target, Change.Path);
-            if (Property.IsError() || Property->Property->Kind == EPropertyKind::Struct)
+            if (Property.IsError() || Property->Property->Type == EPropertyType::Struct)
             {
                 continue;
             }
@@ -264,11 +264,11 @@ FMenuItem FDetailsSteps::GetResetItem(MEditor& Editor, const FPropertyTarget& Ta
 {
     // The tooltip names the default
     const FPropertyInfo& Property = *Target.Property;
-    const bool bStruct = Property.Kind == EPropertyKind::Struct;
+    const bool bStruct = Property.Type == EPropertyType::Struct;
     FString DefaultText = bStruct || Target.Owner == nullptr || Target.Owner->Defaults == nullptr
         ? FString()
         : FPropertyText::WriteValue(Property, Property.GetAddress(const_cast<void*>(Target.Owner->Defaults)));
-    if ((Property.Kind == EPropertyKind::AssetId || Property.Kind == EPropertyKind::EntityRef)
+    if ((Property.Type == EPropertyType::AssetId || Property.Type == EPropertyType::EntityRef)
         && (DefaultText == "\"\"" || DefaultText.Contains("00000000-0000")))
     {
         DefaultText = "None";
@@ -329,7 +329,7 @@ TOptional<FMenuItem> FDetailsSteps::GetPrefabItem(
     }
     FMenuItem Item = FMenus::Command(
         Editor, "prefab.revert", MCommandArguments().Set("entity", Reference).Set("path", Data.ContextPath), Label);
-    if (Target.Property->Kind != EPropertyKind::Struct)
+    if (Target.Property->Type != EPropertyType::Struct)
     {
         Item.Tooltip = FString::Format("{}: {}", Label,
             FEditorText::Shorten(FPropertyText::WriteValue(*PrefabValue->Property, PrefabValue->Property->GetAddress(PrefabValue->Object))));

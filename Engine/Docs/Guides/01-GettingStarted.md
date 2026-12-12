@@ -53,7 +53,7 @@ If the build stops, look at the **Toolchain** card or at the last lines in the t
 ## 3. Play a sample
 
 1. Select **MoonMiner** in the list.
-2. Select **Development**. This is the usual kind of build: fast, and with the tools to find mistakes.
+2. Select **Development**. This is the usual type of build: fast, and with the tools to find mistakes.
 3. Click **Build & Run**.
 
 The **Output** area shows the build. Then the game opens:

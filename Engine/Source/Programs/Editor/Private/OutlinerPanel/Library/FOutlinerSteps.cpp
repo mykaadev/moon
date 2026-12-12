@@ -64,12 +64,12 @@ void FOutlinerSteps::MarkRows(const FOutlinerData& Data, MEditor& Editor, FOutli
 
 bool FOutlinerSteps::Matches(const FOutlinerData& Data, const FOutlinerRow& Row)
 {
-    const FString Text = FString::Format("{} {} {}", Row.Entity.GetName(), Row.Kind,
+    const FString Text = FString::Format("{} {} {}", Row.Entity.GetName(), Row.Type,
         Row.Entity.GetId().IsValid() ? Row.Entity.GetId().ToString() : FString());
     return (Data.Search.IsEmpty() || Text.Contains(Data.Search, ECaseSensitivity::Insensitive))
         && (!Data.bOnlyUnsaved || Row.bUnsaved) && (!Data.bOnlyProblems || !Row.Problem.IsEmpty())
         && (!Data.bOnlyPrefabs || Row.Entity.Has<FPrefabLinkComponent>())
-        && !Data.HiddenKinds.Contains(FString(Row.Kind));
+        && !Data.HiddenTypes.Contains(FString(Row.Type));
 }
 
 void FOutlinerSteps::LinkRows(FOutlinerList& List)
@@ -126,12 +126,12 @@ TMap<FString, TArray<int32>> FOutlinerSteps::GetFolderRoots(const FOutlinerList&
     return FolderRoots;
 }
 
-int32 FOutlinerSteps::CountKind(const FOutlinerList& List, FStringView Kind)
+int32 FOutlinerSteps::CountType(const FOutlinerList& List, FStringView Type)
 {
     int32 Count = 0;
     for (const FOutlinerRow& Row : List.Rows)
     {
-        Count += Row.Kind == Kind ? 1 : 0;
+        Count += Row.Type == Type ? 1 : 0;
     }
     return Count;
 }

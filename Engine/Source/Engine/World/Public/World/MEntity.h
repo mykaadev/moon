@@ -47,7 +47,7 @@ public: // Functions
      * Sets the field Field of the entity's component to Value when it differs, so the world's
      * change lists hear only of real changes; true when it changed. Checks that it has one
      *
-     *     bChanged |= Rock.SetIfChanged(&FStaticMeshComponent::Mesh, Kind.Mesh);
+     *     bChanged |= Rock.SetIfChanged(&FStaticMeshComponent::Mesh, Type.Mesh);
      */
     template <typename ComponentType, typename FieldType>
     bool SetIfChanged(FieldType ComponentType::* Field, const FieldType& Value) const;

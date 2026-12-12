@@ -13,7 +13,7 @@ struct FDebugLegendEntry final
     FString Label;
 };
 
-// A kind of debug drawing that people switch on and off, such as the colliders, or a game's AI
+// A type of debug drawing that people switch on and off, such as the colliders, or a game's AI
 // paths. A mode is a whole way of drawing the view, such as unlit or wireframe: one mode is on
 // at a time, and choosing one switches the others off
 struct FDebugCategory final
@@ -43,7 +43,7 @@ struct FDebugCategory final
     TArray<FDebugLegendEntry> Legend{};
 };
 
-// The kinds of debug shape
+// The types of debug shape
 enum class EDebugShape : uint8
 {
     Line,   // From one point to another
@@ -57,8 +57,8 @@ enum class EDebugShape : uint8
 // A shape to draw over the world, in world space
 struct FDebugShape final
 {
-    /** Which kind of shape */
-    EDebugShape Kind = EDebugShape::Line;
+    /** Which type of shape */
+    EDebugShape Type = EDebugShape::Line;
 
     /** A line's start, or the center of a circle or a box */
     FVector From{};

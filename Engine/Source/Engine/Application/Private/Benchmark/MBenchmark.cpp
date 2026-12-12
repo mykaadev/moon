@@ -153,13 +153,13 @@ FBenchmarkReport MBenchmark::GetReport(FStringView Program, FStringView Build) c
     };
     for (int32 Phase = 0; Phase < static_cast<int32>(EBenchmarkPhase::Count); ++Phase)
     {
-        const EBenchmarkPhase Kind = static_cast<EBenchmarkPhase>(Phase);
+        const EBenchmarkPhase Type = static_cast<EBenchmarkPhase>(Phase);
         Report.Times[Phase] = {
-            .Average = GetAverage(Kind),
-            .Median = GetPercentile(Kind, 0.5),
-            .P95 = GetPercentile(Kind, 0.95),
-            .P99 = GetPercentile(Kind, 0.99),
-            .Most = GetPercentile(Kind, 1.0),
+            .Average = GetAverage(Type),
+            .Median = GetPercentile(Type, 0.5),
+            .P95 = GetPercentile(Type, 0.95),
+            .P99 = GetPercentile(Type, 0.99),
+            .Most = GetPercentile(Type, 1.0),
         };
     }
     return Report;

@@ -2,14 +2,14 @@
 
 #include "Assets/MAssetRegistry.h"
 #include "FileSystem/Library/FPath.h"
-#include "World/FWorldAssetKinds.h"
+#include "World/FWorldAssetTypes.h"
 
 TArray<FSandboxScene> FSandboxSceneList::Find(const MAssetRegistry& Assets)
 {
     TArray<FSandboxScene> Scenes;
     for (const FAssetEntry& Entry : Assets.GetEntries())
     {
-        if (Entry.Kind != FWorldAssetKinds::Scene)
+        if (Entry.Type != FWorldAssetTypes::Scene)
         {
             continue;
         }

@@ -131,7 +131,7 @@ void FCookedFile::SealHeader(TArray<uint8>& Bytes)
     FMemory::Copy(Bytes.GetData() + HeaderSize - sizeof(Sum), &Sum, sizeof(Sum));
 }
 
-TResult<void> FCookedFile::CheckHeader(TArrayView<const uint8> Bytes, uint64 Tag, uint64 Key, FStringView Kind)
+TResult<void> FCookedFile::CheckHeader(TArrayView<const uint8> Bytes, uint64 Tag, uint64 Key, FStringView Type)
 {
     FBinary::FReader Reader{Bytes};
     uint64 FileTag = 0;
@@ -139,17 +139,17 @@ TResult<void> FCookedFile::CheckHeader(TArrayView<const uint8> Bytes, uint64 Tag
     uint64 FileSum = 0;
     if (!FBinary::Read(Reader, FileTag) || FileTag != Tag)
     {
-        return MakeError("The file holds no cooked {}.", Kind);
+        return MakeError("The file holds no cooked {}.", Type);
     }
     if (!FBinary::Read(Reader, FileKey) || FileKey != Key)
     {
-        return MakeError("The cooked {} were made from another source, .meta or engine version.", Kind);
+        return MakeError("The cooked {} were made from another source, .meta or engine version.", Type);
     }
 
     // A file of the right length can still hold a changed byte; the sum over the rest finds it
     if (!FBinary::Read(Reader, FileSum) || FileSum != FHash::Bytes(0, Reader.GetRest()))
     {
-        return MakeError("The cooked {} are damaged.", Kind);
+        return MakeError("The cooked {} are damaged.", Type);
     }
     return {};
 }

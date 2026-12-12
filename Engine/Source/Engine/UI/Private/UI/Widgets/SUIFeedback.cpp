@@ -135,9 +135,9 @@ void SUI::CommandLine(FStringView Command)
     ImGui::PopID();
 }
 
-void SUI::Notify(EUINotify Kind, FStringView Text)
+void SUI::Notify(EUINotify Type, FStringView Text)
 {
-    MUIContext::Get().Notify(Kind, Text);
+    MUIContext::Get().Notify(Type, Text);
 }
 
 void SUI::OpenConfirm(FStringView Id)
@@ -146,7 +146,7 @@ void SUI::OpenConfirm(FStringView Id)
     ImGui::OpenPopup(Name.GetCStr());
 }
 
-EUIConfirm SUI::ConfirmDialog(FStringView Id, FStringView Title, FStringView Text, FStringView ConfirmLabel, EUIButton ConfirmKind)
+EUIConfirm SUI::ConfirmDialog(FStringView Id, FStringView Title, FStringView Text, FStringView ConfirmLabel, EUIButton ConfirmType)
 {
     EUIConfirm Result = EUIConfirm::Waiting;
     if (BeginDialog(Id))
@@ -156,7 +156,7 @@ EUIConfirm SUI::ConfirmDialog(FStringView Id, FStringView Title, FStringView Tex
         ImGui::PushTextWrapPos(ImGui::GetCursorPosX() + Scaled(DialogWidth));
         SUIDraw::ColoredText(Text, GetStyle().Colors.TextMuted);
         ImGui::PopTextWrapPos();
-        Result = DialogButtons(ConfirmLabel, ConfirmKind);
+        Result = DialogButtons(ConfirmLabel, ConfirmType);
         if (Result != EUIConfirm::Waiting)
         {
             CloseDialog();
@@ -191,11 +191,11 @@ void SUI::CloseDialog()
     ImGui::CloseCurrentPopup();
 }
 
-EUIConfirm SUI::DialogButtons(FStringView ConfirmLabel, EUIButton ConfirmKind, bool bCanConfirm)
+EUIConfirm SUI::DialogButtons(FStringView ConfirmLabel, EUIButton ConfirmType, bool bCanConfirm)
 {
     // Enter takes the default: the confirm button, or Cancel when the confirm button destroys something
     const bool bEnter = ImGui::IsKeyPressed(ImGuiKey_Enter) || ImGui::IsKeyPressed(ImGuiKey_KeypadEnter);
-    const bool bConfirmIsDefault = ConfirmKind != EUIButton::Danger;
+    const bool bConfirmIsDefault = ConfirmType != EUIButton::Danger;
     Space(12.0f);
     const float Left = ImGui::GetCursorPosX();
     {
@@ -210,7 +210,7 @@ EUIConfirm SUI::DialogButtons(FStringView ConfirmLabel, EUIButton ConfirmKind, b
     EUIConfirm Result = EUIConfirm::Waiting;
     {
         const SUIDisabledScope Disabled(!bCanConfirm);
-        if (Button(ConfirmLabel, ConfirmKind) || (bEnter && bConfirmIsDefault && bCanConfirm))
+        if (Button(ConfirmLabel, ConfirmType) || (bEnter && bConfirmIsDefault && bCanConfirm))
         {
             Result = EUIConfirm::Confirmed;
         }

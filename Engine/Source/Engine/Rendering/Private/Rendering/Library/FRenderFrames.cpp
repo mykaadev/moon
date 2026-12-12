@@ -107,7 +107,7 @@ void FRenderFrames::AddDebugShapes(const MDebugDraw& Debug, MWorld& World, float
     }
     Frame.bScene = Frame.bScene || Frame.DebugShapes.ContainsByPredicate([](const FDebugShape& Shape)
     {
-        return Shape.Kind == EDebugShape::Line3D || Shape.Kind == EDebugShape::Point3D;
+        return Shape.Type == EDebugShape::Line3D || Shape.Type == EDebugShape::Point3D;
     });
 }
 

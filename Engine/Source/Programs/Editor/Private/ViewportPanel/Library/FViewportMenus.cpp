@@ -247,7 +247,7 @@ TArray<FMenuItem> FViewportMenus::BuildContextMenu(const FViewportData& Data, ME
         const int32 SelectedCount = Editor.GetSelectedEntities().Num();
         Items.Add(FMenus::Header(SelectedCount > 1
                 ? FString::Format("{} entities", SelectedCount)
-                : FString::Format("{} \xC2\xB7 {}", Selected.GetName(), FEntityIcons::GetName(FEntityIcons::GetKind(Selected)))));
+                : FString::Format("{} \xC2\xB7 {}", Selected.GetName(), FEntityIcons::GetName(FEntityIcons::GetType(Selected)))));
         AddSelectionItems(Items, Editor, Selected);
         Subject.Set("entity", FWorldCommands::GetReference(Selected));
     }
@@ -350,7 +350,7 @@ TArray<FMenuItem> FViewportMenus::BuildViewMenu(const FViewportData& Data, MEdit
 
 FRunResult FViewportMenus::RunMenuItem(FViewportData& Data, MEditor& Editor, const FMenuItem& Item)
 {
-    if (Item.Kind != EMenuItemKind::Action)
+    if (Item.Type != EMenuItemType::Action)
     {
         return FMenus::Run(Editor, Item);
     }

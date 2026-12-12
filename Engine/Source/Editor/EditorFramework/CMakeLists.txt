@@ -1,3 +1,3 @@
-engine_module(EditorFramework KIND Editor
+engine_module(EditorFramework TYPE Editor
     PUBLIC_DEPS  Application Authoring
 )

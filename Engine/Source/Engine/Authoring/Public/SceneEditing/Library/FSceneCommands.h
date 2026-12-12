@@ -19,9 +19,9 @@ public: // Functions
     static void Register(MCommands& Commands, const FSceneCommandContext& Context);
 
 private: // Functions
-    /** The file of the scene or prefab, of the kind Kind, that Text names */
+    /** The file of the scene or prefab, of the type Type, that Text names */
     [[nodiscard]] static TResult<FString> FindFile(
-        FStringView Text, FName Kind, const FSceneCommandContext& Context);
+        FStringView Text, FName Type, const FSceneCommandContext& Context);
 
     /** scene.new */
     [[nodiscard]] static TResult<FCommandResult> New(

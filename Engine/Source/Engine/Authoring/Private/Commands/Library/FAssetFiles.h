@@ -80,8 +80,8 @@ public: // Functions
     /** Moves the folder of the folder asset Entry so its source becomes NewSource */
     [[nodiscard]] static TResult<void> MoveFolder(const FAssetEntry& Entry, FStringView NewSource);
 
-    /** Gives the asset at Source a .meta file with a new id and the kind Kind; the id */
-    [[nodiscard]] static TResult<FAssetId> SaveNewMeta(FStringView Source, FName Kind);
+    /** Gives the asset at Source a .meta file with a new id and the type Type; the id */
+    [[nodiscard]] static TResult<FAssetId> SaveNewMeta(FStringView Source, FName Type);
 
     /** A path in Directory named Base and Extension (with its dot, or empty) that no file or directory has: Base,
      *  then "Base_2", "Base_3"... with a number Base ends in counting on */

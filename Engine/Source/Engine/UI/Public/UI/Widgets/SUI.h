@@ -88,7 +88,7 @@ public: // Functions
     /** Draws an icon in the color of Tone */
     static void Icon(EUIIcon Icon, EUITone Tone = EUITone::Muted);
 
-    /** Draws an icon in Color, for colors that say what a thing is, such as a folder or a kind of asset */
+    /** Draws an icon in Color, for colors that say what a thing is, such as a folder or a type of asset */
     static void Icon(EUIIcon Icon, FColor Color);
 
     /** Draws an icon and a message in the color of Tone, wrapping at the edge of the panel */
@@ -124,16 +124,16 @@ public: // Functions
     // Buttons
 
     /** Draws a button with an optional icon. True in the frame it is pressed */
-    [[nodiscard]] static bool Button(FStringView Label, EUIButton Kind = EUIButton::Secondary, EUIIcon Icon = EUIIcon::None, FUISite Site = FUISite::Here());
+    [[nodiscard]] static bool Button(FStringView Label, EUIButton Type = EUIButton::Secondary, EUIIcon Icon = EUIIcon::None, FUISite Site = FUISite::Here());
 
     /** Draws a quiet toolbar button with an icon and an optional label, both in the color of Tone, at least MinWidth pixels wide. True in the frame it is pressed */
     [[nodiscard]] static bool ToolButton(FStringView Label, EUIIcon Icon, EUITone Tone = EUITone::Normal, float MinWidth = 0.0f, FUISite Site = FUISite::Here());
 
     /** Draws a button that fills the width of the panel, less Reserve pixels left for widgets after it on the line. True in the frame it is pressed */
-    [[nodiscard]] static bool WideButton(FStringView Label, EUIButton Kind = EUIButton::Secondary, EUIIcon Icon = EUIIcon::None, float Reserve = 0.0f, FUISite Site = FUISite::Here());
+    [[nodiscard]] static bool WideButton(FStringView Label, EUIButton Type = EUIButton::Secondary, EUIIcon Icon = EUIIcon::None, float Reserve = 0.0f, FUISite Site = FUISite::Here());
 
     /** Draws a square icon button with a tooltip. True in the frame it is pressed */
-    [[nodiscard]] static bool IconButton(EUIIcon Icon, FStringView Tooltip, EUIButton Kind = EUIButton::Ghost, FUISite Site = FUISite::Here());
+    [[nodiscard]] static bool IconButton(EUIIcon Icon, FStringView Tooltip, EUIButton Type = EUIButton::Ghost, FUISite Site = FUISite::Here());
 
     /** Draws a quiet square icon button whose icon has IconColor. True in the frame it is pressed */
     [[nodiscard]] static bool IconButton(EUIIcon Icon, FStringView Tooltip, FColor IconColor, FUISite Site = FUISite::Here());
@@ -275,8 +275,8 @@ public: // Functions
     /** Ends BeginFullWindow */
     static void EndFullWindow();
 
-    /** Starts a window without a title bar at a fixed place, such as a console or a stats corner, drawn as Kind. Position and Size are in pixels; a width or height of 0 fits the content. Without bInteractive, the mouse passes through it. Call EndOverlay after it */
-    static void BeginOverlay(FStringView Id, FVector2 Position, FVector2 Size, EUIOverlay Kind, bool bInteractive,
+    /** Starts a window without a title bar at a fixed place, such as a console or a stats corner, drawn as Type. Position and Size are in pixels; a width or height of 0 fits the content. Without bInteractive, the mouse passes through it. Call EndOverlay after it */
+    static void BeginOverlay(FStringView Id, FVector2 Position, FVector2 Size, EUIOverlay Type, bool bInteractive,
         FUISite Site = FUISite::Here());
 
     /** Ends BeginOverlay */
@@ -389,8 +389,8 @@ public: // Functions
     /** Ends BeginProperties */
     static void EndProperties();
 
-    /** Starts a log of monospace lines, drawn as Kind. Call LogLine or LogEntry for each line, then EndLog */
-    static void BeginLog(FStringView Id, FVector2 Size, EUILog Kind = EUILog::Boxed);
+    /** Starts a log of monospace lines, drawn as Type. Call LogLine or LogEntry for each line, then EndLog */
+    static void BeginLog(FStringView Id, FVector2 Size, EUILog Type = EUILog::Boxed);
 
     /** Adds one line to the log */
     static void LogLine(FStringView Text, EUITone Tone = EUITone::Normal);
@@ -500,7 +500,7 @@ public: // Functions
     /** Ends what BeginDragSource began */
     static void EndDragSource();
 
-    /** What a drag of the kind Type going on now carries, wherever the mouse is; empty while there is none */
+    /** What a drag of the type Type going on now carries, wherever the mouse is; empty while there is none */
     [[nodiscard]] static TOptional<FString> GetDragged(FStringView Type);
 
     /** Draws a progress bar that fills the width, Fraction from 0 to 1, with text on it */
@@ -517,13 +517,13 @@ public: // Functions
     static void CommandLine(FStringView Command);
 
     /** Shows a short message in the corner of the window */
-    static void Notify(EUINotify Kind, FStringView Text);
+    static void Notify(EUINotify Type, FStringView Text);
 
     /** Opens the confirm dialog Id. Draw it every frame with ConfirmDialog */
     static void OpenConfirm(FStringView Id);
 
     /** Draws the confirm dialog Id while it is open, and returns what the user chose */
-    [[nodiscard]] static EUIConfirm ConfirmDialog(FStringView Id, FStringView Title, FStringView Text, FStringView ConfirmLabel, EUIButton ConfirmKind = EUIButton::Danger);
+    [[nodiscard]] static EUIConfirm ConfirmDialog(FStringView Id, FStringView Title, FStringView Text, FStringView ConfirmLabel, EUIButton ConfirmType = EUIButton::Danger);
 
     /** Starts the dialog Id, opened with OpenConfirm, while it is open. Draw a title, the content, then DialogButtons, and call EndDialog when it returns true */
     [[nodiscard]] static bool BeginDialog(FStringView Id);
@@ -535,7 +535,7 @@ public: // Functions
     static void CloseDialog();
 
     /** Draws a dialog's last row: the keys hint, then the confirm button and Cancel on the right. Enter takes the default and Esc cancels. The caller closes the dialog with CloseDialog */
-    [[nodiscard]] static EUIConfirm DialogButtons(FStringView ConfirmLabel, EUIButton ConfirmKind = EUIButton::Primary, bool bCanConfirm = true);
+    [[nodiscard]] static EUIConfirm DialogButtons(FStringView ConfirmLabel, EUIButton ConfirmType = EUIButton::Primary, bool bCanConfirm = true);
 
     /** The width of a dialog's content, in pixels before scaling */
     static constexpr float DialogWidth = 428.0f;
@@ -561,11 +561,11 @@ private: // Functions
     friend class SUIDisabledScope;
     friend class SUIFontScope;
 
-    /** Starts a container of Kind named Id with the screen box Min to Max for the UI inspector while it records; a box with no size grows to hold its widgets */
-    static void BeginRecordedContainer(FStringView Kind, FStringView Id, FStringView Tokens, FUISite Site, FVector2 Min, FVector2 Max);
+    /** Starts a container of Type named Id with the screen box Min to Max for the UI inspector while it records; a box with no size grows to hold its widgets */
+    static void BeginRecordedContainer(FStringView Type, FStringView Id, FStringView Tokens, FUISite Site, FVector2 Min, FVector2 Max);
 
-    /** Starts a container of Kind named Id with the box of the current window for the UI inspector while it records; a window that is no child window has no parent */
-    static void BeginRecordedWindow(FStringView Kind, FStringView Id, FStringView Tokens, FUISite Site);
+    /** Starts a container of Type named Id with the box of the current window for the UI inspector while it records; a window that is no child window has no parent */
+    static void BeginRecordedWindow(FStringView Type, FStringView Id, FStringView Tokens, FUISite Site);
 
     /** Ends BeginRecordedContainer */
     static void EndRecordedContainer();
@@ -576,8 +576,8 @@ private: // Functions
     /** Starts drawing text in Font */
     static void PushFont(EUIFont Font);
 
-    /** Draws a square button of Kind with the icon centered in IconColor and a tooltip. True in the frame it is pressed */
-    [[nodiscard]] static bool DrawIconButton(EUIIcon Icon, FStringView Tooltip, EUIButton Kind, FColor IconColor);
+    /** Draws a square button of Type with the icon centered in IconColor and a tooltip. True in the frame it is pressed */
+    [[nodiscard]] static bool DrawIconButton(EUIIcon Icon, FStringView Tooltip, EUIButton Type, FColor IconColor);
 
     /** Label with Icon in front of it, or Label alone when Icon is None */
     [[nodiscard]] static FString IconLabel(EUIIcon Icon, FStringView Label);

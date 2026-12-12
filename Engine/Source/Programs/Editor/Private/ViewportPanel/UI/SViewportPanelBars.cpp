@@ -87,9 +87,9 @@ float SViewportPanel::DrawDocumentTab(const SUICanvas& Canvas, const FDocumentTa
         Canvas.FillCircle({Left + SUI::Scaled(4.0f), Size.Y * 0.5f}, SUI::Scaled(2.5f), Colors.Accent);
     }
     Canvas.Line({Left + Width - 0.5f, SUI::Scaled(5.0f)}, {Left + Width - 0.5f, Size.Y - SUI::Scaled(5.0f)}, Colors.LineSoft);
-    const FColor KindColor = Tab.bCanClose ? Colors.Code : Colors.KindScene;
+    const FColor TypeColor = Tab.bCanClose ? Colors.Code : Colors.TypeScene;
     Canvas.Text({Left + SUI::Scaled(10.0f), TextTop}, SUI::IconText(Tab.bCanClose ? EUIIcon::Layers : EUIIcon::Map),
-        Tab.bActive ? KindColor : FColor::Lerp(Colors.Base, KindColor, 0.6f));
+        Tab.bActive ? TypeColor : FColor::Lerp(Colors.Base, TypeColor, 0.6f));
     Canvas.Text({Left + SUI::Scaled(28.0f), TextTop}, Tab.Name, Tab.bActive ? Colors.Text : Colors.TextMuted);
     const bool bOverClose = Tab.bCanClose && bHovered && Mouse.X >= Left + Width - CloseWidth - SUI::Scaled(4.0f);
     if (Tab.bCanClose)

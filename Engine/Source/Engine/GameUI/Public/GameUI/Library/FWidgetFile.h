@@ -14,7 +14,7 @@ class FTomlNode;
 //
 //     [[Node]]
 //     Name = "Oxygen"
-//     Kind = "Bar"                 # Panel, Text, Bar, Image or Button
+//     Type = "Bar"                 # Panel, Text, Bar, Image or Button
 //     Anchor = "TopLeft"           # TopLeft, Top, TopRight, Left, Center, Right, BottomLeft, Bottom, BottomRight or Fill
 //     Offset = [24, 48]
 //     Size = [220, 14]

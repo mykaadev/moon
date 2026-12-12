@@ -24,9 +24,9 @@ public: // Variables
     /** The identity of the asset */
     FAssetId Id;
 
-    /** The kind of asset as written, such as "Texture"; kept as text so an unknown kind saves back unchanged */
-    FString Kind;
+    /** The type of asset as written, such as "Texture"; kept as text so an unknown type saves back unchanged */
+    FString Type;
 
-    /** How a mesh is imported; the defaults for every other kind */
+    /** How a mesh is imported; the defaults for every other type */
     FMeshImportSettings Import{};
 };

@@ -87,7 +87,7 @@ void SDetailsPanel::DrawMany()
 
 void SDetailsPanel::DrawHeader()
 {
-    // The kind's icon, the name, the Active switch and the More menu
+    // The type's icon, the name, the Active switch and the More menu
     const FDetailsHeaderView Header = FDetails::GetHeader(Editor);
     SUI::Icon(Header.Icon, Header.IconColor);
     SUI::SameLine();

@@ -8,7 +8,7 @@
 
 // The document that a tool has open in its world, a scene or a prefab: its file, and each
 // object's text as it was last loaded or saved, so Save writes only the objects that changed and
-// removes the files of the ones that were deleted. Both kinds keep one file per object; a scene
+// removes the files of the ones that were deleted. Both types keep one file per object; a scene
 // also has its World Settings. Opening or starting a document clears the world and its undo
 // history. A document opens from its .scene or .prefab file and is named by its folder under the
 // content folder, such as "Scenes/Arena" or "Prefabs/Ship"
@@ -43,11 +43,11 @@ public: // Functions
      *  and writes every object. Returns how many files it wrote */
     TResult<int32> SaveAs(FStringView Name);
 
-    /** What kind of document this is */
-    [[nodiscard]] EDocumentKind GetKind() const { return Kind; }
+    /** What type of document this is */
+    [[nodiscard]] EDocumentType GetType() const { return Type; }
 
     /** True for a prefab */
-    [[nodiscard]] bool IsPrefab() const { return Kind == EDocumentKind::Prefab; }
+    [[nodiscard]] bool IsPrefab() const { return Type == EDocumentType::Prefab; }
 
     /** The content folder its files are in */
     [[nodiscard]] const FString& GetContentDirectory() const { return ContentDirectory; }
@@ -125,8 +125,8 @@ private: // Functions
     void Clear();
 
 private: // Variables
-    /** What kind of document is open */
-    EDocumentKind Kind = EDocumentKind::Scene;
+    /** What type of document is open */
+    EDocumentType Type = EDocumentType::Scene;
 
     /** The undo history, whose world holds the scene */
     MTransactions& Transactions;

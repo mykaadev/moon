@@ -1,13 +1,13 @@
-#include "Assets/MAssetKinds.h"
-#include "GameUI/FGameUIAssetKinds.h"
+#include "Assets/MAssetTypes.h"
+#include "GameUI/FGameUIAssetTypes.h"
 #include "Modules/MModule.h"
 #include "Modules/MRegistries.h"
 
-// The game's own screens and widgets: the module registers the font, widget and style asset kinds
+// The game's own screens and widgets: the module registers the font, widget and style asset types
 class MGameUIModule final : public MModule
 {
 public: // Functions
-    void Register(MRegistries& Registries) override { FGameUIAssetKinds::Register(Registries.Get<MAssetKinds>()); }
+    void Register(MRegistries& Registries) override { FGameUIAssetTypes::Register(Registries.Get<MAssetTypes>()); }
 };
 
 IMPLEMENT_MODULE(MGameUIModule)

@@ -2,7 +2,7 @@
 
 #include "CoreMinimal.h"
 
-// The colors of a button of each kind
+// The colors of a button of each type
 struct FUIButtonColors final
 {
     /** The fill at rest */

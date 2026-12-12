@@ -5,8 +5,8 @@
 
 TAtomic<uint64> MWorld::NextSerial;
 
-MWorld::MWorld(const MComponentRegistry* InTypes, EWorldKind InKind, MSession* InSession)
-    : Types(InTypes), Kind(InKind), Session(InSession)
+MWorld::MWorld(const MComponentRegistry* InTypes, EWorldType InWorldType, MSession* InSession)
+    : Types(InTypes), WorldType(InWorldType), Session(InSession)
 {
     if (Session == nullptr)
     {
@@ -29,7 +29,7 @@ MWorld::MWorld(const MComponentRegistry* InTypes, EWorldKind InKind, MSession* I
     TArray<const FComponentType*> Connected;
     for (const FSubsystemType& Type : Types->GetSubsystemTypes())
     {
-        if (Type.Scope == ESubsystemScope::Session || (Kind == EWorldKind::Edit && !Type.bInEditor))
+        if (Type.Scope == ESubsystemScope::Session || (WorldType == EWorldType::Edit && !Type.bInEditor))
         {
             continue;
         }
@@ -52,9 +52,9 @@ MWorld::MWorld(const MComponentRegistry* InTypes, EWorldKind InKind, MSession* I
     }
 }
 
-TUniquePtr<MWorld> MWorld::Create(const MComponentRegistry* Types, EWorldKind Kind, MSession* Session)
+TUniquePtr<MWorld> MWorld::Create(const MComponentRegistry* Types, EWorldType InWorldType, MSession* Session)
 {
-    return TUniquePtr<MWorld>(new MWorld(Types, Kind, Session));
+    return TUniquePtr<MWorld>(new MWorld(Types, InWorldType, Session));
 }
 
 void MWorld::MakeRegisteredSubsystem(const FSubsystemType& Type)

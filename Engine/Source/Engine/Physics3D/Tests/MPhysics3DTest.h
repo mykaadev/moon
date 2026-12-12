@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Assets/MAssetKinds.h"
+#include "Assets/MAssetTypes.h"
 #include "Assets/MAssetLoader.h"
 #include "Assets/MAssetRegistry.h"
 #include "Components/Data/Components.h"
@@ -20,7 +20,7 @@ class MPhysics3DTest final
 public: // Functions
     /** A world with physics, and World Settings with Gravity */
     explicit MPhysics3DTest(FVector Gravity = {}, MJobSystem* Jobs = nullptr)
-        : Registry(MAssetRegistry::Create("Physics3DTests-NoContent", FTestRegistries::GetLinked().Get<MAssetKinds>()).StealValue()),
+        : Registry(MAssetRegistry::Create("Physics3DTests-NoContent", FTestRegistries::GetLinked().Get<MAssetTypes>()).StealValue()),
           Loader(MakeUnique<MAssetLoader>(*Registry, nullptr)),
           World(MakeWorld(Session, Jobs, *Loader)),
           Physics(World->AddSubsystem<MPhysics3D>(ETickGroup::Physics))
@@ -55,7 +55,7 @@ public: // Functions
         {
             Session.Seed(*Jobs);
         }
-        return MWorld::Create(nullptr, EWorldKind::Game, &Session);
+        return MWorld::Create(nullptr, EWorldType::Game, &Session);
     }
 
     /** Takes Steps fixed steps */

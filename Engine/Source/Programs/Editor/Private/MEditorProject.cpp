@@ -134,7 +134,7 @@ TArray<MEntity> MEditor::FindByIds(MWorld& World, TArrayView<const FEntityId> Id
 void MEditor::OnSceneFilesAdded()
 {
     const MAssetRegistry& Assets = Application->Get<MAssetRegistry>();
-    if (const TResult<int32> Imported = FAssetImporter::ImportNewFiles(Assets.GetContentDirectory(), Assets.GetKinds());
+    if (const TResult<int32> Imported = FAssetImporter::ImportNewFiles(Assets.GetContentDirectory(), Assets.GetAssetTypes());
         Imported.IsError())
     {
         FLog::Warning(LogEditor, "New content files cannot become assets: {}", Imported.GetError().Message);

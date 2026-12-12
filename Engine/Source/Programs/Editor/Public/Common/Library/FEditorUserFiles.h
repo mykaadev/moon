@@ -2,7 +2,7 @@
 
 #include "CoreMinimal.h"
 
-// The editor's own files in the user's data folder, one per project and kind, such as
+// The editor's own files in the user's data folder, one per project and type, such as
 // Engine/Sessions/MoonMinerEditor.toml
 //
 //     FEditorUserFiles::Save("Sessions", "MoonMiner", Text);

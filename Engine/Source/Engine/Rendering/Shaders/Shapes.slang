@@ -23,7 +23,7 @@ struct FShape
     uint Color;
 
     // What it is; a billboard's texture; 1 to draw on top of the scene
-    uint Kind;
+    uint Type;
     uint Texture;
     uint OnTop;
     uint Unused;
@@ -92,7 +92,7 @@ FVertexOutput VertexMain(uint Vertex : SV_VertexID, uint Index : SV_InstanceID)
     Output.Texture = Shape.Texture;
     Output.OnTop = Shape.OnTop;
 
-    if (Shape.Kind == ShapeBillboard)
+    if (Shape.Type == ShapeBillboard)
     {
         // A square facing the eye
         const float3 Across = Constants.Right.xyz * Corner.x + Constants.Up.xyz * Corner.y;
@@ -101,7 +101,7 @@ FVertexOutput VertexMain(uint Vertex : SV_VertexID, uint Index : SV_InstanceID)
         return Output;
     }
     float4 Start = Transform(Constants.ViewProjection, float4(Shape.From, 1.0));
-    if (Shape.Kind == ShapePoint)
+    if (Shape.Type == ShapePoint)
     {
         Output.Position = Start + float4(PixelsToClip(Corner * (Shape.Size * 0.5), Start.w), 0.0, 0.0);
         return Output;

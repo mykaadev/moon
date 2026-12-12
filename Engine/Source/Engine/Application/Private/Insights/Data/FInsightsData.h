@@ -16,7 +16,7 @@ enum class EFrameSpeed : uint8
 };
 
 // What a session in the Sessions list is
-enum class EInsightsSessionKind : uint8
+enum class EInsightsSessionType : uint8
 {
     ThisProgram, // the trace of the program Insights runs in
     Live,        // a running program's live file
@@ -37,7 +37,7 @@ struct FInsightsSession final
     FString Path;
 
     /** What it is */
-    EInsightsSessionKind Kind = EInsightsSessionKind::Saved;
+    EInsightsSessionType Type = EInsightsSessionType::Saved;
 
     /** True when Insights shows it */
     bool bShown = false;

@@ -4,7 +4,7 @@
 
 // Draws debug shapes: lines, circles and boxes on the scene's plane, 3D lines and points, and texts over the view.
 //
-//     FDebugShapes::Draw(Renderer, Frame.Plane, {.Kind = EDebugShape::Circle, .From = Center, .Radius = 50.0f});
+//     FDebugShapes::Draw(Renderer, Frame.Plane, {.Type = EDebugShape::Circle, .From = Center, .Radius = 50.0f});
 class FDebugShapes final
 {
 public: // Functions
@@ -18,7 +18,7 @@ public: // Functions
 
     /**
      * A line, circle or box shape as the ends of its 3D segments on Plane, two points per segment, at the depth of its
-     * center; a circle has 32 segments. Empty for other kinds
+     * center; a circle has 32 segments. Empty for other types
      */
     [[nodiscard]] static TArray<FVector> GetPlaneSegments(
         const struct FScenePlane& Plane, const struct FDebugShape& Shape);

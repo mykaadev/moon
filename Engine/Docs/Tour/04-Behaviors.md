@@ -56,7 +56,7 @@ The free camera of the engine is a behavior. It overrides the events that it nee
 
 ## MPROPERTY and reflection
 
-<!-- stop {"id": "describe", "file": "Engine/Source/Engine/Core/Public/Reflection/Library/FReflection.h", "from": "template for (constexpr std::meta::info Member", "to": "Property.Category =", "mark": ["template for", "annotations_of_with_type", "DescribeValue", "identifier_of(Member)"], "checked": "2d2d044f11a7"} -->
+<!-- stop {"id": "describe", "file": "Engine/Source/Engine/Core/Public/Reflection/Library/FReflection.h", "from": "template for (constexpr std::meta::info Member", "to": "Property.Category =", "mark": ["template for", "annotations_of_with_type", "DescribeValue", "identifier_of(Member)"], "checked": "8143f4552780"} -->
 
 The compiler runs this loop. It uses C++26 reflection to find each member with the MPROPERTY mark, and stores its name, type and category. The engine does not need a separate code generator.
 

@@ -47,7 +47,7 @@ public: // Variables
     /** The member's previous name, which old files may still use, or empty */
     FString Redirect;
 
-    /** For an asset id, the kind of asset it may hold, by the name .meta files write, such as "Texture"; empty for any kind */
+    /** For an asset id, the type of asset it may hold, by the name .meta files write, such as "Texture"; empty for any type */
     FString AssetType;
 
     /** The unit a number is in, such as "cm", shown next to it; empty for none */
@@ -67,18 +67,18 @@ public: // Variables
     int32 SourceLine = 0;
 
     /** What it holds */
-    EPropertyKind Kind = EPropertyKind::Bool;
+    EPropertyType Type = EPropertyType::Bool;
 
     /** For an entity reference: the type of behavior the entity must have; null for any entity */
     const struct FStructInfo& (*GetRequiredType)() = nullptr;
 
-    /** The type it holds when Kind is Struct; null otherwise */
+    /** The type it holds when Type is Struct; null otherwise */
     const struct FStructInfo* Struct = nullptr;
 
-    /** The enum it holds when Kind is Enum; null otherwise */
+    /** The enum it holds when Type is Enum; null otherwise */
     const struct FEnumInfo* Enum = nullptr;
 
-    /** Its elements and how to change their number when Kind is List; null otherwise */
+    /** Its elements and how to change their number when Type is List; null otherwise */
     const struct FListInfo* List = nullptr;
 
     /** True when the editor may change it: EditAnywhere */
@@ -117,10 +117,10 @@ public: // Variables
     /** Copies a value of the property's type from From to To; null for Struct, which copies property by property */
     void (*CopyValue)(void* To, const void* From) = nullptr;
 
-    /** The value as text, for a type whose kind says how, such as an asset id; null otherwise */
+    /** The value as text, for a type whose type says how, such as an asset id; null otherwise */
     FString (*ToText)(const void* Value) = nullptr;
 
-    /** Reads the value from text, for a type whose kind says how; false when the text is not one. Null otherwise */
+    /** Reads the value from text, for a type whose type says how; false when the text is not one. Null otherwise */
     bool (*FromText)(void* Value, FStringView Text) = nullptr;
 };
 

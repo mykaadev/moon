@@ -12,7 +12,7 @@ enum class EDeveloperTools : uint8
 };
 
 // What a scripted click does with the mouse
-enum class EScriptedClickKind : uint8
+enum class EScriptedClickType : uint8
 {
     Left,  // presses the left button at its frame and lets it go in the next
     Right, // the same with the right button
@@ -31,5 +31,5 @@ struct FScriptedClick final
     FVector2 Position{};
 
     /** What it does */
-    EScriptedClickKind Kind = EScriptedClickKind::Left;
+    EScriptedClickType Type = EScriptedClickType::Left;
 };

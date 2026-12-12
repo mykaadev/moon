@@ -9,7 +9,7 @@
 #include "FileSystem/Library/FFileSystem.h"
 #include "Rendering/Data/FRenderSettings.h"
 #include "Rendering/Library/FGoldenImages.h"
-#include "World/FWorldAssetKinds.h"
+#include "World/FWorldAssetTypes.h"
 
 static constexpr FLogCategory LogApplication{"Application"};
 
@@ -19,7 +19,7 @@ void FApplicationCommandLine::ResolveStartupScene(FApplicationDesc& Desc, const 
     {
         return;
     }
-    if (const TResult<FAssetEntry> Scene = Assets.Resolve(Desc.StartupSceneName, FWorldAssetKinds::Scene); Scene.IsOk())
+    if (const TResult<FAssetEntry> Scene = Assets.Resolve(Desc.StartupSceneName, FWorldAssetTypes::Scene); Scene.IsOk())
     {
         Desc.StartupScene = Scene->Id;
     }

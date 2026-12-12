@@ -4,7 +4,7 @@
 #include "Math/FColor.h"
 
 // What a widget is
-enum class EWidgetKind : uint8
+enum class EWidgetType : uint8
 {
     Panel,  // A box of its style's background, which holds other widgets
     Text,   // A line of text

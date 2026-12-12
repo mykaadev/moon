@@ -112,7 +112,7 @@ public: // Functions
     /** Wheel's steering angle, in radians, within its largest one */
     [[nodiscard]] static float GetSteering(const FWheel3DComponent& Wheel);
 
-    /** The physics' kind of body for Settings and Collider; static without settings, and always for a height field */
+    /** The physics' type of body for Settings and Collider; static without settings, and always for a height field */
     [[nodiscard]] static b3BodyType GetType(
         const TOptional<FBody3DComponent>& Settings, const TOptional<FCollider3DComponent>& Collider);
 

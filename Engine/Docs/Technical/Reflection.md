@@ -55,11 +55,11 @@ Other conditions are `"!bHasShadow"` for false, and `"Shape == Box | Sphere"` fo
 ### Select an asset
 
 ```cpp
-MPROPERTY(EditAnywhere, AssetType(FAssetsAssetKinds::Texture))
+MPROPERTY(EditAnywhere, AssetType(FAssetsAssetTypes::Texture))
 FAssetId Icon{};
 ```
 
-The editor offers only textures. Each module that owns a type of asset keeps its name as a constant, such as `FAssetsAssetKinds::Mesh`, `FWorldAssetKinds::Prefab` or `FGameUIAssetKinds::Widget`. A type that no linked module registers stops the program at the start. Refer to [Assets](Assets.md).
+The editor offers only textures. Each module that owns a type of asset keeps its name as a constant, such as `FAssetsAssetTypes::Mesh`, `FWorldAssetTypes::Prefab` or `FGameUIAssetTypes::Widget`. A type that no linked module registers stops the program at the start. Refer to [Assets](Assets.md).
 
 `TAssetRef<MSound>` does the same for a sound, without `AssetType`.
 
@@ -184,7 +184,7 @@ If you forget, this is the result:
 | `ClampMin(0.0f)` | Numbers | The smallest value that the editor accepts |
 | `ClampMax(1.0f)` | Numbers | The largest value that the editor accepts |
 | `Units("cm")` | Numbers | The unit that the editor shows. It does not convert the value |
-| `AssetType(FAssetsAssetKinds::Texture)` | `FAssetId` | The type of asset that you can select |
+| `AssetType(FAssetsAssetTypes::Texture)` | `FAssetId` | The type of asset that you can select |
 | `MeshPartOf("Mesh")` | `FString` | Offers the parts of the mesh that the property `Mesh` selects |
 | `Setting` | Settings structs | The property is a setting. Refer to [Settings and Console](SettingsAndConsole.md) |
 | `ReadAtStart` | Settings | The setting is read one time, at the start |
@@ -249,6 +249,6 @@ A code editor that does not know C++26 reflection ignores the markers.
 | `FReflection` | Makes the list of properties of a type |
 | `FPropertyInfo`, `FStructInfo`, `FEnumInfo` | Describe one property, one type or one enum |
 | `FPropertyText` | Reads and writes properties as text |
-| `TPropertyKind` | Specialize it to make a property of your own value type |
+| `TPropertyType` | Specialize it to make a property of your own value type |
 
 The code is in `Engine/Source/Engine/Core`, in `Reflection`.

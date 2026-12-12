@@ -20,7 +20,7 @@ Range = [0.0, 38.0]
 Factor = [1.0, 3.0]
 
 [[Components.Scatter.Rules]]
-Kind = "Noise"
+Type = "Noise"
 Range = [0.0, 1.0]
 Factor = [0.4, 1.0]
 NoiseSize = 3000.0

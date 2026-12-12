@@ -159,7 +159,7 @@ bool MPhysics3D::WantsBody(MEntity Entity)
     }
     const FCollider3DComponent* const Collider = Entity.Find<FCollider3DComponent>();
     const bool bGround = Collider != nullptr && Collider->Shape == ECollider3DShape::HeightField;
-    return Entity.GetWorld()->GetKind() != EWorldKind::Edit || !Entity.Has<FGeneratedComponent>() || bGround;
+    return Entity.GetWorld()->GetType() != EWorldType::Edit || !Entity.Has<FGeneratedComponent>() || bGround;
 }
 
 void MPhysics3D::TakeEntity(MEntity Entity, float StepTime)

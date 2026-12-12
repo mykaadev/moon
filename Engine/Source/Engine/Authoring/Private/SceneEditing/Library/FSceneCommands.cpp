@@ -5,7 +5,7 @@
 #include "FileSystem/Library/FFileSystem.h"
 #include "FileSystem/Library/FPath.h"
 #include "SceneEditing/MSceneDocument.h"
-#include "World/FWorldAssetKinds.h"
+#include "World/FWorldAssetTypes.h"
 
 void FSceneCommands::Register(MCommands& Commands, const FSceneCommandContext& Context)
 {
@@ -63,13 +63,13 @@ void FSceneCommands::Register(MCommands& Commands, const FSceneCommandContext& C
         .Run = MCommands::Bind(&SaveAll, Context)});
 }
 
-TResult<FString> FSceneCommands::FindFile(FStringView Text, FName Kind, const FSceneCommandContext& Context)
+TResult<FString> FSceneCommands::FindFile(FStringView Text, FName Type, const FSceneCommandContext& Context)
 {
     if (Context.Assets == nullptr)
     {
         return MakeError("Scenes and prefabs cannot be found here: there is no asset registry.");
     }
-    const TResult<FAssetEntry> Entry = Context.Assets->Resolve(Text, Kind);
+    const TResult<FAssetEntry> Entry = Context.Assets->Resolve(Text, Type);
     ENGINE_RETURN_IF_ERROR(Entry);
     return Entry->SourcePath;
 }
@@ -86,7 +86,7 @@ TResult<FCommandResult> FSceneCommands::Open(const MCommandArguments& Arguments,
 {
     MSceneDocument& Scene = Context.GetScene();
     ENGINE_RETURN_IF_ERROR(CheckDiscard(Scene, Arguments));
-    const TResult<FString> File = FindFile(*Arguments.Find("scene"), FWorldAssetKinds::Scene, Context);
+    const TResult<FString> File = FindFile(*Arguments.Find("scene"), FWorldAssetTypes::Scene, Context);
     ENGINE_RETURN_IF_ERROR(File);
     const TResult<int32> Opened = Scene.Open(*File);
     ENGINE_RETURN_IF_ERROR(Opened);
@@ -114,7 +114,7 @@ TResult<FCommandResult> FSceneCommands::SaveAs(const MCommandArguments& Argument
 TResult<FCommandResult> FSceneCommands::EditPrefab(
     const MCommandArguments& Arguments, const FSceneCommandContext& Context)
 {
-    const TResult<FString> File = FindFile(*Arguments.Find("prefab"), FWorldAssetKinds::Prefab, Context);
+    const TResult<FString> File = FindFile(*Arguments.Find("prefab"), FWorldAssetTypes::Prefab, Context);
     ENGINE_RETURN_IF_ERROR(File);
     MSceneDocument& Scene = Context.GetScene();
 

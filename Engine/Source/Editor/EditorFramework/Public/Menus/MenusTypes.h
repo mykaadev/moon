@@ -4,7 +4,7 @@
 #include "UI/UITypes.h"
 
 // What an entry of a menu is
-enum class EMenuItemKind : uint8
+enum class EMenuItemType : uint8
 {
     Command,      // Runs CommandId with Arguments
     Lines,        // Runs each of Lines as one undo step titled Label
@@ -38,6 +38,6 @@ struct FRunResult final
     /** The notice's text */
     FString Message{};
 
-    /** The notice's kind: Warning when the action failed */
-    EUINotify Kind = EUINotify::Info;
+    /** The notice's type: Warning when the action failed */
+    EUINotify Type = EUINotify::Info;
 };

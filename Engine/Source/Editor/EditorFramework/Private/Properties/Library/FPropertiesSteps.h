@@ -40,8 +40,8 @@ public: // Functions
     /** The context of a struct's inner rows: no hidden property, the search unless the struct's name matches it, and the base's struct */
     [[nodiscard]] static FPropertyGridContext MakeInnerContext(const FPropertyInfo& Property, const FPropertyGridContext& Context);
 
-    /** The asset kind an asset field takes; empty when it takes any */
-    [[nodiscard]] static FName GetAssetKind(const FPropertyInfo& Property);
+    /** The asset type an asset field takes; empty when it takes any */
+    [[nodiscard]] static FName GetAssetType(const FPropertyInfo& Property);
 
     /** Tells OnBeforeEdit about Edit, when it is set */
     static void NotifyBeforeEdit(const FPropertyEditFunction& OnBeforeEdit, const FPropertyEdit& Edit);
@@ -72,7 +72,7 @@ public: // Functions
     static void DescribeEnumPicker(FPropertyPickerView& View, const FPropertyRowView& Row);
 
     /**
-     * An asset picker: the file name, and a menu of the project's assets of the field's kind, pictured when the grid
+     * An asset picker: the file name, and a menu of the project's assets of the field's type, pictured when the grid
      * can draw them; an id no asset has is missing
      */
     static void DescribeAssetPicker(FPropertyPickerView& View, const FPropertyRowView& Row, const FPropertyGridContext& Context);

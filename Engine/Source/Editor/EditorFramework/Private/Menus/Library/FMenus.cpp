@@ -11,11 +11,11 @@
 #include "Transactions/MScopedTransaction.h"
 #include "Transactions/MTransactions.h"
 #include "UI/Widgets/SUI.h"
-#include "World/FWorldAssetKinds.h"
+#include "World/FWorldAssetTypes.h"
 
 FMenuItem FMenus::Command(MEditorContext& Editor, FStringView Id, const MCommandArguments& Arguments, FStringView Label, EUITone Tone)
 {
-    FMenuItem Item{.Kind = EMenuItemKind::Command, .Label = FString(Label), .Tone = Tone, .CommandId = FString(Id), .Arguments = Arguments};
+    FMenuItem Item{.Type = EMenuItemType::Command, .Label = FString(Label), .Tone = Tone, .CommandId = FString(Id), .Arguments = Arguments};
     const FCommandDesc* const Desc = Editor.GetCommands().Find(Id);
     if (Desc == nullptr)
     {
@@ -36,7 +36,7 @@ FMenuItem FMenus::Command(MEditorContext& Editor, FStringView Id, const MCommand
 FMenuItem FMenus::Lines(MEditorContext& Editor, FStringView Id, FStringView Label, TArrayView<const FString> Lines)
 {
     const FCommandDesc* const Desc = Editor.GetCommands().Find(Id);
-    FMenuItem Item{.Kind = EMenuItemKind::Lines, .Label = FString(Label)};
+    FMenuItem Item{.Type = EMenuItemType::Lines, .Label = FString(Label)};
     Item.bEnabled = Desc == nullptr || !Desc->CanRun || Desc->CanRun();
     for (const FString& Line : Lines)
     {
@@ -59,7 +59,7 @@ FMenuItem FMenus::BrowseToAsset(MEditorContext& Editor, const TResult<FAssetId>&
 
 FMenuItem FMenus::Unavailable(FStringView Label, FStringView Why, FStringView Shortcut)
 {
-    return {.Kind = EMenuItemKind::Unavailable,
+    return {.Type = EMenuItemType::Unavailable,
         .Label = FString(Label),
         .Shortcut = FString(Shortcut),
         .Tooltip = FString(Why),
@@ -68,32 +68,32 @@ FMenuItem FMenus::Unavailable(FStringView Label, FStringView Why, FStringView Sh
 
 FMenuItem FMenus::Header(FStringView Text)
 {
-    return {.Kind = EMenuItemKind::Header, .Label = FString(Text)};
+    return {.Type = EMenuItemType::Header, .Label = FString(Text)};
 }
 
 FMenuItem FMenus::Section(FStringView Text)
 {
-    return {.Kind = EMenuItemKind::Section, .Label = FString(Text)};
+    return {.Type = EMenuItemType::Section, .Label = FString(Text)};
 }
 
 FMenuItem FMenus::Separator()
 {
-    return {.Kind = EMenuItemKind::Separator};
+    return {.Type = EMenuItemType::Separator};
 }
 
 FMenuItem FMenus::Note(FStringView Text)
 {
-    return {.Kind = EMenuItemKind::Note, .Label = FString(Text)};
+    return {.Type = EMenuItemType::Note, .Label = FString(Text)};
 }
 
 FMenuItem FMenus::SubmenuBegin(FStringView Label, bool bEnabled)
 {
-    return {.Kind = EMenuItemKind::SubmenuBegin, .Label = FString(Label), .bEnabled = bEnabled};
+    return {.Type = EMenuItemType::SubmenuBegin, .Label = FString(Label), .bEnabled = bEnabled};
 }
 
 FMenuItem FMenus::SubmenuEnd()
 {
-    return {.Kind = EMenuItemKind::SubmenuEnd};
+    return {.Type = EMenuItemType::SubmenuEnd};
 }
 
 void FMenus::AddPrefabs(TArray<FMenuItem>& Items, MEditorContext& Editor, FStringView Where)
@@ -103,7 +103,7 @@ void FMenus::AddPrefabs(TArray<FMenuItem>& Items, MEditorContext& Editor, FStrin
     int32 Count = 0;
     for (const FAssetEntry& Entry : Registry.GetEntries())
     {
-        if (Entry.Kind != FWorldAssetKinds::Prefab)
+        if (Entry.Type != FWorldAssetTypes::Prefab)
         {
             continue;
         }
@@ -134,7 +134,7 @@ void FMenus::AddEditPrefab(TArray<FMenuItem>& Items, MEditorContext& Editor, MEn
 {
     const FPrefabLinkComponent* const Link = Entity.IsValid() ? Entity.Find<FPrefabLinkComponent>() : nullptr;
     const FAssetEntry* const Prefab = Link != nullptr ? Editor.GetApplication().Get<MAssetRegistry>().Find(Link->Prefab) : nullptr;
-    if (Prefab != nullptr && Prefab->Kind == FWorldAssetKinds::Prefab)
+    if (Prefab != nullptr && Prefab->Type == FWorldAssetTypes::Prefab)
     {
         Items.Add(Command(Editor, "prefab.edit", MCommandArguments().Set("prefab", Link->Prefab.ToString()),
             FString::Format("Edit {}", FPath::GetBaseFileName(Prefab->SourcePath))));
@@ -207,18 +207,18 @@ void FMenus::AddExtensions(TArray<FMenuItem>& Items, MEditorContext& Editor, FSt
 
 FRunResult FMenus::Run(MEditorContext& Editor, const FMenuItem& Item)
 {
-    if (Item.Kind == EMenuItemKind::Command)
+    if (Item.Type == EMenuItemType::Command)
     {
         // A command that only answers, such as one that lists references, shows its answer
         const FCommandDesc* const Desc = Editor.GetCommands().Find(Item.CommandId);
         const TOptional<FCommandResult> Result = Editor.RunCommand(Item.CommandId, Item.Arguments);
         if (Result.IsSet() && Desc != nullptr && !Desc->bUndoable && !Result->Message.IsEmpty())
         {
-            return {.Message = Result->Message, .Kind = EUINotify::Info};
+            return {.Message = Result->Message, .Type = EUINotify::Info};
         }
         return {};
     }
-    if (Item.Kind == EMenuItemKind::Lines)
+    if (Item.Type == EMenuItemType::Lines)
     {
         // One transaction, so one undo takes back every line; its title is the item's value when it has one
         const MScopedTransaction Transaction(
@@ -228,7 +228,7 @@ FRunResult FMenus::Run(MEditorContext& Editor, const FMenuItem& Item)
             const TResult<FCommandResult> Result = Editor.GetCommands().RunLine(Line, EChangeSource::Editor);
             if (Result.IsError())
             {
-                return {.Message = Result.GetError().Message, .Kind = EUINotify::Warning};
+                return {.Message = Result.GetError().Message, .Type = EUINotify::Warning};
             }
         }
     }

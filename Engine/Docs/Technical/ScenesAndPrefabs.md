@@ -23,7 +23,7 @@ The editor saves the prefab in `Content/Prefabs`. Your entity is now its first i
 ### 1. Make a property for the prefab
 
 ```cpp
-MPROPERTY(EditAnywhere, AssetType(FWorldAssetKinds::Prefab))
+MPROPERTY(EditAnywhere, AssetType(FWorldAssetTypes::Prefab))
 FAssetId RockPrefab{};
 ```
 
@@ -88,7 +88,7 @@ Application.ResetWorld();
 const TResult<int32> Loaded = Application.LoadScene(NextScene);
 ```
 
-`NextScene` is an `FAssetId`. To find it by name, call `Application.Get<MAssetRegistry>().Resolve("Arena", FWorldAssetKinds::Scene)` and use the `Id` of the result.
+`NextScene` is an `FAssetId`. To find it by name, call `Application.Get<MAssetRegistry>().Resolve("Arena", FWorldAssetTypes::Scene)` and use the `Id` of the result.
 
 **Caution:** do this only in `OnFixedUpdate` or `OnUpdate` of your game class. `ResetWorld` destroys all entities and the subsystems of the world, so a behavior must not call it. After the call, all the entity handles that you kept are invalid, and the game must add its subsystems again.
 

@@ -1,7 +1,7 @@
 #pragma once
 
 #include "Assets/FAssetId.h"
-#include "Assets/FAssetsAssetKinds.h"
+#include "Assets/FAssetsAssetTypes.h"
 #include "Components/ComponentsTypes.h"
 #include "CoreMinimal.h"
 #include "World/MEntity.h"
@@ -129,7 +129,7 @@ struct FParentComponent final
 struct FSpriteComponent final
 {
     /** The texture, an asset id */
-    MPROPERTY(EditAnywhere, AssetType(FAssetsAssetKinds::Texture))
+    MPROPERTY(EditAnywhere, AssetType(FAssetsAssetTypes::Texture))
     FAssetId Texture{};
 
     /** The size, in centimeters: X along the entity's forward axis, the texture's width; Y along its right axis, the texture's height */
@@ -198,7 +198,7 @@ struct FCameraComponent final
 struct FStaticMeshComponent final
 {
     /** The mesh, an asset id */
-    MPROPERTY(EditAnywhere, AssetType(FAssetsAssetKinds::Mesh))
+    MPROPERTY(EditAnywhere, AssetType(FAssetsAssetTypes::Mesh))
     FAssetId Mesh{};
 
     /** Empty to draw the mesh's body; else the name of one of its parts, such as PART_Dish, drawn alone where the entity is, so the part moves with it */

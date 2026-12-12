@@ -12,7 +12,7 @@ void SProjectBrowser::Draw(FProjectBrowserData& Data, MApplication& Application)
 {
     for (const FBrowserNotice& Notice : FProjectBrowser::TakeNotices(Data))
     {
-        SUI::Notify(Notice.Kind, Notice.Text);
+        SUI::Notify(Notice.Type, Notice.Text);
     }
 
     SUI::BeginFullWindow("Launcher");

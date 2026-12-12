@@ -22,7 +22,7 @@ struct FSavedPlace final
     FQuat Rotation{};
 };
 
-// A type with each kind of value that the text holds
+// A type with each type of value that the text holds
 struct FSavedThing final
 {
     MPROPERTY(EditAnywhere)
@@ -53,7 +53,7 @@ struct FSavedThing final
     int32 Score = 0;
 
     MPROPERTY(EditAnywhere)
-    ESavedSize Kind = ESavedSize::Small;
+    ESavedSize Type = ESavedSize::Small;
 };
 
 // Helpers for the tests in this file
@@ -154,23 +154,23 @@ TEST_CASE("Property text reads back floats that a double would round twice, and 
 TEST_CASE("Enums are properties that save by the name of their value")
 {
     const FStructInfo& Thing = FReflection::GetStruct<FSavedThing>();
-    const FPropertyInfo& Kind = Thing.Properties[Thing.Properties.Num() - 1];
-    REQUIRE(Kind.Kind == EPropertyKind::Enum);
-    REQUIRE(Kind.Enum != nullptr);
-    CHECK(Kind.Enum->Name == "ESavedSize");
-    CHECK(Kind.Enum->Names == TArray<FString>{"Small", "Medium", "VeryLarge"});
-    CHECK(Kind.Enum->DisplayNames[2] == "Very Large");
-    CHECK(Kind.Enum->Values[2] == 7);
+    const FPropertyInfo& Type = Thing.Properties[Thing.Properties.Num() - 1];
+    REQUIRE(Type.Type == EPropertyType::Enum);
+    REQUIRE(Type.Enum != nullptr);
+    CHECK(Type.Enum->Name == "ESavedSize");
+    CHECK(Type.Enum->Names == TArray<FString>{"Small", "Medium", "VeryLarge"});
+    CHECK(Type.Enum->DisplayNames[2] == "Very Large");
+    CHECK(Type.Enum->Values[2] == 7);
 
     FSavedThing Value;
-    Value.Kind = ESavedSize::VeryLarge;
-    CHECK(FPropertyText::Write(Thing, &Value) == "Kind = \"VeryLarge\"\n");
+    Value.Type = ESavedSize::VeryLarge;
+    CHECK(FPropertyText::Write(Thing, &Value) == "Type = \"VeryLarge\"\n");
     FSavedThing Read;
-    REQUIRE(FPropertyText::Read(Thing, &Read, "Kind = \"Medium\"").IsOk());
-    CHECK(Read.Kind == ESavedSize::Medium);
-    REQUIRE(FPropertyText::Read(Thing, &Read, "Kind = 7").IsOk());
-    CHECK(Read.Kind == ESavedSize::VeryLarge);
-    CHECK(FPropertyText::Read(Thing, &Read, "Kind = \"Huge\"").GetError().Message.Contains("Small, Medium, VeryLarge"));
+    REQUIRE(FPropertyText::Read(Thing, &Read, "Type = \"Medium\"").IsOk());
+    CHECK(Read.Type == ESavedSize::Medium);
+    REQUIRE(FPropertyText::Read(Thing, &Read, "Type = 7").IsOk());
+    CHECK(Read.Type == ESavedSize::VeryLarge);
+    CHECK(FPropertyText::Read(Thing, &Read, "Type = \"Huge\"").GetError().Message.Contains("Small, Medium, VeryLarge"));
 }
 
 TEST_CASE("Property text reads tables, old names and partial values, and names the bad key")

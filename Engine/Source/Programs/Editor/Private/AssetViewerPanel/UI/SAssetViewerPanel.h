@@ -34,7 +34,7 @@ private: // Functions
     /** Draws the picture Size pixels big, the sockets' names over it, and the mouse's work */
     void DrawPicture(FVector2 Size);
 
-    /** Draws the facts column Size pixels big: the kind's icon and the name, the search, and the sections */
+    /** Draws the facts column Size pixels big: the type's icon and the name, the search, and the sections */
     void DrawFacts(FVector2 Size);
 
     /** Draws the facts' sections on one canvas Width pixels wide: a header each that folds it, then its rows */

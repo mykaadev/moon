@@ -32,13 +32,13 @@ void MUIWidgetRecorder::BeginFrame()
     bAsked = false;
 }
 
-void MUIWidgetRecorder::AddLastWidget(FStringView Kind, FStringView Id, FStringView Tokens, FUISite Site)
+void MUIWidgetRecorder::AddLastWidget(FStringView Type, FStringView Id, FStringView Tokens, FUISite Site)
 {
     const FVector2 Min{ImGui::GetItemRectMin().x, ImGui::GetItemRectMin().y};
     const FVector2 Max{ImGui::GetItemRectMax().x, ImGui::GetItemRectMax().y};
     const int32 Parent = OpenContainers.IsEmpty() ? -1 : OpenContainers.Last().Index;
     FUIWidgetRecord Widget{
-        .Kind = Kind,
+        .Type = Type,
         .Id = FString(GetShownId(Id)),
         .Min = Min,
         .Max = Max,
@@ -78,12 +78,12 @@ void MUIWidgetRecorder::NameLastWidget(FStringView Name)
     }
 }
 
-void MUIWidgetRecorder::BeginContainer(FStringView Kind, FStringView Id, FStringView Tokens, FUISite Site, FVector2 Min, FVector2 Max, bool bOwnWindow)
+void MUIWidgetRecorder::BeginContainer(FStringView Type, FStringView Id, FStringView Tokens, FUISite Site, FVector2 Min, FVector2 Max, bool bOwnWindow)
 {
     const bool bFixedBox = Min != Max;
     const int32 Parent = OpenContainers.IsEmpty() || bOwnWindow ? -1 : OpenContainers.Last().Index;
     Frame.Add(FUIWidgetRecord{
-        .Kind = Kind,
+        .Type = Type,
         .Id = FString(GetShownId(Id)),
         .Min = Min,
         .Max = Max,

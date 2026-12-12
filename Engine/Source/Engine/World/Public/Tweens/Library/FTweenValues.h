@@ -5,7 +5,7 @@
 #include "Math/FVector.h"
 #include "Math/FVector2.h"
 
-// How each kind of value is tweened: the point Alpha of the way from From to To. Alpha goes
+// How each type of value is tweened: the point Alpha of the way from From to To. Alpha goes
 // below 0 and above 1 for easings that overshoot, such as OutBack; colors stay in range
 class FTweenValues final
 {

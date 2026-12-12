@@ -13,7 +13,7 @@
 #include "Scenes/Library/FScene.h"
 #include "UI/Library/FUIStyles.h"
 #include "UI/Widgets/SUI.h"
-#include "World/FWorldAssetKinds.h"
+#include "World/FWorldAssetTypes.h"
 
 void FDetails::BeginFrame(FDetailsData& Data, MEditor& Editor)
 {
@@ -78,7 +78,7 @@ FDetailsHeaderView FDetails::GetHeader(MEditor& Editor)
         const MAssetRegistry& Registry = Editor.GetApplication().Get<MAssetRegistry>();
         const FAssetEntry* const Prefab = Registry.Find(Link->Prefab);
         const MEntity Root = MPrefabLibrary::FindInstanceRoot(Entity);
-        const bool bScene = Prefab != nullptr && Prefab->Kind == FWorldAssetKinds::Scene;
+        const bool bScene = Prefab != nullptr && Prefab->Type == FWorldAssetTypes::Scene;
         View.bPrefab = true;
         View.PrefabTag = FString(bScene ? FStringView("SCENE") : FStringView("PREFAB"));
         View.PrefabLabel = Prefab != nullptr ? MAssetRegistry::GetDisplayName(*Prefab) : FString("Missing prefab");
@@ -133,7 +133,7 @@ FRunResult FDetails::ApplyToPrefab(MEditor& Editor)
     if (const TOptional<FCommandResult> Applied = Editor.RunCommand(
             "prefab.apply", MCommandArguments().Set("entity", FWorldCommands::GetReference(Editor.GetSelection()))))
     {
-        return {.Message = Applied->Message, .Kind = EUINotify::Success};
+        return {.Message = Applied->Message, .Type = EUINotify::Success};
     }
     return {};
 }
@@ -153,7 +153,7 @@ void FDetails::SetBehaviorEnabled(FDetailsData& Data, MEditor& Editor, const FDe
     // The switch edits the bEnabled property, as any value is edited
     for (const FPropertyInfo& Property : Block.Struct->Properties)
     {
-        if (Property.Name == "bEnabled" && Property.Kind == EPropertyKind::Bool)
+        if (Property.Name == "bEnabled" && Property.Type == EPropertyType::Bool)
         {
             Block.OnBeforeEdit(FPropertyEdit{.Path = Property.Name});
             Property.Get<bool>(Block.Component) = bEnabled;
@@ -292,13 +292,13 @@ FWorldSettingsView FDetails::GetWorldSettings(MEditor& Editor)
         : Asset != nullptr                   ? Editor.GetApplication().Get<MAssetRegistry>().GetDisplayPath(*Asset)
                                              : Scene.GetName();
     const bool bPlaying = Editor.IsPlaying();
-    const FAssetKindDesc* const SceneKind = Editor.GetApplication().Get<MAssetRegistry>().GetKinds().Find(FWorldAssetKinds::Scene);
+    const FAssetTypeDesc* const SceneType = Editor.GetApplication().Get<MAssetRegistry>().GetAssetTypes().Find(FWorldAssetTypes::Scene);
     return {
         .Heading = Scene.IsUntitled() ? FString("Untitled scene") : Scene.GetName(),
         .Where = FString::Format("{} \xC2\xB7 {}", Where,
             bPlaying ? FStringView("playing: changes here are gone when Play stops") : FStringView("select an entity to edit it")),
         .HeadingTone = bPlaying ? EUITone::Warning : EUITone::Normal,
-        .IconColor = SceneKind != nullptr ? FUIStyles::GetHueColor(SUI::GetStyle(), SceneKind->Hue) : SUI::GetStyle().Colors.EntityOther,
+        .IconColor = SceneType != nullptr ? FUIStyles::GetHueColor(SUI::GetStyle(), SceneType->Hue) : SUI::GetStyle().Colors.EntityOther,
         .Settings = Settings,
     };
 }
