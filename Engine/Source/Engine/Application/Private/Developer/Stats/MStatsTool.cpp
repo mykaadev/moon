@@ -1,6 +1,6 @@
 #include "Developer/Stats/MStatsTool.h"
 
-#include "Application/FApplicationPanels.h"
+#include "Application/Data/FApplicationPanels.h"
 #include "Application/MFrameClock.h"
 #include "Rendering/MRenderer.h"
 #include "Settings/MSettings.h"

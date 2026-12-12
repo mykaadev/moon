@@ -2,7 +2,7 @@
 
 #if !ENGINE_BUILD_SHIPPING
 
-    #include "Application/FApplicationPanels.h"
+    #include "Application/Data/FApplicationPanels.h"
     #include "Application/MApplication.h"
     #include "Console/MConsole.h"
     #include "DeveloperTools/Library/FDeveloperConsole.h"

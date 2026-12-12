@@ -1,4 +1,4 @@
-#include "Application/FApplicationPanels.h"
+#include "Application/Data/FApplicationPanels.h"
 #include "Components/MComponentRegistry.h"
 #include "Developer/FApplicationDeveloper.h"
 #include "Developer/OutputLog/Library/FOutputLog.h"

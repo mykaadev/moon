@@ -2,7 +2,7 @@
 
 #if !ENGINE_BUILD_SHIPPING
 
-    #include "Application/FApplicationPanels.h"
+    #include "Application/Data/FApplicationPanels.h"
     #include "Application/MApplication.h"
     #include "Insights/Library/FInsights.h"
     #include "Insights/Library/FInsightsStats.h"

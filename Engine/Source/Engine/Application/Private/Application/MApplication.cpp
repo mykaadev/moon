@@ -11,7 +11,7 @@
 #include "Components/Data/Components.h"
 #include "Console/Library/FEngineCommands.h"
 #include "Debug/MDebugCategories.h"
-#include "DeveloperTools/MFrameCapture.h"
+#include "Capture/MFrameCapture.h"
 #include "DeveloperTools/UI/SDeveloperTools.h"
 #include "FileSystem/Library/FPath.h"
 #include "Input/MInput.h"

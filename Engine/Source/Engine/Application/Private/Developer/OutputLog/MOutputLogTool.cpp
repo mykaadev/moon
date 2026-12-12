@@ -1,6 +1,6 @@
 #include "Developer/OutputLog/MOutputLogTool.h"
 
-#include "Application/FApplicationPanels.h"
+#include "Application/Data/FApplicationPanels.h"
 #include "Developer/OutputLog/Library/FOutputLog.h"
 #include "UI/Data/FUIPanelGroups.h"
 #include "UI/MUIPanelRegistry.h"
