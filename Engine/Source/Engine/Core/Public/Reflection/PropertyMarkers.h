@@ -25,6 +25,7 @@
 // markers as nothing, so the headers still parse there.
 
 #include "CoreTypes.h"
+#include "Strings/FName.h"
 
 // 1 when this compiler reads the markers: GCC with -freflection. IDE code models that know
 // the language feature but not GCC's library see plain markers
@@ -155,8 +156,11 @@ public: // Functions
     /** The member's previous name, so files that use it still load */
     static consteval FText Redirect(const char* OldName) { return MakeText(ETextKind::Redirect, OldName); }
 
-    /** The kind of asset an asset id may hold, such as AssetType("Texture"); the editor offers only those */
-    static consteval FText AssetType(const char* Name) { return MakeText(ETextKind::AssetType, Name); }
+    /** The kind of asset an asset id may hold, such as AssetType(MAssetKinds::Texture); the editor offers only those */
+    static consteval FText AssetType(FName Kind)
+    {
+        return {ETextKind::AssetType, std::define_static_string(std::string_view(Kind.GetText().GetData(), Kind.GetText().Len()))};
+    }
 
     /** Shows the property in the editor only when a sibling has a value: "bHasShadow", "!bHasShadow", or "Shape == Box | Sphere" */
     static consteval FText EditCondition(const char* Condition) { return MakeText(ETextKind::EditCondition, Condition); }

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Assets/FAssetId.h"
+#include "Assets/MAssetKinds.h"
 #include "CoreMinimal.h"
 
 // A flipbook, as a .flipbook file holds it in its [Flipbook] table: frames of the same size on
@@ -16,7 +17,7 @@
 struct FFlipbook final
 {
     /** The sprite sheet */
-    MPROPERTY(EditAnywhere, AssetType("Texture"))
+    MPROPERTY(EditAnywhere, AssetType(MAssetKinds::Texture))
     FAssetId Texture{};
 
     /** The size of each frame on the sheet, in pixels */

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Assets/FAssetId.h"
+#include "Assets/MAssetKinds.h"
 #include "Behaviors/BehaviorsTypes.h"
 #include "CoreMinimal.h"
 #include "World/MBehavior.h"
@@ -49,15 +50,15 @@ private:
 
 private: // Variables
     /** The mesh of each copy */
-    MPROPERTY(EditAnywhere, AssetType("Mesh"))
+    MPROPERTY(EditAnywhere, AssetType(MAssetKinds::Mesh))
     FAssetId Mesh{};
 
     /** The mesh of every other copy; none places Mesh everywhere */
-    MPROPERTY(EditAnywhere, AssetType("Mesh"))
+    MPROPERTY(EditAnywhere, AssetType(MAssetKinds::Mesh))
     FAssetId AlternateMesh{};
 
     /** A mesh spread evenly among the copies, Accents of them */
-    MPROPERTY(EditAnywhere, AssetType("Mesh"))
+    MPROPERTY(EditAnywhere, AssetType(MAssetKinds::Mesh))
     FAssetId AccentMesh{};
 
     /** How many copies show AccentMesh */

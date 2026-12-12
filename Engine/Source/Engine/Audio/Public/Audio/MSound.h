@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Assets/TAssetRef.h"
+#include "Audio/FAudioAssetKinds.h"
 #include "CoreMinimal.h"
 
 // A sound read into memory: its samples, ready to play any number of times at once. The audio
@@ -59,5 +60,5 @@ private: // Variables
 template <>
 struct TAssetTypeName<MSound>
 {
-    static constexpr FStringView Name = "Sound";
+    static constexpr FName Name = FAudioAssetKinds::Sound;
 };

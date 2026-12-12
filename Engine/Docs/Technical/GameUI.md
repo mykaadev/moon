@@ -67,7 +67,7 @@ Each `[[Node]]` is one widget. `Anchor` is the corner that it stays in, and `Off
 Add a property to a component or to the settings of your game, and select the file in the editor:
 
 ```cpp
-MPROPERTY(EditAnywhere, AssetType("Widget"))
+MPROPERTY(EditAnywhere, AssetType(FGameUIAssetKinds::Widget))
 FAssetId HudScreen{};
 ```
 

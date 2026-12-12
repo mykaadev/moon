@@ -3,7 +3,7 @@
 #include "Assets/FAssetId.h"
 #include "CoreMinimal.h"
 
-// The kind of asset, as .meta files name it, that a class loads from; each loadable class gives its own
+// The kind of asset that a class loads from, as the constant of its owner; each loadable class gives its own
 template <typename AssetClass>
 struct TAssetTypeName;
 
@@ -34,7 +34,7 @@ struct TPropertyKind<TAssetRef<AssetClass>>
     static constexpr EPropertyKind Kind = EPropertyKind::AssetId;
 
     /** The kind of asset it may hold */
-    static constexpr FStringView AssetType = TAssetTypeName<AssetClass>::Name;
+    static constexpr FStringView AssetType = TAssetTypeName<AssetClass>::Name.GetText();
 
     /** The asset id's text */
     [[nodiscard]] static FString ToText(const TAssetRef<AssetClass>& Value) { return Value.Id.ToString(); }

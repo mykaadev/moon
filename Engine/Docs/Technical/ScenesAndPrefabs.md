@@ -23,7 +23,7 @@ The editor saves the prefab in `Content/Prefabs`. Your entity is now its first i
 ### 1. Make a property for the prefab
 
 ```cpp
-MPROPERTY(EditAnywhere, AssetType("Prefab"))
+MPROPERTY(EditAnywhere, AssetType(FWorldAssetKinds::Prefab))
 FAssetId RockPrefab{};
 ```
 

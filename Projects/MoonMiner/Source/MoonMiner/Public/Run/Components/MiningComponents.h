@@ -3,9 +3,12 @@
 #include "Assets/FAssetId.h"
 #include "Audio/FSoundCue.h"
 #include "CoreMinimal.h"
+#include "GameUI/FGameUIAssetKinds.h"
+#include "Input/FInputAssetKinds.h"
 #include "Math/FCurve.h"
 #include "Rendering/MTexture.h"
 #include "World/FEntityRef.h"
+#include "World/FWorldAssetKinds.h"
 
 // How the game frames the moon, on one entity of the startup scene: the camera that follows
 // the ship, and how much of the moon the shorter side of the window shows, in centimeters
@@ -31,19 +34,19 @@ struct MSTRUCT(DisplayName("Moon Miner View")) FMoonMinerViewComponent final
     FCurve SpeedZoom = FCurve::MakeLine(0.0f, 1.0f, 900.0f, 1.3f);
 
     /** The input actions that the game reads */
-    MPROPERTY(EditAnywhere, AssetType("InputActions"), Category("Assets"))
+    MPROPERTY(EditAnywhere, AssetType(FInputAssetKinds::InputActions), Category("Assets"))
     FAssetId InputActions{};
 
     /** The HUD over a run */
-    MPROPERTY(EditAnywhere, AssetType("Widget"), Category("Assets"))
+    MPROPERTY(EditAnywhere, AssetType(FGameUIAssetKinds::Widget), Category("Assets"))
     FAssetId HudScreen{};
 
     /** The title screen */
-    MPROPERTY(EditAnywhere, AssetType("Widget"), Category("Assets"))
+    MPROPERTY(EditAnywhere, AssetType(FGameUIAssetKinds::Widget), Category("Assets"))
     FAssetId TitleScreen{};
 
     /** The game-over screen */
-    MPROPERTY(EditAnywhere, AssetType("Widget"), Category("Assets"))
+    MPROPERTY(EditAnywhere, AssetType(FGameUIAssetKinds::Widget), Category("Assets"))
     FAssetId GameOverScreen{};
 
     /** The arrow that points home, pointing right */
@@ -63,27 +66,27 @@ struct MSTRUCT(DisplayName("Moon Miner View")) FMoonMinerViewComponent final
 struct MSTRUCT(DisplayName("Mining Run")) FMiningRunSettings final
 {
     /** The ship */
-    MPROPERTY(EditAnywhere, AssetType("Prefab"))
+    MPROPERTY(EditAnywhere, AssetType(FWorldAssetKinds::Prefab))
     FAssetId Ship{};
 
     /** A small rock */
-    MPROPERTY(EditAnywhere, AssetType("Prefab"), Category("Rocks"))
+    MPROPERTY(EditAnywhere, AssetType(FWorldAssetKinds::Prefab), Category("Rocks"))
     FAssetId SmallRock{};
 
     /** A medium rock */
-    MPROPERTY(EditAnywhere, AssetType("Prefab"), Category("Rocks"))
+    MPROPERTY(EditAnywhere, AssetType(FWorldAssetKinds::Prefab), Category("Rocks"))
     FAssetId MediumRock{};
 
     /** A large rock */
-    MPROPERTY(EditAnywhere, AssetType("Prefab"), Category("Rocks"))
+    MPROPERTY(EditAnywhere, AssetType(FWorldAssetKinds::Prefab), Category("Rocks"))
     FAssetId LargeRock{};
 
     /** A piece of debris */
-    MPROPERTY(EditAnywhere, AssetType("Prefab"))
+    MPROPERTY(EditAnywhere, AssetType(FWorldAssetKinds::Prefab))
     FAssetId Debris{};
 
     /** The base */
-    MPROPERTY(EditAnywhere, AssetType("Prefab"))
+    MPROPERTY(EditAnywhere, AssetType(FWorldAssetKinds::Prefab))
     FAssetId Base{};
 
     /** Half the width and height of the square world, in centimeters */

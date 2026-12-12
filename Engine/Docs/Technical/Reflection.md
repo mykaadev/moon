@@ -55,11 +55,11 @@ Other conditions are `"!bHasShadow"` for false, and `"Shape == Box | Sphere"` fo
 ### Select an asset
 
 ```cpp
-MPROPERTY(EditAnywhere, AssetType("Texture"))
+MPROPERTY(EditAnywhere, AssetType(MAssetKinds::Texture))
 FAssetId Icon{};
 ```
 
-The editor offers only textures. The other types are `Mesh`, `Prefab`, `Scene`, `InputActions`, `Widget`, `Style`, `Flipbook`, `Sound`, `Font` and `Data`.
+The editor offers only textures. Each module that owns a type of asset keeps its name as a constant, such as `MAssetKinds::Mesh`, `FWorldAssetKinds::Prefab` or `FGameUIAssetKinds::Widget`. A type that no linked module registers stops the program at the start. Refer to [Assets](Assets.md).
 
 `TAssetRef<MSound>` does the same for a sound, without `AssetType`.
 
@@ -184,7 +184,7 @@ If you forget, this is the result:
 | `ClampMin(0.0f)` | Numbers | The smallest value that the editor accepts |
 | `ClampMax(1.0f)` | Numbers | The largest value that the editor accepts |
 | `Units("cm")` | Numbers | The unit that the editor shows. It does not convert the value |
-| `AssetType("Texture")` | `FAssetId` | The type of asset that you can select |
+| `AssetType(MAssetKinds::Texture)` | `FAssetId` | The type of asset that you can select |
 | `MeshPartOf("Mesh")` | `FString` | Offers the parts of the mesh that the property `Mesh` selects |
 | `Setting` | Settings structs | The property is a setting. Refer to [Settings and Console](SettingsAndConsole.md) |
 | `ReadAtStart` | Settings | The setting is read one time, at the start |

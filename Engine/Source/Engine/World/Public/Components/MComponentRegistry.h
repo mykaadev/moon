@@ -8,6 +8,8 @@
 #include "World/Data/FSubsystemType.h"
 #include "World/MWorld.h"
 
+class MAssetKinds;
+
 #include <typeinfo>
 
 // The types a game registers, in the order they were registered: more than components. It holds
@@ -157,6 +159,9 @@ public: // Functions
     /** Runs OnValidate on each behavior of Entity */
     static void ValidateBehaviors(MEntity Entity);
 
+    /** Checks that each asset kind a property of a registered type names is a registered kind */
+    void Validate(const MRegistries& AllRegistries) const override;
+
 private:
     /** The component of Entity, or null */
     template <typename ComponentType>
@@ -191,6 +196,9 @@ private:
 
     /** Points the entity references in Value, one value of Property, inside structs and lists too, at their mapped ids; bOnlyFind changes nothing. True when one was found */
     static bool RemapValue(const FPropertyInfo& Property, void* Value, const TMap<FEntityId, FEntityId>& Ids, bool bOnlyFind);
+
+    /** Checks that each asset kind a property of Struct names, inside structs and lists too, is in Kinds */
+    static void ValidateAssetKinds(const FStructInfo& Struct, const MAssetKinds& Kinds);
 
     /** How many of Parts are of Type */
     [[nodiscard]] static int32 CountParts(const TArray<FComponentPart>& Parts, const FComponentType* Type);

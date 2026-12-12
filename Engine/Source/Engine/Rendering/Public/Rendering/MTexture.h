@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Assets/MAssetKinds.h"
 #include "Assets/TAssetRef.h"
 #include "CoreMinimal.h"
 
@@ -51,5 +52,5 @@ private: // Variables
 template <>
 struct TAssetTypeName<MTexture>
 {
-    static constexpr FStringView Name = "Texture";
+    static constexpr FName Name = MAssetKinds::Texture;
 };

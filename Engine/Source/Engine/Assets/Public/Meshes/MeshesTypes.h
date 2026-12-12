@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Assets/FAssetId.h"
+#include "Assets/MAssetKinds.h"
 #include "CoreMinimal.h"
 #include "Math/FLinearColor.h"
 #include "Reflection/PropertyMarkers.h"
@@ -53,16 +54,16 @@ struct FMeshImage final
 struct MSTRUCT(DisplayName("Material Layer")) FMaterialLayer final
 {
     /** The color image, display-encoded; empty for white */
-    MPROPERTY(EditAnywhere, AssetType("Texture"))
+    MPROPERTY(EditAnywhere, AssetType(MAssetKinds::Texture))
     FAssetId BaseColor{};
 
     /** The normal map, its tilt in red and green; empty for a flat surface */
-    MPROPERTY(EditAnywhere, AssetType("Texture"))
+    MPROPERTY(EditAnywhere, AssetType(MAssetKinds::Texture))
     FAssetId Normal{};
 
     /** The image with ambient occlusion in red, roughness in green and metalness in blue; empty for a fully rough,
      *  unoccluded non-metal */
-    MPROPERTY(EditAnywhere, AssetType("Texture"), DisplayName("ORM"),
+    MPROPERTY(EditAnywhere, AssetType(MAssetKinds::Texture), DisplayName("ORM"),
         Tooltip("Ambient occlusion in red, roughness in green, metalness in blue. Empty: fully rough, not metal"))
     FAssetId Orm{};
 

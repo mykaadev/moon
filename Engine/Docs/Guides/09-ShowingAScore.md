@@ -79,7 +79,7 @@ TUniquePtr<MWidgetScreen> Hud;
 FWidgetBindings Bindings;
 ```
 
-4. Add `#include "Behaviors/MShip.h"` to `MCoinPilotGame.cpp`.
+4. Add `#include "Behaviors/MShip.h"` and `#include "GameUI/FGameUIAssetKinds.h"` to `MCoinPilotGame.cpp`.
 5. Load the widget at the end of `OnStart`:
 
 ```cpp

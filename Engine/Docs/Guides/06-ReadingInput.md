@@ -34,10 +34,11 @@ Bindings = [
 ## 2. Load the file
 
 1. Open `MCoinPilotGame.cpp`.
-2. Add an include below the first one:
+2. Add two includes below the first one:
 
 ```cpp
 #include "Assets/MAssetRegistry.h"
+#include "Input/FInputAssetKinds.h"
 ```
 
 3. Add this code at the end of `OnStart`:

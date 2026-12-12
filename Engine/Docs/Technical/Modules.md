@@ -200,6 +200,19 @@ The category is then in the debug menus and in the `show` command. A name belong
 
 A view mode registers with `FRenderViews::AddMode(Registries, ...)`, which adds it to `MRenderViews` and adds its category; a bar order above 0 puts it on the viewport bar. A subsystem draws its debug shapes in its override of `AddDebugShapes`. Refer to [Rendering](Rendering.md).
 
+### Asset kinds
+
+```cpp
+#include "Assets/MAssetKinds.h"
+
+void Register(MRegistries& Registries) override
+{
+    Registries.Get<MAssetKinds>().Register({.Name = FWeatherAssetKinds::Cloud, .Extensions = {"cloud"}, .Icon = EUIIcon::File});
+}
+```
+
+The module keeps the name as a `static constexpr FName` in `F<Module>AssetKinds`, so code and `AssetType` markers use the constant. The import makes assets of the kind from files with its extensions. The desc also gives the icon, the hue, the tag tone and the summary that the editor shows. A name or an extension belongs to one kind, and a marker of a registered type must name a registered kind; the check is at the freeze. Refer to [Assets](Assets.md).
+
 ### Subsystems
 
 A subsystem is code that the engine makes and runs for you. A world subsystem runs in each world. A session subsystem lives as long as the program and runs in one phase of each frame, also when no world runs. To learn how to write one, refer to [World](World.md).
@@ -301,7 +314,7 @@ At the start, the log shows the line `Registered the modules:` with the modules 
 | Type | Responsibility |
 | --- | --- |
 | `MModule` | The base class of each module |
-| `MRegistries` | Gives a module the lists of types, commands, panels, settings and debug categories |
+| `MRegistries` | Gives a module the lists of types, commands, panels, settings, debug categories and asset kinds |
 | `TKeyedRegistry` | A list of descs found by one name, for a new registry |
 | `MEditorTools` | The tools that editor modules add to the editor, made when the editor starts |
 

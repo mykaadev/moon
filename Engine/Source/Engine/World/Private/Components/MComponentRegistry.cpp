@@ -1,6 +1,8 @@
 #include "Components/MComponentRegistry.h"
 
+#include "Assets/MAssetKinds.h"
 #include "Components/Data/Components.h"
+#include "Modules/MRegistries.h"
 #include "Reflection/Library/FPropertyText.h"
 #include "Strings/Library/FChar.h"
 #include "World/FEntityRef.h"
@@ -116,6 +118,34 @@ void MComponentRegistry::ValidateBehaviors(MEntity Entity)
     }
 }
 
+void MComponentRegistry::Validate(const MRegistries& AllRegistries) const
+{
+    const MAssetKinds& Kinds = AllRegistries.Get<MAssetKinds>();
+    for (const FComponentType& Type : Types)
+    {
+        ValidateAssetKinds(*Type.Struct, Kinds);
+    }
+    for (const FStructInfo* const Struct : Structs)
+    {
+        ValidateAssetKinds(*Struct, Kinds);
+    }
+}
+
+void MComponentRegistry::ValidateAssetKinds(const FStructInfo& Struct, const MAssetKinds& Kinds)
+{
+    for (const FPropertyInfo& Property : Struct.Properties)
+    {
+        ENGINE_CHECKF(Property.AssetType.IsEmpty() || Kinds.Find(FName::FromRuntime(Property.AssetType)) != nullptr,
+            "{}::{} holds assets of the kind '{}', which no linked module registers.", Struct.Name, Property.Name,
+            Property.AssetType);
+        const FPropertyInfo& Value = Property.List != nullptr ? Property.List->Element : Property;
+        if (Value.Struct != nullptr)
+        {
+            ValidateAssetKinds(*Value.Struct, Kinds);
+        }
+    }
+}
+
 bool MComponentRegistry::AddSceneSettings(MEntity Settings) const
 {
     bool bAdded = false;
@@ -133,7 +163,9 @@ bool MComponentRegistry::AddSceneSettings(MEntity Settings) const
 const FComponentType* MComponentRegistry::FindByAnyName(FStringView Name) const
 {
     return Types.FindByPredicate([Name](const FComponentType& Type)
-    { return Type.Struct->Name == Name || Type.Struct->DisplayName == Name || GetKey(*Type.Struct) == Name; });
+    {
+        return Type.Struct->Name == Name || Type.Struct->DisplayName == Name || GetKey(*Type.Struct) == Name;
+    });
 }
 
 const FComponentType* MComponentRegistry::FindPartType(FStringView Name) const
@@ -320,26 +352,34 @@ const FComponentType* MComponentRegistry::ParseName(FStringView Name, int32& Out
 const FSubsystemType* MComponentRegistry::FindSubsystemType(const void* Key) const
 {
     return SubsystemTypes.FindByPredicate([Key](const FSubsystemType& Subsystem)
-    { return Subsystem.Key == Key; });
+    {
+        return Subsystem.Key == Key;
+    });
 }
 
 const FStructInfo* MComponentRegistry::FindStruct(FStringView Key) const
 {
     const FStructInfo* const* const Found = Structs.FindByPredicate([Key](const FStructInfo* Struct)
-    { return GetKey(*Struct) == Key; });
+    {
+        return GetKey(*Struct) == Key;
+    });
     return Found != nullptr ? *Found : nullptr;
 }
 
 const FComponentType* MComponentRegistry::FindByStruct(const FStructInfo& Struct) const
 {
     return Types.FindByPredicate([&Struct](const FComponentType& Type)
-    { return Type.Struct == &Struct; });
+    {
+        return Type.Struct == &Struct;
+    });
 }
 
 const FComponentType* MComponentRegistry::Find(FStringView Name) const
 {
     return Types.FindByPredicate([Name](const FComponentType& Type)
-    { return Type.Struct->Name == Name; });
+    {
+        return Type.Struct->Name == Name;
+    });
 }
 
 int32 MComponentRegistry::CountParts(const TArray<FComponentPart>& Parts, const FComponentType* Type)

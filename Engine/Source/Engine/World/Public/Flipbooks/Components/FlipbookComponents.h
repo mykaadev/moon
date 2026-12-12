@@ -2,13 +2,14 @@
 
 #include "Assets/FAssetId.h"
 #include "CoreMinimal.h"
+#include "World/FWorldAssetKinds.h"
 
 // Plays a flipbook on the entity's sprite: each frame, the sprite takes the flipbook's sheet
 // and the region of the frame due
 struct MSTRUCT(DisplayName("Flipbook")) FFlipbookComponent final
 {
     /** The .flipbook asset */
-    MPROPERTY(EditAnywhere, AssetType("Flipbook"))
+    MPROPERTY(EditAnywhere, AssetType(FWorldAssetKinds::Flipbook))
     FAssetId Flipbook{};
 
     /** How fast it plays: 1 at the flipbook's own rate, 2 twice as fast */

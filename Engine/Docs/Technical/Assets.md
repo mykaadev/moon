@@ -24,7 +24,7 @@ Give your behavior or component a property. The engine then shows a list in **De
 ```cpp
 #include "Assets/FAssetId.h"
 
-MPROPERTY(EditAnywhere, AssetType("Mesh"))
+MPROPERTY(EditAnywhere, AssetType(MAssetKinds::Mesh))
 FAssetId CrateMesh{};
 ```
 
@@ -75,6 +75,23 @@ if (Crate.IsError())
 | `Style` | `.style` | The fonts and colors of game UI |
 | `Flipbook` | `.flipbook` | A sprite animation |
 | `Data` | `.toml` | Your own data |
+
+Each type belongs to the module that loads it. The module registers the type in `MAssetKinds` and keeps its name as a constant, such as `FAudioAssetKinds::Sound` or `MAssetKinds::Texture`. Code and the `AssetType` marker use the constant, so a misspelled type does not compile. Include the header of the constant, such as `Audio/FAudioAssetKinds.h`.
+
+A module that loads a new type registers it in its `Register`:
+
+```cpp
+Registries.Get<MAssetKinds>().Register({
+    .Name = FAudioAssetKinds::Sound,
+    .Extensions = {"wav", "ogg"},
+    .Icon = EUIIcon::Music,
+    .Hue = EUIHue::Violet,
+    .Tone = EUITone::Accent,
+    .Order = 4,
+});
+```
+
+The extensions tell the import which files are assets of the type. The icon, hue, tone and summary are how the **Content Browser** and the **Asset Viewer** show it. Two types cannot have the same name or extension, and each `AssetType` marker of a registered component must name a registered type. The engine checks this at startup.
 
 ## Common tasks
 
@@ -132,7 +149,7 @@ A game needs some assets that belong to no entity, such as its first menu. Put t
 
 ## How it works
 
-1. At startup, `MAssetRegistry` reads all `.meta` files in `Content`.
+1. At startup, each module registers its types of asset. Then `MAssetRegistry` reads all `.meta` files in `Content`.
 2. It keeps a list of ids with the path of each file.
 3. When something uses an id, the engine finds the path, loads the file and keeps the result in memory.
 4. When a file changes on disk, the engine loads it again. Shipping builds do not do this.
@@ -140,6 +157,7 @@ A game needs some assets that belong to no entity, such as its first menu. Put t
 ## Limits
 
 - If one `.meta` file is incorrect or its asset is missing, the project does not start. The message lists each problem.
+- A `.meta` file whose type no linked module registers gives a warning, and its asset is skipped. The file does not change.
 - You cannot rename, move or delete the scene that is open.
 - You cannot undo a rename, a move or a delete.
 - **Show References** does not read `.widget` and `.style` files. Check those yourself before you delete a font or an image.
@@ -149,6 +167,7 @@ A game needs some assets that belong to no entity, such as its first menu. Put t
 | Type | Responsibility |
 | --- | --- |
 | `FAssetId` | The id of an asset |
+| `MAssetKinds` | The types of asset, with `FAssetKindDesc` for each |
 | `MAssetRegistry` | Finds the file of an id |
 | `TAssetRef` | A reference to one type of asset, such as `TAssetRef<MSound>` |
 | `MRenderAssets` | A session subsystem that loads textures and meshes, keeps them, and reloads changed ones before each frame draws |

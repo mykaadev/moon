@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Assets/MAssetKinds.h"
 #include "Assets/TAssetRef.h"
 #include "CoreMinimal.h"
 #include "Meshes/MeshesTypes.h"
@@ -134,5 +135,5 @@ private: // Variables
 template <>
 struct TAssetTypeName<MStaticMesh>
 {
-    static constexpr FStringView Name = "Mesh";
+    static constexpr FName Name = MAssetKinds::Mesh;
 };
