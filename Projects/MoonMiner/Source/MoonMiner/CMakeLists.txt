@@ -1,4 +1,3 @@
 engine_module(MoonMiner
-    PUBLIC_DEPS   Core World Application Physics2D
-    PRIVATE_DEPS  GameUI
+    PUBLIC_DEPS   Core World Application Physics2D GameUI
 )
