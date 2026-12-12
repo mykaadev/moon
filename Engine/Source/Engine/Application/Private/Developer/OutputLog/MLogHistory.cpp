@@ -1,6 +1,4 @@
-#include "DeveloperTools/MLogHistory.h"
-
-#if !ENGINE_BUILD_SHIPPING
+#include "Developer/OutputLog/MLogHistory.h"
 
 MLogHistory::MLogHistory()
 {
@@ -33,5 +31,3 @@ void MLogHistory::Clear()
     const MScopeLock Lock(Mutex);
     Lines.Clear();
 }
-
-#endif

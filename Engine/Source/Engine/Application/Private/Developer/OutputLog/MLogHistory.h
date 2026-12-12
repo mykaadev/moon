@@ -4,8 +4,6 @@
 #include "Logging/Library/FLog.h"
 #include "Threading/MMutex.h"
 
-#if !ENGINE_BUILD_SHIPPING
-
 // The newest log lines, kept for the Output Log panel. Lines may come from any thread; the
 // history locks around every change and hands out copies
 class MLogHistory final : public ILogListener
@@ -40,5 +38,3 @@ private: // Variables
     /** The kept lines, oldest first */
     TArray<FLogLine> Lines;
 };
-
-#endif

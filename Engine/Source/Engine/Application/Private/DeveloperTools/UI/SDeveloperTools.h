@@ -2,15 +2,14 @@
 
 #include "CoreMinimal.h"
 #include "DeveloperTools/Data/FDeveloperToolsData.h"
-#include "DeveloperTools/MLogHistory.h"
 #include "DeveloperTools/UI/SDeveloperConsole.h"
 #include "Insights/UI/SInsights.h"
 
 #if !ENGINE_BUILD_SHIPPING
 
 // Draws the developer overlay of Debug and Development builds. A key shows or hides a menu bar
-// and the panels; the engine adds the Stats, Output Log, Insights and Console Variables panels
-// and the console, and games add their own panels. The FDeveloperTools library does the work
+// and the panels; the engine adds the Insights and Console Variables panels and the console, and
+// games add their own panels. The FDeveloperTools library does the work
 class SDeveloperTools final
 {
 public: // Functions
@@ -36,21 +35,12 @@ private:
     /** Draws the menu bar: Window, View, and how to hide the overlay */
     void DrawMenuBar();
 
-    /** Draws the Stats panel */
-    void DrawStatsPanel();
-
-    /** Draws the Output Log panel */
-    void DrawLogPanel();
-
 private: // Variables
     /** The application */
     class MApplication& Application;
 
     /** The overlay's state, which only the FDeveloperTools library writes */
     FDeveloperToolsData Data;
-
-    /** The kept log lines, for the Output Log */
-    MLogHistory LogHistory;
 
     /** The console and the Console Variables panel */
     SDeveloperConsole Console;

@@ -171,6 +171,9 @@ public: // Functions
     /** The name of the program, as in its window title */
     [[nodiscard]] const FString& GetTitle() const { return Desc.Title; }
 
+    /** How the program shows the developer tools: not at all, over the game, or docked */
+    [[nodiscard]] EDeveloperTools GetDeveloperTools() const { return Desc.DeveloperTools; }
+
     /** Loads the .input asset Id and adds its contexts and actions to the input */
     TResult<void> AddInputActions(FAssetId Id);
 

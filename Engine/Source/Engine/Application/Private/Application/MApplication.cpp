@@ -135,6 +135,7 @@ void MApplication::StartModules()
 void MApplication::StartSession()
 {
     // The program's objects, which the subsystems find through the session
+    Session.Seed(*this);
     Session.Seed(*Jobs);
     Session.Seed(Settings);
     Session.Seed(*AssetRegistry);
