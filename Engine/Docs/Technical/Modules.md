@@ -183,7 +183,7 @@ void Register(MRegistries& Registries) override
 }
 ```
 
-The member is then the setting `weather.Wind`. A subsystem reads the struct in its `Initialize`, with `Session.Get<MSettings>().Get<FWeatherSettings>()`, and again in `OnSettingsChanged`. A person can change it in the editor, in a file or in the console. Refer to [Settings and Console](SettingsAndConsole.md).
+The member is then the setting `weather.Wind`. A session subsystem reads the struct in its `Initialize`, with `Session.Get<MSettings>().Get<FWeatherSettings>()`, and again in `OnSettingsChanged`. A world subsystem gets no `OnSettingsChanged`: it keeps a pointer to the struct, which the settings keep up to date. A person can change it in the editor, in a file or in the console. Refer to [Settings and Console](SettingsAndConsole.md).
 
 ### Debug categories
 

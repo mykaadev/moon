@@ -75,8 +75,8 @@ TArray<FSettingsSectionView> FProjectSettings::GetSections(const FProjectSetting
     }
     for (const FString& Name : PreferenceSections)
     {
-        const EUIIcon Icon = Name == FProjectSettingsSteps::ShortcutsSection ? EUIIcon::Terminal : EUIIcon::Moon;
-        Sections.Add({.Name = Name, .Group = FString("Editor"), .Icon = Icon});
+        const EUIIcon Icon = Name == MEditor::ShortcutsSection ? EUIIcon::Terminal : EUIIcon::Moon;
+        Sections.Add({.Name = Name, .Group = FString("Editor"), .Icon = Icon, .bPreference = true});
     }
     for (FSettingsSectionView& Section : Sections)
     {
@@ -105,7 +105,7 @@ ESettingsPage FProjectSettings::GetPage(const FProjectSettingsData& Data)
     {
         return ESettingsPage::MapsStartup;
     }
-    return Data.Section == FProjectSettingsSteps::ShortcutsSection ? ESettingsPage::Shortcuts : ESettingsPage::Settings;
+    return Data.Section == MEditor::ShortcutsSection ? ESettingsPage::Shortcuts : ESettingsPage::Settings;
 }
 
 FString FProjectSettings::GetHeading(const FProjectSettingsData& Data)
@@ -113,10 +113,13 @@ FString FProjectSettings::GetHeading(const FProjectSettingsData& Data)
     return Data.Search.IsEmpty() ? Data.Section : FString::Format("Settings that match \"{}\"", Data.Search);
 }
 
-FString FProjectSettings::DescribeTarget(const FProjectSettingsData& Data, MEditor& Editor)
+FString FProjectSettings::DescribeTarget(const FProjectSettingsData& Data, MEditor& Editor, const TArray<FSettingsSectionView>& Sections)
 {
-    const ESettingLayer Target =
-        Data.Search.IsEmpty() && FProjectSettingsSteps::IsPreference(Editor, Data.Section) ? ESettingLayer::User : Data.Target;
+    const FSettingsSectionView* const Shown = Sections.FindByPredicate([](const FSettingsSectionView& Section)
+    {
+        return Section.bSelected;
+    });
+    const ESettingLayer Target = Shown != nullptr && Shown->bPreference ? ESettingLayer::User : Data.Target;
     const FString& File = Editor.GetApplication().Get<MSettings>().GetFile(Target);
     return File.IsEmpty() ? FString::Format("Changes go to the {} layer for this run only: it has no file",
                                 FProjectSettingsSteps::GetLayerLabel(Editor, Target))
@@ -132,7 +135,7 @@ TArray<FSettingRowView> FProjectSettings::GetSettingRows(FProjectSettingsData& D
         {
             continue;
         }
-        const ESettingLayer Target = FProjectSettingsSteps::GetTarget(Data, Editor, Info.Name);
+        const ESettingLayer Target = Info.bPreference ? ESettingLayer::User : Data.Target;
         FSettingRowView Row{.Name = Info.Name,
             .DisplayName = FProjectSettingsSteps::GetDisplayName(Info.Name),
             .Tooltip = FString::Format("{}\n{}", Info.Name, Info.Description)};

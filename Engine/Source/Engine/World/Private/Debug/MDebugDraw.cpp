@@ -2,10 +2,10 @@
 
 #include "Components/Data/Components.h"
 #include "Components/MComponentRegistry.h"
-#include "Debug/FWorldDebugSettings.h"
 #include "Debug/MDebugCategories.h"
 #include "Reflection/Library/FReflection.h"
 #include "Settings/MSettings.h"
+#include "World/Data/FWorldDebugSettings.h"
 #include "World/MSession.h"
 
 void MDebugDraw::OnFixedUpdate(MWorld&, float FixedDeltaTime)

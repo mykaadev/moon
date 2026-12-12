@@ -11,14 +11,8 @@ class FProjectSettingsSteps final
 public: // Functions
     FProjectSettingsSteps() = delete;
 
-    /** The section of the shortcut keys, which has its own page instead of the settings list */
-    static constexpr FStringView ShortcutsSection = "Keyboard Shortcuts";
-
     /** The section that Info shows in: its own, or Other when it has none */
     [[nodiscard]] static FString GetSectionOf(const struct FSettingInfo& Info);
-
-    /** True for a section of preferences, which go to the user's own file and show in the Editor group */
-    [[nodiscard]] static bool IsPreference(class MEditor& Editor, FStringView Section);
 
     /** The name of a setting for people: "p.FixedStepRate" is "Fixed Step Rate"; "MoonMiner.Cheats.Seed" is "Cheats · Seed" */
     [[nodiscard]] static FString GetDisplayName(FStringView Name);

@@ -1,6 +1,6 @@
 #include "Game/MSandboxGame.h"
 
-#include "Assets/FAssetSettings.h"
+#include "Assets/Data/FAssetSettings.h"
 #include "Assets/MAssetRegistry.h"
 #include "Behaviors/MCameraPath.h"
 #include "Behaviors/MViewTour.h"

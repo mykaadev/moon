@@ -4,8 +4,6 @@
 
 #include <doctest/doctest.h>
 
-#include <array>
-
 TEST_CASE("A setting takes the value of its highest layer, and goes back down when that value is reset")
 {
     MSettings Settings;
@@ -53,7 +51,8 @@ TEST_CASE("Values are checked against the type and the options of their setting"
 TEST_CASE("A read-only setting keeps the value it had when it was registered")
 {
     MSettings Settings;
-    MCommandLine CommandLine = MCommandLine::Parse(3, std::array<const char*, 3>{"Game", "-p.FixedStepRate=120", "-ExitAfterFrames=5"}.data());
+    const char* Arguments[] = {"Game", "-p.FixedStepRate=120", "-ExitAfterFrames=5"};
+    MCommandLine CommandLine = MCommandLine::Parse(3, Arguments);
     Settings.LoadCommandLine(CommandLine);
     const TSetting<int32> Rate = Settings.Register<int32>({.Name = "p.FixedStepRate", .bReadOnly = true}, 60);
     CHECK(Rate.Get() == 120);
@@ -259,7 +258,8 @@ TEST_CASE("A settings struct registers a setting for each member marked Setting 
 
     // A value the layers had before the struct registered is its first value
     MSettings Loaded;
-    Loaded.LoadCommandLine(MCommandLine::Parse(2, std::array<const char*, 2>{"Game", "-audio.Volume=0.25"}.data()));
+    const char* Arguments[] = {"Game", "-audio.Volume=0.25"};
+    Loaded.LoadCommandLine(MCommandLine::Parse(2, Arguments));
     CHECK(Loaded.Register<FTestSoundSettings>({.Prefix = "audio"}).Volume == 0.25f);
 
     Settings.RemoveOnStructChanged(&Owner);

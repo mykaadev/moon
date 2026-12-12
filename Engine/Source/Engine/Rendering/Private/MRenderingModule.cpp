@@ -2,7 +2,7 @@
 #include "Debug/MDebugCategories.h"
 #include "Modules/MModule.h"
 #include "Modules/MRegistries.h"
-#include "Rendering/FRenderSettings.h"
+#include "Rendering/Data/FRenderSettings.h"
 #include "Rendering/Library/FRenderViews.h"
 #include "Rendering/MRenderAssets.h"
 #include "Settings/MSettings.h"
@@ -15,7 +15,7 @@ public: // Functions
     {
         MRenderAssets::RegisterSubsystem(Registries.Get<MComponentRegistry>());
         FRenderViews::RegisterViews(Registries.Get<MDebugCategories>());
-        static_cast<void>(Registries.Get<MSettings>().Register<FRenderSettings>({.Prefix = "r", .Section = "Rendering"}));
+        static_cast<void>(Registries.Get<MSettings>().Register<FRenderSettings>({.Prefix = FString(FRenderSettings::Prefix), .Section = "Rendering"}));
     }
 };
 

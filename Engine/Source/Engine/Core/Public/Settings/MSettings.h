@@ -85,7 +85,8 @@ public: // Functions
         return *static_cast<const StructType*>(GetStructValues(FReflection::GetStruct<StructType>()));
     }
 
-    /** Runs OnChanged with the struct after each change of a setting of a registered settings struct, until RemoveOnStructChanged(Owner) */
+    /** Runs OnChanged with the struct after each change of a setting of a registered settings struct, until
+     *  RemoveOnStructChanged(Owner). For the services that own subsystems or are not one; a subsystem uses OnSettingsChanged */
     void AddOnStructChanged(const void* Owner, TFunction<void(const FStructInfo&)> OnChanged);
 
     /** Stops running what AddOnStructChanged gave for Owner */

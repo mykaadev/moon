@@ -3,9 +3,11 @@
 #include "Application/Data/FApplicationDesc.h"
 #include "Application/Data/FLogSettings.h"
 #include "Application/MApplication.h"
+#include "Assets/Data/FAssetSettings.h"
 #include "Assets/MAssetRegistry.h"
 #include "DeveloperTools/Library/FScriptedClicks.h"
 #include "FileSystem/Library/FFileSystem.h"
+#include "Rendering/Data/FRenderSettings.h"
 #include "Rendering/Library/FGoldenImages.h"
 
 static constexpr FLogCategory LogApplication{"Application"};
@@ -115,6 +117,9 @@ TResult<void> FApplicationCommandLine::ApplyGolden(FApplicationDesc& Desc, const
     Desc.WindowWidth = Desc.Golden->Width;
     Desc.WindowHeight = Desc.Golden->Height;
     Desc.CommandLine.AddArguments(Desc.Golden->Arguments);
+
+    // Golden-image tests read the sources, so the pixels never depend on what a machine has cooked
+    Desc.CommandLine.AddArguments(FString::Format("-{}=false", FAssetSettings::ReadCookedName));
     const TOptional<FString> Output = CommandLine.GetValue("GoldenOutput");
     Desc.GoldenOutputDirectory = Output.IsSet() ? Output.GetValue() : FFileSystem::GetTempDirectory();
     return {};
@@ -131,6 +136,9 @@ TResult<void> FApplicationCommandLine::ApplyBenchmark(FApplicationDesc& Desc, co
             return MakeError("-Benchmark takes the seconds of game time to measure, for example -Benchmark=60.");
         }
         Desc.BenchmarkSeconds = static_cast<float>(Seconds.GetValue());
+
+        // A benchmark measures how fast frames can be made, not the display's rate
+        Desc.CommandLine.AddArguments(FString::Format("-{}=false", FRenderSettings::VSyncName));
     }
     if (const TOptional<FString> Report = CommandLine.GetValue("BenchmarkReport"))
     {

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Assets/AssetsTypes.h"
+#include "Assets/Data/FAssetSettings.h"
 #include "CoreMinimal.h"
 #include "Images/Data/FGrayImage.h"
 #include "Images/Data/FImage.h"
@@ -19,8 +20,8 @@ class MAssetLoader final
 {
 public: // Functions
     /** A loader of the assets InRegistry knows. With InJobs, reads run on its workers; without, on the calling
-     *  thread */
-    MAssetLoader(const class MAssetRegistry& InRegistry, class MJobSystem* InJobs);
+     *  thread. InSettings is read once, here */
+    MAssetLoader(const class MAssetRegistry& InRegistry, class MJobSystem* InJobs, const FAssetSettings& InSettings = {});
 
     MAssetLoader(const MAssetLoader&) = delete;
     MAssetLoader& operator=(const MAssetLoader&) = delete;
@@ -83,9 +84,6 @@ public: // Functions
 
     /** True while a worker reads the mesh Id */
     [[nodiscard]] bool IsLoading(FAssetId Id) const;
-
-    /** With bInReadCooked false, models are read from their sources only, whatever cooked data is there */
-    void SetReadCooked(bool bInReadCooked) { bReadCooked = bInReadCooked; }
 
     /** How many reads took everything they wanted from cooked data */
     [[nodiscard]] int32 GetCookedHits() const { return CookedHits; }

@@ -35,7 +35,8 @@ struct FMeshRead final
     TOptional<bool> bCookedHit;
 };
 
-MAssetLoader::MAssetLoader(const MAssetRegistry& InRegistry, MJobSystem* InJobs) : Registry(InRegistry), Jobs(InJobs)
+MAssetLoader::MAssetLoader(const MAssetRegistry& InRegistry, MJobSystem* InJobs, const FAssetSettings& InSettings)
+    : Registry(InRegistry), Jobs(InJobs), bReadCooked(InSettings.bReadCooked)
 {
 }
 

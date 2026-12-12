@@ -12,18 +12,6 @@ FString FProjectSettingsSteps::GetSectionOf(const FSettingInfo& Info)
     return Info.Section.IsEmpty() ? FString("Other") : Info.Section;
 }
 
-bool FProjectSettingsSteps::IsPreference(MEditor& Editor, FStringView Section)
-{
-    for (const FSettingInfo& Info : Editor.GetApplication().Get<MSettings>().GetSettings())
-    {
-        if (Info.bPreference && GetSectionOf(Info) == Section)
-        {
-            return true;
-        }
-    }
-    return false;
-}
-
 FString FProjectSettingsSteps::GetDisplayName(FStringView Name)
 {
     const int32 Dot = Name.Find(".");
@@ -146,7 +134,7 @@ void FProjectSettingsSteps::DescribeAsset(MEditor& Editor, FAssetId Id, EAssetTy
 bool FProjectSettingsSteps::IsListed(const FProjectSettingsData& Data, const FSettingInfo& Info)
 {
     const FString Section = GetSectionOf(Info);
-    if (Section == ShortcutsSection || (Data.bModifiedOnly && Info.Source == ESettingLayer::Default))
+    if (Section == MEditor::ShortcutsSection || (Data.bModifiedOnly && Info.Source == ESettingLayer::Default))
     {
         return false;
     }

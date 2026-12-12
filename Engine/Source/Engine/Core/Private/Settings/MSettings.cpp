@@ -259,6 +259,13 @@ MSettings::FEntry& MSettings::AddEntry(FSettingDesc Desc, ESettingType Type, FSt
     const FString Key = MakeKey(Desc.Name);
     ENGINE_CHECKF(Entries.Find(Key) == nullptr, "A setting named '{}' is already registered.", Desc.Name);
 
+    // One section shows in one place: its settings are all preferences, or none are
+    for (const auto& [OtherKey, Other] : Entries)
+    {
+        ENGINE_CHECKF(Desc.Section.IsEmpty() || Other->Desc.Section != Desc.Section || Other->Desc.bPreference == Desc.bPreference,
+            "{} and {} share the section '{}', but only one is a preference.", Desc.Name, Other->Desc.Name, Desc.Section);
+    }
+
     TUniquePtr<FEntry> NewEntry = MakeUnique<FEntry>();
     NewEntry->Desc = MoveTemp(Desc);
     NewEntry->Type = Type;

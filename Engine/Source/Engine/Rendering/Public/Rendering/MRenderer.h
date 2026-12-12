@@ -30,7 +30,7 @@ public: // Functions
     MRenderer& operator=(const MRenderer&) = delete;
 
     /** True when frames wait for the display, as r.VSync asks */
-    [[nodiscard]] bool IsVSync() const { return bVSync; }
+    [[nodiscard]] bool IsVSync() const;
 
     /**
      * Draws the game into the part of the window at Position, Size pixels large, until ResetViewport. Positions are
@@ -372,9 +372,6 @@ private: // Variables
 
     /** True once the frame was sent to the GPU */
     bool bSubmitted = false;
-
-    /** True when frames wait for the display */
-    bool bVSync = true;
 
     /** True when the farthest shadow cascade may be kept over frames */
     bool bShadowCache = true;

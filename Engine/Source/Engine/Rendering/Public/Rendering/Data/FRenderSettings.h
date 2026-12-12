@@ -7,6 +7,12 @@
 // each change
 struct FRenderSettings final
 {
+    /** The area of these settings */
+    static constexpr FStringView Prefix = "r";
+
+    /** The full name of bVSync's setting, for the command line */
+    static constexpr FStringView VSyncName = "r.VSync";
+
     /** True when frames wait for the display */
     MPROPERTY(Setting, Tooltip("Wait for the display between frames"))
     bool bVSync = true;

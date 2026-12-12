@@ -94,7 +94,7 @@ void Register(MRegistries& Registries) override
 }
 ```
 
-The settings keep the values of the struct up to date. A subsystem reads them in its `Initialize`, and again in `OnSettingsChanged`, which runs after each change:
+The settings keep the values of the struct up to date. A session subsystem reads them in its `Initialize`, and again in `OnSettingsChanged`, which runs after each change:
 
 ```cpp
 void MSpawner::Initialize(MSession& Session)
@@ -107,6 +107,8 @@ void MSpawner::OnSettingsChanged(const FStructInfo& Struct)
     if (&Struct == &FReflection::GetStruct<FSpawnSettings>()) { ... }
 }
 ```
+
+A world subsystem gets no `OnSettingsChanged`. It keeps a pointer to the struct, which the settings keep up to date.
 
 A setting can be a `bool`, an `int32`, a `float`, an `FString` or an enum. `Section` is the section of **Edit > Settings** that shows them. These specifiers describe a member:
 

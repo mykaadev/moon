@@ -1,7 +1,7 @@
-#include "Debug/FWorldDebugSettings.h"
 #include "Debug/Library/FDebugLines.h"
 #include "Debug/MDebugDraw.h"
 #include "Settings/MSettings.h"
+#include "World/Data/FWorldDebugSettings.h"
 #include "World/MSession.h"
 #include "World/MWorld.h"
 

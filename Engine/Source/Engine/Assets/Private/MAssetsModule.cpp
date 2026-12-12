@@ -1,4 +1,4 @@
-#include "Assets/FAssetSettings.h"
+#include "Assets/Data/FAssetSettings.h"
 #include "Modules/MModule.h"
 #include "Modules/MRegistries.h"
 #include "Settings/MSettings.h"
@@ -9,7 +9,7 @@ class MAssetsModule final : public MModule
 public: // Functions
     void Register(MRegistries& Registries) override
     {
-        static_cast<void>(Registries.Get<MSettings>().Register<FAssetSettings>({.Prefix = "assets", .Section = "Assets"}));
+        static_cast<void>(Registries.Get<MSettings>().Register<FAssetSettings>({.Prefix = FString(FAssetSettings::Prefix), .Section = "Assets"}));
     }
 };
 

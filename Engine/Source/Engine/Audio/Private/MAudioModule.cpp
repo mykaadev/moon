@@ -1,4 +1,4 @@
-#include "Audio/FAudioSettings.h"
+#include "Audio/Data/FAudioSettings.h"
 #include "Audio/MAudio.h"
 #include "Audio/MSoundPlayer.h"
 #include "Components/MComponentRegistry.h"
@@ -13,7 +13,7 @@ public: // Functions
     void Register(MRegistries& Registries) override
     {
         MAudio::RegisterSubsystem(Registries.Get<MComponentRegistry>());
-        static_cast<void>(Registries.Get<MSettings>().Register<FAudioSettings>({.Prefix = "audio", .Section = "Audio"}));
+        static_cast<void>(Registries.Get<MSettings>().Register<FAudioSettings>({.Prefix = FString(FAudioSettings::Prefix), .Section = "Audio"}));
 
         // Runs in the Late group, after the world module's flipbooks and tweens
         MSoundPlayer::RegisterSubsystem(Registries.Get<MComponentRegistry>());

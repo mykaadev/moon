@@ -4,7 +4,7 @@
 #include "Platform/MWindow.h"
 #include "Profiling/Library/FTrace.h"
 #include "Rendering/Data/FDrawList.h"
-#include "Rendering/FRenderSettings.h"
+#include "Rendering/Data/FRenderSettings.h"
 #include "Rendering/Library/FLightCulling.h"
 #include "Rendering/MInstanceScene.h"
 #include "Rendering/MShaderReloader.h"
@@ -97,16 +97,20 @@ MRenderer::~MRenderer()
     Device.Reset();
 }
 
+bool MRenderer::IsVSync() const
+{
+    return Settings->Get<FRenderSettings>().bVSync;
+}
+
 void MRenderer::ApplySettings()
 {
     const FRenderSettings& Values = Settings->Get<FRenderSettings>();
-    bVSync = Values.bVSync;
     bShadowCache = Values.bShadowCache;
     bOcclusionCulling = Values.bOcclusionCulling;
     LodError = FMath::Max(Values.LodError, 0.0f);
     if (Swapchain.IsValid())
     {
-        Swapchain->SetVSync(bVSync);
+        Swapchain->SetVSync(Values.bVSync);
     }
 }
 

@@ -3,7 +3,7 @@
 #include "Application/Data/FLogSettings.h"
 #include "Application/Library/FApplicationCommandLine.h"
 #include "Application/Library/FApplicationSettings.h"
-#include "Assets/FAssetSettings.h"
+#include "Assets/Data/FAssetSettings.h"
 #include "Assets/MAssetLoader.h"
 #include "Assets/MAssetRegistry.h"
 #include "Audio/MAudio.h"
@@ -78,11 +78,6 @@ TResult<void> MApplication::StartPlatform()
     ENGINE_RETURN_IF_ERROR(NewWindow);
     Window = NewWindow.StealValue();
 
-    // A benchmark measures how fast frames can be made, not the display's rate
-    if (Desc.BenchmarkSeconds.IsSet())
-    {
-        (void)Settings.SetValue("r.VSync", "false", ESettingLayer::CommandLine);
-    }
     TResult<TUniquePtr<MRenderer>> NewRenderer = MRenderer::Create(*Window, Settings, Desc.bValidation);
     ENGINE_RETURN_IF_ERROR(NewRenderer);
     Renderer = NewRenderer.StealValue();
@@ -102,10 +97,7 @@ TResult<void> MApplication::StartProject()
 
     // Files changed by other programs, such as an image editor, reload while the program runs
     AssetRegistry->WatchFiles();
-    AssetLoader = MakeUnique<MAssetLoader>(*AssetRegistry, Jobs.Get());
-
-    // Golden-image tests read the sources, so the pixels never depend on what a machine has cooked
-    AssetLoader->SetReadCooked(Settings.Get<FAssetSettings>().bReadCooked && !Desc.Golden.IsSet());
+    AssetLoader = MakeUnique<MAssetLoader>(*AssetRegistry, Jobs.Get(), Settings.Get<FAssetSettings>());
 
     // Automated runs keep their saves in memory, so they never change a player's progress
     SaveGames = MakeUnique<MSaveGames>(Desc.IsAutomated() ? FString() : Desc.SaveDirectory);
