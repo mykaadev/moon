@@ -28,13 +28,11 @@ FRenderFrame FRenderFrames::Build(MWorld& World, float Alpha, const MDebugDraw* 
 
     if (Debug != nullptr)
     {
-        AddDebugShapes(*Debug, World, Frame.DebugShapes);
+        AddDebugShapes(*Debug, World, Alpha, Frame);
     }
 
     // A camera with perspective shows a 3D scene even before anything is in it, so its exposure and bloom keep working
-    const bool bShapes3D = Frame.DebugShapes.ContainsByPredicate([](const FDebugShape& Shape)
-        { return Shape.Kind == EDebugShape::Line3D || Shape.Kind == EDebugShape::Point3D; });
-    Frame.bScene = World.HasAny<FStaticMeshComponent>() || bShapes3D
+    Frame.bScene = Frame.bScene || World.HasAny<FStaticMeshComponent>()
         || (Frame.Camera.bValid && Frame.Scene.Projection == ECameraProjection::Perspective);
     return Frame;
 }
@@ -51,25 +49,27 @@ void FRenderFrames::AddSprites(
     TArray<FSortedSprite> Sorted;
     World.Each<FSpriteComponent, FTransformComponent>(
         [&Sorted, Alpha, Plane](MEntity Entity, const FSpriteComponent& Sprite, const FTransformComponent& Transform)
+    {
+        if (!Sprite.bVisible || !Sprite.Texture.IsValid() || !Entity.IsActive())
         {
-            if (!Sprite.bVisible || !Sprite.Texture.IsValid() || !Entity.IsActive())
-            {
-                return;
-            }
-            // The texture's width lies along the axis whose direction the plane's angle measures
-            const FTransform Blended = FTransform::Blend(Transform.PreviousWorld, Transform.World, Alpha);
-            Sorted.Add({.Sprite = {.Texture = Sprite.Texture,
-                            .Center = Plane.ToPlane(Blended.Location),
-                            .Size = {Sprite.Size.X * Blended.Scale.X, Sprite.Size.Y * Blended.Scale.Y},
-                            .Angle = Plane.ToPlaneAngle(Blended.Rotation),
-                            .Tint = Sprite.Tint,
-                            .RegionPosition = Sprite.RegionPosition,
-                            .RegionSize = Sprite.RegionSize},
-                .DrawOrder = Sprite.DrawOrder,
-                .Number = Entity.GetNumber()});
-        });
+            return;
+        }
+        // The texture's width lies along the axis whose direction the plane's angle measures
+        const FTransform Blended = FTransform::Blend(Transform.PreviousWorld, Transform.World, Alpha);
+        Sorted.Add({.Sprite = {.Texture = Sprite.Texture,
+                        .Center = Plane.ToPlane(Blended.Location),
+                        .Size = {Sprite.Size.X * Blended.Scale.X, Sprite.Size.Y * Blended.Scale.Y},
+                        .Angle = Plane.ToPlaneAngle(Blended.Rotation),
+                        .Tint = Sprite.Tint,
+                        .RegionPosition = Sprite.RegionPosition,
+                        .RegionSize = Sprite.RegionSize},
+            .DrawOrder = Sprite.DrawOrder,
+            .Number = Entity.GetNumber()});
+    });
     Sorted.Sort([bByHeight](const FSortedSprite& Left, const FSortedSprite& Right)
-        { return IsDrawnBefore(Left, Right, bByHeight); });
+    {
+        return IsDrawnBefore(Left, Right, bByHeight);
+    });
     OutSprites.Reserve(Sorted.Num());
     for (const FSortedSprite& Entry : Sorted)
     {
@@ -94,13 +94,17 @@ bool FRenderFrames::IsDrawnBefore(const FSortedSprite& Left, const FSortedSprite
     return Left.Number < Right.Number;
 }
 
-void FRenderFrames::AddDebugShapes(const MDebugDraw& Debug, const MWorld& World, TArray<FDebugShape>& OutShapes)
+void FRenderFrames::AddDebugShapes(const MDebugDraw& Debug, MWorld& World, float Alpha, FRenderFrame& Frame)
 {
-    World.AddDebugShapes(Debug, OutShapes);
     for (const FDebugShape& Shape : Debug.GetShapes())
     {
-        OutShapes.Add(Shape);
+        Frame.DebugShapes.Add(Shape);
     }
+    World.AddDebugShapes(Debug, Alpha, Frame.DebugShapes);
+    Frame.bScene = Frame.bScene || Frame.DebugShapes.ContainsByPredicate([](const FDebugShape& Shape)
+    {
+        return Shape.Kind == EDebugShape::Line3D || Shape.Kind == EDebugShape::Point3D;
+    });
 }
 
 void FRenderFrames::AddCamera(MWorld& World, float Alpha, FRenderFrame& Frame)
@@ -161,37 +165,37 @@ FRenderFrames::FFoundLights FRenderFrames::AddLights(MWorld& World, FSceneView& 
     World.Each<FDirectionalLightComponent, FTransformComponent>(
         [&View, &BrightestSun, &Found](
             MEntity Entity, const FDirectionalLightComponent& Light, const FTransformComponent& Transform)
+    {
+        if (Entity.IsActive() && Light.Illuminance > 0.0f)
         {
-            if (Entity.IsActive() && Light.Illuminance > 0.0f)
-            {
-                ++Found.SunCount;
-            }
-            if (Entity.IsActive() && Light.Illuminance > BrightestSun)
-            {
-                BrightestSun = Light.Illuminance;
-                Found.bAny = true;
-                View.SunDirection = Transform.World.Rotation.RotateVector(FVector::Forward());
-                View.SunLight = FLinearColor::FromColor(Light.Color) * Light.Illuminance;
-                View.bSunShadows = Light.bCastShadows && Light.Illuminance > 0.0f;
-                View.Shadows = Light.Shadows;
-            }
-        });
+            ++Found.SunCount;
+        }
+        if (Entity.IsActive() && Light.Illuminance > BrightestSun)
+        {
+            BrightestSun = Light.Illuminance;
+            Found.bAny = true;
+            View.SunDirection = Transform.World.Rotation.RotateVector(FVector::Forward());
+            View.SunLight = FLinearColor::FromColor(Light.Color) * Light.Illuminance;
+            View.bSunShadows = Light.bCastShadows && Light.Illuminance > 0.0f;
+            View.Shadows = Light.Shadows;
+        }
+    });
     World.Each<FSkyLightComponent>(
         [&View, &BrightestSky, &Found](MEntity Entity, const FSkyLightComponent& Light)
+    {
+        if (!Entity.IsActive())
         {
-            if (!Entity.IsActive())
-            {
-                return;
-            }
-            ++Found.SkyCount;
-            if (Light.Luminance > BrightestSky)
-            {
-                BrightestSky = Light.Luminance;
-                Found.bAny = true;
-                View.SkyLight = FLinearColor::FromColor(Light.Color) * Light.Luminance;
-                View.GroundAlbedo = FLinearColor::FromColor(Light.GroundColor);
-            }
-        });
+            return;
+        }
+        ++Found.SkyCount;
+        if (Light.Luminance > BrightestSky)
+        {
+            BrightestSky = Light.Luminance;
+            Found.bAny = true;
+            View.SkyLight = FLinearColor::FromColor(Light.Color) * Light.Luminance;
+            View.GroundAlbedo = FLinearColor::FromColor(Light.GroundColor);
+        }
+    });
     return Found;
 }
 
@@ -201,26 +205,26 @@ void FRenderFrames::AddLocalLights(
     World.Each<FPointLightComponent, FTransformComponent>(
         [&OutLights, &IsShown, Alpha](
             MEntity Entity, const FPointLightComponent& Light, const FTransformComponent& Transform)
+    {
+        if (Entity.IsActive() && Light.Intensity > 0.0f && (!IsShown.IsSet() || IsShown(Entity)))
         {
-            if (Entity.IsActive() && Light.Intensity > 0.0f && (!IsShown.IsSet() || IsShown(Entity)))
-            {
-                const FTransform Blended = FTransform::Blend(Transform.PreviousWorld, Transform.World, Alpha);
-                OutLights.Add(MakeLight(Blended.Location, FVector::Forward(), FLinearColor::FromColor(Light.Color),
-                    Light.Intensity, Light.Range, 0.0f, 180.0f));
-            }
-        });
+            const FTransform Blended = FTransform::Blend(Transform.PreviousWorld, Transform.World, Alpha);
+            OutLights.Add(MakeLight(Blended.Location, FVector::Forward(), FLinearColor::FromColor(Light.Color),
+                Light.Intensity, Light.Range, 0.0f, 180.0f));
+        }
+    });
     World.Each<FSpotLightComponent, FTransformComponent>(
         [&OutLights, &IsShown, Alpha](
             MEntity Entity, const FSpotLightComponent& Light, const FTransformComponent& Transform)
+    {
+        if (Entity.IsActive() && Light.Intensity > 0.0f && (!IsShown.IsSet() || IsShown(Entity)))
         {
-            if (Entity.IsActive() && Light.Intensity > 0.0f && (!IsShown.IsSet() || IsShown(Entity)))
-            {
-                const FTransform Blended = FTransform::Blend(Transform.PreviousWorld, Transform.World, Alpha);
-                const FVector Axis = Blended.Rotation.RotateVector(FVector::Forward());
-                OutLights.Add(MakeLight(Blended.Location, Axis, FLinearColor::FromColor(Light.Color), Light.Intensity,
-                    Light.Range, Light.InnerConeAngle, Light.OuterConeAngle));
-            }
-        });
+            const FTransform Blended = FTransform::Blend(Transform.PreviousWorld, Transform.World, Alpha);
+            const FVector Axis = Blended.Rotation.RotateVector(FVector::Forward());
+            OutLights.Add(MakeLight(Blended.Location, Axis, FLinearColor::FromColor(Light.Color), Light.Intensity,
+                Light.Range, Light.InnerConeAngle, Light.OuterConeAngle));
+        }
+    });
 }
 
 void FRenderFrames::AddMeshLights(

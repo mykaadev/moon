@@ -501,6 +501,11 @@ void MPhysics3D::ReloadCollisions()
     }
 }
 
+void MPhysics3D::AddDebugShapes(MWorld& World, const MDebugDraw& Debug, float Alpha, TArray<FDebugShape>& Out) const
+{
+    FPhysics3DDebug::AddColliderShapes(Debug, World, Alpha, Out);
+}
+
 void MPhysics3D::OnOriginShifted(MWorld&, const FVector& Offset)
 {
     // The bodies stay where they are; only the measures from the engine's origin change

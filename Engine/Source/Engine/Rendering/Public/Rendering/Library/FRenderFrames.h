@@ -31,9 +31,11 @@ public: // Functions
      */
     [[nodiscard]] static FRenderFrame Build(class MWorld& World, float Alpha, const class MDebugDraw* Debug);
 
-    /** Adds to OutShapes the shapes that World's subsystems add for Debug, then Debug's own shapes */
-    static void AddDebugShapes(
-        const class MDebugDraw& Debug, const class MWorld& World, TArray<struct FDebugShape>& OutShapes);
+    /**
+     * Adds to Frame Debug's own shapes, then the shapes World's subsystems add for Debug, placed Alpha of the way from
+     * the last step to this one; a 3D shape makes the frame show its scene
+     */
+    static void AddDebugShapes(const class MDebugDraw& Debug, class MWorld& World, float Alpha, struct FRenderFrame& Frame);
 
     /**
      * Lights View with World's active lights: the brightest sun and the brightest sky light, with its ground. Returns

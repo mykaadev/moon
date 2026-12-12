@@ -88,7 +88,7 @@ bool MTerrain::IsLoading() const
     });
 }
 
-void MTerrain::AddDebugShapes(const MDebugDraw& Debug, TArray<FDebugShape>& Out) const
+void MTerrain::AddDebugShapes(MWorld&, const MDebugDraw& Debug, float, TArray<FDebugShape>& Out) const
 {
     if (!Debug.IsShown(FAreas::Category))
     {

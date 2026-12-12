@@ -42,7 +42,7 @@ public: // Functions
     void OnStart(class MWorld& World) override;
     void OnUpdate(class MWorld& World, float DeltaTime) override;
     void OnEditUpdate(class MWorld& World, float DeltaTime) override;
-    void AddDebugShapes(const class MDebugDraw& Debug, TArray<struct FDebugShape>& Out) const override;
+    void AddDebugShapes(class MWorld& World, const class MDebugDraw& Debug, float Alpha, TArray<struct FDebugShape>& Out) const override;
 
     /** True while the workers still build the chunks of a terrain */
     [[nodiscard]] bool IsLoading() const override;

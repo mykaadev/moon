@@ -144,6 +144,7 @@ if (MDebugDraw* const Debug = World.Find<MDebugDraw>())
 A category is off at the start. To see it, type `show ai.paths` in the console, or turn on **AI Paths** in the **Show** menu of the viewport.
 
 A shape stays until the next fixed step. To keep it longer, give a number of seconds as the last argument.
+A subsystem that shows its data in each frame, such as the colliders of the physics, overrides `AddDebugShapes(World, Debug, Alpha, Out)` instead. Each frame of the game and of the editor's viewport calls it.
 `Find<MDebugDraw>` returns null in a Shipping build, so always check the pointer.
 
 ## Reference

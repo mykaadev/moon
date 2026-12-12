@@ -50,8 +50,11 @@ public: // Functions
     /** Runs when World's origin moved by Offset: every location in it is now Offset less */
     virtual void OnOriginShifted([[maybe_unused]] class MWorld& World, [[maybe_unused]] const FVector& Offset) {}
 
-    /** Adds to Out the shapes of its overlays that Debug shows, such as outlines drawn on the ground */
-    virtual void AddDebugShapes([[maybe_unused]] const class MDebugDraw& Debug, [[maybe_unused]] TArray<struct FDebugShape>& Out) const {}
+    /** Adds to Out the shapes of World that Debug shows, such as colliders or outlines on the ground, placed Alpha of the way from the last step to this one */
+    virtual void AddDebugShapes([[maybe_unused]] class MWorld& World, [[maybe_unused]] const class MDebugDraw& Debug,
+        [[maybe_unused]] float Alpha, [[maybe_unused]] TArray<struct FDebugShape>& Out) const
+    {
+    }
 
     /** True while it still makes, on the workers, something the picture will show, such as ground built in chunks */
     [[nodiscard]] virtual bool IsLoading() const { return false; }

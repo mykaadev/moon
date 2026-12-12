@@ -278,11 +278,11 @@ void MWorld::SetViewCamera(MEntity Camera)
     }
 }
 
-void MWorld::AddDebugShapes(const MDebugDraw& Debug, TArray<FDebugShape>& Out) const
+void MWorld::AddDebugShapes(const MDebugDraw& Debug, float Alpha, TArray<FDebugShape>& Out)
 {
-    ForEachSubsystem([&Debug, &Out](MSubsystem& Subsystem)
+    ForEachSubsystem([this, &Debug, Alpha, &Out](MSubsystem& Subsystem)
     {
-        Subsystem.AddDebugShapes(Debug, Out);
+        Subsystem.AddDebugShapes(*this, Debug, Alpha, Out);
     });
 }
 

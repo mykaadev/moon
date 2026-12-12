@@ -1,5 +1,4 @@
 #include "Application/Library/FGameDrawing.h"
-#include "Application/Library/FPhysicsShapes.h"
 #include "Application/MApplication.h"
 #include "Application/MGame.h"
 #include "Debug/MDebugDraw.h"
@@ -154,8 +153,7 @@ void SViewportPanel::RenderScene(MRenderer& Renderer, ESceneViewMode Mode, TOpti
     Frame.Plane = FScenePlane::Of(World);
     if (Debug != nullptr)
     {
-        FRenderFrames::AddDebugShapes(*Debug, World, Frame.DebugShapes);
-        FPhysicsShapes::AddToFrame(Debug, World, 1.0f, Frame);
+        FRenderFrames::AddDebugShapes(*Debug, World, 1.0f, Frame);
     }
     Frame.Outline = FViewportScene::MakeOutline(Data, Editor, SUI::GetStyle().Colors.Accent);
     UseMeshRules(true);

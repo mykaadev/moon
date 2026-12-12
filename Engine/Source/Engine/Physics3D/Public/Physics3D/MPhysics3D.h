@@ -106,6 +106,9 @@ public: // Functions
      */
     void OnOriginShifted(MWorld&, const FVector& Offset) override;
 
+    /** Adds to Out the lines of each 3D collider and joint of World that Debug shows */
+    void AddDebugShapes(MWorld& World, const class MDebugDraw& Debug, float Alpha, TArray<struct FDebugShape>& Out) const override;
+
     /** Entity's body, as a stored id, to read the shapes it has; 0 without one */
     [[nodiscard]] uint64 FindBodyId(MEntity Entity) const;
 

@@ -22,6 +22,7 @@ void MPhysics2D::RegisterSubsystem(MComponentRegistry& Types)
     Types.RegisterSubsystem<MPhysics2D>({
         .Group = ETickGroup::Physics,
         .UsedWith = {&FReflection::GetStruct<FBody2DComponent>(), &FReflection::GetStruct<FCollider2DComponent>()},
+        .bInEditor = true,
     });
 }
 
@@ -60,6 +61,11 @@ void MPhysics2D::MakePhysicsWorld()
 MPhysics2D::~MPhysics2D()
 {
     b2DestroyWorld(b2LoadWorldId(WorldId));
+}
+
+void MPhysics2D::AddDebugShapes(MWorld& World, const MDebugDraw& Debug, float Alpha, TArray<FDebugShape>& Out) const
+{
+    FPhysics2DDebug::AddColliderShapes(Debug, World, Alpha, Out);
 }
 
 void MPhysics2D::OnOriginShifted(MWorld& World, const FVector& Offset)

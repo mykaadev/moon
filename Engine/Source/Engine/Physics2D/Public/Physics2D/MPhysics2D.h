@@ -49,6 +49,9 @@ public: // Functions
     /** Moves every body with the world's origin, keeping its velocity and contacts */
     void OnOriginShifted(MWorld& World, const FVector& Offset) override;
 
+    /** Adds to Out the shape of each collider of World that Debug shows, read from its components, so an editor's world shows them too */
+    void AddDebugShapes(MWorld& World, const class MDebugDraw& Debug, float Alpha, TArray<struct FDebugShape>& Out) const override;
+
     /** The pairs that began to touch in the last step: two bodies, or a sensor and a body that went into it */
     [[nodiscard]] TArrayView<const FContact2D> GetContacts() const { return Contacts; }
 
