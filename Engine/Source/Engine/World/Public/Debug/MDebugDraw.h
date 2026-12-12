@@ -7,9 +7,9 @@
 // Debug drawing: shapes that gameplay and the engine ask for, in categories that people switch
 // on and off. A shape in a category that is off is never kept, so code can draw freely. Shapes
 // last until the next fixed step begins, so a frame without a step still shows them, or for the
-// Seconds given, counted in game time, so a paused game keeps them. Outside Shipping builds the
-// session makes one, which starts with the categories the modules registered, so every world
-// finds it:
+// Seconds given, counted in game time, so a paused game keeps them. The session makes one, which
+// starts with the categories the modules registered, so every world finds it. In Shipping builds
+// it stays empty: it has no categories and keeps no shapes:
 //
 //     if (MDebugDraw* const Debug = World.Find<MDebugDraw>())
 //     {

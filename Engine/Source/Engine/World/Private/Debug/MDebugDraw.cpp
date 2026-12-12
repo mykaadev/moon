@@ -34,14 +34,17 @@ void MDebugDraw::AddCategory(const FDebugCategory& Category)
     }
 }
 
-void MDebugDraw::Initialize(MSession& Session)
+void MDebugDraw::Initialize([[maybe_unused]] MSession& Session)
 {
+    // Shipping builds keep it empty: no categories, so nothing is ever drawn
+#if !ENGINE_BUILD_SHIPPING
     if (const MDebugCategories* const Registered = Session.Find<MDebugCategories>())
     {
         AddCategories(*Registered);
     }
     Settings = Session.Find<MSettings>();
     ApplySettings();
+#endif
 }
 
 void MDebugDraw::OnSettingsChanged(const FStructInfo& Struct)
@@ -164,7 +167,7 @@ void MDebugDraw::SetShownList(FStringView List)
 
 void MDebugDraw::Add(FStringView Category, FDebugShape Shape)
 {
-    if (!IsShown(Category))
+    if (ENGINE_BUILD_SHIPPING || !IsShown(Category))
     {
         return;
     }

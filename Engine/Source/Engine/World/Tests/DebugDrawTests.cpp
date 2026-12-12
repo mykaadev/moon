@@ -158,3 +158,19 @@ TEST_CASE("Line builders make a box of twelve different edges, a triangle of thr
         CHECK(Line.From.Length() == doctest::Approx(50.0f).epsilon(0.001));
     }
 }
+
+TEST_CASE("The session's debug drawing keeps shapes outside Shipping, and stays empty in Shipping")
+{
+    MSession Session;
+    MDebugDraw& Debug = Session.AddSubsystem<MDebugDraw>(ETickGroup::PrePhysics);
+    Session.Start();
+    Debug.AddCategory({.Name = "ai.paths", .Label = "AI Paths", .Group = "Gameplay"});
+    Debug.SetShown("ai.paths", true);
+    Debug.Line("ai.paths", FVector::Zero(), FVector(1.0f, 0.0f, 0.0f));
+#if ENGINE_BUILD_SHIPPING
+    CHECK(Debug.GetShapes().IsEmpty());
+#else
+    CHECK(Debug.GetShapes().Num() == 1);
+#endif
+    Session.Stop();
+}

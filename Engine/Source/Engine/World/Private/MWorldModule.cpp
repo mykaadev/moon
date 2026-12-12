@@ -23,8 +23,8 @@ public: // Functions
         MFlipbooks::RegisterComponents(Types);
 #if !ENGINE_BUILD_SHIPPING
         static_cast<void>(Registries.Get<MSettings>().Register<FWorldDebugSettings>({.Prefix = FString(FWorldDebugSettings::Prefix), .Section = "Debug"}));
-        MDebugDraw::RegisterSubsystem(Types);
 #endif
+        MDebugDraw::RegisterSubsystem(Types);
 
         // Before each frame draws, prefabs forget their changed files first, then flipbooks
         MPrefabLibrary::RegisterSubsystem(Types);
