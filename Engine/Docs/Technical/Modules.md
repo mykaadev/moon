@@ -230,7 +230,7 @@ The subsystem finds the audio, the asset loader, the jobs and the other systems 
 | `World` | Entities, components, scenes, prefabs | `Core`, `Assets` |
 | `Platform` | The window, processes, file dialogs | `Core` |
 | `UI` | Panels of the editor and of developer tools | `Core` |
-| `Input` | Keyboard, mouse and gamepad | `World`, `Platform` |
+| `Input` | Keyboard, mouse and gamepad | `World`, `Platform`, `UI` |
 | `Audio` | Sounds and music | `World` |
 | `Physics2D` | 2D collision and movement | `World` |
 | `Physics3D` | 3D collision and movement | `World` |

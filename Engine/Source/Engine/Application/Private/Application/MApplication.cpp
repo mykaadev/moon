@@ -25,6 +25,7 @@
 #include "SaveGame/MSaveGames.h"
 #include "Scenes/Library/FScene.h"
 #include "UI/MUIContext.h"
+#include "UI/MUIPanelRegistry.h"
 
 static constexpr FLogCategory LogApplication{"Application"};
 
@@ -142,6 +143,7 @@ void MApplication::StartSession()
     Session.Seed(*AssetLoader);
     Session.Seed(GetComponentTypes());
     Session.Seed(Registries.Get<MDebugCategories>());
+    Session.Seed(Registries.Get<MUIPanelRegistry>());
     Session.Start(GetComponentTypes());
 }
 

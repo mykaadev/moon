@@ -12,7 +12,7 @@
     #include "UI/Widgets/SUICanvas.h"
 
 SDeveloperTools::SDeveloperTools(MApplication& InApplication, TOptional<EKey> InToggleKey, TOptional<EKey> InConsoleKey)
-    : Application(InApplication), Console(InApplication, InConsoleKey), InputPanel(InApplication), Insights(InApplication)
+    : Application(InApplication), Console(InApplication, InConsoleKey), Insights(InApplication)
 {
     Data.ToggleKey = InToggleKey;
 }
@@ -63,7 +63,6 @@ void SDeveloperTools::Start()
     },
     });
     Console.Start();
-    InputPanel.Start();
     Insights.Start();
 }
 
@@ -72,7 +71,6 @@ SDeveloperTools::~SDeveloperTools()
     Application.GetUI().GetPanels().Unregister(FApplicationPanels::Stats);
     Application.GetUI().GetPanels().Unregister(FApplicationPanels::Output);
     Console.Stop();
-    InputPanel.Stop();
     Insights.Stop();
 }
 
@@ -84,7 +82,6 @@ void SDeveloperTools::Update()
         DrawMenuBar();
     }
     Console.Update();
-    InputPanel.Update();
     Insights.Update();
 }
 

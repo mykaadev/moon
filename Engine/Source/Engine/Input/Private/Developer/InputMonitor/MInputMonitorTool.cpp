@@ -1,0 +1,60 @@
+#include "Developer/InputMonitor/MInputMonitorTool.h"
+
+#include "Developer/InputMonitor/Library/FInputMonitor.h"
+#include "Input/Data/FInputPanels.h"
+#include "Input/MInput.h"
+#include "UI/Data/FUIPanelGroups.h"
+#include "UI/MUIPanelRegistry.h"
+#include "World/MSession.h"
+
+MInputMonitorTool::MInputMonitorTool()
+    : Panel(*this)
+{
+}
+
+MInputMonitorTool::~MInputMonitorTool()
+{
+    Deinitialize();
+}
+
+void MInputMonitorTool::Initialize(MSession& Session)
+{
+    // A tool session without the input or the panels keeps no events and draws nothing
+    Input = Session.Find<MInput>();
+    MUIPanelRegistry* const SessionPanels = Session.Find<MUIPanelRegistry>();
+    if (Input == nullptr || SessionPanels == nullptr)
+    {
+        return;
+    }
+    Panels = SessionPanels;
+    Panels->Register({
+        .Id = FInputPanels::Monitor,
+        .Title = "Input Monitor",
+        .Group = FUIPanelGroups::Debug,
+        .MenuOrder = 40,
+        .Icon = EUIIcon::Play,
+        .DefaultDock = EUIDock::Right,
+        .bOpenByDefault = false,
+        .Draw = [this]()
+    {
+        Panel.Draw();
+    },
+    });
+}
+
+void MInputMonitorTool::Deinitialize()
+{
+    if (Panels != nullptr)
+    {
+        Panels->Unregister(FInputPanels::Monitor);
+        Panels = nullptr;
+    }
+}
+
+void MInputMonitorTool::OnFrame([[maybe_unused]] float DeltaTime)
+{
+    if (Panels != nullptr)
+    {
+        FInputMonitor::Update(Data, *Input);
+    }
+}
