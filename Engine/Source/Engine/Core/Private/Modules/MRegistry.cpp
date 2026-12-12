@@ -2,7 +2,7 @@
 
 #include "Modules/MRegistries.h"
 
-void MRegistry::CheckRegister(FName Key, const FName* FoundKey, FStringView FoundModule) const
+void MRegistry::CheckRegister(FName Key, const FName* FoundKey, [[maybe_unused]] FStringView FoundModule) const
 {
     ENGINE_CHECKF(Registries == nullptr || bRegistersAfterFreeze || !Registries->IsFrozen(),
         "The module '{}' registers '{}' after the registries froze. Register it in the module's Register.", GetRegisteringModule(),

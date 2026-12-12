@@ -548,7 +548,7 @@ public: // Functions
 
     /** The widget recorder while the UI inspector records, or null; UI drawn without widgets, such as a game screen, records itself to it */
 #if ENGINE_BUILD_SHIPPING
-    [[nodiscard]] static constexpr class MUIWidgetRecorder* FindRecording()
+    [[nodiscard]] static class MUIWidgetRecorder* FindRecording()
     {
         return nullptr;
     }
