@@ -1,6 +1,8 @@
 @echo off
 rem Builds the engine, or a game project that uses it, on Windows
-rem Needs MSYS2's MinGW-w64 GCC 16.2 or newer, CMake and Ninja on PATH
+rem Needs GCC 16.2 or newer, CMake 3.30 or newer and Ninja. When they are not on PATH, the
+rem first build downloads a pinned, portable toolchain (WinLibs: GCC, CMake and Ninja in one
+rem archive) into Engine\Intermediate\Toolchain and uses it from there; nothing is installed
 rem
 rem   Engine\Build.bat [Debug|Development|Shipping] [--project <folder or .project file>] [--target <name>] [--test] [--run] [--clean]
 rem
@@ -132,11 +134,13 @@ if exist "%Cache%" (
     )
 )
 
+call :SetupToolchain || exit /b 1
+
 if not exist "%BuildDirectory%\build.ninja" (
     if defined Project (
-        cmake -S "%SourceDirectory%" -B "%BuildDirectory%" -G Ninja -DCMAKE_BUILD_TYPE=%Configuration% -DCMAKE_C_COMPILER=gcc -DCMAKE_CXX_COMPILER=g++ -DCMAKE_EXPORT_COMPILE_COMMANDS=ON "-DENGINE_DIR=%EngineDirectory%" || exit /b 1
+        cmake -S "%SourceDirectory%" -B "%BuildDirectory%" -G Ninja -DCMAKE_BUILD_TYPE=%Configuration% -DCMAKE_C_COMPILER=gcc -DCMAKE_CXX_COMPILER=g++ -DCMAKE_EXPORT_COMPILE_COMMANDS=ON !ToolchainArguments! "-DENGINE_DIR=%EngineDirectory%" || exit /b 1
     ) else (
-        cmake -S "%SourceDirectory%" -B "%BuildDirectory%" -G Ninja -DCMAKE_BUILD_TYPE=%Configuration% -DCMAKE_C_COMPILER=gcc -DCMAKE_CXX_COMPILER=g++ -DCMAKE_EXPORT_COMPILE_COMMANDS=ON || exit /b 1
+        cmake -S "%SourceDirectory%" -B "%BuildDirectory%" -G Ninja -DCMAKE_BUILD_TYPE=%Configuration% -DCMAKE_C_COMPILER=gcc -DCMAKE_CXX_COMPILER=g++ -DCMAKE_EXPORT_COMPILE_COMMANDS=ON !ToolchainArguments! || exit /b 1
     )
 )
 
@@ -153,3 +157,100 @@ if "%RunTests%"=="1" (
 if "%RunProgram%"=="1" (
     "%Program%"
 )
+exit /b
+
+rem --- Toolchain ----------------------------------------------------------------------------
+rem The pinned toolchain. To upgrade it: pick a newer x86_64 posix-seh UCRT .zip from
+rem https://github.com/brechtsanders/winlibs_mingw/releases, set its URL and SHA256 (shown on
+rem the release page), and give it a new name, so machines download it again
+:SetupToolchain
+set "ToolchainName=winlibs-gcc-16.2.0-ucrt-r3"
+set "ToolchainUrl=https://github.com/brechtsanders/winlibs_mingw/releases/download/16.2.0posix-23.1.3-14.0.0-ucrt-r3/winlibs-x86_64-posix-seh-gcc-16.2.0-mingw-w64ucrt-14.0.0-r3.zip"
+set "ToolchainHash=3c69305081e4a647144339a936244fcf7d3d9e558319e1ad7be2cd2886d4b6a1"
+set "ToolchainRoot=%EngineDirectory%\Intermediate\Toolchain"
+set "ToolchainDirectory=%ToolchainRoot%\%ToolchainName%"
+set "ToolchainBin=%ToolchainDirectory%\mingw64\bin"
+set "ToolchainArguments="
+
+rem The downloaded toolchain, when it is there. Its CMake does not read the Windows
+rem certificate store, so its downloads check servers against the bundle it ships
+if exist "%ToolchainBin%\g++.exe" goto UseDownloadedToolchain
+
+rem Tools already on PATH, when they are new enough
+call :HasToolsOnPath && exit /b 0
+
+echo GCC 16.2+, CMake 3.30+ or Ninja is not on PATH.
+echo Downloading the engine's toolchain once, about 270 MB, into:
+echo   %ToolchainDirectory%
+if not exist "%ToolchainRoot%" mkdir "%ToolchainRoot%"
+set "Archive=%ToolchainRoot%\%ToolchainName%.zip"
+set "Partial=%ToolchainDirectory%.partial"
+
+rem An archive left by an earlier run is kept when its hash is right
+call :CheckHash "%Archive%" %ToolchainHash% || (
+    curl.exe -L --fail --retry 3 --progress-bar -o "%Archive%" "%ToolchainUrl%" || goto ToolchainFailed
+    call :CheckHash "%Archive%" %ToolchainHash% || (
+        echo The downloaded toolchain's SHA256 does not match. 1>&2
+        del /q "%Archive%"
+        goto ToolchainFailed
+    )
+)
+
+echo Extracting the toolchain...
+if exist "%Partial%" rmdir /s /q "%Partial%"
+mkdir "%Partial%"
+tar -xf "%Archive%" -C "%Partial%" || goto ToolchainFailed
+if not exist "%Partial%\mingw64\bin\g++.exe" (
+    echo The toolchain archive has no mingw64\bin\g++.exe. 1>&2
+    goto ToolchainFailed
+)
+move "%Partial%" "%ToolchainDirectory%" >nul || goto ToolchainFailed
+del /q "%Archive%"
+echo Toolchain ready.
+
+:UseDownloadedToolchain
+set "PATH=%ToolchainBin%;%PATH%"
+set "CertificateBundle=%ToolchainBin:\=/%/curl-ca-bundle.crt"
+set "ToolchainArguments="-DCMAKE_TLS_CAINFO=%CertificateBundle%""
+exit /b 0
+
+:ToolchainFailed
+echo. 1>&2
+echo Could not set up the toolchain. Check the network and run the build again, or install 1>&2
+echo GCC 16.2+, CMake 3.30+ and Ninja yourself and put them on PATH, for example from MSYS2: 1>&2
+echo   pacman -S mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-cmake mingw-w64-ucrt-x86_64-ninja 1>&2
+exit /b 1
+
+rem Succeeds when g++ 16.2+, cmake 3.30+ and ninja are all on PATH
+:HasToolsOnPath
+where g++ >nul 2>nul || exit /b 1
+where cmake >nul 2>nul || exit /b 1
+where ninja >nul 2>nul || exit /b 1
+set "Version="
+for /f %%V in ('g++ -dumpfullversion 2^>nul') do set "Version=%%V"
+call :VersionAtLeast "!Version!" 16 2 || exit /b 1
+set "Version="
+for /f "tokens=3" %%V in ('cmake --version 2^>nul ^| findstr /b /c:"cmake version"') do set "Version=%%V"
+call :VersionAtLeast "!Version!" 3 30 || exit /b 1
+exit /b 0
+
+rem Succeeds when the version "major.minor[...]" is at least <major>.<minor>
+:VersionAtLeast
+set "Major=0"
+set "Minor=0"
+for /f "tokens=1,2 delims=.-" %%A in ("%~1") do (
+    set "Major=%%A"
+    if not "%%B"=="" set "Minor=%%B"
+)
+if !Major! GTR %2 exit /b 0
+if !Major! EQU %2 if !Minor! GEQ %3 exit /b 0
+exit /b 1
+
+rem Succeeds when the file exists and has the SHA256 given
+:CheckHash
+if not exist "%~1" exit /b 1
+set "FileHash="
+for /f "skip=1 delims=" %%H in ('certutil -hashfile "%~1" SHA256') do if not defined FileHash set "FileHash=%%H"
+set "FileHash=!FileHash: =!"
+if /I "!FileHash!"=="%~2" exit /b 0
+exit /b 1

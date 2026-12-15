@@ -21,7 +21,7 @@ Before you start, install GCC 16.2 or newer, CMake 3.30 or newer, and Ninja. The
 
 Without `--project`, the script builds the Launcher and the tests of the engine.
 
-On Windows, use `Engine\Build.bat` with the MinGW-w64 compiler from MSYS2. No person has tested the Windows build yet.
+On Windows, use `Engine\Build.bat`. It takes the same options. When GCC 16.2+, CMake 3.30+ or Ninja is not on PATH, the first build downloads a pinned, portable WinLibs toolchain (about 270 MB) into `Engine\Intermediate\Toolchain`. It checks the archive's SHA256 and uses the toolchain for that run only. Nothing is installed. To upgrade the toolchain, change its name, URL and SHA256 at the end of `Build.bat`.
 
 ## Options
 

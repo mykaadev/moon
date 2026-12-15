@@ -54,9 +54,8 @@ moon is a game engine with its own editor, renderer and physics. Games for it ar
 </div>
 
 ## ⚙️ Requirements
-- Linux
-- GCC 16.2+
-- CMake 3.30+ and Ninja
+- Linux: GCC 16.2+, CMake 3.30+ and Ninja
+- Windows: nothing to install. The first build downloads GCC, CMake and Ninja (about 270 MB, once) into `Engine\Intermediate\Toolchain`, unless they are already on PATH
 
 ## 🛠️ Installation
 1. **Clone** or download this repository.
@@ -65,6 +64,12 @@ moon is a game engine with its own editor, renderer and physics. Games for it ar
 
 ```sh
 Engine/Build.sh --run
+```
+
+On Windows:
+
+```bat
+Engine\Build.bat --run
 ```
 
 ## 🚀 Getting Started

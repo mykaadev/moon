@@ -18,7 +18,7 @@ You need a Linux computer with:
 You must also know basic C++. You do not need experience with a game engine.
 
 > [!NOTE]
-> Windows has a build script, `Engine\Build.bat`, but it is not tested. This course uses Linux.
+> On Windows, use `Engine\Build.bat` with the same options. You do not need to install GCC, CMake or Ninja: the first build downloads them. This course uses Linux.
 
 ## 1. Download moon
 

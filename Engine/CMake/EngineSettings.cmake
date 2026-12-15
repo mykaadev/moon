@@ -4,7 +4,7 @@
 include_guard(GLOBAL)
 
 if(CMAKE_SOURCE_DIR STREQUAL CMAKE_BINARY_DIR)
-    message(FATAL_ERROR "Do not build inside the source folder. Use Engine/Build.sh or a CMake preset.")
+    message(FATAL_ERROR "Do not build inside the source folder. Use Engine/Build.sh, Engine\\Build.bat or a CMake preset.")
 endif()
 
 # --- Compiler ---------------------------------------------------------------------
@@ -14,7 +14,7 @@ if(NOT CMAKE_CXX_COMPILER_ID STREQUAL "GNU" OR CMAKE_CXX_COMPILER_VERSION VERSIO
     message(FATAL_ERROR
         "The engine needs GCC 16.2 or newer for C++26 reflection, but this build uses "
         "${CMAKE_CXX_COMPILER_ID} ${CMAKE_CXX_COMPILER_VERSION}.\n"
-        "Build with Engine/Build.sh or a CMake preset; both select GCC.")
+        "Build with Engine/Build.sh, Engine\\Build.bat or a CMake preset; they select GCC.")
 endif()
 
 set(CMAKE_CXX_STANDARD 26)
@@ -111,6 +111,12 @@ elseif(ENGINE_LLD)
     # driver among them) stall for minutes extending a large mapped file, so it writes it plainly
     target_link_options(EngineSettings INTERFACE "$<$<NOT:$<CONFIG:Shipping>>:-fuse-ld=lld>"
         "$<$<NOT:$<CONFIG:Shipping>>:-Wl,--no-mmap-output-file>" "$<$<CONFIG:Development>:-Wl,--warn-backrefs>")
+endif()
+
+# On Windows the GCC runtime (libstdc++, libgcc and winpthread) goes inside each program, so
+# programs start from Explorer, and on a player's machine, without MinGW's DLLs next to them
+if(MINGW)
+    target_link_options(EngineSettings INTERFACE -static)
 endif()
 
 # Thin static libraries: an archive lists its object files instead of copying them, so making
