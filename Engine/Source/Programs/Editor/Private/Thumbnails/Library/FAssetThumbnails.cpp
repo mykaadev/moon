@@ -42,9 +42,18 @@ FAssetThumbnailView FAssetThumbnails::Describe(MEditor& Editor, const FAssetEntr
     {
         ShowFlipbook(Editor, Entry, View);
     }
+    else if (Entry.Type == FAssetsAssetTypes::Mesh)
+    {
+        ShowDrawn(Editor, Entry, false, View);
+    }
     else if (Entry.Type == FWorldAssetTypes::Prefab)
     {
+        // Sprites lay out flat; a prefab without them is drawn from its meshes, if it has any
         ShowPrefab(Editor, Entry, View);
+        if (View.Parts.IsEmpty())
+        {
+            ShowDrawn(Editor, Entry, true, View);
+        }
     }
     else if (Entry.Type == FAudioAssetTypes::Sound)
     {
@@ -179,6 +188,16 @@ void FAssetThumbnails::ShowPrefab(MEditor& Editor, const FAssetEntry& Entry, FAs
         Part.Max = (Part.Max - Low + Offset) * (1.0f / Span);
     }
     View.Parts = MoveTemp(Parts);
+}
+
+void FAssetThumbnails::ShowDrawn(MEditor& Editor, const FAssetEntry& Entry, bool bPrefab, FAssetThumbnailView& View)
+{
+    if (const MTexture* const Picture = Editor.GetTool<MAssetThumbnailsTool>().FindDrawn(Entry.Id, bPrefab, View.Background))
+    {
+        View.PictureId = Picture->GetUITextureId();
+        View.PictureSize = Picture->GetSize();
+        View.bPictureOnTint = true;
+    }
 }
 
 FAssetThumbnailData& FAssetThumbnails::GetData(const MEditor& Editor)

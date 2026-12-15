@@ -6,7 +6,7 @@
 #include "Thumbnails/ThumbnailsTypes.h"
 
 // Pictures of what assets are: a texture itself, a flipbook's frame of now, a prefab's sprites,
-// a sound's waveform, or the type's icon
+// a mesh or a prefab of meshes drawn in 3D, a sound's waveform, or the type's icon
 class FAssetThumbnails final
 {
 public: // Functions
@@ -30,6 +30,9 @@ private:
 
     /** Shows the prefab Entry's sprites in View, as the prefab places them, fitted into a square */
     static void ShowPrefab(class MEditor& Editor, const struct FAssetEntry& Entry, FAssetThumbnailView& View);
+
+    /** Shows the picture of the mesh or prefab Entry drawn from its meshes in View, once it is drawn; asks for it until then */
+    static void ShowDrawn(class MEditor& Editor, const struct FAssetEntry& Entry, bool bPrefab, FAssetThumbnailView& View);
 
     /** What was loaded to picture assets, held by the thumbnails tool */
     [[nodiscard]] static FAssetThumbnailData& GetData(const class MEditor& Editor);

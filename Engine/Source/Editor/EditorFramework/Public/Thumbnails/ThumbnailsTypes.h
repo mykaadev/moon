@@ -40,6 +40,9 @@ struct FAssetThumbnailView final
     /** The picture: a texture's, or a flipbook's sheet; none for an asset that has none */
     uint64 PictureId = 0;
 
+    /** True when the picture was drawn on Background, such as a mesh drawn in 3D, so the whole tile takes that tint */
+    bool bPictureOnTint = false;
+
     /** The size of what the picture shows, in pixels: the texture, or a flipbook's frame */
     FVector2 PictureSize{};
 

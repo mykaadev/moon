@@ -6,10 +6,10 @@
 
 void SAssetThumbnail::Draw(const SUICanvas& Canvas, const FAssetThumbnailView& Thumbnail, FVector2 Min, FVector2 Max, float Rounding)
 {
-    // A texture or a frame sits on the plain picture well; the rest on the type's tint
+    // A texture or a frame sits on the plain picture well; the rest, and a picture drawn on the tint, on the type's tint
     const FVector2 Room = Max - Min;
     const bool bPicture = Thumbnail.PictureId != 0 && Thumbnail.Parts.IsEmpty();
-    Canvas.FillRect(Min, Max, bPicture ? SUI::GetStyle().Colors.Picture : Thumbnail.Background, Rounding);
+    Canvas.FillRect(Min, Max, bPicture && !Thumbnail.bPictureOnTint ? SUI::GetStyle().Colors.Picture : Thumbnail.Background, Rounding);
     if (!Thumbnail.Parts.IsEmpty())
     {
         // A prefab's sprites, in a square in the middle
