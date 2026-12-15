@@ -105,7 +105,7 @@ TArray<FAssetReference> FAssetCommands::FindReferences(FAssetId Id, const FAsset
         const bool bFolderAsset = Context.Assets->IsFolderAsset(Entry.Type);
         for (const FString& Text : FAssetFiles::ReadTexts(Entry, Context))
         {
-            for (const FAssetFiles::FTextReference& Found : FAssetFiles::FindInText(Text, IdText))
+            for (const FAssetFiles::FTextReference& Found : FAssetFiles::FindInText(Text, IdText, bFolderAsset))
             {
                 const FString Place = bFolderAsset
                     ? FString::Format("{}{}{}", Path, ObjectMark, Found.ObjectName)
@@ -121,7 +121,7 @@ TArray<FAssetReference> FAssetCommands::FindReferences(FAssetId Id, const FAsset
         for (const MEntity Entity : Context.Scene->GetWorld().GetAuthoredEntities())
         {
             const FString Text = FScene::WriteObject(Entity, *Context.Types);
-            for (const FAssetFiles::FTextReference& Found : FAssetFiles::FindInText(Text, IdText))
+            for (const FAssetFiles::FTextReference& Found : FAssetFiles::FindInText(Text, IdText, true))
             {
                 References.Add({FString::Format("Untitled scene{}{}", ObjectMark, Found.ObjectName), Found.Field});
             }
@@ -157,7 +157,8 @@ TArray<FAssetId> FAssetCommands::FindDependencies(FAssetId Id, const FAssetComma
         const FString OtherId = Other.Id.ToString();
         for (const FString& Text : Texts)
         {
-            if (Other.Id != Id && Text.Contains(OtherId, ECaseSensitivity::Insensitive))
+            if (Other.Id != Id && Text.Contains(OtherId, ECaseSensitivity::Insensitive)
+                && !FAssetFiles::FindInText(Text, OtherId, Context.Assets->IsFolderAsset(Entry->Type)).IsEmpty())
             {
                 Dependencies.Add(Other.Id);
                 break;

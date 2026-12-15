@@ -2,6 +2,49 @@
 #include "Assets/MAssetRegistry.h"
 #include "AssetsTestHelpers.h"
 #include "Reflection/Library/FPropertyText.h"
+#include "Misc/Library/FSystem.h"
+
+#if !ENGINE_BUILD_SHIPPING
+TEST_CASE("The asset registry reports an asset removed and restored under the same id")
+{
+    const MTemporaryDirectory Temporary;
+    const FAssetId Id = FAssetId::New();
+    Temporary.WriteFile("Sound.png", "first image");
+    Temporary.WriteFile("Sound.png.meta", FString::Format("[Asset]\nId = \"{}\"\nType = \"Texture\"\n", Id));
+    TResult<TUniquePtr<MAssetRegistry>> Created = MAssetRegistry::Create(Temporary.GetPath(), FAssetsTestTypes::Get());
+    REQUIRE(Created.IsOk());
+    MAssetRegistry& Registry = *Created.GetValue();
+    Registry.WatchFiles();
+    const auto ReportsId = [&Registry, Id]()
+    {
+        for (int32 Attempt = 0; Attempt < 100; ++Attempt)
+        {
+            Registry.PollChanges();
+            if (Registry.GetChangedAssets().Contains(Id))
+            {
+                return true;
+            }
+            FSystem::Sleep(0.05);
+        }
+        return false;
+    };
+
+    REQUIRE(FFileSystem::DeleteFile(FPath::Combine(Temporary.GetPath(), "Sound.png")).IsOk());
+    REQUIRE(ReportsId());
+    CHECK(Registry.FindAsset(Id) == nullptr);
+    Temporary.WriteFile("Sound.png", "restored image");
+    REQUIRE(ReportsId());
+    CHECK(Registry.FindAsset(Id) != nullptr);
+
+    const FString Original = FPath::Combine(Temporary.GetPath(), "Sound.png");
+    const FString Moved = FPath::Combine(Temporary.GetPath(), "Moved.png");
+    REQUIRE(FFileSystem::Move(Original, Moved).IsOk());
+    REQUIRE(FFileSystem::Move(Original + ".meta", Moved + ".meta").IsOk());
+    REQUIRE(ReportsId());
+    REQUIRE(Registry.FindAsset(Id) != nullptr);
+    CHECK(Registry.FindAsset(Id)->SourcePath.EndsWith("Moved.png"));
+}
+#endif
 
 TEST_CASE("An asset keeps its id and type through a .meta save and load")
 {

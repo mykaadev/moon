@@ -105,7 +105,13 @@ public: // Functions
     void RegisterSceneSettings()
     {
         Register<SettingsType>();
-        Types.Last().bSceneSettings = true;
+        const FStructInfo& Struct = FReflection::GetStruct<SettingsType>();
+        FComponentType* const Type = Types.FindByPredicate([&Struct](const FComponentType& Entry)
+        {
+            return Entry.Struct == &Struct;
+        });
+        ENGINE_CHECK(Type != nullptr);
+        Type->bSceneSettings = true;
     }
 
     /** Gives Settings, a scene's settings entity, each scene settings struct it lacks, with its defaults. True when it added one */

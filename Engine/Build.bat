@@ -9,8 +9,6 @@ rem With --project, builds that game project. --target builds one program only, 
 rem the tests, --run starts the game or the Launcher (and alone builds only it), --clean
 rem deletes the configuration's build files and programs first.
 rem
-rem Not yet tested on Windows
-
 setlocal EnableDelayedExpansion
 
 set "EngineDirectory=%~dp0"
@@ -42,11 +40,19 @@ if /I "%~1"=="--clean" (
     set "Known=1"
 )
 if /I "%~1"=="--project" (
+    if "%~2"=="" (
+        echo --project requires a path. 1>&2
+        exit /b 1
+    )
     set "Project=%~2"
     set "Known=1"
     shift
 )
 if /I "%~1"=="--target" (
+    if "%~2"=="" (
+        echo --target requires a name. 1>&2
+        exit /b 1
+    )
     set "Target=%~2"
     set "Known=1"
     shift
@@ -59,19 +65,35 @@ shift
 goto ParseArguments
 :ArgumentsDone
 
-set "ExtraArguments="
 if defined Project (
+    if not exist "%Project%" (
+        echo Project '%Project%' does not exist. 1>&2
+        exit /b 1
+    )
+    set "ProjectName="
+    set "ProjectCount=0"
     for %%P in ("%Project%") do (
         if /I "%%~xP"==".project" (
+            if not exist "%%~fP" exit /b 1
             set "SourceDirectory=%%~dpP"
             set "ProjectName=%%~nP"
         ) else (
+            if not exist "%%~fP\" (
+                echo '%Project%' is not a project folder. 1>&2
+                exit /b 1
+            )
             set "SourceDirectory=%%~fP\"
-            for %%F in ("%%~fP\*.project") do set "ProjectName=%%~nF"
+            for %%F in ("%%~fP\*.project") do if exist "%%~fF" (
+                set /a ProjectCount+=1
+                set "ProjectName=%%~nF"
+            )
+            if not "!ProjectCount!"=="1" (
+                echo Expected exactly one .project file in '%Project%', found !ProjectCount!. 1>&2
+                exit /b 1
+            )
         )
     )
     set "SourceDirectory=!SourceDirectory:~0,-1!"
-    set "ExtraArguments=-DENGINE_DIR=%EngineDirectory%"
     set "Program=!SourceDirectory!\Binaries\%Configuration%\!ProjectName!.exe"
     set "ProgramTarget=!ProjectName!Game"
 ) else (
@@ -111,7 +133,11 @@ if exist "%Cache%" (
 )
 
 if not exist "%BuildDirectory%\build.ninja" (
-    cmake -S "%SourceDirectory%" -B "%BuildDirectory%" -G Ninja -DCMAKE_BUILD_TYPE=%Configuration% -DCMAKE_C_COMPILER=gcc -DCMAKE_CXX_COMPILER=g++ -DCMAKE_EXPORT_COMPILE_COMMANDS=ON %ExtraArguments% || exit /b 1
+    if defined Project (
+        cmake -S "%SourceDirectory%" -B "%BuildDirectory%" -G Ninja -DCMAKE_BUILD_TYPE=%Configuration% -DCMAKE_C_COMPILER=gcc -DCMAKE_CXX_COMPILER=g++ -DCMAKE_EXPORT_COMPILE_COMMANDS=ON "-DENGINE_DIR=%EngineDirectory%" || exit /b 1
+    ) else (
+        cmake -S "%SourceDirectory%" -B "%BuildDirectory%" -G Ninja -DCMAKE_BUILD_TYPE=%Configuration% -DCMAKE_C_COMPILER=gcc -DCMAKE_CXX_COMPILER=g++ -DCMAKE_EXPORT_COMPILE_COMMANDS=ON || exit /b 1
+    )
 )
 
 if defined Target (

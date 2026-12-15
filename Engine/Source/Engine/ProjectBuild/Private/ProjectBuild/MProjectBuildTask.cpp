@@ -41,7 +41,8 @@ TResult<TUniquePtr<MProjectBuildTask>> MProjectBuildTask::Create(FStringView Eng
     Task->Target = Target;
 
     FProcessDesc Build;
-    Build.Arguments = GetBuildArguments(EngineDirectory, Task->ProjectDirectory, Task->Configuration, bOnlyTheGame ? FStringView(Task->ProjectName) : FStringView());
+    const FString GameTarget = bOnlyTheGame ? FProjects::GetGameTargetName(Task->ProjectName) : FString();
+    Build.Arguments = GetBuildArguments(EngineDirectory, Task->ProjectDirectory, Task->Configuration, GameTarget);
     Build.WorkingDirectory = FString(EngineDirectory);
 
     TResult<TUniquePtr<MProcess>> Process = MProcess::Create(Build);

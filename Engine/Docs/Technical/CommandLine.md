@@ -79,7 +79,7 @@ A session continues after a failure. It ends at the end of the file, or at `quit
 
 | Argument | Effect |
 | --- | --- |
-| `-Scene=Arena` | Open this scene. Without it, the program opens the first scene of the project |
+| `-Scene=Arena` | Open this scene by name, path or id. A missing or ambiguous scene stops the program before any commands run. Without it, the program opens the project's startup scene, or a new scene if there is none |
 | `-Session` | Read commands from the input, one on each line |
 | `-Save` | Save all changes at the end |
 | `-Json` | Write each result as one line of JSON |

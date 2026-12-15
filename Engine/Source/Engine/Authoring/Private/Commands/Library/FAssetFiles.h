@@ -20,8 +20,8 @@ public: // Types
 public: // Functions
     FAssetFiles() = delete;
 
-    /** The places in Text, a TOML file such as an object file, where IdText appears */
-    [[nodiscard]] static TArray<FTextReference> FindInText(FStringView Text, FStringView IdText);
+    /** The places in Text where IdText appears; an object file's display name is not a reference */
+    [[nodiscard]] static TArray<FTextReference> FindInText(FStringView Text, FStringView IdText, bool bObjectFile = false);
 
     /** The texts that may name other assets: a scene's objects (the open scene's entities as they are now), or a data
      *  or input file; none for other assets */
@@ -93,5 +93,5 @@ public: // Functions
 private: // Functions
     /** Adds to OutFields the field of each string under Node, at Field, that holds IdText */
     static void FindInNode(
-        const class FTomlNode& Node, const FString& Field, FStringView IdText, TArray<FString>& OutFields);
+        const class FTomlNode& Node, const FString& Field, FStringView IdText, bool bObjectFile, TArray<FString>& OutFields);
 };

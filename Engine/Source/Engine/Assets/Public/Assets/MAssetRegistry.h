@@ -44,8 +44,8 @@ public: // Functions
     /** The content files that changed outside the program, as the last PollChanges found them */
     [[nodiscard]] const TArray<FFileChange>& GetChangedFiles() const { return ChangedFiles; }
 
-    /** The assets whose source files changed, as the last PollChanges found them; their caches drop them so they load
-     *  fresh */
+    /** The ids whose source changed, appeared, disappeared, moved or changed type in the last PollChanges; caches can
+     *  drop them so they load fresh */
     [[nodiscard]] const TArray<FAssetId>& GetChangedAssets() const { return ChangedAssets; }
 
     /** The text of the asset Id's file, read now, after checking that it is of the type Expected, such as a .widget

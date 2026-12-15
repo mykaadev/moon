@@ -111,6 +111,9 @@ struct FAssetCommandContext final
 
     /** Runs after files changed, so the registry can scan the content folder again */
     TFunction<void()> OnChanged{};
+
+    /** Every open scene or prefab document, including its unsaved changes; null for a tool with one scene */
+    TFunction<TArray<class MSceneDocument*>()> GetDocuments{};
 };
 
 // What the prefab commands need from the tool that runs them

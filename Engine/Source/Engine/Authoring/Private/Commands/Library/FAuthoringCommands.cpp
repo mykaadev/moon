@@ -52,5 +52,6 @@ FAssetCommandContext FAuthoringCommands::MakeAssetContext(const FAuthoringComman
         .ProjectFile = Context.ProjectFile,
         .CanEdit = Context.CanEdit,
         .OnChanged = Context.OnFilesChanged,
+        .GetDocuments = Context.GetDocuments,
     };
 }

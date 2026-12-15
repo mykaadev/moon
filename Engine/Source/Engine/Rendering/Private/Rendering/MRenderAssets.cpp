@@ -52,11 +52,28 @@ MRenderAssets::~MRenderAssets()
 
 TResult<TSharedPtr<MTexture>> MRenderAssets::LoadTexture(FAssetId Id)
 {
-    if (const TWeakPtr<MTexture>* const Cached = Textures.Find(Id))
+    if (const TSharedPtr<MTexture> Loaded = FindTexture(Id))
     {
-        if (TSharedPtr<MTexture> Alive = Cached->Pin())
+        return Loaded;
+    }
+    for (const FPendingTexture& Pending : PendingTextures)
+    {
+        if (Pending.Id == Id && Pending.Use == ETextureUse::Sprite)
         {
-            return Alive;
+            // The synchronous caller joins the same decode as the asynchronous request.
+            const FJobHandle Job = Pending.Job;
+            const TSharedPtr<FTextureDecode> Result = Pending.Result;
+            Jobs->WaitOwn(Job);
+            FinishTextures();
+            if (const TSharedPtr<MTexture> Loaded = FindTexture(Id))
+            {
+                return Loaded;
+            }
+            if (!Result->Error.IsEmpty())
+            {
+                return MakeError("{}", Result->Error);
+            }
+            return MakeError("The texture {} could not be created; see the log.", Id);
         }
     }
 
@@ -80,7 +97,7 @@ void MRenderAssets::RequestTexture(FAssetId Id)
     }
     if (PendingTextures.ContainsByPredicate([Id](const FPendingTexture& Pending)
     {
-        return Pending.Id == Id;
+        return Pending.Id == Id && Pending.Use == ETextureUse::Sprite;
     }))
     {
         return;
@@ -363,17 +380,56 @@ void MRenderAssets::ApplyChanges()
     for (const FAssetId Id : Registry->GetChangedAssets())
     {
         const FAssetEntry* const Entry = Registry->FindAsset(Id);
-        if (Entry == nullptr)
+        if (Entry == nullptr || Entry->Type != FAssetsAssetTypes::Texture)
         {
+            // A removed or retyped asset cannot supply a texture. Finish its workers before
+            // dropping their results; other holders may keep the old GPU object alive.
+            for (const FPendingTexture& Pending : PendingTextures)
+            {
+                if (Pending.Id == Id)
+                {
+                    Jobs->WaitOwn(Pending.Job);
+                }
+            }
+            PendingTextures.RemoveAll([Id](const FPendingTexture& Pending) { return Pending.Id == Id; });
+            Textures.Remove(Id);
+            for (const ETextureUse Use : {ETextureUse::Sprite, ETextureUse::MeshColor, ETextureUse::MeshLinear})
+            {
+                KeptTextures.Remove({.Id = Id, .Use = Use});
+            }
+            FailedTextures.Remove(Id);
+        }
+        if (Entry == nullptr || Entry->Type != FAssetsAssetTypes::Mesh)
+        {
+            if (Meshes.Remove(Id))
+            {
+                ++MeshReloads;
+            }
+            PendingMeshes.Remove(Id);
+            FailedMeshes.Remove(Id);
+        }
+        if (Entry == nullptr || (Entry->Type != FAssetsAssetTypes::Texture && Entry->Type != FAssetsAssetTypes::Mesh))
+        {
+            Loader->Reload(Id);
             continue;
         }
         if (Entry->Type == FAssetsAssetTypes::Texture)
         {
             Loader->Reload(Id);
             FailedTextures.Remove(Id);
-            if (FindTexture(Id).IsValid())
+            const bool bLoaded = FindTexture(Id).IsValid();
+            const bool bPending = PendingTextures.ContainsByPredicate([Id](const FPendingTexture& Pending)
             {
-                StartDecode(Id, FPath::Normalize(Entry->SourcePath), ETextureUse::Sprite, true);
+                return Pending.Id == Id && Pending.Use == ETextureUse::Sprite;
+            });
+            // A worker keeps its own result, so discard an older decode without waiting for it.
+            PendingTextures.RemoveAll([Id](const FPendingTexture& Pending)
+            {
+                return Pending.Id == Id && Pending.Use == ETextureUse::Sprite;
+            });
+            if (bLoaded || bPending)
+            {
+                StartDecode(Id, FPath::Normalize(Entry->SourcePath), ETextureUse::Sprite, bLoaded);
             }
         }
         else if (Entry->Type == FAssetsAssetTypes::Mesh)

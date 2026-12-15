@@ -141,6 +141,11 @@ TResult<void> FProjects::ValidateName(FStringView Name)
     return {};
 }
 
+FString FProjects::GetGameTargetName(FStringView ProjectName)
+{
+    return FString::Format("{}Game", ProjectName);
+}
+
 FString FProjects::GetEditorTargetName(FStringView ProjectName)
 {
     return FString::Format("{}Editor", ProjectName);

@@ -42,6 +42,20 @@ struct FRegistryTestLinksComponent final
     TArray<FRegistryTestLink> Links;
 };
 
+TEST_CASE("Registering scene settings again does not turn another component into scene settings")
+{
+    MComponentRegistry Types;
+    Types.RegisterSceneSettings<FRegistryTestGameSettings>();
+    Types.Register<FRegistryTestLinksComponent>();
+    Types.RegisterSceneSettings<FRegistryTestGameSettings>();
+
+    TUniquePtr<MWorld> World = MWorld::Create();
+    const MEntity Settings = World->CreateEntity("Settings");
+    CHECK(Types.AddSceneSettings(Settings));
+    CHECK(Settings.HasComponent<FRegistryTestGameSettings>());
+    CHECK_FALSE(Settings.HasComponent<FRegistryTestLinksComponent>());
+}
+
 TEST_CASE("A registered struct of settings is found by its key, is no component, and is made with its defaults")
 {
     MComponentRegistry Types;

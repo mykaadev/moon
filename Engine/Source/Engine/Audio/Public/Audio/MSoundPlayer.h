@@ -74,7 +74,7 @@ private: // Variables
     /** Finds the sounds' files; null when the session has none */
     const class MAssetRegistry* Assets = nullptr;
 
-    /** The sounds loaded so far, by asset id; null for one that failed */
+    /** Keeps the world's sounds alive between plays; the audio's cache decides which version is current */
     TMap<FAssetId, TSharedPtr<MSound>> Loaded;
 
     /** The sounds the world started that may still play */

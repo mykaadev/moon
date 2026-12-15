@@ -24,6 +24,9 @@ public: // Functions
      */
     [[nodiscard]] static TResult<void> ValidateName(FStringView Name);
 
+    /** The build target of the game for ProjectName, such as "SandboxGame"; the executable is named "Sandbox" */
+    [[nodiscard]] static FString GetGameTargetName(FStringView ProjectName);
+
     /** The name of the editor program built for the project ProjectName, such as "SandboxEditor" */
     [[nodiscard]] static FString GetEditorTargetName(FStringView ProjectName);
 

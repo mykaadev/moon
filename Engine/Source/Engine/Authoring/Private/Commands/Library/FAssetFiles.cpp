@@ -31,7 +31,7 @@ bool FAssetFiles::IsOpenScene(const FAssetEntry& Entry, const FAssetCommandConte
         && FPath::Normalize(Context.Scene->GetSceneFile()) == FPath::Normalize(Entry.SourcePath);
 }
 
-TArray<FAssetFiles::FTextReference> FAssetFiles::FindInText(FStringView Text, FStringView IdText)
+TArray<FAssetFiles::FTextReference> FAssetFiles::FindInText(FStringView Text, FStringView IdText, bool bObjectFile)
 {
     TArray<FTextReference> Found;
     const TResult<FTomlNode> Root = FTomlNode::Parse(Text);
@@ -48,7 +48,7 @@ TArray<FAssetFiles::FTextReference> FAssetFiles::FindInText(FStringView Text, FS
     // A component's fields are named from the component on, as "Sprite.Texture"
     const FString ObjectName = (*Root)["Object"]["Name"].GetString().Get(FString());
     TArray<FString> Fields;
-    FindInNode(*Root, FString(), IdText, Fields);
+    FindInNode(*Root, FString(), IdText, bObjectFile, Fields);
     for (const FString& Field : Fields)
     {
         Found.Add({ObjectName,
@@ -58,13 +58,17 @@ TArray<FAssetFiles::FTextReference> FAssetFiles::FindInText(FStringView Text, FS
 }
 
 void FAssetFiles::FindInNode(
-    const FTomlNode& Node, const FString& Field, FStringView IdText, TArray<FString>& OutFields)
+    const FTomlNode& Node, const FString& Field, FStringView IdText, bool bObjectFile, TArray<FString>& OutFields)
 {
+    if (bObjectFile && Field == "Object.Name")
+    {
+        return;
+    }
     if (Node.IsTable())
     {
         for (const FString& Key : Node.GetKeys())
         {
-            FindInNode(Node[Key], Field.IsEmpty() ? Key : FString::Format("{}.{}", Field, Key), IdText, OutFields);
+            FindInNode(Node[Key], Field.IsEmpty() ? Key : FString::Format("{}.{}", Field, Key), IdText, bObjectFile, OutFields);
         }
         return;
     }
@@ -72,7 +76,7 @@ void FAssetFiles::FindInNode(
     {
         for (const FTomlNode& Item : Node.GetItems())
         {
-            FindInNode(Item, Field, IdText, OutFields);
+            FindInNode(Item, Field, IdText, bObjectFile, OutFields);
         }
         return;
     }
@@ -85,13 +89,34 @@ void FAssetFiles::FindInNode(
 
 TArray<FString> FAssetFiles::ReadTexts(const FAssetEntry& Entry, const FAssetCommandContext& Context)
 {
-    // The open scene as it is now, with its unsaved changes; any other scene from its files
+    // An open scene or prefab is read from its document, including unsaved changes.
     TArray<FString> Texts;
-    if (IsOpenScene(Entry, Context) && Context.Types != nullptr)
+    const MSceneDocument* Open = nullptr;
+    const auto Matches = [&Entry](const MSceneDocument* Document)
     {
-        for (const MEntity Entity : FScene::GetObjectEntities(Context.Scene->GetWorld()))
+        return Document != nullptr && !Document->IsUntitled()
+            && FPath::Normalize(Document->GetSceneFile()) == FPath::Normalize(Entry.SourcePath);
+    };
+    if (Context.GetDocuments)
+    {
+        for (const MSceneDocument* Document : Context.GetDocuments())
         {
-            Texts.Add(FScene::WriteObject(Entity, *Context.Types, Context.Scene->GetPrefabs()));
+            if (Matches(Document))
+            {
+                Open = Document;
+                break;
+            }
+        }
+    }
+    if (Open == nullptr && Matches(Context.Scene))
+    {
+        Open = Context.Scene;
+    }
+    if (Open != nullptr)
+    {
+        for (const MEntity Entity : FScene::GetObjectEntities(Open->GetWorld()))
+        {
+            Texts.Add(FScene::WriteObject(Entity, Open->GetTypes(), Open->GetPrefabs()));
         }
     }
     else if (Context.Assets->IsFolderAsset(Entry.Type))

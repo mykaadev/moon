@@ -121,16 +121,16 @@ TSharedPtr<MSound> MSoundPlayer::FindSound(const TAssetRef<MSound>& Reference)
     {
         return nullptr;
     }
-    if (const TSharedPtr<MSound>* const Found = Loaded.Find(Reference.Id))
-    {
-        return *Found;
-    }
+    // Audio owns the lookup and invalidates it when the asset changes. The world keeps the
+    // returned sound alive between plays, so a short effect is not read again each time.
     TResult<TSharedPtr<MSound>> Sound = Audio->LoadSound(*Assets, Reference.Id);
     if (Sound.IsError())
     {
+        Loaded.Remove(Reference.Id);
         FLog::Warning(LogSounds, "{}", Sound.GetError().Message);
+        return nullptr;
     }
-    const TSharedPtr<MSound> Result = Sound.IsOk() ? Sound.GetValue() : nullptr;
+    const TSharedPtr<MSound> Result = Sound.GetValue();
     Loaded.Add(Reference.Id, Result);
     return Result;
 }

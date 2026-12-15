@@ -8,6 +8,7 @@
 #include "FileSystem/Library/FPath.h"
 #include "Misc/Library/FTerminal.h"
 #include "Json/Library/FJsonWriter.h"
+#include "World/FWorldAssetTypes.h"
 
 static constexpr FLogCategory LogCli{"CLI"};
 
@@ -74,6 +75,24 @@ TResult<void> MCliSession::Start()
 
 TResult<void> MCliSession::OpenScene(FApplicationDesc& Desc)
 {
+    // A command must never edit the project's startup scene when the requested scene is missing.
+    if (Desc.CommandLine.HasFlag("Scene"))
+    {
+        const TOptional<FString> Requested = Desc.CommandLine.GetValue("Scene");
+        if (!Requested.IsSet() || Requested->IsEmpty())
+        {
+            return MakeError("-Scene needs a scene name, path or id.");
+        }
+        const TResult<FAssetEntry> Entry = Assets->Resolve(*Requested, FWorldAssetTypes::Scene);
+        if (Entry.IsError())
+        {
+            return MakeError("-Scene: {}", Entry.GetError().Message);
+        }
+        ENGINE_RETURN_IF_ERROR(Scene->Open(Entry->SourcePath));
+        Desc.StartupScene = Entry->Id;
+        Desc.StartupSceneName.Clear();
+        return {};
+    }
     FApplicationCommandLine::ResolveStartupScene(Desc, *Assets);
     const FAssetEntry* const Entry = Desc.StartupScene.IsValid() ? Assets->FindAsset(Desc.StartupScene) : nullptr;
     if (Entry == nullptr)

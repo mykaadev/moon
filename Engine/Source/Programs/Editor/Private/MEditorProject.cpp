@@ -159,12 +159,22 @@ FAssetCommandContext MEditor::GetAssetContext()
     {
         OnSceneFilesAdded();
     };
+    const auto GetOpenFiles = [this]()
+    {
+        TArray<MSceneDocument*> Files;
+        for (const TUniquePtr<MEditorDocument>& Document : Documents)
+        {
+            Files.Add(&Document->GetFile());
+        }
+        return Files;
+    };
 
     return FAuthoringCommands::MakeAssetContext({
         .GetScene = GetScene,
         .Assets = &Application->GetSubsystem<MAssetRegistry>(),
         .Types = &Application->GetComponentTypes(),
         .ProjectFile = GetProjectFile(),
+        .GetDocuments = GetOpenFiles,
         .CanEdit = CanEdit,
         .OnFilesChanged = OnFilesAdded,
     });

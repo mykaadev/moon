@@ -62,9 +62,26 @@ void MAssetRegistry::PollChanges()
     }
     if (bRescan)
     {
+        const TMap<FAssetId, FAssetEntry> Before = Entries;
         if (const TResult<void> Scanned = Rescan(); Scanned.IsError())
         {
             FLog::Warning(LogAssetRegistry, "{}", Scanned.GetError().Message);
+        }
+        // Caches must hear when an id disappears, returns, changes type or moves too.
+        for (const auto& [Id, Old] : Before)
+        {
+            const FAssetEntry* const Now = FindAsset(Id);
+            if (Now == nullptr || Now->Type != Old.Type || FPath::Normalize(Now->SourcePath) != FPath::Normalize(Old.SourcePath))
+            {
+                ChangedAssets.AddUnique(Id);
+            }
+        }
+        for (const auto& [Id, Now] : Entries)
+        {
+            if (!Before.Contains(Id))
+            {
+                ChangedAssets.AddUnique(Id);
+            }
         }
     }
 
@@ -80,7 +97,7 @@ void MAssetRegistry::PollChanges()
         {
             if (FPath::Normalize(Entry.SourcePath) == Change.Path)
             {
-                ChangedAssets.Add(Entry.Id);
+                ChangedAssets.AddUnique(Entry.Id);
             }
         }
     }
