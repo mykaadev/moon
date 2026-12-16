@@ -87,7 +87,7 @@ public: // Functions
     /** Tells each of the world's own subsystems, through OnPaused, that the game holds or goes on; the session's hear it from the session */
     void SetPaused(bool bPaused);
 
-    /** Runs Function(MEntity, const ComponentTypes&...) for every entity with all the components; changes go through Entity.Edit, destruction waits for the step's end */
+    /** Runs Function(MEntity, const ComponentTypes&...) for every entity with all the components; changes go through Entity.EditComponent, destruction waits for the step's end */
     template <typename... ComponentTypes, typename FunctionType>
     void Each(FunctionType&& Function);
 
@@ -544,7 +544,7 @@ template <typename SubsystemType, typename... ArgumentTypes>
 SubsystemType& MWorld::AddSubsystem(ETickGroup Group, ArgumentTypes&&... Arguments)
 {
     static_assert(TIsDerivedFrom<SubsystemType, MSubsystem>, "AddSubsystem takes a class that derives from MSubsystem; behaviors go on entities, with MEntity::AddBehavior.");
-    ENGINE_CHECKF(!IsRegisteredSubsystem(&SubsystemTypeKey<SubsystemType>), "The world's types register this subsystem, so the world makes it itself. Reach it with Find.");
+    ENGINE_CHECKF(!IsRegisteredSubsystem(&SubsystemTypeKey<SubsystemType>), "The world's types register this subsystem, so the world makes it itself. Reach it with FindSubsystem.");
     if (const FSubsystemEntry* const Existing = FindOwnSubsystem(&SubsystemTypeKey<SubsystemType>))
     {
         ENGINE_CHECKF(Existing->Group == Group, "A world has one subsystem of each type, and this one runs in another tick group.");

@@ -27,7 +27,7 @@ public: // Functions
     MSession(const MSession&) = delete;
     MSession& operator=(const MSession&) = delete;
 
-    /** Adds Object, which the program owns and which outlives the session, so subsystems find it with Get; one of each type. A const one is found only as const */
+    /** Adds Object, which the program owns and which outlives the session, so subsystems find it with GetSubsystem; one of each type. A const one is found only as const */
     template <typename ObjectType>
     void Seed(ObjectType& Object);
 

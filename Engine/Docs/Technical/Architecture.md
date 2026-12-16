@@ -75,9 +75,9 @@ You do not write `main()`. The build makes one for each program, and it calls `R
 
 1. Read the command line and find the `.project` file.
 2. Read the [settings](SettingsAndConsole.md).
-3. Open the window, and start the renderer and the worker threads.
-4. Make a list of the files in `Content/`.
-5. Create each module and let it register its types, settings and debug categories. A module registers after the modules that it uses.
+3. Create each module and let it register its types, settings and debug categories. A module registers after the modules that it uses.
+4. Open the window, and start the renderer and the worker threads.
+5. Make a list of the files in `Content/`.
 6. Create the empty world and the UI.
 7. Create your `MGame`.
 8. Load the first scene and call `OnStart`.

@@ -109,9 +109,9 @@ if (const FHealthComponent* Found = Entity.FindComponent<FHealthComponent>())  /
 }
 ```
 
-In Debug and Development builds, `Get` and `Edit` stop the program when the entity does not have the component. [The table of functions](#entity-functions) shows the others.
+In Debug and Development builds, `GetComponent` and `EditComponent` stop the program when the entity does not have the component. [The table of functions](#entity-functions) shows the others.
 
-Always use `Edit` to change a component, because it tells the engine that the value changed. Call it again each time. Do not keep the reference that it returns.
+Always use `EditComponent` to change a component, because it tells the engine that the value changed. Call it again each time. Do not keep the reference that it returns.
 
 ### Spawn an entity
 
@@ -138,7 +138,7 @@ The entity and all its children go at the end of the current step. After that, `
 | A behavior on the same entity | `FindBehavior<MShipController>()` |
 | An entity that you select in the editor | An `FEntityRef` property, then `Target.Resolve(GetWorld())` |
 | A behavior on an entity that you select in the editor | A `TBehaviorRef<MLauncher>` property, then `Launcher.Resolve(GetWorld())` |
-| An entity by its name | `GetWorld().Find("Player Start")` |
+| An entity by its name | `GetWorld().FindEntity("Player Start")` |
 | A child by its name | `GetEntity().FindChild("Barrel")` |
 | The parent, or all children | `GetEntity().GetParent()`, `GetEntity().GetChildren()` |
 | All entities with some components | `GetWorld().Each`, as in the example below |
@@ -156,7 +156,7 @@ GetWorld().Each<FTransformComponent, FHealthComponent>(
     });
 ```
 
-`Find` and `Each` look at many entities. Find things one time, in `OnSetup` or `OnStart`, and keep the handle.
+`FindEntity` and `Each` look at many entities. Find things one time, in `OnSetup` or `OnStart`, and keep the handle.
 
 Select an entity in the editor with a property:
 
@@ -219,7 +219,7 @@ The table shows the places to add a subsystem:
 | `Types.RegisterSubsystem<MScore>({.Group = Group})` in `Register` of your module | As long as its world. Each new world makes its own |
 | `Types.RegisterSubsystem<MScore>({.Scope = ESubsystemScope::Session})` in `Register` of your module | As long as the program. The session makes it when the program starts |
 
-A session subsystem registered with a `.Phase`, such as `EFramePhase::AfterWorld`, runs its `OnFrame` once in each frame, with real time, also when no world runs. `Initialize` runs when the session starts and `Deinitialize` when it stops. A world's own subsystem gets `Initialize` when the world makes it, and `Deinitialize` when the world ends; a world made without a session gives it an empty one. In `Initialize`, a subsystem finds the program's services, such as `Session.GetSubsystem<MAudio>()`. A world's own subsystem uses `Session.Find` and works without what is missing, as a tool's or a test's session may hold nothing. Its constructor takes no services. A game finds them with `Application.GetSubsystem<MAudio>()`. `OnPaused` runs when the game world pauses and continues. The editor holds the game world while you edit, so a session service that tools use too, such as sound, ignores it.
+A session subsystem registered with a `.Phase`, such as `EFramePhase::AfterWorld`, runs its `OnFrame` once in each frame, with real time, also when no world runs. `Initialize` runs when the session starts and `Deinitialize` when it stops. A world's own subsystem gets `Initialize` when the world makes it, and `Deinitialize` when the world ends; a world made without a session gives it an empty one. In `Initialize`, a subsystem finds the program's services, such as `Session.GetSubsystem<MAudio>()`. A world's own subsystem uses `Session.FindSubsystem` and works without what is missing, as a tool's or a test's session may hold nothing. Its constructor takes no services. A game finds them with `Application.GetSubsystem<MAudio>()`. `OnPaused` runs when the game world pauses and continues. The editor holds the game world while you edit, so a session service that tools use too, such as sound, ignores it.
 
 A tool that needs only a few session subsystems seeds its objects, adds them with `Session.AddSubsystem<MPrefabLibrary>(EFramePhase::BeforeRender)`, and calls `Session.Start()` with no types. Only the added subsystems start.
 
@@ -338,15 +338,15 @@ A new behavior starts at the next step, not at the moment that you add it.
 
 | Function | Result |
 | --- | --- |
-| `Add<T>()` | Adds a component. The entity must not have it |
-| `Get<T>()` | The component, to read |
-| `Find<T>()` | The component, to read, or null |
-| `Edit<T>()` | The component, to change |
-| `FindToEdit<T>()` | The component, to change, or null |
-| `FindOrAdd<T>()` | The component, to change. Adds it when it is missing |
+| `AddComponent<T>()` | Adds a component. The entity must not have it |
+| `GetComponent<T>()` | The component, to read |
+| `FindComponent<T>()` | The component, to read, or null |
+| `EditComponent<T>()` | The component, to change |
+| `FindComponentToEdit<T>()` | The component, to change, or null |
+| `FindOrAddComponent<T>()` | The component, to change. Adds it when it is missing |
 | `SetIfChanged(&T::Field, Value)` | Changes one field, only if the value is different |
-| `Has<T>()` | True if the entity has the component |
-| `Remove<T>()` | Removes the component |
+| `HasComponent<T>()` | True if the entity has the component |
+| `RemoveComponent<T>()` | Removes the component |
 | `AddBehavior<T>()` | Adds a behavior |
 | `FindBehavior<T>()` | The first behavior of this type, or null |
 | `RemoveBehavior(Behavior)` | Removes the behavior |
@@ -366,7 +366,7 @@ A new behavior starts at the next step, not at the moment that you add it.
 
 1. The application owns the world of the game, and calls its steps.
 2. The world keeps the components of one type together in memory.
-3. `Edit` adds the entity to change lists. A system, such as the transform update, works only on the entities in its list.
+3. `EditComponent` adds the entity to change lists. A system, such as the transform update, works only on the entities in its list.
 4. A destroyed entity stays until the end of the step, so code that uses it can finish.
 
 ## Debug
@@ -376,10 +376,10 @@ A new behavior starts at the next step, not at the moment that you add it.
 
 ## Limits
 
-- Change a transform only with `Edit`. A Debug build stops with an error if you keep the reference and change it later.
+- Change a transform only with `EditComponent`. A Debug build stops with an error if you keep the reference and change it later.
 - All gameplay code runs on the main thread.
 - In `Each`, do not add or remove the components that the loop reads. Collect the entities first, and change them after the loop.
-- A subsystem that a module registers with `UsedWith` does not exist before the first such component does. `Find` is null until then.
+- A subsystem that a module registers with `UsedWith` does not exist before the first such component does. `FindSubsystem` is null until then.
 - An entity that you make in code has no lasting id, so an `FEntityRef` cannot refer to it. Keep its `MEntity`.
 
 ## Source

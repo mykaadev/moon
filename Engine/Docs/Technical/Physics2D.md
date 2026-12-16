@@ -113,7 +113,7 @@ if (Physics != nullptr)
 
 `IsTouching(A, B)` answers for two entities. `GetContacts` returns each pair that started contact in the last step.
 
-`Find` returns null until the world has its first body or collider.
+`FindSubsystem` returns null until the world has its first body or collider.
 
 ### Make a moving platform
 

@@ -101,7 +101,7 @@ void MMySubsystem::Initialize(MSession& Session)
 }
 ```
 
-`Find` gives null when the session has no job system, such as in a test. Then do the work at once. See [World](World.md).
+`FindSubsystem` gives null when the session has no job system, such as in a test. Then do the work at once. See [World](World.md).
 
 ### Share data between threads
 

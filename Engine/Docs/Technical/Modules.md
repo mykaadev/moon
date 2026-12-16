@@ -108,16 +108,18 @@ The registries freeze after all `Register` calls. A type registered later stops 
 
 void Register(MRegistries& Registries) override
 {
-    Registries.GetRegistry<MCommands>().Register({
-        .Id = "weather.report",
-        .Title = "Report the Weather",
-        .Category = "Weather",
-        .Description = "Shows the weather.",
-        .Run = [](const MCommandArguments&) -> TResult<FCommandResult>
-        {
-            return FCommandResult{.Message = "It rains."};
-        },
-    });
+    FCommandDesc Report;
+    Report.Id = "weather.report";
+    Report.Title = "Report the Weather";
+    Report.Category = "Weather";
+    Report.Description = "Shows the weather.";
+    Report.Run = [](const MCommandArguments&) -> TResult<FCommandResult>
+    {
+        FCommandResult Result;
+        Result.Message = "It rains.";
+        return Result;
+    };
+    Registries.GetRegistry<MCommands>().Register(MoveTemp(Report));
 }
 ```
 
@@ -136,11 +138,11 @@ static constexpr FName StatusPanelId{"Weather.Status"};
 
 void Register(MRegistries& Registries) override
 {
-    Registries.GetRegistry<MUIPanelRegistry>().Register({
-        .Id = StatusPanelId,
-        .Title = "Weather",
-        .Draw = []() { SUI::Text("It rains."); },
-    });
+    FUIPanelDesc Status{};
+    Status.Id = StatusPanelId;
+    Status.Title = "Weather";
+    Status.Draw = []() { SUI::Text("It rains."); };
+    Registries.GetRegistry<MUIPanelRegistry>().Register(MoveTemp(Status));
 }
 ```
 
@@ -155,10 +157,10 @@ A panel that needs the editor, such as its selection or its open scene, is part 
 
 void Register(MRegistries& Registries) override
 {
-    Registries.GetRegistry<MEditorTools>().Register({
-        .Id = SWeatherPanel::ToolId,
-        .Create = [](MEditorContext& Editor) -> TUniquePtr<MEditorTool> { return MakeUnique<SWeatherPanel>(Editor); },
-    });
+    FEditorToolDesc Panel;
+    Panel.Id = SWeatherPanel::ToolId;
+    Panel.Create = [](MEditorContext& Editor) -> TUniquePtr<MEditorTool> { return MakeUnique<SWeatherPanel>(Editor); };
+    Registries.GetRegistry<MEditorTools>().Register(MoveTemp(Panel));
 }
 ```
 
@@ -179,11 +181,14 @@ struct FWeatherSettings final
 
 void Register(MRegistries& Registries) override
 {
-    static_cast<void>(Registries.GetRegistry<MSettings>().Register<FWeatherSettings>({.Prefix = "weather", .Section = "Weather"}));
+    FSettingStructDesc Weather;
+    Weather.Prefix = "weather";
+    Weather.Section = "Weather";
+    static_cast<void>(Registries.GetRegistry<MSettings>().Register<FWeatherSettings>(Weather));
 }
 ```
 
-The member is then the setting `weather.Wind`. A session subsystem reads the struct in its `Initialize`, with `Session.GetSubsystem<MSettings>().GetComponent<FWeatherSettings>()`, and again in `OnSettingsChanged`. A world subsystem gets no `OnSettingsChanged`: it keeps a pointer to the struct, which the settings keep up to date. A person can change it in the editor, in a file or in the console. Refer to [Settings and Console](SettingsAndConsole.md).
+The member is then the setting `weather.Wind`. A session subsystem reads the struct in its `Initialize`, with `Session.GetSubsystem<MSettings>().GetSettings<FWeatherSettings>()`, and again in `OnSettingsChanged`. A world subsystem gets no `OnSettingsChanged`: it keeps a pointer to the struct, which the settings keep up to date. A person can change it in the editor, in a file or in the console. Refer to [Settings and Console](SettingsAndConsole.md).
 
 ### Debug categories
 
@@ -192,7 +197,11 @@ The member is then the setting `weather.Wind`. A session subsystem reads the str
 
 void Register(MRegistries& Registries) override
 {
-    Registries.GetRegistry<MDebugCategories>().Register({.Name = "weather.rain", .Label = "Rain", .Group = "Weather"});
+    FDebugCategory Rain;
+    Rain.Name = "weather.rain";
+    Rain.Label = "Rain";
+    Rain.Group = "Weather";
+    Registries.GetRegistry<MDebugCategories>().Register(Rain);
 }
 ```
 
@@ -206,7 +215,11 @@ A view mode registers with `FRenderViews::AddMode(Registries, ...)`, which adds 
 // Weather/Private/Weather/FWeatherAssetTypes.cpp
 void FWeatherAssetTypes::Register(MAssetTypes& AssetTypes)
 {
-    AssetTypes.Register({.Name = Cloud, .Extensions = {"cloud"}, .Icon = EUIIcon::File});
+    FAssetTypeDesc Type;
+    Type.Name = Cloud;
+    Type.Extensions = {"cloud"};
+    Type.Icon = EUIIcon::File;
+    AssetTypes.Register(MoveTemp(Type));
 }
 
 // In the module's Register
@@ -223,8 +236,15 @@ A subsystem is code that the engine makes and runs for you. A world subsystem ru
 void Register(MRegistries& Registries) override
 {
     MComponentRegistry& Types = Registries.GetRegistry<MComponentRegistry>();
-    Types.RegisterSubsystem<MStormSubsystem>({.Group = ETickGroup::PrePhysics});
-    Types.RegisterSubsystem<MWeatherService>({.Scope = ESubsystemScope::Session, .Phase = EFramePhase::AfterWorld});
+
+    FSubsystemType Storm;
+    Storm.Group = ETickGroup::PrePhysics;
+    Types.RegisterSubsystem<MStormSubsystem>(Storm);
+
+    FSubsystemType Service;
+    Service.Scope = ESubsystemScope::Session;
+    Service.Phase = EFramePhase::AfterWorld;
+    Types.RegisterSubsystem<MWeatherService>(Service);
 }
 ```
 
@@ -234,7 +254,7 @@ void Register(MRegistries& Registries) override
 | `AfterWorld` | After the world steps |
 | `BeforeRender` | Before the frame is drawn |
 
-The subsystem finds the audio, the asset loader, the jobs and the other systems of the engine in its `Initialize`, with `Session.Get<T>()`. The engine's own services, such as `MInput`, `MAudio`, `MRenderAssets` and `MPrefabLibrary`, are session subsystems that their modules register in the same way. A game finds them with `Application.Get<T>()`.
+The subsystem finds the audio, the asset loader, the jobs and the other systems of the engine in its `Initialize`, with `Session.GetSubsystem<T>()`. The engine's own services, such as `MInput`, `MAudio`, `MRenderAssets` and `MPrefabLibrary`, are session subsystems that their modules register in the same way. A game finds them with `Application.GetSubsystem<T>()`.
 
 ## Engine modules
 
@@ -282,7 +302,10 @@ A tool is an `M` session subsystem that `Register` adds. Its `Initialize` finds 
 ```cpp
 void FInputDeveloper::Register(MRegistries& Registries)
 {
-    Registries.GetRegistry<MComponentRegistry>().RegisterSubsystem<MInputMonitorTool>({.Scope = ESubsystemScope::Session, .Phase = EFramePhase::AfterWorld});
+    FSubsystemType Monitor;
+    Monitor.Scope = ESubsystemScope::Session;
+    Monitor.Phase = EFramePhase::AfterWorld;
+    Registries.GetRegistry<MComponentRegistry>().RegisterSubsystem<MInputMonitorTool>(Monitor);
 }
 ```
 

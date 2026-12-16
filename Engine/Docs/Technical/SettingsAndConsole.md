@@ -99,7 +99,7 @@ The settings keep the values of the struct up to date. A session subsystem reads
 ```cpp
 void MSpawner::Initialize(MSession& Session)
 {
-    Settings = &Session.GetSubsystem<MSettings>().GetComponent<FSpawnSettings>();
+    Settings = &Session.GetSubsystem<MSettings>().GetSettings<FSpawnSettings>();
 }
 
 void MSpawner::OnSettingsChanged(const FStructInfo& Struct)

@@ -45,7 +45,7 @@ class FTomlNode;
 //     AudioDesc.Prefix = "audio";
 //     AudioDesc.Section = "Audio";
 //     Settings.Register<FAudioSettings>(AudioDesc);
-//     const float Volume = Settings.GetComponent<FAudioSettings>().Volume;
+//     const float Volume = Settings.GetSettings<FAudioSettings>().Volume;
 //
 // Values for settings that no code has registered yet are kept, so a setting that registers
 // later still gets them. A program keeps its settings with its registries, so modules register

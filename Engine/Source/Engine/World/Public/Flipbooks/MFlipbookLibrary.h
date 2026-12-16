@@ -9,7 +9,7 @@
 // subsystem of the session, which forgets the changed ones before each frame draws
 //
 //     MFlipbookLibrary& Flipbooks = Session.GetSubsystem<MFlipbookLibrary>();
-//     if (const FFlipbook* const Walk = Flipbooks.Find(WalkId)) { ... Walk->FrameSize ... }
+//     if (const FFlipbook* const Walk = Flipbooks.FindFlipbook(WalkId)) { ... Walk->FrameSize ... }
 class MFlipbookLibrary final : public MSubsystem
 {
 public: // Functions

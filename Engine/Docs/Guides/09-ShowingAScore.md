@@ -98,7 +98,7 @@ if (Widget.IsOk())
 6. Give it the number at the end of `OnUpdate`:
 
 ```cpp
-const MEntity Ship = Application.GetWorld().Find("Ship");
+const MEntity Ship = Application.GetWorld().FindEntity("Ship");
 if (const MShip* Pilot = Ship.IsValid() ? Ship.FindBehavior<MShip>() : nullptr)
 {
     Bindings.Texts.Add("Coins", FString::Format("{}", Pilot->Coins));

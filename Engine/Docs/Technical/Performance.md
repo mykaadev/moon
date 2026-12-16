@@ -35,7 +35,7 @@ The column **See it** gives a [view](Views.md) to type in the console, a counter
 | Method | Benefit | Cost or limit | See it |
 | --- | --- | --- | --- |
 | Compact storage | Components of one type are together in memory, so loops are fast | A pointer to a component does not stay valid | |
-| Change lists | Physics, rendering and transforms examine only what changed | `Edit` marks a change, also when you change nothing | `show moved`, `World.TransformsChanged` |
+| Change lists | Physics, rendering and transforms examine only what changed | `EditComponent` marks a change, also when you change nothing | `show moved`, `World.TransformsChanged` |
 | Step limit | A slow frame cannot cause an endless number of fixed steps | The game goes into slow motion | `p.MaxStepsPerFrame` |
 
 ## Loading
@@ -91,7 +91,7 @@ The CPU and the GPU work at the same time, and the slower one sets the frame rat
 
 - Do less in `OnUpdate`. Do not look for a target in each frame: look two times each second, or use an event.
 - Find other entities and subsystems one time, in `OnSetup` or `OnStart`, and keep them.
-- Read a component with `Get`. Use `Edit` only when you write a new value.
+- Read a component with `GetComponent`. Use `EditComponent` only when you write a new value.
 - For thousands of equal things, do not give each one a behavior. Write one subsystem that uses `World.Each`.
 - Disable behaviors that have nothing to do.
 - Use simple collision shapes, such as boxes. Let bodies sleep: do not set their velocity in each step.
