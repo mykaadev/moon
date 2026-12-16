@@ -82,6 +82,30 @@ public: // Functions
         const FVector& Center, const FVector& Size, const FQuat& Rotation, uint64 Layers = AllLayers) const;
 
     /**
+     * Pushes Entity's dynamic body once, at its center of mass, as the next step begins, such as a kick: its
+     * velocity changes by Impulse over its mass, in kilograms times centimeters per second
+     *
+     *     Physics->AddImpulse(Crate, Direction * 300.0f * Physics->GetMass(Crate));    // 300 cm/s faster
+     */
+    void AddImpulse(MEntity Entity, const FVector& Impulse);
+
+    /** Pushes Entity's dynamic body once at Point, in centimeters in the world, which also turns it unless Point is at its center of mass */
+    void AddImpulseAt(MEntity Entity, const FVector& Impulse, const FVector& Point);
+
+    /** Pushes Entity's dynamic body through the next step, at its center of mass, such as an engine: in kilograms times centimeters per second squared. Call it in each fixed step the push lasts */
+    void AddForce(MEntity Entity, const FVector& Force);
+
+    /** Pushes Entity's dynamic body through the next step at Point, in centimeters in the world, which also turns it unless Point is at its center of mass */
+    void AddForceAt(MEntity Entity, const FVector& Force, const FVector& Point);
+
+    /**
+     * Where a character ends up when it moves as Move says for DeltaTime, in seconds: it slides along
+     * walls, walks over steps and slopes, and stands on the ground. It changes nothing: the caller
+     * moves the character there
+     */
+    [[nodiscard]] FCharacterMoved3D MoveCharacter(const FCharacterMove3D& Move, float DeltaTime) const;
+
+    /**
      * The bit of the collider layer named Layer, for the Layers of casts and overlaps; 0 for a
      * name no collider has used yet. Each name gets the next free bit when a collider first uses
      * it, up to 64
@@ -229,6 +253,22 @@ private: // Types
         bool bMoved = false;
     };
 
+    /** An impulse or a force that waits for the next step */
+    struct FPush
+    {
+        /** The entity whose body it pushes */
+        MEntity Entity;
+
+        /** The impulse or the force, in the engine's measures */
+        FVector Amount;
+
+        /** Where it pushes, in centimeters in the world; unset for the center of mass */
+        TOptional<FVector> Point;
+
+        /** True for a force, which lasts the whole step */
+        bool bForce = false;
+    };
+
     /** A touching pair, and how many of their shapes touch */
     struct FTouch
     {
@@ -325,6 +365,12 @@ private: // Functions
 
     /** Destroys Body's Joint 3D joint and its anchor */
     void DestroyJoint(FBody& Body);
+
+    /** Keeps an impulse or a force on Entity's body, at Point or at its center of mass, for the next step */
+    void AddPush(MEntity Entity, const FVector& Amount, const TOptional<FVector>& Point, bool bForce);
+
+    /** Gives the bodies the impulses and forces that waited for this step */
+    void ApplyPushes();
 
     /** Writes where each body that moved ended up, and its velocities, into its entity; kinematic bodies sent to a place go on at their own velocities */
     void WriteToEntities();
@@ -435,6 +481,9 @@ private: // Variables
 
     /** The kinematic bodies sent to a place in this step */
     TArray<MEntity> Targeted;
+
+    /** The impulses and forces that wait for the next step, in the order they were added */
+    TArray<FPush> Pushes;
 
     /** Where each entity's body is in Bodies, by the entity's number */
     TMap<uint32, int32> BodyIndices;

@@ -48,6 +48,59 @@ struct FHit3D final
     float Distance = 0.0f;
 };
 
+// How a character, a standing capsule, wants to move in one step, for MPhysics3D::MoveCharacter
+struct FCharacterMove3D final
+{
+    /** The character, whose own collider the move leaves out */
+    MEntity Character;
+
+    /** Where the middle of the capsule is, in centimeters in the world */
+    FVector Location;
+
+    /** The radius of the capsule, in centimeters */
+    float Radius = 35.0f;
+
+    /** The height of the capsule from end to end, in centimeters */
+    float Height = 180.0f;
+
+    /** How fast it wants to go, in centimeters per second; on the ground only the level part counts */
+    FVector Velocity;
+
+    /** How far what it stands on moved since the last step, in centimeters; it goes along first */
+    FVector Carried;
+
+    /** True when it stands on the ground: it then follows slopes and steps rather than flying off them */
+    bool bOnGround = false;
+
+    /** The tallest step it walks up, or down without falling, in centimeters */
+    float StepHeight = 40.0f;
+
+    /** The steepest slope it stands on, in degrees; it slides off a steeper one */
+    float MaxSlope = 45.0f;
+
+    /** The collider layers that stop it, a mask of layer bits */
+    uint64 Layers = ~uint64{0};
+};
+
+// Where a character ended up after one step
+struct FCharacterMoved3D final
+{
+    /** Where the middle of the capsule is, in centimeters in the world */
+    FVector Location;
+
+    /** How fast it goes, without what walls, ceilings and the ground stopped, in centimeters per second */
+    FVector Velocity;
+
+    /** What it stands on; an invalid handle in the air */
+    MEntity Ground;
+
+    /** The direction the ground faces, of length 1; up in the air */
+    FVector GroundNormal{0.0f, 0.0f, 1.0f};
+
+    /** What it ran into on the way, each entity once, with the direction its surface faces. Distance stays 0 */
+    TArray<FHit3D> Touches;
+};
+
 // How a body moves
 enum class EBody3DType : uint8
 {

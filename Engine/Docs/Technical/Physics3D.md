@@ -65,12 +65,27 @@ To add collision objects, make simple objects in your 3D program and name them w
 
 ### Move a body
 
-Set its velocity, in centimeters per second. To push it, add to the velocity in each fixed step.
+To set how fast it moves, change its velocity, in centimeters per second:
 
 ```cpp
-FBody3DComponent& Body = GetEntity().EditComponent<FBody3DComponent>();
-Body.Velocity += FVector::Up() * 500.0f;
+GetEntity().EditComponent<FBody3DComponent>().Velocity = FVector::Up() * 500.0f;
 ```
+
+To push it, use `MPhysics3D`. A heavy body moves less than a light one:
+
+```cpp
+MPhysics3D& Physics = *GetWorld().FindSubsystem<MPhysics3D>();
+Physics.AddImpulse(Crate, Forward * 50000.0f);          // One hit
+Physics.AddImpulseAt(Crate, Forward * 50000.0f, Point); // One hit at a point, which also turns it
+Physics.AddForce(Balloon, FVector::Up() * 98000.0f);    // A steady push. Call it in each fixed step
+```
+
+| Function | Unit | Use it for |
+| --- | --- | --- |
+| `AddImpulse`, `AddImpulseAt` | Kilograms times centimeters per second | A kick, a shot, an explosion |
+| `AddForce`, `AddForceAt` | Kilograms times centimeters per second squared | Wind, a rocket, a magnet |
+
+The push happens in the next physics step. Only a `Dynamic` body moves.
 
 To move a body to a different place immediately, change its transform and set `bTeleport`. Without `bTeleport`, the picture shows the body as it slides to the new place.
 
@@ -126,7 +141,7 @@ if (Hit.IsSet())
 }
 ```
 
-The third argument is an entity to ignore, usually your own. `FHit3D` contains the entity, the point, the direction that the surface faces, and the distance. `Find` returns null until the world has its first body or collider.
+The third argument is an entity to ignore, usually your own. `FHit3D` contains the entity, the point, the direction that the surface faces, and the distance. `FindSubsystem` returns null until the world has its first body or collider.
 
 | Function | Finds |
 | --- | --- |
@@ -136,6 +151,23 @@ The third argument is an entity to ignore, usually your own. `FHit3D` contains t
 | `OverlapBox` | All entities in a box |
 
 These functions ignore sensors.
+
+### Move a character
+
+A character is not a body that falls and rolls: your code decides where it goes. `MoveCharacter` moves a capsule for one fixed step. It slides along walls, walks up steps and slopes, and stops at what is too steep. It changes nothing in the world, so you put the result into the transform.
+
+```cpp
+FCharacterMove3D Move;
+Move.Character = GetEntity();
+Move.Location = Middle;      // The middle of the capsule
+Move.Radius = 35.0f;
+Move.Height = 180.0f;
+Move.Velocity = Velocity;
+Move.bOnGround = bOnGround;
+const FCharacterMoved3D Moved = Physics->MoveCharacter(Move, FixedDeltaTime);
+```
+
+`FCharacterMoved3D` contains the new location and velocity, the entity that the character stands on, and everything that it touched.
 
 ### Ignore some objects in a search
 
@@ -272,7 +304,7 @@ In the editor, open **Show** in the viewport and turn on **Static Colliders**, *
 
 | Type | Responsibility |
 | --- | --- |
-| `MPhysics3D` | Runs the physics of a world and answers searches |
+| `MPhysics3D` | Runs the physics of a world, pushes bodies, moves characters and answers searches |
 | `FBody3DComponent`, `FCollider3DComponent` | The settings of one entity |
 | `FWheel3DComponent`, `FJoint3DComponent` | Attach one body to another |
 | `FBody3DEvents` | The touch events of one entity |

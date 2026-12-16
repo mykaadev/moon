@@ -1,6 +1,7 @@
 #include "Physics3D/MPhysics3D.h"
 
 #include "Physics3D/Library/FBox3D.h"
+#include "Physics3D/MCharacterMover.h"
 
 #include <box3d/box3d.h>
 
@@ -60,21 +61,10 @@ TArray<MEntity> MPhysics3D::OverlapBox(
 TOptional<FHit3D> MPhysics3D::CastProxy(
     const FVector& From, const FVector& To, const b3ShapeProxy* Proxy, MEntity Ignored, uint64 Layers) const
 {
-    FBox3D::FCast Cast;
     const FBody* const Skipped = FindBody(Ignored);
-    Cast.IgnoredBody = Skipped != nullptr ? Skipped->BodyId : 0;
     const FVector Path = To - From;
-    const b3WorldId World = b3LoadWorldId(WorldId);
-    if (Proxy == nullptr)
-    {
-        b3World_CastRay(World, FBox3D::ToPosition(Origin, From), FBox3D::ToMeters(Path), FBox3D::GetQueryFilter(Layers),
-            &FBox3D::OnCastHit, &Cast);
-    }
-    else
-    {
-        b3World_CastShape(World, FBox3D::ToPosition(Origin, From), Proxy, FBox3D::ToMeters(Path),
-            FBox3D::GetQueryFilter(Layers), &FBox3D::OnCastHit, &Cast);
-    }
+    const FBox3D::FCast Cast = FBox3D::Cast(b3LoadWorldId(WorldId), Origin, From, Path, Proxy,
+        FBox3D::GetQueryFilter(Layers), Skipped != nullptr ? Skipped->BodyId : 0);
     const MEntity Entity = Cast.bHit ? FindShapeEntity(b3StoreShapeId(Cast.Shape)) : MEntity();
     if (!Entity.IsValid())
     {
@@ -100,6 +90,35 @@ TArray<MEntity> MPhysics3D::OverlapProxy(const FVector& Center, const b3ShapePro
         }
     }
     return Found;
+}
+
+FCharacterMoved3D MPhysics3D::MoveCharacter(const FCharacterMove3D& Move, float DeltaTime) const
+{
+    const FBody* const Own = FindBody(Move.Character);
+    MCharacterMover Mover(b3LoadWorldId(WorldId), Origin, Own != nullptr ? Own->BodyId : 0, Move);
+    Mover.Run(DeltaTime);
+
+    FCharacterMoved3D Moved;
+    Moved.Location = Mover.GetLocation();
+    Moved.Velocity = Mover.GetVelocity();
+    Moved.Ground = Mover.GetGround().Shape != 0 ? FindShapeEntity(Mover.GetGround().Shape) : MEntity();
+    Moved.GroundNormal = Mover.GetGround().Normal;
+    for (const MCharacterMover::FMet& Met : Mover.GetTouches())
+    {
+        FHit3D Touch;
+        Touch.Entity = FindShapeEntity(Met.Shape);
+        Touch.Point = Met.Point;
+        Touch.Normal = Met.Normal;
+        const bool bKnown = Moved.Touches.ContainsByPredicate([&Touch](const FHit3D& Other)
+        {
+            return Other.Entity == Touch.Entity;
+        });
+        if (Touch.Entity.IsValid() && !bKnown)
+        {
+            Moved.Touches.Add(Touch);
+        }
+    }
+    return Moved;
 }
 
 uint64 MPhysics3D::GetLayerMask(FStringView Layer) const

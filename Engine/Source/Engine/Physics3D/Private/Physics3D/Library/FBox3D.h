@@ -134,6 +134,13 @@ public: // Functions
     /** The number of the entity that user data UserData names */
     [[nodiscard]] static uint32 FromUserData(void* UserData);
 
+    /** True when Shape stops what moves: not a sensor, nor a shape of the body IgnoredBody, a stored id */
+    [[nodiscard]] static bool Stops(b3ShapeId Shape, uint64 IgnoredBody);
+
+    /** The first shape in World that stops Proxy, or a ray when it is null, on its way from From by Path, in centimeters */
+    [[nodiscard]] static FCast Cast(b3WorldId World, const FDoubleVector& Origin, const FVector& From, const FVector& Path,
+        const b3ShapeProxy* Proxy, const b3QueryFilter& Filter, uint64 IgnoredBody);
+
     /** Keeps the closest hit of a ray or a shape cast that is not a sensor or a shape of the ignored body; Box3D calls it */
     static float OnCastHit(b3ShapeId Shape, b3Pos Point, b3Vec3 Normal, float Fraction, uint64_t Material, int Triangle,
         int Child, void* Context);

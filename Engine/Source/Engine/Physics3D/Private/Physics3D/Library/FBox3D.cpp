@@ -241,10 +241,32 @@ uint32 FBox3D::FromUserData(void* UserData)
     return static_cast<uint32>(reinterpret_cast<uintptr_t>(UserData));
 }
 
+bool FBox3D::Stops(b3ShapeId Shape, uint64 IgnoredBody)
+{
+    return !b3Shape_IsSensor(Shape) && b3StoreBodyId(b3Shape_GetBody(Shape)) != IgnoredBody;
+}
+
+FBox3D::FCast FBox3D::Cast(b3WorldId World, const FDoubleVector& Origin, const FVector& From, const FVector& Path,
+    const b3ShapeProxy* Proxy, const b3QueryFilter& Filter, uint64 IgnoredBody)
+{
+    FCast Cast;
+    Cast.IgnoredBody = IgnoredBody;
+    const b3Pos Start = ToPosition(Origin, From);
+    if (Proxy == nullptr)
+    {
+        b3World_CastRay(World, Start, ToMeters(Path), Filter, &OnCastHit, &Cast);
+    }
+    else
+    {
+        b3World_CastShape(World, Start, Proxy, ToMeters(Path), Filter, &OnCastHit, &Cast);
+    }
+    return Cast;
+}
+
 float FBox3D::OnCastHit(b3ShapeId Shape, b3Pos Point, b3Vec3 Normal, float Fraction, uint64_t, int, int, void* Context)
 {
     FCast& Cast = *static_cast<FCast*>(Context);
-    if (b3Shape_IsSensor(Shape) || b3StoreBodyId(b3Shape_GetBody(Shape)) == Cast.IgnoredBody)
+    if (!Stops(Shape, Cast.IgnoredBody))
     {
         return -1.0f;
     }

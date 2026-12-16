@@ -92,6 +92,7 @@ MPhysics3D::~MPhysics3D()
 void MPhysics3D::OnFixedUpdate(MWorld& World, float FixedDeltaTime)
 {
     TakeFromEntities(World, FixedDeltaTime);
+    ApplyPushes();
     if (bHeightFieldsDestroyed)
     {
         bHeightFieldsDestroyed = false;
@@ -517,6 +518,13 @@ void MPhysics3D::OnOriginShifted(MWorld&, const FVector& Offset)
     for (FContact3D& Contact : Contacts)
     {
         Contact.Point -= Offset;
+    }
+    for (FPush& Push : Pushes)
+    {
+        if (Push.Point.IsSet())
+        {
+            *Push.Point -= Offset;
+        }
     }
 }
 

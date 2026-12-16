@@ -56,9 +56,9 @@ Physics joins the world as a subsystem. The world makes it only when an entity h
 
 ## One physics step
 
-<!-- stop {"id": "phys-step", "file": "Engine/Source/Engine/Physics3D/Private/Physics3D/MPhysics3D.cpp", "from": "void MPhysics3D::OnFixedUpdate(", "to": null, "mark": ["TakeFromEntities", "b3World_Step", "WriteToEntities", "FireEvents"], "checked": "e0286c49f579"} -->
+<!-- stop {"id": "phys-step", "file": "Engine/Source/Engine/Physics3D/Private/Physics3D/MPhysics3D.cpp", "from": "void MPhysics3D::OnFixedUpdate(", "to": null, "mark": ["TakeFromEntities", "b3World_Step", "WriteToEntities", "FireEvents"], "checked": "ca19e4dc4a31"} -->
 
-One step reads the entities, simulates the bodies with the Box3D library, writes the results back, and reports the collisions.
+One step reads the entities, pushes the bodies that your code asked to push, simulates them with the Box3D library, writes the results back, and reports the collisions.
 
 [`Engine/Source/Engine/Physics3D/Private/Physics3D/MPhysics3D.cpp`](../../Source/Engine/Physics3D/Private/Physics3D/MPhysics3D.cpp)
 
