@@ -127,6 +127,9 @@ struct FMeshConstants final
     /** 2 while drawing what occlusion culling's second pass found, else 0 or 1 */
     uint32 Pass;
     uint32 Unused;
+
+    /** Where each batch's FBatchDraw is */
+    VkDeviceAddress Batches;
 };
 
 // What the shadow shader gets
@@ -192,9 +195,12 @@ struct FDrawCommand final
 };
 static_assert(sizeof(FDrawCommand) == 32, "The culling shader reads 32 bytes per draw");
 
-// One batch as the culling shader reads it
+// One batch as the culling and mesh shaders read it
 struct FBatchDraw final
 {
+    /** The lowest corner of the box around the mesh's part, in the mesh's own space: where a material's grid starts */
+    FVector Corner;
+
     /** Its draw, counted within a view */
     uint32 Draw;
 
@@ -202,9 +208,9 @@ struct FBatchDraw final
      *  centimeters of the mesh's own space */
     float LodError;
     float NextLodError;
-    uint32 Unused;
+    uint32 Unused[2];
 };
-static_assert(sizeof(FBatchDraw) == 16, "The culling shader reads 16 bytes per batch");
+static_assert(sizeof(FBatchDraw) == 32, "The culling and mesh shaders read 32 bytes per batch");
 
 // What the culling shader gets
 struct FCullConstants final
@@ -569,7 +575,10 @@ struct FGpuMaterial final
     /** The image whose red, green, blue and alpha weigh the layers in order; 0 for none, which weighs them equally */
     uint32 LayerWeightsTexture = 0;
 
-    /** Pads the material to 96 bytes */
-    uint32 Unused[2] = {};
+    /** The color of the grid's lines, packed, as display values; its opacity is how much they cover the base color */
+    uint32 LineColor = 0;
+
+    /** How wide a square of the grid is, in centimeters; 0 for no grid */
+    float Square = 0.0f;
 };
 static_assert(sizeof(FGpuMaterial) == 96, "The mesh shader reads 96 bytes per material");

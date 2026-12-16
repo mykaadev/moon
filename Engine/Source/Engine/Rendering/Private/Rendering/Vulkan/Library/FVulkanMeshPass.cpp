@@ -147,6 +147,7 @@ void FVulkanMeshPass::RecordPass(FVulkanScenePass& Pass, const FVulkanShadowFram
             .Frame = static_cast<uint32>(Pass.Frame),
             .Pass = MeshPass == 0 ? Cull.Pass : 2u,
             .Unused = 0,
+            .Batches = Pass.GetSlot().BatchDraws->Address,
         };
         Pass.Pipelines->PushConstants(Commands, &Constants, sizeof(Constants));
     }

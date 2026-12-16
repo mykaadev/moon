@@ -79,6 +79,7 @@ TArray<MInstanceScene::FMeshSection> MInstanceScene::MakeSections(
 {
     TArray<FMeshSection> Sections;
     Sections.Reserve(Mesh.Sections.Num());
+    const FVector Corner = Mesh.Parts.IsValidIndex(Part) ? Mesh.Parts[Part].BoundsMin : Mesh.BoundsMin;
     for (const MStaticMesh::FSection& Section : Mesh.Sections)
     {
         if (Section.Part != Part)
@@ -100,6 +101,7 @@ TArray<MInstanceScene::FMeshSection> MInstanceScene::MakeSections(
             .LodError = Mesh.LodErrors.IsValidIndex(Section.Lod) ? Mesh.LodErrors[Section.Lod] : 0.0f,
             .NextLodError =
                 bLast || !Mesh.LodErrors.IsValidIndex(Section.Lod + 1) ? FLT_MAX : Mesh.LodErrors[Section.Lod + 1],
+            .Corner = Corner,
         });
     }
     return Sections;

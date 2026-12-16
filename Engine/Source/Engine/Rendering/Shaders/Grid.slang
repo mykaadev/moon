@@ -58,12 +58,6 @@ FScreenOutput VertexMain(uint Vertex : SV_VertexID)
     return ScreenTriangle(Vertex);
 }
 
-// A packed color as display values
-float4 Unpack(uint Color)
-{
-    return float4(Color & 255, (Color >> 8) & 255, (Color >> 16) & 255, Color >> 24) / 255.0;
-}
-
 [shader("fragment")]
 float4 FragmentMain(FScreenOutput Input) : SV_Target
 {
@@ -90,10 +84,10 @@ float4 FragmentMain(FScreenOutput Input) : SV_Target
     const float2 Pixel = max(sqrt(Across * Across + Down * Down), 1e-6);
 
     // The squares, then the two lines through the origin over them
-    float4 Color = Unpack(Constants.Color);
+    float4 Color = UnpackColor(Constants.Color);
     Color.a *= GridCover(Constants.Place + Way, Pixel, Constants.Least, Flat);
     const float2 FromOrigin = Constants.FromOrigin + Way;
-    const float4 AxisColors[2] = { Unpack(Constants.ColorY), Unpack(Constants.ColorX) };
+    const float4 AxisColors[2] = { UnpackColor(Constants.ColorY), UnpackColor(Constants.ColorX) };
     for (int Side = 0; Side < 2; ++Side)
     {
         const float Width = max(Flat ? 0.0 : AxisWidth, Pixel[Side] * Constants.Least);

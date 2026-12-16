@@ -50,10 +50,11 @@ TArray<MInstanceScene::FBatch> FVulkanSceneDraws::WriteDraws(
             .RunStart = 0,
             .DrawCount = 0,
             .Unused = 0};
-        BatchDraws[Order[Draw]] = {.Draw = static_cast<uint32>(Draw),
+        BatchDraws[Order[Draw]] = {.Corner = Batch.Run.Corner,
+            .Draw = static_cast<uint32>(Draw),
             .LodError = Batch.Run.LodError,
             .NextLodError = Batch.Run.NextLodError,
-            .Unused = 0};
+            .Unused = {}};
         FirstInstance += static_cast<uint32>(Batch.Count);
         Batches.Add(Batch);
     }

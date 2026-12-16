@@ -45,6 +45,7 @@ static_assert(FShaderLayout::Matches<FDrawLight>(MeshLayout, "FLight"));
 static_assert(FShaderLayout::Matches<FExposureState>(MeshLayout, "FExposure"));
 static_assert(FShaderLayout::Matches<FMeshConstants>(MeshLayout, "FMeshConstants"));
 static_assert(FShaderLayout::Matches<FGpuMaterial>(MeshLayout, "FMaterial"));
+static_assert(FShaderLayout::Matches<FBatchDraw>(MeshLayout, "FBatchDraw"));
 static_assert(FShaderLayout::Matches<MInstanceScene::FPrimitive>(CullLayout, "FPrimitive"));
 static_assert(FShaderLayout::Matches<MInstanceScene::FSection>(CullLayout, "FSection"));
 static_assert(FShaderLayout::Matches<FCullView>(CullLayout, "FCullView"));

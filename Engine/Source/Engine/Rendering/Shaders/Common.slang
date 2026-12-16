@@ -76,3 +76,15 @@ public FScreenOutput ScreenTriangle(uint Vertex)
     Output.TextureCoordinate = Corner;
     return Output;
 }
+
+// A packed color as display values, red in the lowest byte and opacity in the highest
+public float4 UnpackColor(uint Color)
+{
+    return float4(Color & 255, (Color >> 8) & 255, (Color >> 16) & 255, Color >> 24) / 255.0;
+}
+
+// Display values as linear light
+public float3 DisplayToLinear(float3 Color)
+{
+    return lerp(pow((Color + 0.055) / 1.055, 2.4), Color / 12.92, step(Color, 0.04045));
+}

@@ -1,6 +1,6 @@
 // Placed meshes as the scene's shaders read them: a primitive per placed mesh, 96 bytes, a section
 // per run of its triangles, 16 bytes, and a material per section, 96 bytes. All stay in GPU memory
-// from frame to frame
+// from frame to frame. A draw per run, 32 bytes, is written each frame
 module Instance;
 
 // The bits of a primitive's flags: it casts the sun's shadows, it moved this step, its transform
@@ -52,6 +52,23 @@ public struct FSection
 
     // Its level of detail in the low 8 bits, how many levels its mesh has in the next 8
     public uint Lod;
+};
+
+// One draw of a scene: a run of one mesh's triangles, with every section that shows it
+public struct FBatchDraw
+{
+    // The lowest corner of the box around the mesh's part, in the mesh's own space: where a material's grid starts
+    public float3 Corner;
+
+    // Its draw, counted within a view
+    public uint Draw;
+
+    // How far its level strays from the full mesh at most, and how far the next simpler level does,
+    // in centimeters of the mesh's own space: a view picks it when the error it allows is at least
+    // the first and below the second
+    public float LodError;
+    public float NextLodError;
+    public uint2 Unused;
 };
 
 // The section record of a free section
@@ -137,8 +154,11 @@ public struct FMaterial
     // The image whose red, green, blue and alpha weigh the layers in order; 0 for none, which weighs them equally
     public uint LayerWeightsTexture;
 
-    // Pads the material to 96 bytes
-    public uint2 Unused;
+    // The color of the grid's lines, packed, as display values; its opacity is how much they cover the base color
+    public uint LineColor;
+
+    // How wide a square of the grid is, in centimeters; 0 for no grid
+    public float Square;
 };
 
 // One vertex of a mesh as the pages store it: the position in one stream, the rest in a second

@@ -53,6 +53,12 @@ Color = "#4D84BCFF"
 
 `BasedOn` is the asset id of the other material, from its `.meta` file. When you save a material file, the open scene shows the change, also on the materials that are based on it.
 
+### Draw a grid on a mesh
+
+Set `Square` in a material file to draw squares on every mesh that uses it. You can then read sizes from the picture: with `Square = 100.0`, a wall of 3 m has three squares.
+
+The squares lie along the axes of the mesh and start at a corner of its box. When you scale the mesh, it gets more squares, not larger ones. Near the camera, each square shows ten smaller ones.
+
 The values are in [Material file](#material-file).
 
 ### Make the materials of a model
@@ -178,6 +184,8 @@ For ground that covers kilometers, see [Terrain](Terrain.md).
 | `Roughness` | 0.8 | 0 for a mirror, 1 for chalk |
 | `Emissive` | white | The color of the light it gives off |
 | `EmissiveStrength` | 0 | How much light it gives off, in nits. 200 is a screen, 5000 is a lamp |
+| `Square` | 0 | How wide a square of the grid on the surface is, in cm. 0 draws no grid |
+| `LineColor` | black, half covering | The color of the lines. Its alpha is how much they cover the color of the surface |
 
 A material file has no images yet. For images, use the materials of the model. In C++, the values are the struct `FMaterial`, and `FMaterials` reads and writes the files.
 

@@ -135,6 +135,8 @@ FGpuMaterial FStaticMeshes::MakeMaterial(const FMeshMaterial& Material, TArrayVi
         .CellColumns = static_cast<uint32>(FMath::Max(Material.CellColumns, 1)),
         .CellRows = static_cast<uint32>(FMath::Max(Material.CellRows, 1)),
         .LayerWeightsTexture = GetAssetTexture(Material.LayerWeights, false, FindAssetTexture, OutTextures),
+        .LineColor = Material.LineColor.GetPacked(),
+        .Square = Material.Square,
     };
 }
 

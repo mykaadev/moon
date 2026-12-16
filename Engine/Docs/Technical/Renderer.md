@@ -54,7 +54,7 @@ The CPU can prepare one frame while the GPU draws the one before it.
 | Bloom | `GPU.Bloom` | The glow |
 | Tonemap | `GPU.Tonemap` | The final colors, in the target |
 
-The grid of the editor, sprites, debug shapes, and the UI draw into the target after the tonemap. The grid is one triangle over the picture. Its shader, `Grid.slang`, works out where each pixel sees the ground and which lines are there, so nothing is made on the CPU. `GridPattern.slang` draws the lines, and other surfaces can use it too. The zone is `GPU.Grid`.
+The grid of the editor, sprites, debug shapes, and the UI draw into the target after the tonemap. The grid is one triangle over the picture. Its shader, `Grid.slang`, works out where each pixel sees the ground and which lines are there, so nothing is made on the CPU. `GridPattern.slang` draws the lines. The mesh shader uses it too, for materials with a grid. The zone is `GPU.Grid`.
 
 The light image stores colors as 16-bit floats, so it can hold very bright and very dark light. In the depth image, 1 is near and 0 is infinitely far. This gives good precision at long distances.
 

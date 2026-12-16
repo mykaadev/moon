@@ -102,20 +102,6 @@ struct FOcclusion
     uint* Seen;
 };
 
-// One batch as culling reads it: its draw and the errors its level of detail is chosen between
-struct FBatchDraw
-{
-    // Its draw, counted within a view
-    uint Draw;
-
-    // How far its level strays from the full mesh at most, and how far the next simpler level does,
-    // in centimeters of the mesh's own space: a view picks it when the error it allows is at least
-    // the first and below the second
-    float LodError;
-    float NextLodError;
-    uint Unused;
-};
-
 struct FCullConstants
 {
     FPrimitive* Primitives;

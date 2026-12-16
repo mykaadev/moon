@@ -139,6 +139,12 @@ struct FMeshMaterial final
      *  BaseColorImage; empty for none */
     FAssetId ColorMap{};
 
+    /** The color of the lines of a grid on the surface, display-encoded; its alpha is how much they cover the base color */
+    FColor LineColor = FColor::Black();
+
+    /** How wide a square of that grid is, in centimeters; 0 for no grid. A model's materials have none */
+    float Square = 0.0f;
+
     /** The most layers a material blends */
     static constexpr int32 MaxLayers = 4;
 };

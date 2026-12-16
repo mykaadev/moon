@@ -4,6 +4,7 @@
 
 import Common;
 import DebugViews;
+import GridPattern;
 import Instance;
 import Lighting;
 
@@ -27,6 +28,9 @@ struct FMeshConstants
     // 2 while drawing what occlusion culling's second pass found, else 0 or 1
     uint Pass;
     uint Unused;
+
+    // By batch: the draw of its sections
+    FBatchDraw* Batches;
 };
 
 [[vk::push_constant]]
@@ -197,8 +201,17 @@ FSurface EvaluateSurface(FVertexOutput Input, bool bFrontFace, bool bMasked)
         discard;
     }
     FSurface Surface;
+    const float3 VertexNormal = normalize(Input.Normal);
     Surface.Position = Input.WorldPosition;
-    Surface.BaseColor = Sampled.rgb * Material.BaseColor.rgb * Instance.Tint;
+    Surface.BaseColor = Sampled.rgb * Material.BaseColor.rgb;
+    if (Material.Square > 0.0)
+    {
+        const float4 Line = UnpackColor(Material.LineColor);
+        const float Cover = SurfaceGridCover(Instance.Rows, Draw.Batches[Section.Batch].Corner, Material.Square, Draw.Eye,
+                                             Input.WorldPosition, PositionAcrossX, PositionAcrossY, VertexNormal);
+        Surface.BaseColor = lerp(Surface.BaseColor, DisplayToLinear(Line.rgb), Cover * Line.a);
+    }
+    Surface.BaseColor *= Instance.Tint;
     Surface.Metallic = Material.Metallic;
     Surface.Roughness = Material.Roughness;
     Surface.Occlusion = 1.0;
@@ -206,7 +219,6 @@ FSurface EvaluateSurface(FVertexOutput Input, bool bFrontFace, bool bMasked)
     ReadMaterialImages(Surface, Material, Coordinate, AcrossX, AcrossY);
 
     // A layered material blends its layers in, their normal maps along the texture coordinates
-    const float3 VertexNormal = normalize(Input.Normal);
     const bool bMirrored = (Instance.Flags & InstanceMirrored) != 0;
     float3 Normal = MappedNormal(Input, Material, bMirrored, Coordinate, AcrossX, AcrossY, VertexNormal);
     if (Material.LayerCount != 0)

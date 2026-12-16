@@ -83,5 +83,7 @@ FMeshMaterial FMaterials::MakeMeshMaterial(const FMaterial& Material)
         .Roughness = Material.Roughness,
         .Emissive = {Light.R * Strength, Light.G * Strength, Light.B * Strength, 0.0f},
         .bDoubleSided = false,
+        .LineColor = Material.LineColor,
+        .Square = FMath::Max(Material.Square, 0.0f),
     };
 }
