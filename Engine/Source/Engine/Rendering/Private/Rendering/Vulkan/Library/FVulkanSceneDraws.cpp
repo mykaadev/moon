@@ -152,7 +152,10 @@ void FVulkanSceneDraws::DrawOver(FVulkanScenePass& Pass, FVulkanImage& Target, E
     vkCmdSetViewport(Commands, 0, 1, &Viewport);
     vkCmdSetScissor(Commands, 0, 1, &Scissor);
     Pass.Pipelines->Bind(Commands, Pipeline);
-    Pass.Pipelines->PushConstants(Commands, Constants, Bytes);
+    if (Bytes > 0)
+    {
+        Pass.Pipelines->PushConstants(Commands, Constants, Bytes);
+    }
     vkCmdDraw(Commands, 3, 1, 0, 0);
     Pass.Frames->CountDraws(1);
     vkCmdEndRendering(Commands);

@@ -104,8 +104,39 @@ struct FSceneConstants final
 
     /** Those lights, nearest the eye first */
     FDrawLight Lights[FLightCulling::MaxLights];
+
+    /** Toward the sun of the sky, which at night is not the light above, and its light on the ground at noon, in lux. How
+     *  bright the stars and the Milky Way are */
+    FVector SkySunDirection;
+    float StarBrightness;
+    FVector SkySunLight;
+    float MilkyWayBrightness;
+
+    /** The axes of the galaxy in the world, and the picture of the Milky Way; 0 for none */
+    FVector GalaxyX;
+    uint32 MilkyWay;
+    FVector GalaxyY;
+    uint32 Unused7;
+    FVector GalaxyZ;
+    uint32 Unused8;
+
+    /** Toward the moon, and half its width in radians; 0 for no moon */
+    FVector MoonDirection;
+    float MoonRadius;
+
+    /** The moon's right side and its north, as the eye sees them, and how bright its ground is in full sun, in nits */
+    FVector MoonRight;
+    uint32 Unused9;
+    FVector MoonUp;
+    uint32 Unused10;
+    FVector MoonLight;
+    uint32 Unused11;
+
+    /** The glow of the air by the moon and the stars, in nits, which the sky light's shader writes */
+    FVector NightAir;
+    uint32 Unused12;
 };
-static_assert(sizeof(FSceneConstants) == 2304, "The mesh shader reads 2304 bytes of scene constants");
+static_assert(sizeof(FSceneConstants) == 2464, "The mesh shader reads 2464 bytes of scene constants");
 
 // What the mesh shader gets
 struct FMeshConstants final
@@ -400,15 +431,15 @@ struct FOutlineConstants final
 struct FGridConstants final
 {
     /** Where the middle of the picture looks, and the eye's height above the plane */
-    float Forward[3];
+    FVector Forward;
     float Height;
 
     /** The way from the picture's middle to its right edge, a centimeter in front of the eye with perspective, and the lines' color */
-    float Right[3];
+    FVector Right;
     uint32 Color;
 
     /** The same to its top edge, and the color of the line along the first side, through the origin */
-    float Up[3];
+    FVector Up;
     uint32 ColorX;
 
     /** The eye's place inside the largest square, and from the origin */
@@ -437,11 +468,11 @@ struct FGridConstants final
 struct FSkyTableConstants final
 {
     /** The direction of the sun, and how high the eye is above the ground, in kilometers */
-    float SunDirection[3];
+    FVector SunDirection;
     float Height;
 
     /** How much of the light the ground sends back up, and the planet's radius in kilometers */
-    float GroundColor[3];
+    FVector GroundColor;
     float PlanetRadius;
 
     /** How much air there is, and how much haze, as times the Earth's */
@@ -464,42 +495,68 @@ struct FSkyLightConstants final
     float Height;
     float PlanetRadius;
 
-    /** The direction of the sun */
-    float SunDirection[3];
+    /** The share of light the ground sends back up, and how high the light of the meshes stands: the sine of its height */
+    FVector GroundColor;
+    float LightCosine;
+
+    /** 1 when that light is the moon's */
+    uint32 Moonlight;
 
     /** The tables */
     uint32 Transmittance;
     uint32 SkyView;
+    uint32 GroundLight;
 };
 
 // What the sky's shader gets
 struct FSkyConstants final
 {
-    /** Where the view's exposure is */
+    /** Where the scene's constants and the view's exposure are */
+    VkDeviceAddress Scene;
     VkDeviceAddress Exposure;
 
     /** How high the eye is above the ground, and the planet's radius, in kilometers */
     float Height;
     float PlanetRadius;
 
+    /** 1 to draw the planet's ground */
+    uint32 ShowGround;
+    uint32 Unused0;
+
     /** Where the middle of the picture looks, and the first table */
-    float Forward[3];
+    FVector Forward;
     uint32 Transmittance;
 
     /** The way from the picture's middle to its right edge, a centimeter in front of the eye, and the view of the sky */
-    float Right[3];
+    FVector Right;
     uint32 SkyView;
 
     /** The same to its top edge */
-    float Up[3];
-    uint32 Unused0;
+    FVector Up;
+};
 
-    /** The direction of the sun, and 1 to draw the planet's ground */
-    float SunDirection[3];
+// What the stars' shader gets
+struct FStarConstants final
+{
+    /** Where the scene's constants, the view's exposure and the stars are */
+    VkDeviceAddress Scene;
+    VkDeviceAddress Exposure;
+    VkDeviceAddress Stars;
+
+    /** A pixel as a share of the picture, from -1 to 1, and half the width of a star's square, in pixels */
+    FVector2 Pixel;
+    float Radius;
+
+    /** 1 when the planet's ground is drawn */
     uint32 ShowGround;
 
-    /** The sun's light on the ground at noon, in lux */
-    float SunLight[3];
+    /** How high the eye is above the ground, and the planet's radius, in kilometers */
+    float Height;
+    float PlanetRadius;
+
+    /** The tables of the sky */
+    uint32 Transmittance;
+    uint32 SkyView;
 };
 
 // What the fog's shaders get
@@ -510,20 +567,20 @@ struct FFogConstants final
     VkDeviceAddress Exposure;
 
     /** Where the middle of the picture looks, and the scene's depth image */
-    float Forward[3];
+    FVector Forward;
     uint32 Depth;
 
     /** The way from the picture's middle to its right edge, a centimeter in front of the eye, and the image of the share
      *  of the picture that is fog in shadow, 0 for none */
-    float Right[3];
+    FVector Right;
     uint32 Shafts;
 
     /** The same to its top edge, and the view of the sky, 0 for no haze */
-    float Up[3];
+    FVector Up;
     uint32 SkyView;
 
     /** The share of light the fog sends on, and how much it takes away per centimeter, 0 for no fog */
-    float FogColor[3];
+    FVector FogColor;
     float FogLoss;
 
     /** How high the eye is above the thickest fog, and the height it thins over, in centimeters */
@@ -534,8 +591,9 @@ struct FFogConstants final
     float NearClip;
     uint32 Transmittance;
 
-    /** The sky's sun on the ground at noon, in lux, and how high the eye is above the ground, in kilometers */
-    float SunLight[3];
+    /** The light of the meshes on the ground at noon, in lux, which at night is the moon's, and how high the eye is above the
+     *  ground, in kilometers */
+    FVector SunLight;
     float Height;
 
     /** The planet's radius in kilometers, 0 without a sky, and its air */

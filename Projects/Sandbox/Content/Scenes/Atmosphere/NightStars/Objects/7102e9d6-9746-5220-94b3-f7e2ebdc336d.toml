@@ -1,0 +1,9 @@
+[Object]
+Id = "7102e9d6-9746-5220-94b3-f7e2ebdc336d"
+Name = "Stars"
+Format = 1
+
+[Components.Transform]
+Local.Rotation = [0.323744, 0.271654, 0.694272, 0.582563]
+
+[Components.Stars]

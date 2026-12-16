@@ -51,6 +51,10 @@ enum class EScenePipeline : uint8
     SkyLight,
     Sky,
 
+    /** The picture of the Milky Way, and the stars over the sky */
+    MilkyWay,
+    Stars,
+
     /** The fog in shadow, marched and then smoothed, and the haze and fog over the scene */
     FogMarch,
     FogSmooth,

@@ -74,9 +74,7 @@ FFogConstants FVulkanFog::GetConstants(const FVulkanScenePass& Pass)
     {
         const FRenderSky& Sky = View.Sky.GetValue();
         Constants.SkyView = Sky.bFadeDistance ? Pass.State->SkyView->TextureIndex : 0;
-        Constants.SunLight[0] = View.SunLight.R;
-        Constants.SunLight[1] = View.SunLight.G;
-        Constants.SunLight[2] = View.SunLight.B;
+        Constants.SunLight = FVector(View.SunLight.R, View.SunLight.G, View.SunLight.B);
         Constants.Height = FVulkanSky::GetHeight(Sky);
         Constants.PlanetRadius = Sky.PlanetRadius;
         Constants.AirDensity = Sky.AirDensity;

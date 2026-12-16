@@ -48,7 +48,7 @@ public static const float2 SkyViewSize = float2(192.0, 108.0);
 
 // The Earth's air at the ground, and how fast it gets thinner; its ozone lies in a layer around 25 km
 static const float3 RayleighAtGround = float3(0.005802, 0.013558, 0.033100);
-static const float RayleighHeight = 8.0;
+public static const float RayleighHeight = 8.0;
 static const float MieAtGround = 0.003996;
 static const float MieLossAtGround = 0.004440;
 static const float MieHeight = 1.2;
@@ -255,6 +255,13 @@ public float3 SunFromSpace(uint Table, float Radius, float Height, float Cosine)
     const float Above = (Cosine - HorizonCosine(Radius, Height)) * (Radius + Height) / Radius;
     const float Shown = smoothstep(-SunRadius, SunRadius, Above);
     return Shown > 0.0 ? FromSpace(Table, Radius, Height, Cosine) * Shown : float3(0.0);
+}
+
+// The magnitude of the dimmest star seen through a sky that is this bright, in nits: none by day, the brightest in dusk, and
+// over six in a dark night
+public float StarLimit(float Brightness)
+{
+    return -1.0 - 0.75 * log2(max(Brightness, 1e-7));
 }
 
 // The light scattered more than once that reaches a point at Height when the sun stands at Cosine

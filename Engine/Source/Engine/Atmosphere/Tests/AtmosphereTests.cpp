@@ -24,13 +24,22 @@ public: // Functions
     MEntity MakeSun(float Elevation, float Lux, bool bSky) const
     {
         const MEntity Sun = World->CreateEntity("Sun");
-        Sun.AddComponent<FTransformComponent>().Local.Rotation = FRotator{.Pitch = -Elevation}.ToQuat();
+        Sun.AddComponent<FTransformComponent>().Local.Rotation = FRotator(-Elevation, 0.0f, 0.0f).ToQuat();
         Sun.AddComponent<FDirectionalLightComponent>().Illuminance = Lux;
         if (bSky)
         {
             Sun.AddComponent<FSkyComponent>();
         }
         return Sun;
+    }
+
+    /** An entity with a moon that stands Elevation degrees above the horizon, its light turned by Yaw */
+    MEntity MakeMoon(float Elevation, float Yaw) const
+    {
+        const MEntity Moon = World->CreateEntity("Moon");
+        Moon.AddComponent<FTransformComponent>().Local.Rotation = FRotator(-Elevation, Yaw, 0.0f).ToQuat();
+        Moon.AddComponent<FMoonComponent>();
+        return Moon;
     }
 
     /** What a view sees with its eye Height centimeters up, after a frame of the editor */
@@ -99,7 +108,7 @@ TEST_CASE("A sun below the planet's edge casts no shadows, and from high up the 
     const MEntity Sky = Test.MakeSun(0.0f, 100000.0f, true);
     const auto Casts = [&Test, &Sky](float Elevation, float Height)
     {
-        Sky.EditComponent<FTransformComponent>().Local.Rotation = FRotator{.Pitch = -Elevation}.ToQuat();
+        Sky.EditComponent<FTransformComponent>().Local.Rotation = FRotator(-Elevation, 0.0f, 0.0f).ToQuat();
         return Test.See(Height).bSunShadows;
     };
     CHECK(Casts(5.0f, 200.0f));
@@ -109,6 +118,54 @@ TEST_CASE("A sun below the planet's edge casts no shadows, and from high up the 
     // 30 km up the edge is 5.6 degrees below the horizon
     CHECK(Casts(-5.0f, 3000000.0f));
     CHECK_FALSE(Casts(-7.0f, 3000000.0f));
+}
+
+TEST_CASE("Stars and a moon show in a sky, turned as their entities are, and not without one")
+{
+    MAtmosphereTest Test;
+    const FQuat Turned = FRotator(30.0f, 50.0f, 0.0f).ToQuat();
+    const MEntity Stars = Test.World->CreateEntity("Stars");
+    Stars.AddComponent<FTransformComponent>().Local.Rotation = Turned;
+    Stars.AddComponent<FStarsComponent>().MilkyWay = 0.5f;
+    const MEntity Moon = Test.MakeMoon(40.0f, 0.0f);
+    CHECK_FALSE(Test.See().Sky.IsSet());
+
+    Test.MakeSun(45.0f, 100000.0f, true);
+    const FRenderSky Sky = Test.See().Sky.GetValue();
+    REQUIRE(Sky.Stars.IsSet());
+    REQUIRE(Sky.Moon.IsSet());
+    CHECK(Sky.Stars.GetValue().MilkyWay == doctest::Approx(0.5f));
+    CHECK(Sky.Stars.GetValue().Rotation.RotateVector(FVector::Up()).X == doctest::Approx(Turned.RotateVector(FVector::Up()).X));
+    CHECK(Sky.Moon.GetValue().Size == doctest::Approx(2.0f));
+    Moon.SetActive(false);
+    CHECK_FALSE(Test.See().Sky.GetValue().Moon.IsSet());
+}
+
+TEST_CASE("The moon lights the view while the sun is down, less the less of it is lit")
+{
+    MAtmosphereTest Test;
+    const MEntity Sun = Test.MakeSun(10.0f, 100000.0f, true);
+    const MEntity Moon = Test.MakeMoon(30.0f, 180.0f);
+    CHECK(Test.See().SunLight.R == doctest::Approx(100000.0f));
+    CHECK_FALSE(Test.See().Sky.GetValue().bMoonlight);
+
+    // Opposite the sun it is full
+    Sun.EditComponent<FTransformComponent>().Local.Rotation = FRotator(30.0f, 0.0f, 0.0f).ToQuat();
+    const FSceneView Full = Test.See();
+    CHECK(Full.Sky.GetValue().bMoonlight);
+    CHECK(Full.Sky.GetValue().SunLight.R == doctest::Approx(100000.0f));
+    CHECK(Full.SunDirection.Z == doctest::Approx(-0.5f));
+    CHECK(Full.SunLight.B == doctest::Approx(0.3f));
+    CHECK(Full.bSunShadows);
+
+    // A half one gives about a tenth
+    Moon.EditComponent<FTransformComponent>().Local.Rotation = FRotator(-60.0f, 0.0f, 0.0f).ToQuat();
+    CHECK(Test.See().SunLight.B == doctest::Approx(0.3f * FMath::Pow(0.5f, 3.3f)).epsilon(0.001));
+
+    // With both down there are no shadows
+    Moon.EditComponent<FTransformComponent>().Local.Rotation = FRotator(20.0f, 0.0f, 0.0f).ToQuat();
+    CHECK_FALSE(Test.See().Sky.GetValue().bMoonlight);
+    CHECK_FALSE(Test.See().bSunShadows);
 }
 
 TEST_CASE("A fog shows with and without a sky, counted from its entity's height, and not while it is switched off")

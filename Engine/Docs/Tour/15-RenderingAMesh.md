@@ -76,7 +76,7 @@ This list holds each mesh in the scene, in the form that the GPU uses. When one 
 
 ## The passes of a lit scene
 
-<!-- stop {"id": "record-lit", "file": "Engine/Source/Engine/Rendering/Private/Rendering/Vulkan/MVulkanScene.cpp", "from": "void MVulkanScene::RecordLit(", "to": null, "mark": ["FVulkanShadows::Plan", "FVulkanCulling::Record", "FVulkanShadows::Record", "FVulkanMeshPass::Record", "RecordExposure", "RecordBloom"], "checked": "8a81dc0521b4"} -->
+<!-- stop {"id": "record-lit", "file": "Engine/Source/Engine/Rendering/Private/Rendering/Vulkan/MVulkanScene.cpp", "from": "void MVulkanScene::RecordLit(", "to": null, "mark": ["FVulkanShadows::Plan", "FVulkanCulling::Record", "FVulkanShadows::Record", "FVulkanMeshPass::Record", "RecordExposure", "RecordBloom"], "checked": "7d046c00b1c7"} -->
 
 This is the order of a frame in 3D: the GPU finds what is visible, draws the shadows, and draws the meshes and the sky. Then it adds haze and fog, exposure, and bloom.
 
@@ -84,7 +84,7 @@ This is the order of a frame in 3D: the GPU finds what is visible, draws the sha
 
 ## The mesh pass
 
-<!-- stop {"id": "mesh-pass", "file": "Engine/Source/Engine/Rendering/Private/Rendering/Vulkan/Library/FVulkanMeshPass.cpp", "from": "// The second pass draws over the first", "to": null, "mark": ["BeginRendering", "PushConstants", "DrawBatches", "vkCmdEndRendering"], "checked": "d502c0dd568b"} -->
+<!-- stop {"id": "mesh-pass", "file": "Engine/Source/Engine/Rendering/Private/Rendering/Vulkan/Library/FVulkanMeshPass.cpp", "from": "// The second pass draws over the first", "to": null, "mark": ["BeginRendering", "PushConstants", "DrawBatches", "vkCmdEndRendering"], "checked": "55d0726ae78a"} -->
 
 This pass selects the image to draw into, tells the shader where its data is, and draws the meshes in batches. The sky comes last.
 

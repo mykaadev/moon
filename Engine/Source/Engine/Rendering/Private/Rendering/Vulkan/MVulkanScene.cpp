@@ -6,6 +6,7 @@
 #include "Rendering/Vulkan/Library/FVulkanFog.h"
 #include "Rendering/Vulkan/Library/FVulkanGrid.h"
 #include "Rendering/Vulkan/Library/FVulkanMeshPass.h"
+#include "Rendering/Vulkan/Library/FVulkanNight.h"
 #include "Rendering/Vulkan/Library/FVulkanOutline.h"
 #include "Rendering/Vulkan/Library/FVulkanPipelines.h"
 #include "Rendering/Vulkan/Library/FVulkanPostProcess.h"
@@ -42,6 +43,7 @@ MVulkanScene::~MVulkanScene()
     ReleaseUnused(Views, 0, ~0ull);
     ReleaseUnused(Images, 0, ~0ull);
     ReleaseUnused(GpuScenes, 0, ~0ull);
+    ReleaseMembers(NightSky);
     Device.ReleaseLater(MoveTemp(ShadowMap));
 }
 
@@ -171,6 +173,10 @@ TResult<void> MVulkanScene::ReloadShader(FStringView Name, TArrayView<const uint
             State.SkyAir.Reset();
         }
     }
+    if (Name == "MilkyWay")
+    {
+        NightSky.bDrawn = false;
+    }
     return {};
 }
 
@@ -198,6 +204,7 @@ FVulkanScenePass MVulkanScene::MakePass(VkCommandBuffer Commands, MVulkanFrames&
         .Scene = &Scene,
         .State = &State,
         .Images = &Set,
+        .NightSky = &NightSky,
         .Size = GetSize(Scene),
         .Slot = static_cast<int32>(State.LastFrame % FramesInFlight),
         .Frame = State.LastFrame,
@@ -243,6 +250,7 @@ void MVulkanScene::RecordLit(FVulkanScenePass& Pass, MInstanceScene& Instances)
     Pass.Frames->BeginZone(Pass.Commands, "GPU.Scene");
     FVulkanSky::RecordTables(Pass);
     FVulkanSky::RecordLight(Pass);
+    FVulkanNight::RecordMilkyWay(Pass);
     FCullConstants Cull{};
     if (bDraws)
     {

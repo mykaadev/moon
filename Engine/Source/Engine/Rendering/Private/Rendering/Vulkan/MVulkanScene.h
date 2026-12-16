@@ -157,6 +157,9 @@ private: // Variables
     /** The instance scenes' GPU copies, by the serial of their scene */
     TMap<uint64, FVulkanGpuScene> GpuScenes;
 
+    /** The stars and the Milky Way that every view draws */
+    FVulkanNightSky NightSky;
+
     /** The sun's shadow map that every view draws its cascades into: four tiles, two across and two down */
     TUniquePtr<struct FVulkanImage> ShadowMap;
 };

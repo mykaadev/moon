@@ -4,6 +4,7 @@
 #include "Rendering/Library/FRenderViews.h"
 #include "Rendering/Vulkan/FVulkanBarriers.h"
 #include "Rendering/Vulkan/Library/FVulkanCulling.h"
+#include "Rendering/Vulkan/Library/FVulkanNight.h"
 #include "Rendering/Vulkan/Library/FVulkanPipelines.h"
 #include "Rendering/Vulkan/Library/FVulkanSceneDraws.h"
 #include "Rendering/Vulkan/Library/FVulkanShadows.h"
@@ -54,6 +55,7 @@ void FVulkanMeshPass::WriteConstants(FVulkanScenePass& Pass, const FVulkanShadow
     {
         Constants.Lights[Index] = Scene.Lights[Index];
     }
+    FVulkanNight::WriteConstants(Pass, Constants);
     FVulkanBuffer& Buffer = *Pass.GetSlot().Constants;
     std::memcpy(Buffer.Mapped, &Constants, sizeof(Constants));
     Pass.Device->FlushBuffer(Buffer);
@@ -155,10 +157,11 @@ void FVulkanMeshPass::RecordPass(FVulkanScenePass& Pass, const FVulkanShadowFram
     FVulkanSceneDraws::DrawBatches(
         Pass, MeshPass == 0 ? 0 : Pass.SecondView * Pass.Batches.Num(), GetPipeline(Pass.Scene->View.ViewMode));
 
-    // The sky last, so it is worked out only where no mesh of either pass is
+    // The sky last, so it is worked out only where no mesh of either pass is, and the stars over it
     if (MeshPass == 1 || !Pass.bTwoPasses)
     {
         FVulkanSky::Draw(Pass);
+        FVulkanNight::DrawStars(Pass);
     }
     vkCmdEndRendering(Commands);
 }

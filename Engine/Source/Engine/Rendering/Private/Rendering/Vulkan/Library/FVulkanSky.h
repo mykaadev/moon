@@ -38,6 +38,9 @@ public: // Functions
     /** How high the eye is above the ground, in kilometers, at least the least height the shaders take */
     [[nodiscard]] static float GetHeight(const FRenderSky& Sky);
 
+    /** Toward the sun of Sky, of length 1 */
+    [[nodiscard]] static FVector GetSunDirection(const FRenderSky& Sky);
+
 private: // Functions
     /** Makes the images of the tables */
     static void ReserveTables(class MVulkanDevice& Device, FVulkanViewState& State);
@@ -45,9 +48,6 @@ private: // Functions
     /** Records the table Target, then readies it to be read */
     static void RecordTable(FVulkanScenePass& Pass, struct FVulkanImage& Target, EScenePipeline Pipeline,
         const struct FSkyTableConstants& Constants);
-
-    /** The direction of the sun, of length 1 */
-    [[nodiscard]] static FVector GetSunDirection(const FSceneView& View);
 
     /** True when Left and Right have the same air and ground, so the same tables, whatever their heights */
     [[nodiscard]] static bool HasSameAir(const FRenderSky& Left, const FRenderSky& Right);

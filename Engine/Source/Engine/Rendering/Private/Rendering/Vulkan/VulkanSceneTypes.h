@@ -143,6 +143,18 @@ struct FVulkanSceneImages final
     uint64 LastFrame = 0;
 };
 
+// The night sky that every view with stars shares, made when a view first has some
+struct FVulkanNightSky final
+{
+    /** The stars, as their shader reads them, and how many corners of triangles they are drawn with */
+    TUniquePtr<struct FVulkanBuffer> Stars;
+    uint32 StarCorners = 0;
+
+    /** The picture of the Milky Way, and whether it is drawn */
+    TUniquePtr<struct FVulkanImage> MilkyWay;
+    bool bDrawn = false;
+};
+
 // An instance scene's placed meshes in GPU memory, kept from frame to frame
 struct FVulkanGpuScene final
 {
@@ -180,6 +192,9 @@ struct FVulkanScenePass final
     FVulkanViewState* State = nullptr;
     FVulkanSceneImages* Images = nullptr;
     const FVulkanGpuScene* Gpu = nullptr;
+
+    /** The stars and the Milky Way that every view shares; owned by the scene renderer */
+    FVulkanNightSky* NightSky = nullptr;
 
     /** The scene's batches in drawing order, each a draw in every view culling sees */
     TArrayView<const MInstanceScene::FBatch> Batches;

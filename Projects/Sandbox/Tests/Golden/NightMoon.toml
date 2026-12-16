@@ -1,0 +1,8 @@
+# The sun under the horizon on the left: a moon lit from there, its light and shadows on the floor, and a blue sky
+[Golden]
+Scene = "22782f47-fcb5-53bc-a52e-8e86eb15e2a7"
+Frames = 600
+Width = 640
+Height = 360
+Tolerance = 6
+MaxDifferentPercent = 0.2

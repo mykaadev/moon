@@ -42,8 +42,28 @@ Set `bShowGround` for a view from high up or from space. You then see the ground
 
 The ground is at the height of the Sky entity. Move the entity to the height of the sea or the ground of your level.
 
-### Turn the sky off
+### Add stars and a moon
 
+1. In the **Content Browser**, open `Atmosphere/Prefabs`.
+2. Drag **Stars** and **Moon** into a scene that has a sky.
+
+![Four shapes on a floor by moonlight, with a half moon, stars and the Milky Way](Images/Reference-Night.png)
+
+The stars come out when the sky gets dark. From space you always see them, also by day.
+
+Rotate the Stars entity to turn all the stars. Its up arrow points at the pole star.
+
+Rotate the Moon entity to move the moon. Its light travels along the forward arrow, the same as the light of the sun. The sun lights the moon, so its phase follows from where both are:
+
+| The moon is | You see |
+|---|---|
+| Opposite the sun | A full moon |
+| At a right angle to the sun | A half moon |
+| Near the sun | A thin crescent |
+
+While the sun is down, the moon lights the scene. A full moon gives 0.3 lux, and a half moon about a tenth of that. The camera needs some seconds to get used to the dark, as eyes do.
+
+### Turn the sky off
 | You want | Do this |
 |---|---|
 | The sun alone, with a flat background | Remove the Sky component. Add a Sky Light for the shadows |
@@ -66,6 +86,25 @@ The color behind the scene is then `Background` in the Scene Settings. A scene w
 
 The `Illuminance` and the `Color` of the Directional Light are the light of the sun on the ground at noon, without clouds. The sky makes it weaker and redder when the sun is low.
 
+### Stars
+
+| Property | Default | Effect |
+|---|---|---|
+| `Brightness` | 1 | How bright the stars are |
+| `MilkyWay` | 1 | How bright the Milky Way is. 0 for none |
+
+### Moon
+
+| Property | Default | Effect |
+|---|---|---|
+| `Size` | 2 | How large the moon looks, compared to the real one. It does not change its light |
+| `Illuminance` | 0.3 | The light of a full moon on the ground, in lux |
+| `Color` | `#D6E2FF` | The color of the moon and its light |
+
+The shadows of the moon use the shadow settings of the Directional Light of the sky.
+
+### More than one
+
 Only one sky in a scene has an effect: the one with the brightest sun. A Sky Light has no effect in a scene with a sky. The log tells you about both.
 
 ## How it works
@@ -75,7 +114,8 @@ The sky is calculated from the way that air scatters sunlight, with the measured
 1. Three small images keep how the air changes light. They are made again only when the properties of the Sky change.
 2. One small image keeps the sky and the ground around the camera. It is made in each frame.
 3. The light of the scene is the sum of this image: one color for surfaces that face up, and one for surfaces that face down.
-4. The sky is drawn last, only where no mesh is.
+4. The sky is drawn last, only where no mesh is. The moon and the Milky Way are part of it.
+5. The stars are drawn over the sky, one small dot each: the 282 real ones that make the constellations, and 5200 dim ones that the engine makes up.
 
 The method is from Sebastien Hillaire, "A Scalable and Production Ready Sky and Atmosphere Rendering Technique" (2020).
 
@@ -93,6 +133,8 @@ These parts are simplified:
 - A camera below 5 m sees the sky as from 5 m. This moves the horizon by about half a pixel in a 1080p picture.
 - Without `bShowGround`, the sky continues below the horizon, where a real planet has ground.
 - The ground is a smooth ball of one color.
+- Stars and the Milky Way are brighter than the real ones, compared to the rest of the picture. A screen cannot show the real ones.
+- At night the air glows evenly. In reality it is brighter around the moon.
 
 ## Debug
 
@@ -101,27 +143,32 @@ These parts are simplified:
 | `show lighting` | The light of the sun and the sky on gray surfaces |
 | `show probe` | The brightness of the sky under the mouse |
 
-The cost is in the zones `GPU.SkyTables`, `GPU.SkyLight` and `GPU.Sky`. See [Profiling](Profiling.md).
+The cost is in the zones `GPU.SkyTables`, `GPU.SkyLight`, `GPU.Sky` and `GPU.Stars`. See [Profiling](Profiling.md).
 
 | You see | Fix |
 |---|---|
 | No sky, and a message in the log | Add a Directional Light to the Sky entity |
+| No stars or moon, and a message in the log | Add a [sky](#add-a-sky) to the scene |
+| No stars at night | The sun is less than about 10 degrees below the horizon. Rotate the Sky entity further |
 | A flat band between the end of your level and the horizon | It is the ground of the planet. Turn `bShowGround` off |
 | No sky in a view from the top or the side | Such a view has no horizon. The scene still gets the light |
 
 ## Limits
 
 - A scene has one atmosphere, with the size and the air of the Earth. Scenes can each have their own.
-- There are no clouds, stars or moon.
+- There are no clouds.
+- A scene has one moon, and nothing moves by itself. Rotate the entities in a behavior.
 - The sky does not appear in reflections, and meshes do not block its light.
 
 ## Source
 
 | Type | Responsibility |
 |---|---|
-| `FSkyComponent` | The properties |
+| `FSkyComponent`, `FStarsComponent`, `FMoonComponent` | The properties |
 | `MAtmosphere` | Finds the sky of a scene and gives it to the renderer |
 | `FVulkanSky` | Makes the images, the light and the picture |
+| `FVulkanNight` | Draws the stars and the Milky Way |
+| `FStarCatalog` | Where the stars are, and how bright |
 | `Atmosphere.slang` | The air |
 
 The component is in `Engine/Source/Engine/Atmosphere`. The renderer is in `Engine/Source/Engine/Rendering`.

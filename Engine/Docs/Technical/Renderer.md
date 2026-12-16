@@ -51,7 +51,7 @@ The CPU can prepare one frame while the GPU draws the one before it.
 | Culling | `GPU.Culling` | The list of meshes to draw |
 | Shadows | `GPU.Shadows` | The shadow maps |
 | Meshes | `GPU.Meshes` | The light of each pixel, and the depth |
-| Sky | `GPU.Sky` | The sky, where no mesh is |
+| Sky | `GPU.Sky`, `GPU.Stars` | The sky, where no mesh is, and the stars over it |
 | Fog | `GPU.Fog`, `GPU.LightShafts` | Haze, fog and beams of sunlight over the picture. See [Fog and haze](Fog.md) |
 | Exposure | `GPU.Exposure` | The brightness of the picture |
 | Bloom | `GPU.Bloom` | The glow |

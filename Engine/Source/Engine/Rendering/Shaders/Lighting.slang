@@ -111,6 +111,38 @@ struct FSceneConstants
 
     // Those lights, nearest the eye first
     FLight Lights[MaxLights];
+
+    // Toward the sun of the sky, which at night is not the light above, and its light on the ground at noon, in lux. How
+    // bright the stars and the Milky Way are
+    float3 SkySunDirection;
+    float StarBrightness;
+    float3 SkySunLight;
+    float MilkyWayBrightness;
+
+    // The axes of the galaxy in the world, and the picture of the Milky Way; 0 for none
+    float3 GalaxyX;
+    uint MilkyWay;
+    float3 GalaxyY;
+    uint Unused7;
+    float3 GalaxyZ;
+    uint Unused8;
+
+    // Toward the moon, and half its width in radians; 0 for no moon
+    float3 MoonDirection;
+    float MoonRadius;
+
+    // The moon's right side and its north, as the eye sees them, and how bright its ground is in full sun, in nits
+    float3 MoonRight;
+    uint Unused9;
+    float3 MoonUp;
+    uint Unused10;
+    float3 MoonLight;
+    uint Unused11;
+
+    // The glow of the air by the moon and the stars where it is so deep that nothing shows through, in nits. The sky light's
+    // shader writes it
+    float3 NightAir;
+    uint Unused12;
 };
 
 // One point of a surface, as lighting sees it

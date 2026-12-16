@@ -43,18 +43,17 @@ void FVulkanSky::RecordTables(FVulkanScenePass& Pass)
     const FRenderSky& Sky = View.Sky.GetValue();
     Pass.Frames->BeginZone(Pass.Commands, "GPU.SkyTables");
     ReserveTables(*Pass.Device, State);
-    const FVector Sun = GetSunDirection(View);
-    FSkyTableConstants Constants{
-        .SunDirection = {Sun.X, Sun.Y, Sun.Z},
-        .Height = GetHeight(Sky),
-        .GroundColor = {Sky.GroundColor.R, Sky.GroundColor.G, Sky.GroundColor.B},
-        .PlanetRadius = Sky.PlanetRadius,
-        .AirDensity = Sky.AirDensity,
-        .Haze = Sky.Haze,
-        .Transmittance = State.SkyTransmittance->TextureIndex,
-        .Scattering = State.SkyScattering->TextureIndex,
-        .GroundLight = 0,
-    };
+    const FVector Sun = GetSunDirection(Sky);
+    FSkyTableConstants Constants{};
+    Constants.SunDirection = Sun;
+    Constants.Height = GetHeight(Sky);
+    Constants.GroundColor = FVector(Sky.GroundColor.R, Sky.GroundColor.G, Sky.GroundColor.B);
+    Constants.PlanetRadius = Sky.PlanetRadius;
+    Constants.AirDensity = Sky.AirDensity;
+    Constants.Haze = Sky.Haze;
+    Constants.Transmittance = State.SkyTransmittance->TextureIndex;
+    Constants.Scattering = State.SkyScattering->TextureIndex;
+    Constants.GroundLight = 0;
 
     // Each table reads the ones before it
     if (!State.SkyAir.IsSet() || !HasSameAir(State.SkyAir.GetValue(), Sky))
@@ -76,24 +75,30 @@ void FVulkanSky::RecordLight(FVulkanScenePass& Pass)
         return;
     }
     const FSceneView& View = Pass.Scene->View;
-    const FVector Sun = GetSunDirection(View);
+    const FRenderSky& Sky = View.Sky.GetValue();
     FVulkanBuffer& Scene = *Pass.GetSlot().Constants;
     Pass.Frames->BeginZone(Pass.Commands, "GPU.SkyLight");
-    const FGpuAccess Written[] = {{.Buffer = &Scene, .Use = EGpuUse::ShaderWrite}};
-    FVulkanBarriers::Use(Pass.Commands, Pass.Frame, Written);
-    const FSkyLightConstants Constants{
-        .Scene = Scene.Address,
-        .Height = GetHeight(View.Sky.GetValue()),
-        .PlanetRadius = View.Sky.GetValue().PlanetRadius,
-        .SunDirection = {Sun.X, Sun.Y, Sun.Z},
-        .Transmittance = Pass.State->SkyTransmittance->TextureIndex,
-        .SkyView = Pass.State->SkyView->TextureIndex,
-    };
+    FGpuAccess Written;
+    Written.Buffer = &Scene;
+    Written.Use = EGpuUse::ShaderWrite;
+    FVulkanBarriers::Use(Pass.Commands, Pass.Frame, {&Written, 1});
+    FSkyLightConstants Constants{};
+    Constants.Scene = Scene.Address;
+    Constants.Height = GetHeight(Sky);
+    Constants.PlanetRadius = Sky.PlanetRadius;
+    Constants.GroundColor = FVector(Sky.GroundColor.R, Sky.GroundColor.G, Sky.GroundColor.B);
+    Constants.LightCosine = -View.SunDirection.GetSafeNormal().Z;
+    Constants.Moonlight = Sky.bMoonlight ? 1u : 0u;
+    Constants.Transmittance = Pass.State->SkyTransmittance->TextureIndex;
+    Constants.SkyView = Pass.State->SkyView->TextureIndex;
+    Constants.GroundLight = Pass.State->SkyGroundLight->TextureIndex;
     Pass.Pipelines->Bind(Pass.Commands, EScenePipeline::SkyLight);
     Pass.Pipelines->PushConstants(Pass.Commands, &Constants, sizeof(Constants));
     vkCmdDispatch(Pass.Commands, 1, 1, 1);
-    const FGpuAccess Read[] = {{.Buffer = &Scene, .Use = EGpuUse::ShaderRead}};
-    FVulkanBarriers::Use(Pass.Commands, Pass.Frame, Read);
+    FGpuAccess Read;
+    Read.Buffer = &Scene;
+    Read.Use = EGpuUse::ShaderRead;
+    FVulkanBarriers::Use(Pass.Commands, Pass.Frame, {&Read, 1});
     Pass.Frames->EndZone(Pass.Commands);
 }
 
@@ -108,21 +113,17 @@ void FVulkanSky::Draw(FVulkanScenePass& Pass)
     const FVector Forward = View.Rotation.RotateVector(FVector::Forward());
     const FVector Right = View.Rotation.RotateVector(FVector::Right()) * (Shown.X * 0.5f);
     const FVector Up = View.Rotation.RotateVector(FVector::Up()) * (Shown.Y * 0.5f);
-    const FVector Sun = GetSunDirection(View);
-    const FSkyConstants Constants{
-        .Exposure = Pass.State->Exposure->Address,
-        .Height = GetHeight(View.Sky.GetValue()),
-        .PlanetRadius = View.Sky.GetValue().PlanetRadius,
-        .Forward = {Forward.X, Forward.Y, Forward.Z},
-        .Transmittance = Pass.State->SkyTransmittance->TextureIndex,
-        .Right = {Right.X, Right.Y, Right.Z},
-        .SkyView = Pass.State->SkyView->TextureIndex,
-        .Up = {Up.X, Up.Y, Up.Z},
-        .Unused0 = 0,
-        .SunDirection = {Sun.X, Sun.Y, Sun.Z},
-        .ShowGround = View.Sky.GetValue().bShowGround ? 1u : 0u,
-        .SunLight = {View.SunLight.R, View.SunLight.G, View.SunLight.B},
-    };
+    FSkyConstants Constants{};
+    Constants.Scene = Pass.GetSlot().Constants->Address;
+    Constants.Exposure = Pass.State->Exposure->Address;
+    Constants.Height = GetHeight(View.Sky.GetValue());
+    Constants.PlanetRadius = View.Sky.GetValue().PlanetRadius;
+    Constants.ShowGround = View.Sky.GetValue().bShowGround ? 1u : 0u;
+    Constants.Forward = Forward;
+    Constants.Transmittance = Pass.State->SkyTransmittance->TextureIndex;
+    Constants.Right = Right;
+    Constants.SkyView = Pass.State->SkyView->TextureIndex;
+    Constants.Up = Up;
     Pass.Frames->BeginZone(Pass.Commands, "GPU.Sky");
     Pass.Pipelines->Bind(Pass.Commands, EScenePipeline::Sky);
     Pass.Pipelines->PushConstants(Pass.Commands, &Constants, sizeof(Constants));
@@ -155,16 +156,20 @@ void FVulkanSky::ReserveTables(MVulkanDevice& Device, FVulkanViewState& State)
 void FVulkanSky::RecordTable(
     FVulkanScenePass& Pass, FVulkanImage& Target, EScenePipeline Pipeline, const FSkyTableConstants& Constants)
 {
-    const FGpuAccess Drawn[] = {{.Image = &Target, .Use = EGpuUse::ColorTarget}};
-    FVulkanBarriers::Use(Pass.Commands, Pass.Frame, Drawn);
+    FGpuAccess Drawn;
+    Drawn.Image = &Target;
+    Drawn.Use = EGpuUse::ColorTarget;
+    FVulkanBarriers::Use(Pass.Commands, Pass.Frame, {&Drawn, 1});
     FVulkanSceneDraws::DrawOver(Pass, Target, Pipeline, &Constants, sizeof(Constants), false);
-    const FGpuAccess Read[] = {{.Image = &Target, .Use = EGpuUse::ShaderRead}};
-    FVulkanBarriers::Use(Pass.Commands, Pass.Frame, Read);
+    FGpuAccess Read;
+    Read.Image = &Target;
+    Read.Use = EGpuUse::ShaderRead;
+    FVulkanBarriers::Use(Pass.Commands, Pass.Frame, {&Read, 1});
 }
 
-FVector FVulkanSky::GetSunDirection(const FSceneView& View)
+FVector FVulkanSky::GetSunDirection(const FRenderSky& Sky)
 {
-    return View.SunDirection.GetSafeNormal() * -1.0f;
+    return Sky.SunDirection.GetSafeNormal() * -1.0f;
 }
 
 float FVulkanSky::GetHeight(const FRenderSky& Sky)

@@ -39,7 +39,7 @@ struct FFogConstants
     float NearClip;
     uint Transmittance;
 
-    // The sky's sun on the ground at noon, in lux, and how high the eye is above the ground, in kilometers
+    // The light of the meshes on the ground at noon, in lux, which at night is the moon's, and how high the eye is above the ground, in kilometers
     float3 SunLight;
     float Height;
 
@@ -317,11 +317,11 @@ struct FHazeSight
 FHazeSight GetHaze(FSight Sight)
 {
     const float Radius = Constants.PlanetRadius;
-    const float3 Sun = -normalize(Constants.Scene.SunDirection);
+    const float3 Sun = Constants.Scene.SkySunDirection;
     FHazeSight Haze;
-    Haze.Sky = ReadSkyAbove(Constants.SkyView, Radius, Constants.Height, Sight.Direction, Sun).rgb
-               * (AboveAir(Constants.SunLight) / TableSun);
     Haze.Through = FromSpace(Constants.Transmittance, Radius, Constants.Height, max(Sight.Direction.z, LowestSky(Radius, Constants.Height)));
+    Haze.Sky = ReadSkyAbove(Constants.SkyView, Radius, Constants.Height, Sight.Direction, Sun).rgb
+               * (AboveAir(Constants.Scene.SkySunLight) / TableSun) + Constants.Scene.NightAir * (1.0 - Haze.Through);
     return Haze;
 }
 

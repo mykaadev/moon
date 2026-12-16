@@ -2,6 +2,7 @@
 
 #include "Meshes/Data/FMeshData.h"
 #include "Rendering/Library/FShaderLayout.h"
+#include "Rendering/Library/FStarCatalog.h"
 #include "Rendering/MInstanceScene.h"
 #include "Rendering/Vulkan/Library/FVulkanPipelines.h"
 #include "Rendering/Vulkan/MVulkanDevice.h"
@@ -22,6 +23,7 @@
 #include "Shaders/Hzb.spv.h"
 #include "Shaders/Mesh.layout.h"
 #include "Shaders/Mesh.spv.h"
+#include "Shaders/MilkyWay.spv.h"
 #include "Shaders/Outline.layout.h"
 #include "Shaders/Outline.spv.h"
 #include "Shaders/OutlineMask.layout.h"
@@ -39,6 +41,8 @@
 #include "Shaders/SkyTables.layout.h"
 #include "Shaders/SkyTables.spv.h"
 #include "Shaders/Sprite.spv.h"
+#include "Shaders/Stars.layout.h"
+#include "Shaders/Stars.spv.h"
 #include "Shaders/Tonemap.layout.h"
 #include "Shaders/Tonemap.spv.h"
 
@@ -82,6 +86,10 @@ static_assert(FShaderLayout::Matches<FSkyTableConstants>(SkyTablesLayout, "FSkyT
 static_assert(FShaderLayout::Matches<FSkyLightConstants>(SkyLightLayout, "FSkyLightConstants"));
 static_assert(FShaderLayout::Matches<FSceneConstants>(SkyLightLayout, "FSceneConstants"));
 static_assert(FShaderLayout::Matches<FSkyConstants>(SkyLayout, "FSkyConstants"));
+static_assert(FShaderLayout::Matches<FSceneConstants>(SkyLayout, "FSceneConstants"));
+static_assert(FShaderLayout::Matches<FStarConstants>(StarsLayout, "FStarConstants"));
+static_assert(FShaderLayout::Matches<FStarCatalog::FStar>(StarsLayout, "FStar"));
+static_assert(FShaderLayout::Matches<FSceneConstants>(StarsLayout, "FSceneConstants"));
 static_assert(FShaderLayout::Matches<FFogConstants>(FogLayout, "FFogConstants"));
 static_assert(FShaderLayout::Matches<FSceneConstants>(FogLayout, "FSceneConstants"));
 
@@ -182,7 +190,8 @@ TResult<void> MVulkanScenePipelines::CreateAll()
     }
     static_assert(FitPushConstants<FMeshConstants, FShadowConstants, FCullConstants, FHzbConstants, FTonemapConstants,
         FShapeConstants, FBloomConstants, FExposureConstants, FProbeConstants, FOutlineMaskConstants,
-        FOutlineConstants, FGridConstants, FSkyTableConstants, FSkyLightConstants, FSkyConstants, FFogConstants>);
+        FOutlineConstants, FGridConstants, FSkyTableConstants, FSkyLightConstants, FSkyConstants, FStarConstants,
+        FFogConstants>);
 
     // clang-format off
     static constexpr VkFormat Light = LightFormat;
@@ -242,6 +251,10 @@ TResult<void> MVulkanScenePipelines::CreateAll()
         .Label = "Sky light"});
     Set(EScenePipeline::Sky, {.Shader = "Sky", .Spirv = SkySpirv, .Vertex = "VertexMain",
         .Fragment = "FragmentMain", .Color = Light, .Depth = Depth, .Label = "Sky"});
+    Set(EScenePipeline::MilkyWay, {.Shader = "MilkyWay", .Spirv = MilkyWaySpirv, .Vertex = "VertexMain",
+        .Fragment = "FragmentMain", .Color = Light, .Label = "Milky Way"});
+    Set(EScenePipeline::Stars, {.Shader = "Stars", .Spirv = StarsSpirv, .Vertex = "VertexMain",
+        .Fragment = "FragmentMain", .Color = Light, .Depth = Depth, .Blend = EBlend::Add, .Label = "Stars"});
     Set(EScenePipeline::FogMarch, {.Shader = "Fog", .Spirv = FogSpirv, .Vertex = "VertexMain",
         .Fragment = "MarchMain", .Color = FogShaftsFormat, .Label = "Light shafts"});
     Set(EScenePipeline::FogSmooth, {.Shader = "Fog", .Spirv = FogSpirv, .Vertex = "VertexMain",

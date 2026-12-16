@@ -125,11 +125,50 @@ struct FShadowMapArea final
     int32 Height = 0;
 };
 
+// The stars that a view sees behind its sky
+struct FRenderStars final
+{
+    /** How the whole sky of stars is turned: its up axis points at the pole star */
+    FQuat Rotation;
+
+    /** How bright the stars are on the screen, and the Milky Way; 0 for none */
+    float Brightness = 1.0f;
+    float MilkyWay = 1.0f;
+};
+
+// The moon that a view sees in its sky. Its phase follows from where the sky's sun is
+struct FRenderMoon final
+{
+    /** Its light travels along the forward axis, and the up axis is its north */
+    FQuat Rotation;
+
+    /** How large it is, as times the real one */
+    float Size = 2.0f;
+
+    /** Its light on the ground when it is full and overhead, in lux, times its color */
+    FLinearColor Light;
+};
+
 // The air that a view sees the sky through, worked out on the GPU from how it scatters the sun's light
 //
-//     View.Sky = FRenderSky{.Height = 0.002f};
+//     FRenderSky Sky;
+//     Sky.SunDirection = Sun;
+//     Sky.SunLight = Light;
+//     View.Sky = Sky;
 struct FRenderSky final
 {
+    /** The direction the light of the sky's sun travels, and that light on the ground at noon, in lux, times its color. At night
+     *  the view's own sun can be the moon */
+    FVector SunDirection{0.0f, 0.0f, -1.0f};
+    FLinearColor SunLight;
+
+    /** The stars and the moon; unset for none */
+    TOptional<FRenderStars> Stars;
+    TOptional<FRenderMoon> Moon;
+
+    /** True when the view's own sun is the moon */
+    bool bMoonlight = false;
+
     /** How high the eye is above the ground, in kilometers */
     float Height = 0.0f;
 
@@ -153,7 +192,9 @@ struct FRenderSky final
 // A fog that a view looks through, evenly thick below a height and thinner above it, lit by the view's sun and the light
 // from all around
 //
-//     View.Fog = FRenderFog{.Above = 200.0f, .Visibility = 50000.0f};
+//     FRenderFog Fog;
+//     Fog.Visibility = 50000.0f;
+//     View.Fog = Fog;
 struct FRenderFog final
 {
     /** How high the eye is above the height where the fog starts to thin, in centimeters */
