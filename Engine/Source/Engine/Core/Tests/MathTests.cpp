@@ -2,6 +2,8 @@
 
 #include <doctest/doctest.h>
 
+#include <cmath>
+
 // Most FMath functions are constexpr, so these checks also run at compile time
 static_assert(FMath::Clamp(5, 0, 10) == 5);
 static_assert(FMath::Clamp(-3, 0, 10) == 0);
@@ -67,4 +69,71 @@ TEST_CASE("FMath cube root: close to the exact root, which the C library does no
 {
     CHECK(FMath::Cbrt(27.0) == doctest::Approx(3.0));
     CHECK(FMath::Cbrt(-8.0) == doctest::Approx(-2.0));
+}
+
+// One number made from the exact bits of every function of FMath at many places
+static uint64 HashMath()
+{
+    uint64 Hash = 14695981039346656037u;
+    const auto Add = [&Hash](auto Value)
+    {
+        const double Wide = Value;
+        Hash = (Hash ^ (FMath::IsNaN(static_cast<float>(Value)) ? 1u : FMath::BitCast<uint64>(Wide))) * 1099511628211u;
+    };
+    for (int32 Index = -5000; Index <= 5000; ++Index)
+    {
+        const float Value = static_cast<float>(Index) * 0.0123f;
+        const float Share = static_cast<float>(Index) / 5000.0f;
+        const float Above = FMath::Abs(Value) + 0.001f;
+        Add(FMath::Sin(Value));
+        Add(FMath::Cos(Value * 1000.0f));
+        Add(FMath::Tan(Value));
+        Add(FMath::Asin(Share));
+        Add(FMath::Acos(Share));
+        Add(FMath::Atan2(Value, 2.0f - Share * 7.0f));
+        Add(FMath::Exp(Value));
+        Add(FMath::Exp2(Value));
+        Add(FMath::Log(Above));
+        Add(FMath::Log2(Above));
+        Add(FMath::Pow(Above, Share * 5.0f));
+        Add(FMath::Cbrt(static_cast<double>(Value)));
+        Add(FMath::Log10(static_cast<double>(Above)));
+        Add(FMath::Pow(static_cast<double>(Above), static_cast<double>(Share)));
+    }
+    return Hash;
+}
+
+TEST_CASE("FMath gives the same bits on every computer")
+{
+    // A replay made on one system must play the same on another. A change here changes every recorded run
+    CHECK(HashMath() == 0x5485C7A09086F3Du);
+}
+
+TEST_CASE("FMath angles, powers and logarithms: within a hair of the C library's, at their edges too")
+{
+    for (int32 Index = -2000; Index <= 2000; ++Index)
+    {
+        const float Value = static_cast<float>(Index) * 0.01f;
+        const float Share = static_cast<float>(Index) / 2000.0f;
+        CAPTURE(Value);
+        CHECK(FMath::IsNearlyEqual(FMath::Sin(Value), std::sin(Value), 1.0e-6f));
+        CHECK(FMath::IsNearlyEqual(FMath::Cos(Value), std::cos(Value), 1.0e-6f));
+        CHECK(FMath::IsNearlyEqual(FMath::Asin(Share), std::asin(Share), 1.0e-6f));
+        CHECK(FMath::IsNearlyEqual(FMath::Acos(Share), std::acos(Share), 1.0e-6f));
+        CHECK(FMath::IsNearlyEqual(FMath::Atan2(Value, Share), std::atan2(Value, Share), 1.0e-6f));
+        CHECK(FMath::Exp(Value) == doctest::Approx(std::exp(Value)));
+        CHECK(FMath::Exp2(Value) == doctest::Approx(std::exp2(Value)));
+    }
+    CHECK(FMath::Atan2(0.0f, 0.0f) == 0.0f);
+    CHECK(FMath::Atan2(0.0f, -1.0f) == doctest::Approx(FMath::Pi));
+    CHECK(FMath::Atan2(-1.0f, 0.0f) == doctest::Approx(-FMath::Pi / 2.0f));
+    CHECK(FMath::IsNaN(FMath::Asin(2.0f)));
+    CHECK(FMath::Pow(-2.0f, 3.0f) == -8.0f);
+    CHECK(FMath::Pow(0.0f, 2.0f) == 0.0f);
+    CHECK(FMath::Pow(0.0f, 0.0f) == 1.0f);
+    CHECK(FMath::IsNaN(FMath::Pow(-2.0f, 0.5f)));
+    CHECK(FMath::Exp(-1000.0f) == 0.0f);
+    CHECK_FALSE(FMath::IsFinite(FMath::Exp(1000.0f)));
+    CHECK(FMath::Log2(8.0f) == 3.0f);
+    CHECK(FMath::IsNaN(FMath::Log(-1.0f)));
 }

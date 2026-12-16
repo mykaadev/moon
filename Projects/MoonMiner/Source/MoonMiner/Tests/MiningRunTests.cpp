@@ -294,14 +294,14 @@ static FRecordedRun RecordRun(uint64 Seed)
 
 TEST_CASE("The autopilot ends five seeded runs exactly as recorded")
 {
-    // Recorded when the run moved onto the 2D physics. Floats are compared exactly: the same
+    // Recorded with the engine's own sine and powers. Floats are compared exactly: the same
     // arithmetic in the same order gives the same bits in every build, the physics' included
     static const FRecordedRun Recorded[] = {
         {1, 10800, 144, ERunEnd::OutOfTime, 42.716328f, {1081.4193f, 2966.1338f}},
-        {2, 5567, 40, ERunEnd::OutOfOxygen, 0.0f, {-396.7752f, -86.930916f}},
-        {3, 10800, 131, ERunEnd::OutOfTime, 33.74497f, {-235.82144f, -1063.9524f}},
-        {4, 9960, 110, ERunEnd::OutOfOxygen, 0.0f, {-453.8787f, 10.937746f}},
-        {5, 10800, 133, ERunEnd::OutOfTime, 50.934013f, {1373.7438f, 9.867642f}},
+        {2, 5567, 40, ERunEnd::OutOfOxygen, 0.0f, {-396.7709f, -86.93577f}},
+        {3, 10800, 131, ERunEnd::OutOfTime, 33.74497f, {-235.82132f, -1063.9524f}},
+        {4, 9960, 110, ERunEnd::OutOfOxygen, 0.0f, {-453.87787f, 10.937233f}},
+        {5, 10800, 133, ERunEnd::OutOfTime, 50.934013f, {1373.7424f, 9.867649f}},
     };
     for (const FRecordedRun& Expected : Recorded)
     {

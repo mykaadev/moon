@@ -6,7 +6,9 @@
 #include <cmath>
 #include <concepts>
 
-// Stateless math helpers
+// Stateless math helpers. Each gives the same bits for the same values on every computer, so a replay, a
+// seed or a made world is the same everywhere: the angles, powers and logarithms are the engine's own, as
+// the C library's differ from one system to the next
 class FMath final
 {
 public: // Functions
@@ -83,88 +85,46 @@ public: // Functions
     }
 
     /** The sine of an angle in radians */
-    [[nodiscard]] static float Sin(float Radians)
-    {
-        return std::sin(Radians);
-    }
+    [[nodiscard]] static float Sin(float Radians);
 
     /** The cosine of an angle in radians */
-    [[nodiscard]] static float Cos(float Radians)
-    {
-        return std::cos(Radians);
-    }
+    [[nodiscard]] static float Cos(float Radians);
 
     /** The angle in radians whose sine is Value, from -Pi / 2 to Pi / 2; Value is from -1 to 1 */
-    [[nodiscard]] static float Asin(float Value)
-    {
-        return std::asin(Value);
-    }
+    [[nodiscard]] static float Asin(float Value);
 
     /** The angle in radians whose cosine is Value, from 0 to Pi; Value is from -1 to 1 */
-    [[nodiscard]] static float Acos(float Value)
-    {
-        return std::acos(Value);
-    }
+    [[nodiscard]] static float Acos(float Value);
 
     /** The tangent of an angle in radians */
-    [[nodiscard]] static float Tan(float Radians)
-    {
-        return std::tan(Radians);
-    }
+    [[nodiscard]] static float Tan(float Radians);
 
     /** The angle of the point (X, Y) in radians, from -Pi to Pi */
-    [[nodiscard]] static float Atan2(float Y, float X)
-    {
-        return std::atan2(Y, X);
-    }
+    [[nodiscard]] static float Atan2(float Y, float X);
 
     /** e raised to the power Value */
-    [[nodiscard]] static float Exp(float Value)
-    {
-        return std::exp(Value);
-    }
+    [[nodiscard]] static float Exp(float Value);
 
     /** Base raised to the power Exponent */
-    [[nodiscard]] static float Pow(float Base, float Exponent)
-    {
-        return std::pow(Base, Exponent);
-    }
+    [[nodiscard]] static float Pow(float Base, float Exponent);
 
     /** Base raised to the power Exponent, in double precision */
-    [[nodiscard]] static double Pow(double Base, double Exponent)
-    {
-        return std::pow(Base, Exponent);
-    }
+    [[nodiscard]] static double Pow(double Base, double Exponent);
 
     /** The cube root of Value, in double precision */
-    [[nodiscard]] static double Cbrt(double Value)
-    {
-        return std::cbrt(Value);
-    }
+    [[nodiscard]] static double Cbrt(double Value);
 
     /** Two raised to the power Value */
-    [[nodiscard]] static float Exp2(float Value)
-    {
-        return std::exp2(Value);
-    }
+    [[nodiscard]] static float Exp2(float Value);
 
     /** The natural logarithm of Value */
-    [[nodiscard]] static float Log(float Value)
-    {
-        return std::log(Value);
-    }
+    [[nodiscard]] static float Log(float Value);
 
     /** The base-2 logarithm of Value */
-    [[nodiscard]] static float Log2(float Value)
-    {
-        return std::log2(Value);
-    }
+    [[nodiscard]] static float Log2(float Value);
 
     /** The base-10 logarithm of Value, in double precision */
-    [[nodiscard]] static double Log10(double Value)
-    {
-        return std::log10(Value);
-    }
+    [[nodiscard]] static double Log10(double Value);
 
     /** The largest whole number not above Value */
     [[nodiscard]] static float Floor(float Value)

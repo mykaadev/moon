@@ -67,11 +67,14 @@ set(CMAKE_RUNTIME_OUTPUT_DIRECTORY "${CMAKE_SOURCE_DIR}/Binaries/$<CONFIG>")
 # --- Flags for engine and project code ------------------------------------------------
 # Every engine module, program, project module and test links this target
 # Third-party libraries do not
+# -ffp-contract=off: a product and a sum are never joined into one step, which some processors
+# do by default and which rounds another way, so a replay would differ between computers
 
 add_library(EngineSettings INTERFACE)
 
 target_compile_options(EngineSettings INTERFACE
     "$<$<COMPILE_LANGUAGE:CXX>:-freflection>"
+    -ffp-contract=off
     -Wall
     -Wextra
     -Wshadow
