@@ -52,6 +52,7 @@ The CPU can prepare one frame while the GPU draws the one before it.
 | Shadows | `GPU.Shadows` | The shadow maps |
 | Meshes | `GPU.Meshes` | The light of each pixel, and the depth |
 | Sky | `GPU.Sky` | The sky, where no mesh is |
+| Fog | `GPU.Fog`, `GPU.LightShafts` | Haze, fog and beams of sunlight over the picture. See [Fog and haze](Fog.md) |
 | Exposure | `GPU.Exposure` | The brightness of the picture |
 | Bloom | `GPU.Bloom` | The glow |
 | Tonemap | `GPU.Tonemap` | The final colors, in the target |
@@ -105,41 +106,41 @@ A struct that C++ sends to a shader exists in both languages. A `static_assert` 
 
 ## Add a pass
 
-This example adds a pass named `Fog`. It draws one triangle that covers the picture, reads the depth, and blends fog over the light.
+This example adds a pass named `Outline`. It draws one triangle that covers the picture, reads the depth, and blends dark lines over the light where the depth changes.
 
-1. Write `Shaders/Fog.slang`. Start from `Bloom.slang`, which also covers the picture.
-2. Add `Fog` to the `engine_shaders` list in the `CMakeLists.txt` of the module.
+1. Write `Shaders/Outline.slang`. Start from `Bloom.slang`, which also covers the picture.
+2. Add `Outline` to the `engine_shaders` list in the `CMakeLists.txt` of the module.
 3. Add the constants of the shader to `Vulkan/VulkanShaderTypes.h`, with the same fields.
-4. Add `Fog` to the `EScenePipeline` enum.
-5. In `MVulkanScenePipelines.cpp`, include the two files that the build makes: `Shaders/Fog.spv.h` and `Shaders/Fog.layout.h`.
+4. Add `Outline` to the `EScenePipeline` enum.
+5. In `MVulkanScenePipelines.cpp`, include the two files that the build makes: `Shaders/Outline.spv.h` and `Shaders/Outline.layout.h`.
 6. In the same file, check the constants:
 
    ```cpp
-   static_assert(FShaderLayout::Matches<FFogConstants>(FogLayout, "FFogConstants"));
+   static_assert(FShaderLayout::Matches<FOutlineConstants>(OutlineLayout, "FOutlineConstants"));
    ```
 
-7. In `CreateAll`, add `FFogConstants` to the `FitPushConstants` check, and describe the pipeline:
+7. In `CreateAll`, add `FOutlineConstants` to the `FitPushConstants` check, and describe the pipeline:
 
    ```cpp
-   Set(EScenePipeline::Fog, {.Shader = "Fog", .Spirv = FogSpirv, .Vertex = "VertexMain",
-       .Fragment = "FragmentMain", .Color = Light, .Blend = EBlend::Over, .Label = "Fog"});
+   Set(EScenePipeline::Outline, {.Shader = "Outline", .Spirv = OutlineSpirv, .Vertex = "VertexMain",
+       .Fragment = "FragmentMain", .Color = Light, .Blend = EBlend::Over, .Label = "Outline"});
    ```
 
 8. Write a function that records the pass:
 
    ```cpp
-   void FVulkanFog::Record(FVulkanScenePass& Pass, const FFogConstants& Constants)
+   void FVulkanOutline::Record(FVulkanScenePass& Pass, const FOutlineConstants& Constants)
    {
        const VkCommandBuffer Commands = Pass.Commands;
        FVulkanImage& Light = *Pass.Images->Light;
-       Pass.Frames->BeginZone(Commands, "GPU.Fog");
+       Pass.Frames->BeginZone(Commands, "GPU.Outline");
        const FGpuAccess Used[] = {{.Image = Pass.Images->Depth.Get(), .Use = EGpuUse::ShaderRead},
            {.Image = &Light, .Use = EGpuUse::ColorTarget}};
        FVulkanBarriers::Use(Commands, Pass.Frame, Used);
        FVulkanPipelines::BeginRendering(
            Commands, {{0, 0}, Light.Extent}, Light.View, VK_NULL_HANDLE, VK_ATTACHMENT_LOAD_OP_LOAD);
        FVulkanSceneDraws::SetSceneViewport(Pass);
-       Pass.Pipelines->Bind(Commands, EScenePipeline::Fog);
+       Pass.Pipelines->Bind(Commands, EScenePipeline::Outline);
        Pass.Pipelines->PushConstants(Commands, &Constants, sizeof(Constants));
        vkCmdDraw(Commands, 3, 1, 0, 0);
        vkCmdEndRendering(Commands);
@@ -194,7 +195,7 @@ The mode then appears in the **Show** menu and in the `show` command. [View Mode
 | `MRenderer` | The public class for drawing |
 | `MVulkanFrames` | Records and sends the GPU commands |
 | `MVulkanScene` | Runs the 3D passes |
-| `FVulkanCulling`, `FVulkanShadows`, `FVulkanMeshPass`, `FVulkanSky`, `FVulkanPostProcess` | The passes |
+| `FVulkanCulling`, `FVulkanShadows`, `FVulkanMeshPass`, `FVulkanSky`, `FVulkanFog`, `FVulkanPostProcess` | The passes |
 | `MVulkanScenePipelines` | The shaders and pipelines of the 3D passes |
 | `MVulkanAssetStore` | Meshes, materials, and textures on the GPU |
 | `FVulkanBarriers` | The barriers |

@@ -16,29 +16,28 @@ static constexpr float SunRadius = 0.27f;
 void MAtmosphere::RegisterComponents(MComponentRegistry& Types)
 {
     Types.Register<FSkyComponent>();
+    Types.Register<FFogComponent>();
 }
 
 void MAtmosphere::RegisterSubsystem(MComponentRegistry& Types)
 {
     Types.RegisterSubsystem<MAtmosphere>({
         .Group = ETickGroup::Late,
-        .UsedWith = {&FReflection::GetStruct<FSkyComponent>()},
+        .UsedWith = {&FReflection::GetStruct<FSkyComponent>(), &FReflection::GetStruct<FFogComponent>()},
         .bInEditor = true,
     });
 }
 
 void MAtmosphere::AddToView(MWorld& World, FSceneView& View)
 {
+    AddSky(World, View);
+    AddFog(World, View);
+}
+
+void MAtmosphere::AddSky(MWorld& World, FSceneView& View)
+{
     const FFoundSky Found = FindSky(World);
-    const FStringView Now = GetProblem(World, Found);
-    if (Now != Problem)
-    {
-        Problem = Now;
-        if (!Problem.IsEmpty())
-        {
-            FLog::Warning(LogAtmosphere, "{}", Problem);
-        }
-    }
+    LogProblem(GetProblem(World, Found), SkyProblem);
     if (!Found.Sky.IsValid())
     {
         return;
@@ -50,7 +49,8 @@ void MAtmosphere::AddToView(MWorld& World, FSceneView& View)
         .AirDensity = Sky.AirDensity,
         .Haze = Sky.Haze,
         .GroundColor = FLinearColor::FromColor(Sky.GroundColor),
-        .bShowGround = Sky.bShowGround};
+        .bShowGround = Sky.bShowGround,
+        .bFadeDistance = Sky.bFadeDistance};
 
     // The sun shines through the sky, which gives the light from all around
     View.SkyLight = FLinearColor();
@@ -58,6 +58,43 @@ void MAtmosphere::AddToView(MWorld& World, FSceneView& View)
     View.SunLight = FLinearColor::FromColor(Sun.Color) * Sun.Illuminance;
     View.Shadows = Sun.Shadows;
     View.bSunShadows = Sun.bCastShadows && Sun.Illuminance > 0.0f && IsSunUp(View.SunDirection, View.Sky.GetValue());
+}
+
+void MAtmosphere::AddFog(MWorld& World, FSceneView& View)
+{
+    int32 Count = 0;
+    World.Each<FFogComponent, FTransformComponent>([&Count, &View](MEntity Entity, const FFogComponent& Fog, const FTransformComponent& Place)
+    {
+        if (!Entity.IsActive())
+        {
+            return;
+        }
+        ++Count;
+        if (View.Fog.IsSet() && View.Fog.GetValue().Visibility <= Fog.Visibility)
+        {
+            return;
+        }
+        View.Fog = FRenderFog{.Above = View.Eye.Z - Place.World.Location.Z,
+            .Visibility = Fog.Visibility,
+            .Height = Fog.Height,
+            .Color = FLinearColor::FromColor(Fog.Color),
+            .bLightShafts = Fog.bLightShafts};
+    });
+    LogProblem(Count > 1 ? "The scene has several fogs; only the thickest shows. Turn the others off or remove them." : FStringView(),
+        FogProblem);
+}
+
+void MAtmosphere::LogProblem(FStringView Now, FStringView& Last)
+{
+    if (Now == Last)
+    {
+        return;
+    }
+    Last = Now;
+    if (!Now.IsEmpty())
+    {
+        FLog::Warning(LogAtmosphere, "{}", Now);
+    }
 }
 
 MAtmosphere::FFoundSky MAtmosphere::FindSky(MWorld& World)

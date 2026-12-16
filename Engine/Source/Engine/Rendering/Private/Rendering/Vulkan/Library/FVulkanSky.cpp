@@ -22,7 +22,14 @@ bool FVulkanSky::IsLit(const FDrawScene& Scene)
 
 bool FVulkanSky::IsDrawn(const FDrawScene& Scene)
 {
-    return IsLit(Scene) && Scene.View.ViewMode != ESceneViewMode::Lighting && Scene.View.Projection == ECameraProjection::Perspective;
+    return Scene.View.Sky.IsSet() && ShowsAir(Scene);
+}
+
+bool FVulkanSky::ShowsAir(const FDrawScene& Scene)
+{
+    const FSceneView& View = Scene.View;
+    return FRenderViews::HasSceneLight(View.ViewMode) && View.ViewMode != ESceneViewMode::Lighting
+        && View.Projection == ECameraProjection::Perspective;
 }
 
 void FVulkanSky::RecordTables(FVulkanScenePass& Pass)

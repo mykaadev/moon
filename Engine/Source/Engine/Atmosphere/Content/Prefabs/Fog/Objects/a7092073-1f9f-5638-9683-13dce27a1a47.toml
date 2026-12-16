@@ -1,0 +1,8 @@
+[Object]
+Id = "a7092073-1f9f-5638-9683-13dce27a1a47"
+Name = "Fog"
+Format = 1
+
+[Components.Transform]
+
+[Components.Fog]

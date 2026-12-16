@@ -502,6 +502,51 @@ struct FSkyConstants final
     float SunLight[3];
 };
 
+// What the fog's shaders get
+struct FFogConstants final
+{
+    /** Where the scene's constants and the view's exposure are */
+    VkDeviceAddress Scene;
+    VkDeviceAddress Exposure;
+
+    /** Where the middle of the picture looks, and the scene's depth image */
+    float Forward[3];
+    uint32 Depth;
+
+    /** The way from the picture's middle to its right edge, a centimeter in front of the eye, and the image of the share
+     *  of the picture that is fog in shadow, 0 for none */
+    float Right[3];
+    uint32 Shafts;
+
+    /** The same to its top edge, and the view of the sky, 0 for no haze */
+    float Up[3];
+    uint32 SkyView;
+
+    /** The share of light the fog sends on, and how much it takes away per centimeter, 0 for no fog */
+    float FogColor[3];
+    float FogLoss;
+
+    /** How high the eye is above the thickest fog, and the height it thins over, in centimeters */
+    float FogAbove;
+    float FogHeight;
+
+    /** The nearest distance seen, in centimeters, and the sky's first table */
+    float NearClip;
+    uint32 Transmittance;
+
+    /** The sky's sun on the ground at noon, in lux, and how high the eye is above the ground, in kilometers */
+    float SunLight[3];
+    float Height;
+
+    /** The planet's radius in kilometers, 0 without a sky, and its air */
+    float PlanetRadius;
+    float AirDensity;
+    float Haze;
+
+    /** 1 when the fog glows around the sun everywhere, 0 for only over the sky and far surfaces */
+    uint32 Glow;
+};
+
 // What the bloom shaders get
 struct FBloomConstants final
 {

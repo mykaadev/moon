@@ -76,9 +76,9 @@ This list holds each mesh in the scene, in the form that the GPU uses. When one 
 
 ## The passes of a lit scene
 
-<!-- stop {"id": "record-lit", "file": "Engine/Source/Engine/Rendering/Private/Rendering/Vulkan/MVulkanScene.cpp", "from": "void MVulkanScene::RecordLit(", "to": null, "mark": ["FVulkanShadows::Plan", "FVulkanCulling::Record", "FVulkanShadows::Record", "FVulkanMeshPass::Record", "RecordExposure", "RecordBloom"], "checked": "abb8441528c2"} -->
+<!-- stop {"id": "record-lit", "file": "Engine/Source/Engine/Rendering/Private/Rendering/Vulkan/MVulkanScene.cpp", "from": "void MVulkanScene::RecordLit(", "to": null, "mark": ["FVulkanShadows::Plan", "FVulkanCulling::Record", "FVulkanShadows::Record", "FVulkanMeshPass::Record", "RecordExposure", "RecordBloom"], "checked": "8a81dc0521b4"} -->
 
-This is the order of a frame in 3D: the GPU finds what is visible, draws the shadows, and draws the meshes and the sky. Then it adds exposure and bloom.
+This is the order of a frame in 3D: the GPU finds what is visible, draws the shadows, and draws the meshes and the sky. Then it adds haze and fog, exposure, and bloom.
 
 [`Engine/Source/Engine/Rendering/Private/Rendering/Vulkan/MVulkanScene.cpp`](../../Source/Engine/Rendering/Private/Rendering/Vulkan/MVulkanScene.cpp)
 

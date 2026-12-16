@@ -14,6 +14,8 @@
 #include "Shaders/Cull.spv.h"
 #include "Shaders/Exposure.layout.h"
 #include "Shaders/Exposure.spv.h"
+#include "Shaders/Fog.layout.h"
+#include "Shaders/Fog.spv.h"
 #include "Shaders/Grid.layout.h"
 #include "Shaders/Grid.spv.h"
 #include "Shaders/Hzb.layout.h"
@@ -80,6 +82,8 @@ static_assert(FShaderLayout::Matches<FSkyTableConstants>(SkyTablesLayout, "FSkyT
 static_assert(FShaderLayout::Matches<FSkyLightConstants>(SkyLightLayout, "FSkyLightConstants"));
 static_assert(FShaderLayout::Matches<FSceneConstants>(SkyLightLayout, "FSceneConstants"));
 static_assert(FShaderLayout::Matches<FSkyConstants>(SkyLayout, "FSkyConstants"));
+static_assert(FShaderLayout::Matches<FFogConstants>(FogLayout, "FFogConstants"));
+static_assert(FShaderLayout::Matches<FSceneConstants>(FogLayout, "FSceneConstants"));
 
 TResult<TUniquePtr<MVulkanScenePipelines>> MVulkanScenePipelines::Create(MVulkanDevice& InDevice)
 {
@@ -178,7 +182,7 @@ TResult<void> MVulkanScenePipelines::CreateAll()
     }
     static_assert(FitPushConstants<FMeshConstants, FShadowConstants, FCullConstants, FHzbConstants, FTonemapConstants,
         FShapeConstants, FBloomConstants, FExposureConstants, FProbeConstants, FOutlineMaskConstants,
-        FOutlineConstants, FGridConstants, FSkyTableConstants, FSkyLightConstants, FSkyConstants>);
+        FOutlineConstants, FGridConstants, FSkyTableConstants, FSkyLightConstants, FSkyConstants, FFogConstants>);
 
     // clang-format off
     static constexpr VkFormat Light = LightFormat;
@@ -238,6 +242,12 @@ TResult<void> MVulkanScenePipelines::CreateAll()
         .Label = "Sky light"});
     Set(EScenePipeline::Sky, {.Shader = "Sky", .Spirv = SkySpirv, .Vertex = "VertexMain",
         .Fragment = "FragmentMain", .Color = Light, .Depth = Depth, .Label = "Sky"});
+    Set(EScenePipeline::FogMarch, {.Shader = "Fog", .Spirv = FogSpirv, .Vertex = "VertexMain",
+        .Fragment = "MarchMain", .Color = FogShaftsFormat, .Label = "Light shafts"});
+    Set(EScenePipeline::FogSmooth, {.Shader = "Fog", .Spirv = FogSpirv, .Vertex = "VertexMain",
+        .Fragment = "SmoothMain", .Color = FogShaftsFormat, .Label = "Light shafts smoothed"});
+    Set(EScenePipeline::Fog, {.Shader = "Fog", .Spirv = FogSpirv, .Vertex = "VertexMain",
+        .Fragment = "FogMain", .Color = Light, .Blend = EBlend::Through, .Label = "Fog"});
     Set(EScenePipeline::Sprites, {.Shader = "Sprite", .Spirv = SpriteSpirv, .Vertex = "VertexMain",
         .Fragment = "FragmentMain", .Input = EVertexInput::Sprite, .Color = Target, .Blend = EBlend::AlphaOver,
         .Label = "Sprites"});

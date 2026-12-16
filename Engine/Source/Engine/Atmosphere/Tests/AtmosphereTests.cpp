@@ -110,3 +110,40 @@ TEST_CASE("A sun below the planet's edge casts no shadows, and from high up the 
     CHECK(Casts(-5.0f, 3000000.0f));
     CHECK_FALSE(Casts(-7.0f, 3000000.0f));
 }
+
+TEST_CASE("A fog shows with and without a sky, counted from its entity's height, and not while it is switched off")
+{
+    MAtmosphereTest Test;
+    const MEntity Fog = Test.World->CreateEntity("Fog");
+    Fog.AddComponent<FTransformComponent>().Local.Location = {0.0f, 0.0f, 150.0f};
+    Fog.AddComponent<FFogComponent>().Visibility = 20000.0f;
+    const FSceneView View = Test.See(200.0f);
+    REQUIRE(View.Fog.IsSet());
+    CHECK(View.Fog.GetValue().Above == doctest::Approx(50.0f));
+    CHECK(View.Fog.GetValue().Visibility == doctest::Approx(20000.0f));
+    CHECK_FALSE(View.Sky.IsSet());
+    CHECK(View.Fog.GetValue().Height == doctest::Approx(1000.0f));
+    CHECK(View.Fog.GetValue().bLightShafts);
+    Fog.EditComponent<FFogComponent>().bLightShafts = false;
+    CHECK_FALSE(Test.See().Fog.GetValue().bLightShafts);
+    const MEntity Sky = Test.MakeSun(45.0f, 100000.0f, true);
+    CHECK(Test.See().Sky.GetValue().bFadeDistance);
+    Sky.EditComponent<FSkyComponent>().bFadeDistance = false;
+    CHECK_FALSE(Test.See().Sky.GetValue().bFadeDistance);
+    CHECK(Test.See().Sky.IsSet());
+    CHECK(Test.See().Fog.IsSet());
+    Fog.SetActive(false);
+    CHECK_FALSE(Test.See().Fog.IsSet());
+}
+
+TEST_CASE("The thickest of several fogs shows")
+{
+    MAtmosphereTest Test;
+    for (const float Visibility : {50000.0f, 10000.0f, 30000.0f})
+    {
+        const MEntity Fog = Test.World->CreateEntity("Fog");
+        Fog.AddComponent<FTransformComponent>();
+        Fog.AddComponent<FFogComponent>().Visibility = Visibility;
+    }
+    CHECK(Test.See().Fog.GetValue().Visibility == doctest::Approx(10000.0f));
+}

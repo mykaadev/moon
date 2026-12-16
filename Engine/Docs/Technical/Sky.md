@@ -59,9 +59,10 @@ The color behind the scene is then `Background` in the Scene Settings. A scene w
 | Property | Default | Effect |
 |---|---|---|
 | `AirDensity` | 1 | How much air there is, compared to the Earth. More air gives a redder sunset |
-| `Haze` | 1 | How much dust and water is in the air. 1 is very clean air. More makes the sky near the sun white, and the rest of the horizon gray |
+| `Haze` | 1 | How much dust and water is in the air. 1 is very clean air. More makes the sky near the sun white, the rest of the horizon gray, and distant meshes fade earlier |
 | `GroundColor` | `#6C6C6C` | The color of the light that the ground reflects up, and of the ground with `bShowGround` |
 | `bShowGround` | Off | Draws the ground of the planet below the horizon. Without it, the sky continues down behind your level |
+| `bFadeDistance` | On | Distant meshes fade into the color of the sky behind them. See [Fog and haze](Fog.md) |
 
 The `Illuminance` and the `Color` of the Directional Light are the light of the sun on the ground at noon, without clouds. The sky makes it weaker and redder when the sun is low.
 
@@ -87,7 +88,7 @@ These parts are simplified:
 - Light that scatters more than once is estimated, not followed. The estimate is worst in thick haze.
 - Light has three colors, not a full spectrum.
 - Air does not bend light. In reality this lifts a setting sun by about its own width.
-- All haze is of one type. Away from the sun, real haze is brighter.
+- All haze is of one type. It sends 70 % of its light mostly forward, and 30 % evenly to all sides.
 - The disk of the sun has the correct size, but its brightness has a limit, because a screen cannot show the real one.
 - A camera below 5 m sees the sky as from 5 m. This moves the horizon by about half a pixel in a 1080p picture.
 - Without `bShowGround`, the sky continues below the horizon, where a real planet has ground.
@@ -111,7 +112,6 @@ The cost is in the zones `GPU.SkyTables`, `GPU.SkyLight` and `GPU.Sky`. See [Pro
 ## Limits
 
 - A scene has one atmosphere, with the size and the air of the Earth. Scenes can each have their own.
-- The air does not hide distant meshes. They stay clear up to the horizon.
 - There are no clouds, stars or moon.
 - The sky does not appear in reflections, and meshes do not block its light.
 

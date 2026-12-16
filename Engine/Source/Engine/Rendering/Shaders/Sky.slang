@@ -39,9 +39,6 @@ ConstantBuffer<FSkyConstants> Constants;
 // would fill the picture with glow
 static const float BrightestDisk = 1000.0;
 
-// How far above the planet's edge the sky is taken that goes on below it, as a cosine, so no ground mixes in
-static const float HorizonStep = 1e-4;
-
 // One triangle that covers the picture, at the farthest depth
 [shader("vertex")]
 FScreenOutput VertexMain(uint Vertex : SV_VertexID)
@@ -60,14 +57,9 @@ float4 FragmentMain(FScreenOutput Input) : SV_Target
 
     // Without the ground, the sky just above the horizon goes on down
     const float Horizon = HorizonCosine(Constants.PlanetRadius, Constants.Height);
-    float3 Look = Ray;
-    const bool bBelow = Constants.ShowGround == 0 && Ray.z < Horizon + HorizonStep;
-    if (bBelow)
-    {
-        Look.z = Horizon + HorizonStep;
-        Look.xy *= sqrt((1.0 - Look.z * Look.z) / max(dot(Ray.xy, Ray.xy), 1e-12));
-    }
-    const float4 Seen = ReadSkyView(Constants.SkyView, Constants.PlanetRadius, Constants.Height, Look, Sun);
+    const bool bBelow = Constants.ShowGround == 0 && Ray.z < LowestSky(Constants.PlanetRadius, Constants.Height);
+    const float4 Seen = bBelow ? ReadSkyAbove(Constants.SkyView, Constants.PlanetRadius, Constants.Height, Ray, Sun)
+                               : ReadSkyView(Constants.SkyView, Constants.PlanetRadius, Constants.Height, Ray, Sun);
     float3 Color = Seen.rgb * (Above / TableSun) * Constants.Exposure.Exposure;
 
     // The sun's disk, its edge one pixel soft, above the planet's edge

@@ -145,6 +145,31 @@ struct FRenderSky final
 
     /** True to draw the planet's ground below the horizon, false to let the sky at the horizon go on down */
     bool bShowGround = false;
+
+    /** True to fade far surfaces into the sky behind them */
+    bool bFadeDistance = true;
+};
+
+// A fog that a view looks through, evenly thick below a height and thinner above it, lit by the view's sun and the light
+// from all around
+//
+//     View.Fog = FRenderFog{.Above = 200.0f, .Visibility = 50000.0f};
+struct FRenderFog final
+{
+    /** How high the eye is above the height where the fog starts to thin, in centimeters */
+    float Above = 0.0f;
+
+    /** How far one sees in the thickest fog, until a fiftieth of the contrast is left, in centimeters */
+    float Visibility = 100000.0f;
+
+    /** The height over which the fog thins to about a third, in centimeters */
+    float Height = 1000.0f;
+
+    /** The share of light that it sends on, per color */
+    FLinearColor Color;
+
+    /** True when the sun's shadows cut beams out of it ; without them its glow around the sun shows only over the sky and far surfaces */
+    bool bLightShafts = true;
 };
 
 // How a 3D scene is seen and lit: the eye, its lens and exposure, the sun and the sky
@@ -182,6 +207,9 @@ struct FSceneView final
 
     /** The sky around the scene, which then gives the light from all around in place of SkyLight and GroundAlbedo; unset for none */
     TOptional<FRenderSky> Sky;
+
+    /** The fog the scene lies in; unset for none */
+    TOptional<FRenderFog> Fog;
 
     /** How the eye exposes the scene's light and turns it into display colors */
     FExposureSettings Exposure{};

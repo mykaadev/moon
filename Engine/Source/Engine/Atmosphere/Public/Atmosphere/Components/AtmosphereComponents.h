@@ -20,7 +20,7 @@ struct MSTRUCT(DisplayName("Sky"), Tooltip("A sky with real colors. It needs a D
     /** How much dust and water the air carries; 1 for very clean air */
     MPROPERTY(EditAnywhere, ClampMin(0.0f), ClampMax(50.0f),
         Tooltip("How much dust and water the air carries, as times very clean air's. More makes the sky near the sun whiter "
-                "and the rest of the horizon grayer"))
+                "and the rest of the horizon grayer. You see about 200 km at 1, 65 km at 10 and 15 km at 50"))
     float Haze = 1.0f;
 
     /** The ground's color: how much of the sun's and the sky's light it sends back up */
@@ -31,4 +31,33 @@ struct MSTRUCT(DisplayName("Sky"), Tooltip("A sky with real colors. It needs a D
     MPROPERTY(EditAnywhere, Tooltip("Draws the planet's ground below the horizon, for views from high up and from space. Without it the sky goes on "
                 "down behind the level"))
     bool bShowGround = false;
+
+    /** True to fade far meshes into the sky */
+    MPROPERTY(EditAnywhere, Tooltip("Fades far meshes into the color of the sky behind them. Haze makes it stronger"))
+    bool bFadeDistance = true;
+};
+
+// Fog over a level, lit by its sun and its sky. It is evenly thick below the entity's height and thins out above it. A
+// scene has one
+//
+//     Fog.AddComponent<FFogComponent>({.Visibility = 20000.0f, .Height = 500.0f});
+struct MSTRUCT(DisplayName("Fog"), Tooltip("Fog over the whole level, lit by its sun and its sky. It is evenly thick below the entity's height and thins out above it")) FFogComponent final
+{
+    /** How far you can see in it, in centimeters */
+    MPROPERTY(EditAnywhere, ClampMin(100.0f), Units("cm"),
+        Tooltip("How far you can see where the fog is thickest: 1000000 is haze, 100000 is mist, 10000 is thick fog"))
+    float Visibility = 100000.0f;
+
+    /** How fast it thins out above the entity, in centimeters */
+    MPROPERTY(EditAnywhere, ClampMin(10.0f), Units("cm"),
+        Tooltip("How fast the fog thins out above the entity: at this height a third is left, at three times it almost nothing"))
+    float Height = 1000.0f;
+
+    /** The color of the light it sends on */
+    MPROPERTY(EditAnywhere, Tooltip("The color of the light that the fog sends on: white for water, gray for smoke, brown for dust. Alpha is ignored"))
+    FColor Color = FColor::White();
+
+    /** True to let the sun's shadows cut beams out of it */
+    MPROPERTY(EditAnywhere, Tooltip("Lets the shadows of the sun cut beams out of the fog, as far as the shadow Distance of the Directional Light. Without it the fog in front of near objects is lit evenly"))
+    bool bLightShafts = true;
 };

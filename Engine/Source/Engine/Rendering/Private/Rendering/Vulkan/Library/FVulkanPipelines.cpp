@@ -163,13 +163,17 @@ TResult<VkPipeline> FVulkanPipelines::CreateCompute(
 VkPipelineColorBlendAttachmentState FVulkanPipelines::GetBlend(EBlend Blend)
 {
     // The color is scaled by one, or by its alpha with straight alpha; what is there is kept by one minus alpha when
-    // drawn over, whole when added. Alpha itself always goes over
+    // drawn over, whole when added, and by the second color when seen through. Alpha itself goes over in every other case
     const bool bBlend = Blend != EBlend::None;
+    const bool bThrough = Blend == EBlend::Through;
     const bool bStraight = Blend == EBlend::AlphaOver || Blend == EBlend::AlphaAdd;
     const bool bAdd = Blend == EBlend::Add || Blend == EBlend::AlphaAdd;
     const VkBlendFactor Source = bStraight ? VK_BLEND_FACTOR_SRC_ALPHA : VK_BLEND_FACTOR_ONE;
-    const VkBlendFactor Kept = bAdd ? VK_BLEND_FACTOR_ONE : VK_BLEND_FACTOR_ONE_MINUS_SRC_ALPHA;
-    const VkBlendFactor KeptAlpha = Blend == EBlend::Add ? VK_BLEND_FACTOR_ONE : VK_BLEND_FACTOR_ONE_MINUS_SRC_ALPHA;
+    const VkBlendFactor KeptColor = bAdd ? VK_BLEND_FACTOR_ONE : VK_BLEND_FACTOR_ONE_MINUS_SRC_ALPHA;
+    const VkBlendFactor Kept = bThrough ? VK_BLEND_FACTOR_SRC1_COLOR : KeptColor;
+    const VkBlendFactor KeptAlpha = Blend == EBlend::Add ? VK_BLEND_FACTOR_ONE
+        : bThrough                                       ? VK_BLEND_FACTOR_SRC1_ALPHA
+                                                         : VK_BLEND_FACTOR_ONE_MINUS_SRC_ALPHA;
     return {
         .blendEnable = bBlend,
         .srcColorBlendFactor = bBlend ? Source : VK_BLEND_FACTOR_ZERO,

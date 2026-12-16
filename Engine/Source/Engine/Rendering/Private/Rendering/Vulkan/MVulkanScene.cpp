@@ -3,6 +3,7 @@
 #include "Rendering/Data/FDrawList.h"
 #include "Rendering/Vulkan/FVulkanBarriers.h"
 #include "Rendering/Vulkan/Library/FVulkanCulling.h"
+#include "Rendering/Vulkan/Library/FVulkanFog.h"
 #include "Rendering/Vulkan/Library/FVulkanGrid.h"
 #include "Rendering/Vulkan/Library/FVulkanMeshPass.h"
 #include "Rendering/Vulkan/Library/FVulkanOutline.h"
@@ -108,7 +109,8 @@ void MVulkanScene::DrawForeground(
 
 bool MVulkanScene::IsEmpty(const FDrawScene& Scene)
 {
-    return (Scene.Instances == nullptr || Scene.Instances->GetSectionCount() == 0) && !FVulkanSky::IsDrawn(Scene);
+    return (Scene.Instances == nullptr || Scene.Instances->GetSectionCount() == 0) && !FVulkanSky::IsDrawn(Scene)
+        && !FVulkanFog::IsDrawn(Scene);
 }
 
 void MVulkanScene::ReleaseUnused(uint64 Frame)
@@ -249,6 +251,7 @@ void MVulkanScene::RecordLit(FVulkanScenePass& Pass, MInstanceScene& Instances)
     }
     FVulkanMeshPass::Record(Pass, Shadows, Cull);
     FVulkanCulling::Finish(Pass, Instances, bDraws);
+    FVulkanFog::Record(Pass, Shadows);
     FVulkanPostProcess::RecordExposure(Pass);
     FVulkanPostProcess::RecordBloom(Pass);
     FVulkanOutline::RecordMask(Pass, Instances);

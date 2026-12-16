@@ -1,0 +1,13 @@
+[Object]
+Id = "0eb38686-05c4-5210-9044-17cee7589afb"
+Name = "Trunk 26"
+Format = 1
+
+[Components.Transform]
+Local.Location = [1188.7699451337237, 1019.3750148467013, 500.0]
+Local.Rotation = [-0.0, 0.000852, 0.0, 1.0]
+Local.Scale = [0.6486816186372912, 0.6486816186372912, 11.0]
+
+[Components.StaticMesh]
+Mesh = "fe87ef1c-56ed-4b78-8b46-81d14e8848a6"
+Material = "51724af6-748b-4efa-8403-921cc9a535c9"

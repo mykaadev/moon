@@ -1,0 +1,12 @@
+[Object]
+Id = "c6a3fc4b-5351-527b-914f-1cb63724bb19"
+Name = "Back Wall"
+Format = 1
+
+[Components.Transform]
+Local.Location = [2500.0, 0.0, 400.0]
+Local.Scale = [0.4, 20.0, 8.0]
+
+[Components.StaticMesh]
+Mesh = "4a40203b-7a97-4e2a-a2ef-15a40638ddd1"
+Material = "51724af6-748b-4efa-8403-921cc9a535c9"

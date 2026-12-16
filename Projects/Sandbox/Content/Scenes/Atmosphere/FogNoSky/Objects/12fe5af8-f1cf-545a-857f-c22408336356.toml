@@ -1,0 +1,10 @@
+[Object]
+Id = "12fe5af8-f1cf-545a-857f-c22408336356"
+Name = "Sky Light"
+Format = 1
+
+[Components.Transform]
+Local.Location = [0.0, 0.0, 0.0]
+
+[Components.SkyLight]
+Luminance = 3000.0

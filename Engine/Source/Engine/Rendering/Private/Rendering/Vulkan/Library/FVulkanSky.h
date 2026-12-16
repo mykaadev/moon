@@ -32,7 +32,13 @@ public: // Functions
     /** Draws the sky where the scene has no surface. Recorded inside the scene's rendering; nothing when it is not seen */
     static void Draw(FVulkanScenePass& Pass);
 
-private:
+    /** True when a view of Scene shows the air in front of its surfaces: the lit scene with perspective */
+    [[nodiscard]] static bool ShowsAir(const struct FDrawScene& Scene);
+
+    /** How high the eye is above the ground, in kilometers, at least the least height the shaders take */
+    [[nodiscard]] static float GetHeight(const FRenderSky& Sky);
+
+private: // Functions
     /** Makes the images of the tables */
     static void ReserveTables(class MVulkanDevice& Device, FVulkanViewState& State);
 
@@ -42,9 +48,6 @@ private:
 
     /** The direction of the sun, of length 1 */
     [[nodiscard]] static FVector GetSunDirection(const FSceneView& View);
-
-    /** How high the eye is above the ground, in kilometers, at least the least height the shaders take */
-    [[nodiscard]] static float GetHeight(const FRenderSky& Sky);
 
     /** True when Left and Right have the same air and ground, so the same tables, whatever their heights */
     [[nodiscard]] static bool HasSameAir(const FRenderSky& Left, const FRenderSky& Right);

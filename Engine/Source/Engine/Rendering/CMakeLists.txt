@@ -19,6 +19,7 @@ engine_shaders(Rendering
     "${CMAKE_CURRENT_SOURCE_DIR}/Shaders/SkyTables.slang"
     "${CMAKE_CURRENT_SOURCE_DIR}/Shaders/SkyLight.slang"
     "${CMAKE_CURRENT_SOURCE_DIR}/Shaders/Sky.slang"
+    "${CMAKE_CURRENT_SOURCE_DIR}/Shaders/Fog.slang"
 )
 
 # The tests also check the renderer's barrier planner and mesh pages, which are private and written in Vulkan's terms

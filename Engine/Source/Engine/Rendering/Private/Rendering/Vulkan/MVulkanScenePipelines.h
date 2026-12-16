@@ -51,6 +51,11 @@ enum class EScenePipeline : uint8
     SkyLight,
     Sky,
 
+    /** The fog in shadow, marched and then smoothed, and the haze and fog over the scene */
+    FogMarch,
+    FogSmooth,
+    Fog,
+
     /** 2D sprites drawn over what is there, and 2D layers added to it */
     Sprites,
     SpriteLayers,
@@ -96,6 +101,9 @@ public: // Functions
 
     /** The format of the outline's mask: each outline's cover and whether the scene shows it */
     static constexpr VkFormat OutlineMaskFormat = VK_FORMAT_R8G8B8A8_UNORM;
+
+    /** The format of the share of the picture that is fog in shadow, and how near the surface behind it is */
+    static constexpr VkFormat FogShaftsFormat = VK_FORMAT_R16G16_SFLOAT;
 
     /** The bytes of push constants the layout takes */
     static constexpr uint32 PushConstantBytes = 128;

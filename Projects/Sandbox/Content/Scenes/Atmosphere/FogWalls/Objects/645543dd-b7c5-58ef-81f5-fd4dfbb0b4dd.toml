@@ -1,0 +1,12 @@
+[Object]
+Id = "645543dd-b7c5-58ef-81f5-fd4dfbb0b4dd"
+Name = "Pillar 9"
+Format = 1
+
+[Components.Transform]
+Local.Location = [2900.0, 700.0, 400.0]
+Local.Scale = [2.6, 0.4, 8.0]
+
+[Components.StaticMesh]
+Mesh = "4a40203b-7a97-4e2a-a2ef-15a40638ddd1"
+Material = "51724af6-748b-4efa-8403-921cc9a535c9"

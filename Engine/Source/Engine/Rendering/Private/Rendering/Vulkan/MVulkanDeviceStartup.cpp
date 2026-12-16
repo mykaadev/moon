@@ -162,6 +162,7 @@ bool MVulkanDevice::HasFeatures(VkPhysicalDevice Candidate)
         Features12.bufferDeviceAddress,
         Features12.drawIndirectCount,
         Features.features.shaderInt64,
+        Features.features.dualSrcBlend,
         Features.features.multiDrawIndirect,
         Features.features.drawIndirectFirstInstance,
         Features.features.samplerAnisotropy,
@@ -238,6 +239,7 @@ TResult<void> MVulkanDevice::CreateDevice()
         .sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FEATURES_2,
         .pNext = &Features13,
         .features = {
+            .dualSrcBlend = VK_TRUE,
             .multiDrawIndirect = VK_TRUE,
             .drawIndirectFirstInstance = VK_TRUE,
             .fillModeNonSolid = VK_TRUE,

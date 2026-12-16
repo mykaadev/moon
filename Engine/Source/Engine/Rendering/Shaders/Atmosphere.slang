@@ -56,6 +56,9 @@ static const float3 OzoneLoss = float3(0.000650, 0.001881, 0.000085);
 static const float OzoneMiddle = 25.0;
 static const float OzoneHalfWidth = 15.0;
 
+// The share of the haze's light that goes evenly to all sides; the rest goes mostly on ahead
+static const float SidewaysShare = 0.3;
+
 // How bright a sun is above the Earth's air that gives Light on the ground on a clear day, straight overhead
 public float3 AboveAir(float3 Light)
 {
@@ -76,6 +79,54 @@ public FMedium SampleAir(FAir Air, float Height)
     return Medium;
 }
 
+// How much of a way of Length lies in a layer of air or fog, as the length of the same way through its thickest part. The
+// layer is evenly thick below its start and thins to about a third over each Fall above it. The way starts Above the
+// layer's start and rises by Rise per length
+public float CrossLayer(float Above, float Rise, float Length, float Fall)
+{
+    const float End = Above + Rise * Length;
+    if (abs(End - Above) < 1e-3 * Fall)
+    {
+        return Length * exp(-max(0.5 * (Above + End), 0.0) / Fall);
+    }
+    const float Below = min(End, 0.0) - min(Above, 0.0);
+    const float Thinning = Fall * (exp(-max(Above, 0.0) / Fall) - exp(-max(End, 0.0) / Fall));
+    return (Below + Thinning) / Rise;
+}
+
+// How long a way through such a layer is until Passed lies behind it, counted as CrossLayer does; the way must go that far
+public float ReachInLayer(float Above, float Rise, float Passed, float Fall)
+{
+    if (abs(Rise) < 1e-5)
+    {
+        return Passed * exp(max(Above, 0.0) / Fall);
+    }
+
+    // First the evenly thick part, for a way that starts in it
+    const float Even = max(-Above, 0.0) / max(Rise, 1e-5);
+    if (Above <= 0.0 && (Rise < 0.0 || Passed <= Even))
+    {
+        return Passed;
+    }
+    const float Start = Above <= 0.0 ? Even : 0.0;
+    const float From = max(Above, 0.0);
+    const float Thickness = exp(-From / Fall) - (Passed - Start) * Rise / Fall;
+    if (Thickness > 1.0)
+    {
+        // Down through the thinner part and into the thickest
+        return -From / Rise + Passed - Fall * (exp(-From / Fall) - 1.0) / Rise;
+    }
+    return Start + (-Fall * log(max(Thickness, 1e-20)) - From) / Rise;
+}
+
+// The share of light that gets through the air from Height along Cosine over Distance, over a flat ground
+public float3 ThroughAir(FAir Air, float Height, float Cosine, float Distance)
+{
+    const float Clean = Air.Density * CrossLayer(Height, Cosine, Distance, RayleighHeight);
+    const float Dusty = Air.Haze * CrossLayer(Height, Cosine, Distance, MieHeight);
+    return exp(-(RayleighAtGround * Clean + MieLossAtGround * Dusty));
+}
+
 // The share of scattered light that the air, then its haze, sends on at an angle of cosine Cosine from its way
 public float2 Phases(float Cosine)
 {
@@ -83,7 +134,7 @@ public float2 Phases(float Cosine)
     const float Rayleigh = 3.0 / (16.0 * Pi) * (1.0 + Cosine * Cosine);
     const float Mie = 3.0 / (8.0 * Pi) * (1.0 - G * G) * (1.0 + Cosine * Cosine)
                       / ((2.0 + G * G) * pow(1.0 + G * G - 2.0 * G * Cosine, 1.5));
-    return float2(Rayleigh, Mie);
+    return float2(Rayleigh, lerp(Mie, 1.0 / (4.0 * Pi), SidewaysShare));
 }
 
 // The squared distance from the planet's middle, less its radius squared: exact near the ground, where the
@@ -104,6 +155,12 @@ public float HeightAlong(float Radius, float Height, float Cosine, float Distanc
 public float HorizonCosine(float Radius, float Height)
 {
     return -sqrt(SquareAbove(Radius, Height)) / (Radius + Height);
+}
+
+// The cosine just above the planet's edge, seen from Height, where the sky has no ground mixed in
+public float LowestSky(float Radius, float Height)
+{
+    return HorizonCosine(Radius, Height) + 1e-4;
 }
 
 // How far it is from Height along Cosine, which points below the planet's edge, to the ground
@@ -239,22 +296,40 @@ public float3 FromSkyView(float Radius, float Height, float2 Pixel, out bool bGr
     return float3(sin(Angle) * cos(Turn), sin(Angle) * sin(Turn), cos(Angle));
 }
 
-// What the sky view keeps in Direction from Height, with the sun in the direction Sun: light of a sun of TableSun, and
-// how much it counts for the exposure
-public float4 ReadSkyView(uint Table, float Radius, float Height, float3 Direction, float3 Sun)
+// What the sky view keeps from Height at Cosine from straight up, where Turn is the cosine of how far around from the
+// sun: light of a sun of TableSun, and how much it counts for the exposure
+float4 ReadSkyAt(uint Table, float Radius, float Height, float Cosine, float Turn)
 {
     float Horizon;
     float Top;
     GetViewAngles(Radius, Height, Horizon, Top);
-    const float Angle = acos(clamp(Direction.z, -1.0, 1.0));
+    const float Angle = acos(clamp(Cosine, -1.0, 1.0));
     const bool bGround = Angle > Horizon;
     const float Away = sqrt(saturate((Angle - Horizon) / (bGround ? Pi - Horizon : Top - Horizon)));
     const float Half = ToTexels(Away, SkyViewSize.y * 0.5) * 0.5;
-
-    // How far around from the sun; straight up and down, and under a sun straight up, any way will do
-    const float Lengths = length(Direction.xy) * length(Sun.xy);
-    const float Turn = Lengths > 1e-6 ? clamp(dot(Direction.xy, Sun.xy) / Lengths, -1.0, 1.0) : 1.0;
-    const float Side = sqrt(0.5 - 0.5 * Turn);
+    const float Side = sqrt(0.5 - 0.5 * clamp(Turn, -1.0, 1.0));
     const float2 Place = float2(ToTexels(Side, SkyViewSize.x), bGround ? 0.5 - Half : 0.5 + Half);
     return Textures[NonUniformResourceIndex(Table)].SampleLevel(Place, 0.0);
+}
+
+// What the sky view keeps in Direction from Height, with the sun in the direction Sun
+public float4 ReadSkyView(uint Table, float Radius, float Height, float3 Direction, float3 Sun)
+{
+    // Straight up and down, and under a sun straight up, any way around will do
+    const float Lengths = length(Direction.xy) * length(Sun.xy);
+    const float Turn = Lengths > 1e-6 ? dot(Direction.xy, Sun.xy) / Lengths : 1.0;
+    return ReadSkyAt(Table, Radius, Height, Direction.z, Turn);
+}
+
+// The same for the sky alone: below the planet's edge, the sky just above it at the same angle from the sun
+public float4 ReadSkyAbove(uint Table, float Radius, float Height, float3 Direction, float3 Sun)
+{
+    const float Lowest = LowestSky(Radius, Height);
+    if (Direction.z >= Lowest)
+    {
+        return ReadSkyView(Table, Radius, Height, Direction, Sun);
+    }
+    const float Lengths = sqrt(1.0 - Lowest * Lowest) * length(Sun.xy);
+    const float Turn = Lengths > 1e-6 ? (dot(Direction, Sun) - Lowest * Sun.z) / Lengths : 1.0;
+    return ReadSkyAt(Table, Radius, Height, Lowest, Turn);
 }

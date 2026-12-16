@@ -134,6 +134,11 @@ struct FVulkanSceneImages final
     /** The outline's mask; made the first time a view outlines */
     TUniquePtr<struct FVulkanImage> OutlineMask;
 
+    /** The share of the picture that is fog in shadow, marched and then smoothed, half the size; made the first time a view has
+     *  light shafts */
+    TUniquePtr<struct FVulkanImage> MarchedShafts;
+    TUniquePtr<struct FVulkanImage> Shafts;
+
     /** The last frame a view used them */
     uint64 LastFrame = 0;
 };

@@ -1,0 +1,13 @@
+[Object]
+Id = "17b1947b-eb1d-5852-9342-aff05d709c91"
+Name = "Trunk 23"
+Format = 1
+
+[Components.Transform]
+Local.Location = [1317.4324074024414, -74.55672416984413, 500.0]
+Local.Rotation = [-0.0, 0.012656, 0.0, 0.99992]
+Local.Scale = [0.5401331008735532, 0.5401331008735532, 11.0]
+
+[Components.StaticMesh]
+Mesh = "fe87ef1c-56ed-4b78-8b46-81d14e8848a6"
+Material = "51724af6-748b-4efa-8403-921cc9a535c9"
