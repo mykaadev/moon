@@ -6,6 +6,7 @@ project(Engine VERSION 0.1.0 LANGUAGES C CXX)
 
 include(CMake/EngineSettings.cmake)
 include(CMake/EngineModule.cmake)
+include(CMake/EngineTemplates.cmake)
 
 option(ENGINE_BUILD_TESTS "Build the engine's own tests" ${PROJECT_IS_TOP_LEVEL})
 if(PROJECT_IS_TOP_LEVEL)
@@ -26,4 +27,5 @@ endforeach()
 if(ENGINE_BUILD_TESTS)
     _engine_add_test(Engine.BuildCheck COMMAND "${CMAKE_COMMAND}" "-DLibrary=$<TARGET_FILE:Core>" -P "${ENGINE_CMAKE_DIR}/CheckBuild.cmake")
     set_tests_properties(Engine.BuildCheck PROPERTIES SKIP_RETURN_CODE 77)
+    engine_compile_templates()
 endif()

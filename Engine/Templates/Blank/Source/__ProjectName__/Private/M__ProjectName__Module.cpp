@@ -8,7 +8,7 @@ class M{{ProjectName}}Module final : public MModule
 public: // Functions
     void Register(MRegistries& /*Registries*/) override
     {
-        // Registries.Get<MComponentRegistry>().Register<MDrift>();
+        // Registries.GetRegistry<MComponentRegistry>().Register<MDrift>();
     }
 };
 
