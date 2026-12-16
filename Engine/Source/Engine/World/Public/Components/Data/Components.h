@@ -37,8 +37,11 @@ struct FTransformComponent final
     /** Set after moving the entity a long way at once, such as through a portal: the next update does not blend from the old place */
     bool bTeleport = false;
 
-    /** True when World was last computed for a teleport, of the entity or of a parent computed with it: the move does not blend, and the physics sets a body there instead of sweeping it */
+    /** True when World was last computed for a teleport, of the entity or of a parent computed with it: the move does not blend */
     bool bLastMoveTeleported = false;
+
+    /** How many times a teleport moved World, so what reads it now and then misses none */
+    uint32 Teleports = 0;
 
     /** True while World moved and its blending has not restarted yet */
     bool bMoved = false;

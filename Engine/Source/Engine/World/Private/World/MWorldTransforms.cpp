@@ -157,6 +157,10 @@ void MWorld::ComputeSubtree(uint32 Handle)
 
     // A new entity does not blend in from the origin, nor a teleported one, or one whose parent teleported with it, from its old place
     Transform.bLastMoveTeleported = Transform.bTeleport || (ParentTransform != nullptr && ParentTransform->Pass == TransformPass && ParentTransform->bLastMoveTeleported);
+    if (Transform.bLastMoveTeleported && Transform.World != Old)
+    {
+        ++Transform.Teleports;
+    }
     if (!Transform.bHasWorld || Transform.bLastMoveTeleported)
     {
         Transform.PreviousWorld = Transform.World;

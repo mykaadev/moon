@@ -350,6 +350,29 @@ TEST_CASE("A kinematic body moved by its transform carries what rests on it; a t
     CHECK(MPhysics3DTest::GetLocation(Crate).Z < 0.0f);
 }
 
+TEST_CASE("A teleport that a small move follows before the next step drags nothing along")
+{
+    const MPhysics3DTest Test({0.0f, 0.0f, -980.0f});
+    const MEntity Platform = Test.Make("Platform", {0.0f, 0.0f, -50.0f});
+    Platform.AddComponent<FBody3DComponent>().Type = EBody3DType::Kinematic;
+    Platform.AddComponent<FCollider3DComponent>().Shape = ECollider3DShape::Box;
+    const MEntity Crate = Test.Make("Crate", {0.0f, 0.0f, 50.0f});
+    Crate.AddComponent<FBody3DComponent>();
+    Crate.AddComponent<FCollider3DComponent>().Shape = ECollider3DShape::Box;
+    Test.Step(30);
+
+    // The frame between the steps computes the teleport, then a move comes on top
+    Platform.EditComponent<FTransformComponent>().Local.Location.X = 1000.0f;
+    Platform.EditComponent<FTransformComponent>().bTeleport = true;
+    Test.World->Update(1.0f / 60.0f);
+    Platform.EditComponent<FTransformComponent>().Local.Location.X = 1001.0f;
+    Test.Step(5);
+
+    // Swept there, its friction would give the crate a speed
+    CHECK(FMath::Abs(Crate.GetComponent<FBody3DComponent>().Velocity.X) < 0.1f);
+    CHECK(MPhysics3DTest::GetLocation(Platform).X == doctest::Approx(1001.0f));
+}
+
 TEST_CASE("A sleeping kinematic body moved too slowly to wake still goes where it is sent")
 {
     const MPhysics3DTest Test;

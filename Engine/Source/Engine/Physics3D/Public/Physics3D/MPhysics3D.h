@@ -222,6 +222,9 @@ private: // Types
         /** The world transform that the physics last took or wrote; its scale is the one a mesh's collision follows */
         FTransform Transform;
 
+        /** How many teleports of the entity the physics has taken, so one that a small move follows still sets the body there */
+        uint32 Teleports = 0;
+
         /** A height field's heights, which its shape uses until the body is destroyed; owned */
         struct b3HeightFieldData* HeightField = nullptr;
 

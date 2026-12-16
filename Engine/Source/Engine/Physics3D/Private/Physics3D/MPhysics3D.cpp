@@ -254,6 +254,8 @@ void MPhysics3D::TakeEnabled(FBody& Body)
 void MPhysics3D::TakeTransform(FBody& Body, const FTransformComponent& Transform, float StepTime)
 {
     const FTransform& Placed = Transform.World;
+    const bool bTeleported = Transform.Teleports != Body.Teleports;
+    Body.Teleports = Transform.Teleports;
     if (Placed.Location == Body.Transform.Location && Placed.Rotation == Body.Transform.Rotation)
     {
         return;
@@ -263,7 +265,7 @@ void MPhysics3D::TakeTransform(FBody& Body, const FTransformComponent& Transform
     const b3BodyId Id = b3LoadBodyId(Body.BodyId);
     const b3WorldTransform Where = FBox3D::GetBodyPlacement(Origin, Placed, Body.Collider);
     const b3BodyType Type = b3Body_GetType(Id);
-    if (Type == b3_kinematicBody && StepTime > 0.0f && Body.bEnabled && !Transform.bLastMoveTeleported)
+    if (Type == b3_kinematicBody && StepTime > 0.0f && Body.bEnabled && !bTeleported)
     {
         // Box3D skips a move too slow to wake a sleeping body, so the body is woken first and no move is lost
         b3Body_SetAwake(Id, true);
