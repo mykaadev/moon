@@ -135,8 +135,11 @@ public: // Functions
     /** Takes one fixed step: starts what is new, runs each tick group (subsystems, then behaviors), then destroys what was queued */
     void FixedUpdate(float FixedDeltaTime);
 
-    /** Takes one frame of real time, in the same order, without moving the previous transforms. The application calls it */
-    void Update(float DeltaTime);
+    /**
+     * Takes one frame of real time, in the same order, without moving the previous transforms. Blend is how far the
+     * frame's picture is from the step before, 0, to the last step, 1. The application calls it
+     */
+    void Update(float DeltaTime, float Blend = 1.0f);
 
     /** Runs a frame of an Edit world between edits: starts new subsystems, runs their OnEditUpdate in group order and updates world transforms; behaviors do not run */
     void EditUpdate(float DeltaTime);
@@ -430,6 +433,9 @@ private: // Variables
 
     /** Where the world's (0, 0, 0) is, in the universe */
     FDoubleVector Origin;
+
+    /** How far this frame's picture is from the step before, 0, to the last step, 1 */
+    float DrawnBlend = 1.0f;
 
     /** True during FixedUpdate and Update, when destruction waits */
     bool bStepping = false;

@@ -420,3 +420,68 @@ TEST_CASE("An edit world counts as moved only what moved since its last update, 
     World->EditUpdate(1.0f / 60.0f);
     CHECK(!Mover.GetComponent<FTransformComponent>().bMoved);
 }
+
+// Moves its entity by Stride in each step, after everything else, as a camera does
+class MLateTestMover final : public MBehavior
+{
+public: // Functions
+    /** Constructor */
+    MLateTestMover() { SetTickGroup(ETickGroup::Late); }
+
+    void OnFixedUpdate(float) override { GetEntity().EditComponent<FTransformComponent>().Local.Location.X += Stride; }
+    void OnUpdate(float) override { GetEntity().EditComponent<FTransformComponent>().Local.Location.Y += FrameStride; }
+
+public: // Variables
+    /** How far it goes in a fixed step, in centimeters */
+    float Stride = 0.0f;
+
+    /** How far it goes in a frame, in centimeters */
+    float FrameStride = 0.0f;
+};
+
+TEST_CASE("What moves late in a step blends over that step, and shows in the frame it moved in")
+{
+    TUniquePtr<MWorld> World = MWorld::Create();
+    const MEntity Camera = World->CreateEntity("Camera");
+    Camera.AddComponent<FTransformComponent>();
+    MLateTestMover& Mover = Camera.AddBehavior<MLateTestMover>();
+    World->FixedUpdate(1.0f / 60.0f);
+
+    // Two steps in one frame: the picture is between the first and the second
+    Mover.Stride = 10.0f;
+    World->FixedUpdate(1.0f / 60.0f);
+    World->FixedUpdate(1.0f / 60.0f);
+    const FTransformComponent& Transform = Camera.GetComponent<FTransformComponent>();
+    CHECK(Transform.PreviousWorld.Location.X == doctest::Approx(10.0f));
+    CHECK(Transform.World.Location.X == doctest::Approx(20.0f));
+
+    Mover.FrameStride = 5.0f;
+    World->Update(1.0f / 60.0f, 0.5f);
+    CHECK(Camera.GetComponent<FTransformComponent>().World.Location.Y == doctest::Approx(5.0f));
+    CHECK(Camera.ComputeDrawnTransform().Location.X == doctest::Approx(15.0f));
+}
+
+TEST_CASE("A world place put under a turned and scaled parent comes back the same, and leaves the scale alone")
+{
+    TUniquePtr<MWorld> World = MWorld::Create();
+    const MEntity Parent = World->CreateEntity("Parent");
+    FTransform Turned;
+    Turned.Location = {100.0f, 20.0f, -5.0f};
+    Turned.Rotation = FRotator{10.0f, 70.0f, 0.0f}.ToQuat();
+    Turned.Scale = {1.1f, 1.1f, 1.1f};
+    Parent.AddComponent<FTransformComponent>().Local = Turned;
+    const MEntity Child = World->CreateEntity("Child");
+    const FVector Scale{0.7f, 1.3f, 2.1f};
+    Child.AddComponent<FTransformComponent>().Local.Scale = Scale;
+    REQUIRE(Child.SetParent(Parent));
+
+    const FQuat Rotation = FRotator{0.0f, -30.0f, 0.0f}.ToQuat();
+    for (int32 Step = 0; Step < 600; ++Step)
+    {
+        Child.SetWorldPlace({static_cast<float>(Step), 50.0f, 7.0f}, Rotation);
+        World->FixedUpdate(1.0f / 60.0f);
+    }
+    CHECK(Child.GetComponent<FTransformComponent>().World.Location.Equals({599.0f, 50.0f, 7.0f}, 0.01f));
+    CHECK(Child.GetComponent<FTransformComponent>().World.Rotation.Equals(Rotation, 0.001f));
+    CHECK(Child.GetComponent<FTransformComponent>().Local.Scale == Scale);
+}

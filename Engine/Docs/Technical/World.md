@@ -63,7 +63,7 @@ void MSpinner::OnFixedUpdate(float FixedDeltaTime)
 
 ### 2. Register the class
 
-Open the module file of your game, such as `Source/Outpost/Private/MOutpostModule.cpp`. Add one line for each component and behavior:
+Open the module file of your game, such as `Source/MyGame/Private/MMyGameModule.cpp`. Add one line for each component and behavior:
 
 ```cpp
 void Register(MRegistries& Registries) override
@@ -97,7 +97,7 @@ struct FHealthComponent final
 };
 ```
 
-Register it as you register a behavior. Keep data that only one behavior uses in that behavior.
+Register it as you register a behavior. Keep data that only one behavior uses in that behavior. [Modules](Modules.md#choose-what-to-write) tells you when to write a component, a behavior or a subsystem.
 
 ### Read and change components
 
@@ -173,6 +173,8 @@ Change `Local` in its `FTransformComponent`. Do this in `OnFixedUpdate`, and the
 | --- | --- |
 | Move or turn an entity | Change `Local.Location`, `Local.Rotation` or `Local.Scale` |
 | Read its place in the world | Read `World`, which is from the last update. Call `ComputeWorldTransform()` for its place at this moment |
+| Put it at a place in the world | Call `SetWorldPlace(Location, Rotation)`. The parent does not matter, and the scale stays |
+| Follow another entity in `OnUpdate` | Read `ComputeDrawnTransform()` of the other entity: the place that the picture shows, between two fixed steps |
 | Move it to a distant place at once | Change `Local`, and set `bTeleport = true`. Also do this when you move an entity in `OnUpdate` |
 
 If the entity has a body, let the physics move it. Refer to [2D Physics](Physics2D.md) and [3D Physics](Physics3D.md).
@@ -282,6 +284,7 @@ World step
 ├── PostPhysics
 ├── Calculate world transforms
 ├── Late
+├── Calculate world transforms
 └── Destroy the entities that your code destroyed
 ```
 

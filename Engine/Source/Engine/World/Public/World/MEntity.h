@@ -82,6 +82,12 @@ public: // Functions
     /** Its world transform now, from its own and its parents' local transforms, without waiting for the world's update; identity without a transform */
     [[nodiscard]] FTransform ComputeWorldTransform() const;
 
+    /** Its world transform as this frame's picture shows it, between the last two steps, for what follows it in OnUpdate, such as a camera; identity without a transform */
+    [[nodiscard]] FTransform ComputeDrawnTransform() const;
+
+    /** Puts an entity that has a transform at Location, in centimeters, with Rotation, both in the world, whatever its parents are; its scale stays as it is */
+    void SetWorldPlace(const FVector& Location, const FQuat& Rotation) const;
+
     /** The entities directly under this one, in the order they were put there */
     [[nodiscard]] TArray<MEntity> GetChildren() const;
 

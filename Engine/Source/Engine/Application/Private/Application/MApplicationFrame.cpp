@@ -162,7 +162,7 @@ void MApplication::UpdateFrame(MApplicationClient& Client, float DeltaTime, floa
     if (bWorldRunning)
     {
         ENGINE_TRACE_SCOPE("World.Update");
-        GameWorld->Update(GameDeltaTime);
+        GameWorld->Update(GameDeltaTime, GetFixedStepAlpha());
     }
     Session.RunPhase(EFramePhase::AfterWorld, DeltaTime);
 #if !ENGINE_BUILD_SHIPPING

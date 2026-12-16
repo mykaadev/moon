@@ -96,6 +96,27 @@ FTransform MEntity::ComputeWorldTransform() const
     return Parent.IsValid() && Parent.HasComponent<FTransformComponent>() ? Own->Local * Parent.ComputeWorldTransform() : Own->Local;
 }
 
+FTransform MEntity::ComputeDrawnTransform() const
+{
+    const FTransformComponent* const Own = FindComponent<FTransformComponent>();
+    return Own != nullptr && Own->bHasWorld ? FTransform::Blend(Own->PreviousWorld, Own->World, World->DrawnBlend)
+                                            : ComputeWorldTransform();
+}
+
+void MEntity::SetWorldPlace(const FVector& Location, const FQuat& Rotation) const
+{
+    FTransform Place;
+    Place.Location = Location;
+    Place.Rotation = Rotation;
+    if (const MEntity Parent = GetParent(); Parent.IsValid())
+    {
+        Place = Place.GetRelativeTo(Parent.ComputeWorldTransform());
+    }
+    FTransform& Local = EditComponent<FTransformComponent>().Local;
+    Local.Location = Place.Location;
+    Local.Rotation = Place.Rotation;
+}
+
 TArray<MEntity> MEntity::GetChildren() const
 {
     TArray<MEntity> Result;

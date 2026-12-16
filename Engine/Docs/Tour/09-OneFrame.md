@@ -48,9 +48,9 @@ Physics and game rules run in steps of the same length, at any frame rate. A slo
 
 ## MWorld::RunStep
 
-<!-- stop {"id": "run-step", "file": "Engine/Source/Engine/World/Private/World/MWorldSteps.cpp", "from": "void MWorld::RunStep(", "to": null, "mark": ["StartNew();", "PrePhysics", "ETickGroup::Physics", "PostPhysics", "ETickGroup::Late", "ApplyPendingDestroys"], "checked": "9859554f7063"} -->
+<!-- stop {"id": "run-step", "file": "Engine/Source/Engine/World/Private/World/MWorldSteps.cpp", "from": "void MWorld::RunStep(", "to": null, "mark": ["StartNew();", "PrePhysics", "ETickGroup::Physics", "PostPhysics", "ETickGroup::Late", "ApplyPendingDestroys"], "checked": "0c9fce1050dc"} -->
 
-One step of the world starts the new behaviors, and then runs four groups: before physics, physics, after physics, and late. Entities leave the world only at the end, so no code uses one that is gone.
+One step of the world starts the new behaviors, and then runs four groups: before physics, physics, after physics, and late. The world calculates the places of what moved between the groups, and once more at the end, so a camera that moves last shows at the correct place. Entities leave the world only at the end, so no code uses one that is gone.
 
 [`Engine/Source/Engine/World/Private/World/MWorldSteps.cpp`](../../Source/Engine/World/Private/World/MWorldSteps.cpp)
 

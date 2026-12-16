@@ -7,8 +7,9 @@ void MWorld::FixedUpdate(float FixedDeltaTime)
     RunStep(EStep::Fixed, FixedDeltaTime);
 }
 
-void MWorld::Update(float DeltaTime)
+void MWorld::Update(float DeltaTime, float Blend)
 {
+    DrawnBlend = Blend;
     KeepOriginNearCamera();
     RunStep(EStep::Frame, DeltaTime);
 }
@@ -25,6 +26,9 @@ void MWorld::RunStep(EStep Step, float DeltaTime)
     RunGroup(ETickGroup::PostPhysics, Step, DeltaTime);
     UpdateWorldTransforms();
     RunGroup(ETickGroup::Late, Step, DeltaTime);
+
+    // What moved last, such as a camera, belongs to this step's picture and not to the next one's
+    UpdateWorldTransforms();
     bStepping = false;
     ApplyPendingDestroys();
 }
