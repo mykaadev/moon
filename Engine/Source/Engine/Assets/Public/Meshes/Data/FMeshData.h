@@ -48,6 +48,10 @@ struct FMeshData final
     /** The highest corner of the box around the full mesh's body, its parts left out */
     FVector BoundsMax{};
 
+    /** How far from BoundsMin the grid of a material starts. Meshes that join, such as the chunks of a terrain, share one
+     *  grid this way */
+    FVector GridOffset{};
+
     /** The tree of boxes around the triangles of the full mesh's body, its root first */
     TArray<FMeshBvhNode> BvhNodes{};
 

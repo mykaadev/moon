@@ -50,7 +50,7 @@ MInstanceScene::FPrimitive MInstanceScene::MakePrimitive(const MStaticMesh& Mesh
     // A rotation never mirrors, so only an odd number of negative scales does
     const bool bMirrored = Transform.Scale.X * Transform.Scale.Y * Transform.Scale.Z < 0.0f;
     Primitive.Flags = (Instance.bCastShadows ? FlagCastsShadows : 0u) | (Instance.bMoved ? FlagMoved : 0u)
-        | (bMirrored ? FlagMirrored : 0u);
+        | (bMirrored ? FlagMirrored : 0u) | (Instance.bKeepRoundEdges ? FlagKeepsRoundEdges : 0u);
     return Primitive;
 }
 
@@ -71,7 +71,7 @@ bool MInstanceScene::HasSamePlace(const FPrimitive& A, const FPrimitive& B)
             return false;
         }
     }
-    return A.Cell == B.Cell;
+    return A.Cell == B.Cell && (A.Flags & FlagKeepsRoundEdges) == (B.Flags & FlagKeepsRoundEdges);
 }
 
 TArray<MInstanceScene::FMeshSection> MInstanceScene::MakeSections(
@@ -79,7 +79,7 @@ TArray<MInstanceScene::FMeshSection> MInstanceScene::MakeSections(
 {
     TArray<FMeshSection> Sections;
     Sections.Reserve(Mesh.Sections.Num());
-    const FVector Corner = Mesh.Parts.IsValidIndex(Part) ? Mesh.Parts[Part].BoundsMin : Mesh.BoundsMin;
+    const FVector Corner = Mesh.Parts.IsValidIndex(Part) ? Mesh.Parts[Part].BoundsMin : Mesh.GridStart;
     for (const MStaticMesh::FSection& Section : Mesh.Sections)
     {
         if (Section.Part != Part)

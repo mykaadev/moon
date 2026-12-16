@@ -248,6 +248,10 @@ struct FStaticMeshComponent final
     /** True to cast shadows from the sun */
     MPROPERTY(EditAnywhere)
     bool bCastShadows = true;
+
+    /** True to keep the round edges of a cube as wide as they are at a scale of 1, so a long wall is as round as a crate */
+    MPROPERTY(EditAnywhere, Tooltip("For a cube with round edges, such as RoundBox: scaling it keeps the width of its edges"))
+    bool bKeepRoundEdges = false;
 };
 
 // Light from far away that reaches everything from one direction, as sunlight does. It shines

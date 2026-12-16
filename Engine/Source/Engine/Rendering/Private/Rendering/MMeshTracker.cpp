@@ -157,6 +157,7 @@ void MMeshTracker::Consider(
             Transform->bMoved ? FTransform::Blend(Transform->PreviousWorld, Transform->World, Alpha) : Transform->World,
         .Tint = Tint,
         .bCastShadows = Mesh->bCastShadows,
+        .bKeepRoundEdges = Mesh->bKeepRoundEdges,
         .EmissiveScale = EmissiveScale,
         .Cell = Mesh->Cell,
         .bMoved = Transform->bMoved,

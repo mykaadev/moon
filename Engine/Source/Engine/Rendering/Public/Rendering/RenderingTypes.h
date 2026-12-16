@@ -319,6 +319,9 @@ struct FRenderMesh final
     /** True when it casts shadows from the sun */
     bool bCastShadows = true;
 
+    /** True for a cube whose round edges keep their width under any scale */
+    bool bKeepRoundEdges = false;
+
     /** Multiplies the light it gives off */
     float EmissiveScale = 1.0f;
 

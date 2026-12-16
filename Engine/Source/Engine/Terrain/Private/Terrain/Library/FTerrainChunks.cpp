@@ -69,6 +69,9 @@ FMeshData FTerrainChunks::Build(
     }
     Data.Materials.Add({});
     FMeshes::Finish(Data);
+
+    // One grid for the whole terrain, counted from its middle
+    Data.GridOffset = -GetChunkOrigin(Heights, Size, ChunkX, ChunkY, Quads) - Data.BoundsMin;
     return Data;
 }
 

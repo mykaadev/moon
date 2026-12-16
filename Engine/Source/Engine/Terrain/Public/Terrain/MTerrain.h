@@ -110,6 +110,12 @@ private: // Types
         FJobHandle Job{};
         TSharedPtr<FBuild> Build{};
 
+        /** The material its Surface was read from */
+        FAssetId Material{};
+
+        /** The terrain's material with its layers, which every chunk draws with */
+        FMeshMaterial Surface{};
+
         /** The last problem logged, so it is logged once */
         FString Problem{};
     };
@@ -120,6 +126,9 @@ private: // Functions
 
     /** Loads the heights of Made's terrain and hashes their pixels when they are new; false, and logged once, when they cannot load */
     [[nodiscard]] bool LoadHeights(FMade& Made);
+
+    /** Makes Made's Surface from its terrain's material and layers; it reads the material's file only when it is another one, or with bReload */
+    void UpdateSurface(FMade& Made, bool bReload) const;
 
     /** Makes Made's ground with the holes of HoleAreas, its collider at once and its chunks; Shape is the hash of its heights and settings */
     void Make(FMade& Made, uint64 Inputs, uint64 Shape, TArrayView<const struct FAreaCapsule> HoleAreas);
@@ -146,19 +155,16 @@ private: // Functions
     /** Lets go of every id Made holds in the loader */
     void ReleaseAll(FMade& Made);
 
-    /** Gives Material the layers, layer weights and color map of Terrain */
-    static void ApplyMaterial(struct FMeshMaterial& Material, const struct FTerrainComponent& Terrain);
-
     /** A hash of what gives Terrain's ground its shape: its size, heights and chunks, and its image of PixelHash */
     [[nodiscard]] static uint64 GetShapeHash(
         const struct FTerrainComponent& Terrain, const FGrayImage& Heights, uint64 PixelHash);
 
-    /** A hash of everything Terrain's ground is made from: its Shape, friction, material and HoleAreas; never 0 */
-    [[nodiscard]] static uint64 GetInputsHash(
-        const struct FTerrainComponent& Terrain, uint64 Shape, TArrayView<const struct FAreaCapsule> HoleAreas);
+    /** A hash of everything Terrain's ground is made from: its Shape, friction, Surface and HoleAreas; never 0 */
+    [[nodiscard]] static uint64 GetInputsHash(const struct FTerrainComponent& Terrain, uint64 Shape,
+        const FMeshMaterial& Surface, TArrayView<const struct FAreaCapsule> HoleAreas);
 
-    /** A hash of what Terrain's material is made from */
-    [[nodiscard]] static uint64 GetMaterialHash(const struct FTerrainComponent& Terrain);
+    /** A hash of what sets Surface apart from the surfaces of other terrains */
+    [[nodiscard]] static uint64 GetSurfaceHash(const FMeshMaterial& Surface);
 
 private: // Variables
     /** The change list of terrains and areas, so a game makes the ground of ones added or changed after it starts */
@@ -166,6 +172,9 @@ private: // Variables
 
     /** Runs the builds, or null to build at once; the application owns it */
     class MJobSystem* Jobs = nullptr;
+
+    /** Finds the files of the materials; the application owns it */
+    class MAssetRegistry* Registry = nullptr;
 
     /** Keeps what is made; the application owns it */
     class MAssetLoader* Loader = nullptr;

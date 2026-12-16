@@ -51,6 +51,11 @@ struct MSTRUCT(DisplayName("Terrain")) FTerrainComponent final
                 "choice of detail"))
     int32 ChunkQuads = 64;
 
+    /** The material under the layers, whose colors multiply its own, such as one with a grid; empty for plain white */
+    MPROPERTY(EditAnywhere, Category("Material"), AssetType(FAssetsAssetTypes::Material),
+        Tooltip("The material under the layers, such as Blockout for a grid on the ground. The layers multiply its color"))
+    FAssetId Material{};
+
     /** Up to four surfaces, such as sand and rock, blended by LayerWeights; none draws plain white */
     MPROPERTY(EditAnywhere, Category("Material"),
         Tooltip("Up to four surfaces blended by Layer Weights. Tiling counts repeats across the whole terrain"))

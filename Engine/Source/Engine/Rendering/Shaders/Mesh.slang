@@ -56,10 +56,8 @@ FVertexOutput VertexMain(FVertexInput Input, uint Slot : SV_VulkanInstanceID)
     Output.Position = Transform(Draw.Scene.ViewProjection, float4(World, 1.0));
     Output.WorldPosition = World;
 
-    // Under an uneven scale a normal must shrink along the axes the mesh grows along: dividing it by
-    // each axis's squared length before the transform does that, guarded for a flattened axis.
     // Tangents lie along the surface and follow the transform as they are
-    Output.Normal = PlaceVector(Primitive, Input.Normal / max(AxisLengths(Primitive), 1e-8));
+    Output.Normal = PlaceNormal(Primitive, Input.Normal);
     Output.Tangent = float4(PlaceVector(Primitive, Input.Tangent.xyz), Input.Tangent.w);
     Output.TextureCoordinate = Input.TextureCoordinate;
     Output.Instance = Index;

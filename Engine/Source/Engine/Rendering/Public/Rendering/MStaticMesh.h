@@ -118,6 +118,9 @@ private: // Variables
     FVector BoundsMin;
     FVector BoundsMax;
 
+    /** Where the grid of a material starts on its body, in its own space */
+    FVector GridStart;
+
     /** How many triangles its full detail has */
     int32 TriangleCount = 0;
 

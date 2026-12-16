@@ -37,7 +37,7 @@ public: // Types
         /** The number its caller gave it, which lasts from frame to frame */
         uint32 Id = 0;
 
-        /** FlagCastsShadows, FlagMoved, FlagMirrored and FlagMovingLately */
+        /** FlagCastsShadows, FlagMoved, FlagMirrored, FlagMovingLately and FlagKeepsRoundEdges */
         uint32 Flags = 0;
 
         /** Which cell of its materials' numbered images it shows */
@@ -219,6 +219,9 @@ public: // Variables
      * A primitive flag: it moved lately, so the kept shadow map leaves it out and it is drawn over that map each frame
      */
     static constexpr uint32 FlagMovingLately = 8;
+
+    /** A primitive flag: it is a cube whose round edges keep their width under any scale */
+    static constexpr uint32 FlagKeepsRoundEdges = 16;
 
     /**
      * A mesh placed somewhere else within this many FinishChanges of its last move is moving lately, and stops after

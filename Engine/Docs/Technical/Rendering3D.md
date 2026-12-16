@@ -175,6 +175,7 @@ For ground that covers kilometers, see [Terrain](Terrain.md).
 | `Cell` | 0 | The image to show from a grid |
 | `bVisible` | true | Shows or hides the mesh |
 | `bCastShadows` | true | Casts a shadow from the sun |
+| `bKeepRoundEdges` | false | For a cube with round edges: its scale stretches the middle, and the edges keep their width |
 
 ### Material file
 

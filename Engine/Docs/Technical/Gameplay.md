@@ -27,12 +27,14 @@ A new project uses the module `Blockout`, which has simple parts to build a leve
 | Folder | What it has |
 | --- | --- |
 | `Blockout/Prefabs` | **Block**, **Ball**, **Pillar**, **Spike** and **Pill**. Each one is a shape that things can stand on and hit. Start with these. |
-| `Blockout/Shapes` | The models alone: **Box**, **Sphere**, **Cylinder**, **Cone**, **Capsule** and **Plane** |
+| `Blockout/Shapes` | The models alone: **Box**, **Sphere**, **Cylinder**, **Cone**, **Capsule** and **Plane**, and **RoundBox**, **RoundCylinder** and **RoundCone** with soft edges |
 | `Blockout/Materials` | The gray **Blockout** with its grid, and nine colors based on it |
 
 Drag one into the Viewport and set its size with **Scale**. To change the part itself, select it and click **Duplicate**: the copy is in your project.
 
 Every part has a grid with squares of 1 m. You can read sizes from it: a wall that is 3 m high has three squares. A larger part gets more squares, not larger ones.
+
+A **Block** has round edges. They stay as wide when you scale it, so a long wall looks as soft as a crate. For a round box that you add yourself, turn on **Keep Round Edges** in its **Static Mesh**.
 
 ### Give a part a color
 
@@ -51,6 +53,8 @@ Select the part and choose a color in **Material** of its **Static Mesh**. Each 
 | `Moving` | Doors, lifts and platforms |
 | `Pickup` | What you can take |
 | `Trigger` | A place where something happens |
+
+For the ground, set the **Material** of a [Terrain](Terrain.md) to `Blockout`. For one part in a color of its own, use `Blockout` and change the **Tint** of its **Static Mesh**.
 
 For a color of your own, duplicate one into your project and change it. All colors follow the `Blockout` material in everything but their color. See [material files](Rendering3D.md#give-a-mesh-another-material).
 

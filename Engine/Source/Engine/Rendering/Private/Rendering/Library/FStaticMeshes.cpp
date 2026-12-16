@@ -30,6 +30,7 @@ TResult<void> FStaticMeshes::Fill(MStaticMesh& Mesh, const FMeshData& Data, TArr
     }
     Mesh.Lights = Data.Lights;
     Mesh.BoundsMin = Data.BoundsMin;
+    Mesh.GridStart = Data.BoundsMin + Data.GridOffset;
     Mesh.BoundsMax = Data.BoundsMax;
     for (const FMeshPart& Part : Data.Parts)
     {

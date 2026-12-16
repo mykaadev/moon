@@ -4,11 +4,13 @@
 module Instance;
 
 // The bits of a primitive's flags: it casts the sun's shadows, it moved this step, its transform
-// mirrors it, it moved lately and is kept out of the kept shadow map
+// mirrors it, it moved lately and is kept out of the kept shadow map, it is a cube whose round edges
+// keep their width under any scale
 public static const uint InstanceCastsShadows = 1;
 public static const uint InstanceMoved = 2;
 public static const uint InstanceMirrored = 4;
 public static const uint InstanceMovingLately = 8;
+public static const uint InstanceKeepsRoundEdges = 16;
 
 // One placed mesh
 public struct FPrimitive
@@ -28,7 +30,7 @@ public struct FPrimitive
     // The number its caller gave it, which lasts from frame to frame
     public uint Id;
 
-    // InstanceCastsShadows, InstanceMoved, InstanceMirrored and InstanceMovingLately
+    // InstanceCastsShadows, InstanceMoved, InstanceMirrored, InstanceMovingLately and InstanceKeepsRoundEdges
     public uint Flags;
 
     // Which cell of its materials' numbered images it shows
@@ -79,7 +81,32 @@ public static const uint FreeSection = 0xFFFFFFFFu;
 public float3 PlacePoint(FPrimitive Primitive, float3 Eye, float3 Point)
 {
     const float3 Place = float3(Primitive.Rows[0].w, Primitive.Rows[1].w, Primitive.Rows[2].w) - Eye;
+    if ((Primitive.Flags & InstanceKeepsRoundEdges) != 0)
+    {
+        Point = KeepRoundEdges(Primitive, Point);
+    }
     return Place + PlaceVector(Primitive, Point);
+}
+
+// Point of a cube with round edges, moved so that the scale of Primitive stretches the middle of the
+// cube and not its edges. A cube thinner than a quarter gets narrower edges, so both sides stay apart
+float3 KeepRoundEdges(FPrimitive Primitive, float3 Point)
+{
+    // The sphere goes through the corners of the cube, at the largest scale
+    const float3 Scale = sqrt(max(AxisLengths(Primitive), 1e-8));
+    const float Half = Primitive.Sphere.w / (sqrt(3.0) * max(Scale.x, max(Scale.y, Scale.z)));
+    const float Width = min(1.0, 4.0 * min(Scale.x, min(Scale.y, Scale.z)));
+    return sign(Point) * (Half - (Half - abs(Point)) * Width / Scale);
+}
+
+// Normal of the mesh turned into the world, of any length. Under an uneven scale a normal shrinks along the
+// axes the mesh grows along: dividing it by each axis's squared length before the transform does that,
+// guarded for a flattened axis. Round edges that keep their width are only turned
+public float3 PlaceNormal(FPrimitive Primitive, float3 Normal)
+{
+    const float3 Squared = max(AxisLengths(Primitive), 1e-8);
+    const bool bKeeps = (Primitive.Flags & InstanceKeepsRoundEdges) != 0;
+    return PlaceVector(Primitive, Normal / (bKeeps ? sqrt(Squared) : Squared));
 }
 
 // Vector of the mesh turned and scaled into the world

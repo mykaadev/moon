@@ -14,6 +14,10 @@ OUTPUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "Content", "Sh
 # How many sides a round shape has
 SIDES = 32
 
+# How far a round edge reaches into its shape, in meters, and how many strips it has
+EDGE = 0.08
+STRIPS = 4
+
 
 class Shape:
     def __init__(self):
@@ -58,7 +62,7 @@ class Shape:
             other = (side + 1) % SIDES
             self.triangles.append((middle, rim[other], rim[side]) if up > 0.0 else (middle, rim[side], rim[other]))
 
-    def write(self, name):
+    def write(self, name, folder=OUTPUT):
         positions = b"".join(struct.pack("<3f", *position) for position, _, _ in self.vertices)
         normals = b"".join(struct.pack("<3f", *normal) for _, normal, _ in self.vertices)
         coordinates = b"".join(struct.pack("<2f", *coordinate) for _, _, coordinate in self.vertices)
@@ -91,7 +95,7 @@ class Shape:
         text = json.dumps(document, separators=(",", ":")).encode()
         text += b" " * (-len(text) % 4)
         binary = positions + normals + coordinates + indices
-        with open(os.path.join(OUTPUT, name + ".glb"), "wb") as file:
+        with open(os.path.join(folder, name + ".glb"), "wb") as file:
             file.write(struct.pack("<4sII", b"glTF", 2, 12 + 8 + len(text) + 8 + len(binary)))
             file.write(struct.pack("<I4s", len(text), b"JSON") + text)
             file.write(struct.pack("<I4s", len(binary), b"BIN\0") + binary)
@@ -117,6 +121,53 @@ def make_box():
     shape.quad([(-h, h, h), (h, h, h), (h, h, -h), (-h, h, -h)], (0.0, 1.0, 0.0))
     shape.quad([(-h, -h, -h), (h, -h, -h), (h, -h, h), (-h, -h, h)], (0.0, -1.0, 0.0))
     shape.write("Box")
+
+
+# A box whose edges and corners are round: each face is a grid, dense near its sides, pressed onto the round edge. With no
+# points in the middle, a Static Mesh can keep the width of its edges under any scale
+def make_round_box():
+    shape, h, inner = Shape(), 0.5, 0.5 - EDGE
+    bend = [EDGE * math.tan(math.pi / 4.0 * step / (STRIPS // 2)) for step in range(STRIPS // 2 + 1)]
+    lines = [-inner - at for at in reversed(bend)] + [inner + at for at in bend]
+    last = len(lines) - 1
+
+    # Each face by the ways it looks, grows along U and grows up; the first is the second cross the third
+    for out, along, up in (((0, 0, 1), (1, 0, 0), (0, 1, 0)), ((0, 0, -1), (-1, 0, 0), (0, 1, 0)), ((1, 0, 0), (0, 0, -1), (0, 1, 0)),
+                           ((-1, 0, 0), (0, 0, 1), (0, 1, 0)), ((0, 1, 0), (1, 0, 0), (0, 0, -1)), ((0, -1, 0), (1, 0, 0), (0, 0, 1))):
+        grid = []
+        for v in lines:
+            row = []
+            for u in lines:
+                point = [h * out[axis] + u * along[axis] + v * up[axis] for axis in range(3)]
+                middle = [min(max(value, -inner), inner) for value in point]
+                away = [value - center for value, center in zip(point, middle)]
+                length = math.sqrt(sum(value * value for value in away))
+                normal = tuple(value / length for value in away)
+                position = tuple(center + value * EDGE for center, value in zip(middle, normal))
+                row.append(shape.vertex(position, normal, (u + h, h - v)))
+            grid.append(row)
+        for y in range(last):
+            for x in range(last):
+                low, high = grid[y], grid[y + 1]
+                shape.triangles += [(low[x], low[x + 1], high[x + 1]), (low[x], high[x + 1], high[x])]
+    shape.write("RoundBox")
+
+
+# The outline of a round edge: a quarter circle of radius EDGE around (radius, height), from one angle to another in degrees
+def bend(radius, height, start, end, v):
+    points = []
+    for step in range(STRIPS + 1):
+        angle = math.radians(start + (end - start) * step / STRIPS)
+        points.append((radius + EDGE * math.cos(angle), height + EDGE * math.sin(angle), math.cos(angle), math.sin(angle), v))
+    return points
+
+
+def make_round_cylinder():
+    shape, inner = Shape(), 0.5 - EDGE
+    shape.turn(bend(inner, inner, 90.0, 0.0, 0.0) + bend(inner, -inner, 0.0, -90.0, 1.0))
+    shape.cap(inner, 0.5, 1.0)
+    shape.cap(inner, -0.5, -1.0)
+    shape.write("RoundCylinder")
 
 
 def make_sphere():
@@ -147,6 +198,16 @@ def make_cone():
     shape.write("Cone")
 
 
+def make_round_cone():
+    # The side touches the ball of the tip and the round edge at the foot, so it leans by the angle that does both
+    shape, tip, foot = Shape(), 0.5 - EDGE, (0.5 - EDGE, EDGE - 0.5)
+    lean = math.degrees(math.atan2(foot[0], tip - foot[1]))
+    top = [(0.0 if abs(radius) < 1e-9 else radius, *rest) for radius, *rest in bend(0.0, tip, 90.0, lean, 0.0)]
+    shape.turn(top + bend(foot[0], foot[1], lean, 0.0, 1.0) + bend(foot[0], foot[1], 0.0, -90.0, 1.0)[1:])
+    shape.cap(foot[0], -0.5, -1.0)
+    shape.write("RoundCone")
+
+
 def make_plane():
     shape, h = Shape(), 0.5
     shape.quad([(-h, 0.0, h), (h, 0.0, h), (h, 0.0, -h), (-h, 0.0, -h)], (0.0, 1.0, 0.0))
@@ -155,5 +216,5 @@ def make_plane():
 
 if __name__ == "__main__":
     os.makedirs(OUTPUT, exist_ok=True)
-    for make in (make_box, make_sphere, make_capsule, make_cylinder, make_cone, make_plane):
+    for make in (make_box, make_round_box, make_sphere, make_capsule, make_cylinder, make_round_cylinder, make_cone, make_round_cone, make_plane):
         make()
