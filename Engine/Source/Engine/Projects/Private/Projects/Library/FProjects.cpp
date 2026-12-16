@@ -179,6 +179,8 @@ TResult<TArray<FProjectTemplate>> FProjects::FindTemplates(FStringView Templates
         Template.Directory = Directory;
         Template.Name = Section["Name"].GetString().Get(FPath::GetFileName(Directory));
         Template.Description = Section["Description"].GetString().Get(FString());
+        const FString PictureFile = FPath::Combine(Directory, PictureFileName);
+        Template.PictureFile = FFileSystem::IsFile(PictureFile) ? PictureFile : FString();
         Template.SharedDirectory = FPath::Combine(TemplatesDirectory, SharedFolderName);
         ENGINE_RETURN_IF_ERROR(AddTemplateFiles(Template.Files, Directory));
         if (FFileSystem::IsDirectory(Template.SharedDirectory))
@@ -204,7 +206,7 @@ TResult<void> FProjects::AddTemplateFiles(TArray<FString>& Files, FStringView Di
     for (const FString& File : Found.GetValue())
     {
         const FString RelativePath = FPath::Normalize(File).RightChop(RootLength);
-        if (RelativePath != TemplateFileName)
+        if (RelativePath != TemplateFileName && RelativePath != PictureFileName)
         {
             Files.AddUnique(RelativePath);
         }

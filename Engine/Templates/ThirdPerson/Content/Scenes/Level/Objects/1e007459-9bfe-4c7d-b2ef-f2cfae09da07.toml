@@ -1,0 +1,12 @@
+[Object]
+Id = "1e007459-9bfe-4c7d-b2ef-f2cfae09da07"
+Name = "Ground"
+Format = 1
+Prefab = "6bc6cb14-32b7-4b6b-8db6-8f07768645cf"
+
+[Components.Transform]
+Local.Location = [0.0, 0.0, -50.0]
+Local.Scale = [40.0, 40.0, 1.0]
+
+[Components.StaticMesh]
+Tint = "#8FA882FF"

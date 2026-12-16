@@ -6,6 +6,7 @@
 #include "ProjectBrowser/ProjectBrowserTypes.h"
 #include "ProjectBuild/MProjectBuildTask.h"
 #include "Projects/Data/FProjectTemplate.h"
+#include "Rendering/MTexture.h"
 #include "UI/Data/FUIStyle.h"
 #include "UI/UITypes.h"
 
@@ -36,6 +37,9 @@ struct FProjectBrowserData final
 
     /** The templates a new project can start from */
     TArray<FProjectTemplate> Templates;
+
+    /** The picture of each template that has one, by its file; null when the file cannot be read */
+    TMap<FString, TUniquePtr<MTexture>> TemplatePictures;
 
     /** The chosen template's index in Templates */
     int32 SelectedTemplate = 0;

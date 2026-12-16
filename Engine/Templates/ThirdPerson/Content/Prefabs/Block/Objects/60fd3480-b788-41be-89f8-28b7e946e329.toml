@@ -1,0 +1,12 @@
+[Object]
+Id = "60fd3480-b788-41be-89f8-28b7e946e329"
+Name = "Block"
+Format = 1
+
+[Components.Transform]
+
+[Components.StaticMesh]
+Mesh = "4357dcf9-6b00-41d6-b23e-3f32bd11aa1f"
+
+[Components.Collider3D]
+Shape = "Box"

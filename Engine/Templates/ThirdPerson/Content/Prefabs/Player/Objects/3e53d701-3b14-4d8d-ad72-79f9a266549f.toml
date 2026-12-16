@@ -1,0 +1,13 @@
+[Object]
+Id = "3e53d701-3b14-4d8d-ad72-79f9a266549f"
+Name = "Picture"
+Format = 1
+Parent = "f1e22161-79d3-4d24-91bc-d0c6367b8a01"
+
+[Components.Transform]
+Local.Location = [0.0, 0.0, 90.0]
+Local.Scale = [0.7, 0.7, 0.9]
+
+[Components.StaticMesh]
+Mesh = "6eda0edc-889f-4cc6-8383-a1314b5ac846"
+Tint = "#5B93FFFF"

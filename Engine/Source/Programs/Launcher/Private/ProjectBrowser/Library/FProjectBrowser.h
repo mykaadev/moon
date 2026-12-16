@@ -24,6 +24,9 @@ public: // Functions
     /** Selects the project at Index */
     static void SelectProject(FProjectBrowserData& Data, int32 Index);
 
+    /** Loads the picture of each template that has one, once for each file */
+    static void LoadTemplatePictures(FProjectBrowserData& Data, class MRenderer& Renderer);
+
     /** Selects the template at Index */
     static void SelectTemplate(FProjectBrowserData& Data, int32 Index);
 

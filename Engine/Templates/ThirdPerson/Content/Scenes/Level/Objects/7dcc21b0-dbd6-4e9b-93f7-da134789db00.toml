@@ -1,0 +1,11 @@
+[Object]
+Id = "7dcc21b0-dbd6-4e9b-93f7-da134789db00"
+Name = "Moving Platform"
+Format = 1
+Prefab = "d9596e2a-50d7-4e09-b21b-cdada13cfc73"
+
+[Components.Transform]
+Local.Location = [510.0, -600.0, 170.0]
+
+[Components.Mover]
+EndOffset = [440.0, 0.0, 0.0]

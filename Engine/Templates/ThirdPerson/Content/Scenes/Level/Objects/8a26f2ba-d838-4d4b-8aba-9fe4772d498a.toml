@@ -1,0 +1,9 @@
+[Object]
+Id = "8a26f2ba-d838-4d4b-8aba-9fe4772d498a"
+Name = "Sky"
+Format = 1
+
+[Components.Transform]
+Local.Location = [0.0, 0.0, 1600.0]
+
+[Components.SkyLight]

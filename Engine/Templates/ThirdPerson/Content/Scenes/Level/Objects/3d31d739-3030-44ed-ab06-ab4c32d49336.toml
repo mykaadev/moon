@@ -1,0 +1,9 @@
+[Object]
+Id = "3d31d739-3030-44ed-ab06-ab4c32d49336"
+Name = "Terrace"
+Format = 1
+Prefab = "6bc6cb14-32b7-4b6b-8db6-8f07768645cf"
+
+[Components.Transform]
+Local.Location = [60.0, -600.0, 90.0]
+Local.Scale = [6.0, 3.0, 1.8]

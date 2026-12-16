@@ -3,6 +3,7 @@
 #include "Application/MApplication.h"
 #include "FileSystem/Library/FFileSystem.h"
 #include "FileSystem/Library/FPath.h"
+#include "Images/Library/FImageFile.h"
 #include "Misc/Library/FSystem.h"
 #include "Platform/Library/FPlatformPaths.h"
 #include "Platform/Library/FPlatformShell.h"
@@ -10,6 +11,7 @@
 #include "ProjectBrowser/Library/FLauncherSettingsFile.h"
 #include "ProjectBrowser/Library/FProjectBrowserText.h"
 #include "Projects/Library/FProjects.h"
+#include "Rendering/MRenderer.h"
 
 static constexpr FLogCategory LogLauncher{"Launcher"};
 
@@ -84,6 +86,33 @@ void FProjectBrowser::SetView(FProjectBrowserData& Data, EBrowserView NewView)
 void FProjectBrowser::SelectProject(FProjectBrowserData& Data, int32 Index)
 {
     Data.SelectedProject = Data.Projects.IsValidIndex(Index) ? Index : IndexNone;
+}
+
+void FProjectBrowser::LoadTemplatePictures(FProjectBrowserData& Data, MRenderer& Renderer)
+{
+    for (const FProjectTemplate& Template : Data.Templates)
+    {
+        if (Template.PictureFile.IsEmpty() || Data.TemplatePictures.Contains(Template.PictureFile))
+        {
+            continue;
+        }
+
+        // A picture that cannot be read is not tried again; its card keeps the drawn one
+        TUniquePtr<MTexture>& Picture = Data.TemplatePictures.FindOrAdd(Template.PictureFile);
+        const TResult<FImage> Image = FImageFile::Load(Template.PictureFile);
+        if (Image.IsError())
+        {
+            FLog::Warning(LogLauncher, "{}", Image.GetError().Message);
+            continue;
+        }
+        TResult<TUniquePtr<MTexture>> Texture = Renderer.CreateTexture(Image.GetValue(), Template.Name);
+        if (Texture.IsError())
+        {
+            FLog::Warning(LogLauncher, "{}", Texture.GetError().Message);
+            continue;
+        }
+        Picture = Texture.StealValue();
+    }
 }
 
 void FProjectBrowser::SelectTemplate(FProjectBrowserData& Data, int32 Index)

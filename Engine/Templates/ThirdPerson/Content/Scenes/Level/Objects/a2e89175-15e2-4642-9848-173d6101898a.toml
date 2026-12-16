@@ -1,0 +1,9 @@
+[Object]
+Id = "a2e89175-15e2-4642-9848-173d6101898a"
+Name = "Stair"
+Format = 1
+Prefab = "6bc6cb14-32b7-4b6b-8db6-8f07768645cf"
+
+[Components.Transform]
+Local.Location = [-510.0, -600.0, 30.0]
+Local.Scale = [0.6, 3.0, 0.6]

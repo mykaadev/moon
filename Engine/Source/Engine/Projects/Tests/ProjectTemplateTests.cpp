@@ -17,11 +17,14 @@ TEST_CASE("Projects - a new project gets the shared files and those of its templ
     REQUIRE(FFileSystem::CreateDirectories(FPath::Combine(Templates, "Shared/Content/Shapes")).IsOk());
     REQUIRE(FFileSystem::WriteBinaryFile(FPath::Combine(Templates, "Shared/Content/Shapes/Box.glb"), Mesh).IsOk());
 
-    // The folder of the shared files is no template
+    REQUIRE(FFileSystem::WriteBinaryFile(FPath::Combine(Templates, "Walk/Picture.png"), Mesh).IsOk());
+
+    // The folder of the shared files is no template, and the picture is for the Launcher only
     const TResult<TArray<FProjectTemplate>> Found = FProjects::FindTemplates(Templates);
     REQUIRE(Found.IsOk());
     REQUIRE(Found->Num() == 1);
     CHECK((*Found)[0].Files.Num() == 4);
+    CHECK(FPath::GetFileName((*Found)[0].PictureFile) == "Picture.png");
 
     const TResult<FString> Project = FProjects::CreateFromTemplate((*Found)[0], "Hills", Root, "Engine");
     REQUIRE(Project.IsOk());
@@ -30,5 +33,6 @@ TEST_CASE("Projects - a new project gets the shared files and those of its templ
     CHECK(FFileSystem::ReadTextFile(FPath::Combine(Directory, "Source/Hills/Game.cpp")).GetValue() == "class MHills;");
     CHECK(FFileSystem::ReadBinaryFile(FPath::Combine(Directory, "Content/Shapes/Box.glb")).GetValue() == Mesh);
     CHECK_FALSE(FFileSystem::Exists(FPath::Combine(Directory, "Template.toml")));
+    CHECK_FALSE(FFileSystem::Exists(FPath::Combine(Directory, "Picture.png")));
     CHECK(FFileSystem::DeleteDirectoryRecursively(Root).IsOk());
 }

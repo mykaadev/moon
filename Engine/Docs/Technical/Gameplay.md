@@ -2,6 +2,12 @@
 
 The engine has ready-made parts for 3D games. Each part is a behavior: you add it to an entity, change its values in **Details**, and select **Play**. You do not write code. When you want more, your code calls the functions of the part.
 
+## Start from a game that works
+
+In the Launcher, select **New Project** and the **3D Third Person** template. You get a character that walks, runs and jumps, a camera that follows it, and a small level with stairs, a ramp, crates and a moving platform. Select **Play**: move with `W` `A` `S` `D`, look with the mouse, run with `Left Shift` and jump with `Space`.
+
+Change it from there. The parts of the level are the prefabs in `Content/Prefabs`.
+
 ## Use the parts in your game
 
 A new project has the module already. In an older project, add it to the `CMakeLists.txt` of your game module:

@@ -1,0 +1,11 @@
+[Object]
+Id = "357da6ab-d58c-47dd-987e-a13715a21422"
+Name = "World Settings"
+Format = 1
+
+[Components.SceneSettings]
+Background = "#8DB9E8FF"
+
+[Components.Physics2DSettings]
+
+[Components.Physics3DSettings]

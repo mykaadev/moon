@@ -177,7 +177,10 @@ bool SProjectBrowser::DrawTemplateDetails(const FProjectBrowserData& Data, const
         + SUI::MeasureTextHeight(Template.Description, TextWidth) + SUI::GetLineHeight(EUIFont::MonoSmall) + SUI::GetFieldHeight();
 
     SUI::BeginPanel(FString::Format("Template.{}", Template.Name), {Width, Height}, EUISurface::Panel);
-    DrawTemplatePicture(84.0f);
+    {
+        const SUICanvas Canvas("Picture", {SUI::GetAvailableSize().X, SUI::Scaled(84.0f)});
+        DrawTemplatePicture(Canvas, Data, Template, FVector2::Zero(), Canvas.GetSize());
+    }
     SUI::Heading(Template.Name);
     SUI::TextWrapped(Template.Description, EUITone::Muted);
     SUI::TextInFont(Folder, EUIFont::MonoSmall, EUITone::Faint);
@@ -187,14 +190,20 @@ bool SProjectBrowser::DrawTemplateDetails(const FProjectBrowserData& Data, const
     return bUse;
 }
 
-void SProjectBrowser::DrawTemplatePicture(float Height)
+void SProjectBrowser::DrawTemplatePicture(const SUICanvas& Canvas, const FProjectBrowserData& Data, const FProjectTemplate& Template,
+    FVector2 Min, FVector2 Max)
 {
-    const SUICanvas Canvas("Picture", {SUI::GetAvailableSize().X, SUI::Scaled(Height)});
-    DrawTemplateScene(Canvas, FVector2::Zero(), Canvas.GetSize());
-}
+    const TUniquePtr<MTexture>* const Picture = Data.TemplatePictures.Find(Template.PictureFile);
+    if (Picture != nullptr && Picture->IsValid())
+    {
+        // It fills the card: what is too high or too wide is cut evenly from both sides
+        const FVector2 Size = (*Picture)->GetSize();
+        const FVector2 Share{(Max.X - Min.X) / Size.X, (Max.Y - Min.Y) / Size.Y};
+        const FVector2 Cut = (FVector2{1.0f, 1.0f} - Share / FMath::Max(Share.X, Share.Y)) * 0.5f;
+        Canvas.ImagePart((*Picture)->GetUITextureId(), Min, Max, Cut, FVector2{1.0f, 1.0f} - Cut);
+        return;
+    }
 
-void SProjectBrowser::DrawTemplateScene(const SUICanvas& Canvas, FVector2 Min, FVector2 Max)
-{
     // A little ground and a hero on it, on the picture background
     Canvas.FillRect(Min, Max, SUI::GetStyle().Colors.Picture, SUI::Scaled(3.0f));
     const float Ground = SUI::Scaled(14.0f);
@@ -227,7 +236,7 @@ void SProjectBrowser::DrawTemplateGrid(FProjectBrowserData& Data)
         {
             SUI::SameLine(CardGap);
         }
-        if (DrawTemplateCard(Data.Templates[Index], Index == Data.SelectedTemplate, CardWidth))
+        if (DrawTemplateCard(Data, Data.Templates[Index], Index == Data.SelectedTemplate, CardWidth))
         {
             FProjectBrowser::SelectTemplate(Data, Index);
         }
@@ -235,7 +244,7 @@ void SProjectBrowser::DrawTemplateGrid(FProjectBrowserData& Data)
     }
 }
 
-bool SProjectBrowser::DrawTemplateCard(const FProjectTemplate& Template, bool bSelected, float Width)
+bool SProjectBrowser::DrawTemplateCard(const FProjectBrowserData& Data, const FProjectTemplate& Template, bool bSelected, float Width)
 {
     const FUIColors& Colors = SUI::GetStyle().Colors;
     const float Padding = SUI::Scaled(8.0f);
@@ -251,7 +260,7 @@ bool SProjectBrowser::DrawTemplateCard(const FProjectTemplate& Template, bool bS
     Canvas.StrokeRect(FVector2::Zero(), Size, bSelected ? Colors.Accent : Colors.LineSoft, bSelected ? SUI::Scaled(1.5f) : 1.0f, Rounding);
 
     const FVector2 PictureMax{Size.X - Padding, Padding + PictureHeight};
-    DrawTemplateScene(Canvas, {Padding, Padding}, PictureMax);
+    DrawTemplatePicture(Canvas, Data, Template, {Padding, Padding}, PictureMax);
 
     const float NameTop = PictureMax.Y + SUI::Scaled(6.0f);
     {

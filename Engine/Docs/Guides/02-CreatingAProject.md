@@ -12,9 +12,10 @@ In this guide, you make a new project called *CoinPilot* and run it. It is an em
 ## 1. Make the project
 
 1. Click **New Project** in the Launcher.
-2. Type `CoinPilot` in **Name**.
-3. Keep the **Folder** that the Launcher gives. It is the `Projects` folder of moon.
-4. Click **Create Project**.
+2. Click the **Blank** template. The other one starts with a 3D level, and this game is in 2D.
+3. Type `CoinPilot` in **Name**.
+4. Keep the **Folder** that the Launcher gives. It is the `Projects` folder of moon.
+5. Click **Create Project**.
 
 ![The New Project page, with the name, the folder and the files that it will create](Images/Guide-NewProject.png)
 

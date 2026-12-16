@@ -70,16 +70,15 @@ private: // Functions
     static void DrawTemplateGrid(FProjectBrowserData& Data);
 
     /** A small template card; true when clicked */
-    [[nodiscard]] static bool DrawTemplateCard(const FProjectTemplate& Template, bool bSelected, float Width);
+    [[nodiscard]] static bool DrawTemplateCard(
+        const FProjectBrowserData& Data, const FProjectTemplate& Template, bool bSelected, float Width);
 
     /** A large template card of the Templates page; true when its button is pressed */
     [[nodiscard]] static bool DrawTemplateDetails(const FProjectBrowserData& Data, const FProjectTemplate& Template, float Width);
 
-    /** A template's picture: a little ground and a hero on it */
-    static void DrawTemplatePicture(float Height);
-
-    /** The little ground and hero of a template's picture, between Min and Max of Canvas */
-    static void DrawTemplateScene(const class SUICanvas& Canvas, FVector2 Min, FVector2 Max);
+    /** The picture of Template between Min and Max of Canvas, cut to fit; without one, a little ground and a hero on it */
+    static void DrawTemplatePicture(const class SUICanvas& Canvas, const FProjectBrowserData& Data, const FProjectTemplate& Template,
+        FVector2 Min, FVector2 Max);
 
     /** How many cards at least MinWidth wide fit side by side in Available */
     [[nodiscard]] static int32 GetCardColumns(float Available, float MinWidth);

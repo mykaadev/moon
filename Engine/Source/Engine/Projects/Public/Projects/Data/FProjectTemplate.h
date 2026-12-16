@@ -9,6 +9,7 @@
 //     Name = "Blank"
 //     Description = "An empty game with one gameplay module."
 //
+// It can also hold Picture.png, which the Launcher shows on the card of the template.
 // Every other file is copied into the new project, after the files of the folder Shared beside the
 // template, which every project gets. A template replaces a shared file with one at the same place.
 // While copying:
@@ -25,6 +26,9 @@ public: // Variables
 
     /** What a project made from this template contains */
     FString Description;
+
+    /** The picture of a game made from this template, or empty */
+    FString PictureFile;
 
     /** The template folder */
     FString Directory;
