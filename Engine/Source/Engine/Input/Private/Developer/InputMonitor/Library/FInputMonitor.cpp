@@ -37,6 +37,23 @@ FInputMonitorActions FInputMonitor::GetActions(const MInput& Input)
     return Sorted;
 }
 
+FString FInputMonitor::FormatValue(const FInputActionInfo& Action)
+{
+    switch (Action.Type)
+    {
+    case EInputValueType::Axis1D:
+    case EInputValueType::Delta1D:
+        return FString::Format("{:+.2f}", Action.Value.X);
+    case EInputValueType::Axis2D:
+    case EInputValueType::Delta2D:
+        return FString::Format("{:+.2f}, {:+.2f}", Action.Value.X, Action.Value.Y);
+    case EInputValueType::Bool:
+    case EInputValueType::Count:
+        break;
+    }
+    return "triggered";
+}
+
 FString FInputMonitor::FormatEvent(const FInputActionEvent& Event)
 {
     switch (Event.Change)

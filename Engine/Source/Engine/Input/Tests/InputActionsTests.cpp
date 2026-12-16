@@ -1,0 +1,286 @@
+#include "Input/Data/FInputDeviceState.h"
+#include "Input/Library/FInputActionFile.h"
+#include "Input/MInput.h"
+#include "Input/MInputActions.h"
+
+#include <doctest/doctest.h>
+
+// Actions read from text, fed with device states made by hand
+class MInputActionsTest final
+{
+public: // Functions
+    /** Constructor */
+    explicit MInputActionsTest(FStringView Lines)
+    {
+        const TResult<FInputActionSet> Set =
+            FInputActionFile::Parse(FString::Format("[Contexts.Play]\n{}", Lines), "Test.input");
+        REQUIRE(GetLoadError(Lines).IsEmpty());
+        REQUIRE(Actions.AddSet(Set.GetValue()).IsOk());
+        REQUIRE(Actions.ActivateContext("Play"));
+    }
+
+    /** Reads the actions from Devices for a frame of Seconds */
+    void Read(const FInputDeviceState& Devices, float Seconds = 0.1f)
+    {
+        Actions.Update(Devices, Last, Seconds);
+        Last = Devices;
+    }
+
+    /** The devices with the left stick at Stick */
+    [[nodiscard]] static FInputDeviceState MakeStick(FVector2 Stick)
+    {
+        FInputDeviceState Devices;
+        Devices.GamepadAxes[0] = Stick.X;
+        Devices.GamepadAxes[1] = Stick.Y;
+        return Devices;
+    }
+
+    /** The message Lines fail to load with, or empty when they load */
+    [[nodiscard]] static FString GetLoadError(FStringView Lines)
+    {
+        const TResult<FInputActionSet> Set =
+            FInputActionFile::Parse(FString::Format("[Contexts.Play]\n{}", Lines), "Test.input");
+        return Set.IsOk() ? FString() : Set.GetError().Message;
+    }
+
+public: // Variables
+    /** The actions */
+    MInputActions Actions;
+
+    /** The devices of the last frame */
+    FInputDeviceState Last;
+};
+
+TEST_CASE("Input - a stick moves from the end of its dead zone, not from half of its range")
+{
+    MInputActionsTest Test(R"(
+[Contexts.Play.Actions.Move]
+Type = "Axis2D"
+Bindings = [{ Input = "Gamepad.LeftStick", DeadZone = 0.2 }]
+[Contexts.Play.Actions.Turn]
+Type = "Axis1D"
+Bindings = [{ Input = "Gamepad.LeftStickX", DeadZone = 0.2, bNegate = true }]
+)");
+    const FInputActionId Move = Test.Actions.FindAction("Move");
+    const FInputActionId Turn = Test.Actions.FindAction("Turn");
+
+    Test.Read(MInputActionsTest::MakeStick({0.15f, 0.0f}));
+    CHECK_FALSE(Test.Actions.IsActive(Move));
+    CHECK(Test.Actions.GetAxis(Turn) == 0.0f);
+
+    // 0.4 is a quarter of the way from the dead zone to the end
+    Test.Read(MInputActionsTest::MakeStick({0.4f, 0.0f}));
+    CHECK(Test.Actions.WasPressed(Move));
+    CHECK(Test.Actions.GetAxis2D(Move).X == doctest::Approx(0.25f));
+    CHECK(Test.Actions.GetAxis(Turn) == doctest::Approx(-0.25f));
+
+    Test.Read(MInputActionsTest::MakeStick({1.0f, 0.0f}));
+    CHECK(Test.Actions.GetAxis2D(Move).X == doctest::Approx(1.0f));
+
+    Test.Read(MInputActionsTest::MakeStick({}));
+    CHECK(Test.Actions.WasReleased(Move));
+}
+
+TEST_CASE("Input - an on or off action fires when a trigger is half pressed")
+{
+    MInputActionsTest Test(R"(
+[Contexts.Play.Actions.Fire]
+Bindings = [{ Input = "Gamepad.RightTrigger" }]
+)");
+    const FInputActionId Fire = Test.Actions.FindAction("Fire");
+    FInputDeviceState Devices;
+    Devices.GamepadAxes[5] = 0.4f;
+    Test.Read(Devices);
+    CHECK_FALSE(Test.Actions.IsActive(Fire));
+    Devices.GamepadAxes[5] = 0.6f;
+    Test.Read(Devices);
+    CHECK(Test.Actions.WasPressed(Fire));
+}
+
+TEST_CASE("Input - one look action takes the mouse as it moved and a stick by the time it is held")
+{
+    MInputActionsTest Test(R"(
+[Contexts.Play.Actions.Look]
+Type = "Delta2D"
+Bindings = [
+    { Input = "Mouse.Motion", Scale = 0.5 },
+    { Input = "Gamepad.LeftStick", Scale = 100.0 },
+    { Input = "Keyboard.E", Scale = 60.0 },
+]
+)");
+    const FInputActionId Look = Test.Actions.FindAction("Look");
+
+    // Forty pixels are twenty degrees however long the frame took
+    FInputDeviceState Mouse;
+    Mouse.MouseMotion = {40.0f, -10.0f};
+    Test.Read(Mouse, 0.1f);
+    CHECK(Test.Actions.GetAxis2D(Look).Equals({20.0f, -5.0f}));
+    Test.Read(Mouse, 0.01f);
+    CHECK(Test.Actions.GetAxis2D(Look).Equals({20.0f, -5.0f}));
+
+    // Half a stick at 100 degrees a second turns five degrees in a tenth of a second
+    Test.Read(MInputActionsTest::MakeStick({0.5f, 0.0f}), 0.1f);
+    CHECK(Test.Actions.GetAxis2D(Look).Equals({5.0f, 0.0f}));
+
+    FInputDeviceState Key;
+    Key.Keys[static_cast<int32>(EKey::E)] = true;
+    Test.Read(Key, 0.1f);
+    CHECK(Test.Actions.GetAxis2D(Look).Equals({6.0f, 0.0f}));
+
+    Test.Read({});
+    CHECK(Test.Actions.WasReleased(Look));
+}
+
+TEST_CASE("Input - a key that steps a value counts its whole scale once")
+{
+    MInputActionsTest Test(R"(
+[Contexts.Play.Actions.Zoom]
+Type = "Delta1D"
+Bindings = [
+    { Input = "Mouse.Wheel", Scale = 50.0 },
+    { Input = "Keyboard.R", Trigger = "Pressed", Scale = 50.0 },
+]
+)");
+    const FInputActionId Zoom = Test.Actions.FindAction("Zoom");
+    FInputDeviceState Devices;
+    Devices.MouseWheel = -2.0f;
+    Test.Read(Devices);
+    CHECK(Test.Actions.GetAxis(Zoom) == doctest::Approx(-100.0f));
+
+    FInputDeviceState Key;
+    Key.Keys[static_cast<int32>(EKey::R)] = true;
+    Test.Read(Key);
+    CHECK(Test.Actions.GetAxis(Zoom) == doctest::Approx(50.0f));
+    Test.Read(Key);
+    CHECK(Test.Actions.GetAxis(Zoom) == 0.0f);
+}
+
+TEST_CASE("Input - the mouse's axes drive one-axis actions, right and up positive")
+{
+    MInputActionsTest Test(R"(
+[Contexts.Play.Actions.Turn]
+Type = "Delta1D"
+Bindings = [{ Input = "Mouse.MotionX" }]
+[Contexts.Play.Actions.Tilt]
+Type = "Delta1D"
+Bindings = [{ Input = "Mouse.MotionY" }]
+[Contexts.Play.Actions.Wrong]
+Type = "Delta1D"
+Bindings = [{ Input = "Mouse.MotionY", Axis = "Y" }]
+)");
+    FInputDeviceState Devices;
+    Devices.MouseMotion = {7.0f, 3.0f};
+    Test.Read(Devices);
+    CHECK(Test.Actions.GetAxis(Test.Actions.FindAction("Turn")) == doctest::Approx(7.0f));
+    CHECK(Test.Actions.GetAxis(Test.Actions.FindAction("Tilt")) == doctest::Approx(3.0f));
+
+    // A one-axis action has no Y, so it stays off rather than on with nothing to read
+    CHECK_FALSE(Test.Actions.IsActive(Test.Actions.FindAction("Wrong")));
+}
+
+TEST_CASE("Input - a menu that takes a stick or the mouse takes each of its axes")
+{
+    MInputActionsTest Test(R"(
+Priority = 0
+[Contexts.Play.Actions.Turn]
+Type = "Axis1D"
+Bindings = [{ Input = "Gamepad.LeftStickX" }]
+[Contexts.Play.Actions.Spin]
+Type = "Delta1D"
+Bindings = [{ Input = "Mouse.MotionX" }]
+[Contexts.Menu]
+Priority = 1
+[Contexts.Menu.Actions.Point]
+Type = "Axis2D"
+bConsume = true
+Bindings = [{ Input = "Gamepad.LeftStick" }]
+[Contexts.Menu.Actions.Drag]
+Type = "Delta2D"
+bConsume = true
+Bindings = [{ Input = "Mouse.Motion" }]
+)");
+    FInputDeviceState Devices = MInputActionsTest::MakeStick({1.0f, 0.0f});
+    Devices.MouseMotion = {5.0f, 0.0f};
+    Test.Read(Devices);
+    CHECK(Test.Actions.GetAxis(Test.Actions.FindAction("Turn")) == doctest::Approx(1.0f));
+    CHECK(Test.Actions.GetAxis(Test.Actions.FindAction("Spin")) == doctest::Approx(5.0f));
+
+    REQUIRE(Test.Actions.ActivateContext("Menu"));
+    Test.Read(Devices);
+    CHECK(Test.Actions.GetAxis(Test.Actions.FindAction("Turn")) == 0.0f);
+    CHECK(Test.Actions.GetAxis(Test.Actions.FindAction("Spin")) == 0.0f);
+}
+
+TEST_CASE("Input - the wheel counts every notch of a frame once")
+{
+    MInput Input;
+    const TResult<FInputActionSet> Set = FInputActionFile::Parse(R"(
+[Contexts.Play.Actions.Zoom]
+Type = "Delta1D"
+Bindings = [{ Input = "Mouse.Wheel" }]
+)", "Test.input");
+    REQUIRE(Set.IsOk());
+    REQUIRE(Input.AddActions(Set.GetValue()).IsOk());
+    Input.ActivateContext("Play");
+    const FInputActionId Zoom = Input.FindAction("Zoom");
+
+    Input.BeginFrame();
+    Input.OnMouseWheel(1.0f);
+    Input.OnMouseWheel(1.0f);
+    Input.OnFrame(0.1f);
+    CHECK(Input.GetAxis(Zoom) == doctest::Approx(2.0f));
+
+    Input.BeginFrame();
+    Input.OnFrame(0.1f);
+    CHECK(Input.GetAxis(Zoom) == 0.0f);
+}
+
+TEST_CASE("Input - the mouse turns actions only while the game holds it")
+{
+    MInput Input;
+    const TResult<FInputActionSet> Set = FInputActionFile::Parse(R"(
+[Contexts.Play.Actions.Look]
+Type = "Delta2D"
+Bindings = [{ Input = "Mouse.Motion" }]
+)", "Test.input");
+    REQUIRE(Set.IsOk());
+    REQUIRE(Input.AddActions(Set.GetValue()).IsOk());
+    Input.ActivateContext("Play");
+    const FInputActionId Look = Input.FindAction("Look");
+
+    Input.BeginFrame();
+    Input.OnMouseMotion({10.0f, 4.0f});
+    Input.OnFrame(0.1f);
+    CHECK(Input.GetAxis2D(Look) == FVector2::Zero());
+
+    // Asked for in one frame, held from the next. Down on the desk is down for the action too
+    Input.CaptureMouse();
+    Input.BeginFrame();
+    Input.OnMouseMotion({10.0f, 4.0f});
+    Input.OnFrame(0.1f);
+    CHECK(Input.GetAxis2D(Look).Equals({10.0f, -4.0f}));
+}
+
+TEST_CASE("Input - a file says what is wrong with a mouse binding")
+{
+    CHECK(MInputActionsTest::GetLoadError(R"(
+[Contexts.Play.Actions.Look]
+Type = "Axis2D"
+Bindings = [{ Input = "Mouse.Motion" }]
+)").Contains("Delta2D"));
+    CHECK(MInputActionsTest::GetLoadError(R"(
+[Contexts.Play.Actions.Zoom]
+Type = "Delta1D"
+Bindings = [{ Input = "Mouse.Wheel", Trigger = "Pressed" }]
+)").Contains("no Trigger"));
+    CHECK(MInputActionsTest::GetLoadError(R"(
+[Contexts.Play.Actions.Zoom]
+Type = "Delta1D"
+Bindings = [{ Input = "Mouse.Motion" }]
+)").Contains("Mouse.MotionX"));
+    CHECK(MInputActionsTest::GetLoadError(R"(
+[Contexts.Play.Actions.Look]
+Type = "Delta2D"
+Bindings = [{ Input = "Mouse.Motion", Scale = -1.0 }]
+)").Contains("bNegate"));
+}

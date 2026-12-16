@@ -138,8 +138,15 @@ void SInputMonitorPanel::DrawLamp(const FInputActionInfo& Action, float Width)
     const FUIColors& Colors = Style.Colors;
     const bool bOff = !Action.bInActiveContext;
     const bool bOn = Action.bActive && !bOff;
-    const FString State = bOff ? FString("context off")
-                               : (!bOn ? FString("idle") : (Action.Type == EInputValueType::Axis1D ? FString::Format("{:+.2f}", Action.Value.X) : FString("triggered")));
+    FString State("idle");
+    if (bOff)
+    {
+        State = FString("context off");
+    }
+    else if (bOn)
+    {
+        State = FInputMonitor::FormatValue(Action);
+    }
 
     const SUICanvas Canvas(FString::Format("Lamp.{}", Action.Name), {Width, SUI::Scaled(40.0f)});
     const FVector2 Size = Canvas.GetSize();

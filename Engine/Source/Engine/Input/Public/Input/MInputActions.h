@@ -56,10 +56,12 @@ public: // Functions
     /** True in the frame the action stops firing */
     [[nodiscard]] bool WasReleased(FInputActionId Action) const;
 
-    /** The value of a one-axis action, from -1 to 1; 1 or 0 for a bool action */
+    /** The value of a one-axis action: from -1 to 1 for Axis1D, how much to change by in this frame for Delta1D, 1 or 0
+     *  for a bool action */
     [[nodiscard]] float GetAxis(FInputActionId Action) const;
 
-    /** The value of a 2D action, no longer than 1; X is right, Y is forward */
+    /** The value of a 2D action: X is right, Y is forward or up. No longer than 1 for Axis2D; how much to change by in
+     *  this frame for Delta2D */
     [[nodiscard]] FVector2 GetAxis2D(FInputActionId Action) const;
 
     /** Every context, highest priority first */
@@ -150,6 +152,9 @@ private:
 
         /** True when it fired in the last frame */
         bool bWasActive = false;
+
+        /** True while an event told that it started, and none yet that it ended */
+        bool bTold = false;
 
         /** The input that made it fire first in this frame, for events */
         FInputSource FiredBy{};

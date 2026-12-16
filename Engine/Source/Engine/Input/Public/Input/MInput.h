@@ -45,7 +45,7 @@ public: // Functions
     [[nodiscard]] bool WasMouseButtonPressed(EMouseButton Button) const;
 
     /** How far the mouse moved in this frame, X right and Y down, in window pixels with the system's mouse speed
-     *  applied where the platform allows. It keeps counting while the mouse is captured and the cursor stands still */
+     *  applied where the platform allows, held or not. For tools; a game binds an action to Mouse.Motion */
     [[nodiscard]] FVector2 GetMouseMotion() const { return MouseMotion; }
 
     /** Asks to hold the mouse in the next frame: the cursor hides and stays where it is, and only the motion reads. Ask
@@ -90,10 +90,11 @@ public: // Functions
     /** True in the frame the action stops firing */
     [[nodiscard]] bool WasActionReleased(FInputActionId Action) const;
 
-    /** The value of a one-axis action, from -1 to 1 */
+    /** The value of a one-axis action: from -1 to 1 for Axis1D, how much to change by in this frame for Delta1D */
     [[nodiscard]] float GetAxis(FInputActionId Action) const;
 
-    /** The value of a 2D action, no longer than 1; X is right, Y is forward */
+    /** The value of a 2D action: X is right, Y is forward or up. No longer than 1 for Axis2D; how much to change by in
+     *  this frame for Delta2D */
     [[nodiscard]] FVector2 GetAxis2D(FInputActionId Action) const;
 
     /** Mutes the actions, or lets them be read again: while muted every action is idle, as in an editor that runs the
@@ -119,7 +120,7 @@ public: // Functions
      *  "W / Up" */
     [[nodiscard]] FString GetActionKeys(FInputActionId Action) const;
 
-    /** Remembers this frame's state as the previous frame's, clears the motion, and holds the mouse when the last frame
+    /** Remembers this frame's state as the previous frame's, clears the motion and the wheel, and holds the mouse when the last frame
      *  asked. The application calls it before the window pumps the frame's events */
     void BeginFrame();
 
@@ -134,6 +135,9 @@ public: // Functions
 
     /** Adds Motion to this frame's mouse motion */
     void OnMouseMotion(FVector2 Motion);
+
+    /** Adds Notches to how far the wheel turned away from the user in this frame */
+    void OnMouseWheel(float Notches);
 
     /** Records that the key with the platform Scancode went down or up */
     void OnKeyEvent(uint32 Scancode, bool bIsDown);

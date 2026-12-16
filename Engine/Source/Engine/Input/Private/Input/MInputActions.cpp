@@ -2,7 +2,7 @@
 
 #include "Input/Library/FInputActionFile.h"
 
-/** The length at which an input counts as down */
+/** The length at which an input counts as down, for what only starts or ends with it, such as a jump on a trigger */
 static constexpr float PressThreshold = 0.5f;
 
 TResult<void> MInputActions::AddSet(const FInputActionSet& Set)
@@ -129,10 +129,10 @@ void MInputActions::Update(const FInputDeviceState& Current, const FInputDeviceS
                 const FInputSource Source = State.Binding.Input;
                 const FConsumedInput* const Blocker = Consumed.FindByPredicate([Source](const FConsumedInput& Input)
                 {
-                    return Input.Source == Source;
+                    return Input.Source.Overlaps(Source);
                 });
-                const bool bPressed =
-                    Current.Read(Source).Length() >= PressThreshold && Previous.Read(Source).Length() < PressThreshold;
+                const bool bPressed = !Source.IsMotion()
+                    && Current.Read(Source).Length() >= PressThreshold && Previous.Read(Source).Length() < PressThreshold;
                 if (Blocker != nullptr && bPressed)
                 {
                     FInputActionEvent Event;
@@ -336,10 +336,13 @@ void MInputActions::UpdateBinding(FBindingState& State, FAction& Action, FVector
     const FInputBinding& Binding = State.Binding;
     const bool bDown = Raw.Length() >= PressThreshold;
     State.DownSeconds = bDown ? State.DownSeconds + DeltaTime : 0.0f;
+
+    // A value follows a stick or a trigger from the end of its dead zone, long before it counts as down
+    const bool bFollows = Binding.Input.IsAnalog() && Action.Type != EInputValueType::Bool;
     bool bFires = false;
     switch (Binding.Trigger)
     {
-    case EInputTrigger::Held:     bFires = bDown; break;
+    case EInputTrigger::Held:     bFires = bFollows ? Raw != FVector2::Zero() : bDown; break;
     case EInputTrigger::Pressed:  bFires = bDown && !State.bWasDown; break;
     case EInputTrigger::Released: bFires = !bDown && State.bWasDown; break;
     case EInputTrigger::Hold:     bFires = bDown && State.DownSeconds >= Binding.HoldSeconds; break;
@@ -352,13 +355,21 @@ void MInputActions::UpdateBinding(FBindingState& State, FAction& Action, FVector
     }
 
     // An analog input that is held gives its value; a key, a press or a release counts as 1
+    const bool bHeld = Binding.Trigger == EInputTrigger::Held || Binding.Trigger == EInputTrigger::Hold;
     FVector2 Contribution = Raw;
     if (!Binding.Input.Is2D())
     {
-        const bool bHeld = Binding.Trigger == EInputTrigger::Held || Binding.Trigger == EInputTrigger::Hold;
         const bool bAnalogValue = Binding.Input.IsAnalog() && bHeld;
         const float Amount = bAnalogValue ? Raw.X : 1.0f;
         Contribution = Binding.Axis == EInputAxis::Y ? FVector2{0.0f, Amount} : FVector2{Amount, 0.0f};
+    }
+    Contribution *= Binding.Scale;
+
+    // What the mouse did is already an amount for this frame; what is held counts by how long the frame was
+    const bool bDelta = Action.Type == EInputValueType::Delta1D || Action.Type == EInputValueType::Delta2D;
+    if (bDelta && bHeld && !Binding.Input.IsMotion())
+    {
+        Contribution *= DeltaTime;
     }
     if (!Action.bActive)
     {
@@ -387,10 +398,21 @@ void MInputActions::FinishAction(FAction& Action)
         }
         Action.bActive = Action.Value.LengthSquared() > 0.0f;
         break;
+    case EInputValueType::Delta1D:
+        Action.Value.Y = 0.0f;
+        Action.bActive = Action.Value.X != 0.0f;
+        break;
+    case EInputValueType::Delta2D:
+        Action.bActive = Action.Value != FVector2::Zero();
+        break;
     case EInputValueType::Count:
         break;
     }
-    if (Action.bActive && !Action.bWasActive)
+
+    // The mouse starts and stops many times in a second, which is nothing to tell
+    const bool bWasTold = Action.bTold;
+    Action.bTold = Action.bActive && !Action.FiredBy.IsMotion();
+    if (Action.bTold && !bWasTold)
     {
         FInputActionEvent Event;
         Event.Action = Action.Name;
@@ -398,7 +420,7 @@ void MInputActions::FinishAction(FAction& Action)
         Event.Input = Action.FiredBy.GetName();
         Events.Add(MoveTemp(Event));
     }
-    else if (!Action.bActive && Action.bWasActive)
+    else if (!Action.bTold && bWasTold)
     {
         FInputActionEvent Event;
         Event.Action = Action.Name;

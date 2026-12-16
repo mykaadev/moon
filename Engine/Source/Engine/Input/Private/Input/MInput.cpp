@@ -149,6 +149,7 @@ void MInput::BeginFrame()
 {
     Previous = Current;
     MouseMotion = {};
+    Current.MouseWheel = 0.0f;
     bMouseCaptured = bCaptureAsked;
     bCaptureAsked = false;
     AskWindowHold();
@@ -224,6 +225,14 @@ void MInput::OnWindowEvent(const SDL_Event& Event)
         }
         break;
 
+    case SDL_EVENT_MOUSE_WHEEL:
+        // The hidden cursor of a held mouse may rest over a panel, which then gets no say
+        if (bMouseCaptured || !Window->IsMouseTaken())
+        {
+            OnMouseWheel(Event.wheel.y);
+        }
+        break;
+
     case SDL_EVENT_GAMEPAD_ADDED:
         OnGamepadAdded(static_cast<uint32>(Event.gdevice.which));
         break;
@@ -258,6 +267,11 @@ bool MInput::IsToolKey(uint32 Scancode) const
 void MInput::OnMouseMotion(FVector2 Motion)
 {
     MouseMotion += Motion;
+}
+
+void MInput::OnMouseWheel(float Notches)
+{
+    Current.MouseWheel += Notches;
 }
 
 void MInput::OnKeyEvent(uint32 Scancode, bool bIsDown)
@@ -359,6 +373,10 @@ void MInput::OnFrame(float DeltaTime)
             Current.GamepadAxes[Index] = bVertical ? -Value : Value;
         }
     }
+
+    // Actions read the motion only while the game holds the mouse, so a cursor in a menu turns nothing. The platform
+    // counts down as positive; up is positive here
+    Current.MouseMotion = bMouseCaptured ? FVector2{MouseMotion.X, -MouseMotion.Y} : FVector2::Zero();
 
     // Muted actions see devices at rest, so held actions end as if released
     if (bActionsMuted)

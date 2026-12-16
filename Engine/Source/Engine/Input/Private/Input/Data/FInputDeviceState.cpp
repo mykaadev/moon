@@ -7,6 +7,14 @@ FVector2 FInputDeviceState::Read(FInputSource Source) const
     case EInputDevice::Keyboard:
         return {Source.Code < KeyCount && Keys[Source.Code] ? 1.0f : 0.0f, 0.0f};
     case EInputDevice::Mouse:
+        switch (static_cast<EMouseInput>(Source.Code))
+        {
+        case EMouseInput::MotionX: return {MouseMotion.X, 0.0f};
+        case EMouseInput::MotionY: return {MouseMotion.Y, 0.0f};
+        case EMouseInput::Wheel:   return {MouseWheel, 0.0f};
+        case EMouseInput::Motion:  return MouseMotion;
+        default:                   break;
+        }
         return {Source.Code < MouseButtonCount && MouseButtons[Source.Code] ? 1.0f : 0.0f, 0.0f};
     case EInputDevice::Gamepad:
     case EInputDevice::Count:

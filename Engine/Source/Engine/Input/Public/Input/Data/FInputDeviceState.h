@@ -8,8 +8,8 @@
 struct FInputDeviceState final
 {
 public: // Functions
-    /** The value of Source: 1 or 0 for a key or button, -1 to 1 for a stick axis, 0 to 1 for a trigger, and X and Y for
-     *  a stick */
+    /** The value of Source: 1 or 0 for a key or button, -1 to 1 for a stick axis, 0 to 1 for a trigger, X and Y for a
+     *  stick, and how far it went in this frame for the mouse's motion and wheel */
     [[nodiscard]] FVector2 Read(FInputSource Source) const;
 
 public: // Variables
@@ -31,6 +31,12 @@ public: // Variables
 
     /** True for each mouse button that is down */
     TStaticArray<bool, MouseButtonCount> MouseButtons;
+
+    /** How far the mouse moved in this frame while the game holds it, else 0. X right and Y up, in window pixels */
+    FVector2 MouseMotion{};
+
+    /** How far the wheel turned away from the user in this frame, in notches */
+    float MouseWheel = 0.0f;
 
     /** True for each gamepad button that is down */
     TStaticArray<bool, GamepadButtonCount> GamepadButtons;

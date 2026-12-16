@@ -37,6 +37,24 @@ enum class EMouseButton : uint8
     Count, // The number of buttons; not a button
 };
 
+// The inputs of a mouse: its buttons, then how it moved and how its wheel turned in this frame
+enum class EMouseInput : uint8
+{
+    Left = static_cast<uint8>(EMouseButton::Left),
+    Right = static_cast<uint8>(EMouseButton::Right),
+    Middle = static_cast<uint8>(EMouseButton::Middle),
+    Back = static_cast<uint8>(EMouseButton::Back),
+    Forward = static_cast<uint8>(EMouseButton::Forward),
+
+    MotionX = static_cast<uint8>(EMouseButton::Count), // How far it moved right, in window pixels, while the game holds it
+    MotionY, // How far it moved up, in window pixels, while the game holds it
+    Wheel,   // How far the wheel turned away from the user, in notches
+
+    Motion, // Both axes of the motion at once
+
+    Count, // The number of inputs; not an input
+};
+
 // The inputs of a gamepad, named by position, so South is A on an Xbox pad and Cross on a
 // PlayStation pad. Buttons come first, then the axes, then the two sticks as 2D inputs
 // clang-format off
@@ -72,7 +90,13 @@ enum class EInputValueType : uint8
     Bool,   // On or off, such as Jump
     Axis1D, // -1 to 1, such as Turn
     Axis2D, // A direction with a length up to 1, such as Move; X is right, Y is forward
-    Count,  // The number of types; not a type
+
+    // How much to change by in this frame, with no limit, such as Zoom. What the mouse did counts as
+    // it is; a held key or stick counts for each second it is held
+    Delta1D,
+    Delta2D, // The same with two axes, such as Look; X is right, Y is up
+
+    Count, // The number of types; not a type
 };
 
 // When a binding makes its action fire

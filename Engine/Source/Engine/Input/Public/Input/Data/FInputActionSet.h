@@ -30,6 +30,11 @@ struct FInputBinding final
     /** Values nearer to 0 than this count as 0, and the rest is spread over the whole range. For sticks and triggers */
     MPROPERTY()
     float DeadZone = 0.0f;
+
+    /** Multiplies the value. For a Delta action, such as how many degrees to turn: how much one pixel or notch of the
+     *  mouse counts, or one second of a key or a full stick */
+    MPROPERTY()
+    float Scale = 1.0f;
 };
 
 // An action as one context maps it: its type and its bindings there

@@ -1,13 +1,13 @@
 # Input
 
-The input system connects keys, mouse buttons and gamepads to your game. You give each thing that a player can do a name, such as `Jump`. This is an action. Your code reads the action, and a file tells the engine which keys start it.
+The input system connects keys, the mouse and gamepads to your game. You give each thing that a player can do a name, such as `Jump`. This is an action. Your code reads the action, and a file tells the engine which keys start it.
 
 ## Concepts
 
 | Term | Meaning |
 | --- | --- |
 | Action | Something that the player can do, with a name and a value |
-| Binding | One key, button or stick that drives an action |
+| Binding | One key, button, stick or mouse movement that drives an action |
 | Context | A group of actions that you turn on and off together, such as `Flight` or `Menu` |
 | Input file | A `.input` file in `Content/` that holds the contexts, actions and bindings |
 
@@ -106,11 +106,36 @@ Set the trigger to `Hold` and give a time in seconds:
 
 ### Turn a camera with the mouse
 
-Mouse motion is not an action. Read it from `MInput`. Request the mouse in each frame to hide the cursor and keep it in place.
+Use an action of type `Delta2D`. Its value is how much to turn in this frame, so your code adds it and does not multiply it by the time. One action can use the mouse and a stick:
+
+```toml
+[Contexts.Play.Actions.Look]
+Type = "Delta2D"
+Bindings = [
+    { Input = "Mouse.Motion", Scale = 0.15 },
+    { Input = "Gamepad.RightStick", Scale = 180, DeadZone = 0.15 },
+]
+```
+
+`Scale` is the strength. Here it is 0.15 degrees for each pixel of the mouse, and 180 degrees in each second for a stick that is pushed fully.
+
+Mouse motion drives an action only while the game holds the mouse. Request it in each frame. This also hides the cursor and keeps it in place.
 
 ```cpp
 Input->CaptureMouse();
-const FVector2 Motion = Input->GetMouseMotion();
+const FVector2 Turn = Input->GetAxis2D(LookAction);
+Yaw += Turn.X;
+Pitch += Turn.Y;
+```
+
+### Zoom with the mouse wheel
+
+Use an action of type `Delta1D`. `Scale` is the value of one notch. Read it with `GetAxis`.
+
+```toml
+[Contexts.Play.Actions.Zoom]
+Type = "Delta1D"
+Bindings = [{ Input = "Mouse.Wheel", Scale = 50 }]
 ```
 
 ### Show the correct key to the player
@@ -146,6 +171,8 @@ When two active contexts have the same priority, the one that you activated last
 | `Bool` | On or off | `IsActionActive`, `WasActionPressed`, `WasActionReleased` |
 | `Axis1D` | -1 to 1 | `GetAxis` |
 | `Axis2D` | A vector with a maximum length of 1. X is right and Y is forward | `GetAxis2D` |
+| `Delta1D` | How much to change in this frame, without a limit | `GetAxis` |
+| `Delta2D` | How much to change in this frame on two axes, without a limit. X is right and Y is up | `GetAxis2D` |
 
 ### Binding keys
 
@@ -157,6 +184,7 @@ When two active contexts have the same priority, the one that you activated last
 | `bNegate` | `false` | Change the sign of the value |
 | `Axis` | `"X"` | The axis that a key drives in an `Axis2D` action |
 | `DeadZone` | `0` | Ignore stick and trigger values below this number |
+| `Scale` | `1` | Multiply the value by this number, above 0. In a `Delta` action, it is the value of one pixel or one notch, or of one second for a key or a stick |
 
 | Trigger | The binding fires |
 | --- | --- |
@@ -170,7 +198,8 @@ When two active contexts have the same priority, the one that you activated last
 | Device | Names |
 | --- | --- |
 | `Keyboard` | `A` to `Z`, `Num0` to `Num9`, `F1` to `F12`, `Left`, `Right`, `Up`, `Down`, `Space`, `Enter`, `Escape`, `Tab`, `Backspace`, `Grave`, `LeftShift`, `RightShift`, `LeftControl`, `RightControl`, `LeftAlt`, `RightAlt` |
-| `Mouse` | `Left`, `Right`, `Middle`, `Back`, `Forward` |
+| `Mouse` buttons | `Left`, `Right`, `Middle`, `Back`, `Forward` |
+| `Mouse` movement | `MotionX`, `MotionY`, `Motion` for both, `Wheel`. Only for `Delta` actions |
 | `Gamepad` buttons | `South`, `East`, `West`, `North`, `Back`, `Guide`, `Start`, `LeftShoulder`, `RightShoulder`, `LeftStickButton`, `RightStickButton`, `DPadUp`, `DPadDown`, `DPadLeft`, `DPadRight` |
 | `Gamepad` axes | `LeftStickX`, `LeftStickY`, `RightStickX`, `RightStickY`, `LeftTrigger`, `RightTrigger` |
 | `Gamepad` sticks | `LeftStick`, `RightStick` |
@@ -184,7 +213,7 @@ A key name is a position on a US keyboard. A gamepad button name is also a posit
 1. The window sends its events to the UI, then to `MInput`. The window records whether the UI keeps the keyboard or the mouse, and `MInput` skips those presses. Releases and the developer keys always reach it.
 2. It reads the gamepad.
 3. It reads the active contexts, from the highest priority to the lowest.
-4. It adds the values of all bindings that fire, and limits the sum to the range of the action type.
+4. It adds the values of all bindings that fire, and limits the sum to the range of the action type. A `Delta` action has no limit.
 
 ## Debug
 
@@ -194,7 +223,7 @@ Open **Window > Debug > Input Monitor** in the editor or in the developer overla
 
 - The engine reads one gamepad at a time.
 - `WasActionPressed` is true for one frame. Read it in `OnUpdate`. A frame can contain zero or many fixed steps, so `OnFixedUpdate` can miss it or see it two times.
-- A stick or a trigger counts as down at half of its range. Below that, its action gives 0.
+- For a `Bool` action, a stick or a trigger counts as down at half of its range. The other types give each value above the dead zone.
 - Two opposite keys that the player holds together give 0.
 
 ## Source

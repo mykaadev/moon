@@ -118,15 +118,31 @@ TResult<void> FInputActionFile::CheckAction(const FInputActionDesc& Action, cons
             return MakeError("{}: binding {} has no Input, such as Input = \"Keyboard.W\".", Path, Index);
         }
         const FString InputName = Binding.Input.GetName();
-        if (Binding.Input.Is2D() && Action.Type == EInputValueType::Axis1D)
+        const bool bOneAxis = Action.Type == EInputValueType::Axis1D || Action.Type == EInputValueType::Delta1D;
+        if (Binding.Input.Is2D() && bOneAxis)
         {
-            return MakeError("{}: {} has two axes. A one-axis action takes one of them, such as Gamepad.LeftStickX.", Path,
+            return MakeError("{}: {} has two axes. A one-axis action takes one of them, such as {}X.", Path, InputName,
                 InputName);
+        }
+        const bool bDelta = Action.Type == EInputValueType::Delta1D || Action.Type == EInputValueType::Delta2D;
+        if (Binding.Input.IsMotion() && !bDelta)
+        {
+            return MakeError("{}: {} tells how far it moved in the frame. Give the action Type = \"{}\".", Path, InputName,
+                GetTypeName(Action.Type == EInputValueType::Axis2D ? EInputValueType::Delta2D : EInputValueType::Delta1D));
+        }
+        if (Binding.Input.IsMotion() && (Binding.Trigger != EInputTrigger::Held || Binding.DeadZone != 0.0f))
+        {
+            return MakeError("{}: {} is never down or up, so it takes no Trigger and no DeadZone.", Path, InputName);
         }
         if (Binding.Trigger == EInputTrigger::Hold && Binding.HoldSeconds <= 0.0f)
         {
             return MakeError("{}: the Hold trigger of {} needs HoldSeconds above 0, such as HoldSeconds = 0.2.", Path,
                 InputName);
+        }
+        if (Binding.Scale <= 0.0f)
+        {
+            return MakeError("{}: Scale of {} is above 0, not {}. Set bNegate = true to turn the value around.", Path, InputName,
+                Binding.Scale);
         }
         if (Binding.DeadZone < 0.0f || Binding.DeadZone >= 1.0f)
         {

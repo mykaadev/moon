@@ -20,6 +20,9 @@ public: // Functions
     /** The actions of Input, sorted into pads and lamps */
     [[nodiscard]] static FInputMonitorActions GetActions(const class MInput& Input);
 
+    /** What an action that fires gives, for people: its value, or "triggered" */
+    [[nodiscard]] static FString FormatValue(const FInputActionInfo& Action);
+
     /** An event for people, such as "Keyboard.W → Move" */
     [[nodiscard]] static FString FormatEvent(const FInputActionEvent& Event);
 };
