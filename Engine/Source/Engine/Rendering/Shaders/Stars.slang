@@ -92,7 +92,7 @@ FStarOutput VertexMain(uint Vertex : SV_VertexID)
     const float3 Through = FromSpace(Constants.Transmittance, Radius, Constants.Height, Direction.z);
     const float3 Sky = ReadSkyAbove(Constants.SkyView, Radius, Constants.Height, Direction, Scene.SkySunDirection).rgb
                        * (AboveAir(Scene.SkySunLight) / TableSun) + Scene.NightAir * (1.0 - Through);
-    const float Shown = saturate((StarLimit(Luminance(Sky)) - Star.Magnitude) / 1.5);
+    const float Shown = saturate((StarLimit(Luminance(Sky), Constants.Exposure.Exposure) - Star.Magnitude) / 1.5);
     if (Shown <= 0.0)
     {
         return Output;

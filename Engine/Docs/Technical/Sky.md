@@ -49,7 +49,7 @@ The ground is at the height of the Sky entity. Move the entity to the height of 
 
 ![Four shapes on a floor by moonlight, with a half moon, stars and the Milky Way](Images/Reference-Night.png)
 
-The stars come out when the sky gets dark. From space you always see them, also by day.
+The stars come out when the sky gets dark. From high up and from space you also see them by day.
 
 Rotate the Stars entity to turn all the stars. Its up arrow points at the pole star.
 

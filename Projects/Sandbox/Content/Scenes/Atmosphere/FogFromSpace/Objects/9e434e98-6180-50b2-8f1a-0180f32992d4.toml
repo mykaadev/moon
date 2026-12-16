@@ -1,0 +1,12 @@
+[Object]
+Id = "9e434e98-6180-50b2-8f1a-0180f32992d4"
+Name = "White Ball"
+Format = 1
+
+[Components.Transform]
+Local.Location = [0.0, -200.0, 2700100.0]
+Local.Scale = [2.0, 2.0, 2.0]
+
+[Components.StaticMesh]
+Mesh = "4dc73459-90e0-4f82-8eba-4b5208d1ad08"
+Material = "51724af6-748b-4efa-8403-921cc9a535c9"

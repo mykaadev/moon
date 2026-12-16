@@ -1,0 +1,9 @@
+[Object]
+Id = "ff6cca51-19ef-522f-9986-8e2c1505ded9"
+Name = "Fog"
+Format = 1
+
+[Components.Transform]
+
+[Components.Fog]
+Height = 300.0

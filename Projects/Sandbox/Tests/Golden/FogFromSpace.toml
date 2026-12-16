@@ -1,0 +1,8 @@
+# 27 km above a fog, looking exactly level: no bright line at eye height, and the first stars by day
+[Golden]
+Scene = "7f3ed217-fa88-52ae-9c44-4c116f72a985"
+Frames = 120
+Width = 640
+Height = 360
+Tolerance = 6
+MaxDifferentPercent = 0.1

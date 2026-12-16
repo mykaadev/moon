@@ -94,9 +94,14 @@ public float CrossLayer(float Above, float Rise, float Length, float Fall)
     return (Below + Thinning) / Rise;
 }
 
-// How long a way through such a layer is until Passed lies behind it, counted as CrossLayer does; the way must go that far
+// How long a way through such a layer is until Passed lies behind it, counted as CrossLayer does; the way must go that far.
+// 0 for nothing passed, as from far above, where the layer is too thin for numbers
 public float ReachInLayer(float Above, float Rise, float Passed, float Fall)
 {
+    if (Passed <= 0.0 || Above > 40.0 * Fall && Rise > -1e-5)
+    {
+        return 0.0;
+    }
     if (abs(Rise) < 1e-5)
     {
         return Passed * exp(max(Above, 0.0) / Fall);
@@ -262,6 +267,14 @@ public float3 SunFromSpace(uint Table, float Radius, float Height, float Cosine)
 public float StarLimit(float Brightness)
 {
     return -1.0 - 0.75 * log2(max(Brightness, 1e-7));
+}
+
+// The same for a picture with Exposure, where a sky that comes out black hides nothing: the rim of the air by day, seen from
+// space
+public float StarLimit(float Brightness, float Exposure)
+{
+    const float Shown = Brightness * Exposure;
+    return StarLimit(min(Brightness, 8000.0 * Shown * Shown * Shown));
 }
 
 // The light scattered more than once that reaches a point at Height when the sun stands at Cosine

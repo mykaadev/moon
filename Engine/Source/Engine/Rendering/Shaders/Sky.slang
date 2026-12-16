@@ -143,7 +143,7 @@ float4 FragmentMain(FScreenOutput Input) : SV_Target
 
     // What lies behind the air: the Milky Way where the sky is dark enough, the sun's disk, its edge one pixel soft, and the
     // moon in front of both. The two disks end at the planet's edge
-    const float Stars = StarLimit(Luminance(Air));
+    const float Stars = StarLimit(Luminance(Air), Constants.Exposure.Exposure);
     const bool bSpace = Ray.z > Horizon;
     const bool bMilkyWay = Scene.MilkyWay != 0 && Constants.Exposure.Measured > 0.5 && (bSpace || bBelow);
     const float Dark = bMilkyWay ? saturate((Stars - MilkyWayMagnitude) / 2.0) : 0.0;
@@ -160,6 +160,6 @@ float4 FragmentMain(FScreenOutput Input) : SV_Target
 
     // The exposure counts a pixel by two less its opacity: a surface fully, black space, a sky with stars and the sky below
     // the horizon not at all
-    const float Counted = Seen.a * saturate((6.5 - Stars) / 2.5);
+    const float Counted = Seen.a * saturate((6.5 - StarLimit(Luminance(Air))) / 2.5);
     return float4(min(Color, 60000.0), bBelow ? 2.0 : 2.0 - Counted);
 }
