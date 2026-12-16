@@ -85,8 +85,8 @@ struct FSight
     // False where the scene has no surface
     bool bSurface;
 
-    // How fast the way rises against the fog. Without a surface it is counted from the planet's edge, so from far above
-    // the fog stays on the ground
+    // How fast the way rises against the fog. Without a surface it is counted from the planet's edge, or where it meets
+    // the planet's ground, so from far above the fog stays on the ground
     float Rise;
 };
 
@@ -103,10 +103,14 @@ FSight GetSight(float2 Place, float Depth)
     Sight.Rise = Sight.Direction.z;
     if (!Sight.bSurface && Constants.PlanetRadius > 0.0)
     {
-        // Below the planet's edge the way ends on its ground
-        Sight.Rise -= HorizonCosine(Constants.PlanetRadius, Constants.Height);
-        if (Sight.Rise < 0.0)
+        const float Over = Constants.Height / Constants.PlanetRadius;
+        const float Cosine = Sight.Direction.z;
+        const float Edge = HorizonCosine(Constants.PlanetRadius, Constants.Height);
+        Sight.Rise = Cosine - Edge;
+        if (Cosine < Edge)
         {
+            // Below the planet's edge the way ends on its ground, and falls as steeply as it meets the round ground there
+            Sight.Rise = -sqrt(max(Cosine * Cosine - Over * (2.0 + Over) * (1.0 - Cosine * Cosine), 1e-12));
             Sight.Distance = min(Constants.Height * Kilometer / -Sight.Rise, Endless);
         }
     }
