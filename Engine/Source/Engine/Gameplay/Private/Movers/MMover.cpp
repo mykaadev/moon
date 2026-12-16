@@ -2,6 +2,7 @@
 
 #include "Components/Data/Components.h"
 #include "Math/Library/FEasing.h"
+#include "World/MWorld.h"
 
 void MMover::OnStart()
 {

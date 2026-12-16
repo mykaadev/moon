@@ -19,6 +19,7 @@ In this guide, you write your first code: a script that makes the coin spin. A s
 
 #include "Components/Data/Components.h"
 #include "World/MBehavior.h"
+#include "World/MWorld.h"
 
 // Turns its entity around
 class MSpin final : public MBehavior
@@ -42,7 +43,7 @@ Read it from the top:
 
 - moon calls `OnUpdate` for each picture that the game draws. `DeltaTime` is the time since the last one, in seconds.
 - `GetEntity()` is the entity that has this behavior.
-- `Edit<FTransformComponent>()` gets a component that you want to change.
+- `EditComponent<FTransformComponent>()` gets a component that you want to change.
 - The last line turns the entity by a small angle around the Z axis, which points at you.
 - `MPROPERTY(EditAnywhere)` shows the variable in the Editor.
 

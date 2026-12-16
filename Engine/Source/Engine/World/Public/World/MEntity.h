@@ -10,6 +10,9 @@
 //     MEntity Ship = World.CreateEntity("Ship");
 //     Ship.AddComponent<FTransformComponent>();
 //     Ship.EditComponent<FTransformComponent>().Local.Location = {0.0f, 100.0f, 0.0f};
+//
+// The templates are in World/MWorld.h. They are inline, so the compiler says "used but never defined" at
+// the line that uses one without that header; else only the linker would say so, and only in some builds
 class MEntity final
 {
 public: // Functions
@@ -21,27 +24,27 @@ public: // Functions
 
     /** Adds a component made from Arguments and returns it. The entity must not have one yet */
     template <typename ComponentType, typename... ArgumentTypes>
-    ComponentType& AddComponent(ArgumentTypes&&... Arguments) const;
+    inline ComponentType& AddComponent(ArgumentTypes&&... Arguments) const;
 
     /** Adds Value as a component, such as AddComponent<FNameComponent>({.Name = "Rock"}). The entity must not have one yet */
     template <typename ComponentType>
-    ComponentType& AddComponent(ComponentType Value) const;
+    inline ComponentType& AddComponent(ComponentType Value) const;
 
     /** The component of the entity, to read. Checks that it has one */
     template <typename ComponentType>
-    [[nodiscard]] const ComponentType& GetComponent() const;
+    [[nodiscard]] inline const ComponentType& GetComponent() const;
 
     /** The component of the entity, to read, or null when it has none */
     template <typename ComponentType>
-    [[nodiscard]] const ComponentType* FindComponent() const;
+    [[nodiscard]] inline const ComponentType* FindComponent() const;
 
     /** The component of the entity, to change: the world's change lists hear that it changed. Checks that it has one */
     template <typename ComponentType>
-    [[nodiscard]] ComponentType& EditComponent() const;
+    [[nodiscard]] inline ComponentType& EditComponent() const;
 
     /** The component of the entity, to change, or null when it has none: the world's change lists hear that it changed */
     template <typename ComponentType>
-    [[nodiscard]] ComponentType* FindComponentToEdit() const;
+    [[nodiscard]] inline ComponentType* FindComponentToEdit() const;
 
     /**
      * Sets the field Field of the entity's component to Value when it differs, so the world's
@@ -50,22 +53,22 @@ public: // Functions
      *     bChanged |= Rock.SetIfChanged(&FStaticMeshComponent::Mesh, Type.Mesh);
      */
     template <typename ComponentType, typename FieldType>
-    bool SetIfChanged(FieldType ComponentType::* Field, const FieldType& Value) const;
+    inline bool SetIfChanged(FieldType ComponentType::* Field, const FieldType& Value) const;
 
     /** Tells the world's change lists that every component of the entity changed, as a tool does after it wrote them as text */
     void MarkChanged() const;
 
     /** The component of the entity, to change, added with its defaults when it has none; the world's change lists hear that it changed */
     template <typename ComponentType>
-    ComponentType& FindOrAddComponent() const;
+    inline ComponentType& FindOrAddComponent() const;
 
     /** True when the entity has the component */
     template <typename ComponentType>
-    [[nodiscard]] bool HasComponent() const;
+    [[nodiscard]] inline bool HasComponent() const;
 
     /** Removes the component, when the entity has one */
     template <typename ComponentType>
-    void RemoveComponent() const;
+    inline void RemoveComponent() const;
 
     /** Makes Parent the parent of this entity, keeping its local transform. Returns false, and changes nothing, when that would make a loop. An invalid Parent detaches the entity */
     bool SetParent(MEntity Parent) const;
@@ -123,11 +126,11 @@ public: // Functions
 
     /** Adds a behavior of BehaviorType, made with Arguments, after the entity's others; it starts before the next step */
     template <typename BehaviorType, typename... ArgumentTypes>
-    BehaviorType& AddBehavior(ArgumentTypes&&... Arguments) const;
+    inline BehaviorType& AddBehavior(ArgumentTypes&&... Arguments) const;
 
     /** The first behavior of BehaviorType, or of a type derived from it; null when there is none */
     template <typename BehaviorType>
-    [[nodiscard]] BehaviorType* FindBehavior() const;
+    [[nodiscard]] inline BehaviorType* FindBehavior() const;
 
     /** Every behavior on the entity, in the order they were added */
     [[nodiscard]] TArray<class MBehavior*> GetBehaviors() const;
@@ -153,11 +156,11 @@ private:
 
     /** The component of the entity, to change without telling the change lists, or null when it has none */
     template <typename ComponentType>
-    [[nodiscard]] ComponentType* FindUnmarked() const;
+    [[nodiscard]] inline ComponentType* FindUnmarked() const;
 
     /** The first entity directly under this one for which Predicate(MEntity) is true, or an invalid handle */
     template <typename PredicateType>
-    [[nodiscard]] MEntity FindChildBy(const PredicateType& Predicate) const;
+    [[nodiscard]] inline MEntity FindChildBy(const PredicateType& Predicate) const;
 
     /** A handle to Handle in InWorld */
     MEntity(class MWorld* InWorld, uint32 InHandle)

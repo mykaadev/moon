@@ -2,6 +2,7 @@
 
 #include "Components/Data/Components.h"
 #include "Math/FQuat.h"
+#include "World/MWorld.h"
 
 void MSpinner::OnFixedUpdate(float FixedDeltaTime)
 {
