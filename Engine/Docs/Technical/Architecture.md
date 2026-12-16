@@ -14,7 +14,7 @@ The engine is a set of modules. A module is a folder of code that does one job, 
  Application      the window, the frame loop, the console
  ----------------------------------------------------------------
  Features         Rendering    GameUI     Input      Audio
-                  Physics2D    Physics3D  Terrain
+                  Physics2D    Physics3D  Terrain    Gameplay
  ----------------------------------------------------------------
  World            entities, components, behaviors, subsystems
  ----------------------------------------------------------------
@@ -139,6 +139,7 @@ Use the world, its entities and the renderer only on the main thread. `FLog` wor
 | Files in `Content/` | [Assets](Assets.md) |
 | What you see | [2D Rendering](Rendering.md), [3D Rendering](Rendering3D.md), [Light and Exposure](Light.md), [Shadows](Shadows.md), [Terrain](Terrain.md) |
 | Physics, sound and input | [2D Physics](Physics2D.md), [3D Physics](Physics3D.md), [Audio](Audio.md), [Input](Input.md) |
+| Ready-made parts for 3D games | [Gameplay Parts](Gameplay.md) |
 | Menus and tools | [Game UI](GameUI.md), [Tool Panels](ToolUI.md) |
 | Strings, arrays, math and files | [Core Types](CoreTypes.md) |
 | Saves and settings | [Save Games](SaveGames.md), [Settings and Console](SettingsAndConsole.md) |

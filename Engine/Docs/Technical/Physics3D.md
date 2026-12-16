@@ -154,6 +154,8 @@ These functions ignore sensors.
 
 ### Move a character
 
+For a person or an animal that walks, runs and jumps, add a [Character](Gameplay.md#character). It needs no code. To make a different type of movement, use `MoveCharacter` yourself.
+
 A character is not a body that falls and rolls: your code decides where it goes. `MoveCharacter` moves a capsule for one fixed step. It slides along walls, walks up steps and slopes, and stops at what is too steep. It changes nothing in the world, so you put the result into the transform.
 
 ```cpp

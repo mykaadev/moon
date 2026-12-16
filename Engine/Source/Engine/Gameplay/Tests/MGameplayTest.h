@@ -1,0 +1,98 @@
+#pragma once
+
+#include "Characters/MCharacter.h"
+#include "Components/Data/Components.h"
+#include "Math/FRotator.h"
+#include "Physics3D/MPhysics3D.h"
+#include "World/MSession.h"
+#include "World/MWorld.h"
+
+#include <doctest/doctest.h>
+
+// A world with 3D physics and the pull of the Earth, stepped as the application steps a game
+class MGameplayTest final
+{
+public: // Functions
+    /** Constructor */
+    explicit MGameplayTest(int32 InStepsPerSecond = 60, float Gravity = 980.0f)
+        : StepsPerSecond(InStepsPerSecond),
+          World(MWorld::Create(nullptr, EWorldType::Game, &Session)),
+          Physics(World->AddSubsystem<MPhysics3D>(ETickGroup::Physics))
+    {
+        const MEntity Settings = World->CreateEntity("World Settings");
+        Settings.AddComponent<FSceneSettingsComponent>();
+        Settings.AddComponent<FPhysics3DSettings>().Gravity = {0.0f, 0.0f, -Gravity};
+    }
+
+    /** An entity at Location, in centimeters */
+    [[nodiscard]] MEntity Make(FStringView Name, const FVector& Location) const
+    {
+        const MEntity Entity = World->CreateEntity(Name);
+        Entity.AddComponent<FTransformComponent>().Local.Location = Location;
+        return Entity;
+    }
+
+    /** A box of Size, in centimeters, around Location; Static when nothing moves it */
+    MEntity MakeBox(const FVector& Location, const FVector& Size, EBody3DType Type = EBody3DType::Static) const
+    {
+        const MEntity Box = Make("Box", Location);
+        FCollider3DComponent& Collider = Box.AddComponent<FCollider3DComponent>();
+        Collider.Shape = ECollider3DShape::Box;
+        Collider.Size = Size;
+        Collider.Density = 100.0f;
+        if (Type != EBody3DType::Static)
+        {
+            Box.AddComponent<FBody3DComponent>().Type = Type;
+        }
+        return Box;
+    }
+
+    /** A wide floor whose top is at 0 */
+    MEntity MakeGround() const { return MakeBox({0.0f, 0.0f, -50.0f}, {10000.0f, 10000.0f, 100.0f}); }
+
+    /** A character 180 cm tall with its feet at Feet, as the editor places one */
+    MCharacter& MakeCharacter(const FVector& Feet) const
+    {
+        const MEntity Entity = Make("Player", Feet);
+        FCollider3DComponent& Capsule = Entity.AddComponent<FCollider3DComponent>();
+        Capsule.Shape = ECollider3DShape::Capsule;
+        Capsule.Radius = 35.0f;
+        Capsule.Height = 180.0f;
+        Capsule.Offset = {0.0f, 0.0f, 90.0f};
+        FBody3DComponent& Body = Entity.AddComponent<FBody3DComponent>();
+        Body.Type = EBody3DType::Kinematic;
+        Body.GravityScale = 2.0f;
+        return Entity.AddBehavior<MCharacter>();
+    }
+
+    /** Takes Steps fixed steps */
+    void Step(int32 Steps = 1) const
+    {
+        for (int32 Index = 0; Index < Steps; ++Index)
+        {
+            World->FixedUpdate(GetStepTime());
+        }
+    }
+
+    /** How long a step is, in seconds */
+    [[nodiscard]] float GetStepTime() const { return 1.0f / static_cast<float>(StepsPerSecond); }
+
+    /** Where the entity of Behavior is in the world, in centimeters */
+    [[nodiscard]] static FVector GetLocation(const MBehavior& Behavior)
+    {
+        return Behavior.GetEntity().ComputeWorldTransform().Location;
+    }
+
+public: // Variables
+    /** How many fixed steps a second has */
+    int32 StepsPerSecond = 60;
+
+    /** The session of the world */
+    MSession Session;
+
+    /** The world */
+    TUniquePtr<MWorld> World;
+
+    /** Its physics */
+    MPhysics3D& Physics;
+};
