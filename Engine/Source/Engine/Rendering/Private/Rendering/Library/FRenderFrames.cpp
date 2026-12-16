@@ -200,6 +200,8 @@ FRenderFrames::FFoundLights FRenderFrames::AddLights(MWorld& World, FSceneView& 
             View.GroundAlbedo = FLinearColor::FromColor(Light.GroundColor);
         }
     });
+    World.AddToView(View);
+    Found.bAny = Found.bAny || View.Sky.IsSet();
     return Found;
 }
 

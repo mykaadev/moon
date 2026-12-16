@@ -125,6 +125,25 @@ struct FShadowMapArea final
     int32 Height = 0;
 };
 
+// The air that a view sees the sky through, worked out on the GPU from how it scatters the sun's light
+//
+//     View.Sky = FRenderSky{.Height = 0.002f};
+struct FRenderSky final
+{
+    /** How high the eye is above the ground, in kilometers */
+    float Height = 0.0f;
+
+    /** The planet's radius, in kilometers */
+    float PlanetRadius = 6360.0f;
+
+    /** How much air there is, and how much dust and water it carries, as times a clear day's on the Earth */
+    float AirDensity = 1.0f;
+    float Haze = 1.0f;
+
+    /** How much of the light the ground sends back up, per color */
+    FLinearColor GroundColor;
+};
+
 // How a 3D scene is seen and lit: the eye, its lens and exposure, the sun and the sky
 struct FSceneView final
 {
@@ -157,6 +176,9 @@ struct FSceneView final
 
     /** How much of the sun's and the sky's light the ground sends back up, per color; black for no light from below */
     FLinearColor GroundAlbedo;
+
+    /** The sky around the scene, which then gives the light from all around in place of SkyLight and GroundAlbedo; unset for none */
+    TOptional<FRenderSky> Sky;
 
     /** How the eye exposes the scene's light and turns it into display colors */
     FExposureSettings Exposure{};

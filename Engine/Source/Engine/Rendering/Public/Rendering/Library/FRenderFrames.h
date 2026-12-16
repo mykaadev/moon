@@ -12,7 +12,7 @@ public: // Types
     /** The sun and sky lights a world holds */
     struct FFoundLights final
     {
-        /** True when the world has an active sun or sky light */
+        /** True when the world has an active sun, sky light or sky */
         bool bAny = false;
 
         /** The suns that shine */
@@ -39,8 +39,8 @@ public: // Functions
     static void AddDebugShapes(const class MDebugDraw& Debug, class MWorld& World, float Alpha, struct FRenderFrame& Frame);
 
     /**
-     * Lights View with World's active lights: the brightest sun and the brightest sky light, with its ground. Returns
-     * the lights found; with none, View is left as it was
+     * Lights View, whose eye is set, with World's active lights: the brightest sun and the brightest sky light, with its
+     * ground, then what World's subsystems add, such as a sky. Returns the lights found; with none, View is left as it was
      */
     static FFoundLights AddLights(class MWorld& World, FSceneView& View);
 

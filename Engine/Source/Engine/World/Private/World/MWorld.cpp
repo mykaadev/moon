@@ -286,6 +286,14 @@ void MWorld::AddDebugShapes(const MDebugDraw& Debug, float Alpha, TArray<FDebugS
     });
 }
 
+void MWorld::AddToView(FSceneView& View)
+{
+    ForEachSubsystem([this, &View](MSubsystem& Subsystem)
+    {
+        Subsystem.AddToView(*this, View);
+    });
+}
+
 void MWorld::AttachBehavior(MEntity Entity, TUniquePtr<MBehavior> Behavior)
 {
     Behavior->Entity = Entity;

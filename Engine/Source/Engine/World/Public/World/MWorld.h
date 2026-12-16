@@ -165,6 +165,9 @@ public: // Functions
     /** Adds to Out the shapes that Debug shows from each subsystem of this world and of its session, placed Alpha of the way from the last step to this one; not const, as the subsystems walk its entities */
     void AddDebugShapes(const class MDebugDraw& Debug, float Alpha, TArray<struct FDebugShape>& Out);
 
+    /** Adds to View, whose eye is set, what each subsystem of this world and of its session gives the picture, such as a sky */
+    void AddToView(struct FSceneView& View);
+
 private: // Types
     /** Which update of its subsystems and behaviors a step runs */
     enum class EStep : uint8

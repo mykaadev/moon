@@ -59,6 +59,9 @@ public: // Functions
     {
     }
 
+    /** Adds to View, a view of World with its eye set, what it gives the picture, such as a sky; View belongs to the renderer, which the world does not know */
+    virtual void AddToView([[maybe_unused]] class MWorld& World, [[maybe_unused]] struct FSceneView& View) {}
+
     /** True while it still makes, on the workers, something the picture will show, such as ground built in chunks */
     [[nodiscard]] virtual bool IsLoading() const { return false; }
 };
