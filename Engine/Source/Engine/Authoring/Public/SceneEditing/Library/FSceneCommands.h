@@ -43,9 +43,10 @@ private: // Functions
     [[nodiscard]] static TResult<FCommandResult> SaveAll(
         const MCommandArguments& Arguments, const FSceneCommandContext& Context);
 
-    /** Saves Document; the instances of a prefab in the other ones of Documents follow it */
+    /** Saves Document, over files that other programs changed with bForce; the instances of a prefab in the other
+     *  ones of Documents follow it */
     [[nodiscard]] static TResult<int32> Save(
-        class MSceneDocument& Document, const TArray<class MSceneDocument*>& Documents);
+        class MSceneDocument& Document, const TArray<class MSceneDocument*>& Documents, bool bForce);
 
     /** Why Document cannot be left: it has unsaved changes and --discard is not given */
     [[nodiscard]] static TResult<void> CheckDiscard(

@@ -46,14 +46,90 @@ void FSceneDialogs::SaveAll(MEditor& Editor)
         ShowSaveAs(Editor);
         return;
     }
-    if (const TOptional<FCommandResult> Result = Editor.RunCommand("file.saveAll"); Result.IsSet())
+
+    // A command file is not there to answer, so its save fails with the reason instead
+    if (!FEditorScripts::IsRunning(Editor) && FindConflicts(Editor))
+    {
+        GetData(Editor).OpenNext = FString(ConflictPromptId);
+        return;
+    }
+    RunSaveAll(Editor, false);
+}
+
+void FSceneDialogs::SaveOver(MEditor& Editor)
+{
+    RunSaveAll(Editor, true);
+}
+
+void FSceneDialogs::TakeFromDisk(MEditor& Editor)
+{
+    for (MEditorDocument* const Document : Editor.GetDocuments())
+    {
+        MSceneDocument& File = Document->GetFile();
+        if (File.GetConflicts().IsEmpty())
+        {
+            continue;
+        }
+        if (const TResult<int32> Opened = File.Open(File.GetSceneFile()); Opened.IsError())
+        {
+            SUI::Notify(EUINotify::Error, Opened.GetError().Message);
+            Cancel(Editor);
+            return;
+        }
+    }
+    SaveAll(Editor);
+}
+
+const FUnsavedSummary& FSceneDialogs::GetConflicts(MEditor& Editor)
+{
+    return GetData(Editor).Conflicts;
+}
+
+void FSceneDialogs::RunSaveAll(MEditor& Editor, bool bForce)
+{
+    MCommandArguments Arguments;
+    if (bForce)
+    {
+        Arguments.SetArgument("force", "true");
+    }
+    if (const TOptional<FCommandResult> Result = Editor.RunCommand("file.saveAll", Arguments); Result.IsSet())
     {
         SUI::Notify(EUINotify::Success, Result->Message);
         if (GetData(Editor).Pending != ESceneDialogsPending::None)
         {
             RunPending(Editor);
         }
+        return;
     }
+    Cancel(Editor);
+}
+
+bool FSceneDialogs::FindConflicts(MEditor& Editor)
+{
+    // The first six objects of each document
+    FUnsavedSummary Found;
+    TArray<FString> Documents;
+    for (MEditorDocument* const Document : Editor.GetDocuments())
+    {
+        const TArray<FString> Names = Document->GetFile().GetConflicts();
+        if (Names.IsEmpty())
+        {
+            continue;
+        }
+        Documents.Add(Document->GetFile().GetName());
+        Found.List.Append(FString::Format("{}{}  ", Found.List.IsEmpty() ? "" : "\n", Documents.Last()));
+        for (int32 Index = 0; Index < Names.Num() && Index < 6; ++Index)
+        {
+            Found.List.Append(FString::Format("{}{}", Index == 0 ? "" : ", ", Names[Index]));
+        }
+        Found.List.Append(Names.Num() > 6 ? FString::Format(" and {} more", Names.Num() - 6) : FString());
+    }
+    Found.Summary = FString::Format("Another program changed {} while you had unsaved changes. Save Mine writes the "
+                                    "objects you changed over the files and takes the other changes. Reload from Disk "
+                                    "loses your changes.",
+        FString::Join(Documents, ", "));
+    GetData(Editor).Conflicts = MoveTemp(Found);
+    return !Documents.IsEmpty();
 }
 
 void FSceneDialogs::ShowSaveAs(MEditor& Editor)

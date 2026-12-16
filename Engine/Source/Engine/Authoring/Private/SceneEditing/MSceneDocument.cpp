@@ -10,6 +10,9 @@
 #include "Scenes/Library/FScene.h"
 #include "World/FWorldAssetTypes.h"
 
+/** The most objects that a refused save names */
+static constexpr int32 MaxListedConflicts = 6;
+
 // The name in an object file's [Object] table
 struct FSceneDocumentObjectName final
 {
@@ -42,6 +45,7 @@ void MSceneDocument::Clear()
     SceneFile.Clear();
     AssetId = FAssetId();
     Saved = TMap<FString, FString>();
+    OnDisk = TMap<FString, FString>();
 }
 
 bool MSceneDocument::IsChangedOnDisk(FStringView Path) const
@@ -53,13 +57,12 @@ bool MSceneDocument::IsChangedOnDisk(FStringView Path) const
         return false;
     }
     const FString Id = FPath::GetBaseFileName(Path);
-    const FString* const Known = Saved.Find(Id);
-    const TResult<FString> Text = FFileSystem::ReadTextFile(Path);
-    if (Text.IsError())
+    const FString* const Known = OnDisk.Find(Id);
+    if (!FFileSystem::IsFile(Path))
     {
         return Known != nullptr;
     }
-    return Known == nullptr || *Known != Text.GetValue();
+    return Known == nullptr || *Known != ReadDiskText(Path);
 }
 
 bool MSceneDocument::HasReturnedPrefab() const
@@ -84,6 +87,8 @@ TResult<int32> MSceneDocument::Open(FStringView InFile)
     const EDocumentType NewType = FPath::GetExtension(File).Equals(MPrefabLibrary::FileExtension, ECaseSensitivity::Insensitive)
         ? EDocumentType::Prefab
         : EDocumentType::Scene;
+    // Read before the objects, so a change between the two counts as one that the document does not have
+    TMap<FString, FString> Disk = ReadDisk(File);
     const TResult<TArray<FString>> Texts = FScene::ReadObjectFiles(File);
     ENGINE_RETURN_IF_ERROR(Texts);
 
@@ -100,26 +105,97 @@ TResult<int32> MSceneDocument::Open(FStringView InFile)
     SceneFile = File;
     ReadAssetId();
     Saved = WriteObjects();
+    OnDisk = MoveTemp(Disk);
     EnsureSettings();
     CountedAt = UINT64_MAX;
     ++OpenCount;
     return Entities->Num();
 }
 
-TResult<int32> MSceneDocument::Save()
+TResult<int32> MSceneDocument::Save(bool bForce)
 {
     if (IsUntitled())
     {
         return MakeError("The scene has no file yet: save it with a name, as scene.saveAs --name=Arena does.");
     }
+    if (!bForce)
+    {
+        ENGINE_RETURN_IF_ERROR(CheckConflicts());
+    }
+    else if (!FFileSystem::IsFile(SceneFile))
+    {
+        ENGINE_RETURN_IF_ERROR(WriteDocumentFile());
+    }
     const TResult<int32> Written = WriteChanges();
+    ENGINE_RETURN_IF_ERROR(Written);
 
     // A saved prefab is read again the next time it is placed or followed
-    if (Written.IsOk() && *Written > 0 && IsPrefab() && Prefabs != nullptr)
+    if (*Written > 0 && IsPrefab() && Prefabs != nullptr)
     {
         Prefabs->Forget();
     }
+
+    // What other programs changed in the files that were not written is not in the world yet
+    if (bForce && ReadDisk(SceneFile) != OnDisk)
+    {
+        ENGINE_RETURN_IF_ERROR(Open(SceneFile));
+    }
     return Written;
+}
+
+TArray<FString> MSceneDocument::GetConflicts()
+{
+    TArray<FString> Names;
+    if (IsUntitled() || GetUnsavedCount() == 0)
+    {
+        return Names;
+    }
+    if (!FFileSystem::IsFile(SceneFile))
+    {
+        Names.Add(FString::Format("{} (deleted)", FPath::GetFileName(SceneFile)));
+        return Names;
+    }
+    const TMap<FString, FString> Now = WriteObjects();
+    const TMap<FString, FString> Disk = ReadDisk(SceneFile);
+    for (const auto& [Id, Text] : Disk)
+    {
+        const FString* const Known = OnDisk.Find(Id);
+        const FString* const Mine = Now.Find(Id);
+        const bool bKnown = Known != nullptr && *Known == Text;
+        const bool bSame = Mine != nullptr && *Mine == Text;
+        if (bKnown || bSame)
+        {
+            continue;
+        }
+        Names.Add(Known != nullptr ? ReadObjectName(*Known, Id)
+                                   : FString::Format("{} (new)", ReadObjectName(Text, Id)));
+    }
+
+    // A file that is gone is no conflict when the object was deleted here too
+    for (const auto& [Id, Text] : OnDisk)
+    {
+        if (Disk.Find(Id) == nullptr && Now.Find(Id) != nullptr)
+        {
+            Names.Add(FString::Format("{} (deleted)", ReadObjectName(Text, Id)));
+        }
+    }
+    Names.Sort();
+    return Names;
+}
+
+TResult<void> MSceneDocument::CheckConflicts()
+{
+    TArray<FString> Names = GetConflicts();
+    if (Names.IsEmpty())
+    {
+        return {};
+    }
+    const int32 More = Names.Num() - MaxListedConflicts;
+    Names.SetNum(FMath::Min(Names.Num(), MaxListedConflicts));
+    return MakeError("{} is not saved: another program changed its files since they were read here: {}{}. Add --force "
+                     "to write the objects changed here over them, or open it again with --discard to lose the changes "
+                     "made here.",
+        GetName(), FString::Join(Names, ", "), More > 0 ? FString::Format(" and {} more", More) : FString());
 }
 
 TResult<int32> MSceneDocument::SaveAs(FStringView Name)
@@ -138,7 +214,26 @@ TResult<int32> MSceneDocument::SaveAs(FStringView Name)
     SceneFile = File;
     ReadAssetId();
     Saved = TMap<FString, FString>();
+    OnDisk = TMap<FString, FString>();
     return WriteChanges();
+}
+
+TResult<void> MSceneDocument::WriteDocumentFile()
+{
+    ENGINE_RETURN_IF_ERROR(FFileSystem::CreateDirectories(FScene::GetObjectsDirectory(SceneFile)));
+    ENGINE_RETURN_IF_ERROR(FFileSystem::WriteTextFile(
+        SceneFile, IsPrefab() ? MPrefabLibrary::MakePrefabFileText() : FScene::MakeSceneFileText()));
+    const FString MetaFile = FAssetMetaFile::GetMetaPath(SceneFile);
+    if (AssetId.IsValid() && !FFileSystem::IsFile(MetaFile))
+    {
+        const FName MetaType = IsPrefab() ? FWorldAssetTypes::Prefab : FWorldAssetTypes::Scene;
+        FAssetMeta Meta;
+        Meta.Id = AssetId;
+        Meta.Type = FString(MetaType.GetText());
+        ENGINE_RETURN_IF_ERROR(FAssetMetaFile::Save(Meta, MetaFile));
+    }
+    Saved = TMap<FString, FString>();
+    return {};
 }
 
 FString MSceneDocument::GetName() const
@@ -212,9 +307,7 @@ TArray<FString> MSceneDocument::GetUnsavedNames() const
     {
         if (Now.Find(Id) == nullptr)
         {
-            FSceneDocumentObjectName Header;
-            (void)FPropertyText::Read(FReflection::GetStruct<FSceneDocumentObjectName>(), &Header, Text, "Object");
-            Names.Add(FString::Format("{} (deleted)", Header.Name));
+            Names.Add(FString::Format("{} (deleted)", ReadObjectName(Text, Id)));
         }
     }
     Names.Sort();
@@ -313,6 +406,7 @@ TResult<int32> MSceneDocument::WriteChanges()
         const FString File = GetObjectFile(Id);
         ENGINE_RETURN_IF_ERROR(FFileSystem::WriteTextFile(File, Text));
         Saved.Add(Id, Text);
+        OnDisk.Add(Id, Text);
         ++Changed;
     }
     TArray<FString> Deleted;
@@ -326,12 +420,43 @@ TResult<int32> MSceneDocument::WriteChanges()
     for (const FString& Id : Deleted)
     {
         const FString File = GetObjectFile(Id);
-        ENGINE_RETURN_IF_ERROR(FFileSystem::DeleteFile(File));
+        if (FFileSystem::Exists(File))
+        {
+            ENGINE_RETURN_IF_ERROR(FFileSystem::DeleteFile(File));
+        }
         Saved.Remove(Id);
+        OnDisk.Remove(Id);
         ++Changed;
     }
     CountedAt = UINT64_MAX;
     return Changed;
+}
+
+TMap<FString, FString> MSceneDocument::ReadDisk(FStringView File)
+{
+    TMap<FString, FString> Texts;
+    const TResult<TArray<FString>> Files = FFileSystem::ListFiles(FScene::GetObjectsDirectory(File));
+    for (const FString& Path : Files.IsOk() ? *Files : TArray<FString>())
+    {
+        if (FScene::IsObjectFile(Path))
+        {
+            Texts.Add(FPath::GetBaseFileName(Path), ReadDiskText(Path));
+        }
+    }
+    return Texts;
+}
+
+FString MSceneDocument::ReadDiskText(FStringView Path)
+{
+    const TResult<FString> Text = FFileSystem::ReadTextFile(Path);
+    return Text.IsOk() ? Text->Replace("\r\n", "\n") : FString();
+}
+
+FString MSceneDocument::ReadObjectName(FStringView Text, FStringView Id)
+{
+    FSceneDocumentObjectName Header;
+    (void)FPropertyText::Read(FReflection::GetStruct<FSceneDocumentObjectName>(), &Header, Text, "Object");
+    return Header.Name.IsEmpty() ? FString(Id) : Header.Name;
 }
 
 FString MSceneDocument::GetObjectFile(FStringView Id) const

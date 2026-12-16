@@ -159,6 +159,16 @@ The menu next to **Play** has two more functions: **Play from Here** and **Time 
 
 `Ctrl S` saves all open scenes and prefabs. A blue dot marks each thing that is not saved.
 
+If another program changes the files of an open scene or prefab, such as a version control program, the editor opens it again. If you have changes that are not saved, the editor keeps them, and asks at the next save:
+
+| Button | Effect |
+| --- | --- |
+| **Save Mine** | Saves the objects that you changed over the files, and takes all other changes from the disk |
+| **Reload from Disk** | Opens the files again. You lose your changes in these documents |
+| **Cancel** | Saves nothing |
+
+After **Save Mine** or **Reload from Disk**, the undo history of a document that opened again is empty.
+
 `Ctrl Z` and `Ctrl Y` undo and redo. Each tab has its own history.
 
 A deleted asset goes to the folder `Saved/Deleted` of the project. To get it back, move its files back by hand.

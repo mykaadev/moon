@@ -16,6 +16,9 @@ struct FSceneDialogsData final
     /** The dialog to open in the next frame, or empty */
     FString OpenNext{};
 
+    /** What both this editor and another program changed, which the "Changed on disk" dialog shows */
+    FUnsavedSummary Conflicts{};
+
     /** The name typed in Save Scene as */
     FString Name{};
 

@@ -121,7 +121,7 @@ Binaries/Development/MyGameCLI "help property.set"
 | `scene.new` | Start an empty scene |
 | `scene.open <scene>` | Open a scene. With `--discard`, it loses unsaved changes |
 | `scene.saveAs <name>` | Save as a new scene |
-| `file.saveAll` | Save all changes |
+| `file.saveAll` | Save all changes. Refer to [Save when the files changed](#save-when-the-files-changed) |
 | `entity.list` | List the entities |
 | `entity.show --entity=Lamp` | Show the components and values of an entity |
 | `entity.create <name>` | Add an entity. Inputs: `--location`, `--parent` |
@@ -148,6 +148,15 @@ Binaries/Development/MyGameCLI "help property.set"
 | `asset.cook` | Prepare models so that they load faster |
 
 Your modules can add commands. The CLI and the editor then show them in the same lists. See [Modules](Modules.md).
+
+### Save when the files changed
+
+`file.saveAll` and `-Save` fail if another program changed the files of the scene after it was opened. They write nothing, show the names of the objects, and the exit code is `1`. Then use one of these:
+
+- `file.saveAll --force` saves the objects that you changed over the files. The scene takes all other changes from the disk. If the scene file was deleted, it writes the complete scene again.
+- `scene.open <scene> --discard` opens the files again and loses your changes.
+
+A command file in the editor works in the same way.
 
 ## Write an editor script
 

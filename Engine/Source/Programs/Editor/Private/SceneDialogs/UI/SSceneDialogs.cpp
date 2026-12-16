@@ -17,8 +17,56 @@ void SSceneDialogs::Draw()
         SUI::OpenConfirm(Dialog);
     }
     DrawSavePrompt();
+    DrawConflictPrompt();
     DrawSaveAs();
     DrawOpen();
+}
+
+void SSceneDialogs::DrawConflictPrompt()
+{
+    if (!SUI::BeginDialog(FSceneDialogs::ConflictPromptId))
+    {
+        return;
+    }
+
+    // The first line sets the dialog's width
+    {
+        const SUICanvas Width("Scene.ConflictPrompt.Width", {SUI::Scaled(SUI::DialogWidth), 1.0f});
+    }
+    const FUnsavedSummary& Conflicts = FSceneDialogs::GetConflicts(Editor);
+    SUI::Message(EUITone::Warning, "Changed on disk");
+    SUI::Space(4.0f);
+    SUI::TextWrapped(Conflicts.Summary, EUITone::Muted);
+    SUI::Space(4.0f);
+    SUI::TextInFont(Conflicts.List, EUIFont::MonoSmall, EUITone::Muted);
+
+    // No key saves over the other changes; Esc cancels
+    SUI::Space(12.0f);
+    SUI::AlignRight(SUI::GetButtonWidth("Save Mine") + SUI::GetButtonWidth("Reload from Disk")
+        + SUI::GetButtonWidth("Cancel") + SUI::GetItemSpacing().X * 2.0f);
+    const bool bSave = SUI::Button("Save Mine", EUIButton::Danger);
+    SUI::SameLine();
+    const bool bReload = SUI::Button("Reload from Disk", EUIButton::Danger);
+    SUI::SameLine();
+    const bool bCancel = SUI::Button("Cancel", EUIButton::Ghost) || SUI::IsShortcutPressed("Esc", true);
+    if (bSave || bReload || bCancel)
+    {
+        SUI::CloseDialog();
+    }
+    SUI::EndDialog();
+
+    if (bSave)
+    {
+        FSceneDialogs::SaveOver(Editor);
+    }
+    else if (bReload)
+    {
+        FSceneDialogs::TakeFromDisk(Editor);
+    }
+    else if (bCancel)
+    {
+        FSceneDialogs::Cancel(Editor);
+    }
 }
 
 void SSceneDialogs::DrawSaveAs()

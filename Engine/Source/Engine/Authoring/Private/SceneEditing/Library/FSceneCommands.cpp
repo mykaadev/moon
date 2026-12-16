@@ -53,13 +53,19 @@ void FSceneCommands::Register(MCommands& Commands, const FSceneCommandContext& C
             Discard},
         .CanRun = Context.CanEdit,
         .Run = MCommands::Bind(&EditPrefab, Context)});
+    FCommandInput Force;
+    Force.Name = "force";
+    Force.Type = "bool";
+    Force.Description = "Write the objects changed here over files that another program changed";
     Commands.Register({.Id = "file.saveAll",
         .Title = "Save All",
         .Category = "File",
         .Description = "Writes the objects that changed in every open scene and prefab, and removes the files of the "
                        "deleted ones. The prefab's instances in the other ones take its new values where they did not "
-                       "change them.",
+                       "change them. Fails, and writes nothing, when another program changed the files of a document "
+                       "with unsaved changes since it was opened or saved.",
         .Shortcut = "Ctrl S",
+        .Inputs = {Force},
         .Run = MCommands::Bind(&SaveAll, Context)});
 }
 
@@ -129,11 +135,19 @@ TResult<FCommandResult> FSceneCommands::EditPrefab(
         .Message = FString::Format("Editing the prefab {} ({} entities).", FPath::GetBaseFileName(*File), *Opened)};
 }
 
-TResult<FCommandResult> FSceneCommands::SaveAll(const MCommandArguments&, const FSceneCommandContext& Context)
+TResult<FCommandResult> FSceneCommands::SaveAll(const MCommandArguments& Arguments, const FSceneCommandContext& Context)
 {
     MSceneDocument& Scene = Context.GetScene();
     const TArray<MSceneDocument*> Documents =
         Context.GetDocuments ? Context.GetDocuments() : TArray<MSceneDocument*>{&Scene};
+    const FString* const Force = Arguments.FindArgument("force");
+    const bool bForce = Force != nullptr && *Force == "true";
+
+    // Every document is checked before the first is written, so a refused save writes nothing
+    for (int32 Index = 0; Index < Documents.Num() && Documents.Num() > 1 && !bForce; ++Index)
+    {
+        ENGINE_RETURN_IF_ERROR(Documents[Index]->CheckConflicts());
+    }
     int32 Written = 0;
     TArray<FString> Names;
     for (MSceneDocument* const Document : Documents)
@@ -142,7 +156,7 @@ TResult<FCommandResult> FSceneCommands::SaveAll(const MCommandArguments&, const 
         {
             continue;
         }
-        const TResult<int32> Saved = Save(*Document, Documents);
+        const TResult<int32> Saved = Save(*Document, Documents, bForce);
         ENGINE_RETURN_IF_ERROR(Saved);
         if (*Saved > 0)
         {
@@ -163,7 +177,7 @@ TResult<FCommandResult> FSceneCommands::SaveAll(const MCommandArguments&, const 
         .Message = FString::Format("Saved {} ({} {}).", FString::Join(Names, ", "), Written, FileNoun)};
 }
 
-TResult<int32> FSceneCommands::Save(MSceneDocument& Document, const TArray<MSceneDocument*>& Documents)
+TResult<int32> FSceneCommands::Save(MSceneDocument& Document, const TArray<MSceneDocument*>& Documents, bool bForce)
 {
     TArray<MWorld*> Others;
     for (const MSceneDocument* const Other : Documents)
@@ -175,12 +189,12 @@ TResult<int32> FSceneCommands::Save(MSceneDocument& Document, const TArray<MScen
     }
     if (!Document.IsPrefab() || Others.IsEmpty() || Document.GetPrefabs() == nullptr)
     {
-        return Document.Save();
+        return Document.Save(bForce);
     }
     return FPrefabCommands::FollowPrefabs(Others, Document.GetTypes(), *Document.GetPrefabs(),
-        [&Document]()
+        [&Document, bForce]()
     {
-        return Document.Save();
+        return Document.Save(bForce);
     });
 }
 

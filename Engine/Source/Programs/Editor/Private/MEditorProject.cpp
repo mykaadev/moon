@@ -104,9 +104,7 @@ bool MEditor::ReopenChangedDocument(int32 Index, const TArray<FFileChange>& Chan
     if (File.GetUnsavedCount() > 0)
     {
         SUI::Notify(EUINotify::Warning,
-            bChanged ? FString::Format("{} changed on disk. Saving here writes over those changes; reopen it to take "
-                                       "them.",
-                           File.GetName())
+            bChanged ? FString::Format("{} changed on disk. Saving asks which changes to keep.", File.GetName())
                      : FString::Format("A prefab that {} needs is back. Save and open it again to see its instances "
                                        "whole.",
                            File.GetName()));

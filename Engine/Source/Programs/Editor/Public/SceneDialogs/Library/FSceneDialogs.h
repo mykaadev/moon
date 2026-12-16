@@ -19,6 +19,9 @@ public: // Functions
     /** The id of the Open Scene dialog */
     static constexpr FStringView OpenDialogId = "Scene.Open";
 
+    /** The id of the "Changed on disk" dialog */
+    static constexpr FStringView ConflictPromptId = "Scene.ConflictPrompt";
+
     /** Starts a new scene, after asking when the open scene has unsaved changes */
     static void New(class MEditor& Editor);
 
@@ -31,8 +34,19 @@ public: // Functions
     /** Shows the Open Scene dialog, with the first scene chosen */
     static void ShowOpen(class MEditor& Editor);
 
-    /** Saves the scene, or asks for a name when it has no file yet; then does what waited for it */
+    /** Saves the scene, or asks for a name when it has no file yet, or which changes to keep when another program
+     *  changed its files; then does what waited for it */
     static void SaveAll(class MEditor& Editor);
+
+    /** Saves this editor's changes over the ones that other programs made, then does what waited for it */
+    static void SaveOver(class MEditor& Editor);
+
+    /** Opens the documents that other programs changed again, without the changes made here, saves the others, then
+     *  does what waited */
+    static void TakeFromDisk(class MEditor& Editor);
+
+    /** The documents and objects that both this editor and another program changed, as SaveAll found them */
+    [[nodiscard]] static const FUnsavedSummary& GetConflicts(class MEditor& Editor);
 
     /** Shows the Save Scene as dialog, with a name to start from */
     static void ShowSaveAs(class MEditor& Editor);
@@ -74,6 +88,12 @@ public: // Functions
     static void OpenChosen(class MEditor& Editor);
 
 private:
+    /** Runs file.saveAll, with --force when bForce, then does what waited for it, which a failed save stops */
+    static void RunSaveAll(class MEditor& Editor, bool bForce);
+
+    /** Finds the documents that both this editor and another program changed; false when there are none */
+    [[nodiscard]] static bool FindConflicts(class MEditor& Editor);
+
     /** Asks before the waiting action when the scene has unsaved changes, or runs it now */
     static void AskOrRun(class MEditor& Editor);
 

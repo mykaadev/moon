@@ -13,6 +13,9 @@
 // history. A document opens from its .scene or .prefab file and is named by its folder under the
 // content folder, such as "Scenes/Arena" or "Prefabs/Ship"
 //
+// The document also knows what its files held when it last read or wrote them. When another program
+// changed them since, Save fails and writes nothing, unless it is forced
+//
 //     MSceneDocument Scene(Transactions, Types, ContentDirectory);
 //     Scene.Open(MSceneDocument::GetSceneFile(ContentDirectory, "Scenes/Arena"));
 //     ...
@@ -35,9 +38,18 @@ public: // Functions
      *  is a .prefab file. Returns how many entities it has */
     TResult<int32> Open(FStringView File);
 
-    /** Writes the objects that changed and removes the files of the deleted ones. Fails for a scene without a file.
-     *  Returns how many files it changed */
-    TResult<int32> Save();
+    /** Writes the objects that changed and removes the files of the deleted ones. Returns how many files it changed.
+     *  Fails for a scene without a file, and when GetConflicts has names. With bForce the objects changed here are
+     *  written over the files all the same, a deleted document is written whole again, and the document then opens
+     *  again when its files hold other changes */
+    TResult<int32> Save(bool bForce = false);
+
+    /** The names of the objects whose files another program changed, added or deleted since they were read or written
+     *  here, sorted, when there is something to save; a file that holds what Save would write is no conflict */
+    [[nodiscard]] TArray<FString> GetConflicts();
+
+    /** Why Save would fail because of conflicts, or nothing */
+    [[nodiscard]] TResult<void> CheckConflicts();
 
     /** Gives the scene the file Scenes/Name/Name.scene, which must not exist yet, makes it an asset with a .meta file,
      *  and writes every object. Returns how many files it wrote */
@@ -118,6 +130,20 @@ private: // Functions
     /** Writes the changed objects to SceneFile and removes the deleted ones */
     TResult<int32> WriteChanges();
 
+    /** Writes the document's own file and its .meta file, with the id it had, after they were deleted; every object
+     *  then counts as changed */
+    TResult<void> WriteDocumentFile();
+
+    /** The text of each object file beside the document file File now, by the object's id */
+    [[nodiscard]] static TMap<FString, FString> ReadDisk(FStringView File);
+
+    /** The text of the object file Path with lines that end in \n, which a version control program may change; empty
+     *  when it cannot be read */
+    [[nodiscard]] static FString ReadDiskText(FStringView Path);
+
+    /** The name in the object text Text, or Id when it has none */
+    [[nodiscard]] static FString ReadObjectName(FStringView Text, FStringView Id);
+
     /** The file of the object whose id is Id */
     [[nodiscard]] FString GetObjectFile(FStringView Id) const;
 
@@ -149,6 +175,10 @@ private: // Variables
 
     /** Each object's text as it was last loaded or saved, by its id */
     TMap<FString, FString> Saved;
+
+    /** The text of each object file as it was last read or written here, by the object's id. It differs from Saved
+     *  for a file that this engine did not write */
+    TMap<FString, FString> OnDisk;
 
     /** The history's change count when the unsaved count was last counted */
     uint64 CountedAt = UINT64_MAX;
