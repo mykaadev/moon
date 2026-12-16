@@ -1,0 +1,13 @@
+[Object]
+Id = "9455f280-3535-5c42-884e-2f7dee7bb6ef"
+Name = "Block"
+Format = 1
+
+[Components.Transform]
+Local.Location = [150.0, 150.0, 75.0]
+Local.Rotation = [0.0, -0.0, 0.258819, 0.965926]
+Local.Scale = [1.5, 1.5, 1.5]
+
+[Components.StaticMesh]
+Mesh = "4a40203b-7a97-4e2a-a2ef-15a40638ddd1"
+Material = "7ec48b54-8c87-4619-aca1-a708ab8930d5"

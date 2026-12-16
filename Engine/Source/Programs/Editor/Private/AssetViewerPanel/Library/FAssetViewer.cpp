@@ -352,6 +352,12 @@ FRenderFrame FAssetViewer::MakeFrame(FAssetViewerData& Data, const FRenderViewDe
 {
     // The preview world has no light of its own, so it gets the fixed sun and sky and automatic exposure
     FRenderFrame Frame = FViewportScene::MakeFrame(*Data.Preview, Data.View.GetPane().View, Data.View.GetPane().PictureSize, Mode);
+
+    // Nor does the air of a prefab with a sky belong behind an asset
+    if (Frame.Scene.Sky.IsSet())
+    {
+        FViewportScene::SetDefaultLight(Frame.Scene);
+    }
     Frame.DebugShapes = Data.Shapes;
     if (Data.bShowGrid && Data.Preview.IsValid())
     {

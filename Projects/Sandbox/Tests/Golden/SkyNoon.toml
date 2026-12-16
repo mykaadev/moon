@@ -1,0 +1,8 @@
+# A clear day with the sun high: a deep blue sky that gets pale toward the horizon, over a few shapes
+[Golden]
+Scene = "e0117257-beb0-5ae8-9e87-b9ab210675dd"
+Frames = 60
+Width = 640
+Height = 360
+Tolerance = 6
+MaxDifferentPercent = 0.5

@@ -29,6 +29,9 @@ public: // Functions
      */
     [[nodiscard]] static FRenderFrame MakeFrame(MWorld& World, const MEditorViewCamera& View, FVector2 PictureSize, const struct FRenderViewDesc& Mode);
 
+    /** Lights Scene with the editor's own sun and even sky, as it does a world without a light, and draws no sky behind it */
+    static void SetDefaultLight(FSceneView& Scene);
+
     /**
      * The nearest visible mesh entity of the shown world that the line of sight through Pixel meets; an invalid entity
      * when none. bWait reads triangles not yet loaded from disk; without it a mesh's box stands for them until they arrive

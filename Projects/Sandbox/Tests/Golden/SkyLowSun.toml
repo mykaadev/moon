@@ -1,0 +1,8 @@
+# Late afternoon, looking toward the sun: its disk, the bright haze around it and long blue shadows
+[Golden]
+Scene = "1fb02962-2689-59e3-bfcd-1e6ef4906f8d"
+Frames = 60
+Width = 640
+Height = 360
+Tolerance = 6
+MaxDifferentPercent = 0.5

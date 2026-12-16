@@ -83,7 +83,7 @@ static constexpr FViewportPlaceChoice PlaceEntities[] = {
 // The lights Place Here makes
 static constexpr FViewportPlaceChoice PlaceLights[] = {
     {"Directional Light", "Sun", "DirectionalLight", "[0, 0.4226, 0, 0.9063]"},
-    {"Sky Light", "Sky", "SkyLight", {}},
+    {"Sky Light", "Sky Light", "SkyLight", {}},
     {"Point Light", "Lamp", "PointLight", {}},
     {"Spot Light", "Spot", "SpotLight", "[0, 0.7071, 0, 0.7071]"},
 };

@@ -1,0 +1,8 @@
+# The sun six degrees below the horizon: the last light comes from the sky alone
+[Golden]
+Scene = "0503a7ac-10fa-5348-b66f-f48ca90d55f7"
+Frames = 60
+Width = 640
+Height = 360
+Tolerance = 6
+MaxDifferentPercent = 0.5

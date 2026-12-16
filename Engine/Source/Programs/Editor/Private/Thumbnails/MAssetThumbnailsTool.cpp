@@ -161,9 +161,14 @@ void MAssetThumbnailsTool::Draw(MRenderer& Renderer, FDrawnAsset& Asset, MWorld&
     const FRenderViewDesc& Mode = MRenderViews::Lit;
     FRenderFrame Frame = FViewportScene::MakeFrame(World, View, Size, Mode);
     Frame.Scene.Exposure.bAutomatic = false;
+    const bool bSky = Frame.Scene.Sky.IsSet();
+    if (bSky)
+    {
+        FViewportScene::SetDefaultLight(Frame.Scene);
+    }
     bool bOwnSun = false;
     World.Each<FDirectionalLightComponent>([&bOwnSun](MEntity, const FDirectionalLightComponent&) { bOwnSun = true; });
-    if (!bOwnSun)
+    if (!bOwnSun || bSky)
     {
         Frame.Scene.SunDirection = (-TowardSun).GetSafeNormal();
     }

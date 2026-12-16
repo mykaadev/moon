@@ -1,0 +1,8 @@
+# The sun two degrees up: orange along the horizon, blue above, and warm light on the shapes
+[Golden]
+Scene = "57ffd73b-b1e8-5315-9e47-4834911ed1cb"
+Frames = 60
+Width = 640
+Height = 360
+Tolerance = 6
+MaxDifferentPercent = 0.5

@@ -79,14 +79,22 @@ FRenderFrame FViewportScene::MakeFrame(MWorld& World, const MEditorViewCamera& V
     const FRenderFrames::FFoundLights Found = FRenderFrames::AddLights(World, Scene);
     if (!Found.bAny)
     {
-        Scene.SunDirection = DefaultSunDirection.GetSafeNormal();
-        Scene.SunLight = FLinearColor::FromColor(FColor::FromHex(0xFFF2DF)) * DefaultSunLux;
-        Scene.SkyLight = FLinearColor::FromColor(FColor::FromHex(0xBBD4FF)) * DefaultSkyNits;
-        Scene.GroundAlbedo = FLinearColor::FromColor(FSkyLightComponent{}.GroundColor);
+        SetDefaultLight(Scene);
     }
     Frame.bSeveralSuns = Found.SunCount > 1;
     Frame.bSeveralSkies = Found.SkyCount > 1;
     return Frame;
+}
+
+void FViewportScene::SetDefaultLight(FSceneView& Scene)
+{
+    Scene.Sky.Reset();
+    Scene.bSunShadows = false;
+    Scene.Shadows = {};
+    Scene.SunDirection = DefaultSunDirection.GetSafeNormal();
+    Scene.SunLight = FLinearColor::FromColor(FColor::FromHex(0xFFF2DF)) * DefaultSunLux;
+    Scene.SkyLight = FLinearColor::FromColor(FColor::FromHex(0xBBD4FF)) * DefaultSkyNits;
+    Scene.GroundAlbedo = FLinearColor::FromColor(FSkyLightComponent{}.GroundColor);
 }
 
 TSharedPtr<const FMeshData> FViewportScene::GetPickData(MEditor& Editor, FAssetId Id, bool bWait)

@@ -1,0 +1,12 @@
+[Object]
+Id = "929ac2ed-2513-5b9a-96b7-7c7f05ee9b46"
+Name = "Camera"
+Format = 1
+
+[Components.Transform]
+Local.Location = [-900.0, 0.0, 250.0]
+Local.Rotation = [0.0, -0.026177, 0.0, 0.999657]
+
+[Components.Camera]
+Projection = "Perspective"
+Priority = 0
