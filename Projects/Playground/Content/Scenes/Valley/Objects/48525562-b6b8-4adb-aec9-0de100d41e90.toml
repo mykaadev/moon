@@ -9,4 +9,4 @@ Local.Location = [1000.0, 1950.0, 130.0]
 Local.Scale = [5.0, 0.2, 2.6]
 
 [Components.StaticMesh]
-Tint = "#C9A27EFF"
+Material = "51724af6-748b-4efa-8403-921cc9a535c9"

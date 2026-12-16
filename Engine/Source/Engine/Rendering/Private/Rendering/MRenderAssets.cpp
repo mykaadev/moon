@@ -387,6 +387,11 @@ TSharedPtr<MMaterial> MRenderAssets::FindMaterial(FAssetId Id)
     return Loaded.Material;
 }
 
+const FMaterial* MRenderAssets::FindMaterialValues(FAssetId Id)
+{
+    return FindMaterial(Id).IsValid() ? &Materials.FindChecked(Id).Values : nullptr;
+}
+
 bool MRenderAssets::ReadMaterial(FAssetId Id, FLoadedMaterial& Loaded)
 {
     const TResult<FMaterial> Read = FMaterials::Load(*Registry, Id);

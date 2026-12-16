@@ -1,0 +1,10 @@
+[Object]
+Id = "ea743b29-c602-54d7-adb5-6aa4fd9dd2bb"
+Name = "World Settings"
+Format = 1
+
+[Components.Transform]
+Local.Location = [0.0, 0.0, 0.0]
+
+[Components.SceneSettings]
+Background = "#8DB9E8FF"

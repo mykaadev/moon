@@ -9,7 +9,7 @@ Local.Scale = [4.0, 4.0, 0.2]
 
 [Components.StaticMesh]
 Mesh = "fe87ef1c-56ed-4b78-8b46-81d14e8848a6"
-Tint = "#4FB3BFFF"
+Material = "7ec48b54-8c87-4619-aca1-a708ab8930d5"
 
 [Components.Body3D]
 Type = "Kinematic"

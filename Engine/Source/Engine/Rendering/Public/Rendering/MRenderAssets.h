@@ -61,6 +61,9 @@ public: // Functions
      */
     [[nodiscard]] TSharedPtr<class MMaterial> FindMaterial(FAssetId Id);
 
+    /** The values of the material Id, as FindMaterial reads them; null when it cannot be read */
+    [[nodiscard]] const FMaterial* FindMaterialValues(FAssetId Id);
+
     /**
      * How many loaded meshes and materials were replaced by a new reading of their changed files, so whoever keeps them
      * knows to find them again

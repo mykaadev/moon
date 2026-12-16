@@ -46,6 +46,15 @@ FAssetThumbnailView FAssetThumbnails::Describe(MEditor& Editor, const FAssetEntr
     {
         ShowDrawn(Editor, Entry, false, View);
     }
+    else if (Entry.Type == FAssetsAssetTypes::Material)
+    {
+        // Its color fills the tile
+        if (const FMaterial* const Material = Editor.GetApplication().GetSubsystem<MRenderAssets>().FindMaterialValues(Entry.Id))
+        {
+            View.Background = {Material->Color.R, Material->Color.G, Material->Color.B, 255};
+            View.Icon = EUIIcon::None;
+        }
+    }
     else if (Entry.Type == FWorldAssetTypes::Prefab)
     {
         // Sprites lay out flat; a prefab without them is drawn from its meshes, if it has any

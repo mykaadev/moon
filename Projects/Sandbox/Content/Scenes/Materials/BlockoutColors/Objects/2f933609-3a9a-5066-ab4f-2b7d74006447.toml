@@ -1,0 +1,12 @@
+[Object]
+Id = "2f933609-3a9a-5066-ab4f-2b7d74006447"
+Name = "Pickup"
+Format = 1
+
+[Components.Transform]
+Local.Location = [0.0, 450.0, 75.0]
+Local.Scale = [1.0, 1.0, 1.5]
+
+[Components.StaticMesh]
+Mesh = "4a40203b-7a97-4e2a-a2ef-15a40638ddd1"
+Material = "2e09b086-88bb-4248-a175-013f7e6b2f28"

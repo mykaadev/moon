@@ -28,8 +28,33 @@ A new project uses the module `Blockout`, which has simple parts to build a leve
 | --- | --- |
 | `Blockout/Prefabs` | **Block**, **Ball**, **Pillar**, **Spike** and **Pill**. Each one is a shape that things can stand on and hit. Start with these. |
 | `Blockout/Shapes` | The models alone: **Box**, **Sphere**, **Cylinder**, **Cone**, **Capsule** and **Plane** |
+| `Blockout/Materials` | The gray **Blockout** with its grid, and nine colors based on it |
 
-Drag one into the Viewport. Set its size with **Scale**, and its color with **Tint** of the **Static Mesh**. To change the part itself, select it and click **Duplicate**: the copy is in your project.
+Drag one into the Viewport and set its size with **Scale**. To change the part itself, select it and click **Duplicate**: the copy is in your project.
+
+Every part has a grid with squares of 1 m. You can read sizes from it: a wall that is 3 m high has three squares. A larger part gets more squares, not larger ones.
+
+### Give a part a color
+
+Select the part and choose a color in **Material** of its **Static Mesh**. Each color has the name of its use, so a level is easy to read:
+
+![Blocks in each color, with ramps, a ball and a wall behind them](Images/Reference-Blockout.png)
+
+| Color | Use it for |
+| --- | --- |
+| `Ground` | Where you walk |
+| `Wall` | What stops you |
+| `Climb` | What you can climb |
+| `Danger` | What hurts you |
+| `Goal` | Where you must go |
+| `Water` | Water |
+| `Moving` | Doors, lifts and platforms |
+| `Pickup` | What you can take |
+| `Trigger` | A place where something happens |
+
+For a color of your own, duplicate one into your project and change it. All colors follow the `Blockout` material in everything but their color. See [material files](Rendering3D.md#give-a-mesh-another-material).
+
+### Sizes
 
 They are 100 cm wide, and the capsule is 200 cm high. These are also the sizes of a new **Collider 3D**, so you only choose its **Shape**: `Box`, `Sphere` or `Capsule`. For a cylinder or a cone, choose `Mesh`.
 

@@ -59,6 +59,7 @@ The reports go into a new folder in `Saved/Benchmarks`.
 | `Lights/LocalLights` | Point and spot lights |
 | `Lights/ManyLights` | 256 point lights |
 | `Lights/SkyLight` | The sky light |
+| `Materials/BlockoutColors` | Each color of the Blockout module, and its grid on ramps, a ball and a turned wall |
 | `Materials/Fence` | A material with holes |
 | `Materials/MaterialProbes` | Shapes and cards with different materials |
 | `Materials/MaterialSample` | A material with each type of image |

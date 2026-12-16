@@ -1,0 +1,12 @@
+[Object]
+Id = "b522fc4a-b6b7-5855-a1c2-407c0ceaef14"
+Name = "Danger"
+Format = 1
+
+[Components.Transform]
+Local.Location = [0.0, -150.0, 50.0]
+Local.Scale = [1.0, 1.0, 1.0]
+
+[Components.StaticMesh]
+Mesh = "4a40203b-7a97-4e2a-a2ef-15a40638ddd1"
+Material = "d45e6152-ffb3-4420-b854-54a03152d2d0"

@@ -1,0 +1,13 @@
+[Object]
+Id = "49903c6c-c41b-56d7-9162-c9aee90057ea"
+Name = "Turned Wall"
+Format = 1
+
+[Components.Transform]
+Local.Location = [500.0, -450.0, 150.0]
+Local.Rotation = [0.0, -0.0, 0.258819, 0.965926]
+Local.Scale = [0.3, 4.0, 3.0]
+
+[Components.StaticMesh]
+Mesh = "4a40203b-7a97-4e2a-a2ef-15a40638ddd1"
+Material = "51724af6-748b-4efa-8403-921cc9a535c9"

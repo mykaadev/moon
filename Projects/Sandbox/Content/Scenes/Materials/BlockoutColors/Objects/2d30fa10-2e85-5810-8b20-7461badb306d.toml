@@ -1,0 +1,12 @@
+[Object]
+Id = "2d30fa10-2e85-5810-8b20-7461badb306d"
+Name = "Ball"
+Format = 1
+
+[Components.Transform]
+Local.Location = [350.0, 620.0, 150.0]
+Local.Scale = [3.0, 3.0, 3.0]
+
+[Components.StaticMesh]
+Mesh = "4dc73459-90e0-4f82-8eba-4b5208d1ad08"
+Material = "2042e6d9-5667-4a72-96cd-59326edd4cee"

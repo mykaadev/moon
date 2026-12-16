@@ -7,6 +7,7 @@ Format = 1
 
 [Components.StaticMesh]
 Mesh = "fe87ef1c-56ed-4b78-8b46-81d14e8848a6"
+Material = "9e311ed3-c9b1-416f-9074-aee744207418"
 
 [Components.Collider3D]
 Shape = "Mesh"
