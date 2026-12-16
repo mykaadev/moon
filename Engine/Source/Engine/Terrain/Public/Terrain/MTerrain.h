@@ -20,7 +20,7 @@
 //     MTerrain::RegisterSubsystem(Types);
 //
 // A game makes the ground once, as it starts. An editor makes it again whenever a terrain, or a
-// Hole area under it, changes; the old chunks draw until the new ones are built
+// area under it, changes; the old chunks draw until the new ones are built
 class MTerrain final : public MSubsystem
 {
 public: // Functions
@@ -46,12 +46,6 @@ public: // Functions
 
     /** True while the workers still build the chunks of a terrain */
     [[nodiscard]] bool IsLoading() const override;
-
-    /**
-     * The heights Terrain's ground was last made from, with its holes, or null before it is made; a new
-     * image whenever they change, so one kept can be compared by address
-     */
-    [[nodiscard]] TSharedPtr<const FGrayImage> FindGround(MEntity Terrain) const;
 
 public: // Variables
     /** The Key of a terrain's generated child that collides; its chunks' Keys are their numbers, row after row */

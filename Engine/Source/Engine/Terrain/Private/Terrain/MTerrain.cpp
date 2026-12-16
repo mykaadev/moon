@@ -104,10 +104,9 @@ void MTerrain::AddDebugShapes(MWorld&, const MDebugDraw& Debug, float, TArray<FD
         // Each outline follows the ground, a little above it so the surface does not hide it
         const FTerrainComponent& Terrain = Made.Terrain.GetComponent<FTerrainComponent>();
         const FTransform Space = Made.Terrain.ComputeWorldTransform();
-        const auto AddOutline = [&Out, &Made, &Terrain, &Space](
-                                    const FAreaCapsule& Area, float Grow, FColor Color, float Thickness)
+        for (const FAreaCapsule& Area : FAreas::GatherHoles(Made.Terrain))
         {
-            const TArray<FVector2> Points = FAreas::GetOutline(Area, Grow, AreaLineSpacing);
+            const TArray<FVector2> Points = FAreas::GetOutline(Area, AreaLineSpacing);
             for (int32 Index = 0; Index < Points.Num(); ++Index)
             {
                 const FVector2 From = Points[Index];
@@ -120,38 +119,12 @@ void MTerrain::AddDebugShapes(MWorld&, const MDebugDraw& Debug, float, TArray<FD
                     .Type = EDebugShape::Line3D,
                     .From = Space.TransformPosition({From.X, From.Y, FromHeight}),
                     .To = Space.TransformPosition({To.X, To.Y, ToHeight}),
-                    .Thickness = Thickness,
-                    .Color = Color,
+                    .Thickness = 3.0f,
+                    .Color = FAreas::Color,
                 });
             }
-        };
-        for (const FAreaCapsule& Area : FAreas::GatherClear(Made.Terrain))
-        {
-            // A Clear area that reaches no part of this terrain is left to the terrains it does reach
-            if (!FAreas::Reaches(Area, Terrain.Size))
-            {
-                continue;
-            }
-            AddOutline(Area, 0.0f, FAreas::ClearColor, 2.0f);
-            if (Area.Falloff > 0.0f)
-            {
-                AddOutline(Area, Area.Falloff, FAreas::FalloffColor, 1.0f);
-            }
-        }
-        for (const FAreaCapsule& Area : FAreas::GatherHoles(Made.Terrain))
-        {
-            AddOutline(Area, 0.0f, FAreas::HoleColor, 3.0f);
         }
     }
-}
-
-TSharedPtr<const FGrayImage> MTerrain::FindGround(MEntity Terrain) const
-{
-    const FMade* const Made = Terrains.FindByPredicate([Terrain](const FMade& Each)
-    {
-        return Each.Terrain == Terrain;
-    });
-    return Made != nullptr ? Made->Ground : TSharedPtr<const FGrayImage>();
 }
 
 void MTerrain::Refresh(MWorld& World)

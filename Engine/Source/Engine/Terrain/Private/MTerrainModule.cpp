@@ -2,14 +2,11 @@
 #include "Debug/MDebugCategories.h"
 #include "Modules/MModule.h"
 #include "Modules/MRegistries.h"
-#include "Settings/MSettings.h"
-#include "Terrain/Data/FScatterSettings.h"
 #include "Terrain/Library/FAreas.h"
-#include "Terrain/MScatter.h"
 #include "Terrain/MTerrain.h"
 
-// The height-map terrain and the scatter that places meshes on it: their components,
-// subsystems, debug category and setting
+// The height-map terrain and the areas that cut holes in it: their components, subsystem and
+// debug category
 class MTerrainModule final : public MModule
 {
 public: // Functions
@@ -17,11 +14,8 @@ public: // Functions
     {
         MComponentRegistry& Types = Registries.GetRegistry<MComponentRegistry>();
         MTerrain::RegisterComponents(Types);
-        MScatter::RegisterComponents(Types);
         MTerrain::RegisterSubsystem(Types);
-        MScatter::RegisterSubsystem(Types);
         FAreas::RegisterCategory(Registries.GetRegistry<MDebugCategories>());
-        static_cast<void>(Registries.GetRegistry<MSettings>().Register<FScatterSettings>({.Prefix = FString(FScatterSettings::Prefix), .Section = "Scatter"}));
     }
 };
 

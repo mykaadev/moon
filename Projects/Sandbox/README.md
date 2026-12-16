@@ -70,7 +70,7 @@ The reports go into a new folder in `Saved/Benchmarks`.
 | `Shadows/CellSwitchShadow` | A shadow that changes with its image |
 | `Shadows/CutoutShadow` | The shadow of a material with holes |
 | `Shadows/MovingCasters` | 2,500 objects that move and cast shadows |
-| `TerrainAndScatter/ScatterField` | A terrain of 400 m with approximately 30,000 rocks |
+| `Terrain/Hills` | A terrain of 400 m |
 | `UI/NameTags` | 2,500 name tags, with 500 objects that move |
 | `Views/ViewTour` | Each debug view, one after the other |
 | `World/Churn` | 10,000 objects, of which 500 are replaced in each step |

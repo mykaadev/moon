@@ -1,0 +1,13 @@
+[Object]
+Id = "13f83513-560c-4b5e-9f10-79a8c994cc12"
+Name = "Rock"
+Format = 1
+
+[Components.Transform]
+
+[Components.StaticMesh]
+Mesh = "4a5ed8a0-2246-40ee-98f3-2788344b9fdd"
+
+[Components.Collider3D]
+Shape = "Mesh"
+Friction = 0.9

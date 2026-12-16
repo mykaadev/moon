@@ -11,9 +11,7 @@ void FAreas::RegisterCategory(MDebugCategories& Categories)
         .Name = FName::FromRuntime(Category),
         .Label = "Areas",
         .Group = "Terrain",
-        .Color = ClearColor,
-        .Legend = {{.Color = ClearColor, .Label = "Clear"}, {.Color = FalloffColor, .Label = "Clear falloff"},
-            {.Color = HoleColor, .Label = "Hole"}},
+        .Color = Color,
     });
 }
 
@@ -28,29 +26,11 @@ TArray<FAreaCapsule> FAreas::GatherHoles(MEntity Terrain)
     for (const MEntity Child : Terrain.GetChildren())
     {
         const FAreaComponent* const Area = Child.FindComponent<FAreaComponent>();
-        if (Area != nullptr && Area->Use == EAreaUse::Hole && Child.IsActive())
+        if (Area != nullptr && Child.IsActive())
         {
             Areas.Add(MakeCapsule(Child, *Area, Space));
         }
     }
-    return Areas;
-}
-
-TArray<FAreaCapsule> FAreas::GatherClear(MEntity Space)
-{
-    TArray<FAreaCapsule> Areas;
-    if (!Space.IsValid() || Space.GetWorld() == nullptr)
-    {
-        return Areas;
-    }
-    const FTransform SpaceTransform = Space.ComputeWorldTransform();
-    Space.GetWorld()->Each<FAreaComponent>([&Areas, &SpaceTransform](MEntity Entity, const FAreaComponent& Area)
-    {
-        if (Area.Use == EAreaUse::Clear && Entity.IsActive())
-        {
-            Areas.Add(MakeCapsule(Entity, Area, SpaceTransform));
-        }
-    });
     return Areas;
 }
 
@@ -64,38 +44,10 @@ float FAreas::SignedDistance(const FAreaCapsule& Area, FVector2 Point)
     return FVector2::Distance(Point, Area.Start + Along * Alpha) - Area.Radius;
 }
 
-float FAreas::GetDensityFactor(TArrayView<const FAreaCapsule> Areas, FVector2 Point)
-{
-    float Factor = 1.0f;
-    for (const FAreaCapsule& Area : Areas)
-    {
-        const float Distance = SignedDistance(Area, Point);
-        if (Distance <= 0.0f)
-        {
-            return 0.0f;
-        }
-        if (Distance < Area.Falloff)
-        {
-            Factor *= Distance / Area.Falloff;
-        }
-    }
-    return Factor;
-}
-
-bool FAreas::Reaches(const FAreaCapsule& Area, FVector2 Size)
-{
-    const float Reach = Area.Radius + Area.Falloff;
-    const FVector2 Half = Size * 0.5f;
-    return FMath::Min(Area.Start.X, Area.End.X) - Reach <= Half.X
-        && FMath::Max(Area.Start.X, Area.End.X) + Reach >= -Half.X
-        && FMath::Min(Area.Start.Y, Area.End.Y) - Reach <= Half.Y
-        && FMath::Max(Area.Start.Y, Area.End.Y) + Reach >= -Half.Y;
-}
-
-TArray<FVector2> FAreas::GetOutline(const FAreaCapsule& Area, float Grow, float Spacing)
+TArray<FVector2> FAreas::GetOutline(const FAreaCapsule& Area, float Spacing)
 {
     // Half a circle around each end, turned away from the other end; the straight sides join them
-    const float Radius = FMath::Max(Area.Radius + Grow, 0.0f);
+    const float Radius = FMath::Max(Area.Radius, 0.0f);
     const FVector2 Along = Area.End - Area.Start;
     const float Length = Along.Length();
     const FVector2 Forward = Length > FMath::SmallNumber ? Along / Length : FVector2{1.0f, 0.0f};
@@ -128,8 +80,5 @@ FAreaCapsule FAreas::MakeCapsule(MEntity Entity, const FAreaComponent& Area, con
 {
     const FTransform Local = Entity.ComputeWorldTransform().GetRelativeTo(Space);
     const FVector End = Local.Location + Local.Rotation.RotateVector(FVector::Forward()) * Area.Length;
-    return {.Start = {Local.Location.X, Local.Location.Y},
-        .End = {End.X, End.Y},
-        .Radius = Area.Radius,
-        .Falloff = Area.Use == EAreaUse::Clear ? Area.Falloff : 0.0f};
+    return {.Start = {Local.Location.X, Local.Location.Y}, .End = {End.X, End.Y}, .Radius = Area.Radius};
 }

@@ -3,8 +3,8 @@
 #include "CoreMinimal.h"
 #include "World/MEntity.h"
 
-// The generated children a subsystem keeps under an entity, such as a terrain's chunks or a
-// scatter's rocks: each marked by its Key, never saved, and replaced whenever its maker likes
+// The generated children a subsystem keeps under an entity, such as a terrain's
+// chunks: each marked by its Key, never saved, and replaced whenever its maker likes
 //
 //     const MEntity Chunk = FGeneratedChildren::FindOrMake(Terrain, 7, "Ground Chunk 7");
 //     FGeneratedChildren::DestroyAll(Terrain);

@@ -6,11 +6,10 @@
 #include "Terrain/TerrainTypes.h"
 
 // Builds a terrain's meshes from its height image, one square chunk of cells at a time, and
-// answers questions about the same surface: its height and normal under a point, and whether
-// the point lies over a hole. The terrain is Size across, centered on its entity: the image's
-// top row lies along the back edge (-X), its left column along the right edge (+Y), and black
-// and white stand for the heights HeightRange.X and HeightRange.Y. The image's hole cells have
-// no ground
+// tells the height of the same surface at a point. The terrain is Size across, centered on its
+// entity: the image's top row lies along the back edge (-X), its left column along the right edge
+// (+Y), and black and white stand for the heights HeightRange.X and HeightRange.Y. The image's
+// hole cells have no ground
 //
 //     const int32 Chunks = FTerrainChunks::GetChunkCount(Heights.Width, 64);
 //     const FMeshData Chunk = FTerrainChunks::Build(Heights, Size, HeightRange, 2, 3, 64);
@@ -42,16 +41,6 @@ public: // Functions
     /** The height of the full mesh's surface above Point, on the terrain's X and Y axes, in centimeters; a point off the terrain takes its nearest edge */
     [[nodiscard]] static float SampleHeight(
         const FGrayImage& Heights, FVector2 Size, FVector2 HeightRange, FVector2 Point);
-
-    /** The direction the full mesh's surface faces above Point, blended across its triangle as drawn */
-    [[nodiscard]] static FVector SampleNormal(
-        const FGrayImage& Heights, FVector2 Size, FVector2 HeightRange, FVector2 Point);
-
-    /** True when Point, on the terrain's X and Y axes, lies on the terrain Size across, its edges included */
-    [[nodiscard]] static bool IsOnTerrain(FVector2 Size, FVector2 Point);
-
-    /** True when Point lies over one of the image's hole cells; false off the terrain */
-    [[nodiscard]] static bool IsHole(const FGrayImage& Heights, FVector2 Size, FVector2 Point);
 
     /** One byte per cell, 1 for each cell whose center lies inside one of Areas, given in the terrain's space; empty when none does */
     [[nodiscard]] static TArray<uint8> MakeHoles(

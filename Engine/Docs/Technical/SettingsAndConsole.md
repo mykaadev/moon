@@ -200,11 +200,10 @@ ENGINE_RETURN_IF_ERROR(Settings);
 | `assets.ReadCooked` | `true` | Read models from their cooked data when it is there. Read at the start. Picture tests read the source files |
 | `log.Level` | `Info` | The least important message in the log: `Verbose`, `Info`, `Warning` or `Error`. `-Verbose` sets `Verbose` |
 | `debug.Show` | empty | The debug drawing that is on, such as `colliders,contacts` |
-| `scatter.Density` | `1` | Multiplies the number of scattered objects on a [terrain](Terrain.md) |
 | `ui.Density` | `Compact` | The rows of the tool panels: `Compact` or `Comfortable` |
 | `ui.Scale` | `1` | The size of the tool panels, from `0.5` to `3` |
 
-Each area is a settings struct of the module that owns it: `FRenderSettings`, `FTimeSettings`, `FAudioSettings`, `FAssetSettings`, `FLogSettings`, `FWorldDebugSettings` and `FScatterSettings`. The editor adds its own settings, which start with `editor.` and `keys.`.
+Each area is a settings struct of the module that owns it: `FRenderSettings`, `FTimeSettings`, `FAudioSettings`, `FAssetSettings`, `FLogSettings` and `FWorldDebugSettings`. The editor adds its own settings, which start with `editor.` and `keys.`.
 
 ### Console commands
 

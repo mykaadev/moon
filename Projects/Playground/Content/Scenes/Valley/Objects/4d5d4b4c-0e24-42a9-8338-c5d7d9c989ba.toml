@@ -1,0 +1,10 @@
+[Object]
+Id = "4d5d4b4c-0e24-42a9-8338-c5d7d9c989ba"
+Name = "Rock 5"
+Format = 1
+Prefab = "d56be120-315a-4145-81b1-adcbfeb760b3"
+
+[Components.Transform]
+Local.Location = [2280.0, 640.0, 115.0]
+Local.Rotation = [0.0, 0.0, 0.99724, 0.07431]
+Local.Scale = [1.5, 1.2, 0.86]

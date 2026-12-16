@@ -24,7 +24,7 @@ EEntityType FEntityIcons::GetType(MEntity Entity)
     {
         return EEntityType::Terrain;
     }
-    if (Entity.HasComponent<FStaticMeshComponent>() || Entity.HasComponent<FScatterComponent>())
+    if (Entity.HasComponent<FStaticMeshComponent>())
     {
         return EEntityType::Mesh;
     }

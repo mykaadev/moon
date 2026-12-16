@@ -61,11 +61,11 @@ struct FEntityInactiveComponent final
 };
 
 // Marks an entity that a subsystem or tool made and that belongs to what made it, usually
-// as its child, such as a scattered rock: tools never save, select, capture or copy it, and
+// as its child, such as a terrain's chunk: tools never save, select, capture or copy it, and
 // what made it replaces it whenever it likes
 struct FGeneratedComponent final
 {
-    /** Which of its maker's pieces it is, such as a terrain chunk's number or a scatter cell's, so the maker can keep what did not change */
+    /** Which of its maker's pieces it is, such as a terrain chunk's number, so the maker can keep what did not change */
     uint64 Key = 0;
 };
 

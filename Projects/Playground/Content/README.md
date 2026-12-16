@@ -3,7 +3,7 @@
 | Folder | Content |
 | --- | --- |
 | `Scenes/Valley` | The startup scene: the valley with all its places |
-| `Prefabs` | The player, the camera, the cart, the coins, the crate, the platform, the hint, and a block to build with |
+| `Prefabs` | The player, the camera, the cart, the coins, the crate, the platform, the hint, the rock, and a block to build with |
 | `Input` | The input actions and their keys |
 | `UI` | The HUD and its style |
 | `Settings` | The values that the game class needs |

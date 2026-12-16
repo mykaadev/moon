@@ -1,9 +1,0 @@
-# A 400 m height-map terrain with its tint image and about 12,000 scattered rocks: the rocks must sit
-# on the ground in the tint's colors, the hills shaded by the sun
-[Golden]
-Scene = "c89ad0fe-1164-46ad-a663-32513a1507be"
-Frames = 60
-Width = 640
-Height = 360
-Tolerance = 6
-MaxDifferentPercent = 0.5

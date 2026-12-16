@@ -43,7 +43,7 @@ moon is a game engine with its own editor, renderer and physics. Games for it ar
 - **Commands**: Every editor action is a command. Search it with **Ctrl K**, or run it from a script.
 - **Behaviors**: Small C++ scripts that you attach to things in a scene.
 - **Physics**: Bodies, colliders and triggers, in 2D and in 3D.
-- **Terrain**: Ground from a height map, with rocks and props scattered by rules.
+- **Terrain**: Ground from a height map, with layers of material and holes for caves.
 - **Game basics**: Keyboard, mouse and gamepad input, sound, menus and saved games.
 - **Insights**: A profiler that helps you debug performance.
 

@@ -63,7 +63,6 @@ The column **See it** gives a [view](Views.md) to type in the console, a counter
 | Chunks | Each piece of terrain has its own culling and detail | More pieces to draw | `show lod`, `Terrain.Chunks` |
 | Worker threads | Terrain changes do not stop the game | A change appears a little later | The worker rows in Insights |
 | Kept chunks | Only the chunks that changed build again | A chunk with a hole always has full detail | `show lod` |
-| Scatter density | Players with slow computers can use fewer objects | Each object is an entity | `scatter.Density` |
 
 ## Memory
 

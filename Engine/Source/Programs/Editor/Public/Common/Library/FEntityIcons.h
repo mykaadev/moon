@@ -11,8 +11,8 @@ enum class EEntityType : uint8
     Light,   // A directional, point, spot or sky light
     Camera,  // A camera
     Terrain, // Terrain
-    Mesh,    // A mesh or a scatter of meshes
-    Area,    // An area that shapes terrain
+    Mesh,    // A mesh
+    Area,    // An area that cuts a hole in terrain
     Sprite,  // A sprite
     Entity,  // Anything else
 };

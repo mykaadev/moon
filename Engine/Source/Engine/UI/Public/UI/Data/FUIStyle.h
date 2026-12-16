@@ -143,7 +143,7 @@ struct FUIColors final
     MPROPERTY()
     FColor TypeWidget = FColor::FromHex(0xE58AB5);
 
-    /** Entities that draw a mesh or a scatter */
+    /** Entities that draw a mesh */
     MPROPERTY()
     FColor TypeMesh = FColor::FromHex(0x9FB8D8);
 

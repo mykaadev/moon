@@ -204,7 +204,7 @@ struct FGeneratorTestComponent final
     int32 Count = 2;
 };
 
-// Makes the generated children of every changed generator between edits, as a scatter does
+// Makes the generated children of every changed generator between edits, as a terrain does
 class MGeneratorTestSubsystem final : public MSubsystem
 {
 public: // Functions

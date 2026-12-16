@@ -228,39 +228,6 @@ float FTerrainChunks::SampleHeight(const FGrayImage& Heights, FVector2 Size, FVe
         Grid - FVector2{static_cast<float>(Column), static_cast<float>(Row)});
 }
 
-FVector FTerrainChunks::SampleNormal(const FGrayImage& Heights, FVector2 Size, FVector2 HeightRange, FVector2 Point)
-{
-    if (Heights.Width < 2 || Heights.Height < 2)
-    {
-        return FVector::Up();
-    }
-    const FVector2 Grid = ToGrid(Heights, Size, Point);
-    const int32 Column = FMath::Min(static_cast<int32>(Grid.X), Heights.Width - 2);
-    const int32 Row = FMath::Min(static_cast<int32>(Grid.Y), Heights.Height - 2);
-    return Interpolate(GetSampleNormal(Heights, Size, HeightRange, Column, Row),
-        GetSampleNormal(Heights, Size, HeightRange, Column + 1, Row),
-        GetSampleNormal(Heights, Size, HeightRange, Column, Row + 1),
-        GetSampleNormal(Heights, Size, HeightRange, Column + 1, Row + 1),
-        Grid - FVector2{static_cast<float>(Column), static_cast<float>(Row)})
-        .GetSafeNormal();
-}
-
-bool FTerrainChunks::IsOnTerrain(FVector2 Size, FVector2 Point)
-{
-    return FMath::Abs(Point.X) <= Size.X * 0.5f && FMath::Abs(Point.Y) <= Size.Y * 0.5f;
-}
-
-bool FTerrainChunks::IsHole(const FGrayImage& Heights, FVector2 Size, FVector2 Point)
-{
-    if (!Heights.HasHoles() || !IsOnTerrain(Size, Point))
-    {
-        return false;
-    }
-    const FVector2 Grid = ToGrid(Heights, Size, Point);
-    return Heights.IsHole(FMath::Min(static_cast<int32>(Grid.X), Heights.Width - 2),
-        FMath::Min(static_cast<int32>(Grid.Y), Heights.Height - 2));
-}
-
 TArray<uint8> FTerrainChunks::MakeHoles(const FGrayImage& Heights, FVector2 Size, TArrayView<const FAreaCapsule> Areas)
 {
     TArray<uint8> Holes;
