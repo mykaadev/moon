@@ -82,6 +82,14 @@ void MTransactions::Created(MEntity Entity)
     OpenEntities.Add(Entity);
 }
 
+void MTransactions::AddStep(FTransactionStep Step)
+{
+    if (Depth > 0)
+    {
+        Open.Steps.Add(MoveTemp(Step));
+    }
+}
+
 void MTransactions::AddCommand(FStringView Line)
 {
     if (Depth > 0)
@@ -98,8 +106,9 @@ void MTransactions::End()
         return;
     }
 
-    // Kept only when an entity changed
-    bool bChanged = false;
+    // Kept only when an entity changed or a step was made outside the world. The entities that did not change stay
+    // in it, since a step that is taken back may change them
+    bool bChanged = !Open.Steps.IsEmpty();
     for (int32 Index = 0; Index < Open.Before.Num(); ++Index)
     {
         Open.After.Add(OpenEntities[Index].IsValid() ? Capture(OpenEntities[Index]) : FEntityState());
@@ -122,7 +131,7 @@ void MTransactions::End()
     ++ChangeCount;
 }
 
-bool MTransactions::Undo()
+TResult<void> MTransactions::Undo()
 {
     while (Depth > 0)
     {
@@ -130,24 +139,49 @@ bool MTransactions::Undo()
     }
     if (!CanUndo())
     {
-        return false;
+        return MakeError("There is nothing to undo.");
     }
+    ENGINE_RETURN_IF_ERROR(RunSteps(Records[DoneCount - 1], true));
     --DoneCount;
     Apply(Records[DoneCount].Before, Records[DoneCount].After);
     ++ChangeCount;
-    return true;
+    return {};
 }
 
-bool MTransactions::Redo()
+TResult<void> MTransactions::Redo()
 {
     if (Depth > 0 || !CanRedo())
     {
-        return false;
+        return MakeError("There is nothing to redo.");
     }
+    ENGINE_RETURN_IF_ERROR(RunSteps(Records[DoneCount], false));
     Apply(Records[DoneCount].After, Records[DoneCount].Before);
     ++DoneCount;
     ++ChangeCount;
-    return true;
+    return {};
+}
+
+TResult<void> MTransactions::RunSteps(const FRecord& Record, bool bUndo)
+{
+    const int32 Count = Record.Steps.Num();
+    const auto GetStep = [&Record, bUndo, Count](int32 Index) -> const FTransactionStep&
+    {
+        return Record.Steps[bUndo ? Count - 1 - Index : Index];
+    };
+    for (int32 Index = 0; Index < Count; ++Index)
+    {
+        const TResult<void> Done = bUndo ? GetStep(Index).Undo() : GetStep(Index).Redo();
+        if (Done.IsOk())
+        {
+            continue;
+        }
+        for (int32 Earlier = Index - 1; Earlier >= 0; --Earlier)
+        {
+            (void)(bUndo ? GetStep(Earlier).Redo() : GetStep(Earlier).Undo());
+        }
+        return Done;
+    }
+    return {};
 }
 
 const FTransactionInfo& MTransactions::GetInfo(int32 Index) const

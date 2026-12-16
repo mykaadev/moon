@@ -120,6 +120,8 @@ You cannot delete an entity or a component that comes from the prefab. Turn the 
 
 Double-click the prefab in the **Content Browser**. It opens in its own tab. When you save it, each instance takes the new values that it did not override.
 
+**Apply** on an instance changes the prefab and all its other instances at one time. `Ctrl Z` takes back the prefab and the instances together, and `Ctrl Y` applies the change again. If another program changed the files of the prefab after that, the undo stops with a message and changes nothing.
+
 ### Put a prefab in a prefab
 
 Open a prefab and drag a different prefab into it. A ship prefab can contain a flame prefab, for example. When the flame changes, each ship gets the new flame.

@@ -40,6 +40,7 @@ void FAuthoringCommands::RegisterAll(MCommands& Commands, const FAuthoringComman
             .OnChanged = Context.OnFilesChanged,
             .Select = Context.Select,
             .GetNewLocation = Context.GetNewLocation,
+            .GetDocuments = Context.GetDocuments,
         });
 }
 

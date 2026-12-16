@@ -3,6 +3,16 @@
 #include "Commands/CommandsTypes.h"
 #include "CoreMinimal.h"
 
+// A part of a change that lies outside the world, such as files that a command wrote
+struct FTransactionStep final
+{
+    /** Takes the part back. Fails without changing anything when it cannot, and then nothing is undone */
+    TFunction<TResult<void>()> Undo{};
+
+    /** Makes the part again, or fails as Undo does */
+    TFunction<TResult<void>()> Redo{};
+};
+
 // One change that can be undone, as History lists it
 struct FTransactionInfo final
 {

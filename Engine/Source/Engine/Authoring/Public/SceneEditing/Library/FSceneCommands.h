@@ -43,8 +43,9 @@ private: // Functions
     [[nodiscard]] static TResult<FCommandResult> SaveAll(
         const MCommandArguments& Arguments, const FSceneCommandContext& Context);
 
-    /** Saves Document; a prefab saved while Scene is open beside it makes the scene's instances follow it */
-    [[nodiscard]] static TResult<int32> Save(class MSceneDocument& Document, class MSceneDocument& Scene);
+    /** Saves Document; the instances of a prefab in the other ones of Documents follow it */
+    [[nodiscard]] static TResult<int32> Save(
+        class MSceneDocument& Document, const TArray<class MSceneDocument*>& Documents);
 
     /** Why Document cannot be left: it has unsaved changes and --discard is not given */
     [[nodiscard]] static TResult<void> CheckDiscard(

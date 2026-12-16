@@ -58,8 +58,8 @@ void MEditor::FollowContentChanges()
         }
     }
 
-    // Changed prefab files, Prefabs/Ship/Objects/<id>.toml beside a .prefab file in Prefabs/Ship: the scene's
-    // instances take their new values and keep their own
+    // Changed prefab files, Prefabs/Ship/Objects/<id>.toml beside a .prefab file in Prefabs/Ship: the
+    // instances in every document take their new values and keep their own
     const auto IsPrefabFile = [](const FFileChange& Change)
     {
         const TResult<TArray<FString>> Files = FFileSystem::ListFiles(FPath::GetDirectory(FPath::GetDirectory(Change.Path)));
@@ -71,7 +71,12 @@ void MEditor::FollowContentChanges()
     const bool bPrefabChanged = bOthersChanged || Changes.ContainsByPredicate(IsPrefabFile);
     if (bPrefabChanged && !IsPlaying())
     {
-        (void)FPrefabCommands::FollowPrefabs(Documents[0]->GetWorld(), Application->GetComponentTypes(), Application->GetSubsystem<MPrefabLibrary>(), []()
+        TArray<MWorld*> Worlds;
+        for (const TUniquePtr<MEditorDocument>& Document : Documents)
+        {
+            Worlds.Add(&Document->GetWorld());
+        }
+        (void)FPrefabCommands::FollowPrefabs(Worlds, Application->GetComponentTypes(), Application->GetSubsystem<MPrefabLibrary>(), []()
         {
             return TResult<int32>(0);
         });

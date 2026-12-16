@@ -4,13 +4,21 @@
 #include "Prefabs/MPrefabLibrary.h"
 #include "Reflection/Library/FPropertyText.h"
 
-TResult<int32> FPrefabInstances::FollowPrefabs(MWorld& World, const MComponentRegistry& Types, MPrefabLibrary& Prefabs,
-    FEntityId Exclude, const TFunction<TResult<int32>()>& ChangePrefabs, int32& OutFollowers)
+TResult<int32> FPrefabInstances::FollowPrefabs(TArrayView<MWorld* const> Worlds, const MComponentRegistry& Types,
+    MPrefabLibrary& Prefabs, FEntityId Exclude, const TFunction<TResult<int32>()>& ChangePrefabs, int32& OutFollowers)
 {
-    const TArray<FFollower> Followers = CaptureFollowers(World, Types, Prefabs, Exclude);
+    TArray<FFollower> Followers;
+    for (MWorld* const World : Worlds)
+    {
+        CaptureFollowers(*World, Types, Prefabs, Exclude, Followers);
+    }
     const TResult<int32> Changed = ChangePrefabs();
     Prefabs.Forget();
-    RestoreFollowers(World, Types, Prefabs, Followers);
+    RestoreFollowers(Types, Prefabs, Followers);
+    for (MWorld* const World : Worlds)
+    {
+        World->RefreshTransforms();
+    }
     OutFollowers = Followers.Num();
     return Changed;
 }
@@ -85,10 +93,9 @@ bool FPrefabInstances::IsTransform(const FComponentType& Type)
     return Type.Struct == &FReflection::GetStruct<FTransformComponent>();
 }
 
-TArray<FPrefabInstances::FFollower> FPrefabInstances::CaptureFollowers(
-    MWorld& World, const MComponentRegistry& Types, MPrefabLibrary& Prefabs, FEntityId Exclude)
+void FPrefabInstances::CaptureFollowers(MWorld& World, const MComponentRegistry& Types, MPrefabLibrary& Prefabs,
+    FEntityId Exclude, TArray<FFollower>& Followers)
 {
-    TArray<FFollower> Followers;
     World.Each<FPrefabLinkComponent>(
         [&Types, &Prefabs, Exclude, &Followers](MEntity Other, const FPrefabLinkComponent& Link)
     {
@@ -97,7 +104,11 @@ TArray<FPrefabInstances::FFollower> FPrefabInstances::CaptureFollowers(
         {
             return;
         }
-        FFollower Follower{.Entity = Other, .Link = Link, .Differences = {}};
+        FFollower Follower;
+        Follower.Entity = Other;
+        Follower.Link = Link;
+        Follower.bFollowsName = !Link.Path.IsEmpty() && Other.GetName() == Base.GetName();
+        Follower.bFollowsActive = !Link.Path.IsEmpty() && Other.IsActiveSelf() == Base.IsActiveSelf();
         for (const FComponentPart& Own : Types.GetParts(Other))
         {
             if (const TOptional<FComponentPart> BasePart = Types.FindPart(Base, Own.Key))
@@ -108,11 +119,10 @@ TArray<FPrefabInstances::FFollower> FPrefabInstances::CaptureFollowers(
         }
         Followers.Add(MoveTemp(Follower));
     });
-    return Followers;
 }
 
 void FPrefabInstances::RestoreFollowers(
-    MWorld& World, const MComponentRegistry& Types, MPrefabLibrary& Prefabs, const TArray<FFollower>& Followers)
+    const MComponentRegistry& Types, MPrefabLibrary& Prefabs, const TArray<FFollower>& Followers)
 {
     for (const FFollower& Follower : Followers)
     {
@@ -120,6 +130,14 @@ void FPrefabInstances::RestoreFollowers(
         if (!Base.IsValid() || !Follower.Entity.IsValid())
         {
             continue;
+        }
+        if (Follower.bFollowsName)
+        {
+            Follower.Entity.SetName(Base.GetName());
+        }
+        if (Follower.bFollowsActive)
+        {
+            Follower.Entity.SetActive(Base.IsActiveSelf());
         }
         const TMap<FString, FString> PrefabToInstance =
             GetIds(Prefabs, Follower.Link.Prefab, Follower.Link.Root, false);
@@ -135,7 +153,6 @@ void FPrefabInstances::RestoreFollowers(
         Follower.Entity.MarkChanged();
         MComponentRegistry::ValidateBehaviors(Follower.Entity);
     }
-    World.RefreshTransforms();
 }
 
 void FPrefabInstances::AddOverrides(const MComponentRegistry& Types, MEntity Member, MEntity Base, bool bRoot,

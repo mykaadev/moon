@@ -68,15 +68,15 @@ The undo step keeps the entity as text, in the format of the scene file. This wo
 
 ## Ending an undo step
 
-<!-- stop {"id": "end-edit", "file": "Engine/Source/Engine/Authoring/Private/Transactions/MTransactions.cpp", "from": "void MTransactions::End()", "to": null, "mark": ["Capture(OpenEntities[Index])", "if (!bChanged)", "Records.Add"], "checked": "752e80dc912e"} -->
+<!-- stop {"id": "end-edit", "file": "Engine/Source/Engine/Authoring/Private/Transactions/MTransactions.cpp", "from": "void MTransactions::End()", "to": null, "mark": ["Capture(OpenEntities[Index])", "if (!bChanged)", "Records.Add"], "checked": "09249d75b95f"} -->
 
-The editor records the entity again after the edit. If something changed, the step goes into the history. If not, the editor deletes it.
+The editor records the entity again after the edit. If an entity or a file changed, the step goes into the history. If not, the editor deletes it.
 
 [`Engine/Source/Engine/Authoring/Private/Transactions/MTransactions.cpp`](../../Source/Engine/Authoring/Private/Transactions/MTransactions.cpp)
 
 ## The undo command
 
-<!-- stop {"id": "undo-cmd", "file": "Engine/Source/Programs/Editor/Private/MEditorCommands.cpp", "from": ".Id = \"edit.undo\"", "to": 12, "mark": [".Shortcut", "GetTransactions().Undo()"], "checked": "a5301ffb3495"} -->
+<!-- stop {"id": "undo-cmd", "file": "Engine/Source/Programs/Editor/Private/MEditorCommands.cpp", "from": ".Id = \"edit.undo\"", "to": 12, "mark": [".Shortcut", "GetTransactions().Undo()"], "checked": "09cae58a96c0"} -->
 
 Undo is a command, the same as the others. It has an id, a shortcut and a function.
 
@@ -88,8 +88,8 @@ Undo is a command, the same as the others. It has an id, a shortcut and a functi
 
 ## Undo
 
-<!-- stop {"id": "undo", "file": "Engine/Source/Engine/Authoring/Private/Transactions/MTransactions.cpp", "from": "bool MTransactions::Undo()", "to": null, "mark": ["--DoneCount", "Apply("], "checked": "e284a0aab480"} -->
+<!-- stop {"id": "undo", "file": "Engine/Source/Engine/Authoring/Private/Transactions/MTransactions.cpp", "from": "TResult<void> MTransactions::Undo()", "to": null, "mark": ["--DoneCount", "Apply("], "checked": "ac0134e163b2"} -->
 
-The editor goes back one step in the history and puts the entities back as they were. This also brings back deleted entities.
+The editor goes back one step in the history and puts the entities back as they were. This also brings back deleted entities. If the step also changed files, such as those of a prefab, they go back first.
 
 [`Engine/Source/Engine/Authoring/Private/Transactions/MTransactions.cpp`](../../Source/Engine/Authoring/Private/Transactions/MTransactions.cpp)

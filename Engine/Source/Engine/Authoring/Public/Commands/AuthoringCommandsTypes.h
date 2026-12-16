@@ -139,6 +139,10 @@ struct FPrefabCommandContext final
 
     /** Where prefab.place puts an instance when --location is left out */
     TFunction<FVector()> GetNewLocation{};
+
+    /** Every open document, whose instances follow a prefab that prefab.apply changes. Null: only the commands'
+     *  world */
+    TFunction<TArray<class MSceneDocument*>()> GetDocuments{};
 };
 
 // What every authoring command needs from the tool that runs them, given once. Every function may be null

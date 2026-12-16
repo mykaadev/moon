@@ -3,18 +3,83 @@
 #include "Commands/Library/FPrefabInstances.h"
 #include "FileSystem/Library/FFileSystem.h"
 #include "Prefabs/MPrefabLibrary.h"
+#include "SceneEditing/MSceneDocument.h"
 #include "Scenes/Library/FScene.h"
 
-TResult<int32> MPrefabCommandRunner::SavePrefab(const FString& File, MWorld& PrefabWorld) const
+TResult<void> MPrefabCommandRunner::SavePrefab(const FString& File, MWorld& PrefabWorld) const
 {
-    int32 Written = 0;
     for (const MEntity Object : FScene::GetObjectEntities(PrefabWorld))
     {
         const FString Text = FScene::WriteObject(Object, *Context.Types, Context.Prefabs);
         ENGINE_RETURN_IF_ERROR(FFileSystem::WriteTextFile(FScene::GetObjectFile(File, Object.GetId()), Text));
-        ++Written;
     }
-    return Written;
+    return {};
+}
+
+TResult<TArray<MPrefabCommandRunner::FFileEdit>> MPrefabCommandRunner::FindEdits(
+    const FString& File, MWorld& PrefabWorld) const
+{
+    TArray<FFileEdit> Edits;
+    for (const MEntity Object : FScene::GetObjectEntities(PrefabWorld))
+    {
+        FFileEdit Edit;
+        Edit.Path = FScene::GetObjectFile(File, Object.GetId());
+        TResult<FString> Before = FFileSystem::ReadTextFile(Edit.Path);
+        ENGINE_RETURN_IF_ERROR(Before);
+        Edit.Before = Before.StealValue();
+        Edit.After = FScene::WriteObject(Object, *Context.Types, Context.Prefabs);
+        if (Edit.Before != Edit.After)
+        {
+            Edits.Add(MoveTemp(Edit));
+        }
+    }
+    return Edits;
+}
+
+TResult<void> MPrefabCommandRunner::CheckEdits(const TArray<FFileEdit>& Edits, bool bBack)
+{
+    for (const FFileEdit& Edit : Edits)
+    {
+        const TResult<FString> Text = FFileSystem::ReadTextFile(Edit.Path);
+        if (Text.IsError() || *Text != (bBack ? Edit.After : Edit.Before))
+        {
+            return MakeError("'{}' changed since the instance was applied to its prefab. Writing the prefab now would "
+                             "lose that change, so nothing is changed.",
+                Edit.Path);
+        }
+    }
+    return {};
+}
+
+TResult<void> MPrefabCommandRunner::WriteEdits(const TArray<FFileEdit>& Edits, bool bBack)
+{
+    for (int32 Index = 0; Index < Edits.Num(); ++Index)
+    {
+        const TResult<void> Written =
+            FFileSystem::WriteTextFile(Edits[Index].Path, bBack ? Edits[Index].Before : Edits[Index].After);
+        if (Written.IsOk())
+        {
+            continue;
+        }
+        for (int32 Earlier = 0; Earlier < Index; ++Earlier)
+        {
+            (void)FFileSystem::WriteTextFile(Edits[Earlier].Path, bBack ? Edits[Earlier].After : Edits[Earlier].Before);
+        }
+        return Written;
+    }
+    return {};
+}
+
+TArray<MWorld*> MPrefabCommandRunner::GetFollowingWorlds(const FPrefabCommandContext& InContext, MWorld& World)
+{
+    TArray<MWorld*> Worlds{&World};
+    const TArray<MSceneDocument*> Documents =
+        InContext.GetDocuments ? InContext.GetDocuments() : TArray<MSceneDocument*>();
+    for (const MSceneDocument* const Document : Documents)
+    {
+        Worlds.AddUnique(&Document->GetWorld());
+    }
+    return Worlds;
 }
 
 TResult<FCommandResult> MPrefabCommandRunner::Apply(const MCommandArguments& Arguments)
@@ -39,12 +104,23 @@ TResult<FCommandResult> MPrefabCommandRunner::Apply(const MCommandArguments& Arg
         return FError{Context.Prefabs->GetProblem(Prefab).GetValue()};
     }
 
+    // Undo takes the world's other instances back as they are now
+    GetWorld().Each<FPrefabLinkComponent>([this, Root](MEntity Other, const FPrefabLinkComponent& Link)
+    {
+        if (Link.Root != Root.GetId())
+        {
+            GetTransactions().Modify(Other);
+        }
+    });
+
     // Every other instance takes the prefab's new values and keeps its own
     const FString* const Path = Arguments.FindArgument("path");
     int32 Others = 0;
-    const TResult<int32> Written = FPrefabInstances::FollowPrefabs(GetWorld(), *Context.Types, *Context.Prefabs,
+    TArray<FFileEdit> Edits;
+    const TArray<MWorld*> Worlds = GetFollowingWorlds(Context, GetWorld());
+    const TResult<int32> Written = FPrefabInstances::FollowPrefabs(Worlds, *Context.Types, *Context.Prefabs,
         Root.GetId(),
-        [this, Path, &Entity, Root, Prefab, &File, PrefabWorld]() -> TResult<int32>
+        [this, Path, &Entity, Root, Prefab, &File, PrefabWorld, &Edits]() -> TResult<int32>
     {
         if (Path == nullptr)
         {
@@ -54,10 +130,18 @@ TResult<FCommandResult> MPrefabCommandRunner::Apply(const MCommandArguments& Arg
         {
             ENGINE_RETURN_IF_ERROR(ApplyProperty(*Entity, Prefab, *Path));
         }
-        return SavePrefab(*File, *PrefabWorld);
+        TResult<TArray<FFileEdit>> Found = FindEdits(*File, *PrefabWorld);
+        ENGINE_RETURN_IF_ERROR(Found);
+        Edits = Found.StealValue();
+        ENGINE_RETURN_IF_ERROR(WriteEdits(Edits, false));
+        return Edits.Num();
     },
         Others);
     ENGINE_RETURN_IF_ERROR(Written);
+    if (!Edits.IsEmpty())
+    {
+        GetTransactions().AddStep(MakeFileStep(Root.GetId(), MoveTemp(Edits)));
+    }
 
     const FStringView OthersNoun = Others == 1 ? "entity" : "entities";
     if (Path != nullptr)
@@ -73,6 +157,37 @@ TResult<FCommandResult> MPrefabCommandRunner::Apply(const MCommandArguments& Arg
                                    "not change a value.",
             Root.GetName(), *Written, *Written == 1 ? "object" : "objects", Others, OthersNoun),
         .Entity = Root.GetNumber()};
+}
+
+FTransactionStep MPrefabCommandRunner::MakeFileStep(FEntityId Applied, TArray<FFileEdit> Edits) const
+{
+    // The applied instance keeps its values either way: they are the prefab's or its own again
+    const auto Write = [Context = Context, World = &GetWorld(), Applied, Edits = MoveTemp(Edits)](
+                           bool bBack) -> TResult<void>
+    {
+        // Checked before anything follows, so a change that another program made stays
+        ENGINE_RETURN_IF_ERROR(CheckEdits(Edits, bBack));
+        const auto WriteFiles = [&Edits, bBack]() -> TResult<int32>
+        {
+            ENGINE_RETURN_IF_ERROR(WriteEdits(Edits, bBack));
+            return Edits.Num();
+        };
+        const TArray<MWorld*> Worlds = GetFollowingWorlds(Context, *World);
+        int32 Followers = 0;
+        ENGINE_RETURN_IF_ERROR(FPrefabInstances::FollowPrefabs(
+            Worlds, *Context.Types, *Context.Prefabs, Applied, WriteFiles, Followers));
+        return {};
+    };
+    FTransactionStep Step;
+    Step.Undo = [Write]()
+    {
+        return Write(true);
+    };
+    Step.Redo = [Write]()
+    {
+        return Write(false);
+    };
+    return Step;
 }
 
 TResult<void> MPrefabCommandRunner::ApplyProperty(MEntity Entity, FAssetId Prefab, FStringView Path) const

@@ -22,6 +22,20 @@ public: // Functions
     /** Registers the prefab commands */
     static void RegisterCommands(MCommands& Commands, const TSharedPtr<MPrefabCommandRunner>& Runner);
 
+private: // Types
+    /** A file that prefab.apply changes */
+    struct FFileEdit final
+    {
+        /** The file */
+        FString Path;
+
+        /** Its text before the change */
+        FString Before;
+
+        /** Its text after it */
+        FString After;
+    };
+
 private: // Functions
     /** The world */
     [[nodiscard]] MWorld& GetWorld() const { return MTransactions::FromCommands(Commands).GetWorld(); }
@@ -35,8 +49,21 @@ private: // Functions
         return FWorldCommands::GetEntity(GetWorld(), Arguments, {});
     }
 
-    /** Writes every object of PrefabWorld into the prefab whose file is File; the number written */
-    [[nodiscard]] TResult<int32> SavePrefab(const FString& File, MWorld& PrefabWorld) const;
+    /** Writes every object of PrefabWorld into the new prefab whose file is File */
+    [[nodiscard]] TResult<void> SavePrefab(const FString& File, MWorld& PrefabWorld) const;
+
+    /** The object files of the prefab whose file is File that differ from the objects of PrefabWorld */
+    [[nodiscard]] TResult<TArray<FFileEdit>> FindEdits(const FString& File, MWorld& PrefabWorld) const;
+
+    /** Fails when a file of Edits does not hold the text before its change, or with bBack the one after it, any more */
+    [[nodiscard]] static TResult<void> CheckEdits(const TArray<FFileEdit>& Edits, bool bBack);
+
+    /** Writes the text after each of Edits, or with bBack the one before it; when a file cannot be written, the others
+     *  go back as they were */
+    [[nodiscard]] static TResult<void> WriteEdits(const TArray<FFileEdit>& Edits, bool bBack);
+
+    /** The worlds whose instances follow a changed prefab: World and the open documents' */
+    [[nodiscard]] static TArray<MWorld*> GetFollowingWorlds(const FPrefabCommandContext& InContext, MWorld& World);
 
     /** prefab.create */
     [[nodiscard]] TResult<FCommandResult> Create(const MCommandArguments& Arguments);
@@ -56,6 +83,10 @@ private: // Functions
 
     /** prefab.apply */
     [[nodiscard]] TResult<FCommandResult> Apply(const MCommandArguments& Arguments);
+
+    /** The step that writes Edits back and again, for the transaction that applied the instance whose root has the id
+     *  Applied; every other instance follows */
+    [[nodiscard]] FTransactionStep MakeFileStep(FEntityId Applied, TArray<FFileEdit> Edits) const;
 
     /** Writes the property at Path of Entity, part of an instance of Prefab, into the prefab's entity at its place */
     [[nodiscard]] TResult<void> ApplyProperty(MEntity Entity, FAssetId Prefab, FStringView Path) const;

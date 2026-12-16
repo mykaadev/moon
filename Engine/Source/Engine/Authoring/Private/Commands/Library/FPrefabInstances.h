@@ -14,10 +14,10 @@ class FPrefabInstances final
 public: // Functions
     FPrefabInstances() = delete;
 
-    /** Runs ChangePrefabs, which writes prefab files, so that World's instances, but the one whose root is Exclude,
-     *  take the prefabs' new values and keep their own changes. OutFollowers gets how many entities followed. Returns
-     *  what ChangePrefabs returns */
-    static TResult<int32> FollowPrefabs(MWorld& World, const class MComponentRegistry& Types,
+    /** Runs ChangePrefabs, which writes prefab files, so that the instances in Worlds, but the one whose root is
+     *  Exclude, take the prefabs' new values and keep their own changes. OutFollowers gets how many entities followed.
+     *  Returns what ChangePrefabs returns */
+    static TResult<int32> FollowPrefabs(TArrayView<MWorld* const> Worlds, const class MComponentRegistry& Types,
         class MPrefabLibrary& Prefabs, FEntityId Exclude, const TFunction<TResult<int32>()>& ChangePrefabs,
         int32& OutFollowers);
 
@@ -48,17 +48,23 @@ private: // Types
 
         /** Its differences from the prefab as text, by the key of each of its parts that the prefab's entity has too */
         TMap<FString, FString> Differences;
+
+        /** True when its name is the prefab's, for an entity inside the instance */
+        bool bFollowsName = false;
+
+        /** True when its switch is as the prefab's, for an entity inside the instance */
+        bool bFollowsActive = false;
     };
 
 private: // Functions
-    /** What each entity of World's instances changed against its prefab as it is now; the instance whose root is
-     *  Exclude is left out */
-    [[nodiscard]] static TArray<FFollower> CaptureFollowers(
-        MWorld& World, const class MComponentRegistry& Types, class MPrefabLibrary& Prefabs, FEntityId Exclude);
+    /** Adds to Followers what each entity of World's instances changed against its prefab as it is now; the instance
+     *  whose root is Exclude is left out */
+    static void CaptureFollowers(MWorld& World, const class MComponentRegistry& Types, class MPrefabLibrary& Prefabs,
+        FEntityId Exclude, TArray<FFollower>& Followers);
 
     /** Gives each follower its prefab's values as the prefab's files now have them, then its own changes again */
-    static void RestoreFollowers(MWorld& World, const class MComponentRegistry& Types, class MPrefabLibrary& Prefabs,
-        const TArray<FFollower>& Followers);
+    static void RestoreFollowers(
+        const class MComponentRegistry& Types, class MPrefabLibrary& Prefabs, const TArray<FFollower>& Followers);
 
     /** Adds what Member holds differently from Base, the prefab's entity at its place, to Overrides; PrefabToInstance
      *  maps the prefab's ids to the instance's */

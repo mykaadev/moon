@@ -140,7 +140,7 @@ Binaries/Development/MyGameCLI "help property.set"
 | `prefab.create <entity>` | Make a prefab from an entity |
 | `prefab.place <prefab>` | Add a prefab to the scene. Inputs: `--location`, `--parent` |
 | `prefab.edit <prefab>` | Open a prefab to change it |
-| `prefab.apply <entity>`, `prefab.revert <entity>` | Copy the changes of an entity to its prefab, or remove them |
+| `prefab.apply <entity>`, `prefab.revert <entity>` | Copy the changes of an entity to its prefab, or remove them. An undo in the editor also takes back the prefab |
 | `prefab.unpack <entity>` | Make the entity independent of its prefab |
 | `asset.import <file>` | Copy a file into `Content/` |
 | `asset.rename Rock --name=Stone`, `asset.move <asset>`, `asset.delete <asset>` | Change the file of an asset. References stay correct |

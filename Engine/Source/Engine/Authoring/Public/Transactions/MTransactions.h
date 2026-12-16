@@ -16,7 +16,9 @@
 //     Transactions.Modify(Ship);
 //     Ship.SetName("Hero");
 //     Transactions.End();
-//     Transactions.Undo();   // the ship is "Ship" again
+//     TResult<void> Undone = Transactions.Undo();   // the ship is "Ship" again
+//
+// A change outside the world, such as to a file, joins the transaction as a step that can take it back
 //
 // Transient properties and components that are not registered are not kept: undoing the
 // deletion of an entity brings back its registered components only.
@@ -45,6 +47,10 @@ public: // Functions
     /** Notes that Entity, just made, did not exist before, so undoing removes it */
     void Created(MEntity Entity);
 
+    /** Adds Step, a change already made outside the world, to the open transaction: Undo and Redo run it before they
+     *  change the world. Does nothing outside a transaction */
+    void AddStep(FTransactionStep Step);
+
     /** Adds a command line to the open transaction, for History */
     void AddCommand(FStringView Line) override;
 
@@ -60,12 +66,12 @@ public: // Functions
     /** True when an undone transaction can be done again */
     [[nodiscard]] bool CanRedo() const { return DoneCount < Records.Num(); }
 
-    /** Sets the entities back as they were before the last done transaction; ends an open one first. False when there
-     *  is none */
-    bool Undo();
+    /** Sets the entities back as they were before the last done transaction; ends an open one first. Fails when there
+     *  is none, or when a step outside the world cannot be taken back, and then changes nothing */
+    TResult<void> Undo();
 
-    /** Does the last undone transaction again. False when there is none */
-    bool Redo();
+    /** Does the last undone transaction again. Fails as Undo does */
+    TResult<void> Redo();
 
     /** The number of transactions kept, done and undone */
     [[nodiscard]] int32 Num() const { return Records.Num(); }
@@ -148,6 +154,9 @@ private: // Types
 
         /** Each entity after it, in the same order */
         TArray<FEntityState> After{};
+
+        /** Its parts outside the world, in the order they were made */
+        TArray<FTransactionStep> Steps{};
     };
 
 private: // Functions
@@ -156,6 +165,10 @@ private: // Functions
 
     /** Makes the entities that are as Current be as Wanted, entry by entry */
     void Apply(const TArray<FEntityState>& Wanted, const TArray<FEntityState>& Current);
+
+    /** Takes back the steps of Record, the last one first, or makes them again in order; when one fails, the others go
+     *  back as they were */
+    [[nodiscard]] static TResult<void> RunSteps(const FRecord& Record, bool bUndo);
 
     /** Gives Entity the name and components State keeps, each property reset to its default before its text is read */
     void ApplyComponents(MEntity Entity, const FEntityState& State);

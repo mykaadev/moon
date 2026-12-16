@@ -36,12 +36,13 @@ void MPrefabCommandRunner::RegisterCommands(MCommands& Commands, const TSharedPt
         .Title = "Apply Overrides to Prefab",
         .Category = "Prefab",
         .Description = "Writes an instance's values into its prefab, or one property of an entity with --path; every "
-                       "other instance follows them where it did not change a value itself. The prefab's files "
-                       "change, which undo does not take back.",
+                       "other instance follows them where it did not change a value itself. Undo takes back the "
+                       "instances and the prefab's files together.",
         .Inputs = {Entity,
             {.Name = "path",
                 .Type = "property path",
                 .Description = "Such as Sprite.Tint; left out, every value of the instance"}},
+        .bUndoable = true,
         .CanRun = CanEdit,
         .Run = MCommands::Bind(Runner, &MPrefabCommandRunner::Apply)});
     Commands.Register({.Id = "prefab.revert",

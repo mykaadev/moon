@@ -57,8 +57,8 @@ void FSceneCommands::Register(MCommands& Commands, const FSceneCommandContext& C
         .Title = "Save All",
         .Category = "File",
         .Description = "Writes the objects that changed in every open scene and prefab, and removes the files of the "
-                       "deleted ones. The scene's prefab instances take a saved prefab's new values where they did "
-                       "not change them.",
+                       "deleted ones. The prefab's instances in the other ones take its new values where they did not "
+                       "change them.",
         .Shortcut = "Ctrl S",
         .Run = MCommands::Bind(&SaveAll, Context)});
 }
@@ -142,7 +142,7 @@ TResult<FCommandResult> FSceneCommands::SaveAll(const MCommandArguments&, const 
         {
             continue;
         }
-        const TResult<int32> Saved = Save(*Document, Scene);
+        const TResult<int32> Saved = Save(*Document, Documents);
         ENGINE_RETURN_IF_ERROR(Saved);
         if (*Saved > 0)
         {
@@ -163,13 +163,21 @@ TResult<FCommandResult> FSceneCommands::SaveAll(const MCommandArguments&, const 
         .Message = FString::Format("Saved {} ({} {}).", FString::Join(Names, ", "), Written, FileNoun)};
 }
 
-TResult<int32> FSceneCommands::Save(MSceneDocument& Document, MSceneDocument& Scene)
+TResult<int32> FSceneCommands::Save(MSceneDocument& Document, const TArray<MSceneDocument*>& Documents)
 {
-    if (!Document.IsPrefab() || &Document == &Scene || Scene.GetPrefabs() == nullptr)
+    TArray<MWorld*> Others;
+    for (const MSceneDocument* const Other : Documents)
+    {
+        if (Other != &Document)
+        {
+            Others.Add(&Other->GetWorld());
+        }
+    }
+    if (!Document.IsPrefab() || Others.IsEmpty() || Document.GetPrefabs() == nullptr)
     {
         return Document.Save();
     }
-    return FPrefabCommands::FollowPrefabs(Scene.GetWorld(), Scene.GetTypes(), *Scene.GetPrefabs(),
+    return FPrefabCommands::FollowPrefabs(Others, Document.GetTypes(), *Document.GetPrefabs(),
         [&Document]()
     {
         return Document.Save();

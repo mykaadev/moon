@@ -9,8 +9,8 @@
 // prefab.apply writes an instance's values into its prefab, all of it or one property, which every other instance then
 // follows where it did not change the value itself; prefab.revert takes an instance back to the prefab's values, all
 // of them or one property; prefab.unpack makes an instance's entities plain entities, one level deep. An instance's
-// root keeps its own place, so its Transform is never applied nor reverted. Creating and applying write files, which
-// undo does not take back; the changes to the world can be undone
+// root keeps its own place, so its Transform is never applied nor reverted. Undoing an apply also takes back the
+// prefab's files and the values of every instance that followed; the files of a prefab that was created stay
 //
 //     FPrefabCommands::Register(Commands, {.Prefabs = &Prefabs, .Assets = &Registry, .Types = &Types});
 //     Commands.RunLine("prefab.create --entity=Rock --name=Rock", EChangeSource::Console);
@@ -22,9 +22,9 @@ public: // Functions
     /** Registers the commands in Commands */
     static void Register(MCommands& Commands, const FPrefabCommandContext& Context);
 
-    /** Runs ChangePrefabs, which writes prefab files, so that World's instances take the prefabs' new values and keep
-     *  their own changes. Returns what ChangePrefabs returns */
-    static TResult<int32> FollowPrefabs(class MWorld& World, const class MComponentRegistry& Types,
+    /** Runs ChangePrefabs, which writes prefab files or finds them changed, so that the instances in Worlds take the
+     *  prefabs' new values and keep their own changes. Returns what ChangePrefabs returns */
+    static TResult<int32> FollowPrefabs(TArrayView<class MWorld* const> Worlds, const class MComponentRegistry& Types,
         class MPrefabLibrary& Prefabs, const TFunction<TResult<int32>()>& ChangePrefabs);
 
     /** What the instance whose root is Root holds differently from its prefab, entity by entity; the root's place is

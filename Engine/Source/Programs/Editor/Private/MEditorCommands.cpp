@@ -140,7 +140,7 @@ void MEditor::RegisterEditCommands()
         .Run = [this](const MCommandArguments&) -> TResult<FCommandResult>
     {
         const FString Title = GetTransactions().GetInfo(GetTransactions().GetDoneCount() - 1).Title;
-        GetTransactions().Undo();
+        ENGINE_RETURN_IF_ERROR(GetTransactions().Undo());
         return FCommandResult{.Message = FString::Format("Undid {}.", Title)};
     },
     });
@@ -154,7 +154,7 @@ void MEditor::RegisterEditCommands()
         .Run = [this](const MCommandArguments&) -> TResult<FCommandResult>
     {
         const FString Title = GetTransactions().GetInfo(GetTransactions().GetDoneCount()).Title;
-        GetTransactions().Redo();
+        ENGINE_RETURN_IF_ERROR(GetTransactions().Redo());
         return FCommandResult{.Message = FString::Format("Redid {}.", Title)};
     },
     });
