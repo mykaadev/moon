@@ -6,8 +6,10 @@ Parent = "86487420-1837-452f-bba5-f499928c058e"
 
 [Components.Transform]
 Local.Location = [-60.0, 0.0, 35.0]
-Local.Scale = [0.2, 0.8, 0.6]
+Local.Scale = [0.28, 0.9, 0.7]
 
 [Components.StaticMesh]
-Mesh = "4a40203b-7a97-4e2a-a2ef-15a40638ddd1"
-Tint = "#2B303AFF"
+Mesh = "93cafbdb-7bf0-441a-b362-20966c3bbb8c"
+Material = "9e311ed3-c9b1-416f-9074-aee744207418"
+Tint = "#4A5272FF"
+bKeepRoundEdges = true

@@ -32,6 +32,9 @@ public: // Functions
     /** Hides the hint when it is Text */
     void HideHint(FStringView Text);
 
+    /** Shows Text at the top of the screen, such as a speed; empty for none */
+    void SetStatus(FStringView Text) { Status = FString(Text); }
+
     /** How many coins there are */
     [[nodiscard]] int32 GetCoinCount() const { return CoinCount; }
 
@@ -50,6 +53,9 @@ public: // Functions
     /** The hint to show; empty for none */
     [[nodiscard]] const FString& GetHint() const { return Hint; }
 
+    /** What to show at the top of the screen; empty for nothing */
+    [[nodiscard]] const FString& GetStatus() const { return Status; }
+
 private: // Variables
     /** How many coins there are */
     int32 CoinCount = 0;
@@ -62,6 +68,9 @@ private: // Variables
 
     /** The hint to show; empty for none */
     FString Hint;
+
+    /** What to show at the top of the screen; empty for nothing */
+    FString Status;
 
     /** True after the player reached the goal with all coins */
     bool bFinished = false;

@@ -1,0 +1,15 @@
+[Object]
+Id = "661c5c84-9d18-58c1-989c-ef341d571c83"
+Name = "Hood"
+Format = 1
+Parent = "86487420-1837-452f-bba5-f499928c058e"
+
+[Components.Transform]
+Local.Location = [72.0, 0.0, 24.0]
+Local.Scale = [0.72, 1.0, 0.34]
+
+[Components.StaticMesh]
+Mesh = "93cafbdb-7bf0-441a-b362-20966c3bbb8c"
+Material = "9e311ed3-c9b1-416f-9074-aee744207418"
+Tint = "#E87A62FF"
+bKeepRoundEdges = true

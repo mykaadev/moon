@@ -15,8 +15,8 @@ static constexpr FLogCategory LogPlayground{"Playground"};
 /** The input context that is always on */
 static constexpr FStringView GameContext = "Game";
 
-/** The actions that the game and the cart need */
-static constexpr FStringView RequiredActions[] = {"Quit", "Restart", "Move", "Use"};
+/** The actions that the game, the cart and the rocket need */
+static constexpr FStringView RequiredActions[] = {"Quit", "Restart", "Move", "Use", "Rise", "Sink", "FlyHome"};
 
 MPlaygroundGame::MPlaygroundGame() = default;
 
@@ -93,6 +93,7 @@ void MPlaygroundGame::OnDrawUI(const SUICanvas& Canvas, const TOptional<FCameraV
     Bindings.Texts.Add("Coins", FString::Format("{} / {}", Round->GetCollectedCount(), Round->GetCoinCount()));
     Bindings.Texts.Add("Time", FString::Format("{}:{:02}", Seconds / 60, Seconds % 60));
     Bindings.Texts.Add("Hint", Round->HasAllCoins() && Round->GetHint().IsEmpty() ? FString("Step on the pad in the middle.") : Round->GetHint());
+    Bindings.Texts.Add("Status", Round->GetStatus());
     Bindings.Flags.Add("HasHint", !Round->IsFinished() && (Round->HasAllCoins() || !Round->GetHint().IsEmpty()));
     Bindings.Flags.Add("Finished", Round->IsFinished());
     Hud->Draw(Canvas, Bindings);

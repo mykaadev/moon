@@ -7,6 +7,8 @@ Format = 1
 
 [Components.StaticMesh]
 Mesh = "4a5ed8a0-2246-40ee-98f3-2788344b9fdd"
+Material = "9e311ed3-c9b1-416f-9074-aee744207418"
+Tint = "#B7B0CFFF"
 
 [Components.Collider3D]
 Shape = "Mesh"

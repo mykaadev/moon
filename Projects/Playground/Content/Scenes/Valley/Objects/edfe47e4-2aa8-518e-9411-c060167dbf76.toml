@@ -1,0 +1,12 @@
+[Object]
+Id = "edfe47e4-2aa8-518e-9411-c060167dbf76"
+Name = "Cellar Rim"
+Format = 1
+
+[Components.Transform]
+Local.Location = [-1100.0, 200.0, -2.0]
+
+[Components.StaticMesh]
+Mesh = "b597db6f-85c4-4f1d-840f-9f00efa55be5"
+Material = "9e311ed3-c9b1-416f-9074-aee744207418"
+Tint = "#B7B0CFFF"

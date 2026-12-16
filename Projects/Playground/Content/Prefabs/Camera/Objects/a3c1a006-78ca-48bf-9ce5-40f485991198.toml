@@ -8,6 +8,8 @@ Local.Rotation = [0.0, 0.104528464, 0.0, 0.9945219]
 
 [Components.Camera]
 Priority = 1
+Exposure.Compensation = 0.7
+Exposure.Tonemapper = "PbrNeutral"
 Projection = "Perspective"
 
 [Components.FollowCamera]

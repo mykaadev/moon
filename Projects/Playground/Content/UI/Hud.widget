@@ -1,4 +1,4 @@
-# The HUD. The game gives the texts Coins, Time and Hint, and the flags HasHint and Finished
+# The HUD. The game gives the texts Coins, Time, Status and Hint, and the flags HasHint and Finished
 
 [Widget]
 Styles = "d403aa16-4e93-47e0-a95a-0b30c1a5109c"
@@ -18,6 +18,15 @@ Anchor = "TopRight"
 Offset = [24, 20]
 Style = "Number"
 Text = "{Time}"
+
+[[Node]]
+Name = "Status"
+Type = "Text"
+Anchor = "Top"
+Offset = [0, 20]
+Align = "Center"
+Style = "Number"
+Text = "{Status}"
 
 [[Node]]
 Name = "HintBack"

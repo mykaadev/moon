@@ -15,6 +15,7 @@
 #include "Prefabs/MPrefabLibrary.h"
 #include "Round/MRound.h"
 #include "Scenes/Library/FScene.h"
+#include "Seats/MSeat.h"
 #include "World/MSession.h"
 #include "World/MWorld.h"
 
@@ -200,13 +201,14 @@ TEST_CASE("The valley can be played from the start to the finish")
 
     // The track: only the cart gets the blue coin, and it counts once
     MCart& Cart = *Test.World->FindEntity("Cart").FindBehavior<MCart>();
-    Cart.Enter(Test.Player);
+    MSeat& Seat = *Cart.GetEntity().FindBehavior<MSeat>();
+    Seat.Enter(Test.Player);
     CHECK_FALSE(Test.Player.IsActive());
     CHECK(Test.DriveTo(Cart, {-1500.0f, -1900.0f}, 6));
     CHECK(Test.DriveTo(Cart, {-300.0f, -2250.0f}, 6));
     CHECK(Test.DriveTo(Cart, {1300.0f, -2250.0f}, 6));
     CHECK_MESSAGE(Round.GetCollectedCount() == 6, "The coin of the track");
-    Cart.Leave();
+    Seat.Leave();
     for (int32 Index = 0; Index < 60; ++Index)
     {
         Test.Step();

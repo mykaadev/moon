@@ -1,8 +1,8 @@
 # Playground
 
-Playground is a small 3D game. You walk through a valley, find six coins, and then step on the pad in the middle. Each coin is behind a different 3D feature of `moon`, so the game is also the place to try those features. It is the 3D sample game of `moon`.
+Playground is a small 3D game. You walk through a valley, find six coins, and then step on the pad in the middle. Each coin is behind a different 3D feature of `moon`, so the game is also the place to try those features. A rocket stands beside the start: fly it to space, and back. It is the sample game of `moon`.
 
-![The player in front of the valley, with the stairs, the pad, the store and the hut](Docs/Images/Play.png)
+![The player beside the rocket, with the stairs, the pad, the store and the hut behind them](Docs/Images/Play.png)
 
 ## Run it
 
@@ -20,7 +20,11 @@ You can also open **Playground** in the Launcher.
 | Look | Mouse | Right stick |
 | Run | Hold `Left Shift` | Hold the left stick in |
 | Jump | `Space` | `South` (A) |
-| Get in the cart, and out | `E` | `West` (X) |
+| Get in the cart or the rocket, and out | `E` | `West` (X) |
+| Fly the rocket up | Hold `Space` | Right trigger |
+| Fly the rocket down | Hold `Left Shift` | Left trigger |
+| Fly the rocket to the sides | `W`, `A`, `S` and `D` | Left stick |
+| Let the rocket fly home and land | `R` | `North` (Y) |
 | Play again after the finish | `Enter` | `Start` |
 | Quit | `Escape` | `Back` |
 | Developer panels | `F1` | |
@@ -42,19 +46,30 @@ Shipping builds do not have the developer panels or the console.
 | Hill | Follow the path to the top |
 | Track | Drive the cart through the blue coin |
 
+### Fly to space
+
+1. Walk to the rocket and press `E`.
+2. Hold `Space`. The rocket is faster the higher it is, so space is 45 seconds away. It begins at 100 km, where the sky is black.
+3. Press `R`. The rocket flies back to its pad by itself. Any other key gives you the controls again.
+
+The rocket hovers when you press nothing. You can get out when it stands.
+
 ## What it shows
 
 | Feature | Where to look |
 | --- | --- |
 | Character, player control and camera | The prefabs `Player` and `Camera`, which have no code of this game |
-| Terrain with layers and a hole | `Terrain` and `Cellar Hole` in the scene |
+| Terrain with a material, layers and a hole | `Terrain` and `Cellar Hole` in the scene |
+| One material for everything | Each part uses `Blockout` from the module of the same name, and its own **Tint** |
 | Movers | The platform, and the door of the store |
 | 3D physics and joints | The crate, and the door of the hut |
 | Wheels | `MCart` and the prefab `Cart` |
+| A vehicle that the player gets in | `MSeat`, which the cart and the rocket share |
+| A large world | The rocket, and `Origin Shift Distance` in the World Settings |
 | Sensors | `MCoin`, `MPressurePlate`, `MHint` and `MGoal` |
 | A subsystem that holds the rules | `MRound` |
 | Lights | The sun, the sky light, and the lamps in the store, the hut and the cellar |
-| Sounds | The coins, the finish, and the engine of the cart |
+| Sounds | The coins, the finish, and the engines of the cart and the rocket |
 | Input actions | `Content/Input/Playground.input` |
 | Game UI | `Content/UI` |
 
@@ -66,6 +81,8 @@ Shipping builds do not have the developer panels or the console.
 | `Source/Playground/Private/Round` | The round, the coins, the hints and the pad |
 | `Source/Playground/Private/Doors` | The plate that opens a door |
 | `Source/Playground/Private/Cart` | The cart |
+| `Source/Playground/Private/Rocket` | The rocket |
+| `Source/Playground/Private/Seats` | Getting in and out |
 | `Source/Playground/Tests` | A test that plays the valley from the start to the finish |
 | `Tests` | The picture test and the editor test |
 | `Content` | The [assets](Content/README.md) |

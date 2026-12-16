@@ -8,8 +8,9 @@ Local.Location = [750.0, 1700.0, 110.0]
 Local.Scale = [0.1, 1.56, 2.16]
 
 [Components.StaticMesh]
-Mesh = "4a40203b-7a97-4e2a-a2ef-15a40638ddd1"
+Mesh = "93cafbdb-7bf0-441a-b362-20966c3bbb8c"
 Material = "7ec48b54-8c87-4619-aca1-a708ab8930d5"
+bKeepRoundEdges = true
 
 [Components.Body3D]
 Type = "Kinematic"

@@ -7,3 +7,6 @@ Prefab = "2666fa76-ce61-4b86-be5e-59f35c600c8a"
 [Components.Transform]
 Local.Location = [-1460.0, 200.0, -134.0]
 Local.Scale = [0.2, 7.0, 2.5]
+
+[Components.StaticMesh]
+Material = "51724af6-748b-4efa-8403-921cc9a535c9"

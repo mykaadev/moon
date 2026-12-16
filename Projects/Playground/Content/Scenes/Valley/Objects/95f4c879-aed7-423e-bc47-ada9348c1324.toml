@@ -4,8 +4,11 @@ Name = "Sky"
 Format = 1
 
 [Components.Transform]
+Local.Location = [0.0, 0.0, -600.0]
 Local.Rotation = [-0.12230807, 0.38791162, 0.27470842, 0.8712638]
 
 [Components.DirectionalLight]
 
 [Components.Sky]
+GroundColor = "#4A88B5FF"
+bShowGround = true

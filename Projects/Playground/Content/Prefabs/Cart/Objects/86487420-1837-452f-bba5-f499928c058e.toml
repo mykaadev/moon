@@ -14,5 +14,9 @@ Density = 200.0
 Layer = "Cart"
 
 [Components.Cart]
+
+[Components.Seat]
+EnterHint = "Press E to drive the cart."
+RideHint = "Drive with the walk keys. Press E to get out."
 EngineSound.Sound = "0c07734a-e3d3-4bec-9500-6dcf8660a1c2"
 EngineSound.Volume = 0.25

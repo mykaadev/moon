@@ -4,10 +4,12 @@
 #include "Game/Data/FPlaygroundGameSettings.h"
 #include "Modules/MModule.h"
 #include "Modules/MRegistries.h"
+#include "Rocket/MRocket.h"
 #include "Round/MCoin.h"
 #include "Round/MGoal.h"
 #include "Round/MHint.h"
 #include "Round/MRound.h"
+#include "Seats/MSeat.h"
 
 // The game's module: registers its behaviors, its settings and the round, so the editor can add, show and save them
 class MPlaygroundModule final : public MModule
@@ -21,6 +23,8 @@ public: // Functions
         Components.Register<MGoal>();
         Components.Register<MHint>();
         Components.Register<MPressurePlate>();
+        Components.Register<MRocket>();
+        Components.Register<MSeat>();
         Components.RegisterStruct<FPlaygroundGameSettings>();
         MRound::RegisterSubsystem(Components);
     }

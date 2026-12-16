@@ -8,8 +8,10 @@ Local.Location = [150.0, 1700.0, 4.0]
 Local.Scale = [1.6, 1.6, 0.08]
 
 [Components.StaticMesh]
-Mesh = "4a40203b-7a97-4e2a-a2ef-15a40638ddd1"
-Tint = "#E05A5AFF"
+Mesh = "93cafbdb-7bf0-441a-b362-20966c3bbb8c"
+Material = "9e311ed3-c9b1-416f-9074-aee744207418"
+Tint = "#DE5F56FF"
+bKeepRoundEdges = true
 
 [Components.Collider3D]
 Shape = "Box"

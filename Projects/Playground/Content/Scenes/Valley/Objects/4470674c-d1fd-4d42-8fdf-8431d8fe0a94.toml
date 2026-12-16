@@ -6,19 +6,20 @@ Format = 1
 [Components.Transform]
 
 [Components.Terrain]
+Material = "9e311ed3-c9b1-416f-9074-aee744207418"
 Heights = "079c773d-f445-4064-97ed-40a1618d93f5"
-Size = [8000.0, 8000.0]
-HeightRange = [0.0, 1500.0]
+Size = [16000.0, 16000.0]
+HeightRange = [-800.0, 1500.0]
 LayerWeights = "b7806597-c616-4ea9-8eb9-7014fad8ec57"
 
 [[Components.Terrain.Layers]]
 BaseColor = "8e84bf93-16c9-458b-83d0-5e5406fcd7a5"
-Tiling = 24.0
+Tiling = 48.0
 
 [[Components.Terrain.Layers]]
 BaseColor = "8b211309-a5cf-43d8-942f-08fa95c44572"
-Tiling = 14.0
+Tiling = 28.0
 
 [[Components.Terrain.Layers]]
 BaseColor = "644ceb88-5418-4618-bfed-39d6a083dd8d"
-Tiling = 24.0
+Tiling = 48.0

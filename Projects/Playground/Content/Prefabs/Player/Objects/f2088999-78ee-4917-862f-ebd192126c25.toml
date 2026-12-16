@@ -10,4 +10,5 @@ Local.Scale = [0.7, 0.7, 0.9]
 
 [Components.StaticMesh]
 Mesh = "86966f29-fb25-40f1-9d55-668f520e4170"
-Tint = "#5B93FFFF"
+Material = "9e311ed3-c9b1-416f-9074-aee744207418"
+Tint = "#4F86DEFF"

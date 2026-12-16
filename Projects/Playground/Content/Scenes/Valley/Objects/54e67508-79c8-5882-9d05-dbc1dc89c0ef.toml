@@ -1,0 +1,8 @@
+[Object]
+Id = "54e67508-79c8-5882-9d05-dbc1dc89c0ef"
+Name = "Rocket"
+Format = 1
+Prefab = "fa153b2a-96b1-4d58-ab98-e368c4a6a200"
+
+[Components.Transform]
+Local.Location = [-2050.0, -380.0, 14.0]

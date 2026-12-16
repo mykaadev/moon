@@ -7,5 +7,5 @@ Format = 1
 Local.Location = [0.0, 0.0, 150.0]
 
 [Components.Fog]
-Visibility = 20000.0
+Visibility = 100000.0
 Height = 300.0

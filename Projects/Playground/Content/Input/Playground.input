@@ -1,5 +1,6 @@
 # The controls of the game. Gamepad inputs are named by position: South is A on an Xbox pad.
-# Game is always on. A Player Control turns the context Play on and off, and the cart turns it on too
+# Game is always on. A Player Control turns the context Play on and off, and a seat turns it on too. The
+# rocket turns Fly on
 
 [Contexts.Game]
 Priority = 0
@@ -53,7 +54,7 @@ Bindings = [
 ]
 
 [Contexts.Play.Actions.Use]
-Description = "Get in the cart, and out"
+Description = "Get in the cart or the rocket, and out"
 Bindings = [
     { Input = "Keyboard.E", Trigger = "Pressed" },
     { Input = "Gamepad.West", Trigger = "Pressed" },
@@ -65,4 +66,29 @@ Description = "Turn the camera, in degrees: X right, Y up"
 Bindings = [
     { Input = "Mouse.Motion", Scale = 0.15 },
     { Input = "Gamepad.RightStick", Scale = 180, DeadZone = 0.15 },
+]
+
+[Contexts.Fly]
+Priority = 1
+Description = "While the player flies the rocket"
+
+[Contexts.Fly.Actions.Rise]
+Description = "Hold to fly up"
+Bindings = [
+    { Input = "Keyboard.Space" },
+    { Input = "Gamepad.RightTrigger" },
+]
+
+[Contexts.Fly.Actions.Sink]
+Description = "Hold to fly down"
+Bindings = [
+    { Input = "Keyboard.LeftShift" },
+    { Input = "Gamepad.LeftTrigger" },
+]
+
+[Contexts.Fly.Actions.FlyHome]
+Description = "Fly back to the pad and land"
+Bindings = [
+    { Input = "Keyboard.R", Trigger = "Pressed" },
+    { Input = "Gamepad.North", Trigger = "Pressed" },
 ]

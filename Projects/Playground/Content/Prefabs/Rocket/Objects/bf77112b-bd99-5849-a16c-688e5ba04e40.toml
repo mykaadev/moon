@@ -1,0 +1,16 @@
+[Object]
+Id = "bf77112b-bd99-5849-a16c-688e5ba04e40"
+Name = "Outer Flame"
+Format = 1
+Parent = "dd70af9c-c2f5-5763-a9ad-00d3231b843f"
+
+[Components.Transform]
+Local.Location = [0.0, 0.0, -130.0]
+Local.Rotation = [1.0, 0.0, 0.0, 0.0]
+Local.Scale = [0.95, 0.95, 2.6]
+
+[Components.StaticMesh]
+Mesh = "43cd37a3-0b69-48f6-b848-8e75a3479b8b"
+Material = "aca9a519-4c64-46cb-aabd-d3ffbdcb17d1"
+EmissiveScale = 1.0
+bCastShadows = false

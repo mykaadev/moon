@@ -3,12 +3,12 @@
 | Folder | Content |
 | --- | --- |
 | `Scenes/Valley` | The startup scene: the valley with all its places |
-| `Prefabs` | The player, the camera, the cart, the coins, the crate, the platform, the hint, the rock, and a block to build with |
+| `Prefabs` | The player, the camera, the cart, the rocket, the coins, the crate, the platform, the hint, the rock, and a block to build with |
 | `Input` | The input actions and their keys |
 | `UI` | The HUD and its style |
 | `Settings` | The values that the game class needs |
-| `Shapes` | Simple shapes of 1 m: box, sphere, capsule, cylinder, cone and plane |
-| `Meshes` | The rock |
+| `Meshes` | The rock, and the parts of the rocket, one for each color. `MakeMeshes.py` makes them |
+| `Materials` | The flame of the rocket. Everything else uses the material `Blockout/Materials/Blockout` with a **Tint** |
 | `Terrain` | The heights of the valley, the three ground images, and the image with the place of each |
 | `Sounds` | The sounds |
 | `Fonts` | JetBrains Mono Bold |
@@ -21,6 +21,6 @@ Each asset has a `.meta` file beside it with its id. When you move or rename a f
 
 | Content | Source | License |
 | --- | --- | --- |
-| Shapes, rock, terrain | Original, made for `moon` | |
+| Rock, rocket, terrain | Original, made for `moon` | |
 | Sounds | Original, synthesized for `moon` | |
 | JetBrains Mono Bold | JetBrains Mono | SIL Open Font License, `Fonts/JetBrainsMono-OFL.txt` |

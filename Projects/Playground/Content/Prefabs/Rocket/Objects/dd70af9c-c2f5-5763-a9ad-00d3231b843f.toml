@@ -1,0 +1,9 @@
+[Object]
+Id = "dd70af9c-c2f5-5763-a9ad-00d3231b843f"
+Name = "Flame"
+Format = 1
+Parent = "44f2c230-78af-5bc1-a128-def85121d45e"
+bActive = false
+
+[Components.Transform]
+Local.Location = [0.0, 0.0, 70.0]

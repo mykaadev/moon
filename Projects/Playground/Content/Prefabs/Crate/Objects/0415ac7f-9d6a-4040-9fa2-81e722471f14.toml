@@ -6,9 +6,10 @@ Format = 1
 [Components.Transform]
 
 [Components.StaticMesh]
-Mesh = "4a40203b-7a97-4e2a-a2ef-15a40638ddd1"
+Mesh = "93cafbdb-7bf0-441a-b362-20966c3bbb8c"
 Material = "9e311ed3-c9b1-416f-9074-aee744207418"
-Tint = "#D98E4AFF"
+Tint = "#E8B878FF"
+bKeepRoundEdges = true
 
 [Components.Body3D]
 

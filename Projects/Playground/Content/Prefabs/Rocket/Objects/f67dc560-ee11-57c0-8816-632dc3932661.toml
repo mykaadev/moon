@@ -1,0 +1,16 @@
+[Object]
+Id = "f67dc560-ee11-57c0-8816-632dc3932661"
+Name = "Inner Flame"
+Format = 1
+Parent = "dd70af9c-c2f5-5763-a9ad-00d3231b843f"
+
+[Components.Transform]
+Local.Location = [0.0, 0.0, -75.0]
+Local.Rotation = [1.0, 0.0, 0.0, 0.0]
+Local.Scale = [0.55, 0.55, 1.5]
+
+[Components.StaticMesh]
+Mesh = "43cd37a3-0b69-48f6-b848-8e75a3479b8b"
+Material = "aca9a519-4c64-46cb-aabd-d3ffbdcb17d1"
+EmissiveScale = 2.5
+bCastShadows = false

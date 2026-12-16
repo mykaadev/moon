@@ -1,0 +1,7 @@
+[Object]
+Id = "f4032a81-95c8-58fb-adca-571dfaa6fabb"
+Name = "Figure"
+Format = 1
+Parent = "44f2c230-78af-5bc1-a128-def85121d45e"
+
+[Components.Transform]

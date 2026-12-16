@@ -9,4 +9,4 @@ Local.Location = [-1000.0, 1950.0, 130.0]
 Local.Scale = [5.2, 0.2, 2.6]
 
 [Components.StaticMesh]
-Material = "51724af6-748b-4efa-8403-921cc9a535c9"
+Material = "2042e6d9-5667-4a72-96cd-59326edd4cee"
