@@ -6,7 +6,7 @@ Format = 1
 [Components.Transform]
 
 [Components.StaticMesh]
-Mesh = "d58cf10a-137c-4892-bb65-ac3d58602b2c"
+Mesh = "43cd37a3-0b69-48f6-b848-8e75a3479b8b"
 Material = "9e311ed3-c9b1-416f-9074-aee744207418"
 
 [Components.Collider3D]
