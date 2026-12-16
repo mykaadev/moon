@@ -179,16 +179,11 @@ TResult<TArray<FProjectTemplate>> FProjects::FindTemplates(FStringView Templates
         Template.Directory = Directory;
         Template.Name = Section["Name"].GetString().Get(FPath::GetFileName(Directory));
         Template.Description = Section["Description"].GetString().Get(FString());
-        const TResult<TArray<FString>> Files = FFileSystem::ListFiles(Directory, true);
-        ENGINE_RETURN_IF_ERROR(Files);
-        const FString TemplateRoot = FPath::Normalize(Directory);
-        for (const FString& File : Files.GetValue())
+        Template.SharedDirectory = FPath::Combine(TemplatesDirectory, SharedFolderName);
+        ENGINE_RETURN_IF_ERROR(AddTemplateFiles(Template.Files, Directory));
+        if (FFileSystem::IsDirectory(Template.SharedDirectory))
         {
-            const FString RelativePath = FPath::Normalize(File).RightChop(TemplateRoot.Len() + 1);
-            if (RelativePath != TemplateFileName)
-            {
-                Template.Files.Add(RelativePath);
-            }
+            ENGINE_RETURN_IF_ERROR(AddTemplateFiles(Template.Files, Template.SharedDirectory));
         }
         Template.Files.Sort();
         Templates.Add(MoveTemp(Template));
@@ -199,6 +194,22 @@ TResult<TArray<FProjectTemplate>> FProjects::FindTemplates(FStringView Templates
         return A.Name < B.Name;
     });
     return Templates;
+}
+
+TResult<void> FProjects::AddTemplateFiles(TArray<FString>& Files, FStringView Directory)
+{
+    const TResult<TArray<FString>> Found = FFileSystem::ListFiles(Directory, true);
+    ENGINE_RETURN_IF_ERROR(Found);
+    const int32 RootLength = FPath::Normalize(Directory).Len() + 1;
+    for (const FString& File : Found.GetValue())
+    {
+        const FString RelativePath = FPath::Normalize(File).RightChop(RootLength);
+        if (RelativePath != TemplateFileName)
+        {
+            Files.AddUnique(RelativePath);
+        }
+    }
+    return {};
 }
 
 TResult<FString> FProjects::CreateFromTemplate(const FProjectTemplate& Template, FStringView ProjectName, FStringView ParentDirectory, FStringView EngineDirectory)
@@ -249,7 +260,8 @@ TResult<void> FProjects::CopyTemplateFiles(const FProjectTemplate& Template, FSt
 {
     for (const FString& RelativePath : Template.Files)
     {
-        const FString SourceFile = FPath::Combine(Template.Directory, RelativePath);
+        const FString OwnFile = FPath::Combine(Template.Directory, RelativePath);
+        const FString SourceFile = FFileSystem::IsFile(OwnFile) ? OwnFile : FPath::Combine(Template.SharedDirectory, RelativePath);
         const FString TargetFile = FPath::Combine(ProjectDirectory, RelativePath.Replace("__ProjectName__", ProjectName));
 
         const TResult<FString> Contents = FFileSystem::ReadTextFile(SourceFile);

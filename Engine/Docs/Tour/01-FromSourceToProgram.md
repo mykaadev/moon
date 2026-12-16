@@ -16,11 +16,11 @@ One script builds a project. CMake configures the project the first time, and la
 
 ## A project's build file
 
-<!-- stop {"id": "build-project", "file": "Engine/Templates/Blank/CMakeLists.txt", "from": "include(\"${ENGINE_DIR}", "to": "engine_project(", "mark": ["engine_project("], "checked": "569aceb4602f"} -->
+<!-- stop {"id": "build-project", "file": "Engine/Templates/Shared/CMakeLists.txt", "from": "include(\"${ENGINE_DIR}", "to": "engine_project(", "mark": ["engine_project("], "checked": "569aceb4602f"} -->
 
 This call is all that a project needs to build. The engine finds its modules and does the rest.
 
-[`Engine/Templates/Blank/CMakeLists.txt`](../../Templates/Blank/CMakeLists.txt)
+[`Engine/Templates/Shared/CMakeLists.txt`](../../Templates/Shared/CMakeLists.txt)
 
 ## A module's build file
 

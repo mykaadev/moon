@@ -4,15 +4,23 @@ The engine has ready-made parts for 3D games. Each part is a behavior: you add i
 
 ## Use the parts in your game
 
-Add the module to the `CMakeLists.txt` of your game module:
+A new project has the module already. In an older project, add it to the `CMakeLists.txt` of your game module:
 
 ```cmake
 engine_module(MyGame
-    PUBLIC_DEPS Core World Gameplay
+    PUBLIC_DEPS Application Gameplay
 )
 ```
 
 Build the game and open the editor. The parts are then in the **Add** menu of **Details**.
+
+## Basic shapes
+
+A new project has six simple models in `Content/Shapes`, to build a level before you have your own: **Box**, **Sphere**, **Capsule**, **Cylinder**, **Cone** and **Plane**. Drag one into the Viewport. Set its size with **Scale**, and its color with **Tint** of the **Static Mesh**.
+
+They are 100 cm wide, and the capsule is 200 cm high. That is the size of a new **Collider 3D**, so a box with a collider is solid at once. Use the shape `Mesh` for the collider of a cylinder or a cone.
+
+In an older project, copy the folder from `Engine/Templates/Shared/Content`.
 
 ## Character
 
@@ -91,7 +99,7 @@ A player control lets the player drive the **Character** on the same entity. For
 ### Let the player control a character
 
 1. Add a **Player Control** to the entity of the character. It has no properties.
-2. Give your project an [input file](Input.md#add-an-action) with a context named `Play` and these actions:
+2. Make sure that the [input file](Input.md#add-an-action) of your project has a context named `Play` with these actions. A new project has them:
 
 | Action | Type | What it does |
 | --- | --- | --- |

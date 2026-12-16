@@ -9,7 +9,9 @@
 //     Name = "Blank"
 //     Description = "An empty game with one gameplay module."
 //
-// Every other file is copied into the new project. While copying:
+// Every other file is copied into the new project, after the files of the folder Shared beside the
+// template, which every project gets. A template replaces a shared file with one at the same place.
+// While copying:
 //   - "__ProjectName__" in file and folder names becomes the project name
 //   - "{{ProjectName}}", "{{ProjectId}}" and "{{EngineDirectory}}" in file contents
 //     become the project name, a new GUID, and the engine folder
@@ -27,6 +29,9 @@ public: // Variables
     /** The template folder */
     FString Directory;
 
-    /** The files a project gets, relative to Directory and sorted, such as "Source/__ProjectName__/CMakeLists.txt" */
+    /** The folder of the files that every template gives */
+    FString SharedDirectory;
+
+    /** The files a project gets, relative to Directory or SharedDirectory and sorted, such as "Source/__ProjectName__/CMakeLists.txt" */
     TArray<FString> Files;
 };

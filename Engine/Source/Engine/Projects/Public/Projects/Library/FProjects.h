@@ -45,6 +45,9 @@ public: // Functions
     [[nodiscard]] static TResult<FString> CreateFromTemplate(const FProjectTemplate& Template, FStringView ProjectName, FStringView ParentDirectory, FStringView EngineDirectory);
 
 private: // Functions
+    /** Adds the files in Directory to Files, relative to it, but not the one that describes a template */
+    static TResult<void> AddTemplateFiles(TArray<FString>& Files, FStringView Directory);
+
     /** Copies Template's files into ProjectDirectory and fills in the placeholders */
     static TResult<void> CopyTemplateFiles(const FProjectTemplate& Template, FStringView ProjectDirectory, FStringView ProjectName, FStringView ProjectId, FStringView EngineDirectory);
 
@@ -60,4 +63,7 @@ private: // Variables
 
     /** The file that describes a template */
     static constexpr FStringView TemplateFileName = "Template.toml";
+
+    /** The folder beside the templates with the files that every project gets */
+    static constexpr FStringView SharedFolderName = "Shared";
 };

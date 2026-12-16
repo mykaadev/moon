@@ -15,7 +15,7 @@ The input system connects keys, the mouse and gamepads to your game. You give ea
 
 ### 1. Write the input file
 
-Make the file `Content/Input/Game.input`:
+A new project has the file `Content/Input/Play.input`. Change it, or make your own, such as `Content/Input/Game.input`:
 
 ```toml
 [Contexts.Play]

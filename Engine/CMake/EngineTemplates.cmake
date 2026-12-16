@@ -1,15 +1,16 @@
-# Compiles the code of each project template with the engine's own tests, as the module of a project named
-# <Template>Template, so a change of the engine that breaks new projects breaks this build
+# Compiles the code of new projects with the engine's own tests: the code that all templates share, and that
+# of each template with its own. The module is named <Folder>Template, such as SharedTemplate, so a change
+# of the engine that breaks new projects breaks this build
 
 function(engine_compile_templates)
-    file(GLOB TemplateFiles CONFIGURE_DEPENDS "${ENGINE_DIR}/Templates/*/Template.toml")
-    foreach(TemplateFile IN LISTS TemplateFiles)
-        cmake_path(GET TemplateFile PARENT_PATH TemplateDirectory)
+    file(GLOB SourceDirectories CONFIGURE_DEPENDS "${ENGINE_DIR}/Templates/*/Source")
+    foreach(SourceDirectory IN LISTS SourceDirectories)
+        cmake_path(GET SourceDirectory PARENT_PATH TemplateDirectory)
         cmake_path(GET TemplateDirectory FILENAME TemplateName)
         set(ProjectName "${TemplateName}Template")
         set(ProjectDirectory "${CMAKE_BINARY_DIR}/Templates/${ProjectName}")
 
-        # A project is the template's files with its name filled in, in the paths and in the text
+        # A project has these files with its name filled in, in the paths and in the text
         file(GLOB_RECURSE SourceFiles RELATIVE "${TemplateDirectory}" CONFIGURE_DEPENDS "${TemplateDirectory}/Source/*")
         foreach(SourceFile IN LISTS SourceFiles)
             set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${TemplateDirectory}/${SourceFile}")

@@ -138,7 +138,7 @@ void SProjectBrowser::DrawTemplatesView(FProjectBrowserData& Data)
 {
     SUI::Space(4.0f);
     SUI::Title("Templates");
-    SUI::TextWrapped("A new project starts as a copy of a template folder in Engine/Templates. To make your own, copy Blank and edit its Template.toml; it shows up here at once.", EUITone::Muted);
+    SUI::TextWrapped("A new project starts as a copy of Shared and of one template folder, both in Engine/Templates. To make your own template, copy Blank and edit its Template.toml; it shows up here at once.", EUITone::Muted);
     SUI::Space(6.0f);
 
     // Cards at least 260 px wide fill the width

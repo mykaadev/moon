@@ -10,16 +10,12 @@ A game does not read keys directly. It reads **actions**, such as *Move*, and a 
 
 - Finish [guide 5](05-YourFirstBehavior.md).
 
-## 1. Make the input file
+## 1. Look at the input file
 
-1. Make a folder called `Input` in `Content`.
-2. Make a file called `CoinPilot.input` in it:
+A new project already has an input file. Open `Content/Input/Play.input`. This is a part of it:
 
 ```toml
-[Contexts.Game]
-Priority = 0
-
-[Contexts.Game.Actions.Move]
+[Contexts.Play.Actions.Move]
 Type = "Axis2D"
 Bindings = [
     { Input = "Keyboard.D" },
@@ -29,20 +25,17 @@ Bindings = [
 ]
 ```
 
-*Move* is a direction with two numbers. `D` and `A` change the first number, X. `W` and `S` change the second, Y. `Game` is a **context**, a group of actions that you turn on together.
+*Move* is a direction with two numbers. `D` and `A` change the first number, X. `W` and `S` change the second, Y. `Play` is a **context**, a group of actions that you turn on together.
 
-## 2. Use the file in the project
+The engine loads this file each time the game starts, because the project names it. You see it in the editor, in **Edit > Settings > Scenes & Startup**, as **Input Actions**.
 
-1. In the editor, open **Edit > Settings > Scenes & Startup**.
-2. Set **Input Actions** to `CoinPilot`.
-
-The engine now loads the file each time the game starts. The context must still be turned on:
+## 2. Turn the actions on
 
 1. Open `MCoinPilotGame.cpp`.
 2. Add this line at the end of `OnStart`:
 
 ```cpp
-Application.GetSubsystem<MInput>().ActivateContext("Game");
+Application.GetSubsystem<MInput>().ActivateContext("Play");
 ```
 ## 3. Write the ship's behavior
 

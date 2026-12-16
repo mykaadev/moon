@@ -56,11 +56,11 @@ Each module registers what it adds: its types, settings and debug categories too
 
 ## A game's module
 
-<!-- stop {"id": "mod-game", "file": "Engine/Templates/Blank/Source/__ProjectName__/Private/M__ProjectName__Module.cpp", "from": "class M{{ProjectName}}Module", "to": "IMPLEMENT_MODULE", "mark": ["Register(", "IMPLEMENT_MODULE"], "checked": "5fa595fbf450"} -->
+<!-- stop {"id": "mod-game", "file": "Engine/Templates/Shared/Source/__ProjectName__/Private/M__ProjectName__Module.cpp", "from": "class M{{ProjectName}}Module", "to": "IMPLEMENT_MODULE", "mark": ["Register(", "IMPLEMENT_MODULE"], "checked": "5fa595fbf450"} -->
 
 This is the module of a new project. Register your components and behaviors here, and the editor can show and save them.
 
-[`Engine/Templates/Blank/Source/__ProjectName__/Private/M__ProjectName__Module.cpp`](../../Templates/Blank/Source/__ProjectName__/Private/M__ProjectName__Module.cpp)
+[`Engine/Templates/Shared/Source/__ProjectName__/Private/M__ProjectName__Module.cpp`](../../Templates/Shared/Source/__ProjectName__/Private/M__ProjectName__Module.cpp)
 
 ## A module's types
 
