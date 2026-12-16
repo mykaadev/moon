@@ -274,6 +274,18 @@ TResult<void> MApplication::WriteGameSettings(FAssetId File, const FStructInfo& 
     return FApplicationSettings::WriteGameSettings(*AssetRegistry, File, Struct, Values);
 }
 
+void MApplication::AddProjectInputActions()
+{
+    if (!Desc.InputActions.IsValid())
+    {
+        return;
+    }
+    if (const TResult<void> Added = AddInputActions(Desc.InputActions); Added.IsError())
+    {
+        FLog::Error(LogApplication, "The project's input actions cannot load: {}", Added.GetError().Message);
+    }
+}
+
 TResult<void> MApplication::AddInputActions(FAssetId Id)
 {
     return Session.GetSubsystem<MInput>().AddActions(*AssetRegistry, Id);

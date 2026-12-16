@@ -30,6 +30,7 @@ TResult<FApplicationDesc> MakeProjectApplicationDesc(const MCommandLine& Command
     Desc.ConfigDirectory = FPath::Combine(FPath::GetDirectory(ProjectFile), "Config");
     Desc.GameSettings = Project->GameSettings;
     Desc.StartupScene = Project->StartupScene;
+    Desc.InputActions = Project->InputActions;
     if (const TResult<FString> UserData = FPlatformPaths::GetUserDataDirectory(ProjectName); UserData.IsOk())
     {
         Desc.SaveDirectory = FPath::Combine(UserData.GetValue(), "SaveGames");

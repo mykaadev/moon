@@ -34,8 +34,8 @@ int RunEditorShell(int ArgumentCount, char** Arguments, FStringView ProjectName,
         Desc->WindowHeight = 1080;
     }
 
-    // The editor opens the startup scene in its edit world; Play copies it into the play world
-    Desc->bLoadStartupScene = false;
+    // The editor opens the startup scene in its edit world; Play copies it into the play world, and adds the input actions
+    Desc->bSetUpGame = false;
 
     const TResult<TUniquePtr<MApplication>> Application = MApplication::Create(Desc.GetValue());
     if (Application.IsError())

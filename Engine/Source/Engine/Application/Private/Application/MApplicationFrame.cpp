@@ -58,8 +58,12 @@ void MApplication::StartRun(MApplicationClient& Client)
         LoadWait.Emplace(FSystem::GetMonotonicNanoseconds());
     }
 
-    // The startup scene's entities are there when the game starts
-    if (Desc.StartupScene.IsValid() && Desc.bLoadStartupScene)
+    // The player's actions and the startup scene's entities are there when the game starts
+    if (Desc.bSetUpGame)
+    {
+        AddProjectInputActions();
+    }
+    if (Desc.bSetUpGame && Desc.StartupScene.IsValid())
     {
         if (const TResult<int32> Loaded = LoadScene(Desc.StartupScene); Loaded.IsError())
         {

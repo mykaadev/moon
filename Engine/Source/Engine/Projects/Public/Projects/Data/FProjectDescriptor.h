@@ -12,6 +12,7 @@
 //     Description = "A place to try things out."
 //     GameSettings = "5b0f8c8e-2f5e-4c4b-9d0a-6c1e9d6a2f10"
 //     StartupScene = "0e7c2d51-6a8b-4f1e-9b3c-2d4a5e6f7a8b"
+//     InputActions = "9d1c4e70-3b52-4a86-8f0d-5e2b7c6a1f34"
 //
 // The file is named after the project (Sandbox.project) and is in the root folder of
 // the project. FProjects reads, writes and checks it
@@ -38,4 +39,7 @@ public: // Variables
 
     /** The scene that the game starts in, and that the editor opens. Invalid when the project has none */
     FAssetId StartupScene;
+
+    /** The .input file with the player's actions, which are there before the game starts. Invalid when the project has none */
+    FAssetId InputActions;
 };

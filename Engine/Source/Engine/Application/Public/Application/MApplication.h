@@ -165,13 +165,20 @@ public: // Functions
     /** The scene the run started with: the project's, or the one -Scene or -Golden named; invalid for none */
     [[nodiscard]] FAssetId GetStartupScene() const { return Desc.StartupScene; }
 
-    /** True when the application opened the startup scene itself; false when the client opens it, as the editor does */
-    [[nodiscard]] bool LoadsStartupScene() const { return Desc.bLoadStartupScene; }
+    /** True when the application opened the startup scene and added the input actions itself; false when the client does, as the editor */
+    [[nodiscard]] bool SetsUpGame() const { return Desc.bSetUpGame; }
 
     /** The name of the program, as in its window title */
     [[nodiscard]] const FString& GetTitle() const { return Desc.Title; }
 
-    /** Loads the .input asset Id and adds its contexts and actions to the input */
+    /** Names the project's .input file, for the next AddProjectInputActions. Project Settings calls it when the project names another */
+    void SetProjectInputActions(FAssetId Id) { Desc.InputActions = Id; }
+
+    /** Adds the actions of the project's .input file, when it names one, or logs why it cannot. The application does it
+     *  before a game starts, and an editor for each world that it plays */
+    void AddProjectInputActions();
+
+    /** Loads another .input asset, Id, and adds its contexts and actions to the input */
     TResult<void> AddInputActions(FAssetId Id);
 
     /** Frames completed since Run started */

@@ -33,7 +33,7 @@ A project is a folder. The folder of a game named `MyGame` contains:
 
 | File or folder | Contents |
 | --- | --- |
-| `MyGame.project` | The name of the project, and the scene that opens first |
+| `MyGame.project` | The name of the project, the scene that opens first, and the file with the keys |
 | `CMakeLists.txt`, `CMakePresets.json` | How to build the project. See [Build System](BuildSystem.md) |
 | `Source/` | Your code. Each folder with a `CMakeLists.txt` is a module |
 | `Content/` | Your scenes, models, pictures and sounds |

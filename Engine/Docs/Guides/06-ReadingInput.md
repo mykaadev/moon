@@ -31,26 +31,19 @@ Bindings = [
 
 *Move* is a direction with two numbers. `D` and `A` change the first number, X. `W` and `S` change the second, Y. `Game` is a **context**, a group of actions that you turn on together.
 
-## 2. Load the file
+## 2. Use the file in the project
+
+1. In the editor, open **Edit > Settings > Scenes & Startup**.
+2. Set **Input Actions** to `CoinPilot`.
+
+The engine now loads the file each time the game starts. The context must still be turned on:
 
 1. Open `MCoinPilotGame.cpp`.
-2. Add two includes below the first one:
+2. Add this line at the end of `OnStart`:
 
 ```cpp
-#include "Assets/MAssetRegistry.h"
-#include "Input/FInputAssetTypes.h"
+Application.GetSubsystem<MInput>().ActivateContext("Game");
 ```
-
-3. Add this code at the end of `OnStart`:
-
-```cpp
-const TResult<FAssetEntry> Actions = Application.GetSubsystem<MAssetRegistry>().Resolve("Input/CoinPilot", FInputAssetTypes::InputActions);
-if (Actions.IsOk() && Application.AddInputActions(Actions->Id).IsOk())
-{
-    Application.GetSubsystem<MInput>().ActivateContext("Game");
-}
-```
-
 ## 3. Write the ship's behavior
 
 1. Make `MShip.h` in the `Behaviors` folder:

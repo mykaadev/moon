@@ -24,9 +24,9 @@ A game starts in four steps: read the project, create the application, create th
 
 ## The description of a run
 
-<!-- stop {"id": "desc", "file": "Engine/Source/Programs/Game/Private/GameProgram.cpp", "from": "TResult<FApplicationDesc> MakeProjectApplicationDesc", "to": null, "mark": ["FProjects::LoadDescriptor", "ContentDirectory =", "StartupScene =", "FApplicationCommandLine::Apply"], "checked": "ccfe37c7bfd4"} -->
+<!-- stop {"id": "desc", "file": "Engine/Source/Programs/Game/Private/GameProgram.cpp", "from": "TResult<FApplicationDesc> MakeProjectApplicationDesc", "to": null, "mark": ["FProjects::LoadDescriptor", "ContentDirectory =", "StartupScene =", "FApplicationCommandLine::Apply"], "checked": "1e4b8694f06f"} -->
 
-This function turns the project file into settings: the content folder, the first scene, and the folder for saved games. The command line comes last, so it can change each of them.
+This function turns the project file into settings: the content folder, the first scene, the file with the keys, and the folder for saved games. The command line comes last, so it can change each of them.
 
 [`Engine/Source/Programs/Game/Private/GameProgram.cpp`](../../Source/Programs/Game/Private/GameProgram.cpp)
 
@@ -80,9 +80,9 @@ This is the life of the program: start, run frames until something asks to exit,
 
 ## StartRun
 
-<!-- stop {"id": "start-run", "file": "Engine/Source/Engine/Application/Private/Application/MApplicationFrame.cpp", "from": "void MApplication::StartRun(", "to": null, "mark": ["bLoadStartupScene", "Client.OnStart(*this)"], "checked": "feeb16511e63"} -->
+<!-- stop {"id": "start-run", "file": "Engine/Source/Engine/Application/Private/Application/MApplicationFrame.cpp", "from": "void MApplication::StartRun(", "to": null, "mark": ["AddProjectInputActions", "LoadScene(Desc.StartupScene)", "Client.OnStart(*this)"], "checked": "7c74cce6ad94"} -->
 
-The application loads the first scene and then calls OnStart. When a game starts, its scene is already in the world.
+The application adds the input actions of the project, loads the first scene, and then calls OnStart. When a game starts, its keys and its scene are already there.
 
 [`Engine/Source/Engine/Application/Private/Application/MApplicationFrame.cpp`](../../Source/Engine/Application/Private/Application/MApplicationFrame.cpp)
 

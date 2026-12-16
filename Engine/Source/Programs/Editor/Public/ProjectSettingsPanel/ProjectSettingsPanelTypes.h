@@ -181,6 +181,12 @@ struct FProjectFileView final
     /** The scenes the startup scene can be */
     TArray<FAssetChoiceView> Scenes{};
 
+    /** The input file's name, "None", or a missing id */
+    FString InputActionsLabel{};
+
+    /** The .input files the input actions can be */
+    TArray<FAssetChoiceView> InputFiles{};
+
     /** The game settings file's name, "None", or a missing id */
     FString GameSettingsLabel{};
 
@@ -197,5 +203,6 @@ enum class EProjectField : uint8
     Version,      // The project's version
     Description,  // The project's description
     StartupScene, // The scene the game opens first
+    InputActions, // The .input file with the player's actions
     GameSettings, // The data file of the game's settings
 };

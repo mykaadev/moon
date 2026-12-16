@@ -260,6 +260,7 @@ void MEditor::SimulatePrefab()
     }
     CopyIntoPlayWorld(Documents[ActiveDocument]->GetWorld());
     bSimulatingPrefab = true;
+    SetEjected(false);
     FLog::Info(LogEditor, "Simulating {}.", GetActiveFile().GetName());
 }
 
@@ -267,6 +268,7 @@ void MEditor::CopyIntoPlayWorld(MWorld& World)
 {
     Application->ResetWorld();
     Application->SetWorldRunning(true);
+    Application->AddProjectInputActions();
     bPaused = false;
     SetSelection({}, SelectedFolder);
     TArray<FString> Objects;
@@ -285,7 +287,9 @@ void MEditor::CopyIntoPlayWorld(MWorld& World)
 void MEditor::SetEjected(bool bInEjected)
 {
     bEjected = Game.IsValid() && bInEjected;
-    Application->GetSubsystem<MInput>().SetActionsMuted(bEjected);
+
+    // Nobody plays a simulation, so the keys stay with the editor
+    Application->GetSubsystem<MInput>().SetActionsMuted(bEjected || bSimulatingPrefab);
 }
 
 float MEditor::GetTimeScale() const
@@ -326,9 +330,11 @@ void MEditor::Stop()
     if (bSimulatingPrefab)
     {
         Application->ResetWorld();
+        Application->GetSubsystem<MInput>().ClearActions();
         Application->SetWorldRunning(true);
         bSimulatingPrefab = false;
         bPaused = false;
+        SetEjected(false);
         SetSelection({}, SelectedFolder);
         FLog::Info(LogEditor, "Stopped the simulation; its world is gone.");
         return;

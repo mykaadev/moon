@@ -65,7 +65,6 @@ TResult<void> MOutpostGame::SetUp(MApplication& Application)
 
 TResult<void> MOutpostGame::SetUpInput(MApplication& Application)
 {
-    ENGINE_RETURN_IF_ERROR(Application.AddInputActions(Settings.InputActions));
     MInput& Input = Application.GetSubsystem<MInput>();
     ENGINE_RETURN_IF_ERROR(Input.RequireActions(RequiredActions));
     QuitAction = Input.FindAction("Quit");

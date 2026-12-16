@@ -41,27 +41,22 @@ Bindings = [
 
 This file makes one context, `Play`, with two actions. Space or the bottom gamepad button starts `Jump`. W, A, S, D or the left stick drives `Move`.
 
-### 2. Load the file
+### 2. Name the file in the project
 
-Give your code an asset property, so that you can select the file in the editor:
+1. In the editor, open **Edit > Settings > Scenes & Startup**.
+2. Set **Input Actions** to your input file.
+
+The engine loads the file before your game starts. In the editor, it loads the file again each time you select **Play**, so the changes that you make to the keys are there at the next **Play**.
+
+### 3. Turn on the context
+
+The actions of a context do nothing until the context is on. Turn it on in `OnStart` of your game. `Application` is the `MApplication` that your game receives.
 
 ```cpp
-MPROPERTY(EditAnywhere, AssetType(FInputAssetTypes::InputActions))
-FAssetId InputActions{};
-```
-
-When the game starts, load the file and turn on the context. `Application` is the `MApplication` that your game receives.
-
-```cpp
-if (const TResult<void> Added = Application.AddInputActions(InputActions); Added.IsError())
-{
-    FLog::Error(LogGame, "Cannot load the input file: {}", Added.GetError().Message);
-    return;
-}
 Application.GetSubsystem<MInput>().ActivateContext("Play");
 ```
 
-### 3. Read the action
+### 4. Read the action
 
 Find each action one time, in `OnSetup`. Then read it in `OnUpdate`.
 
@@ -141,6 +136,19 @@ Bindings = [{ Input = "Mouse.Wheel", Scale = 50 }]
 ### Show the correct key to the player
 
 `GetActionKeys` returns the inputs of an action as text, such as `W / Up`. It returns gamepad inputs when a gamepad is connected.
+
+### Load a second input file
+
+A tool or a small game in your game can have its own file. Load it with its asset id:
+
+```cpp
+if (const TResult<void> Added = Application.AddInputActions(MiniGameActions); Added.IsError())
+{
+    FLog::Error(LogGame, "Cannot load the input file: {}", Added.GetError().Message);
+}
+```
+
+A context can be in one file only. The second file fails to load when it has a context that is already there.
 
 ### Find missing actions at startup
 

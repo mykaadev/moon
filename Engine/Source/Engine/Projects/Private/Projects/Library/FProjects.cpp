@@ -71,6 +71,8 @@ TResult<FProjectDescriptor> FProjects::LoadDescriptor(FStringView FilePath)
     ENGINE_RETURN_IF_ERROR(GameSettings);
     const TResult<void> StartupScene = FAssetId::Read(Project, "StartupScene", Where, Descriptor.StartupScene);
     ENGINE_RETURN_IF_ERROR(StartupScene);
+    const TResult<void> InputActions = FAssetId::Read(Project, "InputActions", Where, Descriptor.InputActions);
+    ENGINE_RETURN_IF_ERROR(InputActions);
 
     if (const TResult<void> NameCheck = ValidateName(Descriptor.Name); NameCheck.IsError())
     {
@@ -103,6 +105,10 @@ TResult<void> FProjects::SaveDescriptor(const FProjectDescriptor& Descriptor, FS
     if (Descriptor.StartupScene.IsValid())
     {
         Text += FTomlWriter::Line("StartupScene", FTomlWriter::String(Descriptor.StartupScene.ToString()));
+    }
+    if (Descriptor.InputActions.IsValid())
+    {
+        Text += FTomlWriter::Line("InputActions", FTomlWriter::String(Descriptor.InputActions.ToString()));
     }
     return FFileSystem::WriteTextFile(FilePath, Text);
 }

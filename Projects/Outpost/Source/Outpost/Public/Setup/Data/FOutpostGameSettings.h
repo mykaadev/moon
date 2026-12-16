@@ -3,10 +3,9 @@
 #include "Assets/FAssetId.h"
 #include "CoreMinimal.h"
 #include "GameUI/FGameUIAssetTypes.h"
-#include "Input/FInputAssetTypes.h"
 #include "World/FWorldAssetTypes.h"
 
-// How Outpost sets up a scene to play: the prefabs it places, the player's actions and HUD, and
+// How Outpost sets up a scene to play: the prefabs it places, the player's HUD, and
 // the numbers of the stress test. The project's game settings file holds it, and Project
 // Settings edits it:
 //
@@ -24,10 +23,6 @@ struct MSTRUCT(DisplayName("Outpost Game Settings")) FOutpostGameSettings final
     /** The crate that -Crates drops */
     MPROPERTY(EditAnywhere, AssetType(FWorldAssetTypes::Prefab), Category("Prefabs"))
     FAssetId Crate{};
-
-    /** The player's actions */
-    MPROPERTY(EditAnywhere, AssetType(FInputAssetTypes::InputActions), Category("Assets"))
-    FAssetId InputActions{};
 
     /** The HUD while driving */
     MPROPERTY(EditAnywhere, AssetType(FGameUIAssetTypes::Widget), Category("Assets"))

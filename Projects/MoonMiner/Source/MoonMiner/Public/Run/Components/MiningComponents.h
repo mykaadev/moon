@@ -4,7 +4,6 @@
 #include "Audio/FSoundCue.h"
 #include "CoreMinimal.h"
 #include "GameUI/FGameUIAssetTypes.h"
-#include "Input/FInputAssetTypes.h"
 #include "Math/FCurve.h"
 #include "Rendering/MTexture.h"
 #include "World/FEntityRef.h"
@@ -32,10 +31,6 @@ struct MSTRUCT(DisplayName("Moon Miner View")) FMoonMinerViewComponent final
     MPROPERTY(EditAnywhere, Category("Framing"),
         Tooltip("The flying view size times this, by the ship's speed in cm/s: the view widens as the ship goes faster"))
     FCurve SpeedZoom = FCurve::MakeLine(0.0f, 1.0f, 900.0f, 1.3f);
-
-    /** The input actions that the game reads */
-    MPROPERTY(EditAnywhere, AssetType(FInputAssetTypes::InputActions), Category("Assets"))
-    FAssetId InputActions{};
 
     /** The HUD over a run */
     MPROPERTY(EditAnywhere, AssetType(FGameUIAssetTypes::Widget), Category("Assets"))

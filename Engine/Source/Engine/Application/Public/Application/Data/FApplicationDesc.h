@@ -65,8 +65,11 @@ struct FApplicationDesc final
      *  when there is none */
     FString StartupSceneName;
 
-    /** False when the client opens the startup scene itself, as the editor does in its edit world */
-    bool bLoadStartupScene = true;
+    /** The .input file whose actions are there before the client's OnStart. Invalid when there is none */
+    FAssetId InputActions;
+
+    /** False when the client opens the startup scene and adds the input actions itself, as the editor does for its worlds */
+    bool bSetUpGame = true;
 
     /** The golden-image test this run makes, from -Golden; unset for none */
     TOptional<FGoldenImage> Golden;

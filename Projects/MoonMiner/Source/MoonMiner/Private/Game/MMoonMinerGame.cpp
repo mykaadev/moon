@@ -126,8 +126,6 @@ TResult<void> MMoonMinerGame::LoadView(MApplication& Application)
 
 TResult<void> MMoonMinerGame::SetUpInput(MApplication& Application)
 {
-    ENGINE_RETURN_IF_ERROR(Application.AddInputActions(View.InputActions));
-
     MInput& Input = Application.GetSubsystem<MInput>();
     ENGINE_RETURN_IF_ERROR(Input.RequireActions(RequiredActions));
     QuitAction = Input.FindAction("Quit");

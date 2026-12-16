@@ -77,9 +77,6 @@ private: // Variables
     /** Color of the square after Space */
     static constexpr FColor AlternateColor{250, 170, 90};
 
-    /** Asset id of the project's Sandbox.input file, which holds the free camera's controls */
-    static constexpr FStringView InputActionsId = "78e5ee1a-773c-4ab5-8c25-a4060863ca0b";
-
     /** The id of the square's debug panel */
     static constexpr FName PanelId{"Sandbox.Square"};
 

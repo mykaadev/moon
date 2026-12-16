@@ -5,6 +5,7 @@
 #include "Application/MApplication.h"
 #include "Commands/MCommandArguments.h"
 #include "Components/MComponentRegistry.h"
+#include "Input/FInputAssetTypes.h"
 #include "MEditor.h"
 #include "Projects/Library/FProjects.h"
 #include "Reflection/Library/FPropertyText.h"
@@ -25,6 +26,8 @@ FProjectFileView FProjectSettings::GetProjectFile(FProjectSettingsData& Data, ME
     View.Version = FProjectSettingsSteps::GetDraft(Data, "Project.Version", Loaded->Version, bEditing);
     View.Description = FProjectSettingsSteps::GetDraft(Data, "Project.Description", Loaded->Description, bEditing);
     FProjectSettingsSteps::DescribeAsset(Editor, Loaded->StartupScene, FWorldAssetTypes::Scene, View.StartupSceneLabel, View.Scenes);
+    FProjectSettingsSteps::DescribeAsset(
+        Editor, Loaded->InputActions, FInputAssetTypes::InputActions, View.InputActionsLabel, View.InputFiles);
     FProjectSettingsSteps::DescribeAsset(Editor, Loaded->GameSettings, FAssetsAssetTypes::Data, View.GameSettingsLabel, View.DataFiles);
     if (!Loaded->GameSettings.IsValid())
     {
@@ -71,7 +74,13 @@ FRunResult FProjectSettings::SetProjectAsset(FProjectSettingsData& Data, MEditor
         return FProjectSettingsSteps::SaveProject(Editor, Loaded.GetValue());
     }
 
-    // The game settings take effect at once: the next Play reads the new file
+    // The input actions and the game settings take effect at once: the next Play reads the new file
+    if (Field == EProjectField::InputActions)
+    {
+        Loaded->InputActions = Id;
+        Editor.GetApplication().SetProjectInputActions(Id);
+        return FProjectSettingsSteps::SaveProject(Editor, Loaded.GetValue());
+    }
     Loaded->GameSettings = Id;
     Editor.GetApplication().SetGameSettings(Id);
     Data.GameSettingsId = FAssetId();
