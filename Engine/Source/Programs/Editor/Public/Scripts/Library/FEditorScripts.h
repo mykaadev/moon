@@ -52,8 +52,14 @@ private:
     /** The items of the menu Name: one of the main window's, Details for its More menu, or the selection's right-click menu in the Outliner or the Viewport */
     [[nodiscard]] static TResult<TArray<struct FMenuItem>> BuildMenu(class MEditor& Editor, FStringView Name);
 
-    /** Saves a picture of the window, or of the panel PanelId, to Path, printing in the console whether it was saved */
-    static TResult<struct FCommandResult> SavePicture(class MEditor& Editor, FStringView Path, FStringView PanelId);
+    /** Where the stored picture Path is: from the folder of the command file that asks for it, when one does and Path is relative */
+    [[nodiscard]] static FString FindReference(const class MEditor& Editor, FStringView Path);
+
+    /**
+     * Saves a picture of the window, or of the panel PanelId, to Path, printing in the console whether it was saved and,
+     * unless Reference is empty, whether it looks like that stored picture
+     */
+    static TResult<struct FCommandResult> SavePicture(class MEditor& Editor, FStringView Path, FStringView PanelId, FStringView Reference);
 
     /** Reads the console's output since the last line started into the line's record */
     static void CloseLine(class MEditor& Editor);

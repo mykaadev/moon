@@ -201,6 +201,7 @@ The editor closes at the end. Its exit code is `1` if a line failed, and the rep
 | `script.type --text=Probe` | Type text into the field you edit |
 | `capture.screenshot --file=A.png` | Save a picture of the viewport |
 | `capture.screenshot --file=A.png --panel=window` | Save a picture of the full window |
+| `capture.screenshot --file=A.png --matches=Pictures/A.png` | Save a picture, then fail if it does not look like the stored one. The path of the stored picture starts at the folder of the script |
 | `play.start`, `play.stop` | Start or stop the game |
 | `asset.view Sounds/Hit.wav`, `asset.play` | Open a sound in the Asset Viewer and play it |
 | `select Rock` | Select an entity |
@@ -211,6 +212,8 @@ The editor closes at the end. Its exit code is `1` if a line failed, and the rep
 ### Test your project with a script
 
 Put the script in `Tests/Editor/` of your project. When you build with tests, the build runs it, and the test fails if a line fails.
+
+To test how something looks, store a picture and compare with it. A script draws at a fixed size, so the picture is the same size on every computer. When a picture is different, a second file, `A.png.difference.png`, shows where. If the new picture is correct, copy it over the stored one.
 
 ## Create a project
 

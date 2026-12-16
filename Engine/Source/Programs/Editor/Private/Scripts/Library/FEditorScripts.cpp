@@ -186,25 +186,30 @@ void FEditorScripts::RegisterCommands(MEditorTool& Tool, MEditor& Editor)
         .Title = "Capture Screenshot",
         .Category = "Capture",
         .Description = "Saves a picture of the viewport, of another panel, or of the whole window with --panel=window, "
-                       "to a PNG file; left out, the file goes in the user's Screenshots folder.",
+                       "to a PNG file; left out, the file goes in the user's Screenshots folder. With --matches it fails "
+                       "unless the picture looks like a stored one.",
         .Shortcut = "F9",
         .Inputs =
             {
                 {.Name = "file", .Type = "path", .Description = "left out: Screenshots/<Project> <time>.png"},
                 {.Name = "panel", .Type = "panel id | window", .Description = "left out: the viewport"},
+                {.Name = "matches", .Type = "path", .Description = "A stored picture; a relative path starts at the running command file"},
             },
         .Run = [&Editor](const MCommandArguments& Arguments) -> TResult<FCommandResult>
     {
         const FString* const File = Arguments.FindArgument("file");
         const FString* const Panel = Arguments.FindArgument("panel");
-        const FStringView PanelId = Panel == nullptr ? FEditorPanels::Viewport.GetText() : Panel->View();
+        const FString* const Matches = Arguments.FindArgument("matches");
+        const FStringView Asked = Panel == nullptr ? FEditorPanels::Viewport.GetText() : Panel->View();
+        const FStringView PanelId = Asked == "window" ? FStringView() : Asked;
+        const FString Reference = Matches != nullptr ? FindReference(Editor, *Matches) : FString();
         if (File != nullptr)
         {
-            return SavePicture(Editor, *File, PanelId == "window" ? FStringView() : PanelId);
+            return SavePicture(Editor, *File, PanelId, Reference);
         }
         const TResult<FString> Path = MakePicturePath(Editor);
         ENGINE_RETURN_IF_ERROR(Path);
-        return SavePicture(Editor, Path.GetValue(), PanelId == "window" ? FStringView() : PanelId);
+        return SavePicture(Editor, Path.GetValue(), PanelId, Reference);
     },
     });
 }
@@ -522,7 +527,13 @@ TArray<FString> FEditorScripts::ReadLines(FStringView Text)
     return Lines;
 }
 
-TResult<FCommandResult> FEditorScripts::SavePicture(MEditor& Editor, FStringView Path, FStringView PanelId)
+FString FEditorScripts::FindReference(const MEditor& Editor, FStringView Path)
+{
+    const FEditorScriptData& Data = GetData(Editor);
+    return Data.bInLine && !FPath::IsAbsolute(Path) ? FPath::Combine(FPath::GetDirectory(Data.Path), Path) : FString(Path);
+}
+
+TResult<FCommandResult> FEditorScripts::SavePicture(MEditor& Editor, FStringView Path, FStringView PanelId, FStringView Reference)
 {
     MApplication& Application = Editor.GetApplication();
     FEditorScriptData& Data = GetData(Editor);
@@ -534,7 +545,7 @@ TResult<FCommandResult> FEditorScripts::SavePicture(MEditor& Editor, FStringView
     {
         ++Data.PicturesLeft;
     }
-    Application.SavePicture(Path, PanelId, [&Application, &Data, Saved, RunId](TResult<void> Result)
+    Application.SavePicture(Path, PanelId, Reference, [&Application, &Data, Saved, RunId](TResult<void> Result)
     {
         if (RunId.IsSet() && RunId.GetValue() == Data.RunId)
         {

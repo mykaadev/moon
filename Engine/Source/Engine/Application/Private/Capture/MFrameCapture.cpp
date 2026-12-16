@@ -30,7 +30,7 @@ MFrameCapture::MFrameCapture(MApplication& InApplication, const FApplicationDesc
 
 MFrameCapture::~MFrameCapture() = default;
 
-void MFrameCapture::AddPicture(FStringView Path, FStringView PanelId, TFunction<void(TResult<void>)> OnSaved)
+void MFrameCapture::AddPicture(FStringView Path, FStringView PanelId, FStringView Reference, TFunction<void(TResult<void>)> OnSaved)
 {
     FString HiddenPanelId;
     const FName Panel = FName::FromRuntime(PanelId);
@@ -39,7 +39,7 @@ void MFrameCapture::AddPicture(FStringView Path, FStringView PanelId, TFunction<
         HiddenPanelId = FString(Application.GetUI().FindPanelInFrontOf(Panel).GetText());
         Application.GetUI().FocusPanel(Panel);
     }
-    Pictures.Add({.Path = FString(Path), .PanelId = FString(PanelId), .HiddenPanelId = MoveTemp(HiddenPanelId), .OnSaved = MoveTemp(OnSaved)});
+    Pictures.Add({.Path = FString(Path), .PanelId = FString(PanelId), .Reference = FString(Reference), .HiddenPanelId = MoveTemp(HiddenPanelId), .OnSaved = MoveTemp(OnSaved)});
 }
 
 void MFrameCapture::SavePictures()
@@ -100,7 +100,7 @@ TResult<void> MFrameCapture::SavePicture(const FPicture& Picture, const FImage& 
     }
     if (Picture.PanelId.IsEmpty())
     {
-        return FImageFile::SavePng(Picture.Path, Frame);
+        return SaveAndCompare(Picture, Frame);
     }
     FVector2 Position;
     FVector2 Size;
@@ -112,7 +112,35 @@ TResult<void> MFrameCapture::SavePicture(const FPicture& Picture, const FImage& 
     const TResult<FImage> Cropped = FImages::Crop(Frame, FMath::RoundToInt(Position.X), FMath::RoundToInt(Position.Y),
         FMath::RoundToInt(Size.X), FMath::RoundToInt(Size.Y));
     ENGINE_RETURN_IF_ERROR(Cropped);
-    return FImageFile::SavePng(Picture.Path, Cropped.GetValue());
+    return SaveAndCompare(Picture, Cropped.GetValue());
+}
+
+TResult<void> MFrameCapture::SaveAndCompare(const FPicture& Picture, const FImage& Image)
+{
+    ENGINE_RETURN_IF_ERROR(FImageFile::SavePng(Picture.Path, Image));
+    if (Picture.Reference.IsEmpty())
+    {
+        return {};
+    }
+    const TResult<FImage> Reference = FImageFile::Load(Picture.Reference);
+    if (Reference.IsError())
+    {
+        return MakeError("There is no stored picture at '{}'. Copy '{}' there to accept it.", Picture.Reference, Picture.Path);
+    }
+
+    // As close as a golden-image test asks for unless it says otherwise
+    const FGoldenImage Limits;
+    const TResult<FImageComparison> Comparison =
+        FGoldenImages::Compare(Image, Reference.GetValue(), Limits.Tolerance, Limits.MaxDifferentPercent);
+    ENGINE_RETURN_IF_ERROR(Comparison);
+    if (Comparison->bMatches)
+    {
+        return {};
+    }
+    const FString DifferencePath = FString::Format("{}.difference.png", Picture.Path);
+    ENGINE_RETURN_IF_ERROR(FImageFile::SavePng(DifferencePath, Comparison->Difference));
+    return MakeError("'{}' does not look like '{}': {:.3f}% of the pixels differ, more than {}%, at most by {}. The difference is at '{}'.",
+        Picture.Path, Picture.Reference, Comparison->DifferentPercent, Limits.MaxDifferentPercent, Comparison->LargestDifference, DifferencePath);
 }
 
 void MFrameCapture::ReadProbes()

@@ -9,7 +9,7 @@
 // saved frame waits for the assets with the game's clock held, so every run captures the same moment
 //
 //     MFrameCapture Capture(Application, Desc);
-//     Capture.AddPicture("Saved/Shots/Outliner.png", "Scene.Outliner", {});
+//     Capture.AddPicture("Saved/Shots/Outliner.png", "Scene.Outliner", {}, {});
 //     Capture.SavePictures();
 //     if (Capture.IsLastFrame(LoadWait)) { Application.RequestExit(); }
 class MFrameCapture final
@@ -25,8 +25,9 @@ public: // Functions
     MFrameCapture& operator=(const MFrameCapture&) = delete;
 
     /** Asks for the next drawn frame to be saved to the PNG file Path: the whole window, or only the panel PanelId,
-     *  which is brought to the front first and sent back behind the tab it hid once saved. OnSaved, when set, hears whether it was saved */
-    void AddPicture(FStringView Path, FStringView PanelId, TFunction<void(TResult<void>)> OnSaved);
+     *  which is brought to the front first and sent back behind the tab it hid once saved. OnSaved, when set, hears whether it was saved
+     *  and, when Reference names a picture, whether it looks like that one */
+    void AddPicture(FStringView Path, FStringView PanelId, FStringView Reference, TFunction<void(TResult<void>)> OnSaved);
 
     /** Drops the pictures asked for and not saved yet, without telling their OnSaved */
     void CancelPictures() { Pictures.SetNum(0); }
@@ -56,6 +57,9 @@ private: // Types
         /** The panel to cut out, or empty for the whole window */
         FString PanelId;
 
+        /** The stored picture it must look like, or empty to compare it with none */
+        FString Reference;
+
         /** The panel that was in front of PanelId's dock, brought back once the picture is saved; empty for none */
         FString HiddenPanelId;
 
@@ -70,8 +74,11 @@ private:
     /** The frame just drawn, its UI included, read from the GPU once in a frame */
     [[nodiscard]] TResult<struct FImage> ReadFrame();
 
-    /** Saves Frame, or the part of it that Picture's panel covers; an error when the panel is not shown */
+    /** Saves Frame, or the part of it that Picture's panel covers; an error when the panel is not shown, or when it does not look like the picture's reference */
     [[nodiscard]] TResult<void> SavePicture(const FPicture& Picture, const struct FImage& Frame) const;
+
+    /** Saves Image as Picture's file, then compares it with the picture's reference, if it has one; the difference goes beside the file */
+    [[nodiscard]] static TResult<void> SaveAndCompare(const FPicture& Picture, const struct FImage& Image);
 
     /** Saves the frame being drawn as the screenshot, and compares it with the golden-image test's picture; a mismatch makes the run fail */
     void Capture();

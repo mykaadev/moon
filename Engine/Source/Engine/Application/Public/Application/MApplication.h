@@ -41,8 +41,10 @@ public: // Functions
     void RequestExit(int32 InExitCode = 0);
 
     /** Saves this frame to the PNG file Path once it is drawn, its UI included: the whole window, or only the panel
-     *  PanelId, brought to the front first. OnSaved, when set, hears whether it was saved */
-    void SavePicture(FStringView Path, FStringView PanelId = {}, TFunction<void(TResult<void>)> OnSaved = {});
+     *  PanelId, brought to the front first. OnSaved, when set, hears whether it was saved and, when Reference names a stored picture,
+     *  whether it looks like that one */
+    void SavePicture(
+        FStringView Path, FStringView PanelId = {}, FStringView Reference = {}, TFunction<void(TResult<void>)> OnSaved = {});
 
     /** Drops the pictures asked for and not saved yet, without telling their OnSaved, as when what asked goes away */
     void CancelPictures();
