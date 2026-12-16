@@ -503,6 +503,9 @@ private: // Variables
     /** The gravity the physics world has, in centimeters per second squared */
     FVector Gravity;
 
+    /** The speed limit the physics world has, in centimeters per second; 0 before the first take */
+    float MaxSpeed = 0.0f;
+
     /** Where the engine's origin is in the physics world, in meters */
     FDoubleVector Origin{};
 

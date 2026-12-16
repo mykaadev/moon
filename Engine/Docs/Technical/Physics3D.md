@@ -188,6 +188,10 @@ Click an empty place in the viewport of the editor. **Details** then shows the *
 
 To change the gravity of one body, use its `GravityScale`.
 
+### Let something fly very fast
+
+No body moves faster than **Max Speed** in the same settings: 400 m/s, or `40000`. For a rocket, make it larger. Keep it low in other games, because a limit keeps piles of things calm.
+
 ### Make a door with a hinge
 
 1. Put the origin of the door mesh at the hinge.

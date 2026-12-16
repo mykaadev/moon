@@ -125,12 +125,17 @@ void MPhysics3D::TakeFromEntities(MWorld& World, float StepTime)
 {
     ENGINE_TRACE_SCOPE("Physics3D.Take");
 
-    // The scene's gravity
-    const FVector WantedGravity = FScene::GetSettings<FPhysics3DSettings>(World).Gravity;
-    if (WantedGravity != Gravity)
+    // The scene's gravity and speed limit
+    const FPhysics3DSettings Settings = FScene::GetSettings<FPhysics3DSettings>(World);
+    if (Settings.Gravity != Gravity)
     {
-        Gravity = WantedGravity;
+        Gravity = Settings.Gravity;
         b3World_SetGravity(b3LoadWorldId(WorldId), FBox3D::ToMeters(Gravity));
+    }
+    if (Settings.MaxSpeed != MaxSpeed)
+    {
+        MaxSpeed = Settings.MaxSpeed;
+        b3World_SetMaximumLinearSpeed(b3LoadWorldId(WorldId), FBox3D::ToMeters(FMath::Max(MaxSpeed, 1.0f)));
     }
 
     // Only the entities that changed since the last take; the first take lists every one
