@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "Debug/DebugTypes.h"
+#include "Rendering/RenderingTypes.h"
 #include "ViewportPanel/Data/FViewportData.h"
 
 // What the viewport draws as the view sees it: the sprites, the drop preview, the grid, and
@@ -9,7 +10,7 @@
 // say pixels
 //
 //     const TArray<FSpriteQuad> Quads = FViewportDrawing::GatherSprites(Data, Editor, FindTexture);
-//     const FViewportOverlayView Overlay = FViewportDrawing::GetOverlay(Data, Editor, Accent, Faint, GridColor, Muted);
+//     const FViewportOverlayView Overlay = FViewportDrawing::GetOverlay(Data, Editor, Accent, Faint, Muted);
 class FViewportDrawing final
 {
 public: // Functions
@@ -27,10 +28,10 @@ public: // Functions
         FViewportData& Data, class MEditor& Editor, const TFunction<const class MTexture*(FAssetId)>& Find);
 
     /**
-     * The grid's lines in LineColor and its axes: on Plane in perspective, on the view's own plane in the flat views;
-     * the finer step fades as the eye rises
+     * The grid of World as the current pane sees it, with lines in Color: on the scene's plane in perspective, behind
+     * everything on the view's own plane in the flat views
      */
-    [[nodiscard]] static TArray<FDebugShape> GetGridLines(const FViewportData& Data, const struct FScenePlane& Plane, FColor LineColor);
+    [[nodiscard]] static FRenderGrid MakeGrid(const FViewportData& Data, class MWorld& World, FColor Color);
 
     /** The picture's background: the scene's color, or Base */
     [[nodiscard]] static FColor GetBackground(class MEditor& Editor, FColor Base);
@@ -45,11 +46,11 @@ public: // Functions
     [[nodiscard]] static FViewportOverlayView GetMarks(const FViewportData& Data, class MEditor& Editor, FColor Accent, FColor Faint);
 
     /**
-     * What the current pane draws over its picture while editing, apart from the marks: the grid in GridColor, camera
-     * frames and the selection's lines in the scene, with mesh bounds in Muted, the texts and the gizmo on the canvas
+     * What the current pane draws over its picture while editing, apart from the marks: camera frames and
+     * the selection's lines in the scene, with mesh bounds in Muted, the texts and the gizmo on the canvas
      */
     [[nodiscard]] static FViewportOverlayView GetOverlay(
-        const FViewportData& Data, class MEditor& Editor, FColor Accent, FColor Faint, FColor GridColor, FColor Muted);
+        const FViewportData& Data, class MEditor& Editor, FColor Accent, FColor Faint, FColor Muted);
 
     /** What the picture says while the game plays */
     [[nodiscard]] static FPlayOverlayView GetPlayOverlay(const FViewportData& Data, class MEditor& Editor);
@@ -65,20 +66,6 @@ private:
     /** The four corners of Sprite on Plane, the texture's width along the entity's forward axis */
     [[nodiscard]] static TStaticArray<FVector2, 4> GetSpriteCorners(const struct FScenePlane& Plane,
         const struct FSpriteComponent& Sprite, const struct FTransformComponent& Transform);
-
-    /**
-     * The finer grid's step for a view Height centimeters above its plane, and in OutFade how strongly it shows, from 1
-     * at a power of ten to 0 at the next
-     */
-    [[nodiscard]] static float GetGridSpacing(float Height, float& OutFade);
-
-    /**
-     * Adds the grid lines a step of Spacing apart within Reach of Center, in the coordinates along AxisX and AxisY from
-     * Origin, Thickness pixels wide; bSkipTenths leaves out every tenth line, which the next level draws
-     */
-    static void AddGridLevel(TArray<FDebugShape>& Lines, const FVector& Origin, const FVector& AxisX,
-        const FVector& AxisY, FVector2 Center, FVector2 Reach, float Spacing, bool bSkipTenths, FColor Color,
-        float Thickness);
 
     /** The color of the world axis nearest Direction, for the grid's lines through the origin */
     [[nodiscard]] static FColor GetAxisLineColor(const FVector& Direction);

@@ -15,6 +15,7 @@ engine_shaders(Rendering
     "${CMAKE_CURRENT_SOURCE_DIR}/Shaders/Shapes.slang"
     "${CMAKE_CURRENT_SOURCE_DIR}/Shaders/OutlineMask.slang"
     "${CMAKE_CURRENT_SOURCE_DIR}/Shaders/Outline.slang"
+    "${CMAKE_CURRENT_SOURCE_DIR}/Shaders/Grid.slang"
 )
 
 # The tests also check the renderer's barrier planner and mesh pages, which are private and written in Vulkan's terms

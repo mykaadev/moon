@@ -40,6 +40,9 @@ enum class EScenePipeline : uint8
     OutlineMask,
     Outline,
 
+    /** The grid over the scene */
+    Grid,
+
     /** 2D sprites drawn over what is there, and 2D layers added to it */
     Sprites,
     SpriteLayers,

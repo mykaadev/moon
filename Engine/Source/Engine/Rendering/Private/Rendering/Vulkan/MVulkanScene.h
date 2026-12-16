@@ -36,7 +36,7 @@ public: // Functions
     void Record(VkCommandBuffer Commands, class MVulkanFrames& Frames, const struct FDrawScene& Scene, uint64 ViewKey,
         uint64 TargetSerial, uint64 Frame);
 
-    /** Draws the tonemapped scene of the view ViewKey over the target, its shapes that test depth, then the outline it
+    /** Draws the tonemapped scene of the view ViewKey over the target, its grid, its shapes that test depth, then the outline it
      *  asks for; Frames counts the draws. Recorded inside the target's rendering, after Record */
     void Composite(
         VkCommandBuffer Commands, class MVulkanFrames& Frames, const struct FDrawScene& Scene, uint64 ViewKey);
@@ -46,7 +46,7 @@ public: // Functions
     void DrawForeground(
         VkCommandBuffer Commands, class MVulkanFrames& Frames, const struct FDrawScene& Scene, uint64 ViewKey);
 
-    /** True when Scene has nothing to light, as it has no meshes: it then only clears its depth and draws its shapes
+    /** True when Scene has nothing to light, as it has no meshes: it then only clears its depth and draws its grid and shapes
      *  over the target's own background, and its exposure holds still */
     [[nodiscard]] static bool IsEmpty(const struct FDrawScene& Scene);
 
@@ -81,7 +81,7 @@ private:
     [[nodiscard]] FVulkanScenePass MakePass(VkCommandBuffer Commands, class MVulkanFrames& Frames,
         const struct FDrawScene& Scene, FVulkanViewState& State, FVulkanSceneImages& Set);
 
-    /** Clears the depth of a view with nothing to light, for its shapes */
+    /** Clears the depth of a view with nothing to light, for its grid and shapes; nothing when it has neither */
     static void RecordEmpty(FVulkanScenePass& Pass);
 
     /** Records the passes of a scene with meshes: shadows, culling, meshes, exposure and bloom */

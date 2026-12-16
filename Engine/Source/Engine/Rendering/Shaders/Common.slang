@@ -48,6 +48,18 @@ public float4 Transform(float4 Columns[4], float4 Point)
     return Columns[0] * Point.x + Columns[1] * Point.y + Columns[2] * Point.z + Columns[3] * Point.w;
 }
 
+// How much nearer a line or the grid is taken to be when it is compared with the scene, so that one on a
+// surface stays whole: a share of its depth with perspective, about a centimeter without
+public static const float ShapeSlack = 1e-3;
+public static const float ShapeSlackFlat = 5e-7;
+
+// 1 where a point of depth Depth is at least as near as the scene at Place, from 0 to 1 over the scene's
+// depth image, with Slack to spare; 0 where the scene hides it
+public float SceneShows(uint DepthTexture, float2 Place, float Depth, float Slack)
+{
+    return DepthMaps[NonUniformResourceIndex(DepthTexture)].SampleCmpLevelZero(Place, Depth + Slack);
+}
+
 // A corner of the triangle that covers the image drawn into
 public struct FScreenOutput
 {

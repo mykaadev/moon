@@ -304,6 +304,29 @@ struct FRenderOutline final
     [[nodiscard]] bool IsEmpty() const { return Selected.IsEmpty() && Hovered.IsEmpty(); }
 };
 
+// A grid of fixed squares on a plane of the world, drawn over the scene to the horizon. The squares are 1, 10 and 100
+// meters wide, with smaller ones in a close-up, and the line along each of the plane's sides through the origin has a
+// color of its own
+//
+//     Frame.Grid = FRenderGrid{.Color = GridColor};
+struct FRenderGrid final
+{
+    /** The corner the squares are counted from, as a place of the world, in centimeters; where the world's true origin is keeps them still when the world's origin moves */
+    FDoubleVector Origin;
+
+    /** The plane's two sides, each of length 1 and square to the other; the ground unless set */
+    FVector AxisX{1.0f, 0.0f, 0.0f};
+    FVector AxisY{0.0f, 1.0f, 0.0f};
+
+    /** The lines' color, and that of the lines through the origin along AxisX and AxisY, in display values */
+    FColor Color = FColor::White();
+    FColor ColorX = FColor::White();
+    FColor ColorY = FColor::White();
+
+    /** Pixels per point of the display: the least width of a line */
+    float Scale = 1.0f;
+};
+
 // A texture loaded into GPU memory from an image, as the textures view lists it
 struct FResidentTexture final
 {

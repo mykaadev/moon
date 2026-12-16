@@ -333,7 +333,7 @@ void SViewportPanel::DrawOverlays(const SUICanvas& Canvas, FVector2 Size)
     const FUIColors& Colors = SUI::GetStyle().Colors;
     FViewportOverlayView& Overlay = PaneRenders[Data.CurrentPane].Overlay;
     Overlay = FViewportDrawing::GetOverlay(
-        Data, Editor, Colors.Accent, Colors.TextFaint, Colors.LineSoft, Colors.TextMuted);
+        Data, Editor, Colors.Accent, Colors.TextFaint, Colors.TextMuted);
     {
         const SUIFontScope Font(EUIFont::MonoSmall);
         for (const FOverlayText& Text : Overlay.Texts)

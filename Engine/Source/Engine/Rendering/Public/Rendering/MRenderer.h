@@ -117,6 +117,9 @@ public: // Functions
     /** Outlines the meshes Outline lists over the current scene; nothing without a scene */
     void SetOutline(FRenderOutline Outline);
 
+    /** Draws Grid over the current scene, hidden where the scene is nearer; nothing without a scene */
+    void SetGrid(const FRenderGrid& Grid);
+
     /** Lights the scene with Light. Of the lights that reach into the view, the 32 nearest the eye are drawn */
     void DrawLight(const struct FRenderLight& Light);
 

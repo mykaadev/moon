@@ -158,6 +158,10 @@ void SViewportPanel::RenderScene(MRenderer& Renderer, const FRenderViewDesc& Mod
         FRenderFrames::AddDebugShapes(*Debug, World, 1.0f, Frame);
     }
     Frame.Outline = FViewportScene::MakeOutline(Data, Editor, SUI::GetStyle().Colors.Accent);
+    if (Data.bShowGrid)
+    {
+        Frame.Grid = FViewportDrawing::MakeGrid(Data, World, SUI::GetStyle().Colors.TextFaint);
+    }
     UseMeshRules(true);
     WorldRenderer->DrawMeshes(World, Frame, Data.DropPreview.Get());
     FRenderViews::DrawFrozenCulling(Frozen, World, Renderer);

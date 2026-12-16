@@ -24,6 +24,7 @@ void MRenderer::StartScene(const FSceneView& View, int32 InstanceScene)
         .Lights = {},
         .Shapes = {},
         .Outline = {},
+        .Grid = {},
         .ProbePixel = {},
         .ProbeRequest = 0,
     };
@@ -88,6 +89,14 @@ void MRenderer::SetOutline(FRenderOutline Outline)
     if (FDrawScene* const Scene = FindScene(); Scene != nullptr)
     {
         Scene->Outline = MoveTemp(Outline);
+    }
+}
+
+void MRenderer::SetGrid(const FRenderGrid& Grid)
+{
+    if (FDrawScene* const Scene = FindScene(); Scene != nullptr)
+    {
+        Scene->Grid = Grid;
     }
 }
 

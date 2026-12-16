@@ -63,6 +63,10 @@ void MWorldRenderer::DrawMeshes(MWorld& World, const FRenderFrame& Frame, MWorld
     {
         Renderer.SetOutline(Frame.Outline);
     }
+    if (Frame.Grid.IsSet())
+    {
+        Renderer.SetGrid(Frame.Grid.GetValue());
+    }
     DrawLights(Frame);
     if (Frame.bPartBoxes)
     {

@@ -292,7 +292,7 @@ FRenderFrame FAssetViewer::MakeFrame(FAssetViewerData& Data, const FRenderViewDe
     Frame.DebugShapes = Data.Shapes;
     if (Data.bShowGrid && Data.Preview.IsValid())
     {
-        Frame.DebugShapes.Append(FViewportDrawing::GetGridLines(Data.View, FScenePlane::Of(*Data.Preview), GridColor));
+        Frame.Grid = FViewportDrawing::MakeGrid(Data.View, *Data.Preview, GridColor);
     }
     return Frame;
 }

@@ -14,6 +14,8 @@
 #include "Shaders/Cull.spv.h"
 #include "Shaders/Exposure.layout.h"
 #include "Shaders/Exposure.spv.h"
+#include "Shaders/Grid.layout.h"
+#include "Shaders/Grid.spv.h"
 #include "Shaders/Hzb.layout.h"
 #include "Shaders/Hzb.spv.h"
 #include "Shaders/Mesh.layout.h"
@@ -66,6 +68,7 @@ static_assert(FShaderLayout::Matches<MInstanceScene::FPrimitive>(OutlineMaskLayo
 static_assert(FShaderLayout::Matches<MInstanceScene::FSection>(OutlineMaskLayout, "FSection"));
 static_assert(FShaderLayout::Matches<FOutlineMaskConstants>(OutlineMaskLayout, "FOutlineMaskConstants"));
 static_assert(FShaderLayout::Matches<FOutlineConstants>(OutlineLayout, "FOutlineConstants"));
+static_assert(FShaderLayout::Matches<FGridConstants>(GridLayout, "FGridConstants"));
 
 TResult<TUniquePtr<MVulkanScenePipelines>> MVulkanScenePipelines::Create(MVulkanDevice& InDevice)
 {
@@ -164,7 +167,7 @@ TResult<void> MVulkanScenePipelines::CreateAll()
     }
     static_assert(FitPushConstants<FMeshConstants, FShadowConstants, FCullConstants, FHzbConstants, FTonemapConstants,
         FShapeConstants, FBloomConstants, FExposureConstants, FProbeConstants, FOutlineMaskConstants,
-        FOutlineConstants>);
+        FOutlineConstants, FGridConstants>);
 
     // clang-format off
     static constexpr VkFormat Light = LightFormat;
@@ -210,6 +213,8 @@ TResult<void> MVulkanScenePipelines::CreateAll()
         .Label = "Outline mask"});
     Set(EScenePipeline::Outline, {.Shader = "Outline", .Spirv = OutlineSpirv, .Vertex = "VertexMain",
         .Fragment = "FragmentMain", .Color = Target, .Blend = EBlend::Over, .Label = "Outline"});
+    Set(EScenePipeline::Grid, {.Shader = "Grid", .Spirv = GridSpirv, .Vertex = "VertexMain",
+        .Fragment = "FragmentMain", .Color = Target, .Blend = EBlend::Over, .Label = "Grid"});
     Set(EScenePipeline::Sprites, {.Shader = "Sprite", .Spirv = SpriteSpirv, .Vertex = "VertexMain",
         .Fragment = "FragmentMain", .Input = EVertexInput::Sprite, .Color = Target, .Blend = EBlend::AlphaOver,
         .Label = "Sprites"});

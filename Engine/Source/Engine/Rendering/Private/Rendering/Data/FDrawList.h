@@ -130,6 +130,9 @@ struct FDrawScene final
     /** The meshes outlined over the scene; empty for none, which skips the outline's passes */
     FRenderOutline Outline;
 
+    /** The grid over the scene; unset for none, which costs nothing */
+    TOptional<FRenderGrid> Grid;
+
     /** The pixel, from the top-left corner of the viewport, whose light is read back after drawing; unset for none */
     TOptional<FVector2> ProbePixel;
 

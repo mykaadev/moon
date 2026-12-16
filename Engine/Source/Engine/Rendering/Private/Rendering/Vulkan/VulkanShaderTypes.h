@@ -390,6 +390,43 @@ struct FOutlineConstants final
     float Scale;
 };
 
+// What the grid shader gets. Directions and places are along the grid's two sides and up from its plane, in centimeters
+struct FGridConstants final
+{
+    /** Where the middle of the picture looks, and the eye's height above the plane */
+    float Forward[3];
+    float Height;
+
+    /** The way from the picture's middle to its right edge, a centimeter in front of the eye with perspective, and the lines' color */
+    float Right[3];
+    uint32 Color;
+
+    /** The same to its top edge, and the color of the line along the first side, through the origin */
+    float Up[3];
+    uint32 ColorX;
+
+    /** The eye's place inside the largest square, and from the origin */
+    float Place[2];
+    float FromOrigin[2];
+
+    /** The part of the target the scene covers, in pixels */
+    float ViewportPosition[2];
+    float ViewportSize[2];
+
+    /** The depth a centimeter in front of the eye or, without perspective, the plane's */
+    float Depth;
+
+    /** The color of the line along the second side, through the origin */
+    uint32 ColorY;
+
+    /** The scene's depth image, and 1 for a view without perspective */
+    uint32 DepthTexture;
+    uint32 Orthographic;
+
+    /** The least width of a line, in pixels */
+    float Least;
+};
+
 // What the bloom shaders get
 struct FBloomConstants final
 {

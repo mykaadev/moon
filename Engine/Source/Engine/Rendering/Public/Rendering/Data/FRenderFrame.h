@@ -72,6 +72,9 @@ struct FRenderFrame final
     /** What a tool outlines over the scene; empty in games */
     FRenderOutline Outline;
 
+    /** The grid a tool draws over the scene; unset in games */
+    TOptional<FRenderGrid> Grid;
+
     /**
      * True when the frame draws a 3D scene: its world has meshes, or it has 3D debug shapes, or a camera with
      * perspective

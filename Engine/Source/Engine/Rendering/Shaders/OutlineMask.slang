@@ -53,7 +53,6 @@ float4 FragmentMain(float4 Position : SV_Position) : SV_Target
     const float Depth = Position.z;
     const float Slack = Constants.Orthographic != 0 ? 1e-5 : Depth * 4e-3;
     const float2 Place = Position.xy / Constants.Size;
-    const float Seen =
-        DepthMaps[NonUniformResourceIndex(Constants.DepthTexture)].SampleCmpLevelZero(Place, Depth + Slack);
+    const float Seen = SceneShows(Constants.DepthTexture, Place, Depth, Slack);
     return Constants.Group == 0 ? float4(1.0, Seen, 0.0, 0.0) : float4(0.0, 0.0, 1.0, Seen);
 }

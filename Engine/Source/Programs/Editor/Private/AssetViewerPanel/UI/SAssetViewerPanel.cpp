@@ -388,7 +388,7 @@ void SAssetViewerPanel::Render(MRenderer& Renderer)
     Renderer.SetRenderTarget(Picture.Get());
     Renderer.Clear(FRenderViews::GetBackground(Mode.Output, FAssetViewer::GetBackground()));
     Renderer.SetCamera(FCameraView());
-    const FRenderFrame Frame = FAssetViewer::MakeFrame(Data, Mode, SUI::GetStyle().Colors.LineSoft);
+    const FRenderFrame Frame = FAssetViewer::MakeFrame(Data, Mode, SUI::GetStyle().Colors.TextFaint);
     WorldRenderer->DrawMeshes(*Data.Preview, Frame);
     WorldRenderer->DrawDebug(Frame);
     Renderer.SetRenderTarget(nullptr);

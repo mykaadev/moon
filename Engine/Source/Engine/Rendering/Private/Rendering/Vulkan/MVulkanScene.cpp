@@ -3,6 +3,7 @@
 #include "Rendering/Data/FDrawList.h"
 #include "Rendering/Vulkan/FVulkanBarriers.h"
 #include "Rendering/Vulkan/Library/FVulkanCulling.h"
+#include "Rendering/Vulkan/Library/FVulkanGrid.h"
 #include "Rendering/Vulkan/Library/FVulkanMeshPass.h"
 #include "Rendering/Vulkan/Library/FVulkanOutline.h"
 #include "Rendering/Vulkan/Library/FVulkanPipelines.h"
@@ -53,8 +54,8 @@ void MVulkanScene::Record(VkCommandBuffer Commands, MVulkanFrames& Frames, const
     MInstanceScene& Instances = *Scene.Instances;
     Pass.Gpu = &FindGpuScene(Commands, Instances, Frame);
 
-    // A scene with nothing to light skips shadows, light, exposure and bloom: it only clears its depth for its shapes,
-    // and its exposure holds still
+    // A scene with nothing to light skips shadows, light, exposure and bloom: it only clears its depth for its grid
+    // and shapes, and its exposure holds still
     Pass.GetSlot().ProbePixel.Reset();
     if (IsEmpty(Scene))
     {
@@ -81,9 +82,10 @@ void MVulkanScene::Composite(VkCommandBuffer Commands, MVulkanFrames& Frames, co
     {
         FVulkanPostProcess::DrawTonemap(Pass);
     }
+    FVulkanGrid::Draw(Pass);
     FVulkanShapes::Draw(Pass, 0, Pass.GetSlot().TestedShapes);
 
-    // The outline goes over the shapes that test depth, such as the grid
+    // The outline goes over the grid and the shapes that test depth
     if (!IsEmpty(Scene))
     {
         FVulkanOutline::Draw(Pass);
@@ -194,7 +196,7 @@ FVulkanScenePass MVulkanScene::MakePass(VkCommandBuffer Commands, MVulkanFrames&
 
 void MVulkanScene::RecordEmpty(FVulkanScenePass& Pass)
 {
-    if (Pass.GetSlot().ShapeCount == 0)
+    if (Pass.GetSlot().ShapeCount == 0 && !Pass.Scene->Grid.IsSet())
     {
         return;
     }

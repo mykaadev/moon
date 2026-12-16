@@ -15,11 +15,8 @@
 #include "ViewportPanel/Library/FViewportScene.h"
 #include "World/FScenePlane.h"
 
-// How many lines of the finer grid lie on each side of the eye's foot in perspective
-static constexpr int32 GridLinesEachSide = 40;
-
-// The most steps any grid level takes
-static constexpr int64 MaxGridSteps = 2000;
+// How strongly the grid's lines show, so they stay behind what the scene holds
+static constexpr uint8 GridAlpha = 160;
 
 TArray<FSpriteQuad> FViewportDrawing::GatherSprites(FViewportData& Data, MEditor& Editor, const TFunction<const MTexture*(FAssetId)>& Find)
 {
@@ -133,89 +130,32 @@ TStaticArray<FVector2, 4> FViewportDrawing::GetSpriteCorners(
     return Corners;
 }
 
-TArray<FDebugShape> FViewportDrawing::GetGridLines(const FViewportData& Data, const FScenePlane& Plane, FColor LineColor)
+FRenderGrid FViewportDrawing::MakeGrid(const FViewportData& Data, MWorld& World, FColor Color)
 {
-    const FViewportPane& Pane = Data.GetPane();
-    TArray<FDebugShape> Lines;
-    const FEditorViewPose& Pose = Pane.View.GetPose();
-    float Fade = 0.0f;
+    // The world's true origin, seen from this world, which moves its own
+    const FEditorViewPose& Pose = Data.GetPane().View.GetPose();
+    const FScenePlane Plane = FScenePlane::Of(World);
+    FRenderGrid Grid{
+        .Origin = FDoubleVector{} - World.GetOrigin(),
+        .AxisX = Plane.FromPlane({1.0f, 0.0f}, 0.0f),
+        .AxisY = Plane.FromPlane({0.0f, 1.0f}, 0.0f),
+        .Color = Color.WithAlpha(GridAlpha),
+        .Scale = Data.Density,
+    };
     if (Pose.IsOrthographic())
     {
-        // The view's own plane at the far end of what it sees, so everything draws over it, spaced by how much of the
-        // world the picture shows
-        const FVector Right = Pose.GetRight();
-        const FVector Up = Pose.GetUp();
-        const float PerCentimeter = FMath::Max(Pose.PixelsPerCentimeter, 1.0e-6f);
-        const FVector2 Half{Pane.PictureSize.X * 0.5f / PerCentimeter, Pane.PictureSize.Y * 0.5f / PerCentimeter};
-        const FVector2 Center{FVector::DotProduct(Pose.Target, Right), FVector::DotProduct(Pose.Target, Up)};
-        const FVector Origin = Pose.GetEye() + Pose.GetForward() * (FCameraView::OrthographicDepth * 0.99f)
-            - Right * Center.X - Up * Center.Y;
-        const float Spacing = GetGridSpacing(Half.Y, Fade);
-        AddGridLevel(Lines, Origin, Right, Up, Center, Half, Spacing, true,
-            LineColor.WithAlpha(static_cast<uint8>(static_cast<float>(LineColor.A) * Fade)), Data.Density);
-        AddGridLevel(Lines, Origin, Right, Up, Center, Half, Spacing * 10.0f, false, LineColor, Data.Density);
-        return Lines;
+        // Moved along the view to the far end of what it sees, so everything draws over it
+        const FVector Forward = Pose.GetForward();
+        const FVector ToEye = (FDoubleVector::From(Pose.GetEye()) - Grid.Origin).ToVector();
+        const float Ahead = FVector::DotProduct(ToEye, Forward) + FCameraView::OrthographicDepth * 0.99f;
+        Grid.Origin += FDoubleVector::From(Forward * Ahead);
+        Grid.AxisX = Pose.GetRight();
+        Grid.AxisY = Pose.GetUp();
     }
-
-    // In perspective, the scene's plane around the eye's foot, spaced by the eye's height above it
-    const FVector Eye = Pose.GetEye();
-    const FVector Origin = Plane.FromPlane(FVector2::Zero(), 0.0f);
-    const FVector AxisX = Plane.FromPlane({1.0f, 0.0f}, 0.0f) - Origin;
-    const FVector AxisY = Plane.FromPlane({0.0f, 1.0f}, 0.0f) - Origin;
-    const FVector2 Foot = Plane.ToPlane(Eye);
-    const float Spacing = GetGridSpacing(FMath::Abs(Plane.GetDepth(Eye)), Fade);
-    const float Reach = Spacing * static_cast<float>(GridLinesEachSide);
-    AddGridLevel(Lines, Origin, AxisX, AxisY, Foot, {Reach, Reach}, Spacing, true,
-        LineColor.WithAlpha(static_cast<uint8>(static_cast<float>(LineColor.A) * Fade)), Data.Density);
-    AddGridLevel(Lines, Origin, AxisX, AxisY, Foot, {Reach * 10.0f, Reach * 10.0f}, Spacing * 10.0f, false, LineColor, Data.Density);
-    return Lines;
+    Grid.ColorX = GetAxisLineColor(Grid.AxisX);
+    Grid.ColorY = GetAxisLineColor(Grid.AxisY);
+    return Grid;
 }
-
-float FViewportDrawing::GetGridSpacing(float Height, float& OutFade)
-{
-    // A tenth of the power of ten at or below the height; it fades out as the height nears the next power
-    const float Level = static_cast<float>(FMath::Log10(static_cast<double>(FMath::Max(Height, 10.0f))));
-    const float Whole = FMath::Floor(Level);
-    OutFade = 1.0f - (Level - Whole);
-    return FMath::Pow(10.0f, Whole - 1.0f);
-}
-
-void FViewportDrawing::AddGridLevel(TArray<FDebugShape>& Lines, const FVector& Origin, const FVector& AxisX,
-    const FVector& AxisY, FVector2 Center, FVector2 Reach, float Spacing, bool bSkipTenths, FColor Color,
-    float Thickness)
-{
-    if (Color.A == 0 || Spacing <= 0.0f)
-    {
-        return;
-    }
-    for (int32 Axis = 0; Axis < 2; ++Axis)
-    {
-        // Lines where one coordinate is a whole step, running along the other; a line through the origin takes its axis's color
-        const FVector Across = Axis == 0 ? AxisX : AxisY;
-        const FVector Along = Axis == 0 ? AxisY : AxisX;
-        const float Middle = Axis == 0 ? Center.X : Center.Y;
-        const float Width = Axis == 0 ? Reach.X : Reach.Y;
-        const float OtherMiddle = Axis == 0 ? Center.Y : Center.X;
-        const float OtherWidth = Axis == 0 ? Reach.Y : Reach.X;
-        const int64 First = static_cast<int64>(FMath::Floor((Middle - Width) / Spacing));
-        const int64 Last = FMath::Min(static_cast<int64>(FMath::Floor((Middle + Width) / Spacing)) + 1, First + MaxGridSteps);
-        for (int64 Step = First; Step <= Last; ++Step)
-        {
-            if (bSkipTenths && Step % 10 == 0)
-            {
-                continue;
-            }
-            const FVector Base = Origin + Across * (static_cast<float>(Step) * Spacing);
-            const FColor LineColor = Step == 0 ? GetAxisLineColor(Along) : Color;
-            Lines.Add({.Type = EDebugShape::Line3D,
-                .From = Base + Along * (OtherMiddle - OtherWidth),
-                .To = Base + Along * (OtherMiddle + OtherWidth),
-                .Thickness = Thickness,
-                .Color = LineColor});
-        }
-    }
-}
-
 FColor FViewportDrawing::GetAxisLineColor(const FVector& Direction)
 {
     const FVector Size{FMath::Abs(Direction.X), FMath::Abs(Direction.Y), FMath::Abs(Direction.Z)};
@@ -305,15 +245,11 @@ FViewportOverlayView FViewportDrawing::GetMarks(const FViewportData& Data, MEdit
 }
 
 FViewportOverlayView FViewportDrawing::GetOverlay(
-    const FViewportData& Data, MEditor& Editor, FColor Accent, FColor Faint, FColor GridColor, FColor Muted)
+    const FViewportData& Data, MEditor& Editor, FColor Accent, FColor Faint, FColor Muted)
 {
     const FViewportPane& Pane = Data.GetPane();
     ENGINE_TRACE_SCOPE("Editor.Overlay");
     FViewportOverlayView Overlay;
-    if (Data.bShowGrid)
-    {
-        Overlay.Lines = GetGridLines(Data, FScenePlane::Of(Editor.GetShownWorld()), GridColor);
-    }
 
     // The debug drawing's words, just right of their point; its lines and the colliders the renderer draws
     if (const MDebugDraw* const Debug = Editor.GetDebugDraw())

@@ -147,12 +147,11 @@ float4 FragmentMain(FVertexOutput Input) : SV_Target
     }
     if (Input.OnTop == 0)
     {
-        // Seen where the shape is at least as near as the scene, with a little slack so lines on a surface stay whole:
-        // a share of the depth with perspective, about a centimeter without
+        // Seen where the shape is at least as near as the scene
         const float Depth = Input.Position.z;
-        const float Slack = Constants.Orthographic != 0 ? 5e-7 : Depth * 1e-3;
+        const float Slack = Constants.Orthographic != 0 ? ShapeSlackFlat : Depth * ShapeSlack;
         const float2 Place = (Input.Position.xy - Constants.ViewportPosition) / Constants.ViewportSize;
-        Color.a *= DepthMaps[NonUniformResourceIndex(Constants.DepthTexture)].SampleCmpLevelZero(Place, Depth + Slack);
+        Color.a *= SceneShows(Constants.DepthTexture, Place, Depth, Slack);
     }
     return float4(Color.rgb * Color.a, Color.a);
 }
