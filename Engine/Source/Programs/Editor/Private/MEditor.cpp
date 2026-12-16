@@ -159,6 +159,12 @@ void MEditor::OnRender(MRenderer& Renderer)
     }
 }
 
+void MEditor::OnWorldReset()
+{
+    // Also when the game replaces its own world, such as to play again
+    SetSelection({}, SelectedFolder);
+}
+
 bool MEditor::OnCloseRequested(MApplication&)
 {
     // Unsaved work in any open document is asked about first
@@ -270,7 +276,6 @@ void MEditor::CopyIntoPlayWorld(MWorld& World)
     Application->SetWorldRunning(true);
     Application->AddProjectInputActions();
     bPaused = false;
-    SetSelection({}, SelectedFolder);
     TArray<FString> Objects;
     for (const MEntity Entity : FScene::GetObjectEntities(World))
     {
@@ -339,7 +344,6 @@ void MEditor::Stop()
         bSimulatingPrefab = false;
         bPaused = false;
         SetEjected(false);
-        SetSelection({}, SelectedFolder);
         FLog::Info(LogEditor, "Stopped the simulation; its world is gone.");
         return;
     }
@@ -358,7 +362,6 @@ void MEditor::Stop()
     bPaused = false;
     SetEjected(false);
     Application->SetPlayStart({});
-    SetSelection({}, SelectedFolder);
     FLog::Info(LogEditor, "Stopped {}; the play world is gone.", ProjectName);
 }
 

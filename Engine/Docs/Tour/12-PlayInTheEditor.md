@@ -72,7 +72,7 @@ The editor copies the scene into the play world, makes the game, and starts it.
 
 ## Copying the world
 
-<!-- stop {"id": "copy-world", "file": "Engine/Source/Programs/Editor/Private/MEditor.cpp", "from": "void MEditor::CopyIntoPlayWorld(", "to": null, "mark": ["ResetWorld()", "WriteObject", "ReadObjects"], "checked": "af85861b5cb1"} -->
+<!-- stop {"id": "copy-world", "file": "Engine/Source/Programs/Editor/Private/MEditor.cpp", "from": "void MEditor::CopyIntoPlayWorld(", "to": null, "mark": ["ResetWorld()", "WriteObject", "ReadObjects"], "checked": "c4dea454c7d8"} -->
 
 The editor adds the input actions of the project. Then it writes each entity as text and reads it into the play world, the same as a save and a load. The scene that you edit does not change. At the end, the viewport gets the focus, so the keys go to the game.
 
@@ -104,7 +104,7 @@ The viewport draws the game with the same function as the game program. What you
 
 ## MEditor::Stop
 
-<!-- stop {"id": "stop", "file": "Engine/Source/Programs/Editor/Private/MEditor.cpp", "from": "void MEditor::Stop()", "to": null, "mark": ["Game->OnShutdown", "ResetWorld();", "Game.Reset();"], "checked": "9c77fa69f643"} -->
+<!-- stop {"id": "stop", "file": "Engine/Source/Programs/Editor/Private/MEditor.cpp", "from": "void MEditor::Stop()", "to": null, "mark": ["Game->OnShutdown", "ResetWorld();", "Game.Reset();"], "checked": "d0846f502b69"} -->
 
 The editor shuts down the game, removes its world and its input actions, and then deletes the game. The game goes last because behaviors in its world can still use it.
 

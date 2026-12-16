@@ -32,6 +32,7 @@ public: // Functions
     void OnFixedUpdate(class MApplication& InApplication, float FixedDeltaTime) override;
     void OnUpdate(class MApplication& InApplication, float DeltaTime) override;
     void OnRender(class MRenderer& Renderer) override;
+    void OnWorldReset() override;
     bool OnCloseRequested(class MApplication& InApplication) override;
     void OnShutdown(class MApplication& InApplication) override;
 

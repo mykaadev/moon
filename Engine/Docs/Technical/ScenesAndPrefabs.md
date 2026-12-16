@@ -220,6 +220,7 @@ Tint = "#FF8040FF"
 | `MPrefabLibrary::FindPath` | An entity of the prefab itself. Give an empty path for the root, for example to read a value before you spawn |
 | `MApplication::LoadScene` | Adds the entities of a scene to the world |
 | `MApplication::ResetWorld` | Replaces the world with an empty one |
+| `MApplicationClient::OnWorldReset` | Override it to let go of entities before `ResetWorld` destroys them |
 | `FScene::GetSettings` | The settings of the scene |
 
 ## How it works

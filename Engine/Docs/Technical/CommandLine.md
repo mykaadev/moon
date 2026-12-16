@@ -191,7 +191,7 @@ The editor closes at the end. Its exit code is `1` if a line failed, and the rep
 | --- | --- |
 | `script.wait --frames=10` | Wait for this number of frames |
 | `script.wait --tasks` | Wait until the work in the background ends |
-| `script.expect --entity=Rock` | Fail if there is no entity with this name |
+| `script.expect --entity=Rock` | Fail if there is no entity with this name. While the game plays, this looks in the world of the game |
 | `script.expect --entity=Rock --missing` | Fail if there is one |
 | `script.expect --selected=Rock` | Fail if this entity is not selected |
 | `script.expect --entity=Camera --moved` | While playing, fail if the entity has not moved from its place in the scene |

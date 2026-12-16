@@ -349,11 +349,11 @@ TResult<FCommandResult> FEditorScripts::Expect(MEditor& Editor, const MCommandAr
     else if (const FString* const Reference = Arguments.FindArgument("entity"))
     {
         What = FString::Format("entity '{}'", *Reference);
-        bFound = FWorldCommands::FindEntity(MTransactions::FromCommands(Editor.GetCommands()).GetWorld(), *Reference).IsOk();
+        bFound = FWorldCommands::FindEntity(Editor.GetShownWorld(), *Reference).IsOk();
     }
     else if (const FString* const Chosen = Arguments.FindArgument("selected"))
     {
-        const TResult<MEntity> Entity = FWorldCommands::FindEntity(MTransactions::FromCommands(Editor.GetCommands()).GetWorld(), *Chosen);
+        const TResult<MEntity> Entity = FWorldCommands::FindEntity(Editor.GetShownWorld(), *Chosen);
         ENGINE_RETURN_IF_ERROR(Entity);
         What = FString::Format("entity '{}' selected", *Chosen);
         bFound = Editor.IsSelected(*Entity);

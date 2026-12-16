@@ -3,6 +3,7 @@
 #include "Application/Data/FLogSettings.h"
 #include "Application/Library/FApplicationCommandLine.h"
 #include "Application/Library/FApplicationSettings.h"
+#include "Application/MApplicationClient.h"
 #include "Assets/Data/FAssetSettings.h"
 #include "Assets/FAssetsAssetTypes.h"
 #include "Assets/MAssetLoader.h"
@@ -208,6 +209,11 @@ MApplication::~MApplication()
 
 void MApplication::ResetWorld()
 {
+    if (RunningClient != nullptr)
+    {
+        RunningClient->OnWorldReset();
+    }
+
     // The sounds of the old world end with it
     Session.GetSubsystem<MAudio>().StopAll();
     GameWorld = MWorld::Create(&GetComponentTypes(), EWorldType::Game, &Session);
