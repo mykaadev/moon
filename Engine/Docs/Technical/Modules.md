@@ -293,7 +293,7 @@ The subsystem finds the audio, the asset loader, the jobs and the other systems 
 | `Physics2D` | 2D collision and movement | `World` |
 | `Physics3D` | 3D collision and movement | `World` |
 | `Terrain` | Landscapes | `World`, `Physics3D` |
-| `Gameplay` | Ready-made parts for 3D games, such as the character | `World`, `Physics3D` |
+| `Gameplay` | Ready-made parts for 3D games, such as the character | `World`, `Input`, `Physics3D` |
 | `Rendering` | Draws the world | `World`, `UI`, `Platform` |
 | `GameUI` | The menus and the HUD of a game | `Input`, `Rendering`, `UI` |
 | `Application` | The main loop and `MGame` | All modules above but `Terrain`, `Gameplay` and `GameUI` |

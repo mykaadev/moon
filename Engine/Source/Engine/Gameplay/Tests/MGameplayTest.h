@@ -1,9 +1,13 @@
 #pragma once
 
 #include "Characters/MCharacter.h"
+#include "Characters/MPlayerControl.h"
 #include "Components/Data/Components.h"
+#include "Input/Library/FInputActionFile.h"
+#include "Input/MInput.h"
 #include "Math/FRotator.h"
 #include "Physics3D/MPhysics3D.h"
+#include "Reflection/Library/FPropertyText.h"
 #include "World/MSession.h"
 #include "World/MWorld.h"
 
@@ -16,12 +20,16 @@ public: // Functions
     /** Constructor */
     explicit MGameplayTest(int32 InStepsPerSecond = 60, float Gravity = 980.0f)
         : StepsPerSecond(InStepsPerSecond),
+          Input(Session.AddSubsystem<MInput>(EFramePhase::BeginFrame)),
           World(MWorld::Create(nullptr, EWorldType::Game, &Session)),
           Physics(World->AddSubsystem<MPhysics3D>(ETickGroup::Physics))
     {
         const MEntity Settings = World->CreateEntity("World Settings");
         Settings.AddComponent<FSceneSettingsComponent>();
         Settings.AddComponent<FPhysics3DSettings>().Gravity = {0.0f, 0.0f, -Gravity};
+        const TResult<FInputActionSet> Actions = FInputActionFile::Parse(ActionsFile, "Test.input");
+        REQUIRE(Actions.IsOk());
+        REQUIRE(Input.AddActions(Actions.GetValue()).IsOk());
     }
 
     /** An entity at Location, in centimeters */
@@ -65,6 +73,38 @@ public: // Functions
         return Entity.AddBehavior<MCharacter>();
     }
 
+    /** A character with its feet at Feet that the player controls */
+    MCharacter& MakePlayer(const FVector& Feet) const
+    {
+        MCharacter& Player = MakeCharacter(Feet);
+        Player.GetEntity().AddBehavior<MPlayerControl>();
+        return Player;
+    }
+
+    /** Takes a frame without a fixed step, while the keys with the platform scancodes Keys are down */
+    void Frame(const TArray<uint32>& Keys, FVector2 Mouse = {}, float Blend = 1.0f) const
+    {
+        Input.BeginFrame();
+        Input.ReleaseAll();
+        for (const uint32 Key : Keys)
+        {
+            Input.OnKeyEvent(Key, true);
+        }
+        Input.OnMouseMotion(Mouse);
+        Input.OnFrame(GetStepTime());
+        World->Update(GetStepTime(), Blend);
+    }
+
+    /** Takes Count frames with a fixed step each, while the keys with the platform scancodes Keys are down */
+    void Frames(int32 Count, const TArray<uint32>& Keys) const
+    {
+        for (int32 Index = 0; Index < Count; ++Index)
+        {
+            Frame(Keys);
+            Step();
+        }
+    }
+
     /** Takes Steps fixed steps */
     void Step(int32 Steps = 1) const
     {
@@ -72,6 +112,13 @@ public: // Functions
         {
             World->FixedUpdate(GetStepTime());
         }
+    }
+
+    /** Sets the properties of Behavior that Values names, one on each line, as a scene file does */
+    template <typename BehaviorType>
+    static void Set(BehaviorType& Behavior, FStringView Values)
+    {
+        REQUIRE(FPropertyText::Read(FReflection::GetStruct<BehaviorType>(), &Behavior, Values).IsOk());
     }
 
     /** How long a step is, in seconds */
@@ -84,11 +131,33 @@ public: // Functions
     }
 
 public: // Variables
+    /** The platform scancodes of keys */
+    static constexpr uint32 KeyW = 26;
+    static constexpr uint32 KeyD = 7;
+    static constexpr uint32 KeySpace = 44;
+    static constexpr uint32 KeyLeftShift = 225;
+
+    /** The player's actions, as a new project has them */
+    static constexpr FStringView ActionsFile = R"(
+[Contexts.Play.Actions.Move]
+Type = "Axis2D"
+Bindings = [{ Input = "Keyboard.W", Axis = "Y" }, { Input = "Keyboard.D" }]
+[Contexts.Play.Actions.Run]
+Bindings = [{ Input = "Keyboard.LeftShift" }]
+[Contexts.Play.Actions.Jump]
+Bindings = [{ Input = "Keyboard.Space", Trigger = "Pressed" }]
+[Contexts.Play.Actions.Look]
+Type = "Delta2D"
+Bindings = [{ Input = "Mouse.Motion" }]
+)";
     /** How many fixed steps a second has */
     int32 StepsPerSecond = 60;
 
     /** The session of the world */
     MSession Session;
+
+    /** The player's input */
+    MInput& Input;
 
     /** The world */
     TUniquePtr<MWorld> World;

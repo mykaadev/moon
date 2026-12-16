@@ -1,4 +1,5 @@
 #include "Characters/MCharacter.h"
+#include "Characters/MPlayerControl.h"
 #include "Components/MComponentRegistry.h"
 #include "Modules/MModule.h"
 #include "Modules/MRegistries.h"
@@ -9,7 +10,9 @@ class MGameplayModule final : public MModule
 public: // Functions
     void Register(MRegistries& Registries) override
     {
-        Registries.GetRegistry<MComponentRegistry>().Register<MCharacter>();
+        MComponentRegistry& Components = Registries.GetRegistry<MComponentRegistry>();
+        Components.Register<MCharacter>();
+        Components.Register<MPlayerControl>();
     }
 };
 

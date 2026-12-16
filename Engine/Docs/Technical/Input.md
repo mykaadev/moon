@@ -28,6 +28,9 @@ Bindings = [
     { Input = "Gamepad.South", Trigger = "Pressed" },
 ]
 
+[Contexts.Play.Actions.Run]
+Bindings = [{ Input = "Keyboard.LeftShift" }, { Input = "Gamepad.LeftStickButton" }]
+
 [Contexts.Play.Actions.Move]
 Type = "Axis2D"
 Bindings = [
@@ -39,7 +42,7 @@ Bindings = [
 ]
 ```
 
-This file makes one context, `Play`, with two actions. Space or the bottom gamepad button starts `Jump`. W, A, S, D or the left stick drives `Move`.
+This file makes one context, `Play`, with three actions. Space or the bottom gamepad button starts `Jump`. `Run` is on while the player holds Left Shift or pushes the left stick in. W, A, S, D or the left stick drives `Move`.
 
 ### 2. Name the file in the project
 
@@ -55,6 +58,8 @@ The actions of a context do nothing until the context is on. Turn it on in `OnSt
 ```cpp
 Application.GetSubsystem<MInput>().ActivateContext("Play");
 ```
+
+A [Player Control](Gameplay.md#player-control) turns on `Play` for you. With one in the scene, skip this step.
 
 ### 4. Read the action
 
@@ -90,6 +95,8 @@ void MPlayer::OnUpdate(float DeltaTime)
 4. Call `DeactivateContext("Menu")` when the menu closes.
 
 The menu context reads its inputs first. `bConsume` hides those inputs from the play context, so the key that selects a menu item does not also fire the weapon.
+
+When your player has a [Player Control](Gameplay.md#player-control), turn it off while the menu is open, and leave the `Play` context to it.
 
 ### Use a long press
 

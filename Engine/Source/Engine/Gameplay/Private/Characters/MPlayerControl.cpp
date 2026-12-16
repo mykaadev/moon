@@ -1,0 +1,96 @@
+#include "Characters/MPlayerControl.h"
+
+#include "Characters/MCharacter.h"
+#include "FGameplayActions.h"
+#include "Input/MInput.h"
+#include "World/MWorld.h"
+
+/** The log category of player controls */
+static constexpr FLogCategory LogPlayerControl{"PlayerControl"};
+
+void MPlayerControl::OnSetup()
+{
+    Character = FindBehavior<MCharacter>();
+    if (Character == nullptr)
+    {
+        FLog::Warning(LogPlayerControl, "The Player Control on '{}' has nothing to drive. Add a Character to the same entity.",
+            GetEntity().GetName());
+    }
+    Input = GetWorld().FindSubsystem<MInput>();
+    if (Input == nullptr)
+    {
+        return;
+    }
+    MoveAction = Input->FindAction(FGameplayActions::Move);
+    RunAction = Input->FindAction(FGameplayActions::Run);
+    JumpAction = Input->FindAction(FGameplayActions::Jump);
+    if (!MoveAction.IsValid())
+    {
+        FLog::Warning(LogPlayerControl,
+            "The player cannot walk '{}': the project's input actions have no '{}'. Choose an input file that has it in "
+            "Project Settings.",
+            GetEntity().GetName(), FGameplayActions::Move);
+    }
+}
+
+void MPlayerControl::OnEnable()
+{
+    if (Input != nullptr)
+    {
+        Input->ActivateContext(FGameplayActions::Play);
+    }
+}
+
+void MPlayerControl::OnDisable()
+{
+    if (Character != nullptr)
+    {
+        Character->Move(FVector::Zero());
+        Character->SetRunning(false);
+    }
+
+    // Another one that took over keeps the actions on, whichever of the two hears of it first
+    if (Input != nullptr && FindRunning(GetWorld(), this) == nullptr)
+    {
+        Input->DeactivateContext(FGameplayActions::Play);
+    }
+}
+
+void MPlayerControl::OnUpdate(float)
+{
+    if (Input == nullptr || Character == nullptr || !MoveAction.IsValid())
+    {
+        return;
+    }
+
+    // Forward is where the camera looks, along the ground
+    const MEntity Camera = GetWorld().FindViewCamera();
+    const FQuat Heading =
+        Camera.IsValid() ? Camera.ComputeWorldTransform().Rotation.GetYawOnly() : FQuat::Identity();
+    const FVector2 Asked = Input->GetAxis2D(MoveAction);
+    Character->Move(Heading.RotateVector(FVector::Forward()) * Asked.Y + Heading.RotateVector(FVector::Right()) * Asked.X);
+    Character->SetRunning(RunAction.IsValid() && Input->IsActionActive(RunAction));
+    if (JumpAction.IsValid() && Input->WasActionPressed(JumpAction))
+    {
+        Character->Jump();
+    }
+}
+
+MPlayerControl* MPlayerControl::FindPlayer(MWorld& World)
+{
+    return FindRunning(World, nullptr);
+}
+
+MPlayerControl* MPlayerControl::FindRunning(MWorld& World, const MPlayerControl* Ignored)
+{
+    MPlayerControl* Found = nullptr;
+    World.Each<FBehaviorListComponent>([&Found, Ignored](MEntity Entity, const FBehaviorListComponent&)
+    {
+        MPlayerControl* const Control = Found == nullptr && Entity.IsActive() ? Entity.FindBehavior<MPlayerControl>() : nullptr;
+        if (Control != nullptr && Control != Ignored && Control->IsEnabled())
+        {
+            Found = Control;
+        }
+    });
+    return Found;
+}

@@ -84,10 +84,49 @@ The size of the character is the capsule of its **Collider 3D**. **Gravity Scale
 - It does not climb or hang from a ledge.
 - The engine does not play animations of characters.
 
+## Player Control
+
+A player control lets the player drive the **Character** on the same entity. Forward is where the camera looks.
+
+### Let the player control a character
+
+1. Add a **Player Control** to the entity of the character. It has no properties.
+2. Give your project an [input file](Input.md#add-an-action) with a context named `Play` and these actions:
+
+| Action | Type | What it does |
+| --- | --- | --- |
+| `Move` | `Axis2D` | Walks |
+| `Run` | `Bool` | Runs while the player holds it. You can leave it out |
+| `Jump` | `Bool` | Jumps. Use the trigger `Pressed`. You can leave it out |
+
+The player control turns the context on and off, so your code does not do it.
+
+### Stop the controls while a menu is open
+
+Turn the player control off. The character stops, and the keys of `Play` do nothing:
+
+```cpp
+if (MPlayerControl* const Player = MPlayerControl::FindPlayer(GetWorld()))
+{
+    Player->SetEnabled(false);
+}
+```
+
+Keep the pointer, and turn the same player control on again when the menu closes. `FindPlayer` finds only a control that is on.
+
+### Change to another character
+
+Turn off the player control of the first character, and turn on the one of the second character. The order does not matter.
+
+### Limits
+
+- There is one player. When two player controls are on, the same keys drive both characters.
+
 ## Source
 
 | Type | Responsibility |
 | --- | --- |
 | `MCharacter` | Moves an entity as a character |
+| `MPlayerControl` | Gives the input of the player to the character |
 
 The module is in `Engine/Source/Engine/Gameplay`.
