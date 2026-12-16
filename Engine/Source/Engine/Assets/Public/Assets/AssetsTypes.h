@@ -16,6 +16,9 @@ struct FAssetEntry final
 
     /** The source file, such as Content/Sprites/Ship.png */
     FString SourcePath;
+
+    /** The module whose Content folder holds it, such as "Blockout"; empty for the project's own */
+    FString Module{};
 };
 
 // One type of asset, which the module that owns it registers in MAssetTypes

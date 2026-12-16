@@ -20,6 +20,7 @@
 #include "Input/MInput.h"
 #include "Jobs/MJobSystem.h"
 #include "Modules/MModule.h"
+#include "Platform/Library/FPlatformPaths.h"
 #include "Platform/MWindow.h"
 #include "Prefabs/MPrefabLibrary.h"
 #include "Rendering/MRenderAssets.h"
@@ -92,10 +93,17 @@ TResult<void> MApplication::StartPlatform()
 
 TResult<void> MApplication::StartProject()
 {
-    TResult<TUniquePtr<MAssetRegistry>> NewRegistry = MAssetRegistry::Create(Desc.ContentDirectory, Registries.GetRegistry<MAssetTypes>());
+    // A Shipping build's modules have their content next to the executable
+    TArray<FModuleContent> ModuleContent = MModule::GetContentFolders();
+    for (FModuleContent& Content : ModuleContent)
+    {
+        Content.Directory = FPath::Combine(FPlatformPaths::GetExecutableDirectory(), Content.Directory);
+    }
+    TResult<TUniquePtr<MAssetRegistry>> NewRegistry =
+        MAssetRegistry::Create(Desc.ContentDirectory, Registries.GetRegistry<MAssetTypes>(), MoveTemp(ModuleContent));
     ENGINE_RETURN_IF_ERROR(NewRegistry);
     AssetRegistry = NewRegistry.StealValue();
-    FLog::Info(LogApplication, "Found {} asset(s) in '{}'.", AssetRegistry->Num(), Desc.ContentDirectory);
+    FLog::Info(LogApplication, "Found {} asset(s) in '{}' and the modules.", AssetRegistry->Num(), Desc.ContentDirectory);
 
     // -Scene=Arena names the startup scene as the asset commands do: by name or path
     FApplicationCommandLine::ResolveStartupScene(Desc, *AssetRegistry);

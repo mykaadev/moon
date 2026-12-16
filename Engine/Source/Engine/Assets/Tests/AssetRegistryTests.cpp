@@ -292,3 +292,88 @@ TEST_CASE("An asset shows by its name and is found by its name, its path with or
     CHECK(Registry.Resolve("Rover").IsError());
     CHECK(Registry.Resolve("Ship", FAssetsTestTypes::Scene).GetError().Message.Contains("No scene is named 'Ship'"));
 }
+
+TEST_CASE("A module's assets are found beside the project's, whose own win by name, and only the project's can change")
+{
+    const MTemporaryDirectory Project;
+    const MTemporaryDirectory Module;
+    const auto Add = [](const MTemporaryDirectory& Folder, FStringView Path, FStringView Type)
+    {
+        const FAssetId Id = FAssetId::New();
+        Folder.WriteFile(Path, "bytes");
+        Folder.WriteFile(
+            FString::Format("{}.meta", Path), FString::Format("[Asset]\nId = \"{}\"\nType = \"{}\"\n", Id, Type));
+        return Id;
+    };
+    const FAssetId OwnBox = Add(Project, "Shapes/Box.glb", "Mesh");
+
+    // The project also has a folder named like the module, with the same file in it
+    const FAssetId SameFolderBox = Add(Project, "Blocks/Shapes/Crate.glb", "Mesh");
+    const FAssetId ModuleBox = Add(Module, "Shapes/Box.glb", "Mesh");
+    const FAssetId ModuleCrate = Add(Module, "Shapes/Crate.glb", "Mesh");
+    const FAssetId ModuleCone = Add(Module, "Shapes/Cone.glb", "Mesh");
+    const FAssetId ModuleBlock = Add(Module, "Prefabs/Block/Block.prefab", "Prefab");
+    const TArray<FModuleContent> Modules{{"Blocks", FString(Module.GetPath())}};
+
+    const TResult<TUniquePtr<MAssetRegistry>> Created =
+        MAssetRegistry::Create(Project.GetPath(), FAssetsTestTypes::Get(), Modules);
+    REQUIRE(Created.IsOk());
+    const MAssetRegistry& Registry = *Created.GetValue();
+    REQUIRE(Registry.Num() == 6);
+    CHECK(Registry.GetContentDirectory() == Project.GetPath());
+
+    // The path people see starts with the module's name; the one in the content folder does not
+    CHECK(Registry.FindAsset(ModuleCone)->Module == "Blocks");
+    CHECK(Registry.GetDisplayPath(*Registry.FindAsset(ModuleCone)) == "Blocks/Shapes/Cone");
+    CHECK(Registry.GetDisplayPath(*Registry.FindAsset(ModuleBlock)) == "Blocks/Prefabs/Block");
+    CHECK(Registry.GetContentPath(*Registry.FindAsset(ModuleCone)) == "Shapes/Cone.glb");
+    CHECK(Registry.GetDisplayPath(*Registry.FindAsset(SameFolderBox)) == "Content/Blocks/Shapes/Crate");
+
+    const auto Resolves = [&Registry](FStringView Text, FAssetId Wanted)
+    {
+        const TResult<FAssetEntry> Entry = Registry.Resolve(Text);
+        INFO(Text);
+        REQUIRE(Entry.IsOk());
+        CHECK(Entry->Id == Wanted);
+    };
+    Resolves("Box", OwnBox);
+    Resolves("Shapes/Box", OwnBox);
+    Resolves("Content/Shapes/Box", OwnBox);
+    Resolves("Blocks/Shapes/Box", ModuleBox);
+    Resolves("Blocks/Shapes/Box.glb", ModuleBox);
+    Resolves("Cone", ModuleCone);
+    Resolves("Block", ModuleBlock);
+    Resolves("blocks/prefabs/block", ModuleBlock);
+    Resolves("Crate", SameFolderBox);
+    Resolves("Blocks/Shapes/Crate", ModuleCrate);
+    Resolves("Content/Blocks/Shapes/Crate", SameFolderBox);
+    CHECK(Registry.Resolve("Content/Cone").IsError());
+
+    CHECK(MAssetRegistry::CheckCanChange(*Registry.FindAsset(OwnBox)).IsOk());
+    const TResult<void> Refused = MAssetRegistry::CheckCanChange(*Registry.FindAsset(ModuleBox));
+    REQUIRE(Refused.IsError());
+    CHECK(Refused.GetError().Message == "Box belongs to the module Blocks. Duplicate it to change it.");
+
+    // A project without a content folder still has the modules'; without the module, none of its files are there
+    const FString Missing = FPath::Combine(Project.GetPath(), "Missing");
+    CHECK(MAssetRegistry::Create(Missing, FAssetsTestTypes::Get(), Modules).GetValue()->Num() == 4);
+    CHECK(MAssetRegistry::Create(Project.GetPath(), FAssetsTestTypes::Get()).GetValue()->Num() == 2);
+}
+
+TEST_CASE("The same id in a project and a module is a problem that names both files")
+{
+    const MTemporaryDirectory Project;
+    const MTemporaryDirectory Module;
+    const FString Meta = FString::Format("[Asset]\nId = \"{}\"\nType = \"Mesh\"\n", FAssetId::New());
+    Project.WriteFile("Own.glb", "bytes");
+    Project.WriteFile("Own.glb.meta", Meta);
+    Module.WriteFile("Theirs.glb", "bytes");
+    Module.WriteFile("Theirs.glb.meta", Meta);
+
+    const TResult<TUniquePtr<MAssetRegistry>> Registry =
+        MAssetRegistry::Create(Project.GetPath(), FAssetsTestTypes::Get(), {{"Blocks", FString(Module.GetPath())}});
+    REQUIRE(Registry.IsError());
+    CHECK(Registry.GetError().Message.Contains("same asset id"));
+    CHECK(Registry.GetError().Message.Contains("Own.glb"));
+    CHECK(Registry.GetError().Message.Contains("Theirs.glb"));
+}

@@ -2,6 +2,16 @@
 
 #include "CoreMinimal.h"
 
+// The Content folder of a module, whose assets a project that links the module can use
+struct FModuleContent final
+{
+    /** The module's name, which the paths of its assets start with, such as Blockout/Shapes/Box */
+    FString Module;
+
+    /** The folder; a path without a drive or root, as in Shipping builds, is next to the executable */
+    FString Directory;
+};
+
 // The startup code of a module. A module that registers descs, types or services has one class
 // derived from MModule, in its Private/M<Module>Module.cpp, declared there with IMPLEMENT_MODULE.
 // The build finds that file, and each program makes one of every module it links, in dependency
@@ -21,6 +31,9 @@ class MModule
 public: // Functions
     /** Makes one of each module linked into the program that has startup code, in dependency order. The build writes it for each program */
     [[nodiscard]] static TArray<TUniquePtr<MModule>> CreateLinked();
+
+    /** The Content folders of the modules linked into the program, in dependency order; an editor has those of its project's game. The build writes it for each program */
+    [[nodiscard]] static TArray<FModuleContent> GetContentFolders();
 
     /**
      * Calls Register on each of Modules, in their order, then checks the registries and freezes them; every program

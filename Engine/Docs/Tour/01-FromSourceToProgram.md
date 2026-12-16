@@ -32,9 +32,9 @@ A module gives its name and the modules that it uses. Public dependencies also r
 
 ## engine_module
 
-<!-- stop {"id": "engine-module", "file": "Engine/CMake/EngineModule.cmake", "from": "function(engine_module Name)", "to": "set_property(GLOBAL APPEND PROPERTY ENGINE_STARTUP_MODULES", "mark": ["file(GLOB_RECURSE Sources", "add_library(${Name} STATIC", "M${Name}Module.cpp"], "checked": "da1b7e82eb52"} -->
+<!-- stop {"id": "engine-module", "file": "Engine/CMake/EngineModule.cmake", "from": "function(engine_module Name)", "to": "set_property(GLOBAL APPEND PROPERTY ENGINE_STARTUP_MODULES", "mark": ["file(GLOB_RECURSE Sources", "add_library(${Name} STATIC", "M${Name}Module.cpp"], "checked": "c503289b756e"} -->
 
-This function makes a library from the source files of a module. It finds the files by folder, so you can add a file and change no list. If the module has a startup file, the build adds it to a list. Shipping builds leave out the files in `Private/Developer/`. `TYPE Editor` makes a module that only the editor and the command-line program link.
+This function makes a library from the source files of a module. It finds the files by folder, so you can add a file and change no list. If the module has a startup file, the build adds it to a list. Shipping builds leave out the files in `Private/Developer/`, and copy the `Content/` folder of the module beside the game. `TYPE Editor` makes a module that only the editor and the command-line program link.
 
 [`Engine/CMake/EngineModule.cmake`](../../CMake/EngineModule.cmake)
 
@@ -48,9 +48,9 @@ This function finds the modules of a project, makes a main() file from a templat
 
 ## Generating the list
 
-<!-- stop {"id": "lists", "file": "Engine/CMake/EngineModule.cmake", "from": "function(_engine_write_module_lists)", "to": "endfunction()", "mark": ["_engine_order_module", "CreateModule${Module}", "file(WRITE"], "checked": "5af6d36e84fe"} -->
+<!-- stop {"id": "lists", "file": "Engine/CMake/EngineModule.cmake", "from": "function(_engine_write_module_lists)", "to": "endfunction()", "mark": ["_engine_get_linked_modules", "CreateModule${Module}", "file(WRITE"], "checked": "aea4f85652f6"} -->
 
-CMake writes a C++ file for each program, with one line for each module that has startup code. The order puts each module after the modules that it uses. A program that links the UI module also gets the preset layouts from the `Config/Layouts/` folders of the program and its modules.
+CMake writes a C++ file for each program, with one line for each module that has startup code. The order puts each module after the modules that it uses. The file also names the `Content/` folder of each module that has one. A program that links the UI module also gets the preset layouts from the `Config/Layouts/` folders of the program and its modules.
 
 [`Engine/CMake/EngineModule.cmake`](../../CMake/EngineModule.cmake)
 

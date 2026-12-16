@@ -24,9 +24,9 @@ The engine gives each content file an id and a type, loads it, and reloads it wh
 
 ## Finding the assets
 
-<!-- stop {"id": "rescan", "file": "Engine/Source/Engine/Assets/Private/Assets/MAssetRegistry.cpp", "from": "TResult<void> MAssetRegistry::Rescan()", "to": null, "mark": ["ListFiles(ContentDirectory", "IsMetaPath", "AssetTypes.Find", "Entries.Add"], "checked": "4fafd6cc0f60"} -->
+<!-- stop {"id": "rescan", "file": "Engine/Source/Engine/Assets/Private/Assets/MAssetRegistry.cpp", "from": "TResult<void> MAssetRegistry::ScanFolder(", "to": null, "mark": ["ListFiles(Directory", "IsMetaPath", "AssetTypes.FindDesc", "Entries.Add"], "checked": "d1405a48fa3e"} -->
 
-Each asset has a .meta file beside it with its id and type. The registry reads all of them, so you can move or rename a file and nothing loses it. If no module registered the type, the registry keeps the asset under that type name and warns once per type.
+Each asset has a .meta file beside it with its id and type. The registry reads all of them, so you can move or rename a file and nothing loses it. Rescan calls this for the Content folder of the project, then for the one of each module that has assets. If no module registered the type, the registry keeps the asset under that type name and warns once per type.
 
 [`Engine/Source/Engine/Assets/Private/Assets/MAssetRegistry.cpp`](../../Source/Engine/Assets/Private/Assets/MAssetRegistry.cpp)
 

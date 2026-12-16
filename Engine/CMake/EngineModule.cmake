@@ -229,9 +229,80 @@ function(_engine_order_module Module)
     set_property(GLOBAL APPEND PROPERTY ENGINE_MODULE_ORDER ${Module})
 endfunction()
 
+# Gives every engine module that Target links, directly or through others, in dependency order
+function(_engine_get_linked_modules OutVariable Target)
+    set_property(GLOBAL PROPERTY ENGINE_MODULE_ORDER "")
+    set_property(GLOBAL PROPERTY ENGINE_MODULE_VISITED "")
+    get_target_property(Links ${Target} LINK_LIBRARIES)
+    foreach(Link IN LISTS Links)
+        _engine_order_module(${Link})
+    endforeach()
+    get_property(Ordered GLOBAL PROPERTY ENGINE_MODULE_ORDER)
+    set(${OutVariable} ${Ordered} PARENT_SCOPE)
+endfunction()
+
+# Copies the Content folder Directory of Module to Content/<Module> next to the executables, for
+# Target and every other program that links the module: one target copies it once, as with the
+# notices. The folder is emptied first, so a file that was renamed or removed leaves no copy
+function(_engine_ship_content Target Module Directory)
+    set(CopyTarget ${Module}Content)
+    if(NOT TARGET ${CopyTarget})
+        set(Shipped "${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/Content/${Module}")
+        file(GLOB_RECURSE Files RELATIVE "${Directory}" CONFIGURE_DEPENDS "${Directory}/*")
+        set(ListFile "${CMAKE_BINARY_DIR}/Generated/${Module}Content.txt")
+        string(REPLACE ";" "\n" ListText "${Files}")
+        file(WRITE "${ListFile}.new" "${ListText}\n")
+        file(COPY_FILE "${ListFile}.new" "${ListFile}" ONLY_IF_DIFFERENT)
+        file(REMOVE "${ListFile}.new")
+        set(Sources ${Files})
+        set(Copies ${Files})
+        list(TRANSFORM Sources PREPEND "${Directory}/")
+        list(TRANSFORM Copies PREPEND "${Shipped}/")
+        add_custom_command(OUTPUT ${Copies}
+            COMMAND ${CMAKE_COMMAND} -E rm -rf "${Shipped}"
+            COMMAND ${CMAKE_COMMAND} -E copy_directory "${Directory}" "${Shipped}"
+            DEPENDS ${Sources} "${ListFile}"
+            COMMENT "Copying the content of ${Module}"
+            VERBATIM)
+        add_custom_target(${CopyTarget} DEPENDS ${Copies})
+    endif()
+    add_dependencies(${Target} ${CopyTarget})
+endfunction()
+
+# Gives in OutVariable the body of MModule::GetContentFolders for Target: a line for each module of
+# its ContentTarget, or of its own without one, that has a Content folder. A Shipping build has
+# no path of this machine: its files lie next to the executable
+function(_engine_write_content_folders OutVariable Target Modules)
+    get_target_property(ContentTarget ${Target} ENGINE_CONTENT_TARGET)
+    if(ContentTarget)
+        _engine_get_linked_modules(Modules ${ContentTarget})
+    endif()
+    set(Near "")
+    set(Shipped "")
+    foreach(Module IN LISTS Modules)
+        get_property(SourceDirectory GLOBAL PROPERTY ENGINE_SOURCE_DIR_${Module})
+        set(Directory "${SourceDirectory}/Content")
+        file(GLOB Files CONFIGURE_DEPENDS "${Directory}/*")
+        if(NOT Files)
+            continue()
+        endif()
+        string(APPEND Near "    Folders.Add({\"${Module}\", \"${Directory}\"});\n")
+        string(APPEND Shipped "    Folders.Add({\"${Module}\", \"Content/${Module}\"});\n")
+        if(ENGINE_MULTI_CONFIG OR CMAKE_BUILD_TYPE STREQUAL "Shipping")
+            _engine_ship_content(${Target} ${Module} "${Directory}")
+        endif()
+    endforeach()
+    set(Body "    TArray<FModuleContent> Folders;\n")
+    if(Near)
+        string(APPEND Body "#if ENGINE_BUILD_SHIPPING\n${Shipped}#else\n${Near}#endif\n")
+    endif()
+    set(${OutVariable} "${Body}    return Folders;\n" PARENT_SCOPE)
+endfunction()
+
 # Writes each executable's list of modules: every module it links, directly or through others,
-# that has startup code, in dependency order. An executable that does not link the Core module
-# has no modules and gets no list; one that links the UI module also gets its preset layouts.
+# that has startup code, in dependency order, and the Content folders of those that have one. An
+# executable that does not link the Core module has no modules and gets no list; one that links
+# the UI module also gets its preset layouts.
 # The Engine.ModuleOrder test checks each list against the modules each module links, which
 # Generated/ModuleOrder.cmake records
 function(_engine_write_module_lists)
@@ -255,13 +326,7 @@ function(_engine_write_module_lists)
         list(GET Parts 0 Target)
         list(GET Parts 1 File)
 
-        set_property(GLOBAL PROPERTY ENGINE_MODULE_ORDER "")
-        set_property(GLOBAL PROPERTY ENGINE_MODULE_VISITED "")
-        get_target_property(Links ${Target} LINK_LIBRARIES)
-        foreach(Link IN LISTS Links)
-            _engine_order_module(${Link})
-        endforeach()
-        get_property(Ordered GLOBAL PROPERTY ENGINE_MODULE_ORDER)
+        _engine_get_linked_modules(Ordered ${Target})
         if(NOT "Core" IN_LIST Ordered)
             continue()
         endif()
@@ -274,7 +339,8 @@ function(_engine_write_module_lists)
                 string(APPEND Calls "    Modules.Add(CreateModule${Module}());\n    Modules.Last()->Name = \"${Module}\";\n")
             endif()
         endforeach()
-        set(Text "// Generated file. Changes are overwritten on the next build.\n\n#include \"Modules/MModule.h\"\n\n${Declarations}\nTArray<TUniquePtr<MModule>> MModule::CreateLinked()\n{\n    TArray<TUniquePtr<MModule>> Modules;\n${Calls}    return Modules;\n}\n")
+        _engine_write_content_folders(ContentFolders ${Target} "${Ordered}")
+        set(Text "// Generated file. Changes are overwritten on the next build.\n\n#include \"Modules/MModule.h\"\n\n${Declarations}\nTArray<TUniquePtr<MModule>> MModule::CreateLinked()\n{\n    TArray<TUniquePtr<MModule>> Modules;\n${Calls}    return Modules;\n}\n\nTArray<FModuleContent> MModule::GetContentFolders()\n{\n${ContentFolders}}\n")
         file(WRITE "${File}.new" "${Text}")
         file(COPY_FILE "${File}.new" "${File}" ONLY_IF_DIFFERENT)
         file(REMOVE "${File}.new")
@@ -327,6 +393,9 @@ function(engine_module Name)
     endif()
     if(DEFINED Arg_TYPE AND NOT Arg_TYPE STREQUAL "Editor")
         message(FATAL_ERROR "engine_module(${Name}): unknown TYPE '${Arg_TYPE}'. The only type is Editor.")
+    endif()
+    if(Name STREQUAL "Content")
+        message(FATAL_ERROR "engine_module(Content): paths that start with Content mean the project's own files. Choose another name.")
     endif()
 
     file(GLOB_RECURSE Sources CONFIGURE_DEPENDS
@@ -558,6 +627,10 @@ function(engine_project Name)
         _engine_resolve_dependencies(EditorTargets ${Name}Editor EditorShell ${ProjectModules} ${LinkedEditorModules} ${Arg_ENGINE})
         target_link_libraries(${Name}Editor PRIVATE EngineSettings ${EditorTargets})
         _engine_add_module_list(${Name}Editor)
+
+        # The editor and the command-line tool link more modules than the game: they show only the
+        # content that the game finds too
+        set_target_properties(${Name}Editor PROPERTIES ENGINE_CONTENT_TARGET ${Name}Game)
         _engine_ship_notices(${Name}Editor)
         _engine_add_test(${Name}Editor.Smoke COMMAND ${Name}Editor -ExitAfterFrames=10 ENVIRONMENT "SDL_VIDEO_DRIVER=dummy")
 
@@ -583,6 +656,7 @@ function(engine_project Name)
         _engine_resolve_dependencies(CliTargets ${Name}CLI CliProgram ${ProjectModules} ${LinkedEditorModules} ${Arg_ENGINE})
         target_link_libraries(${Name}CLI PRIVATE EngineSettings ${CliTargets})
         _engine_add_module_list(${Name}CLI)
+        set_target_properties(${Name}CLI PROPERTIES ENGINE_CONTENT_TARGET ${Name}Game)
         _engine_ship_notices(${Name}CLI)
         _engine_add_test(${Name}CLI.Smoke COMMAND ${Name}CLI help entity.list)
     endif()

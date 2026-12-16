@@ -24,7 +24,7 @@ TResult<void> MCliSession::Start()
     MModule::RegisterAll(Modules, Registries);
     const MAssetTypes& AssetTypes = Registries.GetRegistry<MAssetTypes>();
     ENGINE_RETURN_IF_ERROR(FAssetImporter::ImportNewFiles(ContentDirectory, AssetTypes));
-    TResult<TUniquePtr<MAssetRegistry>> Registry = MAssetRegistry::Create(ContentDirectory, AssetTypes);
+    TResult<TUniquePtr<MAssetRegistry>> Registry = MAssetRegistry::Create(ContentDirectory, AssetTypes, MModule::GetContentFolders());
     ENGINE_RETURN_IF_ERROR(Registry);
     Assets = Registry.StealValue();
     Meshes = MakeUnique<MAssetLoader>(*Assets, nullptr);
@@ -88,6 +88,7 @@ TResult<void> MCliSession::OpenScene(FApplicationDesc& Desc)
         {
             return MakeError("-Scene: {}", Entry.GetError().Message);
         }
+        ENGINE_RETURN_IF_ERROR(MAssetRegistry::CheckCanChange(*Entry));
         ENGINE_RETURN_IF_ERROR(Scene->Open(Entry->SourcePath));
         Desc.StartupScene = Entry->Id;
         Desc.StartupSceneName.Clear();
@@ -95,8 +96,9 @@ TResult<void> MCliSession::OpenScene(FApplicationDesc& Desc)
     }
     FApplicationCommandLine::ResolveStartupScene(Desc, *Assets);
     const FAssetEntry* const Entry = Desc.StartupScene.IsValid() ? Assets->FindAsset(Desc.StartupScene) : nullptr;
-    if (Entry == nullptr)
+    if (Entry == nullptr || MAssetRegistry::CheckCanChange(*Entry).IsError())
     {
+        // Without a startup scene that the project can change, the commands get an empty one
         Scene->New();
         return {};
     }

@@ -7,15 +7,20 @@
 
 static constexpr FLogCategory LogAssetRegistry{"Assets"};
 
-TResult<TUniquePtr<MAssetRegistry>> MAssetRegistry::Create(FStringView ContentDirectory, const MAssetTypes& InAssetTypes)
+/** What the path people see for the project's own assets starts with */
+static constexpr FStringView ProjectRoot = "Content";
+
+TResult<TUniquePtr<MAssetRegistry>> MAssetRegistry::Create(
+    FStringView ContentDirectory, const MAssetTypes& InAssetTypes, TArray<FModuleContent> ModuleContent)
 {
-    TUniquePtr<MAssetRegistry> Registry(new MAssetRegistry(ContentDirectory, InAssetTypes));
+    TUniquePtr<MAssetRegistry> Registry(new MAssetRegistry(ContentDirectory, InAssetTypes, MoveTemp(ModuleContent)));
     ENGINE_RETURN_IF_ERROR(Registry->Rescan());
     return Registry;
 }
 
-MAssetRegistry::MAssetRegistry(FStringView InContentDirectory, const MAssetTypes& InAssetTypes)
-    : AssetTypes(InAssetTypes), ContentDirectory(InContentDirectory)
+MAssetRegistry::MAssetRegistry(
+    FStringView InContentDirectory, const MAssetTypes& InAssetTypes, TArray<FModuleContent> InModuleContent)
+    : AssetTypes(InAssetTypes), ContentDirectory(InContentDirectory), ModuleContent(MoveTemp(InModuleContent))
 {
 }
 
@@ -135,9 +140,27 @@ TArray<FAssetEntry> MAssetRegistry::GetEntries(FName Type) const
     return OfType;
 }
 
+TResult<void> MAssetRegistry::CheckCanChange(const FAssetEntry& Entry)
+{
+    if (!Entry.Module.IsEmpty())
+    {
+        return MakeError("{} belongs to the module {}. Duplicate it to change it.", GetDisplayName(Entry), Entry.Module);
+    }
+    return {};
+}
+
+FString MAssetRegistry::GetRootName(const FAssetEntry& Entry)
+{
+    return Entry.Module.IsEmpty() ? FString(ProjectRoot) : Entry.Module;
+}
+
 FString MAssetRegistry::GetContentPath(const FAssetEntry& Entry) const
 {
-    const FString Content = FPath::Normalize(ContentDirectory);
+    const FModuleContent* const Module = ModuleContent.FindByPredicate([&Entry](const FModuleContent& Candidate)
+    {
+        return Candidate.Module == Entry.Module;
+    });
+    const FString Content = FPath::Normalize(Module != nullptr ? Module->Directory : ContentDirectory);
     const FString Source = FPath::Normalize(Entry.SourcePath);
     const FString Prefix = FString::Format("{}/", Content);
     return Source.StartsWith(Prefix, ECaseSensitivity::Insensitive) ? FString(Source.View().Mid(Prefix.Len())) : Source;
@@ -145,13 +168,14 @@ FString MAssetRegistry::GetContentPath(const FAssetEntry& Entry) const
 
 FString MAssetRegistry::GetDisplayPath(const FAssetEntry& Entry) const
 {
+    const FString Root = GetRootName(Entry);
     const FString Folder = FPath::GetDirectory(GetContentPath(Entry));
     if (IsFolderAsset(Entry.Type) && FPath::GetFileName(Folder) == GetDisplayName(Entry))
     {
-        return FString::Format("Content/{}", Folder);
+        return FString::Format("{}/{}", Root, Folder);
     }
-    return Folder.IsEmpty() ? FString::Format("Content/{}", GetDisplayName(Entry))
-                            : FString::Format("Content/{}/{}", Folder, GetDisplayName(Entry));
+    return Folder.IsEmpty() ? FString::Format("{}/{}", Root, GetDisplayName(Entry))
+                            : FString::Format("{}/{}/{}", Root, Folder, GetDisplayName(Entry));
 }
 
 FString MAssetRegistry::GetDisplayName(const FAssetEntry& Entry)
@@ -211,13 +235,27 @@ TResult<FAssetEntry> MAssetRegistry::Resolve(FStringView Text, TArrayView<const 
         return *Entry;
     }
 
-    // An exact path wins; otherwise every asset the text could name is a match
+    // The path people see wins, with or without the extension: it says whose asset it is
     FString Path = FPath::Normalize(Text.TrimStartAndEnd());
-    if (Path.StartsWith("Content/"))
+    for (const auto& [Id, Entry] : Entries)
     {
-        Path = FString(Path.View().Mid(FStringView("Content/").Len()));
+        if (IsWanted(Entry.Type)
+            && (GetDisplayPath(Entry) == Path || FString::Format("{}/{}", GetRootName(Entry), GetContentPath(Entry)) == Path))
+        {
+            return Entry;
+        }
+    }
+
+    // Then the project's own assets, whose paths may leave out Content: an exact path wins, otherwise every asset the
+    // text could name is a match. A module's asset is a match only when the project has none
+    const FString ProjectPrefix = FString::Format("{}/", ProjectRoot);
+    const bool bProjectOnly = Path.StartsWith(ProjectPrefix);
+    if (bProjectOnly)
+    {
+        Path = FString(Path.View().Mid(ProjectPrefix.Len()));
     }
     TArray<FAssetEntry> Matches;
+    TArray<FAssetEntry> ModuleMatches;
     for (const auto& [Id, Entry] : Entries)
     {
         if (!IsWanted(Entry.Type))
@@ -225,7 +263,15 @@ TResult<FAssetEntry> MAssetRegistry::Resolve(FStringView Text, TArrayView<const 
             continue;
         }
         const FString ContentPath = GetContentPath(Entry);
-        if (ContentPath == Path || GetDisplayPath(Entry).View().Mid(FStringView("Content/").Len()) == Path)
+        if (!Entry.Module.IsEmpty())
+        {
+            if (!bProjectOnly && IsNamedBy(FString::Format("{}/{}", Entry.Module, ContentPath), IsFolderAsset(Entry.Type), Path))
+            {
+                ModuleMatches.Add(Entry);
+            }
+            continue;
+        }
+        if (ContentPath == Path || GetDisplayPath(Entry).View().Mid(ProjectPrefix.Len()) == Path)
         {
             return Entry;
         }
@@ -233,6 +279,10 @@ TResult<FAssetEntry> MAssetRegistry::Resolve(FStringView Text, TArrayView<const 
         {
             Matches.Add(Entry);
         }
+    }
+    if (Matches.IsEmpty())
+    {
+        Matches = MoveTemp(ModuleMatches);
     }
     if (Matches.Num() == 1)
     {
@@ -270,15 +320,29 @@ bool MAssetRegistry::IsNamedBy(FStringView Path, bool bFolderAsset, FStringView 
 TResult<void> MAssetRegistry::Rescan()
 {
     Entries.Clear();
-    if (!FFileSystem::IsDirectory(ContentDirectory))
+    TArray<FString> Problems;
+    ENGINE_RETURN_IF_ERROR(ScanFolder(ContentDirectory, FStringView(), Problems));
+    for (const FModuleContent& Content : ModuleContent)
+    {
+        ENGINE_RETURN_IF_ERROR(ScanFolder(Content.Directory, Content.Module, Problems));
+    }
+    if (!Problems.IsEmpty())
+    {
+        return MakeError("The content in '{}' has {} problem(s):\n{}", ContentDirectory, Problems.Num(),
+            FString::Join(Problems, "\n"));
+    }
+    return {};
+}
+
+TResult<void> MAssetRegistry::ScanFolder(FStringView Directory, FStringView Module, TArray<FString>& Problems)
+{
+    if (!FFileSystem::IsDirectory(Directory))
     {
         return {};
     }
 
-    const TResult<TArray<FString>> Files = FFileSystem::ListFiles(ContentDirectory, true);
+    const TResult<TArray<FString>> Files = FFileSystem::ListFiles(Directory, true);
     ENGINE_RETURN_IF_ERROR(Files);
-
-    TArray<FString> Problems;
     for (const FString& File : Files.GetValue())
     {
         if (!FAssetMetaFile::IsMetaPath(File))
@@ -315,13 +379,7 @@ TResult<void> MAssetRegistry::Rescan()
         }
 
         const FAssetTypeDesc* const Type = AssetTypes.FindDesc(FName::FromRuntime(Meta->Type));
-        Entries.Add(Meta->Id, FAssetEntry{Meta->Id, Type != nullptr ? Type->Name : GetUnknownType(Meta->Type), SourcePath});
-    }
-
-    if (!Problems.IsEmpty())
-    {
-        return MakeError("The content in '{}' has {} problem(s):\n{}", ContentDirectory, Problems.Num(),
-            FString::Join(Problems, "\n"));
+        Entries.Add(Meta->Id, FAssetEntry{Meta->Id, Type != nullptr ? Type->Name : GetUnknownType(Meta->Type), SourcePath, FString(Module)});
     }
     return {};
 }
@@ -347,7 +405,8 @@ TResult<FString> MAssetRegistry::FindSourcePath(FAssetId Id, FName Expected) con
     if (Entry == nullptr)
     {
         return MakeError(
-            "No asset has the id {}. Check the id, and that the asset's .meta file is in '{}'.", Id, ContentDirectory);
+            "No asset has the id {}. Check the id, that the asset's .meta file is in '{}', and that the project links the "
+            "module it came from, if any.", Id, ContentDirectory);
     }
     if (Entry->Type != Expected)
     {

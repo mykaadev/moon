@@ -144,5 +144,6 @@ TResult<void> FApplicationSettings::WriteGameSettings(const MAssetRegistry& Regi
     }
     const TResult<FString> File = Registry.FindSourcePath(GameSettings, FAssetsAssetTypes::Data);
     ENGINE_RETURN_IF_ERROR(File);
+    ENGINE_RETURN_IF_ERROR(MAssetRegistry::CheckCanChange(*Registry.FindAsset(GameSettings)));
     return FFileSystem::WriteTextFile(File.GetValue(), FPropertyText::WriteDocument(Struct, Values, MComponentRegistry::GetKey(Struct)));
 }
