@@ -94,6 +94,32 @@ TEST_CASE("A material's file holds only what differs from the one it is based on
     CHECK(FMaterials::Write(FMaterial(), FMaterial()) == "[Material]\n");
 }
 
+TEST_CASE("Saving a material keeps its own values when it is based on another one")
+{
+    const MTemporaryDirectory Directory;
+    const FAssetId Smooth = WriteMaterial(Directory, "Smooth", "Roughness = 0.25\n");
+    const FAssetId Metal = WriteMaterial(Directory, "Metal", "Metallic = 1.0\n");
+    const FAssetId Red = WriteMaterial(Directory, "Red", FString::Format("BasedOn = \"{}\"\nColor = \"#FF0000FF\"\n", Smooth));
+    const TUniquePtr<MAssetRegistry> Registry = MakeRegistry(Directory);
+
+    FMaterial Material = FMaterials::Load(*Registry, Red).GetValue();
+    const FMaterial Base = FMaterials::Load(*Registry, Smooth).GetValue();
+    Material.BasedOn = Metal;
+    const TResult<FMaterial> Saved = FMaterials::Save(*Registry, Red, Material, Base);
+    REQUIRE(Saved.IsOk());
+    CHECK(Saved->Color == FColor(255, 0, 0, 255));
+    CHECK(Saved->Metallic == 1.0f);
+    CHECK(Saved->Roughness == 0.8f);
+    const FString Text = Registry->LoadText(Red, FAssetsAssetTypes::Material).GetValue();
+    CHECK(Text == FString::Format("[Material]\nBasedOn = \"{}\"\nColor = \"#FF0000FF\"\n", Metal));
+
+    // A circle is refused, and the file stays as it was
+    FMaterial Circle = Saved.GetValue();
+    Circle.BasedOn = Red;
+    CHECK(FMaterials::Save(*Registry, Red, Circle, FMaterials::Load(*Registry, Metal).GetValue()).IsError());
+    CHECK(Registry->LoadText(Red, FAssetsAssetTypes::Material).GetValue() == Text);
+}
+
 TEST_CASE("A material becomes a mesh's material in linear light")
 {
     FMaterial Material;

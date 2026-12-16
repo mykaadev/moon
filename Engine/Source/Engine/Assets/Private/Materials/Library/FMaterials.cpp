@@ -1,7 +1,7 @@
 #include "Materials/Library/FMaterials.h"
 
 #include "Assets/MAssetRegistry.h"
-#include "FileSystem/Library/FPath.h"
+#include "FileSystem/Library/FFileSystem.h"
 #include "Meshes/MeshesTypes.h"
 #include "Reflection/Library/FPropertyText.h"
 
@@ -69,6 +69,22 @@ FString FMaterials::Write(const FMaterial& Material, const FMaterial& Base)
     Compared.BasedOn = {};
     return FString::Format("[{}]\n{}", Table,
         FPropertyText::WriteDifferences(FReflection::GetStruct<FMaterial>(), &Material, &Compared, Table));
+}
+
+TResult<FMaterial> FMaterials::Save(
+    const MAssetRegistry& Registry, FAssetId Id, const FMaterial& Material, const FMaterial& Base)
+{
+    const TResult<FString> Before = Registry.LoadText(Id, FAssetsAssetTypes::Material);
+    ENGINE_RETURN_IF_ERROR(Before);
+    const FAssetEntry& Entry = *Registry.FindAsset(Id);
+    ENGINE_RETURN_IF_ERROR(MAssetRegistry::CheckCanChange(Entry));
+    ENGINE_RETURN_IF_ERROR(FFileSystem::WriteTextFile(Entry.SourcePath, Write(Material, Base)));
+    TResult<FMaterial> Saved = Load(Registry, Id);
+    if (Saved.IsError())
+    {
+        ENGINE_RETURN_IF_ERROR(FFileSystem::WriteTextFile(Entry.SourcePath, Before.GetValue()));
+    }
+    return Saved;
 }
 
 FMeshMaterial FMaterials::MakeMeshMaterial(const FMaterial& Material)

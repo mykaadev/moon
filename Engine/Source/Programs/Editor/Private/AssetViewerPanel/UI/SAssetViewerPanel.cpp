@@ -20,6 +20,7 @@
 #include "Rendering/MRenderer.h"
 #include "Rendering/MTexture.h"
 #include "Rendering/MWorldRenderer.h"
+#include "Thumbnails/Library/FAssetThumbnails.h"
 #include "UI/Library/FUIStyles.h"
 #include "UI/MUIContext.h"
 #include "UI/Widgets/SUI.h"
@@ -142,24 +143,54 @@ void SAssetViewerPanel::DrawFacts(FVector2 Size)
     {
         DrawImport(Width);
     }
+    else if (Data.Material.IsSet())
+    {
+        DrawMaterial(Width);
+    }
     SUI::EndRegion();
 }
 
 void SAssetViewerPanel::DrawImport(float Width)
 {
-    static constexpr FStringView Name = "Import";
-    const bool bFolded = Data.Search.IsEmpty() && Data.Folded.Contains(FString(Name));
-    {
-        const SUICanvas Header("Facts.ImportHeader", {Width, SUI::Scaled(SUI::GetStyle().Metrics.RowHeight)});
-        DrawSectionHeader(Header, Name, bFolded, 0.0f, Width);
-    }
-    const SUIDisabledScope Disabled(!FAssetViewer::CanChange(Data, Editor));
-    if (!bFolded
-        && SPropertyGrid::Draw("Facts.Import", FReflection::GetStruct<FMeshImportSettings>(), &Data.Import,
-            {.Search = Data.Search}))
+    if (DrawFields("Import", FReflection::GetStruct<FMeshImportSettings>(), &Data.Import, {.Search = Data.Search}, Width))
     {
         SMenuList::Notify(FAssetViewer::SaveImport(Data, Editor));
     }
+}
+
+void SAssetViewerPanel::DrawMaterial(float Width)
+{
+    const FPropertyGridContext Context{.Assets = &Editor.GetApplication().GetSubsystem<MAssetRegistry>(),
+        .DescribeAsset = [this](const FAssetEntry& Asset)
+    {
+        return FAssetThumbnails::Describe(Editor, Asset);
+    },
+        .Search = Data.Search,
+        .Base = &Data.MaterialBase,
+        .OnBrowseAsset = [this](const FAssetId& Asset)
+    {
+        (void)Editor.RunCommand("content.browse", MCommandArguments().SetArgument("asset", Asset.ToString()));
+    }};
+    if (DrawFields("Values", FReflection::GetStruct<FMaterial>(), &Data.Material.GetValue(), Context, Width))
+    {
+        Data.bMaterialChanged = true;
+    }
+    if (Data.bMaterialChanged && !SUI::IsAnyItemActive())
+    {
+        SMenuList::Notify(FAssetViewer::SaveMaterial(Data, Editor));
+    }
+}
+
+bool SAssetViewerPanel::DrawFields(
+    FStringView Name, const FStructInfo& Struct, void* Object, const FPropertyGridContext& Context, float Width)
+{
+    const bool bFolded = Data.Search.IsEmpty() && Data.Folded.Contains(FString(Name));
+    {
+        const SUICanvas Header(FString::Format("Facts.{}Header", Name), {Width, SUI::Scaled(SUI::GetStyle().Metrics.RowHeight)});
+        DrawSectionHeader(Header, Name, bFolded, 0.0f, Width);
+    }
+    const SUIDisabledScope Disabled(!FAssetViewer::CanChange(Data, Editor));
+    return !bFolded && SPropertyGrid::Draw(FString::Format("Facts.{}", Name), Struct, Object, Context);
 }
 
 void SAssetViewerPanel::DrawSectionHeader(const SUICanvas& Canvas, FStringView Name, bool bFolded, float Top, float Width)
@@ -268,6 +299,15 @@ void SAssetViewerPanel::DrawFlat(const SUICanvas& Canvas)
         const FVector2 At{FMath::Round((Size.X - Fitted.X) * 0.5f), FMath::Round((Size.Y - Fitted.Y) * 0.5f)};
         DrawChecker(Canvas, At, At + Fitted);
         Canvas.Image(Shown->GetUITextureId(), At, At + Fitted);
+        return;
+    }
+    if (Data.Material.IsSet())
+    {
+        // A square of the material's color, as its tile shows it
+        const float Side = FMath::Round(FMath::Min(Size.X, Size.Y) * 0.5f);
+        const FVector2 At{FMath::Round((Size.X - Side) * 0.5f), FMath::Round((Size.Y - Side) * 0.5f)};
+        const FColor Color = Data.Material->Color;
+        Canvas.FillRect(At, At + FVector2{Side, Side}, {Color.R, Color.G, Color.B, 255}, SUI::Scaled(4.0f));
         return;
     }
     const FStringView Hint = !Data.Asset.IsValid() ? FStringView("Double-click an asset in the Content Browser to open it.")

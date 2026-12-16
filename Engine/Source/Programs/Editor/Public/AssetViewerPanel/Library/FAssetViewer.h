@@ -9,7 +9,7 @@
 
 // The Asset Viewer's library: one asset on its own, with a column of facts beside it. A mesh sits
 // in a world of its own under a fixed sun and sky, moved by the editor's perspective navigation,
-// with its collision, sockets and bounds drawn in the scene; a texture shows its picture and a
+// with its collision, sockets and bounds drawn in the scene; a texture shows its picture, a material its values and a
 // sound plays. It opens through the command asset.view
 //
 //     (void)Editor.GetCommands().Run("asset.view", MCommandArguments().Set("asset", "Rover"));
@@ -37,6 +37,13 @@ public: // Functions
 
     /** Writes the shown mesh's import settings, Data.Import, into its .meta file */
     [[nodiscard]] static FRunResult SaveImport(const FAssetViewerData& Data, class MEditor& Editor);
+
+    /** Reads the shown material's values into Data, and those of the one it is based on. When that one cannot be read, the
+     *  values are the material's own, so it can be based on another */
+    static void ReadMaterial(FAssetViewerData& Data, class MEditor& Editor);
+
+    /** Writes the shown material's changed values into its file */
+    [[nodiscard]] static FRunResult SaveMaterial(FAssetViewerData& Data, class MEditor& Editor);
 
     /** The shown texture's picture; null for other types or before it is read */
     [[nodiscard]] static TSharedPtr<class MTexture> FindPicture(const FAssetViewerData& Data, class MEditor& Editor);
@@ -83,7 +90,8 @@ public: // Functions
     /** Runs an item of the ⋯ menu on the shown asset */
     [[nodiscard]] static FRunResult RunAssetMenuItem(const FAssetViewerData& Data, class MEditor& Editor, const FMenuItem& Item);
 
-    /** Empties the viewer when its asset is gone, and reads again its file size and what points at it after a change */
+    /** Empties the viewer when its asset is gone, and reads again its file size and what points at it after a change, and a
+     *  material after its file or one it is based on changed */
     static void Refresh(FAssetViewerData& Data, class MEditor& Editor);
 
     /**

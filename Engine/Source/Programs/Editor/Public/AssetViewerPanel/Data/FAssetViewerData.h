@@ -5,6 +5,7 @@
 #include "Commands/AuthoringCommandsTypes.h"
 #include "CoreMinimal.h"
 #include "Debug/DebugTypes.h"
+#include "Materials/Data/FMaterial.h"
 #include "Meshes/Data/FMeshImportSettings.h"
 #include "Strings/FName.h"
 #include "ViewportPanel/Data/FViewportData.h"
@@ -43,6 +44,18 @@ struct FAssetViewerData final
 
     /** How the shown mesh is imported, as its .meta file says */
     FMeshImportSettings Import{};
+
+    /** The shown material's values, as its file and those it is based on say; unset for other types or when they cannot be read */
+    TOptional<FMaterial> Material{};
+
+    /** The values that Material gets from the one it is based on, or those of a new material */
+    FMaterial MaterialBase{};
+
+    /** True while Material has a change that its file does not have yet, such as while a slider is held */
+    bool bMaterialChanged = false;
+
+    /** The count of reloaded assets that Material was read at */
+    uint32 MaterialReadAt = 0;
 
     /** The size of the asset's file in bytes; unset when it cannot be read */
     TOptional<uint64> FileBytes{};

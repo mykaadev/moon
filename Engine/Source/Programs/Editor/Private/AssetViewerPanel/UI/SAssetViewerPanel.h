@@ -40,13 +40,22 @@ private: // Functions
     /** Draws the facts' sections on one canvas Width pixels wide: a header each that folds it, then its rows */
     void DrawSections(const TArray<struct FAssetFactSectionView>& Sections, float Width);
 
-    /** Draws a mesh's Import section Width pixels wide, a header as the facts' sections have over its fields; saves a change at once */
+    /** Draws a mesh's Import section Width pixels wide; saves a change at once */
     void DrawImport(float Width);
+
+    /** Draws a material's Values section Width pixels wide; saves a change once its field is let go, so a held slider
+     *  writes the file once */
+    void DrawMaterial(float Width);
+
+    /** Draws the section Name, a header as the facts' sections have over the fields of Struct in Object, Width pixels wide,
+     *  disabled for an asset that cannot change; true when a value changed */
+    [[nodiscard]] bool DrawFields(FStringView Name, const struct FStructInfo& Struct, void* Object,
+        const struct FPropertyGridContext& Context, float Width);
 
     /** Draws a section's header row Width pixels wide at Top of Canvas; a click folds or opens the section Name */
     void DrawSectionHeader(const class SUICanvas& Canvas, FStringView Name, bool bFolded, float Top, float Width);
 
-    /** Draws what is shown without a preview world: a texture's picture, or one line saying what to do */
+    /** Draws what is shown without a preview world: a texture's picture, a material's color, or one line saying what to do */
     void DrawFlat(const class SUICanvas& Canvas);
 
     /** Draws a checker of two shades from Min to Max, behind a picture */

@@ -24,6 +24,12 @@ public: // Functions
      *  new FMaterial without one */
     [[nodiscard]] static FString Write(const FMaterial& Material, const FMaterial& Base);
 
+    /** Writes Material, whose values were loaded over those of Base, into the file of the material Id, and returns the
+     *  material as it is now: after a change of BasedOn, the values that it does not change come from the new one. On an
+     *  error the file keeps its text, such as for a circle, a missing material or one that belongs to a module */
+    [[nodiscard]] static TResult<FMaterial> Save(
+        const class MAssetRegistry& Registry, FAssetId Id, const FMaterial& Material, const FMaterial& Base);
+
     /** Material as a mesh's material: without images, drawn whole, on the front only */
     [[nodiscard]] static struct FMeshMaterial MakeMeshMaterial(const FMaterial& Material);
 };

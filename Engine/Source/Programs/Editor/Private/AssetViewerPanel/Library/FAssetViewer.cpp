@@ -17,6 +17,7 @@
 #include "FileSystem/Library/FFileSystem.h"
 #include "FileSystem/Library/FPath.h"
 #include "MEditor.h"
+#include "Materials/Library/FMaterials.h"
 #include "Meshes/Library/FMeshes.h"
 #include "Panels/FEditorPanels.h"
 #include "Panels/MEditorTool.h"
@@ -114,6 +115,12 @@ TResult<FCommandResult> FAssetViewer::Open(FAssetViewerData& Data, MEditor& Edit
     const FAssetEntry& Entry = Found.GetValue();
     const FString Name = MAssetRegistry::GetDisplayName(Entry);
 
+    // A change of the material shown until now is kept
+    if (Data.bMaterialChanged)
+    {
+        (void)SaveMaterial(Data, Editor);
+    }
+
     // The asset with its file's size and what points at it; a mesh in a world of its own, read for its collision,
     // sockets and facts
     Editor.GetApplication().GetSubsystem<MAudio>().Stop(Data.Hearing);
@@ -125,6 +132,7 @@ TResult<FCommandResult> FAssetViewer::Open(FAssetViewerData& Data, MEditor& Edit
     Data.Search = FString();
     Data.Preview.Reset();
     Data.Import = FMeshImportSettings();
+    ReadMaterial(Data, Editor);
     if (Entry.Type == FAssetsAssetTypes::Mesh)
     {
         const TResult<FAssetMeta> Meta = FAssetMetaFile::Load(FAssetMetaFile::GetMetaPath(Entry.SourcePath));
@@ -182,6 +190,51 @@ FRunResult FAssetViewer::SaveImport(const FAssetViewerData& Data, MEditor& Edito
         return {.Message = Saved.GetError().Message, .Type = EUINotify::Warning};
     }
     return {.Message = FString::Format("Saved the import settings of {}.", GetTitle(Data, Editor))};
+}
+
+void FAssetViewer::ReadMaterial(FAssetViewerData& Data, MEditor& Editor)
+{
+    Data.Material.Reset();
+    Data.MaterialBase = FMaterial();
+    Data.bMaterialChanged = false;
+    Data.MaterialReadAt = Editor.GetApplication().GetSubsystem<MRenderAssets>().GetReloads();
+    if (Data.Type != FAssetsAssetTypes::Material)
+    {
+        return;
+    }
+    const MAssetRegistry& Registry = Editor.GetApplication().GetSubsystem<MAssetRegistry>();
+    const TResult<FString> Text = Registry.LoadText(Data.Asset, FAssetsAssetTypes::Material);
+    FMaterial Own;
+    if (Text.IsError() || FMaterials::Read(Own, Text.GetValue(), {}).IsError())
+    {
+        return;
+    }
+    Data.Material = Own;
+    Data.FileBytes = FFileSystem::GetFileSize(Registry.FindAsset(Data.Asset)->SourcePath);
+    const TResult<FMaterial> Base = Own.BasedOn.IsValid() ? FMaterials::Load(Registry, Own.BasedOn) : TResult<FMaterial>(FMaterial());
+    const TResult<FMaterial> Whole = FMaterials::Load(Registry, Data.Asset);
+    if (Base.IsOk() && Whole.IsOk())
+    {
+        Data.Material = Whole.GetValue();
+        Data.MaterialBase = Base.GetValue();
+        Data.MaterialBase.BasedOn = {};
+    }
+}
+
+FRunResult FAssetViewer::SaveMaterial(FAssetViewerData& Data, MEditor& Editor)
+{
+    if (!Data.Material.IsSet())
+    {
+        return {.Message = "Only a material has these values.", .Type = EUINotify::Warning};
+    }
+    const MAssetRegistry& Registry = Editor.GetApplication().GetSubsystem<MAssetRegistry>();
+    const TResult<FMaterial> Saved = FMaterials::Save(Registry, Data.Asset, Data.Material.GetValue(), Data.MaterialBase);
+    ReadMaterial(Data, Editor);
+    if (Saved.IsError())
+    {
+        return {.Message = Saved.GetError().Message, .Type = EUINotify::Warning};
+    }
+    return {.Message = FString::Format("Saved {}.", GetTitle(Data, Editor))};
 }
 
 TSharedPtr<MTexture> FAssetViewer::FindPicture(const FAssetViewerData& Data, MEditor& Editor)
@@ -403,7 +456,15 @@ void FAssetViewer::Refresh(FAssetViewerData& Data, MEditor& Editor)
         Data.Preview.Reset();
         Data.References.Clear();
         Data.FileBytes.Reset();
+        Data.Material.Reset();
+        Data.bMaterialChanged = false;
         return;
+    }
+
+    // Its file may have changed outside the viewer; a change being made here comes first
+    if (!Data.bMaterialChanged && Data.MaterialReadAt != Editor.GetApplication().GetSubsystem<MRenderAssets>().GetReloads())
+    {
+        ReadMaterial(Data, Editor);
     }
 
     const uint64 Changes = Editor.GetTransactions().GetChangeCount();
