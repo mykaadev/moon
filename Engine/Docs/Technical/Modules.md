@@ -81,6 +81,29 @@ To include the headers of a module, add its name to your `CMakeLists.txt`:
 
 Two modules must not use each other. If they do, move the code that both need into a third module.
 
+## Choose what to write
+
+Every feature of the engine and of a game has the same shape. Take the first row that fits:
+
+| What you make | Write | Example |
+| --- | --- | --- |
+| Math, or code that reads a file and keeps nothing | A class of static functions in `Library/` | `FBox3D` |
+| Something that one entity does, with values that only it reads | A behavior | `MFreeCamera` |
+| Data that several systems read, that makes other entities, or that shows while you edit | A component, and one world subsystem that uses it | Body 3D, with `MPhysics3D` |
+| A service of one world that belongs to no entity | A world subsystem | `MSoundPlayer`, a score |
+| A service of the whole program | A session subsystem | `MInput`, `MAudio` |
+| Something that a game does before any scene | `MGame` | |
+
+These rules keep all of them alike:
+
+- **Values**: each value that a person tunes is an `MPROPERTY` with a default and a unit. All other state is private, and is not saved.
+- **Nothing hidden**: a behavior does not add a component that a person must see. If it needs one, it says so in a warning. It may add a component for events, such as `FBody3DEvents`, because scenes do not save those.
+- **Use from code**: find a behavior with `FindBehavior`, and a subsystem with `FindSubsystem`. A function says what you want, such as `Jump`. An event is a `TBehaviorEvent`. Bind it in `OnSetup`.
+- **When to look**: find parts of the same entity in `OnSetup`. Find other entities, and subsystems that the world makes only when it needs them, at the time that you use them.
+- **When something is missing**: log one warning that names the entity and says what to do. Then do nothing.
+- **When it runs**: movement runs in `OnFixedUpdate`. Input, and a camera that the player turns, run in `OnUpdate`.
+- **Where it lives**: one folder for each feature, with the same name in `Public` and `Private`.
+
 ## Add things to the engine
 
 Your module class overrides one function, `Register`. In it, you add commands, panels, components, behaviors, subsystems, settings, debug categories and other types.
