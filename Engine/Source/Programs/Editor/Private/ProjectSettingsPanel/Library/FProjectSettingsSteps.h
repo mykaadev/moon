@@ -14,7 +14,7 @@ public: // Functions
     /** The section that Info shows in: its own, or Other when it has none */
     [[nodiscard]] static FString GetSectionOf(const struct FSettingInfo& Info);
 
-    /** The name of a setting for people: "p.FixedStepRate" is "Fixed Step Rate"; "MoonMiner.Cheats.Seed" is "Cheats · Seed" */
+    /** The name of a setting for people: "p.FixedStepRate" is "Fixed Step Rate"; "Playground.Cheats.Seed" is "Cheats · Seed" */
     [[nodiscard]] static FString GetDisplayName(FStringView Name);
 
     /** The name of Layer for people, such as "Project", or "Linux" for the platform's file */

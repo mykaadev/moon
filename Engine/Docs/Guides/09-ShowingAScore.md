@@ -15,8 +15,8 @@ In this guide, you finish the game. The screen shows the number of coins, and ea
 ```sh
 cd Projects/CoinPilot/Content
 mkdir -p Fonts Sounds UI
-cp ../../MoonMiner/Content/Fonts/JetBrainsMono-Bold.ttf ../../MoonMiner/Content/Fonts/JetBrainsMono-OFL.txt Fonts/
-cp ../../MoonMiner/Content/Sounds/Ore.wav Sounds/Coin.wav
+cp ../../Playground/Content/Fonts/JetBrainsMono-Bold.ttf ../../Playground/Content/Fonts/JetBrainsMono-OFL.txt Fonts/
+cp ../../Playground/Content/Sounds/Coin.wav Sounds/
 cd ../../..
 ```
 

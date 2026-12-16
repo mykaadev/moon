@@ -2,7 +2,7 @@
 
 The game UI is what the player sees on top of the game: the score, the health bar, the main menu. You describe each screen in a text file, and your code gives it the values to show. For panels that only developers see, refer to [Tool Panels](ToolUI.md).
 
-![The title screen of Moon Miner, with its START button selected](Images/Reference-GameUI.png)
+![The game UI of Playground: the coins and the time at the top, and a hint at the bottom](Images/Reference-GameUI.png)
 
 ## Concepts
 

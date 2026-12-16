@@ -52,16 +52,16 @@ If the build stops, look at the **Toolchain** card or at the last lines in the t
 
 ## 3. Play a sample
 
-1. Select **MoonMiner** in the list.
+1. Select **Playground** in the list.
 2. Select **Development**. This is the usual type of build: fast, and with the tools to find mistakes.
 3. Click **Build & Run**.
 
 The **Output** area shows the build. Then the game opens:
 
-![A ship in space with a round base above it and two rocks below it](Images/Guide-MoonMiner.png)
+![A small blue figure in a green valley, with a rocket on its left and two huts on its right](Images/Guide-Playground.png)
 
-4. Press `Enter` to start.
-5. Fly with `WASD`.
+4. Walk with `WASD` and look around with the mouse.
+5. Go to the rocket and press `E` to get in. Hold `Space` to fly up, and press `R` to fly home.
 6. Press `Escape` to leave.
 
 ## Result

@@ -8,7 +8,7 @@
 
 struct FUIPanelDesc final
 {
-    /** Unique id, such as "MoonMiner.Run". Saved layouts refer to it, so keep it stable; the registry keeps its own copy of the text */
+    /** Unique id, such as "Playground.Run". Saved layouts refer to it, so keep it stable; the registry keeps its own copy of the text */
     FName Id;
 
     /** The ids the panel had before a rename: layouts and states saved with one of them still place and open the panel */

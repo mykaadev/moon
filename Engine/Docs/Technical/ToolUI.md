@@ -2,7 +2,7 @@
 
 A tool panel is a window for developers. Use one to see values while the game runs, or to change them. The same panel works in the editor and in the game, and players never see it. For the screens of the player, refer to [Game UI](GameUI.md).
 
-![Moon Miner with its developer panels open](Images/Reference-ToolUI.png)
+![Sandbox with its developer panels open: its own panel on the right, and the Output Log at the bottom](Images/Reference-ToolUI.png)
 
 ## Make a panel
 

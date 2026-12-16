@@ -116,11 +116,11 @@ TEST_CASE("A settings file keeps its values through a save and a load, including
         (void)Settings.Register<bool>(Desc, true);
         Desc.Name = "ui.Scale";
         (void)Settings.Register<float>(Desc, 1.0f);
-        Desc.Name = "MoonMiner.Cheats.Seed";
+        Desc.Name = "Playground.Cheats.Seed";
         (void)Settings.Register<FString>(Desc, FString("x"));
         REQUIRE(Settings.SetValue("r.VSync", "false", ESettingLayer::User).IsOk());
         REQUIRE(Settings.SetValue("ui.Scale", "2", ESettingLayer::User).IsOk());
-        REQUIRE(Settings.SetValue("MoonMiner.Cheats.Seed", "a \"quoted\" seed", ESettingLayer::User).IsOk());
+        REQUIRE(Settings.SetValue("Playground.Cheats.Seed", "a \"quoted\" seed", ESettingLayer::User).IsOk());
         REQUIRE(Settings.SaveFile(ESettingLayer::User).IsOk());
     }
 
@@ -128,7 +128,7 @@ TEST_CASE("A settings file keeps its values through a save and a load, including
     REQUIRE(Text.IsOk());
     CHECK(Text->Contains("[r]\nVSync = false\n"));
     CHECK(Text->Contains("[ui]\nScale = 2.0\n"));
-    CHECK(Text->Contains("[MoonMiner.Cheats]\nSeed = \"a \\\"quoted\\\" seed\"\n"));
+    CHECK(Text->Contains("[Playground.Cheats]\nSeed = \"a \\\"quoted\\\" seed\"\n"));
 
     // Values load before their settings register, and survive a save while unregistered
     MSettings Settings;
@@ -140,7 +140,7 @@ TEST_CASE("A settings file keeps its values through a save and a load, including
     const TSetting<bool> VSync = Settings.Register<bool>(Desc, true);
     Desc.Name = "ui.Scale";
     const TSetting<float> Scale = Settings.Register<float>(Desc, 1.0f);
-    Desc.Name = "MoonMiner.Cheats.Seed";
+    Desc.Name = "Playground.Cheats.Seed";
     const TSetting<FString> Seed = Settings.Register<FString>(Desc, FString("x"));
     CHECK_FALSE(VSync.Get());
     CHECK(Scale.Get() == doctest::Approx(2.0f));

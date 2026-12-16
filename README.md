@@ -76,8 +76,8 @@ Engine\Build.bat --run
 The Launcher lists your games, and makes new ones. To build and run one of the samples without it:
 
 ```sh
-Engine/Build.sh --project Projects/Sandbox --run    # a test scene for each feature
-Engine/Build.sh --project Projects/MoonMiner --run  # a small 2D game
+Engine/Build.sh --project Projects/Playground --run  # a small 3D game
+Engine/Build.sh --project Projects/Sandbox --run     # a test scene for each feature
 ```
 
 Then follow the [guides](https://mykaadev.github.io/moon/guides/), from your first build to your own game.
@@ -89,7 +89,6 @@ Then follow the [guides](https://mykaadev.github.io/moon/guides/), from your fir
 | `Engine/Docs` | The guides, the technical pages and the tour |
 | `Engine/Templates` | What a new game starts from |
 | `Projects/Sandbox` | The test scenes |
-| `Projects/MoonMiner` | A small 2D game |
 | `Projects/Playground` | A small 3D game |
 
 ## 🚧 Limits

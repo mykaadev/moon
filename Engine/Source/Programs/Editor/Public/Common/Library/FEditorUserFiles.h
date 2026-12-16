@@ -3,10 +3,10 @@
 #include "CoreMinimal.h"
 
 // The editor's own files in the user's data folder, one per project and type, such as
-// Engine/Sessions/MoonMinerEditor.toml
+// Engine/Sessions/PlaygroundEditor.toml
 //
-//     FEditorUserFiles::Save("Sessions", "MoonMiner", Text);
-//     const TResult<TOptional<FString>> Saved = FEditorUserFiles::Load("Sessions", "MoonMiner");
+//     FEditorUserFiles::Save("Sessions", "Playground", Text);
+//     const TResult<TOptional<FString>> Saved = FEditorUserFiles::Load("Sessions", "Playground");
 class FEditorUserFiles final
 {
 public: // Functions

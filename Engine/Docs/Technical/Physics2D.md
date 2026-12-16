@@ -2,7 +2,7 @@
 
 The 2D physics moves the entities of a flat game and finds what they hit. You add two components to an entity: one to make it move, and one to give it a shape. Your code then sets its velocity and reacts when it touches something.
 
-![Moon Miner with its colliders drawn as blue circles](Images/Reference-Physics2D.png)
+![A box full of crates that fell into it. The walls show their colliders in green](Images/Reference-Physics2D.png)
 
 ## Concepts
 

@@ -6,8 +6,8 @@
 // An editor session across a restart: what the editor shows, kept in a file in the user's data
 // folder, Engine/Sessions/<Project>Editor.toml, and shown again when the new editor starts
 //
-//     FEditorSessions::Save(FEditorSessions::Capture(Editor), "MoonMiner");
-//     if (const TResult<FEditorSession> Loaded = FEditorSessions::Load("MoonMiner"); Loaded.IsOk()) { FEditorSessions::Restore(Editor, *Loaded); }
+//     FEditorSessions::Save(FEditorSessions::Capture(Editor), "Playground");
+//     if (const TResult<FEditorSession> Loaded = FEditorSessions::Load("Playground"); Loaded.IsOk()) { FEditorSessions::Restore(Editor, *Loaded); }
 class FEditorSessions final
 {
 public: // Functions

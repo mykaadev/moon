@@ -10,15 +10,15 @@ In this guide, you give the game its pictures: a ship and a coin. At the end you
 
 ## 1. Copy the pictures
 
-You do not have to draw anything. The sample *MoonMiner* has a ship and a gold crystal, and the crystal makes a good coin.
+You do not have to draw anything. A ship and a coin come with this guide.
 
 1. Open a terminal in the `moon` folder.
 2. Copy the two pictures into your project:
 
 ```sh
 mkdir -p Projects/CoinPilot/Content/Sprites
-cp Projects/MoonMiner/Content/Sprites/Ship.png Projects/CoinPilot/Content/Sprites/Ship.png
-cp Projects/MoonMiner/Content/Sprites/Ore.png  Projects/CoinPilot/Content/Sprites/Coin.png
+cp Engine/Docs/Guides/Files/Ship.png Projects/CoinPilot/Content/Sprites/Ship.png
+cp Engine/Docs/Guides/Files/Coin.png Projects/CoinPilot/Content/Sprites/Coin.png
 ```
 
 3. Go back to the Editor.

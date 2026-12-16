@@ -9,7 +9,7 @@
 // hands the platform's events to its listeners, such as the UI and the input
 //
 //     FWindowDesc Desc;
-//     Desc.Title = "Moon Miner";
+//     Desc.Title = "Playground";
 //     Desc.bGpuSurface = true;
 //     TResult<TUniquePtr<MWindow>> Window = MWindow::Create(Desc);
 //     Window.GetValue()->AddEventListener([](const SDL_Event& Event) { ... });

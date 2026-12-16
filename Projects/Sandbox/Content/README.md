@@ -16,4 +16,4 @@ Each asset has a `.meta` file beside it with its id. When you move or rename a f
 | Content | Source |
 | --- | --- |
 | Models | Original, made for the Sandbox with Blender scripts |
-| Sounds | Original, synthesized for Moon Miner |
+| Sounds | Original, synthesized for `moon` |
