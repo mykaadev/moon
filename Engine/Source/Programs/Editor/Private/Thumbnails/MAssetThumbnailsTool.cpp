@@ -176,21 +176,21 @@ void MAssetThumbnailsTool::Draw(MRenderer& Renderer, FDrawnAsset& Asset, MWorld&
 
 void MAssetThumbnailsTool::ForgetChanged()
 {
-    const uint32 Reloads = Editor.GetApplication().GetSubsystem<MRenderAssets>().GetMeshReloads();
+    const uint32 Reloads = Editor.GetApplication().GetSubsystem<MRenderAssets>().GetReloads();
     const uint64 Forgets = Editor.GetApplication().GetSubsystem<MPrefabLibrary>().GetForgetCount();
-    if (Reloads == MeshReloads && Forgets == PrefabForgets)
+    if (Reloads == AssetReloads && Forgets == PrefabForgets)
     {
         return;
     }
-    const bool bMeshes = Reloads != MeshReloads;
-    MeshReloads = Reloads;
+    const bool bAssets = Reloads != AssetReloads;
+    AssetReloads = Reloads;
     PrefabForgets = Forgets;
 
-    // A changed mesh can show in any prefab, so a reload draws everything again; a forgotten prefab only the prefabs.
+    // A changed mesh or material can show in any prefab, so a reload draws everything again; a forgotten prefab only the prefabs.
     // The pictures stay shown until they are drawn again
     for (auto& [Id, Asset] : Drawn)
     {
-        if ((bMeshes || Asset.bPrefab) && (Asset.DrawnFrames > 0 || Asset.bFailed))
+        if ((bAssets || Asset.bPrefab) && (Asset.DrawnFrames > 0 || Asset.bFailed))
         {
             Asset.DrawnFrames = 0;
             Asset.WaitedFrames = 0;

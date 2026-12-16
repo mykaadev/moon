@@ -1,0 +1,87 @@
+#include "Materials/Library/FMaterials.h"
+
+#include "Assets/MAssetRegistry.h"
+#include "FileSystem/Library/FPath.h"
+#include "Meshes/MeshesTypes.h"
+#include "Reflection/Library/FPropertyText.h"
+
+/** The table of a .material file that holds its values */
+static constexpr FStringView Table = "Material";
+
+TResult<FMaterial> FMaterials::Load(const MAssetRegistry& Registry, FAssetId Id)
+{
+    // The files from the material up to the one that is based on none
+    TArray<FAssetId> Ids;
+    TArray<FString> Names;
+    TArray<FString> Texts;
+    FAssetId BasedOn;
+    for (FAssetId Next = Id; Next.IsValid();)
+    {
+        if (Ids.Contains(Next))
+        {
+            return MakeError("The material '{}' is based on itself, through {}. Base one of them on another material.",
+                Names[0], FString::Join(Names, ", "));
+        }
+        const TResult<FString> Text = Registry.LoadText(Next, FAssetsAssetTypes::Material);
+        if (Text.IsError())
+        {
+            return Names.IsEmpty() ? Text.GetError()
+                                   : MakeError("The material that '{}' is based on cannot be read: {}", Names.Last(), Text.GetError().Message);
+        }
+        Ids.Add(Next);
+        Names.Add(MAssetRegistry::GetDisplayName(*Registry.FindAsset(Next)));
+        Texts.Add(Text.GetValue());
+        FMaterial Own;
+        ENGINE_RETURN_IF_ERROR(Read(Own, Texts.Last(), Names.Last()));
+        if (Ids.Num() == 1)
+        {
+            BasedOn = Own.BasedOn;
+        }
+        Next = Own.BasedOn;
+    }
+    if (Texts.IsEmpty())
+    {
+        return MakeError("No material is named.");
+    }
+
+    FMaterial Material;
+    for (int32 Index = Texts.Num() - 1; Index >= 0; --Index)
+    {
+        ENGINE_RETURN_IF_ERROR(Read(Material, Texts[Index], Names[Index]));
+    }
+    Material.BasedOn = BasedOn;
+    return Material;
+}
+
+TResult<void> FMaterials::Read(FMaterial& Material, FStringView Text, FStringView FileName)
+{
+    if (const TResult<void> Read = FPropertyText::Read(FReflection::GetStruct<FMaterial>(), &Material, Text, Table); Read.IsError())
+    {
+        return MakeError("The material '{}': {}", FileName, Read.GetError().Message);
+    }
+    return {};
+}
+
+FString FMaterials::Write(const FMaterial& Material, const FMaterial& Base)
+{
+    // What the other one is based on is no value of this one
+    FMaterial Compared = Base;
+    Compared.BasedOn = {};
+    return FString::Format("[{}]\n{}", Table,
+        FPropertyText::WriteDifferences(FReflection::GetStruct<FMaterial>(), &Material, &Compared, Table));
+}
+
+FMeshMaterial FMaterials::MakeMeshMaterial(const FMaterial& Material)
+{
+    const FLinearColor Light = FLinearColor::FromColor(Material.Emissive);
+    const float Strength = Material.EmissiveStrength;
+    FLinearColor Color = FLinearColor::FromColor(Material.Color);
+    Color.A = 1.0f;
+    return {
+        .BaseColor = Color,
+        .Metallic = Material.Metallic,
+        .Roughness = Material.Roughness,
+        .Emissive = {Light.R * Strength, Light.G * Strength, Light.B * Strength, 0.0f},
+        .bDoubleSided = false,
+    };
+}

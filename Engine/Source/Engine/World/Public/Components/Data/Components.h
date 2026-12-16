@@ -224,6 +224,11 @@ struct FStaticMeshComponent final
     MPROPERTY(EditAnywhere, MeshPartOf("Mesh"), Tooltip("Empty draws the mesh's body; the name of a part (a PART_ node) draws only that piece, moved by this entity"))
     FString Part{};
 
+    /** The material of its whole surface, in place of the mesh's own ones; empty for those */
+    MPROPERTY(EditAnywhere, AssetType(FAssetsAssetTypes::Material),
+        Tooltip("The material of its whole surface. Empty draws the materials that the mesh comes with"))
+    FAssetId Material{};
+
     /** Multiplies the base color of its materials; its alpha is not used */
     MPROPERTY(EditAnywhere, Tooltip("Multiplies the base color of its materials. Only red, green and blue count"))
     FColor Tint = FColor::White();

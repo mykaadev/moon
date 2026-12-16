@@ -68,6 +68,7 @@ if (Crate.IsError())
 | --- | --- | --- |
 | `Texture` | `.png` | An image |
 | `Mesh` | `.glb`, `.gltf` | A 3D model with its materials |
+| `Material` | `.material` | The look of a surface. See [3D Rendering](Rendering3D.md#give-a-mesh-another-material) |
 | `Sound` | `.wav`, `.ogg` | A sound or music |
 | `Font` | `.ttf` | A font |
 | `Scene` | `.scene` | A place in your game. See [Scenes and Prefabs](ScenesAndPrefabs.md) |

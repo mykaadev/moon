@@ -65,6 +65,8 @@ The light image stores colors as 16-bit floats, so it can hold very bright and v
 3. When an entity with a mesh appears or moves, `MMeshTracker` finds it in the change list of the world.
 4. `MInstanceScene` keeps a primitive for each placed mesh. It copies only the changed ones to the GPU.
 
+A `.material` file takes the place of a mesh's own materials. `MRenderAssets` keeps it as an `MMaterial`, one entry in the buffer of the materials. A changed file gets a new entry, because the GPU may still read the old one for the frame it draws.
+
 Because all meshes share the same buffers, the GPU can draw many of them with one command. A mesh that does not move costs no upload.
 
 ## How culling works

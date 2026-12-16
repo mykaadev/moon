@@ -96,29 +96,28 @@ TArray<FGpuMaterial> FStaticMeshes::AddSections(const FMeshData& Data, const TAr
     return Materials;
 }
 
-uint32 FStaticMeshes::AddMaterial(const FMeshMaterial& Material, TArrayView<const uint32> ImageTextures,
-    const FFindAssetTexture& FindAssetTexture, MStaticMesh& Mesh, TArray<FGpuMaterial>& Materials)
+uint32 FStaticMeshes::GetAssetTexture(
+    FAssetId Id, bool bSrgb, const FFindAssetTexture& FindAssetTexture, TArray<TSharedPtr<MTexture>>& OutTextures)
+{
+    // Image assets are shared with every mesh that names them, and kept while one of them lives
+    const TSharedPtr<MTexture> Texture =
+        Id.IsValid() && FindAssetTexture.IsSet() ? FindAssetTexture(Id, bSrgb) : TSharedPtr<MTexture>();
+    if (!Texture.IsValid())
+    {
+        return 0;
+    }
+    OutTextures.AddUnique(Texture);
+    return Texture->Image->TextureIndex;
+}
+
+FGpuMaterial FStaticMeshes::MakeMaterial(const FMeshMaterial& Material, TArrayView<const uint32> ImageTextures,
+    const FFindAssetTexture& FindAssetTexture, TArray<TSharedPtr<MTexture>>& OutTextures)
 {
     const auto TextureOf = [ImageTextures](int32 Image)
     {
         return ImageTextures.IsValidIndex(Image) ? ImageTextures[Image] : 0u;
     };
-
-    // Image assets are shared with every mesh that names them, and kept while the mesh lives
-    const auto TextureOfAsset = [&FindAssetTexture, &Mesh](FAssetId Id, bool bSrgb)
-    {
-        const TSharedPtr<MTexture> Texture =
-            Id.IsValid() && FindAssetTexture.IsSet() ? FindAssetTexture(Id, bSrgb) : TSharedPtr<MTexture>();
-        if (!Texture.IsValid())
-        {
-            return 0u;
-        }
-        Mesh.AssetTextures.AddUnique(Texture);
-        return Texture->Image->TextureIndex;
-    };
-
-    const int32 LayerCount = FMath::Min(Material.Layers.Num(), FMeshMaterial::MaxLayers);
-    Materials.Add(FGpuMaterial{
+    return {
         .BaseColor = Material.BaseColor,
         .Emissive = {Material.Emissive.R, Material.Emissive.G, Material.Emissive.B},
         .AlphaCutoff = Material.AlphaCutoff,
@@ -126,17 +125,25 @@ uint32 FStaticMeshes::AddMaterial(const FMeshMaterial& Material, TArrayView<cons
         .Roughness = Material.Roughness,
         .NormalScale = Material.NormalScale,
         .OcclusionStrength = Material.OcclusionStrength,
-        .BaseColorTexture =
-            Material.ColorMap.IsValid() ? TextureOfAsset(Material.ColorMap, true) : TextureOf(Material.BaseColorImage),
+        .BaseColorTexture = Material.ColorMap.IsValid()
+            ? GetAssetTexture(Material.ColorMap, true, FindAssetTexture, OutTextures)
+            : TextureOf(Material.BaseColorImage),
         .NormalTexture = TextureOf(Material.NormalImage),
         .MetalRoughTexture = TextureOf(Material.MetalRoughImage),
         .OcclusionTexture = TextureOf(Material.OcclusionImage),
         .EmissiveTexture = TextureOf(Material.EmissiveImage),
         .CellColumns = static_cast<uint32>(FMath::Max(Material.CellColumns, 1)),
         .CellRows = static_cast<uint32>(FMath::Max(Material.CellRows, 1)),
-        .LayerCount = static_cast<uint32>(LayerCount),
-        .LayerWeightsTexture = TextureOfAsset(Material.LayerWeights, false),
-    });
+        .LayerWeightsTexture = GetAssetTexture(Material.LayerWeights, false, FindAssetTexture, OutTextures),
+    };
+}
+
+uint32 FStaticMeshes::AddMaterial(const FMeshMaterial& Material, TArrayView<const uint32> ImageTextures,
+    const FFindAssetTexture& FindAssetTexture, MStaticMesh& Mesh, TArray<FGpuMaterial>& Materials)
+{
+    const int32 LayerCount = FMath::Min(Material.Layers.Num(), FMeshMaterial::MaxLayers);
+    Materials.Add(MakeMaterial(Material, ImageTextures, FindAssetTexture, Mesh.AssetTextures));
+    Materials.Last().LayerCount = static_cast<uint32>(LayerCount);
     const uint32 Slot = static_cast<uint32>(Materials.Num() - 1);
     for (int32 Index = 0; Index < LayerCount; ++Index)
     {
@@ -145,9 +152,9 @@ uint32 FStaticMeshes::AddMaterial(const FMeshMaterial& Material, TArrayView<cons
         Materials.Add(FGpuMaterial{
             .Metallic = Layer.Orm.IsValid() ? 1.0f : 0.0f,
             .Roughness = 1.0f,
-            .BaseColorTexture = TextureOfAsset(Layer.BaseColor, true),
-            .NormalTexture = TextureOfAsset(Layer.Normal, false),
-            .MetalRoughTexture = TextureOfAsset(Layer.Orm, false),
+            .BaseColorTexture = GetAssetTexture(Layer.BaseColor, true, FindAssetTexture, Mesh.AssetTextures),
+            .NormalTexture = GetAssetTexture(Layer.Normal, false, FindAssetTexture, Mesh.AssetTextures),
+            .MetalRoughTexture = GetAssetTexture(Layer.Orm, false, FindAssetTexture, Mesh.AssetTextures),
             .Tiling = FMath::Max(Layer.Tiling, 0.001f),
         });
     }

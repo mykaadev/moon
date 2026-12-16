@@ -254,6 +254,9 @@ struct FRenderMesh final
     /** The mesh */
     FAssetId Mesh{};
 
+    /** The material that takes the place of the mesh's own ones; empty for those */
+    FAssetId Material{};
+
     /** Where it is, in the world */
     FTransform Transform;
 

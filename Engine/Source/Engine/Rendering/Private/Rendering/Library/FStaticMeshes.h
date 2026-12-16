@@ -20,6 +20,12 @@ public: // Functions
     [[nodiscard]] static TResult<void> Fill(class MStaticMesh& Mesh, const struct FMeshData& Data,
         TArrayView<const uint32> ImageTextures, const FFindAssetTexture& FindAssetTexture, FStringView Name);
 
+    /** Material as the GPU reads it, without its layers: its images read by index through ImageTextures, and its image
+     *  assets through FindAssetTexture, which OutTextures keeps */
+    [[nodiscard]] static struct FGpuMaterial MakeMaterial(const struct FMeshMaterial& Material,
+        TArrayView<const uint32> ImageTextures, const FFindAssetTexture& FindAssetTexture,
+        TArray<TSharedPtr<class MTexture>>& OutTextures);
+
 private:
     /**
      * The levels of detail of Data that are drawn, in order, at most as many as a mesh holds and ending before the
@@ -40,4 +46,9 @@ private:
      */
     static uint32 AddMaterial(const struct FMeshMaterial& Material, TArrayView<const uint32> ImageTextures,
         const FFindAssetTexture& FindAssetTexture, class MStaticMesh& Mesh, TArray<struct FGpuMaterial>& Materials);
+
+    /** The place among all textures of the image asset Id, found through FindAssetTexture and kept in OutTextures; 0 for
+     *  none */
+    [[nodiscard]] static uint32 GetAssetTexture(FAssetId Id, bool bSrgb, const FFindAssetTexture& FindAssetTexture,
+        TArray<TSharedPtr<class MTexture>>& OutTextures);
 };

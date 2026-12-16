@@ -82,6 +82,9 @@ public: // Functions
     [[nodiscard]] TResult<TUniquePtr<class MStaticMesh>> CreateMesh(const struct FMeshData& Data,
         TArrayView<const struct FImage> Images, const FFindAssetTexture& FindAssetTexture, FStringView Name);
 
+    /** Material on its own, without images, to draw any mesh with. Waits for the GPU. Main thread only */
+    [[nodiscard]] TResult<TUniquePtr<class MMaterial>> CreateMaterial(const struct FMeshMaterial& Material);
+
     /**
      * Starts a 3D scene in what is drawn into now, seen and lit as View says, drawing the kept meshes of the instance
      * scene InstanceScene. Lights drawn after it go into it; it is drawn under the 2D drawing of the same target, its
@@ -101,9 +104,11 @@ public: // Functions
 
     /**
      * Puts Mesh, placed and looking as Instance says, into Instance's slot of the instance scene Scene, in place of
-     * what was there. Mesh is the loaded mesh that Instance's asset names; the asset is not read
+     * what was there. Mesh and Material are the loaded ones that Instance's assets name, which are not read; a null
+     * Material draws the mesh's own ones
      */
-    void SetInstance(int32 Scene, const TSharedPtr<const class MStaticMesh>& Mesh, const struct FRenderMesh& Instance);
+    void SetInstance(int32 Scene, const TSharedPtr<const class MStaticMesh>& Mesh,
+        const TSharedPtr<const class MMaterial>& Material, const struct FRenderMesh& Instance);
 
     /** Empties the slot Slot of the instance scene Scene; an empty slot stays empty */
     void RemoveInstance(int32 Scene, int32 Slot);

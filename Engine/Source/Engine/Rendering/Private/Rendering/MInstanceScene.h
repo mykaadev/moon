@@ -10,7 +10,7 @@
 // mesh placed somewhere else within MovingWindow changes of its last move is moving lately: it leaves the still shadow
 // casters until it stays put for that long
 //
-//     Scene.Set(Slot, Mesh, MInstanceScene::MakeSections(*Mesh), Primitive);
+//     Scene.Set(Slot, Mesh, Material, MInstanceScene::MakeSections(*Mesh, Part, Material.Get()), Primitive);
 //     Upload(Scene.GetChangedPrimitives(), Scene.GetChangedSections());
 //     Scene.FinishChanges();
 class MInstanceScene final
@@ -133,14 +133,19 @@ public: // Functions
     [[nodiscard]] static FPrimitive MakePrimitive(
         const class MStaticMesh& Mesh, int32 Part, const struct FRenderMesh& Instance);
 
-    /** The runs of triangles of Mesh's part Part, or of its body for -1, as Set takes them */
-    [[nodiscard]] static TArray<FMeshSection> MakeSections(const class MStaticMesh& Mesh, int32 Part);
+    /**
+     * The runs of triangles of Mesh's part Part, or of its body for -1, as Set takes them: each with its own material, or
+     * all drawn whole with Material when it is not null
+     */
+    [[nodiscard]] static TArray<FMeshSection> MakeSections(
+        const class MStaticMesh& Mesh, int32 Part, const class MMaterial* Material);
 
     /**
      * Puts the mesh Mesh, its runs Sections, placed as Primitive says, into the primitive record Slot, in place of what
-     * was there. Mesh is only held, so it lasts while drawn
+     * was there. Mesh and Material, which may be null, are only held, so they last while drawn
      */
-    void Set(int32 Slot, const TSharedPtr<const class MStaticMesh>& Mesh, TArrayView<const FMeshSection> Sections,
+    void Set(int32 Slot, const TSharedPtr<const class MStaticMesh>& Mesh,
+        const TSharedPtr<const class MMaterial>& Material, TArrayView<const FMeshSection> Sections,
         const FPrimitive& Primitive);
 
     /** Empties Slot; an empty slot stays empty */
@@ -272,10 +277,12 @@ private: // Variables
     uint64 ChangeSerial = 0;
 
     /**
-     * By primitive record: what the GPU reads, the mesh held, its first section, and 1 while it is in ChangedPrimitives
+     * By primitive record: what the GPU reads, the mesh and the material held, its first section, and 1 while it is in
+     * ChangedPrimitives
      */
     TArray<FPrimitive> Primitives;
     TArray<TSharedPtr<const class MStaticMesh>> Meshes;
+    TArray<TSharedPtr<const class MMaterial>> Materials;
     TArray<int32> FirstSections;
     TArray<uint8> PrimitiveMarks;
 

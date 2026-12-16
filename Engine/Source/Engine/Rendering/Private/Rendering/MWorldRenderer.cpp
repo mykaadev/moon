@@ -12,6 +12,7 @@
 #include "Rendering/Library/FRenderFrames.h"
 #include "Rendering/Library/FRenderViews.h"
 #include "Rendering/Library/FSpriteBatches.h"
+#include "Rendering/MMaterial.h"
 #include "Rendering/MRenderAssets.h"
 #include "Rendering/MRenderer.h"
 #include "Rendering/MStaticMesh.h"
@@ -76,11 +77,11 @@ void MWorldRenderer::DrawMeshes(MWorld& World, const FRenderFrame& Frame, MWorld
 
 void MWorldRenderer::UpdateInstances(MWorld& World, float Alpha, MWorld* Overlay)
 {
-    // A mesh read again from its changed file is a new mesh, which every entity showing it takes. A moved origin moves
+    // A mesh or a material read again from its changed file is a new one, which every entity showing it takes. A moved origin moves
     // every place the renderer keeps, and no change list hears of it
-    if (Assets.GetMeshReloads() != MeshReloads || World.GetOrigin() != Origin)
+    if (Assets.GetReloads() != Reloads || World.GetOrigin() != Origin)
     {
-        MeshReloads = Assets.GetMeshReloads();
+        Reloads = Assets.GetReloads();
         Origin = World.GetOrigin();
         Tracker.Reset();
     }
@@ -241,7 +242,9 @@ void MWorldRenderer::SendMesh(const FRenderMesh& Mesh)
         FLog::Warning(LogWorldRenderer, "An entity names a part that the mesh '{}' does not have, so it draws nothing.",
             Asset != nullptr ? Asset->SourcePath : Mesh.Mesh.ToString());
     }
-    Renderer.SetInstance(InstanceScene, Found, Mesh);
+    const TSharedPtr<MMaterial> Material =
+        Mesh.Material.IsValid() ? Assets.FindMaterial(Mesh.Material) : TSharedPtr<MMaterial>();
+    Renderer.SetInstance(InstanceScene, Found, Material, Mesh);
     Pending.Remove(Mesh.Slot);
 
     // A mesh's lamps shine from its body

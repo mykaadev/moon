@@ -33,4 +33,15 @@ void FAssetsAssetTypes::Register(MAssetTypes& AssetTypes)
     MeshDesc.Summary = "a 3D model";
     MeshDesc.Order = 10;
     AssetTypes.Register(MeshDesc);
+
+    FAssetTypeDesc MaterialDesc;
+    MaterialDesc.Name = Material;
+    MaterialDesc.Extensions = {"material"};
+    MaterialDesc.bTextReferences = true;
+    MaterialDesc.Icon = EUIIcon::Palette;
+    MaterialDesc.Hue = EUIHue::Pink;
+    MaterialDesc.Tone = EUITone::Accent;
+    MaterialDesc.Summary = "how a surface looks";
+    MaterialDesc.Order = 11;
+    AssetTypes.Register(MaterialDesc);
 }

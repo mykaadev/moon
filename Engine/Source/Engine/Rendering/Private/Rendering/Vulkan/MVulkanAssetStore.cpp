@@ -74,6 +74,20 @@ TResult<FMeshRange> MVulkanAssetStore::AllocateMesh(TArrayView<const FMeshVertex
     return Range;
 }
 
+TResult<FMeshRange> MVulkanAssetStore::AllocateMaterial(const FGpuMaterial& Material)
+{
+    FMeshRange Range;
+    ENGINE_RETURN_IF_ERROR(AllocateMaterials(Range, 1));
+    const TArrayView<const uint8> Bytes(reinterpret_cast<const uint8*>(&Material), sizeof(FGpuMaterial));
+    if (const TResult<void> Uploaded =
+            Device.Upload(*MaterialBuffer, Bytes, Range.FirstMaterial * sizeof(FGpuMaterial)); Uploaded.IsError())
+    {
+        FreeMesh(Range);
+        return Uploaded.GetError();
+    }
+    return Range;
+}
+
 TResult<void> MVulkanAssetStore::AllocateMaterials(FMeshRange& Range, int32 Count)
 {
     if (Count == 0)

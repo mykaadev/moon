@@ -6,7 +6,7 @@
 
 struct FGpuMaterial;
 
-// Where one mesh's vertices and indices lie in the shared mesh pages
+// Where one mesh's vertices and indices lie in the shared mesh pages, or where a material on its own does
 struct FMeshRange final
 {
     /** The page, or -1 for none */
@@ -84,6 +84,10 @@ public: // Functions
     [[nodiscard]] TResult<FMeshRange> AllocateMesh(TArrayView<const struct FMeshVertex> Vertices,
         TArrayView<const struct FMeshTangent> Tangents, TArrayView<const uint32> Indices,
         TArrayView<const FGpuMaterial> Materials = {});
+
+    /** Places Material on its own in the material buffer, in a range without a page; waits for the GPU. Only on the thread
+     *  that made the device */
+    [[nodiscard]] TResult<FMeshRange> AllocateMaterial(const FGpuMaterial& Material);
 
     /** Gives Range's space and material slots back once the frames that may use them have finished */
     void ReleaseLater(const FMeshRange& Range);

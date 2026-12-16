@@ -2,6 +2,7 @@
 
 #include "Rendering/Data/FDrawList.h"
 #include "Rendering/MInstanceScene.h"
+#include "Rendering/MMaterial.h"
 #include "Rendering/MStaticMesh.h"
 #include "Rendering/MTexture.h"
 #include "Rendering/Vulkan/MVulkanDevice.h"
@@ -51,7 +52,8 @@ void MRenderer::ReleaseInstanceScene(int32 Scene)
     ReleasedScenes.Add(MoveTemp(InstanceScenes[Scene]));
 }
 
-void MRenderer::SetInstance(int32 Scene, const TSharedPtr<const MStaticMesh>& Mesh, const FRenderMesh& Instance)
+void MRenderer::SetInstance(int32 Scene, const TSharedPtr<const MStaticMesh>& Mesh,
+    const TSharedPtr<const MMaterial>& Material, const FRenderMesh& Instance)
 {
     MInstanceScene& Instances = GetInstanceScene(Scene);
     ENGINE_CHECKF(Instance.Slot >= 0 && Mesh.IsValid(), "An instance needs a slot and a mesh.");
@@ -63,8 +65,8 @@ void MRenderer::SetInstance(int32 Scene, const TSharedPtr<const MStaticMesh>& Me
         Instances.Remove(Instance.Slot);
         return;
     }
-    const TArray<MInstanceScene::FMeshSection> Sections = MInstanceScene::MakeSections(*Mesh, Part);
-    Instances.Set(Instance.Slot, Mesh, Sections, MInstanceScene::MakePrimitive(*Mesh, Part, Instance));
+    const TArray<MInstanceScene::FMeshSection> Sections = MInstanceScene::MakeSections(*Mesh, Part, Material.Get());
+    Instances.Set(Instance.Slot, Mesh, Material, Sections, MInstanceScene::MakePrimitive(*Mesh, Part, Instance));
 }
 
 void MRenderer::RemoveInstance(int32 Scene, int32 Slot)

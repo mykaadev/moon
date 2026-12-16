@@ -152,6 +152,7 @@ void MMeshTracker::Consider(
     }
     OutSets.Add({
         .Mesh = Mesh->Mesh,
+        .Material = Mesh->Material,
         .Transform =
             Transform->bMoved ? FTransform::Blend(Transform->PreviousWorld, Transform->World, Alpha) : Transform->World,
         .Tint = Tint,

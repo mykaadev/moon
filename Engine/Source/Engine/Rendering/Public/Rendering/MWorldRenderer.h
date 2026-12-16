@@ -103,8 +103,8 @@ private: // Variables
     /** By slot: the meshes that have lamps inside, whose lights are added each frame */
     TMap<int32, FRenderMesh> Lit;
 
-    /** How many loaded meshes the asset manager had replaced at the last draw */
-    uint32 MeshReloads = 0;
+    /** How many loaded meshes and materials the asset manager had replaced at the last draw */
+    uint32 Reloads = 0;
 
     /** The world's origin at the last draw; the renderer keeps places relative to it */
     FDoubleVector Origin;

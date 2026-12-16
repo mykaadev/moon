@@ -31,9 +31,33 @@ To make the scene bright or dark, see [Light and Exposure](Light.md).
 Set `Tint` on the Static Mesh component. It multiplies the color of the material.
 `EmissiveScale` does the same for the parts that shine. A value of 0 turns them off, together with the lights in the model file.
 
-### Make a material
+### Give a mesh another material
 
-Materials come from the model file. Set them in your 3D editor, and the engine reads them on import:
+A model comes with its own materials. To draw it with one of yours, make a `.material` file in `Content`:
+
+```toml
+[Material]
+Color = "#C8553DFF"
+Roughness = 0.6
+```
+
+Then set `Material` on the Static Mesh component. The material covers the whole mesh. `Tint` still multiplies its color. Clear `Material` to see the model's own materials again.
+
+A material can be based on another one. The file then holds only the values that differ, and every other value follows the first material:
+
+```toml
+[Material]
+BasedOn = "c8553d00-1111-4222-8333-444455556666"
+Color = "#4D84BCFF"
+```
+
+`BasedOn` is the asset id of the other material, from its `.meta` file. When you save a material file, the open scene shows the change, also on the materials that are based on it.
+
+The values are in [Material file](#material-file).
+
+### Make the materials of a model
+
+Set them in your 3D editor, and the engine reads them on import:
 
 | Material property | Support |
 |---|---|
@@ -136,12 +160,26 @@ For ground that covers kilometers, see [Terrain](Terrain.md).
 | Property | Default | Effect |
 |---|---|---|
 | `Mesh` | none | The model file |
+| `Material` | none | The `.material` file that covers the whole mesh. Empty draws the materials of the model |
 | `Part` | empty | The part to draw. Empty draws the body |
 | `Tint` | white | Multiplies the base color |
 | `EmissiveScale` | 1 | Multiplies the emitted light. 0 also turns off the lights in the model |
 | `Cell` | 0 | The image to show from a grid |
 | `bVisible` | true | Shows or hides the mesh |
 | `bCastShadows` | true | Casts a shadow from the sun |
+
+### Material file
+
+| Value | Default | Effect |
+|---|---|---|
+| `BasedOn` | none | The material that gives every value this file does not have |
+| `Color` | white | The color of the surface |
+| `Metallic` | 0 | 0 for most surfaces, 1 for bare metal |
+| `Roughness` | 0.8 | 0 for a mirror, 1 for chalk |
+| `Emissive` | white | The color of the light it gives off |
+| `EmissiveStrength` | 0 | How much light it gives off, in nits. 200 is a screen, 5000 is a lamp |
+
+A material file has no images yet. For images, use the materials of the model. In C++, the values are the struct `FMaterial`, and `FMaterials` reads and writes the files.
 
 ### Settings
 

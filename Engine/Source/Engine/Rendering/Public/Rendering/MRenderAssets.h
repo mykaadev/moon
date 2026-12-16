@@ -3,11 +3,12 @@
 #include "Assets/FAssetId.h"
 #include "CoreMinimal.h"
 #include "Jobs/JobsTypes.h"
+#include "Materials/Data/FMaterial.h"
 #include "World/MSubsystem.h"
 
-// Loads the textures and meshes of the project by id. Each texture is loaded once: loading it again returns the same
-// object while anything still holds it. The CPU data of meshes and height maps comes from its loader. Textures and
-// meshes whose files change reload in place. A subsystem of the session, which takes the changes and the decoded
+// Loads the textures, meshes and materials of the project by id. Each texture is loaded once: loading it again returns the same
+// object while anything still holds it. The CPU data of meshes and height maps comes from its loader. Textures, meshes
+// and materials whose files change reload in place. A subsystem of the session, which takes the changes and the decoded
 // images before each frame draws
 //
 //     TResult<TSharedPtr<MTexture>> Ship = Application.GetSubsystem<MRenderAssets>().LoadTexture(ShipId);
@@ -37,7 +38,7 @@ public: // Functions
     [[nodiscard]] TSharedPtr<class MTexture> FindTexture(FAssetId Id) const;
 
     /**
-     * Reloads the textures and meshes whose files changed, and turns the images that workers decoded into textures. Runs
+     * Reloads the textures, meshes and materials whose files changed, and turns the images that workers decoded into textures. Runs
      * once per frame, on the main thread, after the registry found the changes
      */
     void OnFrame(float DeltaTime) override;
@@ -55,10 +56,16 @@ public: // Functions
     [[nodiscard]] TSharedPtr<class MStaticMesh> FindMesh(FAssetId Id) const;
 
     /**
-     * How many loaded meshes were replaced by a new reading of their changed files, so whoever keeps meshes knows to
-     * find them again
+     * The material Id, read the first time and kept; null, after logging why, when it cannot be read. One that is based
+     * on others has their values too
      */
-    [[nodiscard]] uint32 GetMeshReloads() const { return MeshReloads; }
+    [[nodiscard]] TSharedPtr<class MMaterial> FindMaterial(FAssetId Id);
+
+    /**
+     * How many loaded meshes and materials were replaced by a new reading of their changed files, so whoever keeps them
+     * knows to find them again
+     */
+    [[nodiscard]] uint32 GetReloads() const { return Reloads; }
 
     /** True while a worker is still reading a texture or a mesh */
     [[nodiscard]] bool IsLoading() const;
@@ -117,6 +124,19 @@ private: // Types
         [[nodiscard]] uint64 GetTypeHash() const { return HashCombine(Id.GetTypeHash(), static_cast<uint64>(Use)); }
     };
 
+    /** A material as it was read, and in GPU memory */
+    struct FLoadedMaterial final
+    {
+        /** Its values, those of the materials it is based on included */
+        FMaterial Values{};
+
+        /** The material; null when it cannot be read */
+        TSharedPtr<class MMaterial> Material;
+
+        /** Why it cannot be read, so the log says it once */
+        FString Error{};
+    };
+
 private: // Functions
     /** Turns the images that workers decoded into textures */
     void FinishTextures();
@@ -149,8 +169,14 @@ private: // Functions
      */
     void StartDecode(FAssetId Id, FStringView Path, ETextureUse Use, bool bReload);
 
-    /** Reloads the textures and meshes whose files changed */
+    /** Reloads the textures, meshes and materials whose files changed */
     void ApplyChanges();
+
+    /** Reads every loaded material again, since any may be based on a changed one, and replaces those that differ */
+    void ReloadMaterials();
+
+    /** Reads the material Id into Loaded, unless it has the same values already; true when it is another one now */
+    bool ReadMaterial(FAssetId Id, FLoadedMaterial& Loaded);
 
 private: // Variables
     /** Creates the textures and fonts */
@@ -189,6 +215,9 @@ private: // Variables
     /** Meshes that failed to load, so they are not requested again */
     TSet<FAssetId> FailedMeshes;
 
-    /** How many loaded meshes were replaced by a new reading */
-    uint32 MeshReloads = 0;
+    /** Loaded materials, by asset, kept while the manager lives */
+    TMap<FAssetId, FLoadedMaterial> Materials;
+
+    /** How many loaded meshes and materials were replaced by a new reading */
+    uint32 Reloads = 0;
 };

@@ -106,7 +106,7 @@ private: // Variables
     /** Draws the meshes into the pictures */
     TUniquePtr<class MWorldRenderer> WorldRenderer;
 
-    /** The mesh reload count and prefab forget count the pictures were drawn at */
-    uint32 MeshReloads = 0;
+    /** The reload count of the render assets and the prefab forget count the pictures were drawn at */
+    uint32 AssetReloads = 0;
     uint64 PrefabForgets = 0;
 };

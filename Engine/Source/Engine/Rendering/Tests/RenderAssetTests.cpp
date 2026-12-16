@@ -9,6 +9,7 @@
 #include "Misc/Library/FSystem.h"
 #include "Platform/MWindow.h"
 #include "Rendering/Data/FRenderSettings.h"
+#include "Rendering/MMaterial.h"
 #include "Rendering/MRenderAssets.h"
 #include "Rendering/MRenderer.h"
 #include "Rendering/MTexture.h"
@@ -17,20 +18,47 @@
 
 #include <doctest/doctest.h>
 
+// A renderer of an offscreen window, as a test of what is in GPU memory needs; Renderer is null, and the reason is
+// printed, where there is no window or no GPU
+struct FTestRenderer final
+{
+public: // Functions
+    /** Makes the window and the renderer */
+    FTestRenderer()
+    {
+        TResult<TUniquePtr<MWindow>> Created = MWindow::Create({.Title = "Asset test", .Width = 64, .Height = 64, .bOffscreen = true});
+        if (Created.IsError())
+        {
+            MESSAGE("Offscreen window unavailable: ", Created.GetError().Message.GetCStr());
+            return;
+        }
+        Window = Created.StealValue();
+        (void)Settings.Register<FRenderSettings>({.Prefix = "r", .Section = "Rendering"});
+        TResult<TUniquePtr<MRenderer>> Made = MRenderer::Create(*Window, Settings, false);
+        if (Made.IsError())
+        {
+            MESSAGE("Vulkan unavailable: ", Made.GetError().Message.GetCStr());
+            return;
+        }
+        Renderer = Made.StealValue();
+    }
+
+public: // Variables
+    /** The settings the renderer reads */
+    MSettings Settings;
+
+    /** The window it draws for */
+    TUniquePtr<MWindow> Window;
+
+    /** The renderer; null without a GPU */
+    TUniquePtr<MRenderer> Renderer;
+};
+
 TEST_CASE("A synchronous texture load joins a pending request")
 {
-    TResult<TUniquePtr<MWindow>> Window = MWindow::Create({.Title = "Texture test", .Width = 64, .Height = 64, .bOffscreen = true});
-    if (Window.IsError())
+    const FTestRenderer Test;
+    if (!Test.Renderer.IsValid())
     {
-        MESSAGE("Offscreen window unavailable: ", Window.GetError().Message.GetCStr());
-        return;
-    }
-    MSettings Settings;
-    (void)Settings.Register<FRenderSettings>({.Prefix = "r", .Section = "Rendering"});
-    TResult<TUniquePtr<MRenderer>> Renderer = MRenderer::Create(*Window.GetValue(), Settings, false);
-    if (Renderer.IsError())
-    {
-        MESSAGE("Vulkan unavailable: ", Renderer.GetError().Message.GetCStr());
         return;
     }
 
@@ -64,7 +92,7 @@ TEST_CASE("A synchronous texture load joins a pending request")
     MJobSystem Jobs(0); // Decode completes now, but the pending request has not been published.
     MAssetLoader Loader(*Registry.GetValue(), &Jobs);
     MSession Session;
-    Session.Seed(*Renderer.GetValue());
+    Session.Seed(*Test.Renderer);
     Session.Seed(Jobs);
     Session.Seed(*Registry.GetValue());
     Session.Seed(Loader);
@@ -118,3 +146,86 @@ TEST_CASE("A synchronous texture load joins a pending request")
     CHECK(Restored.GetValue() != Loaded.GetValue());
 #endif
 }
+
+#if !ENGINE_BUILD_SHIPPING
+TEST_CASE("A changed material is a new one for every material based on it, and the others stay")
+{
+    const FTestRenderer Test;
+    if (!Test.Renderer.IsValid())
+    {
+        return;
+    }
+    const FString Directory = FPath::Combine(FFileSystem::GetTempDirectory(), FString::Format("MoonMaterialTest-{}", FGuid::NewGuid()));
+    REQUIRE(FFileSystem::CreateDirectories(Directory).IsOk());
+    struct FCleanup final
+    {
+        FString Path;
+        ~FCleanup() { (void)FFileSystem::DeleteDirectoryRecursively(Path); }
+    } Cleanup{Directory};
+    const auto GetPath = [&Directory](FStringView Name) { return FPath::Combine(Directory, FString::Format("{}.material", Name)); };
+    const auto Write = [&GetPath](FStringView Name, FStringView Values)
+    {
+        const FAssetId Id = FAssetId::New();
+        REQUIRE(FFileSystem::WriteTextFile(GetPath(Name), FString::Format("[Material]\n{}", Values)).IsOk());
+        REQUIRE(FFileSystem::WriteTextFile(GetPath(Name) + ".meta", FString::Format("[Asset]\nId = \"{}\"\nType = \"Material\"\n", Id)).IsOk());
+        return Id;
+    };
+    const FAssetId Main = Write("Main", "Roughness = 0.5\n");
+    const FAssetId Based = Write("Based", FString::Format("BasedOn = \"{}\"\nMetallic = 1.0\n", Main));
+    const FAssetId Other = Write("Other", "Metallic = 0.5\n");
+
+    MAssetTypes Types;
+    FAssetsAssetTypes::Register(Types);
+    TResult<TUniquePtr<MAssetRegistry>> Registry = MAssetRegistry::Create(Directory, Types);
+    REQUIRE(Registry.IsOk());
+    Registry.GetValue()->WatchFiles();
+    MJobSystem Jobs(0);
+    MAssetLoader Loader(*Registry.GetValue(), &Jobs);
+    MSession Session;
+    Session.Seed(*Test.Renderer);
+    Session.Seed(Jobs);
+    Session.Seed(*Registry.GetValue());
+    Session.Seed(Loader);
+    MRenderAssets Assets;
+    Assets.Initialize(Session);
+    const auto Changed = [&](FAssetId ChangedId)
+    {
+        for (int32 Attempt = 0; Attempt < 100; ++Attempt)
+        {
+            Registry.GetValue()->PollChanges();
+            if (Registry.GetValue()->GetChangedAssets().Contains(ChangedId))
+            {
+                Assets.OnFrame(0.0f);
+                return true;
+            }
+            FSystem::Sleep(0.05);
+        }
+        return false;
+    };
+
+    const TSharedPtr<MMaterial> FirstBased = Assets.FindMaterial(Based);
+    const TSharedPtr<MMaterial> FirstOther = Assets.FindMaterial(Other);
+    REQUIRE(FirstBased.IsValid());
+    REQUIRE(FirstOther.IsValid());
+    CHECK(Assets.FindMaterial(Based) == FirstBased);
+    CHECK_FALSE(Assets.FindMaterial(FAssetId::New()).IsValid());
+
+    // The main one was never asked for, yet the one based on it follows it
+    REQUIRE(FFileSystem::WriteTextFile(GetPath("Main"), "[Material]\nRoughness = 0.75\n").IsOk());
+    REQUIRE(Changed(Main));
+    const TSharedPtr<MMaterial> SecondBased = Assets.FindMaterial(Based);
+    REQUIRE(SecondBased.IsValid());
+    CHECK(SecondBased != FirstBased);
+    CHECK(Assets.FindMaterial(Other) == FirstOther);
+    CHECK(Assets.GetReloads() == 1);
+
+    // Without its file it is gone, and comes back with it
+    REQUIRE(FFileSystem::DeleteFile(GetPath("Based")).IsOk());
+    REQUIRE(Changed(Based));
+    CHECK_FALSE(Assets.FindMaterial(Based).IsValid());
+    CHECK(Assets.GetReloads() == 2);
+    REQUIRE(FFileSystem::WriteTextFile(GetPath("Based"), FString::Format("[Material]\nBasedOn = \"{}\"\n", Main)).IsOk());
+    REQUIRE(Changed(Based));
+    CHECK(Assets.FindMaterial(Based).IsValid());
+}
+#endif

@@ -4,11 +4,13 @@
 #include "Images/Library/FImages.h"
 #include "Meshes/Data/FMeshData.h"
 #include "Rendering/Library/FStaticMeshes.h"
+#include "Rendering/MMaterial.h"
 #include "Rendering/MStaticMesh.h"
 #include "Rendering/MTexture.h"
 #include "Rendering/Vulkan/MVulkanAssetStore.h"
 #include "Rendering/Vulkan/MVulkanDevice.h"
 #include "Rendering/Vulkan/MVulkanFrames.h"
+#include "Rendering/Vulkan/VulkanShaderTypes.h"
 
 static constexpr FLogCategory LogRendering{"Rendering"};
 
@@ -117,6 +119,14 @@ TResult<TUniquePtr<MStaticMesh>> MRenderer::CreateMesh(const FMeshData& Data, TA
     const TArray<uint32> ImageTextures = CreateImageTextures(Images, Name, *Mesh);
     ENGINE_RETURN_IF_ERROR(FStaticMeshes::Fill(*Mesh, Data, ImageTextures, FindAssetTexture, Name));
     return Mesh;
+}
+
+TResult<TUniquePtr<MMaterial>> MRenderer::CreateMaterial(const FMeshMaterial& Material)
+{
+    TArray<TSharedPtr<MTexture>> Textures;
+    const TResult<FMeshRange> Range = Store->AllocateMaterial(FStaticMeshes::MakeMaterial(Material, {}, {}, Textures));
+    ENGINE_RETURN_IF_ERROR(Range);
+    return TUniquePtr<MMaterial>(new MMaterial(*Store, Range.GetValue()));
 }
 
 TArray<uint32> MRenderer::CreateImageTextures(TArrayView<const FImage> Images, FStringView Name, MStaticMesh& Mesh)

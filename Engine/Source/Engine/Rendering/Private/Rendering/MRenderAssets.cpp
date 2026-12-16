@@ -9,8 +9,10 @@
 #include "Images/Library/FImageFile.h"
 #include "Images/Library/FImages.h"
 #include "Jobs/MJobSystem.h"
+#include "Materials/Library/FMaterials.h"
 #include "Meshes/Data/FMeshData.h"
 #include "Profiling/MTraceScope.h"
+#include "Rendering/MMaterial.h"
 #include "Rendering/MRenderer.h"
 #include "Rendering/MStaticMesh.h"
 #include "Rendering/MTexture.h"
@@ -353,7 +355,7 @@ void MRenderAssets::FinishMeshes()
         TResult<TUniquePtr<MStaticMesh>> Created = MakeMesh(Id, *Data, Images.GetValue());
         if (Created.IsOk())
         {
-            MeshReloads += Meshes.Contains(Id) ? 1 : 0;
+            Reloads += Meshes.Contains(Id) ? 1 : 0;
             Meshes.Add(Id, TSharedPtr<MStaticMesh>(Created.StealValue()));
         }
         else
@@ -374,8 +376,64 @@ TResult<TUniquePtr<MStaticMesh>> MRenderAssets::MakeMesh(
     }, GetDebugName(Id));
 }
 
+TSharedPtr<MMaterial> MRenderAssets::FindMaterial(FAssetId Id)
+{
+    if (const FLoadedMaterial* const Known = Materials.Find(Id))
+    {
+        return Known->Material;
+    }
+    FLoadedMaterial& Loaded = Materials.Add(Id, FLoadedMaterial());
+    (void)ReadMaterial(Id, Loaded);
+    return Loaded.Material;
+}
+
+bool MRenderAssets::ReadMaterial(FAssetId Id, FLoadedMaterial& Loaded)
+{
+    const TResult<FMaterial> Read = FMaterials::Load(*Registry, Id);
+    if (Read.IsOk() && Loaded.Material.IsValid() && Read.GetValue() == Loaded.Values)
+    {
+        return false;
+    }
+    TResult<TUniquePtr<MMaterial>> Created = Read.IsOk()
+        ? Renderer->CreateMaterial(FMaterials::MakeMeshMaterial(Read.GetValue()))
+        : TResult<TUniquePtr<MMaterial>>(Read.GetError());
+    const bool bHadMaterial = Loaded.Material.IsValid();
+    if (Created.IsError())
+    {
+        // The meshes draw their own materials from now on
+        if (Created.GetError().Message != Loaded.Error)
+        {
+            FLog::Error(LogRenderAssets, "A material cannot be loaded: {}", Created.GetError().Message);
+        }
+        Loaded = {.Material = {}, .Error = Created.GetError().Message};
+        return bHadMaterial;
+    }
+
+    // The frames being drawn may still read the old one, so it keeps its place until they are done
+    Loaded = {.Values = Read.GetValue(), .Material = TSharedPtr<MMaterial>(Created.StealValue()), .Error = {}};
+    return true;
+}
+
+void MRenderAssets::ReloadMaterials()
+{
+    for (auto& [Id, Loaded] : Materials)
+    {
+        Reloads += ReadMaterial(Id, Loaded) ? 1 : 0;
+    }
+}
+
 void MRenderAssets::ApplyChanges()
 {
+    const bool bMaterials = Registry->GetChangedAssets().ContainsByPredicate([this](FAssetId Id)
+    {
+        const FAssetEntry* const Entry = Registry->FindAsset(Id);
+        return Materials.Contains(Id) || (Entry != nullptr && Entry->Type == FAssetsAssetTypes::Material);
+    });
+    if (bMaterials)
+    {
+        ReloadMaterials();
+    }
+
     // A changed texture reloads where it is used; a changed mesh is read again
     for (const FAssetId Id : Registry->GetChangedAssets())
     {
@@ -403,7 +461,7 @@ void MRenderAssets::ApplyChanges()
         {
             if (Meshes.Remove(Id))
             {
-                ++MeshReloads;
+                ++Reloads;
             }
             PendingMeshes.Remove(Id);
             FailedMeshes.Remove(Id);

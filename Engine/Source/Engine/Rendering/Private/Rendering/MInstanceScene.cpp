@@ -2,6 +2,7 @@
 
 #include "Math/FMatrix44.h"
 #include "Rendering/Library/FShadowCascades.h"
+#include "Rendering/MMaterial.h"
 #include "Rendering/MStaticMesh.h"
 #include "Rendering/RenderingTypes.h"
 #include "Rendering/Vulkan/MVulkanAssetStore.h"
@@ -73,7 +74,8 @@ bool MInstanceScene::HasSamePlace(const FPrimitive& A, const FPrimitive& B)
     return A.Cell == B.Cell;
 }
 
-TArray<MInstanceScene::FMeshSection> MInstanceScene::MakeSections(const MStaticMesh& Mesh, int32 Part)
+TArray<MInstanceScene::FMeshSection> MInstanceScene::MakeSections(
+    const MStaticMesh& Mesh, int32 Part, const MMaterial* Material)
 {
     TArray<FMeshSection> Sections;
     Sections.Reserve(Mesh.Sections.Num());
@@ -91,8 +93,9 @@ TArray<MInstanceScene::FMeshSection> MInstanceScene::MakeSections(const MStaticM
             .VertexOffset = static_cast<int32>(Mesh.Range->FirstVertex),
             .FirstIndex = Mesh.Range->FirstIndex + Section.FirstIndex,
             .IndexCount = Section.IndexCount,
-            .State = static_cast<uint8>((Section.bMasked ? StateMasked : 0) | (Section.bTwoSided ? StateTwoSided : 0)),
-            .Material = Section.Material,
+            .State = static_cast<uint8>(
+                (Section.bMasked && Material == nullptr ? StateMasked : 0) | (Section.bTwoSided ? StateTwoSided : 0)),
+            .Material = Material != nullptr ? Material->Range->FirstMaterial : Section.Material,
             .Lod = static_cast<uint32>(Section.Lod) | static_cast<uint32>(Mesh.LodCount) << 8,
             .LodError = Mesh.LodErrors.IsValidIndex(Section.Lod) ? Mesh.LodErrors[Section.Lod] : 0.0f,
             .NextLodError =
@@ -103,7 +106,7 @@ TArray<MInstanceScene::FMeshSection> MInstanceScene::MakeSections(const MStaticM
 }
 
 void MInstanceScene::Set(int32 Slot, const TSharedPtr<const MStaticMesh>& Mesh,
-    TArrayView<const FMeshSection> InSections, const FPrimitive& Primitive)
+    const TSharedPtr<const MMaterial>& Material, TArrayView<const FMeshSection> InSections, const FPrimitive& Primitive)
 {
     ENGINE_CHECKF(Slot >= 0, "An instance needs a slot.");
     AddPrimitives(Slot);
@@ -132,6 +135,7 @@ void MInstanceScene::Set(int32 Slot, const TSharedPtr<const MStaticMesh>& Mesh,
         AddSections(Slot, InSections, Primitive.Flags);
     }
     Meshes[Slot] = Mesh;
+    Materials[Slot] = Material;
     Primitives[Slot] = Primitive;
     Primitives[Slot].Flags |= Moving;
     MarkChanged(Slot, ChangedPrimitives, PrimitiveMarks);
@@ -172,6 +176,7 @@ void MInstanceScene::Remove(int32 Slot)
     MarkCaster(Slot);
     FreeSections(Slot);
     Meshes[Slot].Reset();
+    Materials[Slot].Reset();
     Primitives[Slot] = {};
     MarkChanged(Slot, ChangedPrimitives, PrimitiveMarks);
 }
@@ -315,6 +320,7 @@ void MInstanceScene::AddPrimitives(int32 Index)
     {
         Primitives.Add({});
         Meshes.Add({});
+        Materials.Add({});
         FirstSections.Add(IndexNone);
         PrimitiveMarks.Add(0);
         MoveSerials.Add(0);

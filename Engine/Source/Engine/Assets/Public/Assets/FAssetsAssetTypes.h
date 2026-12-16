@@ -13,7 +13,7 @@ struct FAssetsAssetTypes final
 public: // Functions
     FAssetsAssetTypes() = delete;
 
-    /** Registers data, textures and meshes in AssetTypes */
+    /** Registers data, textures, meshes and materials in AssetTypes */
     static void Register(MAssetTypes& AssetTypes);
 
 public: // Variables
@@ -25,4 +25,7 @@ public: // Variables
 
     /** A 3D model with its materials: .gltf or .glb */
     static constexpr FName Mesh{"Mesh"};
+
+    /** How a surface looks: .material */
+    static constexpr FName Material{"Material"};
 };
