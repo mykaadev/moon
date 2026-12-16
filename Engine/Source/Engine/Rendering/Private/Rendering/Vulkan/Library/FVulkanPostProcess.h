@@ -43,9 +43,4 @@ private:
     /** Makes Images' bloom chain, once: each image half the size of the one before, while the smaller side stays large
      *  enough */
     static void ReserveBloom(class MVulkanDevice& Device, FVulkanSceneImages& Images);
-
-    /** Records one draw of Pipeline over the whole of Target, reading what Constants name; with bLoad it keeps what
-     *  Target holds */
-    static void DrawOver(FVulkanScenePass& Pass, struct FVulkanImage& Target, EScenePipeline Pipeline,
-        const FBloomConstants& Constants, bool bLoad);
 };

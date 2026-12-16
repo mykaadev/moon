@@ -9,6 +9,8 @@ This page shows how to light a scene and how to control its brightness.
 2. Rotate the light. It shines along its forward axis.
 3. Select **Place Here > Light > Sky Light**. It fills the shadows with light from the sky.
 
+For a sky with real colors that lights the scene too, use a [Sky](Sky.md) in place of both.
+
 You do not set the exposure. The camera adjusts it when the scene becomes brighter or darker.
 
 ## Common tasks
@@ -91,7 +93,7 @@ Only the brightest Directional Light in a scene has an effect.
 | `Color` | `#BBD4FF` | The color of the sky |
 | `GroundColor` | `#6C6C6C` | The color of the light that the ground reflects up |
 
-The location of a Sky Light has no effect. Only the brightest one in a scene has an effect.
+The location of a Sky Light has no effect. Only the brightest one in a scene has an effect, and none in a scene with a [Sky](Sky.md).
 
 ### Point Light and Spot Light
 
@@ -121,7 +123,7 @@ The cone angles start at the center of the cone, so 30° makes a cone that is 60
 ## How it works
 
 1. The GPU calculates the light of each pixel, in nits.
-2. It measures the average brightness of the meshes in the picture. The background does not count.
+2. It measures the average brightness of the meshes in the picture. The background does not count. A [Sky](Sky.md) counts where it is not black.
 3. The exposure moves toward the value that makes this average a middle gray.
 4. Bloom spreads a small part of the light to the pixels around it.
 5. The tonemapper converts the result to screen colors.
@@ -141,7 +143,7 @@ Sprites and the UI appear after these steps, so they keep their colors.
 
 | You see | Fix |
 |---|---|
-| Black shadows | Add a Sky Light |
+| Black shadows | Add a Sky Light or a [Sky](Sky.md) |
 | A lamp that does nothing | The sun is too strong next to it. Decrease the `Illuminance` of the sun |
 | Brightness that changes when you turn the camera | Bring the minimum and maximum exposure values closer, or lock the exposure |
 | A small thing that is too bright against a black background | The background does not count in the average. Set a negative `Compensation` |

@@ -59,6 +59,7 @@ The guides are one course. You make a small game, and each guide adds one part t
 | [2D Rendering](Technical/Rendering.md) | sprites, animation, text and cameras |
 | [3D Rendering](Technical/Rendering3D.md) | meshes, materials and levels of detail |
 | [Light and Exposure](Technical/Light.md) | lights, brightness and bloom |
+| [Sky](Technical/Sky.md) | the sky, the time of day and its light |
 | [Shadows](Technical/Shadows.md) | how to set up shadows and correct their problems |
 | [Terrain](Technical/Terrain.md) | large ground, and the rocks and plants on it |
 | [View Modes](Technical/Views.md) | views that show how a scene is drawn |

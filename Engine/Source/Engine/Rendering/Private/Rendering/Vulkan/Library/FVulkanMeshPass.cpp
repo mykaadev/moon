@@ -7,6 +7,7 @@
 #include "Rendering/Vulkan/Library/FVulkanPipelines.h"
 #include "Rendering/Vulkan/Library/FVulkanSceneDraws.h"
 #include "Rendering/Vulkan/Library/FVulkanShadows.h"
+#include "Rendering/Vulkan/Library/FVulkanSky.h"
 #include "Rendering/Vulkan/MVulkanAssetStore.h"
 #include "Rendering/Vulkan/MVulkanDevice.h"
 #include "Rendering/Vulkan/MVulkanFrames.h"
@@ -153,5 +154,11 @@ void FVulkanMeshPass::RecordPass(FVulkanScenePass& Pass, const FVulkanShadowFram
     }
     FVulkanSceneDraws::DrawBatches(
         Pass, MeshPass == 0 ? 0 : Pass.SecondView * Pass.Batches.Num(), GetPipeline(Pass.Scene->View.ViewMode));
+
+    // The sky last, so it is worked out only where no mesh of either pass is
+    if (MeshPass == 1 || !Pass.bTwoPasses)
+    {
+        FVulkanSky::Draw(Pass);
+    }
     vkCmdEndRendering(Commands);
 }

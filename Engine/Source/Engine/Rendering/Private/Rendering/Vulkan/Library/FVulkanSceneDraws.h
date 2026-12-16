@@ -28,6 +28,11 @@ public: // Functions
     /** Limits drawing to the scene's part of the target; gives that part's size, at least one pixel */
     static FVector2 SetSceneViewport(FVulkanScenePass& Pass);
 
+    /** Records one draw of Pipeline over the whole of Target, with the Bytes of Constants; with bLoad it keeps what
+     *  Target holds */
+    static void DrawOver(FVulkanScenePass& Pass, struct FVulkanImage& Target, EScenePipeline Pipeline,
+        const void* Constants, uint32 Bytes, bool bLoad);
+
 private:
     /** Where the run of Batches that starts at Start ends: the batches after it in the same page and the same state,
      *  which one call draws. With bShadows only the cut-out bit of the state counts, since shadows draw every face */

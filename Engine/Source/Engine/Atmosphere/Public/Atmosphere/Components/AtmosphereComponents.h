@@ -17,9 +17,10 @@ struct MSTRUCT(DisplayName("Sky"), Tooltip("A sky with real colors. It needs a D
         Tooltip("How much air there is, as times the Earth's. More makes a deeper color and a redder sunset"))
     float AirDensity = 1.0f;
 
-    /** How much dust and water the air carries; 1 for a clear day */
+    /** How much dust and water the air carries; 1 for very clean air */
     MPROPERTY(EditAnywhere, ClampMin(0.0f), ClampMax(50.0f),
-        Tooltip("How much dust and water the air carries, as times a clear day's. More makes the horizon and the sky near the sun whiter"))
+        Tooltip("How much dust and water the air carries, as times very clean air's. More makes the sky near the sun whiter "
+                "and the rest of the horizon grayer"))
     float Haze = 1.0f;
 
     /** The ground's color: how much of the sun's and the sky's light it sends back up */

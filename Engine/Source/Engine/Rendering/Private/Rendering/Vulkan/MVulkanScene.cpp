@@ -11,6 +11,7 @@
 #include "Rendering/Vulkan/Library/FVulkanSceneDraws.h"
 #include "Rendering/Vulkan/Library/FVulkanShadows.h"
 #include "Rendering/Vulkan/Library/FVulkanShapes.h"
+#include "Rendering/Vulkan/Library/FVulkanSky.h"
 #include "Rendering/Vulkan/MVulkanDevice.h"
 #include "Rendering/Vulkan/MVulkanFrames.h"
 #include "Rendering/Vulkan/MVulkanScenePipelines.h"
@@ -107,7 +108,7 @@ void MVulkanScene::DrawForeground(
 
 bool MVulkanScene::IsEmpty(const FDrawScene& Scene)
 {
-    return Scene.Instances == nullptr || Scene.Instances->GetSectionCount() == 0;
+    return (Scene.Instances == nullptr || Scene.Instances->GetSectionCount() == 0) && !FVulkanSky::IsDrawn(Scene);
 }
 
 void MVulkanScene::ReleaseUnused(uint64 Frame)
@@ -159,6 +160,13 @@ TResult<void> MVulkanScene::ReloadShader(FStringView Name, TArrayView<const uint
         for (auto& [Key, State] : Views)
         {
             State.Kept = {};
+        }
+    }
+    if (Name == "SkyTables")
+    {
+        for (auto& [Key, State] : Views)
+        {
+            State.SkyAir.Reset();
         }
     }
     return {};
@@ -231,6 +239,8 @@ void MVulkanScene::RecordLit(FVulkanScenePass& Pass, MInstanceScene& Instances)
 
     // Then culled on the GPU, for the camera and each cascade drawn: each view's draws show only the instances it sees
     Pass.Frames->BeginZone(Pass.Commands, "GPU.Scene");
+    FVulkanSky::RecordTables(Pass);
+    FVulkanSky::RecordLight(Pass);
     FCullConstants Cull{};
     if (bDraws)
     {

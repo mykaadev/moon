@@ -46,8 +46,8 @@ public: // Functions
     void DrawForeground(
         VkCommandBuffer Commands, class MVulkanFrames& Frames, const struct FDrawScene& Scene, uint64 ViewKey);
 
-    /** True when Scene has nothing to light, as it has no meshes: it then only clears its depth and draws its grid and shapes
-     *  over the target's own background, and its exposure holds still */
+    /** True when Scene has nothing to light, as it has no meshes and shows no sky: it then only clears its depth and draws
+     *  its grid and shapes over the target's own background, and its exposure holds still */
     [[nodiscard]] static bool IsEmpty(const struct FDrawScene& Scene);
 
     /** Releases the state of views that were not drawn for a while, and the images no view used in the last frame */

@@ -1,6 +1,7 @@
 #include "Rendering/Vulkan/Library/FVulkanSceneDraws.h"
 
 #include "Rendering/Vulkan/FVulkanBarriers.h"
+#include "Rendering/Vulkan/Library/FVulkanPipelines.h"
 #include "Rendering/Vulkan/MVulkanAssetStore.h"
 #include "Rendering/Vulkan/MVulkanDevice.h"
 #include "Rendering/Vulkan/MVulkanFrames.h"
@@ -137,6 +138,24 @@ void FVulkanSceneDraws::DrawBatches(FVulkanScenePass& Pass, int32 FirstCommand, 
         Pass.Frames->CountDraws(1);
         Start = End;
     }
+}
+
+void FVulkanSceneDraws::DrawOver(FVulkanScenePass& Pass, FVulkanImage& Target, EScenePipeline Pipeline,
+    const void* Constants, uint32 Bytes, bool bLoad)
+{
+    const VkCommandBuffer Commands = Pass.Commands;
+    FVulkanPipelines::BeginRendering(Commands, {{0, 0}, Target.Extent}, Target.View, VK_NULL_HANDLE,
+        bLoad ? VK_ATTACHMENT_LOAD_OP_LOAD : VK_ATTACHMENT_LOAD_OP_DONT_CARE);
+    const VkViewport Viewport{
+        0.0f, 0.0f, static_cast<float>(Target.Extent.width), static_cast<float>(Target.Extent.height), 0.0f, 1.0f};
+    const VkRect2D Scissor{{0, 0}, Target.Extent};
+    vkCmdSetViewport(Commands, 0, 1, &Viewport);
+    vkCmdSetScissor(Commands, 0, 1, &Scissor);
+    Pass.Pipelines->Bind(Commands, Pipeline);
+    Pass.Pipelines->PushConstants(Commands, Constants, Bytes);
+    vkCmdDraw(Commands, 3, 1, 0, 0);
+    Pass.Frames->CountDraws(1);
+    vkCmdEndRendering(Commands);
 }
 
 int32 FVulkanSceneDraws::GetRunEnd(TArrayView<const MInstanceScene::FBatch> Batches, int32 Start, bool bShadows)

@@ -8,7 +8,7 @@ This page shows how to put a model on the screen, prepare it for the engine, and
 1. Put a `.gltf` or `.glb` file in the `Content` folder of your project.
 2. Drag the mesh from the Content Browser into the viewport.
 3. Right-click in the viewport and select **Place Here > Light > Directional Light**.
-4. Do the same for **Sky Light**.
+4. Do the same for **Sky Light**. For a real sky, use a [Sky](Sky.md) in place of both lights.
 5. Select **Place Here > Camera**.
 6. Select the camera, and set `Projection` to `Perspective` in the **Details** panel.
 

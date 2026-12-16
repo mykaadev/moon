@@ -43,6 +43,14 @@ enum class EScenePipeline : uint8
     /** The grid over the scene */
     Grid,
 
+    /** The sky's tables, the light it gives the scene, in compute, and the sky behind the scene */
+    SkyTransmittance,
+    SkyScattering,
+    SkyGroundLight,
+    SkyView,
+    SkyLight,
+    Sky,
+
     /** 2D sprites drawn over what is there, and 2D layers added to it */
     Sprites,
     SpriteLayers,

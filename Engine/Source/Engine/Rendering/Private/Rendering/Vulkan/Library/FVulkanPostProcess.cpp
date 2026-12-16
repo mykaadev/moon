@@ -2,7 +2,6 @@
 
 #include "Rendering/Data/FDrawList.h"
 #include "Rendering/Vulkan/FVulkanBarriers.h"
-#include "Rendering/Vulkan/Library/FVulkanPipelines.h"
 #include "Rendering/Vulkan/Library/FVulkanSceneDraws.h"
 #include "Rendering/Vulkan/MVulkanDevice.h"
 #include "Rendering/Vulkan/MVulkanFrames.h"
@@ -104,7 +103,8 @@ void FVulkanPostProcess::RecordBloom(FVulkanScenePass& Pass)
             .Source = Source.TextureIndex,
             .First = bDown && Level == 0 ? 1u : 0u,
         };
-        DrawOver(Pass, Target, bDown ? EScenePipeline::Downsample : EScenePipeline::Upsample, Constants, !bDown);
+        FVulkanSceneDraws::DrawOver(Pass, Target, bDown ? EScenePipeline::Downsample : EScenePipeline::Upsample, &Constants,
+            sizeof(Constants), !bDown);
     }
     if (Levels > 0)
     {
@@ -211,22 +211,4 @@ void FVulkanPostProcess::ReserveBloom(MVulkanDevice& Device, FVulkanSceneImages&
         Images.Bloom.Add(Image.StealValue());
         Device.AddTexture(*Images.Bloom.Last());
     }
-}
-
-void FVulkanPostProcess::DrawOver(FVulkanScenePass& Pass, FVulkanImage& Target, EScenePipeline Pipeline,
-    const FBloomConstants& Constants, bool bLoad)
-{
-    const VkCommandBuffer Commands = Pass.Commands;
-    FVulkanPipelines::BeginRendering(Commands, {{0, 0}, Target.Extent}, Target.View, VK_NULL_HANDLE,
-        bLoad ? VK_ATTACHMENT_LOAD_OP_LOAD : VK_ATTACHMENT_LOAD_OP_DONT_CARE);
-    const VkViewport Viewport{
-        0.0f, 0.0f, static_cast<float>(Target.Extent.width), static_cast<float>(Target.Extent.height), 0.0f, 1.0f};
-    const VkRect2D Scissor{{0, 0}, Target.Extent};
-    vkCmdSetViewport(Commands, 0, 1, &Viewport);
-    vkCmdSetScissor(Commands, 0, 1, &Scissor);
-    Pass.Pipelines->Bind(Commands, Pipeline);
-    Pass.Pipelines->PushConstants(Commands, &Constants, sizeof(Constants));
-    vkCmdDraw(Commands, 3, 1, 0, 0);
-    Pass.Frames->CountDraws(1);
-    vkCmdEndRendering(Commands);
 }

@@ -433,6 +433,75 @@ struct FGridConstants final
     float Least;
 };
 
+// What the shaders of the sky's tables get
+struct FSkyTableConstants final
+{
+    /** The direction of the sun, and how high the eye is above the ground, in kilometers */
+    float SunDirection[3];
+    float Height;
+
+    /** How much of the light the ground sends back up, and the planet's radius in kilometers */
+    float GroundColor[3];
+    float PlanetRadius;
+
+    /** How much air there is, and how much haze, as times the Earth's */
+    float AirDensity;
+    float Haze;
+
+    /** The tables made before the one drawn; 0 for the ground's light where it is not made yet */
+    uint32 Transmittance;
+    uint32 Scattering;
+    uint32 GroundLight;
+};
+
+// What the shader that lights the scene from the sky gets
+struct FSkyLightConstants final
+{
+    /** Where the scene's constants are */
+    VkDeviceAddress Scene;
+
+    /** How high the eye is above the ground, and the planet's radius, in kilometers */
+    float Height;
+    float PlanetRadius;
+
+    /** The direction of the sun */
+    float SunDirection[3];
+
+    /** The tables */
+    uint32 Transmittance;
+    uint32 SkyView;
+};
+
+// What the sky's shader gets
+struct FSkyConstants final
+{
+    /** Where the view's exposure is */
+    VkDeviceAddress Exposure;
+
+    /** How high the eye is above the ground, and the planet's radius, in kilometers */
+    float Height;
+    float PlanetRadius;
+
+    /** Where the middle of the picture looks, and the first table */
+    float Forward[3];
+    uint32 Transmittance;
+
+    /** The way from the picture's middle to its right edge, a centimeter in front of the eye, and the view of the sky */
+    float Right[3];
+    uint32 SkyView;
+
+    /** The same to its top edge */
+    float Up[3];
+    uint32 Unused0;
+
+    /** The direction of the sun */
+    float SunDirection[3];
+    uint32 Unused1;
+
+    /** The sun's light on the ground at noon, in lux */
+    float SunLight[3];
+};
+
 // What the bloom shaders get
 struct FBloomConstants final
 {

@@ -136,7 +136,7 @@ struct FRenderSky final
     /** The planet's radius, in kilometers */
     float PlanetRadius = 6360.0f;
 
-    /** How much air there is, and how much dust and water it carries, as times a clear day's on the Earth */
+    /** How much air there is, and how much dust and water it carries, as times very clean air's on the Earth */
     float AirDensity = 1.0f;
     float Haze = 1.0f;
 

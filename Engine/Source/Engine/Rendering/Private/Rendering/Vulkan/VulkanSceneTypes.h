@@ -91,6 +91,16 @@ struct FVulkanViewState final
     /** What its cached map was last drawn for */
     MInstanceScene::FKeptMap Kept;
 
+    /** The sky's tables: how much light gets through the air, the light scattered more than once, the light the ground gets
+     *  from the sky, and the view of sky and ground around the eye; made the first time the view has a sky */
+    TUniquePtr<struct FVulkanImage> SkyTransmittance;
+    TUniquePtr<struct FVulkanImage> SkyScattering;
+    TUniquePtr<struct FVulkanImage> SkyGroundLight;
+    TUniquePtr<struct FVulkanImage> SkyView;
+
+    /** The air its tables were made for; unset to make them again */
+    TOptional<FRenderSky> SkyAir;
+
     /** The last frame its farthest cascade was cached */
     uint64 CachedFrame = 0;
 

@@ -47,9 +47,11 @@ The CPU can prepare one frame while the GPU draws the one before it.
 | Pass | Zone | Result |
 |---|---|---|
 | Upload | | The meshes that changed go to the GPU |
+| Sky tables | `GPU.SkyTables`, `GPU.SkyLight` | The sky around the camera, and its light. Only with a [Sky](Sky.md) |
 | Culling | `GPU.Culling` | The list of meshes to draw |
 | Shadows | `GPU.Shadows` | The shadow maps |
 | Meshes | `GPU.Meshes` | The light of each pixel, and the depth |
+| Sky | `GPU.Sky` | The sky, where no mesh is |
 | Exposure | `GPU.Exposure` | The brightness of the picture |
 | Bloom | `GPU.Bloom` | The glow |
 | Tonemap | `GPU.Tonemap` | The final colors, in the target |
@@ -96,6 +98,7 @@ Some files have no entry point, because other shaders import them:
 | `Common.slang` | Helper functions |
 | `Instance.slang` | The layout of primitives, sections, and materials |
 | `Lighting.slang` | Light and shadows |
+| `Atmosphere.slang` | The air of the sky |
 | `DebugViews.slang` | The colors of the view modes |
 
 A struct that C++ sends to a shader exists in both languages. A `static_assert` with `FShaderLayout::Matches` stops the build if the two differ. If you change such a struct, build again.
@@ -191,7 +194,7 @@ The mode then appears in the **Show** menu and in the `show` command. [View Mode
 | `MRenderer` | The public class for drawing |
 | `MVulkanFrames` | Records and sends the GPU commands |
 | `MVulkanScene` | Runs the 3D passes |
-| `FVulkanCulling`, `FVulkanShadows`, `FVulkanMeshPass`, `FVulkanPostProcess` | The passes |
+| `FVulkanCulling`, `FVulkanShadows`, `FVulkanMeshPass`, `FVulkanSky`, `FVulkanPostProcess` | The passes |
 | `MVulkanScenePipelines` | The shaders and pipelines of the 3D passes |
 | `MVulkanAssetStore` | Meshes, materials, and textures on the GPU |
 | `FVulkanBarriers` | The barriers |

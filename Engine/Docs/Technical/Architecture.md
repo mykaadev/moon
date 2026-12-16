@@ -15,6 +15,7 @@ The engine is a set of modules. A module is a folder of code that does one job, 
  ----------------------------------------------------------------
  Features         Rendering    GameUI     Input      Audio
                   Physics2D    Physics3D  Terrain    Gameplay
+                  Atmosphere
  ----------------------------------------------------------------
  World            entities, components, behaviors, subsystems
  ----------------------------------------------------------------
@@ -139,7 +140,7 @@ Use the world, its entities and the renderer only on the main thread. `FLog` wor
 | --- | --- |
 | Entities, behaviors and scenes | [World](World.md), [Scenes and Prefabs](ScenesAndPrefabs.md) |
 | Files in `Content/` | [Assets](Assets.md) |
-| What you see | [2D Rendering](Rendering.md), [3D Rendering](Rendering3D.md), [Light and Exposure](Light.md), [Shadows](Shadows.md), [Terrain](Terrain.md) |
+| What you see | [2D Rendering](Rendering.md), [3D Rendering](Rendering3D.md), [Light and Exposure](Light.md), [Sky](Sky.md), [Shadows](Shadows.md), [Terrain](Terrain.md) |
 | Physics, sound and input | [2D Physics](Physics2D.md), [3D Physics](Physics3D.md), [Audio](Audio.md), [Input](Input.md) |
 | Ready-made parts for 3D games | [Gameplay Parts](Gameplay.md) |
 | Menus and tools | [Game UI](GameUI.md), [Tool Panels](ToolUI.md) |

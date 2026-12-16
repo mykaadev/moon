@@ -78,7 +78,7 @@ struct MSTRUCT(DisplayName("World Settings")) FSceneSettingsComponent final
     EScenePlane Plane = EScenePlane::TopDown;
 
     /** The color where nothing is drawn */
-    MPROPERTY(EditAnywhere, Tooltip("The color behind everything, where nothing is drawn"))
+    MPROPERTY(EditAnywhere, Tooltip("The color behind everything, where nothing is drawn. A Sky covers it"))
     FColor Background = FColor::FromHex(0x111317);
 
     /** How sprites of the same draw order are ordered */

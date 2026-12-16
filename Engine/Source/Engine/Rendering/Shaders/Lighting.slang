@@ -152,8 +152,6 @@ static const float ShadowFade = 0.1;
 // The most the depth bias grows on a surface leaning away from the sun, in times the bias
 static const float MaxSlope = 4.0;
 
-static const float Pi = 3.14159265;
-
 // How far Position lies along the view for the shadows: without perspective, cascades lie
 // around the eye, both ways along the view
 float GetShadowDistance(FSceneConstants* Scene, float3 Position)

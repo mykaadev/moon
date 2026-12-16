@@ -42,7 +42,8 @@ groupshared float Counts[Threads];
 [numthreads(256, 1, 1)]
 void MeasureMain(uint Thread : SV_GroupIndex)
 {
-    // Each thread reads four points of a 32 by 32 grid; only where the scene has something
+    // Each thread reads four points of a 32 by 32 grid; only where the scene has something. A surface's opacity is 1
+    // and counts fully; a sky's goes up to 2, which does not count, as it gets black
     const float Previous = max(Constants.Exposure.Exposure, 1e-30);
     float Sum = 0.0;
     float Count = 0.0;
@@ -53,8 +54,9 @@ void MeasureMain(uint Thread : SV_GroupIndex)
         const float4 Color = Textures[NonUniformResourceIndex(Constants.Texture)].SampleLevel(Point, 0.0);
         if (Color.a > 0.5)
         {
-            Sum += log2(max(Luminance(Color.rgb) / Previous, 1e-4));
-            Count += 1.0;
+            const float Weight = saturate(2.0 - Color.a);
+            Sum += log2(max(Luminance(Color.rgb) / Previous, 1e-4)) * Weight;
+            Count += Weight;
         }
     }
     Sums[Thread] = Sum;

@@ -30,6 +30,8 @@ public struct FExposure
     public float Measured;
 };
 
+public static const float Pi = 3.14159265;
+
 // Middle gray: a base color, and where exposure places a scene's average brightness
 public static const float MiddleGray = 0.18;
 

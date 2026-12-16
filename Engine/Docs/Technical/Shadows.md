@@ -36,7 +36,7 @@ Shadows.CascadeDistribution = 0.95
 | Dark stripes on slopes only | Increase `NormalBias` by 0.5 |
 | A gap between an object and its shadow | Decrease `DepthBias` and `NormalBias` |
 | Shadows stop in the distance | Increase `Distance` |
-| Shadows are fully black | Add a Sky Light. See [Light and Exposure](Light.md) |
+| Shadows are fully black | Add a Sky Light or a [Sky](Sky.md). See [Light and Exposure](Light.md) |
 | A lamp has no shadow | Only the Directional Light casts shadows |
 | A very small object has no shadow | Increase `Resolution` or decrease `Distance` |
 

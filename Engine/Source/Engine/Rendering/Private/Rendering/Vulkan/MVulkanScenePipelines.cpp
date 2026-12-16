@@ -30,6 +30,12 @@
 #include "Shaders/Shadow.spv.h"
 #include "Shaders/Shapes.layout.h"
 #include "Shaders/Shapes.spv.h"
+#include "Shaders/Sky.layout.h"
+#include "Shaders/Sky.spv.h"
+#include "Shaders/SkyLight.layout.h"
+#include "Shaders/SkyLight.spv.h"
+#include "Shaders/SkyTables.layout.h"
+#include "Shaders/SkyTables.spv.h"
 #include "Shaders/Sprite.spv.h"
 #include "Shaders/Tonemap.layout.h"
 #include "Shaders/Tonemap.spv.h"
@@ -70,6 +76,10 @@ static_assert(FShaderLayout::Matches<MInstanceScene::FSection>(OutlineMaskLayout
 static_assert(FShaderLayout::Matches<FOutlineMaskConstants>(OutlineMaskLayout, "FOutlineMaskConstants"));
 static_assert(FShaderLayout::Matches<FOutlineConstants>(OutlineLayout, "FOutlineConstants"));
 static_assert(FShaderLayout::Matches<FGridConstants>(GridLayout, "FGridConstants"));
+static_assert(FShaderLayout::Matches<FSkyTableConstants>(SkyTablesLayout, "FSkyTableConstants"));
+static_assert(FShaderLayout::Matches<FSkyLightConstants>(SkyLightLayout, "FSkyLightConstants"));
+static_assert(FShaderLayout::Matches<FSceneConstants>(SkyLightLayout, "FSceneConstants"));
+static_assert(FShaderLayout::Matches<FSkyConstants>(SkyLayout, "FSkyConstants"));
 
 TResult<TUniquePtr<MVulkanScenePipelines>> MVulkanScenePipelines::Create(MVulkanDevice& InDevice)
 {
@@ -168,7 +178,7 @@ TResult<void> MVulkanScenePipelines::CreateAll()
     }
     static_assert(FitPushConstants<FMeshConstants, FShadowConstants, FCullConstants, FHzbConstants, FTonemapConstants,
         FShapeConstants, FBloomConstants, FExposureConstants, FProbeConstants, FOutlineMaskConstants,
-        FOutlineConstants, FGridConstants>);
+        FOutlineConstants, FGridConstants, FSkyTableConstants, FSkyLightConstants, FSkyConstants>);
 
     // clang-format off
     static constexpr VkFormat Light = LightFormat;
@@ -216,6 +226,18 @@ TResult<void> MVulkanScenePipelines::CreateAll()
         .Fragment = "FragmentMain", .Color = Target, .Blend = EBlend::Over, .Label = "Outline"});
     Set(EScenePipeline::Grid, {.Shader = "Grid", .Spirv = GridSpirv, .Vertex = "VertexMain",
         .Fragment = "FragmentMain", .Color = Target, .Blend = EBlend::Over, .Label = "Grid"});
+    Set(EScenePipeline::SkyTransmittance, {.Shader = "SkyTables", .Spirv = SkyTablesSpirv, .Vertex = "VertexMain",
+        .Fragment = "TransmittanceMain", .Color = Light, .Label = "Sky transmittance"});
+    Set(EScenePipeline::SkyScattering, {.Shader = "SkyTables", .Spirv = SkyTablesSpirv, .Vertex = "VertexMain",
+        .Fragment = "ScatteringMain", .Color = Light, .Label = "Sky scattering"});
+    Set(EScenePipeline::SkyGroundLight, {.Shader = "SkyTables", .Spirv = SkyTablesSpirv, .Vertex = "VertexMain",
+        .Fragment = "GroundLightMain", .Color = Light, .Label = "Sky light on the ground"});
+    Set(EScenePipeline::SkyView, {.Shader = "SkyTables", .Spirv = SkyTablesSpirv, .Vertex = "VertexMain",
+        .Fragment = "SkyViewMain", .Color = Light, .Label = "Sky view"});
+    Set(EScenePipeline::SkyLight, {.Shader = "SkyLight", .Spirv = SkyLightSpirv, .Compute = "SkyLightMain",
+        .Label = "Sky light"});
+    Set(EScenePipeline::Sky, {.Shader = "Sky", .Spirv = SkySpirv, .Vertex = "VertexMain",
+        .Fragment = "FragmentMain", .Color = Light, .Depth = Depth, .Label = "Sky"});
     Set(EScenePipeline::Sprites, {.Shader = "Sprite", .Spirv = SpriteSpirv, .Vertex = "VertexMain",
         .Fragment = "FragmentMain", .Input = EVertexInput::Sprite, .Color = Target, .Blend = EBlend::AlphaOver,
         .Label = "Sprites"});
