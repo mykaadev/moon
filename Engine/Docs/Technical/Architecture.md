@@ -154,7 +154,7 @@ Use the world, its entities and the renderer only on the main thread. `FLog` wor
 | `Engine/ThirdParty` | Code from other authors |
 | `Engine/CMake` | The build functions |
 | `Engine/Templates` | The files of a new project |
-| `Projects` | The sample games: `MoonMiner` in 2D, `Outpost` in 3D, and `Sandbox` with a scene for each feature |
+| `Projects` | The sample games: `MoonMiner` in 2D, `Playground` in 3D, and `Sandbox` with a scene for each feature |
 
 A module has a `Public` folder with the headers that other modules can use, a `Private` folder and a `Tests` folder.
 

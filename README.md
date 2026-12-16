@@ -90,7 +90,7 @@ Then follow the [guides](https://mykaadev.github.io/moon/guides/), from your fir
 | `Engine/Templates` | What a new game starts from |
 | `Projects/Sandbox` | The test scenes |
 | `Projects/MoonMiner` | A small 2D game |
-| `Projects/Outpost` | A 3D sample |
+| `Projects/Playground` | A small 3D game |
 
 ## 🚧 Limits
 - moon is still being made, so things change often.

@@ -94,7 +94,7 @@ public: // Functions
         Structs.AddUnique(&Struct);
     }
 
-    /** The registered struct of settings whose key is Key, such as "OutpostGameSettings" for FOutpostGameSettings, or null */
+    /** The registered struct of settings whose key is Key, such as "MyGameSettings" for FMyGameSettings, or null */
     [[nodiscard]] const FStructInfo* FindStruct(FStringView Key) const;
 
     /** The registered structs of settings, in the order they were registered */

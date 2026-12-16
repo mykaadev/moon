@@ -46,7 +46,7 @@ In the editor, **Edit > Settings** writes these files for you. Select the file w
 Write a dash, the name, an equals sign and the value:
 
 ```sh
-Outpost -r.VSync=false -audio.Volume=0.2
+Playground -r.VSync=false -audio.Volume=0.2
 ```
 
 A setting without a value gets `true`.
@@ -72,7 +72,7 @@ A setting can have a value in many places. The last one in this table wins:
 | Command line | `-r.VSync=false` | This run only |
 | Console | Typed in the console | This run only |
 
-The file of the user layer is in `~/.local/share/Engine/Settings/` on Linux and `%APPDATA%\Engine\Settings\` on Windows. The game and its editor have different files, such as `Outpost.toml` and `OutpostEditor.toml`.
+The file of the user layer is in `~/.local/share/Engine/Settings/` on Linux and `%APPDATA%\Engine\Settings\` on Windows. The game and its editor have different files, such as `Playground.toml` and `PlaygroundEditor.toml`.
 
 ## Add your own setting
 

@@ -200,7 +200,7 @@ To open the door with a motor, set `MotorSpeed` and `MaxMotorTorque` from code.
 
 ### Make a vehicle
 
-A vehicle is one body with wheels as children. The [Outpost](../../../Projects/Outpost) sample has a complete rover.
+A vehicle is one body with wheels as children. The [Playground](../../../Projects/Playground) game has a complete cart.
 
 1. Give the root entity a **Body 3D** and a **Collider 3D**.
 2. Add one child entity for each wheel, at the center of the wheel.

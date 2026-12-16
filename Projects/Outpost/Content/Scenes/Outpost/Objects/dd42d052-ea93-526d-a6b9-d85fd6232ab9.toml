@@ -1,9 +1,0 @@
-[Object]
-Id = "dd42d052-ea93-526d-a6b9-d85fd6232ab9"
-Name = "Player Start"
-Format = 1
-Folder = "Setup"
-
-[Components.Transform]
-Local.Location = [-400.0, 400.0, 50.0]
-Local.Rotation = [0.0000000, -0.0000000, 0.2419219, 0.9702957]

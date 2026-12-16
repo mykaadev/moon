@@ -1,8 +1,0 @@
-[Project]
-Description = "A lunar outpost at dawn: the 3D showcase of the engine."
-GameSettings = "6cb73a4b-dcab-4ec2-89ac-da6410ac2473"
-Id = "01f87161-9fa6-437c-90fc-6263f54d4980"
-InputActions = "daed913d-258d-4c28-8f41-516f19a9d74c"
-Name = "Outpost"
-StartupScene = "bd5fcacd-9640-47af-9aa2-f6706247fec8"
-Version = "0.1.0"
