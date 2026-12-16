@@ -4,6 +4,8 @@
 #include "Components/MComponentRegistry.h"
 #include "Modules/MModule.h"
 #include "Modules/MRegistries.h"
+#include "Movers/MMover.h"
+#include "Movers/MSpinner.h"
 
 // Ready-made parts of games, such as a character that walks and jumps
 class MGameplayModule final : public MModule
@@ -14,7 +16,9 @@ public: // Functions
         MComponentRegistry& Components = Registries.GetRegistry<MComponentRegistry>();
         Components.Register<MCharacter>();
         Components.Register<MFollowCamera>();
+        Components.Register<MMover>();
         Components.Register<MPlayerControl>();
+        Components.Register<MSpinner>();
     }
 };
 

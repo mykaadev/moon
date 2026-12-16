@@ -18,11 +18,11 @@ Distances are in centimeters and times are in seconds. X is forward, Y is right 
 
 ## Write a behavior
 
-This behavior turns its entity.
+This behavior lifts its entity, as a balloon.
 
 ### 1. Write the class
 
-Make `MSpinner.h`:
+Make `MBalloon.h`:
 
 ```cpp
 #pragma once
@@ -30,32 +30,30 @@ Make `MSpinner.h`:
 #include "CoreMinimal.h"
 #include "World/MBehavior.h"
 
-// Turns its entity about the up axis
-class MSpinner final : public MBehavior
+// Lifts its entity
+class MBalloon final : public MBehavior
 {
 public: // Functions
     void OnFixedUpdate(float FixedDeltaTime) override;
 
 private: // Variables
-    /** Turning speed, in degrees per second */
-    MPROPERTY(EditAnywhere, Units("deg/s"))
-    float Speed = 90.0f;
+    /** How fast it rises, in centimeters per second */
+    MPROPERTY(EditAnywhere, Units("cm/s"))
+    float Speed = 50.0f;
 };
 ```
 
-Make `MSpinner.cpp`:
+Make `MBalloon.cpp`:
 
 ```cpp
-#include "MSpinner.h"
+#include "MBalloon.h"
 
 #include "Components/Data/Components.h"
 #include "World/MWorld.h"
 
-void MSpinner::OnFixedUpdate(float FixedDeltaTime)
+void MBalloon::OnFixedUpdate(float FixedDeltaTime)
 {
-    FTransformComponent& Transform = GetEntity().EditComponent<FTransformComponent>();
-    const float Angle = FMath::DegreesToRadians(Speed) * FixedDeltaTime;
-    Transform.Local.Rotation = FQuat::FromAxisAngle(FVector::Up(), Angle) * Transform.Local.Rotation;
+    GetEntity().EditComponent<FTransformComponent>().Local.Location.Z += Speed * FixedDeltaTime;
 }
 ```
 
@@ -68,7 +66,7 @@ Open the module file of your game, such as `Source/MyGame/Private/MMyGameModule.
 ```cpp
 void Register(MRegistries& Registries) override
 {
-    Registries.GetRegistry<MComponentRegistry>().Register<MSpinner>();
+    Registries.GetRegistry<MComponentRegistry>().Register<MBalloon>();
 }
 ```
 
@@ -78,10 +76,10 @@ A type that you do not register works in code, but the editor does not show it a
 
 1. Build the project and open it in the editor.
 2. Select an entity.
-3. In the **Details** panel, select **Add**, then **Spinner**.
+3. In the **Details** panel, select **Add**, then **Balloon**.
 4. Select **Play**.
 
-The entity turns. Change **Speed** in the **Details** panel to turn it faster.
+The entity rises. Change **Speed** in the **Details** panel to make it rise faster.
 
 ## Common tasks
 
@@ -120,7 +118,7 @@ Most of the time, you spawn a [prefab](ScenesAndPrefabs.md). You can also make a
 ```cpp
 MEntity Rock = GetWorld().CreateEntity("Rock");
 Rock.AddComponent<FTransformComponent>().Local.Location = {0.0f, 200.0f, 0.0f};
-Rock.AddBehavior<MSpinner>();
+Rock.AddBehavior<MBalloon>();
 ```
 
 ### Destroy an entity

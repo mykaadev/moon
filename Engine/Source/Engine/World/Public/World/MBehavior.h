@@ -13,15 +13,15 @@
 // show in Details and are saved in scenes and prefabs, once its type is registered with the
 // application's component types:
 //
-//     class MSpinner final : public MBehavior
+//     class MBalloon final : public MBehavior
 //     {
 //     public:
-//         void OnUpdate(float DeltaTime) override { GetEntity().EditComponent<FTransformComponent>().Local.Rotation.Yaw += Speed * DeltaTime; }
+//         void OnUpdate(float DeltaTime) override { GetEntity().EditComponent<FTransformComponent>().Local.Location.Z += Speed * DeltaTime; }
 //         MPROPERTY(EditAnywhere)
-//         float Speed = 90.0f;
+//         float Speed = 50.0f;
 //     };
 //
-//     Rock.AddBehavior<MSpinner>().Speed = 45.0f;
+//     Rock.AddBehavior<MBalloon>().Speed = 25.0f;
 class MBehavior
 {
 public: // Functions

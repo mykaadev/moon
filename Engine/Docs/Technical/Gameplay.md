@@ -159,6 +159,45 @@ Follow.Look(90.0f, -10.0f);   // Degrees about up, and above level
 
 When the target jumps to a place far away, the camera jumps too.
 
+## Mover
+
+A mover moves an entity between two places, such as a lift, a platform or a sliding door. The start is the place of the entity in the scene.
+
+### Make a lift
+
+1. Make an entity with a **Static Mesh** and a **Collider 3D** of the same size.
+2. Add a **Body 3D** and set **Type** to `Kinematic`. The lift then carries and pushes what it meets.
+3. Add a **Mover** and set **End Offset** to the distance that it travels.
+
+When a lift has child entities with their own colliders, give each child a kinematic **Body 3D** too.
+
+### Make a door that your code opens
+
+Turn off **Loops**, and call the mover:
+
+```cpp
+Door.FindBehavior<MMover>()->GoToEnd();     // Opens it
+Door.FindBehavior<MMover>()->GoToStart();   // Closes it
+```
+
+### Properties
+
+| Property | Default | Meaning |
+| --- | --- | --- |
+| `EndOffset` | `(0, 0, 300)` | Where the end is from the start, in centimeters along the axes of the parent |
+| `TravelTime` | `2` | The time from one end to the other, in seconds. It starts and stops softly |
+| `WaitTime` | `1` | The time that it waits at each end, in seconds |
+| `StartProgress` | `0` | Where it is when the game starts: `0` at the start, `1` at the end. Use different numbers to keep several platforms apart |
+| `bLoops` | on | It goes there and back. When off, it waits for your code |
+
+## Spinner
+
+A spinner turns an entity without end, such as a fan, a coin or a turning platform. Add a **Spinner** and set **Turn Rate**.
+
+`TurnRate` is the speed about its own forward, right and up axes, in degrees for each second. The default, `(0, 0, 90)`, turns it about up. With a collider and a kinematic body, it turns the things that stand on it.
+
+One entity can have a mover and a spinner.
+
 ## Source
 
 | Type | Responsibility |
@@ -166,5 +205,7 @@ When the target jumps to a place far away, the camera jumps too.
 | `MCharacter` | Moves an entity as a character |
 | `MPlayerControl` | Gives the input of the player to the character |
 | `MFollowCamera` | Keeps a camera behind the player |
+| `MMover` | Moves an entity between two places |
+| `MSpinner` | Turns an entity without end |
 
 The module is in `Engine/Source/Engine/Gameplay`.

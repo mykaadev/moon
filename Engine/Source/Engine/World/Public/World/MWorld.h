@@ -20,7 +20,7 @@
 //     TUniquePtr<MWorld> World = MWorld::Create();
 //     MEntity Rock = World->CreateEntity("Rock");
 //     Rock.AddComponent<FTransformComponent>();
-//     Rock.AddBehavior<MSpinner>();
+//     Rock.AddBehavior<MBalloon>();
 //     World->FixedUpdate(1.0f / 60.0f);
 //
 // A world made with the registry of types runs the registered subsystems its entities use: one

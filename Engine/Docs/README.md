@@ -71,7 +71,7 @@ The guides are one course. You make a small game, and each guide adds one part t
 | --- | --- |
 | [2D Physics](Technical/Physics2D.md) | movement and collision in a flat game |
 | [3D Physics](Technical/Physics3D.md) | movement, collision, raycasts and wheels in a 3D game |
-| [Gameplay Parts](Technical/Gameplay.md) | a ready-made character for a 3D game |
+| [Gameplay Parts](Technical/Gameplay.md) | a ready-made character, camera, lift and more for a 3D game |
 
 ### Tools
 
