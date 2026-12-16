@@ -70,7 +70,7 @@ A flipbook plays the frames of one image in order.
 
 ### Control the camera
 
-A scene can have many cameras. The game uses the active camera with the highest `Priority`.
+A scene can have many cameras. The game uses the active camera with the highest `Priority`. Give two active cameras different priorities, because the order of a scene does not decide between equal ones.
 
 To show more of the world, increase `ViewSize`. To go to a different camera, call `SetViewCamera`:
 

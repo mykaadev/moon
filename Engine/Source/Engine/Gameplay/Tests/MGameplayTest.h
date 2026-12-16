@@ -85,10 +85,9 @@ public: // Functions
     void Frame(const TArray<uint32>& Keys, FVector2 Mouse = {}, float Blend = 1.0f) const
     {
         Input.BeginFrame();
-        Input.ReleaseAll();
-        for (const uint32 Key : Keys)
+        for (const uint32 Key : {KeyW, KeyD, KeySpace, KeyLeftShift})
         {
-            Input.OnKeyEvent(Key, true);
+            Input.OnKeyEvent(Key, Keys.Contains(Key));
         }
         Input.OnMouseMotion(Mouse);
         Input.OnFrame(GetStepTime());

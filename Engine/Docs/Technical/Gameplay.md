@@ -98,12 +98,13 @@ A player control lets the player drive the **Character** on the same entity. For
 | `Move` | `Axis2D` | Walks |
 | `Run` | `Bool` | Runs while the player holds it. You can leave it out |
 | `Jump` | `Bool` | Jumps. Use the trigger `Pressed`. You can leave it out |
+| `Look` | `Delta2D` | Turns the [follow camera](#follow-camera), in degrees |
 
 The player control turns the context on and off, so your code does not do it.
 
 ### Stop the controls while a menu is open
 
-Turn the player control off. The character stops, and the keys of `Play` do nothing:
+Turn the player control off. The character stops, and the camera lets go of the mouse:
 
 ```cpp
 if (MPlayerControl* const Player = MPlayerControl::FindPlayer(GetWorld()))
@@ -116,11 +117,47 @@ Keep the pointer, and turn the same player control on again when the menu closes
 
 ### Change to another character
 
-Turn off the player control of the first character, and turn on the one of the second character. The order does not matter.
+Turn off the player control of the first character, and turn on the one of the second character. The order does not matter. The follow camera goes to the second character.
 
 ### Limits
 
 - There is one player. When two player controls are on, the same keys drive both characters.
+
+## Follow Camera
+
+A follow camera stays behind the player, as in a third-person game. The player turns it with the mouse or a stick. It stays on the near side of walls.
+
+### Make a follow camera
+
+1. Make an entity with a **Camera**.
+2. Set **Projection** to `Perspective`, and **Priority** to `1`, so that it wins over the other cameras of the scene.
+3. Add a **Follow Camera**.
+
+It finds the player by itself. To follow another entity, set **Target**.
+
+The player turns the camera with the action `Look` in the context `Play`. The camera holds the mouse while a [Player Control](#player-control) is on.
+
+### Properties
+
+| Property | Default | Meaning |
+| --- | --- | --- |
+| `Target` | empty | The entity that it follows. Empty follows the player |
+| `Distance` | `450` | How far behind it stays, in centimeters |
+| `Height` | `150` | The point that it turns around, in centimeters above the feet of the target. Keep this point inside the collider of the target |
+| `PitchRange` | `-75` to `60` | The lowest and the highest angle that it looks at, in degrees |
+| `FollowRate` | `18` | How fast it catches up with the target. A larger number is stiffer. `0` does not lag |
+| `CollisionRadius` | `20` | The size of the ball that keeps it out of walls, in centimeters |
+| `PassedLayer` | empty | A [collider layer](Physics3D.md) that it looks through, such as the layer of your crates |
+
+### Control it from code
+
+```cpp
+MFollowCamera& Follow = *Camera.FindBehavior<MFollowCamera>();
+Follow.Follow(Boss);          // Until you call it with an empty entity
+Follow.Look(90.0f, -10.0f);   // Degrees about up, and above level
+```
+
+When the target jumps to a place far away, the camera jumps too.
 
 ## Source
 
@@ -128,5 +165,6 @@ Turn off the player control of the first character, and turn on the one of the s
 | --- | --- |
 | `MCharacter` | Moves an entity as a character |
 | `MPlayerControl` | Gives the input of the player to the character |
+| `MFollowCamera` | Keeps a camera behind the player |
 
 The module is in `Engine/Source/Engine/Gameplay`.

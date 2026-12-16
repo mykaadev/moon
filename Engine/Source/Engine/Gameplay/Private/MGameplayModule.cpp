@@ -1,3 +1,4 @@
+#include "Cameras/MFollowCamera.h"
 #include "Characters/MCharacter.h"
 #include "Characters/MPlayerControl.h"
 #include "Components/MComponentRegistry.h"
@@ -12,6 +13,7 @@ public: // Functions
     {
         MComponentRegistry& Components = Registries.GetRegistry<MComponentRegistry>();
         Components.Register<MCharacter>();
+        Components.Register<MFollowCamera>();
         Components.Register<MPlayerControl>();
     }
 };
