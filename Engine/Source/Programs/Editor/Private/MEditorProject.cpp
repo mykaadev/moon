@@ -274,12 +274,17 @@ void MEditor::OpenFirstScene()
     {
         FLog::Warning(LogEditor, "The startup scene {} is not among the project's assets.", Scene.ToString());
     }
-    const FString File = Entry != nullptr ? Entry->SourcePath : FString();
-    if (File.IsEmpty())
+    const TResult<void> CanChange = Entry != nullptr ? MAssetRegistry::CheckCanChange(*Entry) : TResult<void>();
+    if (CanChange.IsError())
+    {
+        FLog::Warning(LogEditor, "The startup scene is not opened: {}", CanChange.GetError().Message);
+    }
+    if (Entry == nullptr || CanChange.IsError())
     {
         GetSceneDocument().New();
         return;
     }
+    const FString File = Entry->SourcePath;
     if (const TResult<int32> Opened = GetSceneDocument().Open(File); Opened.IsError())
     {
         FLog::Warning(LogEditor, "{}", Opened.GetError().Message);

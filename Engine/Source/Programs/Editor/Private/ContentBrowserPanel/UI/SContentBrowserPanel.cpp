@@ -199,6 +199,10 @@ void SContentBrowserPanel::DrawFolders(float Width, float Height)
                 FContentBrowser::ShowFolder(Data, Folder.Path);
             }
             SUI::Tooltip(FString::FormatCount(Folder.Count, "asset", "assets"));
+            if (FContentBrowser::TakeRevealFolder(Data, Folder))
+            {
+                SUI::RevealLast();
+            }
             SUI::IndentGuides(Folder.Depth, LevelStep);
             SUI::Indent(static_cast<float>(Folder.Depth) * LevelStep);
             SUI::Icon(Folder.bSelected ? EUIIcon::FolderOpen : EUIIcon::Folder, Folder.bSelected ? SUI::GetStyle().Colors.FolderCurrent : SUI::GetStyle().Colors.Folder);
@@ -396,8 +400,20 @@ void SContentBrowserPanel::DrawIdentity(const FContentDetailsView& Details)
 
 void SContentBrowserPanel::DrawAssetButtons(const FContentDetailsView& Details)
 {
-    // A playing game keeps its files
+    // A playing game keeps its files, and a module always: its asset can only be duplicated, into the project
     SUI::Space(4.0f);
+    if (!Details.KeptText.IsEmpty())
+    {
+        {
+            const SUIDisabledScope Disabled(!Details.bCanEdit);
+            if (SUI::Button("Duplicate", EUIButton::Secondary))
+            {
+                FContentBrowser::Duplicate(Data, Editor);
+            }
+        }
+        SUI::TextWrapped(Details.KeptText, EUITone::Faint);
+        return;
+    }
     {
         const SUIDisabledScope Disabled(!Details.bCanEdit);
         if (Details.bRenaming)
@@ -482,7 +498,7 @@ void SContentBrowserPanel::DrawMoveMenu()
     SUI::SectionLabel("Move to");
     for (const FContentMoveChoiceView& Choice : FContentBrowser::GetMoveChoices(Data, Editor))
     {
-        if (SUI::MenuItem(Choice.Label, "", Choice.bCurrent))
+        if (SUI::MenuItem(Choice.Path, "", Choice.bCurrent))
         {
             FContentBrowser::MoveTo(Data, Editor, Choice.Path);
         }
@@ -491,7 +507,7 @@ void SContentBrowserPanel::DrawMoveMenu()
     SUI::TextInFont("Or a new folder in Content", EUIFont::Small, EUITone::Faint);
     SUI::SetNextWidth(SUI::Scaled(180.0f));
     FString Target = FContentBrowser::GetMoveTarget(Data);
-    if (SUI::TextField("NewFolder", Target, "Sprites/Ships"))
+    if (SUI::TextField("NewFolder", Target, "Content/Sprites/Ships"))
     {
         FContentBrowser::SetMoveTarget(Data, Target);
     }

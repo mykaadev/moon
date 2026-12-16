@@ -6,4 +6,7 @@ engine_module(Authoring
 
 if(TARGET AuthoringTests)
     target_include_directories(AuthoringTests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/Private")
+
+    # The tests check the content that the engine's own modules ship
+    target_compile_definitions(AuthoringTests PRIVATE ENGINE_DIRECTORY="${ENGINE_DIR}")
 endif()

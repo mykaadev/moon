@@ -15,8 +15,8 @@ enum class EContentTileSize : uint8
 // A place the Content Browser showed: Back and Forward return to it
 struct FContentPlace final
 {
-    /** The shown folder in Content; empty for Content itself */
-    FString Folder{};
+    /** The shown folder, such as Content/Sprites */
+    FString Folder{"Content"};
 
     /** The asset selected there */
     FAssetId Selected{};
@@ -24,23 +24,23 @@ struct FContentPlace final
     [[nodiscard]] bool operator==(const FContentPlace& Other) const = default;
 };
 
-// A step of the breadcrumb: Content, then each folder down to the shown one
+// A step of the breadcrumb: Content or a module, then each folder down to the shown one
 struct FContentCrumbView final
 {
-    /** The folder's name, or "Content" */
+    /** The folder's name */
     FString Label{};
 
-    /** The folder's path in Content */
+    /** The folder's path, such as Content/Sprites */
     FString Path{};
 
     /** True for the shown folder */
     bool bCurrent = false;
 };
 
-// A folder of Content, as the tree shows it
+// A folder of Content or of a module, as the tree shows it
 struct FContentFolderView final
 {
-    /** Its path in Content, such as "Sprites/Ships"; empty for Content itself */
+    /** Its path, such as Content/Sprites/Ships or Blockout/Shapes */
     FString Path{};
 
     /** Its own name, the last part of its path */
@@ -137,6 +137,9 @@ struct FContentDetailsView final
     /** False while the game plays */
     bool bCanEdit = true;
 
+    /** Why the asset cannot change, and what to do instead, when it is a module's; empty for the project's */
+    FString KeptText{};
+
     /** True while its new name is typed */
     bool bRenaming = false;
 
@@ -172,9 +175,6 @@ struct FContentDetailsView final
 struct FContentMoveChoiceView final
 {
     /** The folder's path, starting at Content */
-    FString Label{};
-
-    /** The folder's path in Content */
     FString Path{};
 
     /** True for the folder the asset is in */

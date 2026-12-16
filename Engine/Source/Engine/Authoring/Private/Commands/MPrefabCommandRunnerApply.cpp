@@ -1,5 +1,6 @@
 #include "Commands/MPrefabCommandRunner.h"
 
+#include "Assets/MAssetRegistry.h"
 #include "Commands/Library/FPrefabInstances.h"
 #include "FileSystem/Library/FFileSystem.h"
 #include "Prefabs/MPrefabLibrary.h"
@@ -109,6 +110,10 @@ TResult<FCommandResult> MPrefabCommandRunner::Apply(const MCommandArguments& Arg
     if (Context.Prefabs->IsScene(Prefab))
     {
         return MakeError("'{}' is an instance of a scene: open that scene to change it.", Root.GetName());
+    }
+    if (const FAssetEntry* const Entry = Context.Assets->FindAsset(Prefab))
+    {
+        ENGINE_RETURN_IF_ERROR(MAssetRegistry::CheckCanChange(*Entry));
     }
     ENGINE_RETURN_IF_ERROR(CheckWhole(Root));
     const TResult<FString> File = Context.Prefabs->GetFile(Prefab);

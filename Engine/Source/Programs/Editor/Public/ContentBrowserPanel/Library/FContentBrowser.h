@@ -6,7 +6,7 @@
 #include "Menus/Library/FMenus.h"
 #include "World/MEntity.h"
 
-// The Content Browser's library: the project's Content folder as a breadcrumb, type chips,
+// The Content Browser's library: the project's Content folder and its modules' as a breadcrumb, type chips,
 // folders and tiles; the selected asset's identity and references; and everything done to
 // assets, each through an asset command. Also the browser's columns and view options
 class FContentBrowser final
@@ -28,7 +28,7 @@ public: // Functions
 
     // The bar
 
-    /** The breadcrumb: Content, then each folder down to the shown one */
+    /** The breadcrumb: Content or the shown module, then each folder down to the shown one */
     [[nodiscard]] static TArray<FContentCrumbView> GetCrumbs(const FContentBrowserData& Data);
 
     /** Shows the folder at Path, as a step Back can undo */
@@ -113,6 +113,9 @@ public: // Functions
     /** True once for the selected tile after a jump to it, so the tiles scroll it into view */
     [[nodiscard]] static bool TakeReveal(FContentBrowserData& Data, const FContentTileView& Tile);
 
+    /** True once for the shown folder after it changes, so the folders scroll it into view */
+    [[nodiscard]] static bool TakeRevealFolder(FContentBrowserData& Data, const FContentFolderView& Folder);
+
     /** Opens the asset Id, as a double click or Enter on its tile does, through asset.open; a failure is the note */
     [[nodiscard]] static FRunResult Open(class MEditor& Editor, FAssetId Id);
 
@@ -139,7 +142,7 @@ public: // Functions
     /** Stops typing a new name */
     static void CancelRename(FContentBrowserData& Data) { Data.bRenaming = false; }
 
-    /** Duplicates the asset */
+    /** Duplicates the asset and selects the copy, which for a module's asset is in the project */
     static void Duplicate(FContentBrowserData& Data, class MEditor& Editor);
 
     /** Starts choosing where to move the asset: the typed folder starts as its own */

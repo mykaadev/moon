@@ -53,7 +53,8 @@ void FAssetCommands::Register(MCommands& Commands, const FAssetCommandContext& C
     Commands.Register({.Id = "asset.duplicate",
         .Title = "Duplicate Asset",
         .Category = "Asset",
-        .Description = "Copies an asset beside it, named with _2 after it, with a new id.",
+        .Description = "Copies an asset beside it, named with _2 after it, with a new id. The copy of a module's asset goes "
+                       "into the project, where it can change.",
         .Inputs = {Asset},
         .CanRun = Context.CanEdit,
         .Run = MCommands::Bind(&FAssetFiles::Duplicate, Context)});
@@ -179,9 +180,29 @@ TResult<void> FAssetCommands::CheckName(FStringView Name, FStringView Noun)
     return {};
 }
 
-TResult<FString> FAssetCommands::CheckFolder(FStringView Folder)
+TResult<FString> FAssetCommands::CheckFolder(FStringView Folder, const MAssetRegistry& Assets)
 {
+    // The path people see starts with Content, which may be left out
     FString Normalized = FPath::Normalize(Folder);
+    if (Normalized == "Content")
+    {
+        return FString();
+    }
+    if (Normalized.StartsWith("Content/"))
+    {
+        Normalized = FString(Normalized.View().Mid(FStringView("Content/").Len()));
+    }
+    else
+    {
+        for (const FModuleContent& Content : Assets.GetModuleContent())
+        {
+            if (Normalized == Content.Module || Normalized.StartsWith(FString::Format("{}/", Content.Module)))
+            {
+                return MakeError("'{}' belongs to the module {}, whose files cannot change. For a folder of the project, "
+                                 "give Content/{}.", Folder, Content.Module, Normalized);
+            }
+        }
+    }
     if (Normalized.Contains("..") || Normalized.Contains(":") || Normalized.StartsWith("/"))
     {
         return MakeError("'{}' is not a folder in Content: give a path such as Sprites/Ships.", Normalized);

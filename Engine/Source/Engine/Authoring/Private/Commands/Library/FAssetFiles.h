@@ -46,8 +46,9 @@ public: // Functions
     [[nodiscard]] static TResult<FCommandResult> Duplicate(
         const MCommandArguments& Arguments, const FAssetCommandContext& Context);
 
-    /** Copies Entry's files beside them under a free name; the new source path */
-    [[nodiscard]] static TResult<FString> CopyBeside(const FAssetEntry& Entry, const FAssetCommandContext& Context);
+    /** Copies Entry's files under a free name: beside them, or for a module's asset to the same folder of the project.
+     *  Gives the new source path */
+    [[nodiscard]] static TResult<FString> CopyFiles(const FAssetEntry& Entry, const FAssetCommandContext& Context);
 
     /** Fails when the folder of Entry, a scene or prefab, holds another asset, whose id a copy of the folder would have
      *  a second time */
@@ -73,9 +74,9 @@ public: // Functions
     [[nodiscard]] static TResult<FString> GetFolder(
         const MCommandArguments& Arguments, const FAssetCommandContext& Context);
 
-    /** The asset that --asset names, refused for the open scene when bNotOpenScene */
+    /** The asset that --asset names; with bChanges, refused for a module's asset and for the open scene */
     [[nodiscard]] static TResult<FAssetEntry> GetAsset(
-        const MCommandArguments& Arguments, const FAssetCommandContext& Context, bool bNotOpenScene);
+        const MCommandArguments& Arguments, const FAssetCommandContext& Context, bool bChanges);
 
     /** Moves Entry's files so its source becomes NewSource; a scene's folder follows. Keeps the id */
     [[nodiscard]] static TResult<void> MoveFiles(

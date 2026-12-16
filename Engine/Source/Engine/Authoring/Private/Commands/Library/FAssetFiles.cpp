@@ -297,7 +297,7 @@ TResult<FCommandResult> FAssetFiles::Duplicate(
     // .meta file is read first, so a failure leaves no copied file behind
     const TResult<FAssetMeta> Original = FAssetMetaFile::Load(FAssetMetaFile::GetMetaPath(Entry->SourcePath));
     ENGINE_RETURN_IF_ERROR(Original);
-    const TResult<FString> NewSource = CopyBeside(*Entry, Context);
+    const TResult<FString> NewSource = CopyFiles(*Entry, Context);
     ENGINE_RETURN_IF_ERROR(NewSource);
     FAssetMeta Copy = Original.GetValue();
     Copy.Id = FAssetId::New();
@@ -308,13 +308,18 @@ TResult<FCommandResult> FAssetFiles::Duplicate(
     return FCommandResult{.Message = Message, .Asset = Copy.Id.Guid};
 }
 
-TResult<FString> FAssetFiles::CopyBeside(const FAssetEntry& Entry, const FAssetCommandContext& Context)
+TResult<FString> FAssetFiles::CopyFiles(const FAssetEntry& Entry, const FAssetCommandContext& Context)
 {
     const FString Dot = FPath::GetDottedExtension(Entry.SourcePath);
     const FString Base = FPath::GetBaseFileName(Entry.SourcePath);
+
+    // Beside the original, which for a module's asset is the same folder in the project
+    const FString Directory =
+        FPath::Combine(Context.Assets->GetContentDirectory(), FPath::GetDirectory(Context.Assets->GetContentPath(Entry)));
     if (!Context.Assets->IsFolderAsset(Entry.Type))
     {
-        const FString NewSource = FindFreePath(FPath::GetDirectory(Entry.SourcePath), Base, Dot);
+        ENGINE_RETURN_IF_ERROR(FFileSystem::CreateDirectories(Directory));
+        const FString NewSource = FindFreePath(Directory, Base, Dot);
         ENGINE_RETURN_IF_ERROR(FFileSystem::CopyFile(Entry.SourcePath, NewSource));
         return NewSource;
     }
@@ -322,11 +327,15 @@ TResult<FString> FAssetFiles::CopyBeside(const FAssetEntry& Entry, const FAssetC
     // A copy of the whole folder, whose scene file then takes the new name and loses the old .meta
     ENGINE_RETURN_IF_ERROR(CheckFolderCopy(Entry));
     const FString OldFolder = FPath::GetDirectory(Entry.SourcePath);
-    const FString NewFolder = FindFreePath(FPath::GetDirectory(OldFolder), Base, "");
+    const FString NewFolder = FindFreePath(FPath::GetDirectory(Directory), Base, "");
+    ENGINE_RETURN_IF_ERROR(FFileSystem::CreateDirectories(FPath::GetDirectory(NewFolder)));
     ENGINE_RETURN_IF_ERROR(FFileSystem::CopyDirectory(OldFolder, NewFolder));
     const FString CopiedSource = FPath::Combine(NewFolder, FPath::GetFileName(Entry.SourcePath));
     const FString NewSource = FPath::Combine(NewFolder, FString::Format("{}{}", FPath::GetFileName(NewFolder), Dot));
-    ENGINE_RETURN_IF_ERROR(FFileSystem::Move(CopiedSource, NewSource));
+    if (NewSource != CopiedSource)
+    {
+        ENGINE_RETURN_IF_ERROR(FFileSystem::Move(CopiedSource, NewSource));
+    }
     ENGINE_RETURN_IF_ERROR(FFileSystem::DeleteFile(FAssetMetaFile::GetMetaPath(CopiedSource)));
     return NewSource;
 }
@@ -369,7 +378,7 @@ TResult<FCommandResult> FAssetFiles::Move(const MCommandArguments& Arguments, co
     ENGINE_RETURN_IF_ERROR(MoveFiles(*Entry, NewSource, Context));
     NotifyChanged(Context);
     const FString* const Given = Arguments.FindArgument("folder");
-    const FString Folder = Given != nullptr ? FPath::Normalize(*Given) : FString();
+    const FString Folder = *FAssetCommands::CheckFolder(Given != nullptr ? Given->View() : FStringView(), *Context.Assets);
     return FCommandResult{.Message = FString::Format("Moved {} to {}.", MAssetRegistry::GetDisplayName(*Entry),
                               Folder.IsEmpty() ? FString("Content") : Folder)};
 }
@@ -417,21 +426,26 @@ TResult<FCommandResult> FAssetFiles::Delete(const MCommandArguments& Arguments, 
 TResult<FString> FAssetFiles::GetFolder(const MCommandArguments& Arguments, const FAssetCommandContext& Context)
 {
     const FString* const Given = Arguments.FindArgument("folder");
-    const TResult<FString> Folder = FAssetCommands::CheckFolder(Given != nullptr ? Given->View() : FStringView());
+    const TResult<FString> Folder = FAssetCommands::CheckFolder(Given != nullptr ? Given->View() : FStringView(), *Context.Assets);
     ENGINE_RETURN_IF_ERROR(Folder);
     const FString Content(Context.Assets->GetContentDirectory());
     return Folder->IsEmpty() ? Content : FPath::Combine(Content, *Folder);
 }
 
 TResult<FAssetEntry> FAssetFiles::GetAsset(
-    const MCommandArguments& Arguments, const FAssetCommandContext& Context, bool bNotOpenScene)
+    const MCommandArguments& Arguments, const FAssetCommandContext& Context, bool bChanges)
 {
     if (Context.Assets == nullptr)
     {
         return MakeError("The project has no assets.");
     }
     TResult<FAssetEntry> Entry = Context.Assets->Resolve(*Arguments.FindArgument("asset"));
-    if (Entry.IsOk() && bNotOpenScene && IsOpenScene(*Entry, Context))
+    if (Entry.IsError() || !bChanges)
+    {
+        return Entry;
+    }
+    ENGINE_RETURN_IF_ERROR(MAssetRegistry::CheckCanChange(*Entry));
+    if (IsOpenScene(*Entry, Context))
     {
         return MakeError("{} is the open scene: open another scene first.", MAssetRegistry::GetDisplayName(*Entry));
     }

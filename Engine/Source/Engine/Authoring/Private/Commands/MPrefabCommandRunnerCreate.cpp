@@ -19,7 +19,7 @@ TResult<FCommandResult> MPrefabCommandRunner::Create(const MCommandArguments& Ar
     ENGINE_RETURN_IF_ERROR(FAssetCommands::CheckName(Name, "a prefab"));
     const FString* const GivenFolder = Arguments.FindArgument("folder");
     const TResult<FString> CheckedFolder =
-        FAssetCommands::CheckFolder(GivenFolder != nullptr ? GivenFolder->View() : FStringView("Prefabs"));
+        FAssetCommands::CheckFolder(GivenFolder != nullptr ? GivenFolder->View() : FStringView("Prefabs"), *Context.Assets);
     ENGINE_RETURN_IF_ERROR(CheckedFolder);
     const FString& Folder = *CheckedFolder;
 

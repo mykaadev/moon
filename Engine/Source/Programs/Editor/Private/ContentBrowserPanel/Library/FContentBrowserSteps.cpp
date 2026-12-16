@@ -29,8 +29,13 @@ FRunResult FContentBrowserSteps::OpenAsset(MEditor& Editor, const FAssetEntry& E
 FString FContentBrowserSteps::GetFolderOf(MEditor& Editor, const FAssetEntry& Entry)
 {
     const MAssetRegistry& Registry = Editor.GetApplication().GetSubsystem<MAssetRegistry>();
-    const FString Directory = FPath::GetDirectory(Registry.GetContentPath(Entry));
+    const FString Directory = FPath::GetDirectory(FPath::Combine(MAssetRegistry::GetRootName(Entry), Registry.GetContentPath(Entry)));
     return Registry.IsFolderAsset(Entry.Type) ? FPath::GetDirectory(Directory) : Directory;
+}
+
+bool FContentBrowserSteps::IsInFolder(FStringView Path, FStringView Folder)
+{
+    return Path == Folder || Path.StartsWith(FString::Format("{}/", Folder));
 }
 
 FString FContentBrowserSteps::Describe(MEditor& Editor, const FAssetEntry& Entry)
@@ -103,22 +108,22 @@ void FContentBrowserSteps::ReadMeshInfo(FContentBrowserData& Data, MEditor& Edit
     }
 }
 
-void FContentBrowserSteps::RunOnSelected(FContentBrowserData& Data, MEditor& Editor, FStringView Id, MCommandArguments Arguments)
+FAssetId FContentBrowserSteps::RunOnSelected(FContentBrowserData& Data, MEditor& Editor, FStringView Id, MCommandArguments Arguments)
 {
     Arguments.SetArgument("asset", Data.Selected.ToString());
     const TResult<FCommandResult> Result = Editor.GetCommands().Run(Id, Arguments, EChangeSource::Editor);
     Data.bNoteFailed = Result.IsError();
     Data.Note = Result.IsError() ? Result.GetError().Message : Result->Message;
     Data.ReferencesAt = UINT64_MAX;
+    return Result.IsError() ? FAssetId() : FAssetId{Result->Asset};
 }
 
 TArray<FContentFolderView> FContentBrowserSteps::GatherFolders(MEditor& Editor)
 {
-    const TArray<FAssetEntry> Entries = Editor.GetApplication().GetSubsystem<MAssetRegistry>().GetEntries();
-    TArray<FContentFolderView> Folders{{.Path = FString(), .Name = FString("Content"), .Count = Entries.Num()}};
-    for (const FAssetEntry& Entry : Entries)
+    TArray<FContentFolderView> Folders{{.Path = FString(ProjectRoot), .Name = FString(ProjectRoot)}};
+    for (const FAssetEntry& Entry : Editor.GetApplication().GetSubsystem<MAssetRegistry>().GetEntries())
     {
-        for (FString Path = GetFolderOf(Editor, Entry); !Path.IsEmpty() && Path != "."; Path = FPath::GetDirectory(Path))
+        for (FString Path = GetFolderOf(Editor, Entry); !Path.IsEmpty(); Path = FPath::GetDirectory(Path))
         {
             FContentFolderView* const Existing = Folders.FindByPredicate([&Path](const FContentFolderView& Folder)
             {
@@ -129,12 +134,15 @@ TArray<FContentFolderView> FContentBrowserSteps::GatherFolders(MEditor& Editor)
                 ++Existing->Count;
                 continue;
             }
-            Folders.Add({.Path = Path, .Name = FPath::GetFileName(Path), .Count = 1, .Depth = Path.Split("/", true).Num()});
+            Folders.Add({.Path = Path, .Name = FPath::GetFileName(Path), .Count = 1, .Depth = Path.Split("/", true).Num() - 1});
         }
     }
+
+    // The project's own first, then the modules'
     Folders.Sort([](const FContentFolderView& Left, const FContentFolderView& Right)
     {
-        return Left.Path < Right.Path;
+        const bool bLeftOwn = IsInFolder(Left.Path, ProjectRoot);
+        return bLeftOwn == IsInFolder(Right.Path, ProjectRoot) ? Left.Path < Right.Path : bLeftOwn;
     });
     return Folders;
 }
@@ -163,6 +171,7 @@ void FContentBrowserSteps::Show(FContentBrowserData& Data, const FContentPlace& 
     }
     Data.Folder = Place.Folder;
     Data.Selected = Place.Selected;
+    Data.bRevealFolder = true;
     Data.bRevealSelected = bReveal && Place.Selected.IsValid();
 }
 

@@ -153,6 +153,7 @@ void SAssetViewerPanel::DrawImport(float Width)
         const SUICanvas Header("Facts.ImportHeader", {Width, SUI::Scaled(SUI::GetStyle().Metrics.RowHeight)});
         DrawSectionHeader(Header, Name, bFolded, 0.0f, Width);
     }
+    const SUIDisabledScope Disabled(!FAssetViewer::CanChange(Data, Editor));
     if (!bFolded
         && SPropertyGrid::Draw("Facts.Import", FReflection::GetStruct<FMeshImportSettings>(), &Data.Import,
             {.Search = Data.Search}))

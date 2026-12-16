@@ -29,9 +29,15 @@ TArray<FMenuItem> FContentBrowser::BuildAssetMenu(const FContentBrowserData& Dat
 
     // Opening, editing, finding, and the delete last
     const bool bCanEdit = !Editor.IsPlaying();
+    const TResult<void> CanChange = MAssetRegistry::CheckCanChange(*Entry);
     const bool bEditedElsewhere = Entry->Type == FWorldAssetTypes::Scene || Entry->Type == FWorldAssetTypes::Prefab;
-    FMenuItem Open = FMenus::Action("Open", EContentAction::Open, false, bCanEdit || !bEditedElsewhere, {},
-        bCanEdit || !bEditedElsewhere ? FStringView("command: asset.open") : FStringView("Stop playing to open it."));
+    const bool bCanOpen = !bEditedElsewhere || (bCanEdit && CanChange.IsOk());
+    const auto Explain = [&CanChange](FStringView Text)
+    {
+        return CanChange.IsError() ? CanChange.GetError().Message : FString(Text);
+    };
+    FMenuItem Open = FMenus::Action("Open", EContentAction::Open, false, bCanOpen, {},
+        bCanOpen ? FString("command: asset.open") : Explain("Stop playing to open it."));
     Open.Shortcut = "Enter";
     Items.Add(MoveTemp(Open));
     if (Entry->Type == FWorldAssetTypes::Scene)
@@ -55,7 +61,7 @@ TArray<FMenuItem> FContentBrowser::BuildAssetMenu(const FContentBrowserData& Dat
 
     Items.Add(FMenus::Separator());
     Items.Add(FMenus::Action("Show in File Manager", EContentAction::ShowInFileManager));
-    Items.Add(FMenus::Action("Rename", EContentAction::Rename, false, bCanEdit, {}, "command: asset.rename"));
+    Items.Add(FMenus::Action("Rename", EContentAction::Rename, false, bCanEdit && CanChange.IsOk(), {}, Explain("command: asset.rename")));
     Items.Add(FMenus::Action("Duplicate", EContentAction::Duplicate, false, bCanEdit, {}, "command: asset.duplicate"));
 
     Items.Add(FMenus::Separator());
@@ -64,8 +70,8 @@ TArray<FMenuItem> FContentBrowser::BuildAssetMenu(const FContentBrowserData& Dat
     FMenus::AddExtensions(Items, Editor, FEditorMenus::ContentBrowserContext.GetText(), MCommandArguments().SetArgument("asset", Entry->Id.ToString()));
 
     Items.Add(FMenus::Separator());
-    FMenuItem Delete = FMenus::Action("Delete", EContentAction::Delete, false, bCanEdit, {},
-        "command: asset.delete; asks first when references would break");
+    FMenuItem Delete = FMenus::Action("Delete", EContentAction::Delete, false, bCanEdit && CanChange.IsOk(), {},
+        Explain("command: asset.delete; asks first when references would break"));
     Delete.Tone = EUITone::Error;
     Items.Add(MoveTemp(Delete));
     return Items;
@@ -125,6 +131,10 @@ FContentDetailsView FContentBrowser::GetDetails(FContentBrowserData& Data, MEdit
     View.Note = Data.Note;
     View.bNoteFailed = Data.bNoteFailed;
     View.bCanEdit = !Editor.IsPlaying();
+    if (const TResult<void> CanChange = MAssetRegistry::CheckCanChange(Entry); CanChange.IsError())
+    {
+        View.KeptText = CanChange.GetError().Message;
+    }
     View.bRenaming = Data.bRenaming;
     View.Draft = Data.Draft;
 
@@ -184,7 +194,18 @@ void FContentBrowser::ConfirmRename(FContentBrowserData& Data, MEditor& Editor)
 
 void FContentBrowser::Duplicate(FContentBrowserData& Data, MEditor& Editor)
 {
-    FContentBrowserSteps::RunOnSelected(Data, Editor, "asset.duplicate", {});
+    const FAssetId Copy = FContentBrowserSteps::RunOnSelected(Data, Editor, "asset.duplicate", {});
+    const FAssetEntry* const Entry = Editor.GetApplication().GetSubsystem<MAssetRegistry>().FindAsset(Copy);
+    if (Entry == nullptr)
+    {
+        return;
+    }
+
+    // The copy is the one to change next; a module's asset has its copy in the project, so that folder shows
+    const FString Note = Data.Note;
+    const FString Folder = FContentBrowserSteps::GetFolderOf(Editor, *Entry);
+    ShowPlace(Data, {.Folder = FContentBrowserSteps::IsInFolder(Folder, Data.Folder) ? Data.Folder : Folder, .Selected = Copy});
+    Data.Note = Note;
 }
 
 void FContentBrowser::StartMove(FContentBrowserData& Data, MEditor& Editor)
@@ -202,9 +223,10 @@ TArray<FContentMoveChoiceView> FContentBrowser::GetMoveChoices(const FContentBro
     TArray<FContentMoveChoiceView> Choices;
     for (const FContentFolderView& Folder : FContentBrowserSteps::GatherFolders(Editor))
     {
-        Choices.Add({.Label = Folder.Path.IsEmpty() ? FString("Content") : FString::Format("Content/{}", Folder.Path),
-            .Path = Folder.Path,
-            .bCurrent = Folder.Path == Current});
+        if (FContentBrowserSteps::IsInFolder(Folder.Path, FContentBrowserSteps::ProjectRoot))
+        {
+            Choices.Add({.Path = Folder.Path, .bCurrent = Folder.Path == Current});
+        }
     }
     return Choices;
 }

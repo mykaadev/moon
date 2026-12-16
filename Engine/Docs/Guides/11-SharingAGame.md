@@ -23,7 +23,7 @@ The first Shipping build compiles the engine again, so it takes some minutes. Th
 
 ## 2. Collect the files
 
-The game looks for its content two folders above itself. So the folders must stay in this order:
+The game looks for its content two folders above itself. The second `Content` folder, beside the game, has the files that come with the modules of moon. So the folders must stay in this order:
 
 ```
 CoinPilot/
@@ -31,6 +31,7 @@ CoinPilot/
 ├─ Content/
 └─ Binaries/Shipping/
    ├─ CoinPilot
+   ├─ Content/
    └─ ThirdPartyNotices.txt
 ```
 
@@ -40,7 +41,7 @@ CoinPilot/
 mkdir -p ~/Share/CoinPilot/Binaries/Shipping
 cd Projects/CoinPilot
 cp -r CoinPilot.project Content ~/Share/CoinPilot/
-cp Binaries/Shipping/CoinPilot Binaries/Shipping/ThirdPartyNotices.txt ~/Share/CoinPilot/Binaries/Shipping/
+cp -r Binaries/Shipping/CoinPilot Binaries/Shipping/Content Binaries/Shipping/ThirdPartyNotices.txt ~/Share/CoinPilot/Binaries/Shipping/
 cd ../..
 ```
 

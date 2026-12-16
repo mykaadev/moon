@@ -32,6 +32,9 @@ public: // Functions
     /** Plays the shown sound once, stopping it first if it plays */
     [[nodiscard]] static FRunResult PlaySound(FAssetViewerData& Data, class MEditor& Editor);
 
+    /** False when the asset belongs to a module, so its values are only shown */
+    [[nodiscard]] static bool CanChange(const FAssetViewerData& Data, class MEditor& Editor);
+
     /** Writes the shown mesh's import settings, Data.Import, into its .meta file */
     [[nodiscard]] static FRunResult SaveImport(const FAssetViewerData& Data, class MEditor& Editor);
 

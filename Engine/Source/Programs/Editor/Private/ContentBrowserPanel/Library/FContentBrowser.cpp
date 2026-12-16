@@ -60,12 +60,12 @@ FRunResult FContentBrowser::Update(FContentBrowserData& Data, MEditor& Editor)
         FContentBrowserSteps::ResetSelectionState(Data);
     }
 
-    // A file picked for import goes into the shown folder
+    // A file picked for import goes into the shown folder, or into Content when a module's is shown
     if (const TOptional<FString> Picked = Data.ImportDialog.TakeResult())
     {
         MCommandArguments Arguments;
         Arguments.SetArgument("file", Picked.GetValue());
-        if (!Data.Folder.IsEmpty())
+        if (FContentBrowserSteps::IsInFolder(Data.Folder, FContentBrowserSteps::ProjectRoot))
         {
             Arguments.SetArgument("folder", Data.Folder);
         }
@@ -139,7 +139,7 @@ void FContentBrowser::GoForward(FContentBrowserData& Data)
 
 TArray<FContentCrumbView> FContentBrowser::GetCrumbs(const FContentBrowserData& Data)
 {
-    TArray<FContentCrumbView> Crumbs{{.Label = FString("Content"), .Path = FString(), .bCurrent = Data.Folder.IsEmpty()}};
+    TArray<FContentCrumbView> Crumbs;
     FString Walked;
     for (const FString& Part : Data.Folder.Split("/", true))
     {
@@ -185,8 +185,8 @@ bool FContentBrowser::CanImport(const FContentBrowserData& Data, MEditor& Editor
 
 FString FContentBrowser::GetImportTooltip(const FContentBrowserData& Data)
 {
-    return Data.Folder.IsEmpty() ? FString("Copy a file into Content as a new asset")
-                                 : FString::Format("Copy a file into {} as a new asset", Data.Folder);
+    const bool bOwn = FContentBrowserSteps::IsInFolder(Data.Folder, FContentBrowserSteps::ProjectRoot);
+    return FString::Format("Copy a file into {} as a new asset", bOwn ? Data.Folder.View() : FContentBrowserSteps::ProjectRoot);
 }
 
 void FContentBrowser::Import(FContentBrowserData& Data, MEditor& Editor)
@@ -240,12 +240,14 @@ TArray<FContentTileView> FContentBrowser::GetTiles(FContentBrowserData& Data, ME
     TArray<FContentTileView> Tiles;
     const MAssetRegistry& Registry = Editor.GetApplication().GetSubsystem<MAssetRegistry>();
     const FString Search = Data.Search.Replace(" ", "");
+
+    // A search or a filter from the top looks through the modules too
+    const bool bEverywhere = Data.Folder == FContentBrowserSteps::ProjectRoot && (!Search.IsEmpty() || HasFilters(Data));
     for (const FAssetEntry& Entry : Registry.GetEntries())
     {
         // In the shown folder or under it, of the chosen type, with the search in its name (spaces aside) or id
-        const FString EntryFolder = FContentBrowserSteps::GetFolderOf(Editor, Entry);
-        const bool bInFolder = Data.Folder.IsEmpty() || EntryFolder == Data.Folder
-            || EntryFolder.StartsWith(FString::Format("{}/", Data.Folder));
+        const bool bInFolder =
+            bEverywhere || FContentBrowserSteps::IsInFolder(FContentBrowserSteps::GetFolderOf(Editor, Entry), Data.Folder);
         const bool bType = Data.TypeFilters.IsEmpty() || Data.TypeFilters.Contains(Entry.Type);
         const bool bSearch = Search.IsEmpty()
             || MAssetRegistry::GetDisplayName(Entry).Replace(" ", "").Contains(Search, ECaseSensitivity::Insensitive)
@@ -290,6 +292,16 @@ bool FContentBrowser::TakeReveal(FContentBrowserData& Data, const FContentTileVi
         return false;
     }
     Data.bRevealSelected = false;
+    return true;
+}
+
+bool FContentBrowser::TakeRevealFolder(FContentBrowserData& Data, const FContentFolderView& Folder)
+{
+    if (!Data.bRevealFolder || !Folder.bSelected)
+    {
+        return false;
+    }
+    Data.bRevealFolder = false;
     return true;
 }
 

@@ -13,6 +13,7 @@ Source/Weather/
     Private/                All other code
         MWeatherModule.cpp  Adds the module to the engine
     Config/Layouts/         Preset window layouts, if the module has any
+    Content/                Assets that come with the module, if it has any
     Tests/                  Tests, if the module has any
 ```
 
@@ -80,6 +81,22 @@ To include the headers of a module, add its name to your `CMakeLists.txt`:
 | `TEST_DEPS` | Only your tests include it |
 
 Two modules must not use each other. If they do, move the code that both need into a third module.
+
+## Give a module its own assets
+
+A module can bring assets, such as models, prefabs and sounds. A project that links the module can use them. A project that does not link it does not see them.
+
+1. Make the folder `Content` in the module, for example `Source/Weather/Content/Meshes`.
+2. Put each asset in it together with its `.meta`. The easy way: add the asset to a project first, so that the editor makes the `.meta`, then move both files.
+3. Build a project that links the module.
+
+The **Content Browser** then shows a folder with the name of the module, below `Content`. Code and scenes use the assets by their id, like all others. To find one by its path, start with the name of the module: `Weather/Meshes/Cloud`.
+
+A project cannot change the files of a module, because other projects use the same files. To change an asset, select it and click **Duplicate**. The copy goes to the same folder in the project, and it has its own id.
+
+When you run from the editor, the files are read from the folder of the module. A `Shipping` build copies them to the folder `Content` beside the game. Give that folder to the player too.
+
+The module `Blockout` is an example. It has no code, only the shapes to build a first level with. A module needs at least one `.cpp` file, so it has an empty module class.
 
 ## Choose what to write
 
@@ -294,15 +311,16 @@ The subsystem finds the audio, the asset loader, the jobs and the other systems 
 | `Physics3D` | 3D collision and movement | `World` |
 | `Terrain` | Landscapes | `World`, `Physics3D` |
 | `Gameplay` | Ready-made parts for 3D games, such as the character | `World`, `Input`, `Physics3D` |
+| `Blockout` | Simple shapes to build a first level with. Only assets, no code | `Core` |
 | `Rendering` | Draws the world | `World`, `UI`, `Platform` |
 | `GameUI` | The menus and the HUD of a game | `Input`, `Rendering`, `UI` |
-| `Application` | The main loop and `MGame` | All modules above but `Terrain`, `Gameplay` and `GameUI` |
+| `Application` | The main loop and `MGame` | All modules above but `Terrain`, `Gameplay`, `Blockout` and `GameUI` |
 | `Authoring` | Changes scenes, imports assets, undo | `World`, `Physics3D` |
 | `Projects` | Reads and makes project files | `Assets` |
 | `ProjectBuild` | Builds a project from the editor or the Launcher | `Platform`, `Projects`, `Authoring` |
 | `EditorFramework` | The base of the editor: panels, menus, the property grid, the editor registries | `Application`, `Authoring` |
 
-A game module usually uses `Application`. It also names each feature module it uses: `Physics2D`, `Physics3D`, `Terrain`, `Gameplay` or `GameUI`. A program registers only the modules it links, so a game without `Terrain` has no terrain components, settings or debug categories. The editor links the physics and terrain modules for its own tools.
+A game module usually uses `Application`. It also names each feature module it uses: `Physics2D`, `Physics3D`, `Terrain`, `Gameplay`, `Blockout` or `GameUI`. A program registers only the modules it links, so a game without `Terrain` has no terrain components, settings or debug categories. The editor links the physics and terrain modules for its own tools.
 
 ## Editor modules
 
@@ -353,6 +371,7 @@ The command-line program of a project uses the same order. Refer to [Command Lin
 | The module class never runs | The file does not have the name `Private/M<Module>Module.cpp`, or `IMPLEMENT_MODULE` is missing |
 | "'Weather' depends on 'Wrld', which is neither a module nor a registered third-party library" | The name in `CMakeLists.txt` is incorrect |
 | "'Weather' depends on 'EditorFramework', a TYPE Editor module that only editors and command-line tools link" | A runtime module uses an editor module. Move the code to an editor module, or give the module `TYPE Editor`. |
+| "Box belongs to the module Blockout. Duplicate it to change it." | The file comes with a module. Click **Duplicate** in the **Content Browser** and change the copy. |
 | The program stops because two things have the same id | Two modules registered it. The message gives the names of the two. |
 
 At the start, the log shows the line `Registered the modules:` with the modules in their order.

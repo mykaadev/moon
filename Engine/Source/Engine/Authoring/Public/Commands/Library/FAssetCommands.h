@@ -36,6 +36,7 @@ public: // Functions
      *  cannot: empty, with spaces around it, a dot or two dots alone, or with slashes or colons */
     [[nodiscard]] static TResult<void> CheckName(FStringView Name, FStringView Noun);
 
-    /** Folder, a folder in Content such as Sprites/Ships, normalized; an error for a path that leaves Content */
-    [[nodiscard]] static TResult<FString> CheckFolder(FStringView Folder);
+    /** Folder, a folder in Content such as Sprites/Ships or Content/Sprites/Ships, normalized and without Content; an
+     *  error for a path that leaves Content, and for a folder of a module in Assets, whose files cannot change */
+    [[nodiscard]] static TResult<FString> CheckFolder(FStringView Folder, const class MAssetRegistry& Assets);
 };

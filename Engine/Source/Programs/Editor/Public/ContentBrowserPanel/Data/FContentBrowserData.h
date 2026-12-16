@@ -10,8 +10,8 @@
 // The Content Browser's state
 struct FContentBrowserData final
 {
-    /** The shown folder in Content; empty for Content itself */
-    FString Folder{};
+    /** The shown folder: Content or a module, or a folder in it, such as Content/Sprites */
+    FString Folder{"Content"};
 
     /** The types shown, or every type when empty */
     TArray<FName> TypeFilters{};
@@ -30,6 +30,9 @@ struct FContentBrowserData final
 
     /** True until the tiles scroll the selected asset into view, after a jump to it */
     bool bRevealSelected = false;
+
+    /** True until the folders scroll the shown one into view, after it changes */
+    bool bRevealFolder = false;
 
     /** What points at the selected asset */
     TArray<FAssetReference> References{};

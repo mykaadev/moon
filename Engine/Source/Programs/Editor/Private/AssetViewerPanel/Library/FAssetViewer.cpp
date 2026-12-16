@@ -152,6 +152,12 @@ FRunResult FAssetViewer::PlaySound(FAssetViewerData& Data, MEditor& Editor)
     return {};
 }
 
+bool FAssetViewer::CanChange(const FAssetViewerData& Data, MEditor& Editor)
+{
+    const FAssetEntry* const Entry = Editor.GetApplication().GetSubsystem<MAssetRegistry>().FindAsset(Data.Asset);
+    return Entry != nullptr && MAssetRegistry::CheckCanChange(*Entry).IsOk();
+}
+
 FRunResult FAssetViewer::SaveImport(const FAssetViewerData& Data, MEditor& Editor)
 {
     // The .meta file is read again, so only the import settings change
@@ -159,6 +165,10 @@ FRunResult FAssetViewer::SaveImport(const FAssetViewerData& Data, MEditor& Edito
     if (Entry == nullptr || Entry->Type != FAssetsAssetTypes::Mesh)
     {
         return {.Message = "Only a mesh has import settings.", .Type = EUINotify::Warning};
+    }
+    if (const TResult<void> CanChange = MAssetRegistry::CheckCanChange(*Entry); CanChange.IsError())
+    {
+        return {.Message = CanChange.GetError().Message, .Type = EUINotify::Warning};
     }
     const FString MetaPath = FAssetMetaFile::GetMetaPath(Entry->SourcePath);
     TResult<FAssetMeta> Meta = FAssetMetaFile::Load(MetaPath);
@@ -354,13 +364,18 @@ FRunResult FAssetViewer::RunAssetMenuItem(const FAssetViewerData& Data, MEditor&
     switch (static_cast<EAssetViewerAction>(Item.Action))
     {
     case EAssetViewerAction::CopyPath:
-        SUI::CopyToClipboard(Registry.GetContentPath(*Entry));
+        SUI::CopyToClipboard(Registry.GetDisplayPath(*Entry));
         return {.Message = FString("Copied the path."), .Type = EUINotify::Success};
     case EAssetViewerAction::ShowInFileManager:
         Opened = FPlatformShell::OpenFile(FPath::GetDirectory(Entry->SourcePath));
         break;
     case EAssetViewerAction::OpenInApp:
-        Opened = FPlatformShell::OpenFile(Entry->SourcePath);
+        // The other program could save over it
+        Opened = MAssetRegistry::CheckCanChange(*Entry);
+        if (Opened.IsOk())
+        {
+            Opened = FPlatformShell::OpenFile(Entry->SourcePath);
+        }
         break;
     }
     return Opened.IsError() ? FRunResult{.Message = Opened.GetError().Message, .Type = EUINotify::Warning} : FRunResult{};
@@ -412,10 +427,10 @@ TArray<FAssetFactSectionView> FAssetViewer::GetFacts(const FAssetViewerData& Dat
 
     // What it is and where it lives, then what its type holds
     TArray<FAssetFactSectionView> Sections;
-    const FString Folder = FPath::GetDirectory(Editor.GetApplication().GetSubsystem<MAssetRegistry>().GetContentPath(*Entry));
+    const FString Folder = FPath::GetDirectory(Editor.GetApplication().GetSubsystem<MAssetRegistry>().GetDisplayPath(*Entry));
     Sections.Add({.Name = "Asset",
         .Facts = {{.Label = "Type", .Value = Editor.GetApplication().GetSubsystem<MAssetRegistry>().GetLabel(Data.Type)},
-            {.Label = "Folder", .Value = Folder.IsEmpty() ? FString("Content") : Folder}}});
+            {.Label = "Folder", .Value = Folder}}});
     if (Data.Type == FAssetsAssetTypes::Mesh)
     {
         if (const TSharedPtr<const FMeshData> Mesh = FindMesh(Data, Editor); Mesh.IsValid())

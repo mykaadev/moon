@@ -19,10 +19,17 @@ public: // Functions
     /** The user setting that keeps how big the tiles are */
     static constexpr FStringView TilesSetting = "editor.ContentBrowser.Tiles";
 
-    /** The folder of Entry in Content: the directory of its file, or for a scene or a prefab the directory of its folder */
+    /** The folder of the project's own assets; a module's are in a folder named like the module */
+    static constexpr FStringView ProjectRoot = "Content";
+
+    /** The folder of Entry, such as Content/Sprites or Blockout/Shapes: the directory of its file, or for a scene or a
+     *  prefab the directory of its folder */
     [[nodiscard]] static FString GetFolderOf(class MEditor& Editor, const FAssetEntry& Entry);
 
-    /** The folders of Content that hold assets, with their counts, sorted by path */
+    /** True when the folder Path is Folder or under it */
+    [[nodiscard]] static bool IsInFolder(FStringView Path, FStringView Folder);
+
+    /** The folders that hold assets, with their counts, sorted by path: Content, then a root for each module with content */
     [[nodiscard]] static TArray<FContentFolderView> GatherFolders(class MEditor& Editor);
 
     /** How many places Back keeps */
@@ -46,8 +53,9 @@ public: // Functions
     /** Opens Path with the system's program for it */
     [[nodiscard]] static FRunResult OpenWithSystem(FStringView Path);
 
-    /** Runs the asset command Id on the selected asset with Arguments; keeps its message as the note */
-    static void RunOnSelected(FContentBrowserData& Data, class MEditor& Editor, FStringView Id, MCommandArguments Arguments);
+    /** Runs the asset command Id on the selected asset with Arguments; keeps its message as the note. Gives the asset that
+     *  the command made, if any */
+    static FAssetId RunOnSelected(FContentBrowserData& Data, class MEditor& Editor, FStringView Id, MCommandArguments Arguments);
 
     /** A line about Entry for people, such as "32 × 48 px" or "14 object files" */
     [[nodiscard]] static FString Describe(class MEditor& Editor, const FAssetEntry& Entry);

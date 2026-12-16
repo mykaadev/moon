@@ -17,6 +17,8 @@ Type = "Mesh"
 
 Put the `.meta` file in version control together with the asset. If you lose it, the asset gets a new id and all references to it break.
 
+A module can bring assets too. They are in a folder with the name of the module, and you can use them but not change them. Refer to [Modules](Modules.md#give-a-module-its-own-assets).
+
 ## Use an asset in code
 
 Give your behavior or component a property. The engine then shows a list in **Details**, with only the assets of that type.

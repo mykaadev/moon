@@ -8,6 +8,7 @@
 #include "Components/MComponentRegistry.h"
 #include "FileSystem/Library/FPath.h"
 #include "Modules/FTestRegistries.h"
+#include "Modules/MModule.h"
 #include "Modules/MRegistries.h"
 #include "Physics3D/Components/Physics3DComponents.h"
 #include "Platform/Library/FPlatformPaths.h"
@@ -30,7 +31,7 @@ public: // Functions
     FValleyTest()
     {
         const FString Content = FPath::Combine(FPlatformPaths::GetExecutableDirectory(), "../../Content");
-        TResult<TUniquePtr<MAssetRegistry>> Created = MAssetRegistry::Create(Content, Registries->GetRegistry<MAssetTypes>());
+        TResult<TUniquePtr<MAssetRegistry>> Created = MAssetRegistry::Create(Content, Registries->GetRegistry<MAssetTypes>(), MModule::GetContentFolders());
         REQUIRE(Created.IsOk());
         Assets = Created.StealValue();
         Loader = MakeUnique<MAssetLoader>(*Assets, nullptr);

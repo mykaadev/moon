@@ -20,7 +20,7 @@
 
 #include <doctest/doctest.h>
 
-// A project on disk with the prefab Rock, a gray sprite with a small Crystal under it, and what a tool has open on it:
+// A project on disk, with the module Kit, and with the prefab Rock, a gray sprite with a small Crystal under it, and what a tool has open on it:
 // the scene document, its history and every authoring command
 //
 //     MAuthoringTestProject Project;
@@ -38,7 +38,7 @@ public: // Functions
         const MEntity Crystal = AddSprite(*Source, "Crystal", Gray);
         REQUIRE(Crystal.SetParent(Rock));
         RockId = WritePrefab("Rock", *Source);
-        TResult<TUniquePtr<MAssetRegistry>> Created = MAssetRegistry::Create(Content, AssetTypes);
+        TResult<TUniquePtr<MAssetRegistry>> Created = MAssetRegistry::Create(Content, AssetTypes, {{"Kit", ModuleContent}});
         REQUIRE(Created.IsOk());
         Registry = Created.StealValue();
         Session.Seed(*Registry);
@@ -174,6 +174,9 @@ public: // Variables
 
     /** Its content folder */
     FString Content = FPath::Combine(Directory, "Content");
+
+    /** The content folder of a module that the project links, Kit, empty at first */
+    FString ModuleContent = FPath::Combine(Directory, "Kit/Content");
 
     /** The prefab Rock */
     FAssetId RockId;
