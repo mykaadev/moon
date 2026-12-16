@@ -159,8 +159,18 @@ MPrefabLibrary::FLoadedPrefab* MPrefabLibrary::Load(FAssetId Prefab)
     {
         Made.Problem = Done.GetError().Message;
     }
+    else
+    {
+        LastRead.Remove(Prefab);
+    }
     FLoadedPrefab& Added = Loaded.Add(Prefab, MoveTemp(Made));
     return Added.Problem.IsEmpty() ? &Added : nullptr;
+}
+
+const MPrefabLibrary::FLoadedPrefab* MPrefabLibrary::FindLastRead(FAssetId Prefab)
+{
+    const FLoadedPrefab* const Found = Load(Prefab);
+    return Found != nullptr ? Found : LastRead.Find(Prefab);
 }
 
 TOptional<FString> MPrefabLibrary::GetProblem(FAssetId Prefab)
@@ -179,6 +189,13 @@ TOptional<FString> MPrefabLibrary::GetProblem(FAssetId Prefab)
 
 void MPrefabLibrary::Forget()
 {
+    for (auto& [Id, Prefab] : Loaded)
+    {
+        if (Prefab.Problem.IsEmpty())
+        {
+            LastRead.Add(Id, MoveTemp(Prefab));
+        }
+    }
     Loaded.Clear();
     ++ForgetCount;
 }
@@ -189,7 +206,14 @@ void MPrefabLibrary::OnFrame([[maybe_unused]] float DeltaTime)
     {
         if (Change.Path.EndsWith(".toml") || Change.Path.EndsWith(".prefab") || Change.Path.EndsWith(".scene"))
         {
-            Forget();
+            if (OnFilesChanged)
+            {
+                OnFilesChanged();
+            }
+            else
+            {
+                Forget();
+            }
             return;
         }
     }
@@ -197,7 +221,7 @@ void MPrefabLibrary::OnFrame([[maybe_unused]] float DeltaTime)
 
 MEntity MPrefabLibrary::FindPath(FAssetId Prefab, FStringView Path)
 {
-    const FLoadedPrefab* const Found = Load(Prefab);
+    const FLoadedPrefab* const Found = FindLastRead(Prefab);
     return Found != nullptr ? FindMember(Found->Members, Path) : MEntity();
 }
 
@@ -225,7 +249,7 @@ MEntity MPrefabLibrary::FindMember(TArrayView<const FPrefabMember> Members, FStr
 TArray<FString> MPrefabLibrary::GetPaths(FAssetId Prefab)
 {
     TArray<FString> Paths;
-    if (const FLoadedPrefab* const Found = Load(Prefab))
+    if (const FLoadedPrefab* const Found = FindLastRead(Prefab))
     {
         for (const FPrefabMember& Member : Found->Members)
         {
@@ -249,7 +273,17 @@ FString MPrefabLibrary::GetPathOf(FAssetId Prefab, MEntity Entity)
 
 TResult<MEntity> MPrefabLibrary::Instantiate(MWorld& World, FAssetId Prefab, MEntity Parent, FEntityId RootId)
 {
-    const FLoadedPrefab* const Found = Load(Prefab);
+    const FLoadedPrefab* Found = Load(Prefab);
+    if (Found == nullptr && !Loading.IsEmpty() && !Loading.Contains(Prefab))
+    {
+        // Nested in a prefab being read: without the version read last, the outer prefab would lose entities that its
+        // instances have and change
+        Found = LastRead.Find(Prefab);
+        if (Found != nullptr)
+        {
+            FLog::Warning(FScene::LogScene, "{} Prefabs that hold it keep the version read last.", GetProblem(Prefab).GetValue());
+        }
+    }
     if (Found == nullptr)
     {
         return MakeError("{}", GetProblem(Prefab).GetValue());

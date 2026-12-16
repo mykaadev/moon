@@ -58,7 +58,7 @@ private: // Types
 
 private: // Functions
     /** Adds to Followers what each entity of World's instances changed against its prefab as it is now; the instance
-     *  whose root is Exclude is left out */
+     *  whose root is Exclude and the ones read without their prefab are left out */
     static void CaptureFollowers(MWorld& World, const class MComponentRegistry& Types, class MPrefabLibrary& Prefabs,
         FEntityId Exclude, TArray<FFollower>& Followers);
 

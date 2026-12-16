@@ -99,7 +99,10 @@ void FPrefabInstances::CaptureFollowers(MWorld& World, const MComponentRegistry&
     World.Each<FPrefabLinkComponent>(
         [&Types, &Prefabs, Exclude, &Followers](MEntity Other, const FPrefabLinkComponent& Link)
     {
-        const MEntity Base = Link.Root != Exclude ? Prefabs.FindPath(Link.Prefab, Link.Path) : MEntity();
+        // An instance read without its prefab has no prefab values to compare
+        const FUnreadObjectComponent* const Unread = Other.FindComponent<FUnreadObjectComponent>();
+        const bool bLeftOut = Link.Root == Exclude || (Unread != nullptr && Unread->bPrefabMissing);
+        const MEntity Base = bLeftOut ? MEntity() : Prefabs.FindPath(Link.Prefab, Link.Path);
         if (!Base.IsValid())
         {
             return;

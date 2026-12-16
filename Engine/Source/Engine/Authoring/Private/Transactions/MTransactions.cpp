@@ -213,6 +213,10 @@ MTransactions::FEntityState MTransactions::Capture(MEntity Entity)
         State.PrefabPath = Link->Path;
         State.PrefabRoot = Link->Root;
     }
+    if (const FUnreadObjectComponent* const Unread = Entity.FindComponent<FUnreadObjectComponent>())
+    {
+        State.Unread = *Unread;
+    }
     State.bActiveSelf = Entity.IsActiveSelf();
     if (const MEntity Parent = Entity.GetParent(); Parent.IsValid())
     {
@@ -343,6 +347,16 @@ void MTransactions::ApplyPlacement(MEntity Entity, const FEntityState& State)
     if (Entity.GetParent() != Parent)
     {
         Entity.SetParent(Parent);
+    }
+
+    // After the parent, since a parent given takes the place of one that was missing
+    if (State.Unread.IsSet())
+    {
+        Entity.FindOrAddComponent<FUnreadObjectComponent>() = *State.Unread;
+    }
+    else
+    {
+        Entity.RemoveComponent<FUnreadObjectComponent>();
     }
 }
 

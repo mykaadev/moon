@@ -325,10 +325,13 @@ private: // Functions
     [[nodiscard]] static TArray<MEntity> FindByIds(MWorld& World, TArrayView<const FEntityId> Ids);
 
     /**
-     * Follows content files that other programs changed: new files become assets, documents without unsaved changes
-     * reopen, and the scene's instances follow changed prefabs
+     * Follows content files that other programs changed: new files become assets, and documents without unsaved
+     * changes reopen
      */
     void FollowContentChanges();
+
+    /** Makes every document's instances take the new values of the prefabs whose files changed, and keep their own */
+    void FollowChangedPrefabs();
 
 private: // Variables
     /** The log category of the editor */

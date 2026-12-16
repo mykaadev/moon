@@ -57,6 +57,10 @@ void MEditor::OnStart(MApplication& InApplication)
     FLog::Info(LogEditor, "Editing {}. Play runs the game in the viewport.", ProjectName);
     RegisterCommands();
     RegisterShortcutSettings();
+    Application->GetSubsystem<MPrefabLibrary>().SetOnFilesChanged([this]()
+    {
+        FollowChangedPrefabs();
+    });
     OpenFirstScene();
     ReadCommandLine();
 }
@@ -169,6 +173,7 @@ bool MEditor::OnCloseRequested(MApplication&)
 void MEditor::OnShutdown(MApplication& InApplication)
 {
     Stop();
+    InApplication.GetSubsystem<MPrefabLibrary>().SetOnFilesChanged(nullptr);
     for (const FString& Command : ConsoleCommands)
     {
         InApplication.GetConsole().UnregisterCommand(Command);

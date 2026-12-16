@@ -36,13 +36,15 @@ void MEditor::FollowContentChanges()
     if (Changes.ContainsByPredicate(IsNewFile))
     {
         OnSceneFilesAdded();
+
+        // A prefab that is back could not be found by its id before
+        FollowChangedPrefabs();
     }
 
     // Each document that another program changed reopens, unless it has changes of its own to lose
-    bool bOthersChanged = false;
     for (int32 Index = 0; Index < Documents.Num(); ++Index)
     {
-        bOthersChanged = (ReopenChangedDocument(Index, Changes) && Index > 0) || bOthersChanged;
+        (void)ReopenChangedDocument(Index, Changes);
     }
 
     // A document opened before its .meta file was written takes its asset id once the file is there
@@ -57,9 +59,11 @@ void MEditor::FollowContentChanges()
             Document->GetFile().ReadAssetId();
         }
     }
+}
 
-    // Changed prefab files, Prefabs/Ship/Objects/<id>.toml beside a .prefab file in Prefabs/Ship: the
-    // instances in every document take their new values and keep their own
+void MEditor::FollowChangedPrefabs()
+{
+    // Changed prefab files are Prefabs/Ship/Objects/<id>.toml beside a .prefab file in Prefabs/Ship
     const auto IsPrefabFile = [](const FFileChange& Change)
     {
         const TResult<TArray<FString>> Files = FFileSystem::ListFiles(FPath::GetDirectory(FPath::GetDirectory(Change.Path)));
@@ -68,19 +72,21 @@ void MEditor::FollowContentChanges()
             return FPath::GetExtension(File).Equals(MPrefabLibrary::FileExtension, ECaseSensitivity::Insensitive);
         });
     };
-    const bool bPrefabChanged = bOthersChanged || Changes.ContainsByPredicate(IsPrefabFile);
-    if (bPrefabChanged && !IsPlaying())
+    MPrefabLibrary& Prefabs = Application->GetSubsystem<MPrefabLibrary>();
+    if (!Application->GetSubsystem<MAssetRegistry>().GetChangedFiles().ContainsByPredicate(IsPrefabFile))
     {
-        TArray<MWorld*> Worlds;
-        for (const TUniquePtr<MEditorDocument>& Document : Documents)
-        {
-            Worlds.Add(&Document->GetWorld());
-        }
-        (void)FPrefabCommands::FollowPrefabs(Worlds, Application->GetComponentTypes(), Application->GetSubsystem<MPrefabLibrary>(), []()
-        {
-            return TResult<int32>(0);
-        });
+        Prefabs.Forget();
+        return;
     }
+    TArray<MWorld*> Worlds;
+    for (const TUniquePtr<MEditorDocument>& Document : Documents)
+    {
+        Worlds.Add(&Document->GetWorld());
+    }
+    (void)FPrefabCommands::FollowPrefabs(Worlds, Application->GetComponentTypes(), Prefabs, []()
+    {
+        return TResult<int32>(0);
+    });
 }
 
 bool MEditor::ReopenChangedDocument(int32 Index, const TArray<FFileChange>& Changes)
@@ -90,15 +96,20 @@ bool MEditor::ReopenChangedDocument(int32 Index, const TArray<FFileChange>& Chan
     {
         return File.IsChangedOnDisk(Change.Path);
     };
-    if (!Changes.ContainsByPredicate(IsThisFile))
+    const bool bChanged = Changes.ContainsByPredicate(IsThisFile);
+    if (!bChanged && !File.HasReturnedPrefab())
     {
         return false;
     }
     if (File.GetUnsavedCount() > 0)
     {
         SUI::Notify(EUINotify::Warning,
-            FString::Format(
-                "{} changed on disk. Saving here writes over those changes; reopen it to take them.", File.GetName()));
+            bChanged ? FString::Format("{} changed on disk. Saving here writes over those changes; reopen it to take "
+                                       "them.",
+                           File.GetName())
+                     : FString::Format("A prefab that {} needs is back. Save and open it again to see its instances "
+                                       "whole.",
+                           File.GetName()));
         return false;
     }
 
@@ -119,7 +130,8 @@ bool MEditor::ReopenChangedDocument(int32 Index, const TArray<FFileChange>& Chan
         const TArray<MEntity> Found = FindByIds(Documents[Index]->GetWorld(), Ids);
         SelectMany(Found);
     }
-    FLog::Info(LogEditor, "Reopened {}: it changed on disk.", File.GetName());
+    const FStringView Reason = bChanged ? "it changed on disk" : "a missing prefab is back";
+    FLog::Info(LogEditor, "Reopened {}: {}.", File.GetName(), Reason);
     return true;
 }
 

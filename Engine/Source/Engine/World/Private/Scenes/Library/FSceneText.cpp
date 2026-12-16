@@ -6,15 +6,20 @@
 #include "Reflection/Library/FPropertyText.h"
 #include "Scenes/Data/FSceneObjectHeader.h"
 #include "Scenes/Library/FScene.h"
+#include "Toml/FTomlNode.h"
+#include "Toml/Library/FTomlWriter.h"
 
 FString FSceneText::WriteHeader(MEntity Entity, FStringView Prefab)
 {
+    // Without a parent, the one that the file names and the scene does not have
     const MEntity Parent = Entity.GetParent();
+    const FUnreadObjectComponent* const Unread = Entity.FindComponent<FUnreadObjectComponent>();
+    const FEntityId ParentId = Parent.IsValid() ? Parent.GetId() : (Unread != nullptr ? Unread->Parent : FEntityId());
     const FSceneObjectHeader Header{
         .Id = Entity.GetId().ToString(),
         .Name = FString(Entity.GetName()),
         .Format = FScene::FileFormat,
-        .Parent = Parent.IsValid() && Parent.GetId().IsValid() ? Parent.GetId().ToString() : FString(),
+        .Parent = ParentId.IsValid() ? ParentId.ToString() : FString(),
         .Folder = FString(Entity.GetFolder()),
         .bActive = Entity.IsActiveSelf(),
         .Prefab = FString(Prefab),
@@ -65,6 +70,134 @@ FString FSceneText::WriteOverrides(MEntity Root, FAssetId Prefab, const MCompone
     return Text;
 }
 
+FString FSceneText::WriteUnreadInstance(MEntity Root, const FUnreadObjectComponent& Unread, const MComponentRegistry& Types)
+{
+    // The root's values that differ from their types' defaults, and the ones that the file gives although they are the
+    // defaults: only the file knows that the instance changed the prefab's value to them
+    const TResult<FTomlNode> Document = FTomlNode::Parse(Unread.Object);
+    const FTomlNode Kept = Document.IsOk() ? (*Document)["Components"] : FTomlNode();
+    FString Text;
+    for (const FComponentPart& Part : Types.GetParts(Root))
+    {
+        if (Part.Type->Struct == &FReflection::GetStruct<FNameComponent>())
+        {
+            continue;
+        }
+        const FString Table = FString::Format("Components.{}", Part.Key);
+        const FString Values = FPropertyText::Write(*Part.Type->Struct, Part.Object, false, Table);
+        const TResult<FTomlNode> Written = FTomlNode::Parse(FString::Format("[{}]\n{}", Table, Values));
+        const FTomlNode WrittenTable = Written.IsOk() ? Written->AtPath(Table) : FTomlNode();
+        Text.Append(FString::Format("\n[{}]\n{}{}", Table, WriteKeptValues(*Part.Type->Struct, Part.Object, Kept[Part.Key], WrittenTable, ""), Values));
+    }
+    return Text + WriteUnreadOverrides(Root, Unread);
+}
+
+FString FSceneText::WriteKeptValues(const FStructInfo& Struct, const void* Object, const FTomlNode& Kept, const FTomlNode& Written, FStringView Prefix)
+{
+    FString Text;
+    for (const FPropertyInfo& Property : Struct.Properties)
+    {
+        const FTomlNode Value = Kept[Property.Name].IsValid() || Property.Redirect.IsEmpty() ? Kept[Property.Name] : Kept[Property.Redirect];
+        if (!Value.IsValid() || Property.bTransient || Property.bSaveGame)
+        {
+            continue;
+        }
+        const void* const Address = Property.GetAddress(const_cast<void*>(Object));
+        const FString Key = FString::Format("{}{}", Prefix, Property.Name);
+        if (Property.Type == EPropertyType::Struct)
+        {
+            Text.Append(WriteKeptValues(*Property.Struct, Address, Value, Written[Property.Name], FString::Format("{}.", Key)));
+        }
+        else if (!Written[Property.Name].IsValid())
+        {
+            Text.Append(FString::Format("{} = {}\n", Key, FPropertyText::WriteValue(Property, Address)));
+        }
+    }
+    return Text;
+}
+
+FString FSceneText::WriteUnreadOverrides(MEntity Root, const FUnreadObjectComponent& Unread)
+{
+    FString Text;
+    const TResult<FTomlNode> Document = FTomlNode::Parse(Unread.Object);
+    const FTomlNode Overrides = Document.IsOk() ? (*Document)["Overrides"] : FTomlNode();
+    for (const FString& Path : Overrides.GetKeys())
+    {
+        if (FindMember(Root, Path).IsValid())
+        {
+            continue;
+        }
+        const FString Table = FString::Format("Overrides.{}", FTomlWriter::Key(Path));
+        const FString Own = WriteTableValues(Overrides[Path], "", "Components");
+        if (!Own.IsEmpty())
+        {
+            Text.Append(FString::Format("\n[{}]\n{}", Table, Own));
+        }
+        const FTomlNode Components = Overrides[Path]["Components"];
+        for (const FString& Key : Components.GetKeys())
+        {
+            Text.Append(FString::Format("\n[{}.Components.{}]\n{}", Table, FTomlWriter::Key(Key), WriteTableValues(Components[Key], "")));
+        }
+    }
+    return Text;
+}
+
+FString FSceneText::WriteTableValues(const FTomlNode& Table, FStringView Prefix, FStringView Skip)
+{
+    FString Text;
+    for (const FString& Name : Table.GetKeys())
+    {
+        const FTomlNode Value = Table[Name];
+        const FString Key = FString::Format("{}{}", Prefix, FTomlWriter::Key(Name));
+        if (Value.IsTable() && Name != Skip)
+        {
+            Text.Append(WriteTableValues(Value, FString::Format("{}.", Key)));
+        }
+        else if (!Value.IsTable())
+        {
+            Text.Append(FString::Format("{} = {}\n", Key, WriteNode(Value)));
+        }
+    }
+    return Text;
+}
+
+FString FSceneText::WriteNode(const FTomlNode& Node)
+{
+    if (Node.IsTable())
+    {
+        TArray<FString> Values;
+        for (const FString& Key : Node.GetKeys())
+        {
+            Values.Add(FString::Format("{} = {}", FTomlWriter::Key(Key), WriteNode(Node[Key])));
+        }
+        return FString::Format("{{ {} }}", FString::Join(Values, ", "));
+    }
+    if (Node.IsArray())
+    {
+        TArray<FString> Items;
+        for (const FTomlNode& Item : Node.GetItems())
+        {
+            Items.Add(WriteNode(Item));
+        }
+        return FString::Format("[{}]", FString::Join(Items, ", "));
+    }
+    if (const TOptional<bool> Switch = Node.GetBool())
+    {
+        return FTomlWriter::Bool(*Switch);
+    }
+    if (const TOptional<int64> Whole = Node.GetInteger())
+    {
+        return FTomlWriter::Integer(*Whole);
+    }
+    if (const TOptional<double> Number = Node.GetNumber())
+    {
+        // TOML reads a number without a point or an exponent as a whole number
+        const FString Text = FString::Format("{}", *Number);
+        return Text.Contains(".") || Text.Contains("e") || Text.Contains("n") ? Text : Text + ".0";
+    }
+    return FTomlWriter::String(Node.GetString().Get(FString()));
+}
+
 TResult<MEntity> FSceneText::ReadObject(MWorld& World, const MComponentRegistry& Types, FStringView Object, MPrefabLibrary* Prefabs, FString& OutParent)
 {
     FSceneObjectHeader Header;
@@ -94,6 +227,13 @@ TResult<MEntity> FSceneText::ReadObject(MWorld& World, const MComponentRegistry&
     {
         ENGINE_RETURN_IF_ERROR(ReadOverrides(Entity, Types, Object));
     }
+    else if (Prefabs != nullptr && Entity.HasComponent<FPrefabLinkComponent>())
+    {
+        FUnreadObjectComponent Unread;
+        Unread.Object = FString(Object);
+        Unread.bPrefabMissing = true;
+        Entity.AddComponent<FUnreadObjectComponent>(MoveTemp(Unread));
+    }
     OutParent = Header.Parent;
     return Entity;
 }
@@ -112,7 +252,7 @@ MEntity FSceneText::MakeEntity(MWorld& World, const FSceneObjectHeader& Header, 
             bOutInstance = true;
             return *Made;
         }
-        FLog::Warning(FScene::LogScene, "'{}' is an instance of {}, which cannot be made: {} It keeps only its own values.", Header.Name, Header.Prefab, Made.GetError().Message);
+        FLog::Warning(FScene::LogScene, "'{}' is an instance of {}, which cannot be made: {} Only its root is here; saving the scene keeps everything that the instance changes.", Header.Name, Header.Prefab, Made.GetError().Message);
     }
     const MEntity Entity = World.CreateEntity(Header.Name);
     Entity.SetId(Id);
@@ -156,11 +296,11 @@ TResult<void> FSceneText::ReadOverrides(MEntity Root, const MComponentRegistry& 
     ENGINE_RETURN_IF_ERROR(Paths);
     for (const FString& Path : *Paths)
     {
-        const MEntity Entity = Root.GetWorld()->FindById(MPrefabLibrary::GetInstanceId(Root.GetId(), Path));
-        const FPrefabLinkComponent* const Link = Entity.FindComponent<FPrefabLinkComponent>();
-        if (Link == nullptr || Link->Root != Root.GetId())
+        const MEntity Entity = FindMember(Root, Path);
+        if (!Entity.IsValid())
         {
-            FLog::Warning(FScene::LogScene, "'{}' changes an entity, {}, that its prefab no longer has. The change is dropped.", Root.GetName(), Path);
+            FLog::Warning(FScene::LogScene, "'{}' changes an entity, {}, that its prefab does not have now. The change has no effect; saving the scene keeps it.", Root.GetName(), Path);
+            Root.FindOrAddComponent<FUnreadObjectComponent>().Object = FString(Object);
             continue;
         }
         const FString Table = FString::Format("Overrides.{}", Path);
@@ -174,4 +314,11 @@ TResult<void> FSceneText::ReadOverrides(MEntity Root, const MComponentRegistry& 
         ENGINE_RETURN_IF_ERROR(ReadComponents(Entity, Types, Object, FString::Format("{}.Components", Table)));
     }
     return {};
+}
+
+MEntity FSceneText::FindMember(MEntity Root, FStringView Path)
+{
+    const MEntity Entity = Root.GetWorld()->FindById(MPrefabLibrary::GetInstanceId(Root.GetId(), Path));
+    const FPrefabLinkComponent* const Link = Entity.FindComponent<FPrefabLinkComponent>();
+    return Link != nullptr && Link->Root == Root.GetId() ? Entity : MEntity();
 }

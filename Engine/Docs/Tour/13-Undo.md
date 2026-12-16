@@ -60,7 +60,7 @@ The undo step records the entity before the change. While you drag a slider, the
 
 ## Capturing an entity
 
-<!-- stop {"id": "capture", "file": "Engine/Source/Engine/Authoring/Private/Transactions/MTransactions.cpp", "from": "MTransactions::FEntityState MTransactions::Capture(", "to": null, "mark": ["bAlive = true", "FPropertyText::Write"], "checked": "fe875d328898"} -->
+<!-- stop {"id": "capture", "file": "Engine/Source/Engine/Authoring/Private/Transactions/MTransactions.cpp", "from": "MTransactions::FEntityState MTransactions::Capture(", "to": null, "mark": ["bAlive = true", "FPropertyText::Write"], "checked": "350334765e85"} -->
 
 The undo step keeps the entity as text, in the format of the scene file. This works for each component, so no component needs its own undo code.
 

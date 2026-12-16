@@ -110,6 +110,22 @@ struct FPrefabLinkComponent final
     FEntityId Root{};
 };
 
+// What an entity's object file says that the scene cannot use now, because the prefab that it needs
+// cannot be read. Saving the entity writes it back, so an instance is whole again once its prefab is there
+struct FUnreadObjectComponent final
+{
+    /** For an instance's root, the text of its object file, which holds the values that no entity took; else empty */
+    FString Object{};
+
+    /** True when the instance's own prefab could not be read, so the instance is only its root with the values that Object gives it */
+    bool bPrefabMissing = false;
+
+    /** The id of the parent that the file names and the scene does not have; invalid when it has it */
+    FEntityId Parent{};
+
+    [[nodiscard]] bool operator==(const FUnreadObjectComponent& Other) const = default;
+};
+
 // The Outliner folder of an entity, such as "Enemies". Folders only organise the editor's
 // Outliner: they have no transform and do not change the game. Set it through
 // MEntity::SetFolder

@@ -62,8 +62,17 @@ FString FScene::WriteObject(MEntity Entity, const MComponentRegistry& Types, MPr
         return WriteEntity(Entity, Types);
     }
 
+    // An instance read without its prefab has nothing to compare with, also when the prefab is back since
+    const FString Header = FSceneText::WriteHeader(Entity, Link->Prefab.ToString());
+    const FUnreadObjectComponent* const Unread = Entity.FindComponent<FUnreadObjectComponent>();
+    if (Unread != nullptr && Unread->bPrefabMissing)
+    {
+        return Header + FSceneText::WriteUnreadInstance(Entity, *Unread, Types);
+    }
+
     // An instance's root: the prefab in the header, what differs from the prefab's root, then what it changed on its other entities
-    return FSceneText::WriteHeader(Entity, Link->Prefab.ToString()) + FSceneText::WriteComponents(Entity, Prefabs->FindPath(Link->Prefab, ""), Types, "Components") + FSceneText::WriteOverrides(Entity, Link->Prefab, Types, *Prefabs);
+    return Header + FSceneText::WriteComponents(Entity, Prefabs->FindPath(Link->Prefab, ""), Types, "Components") + FSceneText::WriteOverrides(Entity, Link->Prefab, Types, *Prefabs)
+        + (Unread != nullptr ? FSceneText::WriteUnreadOverrides(Entity, *Unread) : FString());
 }
 
 TArray<MEntity> FScene::GetObjectEntities(MWorld& World)
@@ -137,6 +146,10 @@ TResult<MEntity> FScene::MakeCopy(MEntity Source, MWorld& Into, MPrefabLibrary* 
         for (const MEntity Member : OutMembers)
         {
             Ids.Add(Member.GetId(), MPrefabLibrary::GetInstanceId(NewId, Member.GetComponent<FPrefabLinkComponent>().Path));
+        }
+        if (const FUnreadObjectComponent* const Unread = Source.FindComponent<FUnreadObjectComponent>(); Unread != nullptr && !Unread->Object.IsEmpty())
+        {
+            Instance->FindOrAddComponent<FUnreadObjectComponent>().Object = Unread->Object;
         }
         return *Instance;
     }
@@ -225,7 +238,11 @@ TResult<TArray<MEntity>> FScene::ReadObjects(MWorld& World, const MComponentRegi
         const MEntity Parent = ParentId.IsSet() ? World.FindById(ParentId.GetValue()) : MEntity();
         if (!Parent.IsValid() || !Entity.SetParent(Parent))
         {
-            FLog::Warning(LogScene, "'{}' names a parent, {}, that is not in the scene. It stays without one.", Entity.GetName(), Parents[Index]);
+            FLog::Warning(LogScene, "'{}' names a parent, {}, that is not in the scene. It stays without one here; saving the scene keeps the parent's id.", Entity.GetName(), Parents[Index]);
+            if (!Parent.IsValid())
+            {
+                Entity.FindOrAddComponent<FUnreadObjectComponent>().Parent = ParentId.Get(FEntityId());
+            }
         }
     }
     World.RefreshTransforms();

@@ -107,6 +107,10 @@ public: // Functions
      *  saved: another program changed, added or removed it */
     [[nodiscard]] bool IsChangedOnDisk(FStringView Path) const;
 
+    /** True when an instance was opened without its prefab, and the prefab can be read now: the document shows the
+     *  whole instance once it opens again */
+    [[nodiscard]] bool HasReturnedPrefab() const;
+
 private: // Functions
     /** The text of each authored entity of the world now, by its id */
     [[nodiscard]] TMap<FString, FString> WriteObjects() const;

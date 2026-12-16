@@ -2,6 +2,7 @@
 
 #include "Assets/FAssetId.h"
 #include "Commands/MCommandHistory.h"
+#include "Components/Data/Components.h"
 #include "CoreMinimal.h"
 #include "Transactions/TransactionsTypes.h"
 #include "World/MWorld.h"
@@ -130,6 +131,9 @@ private: // Types
         FAssetId Prefab{};
         FString PrefabPath{};
         FEntityId PrefabRoot{};
+
+        /** What its object file says that the scene could not use; not set when there is nothing */
+        TOptional<FUnreadObjectComponent> Unread{};
 
         /** The entity's own switch */
         bool bActiveSelf = true;

@@ -55,6 +55,9 @@ private: // Functions
     /** The object files of the prefab whose file is File that differ from the objects of PrefabWorld */
     [[nodiscard]] TResult<TArray<FFileEdit>> FindEdits(const FString& File, MWorld& PrefabWorld) const;
 
+    /** Fails when Entity is of an instance that was opened without its prefab, which is only its root */
+    [[nodiscard]] static TResult<void> CheckWhole(MEntity Entity);
+
     /** Fails when a file of Edits does not hold the text before its change, or with bBack the one after it, any more */
     [[nodiscard]] static TResult<void> CheckEdits(const TArray<FFileEdit>& Edits, bool bBack);
 

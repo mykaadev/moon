@@ -18,8 +18,10 @@
 // FPrefabLinkComponent: the prefab, where in it each entity comes from, and the instance's
 // root. Their ids derive from the root's id and that place, so they are the same each time a
 // scene opens. The library reads each prefab once, with its nested instances, into a world of
-// its own, so instances can be made and compared with it. A subsystem of the session, which
-// forgets the prefabs before each frame draws when their files changed
+// its own, so instances can be made and compared with it. A prefab whose files break or go away
+// makes no new instances, but the version read last stays to compare the instances there are with it.
+// A subsystem of the session, which forgets the prefabs before each frame draws when their files
+// changed
 //
 //     MPrefabLibrary& Prefabs = Session.GetSubsystem<MPrefabLibrary>();
 //     TResult<MEntity> Rock = Prefabs.Instantiate(World, RockPrefab);
@@ -35,10 +37,10 @@ public: // Functions
     /** Forgets every prefab read so far when a prefab, scene or data file changed in this frame, as the registry found them */
     void OnFrame(float DeltaTime) override;
 
-    /** The entity at Path in Prefab, with everything the prefab sets on it, in the library's world for the prefab; invalid when the prefab or the path is missing */
+    /** The entity at Path in Prefab, with everything the prefab sets on it, in the library's world for the prefab; from the version read last when the prefab cannot be read now. Invalid when the prefab or the path is missing */
     [[nodiscard]] MEntity FindPath(FAssetId Prefab, FStringView Path);
 
-    /** Every entity of Prefab, by its path; the root's path is empty. Empty when the prefab cannot be read */
+    /** Every entity of Prefab, by its path; the root's path is empty. From the version read last, as FindPath, and empty without one */
     [[nodiscard]] TArray<FString> GetPaths(FAssetId Prefab);
 
     /** Why Prefab cannot be read, or nothing when it can */
@@ -66,6 +68,9 @@ public: // Functions
 
     /** Forgets every prefab read so far, so the next use reads their files again, as after a prefab's files changed */
     void Forget();
+
+    /** Sets what runs when files of prefabs changed on disk, in place of Forget: a tool that shows instances calls Forget there itself, between reading what they changed against the old prefabs and giving them the new values. Null takes it away */
+    void SetOnFilesChanged(TFunction<void()> InOnFilesChanged) { OnFilesChanged = MoveTemp(InOnFilesChanged); }
 
     /** A number that grows each time the library forgets its prefabs */
     [[nodiscard]] uint64 GetForgetCount() const { return ForgetCount; }
@@ -125,6 +130,9 @@ private:
     /** Reads Prefab's files and makes its entities, unless it did already; null when it cannot */
     FLoadedPrefab* Load(FAssetId Prefab);
 
+    /** Prefab as Load gives it, or else the version of it read last; null without one */
+    [[nodiscard]] const FLoadedPrefab* FindLastRead(FAssetId Prefab);
+
     /** Gives the entities of a scene placed as an instance a new root named Name in World, without the scene's settings */
     static MEntity MakeSceneRoot(MWorld& World, FStringView Name, TArrayView<const MEntity> Entities);
 
@@ -149,6 +157,12 @@ private: // Variables
 
     /** Each prefab read so far */
     TMap<FAssetId, FLoadedPrefab> Loaded;
+
+    /** The version read last of each forgotten prefab, until it is read again */
+    TMap<FAssetId, FLoadedPrefab> LastRead;
+
+    /** What runs when files of prefabs changed, in place of Forget; may be null */
+    TFunction<void()> OnFilesChanged;
 
     /** The prefabs being read now, to stop a prefab that holds itself */
     TArray<FAssetId> Loading;

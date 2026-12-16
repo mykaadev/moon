@@ -122,6 +122,10 @@ Double-click the prefab in the **Content Browser**. It opens in its own tab. Whe
 
 **Apply** on an instance changes the prefab and all its other instances at one time. `Ctrl Z` takes back the prefab and the instances together, and `Ctrl Y` applies the change again. If another program changed the files of the prefab after that, the undo stops with a message and changes nothing.
 
+### Open a scene when a prefab is missing
+
+If a prefab is missing or its files are damaged, each of its instances shows only its root entity, and the log has a warning. You can edit and save the scene: the file keeps all the overrides of the instance, and the entities that the scene put below it. When the prefab is back, open the scene again to see the complete instances.
+
 ### Put a prefab in a prefab
 
 Open a prefab and drag a different prefab into it. A ship prefab can contain a flame prefab, for example. When the flame changes, each ship gets the new flame.
@@ -223,12 +227,13 @@ Tint = "#FF8040FF"
 1. At the first use of a prefab, the library reads its files into a small world of its own.
 2. `Instantiate` copies each entity from there into your world. It gives each one a new id, which it calculates from the id of the root. The ids are thus the same each time that a scene loads.
 3. A reference from one entity of the prefab to another becomes a reference in the new instance.
-4. When a file changes on disk, the library reads the prefab again at its next use.
+4. When a file changes on disk, the library reads the prefab again at its next use. If it cannot read the files, it compares the instances with the version that it read last, but makes no new ones.
 
 ## Limits
 
 - One bad value in an object file, such as text in a number, stops the load of the whole scene. The log names the entity and the value.
 - The engine skips a component that no module registers, and the log shows a warning. If you then save that entity in the editor, its values are lost.
+- If you remove an entity from a prefab, the overrides of that entity stay in the files of the instances, with no effect. **Unpack** removes them.
 - A prefab must have one root. Two entities without a parent give an error.
 
 ## Source

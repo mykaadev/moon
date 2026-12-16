@@ -36,6 +36,9 @@
 //     [Overrides.91b7e2c4-0d6f-4a3b-8e15-6c2a9f7d4b03.Components.Sprite]
 //     Tint = "#FF8040FF"
 //
+// An instance whose prefab cannot be read is only its root. What its file says and no entity can take
+// stays with the root, and WriteObject writes it back, so the instance is whole once the prefab is there
+//
 // Writing the same entity always gives the same text
 //
 //     TResult<int32> Loaded = FScene::Load(World, Application.GetComponentTypes(), SceneFile);

@@ -62,6 +62,21 @@ bool MSceneDocument::IsChangedOnDisk(FStringView Path) const
     return Known == nullptr || *Known != Text.GetValue();
 }
 
+bool MSceneDocument::HasReturnedPrefab() const
+{
+    if (Prefabs == nullptr)
+    {
+        return false;
+    }
+    bool bReturned = false;
+    GetWorld().Each<FUnreadObjectComponent, FPrefabLinkComponent>(
+        [this, &bReturned](MEntity, const FUnreadObjectComponent& Unread, const FPrefabLinkComponent& Link)
+    {
+        bReturned = bReturned || (Unread.bPrefabMissing && !Prefabs->GetProblem(Link.Prefab).IsSet());
+    });
+    return bReturned;
+}
+
 TResult<int32> MSceneDocument::Open(FStringView InFile)
 {
     // The file is copied first: it may be this document's own file, which Clear resets

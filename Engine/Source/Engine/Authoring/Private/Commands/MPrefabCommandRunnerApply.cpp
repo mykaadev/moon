@@ -36,6 +36,20 @@ TResult<TArray<MPrefabCommandRunner::FFileEdit>> MPrefabCommandRunner::FindEdits
     return Edits;
 }
 
+TResult<void> MPrefabCommandRunner::CheckWhole(MEntity Entity)
+{
+    const MEntity Root = MPrefabLibrary::FindInstanceRoot(Entity);
+    const FUnreadObjectComponent* const Unread =
+        Root.IsValid() ? Root.FindComponent<FUnreadObjectComponent>() : nullptr;
+    if (Unread != nullptr && Unread->bPrefabMissing)
+    {
+        return MakeError("'{}' was opened without its prefab, so only its root is here. Open it again once the prefab "
+                         "is back.",
+            Root.GetName());
+    }
+    return {};
+}
+
 TResult<void> MPrefabCommandRunner::CheckEdits(const TArray<FFileEdit>& Edits, bool bBack)
 {
     for (const FFileEdit& Edit : Edits)
@@ -96,6 +110,7 @@ TResult<FCommandResult> MPrefabCommandRunner::Apply(const MCommandArguments& Arg
     {
         return MakeError("'{}' is an instance of a scene: open that scene to change it.", Root.GetName());
     }
+    ENGINE_RETURN_IF_ERROR(CheckWhole(Root));
     const TResult<FString> File = Context.Prefabs->GetFile(Prefab);
     ENGINE_RETURN_IF_ERROR(File);
     MWorld* const PrefabWorld = Context.Prefabs->GetWorld(Prefab);
@@ -249,6 +264,7 @@ TResult<FCommandResult> MPrefabCommandRunner::Revert(const MCommandArguments& Ar
     {
         return MakeError("'{}' is not part of a prefab instance.", Entity->GetName());
     }
+    ENGINE_RETURN_IF_ERROR(CheckWhole(*Entity));
     const MEntity Base = Context.Prefabs->FindPath(Link->Prefab, Link->Path);
     if (!Base.IsValid())
     {
@@ -312,6 +328,8 @@ TResult<FCommandResult> MPrefabCommandRunner::Unpack(const MCommandArguments& Ar
         return MakeError("'{}' is not part of a prefab instance.", Entity->GetName());
     }
 
+    ENGINE_RETURN_IF_ERROR(CheckWhole(Root));
+
     // One level: an entity of an instance nested in the prefab stays part of that instance;
     // the rest become plain entities
     const FAssetId Prefab = Root.GetComponent<FPrefabLinkComponent>().Prefab;
@@ -332,6 +350,12 @@ TResult<FCommandResult> MPrefabCommandRunner::Unpack(const MCommandArguments& Ar
         Member.EditComponent<FPrefabLinkComponent>() = FPrefabLinkComponent{.Prefab = InnerLink->Prefab,
             .Path = InnerLink->Path,
             .Root = MPrefabLibrary::GetInstanceId(Root.GetId(), NestedRoot)};
+    }
+
+    // The changes to entities that the prefab does not have are named by their paths in it
+    if (Root.HasComponent<FUnreadObjectComponent>())
+    {
+        Root.EditComponent<FUnreadObjectComponent>().Object.Clear();
     }
     const int32 Nested = Members.Num() - Plain;
     const FStringView PlainNoun = Plain == 1 ? "entity" : "entities";

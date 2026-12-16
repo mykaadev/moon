@@ -40,7 +40,7 @@ A scene has one text file for each entity, in a folder beside it. The engine rea
 
 ## From text to entities
 
-<!-- stop {"id": "read-objects", "file": "Engine/Source/Engine/World/Private/Scenes/Library/FScene.cpp", "from": "TResult<TArray<MEntity>> FScene::ReadObjects(", "to": null, "mark": ["ReadEntities", "SetParent", "RefreshTransforms"], "checked": "3903751d35bc"} -->
+<!-- stop {"id": "read-objects", "file": "Engine/Source/Engine/World/Private/Scenes/Library/FScene.cpp", "from": "TResult<TArray<MEntity>> FScene::ReadObjects(", "to": null, "mark": ["ReadEntities", "SetParent", "RefreshTransforms"], "checked": "a048f2bf0ff2"} -->
 
 The engine makes all the entities first, and then connects them to their parents. The order of the files is thus not important.
 
@@ -48,7 +48,7 @@ The engine makes all the entities first, and then connects them to their parents
 
 ## Entities and prefabs
 
-<!-- stop {"id": "make-entity", "file": "Engine/Source/Engine/World/Private/Scenes/Library/FSceneText.cpp", "from": "MEntity FSceneText::MakeEntity(", "to": null, "mark": ["Prefabs->Instantiate", "World.CreateEntity"], "checked": "1736175bf0cb"} -->
+<!-- stop {"id": "make-entity", "file": "Engine/Source/Engine/World/Private/Scenes/Library/FSceneText.cpp", "from": "MEntity FSceneText::MakeEntity(", "to": null, "mark": ["Prefabs->Instantiate", "World.CreateEntity"], "checked": "af42d206e3f6"} -->
 
 If the file names a prefab, the engine makes a copy of the prefab. If not, it makes an empty entity.
 

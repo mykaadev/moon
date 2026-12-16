@@ -13,6 +13,12 @@ bool MEntity::IsValid() const
 bool MEntity::SetParent(MEntity Parent) const
 {
     ENGINE_CHECKF(IsValid(), "MEntity::SetParent was called on an invalid entity.");
+
+    // A parent chosen now takes the place of one that was missing when the entity was read
+    if (FUnreadObjectComponent* const Unread = FindUnmarked<FUnreadObjectComponent>())
+    {
+        Unread->Parent = FEntityId();
+    }
     if (!Parent.IsValid())
     {
         if (HasComponent<FParentComponent>())
