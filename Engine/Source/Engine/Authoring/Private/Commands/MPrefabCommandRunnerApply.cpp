@@ -6,6 +6,7 @@
 #include "Prefabs/MPrefabLibrary.h"
 #include "SceneEditing/MSceneDocument.h"
 #include "Scenes/Library/FScene.h"
+#include "Transactions/Library/FFileEdits.h"
 
 TResult<void> MPrefabCommandRunner::SavePrefab(const FString& File, MWorld& PrefabWorld) const
 {
@@ -17,7 +18,7 @@ TResult<void> MPrefabCommandRunner::SavePrefab(const FString& File, MWorld& Pref
     return {};
 }
 
-TResult<TArray<MPrefabCommandRunner::FFileEdit>> MPrefabCommandRunner::FindEdits(
+TResult<TArray<FFileEdit>> MPrefabCommandRunner::FindEdits(
     const FString& File, MWorld& PrefabWorld) const
 {
     TArray<FFileEdit> Edits;
@@ -47,40 +48,6 @@ TResult<void> MPrefabCommandRunner::CheckWhole(MEntity Entity)
         return MakeError("'{}' was opened without its prefab, so only its root is here. Open it again once the prefab "
                          "is back.",
             Root.GetName());
-    }
-    return {};
-}
-
-TResult<void> MPrefabCommandRunner::CheckEdits(const TArray<FFileEdit>& Edits, bool bBack)
-{
-    for (const FFileEdit& Edit : Edits)
-    {
-        const TResult<FString> Text = FFileSystem::ReadTextFile(Edit.Path);
-        if (Text.IsError() || *Text != (bBack ? Edit.After : Edit.Before))
-        {
-            return MakeError("'{}' changed since the instance was applied to its prefab. Writing the prefab now would "
-                             "lose that change, so nothing is changed.",
-                Edit.Path);
-        }
-    }
-    return {};
-}
-
-TResult<void> MPrefabCommandRunner::WriteEdits(const TArray<FFileEdit>& Edits, bool bBack)
-{
-    for (int32 Index = 0; Index < Edits.Num(); ++Index)
-    {
-        const TResult<void> Written =
-            FFileSystem::WriteTextFile(Edits[Index].Path, bBack ? Edits[Index].Before : Edits[Index].After);
-        if (Written.IsOk())
-        {
-            continue;
-        }
-        for (int32 Earlier = 0; Earlier < Index; ++Earlier)
-        {
-            (void)FFileSystem::WriteTextFile(Edits[Earlier].Path, bBack ? Edits[Earlier].After : Edits[Earlier].Before);
-        }
-        return Written;
     }
     return {};
 }
@@ -153,7 +120,7 @@ TResult<FCommandResult> MPrefabCommandRunner::Apply(const MCommandArguments& Arg
         TResult<TArray<FFileEdit>> Found = FindEdits(*File, *PrefabWorld);
         ENGINE_RETURN_IF_ERROR(Found);
         Edits = Found.StealValue();
-        ENGINE_RETURN_IF_ERROR(WriteEdits(Edits, false));
+        ENGINE_RETURN_IF_ERROR(FFileEdits::Write(Edits, false));
         return Edits.Num();
     },
         Others);
@@ -186,10 +153,10 @@ FTransactionStep MPrefabCommandRunner::MakeFileStep(FEntityId Applied, TArray<FF
                            bool bBack) -> TResult<void>
     {
         // Checked before anything follows, so a change that another program made stays
-        ENGINE_RETURN_IF_ERROR(CheckEdits(Edits, bBack));
+        ENGINE_RETURN_IF_ERROR(FFileEdits::Check(Edits, bBack));
         const auto WriteFiles = [&Edits, bBack]() -> TResult<int32>
         {
-            ENGINE_RETURN_IF_ERROR(WriteEdits(Edits, bBack));
+            ENGINE_RETURN_IF_ERROR(FFileEdits::Write(Edits, bBack));
             return Edits.Num();
         };
         const TArray<MWorld*> Worlds = GetFollowingWorlds(Context, *World);

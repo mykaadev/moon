@@ -64,9 +64,12 @@ public: // Functions
     /** The values of the material Id, as FindMaterial reads them; null when it cannot be read */
     [[nodiscard]] const FMaterial* FindMaterialValues(FAssetId Id);
 
+    /** Draws the material Id with Values from now on, such as while a tool changes them, until a file of a material changes */
+    void ShowMaterial(FAssetId Id, const FMaterial& Values);
+
     /**
-     * How many loaded meshes and materials were replaced by a new reading of their changed files, so whoever keeps them
-     * knows to find them again
+     * How many loaded meshes and materials were replaced, such as by a new reading of their changed files, so whoever
+     * keeps them knows to find them again
      */
     [[nodiscard]] uint32 GetReloads() const { return Reloads; }
 
@@ -178,8 +181,8 @@ private: // Functions
     /** Reads every loaded material again, since any may be based on a changed one, and replaces those that differ */
     void ReloadMaterials();
 
-    /** Reads the material Id into Loaded, unless it has the same values already; true when it is another one now */
-    bool ReadMaterial(FAssetId Id, FLoadedMaterial& Loaded);
+    /** Makes Loaded the material that Read holds, unless it has the same values already; true when it is another one now */
+    bool SetMaterial(FLoadedMaterial& Loaded, const TResult<FMaterial>& Read);
 
 private: // Variables
     /** Creates the textures and fonts */

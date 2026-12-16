@@ -46,7 +46,7 @@ You can also select a project in the Launcher and click **Open in Editor**.
 | **Problems** | Find errors in the scene, and repair them |
 | **History** | See each change, and undo it |
 | **Scenes** | See all scenes of the project |
-| **Asset Viewer** | Look at a mesh, a texture or a sound, or change the values of a material. Double-click the asset in the **Content Browser**. |
+| **Asset Viewer** | Look at a mesh, a texture or a sound, or see a material on a ball and change its values. Double-click the asset in the **Content Browser**. |
 
 Drag the tab of a panel to move the panel. To keep your arrangement, use **Window > Layout > Save Layout As…**. To go back to the first one, use **Window > Layout > Reset to Default**.
 

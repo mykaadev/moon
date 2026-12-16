@@ -21,7 +21,7 @@ struct FAssetViewerData final
     /** The type of the asset shown */
     FName Type{};
 
-    /** A world with only the asset's mesh, at the origin; none when the asset is not a mesh */
+    /** A world with only the asset's mesh, or a ball of the asset's material, at the origin; none for other types */
     TUniquePtr<MWorld> Preview;
 
     /** The shown sound while it plays */

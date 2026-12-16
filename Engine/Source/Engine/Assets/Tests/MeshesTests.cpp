@@ -328,3 +328,18 @@ TEST_CASE("The nearest point of a triangle lies on the corner, edge or face near
     }
     CHECK(Far == 0);
 }
+
+TEST_CASE("A ball made in code stands on the origin, round and facing outward")
+{
+    const FMeshData Ball = FMeshes::MakeBall(50.0f);
+    CHECK((Ball.BoundsMin - FVector{-50.0f, -50.0f, 0.0f}).Length() < 0.01f);
+    CHECK((Ball.BoundsMax - FVector{50.0f, 50.0f, 100.0f}).Length() < 0.01f);
+    CHECK(FMeshImportTest::FacesItsNormals(Ball));
+    for (const FMeshVertex& Corner : Ball.Vertices)
+    {
+        CHECK((Corner.Position - FVector::Up() * 50.0f - Corner.Normal * 50.0f).Length() < 0.01f);
+    }
+    const TOptional<float> Hit = FMeshes::Raycast(Ball, {-200.0f, 0.0f, 50.0f}, FVector::Forward(), 1000.0f);
+    REQUIRE(Hit.IsSet());
+    CHECK(*Hit == doctest::Approx(150.0f).epsilon(0.001));
+}

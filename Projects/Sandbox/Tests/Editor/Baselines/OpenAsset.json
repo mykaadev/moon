@@ -48,6 +48,21 @@
       "ok" : true
     },
     {
+      "line" : "asset.open Blockout/Materials/Danger",
+      "message" : "Opened Danger.",
+      "ok" : true
+    },
+    {
+      "line" : "script.wait --frames=5",
+      "message" : "Waiting for 5 frames.",
+      "ok" : true
+    },
+    {
+      "line" : "capture.screenshot --file=OpenAsset/Material.png --panel=Assets.Viewer",
+      "message" : "Saving a picture to 'OpenAsset/Material.png'. Saved a picture to 'OpenAsset/Material.png'.",
+      "ok" : true
+    },
+    {
       "line" : "asset.open Meshes/CellCard",
       "message" : "Opened CellCard.",
       "ok" : true
@@ -69,5 +84,11 @@
     }
   ],
   "ok" : true,
-  "pictures" : [ "OpenAsset/Texture.png", "OpenAsset/Input.png", "OpenAsset/Mesh.png" ]
+  "pictures" : 
+  [
+    "OpenAsset/Texture.png",
+    "OpenAsset/Input.png",
+    "OpenAsset/Material.png",
+    "OpenAsset/Mesh.png"
+  ]
 }

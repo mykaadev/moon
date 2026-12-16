@@ -3,6 +3,19 @@
 #include "Commands/CommandsTypes.h"
 #include "CoreMinimal.h"
 
+// A change of a text file
+struct FFileEdit final
+{
+    /** The file */
+    FString Path{};
+
+    /** Its text before the change */
+    FString Before{};
+
+    /** Its text after it */
+    FString After{};
+};
+
 // A part of a change that lies outside the world, such as files that a command wrote
 struct FTransactionStep final
 {

@@ -9,8 +9,8 @@
 
 // The Asset Viewer's library: one asset on its own, with a column of facts beside it. A mesh sits
 // in a world of its own under a fixed sun and sky, moved by the editor's perspective navigation,
-// with its collision, sockets and bounds drawn in the scene; a texture shows its picture, a material its values and a
-// sound plays. It opens through the command asset.view
+// with its collision, sockets and bounds drawn in the scene; a texture shows its picture, a material sits on a
+// ball beside its values, and a sound plays. It opens through the command asset.view
 //
 //     (void)Editor.GetCommands().Run("asset.view", MCommandArguments().Set("asset", "Rover"));
 //     const TArray<FDebugShape> Shapes = FAssetViewer::GetShapes(*Mesh, Debug, true, false, Colors.TextMuted);
@@ -26,7 +26,7 @@ public: // Functions
     /** Stops the sound and lets the preview world go */
     static void Stop(FAssetViewerData& Data, class MEditor& Editor);
 
-    /** Opens Asset, a name, a path in Content or an id, in the viewer: a mesh in a new preview world, with the panel brought to the front */
+    /** Opens Asset, a name, a path in Content or an id, in the viewer: a mesh, or a ball of a material, in a new preview world, with the panel brought to the front */
     static TResult<FCommandResult> Open(FAssetViewerData& Data, class MEditor& Editor, FStringView Asset);
 
     /** Plays the shown sound once, stopping it first if it plays */
@@ -42,14 +42,19 @@ public: // Functions
      *  values are the material's own, so it can be based on another */
     static void ReadMaterial(FAssetViewerData& Data, class MEditor& Editor);
 
-    /** Writes the shown material's changed values into its file */
+    /** Writes the shown material's changed values into its file, as a change that undo takes back */
     [[nodiscard]] static FRunResult SaveMaterial(FAssetViewerData& Data, class MEditor& Editor);
+
+    /** Notes that Data.Material changed, and draws everything that shows the material with the new values at once; its file
+     *  gets them with SaveMaterial */
+    static void ChangeMaterial(FAssetViewerData& Data, class MEditor& Editor);
 
     /** The shown texture's picture; null for other types or before it is read */
     [[nodiscard]] static TSharedPtr<class MTexture> FindPicture(const FAssetViewerData& Data, class MEditor& Editor);
 
-    /** The preview world Open makes: only an entity named Name that shows the mesh asset Mesh, at the origin */
-    [[nodiscard]] static TUniquePtr<MWorld> MakePreview(FAssetId Mesh, FStringView Name);
+    /** The preview world Open makes: only an entity named Name that shows the mesh Mesh, at the origin, all of it in
+     *  Material when that is valid */
+    [[nodiscard]] static TUniquePtr<MWorld> MakePreview(FAssetId Mesh, FStringView Name, FAssetId Material = {});
 
     /**
      * Starts a frame of the panel's picture, Size UI pixels large at Density pixels each: a smooth move goes on, the
@@ -60,7 +65,7 @@ public: // Functions
     /** Moves the view by what the mouse and the keys did, with the editor's perspective navigation; bFrame fits the mesh again */
     static void HandleInput(FAssetViewerData& Data, class MEditor& Editor, const FViewportInput& Input, bool bFrame);
 
-    /** The CPU data of the shown mesh; null before it is read */
+    /** The CPU data of the mesh in the picture, the ball for a material; null before it is read */
     [[nodiscard]] static TSharedPtr<const FMeshData> FindMesh(const FAssetViewerData& Data, class MEditor& Editor);
 
     /**
@@ -114,6 +119,12 @@ public: // Functions
     [[nodiscard]] static FString GetTitle(const FAssetViewerData& Data, class MEditor& Editor);
 
 private: // Functions
+    /** The mesh in the picture: the shown one, or the ball for a material */
+    [[nodiscard]] static FAssetId GetShownMesh(const FAssetViewerData& Data);
+
+    /** The ball that a material is shown on, made in code the first time one opens */
+    [[nodiscard]] static FAssetId GetBall();
+
     /** Fits the view to the mesh; false while the mesh or the picture's size is not there yet */
     static bool FrameMesh(FAssetViewerData& Data, class MEditor& Editor, bool bSmooth);
 

@@ -22,20 +22,6 @@ public: // Functions
     /** Registers the prefab commands */
     static void RegisterCommands(MCommands& Commands, const TSharedPtr<MPrefabCommandRunner>& Runner);
 
-private: // Types
-    /** A file that prefab.apply changes */
-    struct FFileEdit final
-    {
-        /** The file */
-        FString Path;
-
-        /** Its text before the change */
-        FString Before;
-
-        /** Its text after it */
-        FString After;
-    };
-
 private: // Functions
     /** The world */
     [[nodiscard]] MWorld& GetWorld() const { return MTransactions::FromCommands(Commands).GetWorld(); }
@@ -57,13 +43,6 @@ private: // Functions
 
     /** Fails when Entity is of an instance that was opened without its prefab, which is only its root */
     [[nodiscard]] static TResult<void> CheckWhole(MEntity Entity);
-
-    /** Fails when a file of Edits does not hold the text before its change, or with bBack the one after it, any more */
-    [[nodiscard]] static TResult<void> CheckEdits(const TArray<FFileEdit>& Edits, bool bBack);
-
-    /** Writes the text after each of Edits, or with bBack the one before it; when a file cannot be written, the others
-     *  go back as they were */
-    [[nodiscard]] static TResult<void> WriteEdits(const TArray<FFileEdit>& Edits, bool bBack);
 
     /** The worlds whose instances follow a changed prefab: World and the open documents' */
     [[nodiscard]] static TArray<MWorld*> GetFollowingWorlds(const FPrefabCommandContext& InContext, MWorld& World);

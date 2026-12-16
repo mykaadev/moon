@@ -22,6 +22,9 @@ public: // Functions
      *  body's full triangles, and estimates each level of detail's error when Data does not give them */
     static void Finish(FMeshData& Data);
 
+    /** A round ball of Radius that stands on the origin, its image once around it, with one material */
+    [[nodiscard]] static FMeshData MakeBall(float Radius);
+
     /** How far along the line from Start toward Direction it meets the nearest triangle of the full mesh, from either
      *  side, in lengths of Direction, up to MaxDistance; unset when it meets none. Needs Finish */
     [[nodiscard]] static TOptional<float> Raycast(

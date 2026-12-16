@@ -219,11 +219,22 @@ TEST_CASE("A changed material is a new one for every material based on it, and t
     CHECK(Assets.FindMaterial(Other) == FirstOther);
     CHECK(Assets.GetReloads() == 1);
 
+    // Values that a tool tries out show without the file, until a material's file changes
+    Assets.ShowMaterial(Other, {.Metallic = 0.25f});
+    CHECK(Assets.GetReloads() == 2);
+    CHECK(Assets.FindMaterialValues(Other)->Metallic == 0.25f);
+    Assets.ShowMaterial(Other, {.Metallic = 0.25f});
+    CHECK(Assets.GetReloads() == 2);
+    REQUIRE(FFileSystem::WriteTextFile(GetPath("Other"), "[Material]\nMetallic = 0.75\n").IsOk());
+    REQUIRE(Changed(Other));
+    CHECK(Assets.FindMaterialValues(Other)->Metallic == 0.75f);
+    CHECK(Assets.GetReloads() == 3);
+
     // Without its file it is gone, and comes back with it
     REQUIRE(FFileSystem::DeleteFile(GetPath("Based")).IsOk());
     REQUIRE(Changed(Based));
     CHECK_FALSE(Assets.FindMaterial(Based).IsValid());
-    CHECK(Assets.GetReloads() == 2);
+    CHECK(Assets.GetReloads() == 4);
     REQUIRE(FFileSystem::WriteTextFile(GetPath("Based"), FString::Format("[Material]\nBasedOn = \"{}\"\n", Main)).IsOk());
     REQUIRE(Changed(Based));
     CHECK(Assets.FindMaterial(Based).IsValid());

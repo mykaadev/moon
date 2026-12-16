@@ -27,6 +27,7 @@
 #include "Rendering/MTexture.h"
 #include "SceneEditing/MSceneDocument.h"
 #include "Thumbnails/Library/FAssetThumbnails.h"
+#include "Transactions/Library/FFileEdits.h"
 #include "Transactions/MTransactions.h"
 #include "UI/MUIContext.h"
 #include "UI/Widgets/SUI.h"
@@ -40,6 +41,9 @@
 // The side of a socket's point, in pixels, and how far its axes reach, as a share of the mesh's largest side
 static constexpr float SocketPixels = 7.0f;
 static constexpr float SocketAxisShare = 0.08f;
+
+// The radius of the ball that a material is shown on, in centimeters: large enough for the lines of a 1 m grid on it
+static constexpr float BallRadius = 100.0f;
 
 // The color of the sockets' points and names
 static constexpr FColor SocketColor = FColor::FromHex(0xE58BD8);
@@ -122,7 +126,7 @@ TResult<FCommandResult> FAssetViewer::Open(FAssetViewerData& Data, MEditor& Edit
     }
 
     // The asset with its file's size and what points at it; a mesh in a world of its own, read for its collision,
-    // sockets and facts
+    // sockets and facts, and a material on a ball in one
     Editor.GetApplication().GetSubsystem<MAudio>().Stop(Data.Hearing);
     Data.Asset = Entry.Id;
     Data.Type = Entry.Type;
@@ -133,13 +137,25 @@ TResult<FCommandResult> FAssetViewer::Open(FAssetViewerData& Data, MEditor& Edit
     Data.Preview.Reset();
     Data.Import = FMeshImportSettings();
     ReadMaterial(Data, Editor);
+    MAssetLoader& Loader = Editor.GetApplication().GetSubsystem<MAssetLoader>();
     if (Entry.Type == FAssetsAssetTypes::Mesh)
     {
         const TResult<FAssetMeta> Meta = FAssetMetaFile::Load(FAssetMetaFile::GetMetaPath(Entry.SourcePath));
         Data.Import = Meta.IsOk() ? Meta->Import : FMeshImportSettings();
         Data.Preview = MakePreview(Entry.Id, Name);
-        Editor.GetApplication().GetSubsystem<MRenderAssets>().RequestMesh(Entry.Id);
-        Editor.GetApplication().GetSubsystem<MAssetLoader>().RequestMeshData(Entry.Id);
+    }
+    else if (Entry.Type == FAssetsAssetTypes::Material)
+    {
+        if (!Loader.FindMeshData(GetBall()).IsValid())
+        {
+            Loader.AddMeshData(GetBall(), FMeshes::MakeBall(BallRadius));
+        }
+        Data.Preview = MakePreview(GetBall(), Name, Entry.Id);
+    }
+    if (Data.Preview.IsValid())
+    {
+        Editor.GetApplication().GetSubsystem<MRenderAssets>().RequestMesh(GetShownMesh(Data));
+        Loader.RequestMeshData(GetShownMesh(Data));
         Data.bFramed = false;
         Data.View.GetPane().View.SwitchView(EEditorView::Perspective, Data.View.GetPane().PictureSize);
     }
@@ -228,11 +244,22 @@ FRunResult FAssetViewer::SaveMaterial(FAssetViewerData& Data, MEditor& Editor)
         return {.Message = "Only a material has these values.", .Type = EUINotify::Warning};
     }
     const MAssetRegistry& Registry = Editor.GetApplication().GetSubsystem<MAssetRegistry>();
+    const TResult<FString> Before = Registry.LoadText(Data.Asset, FAssetsAssetTypes::Material);
     const TResult<FMaterial> Saved = FMaterials::Save(Registry, Data.Asset, Data.Material.GetValue(), Data.MaterialBase);
     ReadMaterial(Data, Editor);
     if (Saved.IsError())
     {
+        // The picture shows what the file still says
+        if (Data.Material.IsSet())
+        {
+            Editor.GetApplication().GetSubsystem<MRenderAssets>().ShowMaterial(Data.Asset, Data.Material.GetValue());
+        }
         return {.Message = Saved.GetError().Message, .Type = EUINotify::Warning};
+    }
+    if (const TResult<FString> After = Registry.LoadText(Data.Asset, FAssetsAssetTypes::Material); Before.IsOk() && After.IsOk())
+    {
+        FFileEdits::Record(Editor.GetTransactions(), FString::Format("Change {}", GetTitle(Data, Editor)), EChangeSource::Editor,
+            {{.Path = Registry.FindAsset(Data.Asset)->SourcePath, .Before = *Before, .After = *After}});
     }
     return {.Message = FString::Format("Saved {}.", GetTitle(Data, Editor))};
 }
@@ -242,12 +269,18 @@ TSharedPtr<MTexture> FAssetViewer::FindPicture(const FAssetViewerData& Data, MEd
     return Data.Type == FAssetsAssetTypes::Texture ? FAssetThumbnails::FindPicture(Editor, Data.Asset) : nullptr;
 }
 
-TUniquePtr<MWorld> FAssetViewer::MakePreview(FAssetId Mesh, FStringView Name)
+void FAssetViewer::ChangeMaterial(FAssetViewerData& Data, MEditor& Editor)
+{
+    Data.bMaterialChanged = true;
+    Editor.GetApplication().GetSubsystem<MRenderAssets>().ShowMaterial(Data.Asset, Data.Material.GetValue());
+}
+
+TUniquePtr<MWorld> FAssetViewer::MakePreview(FAssetId Mesh, FStringView Name, FAssetId Material)
 {
     TUniquePtr<MWorld> Preview = MWorld::Create();
     const MEntity Entity = Preview->CreateEntity(Name);
     Entity.AddComponent<FTransformComponent>({});
-    Entity.AddComponent<FStaticMeshComponent>({.Mesh = Mesh});
+    Entity.AddComponent<FStaticMeshComponent>({.Mesh = Mesh, .Material = Material});
     Preview->RefreshTransforms();
     return Preview;
 }
@@ -294,7 +327,18 @@ bool FAssetViewer::FrameMesh(FAssetViewerData& Data, MEditor& Editor, bool bSmoo
 
 TSharedPtr<const FMeshData> FAssetViewer::FindMesh(const FAssetViewerData& Data, MEditor& Editor)
 {
-    return Data.Asset.IsValid() ? Editor.GetApplication().GetSubsystem<MAssetLoader>().FindMeshData(Data.Asset) : nullptr;
+    const FAssetId Shown = GetShownMesh(Data);
+    return Shown.IsValid() ? Editor.GetApplication().GetSubsystem<MAssetLoader>().FindMeshData(Shown) : nullptr;
+}
+
+FAssetId FAssetViewer::GetShownMesh(const FAssetViewerData& Data)
+{
+    return Data.Type == FAssetsAssetTypes::Material ? GetBall() : Data.Asset;
+}
+
+FAssetId FAssetViewer::GetBall()
+{
+    return FAssetId::FromHash(FName("AssetViewer.Ball").GetTypeHash());
 }
 
 TArray<FDebugShape> FAssetViewer::GetShapes(
@@ -467,14 +511,20 @@ void FAssetViewer::Refresh(FAssetViewerData& Data, MEditor& Editor)
         return;
     }
 
-    // Its file may have changed outside the viewer; a change being made here comes first
-    if (!Data.bMaterialChanged && Data.MaterialReadAt != Editor.GetApplication().GetSubsystem<MRenderAssets>().GetReloads())
+    // Its file may have changed outside the viewer, or through undo, which shows at once; a change being made here
+    // comes first
+    MRenderAssets& Assets = Editor.GetApplication().GetSubsystem<MRenderAssets>();
+    const uint64 Changes = Editor.GetTransactions().GetChangeCount();
+    const bool bChanges = Data.ReferencesAt != Changes;
+    if (!Data.bMaterialChanged && (bChanges || Data.MaterialReadAt != Assets.GetReloads()))
     {
         ReadMaterial(Data, Editor);
+        if (bChanges && Data.Material.IsSet())
+        {
+            Assets.ShowMaterial(Data.Asset, Data.Material.GetValue());
+        }
     }
-
-    const uint64 Changes = Editor.GetTransactions().GetChangeCount();
-    if (Data.ReferencesAt == Changes)
+    if (!bChanges)
     {
         return;
     }

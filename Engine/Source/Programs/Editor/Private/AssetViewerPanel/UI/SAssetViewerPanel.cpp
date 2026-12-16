@@ -173,7 +173,7 @@ void SAssetViewerPanel::DrawMaterial(float Width)
     }};
     if (DrawFields("Values", FReflection::GetStruct<FMaterial>(), &Data.Material.GetValue(), Context, Width))
     {
-        Data.bMaterialChanged = true;
+        FAssetViewer::ChangeMaterial(Data, Editor);
     }
     if (Data.bMaterialChanged && !SUI::IsAnyItemActive())
     {
@@ -301,15 +301,6 @@ void SAssetViewerPanel::DrawFlat(const SUICanvas& Canvas)
         Canvas.Image(Shown->GetUITextureId(), At, At + Fitted);
         return;
     }
-    if (Data.Material.IsSet())
-    {
-        // A square of the material's color, as its tile shows it
-        const float Side = FMath::Round(FMath::Min(Size.X, Size.Y) * 0.5f);
-        const FVector2 At{FMath::Round((Size.X - Side) * 0.5f), FMath::Round((Size.Y - Side) * 0.5f)};
-        const FColor Color = Data.Material->Color;
-        Canvas.FillRect(At, At + FVector2{Side, Side}, {Color.R, Color.G, Color.B, 255}, SUI::Scaled(4.0f));
-        return;
-    }
     const FStringView Hint = !Data.Asset.IsValid() ? FStringView("Double-click an asset in the Content Browser to open it.")
                                                    : (Data.Type == FAudioAssetTypes::Sound ? FStringView("Press Play to hear it.") : FStringView("No preview yet."));
     Canvas.Text({FMath::Round((Size.X - SUI::MeasureText(Hint)) * 0.5f), FMath::Round(Size.Y * 0.5f)}, Hint,
@@ -349,7 +340,7 @@ void SAssetViewerPanel::DrawBar()
         return;
     }
 
-    // At the right: a mesh's Show menu, then the asset's own ⋯ menu
+    // At the right: the Show menu of a mesh or a material, then the asset's own ⋯ menu
     const bool bShowMenu = Data.Preview.IsValid();
     const FString ShowLabel = FString::Format("Show  {}", SUI::IconText(EUIIcon::ChevronDown));
     const float MoreWidth = SUI::GetButtonWidth({}, EUIIcon::Ellipsis);

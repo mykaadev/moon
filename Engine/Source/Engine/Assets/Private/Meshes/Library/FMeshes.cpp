@@ -15,6 +15,9 @@ static constexpr int32 MostErrorSamples = 4096;
 // holds at most one box more than the depth
 static constexpr int32 MostTreeDepth = 64;
 
+// How many steps a ball has around it, and half as many from its bottom to its top
+static constexpr int32 BallSteps = 96;
+
 // The squared sine of the angle at a triangle's first corner below which it counts as a line
 static constexpr float FlatTriangle = 1.0e-6f;
 
@@ -35,6 +38,48 @@ void FMeshes::Finish(FMeshData& Data)
     Data.BoundsMax = Data.BvhNodes[0].Max;
     FinishParts(Data);
     EstimateLodErrors(Data);
+}
+
+FMeshData FMeshes::MakeBall(float Radius)
+{
+    // Rings of corners from the top down, the first corner of each again at its end, where the image ends
+    static constexpr int32 Rings = BallSteps / 2;
+    FMeshData Data;
+    for (int32 Ring = 0; Ring <= Rings; ++Ring)
+    {
+        const float Down = static_cast<float>(Ring) / static_cast<float>(Rings);
+        for (int32 Step = 0; Step <= BallSteps; ++Step)
+        {
+            const float Around = static_cast<float>(Step) / static_cast<float>(BallSteps);
+            const float Angle = Around * 2.0f * FMath::Pi;
+            const float Wide = FMath::Sin(Down * FMath::Pi);
+            const FVector Normal{Wide * FMath::Cos(Angle), Wide * FMath::Sin(Angle), FMath::Cos(Down * FMath::Pi)};
+            Data.Vertices.Add({.Position = Normal * Radius + FVector::Up() * Radius,
+                .Normal = Normal,
+                .TextureCoordinate = {Around, Down}});
+        }
+    }
+    for (int32 Ring = 0; Ring < Rings; ++Ring)
+    {
+        for (int32 Step = 0; Step < BallSteps; ++Step)
+        {
+            // At the top and the bottom one of the two triangles has no size
+            const uint32 Above = static_cast<uint32>(Ring * (BallSteps + 1) + Step);
+            const uint32 Below = Above + static_cast<uint32>(BallSteps + 1);
+            if (Ring > 0)
+            {
+                Data.Indices.Append({Above, Above + 1, Below + 1});
+            }
+            if (Ring + 1 < Rings)
+            {
+                Data.Indices.Append({Above, Below + 1, Below});
+            }
+        }
+    }
+    Data.Materials.Add(FMeshMaterial());
+    Data.Sections.Add({.IndexCount = static_cast<uint32>(Data.Indices.Num())});
+    Finish(Data);
+    return Data;
 }
 
 void FMeshes::BuildBvh(FMeshData& Data)

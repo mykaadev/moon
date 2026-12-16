@@ -383,7 +383,7 @@ TSharedPtr<MMaterial> MRenderAssets::FindMaterial(FAssetId Id)
         return Known->Material;
     }
     FLoadedMaterial& Loaded = Materials.Add(Id, FLoadedMaterial());
-    (void)ReadMaterial(Id, Loaded);
+    (void)SetMaterial(Loaded, FMaterials::Load(*Registry, Id));
     return Loaded.Material;
 }
 
@@ -392,9 +392,13 @@ const FMaterial* MRenderAssets::FindMaterialValues(FAssetId Id)
     return FindMaterial(Id).IsValid() ? &Materials.FindChecked(Id).Values : nullptr;
 }
 
-bool MRenderAssets::ReadMaterial(FAssetId Id, FLoadedMaterial& Loaded)
+void MRenderAssets::ShowMaterial(FAssetId Id, const FMaterial& Values)
 {
-    const TResult<FMaterial> Read = FMaterials::Load(*Registry, Id);
+    Reloads += SetMaterial(Materials.FindOrAdd(Id), Values) ? 1 : 0;
+}
+
+bool MRenderAssets::SetMaterial(FLoadedMaterial& Loaded, const TResult<FMaterial>& Read)
+{
     if (Read.IsOk() && Loaded.Material.IsValid() && Read.GetValue() == Loaded.Values)
     {
         return false;
@@ -423,7 +427,7 @@ void MRenderAssets::ReloadMaterials()
 {
     for (auto& [Id, Loaded] : Materials)
     {
-        Reloads += ReadMaterial(Id, Loaded) ? 1 : 0;
+        Reloads += SetMaterial(Loaded, FMaterials::Load(*Registry, Id)) ? 1 : 0;
     }
 }
 
