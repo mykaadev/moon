@@ -320,6 +320,7 @@ TResult<FString> FAssetFiles::CopyBeside(const FAssetEntry& Entry, const FAssetC
     }
 
     // A copy of the whole folder, whose scene file then takes the new name and loses the old .meta
+    ENGINE_RETURN_IF_ERROR(CheckFolderCopy(Entry));
     const FString OldFolder = FPath::GetDirectory(Entry.SourcePath);
     const FString NewFolder = FindFreePath(FPath::GetDirectory(OldFolder), Base, "");
     ENGINE_RETURN_IF_ERROR(FFileSystem::CopyDirectory(OldFolder, NewFolder));
@@ -328,6 +329,27 @@ TResult<FString> FAssetFiles::CopyBeside(const FAssetEntry& Entry, const FAssetC
     ENGINE_RETURN_IF_ERROR(FFileSystem::Move(CopiedSource, NewSource));
     ENGINE_RETURN_IF_ERROR(FFileSystem::DeleteFile(FAssetMetaFile::GetMetaPath(CopiedSource)));
     return NewSource;
+}
+
+TResult<void> FAssetFiles::CheckFolderCopy(const FAssetEntry& Entry)
+{
+    const FString Folder = FPath::Normalize(FPath::GetDirectory(Entry.SourcePath));
+    const FString OwnMeta = FPath::Normalize(FAssetMetaFile::GetMetaPath(Entry.SourcePath));
+    const TResult<TArray<FString>> Files = FFileSystem::ListFiles(Folder, true);
+    ENGINE_RETURN_IF_ERROR(Files);
+    for (const FString& File : *Files)
+    {
+        const FString Path = FPath::Normalize(File);
+        if (!Path.EndsWith(".meta") || Path == OwnMeta)
+        {
+            continue;
+        }
+        const FString Name = Path.Mid(Folder.Len() + 1);
+        return MakeError("{} cannot be duplicated: its folder also holds the asset {}, and two copies of an asset "
+                         "cannot have the same id. Move that asset out of the folder first.",
+            MAssetRegistry::GetDisplayName(Entry), Name.Left(Name.Len() - FStringView(".meta").Len()));
+    }
+    return {};
 }
 
 TResult<FCommandResult> FAssetFiles::Move(const MCommandArguments& Arguments, const FAssetCommandContext& Context)

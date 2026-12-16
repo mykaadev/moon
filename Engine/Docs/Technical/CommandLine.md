@@ -144,6 +144,7 @@ Binaries/Development/MyGameCLI "help property.set"
 | `prefab.unpack <entity>` | Make the entity independent of its prefab |
 | `asset.import <file>` | Copy a file into `Content/` |
 | `asset.rename Rock --name=Stone`, `asset.move <asset>`, `asset.delete <asset>` | Change the file of an asset. References stay correct |
+| `asset.duplicate <asset>` | Copy an asset. It fails for a scene or prefab whose folder has a different asset in it |
 | `asset.cook` | Prepare models so that they load faster |
 
 Your modules can add commands. The CLI and the editor then show them in the same lists. See [Modules](Modules.md).

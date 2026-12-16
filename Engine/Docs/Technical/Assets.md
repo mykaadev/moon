@@ -111,6 +111,8 @@ If you work outside the editor, always move the file and its `.meta` file togeth
 
 CAUTION: Do not copy a `.meta` file. Two assets with the same id prevent the project from opening. To copy an asset, use **Duplicate**.
 
+**Duplicate** copies the complete folder of a scene or prefab. If the folder also has a different asset in it, such as a mesh, **Duplicate** stops with the name of that asset and copies nothing. Move that asset to a different folder first.
+
 ### Find what uses an asset
 
 Right-click the asset and select **Show References**.

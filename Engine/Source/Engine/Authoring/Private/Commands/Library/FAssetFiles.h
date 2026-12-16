@@ -49,6 +49,10 @@ public: // Functions
     /** Copies Entry's files beside them under a free name; the new source path */
     [[nodiscard]] static TResult<FString> CopyBeside(const FAssetEntry& Entry, const FAssetCommandContext& Context);
 
+    /** Fails when the folder of Entry, a scene or prefab, holds another asset, whose id a copy of the folder would have
+     *  a second time */
+    [[nodiscard]] static TResult<void> CheckFolderCopy(const FAssetEntry& Entry);
+
     /** asset.move */
     [[nodiscard]] static TResult<FCommandResult> Move(
         const MCommandArguments& Arguments, const FAssetCommandContext& Context);
