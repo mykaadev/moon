@@ -186,6 +186,12 @@ private: // Variables
     /** The devices in the previous frame */
     FInputDeviceState Previous;
 
+    /** True for each key that a hand holds right now; Current keeps a key that was only tapped down for one frame */
+    TStaticArray<bool, FInputDeviceState::KeyCount> HeldKeys;
+
+    /** True for each mouse button that a hand holds right now */
+    TStaticArray<bool, FInputDeviceState::MouseButtonCount> HeldMouseButtons;
+
     /** The actions of the .input files */
     MInputActions Actions;
 

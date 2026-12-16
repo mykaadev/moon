@@ -18,7 +18,7 @@ Build the game and open the editor. The parts are then in the **Add** menu of **
 
 A new project has six simple models in `Content/Shapes`, to build a level before you have your own: **Box**, **Sphere**, **Capsule**, **Cylinder**, **Cone** and **Plane**. Drag one into the Viewport. Set its size with **Scale**, and its color with **Tint** of the **Static Mesh**.
 
-They are 100 cm wide, and the capsule is 200 cm high. That is the size of a new **Collider 3D**, so a box with a collider is solid at once. Use the shape `Mesh` for the collider of a cylinder or a cone.
+They are 100 cm wide, and the capsule is 200 cm high. These are also the sizes of a new **Collider 3D**, so you only choose its **Shape**: `Box`, `Sphere` or `Capsule`. For a cylinder or a cone, choose `Mesh`.
 
 In an older project, copy the folder from `Engine/Templates/Shared/Content`.
 

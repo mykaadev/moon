@@ -148,6 +148,8 @@ FStringView MInput::GetKeyName(EKey Key)
 void MInput::BeginFrame()
 {
     Previous = Current;
+    Current.Keys = HeldKeys;
+    Current.MouseButtons = HeldMouseButtons;
     MouseMotion = {};
     Current.MouseWheel = 0.0f;
     bMouseCaptured = bCaptureAsked;
@@ -278,7 +280,10 @@ void MInput::OnKeyEvent(uint32 Scancode, bool bIsDown)
 {
     if (const TOptional<EKey> Key = FindKey(Scancode))
     {
-        Current.Keys[ToIndex(Key.GetValue())] = bIsDown;
+        // A press that ends in the frame it came in still counts: the key stays down until the next frame
+        const int32 Index = ToIndex(Key.GetValue());
+        HeldKeys[Index] = bIsDown;
+        Current.Keys[Index] = bIsDown || WasKeyPressed(Key.GetValue());
     }
 }
 
@@ -289,7 +294,9 @@ void MInput::OnMouseButtonEvent(uint8 Button, bool bIsDown)
         EMouseButton::Left, EMouseButton::Middle, EMouseButton::Right, EMouseButton::Back, EMouseButton::Forward};
     if (Button >= 1 && Button <= GetArrayCount(Buttons))
     {
-        Current.MouseButtons[static_cast<int32>(Buttons[Button - 1])] = bIsDown;
+        const EMouseButton Pressed = Buttons[Button - 1];
+        HeldMouseButtons[static_cast<int32>(Pressed)] = bIsDown;
+        Current.MouseButtons[static_cast<int32>(Pressed)] = bIsDown || WasMouseButtonPressed(Pressed);
     }
 }
 
@@ -349,6 +356,8 @@ void MInput::ReleaseAll()
 {
     Current.Keys.Fill(false);
     Current.MouseButtons.Fill(false);
+    HeldKeys.Fill(false);
+    HeldMouseButtons.Fill(false);
     bMouseCaptured = false;
     bCaptureAsked = false;
     AskWindowHold();

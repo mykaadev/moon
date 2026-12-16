@@ -128,6 +128,9 @@ public: // Functions
     /** Adds the entities of the scene asset Scene to the world, after freeing the mesh data that nothing holds. Returns how many. The startup scene loads this way before the client's OnStart */
     TResult<int32> LoadScene(FAssetId Scene);
 
+    /** Shows the background color of the world's scene settings where nothing is drawn. LoadScene does this; whoever fills the world in another way calls it */
+    void ApplySceneBackground();
+
     /**
      * Reads the project's game settings, a SettingsType that the game registered with
      * RegisterStruct, from the data file the project names. It reads the file at each call, so a

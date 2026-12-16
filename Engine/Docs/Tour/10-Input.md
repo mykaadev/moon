@@ -28,9 +28,9 @@ The engine turns keys and sticks into named actions. Your code reads the actions
 
 ## Key state
 
-<!-- stop {"id": "on-key", "file": "Engine/Source/Engine/Input/Private/Input/MInput.cpp", "from": "void MInput::OnKeyEvent(", "to": null, "mark": ["Current.Keys"], "checked": "09d71ef53fcd"} -->
+<!-- stop {"id": "on-key", "file": "Engine/Source/Engine/Input/Private/Input/MInput.cpp", "from": "void MInput::OnKeyEvent(", "to": null, "mark": ["Current.Keys"], "checked": "987534a75d26"} -->
 
-The engine stores if each key is up or down. It compares this with the frame before to find the keys that you pressed just now.
+The engine stores if each key is up or down. It compares this with the frame before to find the keys that you pressed just now. A key that goes down and up in the same frame stays down for that frame, so no press is lost.
 
 [`Engine/Source/Engine/Input/Private/Input/MInput.cpp`](../../Source/Engine/Input/Private/Input/MInput.cpp)
 

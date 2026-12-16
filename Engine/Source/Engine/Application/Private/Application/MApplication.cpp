@@ -249,14 +249,18 @@ TResult<int32> MApplication::LoadScene(FAssetId Scene)
     const TResult<int32> Loaded = FScene::Load(*GameWorld, GetComponentTypes(), *SceneFile, &Session.GetSubsystem<MPrefabLibrary>());
     if (Loaded.IsOk())
     {
-        // The scene's background shows where nothing is drawn
-        if (const MEntity SceneSettings = FScene::FindSettings(*GameWorld); SceneSettings.IsValid())
-        {
-            Renderer->SetClearColor(SceneSettings.GetComponent<FSceneSettingsComponent>().Background);
-        }
+        ApplySceneBackground();
         FLog::Info(LogApplication, "Loaded the scene {} ({} entities).", FPath::GetBaseFileName(*SceneFile), *Loaded);
     }
     return Loaded;
+}
+
+void MApplication::ApplySceneBackground()
+{
+    if (const MEntity SceneSettings = FScene::FindSettings(*GameWorld); SceneSettings.IsValid())
+    {
+        Renderer->SetClearColor(SceneSettings.GetComponent<FSceneSettingsComponent>().Background);
+    }
 }
 
 TResult<const FStructInfo*> MApplication::FindGameSettingsStruct(FAssetId File) const

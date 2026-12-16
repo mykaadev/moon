@@ -88,7 +88,7 @@ The application adds the input actions of the project, loads the first scene, an
 
 ## LoadScene
 
-<!-- stop {"id": "load-scene", "file": "Engine/Source/Engine/Application/Private/Application/MApplication.cpp", "from": "TResult<int32> MApplication::LoadScene(", "to": null, "mark": ["FindSourcePath", "FScene::Load"], "checked": "59c0e1098db8"} -->
+<!-- stop {"id": "load-scene", "file": "Engine/Source/Engine/Application/Private/Application/MApplication.cpp", "from": "TResult<int32> MApplication::LoadScene(", "to": null, "mark": ["FindSourcePath", "FScene::Load"], "checked": "34c8467c98d0"} -->
 
 A scene has an id, not a fixed path. The asset registry finds the file for the id, and the engine loads it into the world.
 
@@ -96,7 +96,7 @@ A scene has an id, not a fixed path. The asset registry finds the file for the i
 
 ## The game starts
 
-<!-- stop {"id": "game-start", "file": "Engine/Templates/Shared/Source/__ProjectName__/Private/Game/M__ProjectName__Game.cpp", "from": "void M{{ProjectName}}Game::OnStart(", "to": "IMPLEMENT_GAME", "mark": ["::OnStart(", "IMPLEMENT_GAME"], "checked": "ac587cf82799"} -->
+<!-- stop {"id": "game-start", "file": "Engine/Templates/Shared/Source/__ProjectName__/Private/Game/M__ProjectName__Game.cpp", "from": "void M{{ProjectName}}Game::OnStart(", "to": "IMPLEMENT_GAME", "mark": ["::OnStart(", "IMPLEMENT_GAME"], "checked": "5fdced84ac38"} -->
 
 This is the game class of a new project. It has the same functions in the game and in the editor, so you write it one time. When you select Play from Here in the editor, it moves the player to that place.
 

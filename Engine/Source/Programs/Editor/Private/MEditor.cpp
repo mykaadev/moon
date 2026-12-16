@@ -282,6 +282,10 @@ void MEditor::CopyIntoPlayWorld(MWorld& World)
     {
         FLog::Error(LogEditor, "The objects cannot be copied into the play world: {}", Copied.GetError().Message);
     }
+    Application->ApplySceneBackground();
+
+    // The keys go to the game at once, whichever panel had them
+    Application->GetUI().FocusPanel(FEditorPanels::Viewport);
 }
 
 void MEditor::SetEjected(bool bInEjected)

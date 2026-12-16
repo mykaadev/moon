@@ -284,3 +284,28 @@ Type = "Delta2D"
 Bindings = [{ Input = "Mouse.Motion", Scale = -1.0 }]
 )").Contains("bNegate"));
 }
+
+TEST_CASE("Input - a key or button that goes down and up in one frame still counts as pressed")
+{
+    // Space, as the platform numbers it, and the left mouse button
+    static constexpr uint32 Space = 44;
+    static constexpr uint8 Left = 1;
+    MInput Input;
+    Input.BeginFrame();
+    Input.OnKeyEvent(Space, true);
+    Input.OnKeyEvent(Space, false);
+    Input.OnMouseButtonEvent(Left, true);
+    Input.OnMouseButtonEvent(Left, false);
+    CHECK(Input.WasKeyPressed(EKey::Space));
+    CHECK(Input.WasMouseButtonPressed(EMouseButton::Left));
+
+    Input.BeginFrame();
+    CHECK(Input.WasKeyReleased(EKey::Space));
+    CHECK_FALSE(Input.IsMouseButtonDown(EMouseButton::Left));
+
+    // A key held for longer goes up at once
+    Input.OnKeyEvent(Space, true);
+    Input.BeginFrame();
+    Input.OnKeyEvent(Space, false);
+    CHECK(Input.WasKeyReleased(EKey::Space));
+}
