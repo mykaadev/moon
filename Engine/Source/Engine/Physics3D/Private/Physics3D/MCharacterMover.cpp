@@ -143,6 +143,7 @@ FVector MCharacterMover::Slide(const FVector& From, const FVector& Delta, bool b
     for (int32 Turn = 0; Turn < MaxSlides; ++Turn)
     {
         GatherPlanes(Place, bWalking);
+        YieldCeilings(Target - Place);
         const b3Vec3 Wanted = FBox3D::ToMeters(Target - Place);
         const b3Vec3 Allowed = b3SolvePlanes(Wanted, Planes.GetData(), Planes.Num()).delta;
         const float Fraction = b3World_CastMover(
@@ -235,6 +236,18 @@ void MCharacterMover::GatherPlanes(const FVector& Place, bool bWalking)
         if (bWall && Upright.LengthSquared() > 0.01f)
         {
             Planes[Index].plane.normal = FBox3D::ToDirection(Upright.GetSafeNormal());
+        }
+    }
+}
+
+void MCharacterMover::YieldCeilings(const FVector& Delta)
+{
+    for (b3CollisionPlane& Plane : Planes)
+    {
+        const FVector Normal = FBox3D::FromDirection(Plane.plane.normal);
+        if (Move.bOnGround && Normal.Z < -StandableUp)
+        {
+            Plane.pushLimit = FBox3D::ToMeters(FMath::Max(-FVector::DotProduct(Delta, Normal), 0.0f));
         }
     }
 }

@@ -88,6 +88,10 @@ private: // Functions
     /** Gathers the planes of what the capsule overlaps at Place into Planes */
     void GatherPlanes(const FVector& Place, bool bWalking);
 
+    /** Lets the ceilings among Planes stop a move by Delta, but not press a character that stands on the ground down
+     *  through it, as a lift that comes down on it would */
+    void YieldCeilings(const FVector& Delta);
+
     /** Keeps what Planes pushed the capsule back from among the touches */
     void KeepTouches();
 

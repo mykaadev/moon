@@ -379,3 +379,21 @@ TEST_CASE("Physics3D - a push waits where it was given when the world's origin m
     CHECK(Crate.GetComponent<FBody3DComponent>().Velocity.Y == doctest::Approx(100.0f));
     CHECK(Crate.GetComponent<FBody3DComponent>().AngularVelocity.Length() < 0.1f);
 }
+
+TEST_CASE("Physics3D - a ceiling that comes down on a standing character does not press it through the ground")
+{
+    MPhysics3DTest Test;
+    Test.MakeGround();
+    const MEntity Ceiling = MCharacterTest::MakeBox(Test, {0.0f, 0.0f, 200.0f}, {400.0f, 400.0f, 20.0f});
+    Ceiling.AddComponent<FBody3DComponent>().Type = EBody3DType::Kinematic;
+    MCharacterTest Walker(Test, {});
+    Walker.Walk({}, 2);
+    for (int32 Index = 0; Index < 120; ++Index)
+    {
+        Ceiling.EditComponent<FTransformComponent>().Local.Location.Z -= 1.0f;
+        Test.Step();
+        Walker.Walk({}, 1);
+        REQUIRE(Walker.Move.bOnGround);
+        REQUIRE(Walker.GetFeet().Z > -2.0f);
+    }
+}
