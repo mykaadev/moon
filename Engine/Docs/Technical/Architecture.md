@@ -69,6 +69,8 @@ IMPLEMENT_GAME(MMyGame)
 
 Most of a game is in behaviors and subsystems, so this class usually stays small.
 
+The engine uses the same rule for its own features. [Choose what to write](Modules.md#choose-what-to-write) has the full table.
+
 ## From main() to the first frame
 
 You do not write `main()`. The build makes one for each program, and it calls `RunGameProgram`:

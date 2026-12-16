@@ -173,6 +173,28 @@ Follow.Look(90.0f, -10.0f);   // Degrees about up, and above level
 
 When the target jumps to a place far away, the camera jumps too.
 
+## Free Camera
+
+A free camera flies through the scene, to look around or to take pictures. The place where the camera starts is the place of the entity. The player must see the world through it.
+
+1. Add an entity with a **Camera** and a **Free Camera**. Do not give it a parent.
+2. In your `.input` file, add the context `FreeCamera` with these actions. `Projects/Sandbox/Content/Input/Sandbox.input` has an example.
+
+| Action | Type | Effect |
+| --- | --- | --- |
+| `FreeCameraMove` | `Axis2D` | Fly to the right, and where the camera looks |
+| `FreeCameraLift` | `Axis1D` | Fly up and down |
+| `FreeCameraLook` | `Axis2D` | Turn |
+| `FreeCameraFast` | `Bool` | Hold it to fly faster |
+
+| Property | Default | Effect |
+| --- | --- | --- |
+| `FlySpeed` | `900` | Centimeters per second |
+| `FastMultiplier` | `5` | How many times faster it is while you hold `FreeCameraFast` |
+| `TurnRate` | `80` | Degrees per second |
+
+The context is on while the player sees the world through this camera. Turn on **Free Camera** only when you need it, because the two contexts `Play` and `FreeCamera` can use the same keys.
+
 ## Mover
 
 A mover moves an entity between two places, such as a lift, a platform or a sliding door. The start is the place of the entity in the scene.
@@ -219,6 +241,7 @@ One entity can have a mover and a spinner.
 | `MCharacter` | Moves an entity as a character |
 | `MPlayerControl` | Gives the input of the player to the character |
 | `MFollowCamera` | Keeps a camera behind the player |
+| `MFreeCamera` | Flies a camera with input actions |
 | `MMover` | Moves an entity between two places |
 | `MSpinner` | Turns an entity without end |
 

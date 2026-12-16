@@ -248,7 +248,6 @@ Open **Window > Debug > Input Monitor** in the editor or in the developer overla
 | `MInput` | Holds the state of the devices and gives the actions to the game |
 | `MInputActions` | Calculates the actions from the contexts and bindings |
 | `FInputActionFile` | Reads and checks `.input` files |
-| `MFreeCamera` | A behavior that flies a camera with input actions |
 | `MInputMonitorTool` | The Input Monitor: a session subsystem that keeps the newest action events and adds the panel |
 
 The module is in `Engine/Source/Engine/Input`.

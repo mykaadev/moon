@@ -15,8 +15,8 @@
 //     [Components.FreeCamera]
 //     FlySpeed = 900.0
 //
-// The FreeCamera context is on while the viewed camera's free camera runs, and goes off when
-// that one is switched off
+// The FreeCamera context is on while the world is seen through its camera, and goes off when the
+// view goes to another camera or the free camera is switched off
 class MFreeCamera final : public MBehavior
 {
 public: // Functions
@@ -26,19 +26,22 @@ public: // Functions
     void OnDisable() override;
     //~ End MBehavior
 
-private:
+private: // Functions
     /** True when the input and all four actions were found */
     [[nodiscard]] bool HasActions() const;
 
     /** True while its entity is the camera the world is seen through */
     [[nodiscard]] bool IsViewed() const;
 
+    /** Turns the context off, when it turned it on */
+    void LetGo();
+
 private: // Variables
     /** The input context that holds the actions */
     static constexpr FStringView ContextName = "FreeCamera";
 
     /** Flying speed, in centimeters per second */
-    MPROPERTY(EditAnywhere, ClampMin(1.0f))
+    MPROPERTY(EditAnywhere, ClampMin(1.0f), Units("cm/s"))
     float FlySpeed = 900.0f;
 
     /** How many times faster it flies while FreeCameraFast is held */
@@ -46,7 +49,7 @@ private: // Variables
     float FastMultiplier = 5.0f;
 
     /** How fast it turns at full look, in degrees per second */
-    MPROPERTY(EditAnywhere, ClampMin(1.0f))
+    MPROPERTY(EditAnywhere, ClampMin(1.0f), Units("\xC2\xB0/s"))
     float TurnRate = 80.0f;
 
     /** The player's input, owned by the session; null in a world without it */
@@ -63,4 +66,7 @@ private: // Variables
 
     /** Held to fly faster */
     FInputActionId FastAction;
+
+    /** True while it keeps the context on */
+    bool bFlying = false;
 };

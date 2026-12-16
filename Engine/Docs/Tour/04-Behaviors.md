@@ -48,11 +48,11 @@ The registry stores how to find, add and remove one type on an entity. With that
 
 ## A behavior
 
-<!-- stop {"id": "camera-h", "file": "Engine/Source/Engine/Input/Public/Input/MFreeCamera.h", "from": "class MFreeCamera final", "to": "float TurnRate", "mark": ["final : public MBehavior", "void OnSetup()", "void OnUpdate(", "MPROPERTY("], "checked": "d2936ab1fb2c"} -->
+<!-- stop {"id": "camera-h", "file": "Engine/Source/Engine/Gameplay/Public/Cameras/MFreeCamera.h", "from": "class MFreeCamera final", "to": "float TurnRate", "mark": ["final : public MBehavior", "void OnSetup()", "void OnUpdate(", "MPROPERTY("], "checked": "1994a8d4e24c"} -->
 
 The free camera of the engine is a behavior. It overrides the events that it needs, and each MPROPERTY value shows in the editor.
 
-[`Engine/Source/Engine/Input/Public/Input/MFreeCamera.h`](../../Source/Engine/Input/Public/Input/MFreeCamera.h)
+[`Engine/Source/Engine/Gameplay/Public/Cameras/MFreeCamera.h`](../../Source/Engine/Gameplay/Public/Cameras/MFreeCamera.h)
 
 ## MPROPERTY and reflection
 
@@ -88,8 +88,8 @@ The subsystems run first, and then the behaviors, in the order that you added th
 
 ## A behavior's update
 
-<!-- stop {"id": "camera-cpp", "file": "Engine/Source/Engine/Input/Private/Input/MFreeCamera.cpp", "from": "void MFreeCamera::OnUpdate(", "to": null, "mark": ["EditComponent<FTransformComponent>()", "Local.Location +="], "checked": "839caf90d2ae"} -->
+<!-- stop {"id": "camera-cpp", "file": "Engine/Source/Engine/Gameplay/Private/Cameras/MFreeCamera.cpp", "from": "void MFreeCamera::OnUpdate(", "to": null, "mark": ["EditComponent<FTransformComponent>()", "Local.Location +="], "checked": "6dd706d55437"} -->
 
 The behavior reads its input actions, and then turns and moves the camera. Edit gives the component to change, and marks it as changed.
 
-[`Engine/Source/Engine/Input/Private/Input/MFreeCamera.cpp`](../../Source/Engine/Input/Private/Input/MFreeCamera.cpp)
+[`Engine/Source/Engine/Gameplay/Private/Cameras/MFreeCamera.cpp`](../../Source/Engine/Gameplay/Private/Cameras/MFreeCamera.cpp)
