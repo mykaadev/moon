@@ -2,7 +2,7 @@
 Id = "632e3247-9aef-4c80-be1e-e2a84ec60c4b"
 Name = "Stair"
 Format = 1
-Prefab = "6bc6cb14-32b7-4b6b-8db6-8f07768645cf"
+Prefab = "5fc7fa76-daf5-4916-84d0-749ebb30ef9a"
 
 [Components.Transform]
 Local.Location = [-270.0, -600.0, 90.0]

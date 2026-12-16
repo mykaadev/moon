@@ -8,7 +8,7 @@ Local.Location = [-900.0, -1200.0, 10.0]
 Local.Scale = [4.0, 4.0, 0.2]
 
 [Components.StaticMesh]
-Mesh = "de4d7497-50af-4f8b-a6a7-981fe2f02a94"
+Mesh = "fe87ef1c-56ed-4b78-8b46-81d14e8848a6"
 Tint = "#4FB3BFFF"
 
 [Components.Body3D]

@@ -1,0 +1,12 @@
+[Object]
+Id = "44315524-1bbd-4bc7-8ac8-783d26f3beaf"
+Name = "Pillar"
+Format = 1
+
+[Components.Transform]
+
+[Components.StaticMesh]
+Mesh = "fe87ef1c-56ed-4b78-8b46-81d14e8848a6"
+
+[Components.Collider3D]
+Shape = "Mesh"

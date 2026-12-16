@@ -2,7 +2,7 @@
 Id = "d970e635-7b35-43c8-b8c8-98a1a9d5b556"
 Name = "Pillar"
 Format = 1
-Prefab = "6bc6cb14-32b7-4b6b-8db6-8f07768645cf"
+Prefab = "5fc7fa76-daf5-4916-84d0-749ebb30ef9a"
 
 [Components.Transform]
 Local.Location = [500.0, 600.0, 60.0]

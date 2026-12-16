@@ -1,0 +1,12 @@
+[Object]
+Id = "f312063f-4086-4841-ba68-0087f8b42b28"
+Name = "Spike"
+Format = 1
+
+[Components.Transform]
+
+[Components.StaticMesh]
+Mesh = "d58cf10a-137c-4892-bb65-ac3d58602b2c"
+
+[Components.Collider3D]
+Shape = "Mesh"

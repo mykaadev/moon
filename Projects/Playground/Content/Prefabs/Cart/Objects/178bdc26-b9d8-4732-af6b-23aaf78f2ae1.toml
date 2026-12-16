@@ -8,5 +8,5 @@ Parent = "86487420-1837-452f-bba5-f499928c058e"
 Local.Scale = [2.2, 1.1, 0.3]
 
 [Components.StaticMesh]
-Mesh = "4357dcf9-6b00-41d6-b23e-3f32bd11aa1f"
+Mesh = "4a40203b-7a97-4e2a-a2ef-15a40638ddd1"
 Tint = "#C8503CFF"

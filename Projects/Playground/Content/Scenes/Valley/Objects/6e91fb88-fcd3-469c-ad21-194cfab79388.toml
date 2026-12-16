@@ -9,5 +9,5 @@ Local.Location = [76.0, 0.0, 107.0]
 Local.Scale = [1.48, 0.08, 2.08]
 
 [Components.StaticMesh]
-Mesh = "4357dcf9-6b00-41d6-b23e-3f32bd11aa1f"
+Mesh = "4a40203b-7a97-4e2a-a2ef-15a40638ddd1"
 Tint = "#A8703FFF"

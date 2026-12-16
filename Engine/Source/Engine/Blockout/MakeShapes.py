@@ -1,4 +1,4 @@
-# Makes the basic shapes of a new project: Shared/Content/Shapes/*.glb, light gray, around their middle.
+# Makes the shapes of the Blockout module: Content/Shapes/*.glb, light gray, around their middle.
 # Their sizes are the defaults of a Collider 3D, so a shape and its collider fit: a box of 100 cm, a ball
 # of radius 50 and a capsule of radius 50 and height 200. Run: python3 MakeShapes.py
 #
@@ -9,7 +9,7 @@ import math
 import os
 import struct
 
-OUTPUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "Shared", "Content", "Shapes")
+OUTPUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "Content", "Shapes")
 
 # How many sides a round shape has
 SIDES = 32

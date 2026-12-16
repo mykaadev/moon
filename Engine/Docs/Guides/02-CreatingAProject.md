@@ -40,8 +40,7 @@ Open the folder `Projects/CoinPilot`. These are the parts that you will use:
 CoinPilot/
 ├─ CoinPilot.project                  the name and the settings of the game
 ├─ Content/                           pictures, sounds and everything that is not code
-│  ├─ Input/Play.input                the keys of the player
-│  └─ Shapes/                         a box, a ball and more, to build a 3D level with
+│  └─ Input/Play.input                the keys of the player
 └─ Source/CoinPilot/Private/
    ├─ MCoinPilotModule.cpp            the list of the types that your code adds
    └─ Game/

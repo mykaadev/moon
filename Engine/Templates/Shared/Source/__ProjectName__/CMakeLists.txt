@@ -1,3 +1,3 @@
 engine_module({{ProjectName}}
-    PUBLIC_DEPS   Application Gameplay
+    PUBLIC_DEPS   Application Blockout Gameplay
 )

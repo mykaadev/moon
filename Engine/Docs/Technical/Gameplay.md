@@ -6,7 +6,7 @@ The engine has ready-made parts for 3D games. Each part is a behavior: you add i
 
 In the Launcher, select **New Project** and the **3D Third Person** template. You get a character that walks, runs and jumps, a camera that follows it, and a small level with stairs, a ramp, crates and a moving platform. Select **Play**: move with `W` `A` `S` `D`, look with the mouse, run with `Left Shift` and jump with `Space`.
 
-Change it from there. The parts of the level are the prefabs in `Content/Prefabs`.
+Change it from there. The parts of the level are the prefabs in `Content/Prefabs` and `Blockout/Prefabs`.
 
 ## Use the parts in your game
 
@@ -22,11 +22,18 @@ Build the game and open the editor. The parts are then in the **Add** menu of **
 
 ## Basic shapes
 
-A new project has six simple models in `Content/Shapes`, to build a level before you have your own: **Box**, **Sphere**, **Capsule**, **Cylinder**, **Cone** and **Plane**. Drag one into the Viewport. Set its size with **Scale**, and its color with **Tint** of the **Static Mesh**.
+A new project uses the module `Blockout`, which has simple parts to build a level before you have your own models. In the **Content Browser**, its folder is below `Content`:
+
+| Folder | What it has |
+| --- | --- |
+| `Blockout/Prefabs` | **Block**, **Ball**, **Pillar**, **Spike** and **Pill**. Each one is a shape that things can stand on and hit. Start with these. |
+| `Blockout/Shapes` | The models alone: **Box**, **Sphere**, **Cylinder**, **Cone**, **Capsule** and **Plane** |
+
+Drag one into the Viewport. Set its size with **Scale**, and its color with **Tint** of the **Static Mesh**. To change the part itself, select it and click **Duplicate**: the copy is in your project.
 
 They are 100 cm wide, and the capsule is 200 cm high. These are also the sizes of a new **Collider 3D**, so you only choose its **Shape**: `Box`, `Sphere` or `Capsule`. For a cylinder or a cone, choose `Mesh`.
 
-In an older project, copy the folder from `Engine/Templates/Shared/Content`.
+In an older project, add `Blockout` beside `Gameplay` in the `CMakeLists.txt` of your game module.
 
 ## Character
 
