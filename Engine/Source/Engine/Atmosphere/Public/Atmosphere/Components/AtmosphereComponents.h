@@ -24,6 +24,11 @@ struct MSTRUCT(DisplayName("Sky"), Tooltip("A sky with real colors. It needs a D
     float Haze = 1.0f;
 
     /** The ground's color: how much of the sun's and the sky's light it sends back up */
-    MPROPERTY(EditAnywhere, Tooltip("The color of the ground below the horizon, and of the light it sends back up. Alpha is ignored"))
+    MPROPERTY(EditAnywhere, Tooltip("The color of the light that the ground sends back up, and of the ground itself with Show Ground. Alpha is ignored"))
     FColor GroundColor = FColor::FromHex(0x6C6C6C);
+
+    /** True to draw the planet's ground below the horizon */
+    MPROPERTY(EditAnywhere, Tooltip("Draws the planet's ground below the horizon, for views from high up and from space. Without it the sky goes on "
+                "down behind the level"))
+    bool bShowGround = false;
 };

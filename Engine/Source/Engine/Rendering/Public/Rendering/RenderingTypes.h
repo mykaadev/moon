@@ -142,6 +142,9 @@ struct FRenderSky final
 
     /** How much of the light the ground sends back up, per color */
     FLinearColor GroundColor;
+
+    /** True to draw the planet's ground below the horizon, false to let the sky at the horizon go on down */
+    bool bShowGround = false;
 };
 
 // How a 3D scene is seen and lit: the eye, its lens and exposure, the sun and the sky

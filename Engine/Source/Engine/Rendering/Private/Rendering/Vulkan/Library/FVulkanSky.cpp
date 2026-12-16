@@ -113,7 +113,7 @@ void FVulkanSky::Draw(FVulkanScenePass& Pass)
         .Up = {Up.X, Up.Y, Up.Z},
         .Unused0 = 0,
         .SunDirection = {Sun.X, Sun.Y, Sun.Z},
-        .Unused1 = 0,
+        .ShowGround = View.Sky.GetValue().bShowGround ? 1u : 0u,
         .SunLight = {View.SunLight.R, View.SunLight.G, View.SunLight.B},
     };
     Pass.Frames->BeginZone(Pass.Commands, "GPU.Sky");

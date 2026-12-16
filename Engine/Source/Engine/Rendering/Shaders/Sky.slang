@@ -1,4 +1,5 @@
-// The sky behind a scene and the planet's ground below it, read from the sky view, with the sun's disk on top.
+// The sky behind a scene, and below it the planet's ground or more of the sky, read from the sky view, with the sun's
+// disk on top.
 // One triangle at the farthest depth, so it shows only where no surface is
 
 import Atmosphere;
@@ -23,9 +24,9 @@ struct FSkyConstants
     float3 Up;
     uint Unused0;
 
-    // The direction of the sun
+    // The direction of the sun, and 1 to draw the planet's ground
     float3 SunDirection;
-    uint Unused1;
+    uint ShowGround;
 
     // The sun's light on the ground at noon, in lux
     float3 SunLight;
@@ -37,6 +38,9 @@ ConstantBuffer<FSkyConstants> Constants;
 // The brightest the sun's disk gets once exposed: the real one is many times more, which no screen shows, and it
 // would fill the picture with glow
 static const float BrightestDisk = 1000.0;
+
+// How far above the planet's edge the sky is taken that goes on below it, as a cosine, so no ground mixes in
+static const float HorizonStep = 1e-4;
 
 // One triangle that covers the picture, at the farthest depth
 [shader("vertex")]
@@ -53,12 +57,22 @@ float4 FragmentMain(FScreenOutput Input) : SV_Target
     const float3 Pixel = ddx(Ray);
     const float3 Sun = Constants.SunDirection;
     const float3 Above = AboveAir(Constants.SunLight);
-    const float4 Seen = ReadSkyView(Constants.SkyView, Constants.PlanetRadius, Constants.Height, Ray, Sun);
+
+    // Without the ground, the sky just above the horizon goes on down
+    const float Horizon = HorizonCosine(Constants.PlanetRadius, Constants.Height);
+    float3 Look = Ray;
+    const bool bBelow = Constants.ShowGround == 0 && Ray.z < Horizon + HorizonStep;
+    if (bBelow)
+    {
+        Look.z = Horizon + HorizonStep;
+        Look.xy *= sqrt((1.0 - Look.z * Look.z) / max(dot(Ray.xy, Ray.xy), 1e-12));
+    }
+    const float4 Seen = ReadSkyView(Constants.SkyView, Constants.PlanetRadius, Constants.Height, Look, Sun);
     float3 Color = Seen.rgb * (Above / TableSun) * Constants.Exposure.Exposure;
 
     // The sun's disk, its edge one pixel soft, above the planet's edge
     const float Cover = saturate((SunRadius - length(Ray - Sun)) / max(length(Pixel), 1e-7) + 0.5);
-    if (Cover > 0.0 && Ray.z > HorizonCosine(Constants.PlanetRadius, Constants.Height))
+    if (Cover > 0.0 && Ray.z > Horizon)
     {
         float3 Disk = Above * FromSpace(Constants.Transmittance, Constants.PlanetRadius, Constants.Height, Ray.z)
                       * (Constants.Exposure.Exposure / (Pi * SunRadius * SunRadius));
@@ -66,6 +80,7 @@ float4 FragmentMain(FScreenOutput Input) : SV_Target
         Color += Disk * Cover;
     }
 
-    // The exposure counts a pixel by two less its opacity: a surface fully, black space not at all
-    return float4(min(Color, 60000.0), 2.0 - Seen.a);
+    // The exposure counts a pixel by two less its opacity: a surface fully, black space and the sky below the horizon
+    // not at all
+    return float4(min(Color, 60000.0), bBelow ? 2.0 : 2.0 - Seen.a);
 }

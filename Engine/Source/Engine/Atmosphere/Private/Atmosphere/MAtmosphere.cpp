@@ -49,7 +49,8 @@ void MAtmosphere::AddToView(MWorld& World, FSceneView& View)
     View.Sky = FRenderSky{.Height = (View.Eye.Z - Place.Location.Z) / CentimetersPerKilometer,
         .AirDensity = Sky.AirDensity,
         .Haze = Sky.Haze,
-        .GroundColor = FLinearColor::FromColor(Sky.GroundColor)};
+        .GroundColor = FLinearColor::FromColor(Sky.GroundColor),
+        .bShowGround = Sky.bShowGround};
 
     // The sun shines through the sky, which gives the light from all around
     View.SkyLight = FLinearColor();

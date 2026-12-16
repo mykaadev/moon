@@ -36,9 +36,11 @@ Rotate the Sky entity. The colors of the sky, the sun and the shadows follow.
 
 To move the sun while the game runs, rotate the entity in a behavior. Nothing has to be calculated before.
 
-### Put the ground at the correct height
+### See the planet
 
-The ground of the sky is at the height of the Sky entity. Move the entity to the height of the sea or the ground of your level.
+Set `bShowGround` for a view from high up or from space. You then see the ground of the planet, with its curve.
+
+The ground is at the height of the Sky entity. Move the entity to the height of the sea or the ground of your level.
 
 ### Turn the sky off
 
@@ -58,7 +60,8 @@ The color behind the scene is then `Background` in the Scene Settings. A scene w
 |---|---|---|
 | `AirDensity` | 1 | How much air there is, compared to the Earth. More air gives a redder sunset |
 | `Haze` | 1 | How much dust and water is in the air. 1 is very clean air. More makes the sky near the sun white, and the rest of the horizon gray |
-| `GroundColor` | `#6C6C6C` | The color of the ground below the horizon, and of the light that it reflects up |
+| `GroundColor` | `#6C6C6C` | The color of the light that the ground reflects up, and of the ground with `bShowGround` |
+| `bShowGround` | Off | Draws the ground of the planet below the horizon. Without it, the sky continues down behind your level |
 
 The `Illuminance` and the `Color` of the Directional Light are the light of the sun on the ground at noon, without clouds. The sky makes it weaker and redder when the sun is low.
 
@@ -87,6 +90,7 @@ These parts are simplified:
 - All haze is of one type. Away from the sun, real haze is brighter.
 - The disk of the sun has the correct size, but its brightness has a limit, because a screen cannot show the real one.
 - A camera below 5 m sees the sky as from 5 m. This moves the horizon by about half a pixel in a 1080p picture.
+- Without `bShowGround`, the sky continues below the horizon, where a real planet has ground.
 - The ground is a smooth ball of one color.
 
 ## Debug
@@ -101,7 +105,7 @@ The cost is in the zones `GPU.SkyTables`, `GPU.SkyLight` and `GPU.Sky`. See [Pro
 | You see | Fix |
 |---|---|
 | No sky, and a message in the log | Add a Directional Light to the Sky entity |
-| A flat band between the end of your level and the horizon | It is the ground of the sky. Set `GroundColor` to the color of your level |
+| A flat band between the end of your level and the horizon | It is the ground of the planet. Turn `bShowGround` off |
 | No sky in a view from the top or the side | Such a view has no horizon. The scene still gets the light |
 
 ## Limits

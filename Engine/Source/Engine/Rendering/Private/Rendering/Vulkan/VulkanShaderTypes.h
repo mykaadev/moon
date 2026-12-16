@@ -494,9 +494,9 @@ struct FSkyConstants final
     float Up[3];
     uint32 Unused0;
 
-    /** The direction of the sun */
+    /** The direction of the sun, and 1 to draw the planet's ground */
     float SunDirection[3];
-    uint32 Unused1;
+    uint32 ShowGround;
 
     /** The sun's light on the ground at noon, in lux */
     float SunLight[3];

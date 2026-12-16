@@ -9,4 +9,3 @@ Local.Rotation = [-0.12708376, 0.4030582, 0.27253202, 0.8643611]
 [Components.DirectionalLight]
 
 [Components.Sky]
-GroundColor = "#8FA882FF"
