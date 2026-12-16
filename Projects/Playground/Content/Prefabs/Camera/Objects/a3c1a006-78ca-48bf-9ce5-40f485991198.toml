@@ -1,0 +1,14 @@
+[Object]
+Id = "a3c1a006-78ca-48bf-9ce5-40f485991198"
+Name = "Camera"
+Format = 1
+
+[Components.Transform]
+Local.Rotation = [0.0, 0.104528464, 0.0, 0.9945219]
+
+[Components.Camera]
+Priority = 1
+Projection = "Perspective"
+
+[Components.FollowCamera]
+PassedLayer = "Cart"

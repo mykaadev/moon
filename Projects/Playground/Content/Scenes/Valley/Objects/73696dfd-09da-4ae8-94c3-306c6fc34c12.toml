@@ -1,0 +1,8 @@
+[Object]
+Id = "73696dfd-09da-4ae8-94c3-306c6fc34c12"
+Name = "Player"
+Format = 1
+Prefab = "fa149ba5-4872-4e22-9fff-f9328e0a29d1"
+
+[Components.Transform]
+Local.Location = [-2400.0, 0.0, 0.0]

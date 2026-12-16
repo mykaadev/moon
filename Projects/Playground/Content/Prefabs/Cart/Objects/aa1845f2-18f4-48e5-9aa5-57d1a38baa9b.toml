@@ -1,0 +1,13 @@
+[Object]
+Id = "aa1845f2-18f4-48e5-9aa5-57d1a38baa9b"
+Name = "Back Left Tire"
+Format = 1
+Parent = "f98524b3-885a-457c-8689-a84415b08375"
+
+[Components.Transform]
+Local.Rotation = [0.70710677, 0.0, 0.0, 0.70710677]
+Local.Scale = [0.64, 0.64, 0.22]
+
+[Components.StaticMesh]
+Mesh = "de4d7497-50af-4f8b-a6a7-981fe2f02a94"
+Tint = "#23272FFF"

@@ -1,0 +1,13 @@
+[Object]
+Id = "81ddbb43-9903-4b53-b20e-b3eeec774ed4"
+Name = "Seat"
+Format = 1
+Parent = "86487420-1837-452f-bba5-f499928c058e"
+
+[Components.Transform]
+Local.Location = [-60.0, 0.0, 35.0]
+Local.Scale = [0.2, 0.8, 0.6]
+
+[Components.StaticMesh]
+Mesh = "4357dcf9-6b00-41d6-b23e-3f32bd11aa1f"
+Tint = "#2B303AFF"

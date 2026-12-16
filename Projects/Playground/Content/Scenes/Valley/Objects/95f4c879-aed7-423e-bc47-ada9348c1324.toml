@@ -1,0 +1,10 @@
+[Object]
+Id = "95f4c879-aed7-423e-bc47-ada9348c1324"
+Name = "Sun"
+Format = 1
+
+[Components.Transform]
+Local.Location = [0.0, 0.0, 1500.0]
+Local.Rotation = [-0.12230807, 0.38791162, 0.27470842, 0.8712638]
+
+[Components.DirectionalLight]

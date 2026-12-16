@@ -1,0 +1,15 @@
+[Object]
+Id = "705cf38f-8bd2-4140-b1bb-16353d1a8dca"
+Name = "CartCoin"
+Format = 1
+
+[Components.Transform]
+
+[Components.Collider3D]
+Radius = 60.0
+bSensor = true
+
+[Components.Coin]
+CollectedBy = "Cart"
+Sound.Sound = "c4902c60-a289-44bc-96f3-0ba19a15809c"
+Sound.Volume = 0.7

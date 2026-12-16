@@ -1,0 +1,12 @@
+[Object]
+Id = "34763525-ee00-44a0-bc78-6917bbc6f8c7"
+Name = "Stair"
+Format = 1
+Prefab = "2666fa76-ce61-4b86-be5e-59f35c600c8a"
+
+[Components.Transform]
+Local.Location = [-1050.0, -1300.0, 45.0]
+Local.Scale = [0.6, 3.0, 0.9]
+
+[Components.StaticMesh]
+Tint = "#AEB6C4FF"

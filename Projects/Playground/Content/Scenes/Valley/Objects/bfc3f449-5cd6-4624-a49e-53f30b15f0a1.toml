@@ -1,0 +1,8 @@
+[Object]
+Id = "bfc3f449-5cd6-4624-a49e-53f30b15f0a1"
+Name = "Hill Coin"
+Format = 1
+Prefab = "07a14be3-f67c-4bad-a2b0-39199027d514"
+
+[Components.Transform]
+Local.Location = [2100.0, 0.0, 500.0]

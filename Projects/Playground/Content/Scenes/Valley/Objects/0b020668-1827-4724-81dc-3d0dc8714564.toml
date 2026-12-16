@@ -1,0 +1,12 @@
+[Object]
+Id = "0b020668-1827-4724-81dc-3d0dc8714564"
+Name = "Cellar Hole"
+Format = 1
+Parent = "4470674c-d1fd-4d42-8fdf-8431d8fe0a94"
+
+[Components.Transform]
+Local.Location = [-1100.0, 200.0, 0.0]
+
+[Components.Area]
+Radius = 300.0
+Use = "Hole"

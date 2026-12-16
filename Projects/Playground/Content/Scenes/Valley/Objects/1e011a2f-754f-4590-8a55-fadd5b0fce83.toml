@@ -1,0 +1,12 @@
+[Object]
+Id = "1e011a2f-754f-4590-8a55-fadd5b0fce83"
+Name = "Hut Side"
+Format = 1
+Prefab = "2666fa76-ce61-4b86-be5e-59f35c600c8a"
+
+[Components.Transform]
+Local.Location = [-750.0, 1700.0, 130.0]
+Local.Scale = [0.2, 5.0, 2.6]
+
+[Components.StaticMesh]
+Tint = "#B9C2A2FF"

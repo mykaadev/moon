@@ -1,0 +1,20 @@
+[Object]
+Id = "be7ae70f-7154-4ad4-9680-bbf9025f05c6"
+Name = "Platform"
+Format = 1
+
+[Components.Transform]
+Local.Scale = [3.0, 3.0, 0.2]
+
+[Components.StaticMesh]
+Mesh = "4357dcf9-6b00-41d6-b23e-3f32bd11aa1f"
+Tint = "#FFB03BFF"
+
+[Components.Body3D]
+Type = "Kinematic"
+
+[Components.Collider3D]
+Shape = "Box"
+
+[Components.Mover]
+EndOffset = [440.0, 0.0, 0.0]

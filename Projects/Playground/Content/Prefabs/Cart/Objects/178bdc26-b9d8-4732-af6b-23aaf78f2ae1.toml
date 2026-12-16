@@ -1,0 +1,12 @@
+[Object]
+Id = "178bdc26-b9d8-4732-af6b-23aaf78f2ae1"
+Name = "Deck"
+Format = 1
+Parent = "86487420-1837-452f-bba5-f499928c058e"
+
+[Components.Transform]
+Local.Scale = [2.2, 1.1, 0.3]
+
+[Components.StaticMesh]
+Mesh = "4357dcf9-6b00-41d6-b23e-3f32bd11aa1f"
+Tint = "#C8503CFF"

@@ -1,0 +1,12 @@
+[Object]
+Id = "25cc0f0d-a900-43d7-a162-93705b4a3ac8"
+Name = "Store Lamp"
+Format = 1
+
+[Components.Transform]
+Local.Location = [1000.0, 1700.0, 235.0]
+
+[Components.PointLight]
+Intensity = 600.0
+Color = "#FFC98AFF"
+Range = 900.0

@@ -1,0 +1,8 @@
+[Object]
+Id = "d9d4f6fb-8432-43eb-b1ef-133fbdbef21a"
+Name = "Platform"
+Format = 1
+Prefab = "37a0639a-febf-4a91-9ab8-df35e5a5983b"
+
+[Components.Transform]
+Local.Location = [-90.0, -1300.0, 170.0]

@@ -1,0 +1,13 @@
+[Object]
+Id = "6e91fb88-fcd3-469c-ad21-194cfab79388"
+Name = "Hut Door Picture"
+Format = 1
+Parent = "829e6177-c4ea-4c6a-80ae-dd69c9d269b2"
+
+[Components.Transform]
+Local.Location = [76.0, 0.0, 107.0]
+Local.Scale = [1.48, 0.08, 2.08]
+
+[Components.StaticMesh]
+Mesh = "4357dcf9-6b00-41d6-b23e-3f32bd11aa1f"
+Tint = "#A8703FFF"

@@ -1,0 +1,12 @@
+[Object]
+Id = "d87d8469-8257-461d-b38a-5b3d2db849d4"
+Name = "Store Side"
+Format = 1
+Prefab = "2666fa76-ce61-4b86-be5e-59f35c600c8a"
+
+[Components.Transform]
+Local.Location = [1000.0, 1450.0, 130.0]
+Local.Scale = [5.0, 0.2, 2.6]
+
+[Components.StaticMesh]
+Tint = "#C9A27EFF"

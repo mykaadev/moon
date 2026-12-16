@@ -1,0 +1,16 @@
+[Object]
+Id = "cd152ac1-1e97-4528-8631-79b023b7c0ee"
+Name = "Coin Picture"
+Format = 1
+Parent = "c935266f-02b5-4077-b838-c0878efac332"
+
+[Components.Transform]
+Local.Rotation = [0.0, 0.70710677, 0.0, 0.70710677]
+Local.Scale = [0.7, 0.7, 0.1]
+
+[Components.StaticMesh]
+Mesh = "de4d7497-50af-4f8b-a6a7-981fe2f02a94"
+Tint = "#FFD24DFF"
+
+[Components.Spinner]
+TurnRate = [120.0, 0.0, 0.0]

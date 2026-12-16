@@ -1,0 +1,12 @@
+[Object]
+Id = "f2d87738-f700-429c-b86c-53b2fb6b3530"
+Name = "Store Roof"
+Format = 1
+Prefab = "2666fa76-ce61-4b86-be5e-59f35c600c8a"
+
+[Components.Transform]
+Local.Location = [1000.0, 1700.0, 270.0]
+Local.Scale = [5.6, 5.6, 0.2]
+
+[Components.StaticMesh]
+Tint = "#7A5548FF"

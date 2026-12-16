@@ -1,0 +1,12 @@
+[Object]
+Id = "0395534c-3ea6-4ad1-9937-343179a6e06a"
+Name = "Hill Path"
+Format = 1
+
+[Components.Transform]
+Local.Location = [400.0, 0.0, 0.0]
+
+[Components.Area]
+Radius = 200.0
+Length = 1800.0
+Falloff = 60.0

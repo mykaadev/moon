@@ -1,0 +1,8 @@
+[Object]
+Id = "c38cc4a9-1f09-4e69-ab4e-f16a774a0fbc"
+Name = "Hut Coin"
+Format = 1
+Prefab = "07a14be3-f67c-4bad-a2b0-39199027d514"
+
+[Components.Transform]
+Local.Location = [-1000.0, 1780.0, 80.0]

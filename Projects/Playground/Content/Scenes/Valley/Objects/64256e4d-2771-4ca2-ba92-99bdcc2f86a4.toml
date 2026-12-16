@@ -1,0 +1,8 @@
+[Object]
+Id = "64256e4d-2771-4ca2-ba92-99bdcc2f86a4"
+Name = "Cart Coin"
+Format = 1
+Prefab = "dee7e0f9-145a-4372-8f30-3df0b9844ca7"
+
+[Components.Transform]
+Local.Location = [1300.0, -2250.0, 70.0]

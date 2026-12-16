@@ -1,0 +1,12 @@
+[Object]
+Id = "5e11bf69-66f3-4eb0-b823-ab0204e2e99f"
+Name = "Hut Lintel"
+Format = 1
+Prefab = "2666fa76-ce61-4b86-be5e-59f35c600c8a"
+
+[Components.Transform]
+Local.Location = [-1000.0, 1450.0, 240.0]
+Local.Scale = [1.6, 0.2, 0.4]
+
+[Components.StaticMesh]
+Tint = "#B9C2A2FF"

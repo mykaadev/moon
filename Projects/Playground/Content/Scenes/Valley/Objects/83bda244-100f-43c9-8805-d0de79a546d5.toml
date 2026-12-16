@@ -1,0 +1,12 @@
+[Object]
+Id = "83bda244-100f-43c9-8805-d0de79a546d5"
+Name = "Pillar"
+Format = 1
+Prefab = "2666fa76-ce61-4b86-be5e-59f35c600c8a"
+
+[Components.Transform]
+Local.Location = [1750.0, -1100.0, 60.0]
+Local.Scale = [1.5, 1.5, 1.2]
+
+[Components.StaticMesh]
+Tint = "#AEB6C4FF"

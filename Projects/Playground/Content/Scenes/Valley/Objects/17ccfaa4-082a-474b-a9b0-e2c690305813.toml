@@ -1,0 +1,12 @@
+[Object]
+Id = "17ccfaa4-082a-474b-a9b0-e2c690305813"
+Name = "Cellar Floor"
+Format = 1
+Prefab = "2666fa76-ce61-4b86-be5e-59f35c600c8a"
+
+[Components.Transform]
+Local.Location = [-900.0, 200.0, -275.0]
+Local.Scale = [11.4, 7.4, 0.5]
+
+[Components.StaticMesh]
+Tint = "#8D949FFF"
