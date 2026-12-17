@@ -21,5 +21,5 @@ private: // Functions
 private: // Variables
     /** What to tell the player */
     MPROPERTY(EditAnywhere, Tooltip("What to tell the player"))
-    FString Text{};
+    FString Text;
 };

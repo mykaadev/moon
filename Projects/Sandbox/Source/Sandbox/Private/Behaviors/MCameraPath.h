@@ -16,5 +16,5 @@ public: // Functions
 private: // Variables
     /** How far it flies each second, along each axis of the world */
     MPROPERTY(EditAnywhere, Units("cm/s"))
-    FVector Velocity{1000.0f, 0.0f, 0.0f};
+    FVector Velocity = FVector(1000.0f, 0.0f, 0.0f);
 };

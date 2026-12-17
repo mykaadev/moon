@@ -5,7 +5,7 @@
 #include "Input/MInput.h"
 
 /** The log category of the game */
-static constexpr FLogCategory Log{{ProjectName}}{"{{ProjectName}}"};
+static constexpr FLogCategory Log{{ProjectName}}("{{ProjectName}}");
 
 void M{{ProjectName}}Game::OnStart(MApplication& Application)
 {

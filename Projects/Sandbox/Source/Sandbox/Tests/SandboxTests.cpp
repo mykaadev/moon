@@ -32,8 +32,8 @@ TEST_CASE("Every mesh of the Sandbox content works in the physics")
 TEST_CASE("A test bench scene is found by its path, in any case")
 {
     const FSandboxScene Scenes[] = {
-        {.Feature = "Lights", .Name = "LocalLights", .Id = {}},
-        {.Feature = "Shadows", .Name = "CutoutShadow", .Id = {}},
+        FSandboxScene("Lights", "LocalLights", FAssetId()),
+        FSandboxScene("Shadows", "CutoutShadow", FAssetId()),
     };
     CHECK(FSandboxSceneList::FindByPath(Scenes, "Shadows/CutoutShadow") == 1);
     CHECK(FSandboxSceneList::FindByPath(Scenes, "lights/locallights") == 0);
@@ -70,7 +70,9 @@ TEST_CASE("The scene benchmarks' report shows each scene's change from an earlie
 {
     const auto MakeResult = [](FStringView Scene, double FrameMs, FStringView Failure = "")
     {
-        FSceneBenchmark Result{.Scene = FString(Scene), .Failure = FString(Failure)};
+        FSceneBenchmark Result;
+        Result.Scene = FString(Scene);
+        Result.Failure = FString(Failure);
         Result.Report.AverageFps = FrameMs > 0.0 ? 1000.0 / FrameMs : 0.0;
         Result.Report.Times[static_cast<int32>(EBenchmarkPhase::Frame)].Average = FrameMs;
         return Result;

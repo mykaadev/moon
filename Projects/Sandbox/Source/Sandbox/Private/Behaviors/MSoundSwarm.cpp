@@ -32,7 +32,7 @@ void MSoundSwarm::OnFixedUpdate(float)
         const MEntity Copy = Copies[MStressGrid::NextCopy(ShotCursor, Copies.Num())];
         if (const FTransformComponent* const Transform = Copy.FindComponent<FTransformComponent>())
         {
-            Sounds->Play(ShotSound, FVector2{Transform->Local.Location.X, Transform->Local.Location.Y});
+            Sounds->Play(ShotSound, FVector2(Transform->Local.Location.X, Transform->Local.Location.Y));
         }
     }
 }

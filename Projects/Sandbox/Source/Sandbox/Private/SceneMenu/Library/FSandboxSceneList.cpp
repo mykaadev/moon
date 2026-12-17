@@ -15,7 +15,7 @@ TArray<FSandboxScene> FSandboxSceneList::Find(const MAssetRegistry& Assets)
         }
         // Feature/Name/Name.scene: the feature is the folder that holds the scene's folder
         const FString Feature = FPath::GetFileName(FPath::GetDirectory(FPath::GetDirectory(Entry.SourcePath)));
-        Scenes.Add({.Feature = Feature, .Name = FPath::GetBaseFileName(Entry.SourcePath), .Id = Entry.Id});
+        Scenes.Add(FSandboxScene(Feature, FPath::GetBaseFileName(Entry.SourcePath), Entry.Id));
     }
     Scenes.Sort(
         [](const FSandboxScene& A, const FSandboxScene& B)

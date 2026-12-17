@@ -10,7 +10,7 @@
 #include "Round/MRound.h"
 
 /** The log category of the game */
-static constexpr FLogCategory LogPlayground{"Playground"};
+static constexpr FLogCategory LogPlayground("Playground");
 
 /** The input context that is always on */
 static constexpr FStringView GameContext = "Game";

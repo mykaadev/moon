@@ -132,7 +132,7 @@ void MRocket::ReadInput()
     {
         FlyHome();
     }
-    Fly(Heading.RotateVector(FVector{Asked.Y, Asked.X, 0.0f}), GetHeld(RiseAction) - GetHeld(SinkAction));
+    Fly(Heading.RotateVector(FVector(Asked.Y, Asked.X, 0.0f)), GetHeld(RiseAction) - GetHeld(SinkAction));
 }
 
 FVector MRocket::ComputeAskedVelocity(const FVector& Place, float TopSpeed) const
@@ -149,7 +149,7 @@ FVector MRocket::ComputeAskedVelocity(const FVector& Place, float TopSpeed) cons
 FVector MRocket::ComputeHomeVelocity(const FVector& Place, float TopSpeed) const
 {
     // Far away it stays high, where it is fast; over the pad it goes straight down
-    const FVector Way{-Place.X, -Place.Y, 0.0f};
+    const FVector Way(-Place.X, -Place.Y, 0.0f);
     const float Distance = Way.Length();
     FVector Wanted = Way.GetSafeNormal() * FMath::Min(Distance * Approach, TopSpeed);
     const float Cruise = FMath::Max(HomeHeight, Distance * HomeClimb);
@@ -173,7 +173,7 @@ void MRocket::UpdateLooks(float DeltaTime)
     if (Figure.IsValid())
     {
         const float TopSpeed = GroundSpeed + SpeedPerHeight * FMath::Max(GetHeight(), 0.0f);
-        const FVector Along = bFlown ? FVector{Velocity.X, Velocity.Y, 0.0f} / TopSpeed : FVector::Zero();
+        const FVector Along = bFlown ? FVector(Velocity.X, Velocity.Y, 0.0f) / TopSpeed : FVector::Zero();
         const FVector Axis = FVector::CrossProduct(FVector::Up(), Along).GetSafeNormal();
         const float Angle = FMath::DegreesToRadians(LeanAngle) * FMath::Min(Along.Length(), 1.0f);
         const FQuat Lean = Angle > 0.0f ? FQuat::FromAxisAngle(Axis, Angle) : FQuat::Identity();
@@ -195,7 +195,7 @@ void MRocket::UpdateLooks(float DeltaTime)
     {
         const float Flicker = 1.0f + 0.08f * FMath::Sin(BurnTime * 47.0f) + 0.06f * FMath::Sin(BurnTime * 31.0f);
         FTransformComponent& Place = Flame.EditComponent<FTransformComponent>();
-        Place.Local.Scale = FVector{0.5f + 0.5f * Burn, 0.5f + 0.5f * Burn, Burn * Flicker};
+        Place.Local.Scale = FVector(0.5f + 0.5f * Burn, 0.5f + 0.5f * Burn, Burn * Flicker);
         Place.Local.Rotation = Figure.IsValid() ? Figure.GetComponent<FTransformComponent>().Local.Rotation : FQuat::Identity();
     }
 }

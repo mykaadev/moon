@@ -47,8 +47,15 @@ private: // Types
     /** One program to run: a scene, and whether it reads the models' sources instead of their cooked files */
     struct FSceneRun final
     {
+        /** A run of InScene, from its models' sources when bInFromSources is true */
+        FSceneRun(const FSandboxScene& InScene, bool bInFromSources)
+            : Scene(InScene)
+            , bFromSources(bInFromSources)
+        {
+        }
+
         /** The scene */
-        FSandboxScene Scene{};
+        FSandboxScene Scene;
 
         /** True to read every model from its source file */
         bool bFromSources = false;
@@ -66,6 +73,9 @@ private: // Functions
 
     /** Notes the running scene as failed for Reason, with what its program printed */
     void FailRunning(FStringView Reason);
+
+    /** Adds the scene that goes by Path to the results, as failed for Reason */
+    void AddFailure(FStringView Path, FStringView Reason);
 
 private: // Variables
     /** The scene that also runs from the models' sources, written Feature/Name */

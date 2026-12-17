@@ -19,7 +19,7 @@ public: // Functions
 private: // Variables
     /** The console commands, in the order they run, such as "show lod" */
     MPROPERTY(EditAnywhere)
-    TArray<FString> Commands{};
+    TArray<FString> Commands;
 
     /** How long each command's turn lasts, in game time */
     MPROPERTY(EditAnywhere, ClampMin(0.1f), Units("s"))

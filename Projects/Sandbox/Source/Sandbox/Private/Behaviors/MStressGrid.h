@@ -51,15 +51,15 @@ private:
 private: // Variables
     /** The mesh of each copy */
     MPROPERTY(EditAnywhere, AssetType(FAssetsAssetTypes::Mesh))
-    FAssetId Mesh{};
+    FAssetId Mesh;
 
     /** The mesh of every other copy; none places Mesh everywhere */
     MPROPERTY(EditAnywhere, AssetType(FAssetsAssetTypes::Mesh))
-    FAssetId AlternateMesh{};
+    FAssetId AlternateMesh;
 
     /** A mesh spread evenly among the copies, Accents of them */
     MPROPERTY(EditAnywhere, AssetType(FAssetsAssetTypes::Mesh))
-    FAssetId AccentMesh{};
+    FAssetId AccentMesh;
 
     /** How many copies show AccentMesh */
     MPROPERTY(EditAnywhere, ClampMin(0), ClampMax(1000000))

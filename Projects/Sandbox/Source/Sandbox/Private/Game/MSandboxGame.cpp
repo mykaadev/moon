@@ -23,7 +23,7 @@
 #include "UI/Widgets/SUI.h"
 #include "World/MWorld.h"
 
-static constexpr FLogCategory LogSandbox{"Sandbox"};
+static constexpr FLogCategory LogSandbox("Sandbox");
 
 void MSandboxGame::OnStart(MApplication& Application)
 {
@@ -36,19 +36,15 @@ void MSandboxGame::OnStart(MApplication& Application)
     }
 
 #if !ENGINE_BUILD_SHIPPING
-    const auto DrawPanel = [this]()
+    FUIPanelDesc Panel(PanelId, "Sandbox");
+    Panel.Group = "Sandbox";
+    Panel.Icon = EUIIcon::Box;
+    Panel.bOpenByDefault = true;
+    Panel.Draw = [this]()
     {
         DrawDebugPanel();
     };
-    Application.GetUI().GetPanels().Register({
-        .Id = PanelId,
-        .Title = "Sandbox",
-        .Group = "Sandbox",
-        .Icon = EUIIcon::Box,
-        .DefaultDock = EUIDock::Right,
-        .bOpenByDefault = true,
-        .Draw = DrawPanel,
-    });
+    Application.GetUI().GetPanels().Register(MoveTemp(Panel));
 #endif
 
     SetUpScenes(Application);
@@ -221,7 +217,7 @@ void MSandboxGame::MoveSquare(MApplication& Application, float FixedDeltaTime)
 {
     // Screen Y points down, so "up" is negative Y
     const FVector2 Move = Application.GetSubsystem<MInput>().GetAxis2D(MoveAction);
-    const FVector2 Direction{Move.X, -Move.Y};
+    const FVector2 Direction(Move.X, -Move.Y);
 
     // A diagonal moves as fast as a straight line; a stick pushed part of the way moves slower
     PreviousPosition = Position;
@@ -314,7 +310,7 @@ void MSandboxGame::DrawSceneMenu()
     if (SUI::BeginWindow("Scenes", &bSceneMenuOpen))
     {
         // A row for each scene, under its feature; the open one is selected
-        static constexpr FUIColumn Columns[] = {{"Feature", 130.0f}, {"Scene"}};
+        static constexpr FUIColumn Columns[] = {FUIColumn::Fixed("Feature", 130.0f), FUIColumn::Stretched("Scene")};
         if (SUI::BeginTable("SceneMenu", Columns))
         {
             for (int32 Index = 0; Index < Scenes.Num(); ++Index)

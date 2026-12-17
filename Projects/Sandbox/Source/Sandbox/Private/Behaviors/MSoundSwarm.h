@@ -19,7 +19,7 @@ public: // Functions
 private: // Variables
     /** The sound that plays in loops, Loops of them at once */
     MPROPERTY(EditAnywhere)
-    FSoundCue LoopSound{};
+    FSoundCue LoopSound;
 
     /** How many loops of LoopSound play at once */
     MPROPERTY(EditAnywhere, ClampMin(0), ClampMax(100000))
@@ -27,7 +27,7 @@ private: // Variables
 
     /** The short sound that copies play in turn, each at its copy's place */
     MPROPERTY(EditAnywhere)
-    FSoundCue ShotSound{};
+    FSoundCue ShotSound;
 
     /** How many copies each fixed step start ShotSound */
     MPROPERTY(EditAnywhere, ClampMin(0), ClampMax(10000))

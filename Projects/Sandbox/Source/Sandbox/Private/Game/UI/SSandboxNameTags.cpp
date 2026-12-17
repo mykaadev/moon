@@ -33,11 +33,11 @@ void SSandboxNameTags::Gather(MWorld& World)
             const FTransformComponent* const Transform = Copies.IsValidIndex(Index) ? Copies[Index].FindComponent<FTransformComponent>() : nullptr;
             if (Transform != nullptr)
             {
-                Tags.Add({
-                    .Location = Transform->Local.Location + FVector{0.0f, 0.0f, Height},
-                    .Number = Index,
-                    .Fill = Load->GetTagFill(Index),
-                });
+                FTag Tag;
+                Tag.Location = Transform->Local.Location + FVector(0.0f, 0.0f, Height);
+                Tag.Number = Index;
+                Tag.Fill = Load->GetTagFill(Index);
+                Tags.Add(Tag);
             }
         }
     });
@@ -55,7 +55,7 @@ void SSandboxNameTags::Draw(const SUICanvas& Canvas, const FCameraView& View) co
         const FTag& Tag = Tags[Index];
         // A tag shows when it is in front of the camera, near enough and on the picture
         const FCameraPoint Point = View.Project(Tag.Location, Picture);
-        const FVector2 Corner = Point.Screen - FVector2{TagSize.X * 0.5f, TagSize.Y};
+        const FVector2 Corner = Point.Screen - FVector2(TagSize.X * 0.5f, TagSize.Y);
         const bool bOnPicture = Corner.X > -TagSize.X && Corner.Y > -TagSize.Y && Corner.X < Picture.X && Corner.Y < Picture.Y;
         if (Point.Depth <= 0.0f || Point.Depth > MaxDistance || !bOnPicture)
         {
@@ -63,10 +63,10 @@ void SSandboxNameTags::Draw(const SUICanvas& Canvas, const FCameraView& View) co
         }
         Canvas.FillRect(Corner, Corner + TagSize, Colors.Panel);
         const FString Text = FString::Format("Copy {} {}%", Tag.Number, static_cast<int32>(Tag.Fill * 100.0f));
-        Canvas.Text(Font, TextSize, Corner + FVector2{Padding, Padding}, Text, Colors.Text);
-        const FVector2 BarCorner = Corner + FVector2{Padding, TagSize.Y - Padding - BarHeight};
+        Canvas.Text(Font, TextSize, Corner + FVector2(Padding, Padding), Text, Colors.Text);
+        const FVector2 BarCorner = Corner + FVector2(Padding, TagSize.Y - Padding - BarHeight);
         const float BarWidth = TagSize.X - Padding * 2.0f;
-        Canvas.FillRect(BarCorner, BarCorner + FVector2{BarWidth, BarHeight}, Colors.Field);
-        Canvas.FillRect(BarCorner, BarCorner + FVector2{BarWidth * Tag.Fill, BarHeight}, Colors.Accent);
+        Canvas.FillRect(BarCorner, BarCorner + FVector2(BarWidth, BarHeight), Colors.Field);
+        Canvas.FillRect(BarCorner, BarCorner + FVector2(BarWidth * Tag.Fill, BarHeight), Colors.Accent);
     }
 }

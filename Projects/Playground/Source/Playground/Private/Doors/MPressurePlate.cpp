@@ -4,7 +4,7 @@
 #include "Physics3D/Components/Physics3DComponents.h"
 
 /** The log category of pressure plates */
-static constexpr FLogCategory LogPressurePlate{"PressurePlate"};
+static constexpr FLogCategory LogPressurePlate("PressurePlate");
 
 void MPressurePlate::OnSetup()
 {

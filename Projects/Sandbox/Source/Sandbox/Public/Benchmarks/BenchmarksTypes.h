@@ -7,11 +7,11 @@
 struct FSceneBenchmark final
 {
     /** The scene's path, written Feature/Name */
-    FString Scene{};
+    FString Scene;
 
     /** Why the scene's run failed; empty when it passed */
-    FString Failure{};
+    FString Failure;
 
     /** What the run measured; empty when it failed before writing it */
-    FBenchmarkReport Report{};
+    FBenchmarkReport Report;
 };

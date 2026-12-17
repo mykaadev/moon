@@ -66,19 +66,19 @@ private: // Variables
     static constexpr float Speed = 500.0f;
 
     /** Size of the square, in pixels */
-    static constexpr FVector2 SquareSize{48.0f, 48.0f};
+    static constexpr FVector2 SquareSize = FVector2(48.0f, 48.0f);
 
     /** Color of the screen behind the square */
-    static constexpr FColor BackgroundColor{24, 26, 33};
+    static constexpr FColor BackgroundColor = FColor(24, 26, 33);
 
     /** Color of the square */
-    static constexpr FColor SquareColor{90, 170, 250};
+    static constexpr FColor SquareColor = FColor(90, 170, 250);
 
     /** Color of the square after Space */
-    static constexpr FColor AlternateColor{250, 170, 90};
+    static constexpr FColor AlternateColor = FColor(250, 170, 90);
 
     /** The id of the square's debug panel */
-    static constexpr FName PanelId{"Sandbox.Square"};
+    static constexpr FName PanelId = FName("Sandbox.Square");
 
     /** The input context that is always on: Quit */
     static constexpr FStringView GameContext = "Game";

@@ -8,7 +8,7 @@
 void MStressGrid::OnStart()
 {
     const FTransformComponent* const Transform = GetEntity().FindComponent<FTransformComponent>();
-    Origin = Transform ? Transform->Local.Location : FVector{};
+    Origin = Transform ? Transform->Local.Location : FVector();
     Copies.Reserve(Count);
     int32 LightNumber = 0;
     for (int32 Index = 0; Index < Count; ++Index)
@@ -48,7 +48,7 @@ bool MStressGrid::IsSpread(int32 Index, int32 Chosen, int32 Total)
 {
     // Index is chosen when the count of chosen copies before it grows across it
     const int64 Copies = FMath::Max(1, Total);
-    return (int64{Index} * Chosen) / Copies != (int64{Index + 1} * Chosen) / Copies;
+    return (static_cast<int64>(Index) * Chosen) / Copies != (static_cast<int64>(Index + 1) * Chosen) / Copies;
 }
 
 void MStressGrid::ChurnCopies()
@@ -102,7 +102,7 @@ MEntity MStressGrid::PlaceCopy(int32 Index) const
     }
     MEntity Copy = GetWorld().CreateEntity("Stress");
     Copy.AddComponent<FTransformComponent>().Local.Location = GetCopyLocation(Index);
-    Copy.AddComponent<FStaticMeshComponent>({.Mesh = CopyMesh});
+    Copy.AddComponent<FStaticMeshComponent>().Mesh = CopyMesh;
     AddBody(Copy, Index);
     return Copy;
 }
@@ -111,28 +111,31 @@ void MStressGrid::AddBody(MEntity Copy, int32 Index) const
 {
     // The start direction turns by the golden angle from copy to copy, so neighbors part ways
     const float Angle = static_cast<float>(Index) * 2.39996323f;
-    const FVector2 Direction{FMath::Cos(Angle), FMath::Sin(Angle)};
+    const FVector2 Direction(FMath::Cos(Angle), FMath::Sin(Angle));
     if (Bodies == EStressBodies::Body2D)
     {
-        Copy.AddComponent<FBody2DComponent>({.Velocity = Direction * BodySpeed});
-        Copy.AddComponent<FCollider2DComponent>({.Shape = ECollider2DShape::Box, .Size = {BodySize, BodySize}});
+        Copy.AddComponent<FBody2DComponent>().Velocity = Direction * BodySpeed;
+        FCollider2DComponent Collider;
+        Collider.Shape = ECollider2DShape::Box;
+        Collider.Size = FVector2(BodySize, BodySize);
+        Copy.AddComponent(Collider);
     }
     else if (Bodies == EStressBodies::Body3D)
     {
-        Copy.AddComponent<FBody3DComponent>({.Velocity = FVector{Direction.X, Direction.Y, 0.0f} * BodySpeed});
-        Copy.AddComponent<FCollider3DComponent>({.Shape = ECollider3DShape::Mesh});
+        Copy.AddComponent<FBody3DComponent>().Velocity = FVector(Direction.X, Direction.Y, 0.0f) * BodySpeed;
+        Copy.AddComponent<FCollider3DComponent>().Shape = ECollider3DShape::Mesh;
     }
 }
 
 void MStressGrid::PlaceLight(int32 Index, int32 Number) const
 {
     MEntity Light = GetWorld().CreateEntity("Stress Light");
-    Light.AddComponent<FTransformComponent>().Local.Location = GetCopyLocation(Index) + FVector{0.0f, 0.0f, LightHeight};
-    Light.AddComponent<FPointLightComponent>({
-        .Intensity = LightIntensity,
-        .Color = LightColors[Number % GetArrayCount(LightColors)],
-        .Range = LightRange,
-    });
+    Light.AddComponent<FTransformComponent>().Local.Location = GetCopyLocation(Index) + FVector(0.0f, 0.0f, LightHeight);
+    FPointLightComponent PointLight;
+    PointLight.Intensity = LightIntensity;
+    PointLight.Color = LightColors[Number % GetArrayCount(LightColors)];
+    PointLight.Range = LightRange;
+    Light.AddComponent(PointLight);
 }
 
 FVector MStressGrid::GetCopyLocation(int32 Index) const
@@ -145,5 +148,5 @@ FVector MStressGrid::GetCopyLocation(int32 Index) const
     const float Row = static_cast<float>(Spot / Side);
     const float Column = static_cast<float>(Spot % Side) - static_cast<float>(Side) * 0.5f;
     const float Level = static_cast<float>(Index % Levels);
-    return Origin + FVector{Row * Spacing, Column * Spacing, Level * LevelHeight};
+    return Origin + FVector(Row * Spacing, Column * Spacing, Level * LevelHeight);
 }

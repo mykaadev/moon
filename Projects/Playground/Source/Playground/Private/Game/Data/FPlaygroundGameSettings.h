@@ -10,5 +10,5 @@ struct FPlaygroundGameSettings final
 {
     /** The screen with the coins, the time and the hints */
     MPROPERTY(EditAnywhere, AssetType(FGameUIAssetTypes::Widget))
-    FAssetId Hud{};
+    FAssetId Hud;
 };

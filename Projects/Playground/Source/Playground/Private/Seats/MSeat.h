@@ -56,15 +56,15 @@ private: // Variables
 
     /** Shows on the screen while the player is near */
     MPROPERTY(EditAnywhere)
-    FString EnterHint{"Press E to get in."};
+    FString EnterHint = "Press E to get in.";
 
     /** Shows on the screen while someone sits in it */
     MPROPERTY(EditAnywhere)
-    FString RideHint{"Press E to get out."};
+    FString RideHint = "Press E to get out.";
 
     /** Plays while someone sits in it */
     MPROPERTY(EditAnywhere)
-    FSoundCue EngineSound{};
+    FSoundCue EngineSound;
 
     /** The player's input, owned by the session; null in a world without it */
     class MInput* Input = nullptr;

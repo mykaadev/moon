@@ -83,7 +83,7 @@ public: // Functions
             const auto WalkOn = [this, &Point]()
             {
                 const FVector Place = GetPlace(Player);
-                const FVector Way{Point.X - Place.X, Point.Y - Place.Y, 0.0f};
+                const FVector Way(Point.X - Place.X, Point.Y - Place.Y, 0.0f);
                 const bool bThere = Way.Length() < 25.0f;
                 Character->Move(bThere ? FVector::Zero() : Way.GetSafeNormal());
                 return bThere;
@@ -104,7 +104,7 @@ public: // Functions
         const auto DriveOn = [this, &Cart, &Point, Coins]()
         {
             const FTransform Place = Cart.GetEntity().ComputeWorldTransform();
-            const FVector Way = Place.Rotation.Inverse().RotateVector(FVector{Point.X, Point.Y, Place.Location.Z} - Place.Location);
+            const FVector Way = Place.Rotation.Inverse().RotateVector(FVector(Point.X, Point.Y, Place.Location.Z) - Place.Location);
             Cart.Drive(0.6f, FMath::Atan2(Way.Y, Way.X) * 2.0f);
             return Round->GetCollectedCount() >= Coins || Way.Length() < 150.0f;
         };
@@ -204,9 +204,9 @@ TEST_CASE("The valley can be played from the start to the finish")
     MSeat& Seat = *Cart.GetEntity().FindBehavior<MSeat>();
     Seat.Enter(Test.Player);
     CHECK_FALSE(Test.Player.IsActive());
-    CHECK(Test.DriveTo(Cart, {-1500.0f, -1900.0f}, 6));
-    CHECK(Test.DriveTo(Cart, {-300.0f, -2250.0f}, 6));
-    CHECK(Test.DriveTo(Cart, {1300.0f, -2250.0f}, 6));
+    CHECK(Test.DriveTo(Cart, FVector2(-1500.0f, -1900.0f), 6));
+    CHECK(Test.DriveTo(Cart, FVector2(-300.0f, -2250.0f), 6));
+    CHECK(Test.DriveTo(Cart, FVector2(1300.0f, -2250.0f), 6));
     CHECK_MESSAGE(Round.GetCollectedCount() == 6, "The coin of the track");
     Seat.Leave();
     for (int32 Index = 0; Index < 60; ++Index)

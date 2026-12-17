@@ -25,7 +25,7 @@ private: // Variables
 
     /** Plays when the round is finished */
     MPROPERTY(EditAnywhere)
-    FSoundCue Sound{};
+    FSoundCue Sound;
 
     /** The round of the world */
     class MRound* Round = nullptr;

@@ -25,7 +25,7 @@ private: // Functions
 private: // Variables
     /** The door that it opens */
     MPROPERTY(EditAnywhere, Tooltip("An entity with a Mover that does not loop"))
-    FEntityRef Door{};
+    FEntityRef Door;
 
     /** What is on it now */
     TArray<MEntity> Pressing;

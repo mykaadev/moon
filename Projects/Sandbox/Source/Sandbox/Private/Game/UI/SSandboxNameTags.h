@@ -42,7 +42,7 @@ private: // Variables
     static constexpr float MaxDistance = 12000.0f;
 
     /** A tag's size, in points */
-    static constexpr FVector2 TagSize{92.0f, 26.0f};
+    static constexpr FVector2 TagSize = FVector2(92.0f, 26.0f);
 
     /** The space inside a tag's edges, in points */
     static constexpr float Padding = 4.0f;

@@ -20,9 +20,9 @@ private: // Functions
 private: // Variables
     /** The collider layer that can collect it */
     MPROPERTY(EditAnywhere, Tooltip("The collider layer that can collect it, such as Player or Cart"))
-    FString CollectedBy{"Player"};
+    FString CollectedBy = "Player";
 
     /** Plays when it is found */
     MPROPERTY(EditAnywhere)
-    FSoundCue Sound{};
+    FSoundCue Sound;
 };

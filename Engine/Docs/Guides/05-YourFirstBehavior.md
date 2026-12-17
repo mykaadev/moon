@@ -29,7 +29,7 @@ public: // Functions
     {
         FTransform& Local = GetEntity().EditComponent<FTransformComponent>().Local;
         const float Angle = FMath::DegreesToRadians(Speed * DeltaTime);
-        Local.Rotation = FQuat::FromAxisAngle({0.0f, 0.0f, 1.0f}, Angle) * Local.Rotation;
+        Local.Rotation = FQuat::FromAxisAngle(FVector(0.0f, 0.0f, 1.0f), Angle) * Local.Rotation;
     }
 
 public: // Variables
