@@ -91,7 +91,7 @@ void FSplashPicture::DrawStars(const FSplashPictureData& Data, TArrayView<uint32
 
 void FSplashPicture::DrawMoon(const FSplashPictureData& Data, TArrayView<uint32> Pixels, float Seconds, float MoonX)
 {
-    // The design draws the moon on a board of 18 units that is 50 points wide. The shadow slides off to leave the crescent
+    // The moon is drawn on a board of 18 units that is 50 points wide
     static constexpr float Unit = 50.0f / 18.0f;
     static constexpr float Radius = 8.5f * Unit;
     const float Phase = Ease((Seconds - 0.15f) / 0.9f);

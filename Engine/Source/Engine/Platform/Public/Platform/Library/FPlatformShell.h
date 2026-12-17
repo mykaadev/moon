@@ -3,8 +3,6 @@
 #include "CoreMinimal.h"
 
 // Hands files and web pages to the applications the user chose for them
-//
-//     (void)FPlatformShell::OpenFile(FPath::Combine(EngineDirectory, "Docs/README.md"));
 class FPlatformShell final
 {
 public: // Functions
@@ -16,10 +14,7 @@ public: // Functions
     /** Opens a file or folder in the application the system uses for it */
     static TResult<void> OpenFile(FStringView Path);
 
-    /**
-     * Makes a double click on a file with Extension start this program with -Option=<file>, for the current user only.
-     * Description names such files for people. Does nothing on other systems than Windows
-     */
+    /** Makes a double click on Extension files start this program, for this user; Windows only */
     static TResult<void> OpenFilesWithThisProgram(FStringView Extension, FStringView Description, FStringView Option);
 
 private: // Functions

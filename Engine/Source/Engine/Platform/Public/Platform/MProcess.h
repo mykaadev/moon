@@ -3,21 +3,14 @@
 #include "CoreMinimal.h"
 #include "Platform/PlatformTypes.h"
 
-// A program that this one started, with its output captured
-//
-//     FProcessDesc Desc;
-//     Desc.Arguments = {"git", "--version"};
-//     TResult<TUniquePtr<MProcess>> Build = MProcess::Create(Desc);
-//     // each frame:
-//     Log += Build.GetValue()->ReadOutput();
-//     if (TOptional<int32> ExitCode = Build.GetValue()->GetExitCode()) { ... finished ... }
+// A program this one started, with its output captured
 class MProcess final
 {
 public: // Functions
-    /** Starts a program and captures everything that it prints, standard output and standard error together */
+    /** Starts a program and captures everything it prints */
     [[nodiscard]] static TResult<TUniquePtr<MProcess>> Create(const FProcessDesc& Desc);
 
-    /** Starts a program that runs on its own. Its output is not captured and its exit code is not reported */
+    /** Starts a program that runs on its own, with no output captured */
     static TResult<void> Launch(const FProcessDesc& Desc);
 
     /** Stops tracking the program. Does not stop the program itself */

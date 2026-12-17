@@ -3,13 +3,7 @@
 #include "CoreMinimal.h"
 #include "Platform/PlatformTypes.h"
 
-// The small window that shows while a program starts: the moon, what opens, and the step it is at. It has
-// a thread of its own, so it moves while the program loads, and the start does not wait for it.
-// Only Windows has one for now
-//
-//     TUniquePtr<MSplash> Splash = MSplash::Open(Desc);
-//     Splash->SetStep("Finding the assets", 0.5f);
-//     Splash.Reset();   // closes it
+// The small window shown while a program starts, on its own thread; Windows only for now
 class MSplash final
 {
 public: // Functions

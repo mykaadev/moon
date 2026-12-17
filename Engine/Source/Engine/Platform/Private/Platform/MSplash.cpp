@@ -37,7 +37,7 @@ struct FSplashState final
 
 #if defined(_WIN32)
 
-// The window of a splash, on its own thread: it paints the picture, then the text over it with the fonts of Windows
+// The window of a splash, on its own thread; it paints the picture and the text
 class MSplashWindow final
 {
 public: // Functions
@@ -60,7 +60,7 @@ private: // Functions
     /** A font Size points high */
     [[nodiscard]] HFONT MakeFont(const wchar_t* Name, int32 Weight, float Size) const;
 
-    /** Writes Text at X on the line Y, in points, in Color, 0xRRGGBB; Align is TA_LEFT or TA_RIGHT. Gives its width, in points */
+    /** Writes Text at X on line Y in Color (0xRRGGBB), in points; gives its width */
     float Write(HFONT Font, FStringView Text, float X, float Y, uint32 Color, UINT Align = TA_LEFT);
 
     /** The width of Text, in points */

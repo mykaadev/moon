@@ -61,6 +61,6 @@ struct FSplashDesc final
     /** The small text at the top right, such as the version */
     FString Corner;
 
-    /** The files of the fonts Inter, Inter SemiBold and JetBrains Mono; a font that is not there is replaced by one of the system */
+    /** The font files of Inter, Inter SemiBold and JetBrains Mono; missing ones use system fonts */
     TArray<TArrayView<const uint8>> Fonts;
 };

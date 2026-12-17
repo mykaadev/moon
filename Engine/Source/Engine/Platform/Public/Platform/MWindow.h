@@ -3,21 +3,11 @@
 #include "CoreMinimal.h"
 #include "Platform/PlatformTypes.h"
 
-// A window of the program and the platform layer under it, which starts with the first window and
-// stops when the last one closes; devices opened through the layer, such as gamepads, must be
-// closed before that. The window is resizable and sharp on high-density displays. Each frame it
-// hands the platform's events to its listeners, such as the UI and the input
-//
-//     FWindowDesc Desc;
-//     Desc.Title = "Playground";
-//     Desc.bGpuSurface = true;
-//     TResult<TUniquePtr<MWindow>> Window = MWindow::Create(Desc);
-//     Window.GetValue()->AddEventListener([](const SDL_Event& Event) { ... });
-//     const bool bCloseRequested = Window.GetValue()->PumpEvents();
+// A window of the program; the platform layer starts with the first and stops with the last
 class MWindow final
 {
 public: // Functions
-    /** Starts the platform layer unless a window is open already, and opens the window. Fails with a readable error, for example when there is no display */
+    /** Opens a window, starting the platform layer if needed; fails when there is no display */
     [[nodiscard]] static TResult<TUniquePtr<MWindow>> Create(const FWindowDesc& Desc);
 
     /** Closes the window, and stops the platform layer when it was the last one open */
@@ -38,19 +28,19 @@ public: // Functions
     /** True while the window is minimized and shows nothing */
     [[nodiscard]] bool IsMinimized() const;
 
-    /** The UI's scale on this display: its content scale without its pixel density, which the renderer already applies; at least 1 */
+    /** The UI's scale on this display, without pixel density; at least 1 */
     [[nodiscard]] float GetUIScale() const;
 
-    /** Calls Listener with every platform event, such as a key, a click or a gamepad that connects, after the listeners added before it. Returns the id that removes it. A listener added while an event is handed out hears from the next event on */
+    /** Calls Listener with every platform event; returns the id that removes it */
     uint32 AddEventListener(TFunction<void(const union SDL_Event&)> Listener);
 
     /** Stops calling the listener that Id names, at once, even while an event is handed out */
     void RemoveEventListener(uint32 Id);
 
-    /** Hands every waiting platform event to the listeners, then holds or lets go of the mouse as last asked. Returns true when the user asked to close the program */
+    /** Hands events to listeners, then applies the mouse hold; true when the user asked to close */
     [[nodiscard]] bool PumpEvents();
 
-    /** Records whether the UI keeps the keyboard and the mouse, so the other listeners can skip presses meant for it */
+    /** Records whether the UI keeps the keyboard and the mouse */
     void SetInputTaken(bool bKeyboard, bool bMouse)
     {
         bKeyboardTaken = bKeyboard;
@@ -67,28 +57,26 @@ public: // Functions
     [[nodiscard]] TArray<FString> TakeDroppedFiles();
 
 #if !ENGINE_BUILD_SHIPPING
-    /** Queues a key press or release, as a hand would make it, for the next PumpEvents, which hands it out before the platform's events, as in automated runs. KeyName is the platform's name of the key, such as "W" or "Return". A held Ctrl, Shift, Alt or Gui key modifies the keys queued after it */
+    /** Queues a key press or release for the next PumpEvents, as in automated runs */
     [[nodiscard]] TResult<void> QueueKey(FStringView KeyName, bool bDown);
 
-    /** Queues typed text, as a hand would type it into the field being edited, for the next PumpEvents, as in automated runs */
+    /** Queues typed text for the next PumpEvents, as in automated runs */
     void QueueText(FStringView Text);
 
-    /** Queues a press or release of a mouse button where the mouse is, as a hand would make it, for the PumpEvents after
-     *  the next one, as in automated runs: the mouse rests in its place for a frame first, as a widget under others only
-     *  takes a press then */
+    /** Queues a mouse button press or release for the PumpEvents after the next one */
     void QueueMouseButton(EMouseButton Button, bool bDown);
 
-    /** Queues a turn of the wheel where the mouse is, in notches away from the user, as QueueMouseButton queues a press */
+    /** Queues a mouse wheel turn, in notches away from the user */
     void QueueMouseWheel(float Notches);
 
-    /** Queues the drop of the file at Path on the window, as a hand would drop it, for the next PumpEvents, as in automated runs */
+    /** Queues the drop of the file at Path on the window for the next PumpEvents */
     void QueueDrop(FStringView Path);
 #endif
 
-    /** Asks to hide the cursor and read only the mouse's motion, or to put the cursor back where it was when the hold began. It applies as the next PumpEvents ends, so no waiting event loses its motion */
+    /** Asks to hold the mouse, hiding the cursor; applies as the next PumpEvents ends */
     void HoldMouse(bool bHold) { bHoldAsked = bHold; }
 
-    /** True while the window reads only the mouse's motion, with the cursor hidden; a hold asked this frame shows after PumpEvents */
+    /** True while the window reads only mouse motion with the cursor hidden */
     [[nodiscard]] bool IsHoldingMouse() const { return bHoldingMouse; }
 
     /** The platform's name of the video driver, such as "x11" or "offscreen" */
@@ -97,7 +85,7 @@ public: // Functions
     /** True on a video driver with no screen to show on, as in tests */
     [[nodiscard]] static bool IsHeadless();
 
-    /** The platform's window, for the code that talks to the platform directly: the GPU surface, the UI's input and the native dialogs */
+    /** The platform's window, for code that talks to the platform directly */
     [[nodiscard]] struct SDL_Window* GetPlatformHandle() const { return Handle; }
 
 private:
@@ -149,7 +137,7 @@ private:
     void HandOutQueued();
 #endif
 
-    /** Hides the cursor and reads only the mouse's motion, or puts the cursor back where it was when the hold began */
+    /** Hides the cursor and reads only mouse motion, or puts the cursor back */
     void ApplyHoldMouse(bool bHold);
 
 private: // Variables
@@ -176,7 +164,7 @@ private: // Variables
     /** The id the next listener gets */
     uint32 NextListenerId = 1;
 
-    /** True while HandOut walks the listeners; removals then only clear the id, and the walk drops them after */
+    /** True while HandOut walks the listeners; removals then only clear the id */
     bool bHandingOut = false;
 
     /** True while the UI keeps the keyboard */

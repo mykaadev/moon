@@ -274,8 +274,7 @@ void MWindow::HandOut(const SDL_Event& Event)
         DroppedFiles.Add(FString(Event.drop.data));
     }
 
-    // By place, up to the count at the start: a listener added during the walk waits for the next
-    // event, and one removed during it is skipped. Each call works on a copy, as adding may move the array
+    // Walks listeners by place up to the starting count, on a copy as adding may move the array
     bHandingOut = true;
     const int32 Count = Listeners.Num();
     for (int32 Index = 0; Index < Count; ++Index)
@@ -300,8 +299,7 @@ void MWindow::ApplyHoldMouse(bool bHold)
         return;
     }
 
-    // While the mouse is held, moving the cursor only stores where it is; the platform layer puts
-    // the cursor there as the hold ends, so the stored place must be set before letting go
+    // While held, cursor moves are stored; the stored place must be set before letting go
     if (bHold)
     {
         SDL_GetMouseState(&HoldPlace.X, &HoldPlace.Y);
