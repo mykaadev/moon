@@ -2,6 +2,7 @@
 
 #include "Assets/FAssetId.h"
 #include "CoreMinimal.h"
+#include "GameUI/Data/FWidgetPath.h"
 #include "GameUI/Data/FWidgetStyleSet.h"
 #include "GameUI/Data/FWidgetTree.h"
 #include "GameUI/GameUITypes.h"
@@ -12,14 +13,17 @@
 class MWidgetScreen final
 {
 public: // Functions
-    /** The screen of the .widget asset WidgetId, with its fonts added to UI */
-    [[nodiscard]] static TResult<TUniquePtr<MWidgetScreen>> Load(class MRenderAssets& Assets, class MUIContext& UI, FAssetId WidgetId);
+    /** The screen of the .widget asset WidgetId in Application, with its fonts loaded */
+    [[nodiscard]] static TResult<TUniquePtr<MWidgetScreen>> Load(class MApplication& Application, FAssetId WidgetId);
 
     MWidgetScreen(const MWidgetScreen&) = delete;
     MWidgetScreen& operator=(const MWidgetScreen&) = delete;
 
-    /** Lays the screen out on the canvas's area and draws it with Bindings */
+    /** Lays the screen out on the canvas's area and draws it with Bindings and the world's values */
     void Draw(const class SUICanvas& Canvas, const FWidgetBindings& Bindings);
+
+    /** Draws the screen as it is with Bindings alone, for a tool: no mouse, focus or world */
+    void DrawPreview(const class SUICanvas& Canvas, const FWidgetBindings& Bindings);
 
     /** The button clicked during the last Draw; empty for none */
     [[nodiscard]] const FString& GetClickedButton() const { return ClickedButton; }
@@ -39,10 +43,19 @@ public: // Functions
     /** The widgets */
     [[nodiscard]] const FWidgetTree& GetTree() const { return Tree; }
 
+    /** The widgets, for a tool that changes them; the next drawing shows the change */
+    [[nodiscard]] FWidgetTree& EditTree() { return Tree; }
+
+    /** The styles that the widgets pick from */
+    [[nodiscard]] const FWidgetStyleSet& GetStyles() const { return Styles; }
+
+    /** Where each widget was last drawn, in points from the canvas's corner */
+    [[nodiscard]] const TArray<FWidgetRect>& GetRects() const { return Rects; }
+
     /** The text color of the style named Name, so code can pick colors that the style file sets */
     [[nodiscard]] FColor GetStyleColor(FStringView Name) const;
 
-    /** The font of the style Name; empty when it has none */
+    /** The font of the style Name; the font of the tools when it has none */
     [[nodiscard]] FUIFont GetStyleFont(FStringView Name) const;
 
     /** The font size of the style Name on a picture of PictureHeight points */
@@ -55,8 +68,14 @@ private: // Functions
     // The screen's drawing reads its tree, rects, styles, focus and assets
     friend class SWidgetScreen;
 
-    /** A screen of WidgetId in Assets, not loaded yet */
-    MWidgetScreen(class MRenderAssets& InAssets, class MUIContext& InUI, FAssetId InWidgetId);
+    /** A screen of WidgetId in InApplication, not loaded yet */
+    MWidgetScreen(class MApplication& InApplication, FAssetId InWidgetId);
+
+    /** Reads the files again when one changed in this frame */
+    void Refresh();
+
+    /** Places each widget on a picture of Size with Bindings */
+    void Arrange(FVector2 Size, const FWidgetBindings& Bindings);
 
     /** Reads the files and loads the fonts; keeps the screen as it was when one fails */
     TResult<void> Reload();
@@ -71,6 +90,9 @@ private: // Functions
     [[nodiscard]] bool HasChangedFiles() const;
 
 private: // Variables
+    /** The application, whose world gives the values of components */
+    class MApplication& Application;
+
     /** The assets it reads from */
     class MRenderAssets& Assets;
 
@@ -88,6 +110,12 @@ private: // Variables
 
     /** The font of each style, by the style's name */
     TMap<FString, FUIFont> Fonts;
+
+    /** The names that components give by themselves */
+    TArray<FWidgetPath> Paths;
+
+    /** What the game gave with what the components give, kept to reuse its memory */
+    FWidgetBindings AllBindings;
 
     /** The button clicked during the last Draw */
     FString ClickedButton;

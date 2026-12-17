@@ -9,7 +9,7 @@ TArray<FWidgetRect> FWidgetLayout::Arrange(const FWidgetTree& Tree, FVector2 Scr
     Whole.Size = Screen / Scale;
     for (const FWidgetNode& Node : Tree.Nodes)
     {
-        const FWidgetRect& Parent = Node.Parent >= 0 && Node.Parent < Rects.Num() ? Rects[Node.Parent] : Whole;
+        const FWidgetRect& Parent = Rects.IsValidIndex(Node.ParentIndex) ? Rects[Node.ParentIndex] : Whole;
 
         // A text or a button without a width, or a height, takes its text's
         FVector2 Size = Node.Size;

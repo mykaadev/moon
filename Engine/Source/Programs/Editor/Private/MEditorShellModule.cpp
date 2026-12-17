@@ -8,6 +8,7 @@
 #include "DetailsPanel/UI/SDetailsPanel.h"
 #include "EditorRegistries/MAssetEditors.h"
 #include "EditorRegistries/MEditorTools.h"
+#include "GameUI/FGameUIAssetTypes.h"
 #include "HistoryPanel/UI/SHistoryPanel.h"
 #include "ImportDialog/MImportDialogTool.h"
 #include "Input/FInputAssetTypes.h"
@@ -24,9 +25,11 @@
 #include "ProjectSettingsPanel/UI/SProjectSettingsPanel.h"
 #include "SceneDialogs/MSceneDialogsTool.h"
 #include "Scripts/MScriptsTool.h"
+#include "StyleEditor/MStyleAssetEditor.h"
 #include "Tasks/MTasksTool.h"
 #include "Thumbnails/MAssetThumbnailsTool.h"
 #include "ViewportPanel/UI/SViewportPanel.h"
+#include "WidgetEditor/MWidgetAssetEditor.h"
 
 // The editor shell's one module class, where its own tools register their descs
 class MEditorShellModule final : public MModule
@@ -62,6 +65,8 @@ public: // Functions
         MAssetEditors& AssetEditors = Registries.GetRegistry<MAssetEditors>();
         RegisterAssetEditor<MInputAssetEditor>(AssetEditors, FInputAssetTypes::InputActions);
         RegisterAssetEditor<MDataAssetEditor>(AssetEditors, FAssetsAssetTypes::Data);
+        RegisterAssetEditor<MWidgetAssetEditor>(AssetEditors, FGameUIAssetTypes::Widget);
+        RegisterAssetEditor<MStyleAssetEditor>(AssetEditors, FGameUIAssetTypes::Style);
     }
 
 private: // Functions

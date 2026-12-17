@@ -1,0 +1,19 @@
+# The looks of the status screen
+
+[[Style]]
+Name = "Title"
+FontSize = 36.0
+
+[[Style]]
+Name = "Small"
+FontSize = 18.0
+Color = "#B8C0CCFF"
+
+[[Style]]
+Name = "Box"
+Background = "#10141CC8"
+
+[[Style]]
+Name = "Bar"
+Background = "#2A2F39FF"
+Fill = "#4FC3F7FF"

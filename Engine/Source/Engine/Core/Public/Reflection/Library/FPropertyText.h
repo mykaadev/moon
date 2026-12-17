@@ -18,6 +18,9 @@ public: // Functions
     /** Reads values from a TOML table into Object; fails when the document or a value is bad */
     [[nodiscard]] static TResult<void> Read(const FStructInfo& Struct, void* Object, FStringView Document, FStringView TableName = "", TArray<FString>* OutUnknownKeys = nullptr);
 
+    /** Reads values from the parsed TOML table Table into Object; fails when a value is bad */
+    [[nodiscard]] static TResult<void> Read(const FStructInfo& Struct, void* Object, const class FTomlNode& Table, TArray<FString>* OutUnknownKeys = nullptr);
+
     /** Reads Document after resetting all non-transient properties */
     [[nodiscard]] static TResult<void> ReadOverDefaults(const FStructInfo& Struct, void* Object, FStringView Document);
 

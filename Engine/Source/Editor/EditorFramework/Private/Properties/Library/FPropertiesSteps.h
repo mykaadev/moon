@@ -21,6 +21,9 @@ public: // Functions
     /** The entities a reference can pick: those with the behavior it needs, if any */
     [[nodiscard]] static TArray<MEntity> GetEntityChoices(const FPropertyInfo& Property, const FPropertyGridContext& Context);
 
+    /** The texts that a string picks from, when the context has some for it; unset otherwise */
+    [[nodiscard]] static TOptional<TArray<FString>> GetTextChoices(const FPropertyRowView& Row, const FPropertyGridContext& Context);
+
     /** The mesh part names a string can pick; unset while the mesh is being read */
     [[nodiscard]] static TOptional<TArray<FString>> GetPartChoices(const FPropertyRowView& Row, const FPropertyGridContext& Context);
 
@@ -73,6 +76,9 @@ public: // Functions
 
     /** Describes an asset picker: its file name and a menu of assets of the field's type */
     static void DescribeAssetPicker(FPropertyPickerView& View, const FPropertyRowView& Row, const FPropertyGridContext& Context);
+
+    /** Describes the picker of a text that is one of Choices, or empty */
+    static void DescribeTextPicker(FPropertyPickerView& View, const FPropertyRowView& Row, const TArray<FString>& Choices);
 
     /** Describes a mesh part picker: the part name and a menu of the mesh's parts */
     static void DescribePartPicker(FPropertyPickerView& View, const FPropertyRowView& Row, const FPropertyGridContext& Context);

@@ -371,6 +371,22 @@ void FPropertiesSteps::DescribeAssetPicker(FPropertyPickerView& View, const FPro
     }
 }
 
+TOptional<TArray<FString>> FPropertiesSteps::GetTextChoices(const FPropertyRowView& Row, const FPropertyGridContext& Context)
+{
+    return Context.GetChoices ? Context.GetChoices(Row) : TOptional<TArray<FString>>();
+}
+
+void FPropertiesSteps::DescribeTextPicker(FPropertyPickerView& View, const FPropertyRowView& Row, const TArray<FString>& Choices)
+{
+    const FString& Text = FProperties::Read<FString>(Row);
+    View.Choices.Add(FString("None"));
+    View.Choices.Append(Choices);
+    View.Chosen = Text.IsEmpty() ? 0 : View.Choices.Find(Text);
+    View.bMissing = View.Chosen == IndexNone;
+    View.Label = Text.IsEmpty() ? FString("None") : Text;
+    View.Tooltip = View.bMissing ? FString("Nothing has this name") : Row.Tooltip;
+}
+
 void FPropertiesSteps::DescribePartPicker(FPropertyPickerView& View, const FPropertyRowView& Row, const FPropertyGridContext& Context)
 {
     const FString& Part = FProperties::Read<FString>(Row);

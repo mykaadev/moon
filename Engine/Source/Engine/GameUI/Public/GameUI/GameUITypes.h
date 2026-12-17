@@ -11,6 +11,7 @@ enum class EWidgetType : uint8
     Bar,    // A box filled from the left by a value from 0 to 1, such as oxygen
     Image,  // A texture
     Button, // A text that takes focus in a menu, and is chosen with Confirm
+    Custom, // A widget that a class of the game draws
 };
 
 // Where a widget sits in its parent: the corner, edge or middle it keeps to
@@ -34,6 +35,36 @@ enum class EWidgetAlign : uint8
     Left,
     Center,
     Right,
+};
+
+// What a name that a widget gives stands for
+enum class EWidgetBinding : uint8
+{
+    Text,
+    Number,
+    Flag,
+    Color,
+    Point,
+};
+
+// A name that widgets give, and what it stands for
+struct FWidgetBindingName final
+{
+    /** Names nothing yet */
+    FWidgetBindingName() = default;
+
+    /** InName, which stands for InType */
+    FWidgetBindingName(FStringView InName, EWidgetBinding InType)
+        : Name(InName)
+        , Type(InType)
+    {
+    }
+
+    /** The name, such as Score or Health.Current */
+    FString Name;
+
+    /** What it stands for */
+    EWidgetBinding Type = EWidgetBinding::Text;
 };
 
 // Where a widget was laid out on the screen

@@ -12,7 +12,11 @@ FPropertyTableEvent SPropertyTable::Draw(FStringView Id, TArrayView<const FPrope
     float Height, const TFunction<void(int32 Row, const FPropertyEdit& Edit)>& OnBeforeEdit)
 {
     FPropertyTableEvent Event;
-    const TArray<FPropertyColumnView> Properties = FProperties::BuildColumns(Rows);
+    TArray<FPropertyColumnView> Properties = FProperties::BuildColumns(Rows);
+    Properties.RemoveAll([&Context](const FPropertyColumnView& Column)
+    {
+        return Column.Path == Context.HiddenProperty;
+    });
     TArray<FUIColumn> Columns;
     Columns.Add(FUIColumn::Fixed("Name", NameWidth));
     for (const FPropertyColumnView& Column : Properties)

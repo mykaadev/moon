@@ -1,11 +1,14 @@
 #include "GameUI/MWidgetScreen.h"
 
+#include "Application/MApplication.h"
 #include "Assets/MAssetRegistry.h"
 #include "FileSystem/FileSystemTypes.h"
 #include "FileSystem/Library/FPath.h"
 #include "GameUI/FGameUIAssetTypes.h"
 #include "GameUI/Library/FWidgetFile.h"
 #include "GameUI/Library/FWidgetLayout.h"
+#include "GameUI/Library/FWidgetPaths.h"
+#include "GameUI/MWidgetTypes.h"
 #include "GameUI/UI/SWidgetScreen.h"
 #include "Rendering/MRenderAssets.h"
 #include "UI/MUIContext.h"
@@ -13,15 +16,15 @@
 
 static constexpr FLogCategory LogGameUI = FLogCategory("GameUI");
 
-TResult<TUniquePtr<MWidgetScreen>> MWidgetScreen::Load(MRenderAssets& Assets, MUIContext& UI, FAssetId WidgetId)
+TResult<TUniquePtr<MWidgetScreen>> MWidgetScreen::Load(MApplication& Application, FAssetId WidgetId)
 {
-    TUniquePtr<MWidgetScreen> Screen(new MWidgetScreen(Assets, UI, WidgetId));
+    TUniquePtr<MWidgetScreen> Screen(new MWidgetScreen(Application, WidgetId));
     ENGINE_RETURN_IF_ERROR(Screen->Reload());
     return Screen;
 }
 
-MWidgetScreen::MWidgetScreen(MRenderAssets& InAssets, MUIContext& InUI, FAssetId InWidgetId)
-    : Assets(InAssets), UI(InUI), WidgetId(InWidgetId)
+MWidgetScreen::MWidgetScreen(MApplication& InApplication, FAssetId InWidgetId)
+    : Application(InApplication), Assets(InApplication.GetSubsystem<MRenderAssets>()), UI(InApplication.GetUI()), WidgetId(InWidgetId)
 {
 }
 
@@ -33,7 +36,8 @@ TResult<void> MWidgetScreen::Reload()
     ENGINE_RETURN_IF_ERROR(Path);
     const TResult<FString> Text = Registry.LoadText(WidgetId, FGameUIAssetTypes::Widget);
     ENGINE_RETURN_IF_ERROR(Text);
-    TResult<FWidgetTree> Parsed = FWidgetFile::ParseTree(Text.GetValue(), FPath::GetFileName(Path.GetValue()));
+    TResult<FWidgetTree> Parsed = FWidgetFile::ParseTree(
+        Text.GetValue(), FPath::GetFileName(Path.GetValue()), Application.GetRegistries().GetRegistry<MWidgetTypes>());
     ENGINE_RETURN_IF_ERROR(Parsed);
     FWidgetStyleSet NewStyles;
     FString NewStyleFile;
@@ -46,6 +50,19 @@ TResult<void> MWidgetScreen::Reload()
     Tree = Parsed.StealValue();
     Styles = MoveTemp(NewStyles);
     Fonts = NewFonts.StealValue();
+    Paths.Clear();
+    for (const FWidgetBindingName& Name : FWidgetPaths::GetNames(Tree))
+    {
+        const TResult<TOptional<FWidgetPath>> Found = FWidgetPaths::Parse(Name, Application.GetComponentTypes());
+        if (Found.IsError())
+        {
+            FLog::Warning(LogGameUI, "{}: {}", FPath::GetFileName(Path.GetValue()), Found.GetError().Message);
+        }
+        else if (Found->IsSet())
+        {
+            Paths.Add(Found->GetValue());
+        }
+    }
     WidgetFile = FPath::Normalize(Path.GetValue());
     StyleFile = NewStyleFile;
     Focused = -1;
@@ -90,7 +107,7 @@ TResult<TMap<FString, FUIFont>> MWidgetScreen::LoadFonts(const FWidgetStyleSet& 
     return Loaded;
 }
 
-void MWidgetScreen::Draw(const SUICanvas& Canvas, const FWidgetBindings& Bindings)
+void MWidgetScreen::Refresh()
 {
     if (HasChangedFiles())
     {
@@ -99,12 +116,36 @@ void MWidgetScreen::Draw(const SUICanvas& Canvas, const FWidgetBindings& Binding
             FLog::Warning(LogGameUI, "The screen keeps its last look: {}", Reloaded.GetError().Message);
         }
     }
+}
 
-    const float Scale = GetScale(Canvas.GetSize().Y);
-    Rects = FWidgetLayout::Arrange(Tree, Canvas.GetSize(), Scale, Bindings, [this](const FWidgetNode& Node, FStringView Text)
+void MWidgetScreen::Arrange(FVector2 Size, const FWidgetBindings& Bindings)
+{
+    Rects = FWidgetLayout::Arrange(Tree, Size, GetScale(Size.Y), Bindings, [this](const FWidgetNode& Node, FStringView Text)
     {
         return SUICanvas::MeasureText(GetStyleFont(Node.Style), FWidgetLayout::FindStyle(Styles, Node.Style).FontSize, Text);
     });
+}
+
+void MWidgetScreen::DrawPreview(const SUICanvas& Canvas, const FWidgetBindings& Bindings)
+{
+    Focused = -1;
+    Arrange(Canvas.GetSize(), Bindings);
+    SWidgetScreen::DrawWidgets(Canvas, *this, Bindings, GetScale(Canvas.GetSize().Y));
+}
+
+void MWidgetScreen::Draw(const SUICanvas& Canvas, const FWidgetBindings& GameBindings)
+{
+    // What the game gives counts before what a component has
+    Refresh();
+    const FWidgetBindings* Given = &GameBindings;
+    if (!Paths.IsEmpty())
+    {
+        AllBindings = GameBindings;
+        FWidgetPaths::AddValues(Paths, Application.GetWorld(), AllBindings);
+        Given = &AllBindings;
+    }
+    const FWidgetBindings& Bindings = *Given;
+    Arrange(Canvas.GetSize(), Bindings);
 
     // The mouse focuses the button it moves onto, and a click chooses it
     const FString Hovered = Canvas.IsHovered() ? FindButton(Canvas.GetMousePosition()) : FString();
@@ -118,7 +159,7 @@ void MWidgetScreen::Draw(const SUICanvas& Canvas, const FWidgetBindings& Binding
         MoveFocus(0);
     }
 
-    SWidgetScreen::DrawWidgets(Canvas, *this, Bindings, Scale);
+    SWidgetScreen::DrawWidgets(Canvas, *this, Bindings, GetScale(Canvas.GetSize().Y));
 }
 
 void MWidgetScreen::MoveFocus(int32 Step)
@@ -169,7 +210,7 @@ float MWidgetScreen::GetStyleFontSize(FStringView Name, float PictureHeight) con
 FUIFont MWidgetScreen::GetStyleFont(FStringView Name) const
 {
     const FUIFont* const Font = Fonts.Find(FString(Name));
-    return Font != nullptr ? *Font : FUIFont();
+    return Font != nullptr ? *Font : UI.GetToolFont(EUIFont::Text);
 }
 
 bool MWidgetScreen::HasChangedFiles() const

@@ -184,7 +184,7 @@ bool SPropertyGrid::DrawValue(const FPropertyRowView& Row, const FPropertyGridCo
         return DrawFloat(Row, Width, OnBeforeEdit);
     case EPropertyType::String:
     {
-        if (!Property.MeshPartOf.IsEmpty())
+        if (!Property.MeshPartOf.IsEmpty() || (Context.GetChoices && Context.GetChoices(Row).IsSet()))
         {
             return DrawChoices(Row, Context, Width, OnBeforeEdit);
         }
