@@ -23,9 +23,7 @@ void MInputMonitorTool::Initialize(MSession& Session)
     }
     Input = SessionInput;
     Panels = SessionPanels;
-    FUIPanelDesc Desc{};
-    Desc.Id = FInputPanels::Monitor;
-    Desc.Title = "Input Monitor";
+    FUIPanelDesc Desc = FUIPanelDesc(FInputPanels::Monitor, "Input Monitor");
     Desc.Group = FUIPanelGroups::Debug;
     Desc.MenuOrder = 40;
     Desc.Icon = EUIIcon::Play;

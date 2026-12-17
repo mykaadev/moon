@@ -33,7 +33,7 @@ public: // Variables
     TStaticArray<bool, MouseButtonCount> MouseButtons;
 
     /** How far the mouse moved in this frame while the game holds it, else 0. X right and Y up, in window pixels */
-    FVector2 MouseMotion{};
+    FVector2 MouseMotion;
 
     /** How far the wheel turned away from the user in this frame, in notches */
     float MouseWheel = 0.0f;

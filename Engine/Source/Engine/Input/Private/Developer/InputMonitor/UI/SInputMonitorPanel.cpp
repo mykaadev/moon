@@ -112,7 +112,7 @@ void SInputMonitorPanel::DrawPad(const FInputActionInfo& Action)
     SUI::BeginGroup();
     {
         const SUICanvas Canvas(Action.Name, {ColumnWidth, Diameter});
-        const FVector2 Center{ColumnWidth * 0.5f, Diameter * 0.5f};
+        const FVector2 Center = FVector2(ColumnWidth * 0.5f, Diameter * 0.5f);
         const float Radius = Diameter * 0.5f;
         Canvas.FillCircle(Center, Radius, Colors.Field);
         Canvas.StrokeCircle(Center, Radius, Colors.Line);

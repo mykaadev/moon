@@ -18,5 +18,5 @@ public: // Functions
 
 public: // Variables
     /** Input contexts, actions and bindings: .input */
-    static constexpr FName InputActions{"InputActions"};
+    static constexpr FName InputActions = FName("InputActions");
 };

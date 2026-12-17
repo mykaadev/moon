@@ -7,5 +7,5 @@
 struct FInputPanels final
 {
     /** The Input Monitor, the keys, buttons and actions as they change */
-    static constexpr FName Monitor{"Debug.Input"};
+    static constexpr FName Monitor = FName("Debug.Input");
 };

@@ -100,7 +100,7 @@ private:
         bool bConsume = false;
 
         /** Its bindings in this context */
-        TArray<FBindingState> Bindings{};
+        TArray<FBindingState> Bindings;
     };
 
     /** A context */
@@ -122,14 +122,14 @@ private:
         uint64 ActivationNumber = 0;
 
         /** The actions it maps */
-        TArray<FMapping> Mappings{};
+        TArray<FMapping> Mappings;
     };
 
     /** An input that a consuming mapping read, hidden from the contexts read after it */
     struct FConsumedInput final
     {
         /** The input */
-        FInputSource Source{};
+        FInputSource Source;
 
         /** The name of the context that consumed it */
         FString Context;
@@ -145,7 +145,7 @@ private:
         EInputValueType Type = EInputValueType::Bool;
 
         /** The value in this frame */
-        FVector2 Value{};
+        FVector2 Value;
 
         /** True while it fires */
         bool bActive = false;
@@ -157,7 +157,7 @@ private:
         bool bTold = false;
 
         /** The input that made it fire first in this frame, for events */
-        FInputSource FiredBy{};
+        FInputSource FiredBy;
     };
 
     /** The value of Binding's input after its dead zone, before Negate and Axis */

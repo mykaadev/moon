@@ -9,7 +9,7 @@
 #include <SDL3/SDL_mouse.h>
 #include <SDL3/SDL_scancode.h>
 
-static constexpr FLogCategory LogInput{"Input"};
+static constexpr FLogCategory LogInput = FLogCategory("Input");
 
 bool MInput::IsKeyDown(EKey Key) const
 {
@@ -385,7 +385,7 @@ void MInput::OnFrame(float DeltaTime)
 
     // Actions read the motion only while the game holds the mouse, so a cursor in a menu turns nothing. The platform
     // counts down as positive; up is positive here
-    Current.MouseMotion = bMouseCaptured ? FVector2{MouseMotion.X, -MouseMotion.Y} : FVector2::Zero();
+    Current.MouseMotion = bMouseCaptured ? FVector2(MouseMotion.X, -MouseMotion.Y) : FVector2::Zero();
 
     // Muted actions see devices at rest, so held actions end as if released
     if (bActionsMuted)

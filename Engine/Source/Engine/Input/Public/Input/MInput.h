@@ -208,7 +208,7 @@ private: // Variables
     bool bActionsMuted = false;
 
     /** The mouse's motion in this frame */
-    FVector2 MouseMotion{};
+    FVector2 MouseMotion;
 
     /** True when this frame asked to hold the mouse */
     bool bCaptureAsked = false;

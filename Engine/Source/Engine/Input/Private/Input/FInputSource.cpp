@@ -116,7 +116,7 @@ TOptional<FInputSource> FInputSource::FromName(FStringView Name)
     {
         return {};
     }
-    return FInputSource{static_cast<EInputDevice>(Device), static_cast<uint8>(Index)};
+    return FInputSource(static_cast<EInputDevice>(Device), static_cast<uint8>(Index));
 }
 
 int32 FInputSource::FindName(TArrayView<const FStringView> Names, FStringView Name)

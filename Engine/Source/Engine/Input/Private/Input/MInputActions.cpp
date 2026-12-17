@@ -361,7 +361,7 @@ void MInputActions::UpdateBinding(FBindingState& State, FAction& Action, FVector
     {
         const bool bAnalogValue = Binding.Input.IsAnalog() && bHeld;
         const float Amount = bAnalogValue ? Raw.X : 1.0f;
-        Contribution = Binding.Axis == EInputAxis::Y ? FVector2{0.0f, Amount} : FVector2{Amount, 0.0f};
+        Contribution = Binding.Axis == EInputAxis::Y ? FVector2(0.0f, Amount) : FVector2(Amount, 0.0f);
     }
     Contribution *= Binding.Scale;
 
@@ -384,7 +384,7 @@ void MInputActions::FinishAction(FAction& Action)
     switch (Action.Type)
     {
     case EInputValueType::Bool:
-        Action.Value = Action.bActive ? FVector2{1.0f, 0.0f} : FVector2::Zero();
+        Action.Value = Action.bActive ? FVector2(1.0f, 0.0f) : FVector2::Zero();
         break;
     case EInputValueType::Axis1D:
         // Two opposite keys at once cancel out

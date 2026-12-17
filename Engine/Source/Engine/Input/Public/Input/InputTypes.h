@@ -187,8 +187,8 @@ struct FInputActionEvent final
     EInputActionChange Change = EInputActionChange::Started;
 
     /** The input that started the action or was consumed, such as "Keyboard.W"; empty when the action ended */
-    FString Input{};
+    FString Input;
 
     /** The context that consumed the input, when the change is Blocked */
-    FString BlockedBy{};
+    FString BlockedBy;
 };
