@@ -33,11 +33,12 @@
 moon is a game engine with its own editor, renderer and physics. You make a game in the editor, and add C++ code when you want more.
 
 <div align="center">
- <img src="Engine/Docs/Images/MoonlitYard.jpg" alt="Painted crates, lamps and rocks under moonlight, drawn by moon" width="750">
+ <img src="Engine/Docs/Images/RocketNight.jpg" alt="A rocket in a valley at night, under the moon and the Milky Way, drawn by moon" width="750">
 </div>
 
 ## 📦 Features
 - **Renderer**: Vulkan, with lights in real-world units, sun shadows, exposure and bloom.
+- **Sky**: Sunsets, clouds, fog with light shafts, stars and a moon, from the ground up to space.
 - **Big scenes**: Draws thousands of copies of a model, and skips what is hidden.
 - **Editor**: Scenes, prefabs, undo, and a Play button that runs the game inside it.
 - **Commands**: Every editor action is a command. Search it with **Ctrl K**, or run it from a script.
@@ -48,9 +49,13 @@ moon is a game engine with its own editor, renderer and physics. You make a game
 - **Insights**: A profiler that helps you debug performance.
 
 <div align="center">
- <a href="Engine/Docs/Images/Editor.png"><img src="Engine/Docs/Images/Editor.png" alt="The editor" height="125"></a>
- <a href="Engine/Docs/Images/Terrain.jpg"><img src="Engine/Docs/Images/Terrain.jpg" alt="Rocky hills at sunset" height="125"></a>
- <a href="Engine/Docs/Images/Physics.jpg"><img src="Engine/Docs/Images/Physics.jpg" alt="A pile of tumbling crates" height="125"></a>
+ <a href="Engine/Docs/Images/Editor.png"><img src="Engine/Docs/Images/Editor.png" alt="The editor, with a rocket in front of the sun" height="125"></a>
+ <a href="Engine/Docs/Images/LightShafts.jpg"><img src="Engine/Docs/Images/LightShafts.jpg" alt="Sunlight between tall trunks in fog" height="125"></a>
+ <a href="Engine/Docs/Images/Sunset.jpg"><img src="Engine/Docs/Images/Sunset.jpg" alt="Clouds that glow at sunset" height="125"></a>
+ <br>
+ <a href="Engine/Docs/Images/Planet.jpg"><img src="Engine/Docs/Images/Planet.jpg" alt="The sun over the edge of a planet" height="125"></a>
+ <a href="Engine/Docs/Images/AboveTheClouds.jpg"><img src="Engine/Docs/Images/AboveTheClouds.jpg" alt="A sea of clouds from above" height="125"></a>
+ <a href="Engine/Docs/Images/Crates.jpg"><img src="Engine/Docs/Images/Crates.jpg" alt="Two thousand tumbling crates" height="125"></a>
 </div>
 
 ## ⚙️ Requirements

@@ -3,7 +3,7 @@
 Clouds give a scene one layer of white heaps over the whole planet. You can look up at them, fly through them, and see them from space. They throw soft shadows on your level.
 This page shows how to add them, change them, and turn them off.
 
-![Heaps of cloud with flat gray bases over four shapes on a floor, at noon](Images/Reference-Clouds.png)
+![A sea of clouds from above, with the low sun over the horizon](Images/Reference-Clouds.png)
 
 ## Add clouds
 

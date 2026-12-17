@@ -3,7 +3,7 @@
 A Sky gives a scene the colors of a real sky, at each time of day and from the ground up to space. It also lights the scene.
 This page shows how to add a sky, change it, and turn it off.
 
-![Four shapes on a floor at sunset, with an orange horizon and long shadows](Images/Reference-Sky.png)
+![Four shapes on a floor at sunset, with long shadows and clouds that glow orange](Images/Reference-Sky.png)
 
 ## Add a sky
 
@@ -47,7 +47,7 @@ The ground is at the height of the Sky entity. Move the entity to the height of 
 1. In the **Content Browser**, open `Atmosphere/Prefabs`.
 2. Drag **Stars** and **Moon** into a scene that has a sky.
 
-![Four shapes on a floor by moonlight, with a half moon, stars and the Milky Way](Images/Reference-Night.png)
+![A rocket by moonlight, with a half moon, stars and the Milky Way behind the clouds](Images/Reference-Night.png)
 
 The stars come out when the sky gets dark. From high up and from space you also see them by day.
 
