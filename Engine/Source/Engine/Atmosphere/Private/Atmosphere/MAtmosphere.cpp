@@ -6,7 +6,7 @@
 #include "Rendering/RenderingTypes.h"
 #include "World/MWorld.h"
 
-static constexpr FLogCategory LogAtmosphere{"Atmosphere"};
+static constexpr FLogCategory LogAtmosphere = FLogCategory("Atmosphere");
 
 static constexpr float CentimetersPerKilometer = 100000.0f;
 
