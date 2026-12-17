@@ -8,7 +8,7 @@
 // What happens to an entity's body, for behaviors to bind to. Never saved
 struct FBody2DEvents final
 {
-    /** Fires after the physics step in which the body began to touch another, or a body went into it as a sensor, or it went into a sensor */
+    /** Fires after the physics step in which the body began to touch another or a sensor */
     TBehaviorEvent<const FTouch2D&> OnTouchBegin;
 
     /** Fires after the physics step in which the body stopped touching Other, or left it */
@@ -18,18 +18,14 @@ struct FBody2DEvents final
 // The 2D physics' settings for one scene
 struct MSTRUCT(DisplayName("Physics 2D")) FPhysics2DSettings final
 {
-    /** What pulls every dynamic Body 2D, in centimeters per second squared on the 2D plane: x to the right, y up */
+    /** What pulls every dynamic Body 2D, in centimeters per second squared */
     MPROPERTY(EditAnywhere,
         Tooltip("Pulls every dynamic body, in cm/s\xC2\xB2 on the 2D plane: x to the right, y up. Zero for a top-down "
                 "scene; about (0, -980) for a side view"))
     FVector2 Gravity;
 };
 
-// Makes an entity a body of the 2D physics: it moves at its velocity, and with a Collider 2D,
-// it touches other bodies. The physics reads where the body is from the entity's transform,
-// and writes it back after each step, with the velocity. Gameplay steers a body by setting
-// its velocity, and moves it at once by setting its transform. A body under a parent moves
-// in the world, and its local transform follows
+// Makes an entity a 2D physics body that moves at its velocity
 struct MSTRUCT(DisplayName("Body 2D")) FBody2DComponent final
 {
     /** How the body moves */
@@ -71,9 +67,7 @@ struct MSTRUCT(DisplayName("Body 2D")) FBody2DComponent final
     [[nodiscard]] bool operator==(const FBody2DComponent& Other) const = default;
 };
 
-// The shape that a 2D body touches with. On an entity without a Body 2D, the collider is a
-// static body of its own, such as a wall. A sensor touches nothing: it only notices what is
-// inside it, such as a pickup or a trigger zone
+// The shape a 2D body touches with; alone it is a static body, a sensor only notices
 struct MSTRUCT(DisplayName("Collider 2D")) FCollider2DComponent final
 {
     /** The shape */
@@ -84,11 +78,11 @@ struct MSTRUCT(DisplayName("Collider 2D")) FCollider2DComponent final
     MPROPERTY(EditAnywhere, ClampMin(0.1f), Units("cm"), EditCondition("Shape == Circle"))
     float Radius = 50.0f;
 
-    /** The size of a box, in centimeters, as a sprite's: X along the entity's facing, Y across it. An entity that is not turned faces up on a top-down scene */
+    /** The box size in centimeters: X along the entity's facing, Y across it */
     MPROPERTY(EditAnywhere, ClampMin(0.1f), Units("cm"), EditCondition("Shape == Box"))
     FVector2 Size = FVector2(100.0f, 100.0f);
 
-    /** Where the shape's center is, from the entity, in centimeters: X along the entity's facing, Y to its left; it turns with the entity */
+    /** Where the shape's center is from the entity, in centimeters; it turns with the entity */
     MPROPERTY(EditAnywhere, Units("cm"))
     FVector2 Offset;
 

@@ -150,7 +150,7 @@ bool MPhysics2D::WantsBody(MEntity Entity)
 
 void MPhysics2D::TakeEntity(MEntity Entity)
 {
-    // An entity that is gone, switched off, or no longer has a body or a collider, loses its body; so does a gone entity whose number a new one took
+    // An entity that is gone, switched off, or lacks a body or collider loses its body
     const int32* Index = BodyIndices.Find(Entity.GetNumber());
     if (Index != nullptr && (Bodies[*Index].Entity != Entity || !WantsBody(Entity)))
     {
@@ -167,7 +167,7 @@ void MPhysics2D::TakeEntity(MEntity Entity)
     const FCollider2DComponent* const Collider = Entity.FindComponent<FCollider2DComponent>();
     const FTransform& Placed = Entity.GetComponent<FTransformComponent>().World;
 
-    // A new entity gets a body; a known one whose settings or collider changed gets it again, where the entity is now
+    // A new entity gets a body; a changed one gets it again
     FBody* Body = Index != nullptr ? &Bodies[*Index] : nullptr;
     const bool bSameSettings = Body != nullptr && Body->Settings.IsSet() == (Settings != nullptr)
         && (Settings == nullptr || HasSameSettings(*Body->Settings, *Settings));
@@ -188,7 +188,7 @@ void MPhysics2D::TakeEntity(MEntity Entity)
         MakeBody(*Body, Placed);
     }
 
-    // What gameplay changed since the last step: a transform moves the body at once, a velocity steers it
+    // What gameplay changed since the last step
     const b2BodyId Id = b2LoadBodyId(Body->BodyId);
     if (Placed.Location != Body->Transform.Location || Placed.Rotation != Body->Transform.Rotation)
     {
@@ -229,7 +229,7 @@ void MPhysics2D::MakeBody(FBody& Body, const FTransform& WorldTransform)
     Body.Velocity = Settings != nullptr ? Settings->Velocity : FVector2();
     Body.AngularVelocity = Settings != nullptr ? Settings->AngularVelocity : 0.0f;
 
-    // The body where the entity is, with its settings and its shape; a collider alone is a static body
+    // The body where the entity is, with its settings and its shape
     const b2BodyDef Definition = FBox2D::MakeBodyDef(Plane, WorldTransform, Body.Settings, Body.Entity.GetNumber());
     const b2BodyId Id = b2CreateBody(b2LoadWorldId(WorldId), &Definition);
     Body.BodyId = b2StoreBodyId(Id);
@@ -247,7 +247,7 @@ void MPhysics2D::DestroyBody(const FBody& Body)
 
 void MPhysics2D::ForgetTouches(MEntity Entity)
 {
-    // Box2D reports the old shape's ends without its body, so each pair counts again from the begins of the next step
+    // Box2D reports the old shape's ends without its body
     for (FTouch& Touch : Touching)
     {
         if (Touch.A == Entity || Touch.B == Entity)
@@ -391,7 +391,7 @@ void MPhysics2D::ReadEvents(MWorld& World)
 
 void MPhysics2D::FireEvents(MWorld& World)
 {
-    // Each side of each pair, in the order the physics reported them; an entity a call destroyed hears nothing more
+    // Each side of each pair, in the order the physics reported them
     const TArray<FContact2D> Began(Contacts);
     for (const FContact2D& Contact : Began)
     {

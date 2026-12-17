@@ -68,7 +68,7 @@ public: // Functions
         }
     }
 
-    /** Takes Steps fixed steps, and gives the milliseconds a step spent in the trace zone Zone, on average; 0 when tracing is compiled out */
+    /** Takes Steps fixed steps and gives the average milliseconds per step in Zone */
     [[nodiscard]] double MeasureZone(FStringView Zone, int32 Steps) const
     {
         // The frame open now holds the zones of earlier steps: it is closed, then dropped
@@ -180,7 +180,7 @@ TEST_CASE("A bounce keeps the restitution's share of the speed, and the contact 
             const bool bPair = (Contact.A == Ball && Contact.B == Wall) || (Contact.A == Wall && Contact.B == Ball);
             Reported += bPair ? 1 : 0;
 
-            // Where they touch: the wall's face, 50 cm before its center; the direction runs along the 2D x axis
+            // Where they touch: the wall's face, 50 cm before its center
             CHECK(Contact.Point.X == doctest::Approx(250.0f).epsilon(0.02));
             CHECK(FMath::Abs(Contact.Normal.X) == doctest::Approx(1.0f).epsilon(0.01));
         }
@@ -305,7 +305,7 @@ TEST_CASE(
     Test.Step(2);
     CHECK(Gate.Left == 2);
 
-    // Destroyed inside, it is gone from what the sensor touches, and no event names an entity that is gone
+    // Destroyed inside, it is gone from what the sensor touches
     Ball.AddComponent<FCollider2DComponent>().Radius = 20.0f;
     Test.Step(2);
     CHECK(Test.Physics.GetTouching(Zone) == TArray<MEntity>{Ball});
@@ -509,7 +509,7 @@ TEST_CASE("The physics' debug categories draw colliders from their components: a
 
 TEST_CASE("The physics gives the same result, to the bit, with workers and without")
 {
-    // A pile of dynamic circles falling onto a static floor, enough bodies for Box2D to split its work
+    // A pile of dynamic circles falling onto a static floor
     const auto Run = [](MJobSystem* Jobs)
     {
         FPhysicsTest Test(FVector2(0.0f, -980.0f), Jobs);
