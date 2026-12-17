@@ -192,7 +192,7 @@ void FPrefabInstances::RefreshOtherScenes(FPrefabInstancesData& Data, MEditor& E
     const FAssetId Prefab = Key.Prefab;
     Data.OtherScenes.SetNum(0);
     const FAssetId Open = Editor.GetSceneDocument().GetAssetId();
-    for (const FAssetReference& Reference : FAssetCommands::FindReferences(Prefab, Editor.GetAuthoringContext()))
+    for (const FAssetReference& Reference : FAssetCommands::FindUsers(Prefab, Editor.GetAuthoringContext()).References)
     {
         const FAssetEntry* const Holder = Editor.GetApplication().GetSubsystem<MAssetRegistry>().FindAsset(Reference.Holder);
         if (Reference.Field != "Prefab" || Holder == nullptr || (Open.IsValid() && Reference.Holder == Open))

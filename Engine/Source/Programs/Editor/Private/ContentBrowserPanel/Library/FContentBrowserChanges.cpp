@@ -136,9 +136,10 @@ TResult<FString> FContentBrowserSteps::Delete(FContentBrowserData& Data, MEditor
     }
     ENGINE_RETURN_IF_ERROR(CheckCanChange(Data, Editor));
 
-    // Undo brings it back, so only a delete that breaks something asks
+    // Undo brings it back, so only a delete that breaks something asks. Other programs change files too, so it looks again
+    Data.ReferencesAt = UINT64_MAX;
     RefreshReferences(Data, Editor);
-    if (Data.References.IsEmpty())
+    if (Data.Users.IsEmpty())
     {
         return FContentBrowser::ConfirmDelete(Data, Editor);
     }

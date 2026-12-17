@@ -311,17 +311,32 @@ FContentDetailsView FContentBrowser::GetDetails(FContentBrowserData& Data, MEdit
 
     // The delete's question: what will break
     View.bConfirmingDelete = Data.bConfirmingDelete;
-    View.DeleteTitle = FString::Format("{} will break", FString::FormatCount(Data.References.Num(), "reference", "references"));
-    View.DeleteText = "They keep pointing at what is gone and show up in Problems until you fix them. Undo brings it back.";
+    const int32 Broken = Data.Users.References.Num();
+    const int32 Unread = Data.Users.Unread.Num();
+    View.DeleteTitle = Broken > 0
+        ? FString::Format("{} will break", FString::FormatCount(Broken, "reference", "references"))
+        : FString::Format("{} cannot be read and may use it", FString::FormatCount(Unread, "file", "files"));
+    View.DeleteText = Broken > 0
+        ? "They keep pointing at what is gone and show up in Problems until you fix them. Undo brings it back."
+        : "Fix the file first to be sure. Undo brings it back.";
 
     // What points at it, and what it points at
-    View.ReferencesTitle = FString::Format("Referenced by \xC2\xB7 {}", Data.References.Num());
-    for (const FAssetReference& Reference : Data.References)
+    View.ReferencesTitle = FString::Format("Referenced by \xC2\xB7 {}", Broken);
+    for (const FAssetReference& Reference : Data.Users.References)
     {
         FContentReferenceView Row;
         Row.Where = Reference.Where;
         Row.Field = Reference.Field;
         Row.Holder = Reference.Holder;
+        View.References.Add(MoveTemp(Row));
+    }
+    for (const FUnreadAsset& File : Data.Users.Unread)
+    {
+        FContentReferenceView Row;
+        Row.Where = File.Where;
+        Row.Field = "cannot be read";
+        Row.Holder = File.Holder;
+        Row.Reason = File.Reason;
         View.References.Add(MoveTemp(Row));
     }
     for (const FAssetId Dependency : Data.Dependencies)

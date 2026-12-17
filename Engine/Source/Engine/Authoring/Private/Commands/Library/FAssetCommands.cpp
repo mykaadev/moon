@@ -3,12 +3,9 @@
 #include "Commands/Library/FAssetFiles.h"
 #include "Commands/Library/FAssetFolders.h"
 #include "Commands/Library/FAssetMoves.h"
-#include "FileSystem/Library/FFileSystem.h"
 #include "FileSystem/Library/FPath.h"
 #include "SceneEditing/MSceneDocument.h"
-#include "Scenes/Library/FScene.h"
 #include "World/FWorldAssetTypes.h"
-#include "World/MWorld.h"
 
 /** The mark between a scene and one of its objects in a reference's place */
 static constexpr FStringView ObjectMark = " \xE2\x80\xBA ";
@@ -162,91 +159,82 @@ TResult<TArray<FAssetImport>> FAssetCommands::PlanImport(
     return FAssetFiles::PlanImport(Arguments, Context);
 }
 
-TArray<FAssetReference> FAssetCommands::FindReferences(FAssetId Id, const FAuthoringCommandContext& Context)
+FAssetUsers FAssetCommands::FindUsers(FAssetId Id, const FAuthoringCommandContext& Context)
 {
-    return FindReferences(TArrayView<const FAssetId>(&Id, 1), Context);
+    return FindUsers(TArrayView<const FAssetId>(&Id, 1), Context);
 }
 
-TArray<FAssetReference> FAssetCommands::FindReferences(
-    TArrayView<const FAssetId> Ids, const FAuthoringCommandContext& Context)
+FAssetUsers FAssetCommands::FindUsers(TArrayView<const FAssetId> Ids, const FAuthoringCommandContext& Context)
 {
-    TArray<FAssetReference> References;
+    FAssetUsers Users;
+    if (Context.Assets == nullptr || Ids.IsEmpty())
+    {
+        return Users;
+    }
     TArray<FString> IdTexts;
     for (const FAssetId Id : Ids)
     {
-        if (Id.IsValid())
-        {
-            IdTexts.Add(Id.ToString());
-        }
+        IdTexts.Add(Id.ToString());
     }
-    if (Context.Assets == nullptr || IdTexts.IsEmpty())
+    const auto AddFrom = [&Users, &Ids, &IdTexts, &Context](const FAssetTexts& Texts, const FString& Where, FAssetId Holder)
     {
-        return References;
-    }
-
-    // A text without the id needs no closer look, which most files are
-    const auto AddFrom = [&References, &IdTexts](FStringView Text, bool bObjectFile, const auto& MakePlace, FAssetId Holder)
-    {
-        for (const FString& IdText : IdTexts)
+        FString Reason = Texts.Unread;
+        for (const FString& Text : Texts.Texts)
         {
-            if (!Text.Contains(IdText, ECaseSensitivity::Insensitive))
+            // A text without an id needs no closer look, which most files are
+            const bool bMentions = IdTexts.ContainsByPredicate([&Text](const FString& IdText)
+            {
+                return Text.Contains(IdText, ECaseSensitivity::Insensitive);
+            });
+            if (!bMentions)
             {
                 continue;
             }
-            for (const FAssetFiles::FTextReference& Found : FAssetFiles::FindInText(Text, IdText, bObjectFile))
+            const TResult<TArray<FFoundId>> Found = FAssetFiles::FindIds(Texts, Text, Context);
+            if (Found.IsError())
             {
-                References.Add(FAssetReference(MakePlace(Found.ObjectName), Found.Field, Holder));
+                Reason = Found.GetError().Message;
+                continue;
+            }
+            for (const FFoundId& Use : *Found)
+            {
+                if (Ids.Contains(FAssetId(Use.Id)))
+                {
+                    Users.References.Add(FAssetReference(
+                        Texts.bObjects ? FString::Format("{}{}{}", Where, ObjectMark, Use.ObjectName) : Where, Use.Field, Holder));
+                }
             }
         }
+        if (!Reason.IsEmpty())
+        {
+            Users.Unread.Add(FUnreadAsset(Where, MoveTemp(Reason), Holder));
+        }
     };
-
-    // The scenes' objects, and the data and input files
     for (const FAssetEntry& Entry : Context.Assets->GetEntries())
     {
-        if (Ids.Contains(Entry.Id))
+        if (!Ids.Contains(Entry.Id))
         {
-            continue;
-        }
-        const FString Path = Context.Assets->GetDisplayPath(Entry);
-        const bool bFolderAsset = Context.Assets->IsFolderAsset(Entry.Type);
-        const auto MakePlace = [&Path, bFolderAsset](const FString& ObjectName)
-        {
-            return bFolderAsset ? FString::Format("{}{}{}", Path, ObjectMark, ObjectName) : Path;
-        };
-        for (const FString& Text : FAssetFiles::ReadTexts(Entry, Context))
-        {
-            AddFrom(Text, bFolderAsset, MakePlace, Entry.Id);
+            AddFrom(FAssetFiles::ReadTexts(Entry, Context), Context.Assets->GetDisplayPath(Entry), Entry.Id);
         }
     }
 
-    // An untitled open scene has no file yet, but its entities count
-    const MSceneDocument* const Scene = FAssetFiles::FindOpenScene(Context);
-    if (Scene != nullptr && Scene->IsUntitled() && Context.Types != nullptr)
+    // An untitled scene has no file yet, but its entities count
+    for (const MSceneDocument* const Document : FAssetFiles::GetDocuments(Context))
     {
-        const auto MakePlace = [](const FString& ObjectName)
+        if (Document->IsUntitled())
         {
-            return FString::Format("Untitled scene{}{}", ObjectMark, ObjectName);
-        };
-        for (const MEntity Entity : Scene->GetWorld().GetAuthoredEntities())
-        {
-            AddFrom(FScene::WriteObject(Entity, *Context.Types), true, MakePlace, FAssetId());
+            AddFrom(FAssetFiles::ReadDocument(*Document), "Untitled scene", FAssetId());
         }
     }
 
-    // The project file names the startup scene
-    if (Context.ProjectFile.IsEmpty())
+    // The project file names the startup scene, the input actions and the game settings
+    if (!Context.ProjectFile.IsEmpty())
     {
-        return References;
+        FAssetTexts Texts;
+        FAssetFiles::ReadInto(Texts, Context.ProjectFile);
+        AddFrom(Texts, "Project Settings", FAssetId());
     }
-    if (const TResult<FString> Text = FFileSystem::ReadTextFile(Context.ProjectFile); Text.IsOk())
-    {
-        const auto MakePlace = [](const FString&)
-        {
-            return FString("Project Settings");
-        };
-        AddFrom(Text.GetValue(), false, MakePlace, FAssetId());
-    }
-    return References;
+    return Users;
 }
 
 TArray<FAssetId> FAssetCommands::FindDependencies(FAssetId Id, const FAuthoringCommandContext& Context)
@@ -257,23 +245,25 @@ TArray<FAssetId> FAssetCommands::FindDependencies(FAssetId Id, const FAuthoringC
     {
         return Dependencies;
     }
-    const TArray<FString> Texts = FAssetFiles::ReadTexts(*Entry, Context);
-    for (const FAssetEntry& Other : Context.Assets->GetEntries())
+    const FAssetTexts Texts = FAssetFiles::ReadTexts(*Entry, Context);
+    for (const FString& Text : Texts.Texts)
     {
-        const FString OtherId = Other.Id.ToString();
-        for (const FString& Text : Texts)
+        const TResult<TArray<FFoundId>> Found = FAssetFiles::FindIds(Texts, Text, Context);
+        if (Found.IsError())
         {
-            if (Other.Id != Id && Text.Contains(OtherId, ECaseSensitivity::Insensitive)
-                && !FAssetFiles::FindInText(Text, OtherId, Context.Assets->IsFolderAsset(Entry->Type)).IsEmpty())
+            continue;
+        }
+        for (const FFoundId& Use : *Found)
+        {
+            const FAssetId Used = FAssetId(Use.Id);
+            if (Used != Id && Context.Assets->FindAsset(Used) != nullptr)
             {
-                Dependencies.Add(Other.Id);
-                break;
+                Dependencies.AddUnique(Used);
             }
         }
     }
     return Dependencies;
 }
-
 TResult<void> FAssetCommands::CheckName(FStringView Name, FStringView Noun)
 {
     const FStringView Trimmed = Name.TrimStartAndEnd();

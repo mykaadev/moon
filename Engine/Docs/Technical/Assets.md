@@ -94,7 +94,7 @@ SoundDesc.Order = 4;
 AssetTypes.Register(SoundDesc);
 ```
 
-The extensions tell the import which files are assets of the type. `bTextReferences` marks TOML text that can name other assets by id, so the reference search reads it. The icon, hue, tone and summary are how the **Content Browser** and the **Asset Viewer** show it. Two types cannot have the same name or extension, and each `AssetType` marker of a registered component must name a registered type. The engine checks this at startup.
+The extensions tell the import which files are assets of the type. `bTextReferences` marks TOML text that can name other assets by id, so the reference search reads it. Set it for each type that you read with `LoadText`. The icon, hue, tone and summary are how the **Content Browser** and the **Asset Viewer** show it. Two types cannot have the same name or extension, and each `AssetType` marker of a registered component must name a registered type. The engine checks this at startup.
 
 New files get their `.meta` files from the programs that link the project's modules: the editor, and `<Project>CLI` when it starts. The game never imports, so a build that starts the game first runs `<Project>CLI` with no command.
 
@@ -149,7 +149,7 @@ All of these work in the **Content Browser**, on one asset, on several, and on a
 
 To take a change back, press `Ctrl Z` in the **Content Browser**. References stay correct after a rename or a move.
 
-The editor asks before a delete only if something uses the asset, and shows what uses it. The files go to the `Saved/Deleted` folder of the project.
+The editor asks before a delete only if something uses the asset, and shows what uses it. Changes that you did not save count too. If a file cannot be read, the editor shows it and asks, because the file can use the asset. The files go to the `Saved/Deleted` folder of the project.
 
 If you work outside the editor, always move the file and its `.meta` file together.
 
@@ -207,8 +207,6 @@ A game needs some assets that belong to no entity, such as its first menu. Put t
 - If one `.meta` file is incorrect or its asset is missing, the project does not start. The message lists each problem.
 - A `.meta` file whose type no linked module registers keeps its asset under that raw type name, with one warning per type. The asset is listed and found, and `asset.*` commands save its file back unchanged.
 - You cannot rename, move or delete the scene that is open.
-- You cannot undo a rename, a move or a delete.
-- **Show References** does not read `.widget` and `.style` files. Check those yourself before you delete a font or an image.
 
 ## Source
 

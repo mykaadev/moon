@@ -21,124 +21,91 @@ static constexpr FLogCategory LogCook = FLogCategory("Cook");
 /** The bytes in a megabyte, for the cook's summary */
 static constexpr double BytesPerMegabyte = 1048576.0;
 
-/** The table that holds an object's components */
-static constexpr FStringView ComponentsPrefix = "Components.";
+/** The most places a refused delete lists */
+static constexpr int32 MaxListedPlaces = 3;
 
-/** The most references a refused delete lists */
-static constexpr int32 MaxListedReferences = 3;
-
-const MSceneDocument* FAssetFiles::FindOpenScene(const FAuthoringCommandContext& Context)
+FAssetTexts FAssetFiles::ReadTexts(const FAssetEntry& Entry, const FAuthoringCommandContext& Context)
 {
-    return Context.GetScene ? &Context.GetScene() : nullptr;
-}
-
-TArray<FAssetFiles::FTextReference> FAssetFiles::FindInText(FStringView Text, FStringView IdText, bool bObjectFile)
-{
-    TArray<FTextReference> Found;
-    const TResult<FTomlNode> Root = FTomlNode::Parse(Text);
-    if (Root.IsError())
+    // An open scene or prefab as it is now, with what is not saved yet
+    for (const MSceneDocument* const Document : GetDocuments(Context))
     {
-        // A file that cannot be parsed still counts when the id appears in it, so nothing it names is missed
-        if (Text.Contains(IdText, ECaseSensitivity::Insensitive))
+        if (!Document->IsUntitled() && FPath::Normalize(Document->GetSceneFile()) == FPath::Normalize(Entry.SourcePath))
         {
-            FTextReference WholeFile;
-            WholeFile.Field = "a file that is not valid TOML";
-            Found.Add(MoveTemp(WholeFile));
-        }
-        return Found;
-    }
-
-    // A component's fields are named from the component on, as "Sprite.Texture"
-    const FString ObjectName = (*Root)["Object"]["Name"].GetString().Get(FString());
-    TArray<FString> Fields;
-    FindInNode(*Root, FString(), IdText, bObjectFile, Fields);
-    for (const FString& Field : Fields)
-    {
-        Found.Add(FTextReference(ObjectName,
-            Field.StartsWith(ComponentsPrefix) ? FString(Field.View().Mid(ComponentsPrefix.Len())) : Field));
-    }
-    return Found;
-}
-
-void FAssetFiles::FindInNode(
-    const FTomlNode& Node, const FString& Field, FStringView IdText, bool bObjectFile, TArray<FString>& OutFields)
-{
-    if (bObjectFile && Field == "Object.Name")
-    {
-        return;
-    }
-    if (Node.IsTable())
-    {
-        for (const FString& Key : Node.GetKeys())
-        {
-            FindInNode(Node[Key], Field.IsEmpty() ? Key : FString::Format("{}.{}", Field, Key), IdText, bObjectFile, OutFields);
-        }
-        return;
-    }
-    if (Node.IsArray())
-    {
-        for (const FTomlNode& Item : Node.GetItems())
-        {
-            FindInNode(Item, Field, IdText, bObjectFile, OutFields);
-        }
-        return;
-    }
-    const TOptional<FString> Value = Node.GetString();
-    if (Value.IsSet() && Value.GetValue().Contains(IdText, ECaseSensitivity::Insensitive))
-    {
-        OutFields.AddUnique(Field);
-    }
-}
-
-TArray<FString> FAssetFiles::ReadTexts(const FAssetEntry& Entry, const FAuthoringCommandContext& Context)
-{
-    // An open scene or prefab is read from its document, including unsaved changes.
-    TArray<FString> Texts;
-    const MSceneDocument* Open = nullptr;
-    const auto Matches = [&Entry](const MSceneDocument* Document)
-    {
-        return Document != nullptr && !Document->IsUntitled()
-            && FPath::Normalize(Document->GetSceneFile()) == FPath::Normalize(Entry.SourcePath);
-    };
-    if (Context.GetDocuments)
-    {
-        for (const MSceneDocument* Document : Context.GetDocuments())
-        {
-            if (Matches(Document))
-            {
-                Open = Document;
-                break;
-            }
+            return ReadDocument(*Document);
         }
     }
-    if (const MSceneDocument* const Scene = FindOpenScene(Context); Open == nullptr && Matches(Scene))
+    FAssetTexts Texts;
+    Texts.bObjects = Context.Assets->IsFolderAsset(Entry.Type);
+    if (Texts.bObjects)
     {
-        Open = Scene;
-    }
-    if (Open != nullptr)
-    {
-        for (const MEntity Entity : FScene::GetObjectEntities(Open->GetWorld()))
+        const TResult<TArray<FString>> Files = FScene::ListObjectFiles(Entry.SourcePath);
+        if (Files.IsError())
         {
-            Texts.Add(FScene::WriteObject(Entity, Open->GetTypes(), Open->GetPrefabs()));
+            Texts.Unread = Files.GetError().Message;
+            return Texts;
         }
-    }
-    else if (Context.Assets->IsFolderAsset(Entry.Type))
-    {
-        if (TResult<TArray<FString>> Read = FScene::ReadObjectFiles(Entry.SourcePath); Read.IsOk())
+        for (const FString& File : *Files)
         {
-            Texts = Read.StealValue();
+            ReadInto(Texts, File);
         }
+        return Texts;
     }
-    else if (const FAssetTypeDesc* const Type = Context.Assets->GetAssetTypes().FindDesc(Entry.Type); Type != nullptr && Type->bTextReferences)
+    const FAssetTypeDesc* const Type = Context.Assets->GetAssetTypes().FindDesc(Entry.Type);
+    if (Type != nullptr && Type->bTextReferences)
     {
-        if (TResult<FString> Text = FFileSystem::ReadTextFile(Entry.SourcePath); Text.IsOk())
-        {
-            Texts.Add(Text.StealValue());
-        }
+        ReadInto(Texts, Entry.SourcePath);
     }
     return Texts;
 }
 
+FAssetTexts FAssetFiles::ReadDocument(const MSceneDocument& Document)
+{
+    FAssetTexts Texts;
+    Texts.bObjects = true;
+    for (const MEntity Entity : FScene::GetObjectEntities(Document.GetWorld()))
+    {
+        Texts.Texts.Add(FScene::WriteObject(Entity, Document.GetTypes(), Document.GetPrefabs()));
+    }
+    return Texts;
+}
+
+void FAssetFiles::ReadInto(FAssetTexts& OutTexts, FStringView Path)
+{
+    TResult<FString> Text = FFileSystem::ReadTextFile(Path);
+    if (Text.IsOk())
+    {
+        OutTexts.Texts.Add(Text.StealValue());
+    }
+    else if (FFileSystem::IsFile(Path))
+    {
+        // One that is gone since the last scan holds nothing on to
+        OutTexts.Unread = Text.GetError().Message;
+    }
+}
+
+TResult<TArray<FFoundId>> FAssetFiles::FindIds(
+    const FAssetTexts& Texts, FStringView Text, const FAuthoringCommandContext& Context)
+{
+    return Texts.bObjects ? FIdSearch::FindInObject(Text, EPropertyType::AssetId, Context.Types)
+                          : FIdSearch::FindInFile(Text, Context.Types);
+}
+
+TArray<const MSceneDocument*> FAssetFiles::GetDocuments(const FAuthoringCommandContext& Context)
+{
+    TArray<const MSceneDocument*> Documents;
+    if (Context.GetDocuments)
+    {
+        for (const MSceneDocument* const Document : Context.GetDocuments())
+        {
+            Documents.Add(Document);
+        }
+    }
+    if (Context.GetScene)
+    {
+        Documents.AddUnique(&Context.GetScene());
+    }
+    return Documents;
+}
 TResult<FCommandResult> FAssetFiles::Cook(const MCommandArguments& Arguments, const FAuthoringCommandContext& Context)
 {
     const TResult<TArray<FString>> Models = GetModelsToCook(Arguments, Context);
@@ -641,6 +608,17 @@ TResult<FCommandResult> FAssetFiles::Delete(const MCommandArguments& Arguments, 
         Entries->Num() == 1 ? "its files are" : "their files are", *Broken));
 }
 
+template <typename PlaceType>
+FString FAssetFiles::List(const TArray<PlaceType>& Places, FString PlaceType::*Where, FString PlaceType::*What)
+{
+    TArray<FString> Lines;
+    for (int32 Index = 0; Index < FMath::Min(Places.Num(), MaxListedPlaces); ++Index)
+    {
+        Lines.Add(FString::Format("{} ({})", Places[Index].*Where, Places[Index].*What));
+    }
+    return FString::Join(Lines, ", ") + (Places.Num() > MaxListedPlaces ? ", ..." : "");
+}
+
 TResult<FString> FAssetFiles::CheckReferences(
     const TArray<FAssetEntry>& Entries, const MCommandArguments& Arguments, const FAuthoringCommandContext& Context)
 {
@@ -650,23 +628,28 @@ TResult<FString> FAssetFiles::CheckReferences(
     {
         Ids.Add(Entry.Id);
     }
-    const TArray<FAssetReference> References = FAssetCommands::FindReferences(Ids, Context);
-    if (References.IsEmpty())
+    const FAssetUsers Users = FAssetCommands::FindUsers(Ids, Context);
+    if (Users.IsEmpty())
     {
         return FString();
     }
-    const FString Count = FString::FormatCount(References.Num(), "reference", "references");
-    if (Arguments.IsOn("force"))
+    const bool bForce = Arguments.IsOn("force");
+    FString Message;
+    if (const int32 Number = Users.References.Num(); Number > 0)
     {
-        return FString::Format(" {} now {} at nothing.", Count, References.Num() == 1 ? "points" : "point");
+        const FString Count = FString::FormatCount(Number, "reference", "references");
+        const FString Places = List(Users.References, &FAssetReference::Where, &FAssetReference::Field);
+        Message = bForce ? FString::Format(" {} now {} at nothing.", Count, Number == 1 ? "points" : "point")
+                         : FString::Format("{} will break: {}. ", Count, Places);
     }
-    TArray<FString> Places;
-    for (int32 Index = 0; Index < FMath::Min(References.Num(), MaxListedReferences); ++Index)
+    if (const int32 Number = Users.Unread.Num(); Number > 0)
     {
-        Places.Add(FString::Format("{} ({})", References[Index].Where, References[Index].Field));
+        const FString Count = FString::FormatCount(Number, "file", "files");
+        const FString Places = List(Users.Unread, &FUnreadAsset::Where, &FUnreadAsset::Reason);
+        Message += bForce ? FString::Format(" {} could not be read and may point at nothing now.", Count)
+                          : FString::Format("{} cannot be read and may use it too: {}. ", Count, Places);
     }
-    return MakeError("{} will break: {}{}. Add --force to delete anyway.", Count, FString::Join(Places, ", "),
-        References.Num() > MaxListedReferences ? ", ..." : "");
+    return bForce ? TResult<FString>(MoveTemp(Message)) : MakeError("{}Add --force to delete anyway.", Message);
 }
 
 FString FAssetFiles::Describe(const TArray<FAssetEntry>& Entries)

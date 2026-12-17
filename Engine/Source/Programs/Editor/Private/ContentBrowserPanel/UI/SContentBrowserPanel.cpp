@@ -592,14 +592,15 @@ void SContentBrowserPanel::DrawReferences(const FContentDetailsView& Details)
             {
                 Shown = Reference.Holder;
             }
-            SUI::Tooltip(FString::Format("Show {}", Reference.Where));
+            SUI::Tooltip(Reference.Reason.IsEmpty() ? FString::Format("Show {}", Reference.Where) : Reference.Reason);
         }
-        SUI::Icon(EUIIcon::Link, EUITone::Faint);
+        const bool bUnread = !Reference.Reason.IsEmpty();
+        SUI::Icon(bUnread ? EUIIcon::TriangleAlert : EUIIcon::Link, bUnread ? EUITone::Warning : EUITone::Faint);
         SUI::SameLine(5.0f);
         SUI::Text(Reference.Where, EUITone::Normal);
         SUI::SameLine();
         SUI::AlignRight(SUI::MeasureText(Reference.Field, EUIFont::MonoSmall));
-        SUI::TextInFont(Reference.Field, EUIFont::MonoSmall, EUITone::Faint);
+        SUI::TextInFont(Reference.Field, EUIFont::MonoSmall, bUnread ? EUITone::Warning : EUITone::Faint);
     }
     if (Details.bOneAsset)
     {

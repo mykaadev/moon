@@ -2,35 +2,43 @@
 
 #include "Assets/Data/FAssetMeta.h"
 #include "Commands/Library/FAssetCommands.h"
+#include "Commands/Library/FIdSearch.h"
 #include "CoreMinimal.h"
+
+// The texts of one asset that may name other assets
+struct FAssetTexts final
+{
+    /** The texts: the object files of a scene or prefab, or the one file of another asset */
+    TArray<FString> Texts;
+
+    /** True when they are object files */
+    bool bObjects = false;
+
+    /** Why a file of the asset cannot be read; empty when all were */
+    FString Unread;
+};
 
 // The steps of the asset commands: each command's work on files, and the reading of texts that name assets
 class FAssetFiles final
 {
-public: // Types
-    /** One place in a text where an id appears */
-    struct FTextReference final
-    {
-        /** The name of the object, when the text is an object file */
-        FString ObjectName;
-
-        /** The field that holds the id, such as "Sprite.Texture" */
-        FString Field;
-    };
-
 public: // Functions
     FAssetFiles() = delete;
 
-    /** The places in Text where IdText appears; an object file's display name is not a reference */
-    [[nodiscard]] static TArray<FTextReference> FindInText(FStringView Text, FStringView IdText, bool bObjectFile = false);
+    /** The texts of Entry that may name other assets, as an open document has them now; none for a type without any */
+    [[nodiscard]] static FAssetTexts ReadTexts(const FAssetEntry& Entry, const FAuthoringCommandContext& Context);
 
-    /** The texts that may name other assets: a scene's objects (the open scene's entities as they are now), or a data
-     *  or input file; none for other assets */
-    [[nodiscard]] static TArray<FString> ReadTexts(const FAssetEntry& Entry, const FAuthoringCommandContext& Context);
+    /** The objects of Document as they would be saved now */
+    [[nodiscard]] static FAssetTexts ReadDocument(const class MSceneDocument& Document);
 
-    /** The open scene, or null for a tool without one */
-    [[nodiscard]] static const class MSceneDocument* FindOpenScene(const FAuthoringCommandContext& Context);
+    /** Adds the text of the file at Path to OutTexts, or why it cannot be read */
+    static void ReadInto(FAssetTexts& OutTexts, FStringView Path);
 
+    /** The ids of the assets that Text, one of Texts, points at; fails when it cannot be understood */
+    [[nodiscard]] static TResult<TArray<FFoundId>> FindIds(
+        const FAssetTexts& Texts, FStringView Text, const FAuthoringCommandContext& Context);
+
+    /** Every open scene and prefab; none for a tool without one */
+    [[nodiscard]] static TArray<const class MSceneDocument*> GetDocuments(const FAuthoringCommandContext& Context);
     /** asset.import */
     [[nodiscard]] static TResult<FCommandResult> Import(
         const MCommandArguments& Arguments, const FAuthoringCommandContext& Context);
@@ -112,8 +120,8 @@ public: // Functions
     [[nodiscard]] static TResult<TArray<FAssetEntry>> GetAssets(
         const MCommandArguments& Arguments, const FAuthoringCommandContext& Context, bool bChanges);
 
-    /** Fails when something besides Entries points at one of them, unless Arguments hold --force, which gives a
-     *  sentence about what breaks instead; empty when nothing does */
+    /** Fails when something besides Entries points at one of them, or a file that cannot be read may, unless Arguments
+     *  hold --force, which gives a sentence about what breaks instead; empty when nothing does */
     [[nodiscard]] static TResult<FString> CheckReferences(
         const TArray<FAssetEntry>& Entries, const MCommandArguments& Arguments, const FAuthoringCommandContext& Context);
 
@@ -121,7 +129,8 @@ public: // Functions
     [[nodiscard]] static FString Describe(const TArray<FAssetEntry>& Entries);
 
 private: // Functions
-    /** Adds to OutFields the field of each string under Node, at Field, that holds IdText */
-    static void FindInNode(
-        const class FTomlNode& Node, const FString& Field, FStringView IdText, bool bObjectFile, TArray<FString>& OutFields);
+    /** The first of Places for a message, each as its Where with its What behind it */
+    template <typename PlaceType>
+    [[nodiscard]] static FString List(
+        const TArray<PlaceType>& Places, FString PlaceType::*Where, FString PlaceType::*What);
 };

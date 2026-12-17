@@ -263,27 +263,34 @@ TResult<TArray<MEntity>> FScene::ReadEntities(MWorld& World, const MComponentReg
     return Entities;
 }
 
+TResult<TArray<FString>> FScene::ListObjectFiles(FStringView SceneFile)
+{
+    const FString Directory = GetObjectsDirectory(SceneFile);
+    if (!FFileSystem::IsDirectory(Directory))
+    {
+        return TArray<FString>();
+    }
+    TResult<TArray<FString>> Files = FFileSystem::ListFiles(Directory);
+    ENGINE_RETURN_IF_ERROR(Files);
+    Files->RemoveAll([](const FString& File)
+    {
+        return !FPath::GetExtension(File).Equals(ObjectExtension, ECaseSensitivity::Insensitive);
+    });
+    Files->Sort();
+    return Files;
+}
+
 TResult<TArray<FString>> FScene::ReadObjectFiles(FStringView SceneFile)
 {
     if (!FFileSystem::IsFile(SceneFile))
     {
         return MakeError("There is no scene file '{}'.", SceneFile);
     }
-    TArray<FString> Texts;
-    const FString Directory = GetObjectsDirectory(SceneFile);
-    if (!FFileSystem::IsDirectory(Directory))
-    {
-        return Texts;
-    }
-    TResult<TArray<FString>> Files = FFileSystem::ListFiles(Directory);
+    const TResult<TArray<FString>> Files = ListObjectFiles(SceneFile);
     ENGINE_RETURN_IF_ERROR(Files);
-    Files->Sort();
+    TArray<FString> Texts;
     for (const FString& File : *Files)
     {
-        if (!FPath::GetExtension(File).Equals(ObjectExtension, ECaseSensitivity::Insensitive))
-        {
-            continue;
-        }
         TResult<FString> Text = FFileSystem::ReadTextFile(File);
         ENGINE_RETURN_IF_ERROR(Text);
         Texts.Add(MoveTemp(*Text));

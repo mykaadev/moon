@@ -95,6 +95,9 @@ public: // Functions
     /** Reads Objects as ReadObjects does, as new entities: each object, and each entity of an instance, gets a new id, and parents and entity references among them follow */
     static TResult<TArray<MEntity>> ReadObjectsAsNew(MWorld& World, const class MComponentRegistry& Types, TArrayView<const FString> Objects, class MPrefabLibrary* Prefabs = nullptr);
 
+    /** The object files of the scene SceneFile, sorted; empty for a scene without objects */
+    [[nodiscard]] static TResult<TArray<FString>> ListObjectFiles(FStringView SceneFile);
+
     /** The texts of the object files of the scene SceneFile, sorted by file name. Fails when the scene file is missing */
     [[nodiscard]] static TResult<TArray<FString>> ReadObjectFiles(FStringView SceneFile);
 

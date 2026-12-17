@@ -40,16 +40,16 @@ public: // Functions
     [[nodiscard]] static TResult<TArray<FAssetImport>> PlanImport(
         const MCommandArguments& Arguments, const FAuthoringCommandContext& Context);
 
-    /** Every place that points at Id: the open scene's entities, the other scenes' objects, data and input files, and
-     *  the project file. Without GetScene in Context, no untitled scene counts */
-    [[nodiscard]] static TArray<FAssetReference> FindReferences(FAssetId Id, const FAuthoringCommandContext& Context);
+    /** Every place that points at Id: the entities of the open scenes and prefabs as they are now, the objects of the
+     *  others, every file that names assets, and the project file. An id in a text, such as a name, is not a use */
+    [[nodiscard]] static FAssetUsers FindUsers(FAssetId Id, const FAuthoringCommandContext& Context);
 
     /** Every place outside the assets Ids that points at one of them; reads each file once, however many they are */
-    [[nodiscard]] static TArray<FAssetReference> FindReferences(
+    [[nodiscard]] static FAssetUsers FindUsers(
         TArrayView<const FAssetId> Ids, const FAuthoringCommandContext& Context);
 
-    /** The assets that the asset Id points at: for a scene, those its objects use; for a data or input file, those it
-     *  names */
+    /** The assets that the asset Id points at: for a scene, those its objects use; for a file such as a material or a
+     *  style, those it names */
     [[nodiscard]] static TArray<FAssetId> FindDependencies(FAssetId Id, const FAuthoringCommandContext& Context);
 
     /** Why Name cannot name a file, a prefab or another asset, called Noun in the error, such as "a prefab", if it

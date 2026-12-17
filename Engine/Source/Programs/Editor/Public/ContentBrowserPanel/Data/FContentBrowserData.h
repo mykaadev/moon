@@ -58,8 +58,8 @@ struct FContentBrowserData final
     /** True until the folders scroll the shown one into view, after it changes */
     bool bRevealFolder = false;
 
-    /** What points at the selection from outside it */
-    TArray<FAssetReference> References;
+    /** What uses the selection from outside it */
+    FAssetUsers Users;
 
     /** What the selected asset points at */
     TArray<FAssetId> Dependencies;

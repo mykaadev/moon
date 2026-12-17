@@ -123,6 +123,9 @@ struct FContentReferenceView final
 
     /** The asset to show when it is clicked; not valid when there is none */
     FAssetId Holder;
+
+    /** For a file that may point at it, why it cannot be read; else empty */
+    FString Reason;
 };
 
 // What the selected asset points at

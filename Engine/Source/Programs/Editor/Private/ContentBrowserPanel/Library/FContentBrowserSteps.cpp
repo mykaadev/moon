@@ -76,7 +76,7 @@ void FContentBrowserSteps::RefreshReferences(FContentBrowserData& Data, MEditor&
     // While a mesh is read only its lines change
     if (Data.ReferencesOf != Selection || Data.ReferencesAt != Changes)
     {
-        Data.References = FAssetCommands::FindReferences(Targets, Context);
+        Data.Users = FAssetCommands::FindUsers(Targets, Context);
         Data.Dependencies.Clear();
         if (Data.SelectedAssets.Num() == 1)
         {

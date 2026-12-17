@@ -59,6 +59,32 @@ struct FAssetReference final
     FAssetId Holder;
 };
 
+// A file that could not be searched for references, so what it uses is not known
+struct FUnreadAsset final
+{
+    /** The asset that the file belongs to, such as "Content/Scenes/Arena" */
+    FString Where;
+
+    /** Why it cannot be read */
+    FString Reason;
+
+    /** The asset; invalid for the project file */
+    FAssetId Holder;
+};
+
+// What uses an asset, as far as the project's files can be read
+struct FAssetUsers final
+{
+    /** The places that point at it */
+    TArray<FAssetReference> References;
+
+    /** The files that may point at it too */
+    TArray<FUnreadAsset> Unread;
+
+    /** True when nothing uses it for certain */
+    [[nodiscard]] bool IsEmpty() const { return References.IsEmpty() && Unread.IsEmpty(); }
+};
+
 // A file that asset.import makes an asset
 struct FAssetImport final
 {

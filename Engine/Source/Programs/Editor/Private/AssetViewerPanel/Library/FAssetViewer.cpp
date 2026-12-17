@@ -136,7 +136,7 @@ TResult<FCommandResult> FAssetViewer::Open(FAssetViewerData& Data, MEditor& Edit
     Data.Asset = Entry.Id;
     Data.Type = Entry.Type;
     Data.FileBytes = FFileSystem::GetFileSize(Entry.SourcePath);
-    Data.References = FAssetCommands::FindReferences(Entry.Id, Editor.GetAuthoringContext());
+    Data.Users = FAssetCommands::FindUsers(Entry.Id, Editor.GetAuthoringContext());
     Data.ReferencesAt = Editor.GetTransactions().GetChangeCount();
     Data.Search = FString();
     Data.Preview.Reset();
@@ -557,7 +557,7 @@ void FAssetViewer::Refresh(FAssetViewerData& Data, MEditor& Editor)
         Editor.GetApplication().GetSubsystem<MAudio>().Stop(Data.Hearing);
         Data.Asset = FAssetId();
         Data.Preview.Reset();
-        Data.References.Clear();
+        Data.Users = FAssetUsers();
         Data.FileBytes.Reset();
         Data.Material.Reset();
         Data.bMaterialChanged = false;
@@ -600,7 +600,7 @@ void FAssetViewer::Refresh(FAssetViewerData& Data, MEditor& Editor)
     }
     Data.ReferencesAt = Changes;
     Data.FileBytes = FFileSystem::GetFileSize(Entry->SourcePath);
-    Data.References = FAssetCommands::FindReferences(Data.Asset, Editor.GetAuthoringContext());
+    Data.Users = FAssetCommands::FindUsers(Data.Asset, Editor.GetAuthoringContext());
 }
 
 TArray<FAssetFactSectionView> FAssetViewer::GetFacts(const FAssetViewerData& Data, MEditor& Editor)
@@ -813,7 +813,7 @@ FAssetFactSectionView FAssetViewer::MakeUsers(const FAssetViewerData& Data, MEdi
     const MAssetRegistry& Assets = Editor.GetApplication().GetSubsystem<MAssetRegistry>();
     FAssetFactSectionView Users = FAssetFactSectionView("Used By");
     TArray<int32> Counts;
-    for (const FAssetReference& Reference : Data.References)
+    for (const FAssetReference& Reference : Data.Users.References)
     {
         const FAssetEntry* const Holder = Reference.Holder.IsValid() ? Assets.FindAsset(Reference.Holder) : nullptr;
         if (Holder == nullptr)
@@ -842,6 +842,10 @@ FAssetFactSectionView FAssetViewer::MakeUsers(const FAssetViewerData& Data, MEdi
         const FString Uses = Assets.IsFolderAsset(User.UserType) ? FString::FormatCount(Counts[Index], "entity", "entities")
                                                                  : FString::FormatCount(Counts[Index], "field", "fields");
         User.Tooltip = FString::Format("Open {} ({}){}{}", User.Value, Assets.GetLabel(User.UserType), FEditorText::Separator, Uses);
+    }
+    for (const FUnreadAsset& Unread : Data.Users.Unread)
+    {
+        AddWarning(Users, FString::Format("{} cannot be read and may use it too: {}", Unread.Where, Unread.Reason));
     }
     return Users;
 }

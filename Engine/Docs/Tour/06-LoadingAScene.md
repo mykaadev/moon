@@ -32,7 +32,7 @@ A scene is a folder with one text file for each entity. The engine reads the fil
 
 ## Reading the files
 
-<!-- stop {"id": "object-files", "file": "Engine/Source/Engine/World/Private/Scenes/Library/FScene.cpp", "from": "TResult<TArray<FString>> FScene::ReadObjectFiles(", "to": null, "mark": ["GetObjectsDirectory", "ReadTextFile"], "checked": "75d429e1d054"} -->
+<!-- stop {"id": "object-files", "file": "Engine/Source/Engine/World/Private/Scenes/Library/FScene.cpp", "from": "TResult<TArray<FString>> FScene::ReadObjectFiles(", "to": null, "mark": ["ListObjectFiles", "ReadTextFile"], "checked": "09f61f06d3dd"} -->
 
 A scene has one text file for each entity, in a folder beside it. The engine reads all the files before it makes an entity.
 

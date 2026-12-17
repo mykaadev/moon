@@ -1,6 +1,6 @@
 #include "Commands/MWorldCommandRunner.h"
 
-#include "Commands/Library/FAssetFiles.h"
+#include "Commands/Library/FIdSearch.h"
 #include "Commands/Library/FAuthoringCommands.h"
 #include "Components/Data/Components.h"
 #include "Components/MComponentRegistry.h"
@@ -232,7 +232,6 @@ TResult<FCommandResult> MWorldCommandRunner::References(const MCommandArguments&
     }
 
     // Every other authored entity's components, as they would be saved; a child's parent is not a reference
-    const FString IdText = Target->GetId().ToString();
     TArray<FString> Places;
     for (const MEntity Entity : GetWorld().GetAuthoredEntities())
     {
@@ -240,12 +239,14 @@ TResult<FCommandResult> MWorldCommandRunner::References(const MCommandArguments&
         {
             continue;
         }
-        const FString Text = FScene::WriteObject(Entity, *Context.Types);
-        for (const FAssetFiles::FTextReference& Found : FAssetFiles::FindInText(Text, IdText))
+        const TResult<TArray<FFoundId>> Found =
+            FIdSearch::FindInObject(FScene::WriteObject(Entity, *Context.Types), EPropertyType::EntityRef, Context.Types);
+        ENGINE_RETURN_IF_ERROR(Found);
+        for (const FFoundId& Use : *Found)
         {
-            if (!Found.Field.StartsWith("Object."))
+            if (Use.Id == Target->GetId().Guid)
             {
-                Places.Add(FString::Format("{} ({})", Entity.GetName(), Found.Field));
+                Places.Add(FString::Format("{} ({})", Entity.GetName(), Use.Field));
             }
         }
     }

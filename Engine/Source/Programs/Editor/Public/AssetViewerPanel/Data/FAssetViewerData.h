@@ -68,10 +68,10 @@ struct FAssetViewerData final
     /** The size of the asset's file in bytes; unset when it cannot be read */
     TOptional<uint64> FileBytes;
 
-    /** What points at the asset, read when it opens and again after each change */
-    TArray<FAssetReference> References;
+    /** What uses the asset, read when it opens and again after each change */
+    FAssetUsers Users;
 
-    /** The change count References was read at */
+    /** The change count Users was read at */
     uint64 ReferencesAt = 0;
 
     /** The text the facts column is filtered by */
