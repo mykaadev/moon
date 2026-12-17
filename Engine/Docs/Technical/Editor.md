@@ -103,13 +103,15 @@ Click an entity in the viewport or in the **Outliner**. Hold `Ctrl` to add or re
 2. Press `W` to move, `E` to rotate or `R` to scale.
 3. Drag a handle. An arrow moves along one axis, a square along two.
 
-If you select more than one entity, the move changes all of them. Rotate and scale change only the last one that you selected.
+If you select more than one entity, a move, a turn or a scale changes all of them.
+
+To take back a drag, press `Esc` before you release the mouse button. This also works for a number that you drag in **Details**.
 
 The toolbar also has these controls:
 
 | Control | Use |
 | --- | --- |
-| **16**, **15°**, **0.25** | Turn the snap on or off: the grid in centimeters, the angle, and the scale |
+| **16**, **15°**, **0.25** | Turn the snap on or off: the grid in centimeters, the angle, and the scale. Right-click one to choose its size |
 | **World** or **Local** | Use the axes of the world or of the entity |
 
 Press `End` to put the selected entity on the floor below it.
@@ -193,6 +195,7 @@ To change a shortcut, open **Edit > Settings… > Keyboard Shortcuts**, click it
 | `Ctrl ,` | Settings |
 | **Viewport** | |
 | `Q`, `W`, `E`, `R` | Select, move, rotate, scale |
+| `[`, `]` | Smaller or larger snap size |
 | `F` | Show the selected entity |
 | `End` | Put the selected entity on the floor |
 | `5` | Perspective view |
@@ -203,7 +206,8 @@ To change a shortcut, open **Edit > Settings… > Keyboard Shortcuts**, click it
 | `Shift 1` to `Shift 9` | Go to a bookmark |
 | `F9` | Save a picture of the viewport |
 | **Play and build** | |
-| `Alt P`, `Esc` | Play, stop |
+| `Alt P` | Play |
+| `Esc` | Take back the drag or close the menu. With neither, stop |
 | `F8` | Change between the game and the free view |
 | `Ctrl F5` | Build the game and run it |
 | `Ctrl Shift B` | Build |
