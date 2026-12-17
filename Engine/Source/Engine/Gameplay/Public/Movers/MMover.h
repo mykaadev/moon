@@ -3,12 +3,7 @@
 #include "CoreMinimal.h"
 #include "World/MBehavior.h"
 
-// Moves an entity between its place and one at an offset from it, such as a platform, a lift or a sliding
-// door. It goes there and back by itself; with bLoops off it waits until code sends it:
-//
-//     Door.FindBehavior<MMover>()->GoToEnd();
-//
-// With a Collider 3D and a Kinematic Body 3D it carries and pushes what it meets
+// Moves an entity between its place and an offset one, such as a platform or door
 class MMover final : public MBehavior
 {
 public: // Functions

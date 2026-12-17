@@ -48,8 +48,7 @@ void MFreeCamera::OnUpdate(float DeltaTime)
         return;
     }
 
-    // Looking turns about up and tilts from where the camera faces now, never past straight up
-    // or down
+    // Looking turns about up and tilts, never past straight up or down
     FTransformComponent& Transform = GetEntity().EditComponent<FTransformComponent>();
     const FRotator Facing = Transform.Local.Rotation.ToRotator();
     const float Yaw = FRotator::NormalizeAxis(Facing.Yaw + Look.X * TurnRate * DeltaTime);
@@ -60,8 +59,7 @@ void MFreeCamera::OnUpdate(float DeltaTime)
     Turned.Roll = 0.0f;
     const FQuat Rotation = Turned.ToQuat();
 
-    // Flying goes where the camera looks and lifting goes straight up or down, never faster than
-    // full speed when they mix. The move shows at once, without blending from the last step
+    // Flying follows the camera, lifting goes straight up or down; never faster than full speed
     const FVector Direction = Rotation.RotateVector(FVector::Forward()) * Move.Y
         + Rotation.RotateVector(FVector::Right()) * Move.X + FVector::Up() * Lift;
     const float Length = Direction.Length();

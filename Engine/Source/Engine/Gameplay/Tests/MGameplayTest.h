@@ -94,7 +94,7 @@ public: // Functions
         World->Update(GetStepTime(), Blend);
     }
 
-    /** Takes Count frames with a fixed step each, while the keys with the platform scancodes Keys are down */
+    /** Takes Count frames with a fixed step each, with the keys Keys down */
     void Frames(int32 Count, const TArray<uint32>& Keys) const
     {
         for (int32 Index = 0; Index < Count; ++Index)

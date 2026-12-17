@@ -3,9 +3,7 @@
 #include "CoreMinimal.h"
 #include "World/MBehavior.h"
 
-// Turns an entity without end, such as a fan, a coin or a turning platform. With a Collider 3D and a
-// Kinematic Body 3D it turns what stands on it along. It changes only the rotation, so a Mover can move
-// the same entity
+// Turns an entity without end, such as a fan or a coin
 class MSpinner final : public MBehavior
 {
 public: // Functions

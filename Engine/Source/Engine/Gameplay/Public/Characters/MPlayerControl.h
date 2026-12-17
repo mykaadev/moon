@@ -4,15 +4,7 @@
 #include "Input/InputTypes.h"
 #include "World/MBehavior.h"
 
-// Lets the player drive the Character on the same entity: forward is where the viewed camera looks. The
-// project's input actions need a Play context with Move (Axis2D), and may have Run and Jump (Bool). The
-// context is on while a Player Control runs, so switching this off, such as for a menu, stops the
-// character and the Follow Camera together:
-//
-//     if (MPlayerControl* const Player = MPlayerControl::FindPlayer(GetWorld()))
-//     {
-//         Player->SetEnabled(false);
-//     }
+// Lets the player drive the Character on the same entity
 class MPlayerControl final : public MBehavior
 {
 public: // Functions

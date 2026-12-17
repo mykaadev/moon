@@ -5,10 +5,7 @@
 #include "World/FEntityRef.h"
 #include "World/MBehavior.h"
 
-// Moves the camera of its entity behind another entity, as in a third-person game. It follows the player
-// by itself, or its Target. The player turns it with the Look action (a Delta2D in degrees) of the Play
-// context, and it holds the mouse meanwhile. It stays on the near side of walls. The Camera is set to
-// Perspective, and moves each frame after everything else, to where the target is drawn
+// Moves its entity's camera behind another entity, as in a third-person game
 class MFollowCamera final : public MBehavior
 {
 public: // Functions
@@ -22,7 +19,7 @@ public: // Functions
     void OnOriginShifted(const FVector& Offset) override;
     //~ End MBehavior
 
-    /** Follows NewTarget from now on, whatever Target says, jumping straight to it; an invalid handle goes back to Target */
+    /** Follows NewTarget from now on, jumping straight to it; an invalid handle returns to Target */
     void Follow(MEntity NewTarget) { Chosen = NewTarget; }
 
     /** Looks along InYaw about up and InPitch above level from now on, in degrees */
@@ -35,7 +32,7 @@ private: // Functions
     /** What to follow now; an invalid handle for nothing */
     [[nodiscard]] MEntity FindTarget() const;
 
-    /** Turns by the player's Look action, while the world is seen through it and the player is in control */
+    /** Turns by the player's Look action while in control */
     void TurnByPlayer();
 
     /** Where a ball of the camera's size that goes from From to To stops */

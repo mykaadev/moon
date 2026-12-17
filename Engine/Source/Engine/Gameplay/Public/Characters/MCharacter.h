@@ -4,15 +4,7 @@
 #include "World/MBehavior.h"
 #include "World/TBehaviorEvent.h"
 
-// Moves an entity as a character: it walks, runs, jumps and falls, slides along walls, walks up steps
-// and slopes, rides on what moves under it, and pushes the bodies it walks into. The entity stands at
-// its feet. It needs a Collider 3D with the Capsule shape, which is its size, and a Kinematic Body 3D,
-// whose Gravity Scale says how fast it falls. Code drives it like this:
-//
-//     MCharacter& Guard = *GetEntity().FindBehavior<MCharacter>();
-//     Guard.Move(ToPlayer.GetSafeNormal());       // until the next call
-//     Guard.SetRunning(true);
-//     Guard.Jump();
+// Moves an entity as a character: walks, runs, jumps, falls, climbs steps and pushes bodies
 class MCharacter final : public MBehavior
 {
 public: // Functions
@@ -26,8 +18,7 @@ public: // Functions
     void OnOriginShifted(const FVector& Offset) override;
     //~ End MBehavior
 
-    /** Goes along Direction in the world from now on: at full speed when it is 1 long, slower when it is shorter, and it
-     *  stops when it is zero. Up and down do not count */
+    /** Goes along Direction in the world: full speed at length 1, slower when shorter */
     void Move(const FVector& Direction);
 
     /** Runs from now on, or walks */
@@ -36,7 +27,7 @@ public: // Functions
     /** Jumps in the next step, or as it lands when that comes soon enough */
     void Jump();
 
-    /** Throws it at InVelocity, in centimeters per second, such as from a spring; it leaves the ground when that points up */
+    /** Throws it at InVelocity in centimeters per second; it leaves the ground when pointing up */
     void Launch(const FVector& InVelocity);
 
     /** Puts its feet at Location in the world at once and stops it, such as to start again */
@@ -62,8 +53,7 @@ private: // Functions
     /** True when its entity has the capsule and the kinematic body it moves with */
     [[nodiscard]] bool HasBody() const;
 
-    /** How far the ground took its feet at Feet since the last step, in centimeters. OutTurn gets how far it turned
-     *  about up, in degrees */
+    /** How far the ground took its feet since the last step, in centimeters */
     [[nodiscard]] FVector TakeGround(const FVector& Feet, float FixedDeltaTime, float& OutTurn);
 
     /** How fast it was asked to go, level, in centimeters per second */
@@ -75,14 +65,13 @@ private: // Functions
     /** Jumps when it was asked to and can, which gives true, else falls while in the air */
     bool JumpOrFall(float FixedDeltaTime);
 
-    /** How it stands after the step, upright and turned toward where it goes, when Rotation was how it stood and the
-     *  ground turned by GroundTurn degrees */
+    /** How it stands after the step, upright and turned toward where it goes */
     [[nodiscard]] FQuat Turn(const FQuat& Rotation, float GroundTurn, float FixedDeltaTime) const;
 
     /** Pushes the dynamic bodies among Touches that it walks into, and keeps up with them */
     void PushBodies(class MPhysics3D& Physics, TArrayView<const struct FHit3D> Touches, float FixedDeltaTime);
 
-    /** Remembers the ground it ended on, and fires the landing when it fell at FallSpeed, in centimeters per second */
+    /** Remembers the ground it ended on, and fires the landing */
     void Land(MEntity NewGround, float FallSpeed);
 
 private: // Variables
@@ -98,7 +87,7 @@ private: // Variables
     MPROPERTY(EditAnywhere, Category("Speed"), ClampMin(0.0f), Units("cm/s\xC2\xB2"))
     float Acceleration = 4000.0f;
 
-    /** How quickly it changes its speed in the air, in centimeters per second squared: 0 for no control there */
+    /** How quickly it changes its speed in the air, in centimeters per second squared */
     MPROPERTY(EditAnywhere, Category("Speed"), ClampMin(0.0f), Units("cm/s\xC2\xB2"))
     float AirAcceleration = 1200.0f;
 
@@ -110,7 +99,7 @@ private: // Variables
     MPROPERTY(EditAnywhere, Category("Jumping"), ClampMin(0.0f), Units("cm"))
     float JumpHeight = 130.0f;
 
-    /** How long a jump still counts after it walked off a ledge, or already counts before it lands, in seconds */
+    /** How long a jump still counts around a ledge or landing, in seconds */
     MPROPERTY(EditAnywhere, Category("Jumping"), ClampMin(0.0f), Units("s"),
         Tooltip("A jump this late after a ledge, or this early before landing, still counts"))
     float JumpForgiveness = 0.1f;

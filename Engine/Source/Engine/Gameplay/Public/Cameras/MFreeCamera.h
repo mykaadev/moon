@@ -4,19 +4,7 @@
 #include "Input/InputTypes.h"
 #include "World/MBehavior.h"
 
-// A camera that flies free, to look around a scene or take pictures. While it runs on the
-// viewed camera, the player's free camera actions fly it where it looks and turn it, starting
-// from where the camera is; without input it leaves the camera alone. It moves the camera's own
-// place, so it is meant for a camera without a parent. The game's .input file declares the
-// FreeCamera context with four actions: FreeCameraMove (Axis2D, X right and Y forward),
-// FreeCameraLift (Axis1D, up), FreeCameraLook (Axis2D, X right and Y up) and FreeCameraFast
-// (held to fly faster). On a camera in a prefab or a scene:
-//
-//     [Components.FreeCamera]
-//     FlySpeed = 900.0
-//
-// The FreeCamera context is on while the world is seen through its camera, and goes off when the
-// view goes to another camera or the free camera is switched off
+// A camera that flies free to look around a scene or take pictures
 class MFreeCamera final : public MBehavior
 {
 public: // Functions

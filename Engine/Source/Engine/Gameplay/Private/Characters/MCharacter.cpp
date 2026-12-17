@@ -85,7 +85,7 @@ void MCharacter::OnFixedUpdate(float FixedDeltaTime)
         return;
     }
 
-    // The physics wrote the local transforms of this step; the world ones follow only after this group
+    // The physics wrote the local transforms of this step
     const FTransform Placed = GetEntity().ComputeWorldTransform();
     const FCollider3DComponent Capsule =
         MPhysics3D::GetScaledCollider(GetEntity().GetComponent<FCollider3DComponent>(), Placed.Scale);
@@ -174,8 +174,7 @@ bool MCharacter::JumpOrFall(float FixedDeltaTime)
     AirTime = bOnGround ? 0.0f : AirTime + FixedDeltaTime;
     if (bJumpAsked && bMayJump && AirTime < Forgiveness)
     {
-        // Less by what gravity takes in half a step, so steps of any length reach the same height. Off something that
-        // moves, it keeps that speed too
+        // Less by what gravity takes in half a step, so any step length reaches the same height
         const float UpSpeed = FMath::Sqrt(FMath::Max(2.0f * Gravity * JumpHeight, 0.0f)) - Gravity * FixedDeltaTime * 0.5f;
         Velocity += GroundVelocity;
         Velocity.Z = UpSpeed + FMath::Max(GroundVelocity.Z, 0.0f);

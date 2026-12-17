@@ -60,7 +60,7 @@ TEST_CASE("Gameplay - the follow camera stays on the near side of a wall, and lo
     CHECK(MFollowCameraTest::GetDrawn(Camera).X > -190.0f);
     CHECK(MFollowCameraTest::GetDrawn(Camera).X < -100.0f);
 
-    // Falling along a wall, the point it turns around lags behind, and may not be inside what it passes
+    // Falling along a wall, the point it turns around lags behind
     for (int32 Index = 0; Index < 30; ++Index)
     {
         Target.EditComponent<FTransformComponent>().Local.Location.Z -= 20.0f;
