@@ -41,7 +41,7 @@ You can make the same entities in code:
 const MEntity Ball = World.CreateEntity("Ball");
 Ball.AddComponent<FTransformComponent>();
 Ball.AddComponent<FBody2DComponent>();
-Ball.AddComponent<FCollider2DComponent>({.Radius = 50.0f, .Restitution = 0.8f});
+Ball.AddComponent<FCollider2DComponent>().Restitution = 0.8f;
 ```
 
 ## Common tasks
@@ -52,7 +52,7 @@ Set its velocity, in centimeters per second. X is right and Y is up.
 
 ```cpp
 FBody2DComponent& Body = GetEntity().EditComponent<FBody2DComponent>();
-Body.Velocity = {600.0f, 0.0f};
+Body.Velocity = FVector2(600.0f, 0.0f);
 ```
 
 To push a body, such as with an engine, add to the velocity in each fixed step:

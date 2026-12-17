@@ -6,6 +6,18 @@
 // Two bodies that began to touch during a step, or a body that went into a sensor
 struct FContact2D final
 {
+    /** Constructor */
+    FContact2D() = default;
+
+    /** Constructor */
+    FContact2D(MEntity InA, MEntity InB, FVector2 InPoint, FVector2 InNormal)
+        : A(InA),
+          B(InB),
+          Point(InPoint),
+          Normal(InNormal)
+    {
+    }
+
     /** One of them; the sensor, when there is one */
     MEntity A;
 
@@ -22,6 +34,17 @@ struct FContact2D final
 // A touch as one of the two entities sees it
 struct FTouch2D final
 {
+    /** Constructor */
+    FTouch2D() = default;
+
+    /** Constructor */
+    FTouch2D(MEntity InOther, FVector2 InPoint, FVector2 InNormal)
+        : Other(InOther),
+          Point(InPoint),
+          Normal(InNormal)
+    {
+    }
+
     /** The other entity */
     MEntity Other;
 

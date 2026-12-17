@@ -22,7 +22,7 @@ struct MSTRUCT(DisplayName("Physics 2D")) FPhysics2DSettings final
     MPROPERTY(EditAnywhere,
         Tooltip("Pulls every dynamic body, in cm/s\xC2\xB2 on the 2D plane: x to the right, y up. Zero for a top-down "
                 "scene; about (0, -980) for a side view"))
-    FVector2 Gravity{};
+    FVector2 Gravity;
 };
 
 // Makes an entity a body of the 2D physics: it moves at its velocity, and with a Collider 2D,
@@ -41,7 +41,7 @@ struct MSTRUCT(DisplayName("Body 2D")) FBody2DComponent final
     /** The velocity, in centimeters per second on the 2D plane: x to the right, y up */
     MPROPERTY(
         EditAnywhere, Tooltip("In cm/s on the 2D plane: x to the right, y up. Gameplay sets it to steer the body"))
-    FVector2 Velocity{};
+    FVector2 Velocity;
 
     /** How fast the body turns, in degrees per second, counterclockwise */
     MPROPERTY(EditAnywhere, Tooltip("In degrees per second, counterclockwise"))
@@ -90,7 +90,7 @@ struct MSTRUCT(DisplayName("Collider 2D")) FCollider2DComponent final
 
     /** Where the shape's center is, from the entity, in centimeters: X along the entity's facing, Y to its left; it turns with the entity */
     MPROPERTY(EditAnywhere, Units("cm"))
-    FVector2 Offset{};
+    FVector2 Offset;
 
     /** How heavy the shape is for its size; a dynamic body's mass comes from it */
     MPROPERTY(EditAnywhere, ClampMin(0.0f))

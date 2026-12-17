@@ -79,7 +79,9 @@ uint64 FBox2D::AddShape(b2BodyId Body, const FCollider2DComponent& Collider)
     Shape.enableContactEvents = !Collider.bSensor;
     if (Collider.Shape == ECollider2DShape::Circle)
     {
-        const b2Circle Circle{.center = ToMeters(Collider.Offset), .radius = ToMeters(Collider.Radius)};
+        b2Circle Circle;
+        Circle.center = ToMeters(Collider.Offset);
+        Circle.radius = ToMeters(Collider.Radius);
         return b2StoreShapeId(b2CreateCircleShape(Body, &Shape, &Circle));
     }
     const FVector2 HalfSize = Collider.Size * ToMeters(0.5f);
@@ -92,7 +94,7 @@ FContact2D FBox2D::MakeContact(MEntity A, MEntity B, const b2ContactBeginTouchEv
     const b2BodyId BodyA = b2Shape_GetBody(Event.shapeIdA);
     const b2Vec2 CenterA = b2Body_GetPosition(BodyA);
     const b2Vec2 CenterB = b2Body_GetPosition(b2Shape_GetBody(Event.shapeIdB));
-    b2Vec2 Point{(CenterA.x + CenterB.x) * 0.5f, (CenterA.y + CenterB.y) * 0.5f};
+    b2Vec2 Point = b2Vec2((CenterA.x + CenterB.x) * 0.5f, (CenterA.y + CenterB.y) * 0.5f);
     b2Vec2 Normal = b2Normalize(b2Sub(CenterB, CenterA));
     if (b2Contact_IsValid(Event.contactId))
     {
@@ -103,7 +105,7 @@ FContact2D FBox2D::MakeContact(MEntity A, MEntity B, const b2ContactBeginTouchEv
             Normal = Data.manifold.normal;
         }
     }
-    return {.A = A, .B = B, .Point = FromMeters(Point), .Normal = FromDirection(Normal)};
+    return FContact2D(A, B, FromMeters(Point), FromDirection(Normal));
 }
 
 FContact2D FBox2D::MakeSensorContact(MEntity Sensor, MEntity Visitor, const b2SensorBeginTouchEvent& Event)
@@ -111,7 +113,7 @@ FContact2D FBox2D::MakeSensorContact(MEntity Sensor, MEntity Visitor, const b2Se
     const b2Vec2 SensorCenter = b2Body_GetPosition(b2Shape_GetBody(Event.sensorShapeId));
     const b2Vec2 VisitorCenter = b2Body_GetPosition(b2Shape_GetBody(Event.visitorShapeId));
     const b2Vec2 Normal = b2Normalize(b2Sub(VisitorCenter, SensorCenter));
-    return {.A = Sensor, .B = Visitor, .Point = FromMeters(VisitorCenter), .Normal = FromDirection(Normal)};
+    return FContact2D(Sensor, Visitor, FromMeters(VisitorCenter), FromDirection(Normal));
 }
 
 MEntity FBox2D::FindEntity(MWorld& World, b2ShapeId Shape)
