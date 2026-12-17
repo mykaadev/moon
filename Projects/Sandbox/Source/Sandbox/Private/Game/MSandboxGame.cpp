@@ -110,8 +110,7 @@ void MSandboxGame::StartSceneBenchmarks(MApplication& Application)
         return;
     }
 
-    // The reports go in the project's Saved folder, in a folder named after the time; an earlier
-    // run to compare with is found from the project's folder too
+    // The reports go in the project's Saved folder, in a folder named after the time
     const FString ProjectFolder = FPath::Normalize(FPath::Combine(Application.GetSubsystem<MAssetRegistry>().GetContentDirectory(), ".."));
     const FString Folder = FPath::Combine(ProjectFolder, FString::Format("Saved/Benchmarks/{}", FSystem::GetLocalFileStamp()));
     const TOptional<FString> Compare = CommandLine.GetValue("Compare");
@@ -156,7 +155,7 @@ void MSandboxGame::StartScene(MApplication& Application)
     MBenchmark* const Benchmark = Application.GetBenchmark();
     if (Benchmark && Scenes.IsValidIndex(CurrentScene))
     {
-        // A run that reads the models' sources is reported apart from the one that reads their cooked files
+        // A run that reads the models' sources is reported apart from the cooked-file run
         Benchmark->AddNote("Scene", MSceneBenchmarkRun::GetReportName(Scenes[CurrentScene], !Application.GetSubsystem<MSettings>().GetSettings<FAssetSettings>().bReadCooked));
     }
 

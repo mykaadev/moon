@@ -3,9 +3,7 @@
 #include "Assets/FAssetId.h"
 #include "CoreMinimal.h"
 
-// A scene of the test bench: the feature it shows, from the folder that holds its own folder, and its name
-//
-//     FSandboxScene Scene("Shadows", "CutoutShadow", Entry.Id);
+// A scene of the test bench: the feature it shows and its name
 struct FSandboxScene final
 {
     /** A scene without a name yet */

@@ -5,9 +5,7 @@
 #include "CoreMinimal.h"
 #include "World/MBehavior.h"
 
-// Many sounds at once over the Stress Grid on the same entity, as a load for the audio: loops
-// that play all the time, and short sounds that the grid's copies start in turn, each at its
-// copy's place. Both follow fixed steps, so a paused game clock pauses them too
+// Many sounds over the Stress Grid, as a load for the audio; both kinds follow fixed steps
 class MSoundSwarm final : public MBehavior
 {
 public: // Functions

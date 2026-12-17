@@ -7,18 +7,7 @@
 #include "SceneMenu/SceneMenuTypes.h"
 #include "Strings/FName.h"
 
-// The engine's test bench: a scene for each feature, in the feature's folder. Tab opens the scene
-// menu, which opens another scene; -Open=Shadows/CutoutShadow starts in one and -SceneMenu starts
-// with the menu open. -BenchmarkScenes=Seconds measures every scene, or those whose path holds the
-// text of -Only, and writes one report under Saved/Benchmarks; -Compare=Folder adds each scene's
-// change from the earlier report in Folder. A scene with a camera is flown through by the
-// camera's Free Camera. Without one, it moves a square with the arrow keys, WASD or the left
-// stick, and Space changes its color. F1 shows the debug panel, Escape quits.
-// A scene's Stress Grid fills it with thousands of meshes, its camera's Camera Path flies the
-// camera only while a benchmark measures the scene, and its View Tour switches debug views.
-//
-// Movement runs in fixed steps; drawing blends the last two steps, so motion stays smooth
-// at each frame rate
+// The engine's test bench: a scene for each feature, with options to open and benchmark
 class MSandboxGame final : public MGame
 {
 public: // Functions
@@ -47,7 +36,7 @@ private:
     /** Starts measuring every scene for -BenchmarkScenes, each in a program of its own */
     void StartSceneBenchmarks(MApplication& Application);
 
-    /** Draws the scene menu while it is open: a window with a row for each scene; a click on a row picks it */
+    /** Draws the scene menu while it is open: a window with a row for each scene */
     void DrawSceneMenu();
 
     /** Runs the commands whose turn came in the world's View Tours */

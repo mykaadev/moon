@@ -68,7 +68,7 @@ void MStressGrid::ChurnCopies()
 
 void MStressGrid::SwapMeshes()
 {
-    // Each swapped copy moves on to the next of the grid's meshes, so the renderer finds a new mesh for it
+    // Each swapped copy moves on to the next of the grid's meshes
     const FAssetId Meshes[] = {Mesh, AlternateMesh, AccentMesh};
     if (Copies.IsEmpty())
     {

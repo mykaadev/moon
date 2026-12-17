@@ -3,9 +3,7 @@
 #include "CoreMinimal.h"
 #include "World/MBehavior.h"
 
-// Flies its entity along a straight line at a steady speed, one fixed step at a time, so a
-// benchmark sees the same frames on every machine. The Sandbox runs it only while it measures
-// a scene; otherwise the camera stays where the scene put it
+// Flies its entity along a straight line at a steady speed for steady benchmarks
 class MCameraPath final : public MBehavior
 {
 public: // Functions

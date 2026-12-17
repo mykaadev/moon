@@ -3,11 +3,7 @@
 #include "CoreMinimal.h"
 #include "SceneMenu/SceneMenuTypes.h"
 
-// The test bench's scenes: each scene sits in its own folder inside the folder of the feature it
-// shows, as Shadows/CutoutShadow/CutoutShadow.scene, and is found by that path
-//
-//     const TArray<FSandboxScene> Scenes = FSandboxSceneList::Find(Application.GetSubsystem<MAssetRegistry>());
-//     const int32 Index = FSandboxSceneList::FindByPath(Scenes, "Shadows/CutoutShadow");
+// The test bench's scenes, each in its own folder inside its feature's folder
 class FSandboxSceneList final
 {
 public: // Functions
@@ -16,7 +12,7 @@ public: // Functions
     /** Every scene asset of Assets, sorted by feature, then by name */
     [[nodiscard]] static TArray<FSandboxScene> Find(const class MAssetRegistry& Assets);
 
-    /** The index in Scenes of the scene at Path, written Feature/Name in any case; IndexNone when none matches */
+    /** The index in Scenes of the scene at Path, written Feature/Name; IndexNone when none */
     [[nodiscard]] static int32 FindByPath(TArrayView<const FSandboxScene> Scenes, FStringView Path);
 
     /** The scene's path, written Feature/Name */

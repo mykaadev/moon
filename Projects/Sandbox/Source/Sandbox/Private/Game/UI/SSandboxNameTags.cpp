@@ -16,8 +16,7 @@ SSandboxNameTags::SSandboxNameTags(const MUIContext& InUI)
 
 void SSandboxNameTags::Gather(MWorld& World)
 {
-    // The copies move in fixed steps, which have run by now, and have no parent, so their own
-    // place is where they stand this frame; only the copies that carry a tag are visited
+    // The copies move in fixed steps and have no parent, so their own place is where they stand
     Tags.Clear();
     World.Each<FBehaviorListComponent>([this](MEntity Entity, const FBehaviorListComponent&)
     {
@@ -49,7 +48,7 @@ void SSandboxNameTags::Draw(const SUICanvas& Canvas, const FCameraView& View) co
     const FUIColors& Colors = UI.GetStyle().Colors;
     const FUIFont Font = UI.GetToolFont(EUIFont::Small);
     const FVector2 Picture = Canvas.GetSize();
-    // The grids' rows run away from the camera, so the tags are drawn from the last, and the near ones cover the far
+    // The grids' rows run away from the camera, so the tags are drawn from the last
     for (int32 Index = Tags.Num() - 1; Index >= 0; --Index)
     {
         const FTag& Tag = Tags[Index];

@@ -6,12 +6,7 @@
 #include "CoreMinimal.h"
 #include "World/MBehavior.h"
 
-// Fills a square grid ahead of its entity with copies of a mesh when its scene starts, as a load
-// for the renderer, the shadows and the world. Rows run along X from the entity, centered on it
-// across Y; copies can stand in stacks. Each fixed step, some copies can bob up and down, some can
-// be taken out and placed again as new entities, and some can change their mesh; point lights can
-// hover over some of them. With bodies, the copies fall, stack and bump into each other. All the
-// changes follow fixed steps, so a paused game clock pauses them too
+// Fills a square grid of mesh copies at scene start, as a load for the renderer
 class MStressGrid final : public MBehavior
 {
 public: // Functions

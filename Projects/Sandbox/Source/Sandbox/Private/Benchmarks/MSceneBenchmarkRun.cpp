@@ -15,8 +15,7 @@
 
 static constexpr FLogCategory LogSceneBenchmarks("SceneBenchmarks");
 
-// The real seconds a scene's program may run beyond ten per second of game time it measures:
-// its start, the wait for its assets of up to a minute, and its warm-up
+// The real seconds a scene's program may run beyond ten per second of game time it measures
 static constexpr double SceneStartSeconds = 120.0;
 
 // Bytes in a megabyte, for the cook's sizes
@@ -222,7 +221,7 @@ void MSceneBenchmarkRun::Cook()
         FLog::Warning(LogSceneBenchmarks, "The cooked files of the timed cook stay in '{}': {}", ColdFolder, Deleted.GetError().Message);
     }
 
-    // The scenes read the project's cooked files, as games do; models cooked as they are now are skipped
+    // The scenes read the project's cooked files, as games do
     const FString ProjectCooked = FCookedFile::GetDirectory(Assets.GetContentDirectory());
     for (const FString& Model : Models)
     {
