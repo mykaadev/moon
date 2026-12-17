@@ -56,6 +56,7 @@ TResult<void> FApplicationCommandLine::Apply(FApplicationDesc& Desc, const MComm
         Desc.StartupScene = Id.IsSet() ? Id.GetValue() : Desc.StartupScene;
         Desc.StartupSceneName = Id.IsSet() ? FString() : Scene.GetValue();
     }
+    ENGINE_RETURN_IF_ERROR(ApplySize(Desc, CommandLine));
     ENGINE_RETURN_IF_ERROR(ApplyGolden(Desc, CommandLine));
     ENGINE_RETURN_IF_ERROR(ApplyBenchmark(Desc, CommandLine));
     Desc.bOffscreen = CommandLine.HasFlag("Offscreen");
@@ -98,6 +99,24 @@ TResult<void> FApplicationCommandLine::ApplyExitAfterFrames(FApplicationDesc& De
         }
         Desc.ScreenshotPath = Screenshot.GetValue();
     }
+    return {};
+}
+
+TResult<void> FApplicationCommandLine::ApplySize(FApplicationDesc& Desc, const MCommandLine& CommandLine)
+{
+    if (!CommandLine.HasFlag("Size"))
+    {
+        return {};
+    }
+    const TArray<FString> Sides = CommandLine.GetValue("Size").Get(FString()).Split("x");
+    const int32 Width = Sides.Num() == 2 ? Sides[0].ToInt32().Get(0) : 0;
+    const int32 Height = Sides.Num() == 2 ? Sides[1].ToInt32().Get(0) : 0;
+    if (Width <= 0 || Height <= 0)
+    {
+        return MakeError("-Size needs a width and a height, for example -Size=1920x1080.");
+    }
+    Desc.WindowWidth = Width;
+    Desc.WindowHeight = Height;
     return {};
 }
 

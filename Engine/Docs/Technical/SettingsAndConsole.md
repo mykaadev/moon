@@ -243,6 +243,7 @@ Each area is a settings struct of the module that owns it: `FRenderSettings`, `F
 | `-ExitAfterFrames=60` | Stop after this number of frames |
 | `-Screenshot=File.png` | Save the last frame. Needs `-ExitAfterFrames` |
 | `-Offscreen` | Run without a window |
+| `-Size=1920x1080` | Open the window with this width and height |
 | `-Benchmark=30` | Measure the game for this number of seconds. Refer to [Profiling](Profiling.md) |
 | `-BenchmarkReport=File` | Write the result of the benchmark to this file |
 | `-Golden=File` | Do a picture test. `-GoldenOutput=Folder` selects where the pictures go |

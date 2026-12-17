@@ -271,6 +271,9 @@ void MApplication::EndBenchmarkFrame(bool bWaiting)
     Benchmark->EndFrame(GameWorld->GetEntityCount(), Session.GetSubsystem<MAudio>().GetPlayingCount(), bWaiting);
     if (Benchmark->IsDone())
     {
+        // Costs on the GPU mean little without the size of the picture
+        const FVector2 Size = Window->GetSizeInPixels();
+        Benchmark->AddNote("Size", FString::Format("{:.0f}x{:.0f}", Size.X, Size.Y));
         Benchmark->Finish(Desc.Title, Desc.BenchmarkReportPath);
         // A run that measured a scene still loading is written, but fails
         RequestExit(Benchmark->HaveAssetsLoaded() ? 0 : 1);

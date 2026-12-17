@@ -18,6 +18,7 @@ public: // Functions
      *   -ExitAfterFrames=N   quit after N frames
      *   -Screenshot=File     with -ExitAfterFrames, save the last frame as a PNG image, once every asset has loaded
      *   -Scene=Scene         start in Scene (a name, path or id) instead of the project's startup scene
+     *   -Size=1920x1080      open the window this large, in screen points; a benchmark draws as many pixels
      *   -Golden=File         run the golden-image test File, a .toml file, and fail unless the frame matches its picture
      *   -GoldenOutput=Folder with -Golden, where the captured picture and the difference go; the temporary folder by default
      *   -Benchmark[=Seconds] play the game's scripted run for that much game time, 30 seconds by default, measure it, and quit
@@ -41,6 +42,9 @@ public: // Functions
 private:
     /** Reads -ExitAfterFrames and -Screenshot */
     [[nodiscard]] static TResult<void> ApplyExitAfterFrames(struct FApplicationDesc& Desc, const class MCommandLine& CommandLine);
+
+    /** Reads -Size */
+    [[nodiscard]] static TResult<void> ApplySize(struct FApplicationDesc& Desc, const class MCommandLine& CommandLine);
 
     /** Reads -Golden and -GoldenOutput */
     [[nodiscard]] static TResult<void> ApplyGolden(struct FApplicationDesc& Desc, const class MCommandLine& CommandLine);

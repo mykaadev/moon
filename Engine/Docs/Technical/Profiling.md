@@ -113,10 +113,10 @@ Select your game in its **Sessions** list. To open a saved trace, add `-Trace=Fi
 A benchmark runs the game for a fixed time and writes a report. All runs play the same, so you can compare a report from before your change with one from after.
 
 ```text
-Binaries/Development/MyGame -Benchmark=30 -r.VSync=false -BenchmarkReport=Before.toml
+Binaries/Development/MyGame -Benchmark=30 -Size=1920x1080 -r.VSync=false -BenchmarkReport=Before.toml
 ```
 
-The `30` is a time in seconds. The benchmark starts after all assets load. The report contains the average frame rate, and the average, middle and worst times of each part of a frame.
+The `30` is a time in seconds. Compare only reports of the same size: the cost on the GPU grows with the number of pixels. The benchmark starts after all assets load. The report contains the average frame rate, and the average, middle and worst times of each part of a frame.
 
 You can add facts about your game to the report. `GetBenchmark` returns null in a normal run.
 

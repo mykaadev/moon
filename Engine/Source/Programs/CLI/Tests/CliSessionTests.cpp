@@ -53,3 +53,21 @@ TEST_CASE("An explicit missing CLI scene never falls back to the startup scene")
     CHECK(Session.OpenScene(Desc).IsError());
     CHECK_FALSE(Session.GetScene().IsUntitled());
 }
+
+TEST_CASE("-Size opens the window that large, and refuses what is not a size")
+{
+    FApplicationDesc Desc;
+    MCommandLine CommandLine;
+    CommandLine.AddArguments("-Size=1920x1080");
+    REQUIRE(FApplicationCommandLine::Apply(Desc, CommandLine).IsOk());
+    CHECK(Desc.WindowWidth == 1920);
+    CHECK(Desc.WindowHeight == 1080);
+    for (const char* const Wrong : {"-Size", "-Size=1920", "-Size=0x1080", "-Size=WidexHigh"})
+    {
+        FApplicationDesc Same;
+        MCommandLine WrongLine;
+        WrongLine.AddArguments(Wrong);
+        CHECK(FApplicationCommandLine::Apply(Same, WrongLine).IsError());
+        CHECK(Same.WindowWidth == 1280);
+    }
+}
