@@ -8,7 +8,7 @@ TEST_CASE("Projects - a new project gets the shared files and those of its templ
 {
     const FString Root = FPath::Combine(FFileSystem::GetTempDirectory(), FString::Format("MoonTemplateTest-{}", FGuid::NewGuid()));
     const FString Templates = FPath::Combine(Root, "Templates");
-    const TArray<uint8> Mesh{0x67, 0x00, 0x0D, 0x0A, 0xFF, 0x1A};
+    const TArray<uint8> Mesh = {0x67, 0x00, 0x0D, 0x0A, 0xFF, 0x1A};
     REQUIRE(FFileSystem::WriteTextFile(FPath::Combine(Templates, "Shared/Content/Notes.md"), "Shared").IsOk());
     REQUIRE(FFileSystem::WriteTextFile(FPath::Combine(Templates, "Shared/Source/__ProjectName__/Game.cpp"), "class M{{ProjectName}};").IsOk());
     REQUIRE(FFileSystem::WriteTextFile(FPath::Combine(Templates, "Walk/Template.toml"), "[Template]\nName = \"Walk\"\n").IsOk());

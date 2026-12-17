@@ -12,9 +12,9 @@ TEST_CASE("Projects - a project file keeps everything it names when it is saved 
     Project.Id = FGuid::NewGuid();
     Project.Version = "1.2.0";
     Project.Description = "A walk \"outside\".";
-    Project.GameSettings = FAssetId{FGuid::NewGuid()};
-    Project.StartupScene = FAssetId{FGuid::NewGuid()};
-    Project.InputActions = FAssetId{FGuid::NewGuid()};
+    Project.GameSettings = FAssetId(FGuid::NewGuid());
+    Project.StartupScene = FAssetId(FGuid::NewGuid());
+    Project.InputActions = FAssetId(FGuid::NewGuid());
     const FString Directory = FPath::Combine(FFileSystem::GetTempDirectory(), FString::Format("MoonProjectTest-{}", FGuid::NewGuid()));
     const FString File = FPath::Combine(Directory, "Walk.project");
     REQUIRE(FProjects::SaveDescriptor(Project, File).IsOk());

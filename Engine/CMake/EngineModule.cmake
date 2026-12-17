@@ -357,6 +357,7 @@ function(_engine_write_module_lists)
     file(COPY_FILE "${OrderFile}.new" "${OrderFile}" ONLY_IF_DIFFERENT)
     file(REMOVE "${OrderFile}.new")
     _engine_add_test(Engine.ModuleOrder COMMAND "${CMAKE_COMMAND}" "-DOrder=${OrderFile}" -P "${ENGINE_CMAKE_DIR}/CheckModuleOrder.cmake")
+    _engine_add_test(Engine.Initializers COMMAND "${CMAKE_COMMAND}" "-DEngine=${ENGINE_DIR}" -P "${ENGINE_CMAKE_DIR}/CheckInitializers.cmake")
 endfunction()
 cmake_language(DEFER DIRECTORY "${CMAKE_SOURCE_DIR}" CALL _engine_write_module_lists)
 
