@@ -1,22 +1,12 @@
 # Editor
 
-The editor is the program where you build the scenes and prefabs of your game, and play them. Each project has its own editor, which contains the code of your game. Thus you see your own components in it, and you can change their values.
+The editor is the program where you build the scenes and prefabs of your game, and play them. When your project has C++ code, it has its own editor, which contains that code. Thus you see your own components in it, and you can change their values.
 
 ## Start the editor
 
-1. Build the project:
+Double-click the `.project` file of your project. You can also select the project in the Launcher and click **Open in Editor**.
 
-   ```sh
-   Engine/Build.sh --project Projects/Sandbox
-   ```
-
-2. Start its editor:
-
-   ```sh
-   Projects/Sandbox/Binaries/Development/SandboxEditor
-   ```
-
-You can also select a project in the Launcher and click **Open in Editor**.
+If the project has C++ code, the Launcher builds it first.
 
 ## The window
 
@@ -283,7 +273,7 @@ To add items to the menu of a panel's tab, give the panel a `TabMenu`.
 
 If the panel also helps while the game runs alone, make it in your game. Refer to [Tool Panels](ToolUI.md). The editor then shows it in **Window > Debug**.
 
-If the panel needs the selection or the open scene, make it an editor tool in your editor module, such as `WeatherEditor` (`TYPE Editor`, with `EditorFramework` and `UI` in its `PRIVATE_DEPS`):
+If the panel needs the selection or the open scene, make it an editor tool in your editor module, such as `WeatherEditor` (an `EditorModule`, with `"EditorFramework"` and `"UI"` in its `Dependencies`):
 
 1. Make the files `SelectionPanel/UI/SSelectionPanel.h` and `.cpp` in the module's `Private` folder:
 

@@ -15,11 +15,11 @@ Until now, you used the **Development** configuration, which has tools for you. 
 
 1. Run this in the `moon` folder:
 
-```sh
-Engine/Build.sh Shipping --project Projects/CoinPilot
+```bat
+Engine\Build.bat Shipping --project Projects\CoinPilot
 ```
 
-The first Shipping build compiles the engine again, so it takes some minutes. The game goes into `Projects/CoinPilot/Binaries/Shipping`.
+The first Shipping build compiles the engine again, so it takes some minutes. The game goes into `Projects\CoinPilot\Binaries\Shipping`. This works for a project without C++ code too.
 
 ## 2. Collect the files
 
@@ -30,51 +30,32 @@ CoinPilot/
 ├─ CoinPilot.project
 ├─ Content/
 └─ Binaries/Shipping/
-   ├─ CoinPilot
+   ├─ CoinPilot.exe
    ├─ Content/
    └─ ThirdPartyNotices.txt
 ```
 
-1. Copy the files into a new folder:
-
-```sh
-mkdir -p ~/Share/CoinPilot/Binaries/Shipping
-cd Projects/CoinPilot
-cp -r CoinPilot.project Content ~/Share/CoinPilot/
-cp -r Binaries/Shipping/CoinPilot Binaries/Shipping/Content Binaries/Shipping/ThirdPartyNotices.txt ~/Share/CoinPilot/Binaries/Shipping/
-cd ../..
-```
-
-2. If your project has a `Config` folder, copy it next to `Content`.
+1. Make a new folder called `CoinPilot` on your desktop.
+2. Copy `CoinPilot.project` and the folder `Content` into it. If your project has a `Config` folder, copy it too.
+3. Make the folder `Binaries` in it, and copy the folder `Shipping` into that.
 
 > [!IMPORTANT]
 > Always include `ThirdPartyNotices.txt`. It has the licenses of the libraries in your game, and those licenses say that you must include them. The font's license is already in `Content/Fonts`.
 
 ## 3. Try it
 
-1. Start the copy:
-
-```sh
-~/Share/CoinPilot/Binaries/Shipping/CoinPilot
-```
-
+1. Double-click `Binaries\Shipping\CoinPilot.exe` in the new folder.
 2. Collect some coins.
 3. Press `Escape`.
 
 ## 4. Pack it
 
-1. Make one file from the folder:
+1. Right-click the new folder.
+2. Select **Compress to**, then **ZIP File**.
 
-```sh
-tar -czf ~/Share/CoinPilot.tar.gz -C ~/Share CoinPilot
-```
+Send `CoinPilot.zip` to your friend. After your friend unpacks it, the game starts from `Binaries\Shipping\CoinPilot.exe`.
 
-Send `CoinPilot.tar.gz` to your friend. After your friend unpacks it, the game starts from `Binaries/Shipping/CoinPilot`.
-
-Your friend needs these things:
-
-- A Linux computer with a Vulkan driver.
-- A system as new as yours. The game uses the C++ library of the system, and an old one does not work.
+Your friend needs Windows 10 or 11 and a graphics card that supports Vulkan. There is nothing to install.
 
 ## Result
 

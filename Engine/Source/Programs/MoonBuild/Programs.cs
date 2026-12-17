@@ -24,6 +24,12 @@ static class Programs
             AddThree(Tree, ReadyGame, ReadyEditor, ReadyCommandLine, "", Parts, Parts);
             if (Template.Count > 0)
             {
+                // A project keeps everything it uses when it gets its first code
+                string Lost = string.Join(", ", Parts.Except(Template[0].GetLinked()).Select(Each => $"\"{Each.Name}\""));
+                if (Lost != "")
+                {
+                    throw new BuildException($"The ready-made game has {Lost}, which Templates/Code does not name in its Dependencies.");
+                }
                 AddGame(Tree, $"{Templates.ModuleName}Game", "", Template);
             }
         }

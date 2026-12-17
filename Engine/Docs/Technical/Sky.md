@@ -11,7 +11,7 @@ This page shows how to add a sky, change it, and turn it off.
 2. In the **Content Browser**, open `Atmosphere/Prefabs`.
 3. Drag **Sky** into the viewport.
 
-A new project from the 3D template has a sky already. In an older project, add `Atmosphere` to the modules in the `CMakeLists.txt` of your game module first. See [Modules](Modules.md).
+A new project from the 3D template has a sky already. If your game has C++ code and the folder is not there, add `"Atmosphere"` to the `Dependencies` of your game module. See [Modules](Modules.md).
 
 In C++, put a Sky and a Directional Light on one entity. The light is the sun:
 
@@ -73,7 +73,7 @@ Drag **Clouds** from `Atmosphere/Prefabs` into the scene. See [Clouds](Clouds.md
 |---|---|
 | The sun alone, with a flat background | Remove the Sky component. Add a Sky Light for the shadows |
 | No sky and no sun | Deactivate the entity |
-| No sky in the whole game | Remove `Atmosphere` from the `CMakeLists.txt` of your game module |
+| No sky in the whole game | Remove `"Atmosphere"` from the `Dependencies` of your game module |
 
 The color behind the scene is then `Background` in the Scene Settings. A scene without a sky has no cost for it.
 

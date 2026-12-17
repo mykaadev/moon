@@ -47,7 +47,7 @@ public: // Functions
     /** Adds the module's descs, such as its commands and component types, to Registries, found by type; it makes only the registries it owns and calls no service */
     virtual void Register(class MRegistries& /*Registries*/) {}
 
-    /** The module's name, as its engine_module line gives it */
+    /** The module's name, which is also the name of its folder and of its rule */
     [[nodiscard]] const FString& GetName() const { return Name; }
 
 private: // Variables

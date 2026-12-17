@@ -30,10 +30,6 @@
         "graphify-out/**": true
     },
 
-    // The CMake Tools extension builds the Sandbox project, which includes the engine.
-    "cmake.sourceDirectory": "${workspaceFolder}/Projects/Sandbox",
-    "cmake.useCMakePresets": "always",
-
     // clangd provides code completion and errors; the Microsoft C++ extension's own
     // engine would duplicate them.
     "C_Cpp.intelliSenseEngine": "disabled"

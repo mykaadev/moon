@@ -8,47 +8,39 @@ The thirteen guides are one course. From guide 2 to guide 11, you make *CoinPilo
 
 ## Before you start
 
-You need a Linux computer with:
+You need a Windows 10 or 11 computer with a graphics card that supports Vulkan, the graphics system that moon uses. Install the newest driver of the card.
 
-- A graphics card and a driver that supports Vulkan, the graphics system that moon uses.
-- Git.
-- GCC 16.2 or newer, a C++ compiler.
-- CMake 3.30 or newer, and Ninja. These two tools run the build.
+There is nothing to install: the first build gets the tools that it needs.
 
-You must also know basic C++. You do not need experience with a game engine.
-
-> [!NOTE]
-> On Windows, use `Engine\Build.bat` with the same options. You do not need to install GCC, CMake or Ninja: the first build downloads them. This course uses Linux.
+You can make scenes without any code. From guide 5 you write C++, so you must know the basics of it. You do not need experience with a game engine.
 
 ## 1. Download moon
 
-1. Open a terminal.
-2. Download moon and go into its folder:
+1. Open [moon on GitHub](https://github.com/mykaadev/moon).
+2. Click **Code**, then **Download ZIP**.
+3. Unpack the file, for example into your `Documents` folder.
 
-```sh
-git clone https://github.com/mykaadev/moon.git
-cd moon
-```
-
-Stay in this folder. Each terminal command in the course starts from here.
+The folder that contains `Engine` is the `moon` folder of this course. If you use Git, clone the repository instead.
 
 ## 2. Build the Launcher
 
 The **Launcher** is the program that makes, builds and opens your games.
 
-1. Build the Launcher and open it:
+1. Open the `moon` folder in File Explorer.
+2. Right-click an empty place in it and select **Open in Terminal**. Each command in this course runs here.
+3. Build the Launcher and open it:
 
-```sh
-Engine/Build.sh --run
+```bat
+Engine\Build.bat --run
 ```
 
-The first build downloads some libraries and compiles the engine, so it takes several minutes. Later builds are much faster.
+The first build downloads the tools and some libraries, about 600 MB, and compiles the engine. This takes several minutes, and happens one time.
 
 When the build is complete, the Launcher opens. Its **Projects** page shows the sample games:
 
 ![The Launcher with a list of projects on the left and the selected project's buttons on the right](Images/Guide-Launcher.png)
 
-If the build stops, look at the **Toolchain** card or at the last lines in the terminal. Usually a tool is missing or too old.
+If the build stops, read the last lines in the terminal. Usually the network failed, and it is enough to run the command again.
 
 ## 3. Play a sample
 

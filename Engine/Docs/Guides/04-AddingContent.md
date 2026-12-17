@@ -12,17 +12,11 @@ In this guide, you give the game its pictures: a ship and a coin. At the end you
 
 You do not have to draw anything. A ship and a coin come with this guide.
 
-1. Open a terminal in the `moon` folder.
-2. Copy the two pictures into your project:
-
-```sh
-mkdir -p Projects/CoinPilot/Content/Sprites
-cp Engine/Docs/Guides/Files/Ship.png Projects/CoinPilot/Content/Sprites/Ship.png
-cp Engine/Docs/Guides/Files/Coin.png Projects/CoinPilot/Content/Sprites/Coin.png
-```
-
-3. Go back to the Editor.
-4. Open the `Sprites` folder in the Content Browser.
+1. Open the folder `Engine\Docs\Guides\Files` in File Explorer.
+2. Make a folder called `Sprites` in `Projects\CoinPilot\Content`.
+3. Copy `Ship.png` and `Coin.png` into it.
+4. Go back to the Editor.
+5. Open the `Sprites` folder in the Content Browser.
 
 The two pictures are there. A file in `Content` is an **asset**. The Editor finds new files on its own, and the **Import…** button can also bring files in.
 

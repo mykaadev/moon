@@ -4,8 +4,8 @@ Sandbox tests the engine. It has a scene for each engine feature, and most scene
 
 ## Run it
 
-```sh
-Engine/Build.sh --project Projects/Sandbox --run
+```bat
+Engine\Build.bat --project Projects\Sandbox --run
 ```
 
 You can also open **Sandbox** in the Launcher. Press `Tab` and select a scene.

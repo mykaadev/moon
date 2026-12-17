@@ -4,55 +4,63 @@
 
 *From a project folder to two programs.*
 
-The build compiles the modules of a project and writes a main() function for the game and one for the editor.
+A project without C++ code needs no build. With code, the build compiles its modules and writes a main() function for the game and one for the editor.
 
-## Build.sh
+## Build.bat
 
-<!-- stop {"id": "build-sh", "file": "Engine/Build.sh", "from": "# Configure only the first time", "to": 15, "mark": ["cmake -S", "cmake --build"], "checked": "80834d402fa3"} -->
+<!-- stop {"id": "build-bat", "file": "Engine/Build.bat", "from": "call :FindCompiler", "to": "set \"Result=%errorlevel%\"", "mark": ["call :FindCompiler", "call :FindDotNet", "\"%DotNet%\" \"%Tool%\" %*"], "checked": "e76af1cb3474"} -->
 
-One script builds a project. CMake configures the project the first time, and later runs only compile what changed.
+One command builds everything. It finds the C++ compiler and .NET, or downloads them one time. Then it starts the build tool, which is a C# program of the engine.
 
-[`Engine/Build.sh`](../../Build.sh)
+[`Engine/Build.bat`](../../Build.bat)
 
-## A project's build file
+## One engine, many projects
 
-<!-- stop {"id": "build-project", "file": "Engine/Templates/Shared/CMakeLists.txt", "from": "include(\"${ENGINE_DIR}", "to": "engine_project(", "mark": ["engine_project("], "checked": "569aceb4602f"} -->
+<!-- stop {"id": "build-project", "file": "Engine/Source/Programs/MoonBuild/MoonBuild.cs", "from": "SourceTree Engine = new(EngineFolder", "to": "Solution.Write(Tree);", "mark": ["SourceTree.HasCode(ProjectFolder)", "Tree = new(ProjectFolder, Engine, Chosen)"], "checked": "509cf5806e8f"} -->
 
-This call is all that a project needs to build. The engine finds its modules and does the rest.
+The tool reads the engine first, then the project on top of it. The engine is built one time, in its own folder, and every project uses that. A project without code stops here: the programs of the engine open it.
 
-[`Engine/Templates/Shared/CMakeLists.txt`](../../Templates/Shared/CMakeLists.txt)
+[`Engine/Source/Programs/MoonBuild/MoonBuild.cs`](../../Source/Programs/MoonBuild/MoonBuild.cs)
 
-## A module's build file
+## The rule of a module
 
-<!-- stop {"id": "build-module", "file": "Engine/Source/Engine/Physics3D/CMakeLists.txt", "from": "engine_module(", "to": 4, "mark": ["PUBLIC_DEPS", "PRIVATE_DEPS"], "checked": "92c55f1633b4"} -->
+<!-- stop {"id": "build-module", "file": "Engine/Source/Engine/Physics3D/Physics3D.cs", "from": "class Physics3D", "to": null, "mark": ["Dependencies"], "checked": "9f7131b8ed0c"} -->
 
-A module gives its name and the modules that it uses. Public dependencies also reach the code that uses this module, and private ones stay inside.
+A module gives its name and the modules that it uses. This is all that one writes for the build.
 
-[`Engine/Source/Engine/Physics3D/CMakeLists.txt`](../../Source/Engine/Physics3D/CMakeLists.txt)
+[`Engine/Source/Engine/Physics3D/Physics3D.cs`](../../Source/Engine/Physics3D/Physics3D.cs)
 
-## engine_module
+## The files of a module
 
-<!-- stop {"id": "engine-module", "file": "Engine/CMake/EngineModule.cmake", "from": "function(engine_module Name)", "to": "set_property(GLOBAL APPEND PROPERTY ENGINE_STARTUP_MODULES", "mark": ["file(GLOB_RECURSE Sources", "add_library(${Name} STATIC", "M${Name}Module.cpp"], "checked": "c503289b756e"} -->
+<!-- stop {"id": "build-files", "file": "Engine/Source/Programs/MoonBuild/SourceTree.cs", "from": "void AddModule(", "to": null, "mark": ["/Private/Developer/", "Unit.Include.Add(", "/Shaders"], "checked": "fe2f2ca92559"} -->
 
-This function makes a library from the source files of a module. It finds the files by folder, so you can add a file and change no list. If the module has a startup file, the build adds it to a list. Shipping builds leave out the files in `Private/Developer/`, and copy the `Content/` folder of the module beside the game. `TYPE Editor` makes a module that only the editor and the command-line program link.
+The tool finds the files of a module by their folders, so you can add a file and change no list. Shipping builds leave out the files in `Private/Developer/`.
 
-[`Engine/CMake/EngineModule.cmake`](../../CMake/EngineModule.cmake)
+[`Engine/Source/Programs/MoonBuild/SourceTree.cs`](../../Source/Programs/MoonBuild/SourceTree.cs)
 
-## engine_project
+## A missing dependency
 
-<!-- stop {"id": "engine-project", "file": "Engine/CMake/EngineModule.cmake", "from": "function(engine_project Name)", "to": "_engine_add_module_list(${Name}Game)", "mark": ["file(GLOB ModuleFiles", "GameMain.cpp.in", "add_executable(${Name}Game"], "checked": "ebffebd5c82a"} -->
+<!-- stop {"id": "build-check", "file": "Engine/Source/Programs/MoonBuild/SourceTree.cs", "from": "void CheckIncludes(", "to": null, "mark": ["GetIncludes(Name)", "Wrong.Add("], "checked": "48a235d0faab"} -->
 
-This function finds the modules of a project, makes a main() file from a template, and links the game. The game links only the runtime modules. The editor also links the editor modules.
+A file can only include the modules that its rule names. The tool looks before it compiles anything, and tells you the name to add.
 
-[`Engine/CMake/EngineModule.cmake`](../../CMake/EngineModule.cmake)
+[`Engine/Source/Programs/MoonBuild/SourceTree.cs`](../../Source/Programs/MoonBuild/SourceTree.cs)
+
+## Three programs
+
+<!-- stop {"id": "engine-project", "file": "Engine/Source/Programs/MoonBuild/Programs.cs", "from": "static void AddThree(", "to": null, "mark": ["AddGame(", "RunEditorShell(", "RunCliProgram("], "checked": "f97074650d2d"} -->
+
+A project becomes a game, an editor and a command-line tool. The game links only the runtime modules. The other two also link the editor modules, and Shipping builds do not make them.
+
+[`Engine/Source/Programs/MoonBuild/Programs.cs`](../../Source/Programs/MoonBuild/Programs.cs)
 
 ## Generating the list
 
-<!-- stop {"id": "lists", "file": "Engine/CMake/EngineModule.cmake", "from": "function(_engine_write_module_lists)", "to": "endfunction()", "mark": ["_engine_get_linked_modules", "CreateModule${Module}", "file(WRITE"], "checked": "c8d220e65632"} -->
+<!-- stop {"id": "lists", "file": "Engine/Source/Programs/MoonBuild/Generated.cs", "from": "public static void AddModuleList(", "to": null, "mark": ["CreateModule{Each.Name}", "GetContentFolders()", "WriteLayouts("], "checked": "f8219ef72dbe"} -->
 
-CMake writes a C++ file for each program, with one line for each module that has startup code. The order puts each module after the modules that it uses. The file also names the `Content/` folder of each module that has one. A program that links the UI module also gets the preset layouts from the `Config/Layouts/` folders of the program and its modules.
+The tool writes a C++ file for each program, with one line for each module that has startup code. The order puts each module after the modules that it uses. The file also names the `Content/` folder of each module that has one. A program that links the UI module also gets the preset layouts of its modules.
 
-[`Engine/CMake/EngineModule.cmake`](../../CMake/EngineModule.cmake)
+[`Engine/Source/Programs/MoonBuild/Generated.cs`](../../Source/Programs/MoonBuild/Generated.cs)
 
 ## The module list
 
@@ -64,8 +72,8 @@ CreateLinked makes one object for each module in the program. The build writes t
 
 ## main() of the editor
 
-<!-- stop {"id": "main-ed", "file": "Engine/CMake/Templates/EditorShellMain.cpp.in", "from": "int main", "to": 4, "mark": ["RunEditorShell"], "checked": "5a6207b99ccf"} -->
+<!-- stop {"id": "main-ed", "file": "Engine/Source/Programs/MoonBuild/Generated.cs", "from": "public static string WriteMain(", "to": null, "mark": ["int main("], "checked": "cb2699fd2ac8"} -->
 
-The build makes this file from a template and puts in the name of the project. CreateGame makes the project's game, so the editor can run a game that it does not know.
+The tool writes this file too. Its one call gets the name of the project and the function that makes its game, so the editor can run a game that it does not know.
 
-[`Engine/CMake/Templates/EditorShellMain.cpp.in`](../../CMake/Templates/EditorShellMain.cpp.in)
+[`Engine/Source/Programs/MoonBuild/Generated.cs`](../../Source/Programs/MoonBuild/Generated.cs)

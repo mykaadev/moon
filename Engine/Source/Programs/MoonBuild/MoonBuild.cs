@@ -117,11 +117,14 @@ static class MoonBuild
         }
 
         string Started = Tree.ProjectName != null ? $"{Tree.ProjectName}Game" : "Launcher";
-        if (bRun && !bTest && Target == "")
+        if (bRun && !bTest && Target == "" && Tree != Engine)
         {
             Target = Started;
         }
-        List<Unit> Wanted = [.. Tree.Units.Where(Each => Each.IsProgram && (Target == "" || Each.Name == Target))];
+
+        // Tests take as long to build as the rest, so only --test asks for them
+        bool IsForTests(Unit Each) => Each.Kind == UnitKind.Tests || Each.Name.StartsWith(Templates.ModuleName);
+        List<Unit> Wanted = [.. Tree.Units.Where(Each => Each.IsProgram && (Target == "" ? bTest || !IsForTests(Each) : Each.Name == Target))];
         if (Wanted.Count == 0)
         {
             throw new BuildException($"There is no program '{Target}'. {Names.Suggest(Target, Tree.Units.Where(Each => Each.IsProgram).Select(Each => Each.Name))}");
@@ -135,7 +138,7 @@ static class MoonBuild
                 return false;
             }
         }
-        if (!RunNinja(Tree, Target == "" ? [] : [Target]))
+        if (!RunNinja(Tree, Wanted.Select(Each => Each.Name)))
         {
             return false;
         }

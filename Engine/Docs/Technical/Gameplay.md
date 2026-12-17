@@ -10,15 +10,9 @@ Change it from there. The parts of the level are the prefabs in `Content/Prefabs
 
 ## Use the parts in your game
 
-A new project has the module already. In an older project, add it to the `CMakeLists.txt` of your game module:
+The parts are in the **Add** menu of **Details**. A new project has them already.
 
-```cmake
-engine_module(MyGame
-    PUBLIC_DEPS Application Gameplay
-)
-```
-
-Build the game and open the editor. The parts are then in the **Add** menu of **Details**.
+If your game has C++ code and the parts are not there, add `"Gameplay"` to the `Dependencies` in `Source/MyGame/MyGame.cs`, and build.
 
 ## Basic shapes
 
@@ -62,7 +56,7 @@ For a color of your own, duplicate one into your project and change it. All colo
 
 They are 100 cm wide, and the capsule is 200 cm high. These are also the sizes of a new **Collider 3D**, so you only choose its **Shape**: `Box`, `Sphere` or `Capsule`. For a cylinder or a cone, choose `Mesh`.
 
-In an older project, add `Blockout` beside `Gameplay` in the `CMakeLists.txt` of your game module.
+If your game has C++ code and the folder is not there, add `"Blockout"` to the `Dependencies` of your game module.
 
 ## Character
 

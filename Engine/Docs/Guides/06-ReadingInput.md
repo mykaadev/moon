@@ -29,15 +29,7 @@ Bindings = [
 
 The engine loads this file each time the game starts, because the project names it. You see it in the editor, in **Edit > Settings > Scenes & Startup**, as **Input Actions**.
 
-## 2. Turn the actions on
-
-1. Open `MCoinPilotGame.cpp`.
-2. Add this line at the end of `OnStart`:
-
-```cpp
-Application.GetSubsystem<MInput>().ActivateContext("Play");
-```
-## 3. Write the ship's behavior
+## 2. Write the ship's behavior
 
 1. Make `MShip.h` in the `Behaviors` folder:
 
@@ -58,6 +50,7 @@ public: // Functions
         Input = GetWorld().FindSubsystem<MInput>();
         if (Input != nullptr)
         {
+            Input->ActivateContext("Play");
             MoveAction = Input->FindAction("Move");
         }
     }
@@ -84,12 +77,12 @@ private: // Variables
 };
 ```
 
-The code sets the speed of the ship's **body**, and the physics moves it. Physics runs at a fixed rate, so the code uses `OnFixedUpdate`.
+`ActivateContext` turns the keys of *Play* on. Then the code sets the speed of the ship's **body**, and the physics moves it. Physics runs at a fixed rate, so the code uses `OnFixedUpdate`.
 
-2. Add the include and `Types.Register<MShip>();` to `MCoinPilotModule.cpp`, as you did for `MSpin`.
+2. Add the include and `Registries.GetRegistry<MComponentRegistry>().Register<MShip>();` to `MCoinPilotModule.cpp`, as you did for `MSpin`.
 3. Save the scene, then press `Ctrl Alt R`.
 
-## 4. Set up the ship
+## 3. Set up the ship
 
 1. Select *Ship*.
 2. Add a **Body 2D** component.

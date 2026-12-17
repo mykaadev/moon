@@ -10,15 +10,10 @@ In this guide, you finish the game. The screen shows the number of coins, and ea
 
 ## 1. Copy a font and a sound
 
-1. Run this in a terminal, in the `moon` folder:
-
-```sh
-cd Projects/CoinPilot/Content
-mkdir -p Fonts Sounds UI
-cp ../../Playground/Content/Fonts/JetBrainsMono-Bold.ttf ../../Playground/Content/Fonts/JetBrainsMono-OFL.txt Fonts/
-cp ../../Playground/Content/Sounds/Coin.wav Sounds/
-cd ../../..
-```
+1. Open `Projects\Playground\Content` in File Explorer. This sample game has both.
+2. Make the folders `Fonts`, `Sounds` and `UI` in `Projects\CoinPilot\Content`.
+3. Copy `JetBrainsMono-Bold.ttf` and `JetBrainsMono-OFL.txt` from its `Fonts` folder into yours.
+4. Copy `Coin.wav` from its `Sounds` folder into yours.
 
 ## 2. Design the score
 
@@ -56,66 +51,77 @@ The code will replace `{Coins}` with a number.
 
 ## 3. Show it
 
-1. Add two includes to `MCoinPilotGame.h`:
+A project can have a class for the game itself. It starts with the game, and it can draw on the screen.
+
+1. Make `MCoinPilotGame.cpp` in `Source/CoinPilot/Private`:
 
 ```cpp
+#include "Application/MApplication.h"
+#include "Application/MGame.h"
+#include "Assets/MAssetRegistry.h"
+#include "Behaviors/MShip.h"
+#include "GameUI/FGameUIAssetTypes.h"
 #include "GameUI/MWidgetScreen.h"
+#include "Input/MInput.h"
 #include "Rendering/FCameraView.h"
-```
+#include "Rendering/MRenderAssets.h"
 
-2. Add this function below `OnUpdate`:
-
-```cpp
-void OnDrawUI(const SUICanvas& Canvas, const TOptional<FCameraView>& View) override;
-```
-
-3. Add two variables at the end of the class:
-
-```cpp
-/** The score on the screen */
-TUniquePtr<MWidgetScreen> Hud;
-
-/** The values that the score shows */
-FWidgetBindings Bindings;
-```
-
-4. Add `#include "Behaviors/MShip.h"` and `#include "GameUI/FGameUIAssetTypes.h"` to `MCoinPilotGame.cpp`.
-5. Load the widget at the end of `OnStart`:
-
-```cpp
-const TResult<FAssetEntry> Widget = Application.GetSubsystem<MAssetRegistry>().Resolve("UI/Hud", FGameUIAssetTypes::Widget);
-if (Widget.IsOk())
+// The game: shows how many coins the ship has
+class MCoinPilotGame final : public MGame
 {
-    TResult<TUniquePtr<MWidgetScreen>> Loaded =
-        MWidgetScreen::Load(Application.GetSubsystem<MRenderAssets>(), Application.GetUI(), Widget->Id);
-    if (Loaded.IsOk())
+public: // Functions
+    void OnStart(MApplication& Application) override
     {
-        Hud = Loaded.StealValue();
+        const TResult<FAssetEntry> Widget = Application.GetSubsystem<MAssetRegistry>().Resolve("UI/Hud", FGameUIAssetTypes::Widget);
+        if (Widget.IsOk())
+        {
+            TResult<TUniquePtr<MWidgetScreen>> Loaded =
+                MWidgetScreen::Load(Application.GetSubsystem<MRenderAssets>(), Application.GetUI(), Widget->Id);
+            if (Loaded.IsOk())
+            {
+                Hud = Loaded.StealValue();
+            }
+        }
     }
-}
-```
 
-6. Give it the number at the end of `OnUpdate`:
-
-```cpp
-const MEntity Ship = Application.GetWorld().FindEntity("Ship");
-if (const MShip* Pilot = Ship.IsValid() ? Ship.FindBehavior<MShip>() : nullptr)
-{
-    Bindings.Texts.Add("Coins", FString::Format("{}", Pilot->Coins));
-}
-```
-
-7. Draw it, above the `IMPLEMENT_GAME` line:
-
-```cpp
-void MCoinPilotGame::OnDrawUI(const SUICanvas& Canvas, const TOptional<FCameraView>& /*View*/)
-{
-    if (Hud.IsValid())
+    void OnUpdate(MApplication& Application, float /*DeltaTime*/) override
     {
-        Hud->Draw(Canvas, Bindings);
+        if (Application.GetSubsystem<MInput>().WasKeyPressed(EKey::Escape))
+        {
+            Application.RequestExit();
+        }
+        const MEntity Ship = Application.GetWorld().FindEntity("Ship");
+        if (const MShip* Pilot = Ship.IsValid() ? Ship.FindBehavior<MShip>() : nullptr)
+        {
+            Bindings.Texts.Add("Coins", FString::Format("{}", Pilot->Coins));
+        }
     }
-}
+
+    void OnDrawUI(const SUICanvas& Canvas, const TOptional<FCameraView>& /*View*/) override
+    {
+        if (Hud.IsValid())
+        {
+            Hud->Draw(Canvas, Bindings);
+        }
+    }
+
+private: // Variables
+    /** The score on the screen */
+    TUniquePtr<MWidgetScreen> Hud;
+
+    /** The values that the score shows */
+    FWidgetBindings Bindings;
+};
+
+IMPLEMENT_GAME(MCoinPilotGame)
 ```
+
+Read it from the top:
+
+- `OnStart` runs one time. It loads the widget.
+- `OnUpdate` runs for each picture. It closes the game when you press `Escape`, and puts the number of coins into the text.
+- `OnDrawUI` draws the score over the scene.
+- `IMPLEMENT_GAME` tells the build which class is the game.
 
 ## 4. Add the sound
 

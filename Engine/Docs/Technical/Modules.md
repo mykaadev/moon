@@ -8,7 +8,7 @@ A module is a folder:
 
 ```text
 Source/Weather/
-    CMakeLists.txt          The name of the module and the modules that it uses
+    Weather.cs              The name of the module and the modules that it uses
     Public/                 Headers that other modules can include
     Private/                All other code
         MWeatherModule.cpp  Adds the module to the engine
@@ -19,16 +19,17 @@ Source/Weather/
 
 ## Make a module
 
-A new project already has one module. A second one is useful when a part of your game becomes large, or when you want to use it in another project.
+A project gets its first module when you select **Build > Add C++ Code** in the editor. A second one is useful when a part of your game becomes large, or when you want to use it in another project.
 
 1. In your project, make the folder `Source/Weather`.
 
-2. Add a `CMakeLists.txt` with the modules that yours uses:
+2. Add the file `Weather.cs` with the modules that yours uses:
 
-   ```cmake
-   engine_module(Weather
-       PUBLIC_DEPS Core World
-   )
+   ```csharp
+   class Weather : Module
+   {
+       string[] Dependencies = ["Core", "World"];
+   }
    ```
 
 3. Add a component in `Public/Weather/FRainComponent.h`:
@@ -66,19 +67,15 @@ A new project already has one module. A second one is useful when a part of your
    IMPLEMENT_MODULE(MWeatherModule)
    ```
 
-5. To use `FRainComponent` in your game module, add `Weather` to the `PUBLIC_DEPS` of the game module.
+5. To use `FRainComponent` in your game module, add `"Weather"` to the `Dependencies` of the game module.
 
 6. Build the project. In the editor, **Add** in the **Details** panel shows the new component. To learn more about components, refer to [World](World.md) and [Properties](Reflection.md).
 
 ## Use another module
 
-To include the headers of a module, add its name to your `CMakeLists.txt`:
+To include the headers of a module, add its name to the `Dependencies` in your `<Module>.cs`. If you forget one, the build stops and tells you which. Tests can include any module without a line.
 
-| Key | Use it when |
-| --- | --- |
-| `PUBLIC_DEPS` | Your `Public` headers include the other module |
-| `PRIVATE_DEPS` | Only your `.cpp` files include it |
-| `TEST_DEPS` | Only your tests include it |
+When one of your `Public` headers includes the other module, the modules that use yours can include it too. The build sees this by itself.
 
 Two modules must not use each other. If they do, move the code that both need into a third module.
 
@@ -163,7 +160,7 @@ The command is then in the console and in the editor. [Editor](Editor.md) shows 
 
 ### Panels
 
-Add `UI` to the `PRIVATE_DEPS` of the module first.
+Add `"UI"` to the `Dependencies` of the module first.
 
 ```cpp
 #include "Modules/MRegistries.h"
@@ -184,7 +181,7 @@ void Register(MRegistries& Registries) override
 
 ### Editor tools
 
-A panel that needs the editor, such as its selection or its open scene, is part of an editor tool. Only an editor module (`TYPE Editor`) makes one. The editor is not there yet in `Register`, so the module registers a desc that makes the tool, and the editor makes it when it starts:
+A panel that needs the editor, such as its selection or its open scene, is part of an editor tool. Only an editor module (`EditorModule`) makes one. The editor is not there yet in `Register`, so the module registers a desc that makes the tool, and the editor makes it when it starts:
 
 ```cpp
 #include "EditorRegistries/MEditorTools.h"
@@ -315,16 +312,16 @@ A game module usually uses `Application`. It also names each feature module it u
 
 ## Editor modules
 
-An editor module holds tools that only the editor and the command-line program use. It is in `Engine/Source/Editor/`, or in the `Source/` of a project, and it has `TYPE Editor`:
+An editor module holds tools that only the editor and the command-line program use. It is in `Engine/Source/Editor/`, or in the `Source/` of a project, and it is an `EditorModule`:
 
-```cmake
-engine_module(WeatherEditor
-    TYPE Editor
-    PUBLIC_DEPS Weather EditorFramework
-)
+```csharp
+class WeatherEditor : EditorModule
+{
+    string[] Dependencies = ["EditorFramework", "Weather"];
+}
 ```
 
-The editor and the command-line program link all editor modules. A game links none. Only an editor module can use an editor module: a game's `ENGINE` list and a program cannot name one.
+The editor and the command-line program link all editor modules. A game links none. Only an editor module can use an editor module.
 
 Put panels and commands that help developers while the game runs in `Private/Developer/` of a runtime module. Shipping builds do not compile these files.
 
@@ -360,8 +357,8 @@ The command-line program of a project uses the same order. Refer to [Command Lin
 | --- | --- |
 | **Add** in **Details** does not show your component | `Register` does not register it, or the editor is not built again |
 | The module class never runs | The file does not have the name `Private/M<Module>Module.cpp`, or `IMPLEMENT_MODULE` is missing |
-| "'Weather' depends on 'Wrld', which is neither a module nor a registered third-party library" | The name in `CMakeLists.txt` is incorrect |
-| "'Weather' depends on 'EditorFramework', a TYPE Editor module that only editors and command-line tools link" | A runtime module uses an editor module. Move the code to an editor module, or give the module `TYPE Editor`. |
+| "Weather uses 'Wrld', which does not exist. Did you mean 'World'?" | The name in `Weather.cs` is incorrect |
+| "Weather uses 'EditorFramework', which only editors have." | A runtime module uses an editor module. Move the code to an editor module, or make the class an `EditorModule`. |
 | "Box belongs to the module Blockout. Duplicate it to change it." | The file comes with a module. Click **Duplicate** in the **Content Browser** and change the copy. |
 | The program stops because two things have the same id | Two modules registered it. The message gives the names of the two. |
 

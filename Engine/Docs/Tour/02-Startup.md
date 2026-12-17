@@ -8,11 +8,11 @@ A game opens its window, finds its assets, loads its first scene, and then runs 
 
 ## main() of the game
 
-<!-- stop {"id": "main-game", "file": "Engine/CMake/Templates/GameMain.cpp.in", "from": "int main", "to": 4, "mark": ["RunGameProgram"], "checked": "d25966ad8093"} -->
+<!-- stop {"id": "main-game", "file": "Engine/Source/Programs/MoonBuild/Programs.cs", "from": "static Unit AddGame(", "to": null, "mark": ["GetCreateFunction(", "RunGameProgram("], "checked": "21225613c045"} -->
 
-The build makes this file from a template too. CreateGame makes the project's game, so the engine can run it and does not need to know its class.
+The build writes the main() function of a game. Its one call names the function that makes the project's game, so the engine can run it and does not need to know its class.
 
-[`Engine/CMake/Templates/GameMain.cpp.in`](../../CMake/Templates/GameMain.cpp.in)
+[`Engine/Source/Programs/MoonBuild/Programs.cs`](../../Source/Programs/MoonBuild/Programs.cs)
 
 ## RunGameProgram
 

@@ -2,12 +2,12 @@
 
 **Guide 2 of 13** · Previous: [Getting Started](01-GettingStarted.md) · Next: [Using the Editor](03-UsingTheEditor.md)
 
-In this guide, you make a new project called *CoinPilot* and run it. It is an empty game for now, but it is yours.
+In this guide, you make a new project called *CoinPilot* and open it. It is an empty game for now, but it is yours.
 
 ## Before you start
 
 - Finish [guide 1](01-GettingStarted.md).
-- Open the Launcher. If you closed it, run `Engine/Build.sh --run` again.
+- Open the Launcher. If you closed it, run `Engine\Build.bat --run` again.
 
 ## 1. Make the project
 
@@ -25,53 +25,31 @@ In this guide, you make a new project called *CoinPilot* and run it. It is an em
 ## 2. Run it
 
 1. Select **CoinPilot** on the **Projects** page.
-2. Select **Development**.
-3. Click **Build & Run**.
+2. Click **Run**.
 
 A dark, empty window opens. That is correct: a new game has nothing to show.
 
-4. Press `Escape` to close it.
+3. Press `Escape` to close it.
 
 ## 3. Look at the files
 
-Open the folder `Projects/CoinPilot`. These are the parts that you will use:
+Open the folder `Projects\CoinPilot`. A new project is small:
 
 ```
 CoinPilot/
-├─ CoinPilot.project                  the name and the settings of the game
-├─ Content/                           pictures, sounds and everything that is not code
-│  └─ Input/Play.input                the keys of the player
-└─ Source/CoinPilot/Private/
-   ├─ MCoinPilotModule.cpp            the list of the types that your code adds
-   └─ Game/
-      ├─ MCoinPilotGame.h
-      └─ MCoinPilotGame.cpp           the code that starts with the game
+├─ CoinPilot.project          the name and the settings of the game
+└─ Content/                   pictures, sounds and everything that is not code
+   └─ Input/Play.input        the keys of the player
 ```
 
-The build adds two more folders, `Intermediate` and `Binaries`. You never change files there.
-
-Open `MCoinPilotGame.cpp` in your code editor. It has two functions:
-
-| Function | When moon calls it |
-| --- | --- |
-| `OnStart` | One time, when the game starts |
-| `OnUpdate` | Many times each second, while the game runs |
-
-The `OnUpdate` function is the one that closes the game:
-
-```cpp
-if (Application.GetSubsystem<MInput>().WasKeyPressed(EKey::Escape))
-{
-    Application.RequestExit();
-}
-```
+There is no code yet, so there is nothing to build. You add code in [guide 5](05-YourFirstBehavior.md).
 
 > [!TIP]
-> Names in moon start with a letter that shows their type. `M` is a class with its own state, `F` is plain data, and `E` is a list of choices.
+> Double-click `CoinPilot.project` to open the game in the Editor, without the Launcher. You can also move the folder to any other place.
 
 ## Result
 
-You have a project that builds and runs. Next, you open it in the Editor and put something in it.
+You have a project that runs. Next, you open it in the Editor and put something in it.
 
 ## Next
 

@@ -1,8 +1,0 @@
-// Generated file. Changes are overwritten on the next build.
-
-#include "EditorShell.h"
-
-int main(int ArgumentCount, char** Arguments)
-{
-    return RunEditorShell(ArgumentCount, Arguments, "@ENGINE_PROJECT_NAME@", &CreateGame);
-}

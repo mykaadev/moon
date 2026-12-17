@@ -143,9 +143,9 @@ class NinjaFile
         Flags.AddRange(Unit.PrivateInclude.Concat(Unit.Include).Select(Each => "-I" + Quote(Each)));
         Flags.AddRange(Seen.Where(Each => !Each.IsLibrary).SelectMany(Each => Each.Include).Select(Each => "-I" + Quote(Each)));
 
-        // The code of others gives no warnings
+        // The code of others gives no warnings, and is fast in Debug too: nobody looks for mistakes in it
         Flags.AddRange(Seen.Where(Each => Each.IsLibrary).SelectMany(Each => Each.Include).Select(Each => "-isystem " + Quote(Each)));
-        Flags.AddRange(Unit.IsLibrary ? Unit.Flags.Select(Quote).Append("-w") : [Toolchain.OwnFlags]);
+        Flags.AddRange(Unit.IsLibrary ? Unit.Flags.Select(Quote).Append("-O2 -w") : [Toolchain.OwnFlags]);
         return string.Join(" ", Flags);
     }
 

@@ -6,8 +6,8 @@ Playground is a small 3D game. You walk through a valley, find six coins, and th
 
 ## Run it
 
-```sh
-Engine/Build.sh --project Projects/Playground --run
+```bat
+Engine\Build.bat --project Projects\Playground --run
 ```
 
 You can also open **Playground** in the Launcher.

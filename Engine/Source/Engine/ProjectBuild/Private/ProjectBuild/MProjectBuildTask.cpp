@@ -10,11 +10,7 @@ static constexpr FLogCategory LogProjectBuild = FLogCategory("Build");
 
 TArray<FString> MProjectBuildTask::GetBuildArguments(FStringView EngineDirectory, FStringView ProjectDirectory, FStringView Configuration, FStringView GameTarget)
 {
-#if defined(_WIN32)
     TArray<FString> Arguments = {"cmd.exe", "/c", FPath::Combine(EngineDirectory, "Build.bat")};
-#else
-    TArray<FString> Arguments = {FPath::Combine(EngineDirectory, "Build.sh")};
-#endif
     Arguments.Append({FString(Configuration), "--project", FString(ProjectDirectory)});
     if (!GameTarget.IsEmpty())
     {

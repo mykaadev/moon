@@ -6,7 +6,7 @@
 // A program that this one started, with its output captured
 //
 //     FProcessDesc Desc;
-//     Desc.Arguments = {"cmake", "--version"};
+//     Desc.Arguments = {"git", "--version"};
 //     TResult<TUniquePtr<MProcess>> Build = MProcess::Create(Desc);
 //     // each frame:
 //     Log += Build.GetValue()->ReadOutput();

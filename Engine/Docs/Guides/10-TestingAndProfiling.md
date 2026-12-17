@@ -42,8 +42,8 @@ The test makes a world without a window, puts one coin in it and lets one second
 1. Close the Editor.
 2. Run this command in the `moon` folder:
 
-```sh
-Engine/Build.sh --project Projects/CoinPilot --test
+```bat
+Engine\Build.bat --project Projects\CoinPilot --test
 ```
 
 The command builds the project, then runs your test and some tests of its own. The last lines tell you how many tests passed.

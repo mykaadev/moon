@@ -111,7 +111,7 @@ A struct that C++ sends to a shader exists in both languages. A `static_assert` 
 This example adds a pass named `Outline`. It draws one triangle that covers the picture, reads the depth, and blends dark lines over the light where the depth changes.
 
 1. Write `Shaders/Outline.slang`. Start from `Bloom.slang`, which also covers the picture.
-2. Add `Outline` to the `engine_shaders` list in the `CMakeLists.txt` of the module.
+2. Build. The build finds the new shader.
 3. Add the constants of the shader to `Vulkan/VulkanShaderTypes.h`, with the same fields.
 4. Add `Outline` to the `EScenePipeline` enum.
 5. In `MVulkanScenePipelines.cpp`, include the two files that the build makes: `Shaders/Outline.spv.h` and `Shaders/Outline.layout.h`.

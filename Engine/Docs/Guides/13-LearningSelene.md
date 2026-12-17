@@ -13,8 +13,8 @@ Try to answer each question before you open the answer.
 - Finish [guide 1](01-GettingStarted.md).
 - Build and start the Sandbox, moon's collection of test scenes:
 
-```sh
-Engine/Build.sh --project Projects/Sandbox --run
+```bat
+Engine\Build.bat --project Projects\Sandbox --run
 ```
 
 These are the keys that you need:

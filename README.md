@@ -30,7 +30,7 @@
 </div>
 
 ## 👀 Summary
-moon is a game engine with its own editor, renderer and physics. Games for it are written in C++.
+moon is a game engine with its own editor, renderer and physics. You make a game in the editor, and add C++ code when you want more.
 
 <div align="center">
  <img src="Engine/Docs/Images/MoonlitYard.jpg" alt="Painted crates, lamps and rocks under moonlight, drawn by moon" width="750">
@@ -54,30 +54,28 @@ moon is a game engine with its own editor, renderer and physics. Games for it ar
 </div>
 
 ## ⚙️ Requirements
-- Linux: GCC 16.2+, CMake 3.30+ and Ninja
-- Windows: nothing to install. The first build downloads GCC, CMake and Ninja (about 270 MB, once) into `Engine\Intermediate\Toolchain`, unless they are already on PATH
+- Windows 10 or 11
+- A graphics card that supports Vulkan
+
+There is nothing to install. The first build downloads the C++ compiler and .NET, about 560 MB, into `Engine\Intermediate\Toolchain`.
 
 ## 🛠️ Installation
 1. **Clone** or download this repository.
 2. Open a terminal in its folder.
 3. Build the engine and open the Launcher. The first build takes a few minutes:
 
-```sh
-Engine/Build.sh --run
-```
-
-On Windows:
-
 ```bat
 Engine\Build.bat --run
 ```
 
 ## 🚀 Getting Started
-The Launcher lists your games, and makes new ones. To build and run one of the samples without it:
+Click **New Project** in the Launcher, then **Open in Editor**. A new project has no C++ code, so it opens at once. It can be in any folder, and a double click on its `.project` file opens it too.
 
-```sh
-Engine/Build.sh --project Projects/Playground --run  # a small 3D game
-Engine/Build.sh --project Projects/Sandbox --run     # a test scene for each feature
+To build and run one of the samples without the Launcher:
+
+```bat
+Engine\Build.bat --project Projects\Playground --run
+Engine\Build.bat --project Projects\Sandbox --run
 ```
 
 Then follow the [guides](https://mykaadev.github.io/moon/guides/), from your first build to your own game.
@@ -93,7 +91,7 @@ Then follow the [guides](https://mykaadev.github.io/moon/guides/), from your fir
 
 ## 🚧 Limits
 - moon is still being made, so things change often.
-- Windows has a build script, `Engine\Build.bat`, but it is not being actively tested, <i>I`m a linux user sorry guys</i>.
+- Only Windows works for now. Linux comes later.
 
 ## 📚 Documentation
 - [Guides](https://mykaadev.github.io/moon/guides/) – Short steps, in order, from the first build to your own game.

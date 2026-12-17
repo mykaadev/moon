@@ -35,15 +35,14 @@ A project is a folder. The folder of a game named `MyGame` contains:
 | File or folder | Contents |
 | --- | --- |
 | `MyGame.project` | The name of the project, the scene that opens first, and the file with the keys |
-| `CMakeLists.txt`, `CMakePresets.json` | How to build the project. See [Build System](BuildSystem.md) |
-| `Source/` | Your code. Each folder with a `CMakeLists.txt` is a module |
 | `Content/` | Your scenes, models, pictures and sounds |
+| `Source/` | Your C++ code, if you write any. Each folder in it is a module. See [Build System](BuildSystem.md) |
 | `Config/` | The settings of the project |
 | `Tests/` | The tests of the project |
 
 The build adds three folders that you can delete: `Binaries` for the programs, `Intermediate` for temporary files, and `Saved` for files such as reports.
 
-One build makes three programs, which all contain your code:
+A project without C++ code opens in the programs of the engine. With code, one build makes three programs, which all contain it:
 
 | Program | Use |
 | --- | --- |
@@ -155,7 +154,7 @@ Use the world, its entities and the renderer only on the main thread. `FLog` wor
 | `Engine/Source/Engine` | The modules of the engine |
 | `Engine/Source/Programs` | The game, the editor, the CLI, Insights and the project browser |
 | `Engine/ThirdParty` | Code from other authors |
-| `Engine/CMake` | The build functions |
+| `Engine/Source/Programs/MoonBuild` | The build tool, in C# |
 | `Engine/Templates` | The files of a new project |
 | `Projects` | The sample game `Playground`, and `Sandbox` with a scene for each feature |
 
