@@ -44,7 +44,7 @@ private: // Functions
 private: // Variables
     /** What it follows; empty for the player */
     MPROPERTY(EditAnywhere, Tooltip("Empty follows the player"))
-    FEntityRef Target{};
+    FEntityRef Target;
 
     /** How far behind it stays, in centimeters */
     MPROPERTY(EditAnywhere, ClampMin(0.0f), Units("cm"))
@@ -57,7 +57,7 @@ private: // Variables
 
     /** The lowest and the highest it looks, in degrees above level */
     MPROPERTY(EditAnywhere, Units("\xC2\xB0"), Tooltip("The lowest and the highest it looks"))
-    FVector2 PitchRange{-75.0f, 60.0f};
+    FVector2 PitchRange = FVector2(-75.0f, 60.0f);
 
     /** How fast it catches up with the target, per second: higher is stiffer, 0 does not lag */
     MPROPERTY(EditAnywhere, ClampMin(0.0f), Tooltip("Per second. Higher is stiffer; 0 does not lag"))
@@ -69,7 +69,7 @@ private: // Variables
 
     /** A collider layer that it looks through, such as the crates'; empty for none */
     MPROPERTY(EditAnywhere, Tooltip("A collider layer that it looks through, such as crates"))
-    FString PassedLayer{};
+    FString PassedLayer;
 
     /** The player's input, owned by the session; null in a world without it */
     class MInput* Input = nullptr;

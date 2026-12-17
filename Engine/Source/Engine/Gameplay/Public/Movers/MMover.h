@@ -34,7 +34,7 @@ private: // Functions
 private: // Variables
     /** Where the end is from the start, in centimeters along its parent's axes */
     MPROPERTY(EditAnywhere, Units("cm"), Tooltip("Where the end is from the start, along the parent's axes"))
-    FVector EndOffset{0.0f, 0.0f, 300.0f};
+    FVector EndOffset = FVector(0.0f, 0.0f, 300.0f);
 
     /** How long it takes from one end to the other, in seconds */
     MPROPERTY(EditAnywhere, ClampMin(0.01f), Units("s"))

@@ -9,7 +9,7 @@
 #include "World/MWorld.h"
 
 /** The log category of follow cameras */
-static constexpr FLogCategory LogFollowCamera{"FollowCamera"};
+static constexpr FLogCategory LogFollowCamera = FLogCategory("FollowCamera");
 
 /** How fast it goes back to its distance once nothing is in the way, per second */
 static constexpr float ReturnRate = 6.0f;

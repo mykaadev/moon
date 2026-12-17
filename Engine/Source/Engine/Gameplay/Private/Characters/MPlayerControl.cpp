@@ -6,7 +6,7 @@
 #include "World/MWorld.h"
 
 /** The log category of player controls */
-static constexpr FLogCategory LogPlayerControl{"PlayerControl"};
+static constexpr FLogCategory LogPlayerControl = FLogCategory("PlayerControl");
 
 void MPlayerControl::OnSetup()
 {

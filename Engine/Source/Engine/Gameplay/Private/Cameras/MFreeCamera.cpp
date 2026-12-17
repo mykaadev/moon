@@ -6,7 +6,7 @@
 #include "World/MWorld.h"
 
 /** The log category of free cameras */
-static constexpr FLogCategory LogFreeCamera{"FreeCamera"};
+static constexpr FLogCategory LogFreeCamera = FLogCategory("FreeCamera");
 
 void MFreeCamera::OnSetup()
 {

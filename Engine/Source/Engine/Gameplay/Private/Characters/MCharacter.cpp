@@ -7,7 +7,7 @@
 #include "World/MWorld.h"
 
 /** The log category of characters */
-static constexpr FLogCategory LogCharacter{"Character"};
+static constexpr FLogCategory LogCharacter = FLogCategory("Character");
 
 /** The least upward part of the direction of what it stands on rather than walks into */
 static constexpr float FloorUp = 0.5f;
@@ -42,7 +42,7 @@ void MCharacter::OnOriginShifted(const FVector& Offset)
 
 void MCharacter::Move(const FVector& Direction)
 {
-    const FVector Level{Direction.X, Direction.Y, 0.0f};
+    const FVector Level = FVector(Direction.X, Direction.Y, 0.0f);
     WantedDirection = Level.LengthSquared() > 1.0f ? Level.GetSafeNormal() : Level;
 }
 
@@ -159,7 +159,7 @@ void MCharacter::Steer(float FixedDeltaTime)
     {
         return;
     }
-    const FVector Change = GetWantedVelocity() - FVector{Velocity.X, Velocity.Y, 0.0f};
+    const FVector Change = GetWantedVelocity() - FVector(Velocity.X, Velocity.Y, 0.0f);
     const float Most = (bOnGround ? Acceleration : AirAcceleration) * FixedDeltaTime;
     const float Length = Change.Length();
     Velocity += Length > Most ? Change * (Most / Length) : Change;
@@ -201,7 +201,7 @@ FQuat MCharacter::Turn(const FQuat& Rotation, float GroundTurn, float FixedDelta
     Turned.Yaw = Rotation.ToRotator().Yaw + GroundTurn;
     if (WantedDirection != FVector::Zero())
     {
-        const float Wanted = FMath::RadiansToDegrees(FVector2{WantedDirection.X, WantedDirection.Y}.GetAngle());
+        const float Wanted = FMath::RadiansToDegrees(FVector2(WantedDirection.X, WantedDirection.Y).GetAngle());
         const float Most = TurnRate * FixedDeltaTime;
         Turned.Yaw += FMath::Clamp(FRotator::NormalizeAxis(Wanted - Turned.Yaw), -Most, Most);
     }
@@ -223,7 +223,7 @@ void MCharacter::PushBodies(MPhysics3D& Physics, TArrayView<const FHit3D> Touche
         }
 
         // Up to the speed that it wants, with as much force as it has
-        const FVector Away = FVector{-Touch.Normal.X, -Touch.Normal.Y, 0.0f}.GetSafeNormal();
+        const FVector Away = FVector(-Touch.Normal.X, -Touch.Normal.Y, 0.0f).GetSafeNormal();
         const float Wanted = FVector::DotProduct(GetWantedVelocity(), Away);
         const float Pushed = FVector::DotProduct(Body->Velocity, Away);
         if (Wanted > Pushed)

@@ -23,10 +23,10 @@ TEST_CASE("Gameplay - a mover arrives on time, waits and comes back, also after 
         Test.Step(30);
         CHECK(MGameplayTest::GetLocation(Mover).Z == doctest::Approx(Start.Z + 100.0f).epsilon(0.01));
 
-        const FVector Offset{1000.0f, 0.0f, 100.0f};
+        const FVector Offset = FVector(1000.0f, 0.0f, 100.0f);
         Test.World->ShiftOrigin(Offset);
         Test.Step(30);
-        CHECK(MGameplayTest::GetLocation(Mover).Equals(Start - Offset + FVector{0.0f, 0.0f, 200.0f}, 0.1f));
+        CHECK(MGameplayTest::GetLocation(Mover).Equals(Start - Offset + FVector(0.0f, 0.0f, 200.0f), 0.1f));
         Test.Step(30 + 60);
         CHECK(MGameplayTest::GetLocation(Mover).Equals(Start - Offset, 0.1f));
 
@@ -77,7 +77,7 @@ TEST_CASE("Gameplay - a lift of two boxes carries a crate up, and turns it along
 
     // 2.5 seconds at 45 degrees a second, so it went from the front to the right and a little behind
     CHECK(Top.Y > 70.0f);
-    CHECK(FVector2{Top.X, Top.Y}.Length() == doctest::Approx(100.0f).epsilon(0.15));
+    CHECK(FVector2(Top.X, Top.Y).Length() == doctest::Approx(100.0f).epsilon(0.15));
 }
 
 TEST_CASE("Gameplay - a mover that appears during play at the end of its way hits nothing between")
