@@ -12,7 +12,7 @@ FString FGameProjectLocator::FindProjectFile(const MCommandLine& CommandLine, FS
         return FPath::MakeAbsolute(Option.GetValue());
     }
 
-    // A game that was made to share has its project beside it; a build has it two folders above, as it is in Binaries
+    // A shared game has its project beside it; a build has it two folders above
     if (const FString Beside = FProjects::FindProjectFile(FPlatformPaths::GetExecutableDirectory()); !Beside.IsEmpty())
     {
         return Beside;
