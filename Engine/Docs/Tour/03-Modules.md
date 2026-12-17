@@ -12,9 +12,9 @@ Each engine feature is a module, and so is your game. The build lists the module
 
 ## RunEditorShell
 
-<!-- stop {"id": "run-ed", "file": "Engine/Source/Programs/Editor/Private/EditorShell.cpp", "from": "int RunEditorShell(", "to": null, "mark": ["bDrawWorld = false", "bSetUpGame = false", "MApplication::Create", "MEditor Editor", "Run(Editor)"], "checked": "edf13d60c438"} -->
+<!-- stop {"id": "run-ed", "file": "Engine/Source/Programs/Editor/Private/EditorShell.cpp", "from": "int RunEditorShell(", "to": null, "mark": ["bDrawWorld = false", "bSetUpGame = false", "MApplication::Create", "MEditor Editor", "Run(Editor)"], "checked": "5760e2bcecc1"} -->
 
-The editor and the game run the same MApplication, with a different client. Here the editor tells the application not to draw the world, and not to load the first scene and the input actions. The editor does this itself.
+The editor and the game run the same MApplication, with a different client. Here the editor tells the application not to draw the world, and not to load the first scene and the input actions. The editor does this itself. It also names its splash, which shows while it starts.
 
 [`Engine/Source/Programs/Editor/Private/EditorShell.cpp`](../../Source/Programs/Editor/Private/EditorShell.cpp)
 
@@ -80,7 +80,7 @@ An engine module has the same form as a game module. Register adds the component
 
 ## MEditor::OnStart
 
-<!-- stop {"id": "ed-start", "file": "Engine/Source/Programs/Editor/Private/MEditor.cpp", "from": "void MEditor::OnStart(", "to": null, "mark": ["MakeDocument()", "GetRegistry<MCommands>()", "SetHistory", "CreateTools();", "RegisterCommands();", "OpenFirstScene();"], "checked": "fe23ddc58722"} -->
+<!-- stop {"id": "ed-start", "file": "Engine/Source/Programs/Editor/Private/MEditor.cpp", "from": "void MEditor::OnStart(", "to": null, "mark": ["MakeDocument()", "GetRegistry<MCommands>()", "SetHistory", "CreateTools();", "RegisterCommands();", "OpenFirstScene();"], "checked": "6991942d2fd3"} -->
 
 The editor opens a document for the scene, takes the commands, makes its tools with their panels, and opens the first scene.
 

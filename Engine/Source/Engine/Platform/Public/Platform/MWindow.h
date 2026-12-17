@@ -29,6 +29,12 @@ public: // Functions
     /** The size of the window's drawable area, in pixels */
     [[nodiscard]] FVector2 GetSizeInPixels() const;
 
+    /** Shows a window that was opened hidden, in front of the others */
+    void Show();
+
+    /** True for a window opened hidden, until Show */
+    [[nodiscard]] bool IsHidden() const;
+
     /** True while the window is minimized and shows nothing */
     [[nodiscard]] bool IsMinimized() const;
 

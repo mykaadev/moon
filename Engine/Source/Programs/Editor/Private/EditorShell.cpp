@@ -3,6 +3,7 @@
 #include "Application/MApplication.h"
 #include "MEditor.h"
 #include "Misc/MCommandLine.h"
+#include "UI/Library/FUIFontFiles.h"
 
 static constexpr FLogCategory LogEditorShell = FLogCategory("EditorShell");
 
@@ -26,6 +27,15 @@ int RunEditorShell(int ArgumentCount, char** Arguments, FStringView ProjectName,
     Desc->DeveloperTools = EDeveloperTools::Docked;
     Desc->DefaultLayout = "Level design";
     Desc->bDrawWorld = false;
+
+    // It shows at once, as a cold start takes seconds
+    FSplashDesc Splash;
+    Splash.Title = Name;
+    Splash.Detail = "in the editor";
+    Splash.Kind = "OPENING PROJECT";
+    Splash.Corner = FString::Format("{} \xC2\xB7 {}", ENGINE_VERSION_TEXT, ENGINE_BUILD_DEBUG != 0 ? "debug" : "development");
+    Splash.Fonts = FUIFontFiles::GetAll();
+    Desc->Splash = MoveTemp(Splash);
 
     // A command file runs at a fixed size with the default layout, so its pictures look the same on every machine
     if (CommandLine.GetValue("RunFile").IsSet())

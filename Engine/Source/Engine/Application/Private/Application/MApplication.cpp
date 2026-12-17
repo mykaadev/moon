@@ -22,6 +22,7 @@
 #include "Misc/Library/FTerminal.h"
 #include "Modules/MModule.h"
 #include "Platform/Library/FPlatformPaths.h"
+#include "Platform/MSplash.h"
 #include "Platform/MWindow.h"
 #include "Prefabs/MPrefabLibrary.h"
 #include "Rendering/MRenderAssets.h"
@@ -53,6 +54,10 @@ TResult<TUniquePtr<MApplication>> MApplication::Create(const FApplicationDesc& D
 {
     // From here on, an early return is safe: the destructor releases what exists
     TUniquePtr<MApplication> Application(new MApplication(Desc));
+    if (Desc.Splash.IsSet() && !Desc.IsAutomated() && !Desc.bOffscreen)
+    {
+        Application->Splash = MSplash::Open(*Desc.Splash);
+    }
     Application->StartModules();
     if (const float Rate = Application->Settings.GetSettings<FTimeSettings>().FixedStepRate; Rate <= 0.0f)
     {
@@ -76,14 +81,24 @@ MApplication::MApplication(const FApplicationDesc& InDesc)
     FEngineCommands::Register(*this);
 }
 
+void MApplication::ShowStartStep(FStringView Text, float Progress)
+{
+    if (Splash.IsValid())
+    {
+        Splash->SetStep(Text, Progress);
+    }
+}
+
 TResult<void> MApplication::StartPlatform()
 {
+    ShowStartStep("Starting the graphics", 0.1f);
     FWindowDesc WindowDesc;
     WindowDesc.Title = Desc.Title;
     WindowDesc.Width = Desc.WindowWidth;
     WindowDesc.Height = Desc.WindowHeight;
     WindowDesc.bGpuSurface = true;
     WindowDesc.bOffscreen = Desc.bOffscreen;
+    WindowDesc.bHidden = Splash.IsValid();
     TResult<TUniquePtr<MWindow>> NewWindow = MWindow::Create(WindowDesc);
     ENGINE_RETURN_IF_ERROR(NewWindow);
     Window = NewWindow.StealValue();
@@ -97,6 +112,7 @@ TResult<void> MApplication::StartPlatform()
 
 TResult<void> MApplication::StartProject()
 {
+    ShowStartStep("Finding the assets", 0.45f);
     // A Shipping build's modules have their content next to the executable
     TArray<FModuleContent> ModuleContent = MModule::GetContentFolders();
     for (FModuleContent& Content : ModuleContent)
@@ -171,6 +187,7 @@ void MApplication::StartSession()
 
 TResult<void> MApplication::StartUI()
 {
+    ShowStartStep("Preparing the panels", 0.6f);
     TResult<TUniquePtr<MUIContext>> NewUIContext = MUIContext::Create(Settings, Registries.GetRegistry<MUIPanelRegistry>(), *Window);
     ENGINE_RETURN_IF_ERROR(NewUIContext);
     UIContext = NewUIContext.StealValue();

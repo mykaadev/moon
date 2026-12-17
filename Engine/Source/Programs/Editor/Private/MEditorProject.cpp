@@ -327,6 +327,7 @@ void MEditor::OpenFirstScene()
         return;
     }
     const FString File = Entry->SourcePath;
+    Application->ShowStartStep(FString::Format("Loading the scene {}", FPath::GetBaseFileName(File)), 0.75f);
     if (const TResult<int32> Opened = GetSceneDocument().Open(File); Opened.IsError())
     {
         FLog::Warning(LogEditor, "{}", Opened.GetError().Message);

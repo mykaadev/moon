@@ -8,6 +8,8 @@ Double-click the `.project` file of your project. You can also select the projec
 
 If the project has C++ code, the Launcher builds it first.
 
+A small window with the moon shows at once. It names the step that the editor is at, and closes when the editor is ready.
+
 ## The window
 
 ```text

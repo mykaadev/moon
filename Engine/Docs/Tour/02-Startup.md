@@ -32,15 +32,15 @@ This function turns the project file into settings: the content folder, the firs
 
 ## MApplication::Create
 
-<!-- stop {"id": "create", "file": "Engine/Source/Engine/Application/Private/Application/MApplication.cpp", "from": "TResult<TUniquePtr<MApplication>> MApplication::Create(", "to": null, "mark": ["StartModules", "StartPlatform", "StartProject", "StartUI"], "checked": "b40e43f59bf6"} -->
+<!-- stop {"id": "create", "file": "Engine/Source/Engine/Application/Private/Application/MApplication.cpp", "from": "TResult<TUniquePtr<MApplication>> MApplication::Create(", "to": null, "mark": ["StartModules", "StartPlatform", "StartProject", "StartUI"], "checked": "06446ef2c68a"} -->
 
-First the modules register what they add. Then startup has three parts, always in this order: the platform, the project, and the interface. If one part fails, startup stops and returns the error.
+The editor shows a splash first, which closes after the first frame. Then the modules register what they add, and startup has three parts, always in this order: the platform, the project, and the interface. If one part fails, startup stops and returns the error.
 
 [`Engine/Source/Engine/Application/Private/Application/MApplication.cpp`](../../Source/Engine/Application/Private/Application/MApplication.cpp)
 
 ## StartPlatform
 
-<!-- stop {"id": "platform", "file": "Engine/Source/Engine/Application/Private/Application/MApplication.cpp", "from": "TResult<void> MApplication::StartPlatform()", "to": null, "mark": ["MWindow::Create", "MRenderer::Create", "MJobSystem>"], "checked": "3c945a6d9857"} -->
+<!-- stop {"id": "platform", "file": "Engine/Source/Engine/Application/Private/Application/MApplication.cpp", "from": "TResult<void> MApplication::StartPlatform()", "to": null, "mark": ["MWindow::Create", "MRenderer::Create", "MJobSystem>"], "checked": "fdb3f8e050a4"} -->
 
 The engine opens the window, starts the Vulkan renderer, and starts the worker threads. The renderer takes its settings, such as r.VSync, and follows their changes.
 
@@ -48,7 +48,7 @@ The engine opens the window, starts the Vulkan renderer, and starts the worker t
 
 ## StartProject
 
-<!-- stop {"id": "project", "file": "Engine/Source/Engine/Application/Private/Application/MApplication.cpp", "from": "TResult<void> MApplication::StartProject()", "to": null, "mark": ["MAssetRegistry::Create", "WatchFiles", "StartSession();", "ResetWorld();"], "checked": "e971c83b6005"} -->
+<!-- stop {"id": "project", "file": "Engine/Source/Engine/Application/Private/Application/MApplication.cpp", "from": "TResult<void> MApplication::StartProject()", "to": null, "mark": ["MAssetRegistry::Create", "WatchFiles", "StartSession();", "ResetWorld();"], "checked": "b5b269f58c52"} -->
 
 The engine finds the assets of the project and of its modules, and starts the session. StartSession seeds the session with the application's own objects, such as the jobs and the assets. Then the session makes its registered subsystems, such as the audio, and initializes them, and they find those objects through the session. The world comes last because it uses the registered types and the session.
 
@@ -64,7 +64,7 @@ The application makes the modules and calls each of them once, to register what 
 
 ## StartUI
 
-<!-- stop {"id": "ui", "file": "Engine/Source/Engine/Application/Private/Application/MApplication.cpp", "from": "TResult<void> MApplication::StartUI()", "to": null, "mark": ["MUIContext::Create", "MUIPanelRegistry", "ListenTo(*Window", "SDeveloperTools::Create"], "checked": "dd4391e9e82d"} -->
+<!-- stop {"id": "ui", "file": "Engine/Source/Engine/Application/Private/Application/MApplication.cpp", "from": "TResult<void> MApplication::StartUI()", "to": null, "mark": ["MUIContext::Create", "MUIPanelRegistry", "ListenTo(*Window", "SDeveloperTools::Create"], "checked": "14129046da90"} -->
 
 The engine starts the interface and loads the saved layouts. The Stats, Output Log and Input panels are already there: session subsystems added them when the session started. Shipping builds do not contain the developer tools.
 
@@ -104,8 +104,8 @@ This is the game class of a project that writes none. It has the same functions 
 
 ## RunFrame
 
-<!-- stop {"id": "frame", "file": "Engine/Source/Engine/Application/Private/Application/MApplicationFrame.cpp", "from": "void MApplication::RunFrame(", "to": null, "mark": ["PumpEvents(", "RunPhase(EFramePhase::BeginFrame", "RunFixedSteps(Client", "UpdateFrame(Client", "RenderFrame(Client", "Renderer->EndFrame"], "checked": "a7776b72957e"} -->
+<!-- stop {"id": "frame", "file": "Engine/Source/Engine/Application/Private/Application/MApplicationFrame.cpp", "from": "void MApplication::RunFrame(", "to": null, "mark": ["PumpEvents(", "RunPhase(EFramePhase::BeginFrame", "RunFixedSteps(Client", "UpdateFrame(Client", "RenderFrame(Client", "Renderer->EndFrame"], "checked": "d1703504bcd3"} -->
 
-One frame reads the input, runs the fixed steps, updates the game, and draws the picture. Session subsystems with a frame phase run at three points of it, with real time; the input updates its actions in the first. While the window is minimized, the engine waits and draws nothing.
+One frame reads the input, runs the fixed steps, updates the game, and draws the picture. Session subsystems with a frame phase run at three points of it, with real time; the input updates its actions in the first. While the window is minimized, the engine waits and draws nothing. The first frame ends the splash and shows the window.
 
 [`Engine/Source/Engine/Application/Private/Application/MApplicationFrame.cpp`](../../Source/Engine/Application/Private/Application/MApplicationFrame.cpp)

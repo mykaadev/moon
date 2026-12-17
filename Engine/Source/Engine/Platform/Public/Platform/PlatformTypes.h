@@ -29,4 +29,26 @@ struct FWindowDesc final
 
     /** True to draw without showing a window, for machines without a display */
     bool bOffscreen = false;
+
+    /** True to keep the window hidden until Show, such as while a splash is there */
+    bool bHidden = false;
+};
+
+// What a splash says while a program starts
+struct FSplashDesc final
+{
+    /** What opens, such as the name of a project */
+    FString Title;
+
+    /** A few words after the title, such as "in the editor" */
+    FString Detail;
+
+    /** What happens, in capitals at the top left, such as "OPENING PROJECT" */
+    FString Kind;
+
+    /** The small text at the top right, such as the version */
+    FString Corner;
+
+    /** The files of the fonts Inter, Inter SemiBold and JetBrains Mono; a font that is not there is replaced by one of the system */
+    TArray<TArrayView<const uint8>> Fonts;
 };

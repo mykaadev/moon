@@ -5,6 +5,7 @@
 #include "CoreMinimal.h"
 #include "Input/InputTypes.h"
 #include "Misc/MCommandLine.h"
+#include "Platform/PlatformTypes.h"
 #include "Rendering/Data/FGoldenImage.h"
 
 // The settings an application starts with
@@ -18,6 +19,9 @@ struct FApplicationDesc final
 
     /** Requested window height, in screen points */
     int32 WindowHeight = 720;
+
+    /** The splash that shows until the first frame is there; unset for none. Automated runs show none */
+    TOptional<FSplashDesc> Splash;
 
     /** The folder with the project's settings files, Project.toml and Platforms/<Platform>.toml. Empty for an application without a project */
     FString ConfigDirectory;

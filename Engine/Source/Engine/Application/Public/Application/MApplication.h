@@ -34,6 +34,9 @@ public: // Functions
     MApplication(const MApplication&) = delete;
     MApplication& operator=(const MApplication&) = delete;
 
+    /** Says on the splash what the start does now, such as "Loading the scene Arena", and how much of it is done, from 0 to 1. Without a splash it does nothing */
+    void ShowStartStep(FStringView Text, float Progress);
+
     /** Runs frames until RequestExit is called or the window closes. Returns the process exit code */
     int32 Run(class MApplicationClient& Client);
 
@@ -243,6 +246,9 @@ private:
     /** Runs one frame: the events, the fixed steps, the update, the drawing and the present */
     void RunFrame(class MApplicationClient& Client);
 
+    /** Shows the window once its first frame is there, then closes the splash over it */
+    void EndSplash();
+
     /** Runs the fixed steps that DeltaTime seconds add up to */
     void RunFixedSteps(class MApplicationClient& Client, float DeltaTime);
 
@@ -285,6 +291,9 @@ private: // Variables
 
     /** The console, which changes the settings */
     MConsole Console = MConsole(Settings);
+
+    /** The splash while the application starts, or null */
+    TUniquePtr<class MSplash> Splash;
 
     /** The window */
     TUniquePtr<class MWindow> Window;

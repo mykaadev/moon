@@ -26,7 +26,8 @@ TResult<TUniquePtr<MWindow>> MWindow::Create(const FWindowDesc& Desc)
     // From here on, the destructor stops the platform layer when no other window is open
     ++OpenCount;
     TUniquePtr<MWindow> Window(new MWindow());
-    const SDL_WindowFlags Flags = SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY | (Desc.bGpuSurface && !IsHeadless() ? SDL_WINDOW_VULKAN : 0);
+    const SDL_WindowFlags Flags = SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY | (Desc.bGpuSurface && !IsHeadless() ? SDL_WINDOW_VULKAN : 0)
+        | (Desc.bHidden ? SDL_WINDOW_HIDDEN : 0);
     Window->Handle = SDL_CreateWindow(Desc.Title.GetCStr(), Desc.Width, Desc.Height, Flags);
     if (Window->Handle == nullptr)
     {
@@ -54,6 +55,17 @@ FVector2 MWindow::GetSizeInPixels() const
     int Height = 0;
     SDL_GetWindowSizeInPixels(Handle, &Width, &Height);
     return {static_cast<float>(Width), static_cast<float>(Height)};
+}
+
+void MWindow::Show()
+{
+    SDL_ShowWindow(Handle);
+    SDL_RaiseWindow(Handle);
+}
+
+bool MWindow::IsHidden() const
+{
+    return (SDL_GetWindowFlags(Handle) & SDL_WINDOW_HIDDEN) != 0;
 }
 
 bool MWindow::IsMinimized() const

@@ -56,7 +56,7 @@ Each tool calls this function for each of its panels. It adds the panel to the p
 
 ## OpenFirstScene
 
-<!-- stop {"id": "first-scene", "file": "Engine/Source/Programs/Editor/Private/MEditorProject.cpp", "from": "void MEditor::OpenFirstScene()", "to": null, "mark": ["GetStartupScene", "GetSceneDocument().Open(File)"], "checked": "e1c842fb3831"} -->
+<!-- stop {"id": "first-scene", "file": "Engine/Source/Programs/Editor/Private/MEditorProject.cpp", "from": "void MEditor::OpenFirstScene()", "to": null, "mark": ["GetStartupScene", "GetSceneDocument().Open(File)"], "checked": "3cbc31fa4352"} -->
 
 The editor opens the startup scene of the project. If there is none, if it comes from a module, or if it does not load, the editor makes a new empty scene.
 

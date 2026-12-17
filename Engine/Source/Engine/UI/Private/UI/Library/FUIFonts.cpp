@@ -1,41 +1,30 @@
 #include "UI/Library/FUIFonts.h"
 
 #include "Misc/Library/FMemory.h"
+#include "UI/Library/FUIFontFiles.h"
 
 #include <imgui.h>
 
-// The fonts are compiled into the program, so every application has them without files
-static constexpr uint8 InterRegularData[] = {
-#embed "../../../Resources/Fonts/Inter-Regular.ttf"
-};
-
-static constexpr uint8 InterSemiBoldData[] = {
-#embed "../../../Resources/Fonts/Inter-SemiBold.ttf"
-};
-
-static constexpr uint8 MonoData[] = {
-#embed "../../../Resources/Fonts/JetBrainsMono-Regular.ttf"
-};
-
+// The icons are compiled into the program, as the fonts are
 static constexpr uint8 IconData[] = {
 #embed "../../../Resources/Fonts/LucideIcons.ttf"
 };
 
 ImFont* FUIFonts::AddTextFont()
 {
-    return AddWithIcons(InterRegularData, "Inter");
+    return AddWithIcons(FUIFontFiles::GetText(), "Inter");
 }
 
 ImFont* FUIFonts::AddStrongFont()
 {
-    return AddWithIcons(InterSemiBoldData, "Inter SemiBold");
+    return AddWithIcons(FUIFontFiles::GetStrong(), "Inter SemiBold");
 }
 
 ImFont* FUIFonts::AddMonoFont()
 {
     ImFontConfig Config;
     Config.FontDataOwnedByAtlas = false;
-    return Add(MonoData, "JetBrains Mono", ReferenceSize, Config);
+    return Add(FUIFontFiles::GetMono(), "JetBrains Mono", ReferenceSize, Config);
 }
 
 ImFont* FUIFonts::AddFileFont(TArrayView<const uint8> Bytes)

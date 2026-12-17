@@ -63,6 +63,7 @@ void MEditor::OnStart(MApplication& InApplication)
     });
     OpenFirstScene();
     ReadCommandLine();
+    Application->ShowStartStep("Opening the editor", 0.9f);
 }
 
 void MEditor::CreateTools()

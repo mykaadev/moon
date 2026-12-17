@@ -12,6 +12,7 @@
 #include "DeveloperTools/UI/SDeveloperTools.h"
 #include "Input/MInput.h"
 #include "Misc/Library/FSystem.h"
+#include "Platform/MSplash.h"
 #include "Platform/MWindow.h"
 #include "Rendering/Data/FRenderFrame.h"
 #include "Rendering/Library/FDebugShapes.h"
@@ -75,6 +76,17 @@ void MApplication::StartRun(MApplicationClient& Client)
     FEngineCommands::RunStartCommands(Console, Desc);
 }
 
+void MApplication::EndSplash()
+{
+    // The window shows with a picture in it, and the splash goes a frame later, so nothing empty is seen between the two
+    if (Window->IsHidden())
+    {
+        Window->Show();
+        return;
+    }
+    Splash.Reset();
+}
+
 void MApplication::RunFrame(MApplicationClient& Client)
 {
     ENGINE_TRACE_FRAME();
@@ -134,6 +146,10 @@ void MApplication::RunFrame(MApplicationClient& Client)
     {
         ENGINE_TRACE_SCOPE("Present");
         Renderer->EndFrame();
+    }
+    if (Splash.IsValid())
+    {
+        EndSplash();
     }
     if (Benchmark.IsValid())
     {
