@@ -5,10 +5,10 @@ FUIMetrics FUIStyles::GetMetrics(EUIDensity Density)
     FUIMetrics Metrics;
     if (Density == EUIDensity::Comfortable)
     {
-        Metrics.WindowPadding = {10.0f, 8.0f};
-        Metrics.FramePadding = {8.0f, 5.0f};
-        Metrics.ItemSpacing = {8.0f, 6.0f};
-        Metrics.CellPadding = {6.0f, 3.0f};
+        Metrics.WindowPadding = FVector2(10.0f, 8.0f);
+        Metrics.FramePadding = FVector2(8.0f, 5.0f);
+        Metrics.ItemSpacing = FVector2(8.0f, 6.0f);
+        Metrics.CellPadding = FVector2(6.0f, 3.0f);
         Metrics.GroupSpacing = 12.0f;
         Metrics.Rounding = 4.0f;
         Metrics.ScrollbarSize = 12.0f;
@@ -38,19 +38,19 @@ FUIChipColors FUIStyles::GetChipColors(const FUIStyle& Style, EUITone Tone)
 {
     switch (Tone)
     {
-    case EUITone::Normal:  return {Style.Colors.ChipNeutral, Style.Colors.ChipNeutralText};
-    case EUITone::Muted:   return {Style.Colors.ChipMuted, Style.Colors.ChipMutedText};
-    case EUITone::Faint:   return {Style.Colors.ChipMuted, Style.Colors.ChipMutedText};
-    case EUITone::Quiet:   return {Style.Colors.ChipMuted, Style.Colors.ChipMutedText};
-    case EUITone::Dim:     return {Style.Colors.ChipMuted, Style.Colors.ChipMutedText};
-    case EUITone::Accent:  return {Style.Colors.ChipAccent, Style.Colors.ChipAccentText};
-    case EUITone::Ok:      return {Style.Colors.ChipOk, Style.Colors.ChipOkText};
-    case EUITone::Warning: return {Style.Colors.ChipWarning, Style.Colors.ChipWarningText};
-    case EUITone::Error:   return {Style.Colors.ChipError, Style.Colors.ChipErrorText};
-    case EUITone::Special: return {Style.Colors.ChipSpecial, Style.Colors.ChipSpecialText};
-    case EUITone::Code:    return {Style.Colors.ChipCode, Style.Colors.ChipCodeText};
+    case EUITone::Normal:  return FUIChipColors(Style.Colors.ChipNeutral, Style.Colors.ChipNeutralText);
+    case EUITone::Muted:   return FUIChipColors(Style.Colors.ChipMuted, Style.Colors.ChipMutedText);
+    case EUITone::Faint:   return FUIChipColors(Style.Colors.ChipMuted, Style.Colors.ChipMutedText);
+    case EUITone::Quiet:   return FUIChipColors(Style.Colors.ChipMuted, Style.Colors.ChipMutedText);
+    case EUITone::Dim:     return FUIChipColors(Style.Colors.ChipMuted, Style.Colors.ChipMutedText);
+    case EUITone::Accent:  return FUIChipColors(Style.Colors.ChipAccent, Style.Colors.ChipAccentText);
+    case EUITone::Ok:      return FUIChipColors(Style.Colors.ChipOk, Style.Colors.ChipOkText);
+    case EUITone::Warning: return FUIChipColors(Style.Colors.ChipWarning, Style.Colors.ChipWarningText);
+    case EUITone::Error:   return FUIChipColors(Style.Colors.ChipError, Style.Colors.ChipErrorText);
+    case EUITone::Special: return FUIChipColors(Style.Colors.ChipSpecial, Style.Colors.ChipSpecialText);
+    case EUITone::Code:    return FUIChipColors(Style.Colors.ChipCode, Style.Colors.ChipCodeText);
     }
-    return {Style.Colors.ChipNeutral, Style.Colors.ChipNeutralText};
+    return FUIChipColors(Style.Colors.ChipNeutral, Style.Colors.ChipNeutralText);
 }
 
 FColor FUIStyles::GetToneColor(const FUIStyle& Style, EUITone Tone)

@@ -11,12 +11,12 @@
 // Size points at the cursor as one widget; given a place, it covers that area of the window without
 // taking room:
 //
-//     SUICanvas Canvas("FrameGraph", {SUI::GetAvailableSize().X, SUI::Scaled(80.0f)});
-//     Canvas.FillRect({0.0f, 40.0f}, {6.0f, 80.0f}, SUI::GetStyle().Colors.Ok);
+//     SUICanvas Canvas("FrameGraph", FVector2(SUI::GetAvailableSize().X, SUI::Scaled(80.0f)));
+//     Canvas.FillRect(FVector2(0.0f, 40.0f), FVector2(6.0f, 80.0f), SUI::GetStyle().Colors.Ok);
 //     if (Canvas.WasClicked()) { SelectAt(Canvas.GetMousePosition()); }
 //
 //     SUICanvas Hud(GamePosition, GameSize, EUICanvasLayer::BehindPanels);
-//     Hud.Text(Font, 22.0f, {20.0f, 20.0f}, "SCORE 480", FColor::White());
+//     Hud.Text(Font, 22.0f, FVector2(20.0f, 20.0f), "SCORE 480", FColor::White());
 class SUICanvas final
 {
 public: // Functions

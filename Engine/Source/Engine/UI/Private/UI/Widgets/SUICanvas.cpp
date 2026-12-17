@@ -97,8 +97,8 @@ void SUICanvas::Image(uint64 TextureId, FVector2 Min, FVector2 Max, FColor Tint,
     const ImTextureRef Texture(static_cast<ImTextureID>(TextureId));
     if (Angle == 0.0f)
     {
-        DrawList->AddImage(Texture, FUIImGui::ToVec2(Origin + Min), FUIImGui::ToVec2(Origin + Max), {0.0f, 0.0f},
-            {1.0f, 1.0f}, FUIImGui::ToU32(Tint));
+        DrawList->AddImage(Texture, FUIImGui::ToVec2(Origin + Min), FUIImGui::ToVec2(Origin + Max), ImVec2(0.0f, 0.0f),
+            ImVec2(1.0f, 1.0f), FUIImGui::ToU32(Tint));
         return;
     }
     // The corners turned about the center; screen y points down, so the turn goes the other way
@@ -109,7 +109,7 @@ void SUICanvas::Image(uint64 TextureId, FVector2 Min, FVector2 Max, FColor Tint,
         return FUIImGui::ToVec2(Center + FVector2(X * Half.X, Y * Half.Y).Rotated(-Angle));
     };
     DrawList->AddImageQuad(Texture, Corner(-1.0f, -1.0f), Corner(1.0f, -1.0f), Corner(1.0f, 1.0f), Corner(-1.0f, 1.0f),
-        {0.0f, 0.0f}, {1.0f, 0.0f}, {1.0f, 1.0f}, {0.0f, 1.0f}, FUIImGui::ToU32(Tint));
+        ImVec2(0.0f, 0.0f), ImVec2(1.0f, 0.0f), ImVec2(1.0f, 1.0f), ImVec2(0.0f, 1.0f), FUIImGui::ToU32(Tint));
 }
 
 void SUICanvas::ImagePart(

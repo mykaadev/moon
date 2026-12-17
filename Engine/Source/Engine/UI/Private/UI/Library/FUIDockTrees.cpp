@@ -250,9 +250,9 @@ bool FUIDockTrees::Capture(const FUIDockTree& Tree, uint32 DockSpaceId, float Sc
         }
         if (Window->DockNode == nullptr && Window->DockId == 0 && (Window->Flags & ImGuiWindowFlags_ChildWindow) == 0)
         {
-            Layout.Floating.Add({FString(Id),
-                {(Window->Pos.x - Viewport->Pos.x) / Scale, (Window->Pos.y - Viewport->Pos.y) / Scale},
-                {Window->Size.x / Scale, Window->Size.y / Scale}});
+            Layout.Floating.Add(FUILayoutFloating(FString(Id),
+                FVector2((Window->Pos.x - Viewport->Pos.x) / Scale, (Window->Pos.y - Viewport->Pos.y) / Scale),
+                FVector2(Window->Size.x / Scale, Window->Size.y / Scale)));
         }
     }
     return true;

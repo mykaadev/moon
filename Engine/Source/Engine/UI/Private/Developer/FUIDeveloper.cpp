@@ -28,7 +28,7 @@ void FUIDeveloper::Register(MRegistries& Registries)
     Panel.ToggleCommand = FString(InspectCommand);
     Panel.Icon = EUIIcon::MousePointer;
     Panel.DefaultDock = EUIDock::Floating;
-    Panel.DefaultSize = {560.0f, 640.0f};
+    Panel.DefaultSize = FVector2(560.0f, 640.0f);
     Panel.Draw = [Tool]()
     {
         Tool->Draw();

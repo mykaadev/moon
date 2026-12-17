@@ -65,31 +65,31 @@ EUITaskClick SUI::TaskProgress(FStringView Id, FStringView Text, int32 Done, int
     const float CancelWidth = bCanCancel ? MeasureText("Cancel", EUIFont::Small) + Scaled(12.0f) : 0.0f;
     const float Parts = DotEnd + TextWidth + Gap + StepsWidth + Gap + CancelWidth + Scaled(4.0f);
     const float BarWidth = FMath::Max(Scaled(TaskBarMinWidth), Width - Parts);
-    const SUICanvas Canvas(Id, {Parts + BarWidth, GetLineHeight(EUIFont::Small) + Scaled(4.0f)});
+    const SUICanvas Canvas(Id, FVector2(Parts + BarWidth, GetLineHeight(EUIFont::Small) + Scaled(4.0f)));
     const FVector2 Size = Canvas.GetSize();
     const float TextY = (Size.Y - GetLineHeight(EUIFont::Small)) * 0.5f;
-    Canvas.FillRect({0.0f, 0.0f}, Size, Canvas.IsHovered() ? Colors.Hover : Colors.Raised, Scaled(3.0f));
-    Canvas.StrokeRect({0.0f, 0.0f}, Size, Colors.PopupLine, 1.0f, Scaled(3.0f));
+    Canvas.FillRect(FVector2(0.0f, 0.0f), Size, Canvas.IsHovered() ? Colors.Hover : Colors.Raised, Scaled(3.0f));
+    Canvas.StrokeRect(FVector2(0.0f, 0.0f), Size, Colors.PopupLine, 1.0f, Scaled(3.0f));
 
     // A dot, the text and the steps in mono
-    Canvas.FillCircle({Scaled(11.5f), Size.Y * 0.5f}, Scaled(3.5f), Colors.Accent);
+    Canvas.FillCircle(FVector2(Scaled(11.5f), Size.Y * 0.5f), Scaled(3.5f), Colors.Accent);
     float X = DotEnd;
-    Canvas.Text({X, TextY}, Text, Colors.Text);
+    Canvas.Text(FVector2(X, TextY), Text, Colors.Text);
     X += TextWidth + Gap;
     if (!Steps.IsEmpty())
     {
         const SUIFontScope Mono(EUIFont::MonoSmall);
-        Canvas.Text({X, (Size.Y - GetLineHeight(EUIFont::MonoSmall)) * 0.5f}, Steps, Colors.TextFaint);
+        Canvas.Text(FVector2(X, (Size.Y - GetLineHeight(EUIFont::MonoSmall)) * 0.5f), Steps, Colors.TextFaint);
         X += StepsWidth;
     }
 
     // The bar: 4 pixels of accent on its track
     const float BarY = (Size.Y - Scaled(4.0f)) * 0.5f;
-    Canvas.FillRect({X, BarY}, {X + BarWidth, BarY + Scaled(4.0f)}, Colors.Line, Scaled(2.0f));
+    Canvas.FillRect(FVector2(X, BarY), FVector2(X + BarWidth, BarY + Scaled(4.0f)), Colors.Line, Scaled(2.0f));
     const float Fraction = Total > 0 ? FMath::Clamp(static_cast<float>(Done) / static_cast<float>(Total), 0.0f, 1.0f) : 0.0f;
     if (Fraction > 0.0f)
     {
-        Canvas.FillRect({X, BarY}, {X + BarWidth * Fraction, BarY + Scaled(4.0f)}, Colors.Accent, Scaled(2.0f));
+        Canvas.FillRect(FVector2(X, BarY), FVector2(X + BarWidth * Fraction, BarY + Scaled(4.0f)), Colors.Accent, Scaled(2.0f));
     }
     X += BarWidth + Gap;
 
@@ -100,9 +100,10 @@ EUITaskClick SUI::TaskProgress(FStringView Id, FStringView Text, int32 Done, int
         bOverCancel = Canvas.IsHovered() && Canvas.GetMousePosition().X >= X;
         if (bOverCancel)
         {
-            Canvas.FillRect({X, Scaled(2.0f)}, {X + CancelWidth, Size.Y - Scaled(2.0f)}, Colors.ControlActive, Scaled(3.0f));
+            Canvas.FillRect(FVector2(X, Scaled(2.0f)), FVector2(X + CancelWidth, Size.Y - Scaled(2.0f)),
+                Colors.ControlActive, Scaled(3.0f));
         }
-        Canvas.Text({X + Scaled(6.0f), TextY}, "Cancel", bOverCancel ? Colors.Text : Colors.TextMuted);
+        Canvas.Text(FVector2(X + Scaled(6.0f), TextY), "Cancel", bOverCancel ? Colors.Text : Colors.TextMuted);
     }
     if (!Canvas.WasClicked())
     {

@@ -11,7 +11,7 @@
 // of a frame, describes it and the containers that hold it, and changes the style tokens it
 // reads for as long as the program runs
 //
-//     const TArray<int32> Path = FUIInspector::FindPathAt(Recorder.GetLastFrame(), {120.0f, 48.0f});
+//     const TArray<int32> Path = FUIInspector::FindPathAt(Recorder.GetLastFrame(), FVector2(120.0f, 48.0f));
 //     const FString Report = FUIInspector::DescribePath(Recorder.GetLastFrame(), Path);
 class FUIInspector final
 {

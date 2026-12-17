@@ -460,7 +460,7 @@ public: // Functions
      * in the frame it is chosen
      */
     [[nodiscard]] static bool MenuItem(FStringView Label, FStringView Shortcut = "", bool bChecked = false, bool bEnabled = true,
-        FStringView Badge = {}, FUISite Site = FUISite::Here());
+        FStringView Badge = FStringView(), FUISite Site = FUISite::Here());
 
     /** Draws a menu item whose label has the color of Tone, such as Error for a destructive action. True in the frame it is chosen */
     [[nodiscard]] static bool ToneMenuItem(FStringView Label, FStringView Shortcut, EUITone Tone, bool bEnabled = true);

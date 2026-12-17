@@ -464,8 +464,8 @@ bool MUIContext::FindPanelArea(FName Id, FVector2& OutPosition, FVector2& OutSiz
     }
     const ImGuiWindow* const Window = ImGui::FindWindowByName(FUIDockTrees::GetWindowName(FindPanel(Id)->Desc).GetCStr());
     const ImVec2 Scale = ImGui::GetIO().DisplayFramebufferScale;
-    OutPosition = {Window->Pos.x * Scale.x, Window->Pos.y * Scale.y};
-    OutSize = {Window->Size.x * Scale.x, Window->Size.y * Scale.y};
+    OutPosition = FVector2(Window->Pos.x * Scale.x, Window->Pos.y * Scale.y);
+    OutSize = FVector2(Window->Size.x * Scale.x, Window->Size.y * Scale.y);
     return true;
 }
 

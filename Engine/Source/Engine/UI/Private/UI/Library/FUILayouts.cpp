@@ -265,7 +265,7 @@ TArrayView<const FUILayouts::FPreset> FUILayouts::GetPresets()
                 ENGINE_CHECKF(!Other.Name.Equals(Name.Get(""), ECaseSensitivity::Insensitive), "Two preset layouts are named '{}'.", Other.Name);
                 ENGINE_CHECKF(Other.Order != Order.Get(0), "The preset layout '{}' has the Order of '{}'.", File.Path, Other.Name);
             }
-            Read.Add({Name.Get(""), Order.Get(0), File.Text});
+            Read.Add(FPreset(Name.Get(""), Order.Get(0), File.Text));
         }
         Read.StableSort([](const FPreset& A, const FPreset& B)
         {
@@ -338,8 +338,8 @@ TResult<FUILayoutFloating> FUILayouts::ReadFloating(const FTomlNode& Table, FStr
     }
     FUILayoutFloating Floating;
     Floating.Panel = Panel.GetValue();
-    Floating.Position = {static_cast<float>(Rect[0]), static_cast<float>(Rect[1])};
-    Floating.Size = {static_cast<float>(Rect[2]), static_cast<float>(Rect[3])};
+    Floating.Position = FVector2(static_cast<float>(Rect[0]), static_cast<float>(Rect[1]));
+    Floating.Size = FVector2(static_cast<float>(Rect[2]), static_cast<float>(Rect[3]));
     return Floating;
 }
 
