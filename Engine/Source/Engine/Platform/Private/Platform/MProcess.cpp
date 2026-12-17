@@ -1,5 +1,9 @@
 #include "Platform/MProcess.h"
 
+#include "FileSystem/Library/FFileSystem.h"
+#include "FileSystem/Library/FPath.h"
+#include "Misc/Library/FSystem.h"
+
 #include <SDL3/SDL.h>
 
 TResult<TUniquePtr<MProcess>> MProcess::Create(const FProcessDesc& Desc)
@@ -68,6 +72,27 @@ void MProcess::Kill()
     SDL_KillProcess(Process, true);
 }
 
+FString MProcess::FindProgram(FStringView Name)
+{
+#if defined(_WIN32)
+    if (!Name.Contains("/") && !Name.Contains("\\") && !Name.Contains("."))
+    {
+        for (const FString& Folder : FSystem::GetEnvironmentValue("PATH").Split(";", true))
+        {
+            for (const FStringView Extension : {FStringView(".exe"), FStringView(".cmd"), FStringView(".bat")})
+            {
+                const FString Path = FPath::Combine(Folder, FString::Format("{}{}", Name, Extension));
+                if (FFileSystem::Exists(Path))
+                {
+                    return Path.Replace("/", "\\");
+                }
+            }
+        }
+    }
+#endif
+    return FString(Name);
+}
+
 TResult<SDL_Process*> MProcess::CreatePlatformProcess(const FProcessDesc& Desc, bool bCaptureOutput)
 {
     if (Desc.Arguments.IsEmpty())
@@ -75,15 +100,26 @@ TResult<SDL_Process*> MProcess::CreatePlatformProcess(const FProcessDesc& Desc, 
         return MakeError("Cannot start a program: none was given.");
     }
 
+    const FString Program = FindProgram(Desc.Arguments[0]);
     TArray<const char*> ArgumentPointers;
     for (const FString& Argument : Desc.Arguments)
     {
-        ArgumentPointers.Add(Argument.GetCStr());
+        ArgumentPointers.Add(ArgumentPointers.IsEmpty() ? Program.GetCStr() : Argument.GetCStr());
     }
     ArgumentPointers.Add(nullptr);
 
     const SDL_PropertiesID Properties = SDL_CreateProperties();
     SDL_SetPointerProperty(Properties, SDL_PROP_PROCESS_CREATE_ARGS_POINTER, ArgumentPointers.GetData());
+    if (Program.EndsWith(".cmd") || Program.EndsWith(".bat"))
+    {
+        // SDL breaks a batch file whose folder has spaces, so the shell gets the whole line
+        FString Line = FString::Format("\"{}\"", Program);
+        for (int32 Index = 1; Index < Desc.Arguments.Num(); ++Index)
+        {
+            Line.Append(FString::Format(" \"{}\"", Desc.Arguments[Index]));
+        }
+        SDL_SetStringProperty(Properties, SDL_PROP_PROCESS_CREATE_CMDLINE_STRING, FString::Format("cmd.exe /d /s /c \"{}\"", Line).GetCStr());
+    }
     if (!Desc.WorkingDirectory.IsEmpty())
     {
         SDL_SetStringProperty(Properties, SDL_PROP_PROCESS_CREATE_WORKING_DIRECTORY_STRING, Desc.WorkingDirectory.GetCStr());

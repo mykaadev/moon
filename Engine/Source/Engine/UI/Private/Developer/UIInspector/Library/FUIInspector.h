@@ -32,12 +32,6 @@ public: // Functions
     /** One line per Path widget, outermost first */
     [[nodiscard]] static FString DescribePath(TArrayView<const FUIWidgetRecord> Widgets, TArrayView<const int32> Path);
 
-    /** The program and arguments that open Line of File, from CodeEditor */
-    [[nodiscard]] static TArray<FString> GetCodeEditorArguments(FStringView CodeEditor, FStringView File, int32 Line);
-
-    /** The file name of the program of the CodeEditor command line, such as "code" */
-    [[nodiscard]] static FString GetCodeEditorName(FStringView CodeEditor);
-
     /** Opens Line of File with the CodeEditor command line. Returns what it opened, for people */
     [[nodiscard]] static TResult<FString> OpenCode(FStringView CodeEditor, FStringView File, int32 Line);
 

@@ -1,0 +1,19 @@
+# The UI inspector finds the widget at a point, tries another style on it, takes that back and picks with the mouse
+ui.inspect
+script.wait --frames=10
+script.expect --front=Debug.UIInspector
+ui.inspect --at=1742,16
+ui.style --token=Accent --value=#FF8800
+script.wait --frames=4
+ui.style --token=Accent
+ui.style
+ui.pick
+script.mouse --at=1742,16
+script.wait --frames=4
+# Esc ends a pick and does nothing else
+ui.pick
+script.wait --frames=2
+script.key Escape
+script.wait --frames=2
+script.expect --front=Debug.UIInspector
+ui.inspect

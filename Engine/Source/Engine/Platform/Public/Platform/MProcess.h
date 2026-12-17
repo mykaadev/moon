@@ -32,6 +32,9 @@ private:
     /** Constructor */
     explicit MProcess(struct SDL_Process& InProcess);
 
+    /** The file of a program named without a folder; Windows alone does not find .cmd and .bat files */
+    [[nodiscard]] static FString FindProgram(FStringView Name);
+
     /** Starts the platform process, capturing its output when bCaptureOutput is true */
     [[nodiscard]] static TResult<struct SDL_Process*> CreatePlatformProcess(const FProcessDesc& Desc, bool bCaptureOutput);
 
