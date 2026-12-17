@@ -133,18 +133,23 @@ TResult<FCommandResult> MWorldCommandRunner::Duplicate(const MCommandArguments& 
         Copies.Add(*Copy);
     }
     GetWorld().RefreshTransforms();
-    if (Copies.Num() > 1 && Context.SelectMany)
-    {
-        Context.SelectMany(Copies);
-    }
-    else
-    {
-        FWorldCommands::Select(Context.Select, Copies.Last());
-    }
+    SelectMade(Copies);
     const FString Message = Copies.Num() == 1
         ? FString::Format("Duplicated '{}' as '{}'.", (*Sources)[0].GetName(), Copies[0].GetName())
         : FString::Format("Duplicated {} entities.", Copies.Num());
     return FCommandResult(Message, Copies.Last().GetNumber());
+}
+
+void MWorldCommandRunner::SelectMade(TArrayView<const MEntity> Made) const
+{
+    if (Made.Num() > 1 && Context.SelectMany)
+    {
+        Context.SelectMany(Made);
+    }
+    else if (Made.Num() > 0)
+    {
+        FWorldCommands::Select(Context.Select, Made[Made.Num() - 1]);
+    }
 }
 
 TResult<MEntity> MWorldCommandRunner::DuplicateOne(MEntity Source) const

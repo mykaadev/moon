@@ -62,6 +62,9 @@ private: // Functions
     /** A copy of Source beside it, recorded as made in the open transaction */
     [[nodiscard]] TResult<MEntity> DuplicateOne(MEntity Source) const;
 
+    /** Selects the entities that a command made together, the last one primary */
+    void SelectMade(TArrayView<const MEntity> Made) const;
+
     /** entity.list */
     [[nodiscard]] TResult<FCommandResult> List(const MCommandArguments& Arguments);
 
@@ -88,6 +91,9 @@ private: // Functions
 
     /** edit.paste */
     [[nodiscard]] TResult<FCommandResult> Paste(const MCommandArguments& Arguments);
+
+    /** Moves the pasted Roots of Made sideways together until none stands in the place of another entity */
+    void StepAside(TArrayView<const MEntity> Made, TArrayView<const MEntity> Roots) const;
 
     /** mesh.addparts */
     [[nodiscard]] TResult<FCommandResult> AddParts(const MCommandArguments& Arguments);
@@ -122,6 +128,12 @@ private: // Variables
 
     /** The first line of copied entities on the clipboard */
     static constexpr FStringView ClipboardHeader = "# Moon entities";
+
+    /** How far a paste steps aside from what stands in its place, in centimeters: four steps of the editor's grid */
+    static constexpr float PasteStep = 64.0f;
+
+    /** How close two entities are, in centimeters, to stand in the same place */
+    static constexpr float SamePlace = 0.1f;
 
     /** The line between two copied objects on the clipboard */
     static constexpr FStringView ObjectSeparator = "\n# ---\n";

@@ -57,7 +57,7 @@ TResult<FCommandResult> MWorldCommandRunner::Paste(const MCommandArguments& Argu
     ENGINE_RETURN_IF_ERROR(Made);
 
     // The pasted roots go under --parent, or stay beside the originals, with names of their own
-    MEntity First;
+    TArray<MEntity> Roots;
     int32 Count = 0;
     for (const MEntity Entity : *Made)
     {
@@ -66,7 +66,7 @@ TResult<FCommandResult> MWorldCommandRunner::Paste(const MCommandArguments& Argu
         {
             continue;
         }
-        First = First.IsValid() ? First : Entity;
+        Roots.Add(Entity);
         FWorldCommands::GiveFreeName(Entity);
         if (Parent->IsValid())
         {
@@ -74,10 +74,65 @@ TResult<FCommandResult> MWorldCommandRunner::Paste(const MCommandArguments& Argu
             Entity.SetFolder("");
         }
     }
+    StepAside(*Made, Roots);
     GetWorld().RefreshTransforms();
-    FWorldCommands::Select(Context.Select, First);
+    SelectMade(Roots);
     return FCommandResult(
-        FString::Format("Pasted {} {}.", Count, Count == 1 ? "entity" : "entities"), First.GetNumber());
+        FString::Format("Pasted {} {}.", Count, Count == 1 ? "entity" : "entities"), Roots.Last().GetNumber());
+}
+
+void MWorldCommandRunner::StepAside(TArrayView<const MEntity> Made, TArrayView<const MEntity> Roots) const
+{
+    // Where every other entity stands
+    TArray<FVector> Taken;
+    GetWorld().Each<FTransformComponent>([&Taken, &Made](MEntity Entity, const FTransformComponent&)
+    {
+        if (!Made.Contains(Entity))
+        {
+            Taken.Add(Entity.ComputeWorldTransform().Location);
+        }
+    });
+
+    // The roots keep their places among themselves, so they all step by the same amount. Each step leaves at least one
+    // place behind, so the steps end
+    TArray<FTransform> Places;
+    for (const MEntity Root : Roots)
+    {
+        Places.Add(Root.ComputeWorldTransform());
+    }
+    const auto IsTaken = [&](const FVector& Offset)
+    {
+        for (int32 Index = 0; Index < Roots.Num(); ++Index)
+        {
+            const FVector Place = Places[Index].Location + Offset;
+            const bool bTaken = Roots[Index].HasComponent<FTransformComponent>()
+                && Taken.FindByPredicate([&Place](const FVector& Other)
+            {
+                return (Other - Place).LengthSquared() < SamePlace * SamePlace;
+            }) != nullptr;
+            if (bTaken)
+            {
+                return true;
+            }
+        }
+        return false;
+    };
+    FVector Offset;
+    while (IsTaken(Offset))
+    {
+        Offset.Y += PasteStep;
+    }
+    if (Offset.Y == 0.0f)
+    {
+        return;
+    }
+    for (int32 Index = 0; Index < Roots.Num(); ++Index)
+    {
+        if (Roots[Index].HasComponent<FTransformComponent>())
+        {
+            Roots[Index].SetWorldPlace(Places[Index].Location + Offset, Places[Index].Rotation);
+        }
+    }
 }
 
 void MWorldCommandRunner::RegisterClipboardCommands(MCommands& Commands, const TSharedPtr<MWorldCommandRunner>& Runner)
@@ -92,7 +147,7 @@ void MWorldCommandRunner::RegisterClipboardCommands(MCommands& Commands, const T
 
     FCommandDesc Paste("edit.paste", "Paste");
     Paste.Category = "Edit";
-    Paste.Description = "Makes the copied entities again, with new ids, beside the originals or under --parent.";
+    Paste.Description = "Makes the copied entities again, with new ids, where they were or beside what stands there, or under --parent.";
     Paste.Shortcut = "Ctrl V";
     Paste.Inputs = {FCommandInput::MakeOptional("parent", "entity", "The entity to paste under")};
     FAuthoringCommands::RegisterEdit(Commands, MoveTemp(Paste), Runner->Context,
