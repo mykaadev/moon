@@ -161,6 +161,7 @@ void FEditorScripts::RegisterExpect(MEditorTool& Tool, MEditor& Editor)
     Inputs.Add(FCommandInput::MakeOptional(
         "browsed", "asset", "An asset the Content Browser has selected, such as Meshes/CellCard"));
     Inputs.Add(FCommandInput::MakeOptional("asset", "asset", "An asset the project has, such as Meshes/CellCard"));
+    Inputs.Add(FCommandInput::MakeOptional("holds", "text", "With --asset: text that its file has, such as bConsume = true"));
     Inputs.Add(FCommandInput::MakeOptional(
         "document", "text", "The name of the scene or prefab in front, such as CrateStack"));
     Inputs.Add(FCommandInput::MakeOptional(
@@ -314,7 +315,8 @@ TResult<FCommandResult> FEditorScripts::RunMouse(MEditor& Editor, const MCommand
         Place += Origin.GetValue();
     }
 
-    // The UI takes one change of the mouse a frame, so a whole click can be given at once
+    // The buttons go through the window, so the mouse is in its place a frame before them, as with a hand. The UI takes
+    // one change of a button a frame, so a whole click can be given at once
     const FString What = Arguments.GetArgumentOr("do", "left");
     const bool bRight = What == "right";
     const int32 Clicks = What == "double" ? 2 : (What == "left" || bRight ? 1 : 0);
@@ -323,14 +325,15 @@ TResult<FCommandResult> FEditorScripts::RunMouse(MEditor& Editor, const MCommand
         return MakeError("--do takes left, right, double, down, up or move, not '{}'.", What);
     }
     UI.AddMousePosition(Place);
+    MWindow& Window = Editor.GetApplication().GetSubsystem<MWindow>();
     for (int32 Index = 0; Index < Clicks; ++Index)
     {
-        UI.AddMouseButton(bRight, true);
-        UI.AddMouseButton(bRight, false);
+        Window.QueueMouseButton(bRight, true);
+        Window.QueueMouseButton(bRight, false);
     }
     if (What == "down" || What == "up")
     {
-        UI.AddMouseButton(false, What == "down");
+        Window.QueueMouseButton(false, What == "down");
     }
     return FCommandResult(FString::Format("Mouse {} at {:.0f}, {:.0f}.", What, Place.X, Place.Y));
 }
@@ -526,6 +529,16 @@ TResult<FCommandResult> FEditorScripts::Expect(MEditor& Editor, const MCommandAr
         ENGINE_RETURN_IF_ERROR(Entry);
         What = FString::Format("asset '{}' selected in the Content Browser", *Asset);
         bFound = Editor.IsBrowsed(Entry->Id);
+    }
+    else if (const FString* const Holds = Arguments.FindArgument("holds"))
+    {
+        const MAssetRegistry& Registry = Editor.GetApplication().GetSubsystem<MAssetRegistry>();
+        const TResult<FAssetEntry> Entry = Registry.Resolve(Arguments.GetArgumentOr("asset", ""));
+        ENGINE_RETURN_IF_ERROR(Entry);
+        const TResult<FString> Text = FFileSystem::ReadTextFile(Entry->SourcePath);
+        ENGINE_RETURN_IF_ERROR(Text);
+        What = FString::Format("text '{}' in {}", *Holds, MAssetRegistry::GetDisplayName(*Entry));
+        bFound = Text->Contains(*Holds);
     }
     else if (const FString* const Known = Arguments.FindArgument("asset"))
     {

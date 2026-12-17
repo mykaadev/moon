@@ -48,6 +48,10 @@ private: // Functions
      *  writes the file once */
     void DrawMaterial(float Width);
 
+    /** Draws the options of the chosen context, action and key of an .input file, Width pixels wide; saves a change once its
+     *  field is let go */
+    void DrawInput(float Width);
+
     /** Draws the section Name, a header as the facts' sections have over the fields of Struct in Object, Width pixels wide,
      *  disabled for an asset that cannot change; true when a value changed */
     [[nodiscard]] bool DrawFields(FStringView Name, const struct FStructInfo& Struct, void* Object,

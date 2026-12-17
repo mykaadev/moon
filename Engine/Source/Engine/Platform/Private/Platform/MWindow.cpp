@@ -145,6 +145,15 @@ void MWindow::QueueText(FStringView Text)
     QueuedInputs.Add(MoveTemp(Input));
 }
 
+void MWindow::QueueMouseButton(bool bRight, bool bDown)
+{
+    FQueuedInput Input;
+    Input.MouseButton = static_cast<uint8>(bRight ? SDL_BUTTON_RIGHT : SDL_BUTTON_LEFT);
+    Input.bDown = bDown;
+    Input.bWaits = true;
+    QueuedInputs.Add(MoveTemp(Input));
+}
+
 void MWindow::QueueDrop(FStringView Path)
 {
     FQueuedInput Input;
@@ -170,16 +179,33 @@ void MWindow::HandOutQueued()
         {SDL_SCANCODE_RGUI, SDL_KMOD_RGUI},
     };
 
-    const TArray<FQueuedInput> Queued = MoveTemp(QueuedInputs);
+    TArray<FQueuedInput> Queued = MoveTemp(QueuedInputs);
     QueuedInputs.Clear();
-    for (const FQueuedInput& Input : Queued)
+    bool bLater = false;
+    for (FQueuedInput& Input : Queued)
     {
+        bLater = bLater || Input.bWaits;
+        if (bLater)
+        {
+            Input.bWaits = false;
+            QueuedInputs.Add(MoveTemp(Input));
+            continue;
+        }
         SDL_Event Made;
         if (Input.Text.IsSet())
         {
             Made.type = SDL_EVENT_TEXT_INPUT;
             Made.text.windowID = SDL_GetWindowID(Handle);
             Made.text.text = Input.Text->GetCStr();
+        }
+        else if (Input.MouseButton != 0)
+        {
+            Made.type = Input.bDown ? SDL_EVENT_MOUSE_BUTTON_DOWN : SDL_EVENT_MOUSE_BUTTON_UP;
+            Made.button.windowID = SDL_GetWindowID(Handle);
+            Made.button.which = 0;
+            Made.button.button = Input.MouseButton;
+            Made.button.down = Input.bDown;
+            Made.button.clicks = 1;
         }
         else if (Input.Dropped.IsSet())
         {

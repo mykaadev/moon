@@ -16,6 +16,8 @@
 #include "Debug/MDebugDraw.h"
 #include "FileSystem/Library/FFileSystem.h"
 #include "FileSystem/Library/FPath.h"
+#include "Input/FInputAssetTypes.h"
+#include "InputEditor/Library/FInputEditor.h"
 #include "MEditor.h"
 #include "Materials/Library/FMaterials.h"
 #include "Meshes/Library/FMeshes.h"
@@ -94,6 +96,7 @@ void FAssetViewer::Stop(FAssetViewerData& Data, MEditor& Editor)
 {
     Editor.GetApplication().GetSubsystem<MAudio>().Stop(Data.Hearing);
     Data.Preview.Reset();
+    Data.Input.Tried.Reset();
 }
 
 TResult<FCommandResult> FAssetViewer::Open(FAssetViewerData& Data, MEditor& Editor, FStringView Asset)
@@ -122,6 +125,10 @@ TResult<FCommandResult> FAssetViewer::Open(FAssetViewerData& Data, MEditor& Edit
     {
         (void)SaveImport(Data, Editor);
     }
+    if (Data.Input.bChanged)
+    {
+        (void)FInputEditor::Save(Data.Input, Editor, "Change Input");
+    }
 
     // The asset with its file's size and what points at it; a mesh in a world of its own, read for its collision,
     // sockets and facts, and a material on a ball in one
@@ -135,6 +142,7 @@ TResult<FCommandResult> FAssetViewer::Open(FAssetViewerData& Data, MEditor& Edit
     Data.Preview.Reset();
     ReadImport(Data, Editor);
     ReadMaterial(Data, Editor);
+    FInputEditor::Open(Data.Input, Editor, Entry.Type == FInputAssetTypes::InputActions ? Entry.Id : FAssetId());
     MAssetLoader& Loader = Editor.GetApplication().GetSubsystem<MAssetLoader>();
     if (Entry.Type == FAssetsAssetTypes::Mesh)
     {
@@ -550,6 +558,7 @@ void FAssetViewer::Refresh(FAssetViewerData& Data, MEditor& Editor)
         Data.Material.Reset();
         Data.bMaterialChanged = false;
         Data.bImportChanged = false;
+        FInputEditor::Open(Data.Input, Editor, FAssetId());
         return;
     }
 
@@ -576,6 +585,10 @@ void FAssetViewer::Refresh(FAssetViewerData& Data, MEditor& Editor)
         {
             Editor.GetApplication().GetSubsystem<MAssetRegistry>().PollSoon();
         }
+    }
+    if (Data.Input.Asset.IsValid() && !Data.Input.bChanged && (bChanges || bFile))
+    {
+        FInputEditor::Read(Data.Input, Editor);
     }
     if (!bChanges)
     {

@@ -29,8 +29,8 @@ FString FReflection::MakeTypeDisplayName(FStringView Name)
 
 FString FReflection::SpaceWords(FStringView Name)
 {
-    // A word starts at a capital after a small letter or a digit, at a capital that starts a
-    // small-letter run after capitals ("HTTPServer" is "HTTP Server"), and at a digit after a letter
+    // A word starts at a capital after a small letter, at a capital that starts a small-letter run after
+    // capitals or a digit ("HTTPServer" is "HTTP Server"), and at a digit after a letter ("Axis2D" is "Axis 2D")
     FString Result;
     for (int32 Index = 0; Index < Name.Len(); ++Index)
     {
@@ -38,8 +38,8 @@ FString FReflection::SpaceWords(FStringView Name)
         if (Index > 0)
         {
             const char Before = Name[Index - 1];
-            const bool bAfterSmall = FChar::IsUpper(Character) && (FChar::IsLower(Before) || FChar::IsDigit(Before));
-            const bool bEndsCapitals = FChar::IsUpper(Character) && FChar::IsUpper(Before) && Index + 1 < Name.Len() && FChar::IsLower(Name[Index + 1]);
+            const bool bAfterSmall = FChar::IsUpper(Character) && FChar::IsLower(Before);
+            const bool bEndsCapitals = FChar::IsUpper(Character) && (FChar::IsUpper(Before) || FChar::IsDigit(Before)) && Index + 1 < Name.Len() && FChar::IsLower(Name[Index + 1]);
             const bool bNumber = FChar::IsDigit(Character) && FChar::IsAlpha(Before);
             if (bAfterSmall || bEndsCapitals || bNumber)
             {

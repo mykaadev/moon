@@ -18,6 +18,9 @@
 class MInputActions final
 {
 public: // Functions
+    /** The length at which an input counts as down, for what only starts or ends with it, such as a jump on a trigger */
+    static constexpr float PressThreshold = 0.5f;
+
     /** No actions */
     MInputActions() = default;
 

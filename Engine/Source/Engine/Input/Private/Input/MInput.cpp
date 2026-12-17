@@ -167,6 +167,53 @@ void MInput::ListenTo(MWindow& InWindow, TArray<EKey> InToolKeys)
     });
 }
 
+void MInput::ListenToAll(MWindow& InWindow)
+{
+    ListenTo(InWindow, {});
+    bHearsAll = true;
+
+    // The window told of the gamepads that were there when it opened, long ago
+    OpenFirstGamepad();
+}
+
+TOptional<FInputSource> MInput::FindPressed(bool bWholeSticks) const
+{
+    const auto WentDown = [this](FInputSource Source)
+    {
+        return Current.Read(Source).Length() >= MInputActions::PressThreshold
+            && Previous.Read(Source).Length() < MInputActions::PressThreshold;
+    };
+    for (int32 Index = 0; Index < KeyCount; ++Index)
+    {
+        if (const FInputSource Source = FInputSource::FromKey(static_cast<EKey>(Index)); WentDown(Source))
+        {
+            return Source;
+        }
+    }
+    for (int32 Index = 0; Index < FInputDeviceState::MouseButtonCount; ++Index)
+    {
+        if (const FInputSource Source = FInputSource::FromMouse(static_cast<EMouseInput>(Index)); WentDown(Source))
+        {
+            return Source;
+        }
+    }
+    if (Current.MouseWheel != 0.0f)
+    {
+        return FInputSource::FromMouse(EMouseInput::Wheel);
+    }
+
+    // Whole sticks come before their axes, which move with them
+    for (int32 Index = static_cast<int32>(EGamepadInput::Count) - 1; Index >= 0; --Index)
+    {
+        const FInputSource Source = FInputSource::FromGamepad(static_cast<EGamepadInput>(Index));
+        if ((bWholeSticks || !Source.Is2D()) && WentDown(Source))
+        {
+            return Source;
+        }
+    }
+    return {};
+}
+
 void MInput::RegisterSubsystem(MComponentRegistry& Types)
 {
     FSubsystemType Type;
@@ -192,7 +239,7 @@ void MInput::Deinitialize()
 
 void MInput::AskWindowHold()
 {
-    if (Window != nullptr)
+    if (Window != nullptr && !bHearsAll)
     {
         Window->HoldMouse(bMouseCaptured);
     }
@@ -208,7 +255,7 @@ void MInput::OnWindowEvent(const SDL_Event& Event)
         // Keys typed into a text field do not reach gameplay, except the tool keys, which close
         // what took the keyboard. The system's key repeat is ignored: gameplay wants the physical state
         if (!Event.key.repeat
-            && (!Window->IsKeyboardTaken() || !Event.key.down || IsToolKey(static_cast<uint32>(Event.key.scancode))))
+            && (bHearsAll || !Window->IsKeyboardTaken() || !Event.key.down || IsToolKey(static_cast<uint32>(Event.key.scancode))))
         {
             OnKeyEvent(static_cast<uint32>(Event.key.scancode), Event.key.down);
         }
@@ -221,7 +268,7 @@ void MInput::OnWindowEvent(const SDL_Event& Event)
     case SDL_EVENT_MOUSE_BUTTON_DOWN:
     case SDL_EVENT_MOUSE_BUTTON_UP:
         // Clicks on the tools' panels do not reach gameplay; releases always do
-        if (!Window->IsMouseTaken() || !Event.button.down)
+        if (bHearsAll || !Window->IsMouseTaken() || !Event.button.down)
         {
             OnMouseButtonEvent(Event.button.button, Event.button.down);
         }
@@ -229,7 +276,7 @@ void MInput::OnWindowEvent(const SDL_Event& Event)
 
     case SDL_EVENT_MOUSE_WHEEL:
         // The hidden cursor of a held mouse may rest over a panel, which then gets no say
-        if (bMouseCaptured || !Window->IsMouseTaken())
+        if (bHearsAll || bMouseCaptured || !Window->IsMouseTaken())
         {
             OnMouseWheel(Event.wheel.y);
         }
@@ -328,6 +375,11 @@ void MInput::OnGamepadRemoved(uint32 InstanceId)
     CloseGamepad();
 
     // Another connected gamepad takes over
+    OpenFirstGamepad();
+}
+
+void MInput::OpenFirstGamepad()
+{
     int32 Count = 0;
     if (SDL_JoystickID* const Ids = SDL_GetGamepads(&Count))
     {

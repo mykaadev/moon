@@ -12,20 +12,13 @@ A game does not read keys directly. It reads **actions**, such as *Move*, and a 
 
 ## 1. Look at the input file
 
-A new project already has an input file. Open `Content/Input/Play.input`. This is a part of it:
-
-```toml
-[Contexts.Play.Actions.Move]
-Type = "Axis2D"
-Bindings = [
-    { Input = "Keyboard.D" },
-    { Input = "Keyboard.A", bNegate = true },
-    { Input = "Keyboard.W", Axis = "Y" },
-    { Input = "Keyboard.S", Axis = "Y", bNegate = true },
-]
-```
+1. In the Content Browser, open the `Input` folder and double-click `Play`.
+2. Click **Move** in the list of actions.
+3. Hold `W`. The dot beside **Move** turns green.
 
 *Move* is a direction with two numbers. `D` and `A` change the first number, X. `W` and `S` change the second, Y. `Play` is a **context**, a group of actions that you turn on together.
+
+To change a key, click it and press the new one. `Ctrl Z` takes it back.
 
 The engine loads this file each time the game starts, because the project names it. You see it in the editor, in **Edit > Settings > Scenes & Startup**, as **Input Actions**.
 

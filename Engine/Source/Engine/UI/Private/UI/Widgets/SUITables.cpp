@@ -230,6 +230,11 @@ bool SUI::WasDoubleClicked()
     return ImGui::IsItemHovered() && ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left);
 }
 
+bool SUI::IsHovered()
+{
+    return ImGui::IsItemHovered();
+}
+
 bool SUI::BeginProperties(FStringView Id, FUISite Site)
 {
     const FString Name(Id);

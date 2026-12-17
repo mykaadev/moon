@@ -62,15 +62,15 @@ public: // Functions
     /** One value of Property as TOML, such as 1.5, [0.0, 2.0], "#FFFFFFFF" or { Weight = 2.0 }: a struct is an inline table of the values that differ from its type's defaults, and a list an array */
     [[nodiscard]] static FString WriteValue(const FPropertyInfo& Property, const void* Value);
 
+    /** The values of Object, an instance of Struct, that differ from its type's defaults, as an inline table such as { Floor = 2 } */
+    [[nodiscard]] static FString WriteInlineTable(const FStructInfo& Struct, const void* Object);
+
     /** Reads one value of Property, written as WriteValue writes it, into Value; a struct reads from an inline table such as { Floor = 2 }. Fails when Text is not such a value, and names the property */
     [[nodiscard]] static TResult<void> ReadValue(const FPropertyInfo& Property, void* Value, FStringView Text);
 
 private:
     /** Writes the properties of Struct in Object that differ from those in Defaults, each key after Prefix, to Out; the lists of structs go to OutSections as arrays of tables under TableName */
     static void WriteProperties(const FStructInfo& Struct, const void* Object, const void* Defaults, FStringView Prefix, FStringView TableName, bool bForSaveGame, FString& Out, FString& OutSections);
-
-    /** The values of Object, an instance of Struct, that differ from its type's defaults, as an inline table */
-    [[nodiscard]] static FString WriteInlineTable(const FStructInfo& Struct, const void* Object);
 
     /** Value with the fewest digits that read back to it, always with a decimal point or an exponent, as TOML wants */
     [[nodiscard]] static FString FormatFloat(float Value);

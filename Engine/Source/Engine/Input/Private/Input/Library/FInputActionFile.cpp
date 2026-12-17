@@ -56,6 +56,50 @@ TResult<FInputActionSet> FInputActionFile::Parse(FStringView Text, FStringView F
     return Set;
 }
 
+FString FInputActionFile::Write(const FInputActionSet& Set, FStringView Comment)
+{
+    FString Text = FString(Comment);
+    for (const FInputContextDesc& Context : Set.Contexts)
+    {
+        const FString ContextTable = FString::Format("Contexts.{}", Context.Name);
+        WriteTable(Text, FReflection::GetStruct<FInputContextDesc>(), &Context, ContextTable);
+        for (const FInputActionDesc& Action : Context.Actions)
+        {
+            // Each binding has a line of its own, so a list of keys reads as one
+            FInputActionDesc Values = Action;
+            Values.Bindings.Clear();
+            WriteTable(Text, FReflection::GetStruct<FInputActionDesc>(), &Values, FString::Format("{}.Actions.{}", ContextTable, Action.Name));
+            if (Action.Bindings.IsEmpty())
+            {
+                continue;
+            }
+            Text += "Bindings = [\n";
+            for (const FInputBinding& Binding : Action.Bindings)
+            {
+                Text += FString::Format("    {},\n", FPropertyText::WriteInlineTable(FReflection::GetStruct<FInputBinding>(), &Binding));
+            }
+            Text += "]\n";
+        }
+    }
+    return Text;
+}
+
+void FInputActionFile::WriteTable(FString& Out, const FStructInfo& Struct, const void* Object, FStringView TableName)
+{
+    Out += FString::Format("{}[{}]\n{}", Out.IsEmpty() ? "" : "\n", TableName, FPropertyText::Write(Struct, Object, false, TableName));
+}
+
+FString FInputActionFile::ReadComment(FStringView Text)
+{
+    int32 End = 0;
+    while (End < Text.Len() && Text[End] == '#')
+    {
+        const int32 Line = Text.RightChop(End).Find("\n");
+        End = Line == IndexNone ? Text.Len() : End + Line + 1;
+    }
+    return FString(Text.Left(End));
+}
+
 FStringView FInputActionFile::GetTypeName(EInputValueType Type)
 {
     return GetEnumName(FReflection::GetEnum<EInputValueType>(), static_cast<int64>(Type));

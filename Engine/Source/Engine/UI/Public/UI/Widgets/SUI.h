@@ -333,6 +333,9 @@ public: // Functions
     /** True when the last widget was double-clicked in this frame */
     [[nodiscard]] static bool WasDoubleClicked();
 
+    /** True while the mouse is over the last widget */
+    [[nodiscard]] static bool IsHovered();
+
     /** True while a widget is held or typed into, such as a number being dragged */
     [[nodiscard]] static bool IsAnyItemActive();
 

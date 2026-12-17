@@ -130,6 +130,16 @@ public: // Functions
      */
     void ListenTo(class MWindow& InWindow, TArray<EKey> InToolKeys);
 
+    /**
+     * Listens to every event of Window, also what the UI keeps, for a tool that reads keys by itself, such as one that
+     * asks for a key to bind. It never holds the mouse, so the game's input beside it goes on as before
+     */
+    void ListenToAll(class MWindow& InWindow);
+
+    /** The input that went down in this frame, for picking one by pressing it: a key, a mouse or gamepad button, the wheel
+     *  or a trigger, or a stick, as one of its axes unless bWholeSticks. Nothing when none did */
+    [[nodiscard]] TOptional<FInputSource> FindPressed(bool bWholeSticks) const;
+
     /** Closes the gamepad and stops listening to the window. The session ends before the window closes, as the platform layer stops with it */
     void Deinitialize() override;
 
@@ -169,6 +179,9 @@ private:
 
     /** Asks the window, when there is one, to hold the mouse while the input holds it */
     void AskWindowHold();
+
+    /** Opens the first gamepad that is connected, when there is one */
+    void OpenFirstGamepad();
 
     /** Closes the gamepad */
     void CloseGamepad();
@@ -218,6 +231,9 @@ private: // Variables
 
     /** The window whose events the input reads, or null */
     class MWindow* Window = nullptr;
+
+    /** True when the input also hears what the UI keeps */
+    bool bHearsAll = false;
 
     /** The id of the input's listener on the window's events */
     uint32 EventListenerId = 0;

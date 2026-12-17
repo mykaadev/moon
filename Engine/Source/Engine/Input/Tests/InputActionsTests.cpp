@@ -309,3 +309,56 @@ TEST_CASE("Input - a key or button that goes down and up in one frame still coun
     Input.OnKeyEvent(Space, false);
     CHECK(Input.WasKeyReleased(EKey::Space));
 }
+
+TEST_CASE("Input - a set that is written reads back the same, with the comment at the top")
+{
+    static constexpr FStringView Comment = "# The controls of the game\n# Two lines of it\n";
+    static constexpr FStringView Rest = R"([Contexts.Menu]
+Priority = 5
+Description = "While a \"menu\" is open"
+
+[Contexts.Menu.Actions.Point]
+
+[Contexts.Play]
+
+[Contexts.Play.Actions.Move]
+Type = "Axis2D"
+bConsume = true
+Bindings = [
+    { Input = "Keyboard.W", Axis = "Y" },
+    { Input = "Gamepad.LeftStick", DeadZone = 0.15 },
+]
+)";
+    const FString Text = FString::Format("{}\n{}", Comment, Rest);
+    const TResult<FInputActionSet> Set = FInputActionFile::Parse(Text, "Test.input");
+    REQUIRE(Set.IsOk());
+    CHECK(FInputActionFile::ReadComment(Text) == Comment);
+    CHECK(FInputActionFile::Write(*Set, FInputActionFile::ReadComment(Text)) == Text);
+
+    // Without a comment, the first table is at the top
+    CHECK(FInputActionFile::ReadComment(Rest).IsEmpty());
+    CHECK(FInputActionFile::Write(*Set, "") == Rest);
+}
+
+TEST_CASE("Input - the input that was pressed is found, once")
+{
+    // W, as the platform numbers it, and the left mouse button
+    static constexpr uint32 W = 26;
+    static constexpr uint8 Left = 1;
+    MInput Input;
+    Input.BeginFrame();
+    CHECK_FALSE(Input.FindPressed(true).IsSet());
+    Input.OnKeyEvent(W, true);
+    REQUIRE(Input.FindPressed(true).IsSet());
+    CHECK(*Input.FindPressed(true) == FInputSource::FromKey(EKey::W));
+
+    // A key that is still down was pressed earlier
+    Input.BeginFrame();
+    CHECK_FALSE(Input.FindPressed(true).IsSet());
+    Input.OnMouseButtonEvent(Left, true);
+    CHECK(*Input.FindPressed(true) == FInputSource::FromMouse(EMouseInput::Left));
+
+    Input.BeginFrame();
+    Input.OnMouseWheel(-1.0f);
+    CHECK(*Input.FindPressed(true) == FInputSource::FromMouse(EMouseInput::Wheel));
+}

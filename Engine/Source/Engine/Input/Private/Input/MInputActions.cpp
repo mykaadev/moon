@@ -2,9 +2,6 @@
 
 #include "Input/Library/FInputActionFile.h"
 
-/** The length at which an input counts as down, for what only starts or ends with it, such as a jump on a trigger */
-static constexpr float PressThreshold = 0.5f;
-
 TResult<void> MInputActions::AddSet(const FInputActionSet& Set)
 {
     // Checked first, so a failed set changes nothing

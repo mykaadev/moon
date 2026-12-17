@@ -9,6 +9,8 @@
 #include "Assets/MAssetTypes.h"
 #include "Audio/FAudioAssetTypes.h"
 #include "ContentBrowserPanel/Library/FContentBrowser.h"
+#include "InputEditor/Library/FInputEditor.h"
+#include "InputEditor/UI/SInputEditor.h"
 #include "MEditor.h"
 #include "Menus/FEditorMenus.h"
 #include "Menus/UI/SMenuList.h"
@@ -76,7 +78,14 @@ void SAssetViewerPanel::Draw()
     DrawBar();
     const FVector2 Room = SUI::GetAvailableSize();
     const float Column = Data.Asset.IsValid() ? FMath::Round(FMath::Min(SUI::Scaled(ColumnWidth), Room.X * MaxColumnShare)) : 0.0f;
-    DrawPicture({Room.X - Column, Room.Y});
+    if (Data.Input.Asset.IsValid())
+    {
+        SInputEditor(Editor, Data.Input).Draw({Room.X - Column, Room.Y});
+    }
+    else
+    {
+        DrawPicture({Room.X - Column, Room.Y});
+    }
     if (Column > 0.0f)
     {
         SUI::SameLine(0.0f);
@@ -146,6 +155,10 @@ void SAssetViewerPanel::DrawFacts(FVector2 Size)
     {
         DrawMaterial(Width);
     }
+    if (Data.Input.Asset.IsValid())
+    {
+        DrawInput(Width);
+    }
     SUI::EndRegion();
 }
 
@@ -190,6 +203,30 @@ void SAssetViewerPanel::DrawMaterial(float Width)
     if (Data.bMaterialChanged && !SUI::IsAnyItemActive())
     {
         SMenuList::Notify(FAssetViewer::SaveMaterial(Data, Editor));
+    }
+}
+
+void SAssetViewerPanel::DrawInput(float Width)
+{
+    // The options of what is chosen in the lists, each part on its own
+    FPropertyGridContext Context;
+    Context.Search = Data.Search;
+    if (FInputContextDesc* const Chosen = FInputEditor::FindContext(Data.Input))
+    {
+        Data.Input.bChanged |= DrawFields("Context", FReflection::GetStruct<FInputContextDesc>(), Chosen, Context, Width);
+    }
+    if (FInputActionDesc* const Chosen = FInputEditor::FindAction(Data.Input))
+    {
+        Data.Input.bChanged |= DrawFields("Action", FReflection::GetStruct<FInputActionDesc>(), Chosen, Context, Width);
+    }
+    if (FInputBinding* const Chosen = FInputEditor::FindKey(Data.Input))
+    {
+        Context.HiddenProperty = "Input";
+        Data.Input.bChanged |= DrawFields("Key", FReflection::GetStruct<FInputBinding>(), Chosen, Context, Width);
+    }
+    if (Data.Input.bChanged && !SUI::IsAnyItemActive())
+    {
+        SMenuList::Notify(FInputEditor::Save(Data.Input, Editor, FString::Format("Change {}", FAssetViewer::GetTitle(Data, Editor))));
     }
 }
 

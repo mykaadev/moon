@@ -6,6 +6,7 @@
 #include "Commands/AuthoringCommandsTypes.h"
 #include "CoreMinimal.h"
 #include "Debug/DebugTypes.h"
+#include "InputEditor/Data/FInputEditorData.h"
 #include "Materials/Data/FMaterial.h"
 #include "Strings/FName.h"
 #include "ViewportPanel/Data/FViewportData.h"
@@ -60,6 +61,9 @@ struct FAssetViewerData final
 
     /** The count of reloaded assets that Material was read at */
     uint32 MaterialReadAt = 0;
+
+    /** The shown .input file, for changing it; without an asset for other types */
+    FInputEditorData Input;
 
     /** The size of the asset's file in bytes; unset when it cannot be read */
     TOptional<uint64> FileBytes;
