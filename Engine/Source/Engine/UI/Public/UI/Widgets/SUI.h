@@ -297,6 +297,9 @@ public: // Functions
     /** Starts the next table row, Height pixels before scaling */
     static void TableRow(float Height = 0.0f);
 
+    /** False while the row TableRow began is scrolled out of view, so its cells may stay empty */
+    [[nodiscard]] static bool IsRowVisible();
+
     /** Draws a faint line per level down the row, Step pixels apart */
     static void IndentGuides(int32 Depth, float Step);
 

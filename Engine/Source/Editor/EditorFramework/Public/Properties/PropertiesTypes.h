@@ -137,6 +137,54 @@ struct FPropertyRowView final
     FString ListPath;
 };
 
+// One object of a table of objects
+struct FPropertyTableRow final
+{
+    /** The object's name, with its icon */
+    FString Name;
+    EUIIcon Icon = EUIIcon::Box;
+    FColor Color = FColor::White();
+
+    /** The object, and the description of its type */
+    const struct FStructInfo* Struct = nullptr;
+    void* Object = nullptr;
+
+    /** True for the chosen row */
+    bool bSelected = false;
+
+    /** True when the values only show */
+    bool bReadOnly = false;
+};
+
+// A column of a table of objects: one property
+struct FPropertyColumnView final
+{
+    /** The property's path, such as "Spawn.MinDepth" */
+    FString Path;
+
+    /** The property's name for people */
+    FString Label;
+
+    /** The width that its field needs, in UI pixels */
+    float Width = 0.0f;
+};
+
+// What happened in a table of objects, each as the row's index or IndexNone
+struct FPropertyTableEvent final
+{
+    /** The row with a value that changed */
+    int32 Changed = IndexNone;
+
+    /** The row that was clicked */
+    int32 Picked = IndexNone;
+
+    /** The row that was double-clicked */
+    int32 Opened = IndexNone;
+
+    /** The row that was right-clicked */
+    int32 Menu = IndexNone;
+};
+
 // The label of a picker field (an enum, an asset or an entity), and the menu it opens
 struct FPropertyPickerView final
 {

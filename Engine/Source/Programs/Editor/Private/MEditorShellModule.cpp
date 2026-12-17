@@ -1,8 +1,10 @@
 #include "AssetTabs/MAssetTabsTool.h"
+#include "Assets/FAssetsAssetTypes.h"
 #include "Autosave/MAutosaveTool.h"
 #include "Builds/MBuildsTool.h"
 #include "CommandPalette/UI/SCommandPalette.h"
 #include "ContentBrowserPanel/UI/SContentBrowserPanel.h"
+#include "DataEditor/MDataAssetEditor.h"
 #include "DetailsPanel/UI/SDetailsPanel.h"
 #include "EditorRegistries/MAssetEditors.h"
 #include "EditorRegistries/MEditorTools.h"
@@ -59,6 +61,7 @@ public: // Functions
 
         MAssetEditors& AssetEditors = Registries.GetRegistry<MAssetEditors>();
         RegisterAssetEditor<MInputAssetEditor>(AssetEditors, FInputAssetTypes::InputActions);
+        RegisterAssetEditor<MDataAssetEditor>(AssetEditors, FAssetsAssetTypes::Data);
     }
 
 private: // Functions

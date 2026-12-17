@@ -38,7 +38,7 @@ A small window with the moon shows at once. It names the step that the editor is
 | **Problems** | Find errors in the scene, and repair them |
 | **History** | See each change, and undo it |
 | **Scenes** | See all scenes of the project |
-| An asset's tab | Look at a mesh, a texture or a sound, or change a material or the keys of an input file. Double-click the asset in the **Content Browser**. |
+| An asset's tab | Look at a mesh, a texture or a sound, or change a material, the keys of an input file or the values of a data file. Double-click the asset in the **Content Browser**. |
 
 Each open asset has its own tab beside the **Viewport**. `Ctrl Tab` shows the next tab. `Ctrl W`, the cross or a middle click closes one.
 

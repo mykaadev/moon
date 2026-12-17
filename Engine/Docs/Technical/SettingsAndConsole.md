@@ -180,7 +180,7 @@ const TOptional<FString> Open = CommandLine.GetValue("Open");
 
 ## Add game settings that designers change
 
-Settings are for single values. For the values that make your game, such as its prefabs and its speeds, use one struct in a data file. The editor shows it as a form.
+Settings are for single values. For the values that make your game, such as its prefabs and its speeds, use one struct in a data file. The editor shows it as a form. For many values of one kind, such as items, make [a data type](Assets.md#make-your-own-data-type).
 
 1. Write a struct with [properties](Reflection.md).
 2. Register it in `Register` of your module: `Registries.GetRegistry<MComponentRegistry>().RegisterStruct<FMyGameSettings>();`

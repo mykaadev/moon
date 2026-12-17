@@ -1,32 +1,21 @@
 #include "DetailsPanel/Library/FDetailsSteps.h"
 
 #include "Application/MApplication.h"
-#include "Assets/MAssetLoader.h"
 #include "Assets/MAssetRegistry.h"
 #include "Commands/Library/FWorldCommands.h"
+#include "Common/Library/FEditorFields.h"
 #include "Common/Library/FEditorText.h"
 #include "Components/Data/Components.h"
 #include "Components/MComponentRegistry.h"
 #include "FileSystem/Library/FPath.h"
 #include "MEditor.h"
-#include "Meshes/Library/FMeshes.h"
 #include "Prefabs/MPrefabLibrary.h"
 #include "Properties/Library/FProperties.h"
 #include "Reflection/Library/FPropertyText.h"
-#include "Thumbnails/Library/FAssetThumbnails.h"
 #include "Transactions/MTransactions.h"
 #include "UI/Widgets/SUI.h"
 #include "World/MBehavior.h"
 
-TOptional<TArray<FString>> FDetailsSteps::GetMeshParts(MAssetLoader& Loader, const FAssetId& Mesh)
-{
-    if (const TSharedPtr<const FMeshData> Data = Loader.FindMeshData(Mesh); Data.IsValid())
-    {
-        return FMeshes::GetPartNames(*Data);
-    }
-    Loader.RequestMeshData(Mesh);
-    return Loader.IsLoading(Mesh) ? TOptional<TArray<FString>>() : TOptional<TArray<FString>>(TArray<FString>());
-}
 
 void FDetailsSteps::BeginEdit(FDetailsData& Data, MEditor& Editor, MEntity Entity, FStringView Title)
 {
@@ -159,22 +148,11 @@ FDetailsComponentsView FDetailsSteps::BuildComponents(FDetailsData& Data, MEdito
         Block.bRemovable = bRemovable;
         Block.Struct = Type.Struct;
         Block.Component = Part.Object;
-        Block.Context.Assets = &Application.GetSubsystem<MAssetRegistry>();
+        Block.Context = FEditorFields::MakeContext(Editor);
         Block.Context.World = &Editor.GetShownWorld();
         Block.Context.Types = &Types;
         Block.Context.Search = bNameMatches ? FStringView() : Search;
-        Block.Context.DescribeAsset = [&Editor](const FAssetEntry& Asset)
-        {
-            return FAssetThumbnails::Describe(Editor, Asset);
-        };
-        Block.Context.GetMeshParts = [&Application](const FAssetId& Mesh)
-        {
-            return GetMeshParts(Application.GetSubsystem<MAssetLoader>(), Mesh);
-        };
-        Block.Context.OnBrowseAsset = [&Editor](const FAssetId& Asset)
-        {
-            (void)Editor.RunCommand("content.browse", MCommandArguments().SetArgument("asset", Asset.ToString()));
-        };
+
         const TOptional<FComponentPart> BasePart = PrefabSource.IsValid() && !bRootPlace
             ? Types.FindPart(PrefabSource, Part.Key)
             : TOptional<FComponentPart>();

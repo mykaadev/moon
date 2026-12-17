@@ -12,8 +12,6 @@ public: // Functions
     /** The least a number must change by to count as changed */
     static constexpr float NumberTolerance = 1.0e-3f;
 
-    /** The part names of the mesh Mesh, read in the background; unset while reading */
-    [[nodiscard]] static TOptional<TArray<FString>> GetMeshParts(class MAssetLoader& Loader, const FAssetId& Mesh);
 
     /** Opens a transaction for an edit of Entity, unless one is open or the game plays */
     static void BeginEdit(FDetailsData& Data, class MEditor& Editor, MEntity Entity, FStringView Title);

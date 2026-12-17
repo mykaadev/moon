@@ -8,6 +8,7 @@
 #include "Assets/MAssetRegistry.h"
 #include "Assets/MAssetTypes.h"
 #include "Audio/FAudioAssetTypes.h"
+#include "Common/Library/FEditorFields.h"
 #include "ContentBrowserPanel/Library/FContentBrowser.h"
 #include "MEditor.h"
 #include "Menus/FEditorMenus.h"
@@ -20,7 +21,6 @@
 #include "Rendering/MRenderer.h"
 #include "Rendering/MTexture.h"
 #include "Rendering/MWorldRenderer.h"
-#include "Thumbnails/Library/FAssetThumbnails.h"
 #include "UI/Library/FUIStyles.h"
 #include "UI/MUIContext.h"
 #include "UI/Widgets/SUI.h"
@@ -185,17 +185,8 @@ void SAssetViewerPanel::DrawImport(const FImportSettings& Import, SAssetFields& 
 
 void SAssetViewerPanel::DrawMaterial(SAssetFields& Fields)
 {
-    FPropertyGridContext Context;
-    Context.Assets = &Editor.GetApplication().GetSubsystem<MAssetRegistry>();
-    Context.DescribeAsset = [this](const FAssetEntry& Asset)
-    {
-        return FAssetThumbnails::Describe(Editor, Asset);
-    };
+    FPropertyGridContext Context = FEditorFields::MakeContext(Editor);
     Context.Base = &Data.MaterialBase;
-    Context.OnBrowseAsset = [this](const FAssetId& Asset)
-    {
-        (void)Editor.RunCommand("content.browse", MCommandArguments().SetArgument("asset", Asset.ToString()));
-    };
     if (Fields.Draw("Values", FReflection::GetStruct<FMaterial>(), &Data.Material.GetValue(), MoveTemp(Context)))
     {
         FAssetViewer::ChangeMaterial(Data, Editor);

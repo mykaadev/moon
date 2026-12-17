@@ -1,0 +1,40 @@
+#pragma once
+
+#include "Assets/FAssetId.h"
+#include "CoreMinimal.h"
+#include "Reflection/MStructObject.h"
+
+// One data file of the table
+struct FDataEditorFile final
+{
+    /** The file */
+    FAssetId Asset;
+
+    /** Its name */
+    FString Name;
+
+    /** Its values, with a change that is being made */
+    MStructObject Values;
+
+    /** True when the file belongs to a module, so its values only show */
+    bool bReadOnly = false;
+};
+
+// The data editor's state. Its library writes it; its view reads it to draw
+struct FDataEditorData final
+{
+    /** The data file that is open */
+    FAssetId Asset;
+
+    /** The struct whose values it holds; null while it holds none */
+    const FStructInfo* Struct = nullptr;
+
+    /** Why the file shows no values; empty when it does, or holds nothing yet */
+    FString Problem;
+
+    /** Every data file of the same struct, by name, the open one included */
+    TArray<FDataEditorFile> Files;
+
+    /** The file with a change that is not saved yet, or IndexNone */
+    int32 Changed = IndexNone;
+};

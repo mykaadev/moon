@@ -122,6 +122,28 @@ New files get their `.meta` files from the programs that link the project's modu
 
 `Ctrl Z` takes it away again. A command file uses `asset.create Steel --type=Material --folder=Content/Materials`.
 
+### Make your own data type
+
+Use this for the values of your game, such as items and enemies. Each file holds one of them.
+
+1. Write a struct with [properties](Reflection.md), such as `FItem`, and register it in `Register` of your module: `Types.RegisterStruct<FItem>();`
+2. Build the project and open the editor.
+3. Make a new **Data** asset, open it, and select **Item**.
+
+The tab shows the values of the file beside a table of all your items. You can change both. **New Item** makes the next one.
+
+Your game reads a file through `MDataLibrary`:
+
+```cpp
+// In a behavior, with MPROPERTY(EditAnywhere, AssetType(FAssetsAssetTypes::Data)) FAssetId Item;
+if (const FItem* const Values = GetWorld().FindSubsystem<MDataLibrary>()->Find<FItem>(Item))
+{
+    Price = Values->Price;
+}
+```
+
+Ask the library each time that you need the values, and do not keep the pointer. The library reads the file again when it changes, so you see a change while the game runs.
+
 ### Import files
 
 1. Open a folder in the **Content Browser**.
@@ -239,6 +261,7 @@ A game needs some assets that belong to no entity, such as its first menu. Put t
 | `MAssetRegistry` | Finds the file of an id |
 | `TAssetRef` | A reference to one type of asset, such as `TAssetRef<MSound>` |
 | `MRenderAssets` | A session subsystem that loads textures and meshes, keeps them, and reloads changed ones before each frame draws |
+| `MDataLibrary` | Reads data files into your structs, and reads them again when they change |
 | `MAssetLoader` | Reads the CPU data of meshes and height maps. Find it with `Application.GetSubsystem<MAssetLoader>()` |
 | `FCook` | Cooks models |
 

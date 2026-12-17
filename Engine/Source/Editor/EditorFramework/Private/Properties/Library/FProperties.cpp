@@ -17,6 +17,21 @@ TArray<FPropertyRowView> FProperties::BuildRows(
     return Rows;
 }
 
+TArray<FPropertyColumnView> FProperties::BuildColumns(TArrayView<const FPropertyTableRow> Rows)
+{
+    TArray<FPropertyColumnView> Columns;
+    TArray<const FStructInfo*> Seen;
+    for (const FPropertyTableRow& Row : Rows)
+    {
+        if (!Seen.Contains(Row.Struct))
+        {
+            Seen.Add(Row.Struct);
+            FPropertiesSteps::AddColumns(Columns, "", *Row.Struct);
+        }
+    }
+    return Columns;
+}
+
 int32 FProperties::CountChanged(const FStructInfo& Struct, const void* Object, const void* Base)
 {
     int32 Count = 0;

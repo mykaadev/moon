@@ -37,6 +37,12 @@ public: // Functions
     /** The asset type an asset field takes; empty when it takes any */
     [[nodiscard]] static FName GetAssetType(const FPropertyInfo& Property);
 
+    /** Adds a column to Columns for each shown property of Struct, whose paths start with Prefix */
+    static void AddColumns(TArray<FPropertyColumnView>& Columns, FStringView Prefix, const FStructInfo& Struct);
+
+    /** The width that the field of Property needs in a table, in UI pixels */
+    [[nodiscard]] static float GetColumnWidth(const FPropertyInfo& Property);
+
     /** Tells OnBeforeEdit about Edit, when it is set */
     static void NotifyBeforeEdit(const FPropertyEditFunction& OnBeforeEdit, const FPropertyEdit& Edit);
 

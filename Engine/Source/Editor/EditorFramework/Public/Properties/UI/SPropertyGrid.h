@@ -15,6 +15,10 @@ public: // Functions
     [[nodiscard]] static bool Draw(FStringView Id, const FStructInfo& Struct, void* Object,
         const FPropertyGridContext& Context, const FPropertyEditFunction& OnBeforeEdit = {});
 
+    /** Draws a value's field, Width pixels wide; true when it changed */
+    [[nodiscard]] static bool DrawValue(const FPropertyRowView& Row, const FPropertyGridContext& Context, float Width,
+        const FPropertyEditFunction& OnBeforeEdit);
+
 private:
     /** Draws a row's label with its tooltip; true when its menu changed the list */
     static bool DrawLabel(const FPropertyRowView& Row, const FPropertyGridContext& Context, const FPropertyEditFunction& OnBeforeEdit);
@@ -32,9 +36,6 @@ private:
     /** Draws a list row; true when the list changed */
     [[nodiscard]] static bool DrawListRow(const FPropertyRowView& Row, const FPropertyEditFunction& OnBeforeEdit);
 
-    /** Draws a value's field, Width pixels wide; true when it changed */
-    [[nodiscard]] static bool DrawValue(const FPropertyRowView& Row, const FPropertyGridContext& Context, float Width,
-        const FPropertyEditFunction& OnBeforeEdit);
 
     /** Draws a float field, a slider when limited on both sides */
     [[nodiscard]] static bool DrawFloat(const FPropertyRowView& Row, float Width, const FPropertyEditFunction& OnBeforeEdit);

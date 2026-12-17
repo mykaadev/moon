@@ -7,6 +7,7 @@
 #include "Commands/FSandboxCommands.h"
 #include "Commands/MCommands.h"
 #include "Components/MComponentRegistry.h"
+#include "Data/FSandboxItem.h"
 #include "Modules/MModule.h"
 #include "Modules/MRegistries.h"
 
@@ -23,6 +24,7 @@ public: // Functions
         Types.Register<MSoundSwarm>();
         Types.Register<MStressGrid>();
         Types.Register<MViewTour>();
+        Types.RegisterStruct<FSandboxItem>();
         FSandboxCommands::Register(Registries.GetRegistry<MCommands>());
     }
 };

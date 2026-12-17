@@ -15,6 +15,10 @@ public: // Functions
     /** Writes each edit's after text, or its before text with bBack; failures restore the others */
     [[nodiscard]] static TResult<void> Write(const TArray<FFileEdit>& Edits, bool bBack);
 
+    /** Writes After into the file at Path as a change titled Title, which undo takes back */
+    [[nodiscard]] static TResult<void> Change(
+        class MTransactions& Transactions, FStringView Title, EChangeSource Source, FStringView Path, FStringView After);
+
     /** Keeps already-written Edits in Transactions as a change titled Title */
     static void Record(class MTransactions& Transactions, FStringView Title, EChangeSource Source, TArray<FFileEdit> Edits);
 };

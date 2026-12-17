@@ -35,6 +35,20 @@ TResult<void> FFileEdits::Write(const TArray<FFileEdit>& Edits, bool bBack)
     return {};
 }
 
+TResult<void> FFileEdits::Change(
+    MTransactions& Transactions, FStringView Title, EChangeSource Source, FStringView Path, FStringView After)
+{
+    const TResult<FString> Before = FFileSystem::ReadTextFile(Path);
+    ENGINE_RETURN_IF_ERROR(Before);
+    ENGINE_RETURN_IF_ERROR(FFileSystem::WriteTextFile(Path, After));
+    FFileEdit Edit;
+    Edit.Path = FString(Path);
+    Edit.Before = *Before;
+    Edit.After = FString(After);
+    Record(Transactions, Title, Source, {Edit});
+    return {};
+}
+
 void FFileEdits::Record(MTransactions& Transactions, FStringView Title, EChangeSource Source, TArray<FFileEdit> Edits)
 {
     TArray<FFileEdit> Changed;

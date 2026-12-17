@@ -7,7 +7,18 @@
 
 bool SUI::BeginTable(FStringView Id, TArrayView<const FUIColumn> Columns, float Height, bool bShowHeader, FUISite Site)
 {
-    const ImGuiTableFlags Flags = ImGuiTableFlags_RowBg | ImGuiTableFlags_ScrollY | ImGuiTableFlags_PadOuterX;
+    ImGuiTableFlags Flags = ImGuiTableFlags_RowBg | ImGuiTableFlags_ScrollY | ImGuiTableFlags_PadOuterX;
+
+    // Fixed columns that need more than the place there is scroll sideways, and the first one stays
+    float Wanted = 0.0f;
+    bool bStretches = false;
+    for (const FUIColumn& Column : Columns)
+    {
+        Wanted += Scaled(Column.Width) + ImGui::GetStyle().CellPadding.x * 2.0f;
+        bStretches |= Column.Width <= 0.0f;
+    }
+    const bool bSideways = !bStretches && Wanted > ImGui::GetContentRegionAvail().x;
+    Flags |= bSideways ? ImGuiTableFlags_ScrollX : ImGuiTableFlags_None;
     const FString Name(Id);
     const ImVec2 OuterSize(0.0f, Height > 0.0f ? Height : FUIImGui::FillWidth);
     if (!ImGui::BeginTable(Name.GetCStr(), Columns.Num(), Flags, OuterSize))
@@ -30,7 +41,7 @@ bool SUI::BeginTable(FStringView Id, TArrayView<const FUIColumn> Columns, float 
     }
     if (bShowHeader)
     {
-        ImGui::TableSetupScrollFreeze(0, 1);
+        ImGui::TableSetupScrollFreeze(bSideways ? 1 : 0, 1);
         const SUIFontScope Scope(EUIFont::Small);
         ImGui::PushStyleColor(ImGuiCol_Text, FUIImGui::ToVec4(GetStyle().Colors.TextFaint));
         ImGui::TableHeadersRow();
@@ -108,6 +119,13 @@ void SUI::TableRow(float Height)
     {
         SUIRowGutter::Paint(ImGui::GetColorU32((Table->RowBgColorCounter & 1) != 0 ? ImGuiCol_TableRowBgAlt : ImGuiCol_TableRowBg));
     }
+}
+
+bool SUI::IsRowVisible()
+{
+    const ImGuiTable* const Table = ImGui::GetCurrentTable();
+    return Table == nullptr
+        || (Table->RowPosY1 <= Table->InnerClipRect.Max.y && Table->RowPosY1 + Table->RowMinHeight >= Table->InnerClipRect.Min.y);
 }
 
 void SUI::TableColumn()

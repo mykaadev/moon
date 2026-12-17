@@ -1,0 +1,45 @@
+# A data file shows its values beside a table of every file of its type. Both save at once, and undo takes it back
+asset.duplicate --asset=Items/Iron --folder=Content/Trial
+asset.duplicate --asset=Items/Ice --folder=Content/Trial
+asset.view Trial/Iron
+script.wait --frames=12
+# The title, in the column of the open file
+script.mouse --panel=Asset.Trial/Iron.toml --at=1320,261
+script.wait --frames=4
+script.key Ctrl A
+script.wait --frames=2
+script.type Old Iron
+script.wait --frames=2
+script.key Return
+script.wait --frames=10
+script.expect --asset=Trial/Iron --holds=Title = "Old Iron"
+script.expect --asset=Trial/Iron --holds=# What the ground gives first
+# The title of another file, in the table
+script.mouse --panel=Asset.Trial/Iron.toml --at=280,156
+script.wait --frames=4
+script.key Ctrl A
+script.wait --frames=2
+script.type Cold Ice
+script.wait --frames=2
+script.key Return
+script.wait --frames=10
+script.expect --asset=Trial/Ice --holds=Title = "Cold Ice"
+script.expect --asset=Trial/Iron --holds=Cold --missing
+capture.screenshot --file=DataEditor/Table.png --panel=Asset.Trial/Iron.toml
+edit.undo
+script.wait --frames=10
+script.expect --asset=Trial/Ice --holds=Title = "Ice"
+# A new file asks what it holds
+asset.create Empty --folder=Content/Trial
+asset.view Trial/Empty
+script.wait --frames=12
+capture.screenshot --file=DataEditor/Empty.png --panel=Asset.Trial/Empty.toml
+script.mouse --panel=Asset.Trial/Empty.toml --at=62,89
+script.wait --frames=10
+script.expect --asset=Trial/Empty --holds=[SandboxItem]
+# Another one of the same type lands beside it, and opens
+script.mouse --panel=Asset.Trial/Empty.toml --at=1050,69
+script.wait --frames=12
+script.expect --front=Asset.Trial/New Sandbox Item.toml
+folder.delete --folder=Content/Trial --force
+script.wait --frames=10

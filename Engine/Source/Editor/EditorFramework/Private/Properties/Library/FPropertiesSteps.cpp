@@ -101,6 +101,63 @@ FPropertyGridContext FPropertiesSteps::MakeInnerContext(const FPropertyInfo& Pro
     return Inner;
 }
 
+void FPropertiesSteps::AddColumns(TArray<FPropertyColumnView>& Columns, FStringView Prefix, const FStructInfo& Struct)
+{
+    for (const FPropertyInfo& Property : Struct.Properties)
+    {
+        FString Path = FString::Format("{}{}", Prefix, Property.Name);
+        const bool bKnown = Columns.ContainsByPredicate([&Path](const FPropertyColumnView& Column)
+        {
+            return Column.Path == Path;
+        });
+        if (!Property.bVisible || bKnown)
+        {
+            continue;
+        }
+        if (Property.Type == EPropertyType::Struct)
+        {
+            AddColumns(Columns, FString::Format("{}.", Path), *Property.Struct);
+            continue;
+        }
+        FPropertyColumnView Column;
+        Column.Path = MoveTemp(Path);
+        Column.Label = Property.DisplayName;
+        Column.Width = GetColumnWidth(Property);
+        Columns.Add(MoveTemp(Column));
+    }
+}
+
+float FPropertiesSteps::GetColumnWidth(const FPropertyInfo& Property)
+{
+    switch (Property.Type)
+    {
+    case EPropertyType::Bool:
+        return 56.0f;
+    case EPropertyType::Int32:
+        return 80.0f;
+    case EPropertyType::Float:
+        return Property.ClampMin.IsSet() && Property.ClampMax.IsSet() ? 150.0f : 80.0f;
+    case EPropertyType::Vector2:
+    case EPropertyType::String:
+    case EPropertyType::EntityRef:
+        return 150.0f;
+    case EPropertyType::Vector:
+    case EPropertyType::Rotation:
+        return 220.0f;
+    case EPropertyType::AssetId:
+        return 180.0f;
+    case EPropertyType::Name:
+    case EPropertyType::Color:
+    case EPropertyType::Curve:
+    case EPropertyType::Enum:
+        return 120.0f;
+    case EPropertyType::Struct:
+    case EPropertyType::List:
+        return 90.0f;
+    }
+    return 90.0f;
+}
+
 FName FPropertiesSteps::GetAssetType(const FPropertyInfo& Property)
 {
     return FName::FromRuntime(Property.AssetType);

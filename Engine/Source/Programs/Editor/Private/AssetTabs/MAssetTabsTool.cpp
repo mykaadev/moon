@@ -44,14 +44,14 @@ void MAssetTabsTool::RegisterCommands()
 
 void MAssetTabsTool::Update()
 {
-    MUIPanelRegistry& Panels = Editor.GetApplication().GetUI().GetPanels();
+    MUIPanelRegistry& Registered = Editor.GetApplication().GetUI().GetPanels();
     const MAssetRegistry& Registry = Editor.GetApplication().GetSubsystem<MAssetRegistry>();
     for (int32 Index = Tabs.Num() - 1; Index >= 0; --Index)
     {
         const FName Panel = Tabs[Index]->GetPanelId();
-        if (Panels.IsOpen(Panel) && Registry.FindAsset(Tabs[Index]->GetAsset()) != nullptr)
+        if (Registered.IsOpen(Panel) && Registry.FindAsset(Tabs[Index]->GetAsset()) != nullptr)
         {
-            Panels.SetTitle(Panel, Tabs[Index]->GetTitle());
+            Registered.SetTitle(Panel, Tabs[Index]->GetTitle());
             continue;
         }
         UnregisterPanel(Panel);

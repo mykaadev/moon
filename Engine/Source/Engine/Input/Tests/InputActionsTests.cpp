@@ -5,6 +5,8 @@
 #include "Input/MInput.h"
 #include "Input/MInputActions.h"
 
+#include "Toml/FTomlNode.h"
+
 #include <doctest/doctest.h>
 
 // Actions read from text, fed with device states made by hand
@@ -334,11 +336,11 @@ Bindings = [
     const FString Text = FString::Format("{}\n{}", Comment, Rest);
     const TResult<FInputActionSet> Set = FInputActionFile::Parse(Text, "Test.input");
     REQUIRE(Set.IsOk());
-    CHECK(FInputActionFile::ReadComment(Text) == Comment);
-    CHECK(FInputActionFile::Write(*Set, FInputActionFile::ReadComment(Text)) == Text);
+    CHECK(FTomlNode::ReadComment(Text) == Comment);
+    CHECK(FInputActionFile::Write(*Set, FTomlNode::ReadComment(Text)) == Text);
 
     // Without a comment, the first table is at the top
-    CHECK(FInputActionFile::ReadComment(Rest).IsEmpty());
+    CHECK(FTomlNode::ReadComment(Rest).IsEmpty());
     CHECK(FInputActionFile::Write(*Set, "") == Rest);
 }
 

@@ -1,5 +1,6 @@
 #include "Assets/MAssetTypes.h"
 #include "Components/MComponentRegistry.h"
+#include "DataFiles/MDataLibrary.h"
 #include "Debug/MDebugCategories.h"
 #include "Debug/MDebugDraw.h"
 #include "Flipbooks/MFlipbookLibrary.h"
@@ -27,8 +28,9 @@ public: // Functions
 #endif
         MDebugDraw::RegisterSubsystem(Types);
 
-        // Before each frame draws, prefabs forget their changed files first, then flipbooks
+        // Before each frame draws, prefabs forget their changed files first, then data and flipbooks
         MPrefabLibrary::RegisterSubsystem(Types);
+        MDataLibrary::RegisterSubsystem(Types);
         MFlipbookLibrary::RegisterSubsystem(Types);
 
         // Both run in the Late group, in this order, so tweens see this step's flipbook frames
