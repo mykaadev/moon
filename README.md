@@ -41,6 +41,8 @@ moon is a game engine with its own editor, renderer and physics. You make a game
 - **Sky**: Sunsets, clouds, fog with light shafts, stars and a moon, from the ground up to space.
 - **Big scenes**: Draws thousands of copies of a model, and skips what is hidden.
 - **Editor**: Scenes, prefabs, undo, and a Play button that runs the game inside it.
+- **Asset editors**: Materials, sprites, animations, input keys, game screens and your own data.
+- **Share**: One click makes a zip that a friend can play.
 - **Commands**: Every editor action is a command. Search it with **Ctrl K**, or run it from a script.
 - **Behaviors**: Small C++ scripts that you attach to things in a scene.
 - **Physics**: Bodies, colliders and triggers, in 2D and in 3D.

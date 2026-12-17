@@ -46,6 +46,8 @@ To measure how long a frame takes, see [Profiling](Profiling.md).
 | `show wireframe` | The edges of the triangles |
 | `show lighting` | The light alone, as if every surface were gray |
 
+![Gray boxes and balls at night, with the light of a few lamps on them](../Images/ViewLighting.jpg)
+
 ## Exposure False Color
 
 `show exposure` shows how far each pixel is from middle gray, in stops. One stop is double or half the light.
@@ -72,6 +74,8 @@ Aim for green on the thing that the player must look at.
 | Orange | 8 |
 | Yellow | 16 |
 | White | 64 or more |
+
+![Far trees and rocks in bright yellow, and the near floor in dark red](../Images/ViewComplexity.jpg)
 
 Large yellow or white areas are slow. Look for many sprites or meshes on top of each other.
 
@@ -105,6 +109,8 @@ If a texture is never red, even close to the camera, you can make the file small
 ## Shadow Cascades
 
 `show cascades` shows which shadow map each pixel uses: red is the first, then green, blue, and yellow. Gray has no shadow map.
+
+![Hills in bands of color: red near the camera, then green, blue, yellow and gray](../Images/ViewShadows.jpg)
 
 ## Shadow Regions Redrawn
 
@@ -176,7 +182,7 @@ The **Show** menu of the editor saves its overlays in the `debug.Show` setting, 
 
 | Type | Responsibility |
 |---|---|
-| `MRenderViews` | The registry of modes; `FRenderViews::AddMode` makes each mode a debug category too |
+| `MRenderViews` | The registry of modes. `FRenderViews::AddMode` makes each mode a debug category too |
 | `FRenderViews` | The renderer's own modes and overlays, and their legends |
 | `MDebugDraw` | Keeps which views are on |
 | `DebugViews.slang` | The colors |

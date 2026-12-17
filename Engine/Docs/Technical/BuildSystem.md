@@ -95,7 +95,7 @@ To make a project, click **New Project** in the Launcher. It contains these file
 | `Config/` | The [settings](SettingsAndConsole.md) of the project, if it changes any |
 | `Source/` | The [modules](Modules.md) of the game, if it has C++ code |
 
-To add C++ code, select **Build > Add C++ Code** in the editor. It makes the first module and opens the editor again.
+To add C++ code, open the menu to the right of **Build & Run** in the editor and select **Add C++ Code**. It makes the first module and opens the editor again.
 
 The build adds two folders. You can delete them:
 

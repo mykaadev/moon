@@ -212,7 +212,7 @@ On a computer with no audio device, sounds are silent but start and end at the u
 
 | Type | Responsibility |
 | --- | --- |
-| `MAudio` | Loads and plays sounds through the audio device; a session subsystem |
+| `MAudio` | Loads and plays sounds through the audio device. It is a session subsystem |
 | `MSoundPlayer` | Plays the sounds of one world |
 | `MSound` | One sound in memory |
 | `FSoundCue` | A sound and its volume, as a property |

@@ -230,7 +230,9 @@ void Register(MRegistries& Registries) override
 }
 ```
 
-A session subsystem registered with a `Phase`, such as `EFramePhase::AfterWorld`, runs its `OnFrame` once in each frame, with real time, also when no world runs. `Initialize` runs when the session starts and `Deinitialize` when it stops. A world's own subsystem gets `Initialize` when the world makes it, and `Deinitialize` when the world ends; a world made without a session gives it an empty one. In `Initialize`, a subsystem finds the program's services, such as `Session.GetSubsystem<MAudio>()`. A world's own subsystem uses `Session.FindSubsystem` and works without what is missing, as a tool's or a test's session may hold nothing. Its constructor takes no services. A game finds them with `Application.GetSubsystem<MAudio>()`. `OnPaused` runs when the game world pauses and continues. The editor holds the game world while you edit, so a session service that tools use too, such as sound, ignores it.
+A session subsystem registered with a `Phase`, such as `EFramePhase::AfterWorld`, runs its `OnFrame` once in each frame, with real time, also when no world runs. `Initialize` runs when the session starts and `Deinitialize` when it stops. A world's own subsystem gets `Initialize` when the world makes it, and `Deinitialize` when the world ends. A world made without a session gives it an empty one.
+
+In `Initialize`, a subsystem finds the program's services, such as `Session.GetSubsystem<MAudio>()`. A world's own subsystem uses `Session.FindSubsystem` and works without what is missing, as a tool's or a test's session may hold nothing. Its constructor takes no services. A game finds them with `Application.GetSubsystem<MAudio>()`. `OnPaused` runs when the game world pauses and continues. The editor holds the game world while you edit, so a session service that tools use too, such as sound, ignores it.
 
 A tool that needs only a few session subsystems seeds its objects, adds them with `Session.AddSubsystem<MPrefabLibrary>(EFramePhase::BeforeRender)`, and calls `Session.Start()` with no types. Only the added subsystems start.
 

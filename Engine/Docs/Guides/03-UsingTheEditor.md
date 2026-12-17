@@ -15,6 +15,8 @@ In this guide, you open CoinPilot in the Editor and make its first scene. A **sc
 
 A window with four main panels opens:
 
+![The editor, with the Viewport in the middle, the Outliner and Details on the right, and the Content Browser below](Images/Guide-Editor.png)
+
 | Panel | What it shows |
 | --- | --- |
 | **Viewport** | The scene itself |

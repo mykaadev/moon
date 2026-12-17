@@ -64,7 +64,7 @@ The editor sorts the contexts and actions by name, and keeps the comment at the 
 1. In the editor, open **Edit > Settings > Scenes & Startup**.
 2. Set **Input Actions** to your input file.
 
-The engine loads the file before your game starts. In the editor, it loads the file again each time you select **Play**, so the changes that you make to the keys are there at the next **Play**.
+The engine loads the file before your game starts. In the editor, it loads the file again each time you select **Play**, so a changed key works at the next **Play**.
 
 ### 3. Turn on the context
 

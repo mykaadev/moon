@@ -50,7 +50,7 @@ Physics and game rules run in steps of the same length, at any frame rate. A slo
 
 <!-- stop {"id": "run-step", "file": "Engine/Source/Engine/World/Private/World/MWorldSteps.cpp", "from": "void MWorld::RunStep(", "to": null, "mark": ["StartNew();", "PrePhysics", "ETickGroup::Physics", "PostPhysics", "ETickGroup::Late", "ApplyPendingDestroys"], "checked": "0c9fce1050dc"} -->
 
-One step of the world starts the new behaviors, and then runs four groups: before physics, physics, after physics, and late. The world calculates the places of what moved between the groups, and once more at the end, so a camera that moves last shows at the correct place. Entities leave the world only at the end, so no code uses one that is gone.
+One step of the world starts the new behaviors, and then runs four groups: before physics, physics, after physics, and late. The world calculates the places of what moved between the groups, and once more at the end. A camera that moves last thus shows at the correct place. Entities leave the world only at the end, so no code uses one that is gone.
 
 [`Engine/Source/Engine/World/Private/World/MWorldSteps.cpp`](../../Source/Engine/World/Private/World/MWorldSteps.cpp)
 
@@ -66,7 +66,7 @@ One step of the world starts the new behaviors, and then runs four groups: befor
 
 <!-- stop {"id": "render", "file": "Engine/Source/Engine/Application/Private/Application/MApplicationFrame.cpp", "from": "void MApplication::RenderFrame(", "to": null, "mark": ["PollChanges", "Desc.bDrawWorld", "DrawWorld(Client)", "Client.OnRender(*Renderer)", "RenderUI"], "checked": "66ce907fc98b"} -->
 
-The engine finds the files that changed, runs the session subsystems that run before the picture, such as the prefab library and the render assets that forget or reload those files, draws the world, and then draws the interface on top.
+The engine finds the files that changed. The prefab library and the render assets forget or reload those files. Then the engine draws the world, and the interface on top.
 
 [`Engine/Source/Engine/Application/Private/Application/MApplicationFrame.cpp`](../../Source/Engine/Application/Private/Application/MApplicationFrame.cpp)
 

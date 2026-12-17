@@ -75,8 +75,8 @@ The column **See it** gives a [view](Views.md) to type in the console, a counter
 
 | Method | Benefit | Cost or limit | See it |
 | --- | --- | --- | --- |
-| Widget records on request | Widgets record their box, state and code line only while the UI inspector is open; Shipping leaves the inspector out | Closed, each widget still makes one check, not yet measured by a benchmark; in Shipping the check and the code lines compile to nothing | `ui.inspect` |
-| Settings structs | Code reads a setting as a plain struct member, with no lookup by name | Every file that includes `MSettings.h` also compiles the reflection templates; the build time this adds is not measured | **Edit > Settings** |
+| Widget records on request | Widgets record their box, state and code line only while the UI inspector is open. Shipping leaves the inspector out | Closed, each widget still makes one check, not yet measured by a benchmark. In Shipping the check and the code lines compile to nothing | `ui.inspect` |
+| Settings structs | Code reads a setting as a plain struct member, with no lookup by name | Every file that includes `MSettings.h` also compiles the reflection templates. The build time this adds is not measured | **Edit > Settings** |
 
 ## Make your game faster
 

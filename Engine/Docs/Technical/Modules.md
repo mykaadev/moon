@@ -19,7 +19,7 @@ Source/Weather/
 
 ## Make a module
 
-A project gets its first module when you select **Build > Add C++ Code** in the editor. A second one is useful when a part of your game becomes large, or when you want to use it in another project.
+To give a project its first module, open the menu to the right of **Build & Run** in the editor and select **Add C++ Code**. A second one is useful when a part of your game becomes large, or when you want to use it in another project.
 
 1. In your project, make the folder `Source/Weather`.
 
@@ -91,7 +91,7 @@ The **Content Browser** then shows a folder with the name of the module, below `
 
 A project cannot change the files of a module, because other projects use the same files. To change an asset, select it and click **Duplicate**. The copy goes to the same folder in the project, and it has its own id.
 
-When you run from the editor, the files are read from the folder of the module. A `Shipping` build copies them to the folder `Modules` beside the game. **Build > Share Game** gives that folder to the player too.
+When you run from the editor, the files are read from the folder of the module. A `Shipping` build copies them to the folder `Modules` beside the game. [Share Game](Editor.md#share-your-game) gives that folder to the player too.
 
 The module `Blockout` is an example. It has no code, only the shapes to build a first level with. A module needs at least one `.cpp` file, so it has an empty module class.
 
@@ -181,7 +181,7 @@ void Register(MRegistries& Registries) override
 
 ### Editor tools
 
-A panel that needs the editor, such as its selection or its open scene, is part of an editor tool. Only an editor module (`EditorModule`) makes one. The editor is not there yet in `Register`, so the module registers a desc that makes the tool, and the editor makes it when it starts:
+A panel that needs the editor, such as its selection or its open scene, is part of an editor tool. Only an editor module (`EditorModule`) makes one. The editor is not there yet in `Register`, so the module registers a desc. The editor makes the tool from it when it starts:
 
 ```cpp
 #include "EditorRegistries/MEditorTools.h"
@@ -234,7 +234,7 @@ void Register(MRegistries& Registries) override
 
 The category is then in the debug menus and in the `show` command. A name belongs to one module: a second category with the same name stops the program and names both modules. World registers the categories that the 2D and 3D physics share, such as `MDebugCategories::Colliders`.
 
-A view mode registers with `FRenderViews::AddMode(Registries, ...)`, which adds it to `MRenderViews` and adds its category; a bar order above 0 puts it on the viewport bar. A subsystem draws its debug shapes in its override of `AddDebugShapes`. Refer to [Rendering](Rendering.md).
+A view mode registers with `FRenderViews::AddMode(Registries, ...)`, which adds it to `MRenderViews` and adds its category. A bar order above 0 puts it on the viewport bar. A subsystem draws its debug shapes in its override of `AddDebugShapes`. Refer to [Rendering](Rendering.md).
 
 ### Asset types
 
@@ -253,7 +253,7 @@ void FWeatherAssetTypes::Register(MAssetTypes& AssetTypes)
 FWeatherAssetTypes::Register(Registries.GetRegistry<MAssetTypes>());
 ```
 
-The module keeps the name as a `static constexpr FName` in `F<Module>AssetTypes`, beside its `Register`, so code and `AssetType` markers use the constant. The import makes assets of the type from files with its extensions. The desc also gives the icon, the hue, the tag tone, the summary and the list order that the editor shows. A name or an extension belongs to one type, and a marker of a registered type must name a registered type; the check is at the freeze. Refer to [Assets](Assets.md).
+The module keeps the name as a `static constexpr FName` in `F<Module>AssetTypes`, beside its `Register`, so code and `AssetType` markers use the constant. The import makes assets of the type from files with its extensions. The desc also gives the icon, the hue, the tag tone, the summary and the list order that the editor shows. A name or an extension belongs to one type, and a marker must name a registered type. The check is at the freeze. Refer to [Assets](Assets.md).
 
 ### Subsystems
 
@@ -346,7 +346,7 @@ The tool holds its data and its panel. With a `Phase`, its `OnFrame` runs once p
 1. The build finds each module in `Source` of the engine and of your project.
 2. When a program starts, it makes one object of each module class. A module always comes after the modules that it uses.
 3. The program calls `Register` on all modules. Then the registries freeze. This is before the window opens and before the assets are found.
-4. The program finds the assets and seeds the session with its own objects, such as the frame clock, the window, the renderer, the jobs, the settings and the assets. It seeds the panels only when it shows the developer tools.
+4. The program finds the assets. It seeds the session with its own objects, such as the window, the renderer, the jobs and the settings. It seeds the panels only when it shows the developer tools.
 5. The session starts: it makes its registered subsystems and initializes them in order. Then the program makes the world.
 
 The command-line program of a project uses the same order. Refer to [Command Line](CommandLine.md).
@@ -373,4 +373,4 @@ At the start, the log shows the line `Registered the modules:` with the modules 
 | `TKeyedRegistry` | A list of descs found by one name, for a new registry |
 | `MEditorTools` | The tools that editor modules add to the editor, made when the editor starts |
 
-The code is in `Engine/Source/Engine/Core/Public/Modules`; `MEditorTools` is in `Engine/Source/Editor/EditorFramework`.
+The code is in `Engine/Source/Engine/Core/Public/Modules`. `MEditorTools` is in `Engine/Source/Editor/EditorFramework`.

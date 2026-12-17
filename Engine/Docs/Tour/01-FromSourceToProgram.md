@@ -4,7 +4,7 @@
 
 *From a project folder to two programs.*
 
-A project without C++ code needs no build. With code, the build compiles its modules and writes a main() function for the game and one for the editor.
+A project without C++ code needs no build. With code, the build compiles its modules and writes a main() function for the game and one for the editor. It also runs the tests, and makes the zip that players get.
 
 ## Build.bat
 
@@ -74,6 +74,22 @@ CreateLinked makes one object for each module in the program. The build writes t
 
 <!-- stop {"id": "main-ed", "file": "Engine/Source/Programs/MoonBuild/Generated.cs", "from": "public static string WriteMain(", "to": null, "mark": ["int main("], "checked": "eafd70362dea"} -->
 
-The tool writes this file too. Its one call gets the name of the project and the function that makes its game, so the editor can run a game that it does not know.
+The tool writes this file too. Its one call gets the name of the project and the function that makes its game. So the editor can run a game that it does not know.
 
 [`Engine/Source/Programs/MoonBuild/Generated.cs`](../../Source/Programs/MoonBuild/Generated.cs)
+
+## Running the tests
+
+<!-- stop {"id": "build-tests", "file": "Engine/Source/Programs/MoonBuild/TestList.cs", "from": "public static bool Run(SourceTree Tree, string Filter)", "to": null, "mark": ["Choose(GetNames(Tree, All), Filter)", "Each.Run()", "Parallel.ForEach("], "checked": "e39691078cbe"} -->
+
+Each test is a program that ends with a good or a bad result. Those that open no window run at the same time, and the others one by one. The tool prints one line for each, and the Tests panel of the editor reads these lines.
+
+[`Engine/Source/Programs/MoonBuild/TestList.cs`](../../Source/Programs/MoonBuild/TestList.cs)
+
+## The zip for a friend
+
+<!-- stop {"id": "build-share", "file": "Engine/Source/Programs/MoonBuild/Shared.cs", "from": "public static void Make(", "to": null, "mark": ["Content.FindLeftOut(", "ProgramStamp.Write(", "Trial.Run()", "ZipFile.CreateFromDirectory("], "checked": "edf1c05c1964"} -->
+
+A shared game is the Shipping program with its content in one folder. The tool leaves out the scenes that you did not pick, and writes the icon and the name into the program. Then it starts the game from that folder. Only a game that starts becomes a zip.
+
+[`Engine/Source/Programs/MoonBuild/Shared.cs`](../../Source/Programs/MoonBuild/Shared.cs)

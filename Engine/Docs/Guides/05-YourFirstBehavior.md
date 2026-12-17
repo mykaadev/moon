@@ -13,7 +13,7 @@ In this guide, you write your first code: a script that makes the coin spin. A s
 
 Your project has no code yet.
 
-1. Select **Build > Add C++ Code** in the Editor.
+1. Click **Development**, at the top right of the Editor, and select **Add C++ Code**.
 
 The Editor makes a folder `Source`, builds it, and opens again at the same scene. The first time, this takes about a minute.
 

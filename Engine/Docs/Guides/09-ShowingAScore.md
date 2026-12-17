@@ -12,43 +12,37 @@ In this guide, you finish the game. The screen shows the number of coins, and ea
 
 1. Open `Projects\Playground\Content` in File Explorer. This sample game has both.
 2. Make the folders `Fonts`, `Sounds` and `UI` in `Projects\CoinPilot\Content`.
-3. Copy `JetBrainsMono-Bold.ttf` and `JetBrainsMono-OFL.txt` from its `Fonts` folder into yours.
+3. Copy `JetBrainsMono-Bold.ttf` and its license, `JetBrainsMono-OFL.txt`, from its `Fonts` folder into yours.
 4. Copy `Coin.wav` from its `Sounds` folder into yours.
 
 ## 2. Design the score
 
-Two text files describe what is on the screen. A **style** is a font, a size and a color. A **widget** file puts texts and pictures on the screen.
+A **style** is a font, a size and a color with a name. A **widget** file is a screen: it puts texts and pictures in front of the game.
 
-1. Select `JetBrainsMono-Bold` in the Content Browser.
-2. Press `Ctrl K` and run **Copy Asset Id**.
-3. Make `Hud.style` in `Content/UI`, and paste the id into it:
+1. Open the `UI` folder in the Content Browser.
+2. Right-click the empty ground, select **New > Style**, and call it `Hud`.
+3. Double-click it. Click the row *Text*, and set three values on the right:
 
-```toml
-[[Style]]
-Name = "Score"
-Font = "paste the font's id here"
-FontSize = 32
-Color = "#FFFFFFFF"
-```
+| Field | Value |
+| --- | --- |
+| **Name** | `Score` |
+| **Font** | `JetBrainsMono-Bold` |
+| **Font Size** | `32` |
 
-4. Select `Hud` in the Content Browser and copy its id the same way.
-5. Make `Hud.widget` in `Content/UI`, with the style's id:
+4. Go back to the `UI` folder, select **New > Widget**, and call it `Hud` too.
+5. Double-click it, and select `Hud` in **Styles**, below **Screen**.
+6. Click **Add** and select **Text**. Set its values:
 
-```toml
-[Widget]
-Styles = "paste the style's id here"
+| Field | Value |
+| --- | --- |
+| **Anchor** | The top left square |
+| **Offset** | `20`, `20` |
+| **Style** | `Score` |
+| **Text** | `COINS {Coins}` |
 
-[[Node]]
-Name = "Score"
-Type = "Text"
-Anchor = "TopLeft"
-Offset = [20, 20]
-Style = "Score"
-Text = "COINS {Coins}"
-```
+![The widget editor with one text at the top left of the screen, and its fields on the right](Images/Guide-Score.png)
 
-The code will replace `{Coins}` with a number.
-
+The editor saves each change. The code will replace `{Coins}` with a number.
 ## 3. Show it
 
 A project can have a class for the game itself. It starts with the game, and it can draw on the screen.
@@ -64,7 +58,6 @@ A project can have a class for the game itself. It starts with the game, and it 
 #include "GameUI/MWidgetScreen.h"
 #include "Input/MInput.h"
 #include "Rendering/FCameraView.h"
-#include "Rendering/MRenderAssets.h"
 
 // The game: shows how many coins the ship has
 class MCoinPilotGame final : public MGame
@@ -75,8 +68,7 @@ public: // Functions
         const TResult<FAssetEntry> Widget = Application.GetSubsystem<MAssetRegistry>().Resolve("UI/Hud", FGameUIAssetTypes::Widget);
         if (Widget.IsOk())
         {
-            TResult<TUniquePtr<MWidgetScreen>> Loaded =
-                MWidgetScreen::Load(Application.GetSubsystem<MRenderAssets>(), Application.GetUI(), Widget->Id);
+            TResult<TUniquePtr<MWidgetScreen>> Loaded = MWidgetScreen::Load(Application, Widget->Id);
             if (Loaded.IsOk())
             {
                 Hud = Loaded.StealValue();

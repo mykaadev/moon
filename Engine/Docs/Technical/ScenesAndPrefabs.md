@@ -228,7 +228,7 @@ Tint = "#FF8040FF"
 1. At the first use of a prefab, the library reads its files into a small world of its own.
 2. `Instantiate` copies each entity from there into your world. It gives each one a new id, which it calculates from the id of the root. The ids are thus the same each time that a scene loads.
 3. A reference from one entity of the prefab to another becomes a reference in the new instance.
-4. When a file changes on disk, the library reads the prefab again at its next use. If it cannot read the files, it compares the instances with the version that it read last, but makes no new ones.
+4. When a file changes on disk, the library reads the prefab again at its next use. If it cannot read the files, it keeps the version that it read last, but makes no new instances.
 
 ## Limits
 
@@ -242,7 +242,7 @@ Tint = "#FF8040FF"
 | Type | Responsibility |
 | --- | --- |
 | `FScene` | Reads, writes and copies entities as object files |
-| `MPrefabLibrary` | Reads prefabs and makes instances; a session subsystem |
+| `MPrefabLibrary` | Reads prefabs and makes instances. It is a session subsystem |
 | `FPrefabLinkComponent` | Connects an entity of an instance to its prefab |
 
 The code is in `Engine/Source/Engine/World`, in `Scenes` and `Prefabs`.

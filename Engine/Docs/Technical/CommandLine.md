@@ -105,6 +105,7 @@ entity.create Lamp --location=[0, 0, 300]
 | The main input needs no name, and comes first | `entity.create Lamp` |
 | All other inputs have `--` and a name | `--location=[0, 0, 300]` |
 | A value can contain spaces | `entity.create Big Lamp` |
+| The id of an asset has quotes | `property.set Sprite.Texture --value="0e2daea7-39db-4002-912b-105ae83a6c5b"` |
 | An input with no value is true | `asset.delete Rock --force` |
 | Use `#` and a number for an entity that shares its name | `entity.show --entity=#12` |
 
@@ -128,6 +129,7 @@ Binaries/Development/MyGameCLI "help property.set"
 | `entity.rename <name> --entity=Lamp` | Change the name of an entity |
 | `entity.duplicate <entity>` | Copy an entity |
 | `entity.delete <entities>` | Remove entities, such as `Lamp,Rock` |
+| `entity.group <entities>`, `entity.ungroup <entity>` | Put entities under a new one so that they move together, or take them out |
 | `entity.setActive <true or false>` | Turn an entity on or off |
 | `component.add <component>`, `component.remove <component>` | Add or remove a component |
 | `property.set <path> --value=<value>` | Change a value, such as `Transform.Local.Location` |
@@ -142,7 +144,8 @@ Binaries/Development/MyGameCLI "help property.set"
 | `prefab.edit <prefab>` | Open a prefab to change it |
 | `prefab.apply <entity>`, `prefab.revert <entity>` | Copy the changes of an entity to its prefab, or remove them. An undo in the editor also takes back the prefab |
 | `prefab.unpack <entity>` | Make the entity independent of its prefab |
-| `asset.import <file>` | Copy a file into `Content/`; several with a vertical bar between. `--replace` gives a file with the same name the new contents, and it keeps its id |
+| `asset.create <name> --type=Material` | Make a new asset. Input: `--folder` |
+| `asset.import <file>` | Copy a file into `Content/`. Put a vertical bar between several. `--replace` gives a file with the same name the new contents, and it keeps its id |
 | `asset.rename Rock --name=Stone`, `asset.move <asset>`, `asset.delete <asset>` | Change the file of an asset. References stay correct |
 | `asset.duplicate <asset>` | Copy an asset. It fails for a scene or prefab whose folder has a different asset in it |
 | `asset.cook` | Prepare models so that they load faster |
@@ -197,7 +200,8 @@ The editor closes at the end. Its exit code is `1` if a line failed, and the rep
 | `script.expect --entity=Camera --moved` | While playing, fail if the entity has not moved from its place in the scene |
 | `script.expect --sound` | Fail if no sound plays |
 | `script.expect --vsync` | Fail unless frames wait for the display, as `r.VSync` asks |
-| `script.key --key=W` | Press a key and let go, through the window events; `--down` or `--up` does one half |
+| `script.key --key=W` | Press a key and let go, through the window events. `--down` or `--up` does one half |
+| `script.mouse --at=120,60` | Click there. `--panel` counts from the corner of that panel, `--do` picks another button or a drag, and `--wheel` turns the wheel |
 | `script.type --text=Probe` | Type text into the field you edit |
 | `script.drop --file=A.png` | Drop a file on the window. The path starts at the folder of the script |
 | `script.expect --asset=Ship --path=Scale --value=1.0` | Fail if this import setting of the asset is different |
@@ -207,6 +211,9 @@ The editor closes at the end. Its exit code is `1` if a line failed, and the rep
 | `capture.screenshot --file=A.png --matches=Pictures/A.png` | Save a picture, then fail if it does not look like the stored one. The path of the stored picture starts at the folder of the script |
 | `play.start`, `play.stop` | Start or stop the game |
 | `asset.view Sounds/Hit.wav`, `asset.play` | Open a sound in its own tab and play it |
+| `asset.open Rock`, `asset.references Rock` | Open an asset in its own tab, or show what uses it |
+| `test.run`, `test.stop` | Run the tests of the project. `--failed` runs only those that failed |
+| `build.share` | Make the zip for a friend |
 | `select Rock` | Select an entity |
 | `panel.show --panel=Scene.Viewport` | Show a panel |
 | `layout.check` | Fail when one of the editor's layout presets names a panel that no panel has (other programs' presets are not checked) |

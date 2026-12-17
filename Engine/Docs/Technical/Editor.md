@@ -12,21 +12,7 @@ A small window with the moon shows at once. It names the step that the editor is
 
 ## The window
 
-```text
-+-----------------------------------------------------------------+
-| Project  File  Edit  Entity  Window  Help    [Play]    Save All |
-+-----------------------------------------------+-----------------+
-|                                               |                 |
-|                                               |    Outliner     |
-|                   Viewport                    |                 |
-|                                               +-----------------+
-|                                               |                 |
-+-----------------------------------------------+     Details     |
-|  Content Browser   Output Log   Problems      |                 |
-+-----------------------------------------------+-----------------+
-| Status bar                                                      |
-+-----------------------------------------------------------------+
-```
+![The editor: the Viewport in the middle, the Outliner above Details on the right, and the Content Browser, the Output Log and Problems below](../Images/Editor.png)
 
 | Panel | What you do in it |
 | --- | --- |
@@ -42,6 +28,7 @@ A small window with the moon shows at once. It names the step that the editor is
 | **Lights** | See each light of the scene in one table. Change its values there, or turn it off. |
 | **Physics** | See each body, and what touches now. Use it while the game plays. |
 | **Reference Viewer** | See what an asset uses, and what uses it, before you delete it |
+| **Tests** | Run the tests of your game, and see why one failed |
 | **Debug Draw** | Draw colliders, light ranges and more over the scene. **None** turns all of it off. |
 | An asset's tab | Look at a mesh or a sound. Cut a texture into sprites. Change a flipbook, a material, the keys of an input file, the values of a data file or the widgets of a game screen. Double-click the asset in the **Content Browser**. |
 
@@ -57,7 +44,7 @@ A panel can also float over the window. Drag its tab out, or right-click the tab
 | Maximize | Fills the whole window. The same button, or a double click on the title bar, brings it back. |
 | Close | Closes it. In a dialog, this is **Cancel**. |
 
-To open a closed panel, use the **Window** menu. In **Lights** and **Physics**, click a row to select its entity, or double-click it to see it in the viewport. To open **History**, select **Edit > Undo History…**. To open **Scenes**, press `Ctrl K` and run `panel.show --panel=Scene.Scenes`.
+To open a closed panel, use the **Window** menu. **Lights**, **Physics**, **Tests** and the other tools are in **Window > Debug**. In **Lights** and **Physics**, click a row to select its entity, or double-click it to see it in the viewport. To open **History**, select **Edit > Undo History…**. To open **Scenes**, press `Ctrl K` and run `panel.show --panel=Scene.Scenes`.
 
 ## Find anything
 
@@ -216,6 +203,8 @@ The menu next to **Play** also has **Play from Here** and **Time Scale**.
 1. Right-click the asset in the Content Browser.
 2. Select **Show References**.
 
+![A material in the middle, the scene that uses it on the left, and its three textures on the right](Images/Editor-References.png)
+
 The asset is in the middle. What uses it is on the left, and what it uses is on the right. Click a box to move to that asset.
 
 A red box is an asset that is gone. Select the asset that points at it, and pick another one there.
@@ -225,6 +214,8 @@ A red box is an asset that is gone. Select the asset that points at it, and pick
 1. Open **Window > Debug > Tests**.
 2. Select **Run All**. The panel builds the tests and then runs them.
 3. Select a test that failed to see why.
+
+![The Tests panel: a list of tests, and for the failed one the expected picture, the drawn picture and the difference](Images/Editor-Tests.png)
 
 | To | Do this |
 | --- | --- |
@@ -338,7 +329,7 @@ To change a shortcut, open **Edit > Settings… > Keyboard Shortcuts**, click it
 | **Assets** | |
 | `Ctrl Space` | Show the Content Browser |
 | `Ctrl B` | Show the asset of the selected entity |
-| `Alt Shift R` | Show what uses the asset |
+| `Alt Shift R` | List the entities that point at the selected one |
 | `Alt Left`, `Alt Right` | Go back or forward in the Content Browser |
 | `Enter` | Open the asset |
 | `Ctrl Z`, `Ctrl Y` | In the Content Browser: undo or redo a change of files |
@@ -412,7 +403,7 @@ To add items to the menu of a panel's tab, give the panel a `TabMenu`.
 
 If the panel also helps while the game runs alone, make it in your game. Refer to [Tool Panels](ToolUI.md). The editor then shows it in **Window > Debug**.
 
-If the panel needs the selection or the open scene, make it an editor tool in your editor module, such as `WeatherEditor` (an `EditorModule`, with `"EditorFramework"` and `"UI"` in its `Dependencies`):
+If the panel needs the selection or the open scene, make it an editor tool in your editor module, such as `WeatherEditor`. That is an `EditorModule` with `"EditorFramework"` and `"UI"` in its `Dependencies`:
 
 1. Make the files `SelectionPanel/UI/SSelectionPanel.h` and `.cpp` in the module's `Private` folder:
 
@@ -493,7 +484,7 @@ Editor.RunCommand("entity.create", MCommandArguments().SetArgument("name", "Rock
 | Type | Responsibility |
 | --- | --- |
 | `MEditor` | Holds the open documents, the selection and the tools |
-| `MEditorTool` | The base of each tool: it registers its panels and commands, removes them when it goes, and can update each frame and draw bars and dialogs over the panels (`DrawOverlay`). The menu bar, the status bar, the command palette, the scene dialogs, the asset pictures, the builds, the background tasks, the copies of unsaved work and the command files are tools without panels |
+| `MEditorTool` | The base of each tool: it registers its panels and commands, removes them when it goes, and can update each frame and draw bars and dialogs over the panels (`DrawOverlay`). Some tools have no panel, such as the menu bar, the status bar, the command palette, the builds and the copies of unsaved work |
 | `MEditorTools` | The registry of the tools, which editor modules fill in `Register` |
 | `MEditorContext` | What a panel can ask of the editor: commands, undo, the selection, the documents |
 | `FMainWindow` | Makes the menus of the top bar |

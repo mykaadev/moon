@@ -4,7 +4,7 @@ The engine has ready-made parts for 3D games. Each part is a behavior: you add i
 
 ## Start from a game that works
 
-In the Launcher, select **New Project** and the **3D Third Person** template. You get a character that walks, runs and jumps, a camera that follows it, and a small level with stairs, a ramp, crates and a moving platform. Select **Play**: move with `W` `A` `S` `D`, look with the mouse, run with `Left Shift` and jump with `Space`.
+In the Launcher, select **New Project** and the **3D Third Person** template. You get a character that walks, runs and jumps, and a camera that follows it. The small level has stairs, a ramp, crates and a moving platform. Select **Play**: move with `W` `A` `S` `D`, look with the mouse, run with `Left Shift` and jump with `Space`.
 
 Change it from there. The parts of the level are the prefabs in `Content/Prefabs` and `Blockout/Prefabs`.
 

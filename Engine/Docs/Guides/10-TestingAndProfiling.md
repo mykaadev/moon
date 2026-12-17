@@ -39,18 +39,16 @@ The test makes a world without a window, puts one coin in it and lets one second
 
 ## 2. Run the test
 
-1. Close the Editor.
-2. Run this command in the `moon` folder:
+1. Select **Window > Debug > Tests** in the Editor.
+2. Click **Run All**. The Editor builds the project first, then runs your test and some tests of its own.
 
-```bat
-Engine\Build.bat --project Projects\CoinPilot --test
-```
+A green mark means that a test is good.
 
-The command builds the project, then runs your test and some tests of its own. The last lines tell you how many tests passed.
-
-3. Change `90.0f` in the `CHECK` line to `80.0f`, and run it again. The test fails and shows the two numbers.
+3. Change `90.0f` in the `CHECK` line to `80.0f`, and run it again. The test is red now. Click it to see the two numbers and the line.
 4. Change the number back.
 
+> [!TIP]
+> You can do the same without the Editor: `Engine\Build.bat --project Projects\CoinPilot --test`.
 ## 3. Find slow frames
 
 A game draws a picture, called a **frame**, many times each second. For 60 frames each second, a frame has 16.7 milliseconds. **Insights** is the tool that shows where this time goes.

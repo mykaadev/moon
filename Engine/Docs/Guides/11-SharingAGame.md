@@ -10,7 +10,7 @@ In this guide, you make a zip of CoinPilot that a friend can play.
 
 ## 1. Share it
 
-1. In the editor, select **Build > Share Game**.
+1. Click **Development**, at the top right of the Editor, and select **Share Game**.
 2. Wait for the notice *CoinPilot.zip is ready to share*. The first time takes a few minutes, the next ones some seconds.
 3. Click **Open Folder**.
 
@@ -31,6 +31,15 @@ Your friend needs Windows 10 or 11 and a graphics card that supports Vulkan. The
 
 > [!IMPORTANT]
 > Leave `ThirdPartyNotices.txt` in the folder. It has the licenses of the libraries in your game, and those licenses say that you must include them.
+
+## 3. Give it a name and an icon
+
+Your friend sees the name of the project and a plain icon. To choose your own:
+
+1. Select **Edit > Settings > General**.
+2. Set **Title**, **Icon** and **Version**. The icon is a picture of your project, such as Sprites/Ship.
+3. Share the game again.
+
 ## Result
 
 Somebody else can play your game. That is the end of CoinPilot: you made a game from nothing and shared it. [Build system](../Technical/BuildSystem.md) tells you more about the configurations.

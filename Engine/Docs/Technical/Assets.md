@@ -94,7 +94,9 @@ SoundDesc.Order = 4;
 AssetTypes.Register(SoundDesc);
 ```
 
-The extensions tell the import which files are assets of the type. `bTextReferences` marks TOML text that can name other assets by id, so the reference search reads it. Set it for each type that you read with `LoadText`. The icon, hue, tone and summary are how the **Content Browser** and the tab of an open asset show it. `NewText` is the text of a new file: set it, and the type is in the **New** menu. Two types cannot have the same name or extension, and each `AssetType` marker of a registered component must name a registered type. The engine checks this at startup.
+The extensions tell the import which files are assets of the type. `bTextReferences` marks TOML text that can name other assets by id, so the reference search reads it. Set it for each type that you read with `LoadText`.
+
+The icon, hue, tone and summary are how the **Content Browser** and the tab of an open asset show it. `NewText` is the text of a new file: set it, and the type is in the **New** menu. Two types cannot have the same name or extension, and each `AssetType` marker of a registered component must name a registered type. The engine checks this at startup.
 
 An open asset shows a preview and its facts. For more, an editor module gives the type an editor of its own: a class made from `MAssetEditor`, registered in `MAssetEditors`:
 
@@ -159,7 +161,7 @@ The editor copies the files into the folder. Undo with `Ctrl Z` takes them all a
 | Use a new version of a file | Drop it again in the same folder, or right-click the asset and select **Replace File…** |
 | Change how it is imported | Double-click it, then change the **Import** section of its tab |
 
-A new version keeps the id and the settings, so everything that uses the asset shows the new one at once. For a new file, the window starts with the settings that the other files of its type in the folder have, when those are all the same.
+A new version keeps the id and the settings, so everything that uses the asset shows the new one at once. A new file starts with the settings of the other files of its type in the folder, when those are all the same.
 
 ### Change how a file is imported
 

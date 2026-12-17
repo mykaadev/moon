@@ -132,7 +132,7 @@ Sprites and the UI appear after these steps, so they keep their colors.
 
 ## Debug
 
-To compare or turn off lights, open **Window > Lights**. Each light of the scene is a row there.
+To compare or turn off lights, open **Window > Debug > Lights**. Each light of the scene is a row there.
 
 | Command | Shows |
 |---|---|

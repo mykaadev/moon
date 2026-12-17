@@ -69,7 +69,7 @@ Only one entity with clouds in a scene has an effect. The log tells you about ot
 ## How it works
 
 1. **Shape.** Three images keep where there are clouds, how round they are, and how their edges look. The GPU makes them once.
-2. **Way.** In an image of half the size, the engine follows the way through each pixel, in short steps inside clouds and longer ones in clear air. Each step looks toward the sun to find how much light arrives.
+2. **Way.** In an image of half the size, the engine follows the way through each pixel. Its steps are short inside clouds and longer in clear air. Each step looks toward the sun to find how much light arrives.
 3. **Picture.** The clouds go over the picture together with the fog, so haze also covers distant clouds.
 4. **Shadow.** One image, 20 km wide around the camera, keeps how much light comes through the layer. Farther away, all of the level gets the mean light.
 

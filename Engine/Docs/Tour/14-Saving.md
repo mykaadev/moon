@@ -61,3 +61,11 @@ An entity becomes text with all its components. A copy of a prefab saves only th
 The file holds only the values that are different from the default. This keeps the files short and easy to read.
 
 [`Engine/Source/Engine/Core/Private/Reflection/Library/FPropertyText.cpp`](../../Source/Engine/Core/Private/Reflection/Library/FPropertyText.cpp)
+
+## A copy before a crash
+
+<!-- stop {"id": "autosave", "file": "Engine/Source/Programs/Editor/Private/Autosave/Library/FAutosaves.cpp", "from": "int32 FAutosaves::Copy(", "to": null, "mark": ["WriteBackup()", "FPropertyText::WriteDocument", "Jobs.Start("], "checked": "7a8418e38087"} -->
+
+Unsaved work also goes to one file of its own, every 2 minutes and before each Play. After a crash, the editor offers it back. Your scenes do not change until you save. Another thread writes the file, so the editor does not stop for the disk.
+
+[`Engine/Source/Programs/Editor/Private/Autosave/Library/FAutosaves.cpp`](../../Source/Programs/Editor/Private/Autosave/Library/FAutosaves.cpp)

@@ -96,6 +96,14 @@ The tab shows an asset with its file size and the things that use it. If a modul
 
 [`Engine/Source/Programs/Editor/Private/AssetViewerPanel/Library/FAssetViewer.cpp`](../../Source/Programs/Editor/Private/AssetViewerPanel/Library/FAssetViewer.cpp)
 
+## What uses an asset
+
+<!-- stop {"id": "asset-links", "file": "Engine/Source/Engine/Authoring/Private/Commands/Library/FAssetCommands.cpp", "from": "FAssetLinks FAssetCommands::FindLinks(", "to": null, "mark": ["FAssetFiles::FindIds(", "Links.Links.Add(", "FAssetFiles::VisitSources("], "checked": "f84c567d950f"} -->
+
+The Reference Viewer shows who uses what. The files keep no list for this, because a list could be wrong. The function reads the text of every asset, of the open scenes and of the project file, and collects the ids in it. A file that cannot be read is in the answer too, because it can hold a link. The warning before a delete reads the same files.
+
+[`Engine/Source/Engine/Authoring/Private/Commands/Library/FAssetCommands.cpp`](../../Source/Engine/Authoring/Private/Commands/Library/FAssetCommands.cpp)
+
 ## Colors and icons
 
 <!-- stop {"id": "asset-icon", "file": "Engine/Source/Programs/Editor/Private/Thumbnails/Library/FAssetThumbnails.cpp", "from": "FAssetThumbnailView FAssetThumbnails::Describe(", "to": "if (Entry.Type == FAssetsAssetTypes::Texture)", "mark": ["GetHueColor", "Type->Icon"], "checked": "b4b33555e8d7"} -->
