@@ -62,7 +62,7 @@ FString FScene::WriteObject(MEntity Entity, const MComponentRegistry& Types, MPr
         return WriteEntity(Entity, Types);
     }
 
-    // An instance read without its prefab has nothing to compare with, also when the prefab is back since
+    // An instance read without its prefab has nothing to compare with
     const FString Header = FSceneText::WriteHeader(Entity, Link->Prefab.ToString());
     const FUnreadObjectComponent* const Unread = Entity.FindComponent<FUnreadObjectComponent>();
     if (Unread != nullptr && Unread->bPrefabMissing)
@@ -70,7 +70,7 @@ FString FScene::WriteObject(MEntity Entity, const MComponentRegistry& Types, MPr
         return Header + FSceneText::WriteUnreadInstance(Entity, *Unread, Types);
     }
 
-    // An instance's root: the prefab in the header, what differs from the prefab's root, then what it changed on its other entities
+    // An instance root: the prefab in the header, then its differences from the prefab
     return Header + FSceneText::WriteComponents(Entity, Prefabs->FindPath(Link->Prefab, ""), Types, "Components") + FSceneText::WriteOverrides(Entity, Link->Prefab, Types, *Prefabs)
         + (Unread != nullptr ? FSceneText::WriteUnreadOverrides(Entity, *Unread) : FString());
 }
@@ -111,7 +111,7 @@ TResult<TArray<MEntity>> FScene::CopyObjects(TArrayView<const MEntity> AllSource
         Made.Add(*Copy);
     }
 
-    // Then the values: each entity gets exactly its source's, with references among the copies pointing at the copies
+    // Then the values: each entity gets its source's, references pointing at copies
     for (int32 Index = 0; Index < Made.Num(); ++Index)
     {
         for (const MEntity Member : Members[Index])

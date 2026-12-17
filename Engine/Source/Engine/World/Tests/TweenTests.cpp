@@ -89,7 +89,7 @@ TEST_CASE("A binding may start and stop tweens, its own too, while the tweens up
     int32 Calls = 0;
     const auto Bound = [&Tweens, &Started, &Self, &OtherHandle, &Calls](float)
     {
-        // The start shows the first value; the first update starts many tweens and stops the next one and itself
+        // The start shows the first value; the first update starts many tweens and stops one
         if (++Calls == 2)
         {
             for (int32 Index = 0; Index < 64; ++Index)

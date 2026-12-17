@@ -25,8 +25,7 @@ enum class ESubsystemScope : uint8
     Session, // the session makes one when it starts, and it lives through every world
 };
 
-// When in a program's frame a session subsystem with a phase runs: with real time, whether or not a
-// world runs. The phases run in this order
+// When in a program's frame a session subsystem with a phase runs, in this order
 enum class EFramePhase : uint8
 {
     BeginFrame,   // before the game and the world update, such as the input's actions

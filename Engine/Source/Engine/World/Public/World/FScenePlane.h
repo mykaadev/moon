@@ -3,10 +3,7 @@
 #include "Components/ComponentsTypes.h"
 #include "CoreMinimal.h"
 
-// A scene's 2D plane in the 3D world. Top-down: 2D x is world +Y, 2D y is world +X, depth is Z,
-// and a 2D angle is where the entity's forward axis points. Side: 2D x is world +Y, 2D y is
-// world +Z, depth is X, and a 2D angle is where the entity's right axis points. Angles are in
-// radians, counterclockwise from the screen's right
+// A scene's 2D plane in the 3D world, with its axes, depth and angle conventions
 struct FScenePlane final
 {
 public: // Functions

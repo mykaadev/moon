@@ -23,9 +23,7 @@ struct FDebugLegendEntry final
     FString Label;
 };
 
-// A type of debug drawing that people switch on and off, such as the colliders, or a game's AI
-// paths. A mode is a whole way of drawing the view, such as unlit or wireframe: one mode is on
-// at a time, and choosing one switches the others off
+// A type of debug drawing that people switch on and off, such as colliders
 struct FDebugCategory final
 {
     /** A category without a name yet */
@@ -40,7 +38,7 @@ struct FDebugCategory final
     {
     }
 
-    /** The name that the console and the setting debug.Show use, such as "colliders" or "ai.paths"; a literal or a constant, as the name views its text */
+    /** The name the console and the debug.Show setting use, such as "colliders" */
     FName Name;
 
     /** The name in menus, such as "Static Colliders" */
@@ -58,10 +56,10 @@ struct FDebugCategory final
     /** A mode's place on the editor viewport's bar, from 1 at the left; 0 keeps it off the bar */
     int32 BarOrder = 0;
 
-    /** True for a category of collision shapes, which the editor's Collision toggle shows and hides together */
+    /** True for a category of collision shapes, which the Collision toggle shows together */
     bool bCollision = false;
 
-    /** The colors its view draws and what each means, shown under its label while it is on; empty for none */
+    /** The colors its view draws and what each means; empty for none */
     TArray<FDebugLegendEntry> Legend;
 };
 

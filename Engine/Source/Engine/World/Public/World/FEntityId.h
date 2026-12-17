@@ -3,13 +3,7 @@
 #include "CoreMinimal.h"
 #include "Misc/FGuid.h"
 
-// The lasting identity of an authored entity: an entity placed in a scene keeps it through
-// saving, loading, undo and Play, and files and references name the entity by it. Entities
-// that gameplay makes at run time have none
-//
-//     const FEntityId Id = FEntityId::New();
-//     Rock.SetId(Id);
-//     MEntity Found = World.FindById(Id);
+// The lasting identity of an authored entity, kept through saving, loading, undo and Play
 struct FEntityId final
 {
 public: // Functions
@@ -23,11 +17,7 @@ public: // Functions
         return Guid.IsSet() ? TOptional<FEntityId>(FEntityId(Guid.GetValue())) : TOptional<FEntityId>();
     }
 
-    /**
-     * The id of the entity at Path inside the instance whose root has the id Root: always the
-     * same for the same root and path, so an instance's entities keep their ids each time a
-     * scene opens, and references to them hold
-     */
+    /** The id of the entity at Path inside the instance with root Root */
     [[nodiscard]] static constexpr FEntityId Derive(FEntityId Root, FStringView Path)
     {
         // Two 64-bit FNV-1a hashes of the root's id and the path, with different starts

@@ -46,8 +46,7 @@ void FDebugLines::AddCircle(
 void FDebugLines::AddBox(
     TArray<FDebugShape>& Out, FColor Color, const FVector& Center, const FVector& Size, const FQuat& Rotation)
 {
-    // Corner I has the high side along X when bit 0 is set, along Y for bit 1, along Z for bit 2;
-    // an edge joins two corners that differ in one bit
+    // Corner I is high on X for bit 0, Y for bit 1, Z for bit 2
     TStaticArray<FVector, 8> Corners;
     for (int32 Corner = 0; Corner < 8; ++Corner)
     {

@@ -31,8 +31,7 @@ float MTweens::GetProgress(const FTween& Tween, float Alpha)
 
 void MTweens::OnUpdate(MWorld&, float DeltaTime)
 {
-    // Tweens that callbacks start now begin at the next update; those that end, or that a
-    // callback stops, stay in place until the loop is done
+    // Tweens started by callbacks begin next update; ended ones stay until the loop finishes
     bUpdating = true;
     const int32 Count = Tweens.Num();
     TArray<TFunction<void()>> Completed;

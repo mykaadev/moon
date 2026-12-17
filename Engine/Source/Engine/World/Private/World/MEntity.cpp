@@ -2,7 +2,7 @@
 
 #include "Components/Data/Components.h"
 
-// MEntity keeps its handle as a number, so its header needs no storage types; the number of no entity must match the storage's
+// MEntity stores its handle as a number so its header needs no storage types
 static_assert(static_cast<uint32>(entt::entity(entt::null)) == 0xFFFFFFFFu);
 
 bool MEntity::IsValid() const
@@ -97,7 +97,7 @@ FTransform MEntity::ComputeWorldTransform() const
         return FTransform::Identity();
     }
 
-    // Local times the parent's world transform, multiplied in the same order as the transform update, so both give the same bits
+    // Local times the parent's world transform, in the update's order for identical bits
     const MEntity Parent = GetParent();
     return Parent.IsValid() && Parent.HasComponent<FTransformComponent>() ? Own->Local * Parent.ComputeWorldTransform() : Own->Local;
 }

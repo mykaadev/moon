@@ -48,7 +48,7 @@ The engine makes all the entities first, and then connects them to their parents
 
 ## Entities and prefabs
 
-<!-- stop {"id": "make-entity", "file": "Engine/Source/Engine/World/Private/Scenes/Library/FSceneText.cpp", "from": "MEntity FSceneText::MakeEntity(", "to": null, "mark": ["Prefabs->Instantiate", "World.CreateEntity"], "checked": "921ee1c60de4"} -->
+<!-- stop {"id": "make-entity", "file": "Engine/Source/Engine/World/Private/Scenes/Library/FSceneText.cpp", "from": "MEntity FSceneText::MakeEntity(", "to": null, "mark": ["Prefabs->Instantiate", "World.CreateEntity"], "checked": "53de85668360"} -->
 
 If the file names a prefab, the engine makes a copy of the prefab. If not, it makes an empty entity.
 

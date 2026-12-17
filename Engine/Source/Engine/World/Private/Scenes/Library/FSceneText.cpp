@@ -79,8 +79,7 @@ FString FSceneText::WriteOverrides(MEntity Root, FAssetId Prefab, const MCompone
 
 FString FSceneText::WriteUnreadInstance(MEntity Root, const FUnreadObjectComponent& Unread, const MComponentRegistry& Types)
 {
-    // The root's values that differ from their types' defaults, and the ones that the file gives although they are the
-    // defaults: only the file knows that the instance changed the prefab's value to them
+    // The root's values that differ from type defaults, plus those the file gives
     const TResult<FTomlNode> Document = FTomlNode::Parse(Unread.Object);
     const FTomlNode Kept = Document.IsOk() ? (*Document)["Components"] : FTomlNode();
     FString Text;
@@ -247,7 +246,7 @@ TResult<MEntity> FSceneText::ReadObject(MWorld& World, const MComponentRegistry&
 
 MEntity FSceneText::MakeEntity(MWorld& World, const FSceneObjectHeader& Header, FEntityId Id, MPrefabLibrary* Prefabs, bool& bOutInstance)
 {
-    // An instance's object makes the whole instance from its prefab; without the prefab, only its own values are left
+    // An instance's object makes the whole instance from its prefab
     bOutInstance = false;
     const TOptional<FAssetId> Prefab = FAssetId::Parse(Header.Prefab);
     if (Prefab.IsSet() && Prefabs != nullptr)

@@ -4,13 +4,7 @@
 #include "World/FEntityRef.h"
 #include "World/MBehavior.h"
 
-// A reference to the behavior of BehaviorType on an entity of the same world, kept by the
-// entity's lasting id
-//
-//     MPROPERTY(EditAnywhere)
-//     TBehaviorRef<MLauncher> Launcher;
-//     ...
-//     if (MLauncher* Found = Launcher.Resolve(GetWorld())) { ... }
+// A reference to the behavior of BehaviorType on an entity of the same world
 template <typename BehaviorType>
 struct TBehaviorRef final
 {
@@ -23,7 +17,7 @@ public: // Functions
         return Reference;
     }
 
-    /** The first behavior of BehaviorType on the entity in World; null when the reference is empty, the entity is gone, or it has none */
+    /** The first behavior of BehaviorType on the entity; null when none exists */
     [[nodiscard]] BehaviorType* Resolve(MWorld& World) const
     {
         MBehavior* const Known = Serial != 0 ? World.FindBehavior(Serial) : nullptr;

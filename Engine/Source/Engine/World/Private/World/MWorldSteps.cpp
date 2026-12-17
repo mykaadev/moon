@@ -35,7 +35,7 @@ void MWorld::RunStep(EStep Step, float DeltaTime)
 
 void MWorld::StartNewSubsystems()
 {
-    // The session's first, then the world's in run order. One added by an OnStart starts in this same pass
+    // The session's subsystems first, then the world's in run order
     while (true)
     {
         TArray<MSubsystem*> Starting;
@@ -78,8 +78,7 @@ void MWorld::EditUpdate(float DeltaTime)
     bStepping = true;
     StartNewSubsystems();
 
-    // Subsystems see the world transforms of what tools changed since the last update, and only
-    // those count as moved, as a step counts only its own moves
+    // Subsystems see world transforms changed by tools since the last update
     SettleMovedTransforms();
     UpdateWorldTransforms();
     for (const ETickGroup Group : {ETickGroup::PrePhysics, ETickGroup::Physics, ETickGroup::PostPhysics, ETickGroup::Late})
@@ -95,8 +94,7 @@ void MWorld::StartNew()
 {
     StartNewSubsystems();
 
-    // Then the behaviors, in three rounds so each sees the others set up: OnSetup, then OnEnable or
-    // OnDisable, then OnStart. What these calls add goes through the same rounds in this pass
+    // Then behaviors in three rounds so each sees the others set up
     for (int32 Seen = -1; Seen != Scheduled.Num();)
     {
         Seen = Scheduled.Num();
@@ -144,7 +142,7 @@ void MWorld::UpdateRunning(MBehavior& Behavior)
 
 void MWorld::RunGroup(ETickGroup Group, EStep Step, float DeltaTime)
 {
-    // A world subsystem made by the group before, such as with its first component, starts in time for this one
+    // A world subsystem made by the group before starts in time for this one
     if (!NewSubsystems.IsEmpty())
     {
         StartNewSubsystems();
@@ -172,7 +170,7 @@ void MWorld::RunGroup(ETickGroup Group, EStep Step, float DeltaTime)
         return;
     }
 
-    // Then the entities' behaviors of the group, in the order they were added; those added in this step wait for the next
+    // Then the group's entity behaviors in the order added; those added in this step wait
     const int32 Count = Scheduled.Num();
     for (int32 Index = 0; Index < Count; ++Index)
     {

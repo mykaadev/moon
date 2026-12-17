@@ -282,8 +282,7 @@ TResult<MEntity> MPrefabLibrary::Instantiate(MWorld& World, FAssetId Prefab, MEn
     const FLoadedPrefab* Found = Load(Prefab);
     if (Found == nullptr && !Loading.IsEmpty() && !Loading.Contains(Prefab))
     {
-        // Nested in a prefab being read: without the version read last, the outer prefab would lose entities that its
-        // instances have and change
+        // Nested in a prefab being read: keep the last-read version or the outer prefab loses entities
         Found = LastRead.Find(Prefab);
         if (Found != nullptr)
         {
@@ -307,7 +306,7 @@ TResult<MEntity> MPrefabLibrary::Instantiate(MWorld& World, FAssetId Prefab, MEn
         Ids.Add(Member.Entity.GetId(), GetInstanceId(Id, Member.Path));
     }
 
-    // Each entity knows its prefab, its place in it and its instance, and is copied with its values, then the parents inside the instance
+    // Each entity knows its prefab, place and instance, and is copied with its values
     TArray<MEntity> Sources;
     TArray<MEntity> Made;
     for (const FPrefabMember& Member : Found->Members)

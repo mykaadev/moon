@@ -8,15 +8,7 @@
 #include "World/MEntity.h"
 #include "World/MSubsystem.h"
 
-// The tweens of a world: values that change from A to B over time along an easing, for the
-// small motions that make a game feel alive, such as a counter that pulses or a ship that
-// flashes. Every world the application makes has one. A tween is described, then bound to what it changes, which
-// starts it; it runs in game time, so it pauses with the world and follows its time scale.
-// A tween tied to an entity ends when the entity goes
-//
-//     MTweens& Tweens = *World.FindSubsystem<MTweens>();
-//     Tweens.Create(1.0f, 1.3f, 0.15f).WithEase(EEase::OutQuad).WithLoops(2, ETweenLoop::Yoyo).WithEntity(Base)
-//         .Bind([Base](float Scale) { Base.EditComponent<FTransformComponent>().Local.Scale = FVector(Scale); });
+// The tweens of a world: values that change over time along an easing, run in game time
 class MTweens final : public MSubsystem
 {
 private: // Types
@@ -79,7 +71,7 @@ public: // Types
             return *this;
         }
 
-        /** Moves along Curve instead of an easing: its value at the time's progress, from 0 to 1, is the change's progress */
+        /** Moves along Curve instead of an easing, using its value at the time's progress */
         TBuilder& WithCurve(const FCurve& Curve)
         {
             Tween.Curve = Curve;
@@ -109,7 +101,7 @@ public: // Types
             return *this;
         }
 
-        /** Calls Function once the tween finishes its last pass, or is finished early; not when it is cancelled */
+        /** Calls Function once the tween finishes its last pass or is finished early */
         TBuilder& OnComplete(TFunction<void()> Function)
         {
             Tween.OnComplete = MoveTemp(Function);
@@ -187,7 +179,7 @@ private:
     void RemoveEnded();
 
 private: // Variables
-    /** The tweens, in the order they were started; each on its own, so a callback that starts one moves none */
+    /** The tweens, in the order they were started */
     TArray<TUniquePtr<FTween>> Tweens;
 
     /** True while OnUpdate runs, when ended tweens stay until it is done */

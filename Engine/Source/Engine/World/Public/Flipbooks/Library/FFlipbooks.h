@@ -9,7 +9,7 @@ class FFlipbooks final
 public: // Functions
     FFlipbooks() = delete;
 
-    /** The frame due after Seconds of play, from 0 to FrameCount - 1; a flipbook that does not loop stays on its last */
+    /** The frame due after Seconds of play, from 0 to FrameCount - 1 */
     [[nodiscard]] static int32 GetFrameAt(const FFlipbook& Flipbook, float Seconds);
 
     /** The top left corner of Frame on the sheet, in pixels */

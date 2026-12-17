@@ -413,7 +413,7 @@ TEST_CASE("An edit world counts as moved only what moved since its last update, 
     CHECK(!Mover.GetComponent<FTransformComponent>().bMoved);
     CHECK(Mover.GetComponent<FTransformComponent>().PreviousWorld.Location == FVector(4.0f, 0.0f, 0.0f));
 
-    // A tool that moves it and refreshes at once, as a drag does, still shows it moved until the next update
+    // A tool that moves it and refreshes at once still shows it moved until the next update
     Mover.EditComponent<FTransformComponent>().Local.Location = FVector(5.0f, 0.0f, 0.0f);
     World->RefreshTransforms();
     CHECK(Mover.GetComponent<FTransformComponent>().bMoved);

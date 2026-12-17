@@ -37,7 +37,7 @@ struct FExposureSettings final
     MPROPERTY(EditAnywhere)
     bool bAutomatic = true;
 
-    /** The exposure value at ISO 100 when not automatic: 15 for a sunny day, 12 for overcast, 7 for a lit room, -2 for moonlight; from a moonless night to well past sunlit snow */
+    /** Exposure value at ISO 100 when not automatic: 15 sunny, 7 lit room, -2 moonlight */
     MPROPERTY(EditAnywhere, ClampMin(-10.0f), ClampMax(25.0f))
     float ExposureValue = 15.0f;
 
@@ -65,7 +65,7 @@ struct FExposureSettings final
 // How the sun's cascaded shadows are cut into cascades and drawn
 struct FShadowSettings final
 {
-    /** How far from the camera shadows reach, in centimeters: about 20000 for a street, 200000 for a valley */
+    /** How far from the camera shadows reach, in centimeters */
     MPROPERTY(EditAnywhere, ClampMin(100.0f))
     float Distance = 20000.0f;
 
@@ -73,7 +73,7 @@ struct FShadowSettings final
     MPROPERTY(EditAnywhere, ClampMin(1), ClampMax(4))
     int32 CascadeCount = 4;
 
-    /** How the cascades split it: 0 into even lengths, 1 into lengths that grow by the same factor, keeping more detail near the camera */
+    /** How cascades split: 0 even lengths, 1 lengths growing by one factor */
     MPROPERTY(EditAnywhere, ClampMin(0.0f), ClampMax(1.0f))
     float CascadeDistribution = 0.8f;
 
@@ -81,11 +81,11 @@ struct FShadowSettings final
     MPROPERTY(EditAnywhere, ClampMin(256), ClampMax(4096))
     int32 Resolution = 2048;
 
-    /** Moves surfaces toward the sun before they are tested, in shadow texels: more removes stripes on lit surfaces, too much lifts shadows off their casters */
+    /** Moves surfaces toward the sun before shadow tests, in shadow texels */
     MPROPERTY(EditAnywhere, ClampMin(0.0f))
     float DepthBias = 1.0f;
 
-    /** Moves surfaces out along their normals before they are tested, in shadow texels: more removes stripes on slanted surfaces */
+    /** Moves surfaces out along normals before shadow tests, in shadow texels */
     MPROPERTY(EditAnywhere, ClampMin(0.0f))
     float NormalBias = 1.5f;
 };

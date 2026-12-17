@@ -14,8 +14,7 @@ struct FNameComponent final
     FString Name;
 };
 
-// Where an entity is. Gameplay writes Local; the world computes World after each step, from
-// Local and the parent's World, and keeps the step before in PreviousWorld for smooth drawing
+// Where an entity is: gameplay writes Local; the world computes World each step
 struct FTransformComponent final
 {
     /** Relative to the parent, or to the world without one */
@@ -34,10 +33,10 @@ struct FTransformComponent final
     /** True once World has been computed */
     bool bHasWorld = false;
 
-    /** Set after moving the entity a long way at once, such as through a portal: the next update does not blend from the old place */
+    /** Set after a long move, such as through a portal, so the next update does not blend */
     bool bTeleport = false;
 
-    /** True when World was last computed for a teleport, of the entity or of a parent computed with it: the move does not blend */
+    /** True when World was last computed for a teleport of the entity or a parent */
     bool bLastMoveTeleported = false;
 
     /** How many times a teleport moved World, so what reads it now and then misses none */
@@ -54,23 +53,19 @@ struct FEntityIdComponent final
     FEntityId Id;
 };
 
-// Marks an entity that is switched off: it is not drawn, nor are its children, and
-// behaviors that check MEntity::IsActive leave it alone. Set it through MEntity::SetActive
+// Marks a switched-off entity: not drawn with its children
 struct FEntityInactiveComponent final
 {
 };
 
-// Marks an entity that a subsystem or tool made and that belongs to what made it, usually
-// as its child, such as a terrain's chunk: tools never save, select, capture or copy it, and
-// what made it replaces it whenever it likes
+// Marks an entity a subsystem or tool made and owns, such as a terrain chunk
 struct FGeneratedComponent final
 {
-    /** Which of its maker's pieces it is, such as a terrain chunk's number, so the maker can keep what did not change */
+    /** Which of its maker's pieces it is, such as a terrain chunk number */
     uint64 Key = 0;
 };
 
-// The settings of a scene, held by one entity of the scene: its 2D plane, the color behind
-// everything, and notes for people
+// A scene's settings, held by one entity: 2D plane, background color and notes
 struct MSTRUCT(DisplayName("World Settings")) FSceneSettingsComponent final
 {
     /** The 2D plane: the editor looks at it from above or from the front */
@@ -85,7 +80,7 @@ struct MSTRUCT(DisplayName("World Settings")) FSceneSettingsComponent final
     MPROPERTY(EditAnywhere, Category("Rendering"), Tooltip("Sprites of the same draw order: by texture, so they draw together, or lower on the screen on top"))
     ESpriteSort SpriteSort = ESpriteSort::DrawOrder;
 
-    /** How far the camera may go from the world's origin before the origin moves to it, in centimeters; 0 keeps the origin where it is */
+    /** How far in centimeters the camera may go from the world origin before the origin moves */
     MPROPERTY(EditAnywhere, Category("Large Worlds"), ClampMin(0), Tooltip("When the view camera goes this far from the origin, in centimeters, the origin moves to it, so locations stay precise; 0 never moves it"))
     float OriginShiftDistance = 0.0f;
 
@@ -94,16 +89,13 @@ struct MSTRUCT(DisplayName("World Settings")) FSceneSettingsComponent final
     FString Notes;
 };
 
-// Marks an entity of a prefab instance: the prefab, where in the prefab the entity comes from,
-// and the instance's root. A scene saves an instance as one object, its root, with only what
-// differs from the prefab, so a change to the prefab reaches every instance where it did not
-// change the value itself
+// Marks an entity of a prefab instance: prefab, source place and instance root
 struct FPrefabLinkComponent final
 {
     /** The prefab asset, or a scene placed as an instance */
     FAssetId Prefab;
 
-    /** Where in the prefab the entity comes from: empty for the root, else the ids of the prefab's objects down to it, joined by _ */
+    /** Where in the prefab the entity comes from: empty for the root, else ids joined by _ */
     FString Path;
 
     /** The id of the instance's root */
@@ -112,14 +104,13 @@ struct FPrefabLinkComponent final
     [[nodiscard]] bool operator==(const FPrefabLinkComponent& Other) const = default;
 };
 
-// What an entity's object file says that the scene cannot use now, because the prefab that it needs
-// cannot be read. Saving the entity writes it back, so an instance is whole again once its prefab is there
+// What an entity's object file says that the scene cannot use because its prefab is unreadable
 struct FUnreadObjectComponent final
 {
-    /** For an instance's root, the text of its object file, which holds the values that no entity took; else empty */
+    /** For an instance's root, the text of its object file; else empty */
     FString Object;
 
-    /** True when the instance's own prefab could not be read, so the instance is only its root with the values that Object gives it */
+    /** True when the instance's prefab could not be read, so the instance is only its root */
     bool bPrefabMissing = false;
 
     /** The id of the parent that the file names and the scene does not have; invalid when it has it */
@@ -128,32 +119,28 @@ struct FUnreadObjectComponent final
     [[nodiscard]] bool operator==(const FUnreadObjectComponent& Other) const = default;
 };
 
-// The Outliner folder of an entity, such as "Enemies". Folders only organise the editor's
-// Outliner: they have no transform and do not change the game. Set it through
-// MEntity::SetFolder
+// The Outliner folder of an entity, such as "Enemies"
 struct FEntityFolderComponent final
 {
     /** The folder */
     FString Folder;
 };
 
-// Places an entity under another one: it moves with its parent. Set it through
-// MEntity::SetParent, which refuses loops
+// Places an entity under another so it moves with its parent
 struct FParentComponent final
 {
     /** The parent */
     MEntity Parent;
 };
 
-// A picture drawn flat on the scene's plane, at the entity's world transform. The engine
-// draws sprites; gameplay sets them up
+// A picture drawn flat on the scene's plane at the entity's world transform
 struct FSpriteComponent final
 {
     /** The texture, an asset id */
     MPROPERTY(EditAnywhere, AssetType(FAssetsAssetTypes::Texture))
     FAssetId Texture;
 
-    /** The size, in centimeters: X along the entity's forward axis, the texture's width; Y along its right axis, the texture's height */
+    /** The size in centimeters: X is texture width, Y is texture height */
     MPROPERTY(EditAnywhere, ClampMin(0.0f))
     FVector2 Size = FVector2(100.0f, 100.0f);
 
@@ -169,7 +156,7 @@ struct FSpriteComponent final
     MPROPERTY(EditAnywhere)
     bool bVisible = true;
 
-    /** The corner of the part of the texture it shows, in the texture's pixels from its top left; a flipbook sets it */
+    /** The corner of the texture part it shows, in texture pixels from its top left */
     MPROPERTY(EditAnywhere, Category("Region"))
     FVector2 RegionPosition;
 
@@ -178,8 +165,7 @@ struct FSpriteComponent final
     FVector2 RegionSize;
 };
 
-// What the player sees: the engine draws the world from the active camera with the highest
-// priority, looking down at the scene's plane
+// What the player sees: the engine draws from the active camera with top priority
 struct FCameraComponent final
 {
     /** How much of the world fits on the shorter side of the screen, in centimeters */
@@ -194,7 +180,7 @@ struct FCameraComponent final
     MPROPERTY(EditAnywhere)
     bool bActive = true;
 
-    /** Flat, as for 2D, or with perspective, as for 3D. Meshes are seen from the camera's location along its forward axis */
+    /** Flat for 2D or with perspective for 3D */
     MPROPERTY(EditAnywhere, Category("Lens"))
     ECameraProjection Projection = ECameraProjection::Orthographic;
 
@@ -210,7 +196,7 @@ struct FCameraComponent final
     MPROPERTY(EditAnywhere, Category("Exposure"))
     FExposureSettings Exposure;
 
-    /** The share of light that spreads around bright light, as in a real lens: 0 for none. Only light far brighter than its surroundings shows a glow */
+    /** The share of light spread around bright light as in a real lens; 0 for none */
     MPROPERTY(EditAnywhere, Category("Bloom"), ClampMin(0.0f), ClampMax(1.0f))
     float BloomIntensity = 0.04f;
 };
@@ -222,7 +208,7 @@ struct FStaticMeshComponent final
     MPROPERTY(EditAnywhere, AssetType(FAssetsAssetTypes::Mesh))
     FAssetId Mesh;
 
-    /** Empty to draw the mesh's body; else the name of one of its parts, such as PART_Dish, drawn alone where the entity is, so the part moves with it */
+    /** Empty draws the mesh's body; else the name of a part, such as PART_Dish */
     MPROPERTY(EditAnywhere, MeshPartOf("Mesh"), Tooltip("Empty draws the mesh's body; the name of a part (a PART_ node) draws only that piece, moved by this entity"))
     FString Part;
 
@@ -235,7 +221,7 @@ struct FStaticMeshComponent final
     MPROPERTY(EditAnywhere, Tooltip("Multiplies the base color of its materials. Only red, green and blue count"))
     FColor Tint = FColor::White();
 
-    /** Multiplies the light its glowing materials give off, such as a lamp that must outshine sunlit paint; 0 also turns off the lights inside it */
+    /** Multiplies the light its glowing materials emit, so a lamp can outshine sunlit paint */
     MPROPERTY(EditAnywhere, ClampMin(0.0f), Tooltip("Multiplies the nits its glowing materials give off: above 1 for a lamp that must outshine sunlit paint. The lights inside the mesh keep their own brightness; 0 turns them off"))
     float EmissiveScale = 1.0f;
 
@@ -251,16 +237,15 @@ struct FStaticMeshComponent final
     MPROPERTY(EditAnywhere)
     bool bCastShadows = true;
 
-    /** True to keep the round edges of a cube as wide as they are at a scale of 1, so a long wall is as round as a crate */
+    /** True to keep a cube's round edges as wide as at scale 1 */
     MPROPERTY(EditAnywhere, Tooltip("For a cube with round edges, such as RoundBox: scaling it keeps the width of its edges"))
     bool bKeepRoundEdges = false;
 };
 
-// Light from far away that reaches everything from one direction, as sunlight does. It shines
-// along the entity's forward axis
+// Far-away light from one direction, as sunlight does
 struct FDirectionalLightComponent final
 {
-    /** How much light falls on a surface facing it, in lux: 100000 for the sun at noon, 0.3 for the full moon */
+    /** How much light falls on a surface facing it, in lux */
     MPROPERTY(EditAnywhere, ClampMin(0.0f))
     float Illuminance = 100000.0f;
 
@@ -277,8 +262,7 @@ struct FDirectionalLightComponent final
     FShadowSettings Shadows;
 };
 
-// Light from one point, all around, as from a bare bulb. It fades with the square of the
-// distance and ends at its range
+// Light from one point in all directions, as from a bare bulb
 struct FPointLightComponent final
 {
     /** How bright it is, in candela: about 70 for a 60 W bulb, 2000 for a street lamp */
@@ -294,8 +278,7 @@ struct FPointLightComponent final
     float Range = 0.0f;
 };
 
-// Light from one point in a cone, as from a flashlight or a stage lamp. It shines along the
-// entity's forward axis, full inside the inner cone and fading to nothing at the outer one
+// Cone light from one point, as from a flashlight
 struct FSpotLightComponent final
 {
     /** How bright it is along its axis, in candela */
@@ -319,8 +302,7 @@ struct FSpotLightComponent final
     float OuterConeAngle = 30.0f;
 };
 
-// Light from the whole sky above, and from the ground below, which the sun and the sky light.
-// A scene has one; of several, the brightest lights it
+// Light from the whole sky above and the ground below; a scene uses one
 struct FSkyLightComponent final
 {
     /** How bright the sky is, in nits: about 5000 for a clear day, 0.001 for a night with no moon */

@@ -25,8 +25,7 @@ void MWorld::ShiftOrigin(const FVector& Offset)
     }
     Origin += FDoubleVector::From(Offset);
 
-    // Children move with their parents, so only the entities at the top move. Nothing moved in
-    // the universe, so no change list hears of it: each system shifts its own copies when told below
+    // Children move with parents, so only top entities move
     for (const auto [Handle, Transform] : Registry.view<FTransformComponent>().each())
     {
         if (!Registry.all_of<FParentComponent>(Handle))
@@ -36,7 +35,7 @@ void MWorld::ShiftOrigin(const FVector& Offset)
         Transform.PreviousWorld.Location -= Offset;
     }
 
-    // Computed in full rather than shifted, so each world transform keeps the exact bits the transform update would give
+    // Computed in full, not shifted, so each world transform keeps the exact bits
     for (const auto [Handle, Transform] : Registry.view<FTransformComponent>().each())
     {
         Transform.World = MEntity(this, ToHandle(Handle)).ComputeWorldTransform();
@@ -145,7 +144,7 @@ void MWorld::ComputeSubtree(uint32 Handle)
     const FTransformComponent* const ParentTransform = Parent != nullptr && Parent->Parent.IsValid() ? Registry.try_get<FTransformComponent>(ToStorage(Parent->Parent.Handle)) : nullptr;
     Transform.World = ParentTransform != nullptr ? Transform.Local * ParentTransform->World : Transform.Local;
 
-    // A world transform that moved is a change of the transform for the other lists, and settles at the next step
+    // A moved world transform is a change for the other lists and settles at the next step
     if (Transform.World != Old || !Transform.bHasWorld)
     {
         RecordChange(entt::type_hash<FTransformComponent>::value(), Handle, TransformChanges);
@@ -156,7 +155,7 @@ void MWorld::ComputeSubtree(uint32 Handle)
         }
     }
 
-    // A new entity does not blend in from the origin, nor a teleported one, or one whose parent teleported with it, from its old place
+    // New or teleported entities do not blend in from the origin or old place
     Transform.bLastMoveTeleported = Transform.bTeleport || (ParentTransform != nullptr && ParentTransform->Pass == TransformPass && ParentTransform->bLastMoveTeleported);
     if (Transform.bLastMoveTeleported && Transform.World != Old)
     {

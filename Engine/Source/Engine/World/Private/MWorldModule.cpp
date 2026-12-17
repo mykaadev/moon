@@ -12,9 +12,7 @@
 #include "World/Data/FWorldDebugSettings.h"
 #include "World/FWorldAssetTypes.h"
 
-// The worlds and scenes: the scene, prefab and flipbook asset types, the registries of component types and debug categories with the physics'
-// categories, the flipbook component, the session's debug drawing and its settings, its prefab and
-// flipbook libraries, and the flipbook and tween subsystems
+// The worlds and scenes: asset types, registries, components and subsystems
 class MWorldModule final : public MModule
 {
 public: // Functions

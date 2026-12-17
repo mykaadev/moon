@@ -5,11 +5,7 @@
 #include "Flipbooks/Data/FFlipbook.h"
 #include "World/MSubsystem.h"
 
-// The project's flipbooks: each is read once from its file and kept until the file changes. A
-// subsystem of the session, which forgets the changed ones before each frame draws
-//
-//     MFlipbookLibrary& Flipbooks = Session.GetSubsystem<MFlipbookLibrary>();
-//     if (const FFlipbook* const Walk = Flipbooks.FindFlipbook(WalkId)) { ... Walk->FrameSize ... }
+// The project's flipbooks, each read once from its file and kept until the file changes
 class MFlipbookLibrary final : public MSubsystem
 {
 public: // Functions
@@ -19,10 +15,10 @@ public: // Functions
     /** Finds the session's asset registry, which holds the flipbook files */
     void Initialize(class MSession& Session) override;
 
-    /** Forgets the flipbooks whose files changed, as the registry found them in this frame, so they are read again */
+    /** Forgets the flipbooks whose files changed, so they are read again */
     void OnFrame(float DeltaTime) override;
 
-    /** The flipbook Id, read once and kept until its file changes; null, after logging why, when it cannot be read */
+    /** The flipbook Id, read once and kept until its file changes; null if unreadable */
     [[nodiscard]] const FFlipbook* FindFlipbook(FAssetId Id);
 
 private: // Variables

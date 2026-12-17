@@ -4,18 +4,11 @@
 #include "Debug/DebugTypes.h"
 #include "Modules/TKeyedRegistry.h"
 
-// The debug categories that modules offer, which the program's debug drawing starts with. A name
-// belongs to one module: a second category of the same name stops registration. The categories
-// that the 2D and the 3D physics share are registered once, here
-//
-//     void Register(MRegistries& Registries) override
-//     {
-//         Registries.GetRegistry<MDebugCategories>().Register(FDebugCategory("ai.paths", "AI Paths", "Gameplay"));
-//     }
+// The debug categories modules offer; a second category of the same name stops registration
 class MDebugCategories final : public TKeyedRegistry<FDebugCategory, &FDebugCategory::Name>
 {
 public: // Functions
-    /** Registers the categories that the 2D and the 3D physics draw in, in the colors of the debug drawing board */
+    /** Registers the categories that the 2D and the 3D physics draw in */
     void RegisterPhysics();
 
 public: // Variables

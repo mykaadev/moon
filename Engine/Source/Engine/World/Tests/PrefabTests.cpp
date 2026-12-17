@@ -125,7 +125,7 @@ TEST_CASE("A prefab instance has new ids, links to the prefab, and keeps its chi
     CHECK_FALSE(MPrefabLibrary::IsSavedAsObject(Crystal));
     CHECK(Test.Library->Instantiate(*World, FAssetId::New()).IsError());
 
-    // A reference inside the prefab points into the instance; text that only looks like an id stays as it is
+    // A reference inside the prefab points into the instance; id-like text stays as it is
     const MPrefabTestSpin* const Spin = First->FindBehavior<MPrefabTestSpin>();
     REQUIRE(Spin != nullptr);
     CHECK(Spin->Speed == 20.0f);
@@ -291,7 +291,7 @@ TEST_CASE("Prefabs nest, a change to the inner prefab reaches through, and a sce
     CHECK(Members[2].GetComponent<FPrefabLinkComponent>().Path == FString::Format("{}_{}", Members[1].GetComponent<FPrefabLinkComponent>().Path, Test.Library->GetPaths(Test.PrefabId)[1]));
     CHECK(Members[2].GetComponent<FSpriteComponent>().Tint == FColor::FromHex(0x0000FF));
 
-    // The Rock prefab turns green on disk: the cluster's rock follows; its crystal keeps the cluster's blue
+    // The Rock prefab turns green on disk: the cluster's rock follows, its crystal stays
     const MEntity RockSource = Test.Library->FindPath(Test.PrefabId, "");
     RockSource.EditComponent<FSpriteComponent>().Tint = FColor::FromHex(0x00FF00);
     REQUIRE(FFileSystem::WriteTextFile(FScene::GetObjectFile(Test.PrefabFile, Test.RockSource), FScene::WriteObject(RockSource, Test.Types)).IsOk());

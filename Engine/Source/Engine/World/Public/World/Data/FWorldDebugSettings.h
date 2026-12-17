@@ -3,8 +3,7 @@
 #include "CoreMinimal.h"
 #include "Reflection/PropertyMarkers.h"
 
-// The debug drawing settings, such as debug.Show. The session's debug drawing reads them as it
-// starts and after each change
+// The debug drawing settings, such as debug.Show, read when the session starts
 struct FWorldDebugSettings final
 {
     /** The area of these settings */

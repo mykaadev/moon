@@ -266,8 +266,7 @@ TEST_CASE("A behavior is set up, enabled and started in rounds, follows its swit
     MLifecycle& Shield = Ship.AddBehavior<MLifecycle>(Log, "shield");
     Shield.SetEnabled(false);
 
-    // Every new behavior is set up before any is enabled, and enabled before any starts; a switched-off one is only set up.
-    // What OnSetup adds joins the same pass
+    // Every new behavior is set up before any is enabled, and enabled before any starts
     World->FixedUpdate(1.0f);
     CHECK(Log == TArray<FString>{"engine setup", "shield setup", "engine's partner setup", "engine enable", "engine's partner enable", "engine start", "engine's partner start", "engine step", "engine's partner step"});
 
@@ -278,7 +277,7 @@ TEST_CASE("A behavior is set up, enabled and started in rounds, follows its swit
     World->FixedUpdate(1.0f);
     CHECK(Log == TArray<FString>{"engine disable", "shield enable", "shield start", "shield step", "engine's partner step"});
 
-    // Back on, it is enabled again but does not start again; the entity switched off disables them all
+    // Back on, it is enabled again but does not start again
     Log.SetNum(0);
     Engine.SetEnabled(true);
     World->FixedUpdate(1.0f);
@@ -290,7 +289,7 @@ TEST_CASE("A behavior is set up, enabled and started in rounds, follows its swit
     Ship.SetActive(true);
     World->FixedUpdate(1.0f);
 
-    // Destroyed while running: disabled first, then destroyed, in the entity's order; the entity owns them
+    // Destroyed while running: disabled first, then destroyed, in the entity's order
     Log.SetNum(0);
     CHECK(Ship.GetBehaviors().Num() == 3);
     Ship.Destroy();
@@ -348,7 +347,7 @@ struct FTestClock final
     TArray<FString> Log;
 };
 
-// A session subsystem that writes its life into a log and moves the seeded clock on in its frame phase
+// A session subsystem that logs its life and moves the seeded clock in its frame phase
 class MPhaseKeeper final : public MSubsystem
 {
 public: // Functions

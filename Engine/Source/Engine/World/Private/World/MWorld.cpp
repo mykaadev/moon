@@ -131,7 +131,7 @@ MWorld::~MWorld()
     Scheduled.Clear();
     Removed.Clear();
 
-    // The subsystems deinitialize in the reverse order they initialized, while the session still exists
+    // The subsystems deinitialize in reverse order while the session still exists
     for (int32 Index = InitializeOrder.Num() - 1; Index >= 0; --Index)
     {
         InitializeOrder[Index]->Deinitialize();
@@ -385,8 +385,7 @@ void MWorld::DestroyNow(MEntity Entity)
         DestroyNow(Child);
     }
 
-    // Its behaviors go first, in order, each seeing its entity still there. The list is found
-    // again each time, because what their OnDestroy adds can move the lists in memory
+    // Behaviors go first, in order, each seeing its entity; the list is refound each time
     for (const FBehaviorListComponent* List = Entity.FindComponent<FBehaviorListComponent>(); List != nullptr && !List->Behaviors.IsEmpty(); List = Entity.FindComponent<FBehaviorListComponent>())
     {
         DetachBehavior(*List->Behaviors[0]);

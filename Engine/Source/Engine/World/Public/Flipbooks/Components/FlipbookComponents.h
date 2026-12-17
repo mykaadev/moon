@@ -4,8 +4,7 @@
 #include "CoreMinimal.h"
 #include "World/FWorldAssetTypes.h"
 
-// Plays a flipbook on the entity's sprite: each frame, the sprite takes the flipbook's sheet
-// and the region of the frame due
+// Plays a flipbook on the entity's sprite, setting its sheet and region each frame
 struct MSTRUCT(DisplayName("Flipbook")) FFlipbookComponent final
 {
     /** The .flipbook asset */

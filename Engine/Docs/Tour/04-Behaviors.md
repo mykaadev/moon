@@ -72,7 +72,7 @@ The Details panel makes one block for each component of the selected entity. It 
 
 ## StartNew
 
-<!-- stop {"id": "start-new", "file": "Engine/Source/Engine/World/Private/World/MWorldSteps.cpp", "from": "void MWorld::StartNew()", "to": null, "mark": ["Behavior.OnSetup();", "Behavior.OnStart();"], "checked": "cb47dbe38080"} -->
+<!-- stop {"id": "start-new", "file": "Engine/Source/Engine/World/Private/World/MWorldSteps.cpp", "from": "void MWorld::StartNew()", "to": null, "mark": ["Behavior.OnSetup();", "Behavior.OnStart();"], "checked": "91d121af5dad"} -->
 
 New behaviors start in rounds. All of them run OnSetup before one of them runs OnStart, so OnStart can safely use the others.
 
@@ -80,7 +80,7 @@ New behaviors start in rounds. All of them run OnSetup before one of them runs O
 
 ## RunGroup
 
-<!-- stop {"id": "run-group", "file": "Engine/Source/Engine/World/Private/World/MWorldSteps.cpp", "from": "void MWorld::RunGroup(", "to": null, "mark": ["ForEachSubsystem(Run, Group)", "Behavior.OnFixedUpdate", "Behavior.OnUpdate"], "checked": "e3cc14742fc9"} -->
+<!-- stop {"id": "run-group", "file": "Engine/Source/Engine/World/Private/World/MWorldSteps.cpp", "from": "void MWorld::RunGroup(", "to": null, "mark": ["ForEachSubsystem(Run, Group)", "Behavior.OnFixedUpdate", "Behavior.OnUpdate"], "checked": "a9bc320aed20"} -->
 
 The subsystems run first, and then the behaviors, in the order that you added them. This loop calls OnUpdate and OnFixedUpdate, and skips the behaviors that are off.
 

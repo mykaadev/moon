@@ -5,14 +5,7 @@
 #include "World/FEntityId.h"
 #include "World/MWorld.h"
 
-// A component's reference to another entity of the same world, by its lasting id, so it
-// survives saving, loading and Play, where handles do not. A reflected property may hold one;
-// files write the id, and the editor shows the entity's name
-//
-//     MPROPERTY(EditAnywhere)
-//     FEntityRef Target;
-//     ...
-//     if (const MEntity Entity = Turret.Target.Resolve(World); Entity.IsValid()) { ... }
+// A component's reference to another entity of the same world by its lasting id
 struct FEntityRef final
 {
 public: // Functions
@@ -32,8 +25,7 @@ public: // Variables
     FEntityId Id;
 };
 
-// An entity reference is a value that reflected properties may hold; files hold the id's text,
-// or "" for an empty reference
+// An entity reference is a value reflected properties may hold
 template <>
 struct TPropertyType<FEntityRef>
 {

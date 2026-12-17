@@ -5,16 +5,7 @@
 #include "World/MSubsystem.h"
 #include "World/WorldTypes.h"
 
-// The subsystems that live across the whole session, and the program's own objects they find.
-// Every world that the application steps runs them, in their tick group, before the world's own
-// subsystems and behaviors; one with a frame phase runs in that phase of every frame instead. They
-// keep their state when a world ends. The program seeds its own objects, such as the jobs, then
-// starts the session, which makes the registered session subsystems and initializes them all:
-//
-//     Session.Seed(Jobs);
-//     Session.Start(Types);
-//     MAudio& Audio = Session.GetSubsystem<MAudio>();
-//     Session.RunPhase(EFramePhase::AfterWorld, DeltaTime);
+// The subsystems that live across the whole session, and the program's objects they find
 class MSession final
 {
 public: // Functions
@@ -27,27 +18,27 @@ public: // Functions
     MSession(const MSession&) = delete;
     MSession& operator=(const MSession&) = delete;
 
-    /** Adds Object, which the program owns and which outlives the session, so subsystems find it with GetSubsystem; one of each type. A const one is found only as const */
+    /** Adds Object, which the program owns and which must outlive the session; one of each type */
     template <typename ObjectType>
     void Seed(ObjectType& Object);
 
-    /** Makes each session subsystem registered with Types that it lacks, then initializes every subsystem, in their order */
+    /** Makes each missing session subsystem registered with Types, then initializes all */
     void Start(const class MComponentRegistry& Types);
 
-    /** Initializes only the subsystems added so far, in their order, for a tool that runs a few of them */
+    /** Initializes only the subsystems added so far, in their order, for a tool */
     void Start();
 
-    /** Deinitializes every subsystem, in reverse order, then destroys them; the worlds that ran them must be gone */
+    /** Deinitializes every subsystem in reverse order, then destroys them */
     void Stop();
 
     /** True between Start and Stop */
     [[nodiscard]] bool IsStarted() const { return bStarted; }
 
-    /** Adds the session subsystem SubsystemType to Group, made with Arguments; there is one of each type. It initializes at once when the session started */
+    /** Adds the session subsystem SubsystemType to Group made with Arguments; one of each type */
     template <typename SubsystemType, typename... ArgumentTypes>
     SubsystemType& AddSubsystem(ETickGroup Group, ArgumentTypes&&... Arguments);
 
-    /** Adds the session subsystem SubsystemType, run in Phase of every frame, made with Arguments; there is one of each type. It initializes at once when the session started */
+    /** Adds the session subsystem SubsystemType to run in Phase every frame; one of each type */
     template <typename SubsystemType, typename... ArgumentTypes>
     SubsystemType& AddSubsystem(EFramePhase Phase, ArgumentTypes&&... Arguments);
 
@@ -82,7 +73,7 @@ private:
         bool bReadOnly = false;
     };
 
-    /** Marks each subsystem of a tick group that has not started as started and adds it to OutStarting, in the order they were added */
+    /** Marks each unstarted subsystem of a tick group as started and adds it to OutStarting */
     void TakeUnstarted(TArray<MSubsystem*>& OutStarting);
 
     /** Makes the subsystem for AddSubsystem, in Phase or else in Group */
@@ -95,7 +86,7 @@ private:
     /** The subsystem whose type key is Key, or null */
     [[nodiscard]] MSubsystem* FindSubsystem(const void* Key) const;
 
-    /** The seeded object whose type key is Key, or null; bAsConst false stops the program for an object seeded const */
+    /** The seeded object whose type key is Key, or null */
     [[nodiscard]] void* FindSeeded(const void* Key, bool bAsConst) const;
 
 private: // Variables
