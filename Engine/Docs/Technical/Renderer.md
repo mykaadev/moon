@@ -50,9 +50,11 @@ The CPU can prepare one frame while the GPU draws the one before it.
 | Sky tables | `GPU.SkyTables`, `GPU.SkyLight` | The sky around the camera, and its light. Only with a [Sky](Sky.md) |
 | Culling | `GPU.Culling` | The list of meshes to draw |
 | Shadows | `GPU.Shadows` | The shadow maps |
+| Clouds' shadow | `GPU.CloudShadow` | How much light the clouds let through. Only made again after a change |
 | Meshes | `GPU.Meshes` | The light of each pixel, and the depth |
 | Sky | `GPU.Sky`, `GPU.Stars` | The sky, where no mesh is, and the stars over it |
-| Fog | `GPU.Fog`, `GPU.LightShafts` | Haze, fog and beams of sunlight over the picture. See [Fog and haze](Fog.md) |
+| Clouds | `GPU.Clouds` | The clouds, in an image of half the size. See [Clouds](Clouds.md) |
+| Fog | `GPU.Fog`, `GPU.LightShafts` | Haze, fog, beams of sunlight and the clouds over the picture. See [Fog and haze](Fog.md) |
 | Exposure | `GPU.Exposure` | The brightness of the picture |
 | Bloom | `GPU.Bloom` | The glow |
 | Tonemap | `GPU.Tonemap` | The final colors, in the target |

@@ -63,7 +63,12 @@ Rotate the Moon entity to move the moon. Its light travels along the forward arr
 
 While the sun is down, the moon lights the scene. A full moon gives 0.3 lux, and a half moon about a tenth of that. The camera needs some seconds to get used to the dark, as eyes do.
 
+### Add clouds
+
+Drag **Clouds** from `Atmosphere/Prefabs` into the scene. See [Clouds](Clouds.md).
+
 ### Turn the sky off
+
 | You want | Do this |
 |---|---|
 | The sun alone, with a flat background | Remove the Sky component. Add a Sky Light for the shadows |
@@ -156,7 +161,6 @@ The cost is in the zones `GPU.SkyTables`, `GPU.SkyLight`, `GPU.Sky` and `GPU.Sta
 ## Limits
 
 - A scene has one atmosphere, with the size and the air of the Earth. Scenes can each have their own.
-- There are no clouds.
 - A scene has one moon, and nothing moves by itself. Rotate the entities in a behavior.
 - The sky does not appear in reflections, and meshes do not block its light.
 

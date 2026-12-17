@@ -101,9 +101,9 @@ On an RTX 4060 at 1080p:
 
 | What is on | Time on the GPU |
 |---|---|
-| Haze | 0.04 ms |
-| Haze and fog | 0.08 ms |
-| Haze, fog and beams | 0.28 ms |
+| Haze | 0.09 ms |
+| Haze and fog | 0.17 ms |
+| Haze, fog and beams | 0.58 ms |
 
 Beams also need about 4 MB of GPU memory for each view at 1080p.
 
@@ -122,7 +122,7 @@ The cost is in the zones `GPU.Fog` and `GPU.LightShafts`. `GPU.Fog` contains the
 ## Limits
 
 - Beams come only from the sun. Point lights and spot lights light meshes in the fog, but not the fog.
-- Fog has one thickness over the whole level. It has no shapes, and it does not move with the wind.
+- Fog has one thickness over the whole level. It has no shapes, and it does not move with the wind. For shapes in the sky, use [Clouds](Clouds.md).
 - The edges of beams are soft, about 8 pixels wide. Objects thinner than that make weak beams.
 - The light of the sky reaches fog everywhere, also inside a closed room.
 - Fog does not make the light on the ground weaker.
