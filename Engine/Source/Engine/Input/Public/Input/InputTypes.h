@@ -3,8 +3,7 @@
 #include "CoreMinimal.h"
 #include "Platform/PlatformTypes.h"
 
-// Physical keys, named after the US keyboard layout. EKey::W is the key in the W
-// position on every layout, so WASD controls also work on AZERTY keyboards
+// Physical keys named after the US layout; EKey::W is the same position on every layout
 // clang-format off
 enum class EKey : uint8
 {
@@ -44,8 +43,7 @@ enum class EMouseInput : uint8
     Count, // The number of inputs; not an input
 };
 
-// The inputs of a gamepad, named by position, so South is A on an Xbox pad and Cross on a
-// PlayStation pad. Buttons come first, then the axes, then the two sticks as 2D inputs
+// The inputs of a gamepad, named by position, so South is A on Xbox and Cross on PlayStation
 // clang-format off
 enum class EGamepadInput : uint8
 {
@@ -80,8 +78,7 @@ enum class EInputValueType : uint8
     Axis1D, // -1 to 1, such as Turn
     Axis2D, // A direction with a length up to 1, such as Move; X is right, Y is forward
 
-    // How much to change by in this frame, with no limit, such as Zoom. What the mouse did counts as
-    // it is; a held key or stick counts for each second it is held
+    // How much to change by this frame, with no limit, such as Zoom
     Delta1D,
     Delta2D, // The same with two axes, such as Look; X is right, Y is up
 
@@ -175,7 +172,7 @@ struct FInputActionEvent final
     /** What happened */
     EInputActionChange Change = EInputActionChange::Started;
 
-    /** The input that started the action or was consumed, such as "Keyboard.W"; empty when the action ended */
+    /** The input that started the action or was consumed, such as "Keyboard.W" */
     FString Input;
 
     /** The context that consumed the input, when the change is Blocked */

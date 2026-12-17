@@ -3,13 +3,11 @@
 #include "CoreMinimal.h"
 #include "Input/FInputSource.h"
 
-// The state of every input device in one frame. The input system fills it from platform
-// events; tests fill it by hand
+// The state of every input device in one frame, filled from platform events
 struct FInputDeviceState final
 {
 public: // Functions
-    /** The value of Source: 1 or 0 for a key or button, -1 to 1 for a stick axis, 0 to 1 for a trigger, X and Y for a
-     *  stick, and how far it went in this frame for the mouse's motion and wheel */
+    /** The value of Source: 1 or 0, -1 to 1, 0 to 1, or X and Y, by kind of input */
     [[nodiscard]] FVector2 Read(FInputSource Source) const;
 
 public: // Variables
@@ -32,7 +30,7 @@ public: // Variables
     /** True for each mouse button that is down */
     TStaticArray<bool, MouseButtonCount> MouseButtons;
 
-    /** How far the mouse moved in this frame while the game holds it, else 0. X right and Y up, in window pixels */
+    /** How far the mouse moved in this frame while the game holds it */
     FVector2 MouseMotion;
 
     /** How far the wheel turned away from the user in this frame, in notches */
@@ -41,7 +39,6 @@ public: // Variables
     /** True for each gamepad button that is down */
     TStaticArray<bool, GamepadButtonCount> GamepadButtons;
 
-    /** The value of each gamepad axis, in the order of EGamepadInput: sticks -1 to 1 with up and right positive,
-     *  triggers 0 to 1 */
+    /** The value of each gamepad axis, in EGamepadInput order: sticks -1 to 1, triggers 0 to 1 */
     TStaticArray<float, GamepadAxisCount> GamepadAxes;
 };

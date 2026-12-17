@@ -5,8 +5,7 @@
 #include "Developer/InputMonitor/UI/SInputMonitorPanel.h"
 #include "World/MSubsystem.h"
 
-// The Input Monitor as a tool: a session subsystem that keeps the newest action events of the
-// input each frame, and adds its panel when the session has the developer tools' panels
+// The Input Monitor as a session subsystem tool that adds its panel with the developer tools
 class MInputMonitorTool final : public MSubsystem
 {
 public: // Functions

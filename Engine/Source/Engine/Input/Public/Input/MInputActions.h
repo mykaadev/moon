@@ -6,19 +6,11 @@
 #include "Input/FInputSource.h"
 #include "Input/InputTypes.h"
 
-// Actions from .input files, evaluated each frame from the input devices. Gameplay code reads
-// actions, never keys, so players and designers can rebind them in data:
-//
-//     Move = Input.FindAction("Move");               // once, such as in OnStart
-//     Input.ActivateContext("Flight");
-//     const FVector2 Direction = Input.GetAxis2D(Move);
-//
-// Active contexts read their bindings from the highest priority down; an action that
-// consumes hides its inputs from lower contexts
+// Actions from .input files, evaluated each frame from the input devices
 class MInputActions final
 {
 public: // Functions
-    /** The length at which an input counts as down, for what only starts or ends with it, such as a jump on a trigger */
+    /** The length at which an input counts as down, for what only starts or ends with it */
     static constexpr float PressThreshold = 0.5f;
 
     /** No actions */
@@ -27,8 +19,7 @@ public: // Functions
     MInputActions(const MInputActions&) = delete;
     MInputActions& operator=(const MInputActions&) = delete;
 
-    /** Adds the contexts and actions of Set. Fails when a context name is taken, or an action already exists with
-     *  another type */
+    /** Adds the contexts and actions of Set; fails on a taken context name or a type clash */
     TResult<void> AddSet(const FInputActionSet& Set);
 
     /** Removes every context and action. Ids found before become invalid */
@@ -46,8 +37,7 @@ public: // Functions
     /** True while the context Name is on */
     [[nodiscard]] bool IsContextActive(FStringView Name) const;
 
-    /** Evaluates every action from the device states of this frame and the last one. DeltaTime is the real time between
-     *  them, in seconds */
+    /** Evaluates every action from this frame's and the last frame's device states */
     void Update(const FInputDeviceState& Current, const FInputDeviceState& Previous, float DeltaTime);
 
     /** True while the action fires */
@@ -59,12 +49,10 @@ public: // Functions
     /** True in the frame the action stops firing */
     [[nodiscard]] bool WasReleased(FInputActionId Action) const;
 
-    /** The value of a one-axis action: from -1 to 1 for Axis1D, how much to change by in this frame for Delta1D, 1 or 0
-     *  for a bool action */
+    /** The value of a one-axis action: -1 to 1 for Axis1D, a change this frame for Delta1D */
     [[nodiscard]] float GetAxis(FInputActionId Action) const;
 
-    /** The value of a 2D action: X is right, Y is forward or up. No longer than 1 for Axis2D; how much to change by in
-     *  this frame for Delta2D */
+    /** The value of a 2D action: X right, Y forward or up; at most length 1 for Axis2D */
     [[nodiscard]] FVector2 GetAxis2D(FInputActionId Action) const;
 
     /** Every context, highest priority first */
@@ -175,11 +163,10 @@ private:
     /** The context named Name, compared without regard to case, or null */
     [[nodiscard]] const FContext* FindContext(FStringView Name) const;
 
-    /** The active contexts in the order they read their bindings: highest priority first, and of two with the same
-     *  priority the newer */
+    /** The active contexts in read order: highest priority first, then the newer */
     [[nodiscard]] TArray<FContext*> GetReadOrder();
 
-    /** Advances the binding State by one frame with its input's value Raw, and adds what it fires to Action */
+    /** Advances the binding State by one frame with its input's value Raw */
     static void UpdateBinding(FBindingState& State, FAction& Action, FVector2 Raw, float DeltaTime);
 
     /** Limits Action's summed value to its type's range and records when it started or ended */

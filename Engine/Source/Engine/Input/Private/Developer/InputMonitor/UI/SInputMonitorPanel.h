@@ -2,9 +2,7 @@
 
 #include "CoreMinimal.h"
 
-// The Input Monitor panel: the gamepad in use, the contexts (which can be turned on and off to
-// try them), every action with its live value and bindings, and what happened to the actions
-// recently, including inputs that a context consumed. Its tool holds what it shows
+// The Input Monitor panel: gamepad, contexts, actions with live values, and recent events
 class SInputMonitorPanel final
 {
 public: // Functions
@@ -27,7 +25,7 @@ private:
     /** Draws a round pad with a dot at a two-axis action's value, and its name and value below */
     static void DrawPad(const struct FInputActionInfo& Action);
 
-    /** Draws a lamp card Width pixels wide: a dot, the action's name, and whether it is idle, triggered or off */
+    /** Draws a lamp card Width pixels wide for an action */
     static void DrawLamp(const struct FInputActionInfo& Action, float Width);
 
 private: // Variables

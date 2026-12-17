@@ -252,8 +252,7 @@ void MInput::OnWindowEvent(const SDL_Event& Event)
     {
     case SDL_EVENT_KEY_DOWN:
     case SDL_EVENT_KEY_UP:
-        // Keys typed into a text field do not reach gameplay, except the tool keys, which close
-        // what took the keyboard. The system's key repeat is ignored: gameplay wants the physical state
+        // Keys typed into a text field do not reach gameplay, except tool keys
         if (!Event.key.repeat
             && (bHearsAll || !Window->IsKeyboardTaken() || !Event.key.down || IsToolKey(static_cast<uint32>(Event.key.scancode))))
         {
@@ -435,8 +434,7 @@ void MInput::OnFrame(float DeltaTime)
         }
     }
 
-    // Actions read the motion only while the game holds the mouse, so a cursor in a menu turns nothing. The platform
-    // counts down as positive; up is positive here
+    // Actions read mouse motion only while the game holds the mouse; Y is flipped to up positive
     Current.MouseMotion = bMouseCaptured ? FVector2(MouseMotion.X, -MouseMotion.Y) : FVector2::Zero();
 
     // Muted actions see devices at rest, so held actions end as if released

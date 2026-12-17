@@ -5,9 +5,7 @@
 
 class MAssetTypes;
 
-// The types of asset that the input owns: their names, as .meta files write them
-//
-//     const TArray<FAssetEntry> Found = Registry.GetEntries(FInputAssetTypes::InputActions);
+// The names of the asset types the input owns, as .meta files write them
 struct FInputAssetTypes final
 {
 public: // Functions

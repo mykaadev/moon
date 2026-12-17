@@ -4,8 +4,7 @@
 #include "Developer/InputMonitor/Data/FInputMonitorActions.h"
 #include "Developer/InputMonitor/Data/FInputMonitorData.h"
 
-// The Input Monitor's work: keeping the newest action events, switching contexts on and off to
-// try them, sorting the actions into pads and lamps, and describing events for people
+// The Input Monitor's work with events, contexts and actions
 class FInputMonitor final
 {
 public: // Functions

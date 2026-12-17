@@ -334,7 +334,7 @@ void MInputActions::UpdateBinding(FBindingState& State, FAction& Action, FVector
     const bool bDown = Raw.Length() >= PressThreshold;
     State.DownSeconds = bDown ? State.DownSeconds + DeltaTime : 0.0f;
 
-    // A value follows a stick or a trigger from the end of its dead zone, long before it counts as down
+    // A value follows a stick or a trigger from the end of its dead zone
     const bool bFollows = Binding.Input.IsAnalog() && Action.Type != EInputValueType::Bool;
     bool bFires = false;
     switch (Binding.Trigger)
@@ -362,7 +362,7 @@ void MInputActions::UpdateBinding(FBindingState& State, FAction& Action, FVector
     }
     Contribution *= Binding.Scale;
 
-    // What the mouse did is already an amount for this frame; what is held counts by how long the frame was
+    // What the mouse did is already an amount for this frame
     const bool bDelta = Action.Type == EInputValueType::Delta1D || Action.Type == EInputValueType::Delta2D;
     if (bDelta && bHeld && !Binding.Input.IsMotion())
     {

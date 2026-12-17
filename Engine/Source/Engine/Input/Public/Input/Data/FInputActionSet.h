@@ -28,13 +28,12 @@ struct FInputBinding final
     MPROPERTY(EditAnywhere, Tooltip("What a key drives in an action with two axes: X is right, Y is forward or up"))
     EInputAxis Axis = EInputAxis::X;
 
-    /** Values nearer to 0 than this count as 0, and the rest is spread over the whole range. For sticks and triggers */
+    /** Values nearer to 0 than this count as 0 */
     MPROPERTY(EditAnywhere, ClampMin(0.0f), ClampMax(0.95f),
         Tooltip("For sticks and triggers: how far they move before they count"))
     float DeadZone = 0.0f;
 
-    /** Multiplies the value. For a Delta action, such as how many degrees to turn: how much one pixel or notch of the
-     *  mouse counts, or one second of a key or a full stick */
+    /** Multiplies the value; for a Delta action, how much one pixel, notch or second counts */
     MPROPERTY(EditAnywhere, ClampMin(0.001f), Tooltip("Multiplies the value, such as how fast the mouse turns the camera"))
     float Scale = 1.0f;
 };
@@ -42,7 +41,7 @@ struct FInputBinding final
 // An action as one context maps it: its type and its bindings there
 struct FInputActionDesc final
 {
-    /** The name gameplay code finds it by, such as "Move". The same name in two contexts is the same action */
+    /** The name gameplay code finds it by, such as "Move" */
     FString Name;
 
     /** The type of value */
@@ -82,22 +81,7 @@ struct FInputContextDesc final
     TArray<FInputActionDesc> Actions;
 };
 
-// The contexts, actions and bindings of an .input file. The file is TOML:
-//
-//     [Contexts.Flight]
-//     Priority = 0
-//     Description = "While a run is on"
-//
-//     [Contexts.Flight.Actions.Turn]
-//     Type = "Axis1D"
-//     Bindings = [
-//         { Input = "Keyboard.A" },
-//         { Input = "Keyboard.D", bNegate = true },
-//         { Input = "Gamepad.LeftStickX", bNegate = true, DeadZone = 0.2 },
-//     ]
-//
-// A context's and an action's name is its table's; the other keys are the fields below. Only a
-// binding's Input is needed
+// The contexts, actions and bindings of an .input file; only a binding's Input is required
 struct FInputActionSet final
 {
 public: // Variables

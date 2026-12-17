@@ -2,8 +2,7 @@
 
 #include "CoreMinimal.h"
 
-// The input's tools for developers: the Input Monitor. Shipping builds leave them out, and there
-// Register adds nothing
+// The input's developer tools, such as the Input Monitor; Shipping builds leave them out
 class FInputDeveloper final
 {
 public: // Functions

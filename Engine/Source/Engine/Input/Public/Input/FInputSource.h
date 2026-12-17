@@ -4,9 +4,7 @@
 #include "Input/InputTypes.h"
 #include "Reflection/ReflectionTypes.h"
 
-// One input of one device, such as the W key or the left stick of the gamepad. Written in
-// files as "Device.Input": "Keyboard.W", "Mouse.Left", "Gamepad.LeftStick". A source made
-// empty names no input
+// One input of one device, such as Keyboard.W; a source made empty names no input
 struct FInputSource final
 {
 public: // Functions
@@ -25,12 +23,10 @@ public: // Functions
     /** True for an input with two axes, such as a gamepad stick or the mouse's motion */
     [[nodiscard]] bool Is2D() const;
 
-    /** True for an input that gives values between its ends, such as a stick or a trigger, rather than only down or
-     *  up */
+    /** True for an input that gives values between its ends, such as a stick or trigger */
     [[nodiscard]] bool IsAnalog() const;
 
-    /** True for an input that tells how far something moved in this frame, such as the mouse's motion, rather than
-     *  where it is held */
+    /** True for an input that tells how far something moved this frame, such as mouse motion */
     [[nodiscard]] bool IsMotion() const;
 
     /** True when Other reads the same part of the device, such as a stick and one of its axes */
