@@ -63,6 +63,7 @@ public: // Functions
             return Open;
         };
         Context.Assets = Registry.Get();
+        Context.AssetHistory = &History;
         Context.Types = &Types;
         Context.Prefabs = Library;
         Context.OnFilesChanged = [this]()
@@ -205,6 +206,9 @@ public: // Variables
 
     /** The open scene */
     TUniquePtr<MSceneDocument> Document;
+
+    /** The changes of asset files */
+    FAssetHistory History;
 
     /** A second open document, such as the tab of a prefab; null without one */
     MSceneDocument* Other = nullptr;

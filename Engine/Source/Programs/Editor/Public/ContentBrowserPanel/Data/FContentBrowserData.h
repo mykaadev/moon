@@ -19,8 +19,32 @@ struct FContentBrowserData final
     /** Text that the shown names or ids must contain */
     FString Search;
 
-    /** The selected asset */
+    /** The asset clicked last, whose details show; one of SelectedAssets, or not valid */
     FAssetId Selected;
+
+    /** Every selected asset */
+    TArray<FAssetId> SelectedAssets;
+
+    /** The selected folder, such as Content/Sprites; empty while assets or nothing are selected */
+    FString SelectedFolder;
+
+    /** Where a range of tiles starts: the tile clicked last without Shift */
+    FAssetId RangeStart;
+
+    /** The selected tile pressed last, which is alone once the button goes up without a drag */
+    FAssetId Pressed;
+
+    /** The folders, as a tree in path order */
+    TArray<FContentFolderView> Folders;
+
+    /** The registry's scan count that the folders were found at */
+    uint64 FoldersAt = UINT64_MAX;
+
+    /** The tiles of the shown folder, or of the search */
+    TArray<FContentTileView> Tiles;
+
+    /** What the tiles were made for */
+    FContentTilesKey TilesOf;
 
     /** The places Back returns to, the latest last */
     TArray<FContentPlace> BackPlaces;
@@ -34,7 +58,7 @@ struct FContentBrowserData final
     /** True until the folders scroll the shown one into view, after it changes */
     bool bRevealFolder = false;
 
-    /** What points at the selected asset */
+    /** What points at the selection from outside it */
     TArray<FAssetReference> References;
 
     /** What the selected asset points at */
@@ -43,8 +67,8 @@ struct FContentBrowserData final
     /** A line about the selected asset */
     FString Info;
 
-    /** The asset that the references and the lines were found for */
-    FAssetId ReferencesOf;
+    /** The selection that the references and the lines were found for, as GetSelectionText gives it */
+    FString ReferencesOf;
 
     /** The change count they were found at; the largest value finds them again */
     uint64 ReferencesAt = UINT64_MAX;
@@ -58,23 +82,23 @@ struct FContentBrowserData final
     /** True while the selected asset is still being read, so the lines about it are made again each frame */
     bool bInfoPending = false;
 
-    /** True while the selected asset's name is typed */
+    /** True while the selected tile's name is typed */
     bool bRenaming = false;
+
+    /** True until the name's field has the keyboard */
+    bool bFocusRename = false;
 
     /** The name being typed */
     FString Draft;
 
-    /** True while a delete waits for a yes */
+    /** True while a delete that breaks references waits for a yes */
     bool bConfirmingDelete = false;
 
-    /** The folder typed in the Move… menu */
+    /** The folder typed in the Move menu */
     FString MoveTarget;
 
-    /** The last command's message about the selected asset */
-    FString Note;
-
-    /** True when the last command failed */
-    bool bNoteFailed = false;
+    /** The clipboard's text while it holds assets to move; pasting any other text copies */
+    FString CutText;
 
     /** The dialog that picks a file to import */
     MFileDialog ImportDialog;

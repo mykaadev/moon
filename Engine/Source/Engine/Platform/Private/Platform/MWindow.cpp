@@ -181,7 +181,7 @@ void MWindow::HandOutQueued()
             Made.key.windowID = SDL_GetWindowID(Handle);
             Made.key.scancode = Scancode;
             Made.key.mod = QueuedModifiers;
-            Made.key.key = SDL_GetKeyFromScancode(Scancode, QueuedModifiers, false);
+            Made.key.key = SDL_GetKeyFromScancode(Scancode, QueuedModifiers, true);
             Made.key.down = Input.bDown;
         }
         HandOut(Made);

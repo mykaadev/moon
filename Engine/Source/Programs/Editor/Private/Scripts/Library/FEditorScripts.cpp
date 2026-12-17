@@ -71,7 +71,7 @@ void FEditorScripts::RegisterCommands(MEditorTool& Tool, MEditor& Editor)
     KeyCommand.Category = "Script";
     KeyCommand.Description = "Presses a key and lets go, as a hand would, through the window's events; with --down it stays "
                              "held until a line with --up lets go.";
-    KeyCommand.Inputs.Add(FCommandInput::MakeRequired("key", "text", "The key's name, such as W, Space or Return"));
+    KeyCommand.Inputs.Add(FCommandInput::MakeRequired("key", "text", "The key, such as W, Space, Return or Ctrl Shift N"));
     KeyCommand.Inputs.Add(FCommandInput::MakeOptional("down", "bool", "Only press it, and hold it"));
     KeyCommand.Inputs.Add(FCommandInput::MakeOptional("up", "bool", "Only let go of it"));
     KeyCommand.Run = [&Editor](const MCommandArguments& Arguments)
@@ -145,7 +145,8 @@ void FEditorScripts::RegisterExpect(MEditorTool& Tool, MEditor& Editor)
         "ground's"));
     Inputs.Add(FCommandInput::MakeOptional("item", "text", "The item's label in --menu, such as Save All"));
     Inputs.Add(FCommandInput::MakeOptional(
-        "browsed", "asset", "The asset the Content Browser has selected, such as Meshes/CellCard"));
+        "browsed", "asset", "An asset the Content Browser has selected, such as Meshes/CellCard"));
+    Inputs.Add(FCommandInput::MakeOptional("asset", "asset", "An asset the project has, such as Meshes/CellCard"));
     Inputs.Add(FCommandInput::MakeOptional(
         "document", "text", "The name of the scene or prefab in front, such as CrateStack"));
     Inputs.Add(FCommandInput::MakeOptional(
@@ -220,13 +221,30 @@ TResult<FCommandResult> FEditorScripts::RunKey(MEditor& Editor, const MCommandAr
     {
         return MakeError("script.key takes --down or --up, not both; with neither it presses and lets go.");
     }
-    if (!bUp)
+    // Ctrl, Shift and Alt in front are held with the key, written as the menus show them
+    TArray<FString> Keys;
+    FStringView Last = Key;
+    for (bool bFound = true; bFound;)
     {
-        ENGINE_RETURN_IF_ERROR(Window.QueueKey(Key, true));
+        bFound = false;
+        for (const FStringView Held : {FStringView("Ctrl "), FStringView("Shift "), FStringView("Alt ")})
+        {
+            if (Last.StartsWith(Held))
+            {
+                Keys.Add(FString::Format("Left {}", Held.TrimStartAndEnd()));
+                Last = Last.Mid(Held.Len());
+                bFound = true;
+            }
+        }
     }
-    if (!bDown)
+    Keys.Add(FString(Last));
+    for (int32 Index = 0; Index < Keys.Num() && !bUp; ++Index)
     {
-        ENGINE_RETURN_IF_ERROR(Window.QueueKey(Key, false));
+        ENGINE_RETURN_IF_ERROR(Window.QueueKey(Keys[Index], true));
+    }
+    for (int32 Index = Keys.Num() - 1; Index >= 0 && !bDown; --Index)
+    {
+        ENGINE_RETURN_IF_ERROR(Window.QueueKey(Keys[Index], false));
     }
     const FStringView Done = bDown ? "Holding" : (bUp ? "Let go of" : "Pressed");
     return FCommandResult(FString::Format("{} {}.", Done, Key));
@@ -467,7 +485,12 @@ TResult<FCommandResult> FEditorScripts::Expect(MEditor& Editor, const MCommandAr
         const TResult<FAssetEntry> Entry = Editor.GetApplication().GetSubsystem<MAssetRegistry>().Resolve(*Asset);
         ENGINE_RETURN_IF_ERROR(Entry);
         What = FString::Format("asset '{}' selected in the Content Browser", *Asset);
-        bFound = Editor.GetBrowsedAsset() == Entry->Id;
+        bFound = Editor.IsBrowsed(Entry->Id);
+    }
+    else if (const FString* const Known = Arguments.FindArgument("asset"))
+    {
+        What = FString::Format("asset '{}'", *Known);
+        bFound = Editor.GetApplication().GetSubsystem<MAssetRegistry>().Resolve(*Known).IsOk();
     }
     else if (const FString* const Document = Arguments.FindArgument("document"))
     {
@@ -507,7 +530,7 @@ TResult<FCommandResult> FEditorScripts::Expect(MEditor& Editor, const MCommandAr
     }
     else
     {
-        return MakeError("script.expect needs --entity, --selected, --browsed, --document, --front, --panels, --sound, --vsync, --section, or --menu "
+        return MakeError("script.expect needs --entity, --selected, --browsed, --asset, --document, --front, --panels, --sound, --vsync, --section, or --menu "
                          "with --item.");
     }
 

@@ -1,6 +1,8 @@
 #include "Commands/Library/FAssetCommands.h"
 
 #include "Commands/Library/FAssetFiles.h"
+#include "Commands/Library/FAssetFolders.h"
+#include "Commands/Library/FAssetMoves.h"
 #include "FileSystem/Library/FFileSystem.h"
 #include "FileSystem/Library/FPath.h"
 #include "SceneEditing/MSceneDocument.h"
@@ -15,6 +17,8 @@ void FAssetCommands::Register(MCommands& Commands, const FAuthoringCommandContex
 {
     const FCommandInput Asset = FCommandInput::MakeRequired(
         "asset", "asset", "The asset's name, its path in Content such as Sprites/Ship, or its id");
+    const FCommandInput Assets = FCommandInput::MakeRequired(
+        "asset", "asset", "The asset's name, its path in Content, or its id; several with commas between");
     const FCommandInput Folder = FCommandInput::MakeOptional(
         "folder", "folder in Content", "Such as Sprites/Ships; left out, the top of Content");
 
@@ -53,7 +57,8 @@ void FAssetCommands::Register(MCommands& Commands, const FAuthoringCommandContex
     Duplicate.Category = "Asset";
     Duplicate.Description = "Copies an asset beside it, named with _2 after it, with a new id. The copy of a module's "
         "asset goes into the project, where it can change.";
-    Duplicate.Inputs = {Asset};
+    Duplicate.Inputs = {Assets,
+        FCommandInput::MakeOptional("folder", "folder in Content", "Where the copy goes; left out, beside the asset")};
     Duplicate.CanRun = Context.CanEdit;
     Duplicate.Run = MCommands::Bind(&FAssetFiles::Duplicate, Context);
     Commands.Register(MoveTemp(Duplicate));
@@ -61,20 +66,42 @@ void FAssetCommands::Register(MCommands& Commands, const FAuthoringCommandContex
     FCommandDesc Move("asset.move", "Move Asset");
     Move.Category = "Asset";
     Move.Description = "Moves an asset to another folder of Content; it keeps its id and every reference to it.";
-    Move.Inputs = {Asset, Folder};
+    Move.Inputs = {Assets, Folder};
     Move.CanRun = Context.CanEdit;
     Move.Run = MCommands::Bind(&FAssetFiles::Move, Context);
     Commands.Register(MoveTemp(Move));
 
     FCommandDesc Delete("asset.delete", "Delete Asset");
     Delete.Category = "Asset";
-    Delete.Description = "Moves an asset's files to the project's Saved/Deleted folder. Refuses while something points "
-        "at it, unless --force is given.";
-    Delete.Inputs = {Asset, FCommandInput::MakeOptional("force", "bool", "Delete even when references will break")};
+    Delete.Description = "Moves an asset's files to the project's Saved/Deleted folder, from where asset.undo brings "
+        "them back. Refuses while something points at it, unless --force is given.";
+    Delete.Inputs = {Assets, FCommandInput::MakeOptional("force", "bool", "Delete even when references will break")};
     Delete.bDestructive = true;
     Delete.CanRun = Context.CanEdit;
     Delete.Run = MCommands::Bind(&FAssetFiles::Delete, Context);
     Commands.Register(MoveTemp(Delete));
+
+    FCommandDesc Undo("asset.undo", "Undo Asset Change");
+    Undo.Category = "Asset";
+    Undo.Description = "Takes back the latest import, copy, rename, move or delete of assets or folders. The scene's own "
+        "history is apart: edit.undo.";
+    Undo.CanRun = [CanEdit = Context.CanEdit, History = Context.AssetHistory]()
+    {
+        return History != nullptr && !History->Done.IsEmpty() && (!CanEdit || CanEdit());
+    };
+    Undo.Run = MCommands::Bind(&FAssetMoves::Undo, Context);
+    Commands.Register(MoveTemp(Undo));
+
+    FCommandDesc Redo("asset.redo", "Redo Asset Change");
+    Redo.Category = "Asset";
+    Redo.Description = "Makes the change of assets again that asset.undo took back.";
+    Redo.CanRun = [CanEdit = Context.CanEdit, History = Context.AssetHistory]()
+    {
+        return History != nullptr && !History->Undone.IsEmpty() && (!CanEdit || CanEdit());
+    };
+    Redo.Run = MCommands::Bind(&FAssetMoves::Redo, Context);
+    Commands.Register(MoveTemp(Redo));
+    RegisterFolders(Commands, Context);
 
     FCommandDesc Cook("asset.cook", "Cook Assets");
     Cook.Category = "Asset";
@@ -88,33 +115,92 @@ void FAssetCommands::Register(MCommands& Commands, const FAuthoringCommandContex
     Commands.Register(MoveTemp(Cook));
 }
 
+void FAssetCommands::RegisterFolders(MCommands& Commands, const FAuthoringCommandContext& Context)
+{
+    const FCommandInput Folder = FCommandInput::MakeRequired("folder", "folder in Content", "Such as Sprites/Ships");
+
+    FCommandDesc Create("folder.create", "New Folder");
+    Create.Category = "Asset";
+    Create.Description = "Makes an empty folder in Content.";
+    Create.Inputs = {Folder};
+    Create.CanRun = Context.CanEdit;
+    Create.Run = MCommands::Bind(&FAssetFolders::Create, Context);
+    Commands.Register(MoveTemp(Create));
+
+    FCommandDesc Move("folder.move", "Move Folder");
+    Move.Category = "Asset";
+    Move.Description = "Moves or renames a folder of Content with everything in it. Every asset keeps its id, so nothing "
+        "that points at one breaks.";
+    Move.Inputs = {Folder, FCommandInput::MakeRequired("to", "folder in Content", "The new path, such as Art/Ships")};
+    Move.CanRun = Context.CanEdit;
+    Move.Run = MCommands::Bind(&FAssetFolders::Move, Context);
+    Commands.Register(MoveTemp(Move));
+
+    FCommandDesc Delete("folder.delete", "Delete Folder");
+    Delete.Category = "Asset";
+    Delete.Description = "Moves a folder of Content with everything in it to the project's Saved/Deleted folder, from "
+        "where asset.undo brings it back. Refuses while something outside points at one of its assets, unless --force is given.";
+    Delete.Inputs = {Folder, FCommandInput::MakeOptional("force", "bool", "Delete even when references will break")};
+    Delete.bDestructive = true;
+    Delete.CanRun = Context.CanEdit;
+    Delete.Run = MCommands::Bind(&FAssetFolders::Delete, Context);
+    Commands.Register(MoveTemp(Delete));
+}
+
 TArray<FAssetReference> FAssetCommands::FindReferences(FAssetId Id, const FAuthoringCommandContext& Context)
 {
+    return FindReferences(TArrayView<const FAssetId>(&Id, 1), Context);
+}
+
+TArray<FAssetReference> FAssetCommands::FindReferences(
+    TArrayView<const FAssetId> Ids, const FAuthoringCommandContext& Context)
+{
     TArray<FAssetReference> References;
-    if (Context.Assets == nullptr || !Id.IsValid())
+    TArray<FString> IdTexts;
+    for (const FAssetId Id : Ids)
+    {
+        if (Id.IsValid())
+        {
+            IdTexts.Add(Id.ToString());
+        }
+    }
+    if (Context.Assets == nullptr || IdTexts.IsEmpty())
     {
         return References;
     }
-    const FString IdText = Id.ToString();
+
+    // A text without the id needs no closer look, which most files are
+    const auto AddFrom = [&References, &IdTexts](FStringView Text, bool bObjectFile, const auto& MakePlace, FAssetId Holder)
+    {
+        for (const FString& IdText : IdTexts)
+        {
+            if (!Text.Contains(IdText, ECaseSensitivity::Insensitive))
+            {
+                continue;
+            }
+            for (const FAssetFiles::FTextReference& Found : FAssetFiles::FindInText(Text, IdText, bObjectFile))
+            {
+                References.Add(FAssetReference(MakePlace(Found.ObjectName), Found.Field, Holder));
+            }
+        }
+    };
 
     // The scenes' objects, and the data and input files
     for (const FAssetEntry& Entry : Context.Assets->GetEntries())
     {
-        if (Entry.Id == Id)
+        if (Ids.Contains(Entry.Id))
         {
             continue;
         }
         const FString Path = Context.Assets->GetDisplayPath(Entry);
         const bool bFolderAsset = Context.Assets->IsFolderAsset(Entry.Type);
+        const auto MakePlace = [&Path, bFolderAsset](const FString& ObjectName)
+        {
+            return bFolderAsset ? FString::Format("{}{}{}", Path, ObjectMark, ObjectName) : Path;
+        };
         for (const FString& Text : FAssetFiles::ReadTexts(Entry, Context))
         {
-            for (const FAssetFiles::FTextReference& Found : FAssetFiles::FindInText(Text, IdText, bFolderAsset))
-            {
-                const FString Place = bFolderAsset
-                    ? FString::Format("{}{}{}", Path, ObjectMark, Found.ObjectName)
-                    : Path;
-                References.Add(FAssetReference(Place, Found.Field, Entry.Id));
-            }
+            AddFrom(Text, bFolderAsset, MakePlace, Entry.Id);
         }
     }
 
@@ -122,14 +208,13 @@ TArray<FAssetReference> FAssetCommands::FindReferences(FAssetId Id, const FAutho
     const MSceneDocument* const Scene = FAssetFiles::FindOpenScene(Context);
     if (Scene != nullptr && Scene->IsUntitled() && Context.Types != nullptr)
     {
+        const auto MakePlace = [](const FString& ObjectName)
+        {
+            return FString::Format("Untitled scene{}{}", ObjectMark, ObjectName);
+        };
         for (const MEntity Entity : Scene->GetWorld().GetAuthoredEntities())
         {
-            const FString Text = FScene::WriteObject(Entity, *Context.Types);
-            for (const FAssetFiles::FTextReference& Found : FAssetFiles::FindInText(Text, IdText, true))
-            {
-                const FString Place = FString::Format("Untitled scene{}{}", ObjectMark, Found.ObjectName);
-                References.Add(FAssetReference(Place, Found.Field));
-            }
+            AddFrom(FScene::WriteObject(Entity, *Context.Types), true, MakePlace, FAssetId());
         }
     }
 
@@ -140,10 +225,11 @@ TArray<FAssetReference> FAssetCommands::FindReferences(FAssetId Id, const FAutho
     }
     if (const TResult<FString> Text = FFileSystem::ReadTextFile(Context.ProjectFile); Text.IsOk())
     {
-        for (const FAssetFiles::FTextReference& Found : FAssetFiles::FindInText(Text.GetValue(), IdText))
+        const auto MakePlace = [](const FString&)
         {
-            References.Add(FAssetReference("Project Settings", Found.Field));
-        }
+            return FString("Project Settings");
+        };
+        AddFrom(Text.GetValue(), false, MakePlace, FAssetId());
     }
     return References;
 }

@@ -94,7 +94,7 @@ float SViewportPanel::DrawDocumentTab(const SUICanvas& Canvas, const FDocumentTa
         return Width;
     }
     OutTooltip = Tab.Tooltip;
-    if (Canvas.WasClicked() && bOverClose)
+    if ((Canvas.WasClicked() && bOverClose) || (Canvas.WasMiddleClicked() && Tab.bCanClose))
     {
         FSceneDialogs::CloseTab(Editor, Index);
     }

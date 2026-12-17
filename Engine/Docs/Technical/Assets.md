@@ -102,13 +102,23 @@ New files get their `.meta` files from the programs that link the project's modu
 
 ### Import a file from the editor
 
-Click **Import…** in the **Content Browser** and select the file. The editor copies it into the folder that is open. The button takes images, sounds, fonts, data and input files. Copy other files into `Content` yourself.
+Click **Import…** in the **Content Browser** and select the file. The editor copies it into the folder that is open. The button takes every type of file that can be an asset, such as images, sounds, fonts and meshes.
 
 ### Rename, move or delete an asset
 
-Right-click the asset in the **Content Browser** to rename or delete it. To move it, select it and click **Move…**. References stay correct after a rename or a move.
+All of these work in the **Content Browser**, on one asset, on several, and on a folder:
 
-When you delete an asset, the editor first shows what uses it. The files go to the `Saved/Deleted` folder of the project, so you can put them back.
+| To do this | Do this |
+| --- | --- |
+| Rename | Press `F2`, type the name, press `Enter` |
+| Move | Drag it onto a folder, or use `Ctrl X`, then `Ctrl V` in the other folder |
+| Copy | `Ctrl D` copies it here, or use `Ctrl C` and `Ctrl V` |
+| Delete | `Del` |
+| Make a folder | `Ctrl Shift N` |
+
+To take a change back, press `Ctrl Z` in the **Content Browser**. References stay correct after a rename or a move.
+
+The editor asks before a delete only if something uses the asset, and shows what uses it. The files go to the `Saved/Deleted` folder of the project.
 
 If you work outside the editor, always move the file and its `.meta` file together.
 

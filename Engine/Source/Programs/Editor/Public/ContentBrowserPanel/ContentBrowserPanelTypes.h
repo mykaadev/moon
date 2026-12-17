@@ -31,6 +31,12 @@ struct FContentPlace final
     /** The asset selected there */
     FAssetId Selected;
 
+    /** The search typed there */
+    FString Search;
+
+    /** The types shown there, or every type when empty */
+    TArray<FName> TypeFilters;
+
     [[nodiscard]] bool operator==(const FContentPlace& Other) const = default;
 };
 
@@ -66,23 +72,41 @@ struct FContentFolderView final
     bool bSelected = false;
 };
 
-// An asset's tile in the Content Browser
+// What the tiles were made for: they are made again when one of these changes
+struct FContentTilesKey final
+{
+    /** The registry's scan count */
+    uint64 ScanCount = UINT64_MAX;
+
+    /** The shown folder */
+    FString Folder;
+
+    /** The search */
+    FString Search;
+
+    /** The types shown */
+    TArray<FName> TypeFilters;
+
+    [[nodiscard]] bool operator==(const FContentTilesKey& Other) const = default;
+};
+
+// A tile in the Content Browser: an asset, or a folder to go into
 struct FContentTileView final
 {
-    /** The asset */
+    /** The asset; not valid for a folder */
     FAssetId Id;
+
+    /** The folder's path, such as Content/Sprites; empty for an asset */
+    FString Folder;
 
     /** Its name, without the extension */
     FString Name;
 
-    /** Its type's name */
-    FString TypeName;
+    /** The line under the name: an asset's type, or where it is while the tiles show a search */
+    FString Detail;
 
-    /** The picture of what it is */
-    FAssetThumbnailView Thumbnail;
-
-    /** True when it is the selected asset */
-    bool bSelected = false;
+    /** True when Detail is a place, not a type */
+    bool bShowsPlace = false;
 
     /** Its name, type and file in Content, and what a double click does */
     FString Tooltip;
@@ -96,6 +120,9 @@ struct FContentReferenceView final
 
     /** The field that holds its id */
     FString Field;
+
+    /** The asset to show when it is clicked; not valid when there is none */
+    FAssetId Holder;
 };
 
 // What the selected asset points at
@@ -111,13 +138,19 @@ struct FContentDependencyView final
     FString Path;
 };
 
-// The selected asset's details
+// The details of what is selected: one asset, several, or a folder
 struct FContentDetailsView final
 {
-    /** False when no asset is selected */
-    bool bHasAsset = false;
+    /** False when nothing is selected */
+    bool bHasSelection = false;
 
-    /** Its type's name in capitals */
+    /** True for one asset, which has a place, dependencies and settings of its own */
+    bool bOneAsset = false;
+
+    /** True when it can have a new name: one asset or a folder */
+    bool bCanRename = false;
+
+    /** Its type's name in capitals, or how many are selected */
     FString TypeTag;
 
     /** Its type's tone */
@@ -138,23 +171,11 @@ struct FContentDetailsView final
     /** Its path in Content */
     FString Path;
 
-    /** The last command's message about it */
-    FString Note;
-
-    /** True when the last command failed */
-    bool bNoteFailed = false;
-
     /** False while the game plays */
     bool bCanEdit = true;
 
     /** Why the asset cannot change, and what to do instead, when it is a module's; empty for the project's */
     FString KeptText;
-
-    /** True while its new name is typed */
-    bool bRenaming = false;
-
-    /** The name being typed */
-    FString Draft;
 
     /** True while a delete waits for a yes */
     bool bConfirmingDelete = false;
@@ -164,12 +185,6 @@ struct FContentDetailsView final
 
     /** What the delete does */
     FString DeleteText;
-
-    /** True when something points at it, so the delete breaks references */
-    bool bDeleteBreaks = false;
-
-    /** The delete button's label */
-    FString DeleteButton;
 
     /** What points at it */
     TArray<FContentReferenceView> References;
@@ -199,8 +214,16 @@ enum class EContentAction : uint8
     ShowInFileManager,
     Rename,
     Duplicate,
-    ShowReferences,
+    Copy,
+    Cut,
+    Paste,
+    CopyPath,
     Delete,
+    NewFolder,
+    Import,
+    SelectAll,
+    Undo,
+    Redo,
     TilesSmall,
     TilesMedium,
     TilesLarge,
@@ -208,12 +231,19 @@ enum class EContentAction : uint8
     ClearFilters,
 };
 
-// Keys that act on the selected asset while the Content Browser has the keyboard, and on the selected entity elsewhere
+// Keys that act in the Content Browser while it has the keyboard, and in the scene elsewhere
 struct FContentKeyView final
 {
-    /** What the keys do to the asset */
+    /** Keys that do InAction */
+    FContentKeyView(EContentAction InAction, FString InKeys)
+        : Action(InAction)
+        , Keys(MoveTemp(InKeys))
+    {
+    }
+
+    /** What the keys do */
     EContentAction Action = EContentAction::Open;
 
-    /** The keys, such as "Ctrl D", the ones that the user gave the same action on entities */
+    /** The keys, such as "Ctrl D", the ones that the user gave the same action in the scene */
     FString Keys;
 };

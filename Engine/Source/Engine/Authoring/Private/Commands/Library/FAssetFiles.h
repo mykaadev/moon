@@ -30,9 +30,6 @@ public: // Functions
     /** The open scene, or null for a tool without one */
     [[nodiscard]] static const class MSceneDocument* FindOpenScene(const FAuthoringCommandContext& Context);
 
-    /** True when Entry is the open scene */
-    [[nodiscard]] static bool IsOpenScene(const FAssetEntry& Entry, const FAuthoringCommandContext& Context);
-
     /** asset.import */
     [[nodiscard]] static TResult<FCommandResult> Import(
         const MCommandArguments& Arguments, const FAuthoringCommandContext& Context);
@@ -49,9 +46,14 @@ public: // Functions
     [[nodiscard]] static TResult<FCommandResult> Duplicate(
         const MCommandArguments& Arguments, const FAuthoringCommandContext& Context);
 
-    /** Copies Entry's files under a free name: beside them, or for a module's asset to the same folder of the project.
-     *  Gives the new source path */
-    [[nodiscard]] static TResult<FString> CopyFiles(const FAssetEntry& Entry, const FAuthoringCommandContext& Context);
+    /** Copies Entry into Folder as a new asset, and adds its source file to OutSources. Gives the new id */
+    [[nodiscard]] static TResult<FAssetId> DuplicateOne(const FAssetEntry& Entry, FStringView Folder,
+        const FAuthoringCommandContext& Context, TArray<FString>& OutSources);
+
+    /** Copies Entry's files into Folder under a free name; an empty Folder is the one they are in, or for a module's
+     *  asset the same folder of the project. Gives the new source path */
+    [[nodiscard]] static TResult<FString> CopyFiles(
+        const FAssetEntry& Entry, FStringView Folder, const FAuthoringCommandContext& Context);
 
     /** Fails when the folder of Entry, a scene or prefab, holds another asset, whose id a copy of the folder would have
      *  a second time */
@@ -77,23 +79,21 @@ public: // Functions
     [[nodiscard]] static TResult<FString> GetFolder(
         const MCommandArguments& Arguments, const FAuthoringCommandContext& Context);
 
-    /** The asset that --asset names; with bChanges, refused for a module's asset and for the open scene */
+    /** The asset that --asset names; with bChanges, refused for a module's asset */
     [[nodiscard]] static TResult<FAssetEntry> GetAsset(
         const MCommandArguments& Arguments, const FAuthoringCommandContext& Context, bool bChanges);
 
-    /** Moves Entry's files so its source becomes NewSource; a scene's folder follows. Keeps the id */
-    [[nodiscard]] static TResult<void> MoveFiles(
-        const FAssetEntry& Entry, FStringView NewSource, const FAuthoringCommandContext& Context);
+    /** The assets that --asset names, one or several with commas between; with bChanges, refused for a module's asset */
+    [[nodiscard]] static TResult<TArray<FAssetEntry>> GetAssets(
+        const MCommandArguments& Arguments, const FAuthoringCommandContext& Context, bool bChanges);
 
-    /** Moves the folder of the folder asset Entry so its source becomes NewSource */
-    [[nodiscard]] static TResult<void> MoveFolder(const FAssetEntry& Entry, FStringView NewSource);
+    /** Fails when something besides Entries points at one of them, unless Arguments hold --force, which gives a
+     *  sentence about what breaks instead; empty when nothing does */
+    [[nodiscard]] static TResult<FString> CheckReferences(
+        const TArray<FAssetEntry>& Entries, const MCommandArguments& Arguments, const FAuthoringCommandContext& Context);
 
-    /** A path in Directory named Base and Extension (with its dot, or empty) that no file or directory has: Base,
-     *  then "Base_2", "Base_3"... with a number Base ends in counting on */
-    [[nodiscard]] static FString FindFreePath(FStringView Directory, FStringView Base, FStringView Extension);
-
-    /** Tells the tool that the assets' files changed */
-    static void NotifyChanged(const FAuthoringCommandContext& Context);
+    /** The name of the one asset in Entries, or their count, such as "3 assets" */
+    [[nodiscard]] static FString Describe(const TArray<FAssetEntry>& Entries);
 
 private: // Functions
     /** Adds to OutFields the field of each string under Node, at Field, that holds IdText */

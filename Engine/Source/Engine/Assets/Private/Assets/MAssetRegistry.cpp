@@ -320,6 +320,7 @@ bool MAssetRegistry::IsNamedBy(FStringView Path, bool bFolderAsset, FStringView 
 TResult<void> MAssetRegistry::Rescan()
 {
     Entries.Clear();
+    ++ScanCount;
     TArray<FString> Problems;
     ENGINE_RETURN_IF_ERROR(ScanFolder(ContentDirectory, FStringView(), Problems));
     for (const FModuleContent& Content : ModuleContent)

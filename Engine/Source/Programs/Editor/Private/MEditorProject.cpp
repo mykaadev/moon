@@ -168,6 +168,7 @@ FAuthoringCommandContext MEditor::MakeAuthoringContext()
         return GetSceneDocument();
     };
     Context.Assets = &Application->GetSubsystem<MAssetRegistry>();
+    Context.AssetHistory = &AssetHistory;
     Context.Types = &Application->GetComponentTypes();
     Context.Prefabs = &Application->GetSubsystem<MPrefabLibrary>();
     Context.Meshes = &Application->GetSubsystem<MAssetLoader>();

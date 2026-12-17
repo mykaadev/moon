@@ -204,6 +204,8 @@ To change a shortcut, open **Edit > Settings… > Keyboard Shortcuts**, click it
 | `Alt Shift R` | Show what uses the asset |
 | `Alt Left`, `Alt Right` | Go back or forward in the Content Browser |
 | `Enter` | Open the asset |
+| `Ctrl Z`, `Ctrl Y` | In the Content Browser: undo or redo a change of files |
+| `Ctrl X` | In the Content Browser: cut, to move with `Ctrl V` |
 
 ## Settings
 

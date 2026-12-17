@@ -25,8 +25,11 @@ public: // Functions
     /** Shows the folder of the asset Id and selects it */
     void BrowseTo(FAssetId Id);
 
-    /** The selected asset; not valid when none is */
+    /** The selected asset, the last clicked of several; not valid when none is */
     [[nodiscard]] FAssetId GetSelected() const { return Data.Selected; }
+
+    /** True when the asset Id is selected, alone or with others */
+    [[nodiscard]] bool IsSelected(FAssetId Id) const { return Data.SelectedAssets.Contains(Id); }
 
 private:
     /** Draws the panel */
@@ -50,28 +53,43 @@ private:
     /** Draws the folders, Width pixels wide */
     void DrawFolders(float Width, float Height);
 
-    /** Draws the tiles of the assets that pass the folder and the filters */
+    /** Draws the tiles of the shown folder or the search */
     void DrawTiles(float Width, float Height);
 
-    /** Draws one tile, Width pixels wide; true when it was double-clicked */
-    [[nodiscard]] bool DrawTile(const FContentTileView& Tile, float Width);
+    /** Draws one tile, Width pixels wide; true when it was double-clicked. bOutOpenMenu turns true when its menu should open */
+    [[nodiscard]] bool DrawTile(const FContentTileView& Tile, float Width, bool& bOutOpenMenu);
 
-    /** Draws the details of the selected asset, Width pixels wide */
+    /** Lets Tile be dragged from Canvas, with Picture under the mouse; true while it is */
+    [[nodiscard]] bool DragTile(const class SUICanvas& Canvas, const FContentTileView& Tile, const FAssetThumbnailView& Picture);
+
+    /** Draws the field that names the selected tile, Width pixels wide */
+    void DrawRenameField(float Width);
+
+    /** Gives the selected tile the name being typed, before a click selects or shows something else */
+    void LeaveRename();
+
+    /** Keeps what was dropped on the folder Into, an asset or a folder, for RunDrop */
+    void TakeDrop(const struct FUIDrop& Asset, const FUIDrop& Folder, FStringView Into);
+
+    /** Moves what was dropped, once the folders are drawn */
+    void RunDrop();
+
+    /** Draws the popup menu Id, of the selection or with bGround of the shown folder; opens it first with bOpen */
+    void DrawPopupMenu(FStringView Id, bool bOpen, bool bGround);
+
+    /** Draws the details of the selection, Width pixels wide */
     void DrawDetails(float Width, float Height);
 
-    /** Draws the selected asset's type, its name or the field that renames it, and the lines about it */
+    /** Draws the selection's type, its name, the lines about it and where it is */
     void DrawDetailsHeader(const FContentDetailsView& Details);
 
-    /** Draws where the asset is and the last command's note */
-    void DrawIdentity(const FContentDetailsView& Details);
-
-    /** Draws Rename, Duplicate, Move… and Delete, or the rename's buttons while it is typed */
+    /** Draws Rename, Duplicate, Move and Delete */
     void DrawAssetButtons(const FContentDetailsView& Details);
 
-    /** Draws what points at the asset and what it points at */
+    /** Draws what points at the selection and what it points at */
     void DrawReferences(const FContentDetailsView& Details);
 
-    /** Draws the Move… menu */
+    /** Draws the Move menu */
     void DrawMoveMenu();
 
     /** Draws the question before a delete, with the references that will break */
@@ -84,6 +102,12 @@ private: // Variables
     /** The browser's state */
     FContentBrowserData Data;
 
-    /** True when a tile was right-clicked, until its menu opens */
-    bool bOpenAssetMenu = false;
+    /** What was dropped on a folder: an asset's id, or a folder's path */
+    FString Dropped;
+
+    /** The folder it was dropped on; empty when nothing was */
+    FString DroppedInto;
+
+    /** True when it is a folder */
+    bool bDroppedFolder = false;
 };

@@ -51,6 +51,10 @@ public: // Functions
     /** Style as ImGui's style, with every size multiplied by Scale */
     [[nodiscard]] static ImGuiStyle ToStyle(const FUIStyle& Style, float Scale);
 
+    /** Inside a begun drop target: what is dragged over it of the type Type, taken before it is let go to show that it is
+     *  welcome, and ends the target. bHide hides the picture under the mouse */
+    [[nodiscard]] static struct FUIDrop TakeDrop(FStringView Type, bool bHide);
+
 private: // Functions
     /** A 0..1 channel as a 0..255 byte, rounded and clamped */
     [[nodiscard]] static uint8 ToByte(float Channel)

@@ -192,6 +192,22 @@ void SUI::EndDragSource()
     ImGui::EndDragDropSource();
 }
 
+FUIDrop SUI::GetDrop(FStringView Type)
+{
+    const ImVec2 Min = ImGui::GetItemRectMin();
+    const ImVec2 Max = ImGui::GetItemRectMax();
+    if (!ImGui::BeginDragDropTarget())
+    {
+        return FUIDrop();
+    }
+    const FUIDrop Drop = FUIImGui::TakeDrop(Type, false);
+    if (Drop.bOver)
+    {
+        ImGui::GetWindowDrawList()->AddRect(Min, Max, FUIImGui::ToU32(GetStyle().Colors.Accent), Scaled(3.0f), ImDrawFlags_None, Scaled(1.5f));
+    }
+    return Drop;
+}
+
 TOptional<FString> SUI::GetDragged(FStringView Type)
 {
     const ImGuiPayload* const Payload = ImGui::GetDragDropPayload();

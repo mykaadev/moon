@@ -18,6 +18,7 @@ SUICanvas::SUICanvas(FStringView Id, FVector2 InSize) : Size(FMath::Max(InSize.X
     ImGui::PopID();
     bHovered = ImGui::IsItemHovered();
     bActive = ImGui::IsItemActive();
+    bVisible = ImGui::IsItemVisible();
     ReadMouse();
     ImGui::PushClipRect(FUIImGui::ToVec2(Origin), FUIImGui::ToVec2(Origin + Size), true);
 }
@@ -66,6 +67,7 @@ void SUICanvas::ReadMouse()
     bClicked = bHovered && ImGui::IsMouseClicked(ImGuiMouseButton_Left);
     bDoubleClicked = bHovered && ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left);
     bRightClicked = SUI::WasRightClicked(bHovered);
+    bMiddleClicked = bHovered && ImGui::IsMouseClicked(ImGuiMouseButton_Middle);
     bPressed = bHovered
         && (ImGui::IsMouseClicked(ImGuiMouseButton_Left) || ImGui::IsMouseClicked(ImGuiMouseButton_Right)
             || ImGui::IsMouseClicked(ImGuiMouseButton_Middle));
@@ -130,26 +132,14 @@ void SUICanvas::Icon(EUIIcon Icon, FVector2 Center, float Height, FColor Color) 
 
 FUIDrop SUICanvas::GetDrop(FStringView Type, bool bHideDragPicture) const
 {
-    // A drop target over the whole canvas, which takes the payload before it is let go, to show it is welcome
-    FUIDrop Drop;
+    // A drop target over the whole canvas
     if (WidgetId == 0
         || !ImGui::BeginDragDropTargetCustom(
             ImRect(FUIImGui::ToVec2(Origin), FUIImGui::ToVec2(Origin + Size)), WidgetId))
     {
-        return Drop;
+        return FUIDrop();
     }
-    const FString TypeText(Type);
-    if (const ImGuiPayload* const Payload = ImGui::AcceptDragDropPayload(TypeText.GetCStr(),
-            ImGuiDragDropFlags_AcceptBeforeDelivery | ImGuiDragDropFlags_AcceptNoDrawDefaultRect
-                | (bHideDragPicture ? ImGuiDragDropFlags_AcceptNoPreviewTooltip : 0)))
-    {
-        Drop.bOver = true;
-        Drop.bDropped = Payload->IsDelivery();
-        Drop.Payload =
-            FString(FStringView(static_cast<const char*>(Payload->Data), static_cast<int32>(Payload->DataSize)));
-    }
-    ImGui::EndDragDropTarget();
-    return Drop;
+    return FUIImGui::TakeDrop(Type, bHideDragPicture);
 }
 
 bool SUICanvas::BeginDragSource(FStringView Type, FStringView Payload) const

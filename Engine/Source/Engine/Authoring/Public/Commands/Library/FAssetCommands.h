@@ -10,12 +10,14 @@
 // cook models for faster loads. Import copies a file into Content and gives it a .meta file with a new id. An asset
 // keeps its id through a rename or a move, because the id lives in its .meta file, which goes with it; a duplicate gets
 // a new id. A scene or a prefab moves with its folder and its objects. Delete moves the files to the project's
-// Saved/Deleted folder, and refuses while something still points at the asset, unless --force is given. The open scene
-// cannot be renamed, moved or deleted. These commands change files, not the world, so they have no undo. An asset is
-// named by its id, its path in Content with or without the extension, or its name when that is unique
+// Saved/Deleted folder, and refuses while something still points at the asset, unless --force is given. A scene or a
+// prefab that is open cannot be renamed, moved or deleted. These commands change files, not the world, so they have a
+// history of their own: asset.undo takes the latest change back. The folder commands make, move and delete whole
+// folders. An asset is named by its id, its path in Content with or without the extension, or its name when that is
+// unique
 //
-// Of the context it reads Assets, Types, ProjectFile, GetScene, GetDocuments, CanEdit and OnFilesChanged. References
-// need no more than the first five
+// Of the context it reads Assets, Types, ProjectFile, GetScene, GetDocuments, AssetHistory, CanEdit and OnFilesChanged.
+// References need no more than the first five
 //
 //     FAuthoringCommandContext Context;
 //     Context.Assets = &Registry;
@@ -31,9 +33,16 @@ public: // Functions
     /** Registers the commands in Commands */
     static void Register(MCommands& Commands, const FAuthoringCommandContext& Context);
 
+    /** Registers the commands that change whole folders in Commands */
+    static void RegisterFolders(MCommands& Commands, const FAuthoringCommandContext& Context);
+
     /** Every place that points at Id: the open scene's entities, the other scenes' objects, data and input files, and
      *  the project file. Without GetScene in Context, no untitled scene counts */
     [[nodiscard]] static TArray<FAssetReference> FindReferences(FAssetId Id, const FAuthoringCommandContext& Context);
+
+    /** Every place outside the assets Ids that points at one of them; reads each file once, however many they are */
+    [[nodiscard]] static TArray<FAssetReference> FindReferences(
+        TArrayView<const FAssetId> Ids, const FAuthoringCommandContext& Context);
 
     /** The assets that the asset Id points at: for a scene, those its objects use; for a data or input file, those it
      *  names */

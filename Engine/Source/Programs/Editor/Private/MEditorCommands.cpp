@@ -326,6 +326,12 @@ FAssetId MEditor::GetBrowsedAsset() const
     return ContentBrowser != nullptr ? ContentBrowser->GetSelected() : FAssetId();
 }
 
+bool MEditor::IsBrowsed(FAssetId Id) const
+{
+    const SContentBrowserPanel* const ContentBrowser = FindTool<SContentBrowserPanel>();
+    return ContentBrowser != nullptr && ContentBrowser->IsSelected(Id);
+}
+
 const FAssetEntry* MEditor::FindDocumentAsset(const MSceneDocument& File) const
 {
     return File.GetAssetId().IsValid() ? Application->GetSubsystem<MAssetRegistry>().FindAsset(File.GetAssetId()) : nullptr;

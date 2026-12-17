@@ -185,8 +185,11 @@ public: // Functions
     /** A number that changes whenever the panels show another document or the document reopens, so views can follow */
     [[nodiscard]] uint64 GetDocumentSerial() const;
 
-    /** The asset selected in the Content Browser; none while it has no selection */
+    /** The asset selected in the Content Browser, the last of several; none while it has no selection */
     [[nodiscard]] FAssetId GetBrowsedAsset() const;
+
+    /** True when the asset Id is selected in the Content Browser, alone or with others */
+    [[nodiscard]] bool IsBrowsed(FAssetId Id) const;
 
     /** Reopens each prefab tab that has no unsaved changes, after its files changed beside it, such as by prefab.apply */
     void ReopenSavedPrefabs();
@@ -408,6 +411,9 @@ private: // Variables
 
     /** What the authoring commands use, from the moment they are registered to OnShutdown */
     FAuthoringCommandContext AuthoringContext;
+
+    /** What the asset commands changed, for undoing it in the Content Browser */
+    FAssetHistory AssetHistory;
 
     /** The open documents, the scene first */
     TArray<TUniquePtr<class MEditorDocument>> Documents;

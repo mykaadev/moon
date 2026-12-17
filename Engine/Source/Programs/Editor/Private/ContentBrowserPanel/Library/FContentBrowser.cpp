@@ -3,10 +3,8 @@
 #include "Application/MApplication.h"
 #include "Assets/MAssetRegistry.h"
 #include "Commands/MCommands.h"
-#include "Components/Data/Components.h"
 #include "ContentBrowserPanel/Library/FContentBrowserSteps.h"
 #include "FileSystem/Library/FPath.h"
-#include "Flipbooks/Components/FlipbookComponents.h"
 #include "MEditor.h"
 #include "Platform/MWindow.h"
 #include "Settings/MSettings.h"
@@ -50,11 +48,7 @@ void FContentBrowser::Stop(MEditor& Editor)
 
 TResult<FString> FContentBrowser::Update(FContentBrowserData& Data, MEditor& Editor)
 {
-    if (Data.Selected.IsValid() && Editor.GetApplication().GetSubsystem<MAssetRegistry>().FindAsset(Data.Selected) == nullptr)
-    {
-        Data.Selected = FAssetId();
-        FContentBrowserSteps::ResetSelectionState(Data);
-    }
+    FContentBrowserSteps::Refresh(Data, Editor);
 
     // A file picked for import goes into the shown folder, or into Content when a module's is shown
     if (const TOptional<FString> Picked = Data.ImportDialog.TakeResult())
@@ -84,14 +78,15 @@ void FContentBrowser::BrowseTo(FContentBrowserData& Data, MEditor& Editor, FAsse
     {
         return;
     }
-    Data.TypeFilters.SetNum(0);
-    Data.Search.Clear();
     ShowPlace(Data, FContentPlace(FContentBrowserSteps::GetFolderOf(Editor, *Entry), Id));
 }
 
 void FContentBrowser::ShowFolder(FContentBrowserData& Data, FStringView Path)
 {
-    ShowPlace(Data, FContentPlace(FString(Path), Data.Selected), false);
+    // What was selected does not show there, so it is not selected any more; a filter stays, a search ends
+    FContentPlace Place = FContentPlace(FString(Path), FAssetId());
+    Place.TypeFilters = Data.TypeFilters;
+    ShowPlace(Data, Place, false);
 }
 
 void FContentBrowser::ShowPlace(FContentBrowserData& Data, const FContentPlace& Place, bool bReveal)
@@ -191,12 +186,27 @@ FString FContentBrowser::GetImportTooltip(const FContentBrowserData& Data)
 
 void FContentBrowser::Import(FContentBrowserData& Data, MEditor& Editor)
 {
-    Data.ImportDialog.OpenFile(Editor.GetApplication().GetSubsystem<MWindow>(), "Images, sounds, fonts, data and input", "png;wav;ogg;ttf;toml;input");
+    // Every type whose asset is one file; scenes and prefabs are made in the editor
+    TArray<FString> Extensions;
+    for (const FAssetTypeDesc* const Type : Editor.GetApplication().GetSubsystem<MAssetRegistry>().GetAssetTypes().GetSorted())
+    {
+        for (const FStringView Extension : Type->Extensions)
+        {
+            if (!Type->bFolderAsset)
+            {
+                Extensions.Add(FString(Extension));
+            }
+        }
+    }
+    Data.ImportDialog.OpenFile(
+        Editor.GetApplication().GetSubsystem<MWindow>(), "Every file that can be an asset", FString::Join(Extensions, ";"));
 }
 
 TArray<FMenuItem> FContentBrowser::BuildMoreMenu(const FContentBrowserData& Data)
 {
     return {
+        FMenus::Action("New Folder", EContentAction::NewFolder),
+        FMenus::Separator(),
         FMenus::SubmenuBegin("Tile Size"),
         FMenus::Action("Small", EContentAction::TilesSmall, Data.TileSize == EContentTileSize::Small, true),
         FMenus::Action("Medium", EContentAction::TilesMedium, Data.TileSize == EContentTileSize::Medium, true),
@@ -225,47 +235,17 @@ void FContentBrowser::SetDetailsWidth(FContentBrowserData& Data, MEditor& Editor
     }
 }
 
-TArray<FContentFolderView> FContentBrowser::GetFolders(const FContentBrowserData& Data, MEditor& Editor)
+FAssetThumbnailView FContentBrowser::GetPicture(MEditor& Editor, const FContentTileView& Tile)
 {
-    TArray<FContentFolderView> Folders = FContentBrowserSteps::GatherFolders(Editor);
-    for (FContentFolderView& Folder : Folders)
-    {
-        Folder.bSelected = Folder.Path == Data.Folder;
-    }
-    return Folders;
+    const FAssetEntry* const Entry = Editor.GetApplication().GetSubsystem<MAssetRegistry>().FindAsset(Tile.Id);
+    return Entry != nullptr ? FAssetThumbnails::Describe(Editor, *Entry) : FAssetThumbnailView();
 }
 
-TArray<FContentTileView> FContentBrowser::GetTiles(FContentBrowserData& Data, MEditor& Editor)
+FString FContentBrowser::GetTooltip(MEditor& Editor, const FContentTileView& Tile)
 {
-    TArray<FContentTileView> Tiles;
     const MAssetRegistry& Registry = Editor.GetApplication().GetSubsystem<MAssetRegistry>();
-    const FString Search = Data.Search.Replace(" ", "");
-
-    // A search or a filter from the top looks through the modules too
-    const bool bEverywhere = Data.Folder == FContentBrowserSteps::ProjectRoot && (!Search.IsEmpty() || HasFilters(Data));
-    for (const FAssetEntry& Entry : Registry.GetEntries())
-    {
-        // In the shown folder or under it, of the chosen type, with the search in its name (spaces aside) or id
-        const bool bInFolder =
-            bEverywhere || FContentBrowserSteps::IsInFolder(FContentBrowserSteps::GetFolderOf(Editor, Entry), Data.Folder);
-        const bool bType = Data.TypeFilters.IsEmpty() || Data.TypeFilters.Contains(Entry.Type);
-        const bool bSearch = Search.IsEmpty()
-            || MAssetRegistry::GetDisplayName(Entry).Replace(" ", "").Contains(Search, ECaseSensitivity::Insensitive)
-            || Entry.Id.ToString().Contains(Data.Search, ECaseSensitivity::Insensitive);
-        if (!bInFolder || !bType || !bSearch)
-        {
-            continue;
-        }
-        FContentTileView Tile;
-        Tile.Id = Entry.Id;
-        Tile.Name = MAssetRegistry::GetDisplayName(Entry);
-        Tile.TypeName = Registry.GetLabel(Entry.Type);
-        Tile.Thumbnail = FAssetThumbnails::Describe(Editor, Entry);
-        Tile.bSelected = Entry.Id == Data.Selected;
-        Tile.Tooltip = Registry.Describe(Entry);
-        Tiles.Add(MoveTemp(Tile));
-    }
-    return Tiles;
+    const FAssetEntry* const Entry = Registry.FindAsset(Tile.Id);
+    return Entry != nullptr ? Registry.Describe(*Entry) : FString::Format("{}\n{}. Drop assets on it to move them.", Tile.Folder, Tile.Detail);
 }
 
 float FContentBrowser::GetTileMinWidth(const FContentBrowserData& Data)
@@ -278,16 +258,19 @@ float FContentBrowser::GetPictureHeight(const FContentBrowserData& Data)
     return Data.TileSize == EContentTileSize::Small ? 34.0f : (Data.TileSize == EContentTileSize::Large ? 82.0f : 48.0f);
 }
 
-FStringView FContentBrowser::GetNoTilesText(MEditor& Editor)
+FStringView FContentBrowser::GetNoTilesText(const FContentBrowserData& Data, MEditor& Editor)
 {
-    return Editor.GetApplication().GetSubsystem<MAssetRegistry>().GetEntries().IsEmpty()
-        ? FStringView("The project has no assets yet. Import a file, or put files in its Content folder.")
-        : FStringView("Nothing here matches the filter.");
+    if (Editor.GetApplication().GetSubsystem<MAssetRegistry>().GetEntries().IsEmpty())
+    {
+        return "The project has no assets yet. Import a file, or put files in its Content folder.";
+    }
+    return HasFilters(Data) || !Data.Search.IsEmpty() ? FStringView("Nothing here matches.")
+                                                       : FStringView("This folder is empty. Import a file, or drop assets on it.");
 }
 
 bool FContentBrowser::TakeReveal(FContentBrowserData& Data, const FContentTileView& Tile)
 {
-    if (!Data.bRevealSelected || Tile.Id != Data.Selected)
+    if (!Data.bRevealSelected || !IsSelected(Data, Tile))
     {
         return false;
     }
@@ -297,7 +280,7 @@ bool FContentBrowser::TakeReveal(FContentBrowserData& Data, const FContentTileVi
 
 bool FContentBrowser::TakeRevealFolder(FContentBrowserData& Data, const FContentFolderView& Folder)
 {
-    if (!Data.bRevealFolder || !Folder.bSelected)
+    if (!Data.bRevealFolder || Folder.Path != Data.Folder)
     {
         return false;
     }
@@ -305,12 +288,96 @@ bool FContentBrowser::TakeRevealFolder(FContentBrowserData& Data, const FContent
     return true;
 }
 
-void FContentBrowser::Select(FContentBrowserData& Data, FAssetId Id)
+bool FContentBrowser::IsSelected(const FContentBrowserData& Data, const FContentTileView& Tile)
 {
-    if (Data.Selected != Id)
+    return Tile.Id.IsValid() ? Data.SelectedAssets.Contains(Tile.Id) : Tile.Folder == Data.SelectedFolder;
+}
+
+bool FContentBrowser::IsCut(const FContentBrowserData& Data, const FContentTileView& Tile)
+{
+    return !Data.CutText.IsEmpty() && Tile.Id.IsValid() && Data.CutText.Contains(Tile.Id.ToString());
+}
+
+void FContentBrowser::Press(FContentBrowserData& Data, const FContentTileView& Tile, bool bCtrl, bool bShift)
+{
+    if (!Tile.Id.IsValid())
     {
-        FContentBrowserSteps::ResetSelectionState(Data);
+        SelectFolder(Data, Tile.Folder);
+        return;
     }
-    Data.Selected = Id;
-    Data.bRevealSelected = false;
+    const auto IndexOf = [&Data](FAssetId Id)
+    {
+        return Data.Tiles.IndexOfByPredicate([Id](const FContentTileView& Other)
+        {
+            return Id.IsValid() && Other.Id == Id;
+        });
+    };
+    TArray<FAssetId> Assets = Data.SelectedAssets;
+    if (const int32 Start = IndexOf(Data.RangeStart); bShift && Start != IndexNone)
+    {
+        // From where the range starts, so a second Shift click makes it shorter again
+        const int32 End = IndexOf(Tile.Id);
+        Assets.Clear();
+        for (int32 Index = FMath::Min(Start, End); Index <= FMath::Max(Start, End); ++Index)
+        {
+            if (Data.Tiles[Index].Id.IsValid())
+            {
+                Assets.Add(Data.Tiles[Index].Id);
+            }
+        }
+        FContentBrowserSteps::SetSelection(Data, MoveTemp(Assets), Tile.Id);
+        return;
+    }
+    Data.RangeStart = Tile.Id;
+    if (bCtrl)
+    {
+        const bool bTaken = Assets.Remove(Tile.Id) > 0;
+        if (!bTaken)
+        {
+            Assets.Add(Tile.Id);
+        }
+        const FAssetId Primary = bTaken ? (Assets.IsEmpty() ? FAssetId() : Assets.Last()) : Tile.Id;
+        FContentBrowserSteps::SetSelection(Data, MoveTemp(Assets), Primary);
+        return;
+    }
+    if (IsSelected(Data, Tile))
+    {
+        Data.Pressed = Tile.Id;
+        return;
+    }
+    FContentBrowserSteps::SetSelection(Data, {Tile.Id}, Tile.Id);
+}
+
+void FContentBrowser::Release(FContentBrowserData& Data, const FContentTileView& Tile)
+{
+    if (!Data.Pressed.IsValid() || Data.Pressed != Tile.Id)
+    {
+        return;
+    }
+    Data.Pressed = FAssetId();
+    if (Data.SelectedAssets.Num() > 1)
+    {
+        FContentBrowserSteps::SetSelection(Data, {Tile.Id}, Tile.Id);
+    }
+}
+
+void FContentBrowser::RightClick(FContentBrowserData& Data, const FContentTileView& Tile)
+{
+    if (!IsSelected(Data, Tile))
+    {
+        Press(Data, Tile, false, false);
+    }
+}
+
+void FContentBrowser::SelectFolder(FContentBrowserData& Data, FStringView Path)
+{
+    if (Data.SelectedFolder != Path)
+    {
+        FContentBrowserSteps::SetSelection(Data, {}, FAssetId(), FString(Path));
+    }
+}
+
+void FContentBrowser::ClearSelection(FContentBrowserData& Data)
+{
+    FContentBrowserSteps::SetSelection(Data, {}, FAssetId());
 }

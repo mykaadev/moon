@@ -58,6 +58,51 @@ struct FAssetReference final
     FAssetId Holder;
 };
 
+// What a move of an asset's files takes with it
+enum class EAssetMoveType : uint8
+{
+    File,        // The source file and its .meta
+    FolderAsset, // The folder of a scene or a prefab, which takes the name of its file
+    Folder,      // A folder of Content with everything in it
+};
+
+// Files of Content that go from one path to another, which the same move takes back
+struct FAssetMove final
+{
+    /** The path before: the source file, or the folder. Empty for an asset the change made, which undo puts in Saved/Deleted */
+    FString Before;
+
+    /** The path after */
+    FString After;
+
+    /** What goes along */
+    EAssetMoveType Type = EAssetMoveType::File;
+};
+
+// What one asset command did to the files of Content: a step that can be undone
+struct FAssetChange final
+{
+    /** What people read after Undo, such as "Rename Crate" */
+    FString Label;
+
+    /** The moves, in the order they were made */
+    TArray<FAssetMove> Moves;
+
+    /** An asset that changed, for a tool to show; invalid for a folder */
+    FAssetId Asset;
+};
+
+// The changes of asset files that can be undone and redone. Apart from the scenes' history, so undoing in the one
+// never changes the other; it lives as long as the program
+struct FAssetHistory final
+{
+    /** The changes that Undo takes back, the latest last */
+    TArray<FAssetChange> Done;
+
+    /** The changes that Redo makes again, the latest last */
+    TArray<FAssetChange> Undone;
+};
+
 // What the authoring commands need from the tool that runs them. Each group of commands says which of it they read;
 // every function and pointer that a group does not need may be null
 //
@@ -73,6 +118,9 @@ struct FAuthoringCommandContext final
 
     /** The project's assets, where scenes and prefabs are found and new prefabs go */
     const class MAssetRegistry* Assets = nullptr;
+
+    /** Where the asset commands keep what they did, for asset.undo. Null: their changes cannot be undone */
+    FAssetHistory* AssetHistory = nullptr;
 
     /** The component types that commands can add, remove, set and read */
     const class MComponentRegistry* Types = nullptr;

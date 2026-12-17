@@ -45,6 +45,9 @@ public: // Functions
     /** True while the mouse is over the canvas and not over a panel in front of it */
     [[nodiscard]] bool IsHovered() const { return bHovered; }
 
+    /** False while the canvas is scrolled out of view, so what it shows need not be made */
+    [[nodiscard]] bool IsVisible() const { return bVisible; }
+
     /** True when the mouse moved over the canvas in this frame */
     [[nodiscard]] bool HasMouseMoved() const { return bMouseMoved; }
 
@@ -57,6 +60,9 @@ public: // Functions
     /** True in the frame the right button is released on the canvas without dragging: a right-click that opens a
      *  menu */
     [[nodiscard]] bool WasRightClicked() const { return bRightClicked; }
+
+    /** True in the frame the canvas was clicked with the middle button, as to close a tab */
+    [[nodiscard]] bool WasMiddleClicked() const { return bMiddleClicked; }
 
     /** True in the frame any mouse button went down over the canvas */
     [[nodiscard]] bool WasPressed() const { return bPressed; }
@@ -154,6 +160,9 @@ private: // Variables
     /** True while the mouse is over the canvas */
     bool bHovered = false;
 
+    /** True while a part of the canvas can be seen */
+    bool bVisible = true;
+
     /** True in the frame the canvas was clicked */
     bool bClicked = false;
 
@@ -165,6 +174,9 @@ private: // Variables
 
     /** True in the frame of a right-click on the canvas */
     bool bRightClicked = false;
+
+    /** True in the frame the canvas was clicked with the middle button */
+    bool bMiddleClicked = false;
 
     /** True when a mouse button went down over it this frame */
     bool bPressed = false;

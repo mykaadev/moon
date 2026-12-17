@@ -36,6 +36,9 @@ public: // Functions
     /** Scans the content folders again, for example after files were added */
     TResult<void> Rescan();
 
+    /** How often the content folders were scanned: a view of them made at the same count is still right */
+    [[nodiscard]] uint64 GetScanCount() const { return ScanCount; }
+
     /** Starts watching the project's content folder for files that other programs change, outside Shipping builds;
      *  logs why when it cannot. The modules' folders are not watched */
     void WatchFiles();
@@ -153,6 +156,9 @@ private: // Variables
 
     /** The assets, by id */
     TMap<FAssetId, FAssetEntry> Entries;
+
+    /** How often the content folders were scanned */
+    uint64 ScanCount = 0;
 
     /** The types no module registered that scans found, which their entries' names point into; never shrinks */
     TArray<TUniquePtr<FString>> UnknownTypes;

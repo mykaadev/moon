@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "UI/Data/FUIColumn.h"
 #include "UI/Data/FUIDragFloat.h"
+#include "UI/Data/FUIDrop.h"
 #include "UI/Data/FUISite.h"
 #include "UI/Library/FUIStyles.h"
 #include "UI/UITypes.h"
@@ -502,6 +503,9 @@ public: // Functions
 
     /** Ends what BeginDragSource began */
     static void EndDragSource();
+
+    /** What is dragged onto the last widget of the type Type, such as an asset onto a folder's row, which it outlines while it is over it */
+    [[nodiscard]] static FUIDrop GetDrop(FStringView Type);
 
     /** What a drag of the type Type going on now carries, wherever the mouse is; empty while there is none */
     [[nodiscard]] static TOptional<FString> GetDragged(FStringView Type);
