@@ -39,8 +39,8 @@ FMeshMaterial FGltfReader::ReadMaterial(FGltfImport& Import, const cgltf_materia
     if (Source.has_pbr_metallic_roughness)
     {
         const cgltf_pbr_metallic_roughness& Pbr = Source.pbr_metallic_roughness;
-        Material.BaseColor = {
-            Pbr.base_color_factor[0], Pbr.base_color_factor[1], Pbr.base_color_factor[2], Pbr.base_color_factor[3]};
+        Material.BaseColor = FLinearColor(
+            Pbr.base_color_factor[0], Pbr.base_color_factor[1], Pbr.base_color_factor[2], Pbr.base_color_factor[3]);
         Material.Metallic = Pbr.metallic_factor;
         Material.Roughness = Pbr.roughness_factor;
 
@@ -58,8 +58,8 @@ FMeshMaterial FGltfReader::ReadMaterial(FGltfImport& Import, const cgltf_materia
     Import.bTangents = Import.bTangents || Material.NormalImage >= 0;
     const float Strength =
         (Source.has_emissive_strength ? Source.emissive_strength.emissive_strength : 1.0f) * LumensPerWatt;
-    Material.Emissive = {Source.emissive_factor[0] * Strength, Source.emissive_factor[1] * Strength,
-        Source.emissive_factor[2] * Strength, 0.0f};
+    Material.Emissive = FLinearColor(Source.emissive_factor[0] * Strength, Source.emissive_factor[1] * Strength,
+        Source.emissive_factor[2] * Strength, 0.0f);
     Material.bDoubleSided = Source.double_sided != 0;
     if (Source.extras.data != nullptr && !ReadCells(Source.extras.data, Material))
     {

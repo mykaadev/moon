@@ -97,7 +97,7 @@ void FGltfReader::AddVertices(FGltfImport& Import, const FGltfAttributes& Attrib
         FMeshVertex Vertex;
         Vertex.Position = ToEngine(Moved, Import.UnitsPerMeter);
         Vertex.Normal = ToEngine(Turned, 1.0f).GetSafeNormal();
-        Vertex.TextureCoordinate = {Coordinate[0], Coordinate[1]};
+        Vertex.TextureCoordinate = FVector2(Coordinate[0], Coordinate[1]);
         Import.Mesh.Vertices.Add(Vertex);
         if (!Import.bTangents)
         {

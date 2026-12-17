@@ -649,5 +649,5 @@ FVector FMeshes::GetInverse(const FVector& Direction)
     {
         return Value != 0.0f ? 1.0f / Value : (Value >= 0.0f ? FMath::MaxFloat : -FMath::MaxFloat);
     };
-    return {Inverse(Direction.X), Inverse(Direction.Y), Inverse(Direction.Z)};
+    return FVector(Inverse(Direction.X), Inverse(Direction.Y), Inverse(Direction.Z));
 }

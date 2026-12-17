@@ -133,9 +133,9 @@ TEST_CASE("The loader explains assets it cannot read, and takes data made in cod
     CHECK(Heights.GetValue()->Pixels[0] == 7);
     FMeshData Mesh;
     Mesh.Vertices.SetNum(3);
-    Mesh.Vertices[0].Position = {0.0f, 0.0f, 0.0f};
-    Mesh.Vertices[1].Position = {10.0f, 0.0f, 0.0f};
-    Mesh.Vertices[2].Position = {0.0f, 10.0f, 0.0f};
+    Mesh.Vertices[0].Position = FVector(0.0f, 0.0f, 0.0f);
+    Mesh.Vertices[1].Position = FVector(10.0f, 0.0f, 0.0f);
+    Mesh.Vertices[2].Position = FVector(0.0f, 10.0f, 0.0f);
     Mesh.Indices = {0, 1, 2};
     Mesh.Sections.SetNum(1);
     Mesh.Sections[0].IndexCount = 3;

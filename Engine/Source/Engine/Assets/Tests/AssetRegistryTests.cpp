@@ -373,7 +373,7 @@ TEST_CASE("The same id in a project and a module is a problem that names both fi
     Module.WriteFile("Theirs.glb.meta", Meta);
 
     const TResult<TUniquePtr<MAssetRegistry>> Registry =
-        MAssetRegistry::Create(Project.GetPath(), FAssetsTestTypes::Get(), {{"Blocks", FString(Module.GetPath())}});
+        MAssetRegistry::Create(Project.GetPath(), FAssetsTestTypes::Get(), {FModuleContent("Blocks", FString(Module.GetPath()))});
     REQUIRE(Registry.IsError());
     CHECK(Registry.GetError().Message.Contains("same asset id"));
     CHECK(Registry.GetError().Message.Contains("Own.glb"));

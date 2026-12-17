@@ -255,7 +255,7 @@ void FGltfReader::AddLight(
     FMeshLight MeshLight;
     MeshLight.Position = ToEngine(World.GetColumn(3), Import.UnitsPerMeter);
     MeshLight.Direction = Length > 1.0e-12f ? Axis / Length : FVector::Forward();
-    MeshLight.Color = {Light.color[0], Light.color[1], Light.color[2], 1.0f};
+    MeshLight.Color = FLinearColor(Light.color[0], Light.color[1], Light.color[2], 1.0f);
     MeshLight.Intensity = FMath::Max(Light.intensity, 0.0f);
     MeshLight.Range = FMath::Max(Light.range, 0.0f) * Import.UnitsPerMeter;
     MeshLight.InnerConeAngle = bSpot ? FMath::Min(FMath::RadiansToDegrees(Light.spot_inner_cone_angle), Outer) : 0.0f;
@@ -277,7 +277,7 @@ void FGltfReader::AddCollision(FGltfImport& Import, const cgltf_node& Node, EMes
         {
             float Position[3] = {};
             cgltf_accessor_read_float(Positions, Index, Position, 3);
-            Collision.Points.Add(ToEngine({Position[0], Position[1], Position[2]}, Import.UnitsPerMeter));
+            Collision.Points.Add(ToEngine(FVector(Position[0], Position[1], Position[2]), Import.UnitsPerMeter));
         }
     }
 
@@ -346,5 +346,5 @@ FTransform FGltfReader::ToEngineTransform(const FGltfImport& Import, const FMatr
 FVector FGltfReader::ToEngine(const FVector& Vector, float Scale)
 {
     // glTF: +Z forward, -X right, +Y up
-    return {Vector.Z * Scale, -Vector.X * Scale, Vector.Y * Scale};
+    return FVector(Vector.Z * Scale, -Vector.X * Scale, Vector.Y * Scale);
 }

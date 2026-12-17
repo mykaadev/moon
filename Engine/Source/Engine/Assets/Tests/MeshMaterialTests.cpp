@@ -86,7 +86,7 @@ TEST_CASE("Tangents come from the file, or are made along +U when a material has
         CHECK(Mesh.Materials[0].NormalImage == 0);
         for (const FMeshTangent& Tangent : Mesh.Tangents)
         {
-            CHECK(Tangent.Direction.Equals({0.0f, -1.0f, 0.0f}, 0.001f));
+            CHECK(Tangent.Direction.Equals(FVector(0.0f, -1.0f, 0.0f), 0.001f));
             CHECK(Tangent.Sign == -1.0f);
         }
         CHECK(FMeshImportTest::FacesItsNormals(Mesh));
@@ -102,7 +102,7 @@ TEST_CASE("Tangents come from the file, or are made along +U when a material has
         REQUIRE(Mesh.Tangents.Num() == Mesh.Vertices.Num());
         for (const FMeshTangent& Tangent : Mesh.Tangents)
         {
-            CHECK(Tangent.Direction.Equals({0.0f, 1.0f, 0.0f}, 0.001f));
+            CHECK(Tangent.Direction.Equals(FVector(0.0f, 1.0f, 0.0f), 0.001f));
             CHECK(Tangent.Sign == 1.0f);
         }
     }

@@ -122,7 +122,7 @@ TEST_CASE("A line meets the same nearest triangle through the tree of boxes as b
     CHECK(Hits > 100);
 
     // Not past the farthest distance asked for
-    const TOptional<float> Near = FMeshes::Raycast(Mesh, {0.0f, 0.0f, 300.0f}, {0.0f, 0.0f, -1.0f}, 1.0f);
+    const TOptional<float> Near = FMeshes::Raycast(Mesh, FVector(0.0f, 0.0f, 300.0f), FVector(0.0f, 0.0f, -1.0f), 1.0f);
     CHECK_FALSE(Near.IsSet());
 
     // Straight down, as the flat views look, where two parts of the direction are 0
@@ -130,8 +130,8 @@ TEST_CASE("A line meets the same nearest triangle through the tree of boxes as b
     for (int32 Line = 0; Line < 200; ++Line)
     {
         const FVector Start = FVector(Random.FloatInRange(-100.0f, 100.0f), Random.FloatInRange(-100.0f, 100.0f), 300.0f);
-        const TOptional<float> Fast = FMeshes::Raycast(Mesh, Start, {0.0f, 0.0f, -1.0f}, FLT_MAX);
-        const TOptional<float> Slow = FMeshesTest::RaycastEvery(Mesh, Start, {0.0f, 0.0f, -1.0f});
+        const TOptional<float> Fast = FMeshes::Raycast(Mesh, Start, FVector(0.0f, 0.0f, -1.0f), FLT_MAX);
+        const TOptional<float> Slow = FMeshesTest::RaycastEvery(Mesh, Start, FVector(0.0f, 0.0f, -1.0f));
         REQUIRE(Fast.IsSet() == Slow.IsSet());
         if (Fast.IsSet())
         {
@@ -145,18 +145,18 @@ TEST_CASE("A line meets the same nearest triangle through the tree of boxes as b
 TEST_CASE("A line meets a box where it enters it, at 0 from inside, and misses one beside or behind it")
 {
     const FVector Start = FVector(-1000.0f, 0.0f, 0.0f);
-    const FVector Inverse = FMeshes::GetInverse({1.0f, 0.0f, 0.0f});
+    const FVector Inverse = FMeshes::GetInverse(FVector(1.0f, 0.0f, 0.0f));
     const TOptional<float> Enter =
-        FMeshes::IntersectBox(Start, Inverse, {-50.0f, -50.0f, -50.0f}, {50.0f, 50.0f, 50.0f}, FLT_MAX);
+        FMeshes::IntersectBox(Start, Inverse, FVector(-50.0f, -50.0f, -50.0f), FVector(50.0f, 50.0f, 50.0f), FLT_MAX);
     REQUIRE(Enter.IsSet());
     CHECK(Enter.GetValue() == doctest::Approx(950.0f).epsilon(0.0001));
     CHECK_FALSE(
-        FMeshes::IntersectBox(Start, Inverse, {-50.0f, 60.0f, -50.0f}, {50.0f, 160.0f, 50.0f}, FLT_MAX).IsSet());
+        FMeshes::IntersectBox(Start, Inverse, FVector(-50.0f, 60.0f, -50.0f), FVector(50.0f, 160.0f, 50.0f), FLT_MAX).IsSet());
     CHECK_FALSE(
-        FMeshes::IntersectBox(Start, Inverse, {-1500.0f, -50.0f, -50.0f}, {-1100.0f, 50.0f, 50.0f}, FLT_MAX).IsSet());
-    CHECK_FALSE(FMeshes::IntersectBox(Start, Inverse, {-50.0f, -50.0f, -50.0f}, {50.0f, 50.0f, 50.0f}, 900.0f).IsSet());
+        FMeshes::IntersectBox(Start, Inverse, FVector(-1500.0f, -50.0f, -50.0f), FVector(-1100.0f, 50.0f, 50.0f), FLT_MAX).IsSet());
+    CHECK_FALSE(FMeshes::IntersectBox(Start, Inverse, FVector(-50.0f, -50.0f, -50.0f), FVector(50.0f, 50.0f, 50.0f), 900.0f).IsSet());
     const TOptional<float> Inside =
-        FMeshes::IntersectBox(FVector::Zero(), Inverse, {-50.0f, -50.0f, -50.0f}, {50.0f, 50.0f, 50.0f}, FLT_MAX);
+        FMeshes::IntersectBox(FVector::Zero(), Inverse, FVector(-50.0f, -50.0f, -50.0f), FVector(50.0f, 50.0f, 50.0f), FLT_MAX);
     REQUIRE(Inside.IsSet());
     CHECK(Inside.GetValue() == doctest::Approx(0.0f));
 }
@@ -166,13 +166,13 @@ TEST_CASE(
 {
     // A triangle at X = 10 for the full mesh, and the same one at X = 5 for a simpler level
     FMeshData Mesh;
-    Mesh.Vertices = {FMeshesTest::MakeVertex({10.0f, -5.0f, -5.0f}), FMeshesTest::MakeVertex({10.0f, 5.0f, -5.0f}),
-        FMeshesTest::MakeVertex({10.0f, 0.0f, 5.0f}), FMeshesTest::MakeVertex({5.0f, -5.0f, -5.0f}),
-        FMeshesTest::MakeVertex({5.0f, 5.0f, -5.0f}), FMeshesTest::MakeVertex({5.0f, 0.0f, 5.0f})};
+    Mesh.Vertices = {FMeshesTest::MakeVertex(FVector(10.0f, -5.0f, -5.0f)), FMeshesTest::MakeVertex(FVector(10.0f, 5.0f, -5.0f)),
+        FMeshesTest::MakeVertex(FVector(10.0f, 0.0f, 5.0f)), FMeshesTest::MakeVertex(FVector(5.0f, -5.0f, -5.0f)),
+        FMeshesTest::MakeVertex(FVector(5.0f, 5.0f, -5.0f)), FMeshesTest::MakeVertex(FVector(5.0f, 0.0f, 5.0f))};
     Mesh.Indices = {0, 1, 2, 3, 4, 5};
     Mesh.Sections = {FMeshesTest::MakeSection(0, 3), FMeshesTest::MakeSection(3, 3, 1)};
     FMeshes::Finish(Mesh);
-    const TOptional<float> Hit = FMeshes::Raycast(Mesh, {0.0f, 0.0f, 0.0f}, {1.0f, 0.0f, 0.0f}, 100.0f);
+    const TOptional<float> Hit = FMeshes::Raycast(Mesh, FVector(0.0f, 0.0f, 0.0f), FVector(1.0f, 0.0f, 0.0f), 100.0f);
     REQUIRE(Hit.IsSet());
     CHECK(Hit.GetValue() == doctest::Approx(10.0f));
     CHECK(FMeshes::GetFullMeshPoints(Mesh).Num() == 3);
@@ -187,12 +187,12 @@ TEST_CASE(
     // A simpler level whose corners lie on the full surface still counts the spike it drops: the spike's tip is 20 cm
     // off it
     FMeshData Spiked;
-    Spiked.Vertices = {FMeshesTest::MakeVertex({10.0f, -5.0f, -5.0f}, {-1.0f, 0.0f, 0.0f}),
-        FMeshesTest::MakeVertex({10.0f, 5.0f, -5.0f}, {-1.0f, 0.0f, 0.0f}),
-        FMeshesTest::MakeVertex({10.0f, 0.0f, 5.0f}, {-1.0f, 0.0f, 0.0f}),
-        FMeshesTest::MakeVertex({10.0f, -1.0f, -1.0f}, {-1.0f, 0.0f, 0.0f}),
-        FMeshesTest::MakeVertex({10.0f, 1.0f, -1.0f}, {-1.0f, 0.0f, 0.0f}),
-        FMeshesTest::MakeVertex({30.0f, 0.0f, 0.0f}, {1.0f, 0.0f, 0.0f})};
+    Spiked.Vertices = {FMeshesTest::MakeVertex(FVector(10.0f, -5.0f, -5.0f), FVector(-1.0f, 0.0f, 0.0f)),
+        FMeshesTest::MakeVertex(FVector(10.0f, 5.0f, -5.0f), FVector(-1.0f, 0.0f, 0.0f)),
+        FMeshesTest::MakeVertex(FVector(10.0f, 0.0f, 5.0f), FVector(-1.0f, 0.0f, 0.0f)),
+        FMeshesTest::MakeVertex(FVector(10.0f, -1.0f, -1.0f), FVector(-1.0f, 0.0f, 0.0f)),
+        FMeshesTest::MakeVertex(FVector(10.0f, 1.0f, -1.0f), FVector(-1.0f, 0.0f, 0.0f)),
+        FMeshesTest::MakeVertex(FVector(30.0f, 0.0f, 0.0f), FVector(1.0f, 0.0f, 0.0f))};
     Spiked.Indices = {0, 1, 2, 3, 4, 5, 0, 1, 2};
     Spiked.Sections = {FMeshesTest::MakeSection(0, 6), FMeshesTest::MakeSection(6, 3, 1)};
     FMeshes::Finish(Spiked);
@@ -203,10 +203,10 @@ TEST_CASE(
     // beyond it: the simpler level's corner at (10, 10, 0) is the square root of 50 cm from the full triangle's long
     // edge, while the large triangle 500 cm below lies straight along its normal
     FMeshData Cut;
-    Cut.Vertices = {FMeshesTest::MakeVertex({0.0f, 0.0f, 0.0f}), FMeshesTest::MakeVertex({10.0f, 0.0f, 0.0f}),
-        FMeshesTest::MakeVertex({0.0f, 10.0f, 0.0f}), FMeshesTest::MakeVertex({-100.0f, -100.0f, -500.0f}),
-        FMeshesTest::MakeVertex({100.0f, -100.0f, -500.0f}), FMeshesTest::MakeVertex({0.0f, 100.0f, -500.0f}),
-        FMeshesTest::MakeVertex({10.0f, 10.0f, 0.0f})};
+    Cut.Vertices = {FMeshesTest::MakeVertex(FVector(0.0f, 0.0f, 0.0f)), FMeshesTest::MakeVertex(FVector(10.0f, 0.0f, 0.0f)),
+        FMeshesTest::MakeVertex(FVector(0.0f, 10.0f, 0.0f)), FMeshesTest::MakeVertex(FVector(-100.0f, -100.0f, -500.0f)),
+        FMeshesTest::MakeVertex(FVector(100.0f, -100.0f, -500.0f)), FMeshesTest::MakeVertex(FVector(0.0f, 100.0f, -500.0f)),
+        FMeshesTest::MakeVertex(FVector(10.0f, 10.0f, 0.0f))};
     Cut.Indices = {0, 1, 2, 3, 4, 5, 0, 1, 6, 3, 4, 5};
     Cut.Sections = {FMeshesTest::MakeSection(0, 6), FMeshesTest::MakeSection(6, 6, 1)};
     FMeshes::Finish(Cut);
@@ -216,9 +216,9 @@ TEST_CASE(
     // A part's simpler level is measured against the part's own full level: the moving piece here lies 2 cm off,
     // while the body's level matches it exactly
     FMeshData Parted;
-    Parted.Vertices = {FMeshesTest::MakeVertex({0.0f, 0.0f, 0.0f}), FMeshesTest::MakeVertex({10.0f, 0.0f, 0.0f}),
-        FMeshesTest::MakeVertex({0.0f, 10.0f, 0.0f}), FMeshesTest::MakeVertex({0.0f, 0.0f, 2.0f}),
-        FMeshesTest::MakeVertex({10.0f, 0.0f, 2.0f}), FMeshesTest::MakeVertex({0.0f, 10.0f, 2.0f})};
+    Parted.Vertices = {FMeshesTest::MakeVertex(FVector(0.0f, 0.0f, 0.0f)), FMeshesTest::MakeVertex(FVector(10.0f, 0.0f, 0.0f)),
+        FMeshesTest::MakeVertex(FVector(0.0f, 10.0f, 0.0f)), FMeshesTest::MakeVertex(FVector(0.0f, 0.0f, 2.0f)),
+        FMeshesTest::MakeVertex(FVector(10.0f, 0.0f, 2.0f)), FMeshesTest::MakeVertex(FVector(0.0f, 10.0f, 2.0f))};
     Parted.Indices = {0, 1, 2, 3, 4, 5};
     FMeshPart Piece;
     Piece.Node = 0;
@@ -240,15 +240,15 @@ TEST_CASE(
     // A mesh without its tree of boxes is not hit
     FMeshData Unfinished = Mesh;
     Unfinished.BvhNodes.Clear();
-    CHECK_FALSE(FMeshes::Raycast(Unfinished, {0.0f, 0.0f, 0.0f}, {1.0f, 0.0f, 0.0f}, 100.0f).IsSet());
+    CHECK_FALSE(FMeshes::Raycast(Unfinished, FVector(0.0f, 0.0f, 0.0f), FVector(1.0f, 0.0f, 0.0f), 100.0f).IsSet());
 }
 
 TEST_CASE("A level of detail without triangles leaves no gap: the levels after it draw one level sooner")
 {
     // Levels 0 and 2 have a triangle each; level 1 has one run of no triangles and one past the indices
     FMeshData Mesh;
-    Mesh.Vertices = {FMeshesTest::MakeVertex({0.0f, 0.0f, 0.0f}), FMeshesTest::MakeVertex({1.0f, 0.0f, 0.0f}),
-        FMeshesTest::MakeVertex({0.0f, 1.0f, 0.0f})};
+    Mesh.Vertices = {FMeshesTest::MakeVertex(FVector(0.0f, 0.0f, 0.0f)), FMeshesTest::MakeVertex(FVector(1.0f, 0.0f, 0.0f)),
+        FMeshesTest::MakeVertex(FVector(0.0f, 1.0f, 0.0f))};
     Mesh.Indices = {0, 1, 2, 0, 1, 2};
     Mesh.Sections = {FMeshesTest::MakeSection(0, 3), FMeshesTest::MakeSection(3, 0, 1),
         FMeshesTest::MakeSection(3, 6, 1), FMeshesTest::MakeSection(3, 3, 2)};
@@ -266,10 +266,10 @@ TEST_CASE("A node's place adds up the places of the nodes above it")
 {
     FMeshData Mesh;
     FTransform Body;
-    Body.Location = {0.0f, 0.0f, 100.0f};
+    Body.Location = FVector(0.0f, 0.0f, 100.0f);
     Body.Rotation = FQuat::FromAxisAngle(FVector::Up(), FMath::Pi * 0.5f);
     FTransform Hitch;
-    Hitch.Location = {-50.0f, 0.0f, 0.0f};
+    Hitch.Location = FVector(-50.0f, 0.0f, 0.0f);
     FMeshNode BodyNode;
     BodyNode.Name = "Body";
     BodyNode.Transform = Body;
@@ -295,17 +295,17 @@ TEST_CASE("The nearest point of a triangle lies on the corner, edge or face near
     };
 
     // Past each corner
-    CHECK(Closest({-5.0f, -5.0f, 3.0f}).Equals(A));
-    CHECK(Closest({15.0f, -2.0f, 3.0f}).Equals(B));
-    CHECK(Closest({-2.0f, 15.0f, 3.0f}).Equals(C));
+    CHECK(Closest(FVector(-5.0f, -5.0f, 3.0f)).Equals(A));
+    CHECK(Closest(FVector(15.0f, -2.0f, 3.0f)).Equals(B));
+    CHECK(Closest(FVector(-2.0f, 15.0f, 3.0f)).Equals(C));
 
     // Beside each edge
-    CHECK(Closest({4.0f, -5.0f, 3.0f}).Equals({4.0f, 0.0f, 0.0f}));
-    CHECK(Closest({-5.0f, 4.0f, 3.0f}).Equals({0.0f, 4.0f, 0.0f}));
-    CHECK(Closest({8.0f, 8.0f, 3.0f}).Equals({5.0f, 5.0f, 0.0f}));
+    CHECK(Closest(FVector(4.0f, -5.0f, 3.0f)).Equals(FVector(4.0f, 0.0f, 0.0f)));
+    CHECK(Closest(FVector(-5.0f, 4.0f, 3.0f)).Equals(FVector(0.0f, 4.0f, 0.0f)));
+    CHECK(Closest(FVector(8.0f, 8.0f, 3.0f)).Equals(FVector(5.0f, 5.0f, 0.0f)));
 
     // Above the face
-    CHECK(Closest({2.0f, 3.0f, 7.0f}).Equals({2.0f, 3.0f, 0.0f}));
+    CHECK(Closest(FVector(2.0f, 3.0f, 7.0f)).Equals(FVector(2.0f, 3.0f, 0.0f)));
 
     // A triangle without area is a line: its nearest point is the nearest point of its edges, wherever its corners lie
     // along it
@@ -339,7 +339,7 @@ TEST_CASE("A ball made in code stands on the origin, round and facing outward")
     {
         CHECK((Corner.Position - FVector::Up() * 50.0f - Corner.Normal * 50.0f).Length() < 0.01f);
     }
-    const TOptional<float> Hit = FMeshes::Raycast(Ball, {-200.0f, 0.0f, 50.0f}, FVector::Forward(), 1000.0f);
+    const TOptional<float> Hit = FMeshes::Raycast(Ball, FVector(-200.0f, 0.0f, 50.0f), FVector::Forward(), 1000.0f);
     REQUIRE(Hit.IsSet());
     CHECK(*Hit == doctest::Approx(150.0f).epsilon(0.001));
 }
