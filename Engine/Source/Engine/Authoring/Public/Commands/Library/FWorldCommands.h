@@ -28,6 +28,9 @@ public: // Functions
     [[nodiscard]] static TResult<FPropertyTarget> FindProperty(
         const class MComponentRegistry& Types, MEntity Entity, FStringView Path);
 
+    /** Why Name cannot be an entity's name */
+    [[nodiscard]] static TResult<void> CheckName(FStringView Name);
+
     /** Base if no entity in World has that name, else Base with the first free number */
     [[nodiscard]] static FString MakeUniqueName(MWorld& World, FStringView Base);
 

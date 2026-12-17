@@ -264,6 +264,7 @@ TArray<FAssetId> FAssetCommands::FindDependencies(FAssetId Id, const FAuthoringC
     }
     return Dependencies;
 }
+
 TResult<void> FAssetCommands::CheckName(FStringView Name, FStringView Noun)
 {
     const FStringView Trimmed = Name.TrimStartAndEnd();
@@ -273,6 +274,26 @@ TResult<void> FAssetCommands::CheckName(FStringView Name, FStringView Noun)
         return MakeError("'{}' cannot name {}: give a name without slashes or colons.", Name, Noun);
     }
     return {};
+}
+
+TResult<void> FAssetCommands::CheckRename(const FAssetEntry& Entry, FStringView Name, const MAssetRegistry& Assets)
+{
+    ENGINE_RETURN_IF_ERROR(CheckName(Name, "a file"));
+    const FString Path = FPath::Normalize(GetRenamedPath(Entry, Name, Assets));
+    const bool bTaken = Assets.GetEntries().ContainsByPredicate([&Entry, &Path](const FAssetEntry& Other)
+    {
+        return Other.Id != Entry.Id && Path.Equals(FPath::Normalize(Other.SourcePath), ECaseSensitivity::Insensitive);
+    });
+    return bTaken ? MakeError("There is already a file named {} here.", Name) : TResult<void>();
+}
+
+FString FAssetCommands::GetRenamedPath(const FAssetEntry& Entry, FStringView Name, const MAssetRegistry& Assets)
+{
+    // A scene's folder takes the new name too
+    const FString FileName = FString::Format("{}{}", Name, FPath::GetDottedExtension(Entry.SourcePath));
+    const FString Directory = FPath::GetDirectory(Entry.SourcePath);
+    return Assets.IsFolderAsset(Entry.Type) ? FPath::Combine(FPath::Combine(FPath::GetDirectory(Directory), Name), FileName)
+                                            : FPath::Combine(Directory, FileName);
 }
 
 TResult<FString> FAssetCommands::CheckFolder(FStringView Folder, const MAssetRegistry& Assets)

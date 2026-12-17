@@ -125,6 +125,11 @@ TResult<void> FWorldCommands::EnterElement(FPropertyTarget& Target, FStringView 
     return {};
 }
 
+TResult<void> FWorldCommands::CheckName(FStringView Name)
+{
+    return Name.TrimStartAndEnd().IsEmpty() ? MakeError("An entity needs a name.") : TResult<void>();
+}
+
 FString FWorldCommands::MakeUniqueName(MWorld& World, FStringView Base)
 {
     return FindFreeName(Base, ' ', [&World](FStringView Name)

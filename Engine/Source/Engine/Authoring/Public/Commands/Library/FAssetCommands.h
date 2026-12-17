@@ -35,6 +35,14 @@ public: // Functions
     /** Why Name cannot name a file, prefab or asset (Noun in the error); empty when it can */
     [[nodiscard]] static TResult<void> CheckName(FStringView Name, FStringView Noun);
 
+    /** Why the asset Entry cannot take Name: not a file's name, or taken */
+    [[nodiscard]] static TResult<void> CheckRename(
+        const struct FAssetEntry& Entry, FStringView Name, const class MAssetRegistry& Assets);
+
+    /** The source file of the asset Entry once it is called Name */
+    [[nodiscard]] static FString GetRenamedPath(
+        const struct FAssetEntry& Entry, FStringView Name, const class MAssetRegistry& Assets);
+
     /** Normalizes Folder under Content; errors on a path leaving Content */
     [[nodiscard]] static TResult<FString> CheckFolder(FStringView Folder, const class MAssetRegistry& Assets);
 };

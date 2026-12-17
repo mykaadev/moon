@@ -78,9 +78,11 @@ TResult<FCommandResult> MWorldCommandRunner::Rename(const MCommandArguments& Arg
 {
     const TResult<MEntity> Entity = GetEntity(Arguments);
     ENGINE_RETURN_IF_ERROR(Entity);
+    const FString Name = Arguments.GetArgument("name").TrimStartAndEnd();
+    ENGINE_RETURN_IF_ERROR(FWorldCommands::CheckName(Name));
     const FString Old(Entity->GetName());
     GetTransactions().Modify(*Entity);
-    Entity->SetName(Arguments.GetArgument("name"));
+    Entity->SetName(Name);
     return FCommandResult(FString::Format("Renamed '{}' to '{}'.", Old, Entity->GetName()), Entity->GetNumber());
 }
 

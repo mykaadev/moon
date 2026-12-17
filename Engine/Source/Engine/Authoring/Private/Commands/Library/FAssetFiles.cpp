@@ -432,14 +432,8 @@ TResult<FCommandResult> FAssetFiles::Rename(const MCommandArguments& Arguments, 
     const TResult<FAssetEntry> Entry = GetAsset(Arguments, Context, true);
     ENGINE_RETURN_IF_ERROR(Entry);
     const FString& Name = Arguments.GetArgument("name");
-    ENGINE_RETURN_IF_ERROR(FAssetCommands::CheckName(Name, "a file"));
-
-    // A scene's folder takes the new name too
-    const FString FileName = FString::Format("{}{}", Name, FPath::GetDottedExtension(Entry->SourcePath));
-    const FString Directory = FPath::GetDirectory(Entry->SourcePath);
-    const FString NewSource = Context.Assets->IsFolderAsset(Entry->Type)
-        ? FPath::Combine(FPath::Combine(FPath::GetDirectory(Directory), Name), FileName)
-        : FPath::Combine(Directory, FileName);
+    ENGINE_RETURN_IF_ERROR(FAssetCommands::CheckRename(*Entry, Name, *Context.Assets));
+    const FString NewSource = FAssetCommands::GetRenamedPath(*Entry, Name, *Context.Assets);
     if (FPath::Normalize(NewSource) == FPath::Normalize(Entry->SourcePath))
     {
         return FCommandResult("The asset has that name already.");
