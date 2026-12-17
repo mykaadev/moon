@@ -92,8 +92,7 @@ TResult<void> FProjectSettings::EditGameSettings(FProjectSettingsData& Data, MEd
     MApplication& Application = Editor.GetApplication();
     const MComponentRegistry& Types = Application.GetComponentTypes();
 
-    // The file the project names becomes the draft, read again when that changes or until it reads: it reads as the
-    // one registered struct whose table it holds
+    // The project's named file becomes the draft, read again when it changes or until it reads
     if (Data.GameSettingsId != Project->GameSettings)
     {
         Data.GameSettingsText.Clear();

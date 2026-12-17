@@ -12,7 +12,7 @@ const TArray<FSceneProblem>& FProblems::Get(MEditor& Editor)
     const MTransactions& Transactions = Editor.GetTransactions();
     MApplication& Application = Editor.GetApplication();
     const uint64 Frame = Application.GetFrameCount();
-    // Searched again for another document, a change, or after a while for what the history does not see
+    // Searched again for another document, a change, or after a while
     const MWorld* const World = &Transactions.GetWorld();
     if (Data.World != World || Data.ChangeCount != Transactions.GetChangeCount() || Frame >= Data.Frame + SearchFrames)
     {

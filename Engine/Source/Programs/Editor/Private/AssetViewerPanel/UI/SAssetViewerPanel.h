@@ -6,9 +6,7 @@
 #include "Panels/FEditorPanels.h"
 #include "Panels/MEditorTool.h"
 
-// The Asset Viewer panel: one asset on its own under a bar with its name, and its facts in a
-// column on the right. A mesh is drawn in perspective under a fixed sun and sky, with its
-// collision, sockets, box and a Show menu; a texture shows its picture and a sound has Play
+// The Asset Viewer panel: one asset on its own with its facts in a column on the right
 class SAssetViewerPanel final : public MEditorTool
 {
 public: // Functions
@@ -34,33 +32,29 @@ private: // Functions
     /** Draws the picture Size pixels big, the sockets' names over it, and the mouse's work */
     void DrawPicture(FVector2 Size);
 
-    /** Draws the facts column Size pixels big: the type's icon and the name, the search, and the sections */
+    /** Draws the facts column Size pixels big: icon, name, search and sections */
     void DrawFacts(FVector2 Size);
 
-    /** Draws the facts' sections on one canvas Width pixels wide: a header each that folds it, then its rows */
+    /** Draws the facts' sections on one canvas Width pixels wide */
     void DrawSections(const TArray<struct FAssetFactSectionView>& Sections, float Width);
 
-    /** Draws the Import section Width pixels wide, with a question under it when a mesh's size looks wrong; a change is
-     *  saved once, when the value is let go */
+    /** Draws the Import section Width pixels wide; a change is saved when the value is let go */
     void DrawImport(const struct FImportSettings& Import, float Width);
 
-    /** Draws a material's Values section Width pixels wide; saves a change once its field is let go, so a held slider
-     *  writes the file once */
+    /** Draws a material's Values section Width pixels wide; saves once its field is let go */
     void DrawMaterial(float Width);
 
-    /** Draws the options of the chosen context, action and key of an .input file, Width pixels wide; saves a change once its
-     *  field is let go */
+    /** Draws the options of the chosen context, action and key of an .input file */
     void DrawInput(float Width);
 
-    /** Draws the section Name, a header as the facts' sections have over the fields of Struct in Object, Width pixels wide,
-     *  disabled for an asset that cannot change; true when a value changed */
+    /** Draws the section Name over the fields of Struct in Object; true when a value changed */
     [[nodiscard]] bool DrawFields(FStringView Name, const struct FStructInfo& Struct, void* Object,
         const struct FPropertyGridContext& Context, float Width);
 
-    /** Draws a section's header row Width pixels wide at Top of Canvas; a click folds or opens the section Name */
+    /** Draws a section's header row Width pixels wide; a click folds or opens it */
     void DrawSectionHeader(const class SUICanvas& Canvas, FStringView Name, bool bFolded, float Top, float Width);
 
-    /** Draws what is shown without a preview world: a texture's picture, a material's color, or one line saying what to do */
+    /** Draws what needs no preview world: a texture's picture, a material's color, or help */
     void DrawFlat(const class SUICanvas& Canvas);
 
     /** Draws a checker of two shades from Min to Max, behind a picture */

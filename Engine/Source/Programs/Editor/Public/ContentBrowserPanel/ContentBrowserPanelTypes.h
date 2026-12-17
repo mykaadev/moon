@@ -177,7 +177,7 @@ struct FContentDetailsView final
     /** False while the game plays */
     bool bCanEdit = true;
 
-    /** Why the asset cannot change, and what to do instead, when it is a module's; empty for the project's */
+    /** Why the asset cannot change, and what to do instead; empty for the project's */
     FString KeptText;
 
     /** True while a delete waits for a yes */

@@ -64,7 +64,7 @@ SUI::Button draws a button, and returns true when you click it. The panel only d
 
 ## The Window menu
 
-<!-- stop {"id": "panel-lists", "file": "Engine/Source/Programs/Editor/Private/MainWindow/Library/FMainWindow.cpp", "from": "TArray<FMenuItem> FMainWindow::BuildWindowMenu", "to": null, "mark": ["bListed", "MenuOrder", "bMainSection"], "checked": "d01740ba614d"} -->
+<!-- stop {"id": "panel-lists", "file": "Engine/Source/Programs/Editor/Private/MainWindow/Library/FMainWindow.cpp", "from": "TArray<FMenuItem> FMainWindow::BuildWindowMenu", "to": null, "mark": ["bListed", "MenuOrder", "bMainSection"], "checked": "59fef59a7d62"} -->
 
 The Window menu reads each panel's description. `bListed` says if the menu shows the panel, `MenuOrder` gives its place, and `bMainSection` puts it at the top or under Debug.
 

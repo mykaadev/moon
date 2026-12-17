@@ -40,11 +40,11 @@
 #include "ViewportPanel/Library/FViewportNavigation.h"
 #include "ViewportPanel/Library/FViewportScene.h"
 
-// The side of a socket's point, in pixels, and how far its axes reach, as a share of the mesh's largest side
+// The side of a socket's point in pixels, and how far its axes reach
 static constexpr float SocketPixels = 7.0f;
 static constexpr float SocketAxisShare = 0.08f;
 
-// The radius of the ball that a material is shown on, in centimeters: large enough for the lines of a 1 m grid on it
+// The radius of the ball a material is shown on, in centimeters
 static constexpr float BallRadius = 100.0f;
 
 // The sizes of a mesh's longest side that need no question, in centimeters: 2 cm to 100 m
@@ -130,8 +130,7 @@ TResult<FCommandResult> FAssetViewer::Open(FAssetViewerData& Data, MEditor& Edit
         (void)FInputEditor::Save(Data.Input, Editor, "Change Input");
     }
 
-    // The asset with its file's size and what points at it; a mesh in a world of its own, read for its collision,
-    // sockets and facts, and a material on a ball in one
+    // The asset with its file size and referrers; a mesh in its own world, a material on a ball
     Editor.GetApplication().GetSubsystem<MAudio>().Stop(Data.Hearing);
     Data.Asset = Entry.Id;
     Data.Type = Entry.Type;
@@ -451,7 +450,7 @@ TArray<FDebugShape> FAssetViewer::GetShapes(
 
 FRenderFrame FAssetViewer::MakeFrame(FAssetViewerData& Data, const FRenderViewDesc& Mode, FColor GridColor)
 {
-    // The preview world has no light of its own, so it gets the fixed sun and sky and automatic exposure
+    // The preview world has no light of its own, so it gets the fixed sun and sky
     FRenderFrame Frame = FViewportScene::MakeFrame(*Data.Preview, Data.View.GetPane().View, Data.View.GetPane().PictureSize, Mode);
 
     // Nor does the air of a prefab with a sky belong behind an asset
@@ -566,8 +565,7 @@ void FAssetViewer::Refresh(FAssetViewerData& Data, MEditor& Editor)
         return;
     }
 
-    // Its file may have changed outside the viewer, or through undo, which shows at once; a change being made here
-    // comes first
+    // Its file may have changed outside the viewer or through undo; a change made here comes first
     MRenderAssets& Assets = Editor.GetApplication().GetSubsystem<MRenderAssets>();
     const uint64 Changes = Editor.GetTransactions().GetChangeCount();
     const bool bChanges = Data.ReferencesAt != Changes;
@@ -746,8 +744,7 @@ void FAssetViewer::AddMeshFacts(TArray<FAssetFactSectionView>& Sections, const F
         Sections.Add(MoveTemp(Lods));
     }
 
-    // Each material by its slot: the images it shows, and its metal and roughness in the tooltip; neighboring slots that
-    // show as many images share one row
+    // Each material by slot: its images, and metal and roughness in the tooltip
     FAssetFactSectionView Materials = FAssetFactSectionView("Materials");
     FString RunValue;
     int32 RunStart = 0;

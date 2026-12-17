@@ -2,9 +2,7 @@
 
 #include "CoreMinimal.h"
 
-// Draws the editor's scene dialogs: Open Scene, with a list of the project's scenes; Save Scene as,
-// which asks for a name; "Save changes before closing?", with Save All, Don't Save and Cancel; and
-// "Changed on disk", which asks whose changes to keep
+// Draws the editor's scene dialogs: Open Scene, Save Scene as, save before closing
 class SSceneDialogs final
 {
 public: // Functions

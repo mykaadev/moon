@@ -41,8 +41,7 @@ void MEditor::OnStart(MApplication& InApplication)
 {
     Application = &InApplication;
 
-    // The panels are the editor's whole window, so a game playing inside it cannot hide them, as a game
-    // on its own may hide its developer panels
+    // The panels are the editor's whole window, so a playing game cannot hide them
     Application->GetUI().KeepPanelsShown(true);
     Documents.Add(MakeDocument());
     ActiveDocument = 0;
@@ -102,8 +101,7 @@ void MEditor::ReadCommandLine()
         Play();
     }
 
-    // -RunFile runs a command file, then closes the editor with exit code 1 when a line failed; -RunReport writes
-    // what each line did as JSON
+    // -RunFile runs a command file and exits with code 1 when a line failed
     if (const TOptional<FString> File = Application->GetCommandLine().GetValue("RunFile"))
     {
         const FString Report = Application->GetCommandLine().GetValue("RunReport").Get({});
@@ -141,8 +139,7 @@ void MEditor::OnUpdate(MApplication& InApplication, float DeltaTime)
         Game->OnUpdate(InApplication, DeltaTime);
     }
 
-    // Between edits, the subsystems that work in the editor keep what they make up to date in
-    // every open scene, so a command or an undo on a scene in the background shows there too
+    // Between edits, editor subsystems keep every open scene up to date
     if (!IsPlaying())
     {
         for (const TUniquePtr<MEditorDocument>& Document : Documents)
@@ -187,7 +184,7 @@ void MEditor::OnShutdown(MApplication& InApplication)
     }
     ConsoleCommands.SetNum(0);
 
-    // The tools stop their tasks and let go of their pictures' textures before the waiting pictures are dropped
+    // The tools stop their tasks and let go of their pictures' textures first
     DestroyTools();
     InApplication.CancelPictures();
     for (const FString& Name : ShortcutSettings)
@@ -251,7 +248,7 @@ void MEditor::Play(bool bSimulate, TOptional<FVector> Start)
     ActivateDocument(0);
     KeepSelection();
 
-    // The play world starts as a copy of the edit world, as a saved scene would load; the game fills the rest in its OnStart
+    // The play world starts as a copy of the edit world, as a saved scene would load
     CopyIntoPlayWorld(Documents[0]->GetWorld());
     Application->SetPlayStart(Start);
     Game = CreateGame();
@@ -359,8 +356,7 @@ void MEditor::Stop()
         return;
     }
 
-    // The game ends first, then its world, while the game still exists for its behaviors; its
-    // input actions go too, so the next Play adds them again
+    // The game ends first, then its world, so behaviors still have the game
     Game->OnShutdown(*Application);
     Application->ResetWorld();
     Application->GetSubsystem<MInput>().ClearActions();

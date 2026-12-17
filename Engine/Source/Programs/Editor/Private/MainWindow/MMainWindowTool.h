@@ -5,8 +5,7 @@
 #include "MainWindow/UI/SEditorToolbar.h"
 #include "Panels/MEditorTool.h"
 
-// The editor's main window as a tool: it holds the window's state and draws the menu bar and
-// its dialogs each frame
+// The editor's main window as a tool: it holds the window state and draws the menu bar
 class MMainWindowTool final : public MEditorTool
 {
     friend class FMainWindow;

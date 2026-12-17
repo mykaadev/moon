@@ -22,16 +22,13 @@
 #include "Thumbnails/MAssetThumbnailsTool.h"
 #include "ViewportPanel/UI/SViewportPanel.h"
 
-// The editor shell's one module class: the hook through which the shell's own tools register their descs
+// The editor shell's one module class, where its own tools register their descs
 class MEditorShellModule final : public MModule
 {
 public: // Functions
     void Register(MRegistries& Registries) override
     {
-        // The editor makes the tools in this order, updates and draws them in it each frame, and destroys them in
-        // reverse; the bars and dialogs come first and draw in this order, the asset pictures next so they go after
-        // every panel that shows them, the background tasks next so the builds' task leaves them before they go, and
-        // the Window menu keeps the panels' order among equal MenuOrders
+        // The editor makes, updates and draws tools in this order and destroys them in reverse
         MEditorTools& Tools = Registries.GetRegistry<MEditorTools>();
         RegisterTool<MMainWindowTool>(Tools);
         RegisterTool<SEditorStatusBar>(Tools);
@@ -57,7 +54,7 @@ public: // Functions
     }
 
 private: // Functions
-    /** Registers ToolType under its ToolId, made for the editor that starts; only MEditor makes tools, so the context is it */
+    /** Registers ToolType under its ToolId, made for the editor that starts */
     template <typename ToolType>
     static void RegisterTool(MEditorTools& Tools)
     {

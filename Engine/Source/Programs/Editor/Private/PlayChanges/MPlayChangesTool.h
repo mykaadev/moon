@@ -4,7 +4,7 @@
 #include "Panels/MEditorTool.h"
 #include "PlayChanges/Data/FPlayChangesData.h"
 
-// The values changed while the game plays as a tool: it makes the command play.keep, and offers the values after Stop
+// The values changed while the game plays, as a tool offered after Stop
 class MPlayChangesTool final : public MEditorTool
 {
     friend class FPlayChanges;

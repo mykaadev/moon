@@ -6,8 +6,7 @@
 #include "ProblemsPanel/Data/FProblemsData.h"
 #include "ProblemsPanel/UI/SProblemsPanel.h"
 
-// The editor's problems as a tool: it holds the problems found last and registers the Problems
-// panel (Debug.Problems), whose tab counts them
+// The editor's problems as a tool: it holds the problems found last
 class MProblemsTool final : public MEditorTool
 {
     friend class FProblems;

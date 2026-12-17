@@ -83,7 +83,7 @@ FDetailsHeaderView FDetails::GetHeader(MEditor& Editor)
             ? FStringView("An entity that is off is not drawn, nor are its children, and their behaviors do not run")
             : FStringView("On, but a parent is off, so it does not run"));
 
-    // An instance's prefab, and what moves values between the two; a scene changes where it is open, not through its instances
+    // An instance's prefab, and what moves values between the two
     if (const FPrefabLinkComponent* const Link = Entity.FindComponent<FPrefabLinkComponent>())
     {
         const MAssetRegistry& Registry = Editor.GetApplication().GetSubsystem<MAssetRegistry>();
@@ -181,7 +181,7 @@ void FDetails::ToggleFolded(FDetailsData& Data, FStringView Key)
 
 void FDetails::AfterEdit(FDetailsData& Data, MEditor& Editor)
 {
-    // What changed goes to the other selected entities, which then show it as one value; the play world too, which keeps no history
+    // What changed goes to the other selected entities and the play world
     const TArray<MEntity> Selected = Editor.GetSelectedEntities();
     const MEntity Primary = Editor.GetSelection();
     const MComponentRegistry& Types = Editor.GetApplication().GetComponentTypes();
@@ -218,7 +218,7 @@ void FDetails::AfterEdit(FDetailsData& Data, MEditor& Editor)
     }
     Data.ChangedNow.SetNum(0);
 
-    // A moved entity jumps to its new place instead of sliding there; its behaviors check their new values
+    // A moved entity jumps to its new place instead of sliding there
     for (const MEntity Entity : Selected)
     {
         MComponentRegistry::ValidateBehaviors(Entity);

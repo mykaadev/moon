@@ -12,8 +12,7 @@
 #include "ViewportPanel/Data/FViewportData.h"
 #include "World/MWorld.h"
 
-// The Asset Viewer's state: the one source of truth for the tool. Its library writes it; its
-// panel reads it to draw
+// The Asset Viewer's state: the one source of truth, written by its library
 struct FAssetViewerData final
 {
     /** The asset shown; invalid before one is opened */
@@ -22,7 +21,7 @@ struct FAssetViewerData final
     /** The type of the asset shown */
     FName Type;
 
-    /** A world with only the asset's mesh, or a ball of the asset's material, at the origin; none for other types */
+    /** A world with only the asset's mesh, or a ball of its material; none for other types */
     TUniquePtr<MWorld> Preview;
 
     /** The shown sound while it plays */
@@ -40,8 +39,7 @@ struct FAssetViewerData final
     /** True while each socket is marked with a point, its axes and its name */
     bool bShowSockets = true;
 
-    /** The size of the mesh that the view was fitted to, in centimeters; zero before it loaded. Another size, as after an
-     *  import at another scale, fits the view again */
+    /** The size of the mesh the view was fitted to, in centimeters; zero before it loaded */
     FVector FramedSize;
 
     /** What the shown asset's .meta file says, with how a mesh or a texture is imported */
@@ -50,13 +48,13 @@ struct FAssetViewerData final
     /** True while Meta has a change that the file does not have yet, such as while a value is dragged */
     bool bImportChanged = false;
 
-    /** The shown material's values, as its file and those it is based on say; unset for other types or when they cannot be read */
+    /** The shown material's values; unset for other types or when unreadable */
     TOptional<FMaterial> Material;
 
     /** The values that Material gets from the one it is based on, or those of a new material */
     FMaterial MaterialBase;
 
-    /** True while Material has a change that its file does not have yet, such as while a slider is held */
+    /** True while Material has a change that its file does not have yet */
     bool bMaterialChanged = false;
 
     /** The count of reloaded assets that Material was read at */
@@ -80,6 +78,6 @@ struct FAssetViewerData final
     /** The facts column's sections that are folded shut, by name */
     TArray<FString> Folded;
 
-    /** A frame cache, made again at the start of every frame: the lines, points and names drawn in the scene, which are the collision, sockets and bounds */
+    /** A frame cache remade each frame: the collision, socket and bounds lines, points and names */
     TArray<FDebugShape> Shapes;
 };

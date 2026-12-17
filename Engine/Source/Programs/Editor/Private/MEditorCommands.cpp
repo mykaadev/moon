@@ -702,8 +702,7 @@ void MEditor::RegisterShortcutSettings()
 
 void MEditor::RunShortcuts()
 {
-    // While the game has the keyboard, only the play controls listen, so Esc still stops it, and the capture ones, so a
-    // picture of the game can be taken
+    // While the game has the keyboard, only the play and capture controls listen
     const bool bGameHasKeys = IsPlaying() && !SUI::WantsKeyboard();
     const TArray<FString> Categories = bGameHasKeys ? TArray<FString>{"Play", "Capture"} : TArray<FString>();
     const FCommandDesc* const Command = SUI::FindPressedCommand(*Commands, Categories);

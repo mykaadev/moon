@@ -3,11 +3,7 @@
 #include "CoreMinimal.h"
 #include "Restart/Data/FEditorSession.h"
 
-// An editor session across a restart: what the editor shows, kept in a file in the user's data
-// folder, Engine/Sessions/<Project>Editor.toml, and shown again when the new editor starts
-//
-//     FEditorSessions::Save(FEditorSessions::Capture(Editor), "Playground");
-//     if (const TResult<FEditorSession> Loaded = FEditorSessions::Load("Playground"); Loaded.IsOk()) { FEditorSessions::Restore(Editor, *Loaded); }
+// Keeps what the editor shows across a restart in a file in the user's data folder
 class FEditorSessions final
 {
 public: // Functions
@@ -16,7 +12,7 @@ public: // Functions
     /** What Editor shows now: the documents, the selection and the views */
     [[nodiscard]] static FEditorSession Capture(class MEditor& Editor);
 
-    /** Reopens in Editor what Session names: the scene, the prefab tabs, the active tab, the selection and the views */
+    /** Reopens in Editor what Session names: scene, tabs, selection and views */
     static void Restore(class MEditor& Editor, const FEditorSession& Session);
 
     /** Writes Session as the session of ProjectName's editor */

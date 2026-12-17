@@ -48,13 +48,13 @@ struct FInputEditorData final
     /** The name as typed so far */
     FString NameDraft;
 
-    /** The key that waits for its input to be pressed, the number of keys for a new one; unset when none does */
+    /** The key that waits for its input to be pressed; unset when none does */
     TOptional<int32> Waiting;
 
-    /** True when the mouse was over the waiting key in the last frame, so a click there is the input to take */
+    /** True when the mouse was over the waiting key in the last frame */
     bool bOverWaiting = false;
 
-    /** The devices and the actions as the file has them, to try them in the editor; made when the view first draws */
+    /** The devices and actions as the file has them, to try them in the editor */
     TUniquePtr<MInput> Tried;
 
     /** How much longer each action of the chosen context stays lit, in seconds, in their order */

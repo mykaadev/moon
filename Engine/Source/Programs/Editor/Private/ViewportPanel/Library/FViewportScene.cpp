@@ -18,7 +18,7 @@
 
 #include <cfloat>
 
-// How near the mouse must be to a badge to take it, and how long the selection's lines are, in UI pixels
+// How near the mouse must be to a badge to take it, and the selection lines' length
 static constexpr float BadgeReach = 12.0f;
 static constexpr float FrustumPixels = 80.0f;
 static constexpr float SunArrowPixels = 90.0f;
@@ -26,7 +26,7 @@ static constexpr float SunArrowPixels = 90.0f;
 // Past this many selected entities, one box around all of them stands for their lines
 static constexpr int32 MaxSelectionShapes = 256;
 
-// How strongly the main selection shows through what hides it, in perspective, as a share of its color's alpha
+// How strongly the main selection shows through what hides it, in perspective
 static constexpr float SeeThroughAlpha = 0.35f;
 
 // The light a scene with no lights of its own gets: a sun at noon from the side, and a clear sky
@@ -146,7 +146,7 @@ TOptional<FMeshHit> FViewportScene::TraceMeshes(
 {
     ENGINE_TRACE_SCOPE("Editor.TraceMeshes");
 
-    // The boxes the line meets, nearest first, then the triangles of those nearer than the best so far
+    // The boxes the line meets, nearest first, then the triangles of the nearer ones
     TArray<FMeshCandidate> Candidates = GatherMeshCandidates(Editor, World, Ray, Ignored);
     Candidates.Sort([](const FMeshCandidate& Left, const FMeshCandidate& Right)
     {
@@ -332,7 +332,7 @@ bool FViewportScene::GetEntityBounds(MEditor& Editor, MEntity Entity, FVector& O
         const FStaticMeshComponent* const Mesh = Member.FindComponent<FStaticMeshComponent>();
         if (Mesh != nullptr && Mesh->Mesh.IsValid() && !Assets.FindMesh(Mesh->Mesh).IsValid())
         {
-            // Asked for now; while the assets still load it may be on its way, and once they stop it has failed
+            // Asked for now; while the assets still load it may be on its way
             Assets.RequestMesh(Mesh->Mesh);
             bOutLoading = bOutLoading || Assets.IsLoading();
         }
@@ -418,7 +418,7 @@ FRenderOutline FViewportScene::MakeOutline(const FViewportData& Data, MEditor& E
         }
     }
 
-    // The hover belongs to the world it was found in; the ground, and a group too large to read, show no hover
+    // The hover belongs to the world it was found in
     const FViewportPane& Pane = Data.GetPane();
     const MEntity Hovered = Pane.HoverWorld == Editor.GetShownWorld().GetSerial() ? Pane.HoveredEntity : MEntity();
     if (Hovered.IsValid() && !Editor.IsSelected(Hovered) && !Hovered.HasComponent<FTerrainComponent>()
@@ -463,7 +463,7 @@ void FViewportScene::AddEntityLines(TArray<FDebugShape>& Lines, const FViewportD
     const TFunction<bool(MEntity, FVector&, FVector&)>& FindMeshBounds)
 {
     const FViewportPane& Pane = Data.GetPane();
-    // In the flat views the selection is always seen; in perspective the scene hides it, and it shows through faintly
+    // In the flat views the selection is always seen; in perspective it shows through
     const bool bPerspective = !Pane.View.GetPose().IsOrthographic();
     FDebugShape Style;
     Style.Type = EDebugShape::Line3D;
@@ -615,7 +615,7 @@ FColor FViewportScene::GetSeeThrough(FColor Color)
 TOptional<float> FViewportScene::IntersectMesh(const FViewRay& Ray, const FTransform& Transform,
     const FVector& BoundsMin, const FVector& BoundsMax, const FMeshData* Triangles)
 {
-    // The line in the mesh's own space; its length changes with the scale, so distances stay the world's
+    // The line in the mesh's own space; its length changes with the scale
     const FVector Scale = Transform.Scale;
     if (FMath::Abs(Scale.X) < 1.0e-6f || FMath::Abs(Scale.Y) < 1.0e-6f || FMath::Abs(Scale.Z) < 1.0e-6f)
     {
@@ -648,7 +648,7 @@ TOptional<float> FViewportScene::IntersectMesh(const FViewRay& Ray, const FTrans
         return BoxDistance;
     }
 
-    // The triangles, from a centimeter before the box, so a line that starts far away keeps its precision
+    // The triangles, from a centimeter before the box, so a far line keeps its precision
     const float Base = bInside ? 0.0f : FMath::Max(BoxDistance - 1.0f / FMath::Max(Local.Direction.Length(), 1.0e-6f), 0.0f);
     const TOptional<float> Hit = FMeshes::Raycast(*Triangles, Local.Start + Local.Direction * Base, Local.Direction, FLT_MAX);
     if (!Hit.IsSet())

@@ -4,11 +4,7 @@
 #include "PlayChanges/Data/FPlayChangesData.h"
 #include "World/MEntity.h"
 
-// Keeps the values that a person tunes while the game plays. Stop throws the play world away, so each value set by hand
-// is noted when it is set; after Stop a notice offers to keep them, which sets them in the scene as one undo step. What
-// the game itself changes is never noted
-//
-//     FPlayChanges::Note(Editor, Lamp, "Light.Intensity");   // after the value was set in the play world
+// Keeps values a person tunes while the game plays, and offers to keep them after Stop
 class FPlayChanges final
 {
 public: // Functions
@@ -20,8 +16,7 @@ public: // Functions
     /** Sees Play, which forgets the old values, and Stop, which offers the new ones; once a frame */
     static void Update(class MEditor& Editor);
 
-    /** Notes that a person set the property Path of Entity; does nothing unless the game plays, or for an entity that
-     *  the game made */
+    /** Notes that a person set the property Path of Entity; does nothing unless the game plays */
     static void Note(class MEditor& Editor, MEntity Entity, FStringView Path);
 
 private: // Functions

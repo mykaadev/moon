@@ -4,8 +4,7 @@
 #include "Panels/MEditorTool.h"
 #include "Scripts/Data/FEditorScriptData.h"
 
-// The editor's command files as a tool: it registers the script and capture commands and runs
-// the file's next line each frame, after the background tasks advanced
+// The editor's command files as a tool: it registers script and capture commands
 class MScriptsTool final : public MEditorTool
 {
     friend class FEditorScripts;

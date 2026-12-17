@@ -17,7 +17,7 @@ public: // Functions
     /** The first problem of each entity that has one, as a line, by the entity's number */
     [[nodiscard]] static TMap<uint32, FString> GetProblems(class MEditor& Editor);
 
-    /** Marks each row of List unsaved, with its problem and whether it matches, and counts what shows and is unsaved */
+    /** Marks each row of List unsaved, with its problem and match, and counts what shows */
     static void MarkRows(const FOutlinerData& Data, class MEditor& Editor, FOutlinerList& List);
 
     /** True when Row passes the search and the filters of Data */
@@ -40,7 +40,7 @@ public: // Functions
     /** Folds every entity with children and every folder of the list in Data */
     static void FoldAll(FOutlinerData& Data);
 
-    /** Adds to List the line of its row Index, Depth steps in, then its children's unless folded; bTree false for a flat list */
+    /** Adds to List the line of row Index, Depth steps in, then its children's unless folded */
     static void AddLine(const FOutlinerData& Data, FOutlinerList& List, int32 Index, int32 Depth, bool bTree);
 
     // The menus

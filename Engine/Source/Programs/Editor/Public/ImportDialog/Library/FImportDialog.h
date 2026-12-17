@@ -5,10 +5,7 @@
 #include "CoreMinimal.h"
 #include "ImportDialog/Data/FImportDialogData.h"
 
-// What the Import dialog does: files that come into the project wait in it while there is something to choose, such as
-// the scale of a model. Files without a choice, such as sounds and those that take an asset's place, come in at once
-//
-//     SMenuList::Notify(FImportDialog::Open(Data, Editor, Files, "Content/Props", FAssetId()));
+// Holds files that need a choice, such as model scale
 class FImportDialog final
 {
 public: // Functions
@@ -17,15 +14,14 @@ public: // Functions
     /** The dialog's id */
     static constexpr FStringView DialogId = "Import Files";
 
-    /** Brings Files into Folder, or into Content when it is not the project's, or the one file in the place of Replacing.
-     *  Files that come while others wait join them */
+    /** Brings Files into Folder, or into Content when it is not the project's */
     [[nodiscard]] static TResult<FString> Open(FImportDialogData& Data, class MEditor& Editor, const TArray<FString>& Files,
         FStringView Folder, FAssetId Replacing);
 
     /** True once after Open found something to choose */
     [[nodiscard]] static bool TakeOpen(FImportDialogData& Data);
 
-    /** Imports the files with the chosen settings, shows the last one, and tells with a notice whose button takes it back */
+    /** Imports the files with the chosen settings, shows the last one, and gives an undo notice */
     [[nodiscard]] static TResult<FString> Import(FImportDialogData& Data, class MEditor& Editor);
 
     /** Forgets the files */
@@ -37,7 +33,7 @@ public: // Functions
     /** How large File comes in: a model in the world, any other on the disk */
     [[nodiscard]] static FString GetSize(const FImportDialogData& Data, const FImportFileView& File);
 
-    /** What looks wrong with the size of a new model, with its name, and how to put it right; unset when nothing does */
+    /** What looks wrong with the size of a new model and how to fix it; unset when nothing does */
     [[nodiscard]] static TOptional<FAssetSizeHintView> FindSizeHint(const FImportDialogData& Data);
 
     /** Makes the new models Factor times larger */
@@ -47,7 +43,6 @@ private: // Functions
     /** File as a row; a model starts to be measured */
     [[nodiscard]] static FImportFileView MakeFile(class MEditor& Editor, const FAssetImport& File);
 
-    /** What File measures with the chosen scale, in centimeters; unset for a file that is not a new model, or is not
-     *  measured yet */
+    /** What File measures with the chosen scale, in centimeters; unset when not a new model */
     [[nodiscard]] static TOptional<FVector> FindMeasure(const FImportDialogData& Data, const FImportFileView& File);
 };

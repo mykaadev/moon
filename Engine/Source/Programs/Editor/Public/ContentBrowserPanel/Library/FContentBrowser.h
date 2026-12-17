@@ -6,9 +6,7 @@
 #include "Menus/Library/FMenus.h"
 #include "World/MEntity.h"
 
-// The Content Browser's library: the project's Content folder and its modules' as a breadcrumb, folders and tiles; the
-// selection, which is assets or one folder, with its references; and everything done to it, each through an asset or a
-// folder command, so asset.undo takes it back. Also the browser's columns and view options
+// The Content Browser's library: folders, tiles, selection and every change made to them
 class FContentBrowser final
 {
 public: // Functions
@@ -20,10 +18,10 @@ public: // Functions
     /** Removes the settings */
     static void Stop(class MEditor& Editor);
 
-    /** Each frame, before drawing: finds the folders and tiles again after a scan, and forgets what is gone */
+    /** Each frame, before drawing: finds the folders and tiles again after a scan */
     static void Update(FContentBrowserData& Data, class MEditor& Editor);
 
-    /** Brings the files picked in the dialog or dropped on the window into the shown folder, whether the panel shows or not */
+    /** Brings the files picked in the dialog or dropped on the window into the shown folder */
     [[nodiscard]] static TResult<FString> TakeFiles(FContentBrowserData& Data, class MEditor& Editor);
 
     /** Shows the folder of the asset Id, selects it and scrolls to it, as a step Back can undo */
@@ -37,7 +35,7 @@ public: // Functions
     /** Shows the folder at Path, as a step Back can undo */
     static void ShowFolder(FContentBrowserData& Data, FStringView Path);
 
-    /** Shows Place with its asset selected, scrolled to when bReveal; a new place is a step Back can undo */
+    /** Shows Place with its asset selected; a new place is a step Back can undo */
     static void ShowPlace(FContentBrowserData& Data, const FContentPlace& Place, bool bReveal = true);
 
     /** True when Back has a place to return to */
@@ -52,7 +50,7 @@ public: // Functions
     /** Returns to the place Back left */
     static void GoForward(FContentBrowserData& Data);
 
-    /** The filter menu: a check for each type the project has, with its count, then Clear Filters while one is on */
+    /** The filter menu: a check for each type the project has, with its count */
     [[nodiscard]] static TArray<FMenuItem> BuildFilterMenu(const FContentBrowserData& Data, class MEditor& Editor);
 
     /** Turns every filter off */
@@ -87,10 +85,10 @@ public: // Functions
     /** The width the user gave the details, in pixels before scaling */
     [[nodiscard]] static float GetDetailsWidth(const FContentBrowserData& Data) { return Data.DetailsWidth; }
 
-    /** Keeps the folders' new width, in pixels before scaling, while it is dragged; with bDone, saves it for the next run */
+    /** Keeps the folders' new width, in pixels before scaling; with bDone, saves it */
     static void SetFoldersWidth(FContentBrowserData& Data, class MEditor& Editor, float Width, bool bDone);
 
-    /** Keeps the details' new width, in pixels before scaling, while it is dragged; with bDone, saves it for the next run */
+    /** Keeps the details' new width, in pixels before scaling; with bDone, saves it */
     static void SetDetailsWidth(FContentBrowserData& Data, class MEditor& Editor, float Width, bool bDone);
 
     // The folders and the tiles
@@ -98,10 +96,10 @@ public: // Functions
     /** The folders, as a tree in path order */
     [[nodiscard]] static const TArray<FContentFolderView>& GetFolders(const FContentBrowserData& Data) { return Data.Folders; }
 
-    /** The tiles: what is right in the shown folder, or everything under it that a search or a filter finds */
+    /** The tiles: what is right in the shown folder, or everything under it a search finds */
     [[nodiscard]] static const TArray<FContentTileView>& GetTiles(const FContentBrowserData& Data) { return Data.Tiles; }
 
-    /** The picture of the asset of Tile, loading what it needs once; asked only for tiles that can be seen */
+    /** The picture of the asset of Tile, loading what it needs once */
     [[nodiscard]] static FAssetThumbnailView GetPicture(class MEditor& Editor, const FContentTileView& Tile);
 
     /** The line that names Tile in its tooltip */
@@ -130,11 +128,10 @@ public: // Functions
     /** True when Tile waits to be moved by a paste */
     [[nodiscard]] static bool IsCut(const FContentBrowserData& Data, const FContentTileView& Tile);
 
-    /** A press on a tile: selects it, with bCtrl adds it or takes it away, with bShift selects up to it. One of several
-     *  selected stays so until Release, as a drag may follow */
+    /** A press on a tile: selects it, with bCtrl toggles it, with bShift selects up to it */
     static void Press(FContentBrowserData& Data, const FContentTileView& Tile, bool bCtrl, bool bShift);
 
-    /** The button went up over Tile without a drag: it is selected alone if it was pressed among several */
+    /** The button went up over Tile without a drag, so it is selected alone */
     static void Release(FContentBrowserData& Data, const FContentTileView& Tile);
 
     /** A drag of a tile began, so its release selects nothing */
@@ -155,7 +152,7 @@ public: // Functions
     /** Opens what Tile shows: goes into a folder, or opens an asset; no text to show, or why it failed */
     [[nodiscard]] static TResult<FString> Open(FContentBrowserData& Data, class MEditor& Editor, const FContentTileView& Tile);
 
-    /** Opens the asset Id, as a double click or Enter on its tile does, through asset.open; no text to show, or why it failed */
+    /** Opens the asset Id through asset.open; the text to show, or why it failed */
     [[nodiscard]] static TResult<FString> Open(class MEditor& Editor, FAssetId Id);
 
     /** The menu of the selection, or with bGround of the empty room between the tiles */
@@ -169,10 +166,10 @@ public: // Functions
 
     // Changes
 
-    /** Does Action to the selection, or to the shown folder when it needs none; the text to show, empty for none */
+    /** Does Action to the selection, or to the shown folder when it needs none */
     [[nodiscard]] static TResult<FString> Run(FContentBrowserData& Data, class MEditor& Editor, EContentAction Action);
 
-    /** What is selected: its type, name and path, what uses it and what it uses, and the question before a delete */
+    /** What is selected: its type, name, path, users and uses, and the delete question */
     [[nodiscard]] static FContentDetailsView GetDetails(FContentBrowserData& Data, class MEditor& Editor);
 
     /** True while the name of Tile is typed */
@@ -187,8 +184,7 @@ public: // Functions
     /** Keeps the typed name */
     static void SetDraft(FContentBrowserData& Data, FStringView Text) { Data.Draft = FString(Text); }
 
-    /** Ends typing: with bSubmitted the asset or the folder takes the name. A name that cannot be stays typed, and the
-     *  text says why */
+    /** Ends typing; with bSubmitted the asset or folder takes the name */
     [[nodiscard]] static TResult<FString> EndRename(FContentBrowserData& Data, class MEditor& Editor, bool bSubmitted);
 
     /** The folders the selection can move to */
@@ -203,7 +199,7 @@ public: // Functions
     /** Moves the selection into Folder */
     [[nodiscard]] static TResult<FString> MoveTo(FContentBrowserData& Data, class MEditor& Editor, FStringView Folder);
 
-    /** Moves the asset whose id Payload is into Folder, with the rest of the selection when it is a part of it */
+    /** Moves the asset whose id Payload is into Folder, with the rest of the selection */
     [[nodiscard]] static TResult<FString> DropAsset(
         FContentBrowserData& Data, class MEditor& Editor, FStringView Payload, FStringView Folder);
 

@@ -76,7 +76,7 @@ This function runs one time in each frame. It updates the client, then the world
 
 ## MEditor::OnUpdate
 
-<!-- stop {"id": "ed-update", "file": "Engine/Source/Programs/Editor/Private/MEditor.cpp", "from": "void MEditor::OnUpdate(", "to": null, "mark": ["RunShortcuts();", "Tool->DrawOverlay();", "Game->OnUpdate", "EditUpdate"], "checked": "f88fbbf49a05"} -->
+<!-- stop {"id": "ed-update", "file": "Engine/Source/Programs/Editor/Private/MEditor.cpp", "from": "void MEditor::OnUpdate(", "to": null, "mark": ["RunShortcuts();", "Tool->DrawOverlay();", "Game->OnUpdate", "EditUpdate"], "checked": "cbcf6115ca00"} -->
 
 The editor updates its tools, runs its shortcuts and lets each tool draw its bars and dialogs, and during play it also updates the game.
 

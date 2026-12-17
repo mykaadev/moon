@@ -16,6 +16,6 @@ struct FImportFileView final
     /** The job that measures a model; empty for other files */
     FJobHandle Measuring;
 
-    /** What the model measures at scale 1, in centimeters; written by the job, zero when it cannot be read */
+    /** What the model measures at scale 1, in centimeters; zero when it cannot be read */
     TSharedPtr<FVector> Measured;
 };

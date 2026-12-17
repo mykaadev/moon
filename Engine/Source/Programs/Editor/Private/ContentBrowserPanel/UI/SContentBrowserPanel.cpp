@@ -62,7 +62,7 @@ void SContentBrowserPanel::Draw()
     RunKeys();
     DrawToolBar();
 
-    // Three columns: the folders, the tiles and the selected asset's details, with a bar between each that a drag moves
+    // Three columns: folders, tiles and the selected asset's details, with draggable bars
     const FVector2 Room = SUI::GetAvailableSize();
     const float Spacing = SUI::GetItemSpacing().X;
     const float Scale = SUI::Scaled(1.0f);
@@ -209,7 +209,7 @@ void SContentBrowserPanel::DrawMenu(const TArray<FMenuItem>& Items)
 
 void SContentBrowserPanel::DrawFolders(float Width, float Height)
 {
-    // A striped tree: a line down each level, then the folder's icon and name; its count is in the tooltip
+    // A striped tree: a line down each level, then the folder's icon and name
     static constexpr float LevelStep = 14.0f;
     TOptional<FString> Shown;
     bool bOpenMenu = false;
@@ -302,7 +302,7 @@ void SContentBrowserPanel::DrawTiles(float Width, float Height)
         1, static_cast<int32>((Available + Gap) / (SUI::Scaled(FContentBrowser::GetTileMinWidth(Data)) + Gap)));
     const float TileWidth = (Available - Gap * static_cast<float>(Columns - 1)) / static_cast<float>(Columns);
 
-    // Enter opens the selected tile while the panel has the keyboard, as a double click does; only one that shows
+    // Enter opens the selected tile while the panel has the keyboard, like a double click
     const bool bEnter = !Data.bRenaming && SUI::IsPanelFocused() && SUI::IsShortcutPressed("Enter");
     const FContentTileView* Opened = nullptr;
     const TArray<FContentTileView>& Tiles = FContentBrowser::GetTiles(Data);
@@ -328,7 +328,7 @@ void SContentBrowserPanel::DrawTiles(float Width, float Height)
         SUI::TextWrapped(FContentBrowser::GetNoTilesText(Data, Editor), EUITone::Faint);
     }
 
-    // The menus open in the same region as the tiles; the one of the empty room is for the folder that shows
+    // The menus open in the same region as the tiles
     DrawPopupMenu("Content.Asset", bOpenMenu, false);
     DrawPopupMenu("Content.Ground", !bOpenMenu && SUI::WasBackgroundRightClicked(), true);
     SUI::EndRegion();
@@ -430,7 +430,7 @@ bool SContentBrowserPanel::DrawTile(const FContentTileView& Tile, float Width, b
 
 bool SContentBrowserPanel::DragTile(const SUICanvas& Canvas, const FContentTileView& Tile, const FAssetThumbnailView& Picture)
 {
-    // An asset goes to the view, to an asset field or to a folder, its picture under the mouse; a folder to a folder
+    // An asset goes to the view, an asset field or a folder; a folder goes to a folder
     const bool bFolder = !Tile.Folder.IsEmpty();
     if (!Canvas.BeginDragSource(bFolder ? FolderDrag : FEditorMenus::AssetDrag.GetText(), bFolder ? Tile.Folder : Tile.Id.ToString()))
     {
@@ -524,7 +524,7 @@ void SContentBrowserPanel::DrawDetailsHeader(const FContentDetailsView& Details)
 
 void SContentBrowserPanel::DrawAssetButtons(const FContentDetailsView& Details)
 {
-    // A playing game keeps its files, and a module always: its asset can only be duplicated, into the project
+    // A playing game keeps its files, and a module always; its asset can only be duplicated
     SUI::Space(4.0f);
     const bool bKept = !Details.KeptText.IsEmpty();
     TOptional<EContentAction> Action;

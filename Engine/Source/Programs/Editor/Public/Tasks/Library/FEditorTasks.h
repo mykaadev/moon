@@ -3,15 +3,7 @@
 #include "CoreMinimal.h"
 #include "Tasks/Data/FEditorTaskData.h"
 
-// The editor's one list of background tasks, such as builds: each advances once a frame, shows its
-// progress in the status bar and can be stopped there or with task.cancel. A task leaves the list
-// once it has ended; one that failed prints why in the console
-//
-//     FEditorTask Build;
-//     Build.Text = "Building Sandbox";
-//     Build.Update = Advance;
-//     Build.Cancel = Stop;
-//     FEditorTasks::Start(Editor, Build);
+// The editor's one list of background tasks, each advanced once a frame
 class FEditorTasks final
 {
 public: // Functions
@@ -26,11 +18,10 @@ public: // Functions
     /** Adds Task to the tasks of Editor with the next number, which it returns */
     static int32 Start(class MEditor& Editor, FEditorTask Task);
 
-    /** Advances every task by a frame and drops the ones that ended, printing in the console why the ones that failed
-     *  did; call it each frame */
+    /** Advances every task by a frame, drops ended ones and prints why failed ones failed */
     static void Update(class MEditor& Editor);
 
-    /** Advances every task by a frame, drops the ones that ended, and returns why the ones that failed did */
+    /** Advances every task by a frame, drops the ended ones, and returns why failed ones did */
     static TArray<FString> Advance(FEditorTaskData& Data);
 
     /** Stops the task numbered Id; fails when no task has that number or it cannot be stopped */
@@ -39,7 +30,7 @@ public: // Functions
     /** Stops every task that can be stopped and empties the list, as when the editor closes */
     static void CancelAll(FEditorTaskData& Data);
 
-    /** Drops the task numbered Id without stopping it, as when what it follows goes; nothing when no task has that number */
+    /** Drops the task numbered Id without stopping it; nothing when no task has that number */
     static void Remove(FEditorTaskData& Data, int32 Id);
 
     /** Drops the task numbered Id from the tasks of Editor without stopping it */

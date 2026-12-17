@@ -67,7 +67,7 @@ void SViewportPanel::RenderPane(MRenderer& Renderer, FPaneRender& Pane)
 
 void SViewportPanel::RenderGame(MRenderer& Renderer, MGame& Game, FVector2 PictureSize, TOptional<FFrozenCulling>& Frozen)
 {
-    // The game as it draws itself: its camera, its backdrop, the sprites and its overlay. While paused, edits in Details show at once
+    // The game as it draws itself: camera, backdrop, sprites and overlay
     MWorld& World = Editor.GetShownWorld();
     if (Editor.IsPaused())
     {
@@ -87,7 +87,7 @@ void SViewportPanel::RenderGame(MRenderer& Renderer, MGame& Game, FVector2 Pictu
 
 void SViewportPanel::RenderEditView(MRenderer& Renderer, TOptional<FFrozenCulling>& Frozen)
 {
-    // The edit world as the view sees it: a scene with its meshes, its debug drawing and the overlay, then the sprites over it
+    // The edit world as the view sees it: scene meshes, debug drawing and overlay, then sprites
     Editor.GetShownWorld().RefreshTransforms();
     const FRenderViewDesc& Mode = Editor.GetApplication().GetRegistries().GetRegistry<MRenderViews>().FindMode(FViewportMenus::GetMode(Editor));
     Renderer.Clear(FRenderViews::GetBackground(Mode.Output, FViewportDrawing::GetBackground(Editor, SUI::GetStyle().Colors.Base)));
@@ -137,7 +137,7 @@ void SViewportPanel::DrawSpriteQuads(MRenderer& Renderer, const TArray<FSpriteQu
 
 void SViewportPanel::RenderScene(MRenderer& Renderer, const FRenderViewDesc& Mode, TOptional<FFrozenCulling>& Frozen)
 {
-    // The shown world's meshes and the drop preview's, kept from frame to frame in one scene that every pane shows
+    // The shown world's meshes and the drop preview's, kept in one scene every pane shows
     MWorld& World = Editor.GetShownWorld();
     const MDebugDraw* const Debug = Editor.GetDebugDraw();
     const FViewportPane& Pane = Data.GetPane();
@@ -227,8 +227,7 @@ void SViewportPanel::DrawSceneOverlay(MRenderer& Renderer)
 
 void SViewportPanel::DrawMarkers(MRenderer& Renderer)
 {
-    // In perspective the scene hides the markers, and the main selection's badge shows through faintly; in the flat
-    // views they are always seen
+    // In perspective the scene hides the markers; in flat views markers always show
     const int32 BadgeSize = MakeBadgeTextures(Renderer);
     const bool bPerspective = !Data.GetPane().View.GetPose().IsOrthographic();
     const FColor Accent = SUI::GetStyle().Colors.Accent;

@@ -3,12 +3,7 @@
 #include "CoreMinimal.h"
 #include "ViewportPanel/Data/FViewBookmarkList.h"
 
-// View bookmarks: a view of a scene kept in one of nine slots, to come back to. Every scene's
-// bookmarks live in one list, kept in a file in the user's data folder,
-// Engine/Bookmarks/<Project>Editor.toml
-//
-//     FViewBookmarks::Set(List, "Scenes/Moon", 2, View.GetPose());
-//     if (const TOptional<FEditorViewPose> Saved = FViewBookmarks::Find(List, "Scenes/Moon", 2)) { View.MoveTo(*Saved); }
+// View bookmarks: a view of a scene kept in one of nine slots
 class FViewBookmarks final
 {
 public: // Functions

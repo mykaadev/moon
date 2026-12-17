@@ -18,13 +18,13 @@ struct FDetailsChange final
     bool bFromPrefab = false;
 };
 
-// A value that the current component's grid changes in this frame, on its way to the other selected entities
+// A value the current component's grid changes this frame, on its way to other entities
 struct FDetailsChangedValue final
 {
     /** The property's path from the component on, such as "Transform.Local.Location" */
     FString Path;
 
-    /** The numbers it had before, for a value of several numbers, so only the ones that changed go on; empty when the whole value goes */
+    /** The numbers a value of several numbers had before; empty when the whole value goes */
     TArray<float> Before;
 };
 

@@ -142,8 +142,7 @@ void FEditorBuilds::Take(MEditor& Editor, TUniquePtr<MProjectBuildTask> Started,
     // The previous build has ended, so its task goes; the builds keep one task at a time
     FEditorTasks::Remove(Editor, Data.TaskId);
 
-    // The build advances as a background task, which shows its steps and stops it, and ends when a newer build
-    // replaces it
+    // The build advances as a background task that shows its steps
     const MProjectBuildTask* const Build = Data.Task.Get();
     FEditorTask BuildTask;
     BuildTask.Text = MoveTemp(Text);
@@ -265,7 +264,7 @@ void FEditorBuilds::NotifyShared(MEditor& Editor)
 
 void FEditorBuilds::Finish(MEditor& Editor)
 {
-    // A notice, the question about a failed build, or the end of this editor when the new one has started
+    // A notice, the question about a failed build, or the end of this editor
     FEditorBuildData& Data = GetData(Editor);
     switch (Data.Task->GetState())
     {

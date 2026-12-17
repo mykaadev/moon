@@ -3,29 +3,22 @@
 #include "Builds/Data/FEditorBuildData.h"
 #include "CoreMinimal.h"
 
-// The editor's builds of its project: Build & Run builds the game and starts it, a restart
-// with a build builds the editor itself. Each build runs as a background task that follows it
-// each frame, logging the compiler's errors and warnings line by line
-//
-//     FEditorBuilds::Start(Editor, true);
+// The editor's project builds: Build & Run builds and starts the game
 class FEditorBuilds final
 {
 public: // Functions
     FEditorBuilds() = delete;
 
-    /** Registers Build & Run, Build, Share Game and Cancel Build with Tool, which takes them along when it goes */
+    /** Registers Build & Run, Build, Share Game and Cancel Build with Tool */
     static void RegisterCommands(class MEditorTool& Tool, class MEditor& Editor);
 
-    /** Builds the game with the build configuration, then starts it when bRun; the editor's own program is left alone */
+    /** Builds the game with the build configuration, then starts it when bRun */
     static TResult<void> Start(class MEditor& Editor, bool bRun);
 
-    /**
-     * Saves everything, then makes the folder and the zip of the game that a player gets. Fails without a startup scene, and
-     * while the open scene has problems unless bForce
-     */
+    /** Saves everything, then makes the game's folder and zip; fails without a startup scene */
     static TResult<void> Share(class MEditor& Editor, bool bForce);
 
-    /** Builds the editor in Configuration; when the build succeeds, the new editor starts with -RestoreSession and this one ends */
+    /** Builds the editor in Configuration; on success the new editor starts */
     static TResult<void> StartEditor(class MEditor& Editor, FStringView Configuration);
 
     /** Stops the running build */
@@ -46,7 +39,7 @@ public: // Functions
     /** Sets the configuration that Build and Build & Run use, for this run and the next */
     static void SetConfiguration(class MEditor& Editor, FStringView Configuration);
 
-    /** Logs the compiler's errors and warnings among Lines of build output, keeping the first error lines in Errors */
+    /** Logs the compiler's errors and warnings among Lines, keeping the first in Errors */
     static void ReadLines(TArray<FString>& Errors, TArrayView<const FString> Lines);
 
 private:
@@ -56,7 +49,7 @@ private:
     /** The builds of Editor, kept by its builds tool */
     [[nodiscard]] static FEditorBuildData& GetData(const class MEditor& Editor);
 
-    /** Makes Started the latest build, with no errors yet, and follows it in a background task named Text */
+    /** Makes Started the latest build and follows it in a background task named Text */
     static void Take(class MEditor& Editor, TUniquePtr<class MProjectBuildTask> Started, FString Text);
 
     /** Follows the running build: its lines go to the log, and its end to a notice */

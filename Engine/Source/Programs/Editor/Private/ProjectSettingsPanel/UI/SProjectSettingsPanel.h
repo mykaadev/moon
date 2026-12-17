@@ -6,9 +6,7 @@
 #include "ProjectSettingsPanel/Data/FProjectSettingsData.h"
 #include "ProjectSettingsPanel/Library/FProjectSettings.h"
 
-// The Project Settings window (Editor.ProjectSettings): the sections on the left, and on the
-// right each setting with its value, the layer it comes from, a reset arrow and, unfolded,
-// what each layer holds. Along the top: the search, Modified, and the layer changes go to
+// The Project Settings window (Editor.ProjectSettings): sections, settings and a search
 class SProjectSettingsPanel final : public MEditorTool
 {
 public: // Functions
@@ -52,7 +50,7 @@ private:
     /** Draws the commands with their keys */
     void DrawShortcuts();
 
-    /** Draws Rows as a table Height pixels tall, 0 for the rest of the panel, and takes new keys for the row that records */
+    /** Draws Rows as a table Height pixels tall, 0 for the rest of the panel */
     void DrawShortcutTable(const TArray<struct FShortcutRowView>& Rows, float Height);
 
 private: // Variables

@@ -4,10 +4,7 @@
 #include "CoreMinimal.h"
 #include "ViewportPanel/Data/FViewportData.h"
 
-// The viewport's commands: the tools, the view modes and views, focus, snap to floor, the
-// layout, the bookmarks and piloting, each with its keys
-//
-//     FViewportCommands::Register(Tool, Data, Editor);
+// The viewport's commands: tools, view modes, focus, snap to floor, layout and piloting
 class FViewportCommands final
 {
 public: // Functions
@@ -53,15 +50,12 @@ private:
     /** Shows as many panes as panes of Arguments says, for view.layout */
     static TResult<FCommandResult> RunLayout(FViewportData& Data, class MEditor& Editor, const MCommandArguments& Arguments);
 
-    /** Moves the view to bookmark Slot, which lets a piloted camera go, for view.goToBookmark1 and the others */
+    /** Moves the view to bookmark Slot, which lets a piloted camera go */
     static TResult<FCommandResult> RunGoToBookmark(FViewportData& Data, class MEditor& Editor, int32 Slot);
 
     /** Looks through entity of Arguments, or through the selection, for view.pilot */
     static TResult<FCommandResult> RunPilot(FViewportData& Data, class MEditor& Editor, const MCommandArguments& Arguments);
 
-    /**
-     * Registers Command, which moves or reads the view: before it runs, the open document gets its first look, so what
-     * it does before the first frame stays
-     */
+    /** Registers Command, which moves or reads the view */
     static void RegisterViewCommand(class MEditorTool& Tool, FViewportData& Data, class MEditor& Editor, FCommandDesc Command);
 };

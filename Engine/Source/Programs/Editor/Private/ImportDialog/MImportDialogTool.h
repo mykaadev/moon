@@ -5,8 +5,7 @@
 #include "ImportDialog/UI/SImportDialog.h"
 #include "Panels/MEditorTool.h"
 
-// The Import dialog as a tool: it holds the files that wait in it and draws it each frame. Every file that a hand brings
-// into the project goes through Open: a drop, the file dialog of Import… and Replace
+// The Import dialog as a tool: it holds waiting files and draws each frame
 class MImportDialogTool final : public MEditorTool
 {
 public: // Functions

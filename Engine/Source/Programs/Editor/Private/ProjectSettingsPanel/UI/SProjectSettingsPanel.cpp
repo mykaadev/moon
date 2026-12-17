@@ -139,7 +139,7 @@ void SProjectSettingsPanel::DrawSettings(const TArray<FSettingsSectionView>& Sec
 
 void SProjectSettingsPanel::DrawSetting(const FSettingRowView& Row)
 {
-    // The name and its line, then the value, the layer it comes from, and the arrow that takes the target's value away
+    // The name and its line, then the value, its layer, and the arrow that removes it
     const SUIIdScope Scope(Row.Name);
     SUI::Property(Row.DisplayName, Row.bChanged);
     SUI::Tooltip(Row.Tooltip);
@@ -345,7 +345,7 @@ void SProjectSettingsPanel::DrawShortcuts()
 
 void SProjectSettingsPanel::DrawShortcutTable(const TArray<FShortcutRowView>& Rows, float Height)
 {
-    // Recording: the next keys go to the command, Esc cancels, Backspace clears, and they run no command meanwhile
+    // Recording: the next keys go to the command, and they run no command meanwhile
     if (FProjectSettings::IsRecording(Data))
     {
         SUI::HoldShortcuts();

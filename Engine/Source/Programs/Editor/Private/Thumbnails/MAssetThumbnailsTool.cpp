@@ -55,7 +55,7 @@ void MAssetThumbnailsTool::Render(MRenderer& Renderer)
 {
     ForgetChanged();
 
-    // One picture each frame: the oldest waiting whose meshes are loaded. Those still loading keep their place
+    // One picture each frame: the oldest waiting whose meshes are loaded
     for (int32 Index = 0; Index < Queue.Num(); ++Index)
     {
         const FAssetId Id = Queue[Index];
@@ -142,7 +142,7 @@ void MAssetThumbnailsTool::Draw(MRenderer& Renderer, FDrawnAsset& Asset, MWorld&
             Application.GetSubsystem<MRenderAssets>(), Application.GetSubsystem<MAssetLoader>(), Renderer);
     }
 
-    // A little to the side and above, near enough that the asset fills the picture but for a small margin
+    // A little to the side and above, so the asset fills the picture but for a margin
     const FVector Center = (Min + Max) * 0.5f;
     const FVector Half = (Max - Min) * (0.5f * FramedShare);
     MEditorViewCamera View;
@@ -153,8 +153,7 @@ void MAssetThumbnailsTool::Draw(MRenderer& Renderer, FDrawnAsset& Asset, MWorld&
     View.MoveTo(Pose);
     View.Frame(Center - Half, Center + Half, Size, false);
 
-    // The editor's sky, and a sun from above the camera's left shoulder, so the faces toward the eye are lit and
-    // turn into shade toward the right; at the exposure the sun wants, so the first frame already looks as the last
+    // The editor's sky and a sun above the camera's left shoulder, so the first frame looks final
     const FQuat Look = View.GetPose().GetRotation();
     const FVector TowardSun = Look.RotateVector(FVector::Forward()) * -0.45f + Look.RotateVector(FVector::Right()) * -0.6f
         + FVector::Up() * 0.95f;
@@ -191,8 +190,7 @@ void MAssetThumbnailsTool::ForgetChanged()
     AssetReloads = Reloads;
     PrefabForgets = Forgets;
 
-    // A changed mesh or material can show in any prefab, so a reload draws everything again; a forgotten prefab only the prefabs.
-    // The pictures stay shown until they are drawn again
+    // A changed mesh or material redraws everything, a forgotten prefab only prefabs
     for (auto& [Id, Asset] : Drawn)
     {
         if ((bAssets || Asset.bPrefab) && (Asset.DrawnFrames > 0 || Asset.bFailed))

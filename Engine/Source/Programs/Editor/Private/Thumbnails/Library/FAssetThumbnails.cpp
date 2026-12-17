@@ -23,8 +23,7 @@
 
 FAssetThumbnailView FAssetThumbnails::Describe(MEditor& Editor, const FAssetEntry& Entry)
 {
-    // The type's look: its icon in its color, on the color a sixth of the way from the panel header's dark; then a picture
-    // of the asset itself where it has one
+    // The type's look: its icon in its color on a dark tint, then the asset's own picture
     const FAssetTypeDesc* const Type = Editor.GetApplication().GetSubsystem<MAssetRegistry>().GetAssetTypes().FindDesc(Entry.Type);
     const FColor Color = Type != nullptr ? FUIStyles::GetHueColor(SUI::GetStyle(), Type->Hue) : SUI::GetStyle().Colors.EntityOther;
     FAssetThumbnailView View;
@@ -145,8 +144,7 @@ void FAssetThumbnails::ShowPrefab(MEditor& Editor, const FAssetEntry& Entry, FAs
         World->RefreshTransforms();
     }
 
-    // Each shown sprite's box on the plane, with the screen's down as the plane's -Y; a prefab
-    // whose sprites are all hidden until the game shows them, such as a flame, shows them anyway
+    // Each shown sprite's box on the plane; a prefab with all sprites hidden is shown anyway
     FVector2 Low = FVector2(FMath::MaxFloat, FMath::MaxFloat);
     FVector2 High = FVector2(-FMath::MaxFloat, -FMath::MaxFloat);
     TArray<FAssetPicturePart> Parts;

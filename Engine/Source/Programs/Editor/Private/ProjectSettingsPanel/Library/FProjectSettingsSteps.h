@@ -14,7 +14,7 @@ public: // Functions
     /** The section that Info shows in: its own, or Other when it has none */
     [[nodiscard]] static FString GetSectionOf(const struct FSettingInfo& Info);
 
-    /** The name of a setting for people: "p.FixedStepRate" is "Fixed Step Rate"; "Playground.Cheats.Seed" is "Cheats · Seed" */
+    /** The name of a setting for people: "p.FixedStepRate" becomes "Fixed Step Rate" */
     [[nodiscard]] static FString GetDisplayName(FStringView Name);
 
     /** The name of Layer for people, such as "Project", or "Linux" for the platform's file */
@@ -29,13 +29,13 @@ public: // Functions
     /** The text being typed for Key: the value itself while nothing is being edited */
     [[nodiscard]] static FString GetDraft(FProjectSettingsData& Data, FStringView Key, FStringView Value, bool bEditing);
 
-    /** The label of the asset Id in a project field's button, and the assets of the type Type to choose from */
+    /** The label of the asset Id in a project field's button, and the choices of Type */
     static void DescribeAsset(class MEditor& Editor, FAssetId Id, FName Type, FString& OutLabel, TArray<FAssetChoiceView>& OutChoices);
 
-    /** True when Info shows: in the section, or matching the search; never in a section with its own page */
+    /** True when Info shows: in the section or matching the search */
     [[nodiscard]] static bool IsListed(const FProjectSettingsData& Data, const struct FSettingInfo& Info);
 
-    /** Sets the field of Row from Info: a check for a bool, choices for up to four options, otherwise text */
+    /** Sets the field of Row from Info: a check for a bool, choices, else text */
     static void SetField(FSettingRowView& Row, FProjectSettingsData& Data, const struct FSettingInfo& Info, bool bEditing);
 
     /** Adds to Row each layer that has a value of Info: the one in use, and those it overrides */

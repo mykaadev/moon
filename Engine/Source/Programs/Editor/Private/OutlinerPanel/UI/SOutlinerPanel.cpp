@@ -265,7 +265,7 @@ void SOutlinerPanel::DrawEntityRow(const FOutlinerEntityView& Row, int32 Depth)
         SUI::MarkRowChanged();
     }
 
-    // Visible in the viewport: an eye that hides it there, in the editor only; a hidden row's eye stands out more
+    // Visible in the viewport: an eye that hides it there, in the editor only
     const FUIColors& Colors = SUI::GetStyle().Colors;
     if (SUI::IconButton(Row.bHidden ? EUIIcon::EyeOff : EUIIcon::Eye, "Visible in viewport (editor only)",
             Row.bHidden ? Colors.TextMuted : Colors.TextFaint))
@@ -291,7 +291,7 @@ void SOutlinerPanel::DrawEntityRow(const FOutlinerEntityView& Row, int32 Depth)
 
 void SOutlinerPanel::DrawEntityLabel(const FOutlinerEntityView& Row, int32 Depth)
 {
-    // A line down each level, a fold arrow when it has children, the icon, the name, a sign for a problem
+    // A line down each level, a fold arrow, the icon, the name and a problem sign
     SUI::IndentGuides(Depth, 14.0f);
     SUI::Indent(static_cast<float>(Depth) * 14.0f);
     const float ArrowRoom = SUI::GetFieldHeight() / SUI::Scaled(1.0f) + 2.0f;

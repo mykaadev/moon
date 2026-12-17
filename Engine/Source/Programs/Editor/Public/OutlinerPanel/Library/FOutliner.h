@@ -6,8 +6,7 @@
 #include "OutlinerPanel/Data/FOutlinerData.h"
 #include "SceneDialogs/SceneDialogsTypes.h"
 
-// Everything the Outliner shows and does: it gathers and filters the world's entities, turns them
-// into the lines the panel draws, builds the panel's menus as items, and runs what the user chose
+// Everything the Outliner shows and does: gathers, filters, builds lines and menus
 class FOutliner final
 {
 public: // Functions
@@ -18,29 +17,19 @@ public: // Functions
 
     // The list
 
-    /**
-     * Gathers the list of this frame into Data. When the selection changed since the last frame, other than by a click
-     * on the Outliner's rows, it first unfolds the way to the primary entity, and asks for the line of that entity, or
-     * of the selected folder, to be scrolled into view
-     */
+    /** Gathers this frame's list into Data and scrolls the selection into view when it changed */
     static void Refresh(FOutlinerData& Data, class MEditor& Editor);
 
-    /**
-     * Takes the selection change Serial: true once for a change the list has not seen, and then, when the list shows
-     * a tree, unfolds the way to Primary. A range then starts at Primary
-     */
+    /** Takes the selection change Serial; true once per unseen change */
     static bool Follow(FOutlinerData& Data, uint64 Serial, MEntity Primary);
 
     /** True when the list shows a tree: no search and no filter flatten it */
     [[nodiscard]] static bool IsTree(const FOutlinerData& Data) { return !HasFilters(Data) && Data.Search.IsEmpty(); }
 
-    /** The shown world's entities as rows, sorted and filtered by Data, with the folders, the lines and the counts */
+    /** The shown world's entities as rows, sorted and filtered by Data */
     [[nodiscard]] static FOutlinerList GatherList(const FOutlinerData& Data, class MEditor& Editor);
 
-    /**
-     * Fills the lines of List, in order: a flat list while filtered, otherwise folders with their roots, then the
-     * other roots, each with its children unless folded
-     */
+    /** Fills the lines of List in order: flat while filtered, otherwise folders and roots */
     static void BuildLines(const FOutlinerData& Data, FOutlinerList& List);
 
     /** Unfolds Entity's parents and, while folders show, the folder of its root, so its line shows */
@@ -52,7 +41,7 @@ public: // Functions
     /** The place of Primary's line, or of Folder's line when Primary is not valid, or IndexNone */
     [[nodiscard]] static int32 FindSelectionLine(const FOutlinerList& List, MEntity Primary, FStringView Folder);
 
-    /** The entities whose lines lie from From's to To's, folders skipped, To last: To alone when either has no line */
+    /** The entities whose lines lie from From's to To's, folders skipped */
     [[nodiscard]] static TArray<MEntity> GetRange(const FOutlinerList& List, MEntity From, MEntity To);
 
     /** True once when Line is the line to scroll into view */
@@ -104,11 +93,10 @@ public: // Functions
 
     // What the user does to rows
 
-    /** A click on Entity's row: alone; with Ctrl it joins or leaves the selection; with Shift, the rows from the
-     *  one last clicked without Shift to it */
+    /** A click on Entity's row: alone, with Ctrl toggles it, with Shift selects the range */
     static void Click(FOutlinerData& Data, class MEditor& Editor, MEntity Entity, bool bCtrl, bool bShift);
 
-    /** A right click on Entity's row: it is selected, unless it is part of the selection already, so its menu acts on all of it */
+    /** A right click on Entity's row: selects it unless already selected, so its menu acts on all */
     static void RightClick(FOutlinerData& Data, class MEditor& Editor, MEntity Entity);
 
     /** A click, or a right click, on Folder's row: the folder is selected */
@@ -131,7 +119,7 @@ public: // Functions
     /** The More menu: the columns, folders, and folding everything while the list is a tree */
     [[nodiscard]] static TArray<FMenuItem> BuildMoreMenu(const FOutlinerData& Data);
 
-    /** The menu of Entity's row, which acts on every selected entity when Entity is one of several selected */
+    /** The menu of Entity's row, which acts on every selected entity */
     [[nodiscard]] static TArray<FMenuItem> BuildEntityMenu(FOutlinerData& Data, class MEditor& Editor, MEntity Entity);
 
     /** The menu of Folder's row */
@@ -140,7 +128,7 @@ public: // Functions
     /** The menu of the empty space */
     [[nodiscard]] static TArray<FMenuItem> BuildEmptyMenu(class MEditor& Editor);
 
-    /** Runs what was chosen in a menu, or among the chips: an Outliner action or a command; the text to show, empty for none */
+    /** Runs what was chosen in a menu or among the chips; the text to show, empty for none */
     [[nodiscard]] static TResult<FString> RunMenuItem(
         FOutlinerData& Data, class MEditor& Editor, const FMenuItem& Item, const FMenuChoice& Choice);
 

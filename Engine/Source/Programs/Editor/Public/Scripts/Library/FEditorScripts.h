@@ -2,44 +2,28 @@
 
 #include "CoreMinimal.h"
 
-// Command files: text files of console lines, one command a line, that the editor runs one line
-// a frame, each once the open documents have loaded; and pictures of the window or a panel. A
-// line fails when the console prints an error while it runs or during the waits it asks for
-//
-//     # Shots.commands
-//     scene.open --scene=Scenes/Arena
-//     entity.create --name=Rock
-//     capture.screenshot --file=Saved/Rock.png --panel=Scene.Viewport
-//
-//     FEditorScripts::Start(Editor, "Shots.commands", false, "Saved/Shots.json");
+// Runs command files, one console line a frame, and takes pictures of the window or a panel
 class FEditorScripts final
 {
 public: // Functions
     FEditorScripts() = delete;
 
-    /** Registers script.run, script.wait, script.key, script.type, script.drop, script.mouse, script.expect and capture.screenshot through Tool */
+    /** Registers the script and capture commands through Tool */
     static void RegisterCommands(class MEditorTool& Tool, class MEditor& Editor);
 
-    /** Starts running the command file Path; with bExitWhenDone, the editor closes once it ran, with exit code 1 when
-     *  a line failed. A ReportPath gets the report once it ran, or when it cannot start. Fails while another file
-     *  runs or when Path cannot be read */
+    /** Starts running the command file Path; fails while another file runs or Path cannot be read */
     static TResult<void> Start(class MEditor& Editor, FStringView Path, bool bExitWhenDone, FStringView ReportPath);
 
-    /** Runs the next line once the last line's pictures are saved, its waits over and the open documents loaded;
-     *  called once a frame, after the background tasks advanced */
+    /** Runs the next line once pictures are saved, waits are over and documents are loaded */
     static void Update(class MEditor& Editor);
 
     /** True while a command file runs */
     [[nodiscard]] static bool IsRunning(const class MEditor& Editor);
 
-    /** The lines of a command file's text Text, trimmed, without blank lines and lines that start with # */
+    /** The lines of a command file's text Text, trimmed, without blank or # lines */
     [[nodiscard]] static TArray<FString> ReadLines(FStringView Text);
 
-    /** The report of a command file as one line of JSON: the file, whether every line succeeded, each line with what
-     *  the console answered, the pictures saved, and Error when the file could not run at all
-     *
-     *      {"file":"Shots.commands","ok":true,"lines":[{"line":"entity.create","ok":true,"message":"..."}],
-     *       "pictures":["Saved/Rock.png"],"error":null} */
+    /** The report of a command file as one line of JSON */
     [[nodiscard]] static FString MakeReport(const struct FEditorScriptData& Data, FStringView Error);
 
 private:
@@ -61,7 +45,7 @@ private:
     /** Types text of Arguments through the window, for script.type */
     static TResult<struct FCommandResult> RunType(class MEditor& Editor, const class MCommandArguments& Arguments);
 
-    /** Moves the mouse to at of Arguments, over a panel when they name one, and clicks as do says, for script.mouse */
+    /** Moves the mouse to at of Arguments and clicks as do says, for script.mouse */
     static TResult<struct FCommandResult> RunMouse(class MEditor& Editor, const class MCommandArguments& Arguments);
 
     /** Saves the picture that Arguments ask for, for capture.screenshot */
@@ -70,19 +54,16 @@ private:
     /** The command file of Editor, kept by its scripts tool */
     [[nodiscard]] static struct FEditorScriptData& GetData(const class MEditor& Editor);
 
-    /** Fails unless the entity or the menu item that Arguments name is there, or with --missing is not; with --moved, unless the playing entity stands elsewhere than in the scene */
+    /** Fails unless the entity or menu item Arguments name is there, or with --missing is not */
     [[nodiscard]] static TResult<struct FCommandResult> Expect(class MEditor& Editor, const class MCommandArguments& Arguments);
 
-    /** The items of the menu Name: one of the main window's, Details for its More menu, or the selection's right-click menu in the Outliner or the Viewport */
+    /** The items of the menu Name, such as a main window menu or a right-click menu */
     [[nodiscard]] static TResult<TArray<struct FMenuItem>> BuildMenu(class MEditor& Editor, FStringView Name);
 
-    /** Where the stored picture Path is: from the folder of the command file that asks for it, when one does and Path is relative */
+    /** Where the stored picture Path is, relative to the command file's folder */
     [[nodiscard]] static FString FindReference(const class MEditor& Editor, FStringView Path);
 
-    /**
-     * Saves a picture of the window, or of the panel PanelId, to Path, printing in the console whether it was saved and,
-     * unless Reference is empty, whether it looks like that stored picture
-     */
+    /** Saves a picture of the window or panel PanelId to Path, and compares it to Reference */
     static TResult<struct FCommandResult> SavePicture(class MEditor& Editor, FStringView Path, FStringView PanelId, FStringView Reference);
 
     /** Reads the console's output since the last line started into the line's record */
@@ -94,8 +75,7 @@ private:
     /** Writes the report to the data's report path, when it has one, logging when it cannot */
     static void WriteReport(const struct FEditorScriptData& Data, FStringView Error);
 
-    /** Where a picture goes when no file is given: the user's Screenshots folder, named after the project, the time
-     *  and the frame */
+    /** Where a picture goes when no file is given: the user's Screenshots folder */
     [[nodiscard]] static TResult<FString> MakePicturePath(const class MEditor& Editor);
 
     /** True once the current wait, started on its first call, has lasted Seconds */

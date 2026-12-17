@@ -14,7 +14,7 @@ struct FViewportPane final
     /** The picture's size in pixels, from the last time the pane was drawn */
     FVector2 PictureSize;
 
-    /** The entity a click in this pane would select, outlined faintly here; none over the selection, a gizmo or while the view moves */
+    /** The entity a click in this pane would select, faintly outlined */
     MEntity HoveredEntity;
 
     /** The mouse pixel HoveredEntity was found for */

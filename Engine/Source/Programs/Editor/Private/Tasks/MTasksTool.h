@@ -4,8 +4,7 @@
 #include "Panels/MEditorTool.h"
 #include "Tasks/Data/FEditorTaskData.h"
 
-// The editor's background tasks as a tool: it registers task.list and task.cancel, advances
-// the tasks each frame and stops the ones left when it goes
+// The editor's background tasks as a tool: it registers task.list and task.cancel
 class MTasksTool final : public MEditorTool
 {
     friend class FEditorTasks;

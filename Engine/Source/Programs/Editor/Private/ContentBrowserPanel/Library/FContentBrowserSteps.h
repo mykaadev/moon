@@ -22,8 +22,7 @@ public: // Functions
     /** The folder of the project's own assets; a module's are in a folder named like the module */
     static constexpr FStringView ProjectRoot = "Content";
 
-    /** The folder of Entry, such as Content/Sprites or Blockout/Shapes: the directory of its file, or for a scene or a
-     *  prefab the directory of its folder */
+    /** The folder of Entry: its file's directory, or a scene or prefab's folder directory */
     [[nodiscard]] static FString GetFolderOf(class MEditor& Editor, const FAssetEntry& Entry);
 
     /** True when the folder Path is Folder or under it */
@@ -31,7 +30,7 @@ public: // Functions
 
     // The folders and the tiles
 
-    /** Finds the folders and the tiles again when a scan, the folder, the search or the filters changed */
+    /** Finds the folders and tiles again when a scan, the folder, search or filters changed */
     static void Refresh(FContentBrowserData& Data, class MEditor& Editor);
 
     /** Shows and selects nothing that a scan no longer found */
@@ -40,7 +39,7 @@ public: // Functions
     /** True when there is a folder at Path, whatever its capitals */
     [[nodiscard]] static bool HasFolder(const FContentBrowserData& Data, FStringView Path);
 
-    /** Every folder with how many assets are in and under it, sorted by path: Content, then a root for each module with content */
+    /** Every folder with its asset count, sorted by path */
     [[nodiscard]] static TArray<FContentFolderView> GatherFolders(class MEditor& Editor);
 
     /** The folder at Path with no assets counted yet */
@@ -61,17 +60,16 @@ public: // Functions
     /** The place shown now: the folder, the search, the filters and the selected asset */
     [[nodiscard]] static FContentPlace GetPlace(const FContentBrowserData& Data);
 
-    /** Shows Place without recording a step: its folder and its asset selected, scrolled to when bReveal */
+    /** Shows Place without recording a step: its folder and asset selected */
     static void Show(FContentBrowserData& Data, const FContentPlace& Place, bool bReveal);
 
-    /** Selects Assets, or the folder Folder, with Primary as the one clicked last; what was being done to the old
-     *  selection ends */
+    /** Selects Assets or the folder Folder, with Primary as the one clicked last */
     static void SetSelection(FContentBrowserData& Data, TArray<FAssetId> Assets, FAssetId Primary, const FString& Folder = FString());
 
-    /** The ids of the selected assets with commas between, as the asset commands take them, or the selected folder */
+    /** The ids of the selected assets with commas between, or the selected folder */
     [[nodiscard]] static FString GetSelectionText(const FContentBrowserData& Data);
 
-    /** The assets that the selection stands for: the selected ones, or every one in the selected folder */
+    /** The assets the selection stands for: the selected ones, or every one in the folder */
     [[nodiscard]] static TArray<FAssetId> GetTargets(const FContentBrowserData& Data, class MEditor& Editor);
 
     /** Opens the asset Entry through asset.open; no text to show, or why it failed */
@@ -108,7 +106,7 @@ public: // Functions
     /** Makes a folder in the shown one and starts typing its name */
     [[nodiscard]] static TResult<FString> MakeFolder(FContentBrowserData& Data, class MEditor& Editor);
 
-    /** Takes back the latest change of files, or with bRedo makes it again, and shows what it was about */
+    /** Takes back the latest change of files, or with bRedo makes it again */
     [[nodiscard]] static TResult<FString> Undo(FContentBrowserData& Data, class MEditor& Editor, bool bRedo);
 
     /** Shows the selection, or the shown folder, in the file manager */
@@ -133,9 +131,6 @@ public: // Functions
     /** A line about Entry for people, such as "32 × 48 px" or "14 object files" */
     [[nodiscard]] static FString Describe(class MEditor& Editor, const FAssetEntry& Entry);
 
-    /**
-     * The lines about the mesh Id: what its file holds, then its collision, levels of detail and warnings; asks for its
-     * data while it is not read
-     */
+    /** The facts shown about the mesh Id; asks for its data while unread */
     static void ReadMeshInfo(FContentBrowserData& Data, class MEditor& Editor, FAssetId Id);
 };

@@ -4,29 +4,22 @@
 #include "InputEditor/Data/FInputEditorData.h"
 #include "Menus/Library/FMenus.h"
 
-// The input editor's library: the contexts, actions and keys of one .input file. A key is picked by pressing it, and
-// an action lights up while its key is down, so both work without running the game. Every change is saved at once, as one
-// step that undo takes back; a game reads the file when it starts
-//
-//     FInputEditor::Open(Data, Editor, PlayInput);
-//     FInputEditor::Select(Data, EInputList::Actions, 0);
-//     FInputEditor::StartWaiting(Data, FInputEditor::GetKeys(Data).Num());   // the next key pressed is a new one
+// The input editor's library: the contexts, actions and keys of one .input file
 class FInputEditor final
 {
 public: // Functions
     FInputEditor() = delete;
 
-    /** Opens the .input asset Asset and chooses its first action; an invalid id closes the one that is open */
+    /** Opens the .input asset Asset and chooses its first action */
     static void Open(FInputEditorData& Data, class MEditor& Editor, FAssetId Asset);
 
     /** Reads the file again, and keeps what is chosen while it is still there */
     static void Read(FInputEditorData& Data, class MEditor& Editor);
 
-    /** Writes the change Title into the file, for undo to take back; the text to show. A change the file cannot hold is
-     *  dropped, with why */
+    /** Writes the change Title into the file for undo; the text to show, or why it was dropped */
     [[nodiscard]] static TResult<FString> Save(FInputEditorData& Data, class MEditor& Editor, FStringView Title);
 
-    /** Reads the devices for a frame, and gives the key that waits the input that was pressed; the text to show */
+    /** Reads the devices for a frame, and gives the waiting key the pressed input */
     [[nodiscard]] static TResult<FString> BeginFrame(FInputEditorData& Data, class MEditor& Editor);
 
     /** Ends what BeginFrame began, once the view is drawn */
@@ -65,20 +58,19 @@ public: // Functions
     /** True in the first frame the name's field shows, which then takes the keyboard */
     [[nodiscard]] static bool TakeNameFocus(FInputEditorData& Data);
 
-    /** Ends the naming, and when bSubmitted gives the row the name or makes it; a new action then waits for its key. The
-     *  text to show */
+    /** Ends the naming; with bSubmitted the row gets the name or is made. The text to show */
     [[nodiscard]] static TResult<FString> EndNaming(FInputEditorData& Data, class MEditor& Editor, bool bSubmitted);
 
-    /** Has the key Index of the chosen action take the input that is pressed next, the number of keys for a new one */
+    /** Has the key Index of the chosen action take the input pressed next */
     static void StartWaiting(FInputEditorData& Data, int32 Index);
 
-    /** Gives the key Index of the chosen action the input Source, the number of keys for a new one; the text to show */
+    /** Gives the key Index of the chosen action the input Source */
     [[nodiscard]] static TResult<FString> Bind(FInputEditorData& Data, class MEditor& Editor, int32 Index, FInputSource Source);
 
     /** Deletes the chosen row of List; the text to show */
     [[nodiscard]] static TResult<FString> Delete(FInputEditorData& Data, class MEditor& Editor, EInputList List);
 
-    /** What the keys of an action of Type can drive, such as Right, Left, Up and Down; none when there is only one way */
+    /** What the keys of an action of Type can drive, such as Right, Left, Up and Down */
     [[nodiscard]] static TArrayView<const FStringView> GetDirections(EInputValueType Type);
 
     /** Has Key drive the way Direction of GetDirections */
@@ -98,19 +90,18 @@ public: // Functions
     [[nodiscard]] static FString GetLabel(FInputSource Source);
 
 private:
-    /** Gives every context's action of the chosen one's name its type, as a file holds one type for each name */
+    /** Gives every context's action of the chosen one's name its type */
     static void ShareType(FInputEditorData& Data);
 
     /** Hands the file's actions to the devices, with only the chosen context on */
     static void StartTrying(FInputEditorData& Data);
 
-    /** Text as a name for a context or an action: its words joined, such as OpenDoor for "open door". Fails when a name
-     *  cannot hold it */
+    /** Text as a name for a context or action, words joined; fails when a name cannot hold it */
     [[nodiscard]] static TResult<FString> MakeName(FStringView Text);
 
     /** The way Key drives an action of Type, as a place in GetDirections; IndexNone when it has none */
     [[nodiscard]] static int32 GetDirection(const FInputBinding& Key, EInputValueType Type);
 
-    /** The first way that no key of the last round drives, so that up, left, down and right follow each other */
+    /** The first way that no key of the last round drives */
     [[nodiscard]] static int32 GetNextDirection(const FInputActionDesc& Action);
 };

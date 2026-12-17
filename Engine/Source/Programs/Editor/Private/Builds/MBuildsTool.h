@@ -4,8 +4,7 @@
 #include "CoreMinimal.h"
 #include "Panels/MEditorTool.h"
 
-// The editor's builds of its project as a tool: it makes the editor.BuildConfiguration
-// setting and the build commands, and when it goes it stops the running build and removes them
+// The editor's project builds as a tool: it makes the build setting and commands
 class MBuildsTool final : public MEditorTool
 {
     friend class FEditorBuilds;

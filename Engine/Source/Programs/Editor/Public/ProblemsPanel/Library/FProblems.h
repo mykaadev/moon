@@ -4,8 +4,7 @@
 #include "ProblemsPanel/Data/FProblemView.h"
 #include "ProblemsPanel/Data/FProblemsData.h"
 
-// The edit world's problems as rows, and selecting or fixing one; the problems are found again
-// after each change, and once a second for changes made outside commands
+// The edit world's problems as rows, with selecting and fixing one
 class FProblems final
 {
 public: // Functions

@@ -64,7 +64,7 @@ A command is a block of data: an id, a title, a shortcut, its inputs, and the fu
 
 ## MEditor::Play
 
-<!-- stop {"id": "play", "file": "Engine/Source/Programs/Editor/Private/MEditor.cpp", "from": "void MEditor::Play(", "to": null, "mark": ["CopyIntoPlayWorld", "Game = CreateGame();", "Game->OnStart"], "checked": "69eb39b3d704"} -->
+<!-- stop {"id": "play", "file": "Engine/Source/Programs/Editor/Private/MEditor.cpp", "from": "void MEditor::Play(", "to": null, "mark": ["CopyIntoPlayWorld", "Game = CreateGame();", "Game->OnStart"], "checked": "7386f7f2133d"} -->
 
 The editor copies the scene into the play world, makes the game, and starts it.
 
@@ -96,7 +96,7 @@ The application steps the editor, and the editor steps the game. When you pause,
 
 ## Drawing the game in the viewport
 
-<!-- stop {"id": "render-game", "file": "Engine/Source/Programs/Editor/Private/ViewportPanel/UI/SViewportPanelRendering.cpp", "from": "void SViewportPanel::RenderGame(", "to": null, "mark": ["FGameDrawing::Draw"], "checked": "02498b2b9ad7"} -->
+<!-- stop {"id": "render-game", "file": "Engine/Source/Programs/Editor/Private/ViewportPanel/UI/SViewportPanelRendering.cpp", "from": "void SViewportPanel::RenderGame(", "to": null, "mark": ["FGameDrawing::Draw"], "checked": "2900b4d273fa"} -->
 
 The viewport draws the game with the same function as the game program. What you see in the editor is thus what the player sees.
 
@@ -104,7 +104,7 @@ The viewport draws the game with the same function as the game program. What you
 
 ## MEditor::Stop
 
-<!-- stop {"id": "stop", "file": "Engine/Source/Programs/Editor/Private/MEditor.cpp", "from": "void MEditor::Stop()", "to": null, "mark": ["Game->OnShutdown", "ResetWorld();", "Game.Reset();"], "checked": "b216715e658e"} -->
+<!-- stop {"id": "stop", "file": "Engine/Source/Programs/Editor/Private/MEditor.cpp", "from": "void MEditor::Stop()", "to": null, "mark": ["Game->OnShutdown", "ResetWorld();", "Game.Reset();"], "checked": "3608932e6070"} -->
 
 The editor shuts down the game, removes its world and its input actions, and then deletes the game. The game goes last because behaviors in its world can still use it.
 

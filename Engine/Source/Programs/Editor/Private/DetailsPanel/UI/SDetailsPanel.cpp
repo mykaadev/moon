@@ -43,7 +43,7 @@ void SDetailsPanel::DrawMenu(const TArray<FMenuItem>& Items)
 void SDetailsPanel::Draw()
 {
     FDetails::BeginFrame(Data, Editor);
-    // A request to open Add that this page cannot honor is dropped, so it never opens later on another entity
+    // A request to open Add that this page cannot honor is dropped
     const EDetailsPage Page = FDetails::GetPage(Editor);
     Data.bOpenAddMenu = Data.bOpenAddMenu && Page == EDetailsPage::One;
     switch (Page)

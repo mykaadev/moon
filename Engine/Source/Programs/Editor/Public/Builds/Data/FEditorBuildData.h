@@ -3,8 +3,7 @@
 #include "CoreMinimal.h"
 #include "Settings/MSettings.h"
 
-// The editor's builds: the latest one, the configuration they use and the first errors of the
-// latest one, written only by their library
+// The editor's builds: the latest one, its configuration and its first errors
 struct FEditorBuildData final
 {
     /** The latest build, running or finished, or null */

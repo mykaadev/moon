@@ -154,9 +154,7 @@ struct FGizmoDrag final
     float Degrees = 0.0f;
 };
 
-// A line of sight into the world: where it starts, and its direction, of length 1
-//
-//     const FViewRay Down = FViewRay(Above, FVector(0.0f, 0.0f, -1.0f));
+// A line of sight into the world: its start and its direction, of length 1
 struct FViewRay final
 {
     /** A line from the world's origin along its forward axis */
@@ -245,14 +243,13 @@ enum class EBadgePicture : uint8
     Count,  // how many pictures there are
 };
 
-// An entity's marker in the scene, a fixed size in pixels at any distance. In perspective the
-// scene's surfaces hide it, unless it is on top; in the flat views it is always seen
+// An entity's marker in the scene, a fixed size in pixels at any distance
 struct FOverlayMarker final
 {
     /** Where it is in the world */
     FVector Location;
 
-    /** The picture of its round badge, for cameras and lights; unset for a small square dot, for an entity that shows nothing else */
+    /** The picture of its round badge for cameras and lights; unset for a small square dot */
     TOptional<EBadgePicture> Badge;
 
     /** True when its entity is selected, which draws a dot larger and a badge with an accent ring */
@@ -290,7 +287,7 @@ struct FGizmoShape final
     bool bClosed = false;
 };
 
-// Everything drawn over the picture while editing: lines and markers in the scene, texts and the gizmo on the canvas
+// Everything drawn over the picture while editing: scene lines, markers, texts, gizmo
 struct FViewportOverlayView final
 {
     /** Lines in the scene: 3D lines, their width in pixels */
@@ -316,7 +313,7 @@ struct FPlayOverlayView final
     TArray<FString> Stats;
 };
 
-// A ball of the navigation disc: its axis as the view sees it, its color and label, and the view it picks
+// A ball of the navigation disc: its axis, color, label and the view it picks
 struct FNavigationBall final
 {
     /** Its axis as the view sees it, from the gizmo's middle */
@@ -357,7 +354,7 @@ struct FDocumentTabView final
     FString Tooltip;
 };
 
-// What the strip of tabs last came to rest on; when it changes, the tab in front comes into view again
+// What the strip of tabs last came to rest on
 struct FViewportTabRest final
 {
     [[nodiscard]] bool operator==(const FViewportTabRest& Other) const = default;
@@ -369,7 +366,7 @@ struct FViewportTabRest final
     float Room = 0.0f;
 };
 
-// The strip under the tabs while a prefab's tab is active: which prefab, and what the view shows of it
+// The strip under the tabs while a prefab's tab is active
 struct FPrefabStripView final
 {
     /** True while a prefab's tab is active */

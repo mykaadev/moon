@@ -2,8 +2,7 @@
 
 #include "CoreMinimal.h"
 
-// Draws the Problems panel: the edit world's references that point at nothing and sprites
-// without a transform, each with Select and, when one exists, a fix
+// Draws the Problems panel: dangling references and sprites without a transform
 class SProblemsPanel final
 {
 public: // Functions

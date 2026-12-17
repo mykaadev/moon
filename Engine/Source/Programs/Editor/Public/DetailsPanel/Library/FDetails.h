@@ -5,19 +5,13 @@
 #include "Menus/Data/FMenuItem.h"
 #include "Menus/Library/FMenus.h"
 
-// Details' library: what Details shows for the selection (one entity, several, or an Outliner
-// folder) and for the scene's World Settings, and every change. In the edit world, each edit is
-// one transaction, from the press on a field to its release; an edit to several entities goes to
-// all of them. The play world keeps no history
+// Details' library: what it shows for the selection and World Settings, and every change
 class FDetails final
 {
 public: // Functions
     FDetails() = delete;
 
-    /**
-     * Each frame, before drawing Details: ends an edit of an entity no longer selected, and forgets revealed values of
-     * another selection
-     */
+    /** Each frame, before drawing Details: ends an edit of an entity no longer selected */
     static void BeginFrame(FDetailsData& Data, class MEditor& Editor);
 
     /** Ends the open edit when no field is held any more; bFieldHeld from the UI */
@@ -26,7 +20,7 @@ public: // Functions
     /** What Details shows: the Asset Viewer's note while it is in front, else the selection */
     [[nodiscard]] static EDetailsPage GetPage(class MEditor& Editor);
 
-    /** The line Details shows while the Asset Viewer is in front, which says where the asset's facts are */
+    /** The line Details shows while the Asset Viewer is in front */
     [[nodiscard]] static FString GetViewedAssetText(class MEditor& Editor);
 
     // One entity
@@ -67,10 +61,7 @@ public: // Functions
     /** Folds a component's properties, or shows them */
     static void ToggleFolded(FDetailsData& Data, FStringView Key);
 
-    /**
-     * After a component's grid changed a value: the entity jumps there instead of sliding, and several selected
-     * entities take the change
-     */
+    /** Called after a component's grid changed a value, so the entity jumps and others follow */
     static void AfterEdit(FDetailsData& Data, class MEditor& Editor);
 
     // Several entities
@@ -78,7 +69,7 @@ public: // Functions
     /** The top for several selected entities */
     [[nodiscard]] static FDetailsManyView GetMany(class MEditor& Editor);
 
-    /** The components that every selected entity has, with the primary's values; values that differ show as such */
+    /** The components every selected entity has, with the primary's values */
     [[nodiscard]] static FDetailsComponentsView GetSharedComponents(FDetailsData& Data, class MEditor& Editor);
 
     // A folder
@@ -102,7 +93,7 @@ public: // Functions
 
     // Menus
 
-    /** The menu under the top row's More button: Copy Id, Collapse All, Expand All and Delete; empty with nothing selected */
+    /** The menu under the top row's More button; empty with nothing selected */
     [[nodiscard]] static TArray<FMenuItem> BuildMoreMenu(class MEditor& Editor);
 
     /** The menu under a component's More button, empty when it has nothing to offer */

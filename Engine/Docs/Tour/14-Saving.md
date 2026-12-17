@@ -32,7 +32,7 @@ The editor writes one file for each entity, and only for the entities that chang
 
 ## Shortcuts
 
-<!-- stop {"id": "shortcuts", "file": "Engine/Source/Programs/Editor/Private/MEditorCommands.cpp", "from": "void MEditor::RunShortcuts()", "to": null, "mark": ["FindPressedCommand", "file.saveAll", "RunCommand(Command->Id)"], "checked": "f46cf839065a"} -->
+<!-- stop {"id": "shortcuts", "file": "Engine/Source/Programs/Editor/Private/MEditorCommands.cpp", "from": "void MEditor::RunShortcuts()", "to": null, "mark": ["FindPressedCommand", "file.saveAll", "RunCommand(Command->Id)"], "checked": "148e579feb82"} -->
 
 In each frame, the editor looks for the command whose shortcut you pressed, unless a panel holds those keys for itself. Save opens a dialog if the scene does not have a name.
 

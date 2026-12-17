@@ -440,7 +440,7 @@ void SAssetViewerPanel::DrawBar()
 
 void SAssetViewerPanel::HandleMouse(const SUICanvas& Canvas)
 {
-    // The mouse moves the view, the left button orbiting without Alt. F over the picture fits the mesh again and runs no command
+    // The mouse moves the view; F over the picture refits the mesh and runs no command
     FViewportInput Input = FViewportNavigation::ReadInput(Canvas, Editor);
     Input.bAlt = true;
     if (Input.bDraggingLeft || Input.bDraggingRight || Input.bDraggingMiddle)

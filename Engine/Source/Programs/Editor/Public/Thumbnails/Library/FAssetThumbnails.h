@@ -5,8 +5,7 @@
 #include "Thumbnails/Data/FAssetThumbnailData.h"
 #include "Thumbnails/ThumbnailsTypes.h"
 
-// Pictures of what assets are: a texture itself, a flipbook's frame of now, a prefab's sprites,
-// a mesh or a prefab of meshes drawn in 3D, a material's color, a sound's waveform, or the type's icon
+// Pictures of what assets are, drawn to fit each asset type
 class FAssetThumbnails final
 {
 public: // Functions
@@ -21,7 +20,7 @@ public: // Functions
     /** The sound of the asset Id, loaded once; null when it cannot be read */
     [[nodiscard]] static TSharedPtr<class MSound> FindSound(class MEditor& Editor, FAssetId Id);
 
-    /** Forgets the sounds whose files changed, so they are read again; textures reload in place by themselves */
+    /** Forgets the sounds whose files changed, so they are read again */
     static void ForgetChanged(class MEditor& Editor);
 
 private:
@@ -31,7 +30,7 @@ private:
     /** Shows the prefab Entry's sprites in View, as the prefab places them, fitted into a square */
     static void ShowPrefab(class MEditor& Editor, const struct FAssetEntry& Entry, FAssetThumbnailView& View);
 
-    /** Shows the picture of the mesh or prefab Entry drawn from its meshes in View, once it is drawn; asks for it until then */
+    /** Shows the picture of the mesh or prefab Entry drawn in View, asking for it until drawn */
     static void ShowDrawn(class MEditor& Editor, const struct FAssetEntry& Entry, bool bPrefab, FAssetThumbnailView& View);
 
     /** What was loaded to picture assets, held by the thumbnails tool */

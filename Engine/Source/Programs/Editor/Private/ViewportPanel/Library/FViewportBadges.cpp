@@ -4,7 +4,7 @@
 
 #include <cfloat>
 
-// How wide a badge's picture is in its own units: a disc 24 across, its ring, and room to blend their edge
+// How wide a badge's picture is in its own units
 static constexpr float BadgeUnits = 28.0f;
 
 FImage FViewportBadges::MakeBadgeImage(EBadgePicture Picture, int32 Size)
@@ -21,7 +21,7 @@ FImage FViewportBadges::MakeBadgeImage(EBadgePicture Picture, int32 Size)
         return Image;
     }
 
-    // A dark disc in a light ring; the disc is 12 units across from its middle, and the picture takes its entity's color
+    // A dark disc in a light ring, 12 units across from its middle, in its entity's color
     const FUIColors& Colors = SUI::GetStyle().Colors;
     const FColor Light = Colors.EntityOther;
     const FColor Warm = Colors.EntityLight;
@@ -135,7 +135,7 @@ FViewportBadges::FShape FViewportBadges::Outline(FShape Shape, float HalfWidth)
 
 void FViewportBadges::PaintBadge(FImage& Image, FColor Color, const FShape& Distance)
 {
-    // The image spans 28 units, the disc and its ring with room to blend their edge; a pixel is covered by how far inside it is
+    // The image spans 28 units, the disc and ring with room to blend
     const float UnitsPerPixel = BadgeUnits / static_cast<float>(FMath::Max(Image.Width, 1));
     for (int32 Y = 0; Y < Image.Height; ++Y)
     {

@@ -17,8 +17,7 @@ int RunEditorShell(int ArgumentCount, char** Arguments, FStringView ProjectName,
         return 1;
     }
 
-    // The editor draws the world in its viewport, keeps the developer panels docked beside its
-    // own, and keeps a layout and settings apart from the game's
+    // The editor draws the world in its viewport, docks the developer panels, and keeps its layout
     const FString Name = Desc->Title;
     Desc->Title = FString::Format("{} Editor", Name);
     Desc->UserFileName = FString::Format("{}Editor", Name);
@@ -37,7 +36,7 @@ int RunEditorShell(int ArgumentCount, char** Arguments, FStringView ProjectName,
     Splash.Fonts = FUIFontFiles::GetAll();
     Desc->Splash = MoveTemp(Splash);
 
-    // A command file runs at a fixed size with the default layout, so its pictures look the same on every machine
+    // A command file runs at a fixed size and default layout, so pictures match everywhere
     if (CommandLine.GetValue("RunFile").IsSet())
     {
         Desc->bScripted = true;
@@ -45,7 +44,7 @@ int RunEditorShell(int ArgumentCount, char** Arguments, FStringView ProjectName,
         Desc->WindowHeight = 1080;
     }
 
-    // The editor opens the startup scene in its edit world; Play copies it into the play world, and adds the input actions
+    // The editor opens the startup scene in its edit world; Play copies it into the play world
     Desc->bSetUpGame = false;
 
     const TResult<TUniquePtr<MApplication>> Application = MApplication::Create(Desc.GetValue());

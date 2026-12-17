@@ -5,8 +5,7 @@
 #include "ViewportPanel/Data/FViewportViews.h"
 #include "World/FEntityRef.h"
 
-// What the editor was showing, written before it restarts and read when it starts again with
-// -RestoreSession: the open documents, the selection and the viewport's views
+// What the editor was showing, written before a restart and read back with -RestoreSession
 struct FEditorSession final
 {
     /** The scene's asset; invalid for an untitled scene */

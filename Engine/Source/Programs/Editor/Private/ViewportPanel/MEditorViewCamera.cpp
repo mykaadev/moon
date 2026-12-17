@@ -1,6 +1,6 @@
 #include "ViewportPanel/MEditorViewCamera.h"
 
-// How far a drag of one pixel turns the perspective view, in degrees: around a point, and around the eye
+// How far a drag of one pixel turns the perspective view, in degrees
 static constexpr float OrbitYawPerPixel = 0.35f;
 static constexpr float OrbitPitchPerPixel = 0.25f;
 static constexpr float LookPerPixel = 0.2f;
@@ -20,15 +20,14 @@ static constexpr float MaximumPixelsPerCentimeter = 20.0f;
 static constexpr float MinimumFieldOfView = 1.0f;
 static constexpr float MaximumFieldOfView = 170.0f;
 
-// The smallest radius Frame fits, in centimeters: in perspective, and in the orthographic views, which keep some of the
-// world around a small thing as a 2D scene expects
+// The smallest radius Frame fits, in centimeters
 static constexpr float SmallestFrame = 25.0f;
 static constexpr float SmallestOrthographicFrame = 350.0f;
 
-// How fast a smooth move closes in on its goal: the share of the way left that remains after a second is e to the minus this
+// How fast a smooth move closes in: the share left after a second is e to the minus this
 static constexpr float SmoothRate = 12.0f;
 
-// A smooth move ends when what is left is smaller than these: a share of the view's size, a share of the distance or zoom, and degrees
+// A smooth move ends when what is left is smaller than these: size share, distance and degrees
 static constexpr float SnapPlace = 0.0005f;
 static constexpr float SnapRatio = 0.0005f;
 static constexpr float SnapDegrees = 0.01f;

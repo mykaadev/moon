@@ -17,7 +17,7 @@ enum class EEntityType : uint8
     Entity,  // Anything else
 };
 
-// The type, name, icon and color that say what an entity is. Each tool draws and filters entities with these
+// The type, name, icon and color that say what an entity is
 class FEntityIcons final
 {
 public: // Constants

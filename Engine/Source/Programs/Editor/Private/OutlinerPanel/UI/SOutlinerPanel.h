@@ -5,15 +5,7 @@
 #include "Panels/FEditorPanels.h"
 #include "Panels/MEditorTool.h"
 
-// The Outliner panel (Scene.Outliner), as the Main board draws it: a Filter menu (show only
-// unsaved entities, entities with problems or prefab instances; types; folders), a search by
-// name, type or id, + to add an entity, and a More menu (the Type and Id columns, folding
-// everything); chips for the filters on; then a table with the visibility in the viewport
-// and the label with its folder or parent tree. A dot marks an unsaved entity and a sign an
-// entity with a problem. A selection made elsewhere unfolds and scrolls to its row once. The
-// foot counts what shows, what is unsaved and what is selected. A right-click opens a menu of
-// commands for an entity, a folder or the empty space; F2 renames the selected entity in
-// place. Beside it, the Scenes panel lists the project's scenes
+// The Outliner panel (Scene.Outliner): filters, search, a table and a right-click menu
 class SOutlinerPanel final : public MEditorTool
 {
 public: // Functions

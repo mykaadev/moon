@@ -261,7 +261,7 @@ TResult<FCommandResult> MEditor::Restart(bool bRebuild)
     ENGINE_RETURN_IF_ERROR(SaveBeforeRestart());
     ENGINE_RETURN_IF_ERROR(FEditorSessions::Save(FEditorSessions::Capture(*this), ProjectName));
 
-    // The editor's own configuration, built with the engine's script, starts the new editor when it succeeds
+    // The editor's own configuration, built with the engine's script
 #if ENGINE_BUILD_DEBUG
     static constexpr FStringView Configuration = "Debug";
 #else

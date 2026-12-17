@@ -3,8 +3,7 @@
 #include "CoreMinimal.h"
 #include "MainWindow/MainWindowTypes.h"
 
-// Draws the editor's menu bar: the crescent and the project, the menus, the play controls in the middle, the
-// palette, Save, and Build & Run with its configuration at the end; and its dialogs
+// Draws the editor's menu bar: menus, play controls, palette, Save, Build & Run
 class SEditorToolbar final
 {
 public: // Functions
@@ -24,7 +23,7 @@ private:
     /** Draws a menu that the library built, and hands what was chosen back to it */
     void DrawMenu(const TArray<struct FMenuItem>& Items);
 
-    /** Draws Play and its options, and Step and Stop while the game plays, in the middle of what EndWidth leaves */
+    /** Draws Play and its options, and Step and Stop while the game plays */
     void DrawPlayControls(float EndWidth);
 
     /** Draws the end of the bar, EndWidth pixels wide, with a palette button PaletteWidth wide */

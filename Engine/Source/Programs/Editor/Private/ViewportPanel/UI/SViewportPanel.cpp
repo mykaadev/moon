@@ -28,8 +28,7 @@
 #include "ViewportPanel/Library/FViewportMenus.h"
 #include "ViewportPanel/Library/FViewportNavigation.h"
 
-// The navigation disc in the bottom-left corner: its radius, how far its balls reach from the middle, and its distance
-// from the edges, in unscaled pixels
+// The navigation disc in the bottom-left corner: its radius, ball reach and edge distance
 static constexpr float NavigationRadius = 40.0f;
 static constexpr float NavigationReach = 28.0f;
 static constexpr float NavigationMargin = 6.0f;
@@ -93,7 +92,7 @@ void SViewportPanel::Draw()
     DrawSceneStrip();
     DrawToolBar();
 
-    // The panes in a row or a grid; the game, through its camera, takes the whole panel in the active pane
+    // The panes in a row or a grid; the game takes the whole panel in the active pane
     const int32 Count = Editor.IsViewingGame() ? 1 : FViewport::GetPaneCount(Data);
     const FVector2 Room = SUI::GetAvailableSize();
     const float Gap = SUI::Scaled(2.0f);
@@ -143,7 +142,7 @@ MTexture* SViewportPanel::GetPicture(int32 Index) const
 
 bool SViewportPanel::DrawPane(int32 Index, FVector2 Size, bool bSplit)
 {
-    // The picture, then what lies over it: the editor's overlay, or the game's own UI through its camera
+    // The picture, then what lies over it: the editor's overlay or the game's own UI
     FViewport::SelectPane(Data, Index);
     const SUICanvas Canvas(FString::Format("Picture{}", Index), Size);
     FViewport::BeginFrame(Data, Editor, Size, SUI::GetPixelDensity());
@@ -173,7 +172,7 @@ bool SViewportPanel::DrawPane(int32 Index, FVector2 Size, bool bSplit)
     }
     DrawDrop(Canvas, Index, Size);
 
-    // A press, or the wheel, makes the pane under the mouse the active one, which takes the mouse's work and the keys
+    // A press, or the wheel, makes the pane under the mouse the active one
     if (Canvas.WasPressed() || (Canvas.IsHovered() && Canvas.GetWheel() != 0.0f))
     {
         FViewport::ActivatePane(Data, Index);
@@ -199,14 +198,14 @@ bool SViewportPanel::HandlePaneInput(const SUICanvas& Canvas, bool bOverNavigati
     const FViewportInput Input = FViewportNavigation::ReadInput(Canvas, Editor);
     const bool bDragging = Input.bDraggingLeft || Input.bDraggingRight || Input.bDraggingMiddle;
 
-    // While a button holds the picture, or the mouse is held, its keys fly, play or do nothing rather than run commands
+    // While a button holds the picture or the mouse is held, its keys fly or play
     if ((bDragging && !bViewingGame) || Editor.GetApplication().GetSubsystem<MInput>().IsMouseCaptured())
     {
         SUI::HoldShortcuts();
     }
     const bool bOpenMenu = FViewport::HandleInput(Data, Editor, Input, bOverNavigation);
 
-    // Flying, orbiting and panning in perspective hold the mouse, so it never stops at the screen's edge
+    // Flying, orbiting and panning in perspective hold the mouse, so it never hits the edge
     if (!bViewingGame)
     {
         FViewportNavigation::HoldMouse(Data, Editor, Input);
@@ -232,7 +231,7 @@ void SViewportPanel::DrawGameUI(const SUICanvas& Canvas, int32 Index)
         return;
     }
 
-    // The view tools over the game's own UI, so its hints never hide them; the next picture reads the probe's pixel
+    // The view tools over the game's own UI, so its hints never hide them
     if (const MTexture* const Picture = GetPicture(Index))
     {
         MRenderer& Renderer = Editor.GetApplication().GetSubsystem<MRenderer>();
@@ -244,8 +243,7 @@ void SViewportPanel::DrawGameUI(const SUICanvas& Canvas, int32 Index)
 
 void SViewportPanel::DrawDrop(const SUICanvas& Canvas, int32 Index, FVector2 Size)
 {
-    // An asset dragged from the Content Browser: each pane that can place it is outlined, and the one under the mouse
-    // says what letting go does
+    // An asset dragged from the Content Browser: each pane that can place it is outlined
     const TOptional<FString> Dragged = SUI::GetDragged(FEditorMenus::AssetDrag.GetText());
     if (!Dragged.IsSet())
     {
@@ -326,7 +324,7 @@ void SViewportPanel::DrawPlayOverlay(const SUICanvas& Canvas, FVector2 Size)
 
 void SViewportPanel::DrawOverlays(const SUICanvas& Canvas, FVector2 Size)
 {
-    // Made once for the pane: the renderer draws its lines and markers into the scene, the canvas its words and the gizmo
+    // Made once for the pane: the renderer draws its lines and markers, the canvas its words
     const FUIColors& Colors = SUI::GetStyle().Colors;
     FViewportOverlayView& Overlay = PaneRenders[Data.CurrentPane].Overlay;
     Overlay = FViewportDrawing::GetOverlay(
@@ -364,14 +362,14 @@ void SViewportPanel::DrawOverlays(const SUICanvas& Canvas, FVector2 Size)
 
 bool SViewportPanel::DrawNavigation(const SUICanvas& Canvas, FVector2 Size)
 {
-    // A disc with the three axes as the view sees them; a click on a ball looks along that axis, a drag orbits
+    // A disc with the three axes as the view sees them; a click looks along that axis
     const FUIColors& Colors = SUI::GetStyle().Colors;
     const float Radius = SUI::Scaled(NavigationRadius);
     const FVector2 Center = FVector2(SUI::Scaled(NavigationMargin) + Radius, Size.Y - SUI::Scaled(NavigationMargin) - Radius);
     const FVector2 Mouse = Canvas.GetMousePosition();
     const float Reach = SUI::Scaled(NavigationReach);
     const bool bOverDisc = Canvas.IsHovered() && (Mouse - Center).Length() <= Radius;
-    // The face lights while held, except on the 2D plane, which a drag never turns; a faint ring keeps it seen on dark pictures
+    // The face lights while held, except on the 2D plane; a faint ring keeps it seen on dark pictures
     const bool bHeld = Data.bDiscHeld && Data.CurrentPane == Data.ActivePane;
     const bool bPlane = Data.GetPane().View.GetPose().bPlane;
     Canvas.FillCircle(Center, Radius, bHeld && !bPlane ? Colors.Hover.WithAlpha(190) : Colors.Chrome.WithAlpha(140));
@@ -431,7 +429,7 @@ bool SViewportPanel::DrawNavigation(const SUICanvas& Canvas, FVector2 Size)
             Data, HoveredBall != IndexNone ? TOptional<EEditorView>(Balls[HoveredBall].View) : TOptional<EEditorView>());
     }
 
-    // The hovered ball names the view it picks and its key; the face says it drags, except on the 2D plane
+    // The hovered ball names the view it picks and its key
     if (HoveredBall != IndexNone)
     {
         const FNavigationBall& Ball = Balls[HoveredBall];

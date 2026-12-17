@@ -5,10 +5,7 @@
 #include "Panels/MEditorTool.h"
 #include "Thumbnails/Data/FAssetThumbnailData.h"
 
-// What the editor loaded to picture assets, as a tool: the panels share it, and it lets go of
-// the textures and sounds when it goes, before the renderer does. It also draws meshes and
-// prefabs made of meshes into small pictures of their own, one at a time, as the panels ask
-// for them: once their meshes are loaded, from the front and a little above and to the side
+// What the editor loaded to picture assets, shared by panels, drawn one at a time
 class MAssetThumbnailsTool final : public MEditorTool
 {
     friend class FAssetThumbnails;
@@ -57,10 +54,7 @@ private: // Types
     };
 
 private: // Functions
-    /**
-     * The drawn picture of the mesh or prefab Id on Background, or null while it is not drawn yet; asks for it to be
-     * drawn, again when Background changed
-     */
+    /** The drawn picture of mesh or prefab Id on Background, or null while undrawn */
     [[nodiscard]] const class MTexture* FindDrawn(FAssetId Id, bool bPrefab, FColor Background);
 
     /** The world that Asset shows, or null when it has none now */
@@ -79,13 +73,10 @@ private: // Variables
     /** The size of each drawn picture, in pixels */
     static constexpr float PictureSize = 192.0f;
 
-    /**
-     * The share of the asset's box that the view frames. Framing keeps the whole box in view, corners included, which
-     * already leaves a margin around the asset; a smaller box brings it nearer
-     */
+    /** The share of the asset's box that the view frames; a smaller box brings the view nearer */
     static constexpr float FramedShare = 0.9f;
 
-    /** How many frames each picture is drawn in, so what the renderer keeps from frame to frame settles */
+    /** How many frames each picture is drawn in, so what the renderer keeps settles */
     static constexpr int32 FramesToDraw = 3;
 
     /** How many frames a picture waits for its meshes before it gives up */

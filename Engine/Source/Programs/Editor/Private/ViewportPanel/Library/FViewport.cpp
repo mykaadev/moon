@@ -102,7 +102,7 @@ void FViewport::BeginFrame(FViewportData& Data, MEditor& Editor, FVector2 Size, 
     Pane.PictureSize = Size * Density;
     Data.Density = Density;
     FViewportMenus::ReadShown(Data);
-    // Ejecting keeps what the game's camera showed, so the free view starts there; Simulate keeps the editor's view
+    // Ejecting keeps what the game's camera showed; Simulate keeps the editor's view
     Data.bPlayCameraShown = Data.bPlayCameraShown && Editor.IsPlaying();
     if (Editor.IsEjected() != Data.bWasEjected)
     {
@@ -116,8 +116,7 @@ void FViewport::BeginFrame(FViewportData& Data, MEditor& Editor, FVector2 Size, 
             Pane.View.MoveTo(Pose);
         }
     }
-    // A smooth move goes on. In the pane the commands act on, a document the view has not seen yet gets its first look,
-    // and what waited for the picture's size runs
+    // A smooth move goes on; in the active pane, a new document gets its first look
     Pane.View.Advance(FViewportNavigation::GetFrameSeconds(Editor));
     if (Data.CurrentPane == Data.ActivePane && Pane.PictureSize.X >= 1.0f && Pane.PictureSize.Y >= 1.0f)
     {
@@ -133,7 +132,7 @@ bool FViewport::HandleInput(FViewportData& Data, MEditor& Editor, const FViewpor
     const bool bViewingGame = Editor.IsViewingGame();
     const FVector2 Mouse = Input.Mouse * Data.Density;
 
-    // The gizmo takes the mouse first, then the view's navigation, which waits while the game's camera shows the world
+    // The gizmo takes the mouse first, then the view's navigation
     const bool bGizmo = FViewportEdits::UpdateDrag(Data, Editor, Input);
     if (bViewingGame)
     {
@@ -145,7 +144,7 @@ bool FViewport::HandleInput(FViewportData& Data, MEditor& Editor, const FViewpor
         FViewportNavigation::Navigate(Data, Editor, Editor.GetShownWorld(), Input);
     }
 
-    // A click picks the entity alone; with Ctrl, it joins or leaves the selection. Alt and a click orbit or pan instead
+    // A click picks the entity alone; with Ctrl, it joins or leaves the selection
     const bool bOrbitClick = Input.bAlt && !bViewingGame;
     if (Input.bClicked && !bGizmo && !bOverNavigation && !bOrbitClick)
     {
@@ -163,7 +162,7 @@ bool FViewport::HandleInput(FViewportData& Data, MEditor& Editor, const FViewpor
         }
     }
 
-    // A right click without a drag opens the menu of what is under the mouse, or of the spot; not after a flight with the keys
+    // A right click without a drag opens the menu of what is under the mouse
     if (!bPlaying && Input.bRightClicked && !bOverNavigation && !Data.bFlew)
     {
         // One trace for both the menu's spot and the pick
@@ -194,7 +193,7 @@ void FViewport::UpdateHover(FViewportData& Data, MEditor& Editor, const FViewpor
         return;
     }
 
-    // Picking traces meshes, so it runs again only when the mouse, the world, the selection or the document changed
+    // Picking traces meshes, so it runs again only when its inputs changed
     const FVector2 Mouse = Input.Mouse * Data.Density;
     const uint64 World = Editor.GetShownWorld().GetSerial();
     const uint64 Changes = Editor.GetTransactions().GetChangeCount();
@@ -283,7 +282,7 @@ EViewportLayout FViewport::ReadLayout(FStringView Panes)
 
 void FViewport::SetLayout(FViewportData& Data, MEditor& Editor, EViewportLayout Layout)
 {
-    // Every pane's camera is kept, then the new panes look at what the first one does, through the view's own lens
+    // Every pane's camera is kept, then the new panes look at what the first one does
     Data.Layout = Layout;
     const int32 Count = GetPaneCount(Data);
     static constexpr EEditorView NewViews[] = {EEditorView::Top, EEditorView::Front, EEditorView::Right, EEditorView::Perspective};
@@ -375,8 +374,7 @@ float FViewport::ScrollTabs(FViewportData& Data, TArrayView<const float> Widths,
         Total += Widths[Index];
     }
 
-    // A change of the tab in front or of the tabs' room brings the tab in front into view; the wheel is free until the
-    // next one
+    // A change of the front tab or of the tabs' room brings the front tab into view
     FViewportTabRest Rest;
     Rest.Active = Active;
     Rest.Room = Room;
@@ -427,7 +425,7 @@ void FViewport::UpdateDropPreview(FViewportData& Data, MEditor& Editor, FStringV
         Data.DropPreviewRoot = FAssetPlacement::BuildPreview(Editor, *Entry, *Data.DropPreview);
         Data.LastPreviewPixel.Reset();
     }
-    // Finding the surface under the mouse tests triangles, so only when the mouse, the view or the pane changed
+    // Finding the surface under the mouse tests triangles, so only when inputs changed
     const FVector2 Pixel = Mouse * Data.Density;
     if (!Data.LastPreviewPixel.IsSet() || Data.LastPreviewPixel.GetValue() != Pixel
         || Data.LastPreviewPose != Data.GetPane().View.GetPose() || Data.DropPreviewPane != Data.CurrentPane)

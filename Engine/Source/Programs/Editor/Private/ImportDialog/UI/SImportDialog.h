@@ -3,8 +3,7 @@
 #include "CoreMinimal.h"
 #include "ImportDialog/Data/FImportDialogData.h"
 
-// Draws the Import dialog: the files with what each becomes, the settings of each type that has any, a question about a
-// model whose size looks wrong, and Import
+// Draws the Import dialog: files with what each becomes, settings and Import
 class SImportDialog final
 {
 public: // Functions

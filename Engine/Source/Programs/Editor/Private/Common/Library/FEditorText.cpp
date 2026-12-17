@@ -22,7 +22,7 @@ FString FEditorText::FormatAge(double Time)
 
 TArray<FString> FEditorText::DescribeMesh(const FMeshData& Mesh)
 {
-    // The full mesh: its triangles and draws, the images its materials show, its nodes; and each level's triangles
+    // The full mesh: its triangles, draws, images and nodes, and each level's triangles
     const TArray<int32> LodTriangles = CountLodTriangles(Mesh);
     const int32 Triangles = LodTriangles[0];
     int32 Draws = 0;

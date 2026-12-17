@@ -227,7 +227,7 @@ void FViewportMenus::AddDebugItems(TArray<FMenuItem>& Items, MEditor& Editor)
         Groups.AddUnique(Category.Group);
     }
 
-    // The view modes, then the debug drawing: a mode is chosen, the rest switch, the same as the console's show
+    // The view modes, then the debug drawing: a mode is chosen, the rest switch
     for (const FString& Group : Groups)
     {
         Items.Add(FMenus::Header(Group));
@@ -250,7 +250,7 @@ void FViewportMenus::AddDebugItems(TArray<FMenuItem>& Items, MEditor& Editor)
 
 TArray<FMenuItem> FViewportMenus::BuildContextMenu(const FViewportData& Data, MEditor& Editor)
 {
-    // A hit entity gets the selection's menu under a header that names it; empty ground places and pastes there
+    // A hit entity gets the selection's menu under a header that names it
     TArray<FMenuItem> Items;
     const MEntity Selected = Data.bContextOnEntity ? Editor.GetSelection() : MEntity();
     const FVector Point = Data.ContextPoint;
@@ -309,7 +309,7 @@ void FViewportMenus::AddPlaceItems(TArray<FMenuItem>& Items, MEditor& Editor, co
 
 void FViewportMenus::AddSelectionItems(TArray<FMenuItem>& Items, MEditor& Editor, MEntity Selected)
 {
-    // Editing its prefab, framing and piloting it, the clipboard and delete, then snapping it down and making a prefab
+    // Editing its prefab, framing, piloting, clipboard, delete, snapping, making a prefab
     const FString Reference = FWorldCommands::GetReference(Selected);
     FMenus::AddEditPrefab(Items, Editor, Selected);
     Items.Add(FMenus::BrowseToAsset(Editor, FAssetPlacement::FindAssetOf(Selected)));
@@ -330,7 +330,7 @@ void FViewportMenus::AddSelectionItems(TArray<FMenuItem>& Items, MEditor& Editor
 
 TArray<FMenuItem> FViewportMenus::BuildViewMenu(const FViewportData& Data, MEditor& Editor)
 {
-    // Perspective and the 2D plane; the navigation disc and the number keys give the views along the axes
+    // Perspective and the 2D plane; the navigation disc and number keys give the axis views
     TArray<FMenuItem> Items;
     const FEditorViewPose& Pose = Data.GetPane().View.GetPose();
     FMenuItem Perspective =

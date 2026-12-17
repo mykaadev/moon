@@ -115,7 +115,7 @@ void MEditor::SetSelection(TArray<MEntity> Entities, FStringView Folder)
     SelectedFolder = FString(Folder);
     ++SelectionSerial;
 
-    // A new selection is edited in the viewport and Details, so the viewport comes back in front of the Asset Viewer
+    // A new selection is edited in the viewport and Details, so the viewport comes to front
     if (!Selected.IsEmpty() && FindViewedAsset().IsValid())
     {
         Application->GetUI().FocusPanel(FEditorPanels::Viewport);

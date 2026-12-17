@@ -18,7 +18,7 @@ struct FDetailsData final
     /** The edit that is open while a field is held */
     TOptional<FDetailsEdit> Edit;
 
-    /** While several entities are edited together, the ones besides the primary, which an edit that begins takes in too */
+    /** While several entities are edited together, the ones besides the primary */
     TArray<MEntity> EditOthers;
 
     /** The paths whose "Multiple Values" was clicked */
@@ -27,7 +27,7 @@ struct FDetailsData final
     /** The selection the revealed paths belong to */
     TArray<MEntity> RevealedFor;
 
-    /** The values changed while the current component's grid drew, which go to the other selected entities */
+    /** The values changed while the current component's grid drew, for other entities */
     TArray<FDetailsChangedValue> ChangedNow;
 
     /** The entity whose property label was right-clicked */

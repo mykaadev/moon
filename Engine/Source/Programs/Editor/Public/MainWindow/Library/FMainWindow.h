@@ -5,8 +5,7 @@
 #include "Menus/Data/FMenuItem.h"
 #include "Menus/Library/FMenus.h"
 
-// The main window's library: the menu bar, play controls, tool bar, status bar and dialogs as
-// views and menu items, and what their buttons and items do
+// The main window's library: menu bar, play controls, tool bar, status bar and dialogs
 class FMainWindow final
 {
 public: // Functions
@@ -74,7 +73,7 @@ private: // Functions
     /** The Entity menu, acting on the selected entity */
     [[nodiscard]] static TArray<FMenuItem> BuildEntityMenu(class MEditor& Editor);
 
-    /** The Window menu: the listed panels of the editor's groups, then Debug with every other listed panel */
+    /** The Window menu: the listed panels of the editor's groups, then Debug */
     [[nodiscard]] static TArray<FMenuItem> BuildWindowMenu(class MEditor& Editor);
 
     /** The menu of Build & Run: Build, the configurations and the restarts */
@@ -83,7 +82,7 @@ private: // Functions
     /** The Help menu: the documents and About */
     [[nodiscard]] static TArray<FMenuItem> BuildHelpMenu();
 
-    /** The item that shows or closes Panel, checked while it is open: its toggle command when it has one */
+    /** The item that shows or closes Panel, checked while it is open */
     [[nodiscard]] static FMenuItem PanelItem(class MEditor& Editor, const struct FUIPanel& Panel);
 
     /** The main window's state, held by the toolbar */

@@ -36,7 +36,7 @@
 
 static constexpr FLogCategory LogEditorScripts = FLogCategory("EditorScripts");
 
-/** The seconds a line waits for the open documents to load; past them the line fails without running */
+/** The seconds a line waits for the open documents to load; past them it fails */
 static constexpr int32 MaxLoadSeconds = 60;
 
 /** The seconds a line waits for the background tasks to end; past them the line that asked fails */
@@ -333,8 +333,7 @@ TResult<FCommandResult> FEditorScripts::RunMouse(MEditor& Editor, const MCommand
         Place += Origin.GetValue();
     }
 
-    // The buttons go through the window, so the mouse is in its place a frame before them, as with a hand. The UI takes
-    // one change of a button a frame, so a whole click can be given at once
+    // Buttons go through the window, so the mouse is placed a frame earlier
     MWindow& Window = Editor.GetApplication().GetSubsystem<MWindow>();
     if (const FString* const Wheel = Arguments.FindArgument("wheel"))
     {
@@ -655,7 +654,7 @@ void FEditorScripts::Update(MEditor& Editor)
         return;
     }
 
-    // The last line stays open through its pictures and the waits it asked for, so what fails meanwhile is its error
+    // The last line stays open through its pictures and waits, so a failure is its error
     if (Data.PicturesLeft > 0)
     {
         return;

@@ -41,7 +41,7 @@ struct FPrefabInstancesData final
     /** The instance root that shows its overrides; none for none */
     FEntityId Expanded;
 
-    /** What the other scenes were last looked up for: the prefab, the command runs and the reloads, as reading scene files is slow */
+    /** What the other scenes were last looked up for, since reading scene files is slow */
     TOptional<FPrefabInstancesKey> ScenesKey;
 
     /** The other scenes that hold instances of ScenesOf, each with how many, such as "Scenes/Arena" */

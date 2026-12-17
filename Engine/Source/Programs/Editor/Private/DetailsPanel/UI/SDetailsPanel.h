@@ -6,11 +6,7 @@
 #include "Panels/FEditorPanels.h"
 #include "Panels/MEditorTool.h"
 
-// The Details panel (Scene.Details): the selected entity's name,
-// its Active switch and a More menu; a search over property names and Add; then each reflected
-// component, foldable, with its properties under their categories and a More menu that removes
-// it. Several selected entities show the components they share, and a selected Outliner folder
-// its name. With nothing selected it edits the open scene's settings. It only draws
+// The Details panel (Scene.Details): the selected entity's name, components and properties
 class SDetailsPanel final : public MEditorTool
 {
 public: // Functions

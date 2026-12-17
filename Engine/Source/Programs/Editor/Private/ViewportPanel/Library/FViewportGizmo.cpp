@@ -2,19 +2,18 @@
 
 #include <cfloat>
 
-// The axes' colors: X red, Y green, Z blue; and the color of the handle under the mouse or being dragged
+// The axes' colors: X red, Y green, Z blue; and the color of the handle in use
 static constexpr FColor GizmoAxisColors[] = {FColor(238, 107, 107, 255), FColor(125, 203, 122, 255), FColor(110, 155, 245, 255)};
 static constexpr FColor GizmoHotColor = FColor(242, 204, 143, 255);
 
-// The sizes of the handles, in UI pixels: the arrow's head, the boxes at the ends of the scale
-// handles and in the middle, and the shortest handle that still shows
+// The handle sizes in UI pixels: arrow head, scale boxes, and the shortest handle
 static constexpr float ArrowLength = 14.0f;
 static constexpr float ArrowHalfWidth = 6.0f;
 static constexpr float BoxHalf = 5.0f;
 static constexpr float CenterHalf = 6.0f;
 static constexpr float ShortestHandle = 8.0f;
 
-// Where the squares between two axes start and end, and the rings' radius, as parts of a handle's length
+// Where the squares between two axes start and end, and the rings' radius
 static constexpr float PlaneStart = 0.2f;
 static constexpr float PlaneEnd = 0.45f;
 static constexpr float RingScale = 0.85f;
@@ -84,7 +83,7 @@ TArray<FGizmoShape> FViewportGizmo::BuildShapes(const FGizmoFrame& Frame, EViewp
         return Shapes;
     }
 
-    // Squares between two axes, which move or scale across that plane, under an arrow or a box along each axis
+    // Squares between two axes, which move or scale across that plane
     for (int32 Index = 0; Index < 3; ++Index)
     {
         AddPlaneSquare(Shapes, Frame, Index, Camera, PictureSize, Density, Hot);
@@ -287,7 +286,7 @@ EGizmoPart FViewportGizmo::HitTest(TArrayView<const FGizmoShape> Shapes, FVector
             continue;
         }
 
-        // The middle wins over what passes near it; of the others the nearest, and of equals the one drawn last
+        // The middle wins over what passes near it; of the others the nearest
         const float Score = Distance - (Shape.Part == EGizmoPart::Center ? Reach * 2.0f : 0.0f);
         if (Score <= BestScore)
         {
@@ -311,9 +310,7 @@ FViewRay FViewportGizmo::GetRay(const FCameraView& Camera, FVector2 PictureSize,
 float FViewportGizmo::GetAxisDistance(
     const FCameraView& Camera, FVector2 PictureSize, const FVector& Origin, const FVector& Axis, FVector2 Pixel)
 {
-    // The points of the axis line and of the line of sight nearest each other: with the sight
-    // Start + D s and the axis Origin + A t, both directions of length 1, the gap is shortest where
-    // t = e + b s and s = (b e - d) / (1 - b b), for b = D.A, d = D.W, e = A.W, W = Start - Origin
+    // The points of the axis line and the sight line nearest each other
     const FViewRay Ray = GetRay(Camera, PictureSize, Pixel);
     const FVector Offset = Ray.Start - Origin;
     const float B = FVector::DotProduct(Ray.Direction, Axis);
@@ -365,8 +362,7 @@ float FViewportGizmo::GetRingAngle(const FCameraView& Camera, FVector2 PictureSi
         }
     }
 
-    // Seen almost edge-on: the turn of the drag on the screen around the middle, counterclockwise
-    // positive, against the axis when it points at the eye
+    // Seen almost edge-on: the drag's turn on screen around the middle, counterclockwise positive
     const FVector2 Center = Camera.Project(Origin, PictureSize).Screen;
     const FVector2 A = From - Center;
     const FVector2 B = To - Center;

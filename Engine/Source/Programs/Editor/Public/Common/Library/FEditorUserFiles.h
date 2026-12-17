@@ -2,11 +2,7 @@
 
 #include "CoreMinimal.h"
 
-// The editor's own files in the user's data folder, one per project and type, such as
-// Engine/Sessions/PlaygroundEditor.toml
-//
-//     FEditorUserFiles::Save("Sessions", "Playground", Text);
-//     const TResult<TOptional<FString>> Saved = FEditorUserFiles::Load("Sessions", "Playground");
+// The editor's own files in the user's data folder, one per project and type
 class FEditorUserFiles final
 {
 public: // Functions

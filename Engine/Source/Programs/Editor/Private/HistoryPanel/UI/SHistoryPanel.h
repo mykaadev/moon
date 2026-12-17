@@ -5,9 +5,7 @@
 #include "Panels/FEditorPanels.h"
 #include "Panels/MEditorTool.h"
 
-// The History panel (Scene.History): the edit world's transactions, the newest first; a click
-// shows a transaction's commands, and undone ones are faded above a line that marks where the
-// world is now
+// The History panel (Scene.History): the edit world's transactions, newest first
 class SHistoryPanel final : public MEditorTool
 {
 public: // Functions

@@ -204,7 +204,7 @@ struct FProjectFileView final
     /** The data files the game settings can be */
     TArray<FAssetChoiceView> DataFiles;
 
-    /** The registered structs of game settings, for people, that Create can make a file of; empty once the project names a file */
+    /** The registered game settings structs Create can make a file of */
     TArray<FString> CreatableSettings;
 };
 

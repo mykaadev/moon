@@ -55,7 +55,7 @@ TArray<FSpriteQuad> FViewportDrawing::GatherWorldSprites(FViewportData& Data, ME
             return;
         }
         const TStaticArray<FVector2, 4> PlaneCorners = GetSpriteCorners(Plane, Sprite, Transform);
-        // In the edit world, a flipbook plays on the drawn sprite only; the world keeps its authored frame
+        // In the edit world, a flipbook plays on the drawn sprite only
         FAssetId Texture = Sprite.Texture;
         FVector2 RegionPosition = Sprite.RegionPosition;
         FVector2 RegionSize = Sprite.RegionSize;
@@ -200,8 +200,7 @@ FViewportOverlayView FViewportDrawing::GetMarks(const FViewportData& Data, MEdit
         Marks.Markers.Add(MoveTemp(Pivot));
     }
 
-    // A badge on every light and camera, and a dot on what shows nothing else; whether the editor
-    // hides it is asked only of what is marked
+    // A badge on every light and camera and a dot on what shows nothing else
     const MEntity Primary = Editor.GetSelection();
     if (Data.bShowIcons)
     {
@@ -252,7 +251,7 @@ FViewportOverlayView FViewportDrawing::GetOverlay(
     ENGINE_TRACE_SCOPE("Editor.Overlay");
     FViewportOverlayView Overlay;
 
-    // The debug drawing's words, just right of their point; its lines and the colliders the renderer draws
+    // The debug drawing's words, just right of their point; its lines and colliders
     if (const MDebugDraw* const Debug = Editor.GetDebugDraw())
     {
         for (const FDebugShape& Shape : Debug->GetShapes())
@@ -289,10 +288,10 @@ FViewportOverlayView FViewportDrawing::GetOverlay(
         AddCameraFrames(Overlay, Data, Editor, Accent, Faint);
     }
 
-    // What the selection shows in 3D: a camera's frustum, a sun's direction, a mesh's box with Bounds shown
+    // What the selection shows in 3D: a camera's frustum, a sun's direction, a mesh's box
     FViewportScene::AddSelectionLines(Overlay.Lines, Data, Editor, Accent, Muted);
 
-    // The gizmo of the tool on the selection: arrows, rings, or boxes, with the handle under the mouse or dragged lit
+    // The gizmo of the tool on the selection, with the handle in use lit
     const MEntity Selection = Editor.GetSelection();
     const FTransformComponent* const Transform = Selection.IsValid() ? Selection.FindComponent<FTransformComponent>() : nullptr;
     if (Transform != nullptr && Data.Tool != EViewportTool::Select)

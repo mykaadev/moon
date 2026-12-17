@@ -6,10 +6,7 @@
 #include "Panels/FEditorPanels.h"
 #include "Panels/MEditorTool.h"
 
-// The Content Browser panel (Assets.ContentBrowser). Along the top: the folder as a breadcrumb,
-// the search, the filter, Import… and ⋯. Then three columns,
-// which bars between them resize: the folders of Content as a striped tree; the assets of the
-// folder as tiles; and the selected asset's details, actions and references
+// The Content Browser panel (Assets.ContentBrowser): folder tree, asset tiles and details
 class SContentBrowserPanel final : public MEditorTool
 {
 public: // Functions
@@ -59,7 +56,7 @@ private:
     /** Draws the tiles of the shown folder or the search */
     void DrawTiles(float Width, float Height);
 
-    /** Draws one tile, Width pixels wide; true when it was double-clicked. bOutOpenMenu turns true when its menu should open */
+    /** Draws one tile Width pixels wide; true when double-clicked */
     [[nodiscard]] bool DrawTile(const FContentTileView& Tile, float Width, bool& bOutOpenMenu);
 
     /** Lets Tile be dragged from Canvas, with Picture under the mouse; true while it is */
@@ -77,7 +74,7 @@ private:
     /** Moves what was dropped, once the folders are drawn */
     void RunDrop();
 
-    /** Draws the popup menu Id, of the selection or with bGround of the shown folder; opens it first with bOpen */
+    /** Draws the popup menu Id, of the selection or of the shown folder with bGround */
     void DrawPopupMenu(FStringView Id, bool bOpen, bool bGround);
 
     /** Draws the details of the selection, Width pixels wide */

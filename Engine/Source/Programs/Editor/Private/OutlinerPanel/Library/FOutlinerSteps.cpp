@@ -138,7 +138,7 @@ int32 FOutlinerSteps::CountType(const FOutlinerList& List, FStringView Type)
 
 void FOutlinerSteps::FoldAll(FOutlinerData& Data)
 {
-    // Every parent and every folder of a root, hidden folders too, so turning folders on shows them folded
+    // Every parent and every folder of a root, hidden folders too
     Data.FoldedEntities.SetNum(0);
     for (const FOutlinerRow& Row : Data.List.Rows)
     {

@@ -5,9 +5,7 @@
 #include "Menus/Data/FMenuItem.h"
 #include "ViewportPanel/Data/FViewportData.h"
 
-// The gizmo's three snaps: whether each is on, and the size of its steps, which the user's settings keep
-//
-//     const float Step = FViewportSnaps::GetSize(Data, EViewportSnap::Location);
+// The gizmo's three snaps: whether each is on and its step size, kept in the user's settings
 class FViewportSnaps final
 {
 public: // Functions

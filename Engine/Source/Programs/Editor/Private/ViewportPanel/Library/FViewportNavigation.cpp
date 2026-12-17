@@ -11,7 +11,7 @@
 #include "ViewportPanel/Library/FViewBookmarks.h"
 #include "ViewportPanel/Library/FViewportScene.h"
 
-// The range of the flying speed, in centimeters per second, and how much faster one step of the wheel makes it
+// The range of the flying speed in centimeters per second, and the wheel step
 static constexpr float MinimumFlySpeed = 10.0f;
 static constexpr float MaximumFlySpeed = 200000.0f;
 static constexpr float FlySpeedStep = 1.25f;
@@ -22,8 +22,7 @@ static constexpr float FastFlight = 3.0f;
 // The fewest frames a second the view's moves assume, so a stall does not throw the view far
 static constexpr float SlowestFrameRate = 30.0f;
 
-// How far the mouse moves, in UI pixels, before a press on the navigation disc or an Alt-press in a flat view is a drag
-// rather than a click
+// How far the mouse moves, in UI pixels, before a press on the disc is a drag
 static constexpr float DragDistance = 3.0f;
 
 void FViewportNavigation::Navigate(FViewportData& Data, MEditor& Editor, MWorld& World, const FViewportInput& Input)
@@ -37,8 +36,7 @@ void FViewportNavigation::Navigate(FViewportData& Data, MEditor& Editor, MWorld&
         return;
     }
 
-    // Alt and a left drag past a few pixels in a view along an axis turn it into perspective looking the same way, which
-    // then orbits; the 2D plane never turns
+    // Alt and a left drag past a few pixels in an axis view turns it into a perspective view
     const bool bGizmoHeld = Data.Drag.Part != EGizmoPart::None;
     const FEditorViewPose& Pose = Pane.View.GetPose();
     const bool bAltDrag = Input.bAlt && Input.bDraggingLeft && !bGizmoHeld;
@@ -48,7 +46,7 @@ void FViewportNavigation::Navigate(FViewportData& Data, MEditor& Editor, MWorld&
         Pane.View.TurnToPerspective(Pane.PictureSize);
     }
 
-    // Orthographic: the right or middle button pans, and Alt with the left one on the 2D plane; the wheel zooms toward the mouse
+    // Orthographic: right or middle button pans, Alt with the left on the 2D plane
     if (Pane.View.GetPose().IsOrthographic())
     {
         if (Data.bFlying || Data.bOrbiting)
@@ -67,8 +65,7 @@ void FViewportNavigation::Navigate(FViewportData& Data, MEditor& Editor, MWorld&
         return;
     }
 
-    // The right button held looks around and flies; the keys come from the UI, which has the keyboard while the button is held.
-    // Neither a flight nor an orbit starts while the gizmo is held
+    // The right button held looks around and flies; neither starts while the gizmo is held
     if (Input.bDraggingRight && (Data.bFlying || !bGizmoHeld))
     {
         Fly(Data, Editor, Delta, Input.Wheel);
@@ -259,7 +256,7 @@ void FViewportNavigation::TakeView(FViewportData& Data, MEditor& Editor)
     Data.SeenOpenCount = Editor.GetDocumentSerial();
     SetPlaneView(Data, Editor);
 
-    // A scene with meshes shows them in perspective: through its game camera, as the game starts, or else from above and aside
+    // A scene with meshes shows them in perspective: through its game camera, else from above
     MWorld& Shown = Editor.GetShownWorld();
     if (FViewportScene::HasMeshes(Shown))
     {
@@ -346,8 +343,7 @@ void FViewportNavigation::SetPlaneView(FViewportData& Data, MEditor& Editor)
 void FViewportNavigation::FocusSelection(FViewportData& Data, MEditor& Editor, bool bSmooth)
 {
     FViewportPane& Pane = Data.GetPane();
-    // The sizes of the picture and of the meshes decide how near the view goes, so the focus waits for the first frame
-    // and for the selected meshes to load
+    // The picture and mesh sizes decide how near the view goes, so focus waits for them
     FVector Min;
     FVector Max;
     bool bLoading = false;

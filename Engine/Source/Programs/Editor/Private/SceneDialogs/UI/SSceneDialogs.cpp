@@ -143,7 +143,7 @@ void SSceneDialogs::DrawSavePrompt()
         return;
     }
 
-    // What would be lost: the scene and the names of its unsaved objects. The first line sets the dialog's width
+    // What would be lost: the scene and the names of its unsaved objects
     {
         const SUICanvas Width("Scene.SavePrompt.Width", FVector2(SUI::Scaled(SUI::DialogWidth), 1.0f));
     }

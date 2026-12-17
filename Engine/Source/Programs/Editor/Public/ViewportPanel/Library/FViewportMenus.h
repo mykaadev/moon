@@ -6,11 +6,7 @@
 #include "Menus/Library/FMenus.h"
 #include "ViewportPanel/Data/FViewportData.h"
 
-// The viewport's menus, and the view modes and shown things they switch: the layout, Show,
-// right-click and view menus
-//
-//     const TArray<FMenuItem> Items = FViewportMenus::BuildShowMenu(Data, Editor);
-//     (void)FViewportMenus::RunMenuItem(Data, Editor, Items[Chosen]);
+// The viewport's menus and the view modes and shown things they switch
 class FViewportMenus final
 {
 public: // Functions
@@ -19,10 +15,10 @@ public: // Functions
     /** Registers the setting that keeps the shown things between runs, and reads them into Data */
     static void LoadShown(FViewportData& Data, class MEditor& Editor);
 
-    /** Reads the shown things into Data when their setting's text changed, so a change made from the console shows at once */
+    /** Reads the shown things into Data when their setting's text changed */
     static void ReadShown(FViewportData& Data);
 
-    /** The view mode that every view draws, game and editor alike, such as "lit" or "wireframe"; empty without debug drawing */
+    /** The view mode every view draws, such as "lit" or "wireframe"; empty without debug drawing */
     [[nodiscard]] static FStringView GetMode(class MEditor& Editor);
 
     /** Switches every view to the view mode named Mode; false when there is no mode of that name */
@@ -43,13 +39,13 @@ public: // Functions
     /** The Show menu: the viewport's own things, then the view modes and the debug drawing, by group */
     [[nodiscard]] static TArray<FMenuItem> BuildShowMenu(const FViewportData& Data, class MEditor& Editor);
 
-    /** Adds to Items the view modes, then the debug drawing by group, which every view shares and RunMenuItem runs */
+    /** Adds to Items the view modes, then the debug drawing by group */
     static void AddDebugItems(TArray<FMenuItem>& Items, class MEditor& Editor);
 
-    /** The right-click menu: the selection's when an entity was hit, otherwise Place Here and Paste at the spot */
+    /** The right-click menu: the selection's when an entity was hit, else Place Here */
     [[nodiscard]] static TArray<FMenuItem> BuildContextMenu(const FViewportData& Data, class MEditor& Editor);
 
-    /** The view menu: Perspective and the 2D plane, then the camera's speed, a camera from the view and the bookmarks */
+    /** The view menu: Perspective, the 2D plane, camera speed, a camera from the view and bookmarks */
     [[nodiscard]] static TArray<FMenuItem> BuildViewMenu(const FViewportData& Data, class MEditor& Editor);
 
     /** Runs what was chosen in one of the viewport's menus; the text to show, empty for none */
@@ -59,7 +55,7 @@ private:
     /** Adds the Place Here submenu, which places entities, lights and prefabs at At */
     static void AddPlaceItems(TArray<FMenuItem>& Items, class MEditor& Editor, const FString& At);
 
-    /** Adds Edit on an instance, Frame, Pilot on a camera, Duplicate, Copy, Paste, Delete, Snap to Floor, and Unpack or Make Prefab for Selected */
+    /** Adds the selection's menu items, such as Edit, Frame, Duplicate, Delete and Snap to Floor */
     static void AddSelectionItems(TArray<FMenuItem>& Items, class MEditor& Editor, MEntity Selected);
 
     /** Saves the shown things in the user's settings */

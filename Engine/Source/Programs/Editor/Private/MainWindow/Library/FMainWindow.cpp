@@ -35,7 +35,7 @@
 
 TArray<FMenuItem> FMainWindow::BuildMenu(MEditor& Editor, EMainMenu Menu)
 {
-    // The menu's own items, then those that modules add at its extension point, such as MainMenu.Entity
+    // The menu's own items, then those that modules add at its extension point
     TArray<FMenuItem> Items;
     FStringView Point;
     switch (Menu)
@@ -410,7 +410,7 @@ TArray<FMenuItem> FMainWindow::BuildEntityMenu(MEditor& Editor)
 
 TArray<FMenuItem> FMainWindow::BuildWindowMenu(MEditor& Editor)
 {
-    // The listed panels by their menu order: those of the main section first, every other one under Debug
+    // The listed panels by menu order: the main section first, every other under Debug
     TArray<const FUIPanel*> Listed;
     for (const FUIPanel& Panel : Editor.GetApplication().GetUI().GetPanels().GetPanels())
     {

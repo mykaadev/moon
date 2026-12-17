@@ -79,7 +79,7 @@ struct FContentBrowserData final
     /** The warnings the second line's tooltip lists, one per line */
     FString InfoWarnings;
 
-    /** True while the selected asset is still being read, so the lines about it are made again each frame */
+    /** True while the selected asset is still being read, so its lines are remade each frame */
     bool bInfoPending = false;
 
     /** True while the selected tile's name is typed */

@@ -3,8 +3,7 @@
 #include "Commands/CommandsTypes.h"
 #include "CoreMinimal.h"
 
-// The command file that the editor runs, one line a frame, and what each line did, written only
-// by its library
+// The command file the editor runs, one line a frame, and what each line did
 struct FEditorScriptData final
 {
     /** The file's path */
@@ -25,8 +24,7 @@ struct FEditorScriptData final
     /** True while the next line waits for every background task to end */
     bool bWaitForTasks = false;
 
-    /** When the current wait for the tasks or for the scene to load began, in monotonic nanoseconds; 0 when not
-     *  waiting */
+    /** When the current wait began, in monotonic nanoseconds; 0 when not waiting */
     uint64 WaitStart = 0;
 
     /** The pictures asked for and not saved yet */
@@ -41,7 +39,7 @@ struct FEditorScriptData final
     /** True only while the last line's command runs, so pictures it asks for count as the file's */
     bool bInLine = false;
 
-    /** The number of this run of a file, so a picture saved after its file ended is not credited to the next */
+    /** The number of this run of a file, so a late picture is not credited to the next */
     int32 RunId = 0;
 
     /** True while the file runs */

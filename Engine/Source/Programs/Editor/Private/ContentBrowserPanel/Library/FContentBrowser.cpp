@@ -85,7 +85,7 @@ void FContentBrowser::BrowseTo(FContentBrowserData& Data, MEditor& Editor, FAsse
 
 void FContentBrowser::ShowFolder(FContentBrowserData& Data, FStringView Path)
 {
-    // What was selected does not show there, so it is not selected any more; a filter stays, a search ends
+    // What was selected does not show there, so it is not selected any more
     FContentPlace Place = FContentPlace(FString(Path), FAssetId());
     Place.TypeFilters = Data.TypeFilters;
     ShowPlace(Data, Place, false);

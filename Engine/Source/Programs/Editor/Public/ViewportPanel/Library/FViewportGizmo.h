@@ -4,75 +4,48 @@
 #include "Rendering/FCameraView.h"
 #include "ViewportPanel/ViewportPanelTypes.h"
 
-// The math of the viewport's move, rotate and scale gizmos, over a camera's view: where the
-// handles are on the picture, which handle a point of the picture takes, and how far a drag
-// moves, turns or scales along a handle. Positions on the picture are in its pixels
-//
-//     const FGizmoFrame Frame = FViewportGizmo::MakeFrame(Camera, PictureSize, Transform.World, EGizmoSpace::World,
-// EViewportTool::Move, 72.0f);
-//     const float Moved = FViewportGizmo::GetAxisDistance(Camera, PictureSize, Frame.Origin, Frame.Axes[0], Mouse) - AtStart;
+// The math of the move, rotate and scale gizmos over a camera's view, in picture pixels
 class FViewportGizmo final
 {
 public: // Functions
     FViewportGizmo() = delete;
 
-    /**
-     * The gizmo on an entity at World: at its place, its handles along the world's axes or, in Local space, its own;
-     * scale handles always follow its own axes. A handle shows HandlePixels long
-     */
+    /** The gizmo on an entity at World, with handles on world or local axes; HandlePixels long */
     [[nodiscard]] static FGizmoFrame MakeFrame(const FCameraView& Camera, FVector2 PictureSize, const FTransform& World,
         EGizmoSpace Space, EViewportTool Tool, float HandlePixels);
 
     /** How many centimeters of the world one pixel of the picture covers at Point */
     [[nodiscard]] static float GetWorldPerPixel(const FCameraView& Camera, FVector2 PictureSize, const FVector& Point);
 
-    /**
-     * The shapes of Tool's gizmo on the picture, in its pixels divided by Density: arrows or boxes along the axes,
-     * squares between them, rings around them, and the middle. Hot is lit
-     */
+    /** The shapes of Tool's gizmo on the picture, in pixels divided by Density; Hot is lit */
     [[nodiscard]] static TArray<FGizmoShape> BuildShapes(const FGizmoFrame& Frame, EViewportTool Tool,
         const FCameraView& Camera, FVector2 PictureSize, float Density, EGizmoPart Hot);
 
-    /** The part whose shape is under Point, or within Reach of it; the middle first, then the nearest. None when nothing is that near */
+    /** The gizmo part whose shape is under Point or within Reach, middle first */
     [[nodiscard]] static EGizmoPart HitTest(TArrayView<const FGizmoShape> Shapes, FVector2 Point, float Reach);
 
-    /**
-     * The line of sight through the picture point Pixel. An orthographic one starts far behind the picture, so it meets
-     * what lies on either side of the view's plane
-     */
+    /** The line of sight through the picture point Pixel */
     [[nodiscard]] static FViewRay GetRay(const FCameraView& Camera, FVector2 PictureSize, FVector2 Pixel);
 
-    /**
-     * How far along the line through Origin in the direction Axis lies the point nearest the line of sight through
-     * Pixel, in centimeters
-     */
+    /** How far along the line through Origin in direction Axis lies the point nearest the sight line */
     [[nodiscard]] static float GetAxisDistance(
         const FCameraView& Camera, FVector2 PictureSize, const FVector& Origin, const FVector& Axis, FVector2 Pixel);
 
-    /**
-     * Where the line of sight through Pixel meets the plane through Origin that faces Normal; unset when it runs along
-     * the plane or meets it behind the eye
-     */
+    /** Where the line of sight through Pixel meets the plane facing Normal; unset when it misses */
     [[nodiscard]] static TOptional<FVector> GetPlanePoint(
         const FCameraView& Camera, FVector2 PictureSize, const FVector& Origin, const FVector& Normal, FVector2 Pixel);
 
-    /**
-     * How far a drag from the picture point From to To turns around Axis through Origin, in radians. Positive follows
-     * the right-hand rule: a turn about +Z takes +X toward +Y
-     */
+    /** How far a drag from From to To turns around Axis through Origin, in radians */
     [[nodiscard]] static float GetRingAngle(const FCameraView& Camera, FVector2 PictureSize, const FVector& Origin,
         const FVector& Axis, FVector2 From, FVector2 To);
 
     /** Value rounded to the nearest multiple of Step; Value itself when Step is not above 0 */
     [[nodiscard]] static float Snap(float Value, float Step);
 
-    /**
-     * RawDegrees, an angle from -180 to 180, moved by whole turns to the nearest of PreviousDegrees, so an angle
-     * followed frame by frame keeps counting past half a turn
-     */
+    /** Moves RawDegrees by whole turns to the nearest of PreviousDegrees */
     [[nodiscard]] static float Unwrap(float PreviousDegrees, float RawDegrees);
 
-    /** The axis, 0 to 2, of an axis, plane or ring part, where a plane's axis is the one across it; -1 for the others */
+    /** The axis, 0 to 2, of an axis, plane or ring part; -1 for others */
     [[nodiscard]] static int32 GetAxisIndex(EGizmoPart Part);
 
     /** True for the parts that move along an axis, across a plane, around a ring, or at the middle */
@@ -87,7 +60,7 @@ public: // Functions
     [[nodiscard]] static bool IsInside(TArrayView<const FVector2> Corners, FVector2 Point);
 
 private:
-    /** Where Point shows on the picture, in its pixels divided by Density; false when it is behind the eye */
+    /** Where Point shows on the picture, in its pixels divided by Density */
     [[nodiscard]] static bool ToCanvas(
         const FCameraView& Camera, FVector2 PictureSize, float Density, const FVector& Point, FVector2& OutPoint);
 
@@ -95,11 +68,11 @@ private:
     static void AddRing(TArray<FGizmoShape>& Shapes, const FGizmoFrame& Frame, int32 Index, const FCameraView& Camera,
         FVector2 PictureSize, float Density, FColor Color, float Width);
 
-    /** Adds the square across the two axes other than Index, filled and outlined, lit when it is Hot; none when it is seen edge-on */
+    /** Adds the square across the two axes other than Index, lit when Hot; none when seen edge-on */
     static void AddPlaneSquare(TArray<FGizmoShape>& Shapes, const FGizmoFrame& Frame, int32 Index,
         const FCameraView& Camera, FVector2 PictureSize, float Density, EGizmoPart Hot);
 
-    /** Adds the handle along axis Index from Center, ending in Tool's arrow or box, lit when it is Hot; none when it points at the eye */
+    /** Adds the handle along axis Index from Center, ending in Tool's arrow or box */
     static void AddAxisHandle(TArray<FGizmoShape>& Shapes, const FGizmoFrame& Frame, int32 Index, EViewportTool Tool,
         FVector2 Center, const FCameraView& Camera, FVector2 PictureSize, float Density, EGizmoPart Hot);
 

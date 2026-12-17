@@ -3,9 +3,7 @@
 #include "CoreMinimal.h"
 #include "ProjectSettingsPanel/Data/FProjectSettingsData.h"
 
-// Project Settings' logic: the sections, the rows each shows, the layer a change goes to, and
-// every change: a setting's value, the project file's fields, and a command's keys. A change
-// gives the text to show, empty for none, or why it failed
+// Project Settings' logic: sections, rows, target layer and every change
 class FProjectSettings final
 {
 public: // Functions
@@ -14,7 +12,7 @@ public: // Functions
     /** Registers settings.open, which shows a section, through Tool */
     static void RegisterCommands(class MEditorTool& Tool, FProjectSettingsData& Data, class MEditor& Editor);
 
-    /** Shows the window on the section that Section names, such as "Rendering", "keyboard" or "\"Scenes & Startup\"" */
+    /** Shows the window on the section that Section names */
     static void Show(FProjectSettingsData& Data, class MEditor& Editor, FStringView Section);
 
     // The bar
@@ -57,7 +55,7 @@ public: // Functions
     /** The right side's heading: the section's name, or what the search matches */
     [[nodiscard]] static FString GetHeading(const FProjectSettingsData& Data);
 
-    /** Where changes to the shown settings go, as a line for people; Sections are what GetSections gave */
+    /** Where changes to the shown settings go, as a line for people */
     [[nodiscard]] static FString DescribeTarget(
         const FProjectSettingsData& Data, class MEditor& Editor, const TArray<FSettingsSectionView>& Sections);
 
@@ -100,7 +98,7 @@ public: // Functions
     /** True while a command's new keys are being recorded, so keys do not run commands */
     [[nodiscard]] static bool IsRecording(const FProjectSettingsData& Data) { return !Data.RecordingFor.IsEmpty(); }
 
-    /** Takes the keys pressed while recording: Esc cancels, Backspace clears them, others become the command's keys */
+    /** Takes the keys pressed while recording: Esc cancels, Backspace clears */
     [[nodiscard]] static TResult<FString> TakeKeys(FProjectSettingsData& Data, class MEditor& Editor, FStringView Pressed);
 
     /** Puts the command Id's keys back to its default */
@@ -115,23 +113,15 @@ public: // Functions
     [[nodiscard]] static TResult<FString> TypeProjectField(
         FProjectSettingsData& Data, class MEditor& Editor, EProjectField Field, FStringView Text, bool bSubmitted);
 
-    /** Points Field (the startup scene or the game settings) at the asset Id, or at none, and saves the project file */
+    /** Points Field at the asset Id, or at none, and saves the project file */
     [[nodiscard]] static TResult<FString> SetProjectAsset(FProjectSettingsData& Data, class MEditor& Editor, EProjectField Field, FAssetId Id);
 
     // The game settings
 
-    /**
-     * Reads the game settings file that the project names into an instance of the struct its
-     * table names, and runs DrawGrid on it; an edit it reports is kept, and saved to the file
-     * once no field is being edited. Says why when the project names no file, or the file is
-     * not one of a registered struct
-     */
+    /** Edits the game settings file the project names with DrawGrid; says why when it cannot */
     [[nodiscard]] static TResult<void> EditGameSettings(FProjectSettingsData& Data, class MEditor& Editor, bool bEditing,
         const TFunction<bool(const struct FStructInfo& Struct, void* Object)>& DrawGrid);
 
-    /**
-     * Writes a game settings file of the registered struct at Index, with its defaults, as
-     * Content/Settings/<Project>.toml, and names it in the project file
-     */
+    /** Writes a default game settings file of the struct at Index and names it in the project */
     [[nodiscard]] static TResult<FString> CreateGameSettings(FProjectSettingsData& Data, class MEditor& Editor, int32 Index);
 };

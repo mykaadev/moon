@@ -43,7 +43,7 @@ void SEditorStatusBar::DrawOverlay()
         Canvas.Text(FVector2(SUI::Scaled(7.0f), (Size.Y - SUI::GetLineHeight(EUIFont::Small)) * 0.5f), Status.State, Chip.Text);
     }
 
-    // The scene and its entities, then the background tasks, the editor's build and the branch at the end
+    // The scene and its entities, then the background tasks, the build and the branch
     SUI::SameLine(10.0f);
     SUI::TextInFont(Status.Scene, EUIFont::Small, EUITone::Muted);
     DrawTasks();

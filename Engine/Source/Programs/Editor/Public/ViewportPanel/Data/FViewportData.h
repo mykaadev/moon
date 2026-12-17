@@ -12,7 +12,7 @@
 #include "ViewportPanel/ViewportPanelTypes.h"
 #include "World/MWorld.h"
 
-// The viewport's state: the one source of truth for the tool, which only its library reads and writes
+// The viewport's state: the one source of truth for the tool
 struct FViewportData final
 {
     /** The current pane: its camera and its picture size */
@@ -24,7 +24,7 @@ struct FViewportData final
     /** True once the game's camera has shown in this play, so ejecting can start from it */
     bool bPlayCameraShown = false;
 
-    /** The pixel of the game's picture under the mouse, for the brightness probe; unset when the mouse is elsewhere */
+    /** The pixel of the game's picture under the mouse, for the brightness probe */
     TOptional<FVector2> ProbePixel;
 
     /** True while the view was ejected from the game's camera last frame, to notice the change */
@@ -45,7 +45,7 @@ struct FViewportData final
     /** The saved view bookmarks of every scene */
     FViewBookmarkList Bookmarks;
 
-    /** True when the bookmarks are kept in the user's file: not in automated runs, nor when the file cannot be read */
+    /** True when the bookmarks are kept in the user's file */
     bool bKeepBookmarks = false;
 
     /** The camera entity the view looks through and moves, while piloting; none otherwise */
@@ -60,10 +60,7 @@ struct FViewportData final
     /** The view's pose when the piloted camera was last written, to notice a move */
     FEditorViewPose PilotPose;
 
-    /**
-     * A look that waits for the picture to have a size, or for the meshes it fits to load: the first look's fit, a
-     * focus on the selection, or the zoom of a piloted flat camera. The latest one wins
-     */
+    /** A look that waits for the picture to have a size or for meshes to load */
     TFunction<void()> WaitingLook{};
 
     /** How the played game's last picture was seen, in the pane's points; unset without a camera */
@@ -110,7 +107,7 @@ struct FViewportData final
     /** True when the right click hit an entity, so the menu is the selection's; false for empty ground */
     bool bContextOnEntity = false;
 
-    /** The editor's document serial when the open document last got its first look, or had its views restored */
+    /** The editor's document serial when the open document last got its first look */
     uint64 SeenOpenCount = UINT64_MAX;
 
     /** The gizmo's drag, while one runs */
@@ -125,7 +122,7 @@ struct FViewportData final
     /** True once the right button's hold moved the view, so letting go opens no menu */
     bool bFlew = false;
 
-    /** True while Alt and the left button, or a drag on the navigation disc, orbit the perspective view */
+    /** True while Alt and the left button, or the navigation disc, orbit the view */
     bool bOrbiting = false;
 
     /** The world point under the mouse when the orbit began, which the view turns around */
@@ -161,7 +158,7 @@ struct FViewportData final
     /** The pane the drag is over; IndexNone when none */
     int32 DropPreviewPane = IndexNone;
 
-    /** Where the mouse was, in pixels of the picture, when the drop preview last found its place; unset before the first time */
+    /** Where the mouse was, in picture pixels, when the drop preview last found its place */
     TOptional<FVector2> LastPreviewPixel;
 
     /** The view's pose when the drop preview last found its place */

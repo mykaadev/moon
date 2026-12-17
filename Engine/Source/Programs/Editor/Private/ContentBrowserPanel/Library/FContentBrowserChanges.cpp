@@ -87,7 +87,7 @@ TResult<FString> FContentBrowserSteps::Duplicate(
     const TResult<FCommandResult> Copied = RunCommand(Data, Editor, "asset.duplicate", Arguments);
     ENGINE_RETURN_IF_ERROR(Copied);
 
-    // The copy is the one to change next; a module's asset has its copy in the project, so that folder shows
+    // The copy is the one to change next; a module's asset has its copy in the project
     FContentBrowser::BrowseTo(Data, Editor, FAssetId(Copied->Asset));
     return Copied->Message;
 }
@@ -136,7 +136,7 @@ TResult<FString> FContentBrowserSteps::Delete(FContentBrowserData& Data, MEditor
     }
     ENGINE_RETURN_IF_ERROR(CheckCanChange(Data, Editor));
 
-    // Undo brings it back, so only a delete that breaks something asks. Other programs change files too, so it looks again
+    // Undo brings it back, so only a delete that breaks something asks
     Data.ReferencesAt = UINT64_MAX;
     RefreshReferences(Data, Editor);
     if (Data.Users.IsEmpty())

@@ -39,7 +39,7 @@ FOutlinerList FOutliner::GatherList(const FOutlinerData& Data, MEditor& Editor)
     Editor.GetShownWorld().Each<FNameComponent>(
         [&List, &SortNames](MEntity Entity, const FNameComponent& Name)
     {
-        // The scene's settings show in Details with nothing selected, not here, and generated entities nowhere
+        // The scene's settings show in Details with nothing selected; generated ones nowhere
         if (!Entity.HasComponent<FSceneSettingsComponent>() && !Entity.HasComponent<FGeneratedComponent>())
         {
             FOutlinerRow Row;
@@ -77,7 +77,7 @@ void FOutliner::BuildLines(const FOutlinerData& Data, FOutlinerList& List)
         return;
     }
 
-    // Folders first, with their roots; then the roots outside any folder, each with its children below
+    // Folders first, with their roots; then the roots outside any folder
     const TMap<FString, TArray<int32>> FolderRoots = FOutlinerSteps::GetFolderRoots(List);
     for (int32 Folder = 0; Folder < List.Folders.Num(); ++Folder)
     {
@@ -110,7 +110,7 @@ void FOutliner::BuildLines(const FOutlinerData& Data, FOutlinerList& List)
 
 void FOutliner::Refresh(FOutlinerData& Data, MEditor& Editor)
 {
-    // A new selection unfolds the way to its primary entity once; the user may fold or scroll away after
+    // A new selection unfolds the way to its primary entity once
     const MEntity Primary = Editor.GetSelection();
     const bool bFollow = Follow(Data, Editor.GetSelectionSerial(), Primary);
     Data.List = GatherList(Data, Editor);
@@ -292,7 +292,7 @@ void FOutliner::AddEntity(MEditor& Editor)
 
 void FOutliner::Click(FOutlinerData& Data, MEditor& Editor, MEntity Entity, bool bCtrl, bool bShift)
 {
-    // A range starts where the last click without Shift was, so several ranges in a row start at the same row
+    // A range starts where the last click without Shift was
     if (bShift && !bCtrl && Data.Anchor.IsValid())
     {
         const TArray<MEntity> Range = GetRange(Data.List, Data.Anchor, Entity);

@@ -5,9 +5,7 @@
 #include "Panels/MEditorTool.h"
 #include "PrefabInstancesPanel/Data/FPrefabInstancesData.h"
 
-// The Instances panel (Scene.PrefabInstances): the instances of the prefab in the active tab,
-// or of the selected instance's prefab, scene by scene; an instance of the open scene opens
-// to show each value it overrides, with Revert and Apply to Prefab
+// The Instances panel (Scene.PrefabInstances): instances of the prefab in view, with overrides
 class SPrefabInstancesPanel final : public MEditorTool
 {
 public: // Functions
@@ -24,7 +22,7 @@ private:
     /** Draws the row of Instance, the Index-th of the view */
     void DrawInstance(const struct FPrefabInstanceView& Instance, int32 Index);
 
-    /** Draws the rows of the values Instance, the Index-th of the view, overrides, each with Revert and Apply to Prefab */
+    /** Draws the rows of the values Instance, the Index-th of the view, with Revert and Apply */
     void DrawOverrides(const struct FPrefabInstanceView& Instance, int32 Index);
 
 private: // Variables

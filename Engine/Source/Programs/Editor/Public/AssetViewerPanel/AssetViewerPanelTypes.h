@@ -4,7 +4,7 @@
 #include "CoreMinimal.h"
 #include "Strings/FName.h"
 
-// One row of the Asset Viewer's facts column: a label and its value, a warning, or an asset that uses the one shown
+// One row of the Asset Viewer's facts column: a label and value, a warning, or a user
 struct FAssetFactView final
 {
     /** The row's name, such as "Triangles"; empty for a warning, which takes the whole row */
@@ -24,9 +24,6 @@ struct FAssetFactView final
 };
 
 // A section of the Asset Viewer's facts column, such as Geometry, with its rows
-//
-//     FAssetFactSectionView Geometry = FAssetFactSectionView("Geometry");
-//     Sections.Add(MoveTemp(Geometry));
 struct FAssetFactSectionView final
 {
     /** A section without a name yet */

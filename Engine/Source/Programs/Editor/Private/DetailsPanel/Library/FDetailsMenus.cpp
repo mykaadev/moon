@@ -10,7 +10,7 @@
 
 TArray<FMenuItem> FDetails::BuildAddMenu(MEditor& Editor)
 {
-    // The components the entity does not have yet, then every behavior, which an entity can have more than one of; never scene settings
+    // The components the entity lacks, then every behavior; never scene settings
     const MEntity Entity = Editor.GetSelection();
     TArray<FMenuItem> Items;
     for (const bool bBehaviors : {false, true})
