@@ -165,7 +165,7 @@ void FTrace::Counter(const char* Name, double Value)
         return;
     }
     const MScopeLock Lock(Mutex);
-    Current.Counters.Add(FTraceCounter{Name, Value});
+    Current.Counters.Add(FTraceCounter(Name, Value));
 }
 
 void FTrace::Message(ELogLevel Level, FStringView Category, FStringView Text)

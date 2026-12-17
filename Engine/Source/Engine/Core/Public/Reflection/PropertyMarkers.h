@@ -120,28 +120,28 @@ public:
 
 public: // Variables
     /** Marks a member as a property */
-    static constexpr FProperty Property{};
+    static constexpr FProperty Property = FProperty();
 
     /** Shown and edited in the editor */
-    static constexpr FEditAnywhere EditAnywhere{};
+    static constexpr FEditAnywhere EditAnywhere = FEditAnywhere();
 
     /** Shown in the editor, read-only */
-    static constexpr FVisibleAnywhere VisibleAnywhere{};
+    static constexpr FVisibleAnywhere VisibleAnywhere = FVisibleAnywhere();
 
     /** Never saved */
-    static constexpr FTransient Transient{};
+    static constexpr FTransient Transient = FTransient();
 
     /** Saved only to save games */
-    static constexpr FSaveGame SaveGame{};
+    static constexpr FSaveGame SaveGame = FSaveGame();
 
     /** A setting of a settings struct */
-    static constexpr FSetting Setting{};
+    static constexpr FSetting Setting = FSetting();
 
     /** A setting that is a cheat */
-    static constexpr FCheat Cheat{};
+    static constexpr FCheat Cheat = FCheat();
 
     /** A setting read once, at start */
-    static constexpr FReadAtStart ReadAtStart{};
+    static constexpr FReadAtStart ReadAtStart = FReadAtStart();
 
 public: // Functions
     /** The group the property shows under in the editor */

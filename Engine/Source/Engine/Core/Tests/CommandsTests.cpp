@@ -101,7 +101,7 @@ TEST_CASE("The tools still add their commands once the registries froze")
     Late.Description = "Added by a tool.";
     Late.Run = [](const MCommandArguments& /*Arguments*/) -> TResult<FCommandResult>
     {
-        return FCommandResult{};
+        return FCommandResult();
     };
     Commands.Register(Late);
     CHECK(Commands.FindCommand("test.late") != nullptr);
@@ -119,7 +119,7 @@ TEST_CASE("Command ids compare as names, and a removed command leaves the others
         Command.Description = "A test command.";
         Command.Run = [](const MCommandArguments& /*Arguments*/) -> TResult<FCommandResult>
         {
-            return FCommandResult{};
+            return FCommandResult();
         };
         Commands.Register(Command);
     }

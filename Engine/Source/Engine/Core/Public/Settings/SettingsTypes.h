@@ -53,16 +53,16 @@ concept CSettingValue = std::is_same_v<ValueType, bool> || std::is_same_v<ValueT
 struct FSettingDesc final
 {
     /** The area, a dot, then the name, such as "r.VSync". Files, the command line and the console use it, so keep it stable */
-    FString Name{};
+    FString Name;
 
     /** One line for the console and the settings panels */
-    FString Description{};
+    FString Description;
 
     /** The section of the settings panels that shows it, such as "Rendering" */
-    FString Section{};
+    FString Section;
 
     /** For text: the values allowed, compared without regard to case. Empty allows any text */
-    TArray<FString> Options{};
+    TArray<FString> Options;
 
     /** True for a setting that is read once, when it is registered. The console cannot change it, and file changes apply at the next start */
     bool bReadOnly = false;
@@ -75,20 +75,6 @@ struct FSettingDesc final
 
     /** Runs after the value changes. It must not register or unregister settings */
     TFunction<void()> OnChanged{};
-};
-
-// A settings struct, given when it is registered. Each member marked Setting becomes the setting
-// Prefix.Member, described by its Tooltip
-struct FSettingStructDesc final
-{
-    /** The area of its settings, such as "audio" for audio.Volume. Keep it stable */
-    FString Prefix{};
-
-    /** The section of the settings panels that shows its settings, such as "Audio" */
-    FString Section{};
-
-    /** True when its settings are a person's own choices, saved in the user's file */
-    bool bPreference = false;
 };
 
 // The state of one setting, for the console and the settings panels

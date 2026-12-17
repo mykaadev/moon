@@ -13,7 +13,7 @@ public: // Functions
     /** Builds a zone from times in milliseconds */
     [[nodiscard]] static FTraceZone MakeZone(const char* Name, double StartMilliseconds, double EndMilliseconds, int32 Depth, int32 Thread = 0)
     {
-        return FTraceZone{Name, static_cast<uint64>(StartMilliseconds * 1.0e6), static_cast<uint64>(EndMilliseconds * 1.0e6), Depth, Thread};
+        return FTraceZone(Name, static_cast<uint64>(StartMilliseconds * 1.0e6), static_cast<uint64>(EndMilliseconds * 1.0e6), Depth, Thread);
     }
 };
 
@@ -81,7 +81,7 @@ TEST_CASE("Zones are recorded with their nesting in the frame they ran in")
 
 TEST_CASE("Channels that are off record nothing, and log lines land in their frame")
 {
-    static constexpr FLogCategory LogTraceTest{"TraceTest"};
+    static constexpr FLogCategory LogTraceTest = FLogCategory("TraceTest");
     FTrace::SetRecording(true);
     FTrace::Clear();
     FTrace::BeginFrame();

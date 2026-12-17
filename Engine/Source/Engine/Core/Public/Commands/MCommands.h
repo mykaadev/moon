@@ -11,9 +11,7 @@
 // An undoable command opens a change in the history titled with its Title, unless one is open
 // already, which it then joins. Ids compare as names, so "Entity.Rename" finds "entity.rename"
 //
-//     FCommandDesc Rename;
-//     Rename.Id = "entity.rename";
-//     Rename.Title = "Rename Entity";
+//     FCommandDesc Rename("entity.rename", "Rename Entity");
 //     Rename.Run = ...;
 //     Commands.Register(Rename);
 //     TResult<FCommandResult> Result =

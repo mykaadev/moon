@@ -268,7 +268,7 @@ Use `/` in paths on all systems. To read data in the TOML format, use `FTomlNode
 Make a category for your game, and write messages to it:
 
 ```cpp
-inline constexpr FLogCategory LogGame{"Game"};
+inline constexpr FLogCategory LogGame("Game");
 
 FLog::Info(LogGame, "Found {} coins.", Count);
 ```

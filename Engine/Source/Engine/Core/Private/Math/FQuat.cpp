@@ -18,7 +18,7 @@ FQuat FQuat::FromTo(const FVector& From, const FVector& To)
         return FromAxisAngle(Axis.GetSafeNormal(), FMath::Pi);
     }
     const FVector Cross = FVector::CrossProduct(From, To);
-    return FQuat{Cross.X, Cross.Y, Cross.Z, 1.0f + Dot}.GetNormalized();
+    return FQuat(Cross.X, Cross.Y, Cross.Z, 1.0f + Dot).GetNormalized();
 }
 
 FQuat FQuat::operator*(const FQuat& Other) const
@@ -34,7 +34,7 @@ FQuat FQuat::operator*(const FQuat& Other) const
 FVector FQuat::RotateVector(const FVector& Vector) const
 {
     // V' = V + 2W(Q x V) + Q x (2(Q x V)), with Q the axis part
-    const FVector Axis{X, Y, Z};
+    const FVector Axis = FVector(X, Y, Z);
     const FVector Twice = FVector::CrossProduct(Axis, Vector) * 2.0f;
     return Vector + Twice * W + FVector::CrossProduct(Axis, Twice);
 }
@@ -102,7 +102,7 @@ FQuat FQuat::Slerp(const FQuat& A, const FQuat& B, float Alpha)
         FromA = FMath::Sin((1.0f - Alpha) * Angle) / SinAngle;
         FromB = FMath::Sin(Alpha * Angle) / SinAngle;
     }
-    return FQuat{A.X * FromA + Target.X * FromB, A.Y * FromA + Target.Y * FromB, A.Z * FromA + Target.Z * FromB, A.W * FromA + Target.W * FromB}.GetNormalized();
+    return FQuat(A.X * FromA + Target.X * FromB, A.Y * FromA + Target.Y * FromB, A.Z * FromA + Target.Z * FromB, A.W * FromA + Target.W * FromB).GetNormalized();
 }
 
 bool FQuat::Equals(const FQuat& Other, float Tolerance) const

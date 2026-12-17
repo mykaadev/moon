@@ -194,7 +194,7 @@ private:
     template <typename Type>
     static void RunOnNew(const TFunction<void(void*)>& Function)
     {
-        Type Object{};
+        Type Object = Type();
         Function(&Object);
     }
 
@@ -355,7 +355,7 @@ FStructInfo FReflection::Describe()
     FStructInfo Info;
     TArray<FString> Conditions;
 #if ENGINE_WITH_REFLECTION
-    static const Type Defaults{};
+    static const Type Defaults = Type();
     Info.Defaults = &Defaults;
     Info.WithNew = &RunOnNew<Type>;
     Info.Name = FString(FStringView(std::define_static_string(std::meta::identifier_of(^^Type))));

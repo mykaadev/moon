@@ -39,7 +39,7 @@ public: // Functions
     template <typename NumberType>
     [[nodiscard]] static constexpr NumberType Abs(NumberType Value)
     {
-        return Value < NumberType{} ? -Value : Value;
+        return Value < NumberType() ? -Value : Value;
     }
 
     /** The value between A and B at Alpha: 0 gives A, 1 gives B */

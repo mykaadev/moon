@@ -23,6 +23,12 @@ public: // Functions
     /** The value of Name, or null when it was not given */
     [[nodiscard]] const FString* FindArgument(FStringView Name) const;
 
+    /** The value of Name, an input that the command requires; a check failure when it was not given */
+    [[nodiscard]] const FString& GetArgument(FStringView Name) const;
+
+    /** The value of Name, or Default when it was not given */
+    [[nodiscard]] FString GetArgumentOr(FStringView Name, FStringView Default) const;
+
     /** True when the switch Name was given, as --name alone or with any value but "false" */
     [[nodiscard]] bool IsOn(FStringView Name) const;
 

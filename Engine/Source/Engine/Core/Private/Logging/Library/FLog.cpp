@@ -7,17 +7,17 @@ TAtomic<ELogLevel> FLog::MinimumLevel = ELogLevel::Info;
 MMutex FLog::OutputMutex;
 TArray<ILogListener*> FLog::Listeners;
 
-void FLog::WarningOnChange(const FLogCategory& Category, FString& Last, FString Message)
+void FLog::WarningOnChange(const FLogCategory& Category, FString& Last, FStringView Message)
 {
-    if (Last == Message)
+    if (FStringView(Last) == Message)
     {
         return;
     }
-    if (ELogLevel::Warning >= GetMinimumLevel())
+    if (!Message.IsEmpty() && ELogLevel::Warning >= GetMinimumLevel())
     {
         Write(ELogLevel::Warning, Category, Message);
     }
-    Last = MoveTemp(Message);
+    Last = FString(Message);
 }
 
 void FLog::Write(ELogLevel Level, const FLogCategory& Category, FStringView Message)

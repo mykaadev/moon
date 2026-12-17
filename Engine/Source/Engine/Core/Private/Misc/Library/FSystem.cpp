@@ -26,14 +26,14 @@ int64 FSystem::GetUnixSeconds()
 FLocalTime FSystem::ToLocalTime(int64 UnixSeconds)
 {
     const std::time_t Time = static_cast<std::time_t>(UnixSeconds);
-    std::tm Local{};
+    std::tm Local;
 #if defined(_WIN32)
     localtime_s(&Local, &Time);
 #else
     localtime_r(&Time, &Local);
 #endif
-    const std::chrono::year_month_day Date{std::chrono::year(Local.tm_year + 1900), std::chrono::month(static_cast<unsigned>(Local.tm_mon + 1)),
-        std::chrono::day(static_cast<unsigned>(Local.tm_mday))};
+    const std::chrono::year_month_day Date = std::chrono::year_month_day(std::chrono::year(Local.tm_year + 1900), std::chrono::month(static_cast<unsigned>(Local.tm_mon + 1)),
+        std::chrono::day(static_cast<unsigned>(Local.tm_mday)));
     FLocalTime Result;
     Result.Year = Local.tm_year + 1900;
     Result.Month = Local.tm_mon + 1;

@@ -148,16 +148,12 @@ The registries freeze after all `Register` calls. A type registered later stops 
 
 void Register(MRegistries& Registries) override
 {
-    FCommandDesc Report;
-    Report.Id = "weather.report";
-    Report.Title = "Report the Weather";
+    FCommandDesc Report("weather.report", "Report the Weather");
     Report.Category = "Weather";
     Report.Description = "Shows the weather.";
     Report.Run = [](const MCommandArguments&) -> TResult<FCommandResult>
     {
-        FCommandResult Result;
-        Result.Message = "It rains.";
-        return Result;
+        return FCommandResult("It rains.");
     };
     Registries.GetRegistry<MCommands>().Register(MoveTemp(Report));
 }
@@ -174,13 +170,11 @@ Add `UI` to the `PRIVATE_DEPS` of the module first.
 #include "UI/MUIPanelRegistry.h"
 #include "UI/Widgets/SUI.h"
 
-static constexpr FName StatusPanelId{"Weather.Status"};
+static constexpr FName StatusPanelId("Weather.Status");
 
 void Register(MRegistries& Registries) override
 {
-    FUIPanelDesc Status{};
-    Status.Id = StatusPanelId;
-    Status.Title = "Weather";
+    FUIPanelDesc Status(StatusPanelId, "Weather");
     Status.Draw = []() { SUI::Text("It rains."); };
     Registries.GetRegistry<MUIPanelRegistry>().Register(MoveTemp(Status));
 }
@@ -215,16 +209,16 @@ A tool that keeps data is an `M` class, such as `MProblemsTool`. It owns the dat
 
 struct FWeatherSettings final
 {
+    static constexpr FStringView Prefix = "weather";
+    static constexpr FStringView Section = "Weather";
+
     MPROPERTY(Setting, Tooltip("The speed of the wind"))
     float Wind = 5.0f;
 };
 
 void Register(MRegistries& Registries) override
 {
-    FSettingStructDesc Weather;
-    Weather.Prefix = "weather";
-    Weather.Section = "Weather";
-    static_cast<void>(Registries.GetRegistry<MSettings>().Register<FWeatherSettings>(Weather));
+    Registries.GetRegistry<MSettings>().Register<FWeatherSettings>();
 }
 ```
 
@@ -237,11 +231,7 @@ The member is then the setting `weather.Wind`. A session subsystem reads the str
 
 void Register(MRegistries& Registries) override
 {
-    FDebugCategory Rain;
-    Rain.Name = "weather.rain";
-    Rain.Label = "Rain";
-    Rain.Group = "Weather";
-    Registries.GetRegistry<MDebugCategories>().Register(Rain);
+    Registries.GetRegistry<MDebugCategories>().Register(FDebugCategory("weather.rain", "Rain", "Weather"));
 }
 ```
 

@@ -8,7 +8,7 @@
 #include "Toml/FTomlNode.h"
 #include "Toml/Library/FTomlWriter.h"
 
-static constexpr FLogCategory LogSettings{"Settings"};
+static constexpr FLogCategory LogSettings = FLogCategory("Settings");
 
 MSettings::~MSettings() = default;
 
@@ -145,7 +145,7 @@ void MSettings::LoadCommandLine(const MCommandLine& CommandLine)
 
         // -r.VSync alone means true
         const FString Value = CommandLine.GetValue(Name).Get(FString("true"));
-        Values.Add(MakeKey(Name), FLayerValue{Name, Value});
+        Values.Add(MakeKey(Name), FLayerValue(Name, Value));
         if (const FEntry* const Entry = FindEntry(Name); Entry != nullptr && !Normalize(*Entry, Value).IsSet())
         {
             FLog::Warning(LogSettings, "-{}: '{}' is not a valid value. It is ignored.", Name, Value);
@@ -183,7 +183,7 @@ TResult<void> MSettings::SetValue(FStringView Name, FStringView Text, ESettingLa
         case ESettingType::Text:  return MakeError("{} takes one of {}, not '{}'.", Entry->Desc.Name, FString::Join(Entry->Desc.Options, ", "), Text);
         }
     }
-    Layers[static_cast<int32>(Layer)].Add(MakeKey(Name), FLayerValue{Entry->Desc.Name, Value.GetValue()});
+    Layers[static_cast<int32>(Layer)].Add(MakeKey(Name), FLayerValue(Entry->Desc.Name, Value.GetValue()));
     Resolve(*Entry);
     return {};
 }
@@ -294,7 +294,7 @@ MSettings::FEntry& MSettings::AddEntry(FSettingDesc Desc, ESettingType Type, FSt
     return Entry;
 }
 
-void MSettings::AddStruct(const FStructInfo& Struct, FSettingStructDesc Desc, TUniquePtr<FStructEntry> Entry)
+void MSettings::AddStruct(const FStructInfo& Struct, FStringView Prefix, FStringView Section, TUniquePtr<FStructEntry> Entry)
 {
     ENGINE_CHECKF(!Struct.Name.IsEmpty(), "A settings struct needs reflection.");
     for (const TUniquePtr<FStructEntry>& Existing : Structs)
@@ -314,12 +314,11 @@ void MSettings::AddStruct(const FStructInfo& Struct, FSettingStructDesc Desc, TU
         ENGINE_CHECKF(!Property.Tooltip.IsEmpty(), "{}.{} is a Setting without a Tooltip, which the console and the panels show.", Struct.Name, Property.Name);
         void* const Field = Property.GetAddress(Values);
         FSettingDesc Setting;
-        Setting.Name = FString::Format("{}.{}", Desc.Prefix, GetSettingName(Property));
+        Setting.Name = FString::Format("{}.{}", Prefix, GetSettingName(Property));
         Setting.Description = Property.Tooltip;
-        Setting.Section = Desc.Section;
+        Setting.Section = FString(Section);
         Setting.bReadOnly = Property.bReadAtStart;
         Setting.bCheat = Property.bCheat;
-        Setting.bPreference = Desc.bPreference;
         Setting.OnChanged = [this, &Struct]()
         {
             NotifyStructChanged(Struct);
@@ -582,7 +581,7 @@ TArray<MSettings::FLayerValue> MSettings::ReadTable(const FTomlNode& Table, FStr
             FLog::Warning(LogSettings, "{}: '{}' is not a setting of the form area.Name with one value. It is ignored.", Path, Name);
             continue;
         }
-        Values.Add(FLayerValue{Name, MoveTemp(*Text)});
+        Values.Add(FLayerValue(Name, MoveTemp(*Text)));
     }
     return Values;
 }

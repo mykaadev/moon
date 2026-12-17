@@ -15,7 +15,7 @@ public: // Functions
     template <typename NumberType>
     [[nodiscard]] static TOptional<NumberType> Parse(FStringView Text)
     {
-        NumberType Number{};
+        NumberType Number = NumberType();
         const char* const Last = Text.GetData() + Text.Len();
         const std::from_chars_result Result = std::from_chars(Text.GetData(), Last, Number);
         if (Text.IsEmpty() || Result.ec != std::errc{} || Result.ptr != Last)

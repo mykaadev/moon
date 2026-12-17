@@ -46,7 +46,7 @@ TOptional<FColor> FColor::FromText(FStringView Text)
         }
         Channels[Channel] = static_cast<uint8>(High * 16 + Low);
     }
-    return FColor{Channels[0], Channels[1], Channels[2], Channels[3]};
+    return FColor(Channels[0], Channels[1], Channels[2], Channels[3]);
 }
 
 FString FColor::ToText() const

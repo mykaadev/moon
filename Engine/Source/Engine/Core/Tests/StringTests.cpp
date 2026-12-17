@@ -68,7 +68,7 @@ TEST_CASE("FString replace, split and join")
     CHECK(FString("a,b,,c").Split(",", true) == TArray<FString>{"a", "b", "c"});
     CHECK(FString("one").Split(",") == TArray<FString>{"one"});
 
-    const TArray<FString> Parts{"a", "b", "c"};
+    const TArray<FString> Parts = {"a", "b", "c"};
     CHECK(FString::Join(Parts, ", ") == "a, b, c");
     CHECK(FString::Join(TArrayView<const FString>(), ", ").IsEmpty());
 }

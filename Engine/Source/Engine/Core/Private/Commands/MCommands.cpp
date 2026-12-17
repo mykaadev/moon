@@ -3,7 +3,7 @@
 #include "Logging/Library/FLog.h"
 
 // The log category of failed commands
-static constexpr FLogCategory LogCommands{"Commands"};
+static constexpr FLogCategory LogCommands = FLogCategory("Commands");
 
 TResult<MCommandArguments> MCommandArguments::Parse(TArrayView<const FString> Words, const FCommandDesc& Command)
 {
@@ -78,6 +78,19 @@ const FString* MCommandArguments::FindArgument(FStringView Name) const
         }
     }
     return nullptr;
+}
+
+const FString& MCommandArguments::GetArgument(FStringView Name) const
+{
+    const FString* const Value = FindArgument(Name);
+    ENGINE_CHECKF(Value != nullptr, "The command needs --{}. Make it a required input.", Name);
+    return *Value;
+}
+
+FString MCommandArguments::GetArgumentOr(FStringView Name, FStringView Default) const
+{
+    const FString* const Value = FindArgument(Name);
+    return Value != nullptr ? *Value : FString(Default);
 }
 
 bool MCommandArguments::IsOn(FStringView Name) const

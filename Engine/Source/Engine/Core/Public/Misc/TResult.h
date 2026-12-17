@@ -26,7 +26,7 @@ struct FError final
 template <typename... ArgTypes>
 [[nodiscard]] FError MakeError(TFormatString<ArgTypes...> Format, ArgTypes&&... Arguments)
 {
-    return FError{FString::Format(Format, Forward<ArgTypes>(Arguments)...)};
+    return FError(FString::Format(Format, Forward<ArgTypes>(Arguments)...));
 }
 
 // The outcome of an operation that can fail: a value of ValueType, or an FError

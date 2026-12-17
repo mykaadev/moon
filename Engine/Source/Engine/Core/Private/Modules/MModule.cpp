@@ -2,7 +2,7 @@
 
 #include "Modules/MRegistries.h"
 
-static constexpr FLogCategory LogModules{"Modules"};
+static constexpr FLogCategory LogModules = FLogCategory("Modules");
 
 void MModule::RegisterAll(const TArray<TUniquePtr<MModule>>& Modules, MRegistries& Registries)
 {

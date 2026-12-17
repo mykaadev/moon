@@ -76,7 +76,7 @@ The file of the user layer is in `~/.local/share/Engine/Settings/` on Linux and 
 
 ## Add your own setting
 
-Put the settings of a module in one struct, and mark each one with `Setting`. Register the struct in `Register` of the module. Each member becomes a setting with the name `<Prefix>.<Member>`, and its `Tooltip` is its description. A `bool` member keeps its `b` out of the name, so `bVSync` is `r.VSync`:
+Put the settings of a module in one struct, and mark each one with `Setting`. Give the struct a `Prefix` and a `Section`, and register it in `Register` of the module. Each member becomes a setting with the name `<Prefix>.<Member>`, and its `Tooltip` is its description. A `bool` member keeps its `b` out of the name, so `bVSync` is `r.VSync`:
 
 ```cpp
 #include "Modules/MRegistries.h"
@@ -84,13 +84,16 @@ Put the settings of a module in one struct, and mark each one with `Setting`. Re
 
 struct FSpawnSettings final
 {
+    static constexpr FStringView Prefix = "game";
+    static constexpr FStringView Section = "Game";
+
     MPROPERTY(Setting, Tooltip("Enemies for each minute"))
     float SpawnRate = 10.0f;
 };
 
 void Register(MRegistries& Registries) override
 {
-    static_cast<void>(Registries.GetRegistry<MSettings>().Register<FSpawnSettings>({.Prefix = "game", .Section = "Game"}));
+    Registries.GetRegistry<MSettings>().Register<FSpawnSettings>();
 }
 ```
 
@@ -119,7 +122,16 @@ A setting can be a `bool`, an `int32`, a `float`, an `FString` or an enum. `Sect
 | `ReadAtStart` | Read the value one time, at the start. The console cannot change it |
 | `Cheat` | Shipping builds always use the default |
 
-For one value that only the console uses, `Register<float>({.Name = "game.Debug", .Section = "Game"}, 0.0f)` gives a `TSetting<float>` handle. Read it with `Get()`. A setting with `.bPreference = true`, or a struct registered with it, is a person's own choice, such as the look of the editor: **Edit > Settings** shows its section in the Editor group and saves it in the user file.
+For one value that only the console uses, register a single setting. It gives a `TSetting` handle. Read it with `Get()`:
+
+```cpp
+FSettingDesc Desc;
+Desc.Name = "game.Debug";
+Desc.Section = "Game";
+TSetting<float> Debug = Settings.Register<float>(Desc, 0.0f);
+```
+
+A single setting with `bPreference` set to true is a person's own choice, such as the look of the editor. **Edit > Settings** shows its section in the Editor group and saves it in the user file.
 
 ## Add your own command
 
@@ -128,23 +140,23 @@ Register a command when the game starts, and remove it when the game stops. The 
 ```cpp
 void MMyGame::OnStart(MApplication& Application)
 {
-    Application.GetConsole().RegisterCommand({
-        .Name = "give ore",
-        .Arguments = "<count>",
-        .Description = "Put ore in the hold of the ship",
-        .bCheat = true,
-        .Run = [this](MConsole& Console, TArrayView<const FString> Arguments)
+    FConsoleCommandDesc GiveOre;
+    GiveOre.Name = "give ore";
+    GiveOre.Arguments = "<count>";
+    GiveOre.Description = "Put ore in the hold of the ship";
+    GiveOre.bCheat = true;
+    GiveOre.Run = [this](MConsole& Console, TArrayView<const FString> Arguments)
+    {
+        const TOptional<int32> Count = Arguments.IsEmpty() ? TOptional<int32>() : Arguments[0].ToInt32();
+        if (!Count.IsSet())
         {
-            const TOptional<int32> Count = Arguments.IsEmpty() ? TOptional<int32>() : Arguments[0].ToInt32();
-            if (!Count.IsSet())
-            {
-                Console.Print("give ore needs a number, such as give ore 5.", EConsoleTone::Error);
-                return;
-            }
-            AddOre(*Count);
-            Console.Print("Done.", EConsoleTone::Success);
-        },
-    });
+            Console.Print("give ore needs a number, such as give ore 5.", EConsoleTone::Error);
+            return;
+        }
+        AddOre(*Count);
+        Console.Print("Done.", EConsoleTone::Success);
+    };
+    Application.GetConsole().RegisterCommand(MoveTemp(GiveOre));
 }
 
 void MMyGame::OnShutdown(MApplication& Application)

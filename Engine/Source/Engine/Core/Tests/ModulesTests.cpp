@@ -58,7 +58,7 @@ public: // Functions
 
 TEST_CASE("A name equals another with the same text in any letter case, and the hash is made at compile time")
 {
-    static constexpr FName Sound{"Sound"};
+    static constexpr FName Sound = FName("Sound");
     static_assert(Sound == FName("SOUND"));
     static_assert(!(Sound == FName("Sounds")));
     static_assert(FName().IsEmpty());

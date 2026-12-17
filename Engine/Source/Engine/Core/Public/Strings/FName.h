@@ -8,7 +8,7 @@
 // time, and two names compare by their hashes, so "Mesh" equals "mesh". A name made from text
 // read at runtime views that text, which must outlive it
 //
-//     static constexpr FName Sound{"Sound"};
+//     static constexpr FName Sound = FName("Sound");
 //     const bool bIsSound = FName::FromRuntime(TypeText) == Sound;
 class FName final
 {

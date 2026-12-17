@@ -140,7 +140,7 @@ TEST_CASE("TStaticArray takes one value per element from braces")
     CHECK(Values[0] == 4);
     CHECK(Values[2] == 6);
 
-    static constexpr TStaticArray<float, 2> Halves{0.5f, 1.5f};
+    static constexpr TStaticArray<float, 2> Halves = {0.5f, 1.5f};
     static_assert(Halves[1] == 1.5f);
 
     const TStaticArray<int32, 3> Copy = Values;

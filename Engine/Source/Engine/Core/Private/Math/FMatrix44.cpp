@@ -109,7 +109,7 @@ TStaticArray<FPlane, 6> FMatrix44::GetViewPlanes() const
         {
             Values[Column] = Plane == 5 ? M[Column][2] : M[Column][3] + Signs[Plane] * M[Column][Rows[Plane]];
         }
-        const FVector Normal{Values[0], Values[1], Values[2]};
+        const FVector Normal = FVector(Values[0], Values[1], Values[2]);
         const float Length = FMath::Max(Normal.Length(), 1e-20f);
         Planes[Plane] = {Normal / Length, Values[3] / Length};
     }

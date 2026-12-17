@@ -54,5 +54,5 @@ public: // Functions
 
 private: // Variables
     /** The value */
-    std::atomic<ValueType> Value{};
+    std::atomic<ValueType> Value;
 };

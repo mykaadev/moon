@@ -6,7 +6,7 @@
 struct FReflectedSpot final
 {
     MPROPERTY(EditAnywhere)
-    FVector2 Position{1.0f, 2.0f};
+    FVector2 Position = FVector2(1.0f, 2.0f);
 
     MPROPERTY(EditAnywhere)
     int32 Floor = 3;
@@ -123,7 +123,7 @@ struct FReflectedShaped final
     bool bHollow = false;
 
     MPROPERTY(EditAnywhere, EditCondition("Shape == Box"), Units("cm"))
-    FVector Size{100.0f, 100.0f, 100.0f};
+    FVector Size = FVector(100.0f, 100.0f, 100.0f);
 
     MPROPERTY(EditAnywhere, EditCondition("Shape == Sphere | Capsule"), Units("cm"), ClampMin(0.0f))
     float Radius = 50.0f;
@@ -214,7 +214,7 @@ TEST_CASE("Lists compare by count, then element by element, and copy whole")
 
     FReflection::Copy(Spots, &B, &A);
     CHECK(FReflection::IsEqual(Spots, &A, &B));
-    CHECK(B.Spots[1].Position == FVector2{5.0f, 6.0f});
+    CHECK(B.Spots[1].Position == FVector2(5.0f, 6.0f));
     FReflection::ResetToDefault(Shaped, Spots, &B);
     CHECK(B.Spots.IsEmpty());
 }

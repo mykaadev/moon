@@ -9,7 +9,7 @@ TEST_CASE("A transform's matrix moves points as the transform does")
     Transform.Location = {100.0f, -20.0f, 5.0f};
     Transform.Rotation = FQuat::FromAxisAngle({0.0f, 0.0f, 1.0f}, FMath::Pi * 0.5f);
     Transform.Scale = {2.0f, 2.0f, 2.0f};
-    const FVector Point{3.0f, 4.0f, 1.0f};
+    const FVector Point = FVector(3.0f, 4.0f, 1.0f);
     const FVector Moved = FMatrix44::FromTransform(Transform).TransformPoint(Point);
     const FVector Expected = Transform.TransformPosition(Point);
     CHECK(Moved.X == doctest::Approx(Expected.X));
@@ -89,7 +89,7 @@ TEST_CASE("The view planes keep what the camera sees and drop what is behind it 
 
 TEST_CASE("A plane's distance is signed by the side its normal faces")
 {
-    const FPlane Plane{FVector::Up(), -100.0f};
+    const FPlane Plane = FPlane(FVector::Up(), -100.0f);
     CHECK(Plane.GetDistance({5.0f, 7.0f, 150.0f}) == doctest::Approx(50.0f));
     CHECK(Plane.GetDistance({0.0f, 0.0f, 100.0f}) == doctest::Approx(0.0f));
     CHECK(Plane.GetDistance({0.0f, 0.0f, 40.0f}) == doctest::Approx(-60.0f));

@@ -16,7 +16,7 @@
 //
 //     TArray<uint8> Bytes;
 //     FBinary::Write(Bytes, Data);
-//     FBinary::FReader Reader{Bytes};
+//     FBinary::FReader Reader = FBinary::FReader(Bytes);
 //     FMeshData Copy;
 //     const bool bRead = FBinary::Read(Reader, Copy) && Reader.GetLeft() == 0;
 //     static constexpr uint64 Layout = FBinary::HashLayout<FMeshData>();
@@ -27,7 +27,7 @@ public: // Types
     struct FReader final
     {
         /** The bytes read from */
-        TArrayView<const uint8> Bytes{};
+        TArrayView<const uint8> Bytes;
 
         /** How many of them are read */
         int32 Offset = 0;

@@ -56,7 +56,7 @@ Other conditions are `"!bHasShadow"` for false, and `"Shape == Box | Sphere"` fo
 
 ```cpp
 MPROPERTY(EditAnywhere, AssetType(FAssetsAssetTypes::Texture))
-FAssetId Icon{};
+FAssetId Icon;
 ```
 
 The editor offers only textures. Each module that owns a type of asset keeps its name as a constant, such as `FAssetsAssetTypes::Mesh`, `FWorldAssetTypes::Prefab` or `FGameUIAssetTypes::Widget`. A type that no linked module registers stops the program at the start. Refer to [Assets](Assets.md).

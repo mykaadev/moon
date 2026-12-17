@@ -40,11 +40,15 @@ class FTomlNode;
 // A module keeps its settings in a struct whose members are marked Setting, and registers it;
 // its subsystems read the struct in Initialize and again in OnSettingsChanged:
 //
-//     struct FAudioSettings final { MPROPERTY(Setting, Tooltip("How loud every sound plays")) float Volume = 1.0f; };
-//     FSettingStructDesc AudioDesc;
-//     AudioDesc.Prefix = "audio";
-//     AudioDesc.Section = "Audio";
-//     Settings.Register<FAudioSettings>(AudioDesc);
+//     struct FAudioSettings final
+//     {
+//         static constexpr FStringView Prefix = "audio";
+//         static constexpr FStringView Section = "Audio";
+//
+//         MPROPERTY(Setting, Tooltip("How loud every sound plays"))
+//         float Volume = 1.0f;
+//     };
+//     Settings.Register<FAudioSettings>();
 //     const float Volume = Settings.GetSettings<FAudioSettings>().Volume;
 //
 // Values for settings that no code has registered yet are kept, so a setting that registers
@@ -71,15 +75,16 @@ public: // Functions
         return TSetting<ValueType>(&GetStorage<ValueType>(Entry));
     }
 
-    /** Adds a setting for each member of StructType marked Setting, named Prefix.Member, with the member's default; returns the values, which the settings keep up to date */
+    /** Adds a setting for each member of StructType marked Setting, named StructType::Prefix.Member and shown under
+     *  StructType::Section, with the member's default; returns the values, which the settings keep up to date */
     template <typename StructType>
         requires(!CSettingValue<StructType>)
-    const StructType& Register(FSettingStructDesc Desc)
+    const StructType& Register()
     {
         TUniquePtr<TStructEntry<StructType>> Entry = MakeUnique<TStructEntry<StructType>>();
         Entry->Values = &Entry->Instance;
         const StructType& Values = Entry->Instance;
-        AddStruct(FReflection::GetStruct<StructType>(), MoveTemp(Desc), MoveTemp(Entry));
+        AddStruct(FReflection::GetStruct<StructType>(), StructType::Prefix, StructType::Section, MoveTemp(Entry));
         return Values;
     }
 
@@ -196,7 +201,7 @@ private:
     struct TStructEntry final : FStructEntry
     {
         /** The values */
-        StructType Instance{};
+        StructType Instance = StructType();
     };
 
     /** What runs after a change of a settings struct, for one owner */
@@ -225,8 +230,9 @@ private:
     /** Adds the entry of a new setting and gives it its value; Property and Field are the member it keeps equal to the value, or null */
     FEntry& AddEntry(FSettingDesc Desc, ESettingType Type, FString DefaultText, const FPropertyInfo* Property = nullptr, void* Field = nullptr);
 
-    /** Keeps Entry, a settings struct of type Struct, and adds a setting for each of its members marked Setting */
-    void AddStruct(const FStructInfo& Struct, FSettingStructDesc Desc, TUniquePtr<FStructEntry> Entry);
+    /** Keeps Entry, a settings struct of type Struct, and adds the setting Prefix.Member, shown under Section, for each
+     *  of its members marked Setting */
+    void AddStruct(const FStructInfo& Struct, FStringView Prefix, FStringView Section, TUniquePtr<FStructEntry> Entry);
 
     /** The values of the registered settings struct Struct; a check failure when it is not registered */
     [[nodiscard]] const void* GetStructValues(const FStructInfo& Struct) const;

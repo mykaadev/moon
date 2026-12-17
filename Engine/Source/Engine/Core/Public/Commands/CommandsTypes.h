@@ -17,8 +17,28 @@ enum class EChangeSource : uint8
 };
 
 // One input that a command takes, for help, the palette and checks
+//
+//     Rename.Inputs.Add(FCommandInput::MakeRequired("name", "text", "The new name"));
 struct FCommandInput final
 {
+    /** An input that the command fails without */
+    [[nodiscard]] static FCommandInput MakeRequired(FStringView Name, FStringView Type, FStringView Description)
+    {
+        FCommandInput Input = MakeOptional(Name, Type, Description);
+        Input.bRequired = true;
+        return Input;
+    }
+
+    /** An input that may be left out */
+    [[nodiscard]] static FCommandInput MakeOptional(FStringView Name, FStringView Type, FStringView Description)
+    {
+        FCommandInput Input;
+        Input.Name = FString(Name);
+        Input.Type = FString(Type);
+        Input.Description = FString(Description);
+        return Input;
+    }
+
     /** The name typed after --, such as "entity" */
     FString Name;
 
@@ -29,7 +49,7 @@ struct FCommandInput final
     bool bRequired = false;
 
     /** One line about it, such as what it means when left out */
-    FString Description{};
+    FString Description;
 };
 
 // One --name=value given to a command
@@ -45,14 +65,30 @@ struct FCommandArgument final
 // What a command gives back
 struct FCommandResult final
 {
+    /** A result that says nothing */
+    FCommandResult() = default;
+
+    /** A result that says InMessage */
+    explicit FCommandResult(FString InMessage)
+        : Message(MoveTemp(InMessage))
+    {
+    }
+
+    /** A result about the entity InEntity that says InMessage */
+    FCommandResult(FString InMessage, uint32 InEntity)
+        : Message(MoveTemp(InMessage))
+        , Entity(InEntity)
+    {
+    }
+
     /** One line for people, such as "Created 'Rock'" */
-    FString Message{};
+    FString Message;
 
     /** The number of the entity that the command made or changed, in the world it ran on, when it is about one */
-    TOptional<uint32> Entity{};
+    TOptional<uint32> Entity;
 
     /** The GUID of the asset that the command made, when it made one */
-    FGuid Asset{};
+    FGuid Asset;
 };
 
 // One run of a command, as the report of a command file lists it
@@ -65,10 +101,10 @@ struct FCommandRecord final
     EChangeSource Source = EChangeSource::Editor;
 
     /** The command line, such as "entity.rename --name=Hero" */
-    FString Line{};
+    FString Line;
 
     /** What it said: its message, or the error */
-    FString Result{};
+    FString Result;
 
     /** False when it failed */
     bool bSucceeded = true;
@@ -76,8 +112,22 @@ struct FCommandRecord final
 
 // A command: something a person, the console or a tool can do by its id, with typed
 // inputs. Commands that change the document are undoable: they run inside a change of the history
+//
+//     FCommandDesc Rename("entity.rename", "Rename Entity");
+//     Rename.Category = "Entity";
+//     Rename.Run = MCommands::Bind(&FEntityCommands::Rename, Context);
 struct FCommandDesc final
 {
+    /** A command without an id yet */
+    FCommandDesc() = default;
+
+    /** A command with its id and its name for people */
+    FCommandDesc(FStringView InId, FStringView InTitle)
+        : Id(InId)
+        , Title(InTitle)
+    {
+    }
+
     /** The id, an area and a verb, such as "entity.create" */
     FString Id;
 
@@ -91,10 +141,10 @@ struct FCommandDesc final
     FString Description;
 
     /** The keys that run it, such as "Ctrl Shift N", or empty */
-    FString Shortcut{};
+    FString Shortcut;
 
     /** The inputs it takes */
-    TArray<FCommandInput> Inputs{};
+    TArray<FCommandInput> Inputs;
 
     /** True when it changes the document, so it lands in the undo history */
     bool bUndoable = false;
@@ -112,5 +162,5 @@ struct FCommandDesc final
      * The menus that also show it, by their extension point, such as "Outliner.Context" or "MainMenu.Entity". A menu
      * fills the inputs it knows, such as entity, and marks the item as added
      */
-    TArray<FString> Menus{};
+    TArray<FString> Menus;
 };

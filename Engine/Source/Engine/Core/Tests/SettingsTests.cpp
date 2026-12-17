@@ -191,6 +191,12 @@ enum class ETestQuality : uint8
 // Settings of a test module, one of each type a setting holds
 struct FTestSoundSettings final
 {
+    /** The area of these settings */
+    static constexpr FStringView Prefix = "audio";
+
+    /** The section of the settings panels that shows them */
+    static constexpr FStringView Section = "Audio";
+
     /** How loud every sound plays */
     MPROPERTY(Setting, Tooltip("How loud every sound plays"))
     float Volume = 1.0f;
@@ -219,9 +225,7 @@ struct FTestSoundSettings final
 TEST_CASE("A settings struct listener may add and remove listeners while it runs")
 {
     MSettings Settings;
-    FSettingStructDesc Desc;
-    Desc.Prefix = "audio";
-    Settings.Register<FTestSoundSettings>(Desc);
+    Settings.Register<FTestSoundSettings>();
     TArray<FString> Calls;
     const int32 First = 0;
     const int32 Second = 0;
@@ -258,10 +262,7 @@ TEST_CASE("A settings struct registers a setting for each member marked Setting 
     {
         Changed.Add(Struct.Name);
     });
-    FSettingStructDesc Desc;
-    Desc.Prefix = "audio";
-    Desc.Section = "Audio";
-    const FTestSoundSettings& Sound = Settings.Register<FTestSoundSettings>(Desc);
+    const FTestSoundSettings& Sound = Settings.Register<FTestSoundSettings>();
     CHECK(&Settings.GetSettings<FTestSoundSettings>() == &Sound);
     CHECK(Changed.IsEmpty());
 
@@ -291,9 +292,7 @@ TEST_CASE("A settings struct registers a setting for each member marked Setting 
     MSettings Loaded;
     const char* Arguments[] = {"Game", "-audio.Volume=0.25"};
     Loaded.LoadCommandLine(MCommandLine::Parse(2, Arguments));
-    FSettingStructDesc LoadedDesc;
-    LoadedDesc.Prefix = "audio";
-    CHECK(Loaded.Register<FTestSoundSettings>(LoadedDesc).Volume == 0.25f);
+    CHECK(Loaded.Register<FTestSoundSettings>().Volume == 0.25f);
 
     Settings.RemoveOnStructChanged(&Owner);
     Changed.Clear();

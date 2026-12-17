@@ -20,11 +20,11 @@ enum class ELogLevel : uint8
 
 // A named log channel. Declare one for each area of code, at the top of a .cpp file
 //
-//     static constexpr FLogCategory LogSandbox{"Sandbox"};
+//     static constexpr FLogCategory LogSandbox = FLogCategory("Sandbox");
 //
 // or in a header when many files share it
 //
-//     inline constexpr FLogCategory LogRendering{"Rendering"};
+//     inline constexpr FLogCategory LogRendering = FLogCategory("Rendering");
 struct FLogCategory final
 {
     /** Shown at the start of each message of this category */
@@ -32,7 +32,7 @@ struct FLogCategory final
 };
 
 /** Category for messages from Core */
-inline constexpr FLogCategory LogCore{"Core"};
+inline constexpr FLogCategory LogCore = FLogCategory("Core");
 
 // One written log message, as listeners receive it
 struct FLogLine final
