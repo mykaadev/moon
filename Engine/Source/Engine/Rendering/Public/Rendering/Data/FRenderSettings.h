@@ -31,4 +31,8 @@ struct FRenderSettings final
     /** The most pixels a simpler level of detail may stray from the full mesh on screen */
     MPROPERTY(Setting, Tooltip("The most pixels a simpler level of detail may stray from the full mesh on screen; 0 draws only full meshes"))
     float LodError = 1.0f;
+
+    /** True to draw the clouds with fewer steps */
+    MPROPERTY(Setting, Tooltip("Draw the clouds with fewer steps, for slower computers. Their edges look rougher"))
+    bool bFastClouds = false;
 };

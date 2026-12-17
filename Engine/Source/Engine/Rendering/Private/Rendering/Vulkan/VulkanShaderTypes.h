@@ -686,6 +686,9 @@ struct FCloudMarchConstants final
     float NearClip = 0.0f;
     FVector Up;
     uint32 Marched = 0;
+
+    /** How long the steps are, as times the best */
+    float StepLength = 1.0f;
 };
 
 // What the bloom shaders get

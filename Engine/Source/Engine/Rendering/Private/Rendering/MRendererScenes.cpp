@@ -19,6 +19,7 @@ void MRenderer::StartScene(const FSceneView& View, int32 InstanceScene)
     Scene.ViewportSize = Size;
     Scene.DeltaTime = FrameSeconds;
     Scene.bShadowCache = bShadowCache;
+    Scene.bFastClouds = bFastClouds;
     Scene.bOcclusionCulling = bOcclusionCulling;
     Scene.LodError = LodError;
     Scene.Instances = &GetInstanceScene(InstanceScene);

@@ -106,6 +106,7 @@ void MRenderer::ApplySettings()
 {
     const FRenderSettings& Values = Settings->GetSettings<FRenderSettings>();
     bShadowCache = Values.bShadowCache;
+    bFastClouds = Values.bFastClouds;
     bOcclusionCulling = Values.bOcclusionCulling;
     LodError = FMath::Max(Values.LodError, 0.0f);
     if (Swapchain.IsValid())

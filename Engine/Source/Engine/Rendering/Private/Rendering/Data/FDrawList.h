@@ -110,6 +110,9 @@ struct FDrawScene final
     /** True when the farthest shadow cascade may be kept over frames */
     bool bShadowCache = true;
 
+    /** True to draw the clouds with fewer steps */
+    bool bFastClouds = false;
+
     /** True when the camera skips meshes hidden behind what it saw last frame; views without perspective never do */
     bool bOcclusionCulling = true;
 

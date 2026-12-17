@@ -27,6 +27,9 @@ struct FCloudMarchConstants
     float NearClip;
     float3 Up;
     uint Marched;
+
+    // How long the steps are, as times the best
+    float StepLength;
 };
 
 [[vk::push_constant]]
@@ -159,7 +162,8 @@ float4 MarchMain(FScreenOutput Input) : SV_Target
     }
     const float Cosine = dot(Direction, Clouds.Sun);
     const float3 Phases = float3(GetCloudPhase(Cosine, 1.0), GetCloudPhase(Cosine, 0.5), GetCloudPhase(Cosine, 0.25));
-    const float Shortest = 0.016 * Clouds.Size;
+    const float Shortest = 0.016 * Clouds.Size * Constants.StepLength;
+    const float PerDistance = StepPerDistance * Constants.StepLength;
     const float Longest = max((Part.y - Part.x) / 24.0, 0.01);
 
     float Through = 1.0;
@@ -167,11 +171,11 @@ float4 MarchMain(FScreenOutput Input) : SV_Target
     float Away = 0.0;
     int Clear = ClearInARow;
     float LastClear = 0.0;
-    float Distance = Part.x + min(max(Shortest, Part.x * StepPerDistance), Longest) * GetStart(Small);
+    float Distance = Part.x + min(max(Shortest, Part.x * PerDistance), Longest) * GetStart(Small);
     for (int Index = 0; Index < MostSteps && Distance < Part.y && Through > LeastLight; ++Index)
     {
         // Steps as long as what one can see there, longer where little light is left to lose, and in clear air
-        const float Step = min(max(Shortest, Distance * StepPerDistance), Longest) * lerp(3.0, 0.8, Through);
+        const float Step = min(max(Shortest, Distance * PerDistance), Longest) * lerp(3.0, 0.8, Through);
         const float Up = GetShareUp(Clouds, Direction.z, Distance);
         const float2 Place = Direction.xy * Distance;
         const float Cloud = GetCloud(Clouds, Place, Up, Distance, true);

@@ -199,6 +199,7 @@ A material file has no images yet. For images, use the materials of the model. I
 | `r.LodError` | 1 | The acceptable error of a level of detail, in pixels |
 | `r.OcclusionCulling` | true | Does not draw meshes that other meshes hide |
 | `r.ShadowCache` | true | Keeps the far shadows from frame to frame |
+| `r.FastClouds` | false | Draws the [clouds](Clouds.md) with fewer steps |
 | `r.VSync` | true | Waits for the display between frames |
 
 The rendering module registers these settings as the struct `FRenderSettings`, in the `Rendering` section. `MRenderer` reads them as it starts and again after each change.

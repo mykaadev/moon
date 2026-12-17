@@ -39,6 +39,10 @@ The entity marks the height of the ground. The clouds cover the whole sky, where
 
 The clouds move in the game, and stand still in the editor. Rotate the entity to choose the direction: they move along its forward arrow. `Wind` is their speed.
 
+### Make them faster
+
+Set `r.FastClouds` to `true`. The clouds then cost half, and their edges look a little rougher. See [Settings and Console](SettingsAndConsole.md).
+
 ### Turn them off
 
 | You want | Do this |
@@ -75,11 +79,10 @@ No step uses older frames, so a fast camera leaves no trails.
 
 On an RTX 4060 at 1080p:
 
-| The camera is | Time on the GPU |
-|---|---|
-| On the ground | 0.65 ms |
-| Inside a cloud | 1.05 ms |
-| Above the clouds | 0.67 ms |
+| The camera is | Time on the GPU | With `r.FastClouds` |
+|---|---|---|
+| On the ground | 0.65 ms | 0.33 ms |
+| Inside a cloud | 1.05 ms | 0.52 ms |
 
 Clouds also make the zone `GPU.Fog` about 0.1 to 0.2 ms longer.
 

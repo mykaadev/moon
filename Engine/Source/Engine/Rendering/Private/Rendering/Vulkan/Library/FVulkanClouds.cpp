@@ -32,6 +32,9 @@ static constexpr float HighSun = 0.174f;
 // The share of light that comes through a closed cover, in the mean
 static constexpr float CoveredLight = 0.42f;
 
+// How long the steps of the fast clouds are, as times the best
+static constexpr float FastSteps = 3.0f;
+
 // The least size and thickness, so nothing is divided by 0
 static constexpr float LeastSize = 0.05f;
 
@@ -231,5 +234,6 @@ FCloudMarchConstants FVulkanClouds::GetConstants(const FVulkanScenePass& Pass)
     Constants.Right = View.GetPictureRight(Size);
     Constants.NearClip = FMath::Max(View.NearClip, 0.01f);
     Constants.Up = View.GetPictureUp(Size);
+    Constants.StepLength = Pass.Scene->bFastClouds ? FastSteps : 1.0f;
     return Constants;
 }

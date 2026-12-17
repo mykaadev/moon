@@ -204,6 +204,7 @@ ENGINE_RETURN_IF_ERROR(Settings);
 | `r.LodError` | `1` | The error in pixels that a simpler mesh can have. `0` draws only full meshes |
 | `r.OcclusionCulling` | `true` | Do not draw meshes that other things hide |
 | `r.ShadowCache` | `true` | Keep the far shadows from frame to frame |
+| `r.FastClouds` | `false` | Draw the clouds with fewer steps, for slower computers |
 | `p.FixedStepRate` | `60` | Fixed steps in each second. Read at the start |
 | `p.MaxStepsPerFrame` | `5` | The most fixed steps in one frame |
 | `p.TimeScale` | `1` | The speed of the game, from `0` to `10`. A cheat |
