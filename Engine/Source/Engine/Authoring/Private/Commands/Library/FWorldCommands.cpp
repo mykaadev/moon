@@ -12,6 +12,19 @@ void FWorldCommands::Register(MCommands& Commands, const FAuthoringCommandContex
     const TSharedPtr<MWorldCommandRunner> Runner = MakeShared<MWorldCommandRunner>(Commands, Context);
     MWorldCommandRunner::RegisterEntityCommands(Commands, Runner);
     MWorldCommandRunner::RegisterComponentCommands(Commands, Runner);
+    MWorldCommandRunner::RegisterGroupCommands(Commands, Runner);
+    MWorldCommandRunner::RegisterValueCommands(Commands, Runner);
+}
+
+FString FWorldCommands::GetCopiedComponent(FStringView Text)
+{
+    if (!Text.StartsWith(ValuesHeader))
+    {
+        return FString();
+    }
+    const FStringView Rest = Text.Mid(ValuesHeader.Len());
+    const int32 End = Rest.Find("\n");
+    return FString(End == IndexNone ? Rest : Rest.Left(End)).TrimStartAndEnd();
 }
 
 TResult<MEntity> FWorldCommands::FindEntity(MWorld& World, FStringView Reference)

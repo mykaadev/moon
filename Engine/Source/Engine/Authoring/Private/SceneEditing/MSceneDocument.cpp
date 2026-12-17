@@ -1,6 +1,7 @@
 #include "SceneEditing/MSceneDocument.h"
 
 #include "Assets/Library/FAssetMetaFile.h"
+#include "Commands/Library/FWorldCommands.h"
 #include "Components/Data/Components.h"
 #include "Components/MComponentRegistry.h"
 #include "FileSystem/Library/FFileSystem.h"
@@ -310,6 +311,113 @@ TArray<FString> MSceneDocument::GetUnsavedNames() const
     }
     Names.Sort();
     return Names;
+}
+
+FSceneBackup MSceneDocument::WriteBackup()
+{
+    (void)GetUnsavedCount();
+    FSceneBackup Backup;
+    Backup.Asset = AssetId;
+    Backup.Name = GetName();
+    TSet<FString> Alive;
+    for (const MEntity Entity : FScene::GetObjectEntities(GetWorld()))
+    {
+        FSceneBackupObject Object;
+        Object.Id = Entity.GetId().ToString();
+        Alive.Add(Object.Id);
+        if (UnsavedIds.Contains(Object.Id))
+        {
+            Object.Text = FScene::WriteObject(Entity, Types, Prefabs);
+            Backup.Objects.Add(MoveTemp(Object));
+        }
+    }
+    for (const auto& [Id, Text] : Saved)
+    {
+        if (!Alive.Contains(Id))
+        {
+            FSceneBackupObject Deleted;
+            Deleted.Id = Id;
+            Backup.Objects.Add(MoveTemp(Deleted));
+        }
+    }
+    return Backup;
+}
+
+TResult<void> MSceneDocument::RestoreBackup(const FSceneBackup& Backup)
+{
+    // Read in a world of its own first, so a text that cannot be read changes nothing
+    TArray<FString> Given;
+    for (const FSceneBackupObject& Object : Backup.Objects)
+    {
+        if (!Object.Text.IsEmpty())
+        {
+            Given.Add(Object.Text);
+        }
+    }
+    const TUniquePtr<MWorld> Scratch = MWorld::Create();
+    ENGINE_RETURN_IF_ERROR(FScene::ReadObjects(*Scratch, Types, Given, Prefabs));
+
+    Transactions.Begin("Restore Unsaved Work", EChangeSource::Editor);
+    if (FScene::FindSettings(*Scratch).IsValid() && GetSettings().IsValid())
+    {
+        // A scene without a file made settings of its own
+        const MEntity Settings = GetSettings();
+        Transactions.Modify(Settings);
+        GetWorld().DestroyEntity(Settings);
+    }
+    TArray<FString> Texts = RemoveForBackup(Backup);
+    Texts.Append(Given);
+    const TResult<TArray<MEntity>> Made = FScene::ReadObjects(GetWorld(), Types, Texts, Prefabs);
+    if (Made.IsError())
+    {
+        Transactions.Cancel();
+        return Made.GetError();
+    }
+    for (const MEntity Entity : *Made)
+    {
+        (void)FWorldCommands::RecordCreated(Transactions, Entity);
+    }
+    Transactions.End();
+    return {};
+}
+
+TArray<FString> MSceneDocument::RemoveForBackup(const FSceneBackup& Backup)
+{
+    TSet<FString> Ids;
+    TArray<MEntity> Roots;
+    TArray<MEntity> Family;
+    for (const FSceneBackupObject& Object : Backup.Objects)
+    {
+        Ids.Add(Object.Id);
+        const TOptional<FEntityId> Id = FEntityId::Parse(Object.Id);
+        if (const MEntity Entity = Id.IsSet() ? GetWorld().FindById(*Id) : MEntity(); Entity.IsValid())
+        {
+            Roots.Add(Entity);
+            FWorldCommands::AddHierarchy(Entity, Family);
+        }
+    }
+
+    // What is under a removed object and is not in the backup comes back as it is
+    TArray<FString> Texts;
+    for (const MEntity Entity : Family)
+    {
+        if (MPrefabLibrary::IsSavedAsObject(Entity) && !Ids.Contains(Entity.GetId().ToString()))
+        {
+            Texts.Add(FScene::WriteObject(Entity, Types, Prefabs));
+        }
+    }
+    for (const MEntity Root : Roots)
+    {
+        Transactions.Modify(Root);
+    }
+    for (const MEntity Root : Roots)
+    {
+        if (Root.IsValid())
+        {
+            GetWorld().DestroyEntity(Root);
+        }
+    }
+    return Texts;
 }
 
 MWorld& MSceneDocument::GetWorld() const

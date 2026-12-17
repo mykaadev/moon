@@ -38,6 +38,9 @@ private:
     /** Draws the project file's General fields, or its Scenes & Startup fields */
     void DrawProjectFile(bool bGeneral);
 
+    /** Draws the scenes with a tick for each that a shared game has */
+    void DrawSharedScenes(const FProjectFileView& File);
+
     /** Draws the game settings that the project names, or the buttons that create a file of them */
     void DrawGameSettings(const FProjectFileView& File);
 

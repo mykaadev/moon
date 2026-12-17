@@ -53,7 +53,23 @@ Color = "#4D84BCFF"
 
 `BasedOn` is the asset id of the other material, from its `.meta` file. When you save a material file, the open scene shows the change, also on the materials that are based on it.
 
-You can also change the values in the editor. Double-click the material in the **Content Browser** to open it in the **Asset Viewer**. An arrow is beside each value that the material changes. Select it to go back to the value of `BasedOn`. The picture shows the material on a ball, 2 m wide, and the ball and the scene follow the value as you drag it. The editor saves the file when you release the mouse button. Ctrl+Z takes the change back, as it does a change of the scene. A material of a module cannot change: duplicate it into your project first.
+You can also change the values in the editor. Double-click the material in the **Content Browser** to open it in its own tab. An arrow is beside each value that the material changes. Select it to go back to the value of `BasedOn`. The picture and the scene follow the value as you drag it. The editor saves the file when you release the mouse button. Ctrl+Z takes the change back, as it does a change of the scene. A material of a module cannot change: duplicate it into your project first.
+
+Over the picture, choose what the material sits on and how it is lit:
+
+- **Sphere**, **Cube**, **Plane** and **Cylinder** are 2 m wide. **Mesh** picks a mesh of your project.
+- **Studio** is the same light for every material. **Scene** is the sun and the sky of the open scene.
+- **Show** has **Checker**, which puts squares behind the material.
+- **Changed only** hides the values that are the same as in `BasedOn`.
+
+### Put images on a material
+
+1. Drop the images into the **Content Browser**.
+2. Double-click the material.
+3. Set **Color Map**, **Normal Map** and **ORM Map**. Leave the ones you do not have empty.
+4. Set **Tiling** to repeat the images across the mesh.
+
+The images use the texture coordinates of the mesh. A mesh without them shows one color of each image. The normal map has its tilt in red and green, with green up. The ORM map has occlusion in red, roughness in green and metalness in blue, and it multiplies `Roughness` and `Metallic`.
 
 ### Draw a grid on a mesh
 
@@ -76,7 +92,7 @@ Set them in your 3D editor, and the engine reads them on import:
 | Double-sided | Yes |
 | Alpha blend, for glass or water | No. The engine draws it as an alpha mask at 50% |
 
-If a model uses something that the engine cannot draw, the **Asset Viewer** shows a warning. Double-click the mesh to open it there.
+If a model uses something that the engine cannot draw, the tab of the mesh shows a warning. Double-click the mesh to open its tab.
 
 When you save the model file again, the open scene shows the new version.
 
@@ -185,12 +201,17 @@ For ground that covers kilometers, see [Terrain](Terrain.md).
 | `Color` | white | The color of the surface |
 | `Metallic` | 0 | 0 for most surfaces, 1 for bare metal |
 | `Roughness` | 0.8 | 0 for a mirror, 1 for chalk |
+| `ColorMap` | none | The image that the color multiplies |
+| `NormalMap` | none | The image with the bumps of the surface |
+| `NormalStrength` | 1 | How strong the bumps are. 0 is flat |
+| `OrmMap` | none | The image with occlusion, roughness and metalness |
+| `Tiling` | 1 | How many times the images repeat across the mesh |
 | `Emissive` | white | The color of the light it gives off |
 | `EmissiveStrength` | 0 | How much light it gives off, in nits. 200 is a screen, 5000 is a lamp |
 | `Square` | 0 | How wide a square of the grid on the surface is, in cm. 0 draws no grid |
 | `LineColor` | black, half covering | The color of the lines. Its alpha is how much they cover the color of the surface |
 
-A material file has no images yet. For images, use the materials of the model. In C++, the values are the struct `FMaterial`, and `FMaterials` reads and writes the files.
+In C++, the values are the struct `FMaterial`, and `FMaterials` reads and writes the files.
 
 ### Settings
 

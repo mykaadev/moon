@@ -19,6 +19,7 @@ enum class EBuildTarget : uint8
     Game,   // <Project>, the game
     Editor, // <Project>Editor, the project's editor
     Share,  // nothing starts: the game for players becomes a folder and a zip to give away
+    Tool,   // nothing starts: the build tool does something else, such as running tests
 };
 
 // How far a build got, from the build tool's newest "[step/steps]" line; both 0 before the first

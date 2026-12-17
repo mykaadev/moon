@@ -1,69 +1,25 @@
 #include "GameUI/Library/FWidgetFile.h"
 
+#include "GameUI/MWidgetTypes.h"
+#include "Reflection/Library/FPropertyText.h"
 #include "Reflection/Library/FReflection.h"
 #include "Toml/FTomlNode.h"
+#include "Toml/Library/FTomlWriter.h"
 
-FString FWidgetFile::ReadString(const FTomlNode& Table, FStringView Key)
-{
-    return Table[Key].GetString().Get(FString());
-}
+// The key that holds the values of a widget that a class of the game draws
+static constexpr FStringView ValuesKey = "Values";
 
-TResult<void> FWidgetFile::ReadPair(const FTomlNode& Table, FStringView Key, FStringView Where, FVector2& OutPair)
+TResult<void> FWidgetFile::ReadTable(const FStructInfo& Struct, void* Object, const FTomlNode& Table, FStringView Where, FStringView Extra)
 {
-    const FTomlNode Value = Table[Key];
-    if (!Value.IsArray())
+    TArray<FString> UnknownKeys;
+    if (const TResult<void> Read = FPropertyText::Read(Struct, Object, Table, &UnknownKeys); Read.IsError())
     {
-        return {};
+        return MakeError("{}: {}", Where, Read.GetError().Message);
     }
-    const TArray<double> Numbers = Value.GetNumbers();
-    if (Numbers.Num() != 2 || Value.GetItems().Num() != 2)
+    UnknownKeys.Remove(FString(Extra));
+    if (!UnknownKeys.IsEmpty())
     {
-        return MakeError("{}: {} takes two numbers, such as {} = [24, 48].", Where, Key, Key);
-    }
-    OutPair = FVector2(static_cast<float>(Numbers[0]), static_cast<float>(Numbers[1]));
-    return {};
-}
-
-template <typename EnumType>
-TResult<void> FWidgetFile::ReadEnum(const FTomlNode& Table, FStringView Key, FStringView Where, EnumType& OutValue)
-{
-    const TOptional<FString> Text = Table[Key].GetString();
-    if (!Text.IsSet())
-    {
-        return {};
-    }
-    const FEnumInfo& Enum = FReflection::GetEnum<EnumType>();
-    const int32 Index = Enum.FindName(Text.GetValue(), ECaseSensitivity::Insensitive);
-    if (Index != IndexNone)
-    {
-        OutValue = static_cast<EnumType>(Enum.Values[Index]);
-        return {};
-    }
-    return MakeError("{}: '{}' is not a {}. Use {}.", Where, Text.GetValue(), Key, FString::Join(Enum.Names, ", "));
-}
-
-TResult<void> FWidgetFile::ReadColor(const FTomlNode& Table, FStringView Key, FStringView Where, FColor& OutColor)
-{
-    const TOptional<FString> Text = Table[Key].GetString();
-    if (!Text.IsSet())
-    {
-        return {};
-    }
-    const TOptional<FColor> Color = FColor::FromText(Text.GetValue());
-    if (!Color.IsSet())
-    {
-        return MakeError("{}: {} must be a color such as \"#E4E7ECFF\", not '{}'.", Where, Key, Text.GetValue());
-    }
-    OutColor = Color.GetValue();
-    return {};
-}
-
-template <int32 Count>
-TResult<void> FWidgetFile::FirstError(const TResult<void> (&Reads)[Count])
-{
-    for (const TResult<void>& Read : Reads)
-    {
-        ENGINE_RETURN_IF_ERROR(Read);
+        return MakeError("{} has the unknown key '{}'.", Where, UnknownKeys[0]);
     }
     return {};
 }
@@ -80,47 +36,29 @@ int32 FWidgetFile::FindParent(const TArray<FWidgetNode>& Nodes, FStringView Pare
     return -1;
 }
 
-TResult<void> FWidgetFile::ReadNode(const FTomlNode& Table, const FWidgetTree& Tree, FStringView Where, FWidgetNode& Node)
+TResult<void> FWidgetFile::ReadNode(
+    const FTomlNode& Table, const FWidgetTree& Tree, const MWidgetTypes& Types, FStringView Where, FWidgetNode& Node)
 {
-    const FString ParentName = ReadString(Table, "Parent");
-    if (!ParentName.IsEmpty())
+    ENGINE_RETURN_IF_ERROR(ReadTable(FReflection::GetStruct<FWidgetNode>(), &Node, Table, Where, ValuesKey));
+    if (!Node.Parent.IsEmpty())
     {
-        Node.Parent = FindParent(Tree.Nodes, ParentName);
-        if (Node.Parent < 0)
+        Node.ParentIndex = FindParent(Tree.Nodes, Node.Parent);
+        if (Node.ParentIndex < 0)
         {
-            return MakeError("{} names the parent '{}', which no widget before it has.", Where, ParentName);
+            return MakeError("{} names the parent '{}', which no widget before it has.", Where, Node.Parent);
         }
     }
-    const TResult<void> Reads[] = {
-        ReadEnum(Table, "Type", Where, Node.Type),
-        ReadEnum(Table, "Anchor", Where, Node.Anchor),
-        ReadEnum(Table, "Align", Where, Node.Align),
-        ReadPair(Table, "Offset", Where, Node.Offset),
-        ReadPair(Table, "Size", Where, Node.Size),
-        FAssetId::Read(Table, "Image", Where, Node.Image),
-    };
-    ENGINE_RETURN_IF_ERROR(FirstError(Reads));
-    Node.Style = ReadString(Table, "Style");
-    Node.Text = ReadString(Table, "Text");
-    Node.Value = ReadString(Table, "Value");
-    Node.Visible = ReadString(Table, "Visible");
-    Node.Color = ReadString(Table, "Color");
-    Node.Follow = ReadString(Table, "Follow");
-    return {};
-}
-
-TResult<void> FWidgetFile::ReadStyle(const FTomlNode& Table, FStringView Where, FWidgetStyle& Style)
-{
-    Style.FontSize = Table["FontSize"].GetFloat().Get(Style.FontSize);
-    const TResult<void> Reads[] = {
-        FAssetId::Read(Table, "Font", Where, Style.Font),
-        ReadColor(Table, "Color", Where, Style.Color),
-        ReadColor(Table, "Background", Where, Style.Background),
-        ReadColor(Table, "Fill", Where, Style.Fill),
-        ReadColor(Table, "FocusBackground", Where, Style.FocusBackground),
-        ReadColor(Table, "FocusColor", Where, Style.FocusColor),
-    };
-    return FirstError(Reads);
+    if (Node.Type != EWidgetType::Custom || Node.Class.IsEmpty())
+    {
+        return {};
+    }
+    Node.Object = Types.Make(Node.Class);
+    if (Node.Object.Widget == nullptr)
+    {
+        return MakeError("{} is of the class '{}', which no module registers.", Where, Node.Class);
+    }
+    const FTomlNode Values = Table[ValuesKey];
+    return Values.IsValid() ? ReadTable(*Node.Object.Struct, Node.Object.Object, Values, Where) : TResult<void>();
 }
 
 TArray<int32> FWidgetFile::FindTableLines(FStringView Text, FStringView Header)
@@ -142,7 +80,7 @@ TArray<int32> FWidgetFile::FindTableLines(FStringView Text, FStringView Header)
     return Lines;
 }
 
-TResult<FWidgetTree> FWidgetFile::ParseTree(FStringView Text, FStringView FileName)
+TResult<FWidgetTree> FWidgetFile::ParseTree(FStringView Text, FStringView FileName, const MWidgetTypes& Types)
 {
     const TResult<FTomlNode> Root = FTomlNode::Parse(Text, FileName);
     ENGINE_RETURN_IF_ERROR(Root);
@@ -150,11 +88,13 @@ TResult<FWidgetTree> FWidgetFile::ParseTree(FStringView Text, FStringView FileNa
     const TArray<int32> HeaderLines = FindTableLines(Text, "[Widget]");
     const TArray<int32> NodeLines = FindTableLines(Text, "[[Node]]");
     Tree.Line = HeaderLines.IsEmpty() ? 0 : HeaderLines[0];
-    const FTomlNode Header = Root.GetValue()["Widget"];
-    ENGINE_RETURN_IF_ERROR(FAssetId::Read(Header, "Styles", FileName, Tree.Styles));
-    if (const float Height = Header["Height"].GetFloat().Get(0.0f); Height > 0.0f)
+    if (const FTomlNode Header = Root.GetValue()["Widget"]; Header.IsValid())
     {
-        Tree.Height = Height;
+        ENGINE_RETURN_IF_ERROR(ReadTable(FReflection::GetStruct<FWidgetTree>(), &Tree, Header, FString::Format("{}: [Widget]", FileName)));
+    }
+    if (Tree.Height <= 0.0f)
+    {
+        return MakeError("{}: Height is above 0, not {}.", FileName, Tree.Height);
     }
     for (const FTomlNode& Table : Root.GetValue()["Node"].GetItems())
     {
@@ -164,16 +104,38 @@ TResult<FWidgetTree> FWidgetFile::ParseTree(FStringView Text, FStringView FileNa
         }
         FWidgetNode Node;
         Node.Line = Tree.Nodes.Num() < NodeLines.Num() ? NodeLines[Tree.Nodes.Num()] : 0;
-        Node.Name = ReadString(Table, "Name");
-        if (Node.Name.IsEmpty())
+        const FString Name = Table["Name"].GetString().Get(FString());
+        if (Name.IsEmpty())
         {
             return MakeError("{}: widget {} has no Name.", FileName, Tree.Nodes.Num() + 1);
         }
-        const FString Where = FString::Format("{}: the widget '{}'", FileName, Node.Name);
-        ENGINE_RETURN_IF_ERROR(ReadNode(Table, Tree, Where, Node));
+        ENGINE_RETURN_IF_ERROR(ReadNode(Table, Tree, Types, FString::Format("{}: the widget '{}'", FileName, Name), Node));
         Tree.Nodes.Add(MoveTemp(Node));
     }
     return Tree;
+}
+
+FString FWidgetFile::WriteTree(const FWidgetTree& Tree, FStringView Comment)
+{
+    FString Text = FString(Comment);
+    Text += FTomlWriter::Table("Widget", Text.IsEmpty());
+    Text += FPropertyText::Write(FReflection::GetStruct<FWidgetTree>(), &Tree);
+    for (const FWidgetNode& Source : Tree.Nodes)
+    {
+        FWidgetNode Node = Source;
+        Node.Parent = Tree.Nodes.IsValidIndex(Node.ParentIndex) ? Tree.Nodes[Node.ParentIndex].Name : FString();
+        Text += "\n[[Node]]\n";
+        Text += FPropertyText::Write(FReflection::GetStruct<FWidgetNode>(), &Node);
+        if (Node.Type != EWidgetType::Custom || Node.Object.Struct == nullptr)
+        {
+            continue;
+        }
+        if (const FString Values = FPropertyText::WriteInlineTable(*Node.Object.Struct, Node.Object.Object); Values != "{}")
+        {
+            Text += FTomlWriter::Line(ValuesKey, Values);
+        }
+    }
+    return Text;
 }
 
 TResult<FWidgetStyleSet> FWidgetFile::ParseStyles(FStringView Text, FStringView FileName)
@@ -188,14 +150,24 @@ TResult<FWidgetStyleSet> FWidgetFile::ParseStyles(FStringView Text, FStringView 
             return MakeError("{}: each [[Style]] must be a table.", FileName);
         }
         FWidgetStyle Style;
-        Style.Name = ReadString(Table, "Name");
-        if (Style.Name.IsEmpty())
+        const FString Name = Table["Name"].GetString().Get(FString());
+        if (Name.IsEmpty())
         {
             return MakeError("{}: style {} has no Name.", FileName, Set.Styles.Num() + 1);
         }
-        const FString Where = FString::Format("{}: the style '{}'", FileName, Style.Name);
-        ENGINE_RETURN_IF_ERROR(ReadStyle(Table, Where, Style));
+        ENGINE_RETURN_IF_ERROR(ReadTable(
+            FReflection::GetStruct<FWidgetStyle>(), &Style, Table, FString::Format("{}: the style '{}'", FileName, Name)));
         Set.Styles.Add(MoveTemp(Style));
     }
     return Set;
+}
+
+FString FWidgetFile::WriteStyles(const FWidgetStyleSet& Set, FStringView Comment)
+{
+    FString Text = FString(Comment);
+    for (const FWidgetStyle& Style : Set.Styles)
+    {
+        Text += FString::Format("{}[[Style]]\n{}", Text.IsEmpty() ? "" : "\n", FPropertyText::Write(FReflection::GetStruct<FWidgetStyle>(), &Style));
+    }
+    return Text;
 }

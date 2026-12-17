@@ -47,31 +47,73 @@ In a top-down game, a character must often cover the things behind it. Click an 
 
 The depth of an entity does not change the order.
 
-### Draw one part of a texture
+### Cut a texture into pieces
 
-Set `RegionPosition` and `RegionSize` on the sprite, in pixels from the top left corner of the texture.
-A `RegionSize` of zero draws the whole texture.
+One image can hold many sprites, such as all the poses of a character.
+
+1. Double-click the texture in the **Content Browser**.
+2. Set **Cell Size** in the **Grid** section, and press **Cut**.
+3. Click a piece to change its name or its pivot. The table below the picture lists all of them.
+
+| Way to cut | Use it for |
+| --- | --- |
+| **Grid** | Pieces of one size, in rows |
+| **Auto** | Pieces of any size with empty space between them |
+| **By Hand** | One more piece: drag a box on the picture |
+
+The wheel zooms, a middle-drag moves the picture, and `F` fits it. `Shift` with a click chooses a range, and `Ctrl` with a click adds one.
+
+A sprite keeps the name of its piece, and a new cut keeps the names. So you can cut again and lose nothing.
+
+### Draw one piece of a texture
+
+Choose the pieces and press **Place in Scene**, or set **Piece** on a sprite. In code, use the name:
+
+```cpp
+Ship.EditComponent<FSpriteComponent>().Piece = "Ship_Damaged";
+```
+
+An empty `Piece` draws the whole texture. The **Pivot** of a piece is the point that sits at the entity. Use the bottom for a character, so that its feet stay on the ground.
 
 ### Play an animation
 
-A flipbook plays the frames of one image in order.
+A flipbook shows pieces of one texture in turn.
 
-1. Make an image with all the frames in a grid. `moon` reads them from left to right, then from top to bottom.
-2. Create a `.flipbook` file that describes the grid:
+1. Cut the texture into pieces.
+2. Choose the pieces of the animation, and press **Create Flipbook**. It opens in its own tab and plays.
+3. Drag the flipbook from the **Content Browser** into the viewport.
 
-   ```toml
-   [Flipbook]
-   Texture = "4fed83b2-901b-4cd0-9088-8c6d2f76e4c6"
-   FrameSize = [64.0, 64.0]
-   Columns = 4
-   FrameCount = 4
-   FramesPerSecond = 18.0
-   ```
+The new entity has a Sprite and a Flipbook component, because a flipbook plays on the sprite of its own entity.
 
-3. Drag the flipbook into the viewport.
+The tab of a flipbook has a timeline:
 
-`Texture` is the asset id of the image. The new entity has a Sprite and a Flipbook component, because a flipbook always plays on the sprite of its own entity.
+| To do this | Do this |
+| --- | --- |
+| Play or pause | `Space` |
+| Go one frame back or on | `Left` or `Right`, or click the numbers |
+| Hold a frame for longer | Click it, and set **Length** |
+| Change the order | The arrows beside **Add Frames** |
+| Copy or delete a frame | `Ctrl D` or `Del` |
+| Compare with the frame before | **Onion Skin** |
 
+### Hear when a frame starts
+
+Give the frame an **Event**, such as `Footstep`. Then listen for it in a behavior of the same entity:
+
+```cpp
+void MHero::OnSetup()
+{
+    GetEntity().FindOrAddComponent<FFlipbookEvents>().OnFrameEvent.Add(this, &MHero::OnFrameEvent);
+}
+
+void MHero::OnFrameEvent(const FString& Event)
+{
+    if (Event == "Footstep")
+    {
+        PlayStepSound();
+    }
+}
+```
 ### Control the camera
 
 A scene can have many cameras. The game uses the active camera with the highest `Priority`. Give two active cameras different priorities, because the order of a scene does not decide between equal ones.
@@ -159,12 +201,11 @@ In a Shipping build `MDebugDraw` is there but empty: it has no categories and ke
 | Property | Default | Effect |
 |---|---|---|
 | `Texture` | none | The image |
+| `Piece` | none | The piece of the image, by name. Empty draws all of it |
 | `Size` | 100 × 100 cm | The size in the world. The scale of the entity multiplies it |
 | `Tint` | white | The color that multiplies the image |
 | `DrawOrder` | 0 | Higher numbers are on top |
 | `bVisible` | true | Shows or hides the sprite |
-| `RegionPosition` | 0, 0 px | The top left corner of the part to draw |
-| `RegionSize` | 0, 0 px | The size of the part to draw. Zero draws all of the texture |
 
 ### Flipbook component
 
@@ -178,13 +219,11 @@ In a Shipping build `MDebugDraw` is there but empty: it has no categories and ke
 
 | Property | Default | Effect |
 |---|---|---|
-| `Texture` | none | The image with the frames |
-| `FrameSize` | 64 × 64 px | The size of one frame |
-| `Columns` | 1 | The number of frames in a row |
-| `FirstFrame` | 0 | The first frame to play |
-| `FrameCount` | 1 | The number of frames to play |
+| `Texture` | none | The image that is cut into pieces |
 | `FramesPerSecond` | 12 | The speed |
+| `Play` | `Forward` | `Forward`, `Reverse`, or `PingPong` for forward and back |
 | `bLoop` | true | Starts again after the last frame |
+| `Frames` | none | The frames: a `Piece`, a `Length` of 1 or more, and an `Event` |
 
 ### Camera component
 
@@ -239,7 +278,9 @@ If a sprite does not appear, check these things:
 | Type | Responsibility |
 |---|---|
 | `FSpriteComponent`, `FFlipbookComponent`, `FCameraComponent` | The components you add |
+| `FFlipbookEvents` | Tells your code when a frame with an event starts |
 | `MFlipbooks` | Plays the flipbooks |
+| `MSpriteSheets` | Finds the pieces of a texture by name |
 | `FScenePlane` | Converts between the 2D plane and the world |
 | `MDebugDraw` | Keeps the debug shapes |
 | `MRenderer` | Draws |

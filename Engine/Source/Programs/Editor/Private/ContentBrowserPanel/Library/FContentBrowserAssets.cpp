@@ -48,9 +48,8 @@ TArray<FMenuItem> FContentBrowser::BuildAssetMenu(const FContentBrowserData& Dat
     };
     if (bGround)
     {
-        // What goes into the shown folder; a module's folder takes nothing
         const bool bOwn = bCanEdit && FContentBrowserSteps::IsInFolder(Data.Folder, FContentBrowserSteps::ProjectRoot);
-        Add("New Folder", EContentAction::NewFolder, bOwn, "command: folder.create");
+        AddNewItems(Items, Data, Editor);
         Add("Import\xE2\x80\xA6", EContentAction::Import, bCanEdit, "command: asset.import");
         Items.Add(FMenus::Separator());
         Add("Paste", EContentAction::Paste, bOwn, "Copies the assets on the clipboard here, or moves the ones that were cut");
@@ -106,6 +105,7 @@ TArray<FMenuItem> FContentBrowser::BuildAssetMenu(const FContentBrowserData& Dat
     Add("Show in File Manager", EContentAction::ShowInFileManager, true);
     if (Entry != nullptr && bOne)
     {
+        Items.Add(FMenus::Command(Editor, "asset.references", MCommandArguments().SetArgument("asset", Entry->Id.ToString())));
         FMenus::AddExtensions(Items, Editor, FEditorMenus::ContentBrowserContext.GetText(), MCommandArguments().SetArgument("asset", Entry->Id.ToString()));
     }
     Items.Add(FMenus::Separator());
@@ -160,6 +160,8 @@ TResult<FString> FContentBrowser::RunMenuItem(FContentBrowserData& Data, MEditor
     case EContentAction::ClearFilters:
         FContentBrowserSteps::RunViewAction(Data, Editor, Action, Item.Value);
         return FString();
+    case EContentAction::NewAsset:
+        return FContentBrowserSteps::MakeAsset(Data, Editor, Item.Value);
     default:
         return Run(Data, Editor, Action);
     }
@@ -179,7 +181,9 @@ TArray<FContentKeyView> FContentBrowser::GetKeys(MEditor& Editor)
         {"entity.duplicate", EContentAction::Duplicate},
         {"entity.create", EContentAction::NewFolder},
         {"edit.copy", EContentAction::Copy},
+        {"edit.cut", EContentAction::Cut},
         {"edit.paste", EContentAction::Paste},
+        {"select.all", EContentAction::SelectAll},
         {"edit.undo", EContentAction::Undo},
         {"edit.redo", EContentAction::Redo},
     };
@@ -192,8 +196,6 @@ TArray<FContentKeyView> FContentBrowser::GetKeys(MEditor& Editor)
             Keys.Add(FContentKeyView(Pair.Action, Command->Shortcut));
         }
     }
-    Keys.Add(FContentKeyView(EContentAction::Cut, "Ctrl X"));
-    Keys.Add(FContentKeyView(EContentAction::SelectAll, "Ctrl A"));
     return Keys;
 }
 

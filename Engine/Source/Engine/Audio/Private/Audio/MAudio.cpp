@@ -124,6 +124,7 @@ TResult<TSharedPtr<MSound>> MAudio::LoadSound(const MAssetRegistry& Assets, FAss
     TResult<TUniquePtr<MSound>> Loaded = MSound::Load(SourcePath.GetValue());
     ENGINE_RETURN_IF_ERROR(Loaded);
     TSharedPtr<MSound> Sound(Loaded.StealValue());
+    Sound->Asset = Id;
     Sounds.Add(Id, TWeakPtr<MSound>(Sound));
     return Sound;
 }
@@ -167,14 +168,7 @@ FSoundHandle MAudio::Play(const TSharedPtr<MSound>& Sound, const FSoundParams& P
             return {};
         }
         ApplyGain(Voice);
-        for (int32 Copy = 0; Copy < (Voice.bLoop ? 2 : 1); ++Copy)
-        {
-            QueueSamples(Voice);
-        }
-        if (!Voice.bLoop)
-        {
-            SDL_FlushAudioStream(Voice.Stream);
-        }
+        FillStream(Voice);
         SDL_BindAudioStream(Device, Voice.Stream);
     }
     FLog::Verbose(LogAudio, "Sound {} plays: {:.2f} s{}, at volume {:.2f}, on {}.", Voice.Id, Sound->GetDuration(),
@@ -224,18 +218,49 @@ void MAudio::PlaceSamples(FVoice& Voice) const
     SDL_free(Converted);
 }
 
-void MAudio::QueueSamples(const FVoice& Voice)
+void MAudio::QueueSamples(const FVoice& Voice, float From)
 {
-    if (Voice.Placed.IsEmpty())
+    const MSound& Sound = *Voice.Sound;
+    const bool bPlaced = !Voice.Placed.IsEmpty();
+    const uint8* const Bytes = bPlaced ? Voice.Placed.GetData() : Sound.Samples;
+    const int32 ByteCount = bPlaced ? Voice.Placed.Num() : static_cast<int32>(Sound.ByteCount);
+    const int32 FrameBytes = bPlaced ? static_cast<int32>(sizeof(float) * 2) : Sound.GetFrameBytes();
+    const int32 Skipped = FMath::Min(static_cast<int32>(From * static_cast<float>(Sound.SampleRate)) * FrameBytes, ByteCount);
+    SDL_PutAudioStreamData(Voice.Stream, Bytes + Skipped, ByteCount - Skipped);
+}
+
+void MAudio::FillStream(const FVoice& Voice)
+{
+    if (Voice.Stream == nullptr)
     {
-        SDL_PutAudioStreamData(Voice.Stream, Voice.Sound->Samples, static_cast<int>(Voice.Sound->ByteCount));
         return;
     }
-    SDL_PutAudioStreamData(Voice.Stream, Voice.Placed.GetData(), Voice.Placed.Num());
+    SDL_ClearAudioStream(Voice.Stream);
+    QueueSamples(Voice, GetVoiceTime(Voice));
+    if (Voice.bLoop)
+    {
+        QueueSamples(Voice);
+        return;
+    }
+    SDL_FlushAudioStream(Voice.Stream);
+}
+
+float MAudio::GetVoiceTime(const FVoice& Voice)
+{
+    const float Duration = Voice.Sound->GetDuration();
+    if (!Voice.bLoop || Duration <= 0.0f)
+    {
+        return FMath::Min(Voice.Elapsed, Duration);
+    }
+    return Voice.Elapsed - FMath::Floor(Voice.Elapsed / Duration) * Duration;
 }
 
 float MAudio::GetGain(const FVoice& Voice) const
 {
+    if (bMuted || IsBusMuted(Voice.Bus))
+    {
+        return 0.0f;
+    }
     const float Distance =
         Voice.Position.IsSet() ? FAudioSpace::GetAttenuation(Listener, Voice.Position.GetValue(), Hearing) : 1.0f;
     return Voice.Volume * GetBusVolume(Voice.Bus) * MasterVolume * Distance;
@@ -281,6 +306,56 @@ float MAudio::GetBusVolume(FStringView Bus) const
 {
     const float* const Volume = BusVolumes.Find(FString(Bus));
     return Volume != nullptr ? *Volume : 1.0f;
+}
+
+void MAudio::SetMuted(bool bInMuted)
+{
+    bMuted = bInMuted;
+    ApplyGains();
+}
+
+void MAudio::SetBusMuted(FStringView Bus, bool bInMuted)
+{
+    const FString Name = FString(Bus);
+    if (bInMuted)
+    {
+        MutedBuses.AddUnique(Name);
+    }
+    else
+    {
+        MutedBuses.Remove(Name);
+    }
+    ApplyGains();
+}
+
+TArray<FPlayingSound> MAudio::GetPlaying() const
+{
+    TArray<FPlayingSound> Playing;
+    Playing.Reserve(Voices.Num());
+    for (const FVoice& Voice : Voices)
+    {
+        FPlayingSound Sound;
+        Sound.Handle.Id = Voice.Id;
+        Sound.Asset = Voice.Sound->Asset;
+        Sound.Bus = Voice.Bus;
+        Sound.Volume = GetGain(Voice);
+        Sound.bLoop = Voice.bLoop;
+        FVector2 Sides = FVector2(1.0f, 1.0f);
+        if (Voice.Position.IsSet())
+        {
+            const FVector2 Position = Voice.Position.GetValue();
+            Sound.Distance = FVector2::Distance(Listener, Position);
+            Sound.Pan = FAudioSpace::GetPan(Listener, Position, Hearing);
+            FAudioSpace::GetSpeakerGains(Sound.Pan.GetValue(), Sides.X, Sides.Y);
+        }
+        if (!Voice.bPaused && Sound.Volume > 0.0f)
+        {
+            const FVector2 Level = Voice.Sound->GetLevel(GetVoiceTime(Voice));
+            Sound.Level = FVector2(Level.X * Sides.X, Level.Y * Sides.Y) * Sound.Volume;
+        }
+        Playing.Add(MoveTemp(Sound));
+    }
+    return Playing;
 }
 
 void MAudio::SetPosition(FSoundHandle Handle, FVector2 Position)
@@ -338,6 +413,33 @@ void MAudio::SetVolume(FSoundHandle Handle, float Volume)
         Voice->Volume = FMath::Clamp(Volume, 0.0f, 1.0f);
         ApplyGain(*Voice);
     }
+}
+
+void MAudio::Seek(FSoundHandle Handle, float Time)
+{
+    if (FVoice* const Voice = FindVoice(Handle))
+    {
+        Voice->Elapsed = FMath::Clamp(Time, 0.0f, Voice->Sound->GetDuration());
+        FillStream(*Voice);
+    }
+}
+
+void MAudio::SetLoop(FSoundHandle Handle, bool bLoop)
+{
+    FVoice* const Voice = FindVoice(Handle);
+    if (Voice != nullptr && Voice->bLoop != bLoop)
+    {
+        // The stream holds the copies of the old way, so it fills anew from here
+        Voice->Elapsed = GetVoiceTime(*Voice);
+        Voice->bLoop = bLoop;
+        FillStream(*Voice);
+    }
+}
+
+TOptional<float> MAudio::GetTime(FSoundHandle Handle) const
+{
+    const int32 Index = FindVoiceIndex(Handle);
+    return Index == IndexNone ? TOptional<float>() : TOptional<float>(GetVoiceTime(Voices[Index]));
 }
 
 bool MAudio::IsPlaying(FSoundHandle Handle) const

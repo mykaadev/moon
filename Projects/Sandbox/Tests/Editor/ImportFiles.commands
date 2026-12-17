@@ -18,7 +18,7 @@ script.key Enter
 script.wait --frames=6
 script.expect --browsed=Trial/Tint
 script.expect --asset=Trial/Tint --path=bSharpPixels --value=true
-script.expect --front=Assets.Viewer --missing
+script.expect --front=Scene.Viewport
 # The same file again has nothing to choose, so it takes its place at once, also while another panel is in front
 panel.show Debug.Output
 script.drop --file=../../Content/Terrain/Tint.png

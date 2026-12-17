@@ -22,6 +22,7 @@ void FAssetsAssetTypes::Register(MAssetTypes& AssetTypes)
     DataDesc.Tone = EUITone::Normal;
     DataDesc.Summary = "authored values";
     DataDesc.Order = 6;
+    DataDesc.NewText = FStringView("");
     AssetTypes.Register(DataDesc);
 
     FAssetTypeDesc MeshDesc;
@@ -43,5 +44,6 @@ void FAssetsAssetTypes::Register(MAssetTypes& AssetTypes)
     MaterialDesc.Tone = EUITone::Accent;
     MaterialDesc.Summary = "how a surface looks";
     MaterialDesc.Order = 11;
+    MaterialDesc.NewText = FStringView("[Material]\n");
     AssetTypes.Register(MaterialDesc);
 }

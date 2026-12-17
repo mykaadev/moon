@@ -380,6 +380,11 @@ TResult<void> FPropertyText::Read(const FStructInfo& Struct, void* Object, FStri
     return FPropertyTomlReader::ReadTable(Struct, Object, Root.GetValue(), TableName, OutUnknownKeys);
 }
 
+TResult<void> FPropertyText::Read(const FStructInfo& Struct, void* Object, const FTomlNode& Table, TArray<FString>* OutUnknownKeys)
+{
+    return FPropertyTomlReader::ReadTable(Struct, Object, Table, "", OutUnknownKeys);
+}
+
 FString FPropertyText::WriteDocument(const FStructInfo& Struct, const void* Object, FStringView TableName)
 {
     return FString::Format("[{}]\n{}", TableName, Write(Struct, Object, false, TableName));

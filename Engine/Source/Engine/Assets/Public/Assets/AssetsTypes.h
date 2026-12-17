@@ -64,4 +64,7 @@ public: // Variables
 
     /** Where the type sits in lists of types, lower first */
     int32 Order = 0;
+
+    /** The text of a new asset of the type; unset when the editor cannot make one */
+    TOptional<FStringView> NewText;
 };

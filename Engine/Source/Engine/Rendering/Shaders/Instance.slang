@@ -161,7 +161,7 @@ public struct FMaterial
     // How many cells down the images are split into
     public uint CellRows;
 
-    // For a layer, how many times its images repeat across the texture coordinates
+    // How many times the images repeat across the texture coordinates; 1 for a material with layers
     public float Tiling;
 
     // How many layers follow in the next slots; 0 for a plain material
@@ -188,12 +188,12 @@ public struct FVertexInput
     public float4 Tangent : TANGENT;
 };
 
-// The texture coordinate moved onto the instance's cell
+// The texture coordinate moved onto the instance's cell and repeated
 public float2 CellCoordinate(float2 Coordinate, FMaterial Material, uint Cell)
 {
     const uint Column = Cell % Material.CellColumns;
     const uint Row = (Cell / Material.CellColumns) % Material.CellRows;
-    return Coordinate + float2(Column, Row) / float2(Material.CellColumns, Material.CellRows);
+    return (Coordinate + float2(Column, Row) / float2(Material.CellColumns, Material.CellRows)) * Material.Tiling;
 }
 
 // Whether a cut-out material drops a point whose sampled base color alpha is Alpha

@@ -1,0 +1,82 @@
+# Every window over the main one has minimize, maximize and close: a panel, a group of tabs and a dialog
+scene.open --scene=Scenes/Rendering/LightReference
+script.wait --frames=6
+ui.inspect
+script.wait --frames=10
+# A panel: full size and back, rolled up and back
+script.mouse --at=581,71
+script.wait --frames=4
+capture.screenshot --file=WindowButtons/Maximized.png --panel=window
+script.mouse --at=1881,40
+script.wait --frames=4
+script.mouse --at=555,71
+script.wait --frames=4
+script.expect --front=Debug.UIInspector --missing
+script.mouse --at=555,71
+script.wait --frames=4
+script.expect --front=Debug.UIInspector
+# A double click on the title bar is the maximize button
+script.mouse --at=300,71 --do=double
+script.wait --frames=4
+script.mouse --at=1881,40
+script.wait --frames=4
+# Problems floats, and its title bar is dropped on the inspector, which makes a group of tabs
+script.mouse --at=239,768 --do=right
+script.wait --frames=4
+script.mouse --at=282,926
+script.wait --frames=6
+script.mouse --at=150,795 --do=move
+script.wait --frames=2
+script.mouse --at=150,795 --do=down
+script.wait --frames=2
+script.mouse --at=200,700 --do=move
+script.wait --frames=2
+script.mouse --at=340,390 --do=move
+script.wait --frames=4
+script.mouse --at=340,380 --do=move
+script.wait --frames=3
+script.mouse --at=340,380 --do=up
+script.wait --frames=6
+capture.screenshot --file=WindowButtons/Group.png --panel=window
+script.mouse --at=555,71
+script.wait --frames=4
+capture.screenshot --file=WindowButtons/GroupRolledUp.png --panel=window
+script.mouse --at=555,71
+script.wait --frames=4
+script.mouse --at=581,71
+script.wait --frames=4
+capture.screenshot --file=WindowButtons/GroupMaximized.png --panel=window
+script.mouse --at=1881,40
+script.wait --frames=4
+capture.screenshot --file=WindowButtons/GroupBack.png --panel=window
+# Close takes the whole group away
+script.mouse --at=607,71
+script.wait --frames=4
+script.expect --front=Debug.UIInspector --missing
+script.expect --front=Editor.Problems --missing
+capture.screenshot --file=WindowButtons/GroupClosed.png --panel=window
+# A dialog: rolled up, no key answers it; its close button is Cancel
+entity.delete Lamp
+file.autosave
+scene.open --scene=Scenes/Rendering/LightReference --discard
+file.restoreUnsaved
+script.wait --frames=4
+capture.screenshot --file=WindowButtons/Dialog.png --panel=window
+script.mouse --at=1125,339
+script.wait --frames=4
+script.key Return
+script.wait --frames=4
+script.expect --entity=Lamp
+script.mouse --at=1125,339
+script.wait --frames=4
+script.mouse --at=1151,339
+script.wait --frames=4
+script.mouse --at=1903,40
+script.wait --frames=4
+script.expect --entity=Lamp
+# The closed question waits, and can be asked again
+file.restoreUnsaved
+script.wait --frames=4
+script.key Return
+script.wait --frames=6
+script.expect --entity=Lamp --missing

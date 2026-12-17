@@ -16,6 +16,7 @@
 #include "Rendering/MStaticMesh.h"
 #include "Rendering/MTexture.h"
 #include "SceneEditing/MSceneDocument.h"
+#include "Sprites/MSpriteSheets.h"
 #include "Thumbnails/Library/FAssetThumbnails.h"
 #include "Transactions/MScopedTransaction.h"
 #include "World/FWorldAssetTypes.h"
@@ -50,16 +51,10 @@ bool FAssetPlacement::Place(MEditor& Editor, const FAssetEntry& Entry, const FVe
     }
     // In a prefab, under its root, where it was put: a prefab keeps one root
     const MEntity Parent = FindPrefabRoot(Editor);
-    const FVector Local = Parent.IsValid() ? FTransform(Location, FQuat::Identity(), FVector::One())
-                                                 .GetRelativeTo(Parent.GetComponent<FTransformComponent>().World)
-                                                 .Location
-                                           : Location;
-    const FAssetEntry* Texture = nullptr;
-    const FAssetEntry* Flipbook = nullptr;
-    FVector2 Size;
-    if (GetSprite(Editor, Entry, Texture, Size, Flipbook))
+    const FVector Local = ToLocal(Location, Parent);
+    if (const TOptional<FSpriteLook> Look = FindSprite(Editor, Entry); Look.IsSet())
     {
-        PlaceSprite(Editor, *Texture, Local, Size, Flipbook, Parent);
+        PlaceSprite(Editor, *Look, Local, Parent);
         return true;
     }
     if (Entry.Type == FAssetsAssetTypes::Mesh)
@@ -76,6 +71,21 @@ bool FAssetPlacement::Place(MEditor& Editor, const FAssetEntry& Entry, const FVe
         .RunCommand("prefab.place",
             WithParent(MCommandArguments().SetArgument("prefab", Entry.Id.ToString()).SetArgument("location", At), Parent))
         .IsSet();
+}
+
+void FAssetPlacement::PlacePiece(MEditor& Editor, const FAssetEntry& Entry, FStringView Name, const FVector& Location)
+{
+    const MEntity Parent = FindPrefabRoot(Editor);
+    PlaceSprite(Editor, MakeSprite(Editor, Entry, Name), ToLocal(Location, Parent), Parent);
+}
+
+FVector FAssetPlacement::ToLocal(const FVector& Location, MEntity Parent)
+{
+    if (!Parent.IsValid())
+    {
+        return Location;
+    }
+    return FTransform(Location, FQuat::Identity(), FVector::One()).GetRelativeTo(Parent.GetComponent<FTransformComponent>().World).Location;
 }
 
 FVector FAssetPlacement::GetRestingPoint(MEditor& Editor, const FAssetEntry& Entry, const FVector& Location)
@@ -114,21 +124,11 @@ MEntity FAssetPlacement::FindPrefabRoot(MEditor& Editor)
 
 MEntity FAssetPlacement::BuildPreview(MEditor& Editor, const FAssetEntry& Entry, MWorld& World)
 {
-    const FAssetEntry* Texture = nullptr;
-    const FAssetEntry* Flipbook = nullptr;
-    FVector2 Size;
-    if (GetSprite(Editor, Entry, Texture, Size, Flipbook))
+    if (const TOptional<FSpriteLook> Look = FindSprite(Editor, Entry); Look.IsSet())
     {
-        const MEntity Sprite = World.CreateEntity(MAssetRegistry::GetDisplayName(Entry));
+        const MEntity Sprite = World.CreateEntity(Look->Name);
         Sprite.AddComponent<FTransformComponent>({});
-        FSpriteComponent Look;
-        Look.Texture = Texture->Id;
-        Look.Size = Size;
-        Sprite.AddComponent(Look);
-        if (Flipbook != nullptr)
-        {
-            Sprite.AddComponent<FFlipbookComponent>().Flipbook = Flipbook->Id;
-        }
+        ShowSprite(Sprite, *Look);
         return Sprite;
     }
     if (Entry.Type == FAssetsAssetTypes::Mesh)
@@ -147,30 +147,54 @@ MEntity FAssetPlacement::BuildPreview(MEditor& Editor, const FAssetEntry& Entry,
     return Instance.IsOk() ? Instance.GetValue() : MEntity();
 }
 
-bool FAssetPlacement::GetSprite(MEditor& Editor, const FAssetEntry& Entry, const FAssetEntry*& OutTexture,
-    FVector2& OutSize, const FAssetEntry*& OutFlipbook)
+TOptional<FAssetPlacement::FSpriteLook> FAssetPlacement::FindSprite(MEditor& Editor, const FAssetEntry& Entry)
 {
     if (Entry.Type == FAssetsAssetTypes::Texture)
     {
-        // As large as the texture, a centimeter for each pixel
-        const TSharedPtr<MTexture> Picture = FAssetThumbnails::FindPicture(Editor, Entry.Id);
-        OutTexture = &Entry;
-        OutSize = Picture.IsValid() ? Picture->GetSize() : FVector2(100.0f, 100.0f);
-        OutFlipbook = nullptr;
-        return true;
+        return MakeSprite(Editor, Entry, "");
     }
     const FFlipbook* const Flipbook = Entry.Type == FWorldAssetTypes::Flipbook ? Editor.GetApplication().GetSubsystem<MFlipbookLibrary>().FindFlipbook(Entry.Id) : nullptr;
     if (Flipbook == nullptr)
     {
-        return false;
+        return {};
     }
 
-    // A sprite of the flipbook's sheet, as large as one frame, that plays it
-    const FAssetEntry* const Sheet = Editor.GetApplication().GetSubsystem<MAssetRegistry>().FindAsset(Flipbook->Texture);
-    OutTexture = Sheet != nullptr ? Sheet : &Entry;
-    OutSize = Flipbook->FrameSize;
-    OutFlipbook = &Entry;
-    return true;
+    // A sprite as large as the first frame, which plays the flipbook
+    FSpriteLook Look;
+    if (const FAssetEntry* const Sheet = Editor.GetApplication().GetSubsystem<MAssetRegistry>().FindAsset(Flipbook->Texture))
+    {
+        Look = MakeSprite(Editor, *Sheet, Flipbook->Frames.IsEmpty() ? FStringView() : FStringView(Flipbook->Frames[0].Piece));
+    }
+    Look.Name = MAssetRegistry::GetDisplayName(Entry);
+    Look.Flipbook = Entry.Id;
+    return Look;
+}
+
+FAssetPlacement::FSpriteLook FAssetPlacement::MakeSprite(MEditor& Editor, const FAssetEntry& Entry, FStringView Name)
+{
+    MSpriteSheets& Sheets = Editor.GetApplication().GetSubsystem<MSpriteSheets>();
+    const TSharedPtr<MTexture> Picture = FAssetThumbnails::FindPicture(Editor, Entry.Id);
+    const FSpritePiece* const Piece = Sheets.FindPiece(Entry.Id, FString(Name));
+    FSpriteLook Look;
+    Look.Name = Piece != nullptr ? Piece->Name : MAssetRegistry::GetDisplayName(Entry);
+    Look.Texture = Entry.Id;
+    Look.Piece = Piece != nullptr ? Piece->Name : FString();
+    const FVector2 Whole = Picture.IsValid() ? Picture->GetSize() : FVector2(100.0f, 100.0f);
+    Look.Size = (Piece != nullptr ? Piece->Size : Whole) * Sheets.FindSheet(Entry.Id).PixelSize;
+    return Look;
+}
+
+void FAssetPlacement::ShowSprite(MEntity Entity, const FSpriteLook& Look)
+{
+    FSpriteComponent Sprite;
+    Sprite.Texture = Look.Texture;
+    Sprite.Piece = Look.Piece;
+    Sprite.Size = Look.Size;
+    Entity.AddComponent(Sprite);
+    if (Look.Flipbook.IsValid())
+    {
+        Entity.AddComponent<FFlipbookComponent>().Flipbook = Look.Flipbook;
+    }
 }
 
 const FAssetEntry* FAssetPlacement::FindDragged(MEditor& Editor, FStringView Payload)
@@ -179,39 +203,33 @@ const FAssetEntry* FAssetPlacement::FindDragged(MEditor& Editor, FStringView Pay
     return Id.IsSet() ? Editor.GetApplication().GetSubsystem<MAssetRegistry>().FindAsset(Id.GetValue()) : nullptr;
 }
 
-void FAssetPlacement::PlaceSprite(MEditor& Editor, const FAssetEntry& Entry, const FVector& Location, FVector2 Size,
-    const FAssetEntry* Flipbook, MEntity Parent)
+void FAssetPlacement::PlaceSprite(MEditor& Editor, const FSpriteLook& Look, const FVector& Location, MEntity Parent)
 {
-    // Named after the asset placed: the flipbook, or the texture
-    const FString Name = MAssetRegistry::GetDisplayName(Flipbook != nullptr ? *Flipbook : Entry);
     if (Editor.IsPlaying())
     {
         // The play world keeps no history: the components go straight on
         const MEntity Sprite = Editor.AddEntity(Location);
-        Sprite.SetName(Name);
-        FSpriteComponent Look;
-        Look.Texture = Entry.Id;
-        Look.Size = Size;
-        Sprite.AddComponent(Look);
-        if (Flipbook != nullptr)
-        {
-            Sprite.AddComponent<FFlipbookComponent>().Flipbook = Flipbook->Id;
-        }
+        Sprite.SetName(Look.Name);
+        ShowSprite(Sprite, Look);
         return;
     }
-    const MScopedTransaction Transaction(Editor.GetTransactions(), FString::Format("Place {}", Name), EChangeSource::Editor);
-    const TOptional<FString> Reference = CreateEntity(Editor, Name, Location, Parent);
+    const MScopedTransaction Transaction(Editor.GetTransactions(), FString::Format("Place {}", Look.Name), EChangeSource::Editor);
+    const TOptional<FString> Reference = CreateEntity(Editor, Look.Name, Location, Parent);
     if (!Reference.IsSet())
     {
         return;
     }
     AddComponent(Editor, *Reference, "Sprite");
-    SetProperty(Editor, *Reference, "Sprite.Texture", FString::Format("\"{}\"", Entry.Id.ToString()));
-    SetProperty(Editor, *Reference, "Sprite.Size", FString::Format("[{}, {}]", Size.X, Size.Y));
-    if (Flipbook != nullptr)
+    SetProperty(Editor, *Reference, "Sprite.Texture", FString::Format("\"{}\"", Look.Texture.ToString()));
+    SetProperty(Editor, *Reference, "Sprite.Size", FString::Format("[{}, {}]", Look.Size.X, Look.Size.Y));
+    if (!Look.Piece.IsEmpty())
+    {
+        SetProperty(Editor, *Reference, "Sprite.Piece", FString::Format("\"{}\"", Look.Piece));
+    }
+    if (Look.Flipbook.IsValid())
     {
         AddComponent(Editor, *Reference, "Flipbook");
-        SetProperty(Editor, *Reference, "Flipbook.Flipbook", FString::Format("\"{}\"", Flipbook->Id.ToString()));
+        SetProperty(Editor, *Reference, "Flipbook.Flipbook", FString::Format("\"{}\"", Look.Flipbook.ToString()));
     }
 }
 

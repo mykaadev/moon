@@ -16,10 +16,14 @@ public: // Functions
     [[nodiscard]] static bool IsUnchanged(const FStructInfo& Struct, const FPropertyInfo& Property, const void* Object, const void* Base);
 
     /** True when Property shows with Context's search */
-    [[nodiscard]] static bool IsShown(const FPropertyInfo& Property, const void* Object, const FPropertyGridContext& Context);
+    [[nodiscard]] static bool IsShown(
+        const FStructInfo& Struct, const FPropertyInfo& Property, const void* Object, const FPropertyGridContext& Context);
 
     /** The entities a reference can pick: those with the behavior it needs, if any */
     [[nodiscard]] static TArray<MEntity> GetEntityChoices(const FPropertyInfo& Property, const FPropertyGridContext& Context);
+
+    /** The texts that a string picks from, when the context has some for it; unset otherwise */
+    [[nodiscard]] static TOptional<TArray<FString>> GetTextChoices(const FPropertyRowView& Row, const FPropertyGridContext& Context);
 
     /** The mesh part names a string can pick; unset while the mesh is being read */
     [[nodiscard]] static TOptional<TArray<FString>> GetPartChoices(const FPropertyRowView& Row, const FPropertyGridContext& Context);
@@ -36,6 +40,12 @@ public: // Functions
 
     /** The asset type an asset field takes; empty when it takes any */
     [[nodiscard]] static FName GetAssetType(const FPropertyInfo& Property);
+
+    /** Adds a column to Columns for each shown property of Struct, whose paths start with Prefix */
+    static void AddColumns(TArray<FPropertyColumnView>& Columns, FStringView Prefix, const FStructInfo& Struct);
+
+    /** The width that the field of Property needs in a table, in UI pixels */
+    [[nodiscard]] static float GetColumnWidth(const FPropertyInfo& Property);
 
     /** Tells OnBeforeEdit about Edit, when it is set */
     static void NotifyBeforeEdit(const FPropertyEditFunction& OnBeforeEdit, const FPropertyEdit& Edit);
@@ -67,6 +77,9 @@ public: // Functions
 
     /** Describes an asset picker: its file name and a menu of assets of the field's type */
     static void DescribeAssetPicker(FPropertyPickerView& View, const FPropertyRowView& Row, const FPropertyGridContext& Context);
+
+    /** Describes the picker of a text that is one of Choices, or empty */
+    static void DescribeTextPicker(FPropertyPickerView& View, const FPropertyRowView& Row, const TArray<FString>& Choices);
 
     /** Describes a mesh part picker: the part name and a menu of the mesh's parts */
     static void DescribePartPicker(FPropertyPickerView& View, const FPropertyRowView& Row, const FPropertyGridContext& Context);

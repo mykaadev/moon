@@ -89,16 +89,6 @@ void FInputActionFile::WriteTable(FString& Out, const FStructInfo& Struct, const
     Out += FString::Format("{}[{}]\n{}", Out.IsEmpty() ? "" : "\n", TableName, FPropertyText::Write(Struct, Object, false, TableName));
 }
 
-FString FInputActionFile::ReadComment(FStringView Text)
-{
-    int32 End = 0;
-    while (End < Text.Len() && Text[End] == '#')
-    {
-        const int32 Line = Text.RightChop(End).Find("\n");
-        End = Line == IndexNone ? Text.Len() : End + Line + 1;
-    }
-    return FString(Text.Left(End));
-}
 
 FStringView FInputActionFile::GetTypeName(EInputValueType Type)
 {

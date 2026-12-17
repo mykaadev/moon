@@ -166,6 +166,9 @@ struct FAssetChoiceView final
 
     /** True when the field points at it */
     bool bChosen = false;
+
+    /** True when the choice cannot change */
+    bool bLocked = false;
 };
 
 // The project file's fields, as General and Scenes & Startup show them
@@ -180,6 +183,18 @@ struct FProjectFileView final
     /** The project's name */
     FString Name;
 
+    /** The name that players see, as typed */
+    FString Title;
+
+    /** The icon's file name, "None", or a missing id */
+    FString IconLabel;
+
+    /** The icon, as the UI draws it; 0 when it has none */
+    uint64 IconId = 0;
+
+    /** The pictures the icon can be */
+    TArray<FAssetChoiceView> Icons;
+
     /** The version, as typed */
     FString Version;
 
@@ -191,6 +206,12 @@ struct FProjectFileView final
 
     /** The scenes the startup scene can be */
     TArray<FAssetChoiceView> Scenes;
+
+    /** Every scene, chosen when a shared game has it */
+    TArray<FAssetChoiceView> SharedScenes;
+
+    /** True when a shared game has every scene, new ones too */
+    bool bEveryScene = false;
 
     /** The input file's name, "None", or a missing id */
     FString InputActionsLabel;
@@ -211,6 +232,8 @@ struct FProjectFileView final
 // The project file fields that can change
 enum class EProjectField : uint8
 {
+    Title,        // The name that players see
+    Icon,         // The picture that is the icon of the game
     Version,      // The project's version
     Description,  // The project's description
     StartupScene, // The scene the game opens first

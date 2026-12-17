@@ -2,13 +2,13 @@
 
 #include "Application/MApplication.h"
 #include "Assets/MAssetRegistry.h"
-#include "FileSystem/Library/FFileSystem.h"
 #include "Input/FInputAssetTypes.h"
 #include "Input/Library/FInputActionFile.h"
 #include "MEditor.h"
 #include "Platform/MWindow.h"
 #include "Reflection/Library/FReflection.h"
 #include "Strings/Library/FChar.h"
+#include "Toml/FTomlNode.h"
 #include "Transactions/Library/FFileEdits.h"
 #include "UI/Widgets/SUI.h"
 #include "ViewportPanel/Library/FViewportNavigation.h"
@@ -44,7 +44,7 @@ void FInputEditor::Read(FInputEditorData& Data, MEditor& Editor)
     const TResult<FInputActionSet> Set = Text.IsOk() ? FInputActionFile::Parse(*Text, "The file") : TResult<FInputActionSet>(Text.GetError());
     Data.Problem = Set.IsOk() ? FString() : Set.GetError().Message;
     Data.Set = Set.IsOk() ? *Set : FInputActionSet();
-    Data.Comment = Text.IsOk() ? FInputActionFile::ReadComment(*Text) : FString();
+    Data.Comment = Text.IsOk() ? FTomlNode::ReadComment(*Text) : FString();
 
     // What was chosen stays so; what is gone gives way to the first
     if (FindContext(Data) == nullptr)
@@ -74,26 +74,21 @@ TResult<FString> FInputEditor::Save(FInputEditorData& Data, MEditor& Editor, FSt
         return MakeError("The asset is gone.");
     }
     const FString Name = MAssetRegistry::GetDisplayName(*Entry);
-    FFileEdit Edit;
-    Edit.Path = Entry->SourcePath;
-    Edit.After = FInputActionFile::Write(Data.Set, Data.Comment);
-    const TResult<FString> Before = FFileSystem::ReadTextFile(Edit.Path);
-    const TResult<void> CanChange = MAssetRegistry::CheckCanChange(*Entry);
-    const TResult<FInputActionSet> Checked = FInputActionFile::Parse(Edit.After, Name);
-    if (Before.IsError() || CanChange.IsError() || Checked.IsError())
+    const FString Path = Entry->SourcePath;
+    const FString After = FInputActionFile::Write(Data.Set, Data.Comment);
+    TResult<void> Saved = MAssetRegistry::CheckCanChange(*Entry);
+    if (const TResult<FInputActionSet> Checked = FInputActionFile::Parse(After, Name); Saved.IsOk() && Checked.IsError())
     {
-        // What the file says counts
-        Read(Data, Editor);
-        return Before.IsError() ? Before.GetError() : (CanChange.IsError() ? CanChange.GetError() : Checked.GetError());
+        Saved = Checked.GetError();
     }
-    Edit.Before = *Before;
-    if (const TResult<void> Written = FFileSystem::WriteTextFile(Edit.Path, Edit.After); Written.IsError())
+    if (Saved.IsOk())
     {
-        Read(Data, Editor);
-        return Written.GetError();
+        Saved = FFileEdits::Change(Editor.GetTransactions(), Title, EChangeSource::Editor, Path, After);
     }
-    FFileEdits::Record(Editor.GetTransactions(), Title, EChangeSource::Editor, {Edit});
+
+    // What the file says counts, also after a change that failed
     Read(Data, Editor);
+    ENGINE_RETURN_IF_ERROR(Saved);
     return FString::Format("Saved {}.", Name);
 }
 

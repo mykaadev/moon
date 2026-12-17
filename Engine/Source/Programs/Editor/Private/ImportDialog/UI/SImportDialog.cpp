@@ -26,14 +26,13 @@ void SImportDialog::Draw()
     {
         SUI::OpenConfirm(FImportDialog::DialogId);
     }
-    if (!SUI::BeginDialog(FImportDialog::DialogId))
+    if (!SUI::BeginDialog(FImportDialog::DialogId, Data.Files.Num() == 1 ? FString("Import 1 File") : FString::Format("Import {} Files", Data.Files.Num())))
     {
         return;
     }
 
     // The keys of a value that is typed or dragged are its own
     const bool bTakeKeys = !SUI::IsAnyItemActive();
-    SUI::Title(Data.Files.Num() == 1 ? FString("Import 1 File") : FString::Format("Import {} Files", Data.Files.Num()));
     SUI::Text(FString::Format("Into {}", Data.Target), EUITone::Muted);
     SUI::Space(6.0f);
     DrawFiles();
@@ -74,7 +73,7 @@ void SImportDialog::DrawFiles()
 
     // This line sets the dialog's width
     {
-        const SUICanvas Width("Import.Width", FVector2(SUI::Scaled(SUI::DialogWidth), 1.0f));
+        const SUICanvas Width("Import.Width", FVector2(SUI::GetDialogWidth(), 1.0f));
     }
     if (!SUI::BeginTable("Import.Files", Columns, SUI::GetTableHeight(FMath::Min(Data.Files.Num(), MaxRows))))
     {

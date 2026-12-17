@@ -225,6 +225,7 @@ FOutlinerEntityView FOutliner::DescribeEntity(const FOutlinerData& Data, MEditor
     View.IconColor = FEntityIcons::GetColor(Entity);
     View.bSelected = Editor.IsSelected(Entity);
     View.bHidden = Editor.IsHiddenInEditor(Entity);
+    View.bLocked = Editor.IsLockedInEditor(Entity);
     View.NameTone = View.bHidden ? EUITone::Quiet : EUITone::Normal;
     View.bUnsaved = Row.bUnsaved;
     View.bHasChildren = Line.bHasChildren;
@@ -336,7 +337,7 @@ void FOutliner::ClickFolder(FOutlinerData& Data, MEditor& Editor, FStringView Fo
 
 void FOutliner::ToggleHidden(MEditor& Editor, MEntity Entity)
 {
-    Editor.ToggleHiddenInEditor(Entity);
+    Editor.SetHiddenInEditor(Entity, !Editor.IsHiddenInEditor(Entity));
 }
 
 void FOutliner::ToggleFolded(FOutlinerData& Data, MEntity Entity)

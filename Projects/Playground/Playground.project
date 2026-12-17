@@ -1,6 +1,7 @@
 [Project]
 Description = "A small valley that shows each 3D feature of the engine: find the coins, then step on the pad."
 GameSettings = "ab146471-b433-40fd-8493-934e7dc3a402"
+Icon = "4a2713a3-2916-41cd-a92b-f3c77015badb"
 Id = "4be0d52b-c48a-45f2-bd4f-2c2fe868b545"
 InputActions = "58279f1d-cb26-4662-a80d-8b7788ecda38"
 Name = "Playground"

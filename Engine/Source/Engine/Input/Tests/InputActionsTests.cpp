@@ -1,7 +1,11 @@
+#include "Assets/MAssetTypes.h"
 #include "Input/Data/FInputDeviceState.h"
+#include "Input/FInputAssetTypes.h"
 #include "Input/Library/FInputActionFile.h"
 #include "Input/MInput.h"
 #include "Input/MInputActions.h"
+
+#include "Toml/FTomlNode.h"
 
 #include <doctest/doctest.h>
 
@@ -332,11 +336,11 @@ Bindings = [
     const FString Text = FString::Format("{}\n{}", Comment, Rest);
     const TResult<FInputActionSet> Set = FInputActionFile::Parse(Text, "Test.input");
     REQUIRE(Set.IsOk());
-    CHECK(FInputActionFile::ReadComment(Text) == Comment);
-    CHECK(FInputActionFile::Write(*Set, FInputActionFile::ReadComment(Text)) == Text);
+    CHECK(FTomlNode::ReadComment(Text) == Comment);
+    CHECK(FInputActionFile::Write(*Set, FTomlNode::ReadComment(Text)) == Text);
 
     // Without a comment, the first table is at the top
-    CHECK(FInputActionFile::ReadComment(Rest).IsEmpty());
+    CHECK(FTomlNode::ReadComment(Rest).IsEmpty());
     CHECK(FInputActionFile::Write(*Set, "") == Rest);
 }
 
@@ -361,4 +365,16 @@ TEST_CASE("Input - the input that was pressed is found, once")
     Input.BeginFrame();
     Input.OnMouseWheel(-1.0f);
     CHECK(*Input.FindPressed(true) == FInputSource::FromMouse(EMouseInput::Wheel));
+}
+
+TEST_CASE("A new input file is one that can be read, with a context to fill")
+{
+    MAssetTypes AssetTypes;
+    FInputAssetTypes::Register(AssetTypes);
+    const FAssetTypeDesc* const Type = AssetTypes.FindDesc(FInputAssetTypes::InputActions);
+    REQUIRE(Type != nullptr);
+    REQUIRE(Type->NewText.IsSet());
+    const TResult<FInputActionSet> Set = FInputActionFile::Parse(*Type->NewText, "New.input");
+    REQUIRE(Set.IsOk());
+    CHECK(Set->Contexts.Num() == 1);
 }

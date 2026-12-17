@@ -1,5 +1,7 @@
 #pragma once
 
+#include "AssetEditors/MAssetEditor.h"
+#include "Assets/FAssetId.h"
 #include "CoreMinimal.h"
 #include "Strings/FName.h"
 
@@ -8,6 +10,9 @@ struct FAssetEditorDesc final
 {
     /** The asset type, as its runtime module registered it */
     FName Type;
+
+    /** Makes what shows and changes the asset Asset in its tab in the editor Editor */
+    TFunction<TUniquePtr<class MAssetEditor>(class MEditorContext& Editor, FAssetId Asset)> Create{};
 };
 
 // What an editor module tells the editor about one component type it owns

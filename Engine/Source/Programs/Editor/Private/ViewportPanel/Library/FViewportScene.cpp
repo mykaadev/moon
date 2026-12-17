@@ -12,6 +12,7 @@
 #include "Rendering/MRenderAssets.h"
 #include "Rendering/MRenderViews.h"
 #include "Rendering/MStaticMesh.h"
+#include "Sprites/MSpriteSheets.h"
 #include "Terrain/Components/TerrainComponents.h"
 #include "ViewportPanel/Library/FViewportGizmo.h"
 #include "World/MWorld.h"
@@ -125,7 +126,8 @@ FMeshHit FViewportScene::PickMesh(const FViewportData& Data, MEditor& Editor, FV
 {
     const FViewportPane& Pane = Data.GetPane();
     const TOptional<FMeshHit> Hit =
-        TraceMeshes(Editor, Editor.GetShownWorld(), FViewportGizmo::GetRay(Pane.View.GetCameraView(), Pane.PictureSize, Pixel), {}, bWait);
+        TraceMeshes(Editor, Editor.GetShownWorld(), FViewportGizmo::GetRay(Pane.View.GetCameraView(), Pane.PictureSize, Pixel),
+            Editor.GetLockedInEditor(), bWait);
     return Hit.IsSet() ? Hit.GetValue() : FMeshHit();
 }
 
@@ -265,7 +267,7 @@ MEntity FViewportScene::PickBadge(const FViewportData& Data, MEditor& Editor, FV
     float BestDistance = BadgeReach * Data.Density;
     const auto ConsiderBadge = [&Best, &BestDistance, &Camera, &Data, &Editor, Pixel](MEntity Entity, const FTransformComponent& Transform)
     {
-        if (!GetBadge(Entity).IsSet() || (!Editor.IsPlaying() && Editor.IsHiddenInEditor(Entity)))
+        if (!GetBadge(Entity).IsSet() || (!Editor.IsPlaying() && Editor.IsHiddenInEditor(Entity)) || Editor.IsLockedInEditor(Entity))
         {
             return;
         }
@@ -344,7 +346,11 @@ bool FViewportScene::GetEntityBounds(MEditor& Editor, MEntity Entity, FVector& O
         }
         else if (const FSpriteComponent* const Sprite = Member.FindComponent<FSpriteComponent>())
         {
-            const float Half = FMath::Max(Sprite->Size.X * Transform->World.Scale.X, Sprite->Size.Y * Transform->World.Scale.Y) * 0.5f;
+            // Around the entity, as far as its pivot can push the picture away
+            const FSpritePiece* const Piece = Editor.GetApplication().GetSubsystem<MSpriteSheets>().FindPiece(Sprite->Texture, Sprite->Piece);
+            const FVector2 Size = FVector2(Sprite->Size.X * Transform->World.Scale.X, Sprite->Size.Y * Transform->World.Scale.Y);
+            const FVector2 Offset = MSpriteSheets::GetOffset(Piece, Size);
+            const float Half = FMath::Max(Size.X * 0.5f + FMath::Abs(Offset.X), Size.Y * 0.5f + FMath::Abs(Offset.Y));
             Min = Transform->World.Location - FVector(Half, Half, Half);
             Max = Transform->World.Location + FVector(Half, Half, Half);
         }

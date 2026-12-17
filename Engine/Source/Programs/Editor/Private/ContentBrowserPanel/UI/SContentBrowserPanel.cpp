@@ -186,13 +186,13 @@ void SContentBrowserPanel::DrawSearchAndImport()
     }
     SUI::Tooltip(FContentBrowser::GetImportTooltip(Data));
     SUI::SameLine();
-    if (SUI::IconButton(EUIIcon::Ellipsis, "More\nNew Folder, Tile Size.", EUIButton::Ghost))
+    if (SUI::IconButton(EUIIcon::Ellipsis, "More\nNew Folder, New, Tile Size.", EUIButton::Ghost))
     {
         SUI::OpenPopupMenu("Content.More");
     }
     if (SUI::BeginPopupMenu("Content.More"))
     {
-        DrawMenu(FContentBrowser::BuildMoreMenu(Data));
+        DrawMenu(FContentBrowser::BuildMoreMenu(Data, Editor));
         SUI::EndPopupMenu();
     }
 }

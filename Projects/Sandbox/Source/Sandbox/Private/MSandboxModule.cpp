@@ -7,8 +7,11 @@
 #include "Commands/FSandboxCommands.h"
 #include "Commands/MCommands.h"
 #include "Components/MComponentRegistry.h"
+#include "Data/FSandboxItem.h"
+#include "GameUI/MWidgetTypes.h"
 #include "Modules/MModule.h"
 #include "Modules/MRegistries.h"
+#include "Widgets/MSandboxDial.h"
 
 // The Sandbox game's module: registers its behaviors and its commands
 class MSandboxModule final : public MModule
@@ -23,6 +26,8 @@ public: // Functions
         Types.Register<MSoundSwarm>();
         Types.Register<MStressGrid>();
         Types.Register<MViewTour>();
+        Types.RegisterStruct<FSandboxItem>();
+        Registries.GetRegistry<MWidgetTypes>().Register<MSandboxDial>();
         FSandboxCommands::Register(Registries.GetRegistry<MCommands>());
     }
 };

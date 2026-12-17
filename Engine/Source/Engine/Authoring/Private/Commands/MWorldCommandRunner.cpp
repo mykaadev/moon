@@ -127,8 +127,9 @@ TResult<FCommandResult> MWorldCommandRunner::Duplicate(const MCommandArguments& 
     // The named entity, or every selected one
     const TResult<TArray<MEntity>> Sources = GetEntities(Arguments);
     ENGINE_RETURN_IF_ERROR(Sources);
+    const TArray<MEntity> Roots = GetRoots(*Sources);
     TArray<MEntity> Copies;
-    for (const MEntity Source : *Sources)
+    for (const MEntity Source : Roots)
     {
         const TResult<MEntity> Copy = DuplicateOne(Source);
         ENGINE_RETURN_IF_ERROR(Copy);
@@ -137,7 +138,7 @@ TResult<FCommandResult> MWorldCommandRunner::Duplicate(const MCommandArguments& 
     GetWorld().RefreshTransforms();
     SelectMade(Copies);
     const FString Message = Copies.Num() == 1
-        ? FString::Format("Duplicated '{}' as '{}'.", (*Sources)[0].GetName(), Copies[0].GetName())
+        ? FString::Format("Duplicated '{}' as '{}'.", Roots[0].GetName(), Copies[0].GetName())
         : FString::Format("Duplicated {} entities.", Copies.Num());
     return FCommandResult(Message, Copies.Last().GetNumber());
 }
@@ -360,7 +361,7 @@ void MWorldCommandRunner::RegisterEntityCommands(MCommands& Commands, const TSha
     Duplicate.Description = "Adds a copy of an entity and its registered components, under the same parent; without "
         "--entity, a copy of each selected entity.";
     Duplicate.Shortcut = "Ctrl D";
-    Duplicate.Inputs = {Entity};
+    Duplicate.Inputs = {Entity, FWorldCommands::GetEntitiesInput()};
     FAuthoringCommands::RegisterEdit(Commands, MoveTemp(Duplicate), Context,
         MCommands::Bind(Runner, &MWorldCommandRunner::Duplicate));
 

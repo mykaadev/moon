@@ -66,7 +66,7 @@ if (Crate.IsError())
 
 | Type | Files | What it is |
 | --- | --- | --- |
-| `Texture` | `.png` | An image |
+| `Texture` | `.png` | An image. See [2D Rendering](Rendering.md#cut-a-texture-into-pieces) to cut it into sprites |
 | `Mesh` | `.glb`, `.gltf` | A 3D model with its materials |
 | `Material` | `.material` | The look of a surface. See [3D Rendering](Rendering3D.md#give-a-mesh-another-material) |
 | `Sound` | `.wav`, `.ogg` | A sound or music |
@@ -76,7 +76,7 @@ if (Crate.IsError())
 | `InputActions` | `.input` | The keys of your game |
 | `Widget` | `.widget` | A screen of game UI |
 | `Style` | `.style` | The fonts and colors of game UI |
-| `Flipbook` | `.flipbook` | A sprite animation |
+| `Flipbook` | `.flipbook` | A sprite animation. See [2D Rendering](Rendering.md#play-an-animation) |
 | `Data` | `.toml` | Your own data |
 
 Each type belongs to the module that loads it. The module registers the type in `MAssetTypes` and keeps its name as a constant, such as `FAudioAssetTypes::Sound` or `FAssetsAssetTypes::Texture`. Code and the `AssetType` marker use the constant, so a misspelled type does not compile. Include the header of the constant, such as `Audio/FAudioAssetTypes.h`.
@@ -94,11 +94,55 @@ SoundDesc.Order = 4;
 AssetTypes.Register(SoundDesc);
 ```
 
-The extensions tell the import which files are assets of the type. `bTextReferences` marks TOML text that can name other assets by id, so the reference search reads it. Set it for each type that you read with `LoadText`. The icon, hue, tone and summary are how the **Content Browser** and the **Asset Viewer** show it. Two types cannot have the same name or extension, and each `AssetType` marker of a registered component must name a registered type. The engine checks this at startup.
+The extensions tell the import which files are assets of the type. `bTextReferences` marks TOML text that can name other assets by id, so the reference search reads it. Set it for each type that you read with `LoadText`. The icon, hue, tone and summary are how the **Content Browser** and the tab of an open asset show it. `NewText` is the text of a new file: set it, and the type is in the **New** menu. Two types cannot have the same name or extension, and each `AssetType` marker of a registered component must name a registered type. The engine checks this at startup.
+
+An open asset shows a preview and its facts. For more, an editor module gives the type an editor of its own: a class made from `MAssetEditor`, registered in `MAssetEditors`:
+
+```cpp
+FAssetEditorDesc Desc;
+Desc.Type = FQuestAssetTypes::Quest;
+Desc.Create = [](MEditorContext& Editor, FAssetId Asset) -> TUniquePtr<MAssetEditor>
+{
+    return MakeUnique<MQuestEditor>(Editor, Asset);
+};
+Registries.GetRegistry<MAssetEditors>().Register(MoveTemp(Desc));
+```
+
+`DrawView` draws the asset, and `DrawFields` draws the fields beside it. The tab saves a change when the field is let go.
 
 New files get their `.meta` files from the programs that link the project's modules: the editor, and `<Project>CLI` when it starts. The game never imports, so a build that starts the game first runs `<Project>CLI` with no command.
 
 ## Common tasks
+
+### Make a new asset
+
+1. Open a folder in the **Content Browser**.
+2. Right-click the empty ground and select **New**, then a type, such as **Material**.
+3. Type its name and press `Enter`. Double-click it to open it.
+
+`Ctrl Z` takes it away again. A command file uses `asset.create Steel --type=Material --folder=Content/Materials`.
+
+### Make your own data type
+
+Use this for the values of your game, such as items and enemies. Each file holds one of them.
+
+1. Write a struct with [properties](Reflection.md), such as `FItem`, and register it in `Register` of your module: `Types.RegisterStruct<FItem>();`
+2. Build the project and open the editor.
+3. Make a new **Data** asset, open it, and select **Item**.
+
+The tab shows the values of the file beside a table of all your items. You can change both. **New Item** makes the next one.
+
+Your game reads a file through `MDataLibrary`:
+
+```cpp
+// In a behavior, with MPROPERTY(EditAnywhere, AssetType(FAssetsAssetTypes::Data)) FAssetId Item;
+if (const FItem* const Values = GetWorld().FindSubsystem<MDataLibrary>()->Find<FItem>(Item))
+{
+    Price = Values->Price;
+}
+```
+
+Ask the library each time that you need the values, and do not keep the pointer. The library reads the file again when it changes, so you see a change while the game runs.
 
 ### Import files
 
@@ -113,20 +157,20 @@ The editor copies the files into the folder. Undo with `Ctrl Z` takes them all a
 | To do this | Do this |
 | --- | --- |
 | Use a new version of a file | Drop it again in the same folder, or right-click the asset and select **Replace File…** |
-| Change how it is imported | Double-click it, then change the **Import** section of the **Asset Viewer** |
+| Change how it is imported | Double-click it, then change the **Import** section of its tab |
 
 A new version keeps the id and the settings, so everything that uses the asset shows the new one at once. For a new file, the window starts with the settings that the other files of its type in the folder have, when those are all the same.
 
 ### Change how a file is imported
 
-You can do this at any time after the import, in the **Import** section of the **Asset Viewer**:
+You can do this at any time after the import, in the **Import** section of the asset's tab:
 
 | Type | Setting | Use it for |
 | --- | --- | --- |
 | Mesh | **Scale** | A model with the wrong size. `0.01` is right for a model made in centimeters |
 | Texture | **Sharp Pixels** | Pixel art: each pixel stays a sharp square |
 
-The change shows in the open scenes at once, and `Ctrl Z` takes it back. The **Asset Viewer** asks about a mesh longer than 100 m or smaller than 2 cm, with one button that fixes it.
+The change shows in the open scenes at once, and `Ctrl Z` takes it back. The tab asks about a mesh longer than 100 m or smaller than 2 cm, with one button that fixes it.
 
 The settings are in the `.meta` file, only when they differ from the defaults:
 
@@ -217,6 +261,7 @@ A game needs some assets that belong to no entity, such as its first menu. Put t
 | `MAssetRegistry` | Finds the file of an id |
 | `TAssetRef` | A reference to one type of asset, such as `TAssetRef<MSound>` |
 | `MRenderAssets` | A session subsystem that loads textures and meshes, keeps them, and reloads changed ones before each frame draws |
+| `MDataLibrary` | Reads data files into your structs, and reads them again when they change |
 | `MAssetLoader` | Reads the CPU data of meshes and height maps. Find it with `Application.GetSubsystem<MAssetLoader>()` |
 | `FCook` | Cooks models |
 

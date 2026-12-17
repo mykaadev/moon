@@ -1,0 +1,9 @@
+[Object]
+Id = "b0e428ee-35a3-4cf1-80b4-d8b3908bf097"
+Name = "World Settings"
+Format = 1
+Folder = "Setup"
+
+[Components.SceneSettings]
+Background = "#000000FF"
+Notes = "One brick material file on a box, a sphere, a cylinder and a terrain without layers: its color, normal and ORM images repeat twice across each."

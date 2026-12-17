@@ -37,8 +37,8 @@ struct FProjectBrowserData final
     /** The templates a new project can start from */
     TArray<FProjectTemplate> Templates;
 
-    /** The picture of each template that has one, by its file; null when the file cannot be read */
-    TMap<FString, TUniquePtr<MTexture>> TemplatePictures;
+    /** The icons of the projects and the pictures of the templates, by file; null when unreadable */
+    TMap<FString, TUniquePtr<MTexture>> Pictures;
 
     /** The chosen template's index in Templates */
     int32 SelectedTemplate = 0;

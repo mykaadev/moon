@@ -103,6 +103,9 @@ struct FOutlinerEntityView final
     /** True when it is hidden in the editor's viewport */
     bool bHidden = false;
 
+    /** True when the viewport cannot pick it */
+    bool bLocked = false;
+
     /** True when it has children in the list */
     bool bHasChildren = false;
 

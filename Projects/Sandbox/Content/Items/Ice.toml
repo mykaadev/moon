@@ -1,0 +1,7 @@
+[SandboxItem]
+Title = "Ice"
+Price = 15
+
+[SandboxItem.Place]
+MinDepth = 20.0
+MaxDepth = 80.0

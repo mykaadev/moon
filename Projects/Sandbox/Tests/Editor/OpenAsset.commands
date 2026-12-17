@@ -1,17 +1,17 @@
-# Every type opens the same way, and opening never places anything: a texture shows its picture in the Asset
-# Viewer, a sound and an input map open there too, a material sits on a ball, and a mesh gets its preview. The scene keeps its entities
+# Every type opens the same way, each asset in a tab of its own, and opening never places anything: a texture shows its
+# picture, a sound and an input map open too, a material sits on a ball, and a mesh gets its preview
 scene.open --scene=Scenes/Rendering/LightReference
 asset.open Terrain/Tint
 script.wait --frames=3
 script.expect --entity=Tint --missing
-capture.screenshot --file=OpenAsset/Texture.png --panel=Assets.Viewer
+capture.screenshot --file=OpenAsset/Texture.png --panel=Asset.Terrain/Tint.png
 asset.open --asset=Sounds/Hit.wav
 asset.open --asset=Input/Sandbox.input
 script.wait --frames=3
-capture.screenshot --file=OpenAsset/Input.png --panel=Assets.Viewer
+capture.screenshot --file=OpenAsset/Input.png --panel=Asset.Input/Sandbox.input
 asset.open Blockout/Materials/Danger
 script.wait --frames=5
-capture.screenshot --file=OpenAsset/Material.png --panel=Assets.Viewer
+capture.screenshot --file=OpenAsset/Material.png --panel=Asset.Materials/Danger.material
 asset.open Meshes/CellCard
 script.wait --frames=5
 script.expect --entity=CellCard --missing

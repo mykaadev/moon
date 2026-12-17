@@ -88,7 +88,7 @@ The editor opens a document for the scene, takes the commands, makes its tools w
 
 ## Module commands
 
-<!-- stop {"id": "mod-commands", "file": "Engine/Source/Programs/Editor/Private/MEditorCommands.cpp", "from": "void MEditor::RegisterCommands()", "to": null, "mark": ["RegisterEditCommands();", "RegisterConsoleCommands();"], "checked": "a50bfe670f91"} -->
+<!-- stop {"id": "mod-commands", "file": "Engine/Source/Programs/Editor/Private/MEditorCommands.cpp", "from": "void MEditor::RegisterCommands()", "to": null, "mark": ["RegisterEditCommands();", "RegisterConsoleCommands();"], "checked": "6293e5b70124"} -->
 
 The editor adds its commands in groups, to the same list that the modules use. Its tools add their own commands when they are made. You can run each command from the command palette.
 

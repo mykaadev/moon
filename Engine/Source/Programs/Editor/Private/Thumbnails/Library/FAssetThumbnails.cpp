@@ -15,6 +15,7 @@
 #include "Prefabs/MPrefabLibrary.h"
 #include "Rendering/MRenderAssets.h"
 #include "Rendering/MTexture.h"
+#include "Sprites/MSpriteSheets.h"
 #include "Thumbnails/MAssetThumbnailsTool.h"
 #include "UI/Library/FUIStyles.h"
 #include "UI/Widgets/SUI.h"
@@ -126,14 +127,20 @@ void FAssetThumbnails::ShowFlipbook(MEditor& Editor, const FAssetEntry& Entry, F
     {
         return;
     }
-    const FVector2 SheetSize = Sheet->GetSize();
     const int32 Frame = FFlipbooks::GetFrameAt(*Flipbook, static_cast<float>(Editor.GetApplication().GetRunSeconds()));
-    const FVector2 Position = FFlipbooks::GetFramePosition(*Flipbook, Frame);
+    const FSpritePiece* const Piece = Frame != IndexNone
+        ? Editor.GetApplication().GetSubsystem<MSpriteSheets>().FindPiece(Flipbook->Texture, Flipbook->Frames[Frame].Piece)
+        : nullptr;
+    if (Piece == nullptr)
+    {
+        return;
+    }
+    const FVector2 SheetSize = Sheet->GetSize();
     View.PictureId = Sheet->GetUITextureId();
-    View.PictureSize = Flipbook->FrameSize;
+    View.PictureSize = Piece->Size;
     View.bSharpPixels = Sheet->HasSharpPixels();
-    View.PictureUvMin = FVector2(Position.X / SheetSize.X, Position.Y / SheetSize.Y);
-    View.PictureUvMax = FVector2((Position.X + Flipbook->FrameSize.X) / SheetSize.X, (Position.Y + Flipbook->FrameSize.Y) / SheetSize.Y);
+    View.PictureUvMin = FVector2(Piece->Position.X / SheetSize.X, Piece->Position.Y / SheetSize.Y);
+    View.PictureUvMax = FVector2((Piece->Position.X + Piece->Size.X) / SheetSize.X, (Piece->Position.Y + Piece->Size.Y) / SheetSize.Y);
 }
 
 void FAssetThumbnails::ShowPrefab(MEditor& Editor, const FAssetEntry& Entry, FAssetThumbnailView& View)
@@ -167,7 +174,9 @@ void FAssetThumbnails::ShowPrefab(MEditor& Editor, const FAssetEntry& Entry, FAs
         {
             continue;
         }
-        const FVector2 Center = FScenePlane::Of(*Member.GetWorld()).ToPlane(Transform->World.Location);
+        const FSpritePiece* const Piece = Editor.GetApplication().GetSubsystem<MSpriteSheets>().FindPiece(Sprite->Texture, Sprite->Piece);
+        const FVector2 Offset = MSpriteSheets::GetOffset(Piece, FVector2(Sprite->Size.X * Transform->World.Scale.X, Sprite->Size.Y * Transform->World.Scale.Y));
+        const FVector2 Center = FScenePlane::Of(*Member.GetWorld()).ToPlane(Transform->World.Location) + FVector2(Offset.X, -Offset.Y);
         const FVector2 Half = FVector2(Sprite->Size.X * Transform->World.Scale.X * 0.5f, Sprite->Size.Y * Transform->World.Scale.Y * 0.5f);
         FAssetPicturePart Part;
         Part.PictureId = Picture->GetUITextureId();
@@ -175,12 +184,11 @@ void FAssetThumbnails::ShowPrefab(MEditor& Editor, const FAssetEntry& Entry, FAs
         Part.Min = FVector2(Center.X - Half.X, -Center.Y - Half.Y);
         Part.Max = FVector2(Center.X + Half.X, -Center.Y + Half.Y);
         Part.Tint = Sprite->Tint;
-        if (Sprite->RegionSize.X > 0.0f && Sprite->RegionSize.Y > 0.0f)
+        if (Piece != nullptr)
         {
             const FVector2 Whole = Picture->GetSize();
-            Part.UvMin = FVector2(Sprite->RegionPosition.X / Whole.X, Sprite->RegionPosition.Y / Whole.Y);
-            Part.UvMax = FVector2((Sprite->RegionPosition.X + Sprite->RegionSize.X) / Whole.X,
-                (Sprite->RegionPosition.Y + Sprite->RegionSize.Y) / Whole.Y);
+            Part.UvMin = FVector2(Piece->Position.X / Whole.X, Piece->Position.Y / Whole.Y);
+            Part.UvMax = FVector2((Piece->Position.X + Piece->Size.X) / Whole.X, (Piece->Position.Y + Piece->Size.Y) / Whole.Y);
         }
         Low = FVector2(FMath::Min(Low.X, Part.Min.X), FMath::Min(Low.Y, Part.Min.Y));
         High = FVector2(FMath::Max(High.X, Part.Max.X), FMath::Max(High.Y, Part.Max.Y));

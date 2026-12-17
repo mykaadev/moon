@@ -1,0 +1,84 @@
+#include "Assets/FAssetsAssetTypes.h"
+#include "Assets/MAssetRegistry.h"
+#include "Assets/MAssetTypes.h"
+#include "Components/MComponentRegistry.h"
+#include "DataFiles/Library/FDataFiles.h"
+#include "DataFiles/MDataLibrary.h"
+#include "FileSystem/Library/FFileSystem.h"
+#include "FileSystem/Library/FPath.h"
+#include "Misc/Library/FSystem.h"
+#include "World/MSession.h"
+
+#include <doctest/doctest.h>
+
+// An item of a game, as a data file holds it
+struct FDataTestItem final
+{
+    /** What it costs */
+    MPROPERTY(EditAnywhere)
+    int32 Price = 10;
+
+    /** Its names */
+    MPROPERTY(EditAnywhere)
+    TArray<FString> Names;
+};
+
+TEST_CASE("A data file is read once into its struct, and again after it changed")
+{
+    const FString Directory = FPath::Combine(FFileSystem::GetTempDirectory(), FString::Format("MoonDataTest-{}", FGuid::NewGuid()));
+    const auto WriteFile = [&Directory](FStringView Name, FStringView Text)
+    {
+        REQUIRE(FFileSystem::WriteTextFile(FPath::Combine(Directory, Name), Text).IsOk());
+    };
+    const FAssetId Id = FAssetId::New();
+    const FAssetId Broken = FAssetId::New();
+    WriteFile("Iron.toml", "[DataTestItem]\nPrice = 25\nNames = [\"Iron\", \"Ore\"]\n");
+    WriteFile("Iron.toml.meta", FString::Format("[Asset]\nId = \"{}\"\nType = \"Data\"\n", Id));
+    WriteFile("Bad.toml", "[Other]\nPrice = 25\n");
+    WriteFile("Bad.toml.meta", FString::Format("[Asset]\nId = \"{}\"\nType = \"Data\"\n", Broken));
+    MAssetTypes AssetTypes;
+    FAssetsAssetTypes::Register(AssetTypes);
+    const TUniquePtr<MAssetRegistry> Registry = MAssetRegistry::Create(Directory, AssetTypes).StealValue();
+    Registry->WatchFiles();
+
+    MSession Session;
+    Session.Seed(*Registry);
+    MDataLibrary& Library = Session.AddSubsystem<MDataLibrary>(EFramePhase::BeforeRender);
+    Session.Start();
+    const FDataTestItem* const Item = Library.Find<FDataTestItem>(Id);
+    REQUIRE(Item != nullptr);
+    CHECK(Item->Price == 25);
+    CHECK(Item->Names.Num() == 2);
+    CHECK(Library.Find<FDataTestItem>(Id) == Item);
+    CHECK(Library.Find<FDataTestItem>(Broken) == nullptr);
+
+    // The library forgets what the registry says changed
+    WriteFile("Iron.toml", "[DataTestItem]\nPrice = 4000\n");
+    for (int32 Try = 0; Try < 500 && !Registry->GetChangedAssets().Contains(Id); ++Try)
+    {
+        FSystem::Sleep(0.01);
+        Registry->PollChanges();
+    }
+    Session.RunPhase(EFramePhase::BeforeRender, 0.016f);
+    const FDataTestItem* const Changed = Library.Find<FDataTestItem>(Id);
+    REQUIRE(Changed != nullptr);
+    CHECK(Changed->Price == 4000);
+    CHECK(Changed->Names.IsEmpty());
+    Session.Stop();
+    (void)FFileSystem::DeleteDirectoryRecursively(Directory);
+}
+
+TEST_CASE("A data file written again keeps its comment and names the struct it needs when it has none")
+{
+    MComponentRegistry Types;
+    Types.RegisterStruct<FDataTestItem>();
+    const FStructInfo& Struct = FReflection::GetStruct<FDataTestItem>();
+    FDataTestItem Item;
+    Item.Price = 3;
+    const FString Text = FDataFiles::Write(Struct, &Item, "# Cheap\n# and old\n[DataTestItem]\nPrice = 1\n");
+    CHECK(Text == "# Cheap\n# and old\n[DataTestItem]\nPrice = 3\n");
+    const TResult<const FStructInfo*> Found = FDataFiles::FindStruct(Types, Text, "Iron");
+    REQUIRE(Found.IsOk());
+    CHECK(*Found == &Struct);
+    CHECK(FDataFiles::FindStruct(Types, "[Other]\n", "Iron").GetError().Message.Contains("[DataTestItem]"));
+}

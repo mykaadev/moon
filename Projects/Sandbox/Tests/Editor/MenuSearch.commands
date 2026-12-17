@@ -1,0 +1,47 @@
+# A long menu has a search with the keyboard in it: words filter, the arrows choose, Enter picks, Escape closes
+scene.open --scene=Scenes/Rendering/LightReference
+entity.create First --location=[0, 400, 100]
+select First
+script.wait --frames=6
+# Add opens ready to type, and Enter adds the first match
+script.mouse --panel=Scene.Details --at=435,62
+script.wait --frames=4
+script.type light
+script.wait --frames=4
+script.key Down
+script.wait --frames=2
+# The keyboard is still in the search after an arrow key
+script.type s
+script.wait --frames=2
+script.key Backspace
+script.wait --frames=2
+script.key Down
+script.wait --frames=2
+script.key Down
+script.wait --frames=2
+script.key Return
+script.wait --frames=4
+script.expect --entity=First --path=PointLight.Intensity --value=100.0
+edit.undo
+# Escape closes the menu and changes nothing; Enter alone never picks
+script.mouse --panel=Scene.Details --at=435,62
+script.wait --frames=4
+script.key Return
+script.wait --frames=4
+script.key Escape
+script.wait --frames=4
+script.key Escape
+script.wait --frames=4
+script.expect --selected=First
+# An asset picker does the same: part of a name and Enter give the crate another mesh
+select Crate
+script.wait --frames=6
+script.mouse --panel=Scene.Details --at=300,235
+script.wait --frames=4
+script.type metal
+script.wait --frames=4
+script.key Return
+script.wait --frames=4
+script.expect --entity=Crate --path=StaticMesh.Mesh --value="56d10ac6-8ac4-4faf-a792-c3e3eb0e5ace"
+edit.undo
+script.expect --entity=Crate --path=StaticMesh.Mesh --value="08021b42-dda3-4325-8dfa-a3a978b69d34"

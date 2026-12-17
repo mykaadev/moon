@@ -23,6 +23,9 @@ public: // Functions
     /** Reads the asset id at Key of Table into OutId */
     [[nodiscard]] static TResult<void> Read(const class FTomlNode& Table, FStringView Key, FStringView Where, FAssetId& OutId);
 
+    /** Reads the list of asset ids at Key of Table into OutIds */
+    [[nodiscard]] static TResult<void> ReadList(const class FTomlNode& Table, FStringView Key, FStringView Where, TArray<FAssetId>& OutIds);
+
     /** False for the default, all-zero id */
     [[nodiscard]] constexpr bool IsValid() const { return Guid.IsValid(); }
 

@@ -93,6 +93,12 @@ TResult<void> MSettings::SaveFile(ESettingLayer Layer) const
         return MakeError("The {} layer has no settings file.", GetLayerName(Layer));
     }
 
+    // A layer without values needs no file
+    if (Layers[Index].IsEmpty())
+    {
+        return FFileSystem::Exists(Files[Index]) ? FFileSystem::DeleteFile(Files[Index]) : TResult<void>();
+    }
+
     // Sorted by name, with one table for each area
     TArray<FLayerValue> Values;
     for (const auto& [Key, Value] : Layers[Index])

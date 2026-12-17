@@ -20,7 +20,7 @@ struct FUIPanelDesc final
     /** Unique id, such as "Playground.Run"; saved layouts use it, so keep it stable */
     FName Id;
 
-    /** Ids the panel had before a rename */
+    /** Other ids that find the panel, such as those it had before a rename */
     TArray<FName> OldIds;
 
     /** The title on the panel's tab */
@@ -55,6 +55,9 @@ struct FUIPanelDesc final
 
     /** False for a panel that must stay open, such as the scene viewport of an editor */
     bool bCanClose = true;
+
+    /** True for the tab of an open file: it has a close button, and layouts leave it out */
+    bool bDocument = false;
 
     /** True for a panel that leaves the keyboard to the program while focused */
     bool bPassesKeys = false;

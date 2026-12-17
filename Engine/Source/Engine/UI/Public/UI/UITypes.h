@@ -108,6 +108,14 @@ enum class EUICanvasLayer : uint8
     CurrentPanel,
 };
 
+// How large a floating window shows
+enum class EUIWindowSize : uint8
+{
+    Normal,
+    Minimized, // Only its title bar
+    Maximized, // Over the whole main window
+};
+
 // How much space the UI uses
 enum class EUIDensity : uint8
 {

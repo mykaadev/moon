@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Common/Data/FEntityEdit.h"
 #include "CoreMinimal.h"
 #include "DetailsPanel/DetailsPanelTypes.h"
 #include "Properties/PropertiesTypes.h"
@@ -16,7 +17,7 @@ struct FDetailsData final
     TArray<FString> Folded;
 
     /** The edit that is open while a field is held */
-    TOptional<FDetailsEdit> Edit;
+    TOptional<FEntityEdit> Edit;
 
     /** While several entities are edited together, the ones besides the primary */
     TArray<MEntity> EditOthers;

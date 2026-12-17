@@ -263,7 +263,7 @@ Open **Window > Debug > Input Monitor** in the editor or in the developer overla
 | `MInput` | Holds the state of the devices and gives the actions to the game |
 | `MInputActions` | Calculates the actions from the contexts and bindings |
 | `FInputActionFile` | Reads, checks and writes `.input` files |
-| `FInputEditor` | The input editor in the Asset Viewer. It tries the actions with an `MInput` of its own, so the game's input is not touched |
+| `FInputEditor` | The input editor, in the tab of an `.input` file. It tries the actions with an `MInput` of its own, so the game's input is not touched |
 | `MInputMonitorTool` | The Input Monitor: a session subsystem that keeps the newest action events and adds the panel |
 
 The module is in `Engine/Source/Engine/Input`.

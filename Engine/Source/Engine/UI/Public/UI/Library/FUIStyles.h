@@ -96,6 +96,7 @@ private: // Variables
         0xE154, // Settings
         0xE13D, // Plus
         0xE1B2, // X
+        0xE06E, // ChevronLeft
         0xE06F, // ChevronRight
         0xE06D, // ChevronDown
         0xE0C0, // File

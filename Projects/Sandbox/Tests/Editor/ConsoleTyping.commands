@@ -1,0 +1,31 @@
+# The suggestions open while a person types, and the keyboard stays in the console
+script.wait --frames=6
+script.key `
+script.wait --frames=4
+script.type editor.FlySp
+script.wait --frames=4
+script.type eed 1234
+script.wait --frames=4
+script.key Return
+script.wait --frames=4
+script.expect --setting=editor.FlySpeed --value=1234
+# Tab completes the name, and typing goes on
+script.type editor.FlySp
+script.wait --frames=4
+script.key Tab
+script.wait --frames=4
+script.type 2345
+script.wait --frames=4
+script.key Return
+script.wait --frames=4
+script.expect --setting=editor.FlySpeed --value=2345
+# So does a click on the suggestion
+script.type editor.FlySp
+script.wait --frames=4
+script.mouse --at=90,572
+script.wait --frames=4
+script.type 3456
+script.wait --frames=4
+script.key Return
+script.wait --frames=4
+script.expect --setting=editor.FlySpeed --value=3456

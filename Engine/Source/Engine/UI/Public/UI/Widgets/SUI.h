@@ -149,8 +149,9 @@ public: // Functions
     /** Draws a text field that writes each letter, such as for a search, in Tone's color */
     static bool TextField(FStringView Id, FString& Value, FStringView Hint = "", EUIFont Font = EUIFont::Text, EUITone Tone = EUITone::Normal, FUISite Site = FUISite::Here());
 
-    /** Draws a frameless mono command field; reports Enter and Escape */
-    static EUIFieldEvent CommandField(FStringView Id, FString& Value, FStringView Hint, bool bFocus, const TFunction<TOptional<FString>(EUIFieldKey)>& OnKey);
+    /** Draws a frameless command field in Font; reports Enter and Escape, and with bFocus the cursor goes to the end */
+    static EUIFieldEvent CommandField(FStringView Id, FString& Value, FStringView Hint, bool bFocus,
+        const TFunction<TOptional<FString>(EUIFieldKey)>& OnKey, EUIFont Font = EUIFont::Mono);
 
     /** Draws a text field that writes once, on Enter, Tab or a click elsewhere; Escape takes it back */
     static EUIFieldEvent ValueField(
@@ -177,8 +178,8 @@ public: // Functions
     /** Draws a curve as a small graph Width pixels wide that opens a curve editor */
     static bool CurveField(FStringView Id, struct FCurve& Value, float Width);
 
-    /** Draws a slider from Min to Max showing the value with Decimals digits */
-    static bool SliderFloat(FStringView Id, float& Value, float Min, float Max, int32 Decimals = 2, FUISite Site = FUISite::Here());
+    /** Draws a slider from Min to Max in steps of Decimals digits, with the number on it */
+    static bool SliderFloat(FStringView Id, float& Value, float Min, float Max, int32 Decimals = 2, bool bShowNumber = true, FUISite Site = FUISite::Here());
 
     /** Makes the next field Width pixels wide; a negative width leaves that many free */
     static void SetNextWidth(float Width);
@@ -295,6 +296,9 @@ public: // Functions
 
     /** Starts the next table row, Height pixels before scaling */
     static void TableRow(float Height = 0.0f);
+
+    /** False while the row TableRow began is scrolled out of view, so its cells may stay empty */
+    [[nodiscard]] static bool IsRowVisible();
 
     /** Draws a faint line per level down the row, Step pixels apart */
     static void IndentGuides(int32 Depth, float Step);
@@ -518,7 +522,16 @@ public: // Functions
     [[nodiscard]] static EUIConfirm ConfirmDialog(FStringView Id, FStringView Title, FStringView Text, FStringView ConfirmLabel, EUIButton ConfirmType = EUIButton::Danger);
 
     /** Starts dialog Id, opened with OpenConfirm; when true, draw it and call EndDialog */
-    [[nodiscard]] static bool BeginDialog(FStringView Id);
+    [[nodiscard]] static bool BeginDialog(FStringView Id, FStringView Title);
+
+    /** True in the frame the close button of the dialog being drawn is pressed; it means Cancel */
+    [[nodiscard]] static bool WasDialogClosed();
+
+    /** The width for a dialog's content, in pixels: DialogWidth, or all there is when maximized */
+    [[nodiscard]] static float GetDialogWidth();
+
+    /** Starts a dialog like BeginDialog at the window's top, without padding; a click beside it closes it */
+    [[nodiscard]] static bool BeginTopDialog(FStringView Id);
 
     /** Ends BeginDialog */
     static void EndDialog();
@@ -550,6 +563,9 @@ public: // Functions
 #endif
 
 private: // Functions
+    /** The ImGui name of dialog Id, with Title on its title bar */
+    [[nodiscard]] static FString GetDialogName(FStringView Id, FStringView Title);
+
     // The scopes turn widgets off and on, and switch fonts
     friend class SUIDisabledScope;
     friend class SUIFontScope;

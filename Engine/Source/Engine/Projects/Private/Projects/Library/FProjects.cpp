@@ -53,6 +53,7 @@ TResult<FProjectDescriptor> FProjects::LoadDescriptor(FStringView FilePath)
 
     FProjectDescriptor Descriptor;
     Descriptor.Name = Name.GetValue();
+    Descriptor.Title = Project["Title"].GetString().Get(FString());
     Descriptor.Version = Project["Version"].GetString().Get(Descriptor.Version);
     Descriptor.Description = Project["Description"].GetString().Get(FString());
 
@@ -67,6 +68,8 @@ TResult<FProjectDescriptor> FProjects::LoadDescriptor(FStringView FilePath)
     }
 
     const FString Where = FString::Format("'{}'", FilePath);
+    ENGINE_RETURN_IF_ERROR(FAssetId::Read(Project, "Icon", Where, Descriptor.Icon));
+    ENGINE_RETURN_IF_ERROR(FAssetId::ReadList(Project, "Scenes", Where, Descriptor.Scenes));
     const TResult<void> GameSettings = FAssetId::Read(Project, "GameSettings", Where, Descriptor.GameSettings);
     ENGINE_RETURN_IF_ERROR(GameSettings);
     const TResult<void> StartupScene = FAssetId::Read(Project, "StartupScene", Where, Descriptor.StartupScene);
@@ -96,8 +99,16 @@ TResult<void> FProjects::SaveDescriptor(const FProjectDescriptor& Descriptor, FS
     FString Text = FTomlWriter::Table("Project", true);
     Text += FTomlWriter::Line("Name", FTomlWriter::String(Descriptor.Name));
     Text += FTomlWriter::Line("Id", FTomlWriter::String(Descriptor.Id.ToString()));
+    if (!Descriptor.Title.IsEmpty())
+    {
+        Text += FTomlWriter::Line("Title", FTomlWriter::String(Descriptor.Title));
+    }
     Text += FTomlWriter::Line("Version", FTomlWriter::String(Descriptor.Version));
     Text += FTomlWriter::Line("Description", FTomlWriter::String(Descriptor.Description));
+    if (Descriptor.Icon.IsValid())
+    {
+        Text += FTomlWriter::Line("Icon", FTomlWriter::String(Descriptor.Icon.ToString()));
+    }
     if (Descriptor.GameSettings.IsValid())
     {
         Text += FTomlWriter::Line("GameSettings", FTomlWriter::String(Descriptor.GameSettings.ToString()));
@@ -105,6 +116,15 @@ TResult<void> FProjects::SaveDescriptor(const FProjectDescriptor& Descriptor, FS
     if (Descriptor.StartupScene.IsValid())
     {
         Text += FTomlWriter::Line("StartupScene", FTomlWriter::String(Descriptor.StartupScene.ToString()));
+    }
+    if (!Descriptor.Scenes.IsEmpty())
+    {
+        TArray<FString> Scenes;
+        for (const FAssetId& Scene : Descriptor.Scenes)
+        {
+            Scenes.Add(Scene.ToString());
+        }
+        Text += FTomlWriter::Line("Scenes", FTomlWriter::Strings(Scenes));
     }
     if (Descriptor.InputActions.IsValid())
     {

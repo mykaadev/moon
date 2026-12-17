@@ -1,13 +1,14 @@
 #include "MEditor.h"
 
 #include "Application/MApplication.h"
-#include "AssetViewerPanel/UI/SAssetViewerPanel.h"
+#include "AssetTabs/MAssetTabsTool.h"
 #include "Assets/MAssetRegistry.h"
 #include "Builds/Library/FEditorBuilds.h"
 #include "CommandPalette/UI/SCommandPalette.h"
 #include "Commands/Library/FAuthoringCommands.h"
 #include "Commands/Library/FWorldCommands.h"
 #include "Common/Library/FAssetPlacement.h"
+#include "Common/Library/FSelectionCommands.h"
 #include "Console/MConsole.h"
 #include "ContentBrowserPanel/Library/FContentBrowser.h"
 #include "ContentBrowserPanel/UI/SContentBrowserPanel.h"
@@ -29,6 +30,7 @@ void MEditor::RegisterCommands()
     AuthoringContext = MakeAuthoringContext();
     FAuthoringCommands::RegisterAll(*Commands, AuthoringContext);
     RegisterEditCommands();
+    FSelectionCommands::Register(*this, *Commands);
     RegisterPlayCommands();
     RegisterRunCommands();
     RegisterProjectCommands();
@@ -69,13 +71,25 @@ void MEditor::RegisterEditCommands()
     };
     Commands->Register(MoveTemp(RedoCommand));
 
+    FCommandDesc HistoryCommand("edit.history", "Undo History\xE2\x80\xA6");
+    HistoryCommand.Category = "Edit";
+    HistoryCommand.Description = "Shows every change of the document in front, to go back to one.";
+    HistoryCommand.Shortcut = "Ctrl H";
+    HistoryCommand.Run = [this](const MCommandArguments&)
+    {
+        Application->GetUI().FocusPanel(FEditorPanels::History);
+        return FCommandResult();
+    };
+    Commands->Register(MoveTemp(HistoryCommand));
+
     FCommandDesc PaletteCommand("palette.open", "Search or Run");
     PaletteCommand.Category = "Edit";
-    PaletteCommand.Description = "Opens the command palette, to find any command by name and run it.";
+    PaletteCommand.Description = "Opens the palette, which finds assets, commands, settings, panels and entities.";
     PaletteCommand.Shortcut = "Ctrl K";
-    PaletteCommand.Run = [this](const MCommandArguments&)
+    PaletteCommand.Inputs.Add(FCommandInput::MakeOptional("search", "text", "What to search for, such as \"@Crate\""));
+    PaletteCommand.Run = [this](const MCommandArguments& Arguments)
     {
-        GetTool<SCommandPalette>().Open();
+        GetTool<SCommandPalette>().Open(Arguments.GetArgumentOr("search", ""));
         return FCommandResult();
     };
     Commands->Register(MoveTemp(PaletteCommand));
@@ -310,14 +324,8 @@ void MEditor::RegisterRestartCommands()
 
 FAssetId MEditor::FindViewedAsset() const
 {
-    const MUIContext& UI = Application->GetUI();
-    const SAssetViewerPanel* const AssetViewer = FindTool<SAssetViewerPanel>();
-    if (AssetViewer == nullptr || !UI.IsPanelInFront(FEditorPanels::AssetViewer) || UI.IsPanelShown(FEditorPanels::Viewport))
-    {
-        return {};
-    }
-    const FAssetId Asset = AssetViewer->GetAsset();
-    return Application->GetSubsystem<MAssetRegistry>().FindAsset(Asset) != nullptr ? Asset : FAssetId();
+    const MAssetTabsTool* const AssetTabs = FindTool<MAssetTabsTool>();
+    return AssetTabs != nullptr ? AssetTabs->FindViewed() : FAssetId();
 }
 
 FAssetId MEditor::GetBrowsedAsset() const
@@ -371,7 +379,7 @@ void MEditor::RegisterAssetCommands()
     FCommandDesc OpenCommand("asset.open", "Open");
     OpenCommand.Category = "Asset";
     OpenCommand.Description = "Opens an asset where it is edited: a scene in place of the open one, a prefab in a tab of "
-                              "its own, anything else in the Asset Viewer.";
+                              "its own, and so anything else.";
     OpenCommand.Inputs.Add(FCommandInput::MakeRequired(
         "asset", "asset", "The asset's name, its path in Content such as Meshes/Rover, or its id"));
     OpenCommand.Inputs.Add(
@@ -386,7 +394,7 @@ void MEditor::RegisterAssetCommands()
     BrowseCommand.Category = "Asset";
     BrowseCommand.Description =
         "Shows an asset in the Content Browser: its folder, with the asset selected and scrolled to. Without --asset, "
-        "the Asset Viewer's asset while it hides the viewport, else the selected entity's, else the open prefab's.";
+        "the asset whose tab hides the viewport, else the selected entity's, else the open prefab's.";
     BrowseCommand.Shortcut = "Ctrl B";
     BrowseCommand.Inputs.Add(FCommandInput::MakeOptional("asset", "asset",
         "The asset's name, its path in Content such as Meshes/Rover, or its id; left out, the one in front"));
@@ -428,6 +436,7 @@ TResult<FCommandResult> MEditor::RunOpenAsset(const MCommandArguments& Arguments
     const TResult<FAssetEntry> Entry = Application->GetSubsystem<MAssetRegistry>().Resolve(Arguments.GetArgument("asset"));
     ENGINE_RETURN_IF_ERROR(Entry);
     const FString Id = Entry->Id.ToString();
+    GetTool<SCommandPalette>().NoteOpened(Entry->Id);
     if (Entry->Type != FWorldAssetTypes::Scene && Entry->Type != FWorldAssetTypes::Prefab)
     {
         return Commands->Run("asset.view", MCommandArguments().SetArgument("asset", Id), EChangeSource::Editor);
@@ -512,14 +521,21 @@ void MEditor::RegisterWindowCommands()
 
     FCommandDesc CloseCommand("file.close", "Close Tab");
     CloseCommand.Category = "File";
-    CloseCommand.Description = "Closes the prefab tab in front, after asking when it has unsaved changes. The scene's tab stays.";
+    CloseCommand.Description =
+        "Closes the tab in front: an asset's, or a prefab's after asking when it has unsaved changes. The scene's tab stays.";
     CloseCommand.Shortcut = "Ctrl W";
     CloseCommand.CanRun = [this]()
     {
-        return CanEdit() && ActiveDocument > 0;
+        return GetTool<MAssetTabsTool>().FindActive().IsValid() || (CanEdit() && ActiveDocument > 0);
     };
     CloseCommand.Run = [this](const MCommandArguments&)
     {
+        MAssetTabsTool& AssetTabs = GetTool<MAssetTabsTool>();
+        if (const FAssetId Active = AssetTabs.FindActive(); Active.IsValid())
+        {
+            AssetTabs.Close(Active);
+            return FCommandResult();
+        }
         FSceneDialogs::CloseTab(*this, ActiveDocument);
         return FCommandResult();
     };
@@ -527,16 +543,15 @@ void MEditor::RegisterWindowCommands()
 
     FCommandDesc NextCommand("view.nextTab", "Next Tab");
     NextCommand.Category = "View";
-    NextCommand.Description = "Shows the next open document, and after the last one the scene again.";
+    NextCommand.Description = "Shows the next open tab: the scene, the prefabs, then the other assets.";
     NextCommand.Shortcut = "Ctrl Tab";
     NextCommand.CanRun = [this]()
     {
-        return CanEdit() && Documents.Num() > 1;
+        return CanEdit() && Documents.Num() + GetTool<MAssetTabsTool>().GetOpen().Num() > 1;
     };
     NextCommand.Run = [this](const MCommandArguments&)
     {
-        ActivateDocument((ActiveDocument + 1) % Documents.Num());
-        return FCommandResult(FString::Format("Showing {}.", GetActiveFile().GetName()));
+        return RunNextTab();
     };
     Commands->Register(MoveTemp(NextCommand));
 
@@ -550,6 +565,22 @@ void MEditor::RegisterWindowCommands()
         return FCommandResult();
     };
     Commands->Register(MoveTemp(QuitCommand));
+}
+
+TResult<FCommandResult> MEditor::RunNextTab()
+{
+    // The documents come first, then the other assets in the order they were opened
+    MAssetTabsTool& AssetTabs = GetTool<MAssetTabsTool>();
+    const TArray<FAssetId> Assets = AssetTabs.GetOpen();
+    const int32 Asset = Assets.Find(AssetTabs.FindActive());
+    const int32 Next = ((Asset != IndexNone ? Documents.Num() + Asset : ActiveDocument) + 1) % (Documents.Num() + Assets.Num());
+    if (Next >= Documents.Num())
+    {
+        return AssetTabs.Open(Assets[Next - Documents.Num()].ToString());
+    }
+    ActivateDocument(Next);
+    Application->GetUI().FocusPanel(FEditorPanels::Viewport);
+    return FCommandResult(FString::Format("Showing {}.", GetActiveFile().GetName()));
 }
 
 TResult<FCommandResult> MEditor::RunShowPanel(const MCommandArguments& Arguments)

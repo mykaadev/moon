@@ -3,6 +3,7 @@
 #include "Application/MApplication.h"
 #include "Assets/MAssetRegistry.h"
 #include "Commands/Library/FWorldCommands.h"
+#include "Common/Library/FEntityEdits.h"
 #include "Common/Library/FEntityIcons.h"
 #include "Components/Data/Components.h"
 #include "Components/MComponentRegistry.h"
@@ -23,7 +24,7 @@ void FDetails::BeginFrame(FDetailsData& Data, MEditor& Editor)
     const MEntity Settings = FScene::FindSettings(Editor.GetShownWorld());
     if (Data.Edit.IsSet() && Data.Edit->Entity != Entity && Data.Edit->Entity != Settings)
     {
-        FDetailsSteps::EndEdit(Data, Editor);
+        FEntityEdits::End(Data.Edit, Editor);
     }
     if (Selected != Data.RevealedFor)
     {
@@ -35,20 +36,7 @@ void FDetails::BeginFrame(FDetailsData& Data, MEditor& Editor)
 
 void FDetails::EndFrame(FDetailsData& Data, MEditor& Editor, bool bFieldHeld)
 {
-    if (!Data.Edit.IsSet() || bFieldHeld)
-    {
-        return;
-    }
-
-    // Esc lets go of the field and takes the edit back, for every entity it changed
-    if (SUI::IsShortcutPressed("Esc", true))
-    {
-        FDetailsSteps::CancelEdit(Data, Editor);
-    }
-    else
-    {
-        FDetailsSteps::EndEdit(Data, Editor);
-    }
+    FEntityEdits::EndFrame(Data.Edit, Editor, bFieldHeld);
 }
 
 EDetailsPage FDetails::GetPage(MEditor& Editor)
@@ -67,7 +55,7 @@ EDetailsPage FDetails::GetPage(MEditor& Editor)
 FString FDetails::GetViewedAssetText(MEditor& Editor)
 {
     const FAssetEntry* const Entry = Editor.GetApplication().GetSubsystem<MAssetRegistry>().FindAsset(Editor.FindViewedAsset());
-    return Entry != nullptr ? FString::Format("{}'s details are in the Asset Viewer, beside its preview.", MAssetRegistry::GetDisplayName(*Entry))
+    return Entry != nullptr ? FString::Format("{}'s details are in its tab, beside its preview.", MAssetRegistry::GetDisplayName(*Entry))
                             : FString();
 }
 
@@ -119,20 +107,6 @@ void FDetails::Rename(MEditor& Editor, FStringView Name)
     }
     (void)Editor.RunCommand("entity.rename",
         MCommandArguments().SetArgument("entity", FWorldCommands::GetReference(Entity)).SetArgument("name", Name));
-}
-
-void FDetails::SetActive(MEditor& Editor, bool bActive)
-{
-    const MEntity Entity = Editor.GetSelection();
-    if (Editor.IsPlaying())
-    {
-        Entity.SetActive(bActive);
-        return;
-    }
-    (void)Editor.RunCommand("entity.setActive",
-        MCommandArguments()
-            .SetArgument("entity", FWorldCommands::GetReference(Entity))
-            .SetArgument("active", bActive ? "true" : "false"));
 }
 
 void FDetails::RevertToPrefab(MEditor& Editor)

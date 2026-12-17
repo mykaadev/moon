@@ -1,6 +1,9 @@
 #include "UI/MUIContext.h"
 
 #include "UI/Library/FUIDockTrees.h"
+#include "UI/Library/FUIImGui.h"
+
+#include <imgui_internal.h>
 
 void MUIContext::BuildLayout(const FUILayout& Layout, uint32 DockSpaceId)
 {
@@ -58,6 +61,19 @@ FUILayout MUIContext::CaptureLayout() const
         FUILayout Known = CurrentLayout;
         Known.Panels = Layout.Panels;
         return Known;
+    }
+
+    // A maximized window is kept with the place it goes back to
+    const ImVec2 Origin = ImGui::GetMainViewport()->Pos;
+    for (FUILayoutFloating& Floating : Layout.Floating)
+    {
+        const FUIPanel* const Panel = FindPanel(FName::FromRuntime(Floating.Panel));
+        const FUIWindowState* const State = Panel != nullptr ? WindowStates.Find(ImHashStr(FUIDockTrees::GetWindowName(Panel->Desc).GetCStr())) : nullptr;
+        if (State != nullptr && State->Size == EUIWindowSize::Maximized)
+        {
+            Floating.Position = (State->Position - FUIImGui::FromVec2(Origin)) / GetScale();
+            Floating.Size = State->Extent / GetScale();
+        }
     }
     for (const FUILayoutFloating& Floating : UnknownFloating)
     {

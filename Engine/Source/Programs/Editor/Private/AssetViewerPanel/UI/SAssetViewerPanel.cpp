@@ -2,20 +2,18 @@
 
 #include "Application/MApplication.h"
 #include "AssetViewerPanel/Library/FAssetViewer.h"
-#include "Assets/FAssetsAssetTypes.h"
+#include "AssetEditors/UI/SAssetFields.h"
 #include "Assets/Library/FAssetMetaFile.h"
 #include "Assets/MAssetLoader.h"
 #include "Assets/MAssetRegistry.h"
 #include "Assets/MAssetTypes.h"
-#include "Audio/FAudioAssetTypes.h"
+#include "Common/Library/FEditorFields.h"
+#include "Common/UI/SPictures.h"
 #include "ContentBrowserPanel/Library/FContentBrowser.h"
-#include "InputEditor/Library/FInputEditor.h"
-#include "InputEditor/UI/SInputEditor.h"
 #include "MEditor.h"
 #include "Menus/FEditorMenus.h"
 #include "Menus/UI/SMenuList.h"
-#include "Panels/FEditorPanels.h"
-#include "Properties/UI/SPropertyGrid.h"
+#include "Properties/PropertiesTypes.h"
 #include "Rendering/Library/FDebugShapes.h"
 #include "Rendering/Library/FRenderViews.h"
 #include "Rendering/MRenderAssets.h"
@@ -23,7 +21,6 @@
 #include "Rendering/MRenderer.h"
 #include "Rendering/MTexture.h"
 #include "Rendering/MWorldRenderer.h"
-#include "Thumbnails/Library/FAssetThumbnails.h"
 #include "UI/Library/FUIStyles.h"
 #include "UI/MUIContext.h"
 #include "UI/Widgets/SUI.h"
@@ -34,75 +31,74 @@
 #include "ViewportPanel/Library/FViewportNavigation.h"
 #include "World/FScenePlane.h"
 
-// The side of a square of the checker behind a picture, in UI pixels
-static constexpr float CheckerSide = 12.0f;
-
 // The facts column's width in UI pixels, and the most of the panel's width it takes
 static constexpr float ColumnWidth = 300.0f;
 static constexpr float MaxColumnShare = 0.45f;
 
-// Where a fact's label starts in UI pixels, and the share of the column's width the labels take
-static constexpr float FactIndent = 24.0f;
+// The share of the column's width the labels take
 static constexpr float LabelShare = 0.44f;
 
-SAssetViewerPanel::SAssetViewerPanel(MEditor& InEditor)
-    : MEditorTool(InEditor), Editor(InEditor)
+SAssetViewerPanel::SAssetViewerPanel(MEditor& InEditor, const FAssetEntry& Entry)
+    : Editor(InEditor), PanelId(FString::Format("Asset.{}", Entry.Id.ToString()))
 {
-    MApplication& Application = Editor.GetApplication();
-    WorldRenderer = MakeUnique<MWorldRenderer>(Application.GetSubsystem<MRenderAssets>(), Application.GetSubsystem<MAssetLoader>(), Application.GetSubsystem<MRenderer>());
-    FAssetViewer::Start(*this, Data, Editor);
-    FUIPanelDesc Panel = FUIPanelDesc(FEditorPanels::AssetViewer, "Asset Viewer");
-    Panel.Group = FUIPanelGroups::Assets;
-    Panel.bMainSection = true;
-    Panel.bListed = false;
-    Panel.Icon = EUIIcon::Package;
-    Panel.DefaultDock = EUIDock::Center;
-    Panel.Draw = [this]()
-    {
-        Draw();
-    };
-    RegisterPanel(MoveTemp(Panel));
+    FAssetViewer::Open(Data, Editor, Entry);
 }
 
 SAssetViewerPanel::~SAssetViewerPanel()
 {
     FAssetViewer::Stop(Data, Editor);
-    Picture.Reset();
-    WorldRenderer.Reset();
+}
+
+FString SAssetViewerPanel::GetTitle() const
+{
+    const FAssetTypeDesc* const Type = Editor.GetApplication().GetSubsystem<MAssetRegistry>().GetAssetTypes().FindDesc(Data.Type);
+    return FString::Format("{}  {}", SUI::IconText(Type != nullptr ? Type->Icon : EUIIcon::Package), FAssetViewer::GetTitle(Data, Editor));
+}
+
+TResult<FString> SAssetViewerPanel::Play()
+{
+    return Data.AssetEditor.IsValid() ? Data.AssetEditor->Play() : MakeError("This asset does not play.");
 }
 
 void SAssetViewerPanel::Draw()
 {
-    // The bar, then the picture with the facts column on its right once an asset is open
+    // The bar, then the asset with the facts column on its right
+    bFocused = SUI::IsPanelFocused();
     FAssetViewer::Refresh(Data, Editor);
+    if (!Data.Asset.IsValid())
+    {
+        return;
+    }
     DrawBar();
     const FVector2 Room = SUI::GetAvailableSize();
-    const float Column = Data.Asset.IsValid() ? FMath::Round(FMath::Min(SUI::Scaled(ColumnWidth), Room.X * MaxColumnShare)) : 0.0f;
-    if (Data.Input.Asset.IsValid())
+    const float Column = FMath::Round(FMath::Min(SUI::Scaled(ColumnWidth), Room.X * MaxColumnShare));
+    const FVector2 View = FVector2(Room.X - Column, Room.Y);
+    if (Data.AssetEditor.IsValid())
     {
-        SInputEditor(Editor, Data.Input).Draw(FVector2(Room.X - Column, Room.Y));
+        Data.AssetEditor->DrawView(View);
     }
     else
     {
-        DrawPicture(FVector2(Room.X - Column, Room.Y));
+        DrawPicture(View);
     }
-    if (Column > 0.0f)
-    {
-        SUI::SameLine(0.0f);
-        DrawFacts(FVector2(Column, Room.Y));
-    }
+    SUI::SameLine(0.0f);
+    DrawFacts(FVector2(Column, Room.Y));
 }
 
 void SAssetViewerPanel::DrawPicture(FVector2 Size)
 {
     const SUICanvas Canvas("AssetViewerPicture", Size);
-    if (!Data.Asset.IsValid() || !Data.Preview.IsValid())
+    if (!Data.Preview.IsValid())
     {
         DrawFlat(Canvas);
         return;
     }
     FAssetViewer::BeginFrame(Data, Editor, Size, SUI::GetPixelDensity());
     bDrawn = true;
+    if (Data.bShowChecker)
+    {
+        SPictures::DrawChecker(Canvas, FVector2::Zero(), Size);
+    }
     if (Picture.IsValid())
     {
         Canvas.Image(Picture->GetUITextureId(), FVector2::Zero(), Size);
@@ -146,30 +142,35 @@ void SAssetViewerPanel::DrawFacts(FVector2 Size)
     }
     SUI::Tooltip(Type != nullptr ? Type->GetLabel() : Data.Type.GetText());
     SUI::SetNextWidth(Width);
-    (void)SUI::SearchBox("Facts.Search", Data.Search, "Search properties");
+    (void)SUI::SearchBox("Facts.Search", Data.Fields.Search, "Search properties");
     DrawSections(FAssetViewer::GetFacts(Data, Editor), Width);
+    SAssetFields Fields = SAssetFields(Data.Fields, Width);
 
     if (const FImportSettings Import = FAssetMetaFile::FindImport(Data.Meta); Import.Struct != nullptr)
     {
-        DrawImport(Import, Width);
+        DrawImport(Import, Fields);
     }
     if (Data.Material.IsSet())
     {
-        DrawMaterial(Width);
+        DrawMaterial(Fields);
     }
-    if (Data.Input.Asset.IsValid())
+    if (Data.AssetEditor.IsValid())
     {
-        DrawInput(Width);
+        // Saved once, when the value is let go
+        Data.AssetEditor->DrawFields(Fields);
+        if (Data.AssetEditor->HasChange() && !SUI::IsFieldChanging())
+        {
+            SMenuList::Notify(Data.AssetEditor->Save());
+        }
     }
     SUI::EndRegion();
 }
 
-void SAssetViewerPanel::DrawImport(const FImportSettings& Import, float Width)
+void SAssetViewerPanel::DrawImport(const FImportSettings& Import, SAssetFields& Fields)
 {
     // Saved once, when the value is let go
-    FPropertyGridContext Context;
-    Context.Search = Data.Search;
-    Data.bImportChanged |= DrawFields("Import", *Import.Struct, Import.Values, Context, Width);
+    Data.bImportChanged |= Fields.Draw("Import", *Import.Struct, Import.Values, FPropertyGridContext());
+
     if (Data.bImportChanged && !SUI::IsFieldChanging())
     {
         SMenuList::Notify(FAssetViewer::SaveImport(Data, Editor));
@@ -184,83 +185,20 @@ void SAssetViewerPanel::DrawImport(const FImportSettings& Import, float Width)
     }
 }
 
-void SAssetViewerPanel::DrawMaterial(float Width)
+void SAssetViewerPanel::DrawMaterial(SAssetFields& Fields)
 {
-    FPropertyGridContext Context;
-    Context.Assets = &Editor.GetApplication().GetSubsystem<MAssetRegistry>();
-    Context.DescribeAsset = [this](const FAssetEntry& Asset)
-    {
-        return FAssetThumbnails::Describe(Editor, Asset);
-    };
-    Context.Search = Data.Search;
+    FPropertyGridContext Context = FEditorFields::MakeContext(Editor);
     Context.Base = &Data.MaterialBase;
-    Context.OnBrowseAsset = [this](const FAssetId& Asset)
-    {
-        (void)Editor.RunCommand("content.browse", MCommandArguments().SetArgument("asset", Asset.ToString()));
-    };
-    if (DrawFields("Values", FReflection::GetStruct<FMaterial>(), &Data.Material.GetValue(), Context, Width))
+    Context.bChangedOnly = Data.bChangedOnly;
+    (void)SUI::Checkbox("Changed only", Data.bChangedOnly);
+    SUI::Tooltip("Shows only the values this material changes from the one it is based on");
+    if (Fields.Draw("Values", FReflection::GetStruct<FMaterial>(), &Data.Material.GetValue(), MoveTemp(Context)))
     {
         FAssetViewer::ChangeMaterial(Data, Editor);
     }
     if (Data.bMaterialChanged && !SUI::IsFieldChanging())
     {
         SMenuList::Notify(FAssetViewer::SaveMaterial(Data, Editor));
-    }
-}
-
-void SAssetViewerPanel::DrawInput(float Width)
-{
-    // The options of what is chosen in the lists, each part on its own
-    FPropertyGridContext Context;
-    Context.Search = Data.Search;
-    if (FInputContextDesc* const Chosen = FInputEditor::FindContext(Data.Input))
-    {
-        Data.Input.bChanged |= DrawFields("Context", FReflection::GetStruct<FInputContextDesc>(), Chosen, Context, Width);
-    }
-    if (FInputActionDesc* const Chosen = FInputEditor::FindAction(Data.Input))
-    {
-        Data.Input.bChanged |= DrawFields("Action", FReflection::GetStruct<FInputActionDesc>(), Chosen, Context, Width);
-    }
-    if (FInputBinding* const Chosen = FInputEditor::FindKey(Data.Input))
-    {
-        Context.HiddenProperty = "Input";
-        Data.Input.bChanged |= DrawFields("Key", FReflection::GetStruct<FInputBinding>(), Chosen, Context, Width);
-    }
-    if (Data.Input.bChanged && !SUI::IsFieldChanging())
-    {
-        SMenuList::Notify(FInputEditor::Save(Data.Input, Editor, FString::Format("Change {}", FAssetViewer::GetTitle(Data, Editor))));
-    }
-}
-
-bool SAssetViewerPanel::DrawFields(
-    FStringView Name, const FStructInfo& Struct, void* Object, const FPropertyGridContext& Context, float Width)
-{
-    const bool bFolded = Data.Search.IsEmpty() && Data.Folded.Contains(FString(Name));
-    {
-        const SUICanvas Header(FString::Format("Facts.{}Header", Name), FVector2(Width, SUI::Scaled(SUI::GetStyle().Metrics.RowHeight)));
-        DrawSectionHeader(Header, Name, bFolded, 0.0f, Width);
-    }
-    const SUIDisabledScope Disabled(!FAssetViewer::CanChange(Data, Editor));
-    return !bFolded && SPropertyGrid::Draw(FString::Format("Facts.{}", Name), Struct, Object, Context);
-}
-
-void SAssetViewerPanel::DrawSectionHeader(const SUICanvas& Canvas, FStringView Name, bool bFolded, float Top, float Width)
-{
-    const FUIColors& Colors = SUI::GetStyle().Colors;
-    const float RowHeight = SUI::Scaled(SUI::GetStyle().Metrics.RowHeight);
-    const FVector2 Mouse = Canvas.GetMousePosition();
-    const bool bOver = Canvas.IsHovered() && Mouse.Y >= Top && Mouse.Y < Top + RowHeight;
-    Canvas.FillRect(FVector2(0.0f, Top), FVector2(Width, Top + RowHeight), bOver ? Colors.Hover : Colors.Section);
-    Canvas.Icon(bFolded ? EUIIcon::ChevronRight : EUIIcon::ChevronDown, FVector2(SUI::Scaled(12.0f), Top + RowHeight * 0.5f),
-        SUI::Scaled(10.0f), Colors.TextFaint);
-    {
-        const SUIFontScope Strong(EUIFont::Strong);
-        Canvas.Text(FVector2(SUI::Scaled(FactIndent), Top + FMath::Round((RowHeight - SUI::GetLineHeight(EUIFont::Text)) * 0.5f)),
-            Name, Colors.Text);
-    }
-    if (bOver && Canvas.WasClicked())
-    {
-        FAssetViewer::ToggleFolded(Data, Name);
     }
 }
 
@@ -279,17 +217,18 @@ void SAssetViewerPanel::DrawSections(const TArray<FAssetFactSectionView>& Sectio
         SUI::Text("No match.", EUITone::Faint);
         return;
     }
+    SAssetFields Fields = SAssetFields(Data.Fields, Width);
     const SUICanvas Canvas("Facts.Sections", FVector2(Width, RowHeight * static_cast<float>(Rows)));
     const FVector2 Mouse = Canvas.GetMousePosition();
     const float TextTop = FMath::Round((RowHeight - SUI::GetLineHeight(EUIFont::Text)) * 0.5f);
-    const float Indent = SUI::Scaled(FactIndent);
+    const float Indent = SUI::Scaled(SAssetFields::LabelIndent);
     const float ValueLeft = FMath::Round(Width * LabelShare);
     FStringView Hovered;
     float Top = 0.0f;
     for (const FAssetFactSectionView& Section : Sections)
     {
         // The header, which a click folds or opens
-        DrawSectionHeader(Canvas, Section.Name, Section.bFolded, Top, Width);
+        Fields.DrawHeader(Canvas, Section.Name, Top);
         Top += RowHeight;
         if (Section.bFolded)
         {
@@ -343,59 +282,18 @@ void SAssetViewerPanel::DrawSections(const TArray<FAssetFactSectionView>& Sectio
 
 void SAssetViewerPanel::DrawFlat(const SUICanvas& Canvas)
 {
-    // A texture's picture fitted in the middle, else one line saying what there is to do
     const FVector2 Size = Canvas.GetSize();
-    const TSharedPtr<MTexture> Shown = FAssetViewer::FindPicture(Data, Editor);
-    if (Shown.IsValid() && Shown->GetSize().X > 0.0f && Shown->GetSize().Y > 0.0f)
-    {
-        const float Margin = SUI::Scaled(16.0f);
-        const float Scale = FMath::Min((Size.X - Margin * 2.0f) / Shown->GetSize().X, (Size.Y - Margin * 2.0f) / Shown->GetSize().Y);
-        const FVector2 Fitted = Shown->GetSize() * FMath::Max(Scale, 0.0f);
-        const FVector2 At = FVector2(FMath::Round((Size.X - Fitted.X) * 0.5f), FMath::Round((Size.Y - Fitted.Y) * 0.5f));
-        DrawChecker(Canvas, At, At + Fitted);
-        Canvas.SetSharpPixels(Shown->HasSharpPixels());
-        Canvas.Image(Shown->GetUITextureId(), At, At + Fitted);
-        Canvas.SetSharpPixels(false);
-        return;
-    }
-    const FStringView Hint = !Data.Asset.IsValid() ? FStringView("Double-click an asset in the Content Browser to open it.")
-                                                   : (Data.Type == FAudioAssetTypes::Sound ? FStringView("Press Play to hear it.") : FStringView("No preview yet."));
+    static constexpr FStringView Hint = "No preview yet.";
     Canvas.Text(FVector2(FMath::Round((Size.X - SUI::MeasureText(Hint)) * 0.5f), FMath::Round(Size.Y * 0.5f)), Hint,
         SUI::GetStyle().Colors.TextFaint);
 }
 
-void SAssetViewerPanel::DrawChecker(const SUICanvas& Canvas, FVector2 Min, FVector2 Max)
-{
-    // Squares of two shades, so see-through parts of a picture show
-    const FUIColors& Colors = SUI::GetStyle().Colors;
-    const float Side = SUI::Scaled(CheckerSide);
-    for (float Y = Min.Y; Y < Max.Y; Y += Side)
-    {
-        for (float X = Min.X; X < Max.X; X += Side)
-        {
-            const bool bLight = static_cast<int32>((X - Min.X) / Side + (Y - Min.Y) / Side) % 2 == 0;
-            Canvas.FillRect(FVector2(X, Y), FVector2(FMath::Min(X + Side, Max.X), FMath::Min(Y + Side, Max.Y)),
-                bLight ? Colors.Chrome : Colors.Base);
-        }
-    }
-}
-
 void SAssetViewerPanel::DrawBar()
 {
-    const FString Title = FAssetViewer::GetTitle(Data, Editor);
-    SUI::Text(Title.IsEmpty() ? FStringView("No asset") : FStringView(Title), Title.IsEmpty() ? EUITone::Faint : EUITone::Normal);
-    if (Data.Type == FAudioAssetTypes::Sound && Data.Asset.IsValid())
+    SUI::Text(FAssetViewer::GetTitle(Data, Editor));
+    if (Data.Material.IsSet())
     {
-        SUI::SameLine();
-        if (SUI::Button("Play", EUIButton::Ghost))
-        {
-            SMenuList::Notify(FAssetViewer::PlaySound(Data, Editor));
-        }
-        SUI::Tooltip("Plays the sound once");
-    }
-    if (!Data.Asset.IsValid())
-    {
-        return;
+        DrawMaterialBar();
     }
 
     // At the right: the Show menu of a mesh or a material, then the asset's own ⋯ menu
@@ -438,6 +336,41 @@ void SAssetViewerPanel::DrawBar()
     }
 }
 
+void SAssetViewerPanel::DrawMaterialBar()
+{
+    SUI::SameLine(16.0f);
+    int32 Shape = Data.Shape == EMaterialShape::Mesh ? IndexNone : static_cast<int32>(Data.Shape);
+    if (SUI::Segmented("AssetViewer.Shape", FAssetViewer::MaterialShapes, Shape))
+    {
+        FAssetViewer::ShowOn(Data, Editor, static_cast<EMaterialShape>(Shape));
+    }
+    SUI::SameLine();
+    const FAssetEntry* const Mesh = Data.ShapeMesh.IsValid() ? Editor.GetApplication().GetSubsystem<MAssetRegistry>().FindAsset(Data.ShapeMesh) : nullptr;
+    if (SUI::Button(FString::Format("{}  {}", Mesh != nullptr ? MAssetRegistry::GetDisplayName(*Mesh) : FString("Mesh"), SUI::IconText(EUIIcon::ChevronDown)), EUIButton::Ghost))
+    {
+        SUI::OpenPopupMenu("AssetViewer.Mesh");
+    }
+    SUI::Tooltip("Shows the material on a mesh of the project");
+    SUI::SameLine(16.0f);
+    const FStringView Lights[] = {"Studio", "Scene"};
+    const FStringView LightTips[] = {"The same light for every material", "The sun and the sky of the open scene"};
+    int32 Light = Data.bSceneLight ? 1 : 0;
+    if (SUI::Segmented("AssetViewer.Light", Lights, Light, LightTips))
+    {
+        Data.bSceneLight = Light == 1;
+    }
+    if (SUI::BeginPopupMenu("AssetViewer.Mesh"))
+    {
+        const TArray<FMenuItem> Items = FAssetViewer::BuildMeshMenu(Data, Editor);
+        const FMenuChoice Choice = SMenuList::DrawSearched(Items, "Search meshes");
+        if (const TOptional<FAssetId> Picked = Choice.IsSet() ? FAssetId::Parse(Items[Choice.Index].Value) : TOptional<FAssetId>(); Picked.IsSet())
+        {
+            FAssetViewer::ShowOn(Data, Editor, EMaterialShape::Mesh, Picked.GetValue());
+        }
+        SUI::EndPopupMenu();
+    }
+}
+
 void SAssetViewerPanel::HandleMouse(const SUICanvas& Canvas)
 {
     // The mouse moves the view; F over the picture refits the mesh and runs no command
@@ -473,12 +406,19 @@ void SAssetViewerPanel::Render(MRenderer& Renderer)
         return;
     }
 
+    if (!WorldRenderer.IsValid())
+    {
+        MApplication& Application = Editor.GetApplication();
+        WorldRenderer = MakeUnique<MWorldRenderer>(
+            Application.GetSubsystem<MRenderAssets>(), Application.GetSubsystem<MAssetLoader>(), Application.GetSubsystem<MRenderer>());
+    }
+
     // The mesh in the view mode, then its collision, sockets and box and the grid on the ground
     const FRenderViewDesc& Mode = Editor.GetApplication().GetRegistries().GetRegistry<MRenderViews>().FindMode(FViewportMenus::GetMode(Editor));
     Renderer.SetRenderTarget(Picture.Get());
-    Renderer.Clear(FRenderViews::GetBackground(Mode.Output, FAssetViewer::GetBackground()));
+    Renderer.Clear(Data.bShowChecker ? FColor::Transparent() : FRenderViews::GetBackground(Mode.Output, FAssetViewer::GetBackground()));
     Renderer.SetCamera(FCameraView());
-    const FRenderFrame Frame = FAssetViewer::MakeFrame(Data, Mode, SUI::GetStyle().Colors.TextFaint);
+    const FRenderFrame Frame = FAssetViewer::MakeFrame(Data, Editor, Mode, SUI::GetStyle().Colors.TextFaint);
     WorldRenderer->DrawMeshes(*Data.Preview, Frame);
     WorldRenderer->DrawDebug(Frame);
     Renderer.SetRenderTarget(nullptr);

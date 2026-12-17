@@ -182,9 +182,15 @@ bool SUI::Switch(FStringView Label, bool& bValue, FUISite Site)
     const float KnobX = bValue ? Min.x + TrackSize.x - TrackSize.y * 0.5f : Min.x + TrackSize.y * 0.5f;
     DrawList->AddCircleFilled(ImVec2(KnobX, Top + TrackSize.y * 0.5f), KnobRadius, FUIImGui::ToU32(bValue ? Colors.OnAccent : Colors.Text));
 
-    ImGui::SameLine(0.0f, Scaled(8.0f));
-    ImGui::AlignTextToFramePadding();
-    Text(Label);
+    // What follows ## is the id alone
+    const int32 IdStart = Label.Find("##");
+    const FStringView Shown = IdStart != IndexNone ? Label.Left(IdStart) : Label;
+    if (!Shown.IsEmpty())
+    {
+        ImGui::SameLine(0.0f, Scaled(8.0f));
+        ImGui::AlignTextToFramePadding();
+        Text(Shown);
+    }
     return bPressed;
 }
 
@@ -352,29 +358,55 @@ bool SUI::WasEntered()
         && (ImGui::IsKeyPressed(ImGuiKey_Enter, false) || ImGui::IsKeyPressed(ImGuiKey_KeypadEnter, false));
 }
 
-EUIFieldEvent SUI::CommandField(FStringView Id, FString& Value, FStringView Hint, bool bFocus, const TFunction<TOptional<FString>(EUIFieldKey)>& OnKey)
+// What the command field's callback works with
+struct FUICommandFieldState final
+{
+    /** Asks the owner about Tab, Up and Down */
+    const TFunction<TOptional<FString>(EUIFieldKey)>* OnKey = nullptr;
+
+    /** Where it is kept that the cursor must go to the end */
+    int* ToEnd = nullptr;
+};
+
+EUIFieldEvent SUI::CommandField(FStringView Id, FString& Value, FStringView Hint, bool bFocus,
+    const TFunction<TOptional<FString>(EUIFieldKey)>& OnKey, EUIFont Font)
 {
     FUITextBuffer Buffer = FUIImGui::ToTextBuffer(Value);
 
-    const SUIFontScope Scope(EUIFont::Mono);
+    const SUIFontScope Scope(Font);
     const FString Label = FString::Format("##{}", Id);
     const FString HintText(Hint);
+    FUICommandFieldState State;
+    State.OnKey = &OnKey;
+    State.ToEnd = ImGui::GetStateStorage()->GetIntRef(ImGui::GetID(Label.GetCStr()), 0);
     if (bFocus)
     {
         ImGui::SetKeyboardFocusHere();
+        *State.ToEnd = 1;
     }
-    const ImGuiInputTextFlags Flags = ImGuiInputTextFlags_EnterReturnsTrue | ImGuiInputTextFlags_CallbackCompletion | ImGuiInputTextFlags_CallbackHistory;
+    const ImGuiInputTextFlags Flags = ImGuiInputTextFlags_EnterReturnsTrue | ImGuiInputTextFlags_CallbackCompletion
+        | ImGuiInputTextFlags_CallbackHistory | ImGuiInputTextFlags_CallbackAlways;
 
     // Hands Tab, Up and Down to the owner, and replaces the text when the owner returns some
     const ImGuiInputTextCallback HandleKey = [](ImGuiInputTextCallbackData* Data) -> int
     {
-        const TFunction<TOptional<FString>(EUIFieldKey)>& OnFieldKey = *static_cast<const TFunction<TOptional<FString>(EUIFieldKey)>*>(Data->UserData);
+        const FUICommandFieldState& Field = *static_cast<const FUICommandFieldState*>(Data->UserData);
+        if (Data->EventFlag == ImGuiInputTextFlags_CallbackAlways)
+        {
+            if (*Field.ToEnd != 0)
+            {
+                *Field.ToEnd = 0;
+                Data->CursorPos = Data->BufTextLen;
+                Data->ClearSelection();
+            }
+            return 0;
+        }
         EUIFieldKey Key = EUIFieldKey::Tab;
         if (Data->EventFlag == ImGuiInputTextFlags_CallbackHistory)
         {
             Key = Data->EventKey == ImGuiKey_UpArrow ? EUIFieldKey::Up : EUIFieldKey::Down;
         }
-        if (const TOptional<FString> Text = OnFieldKey(Key))
+        if (const TOptional<FString> Text = (*Field.OnKey)(Key))
         {
             Data->DeleteChars(0, Data->BufTextLen);
             Data->InsertChars(0, Text->GetCStr());
@@ -386,11 +418,12 @@ EUIFieldEvent SUI::CommandField(FStringView Id, FString& Value, FStringView Hint
     ImGui::PushStyleColor(ImGuiCol_FrameBg, FUIImGui::ToVec4(FColor::Transparent()));
     ImGui::PushStyleColor(ImGuiCol_FrameBgHovered, FUIImGui::ToVec4(FColor::Transparent()));
     ImGui::PushStyleColor(ImGuiCol_FrameBgActive, FUIImGui::ToVec4(FColor::Transparent()));
+    ImGui::PushStyleColor(ImGuiCol_NavCursor, FUIImGui::ToVec4(FColor::Transparent()));
     ImGui::PushStyleVar(ImGuiStyleVar_FrameBorderSize, 0.0f);
     const bool bSubmitted = ImGui::InputTextWithHint(Label.GetCStr(), HintText.GetCStr(), Buffer.GetData(), static_cast<size_t>(Buffer.Num()), Flags,
-        HandleKey, const_cast<TFunction<TOptional<FString>(EUIFieldKey)>*>(&OnKey));
+        HandleKey, &State);
     ImGui::PopStyleVar();
-    ImGui::PopStyleColor(3);
+    ImGui::PopStyleColor(4);
     Value = FString(FStringView(Buffer.GetData()));
     if (bSubmitted)
     {
@@ -410,6 +443,11 @@ bool SUI::SearchBox(FStringView Id, FString& Text, FStringView Hint, FUISite Sit
     const float ClearWidth = bHasText ? ImGui::GetFrameHeight() + ImGui::GetStyle().ItemInnerSpacing.x : 0.0f;
     ImGui::SetNextItemWidth(ImGui::CalcItemWidth() - ClearWidth);
     bool bChanged = TextField(Id, Text, IconLabel(EUIIcon::Search, Hint));
+    if (ImGui::IsItemActive())
+    {
+        // Up and Down choose in the list below, and the keyboard stays here
+        ImGui::GetCurrentContext()->ActiveIdUsingNavDirMask |= (1 << ImGuiDir_Up) | (1 << ImGuiDir_Down);
+    }
     if (bHasText)
     {
         ImGui::SameLine(0.0f, ImGui::GetStyle().ItemInnerSpacing.x);
@@ -506,14 +544,16 @@ bool SUI::DragFloat(FStringView Id, float& Value, const FUIDragFloat& Options, F
     return bChanged;
 }
 
-bool SUI::SliderFloat(FStringView Id, float& Value, float Min, float Max, int32 Decimals, FUISite Site)
+bool SUI::SliderFloat(FStringView Id, float& Value, float Min, float Max, int32 Decimals, bool bShowNumber, FUISite Site)
 {
     const FUIRecordScope Record("SliderFloat", Id, "Field, Accent, Text, FramePadding, Rounding", Site);
     const FString Label = FString::Format("##{}", Id);
     const FString Format = FString::Format("%.{}f", Decimals);
     const float Before = Value;
+    ImGui::PushStyleColor(ImGuiCol_Text, bShowNumber ? ImGui::GetColorU32(ImGuiCol_Text) : IM_COL32(0, 0, 0, 0));
     const bool bChanged =
         ImGui::SliderFloat(Label.GetCStr(), &Value, Min, Max, Format.GetCStr(), ImGuiSliderFlags_AlwaysClamp);
+    ImGui::PopStyleColor();
     return TakeBackOnEscape(Label, Value, Before) || bChanged;
 }
 

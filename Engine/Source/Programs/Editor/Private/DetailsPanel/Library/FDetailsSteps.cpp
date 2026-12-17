@@ -1,115 +1,20 @@
 #include "DetailsPanel/Library/FDetailsSteps.h"
 
 #include "Application/MApplication.h"
-#include "Assets/MAssetLoader.h"
 #include "Assets/MAssetRegistry.h"
 #include "Commands/Library/FWorldCommands.h"
+#include "Common/Library/FEditorFields.h"
 #include "Common/Library/FEditorText.h"
+#include "Common/Library/FEntityEdits.h"
 #include "Components/Data/Components.h"
 #include "Components/MComponentRegistry.h"
 #include "FileSystem/Library/FPath.h"
 #include "MEditor.h"
-#include "Meshes/Library/FMeshes.h"
 #include "Prefabs/MPrefabLibrary.h"
 #include "Properties/Library/FProperties.h"
 #include "Reflection/Library/FPropertyText.h"
-#include "Thumbnails/Library/FAssetThumbnails.h"
-#include "Transactions/MTransactions.h"
 #include "UI/Widgets/SUI.h"
 #include "World/MBehavior.h"
-
-TOptional<TArray<FString>> FDetailsSteps::GetMeshParts(MAssetLoader& Loader, const FAssetId& Mesh)
-{
-    if (const TSharedPtr<const FMeshData> Data = Loader.FindMeshData(Mesh); Data.IsValid())
-    {
-        return FMeshes::GetPartNames(*Data);
-    }
-    Loader.RequestMeshData(Mesh);
-    return Loader.IsLoading(Mesh) ? TOptional<TArray<FString>>() : TOptional<TArray<FString>>(TArray<FString>());
-}
-
-void FDetailsSteps::BeginEdit(FDetailsData& Data, MEditor& Editor, MEntity Entity, FStringView Title)
-{
-    if (Data.Edit.IsSet() || Editor.IsPlaying())
-    {
-        return;
-    }
-    MTransactions& Transactions = Editor.GetTransactions();
-    Transactions.Begin(Title, EChangeSource::Editor);
-    Transactions.Modify(Entity);
-    for (const MEntity Other : Data.EditOthers)
-    {
-        Transactions.Modify(Other);
-    }
-    FDetailsEdit Edit;
-    Edit.Entity = Entity;
-    Edit.Reference = FWorldCommands::GetReference(Entity);
-    Edit.Others = Data.EditOthers;
-    Data.Edit = MoveTemp(Edit);
-}
-
-void FDetailsSteps::CancelEdit(FDetailsData& Data, MEditor& Editor)
-{
-    if (Data.Edit.IsSet())
-    {
-        Data.Edit.Reset();
-        Editor.GetTransactions().Cancel();
-    }
-}
-
-void FDetailsSteps::EndEdit(FDetailsData& Data, MEditor& Editor)
-{
-    if (!Data.Edit.IsSet())
-    {
-        return;
-    }
-    MTransactions& Transactions = Editor.GetTransactions();
-    const FDetailsEdit Ended = MoveTemp(Data.Edit.GetValue());
-    Data.Edit.Reset();
-    if (!Transactions.IsOpen())
-    {
-        return;
-    }
-    if (Ended.Entity.IsValid())
-    {
-        for (const FString& Line : GetChangeCommands(Editor, Ended))
-        {
-            Transactions.AddCommand(Line);
-        }
-    }
-    Transactions.End();
-}
-
-TArray<FString> FDetailsSteps::GetChangeCommands(MEditor& Editor, const FDetailsEdit& Ended)
-{
-    TArray<FString> Lines;
-    TArray<MEntity> Edited = {Ended.Entity};
-    Edited.Append(Ended.Others);
-    for (const MEntity Target : Edited)
-    {
-        if (!Target.IsValid())
-        {
-            continue;
-        }
-        const FString Reference = Target == Ended.Entity ? Ended.Reference : FWorldCommands::GetReference(Target);
-        for (const FDetailsChange& Change : Ended.Changes)
-        {
-            const TResult<FPropertyTarget> Property =
-                FWorldCommands::FindProperty(Editor.GetApplication().GetComponentTypes(), Target, Change.Path);
-            if (Property.IsError() || Property->Property->Type == EPropertyType::Struct)
-            {
-                continue;
-            }
-            const FString Line = Change.bReset
-                ? FString::Format("{} --entity={} --path={}", Change.bFromPrefab ? "prefab.revert" : "property.reset",
-                      Reference, Change.Path)
-                : FString::Format("property.set --entity={} --path={} --value={}", Reference, Change.Path,
-                      FPropertyText::WriteValue(*Property->Property, Property->Property->GetAddress(Property->Object)));
-            Lines.AddUnique(Line);
-        }
-    }
-    return Lines;
-}
 
 void FDetailsSteps::AddOrRemove(MEditor& Editor, MEntity Entity, FStringView Name, bool bAdd)
 {
@@ -159,22 +64,11 @@ FDetailsComponentsView FDetailsSteps::BuildComponents(FDetailsData& Data, MEdito
         Block.bRemovable = bRemovable;
         Block.Struct = Type.Struct;
         Block.Component = Part.Object;
-        Block.Context.Assets = &Application.GetSubsystem<MAssetRegistry>();
+        Block.Context = FEditorFields::MakeContext(Editor);
         Block.Context.World = &Editor.GetShownWorld();
         Block.Context.Types = &Types;
         Block.Context.Search = bNameMatches ? FStringView() : Search;
-        Block.Context.DescribeAsset = [&Editor](const FAssetEntry& Asset)
-        {
-            return FAssetThumbnails::Describe(Editor, Asset);
-        };
-        Block.Context.GetMeshParts = [&Application](const FAssetId& Mesh)
-        {
-            return GetMeshParts(Application.GetSubsystem<MAssetLoader>(), Mesh);
-        };
-        Block.Context.OnBrowseAsset = [&Editor](const FAssetId& Asset)
-        {
-            (void)Editor.RunCommand("content.browse", MCommandArguments().SetArgument("asset", Asset.ToString()));
-        };
+
         const TOptional<FComponentPart> BasePart = PrefabSource.IsValid() && !bRootPlace
             ? Types.FindPart(PrefabSource, Part.Key)
             : TOptional<FComponentPart>();
@@ -219,22 +113,12 @@ void FDetailsSteps::AddEditHooks(
     {
         const FString Full = FString::Format("{}.{}", ComponentName, Change.Path);
         KeepBefore(Data, Editor, Entity, Full, Change.bReset);
-
-        // The grid writes the values itself, so the world hears of the change here, in play too
-        Entity.MarkChanged();
-        for (const MEntity Other : Data.EditOthers)
-        {
-            Other.MarkChanged();
-        }
-        BeginEdit(Data, Editor, Entity, Change.bReset ? FString::Format("Reset {}", Full) : FString::Format("Edit {}", ComponentName));
-        if (Data.Edit.IsSet())
-        {
-            FDetailsChange Made;
-            Made.Path = Full;
-            Made.bReset = Change.bReset;
-            Made.bFromPrefab = bFromPrefab;
-            Data.Edit->Changes.Add(MoveTemp(Made));
-        }
+        FEntityChange Made;
+        Made.Path = Full;
+        Made.bReset = Change.bReset;
+        Made.bFromPrefab = bFromPrefab;
+        const FString Title = Change.bReset ? FString::Format("Reset {}", Full) : FString::Format("Edit {}", ComponentName);
+        FEntityEdits::Record(Data.Edit, Editor, Entity, Data.EditOthers, Title, MoveTemp(Made));
     };
 }
 
@@ -406,6 +290,39 @@ void FDetailsSteps::AddValueItems(TArray<FMenuItem>& Items, MEditor& Editor, con
     }
     Items.Add(FMenus::Command(Editor, "property.set",
         MCommandArguments().SetArgument("entity", Reference).SetArgument("path", Path).SetArgument("value", Clipboard), "Paste"));
+}
+
+void FDetailsSteps::AddComponentItems(TArray<FMenuItem>& Items, MEditor& Editor, MEntity Entity, const FDetailsComponentView& Block)
+{
+    const MCommandArguments OnComponent =
+        MCommandArguments().SetArgument("entity", FWorldCommands::GetReference(Entity)).SetArgument("component", Block.Key);
+    Items.Add(FMenus::Command(Editor, "component.reset", OnComponent, "Reset"));
+    Items.Add(FMenus::Separator());
+    Items.Add(FMenus::Command(Editor, "component.copy", OnComponent, "Copy"));
+    const FString Copied = FWorldCommands::GetCopiedComponent(SUI::GetClipboard());
+    if (Copied == Block.Struct->Name)
+    {
+        Items.Add(FMenus::Command(Editor, "component.paste", OnComponent, "Paste Values"));
+    }
+    else
+    {
+        const FComponentType* const Other = Copied.IsEmpty() ? nullptr : Editor.GetApplication().GetComponentTypes().FindByAnyName(Copied);
+        Items.Add(FMenus::Unavailable("Paste Values", Other != nullptr
+                ? FString::Format("The copied values are from {}.", Other->Struct->DisplayName)
+                : FString::Format("Copy a {} first.", Block.DisplayName)));
+    }
+    if (!Block.bBehavior)
+    {
+        return;
+    }
+
+    // Behaviors run from top to bottom
+    const TArray<MBehavior*> Behaviors = Entity.GetBehaviors();
+    Items.Add(FMenus::Separator());
+    Items.Add(Behaviors[0] == Block.Component ? FMenus::Unavailable("Move Up", "It is already first.")
+                                              : FMenus::Command(Editor, "component.move", MCommandArguments(OnComponent).SetArgument("to", "up"), "Move Up"));
+    Items.Add(Behaviors.Last() == Block.Component ? FMenus::Unavailable("Move Down", "It is already last.")
+                                                  : FMenus::Command(Editor, "component.move", MCommandArguments(OnComponent).SetArgument("to", "down"), "Move Down"));
 }
 
 TOptional<FMenuItem> FDetailsSteps::GetPrefabItem(

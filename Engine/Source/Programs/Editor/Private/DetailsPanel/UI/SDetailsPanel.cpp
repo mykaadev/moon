@@ -1,6 +1,7 @@
 #include "DetailsPanel/UI/SDetailsPanel.h"
 
 #include "Commands/Library/FWorldCommands.h"
+#include "Common/Library/FEntityEdits.h"
 #include "DetailsPanel/Library/FDetails.h"
 #include "MEditor.h"
 #include "Menus/FEditorMenus.h"
@@ -104,7 +105,7 @@ void SDetailsPanel::DrawHeader()
     bool bActive = Header.bActive;
     if (SUI::Switch("Active", bActive))
     {
-        FDetails::SetActive(Editor, bActive);
+        FEntityEdits::SetActive(Editor, Editor.GetSelection(), bActive);
     }
     SUI::Tooltip(Header.ActiveTooltip);
     SUI::SameLine();
@@ -185,7 +186,11 @@ void SDetailsPanel::DrawToolBar()
     SUI::Tooltip("Add a component");
     if (SUI::BeginPopupMenu("AddComponent"))
     {
-        DrawMenu(FDetails::BuildAddMenu(Editor));
+        const TArray<FMenuItem> Items = FDetails::BuildAddMenu(Editor);
+        if (const FMenuChoice Choice = SMenuList::DrawSearched(Items, "Search components"); Choice.IsSet())
+        {
+            SMenuList::Notify(FDetails::RunMenuItem(Data, Editor, Items[Choice.Index]));
+        }
         SUI::EndPopupMenu();
     }
 }
@@ -240,14 +245,14 @@ bool SDetailsPanel::DrawComponentHeader(const FDetailsComponentView& Block)
         SUI::SameLine(2.0f);
     }
     SUI::Heading(Block.DisplayName);
-    const TArray<FMenuItem> Items = FDetails::BuildComponentMenu(Block);
+    const TArray<FMenuItem> Items = FDetails::BuildComponentMenu(Editor, Block);
     if (Items.IsEmpty())
     {
         return true;
     }
     SUI::SameLine();
     SUI::AlignRight(SUI::GetFieldHeight());
-    if (SUI::IconButton(EUIIcon::Ellipsis, FString::Format("More\nRemove {}.", Block.DisplayName)))
+    if (SUI::IconButton(EUIIcon::Ellipsis, "More\nReset, copy, paste values and remove."))
     {
         SUI::OpenPopupMenu("Details.Component");
     }

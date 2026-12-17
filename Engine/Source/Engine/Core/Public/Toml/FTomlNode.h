@@ -15,6 +15,9 @@ public: // Functions
     /** Parses Text as one value, such as 1.5, "Name" or [1, 2]; empty when it is not exactly one */
     [[nodiscard]] static FTomlNode ParseValue(FStringView Text);
 
+    /** The lines of comment that Text starts with, so a file written again keeps them */
+    [[nodiscard]] static FString ReadComment(FStringView Text);
+
     /** Constructor */
     FTomlNode() = default;
 

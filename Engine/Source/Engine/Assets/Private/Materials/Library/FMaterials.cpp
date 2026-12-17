@@ -98,6 +98,11 @@ FMeshMaterial FMaterials::MakeMeshMaterial(const FMaterial& Material)
     Surface.Roughness = Material.Roughness;
     Surface.Emissive = FLinearColor(Light.R * Strength, Light.G * Strength, Light.B * Strength, 0.0f);
     Surface.bDoubleSided = false;
+    Surface.ColorMap = Material.ColorMap;
+    Surface.NormalMap = Material.NormalMap;
+    Surface.NormalScale = Material.NormalStrength;
+    Surface.OrmMap = Material.OrmMap;
+    Surface.Tiling = FMath::Max(Material.Tiling, 0.001f);
     Surface.LineColor = Material.LineColor;
     Surface.Square = FMath::Max(Material.Square, 0.0f);
     return Surface;

@@ -172,6 +172,8 @@ A behavior normally runs before the physics. To read positions after the physics
 
 In the editor, open **Show** in the viewport and turn on **Static Colliders**, **Moving Bodies** or **Triggers**. In a game, open the console and type `show colliders`, `show bodies` or `show triggers`. `show contacts` and `show velocities` also help.
 
+The **Physics** panel lists each body with its type, shape and speed, and if it is awake. Its **Contacts** tab lists what touches now. Open it with **Window > Debug > Physics**.
+
 ## Limits
 
 - The scale of an entity does not change its collider. Set the size in the collider.

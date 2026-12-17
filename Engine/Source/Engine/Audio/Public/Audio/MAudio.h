@@ -51,11 +51,23 @@ public: // Functions
     /** Changes how loud the sound of Handle plays, from 0 to 1 */
     void SetVolume(FSoundHandle Handle, float Volume);
 
+    /** Makes the sound of Handle go on from Time, in seconds from its start */
+    void Seek(FSoundHandle Handle, float Time);
+
+    /** Makes the sound of Handle repeat, or end after this time */
+    void SetLoop(FSoundHandle Handle, bool bLoop);
+
+    /** Where the sound of Handle is, in seconds from its start; unset when it does not play */
+    [[nodiscard]] TOptional<float> GetTime(FSoundHandle Handle) const;
+
     /** True while the sound of Handle plays */
     [[nodiscard]] bool IsPlaying(FSoundHandle Handle) const;
 
     /** How many sounds play now */
     [[nodiscard]] int32 GetPlayingCount() const { return Voices.Num(); }
+
+    /** Every sound that plays, in the order they started; it reads samples, so only a tool asks */
+    [[nodiscard]] TArray<FPlayingSound> GetPlaying() const;
 
     /** Sets how loud every sound plays, from 0 to 1, on top of each sound's own volume */
     void SetMasterVolume(float Volume);
@@ -68,6 +80,18 @@ public: // Functions
 
     /** How loud the bus Bus plays; 1 for a bus never set */
     [[nodiscard]] float GetBusVolume(FStringView Bus) const;
+
+    /** Silences every sound, or lets them be heard; the volumes stay as they are */
+    void SetMuted(bool bInMuted);
+
+    /** True while every sound is silenced */
+    [[nodiscard]] bool IsMuted() const { return bMuted; }
+
+    /** Silences the sounds of the bus Bus, or lets them be heard; its volume stays as it is */
+    void SetBusMuted(FStringView Bus, bool bInMuted);
+
+    /** True while the bus Bus is silenced */
+    [[nodiscard]] bool IsBusMuted(FStringView Bus) const { return MutedBuses.Contains(FString(Bus)); }
 
     /** Places the listener in centimeters on the scene's plane, such as at the camera */
     void SetListener(FVector2 Position) { Listener = Position; }
@@ -115,7 +139,7 @@ private: // Types
         /** True while it is held */
         bool bPaused = false;
 
-        /** Seconds since it started, for a sound without a device */
+        /** Seconds it has played since its start; a loop counts on */
         float Elapsed = 0.0f;
     };
 
@@ -132,8 +156,14 @@ private:
     /** For a placed Voice, makes its stereo samples with the side's gains from the listener now */
     void PlaceSamples(FVoice& Voice) const;
 
-    /** Queues one copy of Voice's samples on its stream */
-    static void QueueSamples(const FVoice& Voice);
+    /** Queues one copy of Voice's samples on its stream, from From seconds on */
+    static void QueueSamples(const FVoice& Voice, float From = 0.0f);
+
+    /** Queues Voice's samples anew from where it is, and one more copy for a loop */
+    static void FillStream(const FVoice& Voice);
+
+    /** Where Voice is, in seconds from its start */
+    [[nodiscard]] static float GetVoiceTime(const FVoice& Voice);
 
     /** The gain of Voice's stream */
     [[nodiscard]] float GetGain(const FVoice& Voice) const;
@@ -168,6 +198,12 @@ private: // Variables
 
     /** The volume of each bus that was set, by name */
     TMap<FString, float> BusVolumes;
+
+    /** True while every sound is silenced */
+    bool bMuted = false;
+
+    /** The buses that are silenced */
+    TArray<FString> MutedBuses;
 
     /** The session's asset registry, whose changed sound files are forgotten */
     const class MAssetRegistry* AssetRegistry = nullptr;

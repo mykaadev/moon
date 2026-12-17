@@ -99,6 +99,9 @@ public: // Functions
     /** The heights of the image Id while a height field uses them; null otherwise */
     [[nodiscard]] const struct FGrayImage* FindHeightMap(FAssetId Id) const;
 
+    /** Adds every body and what touches now to Out, for a tool */
+    void AddDebugBodies(struct FDebugBodies& Out) const;
+
     /** How many bodies there are now */
     [[nodiscard]] int32 GetBodyCount() const { return Bodies.Num(); }
 

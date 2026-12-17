@@ -3,6 +3,7 @@
 #include "Commands/CommandsTypes.h"
 #include "Developer/UIInspector/Library/FUIInspector.h"
 #include "Developer/UIInspector/MUIInspectorTool.h"
+#include "Platform/Library/FCodeEditor.h"
 #include "UI/Data/FUIColumn.h"
 #include "UI/Data/FUIStyle.h"
 #include "UI/Library/FUIImGui.h"
@@ -78,7 +79,7 @@ void SUIInspectorPanel::DrawToolbar()
     if (bShown)
     {
         SUI::Tooltip(FString::Format("Open Code (Ctrl Shift O)\n{}:{} in {}", FUIInspector::GetShortFile(Data.ShownFile), Data.ShownLine,
-            FUIInspector::GetCodeEditorName(Tool.GetCodeEditor())));
+            FCodeEditor::GetName(Tool.GetCodeEditor())));
     }
     if (bOpen)
     {

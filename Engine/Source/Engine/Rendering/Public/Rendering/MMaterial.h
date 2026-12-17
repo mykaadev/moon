@@ -19,8 +19,8 @@ private:
     friend class MRenderer;
     friend class MInstanceScene;
 
-    /** The material placed at InRange in InStore */
-    MMaterial(class MVulkanAssetStore& InStore, const struct FMeshRange& InRange);
+    /** The material placed at InRange in InStore, which shows InTextures */
+    MMaterial(class MVulkanAssetStore& InStore, const struct FMeshRange& InRange, TArray<TSharedPtr<class MTexture>> InTextures);
 
 private: // Variables
     /** The store that gives its space back */
@@ -28,6 +28,9 @@ private: // Variables
 
     /** Where it lies in the GPU's material buffer */
     TUniquePtr<struct FMeshRange> Range;
+
+    /** Its images, shared with whatever else shows them */
+    TArray<TSharedPtr<class MTexture>> Textures;
 };
 
 // A reference to a material holds a Material asset

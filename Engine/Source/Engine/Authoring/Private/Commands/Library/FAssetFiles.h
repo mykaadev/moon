@@ -27,6 +27,10 @@ public: // Functions
     /** The texts of Entry that may name other assets, as an open document has them */
     [[nodiscard]] static FAssetTexts ReadTexts(const FAssetEntry& Entry, const FAuthoringCommandContext& Context);
 
+    /** Gives Visit every place that may name assets, but not the assets Skipped */
+    static void VisitSources(const FAuthoringCommandContext& Context, TArrayView<const FAssetId> Skipped,
+        const TFunction<void(const FAssetTexts& Texts, const FString& Where, FAssetId Holder)>& Visit);
+
     /** The objects of Document as they would be saved now */
     [[nodiscard]] static FAssetTexts ReadDocument(const class MSceneDocument& Document);
 
@@ -64,6 +68,9 @@ public: // Functions
 
     /** The import settings that every asset of the type Type in Folder has */
     [[nodiscard]] static FAssetMeta FindAlike(FStringView Folder, FName Type, const FAuthoringCommandContext& Context);
+
+    /** The type named Name, when a new asset of it can be made */
+    [[nodiscard]] static TResult<const FAssetTypeDesc*> FindNewType(FStringView Name, const FAuthoringCommandContext& Context);
 
     /** asset.create */
     [[nodiscard]] static TResult<FCommandResult> Create(

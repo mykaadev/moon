@@ -1,6 +1,7 @@
 #include "GameUI/UI/SWidgetScreen.h"
 
 #include "GameUI/Library/FWidgetLayout.h"
+#include "GameUI/MWidget.h"
 #include "GameUI/MWidgetScreen.h"
 #include "Reflection/Library/FReflection.h"
 #include "Rendering/MRenderAssets.h"
@@ -28,7 +29,7 @@ void SWidgetScreen::DrawWidgets(const SUICanvas& Canvas, const MWidgetScreen& Sc
         DrawWidget(Canvas, Screen, Index, Bindings, Scale);
         if (Recorder != nullptr)
         {
-            const int32 Parent = Screen.Tree.Nodes[Index].Parent;
+            const int32 Parent = Screen.Tree.Nodes[Index].ParentIndex;
             Records[Index] = RecordWidget(Canvas, Screen, Index, Parent >= 0 ? Records[Parent] : ScreenRecord, *Recorder);
         }
     }
@@ -66,7 +67,7 @@ int32 SWidgetScreen::RecordWidget(const SUICanvas& Canvas, const MWidgetScreen& 
     const FWidgetRect& Rect = Screen.Rects[Index];
     const FVector2 Min = Canvas.GetOrigin() + Rect.Position;
     FUIWidgetRecord Record;
-    Record.Type = GetEnumName(Node.Type);
+    Record.Type = Node.Type == EWidgetType::Custom ? FStringView(Node.Class) : GetEnumName(Node.Type);
     Record.Id = Node.Name;
     Record.Min = Min;
     Record.Max = Min + Rect.Size;
@@ -120,6 +121,12 @@ void SWidgetScreen::DrawWidget(const SUICanvas& Canvas, const MWidgetScreen& Scr
     switch (Node.Type)
     {
     case EWidgetType::Panel:
+        break;
+    case EWidgetType::Custom:
+        if (Node.Object.Widget != nullptr)
+        {
+            Node.Object.Widget->OnDraw(Canvas, Rect, Bindings, Scale);
+        }
         break;
     case EWidgetType::Bar:
     {

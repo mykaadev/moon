@@ -208,4 +208,10 @@ struct FStructInfo final
 
     /** Makes a new instance with its defaults, runs Function on it and destroys it */
     void (*WithNew)(const TFunction<void(void*)>& Function) = nullptr;
+
+    /** Makes a new instance with its defaults; MStructObject keeps and destroys it */
+    void* (*MakeNew)() = nullptr;
+
+    /** Destroys an instance that MakeNew made */
+    void (*Destroy)(void* Object) = nullptr;
 };

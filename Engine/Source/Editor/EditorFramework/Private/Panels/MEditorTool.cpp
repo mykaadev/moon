@@ -31,6 +31,13 @@ void MEditorTool::RegisterCommand(FCommandDesc Desc)
 
 void MEditorTool::RegisterPanel(FUIPanelDesc Desc)
 {
+    Desc.Id = Panels.KeepId(Desc.Id);
     PanelIds.Add(Desc.Id);
     Panels.Register(MoveTemp(Desc));
+}
+
+void MEditorTool::UnregisterPanel(FName Id)
+{
+    PanelIds.Remove(Id);
+    Panels.Unregister(Id);
 }

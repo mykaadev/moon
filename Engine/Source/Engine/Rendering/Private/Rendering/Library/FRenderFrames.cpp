@@ -6,6 +6,7 @@
 #include "Rendering/Library/FRenderViews.h"
 #include "Rendering/MRenderViews.h"
 #include "Scenes/Library/FScene.h"
+#include "Sprites/MSpriteSheets.h"
 #include "World/FScenePlane.h"
 #include "World/MWorld.h"
 
@@ -48,9 +49,10 @@ void FRenderFrames::AddSprites(
     const FSceneSettingsComponent* const SceneSettings =
         Settings.IsValid() ? Settings.FindComponent<FSceneSettingsComponent>() : nullptr;
     const bool bByHeight = SceneSettings != nullptr && SceneSettings->SpriteSort == ESpriteSort::DrawOrderThenHeight;
+    MSpriteSheets* const Sheets = World.FindSubsystem<MSpriteSheets>();
     TArray<FSortedSprite> Sorted;
     World.Each<FSpriteComponent, FTransformComponent>(
-        [&Sorted, Alpha, Plane](MEntity Entity, const FSpriteComponent& Sprite, const FTransformComponent& Transform)
+        [&Sorted, Sheets, Alpha, Plane](MEntity Entity, const FSpriteComponent& Sprite, const FTransformComponent& Transform)
     {
         if (!Sprite.bVisible || !Sprite.Texture.IsValid() || !Entity.IsActive())
         {
@@ -64,8 +66,15 @@ void FRenderFrames::AddSprites(
         Entry.Sprite.Size = FVector2(Sprite.Size.X * Blended.Scale.X, Sprite.Size.Y * Blended.Scale.Y);
         Entry.Sprite.Angle = Plane.ToPlaneAngle(Blended.Rotation);
         Entry.Sprite.Tint = Sprite.Tint;
-        Entry.Sprite.RegionPosition = Sprite.RegionPosition;
-        Entry.Sprite.RegionSize = Sprite.RegionSize;
+        if (const FSpritePiece* const Piece = Sheets != nullptr ? Sheets->FindPiece(Sprite.Texture, Sprite.Piece) : nullptr)
+        {
+            // Its pivot sits on the entity; the plane counts up where pictures count down
+            const FVector2 Offset = MSpriteSheets::GetOffset(Piece, Entry.Sprite.Size);
+            const FVector2 Right = FVector2::FromAngle(Entry.Sprite.Angle);
+            Entry.Sprite.Center = Entry.Sprite.Center + Right * Offset.X + FVector2(Right.Y, -Right.X) * Offset.Y;
+            Entry.Sprite.RegionPosition = Piece->Position;
+            Entry.Sprite.RegionSize = Piece->Size;
+        }
         Entry.DrawOrder = Sprite.DrawOrder;
         Entry.Number = Entity.GetNumber();
         Sorted.Add(Entry);

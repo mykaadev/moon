@@ -25,6 +25,27 @@ struct MSTRUCT(DisplayName("Material")) FMaterial final
     MPROPERTY(EditAnywhere, Category("Surface"), ClampMin(0.0f), ClampMax(1.0f), Tooltip("0 for a mirror, 1 for chalk"))
     float Roughness = 0.8f;
 
+    /** The image that the color multiplies; empty for the color alone */
+    MPROPERTY(EditAnywhere, Category("Images"), AssetType(FAssetsAssetTypes::Texture), Tooltip("The image that the color multiplies"))
+    FAssetId ColorMap;
+
+    /** The normal map, its tilt in red and green; empty for a smooth surface */
+    MPROPERTY(EditAnywhere, Category("Images"), AssetType(FAssetsAssetTypes::Texture), Tooltip("The bumps of the surface"))
+    FAssetId NormalMap;
+
+    /** How strong the bumps of the normal map are: 1 as painted, 0 flat */
+    MPROPERTY(EditAnywhere, Category("Images"), ClampMin(0.0f), ClampMax(4.0f), Tooltip("1 as painted, 0 flat"))
+    float NormalStrength = 1.0f;
+
+    /** The image with occlusion in red, roughness in green and metalness in blue */
+    MPROPERTY(EditAnywhere, Category("Images"), AssetType(FAssetsAssetTypes::Texture), DisplayName("ORM Map"),
+        Tooltip("Occlusion in red, roughness in green, metalness in blue. They multiply Roughness and Metallic"))
+    FAssetId OrmMap;
+
+    /** How many times the images repeat across the mesh's texture coordinates */
+    MPROPERTY(EditAnywhere, Category("Images"), ClampMin(0.001f), Tooltip("How many times the images repeat across the surface"))
+    float Tiling = 1.0f;
+
     /** The color of the light it gives off */
     MPROPERTY(EditAnywhere, Category("Light"), Tooltip("The color of the light it gives off"))
     FColor Emissive = FColor::White();

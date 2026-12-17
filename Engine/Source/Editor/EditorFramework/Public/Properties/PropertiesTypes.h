@@ -46,11 +46,17 @@ struct FPropertyGridContext final
     /** The part names of a mesh; unset while the mesh is being read; null offers no parts */
     TFunction<TOptional<TArray<FString>>(const struct FAssetId& Mesh)> GetMeshParts{};
 
+    /** The texts that the text field Row picks from; unset for a field to type in; may be null */
+    TFunction<TOptional<TArray<FString>>(const struct FPropertyRowView& Row)> GetChoices{};
+
     /** Only the properties whose names hold this text, or every one when empty */
     FStringView Search;
 
-    /** A property of the drawn struct, by its name, that the grid leaves out; empty for none */
+    /** A property of the drawn struct, by its name, left out with all in it; empty for none */
     FStringView HiddenProperty;
+
+    /** True to leave out what is as Base has it, or as the defaults do without a Base */
+    bool bChangedOnly = false;
 
     /** Called when a property label is right-clicked, with its path; may be null */
     TFunction<void(FStringView Path)> OnContextMenu{};
@@ -137,6 +143,60 @@ struct FPropertyRowView final
     FString ListPath;
 };
 
+// One object of a table of objects
+struct FPropertyTableRow final
+{
+    /** The object's name, with its icon */
+    FString Name;
+    EUIIcon Icon = EUIIcon::Box;
+    FColor Color = FColor::White();
+
+    /** The object, and the description of its type */
+    const struct FStructInfo* Struct = nullptr;
+    void* Object = nullptr;
+
+    /** True for the chosen row */
+    bool bSelected = false;
+
+    /** True when the values only show */
+    bool bReadOnly = false;
+
+    /** Whether the switch before the name is on; unset for a table without switches */
+    TOptional<bool> bOn;
+};
+
+// A column of a table of objects: one property
+struct FPropertyColumnView final
+{
+    /** The property's path, such as "Spawn.MinDepth" */
+    FString Path;
+
+    /** The property's name for people */
+    FString Label;
+
+    /** The width that its field needs, in UI pixels */
+    float Width = 0.0f;
+};
+
+// What happened in a table of objects, each as the row's index or IndexNone
+struct FPropertyTableEvent final
+{
+    /** The row with a value that changed */
+    int32 Changed = IndexNone;
+
+    /** The row that was clicked */
+    int32 Picked = IndexNone;
+
+    /** The row that was double-clicked */
+    int32 Opened = IndexNone;
+
+    /** The row that was right-clicked */
+    int32 Menu = IndexNone;
+
+    /** The row whose switch was clicked */
+    int32 Toggled = IndexNone;
+};
+
 // The label of a picker field (an enum, an asset or an entity), and the menu it opens
 struct FPropertyPickerView final
 {
@@ -154,6 +214,9 @@ struct FPropertyPickerView final
 
     /** The entry in use, or IndexNone */
     int32 Chosen = IndexNone;
+
+    /** What the menu's search says while it is empty; a short menu has no search */
+    FString SearchHint;
 
     /** For assets, when the grid can picture them: a picture for each entry; empty otherwise */
     TArray<FAssetThumbnailView> Thumbnails;

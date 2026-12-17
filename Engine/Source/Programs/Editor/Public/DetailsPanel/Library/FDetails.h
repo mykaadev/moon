@@ -17,10 +17,10 @@ public: // Functions
     /** Ends the open edit when the field that made it is let go; bFieldHeld from the UI */
     static void EndFrame(FDetailsData& Data, class MEditor& Editor, bool bFieldHeld);
 
-    /** What Details shows: the Asset Viewer's note while it is in front, else the selection */
+    /** What Details shows: a note while an asset's tab hides the viewport, else the selection */
     [[nodiscard]] static EDetailsPage GetPage(class MEditor& Editor);
 
-    /** The line Details shows while the Asset Viewer is in front */
+    /** The line Details shows while an asset's tab hides the viewport */
     [[nodiscard]] static FString GetViewedAssetText(class MEditor& Editor);
 
     // One entity
@@ -30,9 +30,6 @@ public: // Functions
 
     /** Gives the entity a new name */
     static void Rename(class MEditor& Editor, FStringView Name);
-
-    /** Switches the entity on or off */
-    static void SetActive(class MEditor& Editor, bool bActive);
 
     /** Takes the entity back to its prefab's values */
     static void RevertToPrefab(class MEditor& Editor);
@@ -94,7 +91,7 @@ public: // Functions
     [[nodiscard]] static TArray<FMenuItem> BuildMoreMenu(class MEditor& Editor);
 
     /** The menu under a component's More button, empty when it has nothing to offer */
-    [[nodiscard]] static TArray<FMenuItem> BuildComponentMenu(const struct FDetailsComponentView& Block);
+    [[nodiscard]] static TArray<FMenuItem> BuildComponentMenu(class MEditor& Editor, const struct FDetailsComponentView& Block);
 
     /** True once after a property's label was right-clicked, so its menu opens */
     [[nodiscard]] static bool TakePropertyMenuRequest(FDetailsData& Data);

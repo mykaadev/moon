@@ -3,11 +3,10 @@
 #include "Application/Data/FApplicationDesc.h"
 #include "Assets/FAssetsAssetTypes.h"
 #include "Assets/MAssetRegistry.h"
-#include "Components/MComponentRegistry.h"
+#include "DataFiles/Library/FDataFiles.h"
 #include "FileSystem/Library/FFileSystem.h"
 #include "FileSystem/Library/FPath.h"
 #include "Platform/Library/FPlatformPaths.h"
-#include "Reflection/Library/FPropertyText.h"
 #include "Reflection/Library/FReflection.h"
 #include "Settings/MSettings.h"
 #include "UI/MUIContext.h"
@@ -99,18 +98,7 @@ TResult<const FStructInfo*> FApplicationSettings::FindGameSettingsStruct(const M
     ENGINE_RETURN_IF_ERROR(File);
     const TResult<FString> Text = FFileSystem::ReadTextFile(File.GetValue());
     ENGINE_RETURN_IF_ERROR(Text);
-    const TResult<TArray<FString>> Tables = FPropertyText::GetTableNames(Text.GetValue());
-    if (Tables.IsError())
-    {
-        return MakeError("Cannot read the game settings '{}': {}", File.GetValue(), Tables.GetError().Message);
-    }
-    const FStructInfo* const Struct = Tables->Num() == 1 ? Types.FindStruct((*Tables)[0]) : nullptr;
-    if (Struct == nullptr)
-    {
-        return MakeError("The game settings '{}' are not ones the game registered: they need one table, named after such a struct, such as [{}].", File.GetValue(),
-            Types.GetStructs().IsEmpty() ? FString("ShipGameSettings") : MComponentRegistry::GetKey(*Types.GetStructs()[0]));
-    }
-    return Struct;
+    return FDataFiles::FindStruct(Types, *Text, *File);
 }
 
 TResult<void> FApplicationSettings::ReadGameSettings(const MAssetRegistry& Registry, FAssetId GameSettings, const FStructInfo& Struct, void* OutValues)
@@ -123,17 +111,7 @@ TResult<void> FApplicationSettings::ReadGameSettings(const MAssetRegistry& Regis
     ENGINE_RETURN_IF_ERROR(File);
     const TResult<FString> Text = FFileSystem::ReadTextFile(File.GetValue());
     ENGINE_RETURN_IF_ERROR(Text);
-
-    TArray<FString> Unknown;
-    if (const TResult<void> Read = FPropertyText::ReadDocument(Struct, OutValues, Text.GetValue(), MComponentRegistry::GetKey(Struct), &Unknown); Read.IsError())
-    {
-        return MakeError("Cannot read the game settings '{}': {}", File.GetValue(), Read.GetError().Message);
-    }
-    for (const FString& UnknownKey : Unknown)
-    {
-        FLog::Warning(LogApplication, "The game settings '{}' have '{}', which {} does not have. The value is ignored; check its spelling.", File.GetValue(), UnknownKey, Struct.DisplayName);
-    }
-    return {};
+    return FDataFiles::Read(Struct, OutValues, *Text, *File);
 }
 
 TResult<void> FApplicationSettings::WriteGameSettings(const MAssetRegistry& Registry, FAssetId GameSettings, const FStructInfo& Struct, const void* Values)
@@ -145,5 +123,6 @@ TResult<void> FApplicationSettings::WriteGameSettings(const MAssetRegistry& Regi
     const TResult<FString> File = Registry.FindSourcePath(GameSettings, FAssetsAssetTypes::Data);
     ENGINE_RETURN_IF_ERROR(File);
     ENGINE_RETURN_IF_ERROR(MAssetRegistry::CheckCanChange(*Registry.FindAsset(GameSettings)));
-    return FFileSystem::WriteTextFile(File.GetValue(), FPropertyText::WriteDocument(Struct, Values, MComponentRegistry::GetKey(Struct)));
+    const TResult<FString> Before = FFileSystem::ReadTextFile(*File);
+    return FFileSystem::WriteTextFile(*File, FDataFiles::Write(Struct, Values, Before.IsOk() ? FStringView(*Before) : FStringView()));
 }

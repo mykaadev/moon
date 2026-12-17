@@ -154,7 +154,7 @@ void MRenderAssets::StartDecode(FAssetId Id, FStringView Path, ETextureUse Use, 
     PendingTextures.Add(MoveTemp(Pending));
 }
 
-TArray<FAssetId> MRenderAssets::RequestMeshTextures(const FMeshData& Data)
+TArray<FAssetId> MRenderAssets::RequestImages(TArrayView<const FMeshMaterial> Surfaces)
 {
     TArray<FAssetId> Waiting;
     const auto Request = [this, &Waiting](FAssetId Id, bool bSrgb)
@@ -181,9 +181,11 @@ TArray<FAssetId> MRenderAssets::RequestMeshTextures(const FMeshData& Data)
         }
         StartDecode(Id, SourcePath.GetValue(), Use, false);
     };
-    for (const FMeshMaterial& Material : Data.Materials)
+    for (const FMeshMaterial& Material : Surfaces)
     {
         Request(Material.ColorMap, true);
+        Request(Material.NormalMap, false);
+        Request(Material.OrmMap, false);
         Request(Material.LayerWeights, false);
         for (const FMaterialLayer& Layer : Material.Layers)
         {
@@ -257,6 +259,12 @@ void MRenderAssets::FinishTextures()
         }
         PendingTextures.RemoveAt(Index);
     }
+
+    // The materials that waited for an image show it now
+    for (auto& [Id, Loaded] : Materials)
+    {
+        Reloads += Loaded.bWaiting && PlaceMaterial(Loaded) ? 1 : 0;
+    }
 }
 
 void MRenderAssets::KeepTexture(const FPendingTexture& Pending, TUniquePtr<MTexture> Texture)
@@ -292,8 +300,8 @@ TResult<TSharedPtr<MStaticMesh>> MRenderAssets::LoadMesh(FAssetId Id)
     const TResult<TSharedPtr<const FMeshData>> Data = Loader->LoadMeshData(Id, true);
     ENGINE_RETURN_IF_ERROR(Data);
     // The image assets its materials name are decoded on the workers while this waits for those alone
-    for (TArray<FAssetId> Waiting = RequestMeshTextures(*Data.GetValue()); !Waiting.IsEmpty();
-        Waiting = RequestMeshTextures(*Data.GetValue()))
+    for (TArray<FAssetId> Waiting = RequestImages(Data.GetValue()->Materials); !Waiting.IsEmpty();
+        Waiting = RequestImages(Data.GetValue()->Materials))
     {
         ENGINE_TRACE_SCOPE("Assets.WaitMeshImages");
         for (const FPendingTexture& Pending : PendingTextures)
@@ -346,7 +354,7 @@ void MRenderAssets::FinishMeshes()
 
         // A mesh waits for the image assets its materials name
         if (const TSharedPtr<const FMeshData> Read = Loader->FindMeshData(Id);
-            Read.IsValid() && !RequestMeshTextures(*Read).IsEmpty())
+            Read.IsValid() && !RequestImages(Read->Materials).IsEmpty())
         {
             continue;
         }
@@ -410,33 +418,72 @@ void MRenderAssets::ShowMaterial(FAssetId Id, const FMaterial& Values)
 
 bool MRenderAssets::SetMaterial(FLoadedMaterial& Loaded, const TResult<FMaterial>& Read)
 {
-    if (Read.IsOk() && Loaded.Material.IsValid() && Read.GetValue() == Loaded.Values)
+    if (Read.IsError())
+    {
+        return FailMaterial(Loaded, Read.GetError().Message);
+    }
+    if (Loaded.Material.IsValid() && Read.GetValue() == Loaded.Values)
     {
         return false;
     }
-    TResult<TUniquePtr<MMaterial>> Created = Read.IsOk()
-        ? Renderer->CreateMaterial(FMaterials::MakeMeshMaterial(Read.GetValue()))
-        : TResult<TUniquePtr<MMaterial>>(Read.GetError());
-    const bool bHadMaterial = Loaded.Material.IsValid();
+    Loaded.Values = Read.GetValue();
+    return PlaceMaterial(Loaded);
+}
+
+bool MRenderAssets::PlaceMaterial(FLoadedMaterial& Loaded)
+{
+    // It keeps its look until the new images are there; a new one draws without them until then
+    const FMeshMaterial Surface = FMaterials::MakeMeshMaterial(Loaded.Values);
+    Loaded.bWaiting = !RequestImages(TArrayView<const FMeshMaterial>(&Surface, 1)).IsEmpty();
+    if (Loaded.bWaiting && Loaded.Material.IsValid())
+    {
+        return false;
+    }
+    TResult<TUniquePtr<MMaterial>> Created = Renderer->CreateMaterial(Surface, [this](FAssetId Image, bool bSrgb)
+    {
+        return FindMeshTexture(Image, bSrgb);
+    });
     if (Created.IsError())
     {
-        // The meshes draw their own materials from now on
-        if (Created.GetError().Message != Loaded.Error)
-        {
-            FLog::Error(LogRenderAssets, "A material cannot be loaded: {}", Created.GetError().Message);
-        }
-        Loaded = FLoadedMaterial();
-        Loaded.Error = Created.GetError().Message;
-        return bHadMaterial;
+        return FailMaterial(Loaded, Created.GetError().Message);
     }
 
     // The frames being drawn may still read the old one, so it keeps its place until they are done
-    Loaded.Values = Read.GetValue();
     Loaded.Material = TSharedPtr<MMaterial>(Created.StealValue());
     Loaded.Error.Clear();
     return true;
 }
 
+bool MRenderAssets::FailMaterial(FLoadedMaterial& Loaded, FStringView Error)
+{
+    // The meshes draw their own materials from now on
+    if (Error != Loaded.Error)
+    {
+        FLog::Error(LogRenderAssets, "A material cannot be loaded: {}", Error);
+    }
+    const bool bHadMaterial = Loaded.Material.IsValid();
+    FLoadedMaterial Failed;
+    Failed.Error = FString(Error);
+    Loaded = MoveTemp(Failed);
+    return bHadMaterial;
+}
+
+void MRenderAssets::ReloadMaterialImage(FAssetId Id)
+{
+    for (const ETextureUse Use : {ETextureUse::MeshColor, ETextureUse::MeshLinear})
+    {
+        PendingTextures.RemoveAll([Id, Use](const FPendingTexture& Pending) { return Pending.Id == Id && Pending.Use == Use; });
+        KeptTextures.Remove(FTextureKey(Id, Use));
+    }
+    for (auto& [Material, Loaded] : Materials)
+    {
+        const FMaterial& Values = Loaded.Values;
+        if (Loaded.Error.IsEmpty() && (Values.ColorMap == Id || Values.NormalMap == Id || Values.OrmMap == Id))
+        {
+            Reloads += PlaceMaterial(Loaded) ? 1 : 0;
+        }
+    }
+}
 void MRenderAssets::ReloadMaterials()
 {
     for (auto& [Id, Loaded] : Materials)
@@ -511,6 +558,7 @@ void MRenderAssets::ApplyChanges()
             {
                 StartDecode(Id, FPath::Normalize(Entry->SourcePath), ETextureUse::Sprite, bLoaded);
             }
+            ReloadMaterialImage(Id);
         }
         else if (Entry->Type == FAssetsAssetTypes::Mesh)
         {

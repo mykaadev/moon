@@ -3,6 +3,7 @@
 #include "Application/MApplication.h"
 #include "Application/MGame.h"
 #include "Assets/MAssetRegistry.h"
+#include "Autosave/MAutosaveTool.h"
 #include "Commands/Library/FWorldCommands.h"
 #include "Components/Data/Components.h"
 #include "Console/MConsole.h"
@@ -243,6 +244,9 @@ void MEditor::Play(bool bSimulate, TOptional<FVector> Start)
     {
         return;
     }
+
+    // A game that crashes takes the editor with it
+    GetTool<MAutosaveTool>().CopyBefore();
 
     // The game plays the scene, so the scene's tab shows
     ActivateDocument(0);

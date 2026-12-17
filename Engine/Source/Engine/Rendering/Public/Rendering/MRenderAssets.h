@@ -130,6 +130,9 @@ private: // Types
 
         /** Why it cannot be read, so the log says it once */
         FString Error;
+
+        /** True while an image it names is still being read */
+        bool bWaiting = false;
     };
 
 private: // Functions
@@ -149,8 +152,8 @@ private: // Functions
     /** The file name of the asset Id, such as "Rover.glb"; its id when it has no file */
     [[nodiscard]] FString GetDebugName(FAssetId Id) const;
 
-    /** Starts decoding the image assets Data's materials name; returns those still to come */
-    TArray<FAssetId> RequestMeshTextures(const struct FMeshData& Data);
+    /** Starts decoding the image assets that Surfaces name; returns those still to come */
+    TArray<FAssetId> RequestImages(TArrayView<const struct FMeshMaterial> Surfaces);
 
     /** The image asset Id as a mesh's materials read it; null when not loaded */
     [[nodiscard]] TSharedPtr<class MTexture> FindMeshTexture(FAssetId Id, bool bSrgb) const;
@@ -166,6 +169,15 @@ private: // Functions
 
     /** Makes Loaded the material Read holds; true when it is another one now */
     bool SetMaterial(FLoadedMaterial& Loaded, const TResult<FMaterial>& Read);
+
+    /** Puts the values of Loaded in GPU memory once their images are there; true when it shows them */
+    bool PlaceMaterial(FLoadedMaterial& Loaded);
+
+    /** Notes why Loaded cannot be drawn; true when it was drawn until now */
+    static bool FailMaterial(FLoadedMaterial& Loaded, FStringView Error);
+
+    /** Reads the image Id again for the materials that show it */
+    void ReloadMaterialImage(FAssetId Id);
 
 private: // Variables
     /** Creates the textures and fonts */

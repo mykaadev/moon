@@ -14,6 +14,8 @@ void FWorldAssetTypes::Register(MAssetTypes& AssetTypes)
     SceneDesc.Hue = EUIHue::Blue;
     SceneDesc.Tone = EUITone::Accent;
     SceneDesc.Order = 0;
+    SceneDesc.NewText = FStringView("[Scene]\nFormat = 1\n");
+    static_assert(FScene::FileFormat == 1);
     AssetTypes.Register(MoveTemp(SceneDesc));
 
     FAssetTypeDesc PrefabDesc;
@@ -33,7 +35,8 @@ void FWorldAssetTypes::Register(MAssetTypes& AssetTypes)
     FlipbookDesc.Icon = EUIIcon::Film;
     FlipbookDesc.Hue = EUIHue::Teal;
     FlipbookDesc.Tone = EUITone::Ok;
-    FlipbookDesc.Summary = "frames of a sprite sheet";
+    FlipbookDesc.Summary = "pieces of a texture in turn";
     FlipbookDesc.Order = 3;
+    FlipbookDesc.NewText = FStringView("[Flipbook]\n");
     AssetTypes.Register(MoveTemp(FlipbookDesc));
 }

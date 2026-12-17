@@ -1,0 +1,145 @@
+#include "Components/Data/Components.h"
+#include "Components/MComponentRegistry.h"
+#include "CoreMinimal.h"
+#include "GameUI/Library/FWidgetFile.h"
+#include "GameUI/Library/FWidgetLayout.h"
+#include "GameUI/Library/FWidgetPaths.h"
+#include "GameUI/Library/FWidgetTrees.h"
+#include "GameUI/MWidgetTypes.h"
+#include "World/MWorld.h"
+
+#include <doctest/doctest.h>
+
+// A widget that a game draws, with one value to set
+class MTestDial final : public MWidget
+{
+public:
+    void OnDraw(const SUICanvas&, const FWidgetRect&, const FWidgetBindings&, float) override {}
+
+    /** How far it turns */
+    MPROPERTY(EditAnywhere)
+    float Range = 90.0f;
+};
+
+// A component that a HUD shows
+struct FTestHealthComponent final
+{
+    MPROPERTY(EditAnywhere)
+    float Current = 30.0f;
+
+    MPROPERTY(EditAnywhere)
+    float Max = 120.0f;
+
+    MPROPERTY(EditAnywhere)
+    bool bHurt = true;
+};
+
+static constexpr FStringView Hud = "# The HUD of a test\n\n"
+                                   "[Widget]\nHeight = 1080.0\n\n"
+                                   "[[Node]]\nName = \"Box\"\nAnchor = \"Center\"\nSize = [200.0, 100.0]\n\n"
+                                   "[[Node]]\nName = \"Score\"\nType = \"Text\"\nParent = \"Box\"\nText = \"SCORE {Score}\"\n\n"
+                                   "[[Node]]\nName = \"Dial\"\nType = \"Custom\"\nClass = \"TestDial\"\nValues = { Range = 45.0 }\n";
+
+TEST_CASE("A widget file is written as it was read, with the values of a game's own widget")
+{
+    MWidgetTypes Types;
+    Types.Register<MTestDial>();
+    const TResult<FWidgetTree> Tree = FWidgetFile::ParseTree(Hud, "Hud.widget", Types);
+    REQUIRE(Tree.IsOk());
+    CHECK(static_cast<const MTestDial*>(Tree->Nodes[2].Object.Widget.Get())->Range == 45.0f);
+    CHECK(Tree->Nodes[1].ParentIndex == 0);
+    CHECK(Tree->Nodes[2].Line == 17);
+    CHECK(FWidgetFile::WriteTree(*Tree, "# The HUD of a test\n") == Hud);
+}
+
+TEST_CASE("A widget file names the widget and the key that is wrong")
+{
+    const MWidgetTypes Types;
+    const auto GetProblem = [&Types](FStringView Text)
+    {
+        const TResult<FWidgetTree> Tree = FWidgetFile::ParseTree(Text, "Hud.widget", Types);
+        REQUIRE(Tree.IsError());
+        return Tree.GetError().Message;
+    };
+    CHECK(GetProblem("[[Node]]\nName = \"A\"\nAncor = \"Top\"\n").Contains("'A' has the unknown key 'Ancor'"));
+    CHECK(GetProblem("[[Node]]\nName = \"A\"\nParent = \"B\"\n").Contains("parent 'B'"));
+    CHECK(GetProblem("[[Node]]\nName = \"A\"\nType = \"Custom\"\nClass = \"Dial\"\n").Contains("class 'Dial'"));
+    CHECK(GetProblem("[[Node]]\nAnchor = \"Top\"\n").Contains("widget 1 has no Name"));
+}
+
+TEST_CASE("Styles are written as they were read")
+{
+    const FStringView Text = "[[Style]]\nName = \"Big\"\nFontSize = 40.0\n\n[[Style]]\nName = \"Bar\"\nFill = \"#4FC3F7FF\"\n";
+    const TResult<FWidgetStyleSet> Set = FWidgetFile::ParseStyles(Text, "Game.style");
+    REQUIRE(Set.IsOk());
+    CHECK(FWidgetFile::WriteStyles(*Set) == Text);
+}
+
+TEST_CASE("Widgets move, copy and go with the widgets in them")
+{
+    MWidgetTypes Types;
+    Types.Register<MTestDial>();
+    FWidgetTree Tree = *FWidgetFile::ParseTree(Hud, "Hud.widget", Types);
+
+    // The dial goes into the box, so it comes before nothing of its own
+    CHECK(FWidgetTrees::PutIn(Tree, 2, 0) == 2);
+    CHECK(Tree.Nodes[2].ParentIndex == 0);
+    CHECK(FWidgetTrees::PutIn(Tree, 0, 2) == 0);
+    CHECK(FWidgetTrees::MoveBy(Tree, 2, -1) == 1);
+    CHECK(Tree.Nodes[1].Name == "Dial");
+
+    // The copy has widgets of its own, with names of their own
+    const int32 Copy = FWidgetTrees::Duplicate(Tree, 0);
+    CHECK(Copy == 3);
+    REQUIRE(Tree.Nodes.Num() == 6);
+    CHECK(Tree.Nodes[3].Name == "Box2");
+    CHECK(Tree.Nodes[4].Name == "Dial2");
+    CHECK(Tree.Nodes[4].ParentIndex == 3);
+    CHECK(Tree.Nodes[4].Object.Widget != Tree.Nodes[1].Object.Widget);
+    CHECK(static_cast<const MTestDial*>(Tree.Nodes[4].Object.Widget.Get())->Range == 45.0f);
+
+    FWidgetTrees::Remove(Tree, 0);
+    REQUIRE(Tree.Nodes.Num() == 3);
+    CHECK(Tree.Nodes[0].Name == "Box2");
+    CHECK(Tree.Nodes[2].ParentIndex == 0);
+}
+
+TEST_CASE("A widget reads a component's property by its name")
+{
+    MComponentRegistry Types;
+    Types.Register<FTestHealthComponent>();
+    const TUniquePtr<MWorld> World = MWorld::Create(&Types);
+    const MWidgetTypes Widgets;
+    const FWidgetTree Tree = *FWidgetFile::ParseTree("[[Node]]\nName = \"A\"\nType = \"Text\"\nText = \"{TestHealth.Current} of {Lives}\"\n"
+                                                     "Value = \"TestHealth.Current / TestHealth.Max\"\nVisible = \"!TestHealth.bHurt\"\n",
+        "Hud.widget", Widgets);
+    TArray<FWidgetPath> Paths;
+    const TArray<FWidgetBindingName> Names = FWidgetPaths::GetNames(Tree);
+    REQUIRE(Names.Num() == 4);
+    for (const FWidgetBindingName& Name : Names)
+    {
+        const TResult<TOptional<FWidgetPath>> Path = FWidgetPaths::Parse(Name, Types);
+        REQUIRE(Path.IsOk());
+        if (Path->IsSet())
+        {
+            Paths.Add(Path->GetValue());
+        }
+    }
+    CHECK(Paths.Num() == 3);
+
+    // Nothing has the component yet, then an entity does
+    FWidgetBindings Bindings;
+    FWidgetPaths::AddValues(Paths, *World, Bindings);
+    CHECK(Bindings.Texts.IsEmpty());
+    World->CreateEntity("Player").AddComponent<FTestHealthComponent>();
+    for (int32 Drawing = 0; Drawing < 20; ++Drawing)
+    {
+        FWidgetPaths::AddValues(Paths, *World, Bindings);
+    }
+    CHECK(*Bindings.Texts.Find("TestHealth.Current") == "30");
+    CHECK(*Bindings.Numbers.Find("TestHealth.Current / TestHealth.Max") == 0.25f);
+    CHECK(FWidgetLayout::IsShown(Tree.Nodes[0], Bindings) == false);
+
+    const FWidgetBindingName Wrong = FWidgetBindingName("TestHealth.Curent", EWidgetBinding::Text);
+    CHECK(FWidgetPaths::Parse(Wrong, Types).IsError());
+}

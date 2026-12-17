@@ -48,7 +48,7 @@ The editor makes each tool that the modules registered, in their order: the menu
 
 ## MEditorTool::RegisterPanel
 
-<!-- stop {"id": "panel-start", "file": "Engine/Source/Editor/EditorFramework/Private/Panels/MEditorTool.cpp", "from": "void MEditorTool::RegisterPanel(", "to": null, "mark": ["PanelIds.Add", "Panels.Register"], "checked": "dd23ebff8802"} -->
+<!-- stop {"id": "panel-start", "file": "Engine/Source/Editor/EditorFramework/Private/Panels/MEditorTool.cpp", "from": "void MEditorTool::RegisterPanel(", "to": null, "mark": ["PanelIds.Add", "Panels.Register"], "checked": "1aaf5fa57315"} -->
 
 Each tool calls this function for each of its panels. It adds the panel to the panel registry and keeps its id, so the panel goes when the tool goes.
 
@@ -84,9 +84,9 @@ The editor updates its tools, runs its shortcuts and lets each tool draw its bar
 
 ## Drawing the panels
 
-<!-- stop {"id": "draw-panels", "file": "Engine/Source/Engine/UI/Private/UI/MUIContextPanels.cpp", "from": "void MUIContext::DrawPanels()", "to": null, "mark": ["DockSpaceOverViewport", "Panels.CreateOnce(Id)", "DrawPanel(*Panel)"], "checked": "cd7a478233fb"} -->
+<!-- stop {"id": "draw-panels", "file": "Engine/Source/Engine/UI/Private/UI/MUIContextPanels.cpp", "from": "void MUIContext::DrawPanels()", "to": null, "mark": ["DockSpaceOverViewport", "Panels.CreateOnce(Id)", "DrawPanel(*Panel)"], "checked": "d4a1ed2fba0e"} -->
 
-Each open panel draws itself again in each frame. Before its first draw, a panel runs its Create once. A panel reads the current data each time, so it always shows the correct values.
+Each open panel draws itself again in each frame. Before its first draw, a panel runs its Create once. A panel reads the current data each time, so it always shows the correct values. At the end, each floating group of tabs gets its minimize, maximize and close buttons.
 
 [`Engine/Source/Engine/UI/Private/UI/MUIContextPanels.cpp`](../../Source/Engine/UI/Private/UI/MUIContextPanels.cpp)
 

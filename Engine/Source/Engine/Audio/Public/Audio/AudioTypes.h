@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Assets/FAssetId.h"
 #include "CoreMinimal.h"
 
 // A handle to a playing sound; it stays safe after the sound ends, and calls do nothing
@@ -39,4 +40,32 @@ struct FAudioHearing final
 
     /** The distance to the side at which it plays from one speaker only */
     float PanWidth = 1600.0f;
+};
+
+// A sound that plays now, as a tool lists it
+struct FPlayingSound final
+{
+    /** The playing sound */
+    FSoundHandle Handle;
+
+    /** The sound's asset; invalid for a sound that code made */
+    FAssetId Asset;
+
+    /** The bus it plays on */
+    FString Bus;
+
+    /** How loud it plays with every volume, mute and distance in it */
+    float Volume = 1.0f;
+
+    /** How loud its samples are now, left and right, after its volume */
+    FVector2 Level;
+
+    /** How far it is from the listener, in centimeters; unset without a place */
+    TOptional<float> Distance;
+
+    /** Its side, from -1 on the left to 1 on the right; unset without a place */
+    TOptional<float> Pan;
+
+    /** True while it loops */
+    bool bLoop = false;
 };

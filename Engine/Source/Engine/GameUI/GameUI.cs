@@ -1,4 +1,4 @@
 class GameUI : Module
 {
-    string[] Dependencies = ["Core", "Assets", "UI", "Input", "Rendering"];
+    string[] Dependencies = ["Core", "Assets", "World", "UI", "Input", "Rendering", "Application"];
 }

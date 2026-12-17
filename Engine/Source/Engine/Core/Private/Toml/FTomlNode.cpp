@@ -71,6 +71,17 @@ FTomlNode FTomlNode::Child(const void* InNode) const
     return InNode != nullptr ? FTomlNode(Document, InNode) : FTomlNode();
 }
 
+FString FTomlNode::ReadComment(FStringView Text)
+{
+    int32 End = 0;
+    while (End < Text.Len() && Text[End] == '#')
+    {
+        const int32 Line = Text.RightChop(End).Find("\n");
+        End = Line == IndexNone ? Text.Len() : End + Line + 1;
+    }
+    return FString(Text.Left(End));
+}
+
 bool FTomlNode::IsTable() const
 {
     return FTomlDocument::View(Node).is_table();

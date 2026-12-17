@@ -1,7 +1,6 @@
 #include "CommandPalette/UI/SCommandPalette.h"
 
 #include "CommandPalette/Library/FPalette.h"
-#include "Commands/MCommands.h"
 #include "MEditor.h"
 #include "Menus/UI/SMenuList.h"
 #include "UI/Widgets/SUI.h"
@@ -15,9 +14,14 @@ SCommandPalette::SCommandPalette(MEditor& InEditor)
 {
 }
 
-void SCommandPalette::Open()
+void SCommandPalette::Open(FStringView Query)
 {
-    FPalette::RequestOpen(Data);
+    FPalette::RequestOpen(Data, Query);
+}
+
+void SCommandPalette::NoteOpened(FAssetId Id)
+{
+    FPalette::NoteOpened(Data, Editor, Id);
 }
 
 void SCommandPalette::DrawOverlay()
@@ -26,161 +30,172 @@ void SCommandPalette::DrawOverlay()
     {
         SUI::OpenConfirm(PaletteId);
     }
-    if (!SUI::BeginDialog(PaletteId))
+    if (!SUI::BeginTopDialog(PaletteId))
     {
         return;
     }
-
-    // The arrows choose and Enter runs
-    const TArray<const FCommandDesc*> Matches = FPalette::FindMatches(Data, Editor);
-    const bool bDown = SUI::IsShortcutPressed("Down", true);
-    const bool bUp = SUI::IsShortcutPressed("Up", true);
-    const int32 ChosenIndex = FPalette::Choose(Data, Matches, (bDown ? 1 : 0) - (bUp ? 1 : 0));
-    const float Width = SUI::Scaled(780.0f);
-    const float Height = SUI::Scaled(380.0f);
-    const float ListWidth = SUI::Scaled(340.0f);
-    DrawSearch(Width);
-    const bool bRun = DrawMatches(Matches, ChosenIndex, bUp || bDown, FVector2(ListWidth, Height));
-
-    // The chosen one on the right
-    SUI::SameLine(0.0f);
-    SUI::BeginPanel("Palette.Details", FVector2(Width - ListWidth, Height), EUISurface::Panel, false);
-    const FCommandDesc* const Command = Matches.IsEmpty() ? nullptr : Matches[ChosenIndex];
-    if (Command != nullptr)
+    const EUIFieldEvent Event = DrawSearch();
+    const bool bClicked = DrawItems();
+    if (bClicked || Event == EUIFieldEvent::Submitted)
     {
-        DrawDetails(*Command, Width - ListWidth);
+        RunChosen();
     }
-    SUI::EndPanel();
-
-    if (Command != nullptr && (bRun || SUI::IsShortcutPressed("Enter", true)))
+    else if (Event == EUIFieldEvent::Cancelled && FPalette::GoBack(Data))
     {
-        RunChosen(*Command);
+        SUI::CloseDialog();
     }
-    else if (SUI::IsShortcutPressed("Esc", true))
+    else if (SUI::IsShortcutPressed("Ctrl B", true) && FPalette::Browse(Data, Editor))
     {
         SUI::CloseDialog();
     }
     SUI::EndDialog();
 }
 
-void SCommandPalette::DrawSearch(float Width)
+EUIFieldEvent SCommandPalette::DrawSearch()
 {
-    // The search keeps the keyboard
-    SUI::SetNextWidth(Width);
-    if (FPalette::TakeFocus(Data))
+    SUI::Indent(12.0f);
+    SUI::AlignToFields();
+    SUI::Icon(EUIIcon::Search, EUITone::Faint);
+    SUI::SameLine(8.0f);
+
+    // The scope sits at the end of the field
+    const FString Scope = FPalette::GetScope(Data, Editor);
+    const float ScopeWidth = Scope.IsEmpty() ? 0.0f : SUI::MeasureText(Scope, EUIFont::Small) + SUI::Scaled(8.0f);
+    SUI::SetNextWidth(SUI::Scaled(Width - 52.0f) - ScopeWidth);
+    const FString Before = FPalette::GetQuery(Data);
+    FString Query = Before;
+    const EUIFieldEvent Event = SUI::CommandField("Palette.Search", Query, "Search or run\xE2\x80\xA6", FPalette::TakeFocus(Data),
+        [this](EUIFieldKey Key)
     {
-        SUI::FocusNext();
-    }
-    FString Query = FPalette::GetQuery(Data);
-    if (SUI::SearchBox("Palette.Search", Query, "Search or run\xE2\x80\xA6"))
+        return FPalette::OnKey(Data, Editor, Key);
+    }, EUIFont::Text);
+    SUI::Tooltip("> commands \xC2\xB7 / assets \xC2\xB7 @ entities\nSettings and panels need no sign.");
+
+    // Escape puts the field's first text back, which is not a search
+    if (Event != EUIFieldEvent::Cancelled && Query != Before)
     {
         FPalette::SetQuery(Data, Query);
     }
-    SUI::Space(4.0f);
+    if (!Scope.IsEmpty())
+    {
+        SUI::SameLine(8.0f);
+        SUI::TextInFont(Scope, EUIFont::Small, EUITone::Faint);
+    }
+    SUI::Unindent(12.0f);
+    return Event;
 }
 
-bool SCommandPalette::DrawMatches(TArrayView<const FCommandDesc* const> Matches, int32 ChosenIndex, bool bScrollToChosen, FVector2 Size)
+bool SCommandPalette::DrawItems()
 {
-    bool bRun = false;
-    SUI::BeginPanel("Palette.List", Size, EUISurface::Panel, false);
-    for (int32 Index = 0; Index < Matches.Num(); ++Index)
+    const TArray<FPaletteItem>& Items = FPalette::GetItems(Data, Editor);
+    const bool bMoved = FPalette::TakeMoved(Data);
+    const float Step = SUI::Scaled(RowHeight) + SUI::GetItemSpacing().Y;
+    int32 Lines = FMath::Max(Items.Num(), 1);
+    for (const FPaletteItem& Item : Items)
     {
-        if (DrawRow(*Matches[Index], Index, Index == ChosenIndex, bRun))
+        Lines += Item.Head.IsEmpty() ? 0 : 1;
+    }
+    const float Height = FMath::Min(Step * static_cast<float>(Lines) + SUI::Scaled(10.0f), SUI::Scaled(MaxListHeight));
+    bool bClicked = false;
+    SUI::BeginPanel("Palette.List", FVector2(SUI::Scaled(Width), Height), EUISurface::Panel, false);
+    for (int32 Index = 0; Index < Items.Num(); ++Index)
+    {
+        if (!Items[Index].Head.IsEmpty())
         {
-            FPalette::Choose(Data, Matches[Index]->Id);
+            SUI::AlignToFields();
+            SUI::SectionLabel(Items[Index].Head);
         }
-        if (Index == ChosenIndex && bScrollToChosen)
+        bClicked = DrawItem(Items[Index], Index) || bClicked;
+        if (bMoved && Index == FPalette::GetChosen(Data))
         {
             SUI::KeepLastVisible();
         }
     }
-    if (Matches.IsEmpty())
+    if (Items.IsEmpty())
     {
-        SUI::Space(16.0f);
-        SUI::TextWrapped(FString::Format("No match for \"{}\".", FPalette::GetQuery(Data)), EUITone::Faint);
+        SUI::AlignToFields();
+        SUI::Text(FPalette::GetQuery(Data).IsEmpty() ? FString("Type to search.")
+                                                     : FString::Format("No match for \"{}\".", FPalette::GetQuery(Data)), EUITone::Faint);
     }
     SUI::EndPanel();
-    return bRun;
+    return bClicked;
 }
 
-bool SCommandPalette::DrawRow(const FCommandDesc& Command, int32 Index, bool bChosen, bool& bRun)
+bool SCommandPalette::DrawItem(const FPaletteItem& Item, int32 Index)
 {
     const FUIColors& Colors = SUI::GetStyle().Colors;
-    const bool bCanRun = FPalette::CanRun(Editor, Command);
-    const SUICanvas Canvas(FString::Format("Palette.{}", Command.Id), FVector2(SUI::GetAvailableSize().X, SUI::Scaled(24.0f)));
+    const SUICanvas Canvas(FString::Format("Palette.{}", Index), FVector2(SUI::GetAvailableSize().X, SUI::Scaled(RowHeight)));
     const FVector2 Size = Canvas.GetSize();
-    if (bChosen || Canvas.IsHovered())
+    if (Canvas.IsHovered() && Canvas.HasMouseMoved())
     {
-        Canvas.FillRect(FVector2(0.0f, 0.0f), Size, bChosen ? Colors.Accent.WithAlpha(41) : Colors.Hover, SUI::Scaled(3.0f));
+        FPalette::Choose(Data, Index);
+    }
+    if (Index == FPalette::GetChosen(Data))
+    {
+        Canvas.FillRect(FVector2(0.0f, 0.0f), Size, Colors.Accent.WithAlpha(41), SUI::Scaled(3.0f));
     }
     else if (Index % 2 == 1)
     {
         Canvas.FillRect(FVector2(0.0f, 0.0f), Size, Colors.RowAlt);
     }
-    const float Padding = SUI::Scaled(8.0f);
-    const float TextHeight = SUI::GetLineHeight(EUIFont::Text);
-    const float SmallHeight = SUI::GetLineHeight(EUIFont::Small);
-    const float MonoHeight = SUI::GetLineHeight(EUIFont::MonoSmall);
+    if (Item.bUnsaved)
+    {
+        Canvas.FillCircle(FVector2(SUI::Scaled(5.0f), Size.Y * 0.5f), SUI::Scaled(2.5f), Colors.Accent);
+    }
+    const bool bOff = !Item.Reason.IsEmpty();
+    Canvas.Icon(Item.Icon, FVector2(SUI::Scaled(19.0f), Size.Y * 0.5f), SUI::Scaled(14.0f), bOff ? Colors.TextQuiet : Item.IconColor);
 
-    // The key at the end, then the category before it
-    float Right = Size.X - Padding;
-    if (!Command.Shortcut.IsEmpty())
+    // The keys at the end, then the name and where it is
+    float Right = Size.X - SUI::Scaled(8.0f);
+    if (!Item.Key.IsEmpty())
     {
         const SUIFontScope Font(EUIFont::MonoSmall);
-        const float KeyWidth = SUI::MeasureText(Command.Shortcut, EUIFont::MonoSmall);
-        Canvas.Text(FVector2(Right - KeyWidth, (Size.Y - MonoHeight) * 0.5f), Command.Shortcut, Colors.TextMuted);
+        const float KeyWidth = SUI::MeasureText(Item.Key, EUIFont::MonoSmall);
+        Canvas.Text(FVector2(Right - KeyWidth, (Size.Y - SUI::GetLineHeight(EUIFont::MonoSmall)) * 0.5f), Item.Key, Colors.TextMuted);
         Right -= KeyWidth + SUI::Scaled(10.0f);
     }
+    const float NameEnd = DrawName(Canvas, Item, SUI::Scaled(32.0f), Right, (Size.Y - SUI::GetLineHeight(EUIFont::Text)) * 0.5f);
+    const float ContextStart = NameEnd + SUI::Scaled(8.0f);
+    if (ContextStart < Right)
     {
         const SUIFontScope Font(EUIFont::Small);
-        const float CategoryWidth = SUI::MeasureText(Command.Category, EUIFont::Small);
-        Canvas.Text(FVector2(Right - CategoryWidth, (Size.Y - SmallHeight) * 0.5f), Command.Category, Colors.TextFaint);
-        Right -= CategoryWidth + SUI::Scaled(10.0f);
+        const float Line = SUI::GetLineHeight(EUIFont::Small);
+        Canvas.TextInBox(FVector2(ContextStart, (Size.Y - Line) * 0.5f), FVector2(Right, (Size.Y + Line) * 0.5f), Item.Context, Colors.TextFaint);
     }
-
-    // The title, faint when the command cannot run now
-    Canvas.TextInBox(FVector2(Padding, (Size.Y - TextHeight) * 0.5f), FVector2(Right, (Size.Y + TextHeight) * 0.5f), Command.Title,
-        bCanRun ? Colors.Text : Colors.TextFaint);
-    if (Canvas.WasDoubleClicked())
-    {
-        bRun = true;
-    }
+    const FString& Tip = bOff ? Item.Reason : Item.Tip;
+    SUI::Tooltip(Tip.IsEmpty() ? Item.Name : FString::Format("{}\n{}", Item.Name, Tip));
     return Canvas.WasClicked();
 }
 
-void SCommandPalette::DrawDetails(const FCommandDesc& Command, float Width)
+float SCommandPalette::DrawName(const SUICanvas& Canvas, const FPaletteItem& Item, float X, float Right, float Top)
 {
-    // The title, what it does, and why it cannot run now
-    SUI::TextInFont(Command.Title, EUIFont::Strong);
-    SUI::TextWrapped(Command.Description, EUITone::Muted);
-    if (const FString Reason = FPalette::GetUnavailableReason(Editor, Command); !Reason.IsEmpty())
+    // Runs of letters that match and that do not
+    const FUIColors& Colors = SUI::GetStyle().Colors;
+    const FColor Plain = Item.Reason.IsEmpty() ? Colors.Text : Colors.TextFaint;
+    const float Bottom = Top + SUI::GetLineHeight(EUIFont::Text);
+    const FStringView Name = Item.Name;
+    for (int32 Start = 0; Start < Name.Len() && X < Right;)
     {
-        SUI::TextInFont(Reason, EUIFont::Small, EUITone::Warning);
-    }
-
-    // The values it needs, then Run
-    if (!Command.Inputs.IsEmpty())
-    {
-        FString Inputs = FPalette::GetInputs(Data, Command);
-        SUI::SectionLabel("Inputs");
-        SUI::SetNextWidth(Width - SUI::Scaled(24.0f));
-        if (SUI::TextField(
-                "Palette.Inputs", Inputs, MCommands::GetUsage(Command).Mid(Command.Id.Len()).TrimStartAndEnd()))
+        const bool bLit = Item.Lit.Contains(Start);
+        int32 End = Start + 1;
+        while (End < Name.Len() && Item.Lit.Contains(End) == bLit)
         {
-            FPalette::SetInputs(Data, Inputs);
+            ++End;
         }
+        const FString Part(Name.Mid(Start, End - Start));
+        Canvas.TextInBox(FVector2(X, Top), FVector2(Right, Bottom), Part, bLit ? Colors.Accent : Plain);
+        X += SUI::MeasureText(Part, EUIFont::Text);
+        Start = End;
     }
-    SUI::Space(6.0f);
-    const SUIDisabledScope Disabled(!FPalette::CanRun(Editor, Command));
-    if (SUI::Button("Run", EUIButton::Primary))
-    {
-        RunChosen(Command);
-    }
+    return X;
 }
 
-void SCommandPalette::RunChosen(const FCommandDesc& Command)
+void SCommandPalette::RunChosen()
 {
-    // The palette closes, then says what the command did
-    SUI::CloseDialog();
-    SMenuList::Notify(FPalette::Run(Data, Editor, Command));
+    TResult<FString> Message = FString();
+    if (FPalette::Run(Data, Editor, Message))
+    {
+        SUI::CloseDialog();
+        SMenuList::Notify(Message);
+    }
 }

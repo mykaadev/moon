@@ -1,0 +1,12 @@
+# The Share Game window and the settings of what goes in a shared game
+script.wait --frames=20
+panel.show --panel=Editor.ShareGame
+script.wait --frames=6
+script.expect --front=Editor.ShareGame
+capture.screenshot --file=ShareGame/Window.png --panel=Editor.ShareGame
+settings.open --section=General
+script.wait --frames=6
+capture.screenshot --file=ShareGame/General.png --panel=Editor.ProjectSettings
+settings.open --section=Scenes
+script.wait --frames=6
+capture.screenshot --file=ShareGame/Scenes.png --panel=Editor.ProjectSettings

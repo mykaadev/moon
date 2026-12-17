@@ -48,6 +48,14 @@ TResult<FAssetMeta> FAssetMetaFile::Load(FStringView MetaPath, TArray<FString>* 
                     MetaPath, Key));
         }
     }
+    if (FName::FromRuntime(Meta.Type) == FAssetsAssetTypes::Texture && (*Root)["Sprites"].IsTable())
+    {
+        if (const TResult<void> Read = FPropertyText::Read(FReflection::GetStruct<FSpriteSheet>(), &Meta.Sprites, *Text, "Sprites"); Read.IsError())
+        {
+            Meta.Sprites = FSpriteSheet();
+            AddWarning(OutWarnings, FString::Format("'{}': {}. The picture has no pieces.", MetaPath, Read.GetError().Message));
+        }
+    }
     return Meta;
 }
 
@@ -56,6 +64,37 @@ FAssetMeta FAssetMetaFile::LoadOf(FStringView SourcePath)
     const FString MetaPath = GetMetaPath(SourcePath);
     TResult<FAssetMeta> Read = FFileSystem::IsFile(MetaPath) ? Load(MetaPath) : TResult<FAssetMeta>(FAssetMeta());
     return Read.IsOk() ? Read.StealValue() : FAssetMeta();
+}
+
+FString FAssetMetaFile::FindFile(FStringView Directory, const FAssetId& Id, TArrayView<const FStringView> Extensions)
+{
+    const TResult<TArray<FString>> Files = FFileSystem::ListFiles(Directory, true);
+    if (Files.IsError() || !Id.IsValid())
+    {
+        return FString();
+    }
+    const FString Wanted = Id.ToString();
+    for (const FString& Meta : *Files)
+    {
+        // Only the meta files of the right kind are read
+        const FString Source = IsMetaPath(Meta) ? Meta.LeftChop(FAssetMeta::FileExtension.Len() + 1) : FString();
+        const FString Extension = FPath::GetExtension(Source);
+        bool bRightKind = false;
+        for (const FStringView Each : Extensions)
+        {
+            bRightKind |= Extension.Equals(Each, ECaseSensitivity::Insensitive);
+        }
+        if (!bRightKind)
+        {
+            continue;
+        }
+        const TResult<FString> Text = FFileSystem::ReadTextFile(Meta);
+        if (Text.IsOk() && Text->Contains(Wanted, ECaseSensitivity::Insensitive))
+        {
+            return Source;
+        }
+    }
+    return FString();
 }
 
 FImportSettings FAssetMetaFile::FindImport(FAssetMeta& Meta)
@@ -98,6 +137,11 @@ TResult<void> FAssetMetaFile::Save(const FAssetMeta& Meta, FStringView MetaPath)
             Text += FTomlWriter::Table("Import");
             Text += Changed;
         }
+    }
+    if (const FString Sprites = FPropertyText::Write(FReflection::GetStruct<FSpriteSheet>(), &Meta.Sprites, false, "Sprites"); !Sprites.IsEmpty())
+    {
+        Text += FTomlWriter::Table("Sprites");
+        Text += Sprites;
     }
     return FFileSystem::WriteTextFile(MetaPath, Text);
 }

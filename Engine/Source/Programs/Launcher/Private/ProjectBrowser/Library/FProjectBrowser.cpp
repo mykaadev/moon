@@ -1,6 +1,7 @@
 #include "ProjectBrowser/Library/FProjectBrowser.h"
 
 #include "Application/MApplication.h"
+#include "Assets/Library/FAssetMetaFile.h"
 #include "FileSystem/Library/FFileSystem.h"
 #include "FileSystem/Library/FPath.h"
 #include "Images/Library/FImageFile.h"
@@ -14,6 +15,9 @@
 #include "Rendering/MRenderer.h"
 
 static constexpr FLogCategory LogLauncher = FLogCategory("Launcher");
+
+// The kinds of picture that a project icon can be
+static constexpr FStringView IconExtensions[] = {"png", "jpg", "jpeg"};
 
 void FProjectBrowser::Start(FProjectBrowserData& Data, FStringView EngineDirectory, FStringView SettingsPath, FStringView ProjectFile)
 {
@@ -92,31 +96,40 @@ void FProjectBrowser::SelectProject(FProjectBrowserData& Data, int32 Index)
     Data.SelectedProject = Data.Projects.IsValidIndex(Index) ? Index : IndexNone;
 }
 
-void FProjectBrowser::LoadTemplatePictures(FProjectBrowserData& Data, MRenderer& Renderer)
+void FProjectBrowser::LoadPictures(FProjectBrowserData& Data, MRenderer& Renderer)
 {
     for (const FProjectTemplate& Template : Data.Templates)
     {
-        if (Template.PictureFile.IsEmpty() || Data.TemplatePictures.Contains(Template.PictureFile))
-        {
-            continue;
-        }
-
-        // A picture that cannot be read is not tried again; its card keeps the drawn one
-        TUniquePtr<MTexture>& Picture = Data.TemplatePictures.FindOrAdd(Template.PictureFile);
-        const TResult<FImage> Image = FImageFile::Load(Template.PictureFile);
-        if (Image.IsError())
-        {
-            FLog::Warning(LogLauncher, "{}", Image.GetError().Message);
-            continue;
-        }
-        TResult<TUniquePtr<MTexture>> Texture = Renderer.CreateTexture(Image.GetValue(), Template.Name);
-        if (Texture.IsError())
-        {
-            FLog::Warning(LogLauncher, "{}", Texture.GetError().Message);
-            continue;
-        }
-        Picture = Texture.StealValue();
+        LoadPicture(Data, Renderer, Template.PictureFile);
     }
+    for (const FProjectEntry& Project : Data.Projects)
+    {
+        LoadPicture(Data, Renderer, Project.IconFile);
+    }
+}
+
+void FProjectBrowser::LoadPicture(FProjectBrowserData& Data, MRenderer& Renderer, const FString& File)
+{
+    if (File.IsEmpty() || Data.Pictures.Contains(File))
+    {
+        return;
+    }
+
+    // A picture that cannot be read is not tried again; what shows it draws something else
+    TUniquePtr<MTexture>& Picture = Data.Pictures.FindOrAdd(File);
+    const TResult<FImage> Image = FImageFile::Load(File);
+    if (Image.IsError())
+    {
+        FLog::Warning(LogLauncher, "{}", Image.GetError().Message);
+        return;
+    }
+    TResult<TUniquePtr<MTexture>> Texture = Renderer.CreateTexture(Image.GetValue(), FPath::GetFileName(File));
+    if (Texture.IsError())
+    {
+        FLog::Warning(LogLauncher, "{}", Texture.GetError().Message);
+        return;
+    }
+    Picture = Texture.StealValue();
 }
 
 void FProjectBrowser::SelectTemplate(FProjectBrowserData& Data, int32 Index)
@@ -401,6 +414,7 @@ void FProjectBrowser::RefreshProjects(FProjectBrowserData& Data)
                 Project.Id = Descriptor->Id.ToString();
                 Project.Version = Descriptor->Version;
                 Project.bHasStartupScene = Descriptor->StartupScene.IsValid();
+                Project.IconFile = FAssetMetaFile::FindFile(FPath::Combine(Project.Directory, "Content"), Descriptor->Icon, IconExtensions);
             }
         }
         Data.Projects.Add(MoveTemp(Project));
@@ -530,6 +544,12 @@ TArray<FToolchainLine> FProjectBrowser::GetToolchain()
     TArray<FToolchainLine> Lines;
     Lines.Add(FToolchainLine(FString::Format("GCC {}.{} · {}", __GNUC__, __GNUC_MINOR__, Reflection), bReflection));
     return Lines;
+}
+
+uint64 FProjectBrowser::GetIconId(const FProjectBrowserData& Data, const FProjectEntry& Project)
+{
+    const TUniquePtr<MTexture>* const Icon = Data.Pictures.Find(Project.IconFile);
+    return Icon != nullptr && Icon->IsValid() ? (*Icon)->GetUITextureId() : 0;
 }
 
 FColor FProjectBrowser::GetTileColor(FStringView Name)

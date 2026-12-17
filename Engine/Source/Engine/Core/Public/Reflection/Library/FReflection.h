@@ -192,6 +192,20 @@ private:
         Function(&Object);
     }
 
+    /** Makes a new Type with its defaults on the heap */
+    template <typename Type>
+    [[nodiscard]] static void* MakeNewObject()
+    {
+        return new Type();
+    }
+
+    /** Destroys Object, a Type that MakeNewObject made */
+    template <typename Type>
+    static void DestroyObject(void* Object)
+    {
+        delete static_cast<Type*>(Object);
+    }
+
     /** Grows or shrinks List, a TArray of ElementType, to Count elements */
     template <typename ElementType>
     static void SetListNum(void* List, int32 Count)
@@ -352,6 +366,8 @@ FStructInfo FReflection::Describe()
     static const Type Defaults = Type();
     Info.Defaults = &Defaults;
     Info.WithNew = &RunOnNew<Type>;
+    Info.MakeNew = &MakeNewObject<Type>;
+    Info.Destroy = &DestroyObject<Type>;
     Info.Name = FString(FStringView(std::define_static_string(std::meta::identifier_of(^^Type))));
     const FString TypeDisplayName = GetText<^^Type, FPropertySpecifiers::ETextType::DisplayName>();
     Info.DisplayName = TypeDisplayName.IsEmpty() ? MakeTypeDisplayName(Info.Name) : TypeDisplayName;

@@ -19,8 +19,6 @@ public: // Functions
     /** Writes Set as .input text under the Comment lines, with only non-default values */
     [[nodiscard]] static FString Write(const FInputActionSet& Set, FStringView Comment);
 
-    /** The comment at the top of the .input text Text, as written there; empty when it has none */
-    [[nodiscard]] static FString ReadComment(FStringView Text);
 
     /** The name of Type as written in files, such as "Axis2D" */
     [[nodiscard]] static FStringView GetTypeName(EInputValueType Type);

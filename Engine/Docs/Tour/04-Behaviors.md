@@ -64,7 +64,7 @@ The compiler runs this loop. It uses C++26 reflection to find each member with t
 
 ## The Details panel
 
-<!-- stop {"id": "details-blocks", "file": "Engine/Source/Programs/Editor/Private/DetailsPanel/Library/FDetailsSteps.cpp", "from": "    // One block for each component, then", "to": "AddEditHooks(Data", "mark": ["Types.GetParts(Entity)", ".Struct = Type.Struct", ".Component = Part.Object", "AddEditHooks"], "checked": "b3e45d101e06"} -->
+<!-- stop {"id": "details-blocks", "file": "Engine/Source/Programs/Editor/Private/DetailsPanel/Library/FDetailsSteps.cpp", "from": "    // One block for each component, then", "to": "AddEditHooks(Data", "mark": ["Types.GetParts(Entity)", ".Struct = Type.Struct", ".Component = Part.Object", "AddEditHooks"], "checked": "507de46d17aa"} -->
 
 The Details panel makes one block for each component of the selected entity. It reads the list of properties, so a new component needs no interface code.
 

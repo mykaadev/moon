@@ -38,13 +38,39 @@ A small window with the moon shows at once. It names the step that the editor is
 | **Problems** | Find errors in the scene, and repair them |
 | **History** | See each change, and undo it |
 | **Scenes** | See all scenes of the project |
-| **Asset Viewer** | Look at a mesh, a texture or a sound, or see a material on a ball and change its values. Double-click the asset in the **Content Browser**. |
+| **Audio Mixer** | Set the volume of the music, the effects and the interface, and see what plays |
+| **Lights** | See each light of the scene in one table. Change its values there, or turn it off. |
+| **Physics** | See each body, and what touches now. Use it while the game plays. |
+| **Reference Viewer** | See what an asset uses, and what uses it, before you delete it |
+| **Debug Draw** | Draw colliders, light ranges and more over the scene. **None** turns all of it off. |
+| An asset's tab | Look at a mesh or a sound. Cut a texture into sprites. Change a flipbook, a material, the keys of an input file, the values of a data file or the widgets of a game screen. Double-click the asset in the **Content Browser**. |
+
+Each open asset has its own tab beside the **Viewport**. `Ctrl Tab` shows the next tab. `Ctrl W`, the cross or a middle click closes one.
 
 Drag the tab of a panel to move the panel. To keep your arrangement, use **Window > Layout > Save Layout As…**. To go back to the first one, use **Window > Layout > Reset to Default**.
 
-To open a closed panel, use the **Window** menu. To open **History**, select **Edit > Undo History…**. To open **Scenes**, press `Ctrl K`, type `Show Panel`, and give `--panel=Scene.Scenes`.
+A panel can also float over the window. Drag its tab out, or right-click the tab and select **Float**. Each floating window and dialog has three buttons:
 
-`Ctrl K` finds all commands of the editor by name. Use it when you do not know where a command is.
+| Button | What it does |
+| --- | --- |
+| Minimize | Rolls it up to its title bar. The same button brings it back. |
+| Maximize | Fills the whole window. The same button, or a double click on the title bar, brings it back. |
+| Close | Closes it. In a dialog, this is **Cancel**. |
+
+To open a closed panel, use the **Window** menu. In **Lights** and **Physics**, click a row to select its entity, or double-click it to see it in the viewport. To open **History**, select **Edit > Undo History…**. To open **Scenes**, press `Ctrl K` and run `panel.show --panel=Scene.Scenes`.
+
+## Find anything
+
+Press `Ctrl K` and type. One search finds assets, commands, settings, panels and entities. `Enter` opens the chosen row, or runs it.
+
+| Type | To search |
+| --- | --- |
+| Only text | Everything |
+| `>` | Commands |
+| `/` | Assets |
+| `@` | Entities of the open scene |
+
+A command that needs a value waits for it: type the value and press `Enter`. `Up` brings back the last line. `Ctrl B` shows the chosen asset in the **Content Browser**. With no text, you see the open and the recent assets.
 
 ## Look around
 
@@ -97,6 +123,25 @@ A prefab opens in its own tab, next to the scene. To learn about the two, refer 
 
 Click an entity in the viewport or in the **Outliner**. Hold `Ctrl` to add or remove one. In the **Outliner**, hold `Shift` to select all entities between two clicks.
 
+**Edit > Select** has the rest: all, none, the others, and the selection you had before. Right-click an entity and use **Select Same** to get every entity of its type or with its asset.
+
+### Group entities
+
+1. Select the entities.
+2. Press `Ctrl G`. They go under a new entity, and move as one.
+
+`Ctrl Shift G` takes them out again. Nothing moves in the scene.
+
+### Hide and lock
+
+| Keys | What they do |
+| --- | --- |
+| `H` | Hide the selected entities, or show them |
+| `Shift H` | Show only the selected entities |
+| `Alt H` | Show everything |
+
+**Visibility > Lock** keeps a click in the viewport from picking an entity. The **Outliner** still selects it. The game never changes: it draws hidden entities.
+
 ### Move, rotate and scale
 
 1. Select the entity.
@@ -119,10 +164,19 @@ Press `End` to put the selected entity on the floor below it.
 ### Change components
 
 1. Select an entity.
-2. In **Details**, click **Add** and select a component or a behavior.
+2. In **Details**, click **Add**, type part of a name, such as `light`, and press `Enter`.
 3. Change its values.
 
-Right-click a value to copy it, paste it, or set it back to its default. To remove a component, use the menu on its header.
+The fields for an asset and for an entity open the same kind of list. The arrow keys move in it, and `Esc` closes it.
+
+Right-click a value to copy it, paste it, or set it back to its default.
+
+The menu on a component's header does the same for all its values:
+
+- **Reset** gives the defaults, or on a prefab instance the prefab's values.
+- **Copy** and **Paste Values** take them to the same component of another entity.
+- **Move Up** and **Move Down** change the order in which behaviors run.
+- **Remove** takes the component off.
 
 ### Put a camera where you look
 
@@ -130,7 +184,7 @@ Use **Camera from View** to make a camera at your view. To move a camera that ex
 
 ### Copy and delete
 
-Use `Ctrl C`, `Ctrl V`, `Ctrl D` and `Del`. You cannot delete one entity out of a prefab instance. Open the prefab and delete it there.
+Use `Ctrl X`, `Ctrl C`, `Ctrl V`, `Ctrl D` and `Del`. You cannot delete one entity out of a prefab instance. Open the prefab and delete it there.
 
 ## Play
 
@@ -157,6 +211,45 @@ The menu next to **Play** also has **Play from Here** and **Time Scale**.
 - To see new code in the editor, press `Ctrl S` to save, then `Ctrl Alt R`. The editor builds, starts again, and opens the same scene.
 - To build only the game and start it in its own window, press `Ctrl F5`.
 
+## See what uses an asset
+
+1. Right-click the asset in the Content Browser.
+2. Select **Show References**.
+
+The asset is in the middle. What uses it is on the left, and what it uses is on the right. Click a box to move to that asset.
+
+A red box is an asset that is gone. Select the asset that points at it, and pick another one there.
+
+## Test your game
+
+1. Open **Window > Debug > Tests**.
+2. Select **Run All**. The panel builds the tests and then runs them.
+3. Select a test that failed to see why.
+
+| To | Do this |
+| --- | --- |
+| Run a few tests | Tick them, then select **Run Picked** |
+| Try again after a fix | Select **Run Failed** |
+| Go to the code | Select the test, then **Open Code** |
+| See what changed in a picture | Select a failed test of the group **Pictures** |
+
+You can close the panel while the tests run. The status bar shows how far they are.
+
+## Share your game
+
+1. Open the menu to the right of **Build & Run** and select **Share Game**.
+2. Wait for the five steps: check, build, pack, try and zip.
+3. Select **Open Folder** and send the zip.
+
+A step that fails says why. **Show Where** opens the place to fix it.
+
+| To change | Go to **Edit > Settings** |
+| --- | --- |
+| The name that players see, the icon, the version | **General** |
+| The scenes that go in | **Scenes & Startup** |
+
+A scene without a tick stays out, with what only it uses. The [Launcher](BuildSystem.md) shows the icon too.
+
 ## Save and undo
 
 `Ctrl S` saves all open scenes and prefabs. A blue dot marks each thing that is not saved.
@@ -176,6 +269,16 @@ After **Save Mine** or **Reload from Disk**, the undo history of a document that
 A deleted asset goes to the folder `Saved/Deleted` of the project. To get it back, click the Content Browser and press `Ctrl Z`. After a restart, move its files back by hand, together with the `.meta` file.
 
 If the editor or the computer stops during a move, the next start takes the move back. No asset loses its id.
+
+### Get your work back after a crash
+
+The editor copies unsaved work to `Saved/Autosave.toml` of the project every 2 minutes, and before each Play. It never writes over your scenes.
+
+1. Open the project again after a crash. The editor lists the unsaved work.
+2. Press `Enter` to restore it, or select **Discard**. To decide later, close the question: press `Ctrl K` and run **Restore Unsaved Work** to see it again.
+3. Save when you are happy with it. `Ctrl Z` takes the restored work away again.
+
+To change how often, set **Autosave Interval** in Settings. With two editors on one project, only the first one copies.
 
 ### Type a name or a value
 
@@ -203,11 +306,15 @@ To change a shortcut, open **Edit > Settings… > Keyboard Shortcuts**, click it
 | `Ctrl Q` | Quit |
 | **Edit** | |
 | `Ctrl Z`, `Ctrl Y` | Undo, redo |
-| `Ctrl C`, `Ctrl V` | Copy, paste |
+| `Ctrl H` | Every change, to go back to one |
+| `Ctrl X`, `Ctrl C`, `Ctrl V` | Cut, copy, paste |
 | `Ctrl D`, `Del` | Duplicate, delete |
 | `F2` | Rename the selected entity |
+| `Ctrl A`, `Ctrl Shift A`, `Ctrl I` | Select all, none, the others |
+| `Ctrl Alt Z`, `Ctrl Alt Y` | The selection before, the selection after |
+| `Ctrl G`, `Ctrl Shift G` | Group, ungroup |
 | `Ctrl Shift N` | Create an entity |
-| `Ctrl K` | Search for a command and run it |
+| `Ctrl K` | Find an asset, a command, a setting, a panel or an entity |
 | `Ctrl ,` | Settings |
 | **Viewport** | |
 | `Q`, `W`, `E`, `R` | Select, move, rotate, scale |
@@ -386,7 +493,7 @@ Editor.RunCommand("entity.create", MCommandArguments().SetArgument("name", "Rock
 | Type | Responsibility |
 | --- | --- |
 | `MEditor` | Holds the open documents, the selection and the tools |
-| `MEditorTool` | The base of each tool: it registers its panels and commands, removes them when it goes, and can update each frame and draw bars and dialogs over the panels (`DrawOverlay`). The menu bar, the status bar, the command palette, the scene dialogs, the asset pictures, the builds, the background tasks and the command files are tools without panels |
+| `MEditorTool` | The base of each tool: it registers its panels and commands, removes them when it goes, and can update each frame and draw bars and dialogs over the panels (`DrawOverlay`). The menu bar, the status bar, the command palette, the scene dialogs, the asset pictures, the builds, the background tasks, the copies of unsaved work and the command files are tools without panels |
 | `MEditorTools` | The registry of the tools, which editor modules fill in `Register` |
 | `MEditorContext` | What a panel can ask of the editor: commands, undo, the selection, the documents |
 | `FMainWindow` | Makes the menus of the top bar |

@@ -46,6 +46,9 @@ public: // Functions
     /** The entities that touch Entity now, or are inside it as a sensor */
     [[nodiscard]] TArray<MEntity> GetTouching(MEntity Entity) const;
 
+    /** Adds every body and what touches now to Out, for a tool */
+    void AddDebugBodies(struct FDebugBodies& Out) const;
+
     /** How many bodies there are now */
     [[nodiscard]] int32 GetBodyCount() const { return Bodies.Num(); }
 

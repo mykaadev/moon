@@ -5,8 +5,10 @@
 #include "UI/Data/FUIDockTree.h"
 #include "UI/Data/FUIFont.h"
 #include "UI/Data/FUILayout.h"
+#include "UI/Data/FUIMenuSearch.h"
 #include "UI/Data/FUINotifyAction.h"
 #include "UI/Data/FUIStyle.h"
+#include "UI/Data/FUIWindowState.h"
 #include "UI/Library/FUIStyles.h"
 #include "UI/MUIPanelRegistry.h"
 #include "UI/MUIWidgetRecorder.h"
@@ -144,8 +146,14 @@ private: // Functions
     // The widgets read the fonts, the style and the panels
     friend class SUI;
 
+    // The search of the open menu keeps its words here
+    friend class SUIMenuSearch;
+
     // The dialog and the notifications read and change the layout and notification state
     friend class SUIOverlays;
+
+    // The buttons of floating windows keep their sizes here
+    friend class SUIWindowBar;
 
     /** One notification on screen */
     struct FNotification final
@@ -213,6 +221,9 @@ private: // Functions
 
     /** Draws the open panel Panel in its window */
     void DrawPanel(const FUIPanel& Panel);
+
+    /** Draws the window buttons of each floating dock, and closes its panels when asked */
+    void DrawDockButtons();
 
     /** Places the next window where the layout floats the panel Desc, once */
     void PlaceFloatingPanel(const FUIPanelDesc& Desc);
@@ -335,6 +346,9 @@ private: // Variables
     /** The panels that the UI draws, which the registries own */
     MUIPanelRegistry& Panels;
 
+    /** The search of the open menu */
+    FUIMenuSearch MenuSearch;
+
     /** The widgets drawn, while the UI inspector looks */
     MUIWidgetRecorder Recorder;
 
@@ -394,6 +408,12 @@ private: // Variables
 
     /** Floating panels to place in the next frame, by panel id */
     TMap<FName, FUILayoutFloating> PendingFloating;
+
+    /** The floating windows, docks and dialogs that are minimized or maximized, by ImGui id */
+    TMap<uint32, FUIWindowState> WindowStates;
+
+    /** True in the frame the close button of the dialog being drawn is pressed */
+    bool bDialogClosed = false;
 
     /** True while the Save Layout as dialog is open */
     bool bSaveLayoutDialogOpen = false;

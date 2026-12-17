@@ -30,7 +30,8 @@ The engine is built once, and all projects use it. A project can be in any folde
 | `--run` | Starts the game after the build. Without `--project`, this is the Launcher. |
 | `--share` | Makes a zip of the game for a friend, in `Binaries/Share` of the project |
 | `--test` | Runs the tests after the build |
-| `--only <text>` | Runs only the tests with this text in their name |
+| `--list` | Writes the names of the tests, and builds nothing |
+| `--only <text>` | Runs only the tests with this text in their name. Put a comma between several |
 | `--target <name>` | Builds only this program, such as `SandboxEditor` |
 | `--clean` | Deletes the old output first |
 | `--files` | Only writes the files for code editors |
@@ -116,17 +117,28 @@ A project with no C++ code uses `MoonGame.exe`, `MoonEditor.exe` and `MoonCLI.ex
 
 ### The files that a player gets
 
-`--share` builds the game in `Shipping`, puts it in one folder, starts that copy to see that it works, and makes the zip. In the editor, this is **Build > Share Game**.
+`--share` builds the game in `Shipping`, puts it in one folder, starts that copy to see that it works, and makes the zip. In the editor, this is [Share Game](Editor.md#share-your-game).
 
 ```
-Sandbox/
-├─ Sandbox.exe
+Moon Walk/
+├─ Moon Walk.exe            with the icon, the name and the version
 ├─ Sandbox.project
 ├─ Config/                  if the project has it
 ├─ Content/
 ├─ Modules/                 the content of the engine
 └─ ThirdPartyNotices.txt
 ```
+
+The `.project` file says what goes in:
+
+| Key | Use |
+| --- | --- |
+| `Title` | The name that players see. Without it, the name of the project |
+| `Icon` | The id of a PNG or JPG picture. The build makes every size that Windows needs |
+| `Version` | Goes in the name of the zip and in the properties of the program |
+| `Scenes` | The ids of the scenes that go in. Without it, every scene |
+
+A scene that stays out takes along what only it uses. An asset that no file uses stays in, because your code can load it by name.
 
 The file `ThirdPartyNotices.txt` is next to the programs. It holds the licenses of the libraries. Always give it to players with the game.
 

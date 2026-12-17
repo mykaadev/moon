@@ -25,7 +25,7 @@ TResult<FApplicationDesc> MakeProjectApplicationDesc(const MCommandLine& Command
     }
 
     FApplicationDesc Desc;
-    Desc.Title = Project->Name;
+    Desc.Title = Project->GetTitle();
     Desc.ContentDirectory = FPath::Combine(FPath::GetDirectory(ProjectFile), "Content");
     Desc.ConfigDirectory = FPath::Combine(FPath::GetDirectory(ProjectFile), "Config");
     Desc.GameSettings = Project->GameSettings;

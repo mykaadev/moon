@@ -1,5 +1,6 @@
 #include "Assets/MAssetTypes.h"
 #include "GameUI/FGameUIAssetTypes.h"
+#include "GameUI/MWidgetTypes.h"
 #include "Modules/MModule.h"
 #include "Modules/MRegistries.h"
 
@@ -7,7 +8,11 @@
 class MGameUIModule final : public MModule
 {
 public: // Functions
-    void Register(MRegistries& Registries) override { FGameUIAssetTypes::Register(Registries.GetRegistry<MAssetTypes>()); }
+    void Register(MRegistries& Registries) override
+    {
+        Registries.AddRegistry<MWidgetTypes>();
+        FGameUIAssetTypes::Register(Registries.GetRegistry<MAssetTypes>());
+    }
 };
 
 IMPLEMENT_MODULE(MGameUIModule)

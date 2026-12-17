@@ -126,6 +126,19 @@ Application.SetUserSetting("audio.MusicVolume", "0.5");
 
 The sounds of the world hold while the game pauses, and continue when it goes on. `SetMuted(true)` stops them and prevents new ones.
 
+### Change a sound that plays
+
+| Call | Meaning |
+| --- | --- |
+| `Seek(Handle, Seconds)` | Go to a moment of the sound |
+| `SetLoop(Handle, bLoop)` | Repeat, or end after this time |
+| `GetTime(Handle)` | Where it is now, in seconds |
+| `SetBusMuted(Bus, bMuted)` | Silence a bus, and keep its volume |
+| `SetMuted(bMuted)` | Silence everything, and keep the volumes |
+| `GetPlaying()` | All sounds that play, for a tool |
+
+These are functions of `MAudio`.
+
 ## Reference
 
 ### Settings
@@ -159,8 +172,32 @@ The audio module registers these settings as the struct `FAudioSettings`, in the
 
 ## Debug
 
-- To hear a sound in the editor, open it from the **Content Browser** and click **Play**.
-- To see each sound in the log, type `log.Level Verbose` in the console.
+### Hear one sound
+
+Open the sound from the **Content Browser**. Its tab shows the wave.
+
+| To | Do this |
+| --- | --- |
+| Play or stop | Click **Play**, or press `Space` |
+| Go to a moment | Click or drag in the wave |
+| Repeat it | Turn on **Loop** |
+
+### Mix the sounds of the game
+
+Open **Window > Debug > Audio Mixer**, then press **Play**. Each bus has a strip, and **Master** is for all of them.
+
+| To | Do this |
+| --- | --- |
+| Change a volume | Drag the fader. The editor saves the setting in your project. |
+| Go to full volume | Double-click the fader |
+| Silence a bus | Click **M**. The editor does not save this. |
+| Take everything back | Click **Reset** |
+
+The two bars of a strip show the left and the right speaker. Green is good, and red is too loud. The list on the right shows each sound that plays, with its bus, volume, distance and side.
+
+### Log the sounds
+
+Type `log.Level Verbose` in the console. The log then shows each sound that starts.
 
 On a computer with no audio device, sounds are silent but start and end at the usual time. The game does not change.
 

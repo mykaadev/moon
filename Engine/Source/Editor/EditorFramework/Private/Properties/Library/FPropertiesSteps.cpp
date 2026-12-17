@@ -13,7 +13,11 @@ bool FPropertiesSteps::IsUnchanged(const FStructInfo& Struct, const FPropertyInf
     return Base != nullptr ? FReflection::IsEqual(Property, Object, Base) : FReflection::IsDefault(Struct, Property, Object);
 }
 
-bool FPropertiesSteps::IsShown(const FPropertyInfo& Property, const void* Object, const FPropertyGridContext& Context)
+// About the width of a letter of a column's title, in UI pixels
+static constexpr float LetterWidth = 6.5f;
+
+bool FPropertiesSteps::IsShown(
+    const FStructInfo& Struct, const FPropertyInfo& Property, const void* Object, const FPropertyGridContext& Context)
 {
     if (!Property.bVisible || (!Context.HiddenProperty.IsEmpty() && Property.Name == Context.HiddenProperty))
     {
@@ -23,6 +27,10 @@ bool FPropertiesSteps::IsShown(const FPropertyInfo& Property, const void* Object
     {
         return FProperties::HasShown(
             *Property.Struct, Property.GetAddress(const_cast<void*>(Object)), MakeInnerContext(Property, Context));
+    }
+    if (Context.bChangedOnly && IsUnchanged(Struct, Property, Object, Context.Base))
+    {
+        return false;
     }
     return Context.Search.IsEmpty() || Property.DisplayName.Contains(Context.Search, ECaseSensitivity::Insensitive)
         || Property.Category.Contains(Context.Search, ECaseSensitivity::Insensitive);
@@ -99,6 +107,63 @@ FPropertyGridContext FPropertiesSteps::MakeInnerContext(const FPropertyInfo& Pro
     Inner.Search = Property.DisplayName.Contains(Context.Search, ECaseSensitivity::Insensitive) ? FStringView() : Context.Search;
     Inner.Base = Context.Base != nullptr ? Property.GetAddress(const_cast<void*>(Context.Base)) : nullptr;
     return Inner;
+}
+
+void FPropertiesSteps::AddColumns(TArray<FPropertyColumnView>& Columns, FStringView Prefix, const FStructInfo& Struct)
+{
+    for (const FPropertyInfo& Property : Struct.Properties)
+    {
+        FString Path = FString::Format("{}{}", Prefix, Property.Name);
+        const bool bKnown = Columns.ContainsByPredicate([&Path](const FPropertyColumnView& Column)
+        {
+            return Column.Path == Path;
+        });
+        if (!Property.bVisible || bKnown)
+        {
+            continue;
+        }
+        if (Property.Type == EPropertyType::Struct)
+        {
+            AddColumns(Columns, FString::Format("{}.", Path), *Property.Struct);
+            continue;
+        }
+        FPropertyColumnView Column;
+        Column.Path = MoveTemp(Path);
+        Column.Label = Property.DisplayName;
+        Column.Width = FMath::Max(GetColumnWidth(Property), static_cast<float>(Column.Label.Len()) * LetterWidth);
+        Columns.Add(MoveTemp(Column));
+    }
+}
+
+float FPropertiesSteps::GetColumnWidth(const FPropertyInfo& Property)
+{
+    switch (Property.Type)
+    {
+    case EPropertyType::Bool:
+        return 56.0f;
+    case EPropertyType::Int32:
+        return 80.0f;
+    case EPropertyType::Float:
+        return Property.ClampMin.IsSet() && Property.ClampMax.IsSet() ? 150.0f : 80.0f;
+    case EPropertyType::Vector2:
+    case EPropertyType::String:
+    case EPropertyType::EntityRef:
+        return 150.0f;
+    case EPropertyType::Vector:
+    case EPropertyType::Rotation:
+        return 220.0f;
+    case EPropertyType::AssetId:
+        return 180.0f;
+    case EPropertyType::Name:
+    case EPropertyType::Color:
+    case EPropertyType::Curve:
+    case EPropertyType::Enum:
+        return 120.0f;
+    case EPropertyType::Struct:
+    case EPropertyType::List:
+        return 90.0f;
+    }
+    return 90.0f;
 }
 
 FName FPropertiesSteps::GetAssetType(const FPropertyInfo& Property)
@@ -244,7 +309,7 @@ void FPropertiesSteps::AddRows(TArray<FPropertyRowView>& Rows, FStringView Id, F
         bool bHeaderAdded = Category.IsEmpty();
         for (const FPropertyInfo& Property : Struct.Properties)
         {
-            if (Property.Category != Category || !IsShown(Property, Object, Context)
+            if (Property.Category != Category || !IsShown(Struct, Property, Object, Context)
                 || !IsConditionShown(Struct, Property, Object, PathPrefix, Context))
             {
                 continue;
@@ -283,6 +348,7 @@ void FPropertiesSteps::DescribeAssetPicker(FPropertyPickerView& View, const FPro
         ? FString::Format("Missing asset {}: it was deleted, or its .meta file is gone.", Asset.ToString())
         : Entry != nullptr ? Context.Assets->Describe(*Entry)
                            : FString();
+    View.SearchHint = FString("Search assets");
     View.Choices.Add(FString("None"));
     View.Chosen = Asset.IsValid() ? IndexNone : 0;
     const bool bPictured = static_cast<bool>(Context.DescribeAsset);
@@ -313,6 +379,22 @@ void FPropertiesSteps::DescribeAssetPicker(FPropertyPickerView& View, const FPro
     }
 }
 
+TOptional<TArray<FString>> FPropertiesSteps::GetTextChoices(const FPropertyRowView& Row, const FPropertyGridContext& Context)
+{
+    return Context.GetChoices ? Context.GetChoices(Row) : TOptional<TArray<FString>>();
+}
+
+void FPropertiesSteps::DescribeTextPicker(FPropertyPickerView& View, const FPropertyRowView& Row, const TArray<FString>& Choices)
+{
+    const FString& Text = FProperties::Read<FString>(Row);
+    View.Choices.Add(FString("None"));
+    View.Choices.Append(Choices);
+    View.Chosen = Text.IsEmpty() ? 0 : View.Choices.Find(Text);
+    View.bMissing = View.Chosen == IndexNone;
+    View.Label = Text.IsEmpty() ? FString("None") : Text;
+    View.Tooltip = View.bMissing ? FString("Nothing has this name") : Row.Tooltip;
+}
+
 void FPropertiesSteps::DescribePartPicker(FPropertyPickerView& View, const FPropertyRowView& Row, const FPropertyGridContext& Context)
 {
     const FString& Part = FProperties::Read<FString>(Row);
@@ -338,6 +420,7 @@ void FPropertiesSteps::DescribeEntityPicker(FPropertyPickerView& View, const FPr
     View.Label = !Reference.IsSet() ? FString("None") : (Entity.IsValid() ? FString(Entity.GetName()) : FString("Missing entity"));
     View.Tooltip = View.bMissing ? FString("No entity of this world has this id")
                                  : FString("An entity, kept by its id, so it survives renames, saving and Play");
+    View.SearchHint = FString("Search entities");
     View.Choices.Add(FString("None"));
     View.Chosen = Reference.IsSet() ? IndexNone : 0;
     for (const MEntity Candidate : GetEntityChoices(*Row.Property, Context))

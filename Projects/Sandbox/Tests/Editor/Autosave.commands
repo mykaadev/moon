@@ -1,0 +1,31 @@
+# The copy of unsaved work comes back after the question, and the files stay as they are
+scene.open --scene=Scenes/Rendering/LightReference
+script.wait --frames=6
+property.set --entity=Crate --path=Transform.Local.Location --value=[10, 20, 30]
+entity.delete Lamp
+select Crate
+file.autosave
+# What a crash does: the work in the editor is gone, the copy is not
+scene.open --scene=Scenes/Rendering/LightReference --discard
+script.expect --entity=Lamp
+file.restoreUnsaved
+script.wait --frames=4
+capture.screenshot --file=Autosave/Question.png --panel=window
+script.key Return
+script.wait --frames=6
+script.expect --entity=Crate --path=Transform.Local.Location --value=[10.0, 20.0, 30.0]
+script.expect --entity=Lamp --missing
+script.expect --selected=Crate
+capture.screenshot --file=Autosave/Restored.png --panel=window
+# One undo takes all of it away
+edit.undo
+script.expect --entity=Lamp
+# A copy that is thrown away does not come back
+edit.redo
+file.autosave
+scene.open --scene=Scenes/Rendering/LightReference --discard
+file.restoreUnsaved
+script.wait --frames=4
+script.mouse --at=1145,444
+script.wait --frames=4
+script.expect --entity=Lamp

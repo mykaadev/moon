@@ -83,6 +83,32 @@ struct FAssetUsers final
     [[nodiscard]] bool IsEmpty() const { return References.IsEmpty() && Unread.IsEmpty(); }
 };
 
+// One link: a place, and the asset it points at
+struct FAssetLink final
+{
+    /** Constructor */
+    FAssetLink(FAssetReference InFrom, FAssetId InUsed)
+        : From(MoveTemp(InFrom)), Used(InUsed)
+    {
+    }
+
+    /** The place that holds the link */
+    FAssetReference From;
+
+    /** The asset it points at, which may be gone */
+    FAssetId Used;
+};
+
+// Every link between the assets, as far as the project's files can be read
+struct FAssetLinks final
+{
+    /** The links, by the file that holds them */
+    TArray<FAssetLink> Links;
+
+    /** The files that may hold more */
+    TArray<FUnreadAsset> Unread;
+};
+
 // A file that asset.import makes an asset
 struct FAssetImport final
 {

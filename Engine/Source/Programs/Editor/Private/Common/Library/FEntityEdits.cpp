@@ -1,0 +1,142 @@
+#include "Common/Library/FEntityEdits.h"
+
+#include "Application/MApplication.h"
+#include "Commands/Library/FWorldCommands.h"
+#include "Commands/MCommandArguments.h"
+#include "MEditor.h"
+#include "Reflection/Library/FPropertyText.h"
+#include "Transactions/MTransactions.h"
+#include "UI/Widgets/SUI.h"
+
+void FEntityEdits::Record(TOptional<FEntityEdit>& Edit, MEditor& Editor, MEntity Entity, const TArray<MEntity>& Others, FStringView Title,
+    FEntityChange Change)
+{
+    // A panel writes the values itself, so the world hears of the change here, in play too
+    Entity.MarkChanged();
+    for (const MEntity Other : Others)
+    {
+        Other.MarkChanged();
+    }
+    if (Edit.IsSet() && Edit->Entity != Entity)
+    {
+        End(Edit, Editor);
+    }
+    if (!Edit.IsSet() && !Editor.IsPlaying())
+    {
+        Edit = Begin(Editor, Entity, Others, Title);
+    }
+    if (Edit.IsSet())
+    {
+        Edit->Changes.Add(MoveTemp(Change));
+    }
+}
+
+void FEntityEdits::Cancel(TOptional<FEntityEdit>& Edit, MEditor& Editor)
+{
+    if (Edit.IsSet())
+    {
+        Edit.Reset();
+        Editor.GetTransactions().Cancel();
+    }
+}
+
+void FEntityEdits::End(TOptional<FEntityEdit>& Edit, MEditor& Editor)
+{
+    if (!Edit.IsSet())
+    {
+        return;
+    }
+    MTransactions& Transactions = Editor.GetTransactions();
+    const FEntityEdit Ended = MoveTemp(Edit.GetValue());
+    Edit.Reset();
+    if (!Transactions.IsOpen())
+    {
+        return;
+    }
+    if (Ended.Entity.IsValid())
+    {
+        for (const FString& Line : GetChangeCommands(Editor, Ended))
+        {
+            Transactions.AddCommand(Line);
+        }
+    }
+    Transactions.End();
+}
+
+void FEntityEdits::EndFrame(TOptional<FEntityEdit>& Edit, MEditor& Editor, bool bFieldHeld)
+{
+    if (!Edit.IsSet() || bFieldHeld)
+    {
+        return;
+    }
+
+    // Esc lets go of the field and takes the edit back, for every entity it changed
+    if (SUI::IsShortcutPressed("Esc", true))
+    {
+        Cancel(Edit, Editor);
+    }
+    else
+    {
+        End(Edit, Editor);
+    }
+}
+
+void FEntityEdits::SetActive(MEditor& Editor, MEntity Entity, bool bActive)
+{
+    if (Editor.IsPlaying())
+    {
+        Entity.SetActive(bActive);
+        return;
+    }
+    (void)Editor.RunCommand("entity.setActive",
+        MCommandArguments()
+            .SetArgument("entity", FWorldCommands::GetReference(Entity))
+            .SetArgument("active", bActive ? "true" : "false"));
+}
+
+FEntityEdit FEntityEdits::Begin(MEditor& Editor, MEntity Entity, const TArray<MEntity>& Others, FStringView Title)
+{
+    MTransactions& Transactions = Editor.GetTransactions();
+    Transactions.Begin(Title, EChangeSource::Editor);
+    Transactions.Modify(Entity);
+    for (const MEntity Other : Others)
+    {
+        Transactions.Modify(Other);
+    }
+    FEntityEdit Edit;
+    Edit.Entity = Entity;
+    Edit.Reference = FWorldCommands::GetReference(Entity);
+    Edit.Others = Others;
+    return Edit;
+}
+
+TArray<FString> FEntityEdits::GetChangeCommands(MEditor& Editor, const FEntityEdit& Ended)
+{
+    TArray<FString> Lines;
+    TArray<MEntity> Edited = {Ended.Entity};
+    Edited.Append(Ended.Others);
+    for (const MEntity Target : Edited)
+    {
+        if (!Target.IsValid())
+        {
+            continue;
+        }
+        const FString Reference = Target == Ended.Entity ? Ended.Reference : FWorldCommands::GetReference(Target);
+        for (const FEntityChange& Change : Ended.Changes)
+        {
+            const TResult<FPropertyTarget> Property =
+                FWorldCommands::FindProperty(Editor.GetApplication().GetComponentTypes(), Target, Change.Path);
+            if (Property.IsError() || Property->Property->Type == EPropertyType::Struct)
+            {
+                continue;
+            }
+            const FString Line = Change.bReset
+                ? FString::Format("{} --entity={} --path={}", Change.bFromPrefab ? "prefab.revert" : "property.reset",
+                      Reference, Change.Path)
+                : FString::Format("property.set --entity={} --path={} --value={}", Reference, Change.Path,
+                      FPropertyText::WriteValue(*Property->Property, Property->Property->GetAddress(Property->Object)));
+            Lines.AddUnique(Line);
+        }
+    }
+    return Lines;
+}

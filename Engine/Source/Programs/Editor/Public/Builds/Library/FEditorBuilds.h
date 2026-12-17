@@ -18,6 +18,15 @@ public: // Functions
     /** Saves everything, then makes the game's folder and zip; fails without a startup scene */
     static TResult<void> Share(class MEditor& Editor, bool bForce);
 
+    /** The steps of the latest Share Game, or all of them waiting */
+    [[nodiscard]] static TArray<FShareStep> GetShareSteps(const class MEditor& Editor);
+
+    /** The command that shows where to fix what stopped Share Game; empty for none */
+    [[nodiscard]] static const FString& GetShareFix(const class MEditor& Editor);
+
+    /** Opens the folder of the shared game */
+    static TResult<void> OpenShareFolder(const class MEditor& Editor);
+
     /** Builds the editor in Configuration; on success the new editor starts */
     static TResult<void> StartEditor(class MEditor& Editor, FStringView Configuration);
 
@@ -43,6 +52,9 @@ public: // Functions
     static void ReadLines(TArray<FString>& Errors, TArrayView<const FString> Lines);
 
 private:
+    /** Saves everything and looks for what keeps the game from being shared */
+    static TResult<void> CheckShare(class MEditor& Editor, bool bForce, FString& OutFix);
+
     /** Starts a build as Start does and says which, for build.run and build.build */
     static TResult<struct FCommandResult> StartFromCommand(class MEditor& Editor, bool bRun);
 

@@ -17,6 +17,21 @@ TArray<FPropertyRowView> FProperties::BuildRows(
     return Rows;
 }
 
+TArray<FPropertyColumnView> FProperties::BuildColumns(TArrayView<const FPropertyTableRow> Rows)
+{
+    TArray<FPropertyColumnView> Columns;
+    TArray<const FStructInfo*> Seen;
+    for (const FPropertyTableRow& Row : Rows)
+    {
+        if (!Seen.Contains(Row.Struct))
+        {
+            Seen.Add(Row.Struct);
+            FPropertiesSteps::AddColumns(Columns, "", *Row.Struct);
+        }
+    }
+    return Columns;
+}
+
 int32 FProperties::CountChanged(const FStructInfo& Struct, const void* Object, const void* Base)
 {
     int32 Count = 0;
@@ -43,7 +58,7 @@ bool FProperties::HasShown(const FStructInfo& Struct, const void* Object, const 
 {
     for (const FPropertyInfo& Property : Struct.Properties)
     {
-        if (FPropertiesSteps::IsShown(Property, Object, Context))
+        if (FPropertiesSteps::IsShown(Struct, Property, Object, Context))
         {
             return true;
         }
@@ -66,6 +81,10 @@ FPropertyPickerView FProperties::DescribePicker(const FPropertyRowView& Row, con
     else if (Property.Type == EPropertyType::String && !Property.MeshPartOf.IsEmpty())
     {
         FPropertiesSteps::DescribePartPicker(View, Row, Context);
+    }
+    else if (Property.Type == EPropertyType::String)
+    {
+        FPropertiesSteps::DescribeTextPicker(View, Row, FPropertiesSteps::GetTextChoices(Row, Context).Get(TArray<FString>()));
     }
     else if (Property.Type == EPropertyType::EntityRef)
     {
@@ -124,14 +143,16 @@ bool FProperties::Pick(const FPropertyRowView& Row, const FPropertyGridContext& 
         Write(Row, Picked, OnBeforeEdit);
         return true;
     }
-    if (Property.Type == EPropertyType::String && !Property.MeshPartOf.IsEmpty())
+    if (Property.Type == EPropertyType::String)
     {
-        const TArray<FString> Parts = FPropertiesSteps::GetPartChoices(Row, Context).Get(TArray<FString>());
-        if (Index < 0 || Index > Parts.Num())
+        const TOptional<TArray<FString>> Found =
+            Property.MeshPartOf.IsEmpty() ? FPropertiesSteps::GetTextChoices(Row, Context) : FPropertiesSteps::GetPartChoices(Row, Context);
+        const TArray<FString> Texts = Found.Get(TArray<FString>());
+        if (Index < 0 || Index > Texts.Num())
         {
             return false;
         }
-        Write(Row, Index == 0 ? FString() : Parts[Index - 1], OnBeforeEdit);
+        Write(Row, Index == 0 ? FString() : Texts[Index - 1], OnBeforeEdit);
         return true;
     }
     if (Property.Type == EPropertyType::EntityRef)

@@ -31,6 +31,7 @@ void FUIImGui::SetSizes(const FUIMetrics& Metrics, ImGuiStyle& Target)
     Target.FrameRounding = Metrics.Rounding;
     Target.GrabRounding = Metrics.Rounding;
     Target.TabRounding = Metrics.Rounding;
+    Target.WindowMenuButtonPosition = ImGuiDir_None;
     Target.WindowBorderSize = 1.0f;
     Target.ChildBorderSize = 1.0f;
     Target.PopupBorderSize = 1.0f;

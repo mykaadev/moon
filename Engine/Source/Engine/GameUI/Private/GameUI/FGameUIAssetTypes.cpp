@@ -22,6 +22,7 @@ void FGameUIAssetTypes::Register(MAssetTypes& AssetTypes)
     WidgetDesc.Tone = EUITone::Special;
     WidgetDesc.Summary = "a screen of game UI";
     WidgetDesc.Order = 8;
+    WidgetDesc.NewText = FStringView("[Widget]\n");
     AssetTypes.Register(WidgetDesc);
 
     FAssetTypeDesc StyleDesc;
@@ -33,5 +34,6 @@ void FGameUIAssetTypes::Register(MAssetTypes& AssetTypes)
     StyleDesc.Tone = EUITone::Special;
     StyleDesc.Summary = "fonts and colors for game UI";
     StyleDesc.Order = 9;
+    StyleDesc.NewText = FStringView("[[Style]]\nName = \"Text\"\n");
     AssetTypes.Register(StyleDesc);
 }

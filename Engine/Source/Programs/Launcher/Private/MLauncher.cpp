@@ -21,7 +21,7 @@ void MLauncher::OnUpdate(MApplication& Application, float /*DeltaTime*/)
     {
         Application.RequestExit();
     }
-    FProjectBrowser::LoadTemplatePictures(Data, Application.GetSubsystem<MRenderer>());
+    FProjectBrowser::LoadPictures(Data, Application.GetSubsystem<MRenderer>());
     SProjectBrowser::Draw(Data, Application);
 }
 
@@ -30,5 +30,5 @@ void MLauncher::OnShutdown(MApplication& /*Application*/)
     FProjectBrowser::CancelBuild(Data);
 
     // The renderer stops after this, and the pictures are its textures
-    Data.TemplatePictures.Clear();
+    Data.Pictures.Clear();
 }

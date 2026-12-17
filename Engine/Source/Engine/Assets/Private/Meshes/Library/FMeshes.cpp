@@ -14,8 +14,8 @@ static constexpr int32 MostErrorSamples = 4096;
 // Room for the boxes a raycast still has to visit; halving keeps the tree under 32 levels
 static constexpr int32 MostTreeDepth = 64;
 
-// How many steps a ball has around it, and half as many from its bottom to its top
-static constexpr int32 BallSteps = 96;
+// How many steps a ball and a cylinder have around them; a ball has half as many from top to bottom
+static constexpr int32 RoundSteps = 96;
 
 // The squared sine of the angle at a triangle's first corner below which it counts as a line
 static constexpr float FlatTriangle = 1.0e-6f;
@@ -42,30 +42,30 @@ void FMeshes::Finish(FMeshData& Data)
 FMeshData FMeshes::MakeBall(float Radius)
 {
     // Rings of corners from the top down, the first of each repeated at its end
-    static constexpr int32 Rings = BallSteps / 2;
+    static constexpr int32 Rings = RoundSteps / 2;
     FMeshData Data;
     for (int32 Ring = 0; Ring <= Rings; ++Ring)
     {
         const float Down = static_cast<float>(Ring) / static_cast<float>(Rings);
-        for (int32 Step = 0; Step <= BallSteps; ++Step)
+        for (int32 Step = 0; Step <= RoundSteps; ++Step)
         {
-            const float Around = static_cast<float>(Step) / static_cast<float>(BallSteps);
+            const float Around = static_cast<float>(Step) / static_cast<float>(RoundSteps);
             const float Angle = Around * 2.0f * FMath::Pi;
             const float Wide = FMath::Sin(Down * FMath::Pi);
             FMeshVertex Vertex;
             Vertex.Normal = FVector(Wide * FMath::Cos(Angle), Wide * FMath::Sin(Angle), FMath::Cos(Down * FMath::Pi));
             Vertex.Position = Vertex.Normal * Radius + FVector::Up() * Radius;
-            Vertex.TextureCoordinate = FVector2(Around, Down);
+            Vertex.TextureCoordinate = FVector2(1.0f - Around, Down);
             Data.Vertices.Add(Vertex);
         }
     }
     for (int32 Ring = 0; Ring < Rings; ++Ring)
     {
-        for (int32 Step = 0; Step < BallSteps; ++Step)
+        for (int32 Step = 0; Step < RoundSteps; ++Step)
         {
             // At the top and the bottom one of the two triangles has no size
-            const uint32 Above = static_cast<uint32>(Ring * (BallSteps + 1) + Step);
-            const uint32 Below = Above + static_cast<uint32>(BallSteps + 1);
+            const uint32 Above = static_cast<uint32>(Ring * (RoundSteps + 1) + Step);
+            const uint32 Below = Above + static_cast<uint32>(RoundSteps + 1);
             if (Ring > 0)
             {
                 Data.Indices.Append({Above, Above + 1, Below + 1});
@@ -76,12 +76,107 @@ FMeshData FMeshes::MakeBall(float Radius)
             }
         }
     }
+    FinishShape(Data);
+    return Data;
+}
+
+FMeshData FMeshes::MakeBox(float Size)
+{
+    const float Half = Size * 0.5f;
+    FMeshData Data;
+    for (const FVector& Side : {FVector::Forward(), FVector::Right()})
+    {
+        AddSquare(Data, FVector::Up() * Half + Side * Half, Side, FVector::Up(), Half);
+        AddSquare(Data, FVector::Up() * Half - Side * Half, -Side, FVector::Up(), Half);
+    }
+    AddSquare(Data, FVector::Up() * Size, FVector::Up(), FVector::Forward(), Half);
+    AddSquare(Data, FVector::Zero(), -FVector::Up(), FVector::Forward(), Half);
+    FinishShape(Data);
+    return Data;
+}
+
+FMeshData FMeshes::MakePlane(float Size)
+{
+    FMeshData Data;
+    AddSquare(Data, FVector::Zero(), FVector::Up(), FVector::Forward(), Size * 0.5f);
+    FinishShape(Data);
+    return Data;
+}
+
+FMeshData FMeshes::MakeCylinder(float Radius, float Height)
+{
+    FMeshData Data;
+    for (int32 Step = 0; Step <= RoundSteps; ++Step)
+    {
+        // The wall, from the top down
+        const float Around = static_cast<float>(Step) / static_cast<float>(RoundSteps);
+        const float Angle = Around * 2.0f * FMath::Pi;
+        FMeshVertex Vertex;
+        Vertex.Normal = FVector(FMath::Cos(Angle), FMath::Sin(Angle), 0.0f);
+        Vertex.Position = Vertex.Normal * Radius + FVector::Up() * Height;
+        Vertex.TextureCoordinate = FVector2(1.0f - Around, 0.0f);
+        Data.Vertices.Add(Vertex);
+        Vertex.Position = Vertex.Normal * Radius;
+        Vertex.TextureCoordinate.Y = 1.0f;
+        Data.Vertices.Add(Vertex);
+        if (Step > 0)
+        {
+            const uint32 Corner = static_cast<uint32>(Data.Vertices.Num());
+            Data.Indices.Append({Corner - 4, Corner - 2, Corner - 1, Corner - 4, Corner - 1, Corner - 3});
+        }
+    }
+    AddDisc(Data, FVector::Up() * Height, FVector::Up(), Radius);
+    AddDisc(Data, FVector::Zero(), -FVector::Up(), Radius);
+    FinishShape(Data);
+    return Data;
+}
+
+void FMeshes::AddSquare(FMeshData& Data, const FVector& Center, const FVector& Normal, const FVector& Top, float Half)
+{
+    // Its corners as the viewer reads them: top left, top right, bottom left, bottom right
+    const FVector Right = FVector::CrossProduct(Normal, Top);
+    const uint32 First = static_cast<uint32>(Data.Vertices.Num());
+    for (int32 Corner = 0; Corner < 4; ++Corner)
+    {
+        const FVector2 Image = FVector2(static_cast<float>(Corner % 2), static_cast<float>(Corner / 2));
+        FMeshVertex Vertex;
+        Vertex.Normal = Normal;
+        Vertex.Position = Center + Right * ((Image.X * 2.0f - 1.0f) * Half) + Top * ((1.0f - Image.Y * 2.0f) * Half);
+        Vertex.TextureCoordinate = Image;
+        Data.Vertices.Add(Vertex);
+    }
+    Data.Indices.Append({First, First + 3, First + 1, First, First + 2, First + 3});
+}
+
+void FMeshes::AddDisc(FMeshData& Data, const FVector& Center, const FVector& Normal, float Radius)
+{
+    const FVector Top = FVector::Forward();
+    const FVector Right = FVector::CrossProduct(Normal, Top);
+    const uint32 First = static_cast<uint32>(Data.Vertices.Num());
+    for (int32 Step = 0; Step < RoundSteps; ++Step)
+    {
+        // Clockwise as the viewer sees it
+        const float Angle = static_cast<float>(Step) / static_cast<float>(RoundSteps) * 2.0f * FMath::Pi;
+        const FVector2 Place = FVector2(FMath::Sin(Angle), FMath::Cos(Angle));
+        FMeshVertex Vertex;
+        Vertex.Normal = Normal;
+        Vertex.Position = Center + (Right * Place.X + Top * Place.Y) * Radius;
+        Vertex.TextureCoordinate = FVector2(0.5f + Place.X * 0.5f, 0.5f - Place.Y * 0.5f);
+        Data.Vertices.Add(Vertex);
+        if (Step > 1)
+        {
+            Data.Indices.Append({First, First + static_cast<uint32>(Step), First + static_cast<uint32>(Step) - 1});
+        }
+    }
+}
+
+void FMeshes::FinishShape(FMeshData& Data)
+{
     Data.Materials.Add(FMeshMaterial());
     FMeshSection Section;
     Section.IndexCount = static_cast<uint32>(Data.Indices.Num());
     Data.Sections.Add(Section);
     Finish(Data);
-    return Data;
 }
 
 void FMeshes::BuildBvh(FMeshData& Data)

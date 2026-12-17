@@ -26,6 +26,9 @@ public: // Functions
     /** Opens or closes the panel Id */
     void SetOpen(FName Id, bool bOpen);
 
+    /** Changes the title on the tab of the panel Id, such as after a rename */
+    void SetTitle(FName Id, FStringView Title);
+
     /** Runs the Create of the panel Id when it has not run yet */
     void CreateOnce(FName Id);
 

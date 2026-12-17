@@ -7,7 +7,7 @@ A setting is a value with a name that you can change without a new build, such a
 ### In the console
 
 1. Run the game and press the grave accent key, below Escape.
-2. Type the name of the setting and a value, then press Enter:
+2. Type the name of the setting and a value, then press Enter. A list shows the names that fit: `Tab` takes the chosen one, and `Up` and `Down` choose another.
 
 ```text
 r.VSync false
@@ -180,7 +180,7 @@ const TOptional<FString> Open = CommandLine.GetValue("Open");
 
 ## Add game settings that designers change
 
-Settings are for single values. For the values that make your game, such as its prefabs and its speeds, use one struct in a data file. The editor shows it as a form.
+Settings are for single values. For the values that make your game, such as its prefabs and its speeds, use one struct in a data file. The editor shows it as a form. For many values of one kind, such as items, make [a data type](Assets.md#make-your-own-data-type).
 
 1. Write a struct with [properties](Reflection.md).
 2. Register it in `Register` of your module: `Registries.GetRegistry<MComponentRegistry>().RegisterStruct<FMyGameSettings>();`

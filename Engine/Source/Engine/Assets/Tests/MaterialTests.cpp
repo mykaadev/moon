@@ -138,4 +138,23 @@ TEST_CASE("A material becomes a mesh's material in linear light")
     CHECK(Surface.Emissive.G == doctest::Approx(200.0f));
     CHECK(Surface.Emissive.R == 0.0f);
     CHECK(Surface.BaseColorImage == IndexNone);
+    CHECK_FALSE(Surface.ColorMap.IsValid());
+    CHECK(Surface.Tiling == 1.0f);
+}
+
+TEST_CASE("The images of a material file reach the mesh material")
+{
+    FMaterial Material;
+    Material.ColorMap = FAssetId::New();
+    Material.NormalMap = FAssetId::New();
+    Material.NormalStrength = 0.5f;
+    Material.OrmMap = FAssetId::New();
+    Material.Tiling = 3.0f;
+
+    const FMeshMaterial Surface = FMaterials::MakeMeshMaterial(Material);
+    CHECK(Surface.ColorMap == Material.ColorMap);
+    CHECK(Surface.NormalMap == Material.NormalMap);
+    CHECK(Surface.NormalScale == 0.5f);
+    CHECK(Surface.OrmMap == Material.OrmMap);
+    CHECK(Surface.Tiling == 3.0f);
 }

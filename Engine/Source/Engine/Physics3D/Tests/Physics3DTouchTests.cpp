@@ -1,3 +1,4 @@
+#include "Debug/Data/FDebugBodies.h"
 #include "MPhysics3DTest.h"
 
 TEST_CASE("A body of several shapes begins and stops touching once, however many of its shapes touch")
@@ -240,4 +241,42 @@ TEST_CASE("Only bodies with Body 3D Events report touches, from the middle of wh
     Test.Step(2);
     CHECK(Test.Physics.IsTouching(Ball, Ground));
     CHECK(Test.Physics.GetTouching(Ground).Num() == 2);
+}
+
+TEST_CASE("Tools list each 3D body with if it is awake, each touch once, and what a sensor holds")
+{
+    const MPhysics3DTest Test(FVector(0.0f, 0.0f, -980.0f));
+    const MEntity Ground = Test.MakeGround();
+    const MEntity Crate = Test.Make("Crate", FVector(0.0f, 0.0f, 60.0f));
+    Crate.AddComponent<FBody3DComponent>();
+    Crate.AddComponent(MPhysics3DTest::MakeBoxCollider(FVector(100.0f, 100.0f, 100.0f)));
+    const MEntity Zone = Test.Make("Zone", FVector(0.0f, 0.0f, 50.0f));
+    Zone.AddComponent(MPhysics3DTest::MakeSensorCollider(30.0f));
+    Test.Step(30);
+    FDebugBodies Found;
+    Test.Physics.AddDebugBodies(Found);
+    REQUIRE(Found.Bodies.Num() == 3);
+    int32 Awake = 0;
+    for (const FDebugBody& Body : Found.Bodies)
+    {
+        CHECK(Body.b3D);
+        CHECK((!Body.bAwake || Body.Entity == Crate));
+        Awake += Body.bAwake ? 1 : 0;
+    }
+    CHECK(Awake == 1);
+    REQUIRE(Found.Contacts.Num() == 2);
+    for (const FDebugContact& Contact : Found.Contacts)
+    {
+        // The sensor is first; the two that bump are in either order
+        CHECK(Contact.A == (Contact.bSensor ? Zone : (Contact.B == Ground ? Crate : Ground)));
+        CHECK((Contact.B == Crate || !Contact.bSensor));
+    }
+    CHECK(Found.Contacts[0].bSensor != Found.Contacts[1].bSensor);
+
+    // At rest, it falls asleep and still touches the ground
+    Test.Step(300);
+    FDebugBodies Resting;
+    Test.Physics.AddDebugBodies(Resting);
+    CHECK_FALSE(Resting.Bodies.ContainsByPredicate([](const FDebugBody& Body) { return Body.bAwake; }));
+    CHECK(Resting.Contacts.Num() == 2);
 }

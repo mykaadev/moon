@@ -223,6 +223,7 @@ enum class EContentAction : uint8
     CopyPath,
     Delete,
     NewFolder,
+    NewAsset, // Value: the type's name
     Import,
     Replace,
     SelectAll,

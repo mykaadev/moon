@@ -163,6 +163,24 @@ TEST_CASE("A broken settings file is refused with its line, and a missing one is
     CHECK(Settings.GetFile(ESettingLayer::Platform).EndsWith("Missing.toml"));
 }
 
+TEST_CASE("A settings file goes away with its last value")
+{
+    const MTemporaryDirectory Directory;
+    const FString File = FPath::Combine(Directory.GetPath(), "Project.toml");
+    MSettings Settings;
+    FSettingDesc Desc;
+    Desc.Name = "audio.Volume";
+    (void)Settings.Register<float>(Desc, 1.0f);
+    REQUIRE(Settings.LoadFile(ESettingLayer::Project, File).IsOk());
+    REQUIRE(Settings.SetValue("audio.Volume", "0.5", ESettingLayer::Project).IsOk());
+    REQUIRE(Settings.SaveFile(ESettingLayer::Project).IsOk());
+    CHECK(FFileSystem::Exists(File));
+    Settings.ResetValue("audio.Volume", ESettingLayer::Project);
+    CHECK(Settings.SaveFile(ESettingLayer::Project).IsOk());
+    CHECK_FALSE(FFileSystem::Exists(File));
+    CHECK(Settings.SaveFile(ESettingLayer::Project).IsOk());
+}
+
 TEST_CASE("A setting's info tells what each layer holds")
 {
     MSettings Settings;

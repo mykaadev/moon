@@ -153,6 +153,26 @@ if (Canvas.WasClicked())
 
 Positions start at the top left of the area. `SUI::Scaled` makes a size follow the UI scale of the user.
 
+### Ask a question in a dialog
+
+Open it once with `OpenConfirm`, and draw it in each frame:
+
+```cpp
+if (SUI::BeginDialog("Garden.Rename", "Rename the Garden"))
+{
+    SUI::SetNextWidth(SUI::GetDialogWidth());
+    (void)SUI::TextField("Name", Name, "Name");
+    const EUIConfirm Answer = SUI::DialogButtons("Rename");
+    if (Answer != EUIConfirm::Waiting)
+    {
+        SUI::CloseDialog();
+    }
+    SUI::EndDialog();
+}
+```
+
+The title bar has minimize, maximize and close. `DialogButtons` reads the close button as **Cancel**. A dialog with its own buttons asks `SUI::WasDialogClosed()`. `GetDialogWidth` is wider while the dialog is maximized.
+
 ### Find the code that drew a widget
 
 The UI inspector records each widget that is drawn: its type, its box, its state, the style tokens that it reads, and the file and line that drew it. It records only while its panel is open.
@@ -170,7 +190,7 @@ A game screen records too: the screen, then each widget by its name, with its an
 
 The **Style** section lists the tokens that the shown widget reads, such as `Accent` or `FramePadding`, with their values. Type a new value to see it at once: a color as `#RRGGBB` or `#RRGGBBAA`, a padding as `8, 6`, a size as `3`. A value that is not valid shows in red and changes nothing. A dot marks each changed token; its reset button, or **Reset All**, puts the values back. Changes last until the program closes and are never written to the theme. From the console: `ui.style --token=Accent --value=#FF66AA` changes a token, `ui.style --token=Accent` resets it, and `ui.style` resets all. Tokens are the properties of `FUIColors` and `FUIMetrics`, found by name.
 
-To open the line of code (for a game widget, its line in the `.widget` file), click **Open Code**, click the line in the facts, or press Ctrl Shift O (the `ui.code` command). The setting `ui.CodeEditor` names the code editor as a command line, where `{File}` and `{Line}` stand for the line. The default is `code --goto {File}:{Line}`. Set your own in your user settings, or in the console for this run.
+To open the line of code (for a game widget, its line in the `.widget` file), click **Open Code**, click the line in the facts, or press Ctrl Shift O (the `ui.code` command). The setting `ui.CodeEditor` names the code editor as a command line, where `{File}` and `{Line}` stand for the line. The default is `code --goto {File}:{Line}`. Set your own in your user settings, or in the console for this run. Put quotes around a program with spaces in its path, such as `"C:\Program Files\MyEditor\editor.exe" --line {Line} {File}`. Without that program, the file opens in the program that Windows uses for it.
 
 A panel that reads a key that is also a command's shortcut calls `SUI::HoldShortcut` with the keys each frame, and a panel that takes the whole keyboard, such as a flying viewport, calls `SUI::HoldShortcuts`. The command then does not run, so Esc ends a pick and does not stop play. `SUI::FindPressedCommand` finds the command whose shortcut was pressed. The editor runs it, and in a game the developer overlay runs it, so Ctrl Shift C and Ctrl Shift O also work in games.
 
@@ -227,7 +247,9 @@ All of these are functions of `SUI`.
 | A layout | `SameLine`, `Space`, `Separator`, `BeginRegion`, `BeginTabs` |
 | A list | `BeginProperties`, `BeginTable`, `BeginLog` |
 | A menu | `BeginMenu`, `MenuItem` |
-| A message | `Tooltip`, `Notify`, `OpenConfirm` |
+| A long menu with a search | `SUIMenuSearch` |
+| A message | `Tooltip`, `Notify` |
+| A dialog | `OpenConfirm`, `BeginDialog`, `DialogButtons`, `ConfirmDialog` |
 
 Use `ValueField` for all text that you keep. It returns `EUIFieldEvent::Submitted` once, when the person leaves the field. `Esc` gives back the old text. `FUIValueField::Check` tells why a text cannot be used, and the field shows that reason:
 

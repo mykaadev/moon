@@ -6,7 +6,6 @@
 #include "Game/Data/FPlaygroundGameSettings.h"
 #include "GameUI/MWidgetScreen.h"
 #include "Input/MInput.h"
-#include "Rendering/MRenderAssets.h"
 #include "Round/MRound.h"
 
 /** The log category of the game */
@@ -52,7 +51,7 @@ TResult<void> MPlaygroundGame::SetUp(MApplication& Application)
     const TResult<FPlaygroundGameSettings> Settings = Application.ReadGameSettings<FPlaygroundGameSettings>();
     ENGINE_RETURN_IF_ERROR(Settings);
     TResult<TUniquePtr<MWidgetScreen>> Loaded =
-        MWidgetScreen::Load(Application.GetSubsystem<MRenderAssets>(), Application.GetUI(), Settings.GetValue().Hud);
+        MWidgetScreen::Load(Application, Settings.GetValue().Hud);
     ENGINE_RETURN_IF_ERROR(Loaded);
     Hud = Loaded.StealValue();
     return {};

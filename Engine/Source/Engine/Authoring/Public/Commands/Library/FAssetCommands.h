@@ -29,6 +29,9 @@ public: // Functions
     [[nodiscard]] static FAssetUsers FindUsers(
         TArrayView<const FAssetId> Ids, const FAuthoringCommandContext& Context);
 
+    /** Every link of the project, each file read once; also links to assets that are gone */
+    [[nodiscard]] static FAssetLinks FindLinks(const FAuthoringCommandContext& Context);
+
     /** The assets that Id points at, such as those a scene's objects use or a file names */
     [[nodiscard]] static TArray<FAssetId> FindDependencies(FAssetId Id, const FAuthoringCommandContext& Context);
 

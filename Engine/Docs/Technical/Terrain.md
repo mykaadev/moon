@@ -33,7 +33,7 @@ Without a surface, the ground is white. In the **Material** properties of the te
 
 To mix up to four surfaces, add more layers. Then set **Layer Weights** to an image that covers the whole terrain. Its red channel shows where layer 1 is, green shows layer 2, blue shows layer 3, and alpha shows layer 4.
 
-To put a grid on the ground, or to choose how it shines, set **Material** to a [material file](Rendering3D.md#give-a-mesh-another-material), such as `Blockout`. The layers multiply its color, so use a light one.
+To put a grid on the ground, or to choose how it shines, set **Material** to a [material file](Rendering3D.md#give-a-mesh-another-material), such as `Blockout`. The layers multiply its color, so use a light one. A terrain without layers also shows the images of the material, repeated `Tiling` times across it.
 
 To add color that changes over a large distance, set **Color Map** to an image that covers the whole terrain. It tints the layers.
 

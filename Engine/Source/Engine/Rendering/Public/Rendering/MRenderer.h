@@ -58,8 +58,9 @@ public: // Functions
     [[nodiscard]] TResult<TUniquePtr<class MStaticMesh>> CreateMesh(const struct FMeshData& Data,
         TArrayView<const struct FImage> Images, const FFindAssetTexture& FindAssetTexture, FStringView Name);
 
-    /** Material on its own, without images, to draw any mesh with. Waits for the GPU. Main thread only */
-    [[nodiscard]] TResult<TUniquePtr<class MMaterial>> CreateMaterial(const struct FMeshMaterial& Material);
+    /** Material on its own, to draw any mesh with. Waits for the GPU. Main thread only */
+    [[nodiscard]] TResult<TUniquePtr<class MMaterial>> CreateMaterial(
+        const struct FMeshMaterial& Material, const FFindAssetTexture& FindAssetTexture);
 
     /** Starts a 3D scene in the current target, seen and lit as View says */
     void StartScene(const struct FSceneView& View, int32 InstanceScene);

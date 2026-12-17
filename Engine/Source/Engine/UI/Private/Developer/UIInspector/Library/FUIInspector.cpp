@@ -1,7 +1,6 @@
 #include "Developer/UIInspector/Library/FUIInspector.h"
 
-#include "FileSystem/Library/FPath.h"
-#include "Platform/MProcess.h"
+#include "Platform/Library/FCodeEditor.h"
 #include "Reflection/Library/FReflection.h"
 #include "UI/Data/FUIStyle.h"
 
@@ -105,40 +104,13 @@ FString FUIInspector::DescribePath(TArrayView<const FUIWidgetRecord> Widgets, TA
     return Text;
 }
 
-TArray<FString> FUIInspector::GetCodeEditorArguments(FStringView CodeEditor, FStringView File, int32 Line)
-{
-    TArray<FString> Arguments = FString(CodeEditor).Split(" ", true);
-    for (FString& Argument : Arguments)
-    {
-        Argument = Argument.Replace("{File}", File).Replace("{Line}", FString::Format("{}", Line));
-    }
-    return Arguments;
-}
-
-FString FUIInspector::GetCodeEditorName(FStringView CodeEditor)
-{
-    const TArray<FString> Words = FString(CodeEditor).Split(" ", true);
-    return Words.IsEmpty() ? FString() : FPath::GetFileName(Words[0]);
-}
-
 TResult<FString> FUIInspector::OpenCode(FStringView CodeEditor, FStringView File, int32 Line)
 {
     if (Line == 0)
     {
         return MakeError("No widget is picked. Pick one, then open its code.");
     }
-    const TArray<FString> Arguments = GetCodeEditorArguments(CodeEditor, File, Line);
-    if (Arguments.IsEmpty())
-    {
-        return MakeError("No code editor is set. Give its command line in the setting {}, such as code --goto {{File}}:{{Line}}.",
-            CodeEditorSetting);
-    }
-    FProcessDesc Desc;
-    Desc.Arguments = Arguments;
-    Desc.WorkingDirectory = FString();
-    const TResult<void> Launched = MProcess::Launch(Desc);
-    ENGINE_RETURN_IF_ERROR(Launched);
-    return FString::Format("Opened {}:{} in {}.", GetShortFile(File), Line, GetCodeEditorName(CodeEditor));
+    return FCodeEditor::Open(CodeEditor, File, Line);
 }
 
 void FUIInspector::SetShown(FUIInspectorData& Data, const FUIWidgetRecord* Widget)

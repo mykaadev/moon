@@ -115,6 +115,9 @@ public: // Functions
     /** Saves the text typed for Field to the project file */
     [[nodiscard]] static TResult<FString> SetProjectField(class MEditor& Editor, EProjectField Field, FStringView Text);
 
+    /** Puts Scene in a shared game, or leaves it out, and saves the project file */
+    [[nodiscard]] static TResult<FString> SetSharedScene(class MEditor& Editor, FAssetId Scene, bool bShared);
+
     /** Points Field at the asset Id, or at none, and saves the project file */
     [[nodiscard]] static TResult<FString> SetProjectAsset(FProjectSettingsData& Data, class MEditor& Editor, EProjectField Field, FAssetId Id);
 

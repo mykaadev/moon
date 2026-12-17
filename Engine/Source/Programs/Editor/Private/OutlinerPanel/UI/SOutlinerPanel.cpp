@@ -319,6 +319,12 @@ void SOutlinerPanel::DrawEntityLabel(const FOutlinerEntityView& Row, int32 Depth
     {
         SUI::Text(Row.Name, Row.NameTone);
     }
+    if (Row.bLocked)
+    {
+        SUI::SameLine(5.0f);
+        SUI::Icon(EUIIcon::Lock, EUITone::Faint);
+        SUI::Tooltip("Locked: the viewport cannot pick it.");
+    }
     if (!Row.Problem.IsEmpty())
     {
         SUI::SameLine(5.0f);
