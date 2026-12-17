@@ -32,7 +32,7 @@ struct FImages::FSrgbTable final
         return Table != nullptr ? Table->ToLinear[Value] : static_cast<float>(Value);
     }
 
-    /** The stored value nearest to Linear: a light inside a step is at most a few values past the step's start */
+    /** The stored value nearest to Linear */
     [[nodiscard]] uint8 Encode(float Linear) const
     {
         uint8 Value = ToStored[FMath::Clamp(static_cast<int32>(Linear * EncodeSteps), 0, EncodeSteps - 1)];
@@ -207,8 +207,7 @@ void FImages::AddHalfSize(FImage& Image, int32 SourceStart, int32 Width, int32 H
 
 int32 FImages::MakeTaps(int32 Size, int32 NextSize, TArray<int32>& OutFrom, TArray<float>& OutWeight)
 {
-    // An even side averages 2, an odd side of 2n+1 spreads 3 over n by how much of each lies under the pixel, a side of
-    // 1 keeps it
+    // An even side averages 2 pixels, an odd side spreads 3 by coverage, a side of 1 keeps it
     OutFrom.SetNum(NextSize * 3);
     OutWeight.SetNum(NextSize * 3);
     const float Total = static_cast<float>(Size);
@@ -230,8 +229,7 @@ int32 FImages::MakeTaps(int32 Size, int32 NextSize, TArray<int32>& OutFrom, TArr
 
 void FImages::KeepCoverage(FImage& Image, float Cutoff)
 {
-    // A pixel is kept when its stored alpha reaches Kept, the smallest stored value at or above the cutoff; an image
-    // the full size keeps all of or none of stays as it is
+    // Keeps a pixel when its stored alpha reaches Kept
     const int32 Kept = FMath::Clamp(static_cast<int32>(FMath::Ceil(Cutoff * 255.0f - 1.0e-3f)), 1, 255);
     int32 Reaching[256];
     const int32 FullPixels = Image.Width * Image.Height;
@@ -249,8 +247,7 @@ void FImages::KeepCoverage(FImage& Image, float Cutoff)
         Start += Pixels * 4;
         CountReaching(Data, Pixels, Reaching);
 
-        // The threshold whose share of pixels is nearest the full size's becomes the cutoff: alpha is scaled
-        // by Kept over it, and pixels on either side stay on their side after rounding
+        // Picks the threshold whose pixel share is nearest the full size's as the cutoff
         int32 Threshold = Kept;
         double Nearest = 2.0;
         for (int32 Value = 1; Value < 256; ++Value)

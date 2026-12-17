@@ -3,7 +3,7 @@
 #include "Materials/Library/FMaterials.h"
 #include "Meshes/MeshesTypes.h"
 
-/** Writes the material Name with its .meta file into Directory, its table holding Values, and returns its id */
+/** Writes the material Name with its .meta file into Directory */
 static FAssetId WriteMaterial(const MTemporaryDirectory& Directory, FStringView Name, FStringView Values, FAssetId Id = FAssetId::New())
 {
     Directory.WriteFile(FString::Format("{}.material", Name), FString::Format("[Material]\n{}", Values));

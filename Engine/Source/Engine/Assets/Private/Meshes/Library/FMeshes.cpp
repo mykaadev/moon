@@ -8,11 +8,10 @@ static constexpr int32 MostLeafTriangles = 4;
 // The most simpler levels of detail a mesh has, named _LOD1 to _LOD7
 static constexpr int32 MostSimplerLods = 7;
 
-// The most corners of one level of detail that its error estimate measures; larger levels measure every so many corners
+// The most corners of one level of detail that its error estimate measures
 static constexpr int32 MostErrorSamples = 4096;
 
-// Room for the boxes a raycast still has to visit: halving at each level keeps the tree below 32 levels, and the walk
-// holds at most one box more than the depth
+// Room for the boxes a raycast still has to visit; halving keeps the tree under 32 levels
 static constexpr int32 MostTreeDepth = 64;
 
 // How many steps a ball has around it, and half as many from its bottom to its top
@@ -42,7 +41,7 @@ void FMeshes::Finish(FMeshData& Data)
 
 FMeshData FMeshes::MakeBall(float Radius)
 {
-    // Rings of corners from the top down, the first corner of each again at its end, where the image ends
+    // Rings of corners from the top down, the first of each repeated at its end
     static constexpr int32 Rings = BallSteps / 2;
     FMeshData Data;
     for (int32 Ring = 0; Ring <= Rings; ++Ring)
@@ -95,7 +94,7 @@ void FMeshes::BuildBvh(FMeshData& Data)
             (GetCorner(Data, Triangle, 0) + GetCorner(Data, Triangle, 1) + GetCorner(Data, Triangle, 2)) / 3.0f;
     }
 
-    // Each box splits its triangles in half at the middle one along its longest side, until a few are left
+    // Each box splits its triangles in half until a few are left
     struct FPending final
     {
         /** The box among the tree's nodes */
@@ -206,9 +205,7 @@ void FMeshes::EstimateLodErrors(FMeshData& Data)
         return;
     }
 
-    // The body and each part are measured on their own, as a part's levels lie in its own space; a level takes the
-    // largest error of them, both ways, so a level whose corners lie on the full surface still counts the detail it
-    // drops, and a piece missing from a level counts as off by its whole size
+    // Body and parts are measured apart; a level takes their largest error
     Data.LodErrors.Clear();
     Data.LodErrors.SetNum(LevelCount);
     for (int32 Part = -1; Part < Data.Parts.Num() && LevelCount > 1; ++Part)
@@ -319,8 +316,7 @@ float FMeshes::GetBoxDistanceSquared(const FMeshBvhNode& Node, const FVector& Po
 
 FVector FMeshes::GetClosestOnTriangle(const FVector& Point, const FVector& A, const FVector& B, const FVector& C)
 {
-    // A triangle with almost no area is a line, whose nearest point lies on whichever of its edges is nearest: the
-    // regions below cannot tell its sides apart
+    // A near-zero-area triangle is a line, and the regions below cannot tell its sides apart
     const FVector AlongB = B - A;
     const FVector AlongC = C - A;
     if (FVector::CrossProduct(AlongB, AlongC).LengthSquared()
@@ -335,7 +331,7 @@ FVector FMeshes::GetClosestOnTriangle(const FVector& Point, const FVector& A, co
         return ToAB <= ToAC && ToAB <= ToBC ? OnAB : (ToAC <= ToBC ? OnAC : OnBC);
     }
 
-    // Which of the triangle's corners, edges or face is nearest, from the point's place against each edge
+    // Which of the triangle's corners, edges or face is nearest the point
     const FVector FromA = Point - A;
     const float DotBA = FVector::DotProduct(AlongB, FromA);
     const float DotCA = FVector::DotProduct(AlongC, FromA);

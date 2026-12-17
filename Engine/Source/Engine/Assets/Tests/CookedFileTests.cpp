@@ -140,7 +140,7 @@ TEST_CASE("A cooked file that is cut short, damaged, of another type or for anot
     const TArray<uint8> Images = FCookedFile::WriteImages({}, {}, 42);
     CHECK(FCookedFile::ReadMesh(Images, 42).IsError());
 
-    // One changed byte anywhere after the header, such as inside the index data, fails the file's hash
+    // One changed byte after the header fails the file's hash
     for (int32 Index = 24; Index < Mesh.Num(); ++Index)
     {
         TArray<uint8> Damaged = Mesh;
@@ -203,9 +203,7 @@ TEST_CASE("The cook key changes with any byte of the source or its .meta")
 
 TEST_CASE("A model cooks to the same bytes as before, so a change to reading models raises the import version")
 {
-    // A smooth sphere with a normal map and its own tangents, written with key 0 so only what the
-    // import makes counts; a changed stored type gives new keys by itself. When reading models
-    // changes on purpose, raise FCookedFile::ImportVersion and set Golden to the new hash
+    // A sphere with a normal map and tangents
     static constexpr uint8 Pebble[] = {
 #embed "Data/Pebble.glb"
     };

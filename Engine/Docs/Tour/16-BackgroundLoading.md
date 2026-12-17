@@ -64,7 +64,7 @@ A request returns immediately and does not wait for the file. If two entities as
 
 ## Handing it to a worker
 
-<!-- stop {"id": "mesh-start", "file": "Engine/Source/Engine/Assets/Private/Assets/MAssetLoader.cpp", "from": "void MAssetLoader::StartRead(", "to": null, "mark": ["FindSourcePath", "ReadOnWorker", "Jobs->Start"], "checked": "09936d996f5f"} -->
+<!-- stop {"id": "mesh-start", "file": "Engine/Source/Engine/Assets/Private/Assets/MAssetLoader.cpp", "from": "void MAssetLoader::StartRead(", "to": null, "mark": ["FindSourcePath", "ReadOnWorker", "Jobs->Start"], "checked": "6f274227fbcb"} -->
 
 The engine finds the file of the mesh and gives the work to a worker thread. The worker writes to its own result, so it does not disturb the game.
 

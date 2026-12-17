@@ -20,7 +20,7 @@ public: // Functions
         return (A + Along * Share - Point).Length();
     }
 
-    /** How far along the line it meets the nearest triangle of Data, trying every one; unset when it meets none */
+    /** How far the line meets the nearest triangle of Data; unset when none */
     [[nodiscard]] static TOptional<float> RaycastEvery(
         const FMeshData& Data, const FVector& Start, const FVector& Direction)
     {
@@ -184,8 +184,7 @@ TEST_CASE(
     CHECK(Mesh.LodErrors[0] == doctest::Approx(0.0f));
     CHECK(Mesh.LodErrors[1] == doctest::Approx(5.0f));
 
-    // A simpler level whose corners lie on the full surface still counts the spike it drops: the spike's tip is 20 cm
-    // off it
+    // A simpler level on the full surface still counts the dropped spike, 20 cm away
     FMeshData Spiked;
     Spiked.Vertices = {FMeshesTest::MakeVertex(FVector(10.0f, -5.0f, -5.0f), FVector(-1.0f, 0.0f, 0.0f)),
         FMeshesTest::MakeVertex(FVector(10.0f, 5.0f, -5.0f), FVector(-1.0f, 0.0f, 0.0f)),
@@ -199,9 +198,7 @@ TEST_CASE(
     REQUIRE(Spiked.LodErrors.Num() == 2);
     CHECK(Spiked.LodErrors[1] == doctest::Approx(20.0f));
 
-    // A corner past an edge the full mesh cuts off is measured to the nearest point of the full mesh, not to what lies
-    // beyond it: the simpler level's corner at (10, 10, 0) is the square root of 50 cm from the full triangle's long
-    // edge, while the large triangle 500 cm below lies straight along its normal
+    // A corner past a cut edge is measured to the full mesh's nearest point
     FMeshData Cut;
     Cut.Vertices = {FMeshesTest::MakeVertex(FVector(0.0f, 0.0f, 0.0f)), FMeshesTest::MakeVertex(FVector(10.0f, 0.0f, 0.0f)),
         FMeshesTest::MakeVertex(FVector(0.0f, 10.0f, 0.0f)), FMeshesTest::MakeVertex(FVector(-100.0f, -100.0f, -500.0f)),
@@ -213,8 +210,7 @@ TEST_CASE(
     REQUIRE(Cut.LodErrors.Num() == 2);
     CHECK(Cut.LodErrors[1] == doctest::Approx(FMath::Sqrt(50.0f)));
 
-    // A part's simpler level is measured against the part's own full level: the moving piece here lies 2 cm off,
-    // while the body's level matches it exactly
+    // A part's simpler level is measured against the part's own full level
     FMeshData Parted;
     Parted.Vertices = {FMeshesTest::MakeVertex(FVector(0.0f, 0.0f, 0.0f)), FMeshesTest::MakeVertex(FVector(10.0f, 0.0f, 0.0f)),
         FMeshesTest::MakeVertex(FVector(0.0f, 10.0f, 0.0f)), FMeshesTest::MakeVertex(FVector(0.0f, 0.0f, 2.0f)),
@@ -229,7 +225,7 @@ TEST_CASE(
     REQUIRE(Parted.LodErrors.Num() == 2);
     CHECK(Parted.LodErrors[1] == doctest::Approx(2.0f));
 
-    // A part missing from a simpler level vanishes there, so the level is off by the part's whole size
+    // A part missing from a simpler level vanishes there
     FMeshData Dropped = Parted;
     Dropped.LodErrors.Clear();
     Dropped.Sections.Pop();
@@ -245,7 +241,7 @@ TEST_CASE(
 
 TEST_CASE("A level of detail without triangles leaves no gap: the levels after it draw one level sooner")
 {
-    // Levels 0 and 2 have a triangle each; level 1 has one run of no triangles and one past the indices
+    // Levels 0 and 2 have a triangle each; level 1 has two broken runs
     FMeshData Mesh;
     Mesh.Vertices = {FMeshesTest::MakeVertex(FVector(0.0f, 0.0f, 0.0f)), FMeshesTest::MakeVertex(FVector(1.0f, 0.0f, 0.0f)),
         FMeshesTest::MakeVertex(FVector(0.0f, 1.0f, 0.0f))};
@@ -307,8 +303,7 @@ TEST_CASE("The nearest point of a triangle lies on the corner, edge or face near
     // Above the face
     CHECK(Closest(FVector(2.0f, 3.0f, 7.0f)).Equals(FVector(2.0f, 3.0f, 0.0f)));
 
-    // A triangle without area is a line: its nearest point is the nearest point of its edges, wherever its corners lie
-    // along it
+    // A zero-area triangle is a line, so its nearest point is on its edges
     MRandomStream Random(11);
     int32 Far = 0;
     for (int32 Trial = 0; Trial < 2000; ++Trial)

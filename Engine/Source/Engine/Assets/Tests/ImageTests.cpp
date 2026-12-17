@@ -14,8 +14,7 @@ TEST_CASE("An image has one size for each halving down to 1x1")
     CHECK(FImages::GetByteCount(4, 2, 3) == 32 + 8 + 4);
     CHECK(FImages::GetByteCount(65536, 65536, 1) == 17179869184LL);
 
-    // BC7 keeps 16 bytes for each block of 4x4 pixels, and a whole block for a size smaller than one:
-    // 8x8 is 4 blocks, then 4x4, 2x2 and 1x1 take one block each
+    // BC7 uses 16 bytes per 4x4 block, and one whole block for smaller sizes
     CHECK(FImages::GetByteCount(8, 8, 1, EImageFormat::Bc7) == 64);
     CHECK(FImages::GetByteCount(8, 8, 4, EImageFormat::Bc7) == 64 + 16 + 16 + 16);
     CHECK(FImages::GetByteCount(5, 3, 1, EImageFormat::Bc7) == 2 * 16);
@@ -71,7 +70,7 @@ TEST_CASE("A cut-out's smaller sizes keep the share of pixels its cutoff keeps")
     const float Full = GetCoverage(Leaves, 0);
     CHECK(Full == doctest::Approx(0.3f).epsilon(0.1));
 
-    // Averaged as they are, the leaves thin away at a distance; scaled, each size up to 8x8 keeps nearly the full share
+    // Scaled, each size up to 8x8 keeps nearly the full share of leaves
     CHECK(GetCoverage(Plain, 3) < 0.1f);
     for (int32 Level = 1; Level <= 3; ++Level)
     {
@@ -124,8 +123,7 @@ TEST_CASE("Smaller sizes average in linear light for sRGB images, and as stored 
     CHECK(Linear.Pixels[16] == 128);
     CHECK(Linear.Pixels[19] == 128);
 
-    // An odd side weighs its three pixels by how much of each lies under the smaller pixel, so the
-    // last column counts: 3x1 gives the average of all three
+    // An odd side weighs its pixels by their overlap, so 3x1 averages all three
     FImage Odd;
     Odd.Width = 3;
     Odd.Height = 1;

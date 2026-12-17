@@ -3,11 +3,10 @@
 #include "CoreMinimal.h"
 #include "Meshes/MeshesTypes.h"
 
-// A 3D model as the CPU holds it: its triangles in the mesh's space, a part's in its own, its materials, its tree of
-// named nodes, its lamps, the shapes it gives for collision, and a tree of boxes for finding triangles
+// A 3D model as the CPU holds it: triangles, materials, nodes, lamps and collision shapes
 struct FMeshData final
 {
-    /** The corners of every drawn triangle, at every level of detail, in centimeters; the full mesh's corners first */
+    /** The corners of every drawn triangle, at every level of detail */
     TArray<FMeshVertex> Vertices;
 
     /** Three per triangle, each naming a corner */
@@ -16,12 +15,10 @@ struct FMeshData final
     /** One per corner, or none when no material has a normal map */
     TArray<FMeshTangent> Tangents;
 
-    /** The runs of triangles: one per level of detail, part and material, in order of level, so the full mesh's come
-     *  first */
+    /** The runs of triangles, one per level of detail, part and material, full mesh first */
     TArray<FMeshSection> Sections;
 
-    /** How far each level of detail's surface strays from the full mesh's at most, in centimeters, one per level, so 0
-     *  first; empty when not known */
+    /** The most each level of detail strays from the full mesh, in centimeters */
     TArray<float> LodErrors;
 
     /** The materials */
@@ -48,8 +45,7 @@ struct FMeshData final
     /** The highest corner of the box around the full mesh's body, its parts left out */
     FVector BoundsMax;
 
-    /** How far from BoundsMin the grid of a material starts. Meshes that join, such as the chunks of a terrain, share one
-     *  grid this way */
+    /** How far from BoundsMin a material's grid starts */
     FVector GridOffset;
 
     /** The tree of boxes around the triangles of the full mesh's body, its root first */

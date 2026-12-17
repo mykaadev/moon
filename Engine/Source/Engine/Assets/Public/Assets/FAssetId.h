@@ -3,10 +3,7 @@
 #include "CoreMinimal.h"
 #include "Reflection/Library/FReflection.h"
 
-// The identity of an asset: a GUID that stays the same when the asset is renamed or
-// moved. Paths are for people; asset ids are for the engine
-//
-//     TOptional<FAssetId> Id = FAssetId::Parse("8cf913e2-72b4-4c3a-9218-093f128ead01");
+// The identity of an asset: a GUID that stays the same when it is renamed or moved
 struct FAssetId final
 {
 public: // Functions
@@ -23,10 +20,7 @@ public: // Functions
         return Guid.IsSet() ? TOptional<FAssetId>(FAssetId(Guid.GetValue())) : TOptional<FAssetId>();
     }
 
-    /**
-     * The asset id under Key of Table into OutId, leaving OutId as it is when the key is missing. Fails when the
-     * key holds something that is not an asset id; the error starts with Where
-     */
+    /** Reads the asset id at Key of Table into OutId */
     [[nodiscard]] static TResult<void> Read(const class FTomlNode& Table, FStringView Key, FStringView Where, FAssetId& OutId);
 
     /** False for the default, all-zero id */
@@ -46,8 +40,7 @@ public: // Variables
     FGuid Guid;
 };
 
-// An asset id is a value that reflected properties may hold; tools show it as the asset, and
-// files hold its GUID text
+// Lets reflected properties hold an asset id; tools show the asset, files hold its GUID
 template <>
 struct TPropertyType<FAssetId>
 {

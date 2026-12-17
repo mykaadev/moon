@@ -5,8 +5,7 @@
 #include "Modules/MRegistries.h"
 #include "Settings/MSettings.h"
 
-// The asset files, their registry and their loading: the module makes the registry of asset types
-// with its own types, and registers the loading settings
+// The asset files, their registry and their loading, with the loading settings
 class MAssetsModule final : public MModule
 {
 public: // Functions

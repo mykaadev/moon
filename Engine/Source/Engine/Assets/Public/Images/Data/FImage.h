@@ -3,9 +3,7 @@
 #include "CoreMinimal.h"
 #include "Images/ImagesTypes.h"
 
-// An image in memory: rows of RGBA pixels, 8 bits a channel, top row first, or the GPU's blocks
-// of 4x4 pixels. It may hold smaller sizes of itself after the full size, each half as large as
-// the one before, down to 1x1. Any thread can make one, such as a loading worker
+// An image in memory: RGBA pixels or GPU blocks, with optional smaller sizes
 struct FImage final
 {
     /** The width of the full image, in pixels */
@@ -17,8 +15,7 @@ struct FImage final
     /** How many sizes Pixels holds: 1 for the full size only */
     int32 MipCount = 1;
 
-    /** True when the colors are display-encoded (sRGB), as photos and painted colors are; false for data and for colors
-     *  read as stored */
+    /** True when the colors are display-encoded (sRGB); false for data and colors read as stored */
     bool bSrgb = false;
 
     /** True when its pixels stay sharp squares where it draws larger than it is, as pixel art does */

@@ -5,12 +5,7 @@
 #include "CoreMinimal.h"
 #include "Reflection/PropertyMarkers.h"
 
-// How a surface looks, as a .material file holds it in its [Material] table. A material may be based on another: its file
-// then holds only the values that it changes, and follows the other one in everything else
-//
-//     [Material]
-//     BasedOn = "<the id of another material>"
-//     Color = "#C8553DFF"
+// How a surface looks, as a .material file holds it
 struct MSTRUCT(DisplayName("Material")) FMaterial final
 {
     /** The material that gives every value this one does not change; empty for none */

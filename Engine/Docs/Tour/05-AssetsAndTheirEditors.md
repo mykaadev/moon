@@ -32,7 +32,7 @@ Each asset has a .meta file beside it with its id and type. The registry reads a
 
 ## The asset types
 
-<!-- stop {"id": "asset-type", "file": "Engine/Source/Engine/Assets/Public/Assets/AssetsTypes.h", "from": "struct FAssetTypeDesc final", "to": "int32 Order", "mark": ["FName Name", "Extensions", "bFolderAsset"], "checked": "16f459abef70"} -->
+<!-- stop {"id": "asset-type", "file": "Engine/Source/Engine/Assets/Public/Assets/AssetsTypes.h", "from": "struct FAssetTypeDesc final", "to": "int32 Order", "mark": ["FName Name", "Extensions", "bFolderAsset"], "checked": "b26b88b1c126"} -->
 
 A type of asset is a desc: its name in .meta files, the extensions of its files, and how tools show it. The module that loads a type registers it, so the engine has no fixed list of types.
 

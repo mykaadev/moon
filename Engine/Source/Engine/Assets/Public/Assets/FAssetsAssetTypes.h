@@ -5,9 +5,7 @@
 
 class MAssetTypes;
 
-// The types of asset that Assets owns: their names, as .meta files write them
-//
-//     const TArray<FAssetEntry> Found = Registry.GetEntries(FAssetsAssetTypes::Texture);
+// The types of asset that Assets owns, named as .meta files write them
 struct FAssetsAssetTypes final
 {
 public: // Functions

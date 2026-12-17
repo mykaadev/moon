@@ -17,8 +17,7 @@ struct doctest::StringMaker<FString>
     static doctest::String convert(const FString& Value) { return doctest::String(Value.GetCStr()); }
 };
 
-// A new, empty directory in the temporary directory of the system, deleted when this
-// object is destroyed
+// A new empty temporary directory, deleted when this object is destroyed
 class MTemporaryDirectory final
 {
 public: // Functions
@@ -51,12 +50,7 @@ private: // Variables
     FString Path;
 };
 
-// A glTF model that a test writes: its corner data goes into a .bin file beside it, and the
-// test writes the nodes, meshes and materials as JSON
-//
-//     MGltfTestModel Model;
-//     const int32 Corners = Model.AddFloats({0, 0, 1, 1, 0, 0, 0, 1, 0}, 3);
-//     const FString Path = Model.Save(Directory, "Rock", R"("nodes": [...], "meshes": [...])");
+// A glTF model a test writes: corner data in a .bin file, the rest as JSON
 class MGltfTestModel final
 {
 public: // Functions
@@ -78,8 +72,7 @@ public: // Functions
             5123, static_cast<int32>(Indices.size()), "SCALAR");
     }
 
-    /** Writes Name.gltf and Name.bin into Directory, with Json between the asset's version and the data, and returns
-     *  the .gltf's path */
+    /** Writes Name.gltf and Name.bin into Directory and returns the .gltf path */
     FString Save(FStringView Directory, FStringView Name, FStringView Json) const
     {
         const FString Binary = FString::Format("{}.bin", Name);
@@ -94,7 +87,7 @@ public: // Functions
     }
 
 private:
-    /** Adds Data as a view and an accessor of Count elements of Type, made of components of the type Component */
+    /** Adds Data as a view and an accessor of Count elements of Type */
     int32 Add(TArrayView<const uint8> Data, int32 Component, int32 Count, FStringView Type)
     {
         while (Bytes.Num() % 4 != 0)
@@ -128,8 +121,7 @@ class FMeshImportTest final
 public: // Functions
     FMeshImportTest() = delete;
 
-    /** A model of one triangle with the corners (1, 0, 0), (0, 1, 0) and (0, 0, 1) in glTF's meters, facing (1, 1, 1),
-     *  under the nodes of Nodes; its mesh is 0 */
+    /** A one-triangle model with the given corners in glTF meters */
     [[nodiscard]] static FString SaveTriangle(const MTemporaryDirectory& Directory, FStringView Nodes)
     {
         MGltfTestModel Model;
@@ -142,9 +134,7 @@ public: // Functions
                 Nodes, Positions, Normals));
     }
 
-    /** A model of a square from (0, 0, 0) to (1, 1, 0) in glTF's meters, facing +Z, with U along +X and V down, and a
-     *  material with a normal map; with bTangent, the file gives each corner the tangent (1, 0, 0, 1), as the image's
-     *  top lies along the normal crossed with +X. Node is the JSON of its one node, which shows mesh 0 */
+    /** A unit square model facing +Z with a normal map */
     [[nodiscard]] static FString SaveSquare(const MTemporaryDirectory& Directory, FStringView Node, bool bTangent)
     {
         MGltfTestModel Model;
@@ -171,8 +161,7 @@ public: // Functions
         return Loaded.StealValue();
     }
 
-    /** True when the front of each triangle of Mesh, its corners turning clockwise seen from the front, faces the way
-     *  its first corner's normal does */
+    /** True when each triangle's front faces the way its first corner's normal does */
     [[nodiscard]] static bool FacesItsNormals(const FMeshData& Mesh)
     {
         for (int32 Index = 0; Index + 2 < Mesh.Indices.Num(); Index += 3)
@@ -190,8 +179,7 @@ public: // Functions
     }
 };
 
-// The types the asset tests read: those of Assets, with copies of the scene and prefab types as folder
-// assets, since Assets cannot link the module that owns them; for tests only
+// The types the asset tests read, with copies of scene and prefab types; for tests only
 struct FAssetsTestTypes final
 {
 public: // Functions

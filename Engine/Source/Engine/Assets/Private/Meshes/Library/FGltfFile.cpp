@@ -154,7 +154,7 @@ TResult<void> FGltfReader::AddNode(FGltfImport& Import, const cgltf_node& Node, 
     const FMatrix44 Placed = Part >= 0 ? Import.PartInverses[Part] * World : World;
     if (Collision.IsSet())
     {
-        // An empty node that only groups others gives no shape of its own; a shape under a part moves with it
+        // An empty node that only groups others gives no shape of its own
         if (Node.mesh != nullptr || Node.children_count == 0)
         {
             AddCollision(Import, Node, Collision.GetValue(), Index, Part, Name);

@@ -63,14 +63,13 @@ struct FGltfImport final
     /** True when a material has a normal map, so every corner needs a tangent */
     bool bTangents = false;
 
-    /** The levels of detail beside the full mesh that nodes hold, one bit each: bit 1 for _LOD1 up to bit 7 */
+    /** The levels of detail beside the full mesh that nodes hold, one bit each */
     uint8 LodMask = 0;
 
     /** Centimeters in one of glTF's meters */
     static constexpr float CentimetersPerMeter = 100.0f;
 
-    /** How many centimeters one of the file's meters becomes; more or less than 100 when the mesh is imported at
-     *  another scale */
+    /** How many centimeters one of the file's meters becomes; not 100 at another import scale */
     float UnitsPerMeter = CentimetersPerMeter;
 };
 
@@ -83,7 +82,7 @@ struct FGltfTangents final
     /** For each corner, 1 when the file gives its tangent, which stays */
     const TArray<uint8>& FileTangents;
 
-    /** Three corners per triangle that has a corner without a tangent from the file, wound for MikkTSpace */
+    /** Three corners per triangle that has a corner without a file tangent */
     TArray<uint32> Faces;
 
     /** Constructor */
@@ -151,7 +150,7 @@ class FGltfReader final
 public: // Functions
     FGltfReader() = delete;
 
-    /** Moves the levels of detail down to close the gaps between those the nodes hold, warning about each gap */
+    /** Moves the levels of detail down to close the gaps, warning about each */
     static void CloseLodGaps(FGltfImport& Import);
 
     /** Reads every material, then a plain one for the primitives that name none */
@@ -164,28 +163,24 @@ public: // Functions
     /** Warns once about each feature of Source that the engine does not draw */
     static void WarnIgnoredFeatures(FGltfImport& Import, const struct cgltf_material& Source);
 
-    /** The image View shows among the mesh's, added on first use with the color space bSrgb and the cut-out alpha
-     *  Cutoff (0 for none), or -1 for none */
+    /** Gets the index of the image View shows, adding it on first use; -1 for none */
     [[nodiscard]] static int32 AddImage(
         FGltfImport& Import, const struct cgltf_texture_view& View, bool bSrgb, float Cutoff, FStringView Name);
 
-    /** Reads the key "Cells": [Columns, Rows] of a material's JSON extras into Material; false when it is there but not
-     *  two whole numbers from 1 to 256 */
+    /** Reads the "Cells": [Columns, Rows] extras key */
     [[nodiscard]] static bool ReadCells(FStringView Extras, FMeshMaterial& Material);
 
     /** Where the value of the top-level key Key of the JSON object Json starts, or -1 when it has none */
     [[nodiscard]] static int32 FindTopKey(FStringView Json, FStringView Key);
 
-    /** The image Image of the file, decoded; Directory holds the model, for an image in a file of its own */
+    /** The decoded image Image of the file */
     [[nodiscard]] static TResult<FImage> ReadImage(const struct cgltf_image& Image, FStringView Directory);
 
-    /** Adds Node under the mesh's node Parent, then its children; the Parent arguments are the roles of the node
-     *  above */
+    /** Adds Node under the mesh's node Parent, then its children */
     static TResult<void> AddNode(FGltfImport& Import, const struct cgltf_node& Node, int32 Parent,
         int32 ParentLod, int32 ParentPart, TOptional<EMeshCollisionShape> ParentCollision);
 
-    /** The part a node called Name at World starts or joins, as the mesh's node NodeIndex, or ParentPart when it is
-     *  none */
+    /** Gets the part that the node called Name starts or joins */
     [[nodiscard]] static int32 GetPart(
         FGltfImport& Import, FStringView Name, int32 NodeIndex, int32 ParentPart, const FMatrix44& World);
 
@@ -195,47 +190,42 @@ public: // Functions
     /** Warns when World mirrors, which turns the triangles around */
     static void WarnIfMirrored(FGltfImport& Import, const FMatrix44& World, FStringView Name);
 
-    /** Adds a point or spot Light held by a node at World; a directional light, or one under a level of detail Lod
-     *  above 0, is left out with a warning */
+    /** Adds a point or spot Light at World */
     static void AddLight(FGltfImport& Import, const struct cgltf_light& Light, const FMatrix44& World, int32 Lod,
         FStringView Name);
 
-    /** Adds one primitive of a mesh, moved by World, at the level of detail Lod, in the part Part or -1 for the body */
+    /** Adds one primitive of a mesh at the level of detail Lod, in part Part */
     static TResult<void> AddPrimitive(FGltfImport& Import, const struct cgltf_primitive& Primitive,
         const FMatrix44& World, int32 Lod, int32 Part, FStringView Name);
 
     /** The corner lists of Primitive */
     [[nodiscard]] static FGltfAttributes FindAttributes(const struct cgltf_primitive& Primitive);
 
-    /** Adds the corners of Attributes, moved by World, to the mesh, with their tangents when the mesh needs them */
+    /** Adds the corners of Attributes, moved by World, to the mesh */
     static void AddVertices(
         FGltfImport& Import, const FGltfAttributes& Attributes, const FMatrix44& World);
 
-    /** Adds the triangles of Primitive to Run, turned around when World mirrors them; an error when one names a missing
-     *  corner */
+    /** Adds the triangles of Primitive to Run, flipped when World mirrors them */
     [[nodiscard]] static TResult<void> AddTriangles(
         const struct cgltf_primitive& Primitive, const FMatrix44& World, FGltfRun& Run, FStringView Name);
 
     /** Gives each corner of Run the average facing of its triangles */
     static void AverageNormals(FMeshData& Mesh, const FGltfRun& Run);
 
-    /** Adds the corners of Node's triangles, in its own space, as the collision shape Shape of the mesh's node
-     *  NodeIndex, moving with Part or the body for -1 */
+    /** Adds the corners of Node's triangles as collision shape Shape of node NodeIndex */
     static void AddCollision(FGltfImport& Import, const struct cgltf_node& Node, EMeshCollisionShape Shape,
         int32 NodeIndex, int32 Part, FStringView Name);
 
-    /** Puts the triangles and corners in order of level of detail, part, material, then node, with one section for each
-     *  level, part and material */
+    /** Orders triangles by level of detail, part, material, then node, with a section for each */
     static void AddSections(FGltfImport& Import);
 
-    /** Makes the tangents of the corners that the file gives none, from their places, normals and texture points */
+    /** Makes the tangents of the corners that the file gives none */
     static void MakeTangents(FGltfImport& Import);
 
     /** The shape a node called Name stands for, when it is a collision node */
     [[nodiscard]] static TOptional<EMeshCollisionShape> GetCollisionShape(FStringView Name);
 
-    /** A node's matrix from glTF's axes, in meters, to the engine's, in centimeters, as a place, a rotation and a
-     *  scale */
+    /** A node's matrix from glTF's axes and meters to the engine's */
     [[nodiscard]] static FTransform ToEngineTransform(const FGltfImport& Import, const FMatrix44& Matrix);
 
     /** A point or direction from glTF's axes to the engine's, multiplied by Scale */

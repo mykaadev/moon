@@ -254,7 +254,7 @@ TEST_CASE("An asset shows by its name and is found by its name, its path with or
     CHECK(Registry.GetContentPath(*Registry.FindAsset(CratePrefab)) == "Prefabs/Crate/Crate.prefab");
     CHECK(Registry.GetDisplayPath(*Registry.FindAsset(Ship)) == "Content/Sprites/Ship");
 
-    // A scene or prefab named after its folder shows as the folder; one named otherwise keeps its name
+    // A scene or prefab named after its folder shows as the folder
     CHECK(Registry.GetDisplayPath(*Registry.FindAsset(CratePrefab)) == "Content/Prefabs/Crate");
     CHECK(Registry.GetDisplayPath(*Registry.FindAsset(Chase)) == "Content/Prefabs/Camera/ChaseCamera");
     CHECK(Registry.Describe(*Registry.FindAsset(CratePrefab)) == "Crate \xC2\xB7 Prefab \xC2\xB7 Content/Prefabs/Crate");
@@ -356,7 +356,7 @@ TEST_CASE("A module's assets are found beside the project's, whose own win by na
     REQUIRE(Refused.IsError());
     CHECK(Refused.GetError().Message == "Box belongs to the module Blocks. Duplicate it to change it.");
 
-    // A project without a content folder still has the modules'; without the module, none of its files are there
+    // A project without a content folder still has the modules'
     const FString Missing = FPath::Combine(Project.GetPath(), "Missing");
     CHECK(MAssetRegistry::Create(Missing, FAssetsTestTypes::Get(), Modules).GetValue()->Num() == 4);
     CHECK(MAssetRegistry::Create(Project.GetPath(), FAssetsTestTypes::Get()).GetValue()->Num() == 2);

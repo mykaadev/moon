@@ -21,15 +21,7 @@ struct FAssetEntry final
     FString Module;
 };
 
-// One type of asset, which the module that owns it registers in MAssetTypes
-//
-//     FAssetTypeDesc Desc;
-//     Desc.Name = FAudioAssetTypes::Sound;
-//     Desc.Extensions = {"wav", "ogg"};
-//     Desc.Icon = EUIIcon::Music;
-//     Desc.Hue = EUIHue::Violet;
-//     Desc.Order = 4;
-//     AssetTypes.Register(Desc);
+// One type of asset, registered in MAssetTypes by the module that owns it
 struct FAssetTypeDesc final
 {
 public: // Functions
@@ -55,8 +47,7 @@ public: // Variables
     /** Whether an asset in a folder of its own name is shown and found as that folder, such as a scene */
     bool bFolderAsset = false;
 
-    /** Whether its source file is TOML text that may name other assets by id, such as authored values; set for each type
-     *  that MAssetRegistry::LoadText reads */
+    /** Whether its file is TOML that can name other assets by id */
     bool bTextReferences = false;
 
     /** The icon of the type in the editor */

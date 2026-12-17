@@ -25,8 +25,7 @@ struct FMeshTangent final
     /** The direction in which the texture's U grows, along the surface */
     FVector Direction;
 
-    /** 1 or -1: the direction toward the top of the image, where V shrinks, is Sign times the cross product of the
-     *  normal and Direction */
+    /** 1 or -1: whether the image's top follows the cross of the normal and Direction */
     float Sign = 1.0f;
 };
 
@@ -39,22 +38,14 @@ struct FMeshImage final
     /** True when it holds display-encoded color, false for linear values */
     bool bSrgb = false;
 
-    /** For a cut-out's base color, the alpha below which pixels are cut out, whose share its smaller sizes keep; 0 for
-     *  any other image */
+    /** For a cut-out's base color, the alpha below which pixels are cut; 0 for other images */
     float Cutoff = 0.0f;
 
     /** True when both name the same image decoded the same way */
     [[nodiscard]] bool operator==(const FMeshImage& Other) const = default;
 };
 
-// One surface a layered material blends in, such as rock or sand, read from image assets that
-// repeat Tiling times across the mesh's texture coordinates
-//
-//     FMaterialLayer Sand;
-//     Sand.BaseColor = SandColor;
-//     Sand.Orm = SandOrm;
-//     Sand.Tiling = 64.0f;
-//     Ground.Layers.Add(Sand);
+// One blended surface layer, such as rock or sand, repeated Tiling times across the mesh
 struct MSTRUCT(DisplayName("Material Layer")) FMaterialLayer final
 {
     /** The color image, display-encoded; empty for white */
@@ -65,8 +56,7 @@ struct MSTRUCT(DisplayName("Material Layer")) FMaterialLayer final
     MPROPERTY(EditAnywhere, AssetType(FAssetsAssetTypes::Texture))
     FAssetId Normal;
 
-    /** The image with ambient occlusion in red, roughness in green and metalness in blue; empty for a fully rough,
-     *  unoccluded non-metal */
+    /** The image with occlusion in red, roughness in green and metalness in blue */
     MPROPERTY(EditAnywhere, AssetType(FAssetsAssetTypes::Texture), DisplayName("ORM"),
         Tooltip("Ambient occlusion in red, roughness in green, metalness in blue. Empty: fully rough, not metal"))
     FAssetId Orm;
@@ -118,28 +108,25 @@ struct FMeshMaterial final
     /** Points whose coverage is below this are cut out; 0 for a surface drawn whole */
     float AlphaCutoff = 0.0f;
 
-    /** True when both sides are drawn; false when the back is hidden, as for the faces of a closed shape */
+    /** True when both sides are drawn */
     bool bDoubleSided = true;
 
-    /** How many cells across the images are split into, so one instance draws one of them, such as a crate's number */
+    /** How many cells across the images are split into */
     int32 CellColumns = 1;
 
     /** How many cells down the images are split into */
     int32 CellRows = 1;
 
-    /** Up to MaxLayers surfaces blended by LayerWeights; with any, they give the color, roughness, metalness, occlusion
-     *  and normal, which the values above multiply */
+    /** Up to MaxLayers surfaces blended by LayerWeights; the values above multiply their result */
     TArray<FMaterialLayer> Layers;
 
-    /** The image asset whose red, green, blue and alpha weigh the layers in order across the mesh's texture
-     *  coordinates; empty weighs them equally */
+    /** The image asset whose channels weigh the layers in order; empty weighs them equally */
     FAssetId LayerWeights;
 
-    /** A display-encoded image asset that multiplies the base color across the mesh's texture coordinates, in place of
-     *  BaseColorImage; empty for none */
+    /** A display-encoded image that multiplies the base color instead of BaseColorImage */
     FAssetId ColorMap;
 
-    /** The color of the lines of a grid on the surface, display-encoded; its alpha is how much they cover the base color */
+    /** The color of the grid lines, display-encoded */
     FColor LineColor = FColor::Black();
 
     /** How wide a square of that grid is, in centimeters; 0 for no grid. A model's materials have none */
@@ -184,8 +171,7 @@ struct FMeshNode final
     bool bSocket = false;
 };
 
-// A piece of a mesh that moves on its own, such as a radar dish: its corners lie in its node's
-// own space, so an entity that draws it places it
+// A piece of a mesh that moves on its own, such as a radar dish
 struct FMeshPart final
 {
     /** Its node among the mesh's */
@@ -194,7 +180,7 @@ struct FMeshPart final
     /** The part it hangs from among the mesh's, or -1 for the body */
     int32 Parent = -1;
 
-    /** The corners of the box around its full detail with the smallest and the largest coordinates, in its own space */
+    /** The corners of the box around its full detail, in its own space */
     FVector BoundsMin;
     FVector BoundsMax;
 };
@@ -220,7 +206,7 @@ struct FMeshLight final
     /** The angle from its axis inside which it shines fully, in degrees */
     float InnerConeAngle = 0.0f;
 
-    /** The angle from its axis where its light ends, in degrees; 180 for a point light, which shines all around */
+    /** The angle from its axis where its light ends, in degrees */
     float OuterConeAngle = 180.0f;
 };
 
@@ -255,8 +241,7 @@ struct FMeshBvhNode final
     /** The corners of the box, in the mesh's space */
     FVector Min;
 
-    /** With Count above 0, the first of its triangles among the tree's; otherwise its first child, followed by the
-     *  second */
+    /** With Count above 0, its first triangle in the tree; otherwise its first child */
     int32 FirstOrChild = 0;
 
     /** The other corner of the box */

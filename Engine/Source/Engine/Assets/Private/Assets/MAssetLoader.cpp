@@ -12,7 +12,7 @@
 
 static constexpr FLogCategory LogAssetLoader = FLogCategory("Assets");
 
-// What a mesh's read hands back, or why it failed. Only the job writes it, and only before it is done
+// What a mesh's read hands back, or why it failed
 struct FMeshRead final
 {
     /** The data, once a read of it succeeded */
@@ -280,8 +280,7 @@ void MAssetLoader::StartRead(FAssetId Id, FMeshEntry& Entry, bool bData, bool bI
         return;
     }
 
-    // The worker writes only into its own result; the entry takes it on the main thread. The data read before is shared
-    // and never changes
+    // The worker writes only its own result and the entry takes it on the main thread
     const FString File = Path.GetValue();
     const FString Cooked = bReadCooked && FCookedFile::CanCook(File)
         ? FCookedFile::GetDirectory(Registry.GetContentDirectory())

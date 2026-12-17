@@ -3,8 +3,7 @@
 #include "AssetsTestHelpers.h"
 #include "Jobs/MJobSystem.h"
 
-// A content folder with one model, Rock.gltf, of one triangle, an image file that is not an image,
-// and their .meta files
+// A content folder with one triangle model, a fake image file and their .meta files
 class FAssetLoaderTest final
 {
 public: // Functions
@@ -121,7 +120,7 @@ TEST_CASE("The loader explains assets it cannot read, and takes data made in cod
     CHECK(NotImage.GetError().Message.Contains("not a"));
     CHECK(Loader.LoadHeightMap(Test.Heights).IsError());
 
-    // Made in code: each is a new shared copy, a mesh gets its box, and neither is released or reloaded
+    // Made in code: each is a new shared copy, never released or reloaded
     const FAssetId Made = FAssetId::New();
     FGrayImage MadeHeights;
     MadeHeights.Width = 1;

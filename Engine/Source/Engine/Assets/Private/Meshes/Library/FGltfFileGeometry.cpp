@@ -255,8 +255,7 @@ FMeshVertex& FGltfTangents::GetCorner(int Face, int Vertex) const
 
 TArray<uint32> FGltfTangents::FindFaces(const FGltfImport& Import)
 {
-    // MikkTSpace takes a front face as counterclockwise in a right-handed space; the engine's axes are left-handed,
-    // so each triangle's last two corners swap places
+    // MikkTSpace wants right-handed faces, so each triangle's last two corners swap
     TArray<uint32> Faces;
     const TArray<uint32>& Indices = Import.Mesh.Indices;
     const TArray<uint8>& Given = Import.FileTangents;

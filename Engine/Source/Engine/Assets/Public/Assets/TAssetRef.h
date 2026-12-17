@@ -3,14 +3,11 @@
 #include "Assets/FAssetId.h"
 #include "CoreMinimal.h"
 
-// The type of asset that a class loads from, as the constant of its owner; each loadable class gives its own
+// The type of asset that a class loads from, as a constant
 template <typename AssetClass>
 struct TAssetTypeName;
 
-// A reference to an asset of one type, saved as the asset's id. The editor offers only assets of that type
-//
-//     MPROPERTY(EditAnywhere)
-//     TAssetRef<MSound> HitSound;
+// A reference to an asset of one type, saved as its id
 template <typename AssetClass>
 struct TAssetRef final
 {

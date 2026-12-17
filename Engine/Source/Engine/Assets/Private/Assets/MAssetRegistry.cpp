@@ -120,7 +120,7 @@ void MAssetRegistry::PollSoon()
 
 TResult<FString> MAssetRegistry::LoadText(FAssetId Id, FName Expected) const
 {
-    // A delete looks for users only in the files of such types, so a type that forgets it would break without a warning
+    // A delete looks for users only in the files of such types
     const FAssetTypeDesc* const Type = AssetTypes.FindDesc(Expected);
     ENGINE_CHECKF(Type == nullptr || Type->bTextReferences, "The asset type '{}' is read as text: set its bTextReferences.",
         Expected.GetText());
@@ -260,8 +260,7 @@ TResult<FAssetEntry> MAssetRegistry::Resolve(FStringView Text, TArrayView<const 
         }
     }
 
-    // Then the project's own assets, whose paths may leave out Content: an exact path wins, otherwise every asset the
-    // text could name is a match. A module's asset is a match only when the project has none
+    // Then project assets, whose paths may omit Content: an exact path wins, else all matches
     const FString ProjectPrefix = FString::Format("{}/", ProjectRoot);
     const bool bProjectOnly = Path.StartsWith(ProjectPrefix);
     if (bProjectOnly)

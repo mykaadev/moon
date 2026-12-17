@@ -4,8 +4,7 @@
 
 TEST_CASE("A glTF model loads in the engine's axes and centimeters, with its material")
 {
-    // One triangle with the corners (0, 0, 1), (1, 0, 0) and (0, 1, 0), lifted 2 m;
-    // orange, half metal, rough, glowing faintly
+    // One lifted triangle, orange, half metal, rough and faintly glowing
     const MTemporaryDirectory Directory;
     MGltfTestModel Model;
     const int32 Positions = Model.AddFloats({0, 0, 1, 1, 0, 0, 0, 1, 0}, 3);
@@ -80,8 +79,7 @@ TEST_CASE("A model that is not glTF is an error")
 
 TEST_CASE("The tree of nodes is kept, with sockets, and places nodes as their parents do")
 {
-    // A body 1 m up, turned a quarter about glTF's up; a wheel 0.5 m along its glTF +Z; a hitch with no mesh 1 m along
-    // its glTF -X
+    // A body, a wheel and a mesh-less hitch, each placed by its own glTF offset
     const MTemporaryDirectory Directory;
     const FString Path = FMeshImportTest::SaveTriangle(Directory,
         R"({"name": "Body", "translation": [0, 1, 0], "rotation": [0, 0.7071068, 0, 0.7071068], "children": [1, 2]},
@@ -115,8 +113,7 @@ TEST_CASE("The tree of nodes is kept, with sockets, and places nodes as their pa
 TEST_CASE("Point and spot lights in a model are kept in centimeters and degrees at their nodes; a directional light, "
           "and one under a level of detail, are warned about")
 {
-    // A body 1 m up; a spot 0.5 m along its glTF +Z, turned to shine down; a lamp 1 m along glTF +X; a sun; a lamp
-    // under a level of detail
+    // A body, a spot light, a lamp, a sun and a lamp under a level of detail
     const MTemporaryDirectory Directory;
     MGltfTestModel Model;
     const int32 Positions = Model.AddFloats({1, 0, 0, 0, 1, 0, 0, 0, 1}, 3);
@@ -150,7 +147,7 @@ TEST_CASE("Point and spot lights in a model are kept in centimeters and degrees 
     CHECK(Spot.InnerConeAngle == doctest::Approx(10.0f));
     CHECK(Spot.OuterConeAngle == doctest::Approx(30.0f));
 
-    // A light with no range is given none, to end where it falls to 1 lux; a point light shines all around
+    // A light with no range is given none
     const FMeshLight& Lamp = Mesh.Lights[1];
     CHECK(Lamp.Position.Equals(FVector(0.0f, -100.0f, 100.0f), 0.01f));
     CHECK(Lamp.Range == doctest::Approx(0.0f));
@@ -165,7 +162,7 @@ TEST_CASE("Point and spot lights in a model are kept in centimeters and degrees 
 
 TEST_CASE("Normals turn with the inverse transpose of a node's matrix, and a mirrored node turns its triangles around")
 {
-    // Stretched twice along glTF's X, the plane x + y + z = 1 becomes x / 2 + y + z = 1, facing (0.5, 1, 1)
+    // Stretched twice along glTF's X, the plane becomes x / 2 + y + z = 1
     {
         const MTemporaryDirectory Directory;
         const FString Path =
@@ -279,7 +276,7 @@ TEST_CASE(
     const FMeshData Mesh = FMeshImportTest::Load(Path);
     CHECK(Mesh.Warnings.IsEmpty());
 
-    // The piece under the empty level-1 node is level 1, and the part under the collision node is not drawn
+    // The piece under the empty level-1 node is level 1
     REQUIRE(Mesh.Sections.Num() == 2);
     CHECK(Mesh.Sections[0].Lod == 0);
     CHECK(Mesh.Sections[1].Lod == 1);
@@ -346,8 +343,7 @@ TEST_CASE("What a model leaves out is warned about, each once")
 TEST_CASE("PART_ nodes become parts with sections of their own in their own space; a part's simpler level joins it, "
           "and collision under a part moves with it")
 {
-    // A body, a mount part holding a bolt and a dish part, the dish's simpler level elsewhere in the tree,
-    // and two boxes
+    // A body, a mount holding a bolt and a dish, the dish's simpler level, and two boxes
     const MTemporaryDirectory Directory;
     MGltfTestModel Model;
     const int32 Positions = Model.AddFloats({1, 0, 0, 0, 1, 0, 0, 0, 1}, 3);
@@ -372,14 +368,12 @@ TEST_CASE("PART_ nodes become parts with sections of their own in their own spac
     CHECK(Mesh.Parts[0].Parent == -1);
     CHECK(Mesh.Parts[1].Parent == 0);
 
-    // Each part's corners lie in its own space: the dish, a meter up under the mount, has the same box as the body's
-    // triangle where it is
+    // Each part's corners lie in its own space, so the dish box matches the body's triangle
     CHECK((Mesh.Parts[1].BoundsMin - Mesh.BoundsMin).Length() < 0.01f);
     CHECK((Mesh.Parts[1].BoundsMax - Mesh.BoundsMax).Length() < 0.01f);
     CHECK((Mesh.Parts[0].BoundsMax - Mesh.BoundsMax).Length() < 0.01f);
 
-    // The full detail first: the body, the mount with its bolt, the dish; then the dish's simpler level, which shares
-    // its part
+    // Sections run full detail first, then the dish's simpler level that shares its part
     REQUIRE(Mesh.Sections.Num() == 4);
     CHECK(Mesh.Sections[0].Lod == 0);
     CHECK(Mesh.Sections[0].Part == -1);
