@@ -77,7 +77,7 @@ int main(int ArgumentCount, char** Arguments)
 
     // The launcher is in <Engine>/Binaries/<Configuration>
     const FString EngineDirectory = FPath::Normalize(FPath::Combine(FPlatformPaths::GetExecutableDirectory(), "../.."));
-    if (!FFileSystem::IsFile(FPath::Combine(EngineDirectory, "CMake/EngineSettings.cmake")))
+    if (!FFileSystem::IsFile(FPath::Combine(EngineDirectory, "Version.txt")))
     {
         FLog::Error(LogLauncherMain, "Cannot find the engine folder next to the launcher (looked in '{}'). Run the launcher from <Engine>/Binaries/<Configuration>.", EngineDirectory);
         return 1;

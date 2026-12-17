@@ -57,8 +57,9 @@ compile_commands.json
 *.bak
 *.swp
 
-# vcpkg
-vcpkg_installed/
+# Solutions and code editor settings that the build writes
+*.slnx
+/Projects/*/.vscode/
 
 # debug information files
 *.dwo

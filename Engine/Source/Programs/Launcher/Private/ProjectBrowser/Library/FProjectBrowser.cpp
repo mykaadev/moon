@@ -520,8 +520,6 @@ TArray<FToolchainLine> FProjectBrowser::GetToolchain()
 #endif
     TArray<FToolchainLine> Lines;
     Lines.Add({FString::Format("GCC {}.{} · {}", __GNUC__, __GNUC_MINOR__, Reflection), bReflection});
-    Lines.Add({FString::Format("CMake {} · {}", LAUNCHER_CMAKE_VERSION, LAUNCHER_CMAKE_GENERATOR), true});
-    Lines.Add({FString(LAUNCHER_HAS_CCACHE ? "ccache found" : "ccache not found"), LAUNCHER_HAS_CCACHE != 0});
     return Lines;
 }
 

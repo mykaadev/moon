@@ -96,7 +96,7 @@ public: // Functions
     /** Whether the form's name can become a project; the error says why not */
     [[nodiscard]] static TResult<void> ValidateNewProject(const FProjectBrowserData& Data);
 
-    /** What built the launcher: the compiler, CMake and ccache */
+    /** What built the launcher */
     [[nodiscard]] static TArray<FToolchainLine> GetToolchain();
 
     /** A project tile's color, picked from the project's name */
