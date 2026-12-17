@@ -168,6 +168,54 @@ TEST_CASE("The moon lights the view while the sun is down, less the less of it i
     CHECK_FALSE(Test.See().bSunShadows);
 }
 
+TEST_CASE("Clouds show in a sky, counted from its ground, and not without one or while switched off")
+{
+    MAtmosphereTest Test;
+    const MEntity Clouds = Test.World->CreateEntity("Clouds");
+    Clouds.AddComponent<FTransformComponent>().Local.Location = FVector(0.0f, 0.0f, 100000.0f);
+    Clouds.AddComponent<FCloudsComponent>().Coverage = 0.7f;
+    CHECK_FALSE(Test.See().Sky.IsSet());
+
+    // The sky's ground is 500 m below the clouds' entity, and the clouds 1500 m above that
+    const MEntity Sky = Test.MakeSun(45.0f, 100000.0f, true);
+    Sky.EditComponent<FTransformComponent>().Local.Location = FVector(0.0f, 0.0f, 50000.0f);
+    const FRenderSky Seen = Test.See(350000.0f).Sky.GetValue();
+    REQUIRE(Seen.Clouds.IsSet());
+    CHECK(Seen.Clouds.GetValue().Coverage == doctest::Approx(0.7f));
+    CHECK(Seen.Clouds.GetValue().Bottom == doctest::Approx(2.0f));
+    CHECK(Seen.Clouds.GetValue().Thickness == doctest::Approx(1.5f));
+    CHECK(Seen.Clouds.GetValue().Place.X == 0.0f);
+    Clouds.SetActive(false);
+    CHECK_FALSE(Test.See().Sky.GetValue().Clouds.IsSet());
+}
+
+TEST_CASE("The wind moves the clouds along their forward arrow in a game, and a new wind moves them on from there")
+{
+    MComponentRegistry Types;
+    MAtmosphere::RegisterComponents(Types);
+    MAtmosphere::RegisterSubsystem(Types);
+    const TUniquePtr<MWorld> World = MWorld::Create(&Types, EWorldType::Game);
+    const MEntity Sky = World->CreateEntity("Sky");
+    Sky.AddComponent<FTransformComponent>();
+    Sky.AddComponent<FDirectionalLightComponent>();
+    Sky.AddComponent<FSkyComponent>();
+    const MEntity Clouds = World->CreateEntity("Clouds");
+    Clouds.AddComponent<FTransformComponent>().Local.Rotation = FRotator(0.0f, 90.0f, 0.0f).ToQuat();
+    Clouds.AddComponent<FCloudsComponent>().Wind = 2000.0f;
+    const auto GetDrift = [&World]
+    {
+        FSceneView View;
+        FRenderFrames::AddLights(*World, View);
+        return View.Sky.GetValue().Clouds.GetValue().Place.Y * -100000.0f;
+    };
+    World->Update(0.1f);
+    const float First = GetDrift();
+    CHECK(First == doctest::Approx(200.0f));
+    Clouds.EditComponent<FCloudsComponent>().Wind = -1000.0f;
+    World->Update(0.1f);
+    CHECK(GetDrift() == doctest::Approx(First - 100.0f));
+}
+
 TEST_CASE("A fog shows with and without a sky, counted from its entity's height, and not while it is switched off")
 {
     MAtmosphereTest Test;

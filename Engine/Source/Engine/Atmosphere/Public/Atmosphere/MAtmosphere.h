@@ -4,16 +4,16 @@
 #include "World/MEntity.h"
 #include "World/MSubsystem.h"
 
-// Gives each view of a world its sky, its night and its fog: the Sky with the brightest sun on its own entity, the
-// Stars and the Moon, and the thickest Fog, in games and editors. At night the Moon lights the view in place of the
-// sun. Logs once what keeps them from working
+// Gives each view of a world its sky, its night, its clouds and its fog: the Sky with the brightest sun on its own entity,
+// the Stars and the Moon, the Clouds, which the wind moves while the game runs, and the thickest Fog, in games and editors.
+// At night the Moon lights the view in place of the sun. Logs once what keeps them from working
 //
 //     MAtmosphere::RegisterComponents(Types); // the module does these at startup
 //     MAtmosphere::RegisterSubsystem(Types);
 class MAtmosphere final : public MSubsystem
 {
 public: // Functions
-    /** Registers the components of the sky, the night and the fog with Types, so scenes save them and Details edits them */
+    /** Registers the components of the sky, the night, the clouds and the fog with Types, so scenes save them and Details edits them */
     static void RegisterComponents(class MComponentRegistry& Types);
 
     /** Registers the subsystem that worlds with any of them make, in games and editors */
@@ -21,6 +21,12 @@ public: // Functions
 
     /** Puts World's sky and its sun into View, in place of the sun and the sky light View has, and World's fog; leaves View alone without either */
     void AddToView(class MWorld& World, struct FSceneView& View) override;
+
+    /** Moves the clouds of World with their wind */
+    void OnUpdate(class MWorld& World, float DeltaTime) override;
+
+    /** Keeps the clouds of World in their places over the level */
+    void OnOriginShifted(class MWorld& World, const FVector& Offset) override;
 
 private: // Types
     /** The sky that shows, and what else the scene has */
@@ -44,6 +50,9 @@ private: // Functions
     /** Lights View by the moon of Sky while that is up, its sun being down; with neither there are no shadows */
     static void UseMoonlight(struct FSceneView& View, struct FRenderSky& Sky);
 
+    /** Puts World's clouds into the sky of View */
+    void AddClouds(class MWorld& World, struct FSceneView& View);
+
     /** Puts World's fog into View */
     void AddFog(class MWorld& World, struct FSceneView& View);
 
@@ -64,8 +73,12 @@ private: // Functions
     [[nodiscard]] static bool IsUp(const FVector& Direction, float Radius, const struct FRenderSky& Sky);
 
 private: // Variables
-    /** The last problem logged of the sky, of the stars and the moon, and of the fog, so each is logged once */
+    /** How far the wind has moved the clouds, in centimeters: a distance, so a new wind does not make them jump */
+    FVector2 CloudDrift;
+
+    /** The last problem logged of the sky, of the stars and the moon, of the clouds, and of the fog, so each is logged once */
     FStringView SkyProblem;
     FStringView NightProblem;
+    FStringView CloudProblem;
     FStringView FogProblem;
 };

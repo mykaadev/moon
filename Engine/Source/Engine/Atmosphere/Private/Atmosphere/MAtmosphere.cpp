@@ -22,6 +22,7 @@ void MAtmosphere::RegisterComponents(MComponentRegistry& Types)
     Types.Register<FSkyComponent>();
     Types.Register<FStarsComponent>();
     Types.Register<FMoonComponent>();
+    Types.Register<FCloudsComponent>();
     Types.Register<FFogComponent>();
 }
 
@@ -30,7 +31,8 @@ void MAtmosphere::RegisterSubsystem(MComponentRegistry& Types)
     FSubsystemType Type;
     Type.Group = ETickGroup::Late;
     Type.UsedWith = {&FReflection::GetStruct<FSkyComponent>(), &FReflection::GetStruct<FStarsComponent>(),
-        &FReflection::GetStruct<FMoonComponent>(), &FReflection::GetStruct<FFogComponent>()};
+        &FReflection::GetStruct<FMoonComponent>(), &FReflection::GetStruct<FCloudsComponent>(),
+        &FReflection::GetStruct<FFogComponent>()};
     Type.bInEditor = true;
     Types.RegisterSubsystem<MAtmosphere>(MoveTemp(Type));
 }
@@ -39,7 +41,27 @@ void MAtmosphere::AddToView(MWorld& World, FSceneView& View)
 {
     AddSky(World, View);
     AddNight(World, View);
+    AddClouds(World, View);
     AddFog(World, View);
+}
+
+void MAtmosphere::OnUpdate(MWorld& World, float DeltaTime)
+{
+    bool bFound = false;
+    World.Each<FCloudsComponent, FTransformComponent>([this, &bFound, DeltaTime](MEntity Entity, const FCloudsComponent& Clouds, const FTransformComponent& Place)
+    {
+        if (Entity.IsActive() && !bFound)
+        {
+            bFound = true;
+            const FVector Forward = Place.World.Rotation.RotateVector(FVector::Forward());
+            CloudDrift = CloudDrift + FVector2(Forward.X, Forward.Y).GetSafeNormal() * (Clouds.Wind * DeltaTime);
+        }
+    });
+}
+
+void MAtmosphere::OnOriginShifted(MWorld&, const FVector& Offset)
+{
+    CloudDrift = CloudDrift - FVector2(Offset.X, Offset.Y);
 }
 
 void MAtmosphere::AddSky(MWorld& World, FSceneView& View)
@@ -128,6 +150,38 @@ void MAtmosphere::UseMoonlight(FSceneView& View, FRenderSky& Sky)
     View.SunDirection = Direction;
     View.SunLight = Moon.Light * Share;
     View.bSunShadows = bShadows && Share > LeastShadowShare;
+}
+
+void MAtmosphere::AddClouds(MWorld& World, FSceneView& View)
+{
+    FRenderSky* const Sky = View.Sky.IsSet() ? &View.Sky.GetValue() : nullptr;
+    int32 Count = 0;
+    World.Each<FCloudsComponent, FTransformComponent>([this, &Count, &View, Sky](MEntity Entity, const FCloudsComponent& Clouds, const FTransformComponent& Place)
+    {
+        if (!Entity.IsActive() || ++Count > 1 || Sky == nullptr)
+        {
+            return;
+        }
+        FRenderClouds Seen;
+        Seen.Coverage = Clouds.Coverage;
+        Seen.Density = Clouds.Density;
+        Seen.Size = Clouds.Size;
+        Seen.Bottom = Sky->Height + (Place.World.Location.Z + Clouds.Height - View.Eye.Z) / CentimetersPerKilometer;
+        Seen.Thickness = Clouds.Thickness / CentimetersPerKilometer;
+        Seen.Place = (FVector2(View.Eye.X, View.Eye.Y) - CloudDrift) * (1.0f / CentimetersPerKilometer);
+        Seen.bCastShadows = Clouds.bCastShadows;
+        Sky->Clouds = Seen;
+    });
+    FStringView Problem;
+    if (Count > 0 && Sky == nullptr)
+    {
+        Problem = "The scene has Clouds but no Sky, so they do not show. Add the Sky prefab of the Atmosphere module.";
+    }
+    else if (Count > 1)
+    {
+        Problem = "The scene has several Clouds; only the first shows. Turn the others off or remove them.";
+    }
+    LogProblem(Problem, CloudProblem);
 }
 
 void MAtmosphere::AddFog(MWorld& World, FSceneView& View)
