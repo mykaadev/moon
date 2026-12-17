@@ -69,7 +69,7 @@ FInputActionId MInputActions::FindAction(FStringView Name) const
     {
         if (Actions[Index].Name.Equals(Name, ECaseSensitivity::Insensitive))
         {
-            return {Index};
+            return FInputActionId(Index);
         }
     }
     return {};
@@ -197,7 +197,7 @@ TArray<FInputContextInfo> MInputActions::GetContexts() const
     TArray<FInputContextInfo> Infos;
     for (const FContext& Context : Contexts)
     {
-        Infos.Add({Context.Name, Context.Priority, Context.Description, Context.bActive});
+        Infos.Add(FInputContextInfo(Context.Name, Context.Priority, Context.Description, Context.bActive));
     }
     Infos.StableSort([](const FInputContextInfo& Left, const FInputContextInfo& Right)
     {
@@ -264,7 +264,7 @@ FVector2 MInputActions::ReadBinding(const FInputBinding& Binding, const FInputDe
     }
     const float Magnitude = FMath::Abs(Value.X);
     const float Sign = Value.X > 0.0f ? 1.0f : -1.0f;
-    return {Magnitude <= Binding.DeadZone ? 0.0f : Sign * (Magnitude - Binding.DeadZone) / Range, 0.0f};
+    return FVector2(Magnitude <= Binding.DeadZone ? 0.0f : Sign * (Magnitude - Binding.DeadZone) / Range, 0.0f);
 }
 
 TArray<FInputBinding> MInputActions::GetBindings(FInputActionId Action) const
@@ -385,7 +385,7 @@ void MInputActions::FinishAction(FAction& Action)
         break;
     case EInputValueType::Axis1D:
         // Two opposite keys at once cancel out
-        Action.Value = {FMath::Clamp(Action.Value.X, -1.0f, 1.0f), 0.0f};
+        Action.Value = FVector2(FMath::Clamp(Action.Value.X, -1.0f, 1.0f), 0.0f);
         Action.bActive = Action.Value.X != 0.0f;
         break;
     case EInputValueType::Axis2D:

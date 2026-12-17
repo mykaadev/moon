@@ -90,7 +90,7 @@ void SInputMonitorPanel::DrawEvents()
 {
     // The newest event first: green when an action started, amber when a context blocked it
     SUI::SectionLabel("Recent");
-    SUI::BeginLog("Events", {0.0f, 0.0f}, EUILog::Plain);
+    SUI::BeginLog("Events", FVector2(0.0f, 0.0f), EUILog::Plain);
     for (int32 Index = Tool.GetData().Events.Num() - 1; Index >= 0; --Index)
     {
         const FInputActionEvent& Event = Tool.GetData().Events[Index];
@@ -111,17 +111,17 @@ void SInputMonitorPanel::DrawPad(const FInputActionInfo& Action)
     const float ColumnWidth = SUI::Scaled(150.0f);
     SUI::BeginGroup();
     {
-        const SUICanvas Canvas(Action.Name, {ColumnWidth, Diameter});
+        const SUICanvas Canvas(Action.Name, FVector2(ColumnWidth, Diameter));
         const FVector2 Center = FVector2(ColumnWidth * 0.5f, Diameter * 0.5f);
         const float Radius = Diameter * 0.5f;
         Canvas.FillCircle(Center, Radius, Colors.Field);
         Canvas.StrokeCircle(Center, Radius, Colors.Line);
-        Canvas.Line({Center.X, 0.0f}, {Center.X, Diameter}, Colors.LineSoft);
-        Canvas.Line({Center.X - Radius, Center.Y}, {Center.X + Radius, Center.Y}, Colors.LineSoft);
+        Canvas.Line(FVector2(Center.X, 0.0f), FVector2(Center.X, Diameter), Colors.LineSoft);
+        Canvas.Line(FVector2(Center.X - Radius, Center.Y), FVector2(Center.X + Radius, Center.Y), Colors.LineSoft);
 
         // Forward is up on the pad
         const float Reach = Radius - SUI::Scaled(7.0f);
-        Canvas.FillCircle({Center.X + Action.Value.X * Reach, Center.Y - Action.Value.Y * Reach}, SUI::Scaled(7.0f), Colors.Accent);
+        Canvas.FillCircle(FVector2(Center.X + Action.Value.X * Reach, Center.Y - Action.Value.Y * Reach), SUI::Scaled(7.0f), Colors.Accent);
     }
     // The label is centered under the pad; Indent takes sizes before scaling
     const FString Label = FString::Format("{} ({:+.2f}, {:+.2f})", Action.Name, Action.Value.X, Action.Value.Y);
@@ -148,21 +148,23 @@ void SInputMonitorPanel::DrawLamp(const FInputActionInfo& Action, float Width)
         State = FInputMonitor::FormatValue(Action);
     }
 
-    const SUICanvas Canvas(FString::Format("Lamp.{}", Action.Name), {Width, SUI::Scaled(40.0f)});
+    const SUICanvas Canvas(FString::Format("Lamp.{}", Action.Name), FVector2(Width, SUI::Scaled(40.0f)));
     const FVector2 Size = Canvas.GetSize();
     const FUIChipColors OnColors = FUIStyles::GetChipColors(Style, EUITone::Ok);
     Canvas.FillRect(FVector2::Zero(), Size, bOn ? OnColors.Background : Colors.PanelHeader, SUI::Scaled(4.0f));
     Canvas.StrokeRect(FVector2::Zero(), Size, bOn ? FColor::Lerp(OnColors.Background, OnColors.Text, 0.25f) : Colors.LineSoft, 1.0f, SUI::Scaled(4.0f));
     const float Middle = Size.Y * 0.5f;
-    Canvas.FillCircle({SUI::Scaled(15.0f), Middle}, SUI::Scaled(5.0f), bOn ? Colors.Ok : (bOff ? Colors.Line : Colors.TextDim));
+    Canvas.FillCircle(FVector2(SUI::Scaled(15.0f), Middle), SUI::Scaled(5.0f), bOn ? Colors.Ok : (bOff ? Colors.Line : Colors.TextDim));
 
     const float StateWidth = SUI::MeasureText(State, EUIFont::MonoSmall);
     const float NameLeft = SUI::Scaled(28.0f);
     {
         const float NameRoom = Size.X - NameLeft - StateWidth - SUI::Scaled(18.0f);
-        Canvas.TextInBox({NameLeft, Middle - SUI::GetLineHeight(EUIFont::Text) * 0.5f}, {NameLeft + NameRoom, Size.Y}, Action.Name, bOff ? Colors.TextFaint : Colors.Text);
+        Canvas.TextInBox(FVector2(NameLeft, Middle - SUI::GetLineHeight(EUIFont::Text) * 0.5f),
+            FVector2(NameLeft + NameRoom, Size.Y), Action.Name, bOff ? Colors.TextFaint : Colors.Text);
     }
     const SUIFontScope Small(EUIFont::MonoSmall);
-    Canvas.Text({Size.X - StateWidth - SUI::Scaled(10.0f), Middle - SUI::GetLineHeight(EUIFont::MonoSmall) * 0.5f}, State, Colors.TextFaint);
+    Canvas.Text(FVector2(Size.X - StateWidth - SUI::Scaled(10.0f),
+        Middle - SUI::GetLineHeight(EUIFont::MonoSmall) * 0.5f), State, Colors.TextFaint);
     SUI::Tooltip(FString::Join(Action.Bindings, "\n"));
 }

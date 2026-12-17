@@ -54,7 +54,7 @@ FVector2 MWindow::GetSizeInPixels() const
     int Width = 0;
     int Height = 0;
     SDL_GetWindowSizeInPixels(Handle, &Width, &Height);
-    return {static_cast<float>(Width), static_cast<float>(Height)};
+    return FVector2(static_cast<float>(Width), static_cast<float>(Height));
 }
 
 void MWindow::Show()

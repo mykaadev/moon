@@ -262,7 +262,7 @@ void MInput::OnWindowEvent(const SDL_Event& Event)
         break;
 
     case SDL_EVENT_MOUSE_MOTION:
-        OnMouseMotion({Event.motion.xrel, Event.motion.yrel});
+        OnMouseMotion(FVector2(Event.motion.xrel, Event.motion.yrel));
         break;
 
     case SDL_EVENT_MOUSE_BUTTON_DOWN:

@@ -64,17 +64,17 @@ Bindings = [{ Input = "Gamepad.LeftStickX", DeadZone = 0.2, bNegate = true }]
     const FInputActionId Move = Test.Actions.FindAction("Move");
     const FInputActionId Turn = Test.Actions.FindAction("Turn");
 
-    Test.Read(MInputActionsTest::MakeStick({0.15f, 0.0f}));
+    Test.Read(MInputActionsTest::MakeStick(FVector2(0.15f, 0.0f)));
     CHECK_FALSE(Test.Actions.IsActive(Move));
     CHECK(Test.Actions.GetAxis(Turn) == 0.0f);
 
     // 0.4 is a quarter of the way from the dead zone to the end
-    Test.Read(MInputActionsTest::MakeStick({0.4f, 0.0f}));
+    Test.Read(MInputActionsTest::MakeStick(FVector2(0.4f, 0.0f)));
     CHECK(Test.Actions.WasPressed(Move));
     CHECK(Test.Actions.GetAxis2D(Move).X == doctest::Approx(0.25f));
     CHECK(Test.Actions.GetAxis(Turn) == doctest::Approx(-0.25f));
 
-    Test.Read(MInputActionsTest::MakeStick({1.0f, 0.0f}));
+    Test.Read(MInputActionsTest::MakeStick(FVector2(1.0f, 0.0f)));
     CHECK(Test.Actions.GetAxis2D(Move).X == doctest::Approx(1.0f));
 
     Test.Read(MInputActionsTest::MakeStick({}));
@@ -112,20 +112,20 @@ Bindings = [
 
     // Forty pixels are twenty degrees however long the frame took
     FInputDeviceState Mouse;
-    Mouse.MouseMotion = {40.0f, -10.0f};
+    Mouse.MouseMotion = FVector2(40.0f, -10.0f);
     Test.Read(Mouse, 0.1f);
-    CHECK(Test.Actions.GetAxis2D(Look).Equals({20.0f, -5.0f}));
+    CHECK(Test.Actions.GetAxis2D(Look).Equals(FVector2(20.0f, -5.0f)));
     Test.Read(Mouse, 0.01f);
-    CHECK(Test.Actions.GetAxis2D(Look).Equals({20.0f, -5.0f}));
+    CHECK(Test.Actions.GetAxis2D(Look).Equals(FVector2(20.0f, -5.0f)));
 
     // Half a stick at 100 degrees a second turns five degrees in a tenth of a second
-    Test.Read(MInputActionsTest::MakeStick({0.5f, 0.0f}), 0.1f);
-    CHECK(Test.Actions.GetAxis2D(Look).Equals({5.0f, 0.0f}));
+    Test.Read(MInputActionsTest::MakeStick(FVector2(0.5f, 0.0f)), 0.1f);
+    CHECK(Test.Actions.GetAxis2D(Look).Equals(FVector2(5.0f, 0.0f)));
 
     FInputDeviceState Key;
     Key.Keys[static_cast<int32>(EKey::E)] = true;
     Test.Read(Key, 0.1f);
-    CHECK(Test.Actions.GetAxis2D(Look).Equals({6.0f, 0.0f}));
+    CHECK(Test.Actions.GetAxis2D(Look).Equals(FVector2(6.0f, 0.0f)));
 
     Test.Read({});
     CHECK(Test.Actions.WasReleased(Look));
@@ -169,7 +169,7 @@ Type = "Delta1D"
 Bindings = [{ Input = "Mouse.MotionY", Axis = "Y" }]
 )");
     FInputDeviceState Devices;
-    Devices.MouseMotion = {7.0f, 3.0f};
+    Devices.MouseMotion = FVector2(7.0f, 3.0f);
     Test.Read(Devices);
     CHECK(Test.Actions.GetAxis(Test.Actions.FindAction("Turn")) == doctest::Approx(7.0f));
     CHECK(Test.Actions.GetAxis(Test.Actions.FindAction("Tilt")) == doctest::Approx(3.0f));
@@ -199,8 +199,8 @@ Type = "Delta2D"
 bConsume = true
 Bindings = [{ Input = "Mouse.Motion" }]
 )");
-    FInputDeviceState Devices = MInputActionsTest::MakeStick({1.0f, 0.0f});
-    Devices.MouseMotion = {5.0f, 0.0f};
+    FInputDeviceState Devices = MInputActionsTest::MakeStick(FVector2(1.0f, 0.0f));
+    Devices.MouseMotion = FVector2(5.0f, 0.0f);
     Test.Read(Devices);
     CHECK(Test.Actions.GetAxis(Test.Actions.FindAction("Turn")) == doctest::Approx(1.0f));
     CHECK(Test.Actions.GetAxis(Test.Actions.FindAction("Spin")) == doctest::Approx(5.0f));
@@ -249,16 +249,16 @@ Bindings = [{ Input = "Mouse.Motion" }]
     const FInputActionId Look = Input.FindAction("Look");
 
     Input.BeginFrame();
-    Input.OnMouseMotion({10.0f, 4.0f});
+    Input.OnMouseMotion(FVector2(10.0f, 4.0f));
     Input.OnFrame(0.1f);
     CHECK(Input.GetAxis2D(Look) == FVector2::Zero());
 
     // Asked for in one frame, held from the next. Down on the desk is down for the action too
     Input.CaptureMouse();
     Input.BeginFrame();
-    Input.OnMouseMotion({10.0f, 4.0f});
+    Input.OnMouseMotion(FVector2(10.0f, 4.0f));
     Input.OnFrame(0.1f);
-    CHECK(Input.GetAxis2D(Look).Equals({10.0f, -4.0f}));
+    CHECK(Input.GetAxis2D(Look).Equals(FVector2(10.0f, -4.0f)));
 }
 
 TEST_CASE("Input - a file says what is wrong with a mouse binding")

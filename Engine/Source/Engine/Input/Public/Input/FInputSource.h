@@ -11,13 +11,13 @@ struct FInputSource final
 {
 public: // Functions
     /** A key */
-    static constexpr FInputSource FromKey(EKey Key) { return {EInputDevice::Keyboard, static_cast<uint8>(Key)}; }
+    static constexpr FInputSource FromKey(EKey Key) { return FInputSource(EInputDevice::Keyboard, static_cast<uint8>(Key)); }
 
     /** A mouse input, such as a button or its motion */
-    static constexpr FInputSource FromMouse(EMouseInput Input) { return {EInputDevice::Mouse, static_cast<uint8>(Input)}; }
+    static constexpr FInputSource FromMouse(EMouseInput Input) { return FInputSource(EInputDevice::Mouse, static_cast<uint8>(Input)); }
 
     /** A gamepad input */
-    static constexpr FInputSource FromGamepad(EGamepadInput Input) { return {EInputDevice::Gamepad, static_cast<uint8>(Input)}; }
+    static constexpr FInputSource FromGamepad(EGamepadInput Input) { return FInputSource(EInputDevice::Gamepad, static_cast<uint8>(Input)); }
 
     /** True when it names an input of its device */
     [[nodiscard]] bool IsValid() const;
