@@ -50,22 +50,43 @@ TResult<TUniquePtr<MProjectBuildTask>> MProjectBuildTask::Create(FStringView Eng
         }
     }
 
-    FProcessDesc Build;
     const FString GameTarget = bOnlyTheGame ? FProjects::GetGameTargetName(Task->ProjectName) : FString();
-    Build.Arguments = GetBuildArguments(EngineDirectory, Task->ProjectDirectory, Task->Configuration, GameTarget);
+    TArray<FString> Arguments = GetBuildArguments(EngineDirectory, Task->ProjectDirectory, Task->Configuration, GameTarget);
     if (Target == EBuildTarget::Share)
     {
-        Build.Arguments.Add("--share");
+        Arguments.Add("--share");
     }
-    Build.WorkingDirectory = FString(EngineDirectory);
+    ENGINE_RETURN_IF_ERROR(Task->StartBuild(MoveTemp(Arguments), FString::Format("Building {} ({})...", Task->ProjectName, Task->Configuration)));
+    return Task;
+}
 
+TResult<TUniquePtr<MProjectBuildTask>> MProjectBuildTask::CreateTool(FStringView EngineDirectory, TArrayView<const FString> Arguments, FStringView Name)
+{
+    TUniquePtr<MProjectBuildTask> Task(new MProjectBuildTask());
+    Task->ProjectName = FString(Name);
+    Task->EngineDirectory = FString(EngineDirectory);
+    Task->Target = EBuildTarget::Tool;
+    TArray<FString> Line = {"cmd.exe", "/c", FPath::Combine(EngineDirectory, "Build.bat")};
+    for (const FString& Argument : Arguments)
+    {
+        Line.Add(Argument);
+    }
+    ENGINE_RETURN_IF_ERROR(Task->StartBuild(MoveTemp(Line), FString::Format("{}...", Name)));
+    return Task;
+}
+
+TResult<void> MProjectBuildTask::StartBuild(TArray<FString> Arguments, FString NewStatus)
+{
+    FProcessDesc Build;
+    Build.Arguments = MoveTemp(Arguments);
+    Build.WorkingDirectory = EngineDirectory;
     TResult<TUniquePtr<MProcess>> Process = MProcess::Create(Build);
     ENGINE_RETURN_IF_ERROR(Process);
-    Task->BuildProcess = Process.StealValue();
-    Task->Status = FString::Format("Building {} ({})...", Task->ProjectName, Task->Configuration);
-    Task->AppendLog(FString::Format("> {}\n", FString::Join(Build.Arguments, " ")));
-    FLog::Info(LogProjectBuild, "{}", Task->Status);
-    return Task;
+    BuildProcess = Process.StealValue();
+    Status = MoveTemp(NewStatus);
+    AppendLog(FString::Format("> {}\n", FString::Join(Build.Arguments, " ")));
+    FLog::Info(LogProjectBuild, "{}", Status);
+    return {};
 }
 
 MProjectBuildTask::MProjectBuildTask() = default;
@@ -108,12 +129,18 @@ void MProjectBuildTask::Update()
         AppendLog(BuildProcess->ReadOutput());
         if (ExitCode.GetValue() != 0)
         {
-            Finish(EBuildState::Failed, FString::Format("The build of {} failed with exit code {}. The log below says why.", ProjectName, ExitCode.GetValue()));
+            Finish(EBuildState::Failed, Target == EBuildTarget::Tool
+                ? FString::Format("{}: not all went well.", ProjectName)
+                : FString::Format("The build of {} failed with exit code {}. The log below says why.", ProjectName, ExitCode.GetValue()));
             return;
         }
     }
 
-    if (Target == EBuildTarget::Share)
+    if (Target == EBuildTarget::Tool)
+    {
+        Finish(EBuildState::Succeeded, FString::Format("{}: done.", ProjectName));
+    }
+    else if (Target == EBuildTarget::Share)
     {
         Finish(EBuildState::Succeeded, FString::Format("{} is ready to share.", ProjectName));
     }

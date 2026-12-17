@@ -5,13 +5,40 @@ namespace MoonBuild;
 // Finds the tests of a tree and runs them
 static partial class TestList
 {
-    /** Runs the tests of Tree whose name holds Filter. True when all are good */
+    // The check that is no program: the engine makes no value with braces
+    const string Initializers = "Engine.Initializers";
+
+    /** Writes the name of each test of Tree, as the Tests panel of the editor reads it */
+    public static void Print(SourceTree Tree)
+    {
+        foreach (string Name in GetNames(Tree, Find(Tree)))
+        {
+            Console.WriteLine($"Test: {Name}");
+        }
+    }
+
+    static List<string> GetNames(SourceTree Tree, List<Test> Tests) => [.. Tree.ProjectName == null ? [Initializers] : Array.Empty<string>(), .. Tests.Select(Each => Each.Name)];
+
+    /** The names that Filter asks for: names after commas, or parts of names */
+    static HashSet<string> Choose(List<string> Names, string Filter)
+    {
+        HashSet<string> Chosen = [];
+        foreach (string Part in Filter.Split(',', StringSplitOptions.TrimEntries))
+        {
+            Chosen.UnionWith(Names.Contains(Part) ? [Part] : Names.Where(Each => Each.Contains(Part, StringComparison.OrdinalIgnoreCase)));
+        }
+        return Chosen;
+    }
+
+    /** Runs the tests of Tree that Filter asks for, all for an empty one. True when all are good */
     public static bool Run(SourceTree Tree, string Filter)
     {
-        List<Test> Tests = [.. Find(Tree).Where(Each => Each.Name.Contains(Filter, StringComparison.OrdinalIgnoreCase))];
+        List<Test> All = Find(Tree);
+        HashSet<string> Chosen = Choose(GetNames(Tree, All), Filter);
+        List<Test> Tests = [.. All.Where(Each => Chosen.Contains(Each.Name))];
         List<string> Failed = [];
         int Done = 0;
-        bool bBraces = Tree.ProjectName == null && "Engine.Initializers".Contains(Filter, StringComparison.OrdinalIgnoreCase);
+        bool bBraces = Chosen.Contains(Initializers);
         int Count = Tests.Count + (bBraces ? 1 : 0);
         void Show(string Name, string? Wrong, TimeSpan Took)
         {
@@ -36,7 +63,7 @@ static partial class TestList
         {
             long Start = System.Diagnostics.Stopwatch.GetTimestamp();
             List<string> Wrong = SourceCheck.Run(Tree.Folder);
-            Show("Engine.Initializers", Wrong.Count == 0 ? null : "Make these values with a constructor, or a variable that is written to:\n"
+            Show(Initializers, Wrong.Count == 0 ? null : "Make these values with a constructor, or a variable that is written to:\n"
                 + string.Join("\n", Wrong), System.Diagnostics.Stopwatch.GetElapsedTime(Start));
         }
         Parallel.ForEach(Tests.Where(Each => Each.IsQuick), RunOne);

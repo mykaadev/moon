@@ -11,7 +11,7 @@ static class MoonBuild
     static string? ProjectFolder;
     static string Target = "";
     static string Only = "";
-    static bool bTest, bRun, bShare, bClean, bFiles;
+    static bool bTest, bRun, bShare, bClean, bFiles, bList;
     static Configuration Chosen = Configuration.Development;
 
     static int Main(string[] Arguments)
@@ -40,7 +40,7 @@ static class MoonBuild
 
     static void Read(string[] Arguments)
     {
-        string[] Known = [.. Enum.GetNames<Configuration>(), "--project", "--target", "--test", "--only", "--run", "--share", "--clean", "--files"];
+        string[] Known = [.. Enum.GetNames<Configuration>(), "--project", "--target", "--test", "--list", "--only", "--run", "--share", "--clean", "--files"];
         for (int Index = 0; Index < Arguments.Length; ++Index)
         {
             string Argument = Arguments[Index];
@@ -60,6 +60,9 @@ static class MoonBuild
                     break;
                 case "--test":
                     bTest = true;
+                    break;
+                case "--list":
+                    bList = true;
                     break;
                 case "--run":
                     bRun = true;
@@ -111,6 +114,10 @@ static class MoonBuild
             if (!SourceTree.HasCode(ProjectFolder))
             {
                 Lock.Dispose();
+                if (bList)
+                {
+                    return true;
+                }
                 return BuildReady(Engine, Path.GetFileNameWithoutExtension(SourceTree.FindProjectFile(ProjectFolder)));
             }
             Tree = new(ProjectFolder, Engine, Chosen);
@@ -118,6 +125,11 @@ static class MoonBuild
             NinjaFile.Write(Tree, Version);
         }
         Solution.Write(Tree);
+        if (bList)
+        {
+            TestList.Print(Tree);
+            return true;
+        }
         if (bFiles)
         {
             Console.WriteLine($"Wrote the solution of {Tree.ProjectName ?? "the engine"}.");

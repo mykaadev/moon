@@ -16,7 +16,7 @@ One command builds everything. It finds the C++ compiler and .NET, or downloads 
 
 ## One engine, many projects
 
-<!-- stop {"id": "build-project", "file": "Engine/Source/Programs/MoonBuild/MoonBuild.cs", "from": "SourceTree Engine = new(EngineFolder", "to": "Solution.Write(Tree);", "mark": ["SourceTree.HasCode(ProjectFolder)", "Tree = new(ProjectFolder, Engine, Chosen)"], "checked": "509cf5806e8f"} -->
+<!-- stop {"id": "build-project", "file": "Engine/Source/Programs/MoonBuild/MoonBuild.cs", "from": "SourceTree Engine = new(EngineFolder", "to": "Solution.Write(Tree);", "mark": ["SourceTree.HasCode(ProjectFolder)", "Tree = new(ProjectFolder, Engine, Chosen)"], "checked": "6cdfcb7eeef6"} -->
 
 The tool reads the engine first, then the project on top of it. The engine is built one time, in its own folder, and every project uses that. A project without code stops here: the programs of the engine open it.
 

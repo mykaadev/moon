@@ -210,6 +210,21 @@ The menu next to **Play** also has **Play from Here** and **Time Scale**.
 - To see new code in the editor, press `Ctrl S` to save, then `Ctrl Alt R`. The editor builds, starts again, and opens the same scene.
 - To build only the game and start it in its own window, press `Ctrl F5`.
 
+## Test your game
+
+1. Open **Window > Debug > Tests**.
+2. Select **Run All**. The panel builds the tests and then runs them.
+3. Select a test that failed to see why.
+
+| To | Do this |
+| --- | --- |
+| Run a few tests | Tick them, then select **Run Picked** |
+| Try again after a fix | Select **Run Failed** |
+| Go to the code | Select the test, then **Open Code** |
+| See what changed in a picture | Select a failed test of the group **Pictures** |
+
+You can close the panel while the tests run. The status bar shows how far they are.
+
 ## Share your game
 
 1. Open the menu to the right of **Build & Run** and select **Share Game**.

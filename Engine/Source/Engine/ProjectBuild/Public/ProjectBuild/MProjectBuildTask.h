@@ -20,6 +20,9 @@ public: // Functions
     /** Validates the project file and starts its build; Target starts when it finishes */
     [[nodiscard]] static TResult<TUniquePtr<MProjectBuildTask>> Create(FStringView EngineDirectory, FStringView ProjectFile, FStringView Configuration, EBuildTarget Target, bool bOnlyTheGame = false);
 
+    /** Runs the build tool with Arguments; Name says what it does in messages */
+    [[nodiscard]] static TResult<TUniquePtr<MProjectBuildTask>> CreateTool(FStringView EngineDirectory, TArrayView<const FString> Arguments, FStringView Name);
+
     /** Stops tracking the build */
     ~MProjectBuildTask();
 
@@ -74,6 +77,9 @@ public: // Functions
 private: // Functions
     /** Constructor */
     MProjectBuildTask();
+
+    /** Starts the build tool with the command line Arguments, and says NewStatus */
+    TResult<void> StartBuild(TArray<FString> Arguments, FString NewStatus);
 
     /** Adds Text to the log, and drops the oldest output beyond MaxLogLength */
     void AppendLog(FStringView Text);

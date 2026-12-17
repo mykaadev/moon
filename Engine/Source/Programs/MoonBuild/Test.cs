@@ -55,6 +55,7 @@ class Test
         Info.StandardErrorEncoding = Encoding.UTF8;
         Info.WorkingDirectory = Output ?? Path.GetDirectoryName(Program)!;
         Info.Environment["MOON_COOKED_DATA"] = "";
+        Info.Environment["SDL_AUDIO_DRIVER"] = "dummy";
         if (Screen != "")
         {
             Info.Environment["SDL_VIDEO_DRIVER"] = Screen;

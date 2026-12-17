@@ -39,6 +39,9 @@ struct FEditorPanels final
     /** The Debug Draw panel, the kinds of debug drawing */
     static constexpr FName DebugDraw = FName("Debug.DebugDraw");
 
+    /** The Tests panel, the tests of the game and of the engine */
+    static constexpr FName Tests = FName("Debug.Tests");
+
     /** The Content Browser, the project's assets */
     static constexpr FName ContentBrowser = FName("Assets.ContentBrowser");
 

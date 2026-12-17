@@ -36,6 +36,7 @@
 #include "SpriteEditor/MSpriteAssetEditor.h"
 #include "StyleEditor/MStyleAssetEditor.h"
 #include "Tasks/MTasksTool.h"
+#include "TestsPanel/UI/STestsPanel.h"
 #include "Thumbnails/MAssetThumbnailsTool.h"
 #include "ViewportPanel/UI/SViewportPanel.h"
 #include "WidgetEditor/MWidgetAssetEditor.h"
@@ -72,6 +73,7 @@ public: // Functions
         RegisterTool<SLightsPanel>(Tools);
         RegisterTool<SPhysicsPanel>(Tools);
         RegisterTool<SDebugDrawPanel>(Tools);
+        RegisterTool<STestsPanel>(Tools);
         RegisterTool<SProjectSettingsPanel>(Tools);
 
         // Command files run last each frame, once the tasks advanced

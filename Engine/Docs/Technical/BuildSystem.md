@@ -30,7 +30,8 @@ The engine is built once, and all projects use it. A project can be in any folde
 | `--run` | Starts the game after the build. Without `--project`, this is the Launcher. |
 | `--share` | Makes a zip of the game for a friend, in `Binaries/Share` of the project |
 | `--test` | Runs the tests after the build |
-| `--only <text>` | Runs only the tests with this text in their name |
+| `--list` | Writes the names of the tests, and builds nothing |
+| `--only <text>` | Runs only the tests with this text in their name. Put a comma between several |
 | `--target <name>` | Builds only this program, such as `SandboxEditor` |
 | `--clean` | Deletes the old output first |
 | `--files` | Only writes the files for code editors |

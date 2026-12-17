@@ -1,0 +1,12 @@
+# The Tests panel lists the tests of the game, and those of the engine
+panel.show --panel=Debug.Tests
+script.wait --frames=5
+script.wait --tasks
+script.wait --frames=5
+script.expect --front=Debug.Tests
+capture.screenshot --file=TestsPanel/List.png --panel=Debug.Tests
+script.mouse --panel=Debug.Tests --at=345,40
+script.wait --frames=5
+script.wait --tasks
+script.wait --frames=5
+capture.screenshot --file=TestsPanel/Engine.png --panel=Debug.Tests
