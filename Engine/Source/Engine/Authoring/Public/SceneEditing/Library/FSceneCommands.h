@@ -5,17 +5,7 @@
 #include "Commands/MCommands.h"
 #include "CoreMinimal.h"
 
-// The commands that make, open and save scenes and open prefabs for editing. Leaving a document with unsaved changes
-// fails unless --discard is given
-//
-// Of the context it reads GetScene, which must be set, Assets, without which scene.open and prefab.edit fail,
-// GetDocuments, OpenPrefab, CanEdit and OnFilesChanged
-//
-//     FAuthoringCommandContext Context;
-//     Context.GetScene = GetOpenScene;
-//     Context.Assets = &Registry;
-//     FSceneCommands::Register(Commands, Context);
-//     Commands.RunLine("scene.open Arena", EChangeSource::Console);
+// The commands that make, open and save scenes and open prefabs
 class FSceneCommands final
 {
 public: // Functions
@@ -49,8 +39,7 @@ private: // Functions
     [[nodiscard]] static TResult<FCommandResult> SaveAll(
         const MCommandArguments& Arguments, const FAuthoringCommandContext& Context);
 
-    /** Saves Document, over files that other programs changed with bForce; the instances of a prefab in the other
-     *  ones of Documents follow it */
+    /** Saves Document; other documents' prefab instances follow */
     [[nodiscard]] static TResult<int32> Save(
         class MSceneDocument& Document, const TArray<class MSceneDocument*>& Documents, bool bForce);
 

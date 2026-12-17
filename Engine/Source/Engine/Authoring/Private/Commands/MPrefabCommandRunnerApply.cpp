@@ -246,7 +246,7 @@ TResult<FCommandResult> MPrefabCommandRunner::Revert(const MCommandArguments& Ar
         return RevertProperty(*Entity, Base, *Path);
     }
 
-    // Every component but a root's place, with the name and the switch of an entity inside the instance
+    // Every component but a root's place, and an inner entity's name and switch
     const bool bRoot = Link->Path.IsEmpty();
     FPrefabOverrides::CopyComponents(*Context.Types, Base, *Entity, bRoot, false,
         FPrefabOverrides::GetIds(*Context.Prefabs, Link->Prefab, Link->Root, false));
@@ -299,8 +299,7 @@ TResult<FCommandResult> MPrefabCommandRunner::Unpack(const MCommandArguments& Ar
 
     ENGINE_RETURN_IF_ERROR(CheckWhole(Root));
 
-    // One level: an entity of an instance nested in the prefab stays part of that instance;
-    // the rest become plain entities
+    // One level: nested instances stay instances, the rest become plain entities
     const FAssetId Prefab = Root.GetComponent<FPrefabLinkComponent>().Prefab;
     const TArray<MEntity> Members = MPrefabLibrary::GetInstanceEntities(Root);
     int32 Plain = 0;

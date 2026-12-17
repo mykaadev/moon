@@ -68,7 +68,7 @@ The undo step keeps the entity as text, in the format of the scene file. This wo
 
 ## Ending an undo step
 
-<!-- stop {"id": "end-edit", "file": "Engine/Source/Engine/Authoring/Private/Transactions/MTransactions.cpp", "from": "void MTransactions::End()", "to": null, "mark": ["CaptureOpen()", "if (!bChanged)", "Records.Add"], "checked": "248d874d86b2"} -->
+<!-- stop {"id": "end-edit", "file": "Engine/Source/Engine/Authoring/Private/Transactions/MTransactions.cpp", "from": "void MTransactions::End()", "to": null, "mark": ["CaptureOpen()", "if (!bChanged)", "Records.Add"], "checked": "2aee26739d02"} -->
 
 The editor records the entity again after the edit. If an entity or a file changed, the step goes into the history. If not, the editor deletes it.
 

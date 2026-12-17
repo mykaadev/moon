@@ -1,7 +1,6 @@
 #include "MAuthoringTestProject.h"
 
-// Saves in the project's scene Arena an instance of Rock that changes values on its root and its crystal, with a
-// plain entity under the crystal, and closes nothing: the scene stays open
+// Saves an instance of Rock with changed values and a plain entity in scene Arena, left open
 struct FChangedRock final
 {
     /** Constructor */
@@ -12,7 +11,7 @@ struct FChangedRock final
         const MEntity Crystal = MPrefabLibrary::GetInstanceEntities(Root)[1];
         CrystalPath = Crystal.GetComponent<FPrefabLinkComponent>().Path;
 
-        // White is the type's own default, so only the file says that the instance changed the prefab's gray to it
+        // White is the type's own default, so only the file says it was changed
         Root.EditComponent<FTransformComponent>().Local.Location = FVector(10.0f, 0.0f, 0.0f);
         Root.EditComponent<FSpriteComponent>().Tint = FColor::White();
         Root.EditComponent<FSpriteComponent>().Size = FVector2(32.0f, 8.0f);

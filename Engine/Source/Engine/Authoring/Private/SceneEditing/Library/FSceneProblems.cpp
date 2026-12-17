@@ -67,7 +67,7 @@ void FSceneProblems::FindInValue(MEntity Entity, const FPropertyInfo& Property, 
         return;
     }
 
-    // A reference that points at nothing: the fix sets it back to its default, which points at nothing on purpose
+    // A reference that points at nothing; the fix sets it back to its default
     FString Message;
     if (Property.Type == EPropertyType::AssetId && Property.ToText != nullptr)
     {

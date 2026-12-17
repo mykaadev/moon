@@ -20,11 +20,7 @@
 
 #include <doctest/doctest.h>
 
-// A project on disk, with the module Kit, and with the prefab Rock, a gray sprite with a small Crystal under it, and what a tool has open on it:
-// the scene document, its history and every authoring command
-//
-//     MAuthoringTestProject Project;
-//     Project.Run("prefab.place Rock");
+// A test project on disk with module Kit and prefab Rock
 class MAuthoringTestProject final
 {
 public: // Functions
@@ -136,7 +132,7 @@ public: // Functions
         return FWorldCommands::GetResultEntity(*World, *Placed);
     }
 
-    /** Moves the folder of the prefab Name out of the project, or back into it, as the registry and the library then find it */
+    /** Moves the prefab Name's folder out of or back into the project */
     void HidePrefab(FStringView Name, bool bHide)
     {
         const FString Folder = FPath::GetDirectory(GetPrefabFile(Name));

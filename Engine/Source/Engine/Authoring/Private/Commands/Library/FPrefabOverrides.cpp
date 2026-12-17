@@ -33,7 +33,7 @@ TArray<FPrefabOverride> FPrefabOverrides::ListOverrides(
         return Overrides;
     }
 
-    // The prefab's references between its entities name the instance's entities, so they compare equal
+    // The prefab's references between its entities name the instance's entities
     const TMap<FString, FString> PrefabToInstance = GetIds(Prefabs, RootLink->Prefab, Root.GetId(), false);
     for (const MEntity Member : MPrefabLibrary::GetInstanceEntities(Root))
     {

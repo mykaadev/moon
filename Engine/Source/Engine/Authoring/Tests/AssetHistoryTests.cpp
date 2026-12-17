@@ -67,14 +67,14 @@ TEST_CASE("A move that cannot finish leaves every file where it was")
     CHECK(FFileSystem::Exists(FPath::Combine(Project.Content, "First.toml")));
 }
 
-/** What a start of a tool does after a crash: files without a .meta become new assets, and the folder is read */
+/** What a start of a tool does after a crash */
 static void Restart(MAuthoringTestProject& Project)
 {
     REQUIRE(FAssetImporter::ImportNewFiles(Project.Content, Project.AssetTypes).IsOk());
     REQUIRE(Project.Registry->Rescan().IsOk());
 }
 
-/** Moves Path of Content to Target of Content, when it is there, as a change that is under way does */
+/** Moves Path of Content to Target of Content, as a change under way does */
 static void MoveInContent(const MAuthoringTestProject& Project, FStringView Path, FStringView Target)
 {
     const FString To = FPath::Combine(Project.Content, Target);

@@ -12,7 +12,7 @@ static constexpr FStringView TypeNames[] = {"File", "FolderAsset", "Folder"};
 
 TResult<void> FAssetChangeFile::Write(FStringView ContentDirectory, TArrayView<const FAssetMove> Moves)
 {
-    // The paths start at the project, so a project that was moved after a crash still gets its files back
+    // The paths start at the project, so a moved project still gets its files back
     const FString Project = FString::Format("{}/", FPath::GetDirectory(FPath::Normalize(ContentDirectory)));
     TArray<FString> Before;
     TArray<FString> After;
@@ -143,7 +143,7 @@ TResult<void> FAssetChangeFile::TakeBackOne(const FAssetMove& Move, FStringView 
         return PutBack(After, Move.Before);
     }
 
-    // The folder, then the file in it and its .meta, which may have their new names or still the old ones
+    // The folder, then the file in it and its .meta
     const FString Before = FPath::GetDirectory(Move.Before);
     ENGINE_RETURN_IF_ERROR(PutBack(After, Before));
     return PutBackWithMeta(FPath::Combine(Before, FPath::GetFileName(Move.After)), Move.Before);

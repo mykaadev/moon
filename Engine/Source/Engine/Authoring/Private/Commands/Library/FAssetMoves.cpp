@@ -134,8 +134,7 @@ TResult<FCommandResult> FAssetMoves::Replay(bool bRedo, const FAuthoringCommandC
 
     if (const TResult<void> Moved = MoveAll(Change.Moves, !bRedo, Context); Moved.IsError())
     {
-        // A change whose files are gone can never go back, so it leaves the list and the one before it can. One that
-        // is only in the way of another file stays
+        // A change whose files are gone leaves the list; one merely in the way stays
         const auto IsGone = [bRedo](const FAssetMove& Move)
         {
             return !FFileSystem::Exists(bRedo ? Move.Before : Move.After);

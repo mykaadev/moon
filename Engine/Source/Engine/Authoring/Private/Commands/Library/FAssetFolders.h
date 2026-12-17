@@ -3,9 +3,7 @@
 #include "Commands/Library/FAssetCommands.h"
 #include "CoreMinimal.h"
 
-// What the commands that change whole folders of Content do
-//
-//     Commands.RunLine("folder.move Sprites/Ships --to=Art/Ships", EChangeSource::Console);
+// The commands that change whole folders of Content
 class FAssetFolders final
 {
 public: // Functions

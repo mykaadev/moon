@@ -6,25 +6,11 @@
 #include "SceneEditing/ScenesTypes.h"
 #include "Transactions/MTransactions.h"
 
-// The document that a tool has open in its world, a scene or a prefab: its file, and each
-// object's text as it was last loaded or saved, so Save writes only the objects that changed and
-// removes the files of the ones that were deleted. Both types keep one file per object; a scene
-// also has its World Settings. Opening or starting a document clears the world and its undo
-// history. A document opens from its .scene or .prefab file and is named by its folder under the
-// content folder, such as "Scenes/Arena" or "Prefabs/Ship"
-//
-// The document also knows what its files held when it last read or wrote them. When another program
-// changed them since, Save fails and writes nothing, unless it is forced
-//
-//     MSceneDocument Scene(Transactions, Types, ContentDirectory);
-//     Scene.Open(MSceneDocument::GetSceneFile(ContentDirectory, "Scenes/Arena"));
-//     ...
-//     if (Scene.GetUnsavedCount() > 0) { Scene.Save(); }
+// The open scene or prefab document: its file and each object's last text
 class MSceneDocument final
 {
 public: // Functions
-    /** The scene of InTransactions's world, whose components InTypes lists, in the content folder InContentDirectory;
-     *  prefab instances are read and written through InPrefabs when given */
+    /** The scene of InTransactions's world, in InContentDirectory */
     MSceneDocument(MTransactions& InTransactions, const class MComponentRegistry& InTypes,
         FStringView InContentDirectory, class MPrefabLibrary* InPrefabs = nullptr);
 
@@ -34,25 +20,19 @@ public: // Functions
     /** Starts a scene without a file, in an empty world */
     void New();
 
-    /** Opens the scene or prefab file File, such as ".../Scenes/Arena/Arena.scene", in the world: a prefab when it
-     *  is a .prefab file. Returns how many entities it has */
+    /** Opens the scene or prefab file File in the world and returns its entity count */
     TResult<int32> Open(FStringView File);
 
-    /** Writes the objects that changed and removes the files of the deleted ones. Returns how many files it changed.
-     *  Fails for a scene without a file, and when GetConflicts has names. With bForce the objects changed here are
-     *  written over the files all the same, a deleted document is written whole again, and the document then opens
-     *  again when its files hold other changes */
+    /** Writes the objects that changed and removes the files of the deleted ones */
     TResult<int32> Save(bool bForce = false);
 
-    /** The names of the objects whose files another program changed, added or deleted since they were read or written
-     *  here, sorted, when there is something to save; a file that holds what Save would write is no conflict */
+    /** The sorted names of objects whose files changed outside; identical files are no conflict */
     [[nodiscard]] TArray<FString> GetConflicts();
 
     /** Why Save would fail because of conflicts, or nothing */
     [[nodiscard]] TResult<void> CheckConflicts();
 
-    /** Gives the scene the file Scenes/Name/Name.scene, which must not exist yet, makes it an asset with a .meta file,
-     *  and writes every object. Returns how many files it wrote */
+    /** Gives the scene a new file Scenes/Name/Name.scene with a .meta, and writes every object */
     TResult<int32> SaveAs(FStringView Name);
 
     /** What type of document this is */
@@ -73,7 +53,7 @@ public: // Functions
     /** The scene's name, such as "Arena", or "Untitled" */
     [[nodiscard]] FString GetName() const;
 
-    /** The scene's folder under the content folder, such as "Scenes/Arena", or empty for an untitled scene */
+    /** The scene's folder under the content folder, such as "Scenes/Arena" */
     [[nodiscard]] FString GetReference() const;
 
     /** The scene file, or empty for an untitled scene */
@@ -82,7 +62,7 @@ public: // Functions
     /** The asset id of the scene or prefab file, from its .meta file; invalid for an untitled scene */
     [[nodiscard]] FAssetId GetAssetId() const { return AssetId; }
 
-    /** Reads the asset id again from the .meta file beside the document's file, which may be written after Open */
+    /** Reads the asset id again from the .meta file beside the document's file */
     void ReadAssetId();
 
     /** How many objects differ from their files: changed, added or deleted */
@@ -91,7 +71,7 @@ public: // Functions
     /** True when Entity differs from its file, or has none yet */
     [[nodiscard]] bool IsUnsaved(MEntity Entity);
 
-    /** The names of the objects that differ from their files, sorted, such as for a question before they are lost */
+    /** The names of the objects that differ from their files, sorted */
     [[nodiscard]] TArray<FString> GetUnsavedNames() const;
 
     /** A number that grows each time a scene opens or a new one starts, so views can follow */
@@ -106,21 +86,19 @@ public: // Functions
     /** The prefabs that instances are read and written through, or null */
     [[nodiscard]] class MPrefabLibrary* GetPrefabs() const { return Prefabs; }
 
-    /** The prefab file that Reference names in ContentDirectory: Prefabs/Ship is Prefabs/Ship/Ship.prefab */
+    /** The prefab file that Reference names in ContentDirectory */
     [[nodiscard]] static FString GetPrefabFile(FStringView ContentDirectory, FStringView Reference);
 
-    /** The scene file that Reference names in ContentDirectory: Scenes/Arena is Scenes/Arena/Arena.scene */
+    /** The scene file that Reference names in ContentDirectory */
     [[nodiscard]] static FString GetSceneFile(FStringView ContentDirectory, FStringView Reference);
 
     /** Checks that Name can name a scene: letters, digits, _ and -, starting with a letter */
     [[nodiscard]] static TResult<void> ValidateName(FStringView Name);
 
-    /** True when Path is an object file of this document whose text on disk is not what the document last loaded or
-     *  saved: another program changed, added or removed it */
+    /** True when Path's file on disk differs from what the document last loaded or saved */
     [[nodiscard]] bool IsChangedOnDisk(FStringView Path) const;
 
-    /** True when an instance was opened without its prefab, and the prefab can be read now: the document shows the
-     *  whole instance once it opens again */
+    /** True when an instance opened without its prefab and the prefab can now be read */
     [[nodiscard]] bool HasReturnedPrefab() const;
 
 private: // Functions
@@ -130,15 +108,13 @@ private: // Functions
     /** Writes the changed objects to SceneFile and removes the deleted ones */
     TResult<int32> WriteChanges();
 
-    /** Writes the document's own file and its .meta file, with the id it had, after they were deleted; every object
-     *  then counts as changed */
+    /** Rewrites the document's file and .meta with the same id */
     TResult<void> WriteDocumentFile();
 
     /** The text of each object file beside the document file File now, by the object's id */
     [[nodiscard]] static TMap<FString, FString> ReadDisk(FStringView File);
 
-    /** The text of the object file Path with lines that end in \n, which a version control program may change; empty
-     *  when it cannot be read */
+    /** The object file Path's text with \n line ends; empty when unreadable */
     [[nodiscard]] static FString ReadDiskText(FStringView Path);
 
     /** The name in the object text Text, or Id when it has none */
@@ -147,8 +123,7 @@ private: // Functions
     /** The file of the object whose id is Id */
     [[nodiscard]] FString GetObjectFile(FStringView Id) const;
 
-    /** Makes the settings entity when the scene has none, and gives it the settings structs it lacks, without counting
-     *  either as unsaved */
+    /** Makes the settings entity and any missing settings structs, without marking them unsaved */
     void EnsureSettings();
 
     /** Empties the world and the history, and forgets the file */
@@ -176,8 +151,7 @@ private: // Variables
     /** Each object's text as it was last loaded or saved, by its id */
     TMap<FString, FString> Saved;
 
-    /** The text of each object file as it was last read or written here, by the object's id. It differs from Saved
-     *  for a file that this engine did not write */
+    /** Each object file's text as last read or written here */
     TMap<FString, FString> OnDisk;
 
     /** The history's change count when the unsaved count was last counted */

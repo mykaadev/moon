@@ -40,7 +40,7 @@ In each frame, the editor looks for the command whose shortcut you pressed, unle
 
 ## Writing only what changed
 
-<!-- stop {"id": "write-changes", "file": "Engine/Source/Engine/Authoring/Private/SceneEditing/MSceneDocument.cpp", "from": "TResult<int32> MSceneDocument::WriteChanges()", "to": null, "mark": ["WriteObjects()", "*Before == Text", "WriteTextFile", "DeleteFile"], "checked": "4dedb960154d"} -->
+<!-- stop {"id": "write-changes", "file": "Engine/Source/Engine/Authoring/Private/SceneEditing/MSceneDocument.cpp", "from": "TResult<int32> MSceneDocument::WriteChanges()", "to": null, "mark": ["WriteObjects()", "*Before == Text", "WriteTextFile", "DeleteFile"], "checked": "81b3b868f886"} -->
 
 The editor compares the text of each entity with the last save. It writes only the files that are different, so your version control shows only your changes.
 

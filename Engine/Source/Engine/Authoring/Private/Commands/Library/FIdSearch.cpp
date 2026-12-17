@@ -8,7 +8,7 @@ TResult<TArray<FFoundId>> FIdSearch::FindInObject(FStringView Text, EPropertyTyp
     const TResult<FTomlNode> Root = FTomlNode::Parse(Text);
     ENGINE_RETURN_IF_ERROR(Root);
 
-    // Of the header only the prefab names an asset: the rest is the object's own name, id, folder and parent
+    // Of the header only the prefab names an asset
     FSearch Search;
     Search.Kind = Kind;
     const FTomlNode Header = (*Root)["Object"];

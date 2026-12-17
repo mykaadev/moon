@@ -12,15 +12,13 @@ struct FPropertyTarget final
     /** The component's type */
     const struct FComponentType* Component = nullptr;
 
-    /** The struct that holds the property: the component, or a struct inside it; null when the property is an element
-     *  of a list */
+    /** The struct holding the property; null when the property is a list element */
     const struct FStructInfo* Owner = nullptr;
 
     /** The property */
     const struct FPropertyInfo* Property = nullptr;
 
-    /** The instance of Owner in the entity's component, or the element of a list, whose address the element's property
-     *  gives as it is */
+    /** The Owner instance in the entity's component, or the list element, whose property this is */
     void* Object = nullptr;
 };
 
@@ -30,7 +28,7 @@ struct FPrefabOverride final
     /** The entity of the instance */
     MEntity Entity;
 
-    /** What differs: a property, such as "Sprite.Tint", or "Name" and "Active" for an entity inside the instance */
+    /** What differs: a property, such as "Sprite.Tint" */
     FString Path;
 
     /** The prefab's value, as text; empty when the prefab's entity does not have the component */
@@ -112,7 +110,7 @@ enum class EAssetMoveType : uint8
 // Files of Content that go from one path to another, which the same move takes back
 struct FAssetMove final
 {
-    /** The path before: the source file, or the folder. Empty for an asset the change made, which undo puts in Saved/Deleted */
+    /** The path before: the source file or folder; empty for a new asset */
     FString Before;
 
     /** The path after */
@@ -135,8 +133,7 @@ struct FAssetChange final
     FAssetId Asset;
 };
 
-// The changes of asset files that can be undone and redone. Apart from the scenes' history, so undoing in the one
-// never changes the other; it lives as long as the program
+// The undoable asset file changes, kept apart from scene history for the program's lifetime
 struct FAssetHistory final
 {
     /** The changes that Undo takes back, the latest last */
@@ -146,29 +143,22 @@ struct FAssetHistory final
     TArray<FAssetChange> Undone;
 };
 
-// What the authoring commands need from the tool that runs them. Each group of commands says which of it they read;
-// every function and pointer that a group does not need may be null
-//
-//     FAuthoringCommandContext Context;
-//     Context.Types = &Application.GetComponentTypes();
-//     Context.CanEdit = CanEdit;
-//     FAuthoringCommands::RegisterAll(Commands, Context);
+// What the authoring commands need from their tool
 struct FAuthoringCommandContext final
 {
-    /** The scene document, which the scene commands change. The asset commands read its entities as they are now,
-     *  unsaved changes included; null for them when no scene is open */
+    /** The scene document the scene commands change; null when no scene is open */
     TFunction<class MSceneDocument&()> GetScene{};
 
     /** The project's assets, where scenes and prefabs are found and new prefabs go */
     const class MAssetRegistry* Assets = nullptr;
 
-    /** Where the asset commands keep what they did, for asset.undo. Null: their changes cannot be undone */
+    /** Where the asset commands keep what they did, for asset.undo */
     FAssetHistory* AssetHistory = nullptr;
 
     /** The component types that commands can add, remove, set and read */
     const class MComponentRegistry* Types = nullptr;
 
-    /** The project's prefabs, so an instance keeps its prefab's components; null in a tool without prefabs */
+    /** The project's prefabs, so an instance keeps its prefab's components */
     class MPrefabLibrary* Prefabs = nullptr;
 
     /** Reads meshes, for mesh.addparts; may be null, and then that command fails */
@@ -177,30 +167,28 @@ struct FAuthoringCommandContext final
     /** The project file, whose startup scene is a reference */
     FString ProjectFile;
 
-    /** Every open scene and prefab document, with its unsaved changes: file.saveAll saves them, references are read from
-     *  them, and their instances follow a prefab that prefab.apply changes. Null: only the scene */
+    /** Every open scene and prefab document with unsaved changes; null means only the scene */
     TFunction<TArray<class MSceneDocument*>()> GetDocuments{};
 
     /** Opens a prefab file as a tool shows it. Null: prefab.edit opens it in the scene document */
     TFunction<TResult<int32>(FStringView)> OpenPrefab{};
 
-    /** False while the world, the documents and the assets must not change, such as while a game plays. Null: they
-     *  always can */
+    /** False while the world and assets must not change, such as during play */
     TFunction<bool()> CanEdit{};
 
-    /** Runs after files changed or a scene was added, so the registry can scan the content folder again */
+    /** Runs after files changed or a scene was added */
     TFunction<void()> OnFilesChanged{};
 
     /** The entity that commands use when --entity is left out, such as the selected one */
     TFunction<MEntity()> GetSelection{};
 
-    /** The entities that commands which take --entities use when it is left out. Null: the one GetSelection gives */
+    /** The entities that commands taking --entities use when it is left out */
     TFunction<TArray<MEntity>()> GetSelectedEntities{};
 
     /** Told about the entity that a command made or placed, or an invalid one after a deletion */
     TFunction<void(MEntity)> Select{};
 
-    /** Told about the entities that a command made together, the last one primary. Null: Select with the last one */
+    /** Told about the entities that a command made together */
     TFunction<void(TArrayView<const MEntity>)> SelectMany{};
 
     /** Where new entities and prefab instances go when --location is left out */

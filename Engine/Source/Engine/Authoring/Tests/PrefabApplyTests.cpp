@@ -1,6 +1,6 @@
 #include "MAuthoringTestProject.h"
 
-// Each entity's object text in a project's scene, and each file of its prefab Rock, to compare before and after
+// Each entity's object text in a scene and each file of its prefab Rock
 struct FApplyState final
 {
     /** Constructor */

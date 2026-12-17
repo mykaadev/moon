@@ -23,7 +23,7 @@ static constexpr float DropHeight = 10.0f;
 static constexpr float BallRadius = 50.0f;
 static constexpr float MeshBallRadius = 10.0f;
 
-// A mesh thinner than this along an axis, in centimeters, is a flat card: its points make no hull, so it can only be static
+// Meshes thinner than this, in centimeters, are flat cards and can only be static
 static constexpr float FlatThickness = 0.01f;
 
 TResult<int32> FPhysics3DContentCheck::CheckFolder(
@@ -130,8 +130,7 @@ FCollider3DComponent FPhysics3DContentCheck::MakeBall(float Radius)
 
 void FPhysics3DContentCheck::DropBalls(MWorld& World, const MPhysics3D& Physics, TArray<FMeshCheck>& Checks)
 {
-    // Once the shapes are made, a ball listening for touches drops on the static body where a ray down its middle meets it;
-    // a mesh open at its middle gets none
+    // After the shapes exist, a ball drops where a ray down the middle meets the body
     World.FixedUpdate(CheckStepTime);
     for (FMeshCheck& Check : Checks)
     {
@@ -193,7 +192,7 @@ void FPhysics3DContentCheck::ReportMeshCheck(const MPhysics3D& Physics, const FM
 int32 FPhysics3DContentCheck::CheckHeightFields(
     const MAssetRegistry& Assets, const MComponentRegistry& Types, MAssetLoader& Loader, FString& Problems)
 {
-    // The height maps are found where colliders name them: in each scene, and in each prefab placed on its own
+    // The height maps are found where colliders name them
     MSession Session;
     Session.Seed(Assets);
     Session.Seed(Types);
@@ -243,7 +242,7 @@ int32 FPhysics3DContentCheck::CheckHeightFields(
 void FPhysics3DContentCheck::CheckHeightField(const FCollider3DComponent& Placed, const FTransform& Place,
     FStringView Name, MAssetLoader& Loader, FString& Problems)
 {
-    // The field is made as placed; its heights are measured in its frame, scaled as the physics scales them
+    // The field is made as placed; its heights are measured in its frame
     const FCollider3DComponent Collider = MPhysics3D::GetScaledCollider(Placed, Place.Scale);
     FTransform Frame = Place;
     Frame.Scale = FVector::One();

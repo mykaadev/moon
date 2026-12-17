@@ -66,8 +66,7 @@ TResult<FPropertyTarget> FWorldCommands::FindProperty(const MComponentRegistry& 
             : MakeError("'{}' has no {} component.", Entity.GetName(), Names[0]);
     }
 
-    // Each name after the component is a property, with an element's index in brackets for a list; all but the last
-    // hold structs
+    // Each name after the component is a property, with a bracketed index for lists
     FPropertyTarget Target;
     Target.Component = Part->Type;
     Target.Owner = Part->Type->Struct;

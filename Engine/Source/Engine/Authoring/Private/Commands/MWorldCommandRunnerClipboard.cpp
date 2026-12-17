@@ -16,8 +16,7 @@ TResult<FCommandResult> MWorldCommandRunner::Copy(const MCommandArguments& Argum
     {
         FWorldCommands::AddHierarchy(Root, Copied);
     }
-    // An instance is its root's object, which brings the rest of the instance; an entity copied without its
-    // instance's root is copied plain
+    // An instance is its root's object; entities copied without their root are copied plain
     TArray<FString> Texts;
     for (const MEntity Entity : Copied)
     {
@@ -50,8 +49,7 @@ TResult<FCommandResult> MWorldCommandRunner::Paste(const MCommandArguments& Argu
     const TResult<MEntity> Parent = FWorldCommands::GetOptionalEntity(GetWorld(), Arguments, "parent");
     ENGINE_RETURN_IF_ERROR(Parent);
 
-    // New ids for every object and every instance's entities, also where the objects name each other, such as a
-    // child's parent
+    // New ids for all objects and instance entities, with references between them kept
     const TArray<FString> Texts = FString(Text.View().Mid(ClipboardHeader.Len())).Split(ObjectSeparator, true);
     const TResult<TArray<MEntity>> Made = FScene::ReadObjectsAsNew(GetWorld(), *Context.Types, Texts, Context.Prefabs);
     ENGINE_RETURN_IF_ERROR(Made);
@@ -93,8 +91,7 @@ void MWorldCommandRunner::StepAside(TArrayView<const MEntity> Made, TArrayView<c
         }
     });
 
-    // The roots keep their places among themselves, so they all step by the same amount. Each step leaves at least one
-    // place behind, so the steps end
+    // Roots keep their relative places and step together, each step leaving a place behind
     TArray<FTransform> Places;
     for (const MEntity Root : Roots)
     {

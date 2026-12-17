@@ -50,13 +50,11 @@ private: // Functions
     /** prefab.create */
     [[nodiscard]] TResult<FCommandResult> Create(const MCommandArguments& Arguments);
 
-    /** Copies Entities, the first the root, into a new prefab file File named Name, with its .meta; the new prefab's
-     *  id. InstanceIds gets each entity's id in an instance of it whose root keeps the root's id, where it differs */
+    /** Copies Entities into a new prefab file named Name, with its .meta; returns the prefab id */
     [[nodiscard]] TResult<FAssetId> WritePrefab(const FString& File, const FString& Name,
         const TArray<MEntity>& Entities, TMap<FEntityId, FEntityId>& InstanceIds) const;
 
-    /** Puts an instance of Prefab in the place of Entities, the first the root, with the root's id, name, folder and
-     *  place; references elsewhere to the entities move to the instance's through InstanceIds */
+    /** Puts an instance of Prefab in place of Entities */
     [[nodiscard]] TResult<MEntity> ReplaceWithInstance(
         const TArray<MEntity>& Entities, FAssetId Prefab, const TMap<FEntityId, FEntityId>& InstanceIds) const;
 
@@ -66,14 +64,13 @@ private: // Functions
     /** prefab.apply */
     [[nodiscard]] TResult<FCommandResult> Apply(const MCommandArguments& Arguments);
 
-    /** The step that writes Edits back and again, for the transaction that applied the instance whose root has the id
-     *  Applied; every other instance follows */
+    /** The step that rewrites Edits for the applied instance; every other instance follows */
     [[nodiscard]] FTransactionStep MakeFileStep(FEntityId Applied, TArray<FFileEdit> Edits) const;
 
-    /** Writes the property at Path of Entity, part of an instance of Prefab, into the prefab's entity at its place */
+    /** Writes the property at Path of Entity into the prefab's entity */
     [[nodiscard]] TResult<void> ApplyProperty(MEntity Entity, FAssetId Prefab, FStringView Path) const;
 
-    /** Writes every value of the instance whose root is Root into Prefab's world; the root keeps its own place */
+    /** Writes every value of the instance whose root is Root into Prefab's world */
     void ApplyInstance(MEntity Root, FAssetId Prefab) const;
 
     /** prefab.revert */

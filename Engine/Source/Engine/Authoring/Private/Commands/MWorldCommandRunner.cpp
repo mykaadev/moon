@@ -159,7 +159,7 @@ TResult<MEntity> MWorldCommandRunner::DuplicateOne(MEntity Source) const
         return MakeError("'{}' was made by a subsystem or tool, which makes it again; duplicate what made it instead.",
             Source.GetName());
     }
-    // An instance's root makes a whole new instance with the same values; any other entity a copy of its parts
+    // An instance's root makes a whole new instance with the same values
     const FString Name = FWorldCommands::MakeUniqueName(GetWorld(), Source.GetName());
     const MEntity Sources[] = {Source};
     const TResult<TArray<MEntity>> Made = FScene::CopyObjects(Sources, GetWorld(), *Context.Types, Context.Prefabs);
@@ -231,7 +231,7 @@ TResult<FCommandResult> MWorldCommandRunner::References(const MCommandArguments&
             FString::Format("'{}' has no id, so nothing can point at it.", Target->GetName()), Target->GetNumber());
     }
 
-    // Every other authored entity's components, as they would be saved; a child's parent is not a reference
+    // Every other authored entity's components, as they would be saved
     TArray<FString> Places;
     for (const MEntity Entity : GetWorld().GetAuthoredEntities())
     {

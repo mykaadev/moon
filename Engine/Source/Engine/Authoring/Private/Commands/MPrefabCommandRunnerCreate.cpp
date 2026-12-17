@@ -21,8 +21,7 @@ TResult<FCommandResult> MPrefabCommandRunner::Create(const MCommandArguments& Ar
     ENGINE_RETURN_IF_ERROR(CheckedFolder);
     const FString& Folder = *CheckedFolder;
 
-    // The root and everything under it. Instances among them nest in the new prefab; an instance's root as the root
-    // makes a variant of its prefab
+    // The root and its descendants; nested instances stay nested
     if (!MPrefabLibrary::IsSavedAsObject(*Root) && MPrefabLibrary::FindInstanceRoot(*Root).IsValid())
     {
         return MakeError("'{}' is inside the instance '{}': make the prefab from the instance's root, or unpack the "
@@ -63,7 +62,7 @@ TResult<FCommandResult> MPrefabCommandRunner::Create(const MCommandArguments& Ar
 TResult<FAssetId> MPrefabCommandRunner::WritePrefab(const FString& File, const FString& Name,
     const TArray<MEntity>& Entities, TMap<FEntityId, FEntityId>& InstanceIds) const
 {
-    // Copies with new ids in a world of their own: the root without a parent or a folder, at the origin
+    // Copies with new ids in a world of their own
     TArray<MEntity> Objects;
     for (const MEntity Entity : Entities)
     {

@@ -16,7 +16,7 @@ TResult<int32> FAssetImporter::ImportNewFiles(FStringView ContentDirectory, cons
         return 0;
     }
 
-    // A file whose .meta a crash left behind gets that one back, and not a new id that nothing points at
+    // A file whose .meta a crash left behind gets that one back
     const TResult<bool> TakenBack = FAssetChangeFile::TakeBack(ContentDirectory);
     ENGINE_RETURN_IF_ERROR(TakenBack);
     if (*TakenBack)

@@ -3,7 +3,7 @@
 #include "Modules/FTestRegistries.h"
 #include "Modules/MRegistries.h"
 
-// A project whose module Kit has the data file Values, and the prefab Tile made of the project's Rock
+// A project with module Kit's data file Values and the prefab Tile
 class MModuleContentProject final
 {
 public: // Functions

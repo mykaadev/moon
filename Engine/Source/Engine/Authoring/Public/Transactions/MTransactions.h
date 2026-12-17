@@ -6,29 +6,14 @@
 #include "Transactions/TransactionsTypes.h"
 #include "World/MWorld.h"
 
-// The undo history of one world. A change happens inside a transaction: Begin it, call
-// Modify on each entity before changing it (or Created after making one), make the change,
-// and End it. The transaction keeps each entity's state before and after, as text of its
-// registered components, its parent and its lasting id, so Undo and Redo set the states back.
-// Entities are found again by their lasting ids; one that comes back is a new entity with its old id
-//
-//     Transactions.Begin("Rename Entity", EChangeSource::Editor);
-//     Transactions.Modify(Ship);
-//     Ship.SetName("Hero");
-//     Transactions.End();
-//     TResult<void> Undone = Transactions.Undo();   // the ship is "Ship" again
-//
-// A change outside the world, such as to a file, joins the transaction as a step that can take it back
-//
-// Transient properties and components that are not registered are not kept: undoing the
-// deletion of an entity brings back its registered components only.
+// The undo history of one world
 class MTransactions final : public MCommandHistory
 {
 public: // Functions
     /** The history of InWorld's changes, keeping the components that InTypes lists */
     MTransactions(MWorld& InWorld, const class MComponentRegistry& InTypes);
 
-    /** Ends the history; a transaction still open is dropped from it with a warning, its change left as it is */
+    /** Ends the history; a transaction still open is dropped with a warning */
     ~MTransactions() override;
 
     /** The history that Commands record into; checks that it is a world's transactions */
@@ -40,15 +25,13 @@ public: // Functions
     /** Starts a transaction. Inside one, Begin and End pairs join it, so several changes undo together */
     void Begin(FStringView Title, EChangeSource Source) override;
 
-    /** Keeps the state of Entity and its children before they change. Does nothing outside a transaction, or for an
-     *  entity of another world */
+    /** Keeps the state of Entity and its children before they change */
     void Modify(MEntity Entity);
 
     /** Notes that Entity, just made, did not exist before, so undoing removes it */
     void Created(MEntity Entity);
 
-    /** Adds Step, a change already made outside the world, to the open transaction: Undo and Redo run it before they
-     *  change the world. Does nothing outside a transaction */
+    /** Adds Step, an outside change already made, to the open transaction; ignored outside one */
     void AddStep(FTransactionStep Step);
 
     /** Adds a command line to the open transaction, for History */
@@ -57,8 +40,7 @@ public: // Functions
     /** Ends the outermost transaction: keeps it, unless nothing changed, and forgets the undone ones */
     void End() override;
 
-    /** Puts everything back as it was when the outermost transaction began, and forgets that one; the undone ones stay.
-     *  Does nothing when none is open */
+    /** Reverts to the start of the outermost transaction and forgets it */
     void Cancel();
 
     /** True between Begin and its End */
@@ -70,8 +52,7 @@ public: // Functions
     /** True when an undone transaction can be done again */
     [[nodiscard]] bool CanRedo() const { return DoneCount < Records.Num(); }
 
-    /** Sets the entities back as they were before the last done transaction; ends an open one first. Fails when there
-     *  is none, or when a step outside the world cannot be taken back, and then changes nothing */
+    /** Sets entities back before the last done transaction */
     TResult<void> Undo();
 
     /** Does the last undone transaction again. Fails as Undo does */
@@ -92,7 +73,7 @@ public: // Functions
     /** The world whose changes it keeps */
     [[nodiscard]] MWorld& GetWorld() const { return World; }
 
-    /** A number that grows each time the world changes through the history: a transaction kept, undone or done again */
+    /** A number that grows each time the world changes through the history */
     [[nodiscard]] uint64 GetChangeCount() const { return ChangeCount; }
 
     /** The most transactions kept; the oldest go first */
@@ -173,11 +154,10 @@ private: // Functions
     /** Makes the entities that are as Current be as Wanted, entry by entry */
     void Apply(const TArray<FEntityState>& Wanted, const TArray<FEntityState>& Current);
 
-    /** Takes back the steps of Record, the last one first, or makes them again in order; when one fails, the others go
-     *  back as they were */
+    /** Undoes the steps of Record last first, or redoes them in order */
     [[nodiscard]] static TResult<void> RunSteps(const FRecord& Record, bool bUndo);
 
-    /** Gives Entity the name and components State keeps, each property reset to its default before its text is read */
+    /** Gives Entity the name and components State keeps */
     void ApplyComponents(MEntity Entity, const FEntityState& State);
 
     /** Gives Entity the folder, prefab link, switch and parent State keeps */

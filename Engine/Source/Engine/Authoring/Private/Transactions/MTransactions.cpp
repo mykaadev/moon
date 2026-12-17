@@ -24,8 +24,7 @@ MTransactions& MTransactions::FromCommands(const MCommands& Commands)
 
 MTransactions::~MTransactions()
 {
-    // A history closed in the middle of a change, such as a drag cut short by closing its scene, leaves that change
-    // in the world but out of any history
+    // A history closed mid-change leaves that change in the world but out of any history
     if (Depth > 0)
     {
         FLog::Warning(LogTransactions, "'{}' is dropped from the history: the history closed before it ended.", Open.Info.Title);
@@ -51,8 +50,7 @@ void MTransactions::Modify(MEntity Entity)
         return;
     }
 
-    // The entity and everything under it, since destroying it takes its children along; generated
-    // entities are left out, since what made them makes them again
+    // The entity and its descendants, since destroying it takes them
     TArray<MEntity> Family = {Entity};
     for (int32 Index = 0; Index < Family.Num(); ++Index)
     {
@@ -108,8 +106,7 @@ void MTransactions::End()
         return;
     }
 
-    // Kept only when an entity changed or a step was made outside the world. The entities that did not change stay
-    // in it, since a step that is taken back may change them
+    // Kept only if an entity changed or an outside step was made
     Open.After = CaptureOpen();
     const bool bChanged = !Open.Steps.IsEmpty() || !(Open.After == Open.Before);
     OpenEntities.Clear();
@@ -288,7 +285,7 @@ void MTransactions::Apply(const TArray<FEntityState>& Wanted, const TArray<FEnti
         }
     }
 
-    // Then the components, then the ids, so that the parents can be found by theirs, and last the placement
+    // Then the components, then the ids, and last the placement
     for (int32 Index = 0; Index < Wanted.Num(); ++Index)
     {
         if (Wanted[Index].bAlive && Entities[Index].IsValid())

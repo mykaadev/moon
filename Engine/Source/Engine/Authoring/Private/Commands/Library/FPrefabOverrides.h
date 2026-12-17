@@ -4,35 +4,26 @@
 #include "Components/Data/Components.h"
 #include "CoreMinimal.h"
 
-// How prefab instances compare with their prefabs and follow them: what an instance holds differently, values copied
-// between an instance and its prefab with references between their entities kept inside each, and instances that take
-// a changed prefab's new values while keeping their own
-//
-//     const TArray<FPrefabOverride> Overrides = FPrefabOverrides::ListOverrides(Root, Types, Prefabs);
+// How prefab instances differ from their prefabs and follow their changes
 class FPrefabOverrides final
 {
 public: // Functions
     FPrefabOverrides() = delete;
 
-    /** Runs ChangePrefabs, which writes prefab files, so that the instances in Worlds, but the one whose root is
-     *  Exclude, take the prefabs' new values and keep their own changes. OutFollowers gets how many entities followed.
-     *  Returns what ChangePrefabs returns */
+    /** Runs ChangePrefabs so instances in Worlds, except Exclude's, follow new prefab values */
     static TResult<int32> FollowPrefabs(TArrayView<MWorld* const> Worlds, const class MComponentRegistry& Types,
         class MPrefabLibrary& Prefabs, FEntityId Exclude, const TFunction<TResult<int32>()>& ChangePrefabs,
         int32& OutFollowers);
 
-    /** What the instance whose root is Root holds differently from its prefab, entity by entity; the root's place is
-     *  its own and never listed */
+    /** What the instance at Root holds differently from its prefab */
     [[nodiscard]] static TArray<FPrefabOverride> ListOverrides(
         MEntity Root, const class MComponentRegistry& Types, class MPrefabLibrary& Prefabs);
 
-    /** The id of each of Prefab's entities in its own world, as text, with the id of the same entity in the instance
-     *  whose root has the id RootId; from the instance's ids to the prefab's when bToPrefab */
+    /** Maps each prefab entity's id to its instance's id as text, or back with bToPrefab */
     [[nodiscard]] static TMap<FString, FString> GetIds(
         class MPrefabLibrary& Prefabs, FAssetId Prefab, FEntityId RootId, bool bToPrefab);
 
-    /** Copies each component of From into To, as text in which each id of Ids becomes the id it maps to; To keeps its
-     *  own transform when bKeepTransform. A component that To lacks is added when bAddMissing */
+    /** Copies From's components to To as text with Ids mapped */
     static void CopyComponents(const class MComponentRegistry& Types, MEntity From, MEntity To, bool bKeepTransform,
         bool bAddMissing, const TMap<FString, FString>& Ids);
 
@@ -46,7 +37,7 @@ private: // Types
         /** Its link to the prefab */
         FPrefabLinkComponent Link;
 
-        /** Its differences from the prefab as text, by the key of each of its parts that the prefab's entity has too */
+        /** Its differences from the prefab as text, by the key of each part */
         TMap<FString, FString> Differences;
 
         /** True when its name is the prefab's, for an entity inside the instance */
@@ -57,17 +48,15 @@ private: // Types
     };
 
 private: // Functions
-    /** Adds to Followers what each entity of World's instances changed against its prefab as it is now; the instance
-     *  whose root is Exclude and the ones read without their prefab are left out */
+    /** Adds to Followers what each instance entity changed against its prefab; skips Exclude's */
     static void CaptureFollowers(MWorld& World, const class MComponentRegistry& Types, class MPrefabLibrary& Prefabs,
         FEntityId Exclude, TArray<FFollower>& Followers);
 
-    /** Gives each follower its prefab's values as the prefab's files now have them, then its own changes again */
+    /** Gives each follower its prefab's values, then its own changes again */
     static void RestoreFollowers(
         const class MComponentRegistry& Types, class MPrefabLibrary& Prefabs, const TArray<FFollower>& Followers);
 
-    /** Adds what Member holds differently from Base, the prefab's entity at its place, to Overrides; PrefabToInstance
-     *  maps the prefab's ids to the instance's */
+    /** Adds what Member holds differently from its prefab entity Base to Overrides */
     static void AddOverrides(const class MComponentRegistry& Types, MEntity Member, MEntity Base, bool bRoot,
         const TMap<FString, FString>& PrefabToInstance, TArray<FPrefabOverride>& Overrides);
 

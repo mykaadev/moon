@@ -16,22 +16,17 @@ struct FFoundId final
     FString ObjectName;
 };
 
-// Finds the ids in the texts that the engine saves: object files, settings, materials and other TOML. The type that
-// declares a field decides: an id in a field for text is text. A field that no known type has, such as one of a module
-// that is off, counts when its whole value is an id, so nothing that could break is missed
-//
-//     const TResult<TArray<FFoundId>> Found = FIdSearch::FindInObject(Text, EPropertyType::AssetId, &Types);
+// Finds ids in the engine's saved TOML text
 class FIdSearch final
 {
 public: // Functions
     FIdSearch() = delete;
 
-    /** The ids of the kind Kind, an asset's or an entity's, in Text, an object file; fails when it is not TOML. Types may
-     *  be null, and then no type is known */
+    /** The Kind ids in object Text; fails if it is not TOML; null Types means no type is known */
     [[nodiscard]] static TResult<TArray<FFoundId>> FindInObject(
         FStringView Text, EPropertyType Kind, const class MComponentRegistry* Types);
 
-    /** The asset ids in Text, any other file, whose tables can be settings that Types knows; fails when it is not TOML */
+    /** The asset ids in any other file's Text, using settings Types knows; fails if not TOML */
     [[nodiscard]] static TResult<TArray<FFoundId>> FindInFile(FStringView Text, const class MComponentRegistry* Types);
 
 private: // Types

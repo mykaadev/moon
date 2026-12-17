@@ -87,13 +87,12 @@ TResult<int32> MSceneDocument::Open(FStringView InFile)
     const EDocumentType NewType = FPath::GetExtension(File).Equals(MPrefabLibrary::FileExtension, ECaseSensitivity::Insensitive)
         ? EDocumentType::Prefab
         : EDocumentType::Scene;
-    // Read before the objects, so a change between the two counts as one that the document does not have
+    // Read before the objects, so a change in between counts as not in the document
     TMap<FString, FString> Disk = ReadDisk(File);
     const TResult<TArray<FString>> Texts = FScene::ReadObjectFiles(File);
     ENGINE_RETURN_IF_ERROR(Texts);
 
-    // The world empties first; a scene that fails to load leaves it empty and untitled. The scene's own settings come
-    // with its objects
+    // The world empties first; a scene that fails to load stays empty and untitled
     Clear();
     const TResult<TArray<MEntity>> Entities = FScene::ReadObjects(Transactions.GetWorld(), Types, *Texts, Prefabs);
     if (Entities.IsError())
@@ -392,7 +391,7 @@ TMap<FString, FString> MSceneDocument::WriteObjects() const
 
 TResult<int32> MSceneDocument::WriteChanges()
 {
-    // Each file is replaced at once, so a failure leaves whole files; what was written counts as saved
+    // Each file is replaced at once, so a failure leaves whole files
     const TMap<FString, FString> Now = WriteObjects();
     int32 Changed = 0;
     for (const auto& [Id, Text] : Now)

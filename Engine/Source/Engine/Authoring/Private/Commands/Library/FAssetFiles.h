@@ -18,13 +18,13 @@ struct FAssetTexts final
     FString Unread;
 };
 
-// The steps of the asset commands: each command's work on files, and the reading of texts that name assets
+// The steps of the asset commands
 class FAssetFiles final
 {
 public: // Functions
     FAssetFiles() = delete;
 
-    /** The texts of Entry that may name other assets, as an open document has them now; none for a type without any */
+    /** The texts of Entry that may name other assets, as an open document has them */
     [[nodiscard]] static FAssetTexts ReadTexts(const FAssetEntry& Entry, const FAuthoringCommandContext& Context);
 
     /** The objects of Document as they would be saved now */
@@ -43,28 +43,26 @@ public: // Functions
     [[nodiscard]] static TResult<FCommandResult> Import(
         const MCommandArguments& Arguments, const FAuthoringCommandContext& Context);
 
-    /** The files that asset.import names, with what each becomes; fails at the first that cannot be an asset */
+    /** The files that asset.import names, with what each becomes */
     [[nodiscard]] static TResult<TArray<FAssetImport>> PlanImport(
         const MCommandArguments& Arguments, const FAuthoringCommandContext& Context);
 
-    /** The asset of the type Type whose file is at Path, whatever its capitals; unset when there is none */
+    /** The asset of the type Type whose file is at Path, whatever its capitals */
     [[nodiscard]] static TOptional<FAssetEntry> FindNamed(
         FStringView Path, FName Type, const FAuthoringCommandContext& Context);
 
-    /** Makes File an asset in Folder, or in the place of the one it replaces, and adds what it did to OutMoves. Gives the
-     *  id */
+    /** Makes File an asset in Folder or in its replaced one's place */
     [[nodiscard]] static TResult<FAssetId> ImportOne(const FAssetImport& File, FStringView Folder,
         const FAuthoringCommandContext& Context, TArray<FAssetMove>& OutMoves);
 
-    /** Gives each new one of Files the import settings in Text and the defaults for the rest; fails for a setting that
-     *  none of them has */
+    /** Gives each new file the import settings in Text and defaults otherwise */
     [[nodiscard]] static TResult<void> SetImport(TArray<FAssetImport>& Files, FStringView Text);
 
     /** The import settings of Replaced, or those that a new file of the type Type in Folder takes */
     [[nodiscard]] static TResult<FAssetMeta> GetImportMeta(const TOptional<FAssetEntry>& Replaced, FName Type,
         FStringView Folder, const FAuthoringCommandContext& Context);
 
-    /** The import settings that every asset of the type Type right in Folder has, or the defaults when they differ */
+    /** The import settings that every asset of the type Type in Folder has */
     [[nodiscard]] static FAssetMeta FindAlike(FStringView Folder, FName Type, const FAuthoringCommandContext& Context);
 
     /** asset.create */
@@ -83,13 +81,11 @@ public: // Functions
     [[nodiscard]] static TResult<FAssetId> DuplicateOne(const FAssetEntry& Entry, FStringView Folder,
         const FAuthoringCommandContext& Context, TArray<FAssetMove>& OutMoves);
 
-    /** Copies Entry's files into Folder under a free name; an empty Folder is the one they are in, or for a module's
-     *  asset the same folder of the project. Adds what it did to OutMoves */
+    /** Copies Entry's files into Folder under a free name and adds the moves to OutMoves */
     [[nodiscard]] static TResult<void> CopyFiles(const FAssetEntry& Entry, FStringView Folder,
         const FAuthoringCommandContext& Context, TArray<FAssetMove>& OutMoves);
 
-    /** Fails when the folder of Entry, a scene or prefab, holds another asset, whose id a copy of the folder would have
-     *  a second time */
+    /** Fails when Entry's folder holds another asset whose id a copy would duplicate */
     [[nodiscard]] static TResult<void> CheckFolderCopy(const FAssetEntry& Entry);
 
     /** asset.move */
@@ -104,11 +100,11 @@ public: // Functions
     [[nodiscard]] static TResult<FCommandResult> Cook(
         const MCommandArguments& Arguments, const FAuthoringCommandContext& Context);
 
-    /** The source files of the models that asset.cook cooks: the one --asset names, or every .glb model */
+    /** The source files of the models that asset.cook cooks */
     [[nodiscard]] static TResult<TArray<FString>> GetModelsToCook(
         const MCommandArguments& Arguments, const FAuthoringCommandContext& Context);
 
-    /** The folder in Content that --folder names, as a full path; an error for a path that leaves Content */
+    /** The folder in Content that --folder names, as a full path */
     [[nodiscard]] static TResult<FString> GetFolder(
         const MCommandArguments& Arguments, const FAuthoringCommandContext& Context);
 
@@ -116,12 +112,11 @@ public: // Functions
     [[nodiscard]] static TResult<FAssetEntry> GetAsset(
         const MCommandArguments& Arguments, const FAuthoringCommandContext& Context, bool bChanges);
 
-    /** The assets that --asset names, one or several with commas between; with bChanges, refused for a module's asset */
+    /** The assets that --asset names, separated by commas */
     [[nodiscard]] static TResult<TArray<FAssetEntry>> GetAssets(
         const MCommandArguments& Arguments, const FAuthoringCommandContext& Context, bool bChanges);
 
-    /** Fails when something besides Entries points at one of them, or a file that cannot be read may, unless Arguments
-     *  hold --force, which gives a sentence about what breaks instead; empty when nothing does */
+    /** Fails when anything else points at Entries, unless --force; gives what breaks, else empty */
     [[nodiscard]] static TResult<FString> CheckReferences(
         const TArray<FAssetEntry>& Entries, const MCommandArguments& Arguments, const FAuthoringCommandContext& Context);
 

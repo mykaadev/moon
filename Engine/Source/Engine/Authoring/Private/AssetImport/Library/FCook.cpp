@@ -152,7 +152,7 @@ FString FCook::Describe(const FReport& Report)
 
 bool FCook::IsUpToDate(FStringView MeshPath, FStringView ImagesPath, uint64 Key)
 {
-    // Both files must read back whole, so a damaged one is cooked again rather than missed by every load
+    // Both files must read back whole, so a damaged one is cooked again
     const TResult<TArray<uint8>> MeshBytes = FFileSystem::ReadBinaryFile(MeshPath);
     if (MeshBytes.IsError())
     {

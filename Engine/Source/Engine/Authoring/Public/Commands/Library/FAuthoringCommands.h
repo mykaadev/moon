@@ -4,23 +4,16 @@
 #include "Commands/MCommands.h"
 #include "CoreMinimal.h"
 
-// Every authoring command at once: the scene, world, asset and prefab commands, wired the same way for each tool
-//
-//     FAuthoringCommandContext Context;
-//     Context.GetScene = GetOpenScene;
-//     Context.Assets = &Registry;
-//     Context.Types = &Types;
-//     FAuthoringCommands::RegisterAll(Commands, Context);
+// Every authoring command at once, wired the same way for each tool
 class FAuthoringCommands final
 {
 public: // Functions
     FAuthoringCommands() = delete;
 
-    /** Registers the scene, world, asset and prefab commands in Commands, working on what Context gives */
+    /** Registers the scene, world, asset and prefab commands in Commands */
     static void RegisterAll(MCommands& Commands, const FAuthoringCommandContext& Context);
 
-    /** Registers Command in Commands as an edit of the world that does Run: it lands in the undo history, and runs only
-     *  while Context's CanEdit lets it */
+    /** Registers Command as an undoable world edit that runs only while CanEdit allows */
     static void RegisterEdit(MCommands& Commands, FCommandDesc Command, const FAuthoringCommandContext& Context,
         TFunction<TResult<FCommandResult>(const MCommandArguments&)> Run);
 };
