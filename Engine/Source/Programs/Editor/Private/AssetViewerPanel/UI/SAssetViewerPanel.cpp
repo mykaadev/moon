@@ -80,16 +80,16 @@ void SAssetViewerPanel::Draw()
     const float Column = Data.Asset.IsValid() ? FMath::Round(FMath::Min(SUI::Scaled(ColumnWidth), Room.X * MaxColumnShare)) : 0.0f;
     if (Data.Input.Asset.IsValid())
     {
-        SInputEditor(Editor, Data.Input).Draw({Room.X - Column, Room.Y});
+        SInputEditor(Editor, Data.Input).Draw(FVector2(Room.X - Column, Room.Y));
     }
     else
     {
-        DrawPicture({Room.X - Column, Room.Y});
+        DrawPicture(FVector2(Room.X - Column, Room.Y));
     }
     if (Column > 0.0f)
     {
         SUI::SameLine(0.0f);
-        DrawFacts({Column, Room.Y});
+        DrawFacts(FVector2(Column, Room.Y));
     }
 }
 
@@ -116,7 +116,7 @@ void SAssetViewerPanel::DrawPicture(FVector2 Size)
     }
     else
     {
-        Canvas.Text({SUI::Scaled(8.0f), SUI::Scaled(6.0f)}, "reading\xE2\x80\xA6", SUI::GetStyle().Colors.TextFaint);
+        Canvas.Text(FVector2(SUI::Scaled(8.0f), SUI::Scaled(6.0f)), "reading\xE2\x80\xA6", SUI::GetStyle().Colors.TextFaint);
     }
     HandleMouse(Canvas);
 }
@@ -132,15 +132,17 @@ void SAssetViewerPanel::DrawFacts(FVector2 Size)
     const MAssetTypes& AssetTypes = Editor.GetApplication().GetSubsystem<MAssetRegistry>().GetAssetTypes();
     const FAssetTypeDesc* const Type = AssetTypes.FindDesc(Data.Type);
     {
-        const SUICanvas Header("Facts.Header", {Width, RowHeight + SUI::Scaled(6.0f)});
+        const SUICanvas Header("Facts.Header", FVector2(Width, RowHeight + SUI::Scaled(6.0f)));
         Header.FillRect(FVector2::Zero(), Header.GetSize(), Colors.PanelHeader);
         const float Middle = Header.GetSize().Y * 0.5f;
         if (Type != nullptr)
         {
-            Header.Icon(Type->Icon, {SUI::Scaled(15.0f), Middle}, SUI::Scaled(14.0f), FUIStyles::GetHueColor(SUI::GetStyle(), Type->Hue));
+            Header.Icon(Type->Icon, FVector2(SUI::Scaled(15.0f), Middle), SUI::Scaled(14.0f),
+                FUIStyles::GetHueColor(SUI::GetStyle(), Type->Hue));
         }
         const SUIFontScope Strong(EUIFont::Strong);
-        Header.Text({SUI::Scaled(28.0f), FMath::Round(Middle - SUI::GetLineHeight(EUIFont::Strong) * 0.5f)}, FAssetViewer::GetTitle(Data, Editor), Colors.Text);
+        Header.Text(FVector2(SUI::Scaled(28.0f), FMath::Round(Middle - SUI::GetLineHeight(EUIFont::Strong) * 0.5f)),
+            FAssetViewer::GetTitle(Data, Editor), Colors.Text);
     }
     SUI::Tooltip(Type != nullptr ? Type->GetLabel() : Data.Type.GetText());
     SUI::SetNextWidth(Width);
@@ -235,7 +237,7 @@ bool SAssetViewerPanel::DrawFields(
 {
     const bool bFolded = Data.Search.IsEmpty() && Data.Folded.Contains(FString(Name));
     {
-        const SUICanvas Header(FString::Format("Facts.{}Header", Name), {Width, SUI::Scaled(SUI::GetStyle().Metrics.RowHeight)});
+        const SUICanvas Header(FString::Format("Facts.{}Header", Name), FVector2(Width, SUI::Scaled(SUI::GetStyle().Metrics.RowHeight)));
         DrawSectionHeader(Header, Name, bFolded, 0.0f, Width);
     }
     const SUIDisabledScope Disabled(!FAssetViewer::CanChange(Data, Editor));
@@ -248,12 +250,12 @@ void SAssetViewerPanel::DrawSectionHeader(const SUICanvas& Canvas, FStringView N
     const float RowHeight = SUI::Scaled(SUI::GetStyle().Metrics.RowHeight);
     const FVector2 Mouse = Canvas.GetMousePosition();
     const bool bOver = Canvas.IsHovered() && Mouse.Y >= Top && Mouse.Y < Top + RowHeight;
-    Canvas.FillRect({0.0f, Top}, {Width, Top + RowHeight}, bOver ? Colors.Hover : Colors.Section);
-    Canvas.Icon(bFolded ? EUIIcon::ChevronRight : EUIIcon::ChevronDown, {SUI::Scaled(12.0f), Top + RowHeight * 0.5f},
+    Canvas.FillRect(FVector2(0.0f, Top), FVector2(Width, Top + RowHeight), bOver ? Colors.Hover : Colors.Section);
+    Canvas.Icon(bFolded ? EUIIcon::ChevronRight : EUIIcon::ChevronDown, FVector2(SUI::Scaled(12.0f), Top + RowHeight * 0.5f),
         SUI::Scaled(10.0f), Colors.TextFaint);
     {
         const SUIFontScope Strong(EUIFont::Strong);
-        Canvas.Text({SUI::Scaled(FactIndent), Top + FMath::Round((RowHeight - SUI::GetLineHeight(EUIFont::Text)) * 0.5f)},
+        Canvas.Text(FVector2(SUI::Scaled(FactIndent), Top + FMath::Round((RowHeight - SUI::GetLineHeight(EUIFont::Text)) * 0.5f)),
             Name, Colors.Text);
     }
     if (bOver && Canvas.WasClicked())
@@ -277,7 +279,7 @@ void SAssetViewerPanel::DrawSections(const TArray<FAssetFactSectionView>& Sectio
         SUI::Text("No match.", EUITone::Faint);
         return;
     }
-    const SUICanvas Canvas("Facts.Sections", {Width, RowHeight * static_cast<float>(Rows)});
+    const SUICanvas Canvas("Facts.Sections", FVector2(Width, RowHeight * static_cast<float>(Rows)));
     const FVector2 Mouse = Canvas.GetMousePosition();
     const float TextTop = FMath::Round((RowHeight - SUI::GetLineHeight(EUIFont::Text)) * 0.5f);
     const float Indent = SUI::Scaled(FactIndent);
@@ -298,16 +300,17 @@ void SAssetViewerPanel::DrawSections(const TArray<FAssetFactSectionView>& Sectio
             const FAssetFactView& Fact = Section.Facts[Index];
             const bool bOver = Canvas.IsHovered() && Mouse.Y >= Top && Mouse.Y < Top + RowHeight;
             const bool bUser = Fact.User.IsValid();
-            Canvas.FillRect({0.0f, Top}, {Width, Top + RowHeight}, bUser && bOver ? Colors.Hover : (Index % 2 == 0 ? Colors.Panel : Colors.RowAlt));
+            Canvas.FillRect(FVector2(0.0f, Top), FVector2(Width, Top + RowHeight),
+                bUser && bOver ? Colors.Hover : (Index % 2 == 0 ? Colors.Panel : Colors.RowAlt));
             if (bUser)
             {
                 // An asset that uses this one: its icon in its type's color and its name; a click opens it
                 if (const FAssetTypeDesc* const UserType = Editor.GetApplication().GetSubsystem<MAssetRegistry>().GetAssetTypes().FindDesc(Fact.UserType))
                 {
-                    Canvas.Icon(UserType->Icon, {Indent + SUI::Scaled(6.0f), Top + RowHeight * 0.5f}, SUI::Scaled(13.0f),
+                    Canvas.Icon(UserType->Icon, FVector2(Indent + SUI::Scaled(6.0f), Top + RowHeight * 0.5f), SUI::Scaled(13.0f),
                         FUIStyles::GetHueColor(SUI::GetStyle(), UserType->Hue));
                 }
-                Canvas.Text({Indent + SUI::Scaled(18.0f), Top + TextTop}, Fact.Value, Colors.Text);
+                Canvas.Text(FVector2(Indent + SUI::Scaled(18.0f), Top + TextTop), Fact.Value, Colors.Text);
                 if (bOver && Canvas.WasClicked())
                 {
                     SMenuList::Notify(FContentBrowser::Open(Editor, Fact.User));
@@ -315,12 +318,15 @@ void SAssetViewerPanel::DrawSections(const TArray<FAssetFactSectionView>& Sectio
             }
             else if (Fact.Label.IsEmpty())
             {
-                Canvas.TextInBox({Indent, Top + TextTop}, {Width - SUI::Scaled(4.0f), Top + RowHeight}, Fact.Value, Colors.Warning);
+                Canvas.TextInBox(FVector2(Indent, Top + TextTop), FVector2(Width - SUI::Scaled(4.0f), Top + RowHeight),
+                    Fact.Value, Colors.Warning);
             }
             else
             {
-                Canvas.TextInBox({Indent, Top + TextTop}, {ValueLeft - SUI::Scaled(4.0f), Top + RowHeight}, Fact.Label, Colors.TextMuted);
-                Canvas.TextInBox({ValueLeft, Top + TextTop}, {Width - SUI::Scaled(4.0f), Top + RowHeight}, Fact.Value, Colors.Text);
+                Canvas.TextInBox(FVector2(Indent, Top + TextTop),
+                    FVector2(ValueLeft - SUI::Scaled(4.0f), Top + RowHeight), Fact.Label, Colors.TextMuted);
+                Canvas.TextInBox(FVector2(ValueLeft, Top + TextTop),
+                    FVector2(Width - SUI::Scaled(4.0f), Top + RowHeight), Fact.Value, Colors.Text);
             }
             if (bOver)
             {
@@ -354,7 +360,7 @@ void SAssetViewerPanel::DrawFlat(const SUICanvas& Canvas)
     }
     const FStringView Hint = !Data.Asset.IsValid() ? FStringView("Double-click an asset in the Content Browser to open it.")
                                                    : (Data.Type == FAudioAssetTypes::Sound ? FStringView("Press Play to hear it.") : FStringView("No preview yet."));
-    Canvas.Text({FMath::Round((Size.X - SUI::MeasureText(Hint)) * 0.5f), FMath::Round(Size.Y * 0.5f)}, Hint,
+    Canvas.Text(FVector2(FMath::Round((Size.X - SUI::MeasureText(Hint)) * 0.5f), FMath::Round(Size.Y * 0.5f)), Hint,
         SUI::GetStyle().Colors.TextFaint);
 }
 
@@ -368,7 +374,8 @@ void SAssetViewerPanel::DrawChecker(const SUICanvas& Canvas, FVector2 Min, FVect
         for (float X = Min.X; X < Max.X; X += Side)
         {
             const bool bLight = static_cast<int32>((X - Min.X) / Side + (Y - Min.Y) / Side) % 2 == 0;
-            Canvas.FillRect({X, Y}, {FMath::Min(X + Side, Max.X), FMath::Min(Y + Side, Max.Y)}, bLight ? Colors.Chrome : Colors.Base);
+            Canvas.FillRect(FVector2(X, Y), FVector2(FMath::Min(X + Side, Max.X), FMath::Min(Y + Side, Max.Y)),
+                bLight ? Colors.Chrome : Colors.Base);
         }
     }
 }

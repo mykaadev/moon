@@ -53,7 +53,7 @@ FAssetThumbnailView FAssetThumbnails::Describe(MEditor& Editor, const FAssetEntr
         // Its color fills the tile
         if (const FMaterial* const Material = Editor.GetApplication().GetSubsystem<MRenderAssets>().FindMaterialValues(Entry.Id))
         {
-            View.Background = {Material->Color.R, Material->Color.G, Material->Color.B, 255};
+            View.Background = FColor(Material->Color.R, Material->Color.G, Material->Color.B, 255);
             View.Icon = EUIIcon::None;
         }
     }
@@ -133,8 +133,8 @@ void FAssetThumbnails::ShowFlipbook(MEditor& Editor, const FAssetEntry& Entry, F
     View.PictureId = Sheet->GetUITextureId();
     View.PictureSize = Flipbook->FrameSize;
     View.bSharpPixels = Sheet->HasSharpPixels();
-    View.PictureUvMin = {Position.X / SheetSize.X, Position.Y / SheetSize.Y};
-    View.PictureUvMax = {(Position.X + Flipbook->FrameSize.X) / SheetSize.X, (Position.Y + Flipbook->FrameSize.Y) / SheetSize.Y};
+    View.PictureUvMin = FVector2(Position.X / SheetSize.X, Position.Y / SheetSize.Y);
+    View.PictureUvMax = FVector2((Position.X + Flipbook->FrameSize.X) / SheetSize.X, (Position.Y + Flipbook->FrameSize.Y) / SheetSize.Y);
 }
 
 void FAssetThumbnails::ShowPrefab(MEditor& Editor, const FAssetEntry& Entry, FAssetThumbnailView& View)
@@ -180,12 +180,12 @@ void FAssetThumbnails::ShowPrefab(MEditor& Editor, const FAssetEntry& Entry, FAs
         if (Sprite->RegionSize.X > 0.0f && Sprite->RegionSize.Y > 0.0f)
         {
             const FVector2 Whole = Picture->GetSize();
-            Part.UvMin = {Sprite->RegionPosition.X / Whole.X, Sprite->RegionPosition.Y / Whole.Y};
-            Part.UvMax = {(Sprite->RegionPosition.X + Sprite->RegionSize.X) / Whole.X,
-                (Sprite->RegionPosition.Y + Sprite->RegionSize.Y) / Whole.Y};
+            Part.UvMin = FVector2(Sprite->RegionPosition.X / Whole.X, Sprite->RegionPosition.Y / Whole.Y);
+            Part.UvMax = FVector2((Sprite->RegionPosition.X + Sprite->RegionSize.X) / Whole.X,
+                (Sprite->RegionPosition.Y + Sprite->RegionSize.Y) / Whole.Y);
         }
-        Low = {FMath::Min(Low.X, Part.Min.X), FMath::Min(Low.Y, Part.Min.Y)};
-        High = {FMath::Max(High.X, Part.Max.X), FMath::Max(High.Y, Part.Max.Y)};
+        Low = FVector2(FMath::Min(Low.X, Part.Min.X), FMath::Min(Low.Y, Part.Min.Y));
+        High = FVector2(FMath::Max(High.X, Part.Max.X), FMath::Max(High.Y, Part.Max.Y));
         Parts.Add(Part);
     }
     if (Parts.IsEmpty())

@@ -31,7 +31,7 @@ void SSceneDialogs::DrawConflictPrompt()
 
     // The first line sets the dialog's width
     {
-        const SUICanvas Width("Scene.ConflictPrompt.Width", {SUI::Scaled(SUI::DialogWidth), 1.0f});
+        const SUICanvas Width("Scene.ConflictPrompt.Width", FVector2(SUI::Scaled(SUI::DialogWidth), 1.0f));
     }
     const FUnsavedSummary& Conflicts = FSceneDialogs::GetConflicts(Editor);
     SUI::Message(EUITone::Warning, "Changed on disk");
@@ -145,7 +145,7 @@ void SSceneDialogs::DrawSavePrompt()
 
     // What would be lost: the scene and the names of its unsaved objects. The first line sets the dialog's width
     {
-        const SUICanvas Width("Scene.SavePrompt.Width", {SUI::Scaled(SUI::DialogWidth), 1.0f});
+        const SUICanvas Width("Scene.SavePrompt.Width", FVector2(SUI::Scaled(SUI::DialogWidth), 1.0f));
     }
     const FUnsavedSummary Unsaved = FSceneDialogs::DescribeUnsaved(Editor);
     SUI::Message(EUITone::Warning, "Save changes before closing?");

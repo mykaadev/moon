@@ -3,7 +3,7 @@
 #include <cfloat>
 
 // The axes' colors: X red, Y green, Z blue; and the color of the handle under the mouse or being dragged
-static constexpr FColor GizmoAxisColors[] = {{238, 107, 107, 255}, {125, 203, 122, 255}, {110, 155, 245, 255}};
+static constexpr FColor GizmoAxisColors[] = {FColor(238, 107, 107, 255), FColor(125, 203, 122, 255), FColor(110, 155, 245, 255)};
 static constexpr FColor GizmoHotColor = FColor(242, 204, 143, 255);
 
 // The sizes of the handles, in UI pixels: the arrow's head, the boxes at the ends of the scale

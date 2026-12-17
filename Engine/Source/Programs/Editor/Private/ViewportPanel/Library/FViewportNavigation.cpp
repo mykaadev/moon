@@ -385,12 +385,12 @@ TArray<FNavigationBall> FViewportNavigation::GetNavigation(const FViewportData& 
         FStringView Label;
     };
     static constexpr FBall Balls[] = {
-        {{1.0f, 0.0f, 0.0f}, 0, true, EEditorView::Back, "X"},
-        {{0.0f, 1.0f, 0.0f}, 1, true, EEditorView::Right, "Y"},
-        {{0.0f, 0.0f, 1.0f}, 2, true, EEditorView::Top, "Z"},
-        {{-1.0f, 0.0f, 0.0f}, 0, false, EEditorView::Front, ""},
-        {{0.0f, -1.0f, 0.0f}, 1, false, EEditorView::Left, ""},
-        {{0.0f, 0.0f, -1.0f}, 2, false, EEditorView::Bottom, ""},
+        {FVector(1.0f, 0.0f, 0.0f), 0, true, EEditorView::Back, "X"},
+        {FVector(0.0f, 1.0f, 0.0f), 1, true, EEditorView::Right, "Y"},
+        {FVector(0.0f, 0.0f, 1.0f), 2, true, EEditorView::Top, "Z"},
+        {FVector(-1.0f, 0.0f, 0.0f), 0, false, EEditorView::Front, ""},
+        {FVector(0.0f, -1.0f, 0.0f), 1, false, EEditorView::Left, ""},
+        {FVector(0.0f, 0.0f, -1.0f), 2, false, EEditorView::Bottom, ""},
     };
     const FEditorViewPose& Pose = Pane.View.GetPose();
     const FVector Right = Pose.GetRight();

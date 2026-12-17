@@ -283,8 +283,8 @@ MEntity FViewportScene::PickBadge(const FViewportData& Data, MEditor& Editor, FV
 
 bool FViewportScene::GetBounds(MEditor& Editor, TArrayView<const MEntity> Entities, FVector& OutMin, FVector& OutMax, bool& bOutLoading)
 {
-    OutMin = {FLT_MAX, FLT_MAX, FLT_MAX};
-    OutMax = {-FLT_MAX, -FLT_MAX, -FLT_MAX};
+    OutMin = FVector(FLT_MAX, FLT_MAX, FLT_MAX);
+    OutMax = FVector(-FLT_MAX, -FLT_MAX, -FLT_MAX);
     bOutLoading = false;
     for (const MEntity Entity : Entities)
     {
@@ -313,8 +313,8 @@ bool FViewportScene::GetBounds(MEditor& Editor, TArrayView<const MEntity> Entiti
 
 bool FViewportScene::GetEntityBounds(MEditor& Editor, MEntity Entity, FVector& OutMin, FVector& OutMax, bool& bOutLoading)
 {
-    OutMin = {FLT_MAX, FLT_MAX, FLT_MAX};
-    OutMax = {-FLT_MAX, -FLT_MAX, -FLT_MAX};
+    OutMin = FVector(FLT_MAX, FLT_MAX, FLT_MAX);
+    OutMax = FVector(-FLT_MAX, -FLT_MAX, -FLT_MAX);
     bOutLoading = false;
     MRenderAssets& Assets = Editor.GetApplication().GetSubsystem<MRenderAssets>();
     TArray<MEntity> Family = {Entity};
@@ -360,8 +360,8 @@ bool FViewportScene::GetEntityBounds(MEditor& Editor, MEntity Entity, FVector& O
 
 bool FViewportScene::GetMeshBounds(MEditor& Editor, MWorld& World, FVector& OutMin, FVector& OutMax)
 {
-    OutMin = {FLT_MAX, FLT_MAX, FLT_MAX};
-    OutMax = {-FLT_MAX, -FLT_MAX, -FLT_MAX};
+    OutMin = FVector(FLT_MAX, FLT_MAX, FLT_MAX);
+    OutMax = FVector(-FLT_MAX, -FLT_MAX, -FLT_MAX);
     MRenderAssets& Assets = Editor.GetApplication().GetSubsystem<MRenderAssets>();
     const auto AddMesh = [&OutMin, &OutMax, &Assets](MEntity Entity, const FStaticMeshComponent&, const FTransformComponent& Transform)
     {

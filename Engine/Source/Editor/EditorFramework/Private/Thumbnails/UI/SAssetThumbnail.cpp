@@ -43,7 +43,7 @@ void SAssetThumbnail::Draw(const SUICanvas& Canvas, const FAssetThumbnailView& T
         {
             const float Half = FMath::Max(Thumbnail.Waveform[Index] * Reach, 0.5f);
             const float X = Min.X + Inset + Step * (static_cast<float>(Index) + 0.5f);
-            Canvas.Line({X, Middle - Half}, {X, Middle + Half}, Thumbnail.Color, FMath::Max(1.0f, Step * 0.6f));
+            Canvas.Line(FVector2(X, Middle - Half), FVector2(X, Middle + Half), Thumbnail.Color, FMath::Max(1.0f, Step * 0.6f));
         }
     }
     else

@@ -154,7 +154,7 @@ void FViewportEdits::HoverGizmo(FViewportData& Data, MEditor& Editor, const FVie
     }
     FGizmoDrag Drag;
     Drag.Part = Data.Hovered;
-    Drag.Entities = {{Entity, Transform.World, Transform.Local.Scale}};
+    Drag.Entities = {FDraggedEntity(Entity, Transform.World, Transform.Local.Scale)};
     Drag.Start = Mouse;
     Drag.Frame = Frame;
     Data.Drag = MoveTemp(Drag);
@@ -165,7 +165,7 @@ void FViewportEdits::HoverGizmo(FViewportData& Data, MEditor& Editor, const FVie
         if (Other != Entity)
         {
             const FTransformComponent& Place = Other.GetComponent<FTransformComponent>();
-            Data.Drag.Entities.Add({Other, Place.World, Place.Local.Scale});
+            Data.Drag.Entities.Add(FDraggedEntity(Other, Place.World, Place.Local.Scale));
         }
     }
 }
@@ -362,7 +362,7 @@ TResult<FCommandResult> FViewportEdits::SnapToFloor(MEditor& Editor)
         }
         if (const TOptional<float> Floor = FindFloor(Editor, Min, Max, Roots))
         {
-            SetWorldPlace(Root, {Location.X, Location.Y, Location.Z + Floor.GetValue() - Min.Z});
+            SetWorldPlace(Root, FVector(Location.X, Location.Y, Location.Z + Floor.GetValue() - Min.Z));
             Resting.Add(Root);
         }
     }
@@ -614,8 +614,8 @@ TOptional<float> FViewportEdits::FindFloor(MEditor& Editor, const FVector& Min, 
     // The middle and four corners a little inside the edges, each straight down from a centimeter above the box
     const FVector Inset = (Max - Min) * FloorInset;
     const FVector Middle = (Min + Max) * 0.5f;
-    const FVector2 Points[] = {{Middle.X, Middle.Y}, {Min.X + Inset.X, Min.Y + Inset.Y},
-        {Max.X - Inset.X, Min.Y + Inset.Y}, {Max.X - Inset.X, Max.Y - Inset.Y}, {Min.X + Inset.X, Max.Y - Inset.Y}};
+    const FVector2 Points[] = {FVector2(Middle.X, Middle.Y), FVector2(Min.X + Inset.X, Min.Y + Inset.Y),
+        FVector2(Max.X - Inset.X, Min.Y + Inset.Y), FVector2(Max.X - Inset.X, Max.Y - Inset.Y), FVector2(Min.X + Inset.X, Max.Y - Inset.Y)};
     TArray<float> Hits;
     for (const FVector2 Point : Points)
     {

@@ -17,7 +17,7 @@ FImage FViewportBadges::MakeBadgeImage(EBadgePicture Picture, int32 Size)
     // The selection's ring: white, so the accent it is drawn in shows as it is
     if (Picture == EBadgePicture::Ring)
     {
-        PaintBadge(Image, FColor::White(), Outline(Circle({0.0f, 0.0f}, 12.0f), 2.0f));
+        PaintBadge(Image, FColor::White(), Outline(Circle(FVector2(0.0f, 0.0f), 12.0f), 2.0f));
         return Image;
     }
 
@@ -26,13 +26,13 @@ FImage FViewportBadges::MakeBadgeImage(EBadgePicture Picture, int32 Size)
     const FColor Light = Colors.EntityOther;
     const FColor Warm = Colors.EntityLight;
     const FColor Lens = Colors.EntityCamera;
-    PaintBadge(Image, FColor::FromHex(0x16181C).WithAlpha(200), Circle({0.0f, 0.0f}, 12.0f));
-    PaintBadge(Image, Light, Outline(Circle({0.0f, 0.0f}, 12.0f), 0.9f));
+    PaintBadge(Image, FColor::FromHex(0x16181C).WithAlpha(200), Circle(FVector2(0.0f, 0.0f), 12.0f));
+    PaintBadge(Image, Light, Outline(Circle(FVector2(0.0f, 0.0f), 12.0f), 0.9f));
     switch (Picture)
     {
     case EBadgePicture::Sun:
         // A disc with eight rays
-        PaintBadge(Image, Warm, Circle({0.0f, 0.0f}, 3.5f));
+        PaintBadge(Image, Warm, Circle(FVector2(0.0f, 0.0f), 3.5f));
         for (int32 Ray = 0; Ray < 8; ++Ray)
         {
             const FVector2 Direction = FVector2::FromAngle(FMath::Pi * 0.25f * static_cast<float>(Ray));
@@ -41,25 +41,25 @@ FImage FViewportBadges::MakeBadgeImage(EBadgePicture Picture, int32 Size)
         break;
     case EBadgePicture::Sky:
         // A cloud: three round tops on a flat base
-        PaintBadge(Image, Warm, Circle({-3.5f, 1.0f}, 3.0f));
-        PaintBadge(Image, Warm, Circle({0.5f, -1.0f}, 4.0f));
-        PaintBadge(Image, Warm, Circle({4.0f, 1.5f}, 2.5f));
-        PaintBadge(Image, Warm, Box({-3.5f, 1.0f}, {4.0f, 4.0f}));
+        PaintBadge(Image, Warm, Circle(FVector2(-3.5f, 1.0f), 3.0f));
+        PaintBadge(Image, Warm, Circle(FVector2(0.5f, -1.0f), 4.0f));
+        PaintBadge(Image, Warm, Circle(FVector2(4.0f, 1.5f), 2.5f));
+        PaintBadge(Image, Warm, Box(FVector2(-3.5f, 1.0f), FVector2(4.0f, 4.0f)));
         break;
     case EBadgePicture::Point:
         // A bulb on a small base
-        PaintBadge(Image, Warm, Circle({0.0f, -1.5f}, 4.5f));
-        PaintBadge(Image, Light, Box({-2.0f, 3.5f}, {2.0f, 6.0f}));
+        PaintBadge(Image, Warm, Circle(FVector2(0.0f, -1.5f), 4.5f));
+        PaintBadge(Image, Light, Box(FVector2(-2.0f, 3.5f), FVector2(2.0f, 6.0f)));
         break;
     case EBadgePicture::Spot:
         // A lamp head with its beam widening below
-        PaintBadge(Image, Light, Box({-2.5f, -6.5f}, {2.5f, -3.0f}));
-        PaintBadge(Image, Warm, Convex({{-2.5f, -3.0f}, {2.5f, -3.0f}, {6.0f, 6.0f}, {-6.0f, 6.0f}}));
+        PaintBadge(Image, Light, Box(FVector2(-2.5f, -6.5f), FVector2(2.5f, -3.0f)));
+        PaintBadge(Image, Warm, Convex({FVector2(-2.5f, -3.0f), FVector2(2.5f, -3.0f), FVector2(6.0f, 6.0f), FVector2(-6.0f, 6.0f)}));
         break;
     case EBadgePicture::Camera:
         // A body with a lens in front
-        PaintBadge(Image, Lens, Outline(Box({-6.0f, -3.5f}, {2.0f, 3.5f}), 0.75f));
-        PaintBadge(Image, Lens, Convex({{2.0f, 0.0f}, {6.5f, -3.0f}, {6.5f, 3.0f}}));
+        PaintBadge(Image, Lens, Outline(Box(FVector2(-6.0f, -3.5f), FVector2(2.0f, 3.5f)), 0.75f));
+        PaintBadge(Image, Lens, Convex({FVector2(2.0f, 0.0f), FVector2(6.5f, -3.0f), FVector2(6.5f, 3.0f)}));
         break;
     case EBadgePicture::Ring:
     case EBadgePicture::Count:

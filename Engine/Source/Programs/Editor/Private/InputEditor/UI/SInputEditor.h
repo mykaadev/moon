@@ -7,7 +7,7 @@
 // action, side by side. A dot beside an action or a key lights up while its key is down
 //
 //     SInputEditor View = SInputEditor(Editor, Data);
-//     View.Draw({Width, Height});
+//     View.Draw(FVector2(Width, Height));
 class SInputEditor final
 {
 public: // Functions

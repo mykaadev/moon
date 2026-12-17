@@ -37,10 +37,10 @@ void SEditorStatusBar::DrawOverlay()
         const FUIChipColors Chip = FUIStyles::GetChipColors(SUI::GetStyle(), Status.StateTone);
         const SUIFontScope Font(EUIFont::Small);
         const float Width = SUI::MeasureText(Status.State, EUIFont::Small) + SUI::Scaled(14.0f);
-        const SUICanvas Canvas("StatusBar.State", {Width, SUI::Scaled(BarHeight - 6.0f)});
+        const SUICanvas Canvas("StatusBar.State", FVector2(Width, SUI::Scaled(BarHeight - 6.0f)));
         const FVector2 Size = Canvas.GetSize();
-        Canvas.FillRect({0.0f, 0.0f}, Size, Chip.Background, SUI::Scaled(3.0f));
-        Canvas.Text({SUI::Scaled(7.0f), (Size.Y - SUI::GetLineHeight(EUIFont::Small)) * 0.5f}, Status.State, Chip.Text);
+        Canvas.FillRect(FVector2(0.0f, 0.0f), Size, Chip.Background, SUI::Scaled(3.0f));
+        Canvas.Text(FVector2(SUI::Scaled(7.0f), (Size.Y - SUI::GetLineHeight(EUIFont::Small)) * 0.5f), Status.State, Chip.Text);
     }
 
     // The scene and its entities, then the background tasks, the editor's build and the branch at the end

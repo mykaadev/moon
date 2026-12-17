@@ -155,7 +155,7 @@ FVector FProperties::GetAngles(const FPropertyRowView& Row)
 {
     // Roll, pitch and yaw in degrees; adding zero turns a negative zero into a plain one
     const FRotator Rotator = Read<FQuat>(Row).ToRotator();
-    return {Rotator.Roll + 0.0f, Rotator.Pitch + 0.0f, Rotator.Yaw + 0.0f};
+    return FVector(Rotator.Roll + 0.0f, Rotator.Pitch + 0.0f, Rotator.Yaw + 0.0f);
 }
 
 void FProperties::SetAngles(const FPropertyRowView& Row, const FVector& Angles, const FPropertyEditFunction& OnBeforeEdit)

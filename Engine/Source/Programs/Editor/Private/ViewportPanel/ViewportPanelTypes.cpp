@@ -4,44 +4,45 @@ FVector FEditorViewPose::GetForward() const
 {
     switch (View)
     {
-    case EEditorView::Top:         return {0.0f, 0.0f, -1.0f};
-    case EEditorView::Bottom:      return {0.0f, 0.0f, 1.0f};
-    case EEditorView::Front:       return {1.0f, 0.0f, 0.0f};
-    case EEditorView::Back:        return {-1.0f, 0.0f, 0.0f};
-    case EEditorView::Right:       return {0.0f, -1.0f, 0.0f};
-    case EEditorView::Left:        return {0.0f, 1.0f, 0.0f};
+    case EEditorView::Top:         return FVector(0.0f, 0.0f, -1.0f);
+    case EEditorView::Bottom:      return FVector(0.0f, 0.0f, 1.0f);
+    case EEditorView::Front:       return FVector(1.0f, 0.0f, 0.0f);
+    case EEditorView::Back:        return FVector(-1.0f, 0.0f, 0.0f);
+    case EEditorView::Right:       return FVector(0.0f, -1.0f, 0.0f);
+    case EEditorView::Left:        return FVector(0.0f, 1.0f, 0.0f);
     case EEditorView::Perspective: break;
     }
     const float YawRadians = FMath::DegreesToRadians(Yaw);
     const float PitchRadians = FMath::DegreesToRadians(Pitch);
-    return {FMath::Cos(PitchRadians) * FMath::Cos(YawRadians), FMath::Cos(PitchRadians) * FMath::Sin(YawRadians), -FMath::Sin(PitchRadians)};
+    return FVector(FMath::Cos(PitchRadians) * FMath::Cos(YawRadians), FMath::Cos(PitchRadians) * FMath::Sin(YawRadians),
+        -FMath::Sin(PitchRadians));
 }
 
 FVector FEditorViewPose::GetRight() const
 {
     switch (View)
     {
-    case EEditorView::Top:         return {0.0f, 1.0f, 0.0f};
-    case EEditorView::Bottom:      return {0.0f, -1.0f, 0.0f};
-    case EEditorView::Front:       return {0.0f, 1.0f, 0.0f};
-    case EEditorView::Back:        return {0.0f, -1.0f, 0.0f};
-    case EEditorView::Right:       return {1.0f, 0.0f, 0.0f};
-    case EEditorView::Left:        return {-1.0f, 0.0f, 0.0f};
+    case EEditorView::Top:         return FVector(0.0f, 1.0f, 0.0f);
+    case EEditorView::Bottom:      return FVector(0.0f, -1.0f, 0.0f);
+    case EEditorView::Front:       return FVector(0.0f, 1.0f, 0.0f);
+    case EEditorView::Back:        return FVector(0.0f, -1.0f, 0.0f);
+    case EEditorView::Right:       return FVector(1.0f, 0.0f, 0.0f);
+    case EEditorView::Left:        return FVector(-1.0f, 0.0f, 0.0f);
     case EEditorView::Perspective: break;
     }
     // Level with the ground whatever the pitch, so the view never rolls
     const float YawRadians = FMath::DegreesToRadians(Yaw);
-    return {-FMath::Sin(YawRadians), FMath::Cos(YawRadians), 0.0f};
+    return FVector(-FMath::Sin(YawRadians), FMath::Cos(YawRadians), 0.0f);
 }
 
 FVector FEditorViewPose::GetUp() const
 {
     switch (View)
     {
-    case EEditorView::Top:         return {1.0f, 0.0f, 0.0f};
-    case EEditorView::Bottom:      return {1.0f, 0.0f, 0.0f};
+    case EEditorView::Top:         return FVector(1.0f, 0.0f, 0.0f);
+    case EEditorView::Bottom:      return FVector(1.0f, 0.0f, 0.0f);
     case EEditorView::Perspective: break;
-    default:                       return {0.0f, 0.0f, 1.0f};
+    default:                       return FVector(0.0f, 0.0f, 1.0f);
     }
     return FVector::CrossProduct(GetForward(), GetRight());
 }

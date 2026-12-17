@@ -183,17 +183,17 @@ void SEditorToolbar::DrawPaletteButton(float Width)
 {
     // A field-like button that opens the command palette, with its shortcut at the end
     const FUIColors& Colors = SUI::GetStyle().Colors;
-    const SUICanvas Canvas("Toolbar.Palette", {Width, SUI::GetFieldHeight() - SUI::Scaled(2.0f)});
+    const SUICanvas Canvas("Toolbar.Palette", FVector2(Width, SUI::GetFieldHeight() - SUI::Scaled(2.0f)));
     const FVector2 Size = Canvas.GetSize();
-    Canvas.FillRect({0.0f, 0.0f}, Size, Canvas.IsHovered() ? Colors.Hover : Colors.Field, SUI::Scaled(3.0f));
-    Canvas.StrokeRect({0.0f, 0.0f}, Size, Colors.ControlLine, 1.0f, SUI::Scaled(3.0f));
+    Canvas.FillRect(FVector2(0.0f, 0.0f), Size, Canvas.IsHovered() ? Colors.Hover : Colors.Field, SUI::Scaled(3.0f));
+    Canvas.StrokeRect(FVector2(0.0f, 0.0f), Size, Colors.ControlLine, 1.0f, SUI::Scaled(3.0f));
     const float TextTop = (Size.Y - SUI::GetLineHeight(EUIFont::Text)) * 0.5f;
-    Canvas.Text({SUI::Scaled(7.0f), TextTop},
+    Canvas.Text(FVector2(SUI::Scaled(7.0f), TextTop),
         FString::Format("{}  Search or run\xE2\x80\xA6", SUI::IconText(EUIIcon::Search)), Colors.TextFaint);
     {
         const SUIFontScope Font(EUIFont::MonoSmall);
         const float KeysWidth = SUI::MeasureText("Ctrl K", EUIFont::MonoSmall);
-        Canvas.Text({Size.X - KeysWidth - SUI::Scaled(7.0f), (Size.Y - SUI::GetLineHeight(EUIFont::MonoSmall)) * 0.5f},
+        Canvas.Text(FVector2(Size.X - KeysWidth - SUI::Scaled(7.0f), (Size.Y - SUI::GetLineHeight(EUIFont::MonoSmall)) * 0.5f),
             "Ctrl K", Colors.TextFaint);
     }
     if (Canvas.WasClicked())
@@ -218,7 +218,7 @@ void SEditorToolbar::DrawBuildFailedDialog()
     if (SUI::BeginDialog(FMainWindow::BuildFailedId))
     {
         {
-            const SUICanvas Width("Toolbar.BuildFailed.Width", {SUI::Scaled(SUI::DialogWidth * 1.4f), 1.0f});
+            const SUICanvas Width("Toolbar.BuildFailed.Width", FVector2(SUI::Scaled(SUI::DialogWidth * 1.4f), 1.0f));
         }
         const FBuildFailedView Failed = FMainWindow::GetBuildFailed(Editor);
         SUI::Message(EUITone::Error, Failed.Title);

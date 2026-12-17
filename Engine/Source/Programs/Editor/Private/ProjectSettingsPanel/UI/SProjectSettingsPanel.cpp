@@ -36,7 +36,7 @@ void SProjectSettingsPanel::Draw()
     const TArray<FSettingsSectionView> Sections = FProjectSettings::GetSections(Data, Editor);
     DrawSections(Sections, Room.Y);
     SUI::SameLine();
-    SUI::BeginRegion("Rows", {0.0f, Room.Y});
+    SUI::BeginRegion("Rows", FVector2(0.0f, Room.Y));
     SUI::Heading(FProjectSettings::GetHeading(Data));
     switch (FProjectSettings::GetPage(Data))
     {
@@ -91,7 +91,7 @@ void SProjectSettingsPanel::DrawBar()
 
 void SProjectSettingsPanel::DrawSections(const TArray<FSettingsSectionView>& Sections, float Height)
 {
-    SUI::BeginRegion("Sections", {SUI::Scaled(190.0f), Height}, true);
+    SUI::BeginRegion("Sections", FVector2(SUI::Scaled(190.0f), Height), true);
     FString Group;
     for (const FSettingsSectionView& Section : Sections)
     {

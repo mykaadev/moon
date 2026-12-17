@@ -81,7 +81,7 @@ struct FGizmoFrame final
     FVector Origin;
 
     /** The directions of its X, Y and Z handles, each of length 1 */
-    FVector Axes[3] = {{1.0f, 0.0f, 0.0f}, {0.0f, 1.0f, 0.0f}, {0.0f, 0.0f, 1.0f}};
+    FVector Axes[3] = {FVector(1.0f, 0.0f, 0.0f), FVector(0.0f, 1.0f, 0.0f), FVector(0.0f, 0.0f, 1.0f)};
 
     /** How long a handle is in the world, in centimeters, so it keeps one size on the screen */
     float Length = 100.0f;

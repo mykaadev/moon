@@ -208,7 +208,7 @@ void SContentBrowserPanel::DrawFolders(float Width, float Height)
     static constexpr float LevelStep = 14.0f;
     TOptional<FString> Shown;
     bool bOpenMenu = false;
-    SUI::BeginRegion("Folders", {Width, Height}, true);
+    SUI::BeginRegion("Folders", FVector2(Width, Height), true);
     static constexpr FUIColumn Columns[] = {FUIColumn::Stretched("Folder")};
     if (SUI::BeginTable("Folders", Columns, 0.0f, false))
     {
@@ -288,7 +288,7 @@ void SContentBrowserPanel::DrawPopupMenu(FStringView Id, bool bOpen, bool bGroun
 
 void SContentBrowserPanel::DrawTiles(float Width, float Height)
 {
-    SUI::BeginRegion("Tiles", {Width, Height});
+    SUI::BeginRegion("Tiles", FVector2(Width, Height));
 
     // Tiles at least as wide as their size asks fill the width
     const float Gap = SUI::Scaled(6.0f);
@@ -347,7 +347,7 @@ bool SContentBrowserPanel::DrawTile(const FContentTileView& Tile, float Width, b
     SUI::BeginGroup();
     bool bDoubleClicked = false;
     {
-        const SUICanvas Canvas(FString::Format("Asset.{}", bFolder ? Tile.Folder : Tile.Id.ToString()), {Width, Height});
+        const SUICanvas Canvas(FString::Format("Asset.{}", bFolder ? Tile.Folder : Tile.Id.ToString()), FVector2(Width, Height));
         const FVector2 Size = Canvas.GetSize();
         const bool bSelected = FContentBrowser::IsSelected(Data, Tile);
         bool bDragging = false;
@@ -361,11 +361,12 @@ bool SContentBrowserPanel::DrawTile(const FContentTileView& Tile, float Width, b
             }
             if (bFolder)
             {
-                Canvas.Icon(EUIIcon::Folder, {Size.X * 0.5f, Padding + PictureHeight * 0.5f}, PictureHeight * 0.8f, Colors.Folder);
+                Canvas.Icon(EUIIcon::Folder, FVector2(Size.X * 0.5f, Padding + PictureHeight * 0.5f), PictureHeight * 0.8f, Colors.Folder);
             }
             else
             {
-                SAssetThumbnail::Draw(Canvas, Picture, {Padding, Padding}, {Size.X - Padding, PictureBottom}, SUI::Scaled(3.0f));
+                SAssetThumbnail::Draw(Canvas, Picture, FVector2(Padding, Padding),
+                    FVector2(Size.X - Padding, PictureBottom), SUI::Scaled(3.0f));
             }
 
             // The name in up to two lines, then the type in its color, or where it is
@@ -373,8 +374,8 @@ bool SContentBrowserPanel::DrawTile(const FContentTileView& Tile, float Width, b
             {
                 const float NameTop = PictureBottom + SUI::Scaled(3.0f);
                 const SUIFontScope Small(EUIFont::Small);
-                const float NameHeight = Canvas.TextLines({Padding, NameTop}, Size.X - Padding * 2.0f, 2, Tile.Name, Colors.Text);
-                Canvas.TextInBox({Padding, NameTop + NameHeight}, {Size.X - Padding, NameTop + NameHeight + LineHeight},
+                const float NameHeight = Canvas.TextLines(FVector2(Padding, NameTop), Size.X - Padding * 2.0f, 2, Tile.Name, Colors.Text);
+                Canvas.TextInBox(FVector2(Padding, NameTop + NameHeight), FVector2(Size.X - Padding, NameTop + NameHeight + LineHeight),
                     Tile.Detail, Tile.bShowsPlace ? Colors.TextFaint : Picture.Color);
             }
             if (FContentBrowser::IsCut(Data, Tile))
@@ -434,8 +435,8 @@ bool SContentBrowserPanel::DragTile(const SUICanvas& Canvas, const FContentTileV
     if (!bFolder)
     {
         const float Side = SUI::Scaled(56.0f);
-        const SUICanvas Preview("DragPicture", {Side, Side});
-        SAssetThumbnail::Draw(Preview, Picture, {0.0f, 0.0f}, {Side, Side}, SUI::Scaled(4.0f));
+        const SUICanvas Preview("DragPicture", FVector2(Side, Side));
+        SAssetThumbnail::Draw(Preview, Picture, FVector2(0.0f, 0.0f), FVector2(Side, Side), SUI::Scaled(4.0f));
     }
     const int32 Count = FContentBrowser::IsSelected(Data, Tile) ? Data.SelectedAssets.Num() : 1;
     SUI::TextInFont(Count > 1 ? FString::Format("{} assets", Count) : Tile.Name, EUIFont::Small, EUITone::Muted);
@@ -466,7 +467,7 @@ void SContentBrowserPanel::LeaveRename()
 
 void SContentBrowserPanel::DrawDetails(float Width, float Height)
 {
-    SUI::BeginRegion("Details", {Width, Height}, true);
+    SUI::BeginRegion("Details", FVector2(Width, Height), true);
     const FContentDetailsView Details = FContentBrowser::GetDetails(Data, Editor);
     if (Details.bHasSelection)
     {

@@ -32,11 +32,11 @@ void SViewportPanel::DrawDocumentTabs(const FSceneStripView& Strip)
     const FUIColors& Colors = SUI::GetStyle().Colors;
     FString Tooltip;
     {
-        const SUICanvas Canvas("SceneStrip", {SUI::GetAvailableSize().X, SUI::Scaled(26.0f)});
+        const SUICanvas Canvas("SceneStrip", FVector2(SUI::GetAvailableSize().X, SUI::Scaled(26.0f)));
         const FVector2 Size = Canvas.GetSize();
         const FVector2 Mouse = Canvas.GetMousePosition();
-        Canvas.FillRect({0.0f, 0.0f}, Size, Colors.Base);
-        Canvas.Line({0.0f, Size.Y - 0.5f}, {Size.X, Size.Y - 0.5f}, Colors.LineSoft);
+        Canvas.FillRect(FVector2(0.0f, 0.0f), Size, Colors.Base);
+        Canvas.Line(FVector2(0.0f, Size.Y - 0.5f), FVector2(Size.X, Size.Y - 0.5f), Colors.LineSoft);
         float Left = 0.0f;
         for (int32 Index = 0; Index < Strip.Tabs.Num(); ++Index)
         {
@@ -45,7 +45,7 @@ void SViewportPanel::DrawDocumentTabs(const FSceneStripView& Strip)
 
         // Then + opens another scene
         const bool bOverPlus = Canvas.IsHovered() && Mouse.X > Left && Mouse.X < Left + SUI::Scaled(28.0f);
-        Canvas.Text({Left + SUI::Scaled(10.0f), (Size.Y - SUI::GetLineHeight(EUIFont::Text)) * 0.5f}, "+",
+        Canvas.Text(FVector2(Left + SUI::Scaled(10.0f), (Size.Y - SUI::GetLineHeight(EUIFont::Text)) * 0.5f), "+",
             bOverPlus ? Colors.Text : Colors.TextMuted);
         if (bOverPlus)
         {
@@ -70,24 +70,26 @@ float SViewportPanel::DrawDocumentTab(const SUICanvas& Canvas, const FDocumentTa
     const float Width = SUI::MeasureText(Tab.Name) + SUI::Scaled(40.0f)
         + (Tab.bCanClose ? CloseWidth : 0.0f);
     const bool bHovered = Canvas.IsHovered() && Mouse.X >= Left && Mouse.X < Left + Width;
-    Canvas.FillRect({Left, 0.0f}, {Left + Width, Size.Y}, Tab.bActive ? Colors.Panel : (bHovered ? Colors.Hover : Colors.Base));
+    Canvas.FillRect(FVector2(Left, 0.0f), FVector2(Left + Width, Size.Y),
+        Tab.bActive ? Colors.Panel : (bHovered ? Colors.Hover : Colors.Base));
     if (Tab.bActive)
     {
-        Canvas.FillRect({Left, 0.0f}, {Left + Width, SUI::Scaled(2.0f)}, Colors.Accent);
+        Canvas.FillRect(FVector2(Left, 0.0f), FVector2(Left + Width, SUI::Scaled(2.0f)), Colors.Accent);
     }
     if (Tab.bUnsaved)
     {
-        Canvas.FillCircle({Left + SUI::Scaled(4.0f), Size.Y * 0.5f}, SUI::Scaled(2.5f), Colors.Accent);
+        Canvas.FillCircle(FVector2(Left + SUI::Scaled(4.0f), Size.Y * 0.5f), SUI::Scaled(2.5f), Colors.Accent);
     }
-    Canvas.Line({Left + Width - 0.5f, SUI::Scaled(5.0f)}, {Left + Width - 0.5f, Size.Y - SUI::Scaled(5.0f)}, Colors.LineSoft);
+    Canvas.Line(FVector2(Left + Width - 0.5f, SUI::Scaled(5.0f)),
+        FVector2(Left + Width - 0.5f, Size.Y - SUI::Scaled(5.0f)), Colors.LineSoft);
     const FColor TypeColor = Tab.bCanClose ? Colors.Code : Colors.TypeScene;
-    Canvas.Text({Left + SUI::Scaled(10.0f), TextTop}, SUI::IconText(Tab.bCanClose ? EUIIcon::Layers : EUIIcon::Map),
+    Canvas.Text(FVector2(Left + SUI::Scaled(10.0f), TextTop), SUI::IconText(Tab.bCanClose ? EUIIcon::Layers : EUIIcon::Map),
         Tab.bActive ? TypeColor : FColor::Lerp(Colors.Base, TypeColor, 0.6f));
-    Canvas.Text({Left + SUI::Scaled(28.0f), TextTop}, Tab.Name, Tab.bActive ? Colors.Text : Colors.TextMuted);
+    Canvas.Text(FVector2(Left + SUI::Scaled(28.0f), TextTop), Tab.Name, Tab.bActive ? Colors.Text : Colors.TextMuted);
     const bool bOverClose = Tab.bCanClose && bHovered && Mouse.X >= Left + Width - CloseWidth - SUI::Scaled(4.0f);
     if (Tab.bCanClose)
     {
-        Canvas.Text({Left + Width - CloseWidth, TextTop}, "\xC3\x97", bOverClose ? Colors.Text : Colors.TextFaint);
+        Canvas.Text(FVector2(Left + Width - CloseWidth, TextTop), "\xC3\x97", bOverClose ? Colors.Text : Colors.TextFaint);
     }
     if (!bHovered)
     {

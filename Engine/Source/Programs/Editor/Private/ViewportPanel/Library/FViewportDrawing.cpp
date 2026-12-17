@@ -81,8 +81,8 @@ TArray<FSpriteQuad> FViewportDrawing::GatherWorldSprites(FViewportData& Data, ME
         {
             // A region shows part of the texture, as a flipbook frame does
             const FVector2 Whole = Quad.Texture->GetSize();
-            Quad.TexelMin = {RegionPosition.X / Whole.X, RegionPosition.Y / Whole.Y};
-            Quad.TexelMax = {(RegionPosition.X + RegionSize.X) / Whole.X, (RegionPosition.Y + RegionSize.Y) / Whole.Y};
+            Quad.TexelMin = FVector2(RegionPosition.X / Whole.X, RegionPosition.Y / Whole.Y);
+            Quad.TexelMax = FVector2((RegionPosition.X + RegionSize.X) / Whole.X, (RegionPosition.Y + RegionSize.Y) / Whole.Y);
         }
         if (!Entity.IsActive())
         {
@@ -364,7 +364,8 @@ void FViewportDrawing::AddCameraFrames(
         const float HalfWidth = HalfHeight * 16.0f / 9.0f;
         const FVector2 Center = Plane.ToPlane(Transform.World.Location);
         const float CameraDepth = Plane.GetDepth(Transform.World.Location);
-        const FVector2 Offsets[] = {{-HalfWidth, HalfHeight}, {HalfWidth, HalfHeight}, {HalfWidth, -HalfHeight}, {-HalfWidth, -HalfHeight}};
+        const FVector2 Offsets[] = {FVector2(-HalfWidth, HalfHeight), FVector2(HalfWidth, HalfHeight),
+            FVector2(HalfWidth, -HalfHeight), FVector2(-HalfWidth, -HalfHeight)};
         const FColor Color = Editor.IsSelected(Entity) ? Accent : Faint.WithAlpha(150);
         TStaticArray<FVector, 4> Corners;
         for (int32 Index = 0; Index < 4; ++Index)

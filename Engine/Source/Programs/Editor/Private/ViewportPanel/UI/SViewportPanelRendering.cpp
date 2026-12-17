@@ -125,11 +125,11 @@ void SViewportPanel::DrawSpriteQuads(MRenderer& Renderer, const TArray<FSpriteQu
             continue;
         }
         const FVector2 Coordinates[] = {
-            Quad.TexelMin, {Quad.TexelMax.X, Quad.TexelMin.Y}, Quad.TexelMax, {Quad.TexelMin.X, Quad.TexelMax.Y}};
+            Quad.TexelMin, FVector2(Quad.TexelMax.X, Quad.TexelMin.Y), Quad.TexelMax, FVector2(Quad.TexelMin.X, Quad.TexelMax.Y)};
         FRenderVertex Vertices[4];
         for (int32 Corner = 0; Corner < 4; ++Corner)
         {
-            Vertices[Corner] = {Quad.Corners[Corner], Quad.Tint, Coordinates[Corner]};
+            Vertices[Corner] = FRenderVertex(Quad.Corners[Corner], Quad.Tint, Coordinates[Corner]);
         }
         Renderer.DrawTriangles(Quad.Texture, Vertices, Indices);
     }

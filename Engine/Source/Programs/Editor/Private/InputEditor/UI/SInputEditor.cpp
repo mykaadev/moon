@@ -32,13 +32,13 @@ void SInputEditor::Draw(FVector2 Size)
     const float Contexts = FMath::Round(Size.X * ContextShare);
     const float Actions = FMath::Round(Size.X * ActionShare);
     DrawList(EInputList::Contexts, "Contexts", "Add Context\nA set of actions that the game turns on and off together, such as Play or Menu.",
-        FInputEditor::GetContexts(Data), {Contexts, Size.Y});
+        FInputEditor::GetContexts(Data), FVector2(Contexts, Size.Y));
     SUI::SameLine(0.0f);
     DrawList(EInputList::Actions, "Actions", "Add Action\nSomething the player does, such as Jump. It asks for its key next.",
-        FInputEditor::GetActions(Data), {Actions, Size.Y});
+        FInputEditor::GetActions(Data), FVector2(Actions, Size.Y));
     SUI::SameLine(0.0f);
     DrawList(EInputList::Keys, "Keys", "Add Key\nThen press a key, a mouse button or a gamepad button.", FInputEditor::GetKeys(Data),
-        {Size.X - Contexts - Actions, Size.Y});
+        FVector2(Size.X - Contexts - Actions, Size.Y));
     DrawMenus();
     RunKeys();
     FInputEditor::EndFrame(Data);
