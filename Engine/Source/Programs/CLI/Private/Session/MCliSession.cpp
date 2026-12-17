@@ -19,7 +19,7 @@ MCliSession::MCliSession(FStringView InContentDirectory, FStringView InProjectFi
 
 TResult<void> MCliSession::Start()
 {
-    // The same order as a game's: the modules register, then the assets are found, then the session starts
+    // The same order as a game's: modules register, assets are found, the session starts
     Modules = MModule::CreateLinked();
     MModule::RegisterAll(Modules, Registries);
     const MAssetTypes& AssetTypes = Registries.GetRegistry<MAssetTypes>();

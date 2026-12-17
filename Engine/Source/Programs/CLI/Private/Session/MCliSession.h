@@ -13,12 +13,11 @@
 #include "World/MSession.h"
 #include "World/MWorld.h"
 
-// What a CLI run works on: the project's assets and components, the open scene, and the
-// registry of commands, as the editor has them, without a window
+// What a CLI run works on: the project's assets, the open scene and the commands
 class MCliSession final
 {
 public: // Functions
-    /** A session on the project whose content is in ContentDirectory and whose file is ProjectFile; bJson writes results as JSON */
+    /** A session on the project in ContentDirectory with file ProjectFile */
     MCliSession(FStringView InContentDirectory, FStringView InProjectFile, bool bInJson);
 
     MCliSession(const MCliSession&) = delete;
@@ -27,8 +26,7 @@ public: // Functions
     /** Registers the modules, finds the assets, starts the session and registers the commands */
     TResult<void> Start();
 
-    /** Opens Desc's startup scene, the one -Scene names (a name, path or id) or else the project's, or a new scene when
-     *  there is none */
+    /** Opens Desc's startup scene: the one -Scene names, else the project's, else a new scene */
     TResult<void> OpenScene(struct FApplicationDesc& Desc);
 
     /** Runs one command line; prints its result. True when it worked */
@@ -38,7 +36,7 @@ public: // Functions
     [[nodiscard]] MSceneDocument& GetScene() const { return *Scene; }
 
 private:
-    /** What the authoring commands work on, as in the editor; a command without --entity uses the last entity made or named */
+    /** What the authoring commands work on; a command without --entity uses the last entity */
     [[nodiscard]] struct FAuthoringCommandContext MakeCommandContext();
 
     /** Imports new files and reads the content folder again after a command changed it */
