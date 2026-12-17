@@ -72,7 +72,7 @@ TEST_CASE("A forced save writes the edited objects over the changed files and ta
 
     REQUIRE(Project.Run("file.saveAll --force").IsOk());
     const FSpriteComponent& Lamp = Project.World->FindById(Arena.Lamp).GetComponent<FSpriteComponent>();
-    CHECK(Lamp.Size == FVector2{9.0f, 9.0f});
+    CHECK(Lamp.Size == FVector2(9.0f, 9.0f));
     CHECK(Lamp.Tint == MAuthoringTestProject::Gray);
     CHECK(Project.World->FindById(Arena.Door).GetComponent<FSpriteComponent>().Tint == FColor::Green());
     CHECK_FALSE(Project.World->FindById(Arena.Wall).IsValid());
@@ -106,7 +106,7 @@ TEST_CASE("A forced save of a scene whose files are gone writes the whole scene 
     REQUIRE(Project.Registry->Rescan().IsOk());
     Project.Reopen();
     CHECK(Project.Document->GetAssetId() == Id);
-    CHECK(Project.World->FindById(Arena.Lamp).GetComponent<FSpriteComponent>().Size == FVector2{9.0f, 9.0f});
+    CHECK(Project.World->FindById(Arena.Lamp).GetComponent<FSpriteComponent>().Size == FVector2(9.0f, 9.0f));
     CHECK(Project.World->FindById(Arena.Wall).IsValid());
 }
 

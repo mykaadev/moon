@@ -34,7 +34,7 @@ struct FChangedRock final
         REQUIRE(Crystal.IsValid());
         REQUIRE(Moss.IsValid());
         CHECK(Root.GetComponent<FSpriteComponent>().Tint == FColor::White());
-        CHECK(Root.GetComponent<FSpriteComponent>().Size == FVector2{32.0f, 8.0f});
+        CHECK(Root.GetComponent<FSpriteComponent>().Size == FVector2(32.0f, 8.0f));
         CHECK(Crystal.GetName() == "Big Crystal");
         CHECK(Crystal.GetParent() == Root);
         CHECK(Crystal.GetComponent<FSpriteComponent>().Tint == MAuthoringTestProject::Red);
@@ -83,7 +83,7 @@ TEST_CASE("A scene saved while a prefab is missing keeps what its instance chang
     const MEntity Whole = Project.World->FindById(Rock.RootId);
     CHECK(Whole.GetName() == "Boulder");
     CHECK(Whole.GetComponent<FTransformComponent>().Local.Location.X == 60.0f);
-    CHECK(Project.World->FindById(Rock.MossId).GetComponent<FSpriteComponent>().Size == FVector2{5.0f, 5.0f});
+    CHECK(Project.World->FindById(Rock.MossId).GetComponent<FSpriteComponent>().Size == FVector2(5.0f, 5.0f));
 }
 
 TEST_CASE("An instance whose prefab is missing keeps its changes through a delete and its undo, and takes new ones")

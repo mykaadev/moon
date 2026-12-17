@@ -13,7 +13,7 @@ class MPrefabCommandRunner final
 {
 public: // Functions
     /** Constructor */
-    MPrefabCommandRunner(MCommands& InCommands, const FPrefabCommandContext& InContext)
+    MPrefabCommandRunner(MCommands& InCommands, const FAuthoringCommandContext& InContext)
         : Commands(InCommands),
           Context(InContext)
     {
@@ -45,7 +45,7 @@ private: // Functions
     [[nodiscard]] static TResult<void> CheckWhole(MEntity Entity);
 
     /** The worlds whose instances follow a changed prefab: World and the open documents' */
-    [[nodiscard]] static TArray<MWorld*> GetFollowingWorlds(const FPrefabCommandContext& InContext, MWorld& World);
+    [[nodiscard]] static TArray<MWorld*> GetFollowingWorlds(const FAuthoringCommandContext& InContext, MWorld& World);
 
     /** prefab.create */
     [[nodiscard]] TResult<FCommandResult> Create(const MCommandArguments& Arguments);
@@ -90,5 +90,5 @@ private: // Variables
     MCommands& Commands;
 
     /** What the tool gave */
-    FPrefabCommandContext Context;
+    FAuthoringCommandContext Context;
 };

@@ -13,7 +13,7 @@ class MWorldCommandRunner final
 {
 public: // Functions
     /** Constructor */
-    MWorldCommandRunner(MCommands& InCommands, const FWorldCommandContext& InContext)
+    MWorldCommandRunner(MCommands& InCommands, const FAuthoringCommandContext& InContext)
         : Commands(InCommands),
           Context(InContext)
     {
@@ -130,7 +130,7 @@ private: // Variables
     MCommands& Commands;
 
     /** What the tool gives */
-    FWorldCommandContext Context;
+    FAuthoringCommandContext Context;
 
     /** The clipboard when the context has none */
     FString Clipboard;

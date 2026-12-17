@@ -14,7 +14,14 @@
 // cannot be renamed, moved or deleted. These commands change files, not the world, so they have no undo. An asset is
 // named by its id, its path in Content with or without the extension, or its name when that is unique
 //
-//     FAssetCommands::Register(Commands, {.Assets = &Registry, .Scene = &Scene, .Types = &Types, .ProjectFile = File});
+// Of the context it reads Assets, Types, ProjectFile, GetScene, GetDocuments, CanEdit and OnFilesChanged. References
+// need no more than the first five
+//
+//     FAuthoringCommandContext Context;
+//     Context.Assets = &Registry;
+//     Context.Types = &Types;
+//     Context.ProjectFile = File;
+//     FAssetCommands::Register(Commands, Context);
 //     Commands.RunLine("asset.rename Sprites/Ship --name=Lander", EChangeSource::Console);
 class FAssetCommands final
 {
@@ -22,15 +29,15 @@ public: // Functions
     FAssetCommands() = delete;
 
     /** Registers the commands in Commands */
-    static void Register(MCommands& Commands, const FAssetCommandContext& Context);
+    static void Register(MCommands& Commands, const FAuthoringCommandContext& Context);
 
     /** Every place that points at Id: the open scene's entities, the other scenes' objects, data and input files, and
-     *  the project file */
-    [[nodiscard]] static TArray<FAssetReference> FindReferences(FAssetId Id, const FAssetCommandContext& Context);
+     *  the project file. Without GetScene in Context, no untitled scene counts */
+    [[nodiscard]] static TArray<FAssetReference> FindReferences(FAssetId Id, const FAuthoringCommandContext& Context);
 
     /** The assets that the asset Id points at: for a scene, those its objects use; for a data or input file, those it
      *  names */
-    [[nodiscard]] static TArray<FAssetId> FindDependencies(FAssetId Id, const FAssetCommandContext& Context);
+    [[nodiscard]] static TArray<FAssetId> FindDependencies(FAssetId Id, const FAuthoringCommandContext& Context);
 
     /** Why Name cannot name a file, a prefab or another asset, called Noun in the error, such as "a prefab", if it
      *  cannot: empty, with spaces around it, a dot or two dots alone, or with slashes or colons */

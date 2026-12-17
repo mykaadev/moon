@@ -7,13 +7,13 @@
 struct FFileEdit final
 {
     /** The file */
-    FString Path{};
+    FString Path;
 
     /** Its text before the change */
-    FString Before{};
+    FString Before;
 
     /** Its text after it */
-    FString After{};
+    FString After;
 };
 
 // A part of a change that lies outside the world, such as files that a command wrote
@@ -30,7 +30,7 @@ struct FTransactionStep final
 struct FTransactionInfo final
 {
     /** What it did, for people, such as "Delete" */
-    FString Title{};
+    FString Title;
 
     /** Who made it */
     EChangeSource Source = EChangeSource::Editor;
@@ -39,5 +39,5 @@ struct FTransactionInfo final
     double Time = 0.0;
 
     /** The commands it ran, as they would be typed, in order */
-    TArray<FString> Commands{};
+    TArray<FString> Commands;
 };

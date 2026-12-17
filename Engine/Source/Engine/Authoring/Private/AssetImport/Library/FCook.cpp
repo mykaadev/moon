@@ -14,7 +14,8 @@ TResult<FCook::FReport> FCook::CookModel(FStringView SourcePath, FStringView Dir
 {
     ENGINE_TRACE_SCOPE("Cook.Model");
     const uint64 Start = FTrace::Now();
-    FReport Report{.SourcePath = FString(SourcePath)};
+    FReport Report;
+    Report.SourcePath = FString(SourcePath);
     TArray<uint8> Source;
     const TResult<uint64> Key = FCookedFile::ReadKey(SourcePath, &Source);
     ENGINE_RETURN_IF_ERROR(Key);
@@ -71,12 +72,12 @@ TResult<FImage> FCook::EncodeBc7(const FImage& Image, MJobSystem& Jobs)
     }
     Params.m_uber_level = FCookedFile::Bc7Level;
 
-    FImage Encoded{.Width = Image.Width,
-        .Height = Image.Height,
-        .MipCount = Image.MipCount,
-        .bSrgb = Image.bSrgb,
-        .Format = EImageFormat::Bc7,
-        .Pixels = {}};
+    FImage Encoded;
+    Encoded.Width = Image.Width;
+    Encoded.Height = Image.Height;
+    Encoded.MipCount = Image.MipCount;
+    Encoded.bSrgb = Image.bSrgb;
+    Encoded.Format = EImageFormat::Bc7;
     Encoded.Pixels.SetNum(
         static_cast<int32>(FImages::GetByteCount(Image.Width, Image.Height, Image.MipCount, EImageFormat::Bc7)));
     int64 From = 0;

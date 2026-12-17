@@ -3,7 +3,6 @@
 #include "Assets/MAssetTypes.h"
 #include "Commands/Library/FAssetCommands.h"
 #include "Commands/Library/FAssetFiles.h"
-#include "Commands/Library/FAuthoringCommands.h"
 #include "Components/Data/Components.h"
 #include "Components/MComponentRegistry.h"
 #include "FileSystem/Library/FFileSystem.h"
@@ -44,7 +43,8 @@ TEST_CASE("A scene object's name is not an asset reference or dependency")
     FWorldAssetTypes::Register(Types);
     TResult<TUniquePtr<MAssetRegistry>> Registry = MAssetRegistry::Create(Directory, Types);
     REQUIRE(Registry.IsOk());
-    const FAssetCommandContext Context{.Assets = Registry.GetValue().Get(), .ProjectFile = {}};
+    FAuthoringCommandContext Context;
+    Context.Assets = Registry.GetValue().Get();
     CHECK(FAssetCommands::FindReferences(Texture, Context).IsEmpty());
     CHECK(FAssetCommands::FindDependencies(Scene, Context).IsEmpty());
 
@@ -86,14 +86,15 @@ TEST_CASE("Asset references include unsaved changes in an open prefab")
     REQUIRE(Document.Open(PrefabFile).IsOk());
     const MEntity Entity = World->CreateEntity("Unsaved sprite");
     Entity.SetId(FEntityId::New());
-    Entity.AddComponent<FSpriteComponent>({.Texture = Texture});
+    Entity.AddComponent<FSpriteComponent>().Texture = Texture;
 
-    const FAssetCommandContext Context = FAuthoringCommands::MakeAssetContext({
-        .Assets = Registry.GetValue().Get(),
-        .Types = &Types,
-        .ProjectFile = {},
-        .GetDocuments = [&Document]() { return TArray<MSceneDocument*>{&Document}; },
-    });
+    FAuthoringCommandContext Context;
+    Context.Assets = Registry.GetValue().Get();
+    Context.Types = &Types;
+    Context.GetDocuments = [&Document]()
+    {
+        return TArray<MSceneDocument*>{&Document};
+    };
     CHECK(FAssetCommands::FindReferences(Texture, Context).Num() == 1);
     CHECK(FAssetCommands::FindDependencies(Prefab, Context).Contains(Texture));
     Entity.RemoveComponent<FSpriteComponent>();

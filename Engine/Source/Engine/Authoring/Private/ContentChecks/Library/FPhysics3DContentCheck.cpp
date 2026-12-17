@@ -38,7 +38,7 @@ TResult<int32> FPhysics3DContentCheck::CheckFolder(
         + CheckHeightFields(*Assets.GetValue(), Types, Loader, Problems);
     if (!Problems.IsEmpty())
     {
-        return FError{Problems};
+        return FError(Problems);
     }
     return Checked;
 }
@@ -91,29 +91,41 @@ FPhysics3DContentCheck::FMeshCheck FPhysics3DContentCheck::PlaceMesh(
 {
     const FVector Min = Mesh.BoundsMin;
     const FVector Max = Mesh.BoundsMax;
-    const FVector Where{InOutCursor - Min.X, 0.0f, 0.0f};
+    const FVector Where = FVector(InOutCursor - Min.X, 0.0f, 0.0f);
     InOutCursor += Max.X - Min.X + MeshSpacing;
 
+    FCollider3DComponent Collider;
+    Collider.Shape = ECollider3DShape::Mesh;
+    Collider.Mesh = Id;
     MEntity Static = World.CreateEntity(Name);
     Static.AddComponent<FTransformComponent>().Local.Location = Where;
-    Static.AddComponent<FCollider3DComponent>({.Shape = ECollider3DShape::Mesh, .Mesh = Id});
+    Static.AddComponent(Collider);
 
     MEntity Dynamic;
     const FVector Size = Max - Min;
     if (FMath::Min(Size.X, FMath::Min(Size.Y, Size.Z)) > FlatThickness)
     {
         Dynamic = World.CreateEntity(Name);
-        Dynamic.AddComponent<FTransformComponent>().Local.Location = Where + FVector{0.0f, Size.Y + MeshSpacing, 0.0f};
+        Dynamic.AddComponent<FTransformComponent>().Local.Location = Where + FVector(0.0f, Size.Y + MeshSpacing, 0.0f);
         Dynamic.AddComponent<FBody3DComponent>();
-        Dynamic.AddComponent<FCollider3DComponent>({.Shape = ECollider3DShape::Mesh, .Mesh = Id});
+        Dynamic.AddComponent(Collider);
     }
-    const FVector Middle{(Min.X + Max.X) * 0.5f, (Min.Y + Max.Y) * 0.5f, 0.0f};
-    return {.Name = Name,
-        .Static = Static,
-        .Dynamic = Dynamic,
-        .Top = Where + Middle + FVector{0.0f, 0.0f, Max.Z},
-        .Bottom = Where + Middle + FVector{0.0f, 0.0f, Min.Z},
-        .Ball = MEntity{}};
+    const FVector Middle = FVector((Min.X + Max.X) * 0.5f, (Min.Y + Max.Y) * 0.5f, 0.0f);
+    FMeshCheck Check;
+    Check.Name = Name;
+    Check.Static = Static;
+    Check.Dynamic = Dynamic;
+    Check.Top = Where + Middle + FVector(0.0f, 0.0f, Max.Z);
+    Check.Bottom = Where + Middle + FVector(0.0f, 0.0f, Min.Z);
+    return Check;
+}
+
+FCollider3DComponent FPhysics3DContentCheck::MakeBall(float Radius)
+{
+    FCollider3DComponent Ball;
+    Ball.Shape = ECollider3DShape::Sphere;
+    Ball.Radius = Radius;
+    return Ball;
 }
 
 void FPhysics3DContentCheck::DropBalls(MWorld& World, const MPhysics3D& Physics, TArray<FMeshCheck>& Checks)
@@ -131,7 +143,7 @@ void FPhysics3DContentCheck::DropBalls(MWorld& World, const MPhysics3D& Physics,
             Check.Ball.AddComponent<FTransformComponent>().Local.Location =
                 Surface->Point + FVector::Up() * (MeshBallRadius + DropHeight);
             Check.Ball.AddComponent<FBody3DComponent>();
-            Check.Ball.AddComponent<FCollider3DComponent>({.Shape = ECollider3DShape::Sphere, .Radius = MeshBallRadius});
+            Check.Ball.AddComponent(MakeBall(MeshBallRadius));
             Check.Ball.AddComponent<FBody3DEvents>();
         }
     }
@@ -253,9 +265,9 @@ void FPhysics3DContentCheck::CheckHeightField(const FCollider3DComponent& Placed
 
     // The ball starts just above the surface at the field's middle
     const FVector Top =
-        Frame.TransformPosition(Collider.Offset + FVector{0.0f, 0.0f, Collider.HeightRange.Y + DropHeight});
+        Frame.TransformPosition(Collider.Offset + FVector(0.0f, 0.0f, Collider.HeightRange.Y + DropHeight));
     const FVector Bottom =
-        Frame.TransformPosition(Collider.Offset + FVector{0.0f, 0.0f, Collider.HeightRange.X - DropHeight});
+        Frame.TransformPosition(Collider.Offset + FVector(0.0f, 0.0f, Collider.HeightRange.X - DropHeight));
     const TOptional<FHit3D> Surface = Physics.CastRay(Top, Bottom);
     if (!Surface.IsSet())
     {
@@ -265,7 +277,7 @@ void FPhysics3DContentCheck::CheckHeightField(const FCollider3DComponent& Placed
     MEntity Ball = World->CreateEntity("Ball");
     Ball.AddComponent<FTransformComponent>().Local.Location = Surface->Point + Up * (BallRadius + 10.0f);
     Ball.AddComponent<FBody3DComponent>();
-    Ball.AddComponent<FCollider3DComponent>({.Shape = ECollider3DShape::Sphere, .Radius = BallRadius});
+    Ball.AddComponent(MakeBall(BallRadius));
     Step(*World, FieldSteps);
 
     // It lies within the field's heights, and no part of the field is above it

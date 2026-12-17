@@ -1,5 +1,6 @@
 #include "Commands/MWorldCommandRunner.h"
 
+#include "Commands/Library/FAuthoringCommands.h"
 #include "Components/Data/Components.h"
 #include "Prefabs/MPrefabLibrary.h"
 #include "Scenes/Library/FScene.h"
@@ -36,8 +37,7 @@ TResult<FCommandResult> MWorldCommandRunner::Copy(const MCommandArguments& Argum
         Context.SetClipboard(Text);
     }
     Clipboard = Text;
-    return FCommandResult{
-        .Message = FString::Format("Copied {} {}.", Copied.Num(), Copied.Num() == 1 ? "entity" : "entities")};
+    return FCommandResult(FString::Format("Copied {} {}.", Copied.Num(), Copied.Num() == 1 ? "entity" : "entities"));
 }
 
 TResult<FCommandResult> MWorldCommandRunner::Paste(const MCommandArguments& Arguments)
@@ -76,26 +76,25 @@ TResult<FCommandResult> MWorldCommandRunner::Paste(const MCommandArguments& Argu
     }
     GetWorld().RefreshTransforms();
     FWorldCommands::Select(Context.Select, First);
-    return FCommandResult{
-        .Message = FString::Format("Pasted {} {}.", Count, Count == 1 ? "entity" : "entities"), .Entity = First.GetNumber()};
+    return FCommandResult(
+        FString::Format("Pasted {} {}.", Count, Count == 1 ? "entity" : "entities"), First.GetNumber());
 }
 
 void MWorldCommandRunner::RegisterClipboardCommands(MCommands& Commands, const TSharedPtr<MWorldCommandRunner>& Runner)
 {
-    Commands.Register({.Id = "edit.copy",
-        .Title = "Copy",
-        .Category = "Edit",
-        .Description = "Puts entities and their children on the clipboard, as the text of their objects.",
-        .Shortcut = "Ctrl C",
-        .Inputs = {FWorldCommands::GetEntitiesInput()},
-        .Run = MCommands::Bind(Runner, &MWorldCommandRunner::Copy)});
-    Commands.Register({.Id = "edit.paste",
-        .Title = "Paste",
-        .Category = "Edit",
-        .Description = "Makes the copied entities again, with new ids, beside the originals or under --parent.",
-        .Shortcut = "Ctrl V",
-        .Inputs = {{.Name = "parent", .Type = "entity", .Description = "The entity to paste under"}},
-        .bUndoable = true,
-        .CanRun = Runner->Context.CanEdit,
-        .Run = MCommands::Bind(Runner, &MWorldCommandRunner::Paste)});
+    FCommandDesc Copy("edit.copy", "Copy");
+    Copy.Category = "Edit";
+    Copy.Description = "Puts entities and their children on the clipboard, as the text of their objects.";
+    Copy.Shortcut = "Ctrl C";
+    Copy.Inputs = {FWorldCommands::GetEntitiesInput()};
+    Copy.Run = MCommands::Bind(Runner, &MWorldCommandRunner::Copy);
+    Commands.Register(MoveTemp(Copy));
+
+    FCommandDesc Paste("edit.paste", "Paste");
+    Paste.Category = "Edit";
+    Paste.Description = "Makes the copied entities again, with new ids, beside the originals or under --parent.";
+    Paste.Shortcut = "Ctrl V";
+    Paste.Inputs = {FCommandInput::MakeOptional("parent", "entity", "The entity to paste under")};
+    FAuthoringCommands::RegisterEdit(Commands, MoveTemp(Paste), Runner->Context,
+        MCommands::Bind(Runner, &MWorldCommandRunner::Paste));
 }

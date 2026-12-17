@@ -25,14 +25,14 @@ TArray<FSceneProblem> FSceneProblems::Find(MWorld& World, const MComponentRegist
         }
         if (Entity.HasComponent<FSpriteComponent>() && !Entity.HasComponent<FTransformComponent>())
         {
-            Problems.Add({
-                .Entity = Entity,
-                .Path = "Sprite",
-                .Message = "has a sprite but no transform, so it is never drawn.",
-                .FixLabel = "Add Transform",
-                .FixLine = FString::Format(
-                    "component.add --entity={} --component=Transform", FWorldCommands::GetReference(Entity)),
-            });
+            FSceneProblem Unplaced;
+            Unplaced.Entity = Entity;
+            Unplaced.Path = "Sprite";
+            Unplaced.Message = "has a sprite but no transform, so it is never drawn.";
+            Unplaced.FixLabel = "Add Transform";
+            Unplaced.FixLine = FString::Format(
+                "component.add --entity={} --component=Transform", FWorldCommands::GetReference(Entity));
+            Problems.Add(MoveTemp(Unplaced));
         }
     });
     return Problems;
@@ -86,16 +86,19 @@ void FSceneProblems::FindInValue(MEntity Entity, const FPropertyInfo& Property, 
             Message = FString::Format("points at the entity {}, which is not in the scene.", Reference.Id.ToString());
         }
     }
-    if (!Message.IsEmpty())
+    if (Message.IsEmpty())
     {
-        Problems.Add({
-            .Entity = Entity,
-            .Path = FString(Path),
-            .Message = Message,
-            .FixLabel = Property.bEditable ? FString("Clear") : FString(),
-            .FixLine = Property.bEditable
-                ? FString::Format("property.reset --entity={} --path={}", FWorldCommands::GetReference(Entity), Path)
-                : FString(),
-        });
+        return;
     }
+    FSceneProblem Dangling;
+    Dangling.Entity = Entity;
+    Dangling.Path = FString(Path);
+    Dangling.Message = MoveTemp(Message);
+    if (Property.bEditable)
+    {
+        Dangling.FixLabel = "Clear";
+        Dangling.FixLine =
+            FString::Format("property.reset --entity={} --path={}", FWorldCommands::GetReference(Entity), Path);
+    }
+    Problems.Add(MoveTemp(Dangling));
 }

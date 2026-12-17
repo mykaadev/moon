@@ -18,7 +18,7 @@ struct FSceneDocumentObjectName final
 {
     /** The entity's name */
     MPROPERTY()
-    FString Name{};
+    FString Name;
 };
 
 MSceneDocument::MSceneDocument(MTransactions& InTransactions, const MComponentRegistry& InTypes,
@@ -209,8 +209,7 @@ TResult<int32> MSceneDocument::SaveAs(FStringView Name)
     }
     ENGINE_RETURN_IF_ERROR(FFileSystem::CreateDirectories(FScene::GetObjectsDirectory(File)));
     ENGINE_RETURN_IF_ERROR(FFileSystem::WriteTextFile(File, FScene::MakeSceneFileText()));
-    const FAssetMeta Meta{.Id = FAssetId::New(), .Type = FString(FWorldAssetTypes::Scene.GetText())};
-    ENGINE_RETURN_IF_ERROR(FAssetMetaFile::Save(Meta, FAssetMetaFile::GetMetaPath(File)));
+    ENGINE_RETURN_IF_ERROR(FAssetMetaFile::Create(File, FWorldAssetTypes::Scene.GetText()));
     SceneFile = File;
     ReadAssetId();
     Saved = TMap<FString, FString>();

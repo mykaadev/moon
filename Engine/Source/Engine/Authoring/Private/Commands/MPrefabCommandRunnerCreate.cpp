@@ -14,12 +14,10 @@ TResult<FCommandResult> MPrefabCommandRunner::Create(const MCommandArguments& Ar
 {
     const TResult<MEntity> Root = GetEntity(Arguments);
     ENGINE_RETURN_IF_ERROR(Root);
-    const FString* const GivenName = Arguments.FindArgument("name");
-    const FString Name = GivenName != nullptr ? *GivenName : FString(Root->GetName());
+    const FString Name = Arguments.GetArgumentOr("name", Root->GetName());
     ENGINE_RETURN_IF_ERROR(FAssetCommands::CheckName(Name, "a prefab"));
-    const FString* const GivenFolder = Arguments.FindArgument("folder");
     const TResult<FString> CheckedFolder =
-        FAssetCommands::CheckFolder(GivenFolder != nullptr ? GivenFolder->View() : FStringView("Prefabs"), *Context.Assets);
+        FAssetCommands::CheckFolder(Arguments.GetArgumentOr("folder", "Prefabs"), *Context.Assets);
     ENGINE_RETURN_IF_ERROR(CheckedFolder);
     const FString& Folder = *CheckedFolder;
 
@@ -57,9 +55,9 @@ TResult<FCommandResult> MPrefabCommandRunner::Create(const MCommandArguments& Ar
     {
         return MakeError("Made the prefab {}/{}, but cannot place it: {}", Folder, Name, Instance.GetError().Message);
     }
-    return FCommandResult{.Message = FString::Format("Made the prefab {}/{} with {} {}; '{}' is its first instance.",
-                              Folder, Name, Entities.Num(), Entities.Num() == 1 ? "entity" : "entities", RootName),
-        .Entity = Instance->GetNumber()};
+    const FString Message = FString::Format("Made the prefab {}/{} with {} {}; '{}' is its first instance.", Folder,
+        Name, Entities.Num(), Entities.Num() == 1 ? "entity" : "entities", RootName);
+    return FCommandResult(Message, Instance->GetNumber());
 }
 
 TResult<FAssetId> MPrefabCommandRunner::WritePrefab(const FString& File, const FString& Name,
@@ -91,11 +89,11 @@ TResult<FAssetId> MPrefabCommandRunner::WritePrefab(const FString& File, const F
     ENGINE_RETURN_IF_ERROR(FFileSystem::CreateDirectories(FScene::GetObjectsDirectory(File)));
     ENGINE_RETURN_IF_ERROR(FFileSystem::WriteTextFile(File, MPrefabLibrary::MakePrefabFileText()));
     ENGINE_RETURN_IF_ERROR(SavePrefab(File, *Scratch));
-    const FAssetMeta Meta{.Id = FAssetId::New(), .Type = FString(FWorldAssetTypes::Prefab.GetText())};
-    ENGINE_RETURN_IF_ERROR(FAssetMetaFile::Save(Meta, FAssetMetaFile::GetMetaPath(File)));
-    if (Context.OnChanged)
+    const TResult<FAssetMeta> Meta = FAssetMetaFile::Create(File, FWorldAssetTypes::Prefab.GetText());
+    ENGINE_RETURN_IF_ERROR(Meta);
+    if (Context.OnFilesChanged)
     {
-        Context.OnChanged();
+        Context.OnFilesChanged();
     }
 
     // Each entity's id in the instance, through its copy's place in the prefab
@@ -108,7 +106,7 @@ TResult<FAssetId> MPrefabCommandRunner::WritePrefab(const FString& File, const F
             InstanceIds.Add(OldId, NewId);
         }
     }
-    return Meta.Id;
+    return Meta->Id;
 }
 
 TResult<MEntity> MPrefabCommandRunner::ReplaceWithInstance(
@@ -156,7 +154,7 @@ TResult<MEntity> MPrefabCommandRunner::ReplaceWithInstance(
 TResult<FCommandResult> MPrefabCommandRunner::Place(const MCommandArguments& Arguments)
 {
     static constexpr FName Placeable[] = {FWorldAssetTypes::Prefab, FWorldAssetTypes::Scene};
-    const TResult<FAssetEntry> Entry = Context.Assets->Resolve(*Arguments.FindArgument("prefab"), Placeable);
+    const TResult<FAssetEntry> Entry = Context.Assets->Resolve(Arguments.GetArgument("prefab"), Placeable);
     ENGINE_RETURN_IF_ERROR(Entry);
     const TResult<MEntity> Parent = FWorldCommands::GetOptionalEntity(GetWorld(), Arguments, "parent");
     ENGINE_RETURN_IF_ERROR(Parent);
@@ -173,7 +171,7 @@ TResult<FCommandResult> MPrefabCommandRunner::Place(const MCommandArguments& Arg
     }
     GetWorld().RefreshTransforms();
     FWorldCommands::Select(Context.Select, *Root);
-    return FCommandResult{.Message = FString::Format("Placed '{}', an instance of {}.", Root->GetName(),
-                              MAssetRegistry::GetDisplayName(*Entry)),
-        .Entity = Root->GetNumber()};
+    const FString Message = FString::Format(
+        "Placed '{}', an instance of {}.", Root->GetName(), MAssetRegistry::GetDisplayName(*Entry));
+    return FCommandResult(Message, Root->GetNumber());
 }

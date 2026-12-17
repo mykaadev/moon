@@ -74,7 +74,7 @@ TEST_CASE("Duplicating a module's asset makes a copy in the same folder of the p
     const TResult<FCommandResult> Values = Kit.Project.Run("asset.duplicate Values");
     REQUIRE(Values.IsOk());
     REQUIRE(Kit.Project.Rescanned.IsOk());
-    const FAssetEntry* const Copy = Kit.Project.Registry->FindAsset(FAssetId{Values->Asset});
+    const FAssetEntry* const Copy = Kit.Project.Registry->FindAsset(FAssetId(Values->Asset));
     REQUIRE(Copy != nullptr);
     CHECK(Copy->Id != Kit.ValuesId);
     CHECK(Kit.Project.Registry->GetDisplayPath(*Copy) == "Content/Data/Values");
@@ -86,7 +86,7 @@ TEST_CASE("Duplicating a module's asset makes a copy in the same folder of the p
 
     const TResult<FCommandResult> Tile = Kit.Project.Run("asset.duplicate Tile");
     REQUIRE(Tile.IsOk());
-    const FAssetEntry* const TileCopy = Kit.Project.Registry->FindAsset(FAssetId{Tile->Asset});
+    const FAssetEntry* const TileCopy = Kit.Project.Registry->FindAsset(FAssetId(Tile->Asset));
     REQUIRE(TileCopy != nullptr);
     CHECK(Kit.Project.Registry->GetDisplayPath(*TileCopy) == "Content/Prefabs/Tile");
     CHECK(Kit.Project.Run("prefab.edit Tile").IsOk());

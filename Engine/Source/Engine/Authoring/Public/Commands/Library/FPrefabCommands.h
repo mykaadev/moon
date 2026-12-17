@@ -12,7 +12,14 @@
 // root keeps its own place, so its Transform is never applied nor reverted. Undoing an apply also takes back the
 // prefab's files and the values of every instance that followed; the files of a prefab that was created stay
 //
-//     FPrefabCommands::Register(Commands, {.Prefabs = &Prefabs, .Assets = &Registry, .Types = &Types});
+// Of the context it reads Prefabs, Assets, Types, GetDocuments, CanEdit, OnFilesChanged, Select and GetNewLocation;
+// the first three must be set
+//
+//     FAuthoringCommandContext Context;
+//     Context.Prefabs = &Prefabs;
+//     Context.Assets = &Registry;
+//     Context.Types = &Types;
+//     FPrefabCommands::Register(Commands, Context);
 //     Commands.RunLine("prefab.create --entity=Rock --name=Rock", EChangeSource::Console);
 class FPrefabCommands final
 {
@@ -20,7 +27,7 @@ public: // Functions
     FPrefabCommands() = delete;
 
     /** Registers the commands in Commands */
-    static void Register(MCommands& Commands, const FPrefabCommandContext& Context);
+    static void Register(MCommands& Commands, const FAuthoringCommandContext& Context);
 
     /** Runs ChangePrefabs, which writes prefab files or finds them changed, so that the instances in Worlds take the
      *  prefabs' new values and keep their own changes. Returns what ChangePrefabs returns */

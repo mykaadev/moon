@@ -6,7 +6,7 @@
 #include "FileSystem/Library/FPath.h"
 #include "Scenes/Library/FScene.h"
 
-static constexpr FLogCategory LogAssetImporter{"Authoring"};
+static constexpr FLogCategory LogAssetImporter = FLogCategory("Authoring");
 
 TResult<int32> FAssetImporter::ImportNewFiles(FStringView ContentDirectory, const MAssetTypes& AssetTypes)
 {
@@ -40,18 +40,15 @@ TResult<int32> FAssetImporter::ImportNewFiles(FStringView ContentDirectory, cons
             continue;
         }
 
-        const FString MetaPath = FAssetMetaFile::GetMetaPath(File);
-        if (FFileSystem::IsFile(MetaPath))
+        if (FFileSystem::IsFile(FAssetMetaFile::GetMetaPath(File)))
         {
             continue;
         }
 
-        FAssetMeta Meta;
-        Meta.Id = FAssetId::New();
-        Meta.Type = FString(Type->Name.GetText());
-        ENGINE_RETURN_IF_ERROR(FAssetMetaFile::Save(Meta, MetaPath));
+        const TResult<FAssetMeta> Meta = FAssetMetaFile::Create(File, Type->Name.GetText());
+        ENGINE_RETURN_IF_ERROR(Meta);
 
-        FLog::Info(LogAssetImporter, "Imported '{}' as {} {}.", File, Meta.Type, Meta.Id);
+        FLog::Info(LogAssetImporter, "Imported '{}' as {} {}.", File, Meta->Type, Meta->Id);
         ++Created;
     }
     return Created;

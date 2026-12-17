@@ -45,9 +45,9 @@ TEST_CASE("One undo takes an applied change back from the prefab and every copy,
     const FApplyState After(Project);
     const MEntity FollowerCrystal = MPrefabLibrary::GetInstanceEntities(Follower)[1];
     CHECK(Follower.GetComponent<FSpriteComponent>().Tint == MAuthoringTestProject::Red);
-    CHECK(FollowerCrystal.GetComponent<FSpriteComponent>().Size == FVector2{3.0f, 3.0f});
+    CHECK(FollowerCrystal.GetComponent<FSpriteComponent>().Size == FVector2(3.0f, 3.0f));
     CHECK(FollowerCrystal.GetName() == "Big Crystal");
-    CHECK(Own.GetComponent<FSpriteComponent>().Size == FVector2{7.0f, 7.0f});
+    CHECK(Own.GetComponent<FSpriteComponent>().Size == FVector2(7.0f, 7.0f));
     CHECK(After.Files != Before.Files);
     CHECK(Project.Transactions.GetDoneCount() == Done + 1);
 
@@ -112,6 +112,6 @@ TEST_CASE("The instances in another open document follow an applied change, its 
     REQUIRE(Other.Open(Project.GetPrefabFile("Rock")).IsOk());
     OtherWorld->FindEntity("Rock").EditComponent<FSpriteComponent>().Size = {5.0f, 5.0f};
     REQUIRE(Project.Run("file.saveAll").IsOk());
-    CHECK(Changed.GetComponent<FSpriteComponent>().Size == FVector2{5.0f, 5.0f});
+    CHECK(Changed.GetComponent<FSpriteComponent>().Size == FVector2(5.0f, 5.0f));
     CHECK(Changed.GetComponent<FSpriteComponent>().Tint == MAuthoringTestProject::Red);
 }

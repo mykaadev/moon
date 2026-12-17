@@ -8,11 +8,11 @@
 // between an instance and its prefab with references between their entities kept inside each, and instances that take
 // a changed prefab's new values while keeping their own
 //
-//     const TArray<FPrefabOverride> Overrides = FPrefabInstances::ListOverrides(Root, Types, Prefabs);
-class FPrefabInstances final
+//     const TArray<FPrefabOverride> Overrides = FPrefabOverrides::ListOverrides(Root, Types, Prefabs);
+class FPrefabOverrides final
 {
 public: // Functions
-    FPrefabInstances() = delete;
+    FPrefabOverrides() = delete;
 
     /** Runs ChangePrefabs, which writes prefab files, so that the instances in Worlds, but the one whose root is
      *  Exclude, take the prefabs' new values and keep their own changes. OutFollowers gets how many entities followed.

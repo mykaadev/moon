@@ -55,7 +55,7 @@ public: // Functions
         };
         Context.GetDocuments = [this]()
         {
-            TArray<MSceneDocument*> Open{Document.Get()};
+            TArray<MSceneDocument*> Open = {Document.Get()};
             if (Other != nullptr)
             {
                 Open.Add(Other);
@@ -107,11 +107,9 @@ public: // Functions
     /** Writes the .meta of the asset file File with the type Type; its new id */
     static FAssetId WriteMeta(FStringView File, FStringView Type)
     {
-        FAssetMeta Meta;
-        Meta.Id = FAssetId::New();
-        Meta.Type = FString(Type);
-        REQUIRE(FAssetMetaFile::Save(Meta, FAssetMetaFile::GetMetaPath(File)).IsOk());
-        return Meta.Id;
+        const TResult<FAssetMeta> Meta = FAssetMetaFile::Create(File, Type);
+        REQUIRE(Meta.IsOk());
+        return Meta->Id;
     }
 
     /** The file of the prefab Name */
@@ -203,7 +201,7 @@ public: // Variables
     TUniquePtr<MWorld> World = MWorld::Create();
 
     /** Its history */
-    MTransactions Transactions{*World, Types};
+    MTransactions Transactions = MTransactions(*World, Types);
 
     /** The open scene */
     TUniquePtr<MSceneDocument> Document;

@@ -11,82 +11,84 @@
 /** The mark between a scene and one of its objects in a reference's place */
 static constexpr FStringView ObjectMark = " \xE2\x80\xBA ";
 
-void FAssetCommands::Register(MCommands& Commands, const FAssetCommandContext& Context)
+void FAssetCommands::Register(MCommands& Commands, const FAuthoringCommandContext& Context)
 {
-    const FCommandInput Asset{.Name = "asset",
-        .Type = "asset",
-        .bRequired = true,
-        .Description = "The asset's name, its path in Content such as Sprites/Ship, or its id"};
-    const FCommandInput Folder{.Name = "folder",
-        .Type = "folder in Content",
-        .Description = "Such as Sprites/Ships; left out, the top of Content"};
-    Commands.Register({.Id = "asset.import",
-        .Title = "Import Asset",
-        .Category = "Asset",
-        .Description = "Copies a file into a folder of Content and makes it an asset with a new id: an image, a "
-                       "sound, a font, a data or an input file.",
-        .Inputs = {{.Name = "file", .Type = "path", .bRequired = true, .Description = "The file to copy"}, Folder},
-        .CanRun = Context.CanEdit,
-        .Run = MCommands::Bind(&FAssetFiles::Import, Context)});
-    Commands.Register({.Id = "asset.create",
-        .Title = "Create Data Asset",
-        .Category = "Asset",
-        .Description = "Writes text into a new .toml file in a folder of Content and makes it a data asset with a new "
-                       "id; a file of that name there already gets _2 after it.",
-        .Inputs = {{.Name = "name", .Type = "text", .bRequired = true, .Description = "The file's name, without .toml"},
-            Folder,
-            {.Name = "text", .Type = "text", .Description = "The file's TOML text; left out, an empty file"}},
-        .CanRun = Context.CanEdit,
-        .Run = MCommands::Bind(&FAssetFiles::Create, Context)});
-    Commands.Register({.Id = "asset.rename",
-        .Title = "Rename Asset",
-        .Category = "Asset",
-        .Description = "Renames an asset's file, and its .meta file with it, so it keeps its id and every reference to "
-                       "it.",
-        .Inputs = {Asset,
-            {.Name = "name",
-                .Type = "text",
-                .bRequired = true,
-                .Description = "The new name, without the extension"}},
-        .CanRun = Context.CanEdit,
-        .Run = MCommands::Bind(&FAssetFiles::Rename, Context)});
-    Commands.Register({.Id = "asset.duplicate",
-        .Title = "Duplicate Asset",
-        .Category = "Asset",
-        .Description = "Copies an asset beside it, named with _2 after it, with a new id. The copy of a module's asset goes "
-                       "into the project, where it can change.",
-        .Inputs = {Asset},
-        .CanRun = Context.CanEdit,
-        .Run = MCommands::Bind(&FAssetFiles::Duplicate, Context)});
-    Commands.Register({.Id = "asset.move",
-        .Title = "Move Asset",
-        .Category = "Asset",
-        .Description = "Moves an asset to another folder of Content; it keeps its id and every reference to it.",
-        .Inputs = {Asset, Folder},
-        .CanRun = Context.CanEdit,
-        .Run = MCommands::Bind(&FAssetFiles::Move, Context)});
-    Commands.Register({.Id = "asset.delete",
-        .Title = "Delete Asset",
-        .Category = "Asset",
-        .Description = "Moves an asset's files to the project's Saved/Deleted folder. Refuses while something points "
-                       "at it, unless --force is given.",
-        .Inputs = {Asset, {.Name = "force", .Type = "bool", .Description = "Delete even when references will break"}},
-        .bDestructive = true,
-        .CanRun = Context.CanEdit,
-        .Run = MCommands::Bind(&FAssetFiles::Delete, Context)});
-    Commands.Register({.Id = "asset.cook",
-        .Title = "Cook Assets",
-        .Category = "Asset",
-        .Description = "Cooks one model, or every model of the project: reads each .glb as loading would and "
-                       "compresses its images, so loads read the result instead. Models already cooked as they are "
-                       "now are skipped.",
-        .Inputs = {{.Name = "asset",
-            .Type = "asset",
-            .Description = "The model's name, its path in Content, or its id; left out, every model"}},
-        .Run = MCommands::Bind(&FAssetFiles::Cook, Context)});
+    const FCommandInput Asset = FCommandInput::MakeRequired(
+        "asset", "asset", "The asset's name, its path in Content such as Sprites/Ship, or its id");
+    const FCommandInput Folder = FCommandInput::MakeOptional(
+        "folder", "folder in Content", "Such as Sprites/Ships; left out, the top of Content");
+
+    FCommandDesc Import("asset.import", "Import Asset");
+    Import.Category = "Asset";
+    Import.Description = "Copies a file into a folder of Content and makes it an asset with a new id: an image, a "
+        "sound, a font, a data or an input file.";
+    Import.Inputs = {FCommandInput::MakeRequired("file", "path", "The file to copy"), Folder};
+    Import.CanRun = Context.CanEdit;
+    Import.Run = MCommands::Bind(&FAssetFiles::Import, Context);
+    Commands.Register(MoveTemp(Import));
+
+    FCommandDesc Create("asset.create", "Create Data Asset");
+    Create.Category = "Asset";
+    Create.Description = "Writes text into a new .toml file in a folder of Content and makes it a data asset with a "
+        "new id; a file of that name there already gets _2 after it.";
+    Create.Inputs = {
+        FCommandInput::MakeRequired("name", "text", "The file's name, without .toml"),
+        Folder,
+        FCommandInput::MakeOptional("text", "text", "The file's TOML text; left out, an empty file"),
+    };
+    Create.CanRun = Context.CanEdit;
+    Create.Run = MCommands::Bind(&FAssetFiles::Create, Context);
+    Commands.Register(MoveTemp(Create));
+
+    FCommandDesc Rename("asset.rename", "Rename Asset");
+    Rename.Category = "Asset";
+    Rename.Description = "Renames an asset's file, and its .meta file with it, so it keeps its id and every reference "
+        "to it.";
+    Rename.Inputs = {Asset, FCommandInput::MakeRequired("name", "text", "The new name, without the extension")};
+    Rename.CanRun = Context.CanEdit;
+    Rename.Run = MCommands::Bind(&FAssetFiles::Rename, Context);
+    Commands.Register(MoveTemp(Rename));
+
+    FCommandDesc Duplicate("asset.duplicate", "Duplicate Asset");
+    Duplicate.Category = "Asset";
+    Duplicate.Description = "Copies an asset beside it, named with _2 after it, with a new id. The copy of a module's "
+        "asset goes into the project, where it can change.";
+    Duplicate.Inputs = {Asset};
+    Duplicate.CanRun = Context.CanEdit;
+    Duplicate.Run = MCommands::Bind(&FAssetFiles::Duplicate, Context);
+    Commands.Register(MoveTemp(Duplicate));
+
+    FCommandDesc Move("asset.move", "Move Asset");
+    Move.Category = "Asset";
+    Move.Description = "Moves an asset to another folder of Content; it keeps its id and every reference to it.";
+    Move.Inputs = {Asset, Folder};
+    Move.CanRun = Context.CanEdit;
+    Move.Run = MCommands::Bind(&FAssetFiles::Move, Context);
+    Commands.Register(MoveTemp(Move));
+
+    FCommandDesc Delete("asset.delete", "Delete Asset");
+    Delete.Category = "Asset";
+    Delete.Description = "Moves an asset's files to the project's Saved/Deleted folder. Refuses while something points "
+        "at it, unless --force is given.";
+    Delete.Inputs = {Asset, FCommandInput::MakeOptional("force", "bool", "Delete even when references will break")};
+    Delete.bDestructive = true;
+    Delete.CanRun = Context.CanEdit;
+    Delete.Run = MCommands::Bind(&FAssetFiles::Delete, Context);
+    Commands.Register(MoveTemp(Delete));
+
+    FCommandDesc Cook("asset.cook", "Cook Assets");
+    Cook.Category = "Asset";
+    Cook.Description = "Cooks one model, or every model of the project: reads each .glb as loading would and "
+        "compresses its images, so loads read the result instead. Models already cooked as they are now are skipped.";
+    Cook.Inputs = {
+        FCommandInput::MakeOptional("asset", "asset",
+            "The model's name, its path in Content, or its id; left out, every model"),
+    };
+    Cook.Run = MCommands::Bind(&FAssetFiles::Cook, Context);
+    Commands.Register(MoveTemp(Cook));
 }
 
-TArray<FAssetReference> FAssetCommands::FindReferences(FAssetId Id, const FAssetCommandContext& Context)
+TArray<FAssetReference> FAssetCommands::FindReferences(FAssetId Id, const FAuthoringCommandContext& Context)
 {
     TArray<FAssetReference> References;
     if (Context.Assets == nullptr || !Id.IsValid())
@@ -111,20 +113,22 @@ TArray<FAssetReference> FAssetCommands::FindReferences(FAssetId Id, const FAsset
                 const FString Place = bFolderAsset
                     ? FString::Format("{}{}{}", Path, ObjectMark, Found.ObjectName)
                     : Path;
-                References.Add({Place, Found.Field, Entry.Id});
+                References.Add(FAssetReference(Place, Found.Field, Entry.Id));
             }
         }
     }
 
     // An untitled open scene has no file yet, but its entities count
-    if (Context.Scene != nullptr && Context.Scene->IsUntitled() && Context.Types != nullptr)
+    const MSceneDocument* const Scene = FAssetFiles::FindOpenScene(Context);
+    if (Scene != nullptr && Scene->IsUntitled() && Context.Types != nullptr)
     {
-        for (const MEntity Entity : Context.Scene->GetWorld().GetAuthoredEntities())
+        for (const MEntity Entity : Scene->GetWorld().GetAuthoredEntities())
         {
             const FString Text = FScene::WriteObject(Entity, *Context.Types);
             for (const FAssetFiles::FTextReference& Found : FAssetFiles::FindInText(Text, IdText, true))
             {
-                References.Add({FString::Format("Untitled scene{}{}", ObjectMark, Found.ObjectName), Found.Field});
+                const FString Place = FString::Format("Untitled scene{}{}", ObjectMark, Found.ObjectName);
+                References.Add(FAssetReference(Place, Found.Field));
             }
         }
     }
@@ -138,13 +142,13 @@ TArray<FAssetReference> FAssetCommands::FindReferences(FAssetId Id, const FAsset
     {
         for (const FAssetFiles::FTextReference& Found : FAssetFiles::FindInText(Text.GetValue(), IdText))
         {
-            References.Add({FString("Project Settings"), Found.Field});
+            References.Add(FAssetReference("Project Settings", Found.Field));
         }
     }
     return References;
 }
 
-TArray<FAssetId> FAssetCommands::FindDependencies(FAssetId Id, const FAssetCommandContext& Context)
+TArray<FAssetId> FAssetCommands::FindDependencies(FAssetId Id, const FAuthoringCommandContext& Context)
 {
     TArray<FAssetId> Dependencies;
     const FAssetEntry* const Entry = Context.Assets != nullptr ? Context.Assets->FindAsset(Id) : nullptr;

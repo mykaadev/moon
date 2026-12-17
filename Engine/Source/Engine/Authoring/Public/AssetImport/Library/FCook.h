@@ -19,7 +19,7 @@ public: // Types
     struct FReport final
     {
         /** The model's file */
-        FString SourcePath{};
+        FString SourcePath;
 
         /** The size of the model's file, in bytes */
         int64 SourceBytes = 0;

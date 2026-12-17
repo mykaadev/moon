@@ -7,52 +7,17 @@
 
 void FAuthoringCommands::RegisterAll(MCommands& Commands, const FAuthoringCommandContext& Context)
 {
-    FSceneCommands::Register(Commands,
-        {
-            .GetScene = Context.GetScene,
-            .Assets = Context.Assets,
-            .GetDocuments = Context.GetDocuments,
-            .CanEdit = Context.CanEdit,
-            .OnSceneAdded = Context.OnFilesChanged,
-            .OpenPrefab = Context.OpenPrefab,
-        });
-    FWorldCommands::Register(Commands,
-        {
-            .Types = Context.Types,
-            .Prefabs = Context.Prefabs,
-            .Meshes = Context.Meshes,
-            .CanEdit = Context.CanEdit,
-            .GetSelection = Context.GetSelection,
-            .GetSelectedEntities = Context.GetSelectedEntities,
-            .Select = Context.Select,
-            .SelectMany = Context.SelectMany,
-            .GetNewLocation = Context.GetNewLocation,
-            .GetClipboard = Context.GetClipboard,
-            .SetClipboard = Context.SetClipboard,
-        });
-    FAssetCommands::Register(Commands, MakeAssetContext(Context));
-    FPrefabCommands::Register(Commands,
-        {
-            .Prefabs = Context.Prefabs,
-            .Assets = Context.Assets,
-            .Types = Context.Types,
-            .CanEdit = Context.CanEdit,
-            .OnChanged = Context.OnFilesChanged,
-            .Select = Context.Select,
-            .GetNewLocation = Context.GetNewLocation,
-            .GetDocuments = Context.GetDocuments,
-        });
+    FSceneCommands::Register(Commands, Context);
+    FWorldCommands::Register(Commands, Context);
+    FAssetCommands::Register(Commands, Context);
+    FPrefabCommands::Register(Commands, Context);
 }
 
-FAssetCommandContext FAuthoringCommands::MakeAssetContext(const FAuthoringCommandContext& Context)
+void FAuthoringCommands::RegisterEdit(MCommands& Commands, FCommandDesc Command,
+    const FAuthoringCommandContext& Context, TFunction<TResult<FCommandResult>(const MCommandArguments&)> Run)
 {
-    return {
-        .Assets = Context.Assets,
-        .Scene = Context.GetScene ? &Context.GetScene() : nullptr,
-        .Types = Context.Types,
-        .ProjectFile = Context.ProjectFile,
-        .CanEdit = Context.CanEdit,
-        .OnChanged = Context.OnFilesChanged,
-        .GetDocuments = Context.GetDocuments,
-    };
+    Command.bUndoable = true;
+    Command.CanRun = Context.CanEdit;
+    Command.Run = MoveTemp(Run);
+    Commands.Register(MoveTemp(Command));
 }

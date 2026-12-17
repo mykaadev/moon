@@ -6,7 +6,7 @@
 #include "Prefabs/MPrefabLibrary.h"
 #include "Reflection/Library/FPropertyText.h"
 
-void FWorldCommands::Register(MCommands& Commands, const FWorldCommandContext& Context)
+void FWorldCommands::Register(MCommands& Commands, const FAuthoringCommandContext& Context)
 {
     ENGINE_CHECKF(Context.Types != nullptr, "The world's commands need the component types.");
     const TSharedPtr<MWorldCommandRunner> Runner = MakeShared<MWorldCommandRunner>(Commands, Context);
@@ -68,7 +68,10 @@ TResult<FPropertyTarget> FWorldCommands::FindProperty(const MComponentRegistry& 
 
     // Each name after the component is a property, with an element's index in brackets for a list; all but the last
     // hold structs
-    FPropertyTarget Target{.Component = Part->Type, .Owner = Part->Type->Struct, .Object = Part->Object};
+    FPropertyTarget Target;
+    Target.Component = Part->Type;
+    Target.Owner = Part->Type->Struct;
+    Target.Object = Part->Object;
     for (int32 Index = 1; Index < Names.Num(); ++Index)
     {
         FStringView Name = Names[Index].View();
@@ -290,14 +293,12 @@ void FWorldCommands::AddHierarchy(MEntity Root, TArray<MEntity>& List)
 
 FCommandInput FWorldCommands::GetEntityInput()
 {
-    return {.Name = "entity",
-        .Type = "entity",
-        .Description = "The entity: its name, or # and its number. Without it, the selection"};
+    return FCommandInput::MakeOptional(
+        "entity", "entity", "The entity: its name, or # and its number. Without it, the selection");
 }
 
 FCommandInput FWorldCommands::GetEntitiesInput()
 {
-    return {.Name = "entities",
-        .Type = "entities",
-        .Description = "The entities, separated by commas. Without it, the selection"};
+    return FCommandInput::MakeOptional(
+        "entities", "entities", "The entities, separated by commas. Without it, the selection");
 }

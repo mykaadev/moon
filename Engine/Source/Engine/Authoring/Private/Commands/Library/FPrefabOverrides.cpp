@@ -1,10 +1,10 @@
-#include "Commands/Library/FPrefabInstances.h"
+#include "Commands/Library/FPrefabOverrides.h"
 
 #include "Components/MComponentRegistry.h"
 #include "Prefabs/MPrefabLibrary.h"
 #include "Reflection/Library/FPropertyText.h"
 
-TResult<int32> FPrefabInstances::FollowPrefabs(TArrayView<MWorld* const> Worlds, const MComponentRegistry& Types,
+TResult<int32> FPrefabOverrides::FollowPrefabs(TArrayView<MWorld* const> Worlds, const MComponentRegistry& Types,
     MPrefabLibrary& Prefabs, FEntityId Exclude, const TFunction<TResult<int32>()>& ChangePrefabs, int32& OutFollowers)
 {
     TArray<FFollower> Followers;
@@ -23,7 +23,7 @@ TResult<int32> FPrefabInstances::FollowPrefabs(TArrayView<MWorld* const> Worlds,
     return Changed;
 }
 
-TArray<FPrefabOverride> FPrefabInstances::ListOverrides(
+TArray<FPrefabOverride> FPrefabOverrides::ListOverrides(
     MEntity Root, const MComponentRegistry& Types, MPrefabLibrary& Prefabs)
 {
     TArray<FPrefabOverride> Overrides;
@@ -46,7 +46,7 @@ TArray<FPrefabOverride> FPrefabInstances::ListOverrides(
     return Overrides;
 }
 
-TMap<FString, FString> FPrefabInstances::GetIds(
+TMap<FString, FString> FPrefabOverrides::GetIds(
     MPrefabLibrary& Prefabs, FAssetId Prefab, FEntityId RootId, bool bToPrefab)
 {
     TMap<FString, FString> Ids;
@@ -66,7 +66,7 @@ TMap<FString, FString> FPrefabInstances::GetIds(
     return Ids;
 }
 
-void FPrefabInstances::CopyComponents(const MComponentRegistry& Types, MEntity From, MEntity To, bool bKeepTransform,
+void FPrefabOverrides::CopyComponents(const MComponentRegistry& Types, MEntity From, MEntity To, bool bKeepTransform,
     bool bAddMissing, const TMap<FString, FString>& Ids)
 {
     for (const FComponentPart& Source : Types.GetParts(From))
@@ -88,12 +88,12 @@ void FPrefabInstances::CopyComponents(const MComponentRegistry& Types, MEntity F
     MComponentRegistry::ValidateBehaviors(To);
 }
 
-bool FPrefabInstances::IsTransform(const FComponentType& Type)
+bool FPrefabOverrides::IsTransform(const FComponentType& Type)
 {
     return Type.Struct == &FReflection::GetStruct<FTransformComponent>();
 }
 
-void FPrefabInstances::CaptureFollowers(MWorld& World, const MComponentRegistry& Types, MPrefabLibrary& Prefabs,
+void FPrefabOverrides::CaptureFollowers(MWorld& World, const MComponentRegistry& Types, MPrefabLibrary& Prefabs,
     FEntityId Exclude, TArray<FFollower>& Followers)
 {
     World.Each<FPrefabLinkComponent>(
@@ -124,7 +124,7 @@ void FPrefabInstances::CaptureFollowers(MWorld& World, const MComponentRegistry&
     });
 }
 
-void FPrefabInstances::RestoreFollowers(
+void FPrefabOverrides::RestoreFollowers(
     const MComponentRegistry& Types, MPrefabLibrary& Prefabs, const TArray<FFollower>& Followers)
 {
     for (const FFollower& Follower : Followers)
@@ -158,22 +158,26 @@ void FPrefabInstances::RestoreFollowers(
     }
 }
 
-void FPrefabInstances::AddOverrides(const MComponentRegistry& Types, MEntity Member, MEntity Base, bool bRoot,
+void FPrefabOverrides::AddOverrides(const MComponentRegistry& Types, MEntity Member, MEntity Base, bool bRoot,
     const TMap<FString, FString>& PrefabToInstance, TArray<FPrefabOverride>& Overrides)
 {
     if (!bRoot && Member.GetName() != Base.GetName())
     {
-        Overrides.Add({.Entity = Member,
-            .Path = "Name",
-            .PrefabValue = FString(Base.GetName()),
-            .InstanceValue = FString(Member.GetName())});
+        FPrefabOverride Name;
+        Name.Entity = Member;
+        Name.Path = "Name";
+        Name.PrefabValue = FString(Base.GetName());
+        Name.InstanceValue = FString(Member.GetName());
+        Overrides.Add(MoveTemp(Name));
     }
     if (!bRoot && Member.IsActiveSelf() != Base.IsActiveSelf())
     {
-        Overrides.Add({.Entity = Member,
-            .Path = "Active",
-            .PrefabValue = Base.IsActiveSelf() ? "true" : "false",
-            .InstanceValue = Member.IsActiveSelf() ? "true" : "false"});
+        FPrefabOverride Active;
+        Active.Entity = Member;
+        Active.Path = "Active";
+        Active.PrefabValue = Base.IsActiveSelf() ? "true" : "false";
+        Active.InstanceValue = Member.IsActiveSelf() ? "true" : "false";
+        Overrides.Add(MoveTemp(Active));
     }
     for (const FComponentPart& Part : Types.GetParts(Member))
     {
@@ -186,7 +190,11 @@ void FPrefabInstances::AddOverrides(const MComponentRegistry& Types, MEntity Mem
         const TOptional<FComponentPart> BasePart = Types.FindPart(Base, Part.Key);
         if (!BasePart.IsSet() || BasePart->Object == nullptr)
         {
-            Overrides.Add({.Entity = Member, .Path = Part.Key, .InstanceValue = "added"});
+            FPrefabOverride Added;
+            Added.Entity = Member;
+            Added.Path = Part.Key;
+            Added.InstanceValue = "added";
+            Overrides.Add(MoveTemp(Added));
             continue;
         }
         for (const FPropertyInfo& Property : Type.Struct->Properties)
@@ -195,21 +203,23 @@ void FPrefabInstances::AddOverrides(const MComponentRegistry& Types, MEntity Mem
             {
                 continue;
             }
-            const FString Own = FPropertyText::WriteValue(Property, Property.GetAddress(Part.Object));
-            const FString Prefab = SwapIds(
+            FString Own = FPropertyText::WriteValue(Property, Property.GetAddress(Part.Object));
+            FString Prefab = SwapIds(
                 FPropertyText::WriteValue(Property, Property.GetAddress(BasePart->Object)), PrefabToInstance);
             if (Own != Prefab)
             {
-                Overrides.Add({.Entity = Member,
-                    .Path = FString::Format("{}.{}", Part.Key, Property.Name),
-                    .PrefabValue = Prefab,
-                    .InstanceValue = Own});
+                FPrefabOverride Changed;
+                Changed.Entity = Member;
+                Changed.Path = FString::Format("{}.{}", Part.Key, Property.Name);
+                Changed.PrefabValue = MoveTemp(Prefab);
+                Changed.InstanceValue = MoveTemp(Own);
+                Overrides.Add(MoveTemp(Changed));
             }
         }
     }
 }
 
-FString FPrefabInstances::SwapIds(FString Text, const TMap<FString, FString>& Ids)
+FString FPrefabOverrides::SwapIds(FString Text, const TMap<FString, FString>& Ids)
 {
     for (const auto& [From, To] : Ids)
     {

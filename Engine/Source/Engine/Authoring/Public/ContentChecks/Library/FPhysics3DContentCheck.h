@@ -59,6 +59,9 @@ private: // Functions
     [[nodiscard]] static FMeshCheck PlaceMesh(
         class MWorld& World, const FString& Name, FAssetId Id, const struct FMeshData& Mesh, float& InOutCursor);
 
+    /** The collider of a ball of Radius, in centimeters */
+    [[nodiscard]] static struct FCollider3DComponent MakeBall(float Radius);
+
     /** Drops a ball on each of Checks' static bodies where a ray down its middle meets it, steps World, and records which balls touched */
     static void DropBalls(class MWorld& World, const class MPhysics3D& Physics, TArray<FMeshCheck>& Checks);
 

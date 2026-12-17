@@ -12,7 +12,12 @@
 // them again with new ids. They change the world of the registry's transactions, so each one can be undone. An entity
 // is named by its name, the first one with it, or by "#" and its number
 //
-//     FWorldCommands::Register(Commands, {.Types = &Application.GetComponentTypes()});
+// Of the context it reads Types, which must be set, Prefabs, Meshes, CanEdit, GetSelection, GetSelectedEntities,
+// Select, SelectMany, GetNewLocation, GetClipboard and SetClipboard
+//
+//     FAuthoringCommandContext Context;
+//     Context.Types = &Application.GetComponentTypes();
+//     FWorldCommands::Register(Commands, Context);
 //     Commands.RunLine("property.set --entity=Ship --path=Sprite.Tint --value=\"#FF8000FF\"", EChangeSource::Console);
 class FWorldCommands final
 {
@@ -20,7 +25,7 @@ public: // Functions
     FWorldCommands() = delete;
 
     /** Registers the commands in Commands */
-    static void Register(MCommands& Commands, const FWorldCommandContext& Context);
+    static void Register(MCommands& Commands, const FAuthoringCommandContext& Context);
 
     /** The entity that Reference names in World: a name, or "#" and a number */
     [[nodiscard]] static TResult<MEntity> FindEntity(MWorld& World, FStringView Reference);
