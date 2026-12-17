@@ -11,7 +11,7 @@ TEST_CASE("Gameplay - the player walks where the viewed camera looks")
     FRotator Facing;
     Facing.Yaw = 90.0f;
     Facing.Pitch = -40.0f;
-    const MEntity Camera = Test.Make("Camera", {0.0f, -400.0f, 400.0f});
+    const MEntity Camera = Test.Make("Camera", FVector(0.0f, -400.0f, 400.0f));
     Camera.AddComponent<FCameraComponent>();
     Camera.EditComponent<FTransformComponent>().Local.Rotation = Facing.ToQuat();
     Test.Frames(60, {MGameplayTest::KeyW});
@@ -49,7 +49,7 @@ TEST_CASE("Gameplay - the control passes from one character to another, in eithe
         const MGameplayTest Test;
         Test.MakeGround();
         MCharacter& First = Test.MakePlayer({});
-        MCharacter& Second = Test.MakePlayer({0.0f, 500.0f, 0.0f});
+        MCharacter& Second = Test.MakePlayer(FVector(0.0f, 500.0f, 0.0f));
         MPlayerControl& Old = *First.FindBehavior<MPlayerControl>();
         MPlayerControl& New = *Second.FindBehavior<MPlayerControl>();
         New.SetEnabled(false);

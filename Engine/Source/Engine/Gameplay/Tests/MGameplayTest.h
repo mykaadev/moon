@@ -26,7 +26,7 @@ public: // Functions
     {
         const MEntity Settings = World->CreateEntity("World Settings");
         Settings.AddComponent<FSceneSettingsComponent>();
-        Settings.AddComponent<FPhysics3DSettings>().Gravity = {0.0f, 0.0f, -Gravity};
+        Settings.AddComponent<FPhysics3DSettings>().Gravity = FVector(0.0f, 0.0f, -Gravity);
         const TResult<FInputActionSet> Actions = FInputActionFile::Parse(ActionsFile, "Test.input");
         REQUIRE(Actions.IsOk());
         REQUIRE(Input.AddActions(Actions.GetValue()).IsOk());
@@ -56,7 +56,7 @@ public: // Functions
     }
 
     /** A wide floor whose top is at 0 */
-    MEntity MakeGround() const { return MakeBox({0.0f, 0.0f, -50.0f}, {10000.0f, 10000.0f, 100.0f}); }
+    MEntity MakeGround() const { return MakeBox(FVector(0.0f, 0.0f, -50.0f), FVector(10000.0f, 10000.0f, 100.0f)); }
 
     /** A character 180 cm tall with its feet at Feet, as the editor places one */
     MCharacter& MakeCharacter(const FVector& Feet) const
@@ -66,7 +66,7 @@ public: // Functions
         Capsule.Shape = ECollider3DShape::Capsule;
         Capsule.Radius = 35.0f;
         Capsule.Height = 180.0f;
-        Capsule.Offset = {0.0f, 0.0f, 90.0f};
+        Capsule.Offset = FVector(0.0f, 0.0f, 90.0f);
         FBody3DComponent& Body = Entity.AddComponent<FBody3DComponent>();
         Body.Type = EBody3DType::Kinematic;
         Body.GravityScale = 2.0f;

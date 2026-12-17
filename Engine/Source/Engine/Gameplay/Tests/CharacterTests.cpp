@@ -33,13 +33,13 @@ TEST_CASE("A jump just after a ledge, or just before landing, still counts")
 {
     const MGameplayTest Test;
     Test.MakeGround();
-    Test.MakeBox({0.0f, 0.0f, 250.0f}, {200.0f, 200.0f, 100.0f});
+    Test.MakeBox(FVector(0.0f, 0.0f, 250.0f), FVector(200.0f, 200.0f, 100.0f));
     for (const int32 Late : {3, 12})
     {
         CAPTURE(Late);
-        MCharacter& Character = Test.MakeCharacter({0.0f, 0.0f, 300.0f});
+        MCharacter& Character = Test.MakeCharacter(FVector(0.0f, 0.0f, 300.0f));
         Test.Step(5);
-        Character.Move({1.0f, 0.0f, 0.0f});
+        Character.Move(FVector(1.0f, 0.0f, 0.0f));
         while (Character.IsOnGround())
         {
             Test.Step();
@@ -51,7 +51,7 @@ TEST_CASE("A jump just after a ledge, or just before landing, still counts")
         Character.GetEntity().Destroy();
     }
 
-    MCharacter& Faller = Test.MakeCharacter({1000.0f, 0.0f, 100.0f});
+    MCharacter& Faller = Test.MakeCharacter(FVector(1000.0f, 0.0f, 100.0f));
     while (MGameplayTest::GetLocation(Faller).Z > 20.0f)
     {
         Test.Step();
@@ -68,8 +68,8 @@ TEST_CASE("A character rides a lift and a turning platform, also over an origin 
     {
         CAPTURE(bByTransform);
         const MGameplayTest Test;
-        const MEntity Platform = Test.MakeBox({0.0f, 0.0f, -10.0f}, {600.0f, 600.0f, 20.0f}, EBody3DType::Kinematic);
-        MCharacter& Character = Test.MakeCharacter({100.0f, 0.0f, 0.0f});
+        const MEntity Platform = Test.MakeBox(FVector(0.0f, 0.0f, -10.0f), FVector(600.0f, 600.0f, 20.0f), EBody3DType::Kinematic);
+        MCharacter& Character = Test.MakeCharacter(FVector(100.0f, 0.0f, 0.0f));
         Test.Step(5);
         REQUIRE(Character.IsOnGround());
 
@@ -81,17 +81,17 @@ TEST_CASE("A character rides a lift and a turning platform, also over an origin 
                 FTransform& Local = Platform.EditComponent<FTransformComponent>().Local;
                 FRotator Turn;
                 Turn.Yaw = static_cast<float>(Index + 1) * 1.5f;
-                Local.Location += {0.0f, 2.0f, 1.0f};
+                Local.Location += FVector(0.0f, 2.0f, 1.0f);
                 Local.Rotation = Turn.ToQuat();
             }
             else
             {
-                Platform.EditComponent<FBody3DComponent>().Velocity = {0.0f, 120.0f, 60.0f};
-                Platform.EditComponent<FBody3DComponent>().AngularVelocity = {0.0f, 0.0f, 90.0f};
+                Platform.EditComponent<FBody3DComponent>().Velocity = FVector(0.0f, 120.0f, 60.0f);
+                Platform.EditComponent<FBody3DComponent>().AngularVelocity = FVector(0.0f, 0.0f, 90.0f);
             }
             if (Index == 30)
             {
-                Test.World->ShiftOrigin({5000.0f, 0.0f, 0.0f});
+                Test.World->ShiftOrigin(FVector(5000.0f, 0.0f, 0.0f));
             }
             Test.Step();
             REQUIRE(Character.IsOnGround());
@@ -110,10 +110,10 @@ TEST_CASE("A character rides a lift and a turning platform, also over an origin 
 TEST_CASE("A character that was off does not jump by what its platform moved meanwhile")
 {
     const MGameplayTest Test;
-    const MEntity Platform = Test.MakeBox({0.0f, 0.0f, -10.0f}, {2000.0f, 2000.0f, 20.0f}, EBody3DType::Kinematic);
+    const MEntity Platform = Test.MakeBox(FVector(0.0f, 0.0f, -10.0f), FVector(2000.0f, 2000.0f, 20.0f), EBody3DType::Kinematic);
     MCharacter& Character = Test.MakeCharacter({});
     Test.Step(5);
-    Platform.EditComponent<FBody3DComponent>().Velocity = {300.0f, 0.0f, 0.0f};
+    Platform.EditComponent<FBody3DComponent>().Velocity = FVector(300.0f, 0.0f, 0.0f);
     Character.SetEnabled(false);
     Test.Step(60);
     const float Before = MGameplayTest::GetLocation(Character).X;
@@ -125,8 +125,8 @@ TEST_CASE("A character that was off does not jump by what its platform moved mea
 TEST_CASE("A character falls when what it stands on goes away")
 {
     const MGameplayTest Test;
-    const MEntity Box = Test.MakeBox({0.0f, 0.0f, 250.0f}, {200.0f, 200.0f, 100.0f});
-    const MCharacter& Character = Test.MakeCharacter({0.0f, 0.0f, 300.0f});
+    const MEntity Box = Test.MakeBox(FVector(0.0f, 0.0f, 250.0f), FVector(200.0f, 200.0f, 100.0f));
+    const MCharacter& Character = Test.MakeCharacter(FVector(0.0f, 0.0f, 300.0f));
     Test.Step(5);
     REQUIRE(Character.GetGround() == Box);
     Box.Destroy();
@@ -142,10 +142,10 @@ TEST_CASE("A character pushes a crate it can move, and not one too heavy for it"
         CAPTURE(Density);
         const MGameplayTest Test;
         Test.MakeGround();
-        const MEntity Crate = Test.MakeBox({200.0f, 0.0f, 50.0f}, {100.0f, 100.0f, 100.0f}, EBody3DType::Dynamic);
+        const MEntity Crate = Test.MakeBox(FVector(200.0f, 0.0f, 50.0f), FVector(100.0f, 100.0f, 100.0f), EBody3DType::Dynamic);
         Crate.EditComponent<FCollider3DComponent>().Density = Density;
         MCharacter& Character = Test.MakeCharacter({});
-        Character.Move({1.0f, 0.0f, 0.0f});
+        Character.Move(FVector(1.0f, 0.0f, 0.0f));
         Test.Step(120);
         const float Moved = Crate.ComputeWorldTransform().Location.X - 200.0f;
         CHECK(Moved >= 0.0f);
@@ -157,8 +157,8 @@ TEST_CASE("What moves into a character pushes it aside, and never through the fl
 {
     const MGameplayTest Test;
     Test.MakeGround();
-    const MEntity Door = Test.MakeBox({-200.0f, 0.0f, 100.0f}, {20.0f, 300.0f, 200.0f}, EBody3DType::Kinematic);
-    Door.EditComponent<FBody3DComponent>().Velocity = {100.0f, 0.0f, 0.0f};
+    const MEntity Door = Test.MakeBox(FVector(-200.0f, 0.0f, 100.0f), FVector(20.0f, 300.0f, 200.0f), EBody3DType::Kinematic);
+    Door.EditComponent<FBody3DComponent>().Velocity = FVector(100.0f, 0.0f, 0.0f);
     const MCharacter& Pushed = Test.MakeCharacter({});
     Test.Step(180);
 
@@ -166,9 +166,9 @@ TEST_CASE("What moves into a character pushes it aside, and never through the fl
     CHECK(MGameplayTest::GetLocation(Pushed).X > 140.0f);
     CHECK(Pushed.IsOnGround());
 
-    const MEntity Lift = Test.MakeBox({1000.0f, 0.0f, 250.0f}, {200.0f, 200.0f, 20.0f}, EBody3DType::Kinematic);
-    const MCharacter& Crushed = Test.MakeCharacter({1000.0f, 0.0f, 0.0f});
-    Lift.EditComponent<FBody3DComponent>().Velocity = {0.0f, 0.0f, -100.0f};
+    const MEntity Lift = Test.MakeBox(FVector(1000.0f, 0.0f, 250.0f), FVector(200.0f, 200.0f, 20.0f), EBody3DType::Kinematic);
+    const MCharacter& Crushed = Test.MakeCharacter(FVector(1000.0f, 0.0f, 0.0f));
+    Lift.EditComponent<FBody3DComponent>().Velocity = FVector(0.0f, 0.0f, -100.0f);
     Test.Step(120);
     CHECK(MGameplayTest::GetLocation(Crushed).Z > -5.0f);
 }

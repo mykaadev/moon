@@ -8,10 +8,10 @@ TEST_CASE("Gameplay - a mover arrives on time, waits and comes back, also after 
     {
         CAPTURE(bOnParent);
         const MGameplayTest Test;
-        const MEntity Platform = Test.Make("Platform", {100.0f, 0.0f, 0.0f});
+        const MEntity Platform = Test.Make("Platform", FVector(100.0f, 0.0f, 0.0f));
         if (bOnParent)
         {
-            Platform.SetParent(Test.Make("Parent", {0.0f, 50.0f, 0.0f}));
+            Platform.SetParent(Test.Make("Parent", FVector(0.0f, 50.0f, 0.0f)));
         }
         const FVector Start = Platform.ComputeWorldTransform().Location;
         MMover& Mover = Platform.AddBehavior<MMover>();
@@ -62,12 +62,12 @@ TEST_CASE("Gameplay - a lift of two boxes carries a crate up, and turns it along
     const MEntity Lift = Test.Make("Lift", {});
     for (const float Side : {-100.0f, 100.0f})
     {
-        const MEntity Half = Test.MakeBox({Side, 0.0f, -10.0f}, {200.0f, 400.0f, 20.0f}, EBody3DType::Kinematic);
+        const MEntity Half = Test.MakeBox(FVector(Side, 0.0f, -10.0f), FVector(200.0f, 400.0f, 20.0f), EBody3DType::Kinematic);
         Half.SetParent(Lift);
     }
     MGameplayTest::Set(Lift.AddBehavior<MMover>(), "TravelTime = 2.0\nWaitTime = 0.5\nEndOffset = [0, 0, 300]");
     MGameplayTest::Set(Lift.AddBehavior<MSpinner>(), "TurnRate = [0, 0, 45]");
-    const MEntity Crate = Test.MakeBox({100.0f, 0.0f, 30.0f}, {60.0f, 60.0f, 60.0f}, EBody3DType::Dynamic);
+    const MEntity Crate = Test.MakeBox(FVector(100.0f, 0.0f, 30.0f), FVector(60.0f, 60.0f, 60.0f), EBody3DType::Dynamic);
     Test.Step(60);
     const FVector Halfway = Crate.ComputeWorldTransform().Location;
     CHECK(Halfway.Z > 30.0f);
@@ -84,10 +84,10 @@ TEST_CASE("Gameplay - a mover that appears during play at the end of its way hit
 {
     const MGameplayTest Test;
     Test.MakeGround();
-    const MEntity Crate = Test.MakeBox({300.0f, 0.0f, 30.0f}, {60.0f, 60.0f, 60.0f}, EBody3DType::Dynamic);
+    const MEntity Crate = Test.MakeBox(FVector(300.0f, 0.0f, 30.0f), FVector(60.0f, 60.0f, 60.0f), EBody3DType::Dynamic);
     Test.Step(30);
     const FVector Before = Crate.ComputeWorldTransform().Location;
-    const MEntity Door = Test.MakeBox({0.0f, 0.0f, 100.0f}, {50.0f, 200.0f, 190.0f}, EBody3DType::Kinematic);
+    const MEntity Door = Test.MakeBox(FVector(0.0f, 0.0f, 100.0f), FVector(50.0f, 200.0f, 190.0f), EBody3DType::Kinematic);
     MGameplayTest::Set(Door.AddBehavior<MMover>(), "EndOffset = [600, 0, 0]\nStartProgress = 1.0");
     Test.Step(10);
     CHECK(Door.ComputeWorldTransform().Location.X == doctest::Approx(600.0f));

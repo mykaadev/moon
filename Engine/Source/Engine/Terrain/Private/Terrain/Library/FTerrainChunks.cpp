@@ -25,7 +25,7 @@ FVector FTerrainChunks::GetChunkOrigin(
     const FGrayImage& Heights, FVector2 Size, int32 ChunkX, int32 ChunkY, int32 ChunkQuads)
 {
     const int32 Quads = FMath::Max(ChunkQuads, 1);
-    FVector Origin = GetSamplePosition(Heights, Size, {0.0f, 0.0f}, FMath::Min(ChunkX * Quads, Heights.Width - 1),
+    FVector Origin = GetSamplePosition(Heights, Size, FVector2(0.0f, 0.0f), FMath::Min(ChunkX * Quads, Heights.Width - 1),
         FMath::Min(ChunkY * Quads, Heights.Height - 1));
     Origin.Z = 0.0f;
     return Origin;
@@ -298,8 +298,8 @@ FVector FTerrainChunks::GetSamplePosition(
     const FGrayImage& Heights, FVector2 Size, FVector2 HeightRange, int32 Column, int32 Row)
 {
     const FVector2 Cell = GetCellSize(Heights, Size);
-    return {-Size.X * 0.5f + static_cast<float>(Row) * Cell.Y, Size.Y * 0.5f - static_cast<float>(Column) * Cell.X,
-        GetSampleHeight(Heights, HeightRange, Column, Row)};
+    return FVector(-Size.X * 0.5f + static_cast<float>(Row) * Cell.Y, Size.Y * 0.5f - static_cast<float>(Column) * Cell.X,
+        GetSampleHeight(Heights, HeightRange, Column, Row));
 }
 
 float FTerrainChunks::GetSampleHeight(const FGrayImage& Heights, FVector2 HeightRange, int32 Column, int32 Row)
@@ -330,12 +330,12 @@ FVector FTerrainChunks::GetSampleNormal(
 FVector2 FTerrainChunks::ToGrid(const FGrayImage& Heights, FVector2 Size, FVector2 Point)
 {
     const FVector2 Cell = GetCellSize(Heights, Size);
-    return {FMath::Clamp((Size.Y * 0.5f - Point.Y) / Cell.X, 0.0f, static_cast<float>(Heights.Width - 1)),
-        FMath::Clamp((Point.X + Size.X * 0.5f) / Cell.Y, 0.0f, static_cast<float>(Heights.Height - 1))};
+    return FVector2(FMath::Clamp((Size.Y * 0.5f - Point.Y) / Cell.X, 0.0f, static_cast<float>(Heights.Width - 1)),
+        FMath::Clamp((Point.X + Size.X * 0.5f) / Cell.Y, 0.0f, static_cast<float>(Heights.Height - 1)));
 }
 
 FVector2 FTerrainChunks::GetCellSize(const FGrayImage& Heights, FVector2 Size)
 {
-    return {Size.Y / static_cast<float>(FMath::Max(Heights.Width - 1, 1)),
-        Size.X / static_cast<float>(FMath::Max(Heights.Height - 1, 1))};
+    return FVector2(Size.Y / static_cast<float>(FMath::Max(Heights.Width - 1, 1)),
+        Size.X / static_cast<float>(FMath::Max(Heights.Height - 1, 1)));
 }

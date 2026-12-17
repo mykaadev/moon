@@ -13,7 +13,7 @@
 //
 //     const int32 Chunks = FTerrainChunks::GetChunkCount(Heights.Width, 64);
 //     const FMeshData Chunk = FTerrainChunks::Build(Heights, Size, HeightRange, 2, 3, 64);
-//     const float Ground = FTerrainChunks::SampleHeight(Heights, Size, HeightRange, {120.0f, -40.0f});
+//     const float Ground = FTerrainChunks::SampleHeight(Heights, Size, HeightRange, FVector2(120.0f, -40.0f));
 class FTerrainChunks final
 {
 public: // Functions

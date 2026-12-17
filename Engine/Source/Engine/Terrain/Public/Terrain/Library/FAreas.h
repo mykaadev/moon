@@ -8,7 +8,7 @@
 // areas there are, how far a point lies from one, and its outline
 //
 //     const TArray<FAreaCapsule> Holes = FAreas::GatherHoles(Terrain);
-//     const bool bInside = FAreas::SignedDistance(Holes[0], {1200.0f, -300.0f}) < 0.0f;
+//     const bool bInside = FAreas::SignedDistance(Holes[0], FVector2(1200.0f, -300.0f)) < 0.0f;
 class FAreas final
 {
 public: // Functions

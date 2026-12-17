@@ -6,7 +6,7 @@ class MFollowCameraTest final
 {
 public: // Functions
     /** A camera in Test at Place, as the editor places one */
-    [[nodiscard]] static MFollowCamera& MakeCamera(const MGameplayTest& Test, const FVector& Place = {-450.0f, 0.0f, 150.0f})
+    [[nodiscard]] static MFollowCamera& MakeCamera(const MGameplayTest& Test, const FVector& Place = FVector(-450.0f, 0.0f, 150.0f))
     {
         const MEntity Camera = Test.Make("Camera", Place);
         Camera.AddComponent<FCameraComponent>().Projection = ECameraProjection::Perspective;
@@ -51,7 +51,7 @@ TEST_CASE("Gameplay - the follow camera is behind where its target is drawn, bet
 TEST_CASE("Gameplay - the follow camera stays on the near side of a wall, and looks through what it is told to")
 {
     const MGameplayTest Test;
-    const MEntity Wall = Test.MakeBox({-200.0f, 0.0f, 150.0f}, {20.0f, 2000.0f, 2000.0f});
+    const MEntity Wall = Test.MakeBox(FVector(-200.0f, 0.0f, 150.0f), FVector(20.0f, 2000.0f, 2000.0f));
     const MEntity Target = Test.Make("Target", {});
     MFollowCamera& Camera = MFollowCameraTest::MakeCamera(Test);
     Camera.Follow(Target);
@@ -84,7 +84,7 @@ TEST_CASE("Gameplay - the follow camera looks through the layer that it passes")
     {
         CAPTURE(bPassed);
         const MGameplayTest Test;
-        Test.MakeBox({-200.0f, 0.0f, 150.0f}, {20.0f, 200.0f, 200.0f}).EditComponent<FCollider3DComponent>().Layer = "Crates";
+        Test.MakeBox(FVector(-200.0f, 0.0f, 150.0f), FVector(20.0f, 200.0f, 200.0f)).EditComponent<FCollider3DComponent>().Layer = "Crates";
         MFollowCamera& Camera = MFollowCameraTest::MakeCamera(Test);
         MGameplayTest::Set(Camera, bPassed ? "PassedLayer = \"Crates\"" : "PassedLayer = \"Other\"");
         Camera.Follow(Test.Make("Target", {}));
@@ -100,13 +100,13 @@ TEST_CASE("Gameplay - the follow camera finds the player when one comes, and the
     Test.MakeGround();
     MFollowCamera& Camera = MFollowCameraTest::MakeCamera(Test);
     Test.Frames(5, {});
-    const MEntity First = Test.MakePlayer({1000.0f, 0.0f, 0.0f}).GetEntity();
+    const MEntity First = Test.MakePlayer(FVector(1000.0f, 0.0f, 0.0f)).GetEntity();
     Test.Frames(3, {});
     CHECK(MFollowCameraTest::GetDrawn(Camera).X == doctest::Approx(550.0f).epsilon(0.01));
 
     Test.World->DestroyEntity(First);
     Test.Frames(3, {});
-    Test.MakePlayer({-1000.0f, 0.0f, 0.0f});
+    Test.MakePlayer(FVector(-1000.0f, 0.0f, 0.0f));
     Test.Frames(3, {});
     CHECK(MFollowCameraTest::GetDrawn(Camera).X == doctest::Approx(-1450.0f).epsilon(0.01));
 }
@@ -127,7 +127,7 @@ TEST_CASE("Gameplay - the mouse turns the follow camera while the player is in c
     Camera.GetEntity().EditComponent<FCameraComponent>().Priority = 2;
     Test.Frames(3, {});
     REQUIRE(Test.Input.IsMouseCaptured());
-    Test.Frame({}, {90.0f, 0.0f});
+    Test.Frame({}, FVector2(90.0f, 0.0f));
     Test.Step();
     Test.Frame({});
     CHECK(MFollowCameraTest::GetDrawn(Camera).Y == doctest::Approx(-450.0f).epsilon(0.02));
@@ -138,7 +138,7 @@ TEST_CASE("Gameplay - the mouse turns the follow camera while the player is in c
     Player.FindBehavior<MPlayerControl>()->SetEnabled(false);
     Test.Frames(3, {});
     CHECK_FALSE(Test.Input.IsMouseCaptured());
-    Player.Teleport({5000.0f, 0.0f, 0.0f});
+    Player.Teleport(FVector(5000.0f, 0.0f, 0.0f));
     Test.Frames(3, {});
     CHECK(MFollowCameraTest::GetDrawn(Camera).X == doctest::Approx(5000.0f).epsilon(0.01));
 }
