@@ -51,6 +51,7 @@
 # Solutions and code editor settings that the build writes
 *.slnx
 /Projects/*/.vscode/
+.idea/
 
 # debug information files
 *.dwo

@@ -9,66 +9,94 @@ static class Solution
 {
     public static void Write(SourceTree Tree)
     {
-        bool bEngine = Tree.ProjectName == null;
         string Name = Tree.ProjectName ?? "Moon";
         List<string> Lines = ["<Solution>", "  <Configurations>"];
         Lines.AddRange(Enum.GetNames<Configuration>().Select(Each => $"    <BuildType Name=\"{Each}\" />"));
         Lines.AddRange(["    <Platform Name=\"x64\" />", "  </Configurations>"]);
-        List<Unit> Modules = [.. Tree.Units.Where(Each => !Each.IsLibrary && Each.Kind != UnitKind.Tests && Directory.Exists($"{Each.Directory}/Private"))];
+        List<Unit> Code = [.. Tree.Units.Where(Each => !Each.IsLibrary && Each.Kind != UnitKind.Tests && Directory.Exists($"{Each.Directory}/Private"))];
 
-        // The program that F5 starts comes first
-        string Started = bEngine ? "Launcher" : Name;
-        foreach (Unit Each in Modules.OrderByDescending(Each => Each.Name == Started).ThenBy(Each => Each.Name, StringComparer.Ordinal))
+        // Only what can start is a program here; the one that F5 starts comes first
+        if (Tree.ProjectName == null)
         {
-            string ProjectFile = $"Intermediate/Solution/{Each.Name}.vcxproj";
-            WriteProject(Tree, Each, $"{Tree.Folder}/{ProjectFile}");
-            Lines.Add($"  <Project Path=\"{ProjectFile}\" />");
+            foreach (Unit Each in Code.Where(Each => Each.Kind == UnitKind.Program).OrderByDescending(Each => Each.Name == "Launcher"))
+            {
+                Lines.Add($"  <Project Path=\"{WriteProject(Tree, Each.Name, Each, Each.Name)}\" />");
+            }
         }
-        if (bEngine)
+        else
+        {
+            Lines.Add($"  <Project Path=\"{WriteProject(Tree, $"{Name}Editor", null, $"{Name}Editor")}\" />");
+            Lines.Add($"  <Project Path=\"{WriteProject(Tree, $"{Name}Game", null, Name)}\" />");
+        }
+
+        // A program builds the modules it uses, so building the solution skips them
+        Lines.Add("  <Folder Name=\"/Modules/\">");
+        foreach (Unit Each in Code.Where(Each => Each.Kind != UnitKind.Program).OrderBy(Each => Each.Name, StringComparer.Ordinal))
+        {
+            Lines.Add($"    <Project Path=\"{WriteProject(Tree, Each.Name, Each, null)}\">\n      <Build Project=\"false\" />\n    </Project>");
+        }
+        Lines.Add("  </Folder>");
+
+        // Code editors need a .NET of the computer for C#, not the one inside the engine
+        if (Tree.ProjectName == null && !Files.Full(Environment.ProcessPath!).StartsWith($"{Tree.Folder}/", StringComparison.OrdinalIgnoreCase))
         {
             Lines.Add("  <Project Path=\"Source/Programs/MoonBuild/MoonBuild.csproj\" />");
         }
         Lines.Add("</Solution>");
         Files.WriteIfChanged($"{Tree.Folder}/{Name}.slnx", string.Join("\n", Lines) + "\n");
-        if (!bEngine)
+        if (Tree.ProjectName != null)
         {
             WriteVsCode(Tree);
         }
     }
 
-    /** A project of the files of Unit, whose Build button builds its program or module */
-    static void WriteProject(SourceTree Tree, Unit Unit, string Target)
+    /** Writes a project with the files of Code that builds and starts Program, and gives its path */
+    static string WriteProject(SourceTree Tree, string Name, Unit? Code, string? Program)
     {
-        string Build = $"\"{Tree.Engine.Folder}/Build.bat\"".Replace('/', '\\');
-        string Project = Tree.ProjectName == null ? "" : $" --project \"{Tree.Folder}\"";
-        string Which = Unit.Kind == UnitKind.Program ? $" --target {Unit.Name}" : "";
-        string Program = Unit.Kind == UnitKind.Program ? Unit.Name : Tree.ProjectName != null ? $"{Tree.ProjectName}Editor" : "Launcher";
-        string Include = string.Join(";", Unit.PrivateInclude.Concat(Unit.Include).Concat(Unit.GetSeen().SelectMany(Each => Each.Include)).Distinct());
+        string Command = $"\"{Tree.Engine.Folder}/Build.bat\"".Replace('/', '\\') + " $(Configuration)"
+            + (Tree.ProjectName == null ? "" : $" --project \"{Tree.Folder}\"") + (Program == null ? "" : $" --target {Name}");
+        string Output = $"{Tree.Folder}/Binaries/$(Configuration)";
         StringBuilder Text = new("<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<Project DefaultTargets=\"Build\" xmlns=\"http://schemas.microsoft.com/developer/msbuild/2003\">\n");
         Text.Append("  <ItemGroup Label=\"ProjectConfigurations\">\n");
         foreach (string Each in Enum.GetNames<Configuration>())
         {
             Text.Append($"    <ProjectConfiguration Include=\"{Each}|x64\">\n      <Configuration>{Each}</Configuration>\n      <Platform>x64</Platform>\n    </ProjectConfiguration>\n");
         }
-        Text.Append($"  </ItemGroup>\n  <PropertyGroup Label=\"Globals\">\n    <ProjectGuid>{{{MakeId(Unit.Name)}}}</ProjectGuid>\n    <Keyword>MakeFileProj</Keyword>\n  </PropertyGroup>\n"
-            + "  <Import Project=\"$(VCTargetsPath)\\Microsoft.Cpp.Default.props\" />\n  <PropertyGroup Label=\"Configuration\">\n"
+        Text.Append($"  </ItemGroup>\n  <PropertyGroup Label=\"Globals\">\n    <ProjectGuid>{{{MakeId(Name)}}}</ProjectGuid>\n    <Keyword>MakeFileProj</Keyword>\n  </PropertyGroup>\n"
+            + GetImport("Microsoft.Cpp.Default.props") + "  <PropertyGroup Label=\"Configuration\">\n"
             + "    <ConfigurationType>Makefile</ConfigurationType>\n    <PlatformToolset>$(DefaultPlatformToolset)</PlatformToolset>\n  </PropertyGroup>\n"
-            + "  <Import Project=\"$(VCTargetsPath)\\Microsoft.Cpp.props\" />\n  <PropertyGroup>\n"
-            + $"    <NMakeBuildCommandLine>{SecurityElement.Escape($"{Build} $(Configuration){Project}{Which}")}</NMakeBuildCommandLine>\n"
-            + $"    <NMakeReBuildCommandLine>{SecurityElement.Escape($"{Build} $(Configuration){Project}{Which} --clean")}</NMakeReBuildCommandLine>\n"
-            + $"    <NMakeOutput>{SecurityElement.Escape($"{Tree.Folder}/Binaries/$(Configuration)/{Program}.exe")}</NMakeOutput>\n"
-            + $"    <NMakeIncludeSearchPath>{SecurityElement.Escape(Include)}</NMakeIncludeSearchPath>\n"
-            + "    <AdditionalOptions>/std:c++latest</AdditionalOptions>\n"
-            + $"    <LocalDebuggerCommand>{SecurityElement.Escape($"{Tree.Folder}/Binaries/$(Configuration)/{Program}.exe")}</LocalDebuggerCommand>\n"
-            + $"    <LocalDebuggerWorkingDirectory>{SecurityElement.Escape(Tree.Folder)}</LocalDebuggerWorkingDirectory>\n  </PropertyGroup>\n  <ItemGroup>\n");
-        foreach (string Each in Files.Find(Unit.Directory).Where(Each => IsCode(Each, Unit.Directory)))
+            + GetImport("Microsoft.Cpp.props") + "  <PropertyGroup>\n"
+            + $"    <NMakeBuildCommandLine>{SecurityElement.Escape(Command)}</NMakeBuildCommandLine>\n"
+            + $"    <NMakeReBuildCommandLine>{SecurityElement.Escape(Command)} --clean</NMakeReBuildCommandLine>\n");
+        if (Code != null)
+        {
+            string Include = string.Join(";", Code.PrivateInclude.Concat(Code.Include).Concat(Code.GetSeen().SelectMany(Each => Each.Include)).Distinct());
+            Text.Append($"    <NMakeIncludeSearchPath>{SecurityElement.Escape(Include)}</NMakeIncludeSearchPath>\n    <AdditionalOptions>/std:c++latest</AdditionalOptions>\n");
+        }
+        if (Program != null)
+        {
+            string Started = SecurityElement.Escape($"{Output}/{Program}.exe");
+            Text.Append($"    <NMakeOutput>{Started}</NMakeOutput>\n    <LocalDebuggerCommand>{Started}</LocalDebuggerCommand>\n"
+                + $"    <LocalDebuggerWorkingDirectory>{SecurityElement.Escape(Tree.Folder)}</LocalDebuggerWorkingDirectory>\n");
+        }
+        Text.Append("  </PropertyGroup>\n  <ItemGroup>\n");
+        foreach (string Each in Code == null ? [] : Files.Find(Code.Directory).Where(Each => IsCode(Each, Code.Directory)))
         {
             Text.Append($"    <{(Each.EndsWith(".cpp") ? "ClCompile" : Each.EndsWith(".h") ? "ClInclude" : "None")} Include=\"{SecurityElement.Escape(Each)}\" />\n");
         }
-        Text.Append("  </ItemGroup>\n  <Import Project=\"$(VCTargetsPath)\\Microsoft.Cpp.targets\" />\n</Project>\n");
-        Files.WriteIfChanged(Target, Text.ToString());
+
+        // Our own targets, as only Visual Studio brings those for C++
+        Text.Append($"  </ItemGroup>\n{GetImport("Microsoft.Cpp.targets")}"
+            + "  <Target Name=\"Build\">\n    <Exec Command=\"$(NMakeBuildCommandLine)\" />\n  </Target>\n"
+            + "  <Target Name=\"Rebuild\">\n    <Exec Command=\"$(NMakeReBuildCommandLine)\" />\n  </Target>\n"
+            + $"  <Target Name=\"Clean\">\n    <RemoveDir Directories=\"{SecurityElement.Escape($"{Tree.Folder}/Intermediate/Build/$(Configuration);{Output}")}\" />\n  </Target>\n</Project>\n");
+        string Place = $"Intermediate/Solution/{Name}.vcxproj";
+        Files.WriteIfChanged($"{Tree.Folder}/{Place}", Text.ToString());
+        return Place;
     }
 
+    /** The line that takes a file of Visual Studio into a project, where there is one */
+    static string GetImport(string Name) => $"  <Import Project=\"$(VCTargetsPath)\\{Name}\" Condition=\"Exists('$(VCTargetsPath)\\{Name}')\" />\n";
     /** The Build and Start buttons of VS Code for a project, unless it has its own */
     static void WriteVsCode(SourceTree Tree)
     {
