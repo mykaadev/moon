@@ -33,6 +33,8 @@ void FAssetCommands::Register(MCommands& Commands, const FAuthoringCommandContex
         FCommandInput::MakeOptional("replace", "bool", "A file of the folder with the same name takes the new contents and "
             "keeps its id and settings; left out, the new one gets _2 after its name"),
         FCommandInput::MakeOptional("asset", "asset", "The asset that the file takes the place of, whatever its name"),
+        FCommandInput::MakeOptional("settings", "text", "How the new ones are imported, as in a .meta file, such as "
+            "Scale=0.01; left out, as their neighbors are"),
     };
     Import.CanRun = Context.CanEdit;
     Import.Run = MCommands::Bind(&FAssetFiles::Import, Context);
@@ -152,6 +154,12 @@ void FAssetCommands::RegisterFolders(MCommands& Commands, const FAuthoringComman
     Delete.CanRun = Context.CanEdit;
     Delete.Run = MCommands::Bind(&FAssetFolders::Delete, Context);
     Commands.Register(MoveTemp(Delete));
+}
+
+TResult<TArray<FAssetImport>> FAssetCommands::PlanImport(
+    const MCommandArguments& Arguments, const FAuthoringCommandContext& Context)
+{
+    return FAssetFiles::PlanImport(Arguments, Context);
 }
 
 TArray<FAssetReference> FAssetCommands::FindReferences(FAssetId Id, const FAuthoringCommandContext& Context)

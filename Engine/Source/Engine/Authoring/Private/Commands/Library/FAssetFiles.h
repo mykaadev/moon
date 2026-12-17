@@ -4,19 +4,6 @@
 #include "Commands/Library/FAssetCommands.h"
 #include "CoreMinimal.h"
 
-// A file that asset.import makes an asset
-struct FAssetImport final
-{
-    /** The file to copy */
-    FString Source;
-
-    /** The type of asset it becomes */
-    const struct FAssetTypeDesc* Type = nullptr;
-
-    /** The asset whose place it takes, with its id and settings; unset for a new one */
-    TOptional<FAssetEntry> Replaced;
-};
-
 // The steps of the asset commands: each command's work on files, and the reading of texts that name assets
 class FAssetFiles final
 {
@@ -49,17 +36,25 @@ public: // Functions
         const MCommandArguments& Arguments, const FAuthoringCommandContext& Context);
 
     /** The files that asset.import names, with what each becomes; fails at the first that cannot be an asset */
-    [[nodiscard]] static TResult<TArray<FAssetImport>> GetImports(
-        const MCommandArguments& Arguments, FStringView Folder, const FAuthoringCommandContext& Context);
+    [[nodiscard]] static TResult<TArray<FAssetImport>> PlanImport(
+        const MCommandArguments& Arguments, const FAuthoringCommandContext& Context);
 
     /** The asset of the type Type whose file is at Path, whatever its capitals; unset when there is none */
     [[nodiscard]] static TOptional<FAssetEntry> FindNamed(
         FStringView Path, FName Type, const FAuthoringCommandContext& Context);
 
-    /** Makes File an asset in Folder, or in the place of the one it replaces, and adds what it did to OutMoves. Alike
-     *  keeps what FindAlike gave for each type. Gives the id */
+    /** Makes File an asset in Folder, or in the place of the one it replaces, and adds what it did to OutMoves. Gives the
+     *  id */
     [[nodiscard]] static TResult<FAssetId> ImportOne(const FAssetImport& File, FStringView Folder,
-        const FAuthoringCommandContext& Context, TMap<FName, FAssetMeta>& Alike, TArray<FAssetMove>& OutMoves);
+        const FAuthoringCommandContext& Context, TArray<FAssetMove>& OutMoves);
+
+    /** Gives each new one of Files the import settings in Text and the defaults for the rest; fails for a setting that
+     *  none of them has */
+    [[nodiscard]] static TResult<void> SetImport(TArray<FAssetImport>& Files, FStringView Text);
+
+    /** The import settings of Replaced, or those that a new file of the type Type in Folder takes */
+    [[nodiscard]] static TResult<FAssetMeta> GetImportMeta(const TOptional<FAssetEntry>& Replaced, FName Type,
+        FStringView Folder, const FAuthoringCommandContext& Context);
 
     /** The import settings that every asset of the type Type right in Folder has, or the defaults when they differ */
     [[nodiscard]] static FAssetMeta FindAlike(FStringView Folder, FName Type, const FAuthoringCommandContext& Context);

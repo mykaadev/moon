@@ -10,6 +10,7 @@
 #include "FileSystem/Library/FFileSystem.h"
 #include "FileSystem/Library/FPath.h"
 #include "Jobs/MJobSystem.h"
+#include "Reflection/Library/FPropertyText.h"
 #include "SceneEditing/MSceneDocument.h"
 #include "Scenes/Library/FScene.h"
 #include "Toml/FTomlNode.h"
@@ -208,24 +209,19 @@ TResult<TArray<FString>> FAssetFiles::GetModelsToCook(
 
 TResult<FCommandResult> FAssetFiles::Import(const MCommandArguments& Arguments, const FAuthoringCommandContext& Context)
 {
-    if (Context.Assets == nullptr)
-    {
-        return MakeError("The project has no content folder.");
-    }
+    const TResult<TArray<FAssetImport>> Files = PlanImport(Arguments, Context);
+    ENGINE_RETURN_IF_ERROR(Files);
     const TResult<FString> Folder = GetFolder(Arguments, Context);
     ENGINE_RETURN_IF_ERROR(Folder);
-    const TResult<TArray<FAssetImport>> Files = GetImports(Arguments, *Folder, Context);
-    ENGINE_RETURN_IF_ERROR(Files);
     ENGINE_RETURN_IF_ERROR(FFileSystem::CreateDirectories(*Folder));
 
     // All of them or none, as one step to undo
     TArray<FAssetMove> Moves;
-    TMap<FName, FAssetMeta> Alike;
     FAssetId Last;
     int32 Replaced = 0;
     for (const FAssetImport& File : *Files)
     {
-        const TResult<FAssetId> Id = ImportOne(File, *Folder, Context, Alike, Moves);
+        const TResult<FAssetId> Id = ImportOne(File, *Folder, Context, Moves);
         if (Id.IsError())
         {
             return FAssetMoves::Fail(Id.GetError(), Context);
@@ -244,9 +240,15 @@ TResult<FCommandResult> FAssetFiles::Import(const MCommandArguments& Arguments, 
     return Imported;
 }
 
-TResult<TArray<FAssetImport>> FAssetFiles::GetImports(
-    const MCommandArguments& Arguments, FStringView Folder, const FAuthoringCommandContext& Context)
+TResult<TArray<FAssetImport>> FAssetFiles::PlanImport(
+    const MCommandArguments& Arguments, const FAuthoringCommandContext& Context)
 {
+    if (Context.Assets == nullptr)
+    {
+        return MakeError("The project has no content folder.");
+    }
+    const TResult<FString> Folder = GetFolder(Arguments, Context);
+    ENGINE_RETURN_IF_ERROR(Folder);
     TArray<FAssetImport> Imports;
     const TArray<FString> Sources = Arguments.GetArgument("file").Split("|", true);
     if (Sources.IsEmpty())
@@ -287,7 +289,7 @@ TResult<TArray<FAssetImport>> FAssetFiles::GetImports(
         }
         else if (Arguments.IsOn("replace"))
         {
-            File.Replaced = FindNamed(FPath::Combine(Folder, FPath::GetFileName(File.Source)), File.Type->Name, Context);
+            File.Replaced = FindNamed(FPath::Combine(*Folder, FPath::GetFileName(File.Source)), File.Type->Name, Context);
         }
         if (File.Replaced.IsSet()
             && FPath::Normalize(File.Replaced->SourcePath).Equals(File.Source, ECaseSensitivity::Insensitive))
@@ -295,9 +297,68 @@ TResult<TArray<FAssetImport>> FAssetFiles::GetImports(
             return MakeError("{} is that file already. Its changes show by themselves.",
                 MAssetRegistry::GetDisplayName(*File.Replaced));
         }
+
+        // Every new one of a type is imported alike, so its settings are looked up once
+        const FAssetImport* const Same = Imports.FindByPredicate([&File](const FAssetImport& Other)
+        {
+            return Other.Type == File.Type && !Other.Replaced.IsSet() && !File.Replaced.IsSet();
+        });
+        TResult<FAssetMeta> Meta =
+            Same != nullptr ? TResult<FAssetMeta>(Same->Meta) : GetImportMeta(File.Replaced, File.Type->Name, *Folder, Context);
+        ENGINE_RETURN_IF_ERROR(Meta);
+        File.Meta = Meta.StealValue();
         Imports.Add(MoveTemp(File));
     }
+    if (const FString* const Settings = Arguments.FindArgument("settings"))
+    {
+        ENGINE_RETURN_IF_ERROR(SetImport(Imports, *Settings));
+    }
     return Imports;
+}
+
+TResult<FAssetMeta> FAssetFiles::GetImportMeta(const TOptional<FAssetEntry>& Replaced, FName Type, FStringView Folder,
+    const FAuthoringCommandContext& Context)
+{
+    if (Replaced.IsSet())
+    {
+        return FAssetMetaFile::Load(FAssetMetaFile::GetMetaPath(Replaced->SourcePath));
+    }
+    FAssetMeta Meta = FindAlike(Folder, Type, Context);
+    Meta.Id = FAssetId();
+    Meta.Type = FString(Type.GetText());
+    return Meta;
+}
+
+TResult<void> FAssetFiles::SetImport(TArray<FAssetImport>& Files, FStringView Text)
+{
+    const TResult<FTomlNode> Root = FTomlNode::Parse(Text, "The import settings");
+    ENGINE_RETURN_IF_ERROR(Root);
+    TArray<FString> Unused = Root->GetKeys();
+    for (FAssetImport& File : Files)
+    {
+        FAssetMeta Meta;
+        Meta.Type = FString(File.Type->Name.GetText());
+        const FImportSettings Import = FAssetMetaFile::FindImport(Meta);
+        if (Import.Struct == nullptr || File.Replaced.IsSet())
+        {
+            continue;
+        }
+        TArray<FString> Unknown;
+        ENGINE_RETURN_IF_ERROR(FPropertyText::Read(*Import.Struct, Import.Values, Text, "", &Unknown));
+        File.Meta = MoveTemp(Meta);
+        for (int32 Index = Unused.Num() - 1; Index >= 0; --Index)
+        {
+            if (!Unknown.Contains(Unused[Index]))
+            {
+                Unused.RemoveAt(Index);
+            }
+        }
+    }
+    if (!Unused.IsEmpty())
+    {
+        return MakeError("No new file here has the import setting '{}'.", Unused[0]);
+    }
+    return {};
 }
 
 TOptional<FAssetEntry> FAssetFiles::FindNamed(FStringView Path, FName Type, const FAuthoringCommandContext& Context)
@@ -314,17 +375,14 @@ TOptional<FAssetEntry> FAssetFiles::FindNamed(FStringView Path, FName Type, cons
 }
 
 TResult<FAssetId> FAssetFiles::ImportOne(const FAssetImport& File, FStringView Folder,
-    const FAuthoringCommandContext& Context, TMap<FName, FAssetMeta>& Alike, TArray<FAssetMove>& OutMoves)
+    const FAuthoringCommandContext& Context, TArray<FAssetMove>& OutMoves)
 {
-    // One that takes another's place keeps its id and settings; a new one is imported as its neighbors are
-    FAssetMeta Meta;
+    // One that takes another's place keeps its id
+    FAssetMeta Meta = File.Meta;
     FString Directory = FString(Folder);
     FString Name = FPath::GetBaseFileName(File.Source);
     if (File.Replaced.IsSet())
     {
-        TResult<FAssetMeta> Old = FAssetMetaFile::Load(FAssetMetaFile::GetMetaPath(File.Replaced->SourcePath));
-        ENGINE_RETURN_IF_ERROR(Old);
-        Meta = Old.StealValue();
         Directory = FPath::GetDirectory(File.Replaced->SourcePath);
         Name = FPath::GetBaseFileName(File.Replaced->SourcePath);
         ENGINE_RETURN_IF_ERROR(FAssetMoves::Make(
@@ -332,13 +390,7 @@ TResult<FAssetId> FAssetFiles::ImportOne(const FAssetImport& File, FStringView F
     }
     else
     {
-        if (!Alike.Contains(File.Type->Name))
-        {
-            Alike.Add(File.Type->Name, FindAlike(Folder, File.Type->Name, Context));
-        }
-        Meta = Alike.FindChecked(File.Type->Name);
         Meta.Id = FAssetId::New();
-        Meta.Type = FString(File.Type->Name.GetText());
     }
     FAssetMove Made;
     Made.After = FAssetChangeFile::FindFreePath(Directory, Name, FPath::GetDottedExtension(File.Source));

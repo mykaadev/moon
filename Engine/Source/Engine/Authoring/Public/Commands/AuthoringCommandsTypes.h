@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Assets/AssetsTypes.h"
+#include "Assets/Data/FAssetMeta.h"
 #include "Commands/CommandsTypes.h"
 #include "CoreMinimal.h"
 #include "World/MEntity.h"
@@ -56,6 +57,22 @@ struct FAssetReference final
 
     /** The asset whose file holds it; invalid for an untitled scene and the project file */
     FAssetId Holder;
+};
+
+// A file that asset.import makes an asset
+struct FAssetImport final
+{
+    /** The file to copy */
+    FString Source;
+
+    /** The type of asset it becomes */
+    const struct FAssetTypeDesc* Type = nullptr;
+
+    /** How it is imported: as the one it replaces, or as its neighbors are, without an id then */
+    FAssetMeta Meta;
+
+    /** The asset whose place it takes, with its id and settings; unset for a new one */
+    TOptional<FAssetEntry> Replaced;
 };
 
 // What a move of an asset's files takes with it

@@ -44,6 +44,35 @@ TEST_CASE("One file that cannot be an asset stops the whole import, and the mess
     CHECK(ReadInside(Project, "Hero.png").IsEmpty());
 }
 
+TEST_CASE("New files take the settings given with them, each the ones of its type, and nothing else")
+{
+    MAuthoringTestProject Project;
+    const FString Hero = WriteOutside(Project, "Hero.png", "hero");
+    const FString Rock = WriteOutside(Project, "Rock.glb", "rock");
+    const FString Line = FString::Format("asset.import --file={}|{} --folder=Art", Hero, Rock);
+    REQUIRE(Project.Run(Line + " --settings=Scale=0.01").IsOk());
+    CHECK(ReadInside(Project, "Art/Rock.glb.meta").Contains("Scale = 0.01"));
+    CHECK_FALSE(ReadInside(Project, "Art/Hero.png.meta").Contains("Import"));
+
+    // The next ones are imported as these neighbors, unless their settings say something else
+    REQUIRE(Project.Run(Line).IsOk());
+    CHECK(ReadInside(Project, "Art/Rock_2.glb.meta").Contains("Scale = 0.01"));
+    REQUIRE(Project.Run(Line + " --settings=bSharpPixels=true").IsOk());
+    CHECK(ReadInside(Project, "Art/Hero_3.png.meta").Contains("bSharpPixels = true"));
+    CHECK_FALSE(ReadInside(Project, "Art/Rock_3.glb.meta").Contains("Scale"));
+
+    // Empty settings are the defaults, whatever the neighbors have
+    const FString Plain = FString::Format("asset.import --file={} --folder=Small", Rock);
+    REQUIRE(Project.Run(Plain + " --settings=Scale=0.01").IsOk());
+    REQUIRE(Project.Run(Plain + " --settings=").IsOk());
+    CHECK_FALSE(ReadInside(Project, "Small/Rock_2.glb.meta").Contains("Scale"));
+
+    // A setting that none of them has stops the import
+    CHECK(Project.Run(Line + " --settings=Weight=2").IsError());
+    CHECK(Project.Run(Line + " --settings=Scale=").IsError());
+    CHECK(ReadInside(Project, "Art/Hero_4.png").IsEmpty());
+}
+
 TEST_CASE("Importing a file again replaces the asset of its name, which keeps its id and settings, and undo brings the old one back")
 {
     MAuthoringTestProject Project;

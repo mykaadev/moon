@@ -36,6 +36,10 @@ public: // Functions
     /** Registers the commands that change whole folders in Commands */
     static void RegisterFolders(MCommands& Commands, const FAuthoringCommandContext& Context);
 
+    /** The files that asset.import would import with Arguments, with what each becomes and how; fails as it does */
+    [[nodiscard]] static TResult<TArray<FAssetImport>> PlanImport(
+        const MCommandArguments& Arguments, const FAuthoringCommandContext& Context);
+
     /** Every place that points at Id: the open scene's entities, the other scenes' objects, data and input files, and
      *  the project file. Without GetScene in Context, no untitled scene counts */
     [[nodiscard]] static TArray<FAssetReference> FindReferences(FAssetId Id, const FAuthoringCommandContext& Context);
