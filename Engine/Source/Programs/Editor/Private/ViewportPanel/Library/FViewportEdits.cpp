@@ -5,6 +5,7 @@
 #include "Common/Library/FAssetPlacement.h"
 #include "Components/Data/Components.h"
 #include "MEditor.h"
+#include "PlayChanges/Library/FPlayChanges.h"
 #include "Transactions/MTransactions.h"
 #include "ViewportPanel/Library/FViewportCommands.h"
 #include "ViewportPanel/Library/FViewportGizmo.h"
@@ -63,6 +64,7 @@ bool FViewportEdits::UpdateDrag(FViewportData& Data, MEditor& Editor, const FVie
         BeginEdit(Editor, FString::Format("{} {}", FViewportCommands::GetToolTitle(Data.Tool), What), Dragged);
         Drag.bTransaction = true;
     }
+    Drag.bMoved = true;
 
     // Scale writes the local scale; move and rotate the world place. The other selected entities follow as one group
     if (Data.Tool == EViewportTool::Scale)
@@ -175,8 +177,33 @@ void FViewportEdits::EndDrag(FViewportData& Data, MEditor& Editor)
         const TArray<MEntity> Dragged = GetDraggedEntities(Data.Drag);
         EndEdit(Editor, Dragged);
     }
+    else if (Data.Drag.bMoved)
+    {
+        NotePlayChanges(Data, Editor);
+    }
     Data.Drag = {};
     Data.Hovered = EGizmoPart::None;
+}
+
+void FViewportEdits::NotePlayChanges(const FViewportData& Data, MEditor& Editor)
+{
+    // Only what the tool changes: the game may have turned or moved the rest
+    for (const MEntity Entity : GetDraggedEntities(Data.Drag))
+    {
+        const bool bFirst = Entity == Data.Drag.Entities[0].Entity;
+        if (Data.Tool == EViewportTool::Move || !bFirst)
+        {
+            FPlayChanges::Note(Editor, Entity, "Transform.Local.Location");
+        }
+        if (Data.Tool == EViewportTool::Rotate)
+        {
+            FPlayChanges::Note(Editor, Entity, "Transform.Local.Rotation");
+        }
+        if (Data.Tool == EViewportTool::Scale)
+        {
+            FPlayChanges::Note(Editor, Entity, "Transform.Local.Scale");
+        }
+    }
 }
 
 FTransform FViewportEdits::GetDragMove(const FViewportData& Data, FVector2 Mouse)

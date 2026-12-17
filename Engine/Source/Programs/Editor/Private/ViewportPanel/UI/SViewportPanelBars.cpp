@@ -133,7 +133,7 @@ void SViewportPanel::DrawPrefabStrip(const FPrefabStripView& Prefab)
     }
     SUI::Tooltip(Prefab.bSimulating
             ? "Throws the running copy away"
-            : "Runs a copy of the prefab with its physics, flipbooks and behaviors; edits to the copy are thrown away");
+            : "Runs a copy of the prefab with its physics, flipbooks and behaviors; Stop offers to keep the values you change");
 }
 
 void SViewportPanel::DrawPilotStrip(const FSceneStripView& Strip)

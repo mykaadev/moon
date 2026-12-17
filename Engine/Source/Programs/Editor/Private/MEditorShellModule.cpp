@@ -11,6 +11,7 @@
 #include "Modules/MModule.h"
 #include "Modules/MRegistries.h"
 #include "OutlinerPanel/UI/SOutlinerPanel.h"
+#include "PlayChanges/MPlayChangesTool.h"
 #include "PrefabInstancesPanel/UI/SPrefabInstancesPanel.h"
 #include "ProblemsPanel/MProblemsTool.h"
 #include "ProjectSettingsPanel/UI/SProjectSettingsPanel.h"
@@ -44,6 +45,7 @@ public: // Functions
         RegisterTool<SContentBrowserPanel>(Tools);
         RegisterTool<SAssetViewerPanel>(Tools);
         RegisterTool<SHistoryPanel>(Tools);
+        RegisterTool<MPlayChangesTool>(Tools);
         RegisterTool<MProblemsTool>(Tools);
         RegisterTool<SPrefabInstancesPanel>(Tools);
         RegisterTool<SProjectSettingsPanel>(Tools);

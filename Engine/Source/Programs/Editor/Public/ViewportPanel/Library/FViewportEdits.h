@@ -52,6 +52,9 @@ private:
     static void HoverGizmo(FViewportData& Data, class MEditor& Editor, const FViewportInput& Input, MEntity Entity,
         const struct FTransformComponent& Transform);
 
+    /** Notes where a drag in the play world left the entities, for Stop to offer */
+    static void NotePlayChanges(const FViewportData& Data, class MEditor& Editor);
+
     /** Ends the gizmo's drag, closing its undo step when one is open */
     static void EndDrag(FViewportData& Data, class MEditor& Editor);
 

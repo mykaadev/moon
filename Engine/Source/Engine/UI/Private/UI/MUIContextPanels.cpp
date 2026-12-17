@@ -167,6 +167,10 @@ void MUIContext::DrawPanel(const FUIPanel& Panel)
     {
         ImGui::SetNextWindowFocus();
     }
+    else
+    {
+        NoteFrontTab(Desc);
+    }
 
     // Docking places windows through their settings, which live in memory only. A tab is only
     // its title: the tab menu and the Window menu close panels, so there are no close buttons,
@@ -174,7 +178,9 @@ void MUIContext::DrawPanel(const FUIPanel& Panel)
     ImGuiWindowClass Class;
     Class.DockNodeFlagsOverrideSet = ImGuiDockNodeFlags_NoWindowMenuButton | ImGuiDockNodeFlags_NoCloseButton;
     ImGui::SetNextWindowClass(&Class);
-    const ImGuiWindowFlags Flags = ImGuiWindowFlags_NoCollapse | (Desc.bPassesKeys ? ImGuiWindowFlags_NoNavInputs : ImGuiWindowFlags_None);
+    const bool bBehind = !bFocus && PanelsBehind.Contains(Desc.Id);
+    const ImGuiWindowFlags Flags = ImGuiWindowFlags_NoCollapse | (Desc.bPassesKeys ? ImGuiWindowFlags_NoNavInputs : ImGuiWindowFlags_None)
+        | (bBehind ? ImGuiWindowFlags_NoFocusOnAppearing : ImGuiWindowFlags_None);
     if (Desc.bEdgeToEdge)
     {
         ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0.0f, ImGui::GetStyle().WindowPadding.y));
@@ -189,6 +195,10 @@ void MUIContext::DrawPanel(const FUIPanel& Panel)
     if (bFocus && !ImGui::IsWindowAppearing())
     {
         PanelsToFocus.Remove(Desc.Id);
+    }
+    if (bBehind)
+    {
+        StayBehind(Desc);
     }
     DrawTabMenu(Panel);
     if (bVisible && Desc.Draw)
@@ -277,6 +287,37 @@ void MUIContext::PlaceNewPanels(uint32 DockSpaceId)
             const uint32 Node = FUIDockTrees::EnsureNode(Docks, DockSpaceId, Panel.Desc.DefaultDock, GetScale());
             ImGui::DockBuilderDockWindow(FUIDockTrees::GetWindowName(Panel.Desc).GetCStr(), Node);
         }
+    }
+}
+
+void MUIContext::NoteFrontTab(const FUIPanelDesc& Desc)
+{
+    const FString Name = FUIDockTrees::GetWindowName(Desc);
+    const ImGuiWindow* const Window = ImGui::FindWindowByName(Name.GetCStr());
+    if (Window != nullptr && Window->WasActive)
+    {
+        return;
+    }
+
+    // A window that never showed has its dock in its settings only
+    const ImGuiWindowSettings* const Kept = Window == nullptr ? ImGui::FindWindowSettingsByID(ImHashStr(Name.GetCStr())) : nullptr;
+    const ImGuiID Dock = Window != nullptr ? Window->DockId : (Kept != nullptr ? Kept->DockId : 0);
+    const ImGuiDockNode* const Node = Dock != 0 ? ImGui::DockBuilderGetNode(Dock) : nullptr;
+    if (Node != nullptr && Node->VisibleWindow != nullptr && Node->VisibleWindow != Window)
+    {
+        PanelsBehind.Add(Desc.Id, Node->VisibleWindow->TabId);
+    }
+}
+
+void MUIContext::StayBehind(const FUIPanelDesc& Desc)
+{
+    // ImGui shows a tab when it is made, one or two frames after its window was docked
+    const ImGuiWindow* const Window = ImGui::GetCurrentWindow();
+    ImGuiTabBar* const Tabs = Window->DockNode != nullptr ? Window->DockNode->TabBar : nullptr;
+    if (Tabs != nullptr && ImGui::TabBarFindTabByID(Tabs, Window->TabId) != nullptr)
+    {
+        Tabs->NextSelectedTabId = *PanelsBehind.Find(Desc.Id);
+        PanelsBehind.Remove(Desc.Id);
     }
 }
 

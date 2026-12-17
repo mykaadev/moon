@@ -322,9 +322,9 @@ FStringView FViewportDrawing::GetBanner(MEditor& Editor)
     }
     if (Editor.IsSimulatingPrefab())
     {
-        return "Simulating the prefab \xC2\xB7 changes are discarded on Stop";
+        return "Simulating the prefab \xC2\xB7 Stop offers to keep what you change";
     }
-    return "Playing in editor \xC2\xB7 changes are discarded on Stop";
+    return "Playing in editor \xC2\xB7 Stop offers to keep what you change";
 }
 
 FPlayOverlayView FViewportDrawing::GetPlayOverlay(const FViewportData& Data, MEditor& Editor)

@@ -10,6 +10,7 @@
 #include "MEditor.h"
 #include "Prefabs/MPrefabLibrary.h"
 #include "SceneEditing/MSceneDocument.h"
+#include "PlayChanges/Library/FPlayChanges.h"
 #include "Scenes/Library/FScene.h"
 #include "UI/Library/FUIStyles.h"
 #include "UI/Widgets/SUI.h"
@@ -194,6 +195,16 @@ void FDetails::AfterEdit(FDetailsData& Data, MEditor& Editor)
         {
             Data.RevealedPaths.AddUnique(Path);
         }
+
+        // With nothing selected the scene's own settings show
+        if (Selected.IsEmpty())
+        {
+            FPlayChanges::Note(Editor, FScene::FindSettings(Editor.GetShownWorld()), Path);
+        }
+        for (const MEntity Entity : Selected)
+        {
+            FPlayChanges::Note(Editor, Entity, Path);
+        }
     }
     Data.ChangedNow.SetNum(0);
 
@@ -294,7 +305,7 @@ FWorldSettingsView FDetails::GetWorldSettings(MEditor& Editor)
     FWorldSettingsView View;
     View.Heading = Scene.IsUntitled() ? FString("Untitled scene") : Scene.GetName();
     View.Where = FString::Format("{} \xC2\xB7 {}", Where,
-        bPlaying ? FStringView("playing: changes here are gone when Play stops") : FStringView("select an entity to edit it"));
+        bPlaying ? FStringView("playing: Stop offers to keep what you change") : FStringView("select an entity to edit it"));
     View.HeadingTone = bPlaying ? EUITone::Warning : EUITone::Normal;
     View.IconColor = SceneType != nullptr ? FUIStyles::GetHueColor(SUI::GetStyle(), SceneType->Hue) : SUI::GetStyle().Colors.EntityOther;
     View.Settings = Settings;

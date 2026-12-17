@@ -118,6 +118,9 @@ struct FGizmoDrag final
     /** True once the drag's undo step is open */
     bool bTransaction = false;
 
+    /** True once the drag changed something */
+    bool bMoved = false;
+
     /** How far a ring has turned since the drag began, in degrees, counting past whole turns */
     float Degrees = 0.0f;
 };

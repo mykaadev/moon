@@ -98,6 +98,7 @@ TArray<FMenuItem> FMainWindow::BuildPlayOptions(MEditor& Editor)
     FMenuItem FromHere = FMenus::Command(Editor, "play.start", MCommandArguments().SetArgument("here", "true"), "Play from Here");
     FromHere.Shortcut.Clear();
     Items.Add(MoveTemp(FromHere));
+    Items.Add(FMenus::Command(Editor, "play.keep"));
     Items.Add(FMenus::Separator());
     Items.Add(FMenus::SubmenuBegin("Time Scale"));
     const float Current = Editor.GetTimeScale();
@@ -167,9 +168,9 @@ FPlayControlsView FMainWindow::GetPlayControls(MEditor& Editor)
 {
     const bool bPlaying = Editor.IsPlaying();
     const bool bPaused = Editor.IsPaused();
-    const FStringView PlayTip = "Play the game in the viewport, in a world of its own (Alt P)\nChanges made while it plays are gone when it stops";
-    const FStringView PauseOnTip = "Pause the game\nChanges made while it plays are gone when it stops";
-    const FStringView PauseOffTip = "Let the game run again\nChanges made while it plays are gone when it stops";
+    const FStringView PlayTip = "Play the game in the viewport, in a world of its own (Alt P)\nStop offers to keep the values you change by hand";
+    const FStringView PauseOnTip = "Pause the game\nStop offers to keep the values you change by hand";
+    const FStringView PauseOffTip = "Let the game run again\nStop offers to keep the values you change by hand";
     FPlayControlsView View;
     View.PlayLabel = FString(bPlaying && !bPaused ? FStringView("Pause") : (bPaused ? FStringView("Resume") : FStringView("Play")));
     View.PlayIcon = bPlaying && !bPaused ? EUIIcon::Pause : EUIIcon::Play;

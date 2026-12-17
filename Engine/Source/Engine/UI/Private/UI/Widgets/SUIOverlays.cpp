@@ -57,7 +57,7 @@ EUIConfirm SUIOverlays::DrawSaveLayoutForm(MUIContext& Context)
 }
 
 
-void SUIOverlays::DrawNotifications(const MUIContext& Context)
+void SUIOverlays::DrawNotifications(MUIContext& Context)
 {
     // One card per notification, newest at the bottom, in the bottom-right corner
     const ImGuiViewport* const Viewport = ImGui::GetMainViewport();
@@ -68,8 +68,19 @@ void SUIOverlays::DrawNotifications(const MUIContext& Context)
     ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0.0f, 0.0f));
     ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 0.0f);
     ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(0.0f, 6.0f * Scale));
-    const ImGuiWindowFlags Flags = ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoSavedSettings
-        | ImGuiWindowFlags_NoFocusOnAppearing | ImGuiWindowFlags_NoNav | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoDocking | ImGuiWindowFlags_NoInputs;
+    ImGuiWindowFlags Flags = ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoSavedSettings
+        | ImGuiWindowFlags_NoFocusOnAppearing | ImGuiWindowFlags_NoNav | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoDocking;
+
+    // The mouse goes through the cards to what is under them, unless one has a button
+    const bool bAnyAction = Context.Notifications.ContainsByPredicate([](const MUIContext::FNotification& Notification)
+    {
+        return !Notification.Action.Label.IsEmpty();
+    });
+    if (!bAnyAction)
+    {
+        Flags |= ImGuiWindowFlags_NoInputs;
+    }
+    TFunction<void()> Clicked;
     if (ImGui::Begin("##Notifications", nullptr, Flags))
     {
         // The cards share the width of the longest message
@@ -77,20 +88,35 @@ void SUIOverlays::DrawNotifications(const MUIContext& Context)
         float TextWidth = 0.0f;
         for (const MUIContext::FNotification& Notification : Context.Notifications)
         {
-            TextWidth = FMath::Max(TextWidth, ImGui::CalcTextSize(Notification.Text.GetCStr(), nullptr, false, WrapWidth).x);
+            const float Width = ImGui::CalcTextSize(Notification.Text.GetCStr(), nullptr, false, WrapWidth).x;
+            TextWidth = FMath::Max(TextWidth, Width + GetActionWidth(Context, Notification));
         }
-        for (const MUIContext::FNotification& Notification : Context.Notifications)
+        for (MUIContext::FNotification& Notification : Context.Notifications)
         {
-            DrawNotificationCard(Context, Notification, TextWidth);
+            if (DrawNotificationCard(Context, Notification, TextWidth))
+            {
+                Clicked = MoveTemp(Notification.Action.Run);
+                Notification.TimeLeft = 0.0f;
+            }
         }
     }
     ImGui::End();
     ImGui::PopStyleVar(3);
     ImGui::PopStyleColor();
+
+    // Last, as it may show another notice
+    if (Clicked)
+    {
+        Clicked();
+    }
 }
 
+float SUIOverlays::GetActionWidth(const MUIContext& Context, const MUIContext::FNotification& Notification)
+{
+    return Notification.Action.Label.IsEmpty() ? 0.0f : SUI::GetButtonWidth(Notification.Action.Label) + 10.0f * Context.GetScale();
+}
 
-void SUIOverlays::DrawNotificationCard(const MUIContext& Context, const MUIContext::FNotification& Notification, float TextWidth)
+bool SUIOverlays::DrawNotificationCard(const MUIContext& Context, MUIContext::FNotification& Notification, float TextWidth)
 {
     const FUIStyle& Style = Context.GetStyle();
     const float Scale = Context.GetScale();
@@ -111,5 +137,20 @@ void SUIOverlays::DrawNotificationCard(const MUIContext& Context, const MUIConte
     DrawList->AddCircleFilled(ImVec2(Min.x + Padding.x + DotSize * 0.5f, LineMiddle), DotSize * 0.5f, FUIImGui::ToU32(Dot));
     DrawList->AddText(ImGui::GetFont(), ImGui::GetFontSize(), ImVec2(Min.x + Padding.x + DotSize + DotGap, Min.y + Padding.y), FUIImGui::ToU32(Style.Colors.Text), Notification.Text.GetCStr(),
         nullptr, WrapWidth);
+    bool bClicked = false;
+    if (!Notification.Action.Label.IsEmpty())
+    {
+        // The button at the right edge, and the notice waits while the mouse is on it
+        const float Width = SUI::GetButtonWidth(Notification.Action.Label);
+        const float Height = SUI::GetFieldHeight();
+        ImGui::SetCursorScreenPos(ImVec2(Max.x - Padding.x - Width, (Min.y + Max.y - Height) * 0.5f));
+        bClicked = SUI::Button(FString::Format("{}##{}", Notification.Action.Label, Notification.Text), EUIButton::Primary);
+        if (ImGui::IsMouseHoveringRect(Min, Max))
+        {
+            Notification.TimeLeft = FMath::Max(Notification.TimeLeft, MUIContext::NotificationSeconds);
+        }
+        ImGui::SetCursorScreenPos(Min);
+    }
     ImGui::Dummy(ImVec2(Max.x - Min.x, Max.y - Min.y));
+    return bClicked;
 }

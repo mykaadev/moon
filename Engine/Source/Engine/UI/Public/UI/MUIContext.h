@@ -5,6 +5,7 @@
 #include "UI/Data/FUIDockTree.h"
 #include "UI/Data/FUIFont.h"
 #include "UI/Data/FUILayout.h"
+#include "UI/Data/FUINotifyAction.h"
 #include "UI/Data/FUIStyle.h"
 #include "UI/Library/FUIStyles.h"
 #include "UI/MUIPanelRegistry.h"
@@ -129,8 +130,8 @@ public: // Functions
     /** Reads the layout from Path when the file exists, and writes it there when it changes and when the context is destroyed. Saved layouts go in a folder beside it */
     TResult<void> SetSettingsFile(FStringView Path);
 
-    /** Shows a short message in the corner of the window for a few seconds */
-    void Notify(EUINotify Type, FStringView Text);
+    /** Shows a short message in the corner of the window for a few seconds; one with the button Action stays longer, and while the mouse is on it */
+    void Notify(EUINotify Type, FStringView Text, FUINotifyAction Action = FUINotifyAction());
 
     /** Starts the UI's frame, before anything builds its windows */
     void BeginFrame();
@@ -168,6 +169,9 @@ private: // Functions
 
         /** The message */
         FString Text;
+
+        /** Its button, if it has one */
+        FUINotifyAction Action;
 
         /** Seconds left on screen */
         float TimeLeft = 0.0f;
@@ -229,6 +233,13 @@ private: // Functions
 
     /** Docks each panel that no layout has placed yet where the layout keeps its id, or else at its default dock */
     void PlaceNewPanels(uint32 DockSpaceId);
+
+    /** When the panel Desc is about to appear in a dock without anyone asking for it, such as a game's panel at Play, notes
+     *  the tab that shows there, which stays in front */
+    void NoteFrontTab(const FUIPanelDesc& Desc);
+
+    /** Shows the noted tab again, which the panel Desc took the front from when its own tab was made */
+    void StayBehind(const FUIPanelDesc& Desc);
 
     /** The live dock node where the layout keeps the id of the panel Desc, taken out of the unknown tabs, or 0 */
     [[nodiscard]] uint32 TakeKeptNode(const FUIPanelDesc& Desc);
@@ -299,6 +310,9 @@ private: // Variables
 
     /** Seconds that an error notification stays on screen */
     static constexpr float ErrorNotificationSeconds = 8.0f;
+
+    /** Seconds that a notification with a button stays on screen */
+    static constexpr float ActionNotificationSeconds = 12.0f;
 
     /** The widest a notification's text gets before it wraps, in design pixels */
     static constexpr float NotificationWrapWidth = 320.0f;
@@ -377,6 +391,9 @@ private: // Variables
 
     /** Ids of the panels that the layout has placed */
     TSet<FName> PlacedPanels;
+
+    /** The panels that appear behind a tab and whose own tab is not made yet, with the ImGui tab that stays in front */
+    TMap<FName, uint32> PanelsBehind;
 
     /** Ids of the panels to bring to the front in the next frame */
     TSet<FName> PanelsToFocus;

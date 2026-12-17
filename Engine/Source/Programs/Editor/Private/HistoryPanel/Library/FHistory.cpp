@@ -64,6 +64,6 @@ FStringView FHistory::GetEmptyMessage(MEditor& Editor)
     {
         return {};
     }
-    return Editor.IsPlaying() ? FStringView("The play world keeps no history; Stop throws its changes away.")
+    return Editor.IsPlaying() ? FStringView("The play world keeps no history. Stop offers to keep the values you change by hand.")
                               : FStringView("Changes to the edit world appear here, and can be undone.");
 }

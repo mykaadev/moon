@@ -64,7 +64,7 @@ Now tell moon to start the game in this scene:
 Play runs the game inside the Editor. The Viewport is empty now, because the scene has only a camera.
 
 > [!NOTE]
-> Changes that you make during Play are gone when you stop. Stop first, then edit.
+> When you stop, the Editor asks if you want to keep the values that you changed during Play. All other changes are gone.
 
 ## Result
 

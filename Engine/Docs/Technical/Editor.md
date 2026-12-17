@@ -134,11 +134,19 @@ Use `Ctrl C`, `Ctrl V`, `Ctrl D` and `Del`. You cannot delete one entity out of 
 2. Press `F8` to move the view freely while the game runs. Press it again to go back to the game.
 3. Press `Esc` to stop.
 
-The editor plays a copy of the scene. When you stop, all changes that the game made are gone. Thus the editor does not let you edit the scene while it plays.
+The editor plays a copy of the scene. When you stop, all changes that the game made are gone.
+
+### Keep a value that you changed while playing
+
+1. While the game plays, change a value in **Details**. Or press `F8` and move an entity with the gizmo.
+2. Press `Esc`. A notice shows what you changed.
+3. Press **Keep**. The scene takes your values, as one undo step.
+
+The notice goes after 12 seconds. **Keep Play Changes** in the menu next to **Play** does the same until you play again. It keeps only values. Entities and components that you add or remove while playing are gone.
 
 While you play, **Pause** and **Step** in the top bar help you look at one moment.
 
-The menu next to **Play** has two more functions: **Play from Here** and **Time Scale**.
+The menu next to **Play** also has **Play from Here** and **Time Scale**.
 
 ### Play after a code change
 
