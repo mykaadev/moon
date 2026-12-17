@@ -67,8 +67,19 @@ Each build writes a solution, so your code editor knows the code:
 
 | You use | Open |
 | --- | --- |
-| Visual Studio | `Sandbox.slnx` in the folder of the project, or `Engine\Moon.slnx` for the engine |
+| Rider or Visual Studio | `Sandbox.slnx` in the folder of the project, or `Engine\Moon.slnx` for the engine |
 | Visual Studio Code | The folder of the project. `Ctrl Shift B` builds it, and `F5` starts the editor of the game in a debugger. |
+
+Select `Development`, then one of these, and press the Run button:
+
+| Solution | Select | It starts |
+| --- | --- | --- |
+| `Moon.slnx` | `Launcher` | The Launcher, which opens your projects |
+| `Moon.slnx` | `Insights` | The [profiler](Profiling.md) |
+| `Sandbox.slnx` | `SandboxEditor` | The editor, with the project open |
+| `Sandbox.slnx` | `SandboxGame` | The game |
+
+The folder `Modules` has the rest of the code. Those parts build, but they do not start.
 
 Each build writes the solution again, so do not change it and do not add it to git. The files for Visual Studio Code are yours after the first build.
 

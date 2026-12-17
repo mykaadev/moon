@@ -17,7 +17,7 @@ Your project has no code yet.
 
 The Editor makes a folder `Source`, builds it, and opens again at the same scene. The first time, this takes about a minute.
 
-2. Open the folder `Projects\CoinPilot` in your code editor, such as Visual Studio Code. In Visual Studio, open `CoinPilot.slnx`.
+2. Open the folder `Projects\CoinPilot` in your code editor, such as Visual Studio Code. In Rider or Visual Studio, open `CoinPilot.slnx`.
 
 These are the new files:
 
