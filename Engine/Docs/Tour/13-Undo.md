@@ -54,7 +54,7 @@ The editor marks the entity as changed, so that the picture follows. Then it sta
 
 <!-- stop {"id": "begin-edit", "file": "Engine/Source/Programs/Editor/Private/DetailsPanel/Library/FDetailsSteps.cpp", "from": "void FDetailsSteps::BeginEdit(", "to": null, "mark": ["Editor.IsPlaying()", "Transactions.Begin", "Transactions.Modify(Entity)"], "checked": "5832b6b29f0d"} -->
 
-The undo step records the entity before the change. While you drag a slider, the step stays open, so one drag is one undo step.
+The undo step records the entity before the change. While you drag a slider, the step stays open, so one drag is one undo step. Text that you type is written once, when you leave the field, so it is one step too.
 
 [`Engine/Source/Programs/Editor/Private/DetailsPanel/Library/FDetailsSteps.cpp`](../../Source/Programs/Editor/Private/DetailsPanel/Library/FDetailsSteps.cpp)
 

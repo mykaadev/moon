@@ -72,7 +72,6 @@ void FDetailsSteps::EndEdit(FDetailsData& Data, MEditor& Editor)
     }
     if (Ended.Entity.IsValid())
     {
-
         for (const FString& Line : GetChangeCommands(Editor, Ended))
         {
             Transactions.AddCommand(Line);
