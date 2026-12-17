@@ -19,7 +19,7 @@ TArray<FWidgetRect> FWidgetLayout::Arrange(const FWidgetTree& Tree, FVector2 Scr
             Size = FVector2(Size.X > 0.0f ? Size.X : Measured.X, Size.Y > 0.0f ? Size.Y : Measured.Y);
         }
 
-        // A widget that follows a point keeps to its anchor around it, as in a box of no size there, and hides while it is unbound
+        // A widget that follows a point keeps to its anchor around it and hides while unbound
         const FVector2* const Point = Node.Follow.IsEmpty() ? nullptr : Bindings.Points.Find(Node.Follow);
         FWidgetRect AroundPoint;
         if (Point != nullptr)

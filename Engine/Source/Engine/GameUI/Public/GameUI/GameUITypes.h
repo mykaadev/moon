@@ -13,9 +13,7 @@ enum class EWidgetType : uint8
     Button, // A text that takes focus in a menu, and is chosen with Confirm
 };
 
-// Where a widget sits in its parent: the corner, edge or middle it keeps to as the screen
-// changes size. Offset measures inward from there. Fill stretches it over the parent, less
-// Offset on every side
+// Where a widget sits in its parent: the corner, edge or middle it keeps to
 enum class EWidgetAnchor : uint8
 {
     TopLeft,
@@ -54,8 +52,7 @@ struct FWidgetRect final
     [[nodiscard]] bool Contains(FVector2 Point) const { return Point.X >= Position.X && Point.Y >= Position.Y && Point.X < Position.X + Size.X && Point.Y < Position.Y + Size.Y; }
 };
 
-// What the game tells its widgets each frame, by name: texts for {Name} in a widget's text,
-// numbers for bars, flags for Visible, colors for Color, and points for Follow
+// What the game tells its widgets each frame, by name
 struct FWidgetBindings final
 {
     /** Texts, such as Score = "480" */

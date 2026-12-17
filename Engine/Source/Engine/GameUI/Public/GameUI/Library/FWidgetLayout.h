@@ -5,16 +5,13 @@
 #include "GameUI/Data/FWidgetTree.h"
 #include "GameUI/GameUITypes.h"
 
-// Lays a widget tree out on a screen: each widget keeps to its anchor in its parent, its offset
-// measured inward, and a text without a width takes its text's. A widget that follows a point
-// keeps to its anchor around that point instead, and hides while the point is not bound. It
-// also reads the bindings that a widget names
+// Lays a widget tree out on a screen by each widget's anchor and offset
 class FWidgetLayout final
 {
 public: // Functions
     FWidgetLayout() = delete;
 
-    /** Where each widget of Tree goes on a Screen of pixels, in the tree's order, with Scale pixels to each unit of the tree; MeasureText gives a text's size in units */
+    /** Where each widget of Tree goes on a Screen of pixels, in the tree's order */
     [[nodiscard]] static TArray<FWidgetRect> Arrange(const FWidgetTree& Tree, FVector2 Screen, float Scale, const FWidgetBindings& Bindings, const TFunction<FVector2(const FWidgetNode&, FStringView)>& MeasureText);
 
     /** Where a box of Size goes in Parent, kept to Anchor with Offset inward */
@@ -26,7 +23,7 @@ public: // Functions
     /** Text with each {Name} replaced by the text bound to Name; an unbound name stays as it is */
     [[nodiscard]] static FString ResolveText(FStringView Text, const FWidgetBindings& Bindings);
 
-    /** The shown buttons of Tree, by their place in it, in the tree's order; Rects are where they were last drawn, or empty before the first draw */
+    /** The shown buttons of Tree, by their place in it, in the tree's order */
     [[nodiscard]] static TArray<int32> GetShownButtons(const FWidgetTree& Tree, const TArray<FWidgetRect>& Rects);
 
     /** The place in Tree of the first shown button at Point, or -1 */

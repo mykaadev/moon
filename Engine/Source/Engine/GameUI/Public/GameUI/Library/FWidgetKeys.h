@@ -3,8 +3,7 @@
 #include "CoreMinimal.h"
 #include "GameUI/GameUITypes.h"
 
-// Gives widgets the inputs of each input action as texts named Keys.<Action>, so a widget's
-// text can say "{Keys.Mine} to mine" and follow the bindings
+// Gives widgets each input action's inputs as texts named Keys.<Action>
 class FWidgetKeys final
 {
 public: // Functions

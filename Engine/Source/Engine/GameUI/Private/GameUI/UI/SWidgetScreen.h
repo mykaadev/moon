@@ -11,8 +11,7 @@ class MUIWidgetRecorder;
 class MWidgetScreen;
 class SUICanvas;
 
-// Draws a widget screen: each shown widget's box, bar, image or text, where the screen last placed
-// it. While the UI inspector looks, it records the screen and its widgets with their file lines
+// Draws a widget screen and, while the UI inspector looks, records it with file lines
 class SWidgetScreen final
 {
 public: // Functions
@@ -25,19 +24,19 @@ private: // Functions
     /** Draws the widget at Index in Screen's tree */
     static void DrawWidget(const SUICanvas& Canvas, const MWidgetScreen& Screen, int32 Index, const FWidgetBindings& Bindings, float Scale);
 
-    /** Records Screen as a widget over Canvas for the UI inspector and returns its index in Recorder's frame */
+    /** Records Screen as a widget over Canvas for the UI inspector */
     static int32 RecordScreen(const SUICanvas& Canvas, const MWidgetScreen& Screen, MUIWidgetRecorder& Recorder);
 
-    /** Records the widget at Index in Screen's tree inside the record Parent, and returns its index in Recorder's frame */
+    /** Records the widget at Index inside the record Parent; returns its index in the frame */
     static int32 RecordWidget(const SUICanvas& Canvas, const MWidgetScreen& Screen, int32 Index, int32 Parent, MUIWidgetRecorder& Recorder);
 
     /** The name of Value in its enum, such as "TopLeft" */
     template <typename EnumType>
     [[nodiscard]] static FStringView GetEnumName(EnumType Value);
 
-    /** Draws the texture Image over Rect tinted by Color, and asks Assets to load it while it is not loaded */
+    /** Draws the texture Image over Rect tinted by Color */
     static void DrawImage(const SUICanvas& Canvas, MRenderAssets& Assets, FAssetId Image, const FWidgetRect& Rect, FColor Color);
 
-    /** Draws Text in Font, at FontSize pixels and in Color, aligned in Rect by Align and centered across its height */
+    /** Draws Text in Font, at FontSize pixels and in Color, aligned in Rect */
     static void DrawText(const SUICanvas& Canvas, FUIFont Font, EWidgetAlign Align, const FWidgetRect& Rect, FStringView Text, float FontSize, FColor Color);
 };

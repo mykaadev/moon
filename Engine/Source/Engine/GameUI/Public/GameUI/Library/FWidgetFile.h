@@ -6,22 +6,7 @@
 
 class FTomlNode;
 
-// Reads .widget and .style files: TOML with a table per widget or style, in the order they are
-// drawn. A widget names its parent, which comes before it:
-//
-//     [Widget]
-//     Styles = "<the .style asset's id>"
-//
-//     [[Node]]
-//     Name = "Oxygen"
-//     Type = "Bar"                 # Panel, Text, Bar, Image or Button
-//     Anchor = "TopLeft"           # TopLeft, Top, TopRight, Left, Center, Right, BottomLeft, Bottom, BottomRight or Fill
-//     Offset = [24, 48]
-//     Size = [220, 14]
-//     Style = "Oxygen"
-//     Value = "Oxygen"             # the number that fills it
-//     Visible = "!Paused"
-//     Follow = "Bay"               # sits on the bound screen point Bay, kept to its Anchor around it
+// Reads .widget and .style files: TOML with a table per widget or style, in draw order
 class FWidgetFile final
 {
 public: // Functions
@@ -59,7 +44,7 @@ private: // Functions
     /** One [[Node]] table into Node, whose Name is already read; Tree holds the widgets before it */
     [[nodiscard]] static TResult<void> ReadNode(const FTomlNode& Table, const FWidgetTree& Tree, FStringView Where, FWidgetNode& Node);
 
-    /** The line of each table of Text whose header is Header, such as "[[Node]]", in order, counting from 1 */
+    /** The line of each table of Text whose header is Header, counting from 1 */
     [[nodiscard]] static TArray<int32> FindTableLines(FStringView Text, FStringView Header);
 
     /** One [[Style]] table into Style, whose Name is already read */

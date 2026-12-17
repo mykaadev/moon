@@ -16,7 +16,7 @@ struct FWidgetNode final
     /** The widget it sits in, by its place in the tree; -1 for the screen */
     int32 Parent = -1;
 
-    /** The bound screen point it sits on, by name, such as a marker over a place in the world; empty to sit in its parent */
+    /** The bound screen point it sits on, by name; empty to sit in its parent */
     FString Follow;
 
     /** Where it keeps to in its parent */
@@ -40,7 +40,7 @@ struct FWidgetNode final
     /** The number that fills a bar, by name */
     FString Value;
 
-    /** The flag that shows it, by name, or !Name to show it while the flag is off; always shown when empty */
+    /** The flag that shows it, by name, or !Name to show it while off */
     FString Visible;
 
     /** The color that replaces its style's text or fill color, by name */

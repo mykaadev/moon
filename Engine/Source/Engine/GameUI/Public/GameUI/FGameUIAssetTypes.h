@@ -5,9 +5,7 @@
 
 class MAssetTypes;
 
-// The types of asset that the game UI owns: their names, as .meta files write them
-//
-//     const TArray<FAssetEntry> Found = Registry.GetEntries(FGameUIAssetTypes::Font);
+// The names of the asset types the game UI owns, as .meta files write them
 struct FGameUIAssetTypes final
 {
 public: // Functions
