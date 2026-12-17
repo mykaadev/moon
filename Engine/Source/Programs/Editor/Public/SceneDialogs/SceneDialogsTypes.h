@@ -17,13 +17,13 @@ enum class ESceneDialogsPending : uint8
 struct FSceneChoice final
 {
     /** The scene's asset */
-    FAssetId Id{};
+    FAssetId Id;
 
     /** The scene's name, such as "Arena" */
-    FString Name{};
+    FString Name;
 
     /** The scene's path, such as "Content/Scenes/Arena" */
-    FString Path{};
+    FString Path;
 
     /** True for the open scene */
     bool bOpen = false;
@@ -33,10 +33,10 @@ struct FSceneChoice final
 struct FUnsavedSummary final
 {
     /** How many objects have changes, in which scene */
-    FString Summary{};
+    FString Summary;
 
     /** The scene and the first objects' names */
-    FString List{};
+    FString List;
 };
 
 // What a name typed in Save Scene as gives: whether it can be used, and the line under the field
@@ -46,7 +46,7 @@ struct FSceneNameCheck final
     bool bValid = false;
 
     /** The line under the field */
-    FString Hint{};
+    FString Hint;
 
     /** The tone of the line under the field */
     EUITone Tone = EUITone::Faint;

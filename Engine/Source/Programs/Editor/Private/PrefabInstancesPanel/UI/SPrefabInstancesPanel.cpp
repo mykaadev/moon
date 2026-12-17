@@ -10,20 +10,18 @@
 SPrefabInstancesPanel::SPrefabInstancesPanel(MEditor& InEditor)
     : MEditorTool(InEditor), Editor(InEditor)
 {
-    RegisterPanel({
-        .Id = FEditorPanels::PrefabInstances,
-        .Title = "Instances",
-        .Group = FUIPanelGroups::Scene,
-        .bMainSection = true,
-        .bListed = false,
-        .Icon = EUIIcon::Layers,
-        .DefaultDock = EUIDock::Bottom,
-        .bOpenByDefault = false,
-        .Draw = [this]()
+    FUIPanelDesc InstancesPanel(FEditorPanels::PrefabInstances, "Instances");
+    InstancesPanel.Group = FUIPanelGroups::Scene;
+    InstancesPanel.bMainSection = true;
+    InstancesPanel.bListed = false;
+    InstancesPanel.Icon = EUIIcon::Layers;
+    InstancesPanel.DefaultDock = EUIDock::Bottom;
+    InstancesPanel.bOpenByDefault = false;
+    InstancesPanel.Draw = [this]()
     {
         Draw();
-    },
-    });
+    };
+    RegisterPanel(MoveTemp(InstancesPanel));
 }
 
 void SPrefabInstancesPanel::Draw()
@@ -48,7 +46,13 @@ void SPrefabInstancesPanel::Draw()
     }
 
     // A row for each instance; an instance of the open scene opens to show its overrides
-    const FUIColumn Columns[] = {{"", 20.0f}, {"Instance", 150.0f}, {"Scene", 140.0f}, {"Overrides", 110.0f}, {"Status"}};
+    const FUIColumn Columns[] = {
+        FUIColumn::Fixed("", 20.0f),
+        FUIColumn::Fixed("Instance", 150.0f),
+        FUIColumn::Fixed("Scene", 140.0f),
+        FUIColumn::Fixed("Overrides", 110.0f),
+        FUIColumn::Stretched("Status"),
+    };
     if (!SUI::BeginTable("PrefabInstances", Columns))
     {
         return;

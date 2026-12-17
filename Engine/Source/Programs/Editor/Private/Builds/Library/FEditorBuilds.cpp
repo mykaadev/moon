@@ -2,12 +2,64 @@
 
 #include "Application/MApplication.h"
 #include "Builds/MBuildsTool.h"
+#include "Commands/MCommands.h"
 #include "MEditor.h"
 #include "MainWindow/Library/FMainWindow.h"
+#include "Panels/MEditorTool.h"
 #include "ProjectBuild/MProjectBuildTask.h"
 #include "Scripts/Library/FEditorScripts.h"
 #include "Tasks/Library/FEditorTasks.h"
 #include "UI/Widgets/SUI.h"
+
+void FEditorBuilds::RegisterCommands(MEditorTool& Tool, MEditor& Editor)
+{
+    const auto CanBuild = [&Editor]()
+    {
+        return !IsBuilding(Editor);
+    };
+
+    FCommandDesc RunCommand("build.run", "Build & Run");
+    RunCommand.Category = "Build";
+    RunCommand.Description = "Builds the game with the chosen configuration, then starts it in its own window.";
+    RunCommand.Shortcut = "Ctrl F5";
+    RunCommand.CanRun = CanBuild;
+    RunCommand.Run = [&Editor](const MCommandArguments&)
+    {
+        return StartFromCommand(Editor, true);
+    };
+    Tool.RegisterCommand(MoveTemp(RunCommand));
+
+    FCommandDesc BuildCommand("build.build", "Build");
+    BuildCommand.Category = "Build";
+    BuildCommand.Description = "Builds the game with the chosen configuration, without starting it.";
+    BuildCommand.Shortcut = "Ctrl Shift B";
+    BuildCommand.CanRun = CanBuild;
+    BuildCommand.Run = [&Editor](const MCommandArguments&)
+    {
+        return StartFromCommand(Editor, false);
+    };
+    Tool.RegisterCommand(MoveTemp(BuildCommand));
+
+    FCommandDesc CancelCommand("build.cancel", "Cancel Build");
+    CancelCommand.Category = "Build";
+    CancelCommand.Description = "Stops the running build.";
+    CancelCommand.CanRun = [&Editor]()
+    {
+        return IsBuilding(Editor);
+    };
+    CancelCommand.Run = [&Editor](const MCommandArguments&)
+    {
+        Cancel(Editor);
+        return FCommandResult("Canceled the build.");
+    };
+    Tool.RegisterCommand(MoveTemp(CancelCommand));
+}
+
+TResult<FCommandResult> FEditorBuilds::StartFromCommand(MEditor& Editor, bool bRun)
+{
+    ENGINE_RETURN_IF_ERROR(Start(Editor, bRun));
+    return FCommandResult(FString::Format("Building {} ({}).", Editor.GetProjectName(), GetConfiguration(Editor)));
+}
 
 TResult<void> FEditorBuilds::Start(MEditor& Editor, bool bRun)
 {
@@ -51,9 +103,9 @@ void FEditorBuilds::Take(MEditor& Editor, TUniquePtr<MProjectBuildTask> Started,
     // The build advances as a background task, which shows its steps and stops it, and ends when a newer build
     // replaces it
     const MProjectBuildTask* const Build = Data.Task.Get();
-    Data.TaskId = FEditorTasks::Start(Editor, {
-                                                  .Text = MoveTemp(Text),
-                                                  .Update = [&Editor, Build](FEditorTask& Task)
+    FEditorTask BuildTask;
+    BuildTask.Text = MoveTemp(Text);
+    BuildTask.Update = [&Editor, Build](FEditorTask& Task)
     {
         if (GetTask(Editor) != Build)
         {
@@ -68,15 +120,15 @@ void FEditorBuilds::Take(MEditor& Editor, TUniquePtr<MProjectBuildTask> Started,
             Task.Error = Build->GetStatus();
         }
         return Build->IsBuilding();
-    },
-                                                  .Cancel = [&Editor, Build]()
+    };
+    BuildTask.Cancel = [&Editor, Build]()
     {
         if (GetTask(Editor) == Build)
         {
             Cancel(Editor);
         }
-    },
-                                              });
+    };
+    Data.TaskId = FEditorTasks::Start(Editor, MoveTemp(BuildTask));
 }
 
 void FEditorBuilds::Cancel(MEditor& Editor)

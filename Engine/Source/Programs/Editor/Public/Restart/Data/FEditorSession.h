@@ -11,11 +11,11 @@ struct FEditorSession final
 {
     /** The scene's asset; invalid for an untitled scene */
     MPROPERTY()
-    FAssetId Scene{};
+    FAssetId Scene;
 
     /** The assets of the prefabs open in tabs */
     MPROPERTY()
-    TArray<FAssetId> Prefabs{};
+    TArray<FAssetId> Prefabs;
 
     /** The index of the active tab: 0 for the scene, then the prefabs in order */
     MPROPERTY()
@@ -23,9 +23,9 @@ struct FEditorSession final
 
     /** The selected entities of the active tab, the primary last */
     MPROPERTY()
-    TArray<FEntityRef> Selection{};
+    TArray<FEntityRef> Selection;
 
     /** The viewport's panes and their cameras */
     MPROPERTY()
-    FViewportViews Views{};
+    FViewportViews Views;
 };

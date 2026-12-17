@@ -7,11 +7,11 @@
 struct FAssetThumbnailData final
 {
     /** Each texture asset, loaded for its picture */
-    TMap<FAssetId, TSharedPtr<class MTexture>> Pictures{};
+    TMap<FAssetId, TSharedPtr<class MTexture>> Pictures;
 
     /** Each sound asset, loaded to be heard and for its waveform */
-    TMap<FAssetId, TSharedPtr<class MSound>> Sounds{};
+    TMap<FAssetId, TSharedPtr<class MSound>> Sounds;
 
     /** Each sound's waveform */
-    TMap<FAssetId, TArray<float>> Waveforms{};
+    TMap<FAssetId, TArray<float>> Waveforms;
 };

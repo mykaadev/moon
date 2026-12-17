@@ -9,7 +9,10 @@
 // headers, with a mark and a reset arrow on each value that differs from its default.
 // OnBeforeEdit hears of each change before it is written, so undo can keep the old state
 //
-//     if (SPropertyGrid::Draw("Sprite", FReflection::GetStruct<FSpriteComponent>(), &Sprite, {.Assets = &Assets, .World = &World})) { ... }
+//     FPropertyGridContext Context;
+//     Context.Assets = &Assets;
+//     Context.World = &World;
+//     if (SPropertyGrid::Draw("Sprite", FReflection::GetStruct<FSpriteComponent>(), &Sprite, Context)) { ... }
 class SPropertyGrid final
 {
 public: // Functions

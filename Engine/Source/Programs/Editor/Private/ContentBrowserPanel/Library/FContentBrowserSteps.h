@@ -38,20 +38,20 @@ public: // Functions
     /** Forgets what was being done to the asset, when another one is selected */
     static void ResetSelectionState(FContentBrowserData& Data);
 
+    /** The place shown now: the folder and the selected asset */
+    [[nodiscard]] static FContentPlace GetPlace(const FContentBrowserData& Data);
+
     /** Shows Place without recording a step: its folder and its asset selected, scrolled to when bReveal */
     static void Show(FContentBrowserData& Data, const FContentPlace& Place, bool bReveal);
 
-    /** Runs an action of the asset menu on the selected asset */
-    [[nodiscard]] static FRunResult RunAssetAction(FContentBrowserData& Data, class MEditor& Editor, EContentAction Action);
+    /** Runs an action of the asset menu on the selected asset; no text to show, or why it failed */
+    [[nodiscard]] static TResult<FString> RunAssetAction(FContentBrowserData& Data, class MEditor& Editor, EContentAction Action);
 
     /** Runs an action of the filter or ⋯ menu; Value names the type for a filter */
     static void RunViewAction(FContentBrowserData& Data, class MEditor& Editor, EContentAction Action, FStringView Value);
 
-    /** Opens the asset Entry through asset.open; a failure is the note */
-    [[nodiscard]] static FRunResult OpenAsset(class MEditor& Editor, const FAssetEntry& Entry);
-
-    /** Opens Path with the system's program for it */
-    [[nodiscard]] static FRunResult OpenWithSystem(FStringView Path);
+    /** Opens the asset Entry through asset.open; no text to show, or why it failed */
+    [[nodiscard]] static TResult<FString> OpenAsset(class MEditor& Editor, const FAssetEntry& Entry);
 
     /** Runs the asset command Id on the selected asset with Arguments; keeps its message as the note. Gives the asset that
      *  the command made, if any */

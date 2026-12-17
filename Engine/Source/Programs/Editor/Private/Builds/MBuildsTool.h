@@ -5,14 +5,14 @@
 #include "Panels/MEditorTool.h"
 
 // The editor's builds of its project as a tool: it makes the editor.BuildConfiguration
-// setting, and when it goes it stops the running build and removes the setting
+// setting and the build commands, and when it goes it stops the running build and removes them
 class MBuildsTool final : public MEditorTool
 {
     friend class FEditorBuilds;
 
 public: // Functions
     /** The tool's id */
-    static constexpr FName ToolId{"Editor.Builds"};
+    static constexpr FName ToolId = FName("Editor.Builds");
 
     /** The builds of InEditor's project, offering every build configuration */
     explicit MBuildsTool(class MEditor& InEditor);

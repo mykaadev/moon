@@ -108,11 +108,13 @@ void FViewportEdits::HoverGizmo(FViewportData& Data, MEditor& Editor, const FVie
     {
         return;
     }
-    Data.Drag = {.Part = Data.Hovered,
-        .Entities = {{Entity, Transform.World}},
-        .Start = Mouse,
-        .StartLocal = Transform.Local,
-        .Frame = Frame};
+    FGizmoDrag Drag;
+    Drag.Part = Data.Hovered;
+    Drag.Entities = {{Entity, Transform.World}};
+    Drag.Start = Mouse;
+    Drag.StartLocal = Transform.Local;
+    Drag.Frame = Frame;
+    Data.Drag = MoveTemp(Drag);
 
     // A move carries the other selected entities along; one whose parent is selected too moves with its parent
     if (Data.Tool == EViewportTool::Move)
@@ -303,10 +305,10 @@ TResult<FCommandResult> FViewportEdits::SnapToFloor(MEditor& Editor)
     EndEdit(Editor, Resting);
     if (Resting.IsEmpty())
     {
-        return FCommandResult{.Message = "Nothing below the selection to rest on."};
+        return FCommandResult("Nothing below the selection to rest on.");
     }
     const FString What = Resting.Num() == 1 ? FString::Format("'{}'", Resting[0].GetName()) : FString::Format("{} entities", Resting.Num());
-    return FCommandResult{.Message = FString::Format("Snapped {} to the floor.", What), .Entity = Resting[0].GetNumber()};
+    return FCommandResult(FString::Format("Snapped {} to the floor.", What), Resting[0].GetNumber());
 }
 
 void FViewportEdits::Pilot(FViewportData& Data, MEditor& Editor, MEntity Camera)
@@ -443,7 +445,7 @@ TResult<FCommandResult> FViewportEdits::CreateCameraFromView(FViewportData& Data
     const MEntity Made[] = {Camera};
     EndEdit(Editor, Made);
     Editor.Select(Camera);
-    return FCommandResult{.Message = FString::Format("'{}' sees what the view sees.", Camera.GetName()), .Entity = Camera.GetNumber()};
+    return FCommandResult(FString::Format("'{}' sees what the view sees.", Camera.GetName()), Camera.GetNumber());
 }
 
 void FViewportEdits::BeginEdit(MEditor& Editor, FStringView Title, TArrayView<const MEntity> Entities)
@@ -531,7 +533,7 @@ void FViewportEdits::SetWorldPlace(MEntity Entity, const FVector& Location, cons
     FTransformComponent& Transform = Entity.EditComponent<FTransformComponent>();
     const MEntity Parent = Entity.GetParent();
     const FTransformComponent* const ParentTransform = Parent.IsValid() ? Parent.FindComponent<FTransformComponent>() : nullptr;
-    const FTransform World{Location, Rotation.IsSet() ? Rotation.GetValue() : Transform.World.Rotation, Transform.World.Scale};
+    const FTransform World = FTransform(Location, Rotation.IsSet() ? Rotation.GetValue() : Transform.World.Rotation, Transform.World.Scale);
     const FTransform Local = ParentTransform != nullptr ? World.GetRelativeTo(ParentTransform->World) : World;
     Transform.Local.Location = Local.Location;
     if (Rotation.IsSet())
@@ -551,7 +553,7 @@ TOptional<float> FViewportEdits::FindFloor(MEditor& Editor, const FVector& Min, 
     TArray<float> Hits;
     for (const FVector2 Point : Points)
     {
-        const FViewRay Down{.Start = {Point.X, Point.Y, Max.Z + 1.0f}, .Direction = {0.0f, 0.0f, -1.0f}};
+        const FViewRay Down = FViewRay(FVector(Point.X, Point.Y, Max.Z + 1.0f), FVector(0.0f, 0.0f, -1.0f));
         if (const TOptional<FMeshHit> Hit = FViewportScene::TraceMeshes(Editor, Editor.GetShownWorld(), Down, Ignored, true))
         {
             Hits.Add(Hit->Location.Z);

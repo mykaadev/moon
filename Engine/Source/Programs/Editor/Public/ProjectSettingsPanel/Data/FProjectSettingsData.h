@@ -14,7 +14,7 @@ struct FProjectSettingsData final
     FString Section = "General";
 
     /** Text that names, descriptions and sections must contain */
-    FString Search{};
+    FString Search;
 
     /** Show only values that a layer changed */
     bool bModifiedOnly = false;
@@ -23,19 +23,19 @@ struct FProjectSettingsData final
     ESettingLayer Target = ESettingLayer::Project;
 
     /** The settings whose layers are unfolded */
-    TArray<FString> Unfolded{};
+    TArray<FString> Unfolded;
 
     /** The command whose new keys are being recorded, or empty */
-    FString RecordingFor{};
+    FString RecordingFor;
 
     /** The values being typed, by setting name or project field */
-    TMap<FString, FString> Drafts{};
+    TMap<FString, FString> Drafts;
 
     /** The game settings file whose values the draft holds */
-    FAssetId GameSettingsId{};
+    FAssetId GameSettingsId;
 
     /** The game settings as text, with the edits so far */
-    FString GameSettingsText{};
+    FString GameSettingsText;
 
     /** True when GameSettingsText has edits that its file does not have yet */
     bool bGameSettingsChanged = false;

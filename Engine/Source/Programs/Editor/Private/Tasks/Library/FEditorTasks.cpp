@@ -8,44 +8,47 @@
 #include "Panels/MEditorTool.h"
 #include "Tasks/MTasksTool.h"
 
-static constexpr FLogCategory LogEditorTasks{"EditorTasks"};
+static constexpr FLogCategory LogEditorTasks = FLogCategory("EditorTasks");
 
 void FEditorTasks::RegisterCommands(MEditorTool& Tool, MEditor& Editor)
 {
-    Tool.RegisterCommand({
-        .Id = "task.list",
-        .Title = "List Background Tasks",
-        .Category = "Task",
-        .Description = "Prints each background task, such as a build: its number, what it does, how far it got and "
-                       "whether it can be stopped.",
-        .Run = [&Editor](const MCommandArguments&) -> TResult<FCommandResult>
+    FCommandDesc ListCommand("task.list", "List Background Tasks");
+    ListCommand.Category = "Task";
+    ListCommand.Description = "Prints each background task, such as a build: its number, what it does, how far it got and "
+                              "whether it can be stopped.";
+    ListCommand.Run = [&Editor](const MCommandArguments&)
     {
-        return FCommandResult{.Message = Describe(GetData(Editor))};
-    },
-    });
-    Tool.RegisterCommand({
-        .Id = "task.cancel",
-        .Title = "Cancel Background Task",
-        .Category = "Task",
-        .Description = "Stops the background task numbered --id; left out, stops every task that can be stopped.",
-        .Inputs = {{.Name = "id", .Type = "number", .Description = "The task's number, as task.list prints it"}},
-        .Run = [&Editor](const MCommandArguments& Arguments) -> TResult<FCommandResult>
+        return FCommandResult(Describe(GetData(Editor)));
+    };
+    Tool.RegisterCommand(MoveTemp(ListCommand));
+
+    FCommandDesc CancelCommand("task.cancel", "Cancel Background Task");
+    CancelCommand.Category = "Task";
+    CancelCommand.Description =
+        "Stops the background task numbered --id; left out, stops every task that can be stopped.";
+    CancelCommand.Inputs.Add(
+        FCommandInput::MakeOptional("id", "number", "The task's number, as task.list prints it"));
+    CancelCommand.Run = [&Editor](const MCommandArguments& Arguments)
     {
-        FEditorTaskData& Data = GetData(Editor);
-        if (const FString* const Id = Arguments.FindArgument("id"))
+        return RunCancel(Editor, Arguments);
+    };
+    Tool.RegisterCommand(MoveTemp(CancelCommand));
+}
+
+TResult<FCommandResult> FEditorTasks::RunCancel(MEditor& Editor, const MCommandArguments& Arguments)
+{
+    FEditorTaskData& Data = GetData(Editor);
+    if (const FString* const Id = Arguments.FindArgument("id"))
+    {
+        const TOptional<int32> Number = Id->ToInt32();
+        if (!Number.IsSet())
         {
-            const TOptional<int32> Number = Id->ToInt32();
-            if (!Number.IsSet())
-            {
-                return MakeError("--id takes a task's number, as task.list prints it, not '{}'.", *Id);
-            }
-            ENGINE_RETURN_IF_ERROR(Cancel(Data, Number.GetValue()));
-            return FCommandResult{.Message = FString::Format("Canceled task {}.", Number.GetValue())};
+            return MakeError("--id takes a task's number, as task.list prints it, not '{}'.", *Id);
         }
-        return FCommandResult{
-            .Message = FString::Format("Canceled {}.", FString::FormatCount(CancelEach(Data), "task", "tasks"))};
-    },
-    });
+        ENGINE_RETURN_IF_ERROR(Cancel(Data, Number.GetValue()));
+        return FCommandResult(FString::Format("Canceled task {}.", Number.GetValue()));
+    }
+    return FCommandResult(FString::Format("Canceled {}.", FString::FormatCount(CancelEach(Data), "task", "tasks")));
 }
 
 int32 FEditorTasks::Start(FEditorTaskData& Data, FEditorTask Task)

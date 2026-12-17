@@ -15,7 +15,10 @@
 
 FMenuItem FMenus::Command(MEditorContext& Editor, FStringView Id, const MCommandArguments& Arguments, FStringView Label, EUITone Tone)
 {
-    FMenuItem Item{.Type = EMenuItemType::Command, .Label = FString(Label), .Tone = Tone, .CommandId = FString(Id), .Arguments = Arguments};
+    FMenuItem Item = FMenuItem(EMenuItemType::Command, Label);
+    Item.Tone = Tone;
+    Item.CommandId = FString(Id);
+    Item.Arguments = Arguments;
     const FCommandDesc* const Desc = Editor.GetCommands().FindCommand(Id);
     if (Desc == nullptr)
     {
@@ -36,7 +39,7 @@ FMenuItem FMenus::Command(MEditorContext& Editor, FStringView Id, const MCommand
 FMenuItem FMenus::Lines(MEditorContext& Editor, FStringView Id, FStringView Label, TArrayView<const FString> Lines)
 {
     const FCommandDesc* const Desc = Editor.GetCommands().FindCommand(Id);
-    FMenuItem Item{.Type = EMenuItemType::Lines, .Label = FString(Label)};
+    FMenuItem Item = FMenuItem(EMenuItemType::Lines, Label);
     Item.bEnabled = Desc == nullptr || !Desc->CanRun || Desc->CanRun();
     for (const FString& Line : Lines)
     {
@@ -59,41 +62,43 @@ FMenuItem FMenus::BrowseToAsset(MEditorContext& Editor, const TResult<FAssetId>&
 
 FMenuItem FMenus::Unavailable(FStringView Label, FStringView Why, FStringView Shortcut)
 {
-    return {.Type = EMenuItemType::Unavailable,
-        .Label = FString(Label),
-        .Shortcut = FString(Shortcut),
-        .Tooltip = FString(Why),
-        .bEnabled = false};
+    FMenuItem Item = FMenuItem(EMenuItemType::Unavailable, Label);
+    Item.Shortcut = FString(Shortcut);
+    Item.Tooltip = FString(Why);
+    Item.bEnabled = false;
+    return Item;
 }
 
 FMenuItem FMenus::Header(FStringView Text)
 {
-    return {.Type = EMenuItemType::Header, .Label = FString(Text)};
+    return FMenuItem(EMenuItemType::Header, Text);
 }
 
 FMenuItem FMenus::Section(FStringView Text)
 {
-    return {.Type = EMenuItemType::Section, .Label = FString(Text)};
+    return FMenuItem(EMenuItemType::Section, Text);
 }
 
 FMenuItem FMenus::Separator()
 {
-    return {.Type = EMenuItemType::Separator};
+    return FMenuItem(EMenuItemType::Separator);
 }
 
 FMenuItem FMenus::Note(FStringView Text)
 {
-    return {.Type = EMenuItemType::Note, .Label = FString(Text)};
+    return FMenuItem(EMenuItemType::Note, Text);
 }
 
 FMenuItem FMenus::SubmenuBegin(FStringView Label, bool bEnabled)
 {
-    return {.Type = EMenuItemType::SubmenuBegin, .Label = FString(Label), .bEnabled = bEnabled};
+    FMenuItem Item = FMenuItem(EMenuItemType::SubmenuBegin, Label);
+    Item.bEnabled = bEnabled;
+    return Item;
 }
 
 FMenuItem FMenus::SubmenuEnd()
 {
-    return {.Type = EMenuItemType::SubmenuEnd};
+    return FMenuItem(EMenuItemType::SubmenuEnd);
 }
 
 void FMenus::AddPrefabs(TArray<FMenuItem>& Items, MEditorContext& Editor, FStringView Where)
@@ -205,7 +210,7 @@ void FMenus::AddExtensions(TArray<FMenuItem>& Items, MEditorContext& Editor, FSt
     }
 }
 
-FRunResult FMenus::Run(MEditorContext& Editor, const FMenuItem& Item)
+TResult<FString> FMenus::Run(MEditorContext& Editor, const FMenuItem& Item)
 {
     if (Item.Type == EMenuItemType::Command)
     {
@@ -214,9 +219,9 @@ FRunResult FMenus::Run(MEditorContext& Editor, const FMenuItem& Item)
         const TOptional<FCommandResult> Result = Editor.RunCommand(Item.CommandId, Item.Arguments);
         if (Result.IsSet() && Desc != nullptr && !Desc->bUndoable && !Result->Message.IsEmpty())
         {
-            return {.Message = Result->Message, .Type = EUINotify::Info};
+            return Result->Message;
         }
-        return {};
+        return FString();
     }
     if (Item.Type == EMenuItemType::Lines)
     {
@@ -225,12 +230,8 @@ FRunResult FMenus::Run(MEditorContext& Editor, const FMenuItem& Item)
             Editor.GetTransactions(), Item.Value.IsEmpty() ? Item.Label : Item.Value, EChangeSource::Editor);
         for (const FString& Line : Item.Lines)
         {
-            const TResult<FCommandResult> Result = Editor.GetCommands().RunLine(Line, EChangeSource::Editor);
-            if (Result.IsError())
-            {
-                return {.Message = Result.GetError().Message, .Type = EUINotify::Warning};
-            }
+            ENGINE_RETURN_IF_ERROR(Editor.GetCommands().RunLine(Line, EChangeSource::Editor));
         }
     }
-    return {};
+    return FString();
 }

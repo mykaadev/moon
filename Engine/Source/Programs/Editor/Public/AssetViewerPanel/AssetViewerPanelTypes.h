@@ -8,29 +8,41 @@
 struct FAssetFactView final
 {
     /** The row's name, such as "Triangles"; empty for a warning, which takes the whole row */
-    FString Label{};
+    FString Label;
 
     /** The value, such as "9,852", or the warning's text, or the using asset's name */
-    FString Value{};
+    FString Value;
 
     /** What the row says in full when hovered; empty for none */
-    FString Tooltip{};
+    FString Tooltip;
 
     /** The asset that uses the one shown, which a click opens; invalid for other rows */
-    FAssetId User{};
+    FAssetId User;
 
     /** The using asset's type, for its icon and color */
-    FName UserType{};
+    FName UserType;
 };
 
 // A section of the Asset Viewer's facts column, such as Geometry, with its rows
+//
+//     FAssetFactSectionView Geometry = FAssetFactSectionView("Geometry");
+//     Sections.Add(MoveTemp(Geometry));
 struct FAssetFactSectionView final
 {
+    /** A section without a name yet */
+    FAssetFactSectionView() = default;
+
+    /** A section named InName, without rows yet */
+    explicit FAssetFactSectionView(FString InName)
+        : Name(MoveTemp(InName))
+    {
+    }
+
     /** The section's name */
-    FString Name{};
+    FString Name;
 
     /** Its rows, those the search keeps */
-    TArray<FAssetFactView> Facts{};
+    TArray<FAssetFactView> Facts;
 
     /** True while it is folded shut */
     bool bFolded = false;

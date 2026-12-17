@@ -9,13 +9,13 @@
 struct FPrefabInstancesKey final
 {
     /** The prefab shown */
-    FAssetId Prefab{};
+    FAssetId Prefab;
 
     /** The open scene */
-    FString Scene{};
+    FString Scene;
 
     /** The instance that shows its overrides */
-    FEntityId Expanded{};
+    FEntityId Expanded;
 
     /** The editor's command runs */
     uint64 Runs = 0;
@@ -33,17 +33,17 @@ struct FPrefabInstancesKey final
 struct FPrefabInstancesData final
 {
     /** The view */
-    FPrefabInstancesView View{};
+    FPrefabInstancesView View;
 
     /** What the view was made from; unset before the first */
-    TOptional<FPrefabInstancesKey> ViewKey{};
+    TOptional<FPrefabInstancesKey> ViewKey;
 
     /** The instance root that shows its overrides; none for none */
-    FEntityId Expanded{};
+    FEntityId Expanded;
 
     /** What the other scenes were last looked up for: the prefab, the command runs and the reloads, as reading scene files is slow */
-    TOptional<FPrefabInstancesKey> ScenesKey{};
+    TOptional<FPrefabInstancesKey> ScenesKey;
 
     /** The other scenes that hold instances of ScenesOf, each with how many, such as "Scenes/Arena" */
-    TArray<FPrefabSceneCount> OtherScenes{};
+    TArray<FPrefabSceneCount> OtherScenes;
 };

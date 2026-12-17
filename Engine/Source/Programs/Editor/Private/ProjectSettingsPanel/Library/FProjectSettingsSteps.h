@@ -26,9 +26,6 @@ public: // Functions
     /** The layer that changes to the setting Name go to: the user's file for preferences */
     [[nodiscard]] static ESettingLayer GetTarget(const FProjectSettingsData& Data, class MEditor& Editor, FStringView Name);
 
-    /** A warning with Result's error, or nothing when it worked */
-    [[nodiscard]] static FRunResult Warn(const TResult<void>& Result);
-
     /** The text being typed for Key: the value itself while nothing is being edited */
     [[nodiscard]] static FString GetDraft(FProjectSettingsData& Data, FStringView Key, FStringView Value, bool bEditing);
 
@@ -44,6 +41,6 @@ public: // Functions
     /** Adds to Row each layer that has a value of Info: the one in use, and those it overrides */
     static void AddLayers(FSettingRowView& Row, class MEditor& Editor, const struct FSettingInfo& Info);
 
-    /** Saves Project to the project file, with a line for people */
-    [[nodiscard]] static FRunResult SaveProject(class MEditor& Editor, const struct FProjectDescriptor& Project);
+    /** Saves Project to the project file, and gives a line for people */
+    [[nodiscard]] static TResult<FString> SaveProject(class MEditor& Editor, const struct FProjectDescriptor& Project);
 };

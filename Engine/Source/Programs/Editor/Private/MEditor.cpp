@@ -209,6 +209,7 @@ void MEditor::OnShutdown(MApplication& InApplication)
         Commands->Unregister(Id);
     }
     ModuleCommands.SetNum(0);
+    AuthoringContext = FAuthoringCommandContext();
     Commands = nullptr;
     Documents.Clear();
     Application = nullptr;

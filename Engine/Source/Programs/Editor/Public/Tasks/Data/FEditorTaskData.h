@@ -10,7 +10,7 @@ struct FEditorTask final
     int32 Id = 0;
 
     /** What the task does, as a few words: "Building Sandbox (Development)" */
-    FString Text{};
+    FString Text;
 
     /** The steps done */
     int32 Done = 0;
@@ -19,7 +19,7 @@ struct FEditorTask final
     int32 Total = 0;
 
     /** Why the task failed, set by Update as it ends; empty while it runs or when it ended well */
-    FString Error{};
+    FString Error;
 
     /** Advances the task by a frame, updating its text and steps; false once it has ended. It must not start or stop
      *  other tasks */
@@ -33,7 +33,7 @@ struct FEditorTask final
 struct FEditorTaskData final
 {
     /** The running tasks */
-    TArray<FEditorTask> Tasks{};
+    TArray<FEditorTask> Tasks;
 
     /** The number the next task gets */
     int32 NextId = 1;

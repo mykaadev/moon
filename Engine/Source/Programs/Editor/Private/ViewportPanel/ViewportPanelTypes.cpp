@@ -64,18 +64,18 @@ FQuat FEditorViewPose::GetRotation() const
     if (Trace > 0.0f)
     {
         const float S = FMath::Sqrt(Trace + 1.0f) * 2.0f;
-        return FQuat{(M21 - M12) / S, (M02 - M20) / S, (M10 - M01) / S, 0.25f * S}.GetNormalized();
+        return FQuat((M21 - M12) / S, (M02 - M20) / S, (M10 - M01) / S, 0.25f * S).GetNormalized();
     }
     if (M00 > M11 && M00 > M22)
     {
         const float S = FMath::Sqrt(1.0f + M00 - M11 - M22) * 2.0f;
-        return FQuat{0.25f * S, (M01 + M10) / S, (M02 + M20) / S, (M21 - M12) / S}.GetNormalized();
+        return FQuat(0.25f * S, (M01 + M10) / S, (M02 + M20) / S, (M21 - M12) / S).GetNormalized();
     }
     if (M11 > M22)
     {
         const float S = FMath::Sqrt(1.0f + M11 - M00 - M22) * 2.0f;
-        return FQuat{(M01 + M10) / S, 0.25f * S, (M12 + M21) / S, (M02 - M20) / S}.GetNormalized();
+        return FQuat((M01 + M10) / S, 0.25f * S, (M12 + M21) / S, (M02 - M20) / S).GetNormalized();
     }
     const float S = FMath::Sqrt(1.0f + M22 - M00 - M11) * 2.0f;
-    return FQuat{(M02 + M20) / S, (M12 + M21) / S, 0.25f * S, (M10 - M01) / S}.GetNormalized();
+    return FQuat((M02 + M20) / S, (M12 + M21) / S, 0.25f * S, (M10 - M01) / S).GetNormalized();
 }

@@ -34,7 +34,7 @@ struct FViewportData final
     EViewportLayout Layout = EViewportLayout::One;
 
     /** Each pane's camera and picture size; there is always one */
-    TArray<FViewportPane> Panes{FViewportPane{}};
+    TArray<FViewportPane> Panes = {FViewportPane()};
 
     /** The pane the mouse last pressed in, which the commands and keys act on */
     int32 ActivePane = 0;
@@ -43,13 +43,13 @@ struct FViewportData final
     int32 CurrentPane = 0;
 
     /** The saved view bookmarks of every scene */
-    FViewBookmarkList Bookmarks{};
+    FViewBookmarkList Bookmarks;
 
     /** True when the bookmarks are kept in the user's file: not in automated runs, nor when the file cannot be read */
     bool bKeepBookmarks = false;
 
     /** The camera entity the view looks through and moves, while piloting; none otherwise */
-    FEntityId Piloted{};
+    FEntityId Piloted;
 
     /** The pane whose view pilots the camera */
     int32 PilotPane = 0;
@@ -58,7 +58,7 @@ struct FViewportData final
     int32 PilotStillFrames = 0;
 
     /** The view's pose when the piloted camera was last written, to notice a move */
-    FEditorViewPose PilotPose{};
+    FEditorViewPose PilotPose;
 
     /**
      * A look that waits for the picture to have a size, or for the meshes it fits to load: the first look's fit, a
@@ -70,7 +70,7 @@ struct FViewportData final
     int32 PendingClose = -1;
 
     /** How the played game's last picture was seen, in the pane's points; unset without a camera */
-    TOptional<FCameraView> PlayView{};
+    TOptional<FCameraView> PlayView;
 
     /** The pixels per UI pixel, from the last time the panel was drawn */
     float Density = 1.0f;
@@ -93,13 +93,13 @@ struct FViewportData final
     bool bShowPivot = true;
 
     /** The setting that keeps the shown things between runs */
-    TSetting<FString> ShowSetting{};
+    TSetting<FString> ShowSetting;
 
     /** The setting's text the shown things were last read from, so only a new text changes them */
     TOptional<FString> ShownRead;
 
     /** The world point that was right-clicked, where Place Here puts entities */
-    FVector ContextPoint{};
+    FVector ContextPoint;
 
     /** True when the right click hit an entity, so the menu is the selection's; false for empty ground */
     bool bContextOnEntity = false;
@@ -108,7 +108,7 @@ struct FViewportData final
     uint64 SeenOpenCount = UINT64_MAX;
 
     /** The gizmo's drag, while one runs */
-    FGizmoDrag Drag{};
+    FGizmoDrag Drag;
 
     /** The gizmo part under the mouse, lit to show that a press takes it */
     EGizmoPart Hovered = EGizmoPart::None;
@@ -123,13 +123,13 @@ struct FViewportData final
     bool bOrbiting = false;
 
     /** The world point under the mouse when the orbit began, which the view turns around */
-    FVector OrbitPivot{};
+    FVector OrbitPivot;
 
     /** True while the left button, pressed on the navigation disc, is held */
     bool bDiscHeld = false;
 
     /** The view of the disc's ball the press began on; unset when it began on the disc's face */
-    TOptional<EEditorView> DiscBall{};
+    TOptional<EEditorView> DiscBall;
 
     /** How far the mouse moved since the left press on the disc, or with Alt in a flat view, in pixels */
     float PressTravel = 0.0f;
@@ -147,10 +147,10 @@ struct FViewportData final
     TUniquePtr<MWorld> DropPreview;
 
     /** The asset in DropPreview */
-    FAssetId DropPreviewAsset{};
+    FAssetId DropPreviewAsset;
 
     /** The root of DropPreview, moved under the mouse */
-    MEntity DropPreviewRoot{};
+    MEntity DropPreviewRoot;
 
     /** The pane the drag is over; IndexNone when none */
     int32 DropPreviewPane = IndexNone;
@@ -159,8 +159,8 @@ struct FViewportData final
     TOptional<FVector2> LastPreviewPixel;
 
     /** The view's pose when the drop preview last found its place */
-    FEditorViewPose LastPreviewPose{};
+    FEditorViewPose LastPreviewPose;
 
     /** The point under the mouse that the drop preview last found, before resting the asset on it */
-    FVector PreviewPoint{};
+    FVector PreviewPoint;
 };

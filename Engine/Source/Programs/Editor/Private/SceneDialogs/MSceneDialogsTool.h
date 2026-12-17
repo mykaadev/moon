@@ -12,7 +12,7 @@ class MSceneDialogsTool final : public MEditorTool
 
 public: // Functions
     /** The tool's id */
-    static constexpr FName ToolId{"Editor.SceneDialogs"};
+    static constexpr FName ToolId = FName("Editor.SceneDialogs");
 
     /** The scene dialogs of InEditor */
     explicit MSceneDialogsTool(class MEditor& InEditor);

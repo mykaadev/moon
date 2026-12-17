@@ -44,7 +44,7 @@ void SViewportPanel::Render(MRenderer& Renderer)
 void SViewportPanel::RenderPane(MRenderer& Renderer, FPaneRender& Pane)
 {
     // The picture follows the pane's size
-    const FVector2 PictureSize{FMath::Floor(Data.GetPane().PictureSize.X), FMath::Floor(Data.GetPane().PictureSize.Y)};
+    const FVector2 PictureSize = FVector2(FMath::Floor(Data.GetPane().PictureSize.X), FMath::Floor(Data.GetPane().PictureSize.Y));
     if (PictureSize.X < 1.0f || PictureSize.Y < 1.0f)
     {
         return;
@@ -197,11 +197,12 @@ void SViewportPanel::DrawPlaySelection(MRenderer& Renderer)
     if (FViewportDrawing::GetPlaySelection(Data, Editor, Place, Radius))
     {
         const FScenePlane Plane = FScenePlane::Of(Editor.GetShownWorld());
-        FDebugShapes::Draw(Renderer, Plane,
-            {.Type = EDebugShape::Circle,
-                .From = Plane.FromPlane(Place, 0.0f),
-                .Radius = Radius,
-                .Color = SUI::GetStyle().Colors.Accent});
+        FDebugShape Ring;
+        Ring.Type = EDebugShape::Circle;
+        Ring.From = Plane.FromPlane(Place, 0.0f);
+        Ring.Radius = Radius;
+        Ring.Color = SUI::GetStyle().Colors.Accent;
+        FDebugShapes::Draw(Renderer, Plane, Ring);
     }
 }
 

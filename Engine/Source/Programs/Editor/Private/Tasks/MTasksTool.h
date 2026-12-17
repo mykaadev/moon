@@ -12,7 +12,7 @@ class MTasksTool final : public MEditorTool
 
 public: // Functions
     /** The tool's id */
-    static constexpr FName ToolId{"Editor.Tasks"};
+    static constexpr FName ToolId = FName("Editor.Tasks");
 
     /** The background tasks of InEditor */
     explicit MTasksTool(class MEditor& InEditor);

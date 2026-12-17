@@ -14,13 +14,13 @@ public: // Functions
     [[nodiscard]] static FMenuChoice Draw(TArrayView<const FMenuItem> Items);
 
     /** Draws Items, hands the item chosen in this frame to Run, and shows what Run answers as a notice */
-    static void DrawAndRun(TArrayView<const FMenuItem> Items, const TFunction<FRunResult(const FMenuItem&, const FMenuChoice&)>& Run);
+    static void DrawAndRun(TArrayView<const FMenuItem> Items, const TFunction<TResult<FString>(const FMenuItem&, const FMenuChoice&)>& Run);
 
     /** Draws the items that modules add to the menu with the extension point Menu, given its Subject, and runs the one chosen */
     static void DrawExtensions(class MEditorContext& Editor, FStringView Menu, const MCommandArguments& Subject);
 
-    /** Shows Result as a notice of its type; nothing when its message is empty */
-    static void Notify(const FRunResult& Result);
+    /** Shows what an action gave as a notice: its text as information, or its error as a warning; nothing when the text is empty */
+    static void Notify(const TResult<FString>& Result);
 
 private:
     /** Draws a command, lines or action item in its tone, with its tooltip; true when chosen */

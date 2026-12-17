@@ -23,21 +23,19 @@ SContentBrowserPanel::SContentBrowserPanel(MEditor& InEditor)
     : MEditorTool(InEditor), Editor(InEditor)
 {
     FContentBrowser::Start(Data, Editor);
-    RegisterPanel({
-        .Id = FEditorPanels::ContentBrowser,
-        .Title = "Content Browser",
-        .Group = FUIPanelGroups::Assets,
-        .bMainSection = true,
-        .MenuOrder = 10,
-        .ToggleCommand = "content.toggle",
-        .Icon = EUIIcon::Folder,
-        .DefaultDock = EUIDock::Bottom,
-        .bOpenByDefault = true,
-        .Draw = [this]()
+    FUIPanelDesc Panel = FUIPanelDesc(FEditorPanels::ContentBrowser, "Content Browser");
+    Panel.Group = FUIPanelGroups::Assets;
+    Panel.bMainSection = true;
+    Panel.MenuOrder = 10;
+    Panel.ToggleCommand = "content.toggle";
+    Panel.Icon = EUIIcon::Folder;
+    Panel.DefaultDock = EUIDock::Bottom;
+    Panel.bOpenByDefault = true;
+    Panel.Draw = [this]()
     {
         Draw();
-    },
-    });
+    };
+    RegisterPanel(MoveTemp(Panel));
 }
 
 SContentBrowserPanel::~SContentBrowserPanel()
@@ -185,9 +183,7 @@ void SContentBrowserPanel::DrawFolders(float Width, float Height)
     // A striped tree: a line down each level, then the folder's icon and name; its count is in the tooltip
     static constexpr float LevelStep = 14.0f;
     SUI::BeginRegion("Folders", {Width, Height}, true);
-    const FUIColumn Columns[] = {
-        {.Label = "Folder", .Width = 0.0f},
-    };
+    static constexpr FUIColumn Columns[] = {FUIColumn::Stretched("Folder")};
     if (SUI::BeginTable("Folders", Columns, 0.0f, false))
     {
         for (const FContentFolderView& Folder : FContentBrowser::GetFolders(Data, Editor))

@@ -2,9 +2,9 @@
 
 #include "Application/MApplication.h"
 #include "AssetImport/Library/FAssetImporter.h"
+#include "Assets/MAssetLoader.h"
 #include "Assets/MAssetRegistry.h"
 #include "Builds/Library/FEditorBuilds.h"
-#include "Commands/Library/FAuthoringCommands.h"
 #include "Commands/Library/FPrefabCommands.h"
 #include "Documents/MEditorDocument.h"
 #include "FileSystem/FileSystemTypes.h"
@@ -160,21 +160,19 @@ void MEditor::OnSceneFilesAdded()
     }
 }
 
-FAssetCommandContext MEditor::GetAssetContext()
+FAuthoringCommandContext MEditor::MakeAuthoringContext()
 {
-    const auto GetScene = [this]() -> MSceneDocument&
+    FAuthoringCommandContext Context;
+    Context.GetScene = [this]() -> MSceneDocument&
     {
         return GetSceneDocument();
     };
-    const auto CanEdit = [this]()
-    {
-        return !IsPlaying();
-    };
-    const auto OnFilesAdded = [this]()
-    {
-        OnSceneFilesAdded();
-    };
-    const auto GetOpenFiles = [this]()
+    Context.Assets = &Application->GetSubsystem<MAssetRegistry>();
+    Context.Types = &Application->GetComponentTypes();
+    Context.Prefabs = &Application->GetSubsystem<MPrefabLibrary>();
+    Context.Meshes = &Application->GetSubsystem<MAssetLoader>();
+    Context.ProjectFile = GetProjectFile();
+    Context.GetDocuments = [this]()
     {
         TArray<MSceneDocument*> Files;
         for (const TUniquePtr<MEditorDocument>& Document : Documents)
@@ -183,16 +181,49 @@ FAssetCommandContext MEditor::GetAssetContext()
         }
         return Files;
     };
+    Context.OpenPrefab = [this](FStringView File)
+    {
+        return OpenPrefabDocument(File);
+    };
+    Context.CanEdit = [this]()
+    {
+        return CanEdit();
+    };
 
-    return FAuthoringCommands::MakeAssetContext({
-        .GetScene = GetScene,
-        .Assets = &Application->GetSubsystem<MAssetRegistry>(),
-        .Types = &Application->GetComponentTypes(),
-        .ProjectFile = GetProjectFile(),
-        .GetDocuments = GetOpenFiles,
-        .CanEdit = CanEdit,
-        .OnFilesChanged = OnFilesAdded,
-    });
+    // The registry scans the content folder again after files change
+    Context.OnFilesChanged = [this]()
+    {
+        OnSceneFilesAdded();
+    };
+    Context.GetSelection = [this]()
+    {
+        return GetSelection();
+    };
+    Context.GetSelectedEntities = [this]()
+    {
+        return GetSelectedEntities();
+    };
+    Context.Select = [this](MEntity Entity)
+    {
+        Select(Entity);
+    };
+    Context.SelectMany = [this](TArrayView<const MEntity> Entities)
+    {
+        SelectMany(Entities);
+    };
+    Context.GetNewLocation = [this]()
+    {
+        return GetViewCenter();
+    };
+    Context.GetClipboard = []()
+    {
+        return SUI::GetClipboard();
+    };
+    Context.SetClipboard = [](FStringView Text)
+    {
+        SUI::CopyToClipboard(Text);
+    };
+    return Context;
 }
 
 FString MEditor::GetProjectFile() const
@@ -226,7 +257,7 @@ TResult<FCommandResult> MEditor::Restart(bool bRebuild)
     if (bRebuild)
     {
         ENGINE_RETURN_IF_ERROR(FEditorBuilds::StartEditor(*this, Configuration));
-        return FCommandResult{.Message = "Building the editor; it restarts with this scene and selection when the build succeeds."};
+        return FCommandResult("Building the editor; it restarts with this scene and selection when the build succeeds.");
     }
 
     // Without a build, the same program starts again
@@ -237,7 +268,7 @@ TResult<FCommandResult> MEditor::Restart(bool bRebuild)
     Program.WorkingDirectory = FPath::GetDirectory(GetProjectFile());
     ENGINE_RETURN_IF_ERROR(MProcess::Launch(Program));
     Application->RequestExit(0);
-    return FCommandResult{.Message = "Restarting the editor."};
+    return FCommandResult("Restarting the editor.");
 }
 
 TResult<FCommandResult> MEditor::SetStartupScene()
@@ -262,7 +293,7 @@ TResult<FCommandResult> MEditor::SetStartupScene()
     ENGINE_RETURN_IF_ERROR(Project);
     Project->StartupScene = *Scene;
     ENGINE_RETURN_IF_ERROR(FProjects::SaveDescriptor(*Project, ProjectFile));
-    return FCommandResult{.Message = FString::Format("{} is the startup scene of {}.", GetSceneDocument().GetName(), ProjectName)};
+    return FCommandResult(FString::Format("{} is the startup scene of {}.", GetSceneDocument().GetName(), ProjectName));
 }
 
 void MEditor::OpenFirstScene()

@@ -18,37 +18,33 @@ SOutlinerPanel::SOutlinerPanel(MEditor& InEditor)
     : MEditorTool(InEditor), Editor(InEditor)
 {
     FOutliner::RegisterCommands(*this, Data, Editor);
-    RegisterPanel({
-        .Id = FEditorPanels::Outliner,
-        .OldIds = {"Level.Outliner"},
-        .Title = "Outliner",
-        .Group = FUIPanelGroups::Scene,
-        .bMainSection = true,
-        .MenuOrder = 20,
-        .Icon = EUIIcon::Box,
-        .DefaultDock = EUIDock::RightTop,
-        .bOpenByDefault = true,
-        .bEdgeToEdge = true,
-        .Draw = [this]()
+    FUIPanelDesc OutlinerPanel = FUIPanelDesc(FEditorPanels::Outliner, "Outliner");
+    OutlinerPanel.OldIds = {"Level.Outliner"};
+    OutlinerPanel.Group = FUIPanelGroups::Scene;
+    OutlinerPanel.bMainSection = true;
+    OutlinerPanel.MenuOrder = 20;
+    OutlinerPanel.Icon = EUIIcon::Box;
+    OutlinerPanel.DefaultDock = EUIDock::RightTop;
+    OutlinerPanel.bOpenByDefault = true;
+    OutlinerPanel.bEdgeToEdge = true;
+    OutlinerPanel.Draw = [this]()
     {
         Draw();
-    },
-    });
-    RegisterPanel({
-        .Id = FEditorPanels::Scenes,
-        .OldIds = {"Level.Scenes"},
-        .Title = "Scenes",
-        .Group = FUIPanelGroups::Scene,
-        .bMainSection = true,
-        .bListed = false,
-        .Icon = EUIIcon::Map,
-        .DefaultDock = EUIDock::RightTop,
-        .bOpenByDefault = false,
-        .Draw = [this]()
+    };
+    RegisterPanel(MoveTemp(OutlinerPanel));
+
+    FUIPanelDesc ScenesPanel = FUIPanelDesc(FEditorPanels::Scenes, "Scenes");
+    ScenesPanel.OldIds = {"Level.Scenes"};
+    ScenesPanel.Group = FUIPanelGroups::Scene;
+    ScenesPanel.bMainSection = true;
+    ScenesPanel.bListed = false;
+    ScenesPanel.Icon = EUIIcon::Map;
+    ScenesPanel.DefaultDock = EUIDock::RightTop;
+    ScenesPanel.Draw = [this]()
     {
         DrawScenes();
-    },
-    });
+    };
+    RegisterPanel(MoveTemp(ScenesPanel));
 }
 
 void SOutlinerPanel::Draw()
@@ -110,14 +106,14 @@ void SOutlinerPanel::DrawTable(const FOutlinerList& List)
     // Visibility and name, then the type and the id when More › Columns turns them on; no header row
     const bool bFoot = !FOutliner::GetFootText(Data, List).IsEmpty() || List.Rows.IsEmpty();
     const float FootHeight = bFoot ? SUI::GetLineHeight(EUIFont::Small) + SUI::Scaled(10.0f) : 0.0f;
-    TArray<FUIColumn> Columns = {{.Label = "", .Width = 22.0f}, {.Label = "Name", .Width = 0.0f}};
+    TArray<FUIColumn> Columns = {FUIColumn::Fixed("", 22.0f), FUIColumn::Stretched("Name")};
     if (FOutliner::AreTypesShown(Data))
     {
-        Columns.Add({.Label = "Type", .Width = 70.0f});
+        Columns.Add(FUIColumn::Fixed("Type", 70.0f));
     }
     if (FOutliner::AreIdsShown(Data))
     {
-        Columns.Add({.Label = "Id", .Width = 66.0f});
+        Columns.Add(FUIColumn::Fixed("Id", 66.0f));
     }
     const FString TableId = FString::Format("Entities##{}{}", FOutliner::AreTypesShown(Data), FOutliner::AreIdsShown(Data));
     if (!SUI::BeginTable(TableId, Columns, SUI::GetAvailableSize().Y - FootHeight, false))

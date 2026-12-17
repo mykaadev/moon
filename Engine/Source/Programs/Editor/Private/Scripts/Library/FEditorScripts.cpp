@@ -31,7 +31,7 @@
 #include "World/MWorld.h"
 #include "Json/Library/FJsonWriter.h"
 
-static constexpr FLogCategory LogEditorScripts{"EditorScripts"};
+static constexpr FLogCategory LogEditorScripts = FLogCategory("EditorScripts");
 
 /** The seconds a line waits for the open documents to load; past them the line fails without running */
 static constexpr int32 MaxLoadSeconds = 60;
@@ -41,177 +41,202 @@ static constexpr int32 MaxTaskSeconds = 1800;
 
 void FEditorScripts::RegisterCommands(MEditorTool& Tool, MEditor& Editor)
 {
-    Tool.RegisterCommand({
-        .Id = "script.run",
-        .Title = "Run a Command File",
-        .Category = "Script",
-        .Description = "Runs a text file of console lines, one a frame, each once the scene has loaded. Lines that "
-                       "start with # are comments.",
-        .Inputs = {{.Name = "file", .Type = "path", .bRequired = true}},
-        .Run = [&Editor](const MCommandArguments& Arguments) -> TResult<FCommandResult>
+    FCommandDesc RunCommand("script.run", "Run a Command File");
+    RunCommand.Category = "Script";
+    RunCommand.Description = "Runs a text file of console lines, one a frame, each once the scene has loaded. Lines that "
+                             "start with # are comments.";
+    RunCommand.Inputs.Add(FCommandInput::MakeRequired("file", "path", ""));
+    RunCommand.Run = [&Editor](const MCommandArguments& Arguments)
     {
-        ENGINE_RETURN_IF_ERROR(Start(Editor, *Arguments.FindArgument("file"), false, {}));
-        return FCommandResult{.Message = FString::Format("Running '{}'.", *Arguments.FindArgument("file"))};
-    },
-    });
-    Tool.RegisterCommand({
-        .Id = "script.wait",
-        .Title = "Wait",
-        .Category = "Script",
-        .Description = "Makes the running command file wait before its next line: a number of frames, such as for an "
-                       "effect to settle, or with --tasks until every background task, such as a build, has ended. "
-                       "The line fails when a task it waited for failed.",
-        .Inputs =
-            {
-                {.Name = "frames", .Type = "number", .Description = "The frames to wait"},
-                {.Name = "tasks", .Type = "bool", .Description = "Wait until every background task has ended"},
-            },
-        .Run = [&Editor](const MCommandArguments& Arguments) -> TResult<FCommandResult>
+        return RunFile(Editor, Arguments);
+    };
+    Tool.RegisterCommand(MoveTemp(RunCommand));
+
+    FCommandDesc WaitCommand("script.wait", "Wait");
+    WaitCommand.Category = "Script";
+    WaitCommand.Description =
+        "Makes the running command file wait before its next line: a number of frames, such as for an effect to settle, "
+        "or with --tasks until every background task, such as a build, has ended. The line fails when a task it waited "
+        "for failed.";
+    WaitCommand.Inputs.Add(FCommandInput::MakeOptional("frames", "number", "The frames to wait"));
+    WaitCommand.Inputs.Add(FCommandInput::MakeOptional("tasks", "bool", "Wait until every background task has ended"));
+    WaitCommand.Run = [&Editor](const MCommandArguments& Arguments)
     {
-        FEditorScriptData& Data = GetData(Editor);
-        if (!Data.bInLine)
-        {
-            return MakeError("script.wait works only as a line of a command file.");
-        }
-        const bool bTasks = Arguments.IsOn("tasks");
-        const FString* const FramesText = Arguments.FindArgument("frames");
-        if (FramesText == nullptr && !bTasks)
-        {
-            return MakeError("script.wait needs --frames=<n>, --tasks or both.");
-        }
-        TArray<FString> Waits;
-        if (FramesText != nullptr)
-        {
-            const TOptional<int32> Frames = FramesText->ToInt32();
-            if (!Frames.IsSet() || Frames.GetValue() < 0)
-            {
-                return MakeError("--frames takes a whole number of frames, 0 or more, not '{}'.", *FramesText);
-            }
-            Data.WaitFrames = Frames.GetValue();
-            Waits.Add(FString::FormatCount(Frames.GetValue(), "frame", "frames"));
-        }
-        if (bTasks)
-        {
-            Data.bWaitForTasks = true;
-            Waits.Add(FString::FormatCount(FEditorTasks::GetTasks(Editor).Num(), "background task",
-                "background tasks"));
-        }
-        return FCommandResult{.Message = FString::Format("Waiting for {}.", FString::Join(Waits, " and "))};
-    },
-    });
-    Tool.RegisterCommand({
-        .Id = "script.key",
-        .Title = "Press a Key",
-        .Category = "Script",
-        .Description = "Presses a key and lets go, as a hand would, through the window's events; with --down it stays "
-                       "held until a line with --up lets go.",
-        .Inputs =
-            {
-                {.Name = "key", .Type = "text", .bRequired = true, .Description = "The key's name, such as W, Space or Return"},
-                {.Name = "down", .Type = "bool", .Description = "Only press it, and hold it"},
-                {.Name = "up", .Type = "bool", .Description = "Only let go of it"},
-            },
-        .Run = [&Editor](const MCommandArguments& Arguments) -> TResult<FCommandResult>
+        return RunWait(Editor, Arguments);
+    };
+    Tool.RegisterCommand(MoveTemp(WaitCommand));
+
+    FCommandDesc KeyCommand("script.key", "Press a Key");
+    KeyCommand.Category = "Script";
+    KeyCommand.Description = "Presses a key and lets go, as a hand would, through the window's events; with --down it stays "
+                             "held until a line with --up lets go.";
+    KeyCommand.Inputs.Add(FCommandInput::MakeRequired("key", "text", "The key's name, such as W, Space or Return"));
+    KeyCommand.Inputs.Add(FCommandInput::MakeOptional("down", "bool", "Only press it, and hold it"));
+    KeyCommand.Inputs.Add(FCommandInput::MakeOptional("up", "bool", "Only let go of it"));
+    KeyCommand.Run = [&Editor](const MCommandArguments& Arguments)
     {
-        const FString& Key = *Arguments.FindArgument("key");
-        MWindow& Window = Editor.GetApplication().GetSubsystem<MWindow>();
-        const bool bDown = Arguments.IsOn("down");
-        const bool bUp = Arguments.IsOn("up");
-        if (bDown && bUp)
-        {
-            return MakeError("script.key takes --down or --up, not both; with neither it presses and lets go.");
-        }
-        if (!bUp)
-        {
-            ENGINE_RETURN_IF_ERROR(Window.QueueKey(Key, true));
-        }
-        if (!bDown)
-        {
-            ENGINE_RETURN_IF_ERROR(Window.QueueKey(Key, false));
-        }
-        const FStringView Done = bDown ? "Holding" : (bUp ? "Let go of" : "Pressed");
-        return FCommandResult{.Message = FString::Format("{} {}.", Done, Key)};
-    },
-    });
-    Tool.RegisterCommand({
-        .Id = "script.type",
-        .Title = "Type Text",
-        .Category = "Script",
-        .Description = "Types text, as a hand would, through the window's events, into the field being edited.",
-        .Inputs = {{.Name = "text", .Type = "text", .bRequired = true}},
-        .Run = [&Editor](const MCommandArguments& Arguments) -> TResult<FCommandResult>
+        return RunKey(Editor, Arguments);
+    };
+    Tool.RegisterCommand(MoveTemp(KeyCommand));
+
+    FCommandDesc TypeCommand("script.type", "Type Text");
+    TypeCommand.Category = "Script";
+    TypeCommand.Description =
+        "Types text, as a hand would, through the window's events, into the field being edited.";
+    TypeCommand.Inputs.Add(FCommandInput::MakeRequired("text", "text", ""));
+    TypeCommand.Run = [&Editor](const MCommandArguments& Arguments)
     {
-        const FString& Text = *Arguments.FindArgument("text");
-        Editor.GetApplication().GetSubsystem<MWindow>().QueueText(Text);
-        return FCommandResult{.Message = FString::Format("Typed '{}'.", Text)};
-    },
-    });
-    Tool.RegisterCommand({
-        .Id = "script.expect",
-        .Title = "Expect",
-        .Category = "Script",
-        .Description = "Fails unless the open scene has an entity of that name, a menu of the main window has an "
-                       "item of that name, that entity is selected, the Content Browser has that asset selected, "
-                       "that document or panel is in front, the panels show, a sound plays, frames wait for the display, "
-                       "Project Settings lists that section, "
-                       "or that playing entity "
-                       "moved; "
-                       "with --missing, unless it is not: a check that the lines before it did what they should.",
-        .Inputs =
-            {
-                {.Name = "entity", .Type = "entity", .Description = "The entity's name or #number"},
-                {.Name = "menu", .Type = "text", .Description = "File, Edit, Entity, Window, Help, Build, Play, Details or Content for its More menu, ContentFilter for the Content Browser's filter, Outliner or Viewport for the selection's right-click menu, or ViewportGround for empty ground's"},
-                {.Name = "item", .Type = "text", .Description = "The item's label in --menu, such as Save All"},
-                {.Name = "browsed", .Type = "asset", .Description = "The asset the Content Browser has selected, such as Meshes/CellCard"},
-                {.Name = "document", .Type = "text", .Description = "The name of the scene or prefab in front, such as CrateStack"},
-                {.Name = "selected", .Type = "entity", .Description = "An entity of the open scene that is selected, by name or #number"},
-                {.Name = "front", .Type = "panel id", .Description = "A panel that is open and in front of its dock, such as Scene.History"},
-                {.Name = "panels", .Type = "bool", .Description = "Expect the panels shown; with --missing, hidden"},
-                {.Name = "sound", .Type = "bool", .Description = "Expect a sound playing; with --missing, none"},
-                {.Name = "vsync", .Type = "bool", .Description = "Expect frames to wait for the display; with --missing, not"},
-                {.Name = "section", .Type = "text", .Description = "A section of Project Settings as Group/Name, such as Project/Rendering; with --index, at that place"},
-                {.Name = "moved", .Type = "bool", .Description = "With --entity, while playing: expect it to stand elsewhere than in the scene"},
-                {.Name = "missing", .Type = "bool", .Description = "Expect no such entity or item"},
-                {.Name = "disabled", .Type = "bool", .Description = "Expect the item greyed; left out, it can be chosen"},
-                {.Name = "key", .Type = "text", .Description = "The keys the item shows, such as Ctrl S"},
-                {.Name = "index", .Type = "number", .Description = "The item's place in --menu from 0, separators and submenus counted"},
-            },
-        .Run = [&Editor](const MCommandArguments& Arguments) -> TResult<FCommandResult>
+        return RunType(Editor, Arguments);
+    };
+    Tool.RegisterCommand(MoveTemp(TypeCommand));
+
+    RegisterExpect(Tool, Editor);
+
+    FCommandDesc ScreenshotCommand("capture.screenshot", "Capture Screenshot");
+    ScreenshotCommand.Category = "Capture";
+    ScreenshotCommand.Description =
+        "Saves a picture of the viewport, of another panel, or of the whole window with --panel=window, to a PNG file; "
+        "left out, the file goes in the user's Screenshots folder. With --matches it fails unless the picture looks like "
+        "a stored one.";
+    ScreenshotCommand.Shortcut = "F9";
+    ScreenshotCommand.Inputs.Add(
+        FCommandInput::MakeOptional("file", "path", "left out: Screenshots/<Project> <time>.png"));
+    ScreenshotCommand.Inputs.Add(FCommandInput::MakeOptional("panel", "panel id | window", "left out: the viewport"));
+    ScreenshotCommand.Inputs.Add(FCommandInput::MakeOptional(
+        "matches", "path", "A stored picture; a relative path starts at the running command file"));
+    ScreenshotCommand.Run = [&Editor](const MCommandArguments& Arguments)
+    {
+        return RunScreenshot(Editor, Arguments);
+    };
+    Tool.RegisterCommand(MoveTemp(ScreenshotCommand));
+}
+
+void FEditorScripts::RegisterExpect(MEditorTool& Tool, MEditor& Editor)
+{
+    FCommandDesc ExpectCommand("script.expect", "Expect");
+    ExpectCommand.Category = "Script";
+    ExpectCommand.Description =
+        "Fails unless the open scene has an entity of that name, a menu of the main window has an item of that name, that "
+        "entity is selected, the Content Browser has that asset selected, that document or panel is in front, the panels "
+        "show, a sound plays, frames wait for the display, Project Settings lists that section, or that playing entity "
+        "moved; with --missing, unless it is not: a check that the lines before it did what they should.";
+    TArray<FCommandInput>& Inputs = ExpectCommand.Inputs;
+    Inputs.Add(FCommandInput::MakeOptional("entity", "entity", "The entity's name or #number"));
+    Inputs.Add(FCommandInput::MakeOptional("menu", "text",
+        "File, Edit, Entity, Window, Help, Build, Play, Details or Content for its More menu, ContentFilter for the "
+        "Content Browser's filter, Outliner or Viewport for the selection's right-click menu, or ViewportGround for empty "
+        "ground's"));
+    Inputs.Add(FCommandInput::MakeOptional("item", "text", "The item's label in --menu, such as Save All"));
+    Inputs.Add(FCommandInput::MakeOptional(
+        "browsed", "asset", "The asset the Content Browser has selected, such as Meshes/CellCard"));
+    Inputs.Add(FCommandInput::MakeOptional(
+        "document", "text", "The name of the scene or prefab in front, such as CrateStack"));
+    Inputs.Add(FCommandInput::MakeOptional(
+        "selected", "entity", "An entity of the open scene that is selected, by name or #number"));
+    Inputs.Add(FCommandInput::MakeOptional(
+        "front", "panel id", "A panel that is open and in front of its dock, such as Scene.History"));
+    Inputs.Add(FCommandInput::MakeOptional("panels", "bool", "Expect the panels shown; with --missing, hidden"));
+    Inputs.Add(FCommandInput::MakeOptional("sound", "bool", "Expect a sound playing; with --missing, none"));
+    Inputs.Add(FCommandInput::MakeOptional("vsync", "bool", "Expect frames to wait for the display; with --missing, not"));
+    Inputs.Add(FCommandInput::MakeOptional("section", "text",
+        "A section of Project Settings as Group/Name, such as Project/Rendering; with --index, at that place"));
+    Inputs.Add(FCommandInput::MakeOptional(
+        "moved", "bool", "With --entity, while playing: expect it to stand elsewhere than in the scene"));
+    Inputs.Add(FCommandInput::MakeOptional("missing", "bool", "Expect no such entity or item"));
+    Inputs.Add(FCommandInput::MakeOptional("disabled", "bool", "Expect the item greyed; left out, it can be chosen"));
+    Inputs.Add(FCommandInput::MakeOptional("key", "text", "The keys the item shows, such as Ctrl S"));
+    Inputs.Add(FCommandInput::MakeOptional(
+        "index", "number", "The item's place in --menu from 0, separators and submenus counted"));
+    ExpectCommand.Run = [&Editor](const MCommandArguments& Arguments)
     {
         return Expect(Editor, Arguments);
-    },
-    });
-    Tool.RegisterCommand({
-        .Id = "capture.screenshot",
-        .Title = "Capture Screenshot",
-        .Category = "Capture",
-        .Description = "Saves a picture of the viewport, of another panel, or of the whole window with --panel=window, "
-                       "to a PNG file; left out, the file goes in the user's Screenshots folder. With --matches it fails "
-                       "unless the picture looks like a stored one.",
-        .Shortcut = "F9",
-        .Inputs =
-            {
-                {.Name = "file", .Type = "path", .Description = "left out: Screenshots/<Project> <time>.png"},
-                {.Name = "panel", .Type = "panel id | window", .Description = "left out: the viewport"},
-                {.Name = "matches", .Type = "path", .Description = "A stored picture; a relative path starts at the running command file"},
-            },
-        .Run = [&Editor](const MCommandArguments& Arguments) -> TResult<FCommandResult>
+    };
+    Tool.RegisterCommand(MoveTemp(ExpectCommand));
+}
+
+TResult<FCommandResult> FEditorScripts::RunFile(MEditor& Editor, const MCommandArguments& Arguments)
+{
+    const FString& File = Arguments.GetArgument("file");
+    ENGINE_RETURN_IF_ERROR(Start(Editor, File, false, {}));
+    return FCommandResult(FString::Format("Running '{}'.", File));
+}
+
+TResult<FCommandResult> FEditorScripts::RunWait(MEditor& Editor, const MCommandArguments& Arguments)
+{
+    FEditorScriptData& Data = GetData(Editor);
+    if (!Data.bInLine)
     {
-        const FString* const File = Arguments.FindArgument("file");
-        const FString* const Panel = Arguments.FindArgument("panel");
-        const FString* const Matches = Arguments.FindArgument("matches");
-        const FStringView Asked = Panel == nullptr ? FEditorPanels::Viewport.GetText() : Panel->View();
-        const FStringView PanelId = Asked == "window" ? FStringView() : Asked;
-        const FString Reference = Matches != nullptr ? FindReference(Editor, *Matches) : FString();
-        if (File != nullptr)
+        return MakeError("script.wait works only as a line of a command file.");
+    }
+    const bool bTasks = Arguments.IsOn("tasks");
+    const FString* const FramesText = Arguments.FindArgument("frames");
+    if (FramesText == nullptr && !bTasks)
+    {
+        return MakeError("script.wait needs --frames=<n>, --tasks or both.");
+    }
+    TArray<FString> Waits;
+    if (FramesText != nullptr)
+    {
+        const TOptional<int32> Frames = FramesText->ToInt32();
+        if (!Frames.IsSet() || Frames.GetValue() < 0)
         {
-            return SavePicture(Editor, *File, PanelId, Reference);
+            return MakeError("--frames takes a whole number of frames, 0 or more, not '{}'.", *FramesText);
         }
-        const TResult<FString> Path = MakePicturePath(Editor);
-        ENGINE_RETURN_IF_ERROR(Path);
-        return SavePicture(Editor, Path.GetValue(), PanelId, Reference);
-    },
-    });
+        Data.WaitFrames = Frames.GetValue();
+        Waits.Add(FString::FormatCount(Frames.GetValue(), "frame", "frames"));
+    }
+    if (bTasks)
+    {
+        Data.bWaitForTasks = true;
+        Waits.Add(FString::FormatCount(FEditorTasks::GetTasks(Editor).Num(), "background task", "background tasks"));
+    }
+    return FCommandResult(FString::Format("Waiting for {}.", FString::Join(Waits, " and ")));
+}
+
+TResult<FCommandResult> FEditorScripts::RunKey(MEditor& Editor, const MCommandArguments& Arguments)
+{
+    const FString& Key = Arguments.GetArgument("key");
+    MWindow& Window = Editor.GetApplication().GetSubsystem<MWindow>();
+    const bool bDown = Arguments.IsOn("down");
+    const bool bUp = Arguments.IsOn("up");
+    if (bDown && bUp)
+    {
+        return MakeError("script.key takes --down or --up, not both; with neither it presses and lets go.");
+    }
+    if (!bUp)
+    {
+        ENGINE_RETURN_IF_ERROR(Window.QueueKey(Key, true));
+    }
+    if (!bDown)
+    {
+        ENGINE_RETURN_IF_ERROR(Window.QueueKey(Key, false));
+    }
+    const FStringView Done = bDown ? "Holding" : (bUp ? "Let go of" : "Pressed");
+    return FCommandResult(FString::Format("{} {}.", Done, Key));
+}
+
+TResult<FCommandResult> FEditorScripts::RunType(MEditor& Editor, const MCommandArguments& Arguments)
+{
+    const FString& Text = Arguments.GetArgument("text");
+    Editor.GetApplication().GetSubsystem<MWindow>().QueueText(Text);
+    return FCommandResult(FString::Format("Typed '{}'.", Text));
+}
+
+TResult<FCommandResult> FEditorScripts::RunScreenshot(MEditor& Editor, const MCommandArguments& Arguments)
+{
+    const FString* const File = Arguments.FindArgument("file");
+    const FString* const Panel = Arguments.FindArgument("panel");
+    const FString* const Matches = Arguments.FindArgument("matches");
+    const FStringView Asked = Panel == nullptr ? FEditorPanels::Viewport.GetText() : Panel->View();
+    const FStringView PanelId = Asked == "window" ? FStringView() : Asked;
+    const FString Reference = Matches != nullptr ? FindReference(Editor, *Matches) : FString();
+    if (File != nullptr)
+    {
+        return SavePicture(Editor, *File, PanelId, Reference);
+    }
+    const TResult<FString> Path = MakePicturePath(Editor);
+    ENGINE_RETURN_IF_ERROR(Path);
+    return SavePicture(Editor, Path.GetValue(), PanelId, Reference);
 }
 
 TResult<void> FEditorScripts::Start(MEditor& Editor, FStringView Path, bool bExitWhenDone, FStringView ReportPath)
@@ -221,12 +246,12 @@ TResult<void> FEditorScripts::Start(MEditor& Editor, FStringView Path, bool bExi
     {
         return MakeError("'{}' runs already: wait for it to end before running '{}'.", Data.Path, Path);
     }
-    Data = FEditorScriptData{
-        .Path = FString(Path),
-        .ReportPath = FString(ReportPath),
-        .RunId = Data.RunId + 1,
-        .bExitWhenDone = bExitWhenDone,
-    };
+    FEditorScriptData Started;
+    Started.Path = FString(Path);
+    Started.ReportPath = FString(ReportPath);
+    Started.RunId = Data.RunId + 1;
+    Started.bExitWhenDone = bExitWhenDone;
+    Data = MoveTemp(Started);
     const TResult<FString> Text = FFileSystem::ReadTextFile(Path);
     if (Text.IsError())
     {
@@ -247,15 +272,15 @@ TResult<TArray<FMenuItem>> FEditorScripts::BuildMenu(MEditor& Editor, FStringVie
     }
     if (Name.Equals("Content", ECaseSensitivity::Insensitive))
     {
-        return FContentBrowser::BuildMoreMenu(FContentBrowserData{});
+        return FContentBrowser::BuildMoreMenu(FContentBrowserData());
     }
     if (Name.Equals("ContentFilter", ECaseSensitivity::Insensitive))
     {
-        return FContentBrowser::BuildFilterMenu(FContentBrowserData{}, Editor);
+        return FContentBrowser::BuildFilterMenu(FContentBrowserData(), Editor);
     }
     if (Name.Equals("OutlinerMore", ECaseSensitivity::Insensitive))
     {
-        return FOutliner::BuildMoreMenu(FOutlinerData{});
+        return FOutliner::BuildMoreMenu(FOutlinerData());
     }
     if (Name.Equals("OutlinerFilter", ECaseSensitivity::Insensitive))
     {
@@ -280,7 +305,7 @@ TResult<TArray<FMenuItem>> FEditorScripts::BuildMenu(MEditor& Editor, FStringVie
     }
     if (Name.Equals("ViewportGround", ECaseSensitivity::Insensitive))
     {
-        return FViewportMenus::BuildContextMenu(FViewportData{}, Editor);
+        return FViewportMenus::BuildContextMenu(FViewportData(), Editor);
     }
     return FMainWindow::BuildMenuByName(Editor, Name);
 }
@@ -398,7 +423,7 @@ TResult<FCommandResult> FEditorScripts::Expect(MEditor& Editor, const MCommandAr
     else if (const FString* const Section = Arguments.FindArgument("section"))
     {
         What = FString::Format("Project Settings section '{}'", *Section);
-        const TArray<FSettingsSectionView> Sections = FProjectSettings::GetSections(FProjectSettingsData{}, Editor);
+        const TArray<FSettingsSectionView> Sections = FProjectSettings::GetSections(FProjectSettingsData(), Editor);
         const FString* const Index = Arguments.FindArgument("index");
         for (int32 Place = 0; Place < Sections.Num() && !bFound; ++Place)
         {
@@ -421,8 +446,8 @@ TResult<FCommandResult> FEditorScripts::Expect(MEditor& Editor, const MCommandAr
     {
         return MakeError("Expected the {}, but there is none.", What);
     }
-    return FCommandResult{.Message = bFound ? FString::Format("The {} is there, as expected.", What)
-                                            : FString::Format("There is no {}, as expected.", What)};
+    return FCommandResult(bFound ? FString::Format("The {} is there, as expected.", What)
+                                 : FString::Format("There is no {}, as expected.", What));
 }
 
 void FEditorScripts::Update(MEditor& Editor)
@@ -477,13 +502,13 @@ void FEditorScripts::Update(MEditor& Editor)
         }
         ++Data.NextLine;
         Data.WaitStart = 0;
-        Data.Records.Add({
-            .Time = static_cast<double>(FTrace::Now()) * 1.0e-9,
-            .Source = EChangeSource::Tool,
-            .Line = Line,
-            .Result = FString::Format("Did not run: the scene still loaded after {} s.", MaxLoadSeconds),
-            .bSucceeded = false,
-        });
+        FCommandRecord Skipped;
+        Skipped.Time = static_cast<double>(FTrace::Now()) * 1.0e-9;
+        Skipped.Source = EChangeSource::Tool;
+        Skipped.Line = Line;
+        Skipped.Result = FString::Format("Did not run: the scene still loaded after {} s.", MaxLoadSeconds);
+        Skipped.bSucceeded = false;
+        Data.Records.Add(MoveTemp(Skipped));
         FLog::Error(LogEditorScripts, "'{}' failed: {}", Line, Data.Records.Last().Result);
         return;
     }
@@ -492,11 +517,11 @@ void FEditorScripts::Update(MEditor& Editor)
     ++Data.NextLine;
     MConsole& Console = Editor.GetApplication().GetConsole();
     Data.ConsolePrintStart = Console.GetPrintCount();
-    Data.Records.Add({
-        .Time = static_cast<double>(FTrace::Now()) * 1.0e-9,
-        .Source = EChangeSource::Tool,
-        .Line = Line,
-    });
+    FCommandRecord Record;
+    Record.Time = static_cast<double>(FTrace::Now()) * 1.0e-9;
+    Record.Source = EChangeSource::Tool;
+    Record.Line = Line;
+    Data.Records.Add(MoveTemp(Record));
     Data.bLineOpen = true;
     Data.bInLine = true;
     Console.Execute(Line);
@@ -557,7 +582,7 @@ TResult<FCommandResult> FEditorScripts::SavePicture(MEditor& Editor, FStringView
         }
         Application.GetConsole().PrintResult(Result, FString::Format("Saved a picture to '{}'.", Saved));
     });
-    return FCommandResult{.Message = FString::Format("Saving a picture to '{}'.", Path)};
+    return FCommandResult(FString::Format("Saving a picture to '{}'.", Path));
 }
 
 void FEditorScripts::CloseLine(MEditor& Editor)

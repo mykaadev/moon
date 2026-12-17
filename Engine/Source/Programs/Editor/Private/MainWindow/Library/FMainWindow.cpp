@@ -113,7 +113,7 @@ TArray<FMenuItem> FMainWindow::BuildPlayOptions(MEditor& Editor)
     return Items;
 }
 
-FRunResult FMainWindow::RunMenuItem(MEditor& Editor, const FMenuItem& Item)
+TResult<FString> FMainWindow::RunMenuItem(MEditor& Editor, const FMenuItem& Item)
 {
     if (Item.Type != EMenuItemType::Action)
     {
@@ -150,16 +150,13 @@ FRunResult FMainWindow::RunMenuItem(MEditor& Editor, const FMenuItem& Item)
         FEditorBuilds::SetConfiguration(Editor, Item.Value);
         break;
     case EMainWindowAction::OpenDocument:
-        if (const TResult<void> Opened = FPlatformShell::OpenFile(FPath::Combine(ENGINE_DIRECTORY, Item.Value)); Opened.IsError())
-        {
-            return {.Message = Opened.GetError().Message, .Type = EUINotify::Warning};
-        }
+        ENGINE_RETURN_IF_ERROR(FPlatformShell::OpenFile(FPath::Combine(ENGINE_DIRECTORY, Item.Value)));
         break;
     case EMainWindowAction::ShowAbout:
         GetData(Editor).bOpenAbout = true;
         break;
     }
-    return {};
+    return FString();
 }
 
 FPlayControlsView FMainWindow::GetPlayControls(MEditor& Editor)
@@ -169,15 +166,15 @@ FPlayControlsView FMainWindow::GetPlayControls(MEditor& Editor)
     const FStringView PlayTip = "Play the game in the viewport, in a world of its own (Alt P)\nChanges made while it plays are gone when it stops";
     const FStringView PauseOnTip = "Pause the game\nChanges made while it plays are gone when it stops";
     const FStringView PauseOffTip = "Let the game run again\nChanges made while it plays are gone when it stops";
-    return {
-        .PlayLabel = FString(bPlaying && !bPaused ? FStringView("Pause") : (bPaused ? FStringView("Resume") : FStringView("Play"))),
-        .PlayIcon = bPlaying && !bPaused ? EUIIcon::Pause : EUIIcon::Play,
-        .PlayTone = bPlaying ? EUITone::Warning : EUITone::Ok,
-        .PlayTooltip = FString(bPlaying ? (bPaused ? PauseOffTip : PauseOnTip) : PlayTip),
-        .bCanStep = Editor.GetCommands().CanRun("play.step"),
-        .bCanStop = Editor.GetCommands().CanRun("play.stop"),
-        .bPlaying = bPlaying,
-    };
+    FPlayControlsView View;
+    View.PlayLabel = FString(bPlaying && !bPaused ? FStringView("Pause") : (bPaused ? FStringView("Resume") : FStringView("Play")));
+    View.PlayIcon = bPlaying && !bPaused ? EUIIcon::Pause : EUIIcon::Play;
+    View.PlayTone = bPlaying ? EUITone::Warning : EUITone::Ok;
+    View.PlayTooltip = FString(bPlaying ? (bPaused ? PauseOffTip : PauseOnTip) : PlayTip);
+    View.bCanStep = Editor.GetCommands().CanRun("play.step");
+    View.bCanStop = Editor.GetCommands().CanRun("play.stop");
+    View.bPlaying = bPlaying;
+    return View;
 }
 
 void FMainWindow::PressPlay(MEditor& Editor)
@@ -189,19 +186,19 @@ FToolbarView FMainWindow::GetToolbar(MEditor& Editor)
 {
     const int32 Unsaved = Editor.GetActiveFile().GetUnsavedCount();
     const bool bBuilding = FEditorBuilds::IsBuilding(Editor);
-    return {
-        .SaveLabel = Unsaved > 0 ? FString::Format("Save All {}", Unsaved) : FString("Save All"),
-        .bCanSave = Unsaved > 0,
-        .SaveTooltip = Unsaved > 0 ? FString::Format("Save All (Ctrl S)\n{} unsaved in {}",
+    FToolbarView View;
+    View.SaveLabel = Unsaved > 0 ? FString::Format("Save All {}", Unsaved) : FString("Save All");
+    View.bCanSave = Unsaved > 0;
+    View.SaveTooltip = Unsaved > 0 ? FString::Format("Save All (Ctrl S)\n{} unsaved in {}",
                                          FString::FormatCount(Unsaved, "object", "objects"), Editor.GetActiveFile().GetName())
-                                   : FString::Format("Save All (Ctrl S)\n{} is saved", Editor.GetActiveFile().GetName()),
-        .Configuration = FString::Format("{}  {}", FEditorBuilds::GetConfiguration(Editor), SUI::IconText(EUIIcon::ChevronDown)),
-        .BuildLabel = FString(bBuilding ? FStringView("Cancel Build") : FStringView("Build & Run")),
-        .bBuilding = bBuilding,
-        .BuildTooltip = bBuilding ? FString("Stop the running build")
+                                   : FString::Format("Save All (Ctrl S)\n{} is saved", Editor.GetActiveFile().GetName());
+    View.Configuration = FString::Format("{}  {}", FEditorBuilds::GetConfiguration(Editor), SUI::IconText(EUIIcon::ChevronDown));
+    View.BuildLabel = FString(bBuilding ? FStringView("Cancel Build") : FStringView("Build & Run"));
+    View.bBuilding = bBuilding;
+    View.BuildTooltip = bBuilding ? FString("Stop the running build")
                                   : FString::Format("Build & Run (Ctrl F5)\nBuilds the game ({}) and starts it in its own window",
-                                        FEditorBuilds::GetConfiguration(Editor)),
-    };
+                                        FEditorBuilds::GetConfiguration(Editor));
+    return View;
 }
 
 void FMainWindow::PressBuild(MEditor& Editor)
@@ -213,7 +210,9 @@ void FMainWindow::PressBuild(MEditor& Editor)
 FStatusBarView FMainWindow::GetStatusBar(MEditor& Editor)
 {
     // What the editor does now, in a chip of its color
-    FStatusBarView View{.State = FString("Ready"), .StateTone = EUITone::Accent};
+    FStatusBarView View;
+    View.State = "Ready";
+    View.StateTone = EUITone::Accent;
     if (const MProjectBuildTask* const Build = FEditorBuilds::GetTask(Editor); Build != nullptr && Build->IsBuilding())
     {
         View.State = "Building";
@@ -301,9 +300,11 @@ FBuildFailedView FMainWindow::GetBuildFailed(MEditor& Editor)
 
 FAboutView FMainWindow::GetAbout(MEditor& Editor)
 {
-    return {.Version = FString::Format("Version 0.1 \xC2\xB7 {}", GetBuildText()),
-        .Project = FString(Editor.GetProjectName()),
-        .EngineFolder = FString(ENGINE_DIRECTORY)};
+    FAboutView View;
+    View.Version = FString::Format("Version 0.1 \xC2\xB7 {}", GetBuildText());
+    View.Project = FString(Editor.GetProjectName());
+    View.EngineFolder = FString(ENGINE_DIRECTORY);
+    return View;
 }
 
 FMenuItem FMainWindow::Action(

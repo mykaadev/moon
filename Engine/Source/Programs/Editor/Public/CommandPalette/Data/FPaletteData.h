@@ -12,14 +12,14 @@ struct FPaletteData final
     bool bFocusSearch = false;
 
     /** The search text */
-    FString Query{};
+    FString Query;
 
     /** The id of the chosen command */
-    FString Chosen{};
+    FString Chosen;
 
     /** The arguments typed for the chosen command */
-    FString Inputs{};
+    FString Inputs;
 
     /** The id of the command the arguments were typed for */
-    FString InputsFor{};
+    FString InputsFor;
 };

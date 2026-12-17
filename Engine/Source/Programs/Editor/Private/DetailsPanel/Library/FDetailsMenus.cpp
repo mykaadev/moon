@@ -97,7 +97,7 @@ TArray<FMenuItem> FDetails::BuildPropertyMenu(const FDetailsData& Data, MEditor&
     return Items;
 }
 
-FRunResult FDetails::RunMenuItem(FDetailsData& Data, MEditor& Editor, const FMenuItem& Item)
+TResult<FString> FDetails::RunMenuItem(FDetailsData& Data, MEditor& Editor, const FMenuItem& Item)
 {
     if (Item.Type != EMenuItemType::Action)
     {
@@ -119,7 +119,7 @@ FRunResult FDetails::RunMenuItem(FDetailsData& Data, MEditor& Editor, const FMen
         break;
     case EDetailsAction::CopyId:
         SUI::CopyToClipboard(Editor.GetSelection().GetId().ToString());
-        return {.Message = FString::Format("Copied the id of {}.", Editor.GetSelection().GetName()), .Type = EUINotify::Success};
+        return FString::Format("Copied the id of {}.", Editor.GetSelection().GetName());
     case EDetailsAction::CollapseAll:
     case EDetailsAction::ExpandAll:
         Data.Folded.SetNum(0);
@@ -132,5 +132,5 @@ FRunResult FDetails::RunMenuItem(FDetailsData& Data, MEditor& Editor, const FMen
         }
         break;
     }
-    return {};
+    return FString();
 }

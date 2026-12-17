@@ -12,20 +12,18 @@
 SHistoryPanel::SHistoryPanel(MEditor& InEditor)
     : MEditorTool(InEditor), Editor(InEditor)
 {
-    RegisterPanel({
-        .Id = FEditorPanels::History,
-        .OldIds = {"Level.History"},
-        .Title = "History",
-        .Group = FUIPanelGroups::Scene,
-        .bMainSection = true,
-        .bListed = false,
-        .Icon = EUIIcon::History,
-        .DefaultDock = EUIDock::RightBottom,
-        .Draw = [this]()
+    FUIPanelDesc HistoryPanel(FEditorPanels::History, "History");
+    HistoryPanel.OldIds = {"Level.History"};
+    HistoryPanel.Group = FUIPanelGroups::Scene;
+    HistoryPanel.bMainSection = true;
+    HistoryPanel.bListed = false;
+    HistoryPanel.Icon = EUIIcon::History;
+    HistoryPanel.DefaultDock = EUIDock::RightBottom;
+    HistoryPanel.Draw = [this]()
     {
         Draw();
-    },
-    });
+    };
+    RegisterPanel(MoveTemp(HistoryPanel));
 }
 
 void SHistoryPanel::Draw()

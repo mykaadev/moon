@@ -4,7 +4,7 @@
 #include "MEditor.h"
 #include "Misc/MCommandLine.h"
 
-static constexpr FLogCategory LogEditorShell{"EditorShell"};
+static constexpr FLogCategory LogEditorShell = FLogCategory("EditorShell");
 
 int RunEditorShell(int ArgumentCount, char** Arguments, FStringView ProjectName, FCreateGameFunction CreateGameFunction)
 {

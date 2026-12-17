@@ -27,13 +27,13 @@ public: // Functions
     [[nodiscard]] static FMenuItem Action(FStringView Label, ActionType Action, bool bChecked = false,
         bool bEnabled = true, FStringView Value = {}, FStringView Tooltip = {})
     {
-        return {.Type = EMenuItemType::Action,
-            .Label = FString(Label),
-            .Tooltip = FString(Tooltip),
-            .bEnabled = bEnabled,
-            .bChecked = bChecked,
-            .Action = static_cast<int32>(Action),
-            .Value = FString(Value)};
+        FMenuItem Item = FMenuItem(EMenuItemType::Action, Label);
+        Item.Tooltip = FString(Tooltip);
+        Item.bEnabled = bEnabled;
+        Item.bChecked = bChecked;
+        Item.Action = static_cast<int32>(Action);
+        Item.Value = FString(Value);
+        return Item;
     }
 
     /** Browse to Asset for Asset, an entity's asset; unavailable, with the reason, when Asset is an error */
@@ -64,11 +64,11 @@ public: // Functions
     template <typename ActionType>
     [[nodiscard]] static FMenuItem Field(FStringView Hint, FStringView Value, ActionType Action, bool bSameLine = false)
     {
-        return {.Type = EMenuItemType::Field,
-            .Label = FString(Hint),
-            .Action = static_cast<int32>(Action),
-            .Value = FString(Value),
-            .bSameLine = bSameLine};
+        FMenuItem Item = FMenuItem(EMenuItemType::Field, Hint);
+        Item.Action = static_cast<int32>(Action);
+        Item.Value = FString(Value);
+        Item.bSameLine = bSameLine;
+        return Item;
     }
 
     /** The project's prefabs, each an item that places it with Where, such as --parent=Rock, as one undo step */
@@ -94,6 +94,6 @@ public: // Functions
     static void AddExtensions(
         TArray<FMenuItem>& Items, class MEditorContext& Editor, FStringView Menu, const MCommandArguments& Subject = {});
 
-    /** Runs Item when it is a command or lines; nothing for the other types */
-    [[nodiscard]] static FRunResult Run(class MEditorContext& Editor, const FMenuItem& Item);
+    /** Runs Item when it is a command or lines, and nothing for the other types; the text to show, empty for none */
+    [[nodiscard]] static TResult<FString> Run(class MEditorContext& Editor, const FMenuItem& Item);
 };

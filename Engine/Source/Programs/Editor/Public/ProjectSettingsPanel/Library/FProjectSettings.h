@@ -1,11 +1,11 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "Menus/MenusTypes.h"
 #include "ProjectSettingsPanel/Data/FProjectSettingsData.h"
 
 // Project Settings' logic: the sections, the rows each shows, the layer a change goes to, and
-// every change: a setting's value, the project file's fields, and a command's keys
+// every change: a setting's value, the project file's fields, and a command's keys. A change
+// gives the text to show, empty for none, or why it failed
 class FProjectSettings final
 {
 public: // Functions
@@ -70,21 +70,21 @@ public: // Functions
     // A setting's row
 
     /** Sets the setting Name to Text in the layer its row writes to, and saves the layer's file */
-    [[nodiscard]] static FRunResult SetValue(const FProjectSettingsData& Data, class MEditor& Editor, FStringView Name, FStringView Text);
+    [[nodiscard]] static TResult<FString> SetValue(const FProjectSettingsData& Data, class MEditor& Editor, FStringView Name, FStringView Text);
 
     /** Turns a check setting on or off, from its row */
-    [[nodiscard]] static FRunResult SetOn(const FProjectSettingsData& Data, class MEditor& Editor, const FSettingRowView& Row, bool bOn);
+    [[nodiscard]] static TResult<FString> SetOn(const FProjectSettingsData& Data, class MEditor& Editor, const FSettingRowView& Row, bool bOn);
 
     /** Sets a choices setting to its Choice-th value, from its row */
-    [[nodiscard]] static FRunResult SetChoice(
+    [[nodiscard]] static TResult<FString> SetChoice(
         const FProjectSettingsData& Data, class MEditor& Editor, const FSettingRowView& Row, int32 Choice);
 
     /** Keeps the text typed for a setting, and writes it when it was submitted and differs */
-    [[nodiscard]] static FRunResult TypeText(FProjectSettingsData& Data, class MEditor& Editor,
+    [[nodiscard]] static TResult<FString> TypeText(FProjectSettingsData& Data, class MEditor& Editor,
         const FSettingRowView& Row, FStringView Text, bool bSubmitted);
 
     /** Takes the setting's value out of the layer its row writes to */
-    [[nodiscard]] static FRunResult Reset(const FProjectSettingsData& Data, class MEditor& Editor, FStringView Name);
+    [[nodiscard]] static TResult<FString> Reset(const FProjectSettingsData& Data, class MEditor& Editor, FStringView Name);
 
     /** Shows what each layer holds for the setting, or folds it */
     static void ToggleUnfolded(FProjectSettingsData& Data, FStringView Name);
@@ -101,10 +101,10 @@ public: // Functions
     [[nodiscard]] static bool IsRecording(const FProjectSettingsData& Data) { return !Data.RecordingFor.IsEmpty(); }
 
     /** Takes the keys pressed while recording: Esc cancels, Backspace clears them, others become the command's keys */
-    [[nodiscard]] static FRunResult TakeKeys(FProjectSettingsData& Data, class MEditor& Editor, FStringView Pressed);
+    [[nodiscard]] static TResult<FString> TakeKeys(FProjectSettingsData& Data, class MEditor& Editor, FStringView Pressed);
 
     /** Puts the command Id's keys back to its default */
-    [[nodiscard]] static FRunResult ResetKeys(class MEditor& Editor, FStringView Id);
+    [[nodiscard]] static TResult<FString> ResetKeys(class MEditor& Editor, FStringView Id);
 
     // The project file
 
@@ -112,11 +112,11 @@ public: // Functions
     [[nodiscard]] static FProjectFileView GetProjectFile(FProjectSettingsData& Data, class MEditor& Editor, bool bEditing);
 
     /** Keeps the text typed for Field, and saves it to the project file when submitted and changed */
-    [[nodiscard]] static FRunResult TypeProjectField(
+    [[nodiscard]] static TResult<FString> TypeProjectField(
         FProjectSettingsData& Data, class MEditor& Editor, EProjectField Field, FStringView Text, bool bSubmitted);
 
     /** Points Field (the startup scene or the game settings) at the asset Id, or at none, and saves the project file */
-    [[nodiscard]] static FRunResult SetProjectAsset(FProjectSettingsData& Data, class MEditor& Editor, EProjectField Field, FAssetId Id);
+    [[nodiscard]] static TResult<FString> SetProjectAsset(FProjectSettingsData& Data, class MEditor& Editor, EProjectField Field, FAssetId Id);
 
     // The game settings
 
@@ -126,12 +126,12 @@ public: // Functions
      * once no field is being edited. Says why when the project names no file, or the file is
      * not one of a registered struct
      */
-    [[nodiscard]] static FRunResult EditGameSettings(FProjectSettingsData& Data, class MEditor& Editor, bool bEditing,
+    [[nodiscard]] static TResult<void> EditGameSettings(FProjectSettingsData& Data, class MEditor& Editor, bool bEditing,
         const TFunction<bool(const struct FStructInfo& Struct, void* Object)>& DrawGrid);
 
     /**
      * Writes a game settings file of the registered struct at Index, with its defaults, as
      * Content/Settings/<Project>.toml, and names it in the project file
      */
-    [[nodiscard]] static FRunResult CreateGameSettings(FProjectSettingsData& Data, class MEditor& Editor, int32 Index);
+    [[nodiscard]] static TResult<FString> CreateGameSettings(FProjectSettingsData& Data, class MEditor& Editor, int32 Index);
 };

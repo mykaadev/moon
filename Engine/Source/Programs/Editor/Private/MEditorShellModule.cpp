@@ -57,13 +57,13 @@ private: // Functions
     template <typename ToolType>
     static void RegisterTool(MEditorTools& Tools)
     {
-        Tools.Register({
-            .Id = ToolType::ToolId,
-            .Create = [](MEditorContext& Editor) -> TUniquePtr<MEditorTool>
+        FEditorToolDesc Desc;
+        Desc.Id = ToolType::ToolId;
+        Desc.Create = [](MEditorContext& Editor) -> TUniquePtr<MEditorTool>
         {
             return MakeUnique<ToolType>(static_cast<MEditor&>(Editor));
-        },
-        });
+        };
+        Tools.Register(MoveTemp(Desc));
     }
 };
 

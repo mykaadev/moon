@@ -2,6 +2,7 @@
 
 #include "Application/MApplicationClient.h"
 #include "Assets/FAssetId.h"
+#include "Commands/AuthoringCommandsTypes.h"
 #include "Commands/MCommands.h"
 #include "CoreMinimal.h"
 #include "EditorContext/MEditorContext.h"
@@ -81,6 +82,9 @@ public: // Functions
 
     /** True while the play world shows, for the game or a prefab's simulation, paused or not */
     [[nodiscard]] bool IsPlaying() const override { return Game.IsValid() || bSimulatingPrefab; }
+
+    /** True while the open documents can change: no play world shows */
+    [[nodiscard]] bool CanEdit() const { return !IsPlaying(); }
 
     /** True while the game is paused */
     [[nodiscard]] bool IsPaused() const { return bPaused; }
@@ -237,8 +241,8 @@ public: // Functions
     /** The project file */
     [[nodiscard]] FString GetProjectFile() const;
 
-    /** What the asset commands use: the registry, the open scene, the components and the project file */
-    [[nodiscard]] struct FAssetCommandContext GetAssetContext();
+    /** What the authoring commands use, for tools that read references outside a command; filled before the first frame */
+    [[nodiscard]] const FAuthoringCommandContext& GetAuthoringContext() const { return AuthoringContext; }
 
 private: // Functions
     /** Selects Entities, the last one primary, or the folder Folder; counts a change when it differs from before */
@@ -268,8 +272,9 @@ private: // Functions
     /** Registers the editor's commands, and each command in the console */
     void RegisterCommands();
 
-    /** Registers every authoring command: the scene, world, asset and prefab ones */
-    void RegisterLibraryCommands();
+    /** What the authoring commands need from the editor. They work on the scene and the open prefabs, change them only
+     *  while CanEdit, and start from the selection and the middle of the view */
+    [[nodiscard]] FAuthoringCommandContext MakeAuthoringContext();
 
     /** Registers undo, redo and the command palette */
     void RegisterEditCommands();
@@ -280,17 +285,59 @@ private: // Functions
     /** Registers pause, step, stop and the prefab simulation */
     void RegisterRunCommands();
 
-    /** Registers the startup scene and the builds */
+    /** Registers the startup scene */
     void RegisterProjectCommands();
 
     /** Registers the editor's restarts, with and without a build */
     void RegisterRestartCommands();
 
-    /** Registers the Content Browser, panel and quit commands */
+    /** Registers the commands that find assets: the Content Browser, opening, browsing to one and copying its id */
+    void RegisterAssetCommands();
+
+    /** Registers the panel, layout and quit commands */
     void RegisterWindowCommands();
 
     /** Registers each command in the console by its id, and the console's select */
     void RegisterConsoleCommands();
+
+    /** Takes back the last change of the active document, for edit.undo */
+    TResult<FCommandResult> RunUndo();
+
+    /** Makes the last undone change of the active document again, for edit.redo */
+    TResult<FCommandResult> RunRedo();
+
+    /** Plays the game as simulate and here of Arguments say, for play.start */
+    TResult<FCommandResult> RunPlay(const MCommandArguments& Arguments);
+
+    /** Leaves the game's camera or takes it back, for play.eject */
+    TResult<FCommandResult> RunEject();
+
+    /** Sets the time scale to scale of Arguments, from 0 to 10, for play.timeScale */
+    TResult<FCommandResult> RunTimeScale(const MCommandArguments& Arguments);
+
+    /** Pauses the game or lets it run again, for play.pause */
+    TResult<FCommandResult> RunPause();
+
+    /** Runs a copy of the open prefab, for prefab.simulate */
+    TResult<FCommandResult> RunSimulatePrefab();
+
+    /** Brings the Content Browser to the front, or closes it when it is there, for content.toggle */
+    TResult<FCommandResult> RunToggleContent();
+
+    /** Opens asset of Arguments where it is edited, for asset.open */
+    TResult<FCommandResult> RunOpenAsset(const MCommandArguments& Arguments);
+
+    /** Shows asset of Arguments, or the one in front, in the Content Browser, for content.browse */
+    TResult<FCommandResult> RunBrowse(const MCommandArguments& Arguments);
+
+    /** Puts the id of asset of Arguments, or of the browsed one, on the clipboard, for asset.copyid */
+    TResult<FCommandResult> RunCopyAssetId(const MCommandArguments& Arguments);
+
+    /** Brings panel of Arguments to the front, for panel.show */
+    TResult<FCommandResult> RunShowPanel(const MCommandArguments& Arguments);
+
+    /** Fails when a layout preset of the editor names a panel that is not registered, for layout.check */
+    TResult<FCommandResult> RunCheckLayouts();
 
     /** Runs the command Id with the console words Words, printing its result or error */
     void RunFromConsole(class MConsole& Console, FStringView Id, TArrayView<const FString> Words);
@@ -336,7 +383,7 @@ private: // Functions
 
 private: // Variables
     /** The log category of the editor */
-    static constexpr FLogCategory LogEditor{"Editor"};
+    static constexpr FLogCategory LogEditor = FLogCategory("Editor");
 
     /** The name of the project */
     FString ProjectName;
@@ -349,6 +396,9 @@ private: // Variables
 
     /** The application's commands, from OnStart to OnShutdown */
     MCommands* Commands = nullptr;
+
+    /** What the authoring commands use, from the moment they are registered to OnShutdown */
+    FAuthoringCommandContext AuthoringContext;
 
     /** The open documents, the scene first */
     TArray<TUniquePtr<class MEditorDocument>> Documents;

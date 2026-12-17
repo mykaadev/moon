@@ -1,7 +1,6 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "UI/UITypes.h"
 
 // What an entry of a menu is
 enum class EMenuItemType : uint8
@@ -26,18 +25,8 @@ struct FMenuChoice final
     int32 Index = IndexNone;
 
     /** For a field: the text it holds now */
-    FString Value{};
+    FString Value;
 
     /** True when an item was chosen or typed in */
     [[nodiscard]] bool IsSet() const { return Index != IndexNone; }
-};
-
-// What running an editor action gave, for a notice; an empty message shows nothing
-struct FRunResult final
-{
-    /** The notice's text */
-    FString Message{};
-
-    /** The notice's type: Warning when the action failed */
-    EUINotify Type = EUINotify::Info;
 };

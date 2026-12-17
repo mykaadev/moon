@@ -10,31 +10,31 @@
 struct FDetailsData final
 {
     /** The property search */
-    FString Search{};
+    FString Search;
 
     /** The components that are folded, by their keys */
-    TArray<FString> Folded{};
+    TArray<FString> Folded;
 
     /** The edit that is open while a field is held */
-    TOptional<FDetailsEdit> Edit{};
+    TOptional<FDetailsEdit> Edit;
 
     /** While several entities are edited together, the ones besides the primary, which an edit that begins takes in too */
-    TArray<MEntity> EditOthers{};
+    TArray<MEntity> EditOthers;
 
     /** The paths whose "Multiple Values" was clicked */
-    TArray<FString> RevealedPaths{};
+    TArray<FString> RevealedPaths;
 
     /** The selection the revealed paths belong to */
-    TArray<MEntity> RevealedFor{};
+    TArray<MEntity> RevealedFor;
 
     /** The paths changed while the current component's grid drew, which go to the other selected entities */
-    TArray<FString> ChangedNow{};
+    TArray<FString> ChangedNow;
 
     /** The entity whose property label was right-clicked */
-    MEntity ContextEntity{};
+    MEntity ContextEntity;
 
     /** The path of the right-clicked property */
-    FString ContextPath{};
+    FString ContextPath;
 
     /** True when the property menu opens next */
     bool bOpenPropertyMenu = false;
@@ -43,8 +43,8 @@ struct FDetailsData final
     bool bOpenAddMenu = false;
 
     /** The name typed for the selected folder */
-    FString FolderName{};
+    FString FolderName;
 
     /** The folder the name was typed for */
-    FString FolderNameOf{};
+    FString FolderNameOf;
 };

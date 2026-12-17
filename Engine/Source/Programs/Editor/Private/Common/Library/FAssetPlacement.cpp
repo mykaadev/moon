@@ -50,7 +50,7 @@ bool FAssetPlacement::Place(MEditor& Editor, const FAssetEntry& Entry, const FVe
     }
     // In a prefab, under its root, where it was put: a prefab keeps one root
     const MEntity Parent = FindPrefabRoot(Editor);
-    const FVector Local = Parent.IsValid() ? FTransform{Location, FQuat::Identity(), FVector::One()}
+    const FVector Local = Parent.IsValid() ? FTransform(Location, FQuat::Identity(), FVector::One())
                                                  .GetRelativeTo(Parent.GetComponent<FTransformComponent>().World)
                                                  .Location
                                            : Location;
@@ -91,7 +91,7 @@ FVector FAssetPlacement::GetRestingPoint(MEditor& Editor, const FAssetEntry& Ent
         Assets.RequestMesh(Entry.Id);
         return Location;
     }
-    return Location - FVector{0.0f, 0.0f, FMath::Min(Loaded->GetBoundsMin().Z, 0.0f)};
+    return Location - FVector(0.0f, 0.0f, FMath::Min(Loaded->GetBoundsMin().Z, 0.0f));
 }
 
 MEntity FAssetPlacement::FindPrefabRoot(MEditor& Editor)
@@ -121,10 +121,13 @@ MEntity FAssetPlacement::BuildPreview(MEditor& Editor, const FAssetEntry& Entry,
     {
         const MEntity Sprite = World.CreateEntity(MAssetRegistry::GetDisplayName(Entry));
         Sprite.AddComponent<FTransformComponent>({});
-        Sprite.AddComponent<FSpriteComponent>({.Texture = Texture->Id, .Size = Size});
+        FSpriteComponent Look;
+        Look.Texture = Texture->Id;
+        Look.Size = Size;
+        Sprite.AddComponent(Look);
         if (Flipbook != nullptr)
         {
-            Sprite.AddComponent<FFlipbookComponent>({.Flipbook = Flipbook->Id});
+            Sprite.AddComponent<FFlipbookComponent>().Flipbook = Flipbook->Id;
         }
         return Sprite;
     }
@@ -133,7 +136,7 @@ MEntity FAssetPlacement::BuildPreview(MEditor& Editor, const FAssetEntry& Entry,
         Editor.GetApplication().GetSubsystem<MRenderAssets>().RequestMesh(Entry.Id);
         const MEntity Mesh = World.CreateEntity(MAssetRegistry::GetDisplayName(Entry));
         Mesh.AddComponent<FTransformComponent>({});
-        Mesh.AddComponent<FStaticMeshComponent>({.Mesh = Entry.Id});
+        Mesh.AddComponent<FStaticMeshComponent>().Mesh = Entry.Id;
         return Mesh;
     }
     if (Entry.Type != FWorldAssetTypes::Prefab && Entry.Type != FWorldAssetTypes::Scene)
@@ -152,7 +155,7 @@ bool FAssetPlacement::GetSprite(MEditor& Editor, const FAssetEntry& Entry, const
         // As large as the texture, a centimeter for each pixel
         const TSharedPtr<MTexture> Picture = FAssetThumbnails::FindPicture(Editor, Entry.Id);
         OutTexture = &Entry;
-        OutSize = Picture.IsValid() ? Picture->GetSize() : FVector2{100.0f, 100.0f};
+        OutSize = Picture.IsValid() ? Picture->GetSize() : FVector2(100.0f, 100.0f);
         OutFlipbook = nullptr;
         return true;
     }
@@ -186,10 +189,13 @@ void FAssetPlacement::PlaceSprite(MEditor& Editor, const FAssetEntry& Entry, con
         // The play world keeps no history: the components go straight on
         const MEntity Sprite = Editor.AddEntity(Location);
         Sprite.SetName(Name);
-        Sprite.AddComponent<FSpriteComponent>({.Texture = Entry.Id, .Size = Size});
+        FSpriteComponent Look;
+        Look.Texture = Entry.Id;
+        Look.Size = Size;
+        Sprite.AddComponent(Look);
         if (Flipbook != nullptr)
         {
-            Sprite.AddComponent<FFlipbookComponent>({.Flipbook = Flipbook->Id});
+            Sprite.AddComponent<FFlipbookComponent>().Flipbook = Flipbook->Id;
         }
         return;
     }
@@ -218,7 +224,7 @@ void FAssetPlacement::PlaceMesh(MEditor& Editor, const FAssetEntry& Entry, const
         // The play world keeps no history: the component goes straight on
         const MEntity Mesh = Editor.AddEntity(Place);
         Mesh.SetName(Name);
-        Mesh.AddComponent<FStaticMeshComponent>({.Mesh = Entry.Id});
+        Mesh.AddComponent<FStaticMeshComponent>().Mesh = Entry.Id;
         return;
     }
     const MScopedTransaction Transaction(Editor.GetTransactions(), FString::Format("Place {}", Name), EChangeSource::Editor);

@@ -14,20 +14,17 @@ SProjectSettingsPanel::SProjectSettingsPanel(MEditor& InEditor)
     : MEditorTool(InEditor), Editor(InEditor)
 {
     FProjectSettings::RegisterCommands(*this, Data, Editor);
-    RegisterPanel({
-        .Id = FEditorPanels::ProjectSettings,
-        .Title = "Settings",
-        .Group = FUIPanelGroups::Editor,
-        .bMainSection = true,
-        .bListed = false,
-        .Icon = EUIIcon::Settings,
-        .DefaultDock = EUIDock::Center,
-        .bOpenByDefault = false,
-        .Draw = [this]()
+    FUIPanelDesc Panel = FUIPanelDesc(FEditorPanels::ProjectSettings, "Settings");
+    Panel.Group = FUIPanelGroups::Editor;
+    Panel.bMainSection = true;
+    Panel.bListed = false;
+    Panel.Icon = EUIIcon::Settings;
+    Panel.DefaultDock = EUIDock::Center;
+    Panel.Draw = [this]()
     {
         Draw();
-    },
-    });
+    };
+    RegisterPanel(MoveTemp(Panel));
 }
 
 void SProjectSettingsPanel::Draw()
@@ -280,15 +277,16 @@ void SProjectSettingsPanel::DrawGameSettings(const FProjectFileView& File)
         }
         return;
     }
-    const FPropertyGridContext Context{.Assets = &Editor.GetApplication().GetSubsystem<MAssetRegistry>()};
-    const FRunResult Result = FProjectSettings::EditGameSettings(Data, Editor, SUI::IsAnyItemActive(),
+    FPropertyGridContext Context;
+    Context.Assets = &Editor.GetApplication().GetSubsystem<MAssetRegistry>();
+    const TResult<void> Result = FProjectSettings::EditGameSettings(Data, Editor, SUI::IsAnyItemActive(),
         [&Context](const FStructInfo& Struct, void* Object)
     {
         return SPropertyGrid::Draw("GameSettings", Struct, Object, Context);
     });
-    if (Result.Type == EUINotify::Warning)
+    if (Result.IsError())
     {
-        SUI::TextWrapped(Result.Message, EUITone::Faint);
+        SUI::TextWrapped(Result.GetError().Message, EUITone::Faint);
     }
 }
 
@@ -339,8 +337,8 @@ void SProjectSettingsPanel::DrawShortcuts()
                     "to your own settings file, as keys.<command> settings.",
         EUIFont::Small, EUITone::Faint);
 
-    const FUIColumn Columns[] = {{.Label = "Command", .Width = 0.0f}, {.Label = "Id", .Width = 170.0f},
-        {.Label = "Keys", .Width = 150.0f}, {.Label = "", .Width = 28.0f}};
+    static constexpr FUIColumn Columns[] = {FUIColumn::Stretched("Command"), FUIColumn::Fixed("Id", 170.0f),
+        FUIColumn::Fixed("Keys", 150.0f), FUIColumn::Fixed("", 28.0f)};
     if (!SUI::BeginTable("Shortcuts", Columns, 0.0f, true))
     {
         return;

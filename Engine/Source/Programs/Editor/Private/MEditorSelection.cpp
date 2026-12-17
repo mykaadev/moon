@@ -27,7 +27,7 @@ MEntity MEditor::AddEntity(const FVector& Location)
     // The play world keeps no history
     MWorld& World = GetShownWorld();
     const MEntity Entity = World.CreateEntity(FWorldCommands::MakeUniqueName(World, "Entity"));
-    Entity.AddComponent<FTransformComponent>({.Local = {Location, FQuat::Identity(), FVector::One()}});
+    Entity.AddComponent<FTransformComponent>().Local.Location = Location;
     Select(Entity);
     return Entity;
 }

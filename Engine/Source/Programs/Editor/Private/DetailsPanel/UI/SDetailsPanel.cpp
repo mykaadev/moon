@@ -11,21 +11,19 @@
 SDetailsPanel::SDetailsPanel(MEditor& InEditor)
     : MEditorTool(InEditor), Editor(InEditor)
 {
-    RegisterPanel({
-        .Id = FEditorPanels::Details,
-        .OldIds = {"Level.Details", "Scene.WorldSettings", "Level.WorldSettings"},
-        .Title = "Details",
-        .Group = FUIPanelGroups::Scene,
-        .bMainSection = true,
-        .MenuOrder = 30,
-        .Icon = EUIIcon::Settings,
-        .DefaultDock = EUIDock::RightBottom,
-        .bOpenByDefault = true,
-        .Draw = [this]()
+    FUIPanelDesc Panel = FUIPanelDesc(FEditorPanels::Details, "Details");
+    Panel.OldIds = {"Level.Details", "Scene.WorldSettings", "Level.WorldSettings"};
+    Panel.Group = FUIPanelGroups::Scene;
+    Panel.bMainSection = true;
+    Panel.MenuOrder = 30;
+    Panel.Icon = EUIIcon::Settings;
+    Panel.DefaultDock = EUIDock::RightBottom;
+    Panel.bOpenByDefault = true;
+    Panel.Draw = [this]()
     {
         Draw();
-    },
-    });
+    };
+    RegisterPanel(MoveTemp(Panel));
 }
 
 void SDetailsPanel::OpenAddMenu()

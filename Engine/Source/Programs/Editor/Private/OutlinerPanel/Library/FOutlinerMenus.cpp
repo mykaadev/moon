@@ -137,7 +137,7 @@ TArray<FMenuItem> FOutliner::BuildEmptyMenu(MEditor& Editor)
     return Items;
 }
 
-FRunResult FOutliner::RunMenuItem(FOutlinerData& Data, MEditor& Editor, const FMenuItem& Item, const FMenuChoice& Choice)
+TResult<FString> FOutliner::RunMenuItem(FOutlinerData& Data, MEditor& Editor, const FMenuItem& Item, const FMenuChoice& Choice)
 {
     if (Item.Type != EMenuItemType::Action && Item.Type != EMenuItemType::Field)
     {
@@ -193,5 +193,5 @@ FRunResult FOutliner::RunMenuItem(FOutlinerData& Data, MEditor& Editor, const FM
         (void)Editor.RunCommand("panel.show", MCommandArguments().SetArgument("panel", FEditorPanels::Details.GetText()));
         break;
     }
-    return {};
+    return FString();
 }

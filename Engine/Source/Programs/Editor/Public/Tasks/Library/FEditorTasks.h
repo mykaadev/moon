@@ -7,8 +7,11 @@
 // progress in the status bar and can be stopped there or with task.cancel. A task leaves the list
 // once it has ended; one that failed prints why in the console
 //
-//     FEditorTasks::Start(Data, {.Text = "Building Sandbox", .Update = Advance, .Cancel = Stop});
-//     FEditorTasks::Update(Editor);
+//     FEditorTask Build;
+//     Build.Text = "Building Sandbox";
+//     Build.Update = Advance;
+//     Build.Cancel = Stop;
+//     FEditorTasks::Start(Editor, Build);
 class FEditorTasks final
 {
 public: // Functions
@@ -52,6 +55,9 @@ public: // Functions
     [[nodiscard]] static FString Describe(const FEditorTaskData& Data);
 
 private:
+    /** Stops the task numbered id of Arguments, or every task that can be stopped, for task.cancel */
+    static TResult<struct FCommandResult> RunCancel(class MEditor& Editor, const class MCommandArguments& Arguments);
+
     /** The background tasks of Editor, kept by its tasks tool */
     [[nodiscard]] static FEditorTaskData& GetData(const class MEditor& Editor);
 

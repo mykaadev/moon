@@ -47,6 +47,18 @@ private:
     /** Registers one command per view, such as view.top */
     static void RegisterViews(class MEditorTool& Tool, FViewportData& Data, class MEditor& Editor);
 
+    /** Draws every view in mode of Arguments, for view.mode */
+    static TResult<FCommandResult> RunMode(class MEditor& Editor, const MCommandArguments& Arguments);
+
+    /** Shows as many panes as panes of Arguments says, for view.layout */
+    static TResult<FCommandResult> RunLayout(FViewportData& Data, class MEditor& Editor, const MCommandArguments& Arguments);
+
+    /** Moves the view to bookmark Slot, which lets a piloted camera go, for view.goToBookmark1 and the others */
+    static TResult<FCommandResult> RunGoToBookmark(FViewportData& Data, class MEditor& Editor, int32 Slot);
+
+    /** Looks through entity of Arguments, or through the selection, for view.pilot */
+    static TResult<FCommandResult> RunPilot(FViewportData& Data, class MEditor& Editor, const MCommandArguments& Arguments);
+
     /**
      * Registers Command, which moves or reads the view: before it runs, the open document gets its first look, so what
      * it does before the first frame stays

@@ -118,7 +118,8 @@ void FPropertiesSteps::AddElementRows(TArray<FPropertyRowView>& Rows, FStringVie
     const FListInfo& List, void* ListValue, int32 Index, const FPropertyGridContext& Context, int32 Depth)
 {
     void* const Element = List.GetElement(ListValue, Index);
-    FPropertyRowView Row{.Label = FString::Format("{:{}}[{}]", "", Depth * 3, Index)};
+    FPropertyRowView Row;
+    Row.Label = FString::Format("{:{}}[{}]", "", Depth * 3, Index);
     Row.Path = FString::Format("{}[{}]", ListPath, Index);
     Row.Id = FString::Format("{}.{}", ListId, Index);
     Row.Property = &List.Element;
@@ -205,7 +206,9 @@ void FPropertiesSteps::AddPropertyRows(TArray<FPropertyRowView>& Rows, FStringVi
     const FStructInfo& Struct, const FPropertyInfo& Property, void* Object, const FPropertyGridContext& Context,
     int32 Depth)
 {
-    FPropertyRowView Row{.Label = FString::Format("{:{}}{}", "", Depth * 3, Property.DisplayName), .Tooltip = Property.Tooltip};
+    FPropertyRowView Row;
+    Row.Label = FString::Format("{:{}}{}", "", Depth * 3, Property.DisplayName);
+    Row.Tooltip = Property.Tooltip;
     Row.Path = FString::Format("{}{}", PathPrefix, Property.Name);
     Row.Id = FString::Format("{}.{}", Id, Property.Name);
     Row.Property = &Property;
@@ -231,7 +234,7 @@ void FPropertiesSteps::AddRows(TArray<FPropertyRowView>& Rows, FStringView Id, F
     const FStructInfo& Struct, void* Object, const FPropertyGridContext& Context, int32 Depth)
 {
     // The properties without a category first, then each category under its header, in the order they first appear
-    TArray<FString> Categories{FString()};
+    TArray<FString> Categories = {FString()};
     for (const FPropertyInfo& Property : Struct.Properties)
     {
         Categories.AddUnique(Property.Category);
@@ -248,7 +251,10 @@ void FPropertiesSteps::AddRows(TArray<FPropertyRowView>& Rows, FStringView Id, F
             }
             if (!bHeaderAdded)
             {
-                Rows.Add({.Type = EPropertyRow::Category, .Label = Category.ToUpper()});
+                FPropertyRowView Header;
+                Header.Type = EPropertyRow::Category;
+                Header.Label = Category.ToUpper();
+                Rows.Add(MoveTemp(Header));
                 bHeaderAdded = true;
             }
             AddPropertyRows(Rows, Id, PathPrefix, Struct, Property, Object, Context, Depth);
@@ -282,8 +288,11 @@ void FPropertiesSteps::DescribeAssetPicker(FPropertyPickerView& View, const FPro
     const bool bPictured = static_cast<bool>(Context.DescribeAsset);
     if (bPictured)
     {
-        View.Thumbnails.Add(FAssetThumbnailView{
-            .Color = FColor::FromHex(0x8A919E), .Background = FColor::FromHex(0x1B1E24), .Icon = EUIIcon::X});
+        FAssetThumbnailView NoAsset;
+        NoAsset.Color = FColor::FromHex(0x8A919E);
+        NoAsset.Background = FColor::FromHex(0x1B1E24);
+        NoAsset.Icon = EUIIcon::X;
+        View.Thumbnails.Add(MoveTemp(NoAsset));
         View.Notes.Add(Property.AssetType.IsEmpty() ? FString("No asset") : FString::Format("No {}", Property.AssetType));
         View.Paths.Add(FString());
         if (Entry != nullptr)

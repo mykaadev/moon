@@ -128,14 +128,11 @@ void FDetails::RevertToPrefab(MEditor& Editor)
     (void)Editor.RunCommand("prefab.revert", MCommandArguments().SetArgument("entity", FWorldCommands::GetReference(Editor.GetSelection())));
 }
 
-FRunResult FDetails::ApplyToPrefab(MEditor& Editor)
+TResult<FString> FDetails::ApplyToPrefab(MEditor& Editor)
 {
-    if (const TOptional<FCommandResult> Applied = Editor.RunCommand(
-            "prefab.apply", MCommandArguments().SetArgument("entity", FWorldCommands::GetReference(Editor.GetSelection()))))
-    {
-        return {.Message = Applied->Message, .Type = EUINotify::Success};
-    }
-    return {};
+    const TOptional<FCommandResult> Applied = Editor.RunCommand(
+        "prefab.apply", MCommandArguments().SetArgument("entity", FWorldCommands::GetReference(Editor.GetSelection())));
+    return Applied.IsSet() ? Applied->Message : FString();
 }
 
 void FDetails::Unpack(MEditor& Editor)
@@ -155,7 +152,7 @@ void FDetails::SetBehaviorEnabled(FDetailsData& Data, MEditor& Editor, const FDe
     {
         if (Property.Name == "bEnabled" && Property.Type == EPropertyType::Bool)
         {
-            Block.OnBeforeEdit(FPropertyEdit{.Path = Property.Name});
+            Block.OnBeforeEdit(FPropertyEdit(Property.Name));
             Property.GetValue<bool>(Block.Component) = bEnabled;
             AfterEdit(Data, Editor);
             return;
@@ -219,10 +216,10 @@ FDetailsManyView FDetails::GetMany(MEditor& Editor)
     {
         Names.Add(FString(Selected[Index].GetName()));
     }
-    return {
-        .Title = FString::Format("{} entities", Selected.Num()),
-        .Names = FString::Format("{}{}", FString::Join(Names, ", "), Selected.Num() > 5 ? ", \xE2\x80\xA6" : ""),
-    };
+    FDetailsManyView View;
+    View.Title = FString::Format("{} entities", Selected.Num());
+    View.Names = FString::Format("{}{}", FString::Join(Names, ", "), Selected.Num() > 5 ? ", \xE2\x80\xA6" : "");
+    return View;
 }
 
 FDetailsComponentsView FDetails::GetSharedComponents(FDetailsData& Data, MEditor& Editor)
@@ -268,10 +265,10 @@ FDetailsFolderView FDetails::GetFolder(FDetailsData& Data, MEditor& Editor)
         Data.FolderName = Folder;
         Data.FolderNameOf = Folder;
     }
-    return {
-        .Name = Data.FolderName,
-        .bCanRename = !Data.FolderName.IsEmpty() && Data.FolderName != Folder && !Editor.IsPlaying(),
-    };
+    FDetailsFolderView View;
+    View.Name = Data.FolderName;
+    View.bCanRename = !Data.FolderName.IsEmpty() && Data.FolderName != Folder && !Editor.IsPlaying();
+    return View;
 }
 
 void FDetails::RenameFolder(FDetailsData& Data, MEditor& Editor)
@@ -293,14 +290,14 @@ FWorldSettingsView FDetails::GetWorldSettings(MEditor& Editor)
                                              : Scene.GetName();
     const bool bPlaying = Editor.IsPlaying();
     const FAssetTypeDesc* const SceneType = Editor.GetApplication().GetSubsystem<MAssetRegistry>().GetAssetTypes().FindDesc(FWorldAssetTypes::Scene);
-    return {
-        .Heading = Scene.IsUntitled() ? FString("Untitled scene") : Scene.GetName(),
-        .Where = FString::Format("{} \xC2\xB7 {}", Where,
-            bPlaying ? FStringView("playing: changes here are gone when Play stops") : FStringView("select an entity to edit it")),
-        .HeadingTone = bPlaying ? EUITone::Warning : EUITone::Normal,
-        .IconColor = SceneType != nullptr ? FUIStyles::GetHueColor(SUI::GetStyle(), SceneType->Hue) : SUI::GetStyle().Colors.EntityOther,
-        .Settings = Settings,
-    };
+    FWorldSettingsView View;
+    View.Heading = Scene.IsUntitled() ? FString("Untitled scene") : Scene.GetName();
+    View.Where = FString::Format("{} \xC2\xB7 {}", Where,
+        bPlaying ? FStringView("playing: changes here are gone when Play stops") : FStringView("select an entity to edit it"));
+    View.HeadingTone = bPlaying ? EUITone::Warning : EUITone::Normal;
+    View.IconColor = SceneType != nullptr ? FUIStyles::GetHueColor(SUI::GetStyle(), SceneType->Hue) : SUI::GetStyle().Colors.EntityOther;
+    View.Settings = Settings;
+    return View;
 }
 
 FDetailsComponentsView FDetails::GetSettingsComponents(FDetailsData& Data, MEditor& Editor, MEntity Settings)

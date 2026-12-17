@@ -103,6 +103,9 @@ private:
     static void AddAxisHandle(TArray<FGizmoShape>& Shapes, const FGizmoFrame& Frame, int32 Index, EViewportTool Tool,
         FVector2 Center, const FCameraView& Camera, FVector2 PictureSize, float Density, EGizmoPart Hot);
 
+    /** Adds the convex shape Corners of Part, filled with Color and without an edge */
+    static void AddArea(TArray<FGizmoShape>& Shapes, EGizmoPart Part, TArray<FVector2> Corners, FColor Color);
+
     /** The four corners of the square Half pixels either side of Center */
     [[nodiscard]] static TArray<FVector2> MakeSquare(FVector2 Center, float Half);
 

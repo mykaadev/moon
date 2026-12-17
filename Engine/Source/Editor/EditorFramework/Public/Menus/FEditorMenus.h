@@ -8,32 +8,32 @@
 struct FEditorMenus final
 {
     /** The File menu of the main menu bar */
-    static constexpr FName MainFile{"MainMenu.File"};
+    static constexpr FName MainFile = FName("MainMenu.File");
 
     /** The Edit menu of the main menu bar */
-    static constexpr FName MainEdit{"MainMenu.Edit"};
+    static constexpr FName MainEdit = FName("MainMenu.Edit");
 
     /** The Entity menu of the main menu bar */
-    static constexpr FName MainEntity{"MainMenu.Entity"};
+    static constexpr FName MainEntity = FName("MainMenu.Entity");
 
     /** The Window menu of the main menu bar */
-    static constexpr FName MainWindow{"MainMenu.Window"};
+    static constexpr FName MainWindow = FName("MainMenu.Window");
 
     /** The Build menu of the main menu bar */
-    static constexpr FName MainBuild{"MainMenu.Build"};
+    static constexpr FName MainBuild = FName("MainMenu.Build");
 
     /** The Help menu of the main menu bar */
-    static constexpr FName MainHelp{"MainMenu.Help"};
+    static constexpr FName MainHelp = FName("MainMenu.Help");
 
     /** The menu of an entity right-clicked in the Outliner */
-    static constexpr FName OutlinerContext{"Outliner.Context"};
+    static constexpr FName OutlinerContext = FName("Outliner.Context");
 
     /** The menu of a right-click in the viewport */
-    static constexpr FName ViewportContext{"Viewport.Context"};
+    static constexpr FName ViewportContext = FName("Viewport.Context");
 
     /** The menu of an asset right-clicked in the Content Browser */
-    static constexpr FName ContentBrowserContext{"ContentBrowser.Context"};
+    static constexpr FName ContentBrowserContext = FName("ContentBrowser.Context");
 
     /** The type of drag that carries an asset's id, from the Content Browser to the view and to asset fields */
-    static constexpr FName AssetDrag{"Asset"};
+    static constexpr FName AssetDrag = FName("Asset");
 };

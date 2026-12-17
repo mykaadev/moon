@@ -40,23 +40,21 @@ SViewportPanel::SViewportPanel(MEditor& InEditor)
     MApplication& Application = Editor.GetApplication();
     WorldRenderer = MakeUnique<MWorldRenderer>(Application.GetSubsystem<MRenderAssets>(), Application.GetSubsystem<MAssetLoader>(), Application.GetSubsystem<MRenderer>());
     FViewport::Start(*this, Data, Editor);
-    RegisterPanel({
-        .Id = FEditorPanels::Viewport,
-        .OldIds = {"Level.Viewport"},
-        .Title = "Viewport",
-        .Group = FUIPanelGroups::Scene,
-        .bMainSection = true,
-        .bListed = false,
-        .Icon = EUIIcon::Map,
-        .DefaultDock = EUIDock::Center,
-        .bOpenByDefault = true,
-        .bCanClose = false,
-        .bPassesKeys = true,
-        .Draw = [this]()
+    FUIPanelDesc Panel = FUIPanelDesc(FEditorPanels::Viewport, "Viewport");
+    Panel.OldIds = {"Level.Viewport"};
+    Panel.Group = FUIPanelGroups::Scene;
+    Panel.bMainSection = true;
+    Panel.bListed = false;
+    Panel.Icon = EUIIcon::Map;
+    Panel.DefaultDock = EUIDock::Center;
+    Panel.bOpenByDefault = true;
+    Panel.bCanClose = false;
+    Panel.bPassesKeys = true;
+    Panel.Draw = [this]()
     {
         Draw();
-    },
-    });
+    };
+    RegisterPanel(MoveTemp(Panel));
 }
 
 SViewportPanel::~SViewportPanel()
@@ -101,16 +99,15 @@ void SViewportPanel::Draw()
     const float Gap = SUI::Scaled(2.0f);
     const int32 Columns = Count >= 2 ? 2 : 1;
     const int32 Rows = Count >= 4 ? 2 : 1;
-    const FVector2 PaneSize{
-        FMath::Floor((Room.X - Gap * static_cast<float>(Columns - 1)) / static_cast<float>(Columns)),
-        FMath::Floor((Room.Y - Gap * static_cast<float>(Rows - 1)) / static_cast<float>(Rows))};
+    const FVector2 PaneSize = FVector2(FMath::Floor((Room.X - Gap * static_cast<float>(Columns - 1)) / static_cast<float>(Columns)),
+        FMath::Floor((Room.Y - Gap * static_cast<float>(Rows - 1)) / static_cast<float>(Rows)));
     DrawnPanes.SetNum(0);
     bool bOpenMenu = false;
 
     // The marks are the same in every pane, so they are made once a frame
     const FUIColors& Colors = SUI::GetStyle().Colors;
     PaneRenders.SetNum(Data.Panes.Num());
-    Marks = Editor.IsViewingGame() ? FViewportOverlayView{} : FViewportDrawing::GetMarks(Data, Editor, Colors.Accent, Colors.TextFaint);
+    Marks = Editor.IsViewingGame() ? FViewportOverlayView() : FViewportDrawing::GetMarks(Data, Editor, Colors.Accent, Colors.TextFaint);
     for (int32 Place = 0; Place < Count; ++Place)
     {
         if (Place % Columns != 0)
@@ -183,7 +180,7 @@ bool SViewportPanel::DrawPane(int32 Index, FVector2 Size, bool bSplit)
     }
     if (bSplit && Index == Data.ActivePane && !Editor.IsPlaying())
     {
-        Canvas.StrokeRect({0.5f, 0.5f}, Size - FVector2{0.5f, 0.5f}, SUI::GetStyle().Colors.Accent, 1.0f);
+        Canvas.StrokeRect({0.5f, 0.5f}, Size - FVector2(0.5f, 0.5f), SUI::GetStyle().Colors.Accent, 1.0f);
     }
 
     // The gizmo takes the mouse first, then the navigation gizmo, then the camera and the selection
@@ -271,7 +268,7 @@ void SViewportPanel::DrawDrop(const SUICanvas& Canvas, int32 Index, FVector2 Siz
     if (!Action.IsEmpty())
     {
         const FUIColors& Colors = SUI::GetStyle().Colors;
-        Canvas.StrokeRect({1.0f, 1.0f}, Size - FVector2{1.0f, 1.0f},
+        Canvas.StrokeRect({1.0f, 1.0f}, Size - FVector2(1.0f, 1.0f),
             Drop.bOver ? Colors.Accent : Colors.Accent.WithAlpha(110), Drop.bOver ? 2.0f : 1.0f);
         if (Drop.bOver)
         {
@@ -294,8 +291,8 @@ void SViewportPanel::DrawDropPill(const SUICanvas& Canvas, FVector2 Size, FStrin
     const float Padding = SUI::Scaled(10.0f);
     const float PillWidth = SUI::MeasureText(Action, EUIFont::Text) + Padding * 2.0f;
     const float PillHeight = SUI::GetLineHeight(EUIFont::Text) + SUI::Scaled(8.0f);
-    const FVector2 PillMin{(Size.X - PillWidth) * 0.5f, SUI::Scaled(12.0f)};
-    Canvas.FillRect(PillMin, PillMin + FVector2{PillWidth, PillHeight}, Colors.Accent, PillHeight * 0.5f);
+    const FVector2 PillMin = FVector2((Size.X - PillWidth) * 0.5f, SUI::Scaled(12.0f));
+    Canvas.FillRect(PillMin, PillMin + FVector2(PillWidth, PillHeight), Colors.Accent, PillHeight * 0.5f);
     Canvas.Text({PillMin.X + Padding, PillMin.Y + SUI::Scaled(4.0f)}, Action, Colors.Base);
 }
 
@@ -304,21 +301,21 @@ void SViewportPanel::DrawPlayOverlay(const SUICanvas& Canvas, FVector2 Size)
     // An amber frame, a banner and the stats
     const FUIColors& Colors = SUI::GetStyle().Colors;
     const FPlayOverlayView Play = FViewportDrawing::GetPlayOverlay(Data, Editor);
-    Canvas.StrokeRect({1.0f, 1.0f}, Size - FVector2{1.0f, 1.0f}, Colors.Warning, SUI::Scaled(2.0f));
+    Canvas.StrokeRect({1.0f, 1.0f}, Size - FVector2(1.0f, 1.0f), Colors.Warning, SUI::Scaled(2.0f));
     const SUIFontScope Font(EUIFont::Small);
     const float Width = SUI::MeasureText(Play.Banner, EUIFont::Small) + SUI::Scaled(30.0f);
     const float Height = SUI::GetLineHeight(EUIFont::Small) + SUI::Scaled(6.0f);
-    const FVector2 Min{(Size.X - Width) * 0.5f, SUI::Scaled(8.0f)};
-    Canvas.FillRect(Min, Min + FVector2{Width, Height}, FColor{40, 30, 12, 235}, Height * 0.5f);
-    Canvas.StrokeRect(Min, Min + FVector2{Width, Height}, FColor::FromHex(0x6B5326), 1.0f, Height * 0.5f);
-    Canvas.FillCircle(Min + FVector2{SUI::Scaled(12.0f), Height * 0.5f}, SUI::Scaled(3.0f), Colors.Warning);
-    Canvas.Text(Min + FVector2{SUI::Scaled(20.0f), SUI::Scaled(3.0f)}, Play.Banner, FColor::FromHex(0xF2CC8F));
+    const FVector2 Min = FVector2((Size.X - Width) * 0.5f, SUI::Scaled(8.0f));
+    Canvas.FillRect(Min, Min + FVector2(Width, Height), FColor(40, 30, 12, 235), Height * 0.5f);
+    Canvas.StrokeRect(Min, Min + FVector2(Width, Height), FColor::FromHex(0x6B5326), 1.0f, Height * 0.5f);
+    Canvas.FillCircle(Min + FVector2(SUI::Scaled(12.0f), Height * 0.5f), SUI::Scaled(3.0f), Colors.Warning);
+    Canvas.Text(Min + FVector2(SUI::Scaled(20.0f), SUI::Scaled(3.0f)), Play.Banner, FColor::FromHex(0xF2CC8F));
     const SUIFontScope Mono(EUIFont::MonoSmall);
     const float StatsWidth = SUI::MeasureText("entities  00000", EUIFont::MonoSmall) + SUI::Scaled(16.0f);
     const float StatsHeight = SUI::GetLineHeight(EUIFont::MonoSmall) * static_cast<float>(Play.Stats.Num()) + SUI::Scaled(12.0f);
-    const FVector2 StatsMin{Size.X - StatsWidth - SUI::Scaled(8.0f), SUI::Scaled(8.0f)};
-    Canvas.FillRect(StatsMin, StatsMin + FVector2{StatsWidth, StatsHeight}, Colors.Chrome.WithAlpha(230), SUI::Scaled(3.0f));
-    Canvas.StrokeRect(StatsMin, StatsMin + FVector2{StatsWidth, StatsHeight}, Colors.ControlLine, 1.0f, SUI::Scaled(3.0f));
+    const FVector2 StatsMin = FVector2(Size.X - StatsWidth - SUI::Scaled(8.0f), SUI::Scaled(8.0f));
+    Canvas.FillRect(StatsMin, StatsMin + FVector2(StatsWidth, StatsHeight), Colors.Chrome.WithAlpha(230), SUI::Scaled(3.0f));
+    Canvas.StrokeRect(StatsMin, StatsMin + FVector2(StatsWidth, StatsHeight), Colors.ControlLine, 1.0f, SUI::Scaled(3.0f));
     float Line = StatsMin.Y + SUI::Scaled(6.0f);
     for (const FString& Text : Play.Stats)
     {
@@ -338,7 +335,7 @@ void SViewportPanel::DrawOverlays(const SUICanvas& Canvas, FVector2 Size)
         const SUIFontScope Font(EUIFont::MonoSmall);
         for (const FOverlayText& Text : Overlay.Texts)
         {
-            Canvas.Text(Text.Position + FVector2{SUI::Scaled(4.0f), SUI::Scaled(3.0f)}, Text.Text, Text.Color);
+            Canvas.Text(Text.Position + FVector2(SUI::Scaled(4.0f), SUI::Scaled(3.0f)), Text.Text, Text.Color);
         }
     }
 
@@ -370,7 +367,7 @@ bool SViewportPanel::DrawNavigation(const SUICanvas& Canvas, FVector2 Size)
     // A disc with the three axes as the view sees them; a click on a ball looks along that axis, a drag orbits
     const FUIColors& Colors = SUI::GetStyle().Colors;
     const float Radius = SUI::Scaled(NavigationRadius);
-    const FVector2 Center{SUI::Scaled(NavigationMargin) + Radius, Size.Y - SUI::Scaled(NavigationMargin) - Radius};
+    const FVector2 Center = FVector2(SUI::Scaled(NavigationMargin) + Radius, Size.Y - SUI::Scaled(NavigationMargin) - Radius);
     const FVector2 Mouse = Canvas.GetMousePosition();
     const float Reach = SUI::Scaled(NavigationReach);
     const bool bOverDisc = Canvas.IsHovered() && (Mouse - Center).Length() <= Radius;
@@ -422,7 +419,7 @@ bool SViewportPanel::DrawNavigation(const SUICanvas& Canvas, FVector2 Size)
         {
             const SUIFontScope Font(EUIFont::Small);
             Canvas.Text(Position
-                    - FVector2{SUI::MeasureText(Ball.Label, EUIFont::Small) * 0.5f, SUI::GetLineHeight(EUIFont::Small) * 0.5f},
+                    - FVector2(SUI::MeasureText(Ball.Label, EUIFont::Small) * 0.5f, SUI::GetLineHeight(EUIFont::Small) * 0.5f),
                 Ball.Label, Colors.Base);
         }
     }
@@ -431,7 +428,7 @@ bool SViewportPanel::DrawNavigation(const SUICanvas& Canvas, FVector2 Size)
     if (bOverDisc && Canvas.WasClicked())
     {
         FViewportNavigation::PressDisc(
-            Data, HoveredBall != IndexNone ? TOptional<EEditorView>(Balls[HoveredBall].View) : TOptional<EEditorView>{});
+            Data, HoveredBall != IndexNone ? TOptional<EEditorView>(Balls[HoveredBall].View) : TOptional<EEditorView>());
     }
 
     // The hovered ball names the view it picks and its key; the face says it drags, except on the 2D plane
@@ -439,12 +436,12 @@ bool SViewportPanel::DrawNavigation(const SUICanvas& Canvas, FVector2 Size)
     {
         const FNavigationBall& Ball = Balls[HoveredBall];
         const float BallRadius = GetBallRadius(Ball);
-        DrawNavigationTip(Canvas, Center + Ball.Offset * Reach + FVector2{BallRadius + SUI::Scaled(4.0f), -BallRadius},
+        DrawNavigationTip(Canvas, Center + Ball.Offset * Reach + FVector2(BallRadius + SUI::Scaled(4.0f), -BallRadius),
             MEditorViewCamera::GetName(Ball.View), MEditorViewCamera::GetShortcut(Ball.View));
     }
     else if (bOverDisc && !bHeld && !bPlane)
     {
-        DrawNavigationTip(Canvas, Mouse + FVector2{SUI::Scaled(12.0f), -SUI::Scaled(10.0f)}, "Drag: orbit", "");
+        DrawNavigationTip(Canvas, Mouse + FVector2(SUI::Scaled(12.0f), -SUI::Scaled(10.0f)), "Drag: orbit", "");
     }
 
     // While flying, the speed shows above the disc, so a turn of the wheel can be seen
@@ -452,11 +449,11 @@ bool SViewportPanel::DrawNavigation(const SUICanvas& Canvas, FVector2 Size)
     {
         const SUIFontScope Small(EUIFont::MonoSmall);
         const FString Speed = FViewportNavigation::GetFlySpeedLabel(Data);
-        const FVector2 SpeedMin{Center.X - Radius, Center.Y - Radius - SUI::GetLineHeight(EUIFont::MonoSmall) - SUI::Scaled(10.0f)};
-        const FVector2 SpeedMax{SpeedMin.X + SUI::MeasureText(Speed) + SUI::Scaled(12.0f),
-            SpeedMin.Y + SUI::GetLineHeight(EUIFont::MonoSmall) + SUI::Scaled(4.0f)};
+        const FVector2 SpeedMin = FVector2(Center.X - Radius, Center.Y - Radius - SUI::GetLineHeight(EUIFont::MonoSmall) - SUI::Scaled(10.0f));
+        const FVector2 SpeedMax = FVector2(SpeedMin.X + SUI::MeasureText(Speed) + SUI::Scaled(12.0f),
+            SpeedMin.Y + SUI::GetLineHeight(EUIFont::MonoSmall) + SUI::Scaled(4.0f));
         Canvas.FillRect(SpeedMin, SpeedMax, Colors.Chrome.WithAlpha(190), SUI::Scaled(3.0f));
-        Canvas.Text(SpeedMin + FVector2{SUI::Scaled(6.0f), SUI::Scaled(2.0f)}, Speed, Colors.TextMuted);
+        Canvas.Text(SpeedMin + FVector2(SUI::Scaled(6.0f), SUI::Scaled(2.0f)), Speed, Colors.TextMuted);
     }
 
     // Split panes name their view beside the disc; one pane has only the bar's view control
@@ -476,17 +473,17 @@ void SViewportPanel::DrawNavigationTip(const SUICanvas& Canvas, FVector2 BottomL
     const float TextWidth = SUI::MeasureText(Text);
     const float KeyWidth = Key.IsEmpty() ? 0.0f : SUI::MeasureText(Key) + SUI::Scaled(8.0f);
     const float Width = Pad * 2.0f + TextWidth + (Key.IsEmpty() ? 0.0f : SUI::Scaled(8.0f) + KeyWidth);
-    const FVector2 Min{FMath::Round(FMath::Max(FMath::Min(BottomLeft.X, Canvas.GetSize().X - Width), 0.0f)),
-        FMath::Round(FMath::Max(BottomLeft.Y - Height, 0.0f))};
-    const FVector2 Max = Min + FVector2{Width, Height};
+    const FVector2 Min = FVector2(FMath::Round(FMath::Max(FMath::Min(BottomLeft.X, Canvas.GetSize().X - Width), 0.0f)),
+        FMath::Round(FMath::Max(BottomLeft.Y - Height, 0.0f)));
+    const FVector2 Max = Min + FVector2(Width, Height);
     const float TextY = Min.Y + (Height - LineHeight) * 0.5f;
     Canvas.FillRect(Min, Max, Colors.Raised, SUI::Scaled(3.0f));
     Canvas.StrokeRect(Min, Max, Colors.PopupLine, 1.0f, SUI::Scaled(3.0f));
     Canvas.Text({Min.X + Pad, TextY}, Text, Colors.Text);
     if (!Key.IsEmpty())
     {
-        const FVector2 KeyMin{Min.X + Pad + TextWidth + SUI::Scaled(8.0f), Min.Y + SUI::Scaled(3.0f)};
-        const FVector2 KeyMax{KeyMin.X + KeyWidth, Max.Y - SUI::Scaled(3.0f)};
+        const FVector2 KeyMin = FVector2(Min.X + Pad + TextWidth + SUI::Scaled(8.0f), Min.Y + SUI::Scaled(3.0f));
+        const FVector2 KeyMax = FVector2(KeyMin.X + KeyWidth, Max.Y - SUI::Scaled(3.0f));
         Canvas.FillRect(KeyMin, KeyMax, Colors.Control, SUI::Scaled(2.0f));
         Canvas.StrokeRect(KeyMin, KeyMax, Colors.ControlLine, 1.0f, SUI::Scaled(2.0f));
         Canvas.Text({KeyMin.X + SUI::Scaled(4.0f), TextY}, Key, Colors.TextMuted);
@@ -502,13 +499,13 @@ bool SViewportPanel::DrawViewLabel(const SUICanvas& Canvas, FVector2 LeftMiddle)
     const SUIFontScope Font(EUIFont::Text);
     const float LabelWidth = SUI::MeasureText(Label) + SUI::Scaled(16.0f);
     const float LabelHeight = SUI::GetLineHeight(EUIFont::Text) + SUI::Scaled(6.0f);
-    const FVector2 LabelMin{LeftMiddle.X, FMath::Round(LeftMiddle.Y - LabelHeight * 0.5f)};
+    const FVector2 LabelMin = FVector2(LeftMiddle.X, FMath::Round(LeftMiddle.Y - LabelHeight * 0.5f));
     const bool bHovered = Mouse.X >= LabelMin.X && Mouse.X <= LabelMin.X + LabelWidth && Mouse.Y >= LabelMin.Y
         && Mouse.Y <= LabelMin.Y + LabelHeight;
-    Canvas.FillRect(LabelMin, LabelMin + FVector2{LabelWidth, LabelHeight},
+    Canvas.FillRect(LabelMin, LabelMin + FVector2(LabelWidth, LabelHeight),
         bHovered ? Colors.Hover : Colors.Chrome.WithAlpha(205), SUI::Scaled(3.0f));
-    Canvas.StrokeRect(LabelMin, LabelMin + FVector2{LabelWidth, LabelHeight}, Colors.ControlLine, 1.0f, SUI::Scaled(3.0f));
-    Canvas.Text(LabelMin + FVector2{SUI::Scaled(8.0f), SUI::Scaled(3.0f)}, Label, Colors.Text);
+    Canvas.StrokeRect(LabelMin, LabelMin + FVector2(LabelWidth, LabelHeight), Colors.ControlLine, 1.0f, SUI::Scaled(3.0f));
+    Canvas.Text(LabelMin + FVector2(SUI::Scaled(8.0f), SUI::Scaled(3.0f)), Label, Colors.Text);
     const FString MenuId = FString::Format("Viewport.Views{}", Data.CurrentPane);
     if (bHovered && Canvas.WasClicked())
     {

@@ -12,7 +12,7 @@ class MScriptsTool final : public MEditorTool
 
 public: // Functions
     /** The tool's id */
-    static constexpr FName ToolId{"Editor.Scripts"};
+    static constexpr FName ToolId = FName("Editor.Scripts");
 
     /** The command files of InEditor */
     explicit MScriptsTool(class MEditor& InEditor);

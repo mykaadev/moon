@@ -39,7 +39,13 @@ TArray<FProblemView> FProblems::GetViews(MEditor& Editor)
         const FSceneProblem& Problem = Problems[Index];
         if (Problem.Entity.IsValid())
         {
-            Views.Add({.Index = Index, .Name = FString(Problem.Entity.GetName()), .Detail = FString::Format("\xC2\xB7 {} {}", Problem.Path, Problem.Message), .FixLabel = Problem.FixLabel, .FixLine = Problem.FixLine});
+            FProblemView View;
+            View.Index = Index;
+            View.Name = FString(Problem.Entity.GetName());
+            View.Detail = FString::Format("\xC2\xB7 {} {}", Problem.Path, Problem.Message);
+            View.FixLabel = Problem.FixLabel;
+            View.FixLine = Problem.FixLine;
+            Views.Add(MoveTemp(View));
         }
     }
     return Views;

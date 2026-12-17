@@ -11,17 +11,17 @@ struct FSceneDialogsData final
     ESceneDialogsPending Pending = ESceneDialogsPending::None;
 
     /** The scene that Open waits to open */
-    FString PendingReference{};
+    FString PendingReference;
 
     /** The dialog to open in the next frame, or empty */
-    FString OpenNext{};
+    FString OpenNext;
 
     /** What both this editor and another program changed, which the "Changed on disk" dialog shows */
-    FUnsavedSummary Conflicts{};
+    FUnsavedSummary Conflicts;
 
     /** The name typed in Save Scene as */
-    FString Name{};
+    FString Name;
 
     /** The scene chosen in Open Scene */
-    FAssetId Chosen{};
+    FAssetId Chosen;
 };

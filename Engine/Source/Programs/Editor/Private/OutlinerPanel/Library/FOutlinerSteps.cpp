@@ -159,7 +159,12 @@ void FOutlinerSteps::AddLine(const FOutlinerData& Data, FOutlinerList& List, int
     }
     const TArray<int32>* const Children = bTree ? List.Children.Find(Row.Entity.GetNumber()) : nullptr;
     const bool bFolded = Data.FoldedEntities.Contains(Row.Entity.GetNumber());
-    List.Lines.Add({.Depth = Depth, .Index = Index, .bHasChildren = Children != nullptr, .bFolded = bFolded});
+    FOutlinerLine Line;
+    Line.Depth = Depth;
+    Line.Index = Index;
+    Line.bHasChildren = Children != nullptr;
+    Line.bFolded = bFolded;
+    List.Lines.Add(Line);
     if (!bTree || bFolded || Children == nullptr)
     {
         return;

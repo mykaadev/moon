@@ -189,10 +189,11 @@ FSceneNameCheck FSceneDialogs::CheckName(MEditor& Editor)
 {
     const FString& Name = GetData(Editor).Name;
     const bool bValid = MSceneDocument::ValidateName(Name).IsOk();
-    return {.bValid = bValid,
-        .Hint =
-            bValid ? FString::Format("Scenes/{}", Name) : FString("Letters, digits, _ and -, starting with a letter"),
-        .Tone = bValid ? EUITone::Faint : EUITone::Warning};
+    FSceneNameCheck Check;
+    Check.bValid = bValid;
+    Check.Hint = bValid ? FString::Format("Scenes/{}", Name) : FString("Letters, digits, _ and -, starting with a letter");
+    Check.Tone = bValid ? EUITone::Faint : EUITone::Warning;
+    return Check;
 }
 
 void FSceneDialogs::ConfirmSaveAs(MEditor& Editor)
@@ -219,10 +220,12 @@ TArray<FSceneChoice> FSceneDialogs::GetScenes(MEditor& Editor)
     TArray<FSceneChoice> Scenes;
     for (const FAssetEntry& Entry : Registry.GetEntries(FWorldAssetTypes::Scene))
     {
-        Scenes.Add({.Id = Entry.Id,
-            .Name = MAssetRegistry::GetDisplayName(Entry),
-            .Path = Registry.GetDisplayPath(Entry),
-            .bOpen = Entry.Id == Open});
+        FSceneChoice Choice;
+        Choice.Id = Entry.Id;
+        Choice.Name = MAssetRegistry::GetDisplayName(Entry);
+        Choice.Path = Registry.GetDisplayPath(Entry);
+        Choice.bOpen = Entry.Id == Open;
+        Scenes.Add(MoveTemp(Choice));
     }
     Scenes.Sort([](const FSceneChoice& Left, const FSceneChoice& Right)
     {

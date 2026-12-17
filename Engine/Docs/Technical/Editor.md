@@ -231,32 +231,43 @@ Register it in the module class of your game. If you have that class already, ad
 #include "Modules/MModule.h"
 #include "Modules/MRegistries.h"
 
-class MSandboxModule final : public MModule
+class MMyGameModule final : public MModule
 {
 public:
     void Register(MRegistries& Registries) override
     {
-        Registries.GetRegistry<MCommands>().Register({
-            .Id = "sandbox.hello",
-            .Title = "Say Hello",
-            .Category = "Sandbox",
-            .Description = "Shows a message.",
-            .Shortcut = "Ctrl Shift H",
-            .Run = [](const MCommandArguments&) -> TResult<FCommandResult>
-            {
-                return FCommandResult{.Message = "Hello."};
-            },
-            .Menus = {"MainMenu.Entity"},
-        });
+        FCommandDesc Hello("mygame.hello", "Say Hello");
+        Hello.Category = "My Game";
+        Hello.Description = "Shows a message.";
+        Hello.Shortcut = "Ctrl Shift H";
+        Hello.Menus = {"MainMenu.Entity"};
+        Hello.Run = [](const MCommandArguments&) -> TResult<FCommandResult>
+        {
+            return FCommandResult("Hello.");
+        };
+        Registries.GetRegistry<MCommands>().Register(MoveTemp(Hello));
     }
 };
 
-IMPLEMENT_MODULE(MSandboxModule)
+IMPLEMENT_MODULE(MMyGameModule)
 ```
 
 To know where this class goes, refer to [Modules](Modules.md).
 
-In the editor, the command is in the **Entity** menu. `.Menus` can hold these names:
+A command can take values. Give it one input for each value, and read the value in `Run`. The user then types `mygame.greet --name=Ada`:
+
+```cpp
+FCommandDesc Greet("mygame.greet", "Greet a Person");
+Greet.Inputs.Add(FCommandInput::MakeRequired("name", "text", "Who to greet"));
+Greet.Run = [](const MCommandArguments& Arguments) -> TResult<FCommandResult>
+{
+    return FCommandResult(FString::Format("Hello, {}.", Arguments.GetArgument("name")));
+};
+```
+
+For a value that the user can leave out, use `MakeOptional`, and read it with `GetArgumentOr("name", "you")`.
+
+In the editor, the command `mygame.hello` is in the **Entity** menu. `Menus` can hold these names:
 
 | Name | Menu |
 | --- | --- |
@@ -285,7 +296,7 @@ If the panel needs the selection or the open scene, make it an editor tool in yo
    class SSelectionPanel final : public MEditorTool
    {
    public:
-       static constexpr FName ToolId{"Weather.Selection"};
+       static constexpr FName ToolId = FName("Weather.Selection");
 
        explicit SSelectionPanel(class MEditorContext& InEditor);
 
@@ -307,13 +318,11 @@ If the panel needs the selection or the open scene, make it an editor tool in yo
    SSelectionPanel::SSelectionPanel(MEditorContext& InEditor)
        : MEditorTool(InEditor), Editor(InEditor)
    {
-       RegisterPanel({
-           .Id = ToolId,
-           .Title = "Selection",
-           .Group = FUIPanelGroups::Scene,
-           .DefaultDock = EUIDock::RightBottom,
-           .Draw = [this]() { Draw(); },
-       });
+       FUIPanelDesc Panel(ToolId, "Selection");
+       Panel.Group = FUIPanelGroups::Scene;
+       Panel.DefaultDock = EUIDock::RightBottom;
+       Panel.Draw = [this]() { Draw(); };
+       RegisterPanel(MoveTemp(Panel));
    }
 
    void SSelectionPanel::Draw()
@@ -331,10 +340,10 @@ If the panel needs the selection or the open scene, make it an editor tool in yo
 
    void Register(MRegistries& Registries) override
    {
-       Registries.GetRegistry<MEditorTools>().Register({
-           .Id = SSelectionPanel::ToolId,
-           .Create = [](MEditorContext& Editor) -> TUniquePtr<MEditorTool> { return MakeUnique<SSelectionPanel>(Editor); },
-       });
+       FEditorToolDesc Tool;
+       Tool.Id = SSelectionPanel::ToolId;
+       Tool.Create = [](MEditorContext& Editor) -> TUniquePtr<MEditorTool> { return MakeUnique<SSelectionPanel>(Editor); };
+       Registries.GetRegistry<MEditorTools>().Register(MoveTemp(Tool));
    }
    ```
 
@@ -347,7 +356,7 @@ A panel must change the scene only through commands, or the user cannot undo the
 ```cpp
 #include "Commands/MCommandArguments.h"
 
-Editor.RunCommand("entity.create", MCommandArguments().Set("name", "Rock"));
+Editor.RunCommand("entity.create", MCommandArguments().SetArgument("name", "Rock"));
 ```
 
 ## Source

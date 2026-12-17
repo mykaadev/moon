@@ -139,8 +139,8 @@ public: // Functions
     /** The menu of the empty space */
     [[nodiscard]] static TArray<FMenuItem> BuildEmptyMenu(class MEditor& Editor);
 
-    /** Runs what was chosen in a menu, or among the chips: an Outliner action or a command */
-    [[nodiscard]] static FRunResult RunMenuItem(
+    /** Runs what was chosen in a menu, or among the chips: an Outliner action or a command; the text to show, empty for none */
+    [[nodiscard]] static TResult<FString> RunMenuItem(
         FOutlinerData& Data, class MEditor& Editor, const FMenuItem& Item, const FMenuChoice& Choice);
 
     // Renaming in place

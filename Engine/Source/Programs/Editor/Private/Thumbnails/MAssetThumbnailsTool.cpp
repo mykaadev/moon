@@ -127,7 +127,7 @@ bool MAssetThumbnailsTool::AreMeshesLoaded(MWorld& World) const
 
 void MAssetThumbnailsTool::Draw(MRenderer& Renderer, FDrawnAsset& Asset, MWorld& World)
 {
-    const FVector2 Size{PictureSize, PictureSize};
+    const FVector2 Size = FVector2(PictureSize, PictureSize);
     FVector Min;
     FVector Max;
     if (!FViewportScene::GetMeshBounds(Editor, World, Min, Max) || !Renderer.FitRenderTarget(Asset.Picture, Size))

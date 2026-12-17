@@ -14,7 +14,7 @@ void SAssetThumbnail::Draw(const SUICanvas& Canvas, const FAssetThumbnailView& T
     {
         // A prefab's sprites, in a square in the middle
         const float Side = FMath::Max(FMath::Min(Room.X, Room.Y) - SUI::Scaled(4.0f), 1.0f);
-        const FVector2 Square = Min + (Room - FVector2{Side, Side}) * 0.5f;
+        const FVector2 Square = Min + (Room - FVector2(Side, Side)) * 0.5f;
         for (const FAssetPicturePart& Part : Thumbnail.Parts)
         {
             Canvas.ImagePart(Part.PictureId, Square + Part.Min * Side, Square + Part.Max * Side, Part.UvMin, Part.UvMax, Part.Tint);

@@ -130,11 +130,11 @@ public: // Variables
 
 private: // Variables
     /** Where the view looks from now */
-    FEditorViewPose Pose{};
+    FEditorViewPose Pose;
 
     /** The perspective view's vertical field of view, in degrees */
     float FieldOfView = DefaultFieldOfView;
 
     /** Where a smooth move ends; unset when none runs */
-    TOptional<FEditorViewPose> Goal{};
+    TOptional<FEditorViewPose> Goal;
 };

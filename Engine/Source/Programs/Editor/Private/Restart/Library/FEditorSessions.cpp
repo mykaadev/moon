@@ -12,7 +12,7 @@
 #include "ViewportPanel/UI/SViewportPanel.h"
 
 // The log category of the session's messages
-static constexpr FLogCategory LogEditorSessions{"EditorSessions"};
+static constexpr FLogCategory LogEditorSessions = FLogCategory("EditorSessions");
 
 FEditorSession FEditorSessions::Capture(MEditor& Editor)
 {

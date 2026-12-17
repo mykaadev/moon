@@ -29,21 +29,21 @@ public: // Functions
     /** Opens Asset, a name, a path in Content or an id, in the viewer: a mesh, or a ball of a material, in a new preview world, with the panel brought to the front */
     static TResult<FCommandResult> Open(FAssetViewerData& Data, class MEditor& Editor, FStringView Asset);
 
-    /** Plays the shown sound once, stopping it first if it plays */
-    [[nodiscard]] static FRunResult PlaySound(FAssetViewerData& Data, class MEditor& Editor);
+    /** Plays the shown sound once, stopping it first if it plays; no text to show, or why it cannot be read */
+    [[nodiscard]] static TResult<FString> PlaySound(FAssetViewerData& Data, class MEditor& Editor);
 
     /** False when the asset belongs to a module, so its values are only shown */
     [[nodiscard]] static bool CanChange(const FAssetViewerData& Data, class MEditor& Editor);
 
-    /** Writes the shown mesh's import settings, Data.Import, into its .meta file */
-    [[nodiscard]] static FRunResult SaveImport(const FAssetViewerData& Data, class MEditor& Editor);
+    /** Writes the shown mesh's import settings, Data.Import, into its .meta file; the text to show */
+    [[nodiscard]] static TResult<FString> SaveImport(const FAssetViewerData& Data, class MEditor& Editor);
 
     /** Reads the shown material's values into Data, and those of the one it is based on. When that one cannot be read, the
      *  values are the material's own, so it can be based on another */
     static void ReadMaterial(FAssetViewerData& Data, class MEditor& Editor);
 
-    /** Writes the shown material's changed values into its file, as a change that undo takes back */
-    [[nodiscard]] static FRunResult SaveMaterial(FAssetViewerData& Data, class MEditor& Editor);
+    /** Writes the shown material's changed values into its file, as a change that undo takes back; the text to show */
+    [[nodiscard]] static TResult<FString> SaveMaterial(FAssetViewerData& Data, class MEditor& Editor);
 
     /** Notes that Data.Material changed, and draws everything that shows the material with the new values at once; its file
      *  gets them with SaveMaterial */
@@ -85,15 +85,18 @@ public: // Functions
     /** The Show menu: Grid, Bounds and Sockets, then the view modes and the debug drawing every view shares */
     [[nodiscard]] static TArray<FMenuItem> BuildShowMenu(const FAssetViewerData& Data, class MEditor& Editor);
 
-    /** Runs what was chosen in the Show menu: Grid, Bounds and Sockets change the viewer only; the rest change every view */
-    [[nodiscard]] static FRunResult RunMenuItem(
+    /**
+     * Runs what was chosen in the Show menu: Grid, Bounds and Sockets change the viewer only; the rest change every
+     * view. The text to show, empty for none
+     */
+    [[nodiscard]] static TResult<FString> RunMenuItem(
         FAssetViewerData& Data, class MEditor& Editor, const FMenuItem& Item);
 
     /** The ⋯ menu of the shown asset: Browse to Asset, Copy Path, Show in File Manager and Open in Default App */
     [[nodiscard]] static TArray<FMenuItem> BuildAssetMenu(const FAssetViewerData& Data, class MEditor& Editor);
 
-    /** Runs an item of the ⋯ menu on the shown asset */
-    [[nodiscard]] static FRunResult RunAssetMenuItem(const FAssetViewerData& Data, class MEditor& Editor, const FMenuItem& Item);
+    /** Runs an item of the ⋯ menu on the shown asset; the text to show, empty for none */
+    [[nodiscard]] static TResult<FString> RunAssetMenuItem(const FAssetViewerData& Data, class MEditor& Editor, const FMenuItem& Item);
 
     /** Empties the viewer when its asset is gone, and reads again its file size and what points at it after a change, and a
      *  material after its file or one it is based on changed */
@@ -127,6 +130,12 @@ private: // Functions
 
     /** Fits the view to the mesh; false while the mesh or the picture's size is not there yet */
     static bool FrameMesh(FAssetViewerData& Data, class MEditor& Editor, bool bSmooth);
+
+    /** Adds a row to Section: Label, its Value, and Tooltip when hovered */
+    static void AddFact(FAssetFactSectionView& Section, FString Label, FString Value, FString Tooltip = {});
+
+    /** Adds the warning Text to Section, as a row of its own without a label */
+    static void AddWarning(FAssetFactSectionView& Section, FString Text);
 
     /** The Used By section: each asset whose file points at the shown one, once, with how often in its tooltip */
     [[nodiscard]] static FAssetFactSectionView MakeUsers(const FAssetViewerData& Data, class MEditor& Editor);

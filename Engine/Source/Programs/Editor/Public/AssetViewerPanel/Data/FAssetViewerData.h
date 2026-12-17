@@ -16,19 +16,19 @@
 struct FAssetViewerData final
 {
     /** The asset shown; invalid before one is opened */
-    FAssetId Asset{};
+    FAssetId Asset;
 
     /** The type of the asset shown */
-    FName Type{};
+    FName Type;
 
     /** A world with only the asset's mesh, or a ball of the asset's material, at the origin; none for other types */
     TUniquePtr<MWorld> Preview;
 
     /** The shown sound while it plays */
-    FSoundHandle Hearing{};
+    FSoundHandle Hearing;
 
     /** The viewer's camera, picture size and navigation */
-    FViewportData View{};
+    FViewportData View;
 
     /** True while the grid is drawn on the ground */
     bool bShowGrid = true;
@@ -43,13 +43,13 @@ struct FAssetViewerData final
     bool bFramed = false;
 
     /** How the shown mesh is imported, as its .meta file says */
-    FMeshImportSettings Import{};
+    FMeshImportSettings Import;
 
     /** The shown material's values, as its file and those it is based on say; unset for other types or when they cannot be read */
-    TOptional<FMaterial> Material{};
+    TOptional<FMaterial> Material;
 
     /** The values that Material gets from the one it is based on, or those of a new material */
-    FMaterial MaterialBase{};
+    FMaterial MaterialBase;
 
     /** True while Material has a change that its file does not have yet, such as while a slider is held */
     bool bMaterialChanged = false;
@@ -58,20 +58,20 @@ struct FAssetViewerData final
     uint32 MaterialReadAt = 0;
 
     /** The size of the asset's file in bytes; unset when it cannot be read */
-    TOptional<uint64> FileBytes{};
+    TOptional<uint64> FileBytes;
 
     /** What points at the asset, read when it opens and again after each change */
-    TArray<FAssetReference> References{};
+    TArray<FAssetReference> References;
 
     /** The change count References was read at */
     uint64 ReferencesAt = 0;
 
     /** The text the facts column is filtered by */
-    FString Search{};
+    FString Search;
 
     /** The facts column's sections that are folded shut, by name */
-    TArray<FString> Folded{};
+    TArray<FString> Folded;
 
     /** A frame cache, made again at the start of every frame: the lines, points and names drawn in the scene, which are the collision, sockets and bounds */
-    TArray<FDebugShape> Shapes{};
+    TArray<FDebugShape> Shapes;
 };

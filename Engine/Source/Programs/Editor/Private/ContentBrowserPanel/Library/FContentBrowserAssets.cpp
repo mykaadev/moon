@@ -11,11 +11,11 @@
 #include "SceneEditing/MSceneDocument.h"
 #include "World/FWorldAssetTypes.h"
 
-FRunResult FContentBrowser::Open(MEditor& Editor, FAssetId Id)
+TResult<FString> FContentBrowser::Open(MEditor& Editor, FAssetId Id)
 {
     // Every type opens the same way; placing is a drag or Place in Scene
     const FAssetEntry* const Found = Editor.GetApplication().GetSubsystem<MAssetRegistry>().FindAsset(Id);
-    return Found != nullptr ? FContentBrowserSteps::OpenAsset(Editor, *Found) : FRunResult{};
+    return Found != nullptr ? FContentBrowserSteps::OpenAsset(Editor, *Found) : TResult<FString>(FString());
 }
 
 TArray<FMenuItem> FContentBrowser::BuildAssetMenu(const FContentBrowserData& Data, MEditor& Editor)
@@ -77,7 +77,7 @@ TArray<FMenuItem> FContentBrowser::BuildAssetMenu(const FContentBrowserData& Dat
     return Items;
 }
 
-FRunResult FContentBrowser::RunMenuItem(FContentBrowserData& Data, MEditor& Editor, const FMenuItem& Item)
+TResult<FString> FContentBrowser::RunMenuItem(FContentBrowserData& Data, MEditor& Editor, const FMenuItem& Item)
 {
     if (Item.Type != EMenuItemType::Action)
     {
@@ -102,7 +102,7 @@ FRunResult FContentBrowser::RunMenuItem(FContentBrowserData& Data, MEditor& Edit
         FContentBrowserSteps::RunViewAction(Data, Editor, Action, Item.Value);
         break;
     }
-    return {};
+    return FString();
 }
 
 FContentDetailsView FContentBrowser::GetDetails(FContentBrowserData& Data, MEditor& Editor)
@@ -154,15 +154,20 @@ FContentDetailsView FContentBrowser::GetDetails(FContentBrowserData& Data, MEdit
     View.ReferencesTitle = FString::Format("Referenced by \xC2\xB7 {}", Data.References.Num());
     for (const FAssetReference& Reference : Data.References)
     {
-        View.References.Add({.Where = Reference.Where, .Field = Reference.Field});
+        FContentReferenceView Row;
+        Row.Where = Reference.Where;
+        Row.Field = Reference.Field;
+        View.References.Add(MoveTemp(Row));
     }
     for (const FAssetId Dependency : Data.Dependencies)
     {
         if (const FAssetEntry* const Used = Registry.FindAsset(Dependency))
         {
-            View.Dependencies.Add({.Id = Dependency,
-                .Name = MAssetRegistry::GetDisplayName(*Used),
-                .Path = Registry.GetDisplayPath(*Used)});
+            FContentDependencyView Row;
+            Row.Id = Dependency;
+            Row.Name = MAssetRegistry::GetDisplayName(*Used);
+            Row.Path = Registry.GetDisplayPath(*Used);
+            View.Dependencies.Add(MoveTemp(Row));
         }
     }
     return View;
@@ -204,7 +209,7 @@ void FContentBrowser::Duplicate(FContentBrowserData& Data, MEditor& Editor)
     // The copy is the one to change next; a module's asset has its copy in the project, so that folder shows
     const FString Note = Data.Note;
     const FString Folder = FContentBrowserSteps::GetFolderOf(Editor, *Entry);
-    ShowPlace(Data, {.Folder = FContentBrowserSteps::IsInFolder(Folder, Data.Folder) ? Data.Folder : Folder, .Selected = Copy});
+    ShowPlace(Data, FContentPlace(FContentBrowserSteps::IsInFolder(Folder, Data.Folder) ? Data.Folder : Folder, Copy));
     Data.Note = Note;
 }
 
@@ -225,7 +230,10 @@ TArray<FContentMoveChoiceView> FContentBrowser::GetMoveChoices(const FContentBro
     {
         if (FContentBrowserSteps::IsInFolder(Folder.Path, FContentBrowserSteps::ProjectRoot))
         {
-            Choices.Add({.Path = Folder.Path, .bCurrent = Folder.Path == Current});
+            FContentMoveChoiceView Choice;
+            Choice.Path = Folder.Path;
+            Choice.bCurrent = Folder.Path == Current;
+            Choices.Add(MoveTemp(Choice));
         }
     }
     return Choices;

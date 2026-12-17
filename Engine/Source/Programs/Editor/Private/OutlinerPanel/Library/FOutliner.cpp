@@ -15,22 +15,20 @@
 
 void FOutliner::RegisterCommands(MEditorTool& Tool, FOutlinerData& Data, MEditor& Editor)
 {
-    Tool.RegisterCommand({
-        .Id = "outliner.rename",
-        .Title = "Rename",
-        .Category = "Entity",
-        .Description = "Renames the selected entity in place, in the Outliner.",
-        .Shortcut = "F2",
-        .CanRun = [&Editor]()
+    FCommandDesc Rename = FCommandDesc("outliner.rename", "Rename");
+    Rename.Category = "Entity";
+    Rename.Description = "Renames the selected entity in place, in the Outliner.";
+    Rename.Shortcut = "F2";
+    Rename.CanRun = [&Editor]()
     {
         return CanRename(Editor);
-    },
-        .Run = [&Data, &Editor](const MCommandArguments&) -> TResult<FCommandResult>
+    };
+    Rename.Run = [&Data, &Editor](const MCommandArguments&) -> TResult<FCommandResult>
     {
         StartRename(Data, Editor);
-        return FCommandResult{};
-    },
-    });
+        return FCommandResult();
+    };
+    Tool.RegisterCommand(MoveTemp(Rename));
 }
 
 FOutlinerList FOutliner::GatherList(const FOutlinerData& Data, MEditor& Editor)
@@ -44,7 +42,11 @@ FOutlinerList FOutliner::GatherList(const FOutlinerData& Data, MEditor& Editor)
         // The scene's settings show in Details with nothing selected, not here, and generated entities nowhere
         if (!Entity.HasComponent<FSceneSettingsComponent>() && !Entity.HasComponent<FGeneratedComponent>())
         {
-            List.Rows.Add({.Entity = Entity, .Parent = Entity.GetParent(), .Type = FEntityIcons::GetName(FEntityIcons::GetType(Entity)), .bMatches = true});
+            FOutlinerRow Row;
+            Row.Entity = Entity;
+            Row.Parent = Entity.GetParent();
+            Row.Type = FEntityIcons::GetName(FEntityIcons::GetType(Entity));
+            List.Rows.Add(MoveTemp(Row));
             SortNames.Add(Name.Name.ToLower());
         }
     });
@@ -81,12 +83,12 @@ void FOutliner::BuildLines(const FOutlinerData& Data, FOutlinerList& List)
     {
         const TArray<int32>* const Roots = FolderRoots.Find(List.Folders[Folder]);
         const bool bFolded = Data.FoldedFolders.Contains(List.Folders[Folder]);
-        List.Lines.Add({
-            .bFolder = true,
-            .Index = Folder,
-            .bHasChildren = Roots != nullptr,
-            .bFolded = bFolded,
-        });
+        FOutlinerLine Line;
+        Line.bFolder = true;
+        Line.Index = Folder;
+        Line.bHasChildren = Roots != nullptr;
+        Line.bFolded = bFolded;
+        List.Lines.Add(Line);
         if (bFolded || Roots == nullptr)
         {
             continue;
@@ -212,7 +214,10 @@ FOutlinerEntityView FOutliner::DescribeEntity(const FOutlinerData& Data, MEditor
 {
     const FOutlinerRow& Row = Data.List.Rows[Line.Index];
     const MEntity Entity = Row.Entity;
-    FOutlinerEntityView View{.Entity = Entity, .Name = FString(Entity.GetName()), .Type = Row.Type};
+    FOutlinerEntityView View;
+    View.Entity = Entity;
+    View.Name = FString(Entity.GetName());
+    View.Type = Row.Type;
     View.Icon = FEntityIcons::GetIcon(Entity);
     View.IconColor = FEntityIcons::GetColor(Entity);
     View.bSelected = Editor.IsSelected(Entity);
@@ -233,11 +238,11 @@ FOutlinerEntityView FOutliner::DescribeEntity(const FOutlinerData& Data, MEditor
 FOutlinerFolderView FOutliner::DescribeFolder(const FOutlinerData& Data, MEditor& Editor, const FOutlinerLine& Line)
 {
     const FString& Folder = Data.List.Folders[Line.Index];
-    return {
-        .Folder = Folder,
-        .bSelected = Editor.GetSelectedFolder() == Folder,
-        .bFolded = Line.bFolded,
-    };
+    FOutlinerFolderView View;
+    View.Folder = Folder;
+    View.bSelected = Editor.GetSelectedFolder() == Folder;
+    View.bFolded = Line.bFolded;
+    return View;
 }
 
 FString FOutliner::GetEmptyMessage(MEditor& Editor, const FOutlinerList& List)

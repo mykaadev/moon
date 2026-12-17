@@ -2,7 +2,6 @@
 
 #include "CommandPalette/Data/FPaletteData.h"
 #include "CoreMinimal.h"
-#include "Menus/MenusTypes.h"
 
 // The command palette's logic: the search over every command by title, id and category, the
 // chosen command, the arguments typed for it, and running it
@@ -50,6 +49,6 @@ public: // Functions
     /** Why Command cannot run now, for people, or empty when it can */
     [[nodiscard]] static FString GetUnavailableReason(class MEditor& Editor, const struct FCommandDesc& Command);
 
-    /** Runs Command with the typed arguments; an input left waiting for its value counts as not given */
-    [[nodiscard]] static FRunResult Run(const FPaletteData& Data, class MEditor& Editor, const struct FCommandDesc& Command);
+    /** Runs Command with the typed arguments, and gives what it said; an input left waiting for its value counts as not given */
+    [[nodiscard]] static TResult<FString> Run(const FPaletteData& Data, class MEditor& Editor, const struct FCommandDesc& Command);
 };

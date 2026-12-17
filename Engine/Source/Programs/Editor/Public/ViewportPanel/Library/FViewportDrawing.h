@@ -74,6 +74,13 @@ private:
     static void AddCameraFrames(
         FViewportOverlayView& Overlay, const FViewportData& Data, class MEditor& Editor, FColor Accent, FColor Faint);
 
+    /**
+     * Adds to Lines a closed line through Corners, Thickness pixels wide, which shows through the scene's surfaces when
+     * bOnTop
+     */
+    static void AddFrame(
+        TArray<FDebugShape>& Lines, TArrayView<const FVector> Corners, FColor Color, float Thickness, bool bOnTop);
+
     /** Where Location shows on the canvas, in UI pixels */
     [[nodiscard]] static FCameraPoint ToCanvas(const FViewportData& Data, const FVector& Location);
 };

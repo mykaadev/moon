@@ -23,7 +23,7 @@ struct FEditorViewPose final
 
     /** The point the view centers on, in centimeters */
     MPROPERTY()
-    FVector Target{};
+    FVector Target;
 
     /** In the orthographic views, the pixels of the picture per centimeter */
     MPROPERTY()
@@ -88,5 +88,5 @@ struct FViewportViews final
 
     /** Each pane's view, in order */
     MPROPERTY()
-    TArray<FEditorViewPose> Poses{};
+    TArray<FEditorViewPose> Poses;
 };

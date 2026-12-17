@@ -8,13 +8,13 @@
 struct FOutlinerRow final
 {
     /** The entity */
-    MEntity Entity{};
+    MEntity Entity;
 
     /** Its parent, or an invalid handle */
-    MEntity Parent{};
+    MEntity Parent;
 
     /** Its type for people: Prefab, Camera, Sprite or Entity */
-    FStringView Type{};
+    FStringView Type;
 
     /** True when it passes the search and the filters */
     bool bMatches = true;
@@ -26,7 +26,7 @@ struct FOutlinerRow final
     bool bUnsaved = false;
 
     /** Its first problem as a line, or empty */
-    FString Problem{};
+    FString Problem;
 };
 
 // One line of the list, in the order the panel draws them: a folder or an entity, Depth steps in
@@ -52,16 +52,16 @@ struct FOutlinerLine final
 struct FOutlinerList final
 {
     /** Every entity but the scene's settings, sorted by label */
-    TArray<FOutlinerRow> Rows{};
+    TArray<FOutlinerRow> Rows;
 
     /** The places in Rows of each entity's children, by the parent's number, in the order of Rows */
-    TMap<uint32, TArray<int32>> Children{};
+    TMap<uint32, TArray<int32>> Children;
 
     /** The folders of the roots, sorted; empty while folders are not shown or the list is filtered */
-    TArray<FString> Folders{};
+    TArray<FString> Folders;
 
     /** The lines to draw, in order: the one flat list that drawing, ranges and reveals all walk */
-    TArray<FOutlinerLine> Lines{};
+    TArray<FOutlinerLine> Lines;
 
     /** How many entities pass the search and the filters */
     int32 Shown = 0;
@@ -74,19 +74,19 @@ struct FOutlinerList final
 struct FOutlinerEntityView final
 {
     /** The entity */
-    MEntity Entity{};
+    MEntity Entity;
 
     /** Its name */
-    FString Name{};
+    FString Name;
 
     /** Its type for people */
-    FStringView Type{};
+    FStringView Type;
 
     /** The icon of its type */
-    EUIIcon Icon{};
+    EUIIcon Icon;
 
     /** The icon's color: the color of its main component, also while selected */
-    FColor IconColor{};
+    FColor IconColor;
 
     /** The name's tone: quiet while hidden in the viewport */
     EUITone NameTone = EUITone::Normal;
@@ -110,17 +110,17 @@ struct FOutlinerEntityView final
     bool bRenaming = false;
 
     /** The first problem of the entity, for people, or empty */
-    FString Problem{};
+    FString Problem;
 
     /** The start of its id, or a dash */
-    FString IdText{};
+    FString IdText;
 };
 
 // A folder's row as the panel draws it
 struct FOutlinerFolderView final
 {
     /** The folder's name */
-    FString Folder{};
+    FString Folder;
 
     /** True when it is selected */
     bool bSelected = false;

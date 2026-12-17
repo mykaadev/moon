@@ -43,6 +43,24 @@ public: // Functions
     [[nodiscard]] static FString MakeReport(const struct FEditorScriptData& Data, FStringView Error);
 
 private:
+    /** Registers script.expect with its many inputs through Tool */
+    static void RegisterExpect(class MEditorTool& Tool, class MEditor& Editor);
+
+    /** Starts running file of Arguments, for script.run */
+    static TResult<struct FCommandResult> RunFile(class MEditor& Editor, const class MCommandArguments& Arguments);
+
+    /** Makes the running file wait for frames or tasks of Arguments, for script.wait */
+    static TResult<struct FCommandResult> RunWait(class MEditor& Editor, const class MCommandArguments& Arguments);
+
+    /** Presses key of Arguments and lets go, or only one of the two with down or up, for script.key */
+    static TResult<struct FCommandResult> RunKey(class MEditor& Editor, const class MCommandArguments& Arguments);
+
+    /** Types text of Arguments through the window, for script.type */
+    static TResult<struct FCommandResult> RunType(class MEditor& Editor, const class MCommandArguments& Arguments);
+
+    /** Saves the picture that Arguments ask for, for capture.screenshot */
+    static TResult<struct FCommandResult> RunScreenshot(class MEditor& Editor, const class MCommandArguments& Arguments);
+
     /** The command file of Editor, kept by its scripts tool */
     [[nodiscard]] static struct FEditorScriptData& GetData(const class MEditor& Editor);
 

@@ -44,7 +44,7 @@ The panel draws a grid with the properties of each component. The grid calls OnB
 
 ## Before a value changes
 
-<!-- stop {"id": "edit-hook", "file": "Engine/Source/Programs/Editor/Private/DetailsPanel/Library/FDetailsSteps.cpp", "from": "Block.OnBeforeEdit = [", "to": "    };", "mark": ["MarkChanged", "BeginEdit("], "checked": "045f033fc20e"} -->
+<!-- stop {"id": "edit-hook", "file": "Engine/Source/Programs/Editor/Private/DetailsPanel/Library/FDetailsSteps.cpp", "from": "Block.OnBeforeEdit = [", "to": "    };", "mark": ["MarkChanged", "BeginEdit("], "checked": "f06d9de2f017"} -->
 
 The editor marks the entity as changed, so that the picture follows. Then it starts an undo step, while the old value is still there.
 
@@ -52,7 +52,7 @@ The editor marks the entity as changed, so that the picture follows. Then it sta
 
 ## Beginning an undo step
 
-<!-- stop {"id": "begin-edit", "file": "Engine/Source/Programs/Editor/Private/DetailsPanel/Library/FDetailsSteps.cpp", "from": "void FDetailsSteps::BeginEdit(", "to": null, "mark": ["Editor.IsPlaying()", "Transactions.Begin", "Transactions.Modify(Entity)"], "checked": "1930869a3924"} -->
+<!-- stop {"id": "begin-edit", "file": "Engine/Source/Programs/Editor/Private/DetailsPanel/Library/FDetailsSteps.cpp", "from": "void FDetailsSteps::BeginEdit(", "to": null, "mark": ["Editor.IsPlaying()", "Transactions.Begin", "Transactions.Modify(Entity)"], "checked": "5832b6b29f0d"} -->
 
 The undo step records the entity before the change. While you drag a slider, the step stays open, so one drag is one undo step.
 
@@ -76,7 +76,7 @@ The editor records the entity again after the edit. If an entity or a file chang
 
 ## The undo command
 
-<!-- stop {"id": "undo-cmd", "file": "Engine/Source/Programs/Editor/Private/MEditorCommands.cpp", "from": ".Id = \"edit.undo\"", "to": 12, "mark": [".Shortcut", "GetTransactions().Undo()"], "checked": "09cae58a96c0"} -->
+<!-- stop {"id": "undo-cmd", "file": "Engine/Source/Programs/Editor/Private/MEditorCommands.cpp", "from": "FCommandDesc UndoCommand(\"edit.undo\"", "to": 13, "mark": ["\"edit.undo\"", ".Shortcut", "RunUndo()"], "checked": "67ffae871bdc"} -->
 
 Undo is a command, the same as the others. It has an id, a shortcut and a function.
 

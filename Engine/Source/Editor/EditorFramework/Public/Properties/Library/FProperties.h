@@ -50,7 +50,7 @@ public: // Functions
     {
         if (OnBeforeEdit)
         {
-            OnBeforeEdit({.Path = Row.Path});
+            OnBeforeEdit(FPropertyEdit(Row.Path));
         }
         *static_cast<TRemoveCVRef<ValueType>*>(Row.Value) = Forward<ValueType>(Edited);
     }

@@ -8,22 +8,20 @@ MProblemsTool::MProblemsTool(MEditor& InEditor)
     : MEditorTool(InEditor), Panel(InEditor)
 {
     // Its tab counts the problems
-    RegisterPanel({
-        .Id = FEditorPanels::Problems,
-        .Title = "Problems",
-        .Group = FUIPanelGroups::Scene,
-        .bMainSection = true,
-        .MenuOrder = 50,
-        .Icon = EUIIcon::TriangleAlert,
-        .DefaultDock = EUIDock::Bottom,
-        .bOpenByDefault = true,
-        .Draw = [this]()
+    FUIPanelDesc ProblemsPanel(FEditorPanels::Problems, "Problems");
+    ProblemsPanel.Group = FUIPanelGroups::Scene;
+    ProblemsPanel.bMainSection = true;
+    ProblemsPanel.MenuOrder = 50;
+    ProblemsPanel.Icon = EUIIcon::TriangleAlert;
+    ProblemsPanel.DefaultDock = EUIDock::Bottom;
+    ProblemsPanel.bOpenByDefault = true;
+    ProblemsPanel.Draw = [this]()
     {
         Panel.Draw();
-    },
-        .GetCount = [&InEditor]()
+    };
+    ProblemsPanel.GetCount = [&InEditor]()
     {
         return FProblems::Count(InEditor);
-    },
-    });
+    };
+    RegisterPanel(MoveTemp(ProblemsPanel));
 }

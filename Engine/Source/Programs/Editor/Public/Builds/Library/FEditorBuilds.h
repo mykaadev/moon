@@ -13,6 +13,9 @@ class FEditorBuilds final
 public: // Functions
     FEditorBuilds() = delete;
 
+    /** Registers Build & Run, Build and Cancel Build with Tool, which takes them along when it goes */
+    static void RegisterCommands(class MEditorTool& Tool, class MEditor& Editor);
+
     /** Builds the game with the build configuration, then starts it when bRun; the editor's own program is left alone */
     static TResult<void> Start(class MEditor& Editor, bool bRun);
 
@@ -41,6 +44,9 @@ public: // Functions
     static void ReadLines(TArray<FString>& Errors, TArrayView<const FString> Lines);
 
 private:
+    /** Starts a build as Start does and says which, for build.run and build.build */
+    static TResult<struct FCommandResult> StartFromCommand(class MEditor& Editor, bool bRun);
+
     /** The builds of Editor, kept by its builds tool */
     [[nodiscard]] static FEditorBuildData& GetData(const class MEditor& Editor);
 
@@ -55,7 +61,7 @@ private:
 
 private: // Variables
     /** The log category of the builds */
-    static constexpr FLogCategory LogBuild{"Build"};
+    static constexpr FLogCategory LogBuild = FLogCategory("Build");
 
     /** How many error lines of a build are kept */
     static constexpr int32 MaxErrors = 20;

@@ -2,6 +2,7 @@
 
 #include "Application/MApplication.h"
 #include "Components/Data/Components.h"
+#include "Debug/Library/FDebugLines.h"
 #include "Debug/MDebugDraw.h"
 #include "Flipbooks/Components/FlipbookComponents.h"
 #include "Flipbooks/Library/FFlipbooks.h"
@@ -71,10 +72,11 @@ TArray<FSpriteQuad> FViewportDrawing::GatherWorldSprites(FViewportData& Data, ME
                 RegionSize = Flipbook->FrameSize;
             }
         }
-        FSpriteQuad Quad{.Entity = Entity,
-            .Texture = Texture.IsValid() && Find.IsSet() ? Find(Texture) : nullptr,
-            .Tint = Sprite.Tint,
-            .DrawOrder = Sprite.DrawOrder};
+        FSpriteQuad Quad;
+        Quad.Entity = Entity;
+        Quad.Texture = Texture.IsValid() && Find.IsSet() ? Find(Texture) : nullptr;
+        Quad.Tint = Sprite.Tint;
+        Quad.DrawOrder = Sprite.DrawOrder;
         if (Quad.Texture != nullptr && RegionSize.X > 0.0f && RegionSize.Y > 0.0f)
         {
             // A region shows part of the texture, as a flipbook frame does
@@ -135,13 +137,12 @@ FRenderGrid FViewportDrawing::MakeGrid(const FViewportData& Data, MWorld& World,
     // The world's true origin, seen from this world, which moves its own
     const FEditorViewPose& Pose = Data.GetPane().View.GetPose();
     const FScenePlane Plane = FScenePlane::Of(World);
-    FRenderGrid Grid{
-        .Origin = FDoubleVector{} - World.GetOrigin(),
-        .AxisX = Plane.FromPlane({1.0f, 0.0f}, 0.0f),
-        .AxisY = Plane.FromPlane({0.0f, 1.0f}, 0.0f),
-        .Color = Color.WithAlpha(GridAlpha),
-        .Scale = Data.Density,
-    };
+    FRenderGrid Grid;
+    Grid.Origin = FDoubleVector() - World.GetOrigin();
+    Grid.AxisX = Plane.FromPlane(FVector2(1.0f, 0.0f), 0.0f);
+    Grid.AxisY = Plane.FromPlane(FVector2(0.0f, 1.0f), 0.0f);
+    Grid.Color = Color.WithAlpha(GridAlpha);
+    Grid.Scale = Data.Density;
     if (Pose.IsOrthographic())
     {
         // Moved along the view to the far end of what it sees, so everything draws over it
@@ -156,9 +157,10 @@ FRenderGrid FViewportDrawing::MakeGrid(const FViewportData& Data, MWorld& World,
     Grid.ColorY = GetAxisLineColor(Grid.AxisY);
     return Grid;
 }
+
 FColor FViewportDrawing::GetAxisLineColor(const FVector& Direction)
 {
-    const FVector Size{FMath::Abs(Direction.X), FMath::Abs(Direction.Y), FMath::Abs(Direction.Z)};
+    const FVector Size = FVector(FMath::Abs(Direction.X), FMath::Abs(Direction.Y), FMath::Abs(Direction.Z));
     const int32 Index = Size.X >= Size.Y && Size.X >= Size.Z ? 0 : (Size.Y >= Size.Z ? 1 : 2);
     return FViewportGizmo::GetAxisColor(Index).WithAlpha(150);
 }
@@ -191,7 +193,11 @@ FViewportOverlayView FViewportDrawing::GetMarks(const FViewportData& Data, MEdit
     // A prefab's origin: where an instance's place is, which the prefab's root sits on
     if (Data.bShowPivot && !Editor.IsPlaying() && Editor.GetActiveFile().IsPrefab())
     {
-        Marks.Markers.Add({.Location = FVector{}, .bSelected = true, .bOnTop = true, .Color = Accent});
+        FOverlayMarker Pivot;
+        Pivot.bSelected = true;
+        Pivot.bOnTop = true;
+        Pivot.Color = Accent;
+        Marks.Markers.Add(MoveTemp(Pivot));
     }
 
     // A badge on every light and camera, and a dot on what shows nothing else; whether the editor
@@ -206,13 +212,13 @@ FViewportOverlayView FViewportDrawing::GetMarks(const FViewportData& Data, MEdit
             {
                 return;
             }
-            const bool bSelected = Editor.IsSelected(Entity);
-            const FColor Color = Badge.IsSet() ? FColor::White() : (bSelected ? Accent : Faint);
-            Marks.Markers.Add({.Location = Transform.World.Location,
-                .Badge = Badge,
-                .bSelected = bSelected,
-                .bSeeThrough = Badge.IsSet() && Entity == Primary,
-                .Color = Color});
+            FOverlayMarker Marker;
+            Marker.Location = Transform.World.Location;
+            Marker.Badge = Badge;
+            Marker.bSelected = Editor.IsSelected(Entity);
+            Marker.bSeeThrough = Badge.IsSet() && Entity == Primary;
+            Marker.Color = Badge.IsSet() ? FColor::White() : (Marker.bSelected ? Accent : Faint);
+            Marks.Markers.Add(MoveTemp(Marker));
         };
         World.Each<FTransformComponent>(AddMarker);
     }
@@ -228,18 +234,13 @@ FViewportOverlayView FViewportDrawing::GetMarks(const FViewportData& Data, MEdit
             continue;
         }
         const float SpriteDepth = Plane.GetDepth(Transform->World.Location);
+        TStaticArray<FVector, 4> Edge;
         const TStaticArray<FVector2, 4> Corners = GetSpriteCorners(Plane, *Sprite, *Transform);
         for (int32 Index = 0; Index < 4; ++Index)
         {
-            Marks.Lines.Add({
-                .Type = EDebugShape::Line3D,
-                .From = Plane.FromPlane(Corners[Index], SpriteDepth),
-                .To = Plane.FromPlane(Corners[(Index + 1) % 4], SpriteDepth),
-                .Thickness = 1.5f * Data.Density,
-                .bOnTop = true,
-                .Color = Accent,
-            });
+            Edge[Index] = Plane.FromPlane(Corners[Index], SpriteDepth);
         }
+        AddFrame(Marks.Lines, Edge, Accent, 1.5f * Data.Density, true);
     }
     return Marks;
 }
@@ -263,7 +264,11 @@ FViewportOverlayView FViewportDrawing::GetOverlay(
             const FCameraPoint At = ToCanvas(Data, Shape.From);
             if (At.Depth > 0.0f)
             {
-                Overlay.Texts.Add({.Position = At.Screen, .Text = Shape.Text, .Color = Shape.Color});
+                FOverlayText Words;
+                Words.Position = At.Screen;
+                Words.Text = Shape.Text;
+                Words.Color = Shape.Color;
+                Overlay.Texts.Add(MoveTemp(Words));
             }
         }
     }
@@ -271,10 +276,11 @@ FViewportOverlayView FViewportDrawing::GetOverlay(
     // The prefab's pivot says what it is
     if (Data.bShowPivot && !Editor.IsPlaying() && Editor.GetActiveFile().IsPrefab())
     {
-        Overlay.Texts.Add(
-            {.Position = ToCanvas(Data, FVector{}).Screen + FVector2{9.0f * Data.Density, 2.0f * Data.Density},
-                .Text = "pivot",
-                .Color = Faint});
+        FOverlayText Pivot;
+        Pivot.Position = ToCanvas(Data, FVector()).Screen + FVector2(9.0f * Data.Density, 2.0f * Data.Density);
+        Pivot.Text = "pivot";
+        Pivot.Color = Faint;
+        Overlay.Texts.Add(MoveTemp(Pivot));
     }
 
     // Camera frames on the plane, with the camera's name and the size it shows
@@ -346,8 +352,8 @@ void FViewportDrawing::AddCameraFrames(
     MWorld& World = Editor.GetShownWorld();
     const FScenePlane Plane = FScenePlane::Of(World);
     const bool bOnTop = Data.GetPane().View.GetPose().IsOrthographic();
-    const auto AddFrame = [&Overlay, &Data, &Editor, &Plane, bOnTop, Accent, Faint](
-                              MEntity Entity, const FCameraComponent& Camera, const FTransformComponent& Transform)
+    const auto AddCamera = [&Overlay, &Data, &Editor, &Plane, bOnTop, Accent, Faint](
+                               MEntity Entity, const FCameraComponent& Camera, const FTransformComponent& Transform)
     {
         // A camera with perspective shows its frustum when selected instead
         if (Camera.Projection == ECameraProjection::Perspective)
@@ -360,24 +366,31 @@ void FViewportDrawing::AddCameraFrames(
         const float CameraDepth = Plane.GetDepth(Transform.World.Location);
         const FVector2 Offsets[] = {{-HalfWidth, HalfHeight}, {HalfWidth, HalfHeight}, {HalfWidth, -HalfHeight}, {-HalfWidth, -HalfHeight}};
         const FColor Color = Editor.IsSelected(Entity) ? Accent : Faint.WithAlpha(150);
+        TStaticArray<FVector, 4> Corners;
         for (int32 Index = 0; Index < 4; ++Index)
         {
-            Overlay.Lines.Add({
-                .Type = EDebugShape::Line3D,
-                .From = Plane.FromPlane(Center + Offsets[Index], CameraDepth),
-                .To = Plane.FromPlane(Center + Offsets[(Index + 1) % 4], CameraDepth),
-                .Thickness = Data.Density,
-                .bOnTop = bOnTop,
-                .Color = Color,
-            });
+            Corners[Index] = Plane.FromPlane(Center + Offsets[Index], CameraDepth);
         }
-        Overlay.Texts.Add({
-            .Position = ToCanvas(Data, Plane.FromPlane(Center + Offsets[0], CameraDepth)).Screen,
-            .Text = FString::Format("{} \xC2\xB7 {:.0f} \xC3\x97 {:.0f}", Entity.GetName(), HalfWidth * 2.0f, HalfHeight * 2.0f),
-            .Color = Color,
-        });
+        AddFrame(Overlay.Lines, Corners, Color, Data.Density, bOnTop);
+
+        FOverlayText Label;
+        Label.Position = ToCanvas(Data, Corners[0]).Screen;
+        Label.Text = FString::Format("{} \xC2\xB7 {:.0f} \xC3\x97 {:.0f}", Entity.GetName(), HalfWidth * 2.0f, HalfHeight * 2.0f);
+        Label.Color = Color;
+        Overlay.Texts.Add(MoveTemp(Label));
     };
-    World.Each<FCameraComponent, FTransformComponent>(AddFrame);
+    World.Each<FCameraComponent, FTransformComponent>(AddCamera);
+}
+
+void FViewportDrawing::AddFrame(
+    TArray<FDebugShape>& Lines, TArrayView<const FVector> Corners, FColor Color, float Thickness, bool bOnTop)
+{
+    const int32 First = Lines.Num();
+    FDebugLines::AddLoop(Lines, Color, Corners, Thickness);
+    for (int32 Index = First; Index < Lines.Num(); ++Index)
+    {
+        Lines[Index].bOnTop = bOnTop;
+    }
 }
 
 FCameraPoint FViewportDrawing::ToCanvas(const FViewportData& Data, const FVector& Location)

@@ -10,16 +10,16 @@ struct FAssetPicturePart final
     uint64 PictureId = 0;
 
     /** Its top-left corner in the picture, from 0 to 1 across and down */
-    FVector2 Min{};
+    FVector2 Min;
 
     /** Its bottom-right corner in the picture, from 0 to 1 across and down */
-    FVector2 Max{};
+    FVector2 Max;
 
     /** The top-left corner of the part of its texture it shows, from 0 to 1 */
-    FVector2 UvMin{0.0f, 0.0f};
+    FVector2 UvMin = FVector2(0.0f, 0.0f);
 
     /** The bottom-right corner of the part of its texture it shows, from 0 to 1 */
-    FVector2 UvMax{1.0f, 1.0f};
+    FVector2 UvMax = FVector2(1.0f, 1.0f);
 
     /** Its tint */
     FColor Tint = FColor::White();
@@ -29,10 +29,10 @@ struct FAssetPicturePart final
 struct FAssetThumbnailView final
 {
     /** The type's color */
-    FColor Color{};
+    FColor Color;
 
     /** The tint behind the picture */
-    FColor Background{};
+    FColor Background;
 
     /** The type's icon, shown when there is no picture */
     EUIIcon Icon = EUIIcon::File;
@@ -44,17 +44,17 @@ struct FAssetThumbnailView final
     bool bPictureOnTint = false;
 
     /** The size of what the picture shows, in pixels: the texture, or a flipbook's frame */
-    FVector2 PictureSize{};
+    FVector2 PictureSize;
 
     /** The top-left corner of the part of the picture shown, from 0 to 1: all of it, or a flipbook's frame now */
-    FVector2 PictureUvMin{0.0f, 0.0f};
+    FVector2 PictureUvMin = FVector2(0.0f, 0.0f);
 
     /** The bottom-right corner of the part of the picture shown, from 0 to 1 */
-    FVector2 PictureUvMax{1.0f, 1.0f};
+    FVector2 PictureUvMax = FVector2(1.0f, 1.0f);
 
     /** A sound's loudness along its length, each from 0 to 1 */
-    TArray<float> Waveform{};
+    TArray<float> Waveform;
 
     /** A prefab's sprites, laid out as the prefab places them */
-    TArray<FAssetPicturePart> Parts{};
+    TArray<FAssetPicturePart> Parts;
 };

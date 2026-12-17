@@ -109,7 +109,7 @@ bool FProperties::Pick(const FPropertyRowView& Row, const FPropertyGridContext& 
         {
             return false;
         }
-        FPropertiesSteps::NotifyBeforeEdit(OnBeforeEdit, {.Path = Row.Path});
+        FPropertiesSteps::NotifyBeforeEdit(OnBeforeEdit, FPropertyEdit(Row.Path));
         Enum.SetValue(Row.Value, Enum.Values[Index]);
         return true;
     }
@@ -160,12 +160,16 @@ FVector FProperties::GetAngles(const FPropertyRowView& Row)
 
 void FProperties::SetAngles(const FPropertyRowView& Row, const FVector& Angles, const FPropertyEditFunction& OnBeforeEdit)
 {
-    Write(Row, FRotator{.Pitch = Angles.Y, .Yaw = Angles.Z, .Roll = Angles.X}.ToQuat(), OnBeforeEdit);
+    FRotator Rotator;
+    Rotator.Pitch = Angles.Y;
+    Rotator.Yaw = Angles.Z;
+    Rotator.Roll = Angles.X;
+    Write(Row, Rotator.ToQuat(), OnBeforeEdit);
 }
 
 bool FProperties::Reset(const FPropertyRowView& Row, const FPropertyEditFunction& OnBeforeEdit)
 {
-    FPropertiesSteps::NotifyBeforeEdit(OnBeforeEdit, {.Path = Row.Path, .bReset = true});
+    FPropertiesSteps::NotifyBeforeEdit(OnBeforeEdit, FPropertyEdit(Row.Path, true));
     if (Row.Base != nullptr)
     {
         FReflection::Copy(*Row.Property, Row.Object, Row.Base);
@@ -179,7 +183,7 @@ bool FProperties::Reset(const FPropertyRowView& Row, const FPropertyEditFunction
 
 bool FProperties::AppendElement(const FPropertyRowView& Row, const FPropertyEditFunction& OnBeforeEdit)
 {
-    FPropertiesSteps::NotifyBeforeEdit(OnBeforeEdit, {.Path = Row.Path});
+    FPropertiesSteps::NotifyBeforeEdit(OnBeforeEdit, FPropertyEdit(Row.Path));
     const FListInfo& List = *Row.Property->List;
     List.SetNum(Row.Value, List.GetNum(Row.Value) + 1);
     return true;
@@ -187,7 +191,7 @@ bool FProperties::AppendElement(const FPropertyRowView& Row, const FPropertyEdit
 
 bool FProperties::RemoveElement(const FPropertyRowView& Row, const FPropertyEditFunction& OnBeforeEdit)
 {
-    FPropertiesSteps::NotifyBeforeEdit(OnBeforeEdit, {.Path = Row.ListPath});
+    FPropertiesSteps::NotifyBeforeEdit(OnBeforeEdit, FPropertyEdit(Row.ListPath));
     const int32 Count = Row.List->GetNum(Row.ListValue);
     Row.List->MoveElement(Row.ListValue, Row.ElementIndex, Count - 1);
     Row.List->SetNum(Row.ListValue, Count - 1);
@@ -200,7 +204,7 @@ bool FProperties::MoveElement(const FPropertyRowView& Row, int32 To, const FProp
     {
         return false;
     }
-    FPropertiesSteps::NotifyBeforeEdit(OnBeforeEdit, {.Path = Row.ListPath});
+    FPropertiesSteps::NotifyBeforeEdit(OnBeforeEdit, FPropertyEdit(Row.ListPath));
     Row.List->MoveElement(Row.ListValue, Row.ElementIndex, To);
     return true;
 }

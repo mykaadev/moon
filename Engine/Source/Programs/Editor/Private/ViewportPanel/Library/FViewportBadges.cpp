@@ -9,7 +9,9 @@ static constexpr float BadgeUnits = 28.0f;
 
 FImage FViewportBadges::MakeBadgeImage(EBadgePicture Picture, int32 Size)
 {
-    FImage Image{.Width = Size, .Height = Size};
+    FImage Image;
+    Image.Width = Size;
+    Image.Height = Size;
     Image.Pixels.SetNum(Size * Size * 4);
 
     // The selection's ring: white, so the accent it is drawn in shows as it is
@@ -80,8 +82,8 @@ FViewportBadges::FShape FViewportBadges::Box(FVector2 Min, FVector2 Max)
     {
         const FVector2 Half = (Max - Min) * 0.5f;
         const FVector2 Offset = Point - (Min + Max) * 0.5f;
-        const FVector2 Outside{FMath::Abs(Offset.X) - Half.X, FMath::Abs(Offset.Y) - Half.Y};
-        return FVector2{FMath::Max(Outside.X, 0.0f), FMath::Max(Outside.Y, 0.0f)}.Length()
+        const FVector2 Outside = FVector2(FMath::Abs(Offset.X) - Half.X, FMath::Abs(Offset.Y) - Half.Y);
+        return FVector2(FMath::Max(Outside.X, 0.0f), FMath::Max(Outside.Y, 0.0f)).Length()
             + FMath::Min(FMath::Max(Outside.X, Outside.Y), 0.0f);
     };
 }
@@ -139,8 +141,8 @@ void FViewportBadges::PaintBadge(FImage& Image, FColor Color, const FShape& Dist
     {
         for (int32 X = 0; X < Image.Width; ++X)
         {
-            const FVector2 Point{(static_cast<float>(X) + 0.5f) * UnitsPerPixel - BadgeUnits * 0.5f,
-                (static_cast<float>(Y) + 0.5f) * UnitsPerPixel - BadgeUnits * 0.5f};
+            const FVector2 Point = FVector2((static_cast<float>(X) + 0.5f) * UnitsPerPixel - BadgeUnits * 0.5f,
+                (static_cast<float>(Y) + 0.5f) * UnitsPerPixel - BadgeUnits * 0.5f);
             const float Coverage = FMath::Clamp(0.5f - Distance(Point) / UnitsPerPixel, 0.0f, 1.0f);
             if (Coverage <= 0.0f)
             {

@@ -10,7 +10,7 @@ class SCommandPalette final : public MEditorTool
 {
 public: // Functions
     /** The tool's id */
-    static constexpr FName ToolId{"Editor.Palette"};
+    static constexpr FName ToolId = FName("Editor.Palette");
 
     /** A palette for InEditor */
     explicit SCommandPalette(class MEditor& InEditor);

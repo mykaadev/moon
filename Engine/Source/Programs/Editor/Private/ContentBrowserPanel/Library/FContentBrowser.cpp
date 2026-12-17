@@ -16,30 +16,26 @@
 void FContentBrowser::Start(FContentBrowserData& Data, MEditor& Editor)
 {
     MSettings& Settings = Editor.GetApplication().GetSubsystem<MSettings>();
-    Data.FoldersWidth =
-        Settings
-            .Register<float>({.Name = FString(FContentBrowserSteps::FoldersWidthSetting),
-                                 .Description = "The width of the Content Browser's folders, in pixels before scaling",
-                                 .Section = "Editor",
-                                 .bPreference = true},
-                170.0f)
-            .Get();
-    Data.DetailsWidth =
-        Settings
-            .Register<float>({.Name = FString(FContentBrowserSteps::DetailsWidthSetting),
-                                 .Description = "The width of the Content Browser's details, in pixels before scaling",
-                                 .Section = "Editor",
-                                 .bPreference = true},
-                270.0f)
-            .Get();
-    const FString Tiles =
-        Settings
-            .Register<FString>({.Name = FString(FContentBrowserSteps::TilesSetting),
-                                   .Description = "How big the Content Browser's tiles are: Small, Medium or Large",
-                                   .Section = "Editor",
-                                   .bPreference = true},
-                FString("Medium"))
-            .Get();
+    FSettingDesc FoldersWidth;
+    FoldersWidth.Name = FString(FContentBrowserSteps::FoldersWidthSetting);
+    FoldersWidth.Description = "The width of the Content Browser's folders, in pixels before scaling";
+    FoldersWidth.Section = "Editor";
+    FoldersWidth.bPreference = true;
+    Data.FoldersWidth = Settings.Register<float>(MoveTemp(FoldersWidth), 170.0f).Get();
+
+    FSettingDesc DetailsWidth;
+    DetailsWidth.Name = FString(FContentBrowserSteps::DetailsWidthSetting);
+    DetailsWidth.Description = "The width of the Content Browser's details, in pixels before scaling";
+    DetailsWidth.Section = "Editor";
+    DetailsWidth.bPreference = true;
+    Data.DetailsWidth = Settings.Register<float>(MoveTemp(DetailsWidth), 270.0f).Get();
+
+    FSettingDesc TileSize;
+    TileSize.Name = FString(FContentBrowserSteps::TilesSetting);
+    TileSize.Description = "How big the Content Browser's tiles are: Small, Medium or Large";
+    TileSize.Section = "Editor";
+    TileSize.bPreference = true;
+    const FString Tiles = Settings.Register<FString>(MoveTemp(TileSize), FString("Medium")).Get();
     Data.TileSize = Tiles == "Small" ? EContentTileSize::Small : (Tiles == "Large" ? EContentTileSize::Large : EContentTileSize::Medium);
 }
 
@@ -52,7 +48,7 @@ void FContentBrowser::Stop(MEditor& Editor)
     }
 }
 
-FRunResult FContentBrowser::Update(FContentBrowserData& Data, MEditor& Editor)
+TResult<FString> FContentBrowser::Update(FContentBrowserData& Data, MEditor& Editor)
 {
     if (Data.Selected.IsValid() && Editor.GetApplication().GetSubsystem<MAssetRegistry>().FindAsset(Data.Selected) == nullptr)
     {
@@ -71,14 +67,14 @@ FRunResult FContentBrowser::Update(FContentBrowserData& Data, MEditor& Editor)
         }
         if (const TOptional<FCommandResult> Result = Editor.RunCommand("asset.import", Arguments))
         {
-            return {.Message = Result->Message, .Type = EUINotify::Success};
+            return Result->Message;
         }
     }
     if (const TOptional<FString> Error = Data.ImportDialog.TakeError())
     {
-        return {.Message = Error.GetValue(), .Type = EUINotify::Warning};
+        return MakeError("{}", Error.GetValue());
     }
-    return {};
+    return FString();
 }
 
 void FContentBrowser::BrowseTo(FContentBrowserData& Data, MEditor& Editor, FAssetId Id)
@@ -90,17 +86,17 @@ void FContentBrowser::BrowseTo(FContentBrowserData& Data, MEditor& Editor, FAsse
     }
     Data.TypeFilters.SetNum(0);
     Data.Search.Clear();
-    ShowPlace(Data, {.Folder = FContentBrowserSteps::GetFolderOf(Editor, *Entry), .Selected = Id});
+    ShowPlace(Data, FContentPlace(FContentBrowserSteps::GetFolderOf(Editor, *Entry), Id));
 }
 
 void FContentBrowser::ShowFolder(FContentBrowserData& Data, FStringView Path)
 {
-    ShowPlace(Data, {.Folder = FString(Path), .Selected = Data.Selected}, false);
+    ShowPlace(Data, FContentPlace(FString(Path), Data.Selected), false);
 }
 
 void FContentBrowser::ShowPlace(FContentBrowserData& Data, const FContentPlace& Place, bool bReveal)
 {
-    const FContentPlace Current{.Folder = Data.Folder, .Selected = Data.Selected};
+    const FContentPlace Current = FContentBrowserSteps::GetPlace(Data);
     if (Place != Current)
     {
         Data.BackPlaces.Add(Current);
@@ -119,7 +115,7 @@ void FContentBrowser::GoBack(FContentBrowserData& Data)
     {
         return;
     }
-    Data.ForwardPlaces.Add({.Folder = Data.Folder, .Selected = Data.Selected});
+    Data.ForwardPlaces.Add(FContentBrowserSteps::GetPlace(Data));
     const FContentPlace Place = Data.BackPlaces.Last();
     Data.BackPlaces.RemoveAt(Data.BackPlaces.Num() - 1);
     FContentBrowserSteps::Show(Data, Place, true);
@@ -131,7 +127,7 @@ void FContentBrowser::GoForward(FContentBrowserData& Data)
     {
         return;
     }
-    Data.BackPlaces.Add({.Folder = Data.Folder, .Selected = Data.Selected});
+    Data.BackPlaces.Add(FContentBrowserSteps::GetPlace(Data));
     const FContentPlace Place = Data.ForwardPlaces.Last();
     Data.ForwardPlaces.RemoveAt(Data.ForwardPlaces.Num() - 1);
     FContentBrowserSteps::Show(Data, Place, true);
@@ -144,7 +140,11 @@ TArray<FContentCrumbView> FContentBrowser::GetCrumbs(const FContentBrowserData& 
     for (const FString& Part : Data.Folder.Split("/", true))
     {
         Walked = Walked.IsEmpty() ? Part : FString::Format("{}/{}", Walked, Part);
-        Crumbs.Add({.Label = Part, .Path = Walked, .bCurrent = Walked == Data.Folder});
+        FContentCrumbView Crumb;
+        Crumb.Label = Part;
+        Crumb.Path = Walked;
+        Crumb.bCurrent = Walked == Data.Folder;
+        Crumbs.Add(MoveTemp(Crumb));
     }
     return Crumbs;
 }
@@ -154,7 +154,7 @@ TArray<FMenuItem> FContentBrowser::BuildFilterMenu(const FContentBrowserData& Da
     // Each type the project has, with its count; several show together
     const MAssetRegistry& Registry = Editor.GetApplication().GetSubsystem<MAssetRegistry>();
     const TArray<FAssetEntry> Entries = Registry.GetEntries();
-    TArray<FMenuItem> Items{FMenus::Section("Show only")};
+    TArray<FMenuItem> Items = {FMenus::Section("Show only")};
     for (const FAssetTypeDesc* const Type : Registry.GetAssetTypes().GetSorted())
     {
         int32 Count = 0;
@@ -256,12 +256,12 @@ TArray<FContentTileView> FContentBrowser::GetTiles(FContentBrowserData& Data, ME
         {
             continue;
         }
-        FContentTileView Tile{.Id = Entry.Id,
-            .Name = MAssetRegistry::GetDisplayName(Entry),
-            .TypeName = Registry.GetLabel(Entry.Type)};
+        FContentTileView Tile;
+        Tile.Id = Entry.Id;
+        Tile.Name = MAssetRegistry::GetDisplayName(Entry);
+        Tile.TypeName = Registry.GetLabel(Entry.Type);
         Tile.Thumbnail = FAssetThumbnails::Describe(Editor, Entry);
         Tile.bSelected = Entry.Id == Data.Selected;
-
         Tile.Tooltip = Registry.Describe(Entry);
         Tiles.Add(MoveTemp(Tile));
     }

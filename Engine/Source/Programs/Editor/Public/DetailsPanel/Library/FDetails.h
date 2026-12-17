@@ -43,8 +43,8 @@ public: // Functions
     /** Takes the entity back to its prefab's values */
     static void RevertToPrefab(class MEditor& Editor);
 
-    /** Writes the instance's values into its prefab */
-    [[nodiscard]] static FRunResult ApplyToPrefab(class MEditor& Editor);
+    /** Writes the instance's values into its prefab; the text to show, empty for none */
+    [[nodiscard]] static TResult<FString> ApplyToPrefab(class MEditor& Editor);
 
     /** Makes the instance's entities plain entities */
     static void Unpack(class MEditor& Editor);
@@ -114,6 +114,6 @@ public: // Functions
     /** The menu of the right-clicked property */
     [[nodiscard]] static TArray<FMenuItem> BuildPropertyMenu(const FDetailsData& Data, class MEditor& Editor);
 
-    /** Runs what was chosen in one of Details' menus */
-    [[nodiscard]] static FRunResult RunMenuItem(FDetailsData& Data, class MEditor& Editor, const FMenuItem& Item);
+    /** Runs what was chosen in one of Details' menus; the text to show, empty for none */
+    [[nodiscard]] static TResult<FString> RunMenuItem(FDetailsData& Data, class MEditor& Editor, const FMenuItem& Item);
 };

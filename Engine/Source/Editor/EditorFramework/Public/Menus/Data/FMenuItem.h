@@ -8,20 +8,30 @@
 // One entry of a menu: a command, an action, a field, a header or a separator
 struct FMenuItem final
 {
+    /** A command without a label yet */
+    FMenuItem() = default;
+
+    /** An entry of InType that says InLabel */
+    explicit FMenuItem(EMenuItemType InType, FStringView InLabel = {})
+        : Type(InType)
+        , Label(InLabel)
+    {
+    }
+
     /** What it is */
     EMenuItemType Type = EMenuItemType::Command;
 
     /** What it says */
-    FString Label{};
+    FString Label;
 
     /** Its keys, shown at the right */
-    FString Shortcut{};
+    FString Shortcut;
 
     /** A small tag after the label, such as plugin on an item that a module added; empty for none */
-    FString Badge{};
+    FString Badge;
 
     /** Its tooltip; empty for none */
-    FString Tooltip{};
+    FString Tooltip;
 
     /** Its tone */
     EUITone Tone = EUITone::Normal;
@@ -33,19 +43,19 @@ struct FMenuItem final
     bool bChecked = false;
 
     /** For a command: its id */
-    FString CommandId{};
+    FString CommandId;
 
     /** For a command: its arguments */
-    MCommandArguments Arguments{};
+    MCommandArguments Arguments;
 
     /** For lines: the command lines */
-    TArray<FString> Lines{};
+    TArray<FString> Lines;
 
     /** For an action or a field: which, in the numbers of the tool that built the menu */
     int32 Action = 0;
 
     /** For a field: its text; for an action: the value it acts on, such as a folder or a path */
-    FString Value{};
+    FString Value;
 
     /** For a field: true when the same line goes on with the next item, such as a button beside it */
     bool bSameLine = false;

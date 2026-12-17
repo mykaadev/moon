@@ -1,6 +1,7 @@
 #include "Builds/MBuildsTool.h"
 
 #include "Application/MApplication.h"
+#include "Builds/Library/FEditorBuilds.h"
 #include "MEditor.h"
 #include "ProjectBuild/MProjectBuildTask.h"
 #include "Settings/MSettings.h"
@@ -14,15 +15,15 @@ MBuildsTool::MBuildsTool(MEditor& InEditor)
     {
         Configurations.Add(FString(Configuration));
     }
+    FSettingDesc ConfigurationSetting;
+    ConfigurationSetting.Name = "editor.BuildConfiguration";
+    ConfigurationSetting.Description = "The configuration that the editor's Build and Build & Run use";
+    ConfigurationSetting.Section = "Editor";
+    ConfigurationSetting.Options = MoveTemp(Configurations);
+    ConfigurationSetting.bPreference = true;
     Data.Configuration = Editor.GetApplication().GetSubsystem<MSettings>().Register<FString>(
-        {
-            .Name = "editor.BuildConfiguration",
-            .Description = "The configuration that the editor's Build and Build & Run use",
-            .Section = "Editor",
-            .Options = MoveTemp(Configurations),
-            .bPreference = true,
-        },
-        FString("Development"));
+        MoveTemp(ConfigurationSetting), FString("Development"));
+    FEditorBuilds::RegisterCommands(*this, Editor);
 }
 
 MBuildsTool::~MBuildsTool()

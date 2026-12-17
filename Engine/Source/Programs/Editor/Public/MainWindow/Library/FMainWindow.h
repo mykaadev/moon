@@ -21,8 +21,8 @@ public: // Functions
     /** The play options beside Play: play in the viewport, play from here, and the time scale */
     [[nodiscard]] static TArray<FMenuItem> BuildPlayOptions(class MEditor& Editor);
 
-    /** Runs what was chosen in one of the main window's menus */
-    [[nodiscard]] static FRunResult RunMenuItem(class MEditor& Editor, const FMenuItem& Item);
+    /** Runs what was chosen in one of the main window's menus; the text to show, empty for none */
+    [[nodiscard]] static TResult<FString> RunMenuItem(class MEditor& Editor, const FMenuItem& Item);
 
     /** The play controls: Play or Pause, one fixed step, Stop */
     [[nodiscard]] static FPlayControlsView GetPlayControls(class MEditor& Editor);

@@ -15,7 +15,7 @@ class MAssetThumbnailsTool final : public MEditorTool
 
 public: // Functions
     /** The tool's id */
-    static constexpr FName ToolId{"Editor.Thumbnails"};
+    static constexpr FName ToolId = FName("Editor.Thumbnails");
 
     /** The asset pictures of InEditor */
     explicit MAssetThumbnailsTool(class MEditor& InEditor);
@@ -41,7 +41,7 @@ private: // Types
         bool bPrefab = false;
 
         /** The color behind it: its tile's, so the picture sits on the tile */
-        FColor Background{};
+        FColor Background;
 
         /** How many frames it was drawn in; it shows once the last of them is done */
         int32 DrawnFrames = 0;

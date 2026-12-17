@@ -9,7 +9,7 @@
 struct FDetailsChange final
 {
     /** The component and the property, such as "Sprite.Size" */
-    FString Path{};
+    FString Path;
 
     /** True when it went back to its default */
     bool bReset = false;
@@ -22,19 +22,19 @@ struct FDetailsChange final
 struct FDetailsEdit final
 {
     /** The entity */
-    MEntity Entity{};
+    MEntity Entity;
 
     /** How commands named the entity when the edit began */
-    FString Reference{};
+    FString Reference;
 
     /** The other selected entities, which take the same changes */
-    TArray<MEntity> Others{};
+    TArray<MEntity> Others;
 
     /** True when the name changed */
     bool bRenamed = false;
 
     /** The properties that changed */
-    TArray<FDetailsChange> Changes{};
+    TArray<FDetailsChange> Changes;
 };
 
 // What Details shows
@@ -54,31 +54,31 @@ struct FDetailsHeaderView final
     EUIIcon Icon = EUIIcon::Box;
 
     /** The icon's color, the color of the entity's main component */
-    FColor IconColor{};
+    FColor IconColor;
 
     /** The entity's name */
-    FString Name{};
+    FString Name;
 
     /** True while the entity itself is switched on */
     bool bActive = true;
 
     /** What the Active switch does */
-    FString ActiveTooltip{};
+    FString ActiveTooltip;
 
     /** True for an entity of a prefab instance */
     bool bPrefab = false;
 
     /** PREFAB or SCENE */
-    FString PrefabTag{};
+    FString PrefabTag;
 
     /** The prefab's folder in Content */
-    FString PrefabLabel{};
+    FString PrefabLabel;
 
     /** True when the prefab's asset is gone */
     bool bPrefabMissing = false;
 
     /** The instance's root, when the entity is inside the instance */
-    FString PartOf{};
+    FString PartOf;
 
     /** True when the prefab's buttons can be used */
     bool bCanUsePrefab = false;
@@ -87,20 +87,20 @@ struct FDetailsHeaderView final
     bool bCanApply = false;
 
     /** What Revert does */
-    FString RevertTooltip{};
+    FString RevertTooltip;
 
     /** What Unpack does */
-    FString UnpackTooltip{};
+    FString UnpackTooltip;
 };
 
 // A component's block: its header, and what the property grid needs to draw and edit it
 struct FDetailsComponentView final
 {
     /** Its name on the entity, such as "Sprite" or "Spinner-2" */
-    FString Key{};
+    FString Key;
 
     /** Its name for people */
-    FString DisplayName{};
+    FString DisplayName;
 
     /** True while its properties are folded */
     bool bFolded = false;
@@ -115,10 +115,10 @@ struct FDetailsComponentView final
     void* Component = nullptr;
 
     /** What the property grid needs to draw it */
-    FPropertyGridContext Context{};
+    FPropertyGridContext Context;
 
     /** Called before the grid writes a change */
-    FPropertyEditFunction OnBeforeEdit{};
+    FPropertyEditFunction OnBeforeEdit;
 
     /** True for a behavior's block, which has an on and off switch */
     bool bBehavior = false;
@@ -127,34 +127,34 @@ struct FDetailsComponentView final
     bool bEnabled = false;
 
     /** For a behavior: what its switch does, shown when the mouse rests on it */
-    FString EnabledTooltip{};
+    FString EnabledTooltip;
 };
 
 // The components of an entity, or of several, as Details lists them
 struct FDetailsComponentsView final
 {
     /** A block for each shown component */
-    TArray<FDetailsComponentView> Components{};
+    TArray<FDetailsComponentView> Components;
 
     /** What Details says when the search hides every property, or empty */
-    FString NoMatchText{};
+    FString NoMatchText;
 };
 
 // The top of Details for several entities
 struct FDetailsManyView final
 {
     /** How many entities are selected */
-    FString Title{};
+    FString Title;
 
     /** The first names of the selected entities, for the tooltip */
-    FString Names{};
+    FString Names;
 };
 
 // A selected Outliner folder
 struct FDetailsFolderView final
 {
     /** The name being typed for the folder */
-    FString Name{};
+    FString Name;
 
     /** True when the typed name can be given to the folder */
     bool bCanRename = false;
@@ -164,19 +164,19 @@ struct FDetailsFolderView final
 struct FWorldSettingsView final
 {
     /** The scene's name */
-    FString Heading{};
+    FString Heading;
 
     /** Where the scene is kept and what to do here, for the name's tooltip */
-    FString Where{};
+    FString Where;
 
     /** The name's tone: the play color while the game plays, since edits then are lost */
     EUITone HeadingTone = EUITone::Normal;
 
     /** The Scene type's color, for its icon */
-    FColor IconColor{};
+    FColor IconColor;
 
     /** The settings entity, or an invalid one when the world has none */
-    MEntity Settings{};
+    MEntity Settings;
 };
 
 // Details' own menu actions

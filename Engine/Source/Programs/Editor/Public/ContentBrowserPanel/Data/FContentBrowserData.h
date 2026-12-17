@@ -11,22 +11,22 @@
 struct FContentBrowserData final
 {
     /** The shown folder: Content or a module, or a folder in it, such as Content/Sprites */
-    FString Folder{"Content"};
+    FString Folder = FString("Content");
 
     /** The types shown, or every type when empty */
-    TArray<FName> TypeFilters{};
+    TArray<FName> TypeFilters;
 
     /** Text that the shown names or ids must contain */
-    FString Search{};
+    FString Search;
 
     /** The selected asset */
-    FAssetId Selected{};
+    FAssetId Selected;
 
     /** The places Back returns to, the latest last */
-    TArray<FContentPlace> BackPlaces{};
+    TArray<FContentPlace> BackPlaces;
 
     /** The places Forward returns to, the latest last */
-    TArray<FContentPlace> ForwardPlaces{};
+    TArray<FContentPlace> ForwardPlaces;
 
     /** True until the tiles scroll the selected asset into view, after a jump to it */
     bool bRevealSelected = false;
@@ -35,25 +35,25 @@ struct FContentBrowserData final
     bool bRevealFolder = false;
 
     /** What points at the selected asset */
-    TArray<FAssetReference> References{};
+    TArray<FAssetReference> References;
 
     /** What the selected asset points at */
-    TArray<FAssetId> Dependencies{};
+    TArray<FAssetId> Dependencies;
 
     /** A line about the selected asset */
-    FString Info{};
+    FString Info;
 
     /** The asset that the references and the lines were found for */
-    FAssetId ReferencesOf{};
+    FAssetId ReferencesOf;
 
     /** The change count they were found at; the largest value finds them again */
     uint64 ReferencesAt = UINT64_MAX;
 
     /** A second line about the selected asset, empty when it has nothing to add */
-    FString InfoMore{};
+    FString InfoMore;
 
     /** The warnings the second line's tooltip lists, one per line */
-    FString InfoWarnings{};
+    FString InfoWarnings;
 
     /** True while the selected asset is still being read, so the lines about it are made again each frame */
     bool bInfoPending = false;
@@ -62,22 +62,22 @@ struct FContentBrowserData final
     bool bRenaming = false;
 
     /** The name being typed */
-    FString Draft{};
+    FString Draft;
 
     /** True while a delete waits for a yes */
     bool bConfirmingDelete = false;
 
     /** The folder typed in the Move… menu */
-    FString MoveTarget{};
+    FString MoveTarget;
 
     /** The last command's message about the selected asset */
-    FString Note{};
+    FString Note;
 
     /** True when the last command failed */
     bool bNoteFailed = false;
 
     /** The dialog that picks a file to import */
-    MFileDialog ImportDialog{};
+    MFileDialog ImportDialog;
 
     /** The width of the folders, in pixels before scaling */
     float FoldersWidth = 170.0f;

@@ -90,12 +90,13 @@ static constexpr FViewportPlaceChoice PlaceLights[] = {
 
 void FViewportMenus::LoadShown(FViewportData& Data, MEditor& Editor)
 {
+    FSettingDesc Shown;
+    Shown.Name = "editor.ViewportShown";
+    Shown.Description = "What the editor's viewport shows: Grid, Sprites, Icons, CameraFrames, Bounds";
+    Shown.Section = "Editor";
+    Shown.bPreference = true;
     Data.ShowSetting = Editor.GetApplication().GetSubsystem<MSettings>().Register<FString>(
-        {.Name = "editor.ViewportShown",
-            .Description = "What the editor's viewport shows: Grid, Sprites, Icons, CameraFrames, Bounds",
-            .Section = "Editor",
-            .bPreference = true},
-        FString("Grid,Sprites,Icons,CameraFrames"));
+        MoveTemp(Shown), FString("Grid,Sprites,Icons,CameraFrames"));
     Data.ShownRead.Reset();
     ReadShown(Data);
 }
@@ -264,7 +265,7 @@ void FViewportMenus::AddPlaceItems(TArray<FMenuItem>& Items, MEditor& Editor, co
 {
     const auto MakeItem = [&Editor, &At](const FViewportPlaceChoice& Choice)
     {
-        TArray<FString> Lines{FString::Format("entity.create --name={} --location={}", Choice.Name, At),
+        TArray<FString> Lines = {FString::Format("entity.create --name={} --location={}", Choice.Name, At),
             FString::Format("component.add --component={}", Choice.Component)};
         if (!Choice.Rotation.IsEmpty())
         {
@@ -348,7 +349,7 @@ TArray<FMenuItem> FViewportMenus::BuildViewMenu(const FViewportData& Data, MEdit
     return Items;
 }
 
-FRunResult FViewportMenus::RunMenuItem(FViewportData& Data, MEditor& Editor, const FMenuItem& Item)
+TResult<FString> FViewportMenus::RunMenuItem(FViewportData& Data, MEditor& Editor, const FMenuItem& Item)
 {
     if (Item.Type != EMenuItemType::Action)
     {
@@ -375,7 +376,7 @@ FRunResult FViewportMenus::RunMenuItem(FViewportData& Data, MEditor& Editor, con
         }
         break;
     }
-    return {};
+    return FString();
 }
 
 void FViewportMenus::SaveShown(const FViewportData& Data, MEditor& Editor)

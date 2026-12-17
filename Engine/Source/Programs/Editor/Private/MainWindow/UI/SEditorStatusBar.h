@@ -9,7 +9,7 @@ class SEditorStatusBar final : public MEditorTool
 {
 public: // Functions
     /** The tool's id */
-    static constexpr FName ToolId{"Editor.StatusBar"};
+    static constexpr FName ToolId = FName("Editor.StatusBar");
 
     /** The status bar of InEditor */
     explicit SEditorStatusBar(class MEditor& InEditor);

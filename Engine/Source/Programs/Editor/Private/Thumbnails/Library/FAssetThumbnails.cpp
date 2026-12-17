@@ -27,9 +27,10 @@ FAssetThumbnailView FAssetThumbnails::Describe(MEditor& Editor, const FAssetEntr
     // of the asset itself where it has one
     const FAssetTypeDesc* const Type = Editor.GetApplication().GetSubsystem<MAssetRegistry>().GetAssetTypes().FindDesc(Entry.Type);
     const FColor Color = Type != nullptr ? FUIStyles::GetHueColor(SUI::GetStyle(), Type->Hue) : SUI::GetStyle().Colors.EntityOther;
-    FAssetThumbnailView View{.Color = Color,
-        .Background = FColor::Lerp(SUI::GetStyle().Colors.PanelHeader, Color, 0.16f),
-        .Icon = Type != nullptr ? Type->Icon : EUIIcon::File};
+    FAssetThumbnailView View;
+    View.Color = Color;
+    View.Background = FColor::Lerp(SUI::GetStyle().Colors.PanelHeader, Color, 0.16f);
+    View.Icon = Type != nullptr ? Type->Icon : EUIIcon::File;
     if (Entry.Type == FAssetsAssetTypes::Texture)
     {
         if (const TSharedPtr<MTexture> Picture = FindPicture(Editor, Entry.Id); Picture.IsValid())
@@ -144,8 +145,8 @@ void FAssetThumbnails::ShowPrefab(MEditor& Editor, const FAssetEntry& Entry, FAs
 
     // Each shown sprite's box on the plane, with the screen's down as the plane's -Y; a prefab
     // whose sprites are all hidden until the game shows them, such as a flame, shows them anyway
-    FVector2 Low{FMath::MaxFloat, FMath::MaxFloat};
-    FVector2 High{-FMath::MaxFloat, -FMath::MaxFloat};
+    FVector2 Low = FVector2(FMath::MaxFloat, FMath::MaxFloat);
+    FVector2 High = FVector2(-FMath::MaxFloat, -FMath::MaxFloat);
     TArray<FAssetPicturePart> Parts;
     const TArray<FString> Paths = Prefabs.GetPaths(Entry.Id);
     const bool bAnyShown = Paths.ContainsByPredicate([&Prefabs, &Entry](const FString& Path)
@@ -167,11 +168,12 @@ void FAssetThumbnails::ShowPrefab(MEditor& Editor, const FAssetEntry& Entry, FAs
             continue;
         }
         const FVector2 Center = FScenePlane::Of(*Member.GetWorld()).ToPlane(Transform->World.Location);
-        const FVector2 Half{Sprite->Size.X * Transform->World.Scale.X * 0.5f, Sprite->Size.Y * Transform->World.Scale.Y * 0.5f};
-        FAssetPicturePart Part{.PictureId = Picture->GetUITextureId(),
-            .Min = {Center.X - Half.X, -Center.Y - Half.Y},
-            .Max = {Center.X + Half.X, -Center.Y + Half.Y},
-            .Tint = Sprite->Tint};
+        const FVector2 Half = FVector2(Sprite->Size.X * Transform->World.Scale.X * 0.5f, Sprite->Size.Y * Transform->World.Scale.Y * 0.5f);
+        FAssetPicturePart Part;
+        Part.PictureId = Picture->GetUITextureId();
+        Part.Min = FVector2(Center.X - Half.X, -Center.Y - Half.Y);
+        Part.Max = FVector2(Center.X + Half.X, -Center.Y + Half.Y);
+        Part.Tint = Sprite->Tint;
         if (Sprite->RegionSize.X > 0.0f && Sprite->RegionSize.Y > 0.0f)
         {
             const FVector2 Whole = Picture->GetSize();
@@ -190,7 +192,7 @@ void FAssetThumbnails::ShowPrefab(MEditor& Editor, const FAssetEntry& Entry, FAs
 
     // From the plane to the picture's box, from 0 to 1, keeping the prefab's shape
     const float Span = FMath::Max(FMath::Max(High.X - Low.X, High.Y - Low.Y), 1.0f);
-    const FVector2 Offset{(Span - (High.X - Low.X)) * 0.5f, (Span - (High.Y - Low.Y)) * 0.5f};
+    const FVector2 Offset = FVector2((Span - (High.X - Low.X)) * 0.5f, (Span - (High.Y - Low.Y)) * 0.5f);
     for (FAssetPicturePart& Part : Parts)
     {
         Part.Min = (Part.Min - Low + Offset) * (1.0f / Span);

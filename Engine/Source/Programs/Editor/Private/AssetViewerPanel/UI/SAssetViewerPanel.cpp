@@ -48,19 +48,17 @@ SAssetViewerPanel::SAssetViewerPanel(MEditor& InEditor)
     MApplication& Application = Editor.GetApplication();
     WorldRenderer = MakeUnique<MWorldRenderer>(Application.GetSubsystem<MRenderAssets>(), Application.GetSubsystem<MAssetLoader>(), Application.GetSubsystem<MRenderer>());
     FAssetViewer::Start(*this, Data, Editor);
-    RegisterPanel({
-        .Id = FEditorPanels::AssetViewer,
-        .Title = "Asset Viewer",
-        .Group = FUIPanelGroups::Assets,
-        .bMainSection = true,
-        .bListed = false,
-        .Icon = EUIIcon::Package,
-        .DefaultDock = EUIDock::Center,
-        .Draw = [this]()
+    FUIPanelDesc Panel = FUIPanelDesc(FEditorPanels::AssetViewer, "Asset Viewer");
+    Panel.Group = FUIPanelGroups::Assets;
+    Panel.bMainSection = true;
+    Panel.bListed = false;
+    Panel.Icon = EUIIcon::Package;
+    Panel.DefaultDock = EUIDock::Center;
+    Panel.Draw = [this]()
     {
         Draw();
-    },
-    });
+    };
+    RegisterPanel(MoveTemp(Panel));
 }
 
 SAssetViewerPanel::~SAssetViewerPanel()
@@ -152,7 +150,9 @@ void SAssetViewerPanel::DrawFacts(FVector2 Size)
 
 void SAssetViewerPanel::DrawImport(float Width)
 {
-    if (DrawFields("Import", FReflection::GetStruct<FMeshImportSettings>(), &Data.Import, {.Search = Data.Search}, Width))
+    FPropertyGridContext Context;
+    Context.Search = Data.Search;
+    if (DrawFields("Import", FReflection::GetStruct<FMeshImportSettings>(), &Data.Import, Context, Width))
     {
         SMenuList::Notify(FAssetViewer::SaveImport(Data, Editor));
     }
@@ -160,17 +160,18 @@ void SAssetViewerPanel::DrawImport(float Width)
 
 void SAssetViewerPanel::DrawMaterial(float Width)
 {
-    const FPropertyGridContext Context{.Assets = &Editor.GetApplication().GetSubsystem<MAssetRegistry>(),
-        .DescribeAsset = [this](const FAssetEntry& Asset)
+    FPropertyGridContext Context;
+    Context.Assets = &Editor.GetApplication().GetSubsystem<MAssetRegistry>();
+    Context.DescribeAsset = [this](const FAssetEntry& Asset)
     {
         return FAssetThumbnails::Describe(Editor, Asset);
-    },
-        .Search = Data.Search,
-        .Base = &Data.MaterialBase,
-        .OnBrowseAsset = [this](const FAssetId& Asset)
+    };
+    Context.Search = Data.Search;
+    Context.Base = &Data.MaterialBase;
+    Context.OnBrowseAsset = [this](const FAssetId& Asset)
     {
         (void)Editor.RunCommand("content.browse", MCommandArguments().SetArgument("asset", Asset.ToString()));
-    }};
+    };
     if (DrawFields("Values", FReflection::GetStruct<FMaterial>(), &Data.Material.GetValue(), Context, Width))
     {
         FAssetViewer::ChangeMaterial(Data, Editor);
@@ -296,7 +297,7 @@ void SAssetViewerPanel::DrawFlat(const SUICanvas& Canvas)
         const float Margin = SUI::Scaled(16.0f);
         const float Scale = FMath::Min((Size.X - Margin * 2.0f) / Shown->GetSize().X, (Size.Y - Margin * 2.0f) / Shown->GetSize().Y);
         const FVector2 Fitted = Shown->GetSize() * FMath::Max(Scale, 0.0f);
-        const FVector2 At{FMath::Round((Size.X - Fitted.X) * 0.5f), FMath::Round((Size.Y - Fitted.Y) * 0.5f)};
+        const FVector2 At = FVector2(FMath::Round((Size.X - Fitted.X) * 0.5f), FMath::Round((Size.Y - Fitted.Y) * 0.5f));
         DrawChecker(Canvas, At, At + Fitted);
         Canvas.Image(Shown->GetUITextureId(), At, At + Fitted);
         return;
@@ -405,7 +406,7 @@ void SAssetViewerPanel::Render(MRenderer& Renderer)
         return;
     }
     bDrawn = false;
-    const FVector2 PictureSize{FMath::Floor(Data.View.GetPane().PictureSize.X), FMath::Floor(Data.View.GetPane().PictureSize.Y)};
+    const FVector2 PictureSize = FVector2(FMath::Floor(Data.View.GetPane().PictureSize.X), FMath::Floor(Data.View.GetPane().PictureSize.Y));
     if (PictureSize.X < 1.0f || PictureSize.Y < 1.0f || !Data.Preview.IsValid())
     {
         return;

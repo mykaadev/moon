@@ -267,22 +267,26 @@ bool SPropertyGrid::DrawFloat(const FPropertyRowView& Row, float Width, const FP
     // Limited on both sides: a slider, with the number beside it
     const FPropertyInfo& Property = *Row.Property;
     const FStringView Id = Row.Id;
-    const float Min = Property.ClampMin.Get(-3.0e38f);
-    const float Max = Property.ClampMax.Get(3.0e38f);
+    FUIDragFloat Options;
+    Options.Min = Property.ClampMin.Get(-3.0e38f);
+    Options.Max = Property.ClampMax.Get(3.0e38f);
+    Options.Unit = Property.Units;
     float Edited = FProperties::Read<float>(Row);
     bool bEdited = false;
     if (Property.ClampMin.IsSet() && Property.ClampMax.IsSet())
     {
         const float NumberWidth = FMath::Min(SUI::Scaled(64.0f), Width * 0.35f);
         SUI::SetNextWidth(Width - NumberWidth - SUI::GetItemSpacing().X);
-        bEdited = SUI::SliderFloat(FString::Format("{}.Slider", Id), Edited, Min, Max, 2);
+        bEdited = SUI::SliderFloat(FString::Format("{}.Slider", Id), Edited, Options.Min, Options.Max, Options.Decimals);
         SUI::SameLine();
         SUI::SetNextWidth(NumberWidth);
-        bEdited = SUI::DragFloat(Id, Edited, {.Min = Min, .Max = Max, .Speed = 0.01f, .Unit = Property.Units, .Decimals = 2}) || bEdited;
+        Options.Speed = 0.01f;
+        bEdited = SUI::DragFloat(Id, Edited, Options) || bEdited;
     }
     else
     {
-        bEdited = SUI::DragFloat(Id, Edited, {.Min = Min, .Max = Max, .Speed = 0.1f, .Unit = Property.Units, .Decimals = 2});
+        Options.Speed = 0.1f;
+        bEdited = SUI::DragFloat(Id, Edited, Options);
     }
     if (bEdited)
     {
@@ -406,6 +410,11 @@ bool SPropertyGrid::DrawNumbers(FStringView Id, float* Values, int32 Count, floa
     const FColor Edges[] = {Colors.AxisX, Colors.AxisY, Colors.AxisZ};
     const float Spacing = SUI::GetItemSpacing().X;
     const float FieldWidth = (Width - Spacing * static_cast<float>(Count - 1)) / static_cast<float>(Count);
+    FUIDragFloat Options;
+    Options.Min = Property.ClampMin.Get(-3.0e38f);
+    Options.Max = Property.ClampMax.Get(3.0e38f);
+    Options.Speed = Speed;
+    Options.Unit = Unit;
     bool bChanged = false;
     for (int32 Index = 0; Index < Count; ++Index)
     {
@@ -414,12 +423,7 @@ bool SPropertyGrid::DrawNumbers(FStringView Id, float* Values, int32 Count, floa
             SUI::SameLine();
         }
         SUI::SetNextWidth(FieldWidth);
-        const FUIDragFloat Options{.Min = Property.ClampMin.Get(-3.0e38f),
-            .Max = Property.ClampMax.Get(3.0e38f),
-            .Speed = Speed,
-            .Unit = Unit,
-            .Decimals = 2,
-            .Edge = Edges[FMath::Min(Index, 2)]};
+        Options.Edge = Edges[FMath::Min(Index, 2)];
         bChanged = SUI::DragFloat(FString::Format("{}.{}", Id, Index), Values[Index], Options) || bChanged;
     }
     return bChanged;

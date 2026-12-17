@@ -17,15 +17,13 @@
 FPrefabInstancesView FPrefabInstances::GetView(FPrefabInstancesData& Data, MEditor& Editor)
 {
     // Made again only when what it shows may have changed
-    const FAssetId Prefab = FindPrefab(Editor);
-    const FPrefabInstancesKey Key{
-        .Prefab = Prefab,
-        .Scene = Editor.GetSceneDocument().GetReference(),
-        .Expanded = Data.Expanded,
-        .Runs = Editor.GetCommands().GetRunCount(),
-        .Changes = Editor.GetTransactions().GetChangeCount(),
-        .Reloads = Editor.GetApplication().GetSubsystem<MPrefabLibrary>().GetForgetCount(),
-    };
+    FPrefabInstancesKey Key;
+    Key.Prefab = FindPrefab(Editor);
+    Key.Scene = Editor.GetSceneDocument().GetReference();
+    Key.Expanded = Data.Expanded;
+    Key.Runs = Editor.GetCommands().GetRunCount();
+    Key.Changes = Editor.GetTransactions().GetChangeCount();
+    Key.Reloads = Editor.GetApplication().GetSubsystem<MPrefabLibrary>().GetForgetCount();
     if (Data.ViewKey != Key)
     {
         Data.View = MakeView(Data, Editor, Key);
@@ -55,28 +53,27 @@ FPrefabInstancesView FPrefabInstances::MakeView(FPrefabInstancesData& Data, MEdi
     {
         const TArray<FPrefabOverride> Overrides = FPrefabCommands::ListOverrides(
             Root, Editor.GetApplication().GetComponentTypes(), Editor.GetApplication().GetSubsystem<MPrefabLibrary>());
-        FPrefabInstanceView Instance{
-            .Name = FString(Root.GetName()),
-            .Scene = SceneName,
-            .Overrides =
-                Overrides.IsEmpty() ? FString("none") : FString::FormatCount(Overrides.Num(), "override", "overrides"),
-            .bOverridden = !Overrides.IsEmpty(),
-            .Status = FString(Overrides.IsEmpty() ? FStringView("follows the prefab")
-                                                  : FStringView("follows the prefab where it did not override")),
-            .bInOpenScene = true,
-            .bExpanded = Data.Expanded == Root.GetId(),
-        };
+        FPrefabInstanceView Instance;
+        Instance.Name = FString(Root.GetName());
+        Instance.Scene = SceneName;
+        Instance.Overrides =
+            Overrides.IsEmpty() ? FString("none") : FString::FormatCount(Overrides.Num(), "override", "overrides");
+        Instance.bOverridden = !Overrides.IsEmpty();
+        Instance.Status = FString(Overrides.IsEmpty() ? FStringView("follows the prefab")
+                                                      : FStringView("follows the prefab where it did not override"));
+        Instance.bInOpenScene = true;
+        Instance.bExpanded = Data.Expanded == Root.GetId();
         if (Instance.bExpanded)
         {
             for (const FPrefabOverride& Override : Overrides)
             {
-                Instance.Rows.Add({
-                    .Label = Override.Entity == Root
-                        ? Override.Path
-                        : FString::Format("{} \xE2\x80\xBA {}", Override.Entity.GetName(), Override.Path),
-                    .PrefabValue = Override.PrefabValue.IsEmpty() ? FString("none") : Override.PrefabValue,
-                    .InstanceValue = Override.InstanceValue,
-                });
+                FPrefabOverrideView Row;
+                Row.Label = Override.Entity == Root
+                    ? Override.Path
+                    : FString::Format("{} \xE2\x80\xBA {}", Override.Entity.GetName(), Override.Path);
+                Row.PrefabValue = Override.PrefabValue.IsEmpty() ? FString("none") : Override.PrefabValue;
+                Row.InstanceValue = Override.InstanceValue;
+                Instance.Rows.Add(MoveTemp(Row));
             }
         }
         View.Instances.Add(MoveTemp(Instance));
@@ -87,12 +84,12 @@ FPrefabInstancesView FPrefabInstances::MakeView(FPrefabInstancesData& Data, MEdi
     RefreshOtherScenes(Data, Editor, Key);
     for (const FPrefabSceneCount& Scene : Data.OtherScenes)
     {
-        View.Instances.Add({
-            .Name = FString::FormatCount(Scene.Count, "instance", "instances"),
-            .Scene = Scene.Scene,
-            .Overrides = "\xE2\x80\x94",
-            .Status = "not open: open the scene to see its overrides",
-        });
+        FPrefabInstanceView Instances;
+        Instances.Name = FString::FormatCount(Scene.Count, "instance", "instances");
+        Instances.Scene = Scene.Scene;
+        Instances.Overrides = "\xE2\x80\x94";
+        Instances.Status = "not open: open the scene to see its overrides";
+        View.Instances.Add(MoveTemp(Instances));
         Count += Scene.Count;
     }
     const int32 Scenes = (Roots.IsEmpty() ? 0 : 1) + Data.OtherScenes.Num();
@@ -183,7 +180,10 @@ TArray<MEntity> FPrefabInstances::FindInstances(MEditor& Editor, FAssetId Prefab
 
 void FPrefabInstances::RefreshOtherScenes(FPrefabInstancesData& Data, MEditor& Editor, const FPrefabInstancesKey& Key)
 {
-    const FPrefabInstancesKey ScenesKey{.Prefab = Key.Prefab, .Runs = Key.Runs, .Reloads = Key.Reloads};
+    FPrefabInstancesKey ScenesKey;
+    ScenesKey.Prefab = Key.Prefab;
+    ScenesKey.Runs = Key.Runs;
+    ScenesKey.Reloads = Key.Reloads;
     if (Data.ScenesKey == ScenesKey)
     {
         return;
@@ -192,7 +192,7 @@ void FPrefabInstances::RefreshOtherScenes(FPrefabInstancesData& Data, MEditor& E
     const FAssetId Prefab = Key.Prefab;
     Data.OtherScenes.SetNum(0);
     const FAssetId Open = Editor.GetSceneDocument().GetAssetId();
-    for (const FAssetReference& Reference : FAssetCommands::FindReferences(Prefab, Editor.GetAssetContext()))
+    for (const FAssetReference& Reference : FAssetCommands::FindReferences(Prefab, Editor.GetAuthoringContext()))
     {
         const FAssetEntry* const Holder = Editor.GetApplication().GetSubsystem<MAssetRegistry>().FindAsset(Reference.Holder);
         if (Reference.Field != "Prefab" || Holder == nullptr || (Open.IsValid() && Reference.Holder == Open))
@@ -207,8 +207,9 @@ void FPrefabInstances::RefreshOtherScenes(FPrefabInstancesData& Data, MEditor& E
         }
         if (Found == nullptr)
         {
-            Data.OtherScenes.Add({.Scene = Scene});
+            Data.OtherScenes.Add(FPrefabSceneCount());
             Found = &Data.OtherScenes.Last();
+            Found->Scene = Scene;
         }
         ++Found->Count;
     }

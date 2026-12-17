@@ -13,7 +13,7 @@ class MMainWindowTool final : public MEditorTool
 
 public: // Functions
     /** The tool's id */
-    static constexpr FName ToolId{"Editor.Toolbar"};
+    static constexpr FName ToolId = FName("Editor.Toolbar");
 
     /** The main window of InEditor */
     explicit MMainWindowTool(class MEditor& InEditor);

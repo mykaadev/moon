@@ -82,15 +82,6 @@ ESettingLayer FProjectSettingsSteps::GetTarget(const FProjectSettingsData& Data,
     return Info.IsSet() && Info->bPreference ? ESettingLayer::User : Data.Target;
 }
 
-FRunResult FProjectSettingsSteps::Warn(const TResult<void>& Result)
-{
-    if (Result.IsOk())
-    {
-        return {};
-    }
-    return {.Message = Result.GetError().Message, .Type = EUINotify::Warning};
-}
-
 FString FProjectSettingsSteps::GetDraft(FProjectSettingsData& Data, FStringView Key, FStringView Value, bool bEditing)
 {
     FString& Draft = Data.Drafts.FindOrAdd(FString(Key));
@@ -118,15 +109,20 @@ void FProjectSettingsSteps::DescribeAsset(MEditor& Editor, FAssetId Id, FName Ty
     {
         OutLabel = FString("Missing");
     }
-    OutChoices.Add({.Id = FAssetId(), .Label = FString("None"), .bChosen = !Id.IsValid()});
+    FAssetChoiceView None;
+    None.Label = "None";
+    None.bChosen = !Id.IsValid();
+    OutChoices.Add(MoveTemp(None));
     for (const FAssetEntry& Candidate : Registry.GetEntries())
     {
         if (Candidate.Type == Type)
         {
-            OutChoices.Add({.Id = Candidate.Id,
-                .Label = MAssetRegistry::GetDisplayName(Candidate),
-                .Path = Registry.GetDisplayPath(Candidate),
-                .bChosen = Candidate.Id == Id});
+            FAssetChoiceView Choice;
+            Choice.Id = Candidate.Id;
+            Choice.Label = MAssetRegistry::GetDisplayName(Candidate);
+            Choice.Path = Registry.GetDisplayPath(Candidate);
+            Choice.bChosen = Candidate.Id == Id;
+            OutChoices.Add(MoveTemp(Choice));
         }
     }
 }
@@ -186,24 +182,18 @@ void FProjectSettingsSteps::AddLayers(FSettingRowView& Row, MEditor& Editor, con
         {
             Note = File.IsEmpty() ? FString("overridden") : FString::Format("overridden \xC2\xB7 {}", FPath::GetFileName(File));
         }
-        Row.Layers.Add({
-            .Label = FString::Format("   {}", GetLayerLabel(Editor, Type)),
-            .Value = Info.LayerValues[Layer].GetValue(),
-            .Note = MoveTemp(Note),
-            .bInUse = bInUse,
-        });
+        FSettingLayerView View;
+        View.Label = FString::Format("   {}", GetLayerLabel(Editor, Type));
+        View.Value = Info.LayerValues[Layer].GetValue();
+        View.Note = MoveTemp(Note);
+        View.bInUse = bInUse;
+        Row.Layers.Add(MoveTemp(View));
     }
 }
 
-FRunResult FProjectSettingsSteps::SaveProject(MEditor& Editor, const FProjectDescriptor& Project)
+TResult<FString> FProjectSettingsSteps::SaveProject(MEditor& Editor, const FProjectDescriptor& Project)
 {
     const FString File = Editor.GetProjectFile();
-    if (const TResult<void> Saved = FProjects::SaveDescriptor(Project, File); Saved.IsError())
-    {
-        return Warn(Saved);
-    }
-    return {
-        .Message = FString::Format("Saved {}. The game and the editor use it when they start.", FPath::GetFileName(File)),
-        .Type = EUINotify::Success,
-    };
+    ENGINE_RETURN_IF_ERROR(FProjects::SaveDescriptor(Project, File));
+    return FString::Format("Saved {}. The game and the editor use it when they start.", FPath::GetFileName(File));
 }

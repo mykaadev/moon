@@ -53,7 +53,8 @@ FMenuChoice SMenuList::Draw(TArrayView<const FMenuItem> Items)
         case EMenuItemType::Field:
             if (TOptional<FString> Text = DrawField(Item, Index); Text.IsSet())
             {
-                Choice = {.Index = Index, .Value = MoveTemp(Text.GetValue())};
+                Choice.Index = Index;
+                Choice.Value = MoveTemp(Text.GetValue());
             }
             break;
         }
@@ -61,7 +62,7 @@ FMenuChoice SMenuList::Draw(TArrayView<const FMenuItem> Items)
     return Choice;
 }
 
-void SMenuList::DrawAndRun(TArrayView<const FMenuItem> Items, const TFunction<FRunResult(const FMenuItem&, const FMenuChoice&)>& Run)
+void SMenuList::DrawAndRun(TArrayView<const FMenuItem> Items, const TFunction<TResult<FString>(const FMenuItem&, const FMenuChoice&)>& Run)
 {
     const FMenuChoice Choice = Draw(Items);
     if (!Choice.IsSet())
@@ -81,11 +82,15 @@ void SMenuList::DrawExtensions(MEditorContext& Editor, FStringView Menu, const M
     }
 }
 
-void SMenuList::Notify(const FRunResult& Result)
+void SMenuList::Notify(const TResult<FString>& Result)
 {
-    if (!Result.Message.IsEmpty())
+    if (Result.IsError())
     {
-        SUI::Notify(Result.Type, Result.Message);
+        SUI::Notify(EUINotify::Warning, Result.GetError().Message);
+    }
+    else if (!Result->IsEmpty())
+    {
+        SUI::Notify(EUINotify::Info, *Result);
     }
 }
 

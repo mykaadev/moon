@@ -41,7 +41,11 @@ void FDetailsSteps::BeginEdit(FDetailsData& Data, MEditor& Editor, MEntity Entit
     {
         Transactions.Modify(Other);
     }
-    Data.Edit = FDetailsEdit{.Entity = Entity, .Reference = FWorldCommands::GetReference(Entity), .Others = Data.EditOthers};
+    FDetailsEdit Edit;
+    Edit.Entity = Entity;
+    Edit.Reference = FWorldCommands::GetReference(Entity);
+    Edit.Others = Data.EditOthers;
+    Data.Edit = MoveTemp(Edit);
 }
 
 void FDetailsSteps::EndEdit(FDetailsData& Data, MEditor& Editor)
@@ -74,7 +78,7 @@ void FDetailsSteps::EndEdit(FDetailsData& Data, MEditor& Editor)
 TArray<FString> FDetailsSteps::GetChangeCommands(MEditor& Editor, const FDetailsEdit& Ended)
 {
     TArray<FString> Lines;
-    TArray<MEntity> Edited{Ended.Entity};
+    TArray<MEntity> Edited = {Ended.Entity};
     Edited.Append(Ended.Others);
     for (const MEntity Target : Edited)
     {
@@ -144,15 +148,16 @@ FDetailsComponentsView FDetailsSteps::BuildComponents(FDetailsData& Data, MEdito
         const FString DisplayName = MComponentRegistry::GetDisplayName(Part);
         const bool bNameMatches = !Search.IsEmpty() && DisplayName.Contains(Search, ECaseSensitivity::Insensitive);
         const bool bRootPlace = bInstanceRoot && Type.Struct == &FReflection::GetStruct<FTransformComponent>();
-        FDetailsComponentView Block{.Key = Part.Key,
-            .DisplayName = DisplayName,
-            .bRemovable = bRemovable,
-            .Struct = Type.Struct,
-            .Component = Part.Object};
-        Block.Context = {.Assets = &Application.GetSubsystem<MAssetRegistry>(),
-            .World = &Editor.GetShownWorld(),
-            .Types = &Types,
-            .Search = bNameMatches ? FStringView() : Search};
+        FDetailsComponentView Block;
+        Block.Key = Part.Key;
+        Block.DisplayName = DisplayName;
+        Block.bRemovable = bRemovable;
+        Block.Struct = Type.Struct;
+        Block.Component = Part.Object;
+        Block.Context.Assets = &Application.GetSubsystem<MAssetRegistry>();
+        Block.Context.World = &Editor.GetShownWorld();
+        Block.Context.Types = &Types;
+        Block.Context.Search = bNameMatches ? FStringView() : Search;
         Block.Context.DescribeAsset = [&Editor](const FAssetEntry& Asset)
         {
             return FAssetThumbnails::Describe(Editor, Asset);
@@ -219,7 +224,11 @@ void FDetailsSteps::AddEditHooks(
         BeginEdit(Data, Editor, Entity, Change.bReset ? FString::Format("Reset {}", Full) : FString::Format("Edit {}", ComponentName));
         if (Data.Edit.IsSet())
         {
-            Data.Edit->Changes.Add({.Path = Full, .bReset = Change.bReset, .bFromPrefab = bFromPrefab});
+            FDetailsChange Made;
+            Made.Path = Full;
+            Made.bReset = Change.bReset;
+            Made.bFromPrefab = bFromPrefab;
+            Data.Edit->Changes.Add(MoveTemp(Made));
         }
     };
 }

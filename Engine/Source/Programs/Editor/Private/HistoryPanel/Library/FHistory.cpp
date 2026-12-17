@@ -42,10 +42,11 @@ TArray<FHistoryRowView> FHistory::GetRows(const FHistoryData& Data, MEditor& Edi
     {
         const FTransactionInfo& Info = Transactions.GetInfo(Index);
         const bool bConsole = Info.Source == EChangeSource::Console;
-        FHistoryRowView Row{.Time = Info.Time,
-            .Title = Info.Title,
-            .Source = bConsole ? FStringView("Console") : FStringView("You"),
-            .bConsole = bConsole};
+        FHistoryRowView Row;
+        Row.Time = Info.Time;
+        Row.Title = Info.Title;
+        Row.Source = bConsole ? FStringView("Console") : FStringView("You");
+        Row.bConsole = bConsole;
         Row.Detail = FString::Format("{} \xC2\xB7 {}", FString::FormatCount(Info.Commands.Num(), "command", "commands"),
             FEditorText::FormatAge(Info.Time));
         Row.bUndone = Index >= Done;

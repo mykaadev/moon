@@ -4,7 +4,7 @@
 
 // The axes' colors: X red, Y green, Z blue; and the color of the handle under the mouse or being dragged
 static constexpr FColor GizmoAxisColors[] = {{238, 107, 107, 255}, {125, 203, 122, 255}, {110, 155, 245, 255}};
-static constexpr FColor GizmoHotColor{242, 204, 143, 255};
+static constexpr FColor GizmoHotColor = FColor(242, 204, 143, 255);
 
 // The sizes of the handles, in UI pixels: the arrow's head, the boxes at the ends of the scale
 // handles and in the middle, and the shortest handle that still shows
@@ -98,14 +98,21 @@ TArray<FGizmoShape> FViewportGizmo::BuildShapes(const FGizmoFrame& Frame, EViewp
     const float Half = Tool == EViewportTool::Scale ? CenterHalf : CenterHalf - 1.5f;
     const FColor CenterColor = Hot == EGizmoPart::Center
         ? GizmoHotColor
-        : FColor{228, 231, 236, Tool == EViewportTool::Scale ? static_cast<uint8>(255) : static_cast<uint8>(200)};
-    Shapes.Add({.Part = EGizmoPart::Center,
-        .Points = MakeSquare(Center, Half),
-        .Color = CenterColor,
-        .Width = 0.0f,
-        .bFilled = true,
-        .bClosed = true});
+        : FColor(228, 231, 236, Tool == EViewportTool::Scale ? static_cast<uint8>(255) : static_cast<uint8>(200));
+    AddArea(Shapes, EGizmoPart::Center, MakeSquare(Center, Half), CenterColor);
     return Shapes;
+}
+
+void FViewportGizmo::AddArea(TArray<FGizmoShape>& Shapes, EGizmoPart Part, TArray<FVector2> Corners, FColor Color)
+{
+    FGizmoShape Area;
+    Area.Part = Part;
+    Area.Points = MoveTemp(Corners);
+    Area.Color = Color;
+    Area.Width = 0.0f;
+    Area.bFilled = true;
+    Area.bClosed = true;
+    Shapes.Add(MoveTemp(Area));
 }
 
 void FViewportGizmo::AddPlaneSquare(TArray<FGizmoShape>& Shapes, const FGizmoFrame& Frame, int32 Index,
@@ -143,13 +150,14 @@ void FViewportGizmo::AddPlaneSquare(TArray<FGizmoShape>& Shapes, const FGizmoFra
     }
     const EGizmoPart Part = static_cast<EGizmoPart>(static_cast<int32>(EGizmoPart::PlaneYZ) + Index);
     const FColor Color = Hot == Part ? GizmoHotColor : GetAxisColor(Index);
-    Shapes.Add({.Part = Part,
-        .Points = Corners,
-        .Color = Color.WithAlpha(Hot == Part ? 150 : 60),
-        .Width = 0.0f,
-        .bFilled = true,
-        .bClosed = true});
-    Shapes.Add({.Part = Part, .Points = Corners, .Color = Color.WithAlpha(220), .Width = 1.0f, .bFilled = false, .bClosed = true});
+    AddArea(Shapes, Part, Corners, Color.WithAlpha(Hot == Part ? 150 : 60));
+    FGizmoShape Edge;
+    Edge.Part = Part;
+    Edge.Points = MoveTemp(Corners);
+    Edge.Color = Color.WithAlpha(220);
+    Edge.Width = 1.0f;
+    Edge.bClosed = true;
+    Shapes.Add(MoveTemp(Edge));
 }
 
 void FViewportGizmo::AddAxisHandle(TArray<FGizmoShape>& Shapes, const FGizmoFrame& Frame, int32 Index,
@@ -170,17 +178,22 @@ void FViewportGizmo::AddAxisHandle(TArray<FGizmoShape>& Shapes, const FGizmoFram
     const EGizmoPart Part = static_cast<EGizmoPart>(static_cast<int32>(EGizmoPart::AxisX) + Index);
     const FColor Color = Hot == Part ? GizmoHotColor : GetAxisColor(Index);
     const FVector2 Direction = Along / Length;
-    const FVector2 Side{-Direction.Y, Direction.X};
-    Shapes.Add({.Part = Part, .Points = {Center, End}, .Color = Color, .Width = Hot == Part ? 3.5f : 2.5f});
+    const FVector2 Side = FVector2(-Direction.Y, Direction.X);
+    FGizmoShape Line;
+    Line.Part = Part;
+    Line.Points = {Center, End};
+    Line.Color = Color;
+    Line.Width = Hot == Part ? 3.5f : 2.5f;
+    Shapes.Add(MoveTemp(Line));
     TArray<FVector2> Tip = Tool == EViewportTool::Move
         ? TArray<FVector2>{End + Side * ArrowHalfWidth, End + Direction * ArrowLength, End - Side * ArrowHalfWidth}
         : MakeSquare(End, BoxHalf);
-    Shapes.Add({.Part = Part, .Points = MoveTemp(Tip), .Color = Color, .Width = 0.0f, .bFilled = true, .bClosed = true});
+    AddArea(Shapes, Part, MoveTemp(Tip), Color);
 }
 
 TArray<FVector2> FViewportGizmo::MakeSquare(FVector2 Center, float Half)
 {
-    return {Center + FVector2{-Half, -Half}, Center + FVector2{Half, -Half}, Center + FVector2{Half, Half}, Center + FVector2{-Half, Half}};
+    return {Center + FVector2(-Half, -Half), Center + FVector2(Half, -Half), Center + FVector2(Half, Half), Center + FVector2(-Half, Half)};
 }
 
 void FViewportGizmo::AddRing(TArray<FGizmoShape>& Shapes, const FGizmoFrame& Frame, int32 Index,
@@ -196,7 +209,10 @@ void FViewportGizmo::AddRing(TArray<FGizmoShape>& Shapes, const FGizmoFrame& Fra
     const FVector First = Frame.Axes[(Index + 1) % 3];
     const FVector Second = Frame.Axes[(Index + 2) % 3];
     const float Radius = Frame.Length * RingScale;
-    FGizmoShape Run{.Part = Part, .Points = {}, .Color = Color, .Width = Width};
+    FGizmoShape Run;
+    Run.Part = Part;
+    Run.Color = Color;
+    Run.Width = Width;
     for (int32 Step = 0; Step <= RingSegments; ++Step)
     {
         const float Angle = 2.0f * FMath::Pi * static_cast<float>(Step) / static_cast<float>(RingSegments);
@@ -284,7 +300,7 @@ EGizmoPart FViewportGizmo::HitTest(TArrayView<const FGizmoShape> Shapes, FVector
 
 FViewRay FViewportGizmo::GetRay(const FCameraView& Camera, FVector2 PictureSize, FVector2 Pixel)
 {
-    FViewRay Ray{.Start = Camera.GetRayStart(Pixel, PictureSize), .Direction = Camera.GetRayDirection(Pixel, PictureSize)};
+    FViewRay Ray = FViewRay(Camera.GetRayStart(Pixel, PictureSize), Camera.GetRayDirection(Pixel, PictureSize));
     if (Camera.bOrthographic)
     {
         Ray.Start = Ray.Start - Ray.Direction * FCameraView::OrthographicDepth;

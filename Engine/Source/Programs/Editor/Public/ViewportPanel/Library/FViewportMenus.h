@@ -52,8 +52,8 @@ public: // Functions
     /** The view menu: Perspective and the 2D plane, then a camera from the view and the bookmarks */
     [[nodiscard]] static TArray<FMenuItem> BuildViewMenu(const FViewportData& Data, class MEditor& Editor);
 
-    /** Runs what was chosen in one of the viewport's menus */
-    [[nodiscard]] static FRunResult RunMenuItem(FViewportData& Data, class MEditor& Editor, const FMenuItem& Item);
+    /** Runs what was chosen in one of the viewport's menus; the text to show, empty for none */
+    [[nodiscard]] static TResult<FString> RunMenuItem(FViewportData& Data, class MEditor& Editor, const FMenuItem& Item);
 
 private:
     /** Adds the Place Here submenu, which places entities, lights and prefabs at At */

@@ -20,8 +20,8 @@ public: // Functions
     /** Removes the settings */
     static void Stop(class MEditor& Editor);
 
-    /** Each frame, before drawing: forgets a selected asset that is gone, and imports a file the dialog picked */
-    [[nodiscard]] static FRunResult Update(FContentBrowserData& Data, class MEditor& Editor);
+    /** Each frame, before drawing: forgets a selected asset that is gone, and imports a file the dialog picked; the text to show, empty for none */
+    [[nodiscard]] static TResult<FString> Update(FContentBrowserData& Data, class MEditor& Editor);
 
     /** Shows the folder of the asset Id, selects it and scrolls to it, as a step Back can undo */
     static void BrowseTo(FContentBrowserData& Data, class MEditor& Editor, FAssetId Id);
@@ -116,14 +116,14 @@ public: // Functions
     /** True once for the shown folder after it changes, so the folders scroll it into view */
     [[nodiscard]] static bool TakeRevealFolder(FContentBrowserData& Data, const FContentFolderView& Folder);
 
-    /** Opens the asset Id, as a double click or Enter on its tile does, through asset.open; a failure is the note */
-    [[nodiscard]] static FRunResult Open(class MEditor& Editor, FAssetId Id);
+    /** Opens the asset Id, as a double click or Enter on its tile does, through asset.open; no text to show, or why it failed */
+    [[nodiscard]] static TResult<FString> Open(class MEditor& Editor, FAssetId Id);
 
     /** The menu of the selected asset */
     [[nodiscard]] static TArray<FMenuItem> BuildAssetMenu(const FContentBrowserData& Data, class MEditor& Editor);
 
-    /** Runs what was chosen in the asset, filter or ⋯ menu */
-    [[nodiscard]] static FRunResult RunMenuItem(FContentBrowserData& Data, class MEditor& Editor, const FMenuItem& Item);
+    /** Runs what was chosen in the asset, filter or ⋯ menu; the text to show, empty for none */
+    [[nodiscard]] static TResult<FString> RunMenuItem(FContentBrowserData& Data, class MEditor& Editor, const FMenuItem& Item);
 
     // The selected asset
 
