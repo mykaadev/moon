@@ -36,7 +36,7 @@ void MPhysics3D::AddPush(MEntity Entity, const FVector& Amount, const TOptional<
 
 void MPhysics3D::ApplyPushes()
 {
-    // After the take, so a body made in this step is there, and a velocity set in it does not wipe the push
+    // After the take, so a body made in this step is there
     for (const FPush& Push : Pushes)
     {
         const FBody* const Body = FindBody(Push.Entity);

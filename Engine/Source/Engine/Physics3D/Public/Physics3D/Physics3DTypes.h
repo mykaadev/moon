@@ -111,7 +111,7 @@ struct FCharacterMoved3D final
     /** Where the middle of the capsule is, in centimeters in the world */
     FVector Location;
 
-    /** How fast it goes, without what walls, ceilings and the ground stopped, in centimeters per second */
+    /** How fast it goes, without what walls and the ground stopped */
     FVector Velocity;
 
     /** What it stands on; an invalid handle in the air */
@@ -120,7 +120,7 @@ struct FCharacterMoved3D final
     /** The direction the ground faces, of length 1; up in the air */
     FVector GroundNormal = FVector(0.0f, 0.0f, 1.0f);
 
-    /** What it ran into on the way, each entity once, with the direction its surface faces. Distance stays 0 */
+    /** What it ran into on the way, each entity once, with its surface direction */
     TArray<FHit3D> Touches;
 };
 

@@ -131,7 +131,7 @@ void FPhysics3DDebug::AddJoint(MWorld& World, MEntity Entity, const FJoint3DComp
 
 FColor FPhysics3DDebug::GetLayerColor(const MPhysics3D* Physics, FStringView Layer, FColor Base)
 {
-    // Each layer but Default gets its own hue, half mixed into the category's color so static, moving and trigger stay apart
+    // Each layer but Default gets its own hue, half mixed into the category color
     const uint64 Mask = Physics != nullptr ? Physics->GetLayerMask(Layer) : 0;
     if (Mask <= 1)
     {
@@ -229,7 +229,7 @@ void FPhysics3DDebug::AddShape(TArray<FDebugShape>& Out, FColor Color, uint64 Sh
 void FPhysics3DDebug::AddMeshDataCollision(
     const FMeshData& Mesh, const FTransform& Where, FColor Color, TArray<FDebugShape>& Out)
 {
-    // The art's pieces: each triangle's edges, at its node; one flag for the body, then one for each part, says whether it has its own
+    // The art's pieces: each triangle's edges, at its node; flags say which parts have their own
     TArray<uint8> Pieced;
     Pieced.SetNum(Mesh.Parts.Num() + 1);
     for (const FMeshCollision& Piece : Mesh.Collision)
@@ -248,7 +248,7 @@ void FPhysics3DDebug::AddMeshDataCollision(
         }
     }
 
-    // The body and each part without pieces of their own: the full mesh's triangles, dimmer, a part's placed by its node
+    // The body and each part without own pieces: the full mesh's triangles, dimmer
     const auto IsMade = [&Pieced](const FMeshSection& Section)
     {
         return Section.Lod == 0 && Pieced.IsValidIndex(Section.Part + 1) && Pieced[Section.Part + 1] == 0;
@@ -306,7 +306,7 @@ void FPhysics3DDebug::AddHeightField(const MPhysics3D* Physics, const FCollider3
                 + FVector(-Collider.Size.X * 0.5f + Cell.X * static_cast<float>(Row),
                     Collider.Size.Y * 0.5f - Cell.Y * static_cast<float>(Column), Height));
     };
-    // A line leaves out the steps that start in a hole, judged by the cell after the step's first point
+    // A line leaves out the steps that start in a hole
     const auto IsHole = [Map](int32 Row, int32 Column)
     {
         return Map->IsHole(FMath::Min(Column, Map->Width - 2), FMath::Min(Row, Map->Height - 2));

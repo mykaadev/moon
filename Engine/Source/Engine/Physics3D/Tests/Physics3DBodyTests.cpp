@@ -132,7 +132,7 @@ TEST_CASE("A height field from a 16-bit image holds a body, with its rows along 
 
 TEST_CASE("A height field has no ground over its image's hole cells, which follow the image's rows and columns")
 {
-    // A flat 3 by 3 field of 2000 by 2000 cm with one hole: the cell of the top row and the right column
+    // A flat 3 by 3 field of 2000 by 2000 cm with one hole
     const FAssetId Holed = FAssetId::New();
     const MPhysics3DTest Test;
     FGrayImage Image(3, 3, {32768, 32768, 32768, 32768, 32768, 32768, 32768, 32768, 32768});
@@ -184,8 +184,7 @@ TEST_CASE("An editor's world gives generated entities no bodies, except height f
 TEST_CASE(
     "A dynamic body too heavy for single precision is made lighter, and falls; so is a kinematic one made dynamic")
 {
-    // A box 400 m across at water's density would have an inertia whose determinant overflows a float; capped at 1e36,
-    // its inertia M L^2 / 6 is 1e12 kg m^2, so it weighs 1e12 * 6 / 400^2 kg
+    // Capped inertia of 1e12 kg m^2 gives this mass for a box 400 m across
     const MPhysics3DTest Test(FVector(0.0f, 0.0f, -980.0f));
     const float Capped = 1.0e12f * 6.0f / (400.0f * 400.0f);
     const MEntity Block = Test.Make("Block", FVector(0.0f, 0.0f, 0.0f));

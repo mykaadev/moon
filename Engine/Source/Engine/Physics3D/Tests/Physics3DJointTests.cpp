@@ -106,7 +106,7 @@ TEST_CASE("A wheel's motor torque changes every step without moving where the wh
         return FVector2(MPhysics3DTest::GetLocation(Rover).Z, Wheels[2].GetComponent<FTransformComponent>().Local.Location.Z);
     };
 
-    // The suspension holds the rover at the same height either way: the wheels stay where they were put
+    // The suspension holds the rover at the same height either way
     const FVector2 Steady = Drive(false);
     const FVector2 Changing = Drive(true);
     CHECK(Changing.X == doctest::Approx(Steady.X).epsilon(0.02));
@@ -176,7 +176,7 @@ TEST_CASE("A hinge to the world swings about its axis and keeps its pivot; limit
 
 TEST_CASE("A hinge's axis and limits are in the entity's own frame, under a turned parent")
 {
-    // A static base turned a quarter about up; the arm on it points along the base's forward, hinged about the base's right
+    // A static base turned a quarter about up, with an arm hinged about the base's right
     const MPhysics3DTest Test(FVector(0.0f, 0.0f, -980.0f));
     const MEntity Base = Test.Make("Base", FVector(0.0f, 0.0f, 300.0f));
     Base.EditComponent<FTransformComponent>().Local.Rotation =
@@ -279,7 +279,7 @@ TEST_CASE("A joint follows its component: removed, the body falls; a new type ma
     Test.Step(30);
     CHECK(MPhysics3DTest::GetLocation(Lamp).Z == doctest::Approx(450.0f).epsilon(0.002));
 
-    // A parent with a body of its own: the joint holds on to it instead of the world, and both fall together
+    // A parent with its own body: the joint holds it, and both fall together
     Holder.AddComponent<FBody3DComponent>();
     Holder.AddComponent<FCollider3DComponent>().Radius = 10.0f;
     Test.Step(30);

@@ -114,7 +114,7 @@ bool MPhysics3D::SetTouching(MEntity A, MEntity B, bool bTouching)
 
 void MPhysics3D::FireEvents(MWorld& World)
 {
-    // Each side of each pair, in the order the physics reported them; an entity a call destroyed hears nothing more
+    // Each side of each pair, in the order the physics reported them
     const TArray<FContact3D> Began(Contacts);
     for (const FContact3D& Contact : Began)
     {

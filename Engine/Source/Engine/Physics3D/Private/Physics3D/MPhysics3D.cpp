@@ -78,7 +78,7 @@ void MPhysics3D::MakePhysicsWorld()
 
 MPhysics3D::~MPhysics3D()
 {
-    // The shapes use the height fields and the mesh triangles until the world is gone; the hulls were copied into it
+    // The shapes use the height fields and mesh triangles until the world is gone
     b3DestroyWorld(b3LoadWorldId(WorldId));
     for (FBody& Body : Bodies)
     {
@@ -170,7 +170,7 @@ bool MPhysics3D::WantsBody(MEntity Entity)
 
 void MPhysics3D::TakeEntity(MEntity Entity, float StepTime)
 {
-    // An entity that is gone, or no longer has a body or a collider, loses its body; so does a gone entity whose number a new one took
+    // An entity that is gone or lacks a body or collider loses its body
     const int32* Index = BodyIndices.Find(Entity.GetNumber());
     if (Index != nullptr && (Bodies[*Index].Entity != Entity || !WantsBody(Entity)))
     {
@@ -197,7 +197,7 @@ void MPhysics3D::TakeEntity(MEntity Entity, float StepTime)
 
 MPhysics3D::FBody& MPhysics3D::MakeOrChangeBody(MEntity Entity, const int32* Index)
 {
-    // A new entity gets a body; a known one changes its body in place, so it keeps sleeping, touching and its id
+    // A new entity gets a body; a known one changes its body in place
     const FTransform& Placed = Entity.GetComponent<FTransformComponent>().World;
     if (Index == nullptr)
     {
@@ -209,7 +209,7 @@ MPhysics3D::FBody& MPhysics3D::MakeOrChangeBody(MEntity Entity, const int32* Ind
         return Bodies.Last();
     }
 
-    // Box3D sets fast turning, which wheels need, only when it makes a body; a height field's body sits at a corner of the field
+    // Box3D sets fast turning only when it makes a body; a height field's body sits at a corner
     FBody& Body = Bodies[*Index];
     const FCollider3DComponent* const Collider = Entity.FindComponent<FCollider3DComponent>();
     const bool bHeightField = (Collider != nullptr && Collider->Shape == ECollider3DShape::HeightField)
@@ -228,7 +228,7 @@ MPhysics3D::FBody& MPhysics3D::MakeOrChangeBody(MEntity Entity, const int32* Ind
         ChangeBody(Body, Entity.FindComponent<FBody3DComponent>(), NewCollider, Placed.Scale);
     }
 
-    // A body that starts or stops listening reports touches from new shapes, so it hears those it is in already
+    // A body that starts or stops listening hears the touches it is in already
     if (Entity.HasComponent<FBody3DEvents>() != Body.bListens)
     {
         Body.bListens = !Body.bListens;
@@ -266,13 +266,13 @@ void MPhysics3D::TakeTransform(FBody& Body, const FTransformComponent& Transform
         return;
     }
 
-    // A kinematic body sweeps to its new place over the step, carrying and pushing what it meets; a teleport, or any other body, is set there
+    // A kinematic body sweeps to its new place over the step; any other body is set there
     const b3BodyId Id = b3LoadBodyId(Body.BodyId);
     const b3WorldTransform Where = FBox3D::GetBodyPlacement(Origin, Placed, Body.Collider);
     const b3BodyType Type = b3Body_GetType(Id);
     if (Type == b3_kinematicBody && StepTime > 0.0f && Body.bEnabled && !bTeleported)
     {
-        // Box3D skips a move too slow to wake a sleeping body, so the body is woken first and no move is lost
+        // Box3D skips a move too slow to wake a sleeping body
         b3Body_SetAwake(Id, true);
         b3Body_SetTargetTransform(Id, Where, StepTime, true);
         if (!Body.bTargeted)
@@ -321,8 +321,7 @@ void MPhysics3D::ChangeBody(FBody& Body, const FBody3DComponent* Settings,
     FBox3D::SetChangedSettings(Id, Body.Settings, NewSettings);
     Body.Settings = NewSettings;
 
-    // A new shape makes the shapes again, a scaled one included, and so does a mesh's collision at a new scale, from another
-    // mesh, or on a body that stops or starts being static, which trades triangles for a hull; the material is set on the shapes there are
+    // Shapes are made again for a new shape, scale, mesh or static change
     const bool bMesh = NewCollider.IsSet() && NewCollider->Shape == ECollider3DShape::Mesh;
     const FMeshKey MeshKey = bMesh ? MCollisions::GetMeshKey(Body.Entity, *NewCollider) : FMeshKey();
     const bool bMeshChanged = bMesh
@@ -385,8 +384,7 @@ void MPhysics3D::WriteToEntities()
 
 TArray<int32> MPhysics3D::FindMovedBodies()
 {
-    // Marked first, so a child's place is made relative to where its parent is now in any order; a kinematic
-    // body moves only by its own velocities, and one sent to a place is already there
+    // Marked first so children are placed relative to their parent in any order
     const b3BodyEvents Moves = b3World_GetBodyEvents(b3LoadWorldId(WorldId));
     TArray<int32> Moved;
     for (int32 Event = 0; Event < Moves.moveCount; ++Event)
@@ -431,7 +429,7 @@ void MPhysics3D::WriteBody(FBody& Body)
 
 FTransform MPhysics3D::ComputeNewWorld(MEntity Entity, FTransform* OutLocal) const
 {
-    // A body that the step moved is where the step left it; anything else keeps its place on its parent
+    // A body that the step moved is where the step left it
     const MEntity Parent = Entity.GetParent();
     const bool bParent = Parent.IsValid() && Parent.HasComponent<FTransformComponent>();
     const FTransformComponent& Transform = Entity.GetComponent<FTransformComponent>();
@@ -446,7 +444,7 @@ FTransform MPhysics3D::ComputeNewWorld(MEntity Entity, FTransform* OutLocal) con
         return bParent ? Transform.Local * ParentWorld : Transform.World;
     }
 
-    // Made local to the parent, then back, as the world computes it, so the next take finds it unchanged
+    // Made local to the parent, then back, as the world computes it
     const b3WorldTransform Where = b3Body_GetTransform(b3LoadBodyId(Body->BodyId));
     FTransform Placed = Transform.World;
     Placed.Location = FBox3D::FromPosition(Origin, Where.p);
@@ -494,7 +492,7 @@ const FGrayImage* MPhysics3D::FindHeightMap(FAssetId Id) const
 
 void MPhysics3D::ReloadCollisions()
 {
-    // The old collision lives until the bodies that use it have new shapes: triangle shapes point into it
+    // The old collision lives until the bodies that use it have new shapes
     const TArray<TUniquePtr<MCollisions::FAssetCollision>> Old = Collisions->Reload();
     for (FBody& Body : Bodies)
     {

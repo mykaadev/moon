@@ -9,16 +9,16 @@ static constexpr int32 MaxPlanes = 32;
 /** A move this short counts as none, in centimeters */
 static constexpr float LeastMove = 0.05f;
 
-/** How much smaller than the capsule the ball that looks for the ground is, so it never starts inside a wall, in centimeters */
+/** How much smaller than the capsule the ground-finding ball is, so it never starts in a wall */
 static constexpr float Skin = 2.0f;
 
 /** How far below its feet the ground still holds a capsule that comes down, in centimeters */
 static constexpr float LandingDistance = 2.0f;
 
-/** How far it looks ahead for a step that it just touches, so even a slow walk gets a foot on it, in centimeters */
+/** How far it looks ahead for a step that it just touches, in centimeters */
 static constexpr float LeastStride = 5.0f;
 
-/** The least upward part of the direction from an edge to the capsule that stands on it: nearer to level it slips off */
+/** The least upward part of the direction from an edge to a capsule standing on it */
 static constexpr float LeastEdgeUp = 0.2f;
 
 MCharacterMover::MCharacterMover(
@@ -99,13 +99,12 @@ void MCharacterMover::Walk(float DeltaTime)
 
 void MCharacterMover::Fly(float DeltaTime)
 {
-    // Sideways first, where a slope too steep to stand on is a wall, so no speed turns into climbing it
+    // Sideways first, where a slope too steep to stand on is a wall
     const FVector Level = FVector(Velocity.X, Velocity.Y, 0.0f);
     Location = Slide(Location, Level * DeltaTime, true);
     const FVector Along = Clip(Level);
 
-    // Down to the first ground it can stand on. Going up, only ground that the flight goes into holds it: a slope that
-    // rises faster than the jump
+    // It stands on the first ground below; going up, only ground it runs into
     const bool bRising = Velocity.Z > 0.0f;
     const float Fallen = bRising ? 0.0f : -Velocity.Z * DeltaTime;
     if (const TOptional<FStand> Stand = Drop(Location, Fallen + LandingDistance);

@@ -149,7 +149,7 @@ TEST_CASE("The physics gives the same result, to the bit, with workers and witho
 
 TEST_CASE("The collision of many meshes is made on workers before the first step, the same as without them")
 {
-    // Eight meshes, each on a static entity, which collides on its triangles, and a falling one, which collides on one hull
+    // Eight meshes: static ones collide on triangles, a falling one on one hull
     const auto Run = [](MJobSystem* Jobs)
     {
         MPhysics3DTest Test(FVector(0.0f, 0.0f, -980.0f), Jobs);

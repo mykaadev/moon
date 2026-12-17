@@ -8,16 +8,16 @@ static constexpr float CentimetersPerMeter = 100.0f;
 /** Meters in a centimeter, in double precision for world positions */
 static constexpr double MetersPerCentimeter = 1.0 / static_cast<double>(CentimetersPerMeter);
 
-/** The most corners a convex hull keeps; a rounded hull of this many corners stays within Box3D's limit of 255 half edges */
+/** The most corners a convex hull keeps, within Box3D's limit of 255 half edges */
 static constexpr int32 MaxHullCorners = 40;
 
 /** The fewest corners a convex hull is tried with, when a hull of more corners has too many edges */
 static constexpr int32 MinHullCorners = 8;
 
-/** How close two corners of a mesh's triangles are joined, in meters, so the triangles share their edges */
+/** How close two corners of a mesh's triangles are joined, in meters */
 static constexpr float WeldTolerance = 0.001f;
 
-/** The largest determinant of a dynamic body's rotational inertia, in (kg m²)³, that Box3D's single precision holds with room to spare */
+/** The largest inertia determinant, in (kg m²)³, that Box3D's single precision holds safely */
 static constexpr double MaxInertiaDeterminant = 1.0e36;
 
 float FBox3D::ToMeters(float Centimeters)
@@ -196,7 +196,7 @@ b3BodyDef FBox3D::MakeBodyDef(const FDoubleVector& Origin, const FTransform& Pla
 b3WheelJointDef FBox3D::MakeWheelJointDef(const FWheel3DComponent& Wheel, uint32 Number, b3BodyId Own,
     const FTransform& Placed, b3BodyId Parent, const FTransform& ParentPlaced)
 {
-    // The frame on the parent springs along x, the parent's up axis, and turns about z, its right axis
+    // The frame on the parent springs along x and turns about z
     b3Matrix3 Axes;
     Axes.cx = b3Vec3(0.0f, 0.0f, 1.0f);
     Axes.cy = b3Vec3(1.0f, 0.0f, 0.0f);
@@ -384,7 +384,7 @@ void FBox3D::SetChangedHingeDrive(b3JointId Joint, const FJoint3DComponent& Old,
 
 double FBox3D::GetInertiaDensityScale(b3BodyId Id)
 {
-    // The inertia of the shapes about their common center of mass, summed in double precision as Box3D sums it in single
+    // The inertia of the shapes about their common center of mass, summed in double precision
     TArray<b3MassData> Masses;
     double Mass = 0.0;
     FDoubleVector Center;
@@ -432,7 +432,7 @@ b3HullData* FBox3D::MakeHull(TArrayView<const FVector> Points)
         Meters.Add(ToMeters(Point));
     }
 
-    // A hull of many small faces can still have too many edges for Box3D; one of fewer corners then fits
+    // A hull of many small faces can still have too many edges
     b3HullData* Hull = nullptr;
     for (int32 Corners = MaxHullCorners; Hull == nullptr && Corners >= MinHullCorners; Corners /= 2)
     {
@@ -467,7 +467,7 @@ b3MeshData* FBox3D::MakeTriangles(const FMeshData& Mesh, int32 Part)
         }
     }
 
-    // Corners split for their normals or texture are joined, so neighboring triangles share edges and a body slides across them smoothly
+    // Split corners are joined so neighboring triangles share edges and bodies slide smoothly
     b3MeshDef Definition;
     Definition.vertices = Corners.GetData();
     Definition.indices = Indices.GetData();
@@ -481,8 +481,7 @@ b3MeshData* FBox3D::MakeTriangles(const FMeshData& Mesh, int32 Part)
 
 b3HeightFieldData* FBox3D::MakeHeightField(const FGrayImage& Map, const FCollider3DComponent& Collider)
 {
-    // The field's own x axis runs down the image's rows, toward +X, and its z axis along
-    // each row, toward -Y; a row of the field along z is a column of the image
+    // The field's x axis runs down the image rows toward +X, its z axis along each row toward -Y
     TArray<float> Heights;
     Heights.SetNum(Map.Height * Map.Width);
     for (int32 Column = 0; Column < Map.Width; ++Column)
@@ -520,7 +519,7 @@ b3HeightFieldData* FBox3D::MakeHeightField(const FGrayImage& Map, const FCollide
 
 void FBox3D::GetTouchPlace(const b3ContactBeginTouchEvent& Event, b3Pos& OutPoint, b3Vec3& OutNormal)
 {
-    // So a box flat on the ground touches at its center, not at a corner; between the two bodies when the contact has no points
+    // So a box flat on the ground touches at its center
     const b3Pos CenterA = b3Body_GetPosition(b3Shape_GetBody(Event.shapeIdA));
     const b3Pos CenterB = b3Body_GetPosition(b3Shape_GetBody(Event.shapeIdB));
     OutPoint = b3OffsetPos(CenterA, b3MulSV(0.5f, b3SubPos(CenterB, CenterA)));

@@ -98,7 +98,7 @@ bool MPhysics3D::FindJointOther(FBody& Body, const FJoint3DComponent& Joint, uin
 
 void MPhysics3D::MakeJoint(FBody& Body, const FJoint3DComponent& Joint, uint64 OtherId)
 {
-    // The joint is where the entity is, its z axis along the hinge's axis; on the other body, the same frame where it is now
+    // The joint is where the entity is, its z axis along the hinge axis
     const b3BodyId Own = b3LoadBodyId(Body.BodyId);
     const b3WorldTransform Placed = b3Body_GetTransform(Own);
     const b3Quat Frame = FBox3D::GetFrameAlong(Joint.Type == EJoint3DType::Hinge ? Joint.Axis : FVector::Up());

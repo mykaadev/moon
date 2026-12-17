@@ -75,7 +75,7 @@ public: // Functions
         return Collider;
     }
 
-    /** A height field of the image HeightMap, Size across, with black and white at the heights of HeightRange, in centimeters */
+    /** A height field from HeightMap, Size across, black to white over HeightRange in cm */
     [[nodiscard]] static FCollider3DComponent MakeFieldCollider(FAssetId HeightMap, FVector2 Size, FVector2 HeightRange)
     {
         FCollider3DComponent Collider;
@@ -146,7 +146,7 @@ public: // Functions
         Mesh.Sections.Add(Section);
     }
 
-    /** Adds to Mesh a node named Name at Location, in centimeters, under the node Parent, or at the top for -1 */
+    /** Adds to Mesh a node named Name at Location under Parent, or at the top for -1 */
     static void AddNode(FMeshData& Mesh, FStringView Name, const FVector& Location, int32 Parent = -1)
     {
         FMeshNode Node;
@@ -156,7 +156,7 @@ public: // Functions
         Mesh.Nodes.Add(MoveTemp(Node));
     }
 
-    /** Adds to Mesh a collision piece of Shape around Points, placed by the node Node, or by the mesh itself for -1 */
+    /** Adds to Mesh a collision piece of Shape around Points, placed by node Node */
     static void AddPiece(FMeshData& Mesh, EMeshCollisionShape Shape, TArray<FVector> Points, int32 Node = -1)
     {
         FMeshCollision Piece;
@@ -177,7 +177,7 @@ public: // Functions
         return Corners;
     }
 
-    /** Points on a ball of Radius in rings about Z, with its poles; with HalfLength, the halves part along X into a capsule */
+    /** Points on a ball of Radius in rings about Z; HalfLength turns it into a capsule */
     [[nodiscard]] static TArray<FVector> MakeBall(float Radius, float HalfLength, int32 Rings = 16, int32 Steps = 32)
     {
         TArray<FVector> Points;
@@ -223,7 +223,7 @@ public: // Functions
         return Mesh;
     }
 
-    /** Takes Steps fixed steps, and gives the milliseconds a step spent in the trace zone Zone, on average; 0 when tracing is compiled out */
+    /** Averages the milliseconds per step spent in trace zone Zone; 0 when tracing is off */
     [[nodiscard]] double MeasureZone(FStringView Zone, int32 Steps) const
     {
         // The frame open now holds the zones of earlier steps: it is closed, then dropped

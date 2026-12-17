@@ -3,13 +3,7 @@
 #include "Physics3D/Library/FBox3D.h"
 #include "Physics3D/Physics3DTypes.h"
 
-// Moves one character, a standing capsule, through the physics world for one step: it slides along
-// what it meets, walks up and down steps and slopes, and finds the ground under it. Made for one
-// move, then thrown away. The shapes it met and the ground are stored ids
-//
-//     MCharacterMover Mover(World, Origin, IgnoredBody, Move);
-//     Mover.Run(DeltaTime);
-//     ... Mover.GetLocation(), Mover.GetGround() ...
+// Moves one character, a standing capsule, through the physics world for one step
 class MCharacterMover final
 {
 public: // Types
@@ -63,39 +57,34 @@ private: // Functions
     /** Walks for DeltaTime: along the ground, over steps, and down with the ground where it falls away */
     void Walk(float DeltaTime);
 
-    /** Flies for DeltaTime: sideways, then up or down, and lands on ground it comes down to or flies into */
+    /** Flies for DeltaTime: sideways, then up or down */
     void Fly(float DeltaTime);
 
-    /** Walks up a step in the way of going by Delta from From; unset when there is none it can climb and stand on */
+    /** Walks up a step in the way of going by Delta from From */
     [[nodiscard]] TOptional<FStand> StepUp(const FVector& From, const FVector& Delta);
 
-    /** Where the capsule ends when it goes by Delta from From and slides along what it meets. Walking, it meets a
-     *  surface too steep to stand on as an upright wall, so it never climbs it. Keeps the planes it met last */
+    /** Where the capsule ends going by Delta from From, sliding along what it meets */
     [[nodiscard]] FVector Slide(const FVector& From, const FVector& Delta, bool bWalking);
 
-    /** Where the capsule stands when it goes down by at most Distance from From; unset when there is no ground it can
-     *  stand on */
+    /** Where the capsule stands going down by at most Distance from From; unset when no ground */
     [[nodiscard]] TOptional<FStand> Drop(const FVector& From, float Distance) const;
 
-    /** The direction that the ground at Met faces. A round foot on an edge is touched at a slant, whatever the edge
-     *  belongs to, so this is the direction of the face just past the edge */
+    /** The direction that the ground at Met faces */
     [[nodiscard]] FVector GetFacing(const FMet& Met) const;
 
-    /** True when the walking capsule at Place meets Met as an upright wall: too steep to stand on, or the edge of a
-     *  step that is too tall */
+    /** True when the walking capsule at Place meets Met as an upright wall */
     [[nodiscard]] bool IsWall(const FVector& Place, const FMet& Met) const;
 
     /** Gathers the planes of what the capsule overlaps at Place into Planes */
     void GatherPlanes(const FVector& Place, bool bWalking);
 
-    /** Lets the ceilings among Planes stop a move by Delta, but not press a character that stands on the ground down
-     *  through it, as a lift that comes down on it would */
+    /** Lets ceilings stop a move by Delta, but not press a standing character down through ground */
     void YieldCeilings(const FVector& Delta);
 
     /** Keeps what Planes pushed the capsule back from among the touches */
     void KeepTouches();
 
-    /** Value without its part into the planes the capsule met last. Ground met while walking takes nothing away */
+    /** Value without its part into the planes the capsule met last */
     [[nodiscard]] FVector Clip(const FVector& Value) const;
 
     /** Adds the planes of one shape to the mover Context points to; Box3D calls it */

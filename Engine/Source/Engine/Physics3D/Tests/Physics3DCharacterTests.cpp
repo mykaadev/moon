@@ -25,7 +25,7 @@ public: // Functions
         return Box;
     }
 
-    /** Walks at Velocity for Steps steps; in the air it falls, and keeps its speed when Velocity is zero */
+    /** Walks at Velocity for Steps steps; in the air it falls */
     void Walk(const FVector& Velocity, int32 Steps)
     {
         for (int32 Index = 0; Index < Steps; ++Index)
@@ -321,7 +321,7 @@ TEST_CASE("Physics3D - an impulse changes a body's velocity by itself over the m
     Crate.AddComponent<FBody3DComponent>().Velocity = FVector(0.0f, 50.0f, 0.0f);
     Crate.AddComponent<FCollider3DComponent>().Shape = ECollider3DShape::Box;
 
-    // Before the body exists, and in the same step as a velocity set in the component: neither is lost
+    // Before the body exists and with a velocity set in the component: neither is lost
     Test.Physics.AddImpulse(Crate, FVector(100000.0f, 0.0f, 0.0f));
     Test.Step();
     REQUIRE(Test.Physics.GetMass(Crate) == doctest::Approx(1000.0f));
@@ -331,7 +331,7 @@ TEST_CASE("Physics3D - an impulse changes a body's velocity by itself over the m
     Test.Step(10);
     CHECK(Crate.GetComponent<FBody3DComponent>().Velocity.X == doctest::Approx(100.0f));
 
-    // To the side of the middle it turns too: forward at the right edge turns it from right toward back, below zero
+    // To the side of the middle it turns too, from right toward back
     Test.Physics.AddImpulseAt(Crate, FVector(100000.0f, 0.0f, 0.0f), MPhysics3DTest::GetLocation(Crate) + FVector(0.0f, 50.0f, 0.0f));
     Test.Step();
     CHECK(Crate.GetComponent<FBody3DComponent>().AngularVelocity.Z < -10.0f);
@@ -355,7 +355,7 @@ TEST_CASE("Physics3D - a force pushes a sleeping body for as long as it is given
     Test.Step(30);
     CHECK(Crate.GetComponent<FBody3DComponent>().Velocity.Z == doctest::Approx(200.0f).epsilon(0.01));
 
-    // Forward at the right edge, ten steps of 120 cm/s2: it goes forward and turns from right toward back, below zero
+    // Forward at the right edge: it goes forward and turns from right toward back
     for (int32 Step = 0; Step < 10; ++Step)
     {
         Test.Physics.AddForceAt(

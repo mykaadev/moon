@@ -6,7 +6,7 @@
 
 #include <box3d/box3d.h>
 
-/** The shortest capsule, from the center of one end to the other, in centimeters; a shorter one is a sphere */
+/** The shortest capsule, from end center to end center, in centimeters */
 static constexpr float MinCapsuleLength = 1.0f;
 
 void MPhysics3D::MakeBody(FBody& Body, const FTransform& WorldTransform)
@@ -43,7 +43,7 @@ void MPhysics3D::MakeBody(FBody& Body, const FTransform& WorldTransform)
         ApplyMass(Body);
     }
 
-    // The wheels and joints on the entity join its new body, and so may the joints waiting for their other body
+    // The wheels and joints on the entity join its new body
     for (const MEntity Child : Body.Entity.GetChildren())
     {
         if (Child.HasComponent<FWheel3DComponent>() || Child.HasComponent<FJoint3DComponent>())
@@ -118,7 +118,7 @@ void MPhysics3D::RemoveBody(int32 Index)
 
 void MPhysics3D::DestroyBody(FBody& Body)
 {
-    // Destroying a body also destroys every joint on it; the entity of each, read from the joint, takes it again
+    // Destroying a body also destroys every joint on it
     const b3BodyId Id = b3LoadBodyId(Body.BodyId);
     if (b3Body_IsValid(Id))
     {
@@ -150,7 +150,7 @@ void MPhysics3D::DestroyHeightField(FBody& Body)
 
 void MPhysics3D::ForgetTouches(MEntity Entity)
 {
-    // Box3D reports the old shapes' ends without their bodies, so each pair counts again from the begins of the next step
+    // Box3D reports old shapes' ends without bodies, so each pair counts again
     for (FTouch& Touch : Touching)
     {
         if (Touch.A == Entity || Touch.B == Entity)
@@ -247,8 +247,7 @@ void MPhysics3D::MakeShape(FBody& Body, const FCollider3DComponent& Collider)
 
 b3ShapeDef MPhysics3D::GetShapeDef(FBody& Body, const FCollider3DComponent& Collider, bool bRoundPieces)
 {
-    // The shapes of a body that listens report what they touch, which costs at scale; every shape but a height field or
-    // triangles is noticed by sensors: Box3D cannot test a sensor against them. Each shape is on its layer, and meets every one
+    // Listening bodies report what they touch, which costs at scale; sensors notice most shapes
     b3ShapeDef Shape = b3DefaultShapeDef();
     Shape.updateBodyMass = false;
     Shape.density = Collider.Density;
@@ -309,7 +308,7 @@ void MPhysics3D::MakeMeshShapes(FBody& Body, const b3ShapeDef& Shape)
         return;
     }
 
-    // The art's pieces; a ball or a capsule keeps its roundness, so it takes the smallest of the scale's axes
+    // Each collision piece; balls and capsules scale by the smallest axis
     const FVector Scale = Body.Transform.Scale;
     for (const MCollisions::FPiece& Piece : Collision.Pieces)
     {
@@ -327,7 +326,7 @@ void MPhysics3D::MakeMeshShapes(FBody& Body, const b3ShapeDef& Shape)
         return;
     }
 
-    // Without pieces, a static body collides on the mesh's own triangles; any other body, and a sensor, on one hull around them
+    // Without pieces, a static body collides on the mesh's triangles; others on one hull
     if (bTriangles)
     {
         if (Collision.Triangles == nullptr)

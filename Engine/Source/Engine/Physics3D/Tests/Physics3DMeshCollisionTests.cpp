@@ -96,7 +96,7 @@ TEST_CASE("A Mesh collider takes the art's collision pieces, each placed by its 
 TEST_CASE("An entity that draws a part collides on the part alone, in the part's own space: its pieces, else its "
           "triangles or hull")
 {
-    // A body box, and a lid part half a meter up whose box lies 300 cm along its own space, with a small piece 200 cm along it
+    // A body box and a lid part half a meter up, holding a box and a small piece
     const auto MakeLid = [](bool bPieces)
     {
         FMeshData Mesh = MPhysics3DTest::MakeBoxes({FVector(0.0f, 0.0f, 0.0f), FVector(300.0f, 0.0f, 0.0f)}, 50.0f);
@@ -140,7 +140,7 @@ TEST_CASE("An entity that draws a part collides on the part alone, in the part's
     const MEntity Missing = Place("Missing", FVector(9000.0f, 0.0f, 0.0f), Chest, "PART_Hinge");
     Test.Step();
 
-    // The lid's box moves with the entity, where the part's node put it: the entity's place is the part's
+    // The lid's box moves with the entity, where the part's node put it
     CHECK(Test.Physics.GetShapeCount(Lid) == 1);
     const TOptional<FHit3D> Piece = Test.Physics.CastRay(FVector(1200.0f, 0.0f, 1000.0f), FVector(1200.0f, 0.0f, -1000.0f));
     REQUIRE(Piece.IsSet());
@@ -155,7 +155,7 @@ TEST_CASE("An entity that draws a part collides on the part alone, in the part's
     CHECK(Triangles->Point.Z == doctest::Approx(50.0f).epsilon(0.01));
     CHECK_FALSE(Test.Physics.CastRay(FVector(300.0f, 3000.0f, 1000.0f), FVector(300.0f, 3000.0f, -1000.0f)).IsSet());
 
-    // Without pieces, a part collides on its own triangles in its own space, or as one hull when it moves
+    // Without pieces, a part collides on its triangles, or as a hull when it moves
     const TOptional<FHit3D> PlainHit = Test.Physics.CastRay(FVector(3300.0f, 0.0f, 1000.0f), FVector(3300.0f, 0.0f, -1000.0f));
     const TOptional<FHit3D> MovingHit = Test.Physics.CastRay(FVector(6300.0f, 0.0f, 1000.0f), FVector(6300.0f, 0.0f, -1000.0f));
     CHECK(Test.Physics.GetShapeCount(Plain) == 1);
@@ -212,7 +212,7 @@ TEST_CASE(
         return Shapes;
     };
 
-    // A static body's twelve triangles and a moving body's hull of twelve edges, both dimmer; the box and ball of the art, in full
+    // A static body shows twelve triangles, a moving body a twelve-edge hull, both dimmer
     const TArray<FDebugShape> Triangles = Draw(Still);
     const TArray<FDebugShape> Hull = Draw(Moving);
     const TArray<FDebugShape> Art = Draw(Authored);
@@ -233,7 +233,7 @@ TEST_CASE(
 
 TEST_CASE("Round collision pieces are fitted as balls and capsules; a piece that is not round is its hull")
 {
-    // A capsule of radius 25 along X, 100 cm between its ends' centers; a ball piece made of a cube's corners
+    // A capsule of radius 25 along X, 100 cm between its ends' centers
     FMeshData Capsule;
     MPhysics3DTest::AddPiece(Capsule, EMeshCollisionShape::Capsule, MPhysics3DTest::MakeBall(25.0f, 50.0f));
     FMeshData Cube;
@@ -295,7 +295,7 @@ TEST_CASE(
     const MPhysics3DTest Test(FVector(0.0f, 0.0f, -980.0f));
     Test.Loader->AddHeightMap(Flat, FGrayImage(2, 2, {65535, 65535, 65535, 65535}));
 
-    // A 1 m box stretched 3 times along X, a ball and a capsule twice as big, each moved by its scaled offset
+    // A 1 m box stretched 3 times along X, plus a ball and a capsule twice as big
     const MEntity Box = Test.Make("Box", FVector(0.0f, 0.0f, 0.0f));
     Box.EditComponent<FTransformComponent>().Local.Scale = FVector(3.0f, 1.0f, 1.0f);
     Box.AddComponent<FBody3DComponent>();
@@ -336,7 +336,7 @@ TEST_CASE(
     CHECK(HitZ(900.0f, 5000.0f) == doctest::Approx(300.0f).epsilon(0.01));
     CHECK(HitZ(1100.0f, 5000.0f) == doctest::Approx(-1.0f));
 
-    // A new scale makes the shapes again on the same body; the field's body is made again where its new corner is
+    // A new scale makes the shapes again on the same body
     Box.EditComponent<FTransformComponent>().Local.Scale = FVector(1.0f, 1.0f, 1.0f);
     Field.EditComponent<FTransformComponent>().Local.Scale = FVector(1.0f, 1.0f, 1.0f);
     Test.Step();
@@ -429,7 +429,7 @@ TEST_CASE("A hull of a round mesh with many points keeps fewer corners, and rest
 
 TEST_CASE("A hull of a rounded mesh of thousands of points keeps a shape")
 {
-    // A ball of 2,000 points, such as a boulder exported from a modeling tool, on a kinematic body, which takes a hull
+    // A ball of 2,000 points on a kinematic body, which takes a hull
     const FAssetId Boulder = FAssetId::New();
     const MPhysics3DTest Test(FVector(0.0f, 0.0f, -980.0f));
     const TArray<FVector> Points = MPhysics3DTest::MakeBall(100.0f, 0.0f, 40, 50);
@@ -456,7 +456,7 @@ TEST_CASE("A height field's scaled numbers say where the physics puts its top, s
     const MPhysics3DTest Test(FVector(0.0f, 0.0f, -980.0f));
     Test.Loader->AddHeightMap(Flat, FGrayImage(2, 2, {65535, 65535, 65535, 65535}));
 
-    // A 10 by 10 m field 1 m high, raised 50 cm, placed twice: scaled 2 times along Z, and flipped along Z
+    // A 10 by 10 m field raised 50 cm, placed twice: scaled and flipped along Z
     FCollider3DComponent Placed = MPhysics3DTest::MakeFieldCollider(Flat, FVector2(1000.0f, 1000.0f), FVector2(0.0f, 100.0f));
     Placed.Offset = FVector(0.0f, 0.0f, 50.0f);
     const TStaticArray<float, 2> Scales = {2.0f, -1.0f};
