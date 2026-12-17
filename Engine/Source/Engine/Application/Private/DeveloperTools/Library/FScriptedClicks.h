@@ -3,11 +3,7 @@
 #include "Application/ApplicationTypes.h"
 #include "CoreMinimal.h"
 
-// The mouse clicks of an automated run, which open menus, show tooltips and drag in a run that no
-// one watches
-//
-//     TResult<TArray<FScriptedClick>> Clicks = FScriptedClicks::Parse("40:1200,300,right;50:600,400,move");
-//     FScriptedClicks::Apply(Clicks.GetValue(), FrameCount, UI);
+// The mouse clicks of an automated run, for menus, tooltips and drags no one watches
 class FScriptedClicks final
 {
 public: // Functions
@@ -20,6 +16,6 @@ public: // Functions
     static void Apply(TArrayView<const FScriptedClick> Clicks, uint64 FrameCount, class MUIContext& UI);
 
 private:
-    /** The type a click's last word names: nothing for a left click, right, move, down or up; unset for any other word */
+    /** Parses a click's last word: nothing for left, right, move, down or up; unset for any other */
     [[nodiscard]] static TOptional<EScriptedClickType> ParseType(FStringView Text);
 };

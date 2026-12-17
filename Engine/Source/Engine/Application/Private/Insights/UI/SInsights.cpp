@@ -121,8 +121,7 @@ void SInsights::DrawPanel()
     FInsights::MarkPanelDrawn(Data);
     DrawToolbar();
 
-    // The sessions on the left, the frames in the middle, the details on the right; a narrow
-    // panel drops the sessions, then the details, to keep the frames readable
+    // Lays out sessions, frames and details; a narrow panel drops sessions, then details
     const FVector2 Room = SUI::GetAvailableSize();
     const float Spacing = SUI::GetItemSpacing().X;
     const float MinCenter = SUI::Scaled(420.0f);

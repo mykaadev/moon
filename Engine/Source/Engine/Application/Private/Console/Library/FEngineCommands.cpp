@@ -90,7 +90,7 @@ void FEngineCommands::Show(MApplication& Application, MConsole& Console, TArrayV
         return;
     }
 
-    // A mode is chosen, never switched off: choosing another, or lit, leaves it. All and none leave the mode as it is
+    // A mode is chosen, never switched off; choosing another leaves it
     const FString& Name = Arguments[0];
     const FDebugCategory* const Found = Debug->FindCategory(Name);
     if (Name.Equals("all", ECaseSensitivity::Insensitive) || Name.Equals("none", ECaseSensitivity::Insensitive))

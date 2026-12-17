@@ -2,8 +2,7 @@
 
 #include "CoreMinimal.h"
 
-// The Output Log panel: the level and text filters, Clear, and the kept log lines. Its tool holds
-// the lines and the filters
+// The Output Log panel; its tool holds the lines and filters
 class SOutputLogPanel final
 {
 public: // Functions

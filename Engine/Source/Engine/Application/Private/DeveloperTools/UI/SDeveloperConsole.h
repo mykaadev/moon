@@ -7,10 +7,7 @@
 
 #if !ENGINE_BUILD_SHIPPING
 
-// Draws the console of Debug and Development builds: a strip at the top of the window where the
-// user types commands and settings, with suggestions; the stats corner that "stat fps" and
-// "stat unit" show; and the Console Variables panel, which lists every setting with its value,
-// its default and the layer it comes from. The FDeveloperConsole library does the work
+// Draws the console of Debug and Development builds
 class SDeveloperConsole final
 {
 public: // Functions

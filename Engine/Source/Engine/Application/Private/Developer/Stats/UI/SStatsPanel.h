@@ -2,8 +2,7 @@
 
 #include "CoreMinimal.h"
 
-// The Stats panel: the program's frame timings and counters, one property row each. Its tool
-// finds what the rows describe
+// The Stats panel: frame timings and counters, one property row each
 class SStatsPanel final
 {
 public: // Functions

@@ -29,7 +29,7 @@ void FApplicationSettings::LoadFiles(MSettings& Settings, const FApplicationDesc
         LoadFile(ESettingLayer::Platform, FPath::Combine(Desc.ConfigDirectory, FString::Format("Platforms/{}.toml", FPlatformPaths::GetPlatformName())));
     }
 #if !ENGINE_BUILD_SHIPPING
-    // Shipping builds never read the user's development settings, and automated runs start from the same values every time
+    // Shipping builds skip user development settings
     if (!Desc.IsAutomated())
     {
         if (const TResult<FString> UserFile = GetUserFile(Desc, "Settings"); UserFile.IsOk())

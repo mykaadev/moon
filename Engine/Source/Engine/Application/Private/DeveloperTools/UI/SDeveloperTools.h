@@ -7,16 +7,14 @@
 
 #if !ENGINE_BUILD_SHIPPING
 
-// Draws the developer overlay of Debug and Development builds. A key shows or hides a menu bar
-// and the panels; the engine adds the Insights and Console Variables panels and the console, and
-// games add their own panels. The FDeveloperTools library does the work
+// Draws the developer overlay of Debug and Development builds: a menu bar and panels
 class SDeveloperTools final
 {
 public: // Functions
     /** The overlay of InApplication, shown and hidden by InToggleKey, with the console on InConsoleKey */
     SDeveloperTools(class MApplication& InApplication, TOptional<EKey> InToggleKey, TOptional<EKey> InConsoleKey);
 
-    /** The developer tools that Application's description asks for, started; in overlay mode the panels hide until the toggle key. Null when the description turns them off */
+    /** Starts the developer tools the description asks for; null when it turns them off */
     [[nodiscard]] static TUniquePtr<SDeveloperTools> Create(class MApplication& Application, const struct FApplicationDesc& Desc);
 
     /** Removes the panels and stops the console and Insights */
@@ -25,7 +23,7 @@ public: // Functions
     SDeveloperTools(const SDeveloperTools&) = delete;
     SDeveloperTools& operator=(const SDeveloperTools&) = delete;
 
-    /** Shows or hides the overlay on its key, and draws the menu bar and the console. Called once per frame */
+    /** Shows or hides the overlay on its key, and draws the menu bar and console */
     void Update();
 
 private:

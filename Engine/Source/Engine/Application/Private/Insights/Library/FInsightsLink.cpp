@@ -179,8 +179,7 @@ void FInsightsLink::WatchLiveFiles(FInsightsData& Data, FStringView Folder, doub
             continue;
         }
 
-        // A file first seen is as old as its last change, and is removed when it stays unchanged,
-        // with what a program that was killed while writing left behind
+        // Removes a file that stays unchanged, as a program killed mid-write left it behind
         FInsightsWatch Watch = Data.LiveFiles.FindRef(File);
         const TOptional<uint64> Stamp = FFileSystem::GetChangeStamp(File);
         if (!Watch.Stamp.IsSet())

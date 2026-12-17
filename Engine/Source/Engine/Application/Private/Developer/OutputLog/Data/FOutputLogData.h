@@ -3,8 +3,7 @@
 #include "CoreMinimal.h"
 #include "Logging/Library/FLog.h"
 
-// The Output Log's state: the newest log lines and the filters. Only the FOutputLog library
-// writes it
+// The Output Log's state: the newest log lines and the filters; only FOutputLog writes it
 struct FOutputLogData final
 {
     /** The most lines kept; the oldest go first */

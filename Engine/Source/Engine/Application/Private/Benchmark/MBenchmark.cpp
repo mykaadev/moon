@@ -313,7 +313,7 @@ void MBenchmark::Finish(FStringView Program, FStringView ReportPath) const
 {
     FLog::Info(LogBenchmark, "{}", GetSummary());
 
-    // Without a file named, the report goes among the user's benchmarks, named after the program and the time
+    // Without a file named, the report goes among the user's benchmarks
     FString Path(ReportPath);
     if (Path.IsEmpty())
     {

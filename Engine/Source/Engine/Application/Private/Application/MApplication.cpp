@@ -37,8 +37,7 @@
 static constexpr FLogCategory LogApplication = FLogCategory("Application");
 
 #if defined(__SANITIZE_ADDRESS__)
-// Graphics drivers free a few allocations only at exit and unload first, so their leaks show as
-// "<unknown module>"; only those are ignored
+// Ignores only leaks shown as "<unknown module>", which graphics drivers free at exit
 extern "C" const char* __lsan_default_suppressions()
 {
     return "leak:<unknown module>\n";
@@ -177,7 +176,7 @@ void MApplication::StartSession()
     Session.Seed(GetComponentTypes());
     Session.Seed(Registries.GetRegistry<MDebugCategories>());
 
-    // Only the developer tools find the panels, so a program without them, such as the Launcher, adds none
+    // Only the developer tools find the panels, so others add none
     if (Desc.DeveloperTools != EDeveloperTools::None)
     {
         Session.Seed(Registries.GetRegistry<MUIPanelRegistry>());
@@ -215,8 +214,7 @@ TResult<void> MApplication::StartUI()
 
 MApplication::~MApplication()
 {
-    // The world first, while the engine objects its systems may use still exist. After Run,
-    // it is already empty: the game's own world ended at the end of Run
+    // Resets the world first, while engine objects its systems use still exist; empty after Run
     GameWorld.Reset();
     WorldRenderer.Reset();
 #if !ENGINE_BUILD_SHIPPING

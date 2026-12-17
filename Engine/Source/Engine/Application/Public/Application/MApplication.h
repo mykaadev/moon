@@ -17,62 +17,46 @@
 #include "UI/Data/FUIStyle.h"
 #include "World/MWorld.h"
 
-// Runs an application: opens the window, starts the engine's services and the project, and runs
-// the frame loop for an MApplicationClient
-//
-//     TResult<TUniquePtr<MApplication>> Application = MApplication::Create(Desc);
-//     return Application.GetValue()->Run(Client);
+// Runs an application: window, services, project and frame loop
 class MApplication final
 {
 public: // Functions
-    /** Starts the platform layer and opens the window. Fails with a readable error, for example when there is no display */
+    /** Starts the platform layer and opens the window; fails with a readable error */
     [[nodiscard]] static TResult<TUniquePtr<MApplication>> Create(const FApplicationDesc& Desc);
 
-    /** Releases the world and its renderer, the modules, the audio, the UI, the assets, the renderer and the window, in that order */
+    /** Releases the application's world, services and window, in order */
     ~MApplication();
 
     MApplication(const MApplication&) = delete;
     MApplication& operator=(const MApplication&) = delete;
 
-    /** Says on the splash what the start does now, such as "Loading the scene Arena", and how much of it is done, from 0 to 1. Without a splash it does nothing */
+    /** Shows on the splash what the start does now and its progress */
     void ShowStartStep(FStringView Text, float Progress);
 
     /** Runs frames until RequestExit is called or the window closes. Returns the process exit code */
     int32 Run(class MApplicationClient& Client);
 
-    /** Finishes the current frame, then leaves Run. A nonzero ExitCode reports a failure, and Run returns the first one */
+    /** Finishes the current frame, then leaves Run; a nonzero ExitCode reports a failure */
     void RequestExit(int32 InExitCode = 0);
 
-    /** Saves this frame to the PNG file Path once it is drawn, its UI included: the whole window, or only the panel
-     *  PanelId, brought to the front first. OnSaved, when set, hears whether it was saved and, when Reference names a stored picture,
-     *  whether it looks like that one */
+    /** Saves this frame to the PNG Path once drawn: the whole window, or only panel PanelId */
     void SavePicture(
         FStringView Path, FStringView PanelId = {}, FStringView Reference = {}, TFunction<void(TResult<void>)> OnSaved = {});
 
-    /** Drops the pictures asked for and not saved yet, without telling their OnSaved, as when what asked goes away */
+    /** Drops the pictures asked for and not saved yet, without telling OnSaved */
     void CancelPictures();
 
-    /**
-     * True while something the picture will show still loads: the renderer's textures and meshes,
-     * work the worlds' subsystems run on the workers, such as terrain chunks, and the running
-     * client's own worlds. Sounds and prefabs load at once, so they are never still loading
-     */
+    /** True while something the picture will show still loads; sounds and prefabs load at once */
     [[nodiscard]] bool IsLoading() const;
 
-    /**
-     * The session's subsystem or program object of ObjectType: a subsystem such as MInput, MAudio,
-     * MPrefabLibrary or MRenderAssets, or what the program made, such as the MRenderer, MWindow,
-     * MAssetRegistry, MSettings or MJobSystem; a check failure when there is none
-     *
-     *     MAudio& Audio = Application.GetSubsystem<MAudio>();
-     */
+    /** The session's subsystem or program object of ObjectType */
     template <typename ObjectType>
     [[nodiscard]] ObjectType& GetSubsystem()
     {
         return Session.GetSubsystem<ObjectType>();
     }
 
-    /** The session's subsystem or program object of ObjectType, read only; a check failure when there is none */
+    /** The session's subsystem or program object of ObjectType, read only */
     template <typename ObjectType>
     [[nodiscard]] const ObjectType& GetSubsystem() const
     {
@@ -97,16 +81,16 @@ public: // Functions
     /** The game's save slots */
     [[nodiscard]] class MSaveGames& GetSaveGames() { return *SaveGames; }
 
-    /** The session: the subsystems that live across every world the application makes, such as when an editor's Play stops and starts */
+    /** The session: subsystems that live across every world the application makes */
     [[nodiscard]] MSession& GetSession() { return Session; }
 
-    /** The game's world. The application steps it after the game's own callbacks, and draws its sprites */
+    /** The game's world, stepped after the game's own callbacks */
     [[nodiscard]] MWorld& GetWorld() { return *GameWorld; }
 
-    /** The component types and scene subsystems that tools can show, edit and save, and that the worlds make; each module registers its own in its Register */
+    /** The component types and scene subsystems that tools can show, edit and save */
     [[nodiscard]] MComponentRegistry& GetComponentTypes() { return Registries.GetRegistry<MComponentRegistry>(); }
 
-    /** Stops or resumes stepping the game's world, and holds its sounds while it stops; the client's own callbacks still run. An editor pauses a game this way */
+    /** Stops or resumes stepping the game's world and holds its sounds */
     void SetWorldRunning(bool bRunning);
 
     /** True while the application steps the game's world */
@@ -115,35 +99,28 @@ public: // Functions
     /** While the world is stopped, takes one fixed step of it at the next fixed step */
     void StepWorld() { bWorldStepPending = true; }
 
-    /** True when the world takes a step in the fixed step that runs now: always while it runs, once after StepWorld while it is stopped */
+    /** True when the world takes a step in the fixed step that runs now */
     [[nodiscard]] bool IsWorldSteppingNow() const { return bWorldRunning || bWorldStepPending; }
 
-    /** Replaces the game's world with an empty one; the old world's behaviors and world subsystems end now; the session's subsystems stay. An editor starts and ends play this way */
+    /** Replaces the game's world with an empty one; session subsystems stay */
     void ResetWorld();
 
-    /** Sets Name to Value in the user's settings and saves them, so the choice lasts between runs; a failure shows as a notice */
+    /** Sets Name to Value in the user's settings and saves them; a failure shows as a notice */
     void SetUserSetting(FStringView Name, FStringView Value);
 
-    /** Sets Name to Value in Layer and saves the layer's file; a run without that file keeps the change for this run only */
+    /** Sets Name to Value in Layer and saves the file */
     [[nodiscard]] TResult<void> SetSetting(FStringView Name, FStringView Value, ESettingLayer Layer);
 
     /** Takes Name's value out of Layer and saves the layer's file, when the run has one */
     [[nodiscard]] TResult<void> ResetSetting(FStringView Name, ESettingLayer Layer);
 
-    /** Adds the entities of the scene asset Scene to the world, after freeing the mesh data that nothing holds. Returns how many. The startup scene loads this way before the client's OnStart */
+    /** Adds the entities of the scene Scene to the world and returns how many */
     TResult<int32> LoadScene(FAssetId Scene);
 
-    /** Shows the background color of the world's scene settings where nothing is drawn. LoadScene does this; whoever fills the world in another way calls it */
+    /** Shows the world's scene background color where nothing is drawn; LoadScene calls it */
     void ApplySceneBackground();
 
-    /**
-     * Reads the project's game settings, a SettingsType that the game registered with
-     * RegisterStruct, from the data file the project names. It reads the file at each call, so a
-     * play started in an editor sees the last save. Fails when the project names none, or the
-     * file's table is not SettingsType's; a key the type does not have is a warning
-     *
-     *     const TResult<FShipGameSettings> Settings = Application.ReadGameSettings<FShipGameSettings>();
-     */
+    /** Reads the project's game settings as SettingsType at each call */
     template <typename SettingsType>
     [[nodiscard]] TResult<SettingsType> ReadGameSettings() const
     {
@@ -152,16 +129,13 @@ public: // Functions
         return Values;
     }
 
-    /** The struct the game registered whose table the game settings data file File holds; fails with the file's read
-     *  error, or when its one table is not named after such a struct */
+    /** The struct whose table the game settings data file File holds */
     [[nodiscard]] TResult<const struct FStructInfo*> FindGameSettingsStruct(FAssetId File) const;
 
-    /** Reads the game settings data file File into OutValues, an instance of Struct, as the template does; for a tool
-     *  that knows the struct only while it runs */
+    /** Reads the game settings data file File into OutValues, an instance of Struct */
     [[nodiscard]] TResult<void> ReadGameSettings(FAssetId File, const struct FStructInfo& Struct, void* OutValues) const;
 
-    /** Writes Values, an instance of Struct, into the game settings data file File, as one table named after Struct
-     *  holding the values that differ from its defaults. Fails when File is not a data asset */
+    /** Writes Values, an instance of Struct, to the game settings file */
     [[nodiscard]] TResult<void> WriteGameSettings(FAssetId File, const struct FStructInfo& Struct, const void* Values) const;
 
     /** Names the data file of the game's settings, for an editor whose project names another one */
@@ -170,20 +144,19 @@ public: // Functions
     /** The command line that the application started with */
     [[nodiscard]] const MCommandLine& GetCommandLine() const { return Desc.CommandLine; }
 
-    /** The scene the run started with: the project's, or the one -Scene or -Golden named; invalid for none */
+    /** The scene the run started with: the project's, or the one named */
     [[nodiscard]] FAssetId GetStartupScene() const { return Desc.StartupScene; }
 
-    /** True when the application opened the startup scene and added the input actions itself; false when the client does, as the editor */
+    /** True when the application opened the startup scene and added input actions */
     [[nodiscard]] bool SetsUpGame() const { return Desc.bSetUpGame; }
 
     /** The name of the program, as in its window title */
     [[nodiscard]] const FString& GetTitle() const { return Desc.Title; }
 
-    /** Names the project's .input file, for the next AddProjectInputActions. Project Settings calls it when the project names another */
+    /** Names the project's .input file for the next AddProjectInputActions */
     void SetProjectInputActions(FAssetId Id) { Desc.InputActions = Id; }
 
-    /** Adds the actions of the project's .input file, when it names one, or logs why it cannot. The application does it
-     *  before a game starts, and an editor for each world that it plays */
+    /** Adds the actions of the project's .input file, or logs why it cannot */
     void AddProjectInputActions();
 
     /** Loads another .input asset, Id, and adds its contexts and actions to the input */
@@ -204,28 +177,23 @@ public: // Functions
     /** Seconds that each fixed step advances */
     [[nodiscard]] float GetFixedDeltaTime() const { return 1.0f / Settings.GetSettings<FTimeSettings>().FixedStepRate; }
 
-    /**
-     * How far the current frame lies between the last fixed step and the next one, from 0
-     * to 1. Positions blended with this value move smoothly when the frame rate and the
-     * fixed step rate differ. Read it after the frame's fixed steps, such as in OnUpdate: during
-     * them it already holds the frame's final value
-     */
+    /** How far the frame lies between the last fixed step and the next, from 0 to 1 */
     [[nodiscard]] float GetFixedStepAlpha() const { return Clock.GetFixedStepRemainder() / GetFixedDeltaTime(); }
 
     /** Game time for each second of real time: the setting p.TimeScale */
     [[nodiscard]] float GetTimeScale() const { return Settings.GetSettings<FTimeSettings>().TimeScale; }
 
-    /** Asks the game to start its player at Location, as an editor's Play from Here does; nothing for the game's own start */
+    /** Asks the game to start its player at Location, as an editor's Play from Here does */
     void SetPlayStart(TOptional<FVector> Location) { PlayStart = Location; }
 
-    /** Where the game is asked to start its player; unset for the game's own start. A game that has a player reads it as it starts */
+    /** Where the game is asked to start its player; unset for the game's own start */
     [[nodiscard]] const TOptional<FVector>& GetPlayStart() const { return PlayStart; }
 
 private:
     /** Constructor */
     explicit MApplication(const FApplicationDesc& InDesc);
 
-    /** Creates every module linked into the program and has each register what it adds, in dependency order; then the registries freeze */
+    /** Creates each linked module and has it register, in dependency order */
     void StartModules();
 
     /** Opens the window, starts the renderer and the worker threads */
@@ -234,7 +202,7 @@ private:
     /** Opens the project: its assets, the saves, the session and an empty world */
     [[nodiscard]] TResult<void> StartProject();
 
-    /** Seeds the session with the application's objects, then starts it: its registered subsystems initialize in order */
+    /** Seeds the session with the application's objects, then starts it */
     void StartSession();
 
     /** Starts the UI layer, the developer tools and the panels the command line asks for */
@@ -258,23 +226,23 @@ private:
     /** Reloads the assets whose files changed, draws the frame and the UI over it */
     void RenderFrame(class MApplicationClient& Client, float DeltaTime);
 
-    /** Draws the game's world into the window's central area, then the client's drawing, its UI and the view tools over it */
+    /** Draws the game's world into the central area, then the client's drawing, UI and view tools */
     void DrawWorld(class MApplicationClient& Client);
 
     /** Starts timing Phase of the frame in the benchmark, when there is one */
     void StartBenchmarkPhase(EBenchmarkPhase Phase);
 
-    /** Ends the benchmark's frame, one spent bWaiting for the assets or not, and ends the run when the benchmark is done */
+    /** Ends the benchmark's frame, spent waiting for assets or not; ends the run when it is done */
     void EndBenchmarkFrame(bool bWaiting);
 
-    /** Ends a frame of the wait for the assets, and notes in the log and the benchmark how it went once it is over */
+    /** Ends a frame of the wait for the assets */
     void UpdateLoadWait();
 
 private: // Variables
     /** The settings the application started with */
     FApplicationDesc Desc;
 
-    /** The registries the linked modules fill in their Register; they outlive the UI, which draws their panels */
+    /** The registries the linked modules fill in their Register */
     MRegistries Registries;
 
     /** The engine's settings and the game's, kept with the registries */
@@ -313,7 +281,7 @@ private: // Variables
     /** The game's save slots */
     TUniquePtr<class MSaveGames> SaveGames;
 
-    /** The session subsystems, which every world of the application runs, such as the audio and the flipbooks. Declared after Registries, which its tools add panels to, so it ends first */
+    /** The session subsystems every world runs; declared after Registries so it ends first */
     MSession Session;
 
     /** The data file of the game's settings, or invalid when the project names none */
@@ -357,6 +325,6 @@ private: // Variables
     /** Ends an automated run at its last frame, and saves and compares that frame */
     TUniquePtr<class MFrameCapture> FrameCapture;
 
-    /** Holds the game's clock while the assets load: from the start of a benchmark or a golden-image test, and before a saved frame; unset otherwise */
+    /** Holds the game's clock while assets load; unset otherwise */
     TOptional<MLoadWait> LoadWait;
 };

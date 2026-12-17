@@ -17,7 +17,7 @@ public: // Functions
     /** Waits for the live link's writing and removes this program's live file */
     static void Stop(FInsightsData& Data, class MApplication& Application);
 
-    /** Refreshes the shown frames, runs the live link, and opens a trace chosen in the dialog; returns an error to show, once */
+    /** Refreshes the frames, runs the live link and opens a chosen trace; returns an error once */
     [[nodiscard]] static TOptional<FString> Update(FInsightsData& Data, class MApplication& Application);
 
     /** Notes that the panel was drawn this frame */
@@ -65,7 +65,7 @@ public: // Functions
     /** The selected frame, or the newest; null when there are no frames */
     [[nodiscard]] static const FTraceFrame* GetSelectedFrame(const FInsightsData& Data);
 
-    /** The selected frame's place in the shown frames, or the newest's; IndexNone when there are no frames */
+    /** The selected frame's place in the shown frames, or the newest's */
     [[nodiscard]] static int32 GetSelectedPlace(const FInsightsData& Data);
 
     /** Selects the frame with Index and stops following */
@@ -83,7 +83,7 @@ public: // Functions
     /** Adds the timers of one frame, or of the 40 frames around it */
     static void SetTimersOverFrames(FInsightsData& Data, bool bOverFrames);
 
-    /** Zooms the timeline by Factor, keeping Around (milliseconds into the frame) in place; the selected zone's middle when unset */
+    /** Zooms the timeline by Factor around Around, in milliseconds */
     static void Zoom(FInsightsData& Data, double Factor, TOptional<double> Around = {});
 
     /** Shows the whole frame in the timeline */
@@ -92,7 +92,7 @@ public: // Functions
     /** Moves the timeline's window by a third of its width, earlier for a negative Direction */
     static void Pan(FInsightsData& Data, int32 Direction);
 
-    /** The milliseconds the timeline spans for Frame: the frame, and the GPU's work for it, which ends after it */
+    /** The milliseconds the timeline spans for Frame, GPU work included */
     [[nodiscard]] static double GetSpanMilliseconds(const FTraceFrame& Frame);
 
     /** The part of Frame the timeline shows */

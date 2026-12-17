@@ -2,8 +2,7 @@
 
 #include "CoreMinimal.h"
 
-// How Debug and Development builds show the developer tools: the panels (Stats, Output Log,
-// Insights, Console Variables, Input) and the console
+// How Debug and Development builds show the developer tools: the panels and the console
 enum class EDeveloperTools : uint8
 {
     None,    // no developer tools, as in the Launcher, whose whole window is UI

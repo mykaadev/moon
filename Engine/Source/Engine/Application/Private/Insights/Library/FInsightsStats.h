@@ -6,8 +6,7 @@
 
 #if !ENGINE_BUILD_SHIPPING
 
-// What Insights shows about the shown frames: timers, counters, log lines, details and tracks,
-// and how times are written and colored
+// What Insights shows about the shown frames
 class FInsightsStats final
 {
 public: // Functions
@@ -63,7 +62,7 @@ private:
     /** The facts, budget and hint of Frame */
     static void AddFrameDetails(FInsightsDetails& Details, const FTraceFrame& Frame);
 
-    /** Adds the main thread's top-level zones of Frame to the budget, by name in the order they ran; returns their total milliseconds */
+    /** Adds the main thread's top-level zones of Frame to the budget */
     static double AddBudget(FInsightsDetails& Details, const FTraceFrame& Frame);
 
     /** The facts, children and hint of the zone at Zone in Frame */

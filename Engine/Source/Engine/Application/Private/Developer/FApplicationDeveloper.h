@@ -2,8 +2,7 @@
 
 #include "CoreMinimal.h"
 
-// The application's tools for developers: the Stats and Output Log panels. Shipping builds leave
-// them out, and there Register adds nothing
+// The application's developer tools; Shipping builds leave them out
 class FApplicationDeveloper final
 {
 public: // Functions

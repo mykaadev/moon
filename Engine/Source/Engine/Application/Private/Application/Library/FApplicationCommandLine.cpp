@@ -122,7 +122,7 @@ TResult<void> FApplicationCommandLine::ApplySize(FApplicationDesc& Desc, const M
 
 TResult<void> FApplicationCommandLine::ApplyGolden(FApplicationDesc& Desc, const MCommandLine& CommandLine)
 {
-    // A golden-image test picks the scene, the size and the frame; the frame is saved and compared at the end
+    // A golden-image test picks the scene, the size and the frame
     const TOptional<FString> GoldenFile = CommandLine.GetValue("Golden");
     if (!GoldenFile.IsSet())
     {

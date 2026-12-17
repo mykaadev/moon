@@ -73,9 +73,6 @@ struct FBenchmarkNote final
 };
 
 // What a benchmark run measured: the report it writes as TOML and reads back
-//
-//     const TResult<FBenchmarkReport> Report = MBenchmark::ReadReport(Path);
-//     const double FrameMs = Report.GetValue().Times[static_cast<int32>(EBenchmarkPhase::Frame)].Average;
 struct FBenchmarkReport final
 {
     /** The program that ran */
@@ -114,7 +111,7 @@ struct FBenchmarkReport final
     /** The game's lines */
     TArray<FBenchmarkNote> Notes;
 
-    /** The medians of the GPU zones and the counters over the frames the trace keeps, sorted by name; none without a trace */
+    /** The medians of GPU zones and counters over the traced frames */
     TArray<FBenchmarkMedian> Traced;
 
     /** The milliseconds of each part of a frame, indexed by EBenchmarkPhase */

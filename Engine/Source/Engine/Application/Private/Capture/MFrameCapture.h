@@ -3,15 +3,7 @@
 #include "CoreMinimal.h"
 #include "Images/Data/FImage.h"
 
-// Saves drawn frames as pictures, and ends an automated run at its last frame: waits for the assets,
-// saves the frame as a screenshot, compares it with a golden-image test's stored picture, and reads
-// the test's probes. A run's frames count from the end of its wait for the first assets, and the
-// saved frame waits for the assets with the game's clock held, so every run captures the same moment
-//
-//     MFrameCapture Capture(Application, Desc);
-//     Capture.AddPicture("Saved/Shots/Outliner.png", "Scene.Outliner", {}, {});
-//     Capture.SavePictures();
-//     if (Capture.IsLastFrame(LoadWait)) { Application.RequestExit(); }
+// Saves drawn frames as pictures and ends an automated run at its last frame
 class MFrameCapture final
 {
 public: // Functions
@@ -24,27 +16,19 @@ public: // Functions
     MFrameCapture(const MFrameCapture&) = delete;
     MFrameCapture& operator=(const MFrameCapture&) = delete;
 
-    /** Asks for the next drawn frame to be saved to the PNG file Path: the whole window, or only the panel PanelId,
-     *  which is brought to the front first and sent back behind the tab it hid once saved. OnSaved, when set, hears whether it was saved
-     *  and, when Reference names a picture, whether it looks like that one */
+    /** Asks for the next drawn frame to be saved as the PNG Path */
     void AddPicture(FStringView Path, FStringView PanelId, FStringView Reference, TFunction<void(TResult<void>)> OnSaved);
 
     /** Drops the pictures asked for and not saved yet, without telling their OnSaved */
     void CancelPictures() { Pictures.SetNum(0); }
 
-    /** Saves the pictures asked for from the frame just drawn, the UI included; a panel still on its way to the front
-     *  waits for a later frame. Called once a frame, before IsLastFrame */
+    /** Saves the requested pictures from the frame just drawn; call once a frame */
     void SavePictures();
 
-    /** Takes the reading of the golden-image test's probe asked for earlier, after the view's own probe, so the test's is the one read */
+    /** Reads the golden test's probe after the view's own, so the test's reading is the one kept */
     void ReadProbes();
 
-    /**
-     * True when the frame being drawn is the run's last: its frames counted past LoadWait, the
-     * application's wait for the first assets, its assets loaded or waited for long enough, its
-     * picture saved and its probes read. Starts a new LoadWait for the saved frame's assets. A
-     * failure, a golden-image test's wait that gave up included, asks the application to exit with 1
-     */
+    /** True when the frame being drawn is the run's last */
     [[nodiscard]] bool IsLastFrame(TOptional<class MLoadWait>& LoadWait);
 
 private: // Types
@@ -60,7 +44,7 @@ private: // Types
         /** The stored picture it must look like, or empty to compare it with none */
         FString Reference;
 
-        /** The panel that was in front of PanelId's dock, brought back once the picture is saved; empty for none */
+        /** The panel that was in front of PanelId's dock, brought back after saving */
         FString HiddenPanelId;
 
         /** Hears whether the picture was saved; may be null */
@@ -74,16 +58,16 @@ private:
     /** The frame just drawn, its UI included, read from the GPU once in a frame */
     [[nodiscard]] TResult<struct FImage> ReadFrame();
 
-    /** Saves Frame, or the part of it that Picture's panel covers; an error when the panel is not shown, or when it does not look like the picture's reference */
+    /** Saves Frame or its panel part; fails when the panel is hidden or misses its reference */
     [[nodiscard]] TResult<void> SavePicture(const FPicture& Picture, const struct FImage& Frame) const;
 
-    /** Saves Image as Picture's file, then compares it with the picture's reference, if it has one; the difference goes beside the file */
+    /** Saves Image as Picture's file, then compares it with the reference if there is one */
     [[nodiscard]] static TResult<void> SaveAndCompare(const FPicture& Picture, const struct FImage& Image);
 
-    /** Saves the frame being drawn as the screenshot, and compares it with the golden-image test's picture; a mismatch makes the run fail */
+    /** Saves the frame as the screenshot and compares it with the golden picture */
     void Capture();
 
-    /** Compares Frame with the golden-image test's stored picture, and saves it and the difference beside it; a mismatch makes the run fail */
+    /** Compares Frame with the golden picture and saves the result; a mismatch fails the run */
     void CompareWithGolden(const struct FImage& Frame);
 
     /** Logs Message as an error and makes the run fail */

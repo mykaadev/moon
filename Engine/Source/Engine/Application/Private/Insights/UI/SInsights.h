@@ -5,8 +5,7 @@
 
 #if !ENGINE_BUILD_SHIPPING
 
-// The Insights panel: the profiler of Debug and Development builds, with the sessions and channels,
-// the frame graph, the timeline, the timers, counters and log, and the selection's details
+// The Insights panel: the profiler of Debug and Development builds
 class SInsights final
 {
 public: // Functions

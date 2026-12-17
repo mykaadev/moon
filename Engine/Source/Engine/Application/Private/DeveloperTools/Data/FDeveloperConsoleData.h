@@ -6,9 +6,7 @@
 
 #if !ENGINE_BUILD_SHIPPING
 
-// The developer console's state: the strip, what is typed, the suggestions and the history
-// position, the stats corner, and the Console Variables panel's filters. Only the
-// FDeveloperConsole library writes it
+// The developer console's state
 struct FDeveloperConsoleData final
 {
     /** The most suggestions shown under the input */
@@ -43,7 +41,7 @@ struct FDeveloperConsoleData final
     bool bShowFrameRate = false;
     bool bShowFrameTimes = false;
 
-    /** The Console Variables panel: the name filter, and which types of settings show (0 all, 1 cheats, 2 read at start) */
+    /** The Console Variables panel's name filter and type filter */
     FString VariableFilter;
     int32 VariableTypeFilter = 0;
 };

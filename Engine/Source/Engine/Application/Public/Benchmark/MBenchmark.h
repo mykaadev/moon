@@ -3,40 +3,29 @@
 #include "Benchmark/BenchmarkTypes.h"
 #include "CoreMinimal.h"
 
-// Measures a scripted run: frames after a warm-up, each one moving the game on by the same time,
-// so every machine plays the same run, and then the times of each part of a frame as a report.
-// The run first waits for the scene's assets with the game's clock standing still, so the
-// measured frames draw the whole scene and work that follows game time or fixed steps starts
-// from the same state; a wait that gives up is marked in the report.
-// The application makes one for -Benchmark; a game reads it to play its scripted run and adds
-// notes about what it played
-//
-//     if (MBenchmark* const Benchmark = Application.GetBenchmark())
-//     {
-//         Benchmark->AddNote("Rocks", FString::Format("{}", RockCount));
-//     }
+// Measures a scripted run after a warm-up and reports frame part times
 class MBenchmark final
 {
 public: // Functions
     /** A benchmark that measures MeasuredFrames frames after WarmUpFrames that it does not */
     MBenchmark(int32 InMeasuredFrames, int32 InWarmUpFrames);
 
-    /** The benchmark of a run that measures Seconds of game time at StepRate fixed steps a second after two seconds of warm-up; null without Seconds */
+    /** The benchmark of a run measuring Seconds of game time at StepRate; null without Seconds */
     [[nodiscard]] static TUniquePtr<MBenchmark> Create(TOptional<float> Seconds, float StepRate);
 
-    /** Starts Phase now and ends the part that ran before it; Frame starts a new frame, with no part running yet */
+    /** Starts Phase now and ends the part that ran before it */
     void StartPhase(EBenchmarkPhase Phase);
 
     /** Adds Nanoseconds to Phase in the frame that runs now */
     void AddPhase(EBenchmarkPhase Phase, uint64 Nanoseconds);
 
-    /** Ends the frame that runs now and the part running in it, with Entities in the world and Sounds playing; a frame spent bWaiting for the assets is neither warm-up nor measured */
+    /** Ends the frame and its running part */
     void EndFrame(int32 Entities, int32 Sounds, bool bWaiting);
 
-    /** Notes how long the run waited for its assets, in Seconds from its start, and whether they loaded or the wait gave up */
+    /** Notes how long the run waited for its assets, in Seconds */
     void SetAssetWait(double Seconds, bool bLoaded);
 
-    /** Adds a line to the report, such as how many rocks the game made; a second note of the same name replaces the first */
+    /** Adds a line to the report; a second note of the same name replaces the first */
     void AddNote(FStringView Name, FStringView Value);
 
     /** True once every measured frame has ended */
@@ -51,7 +40,7 @@ public: // Functions
     /** The average milliseconds of Phase over the measured frames */
     [[nodiscard]] double GetAverage(EBenchmarkPhase Phase) const;
 
-    /** The milliseconds of Phase that Fraction of the measured frames stay within, such as 0.99 for all but the slowest one in a hundred */
+    /** The milliseconds of Phase that Fraction of measured frames stay within, such as 0.99 */
     [[nodiscard]] double GetPercentile(EBenchmarkPhase Phase, double Fraction) const;
 
     /** False when the wait for the assets gave up, so the run measured a scene still loading */
@@ -66,13 +55,13 @@ public: // Functions
     /** The report in the TOML file at Path; fails when the file is not one, or a value is missing */
     [[nodiscard]] static TResult<FBenchmarkReport> ReadReport(FStringView Path);
 
-    /** The median of each GPU zone (the GPU. ones, summed in a frame) and each counter (its last value in a frame) over the frames that hold it, sorted by name */
+    /** The median of each GPU zone and counter over the frames that hold it, sorted by name */
     [[nodiscard]] static TArray<FBenchmarkMedian> GetTracedMedians(TArrayView<const struct FTraceFrame> Frames);
 
     /** One line for the log: frames per second and frame times */
     [[nodiscard]] FString GetSummary() const;
 
-    /** Logs the summary, writes the report of Program to ReportPath, or among the user's benchmarks when it is empty, and the trace of the last frames beside it */
+    /** Logs the summary and writes the report and trace */
     void Finish(FStringView Program, FStringView ReportPath) const;
 
 private:

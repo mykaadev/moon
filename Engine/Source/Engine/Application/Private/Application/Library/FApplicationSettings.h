@@ -4,23 +4,19 @@
 #include "CoreMinimal.h"
 #include "Settings/SettingsTypes.h"
 
-// Reads an application's settings: the project's, the platform's and the user's files, the
-// command line, and the project's game settings
-//
-//     FApplicationSettings::LoadFiles(Settings, Desc);
-//     const TResult<FString> Layouts = FApplicationSettings::GetUserFile(Desc, "Layouts");
+// Reads an application's settings from all its sources
 class FApplicationSettings final
 {
 public: // Functions
     FApplicationSettings() = delete;
 
-    /** Loads the project's and the platform's settings files, the user's unless the run is automated or a Shipping build, and the command line into Settings. A broken file is reported and skipped */
+    /** Loads the settings files and command line into Settings */
     static void LoadFiles(class MSettings& Settings, const struct FApplicationDesc& Desc);
 
-    /** The user's file of Desc's program in the engine's user folder Folder, such as Settings or Layouts */
+    /** The user's file of Desc's program in the user folder Folder */
     [[nodiscard]] static TResult<FString> GetUserFile(const struct FApplicationDesc& Desc, FStringView Folder);
 
-    /** Keeps which panels UI shows in the user's Layouts file, unless the run is automated; a file that cannot be used is reported and the panels start with their defaults */
+    /** Loads the user's panel layouts unless the run is automated */
     static void LoadLayouts(const struct FApplicationDesc& Desc, class MUIContext& UI);
 
     /** Sets Name to Value in Layer of Settings and saves the layer's file, when the run has one */
@@ -29,12 +25,12 @@ public: // Functions
     /** Takes Name's value out of Layer of Settings and saves the layer's file, when the run has one */
     [[nodiscard]] static TResult<void> ResetSetting(class MSettings& Settings, FStringView Name, ESettingLayer Layer);
 
-    /** The struct of Types whose table the game settings file GameSettings of Registry holds; fails with the file's read error, or when its one table is not named after such a struct */
+    /** Finds the struct whose table the game settings file holds */
     [[nodiscard]] static TResult<const struct FStructInfo*> FindGameSettingsStruct(const class MAssetRegistry& Registry, const class MComponentRegistry& Types, FAssetId GameSettings);
 
-    /** Reads the game settings file GameSettings of Registry into OutValues, an instance of Struct; a key that Struct does not have is a warning */
+    /** Reads the game settings file into OutValues, an instance of Struct; unknown keys warn */
     [[nodiscard]] static TResult<void> ReadGameSettings(const class MAssetRegistry& Registry, FAssetId GameSettings, const struct FStructInfo& Struct, void* OutValues);
 
-    /** Writes Values, an instance of Struct, into the game settings file GameSettings of Registry, as one table named after Struct */
+    /** Writes Values, an instance of Struct, to the game settings file */
     [[nodiscard]] static TResult<void> WriteGameSettings(const class MAssetRegistry& Registry, FAssetId GameSettings, const struct FStructInfo& Struct, const void* Values);
 };

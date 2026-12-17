@@ -4,8 +4,7 @@
 #include "Developer/Stats/UI/SStatsPanel.h"
 #include "World/MSubsystem.h"
 
-// The Stats panel as a tool: a session subsystem that adds the panel when the session has the
-// developer tools' panels
+// The Stats panel as a session subsystem tool, added when developer tool panels are on
 class MStatsTool final : public MSubsystem
 {
 public: // Functions
@@ -15,7 +14,7 @@ public: // Functions
     MStatsTool(const MStatsTool&) = delete;
     MStatsTool& operator=(const MStatsTool&) = delete;
 
-    /** Finds the frame clock, the settings and the renderer, and adds the panel, when the session has the panels */
+    /** Finds the frame clock, settings and renderer, and adds the panel */
     void Initialize(class MSession& Session) override;
 
     /** Removes the panel */

@@ -4,21 +4,7 @@
 #include "CoreMinimal.h"
 #include "Settings/MSettings.h"
 
-// The console: it runs commands, and reads and changes settings for the session. Typing a
-// setting's name shows its value; the name and a value sets it in the console layer:
-//
-//     FConsoleCommandDesc GiveOre;
-//     GiveOre.Name = "give ore";
-//     GiveOre.Arguments = "<count>";
-//     GiveOre.Description = "Add ore";
-//     GiveOre.bCheat = true;
-//     GiveOre.Run = [this](MConsole& Output, TArrayView<const FString> Arguments) { ... };
-//     Console.RegisterCommand(MoveTemp(GiveOre));
-//     Console.Execute("r.VSync false");
-//     Console.Execute("give ore 5");
-//
-// The console understands help, cvars, reset and clear by itself. The developer overlay
-// draws it; this class has no UI
+// The console: runs commands and reads or changes settings for the session; has no UI
 class MConsole final
 {
 public: // Functions
@@ -34,13 +20,13 @@ public: // Functions
     /** Removes the command Name */
     void UnregisterCommand(FStringView Name);
 
-    /** Runs one typed line: a setting's name, a setting's name and a value, or a command and its arguments. Adds it to the history */
+    /** Runs one typed line: a setting, a setting with a value, or a command */
     void Execute(FStringView Line);
 
     /** Adds a line of output */
     void Print(FStringView Text, EConsoleTone Tone = EConsoleTone::Normal);
 
-    /** Prints SuccessText, followed by Result's value when it has one, as a success; or Result's error as an error */
+    /** Prints SuccessText and Result's value as a success, or its error */
     template <typename ValueType>
     void PrintResult(const TResult<ValueType>& Result, FStringView SuccessText)
     {
@@ -70,7 +56,7 @@ public: // Functions
     /** The lines typed so far, newest first, without repeats */
     [[nodiscard]] const TArray<FString>& GetHistory() const { return History; }
 
-    /** Commands and settings whose names start with Text, or with Text after a dot, up to MaxCount. Empty once Text has a space */
+    /** Commands and settings whose names start with Text, up to MaxCount */
     [[nodiscard]] TArray<FConsoleSuggestion> GetSuggestions(FStringView Text, int32 MaxCount) const;
 
     /** The registered commands, sorted by name */
@@ -92,7 +78,7 @@ private:
     /** clear: removes Console's output */
     static void ClearOutput(MConsole& Console, TArrayView<const FString> Arguments);
 
-    /** The command whose name the most leading words of Words match, and how many words that is; null when none matches */
+    /** The command whose name matches the most leading Words, and how many */
     [[nodiscard]] const FConsoleCommandDesc* FindCommand(TArrayView<const FString> Words, int32& NameWordCount) const;
 
     /** Prints a setting's value, its default and the layer it comes from */

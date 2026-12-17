@@ -3,8 +3,7 @@
 #include "CoreMinimal.h"
 #include "Reflection/PropertyMarkers.h"
 
-// What the log writes, such as log.Level. The application applies them as it starts and after
-// each change
+// What the log writes, such as log.Level; applied at start and after each change
 struct FLogSettings final
 {
     /** The area of these settings */

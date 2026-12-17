@@ -3,19 +3,11 @@
 #include "CoreMinimal.h"
 #include "Reflection/Library/FReflection.h"
 
-// Keeps a game's progress between runs in named save slots. A save is a reflected struct; its
-// properties are written as TOML, under a header that names the struct's type, through a
-// temporary file so a crash never leaves half a save. Without a folder, as in automated runs,
-// the slots live in memory only
-//
-//     FMyProgress Progress;
-//     TResult<bool> Found = Application.GetSaveGames().Load("Progress", Progress);
-//     Progress.Level = 3;
-//     Application.GetSaveGames().Save("Progress", Progress);
+// Keeps game progress between runs in named save slots; a crash never leaves a half save
 class MSaveGames final
 {
 public: // Functions
-    /** Save slots in the folder InDirectory, which is made when first written; in memory when it is empty */
+    /** Save slots in the folder InDirectory; in memory when it is empty */
     explicit MSaveGames(FString InDirectory);
 
     /** Writes Object to the slot Slot, replacing what it held */

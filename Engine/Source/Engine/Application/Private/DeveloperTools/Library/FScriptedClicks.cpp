@@ -51,7 +51,7 @@ void FScriptedClicks::Apply(TArrayView<const FScriptedClick> Clicks, uint64 Fram
                 }
                 break;
 
-            // A click's mouse arrives a frame before it presses, as a hand's would, so widgets that wait a frame for the hover take it
+            // A click's mouse moves a frame before it presses, so hover registers
             case EScriptedClickType::Left:
             case EScriptedClickType::Right:
                 if (Click.Frame == FrameCount + 1)

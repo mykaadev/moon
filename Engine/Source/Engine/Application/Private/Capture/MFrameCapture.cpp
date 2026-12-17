@@ -184,7 +184,7 @@ bool MFrameCapture::IsLastFrame(TOptional<MLoadWait>& LoadWait)
         return true;
     }
 
-    // A saved frame waits for the assets with the game's clock held, so it shows the same moment on every run
+    // A saved frame waits for the assets with the game's clock held
     if (!bWaitedForSavedFrame)
     {
         bWaitedForSavedFrame = true;
@@ -208,7 +208,7 @@ bool MFrameCapture::IsLastFrame(TOptional<MLoadWait>& LoadWait)
         return true;
     }
 
-    // The picture is captured once; then the probes are read, each a frame or two after it is asked for
+    // The picture is captured once; then the probes are read
     if (!Probes->HasStarted())
     {
         Capture();
@@ -248,7 +248,7 @@ void MFrameCapture::Capture()
 
 void MFrameCapture::CompareWithGolden(const FImage& Frame)
 {
-    // The captured frame is kept beside the difference, so a changed look can be accepted by copying it over the stored picture
+    // Keeps the captured frame so a changed look can be accepted by copying it
     const FGoldenImage& Golden = Desc.Golden.GetValue();
     const FString ActualPath = FPath::Combine(Desc.GoldenOutputDirectory, FString::Format("{}.actual.png", Golden.Name));
     const FString DifferencePath = FPath::Combine(Desc.GoldenOutputDirectory, FString::Format("{}.difference.png", Golden.Name));

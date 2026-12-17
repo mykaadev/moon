@@ -5,8 +5,7 @@
 
 #if !ENGINE_BUILD_SHIPPING
 
-// The live link between programs, through files in the traces folder's Live folder: a program
-// with Insights on screen listens, and the others write their newest frames for it
+// The live link between programs through files in the traces folder's Live folder
 class FInsightsLink final
 {
 public: // Functions
@@ -37,10 +36,10 @@ private:
     /** Writes the Listening file with this program's name and channels */
     static void Listen(FInsightsData& Data, FStringView Folder);
 
-    /** Reads the Listening file when it changed, and applies another listener's channels; true while another program listens */
+    /** Reads the Listening file when it changed; true while another program listens */
     [[nodiscard]] static bool IsListened(FInsightsData& Data, FStringView Folder, double Now);
 
-    /** Writes this program's newest frames to its live file on a worker, while listened; removes the file after */
+    /** Writes this program's newest frames to its live file on a worker */
     static void Publish(FInsightsData& Data, class MApplication& Application, FStringView Folder, bool bListened);
 
     /** Notes which live files changed, and removes those that stopped long ago */

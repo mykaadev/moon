@@ -17,7 +17,7 @@ void FDeveloperTools::Update(FDeveloperToolsData& Data, MApplication& Applicatio
         UI.SetPanelsVisible(!UI.ArePanelsVisible());
     }
 
-    // The overlay runs the keys of commands, such as Ctrl Shift C for a UI pick; a program with docked tools runs its own
+    // The overlay runs command keys such as Ctrl Shift C
     if (!Data.ToggleKey.IsSet())
     {
         return;

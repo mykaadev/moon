@@ -302,8 +302,7 @@ void SDeveloperConsole::DrawValueEditor(const FSettingInfo& Setting)
         return;
     }
 
-    // Numbers and text apply as soon as they are valid; while they are not, the field keeps what is typed.
-    // A value that differs from the default has the changed mark on its row
+    // Numbers and text apply once valid, and the field keeps the typed text meanwhile
     FString Text = Setting.Value;
     if (SUI::TextField(Setting.Name, Text, "", EUIFont::Mono, EUITone::Normal))
     {

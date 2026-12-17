@@ -8,9 +8,7 @@
 #include "Threading/MMutex.h"
 #include "World/MSubsystem.h"
 
-// The Output Log as a tool: a session subsystem that keeps the newest log lines and adds its panel
-// when the session has the developer tools' panels. Lines may come from any thread; the tool locks
-// around every use of them
+// A session subsystem keeping the newest log lines under a lock, as any thread may log
 class MOutputLogTool final : public MSubsystem, public ILogListener
 {
 public: // Functions

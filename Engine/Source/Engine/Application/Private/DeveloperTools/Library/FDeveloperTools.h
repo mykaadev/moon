@@ -11,7 +11,7 @@ class FDeveloperTools final
 public: // Functions
     FDeveloperTools() = delete;
 
-    /** Shows or hides the overlay's panels when its key was pressed this frame, and runs the command whose keys were pressed */
+    /** Shows or hides the overlay's panels on its key, and runs key commands */
     static void Update(FDeveloperToolsData& Data, class MApplication& Application);
 
     /** True while the overlay's menu bar shows */

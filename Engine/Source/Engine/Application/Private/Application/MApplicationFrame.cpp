@@ -38,9 +38,7 @@ int32 MApplication::Run(MApplicationClient& Client)
     }
     Client.OnShutdown(*this);
 
-    // The game's world ends while the client still exists: its behaviors may use the client,
-    // which the program destroys before the application. An empty world takes its place until
-    // the application goes
+    // Ends the game's world while the client still exists, as its behaviors may use the client
     ResetWorld();
     RunningClient = nullptr;
     FLog::Info(LogApplication, "Exiting after {} frames.", Clock.GetFrameCount());
@@ -78,7 +76,7 @@ void MApplication::StartRun(MApplicationClient& Client)
 
 void MApplication::EndSplash()
 {
-    // The window shows with a picture in it, and the splash goes a frame later, so nothing empty is seen between the two
+    // Shows the window with a picture before the splash goes, so nothing empty is seen
     if (Window->IsHidden())
     {
         Window->Show();
@@ -117,13 +115,10 @@ void MApplication::RunFrame(MApplicationClient& Client)
         return;
     }
 
-    // Actions follow real time, so holding a key for half a second takes half a second at any
-    // p.TimeScale; game time follows p.TimeScale, and the frame rate and the tools real time.
-    // A benchmark or a golden-image test moves on by one fixed step every frame, so every machine plays the same run
+    // Actions use real time and game time uses p.TimeScale; benchmarks use a fixed step
     const float DeltaTime = Clock.BeginFrame(Benchmark.IsValid() || Desc.Golden.IsSet(), GetFixedDeltaTime());
     Session.RunPhase(EFramePhase::BeginFrame, DeltaTime);
-    // While a benchmark or a golden-image test waits for its assets the game's clock stands still,
-    // so work that follows game time or fixed steps starts every run from the same state
+    // The game clock stands still while a run waits for assets, so every run starts the same
     const bool bWaiting = LoadWait.IsSet() && !LoadWait->IsOver();
     const bool bGameClockStill = LoadWait.IsSet() && LoadWait->IsHolding();
     const float GameDeltaTime = bGameClockStill ? 0.0f : DeltaTime * FMath::Clamp(GetTimeScale(), 0.0f, 10.0f);
@@ -241,7 +236,7 @@ void MApplication::DrawWorld(MApplicationClient& Client)
     FDebugShapes::DrawTexts(Frame.DebugShapes, View, Canvas, Font);
     Client.OnDrawUI(Canvas, View);
 
-    // The view tools over the game's own UI, so its hints never hide them, then a golden run's own probes, so theirs are the ones read
+    // View tools go over the game's UI so its hints never hide them; golden probes come last
     if (Debug != nullptr)
     {
         SViewOverlay::Draw(Canvas, Font, *Debug, Views, *Renderer, PixelScale);
