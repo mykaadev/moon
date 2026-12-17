@@ -40,9 +40,9 @@ public: // Functions
     }
 
     /** A static box of Size whose top is at Height, around the origin */
-    MEntity MakeGround(float Height = 0.0f, FVector Size = {10000.0f, 10000.0f, 100.0f}) const
+    MEntity MakeGround(float Height = 0.0f, FVector Size = FVector(10000.0f, 10000.0f, 100.0f)) const
     {
-        const MEntity Ground = Make("Ground", {0.0f, 0.0f, Height - Size.Z * 0.5f});
+        const MEntity Ground = Make("Ground", FVector(0.0f, 0.0f, Height - Size.Z * 0.5f));
         Ground.AddComponent(MakeBoxCollider(Size));
         return Ground;
     }
@@ -80,7 +80,7 @@ public: // Functions
     {
         FCollider3DComponent Collider;
         Collider.Shape = ECollider3DShape::HeightField;
-        Collider.Size = {Size.X, Size.Y, 0.0f};
+        Collider.Size = FVector(Size.X, Size.Y, 0.0f);
         Collider.HeightMap = HeightMap;
         Collider.HeightRange = HeightRange;
         return Collider;
@@ -194,8 +194,8 @@ public: // Functions
                 Points.Add(Point + FVector(Apart, 0.0f, 0.0f));
             }
         }
-        Points.Add({0.0f, 0.0f, Radius});
-        Points.Add({0.0f, 0.0f, -Radius});
+        Points.Add(FVector(0.0f, 0.0f, Radius));
+        Points.Add(FVector(0.0f, 0.0f, -Radius));
         return Points;
     }
 

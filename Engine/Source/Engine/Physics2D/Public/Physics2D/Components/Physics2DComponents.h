@@ -86,7 +86,7 @@ struct MSTRUCT(DisplayName("Collider 2D")) FCollider2DComponent final
 
     /** The size of a box, in centimeters, as a sprite's: X along the entity's facing, Y across it. An entity that is not turned faces up on a top-down scene */
     MPROPERTY(EditAnywhere, ClampMin(0.1f), Units("cm"), EditCondition("Shape == Box"))
-    FVector2 Size = {100.0f, 100.0f};
+    FVector2 Size = FVector2(100.0f, 100.0f);
 
     /** Where the shape's center is, from the entity, in centimeters: X along the entity's facing, Y to its left; it turns with the entity */
     MPROPERTY(EditAnywhere, Units("cm"))

@@ -13,7 +13,7 @@ float FBox2D::ToMeters(float Centimeters)
 
 b2Vec2 FBox2D::ToMeters(FVector2 Value)
 {
-    return {ToMeters(Value.X), ToMeters(Value.Y)};
+    return b2Vec2(ToMeters(Value.X), ToMeters(Value.Y));
 }
 
 FVector2 FBox2D::FromMeters(b2Vec2 Value)

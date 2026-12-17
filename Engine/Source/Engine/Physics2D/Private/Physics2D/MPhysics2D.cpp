@@ -35,7 +35,7 @@ void MPhysics2D::Initialize(MSession& Session)
 void MPhysics2D::MakePhysicsWorld()
 {
     b2WorldDef Definition = b2DefaultWorldDef();
-    Definition.gravity = {0.0f, 0.0f};
+    Definition.gravity = b2Vec2(0.0f, 0.0f);
 
     // Box2D splits its step into one task per worker; each task runs once, on the job system
     if (Jobs != nullptr && Jobs->GetWorkerCount() > 0)

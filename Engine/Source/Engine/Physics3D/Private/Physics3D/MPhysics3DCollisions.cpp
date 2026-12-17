@@ -79,7 +79,7 @@ TArray<MPhysics3D::MCollisions::FWanted> MPhysics3D::MCollisions::FindWanted(TAr
         {
             continue;
         }
-        Wanted.Add({&Collision, Entity});
+        Wanted.Add(FWanted(&Collision, Entity));
     }
     return Wanted;
 }

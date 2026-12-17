@@ -27,7 +27,7 @@ float FBox3D::ToMeters(float Centimeters)
 
 b3Vec3 FBox3D::ToMeters(const FVector& Value)
 {
-    return {ToMeters(Value.X), ToMeters(Value.Y), ToMeters(Value.Z)};
+    return b3Vec3(ToMeters(Value.X), ToMeters(Value.Y), ToMeters(Value.Z));
 }
 
 float FBox3D::FromMeters(float Meters)
@@ -43,14 +43,14 @@ FVector FBox3D::FromMeters(b3Vec3 Value)
 FDoubleVector FBox3D::ToWorldMeters(const FVector& Offset)
 {
     const double Centimeters = CentimetersPerMeter;
-    return {static_cast<double>(Offset.X) / Centimeters, static_cast<double>(Offset.Y) / Centimeters,
-        static_cast<double>(Offset.Z) / Centimeters};
+    return FDoubleVector(static_cast<double>(Offset.X) / Centimeters, static_cast<double>(Offset.Y) / Centimeters,
+        static_cast<double>(Offset.Z) / Centimeters);
 }
 
 b3Pos FBox3D::ToPosition(const FDoubleVector& Origin, const FVector& Location)
 {
     const FDoubleVector Position = Origin + FDoubleVector::From(Location) * MetersPerCentimeter;
-    return {Position.X, Position.Y, Position.Z};
+    return b3Pos(Position.X, Position.Y, Position.Z);
 }
 
 FVector FBox3D::FromPosition(const FDoubleVector& Origin, b3Pos Position)
@@ -62,12 +62,12 @@ FVector FBox3D::FromPosition(const FDoubleVector& Origin, b3Pos Position)
 
 b3Quat FBox3D::ToQuat(const FQuat& Rotation)
 {
-    return b3NormalizeQuat({{Rotation.X, Rotation.Y, Rotation.Z}, Rotation.W});
+    return b3NormalizeQuat(b3Quat(b3Vec3(Rotation.X, Rotation.Y, Rotation.Z), Rotation.W));
 }
 
 FQuat FBox3D::FromQuat(b3Quat Rotation)
 {
-    return {Rotation.v.x, Rotation.v.y, Rotation.v.z, Rotation.s};
+    return FQuat(Rotation.v.x, Rotation.v.y, Rotation.v.z, Rotation.s);
 }
 
 b3Quat FBox3D::GetFrameAlong(const FVector& Axis)
@@ -77,14 +77,14 @@ b3Quat FBox3D::GetFrameAlong(const FVector& Axis)
 
 b3Vec3 FBox3D::ToRadians(const FVector& DegreesPerSecond)
 {
-    return {FMath::DegreesToRadians(DegreesPerSecond.X), FMath::DegreesToRadians(DegreesPerSecond.Y),
-        FMath::DegreesToRadians(DegreesPerSecond.Z)};
+    return b3Vec3(FMath::DegreesToRadians(DegreesPerSecond.X), FMath::DegreesToRadians(DegreesPerSecond.Y),
+        FMath::DegreesToRadians(DegreesPerSecond.Z));
 }
 
 FVector FBox3D::FromRadians(b3Vec3 RadiansPerSecond)
 {
-    return {FMath::RadiansToDegrees(RadiansPerSecond.x), FMath::RadiansToDegrees(RadiansPerSecond.y),
-        FMath::RadiansToDegrees(RadiansPerSecond.z)};
+    return FVector(FMath::RadiansToDegrees(RadiansPerSecond.x), FMath::RadiansToDegrees(RadiansPerSecond.y),
+        FMath::RadiansToDegrees(RadiansPerSecond.z));
 }
 
 bool FBox3D::IsStretched(const FCollider3DComponent& Collider, const FVector& Scale)
@@ -92,7 +92,7 @@ bool FBox3D::IsStretched(const FCollider3DComponent& Collider, const FVector& Sc
     switch (Collider.Shape)
     {
     case ECollider3DShape::Sphere:      return IsUneven(Scale);
-    case ECollider3DShape::Capsule:     return IsUneven({Scale.X, Scale.Y, Scale.X});
+    case ECollider3DShape::Capsule:     return IsUneven(FVector(Scale.X, Scale.Y, Scale.X));
     case ECollider3DShape::Box:
     case ECollider3DShape::Mesh:
     case ECollider3DShape::HeightField: return false;
@@ -111,13 +111,13 @@ b3WorldTransform FBox3D::GetBodyPlacement(
 {
     if (!Collider.IsSet() || Collider->Shape != ECollider3DShape::HeightField)
     {
-        return {ToPosition(Origin, Placed.Location), ToQuat(Placed.Rotation)};
+        return b3WorldTransform(ToPosition(Origin, Placed.Location), ToQuat(Placed.Rotation));
     }
 
     // A quarter turn about X lays the field's up axis, y, along Z, and its rows, z, along -Y
     const FVector Corner = Collider->Offset + FVector(-Collider->Size.X * 0.5f, Collider->Size.Y * 0.5f, 0.0f);
     const FQuat Lay = FQuat::FromAxisAngle(FVector::Forward(), FMath::Pi * 0.5f);
-    return {ToPosition(Origin, Placed.Location + Placed.Rotation.RotateVector(Corner)), ToQuat(Placed.Rotation * Lay)};
+    return b3WorldTransform(ToPosition(Origin, Placed.Location + Placed.Rotation.RotateVector(Corner)), ToQuat(Placed.Rotation * Lay));
 }
 
 b3BodyType FBox3D::GetType(const TOptional<FBody3DComponent>& Settings, const TOptional<FCollider3DComponent>& Collider)
@@ -198,9 +198,9 @@ b3WheelJointDef FBox3D::MakeWheelJointDef(const FWheel3DComponent& Wheel, uint32
 {
     // The frame on the parent springs along x, the parent's up axis, and turns about z, its right axis
     b3Matrix3 Axes;
-    Axes.cx = {0.0f, 0.0f, 1.0f};
-    Axes.cy = {1.0f, 0.0f, 0.0f};
-    Axes.cz = {0.0f, 1.0f, 0.0f};
+    Axes.cx = b3Vec3(0.0f, 0.0f, 1.0f);
+    Axes.cy = b3Vec3(1.0f, 0.0f, 0.0f);
+    Axes.cz = b3Vec3(0.0f, 1.0f, 0.0f);
     const b3Quat FrameOnParent = b3MakeQuatFromMatrix(&Axes);
     const float Travel = Wheel.SuspensionFrequency > 0.0f ? ToMeters(Wheel.SuspensionTravel) : 0.0f;
     const float MaxSteering = FMath::DegreesToRadians(Wheel.MaxSteeringAngle);
@@ -211,7 +211,7 @@ b3WheelJointDef FBox3D::MakeWheelJointDef(const FWheel3DComponent& Wheel, uint32
     Definition.base.bodyIdB = Own;
     Definition.base.localFrameA.p = ToMeters(OnParent);
     Definition.base.localFrameA.q = FrameOnParent;
-    Definition.base.localFrameB.p = {0.0f, 0.0f, 0.0f};
+    Definition.base.localFrameB.p = b3Vec3(0.0f, 0.0f, 0.0f);
     Definition.base.localFrameB.q =
         b3InvMulQuat(ToQuat(Placed.Rotation), b3MulQuat(ToQuat(ParentPlaced.Rotation), FrameOnParent));
     Definition.enableSuspensionSpring = Wheel.SuspensionFrequency > 0.0f;
@@ -510,7 +510,7 @@ b3HeightFieldData* FBox3D::MakeHeightField(const FGrayImage& Map, const FCollide
     b3HeightFieldDef Field;
     Field.heights = Heights.GetData();
     Field.materialIndices = Cells.IsEmpty() ? nullptr : Cells.GetData();
-    Field.scale = {ToMeters(Cell.X), 1.0f, ToMeters(Cell.Y)};
+    Field.scale = b3Vec3(ToMeters(Cell.X), 1.0f, ToMeters(Cell.Y));
     Field.countX = Map.Height;
     Field.countZ = Map.Width;
     Field.globalMinimumHeight = ToMeters(Collider.HeightRange.X);

@@ -120,7 +120,7 @@ void MPhysics3D::MakeJoint(FBody& Body, const FJoint3DComponent& Joint, uint64 O
         Base.bodyIdB = Own;
         Base.localFrameA.p = b3InvRotateVector(OtherPlaced.q, b3SubPos(Placed.p, OtherPlaced.p));
         Base.localFrameA.q = b3InvMulQuat(OtherPlaced.q, b3MulQuat(Placed.q, Frame));
-        Base.localFrameB.p = {0.0f, 0.0f, 0.0f};
+        Base.localFrameB.p = b3Vec3(0.0f, 0.0f, 0.0f);
         Base.localFrameB.q = Frame;
         Base.collideConnected = Joint.bCollideConnected;
     };

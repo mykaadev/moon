@@ -23,7 +23,7 @@ public: // Functions
     [[nodiscard]] static FVector2 FromMeters(b2Vec2 Value);
 
     /** The same 2D direction, without changing its length */
-    [[nodiscard]] static FVector2 FromDirection(b2Vec2 Direction) { return {Direction.x, Direction.y}; }
+    [[nodiscard]] static FVector2 FromDirection(b2Vec2 Direction) { return FVector2(Direction.x, Direction.y); }
 
     /** Where the world transform Placed puts a body on Plane, in meters */
     [[nodiscard]] static b2Vec2 GetPosition(const FScenePlane& Plane, const FTransform& Placed);

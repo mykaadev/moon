@@ -71,14 +71,14 @@ TEST_CASE("Physics3D - a character falls, lands and walks at its speed")
 {
     MPhysics3DTest Test;
     const MEntity Ground = Test.MakeGround();
-    MCharacterTest Walker(Test, {0.0f, 0.0f, 100.0f});
+    MCharacterTest Walker(Test, FVector(0.0f, 0.0f, 100.0f));
     Walker.Walk({}, 60);
     REQUIRE(Walker.Move.bOnGround);
     CHECK(Walker.Moved.Ground == Ground);
     CHECK(Walker.Moved.GroundNormal.Z == doctest::Approx(1.0f));
     CHECK(Walker.GetFeet().Z == doctest::Approx(0.0f).epsilon(0.01).scale(100.0));
 
-    Walker.Walk({300.0f, 400.0f, 0.0f}, 60);
+    Walker.Walk(FVector(300.0f, 400.0f, 0.0f), 60);
     CHECK(Walker.GetFeet().X == doctest::Approx(300.0f).epsilon(0.01));
     CHECK(Walker.GetFeet().Y == doctest::Approx(400.0f).epsilon(0.01));
     CHECK(Walker.Move.Velocity.Length() == doctest::Approx(500.0f).epsilon(0.001));
@@ -88,9 +88,9 @@ TEST_CASE("Physics3D - a wall stops a character, which slides along it")
 {
     MPhysics3DTest Test;
     Test.MakeGround();
-    const MEntity Wall = MCharacterTest::MakeBox(Test, {200.0f, 0.0f, 150.0f}, {100.0f, 4000.0f, 300.0f});
+    const MEntity Wall = MCharacterTest::MakeBox(Test, FVector(200.0f, 0.0f, 150.0f), FVector(100.0f, 4000.0f, 300.0f));
     MCharacterTest Walker(Test, {});
-    Walker.Walk({400.0f, 200.0f, 0.0f}, 60);
+    Walker.Walk(FVector(400.0f, 200.0f, 0.0f), 60);
 
     // The wall's face is at 150, and the capsule is 35 wide
     CHECK(Walker.GetFeet().X == doctest::Approx(115.0f).epsilon(0.01));
@@ -106,19 +106,19 @@ TEST_CASE("Physics3D - a character walks up a step it can climb, and no higher o
 {
     MPhysics3DTest Test;
     Test.MakeGround();
-    MCharacterTest::MakeBox(Test, {300.0f, 0.0f, 15.0f}, {400.0f, 400.0f, 30.0f});
-    MCharacterTest::MakeBox(Test, {300.0f, 1000.0f, 25.0f}, {400.0f, 400.0f, 50.0f});
+    MCharacterTest::MakeBox(Test, FVector(300.0f, 0.0f, 15.0f), FVector(400.0f, 400.0f, 30.0f));
+    MCharacterTest::MakeBox(Test, FVector(300.0f, 1000.0f, 25.0f), FVector(400.0f, 400.0f, 50.0f));
 
     for (const float Speed : {60.0f, 200.0f, 600.0f})
     {
         CAPTURE(Speed);
-        MCharacterTest Low(Test, {0.0f, 0.0f, 1.0f});
-        Low.Walk({Speed, 0.0f, 0.0f}, static_cast<int32>(60.0f * 250.0f / Speed));
+        MCharacterTest Low(Test, FVector(0.0f, 0.0f, 1.0f));
+        Low.Walk(FVector(Speed, 0.0f, 0.0f), static_cast<int32>(60.0f * 250.0f / Speed));
         CHECK(Low.GetFeet().Z == doctest::Approx(30.0f).epsilon(0.03));
         CHECK(Low.GetFeet().X == doctest::Approx(250.0f).epsilon(0.05));
 
-        MCharacterTest High(Test, {0.0f, 1000.0f, 1.0f});
-        High.Walk({Speed, 0.0f, 0.0f}, static_cast<int32>(60.0f * 250.0f / Speed));
+        MCharacterTest High(Test, FVector(0.0f, 1000.0f, 1.0f));
+        High.Walk(FVector(Speed, 0.0f, 0.0f), static_cast<int32>(60.0f * 250.0f / Speed));
         CHECK(High.GetFeet().Z == doctest::Approx(0.0f).epsilon(0.01).scale(100.0));
         CHECK(High.GetFeet().X < 70.0f);
     }
@@ -128,24 +128,24 @@ TEST_CASE("Physics3D - a character walks up and down a slope, and no steeper one
 {
     MPhysics3DTest Test;
     Test.MakeGround();
-    MCharacterTest::MakeBox(Test, {600.0f, 0.0f, 0.0f}, {1000.0f, 400.0f, 20.0f}, 30.0f);
-    MCharacterTest::MakeBox(Test, {600.0f, 1000.0f, 0.0f}, {1000.0f, 400.0f, 20.0f}, 60.0f);
+    MCharacterTest::MakeBox(Test, FVector(600.0f, 0.0f, 0.0f), FVector(1000.0f, 400.0f, 20.0f), 30.0f);
+    MCharacterTest::MakeBox(Test, FVector(600.0f, 1000.0f, 0.0f), FVector(1000.0f, 400.0f, 20.0f), 60.0f);
 
-    MCharacterTest Gentle(Test, {300.0f, 0.0f, 1.0f});
+    MCharacterTest Gentle(Test, FVector(300.0f, 0.0f, 1.0f));
     Gentle.Walk({}, 2);
     Gentle.LeftGround = false;
-    Gentle.Walk({400.0f, 0.0f, 0.0f}, 90);
+    Gentle.Walk(FVector(400.0f, 0.0f, 0.0f), 90);
     CHECK(Gentle.GetFeet().X == doctest::Approx(900.0f).epsilon(0.02));
     CHECK(Gentle.GetFeet().Z > 150.0f);
     CHECK(Gentle.Moved.GroundNormal.Z == doctest::Approx(0.866f).epsilon(0.01));
 
     // Down again without a hop
-    Gentle.Walk({-400.0f, 0.0f, 0.0f}, 90);
+    Gentle.Walk(FVector(-400.0f, 0.0f, 0.0f), 90);
     CHECK(Gentle.GetFeet().X == doctest::Approx(300.0f).epsilon(0.05));
     CHECK_FALSE(Gentle.LeftGround);
 
-    MCharacterTest Steep(Test, {300.0f, 1000.0f, 1.0f});
-    Steep.Walk({400.0f, 0.0f, 0.0f}, 90);
+    MCharacterTest Steep(Test, FVector(300.0f, 1000.0f, 1.0f));
+    Steep.Walk(FVector(400.0f, 0.0f, 0.0f), 90);
     CHECK(Steep.GetFeet().Z < 20.0f);
     CHECK(Steep.GetFeet().X < 620.0f);
 }
@@ -154,8 +154,8 @@ TEST_CASE("Physics3D - a character slides off a slope too steep to stand on")
 {
     MPhysics3DTest Test;
     Test.MakeGround();
-    MCharacterTest::MakeBox(Test, {0.0f, 0.0f, 0.0f}, {1000.0f, 400.0f, 20.0f}, 60.0f);
-    MCharacterTest Walker(Test, {100.0f, 0.0f, 250.0f});
+    MCharacterTest::MakeBox(Test, FVector(0.0f, 0.0f, 0.0f), FVector(1000.0f, 400.0f, 20.0f), 60.0f);
+    MCharacterTest Walker(Test, FVector(100.0f, 0.0f, 250.0f));
     Walker.Walk({}, 120);
     CHECK(Walker.GetFeet().Z < 30.0f);
 }
@@ -164,16 +164,16 @@ TEST_CASE("Physics3D - a character that jumps up a slope lands on it")
 {
     MPhysics3DTest Test;
     Test.MakeGround();
-    MCharacterTest::MakeBox(Test, {600.0f, 0.0f, 0.0f}, {1000.0f, 400.0f, 20.0f}, 30.0f);
-    MCharacterTest Walker(Test, {350.0f, 0.0f, 1.0f});
-    Walker.Walk({400.0f, 0.0f, 0.0f}, 50);
+    MCharacterTest::MakeBox(Test, FVector(600.0f, 0.0f, 0.0f), FVector(1000.0f, 400.0f, 20.0f), 30.0f);
+    MCharacterTest Walker(Test, FVector(350.0f, 0.0f, 1.0f));
+    Walker.Walk(FVector(400.0f, 0.0f, 0.0f), 50);
     REQUIRE(Walker.Move.bOnGround);
     REQUIRE(Walker.GetFeet().Z > 20.0f);
 
     // It climbs 231 cm/s as it walks, so a jump of 400 meets the slope again before its top
-    Walker.Jump({400.0f, 0.0f, 0.0f}, 400.0f);
+    Walker.Jump(FVector(400.0f, 0.0f, 0.0f), 400.0f);
     CHECK_FALSE(Walker.Move.bOnGround);
-    Walker.Walk({400.0f, 0.0f, 0.0f}, 24);
+    Walker.Walk(FVector(400.0f, 0.0f, 0.0f), 24);
     CHECK(Walker.Move.bOnGround);
     CHECK(Walker.Move.Velocity.Z == 0.0f);
 }
@@ -182,16 +182,16 @@ TEST_CASE("Physics3D - a jump against a slope too steep gains no height from it"
 {
     MPhysics3DTest Test;
     Test.MakeGround();
-    MCharacterTest::MakeBox(Test, {600.0f, 0.0f, 0.0f}, {1000.0f, 400.0f, 20.0f}, 60.0f);
-    MCharacterTest Walker(Test, {480.0f, 0.0f, 1.0f});
-    Walker.Walk({400.0f, 0.0f, 0.0f}, 20);
+    MCharacterTest::MakeBox(Test, FVector(600.0f, 0.0f, 0.0f), FVector(1000.0f, 400.0f, 20.0f), 60.0f);
+    MCharacterTest Walker(Test, FVector(480.0f, 0.0f, 1.0f));
+    Walker.Walk(FVector(400.0f, 0.0f, 0.0f), 20);
     REQUIRE(Walker.Move.bOnGround);
     const float Start = Walker.GetFeet().Z;
-    Walker.Jump({400.0f, 0.0f, 0.0f}, 400.0f);
+    Walker.Jump(FVector(400.0f, 0.0f, 0.0f), 400.0f);
     float Highest = 0.0f;
     for (int32 Step = 0; Step < 120; ++Step)
     {
-        Walker.Walk({400.0f, 0.0f, 0.0f}, 1);
+        Walker.Walk(FVector(400.0f, 0.0f, 0.0f), 1);
         Highest = FMath::Max(Highest, Walker.GetFeet().Z - Start);
     }
 
@@ -204,13 +204,13 @@ TEST_CASE("Physics3D - a character that falls straight onto a slope stays where 
 {
     MPhysics3DTest Test;
     Test.MakeGround();
-    MCharacterTest::MakeBox(Test, {0.0f, 0.0f, 0.0f}, {2000.0f, 400.0f, 20.0f}, 30.0f);
+    MCharacterTest::MakeBox(Test, FVector(0.0f, 0.0f, 0.0f), FVector(2000.0f, 400.0f, 20.0f), 30.0f);
 
     // From several heights, so that the steps end at different distances above the slope
     for (const float Height : {200.0f, 203.0f, 207.0f, 211.0f})
     {
         CAPTURE(Height);
-        MCharacterTest Walker(Test, {0.0f, 0.0f, Height});
+        MCharacterTest Walker(Test, FVector(0.0f, 0.0f, Height));
         Walker.Walk({}, 90);
         CHECK(Walker.Move.bOnGround);
         CHECK(Walker.Move.Velocity.Length() < 1.0f);
@@ -222,16 +222,16 @@ TEST_CASE("Physics3D - a character with low steps stands on the ground, and walk
 {
     MPhysics3DTest Test;
     Test.MakeGround();
-    MCharacterTest::MakeBox(Test, {300.0f, 0.0f, 4.5f}, {400.0f, 400.0f, 9.0f});
+    MCharacterTest::MakeBox(Test, FVector(300.0f, 0.0f, 4.5f), FVector(400.0f, 400.0f, 9.0f));
     for (const float StepHeight : {0.0f, 5.0f, 12.0f})
     {
         CAPTURE(StepHeight);
-        MCharacterTest Walker(Test, {0.0f, 0.0f, 5.0f});
+        MCharacterTest Walker(Test, FVector(0.0f, 0.0f, 5.0f));
         Walker.Move.StepHeight = StepHeight;
         Walker.Walk({}, 20);
         REQUIRE(Walker.Move.bOnGround);
         CHECK(Walker.GetFeet().Z == doctest::Approx(0.0f).epsilon(0.005).scale(100.0));
-        Walker.Walk({200.0f, 0.0f, 0.0f}, 75);
+        Walker.Walk(FVector(200.0f, 0.0f, 0.0f), 75);
         CHECK(Walker.GetFeet().Z == doctest::Approx(StepHeight < 9.0f ? 0.0f : 9.0f).epsilon(0.005).scale(100.0));
         CHECK((Walker.GetFeet().X > 200.0f) == (StepHeight > 9.0f));
     }
@@ -241,8 +241,8 @@ TEST_CASE("Physics3D - the ground of a character on an edge faces as its top doe
 {
     MPhysics3DTest Test;
     Test.MakeGround();
-    const MEntity Box = MCharacterTest::MakeBox(Test, {0.0f, 0.0f, 100.0f}, {400.0f, 400.0f, 200.0f});
-    MCharacterTest Walker(Test, {220.0f, 0.0f, 205.0f});
+    const MEntity Box = MCharacterTest::MakeBox(Test, FVector(0.0f, 0.0f, 100.0f), FVector(400.0f, 400.0f, 200.0f));
+    MCharacterTest Walker(Test, FVector(220.0f, 0.0f, 205.0f));
     Walker.Walk({}, 1);
     for (int32 Step = 0; Step < 30 && !Walker.Move.bOnGround; ++Step)
     {
@@ -256,9 +256,9 @@ TEST_CASE("Physics3D - a character walks off a ledge and falls, and a ceiling st
 {
     MPhysics3DTest Test;
     Test.MakeGround();
-    MCharacterTest::MakeBox(Test, {0.0f, 0.0f, 100.0f}, {400.0f, 400.0f, 200.0f});
-    MCharacterTest::MakeBox(Test, {0.0f, 0.0f, 450.0f}, {400.0f, 400.0f, 100.0f});
-    MCharacterTest Walker(Test, {0.0f, 0.0f, 201.0f});
+    MCharacterTest::MakeBox(Test, FVector(0.0f, 0.0f, 100.0f), FVector(400.0f, 400.0f, 200.0f));
+    MCharacterTest::MakeBox(Test, FVector(0.0f, 0.0f, 450.0f), FVector(400.0f, 400.0f, 100.0f));
+    MCharacterTest Walker(Test, FVector(0.0f, 0.0f, 201.0f));
     Walker.Walk({}, 5);
     REQUIRE(Walker.Move.bOnGround);
 
@@ -274,7 +274,7 @@ TEST_CASE("Physics3D - a character walks off a ledge and falls, and a ceiling st
     CHECK(Highest == doctest::Approx(220.0f).epsilon(0.02));
     CHECK(Walker.GetFeet().Z == doctest::Approx(200.0f).epsilon(0.01));
 
-    Walker.Walk({300.0f, 0.0f, 0.0f}, 120);
+    Walker.Walk(FVector(300.0f, 0.0f, 0.0f), 120);
     CHECK(Walker.LeftGround);
     CHECK(Walker.GetFeet().Z == doctest::Approx(0.0f).epsilon(0.01).scale(100.0));
 }
@@ -283,10 +283,10 @@ TEST_CASE("Physics3D - a character goes along with what carries it, until a wall
 {
     MPhysics3DTest Test;
     Test.MakeGround();
-    MCharacterTest::MakeBox(Test, {200.0f, 0.0f, 150.0f}, {100.0f, 400.0f, 300.0f});
+    MCharacterTest::MakeBox(Test, FVector(200.0f, 0.0f, 150.0f), FVector(100.0f, 400.0f, 300.0f));
     MCharacterTest Walker(Test, {});
     Walker.Walk({}, 2);
-    Walker.Move.Carried = {5.0f, 0.0f, 0.0f};
+    Walker.Move.Carried = FVector(5.0f, 0.0f, 0.0f);
     Walker.Walk({}, 10);
     CHECK(Walker.GetFeet().X == doctest::Approx(50.0f).epsilon(0.01));
     CHECK(Walker.Move.Velocity.Length() < 1.0f);
@@ -298,19 +298,19 @@ TEST_CASE("Physics3D - a character ignores its own collider, sensors and layers 
 {
     MPhysics3DTest Test;
     Test.MakeGround();
-    const MEntity Own = Test.Make("Own", {0.0f, 0.0f, 90.0f});
+    const MEntity Own = Test.Make("Own", FVector(0.0f, 0.0f, 90.0f));
     Own.AddComponent<FBody3DComponent>().Type = EBody3DType::Kinematic;
     Own.AddComponent<FCollider3DComponent>().Shape = ECollider3DShape::Capsule;
-    MCharacterTest::MakeBox(Test, {200.0f, 0.0f, 100.0f}, {50.0f, 400.0f, 200.0f})
+    MCharacterTest::MakeBox(Test, FVector(200.0f, 0.0f, 100.0f), FVector(50.0f, 400.0f, 200.0f))
         .EditComponent<FCollider3DComponent>()
         .bSensor = true;
-    MCharacterTest::MakeBox(Test, {400.0f, 0.0f, 100.0f}, {50.0f, 400.0f, 200.0f})
+    MCharacterTest::MakeBox(Test, FVector(400.0f, 0.0f, 100.0f), FVector(50.0f, 400.0f, 200.0f))
         .EditComponent<FCollider3DComponent>()
         .Layer = "Ghost";
     MCharacterTest Walker(Test, {});
     Walker.Move.Character = Own;
     Walker.Move.Layers = MPhysics3D::AllLayers & ~Test.Physics.GetLayerMask("Ghost");
-    Walker.Walk({600.0f, 0.0f, 0.0f}, 60);
+    Walker.Walk(FVector(600.0f, 0.0f, 0.0f), 60);
     CHECK(Walker.GetFeet().X == doctest::Approx(600.0f).epsilon(0.01));
 }
 
@@ -318,11 +318,11 @@ TEST_CASE("Physics3D - an impulse changes a body's velocity by itself over the m
 {
     MPhysics3DTest Test;
     const MEntity Crate = Test.Make("Crate", {});
-    Crate.AddComponent<FBody3DComponent>().Velocity = {0.0f, 50.0f, 0.0f};
+    Crate.AddComponent<FBody3DComponent>().Velocity = FVector(0.0f, 50.0f, 0.0f);
     Crate.AddComponent<FCollider3DComponent>().Shape = ECollider3DShape::Box;
 
     // Before the body exists, and in the same step as a velocity set in the component: neither is lost
-    Test.Physics.AddImpulse(Crate, {100000.0f, 0.0f, 0.0f});
+    Test.Physics.AddImpulse(Crate, FVector(100000.0f, 0.0f, 0.0f));
     Test.Step();
     REQUIRE(Test.Physics.GetMass(Crate) == doctest::Approx(1000.0f));
     const FVector Velocity = Crate.GetComponent<FBody3DComponent>().Velocity;
@@ -332,7 +332,7 @@ TEST_CASE("Physics3D - an impulse changes a body's velocity by itself over the m
     CHECK(Crate.GetComponent<FBody3DComponent>().Velocity.X == doctest::Approx(100.0f));
 
     // To the side of the middle it turns too: forward at the right edge turns it from right toward back, below zero
-    Test.Physics.AddImpulseAt(Crate, {100000.0f, 0.0f, 0.0f}, MPhysics3DTest::GetLocation(Crate) + FVector(0.0f, 50.0f, 0.0f));
+    Test.Physics.AddImpulseAt(Crate, FVector(100000.0f, 0.0f, 0.0f), MPhysics3DTest::GetLocation(Crate) + FVector(0.0f, 50.0f, 0.0f));
     Test.Step();
     CHECK(Crate.GetComponent<FBody3DComponent>().AngularVelocity.Z < -10.0f);
 }
@@ -346,7 +346,7 @@ TEST_CASE("Physics3D - a force pushes a sleeping body for as long as it is given
     Test.Step(120);
     for (int32 Step = 0; Step < 60; ++Step)
     {
-        Test.Physics.AddForce(Crate, {0.0f, 0.0f, 200000.0f});
+        Test.Physics.AddForce(Crate, FVector(0.0f, 0.0f, 200000.0f));
         Test.Step();
     }
 
@@ -359,7 +359,7 @@ TEST_CASE("Physics3D - a force pushes a sleeping body for as long as it is given
     for (int32 Step = 0; Step < 10; ++Step)
     {
         Test.Physics.AddForceAt(
-            Crate, {120000.0f, 0.0f, 0.0f}, MPhysics3DTest::GetLocation(Crate) + FVector(0.0f, 50.0f, 0.0f));
+            Crate, FVector(120000.0f, 0.0f, 0.0f), MPhysics3DTest::GetLocation(Crate) + FVector(0.0f, 50.0f, 0.0f));
         Test.Step();
     }
     CHECK(Crate.GetComponent<FBody3DComponent>().Velocity.X == doctest::Approx(20.0f).epsilon(0.02));
@@ -369,12 +369,12 @@ TEST_CASE("Physics3D - a force pushes a sleeping body for as long as it is given
 TEST_CASE("Physics3D - a push waits where it was given when the world's origin moves")
 {
     MPhysics3DTest Test;
-    const MEntity Crate = Test.Make("Crate", {1000.0f, 0.0f, 0.0f});
+    const MEntity Crate = Test.Make("Crate", FVector(1000.0f, 0.0f, 0.0f));
     Crate.AddComponent<FBody3DComponent>();
     Crate.AddComponent<FCollider3DComponent>().Shape = ECollider3DShape::Box;
     Test.Step();
-    Test.Physics.AddImpulseAt(Crate, {0.0f, 100000.0f, 0.0f}, MPhysics3DTest::GetLocation(Crate));
-    Test.World->ShiftOrigin({1000.0f, 0.0f, 0.0f});
+    Test.Physics.AddImpulseAt(Crate, FVector(0.0f, 100000.0f, 0.0f), MPhysics3DTest::GetLocation(Crate));
+    Test.World->ShiftOrigin(FVector(1000.0f, 0.0f, 0.0f));
     Test.Step();
     CHECK(Crate.GetComponent<FBody3DComponent>().Velocity.Y == doctest::Approx(100.0f));
     CHECK(Crate.GetComponent<FBody3DComponent>().AngularVelocity.Length() < 0.1f);
@@ -384,7 +384,7 @@ TEST_CASE("Physics3D - a ceiling that comes down on a standing character does no
 {
     MPhysics3DTest Test;
     Test.MakeGround();
-    const MEntity Ceiling = MCharacterTest::MakeBox(Test, {0.0f, 0.0f, 200.0f}, {400.0f, 400.0f, 20.0f});
+    const MEntity Ceiling = MCharacterTest::MakeBox(Test, FVector(0.0f, 0.0f, 200.0f), FVector(400.0f, 400.0f, 20.0f));
     Ceiling.AddComponent<FBody3DComponent>().Type = EBody3DType::Kinematic;
     MCharacterTest Walker(Test, {});
     Walker.Walk({}, 2);

@@ -3,17 +3,17 @@
 TEST_CASE("A body of several shapes begins and stops touching once, however many of its shapes touch")
 {
     // Two boxes and a ball, all resting on the ground at once
-    FMeshData Mesh = MPhysics3DTest::MakeBoxes({{0.0f, 0.0f, 0.0f}}, 50.0f);
-    MPhysics3DTest::AddNode(Mesh, "COL_Box_Ahead", {200.0f, 0.0f, 0.0f});
-    MPhysics3DTest::AddNode(Mesh, "COL_Sphere_Behind", {-200.0f, 0.0f, 0.0f});
+    FMeshData Mesh = MPhysics3DTest::MakeBoxes({FVector(0.0f, 0.0f, 0.0f)}, 50.0f);
+    MPhysics3DTest::AddNode(Mesh, "COL_Box_Ahead", FVector(200.0f, 0.0f, 0.0f));
+    MPhysics3DTest::AddNode(Mesh, "COL_Sphere_Behind", FVector(-200.0f, 0.0f, 0.0f));
     MPhysics3DTest::AddPiece(Mesh, EMeshCollisionShape::Box, MPhysics3DTest::MakeCorners(50.0f));
     MPhysics3DTest::AddPiece(Mesh, EMeshCollisionShape::Box, MPhysics3DTest::MakeCorners(50.0f), 0);
     MPhysics3DTest::AddPiece(Mesh, EMeshCollisionShape::Sphere, MPhysics3DTest::MakeBall(50.0f, 0.0f), 1);
     const FAssetId Cart = FAssetId::New();
-    const MPhysics3DTest Test({0.0f, 0.0f, -980.0f});
+    const MPhysics3DTest Test(FVector(0.0f, 0.0f, -980.0f));
     Test.Loader->AddMeshData(Cart, MoveTemp(Mesh));
     const MEntity Ground = Test.MakeGround();
-    const MEntity Body = Test.Make("Cart", {0.0f, 0.0f, 100.0f});
+    const MEntity Body = Test.Make("Cart", FVector(0.0f, 0.0f, 100.0f));
     Body.AddComponent<FBody3DComponent>();
     Body.AddComponent(MPhysics3DTest::MakeMeshCollider(Cart));
     MPhysics3DTestGate& Bumper = Body.AddBehavior<MPhysics3DTestGate>();
@@ -37,13 +37,13 @@ TEST_CASE("A body of several shapes begins and stops touching once, however many
 TEST_CASE("Behaviors hear touches begin and end: two bodies, and a body that goes through a sensor")
 {
     const MPhysics3DTest Test;
-    const MEntity Zone = Test.Make("Zone", {200.0f, 0.0f, 0.0f});
+    const MEntity Zone = Test.Make("Zone", FVector(200.0f, 0.0f, 0.0f));
     Zone.AddComponent(MPhysics3DTest::MakeSensorCollider(60.0f));
-    const MEntity Rover = Test.Make("Rover", {0.0f, 0.0f, 0.0f});
-    Rover.AddComponent<FBody3DComponent>().Velocity = {600.0f, 0.0f, 0.0f};
+    const MEntity Rover = Test.Make("Rover", FVector(0.0f, 0.0f, 0.0f));
+    Rover.AddComponent<FBody3DComponent>().Velocity = FVector(600.0f, 0.0f, 0.0f);
     Rover.AddComponent<FCollider3DComponent>().Radius = 20.0f;
-    const MEntity Wall = Test.Make("Wall", {800.0f, 0.0f, 0.0f});
-    Wall.AddComponent(MPhysics3DTest::MakeBoxCollider({100.0f, 1000.0f, 1000.0f}));
+    const MEntity Wall = Test.Make("Wall", FVector(800.0f, 0.0f, 0.0f));
+    Wall.AddComponent(MPhysics3DTest::MakeBoxCollider(FVector(100.0f, 1000.0f, 1000.0f)));
     MPhysics3DTestGate& Gate = Zone.AddBehavior<MPhysics3DTestGate>();
     MPhysics3DTestGate& Bumper = Rover.AddBehavior<MPhysics3DTestGate>();
 
@@ -67,7 +67,7 @@ TEST_CASE("Behaviors hear touches begin and end: two bodies, and a body that goe
     CHECK(Test.Physics.GetTouching(Wall) == TArray<MEntity>{Rover});
 
     // Pushed back off the wall, the touch ends: the rover has now left the sensor and the wall
-    Rover.EditComponent<FBody3DComponent>().Velocity = {-600.0f, 0.0f, 0.0f};
+    Rover.EditComponent<FBody3DComponent>().Velocity = FVector(-600.0f, 0.0f, 0.0f);
     Test.Step(10);
     CHECK_FALSE(Test.Physics.IsTouching(Rover, Wall));
     CHECK(Bumper.Left == 2);
@@ -107,33 +107,33 @@ TEST_CASE("Ray and sphere casts hit the first collider, and overlaps find collid
 {
     const MPhysics3DTest Test;
     const MEntity Ground = Test.MakeGround();
-    const MEntity Ball = Test.Make("Ball", {0.0f, 0.0f, 100.0f});
+    const MEntity Ball = Test.Make("Ball", FVector(0.0f, 0.0f, 100.0f));
     Ball.AddComponent<FCollider3DComponent>().Radius = 50.0f;
-    const MEntity Zone = Test.Make("Zone", {0.0f, 0.0f, 500.0f});
+    const MEntity Zone = Test.Make("Zone", FVector(0.0f, 0.0f, 500.0f));
     Zone.AddComponent(MPhysics3DTest::MakeSensorCollider(50.0f));
     Test.Step();
 
-    const TOptional<FHit3D> Hit = Test.Physics.CastRay({0.0f, 0.0f, 1000.0f}, {0.0f, 0.0f, -1000.0f});
+    const TOptional<FHit3D> Hit = Test.Physics.CastRay(FVector(0.0f, 0.0f, 1000.0f), FVector(0.0f, 0.0f, -1000.0f));
     REQUIRE(Hit.IsSet());
     CHECK(Hit->Entity == Ball);
     CHECK(Hit->Point.Z == doctest::Approx(150.0f).epsilon(0.001));
     CHECK(Hit->Normal.Z == doctest::Approx(1.0f).epsilon(0.001));
     CHECK(Hit->Distance == doctest::Approx(850.0f).epsilon(0.001));
 
-    const TOptional<FHit3D> Past = Test.Physics.CastRay({0.0f, 0.0f, 1000.0f}, {0.0f, 0.0f, -1000.0f}, Ball);
+    const TOptional<FHit3D> Past = Test.Physics.CastRay(FVector(0.0f, 0.0f, 1000.0f), FVector(0.0f, 0.0f, -1000.0f), Ball);
     REQUIRE(Past.IsSet());
     CHECK(Past->Entity == Ground);
     CHECK(Past->Point.Z == doctest::Approx(0.0f).epsilon(0.001));
-    CHECK_FALSE(Test.Physics.CastRay({0.0f, 0.0f, 1000.0f}, {0.0f, 0.0f, 600.0f}).IsSet());
+    CHECK_FALSE(Test.Physics.CastRay(FVector(0.0f, 0.0f, 1000.0f), FVector(0.0f, 0.0f, 600.0f)).IsSet());
 
-    const TOptional<FHit3D> Swept = Test.Physics.CastSphere({0.0f, 0.0f, 1000.0f}, {0.0f, 0.0f, -1000.0f}, 20.0f);
+    const TOptional<FHit3D> Swept = Test.Physics.CastSphere(FVector(0.0f, 0.0f, 1000.0f), FVector(0.0f, 0.0f, -1000.0f), 20.0f);
     REQUIRE(Swept.IsSet());
     CHECK(Swept->Entity == Ball);
     CHECK(Swept->Distance == doctest::Approx(830.0f).epsilon(0.001));
 
-    CHECK(Test.Physics.OverlapSphere({0.0f, 0.0f, 100.0f}, 10.0f) == TArray<MEntity>{Ball});
-    CHECK(Test.Physics.OverlapSphere({0.0f, 0.0f, 500.0f}, 10.0f).IsEmpty());
-    CHECK(Test.Physics.OverlapBox({500.0f, 0.0f, 0.0f}, {100.0f, 100.0f, 100.0f}, FQuat::Identity())
+    CHECK(Test.Physics.OverlapSphere(FVector(0.0f, 0.0f, 100.0f), 10.0f) == TArray<MEntity>{Ball});
+    CHECK(Test.Physics.OverlapSphere(FVector(0.0f, 0.0f, 500.0f), 10.0f).IsEmpty());
+    CHECK(Test.Physics.OverlapBox(FVector(500.0f, 0.0f, 0.0f), FVector(100.0f, 100.0f, 100.0f), FQuat::Identity())
         == TArray<MEntity>{Ground});
 }
 
@@ -141,7 +141,7 @@ TEST_CASE("Casts and overlaps meet only the layers they ask for, and a layer cha
 {
     const MPhysics3DTest Test;
     const MEntity Ground = Test.MakeGround();
-    const MEntity Rover = Test.Make("Rover", {0.0f, 0.0f, 100.0f});
+    const MEntity Rover = Test.Make("Rover", FVector(0.0f, 0.0f, 100.0f));
     FCollider3DComponent Collider;
     Collider.Radius = 50.0f;
     Collider.Layer = "Vehicle";
@@ -153,22 +153,22 @@ TEST_CASE("Casts and overlaps meet only the layers they ask for, and a layer cha
 
     // Every layer meets the rover first; leaving Vehicle out meets the ground under it
     const uint64 Solid = MPhysics3D::AllLayers & ~Test.Physics.GetLayerMask("Vehicle");
-    const TOptional<FHit3D> Hit = Test.Physics.CastRay({0.0f, 0.0f, 1000.0f}, {0.0f, 0.0f, -1000.0f});
+    const TOptional<FHit3D> Hit = Test.Physics.CastRay(FVector(0.0f, 0.0f, 1000.0f), FVector(0.0f, 0.0f, -1000.0f));
     REQUIRE(Hit.IsSet());
     CHECK(Hit->Entity == Rover);
     const TOptional<FHit3D> Past =
-        Test.Physics.CastSphere({0.0f, 0.0f, 1000.0f}, {0.0f, 0.0f, -1000.0f}, 20.0f, {}, Solid);
+        Test.Physics.CastSphere(FVector(0.0f, 0.0f, 1000.0f), FVector(0.0f, 0.0f, -1000.0f), 20.0f, {}, Solid);
     REQUIRE(Past.IsSet());
     CHECK(Past->Entity == Ground);
-    CHECK(Test.Physics.OverlapSphere({0.0f, 0.0f, 100.0f}, 10.0f, Solid).IsEmpty());
+    CHECK(Test.Physics.OverlapSphere(FVector(0.0f, 0.0f, 100.0f), 10.0f, Solid).IsEmpty());
     CHECK(Test.Physics.OverlapBox(
-              {0.0f, 0.0f, 100.0f}, {20.0f, 20.0f, 20.0f}, FQuat::Identity(), Test.Physics.GetLayerMask("Vehicle"))
+              FVector(0.0f, 0.0f, 100.0f), FVector(20.0f, 20.0f, 20.0f), FQuat::Identity(), Test.Physics.GetLayerMask("Vehicle"))
         == TArray<MEntity>{Rover});
 
     // Back on Default, the same body is met again
     Rover.EditComponent<FCollider3DComponent>().Layer = "Default";
     Test.Step();
-    const TOptional<FHit3D> Again = Test.Physics.CastRay({0.0f, 0.0f, 1000.0f}, {0.0f, 0.0f, -1000.0f}, {}, Solid);
+    const TOptional<FHit3D> Again = Test.Physics.CastRay(FVector(0.0f, 0.0f, 1000.0f), FVector(0.0f, 0.0f, -1000.0f), {}, Solid);
     REQUIRE(Again.IsSet());
     CHECK(Again->Entity == Rover);
 }
@@ -179,7 +179,7 @@ TEST_CASE("Only colliders give layers their bits: a query of a name no collider 
     const MPhysics3DTest Test;
     for (int32 Layer = 1; Layer <= MPhysics3D::MaxLayers; ++Layer)
     {
-        const MEntity Entity = Test.Make("Ball", {static_cast<float>(Layer) * 200.0f, 0.0f, 0.0f});
+        const MEntity Entity = Test.Make("Ball", FVector(static_cast<float>(Layer) * 200.0f, 0.0f, 0.0f));
         FCollider3DComponent Collider;
         Collider.Radius = 50.0f;
         Collider.Layer = FString::Format("Layer{}", Layer);
@@ -205,13 +205,13 @@ TEST_CASE("Only colliders give layers their bits: a query of a name no collider 
 TEST_CASE("Only bodies with Body 3D Events report touches, from the middle of where they touch; one that starts "
           "listening hears those it is in")
 {
-    const MPhysics3DTest Test({0.0f, 0.0f, -980.0f});
+    const MPhysics3DTest Test(FVector(0.0f, 0.0f, -980.0f));
     const MEntity Ground = Test.MakeGround();
-    const MEntity Crate = Test.Make("Crate", {300.0f, 0.0f, 100.0f});
+    const MEntity Crate = Test.Make("Crate", FVector(300.0f, 0.0f, 100.0f));
     Crate.AddComponent<FBody3DComponent>();
-    Crate.AddComponent(MPhysics3DTest::MakeBoxCollider({100.0f, 100.0f, 100.0f}));
+    Crate.AddComponent(MPhysics3DTest::MakeBoxCollider(FVector(100.0f, 100.0f, 100.0f)));
     Crate.AddComponent<FBody3DEvents>();
-    const MEntity Ball = Test.Make("Ball", {-300.0f, 0.0f, 100.0f});
+    const MEntity Ball = Test.Make("Ball", FVector(-300.0f, 0.0f, 100.0f));
     Ball.AddComponent<FBody3DComponent>();
     Ball.AddComponent<FCollider3DComponent>().Radius = 50.0f;
 

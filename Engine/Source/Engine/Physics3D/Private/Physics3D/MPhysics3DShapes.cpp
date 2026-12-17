@@ -384,7 +384,7 @@ FCollider3DComponent MPhysics3D::GetScaledCollider(const FCollider3DComponent& C
         Scaled.Height = Collider.Height * Size.Z;
         break;
     case ECollider3DShape::HeightField:
-        Scaled.Size = {Collider.Size.X * Size.X, Collider.Size.Y * Size.Y, Collider.Size.Z};
+        Scaled.Size = FVector(Collider.Size.X * Size.X, Collider.Size.Y * Size.Y, Collider.Size.Z);
         Scaled.HeightRange = Collider.HeightRange * Size.Z;
         break;
     case ECollider3DShape::Mesh: break;

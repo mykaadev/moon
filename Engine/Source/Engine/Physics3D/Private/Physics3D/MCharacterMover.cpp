@@ -87,7 +87,7 @@ void MCharacterMover::Walk(float DeltaTime)
             Clipped = Velocity;
         }
     }
-    Velocity = {Clipped.X, Clipped.Y, 0.0f};
+    Velocity = FVector(Clipped.X, Clipped.Y, 0.0f);
 
     // Down with the ground where it falls away, such as a slope or a stair
     if (const TOptional<FStand> Stand = Drop(Location, FMath::Max(Move.StepHeight, LandingDistance)); Stand.IsSet())
@@ -113,7 +113,7 @@ void MCharacterMover::Fly(float DeltaTime)
     {
         Location = Stand->Location;
         Ground = Stand->Ground;
-        Velocity = {Along.X, Along.Y, 0.0f};
+        Velocity = FVector(Along.X, Along.Y, 0.0f);
         return;
     }
     const FVector Upward = FVector::Up() * Velocity.Z;
@@ -127,7 +127,7 @@ TOptional<MCharacterMover::FStand> MCharacterMover::StepUp(const FVector& From, 
     const TArray<FMet> Before = Touches;
     const FVector Raised = Slide(From, FVector::Up() * Move.StepHeight, false);
     const float Rise = Raised.Z - From.Z;
-    const FVector Over = Slide({From.X, From.Y, Raised.Z}, Delta, true);
+    const FVector Over = Slide(FVector(From.X, From.Y, Raised.Z), Delta, true);
     Touches = Before;
     const TOptional<FStand> Stand = Rise > LeastMove ? Drop(Over, Rise + LandingDistance) : TOptional<FStand>();
 

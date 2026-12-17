@@ -48,7 +48,7 @@ void MPhysics3D::Initialize(MSession& Session)
 void MPhysics3D::MakePhysicsWorld()
 {
     b3WorldDef Definition = b3DefaultWorldDef();
-    Definition.gravity = {0.0f, 0.0f, 0.0f};
+    Definition.gravity = b3Vec3(0.0f, 0.0f, 0.0f);
     Definition.enableContinuous = true;
 
     // Box3D splits its step into one task per worker; each task runs once, on the job system

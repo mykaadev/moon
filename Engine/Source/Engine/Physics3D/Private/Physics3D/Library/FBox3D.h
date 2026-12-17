@@ -48,12 +48,12 @@ public: // Functions
     [[nodiscard]] static FVector FromMeters(b3Vec3 Value);
 
     /** The same direction, without changing its length */
-    [[nodiscard]] static FVector FromDirection(b3Vec3 Direction) { return {Direction.x, Direction.y, Direction.z}; }
+    [[nodiscard]] static FVector FromDirection(b3Vec3 Direction) { return FVector(Direction.x, Direction.y, Direction.z); }
 
     /** The same direction, or the same scale, without changing its length */
     [[nodiscard]] static b3Vec3 ToDirection(const FVector& Direction)
     {
-        return {Direction.X, Direction.Y, Direction.Z};
+        return b3Vec3(Direction.X, Direction.Y, Direction.Z);
     }
 
     /** An offset in centimeters, in meters in double precision, to move the origin by */
