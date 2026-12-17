@@ -20,7 +20,7 @@ public: // Functions
         World = MWorld::Create(&Types, EWorldType::Edit);
     }
 
-    /** An entity with a sun of Lux that stands Elevation degrees above the horizon, and a sky when bSky */
+    /** An entity with a sun of Lux at Elevation degrees above the horizon */
     MEntity MakeSun(float Elevation, float Lux, bool bSky) const
     {
         const MEntity Sun = World->CreateEntity("Sun");
