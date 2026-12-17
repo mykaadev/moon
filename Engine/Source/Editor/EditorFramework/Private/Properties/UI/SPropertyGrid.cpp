@@ -57,8 +57,7 @@ bool SPropertyGrid::Draw(FStringView Id, const FStructInfo& Struct, void* Object
 
 bool SPropertyGrid::DrawLabel(const FPropertyRowView& Row, const FPropertyGridContext& Context, const FPropertyEditFunction& OnBeforeEdit)
 {
-    // The label; a changed value shows only by its reset button. A right click on it opens the caller's menu, or an
-    // element's own; it is read before the value's cell begins, which forgets the label
+    // Reads the label before the value's cell begins, which forgets it
     SUI::TableRow();
     SUI::TableColumn();
     SUI::Text(Row.Label, EUITone::Muted);
@@ -127,7 +126,7 @@ bool SPropertyGrid::DrawValueRow(
 
 bool SPropertyGrid::DrawListRow(const FPropertyRowView& Row, const FPropertyEditFunction& OnBeforeEdit)
 {
-    // How many elements, a button that adds one, and an arrow back to the default list when it differs
+    // How many elements, an add button, and a reset arrow when it differs
     const SUIIdScope ListScope(Row.Id);
     const float ButtonsWidth = (SUI::GetFieldHeight() + SUI::GetItemSpacing().X) * (Row.bChanged ? 2.0f : 1.0f);
     SUI::Text(Row.Text, EUITone::Faint);
@@ -319,7 +318,7 @@ bool SPropertyGrid::DrawChoices(const FPropertyRowView& Row, const FPropertyGrid
         IconColor = Type != nullptr ? FUIStyles::GetHueColor(SUI::GetStyle(), Type->Hue) : Colors.EntityOther;
     }
     const FString MenuId = FString::Format("{}.Choices", Id);
-    // An asset dragged from the Content Browser that the field takes: outlined while it is dragged, set when let go on it
+    // An asset dragged from the Content Browser that the field takes; set on drop
     const TOptional<FString> Dragged = SUI::GetDragged(FEditorMenus::AssetDrag.GetText());
     const bool bWelcome = Dragged.IsSet() && FProperties::CanDrop(Row, Context, Dragged.GetValue());
     // An asset field ends with Browse to Asset, which shows the asset in the Content Browser

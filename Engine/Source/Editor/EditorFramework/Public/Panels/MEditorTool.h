@@ -4,9 +4,7 @@
 #include "CoreMinimal.h"
 #include "UI/Data/FUIPanelDesc.h"
 
-// A tool of the editor, such as the Viewport, the Content Browser or the builds. The editor makes each
-// registered tool when it starts and destroys them in reverse order when it stops; a tool
-// registers its panels and commands when it is made, and they go with it
+// A tool of the editor, such as the Viewport; made at start and destroyed in reverse at stop
 class MEditorTool
 {
 public: // Functions
@@ -19,10 +17,10 @@ public: // Functions
     /** Advances the tool by a frame, before the panels are laid out; nothing by default */
     virtual void Update() {}
 
-    /** Draws what the tool shows outside the panels, such as bars and dialogs, after the shortcuts ran; nothing by default */
+    /** Draws what the tool shows outside the panels, such as bars and dialogs; nothing by default */
     virtual void DrawOverlay() {}
 
-    /** Draws what the tool shows into its pictures, once per frame after the panels were laid out; nothing by default */
+    /** Draws what the tool shows into its pictures once a frame after layout; nothing by default */
     virtual void Render(class MRenderer& /*Renderer*/) {}
 
     /** Registers the command Desc, which the tool removes when it goes */

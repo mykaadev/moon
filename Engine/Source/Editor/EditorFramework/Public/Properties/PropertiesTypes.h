@@ -5,9 +5,7 @@
 #include "Thumbnails/ThumbnailsTypes.h"
 #include "UI/UITypes.h"
 
-// A change that the property grid is about to make
-//
-//     OnBeforeEdit(FPropertyEdit("Local.Location"));
+// A change the property grid is about to make
 struct FPropertyEdit final
 {
     /** A change without a property yet */
@@ -42,10 +40,10 @@ struct FPropertyGridContext final
     /** The world of the drawn object, for entity references, or null */
     class MWorld* World = nullptr;
 
-    /** The registered types, to offer only the entities that have the behavior a reference needs; null offers every entity */
+    /** The registered types, used to offer only fitting entities; null offers all */
     const class MComponentRegistry* Types = nullptr;
 
-    /** The part names of a mesh, for a string that names one of its parts; unset while the mesh is being read. Null offers no parts */
+    /** The part names of a mesh; unset while the mesh is being read; null offers no parts */
     TFunction<TOptional<TArray<FString>>(const struct FAssetId& Mesh)> GetMeshParts{};
 
     /** Only the properties whose names hold this text, or every one when empty */
@@ -54,22 +52,19 @@ struct FPropertyGridContext final
     /** A property of the drawn struct, by its name, that the grid leaves out; empty for none */
     FStringView HiddenProperty;
 
-    /**
-     * Told when a property's label is right-clicked, with the property's path from the drawn struct, such as
-     * "Local.Location"; may be null
-     */
+    /** Called when a property label is right-clicked, with its path; may be null */
     TFunction<void(FStringView Path)> OnContextMenu{};
 
-    /** The values a changed value differs from, such as a prefab's: an instance of the drawn struct. Null: the struct's defaults */
+    /** The values a changed value differs from, such as a prefab's */
     const void* Base = nullptr;
 
-    /** True for a property, by its path, whose value differs between the entities edited together; null while one entity is edited */
+    /** True for a property path whose value differs among the entities edited */
     TFunction<bool(FStringView Path)> IsMixed{};
 
-    /** Told when the "Multiple Values" of a property is clicked, with its path, so its field shows from then on */
+    /** Told when "Multiple Values" is clicked, with its path */
     TFunction<void(FStringView Path)> OnRevealMixed{};
 
-    /** Told when Browse to Asset beside an asset field is clicked, with the field's asset; null leaves the button out */
+    /** Called when Browse to Asset is clicked, with the field's asset; null leaves the button out */
     TFunction<void(const struct FAssetId& Asset)> OnBrowseAsset{};
 };
 
@@ -166,8 +161,7 @@ struct FPropertyPickerView final
     /** For assets, when the grid can picture them: the type's name for each entry; empty otherwise */
     TArray<FString> Notes;
 
-    /** For assets, when the grid can picture them: each entry's path, such as "Content/Meshes/Crate"; empty
-     *  otherwise */
+    /** For assets the grid can picture, each entry's path */
     TArray<FString> Paths;
 
     /** For an asset, the picture of the one in use */

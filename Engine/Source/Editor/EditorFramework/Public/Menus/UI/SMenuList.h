@@ -16,10 +16,10 @@ public: // Functions
     /** Draws Items, hands the item chosen in this frame to Run, and shows what Run answers as a notice */
     static void DrawAndRun(TArrayView<const FMenuItem> Items, const TFunction<TResult<FString>(const FMenuItem&, const FMenuChoice&)>& Run);
 
-    /** Draws the items that modules add to the menu with the extension point Menu, given its Subject, and runs the one chosen */
+    /** Draws the items modules add to the menu Menu for Subject, and runs the chosen one */
     static void DrawExtensions(class MEditorContext& Editor, FStringView Menu, const MCommandArguments& Subject);
 
-    /** Shows what an action gave as a notice: its text as information, or its error as a warning; nothing when the text is empty */
+    /** Shows an action's result as a notice: text as information, an error as a warning */
     static void Notify(const TResult<FString>& Result);
 
 private:

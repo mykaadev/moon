@@ -233,7 +233,7 @@ void FPropertiesSteps::AddPropertyRows(TArray<FPropertyRowView>& Rows, FStringVi
 void FPropertiesSteps::AddRows(TArray<FPropertyRowView>& Rows, FStringView Id, FStringView PathPrefix,
     const FStructInfo& Struct, void* Object, const FPropertyGridContext& Context, int32 Depth)
 {
-    // The properties without a category first, then each category under its header, in the order they first appear
+    // Properties without a category first, then each category under its header
     TArray<FString> Categories = {FString()};
     for (const FPropertyInfo& Property : Struct.Properties)
     {

@@ -5,15 +5,11 @@
 #include "Modules/TKeyedRegistry.h"
 #include "Reflection/Library/FReflection.h"
 
-// The registry of the editor parts of each component type, which editor modules register for the
-// components their runtime modules own. EditorFramework makes it; editor modules fill it in their
-// Register
-//
-//     Registries.GetRegistry<MComponentEditors>().Register<FSoundComponent>({});
+// The registry of editor parts for each component type; editor modules fill it in Register
 class MComponentEditors final : public TKeyedRegistry<FComponentEditorDesc, &FComponentEditorDesc::Component>
 {
 public: // Functions
-    /** Adds Desc for ComponentType, a reflected component. Checks that the type is new, naming both modules otherwise */
+    /** Adds Desc for the reflected component ComponentType; fails if it is a repeat */
     template <typename ComponentType>
     void Register(FComponentEditorDesc Desc)
     {

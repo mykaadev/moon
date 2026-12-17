@@ -4,8 +4,7 @@
 #include "CoreMinimal.h"
 #include "World/MEntity.h"
 
-// What editor tools see of the editor: its commands, the open documents, the world the panels
-// show, the selection and the undo history. The editor program implements it
+// What editor tools see of the editor
 class MEditorContext
 {
 public: // Functions
@@ -18,10 +17,7 @@ public: // Functions
     /** The commands */
     [[nodiscard]] virtual MCommands& GetCommands() const = 0;
 
-    /**
-     * Runs the command Id for a person, from a menu, a key or a panel. A failure goes to the log and to a notice. The
-     * result, or nothing after a failure
-     */
+    /** Runs the command Id for a person; returns nothing after a failure */
     virtual TOptional<FCommandResult> RunCommand(FStringView Id, const MCommandArguments& Arguments = {}) = 0;
 
     /** True while the game plays or a prefab is simulated */
@@ -42,10 +38,10 @@ public: // Functions
     /** True when Entity is selected */
     [[nodiscard]] virtual bool IsSelected(MEntity Entity) const = 0;
 
-    /** Selects Entity alone, or nothing when it is invalid; a generated entity selects the nearest parent that is not generated */
+    /** Selects Entity alone, or nothing when invalid */
     virtual void Select(MEntity Entity) = 0;
 
-    /** The open documents, the scene first; each lives until its document closes, so keep none across frames */
+    /** The open documents, the scene first; keep none across frames */
     [[nodiscard]] virtual TArray<class MEditorDocument*> GetDocuments() const = 0;
 
     /** The index of the document that the panels show */

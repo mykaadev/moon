@@ -3,8 +3,7 @@
 #include "CoreMinimal.h"
 #include "Strings/FName.h"
 
-// The names of the editor's menus, the extension points where modules add their commands to a menu.
-// Saved in no file, but modules name them, so they never change
+// The names of the editor's menus, where modules add commands; they never change
 struct FEditorMenus final
 {
     /** The File menu of the main menu bar */
@@ -34,6 +33,6 @@ struct FEditorMenus final
     /** The menu of an asset right-clicked in the Content Browser */
     static constexpr FName ContentBrowserContext = FName("ContentBrowser.Context");
 
-    /** The type of drag that carries an asset's id, from the Content Browser to the view and to asset fields */
+    /** The drag type that carries an asset's id */
     static constexpr FName AssetDrag = FName("Asset");
 };

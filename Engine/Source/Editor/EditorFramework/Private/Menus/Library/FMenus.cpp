@@ -175,8 +175,7 @@ void FMenus::AddExtensions(TArray<FMenuItem>& Items, MEditorContext& Editor, FSt
     bool bFirst = true;
     for (const FCommandDesc* const Desc : Added)
     {
-        // Only the values of the subject that the command takes, so the arguments pass its checks; an input it needs
-        // and the menu cannot give leaves the item out
+        // Passes only the subject values the command takes; a missing needed input drops the item
         MCommandArguments Arguments;
         FString Missing;
         for (const FCommandInput& Input : Desc->Inputs)
@@ -225,7 +224,7 @@ TResult<FString> FMenus::Run(MEditorContext& Editor, const FMenuItem& Item)
     }
     if (Item.Type == EMenuItemType::Lines)
     {
-        // One transaction, so one undo takes back every line; its title is the item's value when it has one
+        // One transaction, so one undo takes back every line
         const MScopedTransaction Transaction(
             Editor.GetTransactions(), Item.Value.IsEmpty() ? Item.Label : Item.Value, EChangeSource::Editor);
         for (const FString& Line : Item.Lines)
