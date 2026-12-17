@@ -3,25 +3,19 @@
 #include "CoreMinimal.h"
 #include "Rendering/Vulkan/VulkanSceneTypes.h"
 
-// The stars, the Milky Way and the moon of a view's sky. The stars and the picture of the Milky Way are made once and
-// shared by every view; the sky's own shader draws the Milky Way and the moon
-//
-//     FVulkanNight::WriteConstants(Pass, Constants); // with the rest of the scene's constants
-//     FVulkanNight::RecordMilkyWay(Pass);
-//     // ... inside the scene's rendering, right after the sky ...
-//     FVulkanNight::DrawStars(Pass);
+// The stars, Milky Way and moon of a view's sky; the first two are shared by every view
 class FVulkanNight final
 {
 public: // Functions
     FVulkanNight() = delete;
 
-    /** Writes the sun, the stars and the moon of the view's sky into Constants; makes what the stars need the first time */
+    /** Writes the sun, stars and moon of the view's sky into Constants */
     static void WriteConstants(FVulkanScenePass& Pass, struct FSceneConstants& Constants);
 
     /** Draws the picture of the Milky Way, the first time a view has stars */
     static void RecordMilkyWay(FVulkanScenePass& Pass);
 
-    /** Adds the stars to the sky. Recorded inside the scene's rendering; nothing without stars or a sky that is seen */
+    /** Adds the stars to the sky, inside the scene's rendering */
     static void DrawStars(FVulkanScenePass& Pass);
 
 private: // Functions

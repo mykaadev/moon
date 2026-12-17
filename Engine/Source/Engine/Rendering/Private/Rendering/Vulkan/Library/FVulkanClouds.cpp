@@ -9,8 +9,7 @@
 #include "Rendering/Vulkan/MVulkanFrames.h"
 #include "Rendering/Vulkan/VulkanShaderTypes.h"
 
-// The images of the noise: the weather, and the two volumes, whose layers of 64 and 32 texels with their edges lie eight and
-// six side by side
+// The noise images: the weather and two volumes whose layers lie eight and six across
 static constexpr VkExtent2D WeatherSize = VkExtent2D(512, 512);
 static constexpr uint32 ShapeTexels = 64;
 static constexpr VkExtent2D ShapeSize = VkExtent2D(528, 528);
@@ -21,11 +20,11 @@ static constexpr VkExtent2D DetailSize = VkExtent2D(204, 204);
 static constexpr float WeatherRepeats = 160.0f;
 static constexpr float RegionRepeats = 5200.0f;
 
-// The image of the shadow, and how far the eye goes before its middle moves after it, in kilometers
+// The image of the shadow, and how far the eye goes before its middle moves
 static constexpr VkExtent2D ShadowSize = VkExtent2D(512, 512);
 static constexpr float ShadowStep = 1.0f;
 
-// The sines of the heights of a sun whose shadow is all the mean of the layer, and all its own: 5 and 10 degrees
+// The sines of two sun heights: 5 and 10 degrees
 static constexpr float LowSun = 0.087f;
 static constexpr float HighSun = 0.174f;
 

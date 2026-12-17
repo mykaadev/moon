@@ -34,7 +34,7 @@ struct FDrawBatch final
     /** How many indices it has: three per triangle */
     uint32 IndexCount = 0;
 
-    /** True to add each triangle's color, by its alpha, instead of drawing over, so overlapping layers add up */
+    /** True to add each triangle's color by its alpha, so overlapping layers add up */
     bool bLayers = false;
 };
 
@@ -77,10 +77,7 @@ struct FDrawLight final
     /** The direction it shines along */
     FVector Direction = FVector(1.0f, 0.0f, 0.0f);
 
-    /**
-     * The cosine of the angle from its axis where its light ends, always below the inner one; below -1 for a point
-     * light
-     */
+    /** The cosine of the angle from its axis where its light ends; below -1 for a point light */
     float CosOuter = -2.0f;
 
     /** Its brightness along its axis in candela, times its color: red, green and blue */
@@ -113,18 +110,16 @@ struct FDrawScene final
     /** True to draw the clouds with fewer steps */
     bool bFastClouds = false;
 
-    /** True when the camera skips meshes hidden behind what it saw last frame; views without perspective never do */
+    /** True when the camera skips meshes hidden behind what it saw last frame */
     bool bOcclusionCulling = true;
 
-    /** The most pixels a simpler level of detail may stray from the full mesh on screen; 0 draws only full meshes */
+    /** The most pixels a simpler level of detail may stray from the full mesh */
     float LodError = 1.0f;
 
     /** The meshes, kept from frame to frame */
     class MInstanceScene* Instances = nullptr;
 
-    /**
-     * The point and spot lights; once submitted, only those that reach into the view, nearest first, at most the budget
-     */
+    /** The point and spot lights; once submitted, only those reaching the view, nearest first */
     TArray<FDrawLight> Lights;
 
     /** The lines, points and billboards over the scene */
@@ -136,7 +131,7 @@ struct FDrawScene final
     /** The grid over the scene; unset for none, which costs nothing */
     TOptional<FRenderGrid> Grid;
 
-    /** The pixel, from the top-left corner of the viewport, whose light is read back after drawing; unset for none */
+    /** The pixel, from the top-left of the viewport, whose light is read back */
     TOptional<FVector2> ProbePixel;
 
     /** The number the reading at ProbePixel carries back */

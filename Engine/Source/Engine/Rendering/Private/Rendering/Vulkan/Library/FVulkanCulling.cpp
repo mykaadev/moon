@@ -155,7 +155,7 @@ void FVulkanCulling::Finish(FVulkanScenePass& Pass, const MInstanceScene& Instan
 void FVulkanCulling::ReadCounts(MVulkanDevice& Device, TArrayView<FVulkanViewSlot* const> Finished)
 {
 #if !ENGINE_BUILD_SHIPPING
-    // The instances every camera saw in the finished frame, after culling, and the triangles of every view
+    // The instances every camera saw in the finished frame, after culling
     bool bCounted = false;
     uint64 VisibleInstances = 0;
     uint64 Triangles = 0;
@@ -224,8 +224,7 @@ uint32 FVulkanCulling::GetPyramidLevels(VkExtent2D Size, uint32& OutLevelCount, 
 
 void FVulkanCulling::WriteViews(FVulkanScenePass& Pass, const FVulkanShadowFrame& Shadows)
 {
-    // The camera allows LodError pixels: with perspective a pixel grows with distance, without it is the same size
-    // everywhere. The cascades drawn each frame use the camera's levels, so a mesh shadows itself at the level it shows
+    // The camera allows LodError pixels; with perspective a pixel grows with distance
     const FDrawScene& Scene = *Pass.Scene;
     const bool bPerspective = Scene.View.IsPerspective();
     const float PixelSize =
@@ -252,7 +251,7 @@ void FVulkanCulling::WriteViews(FVulkanScenePass& Pass, const FVulkanShadowFrame
 FCullView FVulkanCulling::MakeShadowView(
     FVulkanScenePass& Pass, const FVulkanShadowFrame& Shadows, const FCullView& Camera, int32 ShadowView)
 {
-    // The views past the shared cascades are the kept one's: its still casters, kept in its map, and its moving ones
+    // The views past the shared cascades are the kept one's
     const FSceneView& View = Pass.Scene->View;
     const int32 Index = FMath::Min(ShadowView, Shadows.SharedCount);
     const FShadowCascade& Cascade = Shadows.Cascades[Index];
@@ -264,9 +263,7 @@ FCullView FVulkanCulling::MakeShadowView(
     Culled.MinRadius = FShadowCascades::GetMinCasterRadius(Cascade);
     if ((!bKept || bMovingView) && View.IsPerspective())
     {
-        // A cascade drawn each frame, or the kept one's moving casters, shades only its part of the view and the part
-        // before it, which blends into it at its edges; its casters lie in those parts swept toward the sun. The planes
-        // leave room for the filter and for surfaces moved along their normals
+        // A cascade drawn each frame shades only its part of the view and the part before it
         const TStaticArray<FVector, 8> Corners =
             FShadowCascades::GetCasterSlice(View, Shadows.Aspect, Shadows.Cascades, Index);
         const float Margin =
@@ -277,8 +274,7 @@ FCullView FVulkanCulling::MakeShadowView(
     }
     else
     {
-        // Casters between the sun and the box still cast, so the plane on the sun's side is left open. A part of the
-        // kept map sees only the casters of its rectangle
+        // The sun-side plane is left open, as casters between the sun and the box still cast
         const bool bPart = bKept && !bMovingView && !Shadows.bWholeCached;
         const FMatrix44 ViewProjection = bPart
             ? FShadowCascades::GetAreaViewProjection(Cascade, Shadows.CachedArea, Shadows.Resolution)
@@ -290,8 +286,7 @@ FCullView FVulkanCulling::MakeShadowView(
         }
     }
 
-    // The kept map outlives the camera's moves, so its still casters allow the same error everywhere in it; the moving
-    // ones are drawn each frame and use the camera's
+    // The kept map outlives camera moves, so its still casters allow the same error everywhere
     if (bKept && !bMovingView)
     {
         Culled.LodBase = Shadows.KeptLodTexels * Cascade.TexelSize;
@@ -302,8 +297,7 @@ FCullView FVulkanCulling::MakeShadowView(
 
 void FVulkanCulling::PrepareOcclusion(FVulkanScenePass& Pass, const MInstanceScene& Instances)
 {
-    // Occlusion culling reads what the camera saw last frame; without it, as for a new view or scene, everything counts
-    // as seen, and the first pass culls as without occlusion
+    // Occlusion culling reads last frame's view; with none, everything counts as seen
     MVulkanDevice& Device = *Pass.Device;
     FVulkanViewState& State = *Pass.State;
     const uint64 SeenBytes = static_cast<uint64>(FMath::Max(Instances.GetPrimitives().Num(), 1)) * sizeof(uint32);
@@ -325,8 +319,7 @@ void FVulkanCulling::PrepareOcclusion(FVulkanScenePass& Pass, const MInstanceSce
         vkCmdFillBuffer(Pass.Commands, Last.Buffer, 0, VK_WHOLE_SIZE, 1);
     }
 
-    // This frame's answers start unseen; the second pass marks each primitive it finds with an atomic OR, so
-    // what is out of view, or has no section shown, stays unseen
+    // This frame's answers start unseen; the second pass marks each primitive it finds
     vkCmdFillBuffer(Pass.Commands, This.Buffer, 0, VK_WHOLE_SIZE, 0);
     Device.ReserveBuffer(
         Pass.GetSlot().Occlusion, sizeof(FOcclusion), VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, true, "Occlusion");

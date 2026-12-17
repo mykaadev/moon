@@ -3,7 +3,7 @@
 #include "CoreMinimal.h"
 #include "Rendering/RenderingTypes.h"
 
-// A view mode: a whole way of drawing the scene, its names, the shader output it draws with and the colors it draws in
+// A view mode: a whole way of drawing the scene, with its names, output and colors
 struct FRenderViewDesc final
 {
     /** A view mode without a name yet */

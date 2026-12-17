@@ -4,13 +4,7 @@
 #include "Rendering/Vulkan/MVulkanScenePipelines.h"
 #include "Rendering/Vulkan/VulkanSceneTypes.h"
 
-// The clouds of a view's sky: one layer around the planet, made of images of noise that every view shares. They are
-// followed along the way through each pixel in an image of half the size, which the fog's pass puts over the picture, and
-// throw a shadow that surfaces and the fog read from an image around the eye
-//
-//     FVulkanClouds::WriteConstants(Pass, Constants.Clouds); // with the rest of the scene's constants
-//     FVulkanClouds::RecordShadow(Pass);                     // before the meshes
-//     FVulkanClouds::Record(Pass);                           // after the last meshes, before the fog
+// The clouds of a view's sky: one layer of shared noise images, with a shadow image
 class FVulkanClouds final
 {
 public: // Functions
@@ -19,7 +13,7 @@ public: // Functions
     /** True when the clouds of Scene are seen: its sky is, and has some */
     [[nodiscard]] static bool IsDrawn(const struct FDrawScene& Scene);
 
-    /** Writes the clouds of the view into Constants; makes their images the first time. Nothing for a view without */
+    /** Writes the clouds of the view into Constants; makes their images the first time */
     static void WriteConstants(FVulkanScenePass& Pass, struct FCloudConstants& Constants);
 
     /** Records the shadow of the clouds when it changed, and before it their noise the first time */
@@ -38,10 +32,10 @@ private: // Functions
     /** Records one image of the noise: a volume with Size texels to each side, or the weather for 0 */
     static void RecordNoise(FVulkanScenePass& Pass, struct FVulkanImage& Target, uint32 Size);
 
-    /** Writes the light that the clouds get into Constants: the sky's sun until it is down for the highest of them too, then the moon */
+    /** Writes the light the clouds get into Constants: the sun's until it is down, then the moon */
     static void WriteLight(const FSceneView& View, struct FCloudConstants& Constants);
 
-    /** Writes where the shadow's image of the view lies into Constants, and has it made again when that changed */
+    /** Writes where the shadow's image of the view lies into Constants */
     static void WriteShadow(FVulkanScenePass& Pass, struct FCloudConstants& Constants);
 
     /** What is left of each part of Value past its whole number, from 0 to 1 */

@@ -25,8 +25,7 @@ enum class EBlend : uint8
     Through,   // Adds the first color to what is there, kept by the shader's second one, channel by channel
 };
 
-// How one pipeline is made: its shader file and entry points, the vertices it reads, how it blends
-// and what it draws into. A row with a compute entry is a compute pipeline
+// How one pipeline is made; a row with a compute entry is a compute pipeline
 struct FPipelineDesc final
 {
     /** The shader file's name, without extension, and its SPIR-V built into the program */
@@ -60,13 +59,7 @@ struct FPipelineDesc final
     const char* Label = "";
 };
 
-// Makes Vulkan pipelines from SPIR-V, each named for tools and GPU debuggers, and starts the
-// drawing into the images they draw into
-//
-//     const TResult<VkPipeline> Pipeline = FVulkanPipelines::Create(Device, Desc, Desc.Spirv, Layout);
-//     FVulkanPipelines::BeginRendering(Commands, VkRect2D(VkOffset2D(0, 0), Target.Extent), Target.View,
-//         VK_NULL_HANDLE, VK_ATTACHMENT_LOAD_OP_LOAD);
-//     FVulkanPipelines::SetFullViewport(Commands, Target.Extent);
+// Makes Vulkan pipelines from SPIR-V, each named for tools, and starts drawing into images
 class FVulkanPipelines final
 {
 public: // Functions
@@ -76,8 +69,7 @@ public: // Functions
     [[nodiscard]] static TResult<VkPipeline> Create(const class MVulkanDevice& Device, const FPipelineDesc& Desc,
         TArrayView<const uint32> Spirv, VkPipelineLayout Layout);
 
-    /** Starts drawing into Area of the color view Color and the depth view Depth, either VK_NULL_HANDLE for none;
-     *  each loaded with Load, a cleared color set to Clear and a cleared depth to 0, the far plane */
+    /** Starts drawing into Area of Color and Depth, either VK_NULL_HANDLE for none */
     static void BeginRendering(VkCommandBuffer Commands, VkRect2D Area, VkImageView Color, VkImageView Depth,
         VkAttachmentLoadOp Load, const VkClearColorValue& Clear = VkClearColorValue());
 

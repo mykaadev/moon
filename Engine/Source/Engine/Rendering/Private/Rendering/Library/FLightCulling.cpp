@@ -56,8 +56,7 @@ TStaticArray<float, 4> FLightCulling::GetBounds(const FDrawLight& Light)
     float Radius = Range;
     if (Light.CosOuter >= -1.0f)
     {
-        // A spot light's cone is at most a half ball, whose fade may dip its cosine just below 0. A
-        // wide cone's ball is centered on the rim's circle; a narrow one's passes through the tip and the rim
+        // A spot cone is at most a half ball, so its cosine may dip just below 0
         const float Cosine = FMath::Max(Light.CosOuter, 0.0f);
         static constexpr float CosineOf45Degrees = 0.70710678f;
         if (Cosine <= CosineOf45Degrees)

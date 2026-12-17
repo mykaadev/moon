@@ -1,7 +1,4 @@
-// The lit scene to display colors: a share of the bloom mixed in, exposure, then a tonemapper
-// that rolls bright light off to white. Drawn over what the target holds: where the scene has
-// nothing, only the glow is added. The false-color view draws each pixel's stops from middle
-// gray instead, and the raw views show the colors they drew as they are
+// Turns the lit scene into display colors, drawn over the target
 
 import Common;
 
@@ -53,9 +50,7 @@ float3 ToDisplay(float3 Color)
     return lerp(1.055 * pow(Color, 1.0 / 2.4) - 0.055, Color * 12.92, step(Color, 0.0031308));
 }
 
-// AgX: colors are first pulled toward gray so that bright saturated light fades to white, then
-// encoded in a log range of 16.5 stops around middle gray, then shaped by an S curve that
-// gives display values, then given back some of their saturation
+// AgX: desaturate, log encode, apply an S curve
 float3 AgX(float3 Color)
 {
     const float Inset = 0.2;
@@ -66,8 +61,7 @@ float3 AgX(float3 Color)
     const float MaximumEv = 4.03;
     const float3 Encoded = saturate((log2(max(Color, 1e-10)) - MinimumEv) / (MaximumEv - MinimumEv));
 
-    // A sigmoid through the middle gray point: x^c / (x^c + k (1 - x)^c), with k so middle gray
-    // (0.18, at 10 stops up the range) lands on its display value
+    // A sigmoid through middle gray, with k set to hit its display value
     const float Contrast = 2.3;
     const float GrayIn = (log2(MiddleGray) - MinimumEv) / (MaximumEv - MinimumEv);
     const float GrayOut = 0.46;
@@ -81,8 +75,7 @@ float3 AgX(float3 Color)
     return saturate(Display);
 }
 
-// Khronos PBR Neutral: colors stay as they are up to a point, then the brightest channel rolls
-// off toward white, desaturating as it goes
+// Khronos PBR Neutral: colors pass through, then the brightest channel rolls off to white
 float3 PbrNeutral(float3 Color)
 {
     const float StartCompression = 0.8 - 0.04;
@@ -102,8 +95,7 @@ float3 PbrNeutral(float3 Color)
     return ToDisplay(lerp(Color, float3(NewPeak), Fade));
 }
 
-// The false-color ramp in display colors, darkest first: one color below -5 stops, one per whole
-// stop from -5 to +5, one above. The engine's legend shows the same colors
+// False-color ramp in display colors, darkest first: below -5 stops, each stop to +5, above
 static const float3 FalseColors[13] = {
     float3(0x1E, 0x0B, 0x2E) / 255.0,
     float3(0x4B, 0x1D, 0x78) / 255.0,
@@ -120,7 +112,7 @@ static const float3 FalseColors[13] = {
     float3(0xFF, 0xFF, 0xFF) / 255.0,
 };
 
-// The output is premultiplied: the target keeps (1 - alpha) of what it holds, and the color is added
+// The output is premultiplied: the target keeps (1 - alpha) and the color is added
 [shader("fragment")]
 float4 FragmentMain(FScreenOutput Input) : SV_Target
 {

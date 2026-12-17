@@ -18,8 +18,7 @@
 
 #include <doctest/doctest.h>
 
-// A renderer of an offscreen window, as a test of what is in GPU memory needs; Renderer is null, and the reason is
-// printed, where there is no window or no GPU
+// An offscreen-window renderer for GPU memory tests
 struct FTestRenderer final
 {
 public: // Functions

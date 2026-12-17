@@ -10,7 +10,7 @@
 #include "Rendering/Vulkan/MVulkanFrames.h"
 #include "Rendering/Vulkan/VulkanShaderTypes.h"
 
-// How many times a length of fog takes 1/e of the light until a fiftieth is left, as visibility is defined
+// How many 1/e losses leave a fiftieth of the light, as visibility is defined
 static constexpr float LossesToVisibility = 3.912f;
 
 // The least visibility and height of a fog, in centimeters

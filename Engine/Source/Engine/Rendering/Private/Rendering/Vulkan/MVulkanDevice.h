@@ -68,10 +68,7 @@ struct FVulkanBuffer final
     uint64 UseFrame = 0;
 };
 
-// One run of an upload's bytes, copied into a GPU buffer. The runs follow each other in the upload
-//
-//     const FVulkanCopy Copies[] = {FVulkanCopy(Vertices, 0, VertexBytes), FVulkanCopy(Indices, 0, IndexBytes)};
-//     Device.Upload(Data, Copies);
+// One run of an upload's bytes, copied into a GPU buffer
 struct FVulkanCopy final
 {
     /** Constructor */
@@ -95,14 +92,11 @@ struct FVulkanCopy final
     VkDeviceSize Size = 0;
 };
 
-// The GPU through Vulkan 1.3: the instance, the device and its graphics queue, GPU memory, and
-// every loaded texture in one array that shaders index. Released objects wait until the GPU
-// has finished the frames that may still use them
+// The GPU through Vulkan 1.3: instance, device, queue, memory and one array of all textures
 class MVulkanDevice final
 {
 public: // Functions
-    /** Starts Vulkan for Window, or with no window to present to when Window is null. Validation adds the checking
-     *  layer when it is installed */
+    /** Starts Vulkan for Window, or with no window when null; Validation adds the checking layer */
     [[nodiscard]] static TResult<TUniquePtr<MVulkanDevice>> Create(struct SDL_Window* Window, bool bValidation);
 
     /** Waits for the GPU, then releases everything */
@@ -144,28 +138,25 @@ public: // Functions
     /** True when GPU timestamps can be matched to the trace clock */
     [[nodiscard]] bool CanCalibrateTimestamps() const { return bCalibratedTimestamps; }
 
-    /** Reads the GPU clock and the trace clock at once: gives the trace's nanoseconds, and the GPU's ticks in
-     *  OutGpuTicks. Unset when the GPU cannot */
+    /** Reads the GPU and trace clocks at once; gives the trace's nanoseconds and the GPU ticks */
     [[nodiscard]] TOptional<int64> GetTraceOffset(uint64& OutGpuTicks) const;
 
-    /** An image of Width by Height pixels with MipLevels sizes, named Label in tools that show GPU objects */
+    /** An image of Width by Height pixels with MipLevels sizes, named Label */
     [[nodiscard]] TResult<TUniquePtr<FVulkanImage>> CreateImage(
         uint32 Width, uint32 Height, VkFormat Format, VkImageUsageFlags Usage, FStringView Label, uint32 MipLevels = 1);
 
-    /** An image of Size pixels that passes draw into and shaders then read, as color or as depth as its Format asks,
-     *  among the textures; MoreUsage is what else it is used for. A failure stops the program */
+    /** An image of Size pixels that passes draw into and shaders read */
     [[nodiscard]] TUniquePtr<FVulkanImage> MakeTarget(
         VkExtent2D Size, VkFormat Format, FStringView Label, VkImageUsageFlags MoreUsage = 0);
 
-    /** A buffer of Bytes for Usage, named Label. With bMapped the CPU writes it directly; else it lives in GPU memory
-     *  and Upload fills it */
+    /** A buffer of Bytes for Usage; with bMapped the CPU writes it, else Upload fills it */
     [[nodiscard]] TResult<TUniquePtr<FVulkanBuffer>> CreateBuffer(
         VkDeviceSize Bytes, VkBufferUsageFlags Usage, bool bMapped, FStringView Label);
 
-    /** A buffer of Bytes that the GPU writes and the CPU reads once the frame has finished, named Label */
+    /** A buffer of Bytes that the GPU writes and the CPU reads, named Label */
     [[nodiscard]] TResult<TUniquePtr<FVulkanBuffer>> CreateReadBackBuffer(VkDeviceSize Bytes, FStringView Label);
 
-    /** Makes Buffer hold at least Bytes, growing it Growth times past the ask (4 KB at least); true when made anew */
+    /** Makes Buffer hold at least Bytes, growing it Growth times past the ask */
     bool ReserveBuffer(TUniquePtr<FVulkanBuffer>& Buffer, VkDeviceSize Bytes, VkBufferUsageFlags Usage, bool bMapped,
         FStringView Label, float Growth = 1.5f);
 
@@ -178,11 +169,10 @@ public: // Functions
     /** Copies Data into Buffer, Offset bytes from its start. Waits for the GPU */
     TResult<void> Upload(FVulkanBuffer& Buffer, TArrayView<const uint8> Data, VkDeviceSize Offset = 0);
 
-    /** Copies the runs of Data, one after another, where Copies say, in one submission. Waits for the GPU */
+    /** Copies the runs of Data to where Copies say, in one submission */
     TResult<void> Upload(TArrayView<const uint8> Data, TArrayView<const FVulkanCopy> Copies);
 
-    /** Copies Source's pixels or blocks into every size of Image, largest first, and leaves it ready for shaders.
-     *  Waits for the GPU */
+    /** Copies Source into every size of Image, largest first; waits for the GPU */
     TResult<void> UploadImage(FVulkanImage& Image, const struct FImage& Source);
 
     /** The GPU memory Image takes, with the alignment and padding its allocation adds, in bytes */
@@ -200,14 +190,13 @@ public: // Functions
     /** Runs Release once the frames that may use what it gives back have finished */
     void ReleaseLater(TFunction<void()> Release);
 
-    /** Releases what waited for frames up to FinishedFrame, which the GPU has finished, and what those releases
-     *  queued for such frames */
+    /** Releases what waited for frames up to FinishedFrame, and what those releases queued */
     void CollectGarbage(uint64 FinishedFrame);
 
     /** Counts a new frame; objects released from now wait for it */
     void BeginFrame(uint64 Frame) { CurrentFrame = Frame; }
 
-    /** Puts Image among the textures that shaders read, at a free place; a depth map is read compared, at binding 2 */
+    /** Puts Image among the textures that shaders read, at a free place */
     void AddTexture(FVulkanImage& Image);
 
     /** The layout of the texture array */
@@ -234,7 +223,7 @@ public: // Functions
     /** Records Record into a command buffer of its own, submits it and waits for it */
     TResult<void> SubmitNow(const TFunction<void(VkCommandBuffer)>& Record);
 
-    /** A command pool of the graphics queue, for commands recorded anew each time; null when Vulkan could not make it */
+    /** A command pool of the graphics queue; null when Vulkan could not make it */
     [[nodiscard]] VkCommandPool MakeCommandPool() const;
 
     /** A command buffer of Pool; null when there is no memory for it */
@@ -249,7 +238,7 @@ public: // Functions
     /** The most textures shaders can read at once */
     static constexpr uint32 MaxTextures = 4096;
 
-    /** Reads a Vulkan list through Function, called once for the count and once to fill the list, after Arguments */
+    /** Reads a Vulkan list through Function, called once for the count, once to fill */
     template <typename ItemType, typename FunctionType, typename... ArgTypes>
     [[nodiscard]] static TArray<ItemType> GetList(FunctionType Function, ArgTypes... Arguments)
     {
@@ -302,7 +291,7 @@ private:
     template <typename FeaturesType, size_t Count>
     static void TurnOn(FeaturesType& OutFeatures, VkBool32 FeaturesType::* const (&Needed)[Count]);
 
-    /** Candidate's first queue family that draws, and presents to the surface if there is one; IndexNone for none */
+    /** Candidate's first queue family that draws and presents; IndexNone for none */
     [[nodiscard]] int32 FindQueueFamily(VkPhysicalDevice Candidate) const;
 
     /** Creates the GPU memory allocator */
@@ -317,8 +306,7 @@ private:
     /** Creates the texture array, its samplers and the command pool for SubmitNow */
     TResult<void> CreateSharedObjects();
 
-    /** Creates a buffer of Bytes, 16 at least, for Usage in the memory that Flags and Memory ask for, named Label;
-     *  finds its shader address when Usage asks for one */
+    /** Creates a buffer of Bytes, 16 at least, for Usage in the memory Flags ask for */
     [[nodiscard]] TResult<TUniquePtr<FVulkanBuffer>> CreateBufferWith(VkDeviceSize Bytes, VkBufferUsageFlags Usage,
         VmaAllocationCreateFlags Flags, VmaMemoryUsage Memory, FStringView Label);
 

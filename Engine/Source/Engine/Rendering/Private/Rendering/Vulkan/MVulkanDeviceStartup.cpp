@@ -13,8 +13,7 @@ static constexpr const char* ValidationLayer = "VK_LAYER_KHRONOS_validation";
 // The most samples along a slanted view that textures take, when the GPU allows as many
 static constexpr float MostAnisotropy = 16.0f;
 
-// The features the renderer uses, of Vulkan's core, of 1.2 and of 1.3: a GPU without one is not picked, and the device
-// turns on every one
+// The features the renderer needs; a GPU without one is not picked
 static constexpr VkBool32 VkPhysicalDeviceFeatures::* NeededFeatures[] = {
     &VkPhysicalDeviceFeatures::dualSrcBlend,
     &VkPhysicalDeviceFeatures::multiDrawIndirect,
@@ -335,8 +334,7 @@ TResult<void> MVulkanDevice::CreateSamplers()
     SharpRepeatInfo.anisotropyEnable = VK_FALSE;
     SharpRepeatInfo.maxAnisotropy = 1.0f;
 
-    // Depth maps are read compared with a depth, filtered between the four nearest texels; depth is reversed, so a
-    // texel nearer than the depth gives 0
+    // Depth maps are compared with a depth and filtered; depth is reversed, so nearer gives 0
     VkSamplerCreateInfo ShadowInfo = SamplerInfo;
     ShadowInfo.mipmapMode = VK_SAMPLER_MIPMAP_MODE_NEAREST;
     ShadowInfo.anisotropyEnable = VK_FALSE;
@@ -356,9 +354,7 @@ TResult<void> MVulkanDevice::CreateSamplers()
 
 TResult<void> MVulkanDevice::CreateTextureArray()
 {
-    // One array of every texture, filled as textures load, also while the GPU draws with it; places not filled yet are
-    // never read. Binding 0 reads them clamped at the edges, binding 1 repeated, binding 2 holds only depth maps, read
-    // compared
+    // One array of every texture, filled as textures load; unfilled places are never read
     static constexpr VkDescriptorBindingFlags Flags = VK_DESCRIPTOR_BINDING_PARTIALLY_BOUND_BIT
         | VK_DESCRIPTOR_BINDING_UPDATE_AFTER_BIND_BIT | VK_DESCRIPTOR_BINDING_UPDATE_UNUSED_WHILE_PENDING_BIT;
     const VkDescriptorBindingFlags BindingFlags[] = {Flags, Flags, Flags};

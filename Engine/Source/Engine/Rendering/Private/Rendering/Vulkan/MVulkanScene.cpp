@@ -61,8 +61,7 @@ void MVulkanScene::Record(VkCommandBuffer Commands, MVulkanFrames& Frames, const
     MInstanceScene& Instances = *Scene.Instances;
     Pass.Gpu = &FindGpuScene(Commands, Instances, Frame);
 
-    // A scene with nothing to light skips shadows, light, exposure and bloom: it only clears its depth for its grid
-    // and shapes, and its exposure holds still
+    // A scene with nothing to light only clears its depth for its grid and shapes
     Pass.GetSlot().ProbePixel.Reset();
     if (IsEmpty(Scene))
     {
@@ -120,8 +119,7 @@ bool MVulkanScene::IsEmpty(const FDrawScene& Scene)
 
 void MVulkanScene::ReleaseUnused(uint64 Frame)
 {
-    // The placed meshes of a scene no view drew for a while, as when it was let go of, are sent whole when drawn again;
-    // a size no view drew in the last frame, as when a pane is being resized, gives its images back at once
+    // Scenes no view drew for a while are sent whole again; unused sizes release images at once
     ReleaseUnused(Views, UnusedSceneFrames, Frame);
     ReleaseUnused(GpuScenes, UnusedSceneFrames, Frame);
     ReleaseUnused(Images, 1, Frame);
@@ -245,8 +243,7 @@ void MVulkanScene::RecordLit(FVulkanScenePass& Pass, MInstanceScene& Instances)
     const FVulkanShadowFrame Shadows = FVulkanShadows::Plan(Pass, Instances, ShadowMap);
     FVulkanMeshPass::WriteConstants(Pass, Shadows);
 
-    // The draws, with a set for the camera and each shadow view; with occlusion culling, last a set for the camera's
-    // second pass. Views without perspective cull without it
+    // The draws: a set for the camera and each shadow view, with the second pass's set last
     const bool bOcclusion = Scene.bOcclusionCulling && Scene.View.IsPerspective();
     Pass.SecondView = 1 + Shadows.ViewCount;
     const TArray<MInstanceScene::FBatch> Batches =
@@ -255,7 +252,7 @@ void MVulkanScene::RecordLit(FVulkanScenePass& Pass, MInstanceScene& Instances)
     const bool bDraws = !Batches.IsEmpty();
     Pass.bTwoPasses = bOcclusion && bDraws;
 
-    // Then culled on the GPU, for the camera and each cascade drawn: each view's draws show only the instances it sees
+    // Then culled on the GPU, for the camera and each cascade drawn
     const MGpuZone Zone(*Pass.Frames, Pass.Commands, "GPU.Scene");
     FVulkanSky::RecordTables(Pass);
     FVulkanSky::RecordLight(Pass);
@@ -351,7 +348,7 @@ void MVulkanScene::UploadGpuScene(
         return;
     }
 
-    // Each record written into this frame's staging buffer, the primitives first, and copied from there to its place
+    // Each record is written into this frame's staging buffer, then copied to its place
     const int32 Slot = static_cast<int32>(Frame % FramesInFlight);
     Device.ReserveBuffer(Gpu.Staging[Slot], Bytes, VK_BUFFER_USAGE_TRANSFER_SRC_BIT, true, "Scene changes");
     FVulkanBuffer& Staging = *Gpu.Staging[Slot];

@@ -34,9 +34,7 @@ TResult<VkPipeline> FVulkanPipelines::CreateGraphics(
     ViewportState.viewportCount = 1;
     ViewportState.scissorCount = 1;
 
-    // Both sides drawn: the mesh shader turns the normal of a back face around. Turning glTF into the engine's axes
-    // mirrors it, and the view mirrors it again, so a glTF front face stays counterclockwise. Meshes set which faces
-    // they cull, and which way front faces wind, per run of draws
+    // Both sides drawn, as the mesh shader turns a back face's normal around
     VkPipelineRasterizationStateCreateInfo Rasterization;
     Rasterization.sType = VK_STRUCTURE_TYPE_PIPELINE_RASTERIZATION_STATE_CREATE_INFO;
     Rasterization.polygonMode = Desc.bWire ? VK_POLYGON_MODE_LINE : VK_POLYGON_MODE_FILL;
@@ -106,8 +104,7 @@ TResult<VkPipeline> FVulkanPipelines::CreateCompute(
 
 VkPipelineVertexInputStateCreateInfo FVulkanPipelines::GetVertexInput(EVertexInput Input)
 {
-    // A mesh's vertex: the position from the stream of positions, then normal, texture point and tangent from the
-    // stream beside it; depth reads the positions alone. A sprite's vertex is one stream
+    // A mesh's vertex: positions in one stream, the rest in another; depth reads positions only
     static constexpr VkVertexInputBindingDescription MeshBindings[] = {
         VkVertexInputBindingDescription(0, sizeof(FVector), VK_VERTEX_INPUT_RATE_VERTEX),
         VkVertexInputBindingDescription(1, sizeof(FMeshAttributes), VK_VERTEX_INPUT_RATE_VERTEX),
@@ -153,8 +150,7 @@ VkPipelineShaderStageCreateInfo FVulkanPipelines::GetStage(
 
 VkPipelineColorBlendAttachmentState FVulkanPipelines::GetBlend(EBlend Blend)
 {
-    // The color is scaled by one, or by its alpha with straight alpha; what is there is kept by one minus alpha when
-    // drawn over, whole when added, and by the second color when seen through. Alpha itself goes over in every other case
+    // How the color and what is already there are weighted for each blend mode
     const bool bBlend = Blend != EBlend::None;
     const bool bThrough = Blend == EBlend::Through;
     const bool bStraight = Blend == EBlend::AlphaOver || Blend == EBlend::AlphaAdd;

@@ -419,8 +419,7 @@ void MVulkanFrames::TraceTimes(const FFrameSlot& Slot)
         return;
     }
 
-    // GPU ticks to the trace clock: matched to the CPU clock when the GPU can, otherwise the frame starts when it was
-    // submitted
+    // GPU ticks to the trace clock: matched to the CPU clock when possible, else frame start
     uint64 ReferenceTicks = Ticks[0];
     int64 ReferenceNanoseconds = static_cast<int64>(Slot.SubmitNanoseconds);
     if (const TOptional<int64> Calibrated = Device.GetTraceOffset(ReferenceTicks); Calibrated.IsSet())

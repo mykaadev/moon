@@ -3,8 +3,7 @@
 #include "Math/FLinearColor.h"
 #include "Math/MRandomStream.h"
 
-// A star as star charts give it: its hours and degrees in the sky of the year 2000, its magnitude, less for a brighter
-// one, and its color, from -0.3 for blue to 2 for red
+// A star as charts give it: year-2000 hours and degrees, magnitude, color
 struct FChartStar final
 {
     /** Where it is: hours around from the point of spring, and degrees north */
@@ -164,13 +163,12 @@ static constexpr FChartStar BrightStars[] = {
 };
 // clang-format on
 
-// The dimmest of the bright stars' magnitude where the made-up ones start, the dimmest an eye sees, and how many are made up
+// Where the made-up stars start and end in magnitude, and how many there are
 static constexpr float FirstDim = 3.3f;
 static constexpr float LastDim = 6.4f;
 static constexpr int32 DimStars = 5200;
 
-/** The direction Hours around and Degrees north, with the pole star up. The engine's right is the other way around than a
- *  star chart's, so the hours go to the left, as they do for a person who looks up */
+/** The direction at Hours and Degrees north, with hours going left as when looking up */
 static FVector GetDirection(float Hours, float Degrees)
 {
     const float Around = FMath::DegreesToRadians(Hours * 15.0f);

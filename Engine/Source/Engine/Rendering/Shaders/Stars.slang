@@ -1,5 +1,4 @@
-// The stars: a soft dot for each, added to the sky behind the scene. How bright a star is on the screen is chosen, not
-// worked out: next to a sunlit surface a real one shows on no screen. What hides it is real: the light of the air in front
+// Draws stars as soft dots added to the sky; their screen brightness is chosen, not physical
 
 import Atmosphere;
 import Common;
@@ -19,12 +18,12 @@ struct FStar
 
 struct FStarConstants
 {
-    // The scene's constants, with the stars' axes and their brightness, the view's exposure, and the stars
+    // The scene's constants, the view's exposure, and the stars
     FSceneConstants* Scene;
     FExposure* Exposure;
     FStar* Stars;
 
-    // A pixel as a share of the picture, from -1 to 1, and half the width of a star's square, in pixels
+    // A pixel as a share of the picture, -1 to 1, and half a star's square width
     float2 Pixel;
     float Radius;
 
@@ -46,8 +45,7 @@ ConstantBuffer<FStarConstants> Constants;
 // The square's half width over the width of its dot's falloff
 static const float Falloff = 2.6;
 
-// The brightness of a star of magnitude 0, and how much of it, as a power of ten, a magnitude takes. The real 0.4 would
-// leave only a few stars on a screen
+// Brightness of a magnitude 0 star and the per-magnitude falloff
 static const float FirstBrightness = 3.0;
 static const float MagnitudeStep = 0.28;
 

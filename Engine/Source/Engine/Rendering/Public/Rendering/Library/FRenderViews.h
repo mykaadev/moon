@@ -3,23 +3,7 @@
 #include "CoreMinimal.h"
 #include "Rendering/RenderingTypes.h"
 
-// The renderer's views, which the console's show and the editor's view menu switch: the modes,
-// each a whole way of drawing the scene, and the overlays drawn over it as debug categories. A
-// view owner reads the mode that is on and hands it to its scene view:
-//
-//     show exposure      each pixel colored by its stops from middle gray
-//     show complexity    each pixel colored by the layers of surface it drew
-//     show cascades      each pixel colored by the shadow cascade that holds it
-//     show probe         the light under the mouse, in nits and EV
-//     show lights        a ball around each point light's reach, the cones of each spot light
-//     show shadow.volumes  where each shadow cascade drawn every frame looks for casters
-//     show culling.freeze  culling kept where the eye was, its frustum drawn, while the eye moves on
-//     show parts         a box around each mesh part: drawn, missing from its mesh, or drawn by no entity
-//     show textures      the textures in GPU memory, largest first, with format, size and memory
-//     show lit           back to the lit scene
-//
-//     FRenderViews::SetMode(Registries.GetRegistry<MRenderViews>().FindMode(Debug->GetMode()), Frame.Scene);
-//     FRenderViews::FreezeCulling(Debug, World, Size, Frame.Scene, Frozen);
+// The renderer's views: the modes and the debug overlays that show switches
 class FRenderViews final
 {
 public: // Functions
@@ -28,23 +12,16 @@ public: // Functions
     /** Registers the renderer's modes and overlays in Registries */
     static void RegisterViews(class MRegistries& Registries);
 
-    /**
-     * Adds Desc to the view modes of Registries, and its debug category with its legend, so show switches it. A
-     * BarOrder above 0 puts it on the editor viewport's bar, from 1 at the left. Checks that each of its labels has a
-     * color in its ramp
-     */
+    /** Adds Desc to the view modes of Registries; a BarOrder above 0 puts it on the bar */
     static void AddMode(class MRegistries& Registries, struct FRenderViewDesc Desc, int32 BarOrder = 0);
 
     /** Has View draw in Mode: its shader output and its colors */
     static void SetMode(const struct FRenderViewDesc& Mode, FSceneView& View);
 
-    /** The legend Mode shows under its label: its ramp's colors and names, or the stops or layer counts it builds */
+    /** The legend Mode shows under its label: its ramp's colors and names */
     [[nodiscard]] static TArray<struct FDebugLegendEntry> GetLegend(const struct FRenderViewDesc& Mode);
 
-    /**
-     * While Debug shows frozen culling, View culls by what Frozen saw; the first frozen frame in World fills Frozen
-     * from View, seen over ViewportSize pixels. Otherwise Frozen is emptied
-     */
+    /** While Debug shows frozen culling, View culls by what Frozen saw */
     static void FreezeCulling(const class MDebugDraw* Debug, const class MWorld& World, FVector2 ViewportSize,
         FSceneView& View, TOptional<FFrozenCulling>& Frozen);
 
@@ -52,56 +29,35 @@ public: // Functions
     static void DrawFrozenCulling(
         const TOptional<FFrozenCulling>& Frozen, const class MWorld& World, class MRenderer& Renderer);
 
-    /**
-     * Draws where Light reaches with Renderer's depth-tested lines: three circles of a ball for a point light; for a
-     * spot light, its outer cone out to its range and the rim of its inner cone
-     */
+    /** Draws where Light reaches with Renderer's depth-tested lines */
     static void DrawLightRange(class MRenderer& Renderer, const FRenderLight& Light);
 
-    /**
-     * The planes the camera of View culls by, facing in, relative to its eye: those of ViewProjection, or with frozen
-     * culling the frozen ones moved by CullEyeOffset
-     */
+    /** The six planes View's camera culls by, facing in, relative to its eye */
     [[nodiscard]] static TStaticArray<FPlane, 6> GetCullPlanes(const FSceneView& View, const FMatrix44& ViewProjection);
 
-    /** The colors of the shadow cascades, from the nearest, as the cascade view and the cascade volumes draw them */
+    /** The colors of the shadow cascades, from the nearest */
     [[nodiscard]] static TArrayView<const FColor> GetCascadeColors();
 
-    /**
-     * True when a view in Mode holds the scene's light, which the brightness probe reads: the lit scene, the light
-     * alone and the exposure false color
-     */
+    /** True when a view in Mode holds the scene's light that the probe reads */
     [[nodiscard]] static bool HasSceneLight(ESceneViewMode Mode);
 
-    /** What a view in Mode is cleared to: black in Complexity, where layers add up from nothing, otherwise Usual */
+    /** What a view in Mode is cleared to: black in Complexity, otherwise Usual */
     [[nodiscard]] static FColor GetBackground(ESceneViewMode Mode, FColor Usual);
 
-    /**
-     * The false-color ramp's color for Stop, whole stops from middle gray; below LowestStop and above HighestStop it
-     * gives the ramp's end colors
-     */
+    /** The false-color ramp's color for Stop, in whole stops from middle gray */
     [[nodiscard]] static FColor GetFalseColor(int32 Stop);
 
     /** Probe in one line, such as "5730 nits  EV 15.5  +0.4 stops" */
     [[nodiscard]] static FString Describe(const FLightProbe& Probe);
 
-    /**
-     * The color of a pixel that drew Layers layers of surface in Complexity: each layer's color added, each channel
-     * stopping at full
-     */
+    /** The color of a pixel that drew Layers layers in Complexity */
     [[nodiscard]] static FColor GetComplexityColor(int32 Layers);
 
-    /**
-     * A color of its own for Value, every channel at least a quarter bright, as the Draws and Instances views color
-     * draws and meshes
-     */
+    /** A color of its own for Value, at least a quarter bright in every channel */
     [[nodiscard]] static FColor GetHashColor(uint32 Value);
 
 private:
-    /**
-     * Draws with Renderer's depth-tested lines the circle around Center of Radius, in the plane of A and B, square unit
-     * vectors
-     */
+    /** Draws a depth-tested circle around Center of Radius in the plane of A and B */
     static void DrawCircle(
         class MRenderer& Renderer, const FVector& Center, const FVector& A, const FVector& B, float Radius);
 

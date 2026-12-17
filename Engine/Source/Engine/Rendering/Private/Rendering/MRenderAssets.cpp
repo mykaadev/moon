@@ -463,8 +463,7 @@ void MRenderAssets::ApplyChanges()
         const FAssetEntry* const Entry = Registry->FindAsset(Id);
         if (Entry == nullptr || Entry->Type != FAssetsAssetTypes::Texture)
         {
-            // A removed or retyped asset cannot supply a texture. Finish its workers before
-            // dropping their results; other holders may keep the old GPU object alive.
+            // Finish workers of a removed or retyped asset before dropping their results
             for (const FPendingTexture& Pending : PendingTextures)
             {
                 if (Pending.Id == Id)

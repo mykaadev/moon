@@ -76,8 +76,7 @@ void FVulkanPostProcess::RecordBloom(FVulkanScenePass& Pass)
     const MGpuZone Zone(*Pass.Frames, Commands, "GPU.Bloom");
     ReserveBloom(*Pass.Device, Images);
 
-    // Down: each image a filtered average of the one before, the first of the scene's light. Up: each image adds the
-    // blurred one below it
+    // Down: each image averages the one before it. Up: each image adds the blurred one below
     const int32 Levels = Images.Bloom.Num();
     for (int32 Step = 0; Step < 2 * Levels - 1; ++Step)
     {

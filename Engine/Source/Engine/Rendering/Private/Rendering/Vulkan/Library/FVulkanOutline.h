@@ -3,25 +3,16 @@
 #include "CoreMinimal.h"
 #include "Rendering/Vulkan/VulkanSceneTypes.h"
 
-// The line a tool draws around the meshes it outlines, such as the selection: their full-detail
-// runs drawn into a small mask of their own that marks where the scene shows them, then one pass
-// over the scene that draws the line just outside the mask's edge, fainter where the scene covers
-// the mesh. A view that outlines nothing records neither pass
-//
-//     FVulkanOutline::RecordMask(Pass, Instances);
-//     // ... inside the target's rendering ...
-//     FVulkanOutline::Draw(Pass);
+// The line a tool draws around outlined meshes; a view that outlines nothing records no pass
 class FVulkanOutline final
 {
 public: // Functions
     FVulkanOutline() = delete;
 
-    /** Draws the outlined meshes of Instances into the view's mask, after the scene's depth is drawn; makes the mask
-     *  the first time. Nothing when the scene outlines nothing */
+    /** Draws the outlined meshes into the view's mask, after the scene's depth */
     static void RecordMask(FVulkanScenePass& Pass, const class MInstanceScene& Instances);
 
-    /** Draws the outline over the scene's part of the target. Recorded inside the target's rendering, after
-     *  RecordMask; nothing when the scene outlines nothing */
+    /** Draws the outline over the scene's part of the target, after RecordMask */
     static void Draw(FVulkanScenePass& Pass);
 
 private:

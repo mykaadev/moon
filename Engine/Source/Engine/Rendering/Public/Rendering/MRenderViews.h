@@ -4,16 +4,7 @@
 #include "Modules/TKeyedRegistry.h"
 #include "Rendering/Data/FRenderViewDesc.h"
 
-// The view modes that modules offer. Each mode is also a debug category of the View Mode group, with its legend, so
-// the console's show and the editor's view menu switch it; FRenderViews::AddMode adds both
-//
-//     void Register(MRegistries& Registries) override
-//     {
-//         FRenderViewDesc Detail("terrain.lod", "Terrain Detail", ESceneViewMode::Lod);
-//         Detail.Ramp = LodColors;
-//         Detail.Labels = LodLabels;
-//         FRenderViews::AddMode(Registries, Detail);
-//     }
+// The view modes that modules offer, each also a debug category
 class MRenderViews final : public TKeyedRegistry<FRenderViewDesc, &FRenderViewDesc::Name>
 {
 public: // Functions

@@ -6,7 +6,7 @@
 
 struct FGpuMaterial;
 
-// Where one mesh's vertices and indices lie in the shared mesh pages, or where a material on its own does
+// Where one mesh's vertices and indices lie in the shared mesh pages
 struct FMeshRange final
 {
     /** The page, or -1 for none */
@@ -63,30 +63,25 @@ struct FMeshPage final
     VmaVirtualBlock IndexSpace = VK_NULL_HANDLE;
 };
 
-// Where loaded meshes, their materials and their textures live on the GPU: meshes side by side in shared pages, so
-// one call draws many; materials in one buffer that shaders read by slot; and the list of textures in GPU memory.
-// It dies after every mesh and texture placed in it and before its device
+// Where loaded meshes, materials and textures live on the GPU, in shared pages
 class MVulkanAssetStore final
 {
 public: // Functions
     /** An empty store on InDevice, with its material buffer made */
     [[nodiscard]] static TResult<TUniquePtr<MVulkanAssetStore>> Create(MVulkanDevice& InDevice);
 
-    /** Waits for the GPU, runs the device's queued releases, then queues every page and the material buffer for
-     *  release */
+    /** Waits for the GPU, runs queued releases, then queues every page and the material buffer */
     ~MVulkanAssetStore();
 
     MVulkanAssetStore(const MVulkanAssetStore&) = delete;
     MVulkanAssetStore& operator=(const MVulkanAssetStore&) = delete;
 
-    /** Places a mesh in a mesh page with room and its Materials in the material buffer; waits for the GPU. Tangents
-     *  may be empty. Only on the thread that made the device */
+    /** Places a mesh and its Materials in GPU buffers; only on the device's thread */
     [[nodiscard]] TResult<FMeshRange> AllocateMesh(TArrayView<const struct FMeshVertex> Vertices,
         TArrayView<const struct FMeshTangent> Tangents, TArrayView<const uint32> Indices,
         TArrayView<const FGpuMaterial> Materials = {});
 
-    /** Places Material on its own in the material buffer, in a range without a page; waits for the GPU. Only on the thread
-     *  that made the device */
+    /** Places Material alone in the material buffer; only on the thread that made the device */
     [[nodiscard]] TResult<FMeshRange> AllocateMaterial(const FGpuMaterial& Material);
 
     /** Gives Range's space and material slots back once the frames that may use them have finished */
@@ -104,11 +99,10 @@ public: // Functions
     /** How many materials the material buffer holds */
     static constexpr uint32 MaxMaterials = 16384;
 
-    /** Copies Source into Image for shaders to read and counts it among the textures in GPU memory as Name. Waits for
-     *  the GPU */
+    /** Copies Source into Image for shaders and counts it as texture Name; waits for the GPU */
     TResult<void> UploadTexture(FVulkanImage& Image, const struct FImage& Source, FStringView Name);
 
-    /** Releases Image and takes it off the textures in GPU memory once the frames that may use it have finished */
+    /** Releases Image and takes it off the textures once the frames using it end */
     void ReleaseTexture(TUniquePtr<FVulkanImage> Image);
 
     /** The textures in GPU memory, by image serial */
@@ -118,13 +112,13 @@ private:
     /** An empty store on InDevice */
     explicit MVulkanAssetStore(MVulkanDevice& InDevice);
 
-    /** Reserves Count side-by-side slots in the material buffer for Range; fails when the buffer is full */
+    /** Reserves Count slots in the material buffer for Range; fails when full */
     TResult<void> AllocateMaterials(FMeshRange& Range, int32 Count);
 
     /** Places Range's vertices and indices in the first mesh page with room, made when none has */
     TResult<void> AllocateMeshSpace(FMeshRange& Range, int32 VertexCount, int32 IndexCount);
 
-    /** Copies a mesh's Vertices, Tangents, Indices and Materials to where Range places them. Waits for the GPU */
+    /** Copies a mesh's data to where Range places it; waits for the GPU */
     TResult<void> UploadMesh(const FMeshRange& Range, TArrayView<const struct FMeshVertex> Vertices,
         TArrayView<const struct FMeshTangent> Tangents, TArrayView<const uint32> Indices,
         TArrayView<const FGpuMaterial> Materials);
@@ -141,8 +135,7 @@ private:
     /** Records of Size places, all free; null when there is no memory for them */
     [[nodiscard]] static VmaVirtualBlock MakeSpace(uint64 Size);
 
-    /** Takes Count side-by-side places of Space: the record to give them back with in OutRecord, the first in OutFirst;
-     *  false when Space has no such run */
+    /** Takes Count side-by-side places of Space; false when no such run is free */
     [[nodiscard]] static bool TakeSpace(
         VmaVirtualBlock Space, int32 Count, VmaVirtualAllocation& OutRecord, uint32& OutFirst);
 

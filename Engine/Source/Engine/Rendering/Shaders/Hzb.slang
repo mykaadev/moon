@@ -1,7 +1,4 @@
-// The depth pyramid that occlusion culling tests against: each level halves the one below, keeping
-// the farthest depth of each block of two by two. Depth is reversed, so the farthest is the smallest.
-// The first level reads the depth image, each next one the level before it; a level's last texel
-// covers what is left at an odd edge
+// The depth pyramid for occlusion culling: each level keeps the farthest depth of two by two
 
 import Common;
 

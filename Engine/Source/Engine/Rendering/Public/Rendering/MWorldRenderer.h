@@ -5,14 +5,11 @@
 #include "Math/FDoubleVector.h"
 #include "Rendering/MMeshTracker.h"
 
-// Draws a world's render frame. The sprites, lights and shapes come from the frame the game built; the meshes are kept
-// on the renderer from frame to frame, and only what changed in the world since the last frame is sent. The boxes
-// around mesh parts are read from the world, since only the renderer's loader holds the parts. It keeps the textures
-// the frames name
+// Draws a world's render frame, sending only what changed since the last one
 class MWorldRenderer final
 {
 public: // Functions
-    /** A renderer that loads textures from Assets, reads mesh data from Loader and keeps its meshes on Renderer */
+    /** A renderer that loads textures from Assets and reads mesh data from Loader */
     MWorldRenderer(class MRenderAssets& InAssets, class MAssetLoader& InLoader, class MRenderer& InRenderer);
 
     /** Releases the textures and the renderer's copy of the meshes */
@@ -24,18 +21,10 @@ public: // Functions
     /** Points the renderer's camera at Frame's camera; leaves it alone when Frame has none */
     void ApplyCamera(const struct FRenderFrame& Frame);
 
-    /**
-     * Draws World's meshes and Overlay's, when it is set, as they changed since the last call, lit by Frame's lights
-     * and the lamps inside the meshes, as a 3D scene under the sprites, when Frame has a scene, with the boxes around
-     * mesh parts while Frame shows them and the outline and grid Frame asks for. Warns once each time a frame starts to have several suns, or several sky
-     * lights, and once for each part name a mesh does not have
-     */
+    /** Draws World's and Overlay's meshes as a 3D scene under the sprites */
     void DrawMeshes(class MWorld& World, const struct FRenderFrame& Frame, class MWorld* Overlay = nullptr);
 
-    /**
-     * Rules for tools: leaves out the entities IsHidden accepts, when it is set; with bDimInactive, inactive entities
-     * draw darkly without light rather than not at all. Every mesh is sent again at the next draw
-     */
+    /** Rules for tools: leaves out entities IsHidden accepts; bDimInactive draws them dark */
     void SetEditRules(TFunction<bool(MEntity)> IsHidden, bool bDimInactive);
 
     /** Draws Frame's sprites, in order */
@@ -44,35 +33,23 @@ public: // Functions
     /** Draws Frame's debug shapes, over the sprites */
     void DrawDebug(const struct FRenderFrame& Frame);
 
-    /**
-     * The texture Id when it is loaded; else it asks the render assets to load it on a worker, and returns null until
-     * it is. Tools that draw sprites their own way, such as the editor's viewport, find the textures here
-     */
+    /** The texture Id when loaded; else asks for it to load and returns null */
     [[nodiscard]] const class MTexture* FindTexture(FAssetId Id);
 
 private: // Functions
     /** Warns with Message when bNow is true and bBefore was not, then keeps bNow in bBefore */
     static void WarnOnRise(bool bNow, bool& bBefore, FStringView Message);
 
-    /**
-     * Fills Mesh's slot in the renderer when its mesh is loaded; else asks for it, empties the slot and keeps Mesh to
-     * try again
-     */
+    /** Fills Mesh's slot when its mesh is loaded; else asks for it and keeps Mesh */
     void SendMesh(const FRenderMesh& Mesh);
 
-    /**
-     * Draws the boxes around the parts that World's entities draw, and around those that no entity under their body
-     * draws, where they rest
-     */
+    /** Draws the boxes around the parts that World's entities draw, and unclaimed ones */
     void DrawPartBoxes(class MWorld& World);
 
-    /**
-     * Brings the kept instances up to World's changes, seen at Alpha between steps with Overlay's entities over them,
-     * and sends the meshes that finished loading
-     */
+    /** Brings the kept instances up to World's changes at Alpha and sends loaded meshes */
     void UpdateInstances(class MWorld& World, float Alpha, class MWorld* Overlay);
 
-    /** Draws Frame's lights and those of the meshes that carry lights, and their ranges when Frame shows them */
+    /** Draws Frame's lights and those of meshes that carry lights */
     void DrawLights(const struct FRenderFrame& Frame);
 
     /** The keys of the parts of Mesh that the entities under Body draw */

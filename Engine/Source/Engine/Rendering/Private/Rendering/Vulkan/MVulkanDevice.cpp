@@ -92,7 +92,7 @@ TOptional<int64> MVulkanDevice::GetTraceOffset(uint64& OutGpuTicks) const
     {
         return {};
     }
-    // The CPU clock's reading as trace time: the trace clock counts from its own start on the same clock
+    // The CPU clock's reading as trace time
 #if defined(_WIN32)
     LARGE_INTEGER Frequency;
     QueryPerformanceFrequency(&Frequency);

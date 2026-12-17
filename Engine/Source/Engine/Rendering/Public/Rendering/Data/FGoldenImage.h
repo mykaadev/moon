@@ -14,23 +14,7 @@ struct FGoldenProbe final
     float Nits = 0.0f;
 };
 
-// A golden-image test: a scene drawn offscreen at a fixed size and frame, then compared with a
-// stored picture of how it must look. Read from a .toml file; the stored picture is the .png
-// file of the same name beside it. Probes, when given, are read after the picture and must
-// match their luminance within ProbeTolerance percent
-//
-//     [Golden]
-//     Scene = "6f1c2a4e-0b7d-4c3e-9a51-2d8e7f60b913"
-//     Frames = 30
-//     Width = 640
-//     Height = 360
-//     Exec = "show exposure"
-//     NeedsConsole = false
-//     Arguments = "-Play"
-//     Tolerance = 6
-//     MaxDifferentPercent = 0.5
-//     Probes = [{Pixel = [320, 180], Nits = 1650.0}]
-//     ProbeTolerance = 2.0
+// A golden-image test: an offscreen scene compared with a stored picture, read from .toml
 struct FGoldenImage final
 {
     /** The test's name: its file's name without the extension */
@@ -42,7 +26,7 @@ struct FGoldenImage final
     /** The scene drawn */
     FAssetId Scene;
 
-    /** The frame that is captured, counted from when the assets the scene asked for at the start have loaded */
+    /** The frame that is captured, counted from when the starting assets have loaded */
     uint64 Frames = 30;
 
     /** The size of the picture, in pixels */
@@ -52,12 +36,10 @@ struct FGoldenImage final
     /** Console commands run at the start, separated by ';' */
     FString Exec;
 
-    /** Whether the scene itself runs console commands, such as a tour through the view modes. Builds
-     *  without the console, like Shipping, leave such a test out */
+    /** Whether the scene runs console commands; builds without the console leave such a test out */
     bool bNeedsConsole = false;
 
-    /** The game's own command-line options the test adds before the game starts, such as -Play. Shipping
-     *  builds leave such a test out */
+    /** The game's extra command-line options for the test; Shipping builds skip it */
     FString Arguments;
 
     /** How far a channel of a pixel may be from the stored one, out of 255, and still match */

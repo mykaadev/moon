@@ -1,7 +1,4 @@
-// Lines, points and billboards placed in a 3D scene, drawn over the scene's tonemapped image.
-// Each shape is one quad that the vertex shader builds from the shape: a line widened across
-// the screen, a point as a square of pixels, a billboard as a square facing the eye. A shape
-// that tests depth is hidden where the scene's surfaces are nearer
+// Lines, points and billboards in a 3D scene, drawn over the tonemapped image
 
 import Common;
 
@@ -13,8 +10,7 @@ static const uint ShapeBillboard = 2;
 // One shape
 struct FShape
 {
-    // Where it is, relative to the eye; then a line's width or a point's side in pixels, or a
-    // billboard's side in centimeters
+    // Where it is relative to the eye, then a line's width, point side or billboard side
     float3 From;
     float Size;
 
@@ -62,7 +58,7 @@ struct FVertexOutput
     nointerpolation uint OnTop : ONTOP;
 };
 
-// How far in front of the near plane a clip-space point is: depth is reversed, so the near plane is where z reaches w
+// How far in front of the near plane a clip-space point is
 float InFront(float4 Clip)
 {
     return Clip.w - Clip.z;
@@ -125,7 +121,7 @@ FVertexOutput VertexMain(uint Vertex : SV_VertexID, uint Index : SV_InstanceID)
         End = lerp(End, Start, EndFront / (EndFront - StartFront));
     }
 
-    // Widened across its direction on the screen, by half the width each way, and by half a pixel past each end
+    // Widened across its direction on the screen, by half the width each way
     const float2 StartPixel = Start.xy / Start.w * Constants.ViewportSize * 0.5;
     const float2 EndPixel = End.xy / End.w * Constants.ViewportSize * 0.5;
     const float2 Delta = EndPixel - StartPixel;

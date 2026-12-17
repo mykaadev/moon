@@ -1,6 +1,4 @@
-// The tables the sky is drawn from, each an image covered by one triangle: how much light gets through the
-// air, the light scattered more than once, the light the ground gets from the sky, and the view of sky and
-// ground around one eye. Their light is that of a white sun of TableSun lux
+// The tables the sky is drawn from, lit by a white sun of TableSun lux
 
 import Atmosphere;
 import Common;
@@ -55,9 +53,7 @@ float3 GetGround(float Cosine)
     return Constants.GroundColor * (Sun + Sky);
 }
 
-// Goes from Height along Direction through the air in Steps steps, to the ground when bGround. The steps are short where
-// the air is thick: near an eye in it, and near the ground for an eye above. Without bPhases light scatters evenly,
-// and only once
+// Goes from Height along Direction through the air in Steps steps, to the ground if bGround
 FCollected Collect(float Height, float3 Direction, float3 Sun, bool bGround, int Steps, bool bPhases)
 {
     FCollected Result;
@@ -145,8 +141,7 @@ float4 TransmittanceMain(FScreenOutput Input) : SV_Target
     return float4(exp(-Lost * Length / float(Steps)), 1.0);
 }
 
-// The light scattered more than once at a height under a sun: what comes back once from all around, then the same
-// share of that again, and so on without end
+// Light scattered more than once at a height under a sun, summed over all orders
 [shader("fragment")]
 float4 ScatteringMain(FScreenOutput Input) : SV_Target
 {

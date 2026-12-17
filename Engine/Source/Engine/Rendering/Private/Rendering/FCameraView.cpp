@@ -2,8 +2,7 @@
 
 FCameraView FCameraView::FacingPlane(const FScenePlane& Plane, FVector2 Center, float PixelsPerCentimeter)
 {
-    // Top-down looks down at world +X up the picture; side looks along +X with world +Z up; both have world +Y to the
-    // right
+    // Top-down looks down with +X up; side looks along +X with +Z up; both have +Y right
     if (Plane.Plane == EScenePlane::Side)
     {
         return Orthographic(

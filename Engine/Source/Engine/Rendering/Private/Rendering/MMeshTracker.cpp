@@ -31,7 +31,7 @@ bool MMeshTracker::Gather(
         SentIn.Clear();
     }
 
-    // Another overlay empties the last one's slots; its list goes with it, as overlays are made for a while
+    // Another overlay empties the last one's slots, and its list goes with it
     const uint64 NewOverlay = Overlay != nullptr ? Overlay->GetSerial() : 0;
     const bool bNewOverlay = NewOverlay != OverlaySerial;
     if (bNewOverlay && OverlaySerial != 0)
@@ -67,7 +67,7 @@ bool MMeshTracker::Gather(
 void MMeshTracker::GatherWorld(
     MWorld& World, bool bOverlay, bool bAll, float Alpha, TArray<FRenderMesh>& OutSets, TArray<int32>& OutRemoved)
 {
-    // A world seen for the first time starts its list; one seen before keeps it, as a list lasts as long as its world
+    // A world seen first starts its list; one seen before keeps it
     const uint64 Serial = World.GetSerial();
     if (!Lists.Contains(Serial))
     {

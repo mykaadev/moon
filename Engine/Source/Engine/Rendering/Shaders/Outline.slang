@@ -1,7 +1,4 @@
-// The outline over the scene: a line in one color just outside the edge of the outlined meshes'
-// mask, never inside it, so touching meshes share one line and show no lines between them. Where
-// the scene covers the mesh at the edge, the line shows fainter. The faint outline, around what
-// the mouse is over, is thinner and at half strength
+// The outline over the scene: a line just outside the outlined meshes' mask edge
 
 import Common;
 
@@ -38,16 +35,13 @@ FScreenOutput VertexMain(uint Vertex : SV_VertexID)
     return ScreenTriangle(Vertex);
 }
 
-// Strength of the line through a pixel Distance pixels from a mesh pixel, for a line Width pixels
-// wide, where the scene shows the mesh by Seen: full for the Width pixels next to the mesh, fading
-// over the pixel after them, so a slanted edge stays Width pixels thick
+// Strength of a line through a pixel Distance from a mesh pixel, for a line Width wide
 float LineStrength(float Distance, float Width, float Seen)
 {
     return saturate(Width + 1.0 - Distance) * lerp(CoveredStrength, 1.0, Seen);
 }
 
-// The mask's pixels around this one: the strongest line of each outline that a mask pixel within
-// reach draws here, nothing where this pixel is inside that outline's mask
+// The strongest outline line that a mask pixel in reach draws at this pixel
 [shader("fragment")]
 float4 FragmentMain(FScreenOutput Input) : SV_Target
 {

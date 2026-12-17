@@ -1,6 +1,4 @@
-// Meshes drawn with their instances' transforms and materials, lit in physical units. The
-// result is scene luminance in nits, scaled by the exposure the last frame measured so that it
-// fits in half floats. A debug fragment entry draws the view modes instead
+// Meshes drawn with instance transforms and materials, lit in physical units
 
 import Common;
 import DebugViews;
@@ -64,16 +62,13 @@ FVertexOutput VertexMain(FVertexInput Input, uint Slot : SV_VulkanInstanceID)
     return Output;
 }
 
-// One of the material's images at Coordinate. The coordinate's change across the pixel is taken
-// before any branch, so images read only for some materials still pick the right detail level
+// One of the material's images at Coordinate, with the pixel change taken before any branch
 float4 SampleImage(uint Texture, float2 Coordinate, float2 AcrossX, float2 AcrossY)
 {
     return WrappedTextures[NonUniformResourceIndex(Texture)].SampleGrad(Coordinate, AcrossX, AcrossY);
 }
 
-// The normal tilted by the material's normal image, which stores the tilt in red and green only:
-// the third part is rebuilt, so two-channel compressed images read the same. A mirrored instance
-// turns the bitangent around, since mirroring turns the cross product of normal and tangent around
+// The normal tilted by the material's normal image, which stores red and green only
 float3 MappedNormal(FVertexOutput Input, FMaterial Material, bool bMirrored, float2 Coordinate,
                     float2 AcrossX, float2 AcrossY, float3 Normal)
 {
@@ -90,8 +85,7 @@ float3 MappedNormal(FVertexOutput Input, FMaterial Material, bool bMirrored, flo
     return normalize(Tangent * Scaled.x + Bitangent * Scaled.y + Normal * Up);
 }
 
-// The normal tilted by Tilt, a normal map's red and green, along a frame that follows the
-// texture coordinate across the pixel: for meshes without tangents, such as made in code
+// The normal tilted by Tilt along a frame from the texture coordinate
 float3 TiltedNormal(float3 Normal, float3 PositionAcrossX, float3 PositionAcrossY, float2 AcrossX,
                     float2 AcrossY, float2 Tilt)
 {
@@ -112,10 +106,7 @@ float3 TiltedNormal(float3 Normal, float3 PositionAcrossX, float3 PositionAcross
     return normalize(AlongU * (Scale * Tilt.x) - AlongV * (Scale * Tilt.y) + Normal * Up);
 }
 
-// Blends the layers that follow Material's slot into Surface: each layer's images repeat its
-// tiling times across the coordinates, weighed by the layer weights image, and their color,
-// roughness, metalness and occlusion multiply Surface's. Every layer is read, whatever its weight.
-// Gives the blended normal tilt
+// Blends the layers after Material's slot into Surface; gives the blended normal tilt
 float2 BlendLayers(inout FSurface Surface, FMaterial Material, uint Slot, float2 Coordinate,
                    float2 AcrossX, float2 AcrossY)
 {
@@ -157,8 +148,7 @@ float2 BlendLayers(inout FSurface Surface, FMaterial Material, uint Slot, float2
     return Tilt;
 }
 
-// Multiplies Surface's roughness, metalness, occlusion and light given off by Material's images:
-// occlusion in red, roughness in green, metalness in blue, as one image or two
+// Multiplies Surface's roughness, metalness, occlusion and emission by Material's images
 void ReadMaterialImages(inout FSurface Surface, FMaterial Material, float2 Coordinate, float2 AcrossX, float2 AcrossY)
 {
     if (Material.MetalRoughTexture != 0)
@@ -178,9 +168,7 @@ void ReadMaterialImages(inout FSurface Surface, FMaterial Material, float2 Coord
     }
 }
 
-// The surface of Input's instance at Input's pixel. With bMasked, pixels whose alpha falls below
-// the material's cutoff are cut out; the lit scene asks for that only in the masked entry, so
-// opaque meshes keep early depth tests
+// The surface of Input's instance at its pixel; bMasked cuts pixels below the alpha cutoff
 FSurface EvaluateSurface(FVertexOutput Input, bool bFrontFace, bool bMasked)
 {
     const FSection Section = Draw.Sections[Input.Instance];
@@ -254,8 +242,7 @@ float4 MaskedMain(FVertexOutput Input, bool bFrontFace : SV_IsFrontFace) : SV_Ta
     return Lit(EvaluateSurface(Input, bFrontFace, true));
 }
 
-// Where Position, whose normal is Normal, lies in the sun's shadow: the cascade that shades it,
-// or NoCascade, and whether its region of that cascade's map was drawn this frame
+// Where Position lies in the sun's shadow: its cascade and whether its region was drawn
 void FindCascade(float3 Position, float3 Normal, out uint Cascade, out uint Region)
 {
     float4 Clip;

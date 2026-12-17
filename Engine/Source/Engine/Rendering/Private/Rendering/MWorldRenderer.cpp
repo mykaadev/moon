@@ -77,8 +77,7 @@ void MWorldRenderer::DrawMeshes(MWorld& World, const FRenderFrame& Frame, MWorld
 
 void MWorldRenderer::UpdateInstances(MWorld& World, float Alpha, MWorld* Overlay)
 {
-    // A mesh or a material read again from its changed file is a new one, which every entity showing it takes. A moved origin moves
-    // every place the renderer keeps, and no change list hears of it
+    // A reloaded asset is a new one that entities take; a moved origin moves every kept place
     if (Assets.GetReloads() != Reloads || World.GetOrigin() != Origin)
     {
         Reloads = Assets.GetReloads();
@@ -146,9 +145,7 @@ void MWorldRenderer::DrawLights(const FRenderFrame& Frame)
 
 void MWorldRenderer::DrawPartBoxes(MWorld& World)
 {
-    // A part an entity draws, in a color of its own between green and violet, so it never looks like a warning; a name
-    // its mesh lacks, in red around the whole mesh; a part that no entity under its body draws, in orange where it
-    // rests on that body
+    // Part colors: a drawn part gets its own color, a missing name red, an undrawn part orange
     World.Each<FStaticMeshComponent, FTransformComponent>(
         [this](MEntity Entity, const FStaticMeshComponent& Mesh, const FTransformComponent& Transform)
     {
@@ -202,8 +199,7 @@ TSet<uint64> MWorldRenderer::GetDrawnParts(MEntity Body, FAssetId Mesh)
 
 void MWorldRenderer::DrawBox(const FTransform& World, const FVector& Min, const FVector& Max, FColor Color)
 {
-    // Corner N is on the high side in X when bit 0 is set, in Y when bit 1 is, in Z when bit 2 is; each edge joins two
-    // corners one bit apart
+    // Corner N is high in X, Y, Z when bit 0, 1, 2 is set; each edge joins corners one bit apart
     const FVector Center = (Min + Max) * 0.5f;
     const FVector HalfSize = (Max - Min) * 0.5f;
     TStaticArray<FVector, 8> Corners;
@@ -269,8 +265,7 @@ void MWorldRenderer::WarnOnRise(bool bNow, bool& bBefore, FStringView Message)
 
 void MWorldRenderer::DrawSprites(const FRenderFrame& Frame)
 {
-    // Each run of sprites that share a texture is one call: their triangles, with their tints and regions in the
-    // corners
+    // Each run of sprites sharing a texture is one call, with tints and regions in the corners
     const TArray<FSpriteBatch> Batches = FSpriteBatches::MakeBatches(Frame.Sprites);
     const FCameraView Camera = Renderer.GetCamera();
     const FVector2 OutputSize = Renderer.GetOutputSize();

@@ -3,8 +3,7 @@
 #include "CoreMinimal.h"
 #include "Reflection/PropertyMarkers.h"
 
-// The renderer's settings, such as r.VSync. The renderer reads them as it starts and after
-// each change
+// The renderer's settings, such as r.VSync, read as it starts and after each change
 struct FRenderSettings final
 {
     /** The area of these settings */

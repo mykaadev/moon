@@ -5,10 +5,7 @@
 
 #include <volk.h>
 
-// Times the commands recorded while it lives, as a region that Insights and GPU debuggers show under
-// its name, a string literal
-//
-//     const MGpuZone Zone(*Pass.Frames, Pass.Commands, "GPU.Sky");
+// Times the commands recorded while it lives, as a region named by a string literal
 class MGpuZone final
 {
 public: // Functions

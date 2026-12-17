@@ -34,7 +34,7 @@ FRenderFrame FRenderFrames::Build(MWorld& World, float Alpha, const MDebugDraw* 
         AddDebugShapes(*Debug, World, Alpha, Frame);
     }
 
-    // A camera with perspective shows a 3D scene even before anything is in it, so its exposure and bloom keep working
+    // A perspective camera shows a 3D scene even when it is empty
     Frame.bScene = Frame.bScene || World.HasAny<FStaticMeshComponent>()
         || (Frame.Camera.bValid && Frame.Scene.IsPerspective());
     return Frame;
@@ -43,8 +43,7 @@ FRenderFrame FRenderFrames::Build(MWorld& World, float Alpha, const MDebugDraw* 
 void FRenderFrames::AddSprites(
     MWorld& World, const FScenePlane& Plane, float Alpha, TArray<FRenderSprite>& OutSprites)
 {
-    // The sprites, sorted by draw order; of equal ones, as the scene's sort says, then those that
-    // share a texture together, so they draw in one batch, then by entity, the same every frame
+    // Sprites sorted by draw order, then by shared texture for one batch, then by entity
     const MEntity Settings = FScene::FindSettings(World);
     const FSceneSettingsComponent* const SceneSettings =
         Settings.IsValid() ? Settings.FindComponent<FSceneSettingsComponent>() : nullptr;
@@ -254,7 +253,7 @@ void FRenderFrames::AddMeshLights(
 FRenderLight FRenderFrames::MakeLight(const FVector& Position, const FVector& Direction, const FLinearColor& Color,
     float Candela, float Range, float InnerConeAngle, float OuterConeAngle)
 {
-    // Without a range, a light ends where it falls to 1 lux: at the square root of its candela, in meters
+    // Without a range, a light ends where it falls to 1 lux
     static constexpr float CentimetersPerMeter = 100.0f;
     const FLinearColor Intensity = FLinearColor(Color.R * Candela, Color.G * Candela, Color.B * Candela, 1.0f);
     const float Brightest = FMath::Max(Intensity.R, FMath::Max(Intensity.G, Intensity.B));
@@ -264,8 +263,7 @@ FRenderLight FRenderFrames::MakeLight(const FVector& Position, const FVector& Di
     Light.Intensity = Intensity;
     Light.Range = Range > 0.0f ? Range : CentimetersPerMeter * FMath::Sqrt(FMath::Max(Brightest, 0.0f));
 
-    // An outer cone of 180 degrees shines all around. A spot's cone is at most a half ball, its
-    // inner cone lies inside the outer one, and it fades over at least a small step between them
+    // An outer cone of 180 degrees shines all around; fades need at least a small step
     static constexpr float SmallestFade = 1.0e-4f;
     if (OuterConeAngle < 180.0f)
     {

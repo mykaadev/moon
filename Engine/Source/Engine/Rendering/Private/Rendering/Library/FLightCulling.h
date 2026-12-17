@@ -3,28 +3,16 @@
 #include "CoreMinimal.h"
 #include "Rendering/Data/FDrawList.h"
 
-// Picks the point and spot lights a view draws. A light is kept when the smallest ball around
-// its reach meets the view; of those, only the nearest to the eye are kept, so every pixel's
-// cost stays bounded:
-//
-//     int32 Dropped = 0;
-//     FLightCulling::Select(Scene.Lights, Scene.ViewProjection.GetViewPlanes(), Dropped);
+// Picks the point and spot lights a view draws, keeping the nearest to bound per-pixel cost
 class FLightCulling final
 {
 public: // Functions
     FLightCulling() = delete;
 
-    /**
-     * Keeps of Lights, placed relative to the eye, those that reach into the view whose planes, pointing in, are
-     * Planes: at most MaxLights, nearest the eye first, and of two as near the one added first. OutDropped counts those
-     * that reach into the view but are left out
-     */
+    /** Keeps the nearest lights reaching the view, at most MaxLights; OutDropped counts the rest */
     static void Select(TArray<FDrawLight>& Lights, const TStaticArray<FPlane, 6>& Planes, int32& OutDropped);
 
-    /**
-     * The smallest ball around the space Light reaches: its whole ball for a point light; for a spot light, whose cone
-     * is at most a half ball, the ball around its cone and the cap at its range. XYZ is the center, W the radius
-     */
+    /** The smallest ball around the space Light reaches; XYZ is the center, W the radius */
     [[nodiscard]] static TStaticArray<float, 4> GetBounds(const FDrawLight& Light);
 
 public: // Variables

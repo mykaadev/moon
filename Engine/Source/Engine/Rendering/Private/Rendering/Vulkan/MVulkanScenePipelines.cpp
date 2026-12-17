@@ -52,7 +52,7 @@
 
 #include <cstddef>
 
-// Each struct the scene's shaders read places its fields where those shaders do; a failure names the struct
+// Each struct the scene's shaders read places its fields where they do
 static_assert(FShaderLayout::Matches<FSceneConstants>(MeshLayout, "FSceneConstants"));
 static_assert(FShaderLayout::Matches<FCascadeConstants>(MeshLayout, "FCascade"));
 static_assert(FShaderLayout::Matches<FCloudConstants>(MeshLayout, "FClouds"));

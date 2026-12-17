@@ -32,7 +32,7 @@ A mesh goes from the world to a list of instances, and from there to the GPU and
 
 ## The world as plain data
 
-<!-- stop {"id": "frame-data", "file": "Engine/Source/Engine/Rendering/Private/Rendering/Library/FRenderFrames.cpp", "from": "FRenderFrame FRenderFrames::Build(", "to": null, "mark": ["AddCamera", "AddLights", "AddSprites"], "checked": "b81bfe0cd5f4"} -->
+<!-- stop {"id": "frame-data", "file": "Engine/Source/Engine/Rendering/Private/Rendering/Library/FRenderFrames.cpp", "from": "FRenderFrame FRenderFrames::Build(", "to": null, "mark": ["AddCamera", "AddLights", "AddSprites"], "checked": "37866daa3895"} -->
 
 The engine copies the camera, the lights and the sprites of the world into one structure, with the view mode to draw in. After that, the code that draws them does not need the world.
 
@@ -48,7 +48,7 @@ The renderer updates its list of meshes, and then adds the scene to the picture.
 
 ## Sending only what changed
 
-<!-- stop {"id": "instances", "file": "Engine/Source/Engine/Rendering/Private/Rendering/MWorldRenderer.cpp", "from": "void MWorldRenderer::UpdateInstances(", "to": null, "mark": ["Tracker.Gather", "SendMesh(Mesh)", "Pending"], "checked": "c7a7edd58412"} -->
+<!-- stop {"id": "instances", "file": "Engine/Source/Engine/Rendering/Private/Rendering/MWorldRenderer.cpp", "from": "void MWorldRenderer::UpdateInstances(", "to": null, "mark": ["Tracker.Gather", "SendMesh(Mesh)", "Pending"], "checked": "043bd0a152da"} -->
 
 The renderer sends only the meshes that changed since the last frame. A mesh that is not loaded waits in a list until it is ready.
 
@@ -64,7 +64,7 @@ If the mesh is not loaded, the engine asks for it and draws nothing yet. If it i
 
 ## The instance list
 
-<!-- stop {"id": "instance-set", "file": "Engine/Source/Engine/Rendering/Private/Rendering/MInstanceScene.cpp", "from": "void MInstanceScene::Set(", "to": null, "mark": ["Primitives[Slot] = Primitive", "MarkChanged", "MarkCaster"], "checked": "418a584ab6a8"} -->
+<!-- stop {"id": "instance-set", "file": "Engine/Source/Engine/Rendering/Private/Rendering/MInstanceScene.cpp", "from": "void MInstanceScene::Set(", "to": null, "mark": ["Primitives[Slot] = Primitive", "MarkChanged", "MarkCaster"], "checked": "fe1f4f33a0bf"} -->
 
 This list holds each mesh in the scene, in the form that the GPU uses. When one moves, only its data and the shadows near it are made again.
 
@@ -76,7 +76,7 @@ This list holds each mesh in the scene, in the form that the GPU uses. When one 
 
 ## The passes of a lit scene
 
-<!-- stop {"id": "record-lit", "file": "Engine/Source/Engine/Rendering/Private/Rendering/Vulkan/MVulkanScene.cpp", "from": "void MVulkanScene::RecordLit(", "to": null, "mark": ["FVulkanShadows::Plan", "FVulkanCulling::Record", "FVulkanShadows::Record", "FVulkanMeshPass::Record", "RecordExposure", "RecordBloom"], "checked": "d2649bf18765"} -->
+<!-- stop {"id": "record-lit", "file": "Engine/Source/Engine/Rendering/Private/Rendering/Vulkan/MVulkanScene.cpp", "from": "void MVulkanScene::RecordLit(", "to": null, "mark": ["FVulkanShadows::Plan", "FVulkanCulling::Record", "FVulkanShadows::Record", "FVulkanMeshPass::Record", "RecordExposure", "RecordBloom"], "checked": "43b2eb48222b"} -->
 
 This is the order of a frame in 3D: the GPU finds what is visible, draws the shadows, and draws the meshes and the sky. Then it adds clouds, haze and fog, exposure, and bloom.
 

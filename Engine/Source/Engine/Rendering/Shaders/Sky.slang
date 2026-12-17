@@ -1,6 +1,4 @@
-// The sky behind a scene, and below it the planet's ground or more of the sky, read from the sky view. Behind its air lie
-// the Milky Way, the sun's disk and the moon's.
-// One triangle at the farthest depth, so it shows only where no surface is
+// The sky behind a scene, and below it the planet's ground, read from the sky view
 
 import Atmosphere;
 import Common;
@@ -25,7 +23,7 @@ struct FSkyConstants
     float3 Forward;
     uint Transmittance;
 
-    // The way from the picture's middle to its right edge, and to its top edge, a centimeter in front of the eye
+    // The way from the picture's middle to its right and top edges
     float3 Right;
     uint SkyView;
     float3 Up;
@@ -34,17 +32,15 @@ struct FSkyConstants
 [[vk::push_constant]]
 ConstantBuffer<FSkyConstants> Constants;
 
-// The brightest the sun's disk gets once exposed: the real one is many times more, which no screen shows, and it
-// would fill the picture with glow. At night the same goes for the moon's, whose seas would be lost
+// The brightest the sun's and moon's disks get once exposed
 static const float BrightestSun = 1000.0;
 static const float BrightestMoon = 1.5;
 
-// How bright the Milky Way is on the screen where it is brightest, and the magnitude of the stars it goes with: it shows
-// when they do
+// How bright the Milky Way is at its brightest, and the star magnitude it goes with
 static const float MilkyWayLight = 0.16;
 static const float MilkyWayMagnitude = 4.5;
 
-// The seas of the moon: how far east and north each one's middle is, in degrees, and how far it reaches, in radians
+// The seas of the moon: where each one's middle is, and how far it reaches
 static const float3 Seas[12] = {
     float3(-16.0, 33.0, 0.33), float3(18.0, 28.0, 0.19), float3(31.0, 8.0, 0.24), float3(59.0, 17.0, 0.15),
     float3(51.0, -8.0, 0.20), float3(35.0, -15.0, 0.11), float3(-17.0, -21.0, 0.20), float3(-39.0, -24.0, 0.13),
@@ -64,8 +60,7 @@ float3 Limit(float3 Light, float Brightest)
     return Light * min(1.0, Brightest / max(max(Light.r, max(Light.g, Light.b)), 1e-6));
 }
 
-// The share of light that the moon's ground sends back where its unit normal is Normal: X to its east, Y to its north and
-// Z toward the planet. Its seas are dark, and the rays of one young crater bright
+// The share of light the moon's ground sends back where its normal is Normal
 float GetMoonGround(float3 Normal)
 {
     float Depth = 0.0;
@@ -83,8 +78,7 @@ float GetMoonGround(float3 Normal)
     return lerp(0.92, 0.50, Sea) + 0.25 * Rays * (1.0 - 0.6 * Sea) + 0.22 * Spots;
 }
 
-// The disk of the moon along Ray, as exposed light above the air, and in the last number the share of the pixel that it
-// covers. Pixel is how far it is to the next pixel's ray
+// The moon's disk along Ray as exposed light, and the share of the pixel it covers
 float4 GetMoon(float3 Ray, float Pixel)
 {
     FSceneConstants* Scene = Constants.Scene;
@@ -100,7 +94,7 @@ float4 GetMoon(float3 Ray, float Pixel)
         return float4(0.0);
     }
 
-    // Its dust sends light back toward where it comes from, so a full moon is as bright at its edge as in its middle
+    // Its dust sends light back where it came from, so a full moon is bright to its edge
     const float3 Normal = float3(Place / max(Away, 1.0), sqrt(saturate(1.0 - Away * Away)));
     const float3 Sun = float3(dot(Scene.SkySunDirection, Scene.MoonRight), dot(Scene.SkySunDirection, Scene.MoonUp),
                               -dot(Scene.SkySunDirection, Scene.MoonDirection));
@@ -141,8 +135,7 @@ float4 FragmentMain(FScreenOutput Input) : SV_Target
     const float3 Through = FromSpace(Constants.Transmittance, Constants.PlanetRadius, Constants.Height, Ray.z);
     const float3 Air = Seen.rgb * (Above / TableSun) + Scene.NightAir * (1.0 - Through);
 
-    // What lies behind the air: the Milky Way where the sky is dark enough, the sun's disk, its edge one pixel soft, and the
-    // moon in front of both. The two disks end at the planet's edge
+    // What lies behind the air: the Milky Way, the sun's disk and the moon
     const float Stars = StarLimit(Luminance(Air), Constants.Exposure.Exposure);
     const bool bSpace = Ray.z > Horizon;
     const bool bMilkyWay = Scene.MilkyWay != 0 && Constants.Exposure.Measured > 0.5 && (bSpace || bBelow);
@@ -158,8 +151,7 @@ float4 FragmentMain(FScreenOutput Input) : SV_Target
         Color += lerp(Behind, Moon.rgb * Through, Moon.a);
     }
 
-    // The exposure counts a pixel by two less its opacity: a surface fully, black space, a sky with stars and the sky below
-    // the horizon not at all
+    // The exposure counts a pixel by two less its opacity
     const float Counted = Seen.a * saturate((6.5 - StarLimit(Luminance(Air))) / 2.5);
     return float4(min(Color, 60000.0), bBelow ? 2.0 : 2.0 - Counted);
 }

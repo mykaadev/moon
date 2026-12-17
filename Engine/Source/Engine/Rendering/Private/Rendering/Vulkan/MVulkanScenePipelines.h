@@ -74,13 +74,7 @@ enum class EScenePipeline : uint8
     Count,
 };
 
-// The renderer's pipelines, 3D and 2D, and the layout they share: the texture array, and push
-// constants for every stage. Each pipeline is made from a shader built into the program, and made
-// again when that shader is reloaded
-//
-//     Pipelines.Bind(Commands, EScenePipeline::Tonemap);
-//     Pipelines.PushConstants(Commands, Constants);
-//     vkCmdDraw(Commands, 3, 1, 0, 0);
+// The renderer's 3D and 2D pipelines and their shared layout; rebuilt when a shader reloads
 class MVulkanScenePipelines final
 {
 public: // Functions
@@ -104,23 +98,22 @@ public: // Functions
         vkCmdPushConstants(Commands, Layout, PushStages, 0, sizeof(ConstantsType), &Constants);
     }
 
-    /** Uses the shader Name for every pipeline made from it, from now on; waits for the GPU first. On an error the old
-     *  ones stay. An error too when no pipeline uses Name */
+    /** Uses the shader Name for every pipeline made from it, after waiting for the GPU */
     TResult<void> Reload(FStringView Name, TArrayView<const uint32> Spirv);
 
     /** The format of the image of scene light */
     static constexpr VkFormat LightFormat = VK_FORMAT_R16G16B16A16_SFLOAT;
 
-    /** The format of depth: 1 at the near plane, toward 0 far away. Shadow maps use it too, 1 nearest the sun */
+    /** The format of depth: 1 at the near plane, toward 0 far away */
     static constexpr VkFormat DepthFormat = VK_FORMAT_D32_SFLOAT;
 
     /** The format of the outline's mask: each outline's cover and whether the scene shows it */
     static constexpr VkFormat OutlineMaskFormat = VK_FORMAT_R8G8B8A8_UNORM;
 
-    /** The format of the share of the picture that is fog in shadow, and how near the surface behind it is */
+    /** The format of the share of the picture that is fog in shadow */
     static constexpr VkFormat FogShaftsFormat = VK_FORMAT_R16G16_SFLOAT;
 
-    /** The formats of the images of the clouds' noise, and of the share of light that comes through them */
+    /** The formats of the clouds' noise images and the light share that comes through */
     static constexpr VkFormat CloudNoiseFormat = VK_FORMAT_R8G8_UNORM;
     static constexpr VkFormat CloudShadowFormat = VK_FORMAT_R8_UNORM;
 
@@ -128,9 +121,7 @@ public: // Functions
     static constexpr uint32 PushConstantBytes = 128;
 
 private: // Types
-    // A shader file's name, without extension, and its SPIR-V built into the program
-    //
-    //     AddFullScreen(EScenePipeline::Sky, "Sky", FShaderCode("Sky", SkySpirv), LightFormat);
+    // A shader file's name without extension, and its SPIR-V built into the program
     struct FShaderCode final
     {
         /** Constructor */
@@ -157,19 +148,19 @@ private: // Functions
     /** Describes every pipeline */
     void DescribeAll();
 
-    /** Describes the pipelines that draw meshes, into the scene's light, shadow maps and the outline's mask */
+    /** Describes the pipelines that draw meshes into the scene, shadow maps and mask */
     void DescribeMeshes();
 
     /** Describes the pipelines of the sky, the night, the fog and the clouds */
     void DescribeAir();
 
-    /** Describes Pipeline, made from Shader and named Label; gives the description, to write what is its own */
+    /** Describes Pipeline, made from Shader and named Label */
     FPipelineDesc& Add(EScenePipeline Pipeline, const char* Label, const FShaderCode& Shader);
 
     /** The same for lit meshes drawn with the entry point Fragment of the mesh shader */
     FPipelineDesc& AddMesh(EScenePipeline Pipeline, const char* Label, const char* Fragment);
 
-    /** The same for a pipeline whose shader makes its own vertices, such as a full-screen triangle, drawn into Color */
+    /** The same for a pipeline whose shader makes its own vertices, drawn into Color */
     FPipelineDesc& AddFullScreen(
         EScenePipeline Pipeline, const char* Label, const FShaderCode& Shader, VkFormat Color);
 
@@ -188,7 +179,7 @@ private: // Variables
     /** The layout every pipeline shares */
     VkPipelineLayout Layout = VK_NULL_HANDLE;
 
-    /** How every pipeline is made, and the pipeline, made again when its shader is reloaded; by EScenePipeline */
+    /** How every pipeline is made, and the pipeline itself, by EScenePipeline */
     FPipelineDesc Descs[static_cast<int32>(EScenePipeline::Count)];
     VkPipeline Handles[static_cast<int32>(EScenePipeline::Count)] = {};
 };

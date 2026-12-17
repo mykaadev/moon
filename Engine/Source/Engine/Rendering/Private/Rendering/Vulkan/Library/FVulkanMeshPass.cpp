@@ -65,8 +65,7 @@ void FVulkanMeshPass::WriteConstants(FVulkanScenePass& Pass, const FVulkanShadow
 
 void FVulkanMeshPass::Record(FVulkanScenePass& Pass, const FVulkanShadowFrame& Shadows, const FCullConstants& Cull)
 {
-    // With occlusion culling, first what the camera saw last frame, then what the second pass finds the depth of those
-    // leaves in sight
+    // Occlusion culling draws last frame's seen meshes first, then what the second pass finds
     const MGpuZone Zone(*Pass.Frames, Pass.Commands, "GPU.Meshes");
     RecordPass(Pass, Shadows, Cull, 0);
     if (Pass.bTwoPasses)

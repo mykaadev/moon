@@ -1,6 +1,4 @@
-// The clouds of a view, followed along the way through each second pixel of every second row, then smoothed: how much of the
-// sun's light and of the light from all around they send to the eye, how much of the picture behind them stays, and how far away
-// they are. And the shadow they throw: how much light comes through the layer, seen along the light of the meshes
+// The clouds of a view and the shadow they throw, marched then smoothed
 
 import Atmosphere;
 import Clouds;
@@ -21,8 +19,7 @@ struct FCloudMarchConstants
     float3 Forward;
     uint Depth;
 
-    // The way from the picture's middle to its right edge, and to its top edge, a centimeter in front of the eye, with the
-    // nearest distance seen, in centimeters, and the marched image, for smoothing it
+    // The way to the picture's right and top edges
     float3 Right;
     float NearClip;
     float3 Up;
@@ -37,7 +34,7 @@ ConstantBuffer<FCloudMarchConstants> Constants;
 
 static const float Kilometer = 1e5;
 
-// The most steps of a way, how much farther one goes in clear air, and after how many clear ones in a row
+// The most steps of a way, how much farther one goes in clear air
 static const int MostSteps = 192;
 static const float ClearStep = 3.0;
 static const int ClearInARow = 4;
@@ -64,7 +61,7 @@ FScreenOutput VertexMain(uint Vertex : SV_VertexID)
     return ScreenTriangle(Vertex);
 }
 
-// The two distances at which a line from the eye along Cosine is as high as Height; the first is past the second when it never is
+// The two distances at which a line from the eye along Cosine is as high as Height
 float2 CrossHeight(float Cosine, float Height)
 {
     const float Toward = -(Constants.PlanetRadius + Constants.Height) * Cosine;
@@ -73,7 +70,7 @@ float2 CrossHeight(float Cosine, float Height)
     return Square < 0.0 ? float2(1.0, -1.0) : float2(Toward - Half, Toward + Half);
 }
 
-// Where the first part of the way along Cosine that lies in the clouds' layer, and in front of End, starts and ends
+// Where the part of the way along Cosine in the clouds' layer starts and ends
 float2 FindLayer(FClouds Clouds, float Cosine, float End)
 {
     const float2 Low = CrossHeight(Cosine, Clouds.Bottom);
@@ -94,8 +91,7 @@ float2 FindLayer(FClouds Clouds, float Cosine, float End)
     return float2(Part.x, min(min(Part.y, Part.x + Farthest), Stop));
 }
 
-// The share of light that a cloud sends on at an angle of cosine Cosine from its way, mostly ahead and a little back; with
-// less than 1 of Share more evenly
+// The share of light a cloud sends on at an angle of cosine Cosine from its way
 float GetCloudPhase(float Cosine, float Share)
 {
     const float Ahead = 0.75 * Share;
@@ -105,8 +101,7 @@ float GetCloudPhase(float Cosine, float Share)
     return lerp(First, Second, 0.35) / (4.0 * Pi);
 }
 
-// How much cloud lies between a point and the sun: the point is at Place and at the share Up of the layer's height, Distance
-// from the eye
+// How much cloud lies between a point and the sun
 float GetCloudToSun(FClouds Clouds, float2 Place, float Up, float Distance)
 {
     // Straight up leans as the planet curves
@@ -140,8 +135,7 @@ float FindEdge(FClouds Clouds, float3 Direction, float Clear, float Inside)
     return Inside;
 }
 
-// The shares of the light of the sun and of the light from all around that the clouds send to the eye, the share of the
-// picture that stays, and the distance of the clouds, in kilometers, times the share that does not
+// The cloud light shares sent to the eye
 [shader("fragment")]
 float4 MarchMain(FScreenOutput Input) : SV_Target
 {
@@ -174,7 +168,7 @@ float4 MarchMain(FScreenOutput Input) : SV_Target
     float Distance = Part.x + min(max(Shortest, Part.x * PerDistance), Longest) * GetStart(Small);
     for (int Index = 0; Index < MostSteps && Distance < Part.y && Through > LeastLight; ++Index)
     {
-        // Steps as long as what one can see there, longer where little light is left to lose, and in clear air
+        // Steps as long as what one can see there, longer in clear air
         const float Step = min(max(Shortest, Distance * PerDistance), Longest) * lerp(3.0, 0.8, Through);
         const float Up = GetShareUp(Clouds, Direction.z, Distance);
         const float2 Place = Direction.xy * Distance;
@@ -188,15 +182,14 @@ float4 MarchMain(FScreenOutput Input) : SV_Target
         }
         if (LastClear > 0.0)
         {
-            // Into a cloud: back to its edge, or pixels side by side would start at other depths of it and show as dots
+            // Into a cloud: back to its edge, so neighbor pixels do not show as dots
             Distance = FindEdge(Clouds, Direction, LastClear, Distance);
             LastClear = 0.0;
             Clear = 0;
             continue;
         }
 
-        // The light scattered once, and two wider copies of it that get deeper, for light scattered many times. With these shares
-        // a thick cloud sends back four fifths of the light, as a real one does
+        // The light scattered once and two wider copies for light scattered many times
         const float ToSun = GetCloudToSun(Clouds, Place, Up, Distance);
         const float3 Arrives = exp(-ToSun * float3(1.0, 0.35, 0.08)) * float3(1.0, 1.0, 2.2);
         const float Kept = exp(-Cloud * CloudLoss * Step);
@@ -221,8 +214,7 @@ float GetNearnessBehind(int2 Small, uint2 Whole)
     return GetNearness(Depth, Constants.NearClip, Farthest * Kilometer);
 }
 
-// The mean of two by two pixels of the marched image, whose starts lie a quarter of a step apart, of those only in front of the
-// same surface. More would hide the starts better, and the clouds' edges too
+// The mean of two by two marched pixels, only those in front of the same surface
 [shader("fragment")]
 float4 SmoothMain(FScreenOutput Input) : SV_Target
 {
@@ -249,7 +241,7 @@ float4 SmoothMain(FScreenOutput Input) : SV_Target
     return Sum / max(Count, 1.0);
 }
 
-// The share of the light of the meshes that comes through the whole layer, along the way that starts at its bottom here
+// The share of the meshes' light that comes through the whole layer
 [shader("fragment")]
 float ShadowMain(FScreenOutput Input) : SV_Target
 {

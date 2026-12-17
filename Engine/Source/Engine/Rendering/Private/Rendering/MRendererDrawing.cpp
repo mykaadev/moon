@@ -6,7 +6,7 @@
 #include "Rendering/MTexture.h"
 #include "Rendering/Vulkan/MVulkanDevice.h"
 
-// The texture coordinates of a quad that shows a whole texture, corner by corner clockwise from the top left
+// The texture coordinates of a quad that shows a whole texture
 static constexpr TStaticArray<FVector2, 4> UnitQuadCoordinates = {
     FVector2(0.0f, 0.0f), FVector2(1.0f, 0.0f), FVector2(1.0f, 1.0f), FVector2(0.0f, 1.0f)};
 
@@ -100,8 +100,7 @@ void MRenderer::DrawLine(FVector2 From, FVector2 To, FColor Color, float Thickne
 void MRenderer::DrawTexturePart(const MTexture& Texture, FVector2 SourcePosition, FVector2 SourceSize,
     FVector2 TargetPosition, FVector2 TargetSize, FColor Tint, float RotationRadians)
 {
-    // The corners around the rectangle's center; on the screen Y points down, so turning counterclockwise is a negative
-    // angle
+    // Corners around the center; screen Y points down, so counterclockwise is a negative angle
     const FVector2 Half = TargetSize * 0.5f;
     const FVector2 Center = TargetPosition + Half;
     const float Cosine = FMath::Cos(-RotationRadians);

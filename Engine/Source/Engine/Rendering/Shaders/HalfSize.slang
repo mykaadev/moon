@@ -1,14 +1,7 @@
-// Images of half the picture's width and height, for what is followed along the way through a pixel and costs too much for
-// each one: the light shafts and the clouds. Each small pixel stands for four of the picture and starts its way at another
-// point. The mean of four by four of them hides that, and only pixels of the same surface are mixed, so edges stay sharp
-//
-//     const float Start = GetStart(Small);                              // marched, with small pixel Small
-//     Weight = GetSameSurface(Seen, Here, Slope, float2(X, Y));         // smoothed, over four by four small pixels
-//     const FSmallPixels Nearest = GetSmallPixels(Place);               // read, at a pixel of the picture
+// Half-size images for what is followed along the way through a pixel
 module HalfSize;
 
-// The nearness of a surface this many centimeters away is 1. A plane's changes evenly over the picture, and numbers of 16
-// bits hold it from near to far
+// The nearness of a surface this many centimeters away is 1
 static const float Near = 10000.0;
 
 // Where each pixel of a square of four by four starts, in sixteenths of a step
@@ -26,20 +19,19 @@ public uint2 GetWhole(uint2 Small, uint2 Size)
     return min(Small * 2, Size - 1);
 }
 
-// How near a surface of depth Depth is, in a view with the near plane NearClip; past Farthest, in centimeters, all are the same
+// How near a surface of depth Depth is, with near plane NearClip
 public float GetNearness(float Depth, float NearClip, float Farthest)
 {
     return Near * max(Depth / NearClip, 1.0 / Farthest);
 }
 
-// The smaller change of the nearness, on one side of a pixel or the other: on a surface's edge, the surface's own
+// The smaller change of the nearness, on one side of a pixel or the other
 public float GetSlope(float Back, float Here, float Front)
 {
     return abs(Here - Back) < abs(Front - Here) ? Here - Back : Front - Here;
 }
 
-// How much a small pixel of nearness Seen counts for one of nearness Here that is Away small pixels from it: 1 when it is about
-// as near as the plane through Here that changes by Slope, 0 when it is of another surface
+// How much a small pixel Away from this one counts, by whether it shares the surface
 public float GetSameSurface(float Seen, float Here, float2 Slope, float2 Away)
 {
     return saturate(2.0 - abs(Seen - Here - dot(Slope, Away)) / (0.05 * Here));
@@ -58,7 +50,7 @@ public struct FSmallPixels
         return clamp(Corner + int2(Index & 1, Index >> 1), int2(0), int2(Size) - 1);
     }
 
-    // How much it counts: more the nearer it is, and mostly when its surface is as near, with nearness Seen, as Here
+    // How much it counts: more when it is near and its surface is as near as Here
     public float GetWeight(int Index, float Seen, float Here)
     {
         const float2 Sides = lerp(1.0 - Share, Share, float2(Index & 1, Index >> 1)) + 1e-3;
@@ -67,8 +59,7 @@ public struct FSmallPixels
     }
 };
 
-// The small pixels around Place, in pixels of the picture. A smoothed image lies one pixel on: its squares have their middle
-// between four pixels
+// The small pixels around Place, in pixels of the picture
 public FSmallPixels GetSmallPixels(float2 Place)
 {
     const float2 Point = (Place - 1.5) * 0.5;

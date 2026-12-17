@@ -1,8 +1,4 @@
-// The air between the eye and the scene: the sky's haze, which fades far surfaces into the sky behind them, and a fog
-// that lies over a height, lit by the sun and the light from all around. How much of each lies on a way has an exact
-// formula, so neither has steps. Only the fog that lies in the sun's shadows is followed along the way, in an image of
-// half the size: marched, then smoothed, then read by the last step. That step also puts the clouds into the air, from an
-// image of their own
+// The air between the eye and the scene: sky haze and a height fog
 
 import Atmosphere;
 import Clouds;
@@ -20,8 +16,7 @@ struct FFogConstants
     float3 Forward;
     uint Depth;
 
-    // The way from the picture's middle to its right edge, a centimeter in front of the eye, and the image of the fog in
-    // shadow; 0 for none
+    // The way to the picture's right edge, and the image of the fog in shadow; 0 for none
     float3 Right;
     uint Shafts;
 
@@ -29,20 +24,19 @@ struct FFogConstants
     float3 Up;
     uint SkyView;
 
-    // The share of light that the fog sends on, per color, and how much it takes away where it is thickest, per centimeter;
-    // 0 for no fog
+    // The share of light the fog sends on per color, and its loss per centimeter at its thickest
     float3 FogColor;
     float FogLoss;
 
-    // How high the eye is above the thickest fog, and the height over which the fog thins to about a third, in centimeters
+    // How high the eye is above the thickest fog, and the height it thins over, in centimeters
     float FogAbove;
     float FogHeight;
 
-    // The nearest distance seen, in centimeters, and the table of how much light comes through the sky's air from space
+    // The nearest distance seen, in centimeters, and the transmittance table
     float NearClip;
     uint Transmittance;
 
-    // The light of the meshes on the ground at noon, in lux, which at night is the moon's, and how high the eye is above the ground, in kilometers
+    // The mesh light on the ground at noon in lux, and the eye height in kilometers
     float3 SunLight;
     float Height;
 
@@ -51,7 +45,7 @@ struct FFogConstants
     float AirDensity;
     float Haze;
 
-    // 1 when the fog's shadows are known, so it glows around the sun everywhere; 0 to glow only over the sky and far surfaces
+    // 1 when the fog's shadows are known so it glows around the sun everywhere
     uint Glow;
 };
 
@@ -81,8 +75,7 @@ struct FSight
     // False where the scene has no surface
     bool bSurface;
 
-    // How fast the way rises against the fog. Without a surface it is counted from the planet's edge, or where it meets
-    // the planet's ground, so from far above the fog stays on the ground
+    // How fast the way rises against the fog
     float Rise;
 };
 
@@ -105,7 +98,7 @@ FSight GetSight(float2 Place, float Depth)
         Sight.Rise = Cosine - Edge;
         if (Cosine < Edge)
         {
-            // Below the planet's edge the way ends on its ground, and falls as steeply as it meets the round ground there
+            // Below the planet's edge the way ends on its ground
             Sight.Rise = -sqrt(max(Cosine * Cosine - Over * (2.0 + Over) * (1.0 - Cosine * Cosine), 1e-12));
             Sight.Distance = min(Constants.Height * Kilometer / -Sight.Rise, Endless);
         }
@@ -125,7 +118,7 @@ float GetShaftNearness(float Depth)
     return GetNearness(Depth, Constants.NearClip, Constants.Scene.ShadowDistance);
 }
 
-// How much of the sun a shadow takes at Position: 0 where it shines, 1 in full shadow, and 0 past the shadows
+// How much of the sun a shadow takes at Position, 0 for lit to 1 for full shadow
 float GetShade(float3 Position)
 {
     FSceneConstants* Scene = Constants.Scene;
@@ -151,8 +144,7 @@ FScreenOutput VertexMain(uint Vertex : SV_VertexID)
     return ScreenTriangle(Vertex);
 }
 
-// How much of the picture is fog in shadow, along the way through the first of the four pixels that one pixel of the small
-// image stands for, and the nearness of what lies behind it. Each point stands for the fog of its part of the way
+// How much of the picture is fog in shadow, and the nearness of what lies behind it
 [shader("fragment")]
 float2 MarchMain(FScreenOutput Input) : SV_Target
 {
@@ -201,8 +193,7 @@ float2 MarchMain(FScreenOutput Input) : SV_Target
     return float2(Shaded, Behind);
 }
 
-// The mean of four by four pixels of the marched image, which holds each start once. Only pixels of the same surface count:
-// those about as near as the plane through this one
+// The mean of four by four marched pixels of the same surface
 [shader("fragment")]
 float2 SmoothMain(FScreenOutput Input) : SV_Target
 {
@@ -231,8 +222,7 @@ float2 SmoothMain(FScreenOutput Input) : SV_Target
     return float2(Sum / max(Count, 1.0), Here + 0.5 * (Slope.x + Slope.y));
 }
 
-// How much of the picture at Place, where the depth image holds Depth, is fog in shadow: of the four nearest pixels of the
-// small image, mostly those of the same surface
+// How much of the picture at Place is fog in shadow, mostly from the same surface
 float ReadShafts(float2 Place, float Depth)
 {
     if (Constants.Shafts == 0)
@@ -258,8 +248,7 @@ float ReadShafts(float2 Place, float Depth)
     return Sum / Count;
 }
 
-// How much the fog in front of Sight glows around the sun. Without light shafts nothing tells whether the sun reaches that
-// fog, and a glow would shine through walls, so a near surface has none. It comes back toward the end of the shadows
+// How much the fog in front of Sight glows around the sun
 float GetGlow(FSight Sight)
 {
     if (Constants.Glow != 0 || !Sight.bSurface)
@@ -270,9 +259,7 @@ float GetGlow(FSight Sight)
     return Far * Far;
 }
 
-// The light that the fog sends toward the eye from Direction: Lit is the share of the picture that is fog in the sun, Fog
-// the share that is any fog, half of it nearer than Halfway. Half of the sun's light counts as scattered more than once, so
-// evenly; with less Glow, more
+// The light the fog sends toward the eye from Direction
 float3 GetFogLight(float3 Direction, float Glow, float Fog, float Lit, float Halfway)
 {
     FSceneConstants* Scene = Constants.Scene;
@@ -314,14 +301,13 @@ FHazeSight GetHaze(FSight Sight)
 // What the air in front of something does
 struct FAirInFront
 {
-    // The light it adds, and the share that it lets through: of the light behind it, and of that light for the fog alone
+    // The light it adds, and the share it lets through
     float3 Added;
     float3 Kept;
     float Clear;
 };
 
-// The air in front of what Sight sees, where Shaded is the share of the picture that is fog in shadow. The fog stands in the
-// haze where half of it is passed, so far fog fades too
+// The air in front of what Sight sees, given the share Shaded that is fog in shadow
 FAirInFront GetAirInFront(FSight Sight, float Shaded)
 {
     // The fog. A flat background has no light to mix with, so the fog covers it
@@ -336,7 +322,7 @@ FAirInFront GetAirInFront(FSight Sight, float Shaded)
         Fog = GetFogLight(Sight.Direction, GetGlow(Sight), 1.0 - Clear, max(1.0 - Clear - Shaded, 0.0), Halfway);
     }
 
-    // The haze: of the sky's light, the share of the way to space that lies in front of the surface, and of the fog
+    // The haze in front of the surface: the sky's air share, and the fog
     FAirInFront Front;
     Front.Added = Fog;
     Front.Kept = float3(Clear);
@@ -362,8 +348,7 @@ FAirInFront GetAirInFront(FSight Sight, float Shaded)
     return Front;
 }
 
-// The clouds at Place, where the depth image holds Depth, as their image keeps them: of the four nearest pixels of it, mostly
-// those in front of the same surface. Without clouds the whole picture stays
+// The clouds at Place as their image keeps them, mostly from the same surface
 float4 ReadClouds(float2 Place, float Depth)
 {
     static const float Farthest = 6e6;
@@ -392,7 +377,7 @@ float4 ReadClouds(float2 Place, float Depth)
     return Sum / Count;
 }
 
-// The sight of what is Distance kilometers away along Sight's way, where the way has curved with the planet
+// The sight of what is Distance kilometers away, along a way curved with the planet
 FSight GetSightOfCloud(FSight Sight, float Distance)
 {
     Sight.bSurface = true;
@@ -401,8 +386,7 @@ FSight GetSightOfCloud(FSight Sight, float Distance)
     return Sight;
 }
 
-// The light of clouds Distance kilometers away along Direction, which send on the shares Sent of the sun's light and of the light
-// from all around. Both are those at the clouds: from space, part of them can lie in the night
+// The light of clouds Distance kilometers away along Direction
 float3 GetCloudLight(float2 Sent, float3 Direction, float Distance)
 {
     FSceneConstants* Scene = Constants.Scene;
@@ -433,8 +417,7 @@ struct FFogOutput
     float4 Kept : SV_Target1;
 };
 
-// Haze, fog and clouds over the picture, as exposed light. A pixel counts for the exposure as a surface does, by the share
-// of fog and clouds in it
+// Haze, fog and clouds over the picture, as exposed light
 [shader("fragment")]
 FFogOutput FogMain(FScreenOutput Input)
 {

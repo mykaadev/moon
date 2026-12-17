@@ -1,11 +1,9 @@
-// The colors of the views that show what the renderer does instead of the lit scene, shared by
-// the debug entry points of the scene's shaders
+// The colors of the debug views, shared by the scene shaders' debug entry points
 module DebugViews;
 
 import Common;
 
-// The view modes, numbered as the engine numbers them. The lit scene and the exposure false
-// color (5) are drawn by the lit entry point, not the debug ones
+// The view modes, numbered as the engine numbers them
 
 // The lit scene
 public static const uint DebugLit = 0;
@@ -46,12 +44,10 @@ public static const uint DebugLod = 12;
 // Each placed mesh sent to the GPU this frame in the ramp's first color, over the others in gray
 public static const uint DebugUploaded = 13;
 
-// Each placed mesh drawn because the camera saw it last frame in the ramp's first color, and each one
-// occlusion culling's second pass found in its second
+// Each placed mesh by whether the camera saw it last or the second pass found it
 public static const uint DebugOcclusion = 14;
 
-// Where a pixel lies in the sun's shadow, as the shadow region view's ramp numbers them
-// Past the shadows
+// Where a pixel lies in the sun's shadow, as the shadow region ramp numbers it
 public static const uint ShadowNone = 0;
 
 // In a cascade drawn every frame
@@ -69,7 +65,7 @@ public static const uint ShadowMoving = 4;
 // The cascade of a pixel that no shadow cascade holds
 public static const uint NoCascade = 4;
 
-// The color of pixels with no texture in the mip level view, and past the shadows in the cascade view
+// The color of pixels with no texture in the mip view and past the cascade shadows
 static const float3 NoValue = float3(0x73, 0x73, 0x73) / 255.0;
 
 // What the debug entry points know of one pixel
@@ -78,8 +74,7 @@ public struct FDebugPixel
     // The surface's linear base color, texture and tint together
     public float3 BaseColor;
 
-    // How much the surface faces the eye, from 0.35 edge on to 1 head on, which keeps the shapes
-    // readable in flat colors
+    // How much the surface faces the eye, from 0.35 edge on to 1 head on
     public float Shade;
 
     // Its draw among the scene's, and the lasting number of its placed mesh

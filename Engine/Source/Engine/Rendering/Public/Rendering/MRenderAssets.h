@@ -6,13 +6,7 @@
 #include "Materials/Data/FMaterial.h"
 #include "World/MSubsystem.h"
 
-// Loads the textures, meshes and materials of the project by id. Each texture is loaded once: loading it again returns the same
-// object while anything still holds it. The CPU data of meshes and height maps comes from its loader. Textures, meshes
-// and materials whose files change reload in place. A subsystem of the session, which takes the changes and the decoded
-// images before each frame draws
-//
-//     TResult<TSharedPtr<MTexture>> Ship = Application.GetSubsystem<MRenderAssets>().LoadTexture(ShipId);
-//     if (Ship.IsError()) { FLog::Error(LogGame, "{}", Ship.GetError().Message); }
+// Loads the project's textures, meshes and materials by id
 class MRenderAssets final : public MSubsystem
 {
 public: // Functions
@@ -28,49 +22,34 @@ public: // Functions
     /** The texture of the image asset Id, loaded now if it is not loaded yet */
     [[nodiscard]] TResult<TSharedPtr<class MTexture>> LoadTexture(FAssetId Id);
 
-    /**
-     * Starts loading the texture Id on a worker, unless it is loaded, loading or failed. FindTexture has it a few
-     * frames later
-     */
+    /** Starts loading texture Id on a worker, unless loaded, loading or failed */
     void RequestTexture(FAssetId Id);
 
     /** The texture Id when it is loaded, else null */
     [[nodiscard]] TSharedPtr<class MTexture> FindTexture(FAssetId Id) const;
 
-    /**
-     * Reloads the textures, meshes and materials whose files changed, and turns the images that workers decoded into textures. Runs
-     * once per frame, on the main thread, after the registry found the changes
-     */
+    /** Reloads changed assets and turns decoded images into textures */
     void OnFrame(float DeltaTime) override;
 
     /** The mesh of the asset Id, read now if it is not loaded yet */
     [[nodiscard]] TResult<TSharedPtr<class MStaticMesh>> LoadMesh(FAssetId Id);
 
-    /**
-     * Starts reading the mesh Id on a worker, unless it is loaded, loading or failed. FindMesh has it a few frames
-     * later
-     */
+    /** Starts reading mesh Id on a worker, unless loaded, loading or failed */
     void RequestMesh(FAssetId Id);
 
     /** The mesh Id when it is loaded, else null */
     [[nodiscard]] TSharedPtr<class MStaticMesh> FindMesh(FAssetId Id) const;
 
-    /**
-     * The material Id, read the first time and kept; null, after logging why, when it cannot be read. One that is based
-     * on others has their values too
-     */
+    /** The material Id, read once and kept; null after logging why when unreadable */
     [[nodiscard]] TSharedPtr<class MMaterial> FindMaterial(FAssetId Id);
 
     /** The values of the material Id, as FindMaterial reads them; null when it cannot be read */
     [[nodiscard]] const FMaterial* FindMaterialValues(FAssetId Id);
 
-    /** Draws the material Id with Values from now on, such as while a tool changes them, until a file of a material changes */
+    /** Draws material Id with Values until a file of a material changes */
     void ShowMaterial(FAssetId Id, const FMaterial& Values);
 
-    /**
-     * How many loaded meshes and materials were replaced, such as by a new reading of their changed files, so whoever
-     * keeps them knows to find them again
-     */
+    /** How many loaded meshes and materials were replaced, so holders know to look again */
     [[nodiscard]] uint32 GetReloads() const { return Reloads; }
 
     /** True while a worker is still reading a texture or a mesh */
@@ -157,41 +136,35 @@ private: // Functions
     /** Turns the images that workers decoded into textures */
     void FinishTextures();
 
-    /** Keeps Texture, decoded for Pending: as a mesh texture, as the new image of a reloaded one, or as a texture */
+    /** Keeps Texture, decoded for Pending */
     void KeepTexture(const FPendingTexture& Pending, TUniquePtr<class MTexture> Texture);
 
     /** Turns the meshes whose data and images are read into meshes */
     void FinishMeshes();
 
-    /** A mesh of the asset Id from Data and its embedded Images, its materials reading the loaded image assets */
+    /** A mesh of the asset Id from Data and its embedded Images */
     [[nodiscard]] TResult<TUniquePtr<class MStaticMesh>> MakeMesh(
         FAssetId Id, const struct FMeshData& Data, TArrayView<const struct FImage> Images) const;
 
-    /** The file name of the asset Id, such as "Rover.glb", which names its GPU objects; its id when it has no file */
+    /** The file name of the asset Id, such as "Rover.glb"; its id when it has no file */
     [[nodiscard]] FString GetDebugName(FAssetId Id) const;
 
-    /**
-     * Starts decoding each image asset that Data's materials name and that is not loaded, loading or failed; the ones
-     * still to come
-     */
+    /** Starts decoding the image assets Data's materials name; returns those still to come */
     TArray<FAssetId> RequestMeshTextures(const struct FMeshData& Data);
 
-    /** The image asset Id as a mesh's materials read it, display-encoded with bSrgb, when it is loaded, else null */
+    /** The image asset Id as a mesh's materials read it; null when not loaded */
     [[nodiscard]] TSharedPtr<class MTexture> FindMeshTexture(FAssetId Id, bool bSrgb) const;
 
-    /**
-     * Decodes the texture Id from its file on a worker, for Use; with bReload, the texture that is loaded takes the new
-     * image
-     */
+    /** Decodes texture Id from its file on a worker; bReload swaps in the new image */
     void StartDecode(FAssetId Id, FStringView Path, ETextureUse Use, bool bReload);
 
     /** Reloads the textures, meshes and materials whose files changed */
     void ApplyChanges();
 
-    /** Reads every loaded material again, since any may be based on a changed one, and replaces those that differ */
+    /** Reads every loaded material again and replaces those that differ */
     void ReloadMaterials();
 
-    /** Makes Loaded the material that Read holds, unless it has the same values already; true when it is another one now */
+    /** Makes Loaded the material Read holds; true when it is another one now */
     bool SetMaterial(FLoadedMaterial& Loaded, const TResult<FMaterial>& Read);
 
 private: // Variables
@@ -210,10 +183,7 @@ private: // Variables
     /** Loaded textures, by asset, while anything holds them */
     TMap<FAssetId, TWeakPtr<class MTexture>> Textures;
 
-    /**
-     * Textures loaded by request, and the images meshes' materials name with their smaller sizes, by asset and use, kept
-     * while the manager lives
-     */
+    /** Textures loaded by request and images that meshes name, kept while the manager lives */
     TMap<FTextureKey, TSharedPtr<class MTexture>> KeptTextures;
 
     /** Textures being decoded */

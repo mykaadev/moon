@@ -23,7 +23,7 @@ TOptional<FVector2> SViewOverlay::Draw(const SUICanvas& Canvas, FUIFont Font, co
     }
     STextureOverlay::DrawIfShown(Canvas, Font, Debug, Renderer);
 
-    // The probe reads the pixel under the mouse, in the modes that keep the scene's light; its reading comes back a frame or two later
+    // The probe reads the pixel under the mouse; its reading comes back a frame or two later
     const FVector2 Mouse = Canvas.GetMousePosition();
     const FVector2 Size = Canvas.GetSize();
     if (!Debug.IsShown(FRenderViews::ProbeCategory) || Mouse.X < 0.0f || Mouse.Y < 0.0f || Mouse.X >= Size.X || Mouse.Y >= Size.Y)

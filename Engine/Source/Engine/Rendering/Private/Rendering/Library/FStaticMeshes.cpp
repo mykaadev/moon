@@ -45,7 +45,7 @@ TResult<void> FStaticMeshes::Fill(MStaticMesh& Mesh, const FMeshData& Data, TArr
 
 TArray<int32> FStaticMeshes::GetDrawnLevels(const FMeshData& Data, FStringView Name, MStaticMesh& Mesh)
 {
-    // The levels that have triangles are numbered again in order, so a level whose runs are all bad leaves no gap
+    // Levels with triangles are numbered again in order, so bad runs leave no gap
     TArray<int32> Levels = FMeshes::GetDrawnLevels(Data);
     if (Levels.Num() > MStaticMesh::MostLods)
     {
@@ -153,7 +153,7 @@ uint32 FStaticMeshes::AddMaterial(const FMeshMaterial& Material, TArrayView<cons
     const uint32 Slot = static_cast<uint32>(Materials.Num() - 1);
     for (int32 Index = 0; Index < LayerCount; ++Index)
     {
-        // Without an ORM image a layer reads white, so it is fully rough and, by a metalness of 0, not metal
+        // Without an ORM image a layer reads white: fully rough and not metal
         const FMaterialLayer& Layer = Material.Layers[Index];
         FGpuMaterial Gpu;
         Gpu.Metallic = Layer.Orm.IsValid() ? 1.0f : 0.0f;

@@ -53,7 +53,7 @@ void FVulkanShapes::Draw(FVulkanScenePass& Pass, uint32 First, uint32 Count)
     const FDrawScene& Scene = *Pass.Scene;
     const FVector2 Size = FVulkanSceneDraws::SetSceneViewport(Pass);
 
-    // Each shape is a quad the shader builds: six corners. The shader reads from the first shape asked for
+    // Each shape is a quad the shader builds from six corners
     FShapeConstants Constants;
     Constants.ViewProjection = Scene.ViewProjection;
     Constants.Right = Scene.View.Rotation.RotateVector(FVector::Right());

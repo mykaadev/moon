@@ -1,5 +1,4 @@
-// The images that clouds are made of, worked out once. The weather says where there are clouds and how tall they are. Two
-// volumes give them their shape: one rounds them into heaps, one frays their edges. All repeat without a seam
+// The images clouds are made of, worked out once: weather and two shaping volumes
 
 import Clouds;
 import Common;
@@ -43,7 +42,7 @@ float RepeatingNoise(float3 Point, int Count)
     return Sum;
 }
 
-// Round heaps from 0 to 1: 1 at points scattered one to a cell, less away from them. It repeats after Count cells
+// Round heaps from 0 to 1; it repeats after Count cells
 float RepeatingHeaps(float3 Point, int Count)
 {
     const int3 Cell = int3(floor(Point));
@@ -95,7 +94,7 @@ float4 FragmentMain(FScreenOutput Input) : SV_Target
         return float4(GetVolume(Place), GetVolume(Place + float3(0.0, 0.0, 1.0 / float(Constants.Size))), 0.0, 1.0);
     }
 
-    // The share of clouds evenly from 0 to 1, so a coverage covers as much of the sky as it says, and how tall they are
+    // The share of clouds evenly from 0 to 1, so a coverage covers as much as it says
     const float2 Place = Input.TextureCoordinate;
     float Sum = 0.0;
     float Share = 1.0;

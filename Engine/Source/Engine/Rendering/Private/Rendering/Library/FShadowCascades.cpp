@@ -27,8 +27,7 @@ TArray<FShadowCascade> FShadowCascades::Build(const FSceneView& View, float Aspe
     const int32 Count = FMath::Clamp(View.Shadows.CascadeCount, 1, 4);
     const bool bCache = bCacheFar && View.IsPerspective() && Count >= 2;
 
-    // The light's axes, fixed by the sun alone, so the maps do not turn with the eye; while the farthest map is
-    // cached, every cascade uses its snapped sun, so near and far shadows agree
+    // The light's axes, set by the sun alone so the maps do not turn with the eye
     const FLightAxes Light = GetLightAxes(GetSunDirection(View, bCache));
 
     TArray<float> Starts;
@@ -136,9 +135,7 @@ FShadowCascade FShadowCascades::BuildCached(const FSceneView& View, float Aspect
     Cascade.LightDirection = GetSunSteps(View);
     const FLightAxes Light = GetLightAxes(GetSunDirection(View, true));
 
-    // A sphere around the eye holds the whole view out to the shadow distance, whichever way the eye turns. A
-    // cell is 1/16 of the box's width, and the eye moves at most half a cell from the box's middle, so the box
-    // holds the sphere with 1/16 of its width to spare
+    // A sphere around the eye holds the whole view out to the shadow distance in any direction
     const int32 Resolution = FMath::Max(View.Shadows.Resolution, 64);
     const float SafeAspect = FMath::Max(Aspect, 0.01f);
     const float TanVertical = View.GetTanHalfFieldOfView();
@@ -188,8 +185,7 @@ bool FShadowCascades::HasSameKey(const FShadowCascade& A, const FShadowCascade& 
 
 uint64 FShadowCascades::GetRegions(const FShadowCascade& Cascade, const FVector& EyeRelativeCenter, float Radius)
 {
-    // Across the map, clip space runs from -1 to 1 over twice the half width; the sphere's disc is grown by a texel, as
-    // filtering reads one texel past it
+    // The sphere's disc grows by a texel, as filtering reads one texel past it
     const TStaticArray<float, 4> Clip = Cascade.ViewProjection.TransformPointToClip(EyeRelativeCenter);
     const float Reach = (FMath::Max(Radius, 0.0f) + Cascade.TexelSize) / FMath::Max(Cascade.HalfWidth, 1.0e-6f);
     const float Lowest[2] = {Clip[0] - Reach, Clip[1] - Reach};
@@ -228,8 +224,7 @@ FShadowMapArea FShadowCascades::GetRegionArea(uint64 Regions, int32 Resolution, 
     }
     OutRegions = GetRectRegions(FirstColumn, LastColumn, FirstRow, LastRow);
 
-    // A region edge falls on a whole texel, rounded down, so the regions of a map whose side is not a multiple of
-    // theirs still cover it
+    // A region edge falls on a whole texel, rounded down, so regions still cover the map
     const auto ToTexels = [Resolution](int32 Edge)
     {
         return Edge * Resolution / RegionsAcross;
@@ -266,8 +261,7 @@ FMatrix44 FShadowCascades::GetAreaViewProjection(
 TStaticArray<FVector, 8> FShadowCascades::GetCasterSlice(
     const FSceneView& View, float Aspect, TArrayView<const FShadowCascade> Cascades, int32 Index)
 {
-    // A pixel reads a cascade up to its split distance, and blends into it from the one before, so its slice starts
-    // where the cascade two before it ends
+    // A slice starts where the cascade two before ends, as pixels blend in from the one before
     const float Near = Index >= 2 ? Cascades[Index - 2].SplitDistance : FMath::Max(View.NearClip, 1.0f);
     return GetSliceCorners(View, Aspect, Near, Cascades[Index].SplitDistance);
 }
@@ -294,8 +288,7 @@ TStaticArray<FVector, 8> FShadowCascades::GetSliceCorners(
 int32 FShadowCascades::GetCasterPlanes(const TStaticArray<FVector, 8>& Corners, const FVector& TowardSun, float Margin,
     TStaticArray<FPlane, 12>& OutPlanes)
 {
-    // The slice's middle lies inside every plane, which turns each one to face in. Past 12 planes the rest are left
-    // out, which only keeps more
+    // The slice's middle is inside every plane, so each faces in; planes past 12 are dropped
     FVector Middle = FVector::Zero();
     for (const FVector& Corner : Corners)
     {
@@ -303,7 +296,7 @@ int32 FShadowCascades::GetCasterPlanes(const TStaticArray<FVector, 8>& Corners, 
     }
     int32 Count = 0;
 
-    // A face turned from the sun bounds what shades the slice; one turned to it, or nearly along the light, does not
+    // A face turned from the sun bounds what shades the slice
     const TStaticArray<FVector, 6> FaceNormals = GetFaceNormals(Corners, Middle);
     bool bTurnedAway[6] = {};
     for (int32 Face = 0; Face < 6; ++Face)
@@ -315,8 +308,7 @@ int32 FShadowCascades::GetCasterPlanes(const TStaticArray<FVector, 8>& Corners, 
         }
     }
 
-    // Each edge between a face turned away and one that is not lies on the outline seen from the sun; the light through
-    // it bounds the rest
+    // Each edge between a back and a front face lies on the outline seen from the sun
     for (int32 Axis = 0; Axis < 3; ++Axis)
     {
         for (int32 Corner = 0; Corner < 8; ++Corner)
@@ -386,8 +378,7 @@ uint64 FShadowCascades::GetRectRegions(int32 FirstColumn, int32 LastColumn, int3
 
 TStaticArray<int32, 2> FShadowCascades::GetSunSteps(const FSceneView& View)
 {
-    // Within half a degree of straight up or down, where the yaw swings wildly with tiny turns, the sun is snapped to
-    // the pole itself
+    // Near straight up or down, within half a degree, the sun snaps to the pole
     const FVector Sun = GetSunDirection(View, false);
     const int32 Pitch =
         FMath::RoundToInt(FMath::RadiansToDegrees(FMath::Asin(FMath::Clamp(Sun.Z, -1.0f, 1.0f))) * 10.0f);

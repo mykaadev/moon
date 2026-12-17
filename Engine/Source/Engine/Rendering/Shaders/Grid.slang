@@ -1,22 +1,19 @@
-// The grid on a plane of the world, drawn over the scene's tonemapped image to the horizon: each
-// pixel finds where its line of sight meets the plane and how much of the lines it sees there. It is
-// hidden where the scene's surfaces are nearer
+// The grid on a world plane, drawn over the tonemapped image to the horizon
 
 import Common;
 import GridPattern;
 
 struct FGridConstants
 {
-    // Where the middle of the picture looks, along the plane's two sides and up from it; then the eye's height above it
+    // Where the middle of the picture looks, then the eye's height above the plane
     float3 Forward;
     float Height;
 
-    // The way from the picture's middle to its right edge, a centimeter in front of the eye or, without
-    // perspective, anywhere; then the lines' color, eight bits per channel, red lowest
+    // The way to the picture's right edge, then the lines' color in eight bits per channel
     float3 Right;
     uint Color;
 
-    // The same to its top edge; then the color of the line along the plane's first side, through the origin
+    // The same to its top edge; then the color of the line along the first side
     float3 Up;
     uint ColorX;
 
@@ -48,7 +45,7 @@ ConstantBuffer<FGridConstants> Constants;
 // The width of the lines through the origin, in centimeters
 static const float AxisWidth = 2.0;
 
-// A pixel that covers more than this many centimeters is so near the horizon that the lines through the origin end
+// A pixel covering more than this many centimeters ends the lines through the origin
 static const float AxisEnd = 2000.0;
 
 // One triangle that covers the scene's part of the target
@@ -76,7 +73,7 @@ float4 FragmentMain(FScreenOutput Input) : SV_Target
     }
     const float2 Way = Start.xy + Ray.xy * Along;
 
-    // How many centimeters of the plane the pixel covers, worked out, as neighbor pixels differ too much at the horizon
+    // How many centimeters of the plane the pixel covers, worked out
     const float Reach = Flat ? 1.0 : Along;
     const float2 Slope = Ray.xy / Ray.z;
     const float2 Across = (Constants.Right.xy - Slope * Constants.Right.z) * (Reach * 2.0 / Constants.ViewportSize.x);

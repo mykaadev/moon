@@ -1,5 +1,4 @@
-// Smooth random numbers that are the same on every graphics card, for what the shaders make up: the Milky Way and the
-// seas of the moon
+// Smooth random numbers the same on every graphics card, for the Milky Way and moon seas
 module Noise;
 
 // A number from 0 to 1 for each corner of a grid of cubes
@@ -28,7 +27,7 @@ public float Noise(float3 Point)
     return Sum;
 }
 
-// Layers of noise, each finer and weaker than the one before, and turned, so the grid does not show
+// Layers of noise, each finer and weaker than the one before, and turned
 public float Layers(float3 Point, int Count)
 {
     float Sum = 0.0;

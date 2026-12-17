@@ -29,7 +29,7 @@ void FVulkanOutline::RecordMask(FVulkanScenePass& Pass, const MInstanceScene& In
             Pass.Device->MakeTarget(Pass.Size, MVulkanScenePipelines::OutlineMaskFormat, "Outline mask");
     }
 
-    // The mask starts empty; each mesh then marks the pixels it covers, compared with the scene's finished depth
+    // The mask starts empty; each mesh then marks the pixels it covers
     FVulkanImage& Mask = *Images.OutlineMask;
     const FGpuAccess Drawn[] = {
         FGpuAccess(Mask, EGpuUse::ColorTarget), FGpuAccess(*Images.Depth, EGpuUse::ShaderRead)};
@@ -119,7 +119,7 @@ void FVulkanOutline::DrawSections(
     Constants.Orthographic = Scene.View.IsPerspective() ? 0u : 1u;
     Pass.Pipelines->PushConstants(Commands, Constants);
 
-    // One draw per section, its number as the first instance; the mesh page is bound again only when it changes
+    // One draw per section; the mesh page is bound again only when it changes
     const TArrayView<const MInstanceScene::FSection> Records = Instances.GetSections();
     const TArrayView<const MInstanceScene::FBatch> Batches = Instances.GetBatches();
     int32 BoundPage = IndexNone;

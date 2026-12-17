@@ -1,6 +1,4 @@
-// Shadow maps: the depth of each shadow caster as the sun sees it, into one cascade of the map.
-// Depth is reversed: 1 nearest the sun. Cut-out casters read their base color's alpha and leave
-// holes where the lit scene cuts them out
+// Shadow maps: the depth of each caster as the sun sees it, with reversed depth
 
 import Common;
 import Instance;
@@ -46,7 +44,7 @@ float4 PlaceCaster(FSection Section, float3 Position)
     const float3 World = PlacePoint(Constants.Primitives[Section.Primitive], Constants.Eye, Position);
     float4 Clip = Transform(Constants.ViewProjection, float4(World, 1.0));
 
-    // Casters between the sun and the cascade's box are flattened onto its sun side, so they still cast
+    // Casters between the sun and the cascade's box are flattened onto its sun side
     Clip.z = min(Clip.z, Clip.w);
     return Clip;
 }

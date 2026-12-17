@@ -1,11 +1,7 @@
-// Placed meshes as the scene's shaders read them: a primitive per placed mesh, 96 bytes, a section
-// per run of its triangles, 16 bytes, and a material per section, 96 bytes. All stay in GPU memory
-// from frame to frame. A draw per run, 32 bytes, is written each frame
+// Placed meshes as the scene shaders read them: primitives, sections, materials and draws
 module Instance;
 
-// The bits of a primitive's flags: it casts the sun's shadows, it moved this step, its transform
-// mirrors it, it moved lately and is kept out of the kept shadow map, it is a cube whose round edges
-// keep their width under any scale
+// The bits of a primitive's flags
 public static const uint InstanceCastsShadows = 1;
 public static const uint InstanceMoved = 2;
 public static const uint InstanceMirrored = 4;
@@ -15,7 +11,7 @@ public static const uint InstanceKeepsRoundEdges = 16;
 // One placed mesh
 public struct FPrimitive
 {
-    // Mesh to world space as three rows of a 3x4 matrix; the last column is its place relative to the world's origin
+    // Mesh to world space as three rows of a 3x4 matrix
     public float4 Rows[3];
 
     // The sphere around it in the world, relative to the world's origin: center and radius
@@ -30,7 +26,7 @@ public struct FPrimitive
     // The number its caller gave it, which lasts from frame to frame
     public uint Id;
 
-    // InstanceCastsShadows, InstanceMoved, InstanceMirrored, InstanceMovingLately and InstanceKeepsRoundEdges
+    // The Instance flag bits, such as InstanceCastsShadows and InstanceMoved
     public uint Flags;
 
     // Which cell of its materials' numbered images it shows
@@ -59,15 +55,13 @@ public struct FSection
 // One draw of a scene: a run of one mesh's triangles, with every section that shows it
 public struct FBatchDraw
 {
-    // The lowest corner of the box around the mesh's part, in the mesh's own space: where a material's grid starts
+    // The lowest corner of the box around the mesh's part, in the mesh's own space
     public float3 Corner;
 
     // Its draw, counted within a view
     public uint Draw;
 
-    // How far its level strays from the full mesh at most, and how far the next simpler level does,
-    // in centimeters of the mesh's own space: a view picks it when the error it allows is at least
-    // the first and below the second
+    // How far its level strays from the full mesh, and how far the next simpler one does
     public float LodError;
     public float NextLodError;
     public uint2 Unused;
@@ -76,8 +70,7 @@ public struct FBatchDraw
 // The section record of a free section
 public static const uint FreeSection = 0xFFFFFFFFu;
 
-// Point of the mesh placed in the world relative to Eye: the eye is taken from the place before the
-// turned and scaled point is added, so precision stays near the eye far from the world's origin
+// A mesh point placed in the world relative to Eye
 public float3 PlacePoint(FPrimitive Primitive, float3 Eye, float3 Point)
 {
     const float3 Place = float3(Primitive.Rows[0].w, Primitive.Rows[1].w, Primitive.Rows[2].w) - Eye;
@@ -88,8 +81,7 @@ public float3 PlacePoint(FPrimitive Primitive, float3 Eye, float3 Point)
     return Place + PlaceVector(Primitive, Point);
 }
 
-// Point of a cube with round edges, moved so that the scale of Primitive stretches the middle of the
-// cube and not its edges. A cube thinner than a quarter gets narrower edges, so both sides stay apart
+// Moves a round-edge cube's point so scaling stretches its middle, not its edges
 float3 KeepRoundEdges(FPrimitive Primitive, float3 Point)
 {
     // The sphere goes through the corners of the cube, at the largest scale
@@ -99,9 +91,7 @@ float3 KeepRoundEdges(FPrimitive Primitive, float3 Point)
     return sign(Point) * (Half - (Half - abs(Point)) * Width / Scale);
 }
 
-// Normal of the mesh turned into the world, of any length. Under an uneven scale a normal shrinks along the
-// axes the mesh grows along: dividing it by each axis's squared length before the transform does that,
-// guarded for a flattened axis. Round edges that keep their width are only turned
+// The mesh normal turned into the world, of any length
 public float3 PlaceNormal(FPrimitive Primitive, float3 Normal)
 {
     const float3 Squared = max(AxisLengths(Primitive), 1e-8);
@@ -174,14 +164,13 @@ public struct FMaterial
     // For a layer, how many times its images repeat across the texture coordinates
     public float Tiling;
 
-    // How many layers follow in the next slots, each a material of its own whose images blend in;
-    // 0 for a plain material
+    // How many layers follow in the next slots; 0 for a plain material
     public uint LayerCount;
 
-    // The image whose red, green, blue and alpha weigh the layers in order; 0 for none, which weighs them equally
+    // The image whose channels weigh the layers in order; 0 weighs them equally
     public uint LayerWeightsTexture;
 
-    // The color of the grid's lines, packed, as display values; its opacity is how much they cover the base color
+    // The color of the grid's lines, packed, as display values
     public uint LineColor;
 
     // How wide a square of the grid is, in centimeters; 0 for no grid
@@ -199,8 +188,7 @@ public struct FVertexInput
     public float4 Tangent : TANGENT;
 };
 
-// The texture coordinate moved onto the instance's cell: the model's coordinates cover the first
-// cell, at the image's top left, and cells count across, then down
+// The texture coordinate moved onto the instance's cell
 public float2 CellCoordinate(float2 Coordinate, FMaterial Material, uint Cell)
 {
     const uint Column = Cell % Material.CellColumns;

@@ -16,7 +16,7 @@ TResult<void> MVulkanFrames::ReloadShader(FStringView Name, TArrayView<const uin
 
 void MVulkanFrames::RecordPasses(VkCommandBuffer Commands, FFrameSlot& Slot, const FDrawList& List)
 {
-    // How many scenes each target has had this frame, by its serial: a view is named by its target and its order there
+    // How many scenes each target has had this frame, by its serial
     TMap<uint64, int32> ScenesOfTarget;
     for (const FDrawPass& Pass : List.Passes)
     {

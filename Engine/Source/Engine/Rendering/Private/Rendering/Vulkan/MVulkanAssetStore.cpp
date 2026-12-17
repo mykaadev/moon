@@ -7,8 +7,7 @@
 
 #include <cstring>
 
-// The vertices and indices a mesh page holds at least: 12 MB of positions, 36 MB of the rest of the vertices and 16 MB
-// of indices
+// The least a mesh page holds: 1 Mi vertices and 4 Mi indices
 static constexpr uint64 MeshPageVertices = 1024 * 1024;
 static constexpr uint64 MeshPageIndices = 4 * 1024 * 1024;
 
@@ -142,7 +141,7 @@ TResult<void> MVulkanAssetStore::AllocateMeshSpace(FMeshRange& Range, int32 Vert
 TResult<void> MVulkanAssetStore::UploadMesh(const FMeshRange& Range, TArrayView<const FMeshVertex> Vertices,
     TArrayView<const FMeshTangent> Tangents, TArrayView<const uint32> Indices, TArrayView<const FGpuMaterial> Materials)
 {
-    // One upload holds the positions, then the rest of each vertex, then the indices, then the materials
+    // One upload holds positions, vertex attributes, indices, then materials
     const VkDeviceSize PositionBytes = static_cast<VkDeviceSize>(Vertices.Num()) * sizeof(FVector);
     const VkDeviceSize AttributeBytes = static_cast<VkDeviceSize>(Vertices.Num()) * sizeof(FMeshAttributes);
     const VkDeviceSize IndexBytes = static_cast<VkDeviceSize>(Indices.Num()) * sizeof(uint32);

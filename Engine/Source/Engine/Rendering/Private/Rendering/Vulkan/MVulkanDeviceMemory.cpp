@@ -68,8 +68,7 @@ TUniquePtr<FVulkanImage> MVulkanDevice::MakeTarget(
 
 TResult<void> MVulkanDevice::UploadImage(FVulkanImage& Image, const FImage& Source)
 {
-    // One region per size, each right after the one before in the buffer; a block format rounds each size up to whole
-    // blocks
+    // One region per size, each right after the last; block formats round up to whole blocks
     const VkDeviceSize Bytes = static_cast<VkDeviceSize>(Source.Pixels.Num());
     TArray<VkBufferImageCopy> Regions;
     VkDeviceSize Offset = 0;
@@ -319,7 +318,7 @@ void MVulkanDevice::ReleaseLater(TFunction<void()> Release)
 
 void MVulkanDevice::CollectGarbage(uint64 FinishedFrame)
 {
-    // Due releases leave the queue before they run, so one may queue another; the next pass collects that one
+    // Due releases leave the queue before they run, so one may queue another
     TArray<TFunction<void()>> Due;
     do
     {

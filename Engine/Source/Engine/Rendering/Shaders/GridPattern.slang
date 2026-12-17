@@ -1,7 +1,4 @@
-// The lines of a grid on a surface of any kind: how much of a pixel the lines cover, for squares of
-// fixed sizes in the world. Lines stay sharp near the eye, get thinner with distance down to a least
-// width, then fainter, and become one even tone before they could flicker. After Ben Golus,
-// "The Best Darn Grid Shader (Yet)"
+// The lines of a grid on any surface, after Ben Golus, "The Best Darn Grid Shader (Yet)"
 module GridPattern;
 
 // Squares of one size
@@ -14,7 +11,7 @@ public struct FGridLevel
     // How strong its lines are, 0 to 1
     public float Strength;
 
-    // How many pixels wide a square is where its lines start to show and where they show in full; 0 for always
+    // How many pixels wide a square is where its lines start to show and show in full
     public float ShowFrom;
     public float ShowFull;
 };
@@ -27,8 +24,7 @@ public static const FGridLevel GridLevels[4] = {
     { 10000.0, 3.0, 1.0, 0.0, 0.0 },
 };
 
-// The share of the ground that lines never cover more than, once they are at their least width: a
-// line gets fainter when its square is smaller than 1 over this, in least widths
+// The most ground share lines cover once at their least width
 static const float GridTone = 1.0 / 16.0;
 
 // How much a line Width wide covers a pixel Pixel wide, Distance from its middle
@@ -37,9 +33,7 @@ public float LineCover(float Distance, float Width, float Pixel)
     return saturate((Width * 0.5 - abs(Distance)) / Pixel + 0.5);
 }
 
-// How much the lines of Level that lie across one side of its squares cover a pixel: Place is its place
-// from any corner of a square and Pixel its size, in centimeters along that side; Least is the least width
-// of a line, in pixels
+// How much the lines of Level across one side cover a pixel
 float LevelCover(FGridLevel Level, float Place, float Pixel, float Least)
 {
     // Everything as a share of a square
@@ -56,9 +50,7 @@ float LevelCover(FGridLevel Level, float Place, float Pixel, float Least)
     return Cover * Level.Strength;
 }
 
-// How much the lines of every level cover a pixel, 0 to 1: Place is its place from a corner of the
-// largest square and Pixel its size, in centimeters along both sides; Least is the least width of a
-// line, in pixels, and FlatWidth is true for lines of that width at any distance
+// How much the lines of every level cover a pixel, 0 to 1
 public float GridCover(float2 Place, float2 Pixel, float Least, bool FlatWidth)
 {
     float Cover = 0.0;
@@ -72,15 +64,10 @@ public float GridCover(float2 Place, float2 Pixel, float Least, bool FlatWidth)
     return Cover;
 }
 
-// How far a surface must turn away from an object's axis, as the sine of the angle, before the lines across
-// that axis start to show on it and where they show in full: about 20 and 45 degrees. So a face shows only the
-// lines of the two axes it lies along, and a gentle ramp no stray ones
+// How far a surface must turn from an object's axis before that axis's lines show
 static const float2 SlopeShown = float2(0.35, 0.7);
 
-// How much the lines of squares Square centimeters wide, and of ten in each, cover a pixel of an object: the
-// squares lie along the object's own axes and start at Corner, a corner of its box in its own space. Rows
-// place the object in the world, Position is the pixel's place and AcrossX and AcrossY how that changes to the
-// next pixels, all relative to Eye but Rows, and Normal is the surface's. 1 is the middle of a large line
+// How much the lines of squares Square centimeters wide cover a pixel of an object
 public float SurfaceGridCover(float4 Rows[3], float3 Corner, float Square, float3 Eye, float3 Position,
                               float3 AcrossX, float3 AcrossY, float3 Normal)
 {
@@ -100,8 +87,7 @@ public float SurfaceGridCover(float4 Rows[3], float3 Corner, float Square, float
             continue;
         }
 
-        // The eye is brought into one square before the pixel's place is added, so lines stay still far from the
-        // world's origin
+        // Brings the eye into one square first, so lines stay still far from the origin
         const float FromCorner = dot(Way, Eye - Origin) - Corner[Axis] * Length;
         const float Place = (FromCorner - floor(FromCorner / Square) * Square + dot(Way, Position)) * ToLevel;
         const float Pixel = length(float2(dot(Way, AcrossX), dot(Way, AcrossY))) * ToLevel;

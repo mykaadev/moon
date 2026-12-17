@@ -58,9 +58,7 @@ TArray<MInstanceScene::FBatch> FVulkanSceneDraws::WriteDraws(
         Batches.Add(Batch);
     }
 
-    // Each other view has the same draws, with a visible list of its own after the camera's. Each draw knows the run it
-    // is issued in: the camera's runs, also those of its second pass, split by state, the cascades' by page and cut-out
-    // alone
+    // Each other view has the same draws, with its own visible list after the camera's
     MarkRuns(Batches, false, Draws, 0);
     for (int32 View = 1; View < ViewCount; ++View)
     {
@@ -104,8 +102,7 @@ void FVulkanSceneDraws::DrawBatches(FVulkanScenePass& Pass, int32 FirstCommand, 
             Bound = RunPipeline;
             if (RunPipeline == EScenePipeline::MaskedShadow)
             {
-                // Shadows draw every face. Binding the plain shadow pipeline, whose faces are fixed, drops these, so
-                // each bind sets them again
+                // Shadows draw every face; each bind sets these again, as the plain pipeline drops them
                 vkCmdSetCullMode(Commands, VK_CULL_MODE_NONE);
                 vkCmdSetFrontFace(Commands, VK_FRONT_FACE_COUNTER_CLOCKWISE);
             }
@@ -166,8 +163,7 @@ void FVulkanSceneDraws::BeginOver(FVulkanScenePass& Pass, FVulkanImage& Target, 
 
 int32 FVulkanSceneDraws::GetRunEnd(TArrayView<const MInstanceScene::FBatch> Batches, int32 Start, bool bShadows)
 {
-    // The batches are sorted by page, then by state, so a page's draws lie side by side, and within it those of each
-    // state, the cut-out ones last
+    // Batches are sorted by page, then state, the cut-out ones last
     static constexpr int32 MostDrawsPerCall = 65535;
     const uint8 Bits = bShadows ? MInstanceScene::StateMasked : 0xFF;
     const MInstanceScene::FBatch& First = Batches[Start];

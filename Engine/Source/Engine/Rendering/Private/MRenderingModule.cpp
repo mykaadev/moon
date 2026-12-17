@@ -7,8 +7,7 @@
 #include "Rendering/MRenderViews.h"
 #include "Settings/MSettings.h"
 
-// The renderer, the GPU assets and the scene drawing: the session's render assets, the view modes, the overlays and
-// the renderer's settings
+// The renderer, GPU assets and scene drawing, with its views, overlays and settings
 class MRenderingModule final : public MModule
 {
 public: // Functions

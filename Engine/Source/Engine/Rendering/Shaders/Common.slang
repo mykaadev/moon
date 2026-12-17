@@ -1,5 +1,4 @@
-// What several of the renderer's shaders share: the texture arrays, the view's exposure, brightness,
-// matrices given by their columns, and the triangle that covers a whole image
+// What the renderer's shaders share, such as textures and exposure
 module Common;
 
 // Every loaded texture, by its index, clamped at its edges
@@ -50,13 +49,11 @@ public float4 Transform(float4 Columns[4], float4 Point)
     return Columns[0] * Point.x + Columns[1] * Point.y + Columns[2] * Point.z + Columns[3] * Point.w;
 }
 
-// How much nearer a line or the grid is taken to be when it is compared with the scene, so that one on a
-// surface stays whole: a share of its depth with perspective, about a centimeter without
+// How much nearer a line or the grid is taken to be when compared with the scene
 public static const float ShapeSlack = 1e-3;
 public static const float ShapeSlackFlat = 5e-7;
 
-// 1 where a point of depth Depth is at least as near as the scene at Place, from 0 to 1 over the scene's
-// depth image, with Slack to spare; 0 where the scene hides it
+// 1 where a point of depth Depth is at least as near as the scene at Place; else 0
 public float SceneShows(uint DepthTexture, float2 Place, float Depth, float Slack)
 {
     return DepthMaps[NonUniformResourceIndex(DepthTexture)].SampleCmpLevelZero(Place, Depth + Slack);

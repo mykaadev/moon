@@ -5,12 +5,7 @@
 #include "CoreMinimal.h"
 #include "Meshes/MeshesTypes.h"
 
-// A 3D model in GPU memory, ready to draw: its triangles in runs, each with its material, and
-// the pieces that move on their own, its parts. The renderer creates meshes; game code gets them
-// from the render assets
-//
-//     TResult<TSharedPtr<MStaticMesh>> Rock = Application.GetSubsystem<MRenderAssets>().LoadMesh(RockId);
-//     const int32 Dish = Antenna->FindPart(FMeshes::GetPartKey("PART_Dish"));
+// A 3D model in GPU memory: triangle runs with materials, and its parts
 class MStaticMesh final
 {
 public: // Types
@@ -20,9 +15,7 @@ public: // Types
         /** The number that names it in a frame */
         uint64 Key = 0;
 
-        /**
-         * The corners of the box around its full detail with the smallest and the largest coordinates, in its own space
-         */
+        /** The corners of the box around its full detail, in its own space */
         FVector BoundsMin;
         FVector BoundsMax;
     };
@@ -127,10 +120,7 @@ private: // Variables
     /** How many levels of detail it has */
     int32 LodCount = 1;
 
-    /**
-     * How far each level of detail strays from the full mesh at most, in centimeters of its own space, by level; the
-     * full mesh's is 0
-     */
+    /** How far each level of detail strays from the full mesh, in centimeters */
     TArray<float> LodErrors;
 };
 

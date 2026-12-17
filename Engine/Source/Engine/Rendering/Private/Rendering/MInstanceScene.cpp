@@ -16,8 +16,7 @@ MInstanceScene::MInstanceScene(uint64 InSerial) : Serial(InSerial)
 MInstanceScene::FPrimitive MInstanceScene::MakePrimitive(const MStaticMesh& Mesh, int32 Part, const FRenderMesh& Instance)
 {
     const FTransform& Transform = Instance.Transform;
-    // The matrix holds the place relative to the world's origin; the shaders take the eye away before they add the
-    // turned and scaled vertex, so precision stays near the eye
+    // The matrix holds the place relative to the world's origin so precision stays near the eye
     const FMatrix44 World = FMatrix44::FromTransform(Transform);
     FPrimitive Primitive;
     for (int32 Row = 0; Row < 3; ++Row)
@@ -121,8 +120,7 @@ void MInstanceScene::Set(int32 Slot, const TSharedPtr<const MStaticMesh>& Mesh,
     uint32 Moving = bPlaced ? Old.Flags & FlagMovingLately : 0u;
     if (!bSamePlace)
     {
-        // Placed somewhere else soon after its last move, it moves: the kept shadow map draws it where it was, then
-        // leaves it out
+        // A mesh placed elsewhere soon after its last move is moving
         if (bPlaced && Moving == 0 && ChangeSerial - MoveSerials[Slot] <= MovingWindow)
         {
             Moving = FlagMovingLately;
@@ -208,8 +206,7 @@ void MInstanceScene::FinishChanges()
     ChangedCasters.Clear();
     ++ChangeSerial;
 
-    // What stayed put for the whole window joins the still casters again, drawn where it stopped. It still counts this
-    // time, as the GPU was sent it moving
+    // What stayed put for the whole window rejoins the still casters, drawn where it stopped
     MovingCasterCount = 0;
     int32 Kept = 0;
     for (const int32 Index : MovingRecords)
@@ -399,8 +396,7 @@ uint64 MInstanceScene::GetBatchKey(int32 Page, uint32 FirstIndex, uint8 State)
 uint64 MInstanceScene::GetChangedRegions(
     const FKeptMap& Kept, const FShadowCascade& Cascade, const FVector& Eye, float LodTexels) const
 {
-    // The map heard every change only when it was drawn for this scene and heard the changes finished before the last
-    // ones
+    // The map heard every change when it was drawn for this scene and missed none
     const bool bHeard = Kept.Scene == Serial && Kept.Changes + 1 == ChangeSerial;
     if (!bHeard || Kept.LodTexels != LodTexels || !FShadowCascades::HasSameKey(Kept.Cascade, Cascade))
     {

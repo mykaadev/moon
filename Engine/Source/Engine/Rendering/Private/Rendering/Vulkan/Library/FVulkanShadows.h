@@ -3,57 +3,43 @@
 #include "CoreMinimal.h"
 #include "Rendering/Vulkan/VulkanSceneTypes.h"
 
-// The sun's cascaded shadow maps. Every cascade is a tile of one shared map, two across and two
-// down, that every view draws into in turn. The farthest cascade's still casters are kept in a map
-// of the view's own over frames, drawn again only where casters changed, and copied into the
-// shared map each frame under the moving casters
-//
-//     const FVulkanShadowFrame Shadows = FVulkanShadows::Plan(Pass, Instances, ShadowMap);
-//     FVulkanShadows::WriteCascades(Shadows, Constants);
-//     // ... culling of the shadow views ...
-//     FVulkanShadows::Record(Pass, Instances, Shadows);
+// The sun's cascaded shadow maps, as tiles of one shared map
 class FVulkanShadows final
 {
 public: // Functions
     FVulkanShadows() = delete;
 
-    /** Picks the view's cascades this frame, whether its farthest one is kept and which of its regions are drawn again;
-     *  makes ShadowMap large enough for them, and marks the kept map as drawn for Instances' changes so far */
+    /** Picks the view's cascades this frame and which regions redraw */
     [[nodiscard]] static FVulkanShadowFrame Plan(FVulkanScenePass& Pass, const class MInstanceScene& Instances,
         TUniquePtr<struct FVulkanImage>& ShadowMap);
 
     /** Writes the cascades of Shadows as the mesh shader reads them */
     static void WriteCascades(const FVulkanShadowFrame& Shadows, struct FSceneConstants& OutConstants);
 
-    /** Records the cascades of Shadows: the ones drawn each frame, the kept map's redrawn regions, then the kept map
-     *  copied into its tile under the moving casters. Runs after culling */
+    /** Records the cascades of Shadows; runs after culling */
     static void Record(
         FVulkanScenePass& Pass, const class MInstanceScene& Instances, const FVulkanShadowFrame& Shadows);
 
-    /** Adds to OutShapes the lines of each slice of the view that the cascades drawn with perspective cull their
-     *  casters by, swept toward the sun */
+    /** Adds to OutShapes the lines of each slice that perspective cascades cull their casters by */
     static void AddCascadeVolumes(
         FVulkanScenePass& Pass, const FVulkanShadowFrame& Shadows, TArray<struct FDrawShape>& OutShapes);
 
 private:
-    /** Decides whether the view keeps its farthest cascade's still casters this frame, and makes or releases the map
-     *  that keeps them; gives the decision */
+    /** Decides whether the view keeps its farthest cascade's still casters this frame */
     static bool KeepFarCascade(FVulkanScenePass& Pass, const FShadowCascade& Key, int32 Resolution);
 
     /** Makes ShadowMap hold four tiles of at least Resolution texels across */
     static void ReserveShadowMap(
         class MVulkanDevice& Device, TUniquePtr<struct FVulkanImage>& ShadowMap, int32 Resolution);
 
-    /** Records Cascades into Map's tiles from FirstTile on, culled as views from FirstView, timed as cascades from
-     *  FirstZone; Area is cleared first unless bKeep */
+    /** Records Cascades into Map's tiles from FirstTile on; Area is cleared first unless bKeep */
     static void RecordCascades(FVulkanScenePass& Pass, const FVulkanShadowFrame& Shadows,
         TArrayView<const FShadowCascade> Cascades, int32 FirstZone, int32 FirstTile, int32 FirstView,
         struct FVulkanImage& Map, VkRect2D Area, bool bKeep);
 
-    /** Copies the view's kept map into the shared map's tile of the kept cascade, then draws over it the moving casters
-     *  culled as view MovingView, unless that is IndexNone */
+    /** Copies the kept map into the kept cascade's tile, then draws the moving casters over it */
     static void RecordKeptCascade(FVulkanScenePass& Pass, const FVulkanShadowFrame& Shadows, int32 MovingView);
 
-    /** Where tile Tile of a shadow map cut into tiles TileSide texels across, two across and then down, begins */
+    /** Where tile Tile of a shadow map of tiles TileSide texels across begins */
     [[nodiscard]] static VkOffset2D GetTileOrigin(int32 Tile, int32 TileSide);
 };

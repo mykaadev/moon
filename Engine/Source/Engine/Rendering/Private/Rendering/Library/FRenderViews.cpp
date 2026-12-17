@@ -8,8 +8,7 @@
 #include "Rendering/MRenderer.h"
 #include "World/MWorld.h"
 
-// The false-color ramp, darkest first: one color below LowestStop, one per whole stop, one above
-// HighestStop
+// The false-color ramp, darkest first, one color per whole stop
 static constexpr uint32 FalseColors[] = {
     0x1E0B2E, // crushed to black
     0x4B1D78, // -5
@@ -26,8 +25,7 @@ static constexpr uint32 FalseColors[] = {
     0xFFFFFF, // clipped to white
 };
 
-// What each layer of surface adds to a pixel in Complexity, in display space: one layer is dark
-// red, four are red, eight orange, sixteen yellow, and past sixty-four every channel is full
+// Complexity view colors by surface layers, from dark red at one to full past sixty-four
 static constexpr FColor ComplexityRamp[] = {FColor(64, 20, 5, 255)};
 
 // The mip level view's colors, from full size to the eighth level and smaller
@@ -43,7 +41,7 @@ static constexpr FColor MipRamp[] = {
 };
 static constexpr FStringView MipLabels[] = {"0", "1", "2", "3", "4", "5", "6", "7+"};
 
-// The level of detail view's labels, in the mip level view's colors: the full mesh, then each simpler level
+// The level of detail view's labels: the full mesh, then each simpler level
 static constexpr FStringView LodLabels[] = {"Full", "1", "2", "3", "4", "5", "6", "7"};
 
 // The shadow cascade view's colors, from the nearest cascade
@@ -51,14 +49,12 @@ static constexpr FColor CascadeRamp[] = {
     FColor::FromHex(0xDE3A2E), FColor::FromHex(0x4CB848), FColor::FromHex(0x2F78DE), FColor::FromHex(0xE6D04A)};
 static constexpr FStringView CascadeLabels[] = {"1", "2", "3", "4"};
 
-// The shadow region view's colors: past the shadows, drawn every frame, kept, drawn again this frame, and a caster
-// moving lately
+// The shadow region view's colors, one per region state
 static constexpr FColor RegionRamp[] = {FColor::FromHex(0x737373), FColor::FromHex(0x2F78DE), FColor::FromHex(0x4CB848),
     FColor::FromHex(0xDE3A2E), FColor::FromHex(0xE8B321)};
 static constexpr FStringView RegionLabels[] = {"None", "Every frame", "Kept", "Redrawn", "Moving caster"};
 
-// The moved view's colors: what moved this step, and the gray of what stayed still, which really follows each surface's
-// brightness
+// The moved view's colors: what moved this step, and the gray of what stayed still
 static constexpr FColor MovedRamp[] = {FColor::FromHex(0xF2332A), FColor::FromHex(0x737373)};
 static constexpr FStringView MovedLabels[] = {"Moved", "Still"};
 
@@ -66,8 +62,7 @@ static constexpr FStringView MovedLabels[] = {"Moved", "Still"};
 static constexpr FColor UploadedRamp[] = {FColor::FromHex(0xF29E4C), FColor::FromHex(0x737373)};
 static constexpr FStringView UploadedLabels[] = {"Sent", "Kept"};
 
-// The colors and labels of the occlusion view: drawn because the camera saw it last frame, then found by the second
-// test
+// The colors and labels of the occlusion view
 static constexpr FColor OcclusionRamp[] = {FColor::FromHex(0x4C8DF2), FColor::FromHex(0xF29E4C)};
 static constexpr FStringView OcclusionLabels[] = {"Seen last frame", "Found this frame"};
 
@@ -83,11 +78,10 @@ static constexpr FColor FrozenColor = FColor::FromHex(0x4FD1E6);
 // The color the reach of lights is drawn in
 static constexpr FColor RangeColor = FColor::FromHex(0xF29E4C);
 
-// The color of the mesh parts overlay, and in its legend of the drawn parts, which each take a color of their own
+// The color of the mesh parts overlay and its legend of drawn parts
 static constexpr FColor PartColor = FColor::FromHex(0x86A9F4);
 
-// How far the frozen frustum's lines reach, in centimeters: a view with perspective sees without end, and one without
-// sees both ways around its eye
+// How far the frozen frustum's lines reach, in centimeters
 static constexpr float FrozenDepth = 10000.0f;
 
 void FRenderViews::RegisterViews(MRegistries& Registries)
@@ -220,8 +214,7 @@ void FRenderViews::FreezeCulling(const MDebugDraw* Debug, const MWorld& World, F
     }
     if (!Frozen.IsSet())
     {
-        // The frustum's corners: with perspective from the near plane out, without from behind the eye to as far in
-        // front
+        // The frustum's corners: from the near plane with perspective, from behind the eye without
         const float Depths[2] = {View.IsPerspective() ? FMath::Max(View.NearClip, 0.01f) : -FrozenDepth, FrozenDepth};
         const FVector Forward = View.Rotation.RotateVector(FVector::Forward());
         const FVector Right = View.Rotation.RotateVector(FVector::Right());
@@ -281,7 +274,7 @@ void FRenderViews::DrawLightRange(MRenderer& Renderer, const FRenderLight& Light
         return;
     }
 
-    // A spot light: the rim of each cone where it meets the range, and four lines out to the outer rim
+    // A spot light: the rim of each cone at the range, and four lines to the outer rim
     const float CosOuter = FMath::Max(Light.CosOuter, 0.0f);
     const float CosInner = Light.CosInner;
     const float SinOuter = FMath::Sqrt(1.0f - CosOuter * CosOuter);
@@ -316,7 +309,7 @@ TStaticArray<FPlane, 6> FRenderViews::GetCullPlanes(const FSceneView& View, cons
         return ViewProjection.GetViewPlanes();
     }
 
-    // The frozen planes are relative to the frozen eye; a point relative to this eye is CullEyeOffset more from it
+    // The frozen planes are relative to the frozen eye, not this one
     TStaticArray<FPlane, 6> Planes = View.CullViewProjection.GetValue().GetViewPlanes();
     for (FPlane& Plane : Planes)
     {

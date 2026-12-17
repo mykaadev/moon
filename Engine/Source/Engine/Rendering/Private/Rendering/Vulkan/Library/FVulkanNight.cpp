@@ -16,7 +16,7 @@ static constexpr VkExtent2D MilkyWaySize = VkExtent2D(2048, 1024);
 // Half the width of the real moon in the sky, in radians
 static constexpr float RealMoonRadius = 0.00452f;
 
-// Half the width of a star's square, in pixels, on a picture up to StarHeight pixels high; it grows with a higher one
+// Half the width of a star's square in pixels, up to StarHeight pixels high
 static constexpr float StarRadius = 2.0f;
 static constexpr float StarHeight = 1080.0f;
 

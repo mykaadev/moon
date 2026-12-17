@@ -15,7 +15,7 @@
 
 static constexpr FLogCategory LogVulkanShadows = FLogCategory("Vulkan");
 
-// A kept shadow map whose key changed twice within this many seconds is drawn fresh each frame instead
+// A kept shadow map whose key changed twice within this many seconds is drawn fresh
 static constexpr float SteadyKeySeconds = 1.0f;
 
 FVulkanShadowFrame FVulkanShadows::Plan(
@@ -28,14 +28,12 @@ FVulkanShadowFrame FVulkanShadows::Plan(
     Shadows.Aspect = static_cast<float>(Pass.Size.width) / static_cast<float>(Pass.Size.height);
     Shadows.Resolution = FMath::Clamp(View.Shadows.Resolution, 256, 4096);
 
-    // Only drawn when something casts. The farthest cascade is kept over frames, unless its key changed twice within a
-    // short time, as when the sun keeps turning or the eye travels fast
+    // Drawn only when something casts; the farthest cascade is kept over frames when steady
     const bool bCasters = Instances.GetCasterCount() > 0;
     const FShadowCascade Key = bCasters ? FShadowCascades::BuildCached(View, Shadows.Aspect) : FShadowCascade();
     Shadows.bCacheFar = KeepFarCascade(Pass, Key, Shadows.Resolution);
 
-    // Every cascade is a tile of the shared map: the others are drawn into it, and the kept one copied in from its own
-    // map
+    // Every cascade is a tile of the shared map; the kept one is copied in from its own map
     if (bCasters)
     {
         Shadows.Cascades = FShadowCascades::Build(View, Shadows.Aspect, Shadows.bCacheFar);
@@ -49,12 +47,10 @@ FVulkanShadowFrame FVulkanShadows::Plan(
     Shadows.Map = ShadowMap.Get();
     Shadows.Sun = FShadowCascades::GetSunDirection(View, Shadows.bCacheFar);
 
-    // The kept map's still casters allow one of its texels of level-of-detail error, kept within the depth bias so a
-    // caster never strays past what its own surface is lifted by
+    // The kept map's casters allow one texel of detail error, within the depth bias
     Shadows.KeptLodTexels = Scene.LodError > 0.0f ? FMath::Min(1.0f, View.Shadows.DepthBias) : 0.0f;
 
-    // The kept map is drawn whole when its key or its allowed error changed or it is new; else only under the casters
-    // that changed, as one rectangle around those regions
+    // The kept map is drawn whole when new or its key or error changed
     if (Shadows.bCacheFar)
     {
         const uint64 Changed = Instances.GetChangedRegions(
@@ -66,8 +62,7 @@ FVulkanShadowFrame FVulkanShadows::Plan(
     Shadows.CachedRegions = FMath::CountBits(Shadows.DrawnRegions);
     Shadows.bWholeCached = Shadows.CachedRegions == FShadowCascades::RegionCount;
 
-    // The kept cascade's moving casters are drawn over its still ones each frame. Culling sees a view for each cascade
-    // drawn each frame, then the kept one's still casters where its map is drawn again, then its moving ones
+    // The kept cascade's moving casters are drawn over its still ones each frame
     Shadows.bDrawMoving = Shadows.bCacheFar && Instances.GetMovingCasterCount() > 0;
     Shadows.ViewCount = Shadows.SharedCount + (Shadows.CachedRegions > 0 ? 1 : 0) + (Shadows.bDrawMoving ? 1 : 0);
     return Shadows;
@@ -78,7 +73,7 @@ void FVulkanShadows::WriteCascades(const FVulkanShadowFrame& Shadows, FSceneCons
     OutConstants.CascadeCount = static_cast<uint32>(Shadows.CascadeCount);
     for (int32 Index = 0; Index < Shadows.CascadeCount; ++Index)
     {
-        // The shared map's tiles may be larger than this view's cascades, which then use the top-left part of each
+        // The shared map's tiles may be larger than this view's cascades
         const FShadowCascade& Cascade = Shadows.Cascades[Index];
         const float MapSide = static_cast<float>(Shadows.Map->Extent.width);
         const float Side = static_cast<float>(Shadows.Resolution) / MapSide;
@@ -139,8 +134,7 @@ void FVulkanShadows::Record(
 void FVulkanShadows::AddCascadeVolumes(
     FVulkanScenePass& Pass, const FVulkanShadowFrame& Shadows, TArray<FDrawShape>& OutShapes)
 {
-    // Lines relative to the eye, over the scene's surfaces: each slice's edges, and a ray toward the sun from each
-    // corner
+    // Lines relative to the eye: each slice's edges, and a ray toward the sun from each corner
     const FSceneView& View = Pass.Scene->View;
     const TArrayView<const FShadowCascade> Cascades(Shadows.Cascades.GetData(), Shadows.CascadeCount);
     const int32 SlicedCount = Shadows.SharedCount + (Shadows.bDrawMoving ? 1 : 0);
@@ -188,8 +182,7 @@ bool FVulkanShadows::KeepFarCascade(FVulkanScenePass& Pass, const FShadowCascade
     const bool bSteady = State.BetweenKeyChanges > SteadyKeySeconds || State.SinceKeyChange > SteadyKeySeconds;
     bool bKeep = Pass.Scene->bShadowCache && Key.bCached && !State.bCachedMapFailed && bSteady;
 
-    // The kept cascade's still casters have a map of their own, kept over frames, and the cascade is drawn fresh each
-    // frame when there is no memory for it
+    // The kept cascade's still casters have their own map, kept over frames
     if (bKeep && (!State.CachedMap.IsValid() || State.CachedMap->Extent.width != static_cast<uint32>(Resolution)))
     {
         Device.ReleaseLater(MoveTemp(State.CachedMap));
@@ -301,8 +294,7 @@ void FVulkanShadows::RecordCascades(FVulkanScenePass& Pass, const FVulkanShadowF
 void FVulkanShadows::RecordKeptCascade(
     FVulkanScenePass& Pass, const FVulkanShadowFrame& Shadows, int32 MovingView)
 {
-    // The still casters' map copied whole into the cascade's tile: the shared map is drawn by every view, so the tile
-    // cannot keep it
+    // The still casters' map is copied whole into the cascade's tile each frame
     const VkCommandBuffer Commands = Pass.Commands;
     FVulkanImage& CachedMap = *Pass.State->CachedMap;
     FVulkanImage& Map = *Shadows.Map;

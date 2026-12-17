@@ -4,22 +4,11 @@
 #include "Rendering/FCameraView.h"
 #include "Rendering/RenderingTypes.h"
 
-// Draws each frame. Two coordinate spaces:
-//   screen  pixels, origin at the top-left corner, Y pointing down
-//   world   centimeters, Y pointing up, seen through the camera: the game world
-//
-//     Renderer.SetCamera(Camera);
-//     Renderer.DrawSprite(*ShipTexture, ShipPosition, FVector2(120.0f, 120.0f), ShipAngle);
-//
-// Rotations are in radians, counterclockwise as seen on the screen
+// Draws each frame; screen is in pixels with Y down, world in centimeters with Y up
 class MRenderer final
 {
 public: // Functions
-    /**
-     * Starts the GPU for Window, which must outlive the renderer, with the FRenderSettings of Settings, then follows
-     * their changes. Settings must outlive the renderer. Validation checks every GPU call when the checking layer is
-     * installed
-     */
+    /** Starts the GPU for Window, which must outlive the renderer, and follows Settings */
     [[nodiscard]] static TResult<TUniquePtr<MRenderer>> Create(
         const class MWindow& Window, class MSettings& Settings, bool bValidation);
 
@@ -32,19 +21,13 @@ public: // Functions
     /** True when frames wait for the display, as r.VSync asks */
     [[nodiscard]] bool IsVSync() const;
 
-    /**
-     * Draws the game into the part of the window at Position, Size pixels large, until ResetViewport. Positions are
-     * then relative to its top-left corner
-     */
+    /** Draws the game into the part of the window at Position, Size pixels, until ResetViewport */
     void SetViewport(FVector2 Position, FVector2 Size);
 
     /** Draws into the whole window again */
     void ResetViewport();
 
-    /**
-     * Starts a frame: clears it to the clear color. DeltaTime is the seconds since the last frame, which the scene's
-     * moving effects step by
-     */
+    /** Starts a frame and clears it; DeltaTime is the seconds since the last frame */
     void BeginFrame(float DeltaTime);
 
     /** Draws UI over the frame; it must stay valid until the frame ends */
@@ -65,58 +48,36 @@ public: // Functions
     /** Starts a UI frame */
     void NewUIFrame();
 
-    /**
-     * A texture of Image with all its sizes, RGBA8 or in blocks, which may have been decoded on another thread; an sRGB
-     * image is read in linear light. Name names it in error messages and in the textures view. Main thread only
-     */
+    /** A texture of Image with all its sizes; main thread only */
     [[nodiscard]] TResult<TUniquePtr<class MTexture>> CreateTexture(const struct FImage& Image, FStringView Name);
 
     /** The textures made from images that are still loaded, largest first */
     [[nodiscard]] TArray<FResidentTexture> GetResidentTextures() const;
 
-    /**
-     * A mesh of Data, its materials reading Images by index and image assets through FindAssetTexture; Data and Images
-     * may have been read on another thread. An asset with no texture reads white. Name names it in error messages. Main
-     * thread only
-     */
+    /** A mesh of Data with its materials reading Images; main thread only */
     [[nodiscard]] TResult<TUniquePtr<class MStaticMesh>> CreateMesh(const struct FMeshData& Data,
         TArrayView<const struct FImage> Images, const FFindAssetTexture& FindAssetTexture, FStringView Name);
 
     /** Material on its own, without images, to draw any mesh with. Waits for the GPU. Main thread only */
     [[nodiscard]] TResult<TUniquePtr<class MMaterial>> CreateMaterial(const struct FMeshMaterial& Material);
 
-    /**
-     * Starts a 3D scene in what is drawn into now, seen and lit as View says, drawing the kept meshes of the instance
-     * scene InstanceScene. Lights drawn after it go into it; it is drawn under the 2D drawing of the same target, its
-     * shapes on top over it, and ends with it. A scene with no meshes leaves the target's background and only draws its
-     * shapes
-     */
+    /** Starts a 3D scene in the current target, seen and lit as View says */
     void StartScene(const struct FSceneView& View, int32 InstanceScene);
 
-    /**
-     * A new instance scene: meshes the renderer keeps from frame to frame, each in a numbered slot, so only what
-     * changes is sent again. Returns its number, for StartScene
-     */
+    /** A new instance scene of kept meshes in numbered slots; returns its number */
     [[nodiscard]] int32 CreateInstanceScene();
 
     /** Lets go of the instance scene Scene and of its meshes, once this frame is drawn */
     void ReleaseInstanceScene(int32 Scene);
 
-    /**
-     * Puts Mesh, placed and looking as Instance says, into Instance's slot of the instance scene Scene, in place of
-     * what was there. Mesh and Material are the loaded ones that Instance's assets name, which are not read; a null
-     * Material draws the mesh's own ones
-     */
+    /** Puts Mesh into Instance's slot of instance scene Scene; null Material uses its own */
     void SetInstance(int32 Scene, const TSharedPtr<const class MStaticMesh>& Mesh,
         const TSharedPtr<const class MMaterial>& Material, const struct FRenderMesh& Instance);
 
     /** Empties the slot Slot of the instance scene Scene; an empty slot stays empty */
     void RemoveInstance(int32 Scene, int32 Slot);
 
-    /**
-     * Empties every slot of the instance scene Scene, in place: the GPU's copy is sent the emptied slots like any
-     * change
-     */
+    /** Empties every slot of instance scene Scene, in place */
     void ResetInstances(int32 Scene);
 
     /** Outlines the meshes Outline lists over the current scene; nothing without a scene */
@@ -125,66 +86,43 @@ public: // Functions
     /** Draws Grid over the current scene, hidden where the scene is nearer; nothing without a scene */
     void SetGrid(const FRenderGrid& Grid);
 
-    /** Lights the scene with Light. Of the lights that reach into the view, the 32 nearest the eye are drawn */
+    /** Lights the scene with Light; of those in view, the 32 nearest the eye draw */
     void DrawLight(const struct FRenderLight& Light);
 
-    /**
-     * Reads the current scene's light at Pixel, from the top-left corner of what is drawn into, once the GPU has drawn
-     * it; GetLightProbe has it a frame or two later. Returns the number the reading carries, or 0 without a scene
-     */
+    /** Reads the scene's light at Pixel from the GPU */
     uint32 RequestLightProbe(FVector2 Pixel);
 
-    /**
-     * The light last read back from the scene drawn into Target, or into the window when Target is null; unset before
-     * the first
-     */
+    /** The light last read from the scene drawn into Target or the window; unset before the first */
     [[nodiscard]] TOptional<FLightProbe> GetLightProbe(const class MTexture* Target = nullptr) const;
 
-    /**
-     * Where Point, in the world, shows in the current scene, in pixels from the top-left corner of what is drawn into;
-     * unset behind the eye or without a scene
-     */
+    /** Where world Point shows in the current scene, in pixels; unset behind the eye */
     [[nodiscard]] TOptional<FVector2> ProjectToScreen(const FVector& Point) const;
 
-    /**
-     * A line between two points of the world in the 3D scene started last, Thickness pixels wide; with DepthTest Tested
-     * it hides behind the scene's surfaces
-     */
+    /** A line between two world points in the last 3D scene, Thickness pixels wide */
     void DrawLine3D(const FVector& From, const FVector& To, FColor Color, float Thickness = 1.0f,
         EDepthTest DepthTest = EDepthTest::Tested);
 
-    /**
-     * A square of Size pixels at At in the 3D scene started last; with DepthTest Tested it hides behind the scene's
-     * surfaces
-     */
+    /** A square of Size pixels at At in the last 3D scene */
     void DrawPoint3D(const FVector& At, FColor Color, float Size = 6.0f, EDepthTest DepthTest = EDepthTest::Tested);
 
-    /**
-     * Texture on a square of Size pixels at At in the 3D scene started last, tinted by Tint, the same size at any
-     * distance; with DepthTest Tested it hides behind the scene's surfaces
-     */
+    /** Texture on a square of Size pixels at At in the last 3D scene, tinted by Tint */
     void DrawPoint3D(const class MTexture& Texture, const FVector& At, float Size, FColor Tint = FColor::White(),
         EDepthTest DepthTest = EDepthTest::Tested);
 
     /** True when a 3D scene was started in what is drawn into now, so 3D lines and points can be drawn */
     [[nodiscard]] bool HasScene() const;
 
-    /**
-     * Texture on a square Size centimeters across, centered on Center in the 3D scene started last and facing the eye,
-     * tinted by Tint; with DepthTest Tested it hides behind the scene's surfaces
-     */
+    /** Texture on an eye-facing square Size centimeters across at Center, tinted by Tint */
     void DrawBillboard(const class MTexture& Texture, const FVector& Center, float Size, FColor Tint = FColor::White(),
         EDepthTest DepthTest = EDepthTest::Tested);
 
-    /** Creates a texture that drawing can go into, Size pixels large, such as the picture of an editor's viewport */
+    /** Creates a texture that drawing can go into, Size pixels large */
     [[nodiscard]] TResult<TUniquePtr<class MTexture>> CreateRenderTarget(FVector2 Size);
 
-    /** Makes Texture a render target Size pixels large, made again only when its size changed; false when it cannot be made */
+    /** Makes Texture a render target of Size pixels; false when it cannot be made */
     [[nodiscard]] bool FitRenderTarget(TUniquePtr<class MTexture>& Texture, FVector2 Size);
 
-    /**
-     * Draws into Target, or into the window again when it is null. Positions and the output size are then the target's
-     */
+    /** Draws into Target, or the window again when null */
     void SetRenderTarget(class MTexture* Target);
 
     /** Fills the whole of what is drawn into now, the window or a render target, with Color */
@@ -202,26 +140,17 @@ public: // Functions
     /** The camera that world-space drawing uses */
     [[nodiscard]] const FCameraView& GetCamera() const { return Camera; }
 
-    /**
-     * The drawable area in pixels: the game's part of the window, which the tool panels may make smaller. Changes when
-     * the window is resized
-     */
+    /** The drawable area in pixels, which changes when the window is resized */
     [[nodiscard]] FVector2 GetOutputSize() const;
 
     /** Fills a rectangle in screen space. Position is its top-left corner */
     void FillRect(FVector2 Position, FVector2 Size, FColor Color);
 
-    /**
-     * Draws a texture in screen space. Position is its top-left corner; it turns around its center; Tint multiplies its
-     * colors
-     */
+    /** Draws a texture in screen space at Position, turning around its center */
     void DrawTexture(const class MTexture& Texture, FVector2 Position, FVector2 Size, float RotationRadians = 0.0f,
         FColor Tint = FColor::White());
 
-    /**
-     * Draws a texture in world space, centered on Center, WorldSize centimeters large; Tint multiplies its colors. A
-     * region size above zero draws only the part of the texture at RegionPosition, in pixels
-     */
+    /** Draws a texture in world space centered on Center, WorldSize centimeters large */
     void DrawSprite(const class MTexture& Texture, FVector2 Center, FVector2 WorldSize, float RotationRadians = 0.0f,
         FColor Tint = FColor::White(), FVector2 RegionPosition = {}, FVector2 RegionSize = {});
 
@@ -231,21 +160,14 @@ public: // Functions
     /** Draws a line in world space, one pixel wide */
     void DrawWorldLine(FVector2 From, FVector2 To, FColor Color);
 
-    /**
-     * Draws triangles in screen space: each three Indices name the corners of one, among Vertices. With a Texture, each
-     * vertex's TextureCoordinate (0 to 1) picks the point of it, and its Color multiplies it
-     */
+    /** Draws screen-space triangles from Vertices, three Indices per triangle */
     void DrawTriangles(const class MTexture* Texture, TArrayView<const struct FRenderVertex> Vertices,
         TArrayView<const int32> Indices);
 
     /** Draws a line in screen space, Thickness pixels wide */
     void DrawLine(FVector2 From, FVector2 To, FColor Color, float Thickness = 1.0f);
 
-    /**
-     * How the 2D drawing that follows shows: in Complexity each layer adds its step of the ramp, so overlapping sprites
-     * grow brighter; in Draws each GPU draw has a color of its own; any other mode draws as usual. Each frame starts
-     * lit
-     */
+    /** How the following 2D drawing shows in a view mode; each frame starts lit */
     void SetViewMode(ESceneViewMode Mode);
 
 private: // Types
@@ -295,14 +217,11 @@ private:
     /** A renderer that draws into InWindow */
     explicit MRenderer(const class MWindow& InWindow);
 
-    /**
-     * Draws the part of Texture at SourcePosition and SourceSize into the screen rectangle at TargetPosition and
-     * TargetSize
-     */
+    /** Draws the part of Texture at SourcePosition and SourceSize into the target rectangle */
     void DrawTexturePart(const class MTexture& Texture, FVector2 SourcePosition, FVector2 SourceSize,
         FVector2 TargetPosition, FVector2 TargetSize, FColor Tint, float RotationRadians);
 
-    /** A texture per image of Images, kept by Mesh; the texture numbers by image, 0 for an image that has none */
+    /** A texture per image of Images, kept by Mesh */
     TArray<uint32> CreateImageTextures(
         TArrayView<const struct FImage> Images, FStringView Name, class MStaticMesh& Mesh);
 
@@ -319,10 +238,7 @@ private:
     void AddQuad(const TStaticArray<FVector2, 4>& Corners, const TStaticArray<FVector2, 4>& Coordinates,
         FColor Color, uint32 Texture);
 
-    /**
-     * Adds a shape of Type to the scene started last, placed at From and To, with Texture, Color, Size and DepthTest;
-     * nothing without a scene
-     */
+    /** Adds a shape of Type to the last scene; nothing without a scene */
     void AddShape(EShapeType Type, uint32 Texture, const FVector& From, const FVector& To, FColor Color, float Size,
         EDepthTest DepthTest);
 
@@ -341,7 +257,7 @@ private:
     /** Sends the frame to the GPU; with bReadBack it can be read back after */
     void Submit(bool bReadBack);
 
-    /** Takes the vsync, shadow cache, occlusion culling and level of detail values of the FRenderSettings */
+    /** Takes the vsync, shadow cache, occlusion and level of detail values */
     void ApplySettings();
 
 private: // Variables
@@ -354,8 +270,7 @@ private: // Variables
     /** The GPU */
     TUniquePtr<class MVulkanDevice> Device;
 
-    /** Where meshes, their materials and their textures live on the GPU; it dies after every mesh and texture and
-     *  before the device */
+    /** Where meshes, materials and textures live on the GPU; dies after them, before the device */
     TUniquePtr<class MVulkanAssetStore> Store;
 
     /** The window's images, or null when nothing is shown, as in tests */

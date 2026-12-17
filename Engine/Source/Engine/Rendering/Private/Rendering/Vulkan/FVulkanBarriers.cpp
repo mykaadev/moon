@@ -31,7 +31,7 @@ void FVulkanBarriers::Use(VkCommandBuffer Commands, uint64 Frame, TArrayView<con
         uint64& UseFrame = Access.Image != nullptr ? Access.Image->UseFrame : Access.Buffer->UseFrame;
         FBarrierPlan Plan = FVulkanBarriers::Plan(LastUse, Access.Use);
 
-        // A use in an earlier frame may come from work this frame did not record, so it waits for all earlier work
+        // A use in an earlier frame waits for all earlier work
         if (LastUse != EGpuUse::None && UseFrame != Frame)
         {
             Plan.SourceStages = VK_PIPELINE_STAGE_2_ALL_COMMANDS_BIT;

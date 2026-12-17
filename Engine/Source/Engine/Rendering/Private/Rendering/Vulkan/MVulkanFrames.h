@@ -4,16 +4,14 @@
 
 #include <volk.h>
 
-/** Frames the CPU may record ahead of the GPU; what a frame writes is kept once per frame in flight */
+/** Frames the CPU may record ahead of the GPU */
 inline constexpr int32 FramesInFlight = 2;
 
-// The GPU side of each frame: the frame's image, the passes drawn into it and into render
-// targets, the UI over it, and the copy to the window. Two frames are in flight: the CPU
-// records one while the GPU draws the other
+// The GPU side of each frame: passes, the UI over them and the copy to the window
 class MVulkanFrames final
 {
 public: // Functions
-    /** The frames for Device, drawing the meshes Meshes holds; with a swapchain, frames are shown in the window */
+    /** The frames for Device, drawing the meshes Meshes holds */
     [[nodiscard]] static TResult<TUniquePtr<MVulkanFrames>> Create(
         class MVulkanDevice& InDevice, const class MVulkanAssetStore& Meshes, class MVulkanSwapchain* InSwapchain);
 
@@ -26,15 +24,13 @@ public: // Functions
     /** The format of every image drawn into */
     static constexpr VkFormat ColorFormat = VK_FORMAT_R8G8B8A8_UNORM;
 
-    /** Starts a frame Size pixels large: waits until its slot is free and records the GPU times of the frame that used
-     *  it */
+    /** Starts a frame Size pixels large: waits for its slot and records the last use's GPU times */
     void BeginFrame(VkExtent2D Size);
 
     /** The frame's size in pixels; unset before the first frame */
     [[nodiscard]] TOptional<VkExtent2D> GetFrameSize() const;
 
-    /** Records List, then the UI over it, and sends them to the GPU. With bReadBack, the frame is also copied where
-     *  ReadBack finds it */
+    /** Records List, then the UI, and sends them to the GPU; bReadBack copies the frame back */
     void Submit(const struct FDrawList& List, struct ImDrawData* UI, bool bReadBack);
 
     /** Waits for the submitted frame and gives its pixels */
@@ -46,8 +42,7 @@ public: // Functions
     /** Uses the shader Name from now on; on an error the old one stays */
     TResult<void> ReloadShader(FStringView Name, TArrayView<const uint32> Spirv);
 
-    /** Starts a named region of Commands that the GPU times for Insights and that GPU debuggers show. Name must be a
-     *  string literal */
+    /** Starts a named region of Commands that the GPU times; Name must be a string literal */
     void BeginZone(VkCommandBuffer Commands, const char* Name);
 
     /** Ends the last region that BeginZone started */
@@ -68,7 +63,7 @@ public: // Functions
     /** Counts Count moving shadow casters drawn over cached shadow maps in the frame */
     void CountMovingCasters(int32 Count) { Counts.ShadowMovingCasters += Count; }
 
-    /** The light last read back from the scene drawn into Target, or into the frame when Target is null */
+    /** The light last read back from the scene drawn into Target */
     [[nodiscard]] TOptional<struct FLightProbe> GetLightProbe(const struct FVulkanImage* Target) const;
 
     /** Starts drawing the UI with Vulkan */
@@ -111,7 +106,7 @@ private: // Types
         /** Its timed regions, in the order they started */
         TArray<FZone> Zones;
 
-        /** The regions that are open, innermost last, by their place in Zones; -1 for one that is not timed */
+        /** The open regions, innermost last, by their place in Zones; -1 if not timed */
         TArray<int32> OpenZones;
 
         /** The next timestamp to write */
@@ -170,7 +165,7 @@ private:
     /** Constructor */
     MVulkanFrames(class MVulkanDevice& InDevice, class MVulkanSwapchain* InSwapchain);
 
-    /** Creates the slots, the sprite pipeline and the scene renderer, which draws the meshes Meshes holds */
+    /** Creates the slots, the sprite pipeline and the scene renderer */
     TResult<void> CreateObjects(const class MVulkanAssetStore& Meshes);
 
     /** Copies List's vertices and indices into Slot's buffers, which grow to hold them */
@@ -191,8 +186,7 @@ private:
     /** Records the passes of List */
     void RecordPasses(VkCommandBuffer Commands, FFrameSlot& Slot, const struct FDrawList& List);
 
-    /** Records Pass into Target: its scene's image, its sprite batches, then its scene's shapes on top. ViewKey names
-     *  its scene's view */
+    /** Records Pass into Target: scene image, sprite batches, then the scene's shapes on top */
     void RecordPass(VkCommandBuffer Commands, FFrameSlot& Slot, const struct FDrawPass& Pass,
         struct FVulkanImage& Target, uint64 ViewKey);
 

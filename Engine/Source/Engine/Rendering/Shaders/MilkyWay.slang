@@ -1,6 +1,4 @@
-// The picture of the Milky Way, worked out once: a bright band with a wide warm middle, clouds of stars and dark lanes of
-// dust. A row holds all longitudes of the galaxy, its middle at the center, and the columns go from its north pole to its
-// south pole
+// The picture of the Milky Way, worked out once: rows are longitudes, columns pole to pole
 
 import Common;
 import Noise;

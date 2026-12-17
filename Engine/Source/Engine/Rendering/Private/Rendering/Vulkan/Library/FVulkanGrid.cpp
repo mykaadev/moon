@@ -41,7 +41,7 @@ FGridConstants FVulkanGrid::MakeConstants(const FVulkanScenePass& Pass, FVector2
         static_cast<float>(FromY - FMath::Floor(FromY / LargestSquare) * LargestSquare));
     const float Height = static_cast<float>(GetDistance(Grid, View.Eye, FVector::CrossProduct(Grid.AxisX, Grid.AxisY)));
 
-    // With perspective, depth is this over the distance in front of the eye; a view without it faces its plane, which has one depth
+    // With perspective, depth is this over the distance in front of the eye
     const float Ahead = bPerspective || Forward.Z == 0.0f ? 1.0f : -Height / Forward.Z;
     const TStaticArray<float, 4> Clip = Scene.ViewProjection.TransformPointToClip(LooksAlong * Ahead);
     FGridConstants Constants;

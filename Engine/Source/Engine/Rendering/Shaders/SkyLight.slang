@@ -1,6 +1,4 @@
-// The light the sky gives a scene: adds up the sky view to what a surface facing straight up and one facing
-// straight down receive, with the glow of the moon and the stars, and lets the light of the sun or the moon through
-// the air down to the eye. Writes all three into the scene's constants, where the surfaces' light reads them
+// The light the sky gives a scene
 
 import Atmosphere;
 import Common;
@@ -8,14 +6,14 @@ import Lighting;
 
 struct FSkyLightConstants
 {
-    // The scene's constants, with the light of the sky's sun and that of the meshes on the ground at noon
+    // The scene's constants, with the light of the sky's sun and of the meshes
     FSceneConstants* Scene;
 
     // How high the eye is above the ground, and the planet's radius, in kilometers
     float Height;
     float PlanetRadius;
 
-    // The share of light the ground sends back up, and how high the light of the meshes stands: the sine of its height
+    // The share of light the ground sends back up, and the light's height sine
     float3 GroundColor;
     float LightCosine;
 
@@ -45,7 +43,7 @@ groupshared float3 Downs[Threads];
 [numthreads(256, 1, 1)]
 void SkyLightMain(uint Thread : SV_GroupIndex)
 {
-    // Each thread reads four directions, spread as a flat surface weighs them; one half around is the mirror of the other
+    // Each thread reads four directions, spread as a flat surface weighs them
     const float3 Sun = Constants.Scene.SkySunDirection;
     const float Around = dot(Sun.xy, Sun.xy) > 1e-12 ? atan2(Sun.y, Sun.x) : 0.0;
     float3 Up = float3(0.0);
@@ -80,8 +78,7 @@ void SkyLightMain(uint Thread : SV_GroupIndex)
     const float3 Above = AboveAir(Constants.Scene.SunLight);
     const float3 Light = Above * SunFromSpace(Constants.Transmittance, Constants.PlanetRadius, Constants.Height, Constants.LightCosine);
 
-    // The sky's picture holds only the light of the sun. The moon makes the air glow too, as a table says for the ground, and
-    // the ground sends back its light and that of the stars
+    // The sky's picture holds only sun light; the moon glow and ground bounce are added
     float3 Glow = float3(Starlight * Constants.Scene.StarBrightness / Pi);
     float3 Below = float3(0.0);
     if (Constants.Moonlight != 0)

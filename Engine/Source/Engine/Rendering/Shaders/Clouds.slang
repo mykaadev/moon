@@ -1,19 +1,15 @@
-// One layer of clouds around the planet: how much cloud there is at a place, and how much of the sun's light the layer lets
-// through to what lies below it. Lengths are in kilometers
-//
-//     const float Cloud = GetCloud(Scene.Clouds, Place, Up, 1.0);
-//     const float Lit = GetCloudShadow(Scene.Clouds, Position);
+// One layer of clouds around the planet; lengths in kilometers
 module Clouds;
 
 import Common;
 
 public struct FClouds
 {
-    // Toward the light that the clouds get, which is the sun's for as long as it reaches them, and 1 when that is the moon
+    // Toward the light the clouds get, the sun's or the moon's
     public float3 Sun;
     public uint Moonlight;
 
-    // That light on the ground at noon, in lux, and how much of the sky the clouds cover; 0 for no clouds
+    // That light on the ground at noon, in lux, and the share of sky the clouds cover
     public float3 SunLight;
     public float Coverage;
 
@@ -21,14 +17,13 @@ public struct FClouds
     public float2 Place;
     public float2 ShadowMiddle;
 
-    // How high above the ground the layer starts, how high it is, how thick its clouds are and how large
+    // How high above the ground the layer starts and how high it is
     public float Bottom;
     public float Thickness;
     public float Density;
     public float Size;
 
-    // How far a ray toward the light of the meshes moves sideways as it rises by 1, how high the eye is above the ground,
-    // and the mean share of light that comes through the layer, where the image does not say it
+    // The sideways lean of a ray toward the mesh light, and the eye height
     public float2 Lean;
     public float EyeHeight;
     public float MeanLight;
@@ -39,8 +34,7 @@ public struct FClouds
     public uint Detail;
     public uint Shadow;
 
-    // The clouds of the view, 0 for none, the table of the light that the ground gets from the sky, and how much the
-    // shadow's image counts: all of it from a high sun, nothing from a low one
+    // The cloud image, the ground light table, and how much the shadow image counts
     public uint Image;
     public uint GroundLight;
     public float ShadowShare;
@@ -52,7 +46,7 @@ public struct FClouds
     uint Unused2;
 };
 
-// How many kilometers the image of the shadow is wide, how far from the eye it starts to fade, and over how much
+// How wide the shadow image is in kilometers, and where it starts to fade
 public static const float ShadowWidth = 20.0;
 static const float ShadowReach = 7.5;
 static const float ShadowEdge = 1.5;
@@ -60,8 +54,7 @@ static const float ShadowEdge = 1.5;
 // How much light a cloud takes away where it is thickest, per kilometer
 public static const float CloudLoss = 80.0;
 
-// After how many kilometers the images repeat, for clouds of size 1. The last two fit into the weather a whole number of times.
-// The regions are the weather again, much larger
+// After how many kilometers the images repeat, for clouds of size 1
 static const float RegionRepeats = 5200.0;
 static const float WeatherRepeats = 160.0;
 static const float ShapeRepeats = 5.0;
@@ -74,17 +67,14 @@ public static const uint DetailSize = 32;
 // The mean of the shape's volume
 static const float MeanShape = 0.49;
 
-// The images of the clouds' shapes are read as they are this far from the eye, and as their mean from the second distance
-// on, in kilometers for clouds of size 1. There the regions count most: near, a coverage covers as much as it says. Their
-// edges are frayed up to the third
+// The distances in kilometers where the shape images read sharp and blurred, for size 1
 static const float SharpTo = 50.0;
 static const float BlurredFrom = 350.0;
 static const float FrayedTo = 40.0;
 
 static const float CentimetersPerKilometer = 1e5;
 
-// A volume lies flat in an image: a square of layers, each with an edge of one texel from its other side. This many stand
-// side by side
+// A volume lies flat in an image: this many layer squares stand side by side
 uint GetVolumeAcross(uint Size)
 {
     return Size == ShapeSize ? 8 : 6;
@@ -98,8 +88,7 @@ public float3 FromVolumePixel(float2 Pixel, uint Size)
     return float3(frac(Local / float(Size) + 1.0), (float(Layer.y * GetVolumeAcross(Size) + Layer.x) + 0.5) / float(Size));
 }
 
-// What a volume holds at Place, which repeats after 1. The image has a layer in red and the next in green, so one read
-// gives both
+// What a volume holds at Place, which repeats after 1
 float ReadVolume(uint Table, uint Size, float3 Place)
 {
     const uint Across = GetVolumeAcross(Size);
@@ -118,8 +107,7 @@ float GetShare(float Value, float From, float To)
     return saturate((Value - From) / (To - From));
 }
 
-// How thick the clouds are at Place, counted from the eye over the ground, at the share Up of the layer's height: 0 for clear
-// air, the density where they are thickest. The eye is Distance away; with bFine their edges are frayed
+// How thick the clouds are at Place; 0 for clear air, bFine frays their edges
 public float GetCloud(FClouds Clouds, float2 Place, float Up, float Distance, bool bFine)
 {
     if (Up <= 0.0 || Up >= 1.0)
@@ -164,13 +152,13 @@ public float GetCloud(FClouds Clouds, float2 Place, float Up, float Distance, bo
     return Cloud * Clouds.Density;
 }
 
-// The share of light that gets through Depth of cloud toward the ground, with the light that the cloud scatters on down
+// The share of light that gets through Depth of cloud toward the ground
 public float ThroughLayer(float Depth)
 {
     return 1.0 / (1.0 + 0.11 * Depth);
 }
 
-// How much of the light of the meshes the clouds let through to Position, in centimeters from the eye
+// How much of the meshes' light the clouds let through to Position
 public float GetCloudShadow(FClouds Clouds, float3 Position)
 {
     if (Clouds.Shadow == 0)

@@ -1,5 +1,4 @@
-// The brightness probe: reads the scene's light at one pixel and turns it back into nits, for
-// the CPU to read once the frame is done
+// The brightness probe: reads the scene's light at one pixel back into nits for the CPU
 
 import Common;
 
