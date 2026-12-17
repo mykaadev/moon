@@ -27,7 +27,7 @@ struct FSoundParams final
 
     /** Where it sounds, in centimeters on the scene's plane; unset for a sound with no place, such as music or a
      *  click */
-    TOptional<FVector2> Position{};
+    TOptional<FVector2> Position;
 };
 
 // How far sounds carry from the listener: a placed sound is at full volume within Near,

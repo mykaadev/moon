@@ -46,7 +46,8 @@ TEST_CASE("A world sound follows reloads and retries a repaired file")
     Session.Seed(Audio);
     MSoundPlayer Player;
     Player.Initialize(Session);
-    const FSoundCue Cue{.Sound = {Id}};
+    FSoundCue Cue;
+    Cue.Sound.Id = Id;
 
     const FSoundHandle First = Player.Play(Cue);
     REQUIRE(First.IsValid());

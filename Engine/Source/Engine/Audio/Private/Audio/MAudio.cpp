@@ -12,7 +12,7 @@
 
 #include <SDL3/SDL.h>
 
-static constexpr FLogCategory LogAudio{"Audio"};
+static constexpr FLogCategory LogAudio = FLogCategory("Audio");
 
 void MAudio::RegisterSubsystem(MComponentRegistry& Types)
 {
@@ -147,16 +147,16 @@ FSoundHandle MAudio::Play(const TSharedPtr<MSound>& Sound, const FSoundParams& P
     // between frames
     if (Device != 0)
     {
-        SDL_AudioSpec Recorded{};
+        SDL_AudioSpec Recorded;
         Recorded.format = static_cast<SDL_AudioFormat>(Sound->FormatCode);
         Recorded.channels = Sound->Channels;
         Recorded.freq = Sound->SampleRate;
-        SDL_AudioSpec Placed{};
+        SDL_AudioSpec Placed;
         Placed.format = SDL_AUDIO_F32;
         Placed.channels = 2;
         Placed.freq = Sound->SampleRate;
         const SDL_AudioSpec Source = Voice.Placed.IsEmpty() ? Recorded : Placed;
-        SDL_AudioSpec Output{};
+        SDL_AudioSpec Output;
         if (!SDL_GetAudioDeviceFormat(Device, &Output, nullptr))
         {
             Output = Source;
@@ -195,11 +195,11 @@ void MAudio::PlaceSamples(FVoice& Voice) const
 
     // The sound as 32-bit stereo, then each speaker's gain for the sound's side
     const MSound& Sound = *Voice.Sound;
-    SDL_AudioSpec Source{};
+    SDL_AudioSpec Source;
     Source.format = static_cast<SDL_AudioFormat>(Sound.FormatCode);
     Source.channels = Sound.Channels;
     Source.freq = Sound.SampleRate;
-    SDL_AudioSpec Stereo{};
+    SDL_AudioSpec Stereo;
     Stereo.format = SDL_AUDIO_F32;
     Stereo.channels = 2;
     Stereo.freq = Sound.SampleRate;

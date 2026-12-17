@@ -10,6 +10,9 @@ struct FAudioSettings final
     /** The area of these settings */
     static constexpr FStringView Prefix = "audio";
 
+    /** The section of the settings panels that shows them */
+    static constexpr FStringView Section = "Audio";
+
     /** How loud every sound plays, on top of each sound's own volume */
     MPROPERTY(Setting, Tooltip("How loud every sound plays, from 0 (silent) to 1"))
     float Volume = 1.0f;

@@ -18,5 +18,5 @@ public: // Functions
 
 public: // Variables
     /** A sound: .wav or .ogg */
-    static constexpr FName Sound{"Sound"};
+    static constexpr FName Sound = FName("Sound");
 };

@@ -7,7 +7,7 @@
 #include "World/FScenePlane.h"
 #include "World/MWorld.h"
 
-static constexpr FLogCategory LogSounds{"Sounds"};
+static constexpr FLogCategory LogSounds = FLogCategory("Sounds");
 
 void MSoundPlayer::RegisterSubsystem(MComponentRegistry& Types)
 {

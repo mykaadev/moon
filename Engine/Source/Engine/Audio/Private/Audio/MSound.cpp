@@ -16,7 +16,7 @@ TResult<TUniquePtr<MSound>> MSound::Load(FStringView Path)
     {
         return LoadOgg(Path);
     }
-    SDL_AudioSpec Spec{};
+    SDL_AudioSpec Spec;
     Uint8* Samples = nullptr;
     Uint32 ByteCount = 0;
     if (!SDL_LoadWAV(FString(Path).GetCStr(), &Spec, &Samples, &ByteCount))
@@ -69,11 +69,11 @@ TArray<float> MSound::GetPeaks(int32 Count) const
         return Peaks;
     }
     Peaks.SetNum(Count, 0.0f);
-    SDL_AudioSpec Source{};
+    SDL_AudioSpec Source;
     Source.format = static_cast<SDL_AudioFormat>(FormatCode);
     Source.channels = Channels;
     Source.freq = SampleRate;
-    SDL_AudioSpec Mono{};
+    SDL_AudioSpec Mono;
     Mono.format = SDL_AUDIO_F32;
     Mono.channels = 1;
     Mono.freq = SampleRate;

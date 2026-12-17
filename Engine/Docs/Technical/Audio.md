@@ -16,10 +16,10 @@ A sound cue is a sound with its volume. Add one to your behavior:
 #include "Audio/FSoundCue.h"
 
 MPROPERTY(EditAnywhere, Category("Sounds"))
-FSoundCue HitSound{.Volume = 0.8f};
+FSoundCue HitSound;
 ```
 
-Then select the sound in **Details**.
+Then select the sound in **Details**, and set its volume.
 
 ### 3. Play it
 
@@ -41,7 +41,7 @@ You can play the same sound many times at once.
 For a sound that continues while something happens, such as an engine, keep a handle as a member. Then call `SetLooping` in each update:
 
 ```cpp
-FSoundHandle EngineLoop{};   // a member of the behavior
+FSoundHandle EngineLoop;   // a member of the behavior
 
 Sounds->SetLooping(EngineLoop, EngineSound, bThrust);
 ```
@@ -72,7 +72,11 @@ The position is a point on the 2D plane of the scene, and `ToPlane` calculates i
 To change how far sounds carry:
 
 ```cpp
-Application.GetSubsystem<MAudio>().SetHearing({.Near = 800.0f, .Far = 4000.0f, .PanWidth = 1600.0f});
+FAudioHearing Hearing;
+Hearing.Near = 800.0f;
+Hearing.Far = 4000.0f;
+Hearing.PanWidth = 1600.0f;
+Application.GetSubsystem<MAudio>().SetHearing(Hearing);
 ```
 
 A sound has full volume up to `Near` and is silent after `Far`. At `PanWidth` to one side, it plays from only one speaker. These values are the defaults, in centimeters.
@@ -86,7 +90,11 @@ MAudio& Audio = Application.GetSubsystem<MAudio>();
 const TResult<TSharedPtr<MSound>> Music = Audio.LoadSound(Application.GetSubsystem<MAssetRegistry>(), MusicId);
 if (Music.IsOk())
 {
-    MusicLoop = Audio.Play(Music.GetValue(), {.Volume = 0.6f, .bLoop = true, .Bus = "Music"});
+    FSoundParams Params;
+    Params.Volume = 0.6f;
+    Params.bLoop = true;
+    Params.Bus = "Music";
+    MusicLoop = Audio.Play(Music.GetValue(), Params);
 }
 ```
 
@@ -111,8 +119,8 @@ Application.SetUserSetting("audio.MusicVolume", "0.5");
 | Bus | What plays on it |
 | --- | --- |
 | `Effects` | Everything from `MSoundPlayer`, and the default for `MAudio` |
-| `Music` | Sounds that you play with `.Bus = "Music"` |
-| `UI` | Sounds that you play with `.Bus = "UI"` |
+| `Music` | Sounds that you play with `Bus` set to `"Music"` |
+| `UI` | Sounds that you play with `Bus` set to `"UI"` |
 
 ### Stop the sounds in a menu
 
@@ -133,7 +141,7 @@ The audio module registers these settings as the struct `FAudioSettings`, in the
 
 ### Sound parameters
 
-`MAudio::Play` takes these values:
+`MAudio::Play` takes an `FSoundParams` with these values:
 
 | Value | Default | Meaning |
 | --- | --- | --- |

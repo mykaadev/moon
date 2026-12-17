@@ -120,14 +120,14 @@ private: // Types
         float Volume = 1.0f;
 
         /** The bus it follows */
-        FString Bus{};
+        FString Bus;
 
         /** Where it sounds, or unset for a sound with no place */
-        TOptional<FVector2> Position{};
+        TOptional<FVector2> Position;
 
         /** For a placed sound, its samples as 32-bit stereo with its side's speaker gains; empty plays the sound's own
          *  samples */
-        TArray<uint8> Placed{};
+        TArray<uint8> Placed;
 
         /** True while it loops */
         bool bLoop = false;
@@ -199,8 +199,8 @@ private: // Variables
     TMap<FAssetId, TWeakPtr<class MSound>> Sounds;
 
     /** Where placed sounds are heard from */
-    FVector2 Listener{};
+    FVector2 Listener;
 
     /** How far placed sounds carry */
-    FAudioHearing Hearing{};
+    FAudioHearing Hearing;
 };
