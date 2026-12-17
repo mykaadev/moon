@@ -13,5 +13,5 @@ struct FUIDrop final
     bool bDropped = false;
 
     /** What the drag carries, such as an asset's id */
-    FString Payload{};
+    FString Payload;
 };

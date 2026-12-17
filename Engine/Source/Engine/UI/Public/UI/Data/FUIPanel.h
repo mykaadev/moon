@@ -6,6 +6,12 @@
 
 struct FUIPanel final
 {
+    /** A closed panel that InDesc describes */
+    explicit FUIPanel(FUIPanelDesc InDesc)
+        : Desc(MoveTemp(InDesc))
+    {
+    }
+
     /** What the panel is */
     FUIPanelDesc Desc;
 
@@ -22,9 +28,7 @@ struct FUIPanel final
 // The panels of one application, and which of them are open. It remembers the open state
 // of panels between runs, also for panels that register after the state was loaded
 //
-//     FUIPanelDesc Stats{};
-//     Stats.Id = "MyGame.Stats";
-//     Stats.Title = "Stats";
+//     FUIPanelDesc Stats("MyGame.Stats", "Stats");
 //     Stats.Draw = [this]() { DrawStats(); };
 //     Application.GetUI().GetPanels().Register(Stats);
 //     Application.GetUI().GetPanels().Unregister("MyGame.Stats");   // in OnShutdown

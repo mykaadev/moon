@@ -7,5 +7,5 @@
 struct FUIPanels final
 {
     /** The UI Inspector, the widgets of the last frame and the one picked */
-    static constexpr FName Inspector{"Debug.UIInspector"};
+    static constexpr FName Inspector = FName("Debug.UIInspector");
 };

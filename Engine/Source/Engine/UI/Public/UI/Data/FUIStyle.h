@@ -310,19 +310,19 @@ struct FUIMetrics final
 {
     /** Space between the edge of a panel and its content */
     MPROPERTY()
-    FVector2 WindowPadding{8.0f, 6.0f};
+    FVector2 WindowPadding = FVector2(8.0f, 6.0f);
 
     /** Space inside buttons and fields, around their text */
     MPROPERTY()
-    FVector2 FramePadding{6.0f, 3.0f};
+    FVector2 FramePadding = FVector2(6.0f, 3.0f);
 
     /** Space between widgets */
     MPROPERTY()
-    FVector2 ItemSpacing{6.0f, 4.0f};
+    FVector2 ItemSpacing = FVector2(6.0f, 4.0f);
 
     /** Space inside table cells */
     MPROPERTY()
-    FVector2 CellPadding{6.0f, 1.0f};
+    FVector2 CellPadding = FVector2(6.0f, 1.0f);
 
     /** Space between groups of widgets, so panels never feel crammed */
     MPROPERTY()

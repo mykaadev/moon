@@ -192,7 +192,7 @@ void MUIContext::DrawPanel(const FUIPanel& Panel)
             const ImVec2 Position = ImGui::GetWindowPos();
             const ImVec2 Size = ImGui::GetWindowSize();
             Recorder.BeginContainer("Window", Desc.Title, "Panel, Line, WindowPadding", Desc.Site, FUIImGui::FromVec2(Position),
-                FVector2{Position.x + Size.x, Position.y + Size.y});
+                FVector2(Position.x + Size.x, Position.y + Size.y));
         }
         ImGui::PushItemWidth(FUIImGui::FillWidth);
         Draw();
@@ -237,8 +237,8 @@ void MUIContext::PlacePanels(uint32 DockSpaceId)
         PanelsToFocus.Add(Panel->Desc.Id);
         if (Dock == EUIDock::Floating)
         {
-            const FVector2 Size{360.0f, 260.0f};
-            PendingFloating.Add(Panel->Desc.Id, FUILayoutFloating{FString(Panel->Desc.Id.GetText()), GetFloatPosition(Panel->Desc, Size), Size});
+            const FVector2 Size = FVector2(360.0f, 260.0f);
+            PendingFloating.Add(Panel->Desc.Id, FUILayoutFloating(FString(Panel->Desc.Id.GetText()), GetFloatPosition(Panel->Desc, Size), Size));
         }
         else
         {
@@ -294,7 +294,7 @@ FVector2 MUIContext::GetFloatPosition(const FUIPanelDesc& Desc, FVector2 Size) c
     const ImGuiViewport* const Viewport = ImGui::GetMainViewport();
     if (const ImGuiWindow* const Window = ImGui::FindWindowByName(FUIDockTrees::GetWindowName(Desc).GetCStr()))
     {
-        return FUIImGui::FromVec2(ImVec2(Window->Pos.x - Viewport->Pos.x, Window->Pos.y - Viewport->Pos.y)) / GetScale() + FVector2{24.0f, 24.0f};
+        return FUIImGui::FromVec2(ImVec2(Window->Pos.x - Viewport->Pos.x, Window->Pos.y - Viewport->Pos.y)) / GetScale() + FVector2(24.0f, 24.0f);
     }
     return FUIImGui::FromVec2(Viewport->WorkSize) / GetScale() * 0.5f - Size * 0.5f;
 }

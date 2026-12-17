@@ -51,7 +51,7 @@ private: // Functions
         const class MUIPanelRegistry& Panels;
 
         /** Pixels for each design pixel */
-        float Scale;
+        float Scale = 1.0f;
 
         /** The dock nodes made */
         FUIDockTree& Tree;

@@ -17,7 +17,7 @@ class FUIInspector final
 {
 public: // Variables
     /** The setting that names the code editor: a command line where {File} and {Line} stand for the line to open */
-    static constexpr FStringView CodeEditorSetting{"ui.CodeEditor"};
+    static constexpr FStringView CodeEditorSetting = FStringView("ui.CodeEditor");
 
 public: // Functions
     FUIInspector() = delete;

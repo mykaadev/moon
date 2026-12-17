@@ -15,7 +15,7 @@ struct FUIDragFloat final
     float Speed = 1.0f;
 
     /** The unit shown after the value, such as "cm/s" */
-    FStringView Unit{};
+    FStringView Unit;
 
     /** Digits after the decimal point */
     int32 Decimals = 2;

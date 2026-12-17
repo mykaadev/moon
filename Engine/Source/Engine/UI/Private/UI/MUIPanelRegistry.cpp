@@ -27,9 +27,9 @@ void MUIPanelRegistry::Register(FUIPanelDesc Desc)
     {
         OldId = KeepId(OldId);
     }
-    FUIPanel Panel;
-    Panel.bOpen = IsSavedIn(SavedOpen) || (!IsSavedIn(SavedClosed) && Desc.bOpenByDefault);
-    Panel.Desc = MoveTemp(Desc);
+    const bool bOpen = IsSavedIn(SavedOpen) || (!IsSavedIn(SavedClosed) && Desc.bOpenByDefault);
+    FUIPanel Panel = FUIPanel(MoveTemp(Desc));
+    Panel.bOpen = bOpen;
     Panel.Module = FString(GetRegisteringModule());
     Panels.Add(MoveTemp(Panel));
     ++Revision;

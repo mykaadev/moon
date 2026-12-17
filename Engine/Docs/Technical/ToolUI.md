@@ -14,16 +14,14 @@ Give the panel an id and a function that draws it. The id is an `FName` constant
 #include "UI/MUIContext.h"
 #include "UI/Widgets/SUI.h"
 
-static constexpr FName DebugPanelId{"MyGame.Debug"};
+static constexpr FName DebugPanelId("MyGame.Debug");
 
 #if !ENGINE_BUILD_SHIPPING
-    Application.GetUI().GetPanels().Register({
-        .Id = DebugPanelId,
-        .Title = "My Game",
-        .Group = "My Game",
-        .bOpenByDefault = true,
-        .Draw = [this]() { DrawDebugPanel(); },
-    });
+    FUIPanelDesc Panel(DebugPanelId, "My Game");
+    Panel.Group = "My Game";
+    Panel.bOpenByDefault = true;
+    Panel.Draw = [this]() { DrawDebugPanel(); };
+    Application.GetUI().GetPanels().Register(MoveTemp(Panel));
 #endif
 ```
 
@@ -89,13 +87,17 @@ Use a number field inside a list of values. You drag the field to change the num
 
 ```cpp
 SUI::Property("Speed");
-SUI::DragFloat("Speed", Speed, {.Min = 0.0f, .Max = 2000.0f, .Unit = "cm/s"});
+FUIDragFloat Options;
+Options.Min = 0.0f;
+Options.Max = 2000.0f;
+Options.Unit = "cm/s";
+SUI::DragFloat("Speed", Speed, Options);
 ```
 
 ### Show a table
 
 ```cpp
-const FUIColumn Columns[] = {{.Label = "Name"}, {.Label = "Health", .Width = 60.0f}};
+static constexpr FUIColumn Columns[] = {FUIColumn::Stretched("Name"), FUIColumn::Fixed("Health", 60.0f)};
 if (SUI::BeginTable("Enemies", Columns))
 {
     for (const FEnemy& Enemy : Enemies)
@@ -125,7 +127,7 @@ The label is also the identity of a widget, so two equal labels conflict. Add `#
 ```cpp
 if (SUI::Button("Reset##Position"))
 {
-    Position = {};
+    Position = FVector2();
 }
 if (SUI::Button("Reset##Speed"))
 {
@@ -140,8 +142,8 @@ Reserve an area with `SUICanvas`, and draw in it:
 ```cpp
 #include "UI/Widgets/SUICanvas.h"
 
-SUICanvas Canvas("Map", {SUI::GetAvailableSize().X, SUI::Scaled(120.0f)});
-Canvas.FillRect({0.0f, 0.0f}, Canvas.GetSize(), SUI::GetStyle().Colors.RowAlt);
+SUICanvas Canvas("Map", FVector2(SUI::GetAvailableSize().X, SUI::Scaled(120.0f)));
+Canvas.FillRect(FVector2(0.0f, 0.0f), Canvas.GetSize(), SUI::GetStyle().Colors.RowAlt);
 Canvas.FillCircle(PlayerPoint, 4.0f, SUI::GetStyle().Colors.Accent);
 if (Canvas.WasClicked())
 {

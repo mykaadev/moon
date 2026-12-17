@@ -104,7 +104,7 @@ void SUICanvas::Image(uint64 TextureId, FVector2 Min, FVector2 Max, FColor Tint,
     const FVector2 Half = (Max - Min) * 0.5f;
     const auto Corner = [&](float X, float Y)
     {
-        return FUIImGui::ToVec2(Center + FVector2{X * Half.X, Y * Half.Y}.Rotated(-Angle));
+        return FUIImGui::ToVec2(Center + FVector2(X * Half.X, Y * Half.Y).Rotated(-Angle));
     };
     DrawList->AddImageQuad(Texture, Corner(-1.0f, -1.0f), Corner(1.0f, -1.0f), Corner(1.0f, 1.0f), Corner(-1.0f, 1.0f),
         {0.0f, 0.0f}, {1.0f, 0.0f}, {1.0f, 1.0f}, {0.0f, 1.0f}, FUIImGui::ToU32(Tint));

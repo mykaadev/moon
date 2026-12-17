@@ -8,7 +8,7 @@ class FUIDeveloper final
 {
 public: // Variables
     /** The command that opens or closes the UI inspector */
-    static constexpr FStringView InspectCommand{"ui.inspect"};
+    static constexpr FStringView InspectCommand = FStringView("ui.inspect");
 
 public: // Functions
     FUIDeveloper() = delete;

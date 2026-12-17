@@ -6,13 +6,27 @@
 #include "UI/Data/FUISite.h"
 #include "UI/UITypes.h"
 
+// A panel that the user can open, close and dock: what it is called, where it goes and what draws it
+//
+//     FUIPanelDesc Run("Playground.Run", "Run");
+//     Run.DefaultDock = EUIDock::Left;
+//     Run.Draw = [this] { DrawRun(); };
+//     Panels.Register(MoveTemp(Run));
 struct FUIPanelDesc final
 {
+    /** A panel with its id and the title on its tab; InSite stays left out, so it is the line that makes the description */
+    FUIPanelDesc(FName InId, FStringView InTitle, FUISite InSite = FUISite::Here())
+        : Id(InId)
+        , Title(InTitle)
+        , Site(InSite)
+    {
+    }
+
     /** Unique id, such as "Playground.Run". Saved layouts refer to it, so keep it stable; the registry keeps its own copy of the text */
     FName Id;
 
     /** The ids the panel had before a rename: layouts and states saved with one of them still place and open the panel */
-    TArray<FName> OldIds{};
+    TArray<FName> OldIds;
 
     /** The title on the panel's tab */
     FString Title;
@@ -30,7 +44,7 @@ struct FUIPanelDesc final
     bool bListed = true;
 
     /** The console command that opens and closes the panel, whose shortcut the Window menu shows; empty for none */
-    FString ToggleCommand{};
+    FString ToggleCommand;
 
     /** The icon in menus */
     EUIIcon Icon = EUIIcon::None;
@@ -39,7 +53,7 @@ struct FUIPanelDesc final
     EUIDock DefaultDock = EUIDock::Right;
 
     /** The size, in design pixels, of the panel the first time it floats */
-    FVector2 DefaultSize{320.0f, 240.0f};
+    FVector2 DefaultSize = FVector2(320.0f, 240.0f);
 
     /** True when the panel is open the first time a user sees it */
     bool bOpenByDefault = false;
@@ -66,7 +80,7 @@ struct FUIPanelDesc final
     TFunction<void()> TabMenu{};
 
     /** The line of code that made the description, which the UI inspector opens for the panel's window */
-    FUISite Site = FUISite::Here();
+    FUISite Site;
 
     /** True when Name is the panel's id, or one it had before */
     [[nodiscard]] bool HasId(FName Name) const { return Id == Name || OldIds.Contains(Name); }

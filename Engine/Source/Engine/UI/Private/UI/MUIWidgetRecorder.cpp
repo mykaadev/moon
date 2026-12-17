@@ -34,8 +34,8 @@ void MUIWidgetRecorder::BeginFrame()
 
 void MUIWidgetRecorder::AddLastWidget(FStringView Type, FStringView Id, FStringView Tokens, FUISite Site)
 {
-    const FVector2 Min{ImGui::GetItemRectMin().x, ImGui::GetItemRectMin().y};
-    const FVector2 Max{ImGui::GetItemRectMax().x, ImGui::GetItemRectMax().y};
+    const FVector2 Min = FVector2(ImGui::GetItemRectMin().x, ImGui::GetItemRectMin().y);
+    const FVector2 Max = FVector2(ImGui::GetItemRectMax().x, ImGui::GetItemRectMax().y);
     const int32 Parent = OpenContainers.IsEmpty() ? -1 : OpenContainers.Last().Index;
     FUIWidgetRecord Widget;
     Widget.Type = Type;
@@ -69,8 +69,8 @@ void MUIWidgetRecorder::NameLastWidget(FStringView Name)
     {
         return;
     }
-    const FVector2 Min{ImGui::GetItemRectMin().x, ImGui::GetItemRectMin().y};
-    const FVector2 Max{ImGui::GetItemRectMax().x, ImGui::GetItemRectMax().y};
+    const FVector2 Min = FVector2(ImGui::GetItemRectMin().x, ImGui::GetItemRectMin().y);
+    const FVector2 Max = FVector2(ImGui::GetItemRectMax().x, ImGui::GetItemRectMax().y);
     if (Frame.Last().Min == Min && Frame.Last().Max == Max)
     {
         Frame.Last().Id = FString(GetShownId(Name));
@@ -176,7 +176,7 @@ void MUIWidgetRecorder::GrowContainers(FVector2 Min, FVector2 Max)
             Container.Max = Max;
             continue;
         }
-        Container.Min = FVector2{FMath::Min(Container.Min.X, Min.X), FMath::Min(Container.Min.Y, Min.Y)};
-        Container.Max = FVector2{FMath::Max(Container.Max.X, Max.X), FMath::Max(Container.Max.Y, Max.Y)};
+        Container.Min = FVector2(FMath::Min(Container.Min.X, Min.X), FMath::Min(Container.Min.Y, Min.Y));
+        Container.Max = FVector2(FMath::Max(Container.Max.X, Max.X), FMath::Max(Container.Max.Y, Max.Y));
     }
 }

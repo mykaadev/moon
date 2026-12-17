@@ -10,7 +10,7 @@
 
 #include <imgui_internal.h>
 
-static constexpr FLogCategory LogUI{"UI"};
+static constexpr FLogCategory LogUI = FLogCategory("UI");
 
 void MUIContext::ApplyCommandLine(const MCommandLine& CommandLine)
 {

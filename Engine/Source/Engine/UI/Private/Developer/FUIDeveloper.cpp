@@ -22,9 +22,7 @@ void FUIDeveloper::Register(MRegistries& Registries)
     const TSetting<FString> CodeEditor = Registries.GetRegistry<MSettings>().Register<FString>(CodeEditorDesc, FString("code --goto {File}:{Line}"));
     const TSharedPtr<MUIInspectorTool> Tool = MakeShared<MUIInspectorTool>(Panels, CodeEditor);
 
-    FUIPanelDesc Panel{};
-    Panel.Id = FUIPanels::Inspector;
-    Panel.Title = "UI Inspector";
+    FUIPanelDesc Panel = FUIPanelDesc(FUIPanels::Inspector, "UI Inspector");
     Panel.Group = FUIPanelGroups::Debug;
     Panel.MenuOrder = 50;
     Panel.ToggleCommand = FString(InspectCommand);
@@ -38,17 +36,11 @@ void FUIDeveloper::Register(MRegistries& Registries)
     Panels.Register(Panel);
     MCommands& Commands = Registries.GetRegistry<MCommands>();
 
-    FCommandInput At;
-    At.Name = "at";
-    At.Type = "x,y";
-    At.Description = "A point of the window, in pixels; left out: open or close";
-    FCommandInput File;
-    File.Name = "file";
-    File.Type = "path";
-    File.Description = "With --at: writes the description to this file";
-    FCommandDesc Inspect;
-    Inspect.Id = FString(InspectCommand);
-    Inspect.Title = "UI Inspector";
+    const FCommandInput At =
+        FCommandInput::MakeOptional("at", "x,y", "A point of the window, in pixels; left out: open or close");
+    const FCommandInput File =
+        FCommandInput::MakeOptional("file", "path", "With --at: writes the description to this file");
+    FCommandDesc Inspect = FCommandDesc(InspectCommand, "UI Inspector");
     Inspect.Category = "UI";
     Inspect.Description = "Opens or closes the UI inspector, which records every widget drawn while it is open. With --at, "
                           "picks the widget at that point in the last frame and describes it and every container that holds it.";
@@ -59,9 +51,7 @@ void FUIDeveloper::Register(MRegistries& Registries)
     };
     Commands.Register(Inspect);
 
-    FCommandDesc Pick;
-    Pick.Id = "ui.pick";
-    Pick.Title = "Pick a Widget";
+    FCommandDesc Pick = FCommandDesc("ui.pick", "Pick a Widget");
     Pick.Category = "UI";
     Pick.Description = "Opens the UI inspector and starts a pick: the widget under the mouse shows, a click picks it, Esc "
                        "ends the pick. Run again to end it.";
@@ -72,9 +62,7 @@ void FUIDeveloper::Register(MRegistries& Registries)
     };
     Commands.Register(Pick);
 
-    FCommandDesc Code;
-    Code.Id = "ui.code";
-    Code.Title = "Open Code";
+    FCommandDesc Code = FCommandDesc("ui.code", "Open Code");
     Code.Category = "UI";
     Code.Description = "Opens the line of the file that lays out the widget the open UI inspector shows, else the line of code "
                        "that drew it, in the code editor that the setting ui.CodeEditor names.";
@@ -85,17 +73,11 @@ void FUIDeveloper::Register(MRegistries& Registries)
     };
     Commands.Register(Code);
 
-    FCommandInput Token;
-    Token.Name = "token";
-    Token.Type = "name";
-    Token.Description = "The token, such as Accent; left out: reset every token";
-    FCommandInput Value;
-    Value.Name = "value";
-    Value.Type = "text";
-    Value.Description = "The new value, such as #FF66AA, 8, 6 or 3; left out: reset the token";
-    FCommandDesc Style;
-    Style.Id = "ui.style";
-    Style.Title = "Change a Style Token";
+    const FCommandInput Token =
+        FCommandInput::MakeOptional("token", "name", "The token, such as Accent; left out: reset every token");
+    const FCommandInput Value =
+        FCommandInput::MakeOptional("value", "text", "The new value, such as #FF66AA, 8, 6 or 3; left out: reset the token");
+    FCommandDesc Style = FCommandDesc("ui.style", "Change a Style Token");
     Style.Category = "UI";
     Style.Description = "Changes a style token of the UI, such as Accent or FramePadding, until it is reset; the theme stays as it "
                         "is. With a token and no value, puts that token back; with neither, puts every token back.";

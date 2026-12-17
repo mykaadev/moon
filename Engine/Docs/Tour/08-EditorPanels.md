@@ -44,7 +44,7 @@ The problems tool holds the problems and registers the Problems panel. This is t
 
 ## The panel registry
 
-<!-- stop {"id": "panel-registry", "file": "Engine/Source/Engine/UI/Private/UI/MUIPanelRegistry.cpp", "from": "void MUIPanelRegistry::Register(", "to": null, "mark": ["CheckRegister", "IsSavedIn(SavedOpen)", "Panels.Add"], "checked": "f3b11c7aada0"} -->
+<!-- stop {"id": "panel-registry", "file": "Engine/Source/Engine/UI/Private/UI/MUIPanelRegistry.cpp", "from": "void MUIPanelRegistry::Register(", "to": null, "mark": ["CheckRegister", "IsSavedIn(SavedOpen)", "Panels.Add"], "checked": "3a42b19967b2"} -->
 
 The registry keeps the list of panels. Two panels cannot have the same id, and the registry keeps its own copy of each id. The registry also opens the panels that you had open the last time.
 

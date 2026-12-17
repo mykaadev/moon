@@ -14,7 +14,7 @@ TResult<FVector2> FUIInspector::ParsePoint(FStringView Text)
     {
         return MakeError("'{}' is not a point. Give it as x,y in pixels, such as 120,48.", Text);
     }
-    return FVector2{X.GetValue(), Y.GetValue()};
+    return FVector2(X.GetValue(), Y.GetValue());
 }
 
 TArray<int32> FUIInspector::FindPathAt(TArrayView<const FUIWidgetRecord> Widgets, FVector2 Point)
@@ -408,7 +408,7 @@ bool FUIInspector::SetToken(FUIStyle& Style, FStringView Token, FStringView Text
         const TOptional<float> Y = Comma == IndexNone ? TOptional<float>() : ParseSize(Trimmed.RightChop(Comma + 1));
         if (X.IsSet() && Y.IsSet())
         {
-            *static_cast<FVector2*>(Value) = FVector2{X.GetValue(), Y.GetValue()};
+            *static_cast<FVector2*>(Value) = FVector2(X.GetValue(), Y.GetValue());
         }
         return X.IsSet() && Y.IsSet();
     }

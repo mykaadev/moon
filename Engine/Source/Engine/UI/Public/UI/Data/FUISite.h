@@ -18,7 +18,7 @@ struct FUISite final
 #if ENGINE_BUILD_SHIPPING
     [[nodiscard]] static consteval FUISite Here()
     {
-        return FUISite{};
+        return FUISite();
     }
 #else
     [[nodiscard]] static consteval FUISite Here(const char* File = __builtin_FILE(), int32 Line = __builtin_LINE())

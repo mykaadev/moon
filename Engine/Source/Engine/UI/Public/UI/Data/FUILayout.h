@@ -23,16 +23,16 @@ struct FUILayoutNode final
     int32 Children[2] = {0, 0};
 
     /** For a tab stack: the panel ids, in tab order */
-    TArray<FString> Tabs{};
+    TArray<FString> Tabs;
 
     /** For a tab stack: the panel shown in front */
-    FString Active{};
+    FString Active;
 
     /** For a tab stack: true for the central area, which shows the game or the viewport through it */
     bool bCentral = false;
 
     /** For a tab stack: the default docks it collects, so panels that the layout does not name land in it */
-    TArray<EUIDock> Docks{};
+    TArray<EUIDock> Docks;
 };
 
 // A panel that floats in a window of its own

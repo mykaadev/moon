@@ -324,7 +324,7 @@ void SUI::BeginRecordedWindow(FStringView Type, FStringView Id, FStringView Toke
     {
         // A window that is no child of another, such as a menu, is a window of its own
         const bool bOwnWindow = (ImGui::GetCurrentWindowRead()->Flags & ImGuiWindowFlags_ChildWindow) == 0;
-        Recorder->BeginContainer(Type, Id, Tokens, Site, FUIImGui::FromVec2(Position), FVector2{Position.x + Size.x, Position.y + Size.y}, bOwnWindow);
+        Recorder->BeginContainer(Type, Id, Tokens, Site, FUIImGui::FromVec2(Position), FVector2(Position.x + Size.x, Position.y + Size.y), bOwnWindow);
     }
 }
 

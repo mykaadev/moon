@@ -12,17 +12,17 @@ struct FUIWidgetRecord final
     struct FFact
     {
         /** What the fact tells, such as "Anchor" */
-        FStringView Name{};
+        FStringView Name;
 
         /** Its value, such as "TopLeft · 14, 6" */
-        FString Value{};
+        FString Value;
     };
 
     /** The type of widget, such as "Button", "DragFloat" or "Window" */
-    FStringView Type{};
+    FStringView Type;
 
     /** The identity in its panel: the label, or the id of a widget without one */
-    FString Id{};
+    FString Id;
 
     /** The top-left corner on the screen, in pixels */
     FVector2 Min = FVector2::Zero();
@@ -37,10 +37,10 @@ struct FUIWidgetRecord final
     int32 Layer = 0;
 
     /** The style tokens the widget reads, separated by commas, such as "Field, Text, FramePadding" */
-    FStringView Tokens{};
+    FStringView Tokens;
 
     /** The line of code that drew it */
-    FUISite Site{};
+    FUISite Site;
 
     /** True while the mouse is over it */
     bool bHovered = false;
@@ -55,11 +55,11 @@ struct FUIWidgetRecord final
     bool bFocused = false;
 
     /** The file that lays it out, such as a game screen's .widget file; empty for a widget that code places */
-    FString AssetFile{};
+    FString AssetFile;
 
     /** The line in AssetFile */
     int32 AssetLine = 0;
 
     /** More facts about it, in order */
-    TArray<FFact> Facts{};
+    TArray<FFact> Facts;
 };

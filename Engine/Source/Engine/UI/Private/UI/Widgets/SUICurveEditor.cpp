@@ -8,7 +8,7 @@
 void SUICurveEditor::DrawCurve(const SUICanvas& Canvas, const FCurve& Curve, const FUICurveRange& Range, FVector2 Origin, FVector2 Size, FColor Color, float Thickness)
 {
     static constexpr int32 Pieces = 96;
-    FVector2 Previous{};
+    FVector2 Previous;
     for (int32 Step = 0; Step <= Pieces; ++Step)
     {
         const float Time = FMath::Lerp(Range.MinTime, Range.MaxTime, static_cast<float>(Step) / static_cast<float>(Pieces));
@@ -28,7 +28,7 @@ void SUICurveEditor::DrawPreview(FStringView Id, const FCurve& Value, float Widt
     const FVector2 Size = Preview.GetSize();
     Preview.FillRect(FVector2::Zero(), Size, Preview.IsHovered() ? Colors.Hover : Colors.Field, SUI::Scaled(2.0f));
     Preview.StrokeRect(FVector2::Zero(), Size, Colors.Line, 1.0f, SUI::Scaled(2.0f));
-    const FVector2 Inset{SUI::Scaled(4.0f), SUI::Scaled(3.0f)};
+    const FVector2 Inset = FVector2(SUI::Scaled(4.0f), SUI::Scaled(3.0f));
     DrawCurve(Preview, Value, FUICurveGraph::Fit(Value), Inset, Size - Inset * 2.0f, Colors.Accent, 1.0f);
     if (Preview.WasClicked())
     {
