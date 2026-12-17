@@ -47,7 +47,7 @@ public: // Functions
     {
         World->EditUpdate(1.0f / 60.0f);
         FSceneView View;
-        View.Eye = {0.0f, 0.0f, Height};
+        View.Eye = FVector(0.0f, 0.0f, Height);
         bFoundAny = FRenderFrames::AddLights(*World, View).bAny;
         return View;
     }
@@ -68,7 +68,7 @@ TEST_CASE("A sky shows with the sun of its own entity, whatever brighter sun and
     MAtmosphereTest Test;
     Test.MakeSun(10.0f, 200000.0f, false);
     const MEntity Sky = Test.MakeSun(45.0f, 100000.0f, true);
-    Sky.EditComponent<FTransformComponent>().Local.Location = {0.0f, 0.0f, 100.0f};
+    Sky.EditComponent<FTransformComponent>().Local.Location = FVector(0.0f, 0.0f, 100.0f);
     Test.World->CreateEntity("Sky Light").AddComponent<FSkyLightComponent>();
     const FSceneView View = Test.See(100100.0f);
     REQUIRE(View.Sky.IsSet());
@@ -220,7 +220,7 @@ TEST_CASE("A fog shows with and without a sky, counted from its entity's height,
 {
     MAtmosphereTest Test;
     const MEntity Fog = Test.World->CreateEntity("Fog");
-    Fog.AddComponent<FTransformComponent>().Local.Location = {0.0f, 0.0f, 150.0f};
+    Fog.AddComponent<FTransformComponent>().Local.Location = FVector(0.0f, 0.0f, 150.0f);
     Fog.AddComponent<FFogComponent>().Visibility = 20000.0f;
     const FSceneView View = Test.See(200.0f);
     REQUIRE(View.Fog.IsSet());

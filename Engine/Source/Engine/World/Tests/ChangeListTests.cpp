@@ -74,7 +74,7 @@ TEST_CASE("The physics sees the world transforms of what gameplay moved before i
     const MEntity Parent = World->CreateEntity("Parent");
     Parent.AddComponent<FTransformComponent>();
     const MEntity Child = World->CreateEntity("Child");
-    Child.AddComponent<FTransformComponent>().Local.Location = {0.0f, 5.0f, 0.0f};
+    Child.AddComponent<FTransformComponent>().Local.Location = FVector(0.0f, 5.0f, 0.0f);
     Child.SetParent(Parent);
     World->AddSubsystem<MChangeTestMover>(ETickGroup::PrePhysics).Target = Parent;
     MChangeTestReader& Reader = World->AddSubsystem<MChangeTestReader>(ETickGroup::Physics);
@@ -209,13 +209,13 @@ TEST_CASE("A world transform that the transform pass moves lists its transform")
     const MEntity Parent = World->CreateEntity("Parent");
     Parent.AddComponent<FTransformComponent>();
     const MEntity Child = World->CreateEntity("Child");
-    Child.AddComponent<FTransformComponent>().Local.Location = {10.0f, 0.0f, 0.0f};
+    Child.AddComponent<FTransformComponent>().Local.Location = FVector(10.0f, 0.0f, 0.0f);
     Child.SetParent(Parent);
     World->RefreshTransforms();
     const int32 List = World->WatchChanges<FTransformComponent>();
     (void)World->TakeChanges(List);
 
-    Parent.EditComponent<FTransformComponent>().Local.Location = {0.0f, 5.0f, 0.0f};
+    Parent.EditComponent<FTransformComponent>().Local.Location = FVector(0.0f, 5.0f, 0.0f);
     World->RefreshTransforms();
     CHECK(Child.GetComponent<FTransformComponent>().World.Location == FVector(10.0f, 5.0f, 0.0f));
     CHECK(FChangeListTest::NamesOf(World->TakeChanges(List)) == TArray<FString>{"Parent", "Child"});
@@ -230,11 +230,11 @@ TEST_CASE("Moving one entity in a thousand recomputes and lists only it and what
     for (int32 Index = 0; Index < 1000; ++Index)
     {
         const MEntity Root = World->CreateEntity(FString::Format("Root {}", Index));
-        Root.AddComponent<FTransformComponent>().Local.Location = {static_cast<float>(Index), 0.0f, 0.0f};
+        Root.AddComponent<FTransformComponent>().Local.Location = FVector(static_cast<float>(Index), 0.0f, 0.0f);
         Roots.Add(Root);
     }
     const MEntity Child = World->CreateEntity("Child");
-    Child.AddComponent<FTransformComponent>().Local.Location = {0.0f, 10.0f, 0.0f};
+    Child.AddComponent<FTransformComponent>().Local.Location = FVector(0.0f, 10.0f, 0.0f);
     Child.SetParent(Roots[500]);
     World->RefreshTransforms();
     const int32 List = World->WatchChanges<FTransformComponent>();
@@ -258,8 +258,8 @@ TEST_CASE("A child listed before its parent still ends at its parent's new place
     Child.SetParent(Parent);
     World->RefreshTransforms();
 
-    Child.EditComponent<FTransformComponent>().Local.Location = {1.0f, 0.0f, 0.0f};
-    Parent.EditComponent<FTransformComponent>().Local.Location = {0.0f, 2.0f, 0.0f};
+    Child.EditComponent<FTransformComponent>().Local.Location = FVector(1.0f, 0.0f, 0.0f);
+    Parent.EditComponent<FTransformComponent>().Local.Location = FVector(0.0f, 2.0f, 0.0f);
     World->RefreshTransforms();
     CHECK(Child.GetComponent<FTransformComponent>().World.Location == FVector(1.0f, 2.0f, 0.0f));
 
@@ -276,11 +276,11 @@ TEST_CASE("Only what moved starts its blending again at the next step, and a sti
     const MEntity Mover = World->CreateEntity("Mover");
     Mover.AddComponent<FTransformComponent>();
     const MEntity Still = World->CreateEntity("Still");
-    Still.AddComponent<FTransformComponent>().Local.Location = {5.0f, 0.0f, 0.0f};
+    Still.AddComponent<FTransformComponent>().Local.Location = FVector(5.0f, 0.0f, 0.0f);
     World->FixedUpdate(1.0f / 60.0f);
     CHECK(Still.GetComponent<FTransformComponent>().PreviousWorld.Location == FVector(5.0f, 0.0f, 0.0f));
 
-    Mover.EditComponent<FTransformComponent>().Local.Location = {10.0f, 0.0f, 0.0f};
+    Mover.EditComponent<FTransformComponent>().Local.Location = FVector(10.0f, 0.0f, 0.0f);
     World->FixedUpdate(1.0f / 60.0f);
     CHECK(Mover.GetComponent<FTransformComponent>().PreviousWorld.Location == FVector(0.0f, 0.0f, 0.0f));
     CHECK(Mover.GetComponent<FTransformComponent>().World.Location == FVector(10.0f, 0.0f, 0.0f));
@@ -297,15 +297,15 @@ TEST_CASE("Moving the origin lists nothing and keeps every world transform equal
 {
     TUniquePtr<MWorld> World = MWorld::Create();
     const MEntity Parent = World->CreateEntity("Parent");
-    Parent.AddComponent<FTransformComponent>().Local.Location = {1000.0f, 0.0f, 0.0f};
+    Parent.AddComponent<FTransformComponent>().Local.Location = FVector(1000.0f, 0.0f, 0.0f);
     const MEntity Child = World->CreateEntity("Child");
-    Child.AddComponent<FTransformComponent>().Local.Location = {10.0f, 0.0f, 0.0f};
+    Child.AddComponent<FTransformComponent>().Local.Location = FVector(10.0f, 0.0f, 0.0f);
     Child.SetParent(Parent);
     World->RefreshTransforms();
     const int32 List = World->WatchChanges<FTransformComponent>();
     (void)World->TakeChanges(List);
 
-    World->ShiftOrigin({1000.0f, 0.0f, 0.0f});
+    World->ShiftOrigin(FVector(1000.0f, 0.0f, 0.0f));
     CHECK(World->TakeChanges(List).IsEmpty());
     CHECK(Parent.GetComponent<FTransformComponent>().World.Location == FVector(0.0f, 0.0f, 0.0f));
     CHECK(Child.GetComponent<FTransformComponent>().World.Location == FVector(10.0f, 0.0f, 0.0f));
@@ -322,7 +322,7 @@ TEST_CASE("A transform written without Edit is found stale, and marking it bring
     Entity.AddComponent<FTransformComponent>();
     World->RefreshTransforms();
 
-    const_cast<FTransformComponent&>(Entity.GetComponent<FTransformComponent>()).Local.Location = {3.0f, 0.0f, 0.0f};
+    const_cast<FTransformComponent&>(Entity.GetComponent<FTransformComponent>()).Local.Location = FVector(3.0f, 0.0f, 0.0f);
     CHECK(World->FindStaleTransform() == Entity);
     Entity.MarkChanged();
     World->RefreshTransforms();
@@ -333,9 +333,9 @@ TEST_CASE("Removing a parent's transform, then giving it one again, moves the ch
 {
     TUniquePtr<MWorld> World = MWorld::Create();
     const MEntity Parent = World->CreateEntity("Parent");
-    Parent.AddComponent<FTransformComponent>().Local.Location = {0.0f, 4.0f, 0.0f};
+    Parent.AddComponent<FTransformComponent>().Local.Location = FVector(0.0f, 4.0f, 0.0f);
     const MEntity Child = World->CreateEntity("Child");
-    Child.AddComponent<FTransformComponent>().Local.Location = {1.0f, 0.0f, 0.0f};
+    Child.AddComponent<FTransformComponent>().Local.Location = FVector(1.0f, 0.0f, 0.0f);
     Child.SetParent(Parent);
     World->RefreshTransforms();
     CHECK(Child.GetComponent<FTransformComponent>().World.Location == FVector(1.0f, 4.0f, 0.0f));
@@ -344,7 +344,7 @@ TEST_CASE("Removing a parent's transform, then giving it one again, moves the ch
     World->RefreshTransforms();
     CHECK(Child.GetComponent<FTransformComponent>().World.Location == FVector(1.0f, 0.0f, 0.0f));
 
-    Parent.AddComponent<FTransformComponent>().Local.Location = {0.0f, 6.0f, 0.0f};
+    Parent.AddComponent<FTransformComponent>().Local.Location = FVector(0.0f, 6.0f, 0.0f);
     World->RefreshTransforms();
     CHECK(Child.GetComponent<FTransformComponent>().World.Location == FVector(1.0f, 6.0f, 0.0f));
     CHECK(!World->FindStaleTransform().IsValid());
@@ -359,7 +359,7 @@ TEST_CASE("An entity that moves over several frames between steps restarts its b
 
     for (int32 Frame = 1; Frame <= 3; ++Frame)
     {
-        Mover.EditComponent<FTransformComponent>().Local.Location = {static_cast<float>(Frame), 0.0f, 0.0f};
+        Mover.EditComponent<FTransformComponent>().Local.Location = FVector(static_cast<float>(Frame), 0.0f, 0.0f);
         World->Update(1.0f / 180.0f);
         CHECK(Mover.GetComponent<FTransformComponent>().PreviousWorld.Location == FVector(0.0f, 0.0f, 0.0f));
     }
@@ -376,7 +376,7 @@ TEST_CASE("A step marks as moved what moved in it, children of a moved parent to
     const MEntity Child = World->CreateEntity("Child");
     const MEntity Still = World->CreateEntity("Still");
     Parent.AddComponent<FTransformComponent>();
-    Child.AddComponent<FTransformComponent>().Local.Location = {1.0f, 0.0f, 0.0f};
+    Child.AddComponent<FTransformComponent>().Local.Location = FVector(1.0f, 0.0f, 0.0f);
     Still.AddComponent<FTransformComponent>();
     Child.SetParent(Parent);
     World->FixedUpdate(1.0f / 60.0f);
@@ -384,7 +384,7 @@ TEST_CASE("A step marks as moved what moved in it, children of a moved parent to
     CHECK(!Parent.GetComponent<FTransformComponent>().bMoved);
     CHECK(!Child.GetComponent<FTransformComponent>().bMoved);
 
-    Parent.EditComponent<FTransformComponent>().Local.Location = {0.0f, 2.0f, 0.0f};
+    Parent.EditComponent<FTransformComponent>().Local.Location = FVector(0.0f, 2.0f, 0.0f);
     World->FixedUpdate(1.0f / 60.0f);
     CHECK(Parent.GetComponent<FTransformComponent>().bMoved);
     CHECK(Child.GetComponent<FTransformComponent>().bMoved);
@@ -404,7 +404,7 @@ TEST_CASE("An edit world counts as moved only what moved since its last update, 
     World->EditUpdate(1.0f / 60.0f);
     CHECK(!Mover.GetComponent<FTransformComponent>().bMoved);
 
-    Mover.EditComponent<FTransformComponent>().Local.Location = {4.0f, 0.0f, 0.0f};
+    Mover.EditComponent<FTransformComponent>().Local.Location = FVector(4.0f, 0.0f, 0.0f);
     World->EditUpdate(1.0f / 60.0f);
     CHECK(Mover.GetComponent<FTransformComponent>().bMoved);
     CHECK(Mover.GetComponent<FTransformComponent>().PreviousWorld.Location == FVector(0.0f, 0.0f, 0.0f));
@@ -414,7 +414,7 @@ TEST_CASE("An edit world counts as moved only what moved since its last update, 
     CHECK(Mover.GetComponent<FTransformComponent>().PreviousWorld.Location == FVector(4.0f, 0.0f, 0.0f));
 
     // A tool that moves it and refreshes at once, as a drag does, still shows it moved until the next update
-    Mover.EditComponent<FTransformComponent>().Local.Location = {5.0f, 0.0f, 0.0f};
+    Mover.EditComponent<FTransformComponent>().Local.Location = FVector(5.0f, 0.0f, 0.0f);
     World->RefreshTransforms();
     CHECK(Mover.GetComponent<FTransformComponent>().bMoved);
     World->EditUpdate(1.0f / 60.0f);
@@ -466,9 +466,9 @@ TEST_CASE("A world place put under a turned and scaled parent comes back the sam
     TUniquePtr<MWorld> World = MWorld::Create();
     const MEntity Parent = World->CreateEntity("Parent");
     FTransform Turned;
-    Turned.Location = {100.0f, 20.0f, -5.0f};
+    Turned.Location = FVector(100.0f, 20.0f, -5.0f);
     Turned.Rotation = FRotator(10.0f, 70.0f, 0.0f).ToQuat();
-    Turned.Scale = {1.1f, 1.1f, 1.1f};
+    Turned.Scale = FVector(1.1f, 1.1f, 1.1f);
     Parent.AddComponent<FTransformComponent>().Local = Turned;
     const MEntity Child = World->CreateEntity("Child");
     const FVector Scale = FVector(0.7f, 1.3f, 2.1f);
@@ -478,10 +478,10 @@ TEST_CASE("A world place put under a turned and scaled parent comes back the sam
     const FQuat Rotation = FRotator(0.0f, -30.0f, 0.0f).ToQuat();
     for (int32 Step = 0; Step < 600; ++Step)
     {
-        Child.SetWorldPlace({static_cast<float>(Step), 50.0f, 7.0f}, Rotation);
+        Child.SetWorldPlace(FVector(static_cast<float>(Step), 50.0f, 7.0f), Rotation);
         World->FixedUpdate(1.0f / 60.0f);
     }
-    CHECK(Child.GetComponent<FTransformComponent>().World.Location.Equals({599.0f, 50.0f, 7.0f}, 0.01f));
+    CHECK(Child.GetComponent<FTransformComponent>().World.Location.Equals(FVector(599.0f, 50.0f, 7.0f), 0.01f));
     CHECK(Child.GetComponent<FTransformComponent>().World.Rotation.Equals(Rotation, 0.001f));
     CHECK(Child.GetComponent<FTransformComponent>().Local.Scale == Scale);
 }

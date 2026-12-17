@@ -147,7 +147,7 @@ TEST_CASE("A scene saves only an instance's differences, and a prefab change rea
     const MEntity Changed = *Test.Library->Instantiate(*World, Test.PrefabId);
     const MEntity Untouched = *Test.Library->Instantiate(*World, Test.PrefabId);
     Changed.EditComponent<FSpriteComponent>().Tint = FColor::FromHex(0xFF0000);
-    Changed.EditComponent<FTransformComponent>().Local.Location = {100.0f, 0.0f, 0.0f};
+    Changed.EditComponent<FTransformComponent>().Local.Location = FVector(100.0f, 0.0f, 0.0f);
 
     // The untouched instance writes no component tables; the changed one writes its tint and place
     const FString UntouchedText = FScene::WriteObject(Untouched, Test.Types, Test.Library);

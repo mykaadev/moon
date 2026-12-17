@@ -9,7 +9,7 @@
 //
 //     MEntity Ship = World.CreateEntity("Ship");
 //     Ship.AddComponent<FTransformComponent>();
-//     Ship.EditComponent<FTransformComponent>().Local.Location = {0.0f, 100.0f, 0.0f};
+//     Ship.EditComponent<FTransformComponent>().Local.Location = FVector(0.0f, 100.0f, 0.0f);
 //
 // The templates are in World/MWorld.h. They are inline, so the compiler says "used but never defined" at
 // the line that uses one without that header; else only the linker would say so, and only in some builds

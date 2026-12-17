@@ -34,13 +34,13 @@ TEST_CASE("Debug drawing keeps shapes only in categories that are on, until the 
     MDebugDraw& Debug = World->AddSubsystem<MDebugDraw>(ETickGroup::PrePhysics);
     Debug.AddCategory(FDebugCategory("ai.paths", "AI Paths", "Gameplay", FColor::FromHex(0xF2A27E)));
     Debug.AddCategory(FDebugCategory("ai.goals", "AI Goals", "Gameplay", FColor::FromHex(0x7DCB9A)));
-    Debug.Line("ai.paths", FVector::Zero(), {100.0f, 0.0f, 0.0f});
+    Debug.Line("ai.paths", FVector::Zero(), FVector(100.0f, 0.0f, 0.0f));
     CHECK(Debug.GetShapes().IsEmpty());
 
     Debug.SetShownList("AI.Paths, ai.goals");
     CHECK(Debug.IsShown("ai.paths"));
     CHECK(Debug.GetShownList() == "ai.goals,ai.paths");
-    Debug.Line("ai.paths", FVector::Zero(), {100.0f, 0.0f, 0.0f});
+    Debug.Line("ai.paths", FVector::Zero(), FVector(100.0f, 0.0f, 0.0f));
     REQUIRE(Debug.GetShapes().Num() == 1);
     CHECK(Debug.GetShapes()[0].Color == FColor::FromHex(0xF2A27E));
     World->FixedUpdate(1.0f / 60.0f);
@@ -111,7 +111,7 @@ TEST_CASE("Debug shapes and texts with seconds stay for that long in game time")
     TUniquePtr<MWorld> World = MWorld::Create();
     MDebugDraw& Debug = World->AddSubsystem<MDebugDraw>(ETickGroup::PrePhysics);
     Debug.SetShown("ai.goals", true);
-    Debug.Text("ai.goals", {10.0f, 20.0f, 0.0f}, "chasing", 0.5f);
+    Debug.Text("ai.goals", FVector(10.0f, 20.0f, 0.0f), "chasing", 0.5f);
     Debug.Circle("ai.goals", FVector::Zero(), 50.0f);
     REQUIRE(Debug.GetShapes().Num() == 2);
     CHECK(Debug.GetShapes()[0].Type == EDebugShape::Text);
@@ -133,7 +133,7 @@ TEST_CASE("A debug shape whose time is not a number goes at the next fixed step"
     MDebugDraw& Debug = World->AddSubsystem<MDebugDraw>(ETickGroup::PrePhysics);
     Debug.AddCategory(FDebugDrawTest::MakePaths());
     Debug.SetShown("ai.paths", true);
-    Debug.Line("ai.paths", FVector::Zero(), {100.0f, 0.0f, 0.0f}, FMath::Sqrt(-1.0f));
+    Debug.Line("ai.paths", FVector::Zero(), FVector(100.0f, 0.0f, 0.0f), FMath::Sqrt(-1.0f));
     REQUIRE(Debug.GetShapes().Num() == 1);
     World->FixedUpdate(1.0f / 60.0f);
     CHECK(Debug.GetShapes().IsEmpty());
@@ -142,7 +142,7 @@ TEST_CASE("A debug shape whose time is not a number goes at the next fixed step"
 TEST_CASE("Line builders make a box of twelve different edges, a triangle of three, and a capsule of two balls")
 {
     TArray<FDebugShape> Lines;
-    FDebugLines::AddBox(Lines, FColor::White(), {100.0f, 0.0f, 0.0f}, {20.0f, 40.0f, 60.0f}, FQuat::Identity());
+    FDebugLines::AddBox(Lines, FColor::White(), FVector(100.0f, 0.0f, 0.0f), FVector(20.0f, 40.0f, 60.0f), FQuat::Identity());
     REQUIRE(Lines.Num() == 12);
     for (const FDebugShape& Line : Lines)
     {
@@ -165,14 +165,14 @@ TEST_CASE("Line builders make a box of twelve different edges, a triangle of thr
     }
 
     TArray<FDebugShape> Triangle;
-    FDebugLines::AddTriangle(Triangle, FColor::White(), FVector::Zero(), {100.0f, 0.0f, 0.0f}, {0.0f, 100.0f, 0.0f});
+    FDebugLines::AddTriangle(Triangle, FColor::White(), FVector::Zero(), FVector(100.0f, 0.0f, 0.0f), FVector(0.0f, 100.0f, 0.0f));
     REQUIRE(Triangle.Num() == 3);
     CHECK(Triangle[2].To == FVector::Zero());
 
     TArray<FDebugShape> Sphere;
     FDebugLines::AddSphere(Sphere, FColor::White(), FVector::Zero(), FQuat::Identity(), 50.0f);
     TArray<FDebugShape> Capsule;
-    FDebugLines::AddCapsule(Capsule, FColor::White(), FVector::Zero(), {0.0f, 0.0f, 100.0f}, FQuat::Identity(), 50.0f);
+    FDebugLines::AddCapsule(Capsule, FColor::White(), FVector::Zero(), FVector(0.0f, 0.0f, 100.0f), FQuat::Identity(), 50.0f);
     CHECK(Capsule.Num() == Sphere.Num() * 2 + 4);
     for (const FDebugShape& Line : Sphere)
     {

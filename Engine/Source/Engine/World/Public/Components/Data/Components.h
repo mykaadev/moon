@@ -155,7 +155,7 @@ struct FSpriteComponent final
 
     /** The size, in centimeters: X along the entity's forward axis, the texture's width; Y along its right axis, the texture's height */
     MPROPERTY(EditAnywhere, ClampMin(0.0f))
-    FVector2 Size = {100.0f, 100.0f};
+    FVector2 Size = FVector2(100.0f, 100.0f);
 
     /** Multiplies the texture's colors */
     MPROPERTY(EditAnywhere)

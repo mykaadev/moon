@@ -72,7 +72,8 @@ void MWorld::KeepOriginNearCamera()
     const FVector Location = Camera.GetComponent<FTransformComponent>().World.Location;
     if (Location.Length() > Scene->OriginShiftDistance)
     {
-        ShiftOrigin({FMath::Round(Location.X / 100.0f) * 100.0f, FMath::Round(Location.Y / 100.0f) * 100.0f, FMath::Round(Location.Z / 100.0f) * 100.0f});
+        ShiftOrigin(FVector(FMath::Round(Location.X / 100.0f) * 100.0f, FMath::Round(Location.Y / 100.0f) * 100.0f,
+            FMath::Round(Location.Z / 100.0f) * 100.0f));
     }
 }
 

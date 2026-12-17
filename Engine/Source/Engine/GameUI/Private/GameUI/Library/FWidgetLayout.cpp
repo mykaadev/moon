@@ -16,7 +16,7 @@ TArray<FWidgetRect> FWidgetLayout::Arrange(const FWidgetTree& Tree, FVector2 Scr
         if ((Node.Type == EWidgetType::Text || Node.Type == EWidgetType::Button) && (Size.X <= 0.0f || Size.Y <= 0.0f))
         {
             const FVector2 Measured = MeasureText ? MeasureText(Node, ResolveText(Node.Text, Bindings)) : FVector2();
-            Size = {Size.X > 0.0f ? Size.X : Measured.X, Size.Y > 0.0f ? Size.Y : Measured.Y};
+            Size = FVector2(Size.X > 0.0f ? Size.X : Measured.X, Size.Y > 0.0f ? Size.Y : Measured.Y);
         }
 
         // A widget that follows a point keeps to its anchor around it, as in a box of no size there, and hides while it is unbound
@@ -45,7 +45,7 @@ FWidgetRect FWidgetLayout::Place(const FWidgetRect& Parent, EWidgetAnchor Anchor
     {
         FWidgetRect Filled;
         Filled.Position = Parent.Position + Offset;
-        Filled.Size = {FMath::Max(0.0f, Parent.Size.X - Offset.X * 2.0f), FMath::Max(0.0f, Parent.Size.Y - Offset.Y * 2.0f)};
+        Filled.Size = FVector2(FMath::Max(0.0f, Parent.Size.X - Offset.X * 2.0f), FMath::Max(0.0f, Parent.Size.Y - Offset.Y * 2.0f));
         return Filled;
     }
 
@@ -57,7 +57,8 @@ FWidgetRect FWidgetLayout::Place(const FWidgetRect& Parent, EWidgetAnchor Anchor
         return Side == 0 ? Start + Inward : (Side == 1 ? Start + (Room - Length) * 0.5f + Inward : Start + Room - Inward - Length);
     };
     FWidgetRect Placed;
-    Placed.Position = {Along(Column, Parent.Position.X, Parent.Size.X, Offset.X, Size.X), Along(Row, Parent.Position.Y, Parent.Size.Y, Offset.Y, Size.Y)};
+    Placed.Position = FVector2(Along(Column, Parent.Position.X, Parent.Size.X, Offset.X, Size.X),
+        Along(Row, Parent.Position.Y, Parent.Size.Y, Offset.Y, Size.Y));
     Placed.Size = Size;
     return Placed;
 }

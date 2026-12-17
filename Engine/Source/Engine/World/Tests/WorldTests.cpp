@@ -523,39 +523,39 @@ TEST_CASE("World transforms follow the parent, children are found by name, loops
     CHECK_FALSE(Flame.FindChild("Flame").IsValid());
 
     World->FixedUpdate(1.0f / 60.0f);
-    CHECK(Flame.GetComponent<FTransformComponent>().World.Location.Equals({100.0f, -50.0f, 0.0f}));
-    CHECK(Flame.GetComponent<FTransformComponent>().PreviousWorld.Location.Equals({100.0f, -50.0f, 0.0f}));
+    CHECK(Flame.GetComponent<FTransformComponent>().World.Location.Equals(FVector(100.0f, -50.0f, 0.0f)));
+    CHECK(Flame.GetComponent<FTransformComponent>().PreviousWorld.Location.Equals(FVector(100.0f, -50.0f, 0.0f)));
 
-    Ship.EditComponent<FTransformComponent>().Local.Location = {200.0f, 0.0f, 0.0f};
+    Ship.EditComponent<FTransformComponent>().Local.Location = FVector(200.0f, 0.0f, 0.0f);
     World->FixedUpdate(1.0f / 60.0f);
-    CHECK(Flame.GetComponent<FTransformComponent>().World.Location.Equals({200.0f, -50.0f, 0.0f}));
-    CHECK(Flame.GetComponent<FTransformComponent>().PreviousWorld.Location.Equals({100.0f, -50.0f, 0.0f}));
+    CHECK(Flame.GetComponent<FTransformComponent>().World.Location.Equals(FVector(200.0f, -50.0f, 0.0f)));
+    CHECK(Flame.GetComponent<FTransformComponent>().PreviousWorld.Location.Equals(FVector(100.0f, -50.0f, 0.0f)));
 
     REQUIRE(Flame.SetParent(MEntity()));
     World->FixedUpdate(1.0f / 60.0f);
-    CHECK(Flame.GetComponent<FTransformComponent>().World.Location.Equals({-50.0f, 0.0f, 0.0f}));
+    CHECK(Flame.GetComponent<FTransformComponent>().World.Location.Equals(FVector(-50.0f, 0.0f, 0.0f)));
 
     // A teleport does not blend from the old place, nor do the entities under it
     REQUIRE(Flame.SetParent(Ship));
     World->FixedUpdate(1.0f / 60.0f);
-    Ship.EditComponent<FTransformComponent>().Local.Location = {5000.0f, 0.0f, 0.0f};
+    Ship.EditComponent<FTransformComponent>().Local.Location = FVector(5000.0f, 0.0f, 0.0f);
     Ship.EditComponent<FTransformComponent>().bTeleport = true;
     World->FixedUpdate(1.0f / 60.0f);
-    CHECK(Ship.GetComponent<FTransformComponent>().PreviousWorld.Location.Equals({5000.0f, 0.0f, 0.0f}));
+    CHECK(Ship.GetComponent<FTransformComponent>().PreviousWorld.Location.Equals(FVector(5000.0f, 0.0f, 0.0f)));
     CHECK(Flame.GetComponent<FTransformComponent>().PreviousWorld.Location.Equals(Flame.GetComponent<FTransformComponent>().World.Location));
     CHECK(Flame.GetComponent<FTransformComponent>().bLastMoveTeleported);
 
     // The next move blends again
-    Ship.EditComponent<FTransformComponent>().Local.Location = {5100.0f, 0.0f, 0.0f};
+    Ship.EditComponent<FTransformComponent>().Local.Location = FVector(5100.0f, 0.0f, 0.0f);
     World->FixedUpdate(1.0f / 60.0f);
     CHECK_FALSE(Flame.GetComponent<FTransformComponent>().bLastMoveTeleported);
-    CHECK(Ship.GetComponent<FTransformComponent>().PreviousWorld.Location.Equals({5000.0f, 0.0f, 0.0f}));
+    CHECK(Ship.GetComponent<FTransformComponent>().PreviousWorld.Location.Equals(FVector(5000.0f, 0.0f, 0.0f)));
 }
 
 TEST_CASE("The top-down plane maps 2D right to world +Y, 2D up to world +X, and angles to yaw")
 {
-    CHECK(FScenePlane().FromPlane({3.0f, 5.0f}).Equals({5.0f, 3.0f, 0.0f}));
-    CHECK(FScenePlane().ToPlane({5.0f, 3.0f, 7.0f}).Equals({3.0f, 5.0f}));
+    CHECK(FScenePlane().FromPlane(FVector2(3.0f, 5.0f)).Equals(FVector(5.0f, 3.0f, 0.0f)));
+    CHECK(FScenePlane().ToPlane(FVector(5.0f, 3.0f, 7.0f)).Equals(FVector2(3.0f, 5.0f)));
 
     // Facing up on screen is facing world forward, no yaw
     CHECK(FScenePlane().FromPlaneAngle(FMath::Pi * 0.5f).Equals(FQuat::Identity()));
@@ -567,9 +567,9 @@ TEST_CASE("The side plane maps 2D right to world +Y, 2D up to world +Z, depth to
 {
     FScenePlane Side;
     Side.Plane = EScenePlane::Side;
-    CHECK(Side.FromPlane({3.0f, 5.0f}, 7.0f).Equals({7.0f, 3.0f, 5.0f}));
-    CHECK(Side.ToPlane({7.0f, 3.0f, 5.0f}).Equals({3.0f, 5.0f}));
-    CHECK(Side.GetDepth({7.0f, 3.0f, 5.0f}) == 7.0f);
+    CHECK(Side.FromPlane(FVector2(3.0f, 5.0f), 7.0f).Equals(FVector(7.0f, 3.0f, 5.0f)));
+    CHECK(Side.ToPlane(FVector(7.0f, 3.0f, 5.0f)).Equals(FVector2(3.0f, 5.0f)));
+    CHECK(Side.GetDepth(FVector(7.0f, 3.0f, 5.0f)) == 7.0f);
 
     // An unturned entity faces the screen's right; a quarter turn faces up
     CHECK(Side.ToPlaneAngle(FQuat::Identity()) == doctest::Approx(0.0f));
@@ -589,7 +589,7 @@ TEST_CASE("An entity's world transform can be computed now, through its parents'
     const MEntity Arm = World->CreateEntity("Arm");
     Arm.AddComponent<FTransformComponent>().Local.Location = FVector(10.0f, 0.0f, 0.0f);
     REQUIRE(Arm.SetParent(Base));
-    CHECK(Arm.ComputeWorldTransform().Location.Equals({120.0f, 0.0f, 0.0f}));
+    CHECK(Arm.ComputeWorldTransform().Location.Equals(FVector(120.0f, 0.0f, 0.0f)));
     CHECK(World->CreateEntity("Bare").ComputeWorldTransform().Equals(FTransform::Identity()));
 }
 
@@ -677,21 +677,21 @@ TEST_CASE("Moving the origin moves every top entity the other way, keeps childre
     TUniquePtr<MWorld> World = MWorld::Create();
     MOriginListener& Listener = World->AddSubsystem<MOriginListener>(ETickGroup::PrePhysics);
     MEntity Parent = World->CreateEntity("Parent");
-    Parent.AddComponent<FTransformComponent>().Local.Location = {100000.0f, 0.0f, 0.0f};
+    Parent.AddComponent<FTransformComponent>().Local.Location = FVector(100000.0f, 0.0f, 0.0f);
     MEntity Child = World->CreateEntity("Child");
-    Child.AddComponent<FTransformComponent>().Local.Location = {10.0f, 0.0f, 0.0f};
+    Child.AddComponent<FTransformComponent>().Local.Location = FVector(10.0f, 0.0f, 0.0f);
     Child.SetParent(Parent);
     World->FixedUpdate(1.0f / 60.0f);
 
-    World->ShiftOrigin({100000.0f, 0.0f, 0.0f});
+    World->ShiftOrigin(FVector(100000.0f, 0.0f, 0.0f));
     CHECK(World->GetOrigin() == FDoubleVector(100000.0, 0.0, 0.0));
     CHECK(Parent.GetComponent<FTransformComponent>().Local.Location.Equals(FVector::Zero()));
-    CHECK(Child.GetComponent<FTransformComponent>().Local.Location.Equals({10.0f, 0.0f, 0.0f}));
-    CHECK(Child.GetComponent<FTransformComponent>().World.Location.Equals({10.0f, 0.0f, 0.0f}));
-    CHECK(Child.GetComponent<FTransformComponent>().PreviousWorld.Location.Equals({10.0f, 0.0f, 0.0f}));
-    CHECK(Listener.Heard.Equals({100000.0f, 0.0f, 0.0f}));
+    CHECK(Child.GetComponent<FTransformComponent>().Local.Location.Equals(FVector(10.0f, 0.0f, 0.0f)));
+    CHECK(Child.GetComponent<FTransformComponent>().World.Location.Equals(FVector(10.0f, 0.0f, 0.0f)));
+    CHECK(Child.GetComponent<FTransformComponent>().PreviousWorld.Location.Equals(FVector(10.0f, 0.0f, 0.0f)));
+    CHECK(Listener.Heard.Equals(FVector(100000.0f, 0.0f, 0.0f)));
     CHECK(World->ToUniverse(FVector::Zero()) == FDoubleVector(100000.0, 0.0, 0.0));
-    CHECK(World->FromUniverse({100010.0, 0.0, 0.0}).Equals({10.0f, 0.0f, 0.0f}));
+    CHECK(World->FromUniverse(FDoubleVector(100010.0, 0.0, 0.0)).Equals(FVector(10.0f, 0.0f, 0.0f)));
 }
 
 TEST_CASE("With a shift distance set, the origin follows the view camera in whole meters")
@@ -700,17 +700,17 @@ TEST_CASE("With a shift distance set, the origin follows the view camera in whol
     MEntity Settings = World->CreateEntity("Settings");
     Settings.AddComponent<FSceneSettingsComponent>().OriginShiftDistance = 1000.0f;
     MEntity Camera = World->CreateEntity("Camera");
-    Camera.AddComponent<FTransformComponent>().Local.Location = {500.0f, 0.0f, 0.0f};
+    Camera.AddComponent<FTransformComponent>().Local.Location = FVector(500.0f, 0.0f, 0.0f);
     Camera.AddComponent<FCameraComponent>();
     World->FixedUpdate(1.0f / 60.0f);
     World->Update(1.0f / 60.0f);
     CHECK(World->GetOrigin() == FDoubleVector());
 
-    Camera.EditComponent<FTransformComponent>().Local.Location = {2040.0f, -1260.0f, 0.0f};
+    Camera.EditComponent<FTransformComponent>().Local.Location = FVector(2040.0f, -1260.0f, 0.0f);
     World->FixedUpdate(1.0f / 60.0f);
     World->Update(1.0f / 60.0f);
     CHECK(World->GetOrigin() == FDoubleVector(2000.0, -1300.0, 0.0));
-    CHECK(Camera.GetComponent<FTransformComponent>().World.Location.Equals({40.0f, 40.0f, 0.0f}));
+    CHECK(Camera.GetComponent<FTransformComponent>().World.Location.Equals(FVector(40.0f, 40.0f, 0.0f)));
 }
 
 TEST_CASE("The view camera is the active camera of highest priority on an active entity")

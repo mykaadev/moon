@@ -168,5 +168,5 @@ void SWidgetScreen::DrawText(const SUICanvas& Canvas, FUIFont Font, EWidgetAlign
     const float Room = Rect.Size.X - TextSize.X;
     const float Left = Rect.Position.X + FWidgetLayout::GetAlignOffset(Align, Room);
     const float Top = Rect.Position.Y + (Rect.Size.Y - TextSize.Y) * 0.5f;
-    Canvas.Text(Font, FontSize, {FMath::Floor(Left), FMath::Floor(Top)}, Text, Color);
+    Canvas.Text(Font, FontSize, FVector2(FMath::Floor(Left), FMath::Floor(Top)), Text, Color);
 }
