@@ -126,6 +126,15 @@ struct FMeshMaterial final
     /** A display-encoded image that multiplies the base color instead of BaseColorImage */
     FAssetId ColorMap;
 
+    /** A normal map that is an asset, used instead of NormalImage */
+    FAssetId NormalMap;
+
+    /** An asset with occlusion, roughness and metalness, used instead of the mesh's images */
+    FAssetId OrmMap;
+
+    /** How many times the images repeat across the texture coordinates; 1 with layers */
+    float Tiling = 1.0f;
+
     /** The color of the grid lines, display-encoded */
     FColor LineColor = FColor::Black();
 

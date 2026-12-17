@@ -55,6 +55,9 @@ struct FPropertyGridContext final
     /** A property of the drawn struct, by its name, that the grid leaves out; empty for none */
     FStringView HiddenProperty;
 
+    /** True to leave out what is as Base has it, or as the defaults do without a Base */
+    bool bChangedOnly = false;
+
     /** Called when a property label is right-clicked, with its path; may be null */
     TFunction<void(FStringView Path)> OnContextMenu{};
 

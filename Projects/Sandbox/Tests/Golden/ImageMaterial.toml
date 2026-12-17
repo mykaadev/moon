@@ -1,0 +1,8 @@
+# One material file with color, normal and ORM images, on meshes and on a terrain without layers
+[Golden]
+Scene = "b46a013c-6378-4a3f-90a4-7f3fa7b119e4"
+Frames = 60
+Width = 640
+Height = 360
+Tolerance = 6
+MaxDifferentPercent = 0.5

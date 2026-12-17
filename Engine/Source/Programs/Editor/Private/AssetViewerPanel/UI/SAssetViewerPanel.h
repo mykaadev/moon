@@ -59,6 +59,9 @@ private: // Functions
     /** Draws the bar: the asset's name, then a mesh's Show menu or a sound's Play */
     void DrawBar();
 
+    /** Draws what a material is shown on, and its light */
+    void DrawMaterialBar();
+
     /** Orbits, pans and flies the view with the mouse; F fits the mesh again */
     void HandleMouse(const class SUICanvas& Canvas);
 

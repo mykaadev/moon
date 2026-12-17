@@ -23,6 +23,7 @@
 #include "Meshes/Library/FMeshes.h"
 #include "Physics3D/Library/FPhysics3DDebug.h"
 #include "Platform/Library/FPlatformShell.h"
+#include "Rendering/Library/FRenderFrames.h"
 #include "Rendering/MRenderAssets.h"
 #include "Rendering/MTexture.h"
 #include "SceneEditing/MSceneDocument.h"
@@ -42,8 +43,8 @@
 static constexpr float SocketPixels = 7.0f;
 static constexpr float SocketAxisShare = 0.08f;
 
-// The radius of the ball a material is shown on, in centimeters
-static constexpr float BallRadius = 100.0f;
+// Half the size of the shapes a material is shown on, in centimeters
+static constexpr float ShapeRadius = 100.0f;
 
 // The sizes of a mesh's longest side that need no question, in centimeters: 2 cm to 100 m
 static constexpr float SmallestUsual = 2.0f;
@@ -98,26 +99,21 @@ void FAssetViewer::Open(FAssetViewerData& Data, MEditor& Editor, const FAssetEnt
     {
         Data.AssetEditor = Own->Create(Editor, Entry.Id);
     }
-    MAssetLoader& Loader = Editor.GetApplication().GetSubsystem<MAssetLoader>();
     if (Entry.Type == FAssetsAssetTypes::Mesh)
     {
         Data.Preview = MakePreview(Entry.Id, Name);
     }
     else if (Entry.Type == FAssetsAssetTypes::Material)
     {
-        if (!Loader.FindMeshData(GetBall()).IsValid())
-        {
-            Loader.AddMeshData(GetBall(), FMeshes::MakeBall(BallRadius));
-        }
-        Data.Preview = MakePreview(GetBall(), Name, Entry.Id);
+        Data.Preview = MakePreview(GetShownMesh(Data), Name, Entry.Id);
     }
     if (Data.Preview.IsValid())
     {
-        Editor.GetApplication().GetSubsystem<MRenderAssets>().RequestMesh(GetShownMesh(Data));
-        Loader.RequestMeshData(GetShownMesh(Data));
+        RequestShown(Data, Editor);
         Data.View.GetPane().View.SwitchView(EEditorView::Perspective, Data.View.GetPane().PictureSize);
     }
 }
+
 TResult<FString> FAssetViewer::PlaySound(FAssetViewerData& Data, MEditor& Editor)
 {
     MAudio& Audio = Editor.GetApplication().GetSubsystem<MAudio>();
@@ -255,6 +251,58 @@ void FAssetViewer::ChangeMaterial(FAssetViewerData& Data, MEditor& Editor)
     Editor.GetApplication().GetSubsystem<MRenderAssets>().ShowMaterial(Data.Asset, Data.Material.GetValue());
 }
 
+void FAssetViewer::ShowOn(FAssetViewerData& Data, MEditor& Editor, EMaterialShape Shape, FAssetId Mesh)
+{
+    Data.Shape = Shape;
+    Data.ShapeMesh = Mesh;
+    RequestShown(Data, Editor);
+    TArray<MEntity> Shown;
+    Data.Preview->Each<FStaticMeshComponent>([&Shown](MEntity Entity, const FStaticMeshComponent&) { Shown.Add(Entity); });
+    for (const MEntity Entity : Shown)
+    {
+        Entity.EditComponent<FStaticMeshComponent>().Mesh = GetShownMesh(Data);
+    }
+}
+
+void FAssetViewer::RequestShown(const FAssetViewerData& Data, MEditor& Editor)
+{
+    const FAssetId Shown = GetShownMesh(Data);
+    MAssetLoader& Loader = Editor.GetApplication().GetSubsystem<MAssetLoader>();
+    if (Data.Type == FAssetsAssetTypes::Material && Data.Shape != EMaterialShape::Mesh && !Loader.FindMeshData(Shown).IsValid())
+    {
+        Loader.AddMeshData(Shown, MakeShape(Data.Shape));
+    }
+    Editor.GetApplication().GetSubsystem<MRenderAssets>().RequestMesh(Shown);
+    Loader.RequestMeshData(Shown);
+}
+
+FMeshData FAssetViewer::MakeShape(EMaterialShape Shape)
+{
+    switch (Shape)
+    {
+    case EMaterialShape::Cube:
+        return FMeshes::MakeBox(ShapeRadius * 2.0f);
+    case EMaterialShape::Plane:
+        return FMeshes::MakePlane(ShapeRadius * 2.0f);
+    case EMaterialShape::Cylinder:
+        return FMeshes::MakeCylinder(ShapeRadius, ShapeRadius * 2.0f);
+    case EMaterialShape::Sphere:
+    case EMaterialShape::Mesh:
+        break;
+    }
+    return FMeshes::MakeBall(ShapeRadius);
+}
+
+TArray<FMenuItem> FAssetViewer::BuildMeshMenu(const FAssetViewerData& Data, MEditor& Editor)
+{
+    TArray<FMenuItem> Items;
+    for (const FAssetEntry& Entry : Editor.GetApplication().GetSubsystem<MAssetRegistry>().GetEntries(FAssetsAssetTypes::Mesh))
+    {
+        Items.Add(FMenus::Action(MAssetRegistry::GetDisplayName(Entry), EMaterialShape::Mesh, Entry.Id == Data.ShapeMesh, true, Entry.Id.ToString()));
+    }
+    return Items;
+}
+
 TUniquePtr<MWorld> FAssetViewer::MakePreview(FAssetId Mesh, FStringView Name, FAssetId Material)
 {
     TUniquePtr<MWorld> Preview = MWorld::Create();
@@ -317,12 +365,18 @@ TSharedPtr<const FMeshData> FAssetViewer::FindMesh(const FAssetViewerData& Data,
 
 FAssetId FAssetViewer::GetShownMesh(const FAssetViewerData& Data)
 {
-    return Data.Type == FAssetsAssetTypes::Material ? GetBall() : Data.Asset;
+    if (Data.Type != FAssetsAssetTypes::Material)
+    {
+        return Data.Asset;
+    }
+    return Data.Shape == EMaterialShape::Mesh ? Data.ShapeMesh : GetShapeId(Data.Shape);
 }
 
-FAssetId FAssetViewer::GetBall()
+FAssetId FAssetViewer::GetShapeId(EMaterialShape Shape)
 {
-    return FAssetId::FromHash(FName("AssetViewer.Ball").GetTypeHash());
+    const FName Names[] = {"AssetViewer.Sphere", "AssetViewer.Cube", "AssetViewer.Plane", "AssetViewer.Cylinder"};
+    static_assert(GetArrayCount(Names) == GetArrayCount(MaterialShapes) && GetArrayCount(Names) == static_cast<int32>(EMaterialShape::Mesh));
+    return FAssetId::FromHash(Names[static_cast<int32>(Shape)].GetTypeHash());
 }
 
 TArray<FDebugShape> FAssetViewer::GetShapes(
@@ -378,7 +432,7 @@ TArray<FDebugShape> FAssetViewer::GetShapes(
     return Shapes;
 }
 
-FRenderFrame FAssetViewer::MakeFrame(FAssetViewerData& Data, const FRenderViewDesc& Mode, FColor GridColor)
+FRenderFrame FAssetViewer::MakeFrame(FAssetViewerData& Data, MEditor& Editor, const FRenderViewDesc& Mode, FColor GridColor)
 {
     // The preview world has no light of its own, so it gets the fixed sun and sky
     FRenderFrame Frame = FViewportScene::MakeFrame(*Data.Preview, Data.View.GetPane().View, Data.View.GetPane().PictureSize, Mode);
@@ -387,6 +441,10 @@ FRenderFrame FAssetViewer::MakeFrame(FAssetViewerData& Data, const FRenderViewDe
     if (Frame.Scene.Sky.IsSet())
     {
         FViewportScene::SetDefaultLight(Frame.Scene);
+    }
+    if (Data.bSceneLight)
+    {
+        (void)FRenderFrames::AddLights(Editor.GetShownWorld(), Frame.Scene);
     }
     Frame.DebugShapes = Data.Shapes;
     if (Data.bShowGrid && Data.Preview.IsValid())
@@ -403,7 +461,8 @@ TArray<FMenuItem> FAssetViewer::BuildShowMenu(const FAssetViewerData& Data, MEdi
     TArray<FMenuItem> Items = {
         FMenus::Action("Grid", Toggle, Data.bShowGrid, true, "grid"),
         FMenus::Action("Bounds", Toggle, Data.bShowBounds, true, "bounds"),
-        FMenus::Action("Sockets", Toggle, Data.bShowSockets, true, "sockets"),
+        Data.Type == FAssetsAssetTypes::Material ? FMenus::Action("Checker", Toggle, Data.bShowChecker, true, "checker")
+                                                 : FMenus::Action("Sockets", Toggle, Data.bShowSockets, true, "sockets"),
     };
     FViewportMenus::AddDebugItems(Items, Editor);
     return Items;
@@ -414,12 +473,21 @@ TResult<FString> FAssetViewer::RunMenuItem(FAssetViewerData& Data, MEditor& Edit
     // The viewer's own things last only while the editor runs
     if (Item.Type == EMenuItemType::Action && Item.Action == static_cast<int32>(EViewportAction::ToggleShow))
     {
-        bool* const Shown = Item.Value == "grid"
-            ? &Data.bShowGrid
-            : (Item.Value == "bounds" ? &Data.bShowBounds : (Item.Value == "sockets" ? &Data.bShowSockets : nullptr));
-        if (Shown != nullptr)
+        if (Item.Value == "grid")
         {
-            *Shown = !*Shown;
+            Data.bShowGrid = !Data.bShowGrid;
+        }
+        else if (Item.Value == "bounds")
+        {
+            Data.bShowBounds = !Data.bShowBounds;
+        }
+        else if (Item.Value == "sockets")
+        {
+            Data.bShowSockets = !Data.bShowSockets;
+        }
+        else if (Item.Value == "checker")
+        {
+            Data.bShowChecker = !Data.bShowChecker;
         }
         return FString();
     }

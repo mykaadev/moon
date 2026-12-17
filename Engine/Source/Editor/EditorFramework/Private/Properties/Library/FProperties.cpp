@@ -58,7 +58,7 @@ bool FProperties::HasShown(const FStructInfo& Struct, const void* Object, const 
 {
     for (const FPropertyInfo& Property : Struct.Properties)
     {
-        if (FPropertiesSteps::IsShown(Property, Object, Context))
+        if (FPropertiesSteps::IsShown(Struct, Property, Object, Context))
         {
             return true;
         }

@@ -121,12 +121,13 @@ TResult<TUniquePtr<MStaticMesh>> MRenderer::CreateMesh(const FMeshData& Data, TA
     return Mesh;
 }
 
-TResult<TUniquePtr<MMaterial>> MRenderer::CreateMaterial(const FMeshMaterial& Material)
+TResult<TUniquePtr<MMaterial>> MRenderer::CreateMaterial(
+    const FMeshMaterial& Material, const FFindAssetTexture& FindAssetTexture)
 {
     TArray<TSharedPtr<MTexture>> Textures;
-    const TResult<FMeshRange> Range = Store->AllocateMaterial(FStaticMeshes::MakeMaterial(Material, {}, {}, Textures));
+    const TResult<FMeshRange> Range = Store->AllocateMaterial(FStaticMeshes::MakeMaterial(Material, {}, FindAssetTexture, Textures));
     ENGINE_RETURN_IF_ERROR(Range);
-    return TUniquePtr<MMaterial>(new MMaterial(*Store, Range.GetValue()));
+    return TUniquePtr<MMaterial>(new MMaterial(*Store, Range.GetValue(), MoveTemp(Textures)));
 }
 
 TArray<uint32> MRenderer::CreateImageTextures(TArrayView<const FImage> Images, FStringView Name, MStaticMesh& Mesh)

@@ -58,6 +58,16 @@ struct FAssetSizeHintView final
     float Factor = 1.0f;
 };
 
+// What a material is shown on
+enum class EMaterialShape : uint8
+{
+    Sphere,
+    Cube,
+    Plane,
+    Cylinder,
+    Mesh, // A mesh of the project
+};
+
 // What an item of an asset tab's ⋯ menu does to the shown asset
 enum class EAssetViewerAction : uint8
 {

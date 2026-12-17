@@ -214,6 +214,7 @@ void MTerrain::UpdateSurface(FMade& Made, bool bReload) const
     {
         // With layers, their images give the roughness and metalness, so the material's own stay at 1
         Made.Material = FAssetId();
+        Made.Images.Reset();
         Surface = FMeshMaterial();
         if (bLayered)
         {
@@ -231,14 +232,38 @@ void MTerrain::UpdateSurface(FMade& Made, bool bReload) const
             FLog::Warning(LogTerrain, "Terrain '{}' draws plain white under its layers: {}", Made.Terrain.GetName(),
                 Read.GetError().Message);
         }
+        TakeImages(Made);
     }
     Surface.Layers.SetNum(0);
     for (int32 Index = 0; Index < FMath::Min(Terrain.Layers.Num(), FMeshMaterial::MaxLayers); ++Index)
     {
         Surface.Layers.Add(Terrain.Layers[Index]);
     }
+    if (!bLayered && Made.Images.IsSet())
+    {
+        Surface.Layers.Add(Made.Images.GetValue());
+    }
     Surface.LayerWeights = Terrain.LayerWeights;
     Surface.ColorMap = Terrain.ColorMap;
+}
+
+void MTerrain::TakeImages(FMade& Made)
+{
+    // Its color map covers the terrain once, so images that repeat go into a layer
+    FMeshMaterial& Surface = Made.Surface;
+    Made.Images.Reset();
+    if (Surface.ColorMap.IsValid() || Surface.NormalMap.IsValid() || Surface.OrmMap.IsValid())
+    {
+        FMaterialLayer Images;
+        Images.BaseColor = Surface.ColorMap;
+        Images.Normal = Surface.NormalMap;
+        Images.Orm = Surface.OrmMap;
+        Images.Tiling = Surface.Tiling;
+        Made.Images = Images;
+    }
+    Surface.NormalMap = FAssetId();
+    Surface.OrmMap = FAssetId();
+    Surface.Tiling = 1.0f;
 }
 
 void MTerrain::Make(FMade& Made, uint64 Inputs, uint64 Shape, TArrayView<const FAreaCapsule> HoleAreas)

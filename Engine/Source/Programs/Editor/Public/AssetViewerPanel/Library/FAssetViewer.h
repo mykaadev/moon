@@ -10,6 +10,10 @@
 // The library of an open asset's tab: the asset on its own with a column of facts
 class FAssetViewer final
 {
+public: // Variables
+    /** The name of each shape made in code that a material is shown on, in the order of EMaterialShape */
+    static constexpr FStringView MaterialShapes[] = {"Sphere", "Cube", "Plane", "Cylinder"};
+
 public: // Functions
     FAssetViewer() = delete;
 
@@ -18,9 +22,9 @@ public: // Functions
 
     /** Saves what waits, stops the sound and lets the preview world go */
     static void Stop(FAssetViewerData& Data, class MEditor& Editor);
+
     /** Plays the shown sound once, stopping it first if it plays */
     [[nodiscard]] static TResult<FString> PlaySound(FAssetViewerData& Data, class MEditor& Editor);
-
 
     /** Reads how the shown asset is imported into Data */
     static void ReadImport(FAssetViewerData& Data, class MEditor& Editor);
@@ -46,6 +50,12 @@ public: // Functions
     /** Notes that Data.Material changed and redraws everything showing it */
     static void ChangeMaterial(FAssetViewerData& Data, class MEditor& Editor);
 
+    /** Shows the material on Shape, or on the project's Mesh */
+    static void ShowOn(FAssetViewerData& Data, class MEditor& Editor, EMaterialShape Shape, FAssetId Mesh = {});
+
+    /** The project's meshes to show the material on; each item's value is the mesh's id */
+    [[nodiscard]] static TArray<FMenuItem> BuildMeshMenu(const FAssetViewerData& Data, class MEditor& Editor);
+
     /** The shown texture's picture; null for other types or before it is read */
     [[nodiscard]] static TSharedPtr<class MTexture> FindPicture(const FAssetViewerData& Data, class MEditor& Editor);
 
@@ -58,17 +68,18 @@ public: // Functions
     /** Moves the view by the mouse and key input with perspective navigation */
     static void HandleInput(FAssetViewerData& Data, class MEditor& Editor, const FViewportInput& Input, bool bFrame);
 
-    /** The CPU data of the mesh in the picture, the ball for a material; null before it is read */
+    /** The CPU data of the mesh in the picture; null before it is read */
     [[nodiscard]] static TSharedPtr<const FMeshData> FindMesh(const FAssetViewerData& Data, class MEditor& Editor);
 
     /** The lines, points and names Mesh draws at the origin: collision, sockets and its box */
     [[nodiscard]] static TArray<FDebugShape> GetShapes(
         const FMeshData& Mesh, const class MDebugDraw* Debug, bool bSockets, bool bBounds, FColor BoundsColor);
 
-    /** The frame the preview mesh is drawn with in view Mode, under the preview's own light */
-    [[nodiscard]] static FRenderFrame MakeFrame(FAssetViewerData& Data, const struct FRenderViewDesc& Mode, FColor GridColor);
+    /** The frame the preview mesh is drawn with in view Mode, lit by the studio or the open scene */
+    [[nodiscard]] static FRenderFrame MakeFrame(
+        FAssetViewerData& Data, class MEditor& Editor, const struct FRenderViewDesc& Mode, FColor GridColor);
 
-    /** The Show menu: Grid, Bounds and Sockets, then the view modes and debug drawing */
+    /** The Show menu: Grid, Bounds, Sockets or a material's Checker, then the debug drawing */
     [[nodiscard]] static TArray<FMenuItem> BuildShowMenu(const FAssetViewerData& Data, class MEditor& Editor);
 
     /** Runs what was chosen in the Show menu; Grid, Bounds and Sockets change only the viewer */
@@ -97,11 +108,17 @@ public: // Functions
     [[nodiscard]] static FString GetTitle(const FAssetViewerData& Data, class MEditor& Editor);
 
 private: // Functions
-    /** The mesh in the picture: the shown one, or the ball for a material */
+    /** The mesh in the picture: the shown one, or what the material is shown on */
     [[nodiscard]] static FAssetId GetShownMesh(const FAssetViewerData& Data);
 
-    /** The ball that a material is shown on, made in code the first time one opens */
-    [[nodiscard]] static FAssetId GetBall();
+    /** The id of a Shape that is made in code */
+    [[nodiscard]] static FAssetId GetShapeId(EMaterialShape Shape);
+
+    /** The corners and triangles of a Shape that is made in code */
+    [[nodiscard]] static FMeshData MakeShape(EMaterialShape Shape);
+
+    /** Asks for the mesh in the picture, making it first when it is a shape made in code */
+    static void RequestShown(const FAssetViewerData& Data, class MEditor& Editor);
 
     /** Fits the view to the mesh; false while the mesh or the picture's size is not there yet */
     static bool FrameMesh(FAssetViewerData& Data, class MEditor& Editor, bool bSmooth);

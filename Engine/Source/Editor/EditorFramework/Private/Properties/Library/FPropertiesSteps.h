@@ -16,7 +16,8 @@ public: // Functions
     [[nodiscard]] static bool IsUnchanged(const FStructInfo& Struct, const FPropertyInfo& Property, const void* Object, const void* Base);
 
     /** True when Property shows with Context's search */
-    [[nodiscard]] static bool IsShown(const FPropertyInfo& Property, const void* Object, const FPropertyGridContext& Context);
+    [[nodiscard]] static bool IsShown(
+        const FStructInfo& Struct, const FPropertyInfo& Property, const void* Object, const FPropertyGridContext& Context);
 
     /** The entities a reference can pick: those with the behavior it needs, if any */
     [[nodiscard]] static TArray<MEntity> GetEntityChoices(const FPropertyInfo& Property, const FPropertyGridContext& Context);

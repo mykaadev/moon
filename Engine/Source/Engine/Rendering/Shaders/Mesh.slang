@@ -70,16 +70,21 @@ float4 SampleImage(uint Texture, float2 Coordinate, float2 AcrossX, float2 Acros
 
 // The normal tilted by the material's normal image, which stores red and green only
 float3 MappedNormal(FVertexOutput Input, FMaterial Material, bool bMirrored, float2 Coordinate,
-                    float2 AcrossX, float2 AcrossY, float3 Normal)
+                    float2 AcrossX, float2 AcrossY, float3 Normal, float3 PositionAcrossX, float3 PositionAcrossY)
 {
-    const float3 Along = Input.Tangent.xyz - Normal * dot(Normal, Input.Tangent.xyz);
-    if (Material.NormalTexture == 0 || dot(Along, Along) < 1e-12)
+    if (Material.NormalTexture == 0)
     {
         return Normal;
     }
+    const float2 Tilt = SampleImage(Material.NormalTexture, Coordinate, AcrossX, AcrossY).rg * 2.0 - 1.0;
+    const float3 Along = Input.Tangent.xyz - Normal * dot(Normal, Input.Tangent.xyz);
+    if (dot(Along, Along) < 1e-12)
+    {
+        // A mesh without tangents finds them from the texture coordinate
+        return TiltedNormal(Normal, PositionAcrossX, PositionAcrossY, AcrossX, AcrossY, Tilt * Material.NormalScale);
+    }
     const float3 Tangent = normalize(Along);
     const float3 Bitangent = ((Input.Tangent.w < 0.0) != bMirrored ? -1.0 : 1.0) * cross(Normal, Tangent);
-    const float2 Tilt = SampleImage(Material.NormalTexture, Coordinate, AcrossX, AcrossY).rg * 2.0 - 1.0;
     const float Up = sqrt(saturate(1.0 - dot(Tilt, Tilt)));
     const float2 Scaled = Tilt * Material.NormalScale;
     return normalize(Tangent * Scaled.x + Bitangent * Scaled.y + Normal * Up);
@@ -206,7 +211,8 @@ FSurface EvaluateSurface(FVertexOutput Input, bool bFrontFace, bool bMasked)
 
     // A layered material blends its layers in, their normal maps along the texture coordinates
     const bool bMirrored = (Instance.Flags & InstanceMirrored) != 0;
-    float3 Normal = MappedNormal(Input, Material, bMirrored, Coordinate, AcrossX, AcrossY, VertexNormal);
+    float3 Normal = MappedNormal(Input, Material, bMirrored, Coordinate, AcrossX, AcrossY, VertexNormal,
+                                 PositionAcrossX, PositionAcrossY);
     if (Material.LayerCount != 0)
     {
         const float2 Tilt = BlendLayers(Surface, Material, Section.Material, Coordinate, AcrossX, AcrossY);

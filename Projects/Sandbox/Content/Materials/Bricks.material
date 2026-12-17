@@ -1,0 +1,6 @@
+[Material]
+Roughness = 1.0
+ColorMap = "8db1504f-cf35-4ce4-8a87-c44e37b64bd9"
+NormalMap = "7ae30ca3-296f-492c-ac38-308982cb267e"
+OrmMap = "8c7565eb-4d25-449a-ae83-0b4b20589f0b"
+Tiling = 2.0

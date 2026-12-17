@@ -811,7 +811,7 @@ struct FGpuMaterial final
     /** How many cells down the images are split into */
     uint32 CellRows = 1;
 
-    /** For a layer, how many times its images repeat across the texture coordinates */
+    /** How many times the images repeat across the texture coordinates; 1 for a material with layers */
     float Tiling = 1.0f;
 
     /** How many layers follow in the next slots; 0 for a plain material */

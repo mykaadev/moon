@@ -338,3 +338,21 @@ TEST_CASE("A ball made in code stands on the origin, round and facing outward")
     REQUIRE(Hit.IsSet());
     CHECK(*Hit == doctest::Approx(150.0f).epsilon(0.001));
 }
+
+TEST_CASE("The other shapes made in code face outward and stand on the origin")
+{
+    const FMeshData Box = FMeshes::MakeBox(100.0f);
+    const FMeshData Plane = FMeshes::MakePlane(100.0f);
+    const FMeshData Cylinder = FMeshes::MakeCylinder(50.0f, 100.0f);
+    CHECK(FMeshImportTest::FacesItsNormals(Box));
+    CHECK(FMeshImportTest::FacesItsNormals(Plane));
+    CHECK(FMeshImportTest::FacesItsNormals(Cylinder));
+    for (const FMeshData* Shape : {&Box, &Cylinder})
+    {
+        CHECK((Shape->BoundsMin - FVector(-50.0f, -50.0f, 0.0f)).Length() < 0.1f);
+        CHECK((Shape->BoundsMax - FVector(50.0f, 50.0f, 100.0f)).Length() < 0.1f);
+    }
+    CHECK(Plane.BoundsMax.Z == 0.0f);
+    CHECK(Box.Indices.Num() == 36);
+    CHECK(Plane.Indices.Num() == 6);
+}

@@ -32,7 +32,7 @@ enum class EUIIcon : uint8
     Settings,           // A cog
     Plus,               // A plus sign
     X,                  // A diagonal cross
-    ChevronLeft,
+    ChevronLeft,        // An angle pointing left
     ChevronRight,       // An angle pointing right
     ChevronDown,        // An angle pointing down
     File,               // A sheet with a folded corner

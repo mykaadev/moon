@@ -18,6 +18,15 @@ public: // Functions
     /** A round ball of Radius that stands on the origin, its image once around it, with one material */
     [[nodiscard]] static FMeshData MakeBall(float Radius);
 
+    /** A cube of Size that stands on the origin, its image whole on each side, with one material */
+    [[nodiscard]] static FMeshData MakeBox(float Size);
+
+    /** A flat square of Size on the ground, facing up, with one material */
+    [[nodiscard]] static FMeshData MakePlane(float Size);
+
+    /** A cylinder that stands on the origin, its image once around it, with one material */
+    [[nodiscard]] static FMeshData MakeCylinder(float Radius, float Height);
+
     /** The distance, in lengths of Direction, to the nearest full-mesh triangle */
     [[nodiscard]] static TOptional<float> Raycast(
         const FMeshData& Data, const FVector& Start, const FVector& Direction, float MaxDistance);
@@ -67,6 +76,15 @@ public: // Functions
         const FVector& Point, const FVector& A, const FVector& B, const FVector& C);
 
 private:
+    /** Adds a square around Center that faces Normal, its image's top toward Top */
+    static void AddSquare(FMeshData& Data, const FVector& Center, const FVector& Normal, const FVector& Top, float Half);
+
+    /** Adds a flat round face around Center that faces Normal */
+    static void AddDisc(FMeshData& Data, const FVector& Center, const FVector& Normal, float Radius);
+
+    /** Gives a shape made in code its one material and section, and finishes it */
+    static void FinishShape(FMeshData& Data);
+
     /** Builds Data's tree of boxes over its triangles in BvhTriangles, which it reorders */
     static void BuildBvh(FMeshData& Data);
 

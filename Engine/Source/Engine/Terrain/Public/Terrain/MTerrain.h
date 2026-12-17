@@ -105,6 +105,9 @@ private: // Types
         /** The terrain's material with its layers, which every chunk draws with */
         FMeshMaterial Surface;
 
+        /** The images of that material, which a terrain without layers shows; unset for none */
+        TOptional<FMaterialLayer> Images;
+
         /** The last problem logged, so it is logged once */
         FString Problem;
     };
@@ -118,6 +121,9 @@ private: // Functions
 
     /** Makes Made's Surface from its material and layers */
     void UpdateSurface(FMade& Made, bool bReload) const;
+
+    /** Moves the images of the material that Made's Surface holds into its Images */
+    static void TakeImages(FMade& Made);
 
     /** Makes Made's ground, collider and chunks with HoleAreas holes */
     void Make(FMade& Made, uint64 Inputs, uint64 Shape, TArrayView<const struct FAreaCapsule> HoleAreas);

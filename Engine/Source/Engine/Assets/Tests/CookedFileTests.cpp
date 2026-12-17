@@ -32,6 +32,8 @@ public: // Functions
         Material.NormalImage = 2;
         Material.Layers = {{}};
         Material.ColorMap = FAssetId::New();
+        Material.OrmMap = FAssetId::New();
+        Material.Tiling = 4.0f;
         Data.Materials = {Material, {}};
         Data.Nodes = {{"Body", -1, FTransform(), false}, {"PART_Dish", 0, FTransform(), false},
             {"Socket", 1, FTransform(), true}};
@@ -90,6 +92,8 @@ TEST_CASE("A cooked mesh reads back exactly as it was written")
     CHECK(Copy.Materials[0].NormalImage == 2);
     CHECK(Copy.Materials[0].Layers.Num() == 1);
     CHECK(Copy.Materials[0].ColorMap == Data.Materials[0].ColorMap);
+    CHECK(Copy.Materials[0].OrmMap == Data.Materials[0].OrmMap);
+    CHECK(Copy.Materials[0].Tiling == 4.0f);
     CHECK(Copy.Lights[0].OuterConeAngle == 30.0f);
     CHECK(Copy.Parts[0].BoundsMax.Z == 3.0f);
     CHECK(Copy.Materials[0].Emissive.R == 2.0f);
@@ -207,7 +211,7 @@ TEST_CASE("A model cooks to the same bytes as before, so a change to reading mod
     static constexpr uint8 Pebble[] = {
 #embed "Data/Pebble.glb"
     };
-    static constexpr uint64 Golden = 0xFAE4ECEE543711C4ull;
+    static constexpr uint64 Golden = 0x5C39BFA4EAD654B3ull;
     const MTemporaryDirectory Directory;
     const FString Path = FPath::Combine(Directory.GetPath(), "Pebble.glb");
     REQUIRE(FFileSystem::WriteBinaryFile(Path, Pebble).IsOk());

@@ -2,6 +2,7 @@
 
 #include "AssetEditors/Data/FAssetFieldsData.h"
 #include "AssetEditors/MAssetEditor.h"
+#include "AssetViewerPanel/AssetViewerPanelTypes.h"
 #include "Assets/Data/FAssetMeta.h"
 #include "Assets/FAssetId.h"
 #include "Audio/MAudio.h"
@@ -60,6 +61,21 @@ struct FAssetViewerData final
 
     /** The count of reloaded assets that Material was read at */
     uint32 MaterialReadAt = 0;
+
+    /** What a material is shown on */
+    EMaterialShape Shape = EMaterialShape::Sphere;
+
+    /** The mesh of the project a material is shown on, when Shape is Mesh */
+    FAssetId ShapeMesh;
+
+    /** True while a material is lit as the open scene is */
+    bool bSceneLight = false;
+
+    /** True while squares are drawn behind a material */
+    bool bShowChecker = false;
+
+    /** True while only the values that differ from the base show */
+    bool bChangedOnly = false;
 
     /** The editor that a module gives the asset's type; null for what the viewer shows itself */
     TUniquePtr<MAssetEditor> AssetEditor;

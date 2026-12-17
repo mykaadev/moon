@@ -1,0 +1,13 @@
+[Object]
+Id = "165cc18b-a96d-467a-9b28-4ea7a5e98852"
+Name = "Ground"
+Format = 1
+
+[Components.Transform]
+Local.Location = [0.0, 0.0, -60.0]
+
+[Components.Terrain]
+Heights = "afbf59ff-15fe-4db9-be5c-b1845459fbca"
+Size = [1600.0, 1600.0]
+HeightRange = [-20.0, 60.0]
+Material = "b5cfa34f-ac4d-4d01-a70f-f63aa1d99858"

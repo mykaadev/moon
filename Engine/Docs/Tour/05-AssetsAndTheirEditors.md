@@ -90,9 +90,9 @@ The type of the asset selects the editor. Scenes and prefabs open where you edit
 
 ## An open asset's tab
 
-<!-- stop {"id": "asset-viewer", "file": "Engine/Source/Programs/Editor/Private/AssetViewerPanel/Library/FAssetViewer.cpp", "from": "void FAssetViewer::Open(", "to": null, "mark": ["Data.Asset =", "GetRegistry<MAssetEditors>", "Own->Create", "MakePreview"], "checked": "33902af97df8"} -->
+<!-- stop {"id": "asset-viewer", "file": "Engine/Source/Programs/Editor/Private/AssetViewerPanel/Library/FAssetViewer.cpp", "from": "void FAssetViewer::Open(", "to": null, "mark": ["Data.Asset =", "GetRegistry<MAssetEditors>", "Own->Create", "MakePreview"], "checked": "859e7f5ef593"} -->
 
-The tab shows an asset with its file size and the things that use it. If a module registered an editor for the type, the tab shows that editor. A texture opens in one that cuts it into sprites, and a flipbook in one with a timeline. A mesh gets a small world of its own, so that you can see it in 3D. A material sits on a ball in such a world, beside its values, which you can change.
+The tab shows an asset with its file size and the things that use it. If a module registered an editor for the type, the tab shows that editor. A texture opens in one that cuts it into sprites, and a flipbook in one with a timeline. A mesh gets a small world of its own, so that you can see it in 3D. A material sits on a ball, another shape or a mesh in such a world, beside its values, which you can change.
 
 [`Engine/Source/Programs/Editor/Private/AssetViewerPanel/Library/FAssetViewer.cpp`](../../Source/Programs/Editor/Private/AssetViewerPanel/Library/FAssetViewer.cpp)
 

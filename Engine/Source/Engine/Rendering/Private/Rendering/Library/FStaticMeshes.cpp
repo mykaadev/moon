@@ -117,9 +117,10 @@ uint32 FStaticMeshes::GetAssetTexture(
 FGpuMaterial FStaticMeshes::MakeMaterial(const FMeshMaterial& Material, TArrayView<const uint32> ImageTextures,
     const FFindAssetTexture& FindAssetTexture, TArray<TSharedPtr<MTexture>>& OutTextures)
 {
-    const auto TextureOf = [ImageTextures](int32 Image)
+    const auto TextureOf = [&](int32 Image, FAssetId Asset, bool bSrgb)
     {
-        return ImageTextures.IsValidIndex(Image) ? ImageTextures[Image] : 0u;
+        return Asset.IsValid() ? GetAssetTexture(Asset, bSrgb, FindAssetTexture, OutTextures)
+                               : (ImageTextures.IsValidIndex(Image) ? ImageTextures[Image] : 0u);
     };
     FGpuMaterial Gpu;
     Gpu.BaseColor = Material.BaseColor;
@@ -129,13 +130,12 @@ FGpuMaterial FStaticMeshes::MakeMaterial(const FMeshMaterial& Material, TArrayVi
     Gpu.Roughness = Material.Roughness;
     Gpu.NormalScale = Material.NormalScale;
     Gpu.OcclusionStrength = Material.OcclusionStrength;
-    Gpu.BaseColorTexture = Material.ColorMap.IsValid()
-        ? GetAssetTexture(Material.ColorMap, true, FindAssetTexture, OutTextures)
-        : TextureOf(Material.BaseColorImage);
-    Gpu.NormalTexture = TextureOf(Material.NormalImage);
-    Gpu.MetalRoughTexture = TextureOf(Material.MetalRoughImage);
-    Gpu.OcclusionTexture = TextureOf(Material.OcclusionImage);
-    Gpu.EmissiveTexture = TextureOf(Material.EmissiveImage);
+    Gpu.BaseColorTexture = TextureOf(Material.BaseColorImage, Material.ColorMap, true);
+    Gpu.NormalTexture = TextureOf(Material.NormalImage, Material.NormalMap, false);
+    Gpu.MetalRoughTexture = TextureOf(Material.MetalRoughImage, Material.OrmMap, false);
+    Gpu.OcclusionTexture = TextureOf(Material.OcclusionImage, Material.OrmMap, false);
+    Gpu.EmissiveTexture = TextureOf(Material.EmissiveImage, FAssetId(), true);
+    Gpu.Tiling = Material.Tiling;
     Gpu.CellColumns = static_cast<uint32>(FMath::Max(Material.CellColumns, 1));
     Gpu.CellRows = static_cast<uint32>(FMath::Max(Material.CellRows, 1));
     Gpu.LayerWeightsTexture = GetAssetTexture(Material.LayerWeights, false, FindAssetTexture, OutTextures);

@@ -9,6 +9,7 @@
 #include "Assets/MAssetTypes.h"
 #include "Audio/FAudioAssetTypes.h"
 #include "Common/Library/FEditorFields.h"
+#include "Common/UI/SPictures.h"
 #include "ContentBrowserPanel/Library/FContentBrowser.h"
 #include "MEditor.h"
 #include "Menus/FEditorMenus.h"
@@ -84,6 +85,7 @@ void SAssetViewerPanel::Draw()
     SUI::SameLine(0.0f);
     DrawFacts(FVector2(Column, Room.Y));
 }
+
 void SAssetViewerPanel::DrawPicture(FVector2 Size)
 {
     const SUICanvas Canvas("AssetViewerPicture", Size);
@@ -94,6 +96,10 @@ void SAssetViewerPanel::DrawPicture(FVector2 Size)
     }
     FAssetViewer::BeginFrame(Data, Editor, Size, SUI::GetPixelDensity());
     bDrawn = true;
+    if (Data.bShowChecker)
+    {
+        SPictures::DrawChecker(Canvas, FVector2::Zero(), Size);
+    }
     if (Picture.IsValid())
     {
         Canvas.Image(Picture->GetUITextureId(), FVector2::Zero(), Size);
@@ -184,6 +190,9 @@ void SAssetViewerPanel::DrawMaterial(SAssetFields& Fields)
 {
     FPropertyGridContext Context = FEditorFields::MakeContext(Editor);
     Context.Base = &Data.MaterialBase;
+    Context.bChangedOnly = Data.bChangedOnly;
+    (void)SUI::Checkbox("Changed only", Data.bChangedOnly);
+    SUI::Tooltip("Shows only the values this material changes from the one it is based on");
     if (Fields.Draw("Values", FReflection::GetStruct<FMaterial>(), &Data.Material.GetValue(), MoveTemp(Context)))
     {
         FAssetViewer::ChangeMaterial(Data, Editor);
@@ -293,6 +302,10 @@ void SAssetViewerPanel::DrawBar()
         }
         SUI::Tooltip("Plays the sound once");
     }
+    if (Data.Material.IsSet())
+    {
+        DrawMaterialBar();
+    }
 
     // At the right: the Show menu of a mesh or a material, then the asset's own ⋯ menu
     const bool bShowMenu = Data.Preview.IsValid();
@@ -330,6 +343,41 @@ void SAssetViewerPanel::DrawBar()
         };
         const TArray<FMenuItem> Items = FAssetViewer::BuildAssetMenu(Data, Editor);
         SMenuList::DrawAndRun(Items, Run);
+        SUI::EndPopupMenu();
+    }
+}
+
+void SAssetViewerPanel::DrawMaterialBar()
+{
+    SUI::SameLine(16.0f);
+    int32 Shape = Data.Shape == EMaterialShape::Mesh ? IndexNone : static_cast<int32>(Data.Shape);
+    if (SUI::Segmented("AssetViewer.Shape", FAssetViewer::MaterialShapes, Shape))
+    {
+        FAssetViewer::ShowOn(Data, Editor, static_cast<EMaterialShape>(Shape));
+    }
+    SUI::SameLine();
+    const FAssetEntry* const Mesh = Data.ShapeMesh.IsValid() ? Editor.GetApplication().GetSubsystem<MAssetRegistry>().FindAsset(Data.ShapeMesh) : nullptr;
+    if (SUI::Button(FString::Format("{}  {}", Mesh != nullptr ? MAssetRegistry::GetDisplayName(*Mesh) : FString("Mesh"), SUI::IconText(EUIIcon::ChevronDown)), EUIButton::Ghost))
+    {
+        SUI::OpenPopupMenu("AssetViewer.Mesh");
+    }
+    SUI::Tooltip("Shows the material on a mesh of the project");
+    SUI::SameLine(16.0f);
+    const FStringView Lights[] = {"Studio", "Scene"};
+    const FStringView LightTips[] = {"The same light for every material", "The sun and the sky of the open scene"};
+    int32 Light = Data.bSceneLight ? 1 : 0;
+    if (SUI::Segmented("AssetViewer.Light", Lights, Light, LightTips))
+    {
+        Data.bSceneLight = Light == 1;
+    }
+    if (SUI::BeginPopupMenu("AssetViewer.Mesh"))
+    {
+        const TArray<FMenuItem> Items = FAssetViewer::BuildMeshMenu(Data, Editor);
+        const FMenuChoice Choice = SMenuList::DrawSearched(Items, "Search meshes");
+        if (const TOptional<FAssetId> Picked = Choice.IsSet() ? FAssetId::Parse(Items[Choice.Index].Value) : TOptional<FAssetId>(); Picked.IsSet())
+        {
+            FAssetViewer::ShowOn(Data, Editor, EMaterialShape::Mesh, Picked.GetValue());
+        }
         SUI::EndPopupMenu();
     }
 }
@@ -379,9 +427,9 @@ void SAssetViewerPanel::Render(MRenderer& Renderer)
     // The mesh in the view mode, then its collision, sockets and box and the grid on the ground
     const FRenderViewDesc& Mode = Editor.GetApplication().GetRegistries().GetRegistry<MRenderViews>().FindMode(FViewportMenus::GetMode(Editor));
     Renderer.SetRenderTarget(Picture.Get());
-    Renderer.Clear(FRenderViews::GetBackground(Mode.Output, FAssetViewer::GetBackground()));
+    Renderer.Clear(Data.bShowChecker ? FColor::Transparent() : FRenderViews::GetBackground(Mode.Output, FAssetViewer::GetBackground()));
     Renderer.SetCamera(FCameraView());
-    const FRenderFrame Frame = FAssetViewer::MakeFrame(Data, Mode, SUI::GetStyle().Colors.TextFaint);
+    const FRenderFrame Frame = FAssetViewer::MakeFrame(Data, Editor, Mode, SUI::GetStyle().Colors.TextFaint);
     WorldRenderer->DrawMeshes(*Data.Preview, Frame);
     WorldRenderer->DrawDebug(Frame);
     Renderer.SetRenderTarget(nullptr);
