@@ -89,6 +89,9 @@ public: // Functions
     /** Puts the -area.Name=Value arguments of CommandLine into the command-line layer */
     void LoadCommandLine(const MCommandLine& CommandLine);
 
+    /** Why Text cannot be a value of the setting Name */
+    [[nodiscard]] TResult<void> CheckValue(FStringView Name, FStringView Text) const;
+
     /** Sets Name to the value in Text, in Layer; fails for bad names, read-only or bad text */
     TResult<void> SetValue(FStringView Name, FStringView Text, ESettingLayer Layer);
 

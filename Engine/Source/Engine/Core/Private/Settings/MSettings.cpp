@@ -154,6 +154,26 @@ void MSettings::LoadCommandLine(const MCommandLine& CommandLine)
     ResolveAll();
 }
 
+TResult<void> MSettings::CheckValue(FStringView Name, FStringView Text) const
+{
+    const FEntry* const Entry = FindEntry(Name);
+    if (Entry == nullptr)
+    {
+        return MakeError("There is no setting named '{}'.", Name);
+    }
+    if (!Normalize(*Entry, Text.TrimStartAndEnd()).IsSet())
+    {
+        switch (Entry->Type)
+        {
+        case ESettingType::Bool:  return MakeError("{} takes true or false, not '{}'.", Entry->Desc.Name, Text);
+        case ESettingType::Int:   return MakeError("{} takes a whole number, not '{}'.", Entry->Desc.Name, Text);
+        case ESettingType::Float: return MakeError("{} takes a number, not '{}'.", Entry->Desc.Name, Text);
+        case ESettingType::Text:  return MakeError("{} takes one of {}, not '{}'.", Entry->Desc.Name, FString::Join(Entry->Desc.Options, ", "), Text);
+        }
+    }
+    return {};
+}
+
 TResult<void> MSettings::SetValue(FStringView Name, FStringView Text, ESettingLayer Layer)
 {
     ENGINE_CHECKF(Layer != ESettingLayer::Default, "The default layer comes from the code.");
@@ -172,17 +192,8 @@ TResult<void> MSettings::SetValue(FStringView Name, FStringView Text, ESettingLa
         return MakeError("{} is a cheat, and Shipping builds have no cheats.", Entry->Desc.Name);
     }
 #endif
-    const TOptional<FString> Value = Normalize(*Entry, FStringView(Text).TrimStartAndEnd());
-    if (!Value.IsSet())
-    {
-        switch (Entry->Type)
-        {
-        case ESettingType::Bool:  return MakeError("{} takes true or false, not '{}'.", Entry->Desc.Name, Text);
-        case ESettingType::Int:   return MakeError("{} takes a whole number, not '{}'.", Entry->Desc.Name, Text);
-        case ESettingType::Float: return MakeError("{} takes a number, not '{}'.", Entry->Desc.Name, Text);
-        case ESettingType::Text:  return MakeError("{} takes one of {}, not '{}'.", Entry->Desc.Name, FString::Join(Entry->Desc.Options, ", "), Text);
-        }
-    }
+    ENGINE_RETURN_IF_ERROR(CheckValue(Name, Text));
+    const TOptional<FString> Value = Normalize(*Entry, Text.TrimStartAndEnd());
     Layers[static_cast<int32>(Layer)].Add(MakeKey(Name), FLayerValue(Entry->Desc.Name, Value.GetValue()));
     Resolve(*Entry);
     return {};
