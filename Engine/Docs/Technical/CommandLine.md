@@ -226,6 +226,11 @@ The project browser can make a project from a terminal. Run this from the folder
 Engine/Binaries/Development/Launcher -NewProject=MyGame -Location=Projects
 ```
 
+| Option | Effect |
+| --- | --- |
+| `-Template=Name` | Use this template. The default is `Blank` |
+| `-NoSettings` | Do not read or write the settings file of the project browser |
+
 ## Source
 
 | Type | Responsibility |
