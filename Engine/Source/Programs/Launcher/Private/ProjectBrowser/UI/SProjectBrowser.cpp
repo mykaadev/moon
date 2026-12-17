@@ -187,7 +187,7 @@ void SProjectBrowser::DrawProjectList(FProjectBrowserData& Data, FVector2 Size)
     }
 
     // Rows only: a picture with initials, the name above the folder, and the status above when it was opened
-    static constexpr FUIColumn Columns[] = {{"Project", 0.0f, 1.0f}, {"Status", 150.0f, 0.0f}};
+    static constexpr FUIColumn Columns[] = {FUIColumn::Stretched("Project"), FUIColumn::Fixed("Status", 150.0f)};
     if (SUI::BeginTable("Projects", Columns, 0.0f, false))
     {
         int32 Shown = 0;
@@ -386,8 +386,8 @@ void SProjectBrowser::DrawProjectPicture(const FProjectEntry& Project)
     Canvas.StrokeRect(FVector2::Zero(), Size, Colors.LineSoft, 1.0f, Rounding);
 
     const float Square = SUI::Scaled(22.0f);
-    const FVector2 SquareMin{Size.X * 0.46f, Size.Y * 0.52f - Square * 0.5f};
-    Canvas.FillRect(SquareMin, SquareMin + FVector2{Square, Square}, Project.bExists ? Colors.Accent : Colors.ControlLine, SUI::Scaled(3.0f));
+    const FVector2 SquareMin = FVector2(Size.X * 0.46f, Size.Y * 0.52f - Square * 0.5f);
+    Canvas.FillRect(SquareMin, SquareMin + FVector2(Square, Square), Project.bExists ? Colors.Accent : Colors.ControlLine, SUI::Scaled(3.0f));
 
     const SUIFontScope Small(EUIFont::Small);
     const FStringView Note = Project.bExists ? FStringView("No screenshot yet · game thumbnails come later") : FStringView("The folder was moved or deleted");

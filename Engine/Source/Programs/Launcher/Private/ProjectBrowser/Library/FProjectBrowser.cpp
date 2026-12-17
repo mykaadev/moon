@@ -13,7 +13,7 @@
 #include "Projects/Library/FProjects.h"
 #include "Rendering/MRenderer.h"
 
-static constexpr FLogCategory LogLauncher{"Launcher"};
+static constexpr FLogCategory LogLauncher = FLogCategory("Launcher");
 
 void FProjectBrowser::Start(FProjectBrowserData& Data, FStringView EngineDirectory, FStringView SettingsPath)
 {

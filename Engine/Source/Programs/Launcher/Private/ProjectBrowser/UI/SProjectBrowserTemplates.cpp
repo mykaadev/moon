@@ -198,9 +198,9 @@ void SProjectBrowser::DrawTemplatePicture(const SUICanvas& Canvas, const FProjec
     {
         // It fills the card: what is too high or too wide is cut evenly from both sides
         const FVector2 Size = (*Picture)->GetSize();
-        const FVector2 Share{(Max.X - Min.X) / Size.X, (Max.Y - Min.Y) / Size.Y};
-        const FVector2 Cut = (FVector2{1.0f, 1.0f} - Share / FMath::Max(Share.X, Share.Y)) * 0.5f;
-        Canvas.ImagePart((*Picture)->GetUITextureId(), Min, Max, Cut, FVector2{1.0f, 1.0f} - Cut);
+        const FVector2 Share = FVector2((Max.X - Min.X) / Size.X, (Max.Y - Min.Y) / Size.Y);
+        const FVector2 Cut = (FVector2(1.0f, 1.0f) - Share / FMath::Max(Share.X, Share.Y)) * 0.5f;
+        Canvas.ImagePart((*Picture)->GetUITextureId(), Min, Max, Cut, FVector2(1.0f, 1.0f) - Cut);
         return;
     }
 
@@ -259,7 +259,7 @@ bool SProjectBrowser::DrawTemplateCard(const FProjectBrowserData& Data, const FP
     Canvas.FillRect(FVector2::Zero(), Size, Canvas.IsHovered() ? Colors.Raised : Colors.Panel, Rounding);
     Canvas.StrokeRect(FVector2::Zero(), Size, bSelected ? Colors.Accent : Colors.LineSoft, bSelected ? SUI::Scaled(1.5f) : 1.0f, Rounding);
 
-    const FVector2 PictureMax{Size.X - Padding, Padding + PictureHeight};
+    const FVector2 PictureMax = FVector2(Size.X - Padding, Padding + PictureHeight);
     DrawTemplatePicture(Canvas, Data, Template, {Padding, Padding}, PictureMax);
 
     const float NameTop = PictureMax.Y + SUI::Scaled(6.0f);

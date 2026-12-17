@@ -5,7 +5,7 @@
 #include "Toml/FTomlNode.h"
 #include "Toml/Library/FTomlWriter.h"
 
-static constexpr FLogCategory LogLauncherSettings{"Launcher"};
+static constexpr FLogCategory LogLauncherSettings = FLogCategory("Launcher");
 
 FLauncherSettings FLauncherSettingsFile::Load(FStringView FilePath)
 {

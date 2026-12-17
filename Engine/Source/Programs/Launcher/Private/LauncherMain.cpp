@@ -8,7 +8,7 @@
 #include "Platform/Library/FPlatformPaths.h"
 #include "Projects/Library/FProjects.h"
 
-static constexpr FLogCategory LogLauncherMain{"Launcher"};
+static constexpr FLogCategory LogLauncherMain = FLogCategory("Launcher");
 
 // What the launcher does from the command line, without a window
 class FLauncherCommandLine final
