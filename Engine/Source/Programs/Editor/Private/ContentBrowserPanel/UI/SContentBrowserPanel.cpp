@@ -46,6 +46,11 @@ SContentBrowserPanel::~SContentBrowserPanel()
     FContentBrowser::Stop(Editor);
 }
 
+void SContentBrowserPanel::Update()
+{
+    SMenuList::Notify(FContentBrowser::TakeFiles(Data, Editor));
+}
+
 void SContentBrowserPanel::BrowseTo(FAssetId Id)
 {
     FContentBrowser::BrowseTo(Data, Editor, Id);
@@ -53,7 +58,7 @@ void SContentBrowserPanel::BrowseTo(FAssetId Id)
 
 void SContentBrowserPanel::Draw()
 {
-    SMenuList::Notify(FContentBrowser::Update(Data, Editor));
+    FContentBrowser::Update(Data, Editor);
     RunKeys();
     DrawToolBar();
 

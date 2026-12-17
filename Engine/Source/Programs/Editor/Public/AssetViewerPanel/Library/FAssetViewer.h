@@ -46,6 +46,9 @@ public: // Functions
      *  change */
     [[nodiscard]] static TOptional<FAssetSizeHintView> FindSizeHint(const FAssetViewerData& Data, class MEditor& Editor);
 
+    /** The same for a mesh that measures Size, in centimeters */
+    [[nodiscard]] static TOptional<FAssetSizeHintView> FindSizeHint(const FVector& Size);
+
     /** Imports the shown mesh Factor times larger than now; the text to show */
     [[nodiscard]] static TResult<FString> ScaleImport(FAssetViewerData& Data, class MEditor& Editor, float Factor);
 

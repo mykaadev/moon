@@ -5,6 +5,7 @@
 #include "Commands/MCommands.h"
 #include "ContentBrowserPanel/Library/FContentBrowserSteps.h"
 #include "FileSystem/Library/FPath.h"
+#include "ImportDialog/MImportDialogTool.h"
 #include "MEditor.h"
 #include "Platform/MWindow.h"
 #include "Settings/MSettings.h"
@@ -46,18 +47,21 @@ void FContentBrowser::Stop(MEditor& Editor)
     }
 }
 
-TResult<FString> FContentBrowser::Update(FContentBrowserData& Data, MEditor& Editor)
+void FContentBrowser::Update(FContentBrowserData& Data, MEditor& Editor)
 {
     FContentBrowserSteps::Refresh(Data, Editor);
+}
 
-    // The files picked in the dialog, and those dropped on the window
+TResult<FString> FContentBrowser::TakeFiles(FContentBrowserData& Data, MEditor& Editor)
+{
+    MImportDialogTool& Import = Editor.GetTool<MImportDialogTool>();
     if (const TArray<FString> Picked = Data.ImportDialog.TakeResults(); !Picked.IsEmpty())
     {
-        return FContentBrowserSteps::ImportFiles(Data, Editor, Picked, Data.Replacing);
+        return Import.Open(Picked, Data.Folder, Data.Replacing);
     }
     if (const TArray<FString> Dropped = Editor.GetApplication().GetSubsystem<MWindow>().TakeDroppedFiles(); !Dropped.IsEmpty())
     {
-        return FContentBrowserSteps::ImportFiles(Data, Editor, Dropped, FAssetId());
+        return Import.Open(Dropped, Data.Folder, FAssetId());
     }
     if (const TOptional<FString> Error = Data.ImportDialog.TakeError())
     {
@@ -74,6 +78,9 @@ void FContentBrowser::BrowseTo(FContentBrowserData& Data, MEditor& Editor, FAsse
         return;
     }
     ShowPlace(Data, FContentPlace(FContentBrowserSteps::GetFolderOf(Editor, *Entry), Id));
+
+    // It can have new contents, such as after an import in its place, so its facts are found again
+    Data.ReferencesAt = UINT64_MAX;
 }
 
 void FContentBrowser::ShowFolder(FContentBrowserData& Data, FStringView Path)

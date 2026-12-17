@@ -104,17 +104,22 @@ New files get their `.meta` files from the programs that link the project's modu
 
 1. Open a folder in the **Content Browser**.
 2. Drop the files on the editor's window, or click **Import…**.
+3. Check the size and the settings in the **Import** window, then press `Enter`.
 
-The editor copies them into the folder. Undo with `Ctrl Z` takes them all away again.
+Sounds, data and new versions of a file have nothing to choose, so they come in at once. The window warns you about a model with a wrong size, and one button fixes it.
+
+The editor copies the files into the folder. Undo with `Ctrl Z` takes them all away again.
 
 | To do this | Do this |
 | --- | --- |
 | Use a new version of a file | Drop it again in the same folder, or right-click the asset and select **Replace File…** |
 | Change how it is imported | Double-click it, then change the **Import** section of the **Asset Viewer** |
 
-A new version keeps the id and the settings, so everything that uses the asset shows the new one at once. A new file gets the settings that the other files of its type in the folder have, when those are all the same.
+A new version keeps the id and the settings, so everything that uses the asset shows the new one at once. For a new file, the window starts with the settings that the other files of its type in the folder have, when those are all the same.
 
 ### Change how a file is imported
+
+You can do this at any time after the import, in the **Import** section of the **Asset Viewer**:
 
 | Type | Setting | Use it for |
 | --- | --- | --- |

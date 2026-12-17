@@ -231,8 +231,12 @@ TOptional<FAssetSizeHintView> FAssetViewer::FindSizeHint(const FAssetViewerData&
         return {};
     }
 
+    return FindSizeHint(Mesh->BoundsMax - Mesh->BoundsMin);
+}
+
+TOptional<FAssetSizeHintView> FAssetViewer::FindSizeHint(const FVector& Size)
+{
     // A model made in centimeters comes in a hundred times too large, and the other way around
-    const FVector Size = Mesh->BoundsMax - Mesh->BoundsMin;
     const float Largest = FMath::Max(Size.X, FMath::Max(Size.Y, Size.Z));
     if (Largest <= 0.0f || (Largest >= SmallestUsual && Largest <= LargestUsual))
     {

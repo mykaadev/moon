@@ -22,6 +22,9 @@ public: // Functions
     /** Releases the pictures */
     ~SContentBrowserPanel() override;
 
+    /** Takes the files that came in, whether the panel shows or not */
+    void Update() override;
+
     /** Shows the folder of the asset Id and selects it */
     void BrowseTo(FAssetId Id);
 

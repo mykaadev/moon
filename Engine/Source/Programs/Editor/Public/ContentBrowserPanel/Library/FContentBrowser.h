@@ -20,8 +20,11 @@ public: // Functions
     /** Removes the settings */
     static void Stop(class MEditor& Editor);
 
-    /** Each frame, before drawing: finds the folders and tiles again after a scan, forgets what is gone, and imports the files picked in the dialog or dropped on the window; the text to show, empty for none */
-    [[nodiscard]] static TResult<FString> Update(FContentBrowserData& Data, class MEditor& Editor);
+    /** Each frame, before drawing: finds the folders and tiles again after a scan, and forgets what is gone */
+    static void Update(FContentBrowserData& Data, class MEditor& Editor);
+
+    /** Brings the files picked in the dialog or dropped on the window into the shown folder, whether the panel shows or not */
+    [[nodiscard]] static TResult<FString> TakeFiles(FContentBrowserData& Data, class MEditor& Editor);
 
     /** Shows the folder of the asset Id, selects it and scrolls to it, as a step Back can undo */
     static void BrowseTo(FContentBrowserData& Data, class MEditor& Editor, FAssetId Id);

@@ -5,6 +5,7 @@
 #include "DetailsPanel/UI/SDetailsPanel.h"
 #include "EditorRegistries/MEditorTools.h"
 #include "HistoryPanel/UI/SHistoryPanel.h"
+#include "ImportDialog/MImportDialogTool.h"
 #include "MEditor.h"
 #include "MainWindow/MMainWindowTool.h"
 #include "MainWindow/UI/SEditorStatusBar.h"
@@ -35,6 +36,7 @@ public: // Functions
         RegisterTool<MMainWindowTool>(Tools);
         RegisterTool<SEditorStatusBar>(Tools);
         RegisterTool<SCommandPalette>(Tools);
+        RegisterTool<MImportDialogTool>(Tools);
         RegisterTool<MSceneDialogsTool>(Tools);
         RegisterTool<MAssetThumbnailsTool>(Tools);
         RegisterTool<MTasksTool>(Tools);
