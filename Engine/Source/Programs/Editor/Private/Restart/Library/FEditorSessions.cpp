@@ -37,7 +37,13 @@ FEditorSession FEditorSessions::Capture(MEditor& Editor)
 
 void FEditorSessions::Restore(MEditor& Editor, const FEditorSession& Session)
 {
-    // Restores the scene unless already open, then the prefab tabs
+    Open(Editor, Session);
+    Show(Editor, Session);
+}
+
+void FEditorSessions::Open(MEditor& Editor, const FEditorSession& Session)
+{
+    // Opens the scene unless already open, then the prefab tabs
     const MAssetRegistry& Registry = Editor.GetApplication().GetSubsystem<MAssetRegistry>();
     const FAssetEntry* const Scene = Registry.FindAsset(Session.Scene);
     if (Scene != nullptr && MAssetRegistry::CheckCanChange(*Scene).IsOk() && Session.Scene != Editor.GetSceneDocument().GetAssetId())
@@ -64,6 +70,10 @@ void FEditorSessions::Restore(MEditor& Editor, const FEditorSession& Session)
             FLog::Warning(LogEditorSessions, "{}", Opened.GetError().Message);
         }
     }
+}
+
+void FEditorSessions::Show(MEditor& Editor, const FEditorSession& Session)
+{
     const int32 DocumentCount = Editor.GetDocuments().Num();
     Editor.ActivateDocument(FMath::Clamp(Session.ActiveDocument, 0, DocumentCount - 1));
 
@@ -79,7 +89,7 @@ void FEditorSessions::Restore(MEditor& Editor, const FEditorSession& Session)
     Editor.SelectMany(Entities);
     Editor.GetTool<SViewportPanel>().ReadViews(Session.Views);
     FLog::Info(LogEditorSessions, "Restored the session: {}, {} open, {} selected.",
-        Scene == nullptr ? FString("an untitled scene") : MAssetRegistry::GetDisplayName(*Scene),
+        Editor.GetSceneDocument().GetName(),
         FString::FormatCount(DocumentCount, "tab", "tabs"), Entities.Num());
 }
 

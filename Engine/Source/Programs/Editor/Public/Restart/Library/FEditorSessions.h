@@ -15,6 +15,12 @@ public: // Functions
     /** Reopens in Editor what Session names: scene, tabs, selection and views */
     static void Restore(class MEditor& Editor, const FEditorSession& Session);
 
+    /** Opens the scene and the prefab tabs of Session */
+    static void Open(class MEditor& Editor, const FEditorSession& Session);
+
+    /** Shows the tab, the selection and the views of Session, once its documents are open */
+    static void Show(class MEditor& Editor, const FEditorSession& Session);
+
     /** Writes Session as the session of ProjectName's editor */
     static TResult<void> Save(const FEditorSession& Session, FStringView ProjectName);
 

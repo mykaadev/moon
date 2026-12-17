@@ -1,4 +1,5 @@
 #include "AssetViewerPanel/UI/SAssetViewerPanel.h"
+#include "Autosave/MAutosaveTool.h"
 #include "Builds/MBuildsTool.h"
 #include "CommandPalette/UI/SCommandPalette.h"
 #include "ContentBrowserPanel/UI/SContentBrowserPanel.h"
@@ -35,6 +36,7 @@ public: // Functions
         RegisterTool<SCommandPalette>(Tools);
         RegisterTool<MImportDialogTool>(Tools);
         RegisterTool<MSceneDialogsTool>(Tools);
+        RegisterTool<MAutosaveTool>(Tools);
         RegisterTool<MAssetThumbnailsTool>(Tools);
         RegisterTool<MTasksTool>(Tools);
         RegisterTool<MBuildsTool>(Tools);

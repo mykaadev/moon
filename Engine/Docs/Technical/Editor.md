@@ -216,6 +216,16 @@ A deleted asset goes to the folder `Saved/Deleted` of the project. To get it bac
 
 If the editor or the computer stops during a move, the next start takes the move back. No asset loses its id.
 
+### Get your work back after a crash
+
+The editor copies unsaved work to `Saved/Autosave.toml` of the project every 2 minutes, and before each Play. It never writes over your scenes.
+
+1. Open the project again after a crash. The editor lists the unsaved work.
+2. Press `Enter` to restore it, or select **Discard**.
+3. Save when you are happy with it. `Ctrl Z` takes the restored work away again.
+
+To change how often, set **Autosave Interval** in Settings. With two editors on one project, only the first one copies.
+
 ### Type a name or a value
 
 Every field in the editor works the same way:
@@ -429,7 +439,7 @@ Editor.RunCommand("entity.create", MCommandArguments().SetArgument("name", "Rock
 | Type | Responsibility |
 | --- | --- |
 | `MEditor` | Holds the open documents, the selection and the tools |
-| `MEditorTool` | The base of each tool: it registers its panels and commands, removes them when it goes, and can update each frame and draw bars and dialogs over the panels (`DrawOverlay`). The menu bar, the status bar, the command palette, the scene dialogs, the asset pictures, the builds, the background tasks and the command files are tools without panels |
+| `MEditorTool` | The base of each tool: it registers its panels and commands, removes them when it goes, and can update each frame and draw bars and dialogs over the panels (`DrawOverlay`). The menu bar, the status bar, the command palette, the scene dialogs, the asset pictures, the builds, the background tasks, the copies of unsaved work and the command files are tools without panels |
 | `MEditorTools` | The registry of the tools, which editor modules fill in `Register` |
 | `MEditorContext` | What a panel can ask of the editor: commands, undo, the selection, the documents |
 | `FMainWindow` | Makes the menus of the top bar |

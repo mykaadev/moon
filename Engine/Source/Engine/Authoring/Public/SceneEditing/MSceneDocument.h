@@ -3,6 +3,7 @@
 #include "Assets/FAssetId.h"
 #include "Commands/MCommands.h"
 #include "CoreMinimal.h"
+#include "SceneEditing/Data/FSceneBackup.h"
 #include "SceneEditing/ScenesTypes.h"
 #include "Transactions/MTransactions.h"
 
@@ -74,6 +75,12 @@ public: // Functions
     /** The names of the objects that differ from their files, sorted */
     [[nodiscard]] TArray<FString> GetUnsavedNames() const;
 
+    /** The objects that differ from their files, as text to keep elsewhere */
+    [[nodiscard]] FSceneBackup WriteBackup();
+
+    /** Puts the objects of Backup in the world as one change that can be undone, and saves nothing */
+    TResult<void> RestoreBackup(const FSceneBackup& Backup);
+
     /** A number that grows each time a scene opens or a new one starts, so views can follow */
     [[nodiscard]] uint64 GetOpenCount() const { return OpenCount; }
 
@@ -122,6 +129,9 @@ private: // Functions
 
     /** The file of the object whose id is Id */
     [[nodiscard]] FString GetObjectFile(FStringView Id) const;
+
+    /** Records and destroys the objects of Backup and what is under them; the texts of what must come back */
+    [[nodiscard]] TArray<FString> RemoveForBackup(const FSceneBackup& Backup);
 
     /** Makes the settings entity and any missing settings structs, without marking them unsaved */
     void EnsureSettings();
