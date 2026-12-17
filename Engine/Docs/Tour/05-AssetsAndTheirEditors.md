@@ -48,9 +48,11 @@ The world registers its types with their extensions. A scene and a prefab are fo
 
 ## Importing
 
-<!-- stop {"id": "importer", "file": "Engine/Source/Engine/Authoring/Private/AssetImport/Library/FAssetImporter.cpp", "from": "TResult<int32> FAssetImporter::ImportNewFiles", "to": "return Created", "mark": ["FindByExtension", "GetMetaPath", "FAssetMetaFile::Create"], "checked": "2e53916aad16"} -->
+<!-- stop {"id": "importer", "file": "Engine/Source/Engine/Authoring/Private/AssetImport/Library/FAssetImporter.cpp", "from": "TResult<int32> FAssetImporter::ImportNewFiles", "to": "return Created", "mark": ["FindByExtension", "GetMetaPath", "FAssetMetaFile::Create"], "checked": "7901c2d06670"} -->
 
 When you add a file whose extension a registered type claims, the importer writes a .meta file for it with a new id. The file is then an asset. The importer skips other extensions and logs each one time.
+
+First it takes back a move of asset files that a crash cut off. Without this, a file that lost its `.meta` would get a new id, and the scenes that use it would lose it.
 
 [`Engine/Source/Engine/Authoring/Private/AssetImport/Library/FAssetImporter.cpp`](../../Source/Engine/Authoring/Private/AssetImport/Library/FAssetImporter.cpp)
 

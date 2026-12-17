@@ -173,7 +173,9 @@ After **Save Mine** or **Reload from Disk**, the undo history of a document that
 
 `Ctrl Z` and `Ctrl Y` undo and redo. Each tab has its own history.
 
-A deleted asset goes to the folder `Saved/Deleted` of the project. To get it back, move its files back by hand.
+A deleted asset goes to the folder `Saved/Deleted` of the project. To get it back, click the Content Browser and press `Ctrl Z`. After a restart, move its files back by hand, together with the `.meta` file.
+
+If the editor or the computer stops during a move, the next start takes the move back. No asset loses its id.
 
 ## Keyboard shortcuts
 

@@ -14,7 +14,7 @@ class FAssetImporter final
 public: // Functions
     FAssetImporter() = delete;
 
-    /** Creates the missing .meta files in ContentDirectory and its subdirectories, for the files of a type in AssetTypes;
+    /** Takes back a change of asset files that a crash cut off, then creates the missing .meta files in ContentDirectory and its subdirectories, for the files of a type in AssetTypes;
      *  logs each other extension once. Returns how many it created */
     static TResult<int32> ImportNewFiles(FStringView ContentDirectory, const MAssetTypes& AssetTypes);
 };

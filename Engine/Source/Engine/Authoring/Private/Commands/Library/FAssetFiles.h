@@ -76,14 +76,14 @@ public: // Functions
     [[nodiscard]] static TResult<FCommandResult> Duplicate(
         const MCommandArguments& Arguments, const FAuthoringCommandContext& Context);
 
-    /** Copies Entry into Folder as a new asset, and adds its source file to OutSources. Gives the new id */
+    /** Copies Entry into Folder as a new asset, and adds what it did to OutMoves. Gives the new id */
     [[nodiscard]] static TResult<FAssetId> DuplicateOne(const FAssetEntry& Entry, FStringView Folder,
-        const FAuthoringCommandContext& Context, TArray<FString>& OutSources);
+        const FAuthoringCommandContext& Context, TArray<FAssetMove>& OutMoves);
 
     /** Copies Entry's files into Folder under a free name; an empty Folder is the one they are in, or for a module's
-     *  asset the same folder of the project. Gives the new source path */
-    [[nodiscard]] static TResult<FString> CopyFiles(
-        const FAssetEntry& Entry, FStringView Folder, const FAuthoringCommandContext& Context);
+     *  asset the same folder of the project. Adds what it did to OutMoves */
+    [[nodiscard]] static TResult<void> CopyFiles(const FAssetEntry& Entry, FStringView Folder,
+        const FAuthoringCommandContext& Context, TArray<FAssetMove>& OutMoves);
 
     /** Fails when the folder of Entry, a scene or prefab, holds another asset, whose id a copy of the folder would have
      *  a second time */
