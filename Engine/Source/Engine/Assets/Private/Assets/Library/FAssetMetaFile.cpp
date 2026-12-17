@@ -48,6 +48,14 @@ TResult<FAssetMeta> FAssetMetaFile::Load(FStringView MetaPath, TArray<FString>* 
                     MetaPath, Key));
         }
     }
+    if (FName::FromRuntime(Meta.Type) == FAssetsAssetTypes::Texture && (*Root)["Sprites"].IsTable())
+    {
+        if (const TResult<void> Read = FPropertyText::Read(FReflection::GetStruct<FSpriteSheet>(), &Meta.Sprites, *Text, "Sprites"); Read.IsError())
+        {
+            Meta.Sprites = FSpriteSheet();
+            AddWarning(OutWarnings, FString::Format("'{}': {}. The picture has no pieces.", MetaPath, Read.GetError().Message));
+        }
+    }
     return Meta;
 }
 
@@ -98,6 +106,11 @@ TResult<void> FAssetMetaFile::Save(const FAssetMeta& Meta, FStringView MetaPath)
             Text += FTomlWriter::Table("Import");
             Text += Changed;
         }
+    }
+    if (const FString Sprites = FPropertyText::Write(FReflection::GetStruct<FSpriteSheet>(), &Meta.Sprites, false, "Sprites"); !Sprites.IsEmpty())
+    {
+        Text += FTomlWriter::Table("Sprites");
+        Text += Sprites;
     }
     return FFileSystem::WriteTextFile(MetaPath, Text);
 }

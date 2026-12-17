@@ -35,7 +35,8 @@ void FWorldAssetTypes::Register(MAssetTypes& AssetTypes)
     FlipbookDesc.Icon = EUIIcon::Film;
     FlipbookDesc.Hue = EUIHue::Teal;
     FlipbookDesc.Tone = EUITone::Ok;
-    FlipbookDesc.Summary = "frames of a sprite sheet";
+    FlipbookDesc.Summary = "pieces of a texture in turn";
     FlipbookDesc.Order = 3;
+    FlipbookDesc.NewText = FStringView("[Flipbook]\n");
     AssetTypes.Register(MoveTemp(FlipbookDesc));
 }

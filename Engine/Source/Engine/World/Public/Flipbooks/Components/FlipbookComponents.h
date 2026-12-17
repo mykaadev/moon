@@ -3,8 +3,16 @@
 #include "Assets/FAssetId.h"
 #include "CoreMinimal.h"
 #include "World/FWorldAssetTypes.h"
+#include "World/TBehaviorEvent.h"
 
-// Plays a flipbook on the entity's sprite, setting its sheet and region each frame
+// What a playing flipbook tells, for behaviors to bind to; never saved
+struct FFlipbookEvents final
+{
+    /** Fires with the event of a frame when that frame starts */
+    TBehaviorEvent<const FString&> OnFrameEvent;
+};
+
+// Plays a flipbook on the entity's sprite, setting its texture and piece each frame
 struct MSTRUCT(DisplayName("Flipbook")) FFlipbookComponent final
 {
     /** The .flipbook asset */

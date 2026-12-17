@@ -140,6 +140,10 @@ struct FSpriteComponent final
     MPROPERTY(EditAnywhere, AssetType(FAssetsAssetTypes::Texture))
     FAssetId Texture;
 
+    /** The piece of the texture that it shows, by name; empty for the whole texture */
+    MPROPERTY(EditAnywhere, Tooltip("The piece of the texture that it shows. Open the texture to cut it into pieces"))
+    FString Piece;
+
     /** The size in centimeters: X is texture width, Y is texture height */
     MPROPERTY(EditAnywhere, ClampMin(0.0f))
     FVector2 Size = FVector2(100.0f, 100.0f);
@@ -155,14 +159,6 @@ struct FSpriteComponent final
     /** False to hide the sprite without removing it */
     MPROPERTY(EditAnywhere)
     bool bVisible = true;
-
-    /** The corner of the texture part it shows, in texture pixels from its top left */
-    MPROPERTY(EditAnywhere, Category("Region"))
-    FVector2 RegionPosition;
-
-    /** The size of the part of the texture it shows, in pixels; zero shows the whole texture */
-    MPROPERTY(EditAnywhere, Category("Region"), ClampMin(0.0f))
-    FVector2 RegionSize;
 };
 
 // What the player sees: the engine draws from the active camera with top priority

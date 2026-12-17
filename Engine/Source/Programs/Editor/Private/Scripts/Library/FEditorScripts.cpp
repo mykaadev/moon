@@ -167,7 +167,7 @@ void FEditorScripts::RegisterExpect(MEditorTool& Tool, MEditor& Editor)
     Inputs.Add(FCommandInput::MakeOptional(
         "browsed", "asset", "An asset the Content Browser has selected, such as Meshes/CellCard"));
     Inputs.Add(FCommandInput::MakeOptional("asset", "asset", "An asset the project has, such as Meshes/CellCard"));
-    Inputs.Add(FCommandInput::MakeOptional("holds", "text", "With --asset: text that its file has, such as bConsume = true"));
+    Inputs.Add(FCommandInput::MakeOptional("holds", "text", "With --asset: text that its file or its .meta has, such as bConsume = true"));
     Inputs.Add(FCommandInput::MakeOptional(
         "document", "text", "The name of the scene or prefab in front, such as CrateStack"));
     Inputs.Add(FCommandInput::MakeOptional(
@@ -576,10 +576,14 @@ TResult<FCommandResult> FEditorScripts::Expect(MEditor& Editor, const MCommandAr
         const MAssetRegistry& Registry = Editor.GetApplication().GetSubsystem<MAssetRegistry>();
         const TResult<FAssetEntry> Entry = Registry.Resolve(Arguments.GetArgumentOr("asset", ""));
         ENGINE_RETURN_IF_ERROR(Entry);
-        const TResult<FString> Text = FFileSystem::ReadTextFile(Entry->SourcePath);
-        ENGINE_RETURN_IF_ERROR(Text);
         What = FString::Format("text '{}' in {}", *Holds, MAssetRegistry::GetDisplayName(*Entry));
-        bFound = Text->Contains(*Holds);
+
+        // A picture is no text, and what the editor knows of it is in its .meta
+        for (const FString& File : {Entry->SourcePath, FAssetMetaFile::GetMetaPath(Entry->SourcePath)})
+        {
+            const TResult<FString> Text = FFileSystem::ReadTextFile(File);
+            bFound = bFound || (Text.IsOk() && Text->Contains(*Holds));
+        }
     }
     else if (const FString* const Known = Arguments.FindArgument("asset"))
     {

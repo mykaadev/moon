@@ -9,6 +9,7 @@
 #include "Audio/FAudioAssetTypes.h"
 #include "Audio/MAudio.h"
 #include "Commands/Library/FAssetCommands.h"
+#include "Common/Library/FAssetMetaEdits.h"
 #include "Common/Library/FEditorText.h"
 #include "Components/Data/Components.h"
 #include "Debug/Library/FDebugLines.h"
@@ -141,28 +142,12 @@ TResult<FString> FAssetViewer::SaveImport(FAssetViewerData& Data, MEditor& Edito
 {
     // The .meta file is read again, so only the import settings change
     Data.bImportChanged = false;
-    const FAssetEntry* const Entry = Editor.GetApplication().GetSubsystem<MAssetRegistry>().FindAsset(Data.Asset);
-    if (Entry == nullptr)
-    {
-        return MakeError("The asset is gone.");
-    }
-    ENGINE_RETURN_IF_ERROR(MAssetRegistry::CheckCanChange(*Entry));
-    FFileEdit Edit;
-    Edit.Path = FAssetMetaFile::GetMetaPath(Entry->SourcePath);
-    const TResult<FString> Before = FFileSystem::ReadTextFile(Edit.Path);
-    ENGINE_RETURN_IF_ERROR(Before);
-    TResult<FAssetMeta> Meta = FAssetMetaFile::Load(Edit.Path);
-    ENGINE_RETURN_IF_ERROR(Meta);
-    Meta->MeshImport = Data.Meta.MeshImport;
-    Meta->TextureImport = Data.Meta.TextureImport;
-    ENGINE_RETURN_IF_ERROR(FAssetMetaFile::Save(*Meta, Edit.Path));
-    const TResult<FString> After = FFileSystem::ReadTextFile(Edit.Path);
-    ENGINE_RETURN_IF_ERROR(After);
-    Edit.Before = *Before;
-    Edit.After = *After;
     const FString Title = GetTitle(Data, Editor);
-    FFileEdits::Record(Editor.GetTransactions(), FString::Format("Import Settings of {}", Title), EChangeSource::Editor, {Edit});
-    Editor.GetApplication().GetSubsystem<MAssetRegistry>().PollSoon();
+    ENGINE_RETURN_IF_ERROR(FAssetMetaEdits::Change(Editor, Data.Asset, FString::Format("Import Settings of {}", Title), [&Data](FAssetMeta& Meta)
+    {
+        Meta.MeshImport = Data.Meta.MeshImport;
+        Meta.TextureImport = Data.Meta.TextureImport;
+    }));
     return FString::Format("Saved the import settings of {}.", Title);
 }
 

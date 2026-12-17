@@ -40,7 +40,7 @@ A type of asset is a desc: its name in .meta files, the extensions of its files,
 
 ## AssetTypes and files
 
-<!-- stop {"id": "type-register", "file": "Engine/Source/Engine/World/Private/World/FWorldAssetTypes.cpp", "from": "void FWorldAssetTypes::Register", "to": null, "mark": ["FScene::FileExtension", "bFolderAsset = true"], "checked": "6866b3c8c900"} -->
+<!-- stop {"id": "type-register", "file": "Engine/Source/Engine/World/Private/World/FWorldAssetTypes.cpp", "from": "void FWorldAssetTypes::Register", "to": null, "mark": ["FScene::FileExtension", "bFolderAsset = true"], "checked": "cb03e64f7a22"} -->
 
 The world registers its types with their extensions, and with the text that a new scene starts with. A scene and a prefab are folders, with their objects beside the file. If two types claim one extension, the startup check fails.
 
@@ -92,7 +92,7 @@ The type of the asset selects the editor. Scenes and prefabs open where you edit
 
 <!-- stop {"id": "asset-viewer", "file": "Engine/Source/Programs/Editor/Private/AssetViewerPanel/Library/FAssetViewer.cpp", "from": "void FAssetViewer::Open(", "to": null, "mark": ["Data.Asset =", "GetRegistry<MAssetEditors>", "Own->Create", "MakePreview"], "checked": "33902af97df8"} -->
 
-The tab shows an asset with its file size and the things that use it. If a module registered an editor for the type, the tab shows that editor. The input editor is one: it shows the actions of a file and their keys. A mesh gets a small world of its own, so that you can see it in 3D. A material sits on a ball in such a world, beside its values, which you can change.
+The tab shows an asset with its file size and the things that use it. If a module registered an editor for the type, the tab shows that editor. A texture opens in one that cuts it into sprites, and a flipbook in one with a timeline. A mesh gets a small world of its own, so that you can see it in 3D. A material sits on a ball in such a world, beside its values, which you can change.
 
 [`Engine/Source/Programs/Editor/Private/AssetViewerPanel/Library/FAssetViewer.cpp`](../../Source/Programs/Editor/Private/AssetViewerPanel/Library/FAssetViewer.cpp)
 

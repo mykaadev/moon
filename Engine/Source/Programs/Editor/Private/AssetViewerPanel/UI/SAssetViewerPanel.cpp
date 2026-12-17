@@ -31,9 +31,6 @@
 #include "ViewportPanel/Library/FViewportNavigation.h"
 #include "World/FScenePlane.h"
 
-// The side of a square of the checker behind a picture, in UI pixels
-static constexpr float CheckerSide = 12.0f;
-
 // The facts column's width in UI pixels, and the most of the panel's width it takes
 static constexpr float ColumnWidth = 300.0f;
 static constexpr float MaxColumnShare = 0.45f;
@@ -277,41 +274,11 @@ void SAssetViewerPanel::DrawSections(const TArray<FAssetFactSectionView>& Sectio
 
 void SAssetViewerPanel::DrawFlat(const SUICanvas& Canvas)
 {
-    // A texture's picture fitted in the middle, else one line saying what there is to do
     const FVector2 Size = Canvas.GetSize();
-    const TSharedPtr<MTexture> Shown = FAssetViewer::FindPicture(Data, Editor);
-    if (Shown.IsValid() && Shown->GetSize().X > 0.0f && Shown->GetSize().Y > 0.0f)
-    {
-        const float Margin = SUI::Scaled(16.0f);
-        const float Scale = FMath::Min((Size.X - Margin * 2.0f) / Shown->GetSize().X, (Size.Y - Margin * 2.0f) / Shown->GetSize().Y);
-        const FVector2 Fitted = Shown->GetSize() * FMath::Max(Scale, 0.0f);
-        const FVector2 At = FVector2(FMath::Round((Size.X - Fitted.X) * 0.5f), FMath::Round((Size.Y - Fitted.Y) * 0.5f));
-        DrawChecker(Canvas, At, At + Fitted);
-        Canvas.SetSharpPixels(Shown->HasSharpPixels());
-        Canvas.Image(Shown->GetUITextureId(), At, At + Fitted);
-        Canvas.SetSharpPixels(false);
-        return;
-    }
     const FStringView Hint = Data.Type == FAudioAssetTypes::Sound ? FStringView("Press Play to hear it.") : FStringView("No preview yet.");
 
     Canvas.Text(FVector2(FMath::Round((Size.X - SUI::MeasureText(Hint)) * 0.5f), FMath::Round(Size.Y * 0.5f)), Hint,
         SUI::GetStyle().Colors.TextFaint);
-}
-
-void SAssetViewerPanel::DrawChecker(const SUICanvas& Canvas, FVector2 Min, FVector2 Max)
-{
-    // Squares of two shades, so see-through parts of a picture show
-    const FUIColors& Colors = SUI::GetStyle().Colors;
-    const float Side = SUI::Scaled(CheckerSide);
-    for (float Y = Min.Y; Y < Max.Y; Y += Side)
-    {
-        for (float X = Min.X; X < Max.X; X += Side)
-        {
-            const bool bLight = static_cast<int32>((X - Min.X) / Side + (Y - Min.Y) / Side) % 2 == 0;
-            Canvas.FillRect(FVector2(X, Y), FVector2(FMath::Min(X + Side, Max.X), FMath::Min(Y + Side, Max.Y)),
-                bLight ? Colors.Chrome : Colors.Base);
-        }
-    }
 }
 
 void SAssetViewerPanel::DrawBar()

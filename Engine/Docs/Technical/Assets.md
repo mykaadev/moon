@@ -66,7 +66,7 @@ if (Crate.IsError())
 
 | Type | Files | What it is |
 | --- | --- | --- |
-| `Texture` | `.png` | An image |
+| `Texture` | `.png` | An image. See [2D Rendering](Rendering.md#cut-a-texture-into-pieces) to cut it into sprites |
 | `Mesh` | `.glb`, `.gltf` | A 3D model with its materials |
 | `Material` | `.material` | The look of a surface. See [3D Rendering](Rendering3D.md#give-a-mesh-another-material) |
 | `Sound` | `.wav`, `.ogg` | A sound or music |
@@ -76,7 +76,7 @@ if (Crate.IsError())
 | `InputActions` | `.input` | The keys of your game |
 | `Widget` | `.widget` | A screen of game UI |
 | `Style` | `.style` | The fonts and colors of game UI |
-| `Flipbook` | `.flipbook` | A sprite animation |
+| `Flipbook` | `.flipbook` | A sprite animation. See [2D Rendering](Rendering.md#play-an-animation) |
 | `Data` | `.toml` | Your own data |
 
 Each type belongs to the module that loads it. The module registers the type in `MAssetTypes` and keeps its name as a constant, such as `FAudioAssetTypes::Sound` or `FAssetsAssetTypes::Texture`. Code and the `AssetType` marker use the constant, so a misspelled type does not compile. Include the header of the constant, such as `Audio/FAudioAssetTypes.h`.

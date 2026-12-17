@@ -3,19 +3,72 @@
 #include "Reflection/Library/FPropertyText.h"
 #include "Reflection/Library/FReflection.h"
 
-int32 FFlipbooks::GetFrameAt(const FFlipbook& Flipbook, float Seconds)
+int32 FFlipbooks::GetLength(const FFlipbook& Flipbook)
 {
-    const int32 Count = FMath::Max(Flipbook.FrameCount, 1);
-    const int32 Played = static_cast<int32>(FMath::Floor(FMath::Max(Seconds, 0.0f) * Flipbook.FramesPerSecond));
-    return Flipbook.bLoop ? Played % Count : FMath::Min(Played, Count - 1);
+    int32 Length = 0;
+    for (const FFlipbookFrame& Frame : Flipbook.Frames)
+    {
+        Length += FMath::Max(Frame.Length, 1);
+    }
+    return Length;
 }
 
-FVector2 FFlipbooks::GetFramePosition(const FFlipbook& Flipbook, int32 Frame)
+int32 FFlipbooks::GetStepCount(const FFlipbook& Flipbook)
 {
-    const int32 Columns = FMath::Max(Flipbook.Columns, 1);
-    const int32 OnSheet = Flipbook.FirstFrame + Frame;
-    return FVector2(static_cast<float>(OnSheet % Columns) * Flipbook.FrameSize.X,
-        static_cast<float>(OnSheet / Columns) * Flipbook.FrameSize.Y);
+    // On the way back, the last and the first step do not show twice
+    const int32 Length = GetLength(Flipbook);
+    return Flipbook.Play == EFlipbookPlay::PingPong ? FMath::Max(Length * 2 - 2, FMath::Min(Length, 1)) : Length;
+}
+
+int32 FFlipbooks::GetStepAt(const FFlipbook& Flipbook, float Seconds)
+{
+    return static_cast<int32>(FMath::Floor(FMath::Max(Seconds, 0.0f) * Flipbook.FramesPerSecond));
+}
+
+int32 FFlipbooks::GetPlaceAtStep(const FFlipbook& Flipbook, int32 Step)
+{
+    const int32 Count = GetStepCount(Flipbook);
+    if (Count == 0)
+    {
+        return IndexNone;
+    }
+    const int32 Length = GetLength(Flipbook);
+    int32 Due = Flipbook.bLoop ? Step % Count : FMath::Min(Step, Count - 1);
+    Due = Due >= Length ? Count - Due : Due;
+    return Flipbook.Play == EFlipbookPlay::Reverse ? Length - 1 - Due : Due;
+}
+
+int32 FFlipbooks::GetFrameAtStep(const FFlipbook& Flipbook, int32 Step)
+{
+    int32 Due = GetPlaceAtStep(Flipbook, Step);
+    for (int32 Index = 0; Index < Flipbook.Frames.Num(); ++Index)
+    {
+        Due -= FMath::Max(Flipbook.Frames[Index].Length, 1);
+        if (Due < 0)
+        {
+            return Index;
+        }
+    }
+    return Flipbook.Frames.Num() - 1;
+}
+
+int32 FFlipbooks::GetFrameAt(const FFlipbook& Flipbook, float Seconds)
+{
+    return GetFrameAtStep(Flipbook, GetStepAt(Flipbook, Seconds));
+}
+
+FStringView FFlipbooks::GetEventAtStep(const FFlipbook& Flipbook, int32 Step)
+{
+    const int32 Count = GetStepCount(Flipbook);
+    if (Count == 0 || (!Flipbook.bLoop && Step >= Count))
+    {
+        return {};
+    }
+
+    // A frame starts where the step before shows another one, or where the loop starts again
+    const int32 Frame = GetFrameAtStep(Flipbook, Step);
+    const bool bStarts = Step % Count == 0 || GetFrameAtStep(Flipbook, Step - 1) != Frame;
+    return bStarts ? FStringView(Flipbook.Frames[Frame].Event) : FStringView();
 }
 
 TResult<FFlipbook> FFlipbooks::Parse(FStringView Text, FStringView FileName)
@@ -26,4 +79,9 @@ TResult<FFlipbook> FFlipbooks::Parse(FStringView Text, FStringView FileName)
         return MakeError("{}: {}", FileName, Read.GetError().Message);
     }
     return Flipbook;
+}
+
+FString FFlipbooks::Write(const FFlipbook& Flipbook, FStringView Comment)
+{
+    return FString::Format("{}[Flipbook]\n{}", Comment, FPropertyText::Write(FReflection::GetStruct<FFlipbook>(), &Flipbook, false, "Flipbook"));
 }

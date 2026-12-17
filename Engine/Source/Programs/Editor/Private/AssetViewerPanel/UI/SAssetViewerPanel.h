@@ -53,11 +53,8 @@ private: // Functions
     /** Draws a material's Values section; saves once its field is let go */
     void DrawMaterial(class SAssetFields& Fields);
 
-    /** Draws what needs no preview world: a texture's picture, a material's color, or help */
+    /** Draws one line that says what there is to do, for an asset without a picture */
     void DrawFlat(const class SUICanvas& Canvas);
-
-    /** Draws a checker of two shades from Min to Max, behind a picture */
-    static void DrawChecker(const class SUICanvas& Canvas, FVector2 Min, FVector2 Max);
 
     /** Draws the bar: the asset's name, then a mesh's Show menu or a sound's Play */
     void DrawBar();

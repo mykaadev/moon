@@ -9,6 +9,7 @@
 #include "Modules/MRegistries.h"
 #include "Prefabs/MPrefabLibrary.h"
 #include "Settings/MSettings.h"
+#include "Sprites/MSpriteSheets.h"
 #include "Tweens/MTweens.h"
 #include "World/Data/FWorldDebugSettings.h"
 #include "World/FWorldAssetTypes.h"
@@ -28,10 +29,11 @@ public: // Functions
 #endif
         MDebugDraw::RegisterSubsystem(Types);
 
-        // Before each frame draws, prefabs forget their changed files first, then data and flipbooks
+        // Before each frame draws, prefabs forget their changed files first, then the others
         MPrefabLibrary::RegisterSubsystem(Types);
         MDataLibrary::RegisterSubsystem(Types);
         MFlipbookLibrary::RegisterSubsystem(Types);
+        MSpriteSheets::RegisterSubsystem(Types);
 
         // Both run in the Late group, in this order, so tweens see this step's flipbook frames
         MFlipbooks::RegisterSubsystem(Types);

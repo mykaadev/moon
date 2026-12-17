@@ -1,0 +1,44 @@
+# A flipbook plays in its tab, and its timeline changes the frames. Each change saves, and undo takes it back
+asset.duplicate --asset=Sprites/Hero_Run --folder=Content/Trial
+asset.view Trial/Hero_Run
+script.wait --frames=20
+script.key Space
+script.wait --frames=4
+# The second frame, longer, then one place on
+script.mouse --panel=Asset.Trial/Hero_Run.flipbook --at=125,660
+script.wait --frames=4
+script.mouse --panel=Asset.Trial/Hero_Run.flipbook --at=1340,404 --do=double
+script.wait --frames=4
+script.key Ctrl A
+script.type 3
+script.key Return
+script.wait --frames=10
+script.expect --asset=Trial/Hero_Run --holds=Length = 3
+capture.screenshot --file=FlipbookEditor/Longer.png --panel=Asset.Trial/Hero_Run.flipbook
+script.mouse --panel=Asset.Trial/Hero_Run.flipbook --at=224,557
+script.wait --frames=10
+capture.screenshot --file=FlipbookEditor/Moved.png --panel=Asset.Trial/Hero_Run.flipbook
+edit.undo
+edit.undo
+script.wait --frames=10
+script.expect --asset=Trial/Hero_Run --holds=Length = 3 --missing
+# A copy, then none
+script.key Ctrl D
+script.wait --frames=10
+capture.screenshot --file=FlipbookEditor/Copied.png --panel=Asset.Trial/Hero_Run.flipbook
+script.key Del
+script.wait --frames=10
+# Every piece of the picture, from the menu
+script.mouse --panel=Asset.Trial/Hero_Run.flipbook --at=126,557
+script.wait --frames=6
+capture.screenshot --file=FlipbookEditor/Menu.png --panel=Asset.Trial/Hero_Run.flipbook
+script.mouse --panel=Asset.Trial/Hero_Run.flipbook --at=190,574
+script.wait --frames=10
+script.expect --asset=Trial/Hero_Run --holds=Piece = "Hero_Attack_3"
+script.mouse --panel=Asset.Trial/Hero_Run.flipbook --at=210,70
+script.wait --frames=4
+script.mouse --panel=Asset.Trial/Hero_Run.flipbook --at=304,70
+script.wait --frames=6
+capture.screenshot --file=FlipbookEditor/All.png --panel=Asset.Trial/Hero_Run.flipbook
+folder.delete --folder=Content/Trial --force
+script.wait --frames=10

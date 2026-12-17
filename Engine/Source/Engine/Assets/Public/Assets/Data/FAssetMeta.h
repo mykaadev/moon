@@ -2,6 +2,7 @@
 
 #include "Assets/AssetsTypes.h"
 #include "CoreMinimal.h"
+#include "Images/Data/FSpriteSheet.h"
 #include "Images/Data/FTextureImportSettings.h"
 #include "Meshes/Data/FMeshImportSettings.h"
 
@@ -23,6 +24,9 @@ public: // Variables
 
     /** How a texture is imported; the defaults for every other type */
     FTextureImportSettings TextureImport;
+
+    /** The pieces that sprites show of a texture; the defaults for every other type */
+    FSpriteSheet Sprites;
 
     /** True when Other is imported the same way */
     [[nodiscard]] bool HasSameImport(const FAssetMeta& Other) const

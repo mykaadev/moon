@@ -1,0 +1,74 @@
+#pragma once
+
+#include "Assets/FAssetId.h"
+#include "CoreMinimal.h"
+#include "Images/Data/FImage.h"
+#include "Images/Data/FSpriteGrid.h"
+#include "Images/Data/FSpriteSheet.h"
+
+// How a picture is cut into pieces, in the order that the buttons show
+enum class ESpriteCut : uint8
+{
+    Grid,   // Equal cells
+    Shapes, // A box around each thing that is drawn
+    Hand,   // Boxes that the mouse draws
+};
+
+// What the mouse does on the picture
+enum class ESpriteDrag : uint8
+{
+    None,
+    Draw,
+    Move,
+    Resize,
+};
+
+// The sprite editor's state. Its library writes it; its view reads it to draw
+struct FSpriteEditorData final
+{
+    /** The texture that is open */
+    FAssetId Asset;
+
+    /** The pieces, with a change that is being made */
+    FSpriteSheet Sheet;
+
+    /** True when the .meta file does not have the last change yet */
+    bool bChanged = false;
+
+    /** The chosen pieces, by their places; the last one shows its fields */
+    TArray<int32> Selected;
+
+    /** How it is cut, an ESpriteCut */
+    int32 Cut = static_cast<int32>(ESpriteCut::Grid);
+
+    /** The grid to cut with */
+    FSpriteGrid Grid;
+
+    /** The cells that the grid would cut, made again when the grid changes */
+    TArray<FSpritePiece> Cells;
+
+    /** True when Cells must be made again */
+    bool bFindCells = true;
+
+    /** True while the cells of the grid are drawn over the picture */
+    bool bShowGrid = true;
+
+    /** True while each piece's pivot is marked */
+    bool bShowPivots = true;
+
+    /** The picture's pixels, read for the first cut; null when they cannot be read */
+    TSharedPtr<FImage> Image;
+
+    /** Points on the display for each pixel; 0 to fit the picture */
+    float Zoom = 0.0f;
+
+    /** The pixel in the middle of the view */
+    FVector2 Center;
+
+    /** What the mouse does now */
+    ESpriteDrag Drag = ESpriteDrag::None;
+
+    /** The pixel that the drag started at, and the piece before it */
+    FVector2 DragStart;
+    FSpritePiece Before;
+};

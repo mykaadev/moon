@@ -119,7 +119,7 @@ TEST_CASE("The component registry finds, adds and removes reflected components b
     CHECK(Rock.GetComponent<FSpriteComponent>().Size == FVector2(100.0f, 100.0f));
 
     // A property writes through to the entity's component
-    const FPropertyInfo& DrawOrder = Sprite->Struct->Properties[3];
+    const FPropertyInfo& DrawOrder = Sprite->Struct->Properties[4];
     CHECK(DrawOrder.Name == "DrawOrder");
     DrawOrder.GetValue<int32>(Sprite->Find(Rock)) = 4;
     CHECK(Rock.GetComponent<FSpriteComponent>().DrawOrder == 4);

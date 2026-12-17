@@ -46,9 +46,9 @@ private:
     [[nodiscard]] static TArray<FSpriteQuad> GatherWorldSprites(FViewportData& Data, class MEditor& Editor,
         class MWorld& World, bool bEditWorld, const TFunction<const class MTexture*(FAssetId)>& Find);
 
-    /** The four corners of Sprite on Plane, the texture's width along the entity's forward axis */
+    /** The four corners of Sprite on Plane, showing Piece or the whole texture when it is null */
     [[nodiscard]] static TStaticArray<FVector2, 4> GetSpriteCorners(const struct FScenePlane& Plane,
-        const struct FSpriteComponent& Sprite, const struct FTransformComponent& Transform);
+        const struct FSpriteComponent& Sprite, const struct FTransformComponent& Transform, const struct FSpritePiece* Piece);
 
     /** The color of the world axis nearest Direction, for the grid's lines through the origin */
     [[nodiscard]] static FColor GetAxisLineColor(const FVector& Direction);

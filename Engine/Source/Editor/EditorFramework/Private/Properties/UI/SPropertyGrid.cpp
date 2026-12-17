@@ -405,6 +405,7 @@ bool SPropertyGrid::DrawNumbers(FStringView Id, float* Values, int32 Count, floa
     FUIDragFloat Options;
     Options.Min = Property.ClampMin.Get(-3.0e38f);
     Options.Max = Property.ClampMax.Get(3.0e38f);
+    Options.Decimals = Unit == "px" ? 0 : Options.Decimals;
     Options.Speed = Speed;
     Options.Unit = Unit;
     bool bChanged = false;

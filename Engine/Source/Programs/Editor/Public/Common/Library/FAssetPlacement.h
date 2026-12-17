@@ -16,6 +16,9 @@ public: // Functions
     /** Places Entry at Location in the shown world; false when it cannot be placed */
     static bool Place(class MEditor& Editor, const struct FAssetEntry& Entry, const FVector& Location);
 
+    /** Places a sprite of the piece Name of the texture Entry at Location */
+    static void PlacePiece(class MEditor& Editor, const struct FAssetEntry& Entry, FStringView Name, const FVector& Location);
+
     /** Adds to World what placing Entry adds, outside undo; returns its root */
     static MEntity BuildPreview(class MEditor& Editor, const struct FAssetEntry& Entry, class MWorld& World);
 
@@ -31,14 +34,41 @@ public: // Functions
     /** Where Entry rests when placed at Location; a loaded mesh is lifted by its depth */
     [[nodiscard]] static FVector GetRestingPoint(class MEditor& Editor, const struct FAssetEntry& Entry, const FVector& Location);
 
-private:
-    /** The texture, size and flipbook of the sprite that a texture or flipbook Entry places */
-    [[nodiscard]] static bool GetSprite(class MEditor& Editor, const struct FAssetEntry& Entry,
-        const struct FAssetEntry*& OutTexture, FVector2& OutSize, const struct FAssetEntry*& OutFlipbook);
+private: // Types
+    /** What a placed sprite shows */
+    struct FSpriteLook final
+    {
+        /** What the entity is named after */
+        FString Name;
 
-    /** Places a sprite of the texture Entry, Size centimeters large, at Location under Parent */
-    static void PlaceSprite(class MEditor& Editor, const struct FAssetEntry& Entry, const FVector& Location,
-        FVector2 Size, const struct FAssetEntry* Flipbook, MEntity Parent);
+        /** The texture */
+        FAssetId Texture;
+
+        /** The piece of the texture; empty for all of it */
+        FString Piece;
+
+        /** The size, in centimeters */
+        FVector2 Size;
+
+        /** The flipbook that plays on it, if any */
+        FAssetId Flipbook;
+    };
+
+private: // Functions
+    /** The sprite that a texture or flipbook Entry places; unset for other assets */
+    [[nodiscard]] static TOptional<FSpriteLook> FindSprite(class MEditor& Editor, const struct FAssetEntry& Entry);
+
+    /** The sprite of the piece Name of the texture Entry, or of all of it without one */
+    [[nodiscard]] static FSpriteLook MakeSprite(class MEditor& Editor, const struct FAssetEntry& Entry, FStringView Name);
+
+    /** Adds the components that show Look to Entity, outside undo */
+    static void ShowSprite(MEntity Entity, const FSpriteLook& Look);
+
+    /** Places a sprite with Look at Location under Parent */
+    static void PlaceSprite(class MEditor& Editor, const FSpriteLook& Look, const FVector& Location, MEntity Parent);
+
+    /** Location in the world as the place under Parent */
+    [[nodiscard]] static FVector ToLocal(const FVector& Location, MEntity Parent);
 
     /** Adds an entity with the mesh Entry at Location, resting on it, under Parent when it is valid */
     static void PlaceMesh(class MEditor& Editor, const struct FAssetEntry& Entry, const FVector& Location, MEntity Parent);

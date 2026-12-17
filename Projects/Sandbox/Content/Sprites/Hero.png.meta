@@ -1,0 +1,111 @@
+[Asset]
+Id = "6a86178a-034f-420f-ab64-c1ec2c37bfa3"
+Type = "Texture"
+
+[Import]
+bSharpPixels = true
+
+[Sprites]
+PixelSize = 4.0
+
+[[Sprites.Pieces]]
+Name = "Hero_Idle_0"
+Position = [0.0, 0.0]
+Size = [32.0, 48.0]
+Pivot = [0.5, 1.0]
+
+[[Sprites.Pieces]]
+Name = "Hero_Idle_1"
+Position = [32.0, 0.0]
+Size = [32.0, 48.0]
+Pivot = [0.5, 1.0]
+
+[[Sprites.Pieces]]
+Name = "Hero_Idle_2"
+Position = [64.0, 0.0]
+Size = [32.0, 48.0]
+Pivot = [0.5, 1.0]
+
+[[Sprites.Pieces]]
+Name = "Hero_Idle_3"
+Position = [96.0, 0.0]
+Size = [32.0, 48.0]
+Pivot = [0.5, 1.0]
+
+[[Sprites.Pieces]]
+Name = "Hero_Run_0"
+Position = [0.0, 48.0]
+Size = [32.0, 48.0]
+Pivot = [0.5, 1.0]
+
+[[Sprites.Pieces]]
+Name = "Hero_Run_1"
+Position = [32.0, 48.0]
+Size = [32.0, 48.0]
+Pivot = [0.5, 1.0]
+
+[[Sprites.Pieces]]
+Name = "Hero_Run_2"
+Position = [64.0, 48.0]
+Size = [32.0, 48.0]
+Pivot = [0.5, 1.0]
+
+[[Sprites.Pieces]]
+Name = "Hero_Run_3"
+Position = [96.0, 48.0]
+Size = [32.0, 48.0]
+Pivot = [0.5, 1.0]
+
+[[Sprites.Pieces]]
+Name = "Hero_Run_4"
+Position = [128.0, 48.0]
+Size = [32.0, 48.0]
+Pivot = [0.5, 1.0]
+
+[[Sprites.Pieces]]
+Name = "Hero_Run_5"
+Position = [160.0, 48.0]
+Size = [32.0, 48.0]
+Pivot = [0.5, 1.0]
+
+[[Sprites.Pieces]]
+Name = "Hero_Jump_0"
+Position = [0.0, 96.0]
+Size = [32.0, 48.0]
+Pivot = [0.5, 1.0]
+
+[[Sprites.Pieces]]
+Name = "Hero_Jump_1"
+Position = [32.0, 96.0]
+Size = [32.0, 48.0]
+Pivot = [0.5, 1.0]
+
+[[Sprites.Pieces]]
+Name = "Hero_Jump_2"
+Position = [64.0, 96.0]
+Size = [32.0, 48.0]
+Pivot = [0.5, 1.0]
+
+[[Sprites.Pieces]]
+Name = "Hero_Attack_0"
+Position = [0.0, 144.0]
+Size = [32.0, 48.0]
+Pivot = [0.5, 1.0]
+
+[[Sprites.Pieces]]
+Name = "Hero_Attack_1"
+Position = [32.0, 144.0]
+Size = [32.0, 48.0]
+Pivot = [0.5, 1.0]
+
+[[Sprites.Pieces]]
+Name = "Hero_Attack_2"
+Position = [64.0, 144.0]
+Size = [32.0, 48.0]
+Pivot = [0.5, 1.0]
+
+[[Sprites.Pieces]]
+Name = "Hero_Attack_3"
+Position = [96.0, 144.0]
+Size = [32.0, 48.0]
+Pivot = [0.5, 1.0]
