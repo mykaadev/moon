@@ -3,9 +3,7 @@ using System.Text.Json;
 
 namespace MoonBuild;
 
-// Writes the list of commands that make the units of a tree, for Ninja, which runs those whose files changed, many at once
-//
-//     NinjaFile.Write(Tree, Version);
+// Writes the commands that make the units of a tree, for Ninja
 class NinjaFile
 {
     readonly SourceTree Tree;
@@ -24,7 +22,7 @@ class NinjaFile
 
     public static string GetProgram(Unit Unit) => $"{GetProgramFolder(Unit.Tree)}/{Unit.FileName}.exe";
 
-    /** The archive of the objects of Unit, in the build folder of its tree. It lists them and copies none, so it is made at once */
+    /** The archive of the objects of Unit in the build folder; it only lists them, so it is quick */
     public static string GetArchive(Unit Unit) => $"Libraries/{Unit.Name}.a";
 
     /** The same for the units of any tree, as a program of Tree finds it */
@@ -55,7 +53,7 @@ class NinjaFile
         Text.Append($"rule c\n  command = gcc {Toolchain.GetFlags(Tree.Configuration)} {Compile}\n  deps = gcc\n  depfile = $out.d\n  description = Compiling $name\n\n");
         Text.Append("rule archive\n  command = cmd /c \"(if exist $old del $old) && ar qcs --thin $out @$out.rsp\"\n  rspfile = $out.rsp\n  rspfile_content = $in\n  description = Collecting $name\n\n");
 
-        // Windows keeps a running program from being written but not from being renamed, so the editor can build a newer self
+        // Windows allows renaming a running program but not writing it, so the editor can rebuild
         Text.Append($"rule link\n  command = cmd /c \"(if exist $old move /y $old $old.old >nul) && g++ {Toolchain.GetFlags(Tree.Configuration)} -o $out @$out.rsp {Toolchain.LinkFlags} $system && (if exist $old.old del /q $old.old >nul 2>nul & ver >nul)\"\n"
             + "  rspfile = $out.rsp\n  rspfile_content = $in $archives\n  description = Linking $name\n\n");
         Text.Append($"rule shader\n  command = {Escape(Quote(Toolchain.GetShaderCompiler(Tree.Engine.Folder)))} $in -target spirv -fvk-use-entrypoint-name -O2 -o $spirv "
@@ -116,7 +114,7 @@ class NinjaFile
             + $"build {Unit.Name}: phony {EscapePath(GetProgram(Unit))}\n");
     }
 
-    /** Writes the commands of the shaders of Unit. Gives the headers they make, which its files wait for */
+    /** Writes the commands of the shaders of Unit */
     string WriteShaders(Unit Unit)
     {
         string Headers = "";

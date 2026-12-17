@@ -5,7 +5,7 @@ namespace MoonBuild;
 // The C++ files that the build writes for each program, which tell it what it is made of
 static class Generated
 {
-    /** The folder beside a Shipping program with the content of the engine and of modules; the game's own is in Content */
+    /** The folder beside a Shipping program with the content of the engine and of modules */
     public const string ShippedContent = "Modules";
 
     const string Header = "// Generated file. Changes are overwritten on the next build.\n\n";
@@ -18,8 +18,7 @@ static class Generated
         return File;
     }
 
-    /** Adds to Program the list of its modules, and the layouts of panels they bring when it has a user interface. Content
-     *  comes from the modules in ContentOf: an editor shows what its game finds */
+    /** Adds to Program its module list and panel layouts */
     public static void AddModuleList(Unit Program, List<Unit> ContentOf, string Folder, Configuration Configuration)
     {
         List<Unit> Linked = Program.GetLinked();

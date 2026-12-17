@@ -4,9 +4,7 @@ using System.Security.Cryptography;
 
 namespace MoonBuild;
 
-// Gets the code of others from the web, once for all projects and configurations, and checks it against its hash
-//
-//     Unit Physics = Libraries.Make(Rule, Engine);
+// Gets third-party code from the web once for all projects, and checks its hash
 static class Libraries
 {
     static readonly string[] Settings =

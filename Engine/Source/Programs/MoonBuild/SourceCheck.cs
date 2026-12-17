@@ -2,13 +2,7 @@ using System.Text.RegularExpressions;
 
 namespace MoonBuild;
 
-// Finds values that are made with braces, in the sources and in the guides. Braces are for lists only. One uses the
-// constructor of a type, or a variable that is written to:
-//
-//     FColor Tint;
-//     FVector2 Size = FVector2(1.0f, 1.0f);
-//     FCommandDesc Save = FCommandDesc("file.save", "Save");
-//     Save.Category = "File";
+// Finds values made with braces in sources and guides; braces are for lists only
 static partial class SourceCheck
 {
     /** The lines that are wrong in the engine's folder and in the projects beside it */
@@ -40,8 +34,7 @@ static partial class SourceCheck
                 Wrong.Add($"{Name}:{Number}: {Line.Trim()}");
             }
 
-            // The build sets local variables to zero, but not one that the function returns by name, so a C struct of a library
-            // that is returned gets its value where it is declared: VkImageMemoryBarrier2 Barrier = VkImageMemoryBarrier2();
+            // A returned C struct of a library gets its value where declared
             if (Struct().Match(Line) is { Success: true } Found)
             {
                 Structs.Add(Found.Groups[1].Value);
@@ -75,7 +68,7 @@ static partial class SourceCheck
     [GeneratedRegex(@"(^|[^A-Za-z0-9_:<])F[A-Z][A-Za-z0-9_]*\{")]
     private static partial Regex Temporary();
 
-    /** Braces without a type: two to four floats where one value goes, or anything given to a variable of an F type. A row of a table, after another row, is fine */
+    /** Braces without a type: two to four floats where one value goes */
     [GeneratedRegex(@"(\breturn|\(|(?<!\}),|\.[A-Za-z_]+ =)[ \t]*\{-?[0-9.]+f(, -?[0-9.]+f){1,3}\}|^[ \t/]*(?:(?:static|const|constexpr) )*F[A-Z][A-Za-z0-9_:]* [A-Za-z_][A-Za-z0-9_]* = \{")]
     private static partial Regex Unnamed();
 

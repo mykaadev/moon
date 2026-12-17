@@ -32,7 +32,7 @@ A module gives its name and the modules that it uses. This is all that one write
 
 ## The files of a module
 
-<!-- stop {"id": "build-files", "file": "Engine/Source/Programs/MoonBuild/SourceTree.cs", "from": "void AddModule(", "to": null, "mark": ["/Private/Developer/", "Unit.Include.Add(", "/Shaders"], "checked": "fe2f2ca92559"} -->
+<!-- stop {"id": "build-files", "file": "Engine/Source/Programs/MoonBuild/SourceTree.cs", "from": "void AddModule(", "to": null, "mark": ["/Private/Developer/", "Unit.Include.Add(", "/Shaders"], "checked": "ef0bc2db0c80"} -->
 
 The tool finds the files of a module by their folders, so you can add a file and change no list. Shipping builds leave out the files in `Private/Developer/`.
 
@@ -40,7 +40,7 @@ The tool finds the files of a module by their folders, so you can add a file and
 
 ## A missing dependency
 
-<!-- stop {"id": "build-check", "file": "Engine/Source/Programs/MoonBuild/SourceTree.cs", "from": "void CheckIncludes(", "to": null, "mark": ["GetIncludes(Name)", "Wrong.Add("], "checked": "48a235d0faab"} -->
+<!-- stop {"id": "build-check", "file": "Engine/Source/Programs/MoonBuild/SourceTree.cs", "from": "void CheckIncludes(", "to": null, "mark": ["GetIncludes(Name)", "Wrong.Add("], "checked": "eaf4c72e356e"} -->
 
 A file can only include the modules that its rule names. The tool looks before it compiles anything, and tells you the name to add.
 
@@ -48,7 +48,7 @@ A file can only include the modules that its rule names. The tool looks before i
 
 ## Three programs
 
-<!-- stop {"id": "engine-project", "file": "Engine/Source/Programs/MoonBuild/Programs.cs", "from": "static void AddThree(", "to": null, "mark": ["AddGame(", "RunEditorShell(", "RunCliProgram("], "checked": "f97074650d2d"} -->
+<!-- stop {"id": "engine-project", "file": "Engine/Source/Programs/MoonBuild/Programs.cs", "from": "static void AddThree(", "to": null, "mark": ["AddGame(", "RunEditorShell(", "RunCliProgram("], "checked": "2fdbfecd1b4d"} -->
 
 A project becomes a game, an editor and a command-line tool. The game links only the runtime modules. The other two also link the editor modules, and Shipping builds do not make them.
 
@@ -72,7 +72,7 @@ CreateLinked makes one object for each module in the program. The build writes t
 
 ## main() of the editor
 
-<!-- stop {"id": "main-ed", "file": "Engine/Source/Programs/MoonBuild/Generated.cs", "from": "public static string WriteMain(", "to": null, "mark": ["int main("], "checked": "57b1ddf24cde"} -->
+<!-- stop {"id": "main-ed", "file": "Engine/Source/Programs/MoonBuild/Generated.cs", "from": "public static string WriteMain(", "to": null, "mark": ["int main("], "checked": "eafd70362dea"} -->
 
 The tool writes this file too. Its one call gets the name of the project and the function that makes its game, so the editor can run a game that it does not know.
 

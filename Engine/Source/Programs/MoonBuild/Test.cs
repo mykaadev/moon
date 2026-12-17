@@ -5,8 +5,6 @@ using System.Text.Json.Nodes;
 namespace MoonBuild;
 
 // One test: a program that must end with 0, and a check of what it wrote
-//
-//     Test Smoke = new("SandboxGame.Smoke", Program, ["-ExitAfterFrames=10"], "dummy");
 class Test
 {
     public readonly string Name;
@@ -84,7 +82,7 @@ class Test
         return Wrong == null ? null : $"{Text}\n{Wrong}";
     }
 
-    /** Compares the report of an editor script with Baseline, when there is one. Gives what differs, or null */
+    /** Compares the report of an editor script with Baseline, when there is one */
     public static string? CompareReport(string ReportFile, string Baseline)
     {
         JsonObject Report = Read(ReportFile);

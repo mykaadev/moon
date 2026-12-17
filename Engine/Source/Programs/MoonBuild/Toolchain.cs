@@ -5,21 +5,18 @@ namespace MoonBuild;
 // The programs the build runs, and the flags of each configuration
 static class Toolchain
 {
-    /** The flags of the engine's own code and of games.
-     *  -ffp-contract=off: a product and a sum are never joined, which rounds another way, so a replay is the same on all computers.
-     *  -ftrivial-auto-var-init=zero: a local C struct, such as VkSubmitInfo2 Info, starts as zero */
+    /** The flags of the engine's own code and games, for the same replay on all computers */
     public const string OwnFlags = "-freflection -ffp-contract=off -ftrivial-auto-var-init=zero -Wall -Wextra -Wshadow";
 
     /** The language of C++ files, also for libraries */
     public const string CppFlags = "-std=c++26";
 
-    /** -static: programs start without the files of the compiler beside them, also on a player's computer */
+    /** -static: programs start without the compiler's files beside them */
     public const string LinkFlags = "-static";
 
     public static string GetShaderCompiler(string EngineFolder) => $"{Libraries.GetFolder(EngineFolder, "Slang")}/bin/slangc.exe";
 
-    /** Debug shows each value while one steps through the code. Development knows the line of each function only, which makes
-     *  programs a third of the size and builds a quarter faster */
+    /** Debug shows each value while stepping; Development knows each function's line only */
     public static string GetFlags(Configuration Configuration) => Configuration switch
     {
         Configuration.Debug => "-g",

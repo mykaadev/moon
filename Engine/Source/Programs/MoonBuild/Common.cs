@@ -12,7 +12,7 @@ static class Files
     /** Path as a full path with forward slashes */
     public static string Full(params string[] Parts) => Path.GetFullPath(Path.Combine(Parts)).Replace('\\', '/').TrimEnd('/');
 
-    /** The files under Folder whose name ends with one of Endings, sorted, so each computer builds the same */
+    /** The files under Folder whose name ends with one of Endings, sorted */
     public static List<string> Find(string Folder, params string[] Endings)
     {
         if (!Directory.Exists(Folder))
@@ -26,7 +26,7 @@ static class Files
         return Found;
     }
 
-    /** Writes Text to Name only when it differs, so nothing is built again for no reason. True when it did */
+    /** Writes Text to Name only when it differs; true when it did */
     public static bool WriteIfChanged(string Name, string Text)
     {
         if (File.Exists(Name) && File.ReadAllText(Name) == Text)
@@ -65,7 +65,7 @@ static class Files
         }
     }
 
-    /** True when Name, a path inside a folder, fits Pattern, where * is a part of a name and ** any folders */
+    /** True when Name, a path inside a folder, fits Pattern */
     public static bool Fits(string Name, string Pattern)
     {
         string Text = Regex.Escape(Pattern).Replace(@"\*\*/", "(.*/)?").Replace(@"\*", "[^/]*");

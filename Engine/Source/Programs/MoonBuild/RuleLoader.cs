@@ -6,9 +6,7 @@ using Microsoft.CodeAnalysis.CSharp;
 
 namespace MoonBuild;
 
-// Compiles the rules, which are C#, and reads them. The result is kept until a rule changes
-//
-//     Dictionary<string, Rule> Rules = RuleLoader.Load(Files, CacheFolder);
+// Compiles the C# rules and reads them; kept until a rule changes
 static class RuleLoader
 {
     const string Usings = "global using MoonBuild;";

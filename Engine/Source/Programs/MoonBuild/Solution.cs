@@ -4,8 +4,7 @@ using System.Text;
 
 namespace MoonBuild;
 
-// Writes the solution of the engine, Moon.slnx, or of a project, <Name>.slnx, and what VS Code needs. They are a view of the
-// code: each Build button calls the engine's own build
+// Writes the solution of the engine or of a project, plus what VS Code needs
 static class Solution
 {
     public static void Write(SourceTree Tree)
@@ -37,7 +36,7 @@ static class Solution
         }
     }
 
-    /** A project whose files are those of Unit, and whose Build button builds its program, or the whole tree for a module */
+    /** A project of the files of Unit, whose Build button builds its program or module */
     static void WriteProject(SourceTree Tree, Unit Unit, string Target)
     {
         string Build = $"\"{Tree.Engine.Folder}/Build.bat\"".Replace('/', '\\');

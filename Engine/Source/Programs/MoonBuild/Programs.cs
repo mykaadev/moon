@@ -44,7 +44,7 @@ static class Programs
         }
     }
 
-    /** Puts the licenses of others, and for players the content of the engine, beside the programs of Tree */
+    /** Puts the licenses of others, and for players the engine content, beside the programs */
     public static void Ship(SourceTree Tree)
     {
         string Folder = NinjaFile.GetProgramFolder(Tree);
@@ -62,7 +62,7 @@ static class Programs
         }
     }
 
-    /** Puts the ready-made game in the folder of a project without C++, under its name, with all that a player needs. Gives its path */
+    /** Puts the ready-made game in the folder of a project without C++ and gives its path */
     public static string ShipReady(SourceTree Engine, string Project, string Name)
     {
         string From = NinjaFile.GetProgramFolder(Engine), To = $"{Project}/Binaries/{Engine.Configuration}";
@@ -107,7 +107,7 @@ static class Programs
         return Program;
     }
 
-    /** The function that makes the game: the one that a module writes with IMPLEMENT_GAME, or the engine's own */
+    /** The function that makes the game: the module's IMPLEMENT_GAME one, or the engine's */
     static string GetCreateFunction(List<Unit> Modules, out string Include)
     {
         bool bOwn = Modules.Where(Each => Each.Kind == UnitKind.Game).SelectMany(Each => Each.Sources).Any(Each => File.ReadAllText(Each).Contains("\nIMPLEMENT_GAME("));

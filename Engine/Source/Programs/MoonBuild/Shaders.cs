@@ -4,12 +4,9 @@ using System.Text.Json;
 namespace MoonBuild;
 
 // Turns a compiled shader into C++ headers, so a program carries its shaders inside it
-//
-//     MoonBuild embed Sky Shaders/Sky.spv Shaders/Sky.json
 static class Shaders
 {
-    /** Writes Name.spv.h, with the words of Spirv in the array <Name>Spirv, and Name.layout.h, with the place of each field
-     *  of the shader's structs in the array <Name>Layout, which the C++ structs are checked against */
+    /** Writes Name.spv.h with Spirv and Name.layout.h with the shader's struct field places */
     public static void Embed(string Name, string Spirv, string Reflection)
     {
         string Base = Spirv[..^".spv".Length];

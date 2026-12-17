@@ -2,20 +2,10 @@ using System.IO.Compression;
 
 namespace MoonBuild;
 
-// Makes the folder and the zip that a player gets. The program is on top, so it is the first thing one sees:
-//
-//     CoinPilot/
-//     ├─ CoinPilot.exe
-//     ├─ CoinPilot.project
-//     ├─ Config/                 when the project has it
-//     ├─ Content/
-//     ├─ Modules/                the content of the engine
-//     └─ ThirdPartyNotices.txt
-//
-//     Shared.Make("D:/Games/CoinPilot", "CoinPilot");
+// Makes the folder and the zip that a player gets
 static class Shared
 {
-    /** Puts the Shipping game Name of Project in Binaries/Share, starts that copy to see that it works, and zips it */
+    /** Puts the Shipping game Name of Project in Binaries/Share, tests it, and zips it */
     public static void Make(string Project, string Name)
     {
         string Place = $"{Project}/Binaries/Share", Folder = $"{Place}/{Name}", Built = $"{Project}/Binaries/{Configuration.Shipping}";
@@ -48,8 +38,7 @@ static class Shared
         Console.WriteLine($"Ready to share: {Zip} ({new FileInfo(Zip).Length / 1048576.0:0.0} MB).");
     }
 
-    /** The first error in the text of a started game, as the compiler writes one, or null. A missing scene is one: the game runs, but a
-     *  player sees nothing */
+    /** The first error in a started game's text as the compiler writes one, or null */
     static string? FindError(string Text)
     {
         string? Line = Text.Split('\n').FirstOrDefault(Each => Each.Contains("Error: "));

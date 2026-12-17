@@ -2,10 +2,7 @@ using System.Diagnostics;
 
 namespace MoonBuild;
 
-// Builds the engine, or a game project that uses it. Engine/Build.bat starts it:
-//
-//     Engine\Build.bat [Debug|Development|Shipping] [--project <folder or .project file>] [--target <name>]
-//                      [--test] [--only <part of a name>] [--run] [--share] [--clean] [--files]
+// Builds the engine, or a game project that uses it
 static class MoonBuild
 {
     /** Asks Build.bat to make the tool again, as its own code changed */
@@ -141,7 +138,7 @@ static class MoonBuild
         }
         if (Tree != Engine)
         {
-            // The engine is built once for all projects: only the parts this one uses, and nothing when they are ready
+            // The engine is built once for all projects: only the parts this one uses
             IEnumerable<string> Parts = Wanted.SelectMany(Each => Each.GetLinked()).Distinct().Where(Each => Each.Tree == Engine && Each.Sources.Count > 0).Select(NinjaFile.GetArchive);
             if (!RunNinja(Engine, Parts))
             {
@@ -166,7 +163,7 @@ static class MoonBuild
         return !bRun || Toolchain.Run(NinjaFile.GetProgram(Tree.Units.First(Each => Each.Name == Started)), [], Tree.Folder) == 0;
     }
 
-    /** Builds the programs that open every project without C++, for the project Name; players get a game with its name */
+    /** Builds the programs that open a project without C++, for the project Name */
     static bool BuildReady(SourceTree Engine, string Name)
     {
         string[] Ready = [Programs.ReadyGame, Programs.ReadyEditor, Programs.ReadyCommandLine];

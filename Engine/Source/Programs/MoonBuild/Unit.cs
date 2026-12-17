@@ -11,7 +11,7 @@ enum UnitKind
     Tests,
 }
 
-// The three ways to build: Debug has no optimization, Development is fast with checks and symbols, Shipping is for players
+// The three ways to build: Debug, Development and Shipping
 enum Configuration
 {
     Debug,

@@ -3,8 +3,6 @@ using System.Text.RegularExpressions;
 namespace MoonBuild;
 
 // Finds the tests of a tree and runs them
-//
-//     bool bGood = TestList.Run(Project, "Golden");
 static partial class TestList
 {
     /** Runs the tests of Tree whose name holds Filter. True when all are good */
@@ -71,7 +69,7 @@ static partial class TestList
             Tests.Add(new Test($"{Each.Name}.Smoke", NinjaFile.GetProgram(Each), ["-ExitAfterFrames=10", "-NoSettings"], "dummy"));
         }
 
-        // The Launcher makes a project of each template, and the game plays it for a second, without a warning
+        // The Launcher makes a project of each template, and the game plays it for a second
         string Programs = NinjaFile.GetProgramFolder(Tree);
         string Made = $"{Tree.BuildFolder}/TemplateProjects";
         foreach (string File in Directory.GetFiles($"{Tree.Folder}/Templates", "Template.toml", SearchOption.AllDirectories).Order())
@@ -118,7 +116,7 @@ static partial class TestList
         }
         Tests.Add(new Test($"{Name}Editor.Smoke", Editor, ["-ExitAfterFrames=10"], "dummy"));
 
-        // Each Tests/Editor/<Test>.commands drives the hidden editor, whose report must be that of Baselines/<Test>.json
+        // Each Tests/Editor/<Test>.commands drives the hidden editor, whose report must match
         foreach (string File in Files.Find($"{Tree.Folder}/Tests/Editor", ".commands"))
         {
             string Script = Path.GetFileNameWithoutExtension(File);

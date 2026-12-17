@@ -1,7 +1,6 @@
 namespace MoonBuild;
 
-// The code that a new project starts with, built and run with the engine's own tests, so a change of the engine that
-// breaks new projects is seen at once
+// The code a new project starts with, built and run with engine tests
 static class Templates
 {
     /** The name of the module made of the code that "Add code" gives a project */

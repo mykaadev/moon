@@ -2,11 +2,7 @@ using System.Text.RegularExpressions;
 
 namespace MoonBuild;
 
-// The engine, or a project on top of it, as units: found by their rules, with what each uses checked against what its files
-// include
-//
-//     SourceTree Engine = new(EngineFolder, null, Configuration.Development);
-//     SourceTree Project = new(ProjectFolder, Engine, Configuration.Development);
+// The engine, or a project on top of it, as units checked against what their files include
 partial class SourceTree
 {
     /** The folder of the engine or of the project, and the one for what the build makes of it */
@@ -208,7 +204,7 @@ partial class SourceTree
         Unit.Shown.AddRange(Unit.Dependencies.Where(Seen.Contains));
     }
 
-    /** Adds to Wrong each module whose header a file of Unit includes and that Unit does not name, with the fix */
+    /** Adds to Wrong each module whose header a file of Unit includes and Unit does not name */
     void CheckIncludes(Unit Unit, List<string> Wrong)
     {
         List<Unit> Seen = Unit.GetSeen(), Said = [];
@@ -226,7 +222,7 @@ partial class SourceTree
         }
     }
 
-    /** Adds the program of the tests of Module, when it has a folder Tests. They use what the module uses, and what they include */
+    /** Adds the tests program of Module when it has a Tests folder */
     void AddTests(Unit Module)
     {
         List<string> Sources = Files.Find($"{Module.Directory}/Tests", ".cpp");
@@ -250,7 +246,7 @@ partial class SourceTree
         Units.Add(Tests);
     }
 
-    /** The module or library that the header Include belongs to; null for Asking itself and for the headers of C++ */
+    /** The module or library that the header Include belongs to */
     Unit? FindOwner(string Include, Unit Asking)
     {
         if (Headers.TryGetValue(Include, out Unit? Owner))
