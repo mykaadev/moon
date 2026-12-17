@@ -221,12 +221,24 @@ All of these are functions of `SUI`.
 | A button | `Button`, `IconButton` |
 | A choice | `Checkbox`, `Switch`, `Segmented` |
 | A number | `DragFloat`, `DragInt`, `SliderFloat` |
-| A text field | `TextField`, `SearchBox` |
+| A name or a value that people type | `ValueField` |
+| A text that is used as it is typed | `TextField`, `SearchBox` |
 | A color or a curve | `ColorField`, `CurveField` |
 | A layout | `SameLine`, `Space`, `Separator`, `BeginRegion`, `BeginTabs` |
 | A list | `BeginProperties`, `BeginTable`, `BeginLog` |
 | A menu | `BeginMenu`, `MenuItem` |
 | A message | `Tooltip`, `Notify`, `OpenConfirm` |
+
+Use `ValueField` for all text that you keep. It returns `EUIFieldEvent::Submitted` once, when the person leaves the field. `Esc` gives back the old text. `FUIValueField::Check` tells why a text cannot be used, and the field shows that reason:
+
+```cpp
+FUIValueField Options;
+Options.Check = FWorldCommands::CheckName;
+if (SUI::ValueField("Name", Name, Options) == EUIFieldEvent::Submitted)
+{
+    Rename(Name);
+}
+```
 
 Each `Begin` function has an `End` function. Call `End` only if `Begin` returned true. `BeginRegion` is different: always call `EndRegion`.
 

@@ -1,0 +1,212 @@
+# Every field ends the same way: Enter, Tab and a click elsewhere write it once, Escape takes it back, and one undo
+# brings back the value before. A name that cannot be stays in its field until it can, or goes with Escape
+scene.open --scene=Scenes/Rendering/LightReference
+entity.create --name=First --location=[0, 400, 100]
+entity.create --name=Second --location=[0, 600, 100]
+entity.create --name=Third --location=[0, 600, 200]
+select First
+script.wait --frames=6
+# A typed number is written when a click in the view selects something else
+script.mouse --panel=Scene.Details --at=245,138 --do=double
+script.wait --frames=4
+script.key Ctrl A
+script.wait --frames=2
+script.type 25
+script.wait --frames=4
+script.mouse --panel=Scene.Viewport --at=300,150
+script.wait --frames=4
+script.expect --entity=First --path=Transform.Local.Location --value=[25.0, 400.0, 100.0]
+script.expect --selected=First --missing
+edit.undo
+script.expect --entity=First --path=Transform.Local.Location --value=[0.0, 400.0, 100.0]
+# Tab writes one number and goes on to the next: two undo steps. Escape takes back only the second
+select First
+script.wait --frames=4
+script.mouse --panel=Scene.Details --at=245,138 --do=double
+script.wait --frames=4
+script.key Ctrl A
+script.wait --frames=2
+script.type 25
+script.wait --frames=4
+script.key Tab
+script.wait --frames=4
+script.key Ctrl A
+script.wait --frames=2
+script.type 35
+script.wait --frames=4
+script.key Return
+script.wait --frames=4
+script.expect --entity=First --path=Transform.Local.Location --value=[25.0, 35.0, 100.0]
+edit.undo
+script.expect --entity=First --path=Transform.Local.Location --value=[25.0, 400.0, 100.0]
+edit.undo
+script.expect --entity=First --path=Transform.Local.Location --value=[0.0, 400.0, 100.0]
+script.mouse --panel=Scene.Details --at=200,330
+script.wait --frames=4
+script.mouse --panel=Scene.Details --at=245,138 --do=double
+script.wait --frames=4
+script.key Ctrl A
+script.wait --frames=2
+script.type 25
+script.wait --frames=4
+script.key Tab
+script.wait --frames=4
+script.key Ctrl A
+script.wait --frames=2
+script.type 35
+script.wait --frames=4
+script.key Esc
+script.wait --frames=4
+script.expect --entity=First --path=Transform.Local.Location --value=[25.0, 400.0, 100.0]
+edit.undo
+# A name in Details: Escape, then Enter with one undo step, then nothing at all, which Enter does not take
+script.mouse --panel=Scene.Details --at=200,38
+script.wait --frames=4
+script.key Ctrl A
+script.wait --frames=2
+script.type Typed
+script.wait --frames=4
+script.key Esc
+script.wait --frames=4
+script.expect --entity=First
+script.mouse --panel=Scene.Details --at=200,38
+script.wait --frames=4
+script.key Ctrl A
+script.wait --frames=2
+script.type Typed
+script.wait --frames=4
+script.key Return
+script.wait --frames=4
+script.expect --entity=Typed
+edit.undo
+script.expect --entity=First
+script.mouse --panel=Scene.Details --at=200,38
+script.wait --frames=4
+script.key Ctrl A
+script.wait --frames=2
+script.key Backspace
+script.wait --frames=4
+script.key Return
+script.wait --frames=4
+script.expect --entity=First
+script.type Named
+script.wait --frames=4
+script.key Return
+script.wait --frames=4
+script.expect --entity=Named
+edit.undo
+# In the Outliner a click on another row renames, and selects the row that was under the mouse
+select Third
+script.wait --frames=8
+script.mouse --panel=Scene.Outliner --at=110,269
+script.wait --frames=4
+script.key F2
+script.wait --frames=4
+script.key Ctrl A
+script.wait --frames=2
+script.type Zed
+script.wait --frames=4
+script.mouse --panel=Scene.Outliner --at=110,292
+script.wait --frames=4
+script.expect --entity=Zed
+script.expect --selected=Terrain
+edit.undo
+script.expect --entity=Second
+select Third
+script.wait --frames=8
+script.mouse --panel=Scene.Outliner --at=110,269
+script.wait --frames=4
+script.key F2
+script.wait --frames=4
+script.key Ctrl A
+script.wait --frames=2
+script.type Zed
+script.wait --frames=4
+script.key Esc
+script.wait --frames=4
+script.expect --entity=Second
+# Escape in a field never stops the game
+play.start
+script.wait --frames=5
+script.key F8
+script.wait --frames=4
+select First
+script.wait --frames=4
+script.mouse --panel=Scene.Details --at=200,38
+script.wait --frames=4
+script.key Ctrl A
+script.wait --frames=2
+script.type Typed
+script.wait --frames=4
+script.key Esc
+script.wait --frames=4
+script.expect --playing
+play.stop
+script.wait --frames=5
+# A folder of the Outliner: Enter renames it
+script.mouse --panel=Scene.Outliner --at=130,154
+script.wait --frames=4
+script.mouse --panel=Scene.Details --at=200,38
+script.wait --frames=4
+script.key Ctrl A
+script.wait --frames=2
+script.type Stage
+script.wait --frames=4
+script.key Return
+script.wait --frames=4
+folder.rename --folder=Stage --name=Setup
+# A tile: a taken name waits, a click on another tile renames and selects that tile, in one undo step
+asset.duplicate --asset=Meshes/CellCard --folder=Content/Trial
+asset.duplicate --asset=Meshes/Crate --folder=Content/Trial
+content.browse --asset=Trial/CellCard
+script.wait --frames=8
+script.mouse --panel=Assets.ContentBrowser --at=220,60
+script.wait --frames=4
+script.key F2
+script.wait --frames=4
+script.key Ctrl A
+script.wait --frames=2
+script.type Crate
+script.wait --frames=4
+script.key Return
+script.wait --frames=4
+script.expect --asset=Trial/CellCard
+script.key Ctrl A
+script.wait --frames=2
+script.type Zed
+script.wait --frames=4
+script.mouse --panel=Assets.ContentBrowser --at=300,60
+script.wait --frames=4
+script.wait --frames=4
+script.expect --asset=Trial/Zed
+script.expect --browsed=Trial/Crate
+script.key Ctrl Z
+script.wait --frames=4
+script.expect --asset=Trial/CellCard
+# Enter in a field of a popup or a menu does what the button next to it does
+script.mouse --at=1812,947
+script.wait --frames=8
+script.mouse --at=1720,931
+script.wait --frames=4
+script.key Ctrl A
+script.wait --frames=2
+script.type Content/Trial/Deep
+script.wait --frames=4
+script.key Return
+script.wait --frames=10
+script.expect --asset=Trial/Deep/CellCard
+folder.delete --folder=Content/Trial --force
+scene.open --scene=Scenes/Rendering/LightReference --discard
+select Terrain
+script.wait --frames=8
+script.mouse --panel=Scene.Outliner --at=105,315 --do=right
+script.wait --frames=8
+script.mouse --at=1618,560
+script.wait --frames=10
+script.mouse --at=1800,657
+script.wait --frames=4
+script.type Ground
+script.wait --frames=4
+script.key Return
+script.wait --frames=6
+folder.rename --folder=Ground --name=Land

@@ -177,6 +177,20 @@ A deleted asset goes to the folder `Saved/Deleted` of the project. To get it bac
 
 If the editor or the computer stops during a move, the next start takes the move back. No asset loses its id.
 
+### Type a name or a value
+
+Every field in the editor works the same way:
+
+| To | Do |
+| --- | --- |
+| Keep what you typed | Press `Enter` or `Tab`, or click somewhere else |
+| Take it back | Press `Esc` |
+| Take it back later | Press `Ctrl Z`. Each field is one step |
+
+If a name or a value cannot be used, the field turns red and tells you why. Type another one, or press `Esc`. If you click somewhere else, the old value stays.
+
+A setting has no undo step. Its reset button gives back the default.
+
 ## Keyboard shortcuts
 
 To change a shortcut, open **Edit > Settings… > Keyboard Shortcuts**, click its keys and press new ones.
@@ -209,7 +223,7 @@ To change a shortcut, open **Edit > Settings… > Keyboard Shortcuts**, click it
 | `F9` | Save a picture of the viewport |
 | **Play and build** | |
 | `Alt P` | Play |
-| `Esc` | Take back the drag or close the menu. With neither, stop |
+| `Esc` | Take back the typing or the drag, or close the menu. With none of them, stop |
 | `F8` | Change between the game and the free view |
 | `Ctrl F5` | Build the game and run it |
 | `Ctrl Shift B` | Build |
