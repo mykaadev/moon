@@ -179,6 +179,11 @@ bool SUI::BeginDialog(FStringView Id)
     const bool bOpen = ImGui::BeginPopupModal(Name.GetCStr(), nullptr, Flags);
     ImGui::PopStyleColor();
     ImGui::PopStyleVar(2);
+    if (bOpen)
+    {
+        // No shortcut runs a command behind it
+        HoldShortcuts();
+    }
     return bOpen;
 }
 
@@ -189,13 +194,16 @@ void SUI::EndDialog()
 
 void SUI::CloseDialog()
 {
+    // The key that answered is spent, or Enter would also open what is selected behind the dialog
     ImGui::CloseCurrentPopup();
+    ImGui::GetIO().ClearInputKeys();
 }
 
-EUIConfirm SUI::DialogButtons(FStringView ConfirmLabel, EUIButton ConfirmType, bool bCanConfirm)
+EUIConfirm SUI::DialogButtons(FStringView ConfirmLabel, EUIButton ConfirmType, bool bCanConfirm, bool bTakeKeys)
 {
     // Enter takes the default: the confirm button, or Cancel when the confirm button destroys something
-    const bool bEnter = ImGui::IsKeyPressed(ImGuiKey_Enter) || ImGui::IsKeyPressed(ImGuiKey_KeypadEnter);
+    const bool bEnter = bTakeKeys && (ImGui::IsKeyPressed(ImGuiKey_Enter) || ImGui::IsKeyPressed(ImGuiKey_KeypadEnter));
+    const bool bEscape = bTakeKeys && ImGui::IsKeyPressed(ImGuiKey_Escape);
     const bool bConfirmIsDefault = ConfirmType != EUIButton::Danger;
     Space(12.0f);
     const float Left = ImGui::GetCursorPosX();
@@ -217,7 +225,7 @@ EUIConfirm SUI::DialogButtons(FStringView ConfirmLabel, EUIButton ConfirmType, b
         }
     }
     SameLine();
-    if (Button("Cancel", EUIButton::Ghost) || ImGui::IsKeyPressed(ImGuiKey_Escape) || (bEnter && !bConfirmIsDefault))
+    if (Button("Cancel", EUIButton::Ghost) || bEscape || (bEnter && !bConfirmIsDefault))
     {
         Result = EUIConfirm::Cancelled;
     }

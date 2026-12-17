@@ -541,11 +541,12 @@ public: // Functions
     /** Ends BeginDialog */
     static void EndDialog();
 
-    /** Closes the dialog being drawn, between BeginDialog and EndDialog */
+    /** Closes the dialog being drawn, between BeginDialog and EndDialog. The key that was pressed reaches nothing else */
     static void CloseDialog();
 
-    /** Draws a dialog's last row: the keys hint, then the confirm button and Cancel on the right. Enter takes the default and Esc cancels. The caller closes the dialog with CloseDialog */
-    [[nodiscard]] static EUIConfirm DialogButtons(FStringView ConfirmLabel, EUIButton ConfirmType = EUIButton::Primary, bool bCanConfirm = true);
+    /** Draws a dialog's last row: the keys hint, then the confirm button and Cancel on the right. Enter takes the default and Esc cancels. The caller closes the dialog with CloseDialog. Without bTakeKeys, only a click answers, such as while a number is typed whose own keys these are */
+    [[nodiscard]] static EUIConfirm DialogButtons(
+        FStringView ConfirmLabel, EUIButton ConfirmType = EUIButton::Primary, bool bCanConfirm = true, bool bTakeKeys = true);
 
     /** The width of a dialog's content, in pixels before scaling */
     static constexpr float DialogWidth = 428.0f;
