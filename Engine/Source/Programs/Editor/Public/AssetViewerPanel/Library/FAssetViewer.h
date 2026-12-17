@@ -23,9 +23,6 @@ public: // Functions
     /** Saves what waits, stops the sound and lets the preview world go */
     static void Stop(FAssetViewerData& Data, class MEditor& Editor);
 
-    /** Plays the shown sound once, stopping it first if it plays */
-    [[nodiscard]] static TResult<FString> PlaySound(FAssetViewerData& Data, class MEditor& Editor);
-
     /** Reads how the shown asset is imported into Data */
     static void ReadImport(FAssetViewerData& Data, class MEditor& Editor);
 
@@ -97,6 +94,9 @@ public: // Functions
 
     /** The facts column: Asset, type details, then Used By; a section shows only with rows */
     [[nodiscard]] static TArray<FAssetFactSectionView> GetFacts(const FAssetViewerData& Data, class MEditor& Editor);
+
+    /** Adds the sound's length, channels and rate to Section */
+    static void AddSoundFacts(FAssetFactSectionView& Section, const FAssetViewerData& Data, class MEditor& Editor);
 
     /** Adds Mesh's Geometry, LODs, Materials, Collision and Warnings to Sections */
     static void AddMeshFacts(TArray<FAssetFactSectionView>& Sections, const FMeshData& Mesh, const FAssetViewerData& Data);

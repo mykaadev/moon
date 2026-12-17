@@ -1,5 +1,7 @@
 #include "AssetTabs/MAssetTabsTool.h"
 #include "Assets/FAssetsAssetTypes.h"
+#include "Audio/FAudioAssetTypes.h"
+#include "AudioMixerPanel/UI/SAudioMixerPanel.h"
 #include "Autosave/MAutosaveTool.h"
 #include "Builds/MBuildsTool.h"
 #include "CommandPalette/UI/SCommandPalette.h"
@@ -26,6 +28,7 @@
 #include "ProjectSettingsPanel/UI/SProjectSettingsPanel.h"
 #include "SceneDialogs/MSceneDialogsTool.h"
 #include "Scripts/MScriptsTool.h"
+#include "SoundEditor/MSoundAssetEditor.h"
 #include "SpriteEditor/MSpriteAssetEditor.h"
 #include "StyleEditor/MStyleAssetEditor.h"
 #include "Tasks/MTasksTool.h"
@@ -60,6 +63,7 @@ public: // Functions
         RegisterTool<MPlayChangesTool>(Tools);
         RegisterTool<MProblemsTool>(Tools);
         RegisterTool<SPrefabInstancesPanel>(Tools);
+        RegisterTool<SAudioMixerPanel>(Tools);
         RegisterTool<SProjectSettingsPanel>(Tools);
 
         // Command files run last each frame, once the tasks advanced
@@ -72,6 +76,7 @@ public: // Functions
         RegisterAssetEditor<MStyleAssetEditor>(AssetEditors, FGameUIAssetTypes::Style);
         RegisterAssetEditor<MSpriteAssetEditor>(AssetEditors, FAssetsAssetTypes::Texture);
         RegisterAssetEditor<MFlipbookAssetEditor>(AssetEditors, FWorldAssetTypes::Flipbook);
+        RegisterAssetEditor<MSoundAssetEditor>(AssetEditors, FAudioAssetTypes::Sound);
     }
 
 private: // Functions

@@ -21,6 +21,9 @@ public: // Functions
     /** Writes the change into the file for undo; the text to show, or why it was dropped */
     [[nodiscard]] virtual TResult<FString> Save() = 0;
 
+    /** Plays the asset from its start; the text to show, or why it cannot play */
+    [[nodiscard]] virtual TResult<FString> Play() { return MakeError("This asset does not play."); }
+
     /** Draws the asset, Size pixels big */
     virtual void DrawView(FVector2 Size) = 0;
 

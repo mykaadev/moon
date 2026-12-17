@@ -27,9 +27,11 @@ struct FEditorPanels final
     /** The Problems panel, the content checks' findings */
     static constexpr FName Problems = FName("Debug.Problems");
 
+    /** The Audio Mixer, the volumes and the sounds that play */
+    static constexpr FName AudioMixer = FName("Debug.AudioMixer");
+
     /** The Content Browser, the project's assets */
     static constexpr FName ContentBrowser = FName("Assets.ContentBrowser");
-
 
     /** The Project Settings window */
     static constexpr FName ProjectSettings = FName("Editor.ProjectSettings");

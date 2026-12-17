@@ -5,7 +5,6 @@
 #include "AssetViewerPanel/AssetViewerPanelTypes.h"
 #include "Assets/Data/FAssetMeta.h"
 #include "Assets/FAssetId.h"
-#include "Audio/MAudio.h"
 #include "Commands/AuthoringCommandsTypes.h"
 #include "CoreMinimal.h"
 #include "Debug/DebugTypes.h"
@@ -25,9 +24,6 @@ struct FAssetViewerData final
 
     /** A world with only the asset's mesh, or a ball of its material; none for other types */
     TUniquePtr<MWorld> Preview;
-
-    /** The shown sound while it plays */
-    FSoundHandle Hearing;
 
     /** The viewer's camera, picture size and navigation */
     FViewportData View;

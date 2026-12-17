@@ -7,7 +7,7 @@
 #include "Assets/MAssetLoader.h"
 #include "Assets/MAssetRegistry.h"
 #include "Audio/FAudioAssetTypes.h"
-#include "Audio/MAudio.h"
+#include "Audio/MSound.h"
 #include "Commands/Library/FAssetCommands.h"
 #include "Common/Library/FAssetMetaEdits.h"
 #include "Common/Library/FEditorText.h"
@@ -77,7 +77,6 @@ void FAssetViewer::Stop(FAssetViewerData& Data, MEditor& Editor)
     {
         (void)Data.AssetEditor->Save();
     }
-    Editor.GetApplication().GetSubsystem<MAudio>().Stop(Data.Hearing);
     Data.Preview.Reset();
     Data.AssetEditor.Reset();
 }
@@ -112,19 +111,6 @@ void FAssetViewer::Open(FAssetViewerData& Data, MEditor& Editor, const FAssetEnt
         RequestShown(Data, Editor);
         Data.View.GetPane().View.SwitchView(EEditorView::Perspective, Data.View.GetPane().PictureSize);
     }
-}
-
-TResult<FString> FAssetViewer::PlaySound(FAssetViewerData& Data, MEditor& Editor)
-{
-    MAudio& Audio = Editor.GetApplication().GetSubsystem<MAudio>();
-    Audio.Stop(Data.Hearing);
-    const TSharedPtr<MSound> Sound = FAssetThumbnails::FindSound(Editor, Data.Asset);
-    if (!Sound.IsValid())
-    {
-        return MakeError("{} cannot be read.", GetTitle(Data, Editor));
-    }
-    Data.Hearing = Audio.Play(Sound);
-    return FString();
 }
 
 void FAssetViewer::ReadImport(FAssetViewerData& Data, MEditor& Editor)
@@ -641,6 +627,10 @@ TArray<FAssetFactSectionView> FAssetViewer::GetFacts(const FAssetViewerData& Dat
     else if (!FileSize.IsEmpty())
     {
         FAssetFactSectionView File = FAssetFactSectionView(TypeLabel);
+        if (Data.Type == FAudioAssetTypes::Sound)
+        {
+            AddSoundFacts(File, Data, Editor);
+        }
         AddFact(File, "File Size", FileSize);
         Sections.Add(MoveTemp(File));
     }
@@ -690,6 +680,16 @@ void FAssetViewer::AddWarning(FAssetFactSectionView& Section, FString Text)
     FAssetFactView Warning;
     Warning.Value = MoveTemp(Text);
     Section.Facts.Add(MoveTemp(Warning));
+}
+
+void FAssetViewer::AddSoundFacts(FAssetFactSectionView& Section, const FAssetViewerData& Data, MEditor& Editor)
+{
+    if (const TSharedPtr<MSound> Sound = FAssetThumbnails::FindSound(Editor, Data.Asset); Sound.IsValid())
+    {
+        AddFact(Section, "Length", FString::Format("{:.2f} s", Sound->GetDuration()));
+        AddFact(Section, "Channels", Sound->GetChannels() == 1 ? "Mono" : (Sound->GetChannels() == 2 ? "Stereo" : FString::Format("{}", Sound->GetChannels())));
+        AddFact(Section, "Sample Rate", FString::Format("{} Hz", FString::GroupDigits(Sound->GetSampleRate())));
+    }
 }
 
 void FAssetViewer::AddMeshFacts(TArray<FAssetFactSectionView>& Sections, const FMeshData& Mesh, const FAssetViewerData& Data)

@@ -7,7 +7,6 @@
 #include "Assets/MAssetLoader.h"
 #include "Assets/MAssetRegistry.h"
 #include "Assets/MAssetTypes.h"
-#include "Audio/FAudioAssetTypes.h"
 #include "Common/Library/FEditorFields.h"
 #include "Common/UI/SPictures.h"
 #include "ContentBrowserPanel/Library/FContentBrowser.h"
@@ -58,7 +57,7 @@ FString SAssetViewerPanel::GetTitle() const
 
 TResult<FString> SAssetViewerPanel::Play()
 {
-    return FAssetViewer::PlaySound(Data, Editor);
+    return Data.AssetEditor.IsValid() ? Data.AssetEditor->Play() : MakeError("This asset does not play.");
 }
 
 void SAssetViewerPanel::Draw()
@@ -284,8 +283,7 @@ void SAssetViewerPanel::DrawSections(const TArray<FAssetFactSectionView>& Sectio
 void SAssetViewerPanel::DrawFlat(const SUICanvas& Canvas)
 {
     const FVector2 Size = Canvas.GetSize();
-    const FStringView Hint = Data.Type == FAudioAssetTypes::Sound ? FStringView("Press Play to hear it.") : FStringView("No preview yet.");
-
+    static constexpr FStringView Hint = "No preview yet.";
     Canvas.Text(FVector2(FMath::Round((Size.X - SUI::MeasureText(Hint)) * 0.5f), FMath::Round(Size.Y * 0.5f)), Hint,
         SUI::GetStyle().Colors.TextFaint);
 }
@@ -293,15 +291,6 @@ void SAssetViewerPanel::DrawFlat(const SUICanvas& Canvas)
 void SAssetViewerPanel::DrawBar()
 {
     SUI::Text(FAssetViewer::GetTitle(Data, Editor));
-    if (Data.Type == FAudioAssetTypes::Sound)
-    {
-        SUI::SameLine();
-        if (SUI::Button("Play", EUIButton::Ghost))
-        {
-            SMenuList::Notify(FAssetViewer::PlaySound(Data, Editor));
-        }
-        SUI::Tooltip("Plays the sound once");
-    }
     if (Data.Material.IsSet())
     {
         DrawMaterialBar();

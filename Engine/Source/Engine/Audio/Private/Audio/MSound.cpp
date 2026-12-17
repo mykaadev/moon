@@ -10,6 +10,9 @@
 #define STB_VORBIS_HEADER_ONLY
 #include <stb_vorbis.c>
 
+// How long the moment is that GetLevel listens to, in seconds
+static constexpr float LevelSeconds = 0.03f;
+
 TResult<TUniquePtr<MSound>> MSound::Load(FStringView Path)
 {
     if (Path.EndsWith(".ogg", ECaseSensitivity::Insensitive))
@@ -55,7 +58,7 @@ TResult<TUniquePtr<MSound>> MSound::LoadOgg(FStringView Path)
 MSound::MSound(uint8* InSamples, uint32 InByteCount, int32 InFormatCode, int32 InChannels, int32 InSampleRate)
     : Samples(InSamples), ByteCount(InByteCount), FormatCode(InFormatCode), Channels(InChannels), SampleRate(InSampleRate)
 {
-    const int32 FrameBytes = static_cast<int32>(SDL_AUDIO_BYTESIZE(static_cast<SDL_AudioFormat>(FormatCode))) * Channels;
+    const int32 FrameBytes = GetFrameBytes();
     const bool bHasFrames = FrameBytes > 0 && SampleRate > 0;
     Duration = bHasFrames ? static_cast<float>(ByteCount) / static_cast<float>(FrameBytes * SampleRate) : 0.0f;
 }
@@ -92,6 +95,47 @@ TArray<float> MSound::GetPeaks(int32 Count) const
     }
     SDL_free(Converted);
     return Peaks;
+}
+
+int32 MSound::GetFrameBytes() const
+{
+    return static_cast<int32>(SDL_AUDIO_BYTESIZE(static_cast<SDL_AudioFormat>(FormatCode))) * Channels;
+}
+
+FVector2 MSound::GetLevel(float Time) const
+{
+    const int32 FrameBytes = GetFrameBytes();
+    const int32 FrameCount = FrameBytes > 0 ? static_cast<int32>(ByteCount) / FrameBytes : 0;
+    const int32 First = FMath::Max(static_cast<int32>(Time * static_cast<float>(SampleRate)), 0);
+    const int32 Count = FMath::Min(static_cast<int32>(LevelSeconds * static_cast<float>(SampleRate)), FrameCount - First);
+    if (Count <= 0)
+    {
+        return FVector2::Zero();
+    }
+    SDL_AudioSpec Source;
+    Source.format = static_cast<SDL_AudioFormat>(FormatCode);
+    Source.channels = Channels;
+    Source.freq = SampleRate;
+    SDL_AudioSpec Stereo;
+    Stereo.format = SDL_AUDIO_F32;
+    Stereo.channels = 2;
+    Stereo.freq = SampleRate;
+    Uint8* Converted = nullptr;
+    int ConvertedBytes = 0;
+    if (!SDL_ConvertAudioSamples(&Source, Samples + static_cast<size_t>(First) * static_cast<size_t>(FrameBytes), Count * FrameBytes, &Stereo,
+            &Converted, &ConvertedBytes))
+    {
+        return FVector2::Zero();
+    }
+    FVector2 Level;
+    const float* const Values = reinterpret_cast<const float*>(Converted);
+    for (int32 Frame = 0; Frame < ConvertedBytes / static_cast<int32>(sizeof(float) * 2); ++Frame)
+    {
+        Level.X = FMath::Max(Level.X, FMath::Abs(Values[Frame * 2]));
+        Level.Y = FMath::Max(Level.Y, FMath::Abs(Values[Frame * 2 + 1]));
+    }
+    SDL_free(Converted);
+    return Level;
 }
 
 MSound::~MSound()

@@ -1,0 +1,102 @@
+#include "Audio/MAudio.h"
+#include "Audio/MSound.h"
+#include "FileSystem/Library/FFileSystem.h"
+#include "FileSystem/Library/FPath.h"
+
+#include <doctest/doctest.h>
+
+// Makes the sounds these tests play; the audio has no device, so only Update moves the time
+struct FAudioTest final
+{
+    /** One second of 16-bit stereo at 1 kHz: the first half loud on the left, then silence */
+    [[nodiscard]] static TSharedPtr<MSound> MakeSound()
+    {
+        static constexpr int32 Frames = 1000;
+        TArray<uint8> Wav = {
+            'R', 'I', 'F', 'F', 0xC4, 0x0F, 0, 0, 'W', 'A', 'V', 'E', 'f', 'm', 't', ' ',
+            16, 0, 0, 0, 1, 0, 2, 0, 0xE8, 3, 0, 0, 0xA0, 0x0F, 0, 0, 4, 0, 16, 0,
+            'd', 'a', 't', 'a', 0xA0, 0x0F, 0, 0,
+        };
+        for (int32 Frame = 0; Frame < Frames; ++Frame)
+        {
+            const bool bLoud = Frame < Frames / 2;
+            Wav.Append({0, static_cast<uint8>(bLoud ? 0x40 : 0), 0, 0});
+        }
+        const FString Path = FPath::Combine(FFileSystem::GetTempDirectory(), FString::Format("MoonAudioTest-{}.wav", FGuid::NewGuid()));
+        REQUIRE(FFileSystem::WriteBinaryFile(Path, Wav).IsOk());
+        TResult<TUniquePtr<MSound>> Loaded = MSound::Load(Path);
+        (void)FFileSystem::DeleteFile(Path);
+        REQUIRE(Loaded.IsOk());
+        return TSharedPtr<MSound>(Loaded.StealValue());
+    }
+};
+
+TEST_CASE("A sound goes on from where it is sought")
+{
+    MAudio Audio;
+    const FSoundHandle Handle = Audio.Play(FAudioTest::MakeSound());
+    Audio.Update(0.25f);
+    CHECK(Audio.GetTime(Handle).Get(0.0f) == doctest::Approx(0.25f));
+    Audio.Seek(Handle, 0.75f);
+    CHECK(Audio.GetTime(Handle).Get(0.0f) == doctest::Approx(0.75f));
+    Audio.Update(0.2f);
+    CHECK(Audio.IsPlaying(Handle));
+    Audio.Update(0.1f);
+    CHECK_FALSE(Audio.IsPlaying(Handle));
+    CHECK_FALSE(Audio.GetTime(Handle).IsSet());
+}
+
+TEST_CASE("A loop counts its time from its start each round, and ends after the loop is turned off")
+{
+    MAudio Audio;
+    const FSoundHandle Handle = Audio.Play(FAudioTest::MakeSound());
+    Audio.SetLoop(Handle, true);
+    Audio.Update(2.25f);
+    CHECK(Audio.GetTime(Handle).Get(0.0f) == doctest::Approx(0.25f));
+    Audio.SetLoop(Handle, false);
+    Audio.Update(0.5f);
+    CHECK(Audio.IsPlaying(Handle));
+    Audio.Update(0.5f);
+    CHECK_FALSE(Audio.IsPlaying(Handle));
+}
+
+TEST_CASE("The list of playing sounds has every volume and mute in it")
+{
+    MAudio Audio;
+    FSoundParams Params;
+    Params.Volume = 0.5f;
+    Params.Bus = "Music";
+    (void)Audio.Play(FAudioTest::MakeSound(), Params);
+    Audio.SetBusVolume("Music", 0.5f);
+    REQUIRE(Audio.GetPlaying().Num() == 1);
+    const FPlayingSound Loud = Audio.GetPlaying()[0];
+    CHECK(Loud.Bus == "Music");
+    CHECK(Loud.Volume == doctest::Approx(0.25f));
+    CHECK(Loud.Level.X == doctest::Approx(0.125f));
+    CHECK(Loud.Level.Y == doctest::Approx(0.0f));
+    CHECK_FALSE(Loud.Distance.IsSet());
+
+    // Mute leaves the volume as it was
+    Audio.SetBusMuted("Music", true);
+    CHECK(Audio.GetPlaying()[0].Volume == 0.0f);
+    CHECK(Audio.GetPlaying()[0].Level.X == 0.0f);
+    CHECK(Audio.GetBusVolume("Music") == doctest::Approx(0.5f));
+    Audio.SetBusMuted("Music", false);
+    Audio.SetMuted(true);
+    CHECK(Audio.GetPlaying()[0].Volume == 0.0f);
+    Audio.SetMuted(false);
+    Audio.Update(0.6f);
+    CHECK(Audio.GetPlaying()[0].Volume == doctest::Approx(0.25f));
+    CHECK(Audio.GetPlaying()[0].Level.X == 0.0f);
+}
+
+TEST_CASE("A placed sound says how far it is and on which side")
+{
+    MAudio Audio;
+    FSoundParams Params;
+    Params.Position = FVector2(800.0f, 0.0f);
+    (void)Audio.Play(FAudioTest::MakeSound(), Params);
+    const FPlayingSound Sound = Audio.GetPlaying()[0];
+    CHECK(Sound.Distance.Get(0.0f) == doctest::Approx(800.0f));
+    CHECK(Sound.Pan.Get(0.0f) == doctest::Approx(0.5f));
+}

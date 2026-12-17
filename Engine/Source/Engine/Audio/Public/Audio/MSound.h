@@ -20,10 +20,22 @@ public: // Functions
     /** How long the sound lasts, in seconds */
     [[nodiscard]] float GetDuration() const { return Duration; }
 
+    /** How many channels: 1 for mono, 2 for stereo */
+    [[nodiscard]] int32 GetChannels() const { return Channels; }
+
+    /** Samples per second, for each channel */
+    [[nodiscard]] int32 GetSampleRate() const { return SampleRate; }
+
     /** The loudest sample in each of Count equal parts of the sound */
     [[nodiscard]] TArray<float> GetPeaks(int32 Count) const;
 
+    /** The loudest sample left and right in the moment after Time, in seconds */
+    [[nodiscard]] FVector2 GetLevel(float Time) const;
+
 private:
+    /** How many bytes one sample of every channel takes */
+    [[nodiscard]] int32 GetFrameBytes() const;
+
     /** Decodes the Ogg Vorbis file at Path into 16-bit samples */
     [[nodiscard]] static TResult<TUniquePtr<MSound>> LoadOgg(FStringView Path);
 
@@ -51,6 +63,9 @@ private: // Variables
 
     /** How long the sound lasts, in seconds */
     float Duration = 0.0f;
+
+    /** The asset it was loaded from; invalid for a sound without one */
+    FAssetId Asset;
 };
 
 // A reference to a sound holds a Sound asset
