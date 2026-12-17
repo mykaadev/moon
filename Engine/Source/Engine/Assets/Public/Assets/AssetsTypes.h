@@ -55,7 +55,8 @@ public: // Variables
     /** Whether an asset in a folder of its own name is shown and found as that folder, such as a scene */
     bool bFolderAsset = false;
 
-    /** Whether its source file is TOML text that may name other assets by id, such as authored values */
+    /** Whether its source file is TOML text that may name other assets by id, such as authored values; set for each type
+     *  that MAssetRegistry::LoadText reads */
     bool bTextReferences = false;
 
     /** The icon of the type in the editor */

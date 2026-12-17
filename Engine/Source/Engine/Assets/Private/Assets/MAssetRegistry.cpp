@@ -120,6 +120,10 @@ void MAssetRegistry::PollSoon()
 
 TResult<FString> MAssetRegistry::LoadText(FAssetId Id, FName Expected) const
 {
+    // A delete looks for users only in the files of such types, so a type that forgets it would break without a warning
+    const FAssetTypeDesc* const Type = AssetTypes.FindDesc(Expected);
+    ENGINE_CHECKF(Type == nullptr || Type->bTextReferences, "The asset type '{}' is read as text: set its bTextReferences.",
+        Expected.GetText());
     const TResult<FString> Path = FindSourcePath(Id, Expected);
     ENGINE_RETURN_IF_ERROR(Path);
     return FFileSystem::ReadTextFile(Path.GetValue());

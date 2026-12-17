@@ -29,6 +29,7 @@ void FWorldAssetTypes::Register(MAssetTypes& AssetTypes)
     FAssetTypeDesc FlipbookDesc;
     FlipbookDesc.Name = Flipbook;
     FlipbookDesc.Extensions = {"flipbook"};
+    FlipbookDesc.bTextReferences = true;
     FlipbookDesc.Icon = EUIIcon::Film;
     FlipbookDesc.Hue = EUIHue::Teal;
     FlipbookDesc.Tone = EUITone::Ok;

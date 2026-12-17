@@ -32,7 +32,7 @@ Each asset has a .meta file beside it with its id and type. The registry reads a
 
 ## The asset types
 
-<!-- stop {"id": "asset-type", "file": "Engine/Source/Engine/Assets/Public/Assets/AssetsTypes.h", "from": "struct FAssetTypeDesc final", "to": "int32 Order", "mark": ["FName Name", "Extensions", "bFolderAsset"], "checked": "a5b8841f006e"} -->
+<!-- stop {"id": "asset-type", "file": "Engine/Source/Engine/Assets/Public/Assets/AssetsTypes.h", "from": "struct FAssetTypeDesc final", "to": "int32 Order", "mark": ["FName Name", "Extensions", "bFolderAsset"], "checked": "16f459abef70"} -->
 
 A type of asset is a desc: its name in .meta files, the extensions of its files, and how tools show it. The module that loads a type registers it, so the engine has no fixed list of types.
 
@@ -40,7 +40,7 @@ A type of asset is a desc: its name in .meta files, the extensions of its files,
 
 ## AssetTypes and files
 
-<!-- stop {"id": "type-register", "file": "Engine/Source/Engine/World/Private/World/FWorldAssetTypes.cpp", "from": "void FWorldAssetTypes::Register", "to": null, "mark": ["FScene::FileExtension", "bFolderAsset = true"], "checked": "b9c1c939a19f"} -->
+<!-- stop {"id": "type-register", "file": "Engine/Source/Engine/World/Private/World/FWorldAssetTypes.cpp", "from": "void FWorldAssetTypes::Register", "to": null, "mark": ["FScene::FileExtension", "bFolderAsset = true"], "checked": "1200aa7d1f45"} -->
 
 The world registers its types with their extensions. A scene and a prefab are folders, with their objects beside the file. If two types claim one extension, the startup check fails.
 

@@ -16,6 +16,7 @@ void FGameUIAssetTypes::Register(MAssetTypes& AssetTypes)
     FAssetTypeDesc WidgetDesc;
     WidgetDesc.Name = Widget;
     WidgetDesc.Extensions = {"widget"};
+    WidgetDesc.bTextReferences = true;
     WidgetDesc.Icon = EUIIcon::LayoutPanelTop;
     WidgetDesc.Hue = EUIHue::Pink;
     WidgetDesc.Tone = EUITone::Special;
@@ -26,6 +27,7 @@ void FGameUIAssetTypes::Register(MAssetTypes& AssetTypes)
     FAssetTypeDesc StyleDesc;
     StyleDesc.Name = Style;
     StyleDesc.Extensions = {"style"};
+    StyleDesc.bTextReferences = true;
     StyleDesc.Icon = EUIIcon::Palette;
     StyleDesc.Hue = EUIHue::Sand;
     StyleDesc.Tone = EUITone::Special;
