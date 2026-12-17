@@ -169,7 +169,7 @@ void MJobSystem::WaitFor(const FJobHandle& Job, bool bAnyJob)
         return;
     }
 
-    // Take the job's own batches first, else any other when allowed; yield while workers hold the rest
+    // Take the job's own batches first, else any other when allowed
     while (Job.State->Remaining.Load() > 0)
     {
         FJobBatch Batch;

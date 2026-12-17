@@ -2,8 +2,7 @@
 
 #include "CoreTypes.h"
 
-// Classification and case conversion of ASCII characters. Bytes outside the ASCII range
-// (parts of multi-byte UTF-8 characters) never match and are not changed
+// Classifies and converts case for ASCII characters; other bytes never match or change
 class FChar final
 {
 public: // Functions
@@ -24,7 +23,7 @@ public: // Functions
     /** True for an ASCII letter or digit */
     [[nodiscard]] static constexpr bool IsAlphaNumeric(char Character) { return IsAlpha(Character) || IsDigit(Character); }
 
-    /** The value of a hex digit, 0 to 15, for '0' to '9', 'a' to 'f' and 'A' to 'F'; -1 for anything else */
+    /** The value of a hex digit, 0 to 15; -1 for anything else */
     [[nodiscard]] static constexpr int32 GetHexValue(char Character)
     {
         return IsDigit(Character)                  ? Character - '0'

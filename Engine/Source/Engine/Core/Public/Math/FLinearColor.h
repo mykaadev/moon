@@ -2,8 +2,7 @@
 
 #include "Math/FColor.h"
 
-// A color in linear light, as lighting adds and scales it: each channel in proportion to the
-// light's energy, with no upper limit
+// A color in linear light, each channel proportional to light energy with no upper limit
 struct FLinearColor final
 {
 public: // Functions

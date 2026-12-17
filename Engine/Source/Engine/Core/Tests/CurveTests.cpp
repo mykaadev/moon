@@ -22,7 +22,7 @@ TEST_CASE("A curve holds its ends beyond its keys, and follows each segment's mo
     Curve.Keys[0].Mode = ECurveMode::Constant;
     CHECK(Curve.Evaluate(99.0f) == 1.0f);
 
-    // A cubic segment with flat ends eases: half way it is half way, and near the start it barely moves
+    // A cubic segment with flat ends eases: half way it is half way
     FCurveKey Start;
     Start.Time = 0.0f;
     Start.Value = 0.0f;

@@ -3,10 +3,7 @@
 #include "Strings/FString.h"
 #include "Strings/FStringView.h"
 
-// Operations on path text. Nothing here touches the disk.
-//
-// Engine paths are UTF-8 and use '/' as the separator on every platform; Normalize
-// converts other separators
+// Path text operations that never touch the disk; engine paths are UTF-8 with '/'
 class FPath final
 {
 public: // Functions

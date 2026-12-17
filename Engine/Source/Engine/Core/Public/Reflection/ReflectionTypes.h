@@ -31,17 +31,7 @@ enum class EPropertyType : uint8
     List,      // TArray of one of the types above, but List and Bool
 };
 
-// The type of a value type that a property may hold. The types above have one; a module adds
-// its own value types by specializing it, as the asset module does for FAssetId. A type
-// whose type the engine cannot write by itself, such as an asset id, also says how it reads
-// and writes as text:
-//
-//     template <> struct TPropertyType<FAssetId>
-//     {
-//         static constexpr EPropertyType Type = EPropertyType::AssetId;
-//         static FString ToText(const FAssetId& Value) { return Value.ToString(); }
-//         static TOptional<FAssetId> FromText(FStringView Text) { return FAssetId::Parse(Text); }
-//     };
+// The type of a value type a property may hold; modules specialize it to add their own
 template <typename ValueType>
 struct TPropertyType;
 

@@ -11,7 +11,7 @@ struct FTomlDocument final
     /** The root table */
     toml::table Root;
 
-    /** A view of the node behind a node handle; a null handle views nothing, and every read of it is empty */
+    /** A view of the node behind a node handle; a null handle views nothing */
     [[nodiscard]] static toml::node_view<const toml::node> View(const void* Node)
     {
         return toml::node_view<const toml::node>(static_cast<const toml::node*>(Node));
@@ -172,8 +172,7 @@ TOptional<double> FTomlNode::GetNumber() const
 
 TOptional<float> FTomlNode::GetFloat() const
 {
-    // Narrowing the parsed double rounds a second time, which misses by one bit for a few values.
-    // The double's shortest text is the text that was read, and reading that as a float rounds once
+    // Narrowing the parsed double rounds twice; reading its shortest text as a float rounds once
     const TOptional<double> Number = GetNumber();
     if (!Number)
     {

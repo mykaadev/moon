@@ -126,7 +126,7 @@ TEST_CASE("Property text reads back to the same values, and writes the same text
 
 TEST_CASE("Property text reads back floats that a double would round twice, and single values")
 {
-    // 7.038531e-26 is the shortest text of a float that reading through a double rounds to its neighbor
+    // 7.038531e-26 is a float's shortest text that a double reads as its neighbor
     const FStructInfo& Thing = FReflection::GetStruct<FSavedThing>();
     uint32 Bits = 0x15AE43FDu;
     float Tricky = 0.0f;

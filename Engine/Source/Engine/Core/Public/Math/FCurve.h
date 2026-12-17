@@ -35,13 +35,7 @@ struct FCurveKey final
     [[nodiscard]] bool operator==(const FCurveKey& Other) const = default;
 };
 
-// A value that changes over a range, set by people rather than code: keys sorted by time,
-// joined by constant, linear or cubic segments. Before the first key the curve holds the
-// first value, after the last key the last value; a curve without keys is 0. It saves as one
-// line of text, a key after another: "0 1 0 0 cubic; 800 0.25 0 0 linear"
-//
-//     FCurve Thrust = FCurve::MakeLine(0.0f, 1.0f, 800.0f, 0.25f);
-//     const float Strength = Thrust.Evaluate(Speed);
+// A designer-authored value over time: sorted keys joined by segments
 struct FCurve final
 {
 public: // Functions

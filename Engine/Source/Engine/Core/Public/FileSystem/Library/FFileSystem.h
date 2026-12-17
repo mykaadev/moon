@@ -6,11 +6,7 @@
 #include "Strings/FString.h"
 #include "Strings/FStringView.h"
 
-// Reads, writes and inspects files and directories. Paths are UTF-8 with '/'
-// separators. An operation that can fail returns a TResult with a readable message;
-// none of them throw
-//
-//     TResult<FString> Text = FFileSystem::ReadTextFile("Content/Notes.txt");
+// Reads, writes and inspects files and directories
 class FFileSystem final
 {
 public: // Functions
@@ -34,10 +30,7 @@ public: // Functions
     /** The whole file as text */
     [[nodiscard]] static TResult<FString> ReadTextFile(FStringView Path);
 
-    /**
-     * Replaces the contents of the file with Text, creating its folder when it is missing. The new contents go to a
-     * temporary file first, which then replaces the file, so a crash never leaves a half-written file
-     */
+    /** Replaces the file's contents with Text via a temporary file */
     static TResult<void> WriteTextFile(FStringView Path, FStringView Text);
 
     /** Replaces the contents of the file with Bytes, through a temporary file as WriteTextFile does */
@@ -49,11 +42,10 @@ public: // Functions
     /** Copies a file, and replaces Destination when it exists */
     static TResult<void> CopyFile(FStringView Source, FStringView Destination);
 
-    /** Copies the directory Source with everything in it to Destination, making its parents. Fails when Destination
-     *  exists */
+    /** Copies the directory Source and its contents to Destination; fails when Destination exists */
     static TResult<void> CopyDirectory(FStringView Source, FStringView Destination);
 
-    /** Moves or renames the file or directory Source to Destination, whose directory must exist. Fails when Destination exists */
+    /** Moves or renames Source to Destination, whose directory must exist */
     static TResult<void> Move(FStringView Source, FStringView Destination);
 
     /** Moves the file Source over Destination in one step, replacing it when it exists */
@@ -65,13 +57,13 @@ public: // Functions
     /** Deletes a file. Succeeds when it does not exist */
     static TResult<void> DeleteFile(FStringView Path);
 
-    /** Full paths of the files in Directory, sorted. With bRecursive, also the files in every subdirectory */
+    /** Full paths of the files in Directory, sorted */
     [[nodiscard]] static TResult<TArray<FString>> ListFiles(FStringView Directory, bool bRecursive = false);
 
     /** Full paths of the directories directly in Directory, sorted */
     [[nodiscard]] static TResult<TArray<FString>> ListDirectories(FStringView Directory);
 
-    /** A stamp of the file's last change, its modification time and size together, or nothing when it does not exist. Two stamps differ when the file changed between them */
+    /** A stamp of the file's modification time and size */
     [[nodiscard]] static TOptional<uint64> GetChangeStamp(FStringView Path);
 
     /** The file's size in bytes, or nothing when it does not exist */

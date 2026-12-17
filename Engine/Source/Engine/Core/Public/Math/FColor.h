@@ -53,10 +53,7 @@ struct FColor final
     /** The color as "#RRGGBBAA" */
     [[nodiscard]] FString ToText() const;
 
-    /**
-     * The color of a hue, in degrees around the color wheel (0 red, 120 green, 240 blue), with Saturation and Value
-     * from 0 to 1
-     */
+    /** The color of a hue in degrees, Saturation and Value from 0 to 1 */
     [[nodiscard]] static FColor FromHsv(float HueDegrees, float Saturation, float Value, uint8 Alpha = 255);
 
     /** The color Alpha of the way from From to To, channel by channel, Alpha from 0 to 1 */
@@ -69,17 +66,17 @@ struct FColor final
     /** The same color with the opacity Alpha */
     [[nodiscard]] constexpr FColor WithAlpha(uint8 Alpha) const { return FColor(R, G, B, Alpha); }
 
-    /** The four channels in one number, red in the lowest byte and opacity in the highest, as shaders unpack it */
+    /** The four channels in one number, red lowest and opacity highest */
     [[nodiscard]] constexpr uint32 GetPacked() const
     {
         return static_cast<uint32>(R) | (static_cast<uint32>(G) << 8) | (static_cast<uint32>(B) << 16)
             | (static_cast<uint32>(A) << 24);
     }
 
-    /** How bright the color looks, from 0 (black) to 1 (white), by the WCAG definition. Opacity is ignored */
+    /** How bright the color looks, from 0 (black) to 1 (white) */
     [[nodiscard]] float GetRelativeLuminance() const;
 
-    /** The WCAG contrast ratio of two colors, from 1 (the same) to 21 (black and white). Text needs at least 4.5 */
+    /** The WCAG contrast ratio of two colors, from 1 to 21 */
     [[nodiscard]] static float GetContrastRatio(FColor First, FColor Second);
 
     /** One channel Alpha of the way from From to To, rounded */

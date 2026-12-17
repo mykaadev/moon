@@ -105,7 +105,7 @@ static uint64 HashMath()
 
 TEST_CASE("FMath gives the same bits on every computer")
 {
-    // A replay made on one system must play the same on another. A change here changes every recorded run
+    // A replay made on one system must play the same on another
     CHECK(HashMath() == 0x5485C7A09086F3Du);
 }
 

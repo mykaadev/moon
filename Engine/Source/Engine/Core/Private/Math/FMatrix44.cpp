@@ -97,8 +97,7 @@ TStaticArray<float, 4> FMatrix44::TransformPointToClip(const FVector& Point) con
 
 TStaticArray<FPlane, 6> FMatrix44::GetViewPlanes() const
 {
-    // Left, right, top, bottom and near are the last row plus or minus another;
-    // far is the depth row alone, as depth is reversed
+    // Left, right, top, bottom and near are the last row plus or minus another
     static constexpr float Signs[6] = {1.0f, -1.0f, 1.0f, -1.0f, -1.0f, 0.0f};
     static constexpr int32 Rows[6] = {0, 0, 1, 1, 2, 2};
     TStaticArray<FPlane, 6> Planes;
@@ -125,8 +124,7 @@ FVector FMatrix44::TransformPoint(const FVector& Point) const
 
 FMatrix44 FMatrix44::GetAffineInverse() const
 {
-    // The turn and scale is the normal matrix turned over and divided by the determinant's size;
-    // the location then moves back through it
+    // The turn and scale come from the normal matrix over the determinant
     const FMatrix44 Normal = GetNormalMatrix();
     const float Size = FMath::Abs(GetDeterminant3());
     const float Scale = Size > 1.0e-20f ? 1.0f / Size : 0.0f;

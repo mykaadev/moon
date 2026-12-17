@@ -6,7 +6,7 @@
 // Who made a change or ran a command
 enum class EChangeSource : uint8
 {
-    /** A person, through the panels, menus and shortcuts of the editor or of a game's developer overlay */
+    /** A person, through the panels, menus and shortcuts of the editor */
     Editor,
 
     /** A typed command: the console, or -Exec */
@@ -17,8 +17,6 @@ enum class EChangeSource : uint8
 };
 
 // One input that a command takes, for help, the palette and checks
-//
-//     Rename.Inputs.Add(FCommandInput::MakeRequired("name", "text", "The new name"));
 struct FCommandInput final
 {
     /** An input that the command fails without */
@@ -84,7 +82,7 @@ struct FCommandResult final
     /** One line for people, such as "Created 'Rock'" */
     FString Message;
 
-    /** The number of the entity that the command made or changed, in the world it ran on, when it is about one */
+    /** The number of the entity that the command made or changed */
     TOptional<uint32> Entity;
 
     /** The GUID of the asset that the command made, when it made one */
@@ -110,12 +108,7 @@ struct FCommandRecord final
     bool bSucceeded = true;
 };
 
-// A command: something a person, the console or a tool can do by its id, with typed
-// inputs. Commands that change the document are undoable: they run inside a change of the history
-//
-//     FCommandDesc Rename("entity.rename", "Rename Entity");
-//     Rename.Category = "Entity";
-//     Rename.Run = MCommands::Bind(&FEntityCommands::Rename, Context);
+// A command anyone can run by id with typed inputs; document changes are undoable
 struct FCommandDesc final
 {
     /** A command without an id yet */
@@ -158,9 +151,6 @@ struct FCommandDesc final
     /** Does the work. Inputs are checked before it is called; it checks their values */
     TFunction<TResult<FCommandResult>(const class MCommandArguments& Arguments)> Run{};
 
-    /**
-     * The menus that also show it, by their extension point, such as "Outliner.Context" or "MainMenu.Entity". A menu
-     * fills the inputs it knows, such as entity, and marks the item as added
-     */
+    /** The menus that also show it, by extension point, such as "Outliner.Context" */
     TArray<FString> Menus;
 };

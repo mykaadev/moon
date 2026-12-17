@@ -1,34 +1,11 @@
 #pragma once
 
-// The markers that make members and types visible to the engine's reflection: tools show
-// them, and saving writes them. A marker is a list of specifiers:
-//
-//     struct MSTRUCT(DisplayName("Health")) FHealthComponent
-//     {
-//         MPROPERTY(EditAnywhere, Category("Health"), ClampMin(0.0f))
-//         float Health = 100.0f;
-//
-//         MPROPERTY(EditAnywhere)
-//         bool bRegenerates = false;
-//
-//         MPROPERTY(EditAnywhere, EditCondition("bRegenerates"), Units("s"))
-//         float RegenerateDelay = 3.0f;
-//
-//         MPROPERTY(VisibleAnywhere, Transient)
-//         float TimeSinceLastHit = 0.0f;
-//
-//         float CachedRatio = 0.0f; // no marker: invisible to the engine
-//     };
-//
-// Each specifier becomes one C++26 annotation, which reflection reads at compile time; there
-// is no generated code. A compiler without reflection, such as an IDE's code model, reads the
-// markers as nothing, so the headers still parse there.
+// The markers that make members and types visible to the engine's reflection
 
 #include "CoreTypes.h"
 #include "Strings/FName.h"
 
-// 1 when this compiler reads the markers: GCC with -freflection. IDE code models that know
-// the language feature but not GCC's library see plain markers
+// 1 when this compiler reads the markers: GCC with -freflection
 #if defined(__cpp_impl_reflection) && !defined(__clang__)
     #define ENGINE_WITH_REFLECTION 1
 #else
@@ -40,8 +17,7 @@
     #include <source_location>
     #include <string_view>
 
-// The specifiers that MPROPERTY and MSTRUCT take. Their names are looked up here, so they
-// never collide with names in gameplay code
+// The specifiers that MPROPERTY and MSTRUCT take, looked up here to avoid name clashes
 struct FPropertySpecifiers final
 {
 public:
@@ -156,19 +132,19 @@ public: // Functions
     /** The member's previous name, so files that use it still load */
     static consteval FText Redirect(const char* OldName) { return MakeText(ETextType::Redirect, OldName); }
 
-    /** The type of asset an asset id may hold, such as AssetType(FAssetsAssetTypes::Texture); the editor offers only those */
+    /** The type of asset an asset id may hold; the editor offers only those */
     static consteval FText AssetType(FName Type)
     {
         return FText(ETextType::AssetType, std::define_static_string(std::string_view(Type.GetText().GetData(), Type.GetText().Len())));
     }
 
-    /** Shows the property in the editor only when a sibling has a value: "bHasShadow", "!bHasShadow", or "Shape == Box | Sphere" */
+    /** Shows the property in the editor only when a sibling has a given value */
     static consteval FText EditCondition(const char* Condition) { return MakeText(ETextType::EditCondition, Condition); }
 
     /** The unit a number is in, such as Units("cm"); the editor shows it next to the value */
     static consteval FText Units(const char* Name) { return MakeText(ETextType::Units, Name); }
 
-    /** For a string that names a part of a mesh, such as MeshPartOf("Mesh"): the sibling asset id that holds the mesh; the editor offers its parts */
+    /** For a mesh part name, the sibling asset id that holds the mesh */
     static consteval FText MeshPartOf(const char* MeshProperty) { return MakeText(ETextType::MeshPartOf, MeshProperty); }
 
     /** The smallest value the editor accepts */
@@ -192,10 +168,10 @@ private: // Functions
     #define ENGINE_REFLECTION_EACH(First, ...) ENGINE_REFLECTION_SPECIFIER(First) __VA_OPT__(, ENGINE_REFLECTION_AGAIN ENGINE_REFLECTION_PARENS(__VA_ARGS__))
     #define ENGINE_REFLECTION_AGAIN() ENGINE_REFLECTION_EACH
 
-    /** Makes a member visible to reflection, with specifiers such as EditAnywhere, Category("Health") or ClampMin(0.0f). Without specifiers, the member is saved but not shown */
+    /** Makes a member visible to reflection; without specifiers it is saved but not shown */
     #define MPROPERTY(...) [[ENGINE_REFLECTION_EXPAND(ENGINE_REFLECTION_EACH(Property __VA_OPT__(, ) __VA_ARGS__))]]
 
-    /** Gives a type specifiers, such as DisplayName("Health"); written between struct and the type's name */
+    /** Gives a type specifiers, such as DisplayName("Health") */
     #define MSTRUCT(...) __VA_OPT__([[ENGINE_REFLECTION_EXPAND(ENGINE_REFLECTION_EACH(__VA_ARGS__))]])
 #else
     #define MPROPERTY(...)

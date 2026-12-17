@@ -9,21 +9,11 @@
 #include "Threading/MMutex.h"
 #include "Threading/TAtomic.h"
 
-// Records timed zones and counters into a history of recent frames, for profilers. Like
-// the log, it is one service for the whole program, safe to use from any thread. Record
-// with the macros below, which Shipping builds compile out:
-//
-//     void MPhysics::Step()
-//     {
-//         ENGINE_TRACE_SCOPE("Physics.Step");      // times the rest of this scope
-//         ENGINE_TRACE_COUNTER("Physics.Bodies", Bodies.Num());
-//     }
-//
-// The application marks each frame with ENGINE_TRACE_FRAME()
+// Records timed zones and counters into a history of recent frames, for profilers
 class FTrace final
 {
 public: // Functions
-    /** Frame's time per zone name: how often it ran, its time with and without the zones inside it, and its longest */
+    /** Frame's time per zone name */
     [[nodiscard]] static TArray<FTraceTimer> ComputeTimers(const FTraceFrame& Frame);
 
     FTrace() = delete;
@@ -37,7 +27,7 @@ public: // Functions
     /** Ends the zone that this thread started last */
     static void EndZone();
 
-    /** Adds a zone that the GPU ran to the frame FrameIndex, which may have ended. Name must be a string literal */
+    /** Adds a zone that the GPU ran to the frame FrameIndex */
     static void AddGpuZone(uint64 FrameIndex, const char* Name, uint64 StartNanoseconds, uint64 EndNanoseconds, int32 Depth);
 
     /** The index of the current frame */
@@ -61,7 +51,7 @@ public: // Functions
     /** True while frames are kept */
     [[nodiscard]] static bool IsRecording() { return bIsRecording; }
 
-    /** Calls Visitor with the kept frames, oldest first, while no frame can be added. Visitor must not call FTrace */
+    /** Calls Visitor with the kept frames, oldest first */
     static void ReadFrames(const TFunction<void(TArrayView<const FTraceFrame>)>& Visitor);
 
     /** Forgets the kept frames */

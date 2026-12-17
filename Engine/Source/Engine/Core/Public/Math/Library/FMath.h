@@ -6,15 +6,13 @@
 #include <cmath>
 #include <concepts>
 
-// Stateless math helpers. Each gives the same bits for the same values on every computer, so a replay, a
-// seed or a made world is the same everywhere: the angles, powers and logarithms are the engine's own, as
-// the C library's differ from one system to the next
+// Stateless math helpers with identical bits on every computer
 class FMath final
 {
 public: // Functions
     FMath() = delete;
 
-    /** Value limited to the range Min to Max. All three arguments have the same type: FMath::Clamp(Value, 0.0f, 1.0f) */
+    /** Value limited to Min through Max; all three arguments share one type */
     template <typename NumberType>
     [[nodiscard]] static constexpr NumberType Clamp(NumberType Value, NumberType Min, NumberType Max)
     {
@@ -168,7 +166,7 @@ public: // Functions
         return static_cast<int32>(std::lround(Value));
     }
 
-    /** What is left of Value after taking the nearest whole multiple of Divisor, from -Divisor / 2 to Divisor / 2 */
+    /** What is left of Value after taking the nearest whole multiple of Divisor */
     [[nodiscard]] static float Remainder(float Value, float Divisor)
     {
         return std::remainder(Value, Divisor);
@@ -186,14 +184,14 @@ public: // Functions
         return std::isnan(Value);
     }
 
-    /** The largest power of two at or below Value; Value is above 0. Exact, as it only reads and sets the exponent */
+    /** The largest power of two at or below Value; Value is above 0 */
     [[nodiscard]] static float FloorToPowerOfTwo(float Value)
     {
         int32 Exponent = 0;
         return std::frexp(Value, &Exponent) == 0.5f ? Value : std::ldexp(1.0f, Exponent - 1);
     }
 
-    /** The smallest power of two at or above Value; Value is above 0. Exact, as it only reads and sets the exponent */
+    /** The smallest power of two at or above Value; Value is above 0 */
     [[nodiscard]] static float CeilToPowerOfTwo(float Value)
     {
         int32 Exponent = 0;
@@ -214,7 +212,7 @@ public: // Functions
         return std::countr_zero(Value);
     }
 
-    /** Value with its bits rotated Count places toward the high end; the bits leaving the top come in at the bottom */
+    /** Value with its bits rotated Count places toward the high end */
     template <std::unsigned_integral BitsType>
     [[nodiscard]] static constexpr BitsType RotateLeft(BitsType Value, int32 Count)
     {

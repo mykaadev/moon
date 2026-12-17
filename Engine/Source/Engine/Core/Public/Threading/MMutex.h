@@ -2,8 +2,7 @@
 
 #include <mutex>
 
-// Lets one thread at a time into a section of code. Prefer MScopeLock over calls to Lock
-// and Unlock
+// Lets one thread at a time into a section of code; prefer MScopeLock
 class MMutex final
 {
 public: // Functions
@@ -28,11 +27,6 @@ private: // Variables
 };
 
 // Holds a mutex locked for as long as the scope lasts
-//
-//     {
-//         MScopeLock Lock(QueueMutex);
-//         Queue.Add(Item);
-//     }   // unlocked here
 class MScopeLock final
 {
 public: // Functions

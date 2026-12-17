@@ -2,11 +2,7 @@
 
 #include "Math/FVector.h"
 
-// A plane as a unit normal and a distance: a point lies on it when Normal · Point + Distance is 0, and on the side the
-// normal faces when it is above 0. Laid out as four floats, as shaders read a plane
-//
-//     const FPlane Floor = FPlane(FVector::Up(), 0.0f);
-//     const bool bAbove = Floor.GetDistance(Point) > 0.0f;
+// A plane as unit Normal and Distance
 struct FPlane final
 {
 public: // Functions

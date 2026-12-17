@@ -9,14 +9,7 @@
 template <typename SignatureType>
 class TFunction;
 
-// Holds any callable with a matching signature: a lambda, a free function, or an object
-// with operator(). Copyable
-//
-//     TFunction<int32(int32, int32)> Add = [](int32 A, int32 B) { return A + B; };
-//     int32 Sum = Add(2, 3);
-//
-// Calling an empty TFunction is a checked error. Test with IsSet() first when it can be
-// empty
+// Holds any callable with a matching signature; calling an empty one is a checked error
 template <typename ReturnType, typename... ParamTypes>
 class TFunction<ReturnType(ParamTypes...)> final
 {

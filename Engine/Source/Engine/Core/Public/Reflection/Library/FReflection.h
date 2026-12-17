@@ -14,13 +14,7 @@
 
 #include <type_traits>
 
-// Reads types at compile time with C++26 reflection. A type is reflected when it, or a class it
-// derives from, has at least one MPROPERTY; its description is built once, at first use, and lists
-// the properties it inherits first. A property holds a value type, an enum, a reflected struct, or
-// a TArray of one of these
-//
-//     const FStructInfo& Health = FReflection::GetStruct<FHealthComponent>();
-//     for (const FPropertyInfo& Property : Health.Properties) { ... Property.Get<float>(&Component) ... }
+// Reads types at compile time with C++26 reflection and builds each description once
 class FReflection final
 {
 public: // Functions
@@ -34,7 +28,7 @@ public: // Functions
         return Info;
     }
 
-    /** The enum EnumType's description, built at the first call: its values and their names. Empty when the compiler has no reflection */
+    /** The enum EnumType's description: its values and names; empty without compiler reflection */
     template <typename EnumType>
     [[nodiscard]] static const FEnumInfo& GetEnum()
     {
@@ -61,16 +55,16 @@ public: // Functions
         return false;
     }
 
-    /** A property's name for people: "MaxHealth" becomes "Max Health", and a bool's "bVisible" becomes "Visible" */
+    /** A property's name for people: "MaxHealth" becomes "Max Health" */
     [[nodiscard]] static FString MakePropertyDisplayName(FStringView Name, bool bIsBool);
 
-    /** A type's name for people, without its prefix and the word Component: "FSpriteComponent" becomes "Sprite" */
+    /** A type's name for people, without its prefix and the word Component */
     [[nodiscard]] static FString MakeTypeDisplayName(FStringView Name);
 
-    /** True when Property holds the same value in A and B, two instances of its type; structs compare property by property */
+    /** True when Property holds the same value in A and B; structs compare property by property */
     [[nodiscard]] static bool IsEqual(const FPropertyInfo& Property, const void* A, const void* B);
 
-    /** Copies Property's value from From to To, two instances of its type; structs copy property by property */
+    /** Copies Property's value from From to To, two instances of its type */
     static void Copy(const FPropertyInfo& Property, void* To, const void* From);
 
     /** The property of Struct named Name, or null when it has none */
@@ -121,7 +115,7 @@ public: // Functions
         return "";
     }
 
-    /** True when the editor shows Property of Struct for Object: it has no EditCondition, or the sibling it reads holds one of its values */
+    /** True when the editor shows Property of Struct for Object, by its EditCondition */
     [[nodiscard]] static bool IsConditionMet(const FStructInfo& Struct, const FPropertyInfo& Property, const void* Object);
 
     /** True when Property holds its default value in Object */
@@ -132,7 +126,7 @@ public: // Functions
 
 private:
 #if ENGINE_WITH_REFLECTION
-    /** The data members of Type, with those of its base classes first, so a type shows what it inherits */
+    /** The data members of Type, with those of its base classes first */
     [[nodiscard]] static consteval std::vector<std::meta::info> GetMembers(std::meta::info Type)
     {
         std::vector<std::meta::info> Members;
@@ -159,7 +153,7 @@ private:
     template <typename ValueType>
     static void DescribeValue(FPropertyInfo& Property);
 
-    /** Finds the sibling that each property's edit condition reads, and the values that show it; Conditions holds each property's condition as written, at the same index, empty for always. Checks that each condition names a bool or an enum value of Struct */
+    /** Finds the sibling and values each edit condition reads; checks each names a bool or enum */
     static void ResolveConditions(FStructInfo& Struct, const TArray<FString>& Conditions);
 
     /** True when ValueType is a TArray */
@@ -215,7 +209,7 @@ private:
         Elements.Insert(MoveTemp(Moved), To);
     }
 
-    /** True when A and B, two TArrays of ElementType, have as many elements and each pair is equal; struct elements compare property by property */
+    /** True when two TArrays have equal counts and equal elements; structs compare by property */
     template <typename ElementType>
     [[nodiscard]] static bool AreListsEqual(const void* A, const void* B)
     {
@@ -255,7 +249,7 @@ private:
         *static_cast<ValueType*>(To) = *static_cast<const ValueType*>(From);
     }
 
-    /** Builds the description of the enum EnumType. A value named Count only counts the others, so it is left out */
+    /** Builds the description of the enum EnumType */
     template <typename EnumType>
     [[nodiscard]] static FEnumInfo DescribeEnum()
     {

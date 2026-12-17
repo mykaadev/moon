@@ -9,8 +9,7 @@ TEST_CASE("FColor::FromHex reads colors as design documents write them")
     CHECK(FColor::FromHex(0x181B21, 56) == FColor(24, 27, 33, 56));
 }
 
-// Reference values: WCAG 2 defines black on white as 21:1, and the WebAIM contrast checker
-// gives 4.54:1 for #767676 on white, the darkest grey that passes for text on white
+// Reference values from WCAG 2 and the WebAIM contrast checker
 TEST_CASE("FColor::GetContrastRatio matches the WCAG reference values")
 {
     CHECK(FColor::GetContrastRatio(FColor::Black(), FColor::White()) == doctest::Approx(21.0f));

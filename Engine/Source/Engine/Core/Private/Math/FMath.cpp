@@ -2,10 +2,9 @@
 
 #include <limits>
 
-// Everything here is worked out in double precision with sums, products, quotients and square roots, which
-// every processor rounds the same way, and rounded to a float once at the end. No call into the C library but fmod, floor and the square root, whose results are exact
+// Computed in double precision, then rounded to float once
 
-// Half of pi as two numbers: the first has few enough digits that its products with whole numbers are exact
+// Half of pi as two numbers, so products with whole numbers are exact
 static constexpr double HalfPiHigh = 1.57079632673412561417;
 static constexpr double HalfPiLow = 6.07710050650619224932e-11;
 static constexpr double HalfPi = 1.57079632679489661923;
@@ -40,8 +39,7 @@ static double CosineNearZero(double Angle)
         + Square * (-1.0 / 3628800.0 + Square * (1.0 / 479001600.0))))));
 }
 
-// The whole number nearest to Value, which is far below 2^51, as a double; its lowest bits are those of OutBits. The sum
-// with RoundingPlace has no room for digits behind the point, which is many times faster than a call to round
+// The nearest whole number to Value, far below 2^51, as a double; its low bits go to OutBits
 static double RoundToWhole(double Value, uint64& OutBits)
 {
     const double Moved = Value + RoundingPlace;
@@ -52,7 +50,7 @@ static double RoundToWhole(double Value, uint64& OutBits)
 // The sine of Radians, turned ahead by Quarters quarter turns
 static double SineOf(double Radians, uint64 Quarters)
 {
-    // Past this, a float has few digits left for the angle, and the parts of half a pi no longer take it away exactly
+    // Past this, a float has too few digits left for the angle
     if (!(std::fabs(Radians) < 1.0e9))
     {
         Radians = std::fmod(Radians, 4.0 * HalfPi);
@@ -113,7 +111,7 @@ static double LogarithmOf(double Value)
                             : (Value < 0.0 ? std::numeric_limits<double>::quiet_NaN() : Value);
     }
 
-    // Value is Part, from the square root of a half to that of two, times a power of two: the double's own exponent
+    // Value is Part times a power of two: the double's own exponent
     const uint64 Moved = FMath::BitCast<uint64>(Value) - FMath::BitCast<uint64>(SquareRootOfHalf);
     const int64 Whole = static_cast<int64>(Moved) >> DigitBits;
     const double Part = FMath::BitCast<double>(FMath::BitCast<uint64>(Value) - (static_cast<uint64>(Whole) << DigitBits));

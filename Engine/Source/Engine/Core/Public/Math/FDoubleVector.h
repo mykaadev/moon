@@ -4,8 +4,7 @@
 
 #include <format>
 
-// A location in double precision, in centimeters, for places too far apart for floats: a float
-// keeps about a millimeter at 100 km, a double keeps that at the size of the solar system
+// A double-precision location in centimeters for places too far apart for floats
 struct FDoubleVector final
 {
     /** Forward component, in centimeters */

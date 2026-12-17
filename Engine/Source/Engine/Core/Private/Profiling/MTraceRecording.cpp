@@ -70,7 +70,7 @@ public: // Functions
         return true;
     }
 
-    /** Reads one frame of a file of Format at Offset and moves past it, its names looked up in Names; false when the bytes end first */
+    /** Reads one frame of Format at Offset, advancing past it; false when the bytes end first */
     [[nodiscard]] static bool TakeFrame(TArrayView<const uint8> Bytes, int32& Offset, uint32 Format, TArrayView<const char* const> Names, FTraceFrame& Frame)
     {
         const auto NameAt = [Names](uint32 Index) -> const char*
@@ -283,7 +283,7 @@ TResult<void> MTraceRecording::Save(FStringView Path) const
 
 FString MTraceRecording::WriteChromeTrace() const
 {
-    // Each zone a complete event in microseconds, and each counter a counter event at its frame's start
+    // Each zone a complete event in microseconds, each counter at its frame's start
     TArray<FString> Events;
     const uint64 Origin = Frames.IsEmpty() ? 0 : Frames[0].StartNanoseconds;
     const auto Microseconds = [](uint64 Nanoseconds)

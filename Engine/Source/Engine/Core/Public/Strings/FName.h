@@ -4,12 +4,7 @@
 #include "Strings/FStringView.h"
 #include "Strings/Library/FChar.h"
 
-// A key: a name and the hash of its lowercase form. A constant's hash is made at compile
-// time, and two names compare by their hashes, so "Mesh" equals "mesh". A name made from text
-// read at runtime views that text, which must outlive it
-//
-//     static constexpr FName Sound = FName("Sound");
-//     const bool bIsSound = FName::FromRuntime(TypeText) == Sound;
+// A key of a name and the hash of its lowercase form; runtime text must outlive it
 class FName final
 {
 public: // Functions
@@ -22,7 +17,7 @@ public: // Functions
     {
     }
 
-    /** The name Text, read at runtime, such as from a file; the name views Text, so it is for lookups and comparisons while Text lives */
+    /** The name Text read at runtime; it views Text, so Text must outlive it */
     [[nodiscard]] static constexpr FName FromRuntime(FStringView Text) { return FName(Text); }
 
     /** The name's text, as it was written */

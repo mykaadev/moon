@@ -2,10 +2,7 @@
 
 #include "CoreTypes.h"
 
-// The icons a module can pick for its tools, named after what each picture shows. The UI's
-// theme draws each one from its icon font
-//
-//     SUI::Button("Build", EUIButton::Primary, EUIIcon::Hammer);
+// The icons a module can pick for its tools, named after what each picture shows
 enum class EUIIcon : uint8
 {
     None,               // No icon
@@ -75,8 +72,7 @@ enum class EUIIcon : uint8
     Count,              // Not an icon: the number of icons
 };
 
-// The named colors a module can pick for its types of things, such as an asset type in the
-// Content Browser. The UI's theme gives each one its color
+// The named colors a module can pick for its types of things
 enum class EUIHue : uint8
 {
     Gray,   // A light gray

@@ -1,8 +1,7 @@
 #include "Math/MRandomStream.h"
 #include "TestHelpers.h"
 
-// Reference values of the published SplitMix64 sequence for seed 0. They protect the
-// promise that a seed gives the same run on every compiler and platform
+// Reference values of the published SplitMix64 sequence for seed 0
 TEST_CASE("MRandomStream follows the SplitMix64 reference sequence")
 {
     MRandomStream Random(0);

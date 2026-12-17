@@ -18,13 +18,7 @@ enum class ECaseSensitivity : uint8
     Insensitive, // Compares ASCII letters without regard to case
 };
 
-// A read-only view of UTF-8 text that someone else owns: a string literal, a string
-// object, or part of either. Cheap to copy and to pass by value. The text must outlive
-// the view, and it does not always end with a null character
-//
-//     void Greet(FStringView Name);
-//     Greet("World");          // a literal
-//     Greet(PlayerName);       // an FString
+// A read-only view of UTF-8 text owned elsewhere; the text must outlive the view
 class FStringView final
 {
 public: // Functions
@@ -195,7 +189,7 @@ public: // Functions
     /** The text as a floating-point number, or nothing when it is not exactly one */
     [[nodiscard]] TOptional<double> ToDouble() const;
 
-    /** The text as a single-precision number, rounded once from the text, or nothing when it is not exactly one */
+    /** The text as a single-precision number, or nothing when not exactly one */
     [[nodiscard]] TOptional<float> ToFloat() const;
 
     /** The text as a standard string view, for calls into the standard library */

@@ -5,8 +5,7 @@
 
 #include <format>
 
-// A 3D vector of floats in world space: left-handed, +X forward, +Y right, +Z up, one
-// unit is one centimeter
+// A 3D float vector in world space: left-handed, +X forward, +Y right, +Z up
 struct FVector final
 {
     /** Forward component, in centimeters */

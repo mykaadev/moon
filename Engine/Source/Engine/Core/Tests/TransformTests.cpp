@@ -18,7 +18,7 @@ TEST_CASE("Rotators survive a trip through quaternions, and angles normalize to 
     CHECK(FRotator::NormalizeAxis(-180.0f) == doctest::Approx(180.0f));
     CHECK(FRotator(0.0f, 350.0f, 0.0f).Equals(FRotator(0.0f, -10.0f, 0.0f)));
 
-    // Straight up, yaw and roll turn about the same axis, so the angles may differ but the rotation is the same
+    // Straight up, yaw and roll turn about the same axis
     const FQuat StraightUp = FRotator(90.0f, 40.0f, 0.0f).ToQuat();
     const FRotator Angles = StraightUp.ToRotator();
     CHECK(Angles.Pitch == doctest::Approx(90.0f));

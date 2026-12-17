@@ -3,21 +3,7 @@
 #include "CoreMinimal.h"
 #include "Modules/MRegistry.h"
 
-// The registries of a program, one of each type, found by type. The module that owns a type
-// of registry makes it with Add at the start of its Register; every module after it adds descs
-// through Get. Once every module registered, the registries are checked and frozen, so a desc
-// never moves and any thread may read them. A registry that still takes descs after the freeze,
-// such as the commands, is read on the main thread only, and a pointer into it holds until its
-// next Register or Unregister
-//
-//     void Register(MRegistries& Registries) override
-//     {
-//         FCommandDesc Mute;
-//         Mute.Id = "audio.mute";
-//         Mute.Title = "Mute";
-//         Mute.Run = ...;
-//         Registries.GetRegistry<MCommands>().Register(Mute);
-//     }
+// The program's registries, one per type, found by type
 class MRegistries final
 {
 public: // Functions
@@ -30,7 +16,7 @@ public: // Functions
     MRegistries(const MRegistries&) = delete;
     MRegistries& operator=(const MRegistries&) = delete;
 
-    /** Makes the registry RegistryType, or keeps the one already made; the module that owns the registry calls it */
+    /** Makes the registry RegistryType, or keeps the one already made */
     template <typename RegistryType>
         requires TIsDerivedFrom<RegistryType, MRegistry>
     RegistryType& AddRegistry()
@@ -68,14 +54,13 @@ public: // Functions
         return const_cast<MRegistries*>(this)->GetRegistry<RegistryType>();
     }
 
-    /** Checks every registry's descs, then freezes them all: a later Register or Add is a check failure */
+    /** Checks every registry's descs, then freezes them all */
     void ValidateAndFreeze();
 
     /** Whether the registries froze */
     [[nodiscard]] bool IsFrozen() const { return bFrozen; }
 
-    /** The module whose Register runs now; "Program" once the registries froze, for what the program adds as it
-     *  runs; empty before */
+    /** The module whose Register runs now; "Program" after the freeze; empty before */
     [[nodiscard]] FStringView GetRegisteringModule() const { return RegisteringModule; }
 
 private:

@@ -3,38 +3,25 @@
 #include "CoreMinimal.h"
 #include "Strings/FName.h"
 
-// The base of a registry that modules fill in their Register hook. Each registry keeps descs
-// by key and checks a new one the same way: no registration once the registries froze, and no
-// key twice. A duplicate names both modules
-//
-//     void MCommands::Register(FCommandDesc Command)
-//     {
-//         const FName Key = FName::FromRuntime(Command.Id);
-//         const int32* const Found = Indices.Find(Key.GetTypeHash());
-//         ...
-//         CheckRegister(Key, &FoundKey, Modules[*Found]);
-//     }
+// The base of a module-filled registry: no registration after freeze, no duplicate keys
 class MRegistry
 {
 public: // Functions
     /** Destructor */
     virtual ~MRegistry() = default;
 
-    /** Checks, once every module registered, that each desc names only registered things; a check failure names the desc */
+    /** Checks after all modules register that each desc names only registered things */
     virtual void Validate(const class MRegistries& /*Registries*/) const {}
 
 protected:
-    /**
-     * Checks that a desc with Key may be added now: the registries are not frozen, and FoundKey, the key of the
-     * desc already kept under Key's hash, is null. FoundModule is the module that added that desc
-     */
+    /** Checks that a desc with Key may be added now */
     void CheckRegister(FName Key, const FName* FoundKey, FStringView FoundModule) const;
 
-    /** The module whose Register runs now, to keep with each desc; empty outside the modules' Register calls */
+    /** The module whose Register runs now, to keep with each desc */
     [[nodiscard]] FStringView GetRegisteringModule() const;
 
 protected: // Variables
-    /** Whether descs may still be added after the registries froze, as the tools add theirs once they start */
+    /** Whether descs may still be added after the registries froze */
     bool bRegistersAfterFreeze = false;
 
 private:

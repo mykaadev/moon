@@ -64,7 +64,7 @@ The tool writes a C++ file for each program, with one line for each module that 
 
 ## The module list
 
-<!-- stop {"id": "linked", "file": "Engine/Source/Engine/Core/Public/Modules/MModule.h", "from": "Makes one of each module", "to": "CreateLinked()", "mark": ["CreateLinked()"], "checked": "64be92fc15cd"} -->
+<!-- stop {"id": "linked", "file": "Engine/Source/Engine/Core/Public/Modules/MModule.h", "from": "Makes one of each linked module", "to": "CreateLinked()", "mark": ["CreateLinked()"], "checked": "51a3e3f3142e"} -->
 
 CreateLinked makes one object for each module in the program. The build writes this function, so the list always agrees with the code that is linked.
 

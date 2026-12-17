@@ -4,8 +4,7 @@
 #include "Math/FVector.h"
 #include "Reflection/PropertyMarkers.h"
 
-// Where something is, how it is turned and how large it is: scale first, then rotation,
-// then location. Relative to a parent, or to the world when there is no parent
+// Scale, then rotation, then location; relative to a parent, or the world without one
 struct FTransform final
 {
 public: // Functions
@@ -18,19 +17,19 @@ public: // Functions
     /** Direction turned and scaled from this transform's space, without the location */
     [[nodiscard]] FVector TransformVector(const FVector& Vector) const;
 
-    /** Position moved from the space this transform is relative to into this transform's space: the inverse of TransformPosition */
+    /** Moves Position from the relative space into this transform's space */
     [[nodiscard]] FVector InverseTransformPosition(const FVector& Position) const;
 
-    /** The box around the box from Min to Max moved from this transform's space, given in OutMin and OutMax */
+    /** The box around the box from Min to Max moved from this space */
     void TransformBox(const FVector& Min, const FVector& Max, FVector& OutMin, FVector& OutMax) const;
 
-    /** This transform, relative to Parent, made relative to Parent's own space: a child's local transform times its parent's world transform gives its world transform */
+    /** This transform, relative to Parent, made relative to Parent's own space */
     [[nodiscard]] FTransform operator*(const FTransform& Parent) const;
 
     /** This transform as seen from Other: the local transform that, times Other, gives this one */
     [[nodiscard]] FTransform GetRelativeTo(const FTransform& Other) const;
 
-    /** The transform Alpha of the way from A to B: locations and scales blend in a line, rotations along the shorter arc */
+    /** The transform Alpha of the way from A to B */
     [[nodiscard]] static FTransform Blend(const FTransform& A, const FTransform& B, float Alpha);
 
     /** True when location, rotation and scale each match Other's within Tolerance */

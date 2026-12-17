@@ -17,8 +17,7 @@ public: // Functions
     }
 };
 
-// The expected times are worked out by hand from the zones: exclusive time is the zone's
-// time minus the time of the zones one level deeper inside it, on the same thread
+// Expected times are worked out by hand: exclusive time is zone time minus deeper zones
 TEST_CASE("Frame timers sum inclusive and exclusive time per zone name")
 {
     FTraceFrame Frame;

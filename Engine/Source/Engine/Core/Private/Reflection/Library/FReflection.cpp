@@ -14,7 +14,7 @@ FString FReflection::MakePropertyDisplayName(FStringView Name, bool bIsBool)
 
 FString FReflection::MakeTypeDisplayName(FStringView Name)
 {
-    // The type prefix (F, M, S, T, E or I) and the word Component say what type of code it is, not what it is
+    // The type prefix and the word Component say what type of code it is
     FStringView Words = Name;
     if (Words.Len() > 1 && FStringView("FMSTEI").Contains(Words.Left(1)) && FChar::IsUpper(Words[1]))
     {
@@ -29,8 +29,7 @@ FString FReflection::MakeTypeDisplayName(FStringView Name)
 
 FString FReflection::SpaceWords(FStringView Name)
 {
-    // A word starts at a capital after a small letter, at a capital that starts a small-letter run after
-    // capitals or a digit ("HTTPServer" is "HTTP Server"), and at a digit after a letter ("Axis2D" is "Axis 2D")
+    // Word breaks in a name, such as a capital after lowercase
     FString Result;
     for (int32 Index = 0; Index < Name.Len(); ++Index)
     {

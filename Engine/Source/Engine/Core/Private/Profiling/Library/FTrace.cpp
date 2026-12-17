@@ -28,8 +28,7 @@ double FTraceZone::GetMilliseconds() const
 
 TArray<FTraceTimer> FTrace::ComputeTimers(const FTraceFrame& Frame)
 {
-    // The time of each zone's children, found by looking for zones one level deeper
-    // that lie inside it on the same thread
+    // Each zone's children time: zones one level deeper inside it on the same thread
     TArray<FTraceTimer> Timers;
     for (const FTraceZone& Zone : Frame.Zones)
     {
@@ -141,7 +140,7 @@ void FTrace::AddGpuZone(uint64 FrameIndex, const char* Name, uint64 StartNanosec
         Current.Zones.Add(Zone);
         return;
     }
-    // The GPU finishes a frame after the CPU has moved on, so its frame is usually among the kept ones
+    // The GPU finishes a frame after the CPU has moved on
     for (int32 Index = Frames.Num() - 1; Index >= 0; --Index)
     {
         if (Frames[Index].Index == FrameIndex)

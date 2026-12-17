@@ -8,11 +8,7 @@
 #include <concepts>
 #include <memory>
 
-// One of several owners of a heap object. The object is destroyed when its last
-// TSharedPtr goes away. Use it only when ownership is truly shared
-//
-//     TSharedPtr<FTexture> Texture = MakeShared<FTexture>(Size);
-//     TSharedPtr<FTexture> AlsoOwner = Texture;   // two owners now
+// One of several owners of a heap object, destroyed when the last owner goes
 template <typename ObjectType>
 class TSharedPtr final
 {
@@ -108,11 +104,7 @@ private: // Variables
     std::shared_ptr<ObjectType> Pointer;
 };
 
-// A reference to an object that TSharedPtrs own. It does not keep the object alive;
-// Pin() returns an owner when the object still exists
-//
-//     TWeakPtr<FTexture> Cached = Texture;
-//     if (TSharedPtr<FTexture> Alive = Cached.Pin()) { ... }
+// A reference to a TSharedPtr-owned object that does not keep it alive
 template <typename ObjectType>
 class TWeakPtr final
 {

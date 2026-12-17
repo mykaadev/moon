@@ -3,16 +3,7 @@
 #include "CoreMinimal.h"
 #include "Jobs/JobsTypes.h"
 
-// Runs work on worker threads. A job splits a range of items into batches; workers take
-// batches, and the thread that waits on a job takes batches too instead of sleeping, so no
-// thread idles while there is work. With no workers, every job runs at once, on the thread
-// that starts it. The application owns one; loading, decoding and physics use it, while
-// gameplay stays on the main thread
-//
-//     Jobs.ParallelFor(Rocks.Num(), 64, [&Rocks](int32 Begin, int32 End, int32)
-//     {
-//         for (int32 Index = Begin; Index < End; ++Index) { Rocks[Index].Update(); }
-//     });
+// Runs work on worker threads; waiting threads help, and with no workers jobs run at once
 class MJobSystem final
 {
 public: // Functions
@@ -34,13 +25,13 @@ public: // Functions
     /** Starts Work over Count items, in batches of at least MinBatch, and returns at once */
     [[nodiscard]] FJobHandle Start(int32 Count, int32 MinBatch, FJobWork Work);
 
-    /** Starts Task once, keeps its handle in Handles until the caller empties them, and returns the handle */
+    /** Starts Task once and keeps its handle in Handles */
     FJobHandle* StartTask(TFunction<void()> Task, TArray<TUniquePtr<FJobHandle>>& Handles);
 
     /** Returns once the job is done, running its batches and others meanwhile */
     void Wait(const FJobHandle& Job);
 
-    /** Returns once the job is done, running only its own batches meanwhile, so the caller never runs unrelated work */
+    /** Returns once the job is done, running only its own batches meanwhile */
     void WaitOwn(const FJobHandle& Job);
 
     /** True when Job's work is all done; true for an empty handle */
@@ -49,11 +40,11 @@ public: // Functions
     /** Runs Work over Count items, in batches of at least MinBatch, and returns once all are done */
     void ParallelFor(int32 Count, int32 MinBatch, FJobWork Work);
 
-    /** The index of the calling thread: 0 for any thread that is not a worker, 1 to GetWorkerCount for the workers */
+    /** The index of the calling thread; 0 for any thread that is not a worker */
     [[nodiscard]] static int32 GetCurrentWorkerIndex();
 
 private: // Functions
-    /** Returns once the job is done, running its own batches meanwhile, and other jobs' batches too when bAnyJob */
+    /** Returns once the job is done, running other jobs' batches too when bAnyJob */
     void WaitFor(const FJobHandle& Job, bool bAnyJob);
 
 private: // Variables

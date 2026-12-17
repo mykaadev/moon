@@ -248,7 +248,7 @@ TResult<FCommandResult> MCommands::Run(FStringView Id, const MCommandArguments& 
 
 TResult<FCommandResult> MCommands::CountRun(FStringView Line, EChangeSource Source, TResult<FCommandResult> Result)
 {
-    // The console and the tools print their own errors; a failure in the editor's panels and menus warns in the log
+    // The console and tools print their own errors; panel failures warn in the log
     ++RunCount;
     if (!Result.IsOk() && Source == EChangeSource::Editor)
     {

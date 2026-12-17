@@ -21,40 +21,7 @@ class FTomlNode;
 
 #include <type_traits>
 
-// Typed settings in layers: the code's defaults, then the project's file, the platform's
-// file, the user's file, the command line and the console, each overriding the ones before.
-// Code registers a setting and reads it; people change it, in files, on the command line,
-// or in the console:
-//
-//     FSettingDesc Desc;
-//     Desc.Name = "r.VSync";
-//     Desc.Description = "Wait for the display";
-//     TSetting<bool> VSync = Settings.Register<bool>(Desc, true);
-//     if (VSync.Get()) { ... }
-//
-// Files are TOML, with the area as the table:
-//
-//     [r]
-//     VSync = false
-//
-// A module keeps its settings in a struct whose members are marked Setting, and registers it;
-// its subsystems read the struct in Initialize and again in OnSettingsChanged:
-//
-//     struct FAudioSettings final
-//     {
-//         static constexpr FStringView Prefix = "audio";
-//         static constexpr FStringView Section = "Audio";
-//
-//         MPROPERTY(Setting, Tooltip("How loud every sound plays"))
-//         float Volume = 1.0f;
-//     };
-//     Settings.Register<FAudioSettings>();
-//     const float Volume = Settings.GetSettings<FAudioSettings>().Volume;
-//
-// Values for settings that no code has registered yet are kept, so a setting that registers
-// later still gets them. A program keeps its settings with its registries, so modules register
-// theirs in Register; the program adds its own once the registries froze. The main thread uses
-// the settings
+// Typed settings in layers, each overriding the ones before
 class MSettings final : public MRegistry
 {
 public: // Functions
@@ -67,7 +34,7 @@ public: // Functions
     MSettings(const MSettings&) = delete;
     MSettings& operator=(const MSettings&) = delete;
 
-    /** Adds a setting with its default value and returns a handle to read it. The name must be new and of the form "area.Name" */
+    /** Adds a setting with its default and returns a handle; the name must be new, "area.Name" */
     template <CSettingValue ValueType>
     [[nodiscard]] TSetting<ValueType> Register(FSettingDesc Desc, ValueType Default)
     {
@@ -75,8 +42,7 @@ public: // Functions
         return TSetting<ValueType>(&GetStorage<ValueType>(Entry));
     }
 
-    /** Adds a setting for each member of StructType marked Setting, named StructType::Prefix.Member and shown under
-     *  StructType::Section, with the member's default; returns the values, which the settings keep up to date */
+    /** Adds a setting for each Setting-marked member of StructType; returns its live values */
     template <typename StructType>
         requires(!CSettingValue<StructType>)
     const StructType& Register()
@@ -88,7 +54,7 @@ public: // Functions
         return Values;
     }
 
-    /** The values of the registered settings struct StructType; a check failure when it is not registered */
+    /** The values of the registered settings struct StructType */
     template <typename StructType>
         requires(!CSettingValue<StructType>)
     [[nodiscard]] const StructType& GetSettings() const
@@ -96,8 +62,7 @@ public: // Functions
         return *static_cast<const StructType*>(GetStructValues(FReflection::GetStruct<StructType>()));
     }
 
-    /** Runs OnChanged with the struct after each change of a setting of a registered settings struct, until
-     *  RemoveOnStructChanged(Owner). For the services that own subsystems or are not one; a subsystem uses OnSettingsChanged */
+    /** Runs OnChanged after each change to a registered settings struct, until removed by Owner */
     void AddOnStructChanged(const void* Owner, TFunction<void(const FStructInfo&)> OnChanged);
 
     /** Stops running what AddOnStructChanged gave for Owner */
@@ -115,7 +80,7 @@ public: // Functions
     /** Removes the setting Name. Its handles become invalid; its values in the layers are kept */
     void Unregister(FStringView Name);
 
-    /** Replaces the values of Layer with those of the TOML file at Path, and remembers the file for SaveFile. A missing file leaves the layer empty */
+    /** Replaces the values of Layer with the TOML file at Path; a missing file leaves it empty */
     TResult<void> LoadFile(ESettingLayer Layer, FStringView Path);
 
     /** Writes the values of Layer to the file it was loaded from. Fails when the layer has no file */
@@ -124,7 +89,7 @@ public: // Functions
     /** Puts the -area.Name=Value arguments of CommandLine into the command-line layer */
     void LoadCommandLine(const MCommandLine& CommandLine);
 
-    /** Sets Name to the value in Text, in Layer. Fails with a reason for an unknown name, a read-only setting, or text that is not a value of its type */
+    /** Sets Name to the value in Text, in Layer; fails for bad names, read-only or bad text */
     TResult<void> SetValue(FStringView Name, FStringView Text, ESettingLayer Layer);
 
     /** Removes the value of Name from Layer, so the layers below decide again */
@@ -227,11 +192,10 @@ private:
     /** The number of layers */
     static constexpr int32 LayerCount = static_cast<int32>(ESettingLayer::Console) + 1;
 
-    /** Adds the entry of a new setting and gives it its value; Property and Field are the member it keeps equal to the value, or null */
+    /** Adds the entry of a new setting and gives it its value */
     FEntry& AddEntry(FSettingDesc Desc, ESettingType Type, FString DefaultText, const FPropertyInfo* Property = nullptr, void* Field = nullptr);
 
-    /** Keeps Entry, a settings struct of type Struct, and adds the setting Prefix.Member, shown under Section, for each
-     *  of its members marked Setting */
+    /** Keeps a settings struct and adds a setting for each Setting-marked member */
     void AddStruct(const FStructInfo& Struct, FStringView Prefix, FStringView Section, TUniquePtr<FStructEntry> Entry);
 
     /** The values of the registered settings struct Struct; a check failure when it is not registered */
@@ -255,19 +219,19 @@ private:
     /** The entry of Name, compared without regard to case, or null */
     [[nodiscard]] const FEntry* FindEntry(FStringView Name) const;
 
-    /** Gives Entry the value of its highest layer that holds a valid one, and calls its OnChanged when the value changed */
+    /** Gives Entry the value of its highest valid layer and calls OnChanged when it changed */
     void Resolve(FEntry& Entry);
 
     /** Resolves every entry, for example after a layer changed */
     void ResolveAll();
 
-    /** The value in Text as the canonical text of Type: "true", "42", "0.5", or the option as registered. Empty when Text is not such a value */
+    /** The value in Text as canonical text of Type; empty when Text is not such a value */
     [[nodiscard]] static TOptional<FString> Normalize(const FEntry& Entry, FStringView Text);
 
-    /** Every single value under Table, named after the tables above it: [r] VSync = false is r.VSync. Entries that are not a value with a valid name are reported against Path and left out */
+    /** Every single value under Table, named after the tables above it, such as r.VSync */
     [[nodiscard]] static TArray<FLayerValue> ReadTable(const FTomlNode& Table, FStringView Prefix, FStringView Path);
 
-    /** Text, a value of Type, as a TOML value: bools and whole numbers bare, a float with a point, other text quoted */
+    /** Text, a value of Type, as a TOML value */
     [[nodiscard]] static FString ToTomlValue(ESettingType Type, const FString& Text);
 
     /** The state of Entry for people */

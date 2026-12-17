@@ -10,11 +10,7 @@
 #include <format>
 #include <string_view>
 
-// A 128-bit globally unique identifier. New identifiers are random (version 4 UUIDs), so
-// two that are created anywhere do not collide in practice. The text form is
-// "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx" with lowercase hex digits.
-//
-// A default-constructed FGuid is all zeros and is not valid
+// A 128-bit random version 4 UUID with lowercase hex text
 struct FGuid final
 {
     /** Bits 127 to 96 */
@@ -35,7 +31,7 @@ struct FGuid final
     /** A valid identifier made from Hash alone: the same hash always gives the same identifier */
     [[nodiscard]] static FGuid FromHash(uint64 Hash);
 
-    /** Reads the standard text form. Accepts uppercase and lowercase hex digits. Empty when Text is not a GUID */
+    /** Reads the standard text form; empty when Text is not a GUID */
     [[nodiscard]] static TOptional<FGuid> Parse(FStringView Text);
 
     /** The standard text form */

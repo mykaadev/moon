@@ -3,21 +3,20 @@
 #include "Math/FRotator.h"
 #include "Math/FVector.h"
 
-// A rotation as a unit quaternion, for runtime code: it composes, rotates vectors and
-// blends without the gimbal problems of angles. People author rotations as FRotator
+// A unit-quaternion rotation for runtime code; people author rotations as FRotator
 struct FQuat final
 {
 public: // Functions
     /** No rotation */
     [[nodiscard]] static constexpr FQuat Identity() { return FQuat(0.0f, 0.0f, 0.0f, 1.0f); }
 
-    /** A rotation of Radians about Axis, which must have length 1. About Up, a positive angle turns Forward toward Right */
+    /** A rotation of Radians about unit Axis; about Up, positive turns Forward toward Right */
     [[nodiscard]] static FQuat FromAxisAngle(const FVector& Axis, float Radians);
 
-    /** The rotation that turns the X, Y and Z axes onto the unit axes X, Y and Z, which are square to each other */
+    /** The rotation that turns the X, Y and Z axes onto the unit axes */
     [[nodiscard]] static FQuat FromAxes(const FVector& X, const FVector& Y, const FVector& Z);
 
-    /** The shortest rotation that turns From onto To; both have length 1. Opposite vectors give half a turn about an axis across From */
+    /** The shortest rotation from unit From to unit To; opposite vectors give half a turn */
     [[nodiscard]] static FQuat FromTo(const FVector& From, const FVector& To);
 
     /** The rotation that applies Other first, then this one */

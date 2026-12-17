@@ -2,17 +2,11 @@
 
 #include "CoreMinimal.h"
 
-// One value of a parsed TOML document: a table, an array or a single value. A node that is not
-// there (a missing key, an index past the end, a value of another type) is empty, and every lookup
-// on an empty node is empty too, so a path reads in one line. Each node keeps its document alive
-//
-//     const TResult<FTomlNode> Root = FTomlNode::ReadFile(Path);
-//     const FString Name = (*Root)["Project"]["Name"].GetString().Get("Untitled");
-//     for (const FTomlNode& Item : (*Root)["Node"].GetItems()) { ... }
+// One value of a parsed TOML document; a missing node is empty and so is every lookup on it
 class FTomlNode final
 {
 public: // Functions
-    /** Parses Text; an error reads "SourceName:Line: what is wrong.", or "line Line: ..." without a SourceName */
+    /** Parses Text; an error reads "SourceName:Line: what is wrong." */
     [[nodiscard]] static TResult<FTomlNode> Parse(FStringView Text, FStringView SourceName = {});
 
     /** Reads the file at Path and parses it, with Path in the errors */
@@ -36,7 +30,7 @@ public: // Functions
     /** The value under Key of a table, or an empty node */
     [[nodiscard]] FTomlNode operator[](FStringView Key) const;
 
-    /** The node at a path of keys and indices such as "Asset.Import" or "Node[2].Name", or an empty node */
+    /** The node at a path of keys and indices such as "Node[2].Name" */
     [[nodiscard]] FTomlNode AtPath(FStringView Path) const;
 
     /** The items of an array, in order; empty for anything else */

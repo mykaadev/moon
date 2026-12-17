@@ -2,13 +2,7 @@
 
 #include "CoreMinimal.h"
 
-// Writes TOML text in Moon's one style: tables in the order given, one key per line, strings in
-// double quotes with escapes. Every file the engine writes by hand goes through it, so they all
-// read the same and stay valid
-//
-//     FString Text = FTomlWriter::Table("Asset");
-//     Text += FTomlWriter::Line("Id", FTomlWriter::String(Id.ToString()));
-//     Text += FTomlWriter::Line("Type", FTomlWriter::String("Texture"));
+// Writes TOML text in Moon's one style, used by every file the engine writes by hand
 class FTomlWriter final
 {
 public: // Functions
@@ -23,7 +17,7 @@ public: // Functions
     /** Key as TOML writes it: bare when it has only letters, digits, '_' and '-', else quoted */
     [[nodiscard]] static FString Key(FStringView Name);
 
-    /** Text as a TOML string, in double quotes, with quotes, backslashes and control characters escaped */
+    /** Text as a TOML string, in double quotes and escaped */
     [[nodiscard]] static FString String(FStringView Text);
 
     /** A whole number */

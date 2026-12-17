@@ -20,7 +20,7 @@ public: // Functions
         return Parsed;
     }
 
-    /** Reads the properties of Struct from the table TableName of Root, or from Root itself without a TableName */
+    /** Reads the properties of Struct from the table TableName of Root */
     [[nodiscard]] static TResult<void> ReadTable(const FStructInfo& Struct, void* Object, const FTomlNode& Root, FStringView TableName, TArray<FString>* OutUnknownKeys)
     {
         const FTomlNode Table = TableName.IsEmpty() ? Root : Root.AtPath(TableName);
@@ -31,7 +31,7 @@ public: // Functions
         return ReadProperties(Struct, Object, Table, "", OutUnknownKeys);
     }
 
-    /** The names of the tables directly inside Table, sorted. With OutOtherKeys, adds there the keys whose values are not tables */
+    /** The sorted names of tables directly in Table; OutOtherKeys gets keys with non-table values */
     [[nodiscard]] static TArray<FString> GetTableNames(const FTomlNode& Table, TArray<FString>* OutOtherKeys = nullptr)
     {
         TArray<FString> Names;
@@ -50,7 +50,7 @@ public: // Functions
         return Names;
     }
 
-    /** Reads the properties of Struct from Table into Object; Path names the keys in errors. With OutUnknownKeys, adds the path of each key Struct does not have there */
+    /** Reads Struct's properties from Table into Object; OutUnknownKeys gets keys Struct lacks */
     [[nodiscard]] static TResult<void> ReadProperties(const FStructInfo& Struct, void* Object, const FTomlNode& Table, FStringView Path, TArray<FString>* OutUnknownKeys)
     {
         for (const FPropertyInfo& Property : Struct.Properties)
@@ -90,7 +90,7 @@ public: // Functions
         return {};
     }
 
-    /** Reads one value of Property from Node into Value; OutUnknownKeys, when set, gets the keys that a struct inside does not have */
+    /** Reads one Property value from Node into Value */
     [[nodiscard]] static TResult<void> ReadValue(const FPropertyInfo& Property, void* Value, const FTomlNode& Node, FStringView Key, TArray<FString>* OutUnknownKeys)
     {
         switch (Property.Type)
@@ -270,7 +270,7 @@ void FPropertyText::WriteProperties(const FStructInfo& Struct, const void* Objec
             continue;
         }
 
-        // A list of structs is an array of tables, each element with what differs from its type's defaults
+        // A list of structs is an array of tables, one per element
         const FListInfo* const List = Property.List;
         const int32 Count = List != nullptr ? List->GetNum(Value) : 0;
         if (List != nullptr && List->Element.Type == EPropertyType::Struct && Count > 0)

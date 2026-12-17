@@ -3,12 +3,7 @@
 #include "Commands/CommandsTypes.h"
 #include "CoreMinimal.h"
 
-// An undo history that undoable commands run inside. Each run opens a change titled after the
-// command, records the command's line when it worked, and closes the change
-//
-//     History.Begin("Rename Entity", EChangeSource::Console);
-//     History.AddCommand("entity.rename --entity=Ship --name=Hero");
-//     History.End();
+// An undo history for undoable commands
 class MCommandHistory
 {
 public: // Functions

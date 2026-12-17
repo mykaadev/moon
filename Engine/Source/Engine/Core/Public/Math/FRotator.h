@@ -2,9 +2,7 @@
 
 #include "Math/FVector.h"
 
-// A rotation as three angles in degrees, the way people author and read rotations: Roll
-// about X (forward), Pitch about Y (right), Yaw about Z (up), applied roll, then pitch,
-// then yaw. Runtime code turns it into an FQuat
+// A rotation in degrees: Roll about X, Pitch about Y, Yaw about Z, applied in that order
 struct FRotator final
 {
 public: // Functions

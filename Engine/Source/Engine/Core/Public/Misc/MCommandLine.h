@@ -6,12 +6,7 @@
 #include "Strings/FStringView.h"
 #include "Templates/TOptional.h"
 
-// Program arguments of the form `-Flag` and `-Name=Value`
-//
-//     MyGame -Verbose -ExitAfterFrames=60
-//
-// Names are case-insensitive, and "--Name" works as well as "-Name". When a name appears
-// twice, the later value wins. Arguments that do not start with '-' are ignored
+// Program arguments like -Flag and -Name=Value; names ignore case and the later value wins
 class MCommandLine final
 {
 public: // Functions

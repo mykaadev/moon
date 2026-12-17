@@ -10,7 +10,7 @@
 #include "Threading/MMutex.h"
 #include "Threading/TAtomic.h"
 
-// What a trace records, each switched on or off while the program runs; frames are always recorded
+// What a trace records, each switched on or off while running
 enum class ETraceChannel : uint8
 {
     Cpu,      // timed zones
@@ -52,7 +52,7 @@ public: // Variables
     /** How many zones it is inside: 0 for a top-level zone */
     int32 Depth = 0;
 
-    /** The thread the zone ran on: 0 for the thread that marks frames, then 1, 2, ... in order of first use */
+    /** The thread the zone ran on: 0 for the one that marks frames */
     int32 Thread = 0;
 };
 

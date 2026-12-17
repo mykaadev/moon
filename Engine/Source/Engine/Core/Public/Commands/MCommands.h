@@ -6,16 +6,7 @@
 #include "CoreMinimal.h"
 #include "Modules/MRegistry.h"
 
-// The registry of commands, and the one way to run them: menus, shortcuts, the palette, the
-// console and tools all call Run, so they get the same checks and land in the same history.
-// An undoable command opens a change in the history titled with its Title, unless one is open
-// already, which it then joins. Ids compare as names, so "Entity.Rename" finds "entity.rename"
-//
-//     FCommandDesc Rename("entity.rename", "Rename Entity");
-//     Rename.Run = ...;
-//     Commands.Register(Rename);
-//     TResult<FCommandResult> Result =
-//         Commands.RunLine("entity.rename --entity=Ship --name=Hero", EChangeSource::Console);
+// The command registry and the one way to run them
 class MCommands final : public MRegistry
 {
 public: // Functions
@@ -38,8 +29,7 @@ public: // Functions
     /** Removes the command with Id, when there is one */
     void Unregister(FStringView Id);
 
-    /** Gives the command Id the keys Shortcut, such as "Ctrl D", or none when empty. False when there is no such
-     *  command */
+    /** Gives the command Id the keys Shortcut, or none when empty; false when no such command */
     bool SetShortcut(FStringView Id, FStringView Shortcut);
 
     /** The command with Id, or null */
@@ -54,8 +44,7 @@ public: // Functions
     /** True when the command with Id exists and can run now */
     [[nodiscard]] bool CanRun(FStringView Id) const;
 
-    /** Checks the arguments against the command's inputs, then runs it; an undoable one inside a change of the
-     *  history, made by Source */
+    /** Checks arguments against the command's inputs and runs it */
     TResult<FCommandResult> Run(FStringView Id, const MCommandArguments& Arguments, EChangeSource Source);
 
     /** Runs a typed line, such as "entity.create --name=Rock" */
@@ -64,7 +53,7 @@ public: // Functions
     /** The undo history that undoable commands record into, or null */
     [[nodiscard]] MCommandHistory* GetHistory() const { return History; }
 
-    /** Points the commands at InHistory from now on, such as when a tool makes another open document the active one */
+    /** Points the commands at InHistory from now on */
     void SetHistory(MCommandHistory& InHistory) { History = &InHistory; }
 
     /** A number that grows with each command run, whether it worked or not */
@@ -93,12 +82,10 @@ public: // Functions
         };
     }
 
-    /** Command and its inputs as a line to type, the input without a name first, such as
-     *  "entity.create [<name>] [--parent=<entity>]" */
+    /** Command and its inputs as a typed usage line */
     [[nodiscard]] static FString GetUsage(const FCommandDesc& Command);
 
-    /** The input of Command that may be given without its name: its first required one, or else its first input
-     *  unless that is a switch; null when there is none */
+    /** The input Command may take without a name; null when there is none */
     [[nodiscard]] static const FCommandInput* FindPositionalInput(const FCommandDesc& Command);
 
 private: // Variables

@@ -3,8 +3,7 @@
 #include "CoreMinimal.h"
 #include "Settings/SettingsTypes.h"
 
-// A registered setting, for reading its value. Reading is as cheap as reading a member.
-// Valid until the setting is unregistered
+// A registered setting handle; reading is as cheap as a member, valid until unregistered
 template <CSettingValue ValueType>
 class TSetting final
 {

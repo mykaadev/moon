@@ -12,7 +12,7 @@ class FFileWatcherTest final
 public: // Functions
     FFileWatcherTest() = delete;
 
-    /** Polls until a change shows or a few seconds pass, as a watcher that compares stamps looks once a second */
+    /** Polls until a change shows or a few seconds pass */
     [[nodiscard]] static TArray<FFileChange> PollUntilChanged(MFileWatcher& Watcher)
     {
         for (int32 Try = 0; Try < 60; ++Try)

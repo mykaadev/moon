@@ -18,34 +18,14 @@ struct FError final
     FString Message;
 };
 
-/**
- * Builds an FError from a format string
- *
- *     return MakeError("Cannot open '{}'. Make sure that the file exists.", Path);
- */
+/** Builds an FError from a format string */
 template <typename... ArgTypes>
 [[nodiscard]] FError MakeError(TFormatString<ArgTypes...> Format, ArgTypes&&... Arguments)
 {
     return FError(FString::Format(Format, Forward<ArgTypes>(Arguments)...));
 }
 
-// The outcome of an operation that can fail: a value of ValueType, or an FError
-//
-//     TResult<FString> ReadName(FStringView Path)
-//     {
-//         if (...) { return MakeError("'{}' is empty.", Path); }
-//         return Name;
-//     }
-//
-//     TResult<FString> Name = ReadName(Path);
-//     if (Name.IsError())
-//     {
-//         FLog::Error(LogGame, "{}", Name.GetError().Message);
-//         return;
-//     }
-//     Use(Name.GetValue());
-//
-// Ignoring a returned TResult is a compiler warning, because it ignores a possible error
+// The outcome of an operation that can fail: a ValueType value or an FError
 template <typename ValueType>
 class [[nodiscard]] TResult final
 {
@@ -136,12 +116,6 @@ private: // Variables
 };
 
 // The outcome of an operation that can fail and returns nothing on success
-//
-//     TResult<void> Save(FStringView Path)
-//     {
-//         if (...) { return MakeError("The disk is full."); }
-//         return {};   // success
-//     }
 template <>
 class [[nodiscard]] TResult<void> final
 {
@@ -182,17 +156,7 @@ private: // Variables
     TOptional<FError> Error;
 };
 
-// Returns the error of a TResult to the caller, and goes on when it succeeded.
-// The caller returns a TResult or an FError. Given a call, a successful value is
-// dropped on purpose; name the result first when its value matters
-//
-//     TResult<void> Save(FStringView Path)
-//     {
-//         ENGINE_RETURN_IF_ERROR(FFileSystem::CreateDirectories(FPath::GetDirectory(Path)));
-//         const TResult<FString> Text = MakeText();
-//         ENGINE_RETURN_IF_ERROR(Text);
-//         return FFileSystem::WriteTextFile(Path, *Text);
-//     }
+// Returns a TResult's error to the caller and continues on success
 #define ENGINE_RETURN_IF_ERROR(...)                                                     \
     do                                                                                  \
     {                                                                                   \

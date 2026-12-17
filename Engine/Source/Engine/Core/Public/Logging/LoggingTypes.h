@@ -18,13 +18,7 @@ enum class ELogLevel : uint8
     Error,
 };
 
-// A named log channel. Declare one for each area of code, at the top of a .cpp file
-//
-//     static constexpr FLogCategory LogSandbox = FLogCategory("Sandbox");
-//
-// or in a header when many files share it
-//
-//     inline constexpr FLogCategory LogRendering = FLogCategory("Rendering");
+// A named log channel, declared per code area at the top of a .cpp or in a shared header
 struct FLogCategory final
 {
     /** Shown at the start of each message of this category */

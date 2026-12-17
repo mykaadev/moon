@@ -24,14 +24,11 @@ struct FLocalTime
     /** The second, 0 to 60 */
     int32 Second = 0;
 
-    /** Calendar days from 1970-01-01 to this date; two moments' difference counts the midnights between them */
+    /** Calendar days from 1970-01-01 to this date */
     int64 DayNumber = 0;
 };
 
-// What the operating system tells the program: clocks, the local calendar, threads and the environment
-//
-//     const uint64 Start = FSystem::GetMonotonicNanoseconds();
-//     const FLocalTime Now = FSystem::ToLocalTime(FSystem::GetUnixSeconds());
+// What the operating system tells the program: clocks, calendar, threads and environment
 class FSystem final
 {
 public: // Functions

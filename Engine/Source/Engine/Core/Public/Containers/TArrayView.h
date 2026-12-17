@@ -7,12 +7,7 @@
 #include <cstddef>
 #include <span>
 
-// A view of contiguous elements that someone else owns: any container with GetData()
-// and Num(), or a pointer and a count. Cheap to copy and to pass by value. The elements
-// must outlive the view
-//
-//     float Sum(TArrayView<const float> Values);
-//     Sum(MyArray);
+// A view of contiguous elements owned elsewhere; cheap to copy, and elements must outlive it
 template <typename ElementType>
 class TArrayView final
 {

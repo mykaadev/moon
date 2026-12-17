@@ -3,11 +3,7 @@
 #include "Containers/TArrayView.h"
 #include "CoreTypes.h"
 
-// Hashes runs of values, continuing a seed, for data whose content names it. Bytes is the
-// well-known 64-bit XXH64, fast on large buffers such as whole files; numbers are read
-// little-endian, so it gives the same hash on every machine the engine runs on
-//
-//     const uint64 Shape = FHash::Bytes(FHash::Floats(0, {Size.X, Size.Y}), Pixels);
+// Hashes runs of values with a seed; Bytes is XXH64, and numbers read little-endian
 class FHash final
 {
 public: // Functions
@@ -16,7 +12,7 @@ public: // Functions
     /** A hash of Values by their bits, continuing Seed */
     [[nodiscard]] static uint64 Floats(uint64 Seed, TArrayView<const float> Values);
 
-    /** A hash of Bytes and their count, continuing Seed: equal bytes and seeds give equal hashes, and any changed byte gives another, with a 1 in 2^64 chance of a match */
+    /** A hash of Bytes and their count, continuing Seed; equal inputs give equal hashes */
     [[nodiscard]] static uint64 Bytes(uint64 Seed, TArrayView<const uint8> Bytes);
 
 private: // Functions
