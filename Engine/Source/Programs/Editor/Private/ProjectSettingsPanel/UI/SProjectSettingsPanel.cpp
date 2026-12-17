@@ -112,7 +112,7 @@ void SProjectSettingsPanel::DrawSections(const TArray<FSettingsSectionView>& Sec
 void SProjectSettingsPanel::DrawSettings(const TArray<FSettingsSectionView>& Sections)
 {
     SUI::TextInFont(FProjectSettings::DescribeTarget(Data, Editor, Sections), EUIFont::Small, EUITone::Faint);
-    const TArray<FSettingRowView> Rows = FProjectSettings::GetSettingRows(Data, Editor, SUI::IsAnyItemActive());
+    const TArray<FSettingRowView> Rows = FProjectSettings::GetSettingRows(Data, Editor);
     if (SUI::BeginProperties("Settings"))
     {
         for (const FSettingRowView& Row : Rows)
@@ -218,8 +218,15 @@ void SProjectSettingsPanel::DrawSettingField(const FSettingRowView& Row)
     case ESettingField::Text:
     {
         FString Text = Row.Text;
-        const EUIFieldEvent Event = SUI::RenameField(Row.Name, Text, false);
-        SMenuList::Notify(FProjectSettings::TypeText(Data, Editor, Row, Text, Event == EUIFieldEvent::Submitted));
+        FUIValueField Options;
+        Options.Check = [this, &Row](FStringView Typed)
+        {
+            return FProjectSettings::CheckText(Editor, Row, Typed);
+        };
+        if (SUI::ValueField(Row.Name, Text, Options) == EUIFieldEvent::Submitted && Text != Row.Text)
+        {
+            SMenuList::Notify(FProjectSettings::SetText(Data, Editor, Row, Text));
+        }
         break;
     }
     }
@@ -228,7 +235,7 @@ void SProjectSettingsPanel::DrawSettingField(const FSettingRowView& Row)
 void SProjectSettingsPanel::DrawProjectFile(bool bGeneral)
 {
     // The project file's fields; a change is saved to the file at once
-    const FProjectFileView File = FProjectSettings::GetProjectFile(Data, Editor, SUI::IsAnyItemActive());
+    const FProjectFileView File = FProjectSettings::GetProjectFile(Editor);
     if (!File.Error.IsEmpty())
     {
         SUI::TextWrapped(File.Error, EUITone::Error);
@@ -289,7 +296,7 @@ void SProjectSettingsPanel::DrawGameSettings(const FProjectFileView& File)
     }
     FPropertyGridContext Context;
     Context.Assets = &Editor.GetApplication().GetSubsystem<MAssetRegistry>();
-    const TResult<void> Result = FProjectSettings::EditGameSettings(Data, Editor, SUI::IsAnyItemActive(),
+    const TResult<void> Result = FProjectSettings::EditGameSettings(Data, Editor, SUI::IsFieldChanging(),
         [&Context](const FStructInfo& Struct, void* Object)
     {
         return SPropertyGrid::Draw("GameSettings", Struct, Object, Context);
@@ -305,8 +312,10 @@ void SProjectSettingsPanel::DrawProjectText(FStringView Label, EProjectField Fie
     SUI::Property(Label);
     SUI::SetNextWidth(SUI::GetAvailableSize().X);
     FString Text(Value);
-    const EUIFieldEvent Event = SUI::RenameField(Label, Text, false);
-    SMenuList::Notify(FProjectSettings::TypeProjectField(Data, Editor, Field, Text, Event == EUIFieldEvent::Submitted));
+    if (SUI::ValueField(Label, Text) == EUIFieldEvent::Submitted && Text != Value)
+    {
+        SMenuList::Notify(FProjectSettings::SetProjectField(Editor, Field, Text));
+    }
 }
 
 void SProjectSettingsPanel::DrawProjectAsset(

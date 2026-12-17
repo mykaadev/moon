@@ -52,8 +52,6 @@ struct FOutlinerData final
     /** The entity being renamed in place */
     MEntity Renaming;
 
-    /** The name being typed */
-    FString RenameDraft;
 
     /** True when the rename field takes the keyboard next */
     bool bRenameFocus = false;

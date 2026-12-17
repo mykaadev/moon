@@ -88,8 +88,6 @@ struct FContentBrowserData final
     /** True until the name's field has the keyboard */
     bool bFocusRename = false;
 
-    /** The name being typed */
-    FString Draft;
 
     /** True while a delete that breaks references waits for a yes */
     bool bConfirmingDelete = false;

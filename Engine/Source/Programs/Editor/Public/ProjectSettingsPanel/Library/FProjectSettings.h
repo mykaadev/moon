@@ -60,7 +60,7 @@ public: // Functions
         const FProjectSettingsData& Data, class MEditor& Editor, const TArray<FSettingsSectionView>& Sections);
 
     /** The rows of the shown settings: the section's, or every match of the search */
-    [[nodiscard]] static TArray<FSettingRowView> GetSettingRows(FProjectSettingsData& Data, class MEditor& Editor, bool bEditing);
+    [[nodiscard]] static TArray<FSettingRowView> GetSettingRows(const FProjectSettingsData& Data, class MEditor& Editor);
 
     /** What the page says when no row shows */
     [[nodiscard]] static FStringView GetNoRowsText(const FProjectSettingsData& Data);
@@ -77,9 +77,12 @@ public: // Functions
     [[nodiscard]] static TResult<FString> SetChoice(
         const FProjectSettingsData& Data, class MEditor& Editor, const FSettingRowView& Row, int32 Choice);
 
-    /** Keeps the text typed for a setting, and writes it when it was submitted and differs */
-    [[nodiscard]] static TResult<FString> TypeText(FProjectSettingsData& Data, class MEditor& Editor,
-        const FSettingRowView& Row, FStringView Text, bool bSubmitted);
+    /** Why Text cannot be the setting's value */
+    [[nodiscard]] static TResult<void> CheckText(class MEditor& Editor, const FSettingRowView& Row, FStringView Text);
+
+    /** Writes the text typed for a setting */
+    [[nodiscard]] static TResult<FString> SetText(const FProjectSettingsData& Data, class MEditor& Editor,
+        const FSettingRowView& Row, FStringView Text);
 
     /** Takes the setting's value out of the layer its row writes to */
     [[nodiscard]] static TResult<FString> Reset(const FProjectSettingsData& Data, class MEditor& Editor, FStringView Name);
@@ -106,12 +109,11 @@ public: // Functions
 
     // The project file
 
-    /** The project file's fields, with the texts being typed */
-    [[nodiscard]] static FProjectFileView GetProjectFile(FProjectSettingsData& Data, class MEditor& Editor, bool bEditing);
+    /** The project file's fields */
+    [[nodiscard]] static FProjectFileView GetProjectFile(class MEditor& Editor);
 
-    /** Keeps the text typed for Field, and saves it to the project file when submitted and changed */
-    [[nodiscard]] static TResult<FString> TypeProjectField(
-        FProjectSettingsData& Data, class MEditor& Editor, EProjectField Field, FStringView Text, bool bSubmitted);
+    /** Saves the text typed for Field to the project file */
+    [[nodiscard]] static TResult<FString> SetProjectField(class MEditor& Editor, EProjectField Field, FStringView Text);
 
     /** Points Field at the asset Id, or at none, and saves the project file */
     [[nodiscard]] static TResult<FString> SetProjectAsset(FProjectSettingsData& Data, class MEditor& Editor, EProjectField Field, FAssetId Id);

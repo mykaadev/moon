@@ -33,6 +33,22 @@ bool SUI::IsAnyItemActive()
     return ImGui::IsAnyItemActive();
 }
 
+bool SUI::IsFieldChanging()
+{
+    const ImGuiContext& Context = *ImGui::GetCurrentContext();
+    return Context.ActiveId != 0 && Context.ActiveIdHasBeenEditedBefore;
+}
+
+bool SUI::IsPanelPressed()
+{
+    bool bPressed = MUIContext::GetCurrent().bPressWaits || ImGui::IsAnyMouseDown();
+    for (int32 Button = 0; Button < ImGuiMouseButton_COUNT && !bPressed; ++Button)
+    {
+        bPressed = ImGui::IsMouseReleased(Button);
+    }
+    return bPressed && ImGui::IsWindowHovered(ImGuiHoveredFlags_RootAndChildWindows | ImGuiHoveredFlags_AllowWhenBlockedByActiveItem);
+}
+
 bool SUI::WantsKeyboard()
 {
     return ImGui::GetIO().WantCaptureKeyboard;

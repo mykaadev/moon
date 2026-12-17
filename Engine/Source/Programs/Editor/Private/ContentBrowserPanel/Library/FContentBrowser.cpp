@@ -47,9 +47,9 @@ void FContentBrowser::Stop(MEditor& Editor)
     }
 }
 
-void FContentBrowser::Update(FContentBrowserData& Data, MEditor& Editor)
+void FContentBrowser::Update(FContentBrowserData& Data, MEditor& Editor, bool bPressed)
 {
-    FContentBrowserSteps::Refresh(Data, Editor);
+    FContentBrowserSteps::Refresh(Data, Editor, bPressed);
 }
 
 TResult<FString> FContentBrowser::TakeFiles(FContentBrowserData& Data, MEditor& Editor)

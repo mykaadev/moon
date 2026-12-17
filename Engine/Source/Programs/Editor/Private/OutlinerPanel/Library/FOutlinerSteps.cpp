@@ -8,7 +8,21 @@
 #include "ProblemsPanel/Library/FProblems.h"
 #include "SceneEditing/MSceneDocument.h"
 
-void FOutlinerSteps::SortRows(FOutlinerList& List, const TArray<FString>& SortNames)
+void FOutlinerSteps::KeepSortNames(FOutlinerList& List, const FOutlinerList& Last)
+{
+    TMap<uint32, const FString*> Names;
+    for (const FOutlinerRow& Row : Last.Rows)
+    {
+        Names.Add(Row.Entity.GetNumber(), &Row.SortName);
+    }
+    for (FOutlinerRow& Row : List.Rows)
+    {
+        const FString* const* const Name = Names.Find(Row.Entity.GetNumber());
+        Row.SortName = Name != nullptr ? **Name : Row.SortName;
+    }
+}
+
+void FOutlinerSteps::SortRows(FOutlinerList& List)
 {
     // Sorted through their places, so each name is lowered once
     TArray<int32> Order;
@@ -17,11 +31,11 @@ void FOutlinerSteps::SortRows(FOutlinerList& List, const TArray<FString>& SortNa
         Order.Add(Index);
     }
     Order.Sort(
-        [&List, &SortNames](int32 Left, int32 Right)
+        [&List](int32 Left, int32 Right)
     {
-        if (SortNames[Left] != SortNames[Right])
+        if (List.Rows[Left].SortName != List.Rows[Right].SortName)
         {
-            return SortNames[Left] < SortNames[Right];
+            return List.Rows[Left].SortName < List.Rows[Right].SortName;
         }
         return List.Rows[Left].Entity.GetNumber() < List.Rows[Right].Entity.GetNumber();
     });

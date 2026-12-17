@@ -302,11 +302,16 @@ void SDeveloperConsole::DrawValueEditor(const FSettingInfo& Setting)
         return;
     }
 
-    // Numbers and text apply once valid, and the field keeps the typed text meanwhile
     FString Text = Setting.Value;
-    if (SUI::TextField(Setting.Name, Text, "", EUIFont::Mono, EUITone::Normal))
+    FUIValueField Options;
+    Options.Font = EUIFont::Mono;
+    Options.Check = [this, &Setting](FStringView Typed)
     {
-        (void)FDeveloperConsole::SetValue(Application, Setting.Name, Text);
+        return Application.GetSubsystem<MSettings>().CheckValue(Setting.Name, Typed);
+    };
+    if (SUI::ValueField(Setting.Name, Text, Options) == EUIFieldEvent::Submitted && Text != Setting.Value)
+    {
+        Apply(Text);
     }
 }
 

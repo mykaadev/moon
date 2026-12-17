@@ -26,8 +26,6 @@ public: // Functions
     /** The layer that changes to the setting Name go to: the user's file for preferences */
     [[nodiscard]] static ESettingLayer GetTarget(const FProjectSettingsData& Data, class MEditor& Editor, FStringView Name);
 
-    /** The text being typed for Key: the value itself while nothing is being edited */
-    [[nodiscard]] static FString GetDraft(FProjectSettingsData& Data, FStringView Key, FStringView Value, bool bEditing);
 
     /** The label of the asset Id in a project field's button, and the choices of Type */
     static void DescribeAsset(class MEditor& Editor, FAssetId Id, FName Type, FString& OutLabel, TArray<FAssetChoiceView>& OutChoices);
@@ -36,7 +34,7 @@ public: // Functions
     [[nodiscard]] static bool IsListed(const FProjectSettingsData& Data, const struct FSettingInfo& Info);
 
     /** Sets the field of Row from Info: a check for a bool, choices, else text */
-    static void SetField(FSettingRowView& Row, FProjectSettingsData& Data, const struct FSettingInfo& Info, bool bEditing);
+    static void SetField(FSettingRowView& Row, const struct FSettingInfo& Info);
 
     /** Adds to Row each layer that has a value of Info: the one in use, and those it overrides */
     static void AddLayers(FSettingRowView& Row, class MEditor& Editor, const struct FSettingInfo& Info);

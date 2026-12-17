@@ -7,6 +7,7 @@
 #include "UI/Widgets/SUIGlyphs.h"
 
 #include <bit>
+#include <imgui_internal.h>
 
 // The numbers from and below which a field shows three digits instead of its decimals
 static constexpr float SmallestShown = 0.0001f;
@@ -273,21 +274,82 @@ bool SUI::TextField(FStringView Id, FString& Value, FStringView Hint, EUIFont Fo
     return bChanged;
 }
 
-EUIFieldEvent SUI::RenameField(FStringView Id, FString& Value, bool bFocus)
+EUIFieldEvent SUI::ValueField(FStringView Id, FString& Value, const FUIValueField& Options, FUISite Site)
 {
-    FUITextBuffer Buffer = FUIImGui::ToTextBuffer(Value);
+    const FUIRecordScope Record("ValueField", Id, "Field, Line, Text, FramePadding, Rounding, TextSize", Site);
     const FString Label = FString::Format("##{}", Id);
-    if (bFocus)
+    const FString HintText(Options.Hint);
+    FUITextBuffer Buffer = FUIImGui::ToTextBuffer(Value);
+    const auto FindProblem = [&Value, &Options](FStringView Typed)
+    {
+        const TResult<void> Checked = Options.Check && Typed != Value ? Options.Check(Typed) : TResult<void>();
+        return Checked.IsError() ? Checked.GetError().Message : FString();
+    };
+
+    // Enter waits while the text cannot be the value
+    const ImGuiID Field = ImGui::GetID(Label.GetCStr());
+    const ImGuiInputTextState* const State = ImGui::GetActiveID() == Field ? ImGui::GetInputTextState(Field) : nullptr;
+    const FString Problem = State != nullptr ? FindProblem(FStringView(State->TextSrc, State->TextLen)) : FString();
+    if (!Problem.IsEmpty())
+    {
+        const ImGuiID Nobody = ImGui::GetID("##EnterWaits");
+        ImGui::SetKeyOwner(ImGuiKey_Enter, Nobody);
+        ImGui::SetKeyOwner(ImGuiKey_KeypadEnter, Nobody);
+    }
+
+    const FUIColors& Colors = GetStyle().Colors;
+    const SUIFontScope Scope(Options.Font);
+    if (Options.bFocus)
     {
         ImGui::SetKeyboardFocusHere();
     }
-    const bool bSubmitted = ImGui::InputText(Label.GetCStr(), Buffer.GetData(), static_cast<size_t>(Buffer.Num()), ImGuiInputTextFlags_EnterReturnsTrue | ImGuiInputTextFlags_AutoSelectAll);
-    Value = FString(FStringView(Buffer.GetData()));
-    if (ImGui::IsKeyPressed(ImGuiKey_Escape) && (ImGui::IsItemActive() || ImGui::IsItemDeactivated()))
+    ImGui::PushStyleColor(ImGuiCol_Text, FUIImGui::ToVec4(Problem.IsEmpty() ? Colors.Text : Colors.Error));
+    ImGui::PushStyleColor(ImGuiCol_Border, FUIImGui::ToVec4(Problem.IsEmpty() ? Colors.Line : Colors.Error.WithAlpha(180)));
+    ImGui::PushItemFlag(ImGuiItemFlags_LiveEditOnInputText, false);
+    (void)ImGui::InputTextWithHint(Label.GetCStr(), HintText.GetCStr(), Buffer.GetData(), static_cast<size_t>(Buffer.Num()), ImGuiInputTextFlags_AutoSelectAll);
+    ImGui::PopItemFlag();
+    ImGui::PopStyleColor(2);
+    if (ImGui::IsItemActive())
+    {
+        HoldShortcut("Esc");
+    }
+    if (!ImGui::IsItemDeactivated())
+    {
+        DrawFieldProblem(Problem);
+        return EUIFieldEvent::None;
+    }
+
+    // Left: a text that cannot be the value goes, as with Escape
+    const FStringView Typed(Buffer.GetData());
+    if (ImGui::IsKeyPressed(ImGuiKey_Escape, false) || !FindProblem(Typed).IsEmpty())
     {
         return EUIFieldEvent::Cancelled;
     }
-    return bSubmitted || ImGui::IsItemDeactivated() ? EUIFieldEvent::Submitted : EUIFieldEvent::None;
+    Value = FString(Typed);
+    return EUIFieldEvent::Submitted;
+}
+
+void SUI::DrawFieldProblem(FStringView Problem)
+{
+    if (Problem.IsEmpty())
+    {
+        return;
+    }
+
+    // Right under the field, over everything else
+    const ImVec2 Place(ImGui::GetItemRectMin().x, ImGui::GetItemRectMax().y + Scaled(2.0f));
+    ImGui::SetNextWindowPos(Place);
+    ImGui::BeginTooltip();
+    ImGui::PushTextWrapPos(Scaled(320.0f));
+    Text(Problem, EUITone::Error);
+    ImGui::PopTextWrapPos();
+    ImGui::EndTooltip();
+}
+
+bool SUI::WasEntered()
+{
+    return ImGui::IsItemDeactivated()
+        && (ImGui::IsKeyPressed(ImGuiKey_Enter, false) || ImGui::IsKeyPressed(ImGuiKey_KeypadEnter, false));
 }
 
 EUIFieldEvent SUI::CommandField(FStringView Id, FString& Value, FStringView Hint, bool bFocus, const TFunction<TOptional<FString>(EUIFieldKey)>& OnKey)
@@ -478,14 +540,18 @@ bool SUI::ColorHexField(FStringView Id, FColor& Value)
     }
     ImGui::SameLine(0.0f, ImGui::GetStyle().ItemInnerSpacing.x);
     ImGui::SetNextItemWidth(FMath::Max(Width - Swatch - ImGui::GetStyle().ItemInnerSpacing.x, 1.0f));
-    FString Text = Value.ToText();
-    if (TextField("Hex", Text, "", EUIFont::Mono))
+    FUIValueField Options;
+    Options.Font = EUIFont::Mono;
+    Options.Check = [](FStringView Typed) -> TResult<void>
     {
-        if (const TOptional<FColor> Typed = FColor::FromText(Text.View().TrimStartAndEnd()))
-        {
-            Value = *Typed;
-            bChanged = true;
-        }
+        return FColor::FromText(Typed.TrimStartAndEnd()).IsSet() ? TResult<void>() : MakeError("Write #RRGGBB or #RRGGBBAA.");
+    };
+    const FString Before = Value.ToText();
+    FString Text = Before;
+    if (ValueField("Hex", Text, Options) == EUIFieldEvent::Submitted && Text != Before)
+    {
+        Value = FColor::FromText(Text.View().TrimStartAndEnd()).Get(Value);
+        bChanged = true;
     }
     ImGui::PopID();
     return bChanged;

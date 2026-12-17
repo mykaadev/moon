@@ -11,8 +11,11 @@ public: // Functions
 
     // The list
 
-    /** Sorts the rows of List A to Z by their lowered names in SortNames, then by entity number */
-    static void SortRows(FOutlinerList& List, const TArray<FString>& SortNames);
+    /** Sorts each row under the name it had in Last, so that no row moves under the mouse */
+    static void KeepSortNames(FOutlinerList& List, const FOutlinerList& Last);
+
+    /** Sorts the rows of List A to Z by their lowered names, then by entity number */
+    static void SortRows(FOutlinerList& List);
 
     /** The first problem of each entity that has one, as a line, by the entity's number */
     [[nodiscard]] static TMap<uint32, FString> GetProblems(class MEditor& Editor);

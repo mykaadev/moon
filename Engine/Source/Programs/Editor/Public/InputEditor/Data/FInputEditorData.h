@@ -45,9 +45,6 @@ struct FInputEditorData final
     /** True until the name's field took the keyboard */
     bool bNameFocus = false;
 
-    /** The name as typed so far */
-    FString NameDraft;
-
     /** The key that waits for its input to be pressed; unset when none does */
     TOptional<int32> Waiting;
 

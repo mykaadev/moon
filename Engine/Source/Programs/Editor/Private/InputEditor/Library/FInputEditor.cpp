@@ -291,7 +291,29 @@ void FInputEditor::StartNaming(FInputEditorData& Data, EInputList List, bool bNe
     Data.Naming = List;
     Data.bNamingNew = bNew;
     Data.bNameFocus = true;
-    Data.NameDraft = bNew ? FString() : (List == EInputList::Contexts ? Data.Context : Data.Action);
+}
+
+FString FInputEditor::GetNameToChange(const FInputEditorData& Data)
+{
+    return Data.bNamingNew ? FString() : (Data.Naming.Get(EInputList::Contexts) == EInputList::Contexts ? Data.Context : Data.Action);
+}
+
+TResult<void> FInputEditor::CheckName(const FInputEditorData& Data, FStringView Text)
+{
+    const TResult<FString> Name = MakeName(Text);
+    ENGINE_RETURN_IF_ERROR(Name);
+
+    // Names that only differ by their case are the same to a game
+    const FString Old = GetNameToChange(Data);
+    const auto IsTaken = [&Name, &Old](const auto& Row)
+    {
+        return Row.Name.Equals(*Name, ECaseSensitivity::Insensitive) && Row.Name != Old;
+    };
+    const FInputContextDesc* const Context = FindContext(Data);
+    const bool bTaken = Data.Naming.Get(EInputList::Contexts) == EInputList::Contexts
+        ? Data.Set.Contexts.ContainsByPredicate(IsTaken)
+        : Context != nullptr && Context->Actions.ContainsByPredicate(IsTaken);
+    return bTaken ? MakeError("There is already one named {}.", *Name) : TResult<void>();
 }
 
 bool FInputEditor::TakeNameFocus(FInputEditorData& Data)
@@ -301,30 +323,21 @@ bool FInputEditor::TakeNameFocus(FInputEditorData& Data)
     return bFocus;
 }
 
-TResult<FString> FInputEditor::EndNaming(FInputEditorData& Data, MEditor& Editor, bool bSubmitted)
+TResult<FString> FInputEditor::EndNaming(FInputEditorData& Data, MEditor& Editor, FStringView Typed)
 {
+    const bool bSame = Typed == GetNameToChange(Data);
+    const TResult<void> Checked = bSame ? TResult<void>() : CheckName(Data, Typed);
     const EInputList List = Data.Naming.Get(EInputList::Contexts);
     Data.Naming.Reset();
-    FString& Chosen = List == EInputList::Contexts ? Data.Context : Data.Action;
-    if (!bSubmitted || Data.NameDraft.IsEmpty() || (!Data.bNamingNew && Data.NameDraft == Chosen))
+    ENGINE_RETURN_IF_ERROR(Checked);
+    if (bSame)
     {
         return FString();
     }
-    const TResult<FString> Name = MakeName(Data.NameDraft);
+    const TResult<FString> Name = MakeName(Typed);
     ENGINE_RETURN_IF_ERROR(Name);
-
-    // Names that only differ by their case are the same to a game
+    FString& Chosen = List == EInputList::Contexts ? Data.Context : Data.Action;
     FInputContextDesc* const Context = FindContext(Data);
-    const auto IsTaken = [&Data, &Name, &Chosen](const auto& Row)
-    {
-        return Row.Name.Equals(*Name, ECaseSensitivity::Insensitive) && (Data.bNamingNew || Row.Name != Chosen);
-    };
-    const bool bTaken = List == EInputList::Contexts ? Data.Set.Contexts.ContainsByPredicate(IsTaken)
-                                                     : Context != nullptr && Context->Actions.ContainsByPredicate(IsTaken);
-    if (bTaken)
-    {
-        return MakeError("There is already one named {}.", *Name);
-    }
     if (List == EInputList::Contexts)
     {
         (Data.bNamingNew ? Data.Set.Contexts.Emplace() : *Context).Name = *Name;

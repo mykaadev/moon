@@ -18,7 +18,7 @@ public: // Functions
     // The list
 
     /** Gathers this frame's list into Data and scrolls the selection into view when it changed */
-    static void Refresh(FOutlinerData& Data, class MEditor& Editor);
+    static void Refresh(FOutlinerData& Data, class MEditor& Editor, bool bPressed);
 
     /** Takes the selection change Serial; true once per unseen change */
     static bool Follow(FOutlinerData& Data, uint64 Serial, MEntity Primary);
@@ -27,7 +27,7 @@ public: // Functions
     [[nodiscard]] static bool IsTree(const FOutlinerData& Data) { return !HasFilters(Data) && Data.Search.IsEmpty(); }
 
     /** The shown world's entities as rows, sorted and filtered by Data */
-    [[nodiscard]] static FOutlinerList GatherList(const FOutlinerData& Data, class MEditor& Editor);
+    [[nodiscard]] static FOutlinerList GatherList(const FOutlinerData& Data, class MEditor& Editor, bool bKeepOrder);
 
     /** Fills the lines of List in order: flat while filtered, otherwise folders and roots */
     static void BuildLines(const FOutlinerData& Data, FOutlinerList& List);
@@ -140,17 +140,12 @@ public: // Functions
     /** True when the rename can start: an entity is selected and the game does not play */
     [[nodiscard]] static bool CanRename(class MEditor& Editor);
 
-    /** The name being typed */
-    [[nodiscard]] static const FString& GetRenameDraft(const FOutlinerData& Data) { return Data.RenameDraft; }
-
-    /** Keeps the name being typed */
-    static void SetRenameDraft(FOutlinerData& Data, FStringView Text) { Data.RenameDraft = FString(Text); }
 
     /** True once after a rename starts, so the field takes the keyboard */
     [[nodiscard]] static bool TakeRenameFocus(FOutlinerData& Data);
 
-    /** Ends the rename: with bSubmitted, renames the entity through the command when the name changed */
-    static void EndRename(FOutlinerData& Data, class MEditor& Editor, bool bSubmitted);
+    /** Ends the rename; another Name than the entity's is given to it through the command */
+    static void EndRename(FOutlinerData& Data, class MEditor& Editor, FStringView Name);
 
     // The Scenes panel
 

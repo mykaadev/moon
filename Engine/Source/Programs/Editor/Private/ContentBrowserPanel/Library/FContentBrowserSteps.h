@@ -31,7 +31,7 @@ public: // Functions
     // The folders and the tiles
 
     /** Finds the folders and tiles again when a scan, the folder, search or filters changed */
-    static void Refresh(FContentBrowserData& Data, class MEditor& Editor);
+    static void Refresh(FContentBrowserData& Data, class MEditor& Editor, bool bPressed = false);
 
     /** Shows and selects nothing that a scan no longer found */
     static void ForgetWhatIsGone(FContentBrowserData& Data, class MEditor& Editor);

@@ -65,8 +65,6 @@ private:
     /** Draws the field that names the selected tile, Width pixels wide */
     void DrawRenameField(float Width);
 
-    /** Gives the selected tile the name being typed, before a click selects or shows something else */
-    void LeaveRename();
 
     /** Keeps what was dropped on the folder Into, an asset or a folder, for RunDrop */
     void TakeDrop(const struct FUIDrop& Asset, const FUIDrop& Folder, FStringView Into);

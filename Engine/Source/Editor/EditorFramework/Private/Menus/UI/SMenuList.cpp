@@ -7,6 +7,9 @@ FMenuChoice SMenuList::Draw(TArrayView<const FMenuItem> Items)
 {
     FMenuChoice Choice;
     int32 Closed = 0;
+
+    // Enter in a field runs the action that follows it
+    bool bEntered = false;
     for (int32 Index = 0; Index < Items.Num(); ++Index)
     {
         const FMenuItem& Item = Items[Index];
@@ -26,6 +29,12 @@ FMenuChoice SMenuList::Draw(TArrayView<const FMenuItem> Items)
             {
                 Choice.Index = Index;
             }
+            else if (bEntered && Item.bEnabled)
+            {
+                Choice.Index = Index;
+                SUI::ClosePopup();
+            }
+            bEntered = false;
             break;
         case EMenuItemType::Unavailable:
             (void)SUI::MenuItem(Item.Label, Item.Shortcut, false, false);
@@ -56,6 +65,7 @@ FMenuChoice SMenuList::Draw(TArrayView<const FMenuItem> Items)
                 Choice.Index = Index;
                 Choice.Value = MoveTemp(Text.GetValue());
             }
+            bEntered = SUI::WasEntered();
             break;
         }
     }

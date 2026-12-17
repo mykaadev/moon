@@ -73,7 +73,29 @@ MUIContext::~MUIContext()
 void MUIContext::BeginFrame()
 {
     ImGui_ImplSDL3_NewFrame();
+
+    // A press that leaves a field waits one frame, so the field writes before anything changes
+    ImGuiContext& Frame = *ImGui::GetCurrentContext();
+    ImVector<ImGuiInputEvent> Waiting;
+    const int32 Press = FindLeavingPress();
+    bPressWaits = Press != IndexNone;
+    if (bPressWaits)
+    {
+        for (int32 Index = Press; Index < Frame.InputEventsQueue.Size; ++Index)
+        {
+            Waiting.push_back(Frame.InputEventsQueue[Index]);
+        }
+        Frame.InputEventsQueue.resize(Press);
+    }
     ImGui::NewFrame();
+    if (bPressWaits)
+    {
+        ImGui::ClearActiveID();
+        for (const ImGuiInputEvent& Event : Waiting)
+        {
+            Frame.InputEventsQueue.push_back(Event);
+        }
+    }
 
     // Esc puts a dragged thing back where it came from
     if (ImGui::GetDragDropPayload() != nullptr && ImGui::IsKeyPressed(ImGuiKey_Escape, false))
@@ -81,6 +103,36 @@ void MUIContext::BeginFrame()
         ImGui::ClearDragDrop();
     }
     Recorder.BeginFrame();
+}
+
+int32 MUIContext::FindLeavingPress()
+{
+    const ImGuiContext& Frame = *ImGui::GetCurrentContext();
+    if (Frame.ActiveId == 0 || Frame.InputTextState.ID != Frame.ActiveId)
+    {
+        return IndexNone;
+    }
+
+    // A press on the field itself only moves its caret
+    ImRect Field;
+    if (Frame.NavId == Frame.ActiveId && Frame.ActiveIdWindow != nullptr)
+    {
+        Field = ImGui::WindowRectRelToAbs(Frame.ActiveIdWindow, Frame.ActiveIdWindow->NavRectRel[Frame.NavLayer]);
+    }
+    ImVec2 Mouse = ImGui::GetMousePos();
+    for (int32 Index = 0; Index < Frame.InputEventsQueue.Size; ++Index)
+    {
+        const ImGuiInputEvent& Event = Frame.InputEventsQueue[Index];
+        if (Event.Type == ImGuiInputEventType_MousePos)
+        {
+            Mouse = ImVec2(Event.MousePos.PosX, Event.MousePos.PosY);
+        }
+        else if (Event.Type == ImGuiInputEventType_MouseButton && Event.MouseButton.Down && !Field.Contains(Mouse))
+        {
+            return Index;
+        }
+    }
+    return IndexNone;
 }
 
 ImDrawData* MUIContext::EndFrame()

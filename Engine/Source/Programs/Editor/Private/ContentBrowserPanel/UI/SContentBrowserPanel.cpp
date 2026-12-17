@@ -58,7 +58,7 @@ void SContentBrowserPanel::BrowseTo(FAssetId Id)
 
 void SContentBrowserPanel::Draw()
 {
-    FContentBrowser::Update(Data, Editor);
+    FContentBrowser::Update(Data, Editor, SUI::IsPanelPressed());
     RunKeys();
     DrawToolBar();
 
@@ -145,7 +145,6 @@ void SContentBrowserPanel::DrawCrumbs()
         if (SUI::Button(FString::Format("{}##Crumb.{}", Crumbs[Index].Label, Crumbs[Index].Path),
                 Crumbs[Index].bCurrent ? EUIButton::Outline : EUIButton::Ghost))
         {
-            LeaveRename();
             FContentBrowser::ShowFolder(Data, Crumbs[Index].Path);
         }
         TakeDrop(SUI::GetDrop(FEditorMenus::AssetDrag.GetText()), SUI::GetDrop(FolderDrag), Crumbs[Index].Path);
@@ -251,7 +250,6 @@ void SContentBrowserPanel::DrawFolders(float Width, float Height)
     RunDrop();
     if (Shown.IsSet())
     {
-        LeaveRename();
         FContentBrowser::ShowFolder(Data, Shown.GetValue());
     }
 }
@@ -397,10 +395,6 @@ bool SContentBrowserPanel::DrawTile(const FContentTileView& Tile, float Width, b
         }
 
         // A press selects, and of several selected tiles its release, as a drag takes them all
-        if (!bRenaming && (Canvas.WasRightClicked() || Canvas.WasClicked()))
-        {
-            LeaveRename();
-        }
         if (Canvas.WasRightClicked())
         {
             FContentBrowser::RightClick(Data, Tile);
@@ -452,21 +446,17 @@ bool SContentBrowserPanel::DragTile(const SUICanvas& Canvas, const FContentTileV
 void SContentBrowserPanel::DrawRenameField(float Width)
 {
     const SUIFontScope Small(EUIFont::Small);
-    FString Draft = FContentBrowser::GetDraft(Data);
     SUI::SetNextWidth(Width);
-    const EUIFieldEvent Event = SUI::RenameField("Rename", Draft, FContentBrowser::TakeRenameFocus(Data));
-    FContentBrowser::SetDraft(Data, Draft);
-    if (Event != EUIFieldEvent::None)
+    FString Name = FContentBrowser::GetNameToChange(Data, Editor);
+    FUIValueField Options;
+    Options.bFocus = FContentBrowser::TakeRenameFocus(Data);
+    Options.Check = [this](FStringView Typed)
     {
-        SMenuList::Notify(FContentBrowser::EndRename(Data, Editor, Event == EUIFieldEvent::Submitted));
-    }
-}
-
-void SContentBrowserPanel::LeaveRename()
-{
-    if (Data.bRenaming)
+        return FContentBrowser::CheckName(Data, Editor, Typed);
+    };
+    if (SUI::ValueField("Rename", Name, Options) != EUIFieldEvent::None)
     {
-        SMenuList::Notify(FContentBrowser::EndRename(Data, Editor, true));
+        SMenuList::Notify(FContentBrowser::EndRename(Data, Editor, Name));
     }
 }
 
@@ -645,8 +635,9 @@ void SContentBrowserPanel::DrawMoveMenu()
     {
         FContentBrowser::SetMoveTarget(Data, Typed);
     }
+    const bool bEntered = SUI::WasEntered();
     SUI::SameLine();
-    if (SUI::Button("Move", EUIButton::Primary))
+    if (SUI::Button("Move", EUIButton::Primary) || bEntered)
     {
         Target = Typed;
         SUI::ClosePopup();

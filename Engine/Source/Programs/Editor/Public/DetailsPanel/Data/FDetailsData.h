@@ -41,10 +41,4 @@ struct FDetailsData final
 
     /** True when the menu of components to add opens next */
     bool bOpenAddMenu = false;
-
-    /** The name typed for the selected folder */
-    FString FolderName;
-
-    /** The folder the name was typed for */
-    FString FolderNameOf;
 };

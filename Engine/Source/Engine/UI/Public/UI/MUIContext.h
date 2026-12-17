@@ -169,6 +169,9 @@ private: // Functions
     /** Hands a platform event to the UI */
     void OnWindowEvent(const union SDL_Event& Event);
 
+    /** The place of a mouse press in the input list that leaves the field typed in; or IndexNone */
+    [[nodiscard]] static int32 FindLeavingPress();
+
     /** Draws panels, dialogs and notifications on top and saves the layout when it changed */
     void DrawOverlays();
 
@@ -280,6 +283,9 @@ private: // Variables
 
     /** The frame that last held back every shortcut; unset when none has */
     TOptional<int32> ShortcutsHeldFrame;
+
+    /** True in a frame whose mouse press waits for the field it leaves */
+    bool bPressWaits = false;
 
     /** The application's settings, where the UI keeps its own; they outlive the context */
     class MSettings* Settings = nullptr;

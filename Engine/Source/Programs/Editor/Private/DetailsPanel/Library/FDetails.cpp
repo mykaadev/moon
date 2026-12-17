@@ -109,15 +109,16 @@ FDetailsHeaderView FDetails::GetHeader(MEditor& Editor)
     return View;
 }
 
-void FDetails::Rename(FDetailsData& Data, MEditor& Editor, FStringView Name)
+void FDetails::Rename(MEditor& Editor, FStringView Name)
 {
     const MEntity Entity = Editor.GetSelection();
-    FDetailsSteps::BeginEdit(Data, Editor, Entity, "Rename Entity");
-    if (Data.Edit.IsSet())
+    if (Editor.IsPlaying())
     {
-        Data.Edit->bRenamed = true;
+        Entity.SetName(Name);
+        return;
     }
-    Entity.SetName(Name);
+    (void)Editor.RunCommand("entity.rename",
+        MCommandArguments().SetArgument("entity", FWorldCommands::GetReference(Entity)).SetArgument("name", Name));
 }
 
 void FDetails::SetActive(MEditor& Editor, bool bActive)
@@ -279,29 +280,19 @@ FDetailsComponentsView FDetails::GetSharedComponents(FDetailsData& Data, MEditor
     return View;
 }
 
-FDetailsFolderView FDetails::GetFolder(FDetailsData& Data, MEditor& Editor)
+TResult<void> FDetails::CheckFolderName(FStringView Name)
+{
+    return Name.TrimStartAndEnd().IsEmpty() ? MakeError("A folder needs a name.") : TResult<void>();
+}
+
+void FDetails::RenameFolder(MEditor& Editor, FStringView Name)
 {
     const FString Folder = Editor.GetSelectedFolder();
-    if (Data.FolderNameOf != Folder)
+    if (Editor.RunCommand("folder.rename", MCommandArguments().SetArgument("folder", Folder).SetArgument("name", Name)).IsSet())
     {
-        Data.FolderName = Folder;
-        Data.FolderNameOf = Folder;
-    }
-    FDetailsFolderView View;
-    View.Name = Data.FolderName;
-    View.bCanRename = !Data.FolderName.IsEmpty() && Data.FolderName != Folder && !Editor.IsPlaying();
-    return View;
-}
-
-void FDetails::RenameFolder(FDetailsData& Data, MEditor& Editor)
-{
-    const FString Old = Editor.GetSelectedFolder();
-    if (Editor.RunCommand("folder.rename", MCommandArguments().SetArgument("folder", Old).SetArgument("name", Data.FolderName)).IsSet())
-    {
-        Editor.SelectFolder(Data.FolderName);
+        Editor.SelectFolder(Name.TrimStartAndEnd());
     }
 }
-
 FWorldSettingsView FDetails::GetWorldSettings(MEditor& Editor)
 {
     MSceneDocument& Scene = Editor.GetActiveFile();

@@ -199,10 +199,16 @@ void SInputEditor::DrawKey(const FInputRowView& Row, int32 Index)
 void SInputEditor::DrawNameField()
 {
     SUI::SetNextWidth(SUI::GetAvailableSize().X);
-    const EUIFieldEvent Event = SUI::RenameField("InputEditor.Name", Data.NameDraft, FInputEditor::TakeNameFocus(Data));
-    if (Event != EUIFieldEvent::None)
+    FString Name = FInputEditor::GetNameToChange(Data);
+    FUIValueField Options;
+    Options.bFocus = FInputEditor::TakeNameFocus(Data);
+    Options.Check = [this](FStringView Typed)
     {
-        SMenuList::Notify(FInputEditor::EndNaming(Data, Editor, Event == EUIFieldEvent::Submitted));
+        return FInputEditor::CheckName(Data, Typed);
+    };
+    if (SUI::ValueField("InputEditor.Name", Name, Options) != EUIFieldEvent::None)
+    {
+        SMenuList::Notify(FInputEditor::EndNaming(Data, Editor, Name));
     }
 }
 

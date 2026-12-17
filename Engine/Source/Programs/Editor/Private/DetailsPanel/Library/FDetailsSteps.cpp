@@ -72,10 +72,7 @@ void FDetailsSteps::EndEdit(FDetailsData& Data, MEditor& Editor)
     }
     if (Ended.Entity.IsValid())
     {
-        if (Ended.bRenamed)
-        {
-            Transactions.AddCommand(FString::Format("entity.rename --entity={} --name={}", Ended.Reference, Ended.Entity.GetName()));
-        }
+
         for (const FString& Line : GetChangeCommands(Editor, Ended))
         {
             Transactions.AddCommand(Line);

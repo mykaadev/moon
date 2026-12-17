@@ -16,6 +16,9 @@ struct FOutlinerRow final
     /** Its type for people: Prefab, Camera, Sprite or Entity */
     FStringView Type;
 
+    /** The lowered name it is sorted under */
+    FString SortName;
+
     /** True when it passes the search and the filters */
     bool bMatches = true;
 

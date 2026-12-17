@@ -6,10 +6,11 @@
 #include "FileSystem/Library/FPath.h"
 #include "MEditor.h"
 
-void FContentBrowserSteps::Refresh(FContentBrowserData& Data, MEditor& Editor)
+void FContentBrowserSteps::Refresh(FContentBrowserData& Data, MEditor& Editor, bool bPressed)
 {
+    // A scan waits until the press ends, so that no tile moves under the mouse
     const MAssetRegistry& Registry = Editor.GetApplication().GetSubsystem<MAssetRegistry>();
-    const uint64 ScanCount = Registry.GetScanCount();
+    const uint64 ScanCount = bPressed && !Data.Folders.IsEmpty() ? Data.FoldersAt : Registry.GetScanCount();
     if (Data.FoldersAt != ScanCount)
     {
         Data.Folders = GatherFolders(Editor);

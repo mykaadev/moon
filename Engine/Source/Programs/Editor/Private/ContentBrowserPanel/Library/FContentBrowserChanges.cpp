@@ -59,12 +59,10 @@ TResult<FString> FContentBrowserSteps::StartRename(FContentBrowserData& Data, ME
     if (Entry != nullptr)
     {
         SetSelection(Data, {Entry->Id}, Entry->Id);
-        Data.Draft = MAssetRegistry::GetDisplayName(*Entry);
     }
     else
     {
         SetSelection(Data, {}, FAssetId(), Folder);
-        Data.Draft = FPath::GetFileName(Folder);
     }
     Data.bRenaming = true;
     Data.bFocusRename = true;

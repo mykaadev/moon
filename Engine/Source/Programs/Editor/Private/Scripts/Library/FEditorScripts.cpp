@@ -431,7 +431,7 @@ TResult<TArray<FMenuItem>> FEditorScripts::BuildMenu(MEditor& Editor, FStringVie
     if (Name.Equals("OutlinerFilter", ECaseSensitivity::Insensitive))
     {
         const FOutlinerData Data;
-        return FOutliner::BuildFilterMenu(Data, Editor, FOutliner::GatherList(Data, Editor));
+        return FOutliner::BuildFilterMenu(Data, Editor, FOutliner::GatherList(Data, Editor, false));
     }
     if (Name.Equals("Outliner", ECaseSensitivity::Insensitive) || Name.Equals("Viewport", ECaseSensitivity::Insensitive))
     {

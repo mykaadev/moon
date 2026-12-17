@@ -69,12 +69,12 @@ enum class EUINotify : uint8
     Error,
 };
 
-// What happened in a command field in this frame
+// What happened in a field in this frame
 enum class EUIFieldEvent : uint8
 {
     None,      // Nothing, or the text changed
-    Submitted, // The user pressed Enter
-    Cancelled, // The user pressed Escape
+    Submitted, // The user pressed Enter, or left a value field
+    Cancelled, // The user pressed Escape, or left a text that cannot be
 };
 
 // A key that a command field hands to its owner, which can replace the text in answer

@@ -11,7 +11,7 @@
 #include "Reflection/Library/FPropertyText.h"
 #include "World/FWorldAssetTypes.h"
 
-FProjectFileView FProjectSettings::GetProjectFile(FProjectSettingsData& Data, MEditor& Editor, bool bEditing)
+FProjectFileView FProjectSettings::GetProjectFile(MEditor& Editor)
 {
     FProjectFileView View;
     const FString File = Editor.GetProjectFile();
@@ -23,8 +23,8 @@ FProjectFileView FProjectSettings::GetProjectFile(FProjectSettingsData& Data, ME
     }
     View.SavedIn = FString::Format("Saved in {}", File);
     View.Name = Loaded->Name;
-    View.Version = FProjectSettingsSteps::GetDraft(Data, "Project.Version", Loaded->Version, bEditing);
-    View.Description = FProjectSettingsSteps::GetDraft(Data, "Project.Description", Loaded->Description, bEditing);
+    View.Version = Loaded->Version;
+    View.Description = Loaded->Description;
     FProjectSettingsSteps::DescribeAsset(Editor, Loaded->StartupScene, FWorldAssetTypes::Scene, View.StartupSceneLabel, View.Scenes);
     FProjectSettingsSteps::DescribeAsset(
         Editor, Loaded->InputActions, FInputAssetTypes::InputActions, View.InputActionsLabel, View.InputFiles);
@@ -39,22 +39,11 @@ FProjectFileView FProjectSettings::GetProjectFile(FProjectSettingsData& Data, ME
     return View;
 }
 
-TResult<FString> FProjectSettings::TypeProjectField(
-    FProjectSettingsData& Data, MEditor& Editor, EProjectField Field, FStringView Text, bool bSubmitted)
+TResult<FString> FProjectSettings::SetProjectField(MEditor& Editor, EProjectField Field, FStringView Text)
 {
-    Data.Drafts.FindOrAdd(Field == EProjectField::Version ? FString("Project.Version") : FString("Project.Description")) = FString(Text);
-    if (!bSubmitted)
-    {
-        return FString();
-    }
     TResult<FProjectDescriptor> Loaded = FProjects::LoadDescriptor(Editor.GetProjectFile());
     ENGINE_RETURN_IF_ERROR(Loaded);
-    FString& Value = Field == EProjectField::Version ? Loaded->Version : Loaded->Description;
-    if (Value == Text)
-    {
-        return FString();
-    }
-    Value = FString(Text);
+    (Field == EProjectField::Version ? Loaded->Version : Loaded->Description) = FString(Text);
     return FProjectSettingsSteps::SaveProject(Editor, Loaded.GetValue());
 }
 

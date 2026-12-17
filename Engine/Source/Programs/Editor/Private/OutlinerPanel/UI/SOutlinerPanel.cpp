@@ -1,5 +1,6 @@
 #include "OutlinerPanel/UI/SOutlinerPanel.h"
 
+#include "Commands/Library/FWorldCommands.h"
 #include "MEditor.h"
 #include "Menus/FEditorMenus.h"
 #include "Menus/UI/SMenuList.h"
@@ -50,7 +51,7 @@ SOutlinerPanel::SOutlinerPanel(MEditor& InEditor)
 void SOutlinerPanel::Draw()
 {
     // The rows reach the panel's edges; the bar and the foot keep the usual margin
-    FOutliner::Refresh(Data, Editor);
+    FOutliner::Refresh(Data, Editor, SUI::IsPanelPressed());
     const FOutlinerList& List = Data.List;
     const float Margin = SUI::GetPanelMargin();
     SUI::Indent(Margin / SUI::Scaled(1.0f));
@@ -334,12 +335,13 @@ void SOutlinerPanel::DrawEntityLabel(const FOutlinerEntityView& Row, int32 Depth
 void SOutlinerPanel::DrawRenameField(MEntity Entity)
 {
     SUI::SetNextWidth(SUI::GetAvailableSize().X);
-    FString Draft = FOutliner::GetRenameDraft(Data);
-    const EUIFieldEvent Event = SUI::RenameField(FString::Format("Rename.{}", Entity.GetNumber()), Draft, FOutliner::TakeRenameFocus(Data));
-    FOutliner::SetRenameDraft(Data, Draft);
-    if (Event != EUIFieldEvent::None)
+    FString Name(Entity.GetName());
+    FUIValueField Options;
+    Options.bFocus = FOutliner::TakeRenameFocus(Data);
+    Options.Check = FWorldCommands::CheckName;
+    if (SUI::ValueField(FString::Format("Rename.{}", Entity.GetNumber()), Name, Options) != EUIFieldEvent::None)
     {
-        FOutliner::EndRename(Data, Editor, Event == EUIFieldEvent::Submitted);
+        FOutliner::EndRename(Data, Editor, Name);
     }
 }
 

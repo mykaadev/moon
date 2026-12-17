@@ -187,8 +187,9 @@ bool SPropertyGrid::DrawValue(const FPropertyRowView& Row, const FPropertyGridCo
         {
             return DrawChoices(Row, Context, Width, OnBeforeEdit);
         }
-        FString Edited = FProperties::Read<FString>(Row);
-        if (!SUI::TextField(Id, Edited))
+        const FString& Before = FProperties::Read<FString>(Row);
+        FString Edited = Before;
+        if (SUI::ValueField(Id, Edited) != EUIFieldEvent::Submitted || Edited == Before)
         {
             return false;
         }

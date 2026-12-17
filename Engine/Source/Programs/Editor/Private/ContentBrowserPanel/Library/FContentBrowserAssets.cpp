@@ -365,45 +365,44 @@ bool FContentBrowser::TakeRenameFocus(FContentBrowserData& Data)
     return bFocus;
 }
 
-TResult<FString> FContentBrowser::EndRename(FContentBrowserData& Data, MEditor& Editor, bool bSubmitted)
+FString FContentBrowser::GetNameToChange(const FContentBrowserData& Data, MEditor& Editor)
 {
-    Data.bRenaming = false;
-    if (!bSubmitted)
-    {
-        return FString();
-    }
-
-    // The name it has already is no change
     const FAssetEntry* const Entry = Editor.GetApplication().GetSubsystem<MAssetRegistry>().FindAsset(Data.Selected);
-    const FString Folder = Data.SelectedFolder;
-    const FString Name = Entry != nullptr ? MAssetRegistry::GetDisplayName(*Entry) : FPath::GetFileName(Folder);
-    const FString Draft = FString(Data.Draft.View().TrimStartAndEnd());
-    if (Draft == Name)
-    {
-        return FString();
-    }
-    TResult<FString> Renamed = FString();
-    if (Entry != nullptr)
-    {
-        const TResult<FCommandResult> Result = FContentBrowserSteps::RunCommand(Data, Editor, "asset.rename",
-            MCommandArguments().SetArgument("asset", Entry->Id.ToString()).SetArgument("name", Draft));
-        Renamed = Result.IsOk() ? TResult<FString>(Result->Message) : TResult<FString>(Result.GetError());
-    }
-    else if (const TResult<void> Fits = FAssetCommands::CheckName(Draft, "a folder"); Fits.IsError())
-    {
-        Renamed = Fits.GetError();
-    }
-    else
-    {
-        Renamed = FContentBrowserSteps::MoveFolder(Data, Editor, Folder, FPath::Combine(FPath::GetDirectory(Folder), Draft));
-    }
-
-    // A name that cannot be stays in the field, to be corrected or left with Escape
-    Data.bRenaming = Renamed.IsError();
-    Data.bFocusRename = Renamed.IsError();
-    return Renamed;
+    return Entry != nullptr ? MAssetRegistry::GetDisplayName(*Entry) : FPath::GetFileName(Data.SelectedFolder);
 }
 
+TResult<void> FContentBrowser::CheckName(const FContentBrowserData& Data, MEditor& Editor, FStringView Name)
+{
+    const MAssetRegistry& Registry = Editor.GetApplication().GetSubsystem<MAssetRegistry>();
+    const FStringView Typed = Name.TrimStartAndEnd();
+    if (const FAssetEntry* const Entry = Registry.FindAsset(Data.Selected))
+    {
+        return FAssetCommands::CheckRename(*Entry, Typed, Registry);
+    }
+    ENGINE_RETURN_IF_ERROR(FAssetCommands::CheckName(Typed, "a folder"));
+    const FString Path = FPath::Combine(FPath::GetDirectory(Data.SelectedFolder), Typed);
+    const bool bTaken = !Path.Equals(Data.SelectedFolder, ECaseSensitivity::Insensitive) && FContentBrowserSteps::HasFolder(Data, Path);
+    return bTaken ? MakeError("There is already a folder named {}.", Typed) : TResult<void>();
+}
+
+TResult<FString> FContentBrowser::EndRename(FContentBrowserData& Data, MEditor& Editor, FStringView Name)
+{
+    Data.bRenaming = false;
+    const FStringView Typed = Name.TrimStartAndEnd();
+    if (Typed == GetNameToChange(Data, Editor))
+    {
+        return FString();
+    }
+    if (const FAssetEntry* const Entry = Editor.GetApplication().GetSubsystem<MAssetRegistry>().FindAsset(Data.Selected))
+    {
+        const TResult<FCommandResult> Renamed = FContentBrowserSteps::RunCommand(Data, Editor, "asset.rename",
+            MCommandArguments().SetArgument("asset", Entry->Id.ToString()).SetArgument("name", Typed));
+        ENGINE_RETURN_IF_ERROR(Renamed);
+        return Renamed->Message;
+    }
+    return FContentBrowserSteps::MoveFolder(
+        Data, Editor, Data.SelectedFolder, FPath::Combine(FPath::GetDirectory(Data.SelectedFolder), Typed));
+}
 TArray<FContentMoveChoiceView> FContentBrowser::GetMoveChoices(const FContentBrowserData& Data, MEditor& Editor)
 {
     const FAssetEntry* const Entry = Editor.GetApplication().GetSubsystem<MAssetRegistry>().FindAsset(Data.Selected);

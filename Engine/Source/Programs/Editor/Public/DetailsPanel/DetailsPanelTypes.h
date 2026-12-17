@@ -40,8 +40,6 @@ struct FDetailsEdit final
     /** The other selected entities, which take the same changes */
     TArray<MEntity> Others;
 
-    /** True when the name changed */
-    bool bRenamed = false;
 
     /** The properties that changed */
     TArray<FDetailsChange> Changes;
@@ -158,16 +156,6 @@ struct FDetailsManyView final
 
     /** The first names of the selected entities, for the tooltip */
     FString Names;
-};
-
-// A selected Outliner folder
-struct FDetailsFolderView final
-{
-    /** The name being typed for the folder */
-    FString Name;
-
-    /** True when the typed name can be given to the folder */
-    bool bCanRename = false;
 };
 
 // The top of Details while nothing is selected: the open scene

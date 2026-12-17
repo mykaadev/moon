@@ -170,7 +170,7 @@ void SAssetViewerPanel::DrawImport(const FImportSettings& Import, float Width)
     FPropertyGridContext Context;
     Context.Search = Data.Search;
     Data.bImportChanged |= DrawFields("Import", *Import.Struct, Import.Values, Context, Width);
-    if (Data.bImportChanged && !SUI::IsAnyItemActive())
+    if (Data.bImportChanged && !SUI::IsFieldChanging())
     {
         SMenuList::Notify(FAssetViewer::SaveImport(Data, Editor));
     }
@@ -202,7 +202,7 @@ void SAssetViewerPanel::DrawMaterial(float Width)
     {
         FAssetViewer::ChangeMaterial(Data, Editor);
     }
-    if (Data.bMaterialChanged && !SUI::IsAnyItemActive())
+    if (Data.bMaterialChanged && !SUI::IsFieldChanging())
     {
         SMenuList::Notify(FAssetViewer::SaveMaterial(Data, Editor));
     }
@@ -226,7 +226,7 @@ void SAssetViewerPanel::DrawInput(float Width)
         Context.HiddenProperty = "Input";
         Data.Input.bChanged |= DrawFields("Key", FReflection::GetStruct<FInputBinding>(), Chosen, Context, Width);
     }
-    if (Data.Input.bChanged && !SUI::IsAnyItemActive())
+    if (Data.Input.bChanged && !SUI::IsFieldChanging())
     {
         SMenuList::Notify(FInputEditor::Save(Data.Input, Editor, FString::Format("Change {}", FAssetViewer::GetTitle(Data, Editor))));
     }

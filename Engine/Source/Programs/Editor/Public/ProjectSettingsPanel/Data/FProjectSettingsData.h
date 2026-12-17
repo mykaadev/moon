@@ -28,8 +28,6 @@ struct FProjectSettingsData final
     /** The command whose new keys are being recorded, or empty */
     FString RecordingFor;
 
-    /** The values being typed, by setting name or project field */
-    TMap<FString, FString> Drafts;
 
     /** The game settings file whose values the draft holds */
     FAssetId GameSettingsId;

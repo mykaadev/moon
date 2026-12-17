@@ -82,15 +82,6 @@ ESettingLayer FProjectSettingsSteps::GetTarget(const FProjectSettingsData& Data,
     return Info.IsSet() && Info->bPreference ? ESettingLayer::User : Data.Target;
 }
 
-FString FProjectSettingsSteps::GetDraft(FProjectSettingsData& Data, FStringView Key, FStringView Value, bool bEditing)
-{
-    FString& Draft = Data.Drafts.FindOrAdd(FString(Key));
-    if (!bEditing || Draft.IsEmpty())
-    {
-        Draft = FString(Value);
-    }
-    return Draft;
-}
 
 void FProjectSettingsSteps::DescribeAsset(MEditor& Editor, FAssetId Id, FName Type, FString& OutLabel,
     TArray<FAssetChoiceView>& OutChoices)
@@ -143,7 +134,7 @@ bool FProjectSettingsSteps::IsListed(const FProjectSettingsData& Data, const FSe
         || Section.Contains(Data.Search, ECaseSensitivity::Insensitive);
 }
 
-void FProjectSettingsSteps::SetField(FSettingRowView& Row, FProjectSettingsData& Data, const FSettingInfo& Info, bool bEditing)
+void FProjectSettingsSteps::SetField(FSettingRowView& Row, const FSettingInfo& Info)
 {
     if (Info.Type == ESettingType::Bool)
     {
@@ -162,7 +153,7 @@ void FProjectSettingsSteps::SetField(FSettingRowView& Row, FProjectSettingsData&
     else
     {
         Row.Field = ESettingField::Text;
-        Row.Text = GetDraft(Data, Info.Name, Info.Value, bEditing);
+        Row.Text = Info.Value;
     }
 }
 

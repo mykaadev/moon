@@ -58,8 +58,14 @@ public: // Functions
     /** True in the first frame the name's field shows, which then takes the keyboard */
     [[nodiscard]] static bool TakeNameFocus(FInputEditorData& Data);
 
-    /** Ends the naming; with bSubmitted the row gets the name or is made. The text to show */
-    [[nodiscard]] static TResult<FString> EndNaming(FInputEditorData& Data, class MEditor& Editor, bool bSubmitted);
+    /** The name of the row being named; empty for a new one */
+    [[nodiscard]] static FString GetNameToChange(const FInputEditorData& Data);
+
+    /** Why the row being named cannot take Text */
+    [[nodiscard]] static TResult<void> CheckName(const FInputEditorData& Data, FStringView Text);
+
+    /** Ends the naming; another name than it has renames the row, or makes it. The text to show */
+    [[nodiscard]] static TResult<FString> EndNaming(FInputEditorData& Data, class MEditor& Editor, FStringView Typed);
 
     /** Has the key Index of the chosen action take the input pressed next */
     static void StartWaiting(FInputEditorData& Data, int32 Index);

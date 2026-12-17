@@ -14,7 +14,7 @@ public: // Functions
     /** Each frame, before drawing Details: ends an edit of an entity no longer selected */
     static void BeginFrame(FDetailsData& Data, class MEditor& Editor);
 
-    /** Ends the open edit when no field is held any more; bFieldHeld from the UI */
+    /** Ends the open edit when the field that made it is let go; bFieldHeld from the UI */
     static void EndFrame(FDetailsData& Data, class MEditor& Editor, bool bFieldHeld);
 
     /** What Details shows: the Asset Viewer's note while it is in front, else the selection */
@@ -28,8 +28,8 @@ public: // Functions
     /** The top for the primary selected entity */
     [[nodiscard]] static FDetailsHeaderView GetHeader(class MEditor& Editor);
 
-    /** Renames the entity as its name is typed, in one transaction until the field is let go */
-    static void Rename(FDetailsData& Data, class MEditor& Editor, FStringView Name);
+    /** Gives the entity a new name */
+    static void Rename(class MEditor& Editor, FStringView Name);
 
     /** Switches the entity on or off */
     static void SetActive(class MEditor& Editor, bool bActive);
@@ -74,14 +74,11 @@ public: // Functions
 
     // A folder
 
-    /** The selected folder, with the name being typed */
-    [[nodiscard]] static FDetailsFolderView GetFolder(FDetailsData& Data, class MEditor& Editor);
+    /** Why Name cannot be a folder's name */
+    [[nodiscard]] static TResult<void> CheckFolderName(FStringView Name);
 
-    /** Keeps the name typed for the folder */
-    static void SetFolderName(FDetailsData& Data, FStringView Name) { Data.FolderName = FString(Name); }
-
-    /** Gives the folder the typed name */
-    static void RenameFolder(FDetailsData& Data, class MEditor& Editor);
+    /** Gives the selected folder a new name */
+    static void RenameFolder(class MEditor& Editor, FStringView Name);
 
     // The open scene's settings, shown while nothing is selected
 

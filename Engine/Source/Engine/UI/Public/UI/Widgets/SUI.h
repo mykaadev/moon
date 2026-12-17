@@ -5,6 +5,7 @@
 #include "UI/Data/FUIDragFloat.h"
 #include "UI/Data/FUIDrop.h"
 #include "UI/Data/FUISite.h"
+#include "UI/Data/FUIValueField.h"
 #include "UI/Library/FUIStyles.h"
 #include "UI/UITypes.h"
 #include "UI/Widgets/SUIScopes.h"
@@ -145,14 +146,18 @@ public: // Functions
     /** The width of a segmented control with Options, in pixels */
     [[nodiscard]] static float GetSegmentedWidth(TArrayView<const FStringView> Options);
 
-    /** Draws a one-line text field filling the given width, in Tone's color */
+    /** Draws a text field that writes each letter, such as for a search, in Tone's color */
     static bool TextField(FStringView Id, FString& Value, FStringView Hint = "", EUIFont Font = EUIFont::Text, EUITone Tone = EUITone::Normal, FUISite Site = FUISite::Here());
 
     /** Draws a frameless mono command field; reports Enter and Escape */
     static EUIFieldEvent CommandField(FStringView Id, FString& Value, FStringView Hint, bool bFocus, const TFunction<TOptional<FString>(EUIFieldKey)>& OnKey);
 
-    /** Draws an in-place rename field, as wide as SetNextWidth says */
-    static EUIFieldEvent RenameField(FStringView Id, FString& Value, bool bFocus);
+    /** Draws a text field that writes once, on Enter, Tab or a click elsewhere; Escape takes it back */
+    static EUIFieldEvent ValueField(
+        FStringView Id, FString& Value, const FUIValueField& Options = FUIValueField(), FUISite Site = FUISite::Here());
+
+    /** True when Enter ended the last text field in this frame */
+    [[nodiscard]] static bool WasEntered();
 
     /** Draws a search field with an icon and a clear button. True in the frame the text changes */
     static bool SearchBox(FStringView Id, FString& Text, FStringView Hint = "Search", FUISite Site = FUISite::Here());
@@ -317,6 +322,12 @@ public: // Functions
 
     /** True while a widget is held or typed into, such as a number being dragged */
     [[nodiscard]] static bool IsAnyItemActive();
+
+    /** True while the held field has changed its value, such as a number being dragged */
+    [[nodiscard]] static bool IsFieldChanging();
+
+    /** True from a mouse press over the panel being drawn until its release */
+    [[nodiscard]] static bool IsPanelPressed();
 
     /** True while Ctrl is held, such as for a click that adds to a selection */
     [[nodiscard]] static bool IsCtrlDown();
@@ -571,6 +582,9 @@ private: // Functions
     static bool TakeBackOnEscape(const FString& Label, int32& Value, int32 Before);
     static bool TakeBackOnEscape(const FString& Label, float& Value, float Before);
     static bool TakeBackOnEscape(const FString& Label, FColor& Value, FColor Before);
+
+    /** Shows why the text typed in the last field cannot be its value */
+    static void DrawFieldProblem(FStringView Problem);
 
     /** The ImGui key that Name names in a shortcut, or 0 when none */
     [[nodiscard]] static int32 FindKey(FStringView Name);

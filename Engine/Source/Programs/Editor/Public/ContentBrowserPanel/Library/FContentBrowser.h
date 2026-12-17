@@ -19,7 +19,7 @@ public: // Functions
     static void Stop(class MEditor& Editor);
 
     /** Each frame, before drawing: finds the folders and tiles again after a scan */
-    static void Update(FContentBrowserData& Data, class MEditor& Editor);
+    static void Update(FContentBrowserData& Data, class MEditor& Editor, bool bPressed);
 
     /** Brings the files picked in the dialog or dropped on the window into the shown folder */
     [[nodiscard]] static TResult<FString> TakeFiles(FContentBrowserData& Data, class MEditor& Editor);
@@ -178,14 +178,14 @@ public: // Functions
     /** True once after a rename starts, so its field takes the keyboard */
     [[nodiscard]] static bool TakeRenameFocus(FContentBrowserData& Data);
 
-    /** The name being typed */
-    [[nodiscard]] static const FString& GetDraft(const FContentBrowserData& Data) { return Data.Draft; }
+    /** The name of the selected asset or folder, which a rename changes */
+    [[nodiscard]] static FString GetNameToChange(const FContentBrowserData& Data, class MEditor& Editor);
 
-    /** Keeps the typed name */
-    static void SetDraft(FContentBrowserData& Data, FStringView Text) { Data.Draft = FString(Text); }
+    /** Why the selected asset or folder cannot take Name */
+    [[nodiscard]] static TResult<void> CheckName(const FContentBrowserData& Data, class MEditor& Editor, FStringView Name);
 
-    /** Ends typing; with bSubmitted the asset or folder takes the name */
-    [[nodiscard]] static TResult<FString> EndRename(FContentBrowserData& Data, class MEditor& Editor, bool bSubmitted);
+    /** Ends the rename; another Name than it has is given to the asset or folder */
+    [[nodiscard]] static TResult<FString> EndRename(FContentBrowserData& Data, class MEditor& Editor, FStringView Name);
 
     /** The folders the selection can move to */
     [[nodiscard]] static TArray<FContentMoveChoiceView> GetMoveChoices(const FContentBrowserData& Data, class MEditor& Editor);

@@ -5,6 +5,8 @@
 #include "UI/Widgets/SUICanvas.h"
 #include "UI/Widgets/SUIScopes.h"
 
+#include <imgui_internal.h>
+
 void SUICurveEditor::DrawCurve(const SUICanvas& Canvas, const FCurve& Curve, const FUICurveRange& Range, FVector2 Origin, FVector2 Size, FColor Color, float Thickness)
 {
     static constexpr int32 Pieces = 96;
@@ -114,6 +116,7 @@ bool SUICurveEditor::UseGraphMouse(const SUICanvas& Graph, FCurve& Value, FUICur
             FVector2(FMath::Clamp(Held.X, 0.0f, Size.X), FMath::Clamp(Held.Y, 0.0f, Size.Y)));
         State.Dragged = Value.MoveKey(State.Dragged, Point.X, Point.Y);
         State.Chosen = State.Dragged;
+        ImGui::MarkItemEdited(ImGui::GetActiveID());
         bChanged = true;
     }
     else if (!ImGui::IsMouseDown(ImGuiMouseButton_Left))

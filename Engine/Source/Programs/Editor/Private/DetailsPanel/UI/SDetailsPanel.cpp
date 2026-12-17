@@ -1,5 +1,6 @@
 #include "DetailsPanel/UI/SDetailsPanel.h"
 
+#include "Commands/Library/FWorldCommands.h"
 #include "DetailsPanel/Library/FDetails.h"
 #include "MEditor.h"
 #include "Menus/FEditorMenus.h"
@@ -67,8 +68,8 @@ void SDetailsPanel::Draw()
         break;
     }
 
-    // An edit ends when no field is held any more
-    FDetails::EndFrame(Data, Editor, SUI::IsAnyItemActive());
+    // An edit ends when the field that made it is let go
+    FDetails::EndFrame(Data, Editor, SUI::IsFieldChanging());
 }
 
 void SDetailsPanel::DrawMany()
@@ -92,9 +93,12 @@ void SDetailsPanel::DrawHeader()
     const float SwitchWidth = SUI::MeasureText("Active") + SUI::GetFieldHeight() * 2.0f;
     SUI::SetNextWidth(SUI::GetAvailableSize().X - SwitchWidth - SUI::GetFieldHeight() - SUI::GetItemSpacing().X * 2.0f);
     FString Name = Header.Name;
-    if (SUI::TextField("Name", Name, "Name"))
+    FUIValueField Options;
+    Options.Hint = "Name";
+    Options.Check = FWorldCommands::CheckName;
+    if (SUI::ValueField("Name", Name, Options) == EUIFieldEvent::Submitted && Name != Header.Name)
     {
-        FDetails::Rename(Data, Editor, Name);
+        FDetails::Rename(Editor, Name);
     }
     SUI::SameLine();
     bool bActive = Header.bActive;
@@ -264,20 +268,18 @@ bool SDetailsPanel::DrawComponentHeader(const FDetailsComponentView& Block)
 void SDetailsPanel::DrawFolder()
 {
     // The folder's name, which renames it for every entity in it
-    const FDetailsFolderView Folder = FDetails::GetFolder(Data, Editor);
+    const FString Folder = Editor.GetSelectedFolder();
     SUI::Icon(EUIIcon::FolderOpen, SUI::GetStyle().Colors.Folder);
     SUI::SameLine();
     SUI::SetNextWidth(SUI::GetAvailableSize().X);
-    FString Name = Folder.Name;
-    if (SUI::TextField("Folder", Name, "Folder name"))
+    const SUIDisabledScope Disabled(Editor.IsPlaying());
+    FString Name = Folder;
+    FUIValueField Options;
+    Options.Hint = "Folder name";
+    Options.Check = FDetails::CheckFolderName;
+    if (SUI::ValueField("Folder", Name, Options) == EUIFieldEvent::Submitted && Name != Folder)
     {
-        FDetails::SetFolderName(Data, Name);
-    }
-    SUI::Space(4.0f);
-    const SUIDisabledScope Disabled(!Folder.bCanRename);
-    if (SUI::Button("Rename Folder", EUIButton::Secondary))
-    {
-        FDetails::RenameFolder(Data, Editor);
+        FDetails::RenameFolder(Editor, Name);
     }
 }
 

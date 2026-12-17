@@ -125,7 +125,7 @@ FString FProjectSettings::DescribeTarget(const FProjectSettingsData& Data, MEdit
                           : FString::Format("Changes go to {}", File);
 }
 
-TArray<FSettingRowView> FProjectSettings::GetSettingRows(FProjectSettingsData& Data, MEditor& Editor, bool bEditing)
+TArray<FSettingRowView> FProjectSettings::GetSettingRows(const FProjectSettingsData& Data, MEditor& Editor)
 {
     TArray<FSettingRowView> Rows;
     for (const FSettingInfo& Info : Editor.GetApplication().GetSubsystem<MSettings>().GetSettings())
@@ -141,7 +141,7 @@ TArray<FSettingRowView> FProjectSettings::GetSettingRows(FProjectSettingsData& D
         Row.Tooltip = FString::Format("{}\n{}", Info.Name, Info.Description);
         Row.bChanged = Info.Source != ESettingLayer::Default;
         Row.bReadOnly = Info.bReadOnly;
-        FProjectSettingsSteps::SetField(Row, Data, Info, bEditing);
+        FProjectSettingsSteps::SetField(Row, Info);
         Row.LayerLabel = FProjectSettingsSteps::GetLayerLabel(Editor, Info.Source);
         Row.LayerTone = FProjectSettingsSteps::GetLayerTone(Info.Source);
         Row.bCheat = Info.bCheat;
@@ -182,15 +182,13 @@ TResult<FString> FProjectSettings::SetChoice(const FProjectSettingsData& Data, M
     return SetValue(Data, Editor, Row.Name, Row.Choices[Choice]);
 }
 
-TResult<FString> FProjectSettings::TypeText(
-    FProjectSettingsData& Data, MEditor& Editor, const FSettingRowView& Row, FStringView Text, bool bSubmitted)
+TResult<void> FProjectSettings::CheckText(MEditor& Editor, const FSettingRowView& Row, FStringView Text)
 {
-    Data.Drafts.FindOrAdd(Row.Name) = FString(Text);
-    const TOptional<FSettingInfo> Info = Editor.GetApplication().GetSubsystem<MSettings>().FindSetting(Row.Name);
-    if (!bSubmitted || !Info.IsSet() || Info->Value == Text)
-    {
-        return FString();
-    }
+    return Editor.GetApplication().GetSubsystem<MSettings>().CheckValue(Row.Name, Text);
+}
+
+TResult<FString> FProjectSettings::SetText(const FProjectSettingsData& Data, MEditor& Editor, const FSettingRowView& Row, FStringView Text)
+{
     return SetValue(Data, Editor, Row.Name, Text);
 }
 
