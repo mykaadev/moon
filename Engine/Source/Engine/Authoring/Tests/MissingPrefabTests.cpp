@@ -13,9 +13,9 @@ struct FChangedRock final
         CrystalPath = Crystal.GetComponent<FPrefabLinkComponent>().Path;
 
         // White is the type's own default, so only the file says that the instance changed the prefab's gray to it
-        Root.EditComponent<FTransformComponent>().Local.Location = {10.0f, 0.0f, 0.0f};
+        Root.EditComponent<FTransformComponent>().Local.Location = FVector(10.0f, 0.0f, 0.0f);
         Root.EditComponent<FSpriteComponent>().Tint = FColor::White();
-        Root.EditComponent<FSpriteComponent>().Size = {32.0f, 8.0f};
+        Root.EditComponent<FSpriteComponent>().Size = FVector2(32.0f, 8.0f);
         Crystal.SetName("Big Crystal");
         Crystal.EditComponent<FSpriteComponent>().Tint = MAuthoringTestProject::Red;
         const MEntity Moss = MAuthoringTestProject::AddSprite(*Project.World, "Moss", MAuthoringTestProject::Red);

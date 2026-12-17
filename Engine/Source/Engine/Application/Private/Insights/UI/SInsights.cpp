@@ -234,23 +234,26 @@ void SInsights::DrawWindowButtons()
 
 void SInsights::DrawSessions(float Width, float Height)
 {
-    SUI::BeginRegion("Sessions", {Width, Height}, true);
+    SUI::BeginRegion("Sessions", FVector2(Width, Height), true);
     const FUIColors& Colors = SUI::GetStyle().Colors;
     SUI::SectionLabel("Sessions");
     const TArray<FInsightsSession> Sessions = FInsights::GetSessions(Data, Application);
     for (int32 Index = 0; Index < Sessions.Num(); ++Index)
     {
         const FInsightsSession& Session = Sessions[Index];
-        const SUICanvas Row(FString::Format("Session.{}", Index), {SUI::GetAvailableSize().X, SUI::Scaled(36.0f)});
+        const SUICanvas Row(FString::Format("Session.{}", Index), FVector2(SUI::GetAvailableSize().X, SUI::Scaled(36.0f)));
         const FVector2 Size = Row.GetSize();
         const FColor Fill = Session.bShown ? Colors.Accent.WithAlpha(46) : (Row.IsHovered() ? Colors.Hover : (Index % 2 == 0 ? Colors.Panel : Colors.RowAlt));
         Row.FillRect(FVector2::Zero(), Size, Fill);
         const bool bRunning = Session.Type == EInsightsSessionType::ThisProgram || Session.Type == EInsightsSessionType::Live;
-        Row.FillCircle({SUI::Scaled(10.0f), SUI::Scaled(12.0f)}, SUI::Scaled(3.0f), bRunning ? Colors.Ok : Colors.TextFaint);
-        Row.TextInBox({SUI::Scaled(20.0f), SUI::Scaled(4.0f)}, {Size.X - SUI::Scaled(4.0f), SUI::Scaled(20.0f)}, Session.Name, Colors.Text);
+        Row.FillCircle(FVector2(SUI::Scaled(10.0f), SUI::Scaled(12.0f)), SUI::Scaled(3.0f), bRunning ? Colors.Ok : Colors.TextFaint);
+        Row.TextInBox(FVector2(SUI::Scaled(20.0f), SUI::Scaled(4.0f)),
+            FVector2(Size.X - SUI::Scaled(4.0f), SUI::Scaled(20.0f)), Session.Name, Colors.Text);
         {
             const SUIFontScope Small(EUIFont::MonoSmall);
-            Row.TextInBox({SUI::Scaled(20.0f), SUI::Scaled(19.0f)}, {Size.X - SUI::Scaled(4.0f), Size.Y}, Session.Detail, Session.Type == EInsightsSessionType::Live ? Colors.Ok : Colors.TextFaint);
+            Row.TextInBox(FVector2(SUI::Scaled(20.0f), SUI::Scaled(19.0f)),
+                FVector2(Size.X - SUI::Scaled(4.0f), Size.Y), Session.Detail,
+                Session.Type == EInsightsSessionType::Live ? Colors.Ok : Colors.TextFaint);
         }
         if (Row.IsHovered() && !Session.Path.IsEmpty())
         {
@@ -292,7 +295,7 @@ void SInsights::DrawSessions(float Width, float Height)
 
 void SInsights::DrawDetails(float Width, float Height)
 {
-    SUI::BeginRegion("Details", {Width, Height}, true);
+    SUI::BeginRegion("Details", FVector2(Width, Height), true);
     const FInsightsDetails Details = FInsightsStats::GetDetails(Data);
     if (Data.SelectedZone != IndexNone)
     {
@@ -372,7 +375,7 @@ void SInsights::DrawBudget(const FInsightsDetails& Details)
     SUI::Space(6.0f);
     SUI::SectionLabel("Frame budget \xC2\xB7 16.7 ms");
     {
-        const SUICanvas Bar("Budget", {SUI::GetAvailableSize().X, SUI::Scaled(14.0f)});
+        const SUICanvas Bar("Budget", FVector2(SUI::GetAvailableSize().X, SUI::Scaled(14.0f)));
         const FVector2 Size = Bar.GetSize();
         Bar.FillRect(FVector2::Zero(), Size, Colors.Field, SUI::Scaled(2.0f));
         float X = 0.0f;
@@ -383,7 +386,8 @@ void SInsights::DrawBudget(const FInsightsDetails& Details)
             {
                 break;
             }
-            Bar.FillRect({X, 0.0f}, {X + FMath::Max(Width, 1.0f), Size.Y}, FInsightsStats::GetZoneColor(SUI::GetStyle(), Part.Name));
+            Bar.FillRect(FVector2(X, 0.0f), FVector2(X + FMath::Max(Width, 1.0f), Size.Y),
+                FInsightsStats::GetZoneColor(SUI::GetStyle(), Part.Name));
             if (Bar.IsHovered() && Bar.GetMousePosition().X >= X && Bar.GetMousePosition().X < X + Width)
             {
                 SUI::Tooltip(FString::Format("{} \xC2\xB7 {}", Part.Name, FInsightsStats::FormatMilliseconds(Part.Milliseconds)));

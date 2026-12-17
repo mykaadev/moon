@@ -68,7 +68,7 @@ TResult<FCommandResult> MWorldCommandRunner::Create(const MCommandArguments& Arg
     ENGINE_RETURN_IF_ERROR(Parent);
     const FString Name = Arguments.GetArgumentOr("name", "");
     const MEntity Entity = MakeEntity(Name.IsEmpty() ? FStringView("Entity") : Name.View(),
-        {*Location, FQuat::Identity(), FVector::One()}, *Parent);
+        FTransform(*Location, FQuat::Identity(), FVector::One()), *Parent);
     GetWorld().RefreshTransforms();
     FWorldCommands::Select(Context.Select, Entity);
     return FCommandResult(FString::Format("Created '{}'.", Entity.GetName()), Entity.GetNumber());

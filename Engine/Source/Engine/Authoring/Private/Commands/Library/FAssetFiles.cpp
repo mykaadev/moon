@@ -52,8 +52,8 @@ TArray<FAssetFiles::FTextReference> FAssetFiles::FindInText(FStringView Text, FS
     FindInNode(*Root, FString(), IdText, bObjectFile, Fields);
     for (const FString& Field : Fields)
     {
-        Found.Add({ObjectName,
-            Field.StartsWith(ComponentsPrefix) ? FString(Field.View().Mid(ComponentsPrefix.Len())) : Field});
+        Found.Add(FTextReference(ObjectName,
+            Field.StartsWith(ComponentsPrefix) ? FString(Field.View().Mid(ComponentsPrefix.Len())) : Field));
     }
     return Found;
 }

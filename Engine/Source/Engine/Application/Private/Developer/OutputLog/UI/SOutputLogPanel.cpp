@@ -37,7 +37,7 @@ void SOutputLogPanel::Draw()
     SUI::SameLine();
     SUI::TextInFont(Count, EUIFont::Small, EUITone::Faint);
 
-    SUI::BeginLog("Lines", {0.0f, 0.0f}, EUILog::Rows);
+    SUI::BeginLog("Lines", FVector2(0.0f, 0.0f), EUILog::Rows);
     for (const FLogLine& Line : Log.Shown)
     {
         const EUITone Tone = Line.Level == ELogLevel::Error ? EUITone::Error : (Line.Level == ELogLevel::Warning ? EUITone::Warning : (Line.Level == ELogLevel::Verbose ? EUITone::Faint : EUITone::Normal));

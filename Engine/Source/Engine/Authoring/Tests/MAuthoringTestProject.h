@@ -38,7 +38,7 @@ public: // Functions
         const MEntity Crystal = AddSprite(*Source, "Crystal", Gray);
         REQUIRE(Crystal.SetParent(Rock));
         RockId = WritePrefab("Rock", *Source);
-        TResult<TUniquePtr<MAssetRegistry>> Created = MAssetRegistry::Create(Content, AssetTypes, {{"Kit", ModuleContent}});
+        TResult<TUniquePtr<MAssetRegistry>> Created = MAssetRegistry::Create(Content, AssetTypes, {FModuleContent("Kit", ModuleContent)});
         REQUIRE(Created.IsOk());
         Registry = Created.StealValue();
         Session.Seed(*Registry);

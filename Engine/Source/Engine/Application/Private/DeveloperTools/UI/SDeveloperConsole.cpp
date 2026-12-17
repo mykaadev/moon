@@ -66,9 +66,9 @@ void SDeveloperConsole::DrawConsole()
     const FVector2 WorkSize = SUI::GetWorkSize();
     const float Height = FMath::Max(WorkSize.Y * 0.52f, SUI::Scaled(220.0f));
     ConsoleBottom = WorkPosition.Y + Height;
-    SUI::BeginOverlay("Console", WorkPosition, {WorkSize.X, Height}, EUIOverlay::Strip, true);
+    SUI::BeginOverlay("Console", WorkPosition, FVector2(WorkSize.X, Height), EUIOverlay::Strip, true);
     const float InputHeight = SUI::GetItemSpacing().Y * 3.0f + SUI::Scaled(2.0f) + SUI::GetFieldHeight(EUIFont::Mono) + SUI::Scaled(2.0f);
-    SUI::BeginLog("Output", {0.0f, SUI::GetAvailableSize().Y - InputHeight}, EUILog::Plain);
+    SUI::BeginLog("Output", FVector2(0.0f, SUI::GetAvailableSize().Y - InputHeight), EUILog::Plain);
     for (const FConsoleLine& Line : Application.GetConsole().GetLines())
     {
         SUI::LogLine(Line.Text, GetLineTone(Line.Tone));
@@ -116,7 +116,8 @@ void SDeveloperConsole::DrawSuggestions(float Top)
     // Under the typed text, in the columns name, type, value and description
     static constexpr FUIColumn Columns[] = {FUIColumn::Fixed("Name", 170.0f), FUIColumn::Fixed("Type", 70.0f), FUIColumn::Fixed("Value", 70.0f), FUIColumn::Stretched("Description")};
     const float Width = FMath::Min(SUI::Scaled(520.0f), SUI::GetWorkSize().X - SUI::Scaled(34.0f));
-    SUI::BeginOverlay("ConsoleSuggestions", {SUI::GetWorkPosition().X + SUI::Scaled(24.0f), Top - SUI::Scaled(2.0f)}, {Width, 0.0f}, EUIOverlay::Popup, true);
+    SUI::BeginOverlay("ConsoleSuggestions", FVector2(SUI::GetWorkPosition().X + SUI::Scaled(24.0f),
+        Top - SUI::Scaled(2.0f)), FVector2(Width, 0.0f), EUIOverlay::Popup, true);
     if (SUI::BeginTable("Suggestions", Columns, SUI::GetTableHeight(Data.Suggestions.Num(), false), false))
     {
         for (int32 Index = 0; Index < Data.Suggestions.Num(); ++Index)
@@ -155,7 +156,7 @@ void SDeveloperConsole::DrawStats()
     // The top-right corner of the game, between the docked panels and below the console
     const float Top = FMath::Max(SUI::GetCentralPosition().Y, Data.bOpen ? ConsoleBottom : 0.0f);
     const FVector2 Position = FVector2(SUI::GetCentralPosition().X + SUI::GetCentralSize().X - Width - SUI::Scaled(10.0f), Top + SUI::Scaled(10.0f));
-    SUI::BeginOverlay("Stats", Position, {Width, 0.0f}, EUIOverlay::Corner, false);
+    SUI::BeginOverlay("Stats", Position, FVector2(Width, 0.0f), EUIOverlay::Corner, false);
     for (const FString& Line : Lines)
     {
         SUI::TextMono(Line, Line == "Insights paused" ? EUITone::Warning : EUITone::Ok);

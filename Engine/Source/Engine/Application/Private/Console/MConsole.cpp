@@ -77,7 +77,7 @@ void MConsole::Execute(FStringView Line)
 
 void MConsole::Print(FStringView Text, EConsoleTone Tone)
 {
-    Lines.Add({FString(Text), Tone});
+    Lines.Add(FConsoleLine(FString(Text), Tone));
     ++PrintCount;
     while (Lines.Num() > MaxLines)
     {

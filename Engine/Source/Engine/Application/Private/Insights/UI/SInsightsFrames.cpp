@@ -10,7 +10,7 @@
 
 void SInsightsFrames::Draw(FInsightsData& Data, float Width, float Height)
 {
-    SUI::BeginRegion("Center", {Width, Height});
+    SUI::BeginRegion("Center", FVector2(Width, Height));
     const FTraceFrame* const Frame = FInsights::GetSelectedFrame(Data);
     if (Frame == nullptr)
     {
@@ -27,7 +27,7 @@ void SInsightsFrames::Draw(FInsightsData& Data, float Width, float Height)
         Needed += GetLaneHeight(Lane);
     }
     const float Room = SUI::GetAvailableSize().Y;
-    SUI::BeginRegion("Timeline", {0.0f, FMath::Max(FMath::Min(Needed, Room - SUI::Scaled(190.0f)), SUI::Scaled(48.0f))});
+    SUI::BeginRegion("Timeline", FVector2(0.0f, FMath::Max(FMath::Min(Needed, Room - SUI::Scaled(190.0f)), SUI::Scaled(48.0f))));
     DrawTimeline(Data, *Frame);
     SUI::EndRegion();
 
@@ -61,7 +61,7 @@ void SInsightsFrames::DrawFrameGraph(FInsightsData& Data, float GraphHeight)
 
     DrawFrameHeader(Frames.Num());
 
-    const SUICanvas Canvas("FrameGraph", {SUI::GetAvailableSize().X, GraphHeight});
+    const SUICanvas Canvas("FrameGraph", FVector2(SUI::GetAvailableSize().X, GraphHeight));
     const FVector2 Size = Canvas.GetSize();
     Canvas.FillRect(FVector2::Zero(), Size, Colors.Field);
     const float BarsHeight = Size.Y - SUI::Scaled(6.0f);
@@ -73,7 +73,7 @@ void SInsightsFrames::DrawFrameGraph(FInsightsData& Data, float GraphHeight)
         const float Height = static_cast<float>(FMath::Min(Milliseconds / FInsightsStats::GraphTopMilliseconds, 1.0)) * BarsHeight;
         const float X = FirstX + BarWidth * static_cast<float>(Place);
         const FColor Color = Place == Selected ? Colors.Accent : GetSpeedColor(FInsightsStats::GetFrameSpeed(Milliseconds));
-        Canvas.FillRect({X, Size.Y - Height}, {X + FMath::Max(BarWidth * 0.8f, 1.0f), Size.Y}, Color);
+        Canvas.FillRect(FVector2(X, Size.Y - Height), FVector2(X + FMath::Max(BarWidth * 0.8f, 1.0f), Size.Y), Color);
     }
 
     // Dashed budget lines for 60 and 120 frames per second, labelled on the right
@@ -89,9 +89,10 @@ void SInsightsFrames::DrawFrameGraph(FInsightsData& Data, float GraphHeight)
         for (const FBudget& Budget : Budgets)
         {
             const float Y = Size.Y - static_cast<float>(Budget.Milliseconds / FInsightsStats::GraphTopMilliseconds) * BarsHeight;
-            Canvas.DashedLine({0.0f, Y}, {Size.X, Y}, Budget.Color.WithAlpha(120), SUI::Scaled(4.0f), SUI::Scaled(3.0f));
+            Canvas.DashedLine(FVector2(0.0f, Y), FVector2(Size.X, Y), Budget.Color.WithAlpha(120), SUI::Scaled(4.0f), SUI::Scaled(3.0f));
             const float LabelWidth = SUI::MeasureText(Budget.Label, EUIFont::MonoSmall);
-            Canvas.Text({Size.X - LabelWidth - SUI::Scaled(6.0f), Y - SUI::GetLineHeight(EUIFont::MonoSmall)}, Budget.Label, Budget.Color);
+            Canvas.Text(FVector2(Size.X - LabelWidth - SUI::Scaled(6.0f), Y - SUI::GetLineHeight(EUIFont::MonoSmall)),
+                Budget.Label, Budget.Color);
         }
     }
 
@@ -109,18 +110,18 @@ void SInsightsFrames::DrawFrameGraph(FInsightsData& Data, float GraphHeight)
 void SInsightsFrames::DrawFrameHeader(int32 FrameCount)
 {
     const FUIColors& Colors = SUI::GetStyle().Colors;
-    const SUICanvas Header("FrameHeader", {SUI::GetAvailableSize().X, SUI::Scaled(24.0f)});
+    const SUICanvas Header("FrameHeader", FVector2(SUI::GetAvailableSize().X, SUI::Scaled(24.0f)));
     const FVector2 Size = Header.GetSize();
     Header.FillRect(FVector2::Zero(), Size, Colors.PanelHeader);
     const float TextTop = (Size.Y - SUI::GetLineHeight(EUIFont::Text)) * 0.5f;
     float X = SUI::Scaled(10.0f);
     {
         const SUIFontScope Strong(EUIFont::Strong);
-        Header.Text({X, TextTop}, "Frames", Colors.Text);
+        Header.Text(FVector2(X, TextTop), "Frames", Colors.Text);
         X += SUI::MeasureText("Frames", EUIFont::Strong) + SUI::Scaled(10.0f);
     }
     const FString Count = FString::Format("{} frames \xC2\xB7 click a bar", FrameCount);
-    Header.Text({X, TextTop}, Count, Colors.TextFaint);
+    Header.Text(FVector2(X, TextTop), Count, Colors.TextFaint);
     X += SUI::MeasureText(Count) + SUI::Scaled(10.0f);
 
     struct FLegend
@@ -137,10 +138,11 @@ void SInsightsFrames::DrawFrameHeader(int32 FrameCount)
         {
             break;
         }
-        Header.Text({Right - LabelWidth, TextTop}, Legend[Index].Label, Colors.TextFaint);
+        Header.Text(FVector2(Right - LabelWidth, TextTop), Legend[Index].Label, Colors.TextFaint);
         const float Swatch = SUI::Scaled(8.0f);
         const float SwatchLeft = Right - LabelWidth - SUI::Scaled(4.0f) - Swatch;
-        Header.FillRect({SwatchLeft, (Size.Y - Swatch) * 0.5f}, {SwatchLeft + Swatch, (Size.Y + Swatch) * 0.5f}, GetSpeedColor(Legend[Index].Speed));
+        Header.FillRect(FVector2(SwatchLeft, (Size.Y - Swatch) * 0.5f),
+            FVector2(SwatchLeft + Swatch, (Size.Y + Swatch) * 0.5f), GetSpeedColor(Legend[Index].Speed));
         Right = SwatchLeft - SUI::Scaled(10.0f);
     }
 }
@@ -162,21 +164,22 @@ void SInsightsFrames::DrawTimeline(FInsightsData& Data, const FTraceFrame& Frame
     }
 
     // The tracks: a label column with the thread's name, then its zones
-    const SUICanvas Canvas("TimelineCanvas", {SUI::GetAvailableSize().X, ContentHeight});
+    const SUICanvas Canvas("TimelineCanvas", FVector2(SUI::GetAvailableSize().X, ContentHeight));
     const FVector2 Size = Canvas.GetSize();
     for (int32 LaneIndex = 0; LaneIndex < Lanes.Num(); ++LaneIndex)
     {
         const int32 Thread = Lanes[LaneIndex].Thread;
         const float Top = LaneTop[LaneIndex];
         const float Bottom = LaneIndex + 1 < Lanes.Num() ? LaneTop[LaneIndex + 1] : Size.Y;
-        Canvas.FillRect({0.0f, Top}, {Size.X, Bottom}, LaneIndex % 2 == 0 ? Colors.Panel : Colors.RowAlt);
-        Canvas.Line({LabelWidth - 0.5f, Top}, {LabelWidth - 0.5f, Bottom}, Colors.LineSoft);
+        Canvas.FillRect(FVector2(0.0f, Top), FVector2(Size.X, Bottom), LaneIndex % 2 == 0 ? Colors.Panel : Colors.RowAlt);
+        Canvas.Line(FVector2(LabelWidth - 0.5f, Top), FVector2(LabelWidth - 0.5f, Bottom), Colors.LineSoft);
         {
             const SUIFontScope Strong(EUIFont::Strong);
-            Canvas.Text({SUI::Scaled(10.0f), Top + SUI::Scaled(5.0f)}, FInsightsStats::GetThreadName(Thread), Colors.Text);
+            Canvas.Text(FVector2(SUI::Scaled(10.0f), Top + SUI::Scaled(5.0f)), FInsightsStats::GetThreadName(Thread), Colors.Text);
         }
         const SUIFontScope Small(EUIFont::Small);
-        Canvas.Text({SUI::Scaled(10.0f), Top + SUI::Scaled(5.0f) + SUI::GetLineHeight(EUIFont::Strong)}, FInsightsStats::GetThreadRole(Thread), Colors.TextFaint);
+        Canvas.Text(FVector2(SUI::Scaled(10.0f), Top + SUI::Scaled(5.0f) + SUI::GetLineHeight(EUIFont::Strong)),
+            FInsightsStats::GetThreadRole(Thread), Colors.TextFaint);
     }
     const int32 Hovered = DrawZones(Canvas, Data, Frame, Window, Lanes, LaneTop);
     DrawRuler(Canvas, Frame, Window);
@@ -243,7 +246,8 @@ int32 SInsightsFrames::DrawZones(const SUICanvas& Canvas, const FInsightsData& D
         if (Room >= SUI::Scaled(6.0f))
         {
             const FVector2 TextPosition = FVector2(Min.X + SUI::Scaled(4.0f), Min.Y + (ZoneHeight - SUI::GetLineHeight(EUIFont::Small)) * 0.5f);
-            Canvas.TextInBox(TextPosition, {Max.X - SUI::Scaled(4.0f), Max.Y}, SUI::MeasureText(Label, EUIFont::Small) <= Room ? FStringView(Label) : Name, Colors.Text);
+            Canvas.TextInBox(TextPosition, FVector2(Max.X - SUI::Scaled(4.0f), Max.Y),
+                SUI::MeasureText(Label, EUIFont::Small) <= Room ? FStringView(Label) : Name, Colors.Text);
         }
         if (Canvas.IsHovered() && Mouse.X >= Min.X && Mouse.X <= Max.X && Mouse.Y >= Min.Y && Mouse.Y <= Max.Y)
         {
@@ -259,11 +263,12 @@ void SInsightsFrames::DrawRuler(const SUICanvas& Canvas, const FTraceFrame& Fram
     const float Width = Canvas.GetSize().X;
     const float Height = SUI::Scaled(RulerHeight);
     const float LabelWidth = SUI::Scaled(LabelColumnWidth);
-    Canvas.FillRect(FVector2::Zero(), {Width, Height}, Colors.PanelHeader);
-    Canvas.Line({0.0f, Height - 0.5f}, {Width, Height - 0.5f}, Colors.LineSoft);
+    Canvas.FillRect(FVector2::Zero(), FVector2(Width, Height), Colors.PanelHeader);
+    Canvas.Line(FVector2(0.0f, Height - 0.5f), FVector2(Width, Height - 0.5f), Colors.LineSoft);
     {
         const SUIFontScope Strong(EUIFont::Strong);
-        Canvas.Text({SUI::Scaled(10.0f), (Height - SUI::GetLineHeight(EUIFont::Strong)) * 0.5f}, FString::Format("Frame {}", Frame.Index), Colors.Text);
+        Canvas.Text(FVector2(SUI::Scaled(10.0f), (Height - SUI::GetLineHeight(EUIFont::Strong)) * 0.5f),
+            FString::Format("Frame {}", Frame.Index), Colors.Text);
     }
     const SUIFontScope Small(EUIFont::MonoSmall);
     const double Step = GetTickStep(FMath::Max(Window.End - Window.Start, 0.000001));
@@ -274,8 +279,8 @@ void SInsightsFrames::DrawRuler(const SUICanvas& Canvas, const FTraceFrame& Fram
         {
             continue;
         }
-        Canvas.Line({X, SUI::Scaled(4.0f)}, {X, Height - SUI::Scaled(4.0f)}, Colors.Line);
-        Canvas.Text({X + SUI::Scaled(3.0f), SUI::Scaled(4.0f)}, FInsightsStats::FormatMilliseconds(Tick), Colors.TextFaint);
+        Canvas.Line(FVector2(X, SUI::Scaled(4.0f)), FVector2(X, Height - SUI::Scaled(4.0f)), Colors.Line);
+        Canvas.Text(FVector2(X + SUI::Scaled(3.0f), SUI::Scaled(4.0f)), FInsightsStats::FormatMilliseconds(Tick), Colors.TextFaint);
     }
 }
 
@@ -356,7 +361,7 @@ void SInsightsFrames::DrawCounters(FInsightsData& Data)
         SUI::Text("No counters in these frames. ENGINE_TRACE_COUNTER records one while the Counters channel is on.", EUITone::Faint);
         return;
     }
-    SUI::BeginRegion("Counters", {0.0f, 0.0f});
+    SUI::BeginRegion("Counters", FVector2(0.0f, 0.0f));
     for (int32 Index = 0; Index < Counters.Num(); ++Index)
     {
         DrawCounterRow(Data, Counters[Index], Index);
@@ -372,16 +377,17 @@ void SInsightsFrames::DrawCounterRow(FInsightsData& Data, const FInsightsCounter
     const FUIStyle& Style = SUI::GetStyle();
     const FColor Lines[] = {FUIStyles::GetHueColor(Style, EUIHue::Blue), FUIStyles::GetHueColor(Style, EUIHue::Mint),
         FUIStyles::GetHueColor(Style, EUIHue::Violet), FUIStyles::GetHueColor(Style, EUIHue::Amber)};
-    const SUICanvas Row(FString::Format("Counter.{}", Index), {SUI::GetAvailableSize().X, SUI::Scaled(44.0f)});
+    const SUICanvas Row(FString::Format("Counter.{}", Index), FVector2(SUI::GetAvailableSize().X, SUI::Scaled(44.0f)));
     const FVector2 Size = Row.GetSize();
     const float GraphLeft = SUI::Scaled(180.0f);
     const float GraphWidth = FMath::Max(Size.X - GraphLeft - SUI::Scaled(8.0f), 1.0f);
     Row.FillRect(FVector2::Zero(), Size, Index % 2 == 0 ? Colors.Panel : Colors.RowAlt);
-    Row.Text({SUI::Scaled(10.0f), SUI::Scaled(6.0f)}, Counter.Name, Colors.Text);
+    Row.Text(FVector2(SUI::Scaled(10.0f), SUI::Scaled(6.0f)), Counter.Name, Colors.Text);
     const TOptional<double> Value = Counter.Values.IsValidIndex(Selected) ? Counter.Values[Selected] : TOptional<double>();
     {
         const SUIFontScope Mono(EUIFont::MonoSmall);
-        Row.Text({SUI::Scaled(10.0f), SUI::Scaled(24.0f)}, Value.IsSet() ? FString::Format("{:g}", Value.GetValue()) : FString("\xE2\x80\x94"), Colors.TextFaint);
+        Row.Text(FVector2(SUI::Scaled(10.0f), SUI::Scaled(24.0f)),
+            Value.IsSet() ? FString::Format("{:g}", Value.GetValue()) : FString("\xE2\x80\x94"), Colors.TextFaint);
     }
 
     // The values as a line over every shown frame, with the selected frame marked
@@ -407,7 +413,7 @@ void SInsightsFrames::DrawCounterRow(FInsightsData& Data, const FInsightsCounter
         Previous = Point;
     }
     const float MarkX = ToPoint(FMath::Max(Selected, 0), 0.0).X;
-    Row.Line({MarkX, 0.0f}, {MarkX, Size.Y}, Colors.Text.WithAlpha(160));
+    Row.Line(FVector2(MarkX, 0.0f), FVector2(MarkX, Size.Y), Colors.Text.WithAlpha(160));
 
     const FVector2 Mouse = Row.GetMousePosition();
     if (Row.IsHovered() && Mouse.X >= GraphLeft && !Frames.IsEmpty())

@@ -33,10 +33,10 @@ TEST_CASE("One undo takes an applied change back from the prefab and every copy,
     const MEntity Follower = Project.Place("Rock");
     const MEntity Own = Project.Place("Rock");
     Own.EditComponent<FSpriteComponent>().Tint = MAuthoringTestProject::Red;
-    Own.EditComponent<FSpriteComponent>().Size = {7.0f, 7.0f};
+    Own.EditComponent<FSpriteComponent>().Size = FVector2(7.0f, 7.0f);
     Changed.EditComponent<FSpriteComponent>().Tint = MAuthoringTestProject::Red;
     const MEntity ChangedCrystal = MPrefabLibrary::GetInstanceEntities(Changed)[1];
-    ChangedCrystal.EditComponent<FSpriteComponent>().Size = {3.0f, 3.0f};
+    ChangedCrystal.EditComponent<FSpriteComponent>().Size = FVector2(3.0f, 3.0f);
     ChangedCrystal.SetName("Big Crystal");
     const FApplyState Before(Project);
     const int32 Done = Project.Transactions.GetDoneCount();
@@ -110,7 +110,7 @@ TEST_CASE("The instances in another open document follow an applied change, its 
 
     // The rock itself saved as a document, as from its own tab
     REQUIRE(Other.Open(Project.GetPrefabFile("Rock")).IsOk());
-    OtherWorld->FindEntity("Rock").EditComponent<FSpriteComponent>().Size = {5.0f, 5.0f};
+    OtherWorld->FindEntity("Rock").EditComponent<FSpriteComponent>().Size = FVector2(5.0f, 5.0f);
     REQUIRE(Project.Run("file.saveAll").IsOk());
     CHECK(Changed.GetComponent<FSpriteComponent>().Size == FVector2(5.0f, 5.0f));
     CHECK(Changed.GetComponent<FSpriteComponent>().Tint == MAuthoringTestProject::Red);

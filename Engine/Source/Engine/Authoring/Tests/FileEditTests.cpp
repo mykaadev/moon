@@ -8,10 +8,10 @@ TEST_CASE("A change of a file is undone and done again, and one that changed not
     REQUIRE(FFileSystem::WriteTextFile(File, "new").IsOk());
 
     const int32 Done = Project.Transactions.GetDoneCount();
-    FFileEdits::Record(Project.Transactions, "Change Danger", EChangeSource::Editor, {{File, "new", "new"}});
+    FFileEdits::Record(Project.Transactions, "Change Danger", EChangeSource::Editor, {FFileEdit(File, "new", "new")});
     CHECK(Project.Transactions.GetDoneCount() == Done);
 
-    FFileEdits::Record(Project.Transactions, "Change Danger", EChangeSource::Editor, {{File, "old", "new"}});
+    FFileEdits::Record(Project.Transactions, "Change Danger", EChangeSource::Editor, {FFileEdit(File, "old", "new")});
     REQUIRE(Project.Transactions.GetDoneCount() == Done + 1);
     CHECK(Project.Transactions.GetInfo(Done).Title == "Change Danger");
     REQUIRE(Project.Transactions.Undo().IsOk());
@@ -24,7 +24,7 @@ TEST_CASE("Undo leaves a file alone that another program changed since")
 {
     MAuthoringTestProject Project;
     const FString File = FPath::Combine(Project.Content, "Danger.material");
-    FFileEdits::Record(Project.Transactions, "Change Danger", EChangeSource::Editor, {{File, "old", "new"}});
+    FFileEdits::Record(Project.Transactions, "Change Danger", EChangeSource::Editor, {FFileEdit(File, "old", "new")});
     REQUIRE(FFileSystem::WriteTextFile(File, "by hand").IsOk());
     const int32 Done = Project.Transactions.GetDoneCount();
     CHECK(Project.Transactions.Undo().IsError());
