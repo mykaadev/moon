@@ -2,7 +2,9 @@
 
 #include "UI/Library/FUIImGui.h"
 #include "UI/Library/FUIStyles.h"
+#include "UI/MUIContext.h"
 #include "UI/Widgets/SUIDraw.h"
+#include "UI/Widgets/SUIWindowBar.h"
 
 #include <imgui_internal.h>
 
@@ -12,7 +14,14 @@ bool SUI::BeginWindow(FStringView Title, bool* bOpen, FUISite Site)
     const ImGuiViewport* const Viewport = ImGui::GetMainViewport();
     ImGui::SetNextWindowPos(ImVec2(Viewport->WorkPos.x + Margin, Viewport->WorkPos.y + Margin), ImGuiCond_FirstUseEver);
     const FString Name(Title);
-    const bool bVisible = ImGui::Begin(Name.GetCStr(), bOpen, ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoSavedSettings);
+    MUIContext& Context = MUIContext::GetCurrent();
+    const ImGuiWindowFlags Placed = SUIWindowBar::PlaceNext(Context, ImHashStr(Name.GetCStr()));
+    const ImGuiWindowFlags Fits = Placed == ImGuiWindowFlags_NoCollapse ? ImGuiWindowFlags_AlwaysAutoResize : ImGuiWindowFlags_None;
+    const bool bVisible = ImGui::Begin(Name.GetCStr(), nullptr, Placed | Fits | ImGuiWindowFlags_NoSavedSettings);
+    if (SUIWindowBar::Draw(Context, bOpen != nullptr))
+    {
+        *bOpen = false;
+    }
     BeginRecordedWindow("Window", Title, "Panel, Line, WindowPadding", Site);
     ImGui::PushItemWidth(Scaled(160.0f));
     return bVisible;
@@ -58,6 +67,11 @@ void SUI::BeginOverlay(FStringView Id, FVector2 Position, FVector2 Size, EUIOver
     if (Size.X <= 0.0f || Size.Y <= 0.0f)
     {
         Flags |= ImGuiWindowFlags_AlwaysAutoResize;
+    }
+    if (Type == EUIOverlay::Popup)
+    {
+        // It opens under a field that is being typed in, which keeps the keyboard
+        Flags |= ImGuiWindowFlags_NoFocusOnAppearing | ImGuiWindowFlags_NoNav;
     }
     if (!bInteractive)
     {

@@ -7,7 +7,7 @@ A setting is a value with a name that you can change without a new build, such a
 ### In the console
 
 1. Run the game and press the grave accent key, below Escape.
-2. Type the name of the setting and a value, then press Enter:
+2. Type the name of the setting and a value, then press Enter. A list shows the names that fit: `Tab` takes the chosen one, and `Up` and `Down` choose another.
 
 ```text
 r.VSync false

@@ -44,6 +44,14 @@ Each open asset has its own tab beside the **Viewport**. `Ctrl Tab` shows the ne
 
 Drag the tab of a panel to move the panel. To keep your arrangement, use **Window > Layout > Save Layout As…**. To go back to the first one, use **Window > Layout > Reset to Default**.
 
+A panel can also float over the window. Drag its tab out, or right-click the tab and select **Float**. Each floating window and dialog has three buttons:
+
+| Button | What it does |
+| --- | --- |
+| Minimize | Rolls it up to its title bar. The same button brings it back. |
+| Maximize | Fills the whole window. The same button, or a double click on the title bar, brings it back. |
+| Close | Closes it. In a dialog, this is **Cancel**. |
+
 To open a closed panel, use the **Window** menu. To open **History**, select **Edit > Undo History…**. To open **Scenes**, press `Ctrl K` and run `panel.show --panel=Scene.Scenes`.
 
 ## Find anything
@@ -223,7 +231,7 @@ If the editor or the computer stops during a move, the next start takes the move
 The editor copies unsaved work to `Saved/Autosave.toml` of the project every 2 minutes, and before each Play. It never writes over your scenes.
 
 1. Open the project again after a crash. The editor lists the unsaved work.
-2. Press `Enter` to restore it, or select **Discard**.
+2. Press `Enter` to restore it, or select **Discard**. To decide later, close the question: press `Ctrl K` and run **Restore Unsaved Work** to see it again.
 3. Save when you are happy with it. `Ctrl Z` takes the restored work away again.
 
 To change how often, set **Autosave Interval** in Settings. With two editors on one project, only the first one copies.

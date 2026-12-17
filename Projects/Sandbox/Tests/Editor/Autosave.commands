@@ -26,6 +26,6 @@ file.autosave
 scene.open --scene=Scenes/Rendering/LightReference --discard
 file.restoreUnsaved
 script.wait --frames=4
-script.mouse --at=1145,418
+script.mouse --at=1145,444
 script.wait --frames=4
 script.expect --entity=Lamp

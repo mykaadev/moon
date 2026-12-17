@@ -522,7 +522,13 @@ public: // Functions
     [[nodiscard]] static EUIConfirm ConfirmDialog(FStringView Id, FStringView Title, FStringView Text, FStringView ConfirmLabel, EUIButton ConfirmType = EUIButton::Danger);
 
     /** Starts dialog Id, opened with OpenConfirm; when true, draw it and call EndDialog */
-    [[nodiscard]] static bool BeginDialog(FStringView Id);
+    [[nodiscard]] static bool BeginDialog(FStringView Id, FStringView Title);
+
+    /** True in the frame the close button of the dialog being drawn is pressed; it means Cancel */
+    [[nodiscard]] static bool WasDialogClosed();
+
+    /** The width for a dialog's content, in pixels: DialogWidth, or all there is when maximized */
+    [[nodiscard]] static float GetDialogWidth();
 
     /** Starts a dialog like BeginDialog at the window's top, without padding; a click beside it closes it */
     [[nodiscard]] static bool BeginTopDialog(FStringView Id);
@@ -557,6 +563,9 @@ public: // Functions
 #endif
 
 private: // Functions
+    /** The ImGui name of dialog Id, with Title on its title bar */
+    [[nodiscard]] static FString GetDialogName(FStringView Id, FStringView Title);
+
     // The scopes turn widgets off and on, and switch fonts
     friend class SUIDisabledScope;
     friend class SUIFontScope;

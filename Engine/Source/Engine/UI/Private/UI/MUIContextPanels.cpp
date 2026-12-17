@@ -4,6 +4,7 @@
 #include "UI/Library/FUIImGui.h"
 #include "UI/Library/FUILayouts.h"
 #include "UI/Widgets/SUI.h"
+#include "UI/Widgets/SUIWindowBar.h"
 
 #include <imgui_internal.h>
 
@@ -126,6 +127,7 @@ void MUIContext::DrawPanels()
             DrawPanel(*Panel);
         }
     }
+    DrawDockButtons();
     UpdateLayoutModified();
 }
 
@@ -160,9 +162,21 @@ void MUIContext::DrawPanel(const FUIPanel& Panel)
 {
     const FUIPanelDesc& Desc = Panel.Desc;
     const FName Id = Desc.Id;
-    ImGui::SetNextWindowSize(ImVec2(Desc.DefaultSize.X * GetScale(), Desc.DefaultSize.Y * GetScale()), ImGuiCond_FirstUseEver);
-    PlaceFloatingPanel(Desc);
+    const FString Name = FUIDockTrees::GetWindowName(Desc);
+    const ImGuiID WindowId = ImHashStr(Name.GetCStr());
+    const bool bFloats = SUIWindowBar::IsFloating(ImGui::FindWindowByID(WindowId)) && !PendingFloating.Contains(Desc.Id);
     const bool bFocus = PanelsToFocus.Contains(Desc.Id);
+    if (!bFloats)
+    {
+        WindowStates.Remove(WindowId);
+    }
+    else if (bFocus)
+    {
+        SUIWindowBar::Unroll(*this, WindowId);
+    }
+    ImGui::SetNextWindowSize(ImVec2(Desc.DefaultSize.X * GetScale(), Desc.DefaultSize.Y * GetScale()), ImGuiCond_FirstUseEver);
+    const ImGuiWindowFlags Placed = SUIWindowBar::PlaceNext(*this, WindowId);
+    PlaceFloatingPanel(Desc);
     if (bFocus)
     {
         ImGui::SetNextWindowFocus();
@@ -177,14 +191,14 @@ void MUIContext::DrawPanel(const FUIPanel& Panel)
     Class.DockNodeFlagsOverrideSet = ImGuiDockNodeFlags_NoWindowMenuButton | ImGuiDockNodeFlags_NoCloseButton;
     ImGui::SetNextWindowClass(&Class);
     const bool bBehind = !bFocus && PanelsBehind.Contains(Desc.Id);
-    const ImGuiWindowFlags Flags = ImGuiWindowFlags_NoCollapse | (Desc.bPassesKeys ? ImGuiWindowFlags_NoNavInputs : ImGuiWindowFlags_None)
+    const ImGuiWindowFlags Flags = Placed | (Desc.bPassesKeys ? ImGuiWindowFlags_NoNavInputs : ImGuiWindowFlags_None)
         | (bBehind ? ImGuiWindowFlags_NoFocusOnAppearing : ImGuiWindowFlags_None);
     if (Desc.bEdgeToEdge)
     {
         ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0.0f, ImGui::GetStyle().WindowPadding.y));
     }
     bool bOpen = true;
-    const bool bVisible = ImGui::Begin(FUIDockTrees::GetWindowName(Desc).GetCStr(), Desc.bDocument ? &bOpen : nullptr, Flags);
+    const bool bVisible = ImGui::Begin(Name.GetCStr(), Desc.bDocument && !bFloats ? &bOpen : nullptr, Flags);
     if (Desc.bEdgeToEdge)
     {
         ImGui::PopStyleVar();
@@ -200,6 +214,10 @@ void MUIContext::DrawPanel(const FUIPanel& Panel)
         StayBehind(Desc);
     }
     DrawTabMenu(Panel);
+    if (bFloats && SUIWindowBar::IsFloating(ImGui::GetCurrentWindow()) && SUIWindowBar::Draw(*this, Desc.bCanClose))
+    {
+        bOpen = false;
+    }
     if (bVisible && Desc.Draw)
     {
         // A copy: registering a panel while drawing may move the registry's list, and Desc with it
@@ -224,6 +242,28 @@ void MUIContext::DrawPanel(const FUIPanel& Panel)
     if (!bOpen)
     {
         Panels.SetOpen(Id, false);
+    }
+}
+
+void MUIContext::DrawDockButtons()
+{
+    for (const ImGuiStoragePair& Pair : ImGuiState->DockContext.Nodes.Data)
+    {
+        ImGuiDockNode* const Root = static_cast<ImGuiDockNode*>(Pair.val_p);
+        const bool bFloats = Root != nullptr && Root->IsRootNode() && Root->IsFloatingNode() && Root->IsVisible;
+        if (!bFloats || Root->HostWindow == nullptr || !Root->HostWindow->Active || !SUIWindowBar::DrawDock(*this, *Root))
+        {
+            continue;
+        }
+        for (const FUIPanel& Panel : Panels.GetPanels())
+        {
+            const ImGuiWindow* const Window = ImGui::FindWindowByName(FUIDockTrees::GetWindowName(Panel.Desc).GetCStr());
+            const bool bInside = Window != nullptr && Window->DockNode != nullptr && ImGui::DockNodeGetRootNode(Window->DockNode) == Root;
+            if (bInside && Panel.bOpen && Panel.Desc.bCanClose)
+            {
+                Panels.SetOpen(Panel.Desc.Id, false);
+            }
+        }
     }
 }
 
@@ -456,7 +496,7 @@ bool MUIContext::IsPanelShown(FName Id) const
         return false;
     }
     const ImGuiWindow* const Window = ImGui::FindWindowByName(FUIDockTrees::GetWindowName(Panel->Desc).GetCStr());
-    return Window != nullptr && (Window->DockIsActive ? Window->DockTabIsVisible : Window->Active);
+    return Window != nullptr && (Window->DockIsActive ? Window->DockTabIsVisible : Window->Active && !Window->Collapsed);
 }
 
 bool MUIContext::FindPanelArea(FName Id, FVector2& OutPosition, FVector2& OutSize) const

@@ -153,6 +153,26 @@ if (Canvas.WasClicked())
 
 Positions start at the top left of the area. `SUI::Scaled` makes a size follow the UI scale of the user.
 
+### Ask a question in a dialog
+
+Open it once with `OpenConfirm`, and draw it in each frame:
+
+```cpp
+if (SUI::BeginDialog("Garden.Rename", "Rename the Garden"))
+{
+    SUI::SetNextWidth(SUI::GetDialogWidth());
+    (void)SUI::TextField("Name", Name, "Name");
+    const EUIConfirm Answer = SUI::DialogButtons("Rename");
+    if (Answer != EUIConfirm::Waiting)
+    {
+        SUI::CloseDialog();
+    }
+    SUI::EndDialog();
+}
+```
+
+The title bar has minimize, maximize and close. `DialogButtons` reads the close button as **Cancel**. A dialog with its own buttons asks `SUI::WasDialogClosed()`. `GetDialogWidth` is wider while the dialog is maximized.
+
 ### Find the code that drew a widget
 
 The UI inspector records each widget that is drawn: its type, its box, its state, the style tokens that it reads, and the file and line that drew it. It records only while its panel is open.
@@ -228,7 +248,8 @@ All of these are functions of `SUI`.
 | A list | `BeginProperties`, `BeginTable`, `BeginLog` |
 | A menu | `BeginMenu`, `MenuItem` |
 | A long menu with a search | `SUIMenuSearch` |
-| A message | `Tooltip`, `Notify`, `OpenConfirm` |
+| A message | `Tooltip`, `Notify` |
+| A dialog | `OpenConfirm`, `BeginDialog`, `DialogButtons`, `ConfirmDialog` |
 
 Use `ValueField` for all text that you keep. It returns `EUIFieldEvent::Submitted` once, when the person leaves the field. `Esc` gives back the old text. `FUIValueField::Check` tells why a text cannot be used, and the field shows that reason:
 

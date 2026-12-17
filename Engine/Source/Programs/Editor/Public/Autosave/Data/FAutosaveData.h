@@ -42,6 +42,9 @@ struct FAutosaveData final
     /** The work that a crash left, until the person chooses */
     TOptional<FAutosave> Found;
 
+    /** True when the question was closed, so it waits for the next start */
+    bool bAskLater = false;
+
     /** When that work was kept, such as "22:41" */
     FString FoundAt;
 };

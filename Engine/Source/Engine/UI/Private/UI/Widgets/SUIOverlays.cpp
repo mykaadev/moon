@@ -12,7 +12,7 @@ void SUIOverlays::DrawSaveLayoutDialog(MUIContext& Context)
     static constexpr const char* DialogName = "Save Layout as";
     if (Context.bSaveLayoutDialogRequested)
     {
-        ImGui::OpenPopup(DialogName);
+        SUI::OpenConfirm(DialogName);
         Context.bSaveLayoutDialogRequested = false;
         Context.bSaveLayoutDialogOpen = true;
     }
@@ -20,7 +20,7 @@ void SUIOverlays::DrawSaveLayoutDialog(MUIContext& Context)
     {
         return;
     }
-    if (!SUI::BeginDialog(DialogName))
+    if (!SUI::BeginDialog(DialogName, "Save Layout As"))
     {
         Context.bSaveLayoutDialogOpen = false;
         return;
@@ -37,14 +37,13 @@ void SUIOverlays::DrawSaveLayoutDialog(MUIContext& Context)
 
 EUIConfirm SUIOverlays::DrawSaveLayoutForm(MUIContext& Context)
 {
-    // A compact dialog: the title, the name, and the keys and buttons
-    SUI::Heading("Save Layout as");
+    // A compact dialog: the name, then the keys and buttons
     if (ImGui::IsWindowAppearing())
     {
         ImGui::SetKeyboardFocusHere();
         Context.SaveLayoutError.Clear();
     }
-    SUI::SetNextWidth(SUI::Scaled(SUI::DialogWidth * 0.75f));
+    SUI::SetNextWidth(SUI::GetDialogWidth());
     if (SUI::TextField("LayoutName", Context.SaveLayoutName, "Name", EUIFont::Text, Context.SaveLayoutError.IsEmpty() ? EUITone::Normal : EUITone::Error))
     {
         Context.SaveLayoutError.Clear();

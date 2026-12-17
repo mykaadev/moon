@@ -140,6 +140,11 @@ int32 FAutosaves::Copy(FAutosaveData& Data, MEditor& Editor)
 
 TResult<bool> FAutosaves::Find(FAutosaveData& Data, MEditor& Editor)
 {
+    if (Data.bAskLater)
+    {
+        Data.bAskLater = false;
+        return true;
+    }
     Editor.GetApplication().GetSubsystem<MJobSystem>().Wait(Data.WriteJob);
     const FString File = GetFile(Data, Editor);
     if (!FFileSystem::IsFile(File))
@@ -167,6 +172,10 @@ TResult<bool> FAutosaves::Find(FAutosaveData& Data, MEditor& Editor)
 
 bool FAutosaves::CanFind(const FAutosaveData& Data, MEditor& Editor)
 {
+    if (Data.bAskLater)
+    {
+        return !Editor.IsPlaying();
+    }
     return !Data.Found.IsSet() && !Editor.IsPlaying() && CountUnsaved(Editor) == 0 && (Data.bHasFile || FFileSystem::IsFile(GetFile(Data, Editor)));
 }
 

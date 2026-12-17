@@ -12,17 +12,17 @@
 
 void SRecoveryDialog::Draw(FAutosaveData& Data, MEditor& Editor)
 {
-    if (!Data.Found.IsSet())
+    if (!Data.Found.IsSet() || Data.bAskLater)
     {
         return;
     }
-    if (!SUI::BeginDialog(DialogId))
+    if (!SUI::BeginDialog(DialogId, "Moon Closed Unexpectedly"))
     {
         // It stays until it is answered, whatever else closes a dialog
         SUI::OpenConfirm(DialogId);
         return;
     }
-    SUI::Message(EUITone::Warning, "Moon closed unexpectedly");
+    SUI::Message(EUITone::Warning, "This work was not saved:");
     SUI::Space(4.0f);
     for (int32 Index = 0; Index < Data.Found->Documents.Num(); ++Index)
     {
@@ -37,13 +37,19 @@ void SRecoveryDialog::Draw(FAutosaveData& Data, MEditor& Editor)
     SUI::SameLine();
     const bool bDiscard = SUI::Button("Discard", EUIButton::Danger);
     SUI::Tooltip("Discard\nThrows the unsaved work away and keeps the files as saved.");
-    if (bRestore || bDiscard)
+    const bool bLater = SUI::WasDialogClosed();
+    if (bRestore || bDiscard || bLater)
     {
         SUI::CloseDialog();
     }
     SUI::EndDialog();
 
-    if (bDiscard)
+    if (bLater)
+    {
+        Data.bAskLater = true;
+        SUI::Notify(EUINotify::Info, "The unsaved work is kept. Ctrl K, Restore Unsaved Work asks again.");
+    }
+    else if (bDiscard)
     {
         FAutosaves::Discard(Data, Editor);
     }
@@ -63,7 +69,7 @@ void SRecoveryDialog::DrawDocument(const FAutosaveData& Data, MEditor& Editor, i
     const MAssetRegistry& Assets = Editor.GetApplication().GetSubsystem<MAssetRegistry>();
     const FAssetEntry* const Entry = Assets.FindAsset(Document.Asset);
     const FAssetTypeDesc* const Type = Assets.GetAssetTypes().FindDesc(Entry != nullptr ? Entry->Type : FWorldAssetTypes::Scene);
-    const SUICanvas Canvas(FString::Format("Recovery.{}", Index), FVector2(SUI::Scaled(SUI::DialogWidth), SUI::Scaled(RowHeight)));
+    const SUICanvas Canvas(FString::Format("Recovery.{}", Index), FVector2(SUI::GetDialogWidth(), SUI::Scaled(RowHeight)));
     const FVector2 Size = Canvas.GetSize();
     if (Index % 2 == 1)
     {

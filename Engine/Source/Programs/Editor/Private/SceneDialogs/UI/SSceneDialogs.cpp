@@ -24,19 +24,17 @@ void SSceneDialogs::Draw()
 
 void SSceneDialogs::DrawConflictPrompt()
 {
-    if (!SUI::BeginDialog(FSceneDialogs::ConflictPromptId))
+    if (!SUI::BeginDialog(FSceneDialogs::ConflictPromptId, "Changed on Disk"))
     {
         return;
     }
 
     // The first line sets the dialog's width
     {
-        const SUICanvas Width("Scene.ConflictPrompt.Width", FVector2(SUI::Scaled(SUI::DialogWidth), 1.0f));
+        const SUICanvas Width("Scene.ConflictPrompt.Width", FVector2(SUI::GetDialogWidth(), 1.0f));
     }
     const FUnsavedSummary& Conflicts = FSceneDialogs::GetConflicts(Editor);
-    SUI::Message(EUITone::Warning, "Changed on disk");
-    SUI::Space(4.0f);
-    SUI::TextWrapped(Conflicts.Summary, EUITone::Muted);
+    SUI::Message(EUITone::Warning, Conflicts.Summary);
     SUI::Space(4.0f);
     SUI::TextInFont(Conflicts.List, EUIFont::MonoSmall, EUITone::Muted);
 
@@ -48,7 +46,7 @@ void SSceneDialogs::DrawConflictPrompt()
     SUI::SameLine();
     const bool bReload = SUI::Button("Reload from Disk", EUIButton::Danger);
     SUI::SameLine();
-    const bool bCancel = SUI::Button("Cancel", EUIButton::Ghost) || SUI::IsShortcutPressed("Esc", true);
+    const bool bCancel = SUI::Button("Cancel", EUIButton::Ghost) || SUI::IsShortcutPressed("Esc", true) || SUI::WasDialogClosed();
     if (bSave || bReload || bCancel)
     {
         SUI::CloseDialog();
@@ -72,14 +70,13 @@ void SSceneDialogs::DrawConflictPrompt()
 void SSceneDialogs::DrawSaveAs()
 {
     // A name, which becomes Scenes/Name
-    if (!SUI::BeginDialog(FSceneDialogs::SaveAsDialogId))
+    if (!SUI::BeginDialog(FSceneDialogs::SaveAsDialogId, "Save Scene As"))
     {
         return;
     }
-    SUI::Title("Save Scene as");
     SUI::TextWrapped("The scene is saved in the project's Content folder, as Scenes/Name, with one file per entity.", EUITone::Muted);
     SUI::Space(6.0f);
-    SUI::SetNextWidth(SUI::Scaled(SUI::DialogWidth));
+    SUI::SetNextWidth(SUI::GetDialogWidth());
     FString Name = FSceneDialogs::GetName(Editor);
     if (SUI::TextField("Scene.Name", Name, "Name"))
     {
@@ -106,11 +103,10 @@ void SSceneDialogs::DrawSaveAs()
 void SSceneDialogs::DrawOpen()
 {
     // The project's scenes
-    if (!SUI::BeginDialog(FSceneDialogs::OpenDialogId))
+    if (!SUI::BeginDialog(FSceneDialogs::OpenDialogId, "Open Scene"))
     {
         return;
     }
-    SUI::Title("Open Scene");
     const TArray<FSceneChoice> Scenes = FSceneDialogs::GetScenes(Editor);
     if (Scenes.IsEmpty())
     {
@@ -138,19 +134,17 @@ void SSceneDialogs::DrawOpen()
 
 void SSceneDialogs::DrawSavePrompt()
 {
-    if (!SUI::BeginDialog(FSceneDialogs::SavePromptId))
+    if (!SUI::BeginDialog(FSceneDialogs::SavePromptId, "Save Changes?"))
     {
         return;
     }
 
     // What would be lost: the scene and the names of its unsaved objects
     {
-        const SUICanvas Width("Scene.SavePrompt.Width", FVector2(SUI::Scaled(SUI::DialogWidth), 1.0f));
+        const SUICanvas Width("Scene.SavePrompt.Width", FVector2(SUI::GetDialogWidth(), 1.0f));
     }
     const FUnsavedSummary Unsaved = FSceneDialogs::DescribeUnsaved(Editor);
-    SUI::Message(EUITone::Warning, "Save changes before closing?");
-    SUI::Space(4.0f);
-    SUI::TextWrapped(Unsaved.Summary, EUITone::Muted);
+    SUI::Message(EUITone::Warning, Unsaved.Summary);
     SUI::Space(4.0f);
     SUI::TextInFont(Unsaved.List, EUIFont::MonoSmall, EUITone::Muted);
 
@@ -162,7 +156,7 @@ void SSceneDialogs::DrawSavePrompt()
     SUI::SameLine();
     const bool bDiscard = SUI::Button("Don't Save", EUIButton::Danger);
     SUI::SameLine();
-    const bool bCancel = SUI::Button("Cancel", EUIButton::Ghost) || SUI::IsShortcutPressed("Esc", true);
+    const bool bCancel = SUI::Button("Cancel", EUIButton::Ghost) || SUI::IsShortcutPressed("Esc", true) || SUI::WasDialogClosed();
     if (bSave || bDiscard || bCancel)
     {
         SUI::CloseDialog();

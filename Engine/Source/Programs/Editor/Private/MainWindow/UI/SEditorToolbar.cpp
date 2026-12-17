@@ -215,10 +215,10 @@ void SEditorToolbar::DrawDialogs()
 
 void SEditorToolbar::DrawBuildFailedDialog()
 {
-    if (SUI::BeginDialog(FMainWindow::BuildFailedId))
+    if (SUI::BeginDialog(FMainWindow::BuildFailedId, "Build Failed"))
     {
         {
-            const SUICanvas Width("Toolbar.BuildFailed.Width", FVector2(SUI::Scaled(SUI::DialogWidth * 1.4f), 1.0f));
+            const SUICanvas Width("Toolbar.BuildFailed.Width", FVector2(FMath::Max(SUI::GetDialogWidth(), SUI::Scaled(SUI::DialogWidth * 1.4f)), 1.0f));
         }
         const FBuildFailedView Failed = FMainWindow::GetBuildFailed(Editor);
         SUI::Message(EUITone::Error, Failed.Title);
@@ -237,7 +237,7 @@ void SEditorToolbar::DrawBuildFailedDialog()
             SUI::CloseDialog();
         }
         SUI::SameLine();
-        if (SUI::Button("Close", EUIButton::Ghost) || SUI::IsShortcutPressed("Esc", true))
+        if (SUI::Button("Close", EUIButton::Ghost) || SUI::IsShortcutPressed("Esc", true) || SUI::WasDialogClosed())
         {
             SUI::CloseDialog();
         }
@@ -247,7 +247,7 @@ void SEditorToolbar::DrawBuildFailedDialog()
 
 void SEditorToolbar::DrawAboutDialog()
 {
-    if (SUI::BeginDialog(FMainWindow::AboutId))
+    if (SUI::BeginDialog(FMainWindow::AboutId, "About Moon"))
     {
         const FAboutView About = FMainWindow::GetAbout(Editor);
         SUI::Icon(EUIIcon::Moon, EUITone::Accent);

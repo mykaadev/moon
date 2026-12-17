@@ -6,6 +6,7 @@
 #include "UI/Widgets/SUICanvas.h"
 #include "UI/Widgets/SUIDraw.h"
 #include "UI/Widgets/SUIScopes.h"
+#include "UI/Widgets/SUIWindowBar.h"
 
 #include <imgui_internal.h>
 
@@ -143,18 +144,21 @@ void SUI::Notify(EUINotify Type, FStringView Text)
 
 void SUI::OpenConfirm(FStringView Id)
 {
-    const FString Name(Id);
-    ImGui::OpenPopup(Name.GetCStr());
+    ImGui::OpenPopup(GetDialogName(Id, "").GetCStr());
+}
+
+FString SUI::GetDialogName(FStringView Id, FStringView Title)
+{
+    // The part after ### is the identity, so the title may change
+    return FString::Format("{}###{}", Title, Id);
 }
 
 EUIConfirm SUI::ConfirmDialog(FStringView Id, FStringView Title, FStringView Text, FStringView ConfirmLabel, EUIButton ConfirmType)
 {
     EUIConfirm Result = EUIConfirm::Waiting;
-    if (BeginDialog(Id))
+    if (BeginDialog(Id, Title))
     {
-        SUI::Title(Title);
-        Space(4.0f);
-        ImGui::PushTextWrapPos(ImGui::GetCursorPosX() + Scaled(DialogWidth));
+        ImGui::PushTextWrapPos(ImGui::GetCursorPosX() + GetDialogWidth());
         SUIDraw::ColoredText(Text, GetStyle().Colors.TextMuted);
         ImGui::PopTextWrapPos();
         Result = DialogButtons(ConfirmLabel, ConfirmType);
@@ -167,24 +171,62 @@ EUIConfirm SUI::ConfirmDialog(FStringView Id, FStringView Title, FStringView Tex
     return Result;
 }
 
-bool SUI::BeginDialog(FStringView Id)
+bool SUI::BeginDialog(FStringView Id, FStringView Title)
 {
+    MUIContext& Context = MUIContext::GetCurrent();
+    const FString Name = GetDialogName(Id, Title);
+    const ImGuiID WindowId = ImHashStr(Name.GetCStr());
+    const FUIWindowState* const Found = Context.WindowStates.Find(WindowId);
+    const EUIWindowSize Size = Found != nullptr ? Found->Size : EUIWindowSize::Normal;
     const ImGuiViewport* const Viewport = ImGui::GetMainViewport();
-    ImGui::SetNextWindowPos(Viewport->GetCenter(), ImGuiCond_Appearing, ImVec2(0.5f, 0.5f));
+    ImGuiWindowFlags Flags = ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoDocking;
+    if (Size == EUIWindowSize::Minimized)
+    {
+        // ImGui does not roll up a dialog, so it gets the height of its title bar
+        ImGui::SetNextWindowSize(ImVec2(Found->Extent.X, ImGui::GetFrameHeight()), ImGuiCond_Always);
+        Flags |= ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse;
+    }
+    else if (Found != nullptr)
+    {
+        Flags |= SUIWindowBar::PlaceNext(Context, WindowId);
+    }
+    else
+    {
+        ImGui::SetNextWindowPos(Viewport->GetCenter(), ImGuiCond_Appearing, ImVec2(0.5f, 0.5f));
+    }
+    Flags |= Size == EUIWindowSize::Normal ? ImGuiWindowFlags_AlwaysAutoResize : ImGuiWindowFlags_None;
     ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(Scaled(16.0f), Scaled(14.0f)));
     ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding, Scaled(6.0f));
     ImGui::PushStyleColor(ImGuiCol_Border, FUIImGui::ToVec4(GetStyle().Colors.PopupLine));
-    const FString Name(Id);
-    const ImGuiWindowFlags Flags = ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoDocking;
     const bool bOpen = ImGui::BeginPopupModal(Name.GetCStr(), nullptr, Flags);
     ImGui::PopStyleColor();
     ImGui::PopStyleVar(2);
-    if (bOpen)
+    if (!bOpen)
     {
-        // No shortcut runs a command behind it
-        HoldShortcuts();
+        Context.WindowStates.Remove(WindowId);
+        return false;
     }
-    return bOpen;
+    Context.bDialogClosed = SUIWindowBar::Draw(Context, true);
+
+    // No shortcut runs a command behind it, and no key answers what cannot be read
+    HoldShortcuts();
+    if (Size == EUIWindowSize::Minimized)
+    {
+        ImGui::GetIO().ClearInputKeys();
+    }
+    return true;
+}
+
+bool SUI::WasDialogClosed()
+{
+    return MUIContext::GetCurrent().bDialogClosed;
+}
+
+float SUI::GetDialogWidth()
+{
+    const FUIWindowState* const State = MUIContext::GetCurrent().WindowStates.Find(ImGui::GetCurrentWindow()->RootWindow->ID);
+    const bool bFills = State != nullptr && State->Size == EUIWindowSize::Maximized;
+    return bFills ? ImGui::GetContentRegionAvail().x : Scaled(DialogWidth);
 }
 
 bool SUI::BeginTopDialog(FStringView Id)
@@ -195,7 +237,7 @@ bool SUI::BeginTopDialog(FStringView Id)
     ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0.0f, Scaled(4.0f)));
     ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding, Scaled(6.0f));
     ImGui::PushStyleColor(ImGuiCol_Border, FUIImGui::ToVec4(GetStyle().Colors.PopupLine));
-    const FString Name(Id);
+    const FString Name = GetDialogName(Id, "");
     const ImGuiWindowFlags Flags = ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoDocking;
     const bool bOpen = ImGui::BeginPopupModal(Name.GetCStr(), nullptr, Flags);
     ImGui::PopStyleColor();
@@ -233,13 +275,14 @@ EUIConfirm SUI::DialogButtons(FStringView ConfirmLabel, EUIButton ConfirmType, b
     const bool bConfirmIsDefault = ConfirmType != EUIButton::Danger;
     Space(12.0f);
     const float Left = ImGui::GetCursorPosX();
+    const float Width = GetDialogWidth();
     {
         const SUIFontScope Scope(EUIFont::Small);
         ImGui::AlignTextToFramePadding();
         SUIDraw::ColoredText("Enter = default · Esc = cancel", GetStyle().Colors.TextFaint);
     }
     const float ButtonsWidth = GetButtonWidth("Cancel") + GetButtonWidth(ConfirmLabel) + ImGui::GetStyle().ItemSpacing.x;
-    ImGui::SameLine(FMath::Max(Left + Scaled(DialogWidth) - ButtonsWidth, ImGui::GetCursorPosX()));
+    ImGui::SameLine(FMath::Max(Left + Width - ButtonsWidth, ImGui::GetCursorPosX()));
 
     // The confirm button first, then Cancel at the end of the row
     EUIConfirm Result = EUIConfirm::Waiting;
@@ -251,7 +294,7 @@ EUIConfirm SUI::DialogButtons(FStringView ConfirmLabel, EUIButton ConfirmType, b
         }
     }
     SameLine();
-    if (Button("Cancel", EUIButton::Ghost) || bEscape || (bEnter && !bConfirmIsDefault))
+    if (Button("Cancel", EUIButton::Ghost) || bEscape || WasDialogClosed() || (bEnter && !bConfirmIsDefault))
     {
         Result = EUIConfirm::Cancelled;
     }
