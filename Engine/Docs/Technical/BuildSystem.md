@@ -77,10 +77,11 @@ Select `Development`, then one of these, and press the Run button:
 | --- | --- | --- |
 | `Moon.slnx` | `Launcher` | The Launcher, which opens your projects |
 | `Moon.slnx` | `Insights` | The [profiler](Profiling.md) |
-| `Sandbox.slnx` | `SandboxEditor` | The editor, with the project open |
+| `Moon.slnx` | `Engine` | Builds the whole engine, then starts the Launcher. It holds the code of every module. |
+| `Sandbox.slnx` | `SandboxEditor` | The editor, with the project open. It holds the code of the project. |
 | `Sandbox.slnx` | `SandboxGame` | The game |
 
-The folder `Modules` has the rest of the code. Those parts build, but they do not start.
+To step through code, use Visual Studio Code with GDB. Rider and Visual Studio cannot read the debug data of GCC.
 
 Each build writes the solution again, so do not change it and do not add it to git. The files for Visual Studio Code are yours after the first build.
 

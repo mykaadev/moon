@@ -14,28 +14,31 @@ static class Solution
         Lines.AddRange(Enum.GetNames<Configuration>().Select(Each => $"    <BuildType Name=\"{Each}\" />"));
         Lines.AddRange(["    <Platform Name=\"x64\" />", "  </Configurations>"]);
         List<Unit> Code = [.. Tree.Units.Where(Each => !Each.IsLibrary && Each.Kind != UnitKind.Tests && Directory.Exists($"{Each.Directory}/Private"))];
+        List<Unit> Modules = [.. Code.Where(Each => Each.Kind != UnitKind.Program)];
 
-        // Only what can start is a program here; the one that F5 starts comes first
+        // Each target starts a program, F5 the first; the modules go with Engine or the editor
+        List<string> Written = [];
         if (Tree.ProjectName == null)
         {
             foreach (Unit Each in Code.Where(Each => Each.Kind == UnitKind.Program).OrderByDescending(Each => Each.Name == "Launcher"))
             {
-                Lines.Add($"  <Project Path=\"{WriteProject(Tree, Each.Name, Each, Each.Name)}\" />");
+                Written.Add(WriteProject(Tree, Each.Name, [Each], Each.Name, Each.Name));
             }
+            Written.Add(WriteProject(Tree, "Engine", Modules, "", "Launcher"));
         }
         else
         {
-            Lines.Add($"  <Project Path=\"{WriteProject(Tree, $"{Name}Editor", null, $"{Name}Editor")}\" />");
-            Lines.Add($"  <Project Path=\"{WriteProject(Tree, $"{Name}Game", null, Name)}\" />");
+            Written.Add(WriteProject(Tree, $"{Name}Editor", Modules, $"{Name}Editor", $"{Name}Editor"));
+            Written.Add(WriteProject(Tree, $"{Name}Game", [], $"{Name}Game", Name));
         }
+        Lines.AddRange(Written.Select(Each => $"  <Project Path=\"{Each}\" />"));
 
-        // A program builds the modules it uses, so building the solution skips them
-        Lines.Add("  <Folder Name=\"/Modules/\">");
-        foreach (Unit Each in Code.Where(Each => Each.Kind != UnitKind.Program).OrderBy(Each => Each.Name, StringComparer.Ordinal))
+        // A project of an older solution would stay a target in the code editor
+        string Folder = $"{Tree.Folder}/Intermediate/Solution";
+        foreach (string Old in Directory.GetFiles(Folder, "*.vcxproj").Where(Each => !Written.Contains($"Intermediate/Solution/{Path.GetFileName(Each)}")))
         {
-            Lines.Add($"    <Project Path=\"{WriteProject(Tree, Each.Name, Each, null)}\">\n      <Build Project=\"false\" />\n    </Project>");
+            File.Delete(Old);
         }
-        Lines.Add("  </Folder>");
 
         // Code editors need a .NET of the computer for C#, not the one inside the engine
         if (Tree.ProjectName == null && !Files.Full(Environment.ProcessPath!).StartsWith($"{Tree.Folder}/", StringComparison.OrdinalIgnoreCase))
@@ -50,11 +53,11 @@ static class Solution
         }
     }
 
-    /** Writes a project with the files of Code that builds and starts Program, and gives its path */
-    static string WriteProject(SourceTree Tree, string Name, Unit? Code, string? Program)
+    /** Writes a project of Code that builds Target, all for "", and starts Program */
+    static string WriteProject(SourceTree Tree, string Name, List<Unit> Code, string Target, string Program)
     {
         string Command = $"\"{Tree.Engine.Folder}/Build.bat\"".Replace('/', '\\') + " $(Configuration)"
-            + (Tree.ProjectName == null ? "" : $" --project \"{Tree.Folder}\"") + (Program == null ? "" : $" --target {Name}");
+            + (Tree.ProjectName == null ? "" : $" --project \"{Tree.Folder}\"") + (Target == "" ? "" : $" --target {Target}");
         string Output = $"{Tree.Folder}/Binaries/$(Configuration)";
         StringBuilder Text = new("<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<Project DefaultTargets=\"Build\" xmlns=\"http://schemas.microsoft.com/developer/msbuild/2003\">\n");
         Text.Append("  <ItemGroup Label=\"ProjectConfigurations\">\n");
@@ -68,19 +71,17 @@ static class Solution
             + GetImport("Microsoft.Cpp.props") + "  <PropertyGroup>\n"
             + $"    <NMakeBuildCommandLine>{SecurityElement.Escape(Command)}</NMakeBuildCommandLine>\n"
             + $"    <NMakeReBuildCommandLine>{SecurityElement.Escape(Command)} --clean</NMakeReBuildCommandLine>\n");
-        if (Code != null)
+        if (Code.Count > 0)
         {
-            string Include = string.Join(";", Code.PrivateInclude.Concat(Code.Include).Concat(Code.GetSeen().SelectMany(Each => Each.Include)).Distinct());
-            Text.Append($"    <NMakeIncludeSearchPath>{SecurityElement.Escape(Include)}</NMakeIncludeSearchPath>\n    <AdditionalOptions>/std:c++latest</AdditionalOptions>\n");
+            IEnumerable<string> Paths = Code.SelectMany(Each => Each.PrivateInclude.Concat(Each.Include).Concat(Each.GetSeen().SelectMany(Seen => Seen.Include)));
+            Text.Append($"    <NMakeIncludeSearchPath>{SecurityElement.Escape(string.Join(";", Paths.Distinct()))}</NMakeIncludeSearchPath>\n"
+                + "    <AdditionalOptions>/std:c++latest</AdditionalOptions>\n");
         }
-        if (Program != null)
-        {
-            string Started = SecurityElement.Escape($"{Output}/{Program}.exe");
-            Text.Append($"    <NMakeOutput>{Started}</NMakeOutput>\n    <LocalDebuggerCommand>{Started}</LocalDebuggerCommand>\n"
-                + $"    <LocalDebuggerWorkingDirectory>{SecurityElement.Escape(Tree.Folder)}</LocalDebuggerWorkingDirectory>\n");
-        }
+        string Started = SecurityElement.Escape($"{Output}/{Program}.exe");
+        Text.Append($"    <NMakeOutput>{Started}</NMakeOutput>\n    <LocalDebuggerCommand>{Started}</LocalDebuggerCommand>\n"
+            + $"    <LocalDebuggerWorkingDirectory>{SecurityElement.Escape(Tree.Folder)}</LocalDebuggerWorkingDirectory>\n");
         Text.Append("  </PropertyGroup>\n  <ItemGroup>\n");
-        foreach (string Each in Code == null ? [] : Files.Find(Code.Directory).Where(Each => IsCode(Each, Code.Directory)))
+        foreach (string Each in Code.SelectMany(Unit => Files.Find(Unit.Directory).Where(Each => IsCode(Each, Unit.Directory))))
         {
             Text.Append($"    <{(Each.EndsWith(".cpp") ? "ClCompile" : Each.EndsWith(".h") ? "ClInclude" : "None")} Include=\"{SecurityElement.Escape(Each)}\" />\n");
         }
