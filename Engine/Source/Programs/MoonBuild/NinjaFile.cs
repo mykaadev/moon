@@ -143,6 +143,12 @@ class NinjaFile
         Flags.AddRange(Unit.PrivateInclude.Concat(Unit.Include).Select(Each => "-I" + Quote(Each)));
         Flags.AddRange(Seen.Where(Each => !Each.IsLibrary).SelectMany(Each => Each.Include).Select(Each => "-I" + Quote(Each)));
 
+        // Messages name the file of the code. A player must not see the folders of this computer in them
+        if (Tree.Configuration == Configuration.Shipping)
+        {
+            Flags.AddRange(new[] { Tree.Folder, Tree.Engine.Folder }.Distinct().Select(Each => Quote($"-ffile-prefix-map={Each}/=")));
+        }
+
         // The code of others gives no warnings, and is fast in Debug too: nobody looks for mistakes in it
         Flags.AddRange(Seen.Where(Each => Each.IsLibrary).SelectMany(Each => Each.Include).Select(Each => "-isystem " + Quote(Each)));
         Flags.AddRange(Unit.IsLibrary ? Unit.Flags.Select(Quote).Append("-O2 -w") : [Toolchain.OwnFlags]);

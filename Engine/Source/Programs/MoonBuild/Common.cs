@@ -38,20 +38,26 @@ static class Files
         return true;
     }
 
+    /** Copies From over To, unless To is the same already */
+    public static void Copy(string From, string To)
+    {
+        FileInfo Old = new(To), New = new(From);
+        if (!Old.Exists || Old.Length != New.Length || Old.LastWriteTimeUtc != New.LastWriteTimeUtc)
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(To)!);
+            File.Copy(From, To, true);
+        }
+    }
+
     /** Makes the folder To hold the same files as From, and no others */
     public static void Mirror(string From, string To)
     {
         HashSet<string> Kept = [];
         foreach (string Name in Find(From))
         {
-            string Copy = To + Name[From.Length..];
-            Kept.Add(Copy);
-            FileInfo Old = new(Copy), New = new(Name);
-            if (!Old.Exists || Old.Length != New.Length || Old.LastWriteTimeUtc != New.LastWriteTimeUtc)
-            {
-                Directory.CreateDirectory(Path.GetDirectoryName(Copy)!);
-                File.Copy(Name, Copy, true);
-            }
+            string Place = To + Name[From.Length..];
+            Kept.Add(Place);
+            Copy(Name, Place);
         }
         foreach (string Name in Find(To).Where(Each => !Kept.Contains(Each)))
         {

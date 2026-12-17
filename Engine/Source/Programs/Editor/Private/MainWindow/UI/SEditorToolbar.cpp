@@ -212,7 +212,7 @@ void SEditorToolbar::DrawBuildFailedDialog()
             const SUICanvas Width("Toolbar.BuildFailed.Width", {SUI::Scaled(SUI::DialogWidth * 1.4f), 1.0f});
         }
         const FBuildFailedView Failed = FMainWindow::GetBuildFailed(Editor);
-        SUI::Message(EUITone::Error, "The game does not compile");
+        SUI::Message(EUITone::Error, Failed.Title);
         SUI::Space(4.0f);
         SUI::TextWrapped(Failed.Summary, EUITone::Muted);
         SUI::Space(4.0f);

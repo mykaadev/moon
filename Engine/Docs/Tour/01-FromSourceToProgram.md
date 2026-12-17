@@ -56,7 +56,7 @@ A project becomes a game, an editor and a command-line tool. The game links only
 
 ## Generating the list
 
-<!-- stop {"id": "lists", "file": "Engine/Source/Programs/MoonBuild/Generated.cs", "from": "public static void AddModuleList(", "to": null, "mark": ["CreateModule{Each.Name}", "GetContentFolders()", "WriteLayouts("], "checked": "f8219ef72dbe"} -->
+<!-- stop {"id": "lists", "file": "Engine/Source/Programs/MoonBuild/Generated.cs", "from": "public static void AddModuleList(", "to": null, "mark": ["CreateModule{Each.Name}", "GetContentFolders()", "WriteLayouts("], "checked": "e9cf8768eafc"} -->
 
 The tool writes a C++ file for each program, with one line for each module that has startup code. The order puts each module after the modules that it uses. The file also names the `Content/` folder of each module that has one. A program that links the UI module also gets the preset layouts of its modules.
 
@@ -72,7 +72,7 @@ CreateLinked makes one object for each module in the program. The build writes t
 
 ## main() of the editor
 
-<!-- stop {"id": "main-ed", "file": "Engine/Source/Programs/MoonBuild/Generated.cs", "from": "public static string WriteMain(", "to": null, "mark": ["int main("], "checked": "cb2699fd2ac8"} -->
+<!-- stop {"id": "main-ed", "file": "Engine/Source/Programs/MoonBuild/Generated.cs", "from": "public static string WriteMain(", "to": null, "mark": ["int main("], "checked": "57b1ddf24cde"} -->
 
 The tool writes this file too. Its one call gets the name of the project and the function that makes its game, so the editor can run a game that it does not know.
 

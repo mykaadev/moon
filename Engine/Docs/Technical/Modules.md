@@ -91,7 +91,7 @@ The **Content Browser** then shows a folder with the name of the module, below `
 
 A project cannot change the files of a module, because other projects use the same files. To change an asset, select it and click **Duplicate**. The copy goes to the same folder in the project, and it has its own id.
 
-When you run from the editor, the files are read from the folder of the module. A `Shipping` build copies them to the folder `Content` beside the game. Give that folder to the player too.
+When you run from the editor, the files are read from the folder of the module. A `Shipping` build copies them to the folder `Modules` beside the game. **Build > Share Game** gives that folder to the player too.
 
 The module `Blockout` is an example. It has no code, only the shapes to build a first level with. A module needs at least one `.cpp` file, so it has an empty module class.
 

@@ -12,12 +12,13 @@ enum class EBuildState : uint8
     Canceled,
 };
 
-// What a project build task starts once the build finishes
+// What a project build task does once the build finishes
 enum class EBuildTarget : uint8
 {
     None,   // nothing: only the build
     Game,   // <Project>, the game
     Editor, // <Project>Editor, the project's editor
+    Share,  // nothing starts: the game for players becomes a folder and a zip to give away
 };
 
 // How far a build got, from the build tool's newest "[step/steps]" line; both 0 before the first

@@ -57,7 +57,7 @@ static class Programs
         {
             foreach (Unit Each in Tree.Units.Where(Each => Each.Kind == UnitKind.Program).SelectMany(Each => Each.GetLinked()).Distinct().Where(Generated.HasContent))
             {
-                Files.Mirror($"{Each.Directory}/Content", $"{Folder}/Content/{Each.Name}");
+                Files.Mirror($"{Each.Directory}/Content", $"{Folder}/{Generated.ShippedContent}/{Each.Name}");
             }
         }
     }
@@ -66,7 +66,7 @@ static class Programs
     public static string ShipReady(SourceTree Engine, string Project, string Name)
     {
         string From = NinjaFile.GetProgramFolder(Engine), To = $"{Project}/Binaries/{Engine.Configuration}";
-        Files.Mirror($"{From}/Content", $"{To}/Content");
+        Files.Mirror($"{From}/{Generated.ShippedContent}", $"{To}/{Generated.ShippedContent}");
         Generated.WriteNotices(Engine.Folder, To);
         File.Copy($"{From}/{ReadyGame}.exe", $"{To}/{Name}.exe", true);
         return $"{To}/{Name}.exe";

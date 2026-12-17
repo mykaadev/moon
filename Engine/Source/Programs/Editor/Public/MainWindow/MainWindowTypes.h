@@ -98,9 +98,12 @@ struct FStatusBarView final
     FString Branch;
 };
 
-// The dialog of a failed Build & Run
+// The dialog of a failed build
 struct FBuildFailedView final
 {
+    /** What did not work */
+    FString Title;
+
     /** One line on what failed */
     FString Summary;
 

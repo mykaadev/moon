@@ -21,6 +21,9 @@ public: // Functions
     /** The command line that builds the project in ProjectDirectory in Configuration with the engine in EngineDirectory. With GameTarget, only that target is built */
     [[nodiscard]] static TArray<FString> GetBuildArguments(FStringView EngineDirectory, FStringView ProjectDirectory, FStringView Configuration, FStringView GameTarget = {});
 
+    /** The folder in ProjectDirectory where a shared game goes, as a folder and a zip */
+    [[nodiscard]] static FString GetShareFolder(FStringView ProjectDirectory);
+
     /** Validates the project file and starts its build with the given configuration, unless the programs of the engine are ready for it; Target starts when it finishes. With bOnlyTheGame, only the game is built, so a running editor of the project is left alone */
     [[nodiscard]] static TResult<TUniquePtr<MProjectBuildTask>> Create(FStringView EngineDirectory, FStringView ProjectFile, FStringView Configuration, EBuildTarget Target, bool bOnlyTheGame = false);
 
@@ -75,7 +78,7 @@ public: // Functions
     /** The root folder of the project */
     [[nodiscard]] const FString& GetProjectDirectory() const { return ProjectDirectory; }
 
-    /** What starts once the build finishes */
+    /** What the task does once the build finishes */
     [[nodiscard]] EBuildTarget GetTarget() const { return Target; }
 
     /** The build configuration */
@@ -122,7 +125,7 @@ private: // Variables
     /** The build configuration */
     FString Configuration;
 
-    /** What starts once the build finishes */
+    /** What the task does once the build finishes */
     EBuildTarget Target = EBuildTarget::Game;
 
     /** The arguments the started program gets after its path */

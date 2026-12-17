@@ -5,10 +5,15 @@
 #include "Commands/MCommands.h"
 #include "MEditor.h"
 #include "MainWindow/Library/FMainWindow.h"
+#include "Panels/FEditorPanels.h"
 #include "Panels/MEditorTool.h"
+#include "Platform/Library/FPlatformShell.h"
+#include "ProblemsPanel/Library/FProblems.h"
 #include "ProjectBuild/MProjectBuildTask.h"
+#include "Projects/Library/FProjects.h"
 #include "Scripts/Library/FEditorScripts.h"
 #include "Tasks/Library/FEditorTasks.h"
+#include "UI/MUIContext.h"
 #include "UI/Widgets/SUI.h"
 
 void FEditorBuilds::RegisterCommands(MEditorTool& Tool, MEditor& Editor)
@@ -39,6 +44,18 @@ void FEditorBuilds::RegisterCommands(MEditorTool& Tool, MEditor& Editor)
         return StartFromCommand(Editor, false);
     };
     Tool.RegisterCommand(MoveTemp(BuildCommand));
+
+    FCommandDesc ShareCommand("build.share", "Share Game");
+    ShareCommand.Category = "Build";
+    ShareCommand.Description = "Makes a folder and a zip of the game that you can send to a friend. Saves and checks everything first.";
+    ShareCommand.Inputs = {FCommandInput::MakeOptional("force", "bool", "Share it even when the open scene has problems")};
+    ShareCommand.CanRun = CanBuild;
+    ShareCommand.Run = [&Editor](const MCommandArguments& Arguments) -> TResult<FCommandResult>
+    {
+        ENGINE_RETURN_IF_ERROR(Share(Editor, Arguments.IsOn("force")));
+        return FCommandResult(FString::Format("Making {} ready to share.", Editor.GetProjectName()));
+    };
+    Tool.RegisterCommand(MoveTemp(ShareCommand));
 
     FCommandDesc CancelCommand("build.cancel", "Cancel Build");
     CancelCommand.Category = "Build";
@@ -71,6 +88,31 @@ TResult<void> FEditorBuilds::Start(MEditor& Editor, bool bRun)
         Editor.GetProjectFile(), GetConfiguration(Editor), bRun ? EBuildTarget::Game : EBuildTarget::None, true);
     ENGINE_RETURN_IF_ERROR(Started);
     Take(Editor, Started.StealValue(), FString::Format("Building {} ({})", Editor.GetProjectName(), GetConfiguration(Editor)));
+    return {};
+}
+
+TResult<void> FEditorBuilds::Share(MEditor& Editor, bool bForce)
+{
+    if (IsBuilding(Editor))
+    {
+        return MakeError("A build is running already.");
+    }
+    ENGINE_RETURN_IF_ERROR(Editor.GetCommands().RunLine("file.saveAll", EChangeSource::Editor));
+    const TResult<FProjectDescriptor> Project = FProjects::LoadDescriptor(Editor.GetProjectFile());
+    ENGINE_RETURN_IF_ERROR(Project);
+    if (!Project->StartupScene.IsValid())
+    {
+        return MakeError("The game has no first scene. Choose one in Edit > Settings > Scenes & Startup, as Startup Scene.");
+    }
+    if (const int32 Problems = FProblems::Count(Editor); Problems > 0 && !bForce)
+    {
+        Editor.GetApplication().GetUI().FocusPanel(FEditorPanels::Problems);
+        return MakeError("The scene has {}. Fix them in Problems, or type build.share --force.", FString::FormatCount(Problems, "problem", "problems"));
+    }
+    TResult<TUniquePtr<MProjectBuildTask>> Started =
+        MProjectBuildTask::Create(ENGINE_DIRECTORY, Editor.GetProjectFile(), "Shipping", EBuildTarget::Share);
+    ENGINE_RETURN_IF_ERROR(Started);
+    Take(Editor, Started.StealValue(), FString::Format("Making {} ready to share", Editor.GetProjectName()));
     return {};
 }
 
@@ -206,6 +248,21 @@ void FEditorBuilds::ReadLines(TArray<FString>& Errors, TArrayView<const FString>
     }
 }
 
+void FEditorBuilds::NotifyShared(MEditor& Editor)
+{
+    const MProjectBuildTask& Task = *GetData(Editor).Task;
+    FUINotifyAction Action;
+    Action.Label = "Open Folder";
+    Action.Run = [Folder = MProjectBuildTask::GetShareFolder(Task.GetProjectDirectory())]()
+    {
+        if (const TResult<void> Opened = FPlatformShell::OpenFile(Folder); Opened.IsError())
+        {
+            SUI::Notify(EUINotify::Error, Opened.GetError().Message);
+        }
+    };
+    Editor.GetApplication().GetUI().Notify(EUINotify::Success, Task.GetStatus(), MoveTemp(Action));
+}
+
 void FEditorBuilds::Finish(MEditor& Editor)
 {
     // A notice, the question about a failed build, or the end of this editor when the new one has started
@@ -230,6 +287,11 @@ void FEditorBuilds::Finish(MEditor& Editor)
         SUI::Notify(EUINotify::Success, Data.Task->GetStatus());
         break;
     default:
+        if (Data.Task->GetTarget() == EBuildTarget::Share)
+        {
+            NotifyShared(Editor);
+            break;
+        }
         SUI::Notify(EUINotify::Success, Data.Task->GetStatus());
         break;
     }

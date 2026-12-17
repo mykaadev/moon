@@ -13,11 +13,17 @@ class FEditorBuilds final
 public: // Functions
     FEditorBuilds() = delete;
 
-    /** Registers Build & Run, Build and Cancel Build with Tool, which takes them along when it goes */
+    /** Registers Build & Run, Build, Share Game and Cancel Build with Tool, which takes them along when it goes */
     static void RegisterCommands(class MEditorTool& Tool, class MEditor& Editor);
 
     /** Builds the game with the build configuration, then starts it when bRun; the editor's own program is left alone */
     static TResult<void> Start(class MEditor& Editor, bool bRun);
+
+    /**
+     * Saves everything, then makes the folder and the zip of the game that a player gets. Fails without a startup scene, and
+     * while the open scene has problems unless bForce
+     */
+    static TResult<void> Share(class MEditor& Editor, bool bForce);
 
     /** Builds the editor in Configuration; when the build succeeds, the new editor starts with -RestoreSession and this one ends */
     static TResult<void> StartEditor(class MEditor& Editor, FStringView Configuration);
@@ -55,6 +61,9 @@ private:
 
     /** Follows the running build: its lines go to the log, and its end to a notice */
     static void Update(class MEditor& Editor);
+
+    /** Tells that the game is ready to share, with a button that opens its folder */
+    static void NotifyShared(class MEditor& Editor);
 
     /** Tells how the build that just ended went, or ends this editor when the new one has started */
     static void Finish(class MEditor& Editor);

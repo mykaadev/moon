@@ -19,6 +19,12 @@ TArray<FString> MProjectBuildTask::GetBuildArguments(FStringView EngineDirectory
     return Arguments;
 }
 
+FString MProjectBuildTask::GetShareFolder(FStringView ProjectDirectory)
+{
+    // Shared.cs of the build tool puts it there
+    return FPath::Combine(ProjectDirectory, "Binaries/Share");
+}
+
 TResult<TUniquePtr<MProjectBuildTask>> MProjectBuildTask::Create(FStringView EngineDirectory, FStringView ProjectFile, FStringView Configuration, EBuildTarget Target, bool bOnlyTheGame)
 {
     const TResult<FProjectDescriptor> Descriptor = FProjects::LoadDescriptor(ProjectFile);
@@ -47,6 +53,10 @@ TResult<TUniquePtr<MProjectBuildTask>> MProjectBuildTask::Create(FStringView Eng
     FProcessDesc Build;
     const FString GameTarget = bOnlyTheGame ? FProjects::GetGameTargetName(Task->ProjectName) : FString();
     Build.Arguments = GetBuildArguments(EngineDirectory, Task->ProjectDirectory, Task->Configuration, GameTarget);
+    if (Target == EBuildTarget::Share)
+    {
+        Build.Arguments.Add("--share");
+    }
     Build.WorkingDirectory = FString(EngineDirectory);
 
     TResult<TUniquePtr<MProcess>> Process = MProcess::Create(Build);
@@ -103,7 +113,11 @@ void MProjectBuildTask::Update()
         }
     }
 
-    if (Target == EBuildTarget::None)
+    if (Target == EBuildTarget::Share)
+    {
+        Finish(EBuildState::Succeeded, FString::Format("{}.zip is ready to share.", ProjectName));
+    }
+    else if (Target == EBuildTarget::None)
     {
         Finish(EBuildState::Succeeded, FString::Format("Built {} ({}).", ProjectName, Configuration));
     }

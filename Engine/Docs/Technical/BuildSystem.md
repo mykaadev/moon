@@ -28,6 +28,7 @@ The engine is built once, and all projects use it. A project can be in any folde
 | `Debug`, `Development` or `Shipping` | Selects the configuration. The default is `Development`. |
 | `--project <path>` | Builds the project in this folder |
 | `--run` | Starts the game after the build. Without `--project`, this is the Launcher. |
+| `--share` | Makes a zip of the game for a friend, in `Binaries/Share` of the project |
 | `--test` | Runs the tests after the build |
 | `--only <text>` | Runs only the tests with this text in their name |
 | `--target <name>` | Builds only this program, such as `SandboxEditor` |
@@ -101,6 +102,20 @@ For a project `Sandbox`, the build makes these programs:
 | `SandboxTests` | `SandboxTests.exe` | The tests of the module `Sandbox`, if it has any |
 
 A project with no C++ code uses `MoonGame.exe`, `MoonEditor.exe` and `MoonCLI.exe` of the engine. Only a `Shipping` build gives it a program of its own, for the players.
+
+### The files that a player gets
+
+`--share` builds the game in `Shipping`, puts it in one folder, starts that copy to see that it works, and makes the zip. In the editor, this is **Build > Share Game**.
+
+```
+Sandbox/
+├─ Sandbox.exe
+├─ Sandbox.project
+├─ Config/                  if the project has it
+├─ Content/
+├─ Modules/                 the content of the engine
+└─ ThirdPartyNotices.txt
+```
 
 The file `ThirdPartyNotices.txt` is next to the programs. It holds the licenses of the libraries. Always give it to players with the game.
 

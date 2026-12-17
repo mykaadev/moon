@@ -302,10 +302,13 @@ FStringView FMainWindow::TakeDialogToOpen(MEditor& Editor)
 FBuildFailedView FMainWindow::GetBuildFailed(MEditor& Editor)
 {
     const TArray<FString>& Errors = FEditorBuilds::GetErrors(Editor);
+    const MProjectBuildTask* const Task = FEditorBuilds::GetTask(Editor);
+    const bool bShare = Task != nullptr && Task->GetTarget() == EBuildTarget::Share;
     FBuildFailedView View;
-    View.Summary = FString::Format(
-        "Build & Run stopped: {} in {} ({}). Play in the editor still runs the game this editor was built with.",
-        FString::FormatCount(Errors.Num(), "error", "errors"), Editor.GetProjectName(), FEditorBuilds::GetConfiguration(Editor));
+    View.Title = bShare ? "The game is not ready to share" : "The game does not compile";
+    View.Summary = FString::Format("{} in {} ({}).{}", FString::FormatCount(Errors.Num(), "error", "errors"), Editor.GetProjectName(),
+        Task != nullptr ? FStringView(Task->GetConfiguration()) : FStringView(),
+        bShare ? "" : " Play in the editor still runs the game this editor was built with.");
     for (int32 Index = 0; Index < Errors.Num() && Index < 6; ++Index)
     {
         View.Errors.Add(Errors[Index]);
@@ -444,6 +447,7 @@ TArray<FMenuItem> FMainWindow::BuildBuildMenu(MEditor& Editor)
 {
     TArray<FMenuItem> Items;
     Items.Add(FMenus::Command(Editor, "build.build"));
+    Items.Add(FMenus::Command(Editor, "build.share"));
     if (FEditorBuilds::IsBuilding(Editor))
     {
         Items.Add(FMenus::Command(Editor, "build.cancel"));

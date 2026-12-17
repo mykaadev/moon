@@ -5,7 +5,7 @@ namespace MoonBuild;
 // Builds the engine, or a game project that uses it. Engine/Build.bat starts it:
 //
 //     Engine\Build.bat [Debug|Development|Shipping] [--project <folder or .project file>] [--target <name>]
-//                      [--test] [--only <part of a name>] [--run] [--clean] [--files]
+//                      [--test] [--only <part of a name>] [--run] [--share] [--clean] [--files]
 static class MoonBuild
 {
     /** Asks Build.bat to make the tool again, as its own code changed */
@@ -14,7 +14,7 @@ static class MoonBuild
     static string? ProjectFolder;
     static string Target = "";
     static string Only = "";
-    static bool bTest, bRun, bClean, bFiles;
+    static bool bTest, bRun, bShare, bClean, bFiles;
     static Configuration Chosen = Configuration.Development;
 
     static int Main(string[] Arguments)
@@ -43,7 +43,7 @@ static class MoonBuild
 
     static void Read(string[] Arguments)
     {
-        string[] Known = [.. Enum.GetNames<Configuration>(), "--project", "--target", "--test", "--only", "--run", "--clean", "--files"];
+        string[] Known = [.. Enum.GetNames<Configuration>(), "--project", "--target", "--test", "--only", "--run", "--share", "--clean", "--files"];
         for (int Index = 0; Index < Arguments.Length; ++Index)
         {
             string Argument = Arguments[Index];
@@ -67,6 +67,9 @@ static class MoonBuild
                 case "--run":
                     bRun = true;
                     break;
+                case "--share":
+                    bShare = true;
+                    break;
                 case "--clean":
                     bClean = true;
                     break;
@@ -85,6 +88,13 @@ static class MoonBuild
 
     static bool Build(string EngineFolder)
     {
+        if (bShare)
+        {
+            // A friend gets the game for players, and nothing else has to be built for it
+            string Name = Path.GetFileNameWithoutExtension(SourceTree.FindProjectFile(ProjectFolder ?? throw new BuildException("--share needs --project with the folder of the game.")));
+            Chosen = Configuration.Shipping;
+            Target = $"{Name}Game";
+        }
         long Start = Stopwatch.GetTimestamp();
         string Version = File.ReadAllText($"{EngineFolder}/Version.txt").Trim();
 
@@ -145,6 +155,10 @@ static class MoonBuild
         Programs.Ship(Tree);
         Console.WriteLine($"Built {Tree.ProjectName ?? "the engine"} ({Chosen}) in {Stopwatch.GetElapsedTime(Start).TotalSeconds:0.0} s.");
         Lock.Dispose();
+        if (bShare)
+        {
+            Shared.Make(Tree.Folder, Tree.ProjectName!);
+        }
         if (bTest && !TestList.Run(Tree, Only))
         {
             return false;
@@ -171,6 +185,11 @@ static class MoonBuild
         if (Chosen == Configuration.Shipping)
         {
             Game = Programs.ShipReady(Engine, ProjectFolder!, Name);
+        }
+        if (bShare)
+        {
+            Shared.Make(ProjectFolder!, Name);
+            return true;
         }
         Console.WriteLine($"{Name} has no C++ of its own, so the engine's programs open it.");
         return !bRun || Toolchain.Run(Game, [$"-Project={ProjectFolder}/{Name}.project"], ProjectFolder!) == 0;

@@ -5,6 +5,9 @@ namespace MoonBuild;
 // The C++ files that the build writes for each program, which tell it what it is made of
 static class Generated
 {
+    /** The folder beside a Shipping program with the content of the engine and of modules; the game's own is in Content */
+    public const string ShippedContent = "Modules";
+
     const string Header = "// Generated file. Changes are overwritten on the next build.\n\n";
 
     /** The main function of the game, the editor or the command-line tool of a project */
@@ -36,7 +39,7 @@ static class Generated
         foreach (Unit Each in ContentOf.Where(HasContent))
         {
             // A Shipping program has its files beside it, and no path of this computer inside it
-            string Place = Configuration == Configuration.Shipping ? $"Content/{Each.Name}" : $"{Each.Directory}/Content";
+            string Place = Configuration == Configuration.Shipping ? $"{ShippedContent}/{Each.Name}" : $"{Each.Directory}/Content";
             Content.Append($"    Folders.Add({{\"{Each.Name}\", \"{Place}\"}});\n");
         }
         string ListFile = $"{Folder}/{Program.Name}Modules.cpp";
