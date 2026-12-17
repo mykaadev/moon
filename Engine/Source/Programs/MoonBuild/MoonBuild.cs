@@ -100,10 +100,10 @@ static class MoonBuild
         SourceTree Tree = Engine;
         if (ProjectFolder != null)
         {
-            if (!Directory.Exists($"{ProjectFolder}/Source") || Directory.GetFiles($"{ProjectFolder}/Source", "*.cs", SearchOption.AllDirectories).Length == 0)
+            if (!SourceTree.HasCode(ProjectFolder))
             {
-                SourceTree.FindProjectFile(ProjectFolder);
-                throw new BuildException("This project has no C++, so there is nothing to build: open it with the ready-made editor.");
+                Lock.Dispose();
+                return BuildReady(Engine, Path.GetFileNameWithoutExtension(SourceTree.FindProjectFile(ProjectFolder)));
             }
             Tree = new(ProjectFolder, Engine, Chosen);
             Programs.Add(Tree);
@@ -147,6 +147,30 @@ static class MoonBuild
             return false;
         }
         return !bRun || Toolchain.Run(NinjaFile.GetProgram(Tree.Units.First(Each => Each.Name == Started)), [], Tree.Folder) == 0;
+    }
+
+    /** Builds the programs that open every project without C++, for the project Name; players get a game with its name */
+    static bool BuildReady(SourceTree Engine, string Name)
+    {
+        string[] Ready = [Programs.ReadyGame, Programs.ReadyEditor, Programs.ReadyCommandLine];
+        string[] Own = [$"{Name}Game", $"{Name}Editor", $"{Name}CLI"];
+        if (Target != "" && !Own.Contains(Target))
+        {
+            throw new BuildException($"There is no program '{Target}'. {Names.Suggest(Target, Own)}");
+        }
+        IEnumerable<string> Wanted = Ready.Where((Each, Index) => (Target == "" || Own[Index] == Target) && Engine.Units.Any(Unit => Unit.Name == Each));
+        if (!RunNinja(Engine, Wanted))
+        {
+            return false;
+        }
+        Programs.Ship(Engine);
+        string Game = $"{NinjaFile.GetProgramFolder(Engine)}/{Programs.ReadyGame}.exe";
+        if (Chosen == Configuration.Shipping)
+        {
+            Game = Programs.ShipReady(Engine, ProjectFolder!, Name);
+        }
+        Console.WriteLine($"{Name} has no C++ of its own, so the engine's programs open it.");
+        return !bRun || Toolchain.Run(Game, [$"-Project={ProjectFolder}/{Name}.project"], ProjectFolder!) == 0;
     }
 
     static bool RunNinja(SourceTree Tree, IEnumerable<string> Targets) => Toolchain.Run("ninja", ["-C", Tree.BuildFolder, .. Targets], Tree.Folder) == 0;

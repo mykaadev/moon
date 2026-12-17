@@ -32,7 +32,7 @@ This function turns the project file into settings: the content folder, the firs
 
 ## MApplication::Create
 
-<!-- stop {"id": "create", "file": "Engine/Source/Engine/Application/Private/Application/MApplication.cpp", "from": "TResult<TUniquePtr<MApplication>> MApplication::Create(", "to": null, "mark": ["StartModules", "StartPlatform", "StartProject", "StartUI"], "checked": "5e0832150e90"} -->
+<!-- stop {"id": "create", "file": "Engine/Source/Engine/Application/Private/Application/MApplication.cpp", "from": "TResult<TUniquePtr<MApplication>> MApplication::Create(", "to": null, "mark": ["StartModules", "StartPlatform", "StartProject", "StartUI"], "checked": "b40e43f59bf6"} -->
 
 First the modules register what they add. Then startup has three parts, always in this order: the platform, the project, and the interface. If one part fails, startup stops and returns the error.
 
@@ -96,11 +96,11 @@ A scene has an id, not a fixed path. The asset registry finds the file for the i
 
 ## The game starts
 
-<!-- stop {"id": "game-start", "file": "Engine/Templates/Shared/Source/__ProjectName__/Private/Game/M__ProjectName__Game.cpp", "from": "void M{{ProjectName}}Game::OnStart(", "to": "IMPLEMENT_GAME", "mark": ["::OnStart(", "IMPLEMENT_GAME"], "checked": "5fdced84ac38"} -->
+<!-- stop {"id": "game-start", "file": "Engine/Source/Programs/ReadyGame/Private/ReadyGame.cpp", "from": "void MReadyGame::OnStart(", "to": null, "mark": ["::OnStart(", "Teleport("], "checked": "b147e890bbae"} -->
 
-This is the game class of a new project. It has the same functions in the game and in the editor, so you write it one time. When you select Play from Here in the editor, it moves the player to that place.
+This is the game class of a project that writes none. It has the same functions in the game and in the editor. When you select Play from Here in the editor, it moves the player to that place. A project with its own class names it with IMPLEMENT_GAME.
 
-[`Engine/Templates/Shared/Source/__ProjectName__/Private/Game/M__ProjectName__Game.cpp`](../../Templates/Shared/Source/__ProjectName__/Private/Game/M__ProjectName__Game.cpp)
+[`Engine/Source/Programs/ReadyGame/Private/ReadyGame.cpp`](../../Source/Programs/ReadyGame/Private/ReadyGame.cpp)
 
 ## RunFrame
 

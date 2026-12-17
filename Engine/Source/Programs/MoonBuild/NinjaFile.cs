@@ -54,7 +54,9 @@ class NinjaFile
         Text.Append($"rule cpp\n  command = g++ {Toolchain.GetFlags(Tree.Configuration)} {Toolchain.CppFlags} {Compile}\n  deps = gcc\n  depfile = $out.d\n  description = Compiling $name\n\n");
         Text.Append($"rule c\n  command = gcc {Toolchain.GetFlags(Tree.Configuration)} {Compile}\n  deps = gcc\n  depfile = $out.d\n  description = Compiling $name\n\n");
         Text.Append("rule archive\n  command = cmd /c \"(if exist $old del $old) && ar qcs --thin $out @$out.rsp\"\n  rspfile = $out.rsp\n  rspfile_content = $in\n  description = Collecting $name\n\n");
-        Text.Append($"rule link\n  command = g++ {Toolchain.GetFlags(Tree.Configuration)} -o $out @$out.rsp {Toolchain.LinkFlags} $system\n"
+
+        // Windows keeps a running program from being written but not from being renamed, so the editor can build a newer self
+        Text.Append($"rule link\n  command = cmd /c \"(if exist $old move /y $old $old.old >nul) && g++ {Toolchain.GetFlags(Tree.Configuration)} -o $out @$out.rsp {Toolchain.LinkFlags} $system && (if exist $old.old del /q $old.old >nul 2>nul & ver >nul)\"\n"
             + "  rspfile = $out.rsp\n  rspfile_content = $in $archives\n  description = Linking $name\n\n");
         Text.Append($"rule shader\n  command = {Escape(Quote(Toolchain.GetShaderCompiler(Tree.Engine.Folder)))} $in -target spirv -fvk-use-entrypoint-name -O2 -o $spirv "
             + "-reflection-json $reflection -depfile $spirv.d\n  depfile = $spirv.d\n  description = Compiling the shader $name\n\n");
@@ -110,7 +112,7 @@ class NinjaFile
         string Waits = string.Concat(Archives.Select(Each => " " + EscapePath(Each)));
         string Files = string.Concat(Archives.Select(Each => " " + Escape(Quote(Each))));
         string System = string.Concat(Linked.SelectMany(Each => Each.System).Distinct().Select(Each => $" -l{Each}"));
-        Text.Append($"build {EscapePath(GetProgram(Unit))}: link{Objects} |{Waits}\n  archives ={Files}\n  system ={System}\n  name = {Unit.FileName}\n"
+        Text.Append($"build {EscapePath(GetProgram(Unit))}: link{Objects} |{Waits}\n  archives ={Files}\n  system ={System}\n  name = {Unit.FileName}\n  old = {Escape(Quote(GetProgram(Unit).Replace('/', '\\')))}\n"
             + $"build {Unit.Name}: phony {EscapePath(GetProgram(Unit))}\n");
     }
 

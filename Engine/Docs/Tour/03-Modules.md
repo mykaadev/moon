@@ -12,7 +12,7 @@ Each engine feature is a module, and so is your game. The build lists the module
 
 ## RunEditorShell
 
-<!-- stop {"id": "run-ed", "file": "Engine/Source/Programs/Editor/Private/EditorShell.cpp", "from": "int RunEditorShell(", "to": null, "mark": ["bDrawWorld = false", "bSetUpGame = false", "MApplication::Create", "MEditor Editor", "Run(Editor)"], "checked": "1de44d311e93"} -->
+<!-- stop {"id": "run-ed", "file": "Engine/Source/Programs/Editor/Private/EditorShell.cpp", "from": "int RunEditorShell(", "to": null, "mark": ["bDrawWorld = false", "bSetUpGame = false", "MApplication::Create", "MEditor Editor", "Run(Editor)"], "checked": "edf13d60c438"} -->
 
 The editor and the game run the same MApplication, with a different client. Here the editor tells the application not to draw the world, and not to load the first scene and the input actions. The editor does this itself.
 
@@ -56,11 +56,11 @@ Each module registers what it adds: its types, settings and debug categories too
 
 ## A game's module
 
-<!-- stop {"id": "mod-game", "file": "Engine/Templates/Shared/Source/__ProjectName__/Private/M__ProjectName__Module.cpp", "from": "class M{{ProjectName}}Module", "to": "IMPLEMENT_MODULE", "mark": ["Register(", "IMPLEMENT_MODULE"], "checked": "5fa595fbf450"} -->
+<!-- stop {"id": "mod-game", "file": "Engine/Templates/Code/Source/__ProjectName__/Private/M__ProjectName__Module.cpp", "from": "class M{{ProjectName}}Module", "to": "IMPLEMENT_MODULE", "mark": ["Register(", "IMPLEMENT_MODULE"], "checked": "5fa595fbf450"} -->
 
-This is the module of a new project. Register your components and behaviors here, and the editor can show and save them.
+This is the module that a project gets with its first C++ code. Register your components and behaviors here, and the editor can show and save them.
 
-[`Engine/Templates/Shared/Source/__ProjectName__/Private/M__ProjectName__Module.cpp`](../../Templates/Shared/Source/__ProjectName__/Private/M__ProjectName__Module.cpp)
+[`Engine/Templates/Code/Source/__ProjectName__/Private/M__ProjectName__Module.cpp`](../../Templates/Code/Source/__ProjectName__/Private/M__ProjectName__Module.cpp)
 
 ## A module's types
 

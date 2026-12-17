@@ -5,14 +5,14 @@
 #include "ProjectBrowser/UI/SProjectBrowser.h"
 #include "Rendering/MRenderer.h"
 
-MLauncher::MLauncher(FStringView InEngineDirectory, FStringView InSettingsPath)
-    : EngineDirectory(InEngineDirectory), SettingsPath(InSettingsPath)
+MLauncher::MLauncher(FStringView InEngineDirectory, FStringView InSettingsPath, FStringView InProjectFile)
+    : EngineDirectory(InEngineDirectory), SettingsPath(InSettingsPath), ProjectFile(InProjectFile)
 {
 }
 
 void MLauncher::OnStart(MApplication& /*Application*/)
 {
-    FProjectBrowser::Start(Data, EngineDirectory, SettingsPath);
+    FProjectBrowser::Start(Data, EngineDirectory, SettingsPath, ProjectFile);
 }
 
 void MLauncher::OnUpdate(MApplication& Application, float /*DeltaTime*/)

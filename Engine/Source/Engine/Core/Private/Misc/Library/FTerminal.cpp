@@ -4,6 +4,10 @@
 #include <iostream>
 #include <string>
 
+#if defined(_WIN32)
+    #include <windows.h>
+#endif
+
 void FTerminal::WriteLine(FStringView Text, bool bError)
 {
     std::FILE* const Stream = bError ? stderr : stdout;
@@ -20,4 +24,16 @@ TOptional<FString> FTerminal::ReadLine()
         return {};
     }
     return FString(MoveTemp(Line));
+}
+
+void FTerminal::CloseOwnWindow()
+{
+#if defined(_WIN32)
+    // Only this program is in the window when it was made for it
+    DWORD Others[2];
+    if (GetConsoleProcessList(Others, 2) == 1)
+    {
+        FreeConsole();
+    }
+#endif
 }

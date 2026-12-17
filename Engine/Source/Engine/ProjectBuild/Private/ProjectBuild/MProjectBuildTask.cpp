@@ -23,12 +23,6 @@ TArray<FString> MProjectBuildTask::GetBuildArguments(FStringView EngineDirectory
     return Arguments;
 }
 
-TArray<FString> MProjectBuildTask::GetImportArguments(FStringView ProjectDirectory, FStringView ProjectName, FStringView Configuration)
-{
-    const FString ExecutableName = FPlatformPaths::GetExecutableFileName(FString::Format("{}CLI", ProjectName));
-    return {FPath::Combine(ProjectDirectory, FString::Format("Binaries/{}/{}", Configuration, ExecutableName))};
-}
-
 TResult<TUniquePtr<MProjectBuildTask>> MProjectBuildTask::Create(FStringView EngineDirectory, FStringView ProjectFile, FStringView Configuration, EBuildTarget Target, bool bOnlyTheGame)
 {
     const TResult<FProjectDescriptor> Descriptor = FProjects::LoadDescriptor(ProjectFile);
@@ -37,8 +31,22 @@ TResult<TUniquePtr<MProjectBuildTask>> MProjectBuildTask::Create(FStringView Eng
     TUniquePtr<MProjectBuildTask> Task(new MProjectBuildTask());
     Task->ProjectName = Descriptor->Name;
     Task->ProjectDirectory = FPath::GetDirectory(FPath::MakeAbsolute(ProjectFile));
+    Task->EngineDirectory = FString(EngineDirectory);
     Task->Configuration = FString(Configuration);
     Task->Target = Target;
+
+    // A game for players is a folder of its own, so it is made for a project without C++ too
+    if (!FProjects::HasCode(Task->ProjectDirectory) && Configuration != "Shipping")
+    {
+        Task->ReadyProjectFile = FPath::MakeAbsolute(ProjectFile);
+        const bool bEditor = Target == EBuildTarget::Editor;
+        if (FFileSystem::IsFile(Task->GetProgram(bEditor ? FStringView("Editor") : FStringView())[0]))
+        {
+            Task->Status = FString::Format("Opening {}...", Task->ProjectName);
+            Task->AppendLog(FString::Format("{} has no C++ of its own, so there is nothing to build.\n", Task->ProjectName));
+            return Task;
+        }
+    }
 
     FProcessDesc Build;
     const FString GameTarget = bOnlyTheGame ? FProjects::GetGameTargetName(Task->ProjectName) : FString();
@@ -83,20 +91,23 @@ void MProjectBuildTask::Update()
         return;
     }
 
-    AppendLog(BuildProcess->ReadOutput());
-
-    const TOptional<int32> ExitCode = BuildProcess->GetExitCode();
-    if (!ExitCode.IsSet())
+    if (BuildProcess)
     {
-        return;
+        AppendLog(BuildProcess->ReadOutput());
+        const TOptional<int32> ExitCode = BuildProcess->GetExitCode();
+        if (!ExitCode.IsSet())
+        {
+            return;
+        }
+        AppendLog(BuildProcess->ReadOutput());
+        if (ExitCode.GetValue() != 0)
+        {
+            Finish(EBuildState::Failed, FString::Format("The build of {} failed with exit code {}. The log below says why.", ProjectName, ExitCode.GetValue()));
+            return;
+        }
     }
 
-    AppendLog(BuildProcess->ReadOutput());
-    if (ExitCode.GetValue() != 0)
-    {
-        Finish(EBuildState::Failed, FString::Format("The build of {} failed with exit code {}. The log below says why.", ProjectName, ExitCode.GetValue()));
-    }
-    else if (Target == EBuildTarget::None)
+    if (Target == EBuildTarget::None)
     {
         Finish(EBuildState::Succeeded, FString::Format("Built {} ({}).", ProjectName, Configuration));
     }
@@ -196,7 +207,10 @@ void MProjectBuildTask::Cancel()
     {
         return;
     }
-    BuildProcess->Kill();
+    if (BuildProcess)
+    {
+        BuildProcess->Kill();
+    }
     if (ImportProcess)
     {
         ImportProcess->Kill();
@@ -208,7 +222,7 @@ void MProjectBuildTask::StartImport()
 {
     // The game never imports: new content files get their .meta files before it sees the content folder
     FProcessDesc Import;
-    Import.Arguments = GetImportArguments(ProjectDirectory, ProjectName, Configuration);
+    Import.Arguments = GetProgram("CLI");
     Import.WorkingDirectory = ProjectDirectory;
     if (!FFileSystem::IsFile(Import.Arguments[0]))
     {
@@ -229,19 +243,28 @@ void MProjectBuildTask::StartImport()
     AppendLog(FString::Format("> {}\n", FString::Join(Import.Arguments, " ")));
 }
 
+TArray<FString> MProjectBuildTask::GetProgram(FStringView Kind) const
+{
+    if (ReadyProjectFile.IsEmpty())
+    {
+        const FString Name = FPlatformPaths::GetExecutableFileName(FString::Format("{}{}", ProjectName, Kind));
+        return {FPath::Combine(ProjectDirectory, FString::Format("Binaries/{}/{}", Configuration, Name))};
+    }
+    const FString Name = FPlatformPaths::GetExecutableFileName(FString::Format("Moon{}", Kind.IsEmpty() ? FStringView("Game") : Kind));
+    return {FPath::Combine(EngineDirectory, FString::Format("Binaries/{}/{}", Configuration, Name)), FString::Format("-Project={}", ReadyProjectFile)};
+}
+
 void MProjectBuildTask::LaunchTarget()
 {
-    const FString BaseName = Target == EBuildTarget::Editor ? FProjects::GetEditorTargetName(ProjectName) : ProjectName;
-    const FString ExecutableName = FPlatformPaths::GetExecutableFileName(BaseName);
-    const FString Executable = FPath::Combine(ProjectDirectory, FString::Format("Binaries/{}/{}", Configuration, ExecutableName));
+    FProcessDesc Program;
+    Program.Arguments = GetProgram(Target == EBuildTarget::Editor ? FStringView("Editor") : FStringView());
+    const FString Executable = Program.Arguments[0];
     if (!FFileSystem::IsFile(Executable))
     {
         Finish(EBuildState::Failed, FString::Format("The build finished, but '{}' does not exist.", Executable));
         return;
     }
 
-    FProcessDesc Program;
-    Program.Arguments = {Executable};
     Program.Arguments.Append(LaunchArguments);
     Program.WorkingDirectory = ProjectDirectory;
     if (const TResult<void> Launched = MProcess::Launch(Program); Launched.IsError())
@@ -249,7 +272,7 @@ void MProjectBuildTask::LaunchTarget()
         Finish(EBuildState::Failed, Launched.GetError().Message);
         return;
     }
-    Finish(EBuildState::Launched, FString::Format("Built and started {}.", ExecutableName));
+    Finish(EBuildState::Launched, FString::Format("Started {}.", FPath::GetFileName(Executable)));
 }
 
 void MProjectBuildTask::Finish(EBuildState NewState, FStringView NewStatus)

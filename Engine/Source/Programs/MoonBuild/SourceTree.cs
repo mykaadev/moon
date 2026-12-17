@@ -73,6 +73,9 @@ partial class SourceTree
         return Found.Length == 1 ? Files.Full(Found[0]) : throw new BuildException($"There must be one .project file in {Folder}; there are {Found.Length}.");
     }
 
+    /** True when the project in Folder has C++ of its own; one without it needs no build */
+    public static bool HasCode(string Folder) => Directory.Exists($"{Folder}/Source") && Directory.GetDirectories($"{Folder}/Source").Any(Each => Directory.GetFiles(Each, "*.cs").Length > 0);
+
     /** The modules of this tree that have the right kind for a game, or for its editor too */
     public IEnumerable<Unit> GetModules(bool bForEditor) =>
         Units.Where(Each => Each.Kind is UnitKind.Module or UnitKind.Game || (bForEditor && Each.Kind == UnitKind.EditorModule));

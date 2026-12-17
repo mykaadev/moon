@@ -261,10 +261,8 @@ TResult<FCommandResult> MEditor::Restart(bool bRebuild)
     }
 
     // Without a build, the same program starts again
-    const FString Executable = FPath::Combine(FPlatformPaths::GetExecutableDirectory(),
-        FPlatformPaths::GetExecutableFileName(FProjects::GetEditorTargetName(ProjectName)));
     FProcessDesc Program;
-    Program.Arguments = {Executable, "-RestoreSession"};
+    Program.Arguments = {FPlatformPaths::GetExecutablePath(), FString::Format("-Project={}", GetProjectFile()), "-RestoreSession"};
     Program.WorkingDirectory = FPath::GetDirectory(GetProjectFile());
     ENGINE_RETURN_IF_ERROR(MProcess::Launch(Program));
     Application->RequestExit(0);

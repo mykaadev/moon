@@ -6,6 +6,7 @@
 #include "MLauncher.h"
 #include "Misc/MCommandLine.h"
 #include "Platform/Library/FPlatformPaths.h"
+#include "Platform/Library/FPlatformShell.h"
 #include "Projects/Library/FProjects.h"
 
 static constexpr FLogCategory LogLauncherMain = FLogCategory("Launcher");
@@ -57,6 +58,7 @@ public: // Functions
  * The launcher entry point
  *
  * Command-line options:
+ *   -Project=File          open the editor of that .project file at once, as a double click on it does
  *   -Verbose               show verbose log messages
  *   -NoSettings            do not read or write the settings file of the launcher
  *   -ExitAfterFrames=N     quit after N frames, for smoke tests
@@ -114,6 +116,16 @@ int main(int ArgumentCount, char** Arguments)
         }
     }
 
-    MLauncher Launcher(EngineDirectory, SettingsPath);
+    // A double click on a .project file opens it, with the engine whose launcher ran last
+    if (!SettingsPath.IsEmpty())
+    {
+        if (const TResult<void> Opens = FPlatformShell::OpenFilesWithThisProgram(FProjectDescriptor::FileExtension, "Moon project", "-Project"); Opens.IsError())
+        {
+            FLog::Warning(LogLauncherMain, "{}", Opens.GetError().Message);
+        }
+    }
+
+    const TOptional<FString> ProjectFile = CommandLine.GetValue("Project");
+    MLauncher Launcher(EngineDirectory, SettingsPath, ProjectFile.IsSet() ? FPath::MakeAbsolute(*ProjectFile) : FString());
     return Application->Run(Launcher);
 }

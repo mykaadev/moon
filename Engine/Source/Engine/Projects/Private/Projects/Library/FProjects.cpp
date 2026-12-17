@@ -157,6 +157,51 @@ FString FProjects::GetEditorTargetName(FStringView ProjectName)
     return FString::Format("{}Editor", ProjectName);
 }
 
+FString FProjects::FindProjectFile(FStringView Directory)
+{
+    const TResult<TArray<FString>> Files = FFileSystem::ListFiles(Directory, false);
+    if (Files.IsError())
+    {
+        return FString();
+    }
+    FString Found;
+    for (const FString& File : Files.GetValue())
+    {
+        if (FPath::GetExtension(File) != FProjectDescriptor::FileExtension)
+        {
+            continue;
+        }
+        if (!Found.IsEmpty())
+        {
+            return FString();
+        }
+        Found = File;
+    }
+    return Found;
+}
+
+bool FProjects::HasCode(FStringView ProjectDirectory)
+{
+    const TResult<TArray<FString>> Modules = FFileSystem::ListDirectories(FPath::Combine(ProjectDirectory, "Source"));
+    return Modules.IsOk() && Modules->ContainsByPredicate([](const FString& Module)
+    {
+        const TResult<TArray<FString>> Files = FFileSystem::ListFiles(Module);
+        return Files.IsOk() && Files->ContainsByPredicate([](const FString& File) { return FPath::GetExtension(File) == "cs"; });
+    });
+}
+
+TResult<void> FProjects::AddCode(FStringView ProjectDirectory, FStringView ProjectName, FStringView EngineDirectory)
+{
+    if (HasCode(ProjectDirectory))
+    {
+        return MakeError("{} has C++ code already, in its Source folder.", ProjectName);
+    }
+    FProjectTemplate Code;
+    Code.Directory = FPath::Combine(EngineDirectory, CodeFolder);
+    ENGINE_RETURN_IF_ERROR(AddTemplateFiles(Code.Files, Code.Directory));
+    return CopyTemplateFiles(Code, ProjectDirectory, ProjectName, FString(), EngineDirectory);
+}
+
 TResult<TArray<FProjectTemplate>> FProjects::FindTemplates(FStringView TemplatesDirectory)
 {
     const TResult<TArray<FString>> Directories = FFileSystem::ListDirectories(TemplatesDirectory);

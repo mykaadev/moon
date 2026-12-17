@@ -15,7 +15,7 @@
 
 static constexpr FLogCategory LogLauncher = FLogCategory("Launcher");
 
-void FProjectBrowser::Start(FProjectBrowserData& Data, FStringView EngineDirectory, FStringView SettingsPath)
+void FProjectBrowser::Start(FProjectBrowserData& Data, FStringView EngineDirectory, FStringView SettingsPath, FStringView ProjectFile)
 {
     Data.EngineDirectory = FString(EngineDirectory);
     Data.SettingsPath = FString(SettingsPath);
@@ -35,6 +35,10 @@ void FProjectBrowser::Start(FProjectBrowserData& Data, FStringView EngineDirecto
     RefreshTemplates(Data);
     Data.NewProjectFolder = GetDefaultNewProjectFolder(Data);
     FLog::Info(LogLauncher, "The engine folder is '{}'.", Data.EngineDirectory);
+    if (!ProjectFile.IsEmpty())
+    {
+        OpenProject(Data, ProjectFile, EBuildTarget::Editor);
+    }
 }
 
 bool FProjectBrowser::Update(FProjectBrowserData& Data)
@@ -268,7 +272,7 @@ void FProjectBrowser::CreateProject(FProjectBrowserData& Data)
     Data.OpenTask.Reset();
     Data.LogLines.Clear();
     Data.LogLength = 0;
-    Data.OutputNote = FString::Format("Created {} in {}. Press Build & Run to play it.", Data.NewProjectName, FProjectBrowserText::ShortenPath(Data, FPath::GetDirectory(ProjectFile.GetValue())));
+    Data.OutputNote = FString::Format("Created {} in {}. Press Open in Editor to start.", Data.NewProjectName, FProjectBrowserText::ShortenPath(Data, FPath::GetDirectory(ProjectFile.GetValue())));
     Data.NewProjectName = "MyGame";
     Data.NewProjectDescription.Clear();
     Data.View = EBrowserView::Projects;
@@ -342,6 +346,10 @@ FProjectStatus FProjectBrowser::GetStatus(const FProjectBrowserData& Data, const
     {
         return {"Build failed", EUITone::Error};
     }
+    if (!Project.bHasCode)
+    {
+        return {"Ready", EUITone::Ok};
+    }
     const FString Executable = FPath::Combine(Project.Directory, FString::Format("Binaries/{}/{}", Data.Settings.BuildConfiguration, FPlatformPaths::GetExecutableFileName(Project.Name)));
     if (FFileSystem::IsFile(Executable))
     {
@@ -384,6 +392,7 @@ void FProjectBrowser::RefreshProjects(FProjectBrowserData& Data)
         Project.OpenedAt = Data.Settings.OpenedTimes.FindRef(File);
         if (Project.bExists)
         {
+            Project.bHasCode = FProjects::HasCode(Project.Directory);
             const TResult<FProjectDescriptor> Descriptor = FProjects::LoadDescriptor(File);
             if (Descriptor.IsOk())
             {
@@ -460,7 +469,7 @@ void FProjectBrowser::TakeDialogResults(FProjectBrowserData& Data)
         }
         else
         {
-            OpenProject(Data, File.GetValue());
+            OpenProject(Data, File.GetValue(), EBuildTarget::Editor);
         }
     }
     if (const TOptional<FString> Folder = Data.ChooseFolderDialog.TakeResult())

@@ -36,6 +36,6 @@ public: // Variables
     /** The folder of the files that every template gives */
     FString SharedDirectory;
 
-    /** The files a project gets, relative to Directory or SharedDirectory and sorted, such as "Source/__ProjectName__/CMakeLists.txt" */
+    /** The files a project gets, relative to Directory or SharedDirectory and sorted, such as "Content/Shapes/Box.glb" */
     TArray<FString> Files;
 };

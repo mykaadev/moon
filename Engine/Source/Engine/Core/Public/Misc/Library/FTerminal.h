@@ -18,4 +18,7 @@ public: // Functions
 
     /** The next line of the input stream, without its line break; unset once the input ends */
     [[nodiscard]] static TOptional<FString> ReadLine();
+
+    /** Closes the terminal window that Windows opens beside a program started with a double click; one that was there before stays */
+    static void CloseOwnWindow();
 };

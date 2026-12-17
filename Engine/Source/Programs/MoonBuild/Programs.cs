@@ -56,6 +56,16 @@ static class Programs
         }
     }
 
+    /** Puts the ready-made game in the folder of a project without C++, under its name, with all that a player needs. Gives its path */
+    public static string ShipReady(SourceTree Engine, string Project, string Name)
+    {
+        string From = NinjaFile.GetProgramFolder(Engine), To = $"{Project}/Binaries/{Engine.Configuration}";
+        Files.Mirror($"{From}/Content", $"{To}/Content");
+        Generated.WriteNotices(Engine.Folder, To);
+        File.Copy($"{From}/{ReadyGame}.exe", $"{To}/{Name}.exe", true);
+        return $"{To}/{Name}.exe";
+    }
+
     static string GetFolder(SourceTree Tree) => $"{Tree.BuildFolder}/Generated";
 
     static void AddThree(SourceTree Tree, string Game, string Editor, string CommandLine, string ProjectName, List<Unit> GameModules, List<Unit> AllModules)

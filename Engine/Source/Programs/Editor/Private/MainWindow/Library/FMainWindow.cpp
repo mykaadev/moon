@@ -438,6 +438,11 @@ TArray<FMenuItem> FMainWindow::BuildBuildMenu(MEditor& Editor)
     Items.Add(FMenus::Separator());
     Items.Add(FMenus::Command(Editor, "editor.restart"));
     Items.Add(FMenus::Command(Editor, "editor.rebuildRestart"));
+    if (!FProjects::HasCode(FPath::GetDirectory(Editor.GetProjectFile())))
+    {
+        Items.Add(FMenus::Separator());
+        Items.Add(FMenus::Command(Editor, "editor.addCode"));
+    }
     return Items;
 }
 

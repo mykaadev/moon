@@ -18,8 +18,9 @@ int RunEditorShell(int ArgumentCount, char** Arguments, FStringView ProjectName,
 
     // The editor draws the world in its viewport, keeps the developer panels docked beside its
     // own, and keeps a layout and settings apart from the game's
-    Desc->Title = FString::Format("{} Editor", ProjectName);
-    Desc->UserFileName = FString::Format("{}Editor", ProjectName);
+    const FString Name = Desc->Title;
+    Desc->Title = FString::Format("{} Editor", Name);
+    Desc->UserFileName = FString::Format("{}Editor", Name);
     Desc->WindowWidth = 1600;
     Desc->WindowHeight = 900;
     Desc->DeveloperTools = EDeveloperTools::Docked;
@@ -45,6 +46,6 @@ int RunEditorShell(int ArgumentCount, char** Arguments, FStringView ProjectName,
     }
 
     // Declared after the application, so that it is destroyed first
-    MEditor Editor(ProjectName, CreateGameFunction);
+    MEditor Editor(Name, CreateGameFunction);
     return Application.GetValue()->Run(Editor);
 }

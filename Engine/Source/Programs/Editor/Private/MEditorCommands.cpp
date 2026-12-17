@@ -12,7 +12,9 @@
 #include "ContentBrowserPanel/Library/FContentBrowser.h"
 #include "ContentBrowserPanel/UI/SContentBrowserPanel.h"
 #include "Documents/MEditorDocument.h"
+#include "FileSystem/Library/FPath.h"
 #include "Panels/FEditorPanels.h"
+#include "Projects/Library/FProjects.h"
 #include "SceneDialogs/Library/FSceneDialogs.h"
 #include "SceneEditing/MSceneDocument.h"
 #include "Settings/MSettings.h"
@@ -287,6 +289,26 @@ void MEditor::RegisterRestartCommands()
         return Restart(true);
     };
     Commands->Register(MoveTemp(RebuildCommand));
+
+    FCommandDesc CodeCommand("editor.addCode", "Add C++ Code");
+    CodeCommand.Category = "Build";
+    CodeCommand.Description =
+        "Gives the project a module for C++ code in its Source folder, then builds the editor with it and starts it again. "
+        "From then on, the project is built before it opens. Needs everything saved.";
+    CodeCommand.CanRun = [this]()
+    {
+        return CanEdit() && !FEditorBuilds::IsBuilding(*this);
+    };
+    CodeCommand.Run = [this](const MCommandArguments&) -> TResult<FCommandResult>
+    {
+        if (HasUnsavedChanges())
+        {
+            return MakeError("Save first (Ctrl S): the editor reopens the files as they are on disk.");
+        }
+        ENGINE_RETURN_IF_ERROR(FProjects::AddCode(FPath::GetDirectory(GetProjectFile()), ProjectName, ENGINE_DIRECTORY));
+        return Restart(true);
+    };
+    Commands->Register(MoveTemp(CodeCommand));
 }
 
 FAssetId MEditor::FindViewedAsset() const

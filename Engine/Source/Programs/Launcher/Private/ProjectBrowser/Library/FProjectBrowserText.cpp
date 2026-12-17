@@ -42,7 +42,7 @@ FOutputView FProjectBrowserText::GetOutput(const FProjectBrowserData& Data)
     {
         if (Data.OutputNote.IsEmpty())
         {
-            Output.Lines.Add({"Opening a project builds it first; the build output appears here.", EUITone::Faint});
+            Output.Lines.Add({"A project with C++ is built before it opens; the build output appears here.", EUITone::Faint});
         }
         else
         {

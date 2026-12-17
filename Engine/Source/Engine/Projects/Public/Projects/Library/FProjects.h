@@ -30,6 +30,18 @@ public: // Functions
     /** The name of the editor program built for the project ProjectName, such as "SandboxEditor" */
     [[nodiscard]] static FString GetEditorTargetName(FStringView ProjectName);
 
+    /** The only .project file directly in Directory; empty when there is none, or more than one */
+    [[nodiscard]] static FString FindProjectFile(FStringView Directory);
+
+    /**
+     * True when the project in ProjectDirectory has C++ of its own, a module with build rules in its Source folder.
+     * The ready-made programs of the engine open one without
+     */
+    [[nodiscard]] static bool HasCode(FStringView ProjectDirectory);
+
+    /** Gives the project ProjectName, which has no C++ yet, a module to write it in, from the files in Templates/Code of the engine */
+    static TResult<void> AddCode(FStringView ProjectDirectory, FStringView ProjectName, FStringView EngineDirectory);
+
     /** The branch Directory is on: the nearest .git/HEAD above it names it, or its commit when detached; empty outside a repository */
     [[nodiscard]] static FString FindSourceBranch(FStringView Directory);
 
@@ -69,4 +81,7 @@ private: // Variables
 
     /** The folder beside the templates with the files that every project gets */
     static constexpr FStringView SharedFolderName = "Shared";
+
+    /** The folder of the engine with the files that a project gets with its first C++ */
+    static constexpr FStringView CodeFolder = "Templates/Code";
 };

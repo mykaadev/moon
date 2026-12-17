@@ -222,7 +222,7 @@ void SProjectBrowser::DrawProjectRow(FProjectBrowserData& Data, int32 Index)
     }
     if (SUI::WasDoubleClicked() && Project.bExists && !FProjectBrowser::IsBuilding(Data))
     {
-        FProjectBrowser::OpenProject(Data, Project.File);
+        FProjectBrowser::OpenProject(Data, Project.File, EBuildTarget::Editor);
     }
 
     SUI::AlignMiddle(SUI::Scaled(30.0f));
@@ -265,7 +265,7 @@ void SProjectBrowser::DrawProjectDetails(FProjectBrowserData& Data, MApplication
     SUI::Space(2.0f);
     DrawProjectProperties(Data, Project);
     DrawConfiguration(Data);
-    if (DrawProjectActions(Data, Application, Project) && Project.bExists)
+    if (DrawProjectActions(Data, Application, Project) && Project.bHasCode)
     {
         SUI::Space(4.0f);
         SUI::CommandLine(FProjectBrowserText::GetBuildCommand(Data, Project));
@@ -324,7 +324,7 @@ bool SProjectBrowser::DrawProjectActions(FProjectBrowserData& Data, MApplication
     else
     {
         const SUIDisabledScope Disabled(FProjectBrowser::IsBuilding(Data));
-        if (SUI::WideButton(FProjectBrowser::IsBuilding(Data) ? "Building…" : "Build & Run", EUIButton::Primary, EUIIcon::Play))
+        if (SUI::WideButton(FProjectBrowser::IsBuilding(Data) ? "Building…" : (Project.bHasCode ? "Build & Run" : "Run"), EUIButton::Primary, EUIIcon::Play))
         {
             FProjectBrowser::OpenProject(Data, Project.File);
         }
@@ -337,7 +337,7 @@ bool SProjectBrowser::DrawProjectActions(FProjectBrowserData& Data, MApplication
             FProjectBrowser::OpenProject(Data, Project.File, EBuildTarget::Editor);
         }
     }
-    SUI::Tooltip("Builds the project and opens its editor. Shipping builds have no editor, so a Development build opens.");
+    SUI::Tooltip("Opens the project's editor. A project with C++ is built first. Shipping builds have no editor, so a Development build opens.");
     SUI::SameLine();
     if (SUI::IconButton(EUIIcon::Ellipsis, "More", EUIButton::Secondary))
     {

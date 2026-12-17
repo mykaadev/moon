@@ -8,8 +8,8 @@
 class MLauncher final : public MApplicationClient
 {
 public: // Functions
-    /** A launcher for the engine in InEngineDirectory, with its settings in InSettingsPath (empty: kept in memory only) */
-    MLauncher(FStringView InEngineDirectory, FStringView InSettingsPath);
+    /** A launcher for the engine in InEngineDirectory, with its settings in InSettingsPath (empty: kept in memory only), that opens InProjectFile at once unless that is empty */
+    MLauncher(FStringView InEngineDirectory, FStringView InSettingsPath, FStringView InProjectFile);
 
     //~ Begin MApplicationClient
     void OnStart(class MApplication& Application) override;
@@ -23,6 +23,9 @@ private: // Variables
 
     /** The settings file */
     FString SettingsPath;
+
+    /** The .project file that the launcher was started for; empty when it shows the list */
+    FString ProjectFile;
 
     /** The project browser's state */
     FProjectBrowserData Data;

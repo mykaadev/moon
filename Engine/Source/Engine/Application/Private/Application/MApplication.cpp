@@ -19,6 +19,7 @@
 #include "FileSystem/Library/FPath.h"
 #include "Input/MInput.h"
 #include "Jobs/MJobSystem.h"
+#include "Misc/Library/FTerminal.h"
 #include "Modules/MModule.h"
 #include "Platform/Library/FPlatformPaths.h"
 #include "Platform/MWindow.h"
@@ -60,6 +61,9 @@ TResult<TUniquePtr<MApplication>> MApplication::Create(const FApplicationDesc& D
     ENGINE_RETURN_IF_ERROR(Application->StartPlatform());
     ENGINE_RETURN_IF_ERROR(Application->StartProject());
     ENGINE_RETURN_IF_ERROR(Application->StartUI());
+
+    // The program has its own window now; a start that fails says why in the terminal
+    FTerminal::CloseOwnWindow();
     FLog::Info(LogApplication, "Opened '{}' ({}x{}) with the {} video driver.", Desc.Title, Desc.WindowWidth, Desc.WindowHeight, MWindow::GetVideoDriver());
     return Application;
 }

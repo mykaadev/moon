@@ -36,3 +36,24 @@ TEST_CASE("Projects - a new project gets the shared files and those of its templ
     CHECK_FALSE(FFileSystem::Exists(FPath::Combine(Directory, "Picture.png")));
     CHECK(FFileSystem::DeleteDirectoryRecursively(Root).IsOk());
 }
+
+TEST_CASE("Projects - a project has no code until it is given a module, and gets one only once")
+{
+    const FString Root = FPath::Combine(FFileSystem::GetTempDirectory(), FString::Format("MoonCodeTest-{}", FGuid::NewGuid()));
+    const FString Engine = FPath::Combine(Root, "Engine");
+    const FString Project = FPath::Combine(Root, "Hills");
+    REQUIRE(FFileSystem::WriteTextFile(FPath::Combine(Engine, "Templates/Code/Source/__ProjectName__/__ProjectName__.cs"), "class {{ProjectName}} : Game {}").IsOk());
+    REQUIRE(FFileSystem::WriteTextFile(FPath::Combine(Project, "Hills.project"), "[Project]\n").IsOk());
+    CHECK(FPath::GetFileName(FProjects::FindProjectFile(Project)) == "Hills.project");
+    CHECK_FALSE(FProjects::HasCode(Project));
+
+    REQUIRE(FProjects::AddCode(Project, "Hills", Engine).IsOk());
+    CHECK(FProjects::HasCode(Project));
+    CHECK(FFileSystem::ReadTextFile(FPath::Combine(Project, "Source/Hills/Hills.cs")).GetValue() == "class Hills : Game {}");
+    CHECK(FProjects::AddCode(Project, "Hills", Engine).IsError());
+
+    // With two project files, neither is chosen
+    REQUIRE(FFileSystem::WriteTextFile(FPath::Combine(Project, "Valley.project"), "[Project]\n").IsOk());
+    CHECK(FProjects::FindProjectFile(Project).IsEmpty());
+    CHECK(FFileSystem::DeleteDirectoryRecursively(Root).IsOk());
+}

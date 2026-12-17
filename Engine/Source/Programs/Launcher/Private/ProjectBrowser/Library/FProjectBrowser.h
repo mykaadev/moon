@@ -9,8 +9,8 @@ class FProjectBrowser final
 public: // Functions
     FProjectBrowser() = delete;
 
-    /** Reads the settings, fills the project list (with the projects next to the engine on a first run) and finds the templates. */
-    static void Start(FProjectBrowserData& Data, FStringView EngineDirectory, FStringView SettingsPath);
+    /** Reads the settings, fills the project list (with the projects next to the engine on a first run) and finds the templates. Opens the editor of ProjectFile when one is given */
+    static void Start(FProjectBrowserData& Data, FStringView EngineDirectory, FStringView SettingsPath, FStringView ProjectFile);
 
     /** Takes what the dialogs chose and follows the build. True when the project's program started and the launcher's work is done */
     [[nodiscard]] static bool Update(FProjectBrowserData& Data);
@@ -51,7 +51,7 @@ public: // Functions
     /** Chooses the build configuration at Index, unless a build runs */
     static void SetConfiguration(FProjectBrowserData& Data, int32 Index);
 
-    /** Builds the project and starts its game, or its editor */
+    /** Starts the project's game, or its editor; a project with C++ is built first */
     static void OpenProject(FProjectBrowserData& Data, FStringView ProjectFile, EBuildTarget Target = EBuildTarget::Game);
 
     /** Asks for a .project file to open */
