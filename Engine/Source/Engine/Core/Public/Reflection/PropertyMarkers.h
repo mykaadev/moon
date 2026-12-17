@@ -159,7 +159,7 @@ public: // Functions
     /** The type of asset an asset id may hold, such as AssetType(FAssetsAssetTypes::Texture); the editor offers only those */
     static consteval FText AssetType(FName Type)
     {
-        return {ETextType::AssetType, std::define_static_string(std::string_view(Type.GetText().GetData(), Type.GetText().Len()))};
+        return FText(ETextType::AssetType, std::define_static_string(std::string_view(Type.GetText().GetData(), Type.GetText().Len())));
     }
 
     /** Shows the property in the editor only when a sibling has a value: "bHasShadow", "!bHasShadow", or "Shape == Box | Sphere" */
@@ -172,14 +172,14 @@ public: // Functions
     static consteval FText MeshPartOf(const char* MeshProperty) { return MakeText(ETextType::MeshPartOf, MeshProperty); }
 
     /** The smallest value the editor accepts */
-    static consteval FLimit ClampMin(float Value) { return {false, Value}; }
+    static consteval FLimit ClampMin(float Value) { return FLimit(false, Value); }
 
     /** The largest value the editor accepts */
-    static consteval FLimit ClampMax(float Value) { return {true, Value}; }
+    static consteval FLimit ClampMax(float Value) { return FLimit(true, Value); }
 
 private: // Functions
     /** A text specifier of Type, with Value copied to static storage */
-    static consteval FText MakeText(ETextType Type, const char* Value) { return {Type, std::define_static_string(std::string_view(Value))}; }
+    static consteval FText MakeText(ETextType Type, const char* Value) { return FText(Type, std::define_static_string(std::string_view(Value))); }
 };
 
     // One annotation per specifier, each looked up in FPropertySpecifiers

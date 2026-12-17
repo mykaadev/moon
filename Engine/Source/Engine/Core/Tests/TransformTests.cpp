@@ -43,18 +43,18 @@ TEST_CASE("Keeping only the yaw drops the pitch and the roll")
 
 TEST_CASE("A child's local transform times its parent's world transform gives its world transform")
 {
-    const FTransform Parent = FTransform({100.0f, 0.0f, 0.0f}, FRotator(0.0f, 90.0f, 0.0f).ToQuat(), {2.0f, 2.0f, 2.0f});
-    const FTransform Local = FTransform({10.0f, 0.0f, 0.0f}, FQuat::Identity(), FVector::One());
+    const FTransform Parent = FTransform(FVector(100.0f, 0.0f, 0.0f), FRotator(0.0f, 90.0f, 0.0f).ToQuat(), FVector(2.0f, 2.0f, 2.0f));
+    const FTransform Local = FTransform(FVector(10.0f, 0.0f, 0.0f), FQuat::Identity(), FVector::One());
 
     // Ten forward in the parent: scaled to 20, turned to the right, moved to the parent
     const FTransform World = Local * Parent;
-    CHECK(World.Location.Equals({100.0f, 20.0f, 0.0f}));
-    CHECK(World.Scale.Equals({2.0f, 2.0f, 2.0f}));
+    CHECK(World.Location.Equals(FVector(100.0f, 20.0f, 0.0f)));
+    CHECK(World.Scale.Equals(FVector(2.0f, 2.0f, 2.0f)));
     CHECK(World.GetRelativeTo(Parent).Equals(Local));
-    CHECK(Parent.TransformPosition({10.0f, 0.0f, 0.0f}).Equals(World.Location));
+    CHECK(Parent.TransformPosition(FVector(10.0f, 0.0f, 0.0f)).Equals(World.Location));
 
     const FTransform Halfway = FTransform::Blend(FTransform::Identity(), World, 0.5f);
-    CHECK(Halfway.Location.Equals({50.0f, 10.0f, 0.0f}));
+    CHECK(Halfway.Location.Equals(FVector(50.0f, 10.0f, 0.0f)));
     CHECK(Halfway.Rotation.Equals(FRotator(0.0f, 45.0f, 0.0f).ToQuat()));
 }
 
@@ -69,17 +69,18 @@ TEST_CASE("FromTo turns one direction onto another, also onto its opposite")
 
 TEST_CASE("InverseTransformPosition undoes TransformPosition")
 {
-    const FTransform Transform = FTransform({100.0f, 0.0f, 0.0f}, FRotator(0.0f, 90.0f, 0.0f).ToQuat(), {2.0f, 2.0f, 2.0f});
-    CHECK(Transform.InverseTransformPosition({100.0f, 20.0f, 0.0f}).Equals({10.0f, 0.0f, 0.0f}));
-    CHECK(Transform.InverseTransformPosition(Transform.TransformPosition({3.0f, -4.0f, 5.0f})).Equals({3.0f, -4.0f, 5.0f}));
+    const FTransform Transform = FTransform(FVector(100.0f, 0.0f, 0.0f), FRotator(0.0f, 90.0f, 0.0f).ToQuat(), FVector(2.0f, 2.0f, 2.0f));
+    CHECK(Transform.InverseTransformPosition(FVector(100.0f, 20.0f, 0.0f)).Equals(FVector(10.0f, 0.0f, 0.0f)));
+    CHECK(Transform.InverseTransformPosition(Transform.TransformPosition(FVector(3.0f, -4.0f, 5.0f))).Equals(FVector(3.0f, -4.0f, 5.0f)));
 }
 
 TEST_CASE("A box moved by a transform is wrapped by the box of its turned corners")
 {
-    const FTransform Transform = FTransform({100.0f, 0.0f, 0.0f}, FQuat::FromAxisAngle(FVector::Up(), FMath::Pi * 0.5f), {1.0f, 1.0f, 1.0f});
+    const FTransform Transform = FTransform(FVector(100.0f, 0.0f, 0.0f),
+        FQuat::FromAxisAngle(FVector::Up(), FMath::Pi * 0.5f), FVector(1.0f, 1.0f, 1.0f));
     FVector Min;
     FVector Max;
-    Transform.TransformBox({-10.0f, -20.0f, 0.0f}, {10.0f, 20.0f, 5.0f}, Min, Max);
-    CHECK(Min.Equals({80.0f, -10.0f, 0.0f}, 0.01f));
-    CHECK(Max.Equals({120.0f, 10.0f, 5.0f}, 0.01f));
+    Transform.TransformBox(FVector(-10.0f, -20.0f, 0.0f), FVector(10.0f, 20.0f, 5.0f), Min, Max);
+    CHECK(Min.Equals(FVector(80.0f, -10.0f, 0.0f), 0.01f));
+    CHECK(Max.Equals(FVector(120.0f, 10.0f, 5.0f), 0.01f));
 }

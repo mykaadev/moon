@@ -145,11 +145,11 @@ FJobHandle MJobSystem::Start(int32 Count, int32 MinBatch, FJobWork Work)
         const std::scoped_lock Lock(Queue->Mutex);
         for (int32 Begin = 0; Begin < Count; Begin += BatchSize)
         {
-            Queue->Batches.push_back({State, Begin, FMath::Min(Begin + BatchSize, Count)});
+            Queue->Batches.push_back(FJobBatch(State, Begin, FMath::Min(Begin + BatchSize, Count)));
         }
     }
     Queue->Wake.notify_all();
-    return {State};
+    return FJobHandle(State);
 }
 
 void MJobSystem::Wait(const FJobHandle& Job)

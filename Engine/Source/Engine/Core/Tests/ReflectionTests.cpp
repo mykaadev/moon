@@ -209,7 +209,7 @@ TEST_CASE("Lists compare by count, then element by element, and copy whole")
     CHECK_FALSE(FReflection::IsDefault(Shaped, Spots, &A));
     B.Spots.SetNum(2);
     CHECK(FReflection::IsEqual(Spots, &A, &B));
-    A.Spots[1].Position = {5.0f, 6.0f};
+    A.Spots[1].Position = FVector2(5.0f, 6.0f);
     CHECK_FALSE(FReflection::IsEqual(Spots, &A, &B));
 
     FReflection::Copy(Spots, &B, &A);

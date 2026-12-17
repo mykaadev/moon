@@ -9,7 +9,7 @@ public: // Functions
     /** A divided by B, component by component; a zero in B gives zero */
     [[nodiscard]] static constexpr FVector Divide(const FVector& A, const FVector& B)
     {
-        return {B.X != 0.0f ? A.X / B.X : 0.0f, B.Y != 0.0f ? A.Y / B.Y : 0.0f, B.Z != 0.0f ? A.Z / B.Z : 0.0f};
+        return FVector(B.X != 0.0f ? A.X / B.X : 0.0f, B.Y != 0.0f ? A.Y / B.Y : 0.0f, B.Z != 0.0f ? A.Z / B.Z : 0.0f);
     }
 };
 
@@ -34,7 +34,8 @@ void FTransform::TransformBox(const FVector& Min, const FVector& Max, FVector& O
     OutMax = OutMin;
     for (int32 Corner = 1; Corner < 8; ++Corner)
     {
-        const FVector Point = TransformPosition({(Corner & 1) != 0 ? Max.X : Min.X, (Corner & 2) != 0 ? Max.Y : Min.Y, (Corner & 4) != 0 ? Max.Z : Min.Z});
+        const FVector Point = TransformPosition(FVector((Corner & 1) != 0 ? Max.X : Min.X,
+            (Corner & 2) != 0 ? Max.Y : Min.Y, (Corner & 4) != 0 ? Max.Z : Min.Z));
         OutMin = FVector::Min(OutMin, Point);
         OutMax = FVector::Max(OutMax, Point);
     }

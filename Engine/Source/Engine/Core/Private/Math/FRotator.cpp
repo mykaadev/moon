@@ -16,12 +16,11 @@ FQuat FRotator::ToQuat() const
     const float CosYaw = FMath::Cos(HalfYaw);
     const float SinRoll = FMath::Sin(HalfRoll);
     const float CosRoll = FMath::Cos(HalfRoll);
-    return {
+    return FQuat(
         CosRoll * SinPitch * SinYaw - SinRoll * CosPitch * CosYaw,
         -CosRoll * SinPitch * CosYaw - SinRoll * CosPitch * SinYaw,
         CosRoll * CosPitch * SinYaw - SinRoll * SinPitch * CosYaw,
-        CosRoll * CosPitch * CosYaw + SinRoll * SinPitch * SinYaw,
-    };
+        CosRoll * CosPitch * CosYaw + SinRoll * SinPitch * SinYaw);
 }
 
 FVector FRotator::GetForward() const
@@ -31,7 +30,7 @@ FVector FRotator::GetForward() const
 
 FRotator FRotator::GetNormalized() const
 {
-    return {NormalizeAxis(Pitch), NormalizeAxis(Yaw), NormalizeAxis(Roll)};
+    return FRotator(NormalizeAxis(Pitch), NormalizeAxis(Yaw), NormalizeAxis(Roll));
 }
 
 bool FRotator::Equals(const FRotator& Other, float Tolerance) const

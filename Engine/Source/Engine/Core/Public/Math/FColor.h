@@ -23,28 +23,28 @@ struct FColor final
     uint8 A = 255;
 
     /** Opaque black */
-    [[nodiscard]] static constexpr FColor Black() { return {0, 0, 0, 255}; }
+    [[nodiscard]] static constexpr FColor Black() { return FColor(0, 0, 0, 255); }
 
     /** Opaque white */
-    [[nodiscard]] static constexpr FColor White() { return {255, 255, 255, 255}; }
+    [[nodiscard]] static constexpr FColor White() { return FColor(255, 255, 255, 255); }
 
     /** Opaque red */
-    [[nodiscard]] static constexpr FColor Red() { return {255, 0, 0, 255}; }
+    [[nodiscard]] static constexpr FColor Red() { return FColor(255, 0, 0, 255); }
 
     /** Opaque green */
-    [[nodiscard]] static constexpr FColor Green() { return {0, 255, 0, 255}; }
+    [[nodiscard]] static constexpr FColor Green() { return FColor(0, 255, 0, 255); }
 
     /** Opaque blue */
-    [[nodiscard]] static constexpr FColor Blue() { return {0, 0, 255, 255}; }
+    [[nodiscard]] static constexpr FColor Blue() { return FColor(0, 0, 255, 255); }
 
     /** Fully transparent */
-    [[nodiscard]] static constexpr FColor Transparent() { return {0, 0, 0, 0}; }
+    [[nodiscard]] static constexpr FColor Transparent() { return FColor(0, 0, 0, 0); }
 
     /** The color written as 0xRRGGBB, as in design documents: FromHex(0x86A9F4) */
     [[nodiscard]] static constexpr FColor FromHex(uint32 Rgb, uint8 Alpha = 255)
     {
-        return {static_cast<uint8>((Rgb >> 16) & 0xFF), static_cast<uint8>((Rgb >> 8) & 0xFF),
-            static_cast<uint8>(Rgb & 0xFF), Alpha};
+        return FColor(static_cast<uint8>((Rgb >> 16) & 0xFF), static_cast<uint8>((Rgb >> 8) & 0xFF),
+            static_cast<uint8>(Rgb & 0xFF), Alpha);
     }
 
     /** The color that "#RRGGBB" or "#RRGGBBAA" writes, or nothing for other text */
@@ -62,12 +62,12 @@ struct FColor final
     /** The color Alpha of the way from From to To, channel by channel, Alpha from 0 to 1 */
     [[nodiscard]] static constexpr FColor Lerp(FColor From, FColor To, float Alpha)
     {
-        return {LerpChannel(From.R, To.R, Alpha), LerpChannel(From.G, To.G, Alpha), LerpChannel(From.B, To.B, Alpha),
-            LerpChannel(From.A, To.A, Alpha)};
+        return FColor(LerpChannel(From.R, To.R, Alpha), LerpChannel(From.G, To.G, Alpha), LerpChannel(From.B, To.B, Alpha),
+            LerpChannel(From.A, To.A, Alpha));
     }
 
     /** The same color with the opacity Alpha */
-    [[nodiscard]] constexpr FColor WithAlpha(uint8 Alpha) const { return {R, G, B, Alpha}; }
+    [[nodiscard]] constexpr FColor WithAlpha(uint8 Alpha) const { return FColor(R, G, B, Alpha); }
 
     /** The four channels in one number, red in the lowest byte and opacity in the highest, as shaders unpack it */
     [[nodiscard]] constexpr uint32 GetPacked() const

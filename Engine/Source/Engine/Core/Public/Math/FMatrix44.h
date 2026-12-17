@@ -57,7 +57,7 @@ public: // Functions
     [[nodiscard]] FMatrix44 GetNormalMatrix() const;
 
     /** The first three entries of the column Column: an axis, or the location for 3 */
-    [[nodiscard]] FVector GetColumn(int32 Column) const { return {M[Column][0], M[Column][1], M[Column][2]}; }
+    [[nodiscard]] FVector GetColumn(int32 Column) const { return FVector(M[Column][0], M[Column][1], M[Column][2]); }
 
     /** The six planes of what this view projection sees, facing in: a point is inside when no plane puts it below 0 */
     [[nodiscard]] TStaticArray<FPlane, 6> GetViewPlanes() const;

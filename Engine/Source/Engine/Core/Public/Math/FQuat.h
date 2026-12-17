@@ -9,7 +9,7 @@ struct FQuat final
 {
 public: // Functions
     /** No rotation */
-    [[nodiscard]] static constexpr FQuat Identity() { return {0.0f, 0.0f, 0.0f, 1.0f}; }
+    [[nodiscard]] static constexpr FQuat Identity() { return FQuat(0.0f, 0.0f, 0.0f, 1.0f); }
 
     /** A rotation of Radians about Axis, which must have length 1. About Up, a positive angle turns Forward toward Right */
     [[nodiscard]] static FQuat FromAxisAngle(const FVector& Axis, float Radians);
@@ -27,7 +27,7 @@ public: // Functions
     [[nodiscard]] FVector RotateVector(const FVector& Vector) const;
 
     /** The rotation that undoes this one */
-    [[nodiscard]] constexpr FQuat Inverse() const { return {-X, -Y, -Z, W}; }
+    [[nodiscard]] constexpr FQuat Inverse() const { return FQuat(-X, -Y, -Z, W); }
 
     /** A copy with length 1, or Identity() when this has no length */
     [[nodiscard]] FQuat GetNormalized() const;

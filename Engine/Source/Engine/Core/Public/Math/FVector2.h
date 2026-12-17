@@ -14,28 +14,28 @@ struct FVector2 final
     float Y = 0.0f;
 
     /** (0, 0) */
-    [[nodiscard]] static constexpr FVector2 Zero() { return {0.0f, 0.0f}; }
+    [[nodiscard]] static constexpr FVector2 Zero() { return FVector2(0.0f, 0.0f); }
 
     /** (1, 1) */
-    [[nodiscard]] static constexpr FVector2 One() { return {1.0f, 1.0f}; }
+    [[nodiscard]] static constexpr FVector2 One() { return FVector2(1.0f, 1.0f); }
 
     /** Component-wise sum */
-    [[nodiscard]] constexpr FVector2 operator+(FVector2 Other) const { return {X + Other.X, Y + Other.Y}; }
+    [[nodiscard]] constexpr FVector2 operator+(FVector2 Other) const { return FVector2(X + Other.X, Y + Other.Y); }
 
     /** Component-wise difference */
-    [[nodiscard]] constexpr FVector2 operator-(FVector2 Other) const { return {X - Other.X, Y - Other.Y}; }
+    [[nodiscard]] constexpr FVector2 operator-(FVector2 Other) const { return FVector2(X - Other.X, Y - Other.Y); }
 
     /** The vector pointing the opposite way */
-    [[nodiscard]] constexpr FVector2 operator-() const { return {-X, -Y}; }
+    [[nodiscard]] constexpr FVector2 operator-() const { return FVector2(-X, -Y); }
 
     /** Both components multiplied by Scale */
-    [[nodiscard]] constexpr FVector2 operator*(float Scale) const { return {X * Scale, Y * Scale}; }
+    [[nodiscard]] constexpr FVector2 operator*(float Scale) const { return FVector2(X * Scale, Y * Scale); }
 
     /** Component-wise product */
-    [[nodiscard]] constexpr FVector2 operator*(FVector2 Other) const { return {X * Other.X, Y * Other.Y}; }
+    [[nodiscard]] constexpr FVector2 operator*(FVector2 Other) const { return FVector2(X * Other.X, Y * Other.Y); }
 
     /** Both components divided by Divisor */
-    [[nodiscard]] constexpr FVector2 operator/(float Divisor) const { return {X / Divisor, Y / Divisor}; }
+    [[nodiscard]] constexpr FVector2 operator/(float Divisor) const { return FVector2(X / Divisor, Y / Divisor); }
 
     /** Adds Other */
     constexpr FVector2& operator+=(FVector2 Other)
@@ -85,7 +85,7 @@ struct FVector2 final
     /** The unit vector at Radians, counterclockwise from +X when Y points up */
     [[nodiscard]] static FVector2 FromAngle(float Radians)
     {
-        return {FMath::Cos(Radians), FMath::Sin(Radians)};
+        return FVector2(FMath::Cos(Radians), FMath::Sin(Radians));
     }
 
     /** The angle of the vector in radians, counterclockwise from +X when Y points up, from -Pi to Pi */
@@ -96,7 +96,7 @@ struct FVector2 final
     {
         const float Cos = FMath::Cos(Radians);
         const float Sin = FMath::Sin(Radians);
-        return {X * Cos - Y * Sin, X * Sin + Y * Cos};
+        return FVector2(X * Cos - Y * Sin, X * Sin + Y * Cos);
     }
 
     /** The squared length, cheaper than Length */

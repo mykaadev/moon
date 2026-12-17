@@ -18,19 +18,19 @@ struct FDoubleVector final
     double Z = 0.0;
 
     /** The same location as Vector */
-    [[nodiscard]] static constexpr FDoubleVector From(const FVector& Vector) { return {Vector.X, Vector.Y, Vector.Z}; }
+    [[nodiscard]] static constexpr FDoubleVector From(const FVector& Vector) { return FDoubleVector(Vector.X, Vector.Y, Vector.Z); }
 
     /** The location in floats; precise only near the origin */
-    [[nodiscard]] constexpr FVector ToVector() const { return {static_cast<float>(X), static_cast<float>(Y), static_cast<float>(Z)}; }
+    [[nodiscard]] constexpr FVector ToVector() const { return FVector(static_cast<float>(X), static_cast<float>(Y), static_cast<float>(Z)); }
 
     /** Component-wise sum */
-    [[nodiscard]] constexpr FDoubleVector operator+(const FDoubleVector& Other) const { return {X + Other.X, Y + Other.Y, Z + Other.Z}; }
+    [[nodiscard]] constexpr FDoubleVector operator+(const FDoubleVector& Other) const { return FDoubleVector(X + Other.X, Y + Other.Y, Z + Other.Z); }
 
     /** Component-wise difference */
-    [[nodiscard]] constexpr FDoubleVector operator-(const FDoubleVector& Other) const { return {X - Other.X, Y - Other.Y, Z - Other.Z}; }
+    [[nodiscard]] constexpr FDoubleVector operator-(const FDoubleVector& Other) const { return FDoubleVector(X - Other.X, Y - Other.Y, Z - Other.Z); }
 
     /** Every component multiplied by Scale */
-    [[nodiscard]] constexpr FDoubleVector operator*(double Scale) const { return {X * Scale, Y * Scale, Z * Scale}; }
+    [[nodiscard]] constexpr FDoubleVector operator*(double Scale) const { return FDoubleVector(X * Scale, Y * Scale, Z * Scale); }
 
     /** Adds Other */
     constexpr FDoubleVector& operator+=(const FDoubleVector& Other)

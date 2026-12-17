@@ -92,5 +92,5 @@ FColor FColor::FromHsv(float HueDegrees, float Saturation, float Value, uint8 Al
     {
         return static_cast<uint8>(FMath::Clamp(FMath::Round((Channel + Base) * 255.0f), 0.0f, 255.0f));
     };
-    return {ToChannel(Red), ToChannel(Green), ToChannel(Blue), Alpha};
+    return FColor(ToChannel(Red), ToChannel(Green), ToChannel(Blue), Alpha);
 }

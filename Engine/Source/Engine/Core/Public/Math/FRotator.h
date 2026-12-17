@@ -9,7 +9,7 @@ struct FRotator final
 {
 public: // Functions
     /** No rotation */
-    [[nodiscard]] static constexpr FRotator Zero() { return {0.0f, 0.0f, 0.0f}; }
+    [[nodiscard]] static constexpr FRotator Zero() { return FRotator(0.0f, 0.0f, 0.0f); }
 
     /** The rotation as a quaternion */
     [[nodiscard]] struct FQuat ToQuat() const;

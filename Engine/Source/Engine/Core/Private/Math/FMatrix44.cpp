@@ -5,9 +5,9 @@
 FMatrix44 FMatrix44::FromTransform(const FTransform& Transform)
 {
     // The columns are where the transform sends each axis, then the location
-    const FVector Forward = Transform.TransformVector({1.0f, 0.0f, 0.0f});
-    const FVector Right = Transform.TransformVector({0.0f, 1.0f, 0.0f});
-    const FVector Up = Transform.TransformVector({0.0f, 0.0f, 1.0f});
+    const FVector Forward = Transform.TransformVector(FVector(1.0f, 0.0f, 0.0f));
+    const FVector Right = Transform.TransformVector(FVector(0.0f, 1.0f, 0.0f));
+    const FVector Up = Transform.TransformVector(FVector(0.0f, 0.0f, 1.0f));
     FMatrix44 Result;
     Result.M[0][0] = Forward.X;
     Result.M[0][1] = Forward.Y;
@@ -28,9 +28,9 @@ FMatrix44 FMatrix44::FromTransform(const FTransform& Transform)
 FMatrix44 FMatrix44::View(const FVector& Eye, const FQuat& Rotation)
 {
     // Each view axis is a row: right becomes X, down becomes Y, forward becomes Z
-    const FVector Forward = Rotation.RotateVector({1.0f, 0.0f, 0.0f});
-    const FVector Right = Rotation.RotateVector({0.0f, 1.0f, 0.0f});
-    const FVector Down = Rotation.RotateVector({0.0f, 0.0f, -1.0f});
+    const FVector Forward = Rotation.RotateVector(FVector(1.0f, 0.0f, 0.0f));
+    const FVector Right = Rotation.RotateVector(FVector(0.0f, 1.0f, 0.0f));
+    const FVector Down = Rotation.RotateVector(FVector(0.0f, 0.0f, -1.0f));
     const FVector Rows[3] = {Right, Down, Forward};
     FMatrix44 Result;
     for (int32 Row = 0; Row < 3; ++Row)
@@ -111,7 +111,7 @@ TStaticArray<FPlane, 6> FMatrix44::GetViewPlanes() const
         }
         const FVector Normal = FVector(Values[0], Values[1], Values[2]);
         const float Length = FMath::Max(Normal.Length(), 1e-20f);
-        Planes[Plane] = {Normal / Length, Values[3] / Length};
+        Planes[Plane] = FPlane(Normal / Length, Values[3] / Length);
     }
     return Planes;
 }
@@ -120,7 +120,7 @@ FVector FMatrix44::TransformPoint(const FVector& Point) const
 {
     const TStaticArray<float, 4> Out = TransformPointToClip(Point);
     const float W = Out[3] != 0.0f ? Out[3] : 1.0f;
-    return {Out[0] / W, Out[1] / W, Out[2] / W};
+    return FVector(Out[0] / W, Out[1] / W, Out[2] / W);
 }
 
 FMatrix44 FMatrix44::GetAffineInverse() const
