@@ -11,6 +11,7 @@
 #include "ViewportPanel/Library/FViewportGizmo.h"
 #include "ViewportPanel/Library/FViewportNavigation.h"
 #include "ViewportPanel/Library/FViewportScene.h"
+#include "ViewportPanel/Library/FViewportSnaps.h"
 
 // How far inside the box's edges the corner lines of Snap to Floor start, as a share of its size
 static constexpr float FloorInset = 0.1f;
@@ -230,10 +231,11 @@ FTransform FViewportEdits::GetDragMove(const FViewportData& Data, FVector2 Mouse
     }
     FTransform World = Drag.Entities[0].StartWorld;
     World.Location = Start + Offset;
-    if (!Data.bSnapLocation)
+    if (!FViewportSnaps::IsOn(Data, EViewportSnap::Location))
     {
         return World;
     }
+    const float Step = FViewportSnaps::GetSize(Data, EViewportSnap::Location);
 
     // Along the world's axes the place lands on the snap's grid; along the selection's own, the distance moved is a whole number of steps
     if (Data.Space == EGizmoSpace::World)
@@ -242,7 +244,7 @@ FTransform FViewportEdits::GetDragMove(const FViewportData& Data, FVector2 Mouse
         {
             if (bAxis ? Index == AxisIndex : FMath::Abs(Across[Index]) < 0.99f)
             {
-                World.Location[Index] = FViewportGizmo::Snap(World.Location[Index], FViewportGizmo::SnapLocation);
+                World.Location[Index] = FViewportGizmo::Snap(World.Location[Index], Step);
             }
         }
         return World;
@@ -250,7 +252,7 @@ FTransform FViewportEdits::GetDragMove(const FViewportData& Data, FVector2 Mouse
     World.Location = Start;
     for (const FVector& Axis : Drag.Frame.Axes)
     {
-        World.Location += Axis * FViewportGizmo::Snap(FVector::DotProduct(Offset, Axis), FViewportGizmo::SnapLocation);
+        World.Location += Axis * FViewportGizmo::Snap(FVector::DotProduct(Offset, Axis), Step);
     }
     return World;
 }
@@ -268,7 +270,9 @@ FTransform FViewportEdits::GetDragRotation(FViewportData& Data, FVector2 Mouse)
     Drag.Degrees = FViewportGizmo::Unwrap(Drag.Degrees,
         FMath::RadiansToDegrees(FViewportGizmo::GetRingAngle(
             Data.GetPane().View.GetCameraView(), Data.GetPane().PictureSize, World.Location, Axis, Drag.Start, Mouse)));
-    const float Degrees = Data.bSnapRotation ? FViewportGizmo::Snap(Drag.Degrees, FViewportGizmo::SnapRotationDegrees) : Drag.Degrees;
+    const float Degrees = FViewportSnaps::IsOn(Data, EViewportSnap::Rotation)
+        ? FViewportGizmo::Snap(Drag.Degrees, FViewportSnaps::GetSize(Data, EViewportSnap::Rotation))
+        : Drag.Degrees;
     World.Rotation = (FQuat::FromAxisAngle(Axis, FMath::DegreesToRadians(Degrees)) * World.Rotation).GetNormalized();
     return World;
 }
@@ -307,11 +311,12 @@ FVector FViewportEdits::GetDragScale(const FViewportData& Data, FVector2 Mouse)
             }
         }
     }
-    if (Data.bSnapScale)
+    if (FViewportSnaps::IsOn(Data, EViewportSnap::Scale))
     {
+        const float Step = FViewportSnaps::GetSize(Data, EViewportSnap::Scale);
         for (int32 Index = 0; Index < 3; ++Index)
         {
-            Scale[Index] = FMath::Max(FViewportGizmo::Snap(Scale[Index], FViewportGizmo::SnapScale), FViewportGizmo::SnapScale);
+            Scale[Index] = FMath::Max(FViewportGizmo::Snap(Scale[Index], Step), Step);
         }
     }
     return Scale;

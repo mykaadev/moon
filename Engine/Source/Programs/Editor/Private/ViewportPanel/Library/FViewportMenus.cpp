@@ -15,6 +15,7 @@
 #include "ViewportPanel/Library/FViewBookmarks.h"
 #include "ViewportPanel/Library/FViewport.h"
 #include "ViewportPanel/Library/FViewportCommands.h"
+#include "ViewportPanel/Library/FViewportNavigation.h"
 
 // A thing the viewport shows or hides
 struct FViewportShownThing
@@ -57,6 +58,9 @@ static constexpr FViewportLayoutChoice LayoutChoices[] = {
     {EViewportLayout::Two, "Two Panes", "2"},
     {EViewportLayout::Four, "Four Panes", "4"},
 };
+
+// The camera speeds of the view menu, in meters per second
+static constexpr int32 CameraSpeeds[] = {1, 2, 5, 10, 20, 50, 100};
 
 // An entity that Place Here makes
 struct FViewportPlaceChoice
@@ -327,8 +331,19 @@ TArray<FMenuItem> FViewportMenus::BuildViewMenu(const FViewportData& Data, MEdit
     Plane.bChecked = Pose.bPlane;
     Items.Add(MoveTemp(Plane));
 
-    // The camera: one from this view, and the view's bookmarks
+    // The camera: its speed, one from this view, and the view's bookmarks
     Items.Add(FMenus::Separator());
+    const float Speed = FViewportNavigation::ReadSavedFlySpeed(Editor, Data.FlySpeed);
+    Items.Add(FMenus::SubmenuBegin("Camera Speed"));
+    for (const int32 Meters : CameraSpeeds)
+    {
+        const FString Text = FString::Format("{}", Meters);
+        FMenuItem Item = FMenus::Command(Editor, "view.cameraSpeed", MCommandArguments().SetArgument("speed", Text),
+            FString::Format("{} m/s", Text));
+        Item.bChecked = Speed == static_cast<float>(Meters) * 100.0f;
+        Items.Add(MoveTemp(Item));
+    }
+    Items.Add(FMenus::SubmenuEnd());
     Items.Add(FMenus::Command(Editor, "view.cameraFromView"));
     Items.Add(FMenus::SubmenuBegin("Bookmark This View", !Editor.GetActiveFile().IsUntitled()));
     for (int32 Slot = 1; Slot <= FViewBookmarks::SlotCount; ++Slot)

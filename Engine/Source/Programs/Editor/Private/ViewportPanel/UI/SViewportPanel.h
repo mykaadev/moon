@@ -100,8 +100,12 @@ private:
     /** Draws a tab for each open document and the + that opens another scene */
     void DrawDocumentTabs(const FSceneStripView& Strip);
 
-    /** Draws document tab Index from Left and acts on its clicks; returns its width, and sets OutTooltip while hovered */
-    float DrawDocumentTab(const class SUICanvas& Canvas, const FDocumentTabView& Tab, int32 Index, float Left, FString& OutTooltip);
+    /** The width of Tab: its icon, its name and the room of its close mark */
+    [[nodiscard]] static float GetTabWidth(const FDocumentTabView& Tab);
+
+    /** Draws document tab Index from Left, Width wide, and acts on its clicks while the mouse is on it */
+    void DrawDocumentTab(const class SUICanvas& Canvas, const FDocumentTabView& Tab, int32 Index, float Left, float Width,
+        bool bHovered);
 
     /** Draws the strip under the tabs while a prefab's tab is active: its path and id, Browse, and what the view shows */
     void DrawPrefabStrip(const FPrefabStripView& Prefab);
@@ -112,7 +116,7 @@ private:
     /** Draws the bar of tools, snaps, gizmo space, view, view modes and the Show menu */
     void DrawToolBar();
 
-    /** Draws the location, rotation and scale snap toggles */
+    /** Draws the location, rotation and scale snaps, each with a menu of sizes */
     void DrawSnaps();
 
     /** Draws the view modes, the Show menu and the layout button, right-aligned */

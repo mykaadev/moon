@@ -72,12 +72,21 @@ struct FViewportData final
     /** The pixels per UI pixel, from the last time the panel was drawn */
     float Density = 1.0f;
 
-    /** The tool, the gizmo's axes, and the snaps */
+    /** The tool, and the gizmo's axes */
     EViewportTool Tool = EViewportTool::Move;
     EGizmoSpace Space = EGizmoSpace::World;
-    bool bSnapLocation = true;
-    bool bSnapRotation = true;
-    bool bSnapScale = false;
+
+    /** Which snaps are on, by EViewportSnap */
+    bool bSnaps[static_cast<int32>(EViewportSnap::Count)] = {true, true, false};
+
+    /** The settings that keep the size of each snap's steps, by EViewportSnap */
+    TSetting<float> SnapSizes[static_cast<int32>(EViewportSnap::Count)];
+
+    /** How far the strip of document tabs is scrolled, in pixels */
+    float TabScroll = 0.0f;
+
+    /** What the strip last came to rest on: the tab in front, and the room the tabs had */
+    FViewportTabRest TabRest;
 
     /** The shown things, and the setting that keeps them */
     bool bShowGrid = true;

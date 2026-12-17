@@ -124,6 +124,7 @@ bool FOutliner::Follow(FOutlinerData& Data, uint64 Serial, MEntity Primary)
         return false;
     }
     Data.SeenSelection = Serial;
+    Data.Anchor = Primary;
 
     // A flat list keeps the user's folds: unfolding there would show nothing and lose them
     if (IsTree(Data))
@@ -291,20 +292,26 @@ void FOutliner::AddEntity(MEditor& Editor)
 
 void FOutliner::Click(FOutlinerData& Data, MEditor& Editor, MEntity Entity, bool bCtrl, bool bShift)
 {
-    // The Outliner made this change, so it does not scroll to it
-    if (bCtrl)
+    // A range starts where the last click without Shift was, so several ranges in a row start at the same row
+    if (bShift && !bCtrl && Data.Anchor.IsValid())
     {
-        Editor.ToggleSelected(Entity);
-    }
-    else if (!bShift || !Editor.GetSelection().IsValid())
-    {
-        Editor.Select(Entity);
+        const TArray<MEntity> Range = GetRange(Data.List, Data.Anchor, Entity);
+        Editor.SelectMany(Range);
     }
     else
     {
-        const TArray<MEntity> Range = GetRange(Data.List, Editor.GetSelection(), Entity);
-        Editor.SelectMany(Range);
+        if (bCtrl)
+        {
+            Editor.ToggleSelected(Entity);
+        }
+        else
+        {
+            Editor.Select(Entity);
+        }
+        Data.Anchor = Entity;
     }
+
+    // The Outliner made this change, so it does not scroll to it
     Data.SeenSelection = Editor.GetSelectionSerial();
 }
 
@@ -313,6 +320,7 @@ void FOutliner::RightClick(FOutlinerData& Data, MEditor& Editor, MEntity Entity)
     if (!Editor.IsSelected(Entity))
     {
         Editor.Select(Entity);
+        Data.Anchor = Entity;
     }
     Data.SeenSelection = Editor.GetSelectionSerial();
 }
@@ -320,6 +328,7 @@ void FOutliner::RightClick(FOutlinerData& Data, MEditor& Editor, MEntity Entity)
 void FOutliner::ClickFolder(FOutlinerData& Data, MEditor& Editor, FStringView Folder)
 {
     Editor.SelectFolder(Folder);
+    Data.Anchor = MEntity();
     Data.SeenSelection = Editor.GetSelectionSerial();
 }
 

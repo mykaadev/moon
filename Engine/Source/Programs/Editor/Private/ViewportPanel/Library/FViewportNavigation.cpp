@@ -215,8 +215,7 @@ void FViewportNavigation::StopNavigating(FViewportData& Data, MEditor& Editor)
     // Saving writes the settings file, so the speed is kept once, when the wheel changed it
     if (Data.bFlySpeedChanged)
     {
-        Data.bFlySpeedChanged = false;
-        Editor.GetApplication().SetUserSetting("editor.FlySpeed", FString::Format("{}", Data.FlySpeed));
+        SetFlySpeed(Data, Editor, Data.FlySpeed);
     }
 }
 
@@ -225,6 +224,13 @@ void FViewportNavigation::ChangeFlySpeed(FViewportData& Data, float Steps)
     const float Speed = ClampFlySpeed(Data.FlySpeed * FMath::Pow(FlySpeedStep, Steps));
     Data.bFlySpeedChanged = Data.bFlySpeedChanged || Speed != Data.FlySpeed;
     Data.FlySpeed = Speed;
+}
+
+void FViewportNavigation::SetFlySpeed(FViewportData& Data, MEditor& Editor, float Speed)
+{
+    Data.FlySpeed = ClampFlySpeed(Speed);
+    Data.bFlySpeedChanged = false;
+    Editor.GetApplication().SetUserSetting("editor.FlySpeed", FString::Format("{}", Data.FlySpeed));
 }
 
 float FViewportNavigation::ClampFlySpeed(float Speed)

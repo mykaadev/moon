@@ -12,6 +12,7 @@
 #include "ViewportPanel/Library/FViewportEdits.h"
 #include "ViewportPanel/Library/FViewportMenus.h"
 #include "ViewportPanel/Library/FViewportNavigation.h"
+#include "ViewportPanel/Library/FViewportSnaps.h"
 
 // A tool, with its command and key
 struct FViewportToolInfo
@@ -48,6 +49,7 @@ void FViewportCommands::Register(MEditorTool& Tool, FViewportData& Data, MEditor
     RegisterBookmarks(Tool, Data, Editor);
     RegisterPiloting(Tool, Data, Editor);
     RegisterViews(Tool, Data, Editor);
+    FViewportSnaps::RegisterCommands(Tool, Data, Editor);
 }
 
 TArray<FViewportToolView> FViewportCommands::GetTools(const FViewportData& Data)
@@ -194,6 +196,23 @@ void FViewportCommands::RegisterBookmarks(MEditorTool& Tool, FViewportData& Data
         return RunLayout(Data, Editor, Arguments);
     };
     RegisterViewCommand(Tool, Data, Editor, MoveTemp(LayoutCommand));
+
+    FCommandDesc SpeedCommand("view.cameraSpeed", "Set Camera Speed");
+    SpeedCommand.Category = "Viewport";
+    SpeedCommand.Description = "Sets how fast the perspective view flies; the wheel changes it during a flight.";
+    SpeedCommand.Inputs.Add(FCommandInput::MakeRequired("speed", "number", "Meters per second, such as 10"));
+    SpeedCommand.Run = [&Data, &Editor](const MCommandArguments& Arguments) -> TResult<FCommandResult>
+    {
+        const FString& Speed = Arguments.GetArgument("speed");
+        const TOptional<double> Meters = Speed.View().ToDouble();
+        if (!Meters.IsSet() || Meters.GetValue() <= 0.0)
+        {
+            return MakeError("The camera's speed is a number above 0, not '{}'.", Speed);
+        }
+        FViewportNavigation::SetFlySpeed(Data, Editor, static_cast<float>(Meters.GetValue() * 100.0));
+        return FCommandResult(FString::Format("The camera flies at {}.", FViewportNavigation::GetFlySpeedLabel(Data)));
+    };
+    Tool.RegisterCommand(MoveTemp(SpeedCommand));
 
     for (int32 Slot = 1; Slot <= FViewBookmarks::SlotCount; ++Slot)
     {

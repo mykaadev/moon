@@ -121,7 +121,17 @@ void SProjectSettingsPanel::DrawSettings(const TArray<FSettingsSectionView>& Sec
         }
         SUI::EndProperties();
     }
-    if (Rows.IsEmpty())
+
+    // A search finds shortcuts too, in the same table as on their own page
+    const TArray<FShortcutRowView> Shortcuts =
+        FProjectSettings::GetSearch(Data).IsEmpty() ? TArray<FShortcutRowView>() : FProjectSettings::GetShortcutRows(Data, Editor);
+    if (!Shortcuts.IsEmpty())
+    {
+        SUI::Space();
+        SUI::SectionLabel(MEditor::ShortcutsSection);
+        DrawShortcutTable(Shortcuts, SUI::GetTableHeight(Shortcuts.Num()));
+    }
+    if (Rows.IsEmpty() && Shortcuts.IsEmpty())
     {
         SUI::Text(FProjectSettings::GetNoRowsText(Data), EUITone::Faint);
     }
@@ -327,23 +337,27 @@ void SProjectSettingsPanel::DrawProjectAsset(
 
 void SProjectSettingsPanel::DrawShortcuts()
 {
+    SUI::TextInFont("Click a command's keys, then press new ones: Esc cancels, Backspace takes them away. Your keys go "
+                    "to your own settings file, as keys.<command> settings.",
+        EUIFont::Small, EUITone::Faint);
+    DrawShortcutTable(FProjectSettings::GetShortcutRows(Data, Editor), 0.0f);
+}
+
+void SProjectSettingsPanel::DrawShortcutTable(const TArray<FShortcutRowView>& Rows, float Height)
+{
     // Recording: the next keys go to the command, Esc cancels, Backspace clears, and they run no command meanwhile
     if (FProjectSettings::IsRecording(Data))
     {
         SUI::HoldShortcuts();
         SMenuList::Notify(FProjectSettings::TakeKeys(Data, Editor, SUI::TakePressedShortcut()));
     }
-    SUI::TextInFont("Click a command's keys, then press new ones: Esc cancels, Backspace takes them away. Your keys go "
-                    "to your own settings file, as keys.<command> settings.",
-        EUIFont::Small, EUITone::Faint);
-
     static constexpr FUIColumn Columns[] = {FUIColumn::Stretched("Command"), FUIColumn::Fixed("Id", 170.0f),
         FUIColumn::Fixed("Keys", 150.0f), FUIColumn::Fixed("", 28.0f)};
-    if (!SUI::BeginTable("Shortcuts", Columns, 0.0f, true))
+    if (!SUI::BeginTable("Shortcuts", Columns, Height, true))
     {
         return;
     }
-    for (const FShortcutRowView& Row : FProjectSettings::GetShortcutRows(Data, Editor))
+    for (const FShortcutRowView& Row : Rows)
     {
         const SUIIdScope Scope(Row.Id);
         SUI::TableRow();

@@ -49,7 +49,7 @@ public: // Functions
     /** The right-click menu: the selection's when an entity was hit, otherwise Place Here and Paste at the spot */
     [[nodiscard]] static TArray<FMenuItem> BuildContextMenu(const FViewportData& Data, class MEditor& Editor);
 
-    /** The view menu: Perspective and the 2D plane, then a camera from the view and the bookmarks */
+    /** The view menu: Perspective and the 2D plane, then the camera's speed, a camera from the view and the bookmarks */
     [[nodiscard]] static TArray<FMenuItem> BuildViewMenu(const FViewportData& Data, class MEditor& Editor);
 
     /** Runs what was chosen in one of the viewport's menus; the text to show, empty for none */

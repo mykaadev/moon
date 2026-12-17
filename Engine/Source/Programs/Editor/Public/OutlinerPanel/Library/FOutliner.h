@@ -27,7 +27,7 @@ public: // Functions
 
     /**
      * Takes the selection change Serial: true once for a change the list has not seen, and then, when the list shows
-     * a tree, unfolds the way to Primary
+     * a tree, unfolds the way to Primary. A range then starts at Primary
      */
     static bool Follow(FOutlinerData& Data, uint64 Serial, MEntity Primary);
 
@@ -104,7 +104,8 @@ public: // Functions
 
     // What the user does to rows
 
-    /** A click on Entity's row: alone; with Ctrl it joins or leaves the selection; with Shift, the rows from the primary one to it */
+    /** A click on Entity's row: alone; with Ctrl it joins or leaves the selection; with Shift, the rows from the
+     *  one last clicked without Shift to it */
     static void Click(FOutlinerData& Data, class MEditor& Editor, MEntity Entity, bool bCtrl, bool bShift);
 
     /** A right click on Entity's row: it is selected, unless it is part of the selection already, so its menu acts on all of it */

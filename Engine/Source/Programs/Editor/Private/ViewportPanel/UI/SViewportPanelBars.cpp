@@ -7,10 +7,14 @@
 #include "ViewportPanel/Library/FViewportCommands.h"
 #include "ViewportPanel/Library/FViewportMenus.h"
 #include "ViewportPanel/Library/FViewportNavigation.h"
+#include "ViewportPanel/Library/FViewportSnaps.h"
 #include "ViewportPanel/UI/SViewportPanel.h"
 
 // The width of a closable tab's ×, in unscaled pixels
 static constexpr float TabClosePixels = 18.0f;
+
+// The width of the + after the tabs, in unscaled pixels
+static constexpr float PlusPixels = 28.0f;
 
 void SViewportPanel::DrawSceneStrip()
 {
@@ -37,15 +41,34 @@ void SViewportPanel::DrawDocumentTabs(const FSceneStripView& Strip)
         const FVector2 Mouse = Canvas.GetMousePosition();
         Canvas.FillRect(FVector2(0.0f, 0.0f), Size, Colors.Base);
         Canvas.Line(FVector2(0.0f, Size.Y - 0.5f), FVector2(Size.X, Size.Y - 0.5f), Colors.LineSoft);
-        float Left = 0.0f;
+
+        // The tabs keep room for + after them, and scroll with the wheel when they need more
+        TArray<float> Widths;
+        int32 Active = IndexNone;
+        for (const FDocumentTabView& Tab : Strip.Tabs)
+        {
+            Active = Tab.bActive ? Widths.Num() : Active;
+            Widths.Add(GetTabWidth(Tab));
+        }
+        const float Room = FMath::Max(Size.X - SUI::Scaled(PlusPixels), 0.0f);
+        const float End = FViewport::ScrollTabs(Data, Widths, Active, Room, Canvas.GetWheel());
+        float Left = -Data.TabScroll;
         for (int32 Index = 0; Index < Strip.Tabs.Num(); ++Index)
         {
-            Left += DrawDocumentTab(Canvas, Strip.Tabs[Index], Index, Left, Tooltip);
+            const float Right = Left + Widths[Index];
+            if (Right > 0.0f && Left < End)
+            {
+                const bool bHovered = Canvas.IsHovered() && Mouse.X >= Left && Mouse.X < FMath::Min(Right, End);
+                DrawDocumentTab(Canvas, Strip.Tabs[Index], Index, Left, Widths[Index], bHovered);
+                Tooltip = bHovered ? Strip.Tabs[Index].Tooltip : Tooltip;
+            }
+            Left = Right;
         }
 
-        // Then + opens another scene
-        const bool bOverPlus = Canvas.IsHovered() && Mouse.X > Left && Mouse.X < Left + SUI::Scaled(28.0f);
-        Canvas.Text(FVector2(Left + SUI::Scaled(10.0f), (Size.Y - SUI::GetLineHeight(EUIFont::Text)) * 0.5f), "+",
+        // Then + opens another scene, over the tabs that do not fit
+        const bool bOverPlus = Canvas.IsHovered() && Mouse.X > End && Mouse.X < End + SUI::Scaled(PlusPixels);
+        Canvas.FillRect(FVector2(End, 0.0f), FVector2(Size.X, Size.Y - 1.0f), Colors.Base);
+        Canvas.Text(FVector2(End + SUI::Scaled(10.0f), (Size.Y - SUI::GetLineHeight(EUIFont::Text)) * 0.5f), "+",
             bOverPlus ? Colors.Text : Colors.TextMuted);
         if (bOverPlus)
         {
@@ -59,7 +82,13 @@ void SViewportPanel::DrawDocumentTabs(const FSceneStripView& Strip)
     SUI::Tooltip(Tooltip);
 }
 
-float SViewportPanel::DrawDocumentTab(const SUICanvas& Canvas, const FDocumentTabView& Tab, int32 Index, float Left, FString& OutTooltip)
+float SViewportPanel::GetTabWidth(const FDocumentTabView& Tab)
+{
+    return SUI::MeasureText(Tab.Name) + SUI::Scaled(Tab.bCanClose ? 40.0f + TabClosePixels : 40.0f);
+}
+
+void SViewportPanel::DrawDocumentTab(
+    const SUICanvas& Canvas, const FDocumentTabView& Tab, int32 Index, float Left, float Width, bool bHovered)
 {
     // An icon, the name, the unsaved mark, and × on a closable tab
     const FUIColors& Colors = SUI::GetStyle().Colors;
@@ -67,9 +96,6 @@ float SViewportPanel::DrawDocumentTab(const SUICanvas& Canvas, const FDocumentTa
     const FVector2 Mouse = Canvas.GetMousePosition();
     const float TextTop = (Size.Y - SUI::GetLineHeight(EUIFont::Text)) * 0.5f;
     const float CloseWidth = SUI::Scaled(TabClosePixels);
-    const float Width = SUI::MeasureText(Tab.Name) + SUI::Scaled(40.0f)
-        + (Tab.bCanClose ? CloseWidth : 0.0f);
-    const bool bHovered = Canvas.IsHovered() && Mouse.X >= Left && Mouse.X < Left + Width;
     Canvas.FillRect(FVector2(Left, 0.0f), FVector2(Left + Width, Size.Y),
         Tab.bActive ? Colors.Panel : (bHovered ? Colors.Hover : Colors.Base));
     if (Tab.bActive)
@@ -93,9 +119,8 @@ float SViewportPanel::DrawDocumentTab(const SUICanvas& Canvas, const FDocumentTa
     }
     if (!bHovered)
     {
-        return Width;
+        return;
     }
-    OutTooltip = Tab.Tooltip;
     if ((Canvas.WasClicked() && bOverClose) || (Canvas.WasMiddleClicked() && Tab.bCanClose))
     {
         FSceneDialogs::CloseTab(Editor, Index);
@@ -104,7 +129,6 @@ float SViewportPanel::DrawDocumentTab(const SUICanvas& Canvas, const FDocumentTa
     {
         FViewport::ActivateDocument(Editor, Index);
     }
-    return Width;
 }
 
 void SViewportPanel::DrawPrefabStrip(const FPrefabStripView& Prefab)
@@ -191,27 +215,25 @@ void SViewportPanel::DrawToolBar()
 
 void SViewportPanel::DrawSnaps()
 {
-    struct FSnap
+    // A click switches a snap, a right click opens its sizes
+    for (const EViewportSnap Snap : FViewportSnaps::Snaps)
     {
-        FStringView Label;
-        EUIIcon Icon;
-        FStringView Tooltip;
-    };
-    static constexpr FSnap Snaps[] = {
-        {"16", EUIIcon::Grid, "Snap location to a 16 cm grid"},
-        {"15\xC2\xB0", EUIIcon::RotateCw, "Snap rotation to 15\xC2\xB0"},
-        {"0.25", EUIIcon::Scaling, "Snap scale to 0.25"},
-    };
-    int32 Index = 0;
-    for (const FSnap& Snap : Snaps)
-    {
-        SUI::SameLine(Index == 0 ? 10.0f : 2.0f);
-        if (SUI::ToolButton(Snap.Label, Snap.Icon, FViewport::IsSnapping(Data, Index) ? EUITone::Accent : EUITone::Dim))
+        const FViewportSnapView View = FViewportSnaps::Describe(Data, Snap);
+        SUI::SameLine(Snap == EViewportSnap::Location ? 10.0f : 2.0f);
+        if (SUI::ToolButton(View.Label, View.Icon, View.bOn ? EUITone::Accent : EUITone::Dim))
         {
-            FViewport::ToggleSnap(Data, Index);
+            FViewportSnaps::Toggle(Data, Snap);
         }
-        SUI::Tooltip(Snap.Tooltip);
-        ++Index;
+        if (SUI::WasRightClicked())
+        {
+            SUI::OpenPopupMenu(View.Id);
+        }
+        SUI::Tooltip(View.Tooltip);
+        if (SUI::BeginPopupMenu(View.Id))
+        {
+            DrawMenu(FViewportSnaps::BuildMenu(Data, Editor, Snap));
+            SUI::EndPopupMenu();
+        }
     }
 }
 

@@ -43,6 +43,9 @@ struct FOutlinerData final
     /** The selection change that the list followed last */
     uint64 SeenSelection = 0;
 
+    /** Where a Shift-click's range starts: the row last clicked without Shift, or the selection made elsewhere since */
+    MEntity Anchor;
+
     /** The line to scroll into view when it is drawn in this frame, or IndexNone */
     int32 RevealLine = IndexNone;
 

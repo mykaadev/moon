@@ -40,6 +40,35 @@ enum class EGizmoSpace : uint8
     Local, // the selected entity's own axes
 };
 
+// What the gizmo snaps to steps
+enum class EViewportSnap : uint8
+{
+    Location,
+    Rotation,
+    Scale,
+
+    Count, // The number of snaps; not a snap
+};
+
+// A snap's button on the bar
+struct FViewportSnapView final
+{
+    /** The id of its menu of sizes */
+    FString Id;
+
+    /** Its size, such as "16" */
+    FString Label;
+
+    /** What it does */
+    FString Tooltip;
+
+    /** Its icon */
+    EUIIcon Icon = EUIIcon::Grid;
+
+    /** True while it is on */
+    bool bOn = false;
+};
+
 // What the mouse does over the picture in a frame, in UI pixels of the picture
 struct FViewportInput final
 {
@@ -326,6 +355,18 @@ struct FDocumentTabView final
 
     /** What the tab is, for its tooltip */
     FString Tooltip;
+};
+
+// What the strip of tabs last came to rest on; when it changes, the tab in front comes into view again
+struct FViewportTabRest final
+{
+    [[nodiscard]] bool operator==(const FViewportTabRest& Other) const = default;
+
+    /** The tab in front */
+    int32 Active = -1;
+
+    /** The room the tabs had, in pixels */
+    float Room = 0.0f;
 };
 
 // The strip under the tabs while a prefab's tab is active: which prefab, and what the view shows of it

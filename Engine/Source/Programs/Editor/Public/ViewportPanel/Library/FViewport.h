@@ -96,11 +96,11 @@ public: // Functions
     /** Shows the document of tab Index in the panels */
     static void ActivateDocument(class MEditor& Editor, int32 Index);
 
-    /** True while snap Snap is on: 0 location, 1 rotation, 2 scale */
-    [[nodiscard]] static bool IsSnapping(const FViewportData& Data, int32 Snap);
-
-    /** Switches snap Snap on or off: 0 location, 1 rotation, 2 scale */
-    static void ToggleSnap(FViewportData& Data, int32 Snap);
+    /**
+     * Scrolls the strip of tabs, Widths wide each, by Wheel notches, and to tab Active when that one came to the front;
+     * returns how much of Room the tabs fill, in pixels
+     */
+    static float ScrollTabs(FViewportData& Data, TArrayView<const float> Widths, int32 Active, float Room, float Wheel);
 
     /** True while the gizmo's handles follow the selection's own axes, not the world's */
     [[nodiscard]] static bool IsLocalSpace(const FViewportData& Data) { return Data.Space == EGizmoSpace::Local; }

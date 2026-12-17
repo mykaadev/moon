@@ -52,6 +52,9 @@ private:
     /** Draws the commands with their keys */
     void DrawShortcuts();
 
+    /** Draws Rows as a table Height pixels tall, 0 for the rest of the panel, and takes new keys for the row that records */
+    void DrawShortcutTable(const TArray<struct FShortcutRowView>& Rows, float Height);
+
 private: // Variables
     /** The editor */
     class MEditor& Editor;

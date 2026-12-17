@@ -22,11 +22,11 @@
 #include "ViewportPanel/Library/FViewportMenus.h"
 #include "ViewportPanel/Library/FViewportNavigation.h"
 #include "ViewportPanel/Library/FViewportScene.h"
+#include "ViewportPanel/Library/FViewportSnaps.h"
 #include "World/FScenePlane.h"
 
-// The snaps' flags: location, rotation, scale
-static constexpr bool FViewportData::* SnapFlags[] = {
-    &FViewportData::bSnapLocation, &FViewportData::bSnapRotation, &FViewportData::bSnapScale};
+// How far one notch of the wheel moves the strip of tabs, in pixels
+static constexpr float TabWheelStep = 60.0f;
 
 // The settings the viewport keeps between runs
 static constexpr FStringView ViewportSettings[] = {
@@ -77,6 +77,7 @@ void FViewport::Start(MEditorTool& Tool, FViewportData& Data, MEditor& Editor)
     const TSetting<float> FlySpeedSetting = Settings.Register<float>(MoveTemp(FlySpeed), FViewportData().FlySpeed);
     Data.FlySpeed = FViewportNavigation::ClampFlySpeed(FlySpeedSetting.Get());
 
+    FViewportSnaps::RegisterSettings(Data, Editor);
     FViewportCommands::Register(Tool, Data, Editor);
 }
 
@@ -86,6 +87,7 @@ void FViewport::Stop(MEditor& Editor)
     {
         Editor.GetApplication().GetSubsystem<MSettings>().Unregister(Name);
     }
+    FViewportSnaps::UnregisterSettings(Editor);
 }
 
 FVector FViewport::GetViewCenter(const FViewportData& Data)
@@ -363,15 +365,29 @@ void FViewport::OpenOtherScene(MEditor& Editor)
     FSceneDialogs::ShowOpen(Editor);
 }
 
-bool FViewport::IsSnapping(const FViewportData& Data, int32 Snap)
+float FViewport::ScrollTabs(FViewportData& Data, TArrayView<const float> Widths, int32 Active, float Room, float Wheel)
 {
-    return Data.*SnapFlags[FMath::Clamp(Snap, 0, 2)];
-}
+    float Total = 0.0f;
+    float Left = 0.0f;
+    for (int32 Index = 0; Index < Widths.Num(); ++Index)
+    {
+        Left = Index == Active ? Total : Left;
+        Total += Widths[Index];
+    }
 
-void FViewport::ToggleSnap(FViewportData& Data, int32 Snap)
-{
-    bool& bSnap = Data.*SnapFlags[FMath::Clamp(Snap, 0, 2)];
-    bSnap = !bSnap;
+    // A change of the tab in front or of the tabs' room brings the tab in front into view; the wheel is free until the
+    // next one
+    FViewportTabRest Rest;
+    Rest.Active = Active;
+    Rest.Room = Room;
+    Data.TabScroll -= Wheel * TabWheelStep;
+    if (!(Rest == Data.TabRest) && Active >= 0 && Active < Widths.Num())
+    {
+        Data.TabRest = Rest;
+        Data.TabScroll = FMath::Min(FMath::Max(Data.TabScroll, Left + Widths[Active] - Room), Left);
+    }
+    Data.TabScroll = FMath::Clamp(Data.TabScroll, 0.0f, FMath::Max(Total - Room, 0.0f));
+    return FMath::Min(Total, Room);
 }
 
 FString FViewport::DescribeDrop(MEditor& Editor, FStringView Payload)

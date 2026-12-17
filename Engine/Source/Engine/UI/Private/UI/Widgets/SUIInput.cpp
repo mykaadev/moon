@@ -160,7 +160,7 @@ FString SUI::TakePressedShortcut()
     {
         Names.Add(FString::Format("F{}", Number));
     }
-    for (const FStringView Named : {"Del", "Esc", "Enter", "Space", "Tab", "Backspace", "Insert", "Home", "End", "PageUp", "PageDown", "Up", "Down", "Left", "Right"})
+    for (const FStringView Named : {"Del", "Esc", "Enter", "Space", "Tab", "Backspace", "Insert", "Home", "End", "PageUp", "PageDown", "Up", "Down", "Left", "Right", ",", "[", "]"})
     {
         Names.Add(FString(Named));
     }
@@ -261,6 +261,8 @@ int32 SUI::FindKey(FStringView Name)
         {"Left", ImGuiKey_LeftArrow},
         {"Right", ImGuiKey_RightArrow},
         {",", ImGuiKey_Comma},
+        {"[", ImGuiKey_LeftBracket},
+        {"]", ImGuiKey_RightBracket},
     };
     for (const FNamedKey& Named : NamedKeys)
     {

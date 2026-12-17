@@ -118,13 +118,4 @@ public: // Variables
 
     /** How near the mouse must be to a handle to take it, in UI pixels */
     static constexpr float HandleReach = 7.0f;
-
-    /** A snapped move's step, in centimeters */
-    static constexpr float SnapLocation = 16.0f;
-
-    /** A snapped turn's step, in degrees */
-    static constexpr float SnapRotationDegrees = 15.0f;
-
-    /** A snapped scale's step */
-    static constexpr float SnapScale = 0.25f;
 };
