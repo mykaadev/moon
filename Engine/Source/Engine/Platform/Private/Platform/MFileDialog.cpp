@@ -17,7 +17,7 @@ void MFileDialog::OpenFile(const MWindow& Window, FStringView InFilterName, FStr
     FilterPattern = FString(InFilterPattern);
     DefaultLocation = FString(InDefaultLocation);
 
-    const SDL_DialogFileFilter Filter{FilterName.GetCStr(), FilterPattern.GetCStr()};
+    const SDL_DialogFileFilter Filter = SDL_DialogFileFilter(FilterName.GetCStr(), FilterPattern.GetCStr());
     SDL_ShowOpenFileDialog(&MFileDialog::OnDialogClosed, this, Window.GetPlatformHandle(), &Filter, 1,
         DefaultLocation.IsEmpty() ? nullptr : DefaultLocation.GetCStr(), false);
 }

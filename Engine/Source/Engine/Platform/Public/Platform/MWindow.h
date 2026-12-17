@@ -157,5 +157,5 @@ private: // Variables
     bool bHoldAsked = false;
 
     /** Where the cursor was when the mouse was held, in window points, to put it back there */
-    FVector2 HoldPlace{};
+    FVector2 HoldPlace;
 };

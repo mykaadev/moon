@@ -2,7 +2,7 @@
 
 #include <SDL3/SDL.h>
 
-static constexpr FLogCategory LogWindow{"Window"};
+static constexpr FLogCategory LogWindow = FLogCategory("Window");
 
 // Video drivers with no screen to show on, as in tests
 static constexpr FStringView HeadlessDrivers[] = {"offscreen", "dummy"};
@@ -160,7 +160,7 @@ void MWindow::HandOutQueued()
     QueuedInputs.Clear();
     for (const FQueuedInput& Input : Queued)
     {
-        SDL_Event Made{};
+        SDL_Event Made;
         if (Input.Text.IsSet())
         {
             Made.type = SDL_EVENT_TEXT_INPUT;
