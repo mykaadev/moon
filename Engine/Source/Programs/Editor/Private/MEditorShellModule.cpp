@@ -4,6 +4,7 @@
 #include "AudioMixerPanel/UI/SAudioMixerPanel.h"
 #include "Autosave/MAutosaveTool.h"
 #include "Builds/MBuildsTool.h"
+#include "Builds/UI/SShareGamePanel.h"
 #include "CommandPalette/UI/SCommandPalette.h"
 #include "ContentBrowserPanel/UI/SContentBrowserPanel.h"
 #include "DataEditor/MDataAssetEditor.h"
@@ -57,6 +58,7 @@ public: // Functions
         RegisterTool<MAssetThumbnailsTool>(Tools);
         RegisterTool<MTasksTool>(Tools);
         RegisterTool<MBuildsTool>(Tools);
+        RegisterTool<SShareGamePanel>(Tools);
         RegisterTool<SViewportPanel>(Tools);
         RegisterTool<SOutlinerPanel>(Tools);
         RegisterTool<SDetailsPanel>(Tools);

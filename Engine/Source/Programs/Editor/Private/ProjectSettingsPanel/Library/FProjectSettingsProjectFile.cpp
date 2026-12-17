@@ -3,12 +3,15 @@
 #include "ProjectSettingsPanel/Library/FProjectSettingsSteps.h"
 
 #include "Application/MApplication.h"
+#include "Assets/MAssetRegistry.h"
 #include "Commands/MCommandArguments.h"
 #include "Components/MComponentRegistry.h"
 #include "Input/FInputAssetTypes.h"
 #include "MEditor.h"
 #include "Projects/Library/FProjects.h"
+#include "Rendering/MTexture.h"
 #include "Reflection/Library/FPropertyText.h"
+#include "Thumbnails/Library/FAssetThumbnails.h"
 #include "World/FWorldAssetTypes.h"
 
 FProjectFileView FProjectSettings::GetProjectFile(MEditor& Editor)
@@ -23,9 +26,23 @@ FProjectFileView FProjectSettings::GetProjectFile(MEditor& Editor)
     }
     View.SavedIn = FString::Format("Saved in {}", File);
     View.Name = Loaded->Name;
+    View.Title = Loaded->Title;
+    FProjectSettingsSteps::DescribeAsset(Editor, Loaded->Icon, FAssetsAssetTypes::Texture, View.IconLabel, View.Icons);
+    const TSharedPtr<MTexture> Icon = Loaded->Icon.IsValid() ? FAssetThumbnails::FindPicture(Editor, Loaded->Icon) : nullptr;
+    View.IconId = Icon.IsValid() ? Icon->GetUITextureId() : 0;
     View.Version = Loaded->Version;
     View.Description = Loaded->Description;
     FProjectSettingsSteps::DescribeAsset(Editor, Loaded->StartupScene, FWorldAssetTypes::Scene, View.StartupSceneLabel, View.Scenes);
+    View.bEveryScene = Loaded->Scenes.IsEmpty();
+    for (const FAssetChoiceView& Scene : View.Scenes)
+    {
+        if (Scene.Id.IsValid())
+        {
+            FAssetChoiceView& Shared = View.SharedScenes.Emplace(Scene);
+            Shared.bChosen = Loaded->HasScene(Scene.Id);
+            Shared.bLocked = Scene.Id == Loaded->StartupScene;
+        }
+    }
     FProjectSettingsSteps::DescribeAsset(
         Editor, Loaded->InputActions, FInputAssetTypes::InputActions, View.InputActionsLabel, View.InputFiles);
     FProjectSettingsSteps::DescribeAsset(Editor, Loaded->GameSettings, FAssetsAssetTypes::Data, View.GameSettingsLabel, View.DataFiles);
@@ -43,7 +60,33 @@ TResult<FString> FProjectSettings::SetProjectField(MEditor& Editor, EProjectFiel
 {
     TResult<FProjectDescriptor> Loaded = FProjects::LoadDescriptor(Editor.GetProjectFile());
     ENGINE_RETURN_IF_ERROR(Loaded);
-    (Field == EProjectField::Version ? Loaded->Version : Loaded->Description) = FString(Text);
+    FString& Value = Field == EProjectField::Title ? Loaded->Title : (Field == EProjectField::Version ? Loaded->Version : Loaded->Description);
+    Value = FString(Text);
+    return FProjectSettingsSteps::SaveProject(Editor, Loaded.GetValue());
+}
+
+TResult<FString> FProjectSettings::SetSharedScene(MEditor& Editor, FAssetId Scene, bool bShared)
+{
+    TResult<FProjectDescriptor> Loaded = FProjects::LoadDescriptor(Editor.GetProjectFile());
+    ENGINE_RETURN_IF_ERROR(Loaded);
+
+    // The list names each scene that goes in, and is empty when that is every one
+    TArray<FAssetId> Scenes;
+    bool bEvery = true;
+    for (const FAssetEntry& Entry : Editor.GetApplication().GetSubsystem<MAssetRegistry>().GetEntries(FWorldAssetTypes::Scene))
+    {
+        if (Entry.Id == Scene ? bShared : Loaded->HasScene(Entry.Id))
+        {
+            Scenes.Add(Entry.Id);
+            continue;
+        }
+        bEvery = false;
+    }
+    if (!bEvery && Scenes.IsEmpty())
+    {
+        return MakeError("A shared game needs at least one scene.");
+    }
+    Loaded->Scenes = bEvery ? TArray<FAssetId>() : MoveTemp(Scenes);
     return FProjectSettingsSteps::SaveProject(Editor, Loaded.GetValue());
 }
 
@@ -51,9 +94,9 @@ TResult<FString> FProjectSettings::SetProjectAsset(FProjectSettingsData& Data, M
 {
     TResult<FProjectDescriptor> Loaded = FProjects::LoadDescriptor(Editor.GetProjectFile());
     ENGINE_RETURN_IF_ERROR(Loaded);
-    if (Field == EProjectField::StartupScene)
+    if (Field == EProjectField::StartupScene || Field == EProjectField::Icon)
     {
-        Loaded->StartupScene = Id;
+        (Field == EProjectField::Icon ? Loaded->Icon : Loaded->StartupScene) = Id;
         return FProjectSettingsSteps::SaveProject(Editor, Loaded.GetValue());
     }
 

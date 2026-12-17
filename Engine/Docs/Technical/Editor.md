@@ -210,6 +210,21 @@ The menu next to **Play** also has **Play from Here** and **Time Scale**.
 - To see new code in the editor, press `Ctrl S` to save, then `Ctrl Alt R`. The editor builds, starts again, and opens the same scene.
 - To build only the game and start it in its own window, press `Ctrl F5`.
 
+## Share your game
+
+1. Open the menu to the right of **Build & Run** and select **Share Game**.
+2. Wait for the five steps: check, build, pack, try and zip.
+3. Select **Open Folder** and send the zip.
+
+A step that fails says why. **Show Where** opens the place to fix it.
+
+| To change | Go to **Edit > Settings** |
+| --- | --- |
+| The name that players see, the icon, the version | **General** |
+| The scenes that go in | **Scenes & Startup** |
+
+A scene without a tick stays out, with what only it uses. The [Launcher](BuildSystem.md) shows the icon too.
+
 ## Save and undo
 
 `Ctrl S` saves all open scenes and prefabs. A blue dot marks each thing that is not saved.

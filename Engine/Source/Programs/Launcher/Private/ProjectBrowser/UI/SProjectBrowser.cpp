@@ -226,7 +226,14 @@ void SProjectBrowser::DrawProjectRow(FProjectBrowserData& Data, int32 Index)
     }
 
     SUI::AlignMiddle(SUI::Scaled(30.0f));
-    SUI::InitialsTile(FProjectBrowserText::GetInitials(Project.Name), FProjectBrowser::GetTileColor(Project.Name), 30.0f);
+    if (const uint64 Icon = FProjectBrowser::GetIconId(Data, Project); Icon != 0)
+    {
+        SUI::Image(Icon, FVector2(SUI::Scaled(30.0f), SUI::Scaled(30.0f)));
+    }
+    else
+    {
+        SUI::InitialsTile(FProjectBrowserText::GetInitials(Project.Name), FProjectBrowser::GetTileColor(Project.Name), 30.0f);
+    }
     SUI::SameLine(10.0f);
     SUI::BeginMiddle("Name");
     SUI::Heading(Project.Name);
@@ -259,7 +266,7 @@ void SProjectBrowser::DrawProjectDetails(FProjectBrowserData& Data, MApplication
 
     // A copy, since the actions may list the projects again
     const FProjectEntry Project = *Selected;
-    DrawProjectPicture(Project);
+    DrawProjectPicture(Data, Project);
     SUI::Heading(Project.Name);
     SUI::TextWrapped(Project.Description.IsEmpty() ? FStringView("No description.") : FStringView(Project.Description), EUITone::Muted);
     SUI::Space(2.0f);
@@ -365,7 +372,7 @@ bool SProjectBrowser::DrawProjectActions(FProjectBrowserData& Data, MApplication
     return true;
 }
 
-void SProjectBrowser::DrawProjectPicture(const FProjectEntry& Project)
+void SProjectBrowser::DrawProjectPicture(const FProjectBrowserData& Data, const FProjectEntry& Project)
 {
     // A picture area with a faint grid: the project's color in the middle, and a note
     const FUIColors& Colors = SUI::GetStyle().Colors;
@@ -385,15 +392,26 @@ void SProjectBrowser::DrawProjectPicture(const FProjectEntry& Project)
     }
     Canvas.StrokeRect(FVector2::Zero(), Size, Colors.LineSoft, 1.0f, Rounding);
 
-    const float Square = SUI::Scaled(22.0f);
-    const FVector2 SquareMin = FVector2(Size.X * 0.46f, Size.Y * 0.52f - Square * 0.5f);
-    Canvas.FillRect(SquareMin, SquareMin + FVector2(Square, Square), Project.bExists ? Colors.Accent : Colors.ControlLine, SUI::Scaled(3.0f));
-
-    const SUIFontScope Small(EUIFont::Small);
-    const FStringView Note = Project.bExists ? FStringView("No screenshot yet · game thumbnails come later") : FStringView("The folder was moved or deleted");
-    Canvas.Text(FVector2(SUI::Scaled(8.0f), Size.Y - SUI::GetLineHeight(EUIFont::Small) - SUI::Scaled(6.0f)), Note, Colors.TextFaint);
+    // Its icon, or a square in its color
+    const uint64 Icon = FProjectBrowser::GetIconId(Data, Project);
+    const float Square = SUI::Scaled(Icon != 0 ? 72.0f : 22.0f);
+    const FVector2 SquareMin = (Size - FVector2(Square, Square)) * 0.5f;
+    const FVector2 SquareMax = SquareMin + FVector2(Square, Square);
+    if (Icon != 0)
+    {
+        Canvas.Image(Icon, SquareMin, SquareMax);
+    }
+    else
+    {
+        Canvas.FillRect(SquareMin, SquareMax, Project.bExists ? Colors.Accent : Colors.ControlLine, SUI::Scaled(3.0f));
+    }
+    if (!Project.bExists)
+    {
+        const SUIFontScope Small(EUIFont::Small);
+        const float Bottom = Size.Y - SUI::GetLineHeight(EUIFont::Small) - SUI::Scaled(6.0f);
+        Canvas.Text(FVector2(SUI::Scaled(8.0f), Bottom), "The folder was moved or deleted", Colors.TextFaint);
+    }
 }
-
 void SProjectBrowser::DrawOutput(FProjectBrowserData& Data, FVector2 Size)
 {
     SUI::BeginPanel("Output", Size, EUISurface::Field);

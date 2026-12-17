@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Builds/BuildsTypes.h"
 #include "CoreMinimal.h"
 #include "Settings/MSettings.h"
 
@@ -20,4 +21,10 @@ struct FEditorBuildData final
 
     /** The first lines of the latest build that report errors */
     TArray<FString> Errors;
+
+    /** The steps of the latest Share Game; empty before the first one */
+    TArray<FShareStep> ShareSteps;
+
+    /** The command that shows where to fix what stopped Share Game; empty for none */
+    FString ShareFix;
 };

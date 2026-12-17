@@ -40,8 +40,8 @@ private: // Functions
     /** The buttons that build, open and remove Project; false once it was removed */
     [[nodiscard]] static bool DrawProjectActions(FProjectBrowserData& Data, class MApplication& Application, const FProjectEntry& Project);
 
-    /** A picture area for a project: a faint grid, a square in the project's color, and a note */
-    static void DrawProjectPicture(const FProjectEntry& Project);
+    /** The icon of a project on a faint grid, or a square in its color */
+    static void DrawProjectPicture(const FProjectBrowserData& Data, const FProjectEntry& Project);
 
     /** The build output: the state, the progress and the log */
     static void DrawOutput(FProjectBrowserData& Data, FVector2 Size);

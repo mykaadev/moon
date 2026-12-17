@@ -24,8 +24,8 @@ public: // Functions
     /** Selects the project at Index */
     static void SelectProject(FProjectBrowserData& Data, int32 Index);
 
-    /** Loads the picture of each template that has one, once for each file */
-    static void LoadTemplatePictures(FProjectBrowserData& Data, class MRenderer& Renderer);
+    /** Loads the icon of each project and the picture of each template, once for each file */
+    static void LoadPictures(FProjectBrowserData& Data, class MRenderer& Renderer);
 
     /** Selects the template at Index */
     static void SelectTemplate(FProjectBrowserData& Data, int32 Index);
@@ -99,12 +99,18 @@ public: // Functions
     /** What built the launcher */
     [[nodiscard]] static TArray<FToolchainLine> GetToolchain();
 
+    /** The icon of Project, as the UI draws it; 0 when it has none */
+    [[nodiscard]] static uint64 GetIconId(const FProjectBrowserData& Data, const FProjectEntry& Project);
+
     /** A project tile's color, picked from the project's name */
     [[nodiscard]] static FColor GetTileColor(FStringView Name);
 
 private: // Functions
     /** Lists the projects of the settings again, keeping the selection when it is still valid */
     static void RefreshProjects(FProjectBrowserData& Data);
+
+    /** Loads the picture File, once; an empty File has none */
+    static void LoadPicture(FProjectBrowserData& Data, class MRenderer& Renderer, const FString& File);
 
     /** Finds the template folders again */
     static void RefreshTemplates(FProjectBrowserData& Data);

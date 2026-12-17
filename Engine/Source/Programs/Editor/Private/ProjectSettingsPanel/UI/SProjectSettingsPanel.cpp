@@ -9,6 +9,7 @@
 #include "ProjectSettingsPanel/Library/FProjectSettings.h"
 #include "Properties/UI/SPropertyGrid.h"
 #include "UI/Widgets/SUI.h"
+#include "UI/Widgets/SUIScopes.h"
 
 SProjectSettingsPanel::SProjectSettingsPanel(MEditor& InEditor)
     : MEditorTool(InEditor), Editor(InEditor)
@@ -253,6 +254,16 @@ void SProjectSettingsPanel::DrawProjectFile(bool bGeneral)
         SUI::SameLine(5.0f);
         SUI::Text(File.Name);
         SUI::Tooltip("The name is the project's folder and file name; the Launcher makes projects with it");
+        DrawProjectText("Title", EProjectField::Title, File.Title);
+        SUI::Tooltip("The name that players see; empty for the project's name");
+        SUI::Property("Icon");
+        if (File.IconId != 0)
+        {
+            SUI::Image(File.IconId, FVector2(SUI::GetLineHeight(EUIFont::Text), SUI::GetLineHeight(EUIFont::Text)) * 1.5f);
+            SUI::SameLine(6.0f);
+        }
+        DrawProjectAsset("Icon", EProjectField::Icon, File.IconLabel, File.Icons, EUIIcon::Image);
+        SUI::Tooltip("The picture of the game in Windows and in the Launcher; a square one of 256 pixels is best");
         DrawProjectText("Version", EProjectField::Version, File.Version);
         DrawProjectText("Description", EProjectField::Description, File.Description);
     }
@@ -273,8 +284,34 @@ void SProjectSettingsPanel::DrawProjectFile(bool bGeneral)
     SUI::EndProperties();
     if (!bGeneral)
     {
+        DrawSharedScenes(File);
         DrawGameSettings(File);
     }
+}
+
+void SProjectSettingsPanel::DrawSharedScenes(const FProjectFileView& File)
+{
+    SUI::Heading("Scenes in a Shared Game");
+    SUI::Text(File.bEveryScene ? "Every scene goes in, new ones too." : "Only the ticked scenes go in, with what they use.", EUITone::Faint);
+    static constexpr FUIColumn Columns[] = {FUIColumn::Stretched("Scene")};
+    if (!SUI::BeginTable("SharedScenes", Columns, SUI::GetTableHeight(FMath::Min(File.SharedScenes.Num(), 8), false), false))
+    {
+        return;
+    }
+    for (const FAssetChoiceView& Scene : File.SharedScenes)
+    {
+        const SUIIdScope Scope(Scene.Path);
+        const SUIDisabledScope Disabled(Scene.bLocked);
+        SUI::TableRow();
+        SUI::TableColumn();
+        bool bShared = Scene.bChosen;
+        if (SUI::Checkbox(Scene.Label, bShared))
+        {
+            SMenuList::Notify(FProjectSettings::SetSharedScene(Editor, Scene.Id, bShared));
+        }
+        SUI::Tooltip(Scene.Path);
+    }
+    SUI::EndTable();
 }
 
 void SProjectSettingsPanel::DrawGameSettings(const FProjectFileView& File)

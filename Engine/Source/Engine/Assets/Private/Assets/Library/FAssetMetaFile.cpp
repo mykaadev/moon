@@ -66,6 +66,37 @@ FAssetMeta FAssetMetaFile::LoadOf(FStringView SourcePath)
     return Read.IsOk() ? Read.StealValue() : FAssetMeta();
 }
 
+FString FAssetMetaFile::FindFile(FStringView Directory, const FAssetId& Id, TArrayView<const FStringView> Extensions)
+{
+    const TResult<TArray<FString>> Files = FFileSystem::ListFiles(Directory, true);
+    if (Files.IsError() || !Id.IsValid())
+    {
+        return FString();
+    }
+    const FString Wanted = Id.ToString();
+    for (const FString& Meta : *Files)
+    {
+        // Only the meta files of the right kind are read
+        const FString Source = IsMetaPath(Meta) ? Meta.LeftChop(FAssetMeta::FileExtension.Len() + 1) : FString();
+        const FString Extension = FPath::GetExtension(Source);
+        bool bRightKind = false;
+        for (const FStringView Each : Extensions)
+        {
+            bRightKind |= Extension.Equals(Each, ECaseSensitivity::Insensitive);
+        }
+        if (!bRightKind)
+        {
+            continue;
+        }
+        const TResult<FString> Text = FFileSystem::ReadTextFile(Meta);
+        if (Text.IsOk() && Text->Contains(Wanted, ECaseSensitivity::Insensitive))
+        {
+            return Source;
+        }
+    }
+    return FString();
+}
+
 FImportSettings FAssetMetaFile::FindImport(FAssetMeta& Meta)
 {
     FImportSettings Settings;

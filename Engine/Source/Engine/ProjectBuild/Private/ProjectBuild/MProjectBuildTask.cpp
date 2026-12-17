@@ -115,7 +115,7 @@ void MProjectBuildTask::Update()
 
     if (Target == EBuildTarget::Share)
     {
-        Finish(EBuildState::Succeeded, FString::Format("{}.zip is ready to share.", ProjectName));
+        Finish(EBuildState::Succeeded, FString::Format("{} is ready to share.", ProjectName));
     }
     else if (Target == EBuildTarget::None)
     {

@@ -4,6 +4,19 @@
 #include "Reflection/Library/FPropertyText.h"
 #include "Misc/Library/FSystem.h"
 
+TEST_CASE("An asset file is found by its id without a registry")
+{
+    const MTemporaryDirectory Temporary;
+    const FAssetId Id = FAssetId::New();
+    Temporary.WriteFile("Icons/Game.png", "image");
+    Temporary.WriteFile("Icons/Game.png.meta", FString::Format("[Asset]\nId = \"{}\"\nType = \"Texture\"\n", Id));
+    static constexpr FStringView Pictures[] = {"png"};
+    static constexpr FStringView Sounds[] = {"wav"};
+    CHECK(FAssetMetaFile::FindFile(Temporary.GetPath(), Id, Pictures).EndsWith("Icons/Game.png"));
+    CHECK(FAssetMetaFile::FindFile(Temporary.GetPath(), Id, Sounds).IsEmpty());
+    CHECK(FAssetMetaFile::FindFile(Temporary.GetPath(), FAssetId::New(), Pictures).IsEmpty());
+}
+
 #if !ENGINE_BUILD_SHIPPING
 TEST_CASE("The asset registry reports an asset removed and restored under the same id")
 {

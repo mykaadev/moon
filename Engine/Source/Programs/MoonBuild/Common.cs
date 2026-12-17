@@ -49,11 +49,11 @@ static class Files
         }
     }
 
-    /** Makes the folder To hold the same files as From, and no others */
-    public static void Mirror(string From, string To)
+    /** Makes the folder To hold the same files as From but not those in Skipped, and no others */
+    public static void Mirror(string From, string To, HashSet<string>? Skipped = null)
     {
         HashSet<string> Kept = [];
-        foreach (string Name in Find(From))
+        foreach (string Name in Find(From).Where(Each => Skipped == null || !Skipped.Contains(Each)))
         {
             string Place = To + Name[From.Length..];
             Kept.Add(Place);

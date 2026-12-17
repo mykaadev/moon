@@ -91,6 +91,7 @@ static class MoonBuild
             string Name = Path.GetFileNameWithoutExtension(SourceTree.FindProjectFile(ProjectFolder ?? throw new BuildException("--share needs --project with the folder of the game.")));
             Chosen = Configuration.Shipping;
             Target = $"{Name}Game";
+            Shared.BeginStep("Build");
         }
         long Start = Stopwatch.GetTimestamp();
         string Version = File.ReadAllText($"{EngineFolder}/Version.txt").Trim();
@@ -154,6 +155,7 @@ static class MoonBuild
         Lock.Dispose();
         if (bShare)
         {
+            Shared.EndStep($"Built in {Stopwatch.GetElapsedTime(Start).TotalSeconds:0} s");
             Shared.Make(Tree.Folder, Tree.ProjectName!);
         }
         if (bTest && !TestList.Run(Tree, Only))
@@ -185,6 +187,7 @@ static class MoonBuild
         }
         if (bShare)
         {
+            Shared.EndStep("The ready-made game, as there is no C++");
             Shared.Make(ProjectFolder!, Name);
             return true;
         }

@@ -1,8 +1,11 @@
 #include "Builds/Library/FEditorBuilds.h"
 
 #include "Application/MApplication.h"
+#include "Assets/MAssetRegistry.h"
+#include "Builds/Library/FShareSteps.h"
 #include "Builds/MBuildsTool.h"
 #include "Commands/MCommands.h"
+#include "FileSystem/Library/FPath.h"
 #include "MEditor.h"
 #include "MainWindow/Library/FMainWindow.h"
 #include "Panels/FEditorPanels.h"
@@ -52,6 +55,7 @@ void FEditorBuilds::RegisterCommands(MEditorTool& Tool, MEditor& Editor)
     ShareCommand.CanRun = CanBuild;
     ShareCommand.Run = [&Editor](const MCommandArguments& Arguments) -> TResult<FCommandResult>
     {
+        Editor.GetApplication().GetUI().FocusPanel(FEditorPanels::ShareGame);
         ENGINE_RETURN_IF_ERROR(Share(Editor, Arguments.IsOn("force")));
         return FCommandResult(FString::Format("Making {} ready to share.", Editor.GetProjectName()));
     };
@@ -97,18 +101,19 @@ TResult<void> FEditorBuilds::Share(MEditor& Editor, bool bForce)
     {
         return MakeError("A build is running already.");
     }
-    ENGINE_RETURN_IF_ERROR(Editor.GetCommands().RunLine("file.saveAll", EChangeSource::Editor));
-    const TResult<FProjectDescriptor> Project = FProjects::LoadDescriptor(Editor.GetProjectFile());
-    ENGINE_RETURN_IF_ERROR(Project);
-    if (!Project->StartupScene.IsValid())
+    FEditorBuildData& Data = GetData(Editor);
+    const MApplication& Application = Editor.GetApplication();
+    Data.ShareSteps = FShareSteps::Make();
+    Data.ShareFix.Clear();
+    Data.Errors.Clear();
+    FShareSteps::Begin(Data.ShareSteps, FShareSteps::Check, Application.GetRunSeconds());
+    const TResult<void> Checked = CheckShare(Editor, bForce, Data.ShareFix);
+    if (Checked.IsError())
     {
-        return MakeError("The game has no first scene. Choose one in Edit > Settings > Scenes & Startup, as Startup Scene.");
+        FShareSteps::End(Data.ShareSteps, EShareState::Failed, Checked.GetError().Message, Application.GetRunSeconds());
+        return Checked;
     }
-    if (const int32 Problems = FProblems::Count(Editor); Problems > 0 && !bForce)
-    {
-        Editor.GetApplication().GetUI().FocusPanel(FEditorPanels::Problems);
-        return MakeError("The scene has {}. Fix them in Problems, or type build.share --force.", FString::FormatCount(Problems, "problem", "problems"));
-    }
+    FShareSteps::End(Data.ShareSteps, EShareState::Done, "Saved, and nothing is missing", Application.GetRunSeconds());
     TResult<TUniquePtr<MProjectBuildTask>> Started =
         MProjectBuildTask::Create(ENGINE_DIRECTORY, Editor.GetProjectFile(), "Shipping", EBuildTarget::Share);
     ENGINE_RETURN_IF_ERROR(Started);
@@ -116,6 +121,45 @@ TResult<void> FEditorBuilds::Share(MEditor& Editor, bool bForce)
     return {};
 }
 
+TResult<void> FEditorBuilds::CheckShare(MEditor& Editor, bool bForce, FString& OutFix)
+{
+    ENGINE_RETURN_IF_ERROR(Editor.GetCommands().RunLine("file.saveAll", EChangeSource::Editor));
+    const TResult<FProjectDescriptor> Project = FProjects::LoadDescriptor(Editor.GetProjectFile());
+    ENGINE_RETURN_IF_ERROR(Project);
+    const MAssetRegistry& Assets = Editor.GetApplication().GetSubsystem<MAssetRegistry>();
+    if (Assets.FindAsset(Project->StartupScene) == nullptr)
+    {
+        OutFix = "settings.open --section=Scenes";
+        return MakeError("The game has no first scene. Choose one in Edit > Settings > Scenes & Startup, as Startup Scene.");
+    }
+    if (Project->Icon.IsValid() && Assets.FindAsset(Project->Icon) == nullptr)
+    {
+        OutFix = "settings.open --section=General";
+        return MakeError("The icon of the game is missing. Choose another one in Edit > Settings > General.");
+    }
+    if (const int32 Problems = FProblems::Count(Editor); Problems > 0 && !bForce)
+    {
+        OutFix = FString::Format("panel.show --panel={}", FEditorPanels::Problems.GetText());
+        return MakeError("The scene has {}. Fix them in Problems, or type build.share --force.", FString::FormatCount(Problems, "problem", "problems"));
+    }
+    return {};
+}
+
+TArray<FShareStep> FEditorBuilds::GetShareSteps(const MEditor& Editor)
+{
+    const FEditorBuildData& Data = GetData(Editor);
+    return Data.ShareSteps.IsEmpty() ? FShareSteps::Make() : Data.ShareSteps;
+}
+
+const FString& FEditorBuilds::GetShareFix(const MEditor& Editor)
+{
+    return GetData(Editor).ShareFix;
+}
+
+TResult<void> FEditorBuilds::OpenShareFolder(const MEditor& Editor)
+{
+    return FPlatformShell::OpenFile(MProjectBuildTask::GetShareFolder(FPath::GetDirectory(Editor.GetProjectFile())));
+}
 TResult<void> FEditorBuilds::StartEditor(MEditor& Editor, FStringView Configuration)
 {
     if (IsBuilding(Editor))
@@ -222,6 +266,14 @@ void FEditorBuilds::Update(MEditor& Editor)
     Data.Task->Update();
     const TArray<FString> Lines = Data.Task->TakeNewLines();
     ReadLines(Data.Errors, Lines);
+    const double Now = Editor.GetApplication().GetRunSeconds();
+    if (Data.Task->GetTarget() == EBuildTarget::Share)
+    {
+        for (const FString& Line : Lines)
+        {
+            FShareSteps::ReadLine(Data.ShareSteps, Line, Now);
+        }
+    }
     if (bWasBuilding && !Data.Task->IsBuilding())
     {
         Finish(Editor);
@@ -249,17 +301,16 @@ void FEditorBuilds::ReadLines(TArray<FString>& Errors, TArrayView<const FString>
 
 void FEditorBuilds::NotifyShared(MEditor& Editor)
 {
-    const MProjectBuildTask& Task = *GetData(Editor).Task;
     FUINotifyAction Action;
     Action.Label = "Open Folder";
-    Action.Run = [Folder = MProjectBuildTask::GetShareFolder(Task.GetProjectDirectory())]()
+    Action.Run = [&Editor]()
     {
-        if (const TResult<void> Opened = FPlatformShell::OpenFile(Folder); Opened.IsError())
+        if (const TResult<void> Opened = OpenShareFolder(Editor); Opened.IsError())
         {
             SUI::Notify(EUINotify::Error, Opened.GetError().Message);
         }
     };
-    Editor.GetApplication().GetUI().Notify(EUINotify::Success, Task.GetStatus(), MoveTemp(Action));
+    Editor.GetApplication().GetUI().Notify(EUINotify::Success, GetData(Editor).Task->GetStatus(), MoveTemp(Action));
 }
 
 void FEditorBuilds::Finish(MEditor& Editor)
@@ -269,6 +320,14 @@ void FEditorBuilds::Finish(MEditor& Editor)
     switch (Data.Task->GetState())
     {
     case EBuildState::Failed:
+        if (Data.Task->GetTarget() == EBuildTarget::Share)
+        {
+            // Its window shows which step failed and why
+            const FString Why = Data.Errors.IsEmpty() ? FString("The Output Log says why.") : Data.Errors[0];
+            FShareSteps::End(Data.ShareSteps, EShareState::Failed, Why, Editor.GetApplication().GetRunSeconds());
+            Data.ShareFix = "panel.show --panel=Debug.Output";
+            break;
+        }
         // A command file is not there to answer the question; its task prints the failure instead
         if (!FEditorScripts::IsRunning(Editor))
         {
@@ -276,6 +335,7 @@ void FEditorBuilds::Finish(MEditor& Editor)
         }
         break;
     case EBuildState::Canceled:
+        FShareSteps::End(Data.ShareSteps, EShareState::Failed, "Canceled", Editor.GetApplication().GetRunSeconds());
         break;
     case EBuildState::Launched:
         if (Data.bRestartAfterBuild)

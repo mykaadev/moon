@@ -32,6 +32,9 @@ struct FProjectEntry final
     /** The project's version */
     FString Version;
 
+    /** The picture that is its icon; empty when it has none */
+    FString IconFile;
+
     /** When it was last opened, in seconds since 1970; 0 when never */
     int64 OpenedAt = 0;
 

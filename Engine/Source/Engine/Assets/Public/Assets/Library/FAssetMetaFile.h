@@ -15,6 +15,9 @@ public: // Functions
     /** What the .meta file of SourcePath holds, or the defaults when unreadable */
     [[nodiscard]] static FAssetMeta LoadOf(FStringView SourcePath);
 
+    /** The file in Directory with the asset Id and Extension, for tools without a registry; empty when none */
+    [[nodiscard]] static FString FindFile(FStringView Directory, const FAssetId& Id, TArrayView<const FStringView> Extensions);
+
     /** The import settings in Meta that its type has */
     [[nodiscard]] static FImportSettings FindImport(FAssetMeta& Meta);
 

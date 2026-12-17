@@ -42,6 +42,9 @@ struct FEditorPanels final
     /** The Content Browser, the project's assets */
     static constexpr FName ContentBrowser = FName("Assets.ContentBrowser");
 
+    /** The Share Game window, the steps that make the game ready for others */
+    static constexpr FName ShareGame = FName("Editor.ShareGame");
+
     /** The Project Settings window */
     static constexpr FName ProjectSettings = FName("Editor.ProjectSettings");
 };

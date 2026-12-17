@@ -193,7 +193,7 @@ bool SProjectBrowser::DrawTemplateDetails(const FProjectBrowserData& Data, const
 void SProjectBrowser::DrawTemplatePicture(const SUICanvas& Canvas, const FProjectBrowserData& Data, const FProjectTemplate& Template,
     FVector2 Min, FVector2 Max)
 {
-    const TUniquePtr<MTexture>* const Picture = Data.TemplatePictures.Find(Template.PictureFile);
+    const TUniquePtr<MTexture>* const Picture = Data.Pictures.Find(Template.PictureFile);
     if (Picture != nullptr && Picture->IsValid())
     {
         // It fills the card: what is too high or too wide is cut evenly from both sides
