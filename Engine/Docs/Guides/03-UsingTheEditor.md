@@ -52,7 +52,7 @@ Each thing in a scene is an **entity**. An entity has **components**, and each c
 
 Now tell moon to start the game in this scene:
 
-4. Press `Ctrl K`. This opens a search box for every command in the Editor.
+4. Press `Ctrl K`. This opens one search for assets, commands, settings and entities.
 5. Type `startup`.
 6. Select **Set as Startup Scene** and press `Enter`.
 

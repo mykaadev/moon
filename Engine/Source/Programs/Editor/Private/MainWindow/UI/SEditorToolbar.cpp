@@ -200,7 +200,7 @@ void SEditorToolbar::DrawPaletteButton(float Width)
     {
         Editor.GetTool<SCommandPalette>().Open();
     }
-    SUI::Tooltip("Search or Run (Ctrl K)");
+    SUI::Tooltip("Search or Run (Ctrl K)\n> commands \xC2\xB7 / assets \xC2\xB7 @ entities");
 }
 
 void SEditorToolbar::DrawDialogs()

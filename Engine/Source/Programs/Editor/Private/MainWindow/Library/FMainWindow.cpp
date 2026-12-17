@@ -362,7 +362,7 @@ TArray<FMenuItem> FMainWindow::BuildEditMenu(MEditor& Editor)
     Items.Add(FMenus::Command(Editor, "edit.redo", {},
         Transactions.CanRedo() ? FString::Format("Redo {}", Transactions.GetInfo(Transactions.GetDoneCount()).Title)
                                : FString("Redo")));
-    Items.Add(Action("Undo History\xE2\x80\xA6", EMainWindowAction::FocusPanel, FEditorPanels::History.GetText()));
+    Items.Add(FMenus::Command(Editor, "edit.history"));
     Items.Add(FMenus::Separator());
     const bool bSelected = Editor.GetSelection().IsValid();
     Items.Add(FMenus::ForSelection(FMenus::Command(Editor, "edit.cut"), bSelected));

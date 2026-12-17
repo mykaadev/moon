@@ -187,6 +187,32 @@ bool SUI::BeginDialog(FStringView Id)
     return bOpen;
 }
 
+bool SUI::BeginTopDialog(FStringView Id)
+{
+    const ImGuiViewport* const Viewport = ImGui::GetMainViewport();
+    ImGui::SetNextWindowPos(
+        ImVec2(Viewport->GetCenter().x, Viewport->Pos.y + Scaled(40.0f)), ImGuiCond_Always, ImVec2(0.5f, 0.0f));
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0.0f, Scaled(4.0f)));
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding, Scaled(6.0f));
+    ImGui::PushStyleColor(ImGuiCol_Border, FUIImGui::ToVec4(GetStyle().Colors.PopupLine));
+    const FString Name(Id);
+    const ImGuiWindowFlags Flags = ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoDocking;
+    const bool bOpen = ImGui::BeginPopupModal(Name.GetCStr(), nullptr, Flags);
+    ImGui::PopStyleColor();
+    ImGui::PopStyleVar(2);
+    if (!bOpen)
+    {
+        return false;
+    }
+    HoldShortcuts();
+    if (ImGui::IsMouseClicked(ImGuiMouseButton_Left) && !ImGui::IsWindowAppearing()
+        && !ImGui::IsWindowHovered(ImGuiHoveredFlags_RootAndChildWindows))
+    {
+        ImGui::CloseCurrentPopup();
+    }
+    return true;
+}
+
 void SUI::EndDialog()
 {
     ImGui::EndPopup();

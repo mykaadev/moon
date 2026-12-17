@@ -71,13 +71,25 @@ void MEditor::RegisterEditCommands()
     };
     Commands->Register(MoveTemp(RedoCommand));
 
+    FCommandDesc HistoryCommand("edit.history", "Undo History\xE2\x80\xA6");
+    HistoryCommand.Category = "Edit";
+    HistoryCommand.Description = "Shows every change of the document in front, to go back to one.";
+    HistoryCommand.Shortcut = "Ctrl H";
+    HistoryCommand.Run = [this](const MCommandArguments&)
+    {
+        Application->GetUI().FocusPanel(FEditorPanels::History);
+        return FCommandResult();
+    };
+    Commands->Register(MoveTemp(HistoryCommand));
+
     FCommandDesc PaletteCommand("palette.open", "Search or Run");
     PaletteCommand.Category = "Edit";
-    PaletteCommand.Description = "Opens the command palette, to find any command by name and run it.";
+    PaletteCommand.Description = "Opens the palette, which finds assets, commands, settings, panels and entities.";
     PaletteCommand.Shortcut = "Ctrl K";
-    PaletteCommand.Run = [this](const MCommandArguments&)
+    PaletteCommand.Inputs.Add(FCommandInput::MakeOptional("search", "text", "What to search for, such as \"@Crate\""));
+    PaletteCommand.Run = [this](const MCommandArguments& Arguments)
     {
-        GetTool<SCommandPalette>().Open();
+        GetTool<SCommandPalette>().Open(Arguments.GetArgumentOr("search", ""));
         return FCommandResult();
     };
     Commands->Register(MoveTemp(PaletteCommand));
@@ -430,6 +442,7 @@ TResult<FCommandResult> MEditor::RunOpenAsset(const MCommandArguments& Arguments
     const TResult<FAssetEntry> Entry = Application->GetSubsystem<MAssetRegistry>().Resolve(Arguments.GetArgument("asset"));
     ENGINE_RETURN_IF_ERROR(Entry);
     const FString Id = Entry->Id.ToString();
+    GetTool<SCommandPalette>().NoteOpened(Entry->Id);
     if (Entry->Type != FWorldAssetTypes::Scene && Entry->Type != FWorldAssetTypes::Prefab)
     {
         return Commands->Run("asset.view", MCommandArguments().SetArgument("asset", Id), EChangeSource::Editor);

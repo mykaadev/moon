@@ -149,8 +149,9 @@ public: // Functions
     /** Draws a text field that writes each letter, such as for a search, in Tone's color */
     static bool TextField(FStringView Id, FString& Value, FStringView Hint = "", EUIFont Font = EUIFont::Text, EUITone Tone = EUITone::Normal, FUISite Site = FUISite::Here());
 
-    /** Draws a frameless mono command field; reports Enter and Escape */
-    static EUIFieldEvent CommandField(FStringView Id, FString& Value, FStringView Hint, bool bFocus, const TFunction<TOptional<FString>(EUIFieldKey)>& OnKey);
+    /** Draws a frameless command field in Font; reports Enter and Escape, and with bFocus the cursor goes to the end */
+    static EUIFieldEvent CommandField(FStringView Id, FString& Value, FStringView Hint, bool bFocus,
+        const TFunction<TOptional<FString>(EUIFieldKey)>& OnKey, EUIFont Font = EUIFont::Mono);
 
     /** Draws a text field that writes once, on Enter, Tab or a click elsewhere; Escape takes it back */
     static EUIFieldEvent ValueField(
@@ -519,6 +520,9 @@ public: // Functions
 
     /** Starts dialog Id, opened with OpenConfirm; when true, draw it and call EndDialog */
     [[nodiscard]] static bool BeginDialog(FStringView Id);
+
+    /** Starts a dialog like BeginDialog at the window's top, without padding; a click beside it closes it */
+    [[nodiscard]] static bool BeginTopDialog(FStringView Id);
 
     /** Ends BeginDialog */
     static void EndDialog();

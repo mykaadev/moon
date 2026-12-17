@@ -352,29 +352,55 @@ bool SUI::WasEntered()
         && (ImGui::IsKeyPressed(ImGuiKey_Enter, false) || ImGui::IsKeyPressed(ImGuiKey_KeypadEnter, false));
 }
 
-EUIFieldEvent SUI::CommandField(FStringView Id, FString& Value, FStringView Hint, bool bFocus, const TFunction<TOptional<FString>(EUIFieldKey)>& OnKey)
+// What the command field's callback works with
+struct FUICommandFieldState final
+{
+    /** Asks the owner about Tab, Up and Down */
+    const TFunction<TOptional<FString>(EUIFieldKey)>* OnKey = nullptr;
+
+    /** Where it is kept that the cursor must go to the end */
+    int* ToEnd = nullptr;
+};
+
+EUIFieldEvent SUI::CommandField(FStringView Id, FString& Value, FStringView Hint, bool bFocus,
+    const TFunction<TOptional<FString>(EUIFieldKey)>& OnKey, EUIFont Font)
 {
     FUITextBuffer Buffer = FUIImGui::ToTextBuffer(Value);
 
-    const SUIFontScope Scope(EUIFont::Mono);
+    const SUIFontScope Scope(Font);
     const FString Label = FString::Format("##{}", Id);
     const FString HintText(Hint);
+    FUICommandFieldState State;
+    State.OnKey = &OnKey;
+    State.ToEnd = ImGui::GetStateStorage()->GetIntRef(ImGui::GetID(Label.GetCStr()), 0);
     if (bFocus)
     {
         ImGui::SetKeyboardFocusHere();
+        *State.ToEnd = 1;
     }
-    const ImGuiInputTextFlags Flags = ImGuiInputTextFlags_EnterReturnsTrue | ImGuiInputTextFlags_CallbackCompletion | ImGuiInputTextFlags_CallbackHistory;
+    const ImGuiInputTextFlags Flags = ImGuiInputTextFlags_EnterReturnsTrue | ImGuiInputTextFlags_CallbackCompletion
+        | ImGuiInputTextFlags_CallbackHistory | ImGuiInputTextFlags_CallbackAlways;
 
     // Hands Tab, Up and Down to the owner, and replaces the text when the owner returns some
     const ImGuiInputTextCallback HandleKey = [](ImGuiInputTextCallbackData* Data) -> int
     {
-        const TFunction<TOptional<FString>(EUIFieldKey)>& OnFieldKey = *static_cast<const TFunction<TOptional<FString>(EUIFieldKey)>*>(Data->UserData);
+        const FUICommandFieldState& Field = *static_cast<const FUICommandFieldState*>(Data->UserData);
+        if (Data->EventFlag == ImGuiInputTextFlags_CallbackAlways)
+        {
+            if (*Field.ToEnd != 0)
+            {
+                *Field.ToEnd = 0;
+                Data->CursorPos = Data->BufTextLen;
+                Data->ClearSelection();
+            }
+            return 0;
+        }
         EUIFieldKey Key = EUIFieldKey::Tab;
         if (Data->EventFlag == ImGuiInputTextFlags_CallbackHistory)
         {
             Key = Data->EventKey == ImGuiKey_UpArrow ? EUIFieldKey::Up : EUIFieldKey::Down;
         }
-        if (const TOptional<FString> Text = OnFieldKey(Key))
+        if (const TOptional<FString> Text = (*Field.OnKey)(Key))
         {
             Data->DeleteChars(0, Data->BufTextLen);
             Data->InsertChars(0, Text->GetCStr());
@@ -386,11 +412,12 @@ EUIFieldEvent SUI::CommandField(FStringView Id, FString& Value, FStringView Hint
     ImGui::PushStyleColor(ImGuiCol_FrameBg, FUIImGui::ToVec4(FColor::Transparent()));
     ImGui::PushStyleColor(ImGuiCol_FrameBgHovered, FUIImGui::ToVec4(FColor::Transparent()));
     ImGui::PushStyleColor(ImGuiCol_FrameBgActive, FUIImGui::ToVec4(FColor::Transparent()));
+    ImGui::PushStyleColor(ImGuiCol_NavCursor, FUIImGui::ToVec4(FColor::Transparent()));
     ImGui::PushStyleVar(ImGuiStyleVar_FrameBorderSize, 0.0f);
     const bool bSubmitted = ImGui::InputTextWithHint(Label.GetCStr(), HintText.GetCStr(), Buffer.GetData(), static_cast<size_t>(Buffer.Num()), Flags,
-        HandleKey, const_cast<TFunction<TOptional<FString>(EUIFieldKey)>*>(&OnKey));
+        HandleKey, &State);
     ImGui::PopStyleVar();
-    ImGui::PopStyleColor(3);
+    ImGui::PopStyleColor(4);
     Value = FString(FStringView(Buffer.GetData()));
     if (bSubmitted)
     {

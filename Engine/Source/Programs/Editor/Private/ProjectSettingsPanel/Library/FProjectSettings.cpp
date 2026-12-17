@@ -16,10 +16,12 @@ void FProjectSettings::RegisterCommands(MEditorTool& Tool, FProjectSettingsData&
     Open.Description = "Opens Settings on a section, such as --section=Rendering or "
                        "--section=\"Keyboard Shortcuts\".";
     Open.Shortcut = "Ctrl ,";
-    Open.Inputs = {FCommandInput::MakeOptional("section", "text", "The section to show; left out, General")};
+    Open.Inputs = {FCommandInput::MakeOptional("section", "text", "The section to show; left out, General"),
+        FCommandInput::MakeOptional("search", "text", "Shows only the settings with this in their name")};
     Open.Run = [&Data, &Editor](const MCommandArguments& Arguments) -> TResult<FCommandResult>
     {
         Show(Data, Editor, Arguments.GetArgumentOr("section", "General"));
+        SetSearch(Data, Arguments.GetArgumentOr("search", ""));
         return FCommandResult();
     };
     Tool.RegisterCommand(MoveTemp(Open));

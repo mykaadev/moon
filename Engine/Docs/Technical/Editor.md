@@ -42,9 +42,20 @@ A small window with the moon shows at once. It names the step that the editor is
 
 Drag the tab of a panel to move the panel. To keep your arrangement, use **Window > Layout > Save Layout As…**. To go back to the first one, use **Window > Layout > Reset to Default**.
 
-To open a closed panel, use the **Window** menu. To open **History**, select **Edit > Undo History…**. To open **Scenes**, press `Ctrl K`, type `Show Panel`, and give `--panel=Scene.Scenes`.
+To open a closed panel, use the **Window** menu. To open **History**, select **Edit > Undo History…**. To open **Scenes**, press `Ctrl K` and run `panel.show --panel=Scene.Scenes`.
 
-`Ctrl K` finds all commands of the editor by name. Use it when you do not know where a command is.
+## Find anything
+
+Press `Ctrl K` and type. One search finds assets, commands, settings, panels and entities. `Enter` opens the chosen row, or runs it.
+
+| Type | To search |
+| --- | --- |
+| Only text | Everything |
+| `>` | Commands |
+| `/` | Assets |
+| `@` | Entities of the open scene |
+
+A command that needs a value waits for it: type the value and press `Enter`. `Up` brings back the last line. `Ctrl B` shows the chosen asset in the **Content Browser**. With no text, you see the open and the recent assets.
 
 ## Look around
 
@@ -231,6 +242,7 @@ To change a shortcut, open **Edit > Settings… > Keyboard Shortcuts**, click it
 | `Ctrl Q` | Quit |
 | **Edit** | |
 | `Ctrl Z`, `Ctrl Y` | Undo, redo |
+| `Ctrl H` | Every change, to go back to one |
 | `Ctrl X`, `Ctrl C`, `Ctrl V` | Cut, copy, paste |
 | `Ctrl D`, `Del` | Duplicate, delete |
 | `F2` | Rename the selected entity |
@@ -238,7 +250,7 @@ To change a shortcut, open **Edit > Settings… > Keyboard Shortcuts**, click it
 | `Ctrl Alt Z`, `Ctrl Alt Y` | The selection before, the selection after |
 | `Ctrl G`, `Ctrl Shift G` | Group, ungroup |
 | `Ctrl Shift N` | Create an entity |
-| `Ctrl K` | Search for a command and run it |
+| `Ctrl K` | Find an asset, a command, a setting, a panel or an entity |
 | `Ctrl ,` | Settings |
 | **Viewport** | |
 | `Q`, `W`, `E`, `R` | Select, move, rotate, scale |
