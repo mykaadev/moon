@@ -25,7 +25,7 @@ bool SUI::ToggleChip(FStringView Id, FStringView Label, FColor Color, bool bOn)
     const bool bClicked = ImGui::InvisibleButton(ButtonId.GetCStr(), ImVec2(Size.x, FMath::Max(Size.y, ImGui::GetFrameHeight())));
     const bool bHovered = ImGui::IsItemHovered();
 
-    // Off: the color's border and text, a faint fill under the mouse; on: filled with the color, dark text
+    // Off: the color's border and text; on: filled with the color, dark text
     ImDrawList* const DrawList = ImGui::GetWindowDrawList();
     const float Rounding = Size.y * 0.5f;
     if (bOn)

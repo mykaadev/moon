@@ -3,17 +3,11 @@
 #include "CoreMinimal.h"
 #include "UI/Data/FUIWidgetRecord.h"
 
-// Records the widgets of each frame for the UI inspector: their type, box, state, style
-// tokens and the line that drew them, nested in the windows and containers that hold them.
-// It records only while something asks for it each frame, so widgets cost one check while no
-// inspector looks. AssetTypes and tokens are text literals, kept by view
-//
-//     Recorder.Start(); // each frame the inspector is open
-//     for (const FUIWidgetRecord& Widget : Recorder.GetLastFrame()) { ... }
+// Records each frame's widgets for the UI inspector; only while asked
 class MUIWidgetRecorder final
 {
 public: // Functions
-    /** Records this frame and the next; recording stops at the end of a frame in which no one called it */
+    /** Records this frame and the next; it stops after a frame no one called it */
     void Start();
 
     /** True while recording */
@@ -22,16 +16,16 @@ public: // Functions
     /** Ends the frame recorded so far, which GetLastFrame then gives, and starts the next one */
     void BeginFrame();
 
-    /** Adds the widget drawn last, with the shown part of Id. A widget built from another one, with the same box, takes its place */
+    /** Adds the last drawn widget with the shown part of Id */
     void AddLastWidget(FStringView Type, FStringView Id, FStringView Tokens, FUISite Site);
 
-    /** Names the widget drawn last by the shown part of Name when it has no id, such as an icon button by its tooltip */
+    /** Names the last drawn widget by the shown part of Name when it has no id */
     void NameLastWidget(FStringView Name);
 
-    /** Starts a container with the screen box Min to Max that holds the widgets drawn until EndContainer. A box with no size grows to hold its widgets. A window of its own, such as a menu, has no parent and its own layer */
+    /** Starts a container with screen box Min to Max for widgets until EndContainer */
     void BeginContainer(FStringView Type, FStringView Id, FStringView Tokens, FUISite Site, FVector2 Min, FVector2 Max, bool bOwnWindow = false);
 
-    /** Adds Widget, which no UI item drew, such as a widget of a game screen, and returns its index in this frame. A Parent of -1 puts it in the open container, or behind every window with bBehindWindows */
+    /** Adds Widget that no UI item drew, such as a game screen widget */
     int32 AddWidget(FUIWidgetRecord Widget, bool bBehindWindows = false);
 
     /** Ends BeginContainer */
@@ -51,7 +45,7 @@ private:
         bool bFixedBox = false;
     };
 
-    /** The id a person reads: up to the first line break, without a hidden "##" part; only the hidden part when nothing comes before it */
+    /** The id a person reads, without the hidden "##" part */
     [[nodiscard]] static FStringView GetShownId(FStringView Text);
 
     /** How far in front the window being drawn is; a higher layer covers a lower one */

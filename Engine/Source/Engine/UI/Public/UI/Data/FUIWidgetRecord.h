@@ -3,9 +3,7 @@
 #include "CoreMinimal.h"
 #include "UI/Data/FUISite.h"
 
-// One widget drawn in a frame, as the UI inspector sees it: what it is, where it is on the
-// screen, its state, the style tokens it reads, the line of code that drew it and, for a widget
-// that a file lays out, the line of that file
+// One widget drawn in a frame, as the UI inspector sees it
 struct FUIWidgetRecord final
 {
     /** A fact about the widget beyond its box and state, such as its anchor */
@@ -33,7 +31,7 @@ struct FUIWidgetRecord final
     /** The index of the widget that holds it in the frame's records, or -1 for a window */
     int32 Parent = -1;
 
-    /** For a widget without a parent, how far in front its window is: a higher layer covers a lower one */
+    /** For a widget without a parent, how far in front its window is */
     int32 Layer = 0;
 
     /** The style tokens the widget reads, separated by commas, such as "Field, Text, FramePadding" */
@@ -54,7 +52,7 @@ struct FUIWidgetRecord final
     /** True when it has the keyboard focus */
     bool bFocused = false;
 
-    /** The file that lays it out, such as a game screen's .widget file; empty for a widget that code places */
+    /** The file that lays it out, such as a game screen's .widget file */
     FString AssetFile;
 
     /** The line in AssetFile */

@@ -7,19 +7,17 @@
 #include "UI/Data/FUIPanelState.h"
 #include "UI/UITypes.h"
 
-// The panels that the UI draws, docked or floating. The UI module makes it; tools and games add
-// their panels when they start and remove them when they stop, so it takes panels after the
-// registries froze
+// The panels the UI draws, docked or floating
 class MUIPanelRegistry final : public MRegistry
 {
 public: // Functions
     /** Makes an empty registry that takes panels at any time */
     MUIPanelRegistry() { bRegistersAfterFreeze = true; }
 
-    /** Adds a panel. Checks that its id is new, naming both modules otherwise. The registry keeps its own copy of the id texts */
+    /** Adds a panel; checks its id is new, naming both modules otherwise */
     void Register(FUIPanelDesc Desc);
 
-    /** An id equal to Id whose text the registry keeps while it lives, for ids held longer than their caller's text */
+    /** An id equal to Id whose text the registry keeps while it lives */
     [[nodiscard]] FName KeepId(FName Id);
 
     /** Removes the panel Id. Does nothing when there is none */
@@ -55,13 +53,13 @@ public: // Functions
     /** The open state of every panel known, for saving */
     [[nodiscard]] FUIPanelState SaveState() const;
 
-    /** Restores a saved state. Applies to the panels registered now and to those that register later; ids of unknown panels are kept */
+    /** Restores a saved state for current and later panels; ids of unknown panels are kept */
     void LoadState(const FUIPanelState& State);
 
     /** Forgets the saved state: every panel goes back to being open or closed as its description wants */
     void ResetState();
 
-    /** True when a saved state was loaded or a panel was opened or closed, so the panels are no longer as their defaults left them */
+    /** True when a saved state was loaded or a panel was opened or closed */
     [[nodiscard]] bool HasSavedState() const { return !SavedOpen.IsEmpty() || !SavedClosed.IsEmpty(); }
 
 private: // Variables

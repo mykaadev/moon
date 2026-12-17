@@ -5,9 +5,7 @@
 #include "Developer/UIInspector/UI/SUIInspectorPanel.h"
 #include "Settings/TSetting.h"
 
-// The UI inspector as a tool: it holds what the inspector picked and changed, keeps the widgets
-// recording while its panel draws, applies the style tokens the user changed, and runs the
-// inspector's commands. Its panel and its commands share it
+// The UI inspector as a tool; holds picks and edits
 class MUIInspectorTool final
 {
 public: // Functions
@@ -26,7 +24,7 @@ public: // Functions
     /** The code editor's command line, or empty when none is set */
     [[nodiscard]] FString GetCodeEditor() const;
 
-    /** Runs ui.inspect: opens or closes the panel, or describes and picks the widget at a point of the last frame */
+    /** Runs ui.inspect: opens or closes the panel, or picks the widget at a point */
     [[nodiscard]] TResult<struct FCommandResult> RunInspect(const class MCommandArguments& Arguments);
 
     /** Runs ui.pick: opens the panel and starts a pick, or ends the pick going on */

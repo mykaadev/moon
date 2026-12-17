@@ -36,7 +36,7 @@ void SUI::TextInFont(FStringView Text, EUIFont Font, EUITone Tone, FUISite Site)
 
 void SUI::ColoredTextInFont(FStringView Text, EUIFont Font, FColor Color)
 {
-    // On a line aligned to fields, text in another size keeps the line's middle; the next item on the line keeps the line's own
+    // On a field-aligned line, other-size text keeps the line's middle
     const float LineFontSize = ImGui::GetFontSize();
     const SUIFontScope Scope(Font);
     ImGuiWindow* const Window = ImGui::GetCurrentWindow();

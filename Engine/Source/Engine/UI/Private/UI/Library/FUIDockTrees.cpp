@@ -67,8 +67,7 @@ void FUIDockTrees::BuildSplit(FBuild& Build, const FUILayoutNode& Node, uint32 D
         return;
     }
 
-    // Splitting hands the central area to the side opposite the split direction, so split
-    // toward the side that does not hold it
+    // A split gives the central area to the opposite side
     const bool bCentralFirst = FUILayouts::ContainsCentral(Build.Layout, Node.Children[0]);
     const float Ratio = GetSplitRatio(Build, Node, DockNode);
     ImGuiID First = 0;
@@ -229,7 +228,7 @@ bool FUIDockTrees::Capture(const FUIDockTree& Tree, uint32 DockSpaceId, float Sc
     TMap<uint32, int32> Leaves;
     (void)CaptureNode(Tree, Root->ID, Layout, Leaves);
 
-    // Windows rather than registered panels, so panels that unregister before the last save keep their place
+    // Windows rather than registered panels, so unregistered panels keep their place
     const ImGuiViewport* const Viewport = ImGui::GetMainViewport();
     for (const ImGuiWindow* const Window : ImGui::GetCurrentContext()->Windows)
     {

@@ -25,10 +25,4 @@ struct FUIPanel final
     FString Module;
 };
 
-// The panels of one application, and which of them are open. It remembers the open state
-// of panels between runs, also for panels that register after the state was loaded
-//
-//     FUIPanelDesc Stats("MyGame.Stats", "Stats");
-//     Stats.Draw = [this]() { DrawStats(); };
-//     Application.GetUI().GetPanels().Register(Stats);
-//     Application.GetUI().GetPanels().Unregister("MyGame.Stats");   // in OnShutdown
+// The panels of one application and which are open

@@ -31,7 +31,7 @@ struct FUILayoutNode final
     /** For a tab stack: true for the central area, which shows the game or the viewport through it */
     bool bCentral = false;
 
-    /** For a tab stack: the default docks it collects, so panels that the layout does not name land in it */
+    /** For a tab stack: the default docks it collects */
     TArray<EUIDock> Docks;
 };
 
@@ -48,21 +48,7 @@ struct FUILayoutFloating final
     FVector2 Size;
 };
 
-// Where every panel goes: a tree of splits and tab stacks, the floating panels, and which
-// panels are open. Saved as TOML in a fixed order, so files are easy to read and to diff:
-//
-//     [Layout]                      [[Node]]
-//     Name = "Debug"                Id = 2
-//     Format = 1                    Tabs = ["Debug.Output", "Debug.Insights"]
-//                                   Active = "Debug.Insights"
-//     [[Node]]                      Docks = ["Bottom"]
-//     Id = 1
-//     Split = "Y"                   [[Floating]]
-//     Ratio = 0.7                   Panel = "Debug.Stats"
-//     Children = [3, 2]             Rect = [40, 60, 320, 240]
-//
-// Panel ids that no panel has at the moment are kept, so a layout survives a plugin that
-// is switched off
+// Where every panel goes; saved as ordered TOML
 struct FUILayout final
 {
 public: // Variables

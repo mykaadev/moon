@@ -2,10 +2,7 @@
 
 #include "CoreMinimal.h"
 
-// The files of the engine's fonts, compiled into the program, so every application has them. The UI draws with
-// them, and so does what shows before the UI is there, such as a splash
-//
-//     Desc.Fonts = FUIFontFiles::GetAll();
+// The engine's font files compiled into the program
 class FUIFontFiles final
 {
 public: // Functions

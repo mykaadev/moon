@@ -2,8 +2,7 @@
 
 #include "CoreMinimal.h"
 
-// What a drag carries over a canvas: whether it is over it now, whether it was let go there
-// in this frame, and what it carries
+// What a drag carries over a canvas, including its payload
 struct FUIDrop final
 {
     /** True while a drag of the asked type is over the canvas */

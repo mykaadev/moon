@@ -37,7 +37,7 @@ void SUIOverlays::DrawSaveLayoutDialog(MUIContext& Context)
 
 EUIConfirm SUIOverlays::DrawSaveLayoutForm(MUIContext& Context)
 {
-    // A compact dialog: the title, the name (red with the reason when it cannot be saved), and the keys and buttons
+    // A compact dialog: the title, the name, and the keys and buttons
     SUI::Heading("Save Layout as");
     if (ImGui::IsWindowAppearing())
     {

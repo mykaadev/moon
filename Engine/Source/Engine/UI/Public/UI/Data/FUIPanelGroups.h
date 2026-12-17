@@ -3,8 +3,7 @@
 #include "CoreMinimal.h"
 #include "Strings/FName.h"
 
-// The groups panels are listed under in the Window menu. Every module that registers a panel names
-// its group from here, so a group is spelled once
+// The Window menu groups for panels
 struct FUIPanelGroups final
 {
     /** The group of a panel that names none */

@@ -201,7 +201,7 @@ void SUI::CloseDialog()
 
 EUIConfirm SUI::DialogButtons(FStringView ConfirmLabel, EUIButton ConfirmType, bool bCanConfirm, bool bTakeKeys)
 {
-    // Enter takes the default: the confirm button, or Cancel when the confirm button destroys something
+    // Enter takes the default: the confirm button, or Cancel if confirm destroys
     const bool bEnter = bTakeKeys && (ImGui::IsKeyPressed(ImGuiKey_Enter) || ImGui::IsKeyPressed(ImGuiKey_KeypadEnter));
     const bool bEscape = bTakeKeys && ImGui::IsKeyPressed(ImGuiKey_Escape);
     const bool bConfirmIsDefault = ConfirmType != EUIButton::Danger;

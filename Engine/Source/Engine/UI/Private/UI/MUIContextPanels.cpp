@@ -33,8 +33,7 @@ void MUIContext::FocusPanel(FName Id)
         return;
     }
 
-    // Opening a panel to show something is not a change of layout: once it has settled, the layout as it then
-    // stands is the one to compare with
+    // Opening a panel to show something is no layout change
     if (!Panel->bOpen && !CurrentLayout.bModified)
     {
         FramesSinceLayoutBuilt = 0;
@@ -138,7 +137,7 @@ void MUIContext::BuildPendingLayout(uint32 DockSpaceId)
         TResult<FUILayout> Default = FUILayouts::FindLayout(DefaultLayoutName, GetSavedLayoutDirectory());
         PendingLayout = Default.IsOk() ? Default.StealValue() : FUILayout();
 
-        // The panels the user opened and closed last time win over the layout's lists; without that, the layout's lists decide
+        // Panels the user opened and closed last time win over the layout's lists
         if (Panels.HasSavedState() || !Default.IsOk())
         {
             PendingLayout->Panels = Panels.SaveState();
@@ -172,9 +171,7 @@ void MUIContext::DrawPanel(const FUIPanel& Panel)
         NoteFrontTab(Desc);
     }
 
-    // Docking places windows through their settings, which live in memory only. A tab is only
-    // its title: the tab menu and the Window menu close panels, so there are no close buttons,
-    // no tab-list button and no collapse arrow
+    // Docking places windows through in-memory settings; tabs are only titles
     ImGuiWindowClass Class;
     Class.DockNodeFlagsOverrideSet = ImGuiDockNodeFlags_NoWindowMenuButton | ImGuiDockNodeFlags_NoCloseButton;
     ImGui::SetNextWindowClass(&Class);
@@ -226,7 +223,7 @@ void MUIContext::DrawPanel(const FUIPanel& Panel)
 
 void MUIContext::PlaceFloatingPanel(const FUIPanelDesc& Desc)
 {
-    // Setting the position takes a docked window out of its dock. A floating panel stays inside the window
+    // Setting the position takes a docked window out of its dock
     const FUILayoutFloating* const Floating = PendingFloating.Find(Desc.Id);
     if (Floating == nullptr)
     {
@@ -270,7 +267,7 @@ void MUIContext::PlacePanels(uint32 DockSpaceId)
 
 void MUIContext::PlaceNewPanels(uint32 DockSpaceId)
 {
-    // Panels that the layout does not place go where the layout keeps their id, or else to their default dock, once
+    // Panels the layout does not place go where it keeps their id, or the default dock
     for (const FUIPanel& Panel : Panels.GetPanels())
     {
         if (PlacedPanels.Contains(Panel.Desc.Id))
@@ -351,7 +348,7 @@ FVector2 MUIContext::GetFloatPosition(const FUIPanelDesc& Desc, FVector2 Size) c
 
 void MUIContext::DrawTabMenu(const FUIPanel& Panel)
 {
-    // Right after Begin, the last item is the panel's tab or title bar, and the current window is the panel's
+    // Right after Begin, the last item is the panel's tab or title bar
     const ImGuiDockNode* const DockNode = ImGui::GetWindowDockNode();
     // The menu's window takes the border while it begins
     ImGui::PushStyleColor(ImGuiCol_Border, FUIImGui::ToVec4(Style.Colors.PopupLine));

@@ -2,8 +2,7 @@
 
 #include "CoreMinimal.h"
 
-// The UI's tools for developers: the UI inspector's panel, commands and setting. Shipping builds
-// leave them out, and there Register adds nothing
+// The UI inspector's panel, commands and setting for developers
 class FUIDeveloper final
 {
 public: // Variables

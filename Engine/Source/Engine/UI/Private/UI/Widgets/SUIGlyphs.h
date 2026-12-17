@@ -4,7 +4,7 @@
 
 #include <imgui.h>
 
-// Where a glyph's visible shape sits, so icons are centered on what the eye sees rather than on the font's line
+// Where a glyph's visible shape sits, so icons are centered on what the eye sees
 class SUIGlyphs final
 {
 public: // Functions
@@ -17,7 +17,6 @@ private: // Functions
     /** The first character of Text */
     [[nodiscard]] static ImWchar GetFirst(FStringView Text);
 
-    /** The middle of Glyph's visible shape, from where its text is drawn: the font atlas's pixels of the glyph, without
-        the empty rows and columns that the atlas keeps around it */
+    /** The middle of Glyph's visible shape, ignoring the empty atlas rows and columns around it */
     [[nodiscard]] static ImVec2 GetVisibleMiddle(const ImFontGlyph& Glyph);
 };

@@ -37,7 +37,7 @@ void SUI::EndMainMenuBar()
 
 bool SUI::BeginBottomBar(FStringView Id, float Height, EUISurface Surface)
 {
-    // A side bar of the main viewport: ImGui takes its height out of the work area that the dock space fills
+    // A side bar of the main viewport: ImGui takes its height out of the work area
     const FUIColors& Colors = GetStyle().Colors;
     ImGui::PushStyleColor(ImGuiCol_WindowBg, FUIImGui::ToVec4(FUIStyles::GetSurfaceColor(GetStyle(), Surface)));
     ImGui::PushStyleColor(ImGuiCol_MenuBarBg, FUIImGui::ToVec4(FUIStyles::GetSurfaceColor(GetStyle(), Surface)));
@@ -65,8 +65,7 @@ void SUI::MenuBarBrand(FStringView Name)
 
 bool SUI::BeginMenu(FStringView Label, bool bEnabled, FUISite Site)
 {
-    // The menu's window takes the border while it begins
-    // Inside a menu, the label lines up with the items' titles, after their mark column
+    // The menu window takes the border while it begins
     const FString Text(Label);
     const bool bInMenu = ImGui::GetCurrentWindow()->DC.LayoutType == ImGuiLayoutType_Vertical;
     const float Indent = Scaled(12.0f) + Scaled(8.0f);
@@ -88,7 +87,7 @@ bool SUI::BeginMenu(FStringView Label, bool bEnabled, FUISite Site)
         }
     }
 
-    // The menu's title is the last item, in the window that holds it; the open menu is a window of its own
+    // The menu's title is the last item, in the window that holds it
     if (MUIWidgetRecorder* const Recorder = FindRecording())
     {
         Recorder->AddLastWidget("Menu", Label, "Hover, Text", Site);

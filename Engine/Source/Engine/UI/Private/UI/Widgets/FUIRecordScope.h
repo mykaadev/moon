@@ -5,18 +5,11 @@
 #include "UI/MUIWidgetRecorder.h"
 #include "UI/Widgets/SUI.h"
 
-// Records the widget drawn last for the UI inspector when the scope ends, while the inspector
-// is open. A widget opens one first, so its record comes after it drew, even on a return
-//
-//     bool SUI::Checkbox(FStringView Label, bool& bValue, FUISite Site)
-//     {
-//         const FUIRecordScope Record("Checkbox", Label, "Field, Text, Accent", Site);
-//         return ImGui::Checkbox(...);
-//     }
+// Records the last drawn widget for the UI inspector when the scope ends
 class FUIRecordScope final
 {
 public: // Functions
-    /** Starts the scope of a widget of Type named Id, which reads the style tokens Tokens and was drawn at Site. Type and Tokens are text literals */
+    /** Starts the scope of widget Type named Id, reading style tokens Tokens */
     FUIRecordScope(FStringView InType, FStringView InId, FStringView InTokens, FUISite InSite)
         : Type(InType), Id(InId), Tokens(InTokens), Site(InSite)
     {

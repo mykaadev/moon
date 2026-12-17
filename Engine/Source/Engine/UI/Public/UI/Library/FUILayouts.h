@@ -3,7 +3,7 @@
 #include "CoreMinimal.h"
 #include "UI/Data/FUILayout.h"
 
-// Reads and writes layout files, knows the preset layouts, and answers questions about a layout's tree
+// Reads and writes layout files and knows the preset layouts
 class FUILayouts final
 {
 public: // Functions
@@ -36,8 +36,7 @@ public: // Functions
     /** True when Name is a preset's name, compared without regard to case */
     [[nodiscard]] static bool IsPreset(FStringView Name);
 
-    /** Fails with a message when Name cannot name a saved layout: empty, a preset's name, or with a character other
-        than letters, digits, spaces, '-' and '_' */
+    /** Fails with a message when Name cannot name a saved layout */
     [[nodiscard]] static TResult<void> CheckName(FStringView Name);
 
     /** Layout's node with Id, or null */
@@ -55,7 +54,7 @@ public: // Functions
     /** What Layout shows, without sizes: the splits, the tabs, the floating panels and the open panels */
     [[nodiscard]] static FString GetShape(const FUILayout& Layout);
 
-    /** Every panel id that Layout names, in its tabs, floating panels and open or closed lists, sorted and once each */
+    /** Every panel id that Layout names, sorted and once each */
     [[nodiscard]] static TArray<FString> GetPanelIds(const FUILayout& Layout);
 
 private: // Types

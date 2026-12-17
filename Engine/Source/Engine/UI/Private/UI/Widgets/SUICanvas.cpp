@@ -288,7 +288,7 @@ float SUICanvas::TextLines(FVector2 Position, float InWidth, int32 MaxLines, FSt
         const char* LineEnd = Font->CalcWordWrapPosition(FontSize, Cursor, End, Width);
         LineEnd = LineEnd > Cursor ? LineEnd : End;
 
-        // A word cut in two breaks where a capital starts one of its parts, so "MaterialSpheres" splits as two words
+        // A word cut in two breaks where a capital starts one of its parts
         if (LineEnd < End && *LineEnd != ' ' && *(LineEnd - 1) != ' ')
         {
             for (const char* Split = LineEnd; Split > Cursor + 1 && *(Split - 1) != ' '; --Split)

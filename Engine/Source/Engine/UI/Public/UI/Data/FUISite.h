@@ -2,10 +2,7 @@
 
 #include "CoreMinimal.h"
 
-// The line of code that drew a widget or registered a panel. A widget takes it as its last
-// parameter with FUISite::Here() as the default, so each call records the caller's line
-//
-//     static bool Button(FStringView Label, FUISite Site = FUISite::Here());
+// The code line that drew a widget or registered a panel
 struct FUISite final
 {
     /** The source file, as the compiler named it */
@@ -14,7 +11,7 @@ struct FUISite final
     /** The line in File */
     int32 Line = 0;
 
-    /** The site of the call that uses this as a default argument or a default member value; empty in Shipping, which keeps no source paths */
+    /** The site of the call using this as a default argument or member value; empty in Shipping */
 #if ENGINE_BUILD_SHIPPING
     [[nodiscard]] static consteval FUISite Here()
     {

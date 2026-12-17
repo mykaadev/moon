@@ -9,7 +9,7 @@ void MUIContext::BuildLayout(const FUILayout& Layout, uint32 DockSpaceId)
     PendingFloating.Clear();
     PendingMoves.Clear();
 
-    // The panels that the layout names open; the panels it does not name open as their description wants
+    // The panels the layout names open; other panels open as their description wants
     Panels.ResetState();
     TArray<FName> Docked;
     TArray<FName> ActiveTabs;
@@ -32,7 +32,7 @@ void MUIContext::BuildLayout(const FUILayout& Layout, uint32 DockSpaceId)
         PlacedPanels.Add(FloatingPanel->Desc.Id);
     }
 
-    // A layout that lists which panels are open has the last word, except over panels asked to come to the front
+    // A layout that lists open panels has the last word, except over panels to focus
     Panels.LoadState(Layout.Panels);
     for (const FName Id : PanelsToFocus)
     {

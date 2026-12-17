@@ -3,7 +3,7 @@
 #include "CoreMinimal.h"
 #include "UI/UITypes.h"
 
-// The dock nodes of a built layout: the node of each dock position, and the tabs the layout names that no panel has
+// The dock nodes of a built layout, and the tabs the layout names that no panel has
 struct FUIDockTree final
 {
     /** The number of dock positions, Floating being the last */
@@ -12,6 +12,6 @@ struct FUIDockTree final
     /** The dock node of each dock position, or 0 */
     TStaticArray<uint32, DockCount> Nodes;
 
-    /** Panel ids that the layout names but no panel has, by the dock node they belong to, kept for saving */
+    /** Panel ids that the layout names but no panel has, by dock node */
     TMap<uint32, TArray<FString>> UnknownTabs;
 };

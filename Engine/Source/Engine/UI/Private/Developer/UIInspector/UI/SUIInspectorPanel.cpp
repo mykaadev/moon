@@ -24,7 +24,7 @@ void SUIInspectorPanel::Draw()
     const FUIInspectorData& Data = Tool.GetData();
     const TArrayView<const FUIWidgetRecord> Widgets = Tool.GetLastFrame();
 
-    // While picking, the widget under the mouse shows in the tree and the facts, unless the mouse is on this panel
+    // While picking, the widget under the mouse shows in the tree and the facts
     const ImVec2 Position = ImGui::GetWindowPos();
     const ImVec2 Size = ImGui::GetWindowSize();
     const ImVec2 Mouse = ImGui::GetMousePos();
@@ -89,8 +89,7 @@ void SUIInspectorPanel::DrawToolbar()
 
 int32 SUIInspectorPanel::DrawTree(TArrayView<const FUIWidgetRecord> Widgets, TArrayView<const int32> Shown)
 {
-    // Every window, and inside each row that holds the picked widget its children: a fold arrow,
-    // the type's icon, the type and the id
+    // Rows for every window and, in rows holding the pick, their children
     static constexpr float LevelStep = 14.0f;
     FUIColumn Columns[1];
     Columns[0].Label = "Widget";
@@ -161,7 +160,7 @@ int32 SUIInspectorPanel::DrawTree(TArrayView<const FUIWidgetRecord> Widgets, TAr
 
 void SUIInspectorPanel::DrawPickLayer(TArrayView<const FUIWidgetRecord> Widgets, TArrayView<const int32> Under, bool bMouseOnPanel)
 {
-    // Esc ends the pick and nothing else, such as a game playing in the editor; the game gets no keys while it lasts
+    // Esc ends the pick and nothing else, and the game gets no keys meanwhile
     SUI::HoldShortcut("Esc");
     ImGui::SetNextFrameWantCaptureKeyboard(true);
     if (SUI::IsShortcutPressed("Esc", true))
@@ -170,8 +169,7 @@ void SUIInspectorPanel::DrawPickLayer(TArrayView<const FUIWidgetRecord> Widgets,
         return;
     }
 
-    // A window with no background in front of all others takes the clicks meant for the widgets
-    // below; over this panel the mouse passes through, so its own tools still work
+    // A transparent window in front takes clicks meant for widgets below
     const ImGuiViewport* const Viewport = ImGui::GetMainViewport();
     ImGuiWindowFlags Flags = ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoBackground | ImGuiWindowFlags_NoMove
         | ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoDocking | ImGuiWindowFlags_NoNav | ImGuiWindowFlags_NoFocusOnAppearing;
@@ -251,8 +249,7 @@ void SUIInspectorPanel::DrawHighlight(const FUIWidgetRecord& Widget)
 
 void SUIInspectorPanel::DrawFacts(const FUIWidgetRecord& Widget) const
 {
-    // A label column and a value column: the box and padding with the colors of their marks on
-    // the screen, more facts, the state as chips, the line of the file that lays it out and the line of code that drew it
+    // A label and value table of the widget's facts
     FUIColumn Columns[2];
     Columns[0].Label = "Fact";
     Columns[0].Width = 88.0f;
@@ -353,8 +350,7 @@ void SUIInspectorPanel::DrawCodeRow(FStringView Label, FStringView File, int32 L
 
 void SUIInspectorPanel::DrawStyle(const FUIWidgetRecord& Widget)
 {
-    // A header with Reset All while anything is changed, then a row per token: a changed dot,
-    // the name, a swatch for a color, the value's field (red while it writes no value) and a reset
+    // A header with Reset All when edited, then a row per token
     const FUIInspectorData& Data = Tool.GetData();
     const FUIStyle& Style = SUI::GetStyle();
     const TArray<FStringView> Tokens = FUIInspector::GetTokens(Widget);

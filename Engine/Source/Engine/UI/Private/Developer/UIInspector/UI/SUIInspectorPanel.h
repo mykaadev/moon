@@ -2,11 +2,7 @@
 
 #include "CoreMinimal.h"
 
-// The UI Inspector panel: the tree of windows and widgets of the last frame, opened down to the
-// picked widget, and that widget's box, padding, state, the line of code that drew it and the
-// style tokens it reads, which the user can change for as long as the program runs. It marks
-// the widget on the screen and, while picking, the one under the mouse. Its tool holds what it
-// shows and does what its controls ask
+// The UI Inspector panel: widget tree, picked widget details and style tokens
 class SUIInspectorPanel final
 {
 public: // Functions
@@ -20,10 +16,10 @@ private:
     /** Draws the Pick and Open Code tools */
     void DrawToolbar();
 
-    /** Draws the widget tree, opened down to Shown; a click on a row picks its widget. Returns the widget of the row under the mouse, or -1 */
+    /** Draws the widget tree opened down to Shown; a click picks a row */
     [[nodiscard]] int32 DrawTree(TArrayView<const struct FUIWidgetRecord> Widgets, TArrayView<const int32> Shown);
 
-    /** While picking: a clear layer over the whole window, except this panel when bMouseOnPanel, whose click picks the widget at the end of Under and whose Esc ends the pick */
+    /** While picking, a clear layer over the window; click picks, Esc ends */
     void DrawPickLayer(TArrayView<const struct FUIWidgetRecord> Widgets, TArrayView<const int32> Under, bool bMouseOnPanel);
 
     /** Opens Line of File in the code editor, and tells how that went */
@@ -32,13 +28,13 @@ private:
     /** A row of the facts table named Label, with a link that opens Line of File */
     void DrawCodeRow(FStringView Label, FStringView File, int32 Line) const;
 
-    /** Marks Widget on top of everything: its box, the band of its padding and a label with its type and id */
+    /** Marks Widget on top of everything: its box, its padding band and a label */
     static void DrawHighlight(const struct FUIWidgetRecord& Widget);
 
     /** Draws the box, padding, state and code line of Widget */
     void DrawFacts(const struct FUIWidgetRecord& Widget) const;
 
-    /** Draws the style tokens Widget reads, each with its value in a field that changes it at once, and a reset for each change */
+    /** Draws the style tokens Widget reads, each with a value field and reset */
     void DrawStyle(const struct FUIWidgetRecord& Widget);
 
 private: // Variables

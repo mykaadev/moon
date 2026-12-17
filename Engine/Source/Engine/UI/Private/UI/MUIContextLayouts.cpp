@@ -119,7 +119,7 @@ TResult<void> MUIContext::SetSettingsFile(FStringView Path)
 
 void MUIContext::UpdateLayoutModified()
 {
-    // Docking settles over the first frames after a build; the shape after that is the layout as chosen
+    // Docking settles over the first frames after a build
     ++FramesSinceLayoutBuilt;
     ImGuiIO& Io = ImGui::GetIO();
     const bool bTreeChanged = Io.WantSaveIniSettings;

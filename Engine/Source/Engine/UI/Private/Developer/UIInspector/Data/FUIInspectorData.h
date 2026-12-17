@@ -2,18 +2,16 @@
 
 #include "CoreMinimal.h"
 
-// The state of the UI inspector's panel: the widget picked, which rows of its tree are folded
-// or unfolded by hand, the file line of the widget shown, whether a pick is going on, and the
-// style tokens the user changed
+// State of the UI inspector panel, such as the picked widget and folds
 struct FUIInspectorData final
 {
-    /** The key of the picked widget and of every container that holds it, outermost first; empty when none is picked */
+    /** The key of the picked widget and of every container that holds it */
     TArray<FString> PickedPath;
 
-    /** Rows of the tree the user folded (false) or unfolded (true), by the keys of their path; the others are open when they hold the picked widget */
+    /** Tree rows the user folded (false) or unfolded (true), by path key */
     TMap<FString, bool> Folds;
 
-    /** The file Open Code opens for the widget the panel showed in its last frame: the file that lays it out, else the code that drew it */
+    /** The file Open Code opens for the shown widget */
     FString ShownFile;
 
     /** The line in ShownFile; 0 when the panel showed no widget */
@@ -25,7 +23,7 @@ struct FUIInspectorData final
     /** True until the tree scrolls to a new pick */
     bool bRevealPick = false;
 
-    /** The text the user typed for each style token they changed, by token name, such as "Accent" and "#FF66AA"; it may write no valid value */
+    /** The text the user typed per edited style token */
     TMap<FString, FString> TokenEdits;
 
     /** The value of each changed token before its first change, as text, which a reset puts back */

@@ -5,8 +5,7 @@
 struct ImFont;
 struct ImFontConfig;
 
-// Loads the UI's fonts into the ImGui font atlas: the embedded text, semibold and monospace fonts,
-// with the icons merged into the text fonts, and fonts read from files. The atlas owns each font
+// Loads the UI fonts into the ImGui atlas
 class FUIFonts final
 {
 public: // Functions
@@ -34,11 +33,11 @@ private: // Functions
     /** Adds a text font from Data with the icons merged in. Null when the atlas refuses the data */
     [[nodiscard]] static ImFont* AddWithIcons(TArrayView<const uint8> Data, FStringView Name);
 
-    /** Adds the font in Data under Name, at SizePixels, with the options in Config. Null when the atlas refuses the data */
+    /** Adds the font in Data as Name at SizePixels with Config; null when the atlas refuses it */
     [[nodiscard]] static ImFont* Add(TArrayView<const uint8> Data, FStringView Name, float SizePixels, ImFontConfig& Config);
 
 private: // Variables
-    /** The size that offsets of merged fonts are relative to, in pixels. Any size works; fonts are drawn at the size each widget asks for */
+    /** The size in pixels that merged font offsets are relative to; any size works */
     static constexpr float ReferenceSize = 16.0f;
 
     /** Line height of Inter for each em: (ascent - descent) / units per em = 2478 / 2048 */
@@ -50,6 +49,6 @@ private: // Variables
     /** Size of an icon for each pixel of text line height: 14 px icons next to 12 px text */
     static constexpr float IconSizePerLine = 0.96f;
 
-    /** Downward shift of icons for each pixel of text line height, so that they sit centered on the text */
+    /** Downward shift of icons per pixel of text line height, to center them on the text */
     static constexpr float IconOffsetPerLine = 0.12f;
 };

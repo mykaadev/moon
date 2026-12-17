@@ -3,8 +3,6 @@
 #include "CoreMinimal.h"
 
 // One column of a table
-//
-//     static constexpr FUIColumn Columns[] = {FUIColumn::Stretched("Name"), FUIColumn::Fixed("Size", 80.0f)};
 struct FUIColumn final
 {
     /** A column that is always InWidth pixels wide, before scaling */

@@ -47,16 +47,13 @@ float SUI::GetTableHeight(int32 Rows, bool bShowHeader)
     return Row * static_cast<float>(FMath::Max(Rows, 1)) + Header + Scaled(4.0f);
 }
 
-// The part of a table row left of the table, in the panel's margin: the column of the changed
-// mark. It takes the row's color, so the mark sits on the row like the rest of its content
+// The row's gutter left of the table, holding the changed mark
 class SUIRowGutter final
 {
 public: // Functions
     SUIRowGutter() = delete;
 
-    /** The panel that Window's widgets sit in: Window itself, or the nearest window above it that is a top or docked
-        window, or a sub-panel with its own padding or border. Plain regions, such as a table's scrolling area, belong
-        to the panel around them */
+    /** Finds the panel Window's widgets sit in */
     [[nodiscard]] static ImGuiWindow* FindPanel(ImGuiWindow* Window)
     {
         static constexpr ImGuiChildFlags OwnFrame = ImGuiChildFlags_AlwaysUseWindowPadding | ImGuiChildFlags_Borders | ImGuiChildFlags_FrameStyle;
@@ -68,15 +65,14 @@ public: // Functions
         return Window;
     }
 
-    /** The left edge of the rows in the current table: the panel's edge when the table starts in the panel's margin,
-        or the table's own edge when other content lies to its left */
+    /** The left edge of the table's rows */
     [[nodiscard]] static float GetRowLeft(const ImGuiTable& Table, const ImGuiWindow& Panel)
     {
         const float Edge = Panel.Rect().Min.x;
         return Table.OuterRect.Min.x - Edge <= Panel.WindowPadding.x + SUI::Scaled(2.0f) ? Edge : Table.OuterRect.Min.x;
     }
 
-    /** Fills the current row from the panel's edge to the table with Color, so the row's color reaches the edge; nothing outside a table, or for a transparent color */
+    /** Fills the current row from the panel edge to the table with Color */
     static void Paint(ImU32 Color)
     {
         const ImGuiTable* const Table = ImGui::GetCurrentTable();
@@ -100,8 +96,7 @@ public: // Functions
 
 void SUI::TableRow(float Height)
 {
-    // Tall enough for a field and the cell padding above and below it, so a row never grows and its middle is exact
-    // The space above and below a field is whole pixels, the same on both sides, so the middle falls on a pixel
+    // Tall enough for a field plus cell padding, so a row never grows
     const float Frame = ImGui::GetFrameHeight();
     const float Wanted = FMath::Max(Scaled(Height > 0.0f ? Height : GetStyle().Metrics.RowHeight), Frame + ImGui::GetStyle().CellPadding.y * 2.0f);
     const float Space = FMath::Ceil((Wanted - Frame) * 0.5f);
@@ -117,7 +112,7 @@ void SUI::TableRow(float Height)
 
 void SUI::TableColumn()
 {
-    // The content sits in the middle of the row: a field or a button fills the frame height there, and text lines up with it
+    // Centers content in the row
     ImGui::TableNextColumn();
     if (const ImGuiTable* const Table = ImGui::GetCurrentTable())
     {
@@ -125,7 +120,7 @@ void SUI::TableColumn()
         const float Left = ImGui::GetCursorScreenPos().x;
         ImGui::SetCursorScreenPos(ImVec2(Left, Top));
 
-        // An item of no size claims the spot, so a cell may stay empty; the content then starts at the same place
+        // An item of no size claims the spot, so a cell may stay empty
         ImGui::Dummy(ImVec2(0.0f, 0.0f));
         ImGui::SetCursorScreenPos(ImVec2(Left, Top));
     }
@@ -181,7 +176,7 @@ bool SUI::Splitter(FStringView Id, float& Size, float Min, float Max, float Heig
 bool SUI::SelectableRow(FStringView Id, bool bSelected, float Height, FUISite Site)
 {
     const FUIRecordScope Record("Row", Id, "RowAlt, Hover, Accent, CellPadding, RowHeight", Site);
-    // The highlight covers the whole row, from its top padding, while the content after it stays in the middle
+    // The highlight covers the whole row, while the content stays in the middle
     const ImVec2 Start = ImGui::GetCursorPos();
     float RowHeight = Scaled(Height > 0.0f ? Height : GetStyle().Metrics.RowHeight) - ImGui::GetStyle().CellPadding.y * 2.0f;
     if (const ImGuiTable* const Table = ImGui::GetCurrentTable(); Table != nullptr && Height <= 0.0f)
@@ -189,13 +184,13 @@ bool SUI::SelectableRow(FStringView Id, bool bSelected, float Height, FUISite Si
         ImGui::SetCursorScreenPos(ImVec2(ImGui::GetCursorScreenPos().x, Table->RowPosY1 + Table->RowCellPaddingY));
         RowHeight = Table->RowMinHeight - Table->RowCellPaddingY * 2.0f;
 
-        // A selectable sits lower by the line's text offset; the row's own top is where it belongs, or the row grows
+        // A selectable sits lower by the line's text offset, so the row's own top is used
         ImGui::GetCurrentWindow()->DC.CurrLineTextBaseOffset = 0.0f;
     }
     const FString Label = FString::Format("##{}", Id);
     const ImGuiSelectableFlags Flags = ImGuiSelectableFlags_SpanAllColumns | ImGuiSelectableFlags_AllowOverlap | ImGuiSelectableFlags_AllowDoubleClick;
 
-    // In a table, the selectable only takes the clicks: the row's background shows its state, over the whole row and its gutter
+    // In a table, the selectable only takes clicks
     const bool bInTable = ImGui::GetCurrentTable() != nullptr;
     if (bInTable)
     {
@@ -262,13 +257,12 @@ void SUI::Property(FStringView Label, FUISite Site)
 
 void SUI::MarkRowChanged()
 {
-    // Over the row's left edge, always the same distance from it, whether the row is in the panel itself, in a
-    // table, or in a list inside the panel: every mark lines up, and none takes space of its own
+    // Places the mark at a fixed distance over the row's left edge in any row
     ImGuiWindow* const Panel = SUIRowGutter::FindPanel(ImGui::GetCurrentWindow());
     const ImGuiTable* const RowTable = ImGui::GetCurrentTable();
     const float Edge = RowTable != nullptr ? SUIRowGutter::GetRowLeft(*RowTable, *Panel) : Panel->Rect().Min.x;
     const float Center = Edge + Scaled(5.0f);
-    // In a table, the middle of the row; elsewhere, the middle of the frame-high line that starts here
+    // In a table, the middle of the row; elsewhere, the middle of this frame-high line
     const float Middle = RowTable != nullptr ? RowTable->RowPosY1 + RowTable->RowMinHeight * 0.5f : ImGui::GetCursorScreenPos().y + ImGui::GetFrameHeight() * 0.5f;
     ImDrawList* const DrawList = ImGui::GetWindowDrawList();
     DrawList->PushClipRect(Panel->Rect().Min, Panel->Rect().Max, false);

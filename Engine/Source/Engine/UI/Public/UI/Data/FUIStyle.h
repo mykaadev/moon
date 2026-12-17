@@ -3,8 +3,7 @@
 #include "CoreMinimal.h"
 #include "UI/UITypes.h"
 
-// The colors of the UI: dark graphite surfaces, one accent, and status colors. Each is a
-// property, so tools find a color by its name
+// UI colors: dark graphite surfaces, one accent and status colors
 struct FUIColors final
 {
     /** Title bars and sidebars */
@@ -304,8 +303,7 @@ struct FUIColors final
     FColor ChipCodeText = FColor::FromHex(0x8FD3E0);
 };
 
-// Sizes of the UI, in pixels before display scaling. Text sizes are em sizes, as in
-// design tools: 12 px Inter is the body text. Each is a property, so tools find a size by its name
+// UI sizes in pixels before display scaling
 struct FUIMetrics final
 {
     /** Space between the edge of a panel and its content */
@@ -366,9 +364,6 @@ struct FUIMetrics final
 };
 
 // The look of the UI: colors, sizes and the user's scale
-//
-//     FUIStyle Style = FUIStyles::Make(EUIDensity::Comfortable, 1.25f);
-//     Application.GetUI().SetStyle(Style);
 struct FUIStyle final
 {
     /** The colors */

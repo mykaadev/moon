@@ -4,11 +4,6 @@
 #include "UI/UITypes.h"
 
 // Draws all text in Font while it exists
-//
-//     {
-//         SUIFontScope Mono(EUIFont::Mono);
-//         SUI::Text(AssetId.ToString());
-//     }
 class SUIFontScope final
 {
 public: // Functions
@@ -22,12 +17,7 @@ public: // Functions
     SUIFontScope& operator=(const SUIFontScope&) = delete;
 };
 
-// Turns off every widget drawn while it exists, when bDisabled is true
-//
-//     {
-//         SUIDisabledScope Disabled(IsBuilding());
-//         if (SUI::Button("Build")) { Build(); }
-//     }
+// Disables every widget drawn while it exists, when bDisabled is true
 class SUIDisabledScope final
 {
 public: // Functions
@@ -41,14 +31,7 @@ public: // Functions
     SUIDisabledScope& operator=(const SUIDisabledScope&) = delete;
 };
 
-// Keeps the widgets made while it lives apart from widgets with the same labels elsewhere,
-// such as the buttons of each row of a list
-//
-//     for (const FItem& Item : Items)
-//     {
-//         const SUIIdScope Scope(Item.Name);
-//         if (SUI::IconButton(EUIIcon::Trash, "Delete")) { ... }
-//     }
+// Keeps widgets made while it lives apart from same-labeled widgets elsewhere
 class SUIIdScope final
 {
 public: // Functions

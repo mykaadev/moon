@@ -25,8 +25,7 @@ void SUI::AlignMiddle(float Height)
     const float WidgetTop = Top + FMath::Max(0.0f, FMath::Round((Space - Height) * 0.5f));
     ImGui::SetCursorScreenPos(ImVec2(Window->DC.CursorPos.x, WidgetTop));
 
-    // On the same line, the line itself moves too, so what is measured after it, such as a group's frame, matches;
-    // text on it sits as a field's label does
+    // On the same line the line itself moves too, so later measurements match
     if (Window->DC.IsSameLine)
     {
         Window->DC.CursorPosPrevLine.y = WidgetTop;
@@ -55,8 +54,7 @@ void SUI::EndMiddle(FStringView Id)
 
 void SUI::AlignRight(float Width)
 {
-    // A window that sizes itself to its content, such as a dialog, aligns to the content drawn before this line, never to
-    // its own last size: a width measured a little short would otherwise widen the window again every frame
+    // A self-sizing window aligns to content drawn before this line
     const ImGuiWindow* const Window = ImGui::GetCurrentWindow();
     const bool bSizesItself = (Window->Flags & ImGuiWindowFlags_AlwaysAutoResize) != 0;
     const float Free = (bSizesItself ? Window->DC.CursorMaxPos.x - Window->DC.CursorPos.x : ImGui::GetContentRegionAvail().x) - Width;

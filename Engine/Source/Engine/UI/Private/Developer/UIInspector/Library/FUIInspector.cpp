@@ -19,8 +19,7 @@ TResult<FVector2> FUIInspector::ParsePoint(FStringView Text)
 
 TArray<int32> FUIInspector::FindPathAt(TArrayView<const FUIWidgetRecord> Widgets, FVector2 Point)
 {
-    // Each widget's outermost container comes before it, so one pass finds every widget's layer. A widget counts only
-    // inside every container that holds it, so a row scrolled out of its table is not under the point
+    // Containers come before their widgets so one pass finds each layer
     TArray<int32> Layers;
     TArray<uint8> Insides;
     Layers.Reserve(Widgets.Num());
