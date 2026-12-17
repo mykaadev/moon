@@ -2,7 +2,7 @@
 #include "Modules/MModule.h"
 #include "Modules/MRegistries.h"
 
-// The game's module: registers its components and behaviors, so the editor can add, show and save them
+// The game's module: registers its components and behaviors for the editor
 class M{{ProjectName}}Module final : public MModule
 {
 public: // Functions
