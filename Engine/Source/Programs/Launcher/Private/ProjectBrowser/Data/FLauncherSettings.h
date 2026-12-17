@@ -2,7 +2,7 @@
 
 #include "CoreMinimal.h"
 
-// What the launcher remembers between runs. The FLauncherSettingsFile library reads it from a small TOML file, changes it and writes it back
+// What the launcher remembers between runs, read and written as a small TOML file
 struct FLauncherSettings final
 {
     /** The most recent projects that the list keeps */

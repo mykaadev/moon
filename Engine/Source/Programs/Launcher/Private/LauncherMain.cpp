@@ -17,7 +17,7 @@ class FLauncherCommandLine final
 public: // Functions
     FLauncherCommandLine() = delete;
 
-    /** Creates the project that -NewProject, -Location and -Template describe. Returns the process exit code */
+    /** Creates the project that -NewProject, -Location and -Template describe */
     static int32 CreateProject(const MCommandLine& CommandLine, FStringView EngineDirectory)
     {
         const FString Name = CommandLine.GetValue("NewProject").Get("");
@@ -54,21 +54,7 @@ public: // Functions
     }
 };
 
-/**
- * The launcher entry point
- *
- * Command-line options:
- *   -Project=File          open the editor of that .project file at once, as a double click on it does
- *   -Verbose               show verbose log messages
- *   -NoSettings            do not read or write the settings file of the launcher
- *   -ExitAfterFrames=N     quit after N frames, for smoke tests
- *   -Screenshot=File       with -ExitAfterFrames, save the last frame as a PNG image
- *
- * Without a window:
- *   -NewProject=Name       create a project, then exit
- *   -Location=Folder       where -NewProject creates it (default: the current folder)
- *   -Template=Name         which template -NewProject uses (default: Blank)
- */
+/** The launcher entry point */
 int main(int ArgumentCount, char** Arguments)
 {
     const MCommandLine CommandLine = MCommandLine::Parse(ArgumentCount, Arguments);

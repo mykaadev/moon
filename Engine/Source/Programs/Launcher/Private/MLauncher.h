@@ -4,11 +4,11 @@
 #include "CoreMinimal.h"
 #include "ProjectBrowser/Data/FProjectBrowserData.h"
 
-// The launcher program: the application client that runs the project browser, and closes once a project's program started
+// The launcher program: runs the project browser and closes once a project's program started
 class MLauncher final : public MApplicationClient
 {
 public: // Functions
-    /** A launcher for the engine in InEngineDirectory, with its settings in InSettingsPath (empty: kept in memory only), that opens InProjectFile at once unless that is empty */
+    /** A launcher for the engine in InEngineDirectory, with settings in InSettingsPath */
     MLauncher(FStringView InEngineDirectory, FStringView InSettingsPath, FStringView InProjectFile);
 
     //~ Begin MApplicationClient

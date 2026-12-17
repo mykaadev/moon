@@ -181,7 +181,7 @@ void FProjectBrowser::OpenProject(FProjectBrowserData& Data, FStringView Project
     {
         return;
     }
-    // Shipping builds are for players and have no editor, so the editor opens from a Development build
+    // Shipping builds have no editor, so the editor opens from a Development build
     const bool bEditor = Target == EBuildTarget::Editor;
     const FString Configuration = bEditor && Data.Settings.BuildConfiguration == "Shipping" ? FString("Development") : Data.Settings.BuildConfiguration;
     TResult<TUniquePtr<MProjectBuildTask>> Task = MProjectBuildTask::Create(Data.EngineDirectory, ProjectFile, Configuration, Target);

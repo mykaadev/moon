@@ -187,7 +187,7 @@ void SProjectBrowser::DrawProjectList(FProjectBrowserData& Data, FVector2 Size)
         return;
     }
 
-    // Rows only: a picture with initials, the name above the folder, and the status above when it was opened
+    // Rows only: a picture with initials, the name above the folder, and the status
     static constexpr FUIColumn Columns[] = {FUIColumn::Stretched("Project"), FUIColumn::Fixed("Status", 150.0f)};
     if (SUI::BeginTable("Projects", Columns, 0.0f, false))
     {
@@ -212,8 +212,7 @@ void SProjectBrowser::DrawProjectList(FProjectBrowserData& Data, FVector2 Size)
 
 void SProjectBrowser::DrawProjectRow(FProjectBrowserData& Data, int32 Index)
 {
-    // A tall row; the picture, the name over the folder, and the status over the time each sit in its middle.
-    // A copy, since opening the project lists the projects again
+    // A tall row; a copy of the project is used since opening it lists the projects again
     const FProjectEntry Project = Data.Projects[Index];
     SUI::TableRow(40.0f);
     SUI::TableColumn();

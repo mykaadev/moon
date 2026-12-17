@@ -3,16 +3,16 @@
 #include "CoreMinimal.h"
 #include "ProjectBrowser/Data/FProjectBrowserData.h"
 
-// The project browser's work: the recent projects, new projects from templates, and the build that opens a project
+// The project browser's work: recent projects, new projects and the opening build
 class FProjectBrowser final
 {
 public: // Functions
     FProjectBrowser() = delete;
 
-    /** Reads the settings, fills the project list (with the projects next to the engine on a first run) and finds the templates. Opens the editor of ProjectFile when one is given */
+    /** Reads the settings, fills the project list, finds templates and opens ProjectFile */
     static void Start(FProjectBrowserData& Data, FStringView EngineDirectory, FStringView SettingsPath, FStringView ProjectFile);
 
-    /** Takes what the dialogs chose and follows the build. True when the project's program started and the launcher's work is done */
+    /** Takes what the dialogs chose and follows the build; true when the project's program started */
     [[nodiscard]] static bool Update(FProjectBrowserData& Data);
 
     /** Hands over the messages waiting to be shown, and forgets them */

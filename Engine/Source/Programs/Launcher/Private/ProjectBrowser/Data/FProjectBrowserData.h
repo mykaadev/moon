@@ -10,8 +10,7 @@
 #include "UI/Data/FUIStyle.h"
 #include "UI/UITypes.h"
 
-// Everything the project browser knows: the settings, the project list, the new-project form and the build
-// that opens a project. The single source of truth of the launcher; only the FProjectBrowser library writes it
+// Everything the project browser knows; only the FProjectBrowser library writes it
 struct FProjectBrowserData final
 {
     /** The engine's folder */
