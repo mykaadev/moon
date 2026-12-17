@@ -6,6 +6,8 @@
 #include "UI/Widgets/SUIDraw.h"
 #include "UI/Widgets/SUIGlyphs.h"
 
+#include <bit>
+
 // The numbers from and below which a field shows three digits instead of its decimals
 static constexpr float SmallestShown = 0.0001f;
 static constexpr float SmallBelow = 0.1f;
@@ -360,12 +362,51 @@ bool SUI::SearchBox(FStringView Id, FString& Text, FStringView Hint, FUISite Sit
     return bChanged;
 }
 
+bool SUI::TakeBackOnEscape(const FString& Label, int32& Value, int32 Before)
+{
+    ImGuiStorage& Storage = *ImGui::GetStateStorage();
+    const ImGuiID Id = ImGui::GetID(Label.GetCStr());
+    if (ImGui::IsItemActivated())
+    {
+        Storage.SetInt(Id, Before);
+    }
+    if (ImGui::IsItemActive())
+    {
+        SUI::HoldShortcut("Esc");
+    }
+    if (!ImGui::IsItemDeactivated() || !ImGui::IsKeyPressed(ImGuiKey_Escape, false))
+    {
+        return false;
+    }
+    Value = Storage.GetInt(Id, Value);
+    return true;
+}
+
+bool SUI::TakeBackOnEscape(const FString& Label, float& Value, float Before)
+{
+    int32 Bits = std::bit_cast<int32>(Value);
+    const bool bBack = TakeBackOnEscape(Label, Bits, std::bit_cast<int32>(Before));
+    Value = std::bit_cast<float>(Bits);
+    return bBack;
+}
+
+bool SUI::TakeBackOnEscape(const FString& Label, FColor& Value, FColor Before)
+{
+    int32 Bits = std::bit_cast<int32>(Value);
+    const bool bBack = TakeBackOnEscape(Label, Bits, std::bit_cast<int32>(Before));
+    Value = std::bit_cast<FColor>(Bits);
+    return bBack;
+}
+
 bool SUI::DragInt(FStringView Id, int32& Value, int32 Min, int32 Max, FUISite Site)
 {
     const FUIRecordScope Record("DragInt", Id, "Field, Text, FramePadding, Rounding, TextSize", Site);
     const FString Label = FString::Format("##{}", Id);
     const bool bLimited = Min != INT32_MIN || Max != INT32_MAX;
-    return ImGui::DragInt(Label.GetCStr(), &Value, 0.2f, Min, Max, "%d", bLimited ? ImGuiSliderFlags_AlwaysClamp : ImGuiSliderFlags_None);
+    const int32 Before = Value;
+    const bool bChanged = ImGui::DragInt(
+        Label.GetCStr(), &Value, 0.2f, Min, Max, "%d", bLimited ? ImGuiSliderFlags_AlwaysClamp : ImGuiSliderFlags_None);
+    return TakeBackOnEscape(Label, Value, Before) || bChanged;
 }
 
 bool SUI::ColorField(FStringView Id, FColor& Value, FUISite Site)
@@ -373,12 +414,11 @@ bool SUI::ColorField(FStringView Id, FColor& Value, FUISite Site)
     const FUIRecordScope Record("ColorField", Id, "Field, Line, FramePadding, Rounding", Site);
     const FString Label = FString::Format("##{}", Id);
     ImVec4 Channels = FUIImGui::ToVec4(Value);
-    if (!ImGui::ColorEdit4(Label.GetCStr(), &Channels.x, ImGuiColorEditFlags_Uint8 | ImGuiColorEditFlags_AlphaBar))
-    {
-        return false;
-    }
-    Value = FUIImGui::FromVec4(Channels);
-    return true;
+    const FColor Before = Value;
+    const bool bChanged =
+        ImGui::ColorEdit4(Label.GetCStr(), &Channels.x, ImGuiColorEditFlags_Uint8 | ImGuiColorEditFlags_AlphaBar);
+    Value = bChanged ? FUIImGui::FromVec4(Channels) : Value;
+    return TakeBackOnEscape(Label, Value, Before) || bChanged;
 }
 
 bool SUI::DragFloat(FStringView Id, float& Value, const FUIDragFloat& Options, FUISite Site)
@@ -392,7 +432,9 @@ bool SUI::DragFloat(FStringView Id, float& Value, const FUIDragFloat& Options, F
     const FString Number = bSmall ? FString("%.3g") : FString::Format("%.{}f", Options.Decimals);
     const FString Format = Options.Unit.IsEmpty() ? Number : FString::Format("{} {}", Number, Options.Unit);
     const bool bLimited = Options.Min > -3.0e38f || Options.Max < 3.0e38f;
-    const bool bChanged = ImGui::DragFloat(Label.GetCStr(), &Value, Options.Speed, Options.Min, Options.Max, Format.GetCStr(), bLimited ? ImGuiSliderFlags_AlwaysClamp : ImGuiSliderFlags_None);
+    const float Before = Value;
+    bool bChanged = ImGui::DragFloat(Label.GetCStr(), &Value, Options.Speed, Options.Min, Options.Max, Format.GetCStr(), bLimited ? ImGuiSliderFlags_AlwaysClamp : ImGuiSliderFlags_None);
+    bChanged = TakeBackOnEscape(Label, Value, Before) || bChanged;
     if (Options.Edge.A > 0)
     {
         const ImVec2 Min = ImGui::GetItemRectMin();
@@ -407,7 +449,10 @@ bool SUI::SliderFloat(FStringView Id, float& Value, float Min, float Max, int32 
     const FUIRecordScope Record("SliderFloat", Id, "Field, Accent, Text, FramePadding, Rounding", Site);
     const FString Label = FString::Format("##{}", Id);
     const FString Format = FString::Format("%.{}f", Decimals);
-    return ImGui::SliderFloat(Label.GetCStr(), &Value, Min, Max, Format.GetCStr(), ImGuiSliderFlags_AlwaysClamp);
+    const float Before = Value;
+    const bool bChanged =
+        ImGui::SliderFloat(Label.GetCStr(), &Value, Min, Max, Format.GetCStr(), ImGuiSliderFlags_AlwaysClamp);
+    return TakeBackOnEscape(Label, Value, Before) || bChanged;
 }
 
 bool SUI::ColorHexField(FStringView Id, FColor& Value)

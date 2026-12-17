@@ -74,11 +74,23 @@ void MUIContext::BeginFrame()
 {
     ImGui_ImplSDL3_NewFrame();
     ImGui::NewFrame();
+
+    // Esc puts a dragged thing back where it came from
+    if (ImGui::GetDragDropPayload() != nullptr && ImGui::IsKeyPressed(ImGuiKey_Escape, false))
+    {
+        ImGui::ClearDragDrop();
+    }
     Recorder.BeginFrame();
 }
 
 ImDrawData* MUIContext::EndFrame()
 {
+    // Esc closes an open menu or ends a drag before it does anything else
+    if (ImGui::GetDragDropPayload() != nullptr
+        || ImGui::IsPopupOpen("", ImGuiPopupFlags_AnyPopupId | ImGuiPopupFlags_AnyPopupLevel))
+    {
+        SUI::HoldShortcut("Esc");
+    }
     DrawOverlays();
     ImGui::Render();
     return ImGui::GetDrawData();

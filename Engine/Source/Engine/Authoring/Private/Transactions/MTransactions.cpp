@@ -110,12 +110,8 @@ void MTransactions::End()
 
     // Kept only when an entity changed or a step was made outside the world. The entities that did not change stay
     // in it, since a step that is taken back may change them
-    bool bChanged = !Open.Steps.IsEmpty();
-    for (int32 Index = 0; Index < Open.Before.Num(); ++Index)
-    {
-        Open.After.Add(OpenEntities[Index].IsValid() ? Capture(OpenEntities[Index]) : FEntityState());
-        bChanged = bChanged || !(Open.After.Last() == Open.Before[Index]);
-    }
+    Open.After = CaptureOpen();
+    const bool bChanged = !Open.Steps.IsEmpty() || !(Open.After == Open.Before);
     OpenEntities.Clear();
     if (!bChanged)
     {
@@ -131,6 +127,33 @@ void MTransactions::End()
     }
     DoneCount = Records.Num();
     ++ChangeCount;
+}
+
+void MTransactions::Cancel()
+{
+    if (Depth == 0)
+    {
+        return;
+    }
+    const TArray<FEntityState> Current = CaptureOpen();
+    const FRecord Dropped = MoveTemp(Open);
+    Open = FRecord();
+    OpenEntities.Clear();
+    Depth = 0;
+
+    // A step that cannot be taken back stays made, and says so itself
+    (void)RunSteps(Dropped, true);
+    Apply(Dropped.Before, Current);
+}
+
+TArray<MTransactions::FEntityState> MTransactions::CaptureOpen()
+{
+    TArray<FEntityState> States;
+    for (const MEntity Entity : OpenEntities)
+    {
+        States.Add(Entity.IsValid() ? Capture(Entity) : FEntityState());
+    }
+    return States;
 }
 
 TResult<void> MTransactions::Undo()

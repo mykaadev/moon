@@ -595,6 +595,14 @@ private: // Functions
     /** Ends PushFont */
     static void PopFont();
 
+    /**
+     * What Esc does to the widget drawn last, called Label: while it is held, Esc is its own, and gives Value back as it
+     * was in the frame that took hold of it, where Before is the value before this frame. True when it did
+     */
+    static bool TakeBackOnEscape(const FString& Label, int32& Value, int32 Before);
+    static bool TakeBackOnEscape(const FString& Label, float& Value, float Before);
+    static bool TakeBackOnEscape(const FString& Label, FColor& Value, FColor Before);
+
     /** The ImGui key that Name names in a shortcut, such as "K", "7", "F2", "Del" or "Esc", or 0 when none */
     [[nodiscard]] static int32 FindKey(FStringView Name);
 

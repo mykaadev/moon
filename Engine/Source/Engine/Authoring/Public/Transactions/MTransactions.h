@@ -57,6 +57,10 @@ public: // Functions
     /** Ends the outermost transaction: keeps it, unless nothing changed, and forgets the undone ones */
     void End() override;
 
+    /** Puts everything back as it was when the outermost transaction began, and forgets that one; the undone ones stay.
+     *  Does nothing when none is open */
+    void Cancel();
+
     /** True between Begin and its End */
     [[nodiscard]] bool IsOpen() const { return Depth > 0; }
 
@@ -162,6 +166,9 @@ private: // Types
 private: // Functions
     /** The state of Entity now, giving it and its parent lasting ids when they have none */
     [[nodiscard]] FEntityState Capture(MEntity Entity);
+
+    /** The state of each entity of the open transaction now, in the order of its states */
+    [[nodiscard]] TArray<FEntityState> CaptureOpen();
 
     /** Makes the entities that are as Current be as Wanted, entry by entry */
     void Apply(const TArray<FEntityState>& Wanted, const TArray<FEntityState>& Current);
