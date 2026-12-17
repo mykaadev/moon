@@ -7,12 +7,7 @@
 
 void FAreas::RegisterCategory(MDebugCategories& Categories)
 {
-    Categories.Register({
-        .Name = FName::FromRuntime(Category),
-        .Label = "Areas",
-        .Group = "Terrain",
-        .Color = Color,
-    });
+    Categories.Register(FDebugCategory(FName::FromRuntime(Category), "Areas", "Terrain", Color));
 }
 
 TArray<FAreaCapsule> FAreas::GatherHoles(MEntity Terrain)
@@ -50,8 +45,8 @@ TArray<FVector2> FAreas::GetOutline(const FAreaCapsule& Area, float Spacing)
     const float Radius = FMath::Max(Area.Radius, 0.0f);
     const FVector2 Along = Area.End - Area.Start;
     const float Length = Along.Length();
-    const FVector2 Forward = Length > FMath::SmallNumber ? Along / Length : FVector2{1.0f, 0.0f};
-    const FVector2 Side{-Forward.Y, Forward.X};
+    const FVector2 Forward = Length > FMath::SmallNumber ? Along / Length : FVector2(1.0f, 0.0f);
+    const FVector2 Side = FVector2(-Forward.Y, Forward.X);
     const int32 Steps = FMath::Clamp(static_cast<int32>(FMath::Pi * Radius / FMath::Max(Spacing, 1.0f)) + 1, 4, 256);
     const int32 SideSteps = FMath::Max(static_cast<int32>(Length / FMath::Max(Spacing, 1.0f)), 1);
     TArray<FVector2> Points;
@@ -80,5 +75,9 @@ FAreaCapsule FAreas::MakeCapsule(MEntity Entity, const FAreaComponent& Area, con
 {
     const FTransform Local = Entity.ComputeWorldTransform().GetRelativeTo(Space);
     const FVector End = Local.Location + Local.Rotation.RotateVector(FVector::Forward()) * Area.Length;
-    return {.Start = {Local.Location.X, Local.Location.Y}, .End = {End.X, End.Y}, .Radius = Area.Radius};
+    FAreaCapsule Capsule;
+    Capsule.Start = FVector2(Local.Location.X, Local.Location.Y);
+    Capsule.End = FVector2(End.X, End.Y);
+    Capsule.Radius = Area.Radius;
+    return Capsule;
 }

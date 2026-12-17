@@ -10,7 +10,7 @@
 // mouth: a circle around the entity, stretched along its forward axis into a strip with round ends
 //
 //     CaveMouth.SetParent(Terrain);
-//     CaveMouth.AddComponent<FAreaComponent>({.Radius = 800.0f});
+//     CaveMouth.AddComponent<FAreaComponent>().Radius = 800.0f;
 struct MSTRUCT(DisplayName("Area")) FAreaComponent final
 {
     /** The radius of the circle, or half the strip's width, in centimeters */
@@ -28,22 +28,26 @@ struct MSTRUCT(DisplayName("Area")) FAreaComponent final
 // cells, each with simpler levels of detail for the distance, and collides as a height field.
 // Areas among its children cut its ground away
 //
-//     Ground.AddComponent<FTerrainComponent>({.Heights = HeightImage, .Size = {50000.0f, 50000.0f}, .HeightRange = {-2000.0f, 1200.0f}});
+//     FTerrainComponent Hills;
+//     Hills.Heights = HeightImage;
+//     Hills.Size = FVector2(50000.0f, 50000.0f);
+//     Hills.HeightRange = FVector2(-2000.0f, 1200.0f);
+//     Ground.AddComponent(Hills);
 struct MSTRUCT(DisplayName("Terrain")) FTerrainComponent final
 {
     /** The heights, a 16-bit grayscale image */
     MPROPERTY(EditAnywhere, AssetType(FAssetsAssetTypes::Texture),
         Tooltip("16-bit grayscale PNG. Its top row is the back edge (-X), its left column the right edge (+Y). Best "
                 "2^n + 1 pixels a side, such as 513"))
-    FAssetId Heights{};
+    FAssetId Heights;
 
     /** How far it reaches along X and Y, in centimeters */
     MPROPERTY(EditAnywhere, ClampMin(1.0f), Units("cm"))
-    FVector2 Size{10000.0f, 10000.0f};
+    FVector2 Size = FVector2(10000.0f, 10000.0f);
 
     /** The heights of black (X) and white (Y), in centimeters from the entity */
     MPROPERTY(EditAnywhere, Units("cm"), Tooltip("The heights of black (X) and white (Y), from the entity"))
-    FVector2 HeightRange{0.0f, 1000.0f};
+    FVector2 HeightRange = FVector2(0.0f, 1000.0f);
 
     /** How many cells each chunk has along a side, a power of two; its simplest level of detail has 4 */
     MPROPERTY(EditAnywhere, ClampMin(4), ClampMax(256),
@@ -54,22 +58,22 @@ struct MSTRUCT(DisplayName("Terrain")) FTerrainComponent final
     /** The material under the layers, whose colors multiply its own, such as one with a grid; empty for plain white */
     MPROPERTY(EditAnywhere, Category("Material"), AssetType(FAssetsAssetTypes::Material),
         Tooltip("The material under the layers, such as Blockout for a grid on the ground. The layers multiply its color"))
-    FAssetId Material{};
+    FAssetId Material;
 
     /** Up to four surfaces, such as sand and rock, blended by LayerWeights; none draws plain white */
     MPROPERTY(EditAnywhere, Category("Material"),
         Tooltip("Up to four surfaces blended by Layer Weights. Tiling counts repeats across the whole terrain"))
-    TArray<FMaterialLayer> Layers{};
+    TArray<FMaterialLayer> Layers;
 
     /** The image whose red, green, blue and alpha weigh the layers in order, stretched over the whole terrain; empty weighs them equally */
     MPROPERTY(EditAnywhere, Category("Material"), AssetType(FAssetsAssetTypes::Texture),
         Tooltip("Red, green, blue and alpha weigh layers 1 to 4, stretched over the whole terrain"))
-    FAssetId LayerWeights{};
+    FAssetId LayerWeights;
 
     /** A color image stretched over the whole terrain that tints it; empty for none */
     MPROPERTY(EditAnywhere, Category("Material"), AssetType(FAssetsAssetTypes::Texture),
         Tooltip("Tints the whole terrain, stretched over it, for color that changes over large distances"))
-    FAssetId ColorMap{};
+    FAssetId ColorMap;
 
     /** How much the ground holds what slides on it */
     MPROPERTY(EditAnywhere, ClampMin(0.0f), Category("Collision"))

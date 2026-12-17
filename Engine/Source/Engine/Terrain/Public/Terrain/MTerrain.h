@@ -59,15 +59,15 @@ private: // Types
         TSharedPtr<const FGrayImage> Heights;
 
         /** The terrain's size and heights, and the cells along a chunk's side */
-        FVector2 Size{};
-        FVector2 HeightRange{};
+        FVector2 Size;
+        FVector2 HeightRange;
         int32 ChunkQuads = 0;
 
         /** How many chunks lie along a row */
         int32 ChunksAcross = 0;
 
         /** The material every chunk draws with */
-        FMeshMaterial Material{};
+        FMeshMaterial Material;
 
         /** The chunks to build, by number, and what each became */
         TArray<int32> Chunks;
@@ -91,33 +91,33 @@ private: // Types
         uint64 Inputs = 0;
 
         /** The terrain's height image, and the hash of its pixels */
-        TSharedPtr<const FGrayImage> Heights{};
+        TSharedPtr<const FGrayImage> Heights;
         uint64 PixelHash = 0;
 
         /** The heights with the holes cut into them, which the ground is made from: Heights itself without holes */
-        TSharedPtr<const FGrayImage> Ground{};
+        TSharedPtr<const FGrayImage> Ground;
 
         /** The mesh of each chunk, by number, once its children show it; held in the loader */
-        TArray<FAssetId> Chunks{};
+        TArray<FAssetId> Chunks;
 
         /** What each chunk's mesh will be once the running build is done; held in the loader */
-        TArray<FAssetId> Wanted{};
+        TArray<FAssetId> Wanted;
 
         /** The id of Ground when it has holes; held in the loader */
-        FAssetId Collider{};
+        FAssetId Collider;
 
         /** The running build, and what it fills in */
-        FJobHandle Job{};
-        TSharedPtr<FBuild> Build{};
+        FJobHandle Job;
+        TSharedPtr<FBuild> Build;
 
         /** The material its Surface was read from */
-        FAssetId Material{};
+        FAssetId Material;
 
         /** The terrain's material with its layers, which every chunk draws with */
-        FMeshMaterial Surface{};
+        FMeshMaterial Surface;
 
         /** The last problem logged, so it is logged once */
-        FString Problem{};
+        FString Problem;
     };
 
 private: // Functions
