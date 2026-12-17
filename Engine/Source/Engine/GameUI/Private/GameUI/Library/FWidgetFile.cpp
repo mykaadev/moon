@@ -20,7 +20,7 @@ TResult<void> FWidgetFile::ReadPair(const FTomlNode& Table, FStringView Key, FSt
     {
         return MakeError("{}: {} takes two numbers, such as {} = [24, 48].", Where, Key, Key);
     }
-    OutPair = FVector2{static_cast<float>(Numbers[0]), static_cast<float>(Numbers[1])};
+    OutPair = FVector2(static_cast<float>(Numbers[0]), static_cast<float>(Numbers[1]));
     return {};
 }
 

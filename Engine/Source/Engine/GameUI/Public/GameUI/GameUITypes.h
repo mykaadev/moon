@@ -42,10 +42,10 @@ enum class EWidgetAlign : uint8
 struct FWidgetRect final
 {
     /** Its top left corner, in pixels */
-    FVector2 Position{};
+    FVector2 Position;
 
     /** Its size, in pixels */
-    FVector2 Size{};
+    FVector2 Size;
 
     /** True when it and every widget it sits in are shown */
     bool bShown = true;

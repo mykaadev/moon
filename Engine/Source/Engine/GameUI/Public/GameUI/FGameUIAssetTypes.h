@@ -18,11 +18,11 @@ public: // Functions
 
 public: // Variables
     /** A TrueType font: .ttf */
-    static constexpr FName Font{"Font"};
+    static constexpr FName Font = FName("Font");
 
     /** A screen of game UI, a tree of anchored widgets: .widget */
-    static constexpr FName Widget{"Widget"};
+    static constexpr FName Widget = FName("Widget");
 
     /** Named looks that widgets use, fonts and colors: .style */
-    static constexpr FName Style{"Style"};
+    static constexpr FName Style = FName("Style");
 };

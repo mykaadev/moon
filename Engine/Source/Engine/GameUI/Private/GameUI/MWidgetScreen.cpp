@@ -11,7 +11,7 @@
 #include "UI/MUIContext.h"
 #include "UI/Widgets/SUICanvas.h"
 
-static constexpr FLogCategory LogGameUI{"GameUI"};
+static constexpr FLogCategory LogGameUI = FLogCategory("GameUI");
 
 TResult<TUniquePtr<MWidgetScreen>> MWidgetScreen::Load(MRenderAssets& Assets, MUIContext& UI, FAssetId WidgetId)
 {
@@ -80,7 +80,7 @@ TResult<TMap<FString, FUIFont>> MWidgetScreen::LoadFonts(const FWidgetStyleSet& 
             continue;
         }
         const TResult<FString> FontPath = Assets.GetRegistry().FindSourcePath(Style.Font, FGameUIAssetTypes::Font);
-        const FUIFont Font = FontPath.IsOk() ? UI.FindOrAddFont(FontPath.GetValue()) : FUIFont{};
+        const FUIFont Font = FontPath.IsOk() ? UI.FindOrAddFont(FontPath.GetValue()) : FUIFont();
         if (!Font.IsValid())
         {
             return MakeError("The style '{}' names a font that cannot be read.", Style.Name);
@@ -169,7 +169,7 @@ float MWidgetScreen::GetStyleFontSize(FStringView Name, float PictureHeight) con
 FUIFont MWidgetScreen::GetStyleFont(FStringView Name) const
 {
     const FUIFont* const Font = Fonts.Find(FString(Name));
-    return Font != nullptr ? *Font : FUIFont{};
+    return Font != nullptr ? *Font : FUIFont();
 }
 
 bool MWidgetScreen::HasChangedFiles() const

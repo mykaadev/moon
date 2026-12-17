@@ -125,7 +125,7 @@ void SWidgetScreen::DrawWidget(const SUICanvas& Canvas, const MWidgetScreen& Scr
     {
         const float* const Value = Bindings.Numbers.Find(Node.Value);
         const float Fraction = FMath::Clamp(Value != nullptr ? *Value : 0.0f, 0.0f, 1.0f);
-        Canvas.FillRect(Rect.Position, Rect.Position + FVector2{Rect.Size.X * Fraction, Rect.Size.Y}, Bound != nullptr ? *Bound : Style.Fill);
+        Canvas.FillRect(Rect.Position, Rect.Position + FVector2(Rect.Size.X * Fraction, Rect.Size.Y), Bound != nullptr ? *Bound : Style.Fill);
         break;
     }
     case EWidgetType::Image:

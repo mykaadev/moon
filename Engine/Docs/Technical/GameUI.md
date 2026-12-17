@@ -68,7 +68,7 @@ Add a property to a component or to the settings of your game, and select the fi
 
 ```cpp
 MPROPERTY(EditAnywhere, AssetType(FGameUIAssetTypes::Widget))
-FAssetId HudScreen{};
+FAssetId HudScreen;
 ```
 
 Load the screen when the game starts, and keep it in a `TUniquePtr<MWidgetScreen>` member:
@@ -219,7 +219,7 @@ For a shape that widgets cannot make, such as a compass, draw on `Canvas`:
 ```cpp
 #include "UI/Widgets/SUICanvas.h"
 
-Canvas.FillRect({20.0f, 20.0f}, {120.0f, 40.0f}, FColor::White());
+Canvas.FillRect(FVector2(20.0f, 20.0f), FVector2(120.0f, 40.0f), FColor::White());
 ```
 
 The two points are corners, measured from the top left of the picture. `SUICanvas` can also draw lines, circles, images and text.
