@@ -22,6 +22,9 @@ public: // Functions
     /** Asks, over Window, for one existing file. FilterPattern lists extensions without dots, separated by ';', such as "png;jpg" */
     void OpenFile(const class MWindow& Window, FStringView FilterName, FStringView FilterPattern, FStringView DefaultLocation = {});
 
+    /** Asks, over Window, for one or more existing files, which TakeResults gives; the filter as in OpenFile */
+    void OpenFiles(const class MWindow& Window, FStringView FilterName, FStringView FilterPattern);
+
     /** Asks, over Window, for one existing folder */
     void OpenFolder(const class MWindow& Window, FStringView DefaultLocation = {});
 
@@ -31,10 +34,17 @@ public: // Functions
     /** The chosen path, once, after the user confirms. Empty while the dialog is open, after a cancel, and after the result was taken */
     [[nodiscard]] TOptional<FString> TakeResult();
 
+    /** Every chosen path, once, as TakeResult gives the first one */
+    [[nodiscard]] TArray<FString> TakeResults();
+
     /** Why the dialog could not be shown, once */
     [[nodiscard]] TOptional<FString> TakeError();
 
 private:
+    /** Shows the dialog for files, for several with bMany */
+    void ShowFiles(const class MWindow& Window, FStringView InFilterName, FStringView InFilterPattern,
+        FStringView InDefaultLocation, bool bMany);
+
     /** Receives the outcome of the dialog. Can run on another thread */
     static void OnDialogClosed(void* UserData, const char* const* FileList, int Filter);
 
@@ -42,11 +52,11 @@ private: // Variables
     /** True while the dialog is on screen */
     TAtomic<bool> bOpen = false;
 
-    /** Guards Result and Error, which the dialog can set from another thread */
+    /** Guards Results and Error, which the dialog can set from another thread */
     MMutex Mutex;
 
-    /** The chosen path, until it is taken */
-    TOptional<FString> Result;
+    /** The chosen paths, until they are taken */
+    TArray<FString> Results;
 
     /** Why the dialog failed, until it is taken */
     TOptional<FString> Error;

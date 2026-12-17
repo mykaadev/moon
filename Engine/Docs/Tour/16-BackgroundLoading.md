@@ -72,7 +72,7 @@ The engine finds the file of the mesh and gives the work to a worker thread. The
 
 ## Reading on a worker
 
-<!-- stop {"id": "mesh-worker", "file": "Engine/Source/Engine/Assets/Private/Assets/MAssetLoader.cpp", "from": "void MAssetLoader::ReadOnWorker(", "to": null, "mark": ["ReadCooked", "FGltfFile::Load"], "checked": "6130e3d59147"} -->
+<!-- stop {"id": "mesh-worker", "file": "Engine/Source/Engine/Assets/Private/Assets/MAssetLoader.cpp", "from": "void MAssetLoader::ReadOnWorker(", "to": null, "mark": ["ReadCooked", "FGltfFile::Load"], "checked": "65983bff2865"} -->
 
 The worker first tries the cooked file, which is faster to read. If there is none, it reads the original glTF file.
 
@@ -88,8 +88,8 @@ The main thread takes the result from the worker, and the mesh is ready to draw.
 
 ## Files that change
 
-<!-- stop {"id": "poll", "file": "Engine/Source/Engine/Assets/Private/Assets/MAssetRegistry.cpp", "from": "void MAssetRegistry::PollChanges()", "to": null, "mark": ["Watcher->Poll()", "Rescan()", "ChangedAssets.Add"], "checked": "4266a2240bd7"} -->
+<!-- stop {"id": "poll", "file": "Engine/Source/Engine/Assets/Private/Assets/MAssetRegistry.cpp", "from": "void MAssetRegistry::PollChanges()", "to": null, "mark": ["Watcher->Poll()", "Rescan()", "ChangedAssets.Add"], "checked": "a7cb566a31be"} -->
 
-When a file in the content folder changes, its asset goes on a list. Each cache reads the list and loads the new file.
+When a file in the content folder or its `.meta` file changes, its asset goes on a list. Each cache reads the list and loads the new file.
 
 [`Engine/Source/Engine/Assets/Private/Assets/MAssetRegistry.cpp`](../../Source/Engine/Assets/Private/Assets/MAssetRegistry.cpp)

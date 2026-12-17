@@ -1,6 +1,7 @@
 #include "Scripts/Library/FEditorScripts.h"
 
 #include "Application/MApplication.h"
+#include "Assets/Library/FAssetMetaFile.h"
 #include "Assets/MAssetRegistry.h"
 #include "Audio/MAudio.h"
 #include "Commands/Library/FWorldCommands.h"
@@ -91,6 +92,18 @@ void FEditorScripts::RegisterCommands(MEditorTool& Tool, MEditor& Editor)
     };
     Tool.RegisterCommand(MoveTemp(TypeCommand));
 
+    FCommandDesc DropCommand("script.drop", "Drop a File");
+    DropCommand.Category = "Script";
+    DropCommand.Description = "Drops a file on the window, as a hand would from the file manager.";
+    DropCommand.Inputs.Add(FCommandInput::MakeRequired("file", "path", "A relative path starts at the running command file"));
+    DropCommand.Run = [&Editor](const MCommandArguments& Arguments) -> TResult<FCommandResult>
+    {
+        const FString File = FindReference(Editor, Arguments.GetArgument("file"));
+        Editor.GetApplication().GetSubsystem<MWindow>().QueueDrop(File);
+        return FCommandResult(FString::Format("Dropped {}.", File));
+    };
+    Tool.RegisterCommand(MoveTemp(DropCommand));
+
     FCommandDesc MouseCommand("script.mouse", "Use the Mouse");
     MouseCommand.Category = "Script";
     MouseCommand.Description =
@@ -137,7 +150,8 @@ void FEditorScripts::RegisterExpect(MEditorTool& Tool, MEditor& Editor)
         "moved; with --missing, unless it is not: a check that the lines before it did what they should.";
     TArray<FCommandInput>& Inputs = ExpectCommand.Inputs;
     Inputs.Add(FCommandInput::MakeOptional("entity", "entity", "The entity's name or #number"));
-    Inputs.Add(FCommandInput::MakeOptional("path", "property", "With --entity: a property such as Transform.Local.Location"));
+    Inputs.Add(FCommandInput::MakeOptional("path", "property", "With --entity: a property such as Transform.Local.Location; "
+        "with --asset: an import setting such as Scale"));
     Inputs.Add(FCommandInput::MakeOptional("value", "value", "With --path: what the property holds, such as [0, 150, 0]"));
     Inputs.Add(FCommandInput::MakeOptional("menu", "text",
         "File, Edit, Entity, Window, Help, Build, Play, Details or Content for its More menu, ContentFilter for the "
@@ -170,6 +184,28 @@ void FEditorScripts::RegisterExpect(MEditorTool& Tool, MEditor& Editor)
         return Expect(Editor, Arguments);
     };
     Tool.RegisterCommand(MoveTemp(ExpectCommand));
+}
+
+TResult<FCommandResult> FEditorScripts::ExpectImport(MEditor& Editor, const MCommandArguments& Arguments)
+{
+    const TResult<FAssetEntry> Entry =
+        Editor.GetApplication().GetSubsystem<MAssetRegistry>().Resolve(Arguments.GetArgument("asset"));
+    ENGINE_RETURN_IF_ERROR(Entry);
+    FAssetMeta Meta = FAssetMetaFile::LoadOf(Entry->SourcePath);
+    const FImportSettings Import = FAssetMetaFile::FindImport(Meta);
+    const FString& Path = Arguments.GetArgument("path");
+    const FPropertyInfo* const Property = Import.Struct != nullptr ? FReflection::FindProperty(*Import.Struct, Path) : nullptr;
+    if (Property == nullptr)
+    {
+        return MakeError("{} has no import setting '{}'.", Arguments.GetArgument("asset"), Path);
+    }
+    const FString Held = FPropertyText::WriteValue(*Property, Property->GetAddress(Import.Values));
+    const FString Wanted = Arguments.GetArgumentOr("value", "");
+    if (Held != Wanted)
+    {
+        return MakeError("Expected the import setting {} to be {}, but it is {}.", Path, Wanted, Held);
+    }
+    return FCommandResult(FString::Format("{} is {}.", Path, Held));
 }
 
 TResult<FCommandResult> FEditorScripts::RunFile(MEditor& Editor, const MCommandArguments& Arguments)
@@ -452,6 +488,10 @@ TResult<FCommandResult> FEditorScripts::Expect(MEditor& Editor, const MCommandAr
                 return MakeError("Expected the {} at {}, but it is at {}.", What, *Place, FoundIndex);
             }
         }
+    }
+    else if (Arguments.FindArgument("path") != nullptr && Arguments.FindArgument("asset") != nullptr)
+    {
+        return ExpectImport(Editor, Arguments);
     }
     else if (const FString* const Path = Arguments.FindArgument("path"))
     {

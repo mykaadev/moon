@@ -43,6 +43,8 @@ MVulkanDevice::~MVulkanDevice()
         vkDestroyDescriptorSetLayout(Device, TextureLayout, nullptr);
         vkDestroySampler(Device, Sampler, nullptr);
         vkDestroySampler(Device, RepeatSampler, nullptr);
+        vkDestroySampler(Device, SharpSampler, nullptr);
+        vkDestroySampler(Device, SharpRepeatSampler, nullptr);
         vkDestroySampler(Device, ShadowSampler, nullptr);
         if (Allocator != nullptr)
         {

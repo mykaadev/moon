@@ -37,6 +37,7 @@ FAssetThumbnailView FAssetThumbnails::Describe(MEditor& Editor, const FAssetEntr
         {
             View.PictureId = Picture->GetUITextureId();
             View.PictureSize = Picture->GetSize();
+            View.bSharpPixels = Picture->HasSharpPixels();
         }
     }
     else if (Entry.Type == FWorldAssetTypes::Flipbook)
@@ -131,6 +132,7 @@ void FAssetThumbnails::ShowFlipbook(MEditor& Editor, const FAssetEntry& Entry, F
     const FVector2 Position = FFlipbooks::GetFramePosition(*Flipbook, Frame);
     View.PictureId = Sheet->GetUITextureId();
     View.PictureSize = Flipbook->FrameSize;
+    View.bSharpPixels = Sheet->HasSharpPixels();
     View.PictureUvMin = {Position.X / SheetSize.X, Position.Y / SheetSize.Y};
     View.PictureUvMax = {(Position.X + Flipbook->FrameSize.X) / SheetSize.X, (Position.Y + Flipbook->FrameSize.Y) / SheetSize.Y};
 }
@@ -171,6 +173,7 @@ void FAssetThumbnails::ShowPrefab(MEditor& Editor, const FAssetEntry& Entry, FAs
         const FVector2 Half = FVector2(Sprite->Size.X * Transform->World.Scale.X * 0.5f, Sprite->Size.Y * Transform->World.Scale.Y * 0.5f);
         FAssetPicturePart Part;
         Part.PictureId = Picture->GetUITextureId();
+        View.bSharpPixels |= Picture->HasSharpPixels();
         Part.Min = FVector2(Center.X - Half.X, -Center.Y - Half.Y);
         Part.Max = FVector2(Center.X + Half.X, -Center.Y + Half.Y);
         Part.Tint = Sprite->Tint;

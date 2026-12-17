@@ -24,6 +24,10 @@ public: // Functions
     /** The changes since the last Poll, one per file, in the order they were seen */
     [[nodiscard]] TArray<FFileChange> Poll();
 
+    /** Has the next Poll find what changed until now, instead of up to a second later; for a program that just wrote a
+     *  file itself */
+    void CompareSoon() { ComparedAt = 0; }
+
     /** The watched folder */
     [[nodiscard]] const FString& GetDirectory() const { return Directory; }
 

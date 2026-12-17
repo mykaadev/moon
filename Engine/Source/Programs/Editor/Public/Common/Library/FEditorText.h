@@ -30,6 +30,12 @@ public: // Functions
     /** A size in bytes the way a person reads it, such as "740 B", "84 KB" or "1.9 MB" */
     [[nodiscard]] static FString FormatBytes(uint64 Bytes);
 
+    /** A length in centimeters the way a person reads it, such as "4.2 cm", "1.80 m" or "240 m" */
+    [[nodiscard]] static FString FormatLength(float Centimeters);
+
+    /** A size in centimeters, its length, width and height in the unit that fits the longest, such as "4.20 x 1.80 x 1.50 m" */
+    [[nodiscard]] static FString FormatSize(const FVector& Centimeters);
+
     /** Text cut to 24 characters, with an ellipsis */
     [[nodiscard]] static FString Shorten(FStringView Text);
 };

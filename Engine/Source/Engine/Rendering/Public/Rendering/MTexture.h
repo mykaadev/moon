@@ -26,6 +26,9 @@ public: // Functions
      */
     void SwapImage(MTexture& Other);
 
+    /** True when its pixels stay sharp squares where it draws larger than it is */
+    [[nodiscard]] bool HasSharpPixels() const;
+
     /** The handle that the UI draws this texture with, as in SUI::Image */
     [[nodiscard]] uint64 GetUITextureId() const;
 

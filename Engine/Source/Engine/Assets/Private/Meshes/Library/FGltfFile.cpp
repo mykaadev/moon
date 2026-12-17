@@ -8,13 +8,14 @@
 
 #include <cgltf.h>
 
-TResult<FMeshData> FGltfFile::Load(FStringView FilePath)
+TResult<FMeshData> FGltfFile::Load(FStringView FilePath, float Scale)
 {
     ENGINE_TRACE_SCOPE("Gltf.Load");
     MGltfData Data;
     ENGINE_RETURN_IF_ERROR(Data.Open(FilePath));
     FGltfImport Import;
     Import.Data = &Data.Get();
+    Import.UnitsPerMeter = FGltfImport::CentimetersPerMeter * Scale;
     FGltfReader::AddMaterials(Import);
     const cgltf_scene* const Scene = Data.Get().scene != nullptr
         ? Data.Get().scene
@@ -140,7 +141,7 @@ TResult<void> FGltfReader::AddNode(FGltfImport& Import, const cgltf_node& Node, 
     FMeshNode MeshNode;
     MeshNode.Name = Name;
     MeshNode.Parent = Parent;
-    MeshNode.Transform = ToEngineTransform(Local);
+    MeshNode.Transform = ToEngineTransform(Import, Local);
     MeshNode.bSocket = bSocket;
     Import.Mesh.Nodes.Add(MeshNode);
 
@@ -252,11 +253,11 @@ void FGltfReader::AddLight(
     const bool bSpot = Light.type == cgltf_light_type_spot;
     const float Outer = bSpot ? FMath::RadiansToDegrees(Light.spot_outer_cone_angle) : 180.0f;
     FMeshLight MeshLight;
-    MeshLight.Position = ToEngine(World.GetColumn(3), CentimetersPerMeter);
+    MeshLight.Position = ToEngine(World.GetColumn(3), Import.UnitsPerMeter);
     MeshLight.Direction = Length > 1.0e-12f ? Axis / Length : FVector::Forward();
     MeshLight.Color = {Light.color[0], Light.color[1], Light.color[2], 1.0f};
     MeshLight.Intensity = FMath::Max(Light.intensity, 0.0f);
-    MeshLight.Range = FMath::Max(Light.range, 0.0f) * CentimetersPerMeter;
+    MeshLight.Range = FMath::Max(Light.range, 0.0f) * Import.UnitsPerMeter;
     MeshLight.InnerConeAngle = bSpot ? FMath::Min(FMath::RadiansToDegrees(Light.spot_inner_cone_angle), Outer) : 0.0f;
     MeshLight.OuterConeAngle = Outer;
     Import.Mesh.Lights.Add(MeshLight);
@@ -276,7 +277,7 @@ void FGltfReader::AddCollision(FGltfImport& Import, const cgltf_node& Node, EMes
         {
             float Position[3] = {};
             cgltf_accessor_read_float(Positions, Index, Position, 3);
-            Collision.Points.Add(ToEngine({Position[0], Position[1], Position[2]}, CentimetersPerMeter));
+            Collision.Points.Add(ToEngine({Position[0], Position[1], Position[2]}, Import.UnitsPerMeter));
         }
     }
 
@@ -321,7 +322,7 @@ TOptional<EMeshCollisionShape> FGltfReader::GetCollisionShape(FStringView Name)
     return {};
 }
 
-FTransform FGltfReader::ToEngineTransform(const FMatrix44& Matrix)
+FTransform FGltfReader::ToEngineTransform(const FGltfImport& Import, const FMatrix44& Matrix)
 {
     // The engine's axes are glTF's turned and mirrored: its X, Y and Z are glTF's Z, -X and Y
     const FVector Columns[3] = {
@@ -332,7 +333,7 @@ FTransform FGltfReader::ToEngineTransform(const FMatrix44& Matrix)
         Scale.X = -Scale.X;
     }
     FTransform Transform;
-    Transform.Location = ToEngine(Matrix.GetColumn(3), CentimetersPerMeter);
+    Transform.Location = ToEngine(Matrix.GetColumn(3), Import.UnitsPerMeter);
     Transform.Scale = Scale;
     if (FMath::Abs(Scale.X) < 1.0e-12f || FMath::Abs(Scale.Y) < 1.0e-12f || FMath::Abs(Scale.Z) < 1.0e-12f)
     {

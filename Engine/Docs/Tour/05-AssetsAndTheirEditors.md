@@ -88,7 +88,7 @@ The type of the asset selects the editor. Scenes and prefabs open where you edit
 
 ## The Asset Viewer
 
-<!-- stop {"id": "asset-viewer", "file": "Engine/Source/Programs/Editor/Private/AssetViewerPanel/Library/FAssetViewer.cpp", "from": "TResult<FCommandResult> FAssetViewer::Open(", "to": null, "mark": ["TArray<FName> Viewable", "Data.Asset =", "MakePreview", "FocusPanel"], "checked": "62f58fbcf1c1"} -->
+<!-- stop {"id": "asset-viewer", "file": "Engine/Source/Programs/Editor/Private/AssetViewerPanel/Library/FAssetViewer.cpp", "from": "TResult<FCommandResult> FAssetViewer::Open(", "to": null, "mark": ["TArray<FName> Viewable", "Data.Asset =", "MakePreview", "FocusPanel"], "checked": "82540fda5c39"} -->
 
 The Asset Viewer opens every registered type that is not a folder asset. It shows an asset with its file size and the things that use it. A mesh also gets a small world of its own, so that you can see it in 3D. A material sits on a ball in such a world, beside its values, which you can change.
 

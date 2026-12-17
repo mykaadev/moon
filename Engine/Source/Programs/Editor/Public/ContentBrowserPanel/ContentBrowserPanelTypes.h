@@ -221,6 +221,7 @@ enum class EContentAction : uint8
     Delete,
     NewFolder,
     Import,
+    Replace,
     SelectAll,
     Undo,
     Redo,

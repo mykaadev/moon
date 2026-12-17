@@ -40,8 +40,9 @@ private: // Functions
     /** Draws the facts' sections on one canvas Width pixels wide: a header each that folds it, then its rows */
     void DrawSections(const TArray<struct FAssetFactSectionView>& Sections, float Width);
 
-    /** Draws a mesh's Import section Width pixels wide; saves a change at once */
-    void DrawImport(float Width);
+    /** Draws the Import section Width pixels wide, with a question under it when a mesh's size looks wrong; a change is
+     *  saved once, when the value is let go */
+    void DrawImport(const struct FImportSettings& Import, float Width);
 
     /** Draws a material's Values section Width pixels wide; saves a change once its field is let go, so a held slider
      *  writes the file once */

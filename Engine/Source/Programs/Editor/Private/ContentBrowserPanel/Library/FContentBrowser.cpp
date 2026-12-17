@@ -50,19 +50,14 @@ TResult<FString> FContentBrowser::Update(FContentBrowserData& Data, MEditor& Edi
 {
     FContentBrowserSteps::Refresh(Data, Editor);
 
-    // A file picked for import goes into the shown folder, or into Content when a module's is shown
-    if (const TOptional<FString> Picked = Data.ImportDialog.TakeResult())
+    // The files picked in the dialog, and those dropped on the window
+    if (const TArray<FString> Picked = Data.ImportDialog.TakeResults(); !Picked.IsEmpty())
     {
-        MCommandArguments Arguments;
-        Arguments.SetArgument("file", Picked.GetValue());
-        if (FContentBrowserSteps::IsInFolder(Data.Folder, FContentBrowserSteps::ProjectRoot))
-        {
-            Arguments.SetArgument("folder", Data.Folder);
-        }
-        if (const TOptional<FCommandResult> Result = Editor.RunCommand("asset.import", Arguments))
-        {
-            return Result->Message;
-        }
+        return FContentBrowserSteps::ImportFiles(Data, Editor, Picked, Data.Replacing);
+    }
+    if (const TArray<FString> Dropped = Editor.GetApplication().GetSubsystem<MWindow>().TakeDroppedFiles(); !Dropped.IsEmpty())
+    {
+        return FContentBrowserSteps::ImportFiles(Data, Editor, Dropped, FAssetId());
     }
     if (const TOptional<FString> Error = Data.ImportDialog.TakeError())
     {
@@ -181,27 +176,29 @@ bool FContentBrowser::CanImport(const FContentBrowserData& Data, MEditor& Editor
 FString FContentBrowser::GetImportTooltip(const FContentBrowserData& Data)
 {
     const bool bOwn = FContentBrowserSteps::IsInFolder(Data.Folder, FContentBrowserSteps::ProjectRoot);
-    return FString::Format("Copy a file into {} as a new asset", bOwn ? Data.Folder.View() : FContentBrowserSteps::ProjectRoot);
+    return FString::Format("Copy files into {} as assets. You can also drop them on the window", bOwn ? Data.Folder.View() : FContentBrowserSteps::ProjectRoot);
 }
 
-void FContentBrowser::Import(FContentBrowserData& Data, MEditor& Editor)
+void FContentBrowser::Import(FContentBrowserData& Data, MEditor& Editor, FAssetId Replacing)
 {
-    // Every type whose asset is one file; scenes and prefabs are made in the editor
-    TArray<FString> Extensions;
-    for (const FAssetTypeDesc* const Type : Editor.GetApplication().GetSubsystem<MAssetRegistry>().GetAssetTypes().GetSorted())
+    const MAssetRegistry& Registry = Editor.GetApplication().GetSubsystem<MAssetRegistry>();
+    const MWindow& Window = Editor.GetApplication().GetSubsystem<MWindow>();
+    Data.Replacing = Replacing;
+    if (const FAssetEntry* const Entry = Registry.FindAsset(Replacing))
     {
-        for (const FStringView Extension : Type->Extensions)
+        TArray<FString> Extensions;
+        for (const FStringView Extension : Registry.GetAssetTypes().FindDesc(Entry->Type)->Extensions)
         {
-            if (!Type->bFolderAsset)
-            {
-                Extensions.Add(FString(Extension));
-            }
+            Extensions.Add(FString(Extension));
         }
+        Data.ImportDialog.OpenFile(Window, Registry.GetLabel(Entry->Type), FString::Join(Extensions, ";"));
+        return;
     }
-    Data.ImportDialog.OpenFile(
-        Editor.GetApplication().GetSubsystem<MWindow>(), "Every file that can be an asset", FString::Join(Extensions, ";"));
-}
 
+    // Every type whose asset is one file; scenes and prefabs are made in the editor
+    const TArray<FString> Extensions = Registry.GetAssetTypes().GetFileExtensions();
+    Data.ImportDialog.OpenFiles(Window, "Every file that can be an asset", FString::Join(Extensions, ";"));
+}
 TArray<FMenuItem> FContentBrowser::BuildMoreMenu(const FContentBrowserData& Data)
 {
     return {

@@ -21,6 +21,9 @@ struct FImage final
      *  read as stored */
     bool bSrgb = false;
 
+    /** True when its pixels stay sharp squares where it draws larger than it is, as pixel art does */
+    bool bSharpPixels = false;
+
     /** How Pixels stores them; work on pixels, such as making smaller sizes, takes only Rgba8 */
     EImageFormat Format = EImageFormat::Rgba8;
 

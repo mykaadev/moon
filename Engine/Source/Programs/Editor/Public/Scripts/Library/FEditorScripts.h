@@ -17,7 +17,7 @@ class FEditorScripts final
 public: // Functions
     FEditorScripts() = delete;
 
-    /** Registers script.run, script.wait, script.key, script.type, script.mouse, script.expect and capture.screenshot through Tool */
+    /** Registers script.run, script.wait, script.key, script.type, script.drop, script.mouse, script.expect and capture.screenshot through Tool */
     static void RegisterCommands(class MEditorTool& Tool, class MEditor& Editor);
 
     /** Starts running the command file Path; with bExitWhenDone, the editor closes once it ran, with exit code 1 when
@@ -54,6 +54,9 @@ private:
 
     /** Presses key of Arguments and lets go, or only one of the two with down or up, for script.key */
     static TResult<struct FCommandResult> RunKey(class MEditor& Editor, const class MCommandArguments& Arguments);
+
+    /** Checks that the import setting --path of --asset holds --value, for script.expect */
+    static TResult<struct FCommandResult> ExpectImport(class MEditor& Editor, const class MCommandArguments& Arguments);
 
     /** Types text of Arguments through the window, for script.type */
     static TResult<struct FCommandResult> RunType(class MEditor& Editor, const class MCommandArguments& Arguments);

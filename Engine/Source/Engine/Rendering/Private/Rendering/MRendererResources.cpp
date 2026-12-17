@@ -40,6 +40,7 @@ TResult<TUniquePtr<MTexture>> MRenderer::CreateTexture(const FImage& Image, FStr
         Device->ReleaseLater(MoveTemp(GpuImage));
         return MakeError("Cannot upload '{}': {}", Name, Uploaded.GetError().Message);
     }
+    GpuImage->bSharpPixels = Image.bSharpPixels;
     Device->AddTexture(*GpuImage);
     return TUniquePtr<MTexture>(
         new MTexture(*Store, MoveTemp(GpuImage), {static_cast<float>(Image.Width), static_cast<float>(Image.Height)}));

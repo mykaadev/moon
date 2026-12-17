@@ -266,8 +266,8 @@ void MVulkanDevice::AddTexture(FVulkanImage& Image)
     const bool bDepth = IsDepthFormat(Image.Format);
     static constexpr VkImageLayout Layout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
     const VkDescriptorImageInfo ImageInfos[] = {
-        VkDescriptorImageInfo(bDepth ? ShadowSampler : Sampler, Image.View, Layout),
-        VkDescriptorImageInfo(RepeatSampler, Image.View, Layout),
+        VkDescriptorImageInfo(bDepth ? ShadowSampler : (Image.bSharpPixels ? SharpSampler : Sampler), Image.View, Layout),
+        VkDescriptorImageInfo(Image.bSharpPixels ? SharpRepeatSampler : RepeatSampler, Image.View, Layout),
     };
     const uint32 Bindings[] = {bDepth ? 2u : 0u, 1u};
     VkWriteDescriptorSet Writes[2];

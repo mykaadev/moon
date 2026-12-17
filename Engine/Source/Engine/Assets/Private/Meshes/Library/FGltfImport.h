@@ -65,6 +65,13 @@ struct FGltfImport final
 
     /** The levels of detail beside the full mesh that nodes hold, one bit each: bit 1 for _LOD1 up to bit 7 */
     uint8 LodMask = 0;
+
+    /** Centimeters in one of glTF's meters */
+    static constexpr float CentimetersPerMeter = 100.0f;
+
+    /** How many centimeters one of the file's meters becomes; more or less than 100 when the mesh is imported at
+     *  another scale */
+    float UnitsPerMeter = CentimetersPerMeter;
 };
 
 // The triangles MikkTSpace makes tangents for, and the functions it calls to read and write them
@@ -229,12 +236,8 @@ public: // Functions
 
     /** A node's matrix from glTF's axes, in meters, to the engine's, in centimeters, as a place, a rotation and a
      *  scale */
-    [[nodiscard]] static FTransform ToEngineTransform(const FMatrix44& Matrix);
+    [[nodiscard]] static FTransform ToEngineTransform(const FGltfImport& Import, const FMatrix44& Matrix);
 
     /** A point or direction from glTF's axes to the engine's, multiplied by Scale */
     [[nodiscard]] static FVector ToEngine(const FVector& Vector, float Scale);
-
-public: // Variables
-    /** Centimeters in one of glTF's meters */
-    static constexpr float CentimetersPerMeter = 100.0f;
 };

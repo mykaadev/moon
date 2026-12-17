@@ -53,6 +53,21 @@ TEST_CASE("A glTF model loads in the engine's axes and centimeters, with its mat
     CHECK(Material.CellRows == 1);
 }
 
+TEST_CASE("A model made in centimeters comes in at the right size with a scale, its nodes too")
+{
+    const MTemporaryDirectory Directory;
+    const FString Path = FMeshImportTest::SaveTriangle(Directory, R"({"name": "Hook", "translation": [0, 200, 0], "mesh": 0})");
+    const TResult<FMeshData> Plain = FGltfFile::Load(Path);
+    const TResult<FMeshData> Scaled = FGltfFile::Load(Path, 0.01f);
+    REQUIRE(Plain.IsOk());
+    REQUIRE(Scaled.IsOk());
+    CHECK(Scaled->BoundsMin.Equals(Plain->BoundsMin * 0.01f, 0.01f));
+    CHECK(Scaled->BoundsMax.Equals(Plain->BoundsMax * 0.01f, 0.01f));
+    CHECK(FMeshes::GetNodeTransform(*Scaled, 0).Location.Equals({0.0f, 0.0f, 200.0f}, 0.01f));
+    CHECK(FMeshes::GetNodeTransform(*Scaled, 0).Scale.Equals({1.0f, 1.0f, 1.0f}, 0.001f));
+    CHECK(Scaled->Vertices[0].Normal.Equals(Plain->Vertices[0].Normal));
+}
+
 TEST_CASE("A model that is not glTF is an error")
 {
     const MTemporaryDirectory Directory;

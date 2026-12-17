@@ -86,6 +86,12 @@ public: // Functions
     [[nodiscard]] static TResult<FCommandResult> RunCommand(
         FContentBrowserData& Data, class MEditor& Editor, FStringView Id, const MCommandArguments& Arguments);
 
+    /** Imports Files into the shown folder, or into Content when a module's shows. A file whose name is there already
+     *  takes that asset's place, and with Replacing the one file takes its place. A notice says what happened, with the
+     *  next step as its button */
+    [[nodiscard]] static TResult<FString> ImportFiles(
+        FContentBrowserData& Data, class MEditor& Editor, const TArray<FString>& Files, FAssetId Replacing);
+
     /** Fails when the selection, or a part of it, belongs to a module, whose files cannot change */
     [[nodiscard]] static TResult<void> CheckCanChange(const FContentBrowserData& Data, class MEditor& Editor);
 

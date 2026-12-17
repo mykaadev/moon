@@ -1,5 +1,6 @@
 #include "AssetImport/Library/FCook.h"
 
+#include "Assets/Library/FAssetMetaFile.h"
 #include "Assets/Library/FCookedFile.h"
 #include "FileSystem/Library/FFileSystem.h"
 #include "FileSystem/Library/FPath.h"
@@ -30,7 +31,7 @@ TResult<FCook::FReport> FCook::CookModel(FStringView SourcePath, FStringView Dir
     }
 
     // Read exactly as a load from the source does, then compress the images it decoded
-    TResult<FMeshData> Data = FGltfFile::Load(SourcePath);
+    TResult<FMeshData> Data = FGltfFile::Load(SourcePath, FAssetMetaFile::LoadOf(SourcePath).MeshImport.Scale);
     ENGINE_RETURN_IF_ERROR(Data);
     TArray<FString> Warnings;
     TResult<TArray<FImage>> Images = FGltfFile::LoadImages(SourcePath, Data.GetValue().Images, Warnings);

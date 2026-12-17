@@ -116,6 +116,13 @@ bool MWindow::PumpEvents()
     return bCloseRequested;
 }
 
+TArray<FString> MWindow::TakeDroppedFiles()
+{
+    TArray<FString> Taken = MoveTemp(DroppedFiles);
+    DroppedFiles.Clear();
+    return Taken;
+}
+
 #if !ENGINE_BUILD_SHIPPING
 TResult<void> MWindow::QueueKey(FStringView KeyName, bool bDown)
 {
@@ -135,6 +142,13 @@ void MWindow::QueueText(FStringView Text)
 {
     FQueuedInput Input;
     Input.Text = FString(Text);
+    QueuedInputs.Add(MoveTemp(Input));
+}
+
+void MWindow::QueueDrop(FStringView Path)
+{
+    FQueuedInput Input;
+    Input.Dropped = FString(Path);
     QueuedInputs.Add(MoveTemp(Input));
 }
 
@@ -167,6 +181,12 @@ void MWindow::HandOutQueued()
             Made.text.windowID = SDL_GetWindowID(Handle);
             Made.text.text = Input.Text->GetCStr();
         }
+        else if (Input.Dropped.IsSet())
+        {
+            Made.type = SDL_EVENT_DROP_FILE;
+            Made.drop.windowID = SDL_GetWindowID(Handle);
+            Made.drop.data = Input.Dropped->GetCStr();
+        }
         else
         {
             const SDL_Scancode Scancode = static_cast<SDL_Scancode>(Input.Scancode);
@@ -191,6 +211,11 @@ void MWindow::HandOutQueued()
 
 void MWindow::HandOut(const SDL_Event& Event)
 {
+    if (Event.type == SDL_EVENT_DROP_FILE && Event.drop.data != nullptr)
+    {
+        DroppedFiles.Add(FString(Event.drop.data));
+    }
+
     // By place, up to the count at the start: a listener added during the walk waits for the next
     // event, and one removed during it is skipped. Each call works on a copy, as adding may move the array
     bHandingOut = true;

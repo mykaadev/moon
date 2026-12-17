@@ -23,6 +23,9 @@ public: // Functions
     /** Every type, in their list order */
     [[nodiscard]] TArray<const FAssetTypeDesc*> GetSorted() const;
 
+    /** The extensions, without dots, of every type whose asset is one file, so that can be imported */
+    [[nodiscard]] TArray<FString> GetFileExtensions() const;
+
     /** Checks that no two types share an extension */
     void Validate(const MRegistries& Registries) const override;
 };

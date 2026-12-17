@@ -24,9 +24,16 @@ void FAssetCommands::Register(MCommands& Commands, const FAuthoringCommandContex
 
     FCommandDesc Import("asset.import", "Import Asset");
     Import.Category = "Asset";
-    Import.Description = "Copies a file into a folder of Content and makes it an asset with a new id: an image, a "
-        "sound, a font, a data or an input file.";
-    Import.Inputs = {FCommandInput::MakeRequired("file", "path", "The file to copy"), Folder};
+    Import.Description = "Copies files into a folder of Content and makes each an asset with a new id: a model, an image, "
+        "a sound, a font, a data or an input file. A new one is imported as the others of its type in the folder are, when "
+        "those agree.";
+    Import.Inputs = {
+        FCommandInput::MakeRequired("file", "path", "The file to copy; several with | between"),
+        Folder,
+        FCommandInput::MakeOptional("replace", "bool", "A file of the folder with the same name takes the new contents and "
+            "keeps its id and settings; left out, the new one gets _2 after its name"),
+        FCommandInput::MakeOptional("asset", "asset", "The asset that the file takes the place of, whatever its name"),
+    };
     Import.CanRun = Context.CanEdit;
     Import.Run = MCommands::Bind(&FAssetFiles::Import, Context);
     Commands.Register(MoveTemp(Import));

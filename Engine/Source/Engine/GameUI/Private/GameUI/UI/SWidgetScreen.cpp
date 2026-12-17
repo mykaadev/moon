@@ -153,7 +153,9 @@ void SWidgetScreen::DrawImage(const SUICanvas& Canvas, MRenderAssets& Assets, FA
         Assets.RequestTexture(Image);
         return;
     }
+    Canvas.SetSharpPixels(Texture->HasSharpPixels());
     Canvas.Image(Texture->GetUITextureId(), Rect.Position, Rect.Position + Rect.Size, Color);
+    Canvas.SetSharpPixels(false);
 }
 
 void SWidgetScreen::DrawText(const SUICanvas& Canvas, FUIFont Font, EWidgetAlign Align, const FWidgetRect& Rect, FStringView Text, float FontSize, FColor Color)

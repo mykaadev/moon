@@ -47,6 +47,9 @@ public: // Functions
      *  .meta file changed. The application calls it once per frame */
     void PollChanges();
 
+    /** Has the next PollChanges find what changed until now, for a tool that just wrote a content file itself */
+    void PollSoon();
+
     /** The content files that changed outside the program, as the last PollChanges found them */
     [[nodiscard]] const TArray<FFileChange>& GetChangedFiles() const { return ChangedFiles; }
 

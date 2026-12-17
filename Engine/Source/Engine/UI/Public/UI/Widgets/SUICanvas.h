@@ -87,6 +87,10 @@ public: // Functions
     void ImagePart(uint64 TextureId, FVector2 Min, FVector2 Max, FVector2 UvMin, FVector2 UvMax,
         FColor Tint = FColor::White()) const;
 
+    /** While bSharp, the textures drawn keep their pixels as sharp squares where they draw larger, as pixel art does;
+     *  end it with false, since the panel keeps it */
+    void SetSharpPixels(bool bSharp) const;
+
     /** Draws Icon Height points high, centered on Center */
     void Icon(EUIIcon Icon, FVector2 Center, float Height, FColor Color) const;
 

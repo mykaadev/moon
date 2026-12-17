@@ -100,11 +100,21 @@ void MAssetRegistry::PollChanges()
         }
         for (const FAssetEntry& Entry : Sorted)
         {
-            if (FPath::Normalize(Entry.SourcePath) == Change.Path)
+            // Its .meta file holds how it is imported
+            const FString Source = FPath::Normalize(Entry.SourcePath);
+            if (Source == Change.Path || FAssetMetaFile::GetMetaPath(Source) == Change.Path)
             {
                 ChangedAssets.AddUnique(Entry.Id);
             }
         }
+    }
+}
+
+void MAssetRegistry::PollSoon()
+{
+    if (Watcher.IsValid())
+    {
+        Watcher->CompareSoon();
     }
 }
 

@@ -20,6 +20,15 @@ public: // Functions
     static void RememberNew(
         FStringView Label, const TArray<FString>& Sources, FAssetId Id, const FAuthoringCommandContext& Context);
 
+    /** Makes Move and adds it to Done, the moves of a change that Remember then keeps or TakeBack takes back */
+    [[nodiscard]] static TResult<void> Make(TArray<FAssetMove>& Done, FAssetMove Move);
+
+    /** Takes back the moves of Done, of a change that could not be finished */
+    static void TakeBack(TArray<FAssetMove> Done, const FAuthoringCommandContext& Context);
+
+    /** Remembers the moves of Done as one change named Label about Asset, and tells the tool */
+    static void Remember(FStringView Label, TArray<FAssetMove> Done, FAssetId Asset, const FAuthoringCommandContext& Context);
+
     /** The move that puts the files at Source in Saved/Deleted, under the same path and a free name */
     [[nodiscard]] static FAssetMove MakeDelete(FStringView Source, EAssetMoveType Type, const FAuthoringCommandContext& Context);
 
@@ -42,6 +51,9 @@ public: // Functions
         const MCommandArguments& Arguments, const FAuthoringCommandContext& Context);
 
 private: // Functions
+    /** Says where undo puts each asset that Moves made: in Saved/Deleted */
+    static void FillMade(TArray<FAssetMove>& Moves, const FAuthoringCommandContext& Context);
+
     /** Makes every move of Moves, backwards with bBack; when one fails, the ones before it are taken back */
     [[nodiscard]] static TResult<void> MoveAll(const TArray<FAssetMove>& Moves, bool bBack);
 

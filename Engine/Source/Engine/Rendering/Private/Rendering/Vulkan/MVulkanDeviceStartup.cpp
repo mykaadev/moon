@@ -325,6 +325,16 @@ TResult<void> MVulkanDevice::CreateSamplers()
     RepeatInfo.addressModeV = VK_SAMPLER_ADDRESS_MODE_REPEAT;
     RepeatInfo.addressModeW = VK_SAMPLER_ADDRESS_MODE_REPEAT;
 
+    // Sharp pixels blend only where a texture draws smaller than it is
+    VkSamplerCreateInfo SharpInfo = SamplerInfo;
+    SharpInfo.magFilter = VK_FILTER_NEAREST;
+    SharpInfo.anisotropyEnable = VK_FALSE;
+    SharpInfo.maxAnisotropy = 1.0f;
+    VkSamplerCreateInfo SharpRepeatInfo = RepeatInfo;
+    SharpRepeatInfo.magFilter = VK_FILTER_NEAREST;
+    SharpRepeatInfo.anisotropyEnable = VK_FALSE;
+    SharpRepeatInfo.maxAnisotropy = 1.0f;
+
     // Depth maps are read compared with a depth, filtered between the four nearest texels; depth is reversed, so a
     // texel nearer than the depth gives 0
     VkSamplerCreateInfo ShadowInfo = SamplerInfo;
@@ -335,6 +345,8 @@ TResult<void> MVulkanDevice::CreateSamplers()
     ShadowInfo.compareOp = VK_COMPARE_OP_GREATER_OR_EQUAL;
     if (vkCreateSampler(Device, &SamplerInfo, nullptr, &Sampler) != VK_SUCCESS
         || vkCreateSampler(Device, &RepeatInfo, nullptr, &RepeatSampler) != VK_SUCCESS
+        || vkCreateSampler(Device, &SharpInfo, nullptr, &SharpSampler) != VK_SUCCESS
+        || vkCreateSampler(Device, &SharpRepeatInfo, nullptr, &SharpRepeatSampler) != VK_SUCCESS
         || vkCreateSampler(Device, &ShadowInfo, nullptr, &ShadowSampler) != VK_SUCCESS)
     {
         return MakeError("Cannot create the texture samplers.");

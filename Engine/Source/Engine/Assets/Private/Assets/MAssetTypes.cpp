@@ -29,6 +29,22 @@ TArray<const FAssetTypeDesc*> MAssetTypes::GetSorted() const
     return Sorted;
 }
 
+TArray<FString> MAssetTypes::GetFileExtensions() const
+{
+    TArray<FString> Extensions;
+    for (const FAssetTypeDesc* const Type : GetSorted())
+    {
+        for (const FStringView Extension : Type->Extensions)
+        {
+            if (!Type->bFolderAsset)
+            {
+                Extensions.Add(FString(Extension));
+            }
+        }
+    }
+    return Extensions;
+}
+
 void MAssetTypes::Validate(const MRegistries& /*Registries*/) const
 {
     for (const FAssetTypeDesc& Type : GetAll())

@@ -20,7 +20,7 @@ public: // Functions
     /** Removes the settings */
     static void Stop(class MEditor& Editor);
 
-    /** Each frame, before drawing: finds the folders and tiles again after a scan, forgets what is gone, and imports a file the dialog picked; the text to show, empty for none */
+    /** Each frame, before drawing: finds the folders and tiles again after a scan, forgets what is gone, and imports the files picked in the dialog or dropped on the window; the text to show, empty for none */
     [[nodiscard]] static TResult<FString> Update(FContentBrowserData& Data, class MEditor& Editor);
 
     /** Shows the folder of the asset Id, selects it and scrolls to it, as a step Back can undo */
@@ -70,8 +70,8 @@ public: // Functions
     /** What Import… says about where the file goes */
     [[nodiscard]] static FString GetImportTooltip(const FContentBrowserData& Data);
 
-    /** Opens the dialog that picks a file to import */
-    static void Import(FContentBrowserData& Data, class MEditor& Editor);
+    /** Opens the dialog that picks files to import, or the one file that takes the place of Replacing */
+    static void Import(FContentBrowserData& Data, class MEditor& Editor, FAssetId Replacing = FAssetId());
 
     /** The ⋯ menu: the tile size */
     [[nodiscard]] static TArray<FMenuItem> BuildMoreMenu(const FContentBrowserData& Data);

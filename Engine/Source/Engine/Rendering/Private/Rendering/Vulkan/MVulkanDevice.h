@@ -38,6 +38,9 @@ struct FVulkanImage final
     /** Its place among the textures that shaders read; 0 for none */
     uint32 TextureIndex = 0;
 
+    /** True when it is read pixel by pixel where it draws larger than it is, without blending */
+    bool bSharpPixels = false;
+
     /** The descriptor that the UI draws it with, made the first time the UI asks; null before */
     VkDescriptorSet UIDescriptor = VK_NULL_HANDLE;
 };
@@ -381,6 +384,10 @@ private: // Variables
     /** The samplers that textures are read with: linear, clamped at the edges, or repeated */
     VkSampler Sampler = VK_NULL_HANDLE;
     VkSampler RepeatSampler = VK_NULL_HANDLE;
+
+    /** The same two for textures whose pixels stay sharp squares where they draw larger */
+    VkSampler SharpSampler = VK_NULL_HANDLE;
+    VkSampler SharpRepeatSampler = VK_NULL_HANDLE;
 
     /** The sampler that depth maps are read with: compared with a depth, filtered */
     VkSampler ShadowSampler = VK_NULL_HANDLE;

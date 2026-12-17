@@ -1,0 +1,42 @@
+# A file dropped on the window becomes an asset, its settings change in the Asset Viewer, and a file of the same name
+# dropped later keeps them. The test works in a folder of its own, which it deletes at the end
+asset.duplicate --asset=Meshes/CellCard --folder=Content/Trial
+content.browse --asset=Trial/CellCard
+script.drop --file=../../Content/Terrain/Tint.png
+script.wait --frames=6
+script.expect --browsed=Trial/Tint
+script.expect --asset=Trial/Tint --path=bSharpPixels --value=false
+# The notice's button opens the settings, where one click keeps the pixels sharp
+script.mouse --at=1847,1032
+script.wait --frames=10
+script.expect --front=Assets.Viewer
+script.mouse --at=1273,313
+script.wait --frames=10
+script.expect --asset=Trial/Tint --path=bSharpPixels --value=true
+# The same file again takes its place and keeps that setting, and a new one next to it is imported the same way
+script.drop --file=../../Content/Terrain/Tint.png
+script.drop --file=../../Content/Terrain/Heights.png
+script.wait --frames=10
+script.expect --asset=Trial/Tint_2 --missing
+script.expect --asset=Trial/Tint --path=bSharpPixels --value=true
+script.expect --asset=Trial/Heights --path=bSharpPixels --value=true
+# A mesh gets another size, the question about a size that looks wrong puts it right, and undo takes each step back
+asset.view Trial/CellCard
+script.wait --frames=10
+script.mouse --at=1342,467 --do=double
+script.wait --frames=4
+script.type 1000
+script.key Return
+script.wait --frames=60
+script.expect --asset=Trial/CellCard --path=Scale --value=1000.0
+script.mouse --at=1200,512
+script.wait --frames=60
+script.expect --asset=Trial/CellCard --path=Scale --value=10.0
+script.key Ctrl Z
+script.wait --frames=6
+script.expect --asset=Trial/CellCard --path=Scale --value=1000.0
+script.key Ctrl Z
+script.wait --frames=6
+script.expect --asset=Trial/CellCard --path=Scale --value=1.0
+folder.delete --folder=Content/Trial --force
+script.expect --asset=Trial/Tint --missing

@@ -1,6 +1,7 @@
 #include "Assets/MAssetLoader.h"
 
 #include "Assets/FAssetsAssetTypes.h"
+#include "Assets/Library/FAssetMetaFile.h"
 #include "Assets/Library/FCookedFile.h"
 #include "Assets/MAssetRegistry.h"
 #include "FileSystem/Library/FFileSystem.h"
@@ -310,7 +311,7 @@ void MAssetLoader::ReadOnWorker(
     }
     if (Read.bData && !Read.Data.IsSet())
     {
-        TResult<FMeshData> Data = FGltfFile::Load(File);
+        TResult<FMeshData> Data = FGltfFile::Load(File, FAssetMetaFile::LoadOf(File).MeshImport.Scale);
         if (Data.IsError())
         {
             Read.Error = Data.GetError().Message;

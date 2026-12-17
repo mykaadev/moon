@@ -195,6 +195,7 @@ FAuthoringCommandContext MEditor::MakeAuthoringContext()
     Context.OnFilesChanged = [this]()
     {
         OnSceneFilesAdded();
+        Application->GetSubsystem<MAssetRegistry>().PollSoon();
     };
     Context.GetSelection = [this]()
     {

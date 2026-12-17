@@ -35,8 +35,19 @@ public: // Functions
     /** False when the asset belongs to a module, so its values are only shown */
     [[nodiscard]] static bool CanChange(const FAssetViewerData& Data, class MEditor& Editor);
 
-    /** Writes the shown mesh's import settings, Data.Import, into its .meta file; the text to show */
-    [[nodiscard]] static TResult<FString> SaveImport(const FAssetViewerData& Data, class MEditor& Editor);
+    /** Reads how the shown asset is imported into Data */
+    static void ReadImport(FAssetViewerData& Data, class MEditor& Editor);
+
+    /** Writes the import settings in Data.Meta into the shown asset's .meta file, as a change that undo takes back; the
+     *  text to show. Everything that uses the asset then shows it that way */
+    [[nodiscard]] static TResult<FString> SaveImport(FAssetViewerData& Data, class MEditor& Editor);
+
+    /** What looks wrong with the size of the shown mesh and how to put it right; unset when nothing does or it cannot
+     *  change */
+    [[nodiscard]] static TOptional<FAssetSizeHintView> FindSizeHint(const FAssetViewerData& Data, class MEditor& Editor);
+
+    /** Imports the shown mesh Factor times larger than now; the text to show */
+    [[nodiscard]] static TResult<FString> ScaleImport(FAssetViewerData& Data, class MEditor& Editor, float Factor);
 
     /** Reads the shown material's values into Data, and those of the one it is based on. When that one cannot be read, the
      *  values are the material's own, so it can be based on another */

@@ -10,6 +10,10 @@ void SAssetThumbnail::Draw(const SUICanvas& Canvas, const FAssetThumbnailView& T
     const FVector2 Room = Max - Min;
     const bool bPicture = Thumbnail.PictureId != 0 && Thumbnail.Parts.IsEmpty();
     Canvas.FillRect(Min, Max, bPicture && !Thumbnail.bPictureOnTint ? SUI::GetStyle().Colors.Picture : Thumbnail.Background, Rounding);
+    if (Thumbnail.bSharpPixels)
+    {
+        Canvas.SetSharpPixels(true);
+    }
     if (!Thumbnail.Parts.IsEmpty())
     {
         // A prefab's sprites, in a square in the middle
@@ -45,5 +49,9 @@ void SAssetThumbnail::Draw(const SUICanvas& Canvas, const FAssetThumbnailView& T
     else
     {
         Canvas.Icon(Thumbnail.Icon, Min + Room * 0.5f, FMath::Min(Room.Y * 0.55f, SUI::Scaled(34.0f)), Thumbnail.Color);
+    }
+    if (Thumbnail.bSharpPixels)
+    {
+        Canvas.SetSharpPixels(false);
     }
 }

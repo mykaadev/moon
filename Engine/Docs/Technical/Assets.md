@@ -100,9 +100,35 @@ New files get their `.meta` files from the programs that link the project's modu
 
 ## Common tasks
 
-### Import a file from the editor
+### Import files
 
-Click **Import…** in the **Content Browser** and select the file. The editor copies it into the folder that is open. The button takes every type of file that can be an asset, such as images, sounds, fonts and meshes.
+1. Open a folder in the **Content Browser**.
+2. Drop the files on the editor's window, or click **Import…**.
+
+The editor copies them into the folder. Undo with `Ctrl Z` takes them all away again.
+
+| To do this | Do this |
+| --- | --- |
+| Use a new version of a file | Drop it again in the same folder, or right-click the asset and select **Replace File…** |
+| Change how it is imported | Double-click it, then change the **Import** section of the **Asset Viewer** |
+
+A new version keeps the id and the settings, so everything that uses the asset shows the new one at once. A new file gets the settings that the other files of its type in the folder have, when those are all the same.
+
+### Change how a file is imported
+
+| Type | Setting | Use it for |
+| --- | --- | --- |
+| Mesh | **Scale** | A model with the wrong size. `0.01` is right for a model made in centimeters |
+| Texture | **Sharp Pixels** | Pixel art: each pixel stays a sharp square |
+
+The change shows in the open scenes at once, and `Ctrl Z` takes it back. The **Asset Viewer** asks about a mesh longer than 100 m or smaller than 2 cm, with one button that fixes it.
+
+The settings are in the `.meta` file, only when they differ from the defaults:
+
+```toml
+[Import]
+Scale = 0.01
+```
 
 ### Rename, move or delete an asset
 

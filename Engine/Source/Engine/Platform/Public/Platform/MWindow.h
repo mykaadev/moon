@@ -57,12 +57,18 @@ public: // Functions
     /** True while the UI keeps the mouse, such as while it hovers a panel */
     [[nodiscard]] bool IsMouseTaken() const { return bMouseTaken; }
 
+    /** The paths of the files and folders that the user dropped on the window since the last call */
+    [[nodiscard]] TArray<FString> TakeDroppedFiles();
+
 #if !ENGINE_BUILD_SHIPPING
     /** Queues a key press or release, as a hand would make it, for the next PumpEvents, which hands it out before the platform's events, as in automated runs. KeyName is the platform's name of the key, such as "W" or "Return". A held Ctrl, Shift, Alt or Gui key modifies the keys queued after it */
     [[nodiscard]] TResult<void> QueueKey(FStringView KeyName, bool bDown);
 
     /** Queues typed text, as a hand would type it into the field being edited, for the next PumpEvents, as in automated runs */
     void QueueText(FStringView Text);
+
+    /** Queues the drop of the file at Path on the window, as a hand would drop it, for the next PumpEvents, as in automated runs */
+    void QueueDrop(FStringView Path);
 #endif
 
     /** Asks to hide the cursor and read only the mouse's motion, or to put the cursor back where it was when the hold began. It applies as the next PumpEvents ends, so no waiting event loses its motion */
@@ -92,11 +98,14 @@ private:
     };
 
 #if !ENGINE_BUILD_SHIPPING
-    /** A key or text queued for the next PumpEvents */
+    /** A key, text or a dropped file queued for the next PumpEvents */
     struct FQueuedInput final
     {
         /** The typed text; unset for a key */
         TOptional<FString> Text;
+
+        /** The path of the dropped file; unset for a key or text */
+        TOptional<FString> Dropped;
 
         /** The key's platform scancode, a physical key position */
         uint32 Scancode = 0;
@@ -126,6 +135,9 @@ private: // Variables
 
     /** The platform's window; null until it opens */
     struct SDL_Window* Handle = nullptr;
+
+    /** The files dropped on the window, until they are taken */
+    TArray<FString> DroppedFiles;
 
     /** The listeners, in the order they were added */
     TArray<FEventListener> Listeners;

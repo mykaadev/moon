@@ -28,21 +28,18 @@ TResult<FAssetMeta> FAssetMetaFile::Load(FStringView MetaPath, TArray<FString>* 
     FAssetMeta Meta;
     Meta.Id = Id.GetValue();
     Meta.Type = *TypeName;
-    // A mesh's import settings, when it has any. A bad value keeps the asset, with the defaults
-    if (FName::FromRuntime(Meta.Type) == FAssetsAssetTypes::Mesh && (*Root)["Import"].IsTable())
+
+    // Its import settings, when its type has any. A bad value keeps the asset, with the defaults
+    if (const FImportSettings Import = FindImport(Meta); Import.Struct != nullptr && (*Root)["Import"].IsTable())
     {
         TArray<FString> UnknownKeys;
-        FMeshImportSettings Import;
-        const TResult<void> Read =
-            FPropertyText::Read(FReflection::GetStruct<FMeshImportSettings>(), &Import, *Text, "Import", &UnknownKeys);
+        const TResult<void> Read = FPropertyText::Read(*Import.Struct, Import.Values, *Text, "Import", &UnknownKeys);
         if (Read.IsError())
         {
+            Meta.MeshImport = FMeshImportSettings();
+            Meta.TextureImport = FTextureImportSettings();
             AddWarning(OutWarnings,
-                FString::Format("'{}': {}. The mesh uses the default import settings.", MetaPath, Read.GetError().Message));
-        }
-        else
-        {
-            Meta.Import = Import;
+                FString::Format("'{}': {}. It uses the default import settings.", MetaPath, Read.GetError().Message));
         }
         for (const FString& Key : UnknownKeys)
         {
@@ -52,6 +49,30 @@ TResult<FAssetMeta> FAssetMetaFile::Load(FStringView MetaPath, TArray<FString>* 
         }
     }
     return Meta;
+}
+
+FAssetMeta FAssetMetaFile::LoadOf(FStringView SourcePath)
+{
+    const FString MetaPath = GetMetaPath(SourcePath);
+    TResult<FAssetMeta> Read = FFileSystem::IsFile(MetaPath) ? Load(MetaPath) : TResult<FAssetMeta>(FAssetMeta());
+    return Read.IsOk() ? Read.StealValue() : FAssetMeta();
+}
+
+FImportSettings FAssetMetaFile::FindImport(FAssetMeta& Meta)
+{
+    FImportSettings Settings;
+    const FName Type = FName::FromRuntime(Meta.Type);
+    if (Type == FAssetsAssetTypes::Mesh)
+    {
+        Settings.Struct = &FReflection::GetStruct<FMeshImportSettings>();
+        Settings.Values = &Meta.MeshImport;
+    }
+    else if (Type == FAssetsAssetTypes::Texture)
+    {
+        Settings.Struct = &FReflection::GetStruct<FTextureImportSettings>();
+        Settings.Values = &Meta.TextureImport;
+    }
+    return Settings;
 }
 
 TResult<FAssetMeta> FAssetMetaFile::Create(FStringView SourcePath, FStringView Type)
@@ -68,13 +89,14 @@ TResult<void> FAssetMetaFile::Save(const FAssetMeta& Meta, FStringView MetaPath)
     FString Text = FTomlWriter::Table("Asset", true);
     Text += FTomlWriter::Line("Id", FTomlWriter::String(Meta.Id.ToString()));
     Text += FTomlWriter::Line("Type", FTomlWriter::String(Meta.Type));
-    if (FName::FromRuntime(Meta.Type) == FAssetsAssetTypes::Mesh)
+    FAssetMeta Written = Meta;
+    if (const FImportSettings Import = FindImport(Written); Import.Struct != nullptr)
     {
-        const FString Import = FPropertyText::Write(FReflection::GetStruct<FMeshImportSettings>(), &Meta.Import);
-        if (!Import.IsEmpty())
+        const FString Changed = FPropertyText::Write(*Import.Struct, Import.Values);
+        if (!Changed.IsEmpty())
         {
             Text += FTomlWriter::Table("Import");
-            Text += Import;
+            Text += Changed;
         }
     }
     return FFileSystem::WriteTextFile(MetaPath, Text);

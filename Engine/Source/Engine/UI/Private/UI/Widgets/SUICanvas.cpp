@@ -119,6 +119,17 @@ void SUICanvas::ImagePart(
         FUIImGui::ToVec2(Origin + Max), FUIImGui::ToVec2(UvMin), FUIImGui::ToVec2(UvMax), FUIImGui::ToU32(Tint));
 }
 
+void SUICanvas::SetSharpPixels(bool bSharp) const
+{
+    // Without a renderer, as in tests, there is nothing to tell
+    const ImGuiPlatformIO& Platform = ImGui::GetPlatformIO();
+    const ImDrawCallback Sampler = bSharp ? Platform.DrawCallback_SetSamplerNearest : Platform.DrawCallback_SetSamplerLinear;
+    if (Sampler != nullptr)
+    {
+        DrawList->AddCallback(Sampler, nullptr);
+    }
+}
+
 void SUICanvas::Icon(EUIIcon Icon, FVector2 Center, float Height, FColor Color) const
 {
     // The font with the icons merged into it, at the size asked, the glyph's box centered

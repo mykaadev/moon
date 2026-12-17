@@ -28,9 +28,9 @@ class FGltfFile final
 public: // Functions
     FGltfFile() = delete;
 
-    /** Reads the model at FilePath without its images, with its box and tree of boxes made, and what it left out or
-     *  could not do well in its warnings */
-    [[nodiscard]] static TResult<FMeshData> Load(FStringView FilePath);
+    /** Reads the model at FilePath without its images, Scale times larger than the file says, with its box and tree of
+     *  boxes made, and what it left out or could not do well in its warnings */
+    [[nodiscard]] static TResult<FMeshData> Load(FStringView FilePath, float Scale = 1.0f);
 
     /** Decodes MeshImages, the image list Load gave for the model at FilePath, in that order and with all their sizes.
      *  Those that cannot be read stay empty, each with a sentence in OutWarnings */

@@ -3,6 +3,7 @@
 #include "Application/MApplication.h"
 #include "AssetViewerPanel/Library/FAssetViewer.h"
 #include "Assets/FAssetsAssetTypes.h"
+#include "Assets/Library/FAssetMetaFile.h"
 #include "Assets/MAssetLoader.h"
 #include "Assets/MAssetRegistry.h"
 #include "Assets/MAssetTypes.h"
@@ -137,24 +138,34 @@ void SAssetViewerPanel::DrawFacts(FVector2 Size)
     (void)SUI::SearchBox("Facts.Search", Data.Search, "Search properties");
     DrawSections(FAssetViewer::GetFacts(Data, Editor), Width);
 
-    if (Data.Type == FAssetsAssetTypes::Mesh)
+    if (const FImportSettings Import = FAssetMetaFile::FindImport(Data.Meta); Import.Struct != nullptr)
     {
-        DrawImport(Width);
+        DrawImport(Import, Width);
     }
-    else if (Data.Material.IsSet())
+    if (Data.Material.IsSet())
     {
         DrawMaterial(Width);
     }
     SUI::EndRegion();
 }
 
-void SAssetViewerPanel::DrawImport(float Width)
+void SAssetViewerPanel::DrawImport(const FImportSettings& Import, float Width)
 {
+    // Saved once, when the value is let go
     FPropertyGridContext Context;
     Context.Search = Data.Search;
-    if (DrawFields("Import", FReflection::GetStruct<FMeshImportSettings>(), &Data.Import, Context, Width))
+    Data.bImportChanged |= DrawFields("Import", *Import.Struct, Import.Values, Context, Width);
+    if (Data.bImportChanged && !SUI::IsAnyItemActive())
     {
         SMenuList::Notify(FAssetViewer::SaveImport(Data, Editor));
+    }
+    if (const TOptional<FAssetSizeHintView> Hint = FAssetViewer::FindSizeHint(Data, Editor); Hint.IsSet())
+    {
+        SUI::Text(Hint->Text, EUITone::Warning);
+        if (SUI::Button(Hint->Fix))
+        {
+            SMenuList::Notify(FAssetViewer::ScaleImport(Data, Editor, Hint->Factor));
+        }
     }
 }
 
@@ -299,7 +310,9 @@ void SAssetViewerPanel::DrawFlat(const SUICanvas& Canvas)
         const FVector2 Fitted = Shown->GetSize() * FMath::Max(Scale, 0.0f);
         const FVector2 At = FVector2(FMath::Round((Size.X - Fitted.X) * 0.5f), FMath::Round((Size.Y - Fitted.Y) * 0.5f));
         DrawChecker(Canvas, At, At + Fitted);
+        Canvas.SetSharpPixels(Shown->HasSharpPixels());
         Canvas.Image(Shown->GetUITextureId(), At, At + Fitted);
+        Canvas.SetSharpPixels(false);
         return;
     }
     const FStringView Hint = !Data.Asset.IsValid() ? FStringView("Double-click an asset in the Content Browser to open it.")

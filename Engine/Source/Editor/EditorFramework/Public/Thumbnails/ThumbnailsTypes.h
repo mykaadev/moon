@@ -43,6 +43,9 @@ struct FAssetThumbnailView final
     /** True when the picture was drawn on Background, such as a mesh drawn in 3D, so the whole tile takes that tint */
     bool bPictureOnTint = false;
 
+    /** True when the picture or a part keeps its pixels as sharp squares, as pixel art does */
+    bool bSharpPixels = false;
+
     /** The size of what the picture shows, in pixels: the texture, or a flipbook's frame */
     FVector2 PictureSize;
 

@@ -96,6 +96,11 @@ TArray<FMenuItem> FContentBrowser::BuildAssetMenu(const FContentBrowserData& Dat
         Add("Cut", EContentAction::Cut, bChanges, Explain("Paste then moves it to the folder that shows"));
         Add("Copy", EContentAction::Copy, true);
     }
+    if (Entry != nullptr && bOne && !Editor.GetApplication().GetSubsystem<MAssetRegistry>().IsFolderAsset(Entry->Type))
+    {
+        Add("Replace File\xE2\x80\xA6", EContentAction::Replace, bChanges,
+            Explain("Picks a new version of its file; its settings and everything that uses it stay"));
+    }
     Items.Add(FMenus::Separator());
     Add("Copy Path", EContentAction::CopyPath, true, "Puts the path on the clipboard, such as Content/Meshes/Crate");
     Add("Show in File Manager", EContentAction::ShowInFileManager, true);
@@ -236,6 +241,9 @@ TResult<FString> FContentBrowser::Run(FContentBrowserData& Data, MEditor& Editor
         return FContentBrowserSteps::MakeFolder(Data, Editor);
     case EContentAction::Import:
         Import(Data, Editor);
+        return FString();
+    case EContentAction::Replace:
+        Import(Data, Editor, Data.Selected);
         return FString();
     case EContentAction::SelectAll:
         SelectAll(Data);

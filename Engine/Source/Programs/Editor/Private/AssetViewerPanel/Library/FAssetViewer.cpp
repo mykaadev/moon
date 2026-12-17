@@ -45,6 +45,10 @@ static constexpr float SocketAxisShare = 0.08f;
 // The radius of the ball that a material is shown on, in centimeters: large enough for the lines of a 1 m grid on it
 static constexpr float BallRadius = 100.0f;
 
+// The sizes of a mesh's longest side that need no question, in centimeters: 2 cm to 100 m
+static constexpr float SmallestUsual = 2.0f;
+static constexpr float LargestUsual = 10000.0f;
+
 // The color of the sockets' points and names
 static constexpr FColor SocketColor = FColor::FromHex(0xE58BD8);
 
@@ -109,10 +113,14 @@ TResult<FCommandResult> FAssetViewer::Open(FAssetViewerData& Data, MEditor& Edit
     const FAssetEntry& Entry = Found.GetValue();
     const FString Name = MAssetRegistry::GetDisplayName(Entry);
 
-    // A change of the material shown until now is kept
+    // A change of what was shown until now is kept
     if (Data.bMaterialChanged)
     {
         (void)SaveMaterial(Data, Editor);
+    }
+    if (Data.bImportChanged)
+    {
+        (void)SaveImport(Data, Editor);
     }
 
     // The asset with its file's size and what points at it; a mesh in a world of its own, read for its collision,
@@ -125,13 +133,11 @@ TResult<FCommandResult> FAssetViewer::Open(FAssetViewerData& Data, MEditor& Edit
     Data.ReferencesAt = Editor.GetTransactions().GetChangeCount();
     Data.Search = FString();
     Data.Preview.Reset();
-    Data.Import = FMeshImportSettings();
+    ReadImport(Data, Editor);
     ReadMaterial(Data, Editor);
     MAssetLoader& Loader = Editor.GetApplication().GetSubsystem<MAssetLoader>();
     if (Entry.Type == FAssetsAssetTypes::Mesh)
     {
-        const TResult<FAssetMeta> Meta = FAssetMetaFile::Load(FAssetMetaFile::GetMetaPath(Entry.SourcePath));
-        Data.Import = Meta.IsOk() ? Meta->Import : FMeshImportSettings();
         Data.Preview = MakePreview(Entry.Id, Name);
     }
     else if (Entry.Type == FAssetsAssetTypes::Material)
@@ -146,7 +152,7 @@ TResult<FCommandResult> FAssetViewer::Open(FAssetViewerData& Data, MEditor& Edit
     {
         Editor.GetApplication().GetSubsystem<MRenderAssets>().RequestMesh(GetShownMesh(Data));
         Loader.RequestMeshData(GetShownMesh(Data));
-        Data.bFramed = false;
+        Data.FramedSize = FVector();
         Data.View.GetPane().View.SwitchView(EEditorView::Perspective, Data.View.GetPane().PictureSize);
     }
     Editor.GetApplication().GetUI().FocusPanel(FEditorPanels::AssetViewer);
@@ -172,21 +178,70 @@ bool FAssetViewer::CanChange(const FAssetViewerData& Data, MEditor& Editor)
     return Entry != nullptr && MAssetRegistry::CheckCanChange(*Entry).IsOk();
 }
 
-TResult<FString> FAssetViewer::SaveImport(const FAssetViewerData& Data, MEditor& Editor)
+void FAssetViewer::ReadImport(FAssetViewerData& Data, MEditor& Editor)
+{
+    const FAssetEntry* const Entry = Editor.GetApplication().GetSubsystem<MAssetRegistry>().FindAsset(Data.Asset);
+    Data.Meta = Entry != nullptr ? FAssetMetaFile::LoadOf(Entry->SourcePath) : FAssetMeta();
+    Data.bImportChanged = false;
+}
+
+TResult<FString> FAssetViewer::SaveImport(FAssetViewerData& Data, MEditor& Editor)
 {
     // The .meta file is read again, so only the import settings change
+    Data.bImportChanged = false;
     const FAssetEntry* const Entry = Editor.GetApplication().GetSubsystem<MAssetRegistry>().FindAsset(Data.Asset);
-    if (Entry == nullptr || Entry->Type != FAssetsAssetTypes::Mesh)
+    if (Entry == nullptr)
     {
-        return MakeError("Only a mesh has import settings.");
+        return MakeError("The asset is gone.");
     }
     ENGINE_RETURN_IF_ERROR(MAssetRegistry::CheckCanChange(*Entry));
-    const FString MetaPath = FAssetMetaFile::GetMetaPath(Entry->SourcePath);
-    TResult<FAssetMeta> Meta = FAssetMetaFile::Load(MetaPath);
+    FFileEdit Edit;
+    Edit.Path = FAssetMetaFile::GetMetaPath(Entry->SourcePath);
+    const TResult<FString> Before = FFileSystem::ReadTextFile(Edit.Path);
+    ENGINE_RETURN_IF_ERROR(Before);
+    TResult<FAssetMeta> Meta = FAssetMetaFile::Load(Edit.Path);
     ENGINE_RETURN_IF_ERROR(Meta);
-    Meta->Import = Data.Import;
-    ENGINE_RETURN_IF_ERROR(FAssetMetaFile::Save(*Meta, MetaPath));
-    return FString::Format("Saved the import settings of {}.", GetTitle(Data, Editor));
+    Meta->MeshImport = Data.Meta.MeshImport;
+    Meta->TextureImport = Data.Meta.TextureImport;
+    ENGINE_RETURN_IF_ERROR(FAssetMetaFile::Save(*Meta, Edit.Path));
+    const TResult<FString> After = FFileSystem::ReadTextFile(Edit.Path);
+    ENGINE_RETURN_IF_ERROR(After);
+    Edit.Before = *Before;
+    Edit.After = *After;
+    const FString Title = GetTitle(Data, Editor);
+    FFileEdits::Record(Editor.GetTransactions(), FString::Format("Import Settings of {}", Title), EChangeSource::Editor, {Edit});
+    Editor.GetApplication().GetSubsystem<MAssetRegistry>().PollSoon();
+    return FString::Format("Saved the import settings of {}.", Title);
+}
+
+TOptional<FAssetSizeHintView> FAssetViewer::FindSizeHint(const FAssetViewerData& Data, MEditor& Editor)
+{
+    const TSharedPtr<const FMeshData> Mesh =
+        Data.Type == FAssetsAssetTypes::Mesh ? FindMesh(Data, Editor) : TSharedPtr<const FMeshData>();
+    if (!Mesh.IsValid() || !CanChange(Data, Editor))
+    {
+        return {};
+    }
+
+    // A model made in centimeters comes in a hundred times too large, and the other way around
+    const FVector Size = Mesh->BoundsMax - Mesh->BoundsMin;
+    const float Largest = FMath::Max(Size.X, FMath::Max(Size.Y, Size.Z));
+    if (Largest <= 0.0f || (Largest >= SmallestUsual && Largest <= LargestUsual))
+    {
+        return {};
+    }
+    const bool bLarge = Largest > LargestUsual;
+    FAssetSizeHintView Hint;
+    Hint.Text = FString::Format("It is {} {}. Is that right?", FEditorText::FormatLength(Largest), bLarge ? "long" : "small");
+    Hint.Fix = bLarge ? "Make 100 Times Smaller" : "Make 100 Times Larger";
+    Hint.Factor = bLarge ? 0.01f : 100.0f;
+    return Hint;
+}
+
+TResult<FString> FAssetViewer::ScaleImport(FAssetViewerData& Data, MEditor& Editor, float Factor)
+{
+    Data.Meta.MeshImport.Scale *= Factor;
+    return SaveImport(Data, Editor);
 }
 
 void FAssetViewer::ReadMaterial(FAssetViewerData& Data, MEditor& Editor)
@@ -277,11 +332,12 @@ void FAssetViewer::BeginFrame(FAssetViewerData& Data, MEditor& Editor, FVector2 
     Data.View.GetPane().PictureSize = Size * Density;
     Data.View.Density = Density;
     Data.View.GetPane().View.Advance(FViewportNavigation::GetFrameSeconds(Editor));
-    if (!Data.bFramed)
-    {
-        Data.bFramed = FrameMesh(Data, Editor, false);
-    }
     const TSharedPtr<const FMeshData> Mesh = FindMesh(Data, Editor);
+    const FVector MeshSize = Mesh.IsValid() ? Mesh->BoundsMax - Mesh->BoundsMin : Data.FramedSize;
+    if (MeshSize != Data.FramedSize && FrameMesh(Data, Editor, false))
+    {
+        Data.FramedSize = MeshSize;
+    }
     const MDebugDraw* const Debug = Editor.GetDebugDraw();
     Data.Shapes = Mesh.IsValid() ? GetShapes(*Mesh, Debug, Data.bShowSockets, Data.bShowBounds, SUI::GetStyle().Colors.TextMuted)
                                  : TArray<FDebugShape>();
@@ -493,6 +549,7 @@ void FAssetViewer::Refresh(FAssetViewerData& Data, MEditor& Editor)
         Data.FileBytes.Reset();
         Data.Material.Reset();
         Data.bMaterialChanged = false;
+        Data.bImportChanged = false;
         return;
     }
 
@@ -507,6 +564,17 @@ void FAssetViewer::Refresh(FAssetViewerData& Data, MEditor& Editor)
         if (bChanges && Data.Material.IsSet())
         {
             Assets.ShowMaterial(Data.Asset, Data.Material.GetValue());
+        }
+    }
+    const bool bFile = Editor.GetApplication().GetSubsystem<MAssetRegistry>().GetChangedAssets().Contains(Data.Asset);
+    if (!Data.bImportChanged && (bChanges || bFile))
+    {
+        // Undo writes the file too, and what it says shows at once
+        const FAssetMeta Before = Data.Meta;
+        ReadImport(Data, Editor);
+        if (!Before.HasSameImport(Data.Meta))
+        {
+            Editor.GetApplication().GetSubsystem<MAssetRegistry>().PollSoon();
         }
     }
     if (!bChanges)
@@ -643,9 +711,7 @@ void FAssetViewer::AddMeshFacts(TArray<FAssetFactSectionView>& Sections, const F
     AddFact(Geometry, "Draws", FString::GroupDigits(Draws));
     AddFact(Geometry, "Images", FString::GroupDigits(FEditorText::CountImages(Mesh)));
     AddFact(Geometry, "Nodes", FString::GroupDigits(Mesh.Nodes.Num()));
-    AddFact(Geometry, "Bounds",
-        FString::Format("{} \xC3\x97 {} \xC3\x97 {} cm", FString::GroupDigits(FMath::RoundToInt(Size.X)),
-            FString::GroupDigits(FMath::RoundToInt(Size.Y)), FString::GroupDigits(FMath::RoundToInt(Size.Z))));
+    AddFact(Geometry, "Size", FEditorText::FormatSize(Size), "Length, width and height");
     if (Data.FileBytes.IsSet())
     {
         AddFact(Geometry, "File Size", FEditorText::FormatBytes(Data.FileBytes.GetValue()));

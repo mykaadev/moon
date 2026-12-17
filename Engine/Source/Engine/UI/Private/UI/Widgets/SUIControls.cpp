@@ -6,6 +6,10 @@
 #include "UI/Widgets/SUIDraw.h"
 #include "UI/Widgets/SUIGlyphs.h"
 
+// The numbers from and below which a field shows three digits instead of its decimals
+static constexpr float SmallestShown = 0.0001f;
+static constexpr float SmallBelow = 0.1f;
+
 bool SUI::ToggleChip(FStringView Id, FStringView Label, FColor Color, bool bOn)
 {
     // A rounded box on the line of the widgets beside it, the label in the middle
@@ -381,9 +385,12 @@ bool SUI::DragFloat(FStringView Id, float& Value, const FUIDragFloat& Options, F
 {
     const FUIRecordScope Record("DragFloat", Id, "Field, Text, FramePadding, Rounding, TextSize", Site);
     const FString Label = FString::Format("##{}", Id);
-    const FString Format = Options.Unit.IsEmpty()
-        ? FString::Format("%.{}f", Options.Decimals)
-        : FString::Format("%.{}f {}", Options.Decimals, Options.Unit);
+
+    // A small value shows its first digits, such as 0.001, which the decimals alone would hide
+    const float Size = FMath::Abs(Value);
+    const bool bSmall = Size >= SmallestShown && Size < SmallBelow;
+    const FString Number = bSmall ? FString("%.3g") : FString::Format("%.{}f", Options.Decimals);
+    const FString Format = Options.Unit.IsEmpty() ? Number : FString::Format("{} {}", Number, Options.Unit);
     const bool bLimited = Options.Min > -3.0e38f || Options.Max < 3.0e38f;
     const bool bChanged = ImGui::DragFloat(Label.GetCStr(), &Value, Options.Speed, Options.Min, Options.Max, Format.GetCStr(), bLimited ? ImGuiSliderFlags_AlwaysClamp : ImGuiSliderFlags_None);
     if (Options.Edge.A > 0)

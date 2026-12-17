@@ -100,8 +100,11 @@ struct FContentBrowserData final
     /** The clipboard's text while it holds assets to move; pasting any other text copies */
     FString CutText;
 
-    /** The dialog that picks a file to import */
+    /** The dialog that picks files to import */
     MFileDialog ImportDialog;
+
+    /** The asset that the file picked in the dialog takes the place of; not valid for new ones */
+    FAssetId Replacing;
 
     /** The width of the folders, in pixels before scaling */
     float FoldersWidth = 170.0f;

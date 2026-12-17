@@ -1,6 +1,7 @@
 #include "Rendering/MRenderAssets.h"
 
 #include "Assets/FAssetsAssetTypes.h"
+#include "Assets/Library/FAssetMetaFile.h"
 #include "Assets/MAssetLoader.h"
 #include "Assets/MAssetRegistry.h"
 #include "Components/MComponentRegistry.h"
@@ -85,8 +86,9 @@ TResult<TSharedPtr<MTexture>> MRenderAssets::LoadTexture(FAssetId Id)
     const TResult<FString> SourcePath = Registry->FindSourcePath(Id, FAssetsAssetTypes::Texture);
     ENGINE_RETURN_IF_ERROR(SourcePath);
 
-    const TResult<FImage> Image = FImageFile::Load(SourcePath.GetValue());
+    TResult<FImage> Image = FImageFile::Load(SourcePath.GetValue());
     ENGINE_RETURN_IF_ERROR(Image);
+    Image->bSharpPixels = FAssetMetaFile::LoadOf(SourcePath.GetValue()).TextureImport.bSharpPixels;
     TResult<TUniquePtr<MTexture>> Loaded = Renderer->CreateTexture(Image.GetValue(), GetDebugName(Id));
     ENGINE_RETURN_IF_ERROR(Loaded);
     TSharedPtr<MTexture> Texture(Loaded.StealValue());
@@ -137,6 +139,7 @@ void MRenderAssets::StartDecode(FAssetId Id, FStringView Path, ETextureUse Use, 
             Result->Error = Image.GetError().Message;
             return;
         }
+        Image->bSharpPixels = FAssetMetaFile::LoadOf(File).TextureImport.bSharpPixels;
         if (Use != ETextureUse::Sprite)
         {
             Image->bSrgb = Use == ETextureUse::MeshColor;

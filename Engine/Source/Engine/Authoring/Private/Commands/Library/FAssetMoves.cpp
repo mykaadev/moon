@@ -17,31 +17,47 @@ TResult<void> FAssetMoves::Run(
         ENGINE_RETURN_IF_ERROR(CheckNotOpen(Move.Before, Move.Type, Context));
     }
     ENGINE_RETURN_IF_ERROR(MoveAll(Moves, false));
+    Remember(Label, MoveTemp(Moves), Asset, Context);
+    return {};
+}
+
+TResult<void> FAssetMoves::Make(TArray<FAssetMove>& Done, FAssetMove Move)
+{
+    ENGINE_RETURN_IF_ERROR(MoveOne(Move.Before, Move.After, Move.Type));
+    Done.Add(MoveTemp(Move));
+    return {};
+}
+
+void FAssetMoves::TakeBack(TArray<FAssetMove> Done, const FAuthoringCommandContext& Context)
+{
+    FillMade(Done, Context);
+    (void)MoveAll(Done, true);
+}
+
+void FAssetMoves::Remember(
+    FStringView Label, TArray<FAssetMove> Done, FAssetId Asset, const FAuthoringCommandContext& Context)
+{
     FAssetChange Change;
     Change.Label = FString(Label);
-    Change.Moves = MoveTemp(Moves);
+    Change.Moves = MoveTemp(Done);
     Change.Asset = Asset;
     Remember(MoveTemp(Change), Context);
     NotifyChanged(Context);
-    return {};
 }
 
 void FAssetMoves::RememberNew(
     FStringView Label, const TArray<FString>& Sources, FAssetId Id, const FAuthoringCommandContext& Context)
 {
-    FAssetChange Change;
-    Change.Label = FString(Label);
+    TArray<FAssetMove> Moves;
     for (const FString& Source : Sources)
     {
         const FAssetTypeDesc* const Type = Context.Assets->GetAssetTypes().FindByExtension(FPath::GetExtension(Source));
         FAssetMove Made;
         Made.After = Source;
         Made.Type = Type != nullptr && Type->bFolderAsset ? EAssetMoveType::FolderAsset : EAssetMoveType::File;
-        Change.Moves.Add(MoveTemp(Made));
+        Moves.Add(MoveTemp(Made));
     }
-    Change.Asset = Id;
-    Remember(MoveTemp(Change), Context);
-    NotifyChanged(Context);
+    Remember(Label, MoveTemp(Moves), Id, Context);
 }
 
 FAssetMove FAssetMoves::MakeDelete(FStringView Source, EAssetMoveType Type, const FAuthoringCommandContext& Context)
@@ -136,14 +152,11 @@ TResult<FCommandResult> FAssetMoves::Replay(bool bRedo, const FAuthoringCommandC
         return MakeError("There is no change of an asset to {}.", Verb);
     }
     FAssetChange Change = From.Last();
-    for (FAssetMove& Move : Change.Moves)
+    for (const FAssetMove& Move : Change.Moves)
     {
         ENGINE_RETURN_IF_ERROR(CheckNotOpen(bRedo ? Move.Before : Move.After, Move.Type, Context));
-        if (Move.Before.IsEmpty())
-        {
-            Move.Before = MakeDelete(Move.After, Move.Type, Context).After;
-        }
     }
+    FillMade(Change.Moves, Context);
 
     // A change whose files are gone can never go back, so it leaves the list and the one before it can
     From.RemoveAt(From.Num() - 1);
@@ -156,6 +169,17 @@ TResult<FCommandResult> FAssetMoves::Replay(bool bRedo, const FAuthoringCommandC
     To.Add(MoveTemp(Change));
     NotifyChanged(Context);
     return Result;
+}
+
+void FAssetMoves::FillMade(TArray<FAssetMove>& Moves, const FAuthoringCommandContext& Context)
+{
+    for (FAssetMove& Move : Moves)
+    {
+        if (Move.Before.IsEmpty())
+        {
+            Move.Before = MakeDelete(Move.After, Move.Type, Context).After;
+        }
+    }
 }
 
 TResult<void> FAssetMoves::MoveAll(const TArray<FAssetMove>& Moves, bool bBack)

@@ -1,12 +1,14 @@
 #include "ContentBrowserPanel/Library/FContentBrowserSteps.h"
 
 #include "Application/MApplication.h"
+#include "Assets/FAssetsAssetTypes.h"
 #include "Assets/MAssetRegistry.h"
 #include "Commands/Library/FAssetCommands.h"
 #include "Commands/MCommands.h"
 #include "FileSystem/Library/FPath.h"
 #include "MEditor.h"
 #include "Platform/Library/FPlatformShell.h"
+#include "UI/MUIContext.h"
 #include "UI/Widgets/SUI.h"
 
 TResult<FCommandResult> FContentBrowserSteps::RunCommand(
@@ -14,6 +16,40 @@ TResult<FCommandResult> FContentBrowserSteps::RunCommand(
 {
     Data.ReferencesAt = UINT64_MAX;
     return Editor.GetCommands().Run(Id, Arguments, EChangeSource::Editor);
+}
+
+TResult<FString> FContentBrowserSteps::ImportFiles(
+    FContentBrowserData& Data, MEditor& Editor, const TArray<FString>& Files, FAssetId Replacing)
+{
+    MCommandArguments Arguments;
+    Arguments.SetArgument("file", FString::Join(Files, "|"));
+    Arguments.SetArgument("replace", "true");
+    if (Replacing.IsValid())
+    {
+        Arguments.SetArgument("asset", Replacing.ToString());
+    }
+    if (IsInFolder(Data.Folder, ProjectRoot))
+    {
+        Arguments.SetArgument("folder", Data.Folder);
+    }
+    const TResult<FCommandResult> Imported = RunCommand(Data, Editor, "asset.import", Arguments);
+    ENGINE_RETURN_IF_ERROR(Imported);
+    const FAssetId Id = FAssetId(Imported->Asset);
+    FContentBrowser::BrowseTo(Data, Editor, Id);
+
+    // One new model or picture has settings to check; anything else can be taken back
+    const FAssetEntry* const Entry = Editor.GetApplication().GetSubsystem<MAssetRegistry>().FindAsset(Id);
+    const bool bSettings = Files.Num() == 1 && Imported->Message.StartsWith("Imported") && Entry != nullptr
+        && (Entry->Type == FAssetsAssetTypes::Mesh || Entry->Type == FAssetsAssetTypes::Texture);
+    FUINotifyAction Action;
+    Action.Label = bSettings ? "Import Settings" : "Undo";
+    Action.Run = [&Editor, Id, bSettings]()
+    {
+        (void)(bSettings ? Editor.RunCommand("asset.view", MCommandArguments().SetArgument("asset", Id.ToString()))
+                         : Editor.RunCommand("asset.undo"));
+    };
+    Editor.GetApplication().GetUI().Notify(EUINotify::Success, Imported->Message, MoveTemp(Action));
+    return FString();
 }
 
 TResult<void> FContentBrowserSteps::CheckCanChange(const FContentBrowserData& Data, MEditor& Editor)

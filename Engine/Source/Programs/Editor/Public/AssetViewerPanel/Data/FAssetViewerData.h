@@ -1,12 +1,12 @@
 #pragma once
 
+#include "Assets/Data/FAssetMeta.h"
 #include "Assets/FAssetId.h"
 #include "Audio/MAudio.h"
 #include "Commands/AuthoringCommandsTypes.h"
 #include "CoreMinimal.h"
 #include "Debug/DebugTypes.h"
 #include "Materials/Data/FMaterial.h"
-#include "Meshes/Data/FMeshImportSettings.h"
 #include "Strings/FName.h"
 #include "ViewportPanel/Data/FViewportData.h"
 #include "World/MWorld.h"
@@ -39,11 +39,15 @@ struct FAssetViewerData final
     /** True while each socket is marked with a point, its axes and its name */
     bool bShowSockets = true;
 
-    /** True once the view was fitted to the mesh, after it loaded */
-    bool bFramed = false;
+    /** The size of the mesh that the view was fitted to, in centimeters; zero before it loaded. Another size, as after an
+     *  import at another scale, fits the view again */
+    FVector FramedSize;
 
-    /** How the shown mesh is imported, as its .meta file says */
-    FMeshImportSettings Import;
+    /** What the shown asset's .meta file says, with how a mesh or a texture is imported */
+    FAssetMeta Meta;
+
+    /** True while Meta has a change that the file does not have yet, such as while a value is dragged */
+    bool bImportChanged = false;
 
     /** The shown material's values, as its file and those it is based on say; unset for other types or when they cannot be read */
     TOptional<FMaterial> Material;

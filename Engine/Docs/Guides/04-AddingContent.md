@@ -12,13 +12,12 @@ In this guide, you give the game its pictures: a ship and a coin. At the end you
 
 You do not have to draw anything. A ship and a coin come with this guide.
 
-1. Open the folder `Engine\Docs\Guides\Files` in File Explorer.
-2. Make a folder called `Sprites` in `Projects\CoinPilot\Content`.
-3. Copy `Ship.png` and `Coin.png` into it.
-4. Go back to the Editor.
-5. Open the `Sprites` folder in the Content Browser.
+1. In the Content Browser, press `Ctrl Shift N` and call the new folder `Sprites`.
+2. Double-click `Sprites` to open it.
+3. Open the folder `Engine\Docs\Guides\Files` in File Explorer.
+4. Drag `Ship.png` and `Coin.png` from there onto the Editor.
 
-The two pictures are there. A file in `Content` is an **asset**. The Editor finds new files on its own, and the **Import…** button can also bring files in.
+The two pictures are there. A file in `Content` is an **asset**. The **Import…** button brings files in too.
 
 > [!NOTE]
 > The Editor makes a `.meta` file for each asset. It holds the asset's id, which scenes use to find the asset. Always keep the two files together.
