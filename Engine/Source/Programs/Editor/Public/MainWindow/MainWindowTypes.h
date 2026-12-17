@@ -50,6 +50,9 @@ struct FPlayControlsView final
     /** Whether Stop is available */
     bool bCanStop = false;
 
+    /** Whether the view is free while the game plays */
+    bool bEjected = false;
+
     /** Whether the game plays */
     bool bPlaying = false;
 };

@@ -178,6 +178,7 @@ FPlayControlsView FMainWindow::GetPlayControls(MEditor& Editor)
     View.PlayTooltip = FString(bPlaying ? (bPaused ? PauseOffTip : PauseOnTip) : PlayTip);
     View.bCanStep = Editor.GetCommands().CanRun("play.step");
     View.bCanStop = Editor.GetCommands().CanRun("play.stop");
+    View.bEjected = Editor.IsEjected();
     View.bPlaying = bPlaying;
     return View;
 }

@@ -133,7 +133,7 @@ Use `Ctrl C`, `Ctrl V`, `Ctrl D` and `Del`. You cannot delete one entity out of 
 ## Play
 
 1. Press `Alt P`. The game plays in the viewport.
-2. Press `F8` to move the view freely while the game runs. Press it again to go back to the game.
+2. Press `F8`, or click **Eject** in the top bar, to move the view freely while the game runs. Do it again to go back to the game.
 3. Press `Esc` to stop.
 
 The editor plays a copy of the scene. When you stop, all changes that the game made are gone.

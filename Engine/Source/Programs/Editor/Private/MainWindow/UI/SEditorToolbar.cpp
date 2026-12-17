@@ -118,11 +118,11 @@ void SEditorToolbar::DrawMenu(const TArray<FMenuItem>& Items)
 
 void SEditorToolbar::DrawPlayControls(float EndWidth)
 {
-    // The group sits in the middle of the bar; Step and Stop show only while the game plays
+    // The group sits in the middle of the bar; Eject, Step and Stop show only while the game plays
     const FPlayControlsView Play = FMainWindow::GetPlayControls(Editor);
     const float PlayWidth = FMath::Max(SUI::GetButtonWidth(Play.PlayLabel, Play.PlayIcon), SUI::Scaled(66.0f));
     const float IconWidth = SUI::GetFieldHeight();
-    const float Icons = Play.bPlaying ? 3.0f : 1.0f;
+    const float Icons = Play.bPlaying ? 4.0f : 1.0f;
     const float GroupWidth = PlayWidth + (IconWidth + SUI::GetItemSpacing().X) * Icons + SUI::Scaled(8.0f);
     SUI::SameLine();
     SUI::AlignCenter(GroupWidth + EndWidth);
@@ -149,6 +149,15 @@ void SEditorToolbar::DrawPlayControls(float EndWidth)
     }
     if (Play.bPlaying)
     {
+        SUI::SameLine(2.0f);
+        SUI::AlignMiddle(SUI::GetFieldHeight());
+        if (SUI::ToolButton("", Play.bEjected ? EUIIcon::Gamepad : EUIIcon::ExternalLink,
+                Play.bEjected ? EUITone::Accent : EUITone::Normal))
+        {
+            Editor.RunCommand("play.eject");
+        }
+        SUI::Tooltip(Play.bEjected ? FStringView("Back to the game (F8)\nThe game gets its view and controls back.")
+                                   : FStringView("Eject (F8)\nMove the view freely while the game runs."));
         SUI::SameLine(2.0f);
         {
             const SUIDisabledScope Disabled(!Play.bCanStep);
