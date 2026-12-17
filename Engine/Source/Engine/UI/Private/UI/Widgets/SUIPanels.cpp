@@ -6,13 +6,14 @@
 
 #include <imgui_internal.h>
 
-bool SUI::BeginWindow(FStringView Title, bool* bOpen)
+bool SUI::BeginWindow(FStringView Title, bool* bOpen, FUISite Site)
 {
     const float Margin = Scaled(12.0f);
     const ImGuiViewport* const Viewport = ImGui::GetMainViewport();
     ImGui::SetNextWindowPos(ImVec2(Viewport->WorkPos.x + Margin, Viewport->WorkPos.y + Margin), ImGuiCond_FirstUseEver);
     const FString Name(Title);
     const bool bVisible = ImGui::Begin(Name.GetCStr(), bOpen, ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoSavedSettings);
+    BeginRecordedWindow("Window", Title, "Panel, Line, WindowPadding", Site);
     ImGui::PushItemWidth(Scaled(160.0f));
     return bVisible;
 }
@@ -20,17 +21,18 @@ bool SUI::BeginWindow(FStringView Title, bool* bOpen)
 void SUI::EndWindow()
 {
     ImGui::PopItemWidth();
+    EndRecordedContainer();
     ImGui::End();
 }
 
-void SUI::BeginOverlay(FStringView Id, FVector2 Position, FVector2 Size, EUIOverlay Kind, bool bInteractive)
+void SUI::BeginOverlay(FStringView Id, FVector2 Position, FVector2 Size, EUIOverlay Type, bool bInteractive, FUISite Site)
 {
     const FUIColors& Colors = GetStyle().Colors;
     const ImGuiViewport* const Viewport = ImGui::GetMainViewport();
     ImGui::SetNextWindowPos(FUIImGui::ToVec2(Position));
     ImGui::SetNextWindowSize(FUIImGui::ToVec2(Size));
     ImGui::SetNextWindowViewport(Viewport->ID);
-    switch (Kind)
+    switch (Type)
     {
     case EUIOverlay::Strip:
         ImGui::PushStyleColor(ImGuiCol_WindowBg, FUIImGui::ToVec4(Colors.Chrome.WithAlpha(240)));
@@ -67,22 +69,24 @@ void SUI::BeginOverlay(FStringView Id, FVector2 Position, FVector2 Size, EUIOver
     ImGui::PopStyleVar(3);
 
     // The strip's accent edge, under its content
-    if (Kind == EUIOverlay::Strip)
+    if (Type == EUIOverlay::Strip)
     {
         const ImVec2 Min = ImGui::GetWindowPos();
         const ImVec2 Max(Min.x + ImGui::GetWindowWidth(), Min.y + ImGui::GetWindowHeight());
         ImGui::GetWindowDrawList()->AddRectFilled(ImVec2(Min.x, Max.y - Scaled(2.0f)), Max, FUIImGui::ToU32(Colors.Accent));
     }
+    BeginRecordedWindow("Overlay", Id, "Chrome, Raised, PopupLine, Accent", Site);
     ImGui::PushItemWidth(FUIImGui::FillWidth);
 }
 
 void SUI::EndOverlay()
 {
     ImGui::PopItemWidth();
+    EndRecordedContainer();
     ImGui::End();
 }
 
-void SUI::BeginFullWindow(FStringView Id, EUISurface Surface)
+void SUI::BeginFullWindow(FStringView Id, EUISurface Surface, FUISite Site)
 {
     const ImGuiViewport* const Viewport = ImGui::GetMainViewport();
     ImGui::SetNextWindowPos(Viewport->WorkPos);
@@ -97,16 +101,18 @@ void SUI::BeginFullWindow(FStringView Id, EUISurface Surface)
     ImGui::Begin(Name.GetCStr(), nullptr, Flags);
     ImGui::PopStyleColor();
     ImGui::PopStyleVar(2);
+    BeginRecordedWindow("Window", Id, "Base, Chrome", Site);
     ImGui::PushItemWidth(FUIImGui::FillWidth);
 }
 
 void SUI::EndFullWindow()
 {
     ImGui::PopItemWidth();
+    EndRecordedContainer();
     ImGui::End();
 }
 
-void SUI::BeginPanel(FStringView Id, FVector2 Size, EUISurface Surface, bool bBorder)
+void SUI::BeginPanel(FStringView Id, FVector2 Size, EUISurface Surface, bool bBorder, FUISite Site)
 {
     const FUIColors& Colors = GetStyle().Colors;
     ImGui::PushStyleColor(ImGuiCol_ChildBg, FUIImGui::ToVec4(FUIStyles::GetSurfaceColor(GetStyle(), Surface)));
@@ -115,12 +121,14 @@ void SUI::BeginPanel(FStringView Id, FVector2 Size, EUISurface Surface, bool bBo
     ImGui::PushID(FUIImGui::Begin(Id), FUIImGui::End(Id));
     ImGui::BeginChild("##Panel", FUIImGui::ToVec2(Size), Flags);
     ImGui::PopStyleColor(2);
+    BeginRecordedWindow("Panel", Id, "Panel, LineSoft, WindowPadding", Site);
     ImGui::PushItemWidth(FUIImGui::FillWidth);
 }
 
 void SUI::EndPanel()
 {
     ImGui::PopItemWidth();
+    EndRecordedContainer();
     ImGui::EndChild();
     ImGui::PopID();
 }
@@ -156,10 +164,10 @@ void SUI::PanelHeader(FStringView Title, FStringView Detail)
     ImGui::Dummy(ImVec2(0.0f, 0.0f));
 }
 
-void SUI::BeginLog(FStringView Id, FVector2 Size, EUILog Kind)
+void SUI::BeginLog(FStringView Id, FVector2 Size, EUILog Type)
 {
     const FUIColors& Colors = GetStyle().Colors;
-    const bool bBoxed = Kind == EUILog::Boxed;
+    const bool bBoxed = Type == EUILog::Boxed;
     ImGui::PushStyleColor(ImGuiCol_ChildBg, FUIImGui::ToVec4(bBoxed ? Colors.Field : FColor::Transparent()));
     ImGui::PushStyleColor(ImGuiCol_Border, FUIImGui::ToVec4(Colors.LineSoft));
     ImGui::PushID(FUIImGui::Begin(Id), FUIImGui::End(Id));
@@ -167,7 +175,7 @@ void SUI::BeginLog(FStringView Id, FVector2 Size, EUILog Kind)
     ImGui::PopStyleColor(2);
 
     // The lines read how to draw from the log's window
-    ImGui::GetStateStorage()->SetInt(ImGui::GetID("##LogKind"), static_cast<int32>(Kind));
+    ImGui::GetStateStorage()->SetInt(ImGui::GetID("##LogType"), static_cast<int32>(Type));
     PushFont(EUIFont::Mono);
     ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(0.0f, 0.0f));
 }
@@ -180,23 +188,23 @@ void SUI::LogLine(FStringView Text, EUITone Tone)
 void SUI::LogEntry(FStringView Time, FStringView Category, FStringView Message, EUITone Tone)
 {
     const FUIColors& Colors = GetStyle().Colors;
-    const EUILog Kind = static_cast<EUILog>(ImGui::GetStateStorage()->GetInt(ImGui::GetID("##LogKind"), 0));
-    const float LineHeight = Kind == EUILog::Rows ? Scaled(20.0f) : FMath::Round(ImGui::GetTextLineHeight() * 1.55f);
+    const EUILog Type = static_cast<EUILog>(ImGui::GetStateStorage()->GetInt(ImGui::GetID("##LogType"), 0));
+    const float LineHeight = Type == EUILog::Rows ? Scaled(20.0f) : FMath::Round(ImGui::GetTextLineHeight() * 1.55f);
     const ImVec2 Min = ImGui::GetCursorScreenPos();
     const ImVec2 Max(Min.x + FMath::Max(ImGui::GetContentRegionAvail().x, ImGui::GetWindowWidth()), Min.y + LineHeight);
     const int32 Index = static_cast<int32>(ImGui::GetCursorPosY() / LineHeight);
-    if (Kind == EUILog::Rows)
+    if (Type == EUILog::Rows)
     {
         ImGui::GetWindowDrawList()->AddRectFilled(Min, Max, FUIImGui::ToU32(Index % 2 == 0 ? Colors.Panel : Colors.RowAlt));
     }
-    else if (Kind == EUILog::Boxed && Index % 2 == 1)
+    else if (Type == EUILog::Boxed && Index % 2 == 1)
     {
         ImGui::GetWindowDrawList()->AddRectFilled(Min, Max, FUIImGui::ToU32(Colors.Panel));
     }
 
-    const FColor NormalColor = Kind == EUILog::Plain ? Colors.Text : Colors.TextCode;
+    const FColor NormalColor = Type == EUILog::Plain ? Colors.Text : Colors.TextCode;
     const FColor Color = Tone == EUITone::Normal ? NormalColor : FUIStyles::GetToneColor(GetStyle(), Tone);
-    const float Padding = Scaled(Kind == EUILog::Boxed ? 6.0f : 10.0f);
+    const float Padding = Scaled(Type == EUILog::Boxed ? 6.0f : 10.0f);
     const float Top = Min.y + (LineHeight - ImGui::GetTextLineHeight()) * 0.5f;
     float X = Min.x + Padding;
     if (!Time.IsEmpty())

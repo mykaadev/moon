@@ -5,15 +5,7 @@
 #include <format>
 #include <string>
 
-// ENGINE_CHECK(Expression)
-// ENGINE_CHECKF(Expression, Format, Arguments...)
-//
-// Stops the program when a programmer invariant is broken, and logs the expression, the
-// file and the line. Active in Debug and Development builds. In Shipping the expression
-// is not evaluated at all, so it must have no side effects.
-//
-// Checks are for mistakes in code. Bad input, missing files and invalid assets are
-// ordinary situations, and are reported as errors instead
+// Stops the program and logs when a code invariant breaks
 
 // Reports failed checks. Used through the check macros
 class FCheck final

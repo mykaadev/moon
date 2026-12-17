@@ -42,16 +42,16 @@ FOutputView FProjectBrowserText::GetOutput(const FProjectBrowserData& Data)
     {
         if (Data.OutputNote.IsEmpty())
         {
-            Output.Lines.Add({"Opening a project builds it first; the build output appears here.", EUITone::Faint});
+            Output.Lines.Add(FOutputLine("A project with C++ is built before it opens; the build output appears here.", EUITone::Faint));
         }
         else
         {
-            Output.Lines.Add({Data.OutputNote, EUITone::Ok});
+            Output.Lines.Add(FOutputLine(Data.OutputNote, EUITone::Ok));
         }
     }
     for (const FString& Line : Data.LogLines)
     {
-        Output.Lines.Add({Line, GetLineTone(Line)});
+        Output.Lines.Add(FOutputLine(Line, GetLineTone(Line)));
     }
     return Output;
 }
@@ -92,18 +92,21 @@ FString FProjectBrowserText::GetCreateCommand(const FProjectBrowserData& Data)
     const FString Launcher = ShortenPath(Data, FPath::Combine(Data.EngineDirectory, FString::Format("Binaries/{}/Launcher", Data.Settings.BuildConfiguration)));
     const FStringView Template = Data.Templates.IsValidIndex(Data.SelectedTemplate) ? FStringView(Data.Templates[Data.SelectedTemplate].Name) : FStringView("Blank");
     const FString Name = Data.NewProjectName.IsEmpty() ? FString("MyGame") : Data.NewProjectName;
-    return FString::Format("{} -NewProject={} -Location={} -Template={}", Launcher, Name, FPath::Normalize(Data.NewProjectFolder), Template);
+    return FString::Format("{} -NewProject={} -Location={} \"-Template={}\"", Launcher, Name, FPath::Normalize(Data.NewProjectFolder), Template);
 }
 
 FString FProjectBrowserText::GetNewProjectTree(const FProjectBrowserData& Data)
 {
+    static constexpr int32 ContentPrefixLength = FStringView("Content/").Len();
     const FString Name = Data.NewProjectName.IsEmpty() ? FString("MyGame") : Data.NewProjectName;
     TArray<FString> Paths;
     if (Data.Templates.IsValidIndex(Data.SelectedTemplate))
     {
         for (const FString& File : Data.Templates[Data.SelectedTemplate].Files)
         {
-            Paths.Add(File.Replace("__ProjectName__", Name));
+            // The content is told by its folders: what is in them has ids for names
+            const int32 InContent = File.StartsWith("Content/") ? File.View().RightChop(ContentPrefixLength).FindChar('/') : IndexNone;
+            Paths.AddUnique(InContent == IndexNone ? File.Replace("__ProjectName__", Name) : File.Left(ContentPrefixLength + InContent + 1));
         }
     }
     Paths.Sort();
@@ -125,14 +128,14 @@ void FProjectBrowserText::AppendTree(FString& Tree, const TArray<FString>& Paths
         int32 Next = Index;
         while (Next < Paths.Num() && (Paths[Next] == Entry || Paths[Next].StartsWith(Folder)))
         {
-            if (Paths[Next] != Entry)
+            if (Paths[Next] != Entry && Paths[Next] != Folder)
             {
                 Children.Add(Paths[Next].RightChop(Folder.Len()));
             }
             ++Next;
         }
         const bool bLast = Next == Paths.Num();
-        Tree += FString::Format("\n{}{}{}", Indent, bLast ? "└─ " : "├─ ", Children.IsEmpty() ? Entry : Folder);
+        Tree += FString::Format("\n{}{}{}", Indent, bLast ? "└─ " : "├─ ", Slash == IndexNone ? Entry : Folder);
         AppendTree(Tree, Children, FString::Format("{}{}", Indent, bLast ? "   " : "│  "));
         Index = Next;
     }

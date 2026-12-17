@@ -1,0 +1,8 @@
+# A clear night without a moon: stars in their real places, the Milky Way, and a floor that starlight just shows
+[Golden]
+Scene = "05a9fa16-ba1f-5d7d-83f5-17c6a1cc521f"
+Frames = 600
+Width = 640
+Height = 360
+Tolerance = 6
+MaxDifferentPercent = 0.2

@@ -5,12 +5,14 @@
 #include "Commands/MCommandArguments.h"
 #include "Components/Data/Components.h"
 #include "MEditor.h"
+#include "Panels/MEditorTool.h"
 #include "SceneEditing/MSceneDocument.h"
 #include "ViewportPanel/Library/FViewBookmarks.h"
 #include "ViewportPanel/Library/FViewport.h"
 #include "ViewportPanel/Library/FViewportEdits.h"
 #include "ViewportPanel/Library/FViewportMenus.h"
 #include "ViewportPanel/Library/FViewportNavigation.h"
+#include "ViewportPanel/Library/FViewportSnaps.h"
 
 // A tool, with its command and key
 struct FViewportToolInfo
@@ -33,20 +35,21 @@ struct FViewportToolInfo
 
 // The tools, in the bar's order
 static constexpr FViewportToolInfo ViewportTools[] = {
-    {EViewportTool::Select, "tool.select", "Select", "Q", EUIIcon::Select},
+    {EViewportTool::Select, "tool.select", "Select", "Q", EUIIcon::MousePointer},
     {EViewportTool::Move, "tool.move", "Move", "W", EUIIcon::Move},
-    {EViewportTool::Rotate, "tool.rotate", "Rotate", "E", EUIIcon::Rotate},
-    {EViewportTool::Scale, "tool.scale", "Scale", "R", EUIIcon::Scale},
+    {EViewportTool::Rotate, "tool.rotate", "Rotate", "E", EUIIcon::RotateCw},
+    {EViewportTool::Scale, "tool.scale", "Scale", "R", EUIIcon::Scaling},
 };
 
-void FViewportCommands::Register(FViewportData& Data, MEditor& Editor)
+void FViewportCommands::Register(MEditorTool& Tool, FViewportData& Data, MEditor& Editor)
 {
-    RegisterTools(Data, Editor);
-    RegisterLooks(Data, Editor);
-    RegisterEdits(Data, Editor);
-    RegisterBookmarks(Data, Editor);
-    RegisterPiloting(Data, Editor);
-    RegisterViews(Data, Editor);
+    RegisterTools(Tool, Data);
+    RegisterLooks(Tool, Data, Editor);
+    RegisterEdits(Tool, Data, Editor);
+    RegisterBookmarks(Tool, Data, Editor);
+    RegisterPiloting(Tool, Data, Editor);
+    RegisterViews(Tool, Data, Editor);
+    FViewportSnaps::RegisterCommands(Tool, Data, Editor);
 }
 
 TArray<FViewportToolView> FViewportCommands::GetTools(const FViewportData& Data)
@@ -54,10 +57,12 @@ TArray<FViewportToolView> FViewportCommands::GetTools(const FViewportData& Data)
     TArray<FViewportToolView> Tools;
     for (const FViewportToolInfo& Info : ViewportTools)
     {
-        Tools.Add({.Tool = Info.Tool,
-            .Icon = Info.Icon,
-            .bChosen = Data.Tool == Info.Tool,
-            .Tooltip = FString::Format("{} ({})", Info.Title, Info.Key)});
+        FViewportToolView Button;
+        Button.Tool = Info.Tool;
+        Button.Icon = Info.Icon;
+        Button.bChosen = Data.Tool == Info.Tool;
+        Button.Tooltip = FString::Format("{} ({})", Info.Title, Info.Key);
+        Tools.Add(MoveTemp(Button));
     }
     return Tools;
 }
@@ -88,258 +93,264 @@ TResult<FCommandResult> FViewportCommands::SetBookmark(FViewportData& Data, MEdi
         ENGINE_RETURN_IF_ERROR(FViewBookmarks::Save(Bookmarks, Editor.GetProjectName()));
     }
     Data.Bookmarks = MoveTemp(Bookmarks);
-    return FCommandResult{.Message = FString::Format("Bookmark {} keeps this view of {}.", Slot, Document.GetName())};
+    return FCommandResult(FString::Format("Bookmark {} keeps this view of {}.", Slot, Document.GetName()));
 }
 
-void FViewportCommands::RegisterTools(FViewportData& Data, MEditor& Editor)
+void FViewportCommands::RegisterTools(MEditorTool& Tool, FViewportData& Data)
 {
     for (const FViewportToolInfo& Info : ViewportTools)
     {
         const EViewportTool ToolToSet = Info.Tool;
-        Editor.GetCommands().Register({
-            .Id = FString(Info.Id),
-            .Title = FString::Format("{} Tool", Info.Title),
-            .Category = "Viewport",
-            .Description = FString::Format("Chooses the {} tool of the viewport.", Info.Title),
-            .Shortcut = FString(Info.Key),
-            .Run = [&Data, ToolToSet](const MCommandArguments&) -> TResult<FCommandResult>
+        FCommandDesc ToolCommand(Info.Id, FString::Format("{} Tool", Info.Title));
+        ToolCommand.Category = "Viewport";
+        ToolCommand.Description = FString::Format("Chooses the {} tool of the viewport.", Info.Title);
+        ToolCommand.Shortcut = FString(Info.Key);
+        ToolCommand.Run = [&Data, ToolToSet](const MCommandArguments&)
         {
             FViewport::SetTool(Data, ToolToSet);
-            return FCommandResult{};
-        },
-        });
+            return FCommandResult();
+        };
+        Tool.RegisterCommand(MoveTemp(ToolCommand));
     }
 }
 
-void FViewportCommands::RegisterLooks(FViewportData& Data, MEditor& Editor)
+void FViewportCommands::RegisterLooks(MEditorTool& Tool, FViewportData& Data, MEditor& Editor)
 {
-    const auto HasPlacedSelection = [&Editor]()
+    FCommandDesc ModeCommand("view.mode", "View Mode");
+    ModeCommand.Category = "Viewport";
+    ModeCommand.Description =
+        "Chooses how every view draws the scene: any view mode of the Show menu, such as lit, unlit or wireframe.";
+    ModeCommand.Inputs.Add(FCommandInput::MakeRequired("mode", "lit | unlit | wireframe | ...", ""));
+    ModeCommand.Run = [&Editor](const MCommandArguments& Arguments)
     {
-        return Editor.GetSelection().IsValid() && Editor.GetSelection().Has<FTransformComponent>();
+        return RunMode(Editor, Arguments);
     };
+    Tool.RegisterCommand(MoveTemp(ModeCommand));
 
-    Editor.GetCommands().Register({
-        .Id = "view.mode",
-        .Title = "View Mode",
-        .Category = "Viewport",
-        .Description = "Chooses how every view draws the scene: any view mode of the Show menu, such as lit, unlit or wireframe.",
-        .Inputs = {{.Name = "mode", .Type = "lit | unlit | wireframe | ...", .bRequired = true}},
-        .Run = [&Editor](const MCommandArguments& Arguments) -> TResult<FCommandResult>
+    FCommandDesc FocusCommand("view.focus", "Frame");
+    FocusCommand.Category = "Viewport";
+    FocusCommand.Description = "Moves the view smoothly until the selected entities fill it.";
+    FocusCommand.Shortcut = "F";
+    FocusCommand.CanRun = [&Editor]()
     {
-        if (!FViewportMenus::SetMode(Editor, *Arguments.Find("mode")))
-        {
-            return MakeError("There is no view mode '{}': the Show menu lists them.", *Arguments.Find("mode"));
-        }
-        return FCommandResult{};
-    },
-    });
-    RegisterViewCommand(Data, Editor, {
-                                          .Id = "view.focus",
-                                          .Title = "Frame",
-                                          .Category = "Viewport",
-                                          .Description = "Moves the view smoothly until the selected entities fill it.",
-                                          .Shortcut = "F",
-                                          .CanRun = HasPlacedSelection,
-                                          .Run = [&Data, &Editor](const MCommandArguments&) -> TResult<FCommandResult>
+        return Editor.GetSelection().IsValid() && Editor.GetSelection().HasComponent<FTransformComponent>();
+    };
+    FocusCommand.Run = [&Data, &Editor](const MCommandArguments&)
     {
         FViewportNavigation::FocusSelection(Data, Editor);
-        return FCommandResult{};
-    },
-                                      });
-    RegisterViewCommand(Data, Editor,
-        {
-            .Id = "view.plane",
-            .Title = "2D Plane",
-            .Category = "Viewport",
-            .Description = "Looks at the scene's 2D plane without perspective: from the top for a top-down scene, from "
-                           "the front for a side view.",
-            .Run = [&Data, &Editor](const MCommandArguments&) -> TResult<FCommandResult>
+        return FCommandResult();
+    };
+    RegisterViewCommand(Tool, Data, Editor, MoveTemp(FocusCommand));
+
+    FCommandDesc PlaneCommand("view.plane", "2D Plane");
+    PlaneCommand.Category = "Viewport";
+    PlaneCommand.Description = "Looks at the scene's 2D plane without perspective: from the top for a top-down scene, from "
+                               "the front for a side view.";
+    PlaneCommand.Run = [&Data, &Editor](const MCommandArguments&)
     {
         FViewportNavigation::SetPlaneView(Data, Editor);
-        return FCommandResult{};
-    },
-        });
+        return FCommandResult();
+    };
+    RegisterViewCommand(Tool, Data, Editor, MoveTemp(PlaneCommand));
 }
 
-void FViewportCommands::RegisterViews(FViewportData& Data, MEditor& Editor)
+TResult<FCommandResult> FViewportCommands::RunMode(MEditor& Editor, const MCommandArguments& Arguments)
+{
+    const FString& Mode = Arguments.GetArgument("mode");
+    if (!FViewportMenus::SetMode(Editor, Mode))
+    {
+        return MakeError("There is no view mode '{}': the Show menu lists them.", Mode);
+    }
+    return FCommandResult();
+}
+
+void FViewportCommands::RegisterViews(MEditorTool& Tool, FViewportData& Data, MEditor& Editor)
 {
     for (const EEditorView ViewToSet : MEditorViewCamera::Views)
     {
-        const FString Name = FString(MEditorViewCamera::GetName(ViewToSet)).ToLower();
-        RegisterViewCommand(Data, Editor,
-            {
-                .Id = GetViewCommandId(ViewToSet),
-                .Title = FString(MEditorViewCamera::GetName(ViewToSet)),
-                .Category = "Viewport",
-                .Description = ViewToSet == EEditorView::Perspective
-                    ? FString("Looks at the scene in perspective: the right button looks and flies, Alt and the left "
-                              "button orbit.")
-                    : FString::Format("Looks at the scene from the {}, without perspective.", Name),
-                .Shortcut = FString(MEditorViewCamera::GetShortcut(ViewToSet)),
-                .Run = [&Data, ViewToSet](const MCommandArguments&) -> TResult<FCommandResult>
+        const FStringView Title = MEditorViewCamera::GetName(ViewToSet);
+        FCommandDesc ViewCommand(GetViewCommandId(ViewToSet), Title);
+        ViewCommand.Category = "Viewport";
+        ViewCommand.Description = ViewToSet == EEditorView::Perspective
+            ? FString("Looks at the scene in perspective: the right button looks and flies, Alt and the left button orbit.")
+            : FString::Format("Looks at the scene from the {}, without perspective.", FString(Title).ToLower());
+        ViewCommand.Shortcut = FString(MEditorViewCamera::GetShortcut(ViewToSet));
+        ViewCommand.Run = [&Data, ViewToSet](const MCommandArguments&)
         {
             Data.GetPane().View.SwitchView(ViewToSet, Data.GetPane().PictureSize);
-            return FCommandResult{};
-        },
-            });
+            return FCommandResult();
+        };
+        RegisterViewCommand(Tool, Data, Editor, MoveTemp(ViewCommand));
     }
 }
 
-void FViewportCommands::RegisterBookmarks(FViewportData& Data, MEditor& Editor)
+void FViewportCommands::RegisterBookmarks(MEditorTool& Tool, FViewportData& Data, MEditor& Editor)
 {
-    RegisterViewCommand(Data, Editor,
-        {
-            .Id = "view.layout",
-            .Title = "Viewport Layout",
-            .Category = "Viewport",
-            .Description = "Shows one, two or four panes, each with a view of its own; the pane last clicked takes the "
-                           "keys and commands.",
-            .Inputs = {{.Name = "panes", .Type = "1, 2 or 4", .bRequired = true}},
-            .Run = [&Data, &Editor](const MCommandArguments& Arguments) -> TResult<FCommandResult>
+    FCommandDesc LayoutCommand("view.layout", "Viewport Layout");
+    LayoutCommand.Category = "Viewport";
+    LayoutCommand.Description =
+        "Shows one, two or four panes, each with a view of its own; the pane last clicked takes the keys and commands.";
+    LayoutCommand.Inputs.Add(FCommandInput::MakeRequired("panes", "1, 2 or 4", ""));
+    LayoutCommand.Run = [&Data, &Editor](const MCommandArguments& Arguments)
     {
-        const FString& Panes = *Arguments.Find("panes");
-        if (Panes != "1" && Panes != "2" && Panes != "4")
+        return RunLayout(Data, Editor, Arguments);
+    };
+    RegisterViewCommand(Tool, Data, Editor, MoveTemp(LayoutCommand));
+
+    FCommandDesc SpeedCommand("view.cameraSpeed", "Set Camera Speed");
+    SpeedCommand.Category = "Viewport";
+    SpeedCommand.Description = "Sets how fast the perspective view flies; the wheel changes it during a flight.";
+    SpeedCommand.Inputs.Add(FCommandInput::MakeRequired("speed", "number", "Meters per second, such as 10"));
+    SpeedCommand.Run = [&Data, &Editor](const MCommandArguments& Arguments) -> TResult<FCommandResult>
+    {
+        const FString& Speed = Arguments.GetArgument("speed");
+        const TOptional<double> Meters = Speed.View().ToDouble();
+        if (!Meters.IsSet() || Meters.GetValue() <= 0.0)
         {
-            return MakeError("The viewport shows 1, 2 or 4 panes, not '{}'.", Panes);
+            return MakeError("The camera's speed is a number above 0, not '{}'.", Speed);
         }
-        FViewport::SetLayout(Data, Editor, FViewport::ReadLayout(Panes));
-        return FCommandResult{};
-    },
-        });
+        FViewportNavigation::SetFlySpeed(Data, Editor, static_cast<float>(Meters.GetValue() * 100.0));
+        return FCommandResult(FString::Format("The camera flies at {}.", FViewportNavigation::GetFlySpeedLabel(Data)));
+    };
+    Tool.RegisterCommand(MoveTemp(SpeedCommand));
+
     for (int32 Slot = 1; Slot <= FViewBookmarks::SlotCount; ++Slot)
     {
-        RegisterViewCommand(Data, Editor,
-            {
-                .Id = FString::Format("view.bookmark{}", Slot),
-                .Title = FString::Format("Set Bookmark {}", Slot),
-                .Category = "Bookmarks",
-                .Description = FString::Format("Keeps the view in bookmark {} of the open scene, for this user.", Slot),
-                .Shortcut = FString::Format("Ctrl Shift {}", Slot),
-                .Run =
-                    [&Data, &Editor, Slot](const MCommandArguments&)
+        FCommandDesc SetCommand(
+            FString::Format("view.bookmark{}", Slot), FString::Format("Set Bookmark {}", Slot));
+        SetCommand.Category = "Bookmarks";
+        SetCommand.Description = FString::Format("Keeps the view in bookmark {} of the open scene, for this user.", Slot);
+        SetCommand.Shortcut = FString::Format("Ctrl Shift {}", Slot);
+        SetCommand.Run = [&Data, &Editor, Slot](const MCommandArguments&)
         {
             return SetBookmark(Data, Editor, Slot);
-        },
-            });
-        RegisterViewCommand(Data, Editor, {
-                                              .Id = FString::Format("view.goToBookmark{}", Slot),
-                                              .Title = FString::Format("Go to Bookmark {}", Slot),
-                                              .Category = "Bookmarks",
-                                              .Description = FString::Format("Moves the view to bookmark {} of the open scene.", Slot),
-                                              .Shortcut = FString::Format("Shift {}", Slot),
-                                              .Run = [&Data, &Editor, Slot](const MCommandArguments&)
+        };
+        RegisterViewCommand(Tool, Data, Editor, MoveTemp(SetCommand));
+
+        FCommandDesc GoCommand(
+            FString::Format("view.goToBookmark{}", Slot), FString::Format("Go to Bookmark {}", Slot));
+        GoCommand.Category = "Bookmarks";
+        GoCommand.Description = FString::Format("Moves the view to bookmark {} of the open scene.", Slot);
+        GoCommand.Shortcut = FString::Format("Shift {}", Slot);
+        GoCommand.Run = [&Data, &Editor, Slot](const MCommandArguments&)
         {
-            TResult<FCommandResult> Result = FViewportNavigation::GoToBookmark(Data, Editor, Slot);
-            if (!Result.IsError())
-            {
-                FViewportEdits::StopPiloting(Data);
-            }
-            return Result;
-        },
-                                          });
+            return RunGoToBookmark(Data, Editor, Slot);
+        };
+        RegisterViewCommand(Tool, Data, Editor, MoveTemp(GoCommand));
     }
 }
 
-void FViewportCommands::RegisterEdits(FViewportData& Data, MEditor& Editor)
+TResult<FCommandResult> FViewportCommands::RunLayout(FViewportData& Data, MEditor& Editor, const MCommandArguments& Arguments)
 {
-    const auto CanMoveSelection = [&Editor]()
+    const FString& Panes = Arguments.GetArgument("panes");
+    if (Panes != "1" && Panes != "2" && Panes != "4")
     {
-        return !Editor.IsPlaying() && Editor.GetSelection().IsValid() && Editor.GetSelection().Has<FTransformComponent>();
-    };
-    const auto CanEdit = [&Editor]()
-    {
-        return !Editor.IsPlaying();
-    };
-
-    Editor.GetCommands().Register({
-        .Id = "view.snapToFloor",
-        .Title = "Snap to Floor",
-        .Category = "Viewport",
-        .Description = "Moves each selected entity up or down until it rests on the mesh under it, or on the ground.",
-        .Shortcut = "End",
-        .CanRun = CanMoveSelection,
-        .Run = [&Editor](const MCommandArguments&)
-    {
-        return FViewportEdits::SnapToFloor(Editor);
-    },
-    });
-    RegisterViewCommand(Data, Editor,
-        {
-            .Id = "view.cameraFromView",
-            .Title = "Camera from View",
-            .Category = "Viewport",
-            .Description = "Adds a camera entity that sees what the view sees, with the same lens, and selects it.",
-            .CanRun = CanEdit,
-            .Run =
-                [&Data, &Editor](const MCommandArguments&)
-    {
-        return FViewportEdits::CreateCameraFromView(Data, Editor);
-    },
-        });
-    Editor.GetCommands().Register({
-        .Id = "view.space",
-        .Title = "Toggle Gizmo Space",
-        .Category = "Viewport",
-        .Description = "Switches the gizmo's handles between the world's axes and the selection's own.",
-        .Run = [&Data](const MCommandArguments&) -> TResult<FCommandResult>
-    {
-        FViewport::ToggleSpace(Data);
-        return FCommandResult{.Message = FViewport::IsLocalSpace(Data)
-                ? FString("The gizmo follows the selection's own axes.")
-                : FString("The gizmo follows the world's axes.")};
-    },
-    });
+        return MakeError("The viewport shows 1, 2 or 4 panes, not '{}'.", Panes);
+    }
+    FViewport::SetLayout(Data, Editor, FViewport::ReadLayout(Panes));
+    return FCommandResult();
 }
 
-void FViewportCommands::RegisterPiloting(FViewportData& Data, MEditor& Editor)
+TResult<FCommandResult> FViewportCommands::RunGoToBookmark(FViewportData& Data, MEditor& Editor, int32 Slot)
 {
-    const auto CanEdit = [&Editor]()
+    TResult<FCommandResult> Result = FViewportNavigation::GoToBookmark(Data, Editor, Slot);
+    if (!Result.IsError())
     {
-        return !Editor.IsPlaying();
+        FViewportEdits::StopPiloting(Data);
+    }
+    return Result;
+}
+
+void FViewportCommands::RegisterEdits(MEditorTool& Tool, FViewportData& Data, MEditor& Editor)
+{
+    FCommandDesc FloorCommand("view.snapToFloor", "Snap to Floor");
+    FloorCommand.Category = "Viewport";
+    FloorCommand.Description =
+        "Moves each selected entity up or down until it rests on the mesh under it, or on the ground.";
+    FloorCommand.Shortcut = "End";
+    FloorCommand.CanRun = [&Editor]()
+    {
+        return Editor.CanEdit() && Editor.GetSelection().IsValid() && Editor.GetSelection().HasComponent<FTransformComponent>();
     };
-    const auto IsPiloting = [&Data]()
+    FloorCommand.Run = [&Editor](const MCommandArguments&)
+    {
+        return FViewportEdits::SnapToFloor(Editor);
+    };
+    Tool.RegisterCommand(MoveTemp(FloorCommand));
+
+    FCommandDesc CameraCommand("view.cameraFromView", "Camera from View");
+    CameraCommand.Category = "Viewport";
+    CameraCommand.Description =
+        "Adds a camera entity that sees what the view sees, with the same lens, and selects it.";
+    CameraCommand.CanRun = [&Editor]()
+    {
+        return Editor.CanEdit();
+    };
+    CameraCommand.Run = [&Data, &Editor](const MCommandArguments&)
+    {
+        return FViewportEdits::CreateCameraFromView(Data, Editor);
+    };
+    RegisterViewCommand(Tool, Data, Editor, MoveTemp(CameraCommand));
+
+    FCommandDesc SpaceCommand("view.space", "Toggle Gizmo Space");
+    SpaceCommand.Category = "Viewport";
+    SpaceCommand.Description = "Switches the gizmo's handles between the world's axes and the selection's own.";
+    SpaceCommand.Run = [&Data](const MCommandArguments&)
+    {
+        FViewport::ToggleSpace(Data);
+        return FCommandResult(FViewport::IsLocalSpace(Data) ? FString("The gizmo follows the selection's own axes.")
+                                                            : FString("The gizmo follows the world's axes."));
+    };
+    Tool.RegisterCommand(MoveTemp(SpaceCommand));
+}
+
+void FViewportCommands::RegisterPiloting(MEditorTool& Tool, FViewportData& Data, MEditor& Editor)
+{
+    FCommandDesc PilotCommand("view.pilot", "Pilot Camera");
+    PilotCommand.Category = "Viewport";
+    PilotCommand.Description = "Looks through a camera entity: the view takes its place and lens, and moving or zooming "
+                               "the view moves the camera, one undo step per move.";
+    PilotCommand.Inputs.Add(FCommandInput::MakeOptional("entity", "entity", "The camera; left out, the selection"));
+    PilotCommand.CanRun = [&Editor]()
+    {
+        return Editor.CanEdit();
+    };
+    PilotCommand.Run = [&Data, &Editor](const MCommandArguments& Arguments)
+    {
+        return RunPilot(Data, Editor, Arguments);
+    };
+    RegisterViewCommand(Tool, Data, Editor, MoveTemp(PilotCommand));
+
+    FCommandDesc StopCommand("view.stopPiloting", "Stop Piloting");
+    StopCommand.Category = "Viewport";
+    StopCommand.Description = "Stops looking through the piloted camera; it stays where the view left it.";
+    StopCommand.CanRun = [&Data]()
     {
         return Data.Piloted.IsValid();
     };
-
-    RegisterViewCommand(Data, Editor,
-        {
-            .Id = "view.pilot",
-            .Title = "Pilot Camera",
-            .Category = "Viewport",
-            .Description = "Looks through a camera entity: the view takes its place and lens, and moving or zooming "
-                           "the view moves the camera, one undo step per move.",
-            .Inputs = {{.Name = "entity", .Type = "entity", .Description = "The camera; left out, the selection"}},
-            .CanRun = CanEdit,
-            .Run = [&Data, &Editor](const MCommandArguments& Arguments) -> TResult<FCommandResult>
-    {
-        const FString* const Name = Arguments.Find("entity");
-        const TResult<MEntity> Found = Name != nullptr ? FWorldCommands::FindEntity(Editor.GetShownWorld(), *Name)
-                                                       : TResult<MEntity>(Editor.GetSelection());
-        ENGINE_RETURN_IF_ERROR(Found);
-        if (!Found->IsValid() || !Found->Has<FCameraComponent>() || !Found->Has<FTransformComponent>())
-        {
-            return MakeError("Piloting needs an entity with a Camera and a Transform.");
-        }
-        FViewportEdits::Pilot(Data, Editor, *Found);
-        return FCommandResult{.Message = FString::Format("Piloting '{}': moving the view moves it.", Found->GetName())};
-    },
-        });
-    Editor.GetCommands().Register({
-        .Id = "view.stopPiloting",
-        .Title = "Stop Piloting",
-        .Category = "Viewport",
-        .Description = "Stops looking through the piloted camera; it stays where the view left it.",
-        .CanRun = IsPiloting,
-        .Run = [&Data](const MCommandArguments&) -> TResult<FCommandResult>
+    StopCommand.Run = [&Data](const MCommandArguments&)
     {
         FViewportEdits::StopPiloting(Data);
-        return FCommandResult{};
-    },
-    });
+        return FCommandResult();
+    };
+    Tool.RegisterCommand(MoveTemp(StopCommand));
 }
 
-void FViewportCommands::RegisterViewCommand(FViewportData& Data, MEditor& Editor, FCommandDesc Command)
+TResult<FCommandResult> FViewportCommands::RunPilot(FViewportData& Data, MEditor& Editor, const MCommandArguments& Arguments)
+{
+    const FString* const Name = Arguments.FindArgument("entity");
+    const TResult<MEntity> Found = Name != nullptr ? FWorldCommands::FindEntity(Editor.GetShownWorld(), *Name)
+                                                   : TResult<MEntity>(Editor.GetSelection());
+    ENGINE_RETURN_IF_ERROR(Found);
+    if (!Found->IsValid() || !Found->HasComponent<FCameraComponent>() || !Found->HasComponent<FTransformComponent>())
+    {
+        return MakeError("Piloting needs an entity with a Camera and a Transform.");
+    }
+    FViewportEdits::Pilot(Data, Editor, *Found);
+    return FCommandResult(FString::Format("Piloting '{}': moving the view moves it.", Found->GetName()));
+}
+
+void FViewportCommands::RegisterViewCommand(MEditorTool& Tool, FViewportData& Data, MEditor& Editor, FCommandDesc Command)
 {
     const TFunction<TResult<FCommandResult>(const MCommandArguments&)> Run = MoveTemp(Command.Run);
     Command.Run = [&Data, &Editor, Run](const MCommandArguments& Arguments)
@@ -347,7 +358,7 @@ void FViewportCommands::RegisterViewCommand(FViewportData& Data, MEditor& Editor
         FViewportNavigation::TakeView(Data, Editor);
         return Run(Arguments);
     };
-    Editor.GetCommands().Register(MoveTemp(Command));
+    Tool.RegisterCommand(MoveTemp(Command));
 }
 
 FString FViewportCommands::GetViewCommandId(EEditorView View)

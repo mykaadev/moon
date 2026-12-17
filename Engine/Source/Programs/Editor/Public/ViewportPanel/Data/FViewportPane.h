@@ -9,16 +9,16 @@
 struct FViewportPane final
 {
     /** The pane's camera */
-    MEditorViewCamera View{};
+    MEditorViewCamera View;
 
     /** The picture's size in pixels, from the last time the pane was drawn */
-    FVector2 PictureSize{};
+    FVector2 PictureSize;
 
-    /** The entity a click in this pane would select, outlined faintly here; none over the selection, a gizmo or while the view moves */
-    MEntity HoveredEntity{};
+    /** The entity a click in this pane would select, faintly outlined */
+    MEntity HoveredEntity;
 
     /** The mouse pixel HoveredEntity was found for */
-    TOptional<FVector2> HoverPixel{};
+    TOptional<FVector2> HoverPixel;
 
     /** The serial of the world HoveredEntity belongs to */
     uint64 HoverWorld = 0;

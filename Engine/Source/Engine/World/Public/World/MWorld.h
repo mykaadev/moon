@@ -10,29 +10,16 @@
 #include "World/MSubsystem.h"
 #include "World/WorldTypes.h"
 
-// The entity storage. Its types never appear in a function or member that games use; the
-// templates below need it in the header
+// The entity storage, kept out of anything games use
 #include <entt/entt.hpp>
 
-// Entities, their components and behaviors, and the scene's subsystems. The application owns
-// the game's world and steps it; tests make worlds of their own:
-//
-//     TUniquePtr<MWorld> World = MWorld::Create();
-//     MEntity Rock = World->CreateEntity("Rock");
-//     Rock.Add<FTransformComponent>();
-//     Rock.AddBehavior<MSpinner>();
-//     World->FixedUpdate(1.0f / 60.0f);
-//
-// A world made with the registry of types runs the registered subsystems its entities use: one
-// used with a component is made when the first such component is added
-//
-//     TUniquePtr<MWorld> Game = MWorld::Create(&Types);
-//     TUniquePtr<MWorld> Edited = MWorld::Create(&Types, EWorldKind::Edit);
+// Entities, their components and behaviors, and the scene's subsystems
 class MWorld final
 {
 public: // Functions
-    /** An empty world of Kind; with Types, it makes the registered subsystems of that kind, each when first needed. Types must outlive the world */
-    [[nodiscard]] static TUniquePtr<MWorld> Create(const class MComponentRegistry* Types = nullptr, EWorldKind Kind = EWorldKind::Game);
+    /** Makes an empty world of InWorldType; Types and Session must outlive the world */
+    [[nodiscard]] static TUniquePtr<MWorld> Create(
+        const class MComponentRegistry* Types = nullptr, EWorldType InWorldType = EWorldType::Game, class MSession* Session = nullptr);
 
     /** Destroys the world's behaviors and subsystems, then every entity */
     ~MWorld();
@@ -41,7 +28,7 @@ public: // Functions
     MWorld& operator=(const MWorld&) = delete;
 
     /** What the world is for: a game's world, or a tool's edit world */
-    [[nodiscard]] EWorldKind GetKind() const { return Kind; }
+    [[nodiscard]] EWorldType GetType() const { return WorldType; }
 
     /** A number no other world made in this run has, which tells a new world from one gone before it */
     [[nodiscard]] uint64 GetSerial() const { return WorldSerial; }
@@ -50,7 +37,7 @@ public: // Functions
     MEntity CreateEntity(FStringView Name);
 
     /** The first entity named Name, or an invalid handle */
-    [[nodiscard]] MEntity Find(FStringView Name);
+    [[nodiscard]] MEntity FindEntity(FStringView Name);
 
     /** The living entity with Number (GetNumber), or an invalid handle */
     [[nodiscard]] MEntity GetEntity(uint32 Number);
@@ -70,18 +57,18 @@ public: // Functions
     /** The behavior with the serial number Serial while it is on its entity, or null */
     [[nodiscard]] MBehavior* FindBehavior(uint64 Serial) const;
 
-    /** Adds the scene subsystem SubsystemType to Group, made with Arguments, or returns the one the world already has. Not for types the registry makes */
+    /** Adds the scene subsystem SubsystemType to Group, or returns the one already there */
     template <typename SubsystemType, typename... ArgumentTypes>
     SubsystemType& AddSubsystem(ETickGroup Group, ArgumentTypes&&... Arguments);
 
-    /** The subsystem of SubsystemType: the world's own, or else the session's. Null when there is none, which is the case for a registered one until its first component is added */
+    /** The subsystem of SubsystemType, the world's own or else the session's */
     template <typename SubsystemType>
-    [[nodiscard]] SubsystemType* GetSubsystem() const;
+    [[nodiscard]] SubsystemType* FindSubsystem() const;
 
-    /** The session whose subsystems this world runs too, before its own; the application sets it */
-    void SetSession(class MSession* InSession) { Session = InSession; }
+    /** Tells each of the world's own subsystems through OnPaused that the game holds or goes on */
+    void SetPaused(bool bPaused);
 
-    /** Runs Function(MEntity, const ComponentTypes&...) for every entity with all the components; changes go through Entity.Edit, destruction waits for the step's end */
+    /** Runs Function for every entity with all the components */
     template <typename... ComponentTypes, typename FunctionType>
     void Each(FunctionType&& Function);
 
@@ -99,49 +86,41 @@ public: // Functions
         return Storage != nullptr && !Storage->empty();
     }
 
-    /** The numbers of the entities whose world transform moved since the blending last restarted, each once */
+    /** The numbers of the entities whose world transform moved since blending last restarted */
     [[nodiscard]] TArrayView<const uint32> GetMovedNumbers() const { return MovedHandles; }
 
-    /** Brings changed world transforms up to date now, for tools that change a world outside its step; a Game world also restarts the blending */
+    /** Brings changed world transforms up to date now, for tools that edit outside a step */
     void RefreshTransforms();
 
-    /** The first entity whose world transform differs from its local transforms, or an invalid entity: one written without Edit or MarkChanged */
+    /** The first entity whose world transform differs from its local ones, or invalid */
     [[nodiscard]] MEntity FindStaleTransform();
 
-    /**
-     * Starts a change list: the entities whose components of ComponentTypes are added, edited
-     * (Edit, FindOrAdd, MarkChanged) or removed, starting with every entity that has one of them
-     * now. Returns the list's number, for TakeChanges. The list lives as long as the world and
-     * every change pays for it, so a subsystem starts its lists once; a behavior never does
-     *
-     *     const int32 Meshes = World.WatchChanges<FTransformComponent, FStaticMeshComponent>();
-     *     for (const MEntity Entity : World.TakeChanges(Meshes)) { ... }
-     */
+    /** Starts a change list for entities whose ComponentTypes were added, edited or removed */
     template <typename... ComponentTypes>
     [[nodiscard]] int32 WatchChanges();
 
-    /** The entities that changed since the last call on the change list List, each once in first-change order; empties the list. A handle may be invalid by now */
+    /** The entities that changed since the last call on change list List, each once */
     [[nodiscard]] TArray<MEntity> TakeChanges(int32 List);
 
-    /** The type names of Entity's components, such as "FSpriteComponent", sorted, for tools that list them */
+    /** The type names of Entity's components, sorted, for tools that list them */
     [[nodiscard]] TArray<FString> GetComponentNames(MEntity Entity) const;
 
-    /** Takes one fixed step: starts what is new, runs each tick group (subsystems, then behaviors), then destroys what was queued */
+    /** Takes one fixed step: starts new things, runs each tick group, then destroys queued ones */
     void FixedUpdate(float FixedDeltaTime);
 
-    /** Takes one frame of real time, in the same order, without moving the previous transforms. The application calls it */
-    void Update(float DeltaTime);
+    /** Takes one frame of real time; Blend is how far the picture is between steps */
+    void Update(float DeltaTime, float Blend = 1.0f);
 
-    /** Runs a frame of an Edit world between edits: starts new subsystems, runs their OnEditUpdate in group order and updates world transforms; behaviors do not run */
+    /** Runs a frame of an Edit world between edits; behaviors do not run */
     void EditUpdate(float DeltaTime);
 
     /** The active camera with the highest priority, or an invalid handle */
     [[nodiscard]] MEntity FindViewCamera();
 
-    /** Makes Camera the view camera: switches it on and, unless it is the view already, raises its priority above every other camera's */
+    /** Makes Camera the view camera, switching it on and raising its priority above every other */
     void SetViewCamera(MEntity Camera);
 
-    /** Where the world's (0, 0, 0) is, in the universe. Locations stay small, and precise, near the origin */
+    /** Where the world's (0, 0, 0) is, in the universe */
     [[nodiscard]] const FDoubleVector& GetOrigin() const { return Origin; }
 
     /** Location, in the world, as a location in the universe */
@@ -150,11 +129,14 @@ public: // Functions
     /** Location, in the universe, as a location in the world */
     [[nodiscard]] FVector FromUniverse(const FDoubleVector& Location) const { return (Location - Origin).ToVector(); }
 
-    /** Moves the world's origin by Offset: every entity without a parent moves by -Offset, so nothing moves in the universe; subsystems and behaviors hear of it. Not inside Each */
+    /** Moves the world's origin by Offset so nothing moves in the universe; not inside Each */
     void ShiftOrigin(const FVector& Offset);
 
-    /** Adds to Out the overlay shapes that Debug shows from each subsystem of this world and of its session */
-    void AddDebugShapes(const class MDebugDraw& Debug, TArray<struct FDebugShape>& Out) const;
+    /** Adds to Out the shapes Debug shows from each subsystem, Alpha of the way from the last step */
+    void AddDebugShapes(const class MDebugDraw& Debug, float Alpha, TArray<struct FDebugShape>& Out);
+
+    /** Adds to View what each subsystem of this world and its session gives the picture */
+    void AddToView(struct FSceneView& View);
 
 private: // Types
     /** Which update of its subsystems and behaviors a step runs */
@@ -179,7 +161,7 @@ private: // Types
         /** The entities that changed, in the order they first changed */
         TArray<MEntity> Entities;
 
-        /** By entity index: the full handle listed there, so each entity is listed once; another number when none is */
+        /** By entity index: the full handle listed there, or another number when none is */
         TArray<uint32> Listed;
     };
 
@@ -190,22 +172,22 @@ private:
     // A registered component type connects the signal that makes the subsystems used with it
     friend class MComponentRegistry;
 
-    /** An empty world of InKind that makes the subsystems InTypes registers */
-    MWorld(const class MComponentRegistry* InTypes, EWorldKind InKind);
+    /** An empty world of InWorldType that makes the subsystems InTypes registers */
+    MWorld(const class MComponentRegistry* InTypes, EWorldType InWorldType, class MSession* InSession);
 
-    /** Takes one fixed or frame step: starts what is new, runs the tick groups, destroys what was queued */
+    /** Takes one fixed or frame step: starts what is new, runs tick groups, destroys queued */
     void RunStep(EStep Step, float DeltaTime);
 
-    /** Runs the session's subsystems, the world's, then the entities' behaviors, of Group, for Step; an edit step runs no behaviors */
+    /** Runs the session's subsystems, the world's, then the entities' behaviors of Group for Step */
     void RunGroup(ETickGroup Group, EStep Step, float DeltaTime);
 
-    /** Starts the subsystems that have not started; then sets up the new behaviors, runs OnEnable and OnDisable for those whose switch changed, and starts the new ones */
+    /** Starts unstarted subsystems, sets up new behaviors, and runs OnEnable and OnDisable */
     void StartNew();
 
-    /** Starts the subsystems of the session and of the world that have not started, those that an OnStart adds too; the world's new ones join the others in run order first */
+    /** Starts the unstarted subsystems of the session and world, including those OnStart adds */
     void StartNewSubsystems();
 
-    /** Runs Function(MSubsystem&) for each started subsystem of the session, then of the world, in run order; with Group, only for those of Group. A call may add subsystems */
+    /** Runs Function for each started subsystem of the session, then the world, in run order */
     template <typename FunctionType>
     void ForEachSubsystem(const FunctionType& Function, TOptional<ETickGroup> Group = {}) const;
 
@@ -221,13 +203,19 @@ private:
     /** Makes the registered subsystem Type; it starts before the next tick group runs */
     void MakeRegisteredSubsystem(const struct FSubsystemType& Type);
 
+    /** Adds Entry to the subsystems that start before the next tick group and initializes it */
+    void AddNewSubsystem(FSubsystemEntry Entry);
+
+    /** The session whose subsystems the world runs; null for an edit world */
+    [[nodiscard]] class MSession* GetRunSession() const { return WorldType == EWorldType::Game ? Session : nullptr; }
+
     /** True when the world's types register the subsystem whose type key is Key */
     [[nodiscard]] bool IsRegisteredSubsystem(const void* Key) const;
 
     /** The world's subsystem whose type key is Key, started or not, or null */
     [[nodiscard]] const FSubsystemEntry* FindOwnSubsystem(const void* Key) const;
 
-    /** Makes the waiting registered subsystems that are used with Struct, a component that was just added */
+    /** Makes the waiting registered subsystems that are used with Struct */
     void MakeSubsystemsUsedWith(const struct FStructInfo& Struct);
 
     /** Makes World hear when a ComponentType is first added, to make the subsystems used with it */
@@ -237,7 +225,7 @@ private:
         World.Connections.Add(World.Registry.on_construct<ComponentType>().template connect<&MWorld::OnUsedComponentAdded<ComponentType>>(World));
     }
 
-    /** Hears that a ComponentType was added, makes the subsystems used with it, then stops hearing: none waits for it anymore */
+    /** Makes the subsystems used with ComponentType when it is first added, then stops listening */
     template <typename ComponentType>
     void OnUsedComponentAdded([[maybe_unused]] entt::registry& Storage, [[maybe_unused]] entt::entity Handle)
     {
@@ -245,13 +233,13 @@ private:
         Registry.on_construct<ComponentType>().template disconnect<&MWorld::OnUsedComponentAdded<ComponentType>>(*this);
     }
 
-    /** Runs OnEnable or OnDisable on Behavior when whether it should run changed: it is set up, on, and its entity is active */
+    /** Runs OnEnable or OnDisable on Behavior when whether it should run changed */
     static void UpdateRunning(MBehavior& Behavior);
 
     /** Gives Entity the behavior Behavior, after its others, and schedules it */
     void AttachBehavior(MEntity Entity, TUniquePtr<MBehavior> Behavior);
 
-    /** Takes Behavior off its entity, then runs its OnDisable and OnDestroy; the world keeps it until no step is running */
+    /** Takes Behavior off its entity and runs OnDisable and OnDestroy */
     void DetachBehavior(MBehavior& Behavior);
 
     /** Lets go of the behaviors that were taken off their entities */
@@ -260,7 +248,7 @@ private:
     /** Destroys the entities queued for destruction */
     void ApplyPendingDestroys();
 
-    /** Moves the origin to the view camera when the scene's settings ask for it and the camera went farther than their distance */
+    /** Moves the origin to the view camera when the scene settings ask and it went too far */
     void KeepOriginNearCamera();
 
     /** Destroys Entity and its children now */
@@ -292,36 +280,36 @@ private:
     template <typename ComponentType>
     void Watch()
     {
-        const uint32 Type = entt::type_hash<ComponentType>::value();
-        if (WatchedTypes.Contains(Type))
+        const uint32 TypeHash = entt::type_hash<ComponentType>::value();
+        if (WatchedTypes.Contains(TypeHash))
         {
             return;
         }
-        WatchedTypes.Add(Type);
+        WatchedTypes.Add(TypeHash);
         Connections.Add(Registry.on_construct<ComponentType>().template connect<&MWorld::OnWatchedChange<ComponentType>>(*this));
         Connections.Add(Registry.on_update<ComponentType>().template connect<&MWorld::OnWatchedChange<ComponentType>>(*this));
         Connections.Add(Registry.on_destroy<ComponentType>().template connect<&MWorld::OnWatchedChange<ComponentType>>(*this));
     }
 
-    /** Adds Handle to each change list that watches the component type Type, except SkipList. Checks that it runs on the thread that made the world */
+    /** Adds Handle to each change list watching the component type Type, except SkipList */
     void RecordChange(uint32 Type, uint32 Handle, int32 SkipList = IndexNone);
 
     /** True when Handle, with this generation, is in the change list List now */
     [[nodiscard]] bool IsListed(int32 List, uint32 Handle) const;
 
-    /** Brings the world transform of the listed Handle up to date, starting from its highest listed parent so that each is computed once */
+    /** Brings the listed Handle's world transform up to date, from its highest listed parent */
     void UpdateListedTransform(uint32 Handle);
 
-    /** Computes the world transform of Handle, which has a transform, and of every entity under it, recording those that moved */
+    /** Computes the world transform of Handle and everything under it, recording those that moved */
     void ComputeSubtree(uint32 Handle);
 
-    /** Computes the world transforms of the entities directly under Handle that have one, and of everything under them */
+    /** Computes the world transforms of the entities under Handle and everything under them */
     void ComputeChildren(uint32 Handle);
 
     /** Sets the blending start of each transform that moved since the last call to where it is now */
     void SettleMovedTransforms();
 
-    /** Computes the world transform of each entity whose transform or parent changed, and of those under it; bCheckStale also looks for unmarked changes in debug builds */
+    /** Updates the world transform of each entity whose transform or parent changed */
     void UpdateWorldTransforms(bool bCheckStale = true);
 
     /** Empties the change list List, including the world's own, and returns what it held */
@@ -333,7 +321,7 @@ private:
     /** Adds Handle to the change list List, unless it is there already */
     void AddToList(int32 List, uint32 Handle);
 
-    /** Adds to the change list List every entity that has the component type Type now, in the order they got it */
+    /** Adds to the change list List every entity that has the component type Type now */
     void AddExisting(int32 List, uint32 Type);
 
     /** Marks the components of Handle and of every entity under it */
@@ -380,16 +368,19 @@ private: // Variables
     /** The started scene subsystems, in run order: by Order, then in the order they were added */
     TArray<FSubsystemEntry> Subsystems;
 
-    /** The scene subsystems made since the last start, which join the others before the next tick group runs */
+    /** The scene subsystems made since the last start, which join before the next tick group */
     TArray<FSubsystemEntry> NewSubsystems;
+
+    /** Every scene subsystem in the order it was initialized, so they deinitialize in reverse */
+    TArray<MSubsystem*> InitializeOrder;
 
     /** The registered subsystems the world makes when a component they are used with is first added */
     TArray<const struct FSubsystemType*> WaitingSubsystems;
 
-    /** Every entity's behaviors, in the order they were added: the order they start and run in. The entities own them */
+    /** Every entity's behaviors in the order added, which is the order they start and run */
     TArray<MBehavior*> Scheduled;
 
-    /** Behaviors taken off their entities, kept until no step is running, so a step never sees one vanish */
+    /** Behaviors taken off their entities, kept until no step is running */
     TArray<TUniquePtr<MBehavior>> Removed;
 
     /** The behaviors on entities, by their serial numbers */
@@ -398,20 +389,26 @@ private: // Variables
     /** The serial number of the next behavior added */
     uint64 NextBehaviorSerial = 1;
 
-    /** The registered types whose subsystems the world makes, or null; the application or the tool owns them */
+    /** The registered types whose subsystems the world makes, or null */
     const class MComponentRegistry* Types = nullptr;
 
     /** What the world is for */
-    EWorldKind Kind = EWorldKind::Game;
+    EWorldType WorldType = EWorldType::Game;
 
-    /** The session whose subsystems the world runs too, or null */
+    /** The session the world's subsystems initialize with, whose subsystems a game world runs too */
     class MSession* Session = nullptr;
+
+    /** The empty session of a world made without one */
+    TUniquePtr<class MSession> EmptySession;
 
     /** Entities to destroy at the end of the step */
     TArray<MEntity> PendingDestroys;
 
     /** Where the world's (0, 0, 0) is, in the universe */
     FDoubleVector Origin;
+
+    /** How far this frame's picture is from the step before, 0, to the last step, 1 */
+    float DrawnBlend = 1.0f;
 
     /** True during FixedUpdate and Update, when destruction waits */
     bool bStepping = false;
@@ -430,10 +427,10 @@ private: // Variables
 };
 
 template <typename ComponentType, typename... ArgumentTypes>
-ComponentType& MEntity::Add(ArgumentTypes&&... Arguments) const
+ComponentType& MEntity::AddComponent(ArgumentTypes&&... Arguments) const
 {
     ENGINE_CHECKF(IsValid(), "MEntity::Add was called on an invalid entity.");
-    ENGINE_CHECKF(!Has<ComponentType>(), "The entity {} already has this component.", Handle);
+    ENGINE_CHECKF(!HasComponent<ComponentType>(), "The entity {} already has this component.", Handle);
     if constexpr (TIsAggregate<ComponentType>)
     {
         return World->Registry.emplace<ComponentType>(MWorld::ToStorage(Handle), ComponentType{Forward<ArgumentTypes>(Arguments)...});
@@ -445,23 +442,23 @@ ComponentType& MEntity::Add(ArgumentTypes&&... Arguments) const
 }
 
 template <typename ComponentType>
-ComponentType& MEntity::Add(ComponentType Value) const
+ComponentType& MEntity::AddComponent(ComponentType Value) const
 {
     ENGINE_CHECKF(IsValid(), "MEntity::Add was called on an invalid entity.");
-    ENGINE_CHECKF(!Has<ComponentType>(), "The entity {} already has this component.", Handle);
+    ENGINE_CHECKF(!HasComponent<ComponentType>(), "The entity {} already has this component.", Handle);
     return World->Registry.emplace<ComponentType>(MWorld::ToStorage(Handle), MoveTemp(Value));
 }
 
 template <typename ComponentType>
-const ComponentType& MEntity::Get() const
+const ComponentType& MEntity::GetComponent() const
 {
-    const ComponentType* const Component = Find<ComponentType>();
+    const ComponentType* const Component = FindComponent<ComponentType>();
     ENGINE_CHECKF(Component != nullptr, "The entity {} has no such component.", Handle);
     return *Component;
 }
 
 template <typename ComponentType>
-const ComponentType* MEntity::Find() const
+const ComponentType* MEntity::FindComponent() const
 {
     return FindUnmarked<ComponentType>();
 }
@@ -473,34 +470,34 @@ ComponentType* MEntity::FindUnmarked() const
 }
 
 template <typename ComponentType>
-ComponentType& MEntity::Edit() const
+ComponentType& MEntity::EditComponent() const
 {
-    ENGINE_CHECKF(Has<ComponentType>(), "The entity {} has no such component to edit.", Handle);
+    ENGINE_CHECKF(HasComponent<ComponentType>(), "The entity {} has no such component to edit.", Handle);
     return World->Registry.patch<ComponentType>(MWorld::ToStorage(Handle));
 }
 
 template <typename ComponentType, typename FieldType>
 bool MEntity::SetIfChanged(FieldType ComponentType::* Field, const FieldType& Value) const
 {
-    if (Get<ComponentType>().*Field == Value)
+    if (GetComponent<ComponentType>().*Field == Value)
     {
         return false;
     }
-    Edit<ComponentType>().*Field = Value;
+    EditComponent<ComponentType>().*Field = Value;
     return true;
 }
 
 template <typename ComponentType>
-ComponentType* MEntity::FindToEdit() const
+ComponentType* MEntity::FindComponentToEdit() const
 {
-    return Has<ComponentType>() ? &World->Registry.patch<ComponentType>(MWorld::ToStorage(Handle)) : nullptr;
+    return HasComponent<ComponentType>() ? &World->Registry.patch<ComponentType>(MWorld::ToStorage(Handle)) : nullptr;
 }
 
 template <typename ComponentType>
-ComponentType& MEntity::FindOrAdd() const
+ComponentType& MEntity::FindOrAddComponent() const
 {
     ENGINE_CHECKF(IsValid(), "MEntity::FindOrAdd was called on an invalid entity.");
-    if (Has<ComponentType>())
+    if (HasComponent<ComponentType>())
     {
         return World->Registry.patch<ComponentType>(MWorld::ToStorage(Handle));
     }
@@ -508,13 +505,13 @@ ComponentType& MEntity::FindOrAdd() const
 }
 
 template <typename ComponentType>
-bool MEntity::Has() const
+bool MEntity::HasComponent() const
 {
     return IsValid() && World->Registry.all_of<ComponentType>(MWorld::ToStorage(Handle));
 }
 
 template <typename ComponentType>
-void MEntity::Remove() const
+void MEntity::RemoveComponent() const
 {
     if (IsValid())
     {
@@ -526,7 +523,7 @@ template <typename SubsystemType, typename... ArgumentTypes>
 SubsystemType& MWorld::AddSubsystem(ETickGroup Group, ArgumentTypes&&... Arguments)
 {
     static_assert(TIsDerivedFrom<SubsystemType, MSubsystem>, "AddSubsystem takes a class that derives from MSubsystem; behaviors go on entities, with MEntity::AddBehavior.");
-    ENGINE_CHECKF(!IsRegisteredSubsystem(&SubsystemTypeKey<SubsystemType>), "The world's types register this subsystem, so the world makes it itself. Reach it with GetSubsystem.");
+    ENGINE_CHECKF(!IsRegisteredSubsystem(&SubsystemTypeKey<SubsystemType>), "The world's types register this subsystem, so the world makes it itself. Reach it with FindSubsystem.");
     if (const FSubsystemEntry* const Existing = FindOwnSubsystem(&SubsystemTypeKey<SubsystemType>))
     {
         ENGINE_CHECKF(Existing->Group == Group, "A world has one subsystem of each type, and this one runs in another tick group.");
@@ -534,27 +531,31 @@ SubsystemType& MWorld::AddSubsystem(ETickGroup Group, ArgumentTypes&&... Argumen
     }
     TUniquePtr<SubsystemType> Subsystem = MakeUnique<SubsystemType>(Forward<ArgumentTypes>(Arguments)...);
     SubsystemType& Result = *Subsystem;
-    NewSubsystems.Add({.Group = Group, .Subsystem = MoveTemp(Subsystem), .Key = &SubsystemTypeKey<SubsystemType>});
+    FSubsystemEntry Entry(MoveTemp(Subsystem), &SubsystemTypeKey<SubsystemType>);
+    Entry.Group = Group;
+    AddNewSubsystem(MoveTemp(Entry));
     return Result;
 }
 
 template <typename SubsystemType>
-SubsystemType* MWorld::GetSubsystem() const
+SubsystemType* MWorld::FindSubsystem() const
 {
     if (const FSubsystemEntry* const Entry = FindOwnSubsystem(&SubsystemTypeKey<SubsystemType>))
     {
         return static_cast<SubsystemType*>(Entry->Subsystem.Get());
     }
-    return Session != nullptr ? Session->GetSubsystem<SubsystemType>() : nullptr;
+    const MSession* const Running = GetRunSession();
+    return Running != nullptr ? Running->FindSubsystem<SubsystemType>() : nullptr;
 }
 
 template <typename FunctionType>
 void MWorld::ForEachSubsystem(const FunctionType& Function, TOptional<ETickGroup> Group) const
 {
     // Each pass reads the lists again, as a call may add to them or change the session
-    for (int32 Index = 0; Session != nullptr && Index < Session->Subsystems.Num(); ++Index)
+    const MSession* const Running = GetRunSession();
+    for (int32 Index = 0; Running != nullptr && Index < Running->Subsystems.Num(); ++Index)
     {
-        if (MSubsystem* const Subsystem = GetRunning(Session->Subsystems[Index], Group))
+        if (MSubsystem* const Subsystem = GetRunning(Running->Subsystems[Index], Group))
         {
             Function(*Subsystem);
         }
@@ -613,7 +614,7 @@ BehaviorType& MEntity::AddBehavior(ArgumentTypes&&... Arguments) const
 template <typename BehaviorType>
 BehaviorType* MEntity::FindBehavior() const
 {
-    const FBehaviorListComponent* const List = Find<FBehaviorListComponent>();
+    const FBehaviorListComponent* const List = FindComponent<FBehaviorListComponent>();
     if (List == nullptr)
     {
         return nullptr;

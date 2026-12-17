@@ -1,0 +1,12 @@
+[Object]
+Id = "b8c79d6b-e07f-448f-8a61-fa6e98e50fc9"
+Name = "Cellar Roof"
+Format = 1
+Prefab = "2666fa76-ce61-4b86-be5e-59f35c600c8a"
+
+[Components.Transform]
+Local.Location = [-565.0, 200.0, -22.0]
+Local.Scale = [4.3, 7.0, 0.2]
+
+[Components.StaticMesh]
+Material = "51724af6-748b-4efa-8403-921cc9a535c9"

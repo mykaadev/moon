@@ -1,0 +1,12 @@
+[Object]
+Id = "1ffaa71f-ec24-4be7-b9c6-f23293b36bec"
+Name = "Store Front"
+Format = 1
+Prefab = "2666fa76-ce61-4b86-be5e-59f35c600c8a"
+
+[Components.Transform]
+Local.Location = [750.0, 1870.0, 130.0]
+Local.Scale = [0.2, 1.8, 2.6]
+
+[Components.StaticMesh]
+Material = "51724af6-748b-4efa-8403-921cc9a535c9"

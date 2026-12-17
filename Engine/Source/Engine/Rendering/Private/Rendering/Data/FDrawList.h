@@ -34,7 +34,7 @@ struct FDrawBatch final
     /** How many indices it has: three per triangle */
     uint32 IndexCount = 0;
 
-    /** True to add each triangle's color, by its alpha, instead of drawing over, so overlapping layers add up */
+    /** True to add each triangle's color by its alpha, so overlapping layers add up */
     bool bLayers = false;
 };
 
@@ -42,19 +42,19 @@ struct FDrawBatch final
 struct FDrawShape final
 {
     /** Where it is, relative to the eye */
-    FVector From{};
+    FVector From;
 
     /** A line's width or a point's side in pixels, or a billboard's side in centimeters */
     float Size = 1.0f;
 
     /** A line's end, relative to the eye */
-    FVector To{};
+    FVector To;
 
     /** Its color, eight bits per channel, red lowest */
     uint32 Color = 0xFFFFFFFF;
 
     /** What it is */
-    EShapeKind Kind = EShapeKind::Line;
+    EShapeType Type = EShapeType::Line;
 
     /** A billboard's texture; 0 for plain white */
     uint32 Texture = 0;
@@ -69,22 +69,19 @@ static_assert(sizeof(FDrawShape) == 48, "The shapes shader reads 48 bytes per sh
 struct FDrawLight final
 {
     /** Where it is relative to the eye, in centimeters */
-    FVector Position{};
+    FVector Position;
 
     /** How far it reaches, in centimeters */
     float Range = 0.0f;
 
     /** The direction it shines along */
-    FVector Direction{1.0f, 0.0f, 0.0f};
+    FVector Direction = FVector(1.0f, 0.0f, 0.0f);
 
-    /**
-     * The cosine of the angle from its axis where its light ends, always below the inner one; below -1 for a point
-     * light
-     */
+    /** The cosine of the angle from its axis where its light ends; below -1 for a point light */
     float CosOuter = -2.0f;
 
     /** Its brightness along its axis in candela, times its color: red, green and blue */
-    FVector Intensity{};
+    FVector Intensity;
 
     /** The cosine of the angle from its axis inside which it shines fully */
     float CosInner = -1.0f;
@@ -110,18 +107,19 @@ struct FDrawScene final
     /** True when the farthest shadow cascade may be kept over frames */
     bool bShadowCache = true;
 
-    /** True when the camera skips meshes hidden behind what it saw last frame; views without perspective never do */
+    /** True to draw the clouds with fewer steps */
+    bool bFastClouds = false;
+
+    /** True when the camera skips meshes hidden behind what it saw last frame */
     bool bOcclusionCulling = true;
 
-    /** The most pixels a simpler level of detail may stray from the full mesh on screen; 0 draws only full meshes */
+    /** The most pixels a simpler level of detail may stray from the full mesh */
     float LodError = 1.0f;
 
     /** The meshes, kept from frame to frame */
     class MInstanceScene* Instances = nullptr;
 
-    /**
-     * The point and spot lights; once submitted, only those that reach into the view, nearest first, at most the budget
-     */
+    /** The point and spot lights; once submitted, only those reaching the view, nearest first */
     TArray<FDrawLight> Lights;
 
     /** The lines, points and billboards over the scene */
@@ -130,7 +128,10 @@ struct FDrawScene final
     /** The meshes outlined over the scene; empty for none, which skips the outline's passes */
     FRenderOutline Outline;
 
-    /** The pixel, from the top-left corner of the viewport, whose light is read back after drawing; unset for none */
+    /** The grid over the scene; unset for none, which costs nothing */
+    TOptional<FRenderGrid> Grid;
+
+    /** The pixel, from the top-left of the viewport, whose light is read back */
     TOptional<FVector2> ProbePixel;
 
     /** The number the reading at ProbePixel carries back */

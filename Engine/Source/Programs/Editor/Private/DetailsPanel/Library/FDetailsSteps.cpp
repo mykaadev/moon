@@ -4,17 +4,16 @@
 #include "Assets/MAssetLoader.h"
 #include "Assets/MAssetRegistry.h"
 #include "Commands/Library/FWorldCommands.h"
-#include "Common/Library/FAssetThumbnails.h"
 #include "Common/Library/FEditorText.h"
-#include "Common/Library/FProperties.h"
 #include "Components/Data/Components.h"
 #include "Components/MComponentRegistry.h"
 #include "FileSystem/Library/FPath.h"
 #include "MEditor.h"
 #include "Meshes/Library/FMeshes.h"
 #include "Prefabs/MPrefabLibrary.h"
+#include "Properties/Library/FProperties.h"
 #include "Reflection/Library/FPropertyText.h"
-#include "Rendering/MRenderAssets.h"
+#include "Thumbnails/Library/FAssetThumbnails.h"
 #include "Transactions/MTransactions.h"
 #include "UI/Widgets/SUI.h"
 #include "World/MBehavior.h"
@@ -42,7 +41,20 @@ void FDetailsSteps::BeginEdit(FDetailsData& Data, MEditor& Editor, MEntity Entit
     {
         Transactions.Modify(Other);
     }
-    Data.Edit = FDetailsEdit{.Entity = Entity, .Reference = FWorldCommands::GetReference(Entity), .Others = Data.EditOthers};
+    FDetailsEdit Edit;
+    Edit.Entity = Entity;
+    Edit.Reference = FWorldCommands::GetReference(Entity);
+    Edit.Others = Data.EditOthers;
+    Data.Edit = MoveTemp(Edit);
+}
+
+void FDetailsSteps::CancelEdit(FDetailsData& Data, MEditor& Editor)
+{
+    if (Data.Edit.IsSet())
+    {
+        Data.Edit.Reset();
+        Editor.GetTransactions().Cancel();
+    }
 }
 
 void FDetailsSteps::EndEdit(FDetailsData& Data, MEditor& Editor)
@@ -60,10 +72,6 @@ void FDetailsSteps::EndEdit(FDetailsData& Data, MEditor& Editor)
     }
     if (Ended.Entity.IsValid())
     {
-        if (Ended.bRenamed)
-        {
-            Transactions.AddCommand(FString::Format("entity.rename --entity={} --name={}", Ended.Reference, Ended.Entity.GetName()));
-        }
         for (const FString& Line : GetChangeCommands(Editor, Ended))
         {
             Transactions.AddCommand(Line);
@@ -75,7 +83,7 @@ void FDetailsSteps::EndEdit(FDetailsData& Data, MEditor& Editor)
 TArray<FString> FDetailsSteps::GetChangeCommands(MEditor& Editor, const FDetailsEdit& Ended)
 {
     TArray<FString> Lines;
-    TArray<MEntity> Edited{Ended.Entity};
+    TArray<MEntity> Edited = {Ended.Entity};
     Edited.Append(Ended.Others);
     for (const MEntity Target : Edited)
     {
@@ -88,7 +96,7 @@ TArray<FString> FDetailsSteps::GetChangeCommands(MEditor& Editor, const FDetails
         {
             const TResult<FPropertyTarget> Property =
                 FWorldCommands::FindProperty(Editor.GetApplication().GetComponentTypes(), Target, Change.Path);
-            if (Property.IsError() || Property->Property->Kind == EPropertyKind::Struct)
+            if (Property.IsError() || Property->Property->Type == EPropertyType::Struct)
             {
                 continue;
             }
@@ -119,7 +127,7 @@ void FDetailsSteps::AddOrRemove(MEditor& Editor, MEntity Entity, FStringView Nam
         return;
     }
     (void)Editor.RunCommand(bAdd ? "component.add" : "component.remove",
-        MCommandArguments().Set("entity", FWorldCommands::GetReference(Entity)).Set("component", Name));
+        MCommandArguments().SetArgument("entity", FWorldCommands::GetReference(Entity)).SetArgument("component", Name));
 }
 
 FDetailsComponentsView FDetailsSteps::BuildComponents(FDetailsData& Data, MEditor& Editor, MEntity Entity, bool bRemovable, bool bFiltered)
@@ -130,8 +138,8 @@ FDetailsComponentsView FDetailsSteps::BuildComponents(FDetailsData& Data, MEdito
     const FStringView Search = bFiltered ? Data.Search.View() : FStringView();
 
     // An instance's values compare with its prefab's; its root's place is its own
-    const FPrefabLinkComponent* const Link = Entity.Find<FPrefabLinkComponent>();
-    const MEntity PrefabSource = Link != nullptr ? Application.GetPrefabs().FindPath(Link->Prefab, Link->Path) : MEntity();
+    const FPrefabLinkComponent* const Link = Entity.FindComponent<FPrefabLinkComponent>();
+    const MEntity PrefabSource = Link != nullptr ? Application.GetSubsystem<MPrefabLibrary>().FindPath(Link->Prefab, Link->Path) : MEntity();
     const bool bInstanceRoot = PrefabSource.IsValid() && Link->Path.IsEmpty();
 
     // One block for each component, then each behavior in the order they run
@@ -145,26 +153,27 @@ FDetailsComponentsView FDetailsSteps::BuildComponents(FDetailsData& Data, MEdito
         const FString DisplayName = MComponentRegistry::GetDisplayName(Part);
         const bool bNameMatches = !Search.IsEmpty() && DisplayName.Contains(Search, ECaseSensitivity::Insensitive);
         const bool bRootPlace = bInstanceRoot && Type.Struct == &FReflection::GetStruct<FTransformComponent>();
-        FDetailsComponentView Block{.Key = Part.Key,
-            .DisplayName = DisplayName,
-            .bRemovable = bRemovable,
-            .Struct = Type.Struct,
-            .Component = Part.Object};
-        Block.Context = {.Assets = &Application.GetAssetRegistry(),
-            .World = &Editor.GetShownWorld(),
-            .Types = &Types,
-            .Search = bNameMatches ? FStringView() : Search};
+        FDetailsComponentView Block;
+        Block.Key = Part.Key;
+        Block.DisplayName = DisplayName;
+        Block.bRemovable = bRemovable;
+        Block.Struct = Type.Struct;
+        Block.Component = Part.Object;
+        Block.Context.Assets = &Application.GetSubsystem<MAssetRegistry>();
+        Block.Context.World = &Editor.GetShownWorld();
+        Block.Context.Types = &Types;
+        Block.Context.Search = bNameMatches ? FStringView() : Search;
         Block.Context.DescribeAsset = [&Editor](const FAssetEntry& Asset)
         {
-            return FAssetThumbnails::Describe(Editor.GetThumbnails(), Editor, Asset);
+            return FAssetThumbnails::Describe(Editor, Asset);
         };
         Block.Context.GetMeshParts = [&Application](const FAssetId& Mesh)
         {
-            return GetMeshParts(Application.GetRenderAssets().GetLoader(), Mesh);
+            return GetMeshParts(Application.GetSubsystem<MAssetLoader>(), Mesh);
         };
         Block.Context.OnBrowseAsset = [&Editor](const FAssetId& Asset)
         {
-            (void)Editor.RunCommand("content.browse", MCommandArguments().Set("asset", Asset.ToString()));
+            (void)Editor.RunCommand("content.browse", MCommandArguments().SetArgument("asset", Asset.ToString()));
         };
         const TOptional<FComponentPart> BasePart = PrefabSource.IsValid() && !bRootPlace
             ? Types.FindPart(PrefabSource, Part.Key)
@@ -209,7 +218,7 @@ void FDetailsSteps::AddEditHooks(
     Block.OnBeforeEdit = [&Data, &Editor, Entity, ComponentName, bFromPrefab](const FPropertyEdit& Change)
     {
         const FString Full = FString::Format("{}.{}", ComponentName, Change.Path);
-        Data.ChangedNow.AddUnique(Full);
+        KeepBefore(Data, Editor, Entity, Full, Change.bReset);
 
         // The grid writes the values itself, so the world hears of the change here, in play too
         Entity.MarkChanged();
@@ -220,9 +229,106 @@ void FDetailsSteps::AddEditHooks(
         BeginEdit(Data, Editor, Entity, Change.bReset ? FString::Format("Reset {}", Full) : FString::Format("Edit {}", ComponentName));
         if (Data.Edit.IsSet())
         {
-            Data.Edit->Changes.Add({.Path = Full, .bReset = Change.bReset, .bFromPrefab = bFromPrefab});
+            FDetailsChange Made;
+            Made.Path = Full;
+            Made.bReset = Change.bReset;
+            Made.bFromPrefab = bFromPrefab;
+            Data.Edit->Changes.Add(MoveTemp(Made));
         }
     };
+}
+
+void FDetailsSteps::KeepBefore(FDetailsData& Data, MEditor& Editor, MEntity Entity, const FString& Path, bool bReset)
+{
+    const auto IsThis = [&Path](const FDetailsChangedValue& Value)
+    {
+        return Value.Path == Path;
+    };
+    if (Data.ChangedNow.ContainsByPredicate(IsThis))
+    {
+        return;
+    }
+    FDetailsChangedValue Value;
+    Value.Path = Path;
+
+    // A reset takes the whole value back, so the whole value goes to the others
+    const TResult<FPropertyTarget> Target = FWorldCommands::FindProperty(Editor.GetApplication().GetComponentTypes(), Entity, Path);
+    if (!bReset && Target.IsOk())
+    {
+        Value.Before = GetNumbers(*Target);
+    }
+    Data.ChangedNow.Add(MoveTemp(Value));
+}
+
+TArray<float> FDetailsSteps::GetNumbers(const FPropertyTarget& Target)
+{
+    const void* const Address = Target.Property->GetAddress(Target.Object);
+    switch (Target.Property->Type)
+    {
+    case EPropertyType::Vector2:
+    {
+        const FVector2& Value = *static_cast<const FVector2*>(Address);
+        return {Value.X, Value.Y};
+    }
+    case EPropertyType::Vector:
+    {
+        const FVector& Value = *static_cast<const FVector*>(Address);
+        return {Value.X, Value.Y, Value.Z};
+    }
+    case EPropertyType::Rotation:
+    {
+        const FRotator Value = static_cast<const FQuat*>(Address)->ToRotator();
+        return {Value.Roll, Value.Pitch, Value.Yaw};
+    }
+    default:
+        return {};
+    }
+}
+
+void FDetailsSteps::SetNumbers(const FPropertyTarget& Target, const TArray<float>& Numbers)
+{
+    void* const Address = Target.Property->GetAddress(Target.Object);
+    switch (Target.Property->Type)
+    {
+    case EPropertyType::Vector2:
+        *static_cast<FVector2*>(Address) = FVector2(Numbers[0], Numbers[1]);
+        break;
+    case EPropertyType::Vector:
+        *static_cast<FVector*>(Address) = FVector(Numbers[0], Numbers[1], Numbers[2]);
+        break;
+    case EPropertyType::Rotation:
+    {
+        FRotator Value;
+        Value.Roll = Numbers[0];
+        Value.Pitch = Numbers[1];
+        Value.Yaw = Numbers[2];
+        *static_cast<FQuat*>(Address) = Value.ToQuat();
+        break;
+    }
+    default:
+        break;
+    }
+}
+
+void FDetailsSteps::CopyChange(const FDetailsChangedValue& Change, const FPropertyTarget& From, const FPropertyTarget& To)
+{
+    if (Change.Before.IsEmpty())
+    {
+        FReflection::Copy(*From.Property, To.Object, From.Object);
+        return;
+    }
+
+    // Typing X leaves the Y and Z of the others alone
+    const TArray<float> Now = GetNumbers(From);
+    TArray<float> Theirs = GetNumbers(To);
+    for (int32 Index = 0; Index < Now.Num(); ++Index)
+    {
+        if (!FMath::IsNearlyEqual(Now[Index], Change.Before[Index], NumberTolerance))
+        {
+            Theirs[Index] = Now[Index];
+        }
+    }
+    SetNumbers(To, Theirs);
 }
 
 bool FDetailsSteps::HaveAll(const TArray<MEntity>& Selected, const TArray<FComponentType>& Types, const FStructInfo* Struct)
@@ -265,11 +371,11 @@ FMenuItem FDetailsSteps::GetResetItem(MEditor& Editor, const FPropertyTarget& Ta
 {
     // The tooltip names the default
     const FPropertyInfo& Property = *Target.Property;
-    const bool bStruct = Property.Kind == EPropertyKind::Struct;
+    const bool bStruct = Property.Type == EPropertyType::Struct;
     FString DefaultText = bStruct || Target.Owner == nullptr || Target.Owner->Defaults == nullptr
         ? FString()
         : FPropertyText::WriteValue(Property, Property.GetAddress(const_cast<void*>(Target.Owner->Defaults)));
-    if ((Property.Kind == EPropertyKind::AssetId || Property.Kind == EPropertyKind::EntityRef)
+    if ((Property.Type == EPropertyType::AssetId || Property.Type == EPropertyType::EntityRef)
         && (DefaultText == "\"\"" || DefaultText.Contains("00000000-0000")))
     {
         DefaultText = "None";
@@ -283,7 +389,7 @@ FMenuItem FDetailsSteps::GetResetItem(MEditor& Editor, const FPropertyTarget& Ta
         return FMenus::Unavailable("Reset to Default", "It already has that value.");
     }
     FMenuItem Item =
-        FMenus::Command(Editor, "property.reset", MCommandArguments().Set("entity", Reference).Set("path", Path), "Reset to Default");
+        FMenus::Command(Editor, "property.reset", MCommandArguments().SetArgument("entity", Reference).SetArgument("path", Path), "Reset to Default");
     Item.Tooltip = DefaultText.IsEmpty() ? FString() : FString::Format("Reset to Default: {}", FEditorText::Shorten(DefaultText));
     return Item;
 }
@@ -299,20 +405,20 @@ void FDetailsSteps::AddValueItems(TArray<FMenuItem>& Items, MEditor& Editor, con
         return;
     }
     Items.Add(FMenus::Command(Editor, "property.set",
-        MCommandArguments().Set("entity", Reference).Set("path", Path).Set("value", Clipboard), "Paste"));
+        MCommandArguments().SetArgument("entity", Reference).SetArgument("path", Path).SetArgument("value", Clipboard), "Paste"));
 }
 
 TOptional<FMenuItem> FDetailsSteps::GetPrefabItem(
     const FDetailsData& Data, MEditor& Editor, const FPropertyTarget& Target, const FString& Reference)
 {
     // Only on an instance whose prefab has the property; an instance root's place is its own
-    const FPrefabLinkComponent* const Link = Data.ContextEntity.Find<FPrefabLinkComponent>();
+    const FPrefabLinkComponent* const Link = Data.ContextEntity.FindComponent<FPrefabLinkComponent>();
     if (Link != nullptr && Link->Path.IsEmpty() && Data.ContextPath.StartsWith("Transform."))
     {
         return {};
     }
-    const MEntity Source = Link != nullptr ? Editor.GetApplication().GetPrefabs().FindPath(Link->Prefab, Link->Path) : MEntity();
-    const FAssetEntry* const Prefab = Link != nullptr ? Editor.GetApplication().GetAssetRegistry().Find(Link->Prefab) : nullptr;
+    const MEntity Source = Link != nullptr ? Editor.GetApplication().GetSubsystem<MPrefabLibrary>().FindPath(Link->Prefab, Link->Path) : MEntity();
+    const FAssetEntry* const Prefab = Link != nullptr ? Editor.GetApplication().GetSubsystem<MAssetRegistry>().FindAsset(Link->Prefab) : nullptr;
     if (!Source.IsValid() || Prefab == nullptr)
     {
         return {};
@@ -329,8 +435,8 @@ TOptional<FMenuItem> FDetailsSteps::GetPrefabItem(
         return FMenus::Unavailable(Label, "It already has that value.");
     }
     FMenuItem Item = FMenus::Command(
-        Editor, "prefab.revert", MCommandArguments().Set("entity", Reference).Set("path", Data.ContextPath), Label);
-    if (Target.Property->Kind != EPropertyKind::Struct)
+        Editor, "prefab.revert", MCommandArguments().SetArgument("entity", Reference).SetArgument("path", Data.ContextPath), Label);
+    if (Target.Property->Type != EPropertyType::Struct)
     {
         Item.Tooltip = FString::Format("{}: {}", Label,
             FEditorText::Shorten(FPropertyText::WriteValue(*PrefabValue->Property, PrefabValue->Property->GetAddress(PrefabValue->Object))));

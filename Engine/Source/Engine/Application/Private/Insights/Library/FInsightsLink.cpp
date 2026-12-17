@@ -20,7 +20,7 @@ void FInsightsLink::Start(FInsightsData& Data, const MApplication& Application)
 
 void FInsightsLink::Stop(FInsightsData& Data, MApplication& Application)
 {
-    Application.GetJobs().Wait(Data.PublishJob);
+    Application.GetSubsystem<MJobSystem>().Wait(Data.PublishJob);
     if (Data.bPublishing)
     {
         if (const TResult<FString> Folder = GetLiveDirectory(); Folder.IsOk())
@@ -64,16 +64,18 @@ TArray<FInsightsSession> FInsightsLink::GetSessions(const FInsightsData& Data, d
         }
         const bool bLive = Now - Watch.ChangedSeconds <= AliveSeconds;
         const FString Base = FPath::GetBaseFileName(Path);
-        Sessions.Add({
-            .Name = Base.Len() > 9 ? Base.LeftChop(9) : Base,
-            .Detail = bLive ? FString::Format("live \xC2\xB7 {}", Base.Right(8)) : FString("ended"),
-            .Path = Path,
-            .Kind = bLive ? EInsightsSessionKind::Live : EInsightsSessionKind::Ended,
-            .bShown = Data.ShownPath == Path,
-        });
+        FInsightsSession Session;
+        Session.Name = Base.Len() > 9 ? Base.LeftChop(9) : Base;
+        Session.Detail = bLive ? FString::Format("live \xC2\xB7 {}", Base.Right(8)) : FString("ended");
+        Session.Path = Path;
+        Session.Type = bLive ? EInsightsSessionType::Live : EInsightsSessionType::Ended;
+        Session.bShown = Data.ShownPath == Path;
+        Sessions.Add(MoveTemp(Session));
     }
     Sessions.Sort([](const FInsightsSession& First, const FInsightsSession& Second)
-        { return First.Kind != Second.Kind ? First.Kind == EInsightsSessionKind::Live : First.Name < Second.Name; });
+    {
+        return First.Type != Second.Type ? First.Type == EInsightsSessionType::Live : First.Name < Second.Name;
+    });
     return Sessions;
 }
 
@@ -149,7 +151,7 @@ void FInsightsLink::Publish(FInsightsData& Data, MApplication& Application, FStr
         const int32 First = FMath::Max(0, Frames.Num() - PublishedFrames);
         Recording = MakeShared<MTraceRecording>(MTraceRecording::FromFrames(TArrayView<const FTraceFrame>(Frames.GetData() + First, Frames.Num() - First)));
     });
-    Data.PublishJob = Application.GetJobs().Start(1, 1, [Recording, LivePath](int32, int32, int32)
+    Data.PublishJob = Application.GetSubsystem<MJobSystem>().Start(1, 1, [Recording, LivePath](int32, int32, int32)
     {
         const FString Temporary = FString::Format("{}.tmp", LivePath);
         if (Recording->Save(Temporary).IsOk())
@@ -177,8 +179,7 @@ void FInsightsLink::WatchLiveFiles(FInsightsData& Data, FStringView Folder, doub
             continue;
         }
 
-        // A file first seen is as old as its last change, and is removed when it stays unchanged,
-        // with what a program that was killed while writing left behind
+        // Removes a file that stays unchanged, as a program killed mid-write left it behind
         FInsightsWatch Watch = Data.LiveFiles.FindRef(File);
         const TOptional<uint64> Stamp = FFileSystem::GetChangeStamp(File);
         if (!Watch.Stamp.IsSet())

@@ -36,7 +36,7 @@ enum class ESettingLayer : uint8
     Console,
 };
 
-// The kind of value a setting holds
+// The type of value a setting holds
 enum class ESettingType : uint8
 {
     Bool,
@@ -52,20 +52,26 @@ concept CSettingValue = std::is_same_v<ValueType, bool> || std::is_same_v<ValueT
 // What a setting is, given when it is registered
 struct FSettingDesc final
 {
-    /** The area, a dot, then the name, such as "r.VSync". Files, the command line and the console use it, so keep it stable */
-    FString Name{};
+    /** The area, a dot, then the name, such as "r.VSync"; keep it stable */
+    FString Name;
 
     /** One line for the console and the settings panels */
-    FString Description{};
+    FString Description;
+
+    /** The section of the settings panels that shows it, such as "Rendering" */
+    FString Section;
 
     /** For text: the values allowed, compared without regard to case. Empty allows any text */
-    TArray<FString> Options{};
+    TArray<FString> Options;
 
-    /** True for a setting that is read once, when it is registered. The console cannot change it, and file changes apply at the next start */
+    /** True for a setting read once at registration; the console cannot change it */
     bool bReadOnly = false;
 
     /** True for a cheat, such as god mode. Shipping builds keep the default value */
     bool bCheat = false;
+
+    /** True for a person's own choice, such as the editor's look */
+    bool bPreference = false;
 
     /** Runs after the value changes. It must not register or unregister settings */
     TFunction<void()> OnChanged{};
@@ -80,7 +86,10 @@ struct FSettingInfo final
     /** One line about it */
     FString Description;
 
-    /** The kind of value */
+    /** The section of the settings panels that shows it, or empty */
+    FString Section;
+
+    /** The type of value */
     ESettingType Type = ESettingType::Bool;
 
     /** For text: the values allowed */
@@ -92,6 +101,9 @@ struct FSettingInfo final
     /** True for a cheat */
     bool bCheat = false;
 
+    /** True for a person's own choice, saved in the user's file */
+    bool bPreference = false;
+
     /** The value in use, as text */
     FString Value;
 
@@ -101,6 +113,6 @@ struct FSettingInfo final
     /** The layer that the value comes from */
     ESettingLayer Source = ESettingLayer::Default;
 
-    /** What each layer holds for it, indexed by ESettingLayer: the default first, then each layer's text, or nothing where a layer has no value */
+    /** What each layer holds for it, indexed by ESettingLayer; empty where a layer has none */
     TArray<TOptional<FString>> LayerValues;
 };

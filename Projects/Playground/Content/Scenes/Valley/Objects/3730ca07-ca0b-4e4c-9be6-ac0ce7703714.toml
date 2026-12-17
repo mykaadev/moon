@@ -1,0 +1,13 @@
+[Object]
+Id = "3730ca07-ca0b-4e4c-9be6-ac0ce7703714"
+Name = "Hut Lamp"
+Format = 1
+
+[Components.Transform]
+Local.Location = [-1000.0, 1780.0, 250.0]
+Local.Rotation = [0.0, 0.70710677, 0.0, 0.70710677]
+
+[Components.SpotLight]
+Intensity = 9000.0
+Color = "#CFE6FFFF"
+Range = 900.0

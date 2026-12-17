@@ -1,0 +1,37 @@
+#include "GameUI/FGameUIAssetTypes.h"
+
+#include "Assets/MAssetTypes.h"
+
+void FGameUIAssetTypes::Register(MAssetTypes& AssetTypes)
+{
+    FAssetTypeDesc FontDesc;
+    FontDesc.Name = Font;
+    FontDesc.Extensions = {"ttf"};
+    FontDesc.Icon = EUIIcon::Type;
+    FontDesc.Hue = EUIHue::Gray;
+    FontDesc.Summary = "TrueType font";
+    FontDesc.Order = 5;
+    AssetTypes.Register(FontDesc);
+
+    FAssetTypeDesc WidgetDesc;
+    WidgetDesc.Name = Widget;
+    WidgetDesc.Extensions = {"widget"};
+    WidgetDesc.bTextReferences = true;
+    WidgetDesc.Icon = EUIIcon::LayoutPanelTop;
+    WidgetDesc.Hue = EUIHue::Pink;
+    WidgetDesc.Tone = EUITone::Special;
+    WidgetDesc.Summary = "a screen of game UI";
+    WidgetDesc.Order = 8;
+    AssetTypes.Register(WidgetDesc);
+
+    FAssetTypeDesc StyleDesc;
+    StyleDesc.Name = Style;
+    StyleDesc.Extensions = {"style"};
+    StyleDesc.bTextReferences = true;
+    StyleDesc.Icon = EUIIcon::Palette;
+    StyleDesc.Hue = EUIHue::Sand;
+    StyleDesc.Tone = EUITone::Special;
+    StyleDesc.Summary = "fonts and colors for game UI";
+    StyleDesc.Order = 9;
+    AssetTypes.Register(StyleDesc);
+}

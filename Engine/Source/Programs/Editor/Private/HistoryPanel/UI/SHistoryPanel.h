@@ -1,23 +1,21 @@
 #pragma once
 
-#include "Common/UI/SEditorPanel.h"
 #include "CoreMinimal.h"
 #include "HistoryPanel/Data/FHistoryData.h"
+#include "Panels/FEditorPanels.h"
+#include "Panels/MEditorTool.h"
 
-// The History panel (Scene.History): the edit world's transactions, the newest first; a click
-// shows a transaction's commands, and undone ones are faded above a line that marks where the
-// world is now
-class SHistoryPanel final : public SEditorPanel
+// The History panel (Scene.History): the edit world's transactions, newest first
+class SHistoryPanel final : public MEditorTool
 {
 public: // Functions
+    /** The tool's id, the id of its main panel */
+    static constexpr FName ToolId = FEditorPanels::History;
+
     /** A History panel for InEditor */
     explicit SHistoryPanel(class MEditor& InEditor);
 
 private:
-    //~ Begin SEditorPanel
-    [[nodiscard]] TArray<FUIPanelDesc> MakeTabs() override;
-    //~ End SEditorPanel
-
     /** Draws the panel */
     void Draw();
 
@@ -25,6 +23,9 @@ private:
     [[nodiscard]] bool DrawRow(const FHistoryRowView& Info, int32 Row);
 
 private: // Variables
+    /** The editor */
+    class MEditor& Editor;
+
     /** The panel's state */
     FHistoryData Data;
 };

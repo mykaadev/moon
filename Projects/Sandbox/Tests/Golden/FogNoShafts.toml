@@ -1,0 +1,7 @@
+[Golden]
+Scene = "dd2ca894-804a-54a0-90d7-a27b2122bc5e"
+Frames = 60
+Width = 640
+Height = 360
+Tolerance = 6
+MaxDifferentPercent = 0.5

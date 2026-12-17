@@ -1,0 +1,12 @@
+[Object]
+Id = "b1ea7235-12f0-595f-a086-df7f8500a15f"
+Name = "Nose"
+Format = 1
+Parent = "f4032a81-95c8-58fb-adca-571dfaa6fabb"
+
+[Components.Transform]
+
+[Components.StaticMesh]
+Mesh = "ab9a2f00-4f29-45ae-bde6-0d35bed5faed"
+Material = "9e311ed3-c9b1-416f-9074-aee744207418"
+Tint = "#DE5F56FF"

@@ -1,11 +1,14 @@
 #include "Terrain/MTerrain.h"
 
 #include "Assets/MAssetLoader.h"
+#include "Assets/MAssetRegistry.h"
 #include "Components/Data/Components.h"
 #include "Components/Library/FGeneratedChildren.h"
 #include "Components/MComponentRegistry.h"
+#include "Debug/Library/FDebugLines.h"
 #include "Debug/MDebugDraw.h"
 #include "Jobs/MJobSystem.h"
+#include "Materials/Library/FMaterials.h"
 #include "Misc/Library/FHash.h"
 #include "Physics3D/Components/Physics3DComponents.h"
 #include "Profiling/Library/FTrace.h"
@@ -15,14 +18,9 @@
 #include "Terrain/Library/FTerrainChunks.h"
 #include "World/MWorld.h"
 
-static constexpr FLogCategory LogTerrain{"Terrain"};
+static constexpr FLogCategory LogTerrain = FLogCategory("Terrain");
 
-/** The colors of the areas overlay: a Clear area's edge, where its falloff ends, and a hole's edge */
-static constexpr FColor ClearColor = FColor::FromHex(0xE6B061);
-static constexpr FColor FalloffColor = FColor::FromHex(0x8A7047);
-static constexpr FColor HoleColor = FColor::FromHex(0xEE5A5A);
-
-/** How far apart the areas overlay's outline points are, and how far above the ground they float, in centimeters */
+/** The spacing of the area outline points, and how far above the ground they float */
 static constexpr float AreaLineSpacing = 150.0f;
 static constexpr float AreaLineLift = 25.0f;
 
@@ -32,35 +30,20 @@ void MTerrain::RegisterComponents(MComponentRegistry& Types)
     Types.Register<FAreaComponent>();
 }
 
-void MTerrain::RegisterSubsystem(
-    MComponentRegistry& Types, MJobSystem* InJobs, MAssetLoader* InLoader, MDebugDraw* InDebug)
+void MTerrain::RegisterSubsystem(MComponentRegistry& Types)
 {
-    if (InDebug != nullptr)
-    {
-        InDebug->AddCategory({
-            .Name = FString(AreasCategory),
-            .Label = "Areas",
-            .Group = "Terrain",
-            .Color = ClearColor,
-            .Legend = {{.Color = ClearColor, .Label = "Clear"}, {.Color = FalloffColor, .Label = "Clear falloff"},
-                {.Color = HoleColor, .Label = "Hole"}},
-        });
-    }
-    Types.RegisterSubsystem<MTerrain>({
-        .Group = ETickGroup::PrePhysics,
-        .UsedWith = {&FReflection::GetStruct<FTerrainComponent>()},
-        .bInEditor = true,
-        .Create = [InJobs, InLoader]()
-        {
-            return MakeUnique<MTerrain>(InJobs, InLoader);
-        },
-    });
+    FSubsystemType Type;
+    Type.Group = ETickGroup::PrePhysics;
+    Type.UsedWith = {&FReflection::GetStruct<FTerrainComponent>()};
+    Type.bInEditor = true;
+    Types.RegisterSubsystem<MTerrain>(MoveTemp(Type));
 }
 
-MTerrain::MTerrain(MJobSystem* InJobs, MAssetLoader* InLoader)
-    : Jobs(InJobs),
-      Loader(InLoader)
+void MTerrain::Initialize(MSession& Session)
 {
+    Jobs = Session.FindSubsystem<MJobSystem>();
+    Loader = Session.FindSubsystem<MAssetLoader>();
+    Registry = Session.FindSubsystem<MAssetRegistry>();
 }
 
 MTerrain::~MTerrain()
@@ -103,73 +86,42 @@ void MTerrain::OnEditUpdate(MWorld& World, float)
 
 bool MTerrain::IsLoading() const
 {
-    return Terrains.ContainsByPredicate([](const FMade& Made) { return Made.Build.IsValid(); });
+    return Terrains.ContainsByPredicate([](const FMade& Made)
+    {
+        return Made.Build.IsValid();
+    });
 }
 
-void MTerrain::AddDebugShapes(const MDebugDraw& Debug, TArray<FDebugShape>& Out) const
+void MTerrain::AddDebugShapes(MWorld&, const MDebugDraw& Debug, float, TArray<FDebugShape>& Out) const
 {
-    if (!Debug.IsShown(AreasCategory))
+    if (!Debug.IsShown(FAreas::Category))
     {
         return;
     }
     for (const FMade& Made : Terrains)
     {
-        if (!Made.Terrain.IsValid() || !Made.Heights.IsValid() || !Made.Terrain.Has<FTerrainComponent>())
+        if (!Made.Terrain.IsValid() || !Made.Heights.IsValid() || !Made.Terrain.HasComponent<FTerrainComponent>())
         {
             continue;
         }
 
         // Each outline follows the ground, a little above it so the surface does not hide it
-        const FTerrainComponent& Terrain = Made.Terrain.Get<FTerrainComponent>();
+        const FTerrainComponent& Terrain = Made.Terrain.GetComponent<FTerrainComponent>();
         const FTransform Space = Made.Terrain.ComputeWorldTransform();
-        const auto AddOutline = [&Out, &Made, &Terrain, &Space](
-                                    const FAreaCapsule& Area, float Grow, FColor Color, float Thickness)
-        {
-            const TArray<FVector2> Points = FAreas::GetOutline(Area, Grow, AreaLineSpacing);
-            for (int32 Index = 0; Index < Points.Num(); ++Index)
-            {
-                const FVector2 From = Points[Index];
-                const FVector2 To = Points[(Index + 1) % Points.Num()];
-                const float FromHeight =
-                    FTerrainChunks::SampleHeight(*Made.Heights, Terrain.Size, Terrain.HeightRange, From) + AreaLineLift;
-                const float ToHeight =
-                    FTerrainChunks::SampleHeight(*Made.Heights, Terrain.Size, Terrain.HeightRange, To) + AreaLineLift;
-                Out.Add({
-                    .Kind = EDebugShape::Line3D,
-                    .From = Space.TransformPosition({From.X, From.Y, FromHeight}),
-                    .To = Space.TransformPosition({To.X, To.Y, ToHeight}),
-                    .Thickness = Thickness,
-                    .Color = Color,
-                });
-            }
-        };
-        for (const FAreaCapsule& Area : FAreas::GatherClear(Made.Terrain))
-        {
-            // A Clear area that reaches no part of this terrain is left to the terrains it does reach
-            if (!FAreas::Reaches(Area, Terrain.Size))
-            {
-                continue;
-            }
-            AddOutline(Area, 0.0f, ClearColor, 2.0f);
-            if (Area.Falloff > 0.0f)
-            {
-                AddOutline(Area, Area.Falloff, FalloffColor, 1.0f);
-            }
-        }
         for (const FAreaCapsule& Area : FAreas::GatherHoles(Made.Terrain))
         {
-            AddOutline(Area, 0.0f, HoleColor, 3.0f);
+            const TArray<FVector2> Points = FAreas::GetOutline(Area, AreaLineSpacing);
+            TArray<FVector> Outline;
+            Outline.Reserve(Points.Num());
+            for (const FVector2 Point : Points)
+            {
+                const float Height =
+                    FTerrainChunks::SampleHeight(*Made.Heights, Terrain.Size, Terrain.HeightRange, Point) + AreaLineLift;
+                Outline.Add(Space.TransformPosition(FVector(Point.X, Point.Y, Height)));
+            }
+            FDebugLines::AddLoop(Out, FAreas::Color, Outline, 3.0f);
         }
     }
-}
-
-TSharedPtr<const FGrayImage> MTerrain::FindGround(MEntity Terrain) const
-{
-    const FMade* const Made = Terrains.FindByPredicate([Terrain](const FMade& Each)
-    {
-        return Each.Terrain == Terrain;
-    });
-    return Made != nullptr ? Made->Ground : TSharedPtr<const FGrayImage>();
 }
 
 void MTerrain::Refresh(MWorld& World)
@@ -177,7 +129,7 @@ void MTerrain::Refresh(MWorld& World)
     TArray<MEntity> Sources;
     World.Each<FTerrainComponent>([&Sources](MEntity Entity, const FTerrainComponent&)
     {
-        if (Entity.IsActive() && Entity.Has<FTransformComponent>())
+        if (Entity.IsActive() && Entity.HasComponent<FTransformComponent>())
         {
             Sources.Add(Entity);
         }
@@ -200,6 +152,11 @@ void MTerrain::Refresh(MWorld& World)
     }
 
     // The others are made again when what their ground is made from changed
+    const bool bReload = Registry != nullptr && Registry->GetChangedAssets().ContainsByPredicate([this](FAssetId Id)
+    {
+        const FAssetEntry* const Entry = Registry->FindAsset(Id);
+        return Entry != nullptr && Entry->Type == FAssetsAssetTypes::Material;
+    });
     for (const MEntity Source : Sources)
     {
         FMade* Found = Terrains.FindByPredicate([Source](const FMade& Made)
@@ -208,17 +165,19 @@ void MTerrain::Refresh(MWorld& World)
         });
         if (Found == nullptr)
         {
-            Found = &Terrains[Terrains.Add({.Terrain = Source})];
+            Found = &Terrains.Emplace();
+            Found->Terrain = Source;
         }
         FMade& Made = *Found;
         if (Made.Build.IsValid() || !LoadHeights(Made))
         {
             continue;
         }
-        const FTerrainComponent& Terrain = Source.Get<FTerrainComponent>();
+        UpdateSurface(Made, bReload);
+        const FTerrainComponent& Terrain = Source.GetComponent<FTerrainComponent>();
         const uint64 Shape = GetShapeHash(Terrain, *Made.Heights, Made.PixelHash);
         const TArray<FAreaCapsule> HoleAreas = FAreas::GatherHoles(Source);
-        const uint64 Inputs = GetInputsHash(Terrain, Shape, HoleAreas);
+        const uint64 Inputs = GetInputsHash(Terrain, Shape, Made.Surface, HoleAreas);
         if (Inputs != Made.Inputs)
         {
             Make(Made, Inputs, Shape, HoleAreas);
@@ -228,7 +187,7 @@ void MTerrain::Refresh(MWorld& World)
 
 bool MTerrain::LoadHeights(FMade& Made)
 {
-    const FTerrainComponent& Terrain = Made.Terrain.Get<FTerrainComponent>();
+    const FTerrainComponent& Terrain = Made.Terrain.GetComponent<FTerrainComponent>();
     const TResult<TSharedPtr<const FGrayImage>> Heights = Loader != nullptr
         ? Loader->LoadHeightMap(Terrain.Heights)
         : TResult<TSharedPtr<const FGrayImage>>(MakeError("The terrain has no asset loader."));
@@ -246,10 +205,46 @@ bool MTerrain::LoadHeights(FMade& Made)
     return true;
 }
 
+void MTerrain::UpdateSurface(FMade& Made, bool bReload) const
+{
+    const FTerrainComponent& Terrain = Made.Terrain.GetComponent<FTerrainComponent>();
+    const bool bLayered = !Terrain.Layers.IsEmpty();
+    FMeshMaterial& Surface = Made.Surface;
+    if (!Terrain.Material.IsValid() || Registry == nullptr)
+    {
+        // With layers, their images give the roughness and metalness, so the material's own stay at 1
+        Made.Material = FAssetId();
+        Surface = FMeshMaterial();
+        if (bLayered)
+        {
+            Surface.Metallic = 1.0f;
+            Surface.Roughness = 1.0f;
+        }
+    }
+    else if (bReload || Terrain.Material != Made.Material)
+    {
+        Made.Material = Terrain.Material;
+        const TResult<FMaterial> Read = FMaterials::Load(*Registry, Terrain.Material);
+        Surface = FMaterials::MakeMeshMaterial(Read.IsOk() ? Read.GetValue() : FMaterial());
+        if (Read.IsError())
+        {
+            FLog::Warning(LogTerrain, "Terrain '{}' draws plain white under its layers: {}", Made.Terrain.GetName(),
+                Read.GetError().Message);
+        }
+    }
+    Surface.Layers.SetNum(0);
+    for (int32 Index = 0; Index < FMath::Min(Terrain.Layers.Num(), FMeshMaterial::MaxLayers); ++Index)
+    {
+        Surface.Layers.Add(Terrain.Layers[Index]);
+    }
+    Surface.LayerWeights = Terrain.LayerWeights;
+    Surface.ColorMap = Terrain.ColorMap;
+}
+
 void MTerrain::Make(FMade& Made, uint64 Inputs, uint64 Shape, TArrayView<const FAreaCapsule> HoleAreas)
 {
     const MEntity Source = Made.Terrain;
-    const FTerrainComponent& Terrain = Source.Get<FTerrainComponent>();
+    const FTerrainComponent& Terrain = Source.GetComponent<FTerrainComponent>();
     const FGrayImage& Heights = *Made.Heights;
     Made.Inputs = Inputs;
     const TSharedPtr<const FGrayImage> OldGround = Made.Ground;
@@ -263,7 +258,7 @@ void MTerrain::Make(FMade& Made, uint64 Inputs, uint64 Shape, TArrayView<const F
                 Source.GetName()));
         return;
     }
-    Made.Problem = FString();
+    Made.Problem.Clear();
     if (Terrain.Layers.Num() > FMeshMaterial::MaxLayers)
     {
         FLog::WarningOnChange(LogTerrain, Made.Problem,
@@ -277,10 +272,9 @@ void MTerrain::Make(FMade& Made, uint64 Inputs, uint64 Shape, TArrayView<const F
 void MTerrain::MakeGround(
     FMade& Made, uint64 Shape, const TSharedPtr<const FGrayImage>& OldGround, TArrayView<const FAreaCapsule> HoleAreas)
 {
-    // The heights themselves, or a copy with the holes cut in, which the collider, the chunks and
-    // anything placed on the terrain all read
+    // The heights, or a copy with holes cut in, read by the collider, chunks and placed objects
     const MEntity Source = Made.Terrain;
-    const FTerrainComponent& Terrain = Source.Get<FTerrainComponent>();
+    const FTerrainComponent& Terrain = Source.GetComponent<FTerrainComponent>();
     const FGrayImage& Heights = *Made.Heights;
     TArray<uint8> Holes = FTerrainChunks::MakeHoles(Heights, Terrain.Size, HoleAreas);
     FAssetId ColliderMap = Terrain.Heights;
@@ -292,11 +286,9 @@ void MTerrain::MakeGround(
         ColliderMap = FAssetId::FromHash(FHash::Bytes(HashCombine(Shape, 0xC011D3), Holes));
         if (ColliderMap != OldCollider)
         {
-            Loader->AddHeightMap(ColliderMap,
-                FGrayImage{.Width = Heights.Width,
-                    .Height = Heights.Height,
-                    .Pixels = Heights.Pixels,
-                    .Holes = MoveTemp(Holes)});
+            FGrayImage Cut(Heights.Width, Heights.Height, Heights.Pixels);
+            Cut.Holes = MoveTemp(Holes);
+            Loader->AddHeightMap(ColliderMap, MoveTemp(Cut));
         }
         Made.Collider = ColliderMap;
         Loader->Acquire(ColliderMap);
@@ -307,33 +299,30 @@ void MTerrain::MakeGround(
     // The child that collides as a height field, changed only when it differs
     const MEntity Collision =
         FGeneratedChildren::FindOrMake(Source, ColliderKey, FString::Format("{} Collision", Source.GetName()));
-    const FCollider3DComponent* const Had = Collision.Find<FCollider3DComponent>();
-    const FCollider3DComponent Wanted{
-        .Shape = ECollider3DShape::HeightField,
-        .Size = {Terrain.Size.X, Terrain.Size.Y, 0.0f},
-        .HeightMap = ColliderMap,
-        .HeightRange = Terrain.HeightRange,
-        .Friction = Terrain.Friction,
-    };
+    const FCollider3DComponent* const Had = Collision.FindComponent<FCollider3DComponent>();
+    FCollider3DComponent Wanted;
+    Wanted.Shape = ECollider3DShape::HeightField;
+    Wanted.Size = FVector(Terrain.Size.X, Terrain.Size.Y, 0.0f);
+    Wanted.HeightMap = ColliderMap;
+    Wanted.HeightRange = Terrain.HeightRange;
+    Wanted.Friction = Terrain.Friction;
     if (Had == nullptr)
     {
-        Collision.Add<FCollider3DComponent>(Wanted);
+        Collision.AddComponent(Wanted);
     }
     else if (*Had != Wanted)
     {
-        Collision.Edit<FCollider3DComponent>() = Wanted;
+        Collision.EditComponent<FCollider3DComponent>() = Wanted;
     }
     Loader->Release(OldCollider);
 }
 
 void MTerrain::MakeChunks(FMade& Made, uint64 Shape)
 {
-    // Each chunk's mesh is named by what it is made from, its own holes and the material included,
-    // so only the chunks a change reaches are built again, and a mesh another world built is used
-    // as it is
-    const FTerrainComponent& Terrain = Made.Terrain.Get<FTerrainComponent>();
+    // Names each chunk mesh by its inputs so only changed chunks rebuild
+    const FTerrainComponent& Terrain = Made.Terrain.GetComponent<FTerrainComponent>();
     const int32 ChunkQuads = FTerrainChunks::GetChunkQuads(Terrain.ChunkQuads);
-    const uint64 MaterialHash = GetMaterialHash(Terrain);
+    const uint64 MaterialHash = GetSurfaceHash(Made.Surface);
     const int32 Across = FTerrainChunks::GetChunkCount(Made.Heights->Width, ChunkQuads);
     const int32 Down = FTerrainChunks::GetChunkCount(Made.Heights->Height, ChunkQuads);
     TSharedPtr<FBuild> Build = MakeShared<FBuild>();
@@ -367,11 +356,11 @@ void MTerrain::MakeChunks(FMade& Made, uint64 Shape)
 void MTerrain::StartBuild(FMade& Made, TSharedPtr<FBuild> Build)
 {
     // Each chunk is built on its own, on the workers
-    const FTerrainComponent& Terrain = Made.Terrain.Get<FTerrainComponent>();
+    const FTerrainComponent& Terrain = Made.Terrain.GetComponent<FTerrainComponent>();
     Build->Heights = Made.Ground;
     Build->Size = Terrain.Size;
     Build->HeightRange = Terrain.HeightRange;
-    ApplyMaterial(Build->Material, Terrain);
+    Build->Material = Made.Surface;
     Build->Meshes.SetNum(Build->Chunks.Num());
     Build->Left.Store(Build->Chunks.Num());
     Build->Started = FTrace::Now();
@@ -434,13 +423,13 @@ void MTerrain::FinishBuilds()
 void MTerrain::ShowChunks(FMade& Made)
 {
     const MEntity Source = Made.Terrain;
-    const FTerrainComponent& Terrain = Source.Get<FTerrainComponent>();
+    const FTerrainComponent& Terrain = Source.GetComponent<FTerrainComponent>();
     const FGrayImage& Heights = *Made.Heights;
     const int32 ChunkQuads = FTerrainChunks::GetChunkQuads(Terrain.ChunkQuads);
     const int32 Across = FTerrainChunks::GetChunkCount(Heights.Width, ChunkQuads);
     for (const MEntity Child : Source.GetChildren())
     {
-        const FGeneratedComponent* const Generated = Child.Find<FGeneratedComponent>();
+        const FGeneratedComponent* const Generated = Child.FindComponent<FGeneratedComponent>();
         if (Generated != nullptr && Generated->Key != ColliderKey
             && Generated->Key >= static_cast<uint64>(Made.Wanted.Num()))
         {
@@ -453,14 +442,14 @@ void MTerrain::ShowChunks(FMade& Made)
             Source, static_cast<uint64>(Chunk), FString::Format("{} Chunk {}", Source.GetName(), Chunk));
         const FVector Origin =
             FTerrainChunks::GetChunkOrigin(Heights, Terrain.Size, Chunk % Across, Chunk / Across, ChunkQuads);
-        if (Child.Get<FTransformComponent>().Local.Location != Origin)
+        if (Child.GetComponent<FTransformComponent>().Local.Location != Origin)
         {
-            Child.Edit<FTransformComponent>().Local.Location = Origin;
+            Child.EditComponent<FTransformComponent>().Local.Location = Origin;
         }
-        const FStaticMeshComponent* const Mesh = Child.Find<FStaticMeshComponent>();
+        const FStaticMeshComponent* const Mesh = Child.FindComponent<FStaticMeshComponent>();
         if (Mesh == nullptr)
         {
-            Child.Add<FStaticMeshComponent>().Mesh = Made.Wanted[Chunk];
+            Child.AddComponent<FStaticMeshComponent>().Mesh = Made.Wanted[Chunk];
         }
         else
         {
@@ -497,24 +486,9 @@ void MTerrain::ReleaseAll(FMade& Made)
     Made.Collider = FAssetId();
 }
 
-void MTerrain::ApplyMaterial(FMeshMaterial& Material, const FTerrainComponent& Terrain)
-{
-    // With layers, their images give the roughness and metalness, so the material's own stay at 1
-    const bool bLayered = !Terrain.Layers.IsEmpty();
-    Material.Layers.SetNum(0);
-    for (int32 Index = 0; Index < FMath::Min(Terrain.Layers.Num(), FMeshMaterial::MaxLayers); ++Index)
-    {
-        Material.Layers.Add(Terrain.Layers[Index]);
-    }
-    Material.LayerWeights = Terrain.LayerWeights;
-    Material.ColorMap = Terrain.ColorMap;
-    Material.Roughness = bLayered ? 1.0f : FMeshMaterial().Roughness;
-    Material.Metallic = bLayered ? 1.0f : 0.0f;
-}
-
 uint64 MTerrain::GetShapeHash(const FTerrainComponent& Terrain, const FGrayImage& Heights, uint64 PixelHash)
 {
-    const TArray<float> Values{
+    const TArray<float> Values = {
         Terrain.Size.X,
         Terrain.Size.Y,
         Terrain.HeightRange.X,
@@ -526,25 +500,37 @@ uint64 MTerrain::GetShapeHash(const FTerrainComponent& Terrain, const FGrayImage
     return FHash::Floats(PixelHash, Values);
 }
 
-uint64 MTerrain::GetInputsHash(const FTerrainComponent& Terrain, uint64 Shape, TArrayView<const FAreaCapsule> HoleAreas)
+uint64 MTerrain::GetInputsHash(const FTerrainComponent& Terrain, uint64 Shape, const FMeshMaterial& Surface,
+    TArrayView<const FAreaCapsule> HoleAreas)
 {
-    // The shape, then the friction, the material and the hole areas; never 0, which means not made
-    TArray<float> Values{Terrain.Friction};
+    // The shape, then the friction, the surface and the hole areas; never 0, which means not made
+    TArray<float> Values = {Terrain.Friction};
     for (const FAreaCapsule& Hole : HoleAreas)
     {
         Values.Append(TArray<float>{Hole.Start.X, Hole.Start.Y, Hole.End.X, Hole.End.Y, Hole.Radius});
     }
-    return FHash::Floats(HashCombine(Shape, GetMaterialHash(Terrain)), Values) | 1;
+    return FHash::Floats(HashCombine(Shape, GetSurfaceHash(Surface)), Values) | 1;
 }
 
-uint64 MTerrain::GetMaterialHash(const FTerrainComponent& Terrain)
+uint64 MTerrain::GetSurfaceHash(const FMeshMaterial& Surface)
 {
-    uint64 Seed = HashCombine(Terrain.LayerWeights.GetTypeHash(), Terrain.ColorMap.GetTypeHash());
-    for (const FMaterialLayer& Layer : Terrain.Layers)
+    const TArray<float> Values = {
+        Surface.BaseColor.R,
+        Surface.BaseColor.G,
+        Surface.BaseColor.B,
+        Surface.Metallic,
+        Surface.Roughness,
+        Surface.Emissive.R,
+        Surface.Emissive.G,
+        Surface.Emissive.B,
+        Surface.Square,
+    };
+    uint64 Seed = HashCombine(Surface.LayerWeights.GetTypeHash(), Surface.ColorMap.GetTypeHash());
+    for (const FMaterialLayer& Layer : Surface.Layers)
     {
         Seed = HashCombine(HashCombine(Seed, Layer.BaseColor.GetTypeHash()),
             HashCombine(Layer.Normal.GetTypeHash(), Layer.Orm.GetTypeHash()));
         Seed = HashCombine(Seed, FMath::BitCast<uint32>(Layer.Tiling));
     }
-    return Seed;
+    return FHash::Floats(HashCombine(Seed, FMath::BitCast<uint32>(Surface.LineColor)), Values);
 }

@@ -1,6 +1,7 @@
 #include "UI/Library/FUIImGui.h"
 
 #include "Misc/Library/FMemory.h"
+#include "UI/Data/FUIDrop.h"
 #include "UI/Library/FUIFonts.h"
 
 ImGuiStyle FUIImGui::ToStyle(const FUIStyle& Style, float Scale)
@@ -117,4 +118,20 @@ FUITextBuffer FUIImGui::ToTextBuffer(FStringView Text)
     FMemory::Copy(Buffer.GetData(), Text.GetData(), static_cast<size_t>(Length));
     Buffer[Length] = '\0';
     return Buffer;
+}
+
+FUIDrop FUIImGui::TakeDrop(FStringView Type, bool bHide)
+{
+    FUIDrop Drop;
+    const FString TypeText(Type);
+    const ImGuiDragDropFlags Flags = ImGuiDragDropFlags_AcceptBeforeDelivery | ImGuiDragDropFlags_AcceptNoDrawDefaultRect
+        | (bHide ? ImGuiDragDropFlags_AcceptNoPreviewTooltip : 0);
+    if (const ImGuiPayload* const Payload = ImGui::AcceptDragDropPayload(TypeText.GetCStr(), Flags))
+    {
+        Drop.bOver = true;
+        Drop.bDropped = Payload->IsDelivery();
+        Drop.Payload = FString(FStringView(static_cast<const char*>(Payload->Data), static_cast<int32>(Payload->DataSize)));
+    }
+    ImGui::EndDragDropTarget();
+    return Drop;
 }

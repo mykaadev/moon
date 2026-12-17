@@ -1,0 +1,21 @@
+[Object]
+Id = "3b04a294-691c-5d57-877e-1367b2b66faa"
+Name = "Seat Camera"
+Format = 1
+Parent = "86487420-1837-452f-bba5-f499928c058e"
+bActive = false
+
+[Components.Transform]
+Local.Location = [-450.0, 0.0, 150.0]
+
+[Components.Camera]
+Priority = 2
+Exposure.Compensation = 0.7
+Exposure.Tonemapper = "PbrNeutral"
+Projection = "Perspective"
+
+[Components.FollowCamera]
+Distance = 450.0
+Height = 150.0
+FollowRate = 18.0
+PassedLayer = "Cart"

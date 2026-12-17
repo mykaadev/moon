@@ -14,12 +14,7 @@
 #include <format>
 #include <string>
 
-// An owned, growable UTF-8 string. Lengths and indices count bytes
-//
-//     FString Greeting = "Hello";
-//     Greeting += ", ";
-//     Greeting += PlayerName;
-//     FString Line = FString::Format("{} has {} points", PlayerName, Score);
+// An owned, growable UTF-8 string; lengths and indices count bytes
 class FString final
 {
 public: // Functions
@@ -50,11 +45,7 @@ public: // Functions
     {
     }
 
-    /**
-     * Builds a string from a format string and its arguments
-     *
-     *     FString::Format("Position: {}, {}", X, Y)
-     */
+    /** Builds a string from a format string and its arguments */
     template <typename... ArgTypes>
     [[nodiscard]] static FString Format(TFormatString<ArgTypes...> FormatText, ArgTypes&&... Arguments)
     {
@@ -64,12 +55,7 @@ public: // Functions
     /** Joins Parts with Separator between each pair */
     [[nodiscard]] static FString Join(TArrayView<const FString> Parts, FStringView Separator);
 
-    /**
-     * Count with its digits grouped by threes, and the word that fits it
-     *
-     *     FString::FormatCount(12480, "triangle", "triangles") == "12,480 triangles"
-     *     FString::FormatCount(1, "draw", "draws") == "1 draw"
-     */
+    /** Count with digits grouped by threes and the singular or plural word that fits */
     [[nodiscard]] static FString FormatCount(int64 Count, FStringView Singular, FStringView Plural);
 
     /** Count with its digits grouped by threes, such as "-12,480" */
@@ -199,10 +185,7 @@ public: // Functions
     /** A copy with every occurrence of From replaced by To */
     [[nodiscard]] FString Replace(FStringView From, FStringView To, ECaseSensitivity Case = ECaseSensitivity::Sensitive) const;
 
-    /**
-     * The pieces between occurrences of Delimiter. "a,b,,c" split on "," gives "a", "b",
-     * "", "c". With bCullEmpty, empty pieces are left out
-     */
+    /** The pieces between occurrences of Delimiter; bCullEmpty leaves out empty pieces */
     [[nodiscard]] TArray<FString> Split(FStringView Delimiter, bool bCullEmpty = false) const;
 
     /** The text as a whole number, or nothing when it is not exactly one */
@@ -214,7 +197,7 @@ public: // Functions
     /** The text as a floating-point number, or nothing when it is not exactly one */
     [[nodiscard]] TOptional<double> ToDouble() const { return View().ToDouble(); }
 
-    /** The text as a single-precision number, rounded once from the text, or nothing when it is not exactly one */
+    /** The text as a single-precision number, or nothing when not exactly one */
     [[nodiscard]] TOptional<float> ToFloat() const { return View().ToFloat(); }
 
     /** The text as a standard string, for calls into the standard library */

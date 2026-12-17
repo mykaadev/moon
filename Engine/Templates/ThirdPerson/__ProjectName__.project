@@ -1,0 +1,7 @@
+[Project]
+Name = "{{ProjectName}}"
+Id = "{{ProjectId}}"
+Version = "0.1.0"
+Description = ""
+StartupScene = "14f4b78f-995d-423a-bc07-09b970b80784"
+InputActions = "f12035c5-da76-47ee-81cf-89eaedc9a42b"

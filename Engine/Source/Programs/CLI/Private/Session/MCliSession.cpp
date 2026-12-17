@@ -3,15 +3,14 @@
 #include "Application/Data/FApplicationDesc.h"
 #include "Application/Library/FApplicationCommandLine.h"
 #include "AssetImport/Library/FAssetImporter.h"
-#include "Commands/Library/FAssetCommands.h"
-#include "Commands/Library/FPrefabCommands.h"
+#include "Commands/Library/FAuthoringCommands.h"
 #include "Commands/Library/FWorldCommands.h"
 #include "FileSystem/Library/FPath.h"
 #include "Misc/Library/FTerminal.h"
-#include "SceneEditing/Library/FSceneCommands.h"
 #include "Json/Library/FJsonWriter.h"
+#include "World/FWorldAssetTypes.h"
 
-static constexpr FLogCategory LogCli{"CLI"};
+static constexpr FLogCategory LogCli = FLogCategory("CLI");
 
 MCliSession::MCliSession(FStringView InContentDirectory, FStringView InProjectFile, bool bInJson)
     : ContentDirectory(InContentDirectory), ProjectFile(InProjectFile), bJson(bInJson)
@@ -20,62 +19,89 @@ MCliSession::MCliSession(FStringView InContentDirectory, FStringView InProjectFi
 
 TResult<void> MCliSession::Start()
 {
-    ENGINE_RETURN_IF_ERROR(FAssetImporter::ImportNewFiles(ContentDirectory));
-    TResult<TUniquePtr<MAssetRegistry>> Registry = MAssetRegistry::Create(ContentDirectory);
+    // The same order as a game's: modules register, assets are found, the session starts
+    Modules = MModule::CreateLinked();
+    MModule::RegisterAll(Modules, Registries);
+    const MAssetTypes& AssetTypes = Registries.GetRegistry<MAssetTypes>();
+    ENGINE_RETURN_IF_ERROR(FAssetImporter::ImportNewFiles(ContentDirectory, AssetTypes));
+    TResult<TUniquePtr<MAssetRegistry>> Registry = MAssetRegistry::Create(ContentDirectory, AssetTypes, MModule::GetContentFolders());
     ENGINE_RETURN_IF_ERROR(Registry);
     Assets = Registry.StealValue();
     Meshes = MakeUnique<MAssetLoader>(*Assets, nullptr);
-    Modules = MModule::CreateLinked();
-    MModule::RegisterAllTypes(Modules, Types);
-    Prefabs = MakeUnique<MPrefabLibrary>(*Assets, Types);
-    Scene = MakeUnique<MSceneDocument>(Transactions, Types, ContentDirectory, Prefabs.Get());
+    MComponentRegistry& Types = Registries.GetRegistry<MComponentRegistry>();
+    Transactions = MakeUnique<MTransactions>(*World, Types);
+    Commands.SetHistory(*Transactions);
+    Session.Seed(*Assets);
+    Session.Seed(Types);
+    Prefabs = &Session.AddSubsystem<MPrefabLibrary>(EFramePhase::BeforeRender);
+    Session.Start();
+    Scene = MakeUnique<MSceneDocument>(*Transactions, Types, ContentDirectory, Prefabs);
+    FAuthoringCommands::RegisterAll(Commands, MakeCommandContext());
+    return {};
+}
 
-    // The same commands as the editor's; a command without --entity uses the last entity made or named
-    const auto Rescan = [this]()
-    {
-        (void)FAssetImporter::ImportNewFiles(ContentDirectory);
-        if (const TResult<void> Scanned = Assets->Rescan(); Scanned.IsError())
-        {
-            FLog::Warning(LogCli, "The content folder cannot be read again: {}", Scanned.GetError().Message);
-        }
-    };
-    const auto Select = [this](MEntity Entity)
-    {
-        Selection = Entity;
-    };
-    FWorldCommands::Register(Commands,
-        {
-            .Types = &Types,
-            .Prefabs = Prefabs.Get(),
-            .Meshes = Meshes.Get(),
-            .GetSelection = [this]()
-    {
-        return Selection;
-    },
-            .Select = Select,
-        });
-    const auto GetScene = [this]() -> MSceneDocument&
+FAuthoringCommandContext MCliSession::MakeCommandContext()
+{
+    FAuthoringCommandContext Context;
+    Context.GetScene = [this]() -> MSceneDocument&
     {
         return *Scene;
     };
-    FSceneCommands::Register(Commands, {.GetScene = GetScene, .Assets = Assets.Get(), .OnSceneAdded = Rescan});
-    FAssetCommands::Register(Commands, {.Assets = Assets.Get(), .Scene = Scene.Get(), .Types = &Types, .ProjectFile = ProjectFile, .OnChanged = Rescan});
-    FPrefabCommands::Register(Commands, {.Prefabs = Prefabs.Get(), .Assets = Assets.Get(), .Types = &Types, .OnChanged = Rescan, .Select = Select});
-
-    // The commands of the linked modules, as in the editor
-    for (const TUniquePtr<MModule>& Module : Modules)
+    Context.Assets = Assets.Get();
+    Context.Types = &Registries.GetRegistry<MComponentRegistry>();
+    Context.Prefabs = Prefabs;
+    Context.Meshes = Meshes.Get();
+    Context.ProjectFile = ProjectFile;
+    Context.OnFilesChanged = [this]()
     {
-        Module->RegisterCommands(Commands);
+        Rescan();
+    };
+    Context.GetSelection = [this]()
+    {
+        return Selection;
+    };
+    Context.Select = [this](MEntity Entity)
+    {
+        Selection = Entity;
+    };
+    return Context;
+}
+
+void MCliSession::Rescan()
+{
+    (void)FAssetImporter::ImportNewFiles(ContentDirectory, Assets->GetAssetTypes());
+    if (const TResult<void> Scanned = Assets->Rescan(); Scanned.IsError())
+    {
+        FLog::Warning(LogCli, "The content folder cannot be read again: {}", Scanned.GetError().Message);
     }
-    return {};
 }
 
 TResult<void> MCliSession::OpenScene(FApplicationDesc& Desc)
 {
-    FApplicationCommandLine::ResolveStartupScene(Desc, *Assets);
-    const FAssetEntry* const Entry = Desc.StartupScene.IsValid() ? Assets->Find(Desc.StartupScene) : nullptr;
-    if (Entry == nullptr)
+    // A command must never edit the project's startup scene when the requested scene is missing.
+    if (Desc.CommandLine.HasFlag("Scene"))
     {
+        const TOptional<FString> Requested = Desc.CommandLine.GetValue("Scene");
+        if (!Requested.IsSet() || Requested->IsEmpty())
+        {
+            return MakeError("-Scene needs a scene name, path or id.");
+        }
+        const TResult<FAssetEntry> Entry = Assets->Resolve(*Requested, FWorldAssetTypes::Scene);
+        if (Entry.IsError())
+        {
+            return MakeError("-Scene: {}", Entry.GetError().Message);
+        }
+        ENGINE_RETURN_IF_ERROR(MAssetRegistry::CheckCanChange(*Entry));
+        ENGINE_RETURN_IF_ERROR(Scene->Open(Entry->SourcePath));
+        Desc.StartupScene = Entry->Id;
+        Desc.StartupSceneName.Clear();
+        return {};
+    }
+    FApplicationCommandLine::ResolveStartupScene(Desc, *Assets);
+    const FAssetEntry* const Entry = Desc.StartupScene.IsValid() ? Assets->FindAsset(Desc.StartupScene) : nullptr;
+    if (Entry == nullptr || MAssetRegistry::CheckCanChange(*Entry).IsError())
+    {
+        // Without a startup scene that the project can change, the commands get an empty one
         Scene->New();
         return {};
     }
@@ -101,7 +127,8 @@ bool MCliSession::Run(FStringView Line)
         Print(Trimmed, false, Result.GetError().Message, FString());
         return false;
     }
-    Print(Trimmed, true, Result->Message, Result->Entity.IsValid() ? FString(Result->Entity.GetName()) : FString());
+    const MEntity Entity = FWorldCommands::GetResultEntity(MTransactions::FromCommands(Commands).GetWorld(), *Result);
+    Print(Trimmed, true, Result->Message, Entity.IsValid() ? FString(Entity.GetName()) : FString());
     return true;
 }
 
@@ -109,12 +136,12 @@ FString MCliSession::Help(FStringView Id) const
 {
     if (!Id.IsEmpty())
     {
-        const FCommandDesc* const Command = Commands.Find(Id);
+        const FCommandDesc* const Command = Commands.FindCommand(Id);
         if (Command == nullptr)
         {
             return FString::Format("There is no command '{}'. \"help\" lists them.", Id);
         }
-        TArray<FString> Lines{MCommands::GetUsage(*Command),
+        TArray<FString> Lines = {MCommands::GetUsage(*Command),
             FString::Format("{} \xE2\x80\x94 {}", Command->Title, Command->Description)};
         for (const FCommandInput& Input : Command->Inputs)
         {
@@ -152,7 +179,7 @@ void MCliSession::Print(FStringView Line, bool bOk, FStringView Message, FString
         TArray<FJsonField> Fields = {{"command", FJsonWriter::String(Line)}, {"ok", FJsonWriter::Bool(bOk)}, {"message", FJsonWriter::String(Message)}};
         if (!Entity.IsEmpty())
         {
-            Fields.Add({"entity", FJsonWriter::String(Entity)});
+            Fields.Add(FJsonField("entity", FJsonWriter::String(Entity)));
         }
         FTerminal::WriteLine(FJsonWriter::Object(Fields));
         return;

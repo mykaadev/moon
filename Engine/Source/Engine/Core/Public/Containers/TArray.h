@@ -12,13 +12,7 @@
 #include <type_traits>
 #include <vector>
 
-// A resizable array that stores its elements contiguously. Indices are int32 and are
-// checked in Debug and Development builds
-//
-//     TArray<int32> Scores = {10, 20};
-//     Scores.Add(30);
-//     for (int32 Score : Scores) { ... }
-//     if (Scores.Contains(20)) { ... }
+// A resizable contiguous array with int32 indices, checked in Debug and Development builds
 template <typename ElementType>
 class TArray final
 {
@@ -180,7 +174,7 @@ public: // Functions
         Elements.erase(Elements.begin() + Index);
     }
 
-    /** Removes the element at Index by moving the last one into its place: faster than RemoveAt, changes the order */
+    /** Removes the element at Index by swapping in the last one */
     void RemoveAtSwap(int32 Index)
     {
         CheckIndex(Index);
@@ -280,17 +274,14 @@ public: // Functions
         Elements.erase(std::unique(Elements.begin(), Elements.end()), Elements.end());
     }
 
-    /**
-     * Reorders the elements from First up to End so the one at Nth is the one a sort by Less puts there, with no
-     * later one before it
-     */
+    /** Reorders First to End so Nth holds what a sort by Less would put there */
     template <typename LessType>
     void SelectNth(int32 First, int32 Nth, int32 End, LessType Less)
     {
         std::nth_element(Elements.begin() + First, Elements.begin() + Nth, Elements.begin() + End, Less);
     }
 
-    /** True when both arrays hold equal elements in the same order. Exists only for elements that can be compared */
+    /** True when both arrays hold equal elements in the same order */
     [[nodiscard]] bool operator==(const TArray& Other) const
         requires std::equality_comparable<ElementType>
     {

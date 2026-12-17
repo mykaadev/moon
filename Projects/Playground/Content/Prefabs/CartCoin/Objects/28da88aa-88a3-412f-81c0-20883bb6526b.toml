@@ -1,0 +1,17 @@
+[Object]
+Id = "28da88aa-88a3-412f-81c0-20883bb6526b"
+Name = "CartCoin Picture"
+Format = 1
+Parent = "705cf38f-8bd2-4140-b1bb-16353d1a8dca"
+
+[Components.Transform]
+Local.Rotation = [0.0, 0.70710677, 0.0, 0.70710677]
+Local.Scale = [0.8, 0.8, 0.16]
+
+[Components.StaticMesh]
+Mesh = "3af5b6f6-d533-4c91-b6ea-11eba362b4f7"
+Material = "9e311ed3-c9b1-416f-9074-aee744207418"
+Tint = "#5AB4E6FF"
+
+[Components.Spinner]
+TurnRate = [120.0, 0.0, 0.0]

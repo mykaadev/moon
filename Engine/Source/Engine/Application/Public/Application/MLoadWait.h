@@ -2,20 +2,14 @@
 
 #include "CoreMinimal.h"
 
-// Holds a run's game clock while its assets load, up to a time limit, so a benchmark or a
-// golden-image test reaches the same state on every run however long the loads take. The frame
-// that asks for the assets runs; the clock stands still from the next one until they have loaded
-//
-//     MLoadWait Wait(FSystem::GetMonotonicNanoseconds());
-//     const bool bStill = Wait.IsHolding();
-//     Wait.Update(Application.IsLoading(), FSystem::GetMonotonicNanoseconds());
+// Holds a run's game clock while assets load
 class MLoadWait final
 {
 public: // Functions
     /** A wait that began at the steady time Start and gives up after MaxNanoseconds */
     explicit MLoadWait(uint64 InStart, uint64 InMaxNanoseconds = DefaultMaxNanoseconds);
 
-    /** Ends a frame at the steady time Now, with assets still loading or not; true while the clock stands still for them */
+    /** Ends a frame at time Now; true while the clock stands still for loading assets */
     bool Update(bool bLoading, uint64 Now);
 
     /** True while the game's clock stands still */
@@ -34,7 +28,7 @@ public: // Functions
     [[nodiscard]] double GetSeconds() const { return Seconds; }
 
 public: // Variables
-    /** The longest wait, in nanoseconds. A time, not a frame count: frames without a window can be far quicker than a load in a slow build */
+    /** The longest wait in nanoseconds; a time, since windowless frames can outrun slow loads */
     static constexpr uint64 DefaultMaxNanoseconds = 60'000'000'000;
 
 private: // Variables

@@ -1,0 +1,18 @@
+[Object]
+Id = "fcb36b73-6c59-4bcd-8378-a088f0773f65"
+Name = "Back Right"
+Format = 1
+Parent = "86487420-1837-452f-bba5-f499928c058e"
+
+[Components.Transform]
+Local.Location = [-75.0, 85.0, -25.0]
+
+[Components.Body3D]
+
+[Components.Collider3D]
+Radius = 32.0
+Density = 400.0
+Friction = 1.0
+Layer = "Cart"
+
+[Components.Wheel3D]

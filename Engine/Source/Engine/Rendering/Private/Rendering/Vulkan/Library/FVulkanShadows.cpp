@@ -6,15 +6,16 @@
 #include "Rendering/Vulkan/FVulkanBarriers.h"
 #include "Rendering/Vulkan/Library/FVulkanPipelines.h"
 #include "Rendering/Vulkan/Library/FVulkanSceneDraws.h"
+#include "Rendering/Vulkan/MGpuZone.h"
 #include "Rendering/Vulkan/MVulkanAssetStore.h"
 #include "Rendering/Vulkan/MVulkanDevice.h"
 #include "Rendering/Vulkan/MVulkanFrames.h"
 #include "Rendering/Vulkan/MVulkanScenePipelines.h"
 #include "Rendering/Vulkan/VulkanShaderTypes.h"
 
-static constexpr FLogCategory LogVulkanShadows{"Vulkan"};
+static constexpr FLogCategory LogVulkanShadows = FLogCategory("Vulkan");
 
-// A kept shadow map whose key changed twice within this many seconds is drawn fresh each frame instead
+// A kept shadow map whose key changed twice within this many seconds is drawn fresh
 static constexpr float SteadyKeySeconds = 1.0f;
 
 FVulkanShadowFrame FVulkanShadows::Plan(
@@ -27,14 +28,12 @@ FVulkanShadowFrame FVulkanShadows::Plan(
     Shadows.Aspect = static_cast<float>(Pass.Size.width) / static_cast<float>(Pass.Size.height);
     Shadows.Resolution = FMath::Clamp(View.Shadows.Resolution, 256, 4096);
 
-    // Only drawn when something casts. The farthest cascade is kept over frames, unless its key changed twice within a
-    // short time, as when the sun keeps turning or the eye travels fast
+    // Drawn only when something casts; the farthest cascade is kept over frames when steady
     const bool bCasters = Instances.GetCasterCount() > 0;
     const FShadowCascade Key = bCasters ? FShadowCascades::BuildCached(View, Shadows.Aspect) : FShadowCascade();
     Shadows.bCacheFar = KeepFarCascade(Pass, Key, Shadows.Resolution);
 
-    // Every cascade is a tile of the shared map: the others are drawn into it, and the kept one copied in from its own
-    // map
+    // Every cascade is a tile of the shared map; the kept one is copied in from its own map
     if (bCasters)
     {
         Shadows.Cascades = FShadowCascades::Build(View, Shadows.Aspect, Shadows.bCacheFar);
@@ -48,12 +47,10 @@ FVulkanShadowFrame FVulkanShadows::Plan(
     Shadows.Map = ShadowMap.Get();
     Shadows.Sun = FShadowCascades::GetSunDirection(View, Shadows.bCacheFar);
 
-    // The kept map's still casters allow one of its texels of level-of-detail error, kept within the depth bias so a
-    // caster never strays past what its own surface is lifted by
+    // The kept map's casters allow one texel of detail error, within the depth bias
     Shadows.KeptLodTexels = Scene.LodError > 0.0f ? FMath::Min(1.0f, View.Shadows.DepthBias) : 0.0f;
 
-    // The kept map is drawn whole when its key or its allowed error changed or it is new; else only under the casters
-    // that changed, as one rectangle around those regions
+    // The kept map is drawn whole when new or its key or error changed
     if (Shadows.bCacheFar)
     {
         const uint64 Changed = Instances.GetChangedRegions(
@@ -65,8 +62,7 @@ FVulkanShadowFrame FVulkanShadows::Plan(
     Shadows.CachedRegions = FMath::CountBits(Shadows.DrawnRegions);
     Shadows.bWholeCached = Shadows.CachedRegions == FShadowCascades::RegionCount;
 
-    // The kept cascade's moving casters are drawn over its still ones each frame. Culling sees a view for each cascade
-    // drawn each frame, then the kept one's still casters where its map is drawn again, then its moving ones
+    // The kept cascade's moving casters are drawn over its still ones each frame
     Shadows.bDrawMoving = Shadows.bCacheFar && Instances.GetMovingCasterCount() > 0;
     Shadows.ViewCount = Shadows.SharedCount + (Shadows.CachedRegions > 0 ? 1 : 0) + (Shadows.bDrawMoving ? 1 : 0);
     return Shadows;
@@ -77,24 +73,26 @@ void FVulkanShadows::WriteCascades(const FVulkanShadowFrame& Shadows, FSceneCons
     OutConstants.CascadeCount = static_cast<uint32>(Shadows.CascadeCount);
     for (int32 Index = 0; Index < Shadows.CascadeCount; ++Index)
     {
-        // The shared map's tiles may be larger than this view's cascades, which then use the top-left part of each
+        // The shared map's tiles may be larger than this view's cascades
         const FShadowCascade& Cascade = Shadows.Cascades[Index];
         const float MapSide = static_cast<float>(Shadows.Map->Extent.width);
         const float Side = static_cast<float>(Shadows.Resolution) / MapSide;
         const VkOffset2D Origin = GetTileOrigin(Index, static_cast<int32>(Shadows.Map->Extent.width) / 2);
         const bool bKept = Index >= Shadows.SharedCount;
-        OutConstants.Cascades[Index] = {
-            .ViewProjection = Cascade.ViewProjection,
-            .Tile = {static_cast<float>(Origin.x) / MapSide, static_cast<float>(Origin.y) / MapSide, Side, Side},
-            .TexelSize = Cascade.TexelSize,
-            .DepthPerCentimeter = 1.0f / FMath::Max(Cascade.DepthRange, 1.0f),
-            .TileTexel = 1.0f / static_cast<float>(Shadows.Resolution),
-            .TextureIndex = Shadows.Map->TextureIndex,
-            .RedrawnRegions = {bKept ? static_cast<uint32>(Shadows.DrawnRegions) : 0u,
-                bKept ? static_cast<uint32>(Shadows.DrawnRegions >> 32) : 0u},
-            .Kept = bKept ? 1u : 0u,
-            .SplitDistance = Cascade.SplitDistance,
-        };
+        FCascadeConstants& Written = OutConstants.Cascades[Index];
+        Written.ViewProjection = Cascade.ViewProjection;
+        Written.Tile[0] = static_cast<float>(Origin.x) / MapSide;
+        Written.Tile[1] = static_cast<float>(Origin.y) / MapSide;
+        Written.Tile[2] = Side;
+        Written.Tile[3] = Side;
+        Written.TexelSize = Cascade.TexelSize;
+        Written.DepthPerCentimeter = 1.0f / FMath::Max(Cascade.DepthRange, 1.0f);
+        Written.TileTexel = 1.0f / static_cast<float>(Shadows.Resolution);
+        Written.TextureIndex = Shadows.Map->TextureIndex;
+        Written.RedrawnRegions[0] = bKept ? static_cast<uint32>(Shadows.DrawnRegions) : 0u;
+        Written.RedrawnRegions[1] = bKept ? static_cast<uint32>(Shadows.DrawnRegions >> 32) : 0u;
+        Written.Kept = bKept ? 1u : 0u;
+        Written.SplitDistance = Cascade.SplitDistance;
     }
 }
 
@@ -105,21 +103,21 @@ void FVulkanShadows::Record(
     {
         return;
     }
-    Pass.Frames->BeginZone(Pass.Commands, "GPU.Shadows");
+    const MGpuZone Zone(*Pass.Frames, Pass.Commands, "GPU.Shadows");
     FVulkanImage& Map = *Shadows.Map;
     const int32 SharedCount = Shadows.SharedCount;
     if (SharedCount > 0)
     {
         RecordCascades(Pass, Shadows, TArrayView<const FShadowCascade>(Shadows.Cascades.GetData(), SharedCount), 0, 0,
-            1, Map, {{0, 0}, Map.Extent}, false);
+            1, Map, VkRect2D(VkOffset2D(0, 0), Map.Extent), false);
     }
     if (Shadows.CachedRegions > 0)
     {
         // The kept map holds only the far cascade's tile
         FVulkanViewState& State = *Pass.State;
         const FShadowMapArea& Area = Shadows.CachedArea;
-        const VkRect2D Drawn{
-            {Area.Left, Area.Top}, {static_cast<uint32>(Area.Width), static_cast<uint32>(Area.Height)}};
+        const VkRect2D Drawn = VkRect2D(VkOffset2D(Area.Left, Area.Top),
+            VkExtent2D(static_cast<uint32>(Area.Width), static_cast<uint32>(Area.Height)));
         RecordCascades(Pass, Shadows, TArrayView<const FShadowCascade>(&Shadows.Cascades[SharedCount], 1), SharedCount,
             0, 1 + SharedCount, *State.CachedMap, Drawn, false);
         Pass.Frames->CountShadowRegions(Shadows.CachedRegions);
@@ -131,29 +129,26 @@ void FVulkanShadows::Record(
         RecordKeptCascade(Pass, Shadows, Shadows.bDrawMoving ? Shadows.ViewCount : IndexNone);
         Pass.Frames->CountMovingCasters(Instances.GetMovingCasterCount());
     }
-    Pass.Frames->EndZone(Pass.Commands);
 }
 
 void FVulkanShadows::AddCascadeVolumes(
     FVulkanScenePass& Pass, const FVulkanShadowFrame& Shadows, TArray<FDrawShape>& OutShapes)
 {
-    // Lines relative to the eye, over the scene's surfaces: each slice's edges, and a ray toward the sun from each
-    // corner
+    // Lines relative to the eye: each slice's edges, and a ray toward the sun from each corner
     const FSceneView& View = Pass.Scene->View;
     const TArrayView<const FShadowCascade> Cascades(Shadows.Cascades.GetData(), Shadows.CascadeCount);
     const int32 SlicedCount = Shadows.SharedCount + (Shadows.bDrawMoving ? 1 : 0);
     const auto AddLine = [&OutShapes](const FVector& From, const FVector& To, FColor Color, float Width)
     {
-        OutShapes.Add(FDrawShape{.From = {From.X, From.Y, From.Z},
-            .Size = Width,
-            .To = {To.X, To.Y, To.Z},
-            .Color = Color.GetPacked(),
-            .Kind = EShapeKind::Line,
-            .Texture = 0,
-            .OnTop = 1,
-            .Unused = 0});
+        FDrawShape Line;
+        Line.From = From;
+        Line.Size = Width;
+        Line.To = To;
+        Line.Color = Color.GetPacked();
+        Line.OnTop = 1;
+        OutShapes.Add(Line);
     };
-    const TArrayView<const FColor> Ramp = FRenderViews::GetRamp(ESceneViewMode::ShadowCascades);
+    const TArrayView<const FColor> Ramp = FRenderViews::GetCascadeColors();
     for (int32 Index = 0; Index < FMath::Min(SlicedCount, Ramp.Num()); ++Index)
     {
         const TStaticArray<FVector, 8> Corners = FShadowCascades::GetCasterSlice(View, Shadows.Aspect, Cascades, Index);
@@ -187,8 +182,7 @@ bool FVulkanShadows::KeepFarCascade(FVulkanScenePass& Pass, const FShadowCascade
     const bool bSteady = State.BetweenKeyChanges > SteadyKeySeconds || State.SinceKeyChange > SteadyKeySeconds;
     bool bKeep = Pass.Scene->bShadowCache && Key.bCached && !State.bCachedMapFailed && bSteady;
 
-    // The kept cascade's still casters have a map of their own, kept over frames, and the cascade is drawn fresh each
-    // frame when there is no memory for it
+    // The kept cascade's still casters have their own map, kept over frames
     if (bKeep && (!State.CachedMap.IsValid() || State.CachedMap->Extent.width != static_cast<uint32>(Resolution)))
     {
         Device.ReleaseLater(MoveTemp(State.CachedMap));
@@ -233,13 +227,8 @@ void FVulkanShadows::ReserveShadowMap(MVulkanDevice& Device, TUniquePtr<FVulkanI
         return;
     }
     Device.ReleaseLater(MoveTemp(ShadowMap));
-    static constexpr VkImageUsageFlags Usage =
-        VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT | VK_IMAGE_USAGE_SAMPLED_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT;
-    TResult<TUniquePtr<FVulkanImage>> Map =
-        Device.CreateImage(Side, Side, MVulkanScenePipelines::DepthFormat, Usage, "Shadow map");
-    ENGINE_CHECKF(Map.IsOk(), "{}", Map.GetError().Message);
-    ShadowMap = Map.StealValue();
-    Device.AddTexture(*ShadowMap);
+    ShadowMap = Device.MakeTarget(VkExtent2D(Side, Side), MVulkanScenePipelines::DepthFormat, "Shadow map",
+        VK_IMAGE_USAGE_TRANSFER_DST_BIT);
 }
 
 void FVulkanShadows::RecordCascades(FVulkanScenePass& Pass, const FVulkanShadowFrame& Shadows,
@@ -255,11 +244,11 @@ void FVulkanShadows::RecordCascades(FVulkanScenePass& Pass, const FVulkanShadowF
         && Area.extent.height == Map.Extent.height;
     ENGINE_CHECKF(bWhole || Map.LastUse != EGpuUse::None, "A part of a shadow map is drawn before the whole of it.");
     const FGpuAccess Drawn[] = {
-        {.Image = &Map, .Use = EGpuUse::DepthTarget},
-        {.Buffer = Pass.GetSlot().DrawCommands.Get(), .Use = EGpuUse::IndirectRead},
-        {.Buffer = Pass.GetSlot().Visible.Get(), .Use = EGpuUse::ShaderRead},
-        {.Buffer = Pass.Gpu->Primitives.Get(), .Use = EGpuUse::ShaderRead},
-        {.Buffer = Pass.Gpu->Sections.Get(), .Use = EGpuUse::ShaderRead},
+        FGpuAccess(Map, EGpuUse::DepthTarget),
+        FGpuAccess(*Pass.GetSlot().DrawCommands, EGpuUse::IndirectRead),
+        FGpuAccess(*Pass.GetSlot().Visible, EGpuUse::ShaderRead),
+        FGpuAccess(*Pass.Gpu->Primitives, EGpuUse::ShaderRead),
+        FGpuAccess(*Pass.Gpu->Sections, EGpuUse::ShaderRead),
     };
     FVulkanBarriers::Use(Commands, Pass.Frame, Drawn);
     FVulkanPipelines::BeginRendering(
@@ -273,32 +262,30 @@ void FVulkanShadows::RecordCascades(FVulkanScenePass& Pass, const FVulkanShadowF
     const int32 AreaBottom = Area.offset.y + static_cast<int32>(Area.extent.height);
     for (int32 Cascade = 0; Cascade < Cascades.Num(); ++Cascade)
     {
-        Frames.BeginZone(Commands, CascadeZones[FirstZone + Cascade]);
+        const MGpuZone Zone(Frames, Commands, CascadeZones[FirstZone + Cascade]);
         const VkOffset2D Origin = GetTileOrigin(FirstTile + Cascade, TileSide);
-        const VkViewport Viewport{static_cast<float>(Origin.x), static_cast<float>(Origin.y),
-            static_cast<float>(Resolution), static_cast<float>(Resolution), 0.0f, 1.0f};
+        const VkViewport Viewport = VkViewport(static_cast<float>(Origin.x), static_cast<float>(Origin.y),
+            static_cast<float>(Resolution), static_cast<float>(Resolution), 0.0f, 1.0f);
         const int32 Left = FMath::Max(Origin.x, Area.offset.x);
         const int32 Top = FMath::Max(Origin.y, Area.offset.y);
         const int32 Right = FMath::Min(Origin.x + Resolution, AreaRight);
         const int32 Bottom = FMath::Min(Origin.y + Resolution, AreaBottom);
-        const VkRect2D Scissor{{Left, Top},
-            {static_cast<uint32>(FMath::Max(Right - Left, 0)), static_cast<uint32>(FMath::Max(Bottom - Top, 0))}};
+        const VkExtent2D Inside = VkExtent2D(
+            static_cast<uint32>(FMath::Max(Right - Left, 0)), static_cast<uint32>(FMath::Max(Bottom - Top, 0)));
+        const VkRect2D Scissor = VkRect2D(VkOffset2D(Left, Top), Inside);
         vkCmdSetViewport(Commands, 0, 1, &Viewport);
         vkCmdSetScissor(Commands, 0, 1, &Scissor);
-        const FShadowConstants Constants{
-            .ViewProjection = Cascades[Cascade].ViewProjection,
-            .Eye = Pass.Scene->View.Eye,
-            .Unused = 0,
-            .Primitives = Pass.Gpu->Primitives->Address,
-            .Sections = Pass.Gpu->Sections->Address,
-            .Visible = Pass.GetSlot().Visible->Address,
-            .Materials = Pass.Meshes->GetMaterialBuffer().Address,
-        };
-        Pass.Pipelines->PushConstants(Commands, &Constants, sizeof(Constants));
+        FShadowConstants Constants;
+        Constants.ViewProjection = Cascades[Cascade].ViewProjection;
+        Constants.Eye = Pass.Scene->View.Eye;
+        Constants.Primitives = Pass.Gpu->Primitives->Address;
+        Constants.Sections = Pass.Gpu->Sections->Address;
+        Constants.Visible = Pass.GetSlot().Visible->Address;
+        Constants.Materials = Pass.Meshes->GetMaterialBuffer().Address;
+        Pass.Pipelines->PushConstants(Commands, Constants);
 
         // The cascade's draws follow the camera's and those of the views before it
         FVulkanSceneDraws::DrawBatches(Pass, (FirstView + Cascade) * Pass.Batches.Num(), EScenePipeline::Shadow);
-        Frames.EndZone(Commands);
     }
     Frames.CountCascades(Cascades.Num());
     vkCmdEndRendering(Commands);
@@ -307,38 +294,37 @@ void FVulkanShadows::RecordCascades(FVulkanScenePass& Pass, const FVulkanShadowF
 void FVulkanShadows::RecordKeptCascade(
     FVulkanScenePass& Pass, const FVulkanShadowFrame& Shadows, int32 MovingView)
 {
-    // The still casters' map copied whole into the cascade's tile: the shared map is drawn by every view, so the tile
-    // cannot keep it
+    // The still casters' map is copied whole into the cascade's tile each frame
     const VkCommandBuffer Commands = Pass.Commands;
     FVulkanImage& CachedMap = *Pass.State->CachedMap;
     FVulkanImage& Map = *Shadows.Map;
     const int32 Tile = Shadows.SharedCount;
     const uint32 Side = static_cast<uint32>(Shadows.Resolution);
-    Pass.Frames->BeginZone(Commands, "GPU.Shadows.Copy");
     const VkOffset2D Origin = GetTileOrigin(Tile, static_cast<int32>(Map.Extent.width) / 2);
-    const FGpuAccess Copied[] = {
-        {.Image = &CachedMap, .Use = EGpuUse::TransferRead}, {.Image = &Map, .Use = EGpuUse::TransferWrite}};
-    FVulkanBarriers::Use(Commands, Pass.Frame, Copied);
-    const VkImageSubresourceLayers Layers{
-        .aspectMask = VK_IMAGE_ASPECT_DEPTH_BIT, .mipLevel = 0, .baseArrayLayer = 0, .layerCount = 1};
-    const VkImageCopy Region{.srcSubresource = Layers,
-        .srcOffset = {0, 0, 0},
-        .dstSubresource = Layers,
-        .dstOffset = {Origin.x, Origin.y, 0},
-        .extent = {Side, Side, 1}};
-    vkCmdCopyImage(Commands, CachedMap.Image, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, Map.Image,
-        VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &Region);
-    Pass.Frames->EndZone(Commands);
+    {
+        const MGpuZone Zone(*Pass.Frames, Commands, "GPU.Shadows.Copy");
+        const FGpuAccess Copied[] = {
+            FGpuAccess(CachedMap, EGpuUse::TransferRead), FGpuAccess(Map, EGpuUse::TransferWrite)};
+        FVulkanBarriers::Use(Commands, Pass.Frame, Copied);
+        VkImageCopy Region;
+        Region.srcSubresource = VkImageSubresourceLayers(VK_IMAGE_ASPECT_DEPTH_BIT, 0, 0, 1);
+        Region.dstSubresource = Region.srcSubresource;
+        Region.dstOffset = VkOffset3D(Origin.x, Origin.y, 0);
+        Region.extent = VkExtent3D(Side, Side, 1);
+        vkCmdCopyImage(Commands, CachedMap.Image, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, Map.Image,
+            VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &Region);
+    }
 
     // Then the moving casters drawn over them, tested against their depth
     if (MovingView != IndexNone)
     {
         const TArrayView<const FShadowCascade> Kept(&Shadows.Cascades[Tile], 1);
-        RecordCascades(Pass, Shadows, Kept, Tile, Tile, MovingView, Map, {Origin, {Side, Side}}, true);
+        const VkRect2D Area = VkRect2D(Origin, VkExtent2D(Side, Side));
+        RecordCascades(Pass, Shadows, Kept, Tile, Tile, MovingView, Map, Area, true);
     }
 }
 
 VkOffset2D FVulkanShadows::GetTileOrigin(int32 Tile, int32 TileSide)
 {
-    return {(Tile % 2) * TileSide, (Tile / 2) * TileSide};
+    return VkOffset2D((Tile % 2) * TileSide, (Tile / 2) * TileSide);
 }

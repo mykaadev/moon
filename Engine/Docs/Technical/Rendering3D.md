@@ -8,7 +8,7 @@ This page shows how to put a model on the screen, prepare it for the engine, and
 1. Put a `.gltf` or `.glb` file in the `Content` folder of your project.
 2. Drag the mesh from the Content Browser into the viewport.
 3. Right-click in the viewport and select **Place Here > Light > Directional Light**.
-4. Do the same for **Sky Light**.
+4. Do the same for **Sky Light**. For a real sky, use a [Sky](Sky.md) in place of both lights.
 5. Select **Place Here > Camera**.
 6. Select the camera, and set `Projection` to `Perspective` in the **Details** panel.
 
@@ -16,8 +16,8 @@ In C++, add a Static Mesh component to an entity. `RockMesh` is the asset id of 
 
 ```cpp
 MEntity Rock = GetWorld().CreateEntity("Rock");
-Rock.Add<FTransformComponent>().Local.Location = {500.0f, 0.0f, 0.0f};
-Rock.Add<FStaticMeshComponent>({.Mesh = RockMesh});
+Rock.AddComponent<FTransformComponent>().Local.Location = FVector(500.0f, 0.0f, 0.0f);
+Rock.AddComponent<FStaticMeshComponent>().Mesh = RockMesh;
 ```
 
 The X axis points forward, Y points right, and Z points up. One unit is one centimeter.
@@ -31,9 +31,41 @@ To make the scene bright or dark, see [Light and Exposure](Light.md).
 Set `Tint` on the Static Mesh component. It multiplies the color of the material.
 `EmissiveScale` does the same for the parts that shine. A value of 0 turns them off, together with the lights in the model file.
 
-### Make a material
+### Give a mesh another material
 
-Materials come from the model file. Set them in your 3D editor, and the engine reads them on import:
+A model comes with its own materials. To draw it with one of yours, make a `.material` file in `Content`:
+
+```toml
+[Material]
+Color = "#C8553DFF"
+Roughness = 0.6
+```
+
+Then set `Material` on the Static Mesh component. The material covers the whole mesh. `Tint` still multiplies its color. Clear `Material` to see the model's own materials again.
+
+A material can be based on another one. The file then holds only the values that differ, and every other value follows the first material:
+
+```toml
+[Material]
+BasedOn = "c8553d00-1111-4222-8333-444455556666"
+Color = "#4D84BCFF"
+```
+
+`BasedOn` is the asset id of the other material, from its `.meta` file. When you save a material file, the open scene shows the change, also on the materials that are based on it.
+
+You can also change the values in the editor. Double-click the material in the **Content Browser** to open it in the **Asset Viewer**. An arrow is beside each value that the material changes. Select it to go back to the value of `BasedOn`. The picture shows the material on a ball, 2 m wide, and the ball and the scene follow the value as you drag it. The editor saves the file when you release the mouse button. Ctrl+Z takes the change back, as it does a change of the scene. A material of a module cannot change: duplicate it into your project first.
+
+### Draw a grid on a mesh
+
+Set `Square` in a material file to draw squares on every mesh that uses it. You can then read sizes from the picture: with `Square = 100.0`, a wall of 3 m has three squares.
+
+The squares lie along the axes of the mesh and start at a corner of its box. When you scale the mesh, it gets more squares, not larger ones. Near the camera, each square shows ten smaller ones.
+
+The values are in [Material file](#material-file).
+
+### Make the materials of a model
+
+Set them in your 3D editor, and the engine reads them on import:
 
 | Material property | Support |
 |---|---|
@@ -136,12 +168,29 @@ For ground that covers kilometers, see [Terrain](Terrain.md).
 | Property | Default | Effect |
 |---|---|---|
 | `Mesh` | none | The model file |
+| `Material` | none | The `.material` file that covers the whole mesh. Empty draws the materials of the model |
 | `Part` | empty | The part to draw. Empty draws the body |
 | `Tint` | white | Multiplies the base color |
 | `EmissiveScale` | 1 | Multiplies the emitted light. 0 also turns off the lights in the model |
 | `Cell` | 0 | The image to show from a grid |
 | `bVisible` | true | Shows or hides the mesh |
 | `bCastShadows` | true | Casts a shadow from the sun |
+| `bKeepRoundEdges` | false | For a cube with round edges: its scale stretches the middle, and the edges keep their width |
+
+### Material file
+
+| Value | Default | Effect |
+|---|---|---|
+| `BasedOn` | none | The material that gives every value this file does not have |
+| `Color` | white | The color of the surface |
+| `Metallic` | 0 | 0 for most surfaces, 1 for bare metal |
+| `Roughness` | 0.8 | 0 for a mirror, 1 for chalk |
+| `Emissive` | white | The color of the light it gives off |
+| `EmissiveStrength` | 0 | How much light it gives off, in nits. 200 is a screen, 5000 is a lamp |
+| `Square` | 0 | How wide a square of the grid on the surface is, in cm. 0 draws no grid |
+| `LineColor` | black, half covering | The color of the lines. Its alpha is how much they cover the color of the surface |
+
+A material file has no images yet. For images, use the materials of the model. In C++, the values are the struct `FMaterial`, and `FMaterials` reads and writes the files.
 
 ### Settings
 
@@ -149,7 +198,11 @@ For ground that covers kilometers, see [Terrain](Terrain.md).
 |---|---|---|
 | `r.LodError` | 1 | The acceptable error of a level of detail, in pixels |
 | `r.OcclusionCulling` | true | Does not draw meshes that other meshes hide |
+| `r.ShadowCache` | true | Keeps the far shadows from frame to frame |
+| `r.FastClouds` | false | Draws the [clouds](Clouds.md) with fewer steps |
 | `r.VSync` | true | Waits for the display between frames |
+
+The rendering module registers these settings as the struct `FRenderSettings`, in the `Rendering` section. `MRenderer` reads them as it starts and again after each change.
 
 [Settings and Console](SettingsAndConsole.md) shows how to change a setting.
 

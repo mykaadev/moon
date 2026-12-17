@@ -5,8 +5,8 @@
 
 void MCameraPath::OnFixedUpdate(float FixedDeltaTime)
 {
-    if (GetEntity().Has<FTransformComponent>())
+    if (GetEntity().HasComponent<FTransformComponent>())
     {
-        GetEntity().Edit<FTransformComponent>().Local.Location += Velocity * FixedDeltaTime;
+        GetEntity().EditComponent<FTransformComponent>().Local.Location += Velocity * FixedDeltaTime;
     }
 }

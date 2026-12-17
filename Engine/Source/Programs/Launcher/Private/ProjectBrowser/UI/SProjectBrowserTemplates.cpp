@@ -33,7 +33,7 @@ void SProjectBrowser::DrawNewProjectView(FProjectBrowserData& Data, MApplication
     const bool bStacked = Available.X < SUI::Scaled(StackedDetailsBelowWidth);
     const float FormWidth = bStacked ? Available.X : Available.X * 0.55f;
 
-    DrawNewProjectForm(Data, Application, {FormWidth, bStacked ? Available.Y * 0.55f : Available.Y});
+    DrawNewProjectForm(Data, Application, FVector2(FormWidth, bStacked ? Available.Y * 0.55f : Available.Y));
     if (!bStacked)
     {
         SUI::SameLine(16.0f);
@@ -81,7 +81,7 @@ void SProjectBrowser::DrawNewProjectName(FProjectBrowserData& Data, const TResul
     }
     if (Check.IsError())
     {
-        SUI::Icon(EUIIcon::Error, EUITone::Error);
+        SUI::Icon(EUIIcon::CircleAlert, EUITone::Error);
         SUI::SameLine(6.0f);
         SUI::TextInFont(Check.GetError().Message, EUIFont::Small, EUITone::Error);
     }
@@ -117,7 +117,7 @@ void SProjectBrowser::DrawNewProjectFolder(FProjectBrowserData& Data, MApplicati
 
 void SProjectBrowser::DrawNewProjectPreview(const FProjectBrowserData& Data)
 {
-    SUI::BeginPanel("Preview", {0.0f, 0.0f}, EUISurface::Base, false);
+    SUI::BeginPanel("Preview", FVector2(0.0f, 0.0f), EUISurface::Base, false);
     SUI::TextInFont("Will create", EUIFont::Strong, EUITone::Muted);
     const FString Tree = FProjectBrowserText::GetNewProjectTree(Data);
     int32 Lines = 1;
@@ -126,7 +126,7 @@ void SProjectBrowser::DrawNewProjectPreview(const FProjectBrowserData& Data)
         Lines += Character == '\n' ? 1 : 0;
     }
     const float TreeHeight = SUI::GetLineHeight(EUIFont::Mono) * static_cast<float>(Lines) + SUI::Scaled(16.0f);
-    SUI::BeginPanel("Tree", {0.0f, TreeHeight}, EUISurface::Field);
+    SUI::BeginPanel("Tree", FVector2(0.0f, TreeHeight), EUISurface::Field);
     SUI::TextMono(Tree, EUITone::Normal);
     SUI::EndPanel();
     SUI::Space(4.0f);
@@ -138,7 +138,7 @@ void SProjectBrowser::DrawTemplatesView(FProjectBrowserData& Data)
 {
     SUI::Space(4.0f);
     SUI::Title("Templates");
-    SUI::TextWrapped("A new project starts as a copy of a template folder in Engine/Templates. To make your own, copy Blank and edit its Template.toml; it shows up here at once.", EUITone::Muted);
+    SUI::TextWrapped("A new project starts as a copy of Shared and of one template folder, both in Engine/Templates. To make your own template, copy Blank and edit its Template.toml; it shows up here at once.", EUITone::Muted);
     SUI::Space(6.0f);
 
     // Cards at least 260 px wide fill the width
@@ -162,7 +162,7 @@ void SProjectBrowser::DrawTemplatesView(FProjectBrowserData& Data)
     // How a template becomes a project
     const FStringView Rules = "While copying, __ProjectName__ in file and folder names becomes the project name, and the ProjectName, ProjectId and EngineDirectory placeholders inside files are filled in.";
     const float RulesHeight = SUI::MeasureTextHeight(Rules, Available - SUI::Scaled(24.0f)) + SUI::Scaled(20.0f);
-    SUI::BeginPanel("Rules", {Available, RulesHeight}, EUISurface::Panel);
+    SUI::BeginPanel("Rules", FVector2(Available, RulesHeight), EUISurface::Panel);
     SUI::TextWrapped(Rules, EUITone::Muted);
     SUI::EndPanel();
 }
@@ -176,8 +176,11 @@ bool SProjectBrowser::DrawTemplateDetails(const FProjectBrowserData& Data, const
     const float Height = SUI::Scaled(Padding * 2.0f + 84.0f) + SUI::GetItemSpacing().Y * 5.0f + SUI::GetLineHeight(EUIFont::Strong)
         + SUI::MeasureTextHeight(Template.Description, TextWidth) + SUI::GetLineHeight(EUIFont::MonoSmall) + SUI::GetFieldHeight();
 
-    SUI::BeginPanel(FString::Format("Template.{}", Template.Name), {Width, Height}, EUISurface::Panel);
-    DrawTemplatePicture(84.0f);
+    SUI::BeginPanel(FString::Format("Template.{}", Template.Name), FVector2(Width, Height), EUISurface::Panel);
+    {
+        const SUICanvas Canvas("Picture", FVector2(SUI::GetAvailableSize().X, SUI::Scaled(84.0f)));
+        DrawTemplatePicture(Canvas, Data, Template, FVector2::Zero(), Canvas.GetSize());
+    }
     SUI::Heading(Template.Name);
     SUI::TextWrapped(Template.Description, EUITone::Muted);
     SUI::TextInFont(Folder, EUIFont::MonoSmall, EUITone::Faint);
@@ -187,21 +190,28 @@ bool SProjectBrowser::DrawTemplateDetails(const FProjectBrowserData& Data, const
     return bUse;
 }
 
-void SProjectBrowser::DrawTemplatePicture(float Height)
+void SProjectBrowser::DrawTemplatePicture(const SUICanvas& Canvas, const FProjectBrowserData& Data, const FProjectTemplate& Template,
+    FVector2 Min, FVector2 Max)
 {
-    const SUICanvas Canvas("Picture", {SUI::GetAvailableSize().X, SUI::Scaled(Height)});
-    DrawTemplateScene(Canvas, FVector2::Zero(), Canvas.GetSize());
-}
+    const TUniquePtr<MTexture>* const Picture = Data.TemplatePictures.Find(Template.PictureFile);
+    if (Picture != nullptr && Picture->IsValid())
+    {
+        // It fills the card: what is too high or too wide is cut evenly from both sides
+        const FVector2 Size = (*Picture)->GetSize();
+        const FVector2 Share = FVector2((Max.X - Min.X) / Size.X, (Max.Y - Min.Y) / Size.Y);
+        const FVector2 Cut = (FVector2(1.0f, 1.0f) - Share / FMath::Max(Share.X, Share.Y)) * 0.5f;
+        Canvas.ImagePart((*Picture)->GetUITextureId(), Min, Max, Cut, FVector2(1.0f, 1.0f) - Cut);
+        return;
+    }
 
-void SProjectBrowser::DrawTemplateScene(const SUICanvas& Canvas, FVector2 Min, FVector2 Max)
-{
     // A little ground and a hero on it, on the picture background
     Canvas.FillRect(Min, Max, SUI::GetStyle().Colors.Picture, SUI::Scaled(3.0f));
     const float Ground = SUI::Scaled(14.0f);
-    Canvas.FillRect({Min.X, Max.Y - Ground}, Max, FColor::FromHex(0x323946));
+    Canvas.FillRect(FVector2(Min.X, Max.Y - Ground), Max, FColor::FromHex(0x323946));
     const float Hero = SUI::Scaled(14.0f);
     const float HeroLeft = Min.X + (Max.X - Min.X) * 0.44f;
-    Canvas.FillRect({HeroLeft, Max.Y - Ground - Hero}, {HeroLeft + Hero, Max.Y - Ground}, FColor::FromHex(0x6FA8FF), SUI::Scaled(2.0f));
+    Canvas.FillRect(FVector2(HeroLeft, Max.Y - Ground - Hero), FVector2(HeroLeft + Hero, Max.Y - Ground),
+        FColor::FromHex(0x6FA8FF), SUI::Scaled(2.0f));
 }
 
 int32 SProjectBrowser::GetCardColumns(float Available, float MinWidth)
@@ -227,7 +237,7 @@ void SProjectBrowser::DrawTemplateGrid(FProjectBrowserData& Data)
         {
             SUI::SameLine(CardGap);
         }
-        if (DrawTemplateCard(Data.Templates[Index], Index == Data.SelectedTemplate, CardWidth))
+        if (DrawTemplateCard(Data, Data.Templates[Index], Index == Data.SelectedTemplate, CardWidth))
         {
             FProjectBrowser::SelectTemplate(Data, Index);
         }
@@ -235,7 +245,7 @@ void SProjectBrowser::DrawTemplateGrid(FProjectBrowserData& Data)
     }
 }
 
-bool SProjectBrowser::DrawTemplateCard(const FProjectTemplate& Template, bool bSelected, float Width)
+bool SProjectBrowser::DrawTemplateCard(const FProjectBrowserData& Data, const FProjectTemplate& Template, bool bSelected, float Width)
 {
     const FUIColors& Colors = SUI::GetStyle().Colors;
     const float Padding = SUI::Scaled(8.0f);
@@ -244,20 +254,21 @@ bool SProjectBrowser::DrawTemplateCard(const FProjectTemplate& Template, bool bS
     const float DescriptionHeight = SUI::MeasureTextHeight(Template.Description, TextWidth);
     const float Height = Padding * 2.0f + PictureHeight + SUI::Scaled(6.0f) + SUI::GetLineHeight(EUIFont::Strong) + SUI::Scaled(4.0f) + DescriptionHeight;
 
-    const SUICanvas Canvas(FString::Format("Template.{}", Template.Name), {Width, Height});
+    const SUICanvas Canvas(FString::Format("Template.{}", Template.Name), FVector2(Width, Height));
     const FVector2 Size = Canvas.GetSize();
     const float Rounding = SUI::Scaled(5.0f);
     Canvas.FillRect(FVector2::Zero(), Size, Canvas.IsHovered() ? Colors.Raised : Colors.Panel, Rounding);
     Canvas.StrokeRect(FVector2::Zero(), Size, bSelected ? Colors.Accent : Colors.LineSoft, bSelected ? SUI::Scaled(1.5f) : 1.0f, Rounding);
 
-    const FVector2 PictureMax{Size.X - Padding, Padding + PictureHeight};
-    DrawTemplateScene(Canvas, {Padding, Padding}, PictureMax);
+    const FVector2 PictureMax = FVector2(Size.X - Padding, Padding + PictureHeight);
+    DrawTemplatePicture(Canvas, Data, Template, FVector2(Padding, Padding), PictureMax);
 
     const float NameTop = PictureMax.Y + SUI::Scaled(6.0f);
     {
         const SUIFontScope Strong(EUIFont::Strong);
-        Canvas.Text({Padding, NameTop}, Template.Name, Colors.Text);
+        Canvas.Text(FVector2(Padding, NameTop), Template.Name, Colors.Text);
     }
-    Canvas.TextWrapped({Padding, NameTop + SUI::GetLineHeight(EUIFont::Strong) + SUI::Scaled(4.0f)}, TextWidth, Template.Description, Colors.TextMuted);
+    Canvas.TextWrapped(FVector2(Padding, NameTop + SUI::GetLineHeight(EUIFont::Strong) + SUI::Scaled(4.0f)), TextWidth,
+        Template.Description, Colors.TextMuted);
     return Canvas.WasClicked();
 }

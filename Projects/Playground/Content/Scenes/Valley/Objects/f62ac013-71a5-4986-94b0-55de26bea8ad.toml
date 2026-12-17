@@ -1,0 +1,12 @@
+[Object]
+Id = "f62ac013-71a5-4986-94b0-55de26bea8ad"
+Name = "Hut Roof"
+Format = 1
+Prefab = "2666fa76-ce61-4b86-be5e-59f35c600c8a"
+
+[Components.Transform]
+Local.Location = [-1000.0, 1700.0, 270.0]
+Local.Scale = [5.6, 5.6, 0.2]
+
+[Components.StaticMesh]
+Material = "d45e6152-ffb3-4420-b854-54a03152d2d0"

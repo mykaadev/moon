@@ -6,13 +6,13 @@
 struct FReflectedSpot final
 {
     MPROPERTY(EditAnywhere)
-    FVector2 Position{1.0f, 2.0f};
+    FVector2 Position = FVector2(1.0f, 2.0f);
 
     MPROPERTY(EditAnywhere)
     int32 Floor = 3;
 };
 
-// A type with each kind of marker
+// A type with each type of marker
 struct MSTRUCT(DisplayName("Health")) FReflectedHealth final
 {
     MPROPERTY(EditAnywhere, Category("Health"), ClampMin(0.0f), ClampMax(500.0f), Tooltip("Hit points"))
@@ -44,7 +44,7 @@ TEST_CASE("Reflection describes a type's marked members, in order, with their sp
     const FPropertyInfo& MaxHealth = Health.Properties[0];
     CHECK(MaxHealth.Name == "MaxHealth");
     CHECK(MaxHealth.DisplayName == "Max Health");
-    CHECK(MaxHealth.Kind == EPropertyKind::Float);
+    CHECK(MaxHealth.Type == EPropertyType::Float);
     CHECK(MaxHealth.Category == "Health");
     CHECK(MaxHealth.Tooltip == "Hit points");
     CHECK(MaxHealth.bEditable);
@@ -54,24 +54,24 @@ TEST_CASE("Reflection describes a type's marked members, in order, with their sp
 
     const FPropertyInfo& IsDead = Health.Properties[1];
     CHECK(IsDead.DisplayName == "Is Dead");
-    CHECK(IsDead.Kind == EPropertyKind::Bool);
+    CHECK(IsDead.Type == EPropertyType::Bool);
     CHECK_FALSE(IsDead.bEditable);
     CHECK(IsDead.bVisible);
     CHECK(IsDead.bTransient);
 
     const FPropertyInfo& TimesDied = Health.Properties[2];
-    CHECK(TimesDied.Kind == EPropertyKind::Int32);
+    CHECK(TimesDied.Type == EPropertyType::Int32);
     CHECK(TimesDied.bSaveGame);
     CHECK(TimesDied.Redirect == "Deaths");
     CHECK_FALSE(TimesDied.bVisible);
 
-    CHECK(Health.Properties[3].Kind == EPropertyKind::String);
+    CHECK(Health.Properties[3].Type == EPropertyType::String);
     CHECK_FALSE(Health.Properties[3].ClampMin.IsSet());
 
     const FPropertyInfo& Spawn = Health.Properties[4];
-    CHECK(Spawn.Kind == EPropertyKind::Struct);
+    CHECK(Spawn.Type == EPropertyType::Struct);
     REQUIRE(Spawn.Struct == &FReflection::GetStruct<FReflectedSpot>());
-    CHECK(Spawn.Struct->Properties[0].Kind == EPropertyKind::Vector2);
+    CHECK(Spawn.Struct->Properties[0].Type == EPropertyType::Vector2);
     CHECK(FReflection::IsReflected<FReflectedHealth>());
     CHECK_FALSE(FReflection::IsReflected<FVector>());
 }
@@ -83,8 +83,8 @@ TEST_CASE("Reflected properties read and write the members of an instance, and k
     CHECK(FReflection::IsDefault(Health, Health.Properties[0], &Miner));
     CHECK(FReflection::IsDefault(Health, Health.Properties[4], &Miner));
 
-    Health.Properties[0].Get<float>(&Miner) = 250.0f;
-    Health.Properties[3].Get<FString>(&Miner) = "Captain";
+    Health.Properties[0].GetValue<float>(&Miner) = 250.0f;
+    Health.Properties[3].GetValue<FString>(&Miner) = "Captain";
     CHECK(Miner.MaxHealth == 250.0f);
     CHECK(Miner.Title == "Captain");
     CHECK_FALSE(FReflection::IsDefault(Health, Health.Properties[0], &Miner));
@@ -92,7 +92,7 @@ TEST_CASE("Reflected properties read and write the members of an instance, and k
     // A struct differs from its default when any of its properties does
     const FPropertyInfo& Spawn = Health.Properties[4];
     void* const SpawnValue = Spawn.GetAddress(&Miner);
-    Spawn.Struct->Properties[1].Get<int32>(SpawnValue) = 9;
+    Spawn.Struct->Properties[1].GetValue<int32>(SpawnValue) = 9;
     CHECK(Miner.Spawn.Floor == 9);
     CHECK_FALSE(FReflection::IsDefault(Health, Spawn, &Miner));
 
@@ -123,7 +123,7 @@ struct FReflectedShaped final
     bool bHollow = false;
 
     MPROPERTY(EditAnywhere, EditCondition("Shape == Box"), Units("cm"))
-    FVector Size{100.0f, 100.0f, 100.0f};
+    FVector Size = FVector(100.0f, 100.0f, 100.0f);
 
     MPROPERTY(EditAnywhere, EditCondition("Shape == Sphere | Capsule"), Units("cm"), ClampMin(0.0f))
     float Radius = 50.0f;
@@ -176,13 +176,13 @@ TEST_CASE("A TArray property is a list whose element carries the member's units,
     const FStructInfo& Shaped = FReflection::GetStruct<FReflectedShaped>();
     const FPropertyInfo& Steps = Shaped.Properties[6];
     const FPropertyInfo& Spots = Shaped.Properties[7];
-    REQUIRE(Steps.Kind == EPropertyKind::List);
+    REQUIRE(Steps.Type == EPropertyType::List);
     REQUIRE(Steps.List != nullptr);
-    CHECK(Steps.List->Element.Kind == EPropertyKind::Float);
+    CHECK(Steps.List->Element.Type == EPropertyType::Float);
     CHECK(Steps.List->Element.Units == "cm");
     CHECK(Steps.List->Element.ClampMin.Get(0.0f) == 1.0f);
-    REQUIRE(Spots.Kind == EPropertyKind::List);
-    CHECK(Spots.List->Element.Kind == EPropertyKind::Struct);
+    REQUIRE(Spots.Type == EPropertyType::List);
+    CHECK(Spots.List->Element.Type == EPropertyType::Struct);
     CHECK(Spots.List->Element.Struct == &FReflection::GetStruct<FReflectedSpot>());
 
     // The functions reach the elements without naming their type
@@ -209,12 +209,12 @@ TEST_CASE("Lists compare by count, then element by element, and copy whole")
     CHECK_FALSE(FReflection::IsDefault(Shaped, Spots, &A));
     B.Spots.SetNum(2);
     CHECK(FReflection::IsEqual(Spots, &A, &B));
-    A.Spots[1].Position = {5.0f, 6.0f};
+    A.Spots[1].Position = FVector2(5.0f, 6.0f);
     CHECK_FALSE(FReflection::IsEqual(Spots, &A, &B));
 
     FReflection::Copy(Spots, &B, &A);
     CHECK(FReflection::IsEqual(Spots, &A, &B));
-    CHECK(B.Spots[1].Position == FVector2{5.0f, 6.0f});
+    CHECK(B.Spots[1].Position == FVector2(5.0f, 6.0f));
     FReflection::ResetToDefault(Shaped, Spots, &B);
     CHECK(B.Spots.IsEmpty());
 }

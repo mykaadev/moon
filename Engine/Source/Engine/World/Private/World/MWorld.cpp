@@ -5,9 +5,15 @@
 
 TAtomic<uint64> MWorld::NextSerial;
 
-MWorld::MWorld(const MComponentRegistry* InTypes, EWorldKind InKind)
-    : Types(InTypes), Kind(InKind)
+MWorld::MWorld(const MComponentRegistry* InTypes, EWorldType InWorldType, MSession* InSession)
+    : Types(InTypes), WorldType(InWorldType), Session(InSession)
 {
+    if (Session == nullptr)
+    {
+        EmptySession = MakeUnique<MSession>();
+        Session = EmptySession.Get();
+    }
+
     // The indexes follow the ids and parents that go away, however they go
     Connections.Add(Registry.on_destroy<FEntityIdComponent>().connect<&MWorld::OnIdRemoved>(*this));
     Connections.Add(Registry.on_destroy<FParentComponent>().connect<&MWorld::OnParentRemoved>(*this));
@@ -23,7 +29,7 @@ MWorld::MWorld(const MComponentRegistry* InTypes, EWorldKind InKind)
     TArray<const FComponentType*> Connected;
     for (const FSubsystemType& Type : Types->GetSubsystemTypes())
     {
-        if (Kind == EWorldKind::Edit && !Type.bInEditor)
+        if (Type.Scope == ESubsystemScope::Session || (WorldType == EWorldType::Edit && !Type.bInEditor))
         {
             continue;
         }
@@ -46,15 +52,37 @@ MWorld::MWorld(const MComponentRegistry* InTypes, EWorldKind InKind)
     }
 }
 
-TUniquePtr<MWorld> MWorld::Create(const MComponentRegistry* Types, EWorldKind Kind)
+TUniquePtr<MWorld> MWorld::Create(const MComponentRegistry* Types, EWorldType InWorldType, MSession* Session)
 {
-    return TUniquePtr<MWorld>(new MWorld(Types, Kind));
+    return TUniquePtr<MWorld>(new MWorld(Types, InWorldType, Session));
 }
 
 void MWorld::MakeRegisteredSubsystem(const FSubsystemType& Type)
 {
     ENGINE_CHECKF(FindOwnSubsystem(Type.Key) == nullptr, "A world has one subsystem of each type.");
-    NewSubsystems.Add({.Group = Type.Group, .Subsystem = Type.Create(), .Key = Type.Key, .Order = Type.Index});
+    FSubsystemEntry Entry(Type.Create(), Type.Key);
+    Entry.Group = Type.Group;
+    Entry.Order = Type.Index;
+    AddNewSubsystem(MoveTemp(Entry));
+}
+
+void MWorld::AddNewSubsystem(FSubsystemEntry Entry)
+{
+    MSubsystem& Subsystem = *Entry.Subsystem;
+    NewSubsystems.Add(MoveTemp(Entry));
+    InitializeOrder.Add(&Subsystem);
+    Subsystem.Initialize(*Session);
+}
+
+void MWorld::SetPaused(bool bPaused)
+{
+    for (const TArray<FSubsystemEntry>* const List : {&Subsystems, &NewSubsystems})
+    {
+        for (const FSubsystemEntry& Entry : *List)
+        {
+            Entry.Subsystem->OnPaused(bPaused);
+        }
+    }
 }
 
 bool MWorld::IsRegisteredSubsystem(const void* Key) const
@@ -102,6 +130,13 @@ MWorld::~MWorld()
     }
     Scheduled.Clear();
     Removed.Clear();
+
+    // The subsystems deinitialize in reverse order while the session still exists
+    for (int32 Index = InitializeOrder.Num() - 1; Index >= 0; --Index)
+    {
+        InitializeOrder[Index]->Deinitialize();
+    }
+    InitializeOrder.Clear();
     Subsystems.Clear();
     NewSubsystems.Clear();
 }
@@ -109,7 +144,7 @@ MWorld::~MWorld()
 MEntity MWorld::CreateEntity(FStringView Name)
 {
     const MEntity Entity(this, ToHandle(Registry.create()));
-    Registry.emplace<FNameComponent>(ToStorage(Entity.Handle), FNameComponent{FString(Name)});
+    Registry.emplace<FNameComponent>(ToStorage(Entity.Handle), FNameComponent(FString(Name)));
     return Entity;
 }
 
@@ -150,7 +185,7 @@ TArray<MEntity> MWorld::GetAuthoredEntities()
     return Entities;
 }
 
-MEntity MWorld::Find(FStringView Name)
+MEntity MWorld::FindEntity(FStringView Name)
 {
     for (const entt::entity Handle : Registry.view<FNameComponent>())
     {
@@ -186,7 +221,10 @@ bool MWorld::IsLoading() const
 {
     // One not started yet starts its work at the next step, so it counts as still loading
     bool bLoading = !NewSubsystems.IsEmpty();
-    ForEachSubsystem([&bLoading](const MSubsystem& Subsystem) { bLoading = bLoading || Subsystem.IsLoading(); });
+    ForEachSubsystem([&bLoading](const MSubsystem& Subsystem)
+    {
+        bLoading = bLoading || Subsystem.IsLoading();
+    });
     return bLoading;
 }
 
@@ -235,7 +273,7 @@ void MWorld::SetViewCamera(MEntity Camera)
     {
         Highest = FMath::Max(Highest, Other.Priority);
     });
-    FCameraComponent& Lens = Camera.Edit<FCameraComponent>();
+    FCameraComponent& Lens = Camera.EditComponent<FCameraComponent>();
     Lens.bActive = true;
     if (Camera != Viewed)
     {
@@ -243,10 +281,20 @@ void MWorld::SetViewCamera(MEntity Camera)
     }
 }
 
-void MWorld::AddDebugShapes(const MDebugDraw& Debug, TArray<FDebugShape>& Out) const
+void MWorld::AddDebugShapes(const MDebugDraw& Debug, float Alpha, TArray<FDebugShape>& Out)
 {
-    ForEachSubsystem([&Debug, &Out](MSubsystem& Subsystem)
-    { Subsystem.AddDebugShapes(Debug, Out); });
+    ForEachSubsystem([this, &Debug, Alpha, &Out](MSubsystem& Subsystem)
+    {
+        Subsystem.AddDebugShapes(*this, Debug, Alpha, Out);
+    });
+}
+
+void MWorld::AddToView(FSceneView& View)
+{
+    ForEachSubsystem([this, &View](MSubsystem& Subsystem)
+    {
+        Subsystem.AddToView(*this, View);
+    });
 }
 
 void MWorld::AttachBehavior(MEntity Entity, TUniquePtr<MBehavior> Behavior)
@@ -258,7 +306,7 @@ void MWorld::AttachBehavior(MEntity Entity, TUniquePtr<MBehavior> Behavior)
     FBehaviorListComponent* List = Entity.FindUnmarked<FBehaviorListComponent>();
     if (List == nullptr)
     {
-        List = &Entity.Add<FBehaviorListComponent>();
+        List = &Entity.AddComponent<FBehaviorListComponent>();
     }
     List->Behaviors.Add(MoveTemp(Behavior));
 }
@@ -306,7 +354,9 @@ void MWorld::ReleaseRemovedBehaviors()
     if (!Removed.IsEmpty())
     {
         Scheduled.RemoveAll([](const MBehavior* Behavior)
-        { return Behavior->bRemoved; });
+        {
+            return Behavior->bRemoved;
+        });
         Removed.Clear();
     }
 }
@@ -335,9 +385,8 @@ void MWorld::DestroyNow(MEntity Entity)
         DestroyNow(Child);
     }
 
-    // Its behaviors go first, in order, each seeing its entity still there. The list is found
-    // again each time, because what their OnDestroy adds can move the lists in memory
-    for (const FBehaviorListComponent* List = Entity.Find<FBehaviorListComponent>(); List != nullptr && !List->Behaviors.IsEmpty(); List = Entity.Find<FBehaviorListComponent>())
+    // Behaviors go first, in order, each seeing its entity; the list is refound each time
+    for (const FBehaviorListComponent* List = Entity.FindComponent<FBehaviorListComponent>(); List != nullptr && !List->Behaviors.IsEmpty(); List = Entity.FindComponent<FBehaviorListComponent>())
     {
         DetachBehavior(*List->Behaviors[0]);
     }
@@ -385,7 +434,7 @@ void MWorld::LinkParent(uint32 Child, MEntity Parent)
     {
         RemoveChild(Old->Parent.Handle, Child);
     }
-    Registry.emplace_or_replace<FParentComponent>(ToStorage(Child), FParentComponent{Parent});
+    Registry.emplace_or_replace<FParentComponent>(ToStorage(Child), FParentComponent(Parent));
     ChildrenByParent.FindOrAdd(Parent.Handle).Add(Child);
     MarkSubtree(Child);
 }
@@ -399,7 +448,7 @@ void MWorld::LinkId(uint32 Handle, FEntityId Id)
     }
     else
     {
-        Registry.emplace<FEntityIdComponent>(ToStorage(Handle), FEntityIdComponent{.Id = Id});
+        Registry.emplace<FEntityIdComponent>(ToStorage(Handle), FEntityIdComponent(Id));
     }
     EntitiesById.Add(Id, Handle);
 }

@@ -25,7 +25,7 @@ TResult<TOptional<FString>> FEditorUserFiles::Load(FStringView Folder, FStringVi
     ENGINE_RETURN_IF_ERROR(File);
     if (!FFileSystem::Exists(File.GetValue()))
     {
-        return TOptional<FString>{};
+        return TOptional<FString>();
     }
     const TResult<FString> Text = FFileSystem::ReadTextFile(File.GetValue());
     ENGINE_RETURN_IF_ERROR(Text);

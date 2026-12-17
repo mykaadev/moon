@@ -12,7 +12,7 @@
 #include "ViewportPanel/UI/SViewportPanel.h"
 
 // The log category of the session's messages
-static constexpr FLogCategory LogEditorSessions{"EditorSessions"};
+static constexpr FLogCategory LogEditorSessions = FLogCategory("EditorSessions");
 
 FEditorSession FEditorSessions::Capture(MEditor& Editor)
 {
@@ -31,16 +31,16 @@ FEditorSession FEditorSessions::Capture(MEditor& Editor)
             Session.Selection.Add(FEntityRef::To(Entity));
         }
     }
-    Session.Views = Editor.GetViewport().WriteViews();
+    Session.Views = Editor.GetTool<SViewportPanel>().WriteViews();
     return Session;
 }
 
 void FEditorSessions::Restore(MEditor& Editor, const FEditorSession& Session)
 {
-    // The scene, unless it is the one open already, then the prefab tabs; an asset that is gone is skipped
-    const MAssetRegistry& Registry = Editor.GetApplication().GetAssetRegistry();
-    const FAssetEntry* const Scene = Registry.Find(Session.Scene);
-    if (Scene != nullptr && Session.Scene != Editor.GetSceneDocument().GetAssetId())
+    // Restores the scene unless already open, then the prefab tabs
+    const MAssetRegistry& Registry = Editor.GetApplication().GetSubsystem<MAssetRegistry>();
+    const FAssetEntry* const Scene = Registry.FindAsset(Session.Scene);
+    if (Scene != nullptr && MAssetRegistry::CheckCanChange(*Scene).IsOk() && Session.Scene != Editor.GetSceneDocument().GetAssetId())
     {
         if (const TResult<int32> Opened = Editor.GetSceneDocument().Open(Scene->SourcePath); Opened.IsError())
         {
@@ -49,10 +49,14 @@ void FEditorSessions::Restore(MEditor& Editor, const FEditorSession& Session)
     }
     for (const FAssetId Prefab : Session.Prefabs)
     {
-        const FAssetEntry* const Entry = Registry.Find(Prefab);
+        const FAssetEntry* const Entry = Registry.FindAsset(Prefab);
         if (Entry == nullptr)
         {
             FLog::Warning(LogEditorSessions, "A prefab of the session is gone: {}.", Prefab.ToString());
+            continue;
+        }
+        if (MAssetRegistry::CheckCanChange(*Entry).IsError())
+        {
             continue;
         }
         if (const TResult<int32> Opened = Editor.OpenPrefabDocument(Entry->SourcePath); Opened.IsError())
@@ -73,7 +77,7 @@ void FEditorSessions::Restore(MEditor& Editor, const FEditorSession& Session)
         }
     }
     Editor.SelectMany(Entities);
-    Editor.GetViewport().ReadViews(Session.Views);
+    Editor.GetTool<SViewportPanel>().ReadViews(Session.Views);
     FLog::Info(LogEditorSessions, "Restored the session: {}, {} open, {} selected.",
         Scene == nullptr ? FString("an untitled scene") : MAssetRegistry::GetDisplayName(*Scene),
         FString::FormatCount(DocumentCount, "tab", "tabs"), Entities.Num());

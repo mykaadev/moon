@@ -9,14 +9,14 @@ struct FProblemView final
     int32 Index = 0;
 
     /** The entity's name */
-    FString Name{};
+    FString Name;
 
     /** What is wrong */
-    FString Detail{};
+    FString Detail;
 
     /** The fix's label, or empty when there is none */
-    FString FixLabel{};
+    FString FixLabel;
 
     /** The fix's command line, or empty when there is none */
-    FString FixLine{};
+    FString FixLine;
 };

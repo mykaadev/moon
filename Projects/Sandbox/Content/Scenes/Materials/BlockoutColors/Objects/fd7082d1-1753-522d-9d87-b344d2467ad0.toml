@@ -1,0 +1,12 @@
+[Object]
+Id = "fd7082d1-1753-522d-9d87-b344d2467ad0"
+Name = "Spike"
+Format = 1
+
+[Components.Transform]
+Local.Location = [150.0, 770.0, 100.0]
+Local.Scale = [1.0, 1.0, 2.0]
+
+[Components.StaticMesh]
+Mesh = "d58cf10a-137c-4892-bb65-ac3d58602b2c"
+Material = "d45e6152-ffb3-4420-b854-54a03152d2d0"

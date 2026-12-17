@@ -9,15 +9,7 @@
 #include <initializer_list>
 #include <unordered_set>
 
-// An unordered collection of unique values with fast membership tests. Element types
-// need equality and a hash: built-in types work, as does any type with a GetTypeHash()
-// member
-//
-//     TSet<FString> Visited;
-//     Visited.Add("Start");
-//     if (Visited.Contains("Start")) { ... }
-//
-// Iteration order is unspecified and changes when elements are added
+// An unordered set of unique values with fast lookup; iteration order is unspecified
 template <typename ElementType>
 class TSet final
 {

@@ -2,7 +2,7 @@
 
 #include "Input/MInput.h"
 
-void FWidgetKeys::Add(FWidgetBindings& Bindings, const MInput& Input, bool bUpperCase)
+void FWidgetKeys::AddKeyBindings(FWidgetBindings& Bindings, const MInput& Input, bool bUpperCase)
 {
     for (const FInputActionInfo& Action : Input.GetActions().GetActions())
     {

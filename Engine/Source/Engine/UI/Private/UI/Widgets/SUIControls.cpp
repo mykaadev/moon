@@ -2,8 +2,16 @@
 
 #include "UI/Library/FUIImGui.h"
 #include "UI/Library/FUIStyles.h"
+#include "UI/Widgets/FUIRecordScope.h"
 #include "UI/Widgets/SUIDraw.h"
 #include "UI/Widgets/SUIGlyphs.h"
+
+#include <bit>
+#include <imgui_internal.h>
+
+// The numbers from and below which a field shows three digits instead of its decimals
+static constexpr float SmallestShown = 0.0001f;
+static constexpr float SmallBelow = 0.1f;
 
 bool SUI::ToggleChip(FStringView Id, FStringView Label, FColor Color, bool bOn)
 {
@@ -18,7 +26,7 @@ bool SUI::ToggleChip(FStringView Id, FStringView Label, FColor Color, bool bOn)
     const bool bClicked = ImGui::InvisibleButton(ButtonId.GetCStr(), ImVec2(Size.x, FMath::Max(Size.y, ImGui::GetFrameHeight())));
     const bool bHovered = ImGui::IsItemHovered();
 
-    // Off: the color's border and text, a faint fill under the mouse; on: filled with the color, dark text
+    // Off: the color's border and text; on: filled with the color, dark text
     ImDrawList* const DrawList = ImGui::GetWindowDrawList();
     const float Rounding = Size.y * 0.5f;
     if (bOn)
@@ -73,14 +81,16 @@ bool SUI::Card(FStringView Id, FStringView Title, FStringView Description, bool 
     return bClicked;
 }
 
-bool SUI::Button(FStringView Label, EUIButton Kind, EUIIcon Icon)
+bool SUI::Button(FStringView Label, EUIButton Type, EUIIcon Icon, FUISite Site)
 {
+    const FUIRecordScope Record("Button", Label, "Control, ControlLine, Text, FramePadding, Rounding", Site);
     const FString Text = IconLabel(Icon, Label);
-    return SUIDraw::StyledButton(Text, Kind, FVector2::Zero());
+    return SUIDraw::StyledButton(Text, Type, FVector2::Zero());
 }
 
-bool SUI::ToolButton(FStringView Label, EUIIcon Icon, EUITone Tone, float MinWidth)
+bool SUI::ToolButton(FStringView Label, EUIIcon Icon, EUITone Tone, float MinWidth, FUISite Site)
 {
+    const FUIRecordScope Record("ToolButton", Label, "TextCode, Hover, ControlActive, FramePadding, Rounding", Site);
     const FString Text = Label.IsEmpty() ? FString::Format("{}##{}", IconText(Icon), static_cast<int32>(Icon)) : IconLabel(Icon, Label);
     const FUIColors& Colors = GetStyle().Colors;
     const FColor TextColor = Tone == EUITone::Normal ? Colors.TextCode : FUIStyles::GetToneColor(GetStyle(), Tone);
@@ -96,27 +106,30 @@ bool SUI::ToolButton(FStringView Label, EUIIcon Icon, EUITone Tone, float MinWid
     return bPressed;
 }
 
-bool SUI::WideButton(FStringView Label, EUIButton Kind, EUIIcon Icon, float Reserve)
+bool SUI::WideButton(FStringView Label, EUIButton Type, EUIIcon Icon, float Reserve, FUISite Site)
 {
+    const FUIRecordScope Record("Button", Label, "Control, ControlLine, Text, FramePadding, Rounding", Site);
     const FString Text = IconLabel(Icon, Label);
-    return SUIDraw::StyledButton(Text, Kind, FVector2{Reserve > 0.0f ? ImGui::GetContentRegionAvail().x - Reserve : FUIImGui::FillWidth, 0.0f});
+    return SUIDraw::StyledButton(Text, Type, FVector2(Reserve > 0.0f ? ImGui::GetContentRegionAvail().x - Reserve : FUIImGui::FillWidth, 0.0f));
 }
 
-bool SUI::IconButton(EUIIcon Icon, FStringView Tooltip, EUIButton Kind)
+bool SUI::IconButton(EUIIcon Icon, FStringView Tooltip, EUIButton Type, FUISite Site)
 {
-    return DrawIconButton(Icon, Tooltip, Kind, FUIStyles::GetButtonColors(GetStyle(), Kind).Text);
+    const FUIRecordScope Record("IconButton", Tooltip, "TextMuted, Hover, FramePadding, Rounding", Site);
+    return DrawIconButton(Icon, Tooltip, Type, FUIStyles::GetButtonColors(GetStyle(), Type).Text);
 }
 
-bool SUI::IconButton(EUIIcon Icon, FStringView Tooltip, FColor IconColor)
+bool SUI::IconButton(EUIIcon Icon, FStringView Tooltip, FColor IconColor, FUISite Site)
 {
+    const FUIRecordScope Record("IconButton", Tooltip, "TextMuted, Hover, FramePadding, Rounding", Site);
     return DrawIconButton(Icon, Tooltip, EUIButton::Ghost, IconColor);
 }
 
-bool SUI::DrawIconButton(EUIIcon Icon, FStringView Tooltip, EUIButton Kind, FColor IconColor)
+bool SUI::DrawIconButton(EUIIcon Icon, FStringView Tooltip, EUIButton Type, FColor IconColor)
 {
     // The icon's own shape sits in the middle of the square, whatever room the font leaves around it
     const float Size = ImGui::GetFrameHeight();
-    const bool bPressed = SUIDraw::StyledButton(FString::Format("##{}", Tooltip), Kind, FVector2{Size, Size});
+    const bool bPressed = SUIDraw::StyledButton(FString::Format("##{}", Tooltip), Type, FVector2(Size, Size));
     const ImVec2 Min = ImGui::GetItemRectMin();
     const ImVec2 Max = ImGui::GetItemRectMax();
     SUIGlyphs::DrawCentered(*ImGui::GetWindowDrawList(), ImVec2((Min.x + Max.x) * 0.5f, (Min.y + Max.y) * 0.5f), IconText(Icon), ImGui::GetColorU32(FUIImGui::ToVec4(IconColor)));
@@ -139,14 +152,16 @@ bool SUI::NavItem(EUIIcon Icon, FStringView Label, bool bSelected)
     return bPressed;
 }
 
-bool SUI::Checkbox(FStringView Label, bool& bValue)
+bool SUI::Checkbox(FStringView Label, bool& bValue, FUISite Site)
 {
+    const FUIRecordScope Record("Checkbox", Label, "Field, Line, Accent, Text, FramePadding", Site);
     const FString Text(Label);
     return ImGui::Checkbox(Text.GetCStr(), &bValue);
 }
 
-bool SUI::Switch(FStringView Label, bool& bValue)
+bool SUI::Switch(FStringView Label, bool& bValue, FUISite Site)
 {
+    const FUIRecordScope Record("Switch", Label, "Accent, ControlLine, TextFaint, OnAccent, Text", Site);
     const FUIColors& Colors = GetStyle().Colors;
     const ImVec2 TrackSize(Scaled(28.0f), Scaled(16.0f));
     const ImVec2 Min = ImGui::GetCursorScreenPos();
@@ -184,8 +199,9 @@ float SUI::GetSegmentedWidth(TArrayView<const FStringView> Options)
     return Width;
 }
 
-bool SUI::Segmented(FStringView Id, TArrayView<const FStringView> Options, int32& Selected, TArrayView<const FStringView> Tooltips, float Width)
+bool SUI::Segmented(FStringView Id, TArrayView<const FStringView> Options, int32& Selected, TArrayView<const FStringView> Tooltips, float Width, FUISite Site)
 {
+    const FUIRecordScope Record("Segmented", Id, "Field, ControlActive, Text, TextMuted, FramePadding, Rounding", Site);
     const FUIColors& Colors = GetStyle().Colors;
     const ImGuiStyle& Style = ImGui::GetStyle();
     const float Inset = Scaled(1.0f);
@@ -238,8 +254,9 @@ bool SUI::Segmented(FStringView Id, TArrayView<const FStringView> Options, int32
     return bChanged;
 }
 
-bool SUI::TextField(FStringView Id, FString& Value, FStringView Hint, EUIFont Font, EUITone Tone)
+bool SUI::TextField(FStringView Id, FString& Value, FStringView Hint, EUIFont Font, EUITone Tone, FUISite Site)
 {
+    const FUIRecordScope Record("TextField", Id, "Field, Line, Text, FramePadding, Rounding, TextSize", Site);
     FUITextBuffer Buffer = FUIImGui::ToTextBuffer(Value);
 
     const SUIFontScope Scope(Font);
@@ -257,21 +274,82 @@ bool SUI::TextField(FStringView Id, FString& Value, FStringView Hint, EUIFont Fo
     return bChanged;
 }
 
-EUIFieldEvent SUI::RenameField(FStringView Id, FString& Value, bool bFocus)
+EUIFieldEvent SUI::ValueField(FStringView Id, FString& Value, const FUIValueField& Options, FUISite Site)
 {
-    FUITextBuffer Buffer = FUIImGui::ToTextBuffer(Value);
+    const FUIRecordScope Record("ValueField", Id, "Field, Line, Text, FramePadding, Rounding, TextSize", Site);
     const FString Label = FString::Format("##{}", Id);
-    if (bFocus)
+    const FString HintText(Options.Hint);
+    FUITextBuffer Buffer = FUIImGui::ToTextBuffer(Value);
+    const auto FindProblem = [&Value, &Options](FStringView Typed)
+    {
+        const TResult<void> Checked = Options.Check && Typed != Value ? Options.Check(Typed) : TResult<void>();
+        return Checked.IsError() ? Checked.GetError().Message : FString();
+    };
+
+    // Enter waits while the text cannot be the value
+    const ImGuiID Field = ImGui::GetID(Label.GetCStr());
+    const ImGuiInputTextState* const State = ImGui::GetActiveID() == Field ? ImGui::GetInputTextState(Field) : nullptr;
+    const FString Problem = State != nullptr ? FindProblem(FStringView(State->TextSrc, State->TextLen)) : FString();
+    if (!Problem.IsEmpty())
+    {
+        const ImGuiID Nobody = ImGui::GetID("##EnterWaits");
+        ImGui::SetKeyOwner(ImGuiKey_Enter, Nobody);
+        ImGui::SetKeyOwner(ImGuiKey_KeypadEnter, Nobody);
+    }
+
+    const FUIColors& Colors = GetStyle().Colors;
+    const SUIFontScope Scope(Options.Font);
+    if (Options.bFocus)
     {
         ImGui::SetKeyboardFocusHere();
     }
-    const bool bSubmitted = ImGui::InputText(Label.GetCStr(), Buffer.GetData(), static_cast<size_t>(Buffer.Num()), ImGuiInputTextFlags_EnterReturnsTrue | ImGuiInputTextFlags_AutoSelectAll);
-    Value = FString(FStringView(Buffer.GetData()));
-    if (ImGui::IsKeyPressed(ImGuiKey_Escape) && (ImGui::IsItemActive() || ImGui::IsItemDeactivated()))
+    ImGui::PushStyleColor(ImGuiCol_Text, FUIImGui::ToVec4(Problem.IsEmpty() ? Colors.Text : Colors.Error));
+    ImGui::PushStyleColor(ImGuiCol_Border, FUIImGui::ToVec4(Problem.IsEmpty() ? Colors.Line : Colors.Error.WithAlpha(180)));
+    ImGui::PushItemFlag(ImGuiItemFlags_LiveEditOnInputText, false);
+    (void)ImGui::InputTextWithHint(Label.GetCStr(), HintText.GetCStr(), Buffer.GetData(), static_cast<size_t>(Buffer.Num()), ImGuiInputTextFlags_AutoSelectAll);
+    ImGui::PopItemFlag();
+    ImGui::PopStyleColor(2);
+    if (ImGui::IsItemActive())
+    {
+        HoldShortcut("Esc");
+    }
+    if (!ImGui::IsItemDeactivated())
+    {
+        DrawFieldProblem(Problem);
+        return EUIFieldEvent::None;
+    }
+
+    // Left: a text that cannot be the value goes, as with Escape
+    const FStringView Typed(Buffer.GetData());
+    if (ImGui::IsKeyPressed(ImGuiKey_Escape, false) || !FindProblem(Typed).IsEmpty())
     {
         return EUIFieldEvent::Cancelled;
     }
-    return bSubmitted || ImGui::IsItemDeactivated() ? EUIFieldEvent::Submitted : EUIFieldEvent::None;
+    Value = FString(Typed);
+    return EUIFieldEvent::Submitted;
+}
+
+void SUI::DrawFieldProblem(FStringView Problem)
+{
+    if (Problem.IsEmpty())
+    {
+        return;
+    }
+
+    // Right under the field, over everything else
+    const ImVec2 Place(ImGui::GetItemRectMin().x, ImGui::GetItemRectMax().y + Scaled(2.0f));
+    ImGui::SetNextWindowPos(Place);
+    ImGui::BeginTooltip();
+    ImGui::PushTextWrapPos(Scaled(320.0f));
+    Text(Problem, EUITone::Error);
+    ImGui::PopTextWrapPos();
+    ImGui::EndTooltip();
+}
+
+bool SUI::WasEntered()
+{
+    return ImGui::IsItemDeactivated()
+        && (ImGui::IsKeyPressed(ImGuiKey_Enter, false) || ImGui::IsKeyPressed(ImGuiKey_KeypadEnter, false));
 }
 
 EUIFieldEvent SUI::CommandField(FStringView Id, FString& Value, FStringView Hint, bool bFocus, const TFunction<TOptional<FString>(EUIFieldKey)>& OnKey)
@@ -325,8 +403,9 @@ EUIFieldEvent SUI::CommandField(FStringView Id, FString& Value, FStringView Hint
     return EUIFieldEvent::None;
 }
 
-bool SUI::SearchBox(FStringView Id, FString& Text, FStringView Hint)
+bool SUI::SearchBox(FStringView Id, FString& Text, FStringView Hint, FUISite Site)
 {
+    const FUIRecordScope Record("SearchBox", Id, "Field, Line, TextFaint, FramePadding, Rounding", Site);
     const bool bHasText = !Text.IsEmpty();
     const float ClearWidth = bHasText ? ImGui::GetFrameHeight() + ImGui::GetStyle().ItemInnerSpacing.x : 0.0f;
     ImGui::SetNextItemWidth(ImGui::CalcItemWidth() - ClearWidth);
@@ -335,7 +414,7 @@ bool SUI::SearchBox(FStringView Id, FString& Text, FStringView Hint)
     {
         ImGui::SameLine(0.0f, ImGui::GetStyle().ItemInnerSpacing.x);
         ImGui::PushID(FUIImGui::Begin(Id), FUIImGui::End(Id));
-        if (IconButton(EUIIcon::Close, "Clear the search"))
+        if (IconButton(EUIIcon::X, "Clear the search"))
         {
             Text.Clear();
             bChanged = true;
@@ -345,33 +424,79 @@ bool SUI::SearchBox(FStringView Id, FString& Text, FStringView Hint)
     return bChanged;
 }
 
-bool SUI::DragInt(FStringView Id, int32& Value, int32 Min, int32 Max)
+bool SUI::TakeBackOnEscape(const FString& Label, int32& Value, int32 Before)
 {
-    const FString Label = FString::Format("##{}", Id);
-    const bool bLimited = Min != INT32_MIN || Max != INT32_MAX;
-    return ImGui::DragInt(Label.GetCStr(), &Value, 0.2f, Min, Max, "%d", bLimited ? ImGuiSliderFlags_AlwaysClamp : ImGuiSliderFlags_None);
-}
-
-bool SUI::ColorField(FStringView Id, FColor& Value)
-{
-    const FString Label = FString::Format("##{}", Id);
-    ImVec4 Channels = FUIImGui::ToVec4(Value);
-    if (!ImGui::ColorEdit4(Label.GetCStr(), &Channels.x, ImGuiColorEditFlags_Uint8 | ImGuiColorEditFlags_AlphaBar))
+    ImGuiStorage& Storage = *ImGui::GetStateStorage();
+    const ImGuiID Id = ImGui::GetID(Label.GetCStr());
+    if (ImGui::IsItemActivated())
+    {
+        Storage.SetInt(Id, Before);
+    }
+    if (ImGui::IsItemActive())
+    {
+        SUI::HoldShortcut("Esc");
+    }
+    if (!ImGui::IsItemDeactivated() || !ImGui::IsKeyPressed(ImGuiKey_Escape, false))
     {
         return false;
     }
-    Value = FUIImGui::FromVec4(Channels);
+    Value = Storage.GetInt(Id, Value);
     return true;
 }
 
-bool SUI::DragFloat(FStringView Id, float& Value, const FUIDragFloat& Options)
+bool SUI::TakeBackOnEscape(const FString& Label, float& Value, float Before)
 {
+    int32 Bits = std::bit_cast<int32>(Value);
+    const bool bBack = TakeBackOnEscape(Label, Bits, std::bit_cast<int32>(Before));
+    Value = std::bit_cast<float>(Bits);
+    return bBack;
+}
+
+bool SUI::TakeBackOnEscape(const FString& Label, FColor& Value, FColor Before)
+{
+    int32 Bits = std::bit_cast<int32>(Value);
+    const bool bBack = TakeBackOnEscape(Label, Bits, std::bit_cast<int32>(Before));
+    Value = std::bit_cast<FColor>(Bits);
+    return bBack;
+}
+
+bool SUI::DragInt(FStringView Id, int32& Value, int32 Min, int32 Max, FUISite Site)
+{
+    const FUIRecordScope Record("DragInt", Id, "Field, Text, FramePadding, Rounding, TextSize", Site);
     const FString Label = FString::Format("##{}", Id);
-    const FString Format = Options.Unit.IsEmpty()
-        ? FString::Format("%.{}f", Options.Decimals)
-        : FString::Format("%.{}f {}", Options.Decimals, Options.Unit);
+    const bool bLimited = Min != INT32_MIN || Max != INT32_MAX;
+    const int32 Before = Value;
+    const bool bChanged = ImGui::DragInt(
+        Label.GetCStr(), &Value, 0.2f, Min, Max, "%d", bLimited ? ImGuiSliderFlags_AlwaysClamp : ImGuiSliderFlags_None);
+    return TakeBackOnEscape(Label, Value, Before) || bChanged;
+}
+
+bool SUI::ColorField(FStringView Id, FColor& Value, FUISite Site)
+{
+    const FUIRecordScope Record("ColorField", Id, "Field, Line, FramePadding, Rounding", Site);
+    const FString Label = FString::Format("##{}", Id);
+    ImVec4 Channels = FUIImGui::ToVec4(Value);
+    const FColor Before = Value;
+    const bool bChanged =
+        ImGui::ColorEdit4(Label.GetCStr(), &Channels.x, ImGuiColorEditFlags_Uint8 | ImGuiColorEditFlags_AlphaBar);
+    Value = bChanged ? FUIImGui::FromVec4(Channels) : Value;
+    return TakeBackOnEscape(Label, Value, Before) || bChanged;
+}
+
+bool SUI::DragFloat(FStringView Id, float& Value, const FUIDragFloat& Options, FUISite Site)
+{
+    const FUIRecordScope Record("DragFloat", Id, "Field, Text, FramePadding, Rounding, TextSize", Site);
+    const FString Label = FString::Format("##{}", Id);
+
+    // A small value shows its first digits, such as 0.001, which the decimals alone would hide
+    const float Size = FMath::Abs(Value);
+    const bool bSmall = Size >= SmallestShown && Size < SmallBelow;
+    const FString Number = bSmall ? FString("%.3g") : FString::Format("%.{}f", Options.Decimals);
+    const FString Format = Options.Unit.IsEmpty() ? Number : FString::Format("{} {}", Number, Options.Unit);
     const bool bLimited = Options.Min > -3.0e38f || Options.Max < 3.0e38f;
-    const bool bChanged = ImGui::DragFloat(Label.GetCStr(), &Value, Options.Speed, Options.Min, Options.Max, Format.GetCStr(), bLimited ? ImGuiSliderFlags_AlwaysClamp : ImGuiSliderFlags_None);
+    const float Before = Value;
+    bool bChanged = ImGui::DragFloat(Label.GetCStr(), &Value, Options.Speed, Options.Min, Options.Max, Format.GetCStr(), bLimited ? ImGuiSliderFlags_AlwaysClamp : ImGuiSliderFlags_None);
+    bChanged = TakeBackOnEscape(Label, Value, Before) || bChanged;
     if (Options.Edge.A > 0)
     {
         const ImVec2 Min = ImGui::GetItemRectMin();
@@ -381,11 +506,15 @@ bool SUI::DragFloat(FStringView Id, float& Value, const FUIDragFloat& Options)
     return bChanged;
 }
 
-bool SUI::SliderFloat(FStringView Id, float& Value, float Min, float Max, int32 Decimals)
+bool SUI::SliderFloat(FStringView Id, float& Value, float Min, float Max, int32 Decimals, FUISite Site)
 {
+    const FUIRecordScope Record("SliderFloat", Id, "Field, Accent, Text, FramePadding, Rounding", Site);
     const FString Label = FString::Format("##{}", Id);
     const FString Format = FString::Format("%.{}f", Decimals);
-    return ImGui::SliderFloat(Label.GetCStr(), &Value, Min, Max, Format.GetCStr(), ImGuiSliderFlags_AlwaysClamp);
+    const float Before = Value;
+    const bool bChanged =
+        ImGui::SliderFloat(Label.GetCStr(), &Value, Min, Max, Format.GetCStr(), ImGuiSliderFlags_AlwaysClamp);
+    return TakeBackOnEscape(Label, Value, Before) || bChanged;
 }
 
 bool SUI::ColorHexField(FStringView Id, FColor& Value)
@@ -411,14 +540,18 @@ bool SUI::ColorHexField(FStringView Id, FColor& Value)
     }
     ImGui::SameLine(0.0f, ImGui::GetStyle().ItemInnerSpacing.x);
     ImGui::SetNextItemWidth(FMath::Max(Width - Swatch - ImGui::GetStyle().ItemInnerSpacing.x, 1.0f));
-    FString Text = Value.ToText();
-    if (TextField("Hex", Text, "", EUIFont::Mono))
+    FUIValueField Options;
+    Options.Font = EUIFont::Mono;
+    Options.Check = [](FStringView Typed) -> TResult<void>
     {
-        if (const TOptional<FColor> Typed = FColor::FromText(Text.View().TrimStartAndEnd()))
-        {
-            Value = *Typed;
-            bChanged = true;
-        }
+        return FColor::FromText(Typed.TrimStartAndEnd()).IsSet() ? TResult<void>() : MakeError("Write #RRGGBB or #RRGGBBAA.");
+    };
+    const FString Before = Value.ToText();
+    FString Text = Before;
+    if (ValueField("Hex", Text, Options) == EUIFieldEvent::Submitted && Text != Before)
+    {
+        Value = FColor::FromText(Text.View().TrimStartAndEnd()).Get(Value);
+        bChanged = true;
     }
     ImGui::PopID();
     return bChanged;

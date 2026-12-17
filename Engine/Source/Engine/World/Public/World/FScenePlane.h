@@ -3,10 +3,7 @@
 #include "Components/ComponentsTypes.h"
 #include "CoreMinimal.h"
 
-// A scene's 2D plane in the 3D world. Top-down: 2D x is world +Y, 2D y is world +X, depth is Z,
-// and a 2D angle is where the entity's forward axis points. Side: 2D x is world +Y, 2D y is
-// world +Z, depth is X, and a 2D angle is where the entity's right axis points. Angles are in
-// radians, counterclockwise from the screen's right
+// A scene's 2D plane in the 3D world, with its axes, depth and angle conventions
 struct FScenePlane final
 {
 public: // Functions
@@ -16,13 +13,13 @@ public: // Functions
     /** The 2D position of a world location */
     [[nodiscard]] constexpr FVector2 ToPlane(const FVector& Location) const
     {
-        return Plane == EScenePlane::Side ? FVector2{Location.Y, Location.Z} : FVector2{Location.Y, Location.X};
+        return Plane == EScenePlane::Side ? FVector2(Location.Y, Location.Z) : FVector2(Location.Y, Location.X);
     }
 
     /** The world location of a 2D position, at Depth */
     [[nodiscard]] constexpr FVector FromPlane(FVector2 Position, float Depth = 0.0f) const
     {
-        return Plane == EScenePlane::Side ? FVector{Depth, Position.X, Position.Y} : FVector{Position.Y, Position.X, Depth};
+        return Plane == EScenePlane::Side ? FVector(Depth, Position.X, Position.Y) : FVector(Position.Y, Position.X, Depth);
     }
 
     /** How far a world location lies off the plane */

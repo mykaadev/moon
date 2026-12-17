@@ -1,0 +1,12 @@
+[Object]
+Id = "c9f2a728-04f7-5303-aab9-767dbcf03880"
+Name = "Mirrored Block"
+Format = 1
+
+[Components.Transform]
+Local.Location = [800.0, 200.0, 150.0]
+Local.Scale = [-2.5, 6.0, 3.0]
+
+[Components.StaticMesh]
+Mesh = "4a40203b-7a97-4e2a-a2ef-15a40638ddd1"
+Material = "7ec48b54-8c87-4619-aca1-a708ab8930d5"

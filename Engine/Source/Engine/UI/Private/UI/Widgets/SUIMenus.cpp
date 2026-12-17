@@ -3,6 +3,8 @@
 #include "UI/Library/FUIImGui.h"
 #include "UI/Library/FUILayouts.h"
 #include "UI/MUIContext.h"
+#include "UI/MUIWidgetRecorder.h"
+#include "UI/Widgets/FUIRecordScope.h"
 #include "UI/Widgets/SUIDraw.h"
 
 #include <imgui_internal.h>
@@ -12,7 +14,7 @@ void SUI::ClosePopup()
     ImGui::CloseCurrentPopup();
 }
 
-bool SUI::BeginMainMenuBar()
+bool SUI::BeginMainMenuBar(FUISite Site)
 {
     // A 30 px bar: the frame padding sets its height, and the menus in it keep the usual padding
     const float BarHeight = Scaled(30.0f);
@@ -20,17 +22,22 @@ bool SUI::BeginMainMenuBar()
     ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(ImGui::GetStyle().FramePadding.x, Padding));
     const bool bOpen = ImGui::BeginMainMenuBar();
     ImGui::PopStyleVar();
+    if (bOpen)
+    {
+        BeginRecordedWindow("MenuBar", "Main Menu", "Chrome, Line, FramePadding", Site);
+    }
     return bOpen;
 }
 
 void SUI::EndMainMenuBar()
 {
+    EndRecordedContainer();
     ImGui::EndMainMenuBar();
 }
 
 bool SUI::BeginBottomBar(FStringView Id, float Height, EUISurface Surface)
 {
-    // A side bar of the main viewport: ImGui takes its height out of the work area that the dock space fills
+    // A side bar of the main viewport: ImGui takes its height out of the work area
     const FUIColors& Colors = GetStyle().Colors;
     ImGui::PushStyleColor(ImGuiCol_WindowBg, FUIImGui::ToVec4(FUIStyles::GetSurfaceColor(GetStyle(), Surface)));
     ImGui::PushStyleColor(ImGuiCol_MenuBarBg, FUIImGui::ToVec4(FUIStyles::GetSurfaceColor(GetStyle(), Surface)));
@@ -56,10 +63,9 @@ void SUI::MenuBarBrand(FStringView Name)
     SameLine(Scaled(10.0f));
 }
 
-bool SUI::BeginMenu(FStringView Label, bool bEnabled)
+bool SUI::BeginMenu(FStringView Label, bool bEnabled, FUISite Site)
 {
-    // The menu's window takes the border while it begins
-    // Inside a menu, the label lines up with the items' titles, after their mark column
+    // The menu window takes the border while it begins
     const FString Text(Label);
     const bool bInMenu = ImGui::GetCurrentWindow()->DC.LayoutType == ImGuiLayoutType_Vertical;
     const float Indent = Scaled(12.0f) + Scaled(8.0f);
@@ -80,11 +86,22 @@ bool SUI::BeginMenu(FStringView Label, bool bEnabled)
             Outer->DC.CursorPos.x = Outer->Pos.x + Outer->DC.Indent.x + Outer->DC.ColumnsOffset.x;
         }
     }
+
+    // The menu's title is the last item, in the window that holds it
+    if (MUIWidgetRecorder* const Recorder = FindRecording())
+    {
+        Recorder->AddLastWidget("Menu", Label, "Hover, Text", Site);
+    }
+    if (bOpen)
+    {
+        BeginRecordedWindow("Popup", Label, "Raised, PopupLine, WindowPadding", Site);
+    }
     return bOpen;
 }
 
 void SUI::EndMenu()
 {
+    EndRecordedContainer();
     ImGui::EndMenu();
 }
 
@@ -94,22 +111,28 @@ void SUI::OpenPopupMenu(FStringView Id)
     ImGui::OpenPopup(Name.GetCStr());
 }
 
-bool SUI::BeginPopupMenu(FStringView Id)
+bool SUI::BeginPopupMenu(FStringView Id, FUISite Site)
 {
     const FString Name(Id);
     ImGui::PushStyleColor(ImGuiCol_Border, FUIImGui::ToVec4(GetStyle().Colors.PopupLine));
     const bool bOpen = ImGui::BeginPopup(Name.GetCStr());
     ImGui::PopStyleColor();
+    if (bOpen)
+    {
+        BeginRecordedWindow("Popup", Id, "Raised, PopupLine, WindowPadding", Site);
+    }
     return bOpen;
 }
 
 void SUI::EndPopupMenu()
 {
+    EndRecordedContainer();
     ImGui::EndPopup();
 }
 
-bool SUI::MenuItem(FStringView Label, FStringView Shortcut, bool bChecked, bool bEnabled, FStringView Badge)
+bool SUI::MenuItem(FStringView Label, FStringView Shortcut, bool bChecked, bool bEnabled, FStringView Badge, FUISite Site)
 {
+    const FUIRecordScope Record("MenuItem", Label, "Raised, Hover, Text, Accent", Site);
     return SUIDraw::MenuRow(Label, bChecked ? EUIMenuMark::Check : EUIMenuMark::None, Label, Shortcut, bEnabled, EUITone::Normal, Badge);
 }
 
@@ -120,11 +143,11 @@ bool SUI::ToneMenuItem(FStringView Label, FStringView Shortcut, EUITone Tone, bo
 
 void SUI::PanelMenuItems()
 {
-    MUIContext& Context = MUIContext::Get();
+    MUIContext& Context = MUIContext::GetCurrent();
     MUIPanelRegistry& Panels = Context.GetPanels();
 
     // Groups in the order their first panel registered
-    TArray<FString> Groups;
+    TArray<FName> Groups;
     for (const FUIPanel& Panel : Panels.GetPanels())
     {
         Groups.AddUnique(Panel.Desc.Group);
@@ -135,9 +158,9 @@ void SUI::PanelMenuItems()
         return;
     }
 
-    for (const FString& Group : Groups)
+    for (const FName Group : Groups)
     {
-        SUIDraw::MenuSection(Group);
+        SUIDraw::MenuSection(Group.GetText());
         for (const FUIPanel& Panel : Panels.GetPanels())
         {
             if (Panel.Desc.Group != Group)
@@ -145,7 +168,7 @@ void SUI::PanelMenuItems()
                 continue;
             }
             const EUIMenuMark Mark = Panel.bOpen ? EUIMenuMark::Check : EUIMenuMark::None;
-            if (SUIDraw::MenuRow(Panel.Desc.Id, Mark, Panel.Desc.Title, "", true))
+            if (SUIDraw::MenuRow(Panel.Desc.Id.GetText(), Mark, Panel.Desc.Title, "", true))
             {
                 if (Panel.bOpen && Context.IsPanelInFront(Panel.Desc.Id) && Panel.Desc.bCanClose)
                 {
@@ -163,7 +186,7 @@ void SUI::PanelMenuItems()
 void SUI::LayoutMenuItems()
 {
     // The program's own layout as Default, then the ones people saved
-    MUIContext& Context = MUIContext::Get();
+    MUIContext& Context = MUIContext::GetCurrent();
     const FString Default = Context.GetDefaultLayout();
     const FString Current = Context.GetLayoutName();
     // Every preset is reached through Default, so a preset in use marks it

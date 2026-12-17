@@ -3,7 +3,7 @@
 #include "CoreMinimal.h"
 #include "UI/Data/FUILayout.h"
 
-// Reads and writes layout files, knows the preset layouts, and answers questions about a layout's tree
+// Reads and writes layout files and knows the preset layouts
 class FUILayouts final
 {
 public: // Functions
@@ -25,7 +25,7 @@ public: // Functions
     [[nodiscard]] static FString GetFilePath(FStringView Name, FStringView Directory);
 
     /** The layout Name: a preset, or else the file Name.toml in Directory. Directory may be empty */
-    [[nodiscard]] static TResult<FUILayout> Find(FStringView Name, FStringView Directory);
+    [[nodiscard]] static TResult<FUILayout> FindLayout(FStringView Name, FStringView Directory);
 
     /** Writes Layout to Layout.Name.toml in Directory, creating the directory when missing */
     [[nodiscard]] static TResult<void> Save(const FUILayout& Layout, FStringView Directory);
@@ -36,8 +36,7 @@ public: // Functions
     /** True when Name is a preset's name, compared without regard to case */
     [[nodiscard]] static bool IsPreset(FStringView Name);
 
-    /** Fails with a message when Name cannot name a saved layout: empty, a preset's name, or with a character other
-        than letters, digits, spaces, '-' and '_' */
+    /** Fails with a message when Name cannot name a saved layout */
     [[nodiscard]] static TResult<void> CheckName(FStringView Name);
 
     /** Layout's node with Id, or null */
@@ -55,18 +54,37 @@ public: // Functions
     /** What Layout shows, without sizes: the splits, the tabs, the floating panels and the open panels */
     [[nodiscard]] static FString GetShape(const FUILayout& Layout);
 
+    /** Every panel id that Layout names, sorted and once each */
+    [[nodiscard]] static TArray<FString> GetPanelIds(const FUILayout& Layout);
+
 private: // Types
     // A layout compiled into the program
     struct FPreset final
     {
         /** The name shown in menus */
-        FStringView Name;
+        FString Name;
+
+        /** Where the menu lists it, lowest first */
+        int64 Order = 0;
 
         /** The layout file's text */
         FStringView Text;
     };
 
+    // A preset file embedded while building
+    struct FPresetFile final
+    {
+        /** The file's path from its module's folder, for error messages */
+        FStringView Path;
+
+        /** The file's text */
+        FStringView Text;
+    };
+
 private: // Functions
+    /** Every preset file in the Config/Layouts folder of the program and of the modules it links */
+    [[nodiscard]] static TArrayView<const FPresetFile> GetPresetFiles();
+
     /** The presets, in menu order */
     [[nodiscard]] static TArrayView<const FPreset> GetPresets();
 

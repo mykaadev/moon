@@ -1,0 +1,16 @@
+[Object]
+Id = "8ba59b67-f106-53d5-8a3a-bf5133aa6e25"
+Name = "Rocket Pad"
+Format = 1
+
+[Components.Transform]
+Local.Location = [-2050.0, -380.0, 6.0]
+Local.Scale = [5.0, 5.0, 0.12]
+
+[Components.StaticMesh]
+Mesh = "3af5b6f6-d533-4c91-b6ea-11eba362b4f7"
+Material = "7ec48b54-8c87-4619-aca1-a708ab8930d5"
+
+[Components.Collider3D]
+Shape = "Box"
+Size = [72.0, 72.0, 100.0]

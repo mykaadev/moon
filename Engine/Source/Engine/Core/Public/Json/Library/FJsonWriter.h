@@ -3,11 +3,7 @@
 #include "CoreMinimal.h"
 #include "Json/JsonTypes.h"
 
-// Writes JSON text on one line, as tools and agents read it: the CLI's results and trace
-// exports, and later the test reporter and the MCP adapter. Values are written first, then put in
-// arrays and objects
-//
-//     const FString Line = FJsonWriter::Object({{"command", FJsonWriter::String(Command)}, {"ok", FJsonWriter::Bool(true)}});
+// Writes one-line JSON for tools and agents
 class FJsonWriter final
 {
 public: // Functions
@@ -19,7 +15,7 @@ public: // Functions
     /** A whole number */
     [[nodiscard]] static FString Integer(int64 Value);
 
-    /** A number in the shortest text that reads back the same; null when it is not finite, which JSON cannot hold */
+    /** A number in the shortest text that reads back the same */
     [[nodiscard]] static FString Number(double Value);
 
     /** true or false */

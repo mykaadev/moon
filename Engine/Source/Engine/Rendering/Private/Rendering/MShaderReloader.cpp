@@ -5,7 +5,7 @@
 #include "FileSystem/MFileWatcher.h"
 #include "Platform/MProcess.h"
 
-static constexpr FLogCategory LogShaders{"Shaders"};
+static constexpr FLogCategory LogShaders = FLogCategory("Shaders");
 
 TResult<TUniquePtr<MShaderReloader>> MShaderReloader::Create(FStringView Directory, FStringView Compiler)
 {
@@ -82,7 +82,8 @@ TArray<MShaderReloader::FCompiled> MShaderReloader::Update()
         {
             // SPIR-V is a list of 32-bit words, written lowest byte first
             const TArray<uint8>& Code = Bytes.GetValue();
-            FCompiled Shader{.Name = Compile.Name, .Spirv = {}};
+            FCompiled Shader;
+            Shader.Name = Compile.Name;
             Shader.Spirv.Reserve(Code.Num() / 4);
             for (int32 Byte = 0; Byte < Code.Num(); Byte += 4)
             {
@@ -108,8 +109,7 @@ TArray<FString> MShaderReloader::FindShadersToCompile(FStringView Path)
         return Shaders;
     }
 
-    // A module is shared code with no entry points: the shaders that import it, directly or through other
-    // modules, are compiled instead
+    // A module is shared code with no entry points, so the shaders that import it are compiled
     const FString Import = FString::Format("import {};", FPath::GetBaseFileName(Path));
     const TResult<TArray<FString>> Files = FFileSystem::ListFiles(FPath::GetDirectory(Path));
     if (Files.IsOk())
@@ -161,14 +161,18 @@ void MShaderReloader::StartCompile(FStringView Path)
     // The same options as the build's, into a file of its own
     const FString Output = FPath::Combine(
         FFileSystem::GetTempDirectory(), FString::Format("moon-{}-{}.spv", Name, reinterpret_cast<uintptr_t>(this)));
-    TResult<TUniquePtr<MProcess>> Process = MProcess::Create(
-        {.Arguments = {Compiler, FString(Path), "-target", "spirv", "-fvk-use-entrypoint-name", "-O2", "-o", Output},
-            .WorkingDirectory = {}});
+    FProcessDesc Desc;
+    Desc.Arguments = {Compiler, FString(Path), "-target", "spirv", "-fvk-use-entrypoint-name", "-O2", "-o", Output};
+    TResult<TUniquePtr<MProcess>> Process = MProcess::Create(Desc);
     if (Process.IsError())
     {
         FLog::Error(LogShaders, "Cannot start the shader compiler: {}", Process.GetError().Message);
         return;
     }
     FLog::Info(LogShaders, "Compiling the shader {}.", Name);
-    Running.Add(FCompile{.Name = Name, .Output = Output, .Process = Process.StealValue(), .Log = {}});
+    FCompile Started;
+    Started.Name = Name;
+    Started.Output = Output;
+    Started.Process = Process.StealValue();
+    Running.Add(MoveTemp(Started));
 }

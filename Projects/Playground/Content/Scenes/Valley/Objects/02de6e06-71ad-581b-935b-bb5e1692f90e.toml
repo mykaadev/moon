@@ -1,0 +1,11 @@
+[Object]
+Id = "02de6e06-71ad-581b-935b-bb5e1692f90e"
+Name = "Sea"
+Format = 1
+
+[Components.Transform]
+Local.Location = [0.0, 0.0, -1100.0]
+
+[Components.Collider3D]
+Shape = "Box"
+Size = [1000000.0, 1000000.0, 1000.0]

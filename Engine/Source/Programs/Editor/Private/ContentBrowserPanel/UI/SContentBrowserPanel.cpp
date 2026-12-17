@@ -1,13 +1,12 @@
 #include "ContentBrowserPanel/UI/SContentBrowserPanel.h"
 #include "UI/Library/FUIStyles.h"
 
-#include "Application/MApplication.h"
-#include "Common/Library/FAssetPlacement.h"
-#include "Common/UI/SAssetThumbnail.h"
-#include "Common/UI/SMenuList.h"
 #include "ContentBrowserPanel/Library/FContentBrowser.h"
 #include "MEditor.h"
-#include "UI/MUIContext.h"
+#include "Menus/FEditorMenus.h"
+#include "Menus/UI/SMenuList.h"
+#include "Panels/FEditorPanels.h"
+#include "Thumbnails/UI/SAssetThumbnail.h"
 #include "UI/Widgets/SUI.h"
 #include "UI/Widgets/SUICanvas.h"
 
@@ -17,40 +16,39 @@ static constexpr float MinFoldersWidth = 90.0f;
 /** The narrowest the details may be, in pixels before scaling */
 static constexpr float MinDetailsWidth = 160.0f;
 
+/** The type of drag that carries a folder's path, from its tile to another folder */
+static constexpr FStringView FolderDrag = "Content.Folder";
+
 /** The room the tiles keep between the folders and the details, in pixels before scaling */
 static constexpr float MinTilesWidth = 120.0f;
 
 SContentBrowserPanel::SContentBrowserPanel(MEditor& InEditor)
-    : SEditorPanel(InEditor)
-{
-}
-
-SContentBrowserPanel::~SContentBrowserPanel() = default;
-
-void SContentBrowserPanel::OnStart()
+    : MEditorTool(InEditor), Editor(InEditor)
 {
     FContentBrowser::Start(Data, Editor);
+    FUIPanelDesc Panel = FUIPanelDesc(FEditorPanels::ContentBrowser, "Content Browser");
+    Panel.Group = FUIPanelGroups::Assets;
+    Panel.bMainSection = true;
+    Panel.MenuOrder = 10;
+    Panel.ToggleCommand = "content.toggle";
+    Panel.Icon = EUIIcon::Folder;
+    Panel.DefaultDock = EUIDock::Bottom;
+    Panel.bOpenByDefault = true;
+    Panel.Draw = [this]()
+    {
+        Draw();
+    };
+    RegisterPanel(MoveTemp(Panel));
 }
 
-void SContentBrowserPanel::OnStop()
+SContentBrowserPanel::~SContentBrowserPanel()
 {
     FContentBrowser::Stop(Editor);
 }
 
-TArray<FUIPanelDesc> SContentBrowserPanel::MakeTabs()
+void SContentBrowserPanel::Update()
 {
-    return {FUIPanelDesc{
-        .Id = FString(FContentBrowser::PanelId),
-        .Title = "Content Browser",
-        .Group = "Assets",
-        .Icon = EUIIcon::Folder,
-        .DefaultDock = EUIDock::Bottom,
-        .bOpenByDefault = true,
-        .Draw = [this]()
-    {
-        Draw();
-    },
-    }};
+    SMenuList::Notify(FContentBrowser::TakeFiles(Data, Editor));
 }
 
 void SContentBrowserPanel::BrowseTo(FAssetId Id)
@@ -60,10 +58,11 @@ void SContentBrowserPanel::BrowseTo(FAssetId Id)
 
 void SContentBrowserPanel::Draw()
 {
-    SMenuList::Notify(FContentBrowser::Update(Data, Editor));
+    FContentBrowser::Update(Data, Editor, SUI::IsPanelPressed());
+    RunKeys();
     DrawToolBar();
 
-    // Three columns: the folders, the tiles and the selected asset's details, with a bar between each that a drag moves
+    // Three columns: folders, tiles and the selected asset's details, with draggable bars
     const FVector2 Room = SUI::GetAvailableSize();
     const float Spacing = SUI::GetItemSpacing().X;
     const float Scale = SUI::Scaled(1.0f);
@@ -84,6 +83,24 @@ void SContentBrowserPanel::Draw()
     FContentBrowser::SetDetailsWidth(Data, Editor, Details / Scale, bDetailsDone);
     SUI::SameLine(0.0f);
     DrawDetails(Details, Room.Y);
+}
+
+void SContentBrowserPanel::RunKeys()
+{
+    if (!SUI::IsPanelFocused())
+    {
+        return;
+    }
+
+    // Held, so that Del or Ctrl Z here never changes the scene
+    for (const FContentKeyView& Key : FContentBrowser::GetKeys(Editor))
+    {
+        SUI::HoldShortcut(Key.Keys);
+        if (SUI::IsShortcutPressed(Key.Keys))
+        {
+            SMenuList::Notify(FContentBrowser::Run(Data, Editor, Key.Action));
+        }
+    }
 }
 
 void SContentBrowserPanel::DrawToolBar()
@@ -115,7 +132,7 @@ void SContentBrowserPanel::DrawCrumbs()
     }
     SUI::SameLine(6.0f);
 
-    // A click on a folder of the breadcrumb goes there
+    // A click on a folder of the breadcrumb goes there, and what is dropped on it moves there
     const TArray<FContentCrumbView> Crumbs = FContentBrowser::GetCrumbs(Data);
     for (int32 Index = 0; Index < Crumbs.Num(); ++Index)
     {
@@ -130,6 +147,7 @@ void SContentBrowserPanel::DrawCrumbs()
         {
             FContentBrowser::ShowFolder(Data, Crumbs[Index].Path);
         }
+        TakeDrop(SUI::GetDrop(FEditorMenus::AssetDrag.GetText()), SUI::GetDrop(FolderDrag), Crumbs[Index].Path);
     }
 }
 
@@ -149,7 +167,7 @@ void SContentBrowserPanel::DrawSearchAndImport()
     SUI::SameLine();
     const int32 Filters = Data.TypeFilters.Num();
     const FString FilterTip = Filters > 0 ? FString::Format("Filter\n{} on.", Filters) : FString("Filter");
-    if (SUI::IconButton(EUIIcon::Filter, FilterTip, Filters > 0 ? EUIButton::Outline : EUIButton::Ghost))
+    if (SUI::IconButton(EUIIcon::Funnel, FilterTip, Filters > 0 ? EUIButton::Outline : EUIButton::Ghost))
     {
         SUI::OpenPopupMenu("Content.Filter");
     }
@@ -168,7 +186,7 @@ void SContentBrowserPanel::DrawSearchAndImport()
     }
     SUI::Tooltip(FContentBrowser::GetImportTooltip(Data));
     SUI::SameLine();
-    if (SUI::IconButton(EUIIcon::More, "More\nTile Size.", EUIButton::Ghost))
+    if (SUI::IconButton(EUIIcon::Ellipsis, "More\nNew Folder, Tile Size.", EUIButton::Ghost))
     {
         SUI::OpenPopupMenu("Content.More");
     }
@@ -190,38 +208,90 @@ void SContentBrowserPanel::DrawMenu(const TArray<FMenuItem>& Items)
 
 void SContentBrowserPanel::DrawFolders(float Width, float Height)
 {
-    // A striped tree: a line down each level, then the folder's icon and name; its count is in the tooltip
+    // A striped tree: a line down each level, then the folder's icon and name
     static constexpr float LevelStep = 14.0f;
-    SUI::BeginRegion("Folders", {Width, Height}, true);
-    const FUIColumn Columns[] = {
-        {.Label = "Folder", .Width = 0.0f},
-    };
+    TOptional<FString> Shown;
+    bool bOpenMenu = false;
+    SUI::BeginRegion("Folders", FVector2(Width, Height), true);
+    static constexpr FUIColumn Columns[] = {FUIColumn::Stretched("Folder")};
     if (SUI::BeginTable("Folders", Columns, 0.0f, false))
     {
-        for (const FContentFolderView& Folder : FContentBrowser::GetFolders(Data, Editor))
+        for (const FContentFolderView& Folder : FContentBrowser::GetFolders(Data))
         {
+            const bool bShown = Folder.Path == Data.Folder;
             SUI::TableRow();
             SUI::TableColumn();
-            if (SUI::SelectableRow(FString::Format("Folder.{}", Folder.Path), Folder.bSelected))
+            if (SUI::SelectableRow(FString::Format("Folder.{}", Folder.Path), bShown))
             {
-                FContentBrowser::ShowFolder(Data, Folder.Path);
+                Shown = Folder.Path;
+            }
+            TakeDrop(SUI::GetDrop(FEditorMenus::AssetDrag.GetText()), SUI::GetDrop(FolderDrag), Folder.Path);
+            if (SUI::WasRightClicked())
+            {
+                FContentBrowser::SelectFolder(Data, Folder.Path);
+                bOpenMenu = true;
             }
             SUI::Tooltip(FString::FormatCount(Folder.Count, "asset", "assets"));
+            if (FContentBrowser::TakeRevealFolder(Data, Folder))
+            {
+                SUI::RevealLast();
+            }
             SUI::IndentGuides(Folder.Depth, LevelStep);
             SUI::Indent(static_cast<float>(Folder.Depth) * LevelStep);
-            SUI::Icon(Folder.bSelected ? EUIIcon::FolderOpen : EUIIcon::Folder, Folder.bSelected ? SUI::GetStyle().Colors.FolderCurrent : SUI::GetStyle().Colors.Folder);
+            SUI::Icon(bShown ? EUIIcon::FolderOpen : EUIIcon::Folder, bShown ? SUI::GetStyle().Colors.FolderCurrent : SUI::GetStyle().Colors.Folder);
             SUI::SameLine(5.0f);
-            SUI::Text(Folder.Name, Folder.bSelected ? EUITone::Normal : EUITone::Muted);
+            SUI::Text(Folder.Name, bShown ? EUITone::Normal : EUITone::Muted);
             SUI::Unindent(static_cast<float>(Folder.Depth) * LevelStep);
         }
         SUI::EndTable();
     }
+    DrawPopupMenu("Content.TreeFolder", bOpenMenu, false);
     SUI::EndRegion();
+    RunDrop();
+    if (Shown.IsSet())
+    {
+        FContentBrowser::ShowFolder(Data, Shown.GetValue());
+    }
+}
+
+void SContentBrowserPanel::TakeDrop(const FUIDrop& Asset, const FUIDrop& Folder, FStringView Into)
+{
+    // Kept until the folders are drawn, since the move finds them again
+    if (Asset.bDropped || Folder.bDropped)
+    {
+        Dropped = Asset.bDropped ? Asset.Payload : Folder.Payload;
+        DroppedInto = FString(Into);
+        bDroppedFolder = !Asset.bDropped;
+    }
+}
+
+void SContentBrowserPanel::RunDrop()
+{
+    if (DroppedInto.IsEmpty())
+    {
+        return;
+    }
+    SMenuList::Notify(bDroppedFolder ? FContentBrowser::DropFolder(Data, Editor, Dropped, DroppedInto)
+                                     : FContentBrowser::DropAsset(Data, Editor, Dropped, DroppedInto));
+    DroppedInto.Clear();
+}
+
+void SContentBrowserPanel::DrawPopupMenu(FStringView Id, bool bOpen, bool bGround)
+{
+    if (bOpen)
+    {
+        SUI::OpenPopupMenu(Id);
+    }
+    if (SUI::BeginPopupMenu(Id))
+    {
+        DrawMenu(FContentBrowser::BuildAssetMenu(Data, Editor, bGround));
+        SUI::EndPopupMenu();
+    }
 }
 
 void SContentBrowserPanel::DrawTiles(float Width, float Height)
 {
-    SUI::BeginRegion("Tiles", {Width, Height});
+    SUI::BeginRegion("Tiles", FVector2(Width, Height));
 
     // Tiles at least as wide as their size asks fill the width
     const float Gap = SUI::Scaled(6.0f);
@@ -229,22 +299,22 @@ void SContentBrowserPanel::DrawTiles(float Width, float Height)
     const int32 Columns = FMath::Max(
         1, static_cast<int32>((Available + Gap) / (SUI::Scaled(FContentBrowser::GetTileMinWidth(Data)) + Gap)));
     const float TileWidth = (Available - Gap * static_cast<float>(Columns - 1)) / static_cast<float>(Columns);
-    const TArray<FContentTileView> Tiles = FContentBrowser::GetTiles(Data, Editor);
 
-    // Enter opens the selected asset while the panel has the keyboard, as a double click does
-    if (Data.Selected.IsValid() && SUI::IsPanelFocused() && SUI::IsShortcutPressed("Enter"))
-    {
-        SMenuList::Notify(FContentBrowser::Open(Editor, Data.Selected));
-    }
+    // Enter opens the selected tile while the panel has the keyboard, like a double click
+    const bool bEnter = !Data.bRenaming && SUI::IsPanelFocused() && SUI::IsShortcutPressed("Enter");
+    const FContentTileView* Opened = nullptr;
+    const TArray<FContentTileView>& Tiles = FContentBrowser::GetTiles(Data);
+    bool bOpenMenu = false;
     for (int32 Index = 0; Index < Tiles.Num(); ++Index)
     {
         if (Index % Columns != 0)
         {
             SUI::SameLine(6.0f);
         }
-        if (DrawTile(Tiles[Index], TileWidth))
+        const bool bDoubleClicked = DrawTile(Tiles[Index], TileWidth, bOpenMenu);
+        if (bDoubleClicked || (bEnter && FContentBrowser::IsSelected(Data, Tiles[Index])))
         {
-            SMenuList::Notify(FContentBrowser::Open(Editor, Tiles[Index].Id));
+            Opened = &Tiles[Index];
         }
         if (FContentBrowser::TakeReveal(Data, Tiles[Index]))
         {
@@ -253,123 +323,170 @@ void SContentBrowserPanel::DrawTiles(float Width, float Height)
     }
     if (Tiles.IsEmpty())
     {
-        SUI::TextWrapped(FContentBrowser::GetNoTilesText(Editor), EUITone::Faint);
+        SUI::TextWrapped(FContentBrowser::GetNoTilesText(Data, Editor), EUITone::Faint);
     }
 
-    // The right-clicked asset's menu, opened in the same region as its tile
-    if (bOpenAssetMenu)
-    {
-        SUI::OpenPopupMenu("Content.Asset");
-        bOpenAssetMenu = false;
-    }
-    if (SUI::BeginPopupMenu("Content.Asset"))
-    {
-        DrawMenu(FContentBrowser::BuildAssetMenu(Data, Editor));
-        SUI::EndPopupMenu();
-    }
+    // The menus open in the same region as the tiles
+    DrawPopupMenu("Content.Asset", bOpenMenu, false);
+    DrawPopupMenu("Content.Ground", !bOpenMenu && SUI::WasBackgroundRightClicked(), true);
     SUI::EndRegion();
+    RunDrop();
+    if (Opened != nullptr)
+    {
+        SMenuList::Notify(FContentBrowser::Open(Data, Editor, FContentTileView(*Opened)));
+    }
 }
 
-bool SContentBrowserPanel::DrawTile(const FContentTileView& Tile, float Width)
+bool SContentBrowserPanel::DrawTile(const FContentTileView& Tile, float Width, bool& bOutOpenMenu)
 {
     const FUIColors& Colors = SUI::GetStyle().Colors;
+    const bool bFolder = !Tile.Folder.IsEmpty();
+    const bool bRenaming = FContentBrowser::IsRenaming(Data, Tile);
     const float Padding = SUI::Scaled(4.0f);
     const float PictureHeight = SUI::Scaled(FContentBrowser::GetPictureHeight(Data));
-    const float LineHeight = SUI::GetLineHeight(EUIFont::Small);
-    const float Height = Padding * 2.0f + PictureHeight + SUI::Scaled(3.0f) + LineHeight * 3.0f;
-    const SUICanvas Canvas(FString::Format("Asset.{}", Tile.Id.ToString()), {Width, Height});
-
-    // Dragging the tile carries the asset to the view or to an asset field, its picture under the mouse
-    const bool bDragging = Canvas.BeginDragSource(FAssetPlacement::DragType, Tile.Id.ToString());
-    if (bDragging)
-    {
-        {
-            const float Side = SUI::Scaled(56.0f);
-            const SUICanvas Preview("DragPicture", {Side, Side});
-            SAssetThumbnail::Draw(Preview, Tile.Thumbnail, {0.0f, 0.0f}, {Side, Side}, SUI::Scaled(4.0f));
-        }
-        SUI::TextInFont(Tile.Name, EUIFont::Small, EUITone::Muted);
-        SUI::EndDragSource();
-    }
-    const FVector2 Size = Canvas.GetSize();
-    if (Tile.bSelected || Canvas.IsHovered())
-    {
-        Canvas.FillRect(FVector2::Zero(), Size, Tile.bSelected ? Colors.Accent.WithAlpha(46) : Colors.Hover, SUI::Scaled(4.0f));
-    }
-    if (Tile.bSelected)
-    {
-        Canvas.StrokeRect(FVector2::Zero(), Size, Colors.Accent, SUI::Scaled(2.0f), SUI::Scaled(4.0f));
-    }
-
-    // The picture of what the asset is
     const float PictureBottom = Padding + PictureHeight;
-    SAssetThumbnail::Draw(Canvas, Tile.Thumbnail, {Padding, Padding}, {Size.X - Padding, PictureBottom}, SUI::Scaled(3.0f));
+    const float LineHeight = SUI::GetLineHeight(EUIFont::Small);
+    const float Height = bRenaming ? PictureBottom : PictureBottom + Padding + SUI::Scaled(3.0f) + LineHeight * 3.0f;
+    SUI::BeginGroup();
+    bool bDoubleClicked = false;
+    {
+        const SUICanvas Canvas(FString::Format("Asset.{}", bFolder ? Tile.Folder : Tile.Id.ToString()), FVector2(Width, Height));
+        const FVector2 Size = Canvas.GetSize();
+        const bool bSelected = FContentBrowser::IsSelected(Data, Tile);
+        bool bDragging = false;
+        if (Canvas.IsVisible())
+        {
+            const FAssetThumbnailView Picture = bFolder ? FAssetThumbnailView() : FContentBrowser::GetPicture(Editor, Tile);
+            bDragging = DragTile(Canvas, Tile, Picture);
+            if (bSelected || Canvas.IsHovered())
+            {
+                Canvas.FillRect(FVector2::Zero(), Size, bSelected ? Colors.Accent.WithAlpha(46) : Colors.Hover, SUI::Scaled(4.0f));
+            }
+            if (bFolder)
+            {
+                Canvas.Icon(EUIIcon::Folder, FVector2(Size.X * 0.5f, Padding + PictureHeight * 0.5f), PictureHeight * 0.8f, Colors.Folder);
+            }
+            else
+            {
+                SAssetThumbnail::Draw(Canvas, Picture, FVector2(Padding, Padding),
+                    FVector2(Size.X - Padding, PictureBottom), SUI::Scaled(3.0f));
+            }
 
-    // The name in up to two lines, then the kind in its color
-    const float NameTop = PictureBottom + SUI::Scaled(3.0f);
-    {
-        const SUIFontScope Small(EUIFont::Small);
-        const float NameHeight =
-            Canvas.TextLines({Padding, NameTop}, Size.X - Padding * 2.0f, 2, Tile.Name, Colors.Text);
-        Canvas.TextInBox({Padding, NameTop + NameHeight}, {Size.X - Padding, NameTop + NameHeight + LineHeight},
-            Tile.TypeName, Tile.Thumbnail.Color);
+            // The name in up to two lines, then the type in its color, or where it is
+            if (!bRenaming)
+            {
+                const float NameTop = PictureBottom + SUI::Scaled(3.0f);
+                const SUIFontScope Small(EUIFont::Small);
+                const float NameHeight = Canvas.TextLines(FVector2(Padding, NameTop), Size.X - Padding * 2.0f, 2, Tile.Name, Colors.Text);
+                Canvas.TextInBox(FVector2(Padding, NameTop + NameHeight), FVector2(Size.X - Padding, NameTop + NameHeight + LineHeight),
+                    Tile.Detail, Tile.bShowsPlace ? Colors.TextFaint : Picture.Color);
+            }
+            if (FContentBrowser::IsCut(Data, Tile))
+            {
+                Canvas.FillRect(FVector2::Zero(), Size, Colors.Panel.WithAlpha(140));
+            }
+        }
+        const FUIDrop Asset = bFolder ? Canvas.GetDrop(FEditorMenus::AssetDrag.GetText()) : FUIDrop();
+        const FUIDrop Folder = bFolder ? Canvas.GetDrop(FolderDrag) : FUIDrop();
+        TakeDrop(Asset, Folder, Tile.Folder);
+        if (bSelected || Asset.bOver || Folder.bOver)
+        {
+            Canvas.StrokeRect(FVector2::Zero(), Size, Colors.Accent, SUI::Scaled(2.0f), SUI::Scaled(4.0f));
+        }
+
+        // A press selects, and of several selected tiles its release, as a drag takes them all
+        if (Canvas.WasRightClicked())
+        {
+            FContentBrowser::RightClick(Data, Tile);
+            bOutOpenMenu = true;
+        }
+        if (Canvas.WasClicked())
+        {
+            FContentBrowser::Press(Data, Tile, SUI::IsCtrlDown(), SUI::IsShiftDown());
+        }
+        else if (!Canvas.IsDragging(EUIMouseButton::Left))
+        {
+            FContentBrowser::Release(Data, Tile);
+        }
+        if (Canvas.IsHovered() && !bDragging)
+        {
+            SUI::Tooltip(FContentBrowser::GetTooltip(Editor, Tile));
+        }
+        bDoubleClicked = Canvas.WasDoubleClicked();
     }
-    if (Canvas.WasRightClicked())
+    if (bRenaming)
     {
-        FContentBrowser::Select(Data, Tile.Id);
-        bOpenAssetMenu = true;
+        DrawRenameField(Width);
     }
-    if (Canvas.WasClicked())
+    SUI::EndGroup();
+    return bDoubleClicked;
+}
+
+bool SContentBrowserPanel::DragTile(const SUICanvas& Canvas, const FContentTileView& Tile, const FAssetThumbnailView& Picture)
+{
+    // An asset goes to the view, an asset field or a folder; a folder goes to a folder
+    const bool bFolder = !Tile.Folder.IsEmpty();
+    if (!Canvas.BeginDragSource(bFolder ? FolderDrag : FEditorMenus::AssetDrag.GetText(), bFolder ? Tile.Folder : Tile.Id.ToString()))
     {
-        FContentBrowser::Select(Data, Tile.Id);
+        return false;
     }
-    if (!bDragging)
+    FContentBrowser::BeginDrag(Data);
+    if (!bFolder)
     {
-        SUI::Tooltip(Tile.Tooltip);
+        const float Side = SUI::Scaled(56.0f);
+        const SUICanvas Preview("DragPicture", FVector2(Side, Side));
+        SAssetThumbnail::Draw(Preview, Picture, FVector2(0.0f, 0.0f), FVector2(Side, Side), SUI::Scaled(4.0f));
     }
-    return Canvas.WasDoubleClicked();
+    const int32 Count = FContentBrowser::IsSelected(Data, Tile) ? Data.SelectedAssets.Num() : 1;
+    SUI::TextInFont(Count > 1 ? FString::Format("{} assets", Count) : Tile.Name, EUIFont::Small, EUITone::Muted);
+    SUI::EndDragSource();
+    return true;
+}
+
+void SContentBrowserPanel::DrawRenameField(float Width)
+{
+    const SUIFontScope Small(EUIFont::Small);
+    SUI::SetNextWidth(Width);
+    FString Name = FContentBrowser::GetNameToChange(Data, Editor);
+    FUIValueField Options;
+    Options.bFocus = FContentBrowser::TakeRenameFocus(Data);
+    Options.Check = [this](FStringView Typed)
+    {
+        return FContentBrowser::CheckName(Data, Editor, Typed);
+    };
+    if (SUI::ValueField("Rename", Name, Options) != EUIFieldEvent::None)
+    {
+        SMenuList::Notify(FContentBrowser::EndRename(Data, Editor, Name));
+    }
 }
 
 void SContentBrowserPanel::DrawDetails(float Width, float Height)
 {
-    SUI::BeginRegion("Details", {Width, Height}, true);
+    SUI::BeginRegion("Details", FVector2(Width, Height), true);
     const FContentDetailsView Details = FContentBrowser::GetDetails(Data, Editor);
-    if (!Details.bHasAsset)
+    if (Details.bHasSelection)
     {
-        SUI::EndRegion();
-        return;
+        DrawDetailsHeader(Details);
+        DrawAssetButtons(Details);
+        if (Details.bConfirmingDelete)
+        {
+            DrawDeleteConfirm(Details);
+        }
+        DrawReferences(Details);
     }
-    DrawDetailsHeader(Details);
-    DrawIdentity(Details);
-    DrawAssetButtons(Details);
-    if (Details.bConfirmingDelete)
-    {
-        DrawDeleteConfirm(Details);
-    }
-    DrawReferences(Details);
     SUI::EndRegion();
 }
 
 void SContentBrowserPanel::DrawDetailsHeader(const FContentDetailsView& Details)
 {
-    // The kind, the name (which Rename turns into a field), and a line about it
+    // The type, the name and a line about it; a mesh's numbers wrap in a narrow panel
     SUI::Tag(Details.TypeTag, Details.Tone);
-    SUI::SameLine();
-    if (Details.bRenaming)
+    if (!Details.Name.IsEmpty())
     {
-        SUI::SetNextWidth(SUI::GetAvailableSize().X);
-        FString Draft = Details.Draft;
-        if (SUI::TextField("Name", Draft, "New name"))
-        {
-            FContentBrowser::SetDraft(Data, Draft);
-        }
-    }
-    else
-    {
+        SUI::SameLine();
         SUI::Heading(Details.Name);
     }
     {
-        // A mesh's numbers wrap in a narrow panel
         const SUIFontScope Small(EUIFont::Small);
         SUI::TextWrapped(Details.Line, EUITone::Faint);
         if (!Details.MoreLine.IsEmpty())
@@ -381,14 +498,11 @@ void SContentBrowserPanel::DrawDetailsHeader(const FContentDetailsView& Details)
             }
         }
     }
-}
 
-void SContentBrowserPanel::DrawIdentity(const FContentDetailsView& Details)
-{
+    // Wrapped, so a long path keeps its name in view
     SUI::Space(4.0f);
-    if (SUI::BeginProperties("Place"))
+    if (!Details.Path.IsEmpty() && SUI::BeginProperties("Place"))
     {
-        // Wrapped, so a long path keeps its name in view
         SUI::Property("Path");
         {
             const SUIFontScope Mono(EUIFont::MonoSmall);
@@ -396,118 +510,141 @@ void SContentBrowserPanel::DrawIdentity(const FContentDetailsView& Details)
         }
         SUI::EndProperties();
     }
-    if (!Details.Note.IsEmpty())
-    {
-        SUI::TextWrapped(Details.Note, Details.bNoteFailed ? EUITone::Error : EUITone::Ok);
-    }
 }
 
 void SContentBrowserPanel::DrawAssetButtons(const FContentDetailsView& Details)
 {
-    // A playing game keeps its files
+    // A playing game keeps its files, and a module always; its asset can only be duplicated
     SUI::Space(4.0f);
+    const bool bKept = !Details.KeptText.IsEmpty();
+    TOptional<EContentAction> Action;
+    const auto Button = [&Action](FStringView Label, EContentAction Does, EUIButton Type = EUIButton::Secondary)
+    {
+        if (SUI::Button(Label, Type))
+        {
+            Action = Does;
+        }
+        SUI::SameLine(4.0f);
+    };
     {
         const SUIDisabledScope Disabled(!Details.bCanEdit);
-        if (Details.bRenaming)
+        if (Details.bCanRename && !bKept)
         {
-            if (SUI::Button("Rename", EUIButton::Primary))
-            {
-                FContentBrowser::ConfirmRename(Data, Editor);
-            }
-            SUI::SameLine();
-            if (SUI::Button("Cancel", EUIButton::Ghost))
-            {
-                FContentBrowser::CancelRename(Data);
-            }
+            Button("Rename", EContentAction::Rename);
         }
-        else
+        if (!Details.TypeTag.Equals("FOLDER"))
         {
-            if (SUI::Button("Rename", EUIButton::Secondary))
-            {
-                FContentBrowser::StartRename(Data, Editor);
-            }
-            SUI::SameLine(4.0f);
-            if (SUI::Button("Duplicate", EUIButton::Secondary))
-            {
-                FContentBrowser::Duplicate(Data, Editor);
-            }
-            SUI::SameLine(4.0f);
+            Button("Duplicate", EContentAction::Duplicate);
+        }
+        if (!bKept)
+        {
             if (SUI::Button("Move\xE2\x80\xA6", EUIButton::Secondary))
             {
-                FContentBrowser::StartMove(Data, Editor);
+                FContentBrowser::SetMoveTarget(Data, Data.Folder);
                 SUI::OpenPopupMenu("Content.Move");
             }
             SUI::SameLine(4.0f);
-            if (SUI::Button("Delete", EUIButton::Danger))
-            {
-                FContentBrowser::AskDelete(Data);
-            }
+            Button("Delete", EContentAction::Delete, EUIButton::Danger);
         }
+    }
+    SUI::Space(0.0f);
+    if (bKept)
+    {
+        SUI::TextWrapped(Details.KeptText, EUITone::Faint);
     }
     if (SUI::BeginPopupMenu("Content.Move"))
     {
         DrawMoveMenu();
         SUI::EndPopupMenu();
     }
+    if (Action.IsSet())
+    {
+        SMenuList::Notify(FContentBrowser::Run(Data, Editor, Action.GetValue()));
+    }
 }
 
 void SContentBrowserPanel::DrawReferences(const FContentDetailsView& Details)
 {
+    // A click on a row shows that asset
+    FAssetId Shown;
     SUI::Space(6.0f);
     SUI::SectionLabel(Details.ReferencesTitle);
     if (Details.References.IsEmpty())
     {
-        SUI::Text("Nothing uses this asset yet.", EUITone::Faint);
+        SUI::Text("Nothing uses this yet.", EUITone::Faint);
     }
-    for (const FContentReferenceView& Reference : Details.References)
+    for (int32 Index = 0; Index < Details.References.Num(); ++Index)
     {
-        SUI::Icon(EUIIcon::Reference, EUITone::Faint);
+        const FContentReferenceView& Reference = Details.References[Index];
+        if (Reference.Holder.IsValid())
+        {
+            if (SUI::SelectableRow(FString::Format("Reference.{}", Index), false))
+            {
+                Shown = Reference.Holder;
+            }
+            SUI::Tooltip(Reference.Reason.IsEmpty() ? FString::Format("Show {}", Reference.Where) : Reference.Reason);
+        }
+        const bool bUnread = !Reference.Reason.IsEmpty();
+        SUI::Icon(bUnread ? EUIIcon::TriangleAlert : EUIIcon::Link, bUnread ? EUITone::Warning : EUITone::Faint);
         SUI::SameLine(5.0f);
         SUI::Text(Reference.Where, EUITone::Normal);
         SUI::SameLine();
         SUI::AlignRight(SUI::MeasureText(Reference.Field, EUIFont::MonoSmall));
-        SUI::TextInFont(Reference.Field, EUIFont::MonoSmall, EUITone::Faint);
+        SUI::TextInFont(Reference.Field, EUIFont::MonoSmall, bUnread ? EUITone::Warning : EUITone::Faint);
     }
-    SUI::Space(4.0f);
-    SUI::SectionLabel("Depends on");
-    if (Details.Dependencies.IsEmpty())
+    if (Details.bOneAsset)
     {
-        SUI::Text("none", EUITone::Faint);
-    }
-    for (const FContentDependencyView& Dependency : Details.Dependencies)
-    {
-        if (SUI::SelectableRow(FString::Format("Dependency.{}", Dependency.Id.ToString()), false))
+        SUI::Space(4.0f);
+        SUI::SectionLabel("Depends on");
+        if (Details.Dependencies.IsEmpty())
         {
-            FContentBrowser::SelectDependency(Data, Dependency.Id);
+            SUI::Text("none", EUITone::Faint);
         }
-        SUI::Tooltip(Dependency.Path);
-        SUI::TextInFont(Dependency.Name, EUIFont::Small, EUITone::Muted);
+        for (const FContentDependencyView& Dependency : Details.Dependencies)
+        {
+            if (SUI::SelectableRow(FString::Format("Dependency.{}", Dependency.Id.ToString()), false))
+            {
+                Shown = Dependency.Id;
+            }
+            SUI::Tooltip(Dependency.Path);
+            SUI::TextInFont(Dependency.Name, EUIFont::Small, EUITone::Muted);
+        }
+    }
+    if (Shown.IsValid())
+    {
+        FContentBrowser::BrowseTo(Data, Editor, Shown);
     }
 }
 
 void SContentBrowserPanel::DrawMoveMenu()
 {
+    TOptional<FString> Target;
     SUI::SectionLabel("Move to");
     for (const FContentMoveChoiceView& Choice : FContentBrowser::GetMoveChoices(Data, Editor))
     {
-        if (SUI::MenuItem(Choice.Label, "", Choice.bCurrent))
+        if (SUI::MenuItem(Choice.Path, "", Choice.bCurrent))
         {
-            FContentBrowser::MoveTo(Data, Editor, Choice.Path);
+            Target = Choice.Path;
         }
     }
     SUI::Separator();
     SUI::TextInFont("Or a new folder in Content", EUIFont::Small, EUITone::Faint);
     SUI::SetNextWidth(SUI::Scaled(180.0f));
-    FString Target = FContentBrowser::GetMoveTarget(Data);
-    if (SUI::TextField("NewFolder", Target, "Sprites/Ships"))
+    FString Typed = FContentBrowser::GetMoveTarget(Data);
+    if (SUI::TextField("NewFolder", Typed, "Content/Sprites/Ships"))
     {
-        FContentBrowser::SetMoveTarget(Data, Target);
+        FContentBrowser::SetMoveTarget(Data, Typed);
     }
+    const bool bEntered = SUI::WasEntered();
     SUI::SameLine();
-    if (SUI::Button("Move", EUIButton::Primary))
+    if (SUI::Button("Move", EUIButton::Primary) || bEntered)
     {
-        FContentBrowser::MoveTo(Data, Editor, FContentBrowser::GetMoveTarget(Data));
+        Target = Typed;
         SUI::ClosePopup();
+    }
+    if (Target.IsSet())
+    {
+        SMenuList::Notify(FContentBrowser::MoveTo(Data, Editor, Target.GetValue()));
     }
 }
 
@@ -516,24 +653,22 @@ void SContentBrowserPanel::DrawDeleteConfirm(const FContentDetailsView& Details)
     // A framed box: what will break, then Delete or Cancel
     SUI::Space(4.0f);
     SUI::BeginFramedGroup();
-    SUI::Text(Details.DeleteTitle, Details.bDeleteBreaks ? EUITone::Error : EUITone::Normal);
+    SUI::Text(Details.DeleteTitle, EUITone::Error);
     SUI::TextWrapped(Details.DeleteText, EUITone::Muted);
-    if (Details.bDeleteBreaks)
+    for (const FContentReferenceView& Reference : Details.References)
     {
-        for (const FContentReferenceView& Reference : Details.References)
-        {
-            SUI::TextInFont(FString::Format("\xE2\x80\xA2 {} ({})", Reference.Where, Reference.Field), EUIFont::Small, EUITone::Normal);
-        }
+        SUI::TextInFont(FString::Format("\xE2\x80\xA2 {} ({})", Reference.Where, Reference.Field), EUIFont::Small, EUITone::Normal);
     }
-    if (SUI::Button(Details.DeleteButton, EUIButton::Danger))
-    {
-        FContentBrowser::ConfirmDelete(Data, Editor);
-    }
+    const bool bConfirmed = SUI::Button("Delete Anyway", EUIButton::Danger);
     SUI::SameLine();
     if (SUI::Button("Cancel", EUIButton::Ghost))
     {
         FContentBrowser::CancelDelete(Data);
     }
     const FUIColors& Colors = SUI::GetStyle().Colors;
-    SUI::EndFramedGroup(Colors.Raised, Details.bDeleteBreaks ? Colors.DangerLine : Colors.Line);
+    SUI::EndFramedGroup(Colors.Raised, Colors.DangerLine);
+    if (bConfirmed)
+    {
+        SMenuList::Notify(FContentBrowser::ConfirmDelete(Data, Editor));
+    }
 }

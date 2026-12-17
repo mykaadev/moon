@@ -11,13 +11,16 @@ public: // Functions
 
     // The list
 
-    /** Sorts the rows of List A to Z by their lowered names in SortNames, then by entity number */
-    static void SortRows(FOutlinerList& List, const TArray<FString>& SortNames);
+    /** Sorts each row under the name it had in Last, so that no row moves under the mouse */
+    static void KeepSortNames(FOutlinerList& List, const FOutlinerList& Last);
+
+    /** Sorts the rows of List A to Z by their lowered names, then by entity number */
+    static void SortRows(FOutlinerList& List);
 
     /** The first problem of each entity that has one, as a line, by the entity's number */
     [[nodiscard]] static TMap<uint32, FString> GetProblems(class MEditor& Editor);
 
-    /** Marks each row of List unsaved, with its problem and whether it matches, and counts what shows and is unsaved */
+    /** Marks each row of List unsaved, with its problem and match, and counts what shows */
     static void MarkRows(const FOutlinerData& Data, class MEditor& Editor, FOutlinerList& List);
 
     /** True when Row passes the search and the filters of Data */
@@ -32,15 +35,15 @@ public: // Functions
     /** The places in List of the roots in each folder, by folder */
     [[nodiscard]] static TMap<FString, TArray<int32>> GetFolderRoots(const FOutlinerList& List);
 
-    /** How many rows of List are of Kind */
-    [[nodiscard]] static int32 CountKind(const FOutlinerList& List, FStringView Kind);
+    /** How many rows of List are of Type */
+    [[nodiscard]] static int32 CountType(const FOutlinerList& List, FStringView Type);
 
     // The lines
 
     /** Folds every entity with children and every folder of the list in Data */
     static void FoldAll(FOutlinerData& Data);
 
-    /** Adds to List the line of its row Index, Depth steps in, then its children's unless folded; bTree false for a flat list */
+    /** Adds to List the line of row Index, Depth steps in, then its children's unless folded */
     static void AddLine(const FOutlinerData& Data, FOutlinerList& List, int32 Index, int32 Depth, bool bTree);
 
     // The menus

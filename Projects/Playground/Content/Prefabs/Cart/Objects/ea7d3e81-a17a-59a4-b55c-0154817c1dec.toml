@@ -1,0 +1,15 @@
+[Object]
+Id = "ea7d3e81-a17a-59a4-b55c-0154817c1dec"
+Name = "Back Left Hub"
+Format = 1
+Parent = "f98524b3-885a-457c-8689-a84415b08375"
+
+[Components.Transform]
+Local.Location = [0.0, 0.0, 0.0]
+Local.Rotation = [0.70710677, 0.0, 0.0, 0.70710677]
+Local.Scale = [0.34, 0.34, 0.34]
+
+[Components.StaticMesh]
+Mesh = "3af5b6f6-d533-4c91-b6ea-11eba362b4f7"
+Material = "9e311ed3-c9b1-416f-9074-aee744207418"
+Tint = "#EDC558FF"

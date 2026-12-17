@@ -1,0 +1,12 @@
+[Object]
+Id = "2a12fe48-04ed-4021-af0c-ce6bdf1db3df"
+Name = "Cellar Lamp"
+Format = 1
+
+[Components.Transform]
+Local.Location = [-480.0, 200.0, -60.0]
+
+[Components.PointLight]
+Intensity = 900.0
+Color = "#9AD7FFFF"
+Range = 700.0

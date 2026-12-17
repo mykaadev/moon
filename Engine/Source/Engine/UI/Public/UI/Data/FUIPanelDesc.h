@@ -1,21 +1,45 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Strings/FName.h"
+#include "UI/Data/FUIPanelGroups.h"
+#include "UI/Data/FUISite.h"
 #include "UI/UITypes.h"
 
+// A panel the user can open, close and dock: its name, place and drawing function
 struct FUIPanelDesc final
 {
-    /** Unique id, such as "MoonMiner.Run". Saved layouts refer to it, so keep it stable */
-    FString Id;
+    /** A panel with its id and tab title; InSite defaults to the calling line */
+    FUIPanelDesc(FName InId, FStringView InTitle, FUISite InSite = FUISite::Here())
+        : Id(InId)
+        , Title(InTitle)
+        , Site(InSite)
+    {
+    }
 
-    /** The ids the panel had before a rename: layouts and states saved with one of them still place and open the panel */
-    TArray<FString> OldIds{};
+    /** Unique id, such as "Playground.Run"; saved layouts use it, so keep it stable */
+    FName Id;
+
+    /** Ids the panel had before a rename */
+    TArray<FName> OldIds;
 
     /** The title on the panel's tab */
     FString Title;
 
-    /** The group the panel is listed under in the Window menu, such as "Debug", "Scene" or "Assets" */
-    FString Group = "General";
+    /** The group the panel is listed under in the Window menu, one of FUIPanelGroups */
+    FName Group = FUIPanelGroups::General;
+
+    /** True for a panel an editor lists in the Window menu's top section */
+    bool bMainSection = false;
+
+    /** Window menu order: lower numbers first, ties keep registration order */
+    int32 MenuOrder = 100;
+
+    /** False for a panel the Window menu leaves out, such as one another panel opens */
+    bool bListed = true;
+
+    /** The console command that opens and closes the panel; empty for none */
+    FString ToggleCommand;
 
     /** The icon in menus */
     EUIIcon Icon = EUIIcon::None;
@@ -23,26 +47,38 @@ struct FUIPanelDesc final
     /** Where the panel goes in the default layout */
     EUIDock DefaultDock = EUIDock::Right;
 
+    /** The size, in design pixels, of the panel the first time it floats */
+    FVector2 DefaultSize = FVector2(320.0f, 240.0f);
+
     /** True when the panel is open the first time a user sees it */
     bool bOpenByDefault = false;
 
     /** False for a panel that must stay open, such as the scene viewport of an editor */
     bool bCanClose = true;
 
-    /** True for a panel that leaves the keyboard to the program while it has focus, such as a viewport that plays a game */
+    /** True for a panel that leaves the keyboard to the program while focused */
     bool bPassesKeys = false;
 
-    /** True for a panel whose content reaches its left and right edges, such as a list whose rows span the panel; the panel indents its other content with SUI::GetPanelMargin */
+    /** True for a panel whose content spans left to right, such as a list */
     bool bEdgeToEdge = false;
+
+    /** Builds what the panel needs before its first Draw, once per registration */
+    TFunction<void()> Create{};
 
     /** Draws the content, each frame while the panel is open. It may register more panels */
     TFunction<void()> Draw{};
 
-    /** A number that the panel's tab shows after its title, such as new or waiting items; 0 or null shows none */
+    /** A number the panel's tab shows after its title; 0 or null shows none */
     TFunction<int32()> GetCount{};
 
+    /** Adds items at the end of the menu the panel's tab opens with a right click */
+    TFunction<void()> TabMenu{};
+
+    /** The line of code that made the description, which the UI inspector opens for the panel's window */
+    FUISite Site;
+
     /** True when Name is the panel's id, or one it had before */
-    [[nodiscard]] bool HasId(FStringView Name) const { return Id == Name || OldIds.Contains(FString(Name)); }
+    [[nodiscard]] bool HasId(FName Name) const { return Id == Name || OldIds.Contains(Name); }
 };
 
 // Which panels are open, as saved between runs

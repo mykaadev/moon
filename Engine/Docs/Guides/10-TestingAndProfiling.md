@@ -25,12 +25,12 @@ TEST_CASE("Spin turns its entity")
 {
     TUniquePtr<MWorld> World = MWorld::Create();
     MEntity Coin = World->CreateEntity("Coin");
-    Coin.Add<FTransformComponent>({});
+    Coin.AddComponent<FTransformComponent>();
     Coin.AddBehavior<MSpin>().Speed = 90.0f;
 
     World->Update(1.0f);
 
-    const FRotator Turned = Coin.Get<FTransformComponent>().Local.Rotation.ToRotator();
+    const FRotator Turned = Coin.GetComponent<FTransformComponent>().Local.Rotation.ToRotator();
     CHECK(Turned.Yaw == doctest::Approx(90.0f));
 }
 ```
@@ -42,8 +42,8 @@ The test makes a world without a window, puts one coin in it and lets one second
 1. Close the Editor.
 2. Run this command in the `moon` folder:
 
-```sh
-Engine/Build.sh --project Projects/CoinPilot --test
+```bat
+Engine\Build.bat --project Projects\CoinPilot --test
 ```
 
 The command builds the project, then runs your test and some tests of its own. The last lines tell you how many tests passed.

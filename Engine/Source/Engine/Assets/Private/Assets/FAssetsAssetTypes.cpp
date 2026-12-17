@@ -1,0 +1,47 @@
+#include "Assets/FAssetsAssetTypes.h"
+
+#include "Assets/MAssetTypes.h"
+
+void FAssetsAssetTypes::Register(MAssetTypes& AssetTypes)
+{
+    FAssetTypeDesc TextureDesc;
+    TextureDesc.Name = Texture;
+    TextureDesc.Extensions = {"png"};
+    TextureDesc.Icon = EUIIcon::Image;
+    TextureDesc.Hue = EUIHue::Green;
+    TextureDesc.Tone = EUITone::Ok;
+    TextureDesc.Order = 2;
+    AssetTypes.Register(TextureDesc);
+
+    FAssetTypeDesc DataDesc;
+    DataDesc.Name = Data;
+    DataDesc.Extensions = {"toml"};
+    DataDesc.bTextReferences = true;
+    DataDesc.Icon = EUIIcon::Braces;
+    DataDesc.Hue = EUIHue::Amber;
+    DataDesc.Tone = EUITone::Normal;
+    DataDesc.Summary = "authored values";
+    DataDesc.Order = 6;
+    AssetTypes.Register(DataDesc);
+
+    FAssetTypeDesc MeshDesc;
+    MeshDesc.Name = Mesh;
+    MeshDesc.Extensions = {"gltf", "glb"};
+    MeshDesc.Icon = EUIIcon::Package;
+    MeshDesc.Hue = EUIHue::Steel;
+    MeshDesc.Tone = EUITone::Normal;
+    MeshDesc.Summary = "a 3D model";
+    MeshDesc.Order = 10;
+    AssetTypes.Register(MeshDesc);
+
+    FAssetTypeDesc MaterialDesc;
+    MaterialDesc.Name = Material;
+    MaterialDesc.Extensions = {"material"};
+    MaterialDesc.bTextReferences = true;
+    MaterialDesc.Icon = EUIIcon::Palette;
+    MaterialDesc.Hue = EUIHue::Pink;
+    MaterialDesc.Tone = EUITone::Accent;
+    MaterialDesc.Summary = "how a surface looks";
+    MaterialDesc.Order = 11;
+    AssetTypes.Register(MaterialDesc);
+}

@@ -63,7 +63,7 @@ TOptional<FGuid> FGuid::Parse(FStringView Text)
         ++DigitCount;
     }
 
-    return FGuid{Words[0], Words[1], Words[2], Words[3]};
+    return FGuid(Words[0], Words[1], Words[2], Words[3]);
 }
 
 FString FGuid::ToString() const

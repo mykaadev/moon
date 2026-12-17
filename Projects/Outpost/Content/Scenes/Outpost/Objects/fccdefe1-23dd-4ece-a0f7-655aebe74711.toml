@@ -1,8 +1,0 @@
-[Object]
-Id = "fccdefe1-23dd-4ece-a0f7-655aebe74711"
-Name = "Hangar Bay"
-Format = 1
-Parent = "573e9db2-be23-40bd-8345-b298c296721f"
-Prefab = "46cafab9-4224-4446-9b51-95127372121b"
-
-[Components.Transform]

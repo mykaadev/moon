@@ -2,8 +2,7 @@
 
 #include "CoreMinimal.h"
 
-// How Debug and Development builds show the developer tools: the panels (Stats, Output Log,
-// Insights, Console Variables, Input) and the console
+// How Debug and Development builds show the developer tools: the panels and the console
 enum class EDeveloperTools : uint8
 {
     None,    // no developer tools, as in the Launcher, whose whole window is UI
@@ -12,7 +11,7 @@ enum class EDeveloperTools : uint8
 };
 
 // What a scripted click does with the mouse
-enum class EScriptedClickKind : uint8
+enum class EScriptedClickType : uint8
 {
     Left,  // presses the left button at its frame and lets it go in the next
     Right, // the same with the right button
@@ -28,8 +27,8 @@ struct FScriptedClick final
     uint64 Frame = 0;
 
     /** Where, in window points */
-    FVector2 Position{};
+    FVector2 Position;
 
     /** What it does */
-    EScriptedClickKind Kind = EScriptedClickKind::Left;
+    EScriptedClickType Type = EScriptedClickType::Left;
 };

@@ -1,45 +1,103 @@
 #include "Audio/MAudio.h"
 
 #include "Assets/MAssetRegistry.h"
+#include "Audio/Data/FAudioSettings.h"
+#include "Audio/FAudioAssetTypes.h"
 #include "Audio/Library/FAudioSpace.h"
 #include "Audio/MSound.h"
+#include "Components/MComponentRegistry.h"
 #include "Misc/Library/FMemory.h"
+#include "Settings/MSettings.h"
+#include "World/MSession.h"
 
 #include <SDL3/SDL.h>
 
-static constexpr FLogCategory LogAudio{"Audio"};
+static constexpr FLogCategory LogAudio = FLogCategory("Audio");
 
-TUniquePtr<MAudio> MAudio::Create()
+void MAudio::RegisterSubsystem(MComponentRegistry& Types)
 {
+    FSubsystemType Type;
+    Type.Scope = ESubsystemScope::Session;
+    Type.Phase = EFramePhase::AfterWorld;
+    Types.RegisterSubsystem<MAudio>(Type);
+}
+
+MAudio::~MAudio()
+{
+    Close();
+}
+
+void MAudio::Initialize(MSession& Session)
+{
+    AssetRegistry = Session.FindSubsystem<MAssetRegistry>();
+    Settings = Session.FindSubsystem<MSettings>();
+    ApplySettings();
+
     // Without SDL's audio or a device, the sounds still keep their time, silently
     if (!SDL_InitSubSystem(SDL_INIT_AUDIO))
     {
         FLog::Info(LogAudio, "No audio: {}. Sounds play silently.", SDL_GetError());
-        return TUniquePtr<MAudio>(new MAudio(0, false));
+        return;
     }
-    const SDL_AudioDeviceID Device = SDL_OpenAudioDevice(SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK, nullptr);
+    bSubsystemStarted = true;
+    Device = SDL_OpenAudioDevice(SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK, nullptr);
     if (Device == 0)
     {
         FLog::Info(LogAudio, "No audio device: {}. Sounds play silently.", SDL_GetError());
     }
-    return TUniquePtr<MAudio>(new MAudio(Device, true));
 }
 
-MAudio::MAudio(uint32 InDevice, bool bInSubsystemStarted)
-    : Device(InDevice), bSubsystemStarted(bInSubsystemStarted)
+void MAudio::OnSettingsChanged(const FStructInfo& Struct)
 {
+    if (&Struct == &FReflection::GetStruct<FAudioSettings>())
+    {
+        ApplySettings();
+    }
 }
 
-MAudio::~MAudio()
+void MAudio::ApplySettings()
+{
+    if (Settings == nullptr)
+    {
+        return;
+    }
+    const FAudioSettings& Values = Settings->GetSettings<FAudioSettings>();
+    SetMasterVolume(Values.Volume);
+    SetBusVolume("Music", Values.MusicVolume);
+    SetBusVolume("Effects", Values.EffectsVolume);
+    SetBusVolume("UI", Values.UIVolume);
+}
+
+void MAudio::Deinitialize()
+{
+    Close();
+}
+
+void MAudio::OnFrame(float DeltaTime)
+{
+    // Sounds whose files changed load fresh the next time
+    if (AssetRegistry != nullptr)
+    {
+        for (const FAssetId Id : AssetRegistry->GetChangedAssets())
+        {
+            Sounds.Remove(Id);
+        }
+    }
+    Update(DeltaTime);
+}
+
+void MAudio::Close()
 {
     StopAll();
     if (Device != 0)
     {
         SDL_CloseAudioDevice(Device);
+        Device = 0;
     }
     if (bSubsystemStarted)
     {
         SDL_QuitSubSystem(SDL_INIT_AUDIO);
+        bSubsystemStarted = false;
     }
 }
 
@@ -61,7 +119,7 @@ TResult<TSharedPtr<MSound>> MAudio::LoadSound(const MAssetRegistry& Assets, FAss
             return Alive;
         }
     }
-    const TResult<FString> SourcePath = Assets.FindSourcePath(Id, EAssetType::Sound);
+    const TResult<FString> SourcePath = Assets.FindSourcePath(Id, FAudioAssetTypes::Sound);
     ENGINE_RETURN_IF_ERROR(SourcePath);
     TResult<TUniquePtr<MSound>> Loaded = MSound::Load(SourcePath.GetValue());
     ENGINE_RETURN_IF_ERROR(Loaded);
@@ -70,42 +128,34 @@ TResult<TSharedPtr<MSound>> MAudio::LoadSound(const MAssetRegistry& Assets, FAss
     return Sound;
 }
 
-void MAudio::ForgetChanged(const MAssetRegistry& Assets)
-{
-    for (const FAssetId Id : Assets.GetChangedAssets())
-    {
-        Sounds.Remove(Id);
-    }
-}
-
 FSoundHandle MAudio::Play(const TSharedPtr<MSound>& Sound, const FSoundParams& Params)
 {
     if (!Sound.IsValid())
     {
         return {};
     }
-    FVoice Voice{
-        .Id = NextId++,
-        .Sound = Sound,
-        .Volume = FMath::Clamp(Params.Volume, 0.0f, 1.0f),
-        .Bus = Params.Bus,
-        .Position = Params.Position,
-        .bLoop = Params.bLoop,
-    };
+    FVoice Voice;
+    Voice.Id = NextId++;
+    Voice.Sound = Sound;
+    Voice.Volume = FMath::Clamp(Params.Volume, 0.0f, 1.0f);
+    Voice.Bus = Params.Bus;
+    Voice.Position = Params.Position;
+    Voice.bLoop = Params.bLoop;
     PlaceSamples(Voice);
 
-    // A stream that turns the samples' format into the device's. A loop starts with two copies, so it never runs dry
-    // between frames
+    // A stream that converts the samples to the device's format; a loop starts with two copies
     if (Device != 0)
     {
-        const SDL_AudioSpec Recorded{
-            .format = static_cast<SDL_AudioFormat>(Sound->FormatCode),
-            .channels = Sound->Channels,
-            .freq = Sound->SampleRate,
-        };
-        const SDL_AudioSpec Placed{.format = SDL_AUDIO_F32, .channels = 2, .freq = Sound->SampleRate};
+        SDL_AudioSpec Recorded;
+        Recorded.format = static_cast<SDL_AudioFormat>(Sound->FormatCode);
+        Recorded.channels = Sound->Channels;
+        Recorded.freq = Sound->SampleRate;
+        SDL_AudioSpec Placed;
+        Placed.format = SDL_AUDIO_F32;
+        Placed.channels = 2;
+        Placed.freq = Sound->SampleRate;
         const SDL_AudioSpec Source = Voice.Placed.IsEmpty() ? Recorded : Placed;
-        SDL_AudioSpec Output{};
+        SDL_AudioSpec Output;
         if (!SDL_GetAudioDeviceFormat(Device, &Output, nullptr))
         {
             Output = Source;
@@ -129,7 +179,8 @@ FSoundHandle MAudio::Play(const TSharedPtr<MSound>& Sound, const FSoundParams& P
     }
     FLog::Verbose(LogAudio, "Sound {} plays: {:.2f} s{}, at volume {:.2f}, on {}.", Voice.Id, Sound->GetDuration(),
         Voice.bLoop ? " in a loop" : "", Voice.Volume, Voice.Bus);
-    const FSoundHandle Handle{.Id = Voice.Id};
+    FSoundHandle Handle;
+    Handle.Id = Voice.Id;
     Voices.Add(MoveTemp(Voice));
     return Handle;
 }
@@ -143,9 +194,14 @@ void MAudio::PlaceSamples(FVoice& Voice) const
 
     // The sound as 32-bit stereo, then each speaker's gain for the sound's side
     const MSound& Sound = *Voice.Sound;
-    const SDL_AudioSpec Source{
-        .format = static_cast<SDL_AudioFormat>(Sound.FormatCode), .channels = Sound.Channels, .freq = Sound.SampleRate};
-    const SDL_AudioSpec Stereo{.format = SDL_AUDIO_F32, .channels = 2, .freq = Sound.SampleRate};
+    SDL_AudioSpec Source;
+    Source.format = static_cast<SDL_AudioFormat>(Sound.FormatCode);
+    Source.channels = Sound.Channels;
+    Source.freq = Sound.SampleRate;
+    SDL_AudioSpec Stereo;
+    Stereo.format = SDL_AUDIO_F32;
+    Stereo.channels = 2;
+    Stereo.freq = Sound.SampleRate;
     Uint8* Converted = nullptr;
     int ConvertedBytes = 0;
     if (!SDL_ConvertAudioSamples(&Source, Sound.Samples, static_cast<int>(Sound.ByteCount), &Stereo, &Converted, &ConvertedBytes))
@@ -297,8 +353,7 @@ void MAudio::SetMasterVolume(float Volume)
 
 void MAudio::Update(float DeltaTime)
 {
-    // A loop gets another copy once less than one is left, placed again from where it is now; a
-    // placed sound's loudness follows the listener; a sound that played out goes
+    // Refills loops when under one copy is left, follows the listener, and drops finished sounds
     for (int32 Index = Voices.Num() - 1; Index >= 0; --Index)
     {
         FVoice& Voice = Voices[Index];

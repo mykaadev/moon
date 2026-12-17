@@ -2,14 +2,7 @@
 
 #include "CoreMinimal.h"
 
-// A native "open file" or "choose folder" dialog that does not block the frame loop.
-// Open it once, then ask for the result each frame
-//
-//     Dialog.OpenFolder(Application.GetWindow());
-//     ...
-//     if (TOptional<FString> Folder = Dialog.TakeResult()) { Use(Folder.GetValue()); }
-//
-// The dialog object must stay alive until the dialog closes
+// A non-blocking native file or folder dialog; must stay alive until it closes
 class MFileDialog final
 {
 public: // Functions
@@ -19,8 +12,11 @@ public: // Functions
     MFileDialog(const MFileDialog&) = delete;
     MFileDialog& operator=(const MFileDialog&) = delete;
 
-    /** Asks, over Window, for one existing file. FilterPattern lists extensions without dots, separated by ';', such as "png;jpg" */
+    /** Asks over Window for one file; FilterPattern lists extensions without dots, with ; between */
     void OpenFile(const class MWindow& Window, FStringView FilterName, FStringView FilterPattern, FStringView DefaultLocation = {});
+
+    /** Asks, over Window, for one or more existing files, which TakeResults gives */
+    void OpenFiles(const class MWindow& Window, FStringView FilterName, FStringView FilterPattern);
 
     /** Asks, over Window, for one existing folder */
     void OpenFolder(const class MWindow& Window, FStringView DefaultLocation = {});
@@ -28,13 +24,20 @@ public: // Functions
     /** True while the dialog is on screen */
     [[nodiscard]] bool IsOpen() const { return bOpen; }
 
-    /** The chosen path, once, after the user confirms. Empty while the dialog is open, after a cancel, and after the result was taken */
+    /** The chosen path, once, after the user confirms; empty while open, after cancel or taking */
     [[nodiscard]] TOptional<FString> TakeResult();
+
+    /** Every chosen path, once, as TakeResult gives the first one */
+    [[nodiscard]] TArray<FString> TakeResults();
 
     /** Why the dialog could not be shown, once */
     [[nodiscard]] TOptional<FString> TakeError();
 
 private:
+    /** Shows the dialog for files, for several with bMany */
+    void ShowFiles(const class MWindow& Window, FStringView InFilterName, FStringView InFilterPattern,
+        FStringView InDefaultLocation, bool bMany);
+
     /** Receives the outcome of the dialog. Can run on another thread */
     static void OnDialogClosed(void* UserData, const char* const* FileList, int Filter);
 
@@ -42,11 +45,11 @@ private: // Variables
     /** True while the dialog is on screen */
     TAtomic<bool> bOpen = false;
 
-    /** Guards Result and Error, which the dialog can set from another thread */
+    /** Guards Results and Error, which the dialog can set from another thread */
     MMutex Mutex;
 
-    /** The chosen path, until it is taken */
-    TOptional<FString> Result;
+    /** The chosen paths, until they are taken */
+    TArray<FString> Results;
 
     /** Why the dialog failed, until it is taken */
     TOptional<FString> Error;

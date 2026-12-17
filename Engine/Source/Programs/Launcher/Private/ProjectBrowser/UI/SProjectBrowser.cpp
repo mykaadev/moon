@@ -12,19 +12,20 @@ void SProjectBrowser::Draw(FProjectBrowserData& Data, MApplication& Application)
 {
     for (const FBrowserNotice& Notice : FProjectBrowser::TakeNotices(Data))
     {
-        SUI::Notify(Notice.Kind, Notice.Text);
+        SUI::Notify(Notice.Type, Notice.Text);
     }
 
     SUI::BeginFullWindow("Launcher");
     const bool bCompact = SUI::GetAvailableSize().X < SUI::Scaled(CompactSidebarBelowWidth);
     const FVector2 Available = SUI::GetAvailableSize();
 
-    SUI::BeginPanel("Sidebar", {SUI::Scaled(bCompact ? CompactSidebarWidth : SidebarWidth), Available.Y}, EUISurface::Chrome, false);
+    SUI::BeginPanel("Sidebar", FVector2(SUI::Scaled(bCompact ? CompactSidebarWidth : SidebarWidth), Available.Y),
+        EUISurface::Chrome, false);
     DrawSidebar(Data, bCompact);
     SUI::EndPanel();
 
     SUI::SameLine(0.0f);
-    SUI::BeginPanel("Main", {0.0f, Available.Y}, EUISurface::Base, false);
+    SUI::BeginPanel("Main", FVector2(0.0f, Available.Y), EUISurface::Base, false);
     switch (Data.View)
     {
     case EBrowserView::Projects:   DrawProjectsView(Data, Application); break;
@@ -64,8 +65,8 @@ void SProjectBrowser::DrawSidebar(FProjectBrowserData& Data, bool bCompact)
     };
     static constexpr FNavEntry Entries[] = {
         {EUIIcon::Folder, "Projects", EBrowserView::Projects},
-        {EUIIcon::NewProject, "New Project", EBrowserView::NewProject},
-        {EUIIcon::Template, "Templates", EBrowserView::Templates},
+        {EUIIcon::FolderPlus, "New Project", EBrowserView::NewProject},
+        {EUIIcon::LayoutTemplate, "Templates", EBrowserView::Templates},
     };
     for (const FNavEntry& Entry : Entries)
     {
@@ -75,7 +76,7 @@ void SProjectBrowser::DrawSidebar(FProjectBrowserData& Data, bool bCompact)
             FProjectBrowser::SetView(Data, Entry.Target);
         }
     }
-    const bool bOpenDocs = bCompact ? SUI::IconButton(EUIIcon::Documentation, "Documentation") : SUI::NavItem(EUIIcon::Documentation, "Documentation", false);
+    const bool bOpenDocs = bCompact ? SUI::IconButton(EUIIcon::BookOpen, "Documentation") : SUI::NavItem(EUIIcon::BookOpen, "Documentation", false);
     if (!bCompact)
     {
         SUI::Tooltip("Opens the engine documentation in your Markdown viewer.");
@@ -99,11 +100,11 @@ void SProjectBrowser::DrawToolchain(const FProjectBrowserData& Data)
     const float CardHeight = SUI::Scaled(16.0f) + SUI::GetLineHeight(EUIFont::Section) + LineHeight * static_cast<float>(Lines.Num()) + SUI::GetLineHeight(EUIFont::MonoSmall) + SUI::Scaled(14.0f);
     SUI::Space(FMath::Max(0.0f, SUI::GetAvailableSize().Y - CardHeight - SUI::GetItemSpacing().Y * 2.0f) / SUI::Scaled(1.0f));
 
-    SUI::BeginPanel("Toolchain", {0.0f, CardHeight}, EUISurface::Chrome);
+    SUI::BeginPanel("Toolchain", FVector2(0.0f, CardHeight), EUISurface::Chrome);
     SUI::SectionLabel("Toolchain");
     for (const FToolchainLine& Line : Lines)
     {
-        SUI::Icon(Line.bGood ? EUIIcon::Check : EUIIcon::Warning, Line.bGood ? EUITone::Ok : EUITone::Warning);
+        SUI::Icon(Line.bGood ? EUIIcon::Check : EUIIcon::TriangleAlert, Line.bGood ? EUITone::Ok : EUITone::Warning);
         SUI::SameLine(6.0f);
         SUI::Text(Line.Text);
     }
@@ -162,17 +163,17 @@ void SProjectBrowser::DrawProjectsView(FProjectBrowserData& Data, MApplication& 
 
     if (bStacked)
     {
-        DrawProjectList(Data, {Available.X, (TopHeight - Gap) * 0.45f});
-        DrawProjectDetails(Data, Application, {Available.X, (TopHeight - Gap) * 0.55f});
+        DrawProjectList(Data, FVector2(Available.X, (TopHeight - Gap) * 0.45f));
+        DrawProjectDetails(Data, Application, FVector2(Available.X, (TopHeight - Gap) * 0.55f));
     }
     else
     {
         const float DetailsPixels = SUI::Scaled(DetailsWidth);
-        DrawProjectList(Data, {Available.X - DetailsPixels - SUI::Scaled(8.0f), TopHeight});
+        DrawProjectList(Data, FVector2(Available.X - DetailsPixels - SUI::Scaled(8.0f), TopHeight));
         SUI::SameLine(8.0f);
-        DrawProjectDetails(Data, Application, {DetailsPixels, TopHeight});
+        DrawProjectDetails(Data, Application, FVector2(DetailsPixels, TopHeight));
     }
-    DrawOutput(Data, {Available.X, OutputPixels});
+    DrawOutput(Data, FVector2(Available.X, OutputPixels));
 }
 
 void SProjectBrowser::DrawProjectList(FProjectBrowserData& Data, FVector2 Size)
@@ -186,8 +187,8 @@ void SProjectBrowser::DrawProjectList(FProjectBrowserData& Data, FVector2 Size)
         return;
     }
 
-    // Rows only: a picture with initials, the name above the folder, and the status above when it was opened
-    static constexpr FUIColumn Columns[] = {{"Project", 0.0f, 1.0f}, {"Status", 150.0f, 0.0f}};
+    // Rows only: a picture with initials, the name above the folder, and the status
+    static constexpr FUIColumn Columns[] = {FUIColumn::Stretched("Project"), FUIColumn::Fixed("Status", 150.0f)};
     if (SUI::BeginTable("Projects", Columns, 0.0f, false))
     {
         int32 Shown = 0;
@@ -211,8 +212,7 @@ void SProjectBrowser::DrawProjectList(FProjectBrowserData& Data, FVector2 Size)
 
 void SProjectBrowser::DrawProjectRow(FProjectBrowserData& Data, int32 Index)
 {
-    // A tall row; the picture, the name over the folder, and the status over the time each sit in its middle.
-    // A copy, since opening the project lists the projects again
+    // A tall row; a copy of the project is used since opening it lists the projects again
     const FProjectEntry Project = Data.Projects[Index];
     SUI::TableRow(40.0f);
     SUI::TableColumn();
@@ -222,7 +222,7 @@ void SProjectBrowser::DrawProjectRow(FProjectBrowserData& Data, int32 Index)
     }
     if (SUI::WasDoubleClicked() && Project.bExists && !FProjectBrowser::IsBuilding(Data))
     {
-        FProjectBrowser::OpenProject(Data, Project.File);
+        FProjectBrowser::OpenProject(Data, Project.File, EBuildTarget::Editor);
     }
 
     SUI::AlignMiddle(SUI::Scaled(30.0f));
@@ -265,7 +265,7 @@ void SProjectBrowser::DrawProjectDetails(FProjectBrowserData& Data, MApplication
     SUI::Space(2.0f);
     DrawProjectProperties(Data, Project);
     DrawConfiguration(Data);
-    if (DrawProjectActions(Data, Application, Project) && Project.bExists)
+    if (DrawProjectActions(Data, Application, Project) && Project.bHasCode)
     {
         SUI::Space(4.0f);
         SUI::CommandLine(FProjectBrowserText::GetBuildCommand(Data, Project));
@@ -324,7 +324,7 @@ bool SProjectBrowser::DrawProjectActions(FProjectBrowserData& Data, MApplication
     else
     {
         const SUIDisabledScope Disabled(FProjectBrowser::IsBuilding(Data));
-        if (SUI::WideButton(FProjectBrowser::IsBuilding(Data) ? "Building…" : "Build & Run", EUIButton::Primary, EUIIcon::Play))
+        if (SUI::WideButton(FProjectBrowser::IsBuilding(Data) ? "Building…" : (Project.bHasCode ? "Build & Run" : "Run"), EUIButton::Primary, EUIIcon::Play))
         {
             FProjectBrowser::OpenProject(Data, Project.File);
         }
@@ -337,9 +337,9 @@ bool SProjectBrowser::DrawProjectActions(FProjectBrowserData& Data, MApplication
             FProjectBrowser::OpenProject(Data, Project.File, EBuildTarget::Editor);
         }
     }
-    SUI::Tooltip("Builds the project and opens its editor. Shipping builds have no editor, so a Development build opens.");
+    SUI::Tooltip("Opens the project's editor. A project with C++ is built first. Shipping builds have no editor, so a Development build opens.");
     SUI::SameLine();
-    if (SUI::IconButton(EUIIcon::More, "More", EUIButton::Secondary))
+    if (SUI::IconButton(EUIIcon::Ellipsis, "More", EUIButton::Secondary))
     {
         SUI::OpenPopupMenu("ProjectActions");
     }
@@ -369,7 +369,7 @@ void SProjectBrowser::DrawProjectPicture(const FProjectEntry& Project)
 {
     // A picture area with a faint grid: the project's color in the middle, and a note
     const FUIColors& Colors = SUI::GetStyle().Colors;
-    const SUICanvas Canvas("Picture", {SUI::GetAvailableSize().X, SUI::Scaled(100.0f)});
+    const SUICanvas Canvas("Picture", FVector2(SUI::GetAvailableSize().X, SUI::Scaled(100.0f)));
     const FVector2 Size = Canvas.GetSize();
     const float Rounding = SUI::Scaled(4.0f);
     Canvas.FillRect(FVector2::Zero(), Size, Colors.Picture, Rounding);
@@ -377,21 +377,21 @@ void SProjectBrowser::DrawProjectPicture(const FProjectEntry& Project)
     const float Cell = SUI::Scaled(24.0f);
     for (float X = Cell; X < Size.X; X += Cell)
     {
-        Canvas.Line({X, 0.0f}, {X, Size.Y}, GridColor);
+        Canvas.Line(FVector2(X, 0.0f), FVector2(X, Size.Y), GridColor);
     }
     for (float Y = Cell; Y < Size.Y; Y += Cell)
     {
-        Canvas.Line({0.0f, Y}, {Size.X, Y}, GridColor);
+        Canvas.Line(FVector2(0.0f, Y), FVector2(Size.X, Y), GridColor);
     }
     Canvas.StrokeRect(FVector2::Zero(), Size, Colors.LineSoft, 1.0f, Rounding);
 
     const float Square = SUI::Scaled(22.0f);
-    const FVector2 SquareMin{Size.X * 0.46f, Size.Y * 0.52f - Square * 0.5f};
-    Canvas.FillRect(SquareMin, SquareMin + FVector2{Square, Square}, Project.bExists ? Colors.Accent : Colors.ControlLine, SUI::Scaled(3.0f));
+    const FVector2 SquareMin = FVector2(Size.X * 0.46f, Size.Y * 0.52f - Square * 0.5f);
+    Canvas.FillRect(SquareMin, SquareMin + FVector2(Square, Square), Project.bExists ? Colors.Accent : Colors.ControlLine, SUI::Scaled(3.0f));
 
     const SUIFontScope Small(EUIFont::Small);
     const FStringView Note = Project.bExists ? FStringView("No screenshot yet · game thumbnails come later") : FStringView("The folder was moved or deleted");
-    Canvas.Text({SUI::Scaled(8.0f), Size.Y - SUI::GetLineHeight(EUIFont::Small) - SUI::Scaled(6.0f)}, Note, Colors.TextFaint);
+    Canvas.Text(FVector2(SUI::Scaled(8.0f), Size.Y - SUI::GetLineHeight(EUIFont::Small) - SUI::Scaled(6.0f)), Note, Colors.TextFaint);
 }
 
 void SProjectBrowser::DrawOutput(FProjectBrowserData& Data, FVector2 Size)
@@ -406,13 +406,16 @@ void SProjectBrowser::DrawOutput(FProjectBrowserData& Data, FVector2 Size)
     SUI::SameLine(10.0f);
     const float CancelWidth = Output.bCanCancel ? SUI::GetButtonWidth("Cancel Build") + SUI::GetItemSpacing().X : 0.0f;
     {
-        const SUICanvas Track("Progress", {FMath::Min(SUI::Scaled(260.0f), FMath::Max(SUI::GetAvailableSize().X - CancelWidth, 1.0f)), SUI::GetLineHeight(EUIFont::Text)});
+        const SUICanvas Track("Progress", FVector2(FMath::Min(SUI::Scaled(260.0f),
+            FMath::Max(SUI::GetAvailableSize().X - CancelWidth, 1.0f)), SUI::GetLineHeight(EUIFont::Text)));
         const FVector2 TrackSize = Track.GetSize();
         const float Top = (TrackSize.Y - SUI::Scaled(4.0f)) * 0.5f;
-        Track.FillRect({0.0f, Top}, {TrackSize.X, Top + SUI::Scaled(4.0f)}, SUI::GetStyle().Colors.LineSoft, SUI::Scaled(2.0f));
+        Track.FillRect(FVector2(0.0f, Top), FVector2(TrackSize.X, Top + SUI::Scaled(4.0f)),
+            SUI::GetStyle().Colors.LineSoft, SUI::Scaled(2.0f));
         if (Output.Progress > 0.0f)
         {
-            Track.FillRect({0.0f, Top}, {TrackSize.X * FMath::Clamp(Output.Progress, 0.0f, 1.0f), Top + SUI::Scaled(4.0f)}, FUIStyles::GetToneColor(SUI::GetStyle(), Output.BarTone), SUI::Scaled(2.0f));
+            Track.FillRect(FVector2(0.0f, Top), FVector2(TrackSize.X * FMath::Clamp(Output.Progress, 0.0f, 1.0f),
+                Top + SUI::Scaled(4.0f)), FUIStyles::GetToneColor(SUI::GetStyle(), Output.BarTone), SUI::Scaled(2.0f));
         }
     }
     if (Output.bCanCancel)
@@ -426,7 +429,7 @@ void SProjectBrowser::DrawOutput(FProjectBrowserData& Data, FVector2 Size)
     }
     SUI::Separator();
 
-    SUI::BeginLog("BuildLog", {0.0f, 0.0f}, EUILog::Plain);
+    SUI::BeginLog("BuildLog", FVector2(0.0f, 0.0f), EUILog::Plain);
     for (const FOutputLine& Line : Output.Lines)
     {
         SUI::LogLine(Line.Text, Line.Tone);

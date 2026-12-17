@@ -1,0 +1,14 @@
+[Object]
+Id = "f2088999-78ee-4917-862f-ebd192126c25"
+Name = "Figure"
+Format = 1
+Parent = "0ea6d713-397b-4b81-aace-89ee07f832ca"
+
+[Components.Transform]
+Local.Location = [0.0, 0.0, 90.0]
+Local.Scale = [0.7, 0.7, 0.9]
+
+[Components.StaticMesh]
+Mesh = "86966f29-fb25-40f1-9d55-668f520e4170"
+Material = "9e311ed3-c9b1-416f-9074-aee744207418"
+Tint = "#4F86DEFF"

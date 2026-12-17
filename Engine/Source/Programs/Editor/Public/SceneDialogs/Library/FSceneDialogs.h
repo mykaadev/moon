@@ -3,8 +3,7 @@
 #include "CoreMinimal.h"
 #include "SceneDialogs/Data/FSceneDialogsData.h"
 
-// The scene dialogs' logic: new, open and quit, each after asking when the open scene has
-// unsaved changes; saving, or saving under a new name; and what the dialogs show
+// The scene dialogs' logic: new, open, quit, save and save as
 class FSceneDialogs final
 {
 public: // Functions
@@ -19,20 +18,35 @@ public: // Functions
     /** The id of the Open Scene dialog */
     static constexpr FStringView OpenDialogId = "Scene.Open";
 
+    /** The id of the "Changed on disk" dialog */
+    static constexpr FStringView ConflictPromptId = "Scene.ConflictPrompt";
+
     /** Starts a new scene, after asking when the open scene has unsaved changes */
     static void New(class MEditor& Editor);
 
-    /** Opens the scene Reference, such as "Scenes/Arena", after asking when the open scene has unsaved changes */
+    /** Opens the scene Reference, after asking when the open scene has unsaved changes */
     static void Open(class MEditor& Editor, FStringView Reference);
 
     /** Quits the editor, after asking when the open scene has unsaved changes */
     static void Quit(class MEditor& Editor);
 
+    /** Closes the prefab tab Index, after asking when it has unsaved changes */
+    static void CloseTab(class MEditor& Editor, int32 Index);
+
     /** Shows the Open Scene dialog, with the first scene chosen */
     static void ShowOpen(class MEditor& Editor);
 
-    /** Saves the scene, or asks for a name when it has no file yet; then does what waited for it */
+    /** Saves the scene, or asks for a name or which changes to keep; then does what waited for it */
     static void SaveAll(class MEditor& Editor);
+
+    /** Saves this editor's changes over the ones that other programs made */
+    static void SaveOver(class MEditor& Editor);
+
+    /** Reopens documents other programs changed, saves the others, then does what waited */
+    static void TakeFromDisk(class MEditor& Editor);
+
+    /** The documents and objects that both this editor and another program changed */
+    [[nodiscard]] static const FUnsavedSummary& GetConflicts(class MEditor& Editor);
 
     /** Shows the Save Scene as dialog, with a name to start from */
     static void ShowSaveAs(class MEditor& Editor);
@@ -40,7 +54,7 @@ public: // Functions
     /** The dialog to open in this frame, once, or empty */
     [[nodiscard]] static FString TakeDialogToOpen(class MEditor& Editor);
 
-    /** What would be lost if the scene closed now */
+    /** What the waiting action would lose: the unsaved objects of each document that it closes */
     [[nodiscard]] static FUnsavedSummary DescribeUnsaved(class MEditor& Editor);
 
     /** Throws the unsaved changes away and does what waited */
@@ -74,9 +88,24 @@ public: // Functions
     static void OpenChosen(class MEditor& Editor);
 
 private:
+    /** The documents that the waiting action closes */
+    [[nodiscard]] static TArray<class MEditorDocument*> GetClosing(class MEditor& Editor);
+
+    /** Runs file.saveAll, with --force when bForce, then does what waited */
+    static void RunSaveAll(class MEditor& Editor, bool bForce);
+
+    /** Finds the documents that both this editor and another program changed */
+    [[nodiscard]] static bool FindConflicts(class MEditor& Editor);
+
+    /** Adds a line to List: Document and the first of Names */
+    static void AddNames(FString& List, FStringView Document, const TArray<FString>& Names);
+
     /** Asks before the waiting action when the scene has unsaved changes, or runs it now */
     static void AskOrRun(class MEditor& Editor);
 
     /** Runs the waiting action now, throwing unsaved changes away */
     static void RunPending(class MEditor& Editor);
+
+    /** The dialogs' state, held by their tool */
+    [[nodiscard]] static struct FSceneDialogsData& GetData(const class MEditor& Editor);
 };

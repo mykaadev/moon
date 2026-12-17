@@ -1,0 +1,23 @@
+# The looks of the HUD. Sizes are in units of a screen that is 720 high
+
+[[Style]]
+Name = "Number"
+Font = "a31eaf86-7fc2-457b-beac-9ba15182a387"
+FontSize = 26
+Color = "#FFFFFFFF"
+
+[[Style]]
+Name = "Hint"
+Font = "a31eaf86-7fc2-457b-beac-9ba15182a387"
+FontSize = 20
+Color = "#FFFFFFFF"
+
+[[Style]]
+Name = "Title"
+Font = "a31eaf86-7fc2-457b-beac-9ba15182a387"
+FontSize = 44
+Color = "#FFD24DFF"
+
+[[Style]]
+Name = "Shade"
+Background = "#10141CB0"

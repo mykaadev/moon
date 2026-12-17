@@ -13,8 +13,12 @@ static constexpr FStringView KeyNames[] = {
     "LeftShift", "RightShift", "LeftControl", "RightControl", "LeftAlt", "RightAlt",
 };
 
-/** The names of the mouse buttons in files, in the order of EMouseButton */
-static constexpr FStringView MouseButtonNames[] = {"Left", "Right", "Middle", "Back", "Forward"};
+/** The names of the mouse inputs in files, in the order of EMouseInput */
+static constexpr FStringView MouseInputNames[] = {
+    "Left", "Right", "Middle", "Back", "Forward",
+    "MotionX", "MotionY", "Wheel",
+    "Motion",
+};
 
 /** The names of the gamepad inputs in files, in the order of EGamepadInput */
 static constexpr FStringView GamepadInputNames[] = {
@@ -31,8 +35,9 @@ static constexpr FStringView GamepadInputNames[] = {
 
 static_assert(GetArrayCount(KeyNames) == static_cast<int32>(EKey::Count),
     "Every key in EKey needs a file name, in the order of EKey.");
-static_assert(GetArrayCount(MouseButtonNames) == static_cast<int32>(EMouseButton::Count),
-    "Every mouse button needs a file name.");
+static_assert(GetArrayCount(MouseInputNames) == static_cast<int32>(EMouseInput::Count),
+    "Every mouse input needs a file name.");
+
 static_assert(GetArrayCount(GamepadInputNames) == static_cast<int32>(EGamepadInput::Count),
     "Every gamepad input needs a file name.");
 
@@ -40,7 +45,7 @@ static_assert(GetArrayCount(GamepadInputNames) == static_cast<int32>(EGamepadInp
 static constexpr FStringView DeviceNames[] = {"Keyboard", "Mouse", "Gamepad"};
 
 /** The input names of each device, in the order of EInputDevice */
-static constexpr TArrayView<const FStringView> DeviceInputNames[] = {KeyNames, MouseButtonNames, GamepadInputNames};
+static constexpr TArrayView<const FStringView> DeviceInputNames[] = {KeyNames, MouseInputNames, GamepadInputNames};
 
 static_assert(GetArrayCount(DeviceNames) == static_cast<int32>(EInputDevice::Count), "Every device needs a file name.");
 static_assert(GetArrayCount(DeviceInputNames) == static_cast<int32>(EInputDevice::Count), "Every device needs input names.");
@@ -52,13 +57,37 @@ bool FInputSource::IsValid() const
 
 bool FInputSource::Is2D() const
 {
-    return Device == EInputDevice::Gamepad
-        && (Code == static_cast<uint8>(EGamepadInput::LeftStick) || Code == static_cast<uint8>(EGamepadInput::RightStick));
+    return *this == FromGamepad(EGamepadInput::LeftStick) || *this == FromGamepad(EGamepadInput::RightStick)
+        || *this == FromMouse(EMouseInput::Motion);
 }
 
 bool FInputSource::IsAnalog() const
 {
-    return Device == EInputDevice::Gamepad && Code >= static_cast<uint8>(EGamepadInput::LeftStickX);
+    return (Device == EInputDevice::Gamepad && Code >= static_cast<uint8>(EGamepadInput::LeftStickX)) || IsMotion();
+}
+
+bool FInputSource::IsMotion() const
+{
+    return Device == EInputDevice::Mouse && Code >= static_cast<uint8>(EMouseInput::MotionX);
+}
+
+bool FInputSource::Overlaps(const FInputSource& Other) const
+{
+    return *this == Other || HasAxis(Other) || Other.HasAxis(*this);
+}
+
+bool FInputSource::HasAxis(const FInputSource& Axis) const
+{
+    if (*this == FromMouse(EMouseInput::Motion))
+    {
+        return Axis == FromMouse(EMouseInput::MotionX) || Axis == FromMouse(EMouseInput::MotionY);
+    }
+    if (*this == FromGamepad(EGamepadInput::LeftStick))
+    {
+        return Axis == FromGamepad(EGamepadInput::LeftStickX) || Axis == FromGamepad(EGamepadInput::LeftStickY);
+    }
+    return *this == FromGamepad(EGamepadInput::RightStick)
+        && (Axis == FromGamepad(EGamepadInput::RightStickX) || Axis == FromGamepad(EGamepadInput::RightStickY));
 }
 
 FStringView FInputSource::GetInputName() const
@@ -87,7 +116,7 @@ TOptional<FInputSource> FInputSource::FromName(FStringView Name)
     {
         return {};
     }
-    return FInputSource{static_cast<EInputDevice>(Device), static_cast<uint8>(Index)};
+    return FInputSource(static_cast<EInputDevice>(Device), static_cast<uint8>(Index));
 }
 
 int32 FInputSource::FindName(TArrayView<const FStringView> Names, FStringView Name)

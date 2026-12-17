@@ -2,11 +2,10 @@
 
 #include "Application/MApplication.h"
 #include "AssetImport/Library/FAssetImporter.h"
+#include "Assets/MAssetLoader.h"
 #include "Assets/MAssetRegistry.h"
 #include "Builds/Library/FEditorBuilds.h"
-#include "Commands/Library/FAssetCommands.h"
 #include "Commands/Library/FPrefabCommands.h"
-#include "Common/Library/FAssetThumbnails.h"
 #include "Documents/MEditorDocument.h"
 #include "FileSystem/FileSystemTypes.h"
 #include "FileSystem/Library/FFileSystem.h"
@@ -17,16 +16,17 @@
 #include "Projects/Library/FProjects.h"
 #include "Restart/Library/FEditorSessions.h"
 #include "SceneEditing/MSceneDocument.h"
+#include "Thumbnails/Library/FAssetThumbnails.h"
 #include "UI/Widgets/SUI.h"
 
 void MEditor::FollowContentChanges()
 {
-    const TArray<FFileChange>& Changes = Application->GetAssetRegistry().GetChangedFiles();
+    const TArray<FFileChange>& Changes = Application->GetSubsystem<MAssetRegistry>().GetChangedFiles();
     if (Changes.IsEmpty())
     {
         return;
     }
-    FAssetThumbnails::ForgetChanged(Thumbnails, *this);
+    FAssetThumbnails::ForgetChanged(*this);
 
     // New files become assets, as if they were imported
     const auto IsNewFile = [](const FFileChange& Change)
@@ -36,13 +36,15 @@ void MEditor::FollowContentChanges()
     if (Changes.ContainsByPredicate(IsNewFile))
     {
         OnSceneFilesAdded();
+
+        // A prefab that is back could not be found by its id before
+        FollowChangedPrefabs();
     }
 
     // Each document that another program changed reopens, unless it has changes of its own to lose
-    bool bOthersChanged = false;
     for (int32 Index = 0; Index < Documents.Num(); ++Index)
     {
-        bOthersChanged = (ReopenChangedDocument(Index, Changes) && Index > 0) || bOthersChanged;
+        (void)ReopenChangedDocument(Index, Changes);
     }
 
     // A document opened before its .meta file was written takes its asset id once the file is there
@@ -57,25 +59,34 @@ void MEditor::FollowContentChanges()
             Document->GetFile().ReadAssetId();
         }
     }
+}
 
-    // Changed prefab files, Prefabs/Ship/Objects/<id>.toml beside a .prefab file in Prefabs/Ship: the scene's
-    // instances take their new values and keep their own
+void MEditor::FollowChangedPrefabs()
+{
+    // Changed prefab files are Prefabs/Ship/Objects/<id>.toml beside a .prefab file in Prefabs/Ship
     const auto IsPrefabFile = [](const FFileChange& Change)
     {
         const TResult<TArray<FString>> Files = FFileSystem::ListFiles(FPath::GetDirectory(FPath::GetDirectory(Change.Path)));
         return Files.IsOk() && Files->ContainsByPredicate([](const FString& File)
         {
-            return FPath::GetExtension(File).Equals("prefab", ECaseSensitivity::Insensitive);
+            return FPath::GetExtension(File).Equals(MPrefabLibrary::FileExtension, ECaseSensitivity::Insensitive);
         });
     };
-    const bool bPrefabChanged = bOthersChanged || Changes.ContainsByPredicate(IsPrefabFile);
-    if (bPrefabChanged && !IsPlaying())
+    MPrefabLibrary& Prefabs = Application->GetSubsystem<MPrefabLibrary>();
+    if (!Application->GetSubsystem<MAssetRegistry>().GetChangedFiles().ContainsByPredicate(IsPrefabFile))
     {
-        (void)FPrefabCommands::FollowPrefabs(Documents[0]->GetWorld(), Application->GetComponentTypes(), Application->GetPrefabs(), []()
-        {
-            return TResult<int32>(0);
-        });
+        Prefabs.Forget();
+        return;
     }
+    TArray<MWorld*> Worlds;
+    for (const TUniquePtr<MEditorDocument>& Document : Documents)
+    {
+        Worlds.Add(&Document->GetWorld());
+    }
+    (void)FPrefabCommands::FollowPrefabs(Worlds, Application->GetComponentTypes(), Prefabs, []()
+    {
+        return TResult<int32>(0);
+    });
 }
 
 bool MEditor::ReopenChangedDocument(int32 Index, const TArray<FFileChange>& Changes)
@@ -85,15 +96,18 @@ bool MEditor::ReopenChangedDocument(int32 Index, const TArray<FFileChange>& Chan
     {
         return File.IsChangedOnDisk(Change.Path);
     };
-    if (!Changes.ContainsByPredicate(IsThisFile))
+    const bool bChanged = Changes.ContainsByPredicate(IsThisFile);
+    if (!bChanged && !File.HasReturnedPrefab())
     {
         return false;
     }
     if (File.GetUnsavedCount() > 0)
     {
         SUI::Notify(EUINotify::Warning,
-            FString::Format(
-                "{} changed on disk. Saving here writes over those changes; reopen it to take them.", File.GetName()));
+            bChanged ? FString::Format("{} changed on disk. Saving asks which changes to keep.", File.GetName())
+                     : FString::Format("A prefab that {} needs is back. Save and open it again to see its instances "
+                                       "whole.",
+                           File.GetName()));
         return false;
     }
 
@@ -114,7 +128,8 @@ bool MEditor::ReopenChangedDocument(int32 Index, const TArray<FFileChange>& Chan
         const TArray<MEntity> Found = FindByIds(Documents[Index]->GetWorld(), Ids);
         SelectMany(Found);
     }
-    FLog::Info(LogEditor, "Reopened {}: it changed on disk.", File.GetName());
+    const FStringView Reason = bChanged ? "it changed on disk" : "a missing prefab is back";
+    FLog::Info(LogEditor, "Reopened {}: {}.", File.GetName(), Reason);
     return true;
 }
 
@@ -133,42 +148,104 @@ TArray<MEntity> MEditor::FindByIds(MWorld& World, TArrayView<const FEntityId> Id
 
 void MEditor::OnSceneFilesAdded()
 {
-    const FString Content = Application->GetAssetRegistry().GetContentDirectory();
-    if (const TResult<int32> Imported = FAssetImporter::ImportNewFiles(Content); Imported.IsError())
+    const MAssetRegistry& Assets = Application->GetSubsystem<MAssetRegistry>();
+    if (const TResult<int32> Imported = FAssetImporter::ImportNewFiles(Assets.GetContentDirectory(), Assets.GetAssetTypes());
+        Imported.IsError())
     {
         FLog::Warning(LogEditor, "New content files cannot become assets: {}", Imported.GetError().Message);
     }
-    if (const TResult<void> Rescanned = Application->GetAssetRegistry().Rescan(); Rescanned.IsError())
+    if (const TResult<void> Rescanned = Application->GetSubsystem<MAssetRegistry>().Rescan(); Rescanned.IsError())
     {
         FLog::Warning(LogEditor, "The content folder cannot be read again: {}", Rescanned.GetError().Message);
     }
 }
 
-FAssetCommandContext MEditor::GetAssetContext()
+FAuthoringCommandContext MEditor::MakeAuthoringContext()
 {
-    const auto CanEdit = [this]()
+    FAuthoringCommandContext Context;
+    Context.GetScene = [this]() -> MSceneDocument&
     {
-        return !IsPlaying();
+        return GetSceneDocument();
     };
-    const auto OnFilesAdded = [this]()
+    Context.Assets = &Application->GetSubsystem<MAssetRegistry>();
+    Context.AssetHistory = &AssetHistory;
+    Context.Types = &Application->GetComponentTypes();
+    Context.Prefabs = &Application->GetSubsystem<MPrefabLibrary>();
+    Context.Meshes = &Application->GetSubsystem<MAssetLoader>();
+    Context.ProjectFile = GetProjectFile();
+    Context.GetDocuments = [this]()
     {
-        OnSceneFilesAdded();
+        TArray<MSceneDocument*> Files;
+        for (const TUniquePtr<MEditorDocument>& Document : Documents)
+        {
+            Files.Add(&Document->GetFile());
+        }
+        return Files;
+    };
+    Context.OpenPrefab = [this](FStringView File)
+    {
+        return OpenPrefabDocument(File);
+    };
+    Context.CanEdit = [this]()
+    {
+        return CanEdit();
     };
 
-    return {
-        .Assets = &Application->GetAssetRegistry(),
-        .Scene = &GetSceneDocument(),
-        .Types = &Application->GetComponentTypes(),
-        .ProjectFile = GetProjectFile(),
-        .CanEdit = CanEdit,
-        .OnChanged = OnFilesAdded,
+    // The registry scans the content folder again after files change
+    Context.OnFilesChanged = [this]()
+    {
+        OnSceneFilesAdded();
+        Application->GetSubsystem<MAssetRegistry>().PollSoon();
     };
+    Context.GetSelection = [this]()
+    {
+        return GetSelection();
+    };
+    Context.GetSelectedEntities = [this]()
+    {
+        return GetSelectedEntities();
+    };
+    Context.Select = [this](MEntity Entity)
+    {
+        Select(Entity);
+    };
+    Context.SelectMany = [this](TArrayView<const MEntity> Entities)
+    {
+        SelectMany(Entities);
+    };
+    Context.GetNewLocation = [this]()
+    {
+        return GetViewCenter();
+    };
+    Context.GetClipboard = []()
+    {
+        return SUI::GetClipboard();
+    };
+    Context.SetClipboard = [](FStringView Text)
+    {
+        SUI::CopyToClipboard(Text);
+    };
+    return Context;
 }
 
 FString MEditor::GetProjectFile() const
 {
-    const FString Content = FPath::Normalize(Application->GetAssetRegistry().GetContentDirectory());
+    const FString Content = FPath::Normalize(Application->GetSubsystem<MAssetRegistry>().GetContentDirectory());
     return FPath::Combine(FPath::GetDirectory(Content), FString::Format("{}.{}", ProjectName, FProjectDescriptor::FileExtension));
+}
+
+TResult<void> MEditor::SaveBeforeRestart()
+{
+    if (!HasUnsavedChanges())
+    {
+        return {};
+    }
+    if (GetSceneDocument().IsUntitled())
+    {
+        return MakeError("Give the scene a name first (Ctrl S): the editor reopens the files as they are on disk.");
+    }
+    ENGINE_RETURN_IF_ERROR(Commands->Run("file.saveAll", {}, EChangeSource::Editor));
+    return {};
 }
 
 TResult<FCommandResult> MEditor::Restart(bool bRebuild)
@@ -177,17 +254,14 @@ TResult<FCommandResult> MEditor::Restart(bool bRebuild)
     {
         return MakeError("Stop the game first.");
     }
-    if (HasUnsavedChanges())
-    {
-        return MakeError("Save first (Ctrl S): the editor reopens the files as they are on disk.");
-    }
     if (FEditorBuilds::IsBuilding(*this))
     {
         return MakeError("A build is running already.");
     }
+    ENGINE_RETURN_IF_ERROR(SaveBeforeRestart());
     ENGINE_RETURN_IF_ERROR(FEditorSessions::Save(FEditorSessions::Capture(*this), ProjectName));
 
-    // The editor's own configuration, built with the engine's script, starts the new editor when it succeeds
+    // The editor's own configuration, built with the engine's script
 #if ENGINE_BUILD_DEBUG
     static constexpr FStringView Configuration = "Debug";
 #else
@@ -196,24 +270,22 @@ TResult<FCommandResult> MEditor::Restart(bool bRebuild)
     if (bRebuild)
     {
         ENGINE_RETURN_IF_ERROR(FEditorBuilds::StartEditor(*this, Configuration));
-        return FCommandResult{.Message = "Building the editor; it restarts with this scene and selection when the build succeeds."};
+        return FCommandResult("Building the editor; it restarts with this scene and selection when the build succeeds.");
     }
 
     // Without a build, the same program starts again
-    const FString Executable = FPath::Combine(FPlatformPaths::GetExecutableDirectory(),
-        FPlatformPaths::GetExecutableFileName(FProjects::GetEditorTargetName(ProjectName)));
     FProcessDesc Program;
-    Program.Arguments = {Executable, "-RestoreSession"};
+    Program.Arguments = {FPlatformPaths::GetExecutablePath(), FString::Format("-Project={}", GetProjectFile()), "-RestoreSession"};
     Program.WorkingDirectory = FPath::GetDirectory(GetProjectFile());
     ENGINE_RETURN_IF_ERROR(MProcess::Launch(Program));
     Application->RequestExit(0);
-    return FCommandResult{.Message = "Restarting the editor."};
+    return FCommandResult("Restarting the editor.");
 }
 
 TResult<FCommandResult> MEditor::SetStartupScene()
 {
     // The scene's asset, then the project file beside the content folder
-    const MAssetRegistry& Registry = Application->GetAssetRegistry();
+    const MAssetRegistry& Registry = Application->GetSubsystem<MAssetRegistry>();
     const FString SceneFile = FPath::Normalize(GetSceneDocument().GetSceneFile());
     TOptional<FAssetId> Scene;
     for (const FAssetEntry& Entry : Registry.GetEntries())
@@ -232,24 +304,30 @@ TResult<FCommandResult> MEditor::SetStartupScene()
     ENGINE_RETURN_IF_ERROR(Project);
     Project->StartupScene = *Scene;
     ENGINE_RETURN_IF_ERROR(FProjects::SaveDescriptor(*Project, ProjectFile));
-    return FCommandResult{.Message = FString::Format("{} is the startup scene of {}.", GetSceneDocument().GetName(), ProjectName)};
+    return FCommandResult(FString::Format("{} is the startup scene of {}.", GetSceneDocument().GetName(), ProjectName));
 }
 
 void MEditor::OpenFirstScene()
 {
     // The scene -Scene names, found once by the application, or the scene that the project file names
     const FAssetId Scene = Application->GetStartupScene();
-    const FAssetEntry* const Entry = Scene.IsValid() ? Application->GetAssetRegistry().Find(Scene) : nullptr;
+    const FAssetEntry* const Entry = Scene.IsValid() ? Application->GetSubsystem<MAssetRegistry>().FindAsset(Scene) : nullptr;
     if (Scene.IsValid() && Entry == nullptr)
     {
         FLog::Warning(LogEditor, "The startup scene {} is not among the project's assets.", Scene.ToString());
     }
-    const FString File = Entry != nullptr ? Entry->SourcePath : FString();
-    if (File.IsEmpty())
+    const TResult<void> CanChange = Entry != nullptr ? MAssetRegistry::CheckCanChange(*Entry) : TResult<void>();
+    if (CanChange.IsError())
+    {
+        FLog::Warning(LogEditor, "The startup scene is not opened: {}", CanChange.GetError().Message);
+    }
+    if (Entry == nullptr || CanChange.IsError())
     {
         GetSceneDocument().New();
         return;
     }
+    const FString File = Entry->SourcePath;
+    Application->ShowStartStep(FString::Format("Loading the scene {}", FPath::GetBaseFileName(File)), 0.75f);
     if (const TResult<int32> Opened = GetSceneDocument().Open(File); Opened.IsError())
     {
         FLog::Warning(LogEditor, "{}", Opened.GetError().Message);

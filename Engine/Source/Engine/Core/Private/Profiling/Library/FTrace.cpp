@@ -28,8 +28,7 @@ double FTraceZone::GetMilliseconds() const
 
 TArray<FTraceTimer> FTrace::ComputeTimers(const FTraceFrame& Frame)
 {
-    // The time of each zone's children, found by looking for zones one level deeper
-    // that lie inside it on the same thread
+    // Each zone's children time: zones one level deeper inside it on the same thread
     TArray<FTraceTimer> Timers;
     for (const FTraceZone& Zone : Frame.Zones)
     {
@@ -52,7 +51,9 @@ TArray<FTraceTimer> FTrace::ComputeTimers(const FTraceFrame& Frame)
         });
         if (Timer == nullptr)
         {
-            Timers.Add(FTraceTimer{.Name = Name});
+            FTraceTimer NewTimer;
+            NewTimer.Name = Name;
+            Timers.Add(NewTimer);
             Timer = &Timers.Last();
         }
         Timer->Count += 1;
@@ -127,14 +128,19 @@ void FTrace::AddGpuZone(uint64 FrameIndex, const char* Name, uint64 StartNanosec
     {
         return;
     }
-    const FTraceZone Zone{.Name = Name, .StartNanoseconds = StartNanoseconds, .EndNanoseconds = EndNanoseconds, .Depth = Depth, .Thread = GpuThread};
+    FTraceZone Zone;
+    Zone.Name = Name;
+    Zone.StartNanoseconds = StartNanoseconds;
+    Zone.EndNanoseconds = EndNanoseconds;
+    Zone.Depth = Depth;
+    Zone.Thread = GpuThread;
     const MScopeLock Lock(Mutex);
     if (Current.Index == FrameIndex)
     {
         Current.Zones.Add(Zone);
         return;
     }
-    // The GPU finishes a frame after the CPU has moved on, so its frame is usually among the kept ones
+    // The GPU finishes a frame after the CPU has moved on
     for (int32 Index = Frames.Num() - 1; Index >= 0; --Index)
     {
         if (Frames[Index].Index == FrameIndex)
@@ -158,7 +164,7 @@ void FTrace::Counter(const char* Name, double Value)
         return;
     }
     const MScopeLock Lock(Mutex);
-    Current.Counters.Add(FTraceCounter{Name, Value});
+    Current.Counters.Add(FTraceCounter(Name, Value));
 }
 
 void FTrace::Message(ELogLevel Level, FStringView Category, FStringView Text)
@@ -168,7 +174,11 @@ void FTrace::Message(ELogLevel Level, FStringView Category, FStringView Text)
         return;
     }
     const MScopeLock Lock(Mutex);
-    Current.Messages.Add(FTraceMessage{.Category = FString(Category), .Level = Level, .Text = FString(Text)});
+    FTraceMessage Message;
+    Message.Category = FString(Category);
+    Message.Level = Level;
+    Message.Text = FString(Text);
+    Current.Messages.Add(MoveTemp(Message));
 }
 
 void FTrace::SetChannel(ETraceChannel Channel, bool bOn)

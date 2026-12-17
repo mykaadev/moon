@@ -1,0 +1,11 @@
+[Object]
+Id = "186fc195-e427-421a-b089-d376bbeebe7f"
+Name = "Climb Hint"
+Format = 1
+Prefab = "ca8f223b-0e75-4cd8-a5eb-ed4ddc410d76"
+
+[Components.Transform]
+Local.Location = [-1400.0, -1300.0, 100.0]
+
+[Components.Hint]
+Text = "Walk up the stairs. The orange platform carries you."

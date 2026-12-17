@@ -9,19 +9,19 @@ void MUIContext::BuildLayout(const FUILayout& Layout, uint32 DockSpaceId)
     PendingFloating.Clear();
     PendingMoves.Clear();
 
-    // The panels that the layout names open; the panels it does not name open as their description wants
+    // The panels the layout names open; other panels open as their description wants
     Panels.ResetState();
-    TArray<FString> Docked;
-    TArray<FString> ActiveTabs;
+    TArray<FName> Docked;
+    TArray<FName> ActiveTabs;
     FUIDockTrees::Build(Layout, DockSpaceId, Panels, GetScale(), Docks, Docked, ActiveTabs);
-    for (const FString& Id : Docked)
+    for (const FName Id : Docked)
     {
         Panels.SetOpen(Id, true);
         PlacedPanels.Add(Id);
     }
     for (const FUILayoutFloating& Floating : Layout.Floating)
     {
-        const FUIPanel* const FloatingPanel = FindPanel(Floating.Panel);
+        const FUIPanel* const FloatingPanel = FindPanel(FName::FromRuntime(Floating.Panel));
         if (FloatingPanel == nullptr)
         {
             UnknownFloating.Add(Floating);
@@ -32,13 +32,13 @@ void MUIContext::BuildLayout(const FUILayout& Layout, uint32 DockSpaceId)
         PlacedPanels.Add(FloatingPanel->Desc.Id);
     }
 
-    // A layout that lists which panels are open has the last word, except over panels asked to come to the front
+    // A layout that lists open panels has the last word, except over panels to focus
     Panels.LoadState(Layout.Panels);
-    for (const FString& Id : PanelsToFocus)
+    for (const FName Id : PanelsToFocus)
     {
         Panels.SetOpen(Id, true);
     }
-    for (const FString& Tab : ActiveTabs)
+    for (const FName Tab : ActiveTabs)
     {
         if (Panels.IsOpen(Tab))
         {

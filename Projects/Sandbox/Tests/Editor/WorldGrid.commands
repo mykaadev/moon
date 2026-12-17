@@ -1,0 +1,44 @@
+# Takes pictures of the world grid and compares each with the stored one: standing on the ground with
+# things on it, from high up, in a flat view, far from the origin, and with nothing in the scene. To
+# accept new pictures, copy them from the build's EditorScripts/WorldGrid folder over those in Pictures
+scene.new
+script.wait --frames=10
+entity.create --name=Eye --location=[-900, -700, 170]
+component.add --entity=Eye --component=Camera
+property.set --entity=Eye --path=Camera.Projection --value='Perspective'
+property.set --entity=Eye --path=Transform.Local.Rotation --value=[-0.015601, 0.045469, 0.324161, 0.94478]
+script.wait --frames=2
+view.pilot --entity=Eye
+script.wait --frames=20
+capture.screenshot --file=Empty.png --matches=Pictures/WorldGrid.Empty.png
+# Two copies of Meshes/Crate: a large one on the ground, so a grid seen through it changes enough pixels
+# to fail, and one above the ground
+entity.create --name=Near --location=[0, 0, 0]
+property.set --entity=Near --path=Transform.Local.Scale --value=[8, 8, 8]
+component.add --entity=Near --component=StaticMesh
+property.set --entity=Near --path=StaticMesh.Mesh --value='08021b42-dda3-4325-8dfa-a3a978b69d34'
+entity.create --name=Above --location=[-700, -200, 70]
+component.add --entity=Above --component=StaticMesh
+property.set --entity=Above --path=StaticMesh.Mesh --value='08021b42-dda3-4325-8dfa-a3a978b69d34'
+select Eye
+script.wait --frames=40
+capture.screenshot --file=Ground.png --matches=Pictures/WorldGrid.Ground.png
+view.stopPiloting
+property.set --entity=Eye --path=Transform.Local.Location --value=[-4000, -3000, 6000]
+property.set --entity=Eye --path=Transform.Local.Rotation --value=[-0.145424, 0.436272, 0.28077, 0.842311]
+script.wait --frames=2
+view.pilot --entity=Eye
+script.wait --frames=40
+capture.screenshot --file=High.png --matches=Pictures/WorldGrid.High.png
+# Ten kilometers away the lines are as sharp as at the origin
+view.stopPiloting
+property.set --entity=Eye --path=Transform.Local.Location --value=[1000000, 1000000, 170]
+property.set --entity=Eye --path=Transform.Local.Rotation --value=[-0.015601, 0.045469, 0.324161, 0.94478]
+script.wait --frames=2
+view.pilot --entity=Eye
+script.wait --frames=40
+capture.screenshot --file=Far.png --matches=Pictures/WorldGrid.Far.png
+view.stopPiloting
+view.top
+script.wait --frames=60
+capture.screenshot --file=Top.png --matches=Pictures/WorldGrid.Top.png

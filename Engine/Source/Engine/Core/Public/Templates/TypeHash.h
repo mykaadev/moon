@@ -6,20 +6,13 @@
 #include <cstddef>
 #include <functional>
 
-/**
- * A type usable as a key in hashed containers. It defines
- *
- *     uint64 GetTypeHash() const;
- *
- * and equal values return equal hashes
- */
+/** A type usable as a key in hashed containers, defining GetTypeHash() */
 template <typename ValueType>
 concept CHasTypeHash = requires(const ValueType& Value) {
     { Value.GetTypeHash() } -> std::convertible_to<uint64>;
 };
 
-// Hashes keys for hashed containers. Uses GetTypeHash() when the type defines it, and
-// the standard library hash for built-in types such as integers, floats and pointers
+// Hashes keys for hashed containers, using GetTypeHash() or the standard hash
 struct FTypeHasher final
 {
     /** The hash of Value */

@@ -5,19 +5,24 @@
 #include "Console/MConsole.h"
 #include "Documents/MEditorDocument.h"
 #include "MEditor.h"
+#include "SceneDialogs/MSceneDialogsTool.h"
 #include "SceneEditing/MSceneDocument.h"
 #include "Scripts/Library/FEditorScripts.h"
 #include "UI/Widgets/SUI.h"
+#include "World/FWorldAssetTypes.h"
+
+// How many unsaved objects of a document a dialog names
+static constexpr int32 MaxListedNames = 6;
 
 void FSceneDialogs::New(MEditor& Editor)
 {
-    Editor.GetSceneDialogsData().Pending = ESceneDialogsPending::New;
+    GetData(Editor).Pending = ESceneDialogsPending::New;
     AskOrRun(Editor);
 }
 
 void FSceneDialogs::Open(MEditor& Editor, FStringView Reference)
 {
-    FSceneDialogsData& Data = Editor.GetSceneDialogsData();
+    FSceneDialogsData& Data = GetData(Editor);
     Data.Pending = ESceneDialogsPending::Open;
     Data.PendingReference = FString(Reference);
     AskOrRun(Editor);
@@ -25,13 +30,33 @@ void FSceneDialogs::Open(MEditor& Editor, FStringView Reference)
 
 void FSceneDialogs::Quit(MEditor& Editor)
 {
-    Editor.GetSceneDialogsData().Pending = ESceneDialogsPending::Quit;
+    GetData(Editor).Pending = ESceneDialogsPending::Quit;
     AskOrRun(Editor);
+}
+
+void FSceneDialogs::CloseTab(MEditor& Editor, int32 Index)
+{
+    FSceneDialogsData& Data = GetData(Editor);
+    Data.Pending = ESceneDialogsPending::CloseTab;
+    Data.PendingTab = Index;
+    AskOrRun(Editor);
+}
+
+TArray<MEditorDocument*> FSceneDialogs::GetClosing(MEditor& Editor)
+{
+    const FSceneDialogsData& Data = GetData(Editor);
+    const TArray<MEditorDocument*> Documents = Editor.GetDocuments();
+    if (Data.Pending == ESceneDialogsPending::Quit)
+    {
+        return Documents;
+    }
+    const int32 Index = Data.Pending == ESceneDialogsPending::CloseTab ? Data.PendingTab : 0;
+    return Documents.IsValidIndex(Index) ? TArray<MEditorDocument*>{Documents[Index]} : TArray<MEditorDocument*>();
 }
 
 void FSceneDialogs::ShowOpen(MEditor& Editor)
 {
-    FSceneDialogsData& Data = Editor.GetSceneDialogsData();
+    FSceneDialogsData& Data = GetData(Editor);
     const TArray<FSceneChoice> Scenes = GetScenes(Editor);
     Data.Chosen = Scenes.IsEmpty() ? FAssetId() : Scenes[0].Id;
     Data.OpenNext = FString(OpenDialogId);
@@ -44,19 +69,89 @@ void FSceneDialogs::SaveAll(MEditor& Editor)
         ShowSaveAs(Editor);
         return;
     }
-    if (const TOptional<FCommandResult> Result = Editor.RunCommand("file.saveAll"); Result.IsSet())
+
+    // A command file is not there to answer, so its save fails with the reason instead
+    if (!FEditorScripts::IsRunning(Editor) && FindConflicts(Editor))
+    {
+        GetData(Editor).OpenNext = FString(ConflictPromptId);
+        return;
+    }
+    RunSaveAll(Editor, false);
+}
+
+void FSceneDialogs::SaveOver(MEditor& Editor)
+{
+    RunSaveAll(Editor, true);
+}
+
+void FSceneDialogs::TakeFromDisk(MEditor& Editor)
+{
+    for (MEditorDocument* const Document : Editor.GetDocuments())
+    {
+        MSceneDocument& File = Document->GetFile();
+        if (File.GetConflicts().IsEmpty())
+        {
+            continue;
+        }
+        if (const TResult<int32> Opened = File.Open(File.GetSceneFile()); Opened.IsError())
+        {
+            SUI::Notify(EUINotify::Error, Opened.GetError().Message);
+            Cancel(Editor);
+            return;
+        }
+    }
+    SaveAll(Editor);
+}
+
+const FUnsavedSummary& FSceneDialogs::GetConflicts(MEditor& Editor)
+{
+    return GetData(Editor).Conflicts;
+}
+
+void FSceneDialogs::RunSaveAll(MEditor& Editor, bool bForce)
+{
+    MCommandArguments Arguments;
+    if (bForce)
+    {
+        Arguments.SetArgument("force", "true");
+    }
+    if (const TOptional<FCommandResult> Result = Editor.RunCommand("file.saveAll", Arguments); Result.IsSet())
     {
         SUI::Notify(EUINotify::Success, Result->Message);
-        if (Editor.GetSceneDialogsData().Pending != ESceneDialogsPending::None)
+        if (GetData(Editor).Pending != ESceneDialogsPending::None)
         {
             RunPending(Editor);
         }
+        return;
     }
+    Cancel(Editor);
+}
+
+bool FSceneDialogs::FindConflicts(MEditor& Editor)
+{
+    FUnsavedSummary Found;
+    TArray<FString> Documents;
+    for (MEditorDocument* const Document : Editor.GetDocuments())
+    {
+        const TArray<FString> Names = Document->GetFile().GetConflicts();
+        if (Names.IsEmpty())
+        {
+            continue;
+        }
+        Documents.Add(Document->GetFile().GetName());
+        AddNames(Found.List, Documents.Last(), Names);
+    }
+    Found.Summary = FString::Format("Another program changed {} while you had unsaved changes. Save Mine writes the "
+                                    "objects you changed over the files and takes the other changes. Reload from Disk "
+                                    "loses your changes.",
+        FString::Join(Documents, ", "));
+    GetData(Editor).Conflicts = MoveTemp(Found);
+    return !Documents.IsEmpty();
 }
 
 void FSceneDialogs::ShowSaveAs(MEditor& Editor)
 {
-    FSceneDialogsData& Data = Editor.GetSceneDialogsData();
+    FSceneDialogsData& Data = GetData(Editor);
     Data.Name = Editor.GetSceneDocument().IsUntitled() ? FString("NewScene")
                                                        : FString::Format("{}Copy", Editor.GetSceneDocument().GetName());
     Data.OpenNext = FString(SaveAsDialogId);
@@ -64,7 +159,7 @@ void FSceneDialogs::ShowSaveAs(MEditor& Editor)
 
 FString FSceneDialogs::TakeDialogToOpen(MEditor& Editor)
 {
-    FSceneDialogsData& Data = Editor.GetSceneDialogsData();
+    FSceneDialogsData& Data = GetData(Editor);
     FString Dialog = MoveTemp(Data.OpenNext);
     Data.OpenNext.Clear();
     return Dialog;
@@ -72,19 +167,35 @@ FString FSceneDialogs::TakeDialogToOpen(MEditor& Editor)
 
 FUnsavedSummary FSceneDialogs::DescribeUnsaved(MEditor& Editor)
 {
-    // The scene and the names of its unsaved objects, the first six of them
-    MSceneDocument& Scene = Editor.GetSceneDocument();
-    const TArray<FString> Names = Scene.GetUnsavedNames();
+    // Each document with the names of its unsaved objects, the first six of them
     FUnsavedSummary Summary;
-    Summary.Summary = FString::Format("{} in {} {} unsaved changes.",
-        FString::FormatCount(Names.Num(), "object", "objects"), Scene.GetName(), Names.Num() == 1 ? "has" : "have");
-    Summary.List = Scene.IsUntitled() ? FString("Untitled ") : FString::Format("{}  ", Scene.GetName());
-    for (int32 Index = 0; Index < Names.Num() && Index < 6; ++Index)
+    TArray<FString> Where;
+    int32 Count = 0;
+    for (MEditorDocument* const Document : GetClosing(Editor))
     {
-        Summary.List.Append(FString::Format("{}{}", Index == 0 ? "" : ", ", Names[Index]));
+        MSceneDocument& File = Document->GetFile();
+        const TArray<FString> Names = File.GetUnsavedNames();
+        if (Names.IsEmpty())
+        {
+            continue;
+        }
+        Count += Names.Num();
+        Where.Add(File.GetName());
+        AddNames(Summary.List, File.GetName(), Names);
     }
-    Summary.List.Append(Names.Num() > 6 ? FString::Format(" and {} more", Names.Num() - 6) : FString());
+    Summary.Summary = FString::Format("{} in {} {} unsaved changes.", FString::FormatCount(Count, "object", "objects"),
+        FString::Join(Where, ", "), Count == 1 ? "has" : "have");
     return Summary;
+}
+
+void FSceneDialogs::AddNames(FString& List, FStringView Document, const TArray<FString>& Names)
+{
+    List.Append(FString::Format("{}{}  ", List.IsEmpty() ? "" : "\n", Document));
+    for (int32 Index = 0; Index < Names.Num() && Index < MaxListedNames; ++Index)
+    {
+        List.Append(FString::Format("{}{}", Index == 0 ? "" : ", ", Names[Index]));
+    }
+    List.Append(Names.Num() > MaxListedNames ? FString::Format(" and {} more", Names.Num() - MaxListedNames) : FString());
 }
 
 void FSceneDialogs::Discard(MEditor& Editor)
@@ -94,34 +205,35 @@ void FSceneDialogs::Discard(MEditor& Editor)
 
 void FSceneDialogs::Cancel(MEditor& Editor)
 {
-    Editor.GetSceneDialogsData().Pending = ESceneDialogsPending::None;
+    GetData(Editor).Pending = ESceneDialogsPending::None;
 }
 
 const FString& FSceneDialogs::GetName(MEditor& Editor)
 {
-    return Editor.GetSceneDialogsData().Name;
+    return GetData(Editor).Name;
 }
 
 void FSceneDialogs::SetName(MEditor& Editor, FStringView Name)
 {
-    Editor.GetSceneDialogsData().Name = FString(Name);
+    GetData(Editor).Name = FString(Name);
 }
 
 FSceneNameCheck FSceneDialogs::CheckName(MEditor& Editor)
 {
-    const FString& Name = Editor.GetSceneDialogsData().Name;
+    const FString& Name = GetData(Editor).Name;
     const bool bValid = MSceneDocument::ValidateName(Name).IsOk();
-    return {.bValid = bValid,
-        .Hint =
-            bValid ? FString::Format("Scenes/{}", Name) : FString("Letters, digits, _ and -, starting with a letter"),
-        .Tone = bValid ? EUITone::Faint : EUITone::Warning};
+    FSceneNameCheck Check;
+    Check.bValid = bValid;
+    Check.Hint = bValid ? FString::Format("Scenes/{}", Name) : FString("Letters, digits, _ and -, starting with a letter");
+    Check.Tone = bValid ? EUITone::Faint : EUITone::Warning;
+    return Check;
 }
 
 void FSceneDialogs::ConfirmSaveAs(MEditor& Editor)
 {
-    FSceneDialogsData& Data = Editor.GetSceneDialogsData();
+    FSceneDialogsData& Data = GetData(Editor);
     if (const TOptional<FCommandResult> Result =
-            Editor.RunCommand("scene.saveAs", MCommandArguments().Set("name", Data.Name));
+            Editor.RunCommand("scene.saveAs", MCommandArguments().SetArgument("name", Data.Name));
         Result.IsSet())
     {
         SUI::Notify(EUINotify::Success, Result->Message);
@@ -136,15 +248,17 @@ void FSceneDialogs::ConfirmSaveAs(MEditor& Editor)
 
 TArray<FSceneChoice> FSceneDialogs::GetScenes(MEditor& Editor)
 {
-    const MAssetRegistry& Registry = Editor.GetApplication().GetAssetRegistry();
+    const MAssetRegistry& Registry = Editor.GetApplication().GetSubsystem<MAssetRegistry>();
     const FAssetId Open = Editor.GetActiveFile().GetAssetId();
     TArray<FSceneChoice> Scenes;
-    for (const FAssetEntry& Entry : Registry.GetEntries(EAssetType::Scene))
+    for (const FAssetEntry& Entry : Registry.GetEntries(FWorldAssetTypes::Scene))
     {
-        Scenes.Add({.Id = Entry.Id,
-            .Name = MAssetRegistry::GetDisplayName(Entry),
-            .Path = Registry.GetDisplayPath(Entry),
-            .bOpen = Entry.Id == Open});
+        FSceneChoice Choice;
+        Choice.Id = Entry.Id;
+        Choice.Name = MAssetRegistry::GetDisplayName(Entry);
+        Choice.Path = Registry.GetDisplayPath(Entry);
+        Choice.bOpen = Entry.Id == Open;
+        Scenes.Add(MoveTemp(Choice));
     }
     Scenes.Sort([](const FSceneChoice& Left, const FSceneChoice& Right)
     {
@@ -155,35 +269,30 @@ TArray<FSceneChoice> FSceneDialogs::GetScenes(MEditor& Editor)
 
 FAssetId FSceneDialogs::GetChosen(MEditor& Editor)
 {
-    return Editor.GetSceneDialogsData().Chosen;
+    return GetData(Editor).Chosen;
 }
 
 void FSceneDialogs::Choose(MEditor& Editor, FAssetId Scene)
 {
-    Editor.GetSceneDialogsData().Chosen = Scene;
+    GetData(Editor).Chosen = Scene;
 }
 
 void FSceneDialogs::OpenChosen(MEditor& Editor)
 {
-    Open(Editor, Editor.GetSceneDialogsData().Chosen.ToString());
+    Open(Editor, GetData(Editor).Chosen.ToString());
 }
 
 void FSceneDialogs::AskOrRun(MEditor& Editor)
 {
-    // Quitting loses every open document's changes; the other actions only the scene's
-    int32 Unsaved = Editor.GetSceneDocument().GetUnsavedCount();
-    if (Editor.GetSceneDialogsData().Pending == ESceneDialogsPending::Quit)
+    int32 Unsaved = 0;
+    for (MEditorDocument* const Document : GetClosing(Editor))
     {
-        Unsaved = 0;
-        for (MEditorDocument* const Document : Editor.GetDocuments())
-        {
-            Unsaved += Document->GetFile().GetUnsavedCount();
-        }
+        Unsaved += Document->GetFile().GetUnsavedCount();
     }
     if (Unsaved > 0 && FEditorScripts::IsRunning(Editor))
     {
         // A command file is not there to answer the question, so its line fails instead
-        Editor.GetSceneDialogsData().Pending = ESceneDialogsPending::None;
+        GetData(Editor).Pending = ESceneDialogsPending::None;
         Editor.GetApplication().GetConsole().Print(
             FString::Format("{} not saved: save or revert them first.", FString::FormatCount(Unsaved, "change is", "changes are")),
             EConsoleTone::Error);
@@ -191,7 +300,7 @@ void FSceneDialogs::AskOrRun(MEditor& Editor)
     }
     if (Unsaved > 0)
     {
-        Editor.GetSceneDialogsData().OpenNext = FString(SavePromptId);
+        GetData(Editor).OpenNext = FString(SavePromptId);
         return;
     }
     RunPending(Editor);
@@ -199,7 +308,7 @@ void FSceneDialogs::AskOrRun(MEditor& Editor)
 
 void FSceneDialogs::RunPending(MEditor& Editor)
 {
-    FSceneDialogsData& Data = Editor.GetSceneDialogsData();
+    FSceneDialogsData& Data = GetData(Editor);
     const ESceneDialogsPending What = Data.Pending;
     Data.Pending = ESceneDialogsPending::None;
     switch (What)
@@ -207,15 +316,18 @@ void FSceneDialogs::RunPending(MEditor& Editor)
     case ESceneDialogsPending::None:
         break;
     case ESceneDialogsPending::New:
-        Editor.RunCommand("scene.new", MCommandArguments().Set("discard", "true"));
+        Editor.RunCommand("scene.new", MCommandArguments().SetArgument("discard", "true"));
         break;
     case ESceneDialogsPending::Quit:
         Editor.GetApplication().RequestExit();
         break;
+    case ESceneDialogsPending::CloseTab:
+        Editor.CloseDocument(Data.PendingTab);
+        break;
     case ESceneDialogsPending::Open:
     {
         MCommandArguments Arguments;
-        Arguments.Set("scene", Data.PendingReference).Set("discard", "true");
+        Arguments.SetArgument("scene", Data.PendingReference).SetArgument("discard", "true");
         if (const TOptional<FCommandResult> Result = Editor.RunCommand("scene.open", Arguments); Result.IsSet())
         {
             SUI::Notify(EUINotify::Info, Result->Message);
@@ -223,4 +335,9 @@ void FSceneDialogs::RunPending(MEditor& Editor)
         break;
     }
     }
+}
+
+FSceneDialogsData& FSceneDialogs::GetData(const MEditor& Editor)
+{
+    return Editor.GetTool<MSceneDialogsTool>().Data;
 }

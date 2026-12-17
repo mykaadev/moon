@@ -44,3 +44,14 @@ TEST_CASE("MCommandLine: a later argument overrides an earlier one")
 
     CHECK(CommandLine.GetInt("Level") == 2);
 }
+
+TEST_CASE("MCommandLine: added arguments come after the given ones")
+{
+    const char* Arguments[] = {"Game", "-Seed=1"};
+    MCommandLine CommandLine = MCommandLine::Parse(2, Arguments);
+    CommandLine.AddArguments("  -Play  -Seed=7 Loose ");
+
+    CHECK(CommandLine.HasFlag("Play"));
+    CHECK(CommandLine.GetInt("Seed") == 7);
+    CHECK_FALSE(CommandLine.HasFlag("Loose"));
+}

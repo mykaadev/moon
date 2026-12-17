@@ -1,0 +1,13 @@
+[Object]
+Id = "1d60e9c8-caae-4fda-abe5-ee37e73fbe95"
+Name = "Ball"
+Format = 1
+
+[Components.Transform]
+
+[Components.StaticMesh]
+Mesh = "4dc73459-90e0-4f82-8eba-4b5208d1ad08"
+Material = "9e311ed3-c9b1-416f-9074-aee744207418"
+
+[Components.Collider3D]
+Shape = "Sphere"

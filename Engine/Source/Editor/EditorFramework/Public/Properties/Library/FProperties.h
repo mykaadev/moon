@@ -1,0 +1,71 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include "Properties/PropertiesTypes.h"
+
+// The rows of a reflected struct's properties, with change marks, picker choices and writes
+class FProperties final
+{
+public: // Functions
+    FProperties() = delete;
+
+    /** The rows of Struct's properties in Object, in grid order, grouped by category */
+    [[nodiscard]] static TArray<FPropertyRowView> BuildRows(
+        FStringView Id, const FStructInfo& Struct, void* Object, const FPropertyGridContext& Context);
+
+    /** How many visible values in Object differ from their defaults, or from Base's */
+    [[nodiscard]] static int32 CountChanged(const FStructInfo& Struct, const void* Object, const void* Base = nullptr);
+
+    /** True when at least one property of Object shows with Context's search and filter */
+    [[nodiscard]] static bool HasShown(const FStructInfo& Struct, const void* Object, const FPropertyGridContext& Context);
+
+    /** What a picker row shows, and the menu of choices */
+    [[nodiscard]] static FPropertyPickerView DescribePicker(const FPropertyRowView& Row, const FPropertyGridContext& Context);
+
+    /** True when the row is an asset field that takes the asset whose id is Payload: one of its type */
+    [[nodiscard]] static bool CanDrop(const FPropertyRowView& Row, const FPropertyGridContext& Context, FStringView Payload);
+
+    /** Sets an asset field to the asset id Payload after OnBeforeEdit; false when not taken */
+    static bool Drop(const FPropertyRowView& Row, const FPropertyGridContext& Context, FStringView Payload,
+        const FPropertyEditFunction& OnBeforeEdit);
+
+    /** Sets a picker row to menu choice Index after OnBeforeEdit; false when nothing changes */
+    static bool Pick(const FPropertyRowView& Row, const FPropertyGridContext& Context, int32 Index,
+        const FPropertyEditFunction& OnBeforeEdit);
+
+    /** The row's value, a ValueType */
+    template <typename ValueType>
+    [[nodiscard]] static const ValueType& Read(const FPropertyRowView& Row)
+    {
+        return *static_cast<const ValueType*>(Row.Value);
+    }
+
+    /** Writes Edited into the row's value after OnBeforeEdit hears of it */
+    template <typename ValueType>
+    static void Write(const FPropertyRowView& Row, ValueType&& Edited, const FPropertyEditFunction& OnBeforeEdit)
+    {
+        if (OnBeforeEdit)
+        {
+            OnBeforeEdit(FPropertyEdit(Row.Path));
+        }
+        *static_cast<TRemoveCVRef<ValueType>*>(Row.Value) = Forward<ValueType>(Edited);
+    }
+
+    /** A rotation row's roll, pitch and yaw in degrees, as X, Y and Z */
+    [[nodiscard]] static FVector GetAngles(const FPropertyRowView& Row);
+
+    /** Writes a rotation row from roll, pitch and yaw in degrees */
+    static void SetAngles(const FPropertyRowView& Row, const FVector& Angles, const FPropertyEditFunction& OnBeforeEdit);
+
+    /** Sets the row's value back to its default, or to the prefab's, after OnBeforeEdit hears of it */
+    static bool Reset(const FPropertyRowView& Row, const FPropertyEditFunction& OnBeforeEdit);
+
+    /** Adds a default element at the end of a list row's list, after OnBeforeEdit */
+    static bool AppendElement(const FPropertyRowView& Row, const FPropertyEditFunction& OnBeforeEdit);
+
+    /** Removes an element row's element from its list */
+    static bool RemoveElement(const FPropertyRowView& Row, const FPropertyEditFunction& OnBeforeEdit);
+
+    /** Moves an element row's element to index To of its list, after OnBeforeEdit */
+    static bool MoveElement(const FPropertyRowView& Row, int32 To, const FPropertyEditFunction& OnBeforeEdit);
+};

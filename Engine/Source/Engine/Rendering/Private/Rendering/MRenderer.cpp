@@ -4,6 +4,7 @@
 #include "Platform/MWindow.h"
 #include "Profiling/Library/FTrace.h"
 #include "Rendering/Data/FDrawList.h"
+#include "Rendering/Data/FRenderSettings.h"
 #include "Rendering/Library/FLightCulling.h"
 #include "Rendering/MInstanceScene.h"
 #include "Rendering/MShaderReloader.h"
@@ -14,15 +15,17 @@
 #include "Rendering/Vulkan/MVulkanScene.h"
 #include "Rendering/Vulkan/MVulkanSwapchain.h"
 #include "Rendering/Vulkan/VulkanShaderTypes.h"
+#include "Settings/MSettings.h"
 
 #include <SDL3/SDL.h>
 #include <imgui_impl_vulkan.h>
 
-static constexpr FLogCategory LogRendering{"Rendering"};
+static constexpr FLogCategory LogRendering = FLogCategory("Rendering");
 
-TResult<TUniquePtr<MRenderer>> MRenderer::Create(const MWindow& Window, bool bVSync, bool bValidation)
+TResult<TUniquePtr<MRenderer>> MRenderer::Create(const MWindow& Window, MSettings& Settings, bool bValidation)
 {
     TUniquePtr<MRenderer> Renderer(new MRenderer(Window));
+    Renderer->Settings = &Settings;
     const bool bShows = (SDL_GetWindowFlags(Window.GetPlatformHandle()) & SDL_WINDOW_VULKAN) != 0;
     TResult<TUniquePtr<MVulkanDevice>> Device =
         MVulkanDevice::Create(bShows ? Window.GetPlatformHandle() : nullptr, bValidation);
@@ -34,8 +37,8 @@ TResult<TUniquePtr<MRenderer>> MRenderer::Create(const MWindow& Window, bool bVS
     if (bShows)
     {
         Renderer->Swapchain = MakeUnique<MVulkanSwapchain>(*Renderer->Device);
-        Renderer->Swapchain->SetVSync(bVSync);
     }
+    Renderer->ApplySettings();
     TResult<TUniquePtr<MVulkanFrames>> Frames = MVulkanFrames::Create(
         *Renderer->Device, *Renderer->Store, Renderer->Swapchain.Get());
     ENGINE_RETURN_IF_ERROR(Frames);
@@ -66,6 +69,14 @@ TResult<TUniquePtr<MRenderer>> MRenderer::Create(const MWindow& Window, bool bVS
         }
     }
 #endif
+    MRenderer* const Listener = Renderer.Get();
+    Settings.AddOnStructChanged(Listener, [Listener](const FStructInfo& Struct)
+    {
+        if (&Struct == &FReflection::GetStruct<FRenderSettings>())
+        {
+            Listener->ApplySettings();
+        }
+    });
     return Renderer;
 }
 
@@ -75,6 +86,7 @@ MRenderer::MRenderer(const MWindow& InWindow) : Window(InWindow), DrawList(MakeU
 
 MRenderer::~MRenderer()
 {
+    Settings->RemoveOnStructChanged(this);
     InstanceScenes.Clear();
     ReleasedScenes.Clear();
     ShaderReloader.Reset();
@@ -85,26 +97,21 @@ MRenderer::~MRenderer()
     Device.Reset();
 }
 
-void MRenderer::SetShadowCache(bool bEnabled)
+bool MRenderer::IsVSync() const
 {
-    bShadowCache = bEnabled;
+    return Settings->GetSettings<FRenderSettings>().bVSync;
 }
 
-void MRenderer::SetOcclusionCulling(bool bEnabled)
+void MRenderer::ApplySettings()
 {
-    bOcclusionCulling = bEnabled;
-}
-
-void MRenderer::SetLodError(float Pixels)
-{
-    LodError = FMath::Max(Pixels, 0.0f);
-}
-
-void MRenderer::SetVSync(bool bEnabled)
-{
+    const FRenderSettings& Values = Settings->GetSettings<FRenderSettings>();
+    bShadowCache = Values.bShadowCache;
+    bFastClouds = Values.bFastClouds;
+    bOcclusionCulling = Values.bOcclusionCulling;
+    LodError = FMath::Max(Values.LodError, 0.0f);
     if (Swapchain.IsValid())
     {
-        Swapchain->SetVSync(bEnabled);
+        Swapchain->SetVSync(Values.bVSync);
     }
 }
 
@@ -133,7 +140,7 @@ void MRenderer::BeginFrame(float DeltaTime)
 {
     const FVector2 Pixels = Window.GetSizeInPixels();
     Frames->BeginFrame(
-        {static_cast<uint32>(FMath::Max(Pixels.X, 1.0f)), static_cast<uint32>(FMath::Max(Pixels.Y, 1.0f))});
+        VkExtent2D(static_cast<uint32>(FMath::Max(Pixels.X, 1.0f)), static_cast<uint32>(FMath::Max(Pixels.Y, 1.0f))));
     ViewMode = ESceneViewMode::Lit;
     ReleasedScenes.Clear();
     FrameSeconds = DeltaTime;
@@ -215,7 +222,7 @@ void MRenderer::NewUIFrame()
 
 void MRenderer::SetViewport(FVector2 Position, FVector2 Size)
 {
-    Viewport = FViewportArea{.Position = Position, .Size = {FMath::Max(Size.X, 1.0f), FMath::Max(Size.Y, 1.0f)}};
+    Viewport = FViewportArea(Position, FVector2(FMath::Max(Size.X, 1.0f), FMath::Max(Size.Y, 1.0f)));
 }
 
 void MRenderer::ResetViewport()
@@ -239,14 +246,16 @@ void MRenderer::OpenPass(TOptional<FColor> Clear)
             return;
         }
     }
-    DrawList->Passes.Add(FDrawPass{.Target = Image, .Clear = Clear, .Scene = {}, .Batches = {}});
+    FDrawPass& Pass = DrawList->Passes.Emplace();
+    Pass.Target = Image;
+    Pass.Clear = Clear;
 }
 
 MRenderer::FViewportArea MRenderer::GetViewport() const
 {
     if (Target != nullptr)
     {
-        return {.Position = FVector2::Zero(), .Size = Target->GetSize()};
+        return FViewportArea(FVector2::Zero(), Target->GetSize());
     }
     if (Viewport.IsSet())
     {
@@ -254,10 +263,10 @@ MRenderer::FViewportArea MRenderer::GetViewport() const
     }
     if (const TOptional<VkExtent2D> Extent = Frames->GetFrameSize(); Extent.IsSet())
     {
-        return {.Position = FVector2::Zero(),
-            .Size = {static_cast<float>(Extent.GetValue().width), static_cast<float>(Extent.GetValue().height)}};
+        const FVector2 Size(static_cast<float>(Extent.GetValue().width), static_cast<float>(Extent.GetValue().height));
+        return FViewportArea(FVector2::Zero(), Size);
     }
-    return {.Position = FVector2::Zero(), .Size = Window.GetSizeInPixels()};
+    return FViewportArea(FVector2::Zero(), Window.GetSizeInPixels());
 }
 
 void MRenderer::Submit(bool bReadBack)

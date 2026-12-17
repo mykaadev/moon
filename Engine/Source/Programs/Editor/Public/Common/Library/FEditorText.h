@@ -14,11 +14,7 @@ public: // Functions
     /** How long ago Time was, in seconds of the trace clock, such as "now", "4 min" or "2 h" */
     [[nodiscard]] static FString FormatAge(double Time);
 
-    /**
-     * What Mesh holds, in two lines: its triangles, draws, images, nodes and sockets; then its
-     * collision shapes or how a body collides without them, and, when it has any, its levels of
-     * detail with each one's triangles, its parts and how many warnings it has
-     */
+    /** Two lines that describe what Mesh holds, from triangles and draws to collision */
     [[nodiscard]] static TArray<FString> DescribeMesh(const struct FMeshData& Mesh);
 
     /** Each level of detail's triangles in Mesh, the full mesh first; parts left out */
@@ -29,6 +25,12 @@ public: // Functions
 
     /** A size in bytes the way a person reads it, such as "740 B", "84 KB" or "1.9 MB" */
     [[nodiscard]] static FString FormatBytes(uint64 Bytes);
+
+    /** A length in centimeters the way a person reads it, such as "4.2 cm", "1.80 m" or "240 m" */
+    [[nodiscard]] static FString FormatLength(float Centimeters);
+
+    /** A size in centimeters as length, width and height in the unit that fits the longest */
+    [[nodiscard]] static FString FormatSize(const FVector& Centimeters);
 
     /** Text cut to 24 characters, with an ellipsis */
     [[nodiscard]] static FString Shorten(FStringView Text);

@@ -1,12 +1,11 @@
 #pragma once
 
-#include "Common/Data/FMenuItem.h"
-#include "Common/Library/FMenus.h"
 #include "CoreMinimal.h"
 #include "MainWindow/Data/FMainWindowData.h"
+#include "Menus/Data/FMenuItem.h"
+#include "Menus/Library/FMenus.h"
 
-// The main window's library: the menu bar, play controls, tool bar, status bar and dialogs as
-// views and menu items, and what their buttons and items do
+// The main window's library: menu bar, play controls, tool bar, status bar and dialogs
 class FMainWindow final
 {
 public: // Functions
@@ -21,8 +20,8 @@ public: // Functions
     /** The play options beside Play: play in the viewport, play from here, and the time scale */
     [[nodiscard]] static TArray<FMenuItem> BuildPlayOptions(class MEditor& Editor);
 
-    /** Runs what was chosen in one of the main window's menus */
-    [[nodiscard]] static FRunResult RunMenuItem(class MEditor& Editor, const FMenuItem& Item);
+    /** Runs what was chosen in one of the main window's menus; the text to show, empty for none */
+    [[nodiscard]] static TResult<FString> RunMenuItem(class MEditor& Editor, const FMenuItem& Item);
 
     /** The play controls: Play or Pause, one fixed step, Stop */
     [[nodiscard]] static FPlayControlsView GetPlayControls(class MEditor& Editor);
@@ -74,7 +73,7 @@ private: // Functions
     /** The Entity menu, acting on the selected entity */
     [[nodiscard]] static TArray<FMenuItem> BuildEntityMenu(class MEditor& Editor);
 
-    /** The Window menu: the panels people work in, then Debug with the tools and the project's panels */
+    /** The Window menu: the listed panels of the editor's groups, then Debug */
     [[nodiscard]] static TArray<FMenuItem> BuildWindowMenu(class MEditor& Editor);
 
     /** The menu of Build & Run: Build, the configurations and the restarts */
@@ -83,9 +82,9 @@ private: // Functions
     /** The Help menu: the documents and About */
     [[nodiscard]] static TArray<FMenuItem> BuildHelpMenu();
 
-    /** Adds an item that shows or closes the panel Panel, checked while it is open, when the panel exists */
-    static void AddPanelItem(TArray<FMenuItem>& Items, class MEditor& Editor, FStringView Panel);
+    /** The item that shows or closes Panel, checked while it is open */
+    [[nodiscard]] static FMenuItem PanelItem(class MEditor& Editor, const struct FUIPanel& Panel);
 
-    /** Whether the panel Panel comes from the project rather than from the editor or the engine */
-    [[nodiscard]] static bool IsProjectPanel(FStringView Panel);
+    /** The main window's state, held by the toolbar */
+    [[nodiscard]] static struct FMainWindowData& GetData(const class MEditor& Editor);
 };

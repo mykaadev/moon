@@ -46,7 +46,7 @@ In the editor, **Edit > Settings** writes these files for you. Select the file w
 Write a dash, the name, an equals sign and the value:
 
 ```sh
-Outpost -r.VSync=false -audio.Volume=0.2
+Playground -r.VSync=false -audio.Volume=0.2
 ```
 
 A setting without a value gets `true`.
@@ -72,41 +72,66 @@ A setting can have a value in many places. The last one in this table wins:
 | Command line | `-r.VSync=false` | This run only |
 | Console | Typed in the console | This run only |
 
-The file of the user layer is in `~/.local/share/Engine/Settings/` on Linux and `%APPDATA%\Engine\Settings\` on Windows. The game and its editor have different files, such as `Outpost.toml` and `OutpostEditor.toml`.
+The file of the user layer is in `~/.local/share/Engine/Settings/` on Linux and `%APPDATA%\Engine\Settings\` on Windows. The game and its editor have different files, such as `Playground.toml` and `PlaygroundEditor.toml`.
 
 ## Add your own setting
 
-Register the setting in `Startup` of the module of your game. Give the handle to the code that reads it. Here, a subsystem gets it:
+Put the settings of a module in one struct, and mark each one with `Setting`. Give the struct a `Prefix` and a `Section`, and register it in `Register` of the module. Each member becomes a setting with the name `<Prefix>.<Member>`, and its `Tooltip` is its description. A `bool` member keeps its `b` out of the name, so `bVSync` is `r.VSync`:
 
 ```cpp
-#include "Components/MComponentRegistry.h"
-#include "Modules/FModuleContext.h"
+#include "Modules/MRegistries.h"
 #include "Settings/MSettings.h"
 
-void Startup(const FModuleContext& Context) override
+struct FSpawnSettings final
 {
-    const TSetting<float> SpawnRate = Context.Settings.Register<float>(
-        {.Name = "game.SpawnRate", .Description = "Enemies for each minute"}, 10.0f);
+    static constexpr FStringView Prefix = "game";
+    static constexpr FStringView Section = "Game";
 
-    Context.Types.RegisterSubsystem<MSpawner>({
-        .Group = ETickGroup::PrePhysics,
-        .Create = [SpawnRate]() { return MakeUnique<MSpawner>(SpawnRate); },
-    });
+    MPROPERTY(Setting, Tooltip("Enemies for each minute"))
+    float SpawnRate = 10.0f;
+};
+
+void Register(MRegistries& Registries) override
+{
+    Registries.GetRegistry<MSettings>().Register<FSpawnSettings>();
 }
 ```
 
-The subsystem keeps the `TSetting<float>` as a member and reads it with `SpawnRate.Get()`. This is fast, so you can read it in each step. It always gives the newest value.
+The settings keep the values of the struct up to date. A session subsystem reads them in its `Initialize`, and again in `OnSettingsChanged`, which runs after each change:
 
-A setting can be a `bool`, an `int32`, a `float` or an `FString`. These fields describe it:
+```cpp
+void MSpawner::Initialize(MSession& Session)
+{
+    Settings = &Session.GetSubsystem<MSettings>().GetSettings<FSpawnSettings>();
+}
 
-| Field | Default | Meaning |
-| --- | --- | --- |
-| `Name` | necessary | An area, a dot and a name. Use letters, digits and `_` |
-| `Description` | empty | One line of help |
-| `Options` | empty | For text: the values that you can give |
-| `bReadOnly` | `false` | Read the value one time, at the start. The console cannot change it |
-| `bCheat` | `false` | Shipping builds always use the default |
-| `OnChanged` | empty | A function that runs after each change. It does not run for the first value |
+void MSpawner::OnSettingsChanged(const FStructInfo& Struct)
+{
+    if (&Struct == &FReflection::GetStruct<FSpawnSettings>()) { ... }
+}
+```
+
+A world subsystem gets no `OnSettingsChanged`. It keeps a pointer to the struct, which the settings keep up to date.
+
+A setting can be a `bool`, an `int32`, a `float`, an `FString` or an enum. `Section` is the section of **Edit > Settings** that shows them. These specifiers describe a member:
+
+| Specifier | Meaning |
+| --- | --- |
+| `Setting` | The member is a setting |
+| `Tooltip("...")` | One line of help. Each setting needs one |
+| `ReadAtStart` | Read the value one time, at the start. The console cannot change it |
+| `Cheat` | Shipping builds always use the default |
+
+For one value that only the console uses, register a single setting. It gives a `TSetting` handle. Read it with `Get()`:
+
+```cpp
+FSettingDesc Desc;
+Desc.Name = "game.Debug";
+Desc.Section = "Game";
+TSetting<float> Debug = Settings.Register<float>(Desc, 0.0f);
+```
+
+A single setting with `bPreference` set to true is a person's own choice, such as the look of the editor. **Edit > Settings** shows its section in the Editor group and saves it in the user file.
 
 ## Add your own command
 
@@ -115,23 +140,23 @@ Register a command when the game starts, and remove it when the game stops. The 
 ```cpp
 void MMyGame::OnStart(MApplication& Application)
 {
-    Application.GetConsole().RegisterCommand({
-        .Name = "give ore",
-        .Arguments = "<count>",
-        .Description = "Put ore in the hold of the ship",
-        .bCheat = true,
-        .Run = [this](MConsole& Console, TArrayView<const FString> Arguments)
+    FConsoleCommandDesc GiveOre;
+    GiveOre.Name = "give ore";
+    GiveOre.Arguments = "<count>";
+    GiveOre.Description = "Put ore in the hold of the ship";
+    GiveOre.bCheat = true;
+    GiveOre.Run = [this](MConsole& Console, TArrayView<const FString> Arguments)
+    {
+        const TOptional<int32> Count = Arguments.IsEmpty() ? TOptional<int32>() : Arguments[0].ToInt32();
+        if (!Count.IsSet())
         {
-            const TOptional<int32> Count = Arguments.IsEmpty() ? TOptional<int32>() : Arguments[0].ToInt32();
-            if (!Count.IsSet())
-            {
-                Console.Print("give ore needs a number, such as give ore 5.", EConsoleTone::Error);
-                return;
-            }
-            AddOre(*Count);
-            Console.Print("Done.", EConsoleTone::Success);
-        },
-    });
+            Console.Print("give ore needs a number, such as give ore 5.", EConsoleTone::Error);
+            return;
+        }
+        AddOre(*Count);
+        Console.Print("Done.", EConsoleTone::Success);
+    };
+    Application.GetConsole().RegisterCommand(MoveTemp(GiveOre));
 }
 
 void MMyGame::OnShutdown(MApplication& Application)
@@ -158,7 +183,7 @@ const TOptional<FString> Open = CommandLine.GetValue("Open");
 Settings are for single values. For the values that make your game, such as its prefabs and its speeds, use one struct in a data file. The editor shows it as a form.
 
 1. Write a struct with [properties](Reflection.md).
-2. Register it in `RegisterTypes` of your module: `Types.RegisterStruct<FMyGameSettings>();`
+2. Register it in `Register` of your module: `Registries.GetRegistry<MComponentRegistry>().RegisterStruct<FMyGameSettings>();`
 3. Build the project and open the editor.
 4. Open **Edit > Settings > Scenes & Startup**.
 5. Select **Create My Game Settings**. This makes the file and names it in the project.
@@ -179,18 +204,19 @@ ENGINE_RETURN_IF_ERROR(Settings);
 | `r.LodError` | `1` | The error in pixels that a simpler mesh can have. `0` draws only full meshes |
 | `r.OcclusionCulling` | `true` | Do not draw meshes that other things hide |
 | `r.ShadowCache` | `true` | Keep the far shadows from frame to frame |
+| `r.FastClouds` | `false` | Draw the clouds with fewer steps, for slower computers |
 | `p.FixedStepRate` | `60` | Fixed steps in each second. Read at the start |
 | `p.MaxStepsPerFrame` | `5` | The most fixed steps in one frame |
 | `p.TimeScale` | `1` | The speed of the game, from `0` to `10`. A cheat |
 | `audio.Volume` | `1` | The volume of all sounds, from `0` to `1` |
 | `audio.MusicVolume`, `audio.EffectsVolume`, `audio.UIVolume` | `1` | The volume of one type of sound |
-| `log.Level` | `Info` | The least important message in the log: `Verbose`, `Info`, `Warning` or `Error` |
+| `assets.ReadCooked` | `true` | Read models from their cooked data when it is there. Read at the start. Picture tests read the source files |
+| `log.Level` | `Info` | The least important message in the log: `Verbose`, `Info`, `Warning` or `Error`. `-Verbose` sets `Verbose` |
 | `debug.Show` | empty | The debug drawing that is on, such as `colliders,contacts` |
-| `scatter.Density` | `1` | Multiplies the number of scattered objects on a [terrain](Terrain.md) |
 | `ui.Density` | `Compact` | The rows of the tool panels: `Compact` or `Comfortable` |
 | `ui.Scale` | `1` | The size of the tool panels, from `0.5` to `3` |
 
-The editor adds its own settings, which start with `editor.` and `keys.`.
+Each area is a settings struct of the module that owns it: `FRenderSettings`, `FTimeSettings`, `FAudioSettings`, `FAssetSettings`, `FLogSettings` and `FWorldDebugSettings`. The editor adds its own settings, which start with `editor.` and `keys.`.
 
 ### Console commands
 
@@ -218,11 +244,11 @@ The editor adds its own settings, which start with `editor.` and `keys.`.
 | `-ExitAfterFrames=60` | Stop after this number of frames |
 | `-Screenshot=File.png` | Save the last frame. Needs `-ExitAfterFrames` |
 | `-Offscreen` | Run without a window |
+| `-Size=1920x1080` | Open the window with this width and height |
 | `-Benchmark=30` | Measure the game for this number of seconds. Refer to [Profiling](Profiling.md) |
 | `-BenchmarkReport=File` | Write the result of the benchmark to this file |
 | `-Golden=File` | Do a picture test. `-GoldenOutput=Folder` selects where the pictures go |
 | `-Validation` | Check the calls to the graphics card. Debug builds always do this |
-| `-NoCooked` | Read models from their source files |
 | `-ShowPanels=Id,Id` | Open these tool panels |
 | `-Layout=Name` | Start with this panel layout |
 | `-Trace=File` | Open a profiling trace |

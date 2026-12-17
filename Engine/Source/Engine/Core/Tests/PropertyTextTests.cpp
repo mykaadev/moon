@@ -16,13 +16,13 @@ enum class ESavedSize : uint8
 struct FSavedPlace final
 {
     MPROPERTY(EditAnywhere)
-    FVector Location{};
+    FVector Location;
 
     MPROPERTY(EditAnywhere)
-    FQuat Rotation{};
+    FQuat Rotation;
 };
 
-// A type with each kind of value that the text holds
+// A type with each type of value that the text holds
 struct FSavedThing final
 {
     MPROPERTY(EditAnywhere)
@@ -38,10 +38,10 @@ struct FSavedThing final
     FString Label = "Thing";
 
     MPROPERTY(EditAnywhere)
-    FVector2 Size{100.0f, 100.0f};
+    FVector2 Size = FVector2(100.0f, 100.0f);
 
     MPROPERTY(EditAnywhere)
-    FColor Tint{255, 255, 255, 255};
+    FColor Tint = FColor(255, 255, 255, 255);
 
     MPROPERTY(EditAnywhere)
     FSavedPlace Place;
@@ -53,7 +53,7 @@ struct FSavedThing final
     int32 Score = 0;
 
     MPROPERTY(EditAnywhere)
-    ESavedSize Kind = ESavedSize::Small;
+    ESavedSize Type = ESavedSize::Small;
 };
 
 // Helpers for the tests in this file
@@ -85,8 +85,8 @@ TEST_CASE("Property text writes only the values that differ from the defaults, i
     Value.bVisible = false;
     Value.Speed = 0.1f;
     Value.Label = "A \"quoted\"\tname\\";
-    Value.Tint = FColor{255, 128, 0, 64};
-    Value.Place.Location = FVector{1.0f, -2.5f, 1.0e20f};
+    Value.Tint = FColor(255, 128, 0, 64);
+    Value.Place.Location = FVector(1.0f, -2.5f, 1.0e20f);
     Value.Age = 9.0f;
     Value.Score = 40;
     CHECK(FPropertyText::Write(Thing, &Value)
@@ -106,10 +106,10 @@ TEST_CASE("Property text reads back to the same values, and writes the same text
     Value.Amount = -2147483647 - 1;
     Value.Speed = 1.0f / 3.0f;
     Value.Label = "Line one\nline two \xC3\xA9";
-    Value.Size = FVector2{0.0f, -0.0f};
-    Value.Tint = FColor{1, 2, 3, 4};
-    Value.Place.Location = FVector{1.0e-30f, 3.4e38f, -7.0f};
-    Value.Place.Rotation = FQuat{0.1f, 0.2f, 0.3f, 0.927362f};
+    Value.Size = FVector2(0.0f, -0.0f);
+    Value.Tint = FColor(1, 2, 3, 4);
+    Value.Place.Location = FVector(1.0e-30f, 3.4e38f, -7.0f);
+    Value.Place.Rotation = FQuat(0.1f, 0.2f, 0.3f, 0.927362f);
     Value.Score = 3;
 
     for (const bool bForSaveGame : {false, true})
@@ -126,14 +126,14 @@ TEST_CASE("Property text reads back to the same values, and writes the same text
 
 TEST_CASE("Property text reads back floats that a double would round twice, and single values")
 {
-    // 7.038531e-26 is the shortest text of a float that reading through a double rounds to its neighbor
+    // 7.038531e-26 is a float's shortest text that a double reads as its neighbor
     const FStructInfo& Thing = FReflection::GetStruct<FSavedThing>();
     uint32 Bits = 0x15AE43FDu;
     float Tricky = 0.0f;
     std::memcpy(&Tricky, &Bits, sizeof(Tricky));
     FSavedThing Value;
     Value.Speed = Tricky;
-    Value.Place.Location = FVector{Tricky, -Tricky, 0.0f};
+    Value.Place.Location = FVector(Tricky, -Tricky, 0.0f);
     FSavedThing Read;
     REQUIRE(FPropertyText::Read(Thing, &Read, FPropertyText::Write(Thing, &Value)).IsOk());
     std::memcpy(&Bits, &Read.Speed, sizeof(Bits));
@@ -142,35 +142,35 @@ TEST_CASE("Property text reads back floats that a double would round twice, and 
 
     const FPropertyInfo& Size = Thing.Properties[4];
     REQUIRE(FPropertyText::ReadValue(Size, &Read.Size, "[3, 4.5]").IsOk());
-    CHECK(Read.Size == FVector2{3.0f, 4.5f});
+    CHECK(Read.Size == FVector2(3.0f, 4.5f));
     CHECK(FPropertyText::ReadValue(Size, &Read.Size, "[1, \"x\"]").IsError());
-    CHECK(Read.Size == FVector2{3.0f, 4.5f});
+    CHECK(Read.Size == FVector2(3.0f, 4.5f));
     CHECK(FPropertyText::ReadValue(Size, &Read.Size, "[1, 2]\nSpeed = 3").IsError());
     REQUIRE(FPropertyText::ReadValue(Thing.Properties[6], &Read.Place, "{ Location = [5, 6, 7] }").IsOk());
-    CHECK(Read.Place.Location == FVector{5.0f, 6.0f, 7.0f});
+    CHECK(Read.Place.Location == FVector(5.0f, 6.0f, 7.0f));
     CHECK(FPropertyText::WriteValue(Size, &Read.Size) == "[3.0, 4.5]");
 }
 
 TEST_CASE("Enums are properties that save by the name of their value")
 {
     const FStructInfo& Thing = FReflection::GetStruct<FSavedThing>();
-    const FPropertyInfo& Kind = Thing.Properties[Thing.Properties.Num() - 1];
-    REQUIRE(Kind.Kind == EPropertyKind::Enum);
-    REQUIRE(Kind.Enum != nullptr);
-    CHECK(Kind.Enum->Name == "ESavedSize");
-    CHECK(Kind.Enum->Names == TArray<FString>{"Small", "Medium", "VeryLarge"});
-    CHECK(Kind.Enum->DisplayNames[2] == "Very Large");
-    CHECK(Kind.Enum->Values[2] == 7);
+    const FPropertyInfo& Type = Thing.Properties[Thing.Properties.Num() - 1];
+    REQUIRE(Type.Type == EPropertyType::Enum);
+    REQUIRE(Type.Enum != nullptr);
+    CHECK(Type.Enum->Name == "ESavedSize");
+    CHECK(Type.Enum->Names == TArray<FString>{"Small", "Medium", "VeryLarge"});
+    CHECK(Type.Enum->DisplayNames[2] == "Very Large");
+    CHECK(Type.Enum->Values[2] == 7);
 
     FSavedThing Value;
-    Value.Kind = ESavedSize::VeryLarge;
-    CHECK(FPropertyText::Write(Thing, &Value) == "Kind = \"VeryLarge\"\n");
+    Value.Type = ESavedSize::VeryLarge;
+    CHECK(FPropertyText::Write(Thing, &Value) == "Type = \"VeryLarge\"\n");
     FSavedThing Read;
-    REQUIRE(FPropertyText::Read(Thing, &Read, "Kind = \"Medium\"").IsOk());
-    CHECK(Read.Kind == ESavedSize::Medium);
-    REQUIRE(FPropertyText::Read(Thing, &Read, "Kind = 7").IsOk());
-    CHECK(Read.Kind == ESavedSize::VeryLarge);
-    CHECK(FPropertyText::Read(Thing, &Read, "Kind = \"Huge\"").GetError().Message.Contains("Small, Medium, VeryLarge"));
+    REQUIRE(FPropertyText::Read(Thing, &Read, "Type = \"Medium\"").IsOk());
+    CHECK(Read.Type == ESavedSize::Medium);
+    REQUIRE(FPropertyText::Read(Thing, &Read, "Type = 7").IsOk());
+    CHECK(Read.Type == ESavedSize::VeryLarge);
+    CHECK(FPropertyText::Read(Thing, &Read, "Type = \"Huge\"").GetError().Message.Contains("Small, Medium, VeryLarge"));
 }
 
 TEST_CASE("Property text reads tables, old names and partial values, and names the bad key")
@@ -188,8 +188,8 @@ TEST_CASE("Property text reads tables, old names and partial values, and names t
     Value.Label = "Kept";
     REQUIRE(FPropertyText::Read(Thing, &Value, Document, "Thing").IsOk());
     CHECK(Value.Amount == 7);
-    CHECK(Value.Size == FVector2{4.0f, 5.0f});
-    CHECK(Value.Place.Location == FVector{1.0f, 2.0f, 3.0f});
+    CHECK(Value.Size == FVector2(4.0f, 5.0f));
+    CHECK(Value.Place.Location == FVector(1.0f, 2.0f, 3.0f));
     CHECK(Value.Label == "Kept");
 
     const TResult<void> Wrong = FPropertyText::Read(Thing, &Value, Document, "Other");
@@ -243,11 +243,11 @@ TEST_CASE("Lists of values are arrays, and lists of structs arrays of tables aft
     FSavedRoute Value;
     CHECK(FPropertyText::Write(Route, &Value).IsEmpty());
 
-    Value.Points = {FVector{1.0f, 2.0f, 3.0f}, FVector{4.0f, 5.0f, 6.0f}};
+    Value.Points = {FVector(1.0f, 2.0f, 3.0f), FVector(4.0f, 5.0f, 6.0f)};
     Value.Stops.SetNum(2);
     Value.Stops[0].Wait = 4.0f;
     Value.Stops[1].Name = "Base";
-    Value.Stops[1].Place.Location = FVector{0.0f, 0.0f, 9.0f};
+    Value.Stops[1].Place.Location = FVector(0.0f, 0.0f, 9.0f);
     Value.Speed = 2.0f;
     Value.Weights.Clear();
     CHECK(FPropertyText::Write(Route, &Value, false, "Components.Route")

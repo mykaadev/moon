@@ -1,5 +1,4 @@
 #include "Application/Library/FGameDrawing.h"
-#include "Application/Library/FPhysicsShapes.h"
 #include "Application/MApplication.h"
 #include "Application/MGame.h"
 #include "Debug/MDebugDraw.h"
@@ -8,6 +7,7 @@
 #include "Rendering/Library/FDebugShapes.h"
 #include "Rendering/Library/FRenderFrames.h"
 #include "Rendering/Library/FRenderViews.h"
+#include "Rendering/MRenderViews.h"
 #include "Rendering/MRenderer.h"
 #include "Rendering/MTexture.h"
 #include "Rendering/MWorldRenderer.h"
@@ -44,7 +44,7 @@ void SViewportPanel::Render(MRenderer& Renderer)
 void SViewportPanel::RenderPane(MRenderer& Renderer, FPaneRender& Pane)
 {
     // The picture follows the pane's size
-    const FVector2 PictureSize{FMath::Floor(Data.GetPane().PictureSize.X), FMath::Floor(Data.GetPane().PictureSize.Y)};
+    const FVector2 PictureSize = FVector2(FMath::Floor(Data.GetPane().PictureSize.X), FMath::Floor(Data.GetPane().PictureSize.Y));
     if (PictureSize.X < 1.0f || PictureSize.Y < 1.0f)
     {
         return;
@@ -67,7 +67,7 @@ void SViewportPanel::RenderPane(MRenderer& Renderer, FPaneRender& Pane)
 
 void SViewportPanel::RenderGame(MRenderer& Renderer, MGame& Game, FVector2 PictureSize, TOptional<FFrozenCulling>& Frozen)
 {
-    // The game as it draws itself: its camera, its backdrop, the sprites and its overlay. While paused, edits in Details show at once
+    // The game as it draws itself: camera, backdrop, sprites and overlay
     MWorld& World = Editor.GetShownWorld();
     if (Editor.IsPaused())
     {
@@ -79,17 +79,18 @@ void SViewportPanel::RenderGame(MRenderer& Renderer, MGame& Game, FVector2 Pictu
     Options.bEmptyCamera = true;
     Options.ProbePixel = Data.ProbePixel;
     UseMeshRules(false);
-    const FRenderFrame Frame = FGameDrawing::Draw(Game, World, Editor.GetDebugDraw(), Renderer, *WorldRenderer, Options, Frozen);
+    const FRenderFrame Frame = FGameDrawing::Draw(Game, World, Editor.GetDebugDraw(),
+        Editor.GetApplication().GetRegistries().GetRegistry<MRenderViews>(), Renderer, *WorldRenderer, Options, Frozen);
     FViewport::NoteGameFrame(Data, Frame, PictureSize);
     DrawPlaySelection(Renderer);
 }
 
 void SViewportPanel::RenderEditView(MRenderer& Renderer, TOptional<FFrozenCulling>& Frozen)
 {
-    // The edit world as the view sees it: a scene with its meshes, its debug drawing and the overlay, then the sprites over it
+    // The edit world as the view sees it: scene meshes, debug drawing and overlay, then sprites
     Editor.GetShownWorld().RefreshTransforms();
-    const ESceneViewMode Mode = FRenderViews::FindMode(FViewportMenus::GetMode(Editor));
-    Renderer.Clear(FRenderViews::GetBackground(Mode, FViewportDrawing::GetBackground(Editor, SUI::GetStyle().Colors.Base)));
+    const FRenderViewDesc& Mode = Editor.GetApplication().GetRegistries().GetRegistry<MRenderViews>().FindMode(FViewportMenus::GetMode(Editor));
+    Renderer.Clear(FRenderViews::GetBackground(Mode.Output, FViewportDrawing::GetBackground(Editor, SUI::GetStyle().Colors.Base)));
     Renderer.SetCamera(FCameraView());
     RenderScene(Renderer, Mode, Frozen);
     DrawSceneOverlay(Renderer);
@@ -101,8 +102,8 @@ void SViewportPanel::RenderEditView(MRenderer& Renderer, TOptional<FFrozenCullin
     };
     TArray<FSpriteQuad> Quads = Data.bShowSprites ? FViewportDrawing::GatherSprites(Data, Editor, FindTexture) : TArray<FSpriteQuad>();
     Quads.Append(FViewportDrawing::GatherDropPreview(Data, Editor, FindTexture));
-    Renderer.SetViewMode(Mode);
-    DrawSpriteQuads(Renderer, Quads, Mode == ESceneViewMode::Wireframe);
+    Renderer.SetViewMode(Mode.Output);
+    DrawSpriteQuads(Renderer, Quads, Mode.Output == ESceneViewMode::Wireframe);
     Renderer.SetViewMode(ESceneViewMode::Lit);
 }
 
@@ -124,19 +125,19 @@ void SViewportPanel::DrawSpriteQuads(MRenderer& Renderer, const TArray<FSpriteQu
             continue;
         }
         const FVector2 Coordinates[] = {
-            Quad.TexelMin, {Quad.TexelMax.X, Quad.TexelMin.Y}, Quad.TexelMax, {Quad.TexelMin.X, Quad.TexelMax.Y}};
+            Quad.TexelMin, FVector2(Quad.TexelMax.X, Quad.TexelMin.Y), Quad.TexelMax, FVector2(Quad.TexelMin.X, Quad.TexelMax.Y)};
         FRenderVertex Vertices[4];
         for (int32 Corner = 0; Corner < 4; ++Corner)
         {
-            Vertices[Corner] = {Quad.Corners[Corner], Quad.Tint, Coordinates[Corner]};
+            Vertices[Corner] = FRenderVertex(Quad.Corners[Corner], Quad.Tint, Coordinates[Corner]);
         }
         Renderer.DrawTriangles(Quad.Texture, Vertices, Indices);
     }
 }
 
-void SViewportPanel::RenderScene(MRenderer& Renderer, ESceneViewMode Mode, TOptional<FFrozenCulling>& Frozen)
+void SViewportPanel::RenderScene(MRenderer& Renderer, const FRenderViewDesc& Mode, TOptional<FFrozenCulling>& Frozen)
 {
-    // The shown world's meshes and the drop preview's, kept from frame to frame in one scene that every pane shows
+    // The shown world's meshes and the drop preview's, kept in one scene every pane shows
     MWorld& World = Editor.GetShownWorld();
     const MDebugDraw* const Debug = Editor.GetDebugDraw();
     const FViewportPane& Pane = Data.GetPane();
@@ -154,10 +155,13 @@ void SViewportPanel::RenderScene(MRenderer& Renderer, ESceneViewMode Mode, TOpti
     Frame.Plane = FScenePlane::Of(World);
     if (Debug != nullptr)
     {
-        FRenderFrames::AddDebugShapes(*Debug, World, Frame.DebugShapes);
-        FPhysicsShapes::AddToFrame(Debug, World, 1.0f, Frame);
+        FRenderFrames::AddDebugShapes(*Debug, World, 1.0f, Frame);
     }
     Frame.Outline = FViewportScene::MakeOutline(Data, Editor, SUI::GetStyle().Colors.Accent);
+    if (Data.bShowGrid)
+    {
+        Frame.Grid = FViewportDrawing::MakeGrid(Data, World, SUI::GetStyle().Colors.TextFaint);
+    }
     UseMeshRules(true);
     WorldRenderer->DrawMeshes(World, Frame, Data.DropPreview.Get());
     FRenderViews::DrawFrozenCulling(Frozen, World, Renderer);
@@ -193,11 +197,12 @@ void SViewportPanel::DrawPlaySelection(MRenderer& Renderer)
     if (FViewportDrawing::GetPlaySelection(Data, Editor, Place, Radius))
     {
         const FScenePlane Plane = FScenePlane::Of(Editor.GetShownWorld());
-        FDebugShapes::Draw(Renderer, Plane,
-            {.Kind = EDebugShape::Circle,
-                .From = Plane.FromPlane(Place, 0.0f),
-                .Radius = Radius,
-                .Color = SUI::GetStyle().Colors.Accent});
+        FDebugShape Ring;
+        Ring.Type = EDebugShape::Circle;
+        Ring.From = Plane.FromPlane(Place, 0.0f);
+        Ring.Radius = Radius;
+        Ring.Color = SUI::GetStyle().Colors.Accent;
+        FDebugShapes::Draw(Renderer, Plane, Ring);
     }
 }
 
@@ -222,8 +227,7 @@ void SViewportPanel::DrawSceneOverlay(MRenderer& Renderer)
 
 void SViewportPanel::DrawMarkers(MRenderer& Renderer)
 {
-    // In perspective the scene hides the markers, and the main selection's badge shows through faintly; in the flat
-    // views they are always seen
+    // In perspective the scene hides the markers; in flat views markers always show
     const int32 BadgeSize = MakeBadgeTextures(Renderer);
     const bool bPerspective = !Data.GetPane().View.GetPose().IsOrthographic();
     const FColor Accent = SUI::GetStyle().Colors.Accent;

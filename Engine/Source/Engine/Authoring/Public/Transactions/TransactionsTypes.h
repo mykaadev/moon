@@ -1,25 +1,36 @@
 #pragma once
 
+#include "Commands/CommandsTypes.h"
 #include "CoreMinimal.h"
 
-// Who made a change, for History
-enum class EChangeSource : uint8
+// A change of a text file
+struct FFileEdit final
 {
-    /** A person, through the editor's panels, menus and shortcuts */
-    Editor,
+    /** The file */
+    FString Path;
 
-    /** A typed command: the console, or -Exec */
-    Console,
+    /** Its text before the change */
+    FString Before;
 
-    /** A command-line tool, such as <Project>CLI, run by a person, a script or an agent */
-    Tool,
+    /** Its text after it */
+    FString After;
+};
+
+// A part of a change that lies outside the world, such as files that a command wrote
+struct FTransactionStep final
+{
+    /** Takes the part back. Fails without changing anything when it cannot, and then nothing is undone */
+    TFunction<TResult<void>()> Undo{};
+
+    /** Makes the part again, or fails as Undo does */
+    TFunction<TResult<void>()> Redo{};
 };
 
 // One change that can be undone, as History lists it
 struct FTransactionInfo final
 {
     /** What it did, for people, such as "Delete" */
-    FString Title{};
+    FString Title;
 
     /** Who made it */
     EChangeSource Source = EChangeSource::Editor;
@@ -28,5 +39,5 @@ struct FTransactionInfo final
     double Time = 0.0;
 
     /** The commands it ran, as they would be typed, in order */
-    TArray<FString> Commands{};
+    TArray<FString> Commands;
 };

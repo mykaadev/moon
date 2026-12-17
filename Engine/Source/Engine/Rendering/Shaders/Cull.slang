@@ -1,13 +1,4 @@
-// Culling: for each view, each section of a placed mesh whose bounding sphere is inside the view
-// is added to that view's list of its draw, and that draw's instance count goes up by one. The
-// first view is the camera's; the others are the sun's shadow cascades, which see only shadow
-// casters. Draws that share a mesh page are issued as one run, cut short after its last draw that
-// has an instance, so a view that sees nothing issues no draws.
-// A mesh with levels of detail has sections for every level, and each view keeps only the simplest
-// level whose error it allows.
-// With occlusion culling the camera is culled twice: the first pass keeps what it saw last frame,
-// which is drawn and gives the depth pyramid; the second tests everything inside the view against
-// that pyramid, keeps what is seen and was not drawn yet, and writes what it saw for next frame
+// Culling: adds each section in view to its view's draw lists, with occlusion in two passes
 
 import Common;
 import Instance;
@@ -24,7 +15,7 @@ struct FDrawCommand
     // The draw that starts its run, counted within its view
     uint RunStart;
 
-    // On a run's first draw: how many of the run's draws the GPU issues, up to the last with an instance
+    // On a run's first draw: how many of the run's draws the GPU issues
     uint DrawCount;
     uint Unused;
 };
@@ -41,8 +32,7 @@ struct FCullView
     // Casters with a smaller bounding radius cover less than a texel and are skipped
     float MinRadius;
 
-    // How far a simpler level of detail may stray, in centimeters: LodBase plus LodPerDistance for
-    // each centimeter away from the eye
+    // How far a simpler level of detail may stray, in centimeters
     float LodBase;
     float LodPerDistance;
 
@@ -67,7 +57,7 @@ struct FCullCounts
     // The shadow cascades' draws that have an instance
     uint ShadowDraws;
 
-    // The sections inside the camera's view, not drawn by the first pass, that the depth pyramid hides
+    // The sections the first pass did not draw that the depth pyramid hides
     uint Occluded;
 };
 
@@ -93,27 +83,12 @@ struct FOcclusion
     // Where each level starts in Pyramid, by level, four to an element
     uint4 LevelStarts[4];
 
-    // The pyramid: level n holds, for each block of 2^(n+1) pixels across and down, the farthest depth in it
+    // The pyramid: level n holds the farthest depth of each block of 2^(n+1) pixels
     float* Pyramid;
 
-    // By primitive: 1 when the camera saw it last frame, and this frame's answers, cleared to 0
-    // before the first pass and set by any section the second pass finds in view
+    // By primitive: 1 if the camera saw it last frame, and this frame's answers
     uint* LastSeen;
     uint* Seen;
-};
-
-// One batch as culling reads it: its draw and the errors its level of detail is chosen between
-struct FBatchDraw
-{
-    // Its draw, counted within a view
-    uint Draw;
-
-    // How far its level strays from the full mesh at most, and how far the next simpler level does,
-    // in centimeters of the mesh's own space: a view picks it when the error it allows is at least
-    // the first and below the second
-    float LodError;
-    float NextLodError;
-    uint Unused;
 };
 
 struct FCullConstants
@@ -137,7 +112,7 @@ struct FCullConstants
     // The eye, relative to the world's origin
     float3 Eye;
 
-    // 0 to cull every view once; 1 for occlusion culling's first pass, 2 for its second, which culls only the camera
+    // 0 to cull every view once; 1 and 2 for occlusion culling's passes
     uint Pass;
 
     // What occlusion culling reads and writes; null without it
@@ -154,9 +129,7 @@ float PyramidDepth(FOcclusion* Occlusion, uint Level, uint2 Texel)
     return Occlusion.Pyramid[Occlusion.LevelStarts[Level / 4][Level % 4] + Texel.y * Width + Texel.x];
 }
 
-// True when the box around Sphere, relative to the eye, lies behind what the pyramid holds. Depth
-// is reversed, so the box is hidden when its nearest depth is below the farthest depth of every
-// pyramid texel under it. A box that reaches past the near plane is never hidden
+// True when the box around Sphere lies behind what the depth pyramid holds
 bool IsOccluded(FOcclusion* Occlusion, float4 Sphere)
 {
     const float3 Center = Sphere.xyz + Constants.Eye - Occlusion.Eye;
@@ -210,8 +183,7 @@ bool IsInView(FCullView View, float4 Sphere)
     return true;
 }
 
-// True when Batch holds the level View shows of Primitive: the simplest level whose error, grown
-// by the mesh's largest scale, the view allows at the sphere's nearest point
+// True when Batch holds the level that View shows of Primitive
 bool IsLevelShown(FCullView View, FPrimitive Primitive, FSection Section, FBatchDraw Batch, float4 Sphere)
 {
     if (((Section.Lod >> 8) & 0xFFu) <= 1)
@@ -225,9 +197,7 @@ bool IsLevelShown(FCullView View, FPrimitive Primitive, FSection Section, FBatch
     return !(Allowed < Batch.LodError || Allowed >= Batch.NextLodError);
 }
 
-// Occlusion culling's second pass: marks Section's primitive seen when the pyramid does not hide
-// it, and counts what the pyramid hides. True when the section is seen and the first pass did not
-// draw it. The mark is an atomic OR, so sections of one primitive that disagree leave it seen
+// Occlusion culling's second pass: marks Section seen; true when newly seen
 bool IsNewlySeen(FOcclusion* Occlusion, FSection Section, float4 Sphere)
 {
     const bool bOccluded = IsOccluded(Occlusion, Sphere);
@@ -248,8 +218,7 @@ bool IsNewlySeen(FOcclusion* Occlusion, FSection Section, float4 Sphere)
     return Occlusion.LastSeen[Section.Primitive] == 0;
 }
 
-// Adds section Index to draw Draw of view ViewIndex. The first instance of a draw makes its run
-// issue at least up to it; true for that first instance
+// Adds section Index to draw Draw of view ViewIndex; true for the first instance
 bool AddToDraw(uint ViewIndex, uint Draw, uint Index)
 {
     const uint Command = ViewIndex * Constants.BatchCount + Draw;
@@ -264,8 +233,7 @@ bool AddToDraw(uint ViewIndex, uint Draw, uint Index)
     return Slot == 0;
 }
 
-// Counts what a view kept: one add for each wave of threads, not one for each instance; a group
-// of threads is all in one view. bFirst is true for a draw's first instance
+// Counts what a view kept, one add per thread wave; bFirst marks a draw's first instance
 void CountKept(bool bCamera, uint Command, bool bFirst)
 {
     if (Constants.Counts == nullptr)
@@ -323,8 +291,7 @@ void CullMain(uint3 Thread : SV_DispatchThreadID)
         return;
     }
 
-    // The first pass draws for the camera only what it saw last frame; the second tests the rest
-    // against the depth that drew
+    // The first pass draws what the camera saw last frame; the second tests the rest
     uint ViewIndex = Thread.y;
     if (Constants.Pass == 1 && Thread.y == 0 && Occlusion.LastSeen[Section.Primitive] == 0)
     {

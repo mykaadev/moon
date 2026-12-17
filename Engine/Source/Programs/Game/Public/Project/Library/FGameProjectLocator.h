@@ -8,6 +8,6 @@ class FGameProjectLocator final
 public: // Functions
     FGameProjectLocator() = delete;
 
-    /** The -Project option when given; otherwise <ProjectName>.project two folders above the executable, which builds put in <Project>/Binaries/<Configuration> */
+    /** Finds the project file: the -Project option, else the one beside the executable */
     [[nodiscard]] static FString FindProjectFile(const class MCommandLine& CommandLine, FStringView ProjectName);
 };

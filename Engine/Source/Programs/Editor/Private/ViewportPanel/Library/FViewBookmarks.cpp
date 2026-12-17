@@ -7,7 +7,11 @@
 void FViewBookmarks::Set(FViewBookmarkList& List, FStringView Scene, int32 Slot, const FEditorViewPose& Pose)
 {
     List.Bookmarks.RemoveAll([Scene, Slot](const FViewBookmark& Bookmark) { return Bookmark.Scene == Scene && Bookmark.Slot == Slot; });
-    List.Bookmarks.Add({.Scene = FString(Scene), .Slot = Slot, .Pose = Pose});
+    FViewBookmark Added;
+    Added.Scene = FString(Scene);
+    Added.Slot = Slot;
+    Added.Pose = Pose;
+    List.Bookmarks.Add(MoveTemp(Added));
 }
 
 TOptional<FEditorViewPose> FViewBookmarks::Find(const FViewBookmarkList& List, FStringView Scene, int32 Slot)
@@ -46,7 +50,7 @@ TResult<FViewBookmarkList> FViewBookmarks::Load(FStringView ProjectName)
     ENGINE_RETURN_IF_ERROR(Text);
     if (!Text.GetValue().IsSet())
     {
-        return FViewBookmarkList{};
+        return FViewBookmarkList();
     }
     return Read(Text.GetValue().GetValue());
 }

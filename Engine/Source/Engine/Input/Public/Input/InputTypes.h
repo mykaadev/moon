@@ -1,9 +1,9 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Platform/PlatformTypes.h"
 
-// Physical keys, named after the US keyboard layout. EKey::W is the key in the W
-// position on every layout, so WASD controls also work on AZERTY keyboards
+// Physical keys named after the US layout; EKey::W is the same position on every layout
 // clang-format off
 enum class EKey : uint8
 {
@@ -25,20 +25,25 @@ enum class EKey : uint8
 };
 // clang-format on
 
-// The buttons of a mouse
-enum class EMouseButton : uint8
+// The inputs of a mouse: its buttons, then how it moved and how its wheel turned in this frame
+enum class EMouseInput : uint8
 {
-    Left,
-    Right,
-    Middle,
-    Back,    // The side button nearer the user
-    Forward, // The side button farther from the user
+    Left = static_cast<uint8>(EMouseButton::Left),
+    Right = static_cast<uint8>(EMouseButton::Right),
+    Middle = static_cast<uint8>(EMouseButton::Middle),
+    Back = static_cast<uint8>(EMouseButton::Back),
+    Forward = static_cast<uint8>(EMouseButton::Forward),
 
-    Count, // The number of buttons; not a button
+    MotionX = static_cast<uint8>(EMouseButton::Count), // How far it moved right, in window pixels, while the game holds it
+    MotionY, // How far it moved up, in window pixels, while the game holds it
+    Wheel,   // How far the wheel turned away from the user, in notches
+
+    Motion, // Both axes of the motion at once
+
+    Count, // The number of inputs; not an input
 };
 
-// The inputs of a gamepad, named by position, so South is A on an Xbox pad and Cross on a
-// PlayStation pad. Buttons come first, then the axes, then the two sticks as 2D inputs
+// The inputs of a gamepad, named by position, so South is A on Xbox and Cross on PlayStation
 // clang-format off
 enum class EGamepadInput : uint8
 {
@@ -57,7 +62,7 @@ enum class EGamepadInput : uint8
 };
 // clang-format on
 
-// The kind of device an input comes from
+// The type of device an input comes from
 enum class EInputDevice : uint8
 {
     Keyboard,
@@ -66,13 +71,18 @@ enum class EInputDevice : uint8
     Count, // The number of devices; not a device
 };
 
-// The kind of value an action gives
+// The type of value an action gives
 enum class EInputValueType : uint8
 {
     Bool,   // On or off, such as Jump
     Axis1D, // -1 to 1, such as Turn
     Axis2D, // A direction with a length up to 1, such as Move; X is right, Y is forward
-    Count,  // The number of types; not a type
+
+    // How much to change by this frame, with no limit, such as Zoom
+    Delta1D,
+    Delta2D, // The same with two axes, such as Look; X is right, Y is up
+
+    Count, // The number of types; not a type
 };
 
 // When a binding makes its action fire
@@ -129,7 +139,7 @@ struct FInputActionInfo final
     /** The name */
     FString Name;
 
-    /** The kind of value */
+    /** The type of value */
     EInputValueType Type = EInputValueType::Bool;
 
     /** The value: X for a one-axis action, 1 or 0 for a bool */
@@ -162,9 +172,9 @@ struct FInputActionEvent final
     /** What happened */
     EInputActionChange Change = EInputActionChange::Started;
 
-    /** The input that started the action or was consumed, such as "Keyboard.W"; empty when the action ended */
-    FString Input{};
+    /** The input that started the action or was consumed, such as "Keyboard.W" */
+    FString Input;
 
     /** The context that consumed the input, when the change is Blocked */
-    FString BlockedBy{};
+    FString BlockedBy;
 };

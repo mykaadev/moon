@@ -1,0 +1,10 @@
+# The 200 stacks of ten crates with time stopped from the start: every crate stands where it was
+# placed, while the frames go on in real time. A body that moves at all shows up as a failure
+[Golden]
+Scene = "5ace483a-7fe6-4dfc-9dda-d8fcab98ad49"
+Frames = 60
+Width = 640
+Height = 360
+Exec = "slomo 0"
+Tolerance = 6
+MaxDifferentPercent = 0.5

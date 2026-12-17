@@ -1,0 +1,94 @@
+# The controls of the game. Gamepad inputs are named by position: South is A on an Xbox pad.
+# Game is always on. A Player Control turns the context Play on and off, and a seat turns it on too. The
+# rocket turns Fly on
+
+[Contexts.Game]
+Priority = 0
+Description = "Always"
+
+[Contexts.Game.Actions.Quit]
+Description = "Leave the game"
+Bindings = [
+    { Input = "Keyboard.Escape", Trigger = "Pressed" },
+    { Input = "Gamepad.Back", Trigger = "Pressed" },
+]
+
+[Contexts.Game.Actions.Restart]
+Description = "Play again after the finish"
+Bindings = [
+    { Input = "Keyboard.Enter", Trigger = "Pressed" },
+    { Input = "Gamepad.Start", Trigger = "Pressed" },
+]
+
+[Contexts.Play]
+Priority = 0
+Description = "While the player is in control"
+
+[Contexts.Play.Actions.Move]
+Type = "Axis2D"
+Description = "Walk: X right, Y forward"
+Bindings = [
+    { Input = "Keyboard.D" },
+    { Input = "Keyboard.Right" },
+    { Input = "Keyboard.A", bNegate = true },
+    { Input = "Keyboard.Left", bNegate = true },
+    { Input = "Keyboard.W", Axis = "Y" },
+    { Input = "Keyboard.Up", Axis = "Y" },
+    { Input = "Keyboard.S", Axis = "Y", bNegate = true },
+    { Input = "Keyboard.Down", Axis = "Y", bNegate = true },
+    { Input = "Gamepad.LeftStick", DeadZone = 0.15 },
+]
+
+[Contexts.Play.Actions.Run]
+Description = "Hold to run"
+Bindings = [
+    { Input = "Keyboard.LeftShift" },
+    { Input = "Gamepad.LeftStickButton" },
+]
+
+[Contexts.Play.Actions.Jump]
+Description = "Jump"
+Bindings = [
+    { Input = "Keyboard.Space", Trigger = "Pressed" },
+    { Input = "Gamepad.South", Trigger = "Pressed" },
+]
+
+[Contexts.Play.Actions.Use]
+Description = "Get in the cart or the rocket, and out"
+Bindings = [
+    { Input = "Keyboard.E", Trigger = "Pressed" },
+    { Input = "Gamepad.West", Trigger = "Pressed" },
+]
+
+[Contexts.Play.Actions.Look]
+Type = "Delta2D"
+Description = "Turn the camera, in degrees: X right, Y up"
+Bindings = [
+    { Input = "Mouse.Motion", Scale = 0.15 },
+    { Input = "Gamepad.RightStick", Scale = 180, DeadZone = 0.15 },
+]
+
+[Contexts.Fly]
+Priority = 1
+Description = "While the player flies the rocket"
+
+[Contexts.Fly.Actions.Rise]
+Description = "Hold to fly up"
+Bindings = [
+    { Input = "Keyboard.Space" },
+    { Input = "Gamepad.RightTrigger" },
+]
+
+[Contexts.Fly.Actions.Sink]
+Description = "Hold to fly down"
+Bindings = [
+    { Input = "Keyboard.LeftShift" },
+    { Input = "Gamepad.LeftTrigger" },
+]
+
+[Contexts.Fly.Actions.FlyHome]
+Description = "Fly back to the pad and land"
+Bindings = [
+    { Input = "Keyboard.R", Trigger = "Pressed" },
+    { Input = "Gamepad.North", Trigger = "Pressed" },
+]

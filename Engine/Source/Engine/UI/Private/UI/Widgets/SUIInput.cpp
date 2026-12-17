@@ -1,6 +1,8 @@
 #include "UI/Widgets/SUI.h"
 
+#include "Commands/MCommands.h"
 #include "UI/Library/FUIImGui.h"
+#include "UI/MUIContext.h"
 #include "UI/Widgets/SUIDraw.h"
 
 #include <imgui_internal.h>
@@ -29,6 +31,22 @@ bool SUI::IsKeyDown(FStringView Key)
 bool SUI::IsAnyItemActive()
 {
     return ImGui::IsAnyItemActive();
+}
+
+bool SUI::IsFieldChanging()
+{
+    const ImGuiContext& Context = *ImGui::GetCurrentContext();
+    return Context.ActiveId != 0 && Context.ActiveIdHasBeenEditedBefore;
+}
+
+bool SUI::IsPanelPressed()
+{
+    bool bPressed = MUIContext::GetCurrent().bPressWaits || ImGui::IsAnyMouseDown();
+    for (int32 Button = 0; Button < ImGuiMouseButton_COUNT && !bPressed; ++Button)
+    {
+        bPressed = ImGui::IsMouseReleased(Button);
+    }
+    return bPressed && ImGui::IsWindowHovered(ImGuiHoveredFlags_RootAndChildWindows | ImGuiHoveredFlags_AllowWhenBlockedByActiveItem);
 }
 
 bool SUI::WantsKeyboard()
@@ -96,6 +114,41 @@ bool SUI::IsShortcutPressed(FStringView Shortcut, bool bWhileTyping)
     return Key != ImGuiKey_None && IO.KeyCtrl == bCtrl && IO.KeyShift == bShift && IO.KeyAlt == bAlt && ImGui::IsKeyPressed(Key, false);
 }
 
+void SUI::HoldShortcut(FStringView Shortcut)
+{
+    MUIContext::GetCurrent().HeldShortcuts.FindOrAdd(FString(Shortcut)) = ImGui::GetFrameCount();
+}
+
+void SUI::HoldShortcuts()
+{
+    MUIContext::GetCurrent().ShortcutsHeldFrame = ImGui::GetFrameCount();
+}
+
+bool SUI::IsShortcutHeld(FStringView Shortcut)
+{
+    const MUIContext& Context = MUIContext::GetCurrent();
+    const int32 LastFrame = ImGui::GetFrameCount() - 1;
+    if (Context.ShortcutsHeldFrame.IsSet() && Context.ShortcutsHeldFrame.GetValue() >= LastFrame)
+    {
+        return true;
+    }
+    const int32* const Frame = Context.HeldShortcuts.Find(FString(Shortcut));
+    return Frame != nullptr && *Frame >= LastFrame;
+}
+
+const FCommandDesc* SUI::FindPressedCommand(const MCommands& Commands, TArrayView<const FString> Categories)
+{
+    for (const FCommandDesc& Command : Commands.GetCommands())
+    {
+        if (!Command.Shortcut.IsEmpty() && (Categories.IsEmpty() || Categories.Contains(Command.Category)) && IsShortcutPressed(Command.Shortcut)
+            && !IsShortcutHeld(Command.Shortcut) && Commands.CanRun(Command.Id))
+        {
+            return &Command;
+        }
+    }
+    return nullptr;
+}
+
 void SUI::CopyToClipboard(FStringView Text)
 {
     ImGui::SetClipboardText(FString(Text).GetCStr());
@@ -123,7 +176,7 @@ FString SUI::TakePressedShortcut()
     {
         Names.Add(FString::Format("F{}", Number));
     }
-    for (const FStringView Named : {"Del", "Esc", "Enter", "Space", "Tab", "Backspace", "Insert", "Home", "End", "PageUp", "PageDown", "Up", "Down", "Left", "Right"})
+    for (const FStringView Named : {"Del", "Esc", "Enter", "Space", "Tab", "Backspace", "Insert", "Home", "End", "PageUp", "PageDown", "Up", "Down", "Left", "Right", ",", "[", "]"})
     {
         Names.Add(FString(Named));
     }
@@ -153,6 +206,22 @@ bool SUI::BeginDragSource(FStringView Type, FStringView Payload)
 void SUI::EndDragSource()
 {
     ImGui::EndDragDropSource();
+}
+
+FUIDrop SUI::GetDrop(FStringView Type)
+{
+    const ImVec2 Min = ImGui::GetItemRectMin();
+    const ImVec2 Max = ImGui::GetItemRectMax();
+    if (!ImGui::BeginDragDropTarget())
+    {
+        return FUIDrop();
+    }
+    const FUIDrop Drop = FUIImGui::TakeDrop(Type, false);
+    if (Drop.bOver)
+    {
+        ImGui::GetWindowDrawList()->AddRect(Min, Max, FUIImGui::ToU32(GetStyle().Colors.Accent), Scaled(3.0f), ImDrawFlags_None, Scaled(1.5f));
+    }
+    return Drop;
 }
 
 TOptional<FString> SUI::GetDragged(FStringView Type)
@@ -208,6 +277,8 @@ int32 SUI::FindKey(FStringView Name)
         {"Left", ImGuiKey_LeftArrow},
         {"Right", ImGuiKey_RightArrow},
         {",", ImGuiKey_Comma},
+        {"[", ImGuiKey_LeftBracket},
+        {"]", ImGuiKey_RightBracket},
     };
     for (const FNamedKey& Named : NamedKeys)
     {

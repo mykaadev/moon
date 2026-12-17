@@ -1,27 +1,25 @@
 # Build System
 
-One script, `Engine/Build.sh`, builds the engine and your game. It finds new source files and new modules, so you almost never edit a build file.
+**Most projects need no build.** A new project has no C++, so the editor opens it at once. You build when you add C++ code, or when you change the engine.
 
-## Build and run a project
+One command does all of it, `Engine\Build.bat`. There is nothing to install: the first build gets the C++ compiler and .NET by itself, and keeps them in `Engine\Intermediate\Toolchain`.
 
-Before you start, install GCC 16.2 or newer, CMake 3.30 or newer, and Ninja. The first build downloads libraries, so it needs a network connection.
+## Build and run
 
 1. Go to the folder that contains `Engine`.
-2. Build a sample game and run it:
+2. Build the engine and open the Launcher:
 
-   ```sh
-   Engine/Build.sh --project Projects/Sandbox --run
+   ```bat
+   Engine\Build.bat --run
    ```
 
-3. Build everything in the project, with its editor:
+3. Build a project and run its game:
 
-   ```sh
-   Engine/Build.sh --project Projects/Sandbox
+   ```bat
+   Engine\Build.bat --project Projects\Sandbox --run
    ```
 
-Without `--project`, the script builds the Launcher and the tests of the engine.
-
-On Windows, use `Engine\Build.bat` with the MinGW-w64 compiler from MSYS2. No person has tested the Windows build yet.
+The engine is built once, and all projects use it. A project can be in any folder of your computer.
 
 ## Options
 
@@ -29,23 +27,25 @@ On Windows, use `Engine\Build.bat` with the MinGW-w64 compiler from MSYS2. No pe
 | --- | --- |
 | `Debug`, `Development` or `Shipping` | Selects the configuration. The default is `Development`. |
 | `--project <path>` | Builds the project in this folder |
-| `--run` | Builds the game and starts it. Without `--project`, this is the Launcher. |
-| `--test` | Builds all, then runs the tests |
-| `--target <name>` | Builds only this target, such as `SandboxEditor` |
+| `--run` | Starts the game after the build. Without `--project`, this is the Launcher. |
+| `--share` | Makes a zip of the game for a friend, in `Binaries/Share` of the project |
+| `--test` | Runs the tests after the build |
+| `--only <text>` | Runs only the tests with this text in their name |
+| `--target <name>` | Builds only this program, such as `SandboxEditor` |
 | `--clean` | Deletes the old output first |
-| `--help` | Shows the options |
+| `--files` | Only writes the files for code editors |
 
 For example, this builds and tests a project in `Debug`:
 
-```sh
-Engine/Build.sh Debug --project Projects/Sandbox --test
+```bat
+Engine\Build.bat Debug --project Projects\Sandbox --test
 ```
 
 ## Configurations
 
 | Configuration | Use it to | Speed | Checks | Editor |
 | --- | --- | --- | --- | --- |
-| `Debug` | Find a crash or a memory error | Slow | All, with the sanitizers of the compiler | Yes |
+| `Debug` | See the value of each variable in a debugger | Slow | Yes | Yes |
 | `Development` | Work each day | Fast | Yes | Yes |
 | `Shipping` | Give the game to players | Fastest | No | No |
 
@@ -61,25 +61,27 @@ If some code must not be in the released game, put it between these lines:
 
 `ENGINE_BUILD_DEBUG` and `ENGINE_BUILD_DEVELOPMENT` work the same way.
 
-## Where the output goes
+## Open the code
 
-The output of a project is in the folder of the project:
+Each build writes a solution, so your code editor knows the code:
 
-| Folder | Content |
+| You use | Open |
 | --- | --- |
-| `Binaries/<Configuration>` | The programs |
-| `Intermediate/<Configuration>` | Files of the build. You can delete them. |
+| Rider or Visual Studio | `Sandbox.slnx` in the folder of the project, or `Engine\Moon.slnx` for the engine |
+| Visual Studio Code | The folder of the project. `Ctrl Shift B` builds it, and `F5` starts the editor of the game in a debugger. |
 
-For a project `Sandbox`, the build makes these programs:
+Select `Development`, then one of these, and press the Run button:
 
-| Target | Program | Use |
+| Solution | Select | It starts |
 | --- | --- | --- |
-| `SandboxGame` | `Sandbox` | The game |
-| `SandboxEditor` | `SandboxEditor` | The [editor](Editor.md) |
-| `SandboxCLI` | `SandboxCLI` | The [command-line tool](CommandLine.md) |
-| `SandboxTests` | `SandboxTests` | The tests of the module `Sandbox`, if it has any |
+| `Moon.slnx` | `Launcher` | The Launcher, which opens your projects |
+| `Moon.slnx` | `Insights` | The [profiler](Profiling.md) |
+| `Sandbox.slnx` | `SandboxEditor` | The editor, with the project open |
+| `Sandbox.slnx` | `SandboxGame` | The game |
 
-The file `ThirdPartyNotices.txt` is next to the programs. It holds the licenses of the libraries. Always give it to players with the game.
+The folder `Modules` has the rest of the code. Those parts build, but they do not start.
+
+Each build writes the solution again, so do not change it and do not add it to git. The files for Visual Studio Code are yours after the first build.
 
 ## The files of a project
 
@@ -87,30 +89,73 @@ To make a project, click **New Project** in the Launcher. It contains these file
 
 | File | Use |
 | --- | --- |
-| `Sandbox.project` | The name of the game and its first scene |
-| `CMakeLists.txt` | Connects the project to the engine |
-| `CMakePresets.json` | The configurations, for a code editor that uses CMake |
-| `.clangd` | Settings for a code editor that uses clangd |
+| `Sandbox.project` | The name of the game and its first scene. A double click opens the editor. |
 | `Content/` | Scenes, prefabs, pictures, sounds |
-| `Source/` | The [modules](Modules.md) of the game |
 | `Config/` | The [settings](SettingsAndConsole.md) of the project, if it changes any |
+| `Source/` | The [modules](Modules.md) of the game, if it has C++ code |
 
-The `CMakeLists.txt` of a project has one important line:
+To add C++ code, select **Build > Add C++ Code** in the editor. It makes the first module and opens the editor again.
 
-```cmake
-engine_project(Sandbox)
+The build adds two folders. You can delete them:
+
+| Folder | Content |
+| --- | --- |
+| `Binaries/<Configuration>` | The programs |
+| `Intermediate` | Files of the build |
+
+For a project `Sandbox`, the build makes these programs:
+
+| Target | Program | Use |
+| --- | --- | --- |
+| `SandboxGame` | `Sandbox.exe` | The game |
+| `SandboxEditor` | `SandboxEditor.exe` | The [editor](Editor.md) |
+| `SandboxCLI` | `SandboxCLI.exe` | The [command-line tool](CommandLine.md) |
+| `SandboxTests` | `SandboxTests.exe` | The tests of the module `Sandbox`, if it has any |
+
+A project with no C++ code uses `MoonGame.exe`, `MoonEditor.exe` and `MoonCLI.exe` of the engine. Only a `Shipping` build gives it a program of its own, for the players.
+
+### The files that a player gets
+
+`--share` builds the game in `Shipping`, puts it in one folder, starts that copy to see that it works, and makes the zip. In the editor, this is **Build > Share Game**.
+
+```
+Sandbox/
+├─ Sandbox.exe
+├─ Sandbox.project
+├─ Config/                  if the project has it
+├─ Content/
+├─ Modules/                 the content of the engine
+└─ ThirdPartyNotices.txt
 ```
 
-It finds each module in `Source` and makes the programs. Each module has its own `CMakeLists.txt`:
+The file `ThirdPartyNotices.txt` is next to the programs. It holds the licenses of the libraries. Always give it to players with the game.
 
-```cmake
-engine_module(Sandbox
-    PUBLIC_DEPS
-        Core
-        World
-        Application
-)
+## Rules
+
+Each module has one small file with its name and the parts that it uses, in C#:
+
+```csharp
+class Weather : Module
+{
+    string[] Dependencies = ["Core", "World"];
+}
 ```
+
+There is nothing else to set. The build finds the source files, shaders, tests and content by their folders.
+
+If a file includes a module that the list does not have, the build stops and tells you the line to add:
+
+```text
+MRain.cpp includes "Audio/MSoundPlayer.h" of Audio. Add "Audio" to the Dependencies of Weather.
+```
+
+| The class is | What it is |
+| --- | --- |
+| `Game` | The gameplay module of a project |
+| `Module` | A part of the engine or of a game |
+| `EditorModule` | A part that only the editor and the command-line tool have |
+| `Program` | A program of the engine, such as the Launcher |
+| `Library` | Code from other authors |
 
 [Modules](Modules.md) shows how to make one.
 
@@ -120,75 +165,53 @@ engine_module(Sandbox
 
 Put the file in `Public` or `Private` of a module and build. The build finds it.
 
+### Add a shader
+
+Shaders are in the Slang language, in the folder `Shaders` of a module.
+
+1. Add the file, for example `Engine/Source/Engine/Rendering/Shaders/Snow.slang`.
+2. Build. In the code of the module, include `Shaders/Snow.spv.h`. The compiled shader is the array `SnowSpirv`.
+
+When you change a shader while the game or the editor runs, the program compiles it again and shows the result. This does not work in `Shipping`.
+
 ### Add a library
 
 Use only a library with one of these licenses: MIT, BSD, zlib, ISC, Boost, Apache 2.0, or public domain. Other licenses can force you to publish your code.
 
-1. In `Engine/ThirdParty/ThirdParty.cmake`, tell the build where to get the library and give it a short name.
+1. Add a class to `Engine/ThirdParty/Libraries.cs`:
 
-   For a library that is one header:
-
-   ```cmake
-   engine_fetch_files(doctest
-       BASE_URL https://raw.githubusercontent.com/doctest/doctest/v2.5.3
-       FILES doctest/doctest.h cfd518a3ef90f67e1f3ba514df23fb3627437de1a2feeba78cf5062a40021421
-   )
-   add_library(ThirdPartyDoctest INTERFACE)
-   target_include_directories(ThirdPartyDoctest SYSTEM INTERFACE "${doctest_FILES_DIR}")
-   engine_register_dependency(doctest ThirdPartyDoctest)
+   ```csharp
+   class Box2D : Library
+   {
+       string Address = "https://github.com/erincatto/box2d/archive/refs/tags/v3.2.0.tar.gz";
+       string Hash = "ffec747b27a2267016f8d0240d658c82d187fb2271fa0f69fcbe53fbc067180d";
+       string[] Sources = ["src/*.c"];
+       string[] Include = ["include"];
+   }
    ```
 
-   The long number is the SHA-256 hash of the file. Download the file and run `sha256sum` on it to get the hash. The build stops if a download does not agree with its hash.
-
-   For a library that has its own CMake files, copy the lines of Box2D in the same file.
+   `Hash` is the SHA-256 hash of the file. The build stops if a download does not agree with it. `Engine/Source/Programs/MoonBuild/Rules.cs` lists all that a library can set.
 
 2. Put the text of its license in `Engine/ThirdParty/Licenses/<Library>-LICENSE.txt`. The build adds it to `ThirdPartyNotices.txt`.
 
-3. Add the short name to the module that uses the library:
-
-   ```cmake
-   engine_module(Weather
-       PRIVATE_DEPS doctest
-   )
-   ```
-
-To change to a newer version, change the address and the hash, then build with `--clean`.
-
-### Add a shader
-
-Shaders are in `Engine/Source/Engine/Rendering/Shaders`, in the Slang language.
-
-1. Add the file, for example `Snow.slang`.
-2. Add its path to the list in `engine_shaders`, in the `CMakeLists.txt` of `Rendering`:
-
-   ```cmake
-   engine_shaders(Rendering
-       "${CMAKE_CURRENT_SOURCE_DIR}/Shaders/Snow.slang"
-   )
-   ```
-
-3. Build. In the code of `Rendering`, include `Shaders/Snow.spv.h`. The compiled shader is the array `SnowSpirv`.
-
-When you change a shader while the game or the editor runs, the program compiles it again and shows the result. This does not work in `Shipping`.
+3. Add the name of the class to the `Dependencies` of the module that uses the library.
 
 ## Common build problems
 
 | Message or problem | What to do |
 | --- | --- |
-| `The engine needs GCC 16.2 or newer` | Install a newer GCC |
-| `Could not download` | Make sure that the network works, then build again |
-| `ENGINE_DIR is not set` | Build with `Engine/Build.sh --project`, not with CMake directly |
-| `Expected exactly one .project file` | Give `--project` the folder of one project |
-| `no .cpp files found under` | Add a `.cpp` file to `Private` of the module |
-| `neither a module nor a registered third-party library` | Correct the name in the `CMakeLists.txt` of the module |
-| `no module found` | Add a folder with a module to `Source` |
+| `Could not get` | Make sure that the network works, then build again |
+| `There must be one .project file in` | Give `--project` the folder of one project |
+| `has no .cpp file in` | Add a `.cpp` file to `Private` of the module |
+| `which does not exist. Did you mean` | Correct the name in the `Dependencies` of the module |
+| `Add "Audio" to the Dependencies of` | Do what the message says |
+| `Waiting for another build to end` | Another build runs. This one starts when it is done. |
 | You get errors that make no sense | Build with `--clean` |
 
 ## Source
 
 | File | Responsibility |
 | --- | --- |
-| `Engine/Build.sh` | Starts CMake and the build |
-| `Engine/CMake/EngineModule.cmake` | `engine_module`, `engine_project`, `engine_shaders` |
-| `Engine/CMake/EngineProject.cmake` | Connects a project to the engine |
-| `Engine/ThirdParty/ThirdParty.cmake` | The libraries |
+| `Engine/Build.bat` | Finds or gets the compiler and .NET, then starts the build tool |
+| `Engine/Source/Programs/MoonBuild` | The build tool, a C# program |
+| `Engine/ThirdParty/Libraries.cs` | The libraries |

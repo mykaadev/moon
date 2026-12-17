@@ -14,7 +14,8 @@ The engine is a set of modules. A module is a folder of code that does one job, 
  Application      the window, the frame loop, the console
  ----------------------------------------------------------------
  Features         Rendering    GameUI     Input      Audio
-                  Physics2D    Physics3D  Terrain
+                  Physics2D    Physics3D  Terrain    Gameplay
+                  Atmosphere
  ----------------------------------------------------------------
  World            entities, components, behaviors, subsystems
  ----------------------------------------------------------------
@@ -33,16 +34,15 @@ A project is a folder. The folder of a game named `MyGame` contains:
 
 | File or folder | Contents |
 | --- | --- |
-| `MyGame.project` | The name of the project, and the scene that opens first |
-| `CMakeLists.txt`, `CMakePresets.json` | How to build the project. See [Build System](BuildSystem.md) |
-| `Source/` | Your code. Each folder with a `CMakeLists.txt` is a module |
+| `MyGame.project` | The name of the project, the scene that opens first, and the file with the keys |
 | `Content/` | Your scenes, models, pictures and sounds |
+| `Source/` | Your C++ code, if you write any. Each folder in it is a module. See [Build System](BuildSystem.md) |
 | `Config/` | The settings of the project |
 | `Tests/` | The tests of the project |
 
 The build adds three folders that you can delete: `Binaries` for the programs, `Intermediate` for temporary files, and `Saved` for files such as reports.
 
-One build makes three programs, which all contain your code:
+A project without C++ code opens in the programs of the engine. With code, one build makes three programs, which all contain it:
 
 | Program | Use |
 | --- | --- |
@@ -69,21 +69,23 @@ IMPLEMENT_GAME(MMyGame)
 
 Most of a game is in behaviors and subsystems, so this class usually stays small.
 
+The engine uses the same rule for its own features. [Choose what to write](Modules.md#choose-what-to-write) has the full table.
+
 ## From main() to the first frame
 
 You do not write `main()`. The build makes one for each program, and it calls `RunGameProgram`:
 
 1. Read the command line and find the `.project` file.
 2. Read the [settings](SettingsAndConsole.md).
-3. Open the window, and start the renderer and the worker threads.
-4. Make a list of the files in `Content/`.
-5. Create each module, let it register its types, and start it. A module starts after the modules that it uses.
+3. Create each module and let it register its types, settings and debug categories. A module registers after the modules that it uses.
+4. Open the window, and start the renderer and the worker threads.
+5. Make a list of the files in `Content/`.
 6. Create the empty world and the UI.
 7. Create your `MGame`.
 8. Load the first scene and call `OnStart`.
 9. Run frames until something calls `RequestExit`.
 
-At the end, the engine calls `OnShutdown`, ends the world, and stops the modules in the opposite order.
+At the end, the engine calls `OnShutdown` and ends the world.
 
 ## One frame
 
@@ -137,8 +139,9 @@ Use the world, its entities and the renderer only on the main thread. `FLog` wor
 | --- | --- |
 | Entities, behaviors and scenes | [World](World.md), [Scenes and Prefabs](ScenesAndPrefabs.md) |
 | Files in `Content/` | [Assets](Assets.md) |
-| What you see | [2D Rendering](Rendering.md), [3D Rendering](Rendering3D.md), [Light and Exposure](Light.md), [Shadows](Shadows.md), [Terrain](Terrain.md) |
+| What you see | [2D Rendering](Rendering.md), [3D Rendering](Rendering3D.md), [Light and Exposure](Light.md), [Sky](Sky.md), [Clouds](Clouds.md), [Fog and haze](Fog.md), [Shadows](Shadows.md), [Terrain](Terrain.md) |
 | Physics, sound and input | [2D Physics](Physics2D.md), [3D Physics](Physics3D.md), [Audio](Audio.md), [Input](Input.md) |
+| Ready-made parts for 3D games | [Gameplay Parts](Gameplay.md) |
 | Menus and tools | [Game UI](GameUI.md), [Tool Panels](ToolUI.md) |
 | Strings, arrays, math and files | [Core Types](CoreTypes.md) |
 | Saves and settings | [Save Games](SaveGames.md), [Settings and Console](SettingsAndConsole.md) |
@@ -151,9 +154,9 @@ Use the world, its entities and the renderer only on the main thread. `FLog` wor
 | `Engine/Source/Engine` | The modules of the engine |
 | `Engine/Source/Programs` | The game, the editor, the CLI, Insights and the project browser |
 | `Engine/ThirdParty` | Code from other authors |
-| `Engine/CMake` | The build functions |
+| `Engine/Source/Programs/MoonBuild` | The build tool, in C# |
 | `Engine/Templates` | The files of a new project |
-| `Projects` | The sample games: `MoonMiner` in 2D, `Outpost` in 3D, and `Sandbox` with a scene for each feature |
+| `Projects` | The sample game `Playground`, and `Sandbox` with a scene for each feature |
 
 A module has a `Public` folder with the headers that other modules can use, a `Private` folder and a `Tests` folder.
 

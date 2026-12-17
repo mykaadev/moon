@@ -1,0 +1,12 @@
+[Object]
+Id = "6214f1e3-0053-515d-9930-f64b9f662f0d"
+Name = "Trigger"
+Format = 1
+
+[Components.Transform]
+Local.Location = [0.0, 600.0, 100.0]
+Local.Scale = [1.0, 1.0, 2.0]
+
+[Components.StaticMesh]
+Mesh = "4a40203b-7a97-4e2a-a2ef-15a40638ddd1"
+Material = "7c360848-e26a-4c93-b28e-96393c07f2c3"

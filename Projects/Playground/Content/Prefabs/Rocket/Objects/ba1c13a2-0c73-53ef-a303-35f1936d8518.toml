@@ -1,0 +1,12 @@
+[Object]
+Id = "ba1c13a2-0c73-53ef-a303-35f1936d8518"
+Name = "Body"
+Format = 1
+Parent = "f4032a81-95c8-58fb-adca-571dfaa6fabb"
+
+[Components.Transform]
+
+[Components.StaticMesh]
+Mesh = "f282b7fa-dc40-4fed-ab63-81ecd7b38b4b"
+Material = "9e311ed3-c9b1-416f-9074-aee744207418"
+Tint = "#FFFFFFFF"

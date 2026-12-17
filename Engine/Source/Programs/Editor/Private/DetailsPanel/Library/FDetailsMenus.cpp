@@ -10,7 +10,7 @@
 
 TArray<FMenuItem> FDetails::BuildAddMenu(MEditor& Editor)
 {
-    // The components the entity does not have yet, then every behavior, which an entity can have more than one of; never scene settings
+    // The components the entity lacks, then every behavior; never scene settings
     const MEntity Entity = Editor.GetSelection();
     TArray<FMenuItem> Items;
     for (const bool bBehaviors : {false, true})
@@ -85,7 +85,7 @@ TArray<FMenuItem> FDetails::BuildPropertyMenu(const FDetailsData& Data, MEditor&
 
     // Copy and Paste, then back to the prefab's value on an instance, or to the default
     const FString Reference = FWorldCommands::GetReference(Data.ContextEntity);
-    if (Target->Property->Kind != EPropertyKind::Struct)
+    if (Target->Property->Type != EPropertyType::Struct)
     {
         FDetailsSteps::AddValueItems(Items, Editor, *Target->Property, Data.ContextPath, Reference);
         Items.Add(FMenus::Separator());
@@ -93,13 +93,13 @@ TArray<FMenuItem> FDetails::BuildPropertyMenu(const FDetailsData& Data, MEditor&
     const TOptional<FMenuItem> Revert = FDetailsSteps::GetPrefabItem(Data, Editor, *Target, Reference);
     Items.Add(Revert.IsSet() ? Revert.GetValue() : FDetailsSteps::GetResetItem(Editor, *Target, Data.ContextPath, Reference));
     FMenus::AddExtensions(
-        Items, Editor, "Details.Property", MCommandArguments().Set("entity", Reference).Set("path", Data.ContextPath));
+        Items, Editor, "Details.Property", MCommandArguments().SetArgument("entity", Reference).SetArgument("path", Data.ContextPath));
     return Items;
 }
 
-FRunResult FDetails::RunMenuItem(FDetailsData& Data, MEditor& Editor, const FMenuItem& Item)
+TResult<FString> FDetails::RunMenuItem(FDetailsData& Data, MEditor& Editor, const FMenuItem& Item)
 {
-    if (Item.Kind != EMenuItemKind::Action)
+    if (Item.Type != EMenuItemType::Action)
     {
         return FMenus::Run(Editor, Item);
     }
@@ -119,7 +119,7 @@ FRunResult FDetails::RunMenuItem(FDetailsData& Data, MEditor& Editor, const FMen
         break;
     case EDetailsAction::CopyId:
         SUI::CopyToClipboard(Editor.GetSelection().GetId().ToString());
-        return {.Message = FString::Format("Copied the id of {}.", Editor.GetSelection().GetName()), .Kind = EUINotify::Success};
+        return FString::Format("Copied the id of {}.", Editor.GetSelection().GetName());
     case EDetailsAction::CollapseAll:
     case EDetailsAction::ExpandAll:
         Data.Folded.SetNum(0);
@@ -132,5 +132,5 @@ FRunResult FDetails::RunMenuItem(FDetailsData& Data, MEditor& Editor, const FMen
         }
         break;
     }
-    return {};
+    return FString();
 }

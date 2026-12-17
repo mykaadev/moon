@@ -1,0 +1,14 @@
+[Object]
+Id = "b7a6dd57-dd14-488b-9fb5-dd39fc691393"
+Name = "Hint"
+Format = 1
+
+[Components.Transform]
+
+[Components.Collider3D]
+Shape = "Box"
+Size = [500.0, 500.0, 300.0]
+bSensor = true
+
+[Components.Hint]
+Text = "Find the coins. Walk with W A S D, look with the mouse, run with Shift, jump with Space."

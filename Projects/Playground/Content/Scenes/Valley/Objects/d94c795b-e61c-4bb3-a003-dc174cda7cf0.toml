@@ -1,0 +1,11 @@
+[Object]
+Id = "d94c795b-e61c-4bb3-a003-dc174cda7cf0"
+Name = "Cellar Hint"
+Format = 1
+Prefab = "ca8f223b-0e75-4cd8-a5eb-ed4ddc410d76"
+
+[Components.Transform]
+Local.Location = [-1550.0, 350.0, 100.0]
+
+[Components.Hint]
+Text = "A ramp goes down into the ground."

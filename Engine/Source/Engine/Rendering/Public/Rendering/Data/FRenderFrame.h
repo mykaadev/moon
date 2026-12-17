@@ -11,13 +11,13 @@
 struct FRenderSprite final
 {
     /** The texture */
-    FAssetId Texture{};
+    FAssetId Texture;
 
     /** The middle of the sprite, in centimeters on the 2D plane */
-    FVector2 Center{};
+    FVector2 Center;
 
     /** The size, in centimeters, with the entity's scale */
-    FVector2 Size{};
+    FVector2 Size;
 
     /** The facing, in radians counterclockwise from the screen's right */
     float Angle = 0.0f;
@@ -26,8 +26,8 @@ struct FRenderSprite final
     FColor Tint = FColor::White();
 
     /** The part of the texture it shows, in pixels; a zero size for the whole texture */
-    FVector2 RegionPosition{};
-    FVector2 RegionSize{};
+    FVector2 RegionPosition;
+    FVector2 RegionSize;
 };
 
 // The camera a frame is seen through
@@ -43,9 +43,7 @@ struct FRenderCamera final
     float ViewSize = 1000.0f;
 };
 
-// What a world looks like in one frame, as plain data: the camera, the sprites in the order
-// they are drawn, and the debug shapes. The game builds it from the world; rendering reads only
-// this, never the world, so rendering can move to a thread of its own
+// What a world looks like in one frame, as plain data; rendering reads only this
 struct FRenderFrame final
 {
     /** The scene's plane, which the debug shapes are drawn on */
@@ -60,7 +58,7 @@ struct FRenderFrame final
     /** How far the frame is between the last step and the next, from 0 to 1, which places what moves */
     float Alpha = 1.0f;
 
-    /** The point and spot lights of active entities; the lights inside meshes are added as the meshes draw */
+    /** The point and spot lights of active entities */
     TArray<FRenderLight> Lights;
 
     /** The visible sprites, lowest draw order first */
@@ -72,10 +70,10 @@ struct FRenderFrame final
     /** What a tool outlines over the scene; empty in games */
     FRenderOutline Outline;
 
-    /**
-     * True when the frame draws a 3D scene: its world has meshes, or it has 3D debug shapes, or a camera with
-     * perspective
-     */
+    /** The grid a tool draws over the scene; unset in games */
+    TOptional<FRenderGrid> Grid;
+
+    /** True when the frame draws a 3D scene: meshes, 3D debug shapes, or a perspective camera */
     bool bScene = false;
 
     /** True when more than one directional light shines, of which only the brightest lights the scene */
@@ -90,9 +88,6 @@ struct FRenderFrame final
     /** True when the boxes around mesh parts are drawn over the scene */
     bool bPartBoxes = false;
 
-    /**
-     * False when no point or spot light lights the scene, the lamps inside meshes included, as in a view without
-     * lighting
-     */
+    /** False when no point or spot light lights the scene, lamps in meshes included */
     bool bLocalLights = true;
 };

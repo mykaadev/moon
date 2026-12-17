@@ -3,9 +3,7 @@
 #include "CoreMinimal.h"
 #include "World/MBehavior.h"
 
-// Name tags over copies of the Stress Grid on the same entity, as a load for the game's UI: the
-// chosen copies are spread evenly over the grid, and each tag's bar rises and falls with the
-// fixed steps. The game draws the tags; this keeps which copies carry one
+// Name tags over Stress Grid copies, as a load for the game's UI; the game draws the tags
 class MNameTagLoad final : public MBehavior
 {
 public: // Functions

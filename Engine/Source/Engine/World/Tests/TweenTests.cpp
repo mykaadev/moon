@@ -30,7 +30,7 @@ TEST_CASE("A yoyo tween comes back, a paused one holds, and a cancelled one stop
     TUniquePtr<MWorld> World = MWorld::Create();
     MTweens& Tweens = World->AddSubsystem<MTweens>(ETickGroup::Late);
     FVector2 Point;
-    Tweens.Create(FVector2{0.0f, 0.0f}, FVector2{100.0f, 0.0f}, 1.0f).WithLoops(2, ETweenLoop::Yoyo).Bind([&Point](FVector2 Now)
+    Tweens.Create(FVector2(0.0f, 0.0f), FVector2(100.0f, 0.0f), 1.0f).WithLoops(2, ETweenLoop::Yoyo).Bind([&Point](FVector2 Now)
     { Point = Now; });
     Tweens.OnUpdate(*World, 1.5f);
     CHECK(Point.X == doctest::Approx(50.0f));
@@ -89,7 +89,7 @@ TEST_CASE("A binding may start and stop tweens, its own too, while the tweens up
     int32 Calls = 0;
     const auto Bound = [&Tweens, &Started, &Self, &OtherHandle, &Calls](float)
     {
-        // The start shows the first value; the first update starts many tweens and stops the next one and itself
+        // The start shows the first value; the first update starts many tweens and stops one
         if (++Calls == 2)
         {
             for (int32 Index = 0; Index < 64; ++Index)

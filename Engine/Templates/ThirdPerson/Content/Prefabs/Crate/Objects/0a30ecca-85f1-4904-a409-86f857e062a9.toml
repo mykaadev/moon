@@ -1,0 +1,17 @@
+[Object]
+Id = "0a30ecca-85f1-4904-a409-86f857e062a9"
+Name = "Crate"
+Format = 1
+
+[Components.Transform]
+
+[Components.StaticMesh]
+Mesh = "4a40203b-7a97-4e2a-a2ef-15a40638ddd1"
+Material = "9e311ed3-c9b1-416f-9074-aee744207418"
+Tint = "#D98E4AFF"
+
+[Components.Body3D]
+
+[Components.Collider3D]
+Shape = "Box"
+Density = 100.0

@@ -1,7 +1,4 @@
-// Lines, points and billboards placed in a 3D scene, drawn over the scene's tonemapped image.
-// Each shape is one quad that the vertex shader builds from the shape: a line widened across
-// the screen, a point as a square of pixels, a billboard as a square facing the eye. A shape
-// that tests depth is hidden where the scene's surfaces are nearer
+// Lines, points and billboards in a 3D scene, drawn over the tonemapped image
 
 import Common;
 
@@ -13,8 +10,7 @@ static const uint ShapeBillboard = 2;
 // One shape
 struct FShape
 {
-    // Where it is, relative to the eye; then a line's width or a point's side in pixels, or a
-    // billboard's side in centimeters
+    // Where it is relative to the eye, then a line's width, point side or billboard side
     float3 From;
     float Size;
 
@@ -23,7 +19,7 @@ struct FShape
     uint Color;
 
     // What it is; a billboard's texture; 1 to draw on top of the scene
-    uint Kind;
+    uint Type;
     uint Texture;
     uint OnTop;
     uint Unused;
@@ -62,7 +58,7 @@ struct FVertexOutput
     nointerpolation uint OnTop : ONTOP;
 };
 
-// How far in front of the near plane a clip-space point is: depth is reversed, so the near plane is where z reaches w
+// How far in front of the near plane a clip-space point is
 float InFront(float4 Clip)
 {
     return Clip.w - Clip.z;
@@ -92,7 +88,7 @@ FVertexOutput VertexMain(uint Vertex : SV_VertexID, uint Index : SV_InstanceID)
     Output.Texture = Shape.Texture;
     Output.OnTop = Shape.OnTop;
 
-    if (Shape.Kind == ShapeBillboard)
+    if (Shape.Type == ShapeBillboard)
     {
         // A square facing the eye
         const float3 Across = Constants.Right.xyz * Corner.x + Constants.Up.xyz * Corner.y;
@@ -101,7 +97,7 @@ FVertexOutput VertexMain(uint Vertex : SV_VertexID, uint Index : SV_InstanceID)
         return Output;
     }
     float4 Start = Transform(Constants.ViewProjection, float4(Shape.From, 1.0));
-    if (Shape.Kind == ShapePoint)
+    if (Shape.Type == ShapePoint)
     {
         Output.Position = Start + float4(PixelsToClip(Corner * (Shape.Size * 0.5), Start.w), 0.0, 0.0);
         return Output;
@@ -125,7 +121,7 @@ FVertexOutput VertexMain(uint Vertex : SV_VertexID, uint Index : SV_InstanceID)
         End = lerp(End, Start, EndFront / (EndFront - StartFront));
     }
 
-    // Widened across its direction on the screen, by half the width each way, and by half a pixel past each end
+    // Widened across its direction on the screen, by half the width each way
     const float2 StartPixel = Start.xy / Start.w * Constants.ViewportSize * 0.5;
     const float2 EndPixel = End.xy / End.w * Constants.ViewportSize * 0.5;
     const float2 Delta = EndPixel - StartPixel;
@@ -147,12 +143,11 @@ float4 FragmentMain(FVertexOutput Input) : SV_Target
     }
     if (Input.OnTop == 0)
     {
-        // Seen where the shape is at least as near as the scene, with a little slack so lines on a surface stay whole:
-        // a share of the depth with perspective, about a centimeter without
+        // Seen where the shape is at least as near as the scene
         const float Depth = Input.Position.z;
-        const float Slack = Constants.Orthographic != 0 ? 5e-7 : Depth * 1e-3;
+        const float Slack = Constants.Orthographic != 0 ? ShapeSlackFlat : Depth * ShapeSlack;
         const float2 Place = (Input.Position.xy - Constants.ViewportPosition) / Constants.ViewportSize;
-        Color.a *= DepthMaps[NonUniformResourceIndex(Constants.DepthTexture)].SampleCmpLevelZero(Place, Depth + Slack);
+        Color.a *= SceneShows(Constants.DepthTexture, Place, Depth, Slack);
     }
     return float4(Color.rgb * Color.a, Color.a);
 }

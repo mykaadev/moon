@@ -1,0 +1,12 @@
+[Object]
+Id = "41024cee-90ff-59a5-a97c-488d990837aa"
+Name = "Goal"
+Format = 1
+
+[Components.Transform]
+Local.Location = [0.0, 0.0, 75.0]
+Local.Scale = [1.0, 1.0, 1.5]
+
+[Components.StaticMesh]
+Mesh = "4a40203b-7a97-4e2a-a2ef-15a40638ddd1"
+Material = "f8a75453-f9d5-4133-a8f9-77625925e684"

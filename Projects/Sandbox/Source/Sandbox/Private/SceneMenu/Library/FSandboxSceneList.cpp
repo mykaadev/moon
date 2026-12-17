@@ -2,19 +2,20 @@
 
 #include "Assets/MAssetRegistry.h"
 #include "FileSystem/Library/FPath.h"
+#include "World/FWorldAssetTypes.h"
 
 TArray<FSandboxScene> FSandboxSceneList::Find(const MAssetRegistry& Assets)
 {
     TArray<FSandboxScene> Scenes;
     for (const FAssetEntry& Entry : Assets.GetEntries())
     {
-        if (Entry.Type != EAssetType::Scene)
+        if (Entry.Type != FWorldAssetTypes::Scene)
         {
             continue;
         }
         // Feature/Name/Name.scene: the feature is the folder that holds the scene's folder
         const FString Feature = FPath::GetFileName(FPath::GetDirectory(FPath::GetDirectory(Entry.SourcePath)));
-        Scenes.Add({.Feature = Feature, .Name = FPath::GetBaseFileName(Entry.SourcePath), .Id = Entry.Id});
+        Scenes.Add(FSandboxScene(Feature, FPath::GetBaseFileName(Entry.SourcePath), Entry.Id));
     }
     Scenes.Sort(
         [](const FSandboxScene& A, const FSandboxScene& B)

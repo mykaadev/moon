@@ -8,7 +8,7 @@
 #include "Project/Library/FGameProjectLocator.h"
 #include "Projects/Library/FProjects.h"
 
-static constexpr FLogCategory LogGameProgram{"GameProgram"};
+static constexpr FLogCategory LogGameProgram = FLogCategory("GameProgram");
 
 TResult<FApplicationDesc> MakeProjectApplicationDesc(const MCommandLine& CommandLine, FStringView ProjectName)
 {
@@ -25,12 +25,13 @@ TResult<FApplicationDesc> MakeProjectApplicationDesc(const MCommandLine& Command
     }
 
     FApplicationDesc Desc;
-    Desc.Title = FString(ProjectName);
+    Desc.Title = Project->Name;
     Desc.ContentDirectory = FPath::Combine(FPath::GetDirectory(ProjectFile), "Content");
     Desc.ConfigDirectory = FPath::Combine(FPath::GetDirectory(ProjectFile), "Config");
     Desc.GameSettings = Project->GameSettings;
     Desc.StartupScene = Project->StartupScene;
-    if (const TResult<FString> UserData = FPlatformPaths::GetUserDataDirectory(ProjectName); UserData.IsOk())
+    Desc.InputActions = Project->InputActions;
+    if (const TResult<FString> UserData = FPlatformPaths::GetUserDataDirectory(Project->Name); UserData.IsOk())
     {
         Desc.SaveDirectory = FPath::Combine(UserData.GetValue(), "SaveGames");
     }

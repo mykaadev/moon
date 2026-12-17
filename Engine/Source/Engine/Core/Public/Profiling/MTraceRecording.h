@@ -9,13 +9,7 @@
 #include "Strings/FString.h"
 #include "Templates/TUniquePtr.h"
 
-// A copy of traced frames that outlives the trace: taken from the trace's history, saved to an
-// .mtrace file and opened again, here or in the standalone Insights viewer, or exported for
-// Chrome's and Perfetto's trace viewers. It owns its zone and counter names
-//
-//     const MTraceRecording Recording = MTraceRecording::Capture();
-//     Recording.Save("Saved/Traces/Hitch.mtrace");
-//     TResult<MTraceRecording> Opened = MTraceRecording::Open("Saved/Traces/Hitch.mtrace");
+// A saved copy of traced frames that outlives the trace and owns its names
 class MTraceRecording final
 {
 public: // Functions

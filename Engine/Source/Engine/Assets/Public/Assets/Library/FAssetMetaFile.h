@@ -9,8 +9,17 @@ class FAssetMetaFile final
 public: // Functions
     FAssetMetaFile() = delete;
 
-    /** Reads and validates a .meta file. A mesh's [Import] that cannot be read, or holds keys it does not know, keeps the default settings and adds a message to OutWarnings */
+    /** Reads and validates a .meta file; a bad [Import] keeps defaults and adds to OutWarnings */
     [[nodiscard]] static TResult<FAssetMeta> Load(FStringView MetaPath, TArray<FString>* OutWarnings = nullptr);
+
+    /** What the .meta file of SourcePath holds, or the defaults when unreadable */
+    [[nodiscard]] static FAssetMeta LoadOf(FStringView SourcePath);
+
+    /** The import settings in Meta that its type has */
+    [[nodiscard]] static FImportSettings FindImport(FAssetMeta& Meta);
+
+    /** Writes a new .meta file for SourcePath, with a new id */
+    static TResult<FAssetMeta> Create(FStringView SourcePath, FStringView Type);
 
     /** Writes Meta to MetaPath, and replaces the file when it exists */
     static TResult<void> Save(const FAssetMeta& Meta, FStringView MetaPath);

@@ -1,0 +1,13 @@
+[Object]
+Id = "94da4a3b-534a-5a2f-8dcf-4217af9444b3"
+Name = "Hill 50"
+Format = 1
+
+[Components.Transform]
+Local.Location = [2142978.6159863067, 0.0, -20000.0]
+Local.Rotation = [0.0, -0.0, 0.045665, 0.998957]
+Local.Scale = [5000.0, 7000.0, 2483.7234107623754]
+
+[Components.StaticMesh]
+Mesh = "4dc73459-90e0-4f82-8eba-4b5208d1ad08"
+Material = "43cf9f37-40a8-4841-835e-67001c49eb2d"

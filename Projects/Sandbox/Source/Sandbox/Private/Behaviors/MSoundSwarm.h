@@ -5,9 +5,7 @@
 #include "CoreMinimal.h"
 #include "World/MBehavior.h"
 
-// Many sounds at once over the Stress Grid on the same entity, as a load for the audio: loops
-// that play all the time, and short sounds that the grid's copies start in turn, each at its
-// copy's place. Both follow fixed steps, so a paused game clock pauses them too
+// Many sounds over the Stress Grid, as a load for the audio; both kinds follow fixed steps
 class MSoundSwarm final : public MBehavior
 {
 public: // Functions
@@ -19,7 +17,7 @@ public: // Functions
 private: // Variables
     /** The sound that plays in loops, Loops of them at once */
     MPROPERTY(EditAnywhere)
-    FSoundCue LoopSound{};
+    FSoundCue LoopSound;
 
     /** How many loops of LoopSound play at once */
     MPROPERTY(EditAnywhere, ClampMin(0), ClampMax(100000))
@@ -27,7 +25,7 @@ private: // Variables
 
     /** The short sound that copies play in turn, each at its copy's place */
     MPROPERTY(EditAnywhere)
-    FSoundCue ShotSound{};
+    FSoundCue ShotSound;
 
     /** How many copies each fixed step start ShotSound */
     MPROPERTY(EditAnywhere, ClampMin(0), ClampMax(10000))

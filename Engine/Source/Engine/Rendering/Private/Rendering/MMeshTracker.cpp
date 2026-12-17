@@ -31,7 +31,7 @@ bool MMeshTracker::Gather(
         SentIn.Clear();
     }
 
-    // Another overlay empties the last one's slots; its list goes with it, as overlays are made for a while
+    // Another overlay empties the last one's slots, and its list goes with it
     const uint64 NewOverlay = Overlay != nullptr ? Overlay->GetSerial() : 0;
     const bool bNewOverlay = NewOverlay != OverlaySerial;
     if (bNewOverlay && OverlaySerial != 0)
@@ -67,7 +67,7 @@ bool MMeshTracker::Gather(
 void MMeshTracker::GatherWorld(
     MWorld& World, bool bOverlay, bool bAll, float Alpha, TArray<FRenderMesh>& OutSets, TArray<int32>& OutRemoved)
 {
-    // A world seen for the first time starts its list; one seen before keeps it, as a list lasts as long as its world
+    // A world seen first starts its list; one seen before keeps it
     const uint64 Serial = World.GetSerial();
     if (!Lists.Contains(Serial))
     {
@@ -123,8 +123,8 @@ void MMeshTracker::Consider(
     {
         return;
     }
-    const FStaticMeshComponent* const Mesh = Entity.IsValid() ? Entity.Find<FStaticMeshComponent>() : nullptr;
-    const FTransformComponent* const Transform = Mesh != nullptr ? Entity.Find<FTransformComponent>() : nullptr;
+    const FStaticMeshComponent* const Mesh = Entity.IsValid() ? Entity.FindComponent<FStaticMeshComponent>() : nullptr;
+    const FTransformComponent* const Transform = Mesh != nullptr ? Entity.FindComponent<FTransformComponent>() : nullptr;
     const bool bActive = Transform != nullptr && Entity.IsActive();
     const bool bDraws = Transform != nullptr && Mesh->bVisible && Mesh->Mesh.IsValid() && (bActive || bDimInactive)
         && !(IsHidden && IsHidden(Entity));
@@ -147,22 +147,24 @@ void MMeshTracker::Consider(
     float EmissiveScale = Mesh->EmissiveScale;
     if (!bActive)
     {
-        Tint = {static_cast<uint8>(Tint.R / 3), static_cast<uint8>(Tint.G / 3), static_cast<uint8>(Tint.B / 3), Tint.A};
+        Tint = FColor(static_cast<uint8>(Tint.R / 3), static_cast<uint8>(Tint.G / 3), static_cast<uint8>(Tint.B / 3), Tint.A);
         EmissiveScale = 0.0f;
     }
-    OutSets.Add({
-        .Mesh = Mesh->Mesh,
-        .Transform =
-            Transform->bMoved ? FTransform::Blend(Transform->PreviousWorld, Transform->World, Alpha) : Transform->World,
-        .Tint = Tint,
-        .bCastShadows = Mesh->bCastShadows,
-        .EmissiveScale = EmissiveScale,
-        .Cell = Mesh->Cell,
-        .bMoved = Transform->bMoved,
-        .Id = bOverlay ? ~Number : Number,
-        .Slot = Slot,
-        .PartKey = Mesh->Part.IsEmpty() ? 0 : FMeshes::GetPartKey(Mesh->Part),
-    });
+    FRenderMesh Drawn;
+    Drawn.Mesh = Mesh->Mesh;
+    Drawn.Material = Mesh->Material;
+    Drawn.Transform =
+        Transform->bMoved ? FTransform::Blend(Transform->PreviousWorld, Transform->World, Alpha) : Transform->World;
+    Drawn.Tint = Tint;
+    Drawn.bCastShadows = Mesh->bCastShadows;
+    Drawn.bKeepRoundEdges = Mesh->bKeepRoundEdges;
+    Drawn.EmissiveScale = EmissiveScale;
+    Drawn.Cell = Mesh->Cell;
+    Drawn.bMoved = Transform->bMoved;
+    Drawn.Id = bOverlay ? ~Number : Number;
+    Drawn.Slot = Slot;
+    Drawn.PartKey = Mesh->Part.IsEmpty() ? 0 : FMeshes::GetPartKey(Mesh->Part);
+    OutSets.Add(Drawn);
 }
 
 int32 MMeshTracker::TakeSlot(uint64 Key)

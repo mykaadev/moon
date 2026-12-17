@@ -5,17 +5,9 @@
 #include "CoreMinimal.h"
 #include "Misc/MCommandLine.h"
 
-static constexpr FLogCategory LogInsightsMain{"Insights"};
+static constexpr FLogCategory LogInsightsMain = FLogCategory("Insights");
 
-/**
- * The Insights viewer: the engine's profiler over the whole window, for saved traces (.mtrace
- * files) and for the live traces of running games and editors
- *
- * Command-line options:
- *   -Trace=File            the trace to show: a path, or a name in the traces folder
- *   -ExitAfterFrames=N     quit after N frames, for smoke tests
- *   -Screenshot=File       with -ExitAfterFrames, save the last frame as a PNG image
- */
+/** The Insights viewer: the engine's profiler for saved and live traces */
 int main(int ArgumentCount, char** Arguments)
 {
 #if ENGINE_BUILD_SHIPPING

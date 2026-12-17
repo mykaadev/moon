@@ -19,11 +19,11 @@ static constexpr float ListWidth = 320.0f;
 static constexpr FStringView ListId = "StatusBar.Tasks";
 
 SEditorStatusBar::SEditorStatusBar(MEditor& InEditor)
-    : Editor(InEditor)
+    : MEditorTool(InEditor), Editor(InEditor)
 {
 }
 
-void SEditorStatusBar::Draw()
+void SEditorStatusBar::DrawOverlay()
 {
     if (!SUI::BeginBottomBar("StatusBar", BarHeight, EUISurface::Chrome))
     {
@@ -37,13 +37,13 @@ void SEditorStatusBar::Draw()
         const FUIChipColors Chip = FUIStyles::GetChipColors(SUI::GetStyle(), Status.StateTone);
         const SUIFontScope Font(EUIFont::Small);
         const float Width = SUI::MeasureText(Status.State, EUIFont::Small) + SUI::Scaled(14.0f);
-        const SUICanvas Canvas("StatusBar.State", {Width, SUI::Scaled(BarHeight - 6.0f)});
+        const SUICanvas Canvas("StatusBar.State", FVector2(Width, SUI::Scaled(BarHeight - 6.0f)));
         const FVector2 Size = Canvas.GetSize();
-        Canvas.FillRect({0.0f, 0.0f}, Size, Chip.Background, SUI::Scaled(3.0f));
-        Canvas.Text({SUI::Scaled(7.0f), (Size.Y - SUI::GetLineHeight(EUIFont::Small)) * 0.5f}, Status.State, Chip.Text);
+        Canvas.FillRect(FVector2(0.0f, 0.0f), Size, Chip.Background, SUI::Scaled(3.0f));
+        Canvas.Text(FVector2(SUI::Scaled(7.0f), (Size.Y - SUI::GetLineHeight(EUIFont::Small)) * 0.5f), Status.State, Chip.Text);
     }
 
-    // The scene and its entities, then the background tasks, the editor's build and the branch at the end
+    // The scene and its entities, then the background tasks, the build and the branch
     SUI::SameLine(10.0f);
     SUI::TextInFont(Status.Scene, EUIFont::Small, EUITone::Muted);
     DrawTasks();
@@ -67,7 +67,7 @@ void SEditorStatusBar::Draw()
 void SEditorStatusBar::DrawTasks()
 {
     // The newest task, then how many more run; a click away from Cancel opens the list
-    const TArray<FEditorTask>& Tasks = FEditorTasks::GetTasks(Editor.GetTaskData());
+    const TArray<FEditorTask>& Tasks = FEditorTasks::GetTasks(Editor);
     if (Tasks.IsEmpty())
     {
         return;
@@ -98,7 +98,7 @@ void SEditorStatusBar::DrawTaskList()
         return;
     }
     SUI::TextInFont("Background tasks", EUIFont::Section, EUITone::Faint);
-    const TArray<FEditorTask>& Tasks = FEditorTasks::GetTasks(Editor.GetTaskData());
+    const TArray<FEditorTask>& Tasks = FEditorTasks::GetTasks(Editor);
     if (Tasks.IsEmpty())
     {
         SUI::TextInFont("Nothing runs in the background.", EUIFont::Small, EUITone::Muted);
@@ -117,6 +117,6 @@ void SEditorStatusBar::DrawTaskList()
 void SEditorStatusBar::CancelTask(int32 Id)
 {
     MCommandArguments Arguments;
-    Arguments.Set("id", FString::Format("{}", Id));
+    Arguments.SetArgument("id", FString::Format("{}", Id));
     Editor.RunCommand("task.cancel", Arguments);
 }

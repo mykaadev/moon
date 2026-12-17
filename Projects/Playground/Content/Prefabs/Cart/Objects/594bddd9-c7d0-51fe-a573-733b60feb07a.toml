@@ -1,0 +1,14 @@
+[Object]
+Id = "594bddd9-c7d0-51fe-a573-733b60feb07a"
+Name = "Right Light"
+Format = 1
+Parent = "86487420-1837-452f-bba5-f499928c058e"
+
+[Components.Transform]
+Local.Location = [108.0, 32.0, 24.0]
+Local.Scale = [0.2, 0.2, 0.2]
+
+[Components.StaticMesh]
+Mesh = "4dc73459-90e0-4f82-8eba-4b5208d1ad08"
+Material = "9e311ed3-c9b1-416f-9074-aee744207418"
+Tint = "#F5E3A0FF"

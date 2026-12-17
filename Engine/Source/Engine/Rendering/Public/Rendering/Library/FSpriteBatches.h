@@ -9,15 +9,14 @@
 struct FSpriteBatch final
 {
     /** The texture they share */
-    FAssetId Texture{};
+    FAssetId Texture;
 
     /** The first sprite of the run, and how many there are */
     int32 First = 0;
     int32 Count = 0;
 };
 
-// Sprite batching: the frame's sorted sprites cut into runs of one texture, and each sprite as
-// two textured triangles in screen pixels, with its rotation, tint and region in its corners
+// Sprite batching: sorted sprites cut into one-texture runs of textured triangles
 class FSpriteBatches final
 {
 public: // Functions
@@ -26,10 +25,7 @@ public: // Functions
     /** The runs of Sprites that share a texture, in drawing order */
     [[nodiscard]] static TArray<FSpriteBatch> MakeBatches(TArrayView<const FRenderSprite> Sprites);
 
-    /**
-     * Adds Sprite's four corners to Vertices and its two triangles to Indices, as Camera shows it on a screen of
-     * OutputSize pixels; TextureSize turns its region into texture coordinates
-     */
+    /** Adds Sprite's four corners and two triangles, as Camera shows it on OutputSize */
     static void AddQuad(TArray<FRenderVertex>& Vertices, TArray<int32>& Indices, const FRenderSprite& Sprite,
         const FCameraView& Camera, FVector2 OutputSize, FVector2 TextureSize);
 };

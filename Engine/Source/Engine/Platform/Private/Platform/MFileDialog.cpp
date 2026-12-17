@@ -6,6 +6,17 @@
 
 void MFileDialog::OpenFile(const MWindow& Window, FStringView InFilterName, FStringView InFilterPattern, FStringView InDefaultLocation)
 {
+    ShowFiles(Window, InFilterName, InFilterPattern, InDefaultLocation, false);
+}
+
+void MFileDialog::OpenFiles(const MWindow& Window, FStringView InFilterName, FStringView InFilterPattern)
+{
+    ShowFiles(Window, InFilterName, InFilterPattern, {}, true);
+}
+
+void MFileDialog::ShowFiles(const MWindow& Window, FStringView InFilterName, FStringView InFilterPattern,
+    FStringView InDefaultLocation, bool bMany)
+{
     if (bOpen)
     {
         return;
@@ -17,9 +28,9 @@ void MFileDialog::OpenFile(const MWindow& Window, FStringView InFilterName, FStr
     FilterPattern = FString(InFilterPattern);
     DefaultLocation = FString(InDefaultLocation);
 
-    const SDL_DialogFileFilter Filter{FilterName.GetCStr(), FilterPattern.GetCStr()};
+    const SDL_DialogFileFilter Filter = SDL_DialogFileFilter(FilterName.GetCStr(), FilterPattern.GetCStr());
     SDL_ShowOpenFileDialog(&MFileDialog::OnDialogClosed, this, Window.GetPlatformHandle(), &Filter, 1,
-        DefaultLocation.IsEmpty() ? nullptr : DefaultLocation.GetCStr(), false);
+        DefaultLocation.IsEmpty() ? nullptr : DefaultLocation.GetCStr(), bMany);
 }
 
 void MFileDialog::OpenFolder(const MWindow& Window, FStringView InDefaultLocation)
@@ -37,9 +48,15 @@ void MFileDialog::OpenFolder(const MWindow& Window, FStringView InDefaultLocatio
 
 TOptional<FString> MFileDialog::TakeResult()
 {
+    const TArray<FString> Taken = TakeResults();
+    return Taken.IsEmpty() ? TOptional<FString>() : TOptional<FString>(Taken[0]);
+}
+
+TArray<FString> MFileDialog::TakeResults()
+{
     const MScopeLock Lock(Mutex);
-    TOptional<FString> Taken = Result;
-    Result.Reset();
+    TArray<FString> Taken = MoveTemp(Results);
+    Results.Clear();
     return Taken;
 }
 
@@ -60,9 +77,9 @@ void MFileDialog::OnDialogClosed(void* UserData, const char* const* FileList, in
         {
             Dialog.Error = FString::Format("Cannot open the file dialog: {}.", SDL_GetError());
         }
-        else if (FileList[0] != nullptr)
+        for (const char* const* File = FileList; File != nullptr && *File != nullptr; ++File)
         {
-            Dialog.Result = FString(FileList[0]);
+            Dialog.Results.Add(FString(*File));
         }
     }
     Dialog.bOpen = false;

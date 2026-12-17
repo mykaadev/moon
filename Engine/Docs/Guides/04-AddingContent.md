@@ -10,21 +10,14 @@ In this guide, you give the game its pictures: a ship and a coin. At the end you
 
 ## 1. Copy the pictures
 
-You do not have to draw anything. The sample *MoonMiner* has a ship and a gold crystal, and the crystal makes a good coin.
+You do not have to draw anything. A ship and a coin come with this guide.
 
-1. Open a terminal in the `moon` folder.
-2. Copy the two pictures into your project:
+1. In the Content Browser, press `Ctrl Shift N` and call the new folder `Sprites`.
+2. Double-click `Sprites` to open it.
+3. Open the folder `Engine\Docs\Guides\Files` in File Explorer.
+4. Drag `Ship.png` and `Coin.png` from there onto the Editor.
 
-```sh
-mkdir -p Projects/CoinPilot/Content/Sprites
-cp Projects/MoonMiner/Content/Sprites/Ship.png Projects/CoinPilot/Content/Sprites/Ship.png
-cp Projects/MoonMiner/Content/Sprites/Ore.png  Projects/CoinPilot/Content/Sprites/Coin.png
-```
-
-3. Go back to the Editor.
-4. Open the `Sprites` folder in the Content Browser.
-
-The two pictures are there. A file in `Content` is an **asset**. The Editor finds new files on its own, and the **Import…** button can also bring files in.
+The two pictures are there. A file in `Content` is an **asset**. The **Import…** button brings files in too.
 
 > [!NOTE]
 > The Editor makes a `.meta` file for each asset. It holds the asset's id, which scenes use to find the asset. Always keep the two files together.
@@ -60,7 +53,7 @@ You can also see them in the real game:
 
 ## Result
 
-The scene shows a ship and a coin. [Assets](../Technical/Assets.md) tells you which kinds of files moon can read.
+The scene shows a ship and a coin. [Assets](../Technical/Assets.md) tells you which types of files moon can read.
 
 ## Next
 

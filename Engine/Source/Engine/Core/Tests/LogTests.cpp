@@ -17,7 +17,7 @@ public: // Variables
 
 TEST_CASE("A log listener receives each written line until it is removed")
 {
-    static constexpr FLogCategory LogListenerTest{"ListenerTest"};
+    static constexpr FLogCategory LogListenerTest = FLogCategory("ListenerTest");
     FRecordingLogListener Listener;
 
     FLog::AddListener(Listener);

@@ -10,16 +10,7 @@
 #include <unordered_map>
 #include <utility>
 
-// An unordered collection of key-value pairs with fast lookup by key. Keys are unique.
-// Key types need equality and a hash: built-in types work, as does any type with a
-// GetTypeHash() member
-//
-//     TMap<FString, int32> Scores;
-//     Scores.Add("Alice", 10);
-//     if (int32* Score = Scores.Find("Alice")) { *Score += 5; }
-//     for (const auto& [Name, Score] : Scores) { ... }
-//
-// Iteration order is unspecified and changes when elements are added
+// An unordered key-value map with fast lookup and unique keys
 template <typename KeyType, typename ValueType>
 class TMap final
 {

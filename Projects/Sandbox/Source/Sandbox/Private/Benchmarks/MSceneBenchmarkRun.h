@@ -4,27 +4,11 @@
 #include "CoreMinimal.h"
 #include "SceneMenu/SceneMenuTypes.h"
 
-// Runs every scene's benchmark, one after the other, each in a program of its own that this one
-// starts: the same game opening the scene with -Scene and measuring it with -Benchmark, without a
-// window. Each scene writes its report and its trace into the run's folder; at the end the run
-// writes Report.md there, each scene beside its change from an earlier run. A scene's program
-// that runs far longer than its measure is stopped and the scene marked failed.
-//
-// When the loading scene is among its scenes, the run first times cooking every model of the
-// project from nothing, then brings the project's cooked files up to date, so the scenes load as
-// games do. The loading scene runs twice: once from the cooked files and once from the models'
-// sources, so its asset waits compare the two
-//
-//     MSceneBenchmarkRun Run(Program, Scenes, 5.0f, Folder, EarlierFolder, Assets, Jobs);
-//     // each frame:
-//     if (Run.Update()) { Application.RequestExit(Run.Finish() ? 0 : 1); }
+// Runs every scene's benchmark in its own program and writes a Report.md
 class MSceneBenchmarkRun final
 {
 public: // Functions
-    /**
-     * A run of Program over Scenes for Seconds of game time each, its reports in Folder, compared with the
-     * reports in EarlierFolder unless it is empty; it cooks the models of InAssets on InJobs' workers
-     */
+    /** A run of Program over Scenes for Seconds each, with reports in Folder */
     MSceneBenchmarkRun(FString InProgram, TArray<FSandboxScene> InScenes, float InSeconds, FString InFolder,
         FString InEarlierFolder, const class MAssetRegistry& InAssets, class MJobSystem& InJobs);
 
@@ -34,28 +18,35 @@ public: // Functions
     MSceneBenchmarkRun(const MSceneBenchmarkRun&) = delete;
     MSceneBenchmarkRun& operator=(const MSceneBenchmarkRun&) = delete;
 
-    /** Cooks first when the run needs it, which takes a while; then notes the scene whose program ended and starts the next one's. True once every scene has run */
+    /** Cooks first when needed, then notes the ended scene and starts the next */
     bool Update();
 
-    /** The name a scene's report goes by: Scene's path, with " (sources)" when it reads the models' sources instead of their cooked files */
+    /** The name a scene's report goes by, with " (sources)" when it reads the models' sources */
     [[nodiscard]] static FString GetReportName(const FSandboxScene& Scene, bool bFromSources);
 
-    /** Writes the run's report, and logs it and the changes from the earlier run; false when cooking or a scene failed, or the earlier run has no reports */
+    /** Writes the run's report and logs it and the changes; false when cooking or a scene failed */
     [[nodiscard]] bool Finish() const;
 
 private: // Types
-    /** One program to run: a scene, and whether it reads the models' sources instead of their cooked files */
+    /** One program to run: a scene, and whether it reads the models' sources */
     struct FSceneRun final
     {
+        /** A run of InScene, from its models' sources when bInFromSources is true */
+        FSceneRun(const FSandboxScene& InScene, bool bInFromSources)
+            : Scene(InScene)
+            , bFromSources(bInFromSources)
+        {
+        }
+
         /** The scene */
-        FSandboxScene Scene{};
+        FSandboxScene Scene;
 
         /** True to read every model from its source file */
         bool bFromSources = false;
     };
 
 private: // Functions
-    /** Times cooking every model into a folder of the run's own, then brings the project's cooked files up to date */
+    /** Times cooking every model into a folder of the run's own */
     void Cook();
 
     /** Starts the program of the next scene, or notes it as failed when it cannot start */
@@ -66,6 +57,9 @@ private: // Functions
 
     /** Notes the running scene as failed for Reason, with what its program printed */
     void FailRunning(FStringView Reason);
+
+    /** Adds the scene that goes by Path to the results, as failed for Reason */
+    void AddFailure(FStringView Path, FStringView Reason);
 
 private: // Variables
     /** The scene that also runs from the models' sources, written Feature/Name */

@@ -1,0 +1,9 @@
+[Object]
+Id = "655da760-4f3f-4382-96b5-6aa5e3f500a7"
+Name = "Pillar"
+Format = 1
+Prefab = "5fc7fa76-daf5-4916-84d0-749ebb30ef9a"
+
+[Components.Transform]
+Local.Location = [200.0, 600.0, 30.0]
+Local.Scale = [1.5, 1.5, 0.6]

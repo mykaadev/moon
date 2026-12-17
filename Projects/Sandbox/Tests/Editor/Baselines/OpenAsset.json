@@ -1,0 +1,94 @@
+{
+  "error" : null,
+  "lines" : 
+  [
+    {
+      "line" : "scene.open --scene=Scenes/Rendering/LightReference",
+      "message" : "Opened the scene LightReference (15 entities).",
+      "ok" : true
+    },
+    {
+      "line" : "asset.open Terrain/Tint",
+      "message" : "Opened Tint.",
+      "ok" : true
+    },
+    {
+      "line" : "script.wait --frames=3",
+      "message" : "Waiting for 3 frames.",
+      "ok" : true
+    },
+    {
+      "line" : "script.expect --entity=Tint --missing",
+      "message" : "There is no entity 'Tint', as expected.",
+      "ok" : true
+    },
+    {
+      "line" : "capture.screenshot --file=OpenAsset/Texture.png --panel=Assets.Viewer",
+      "message" : "Saving a picture to 'OpenAsset/Texture.png'. Saved a picture to 'OpenAsset/Texture.png'.",
+      "ok" : true
+    },
+    {
+      "line" : "asset.open --asset=Sounds/Hit.wav",
+      "message" : "Opened Hit.",
+      "ok" : true
+    },
+    {
+      "line" : "asset.open --asset=Input/Sandbox.input",
+      "message" : "Opened Sandbox.",
+      "ok" : true
+    },
+    {
+      "line" : "script.wait --frames=3",
+      "message" : "Waiting for 3 frames.",
+      "ok" : true
+    },
+    {
+      "line" : "capture.screenshot --file=OpenAsset/Input.png --panel=Assets.Viewer",
+      "message" : "Saving a picture to 'OpenAsset/Input.png'. Saved a picture to 'OpenAsset/Input.png'.",
+      "ok" : true
+    },
+    {
+      "line" : "asset.open Blockout/Materials/Danger",
+      "message" : "Opened Danger.",
+      "ok" : true
+    },
+    {
+      "line" : "script.wait --frames=5",
+      "message" : "Waiting for 5 frames.",
+      "ok" : true
+    },
+    {
+      "line" : "capture.screenshot --file=OpenAsset/Material.png --panel=Assets.Viewer",
+      "message" : "Saving a picture to 'OpenAsset/Material.png'. Saved a picture to 'OpenAsset/Material.png'.",
+      "ok" : true
+    },
+    {
+      "line" : "asset.open Meshes/CellCard",
+      "message" : "Opened CellCard.",
+      "ok" : true
+    },
+    {
+      "line" : "script.wait --frames=5",
+      "message" : "Waiting for 5 frames.",
+      "ok" : true
+    },
+    {
+      "line" : "script.expect --entity=CellCard --missing",
+      "message" : "There is no entity 'CellCard', as expected.",
+      "ok" : true
+    },
+    {
+      "line" : "capture.screenshot --file=OpenAsset/Mesh.png --panel=window",
+      "message" : "Saving a picture to 'OpenAsset/Mesh.png'. Saved a picture to 'OpenAsset/Mesh.png'.",
+      "ok" : true
+    }
+  ],
+  "ok" : true,
+  "pictures" : 
+  [
+    "OpenAsset/Texture.png",
+    "OpenAsset/Input.png",
+    "OpenAsset/Material.png",
+    "OpenAsset/Mesh.png"
+  ]
+}

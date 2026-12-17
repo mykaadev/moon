@@ -1,0 +1,8 @@
+[Object]
+Id = "0ba12810-08e8-4f82-afa0-0e76152317a8"
+Name = "Clouds"
+Format = 1
+
+[Components.Transform]
+
+[Components.Clouds]

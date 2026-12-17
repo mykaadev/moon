@@ -4,22 +4,29 @@ TArray<FWidgetRect> FWidgetLayout::Arrange(const FWidgetTree& Tree, FVector2 Scr
 {
     // Laid out in the tree's own units, then scaled to the screen's pixels
     TArray<FWidgetRect> Rects;
-    const FWidgetRect Whole{.Position = FVector2::Zero(), .Size = Screen / Scale};
+    FWidgetRect Whole;
+    Whole.Position = FVector2::Zero();
+    Whole.Size = Screen / Scale;
     for (const FWidgetNode& Node : Tree.Nodes)
     {
         const FWidgetRect& Parent = Node.Parent >= 0 && Node.Parent < Rects.Num() ? Rects[Node.Parent] : Whole;
 
         // A text or a button without a width, or a height, takes its text's
         FVector2 Size = Node.Size;
-        if ((Node.Kind == EWidgetKind::Text || Node.Kind == EWidgetKind::Button) && (Size.X <= 0.0f || Size.Y <= 0.0f))
+        if ((Node.Type == EWidgetType::Text || Node.Type == EWidgetType::Button) && (Size.X <= 0.0f || Size.Y <= 0.0f))
         {
-            const FVector2 Measured = MeasureText ? MeasureText(Node, ResolveText(Node.Text, Bindings)) : FVector2{};
-            Size = {Size.X > 0.0f ? Size.X : Measured.X, Size.Y > 0.0f ? Size.Y : Measured.Y};
+            const FVector2 Measured = MeasureText ? MeasureText(Node, ResolveText(Node.Text, Bindings)) : FVector2();
+            Size = FVector2(Size.X > 0.0f ? Size.X : Measured.X, Size.Y > 0.0f ? Size.Y : Measured.Y);
         }
 
-        // A widget that follows a point keeps to its anchor around it, as in a box of no size there, and hides while it is unbound
+        // A widget that follows a point keeps to its anchor around it and hides while unbound
         const FVector2* const Point = Node.Follow.IsEmpty() ? nullptr : Bindings.Points.Find(Node.Follow);
-        const FWidgetRect Box = Point != nullptr ? FWidgetRect{.Position = *Point / Scale} : Parent;
+        FWidgetRect AroundPoint;
+        if (Point != nullptr)
+        {
+            AroundPoint.Position = *Point / Scale;
+        }
+        const FWidgetRect Box = Point != nullptr ? AroundPoint : Parent;
         FWidgetRect Rect = Place(Box, Node.Anchor, Node.Offset, Size);
         Rect.bShown = Parent.bShown && IsShown(Node, Bindings) && (Node.Follow.IsEmpty() || Point != nullptr);
         Rects.Add(Rect);
@@ -36,7 +43,10 @@ FWidgetRect FWidgetLayout::Place(const FWidgetRect& Parent, EWidgetAnchor Anchor
 {
     if (Anchor == EWidgetAnchor::Fill)
     {
-        return {.Position = Parent.Position + Offset, .Size = {FMath::Max(0.0f, Parent.Size.X - Offset.X * 2.0f), FMath::Max(0.0f, Parent.Size.Y - Offset.Y * 2.0f)}};
+        FWidgetRect Filled;
+        Filled.Position = Parent.Position + Offset;
+        Filled.Size = FVector2(FMath::Max(0.0f, Parent.Size.X - Offset.X * 2.0f), FMath::Max(0.0f, Parent.Size.Y - Offset.Y * 2.0f));
+        return Filled;
     }
 
     // 0 keeps to the start, 1 to the middle, 2 to the end, on each axis
@@ -46,10 +56,11 @@ FWidgetRect FWidgetLayout::Place(const FWidgetRect& Parent, EWidgetAnchor Anchor
     {
         return Side == 0 ? Start + Inward : (Side == 1 ? Start + (Room - Length) * 0.5f + Inward : Start + Room - Inward - Length);
     };
-    return {
-        .Position = {Along(Column, Parent.Position.X, Parent.Size.X, Offset.X, Size.X), Along(Row, Parent.Position.Y, Parent.Size.Y, Offset.Y, Size.Y)},
-        .Size = Size,
-    };
+    FWidgetRect Placed;
+    Placed.Position = FVector2(Along(Column, Parent.Position.X, Parent.Size.X, Offset.X, Size.X),
+        Along(Row, Parent.Position.Y, Parent.Size.Y, Offset.Y, Size.Y));
+    Placed.Size = Size;
+    return Placed;
 }
 
 bool FWidgetLayout::IsShown(const FWidgetNode& Node, const FWidgetBindings& Bindings)
@@ -92,7 +103,7 @@ TArray<int32> FWidgetLayout::GetShownButtons(const FWidgetTree& Tree, const TArr
     TArray<int32> Buttons;
     for (int32 Index = 0; Index < Tree.Nodes.Num(); ++Index)
     {
-        if (Tree.Nodes[Index].Kind == EWidgetKind::Button && (!Rects.IsValidIndex(Index) || Rects[Index].bShown))
+        if (Tree.Nodes[Index].Type == EWidgetType::Button && (!Rects.IsValidIndex(Index) || Rects[Index].bShown))
         {
             Buttons.Add(Index);
         }
@@ -104,7 +115,7 @@ int32 FWidgetLayout::FindButton(const FWidgetTree& Tree, const TArray<FWidgetRec
 {
     for (int32 Index = 0; Index < Tree.Nodes.Num() && Index < Rects.Num(); ++Index)
     {
-        if (Tree.Nodes[Index].Kind == EWidgetKind::Button && Rects[Index].bShown && Rects[Index].Contains(Point))
+        if (Tree.Nodes[Index].Type == EWidgetType::Button && Rects[Index].bShown && Rects[Index].Contains(Point))
         {
             return Index;
         }

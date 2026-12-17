@@ -1,0 +1,28 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include "Panels/MEditorTool.h"
+#include "Scripts/Data/FEditorScriptData.h"
+
+// The editor's command files as a tool: it registers script and capture commands
+class MScriptsTool final : public MEditorTool
+{
+    friend class FEditorScripts;
+
+public: // Functions
+    /** The tool's id */
+    static constexpr FName ToolId = FName("Editor.Scripts");
+
+    /** The command files of InEditor */
+    explicit MScriptsTool(class MEditor& InEditor);
+
+    /** Runs the next line of the running file when it is ready */
+    void Update() override;
+
+private: // Variables
+    /** The editor */
+    class MEditor& Editor;
+
+    /** The command file that runs */
+    FEditorScriptData Data;
+};

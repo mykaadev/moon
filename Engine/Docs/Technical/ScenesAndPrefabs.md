@@ -23,22 +23,22 @@ The editor saves the prefab in `Content/Prefabs`. Your entity is now its first i
 ### 1. Make a property for the prefab
 
 ```cpp
-MPROPERTY(EditAnywhere, AssetType("Prefab"))
-FAssetId RockPrefab{};
+MPROPERTY(EditAnywhere, AssetType(FWorldAssetTypes::Prefab))
+FAssetId RockPrefab;
 ```
 
 You can now select the prefab in the editor.
 
 ### 2. Make an instance
 
-`MPrefabLibrary` makes the instances. Your game gets it from the application, with `Application.GetPrefabs()`.
+`MPrefabLibrary` makes the instances. It is a session subsystem, and it forgets its prefabs before a frame draws when their files changed. Your game gets it from the application, with `Application.GetSubsystem<MPrefabLibrary>()`.
 
 ```cpp
 #include "Prefabs/MPrefabLibrary.h"
 
 const TResult<MEntity> Rock = Prefabs.Instantiate(World, RockPrefab);
 ENGINE_RETURN_IF_ERROR(Rock);
-Rock->Edit<FTransformComponent>().Local.Location = {500.0f, 0.0f, 100.0f};
+Rock->EditComponent<FTransformComponent>().Local.Location = FVector(500.0f, 0.0f, 100.0f);
 ```
 
 `Instantiate` returns the root of the instance, or an error, for example when the property is empty. Its behaviors start at the next step.
@@ -69,10 +69,10 @@ private: // Variables
 ```cpp
 // In OnStart of the game
 MWorld& World = Application.GetWorld();
-World.AddSubsystem<MSpawner>(ETickGroup::PrePhysics, World, Application.GetPrefabs());
+World.AddSubsystem<MSpawner>(ETickGroup::PrePhysics, World, Application.GetSubsystem<MPrefabLibrary>());
 
 // In a behavior
-const TResult<MEntity> Rock = GetWorld().GetSubsystem<MSpawner>()->Spawn(RockPrefab);
+const TResult<MEntity> Rock = GetWorld().FindSubsystem<MSpawner>()->Spawn(RockPrefab);
 ```
 
 [World](World.md) explains subsystems.
@@ -88,7 +88,7 @@ Application.ResetWorld();
 const TResult<int32> Loaded = Application.LoadScene(NextScene);
 ```
 
-`NextScene` is an `FAssetId`. To find it by name, call `Application.GetAssetRegistry().Resolve("Arena", EAssetType::Scene)` and use the `Id` of the result.
+`NextScene` is an `FAssetId`. To find it by name, call `Application.GetSubsystem<MAssetRegistry>().Resolve("Arena", FWorldAssetTypes::Scene)` and use the `Id` of the result.
 
 **Caution:** do this only in `OnFixedUpdate` or `OnUpdate` of your game class. `ResetWorld` destroys all entities and the subsystems of the world, so a behavior must not call it. After the call, all the entity handles that you kept are invalid, and the game must add its subsystems again.
 
@@ -119,6 +119,12 @@ You cannot delete an entity or a component that comes from the prefab. Turn the 
 ### Change the prefab
 
 Double-click the prefab in the **Content Browser**. It opens in its own tab. When you save it, each instance takes the new values that it did not override.
+
+**Apply** on an instance changes the prefab and all its other instances at one time. `Ctrl Z` takes back the prefab and the instances together, and `Ctrl Y` applies the change again. If another program changed the files of the prefab after that, the undo stops with a message and changes nothing.
+
+### Open a scene when a prefab is missing
+
+If a prefab is missing or its files are damaged, each of its instances shows only its root entity, and the log has a warning. You can edit and save the scene: the file keeps all the overrides of the instance, and the entities that the scene put below it. When the prefab is back, open the scene again to see the complete instances.
 
 ### Put a prefab in a prefab
 
@@ -214,6 +220,7 @@ Tint = "#FF8040FF"
 | `MPrefabLibrary::FindPath` | An entity of the prefab itself. Give an empty path for the root, for example to read a value before you spawn |
 | `MApplication::LoadScene` | Adds the entities of a scene to the world |
 | `MApplication::ResetWorld` | Replaces the world with an empty one |
+| `MApplicationClient::OnWorldReset` | Override it to let go of entities before `ResetWorld` destroys them |
 | `FScene::GetSettings` | The settings of the scene |
 
 ## How it works
@@ -221,12 +228,13 @@ Tint = "#FF8040FF"
 1. At the first use of a prefab, the library reads its files into a small world of its own.
 2. `Instantiate` copies each entity from there into your world. It gives each one a new id, which it calculates from the id of the root. The ids are thus the same each time that a scene loads.
 3. A reference from one entity of the prefab to another becomes a reference in the new instance.
-4. When a file changes on disk, the library reads the prefab again at its next use.
+4. When a file changes on disk, the library reads the prefab again at its next use. If it cannot read the files, it compares the instances with the version that it read last, but makes no new ones.
 
 ## Limits
 
 - One bad value in an object file, such as text in a number, stops the load of the whole scene. The log names the entity and the value.
 - The engine skips a component that no module registers, and the log shows a warning. If you then save that entity in the editor, its values are lost.
+- If you remove an entity from a prefab, the overrides of that entity stay in the files of the instances, with no effect. **Unpack** removes them.
 - A prefab must have one root. Two entities without a parent give an error.
 
 ## Source
@@ -234,7 +242,7 @@ Tint = "#FF8040FF"
 | Type | Responsibility |
 | --- | --- |
 | `FScene` | Reads, writes and copies entities as object files |
-| `MPrefabLibrary` | Reads prefabs and makes instances |
+| `MPrefabLibrary` | Reads prefabs and makes instances; a session subsystem |
 | `FPrefabLinkComponent` | Connects an entity of an instance to its prefab |
 
 The code is in `Engine/Source/Engine/World`, in `Scenes` and `Prefabs`.

@@ -6,14 +6,7 @@
 #include <concepts>
 #include <memory>
 
-// Sole owner of a heap object. The object is destroyed when its TUniquePtr is destroyed
-// or reset. Can be moved, never copied
-//
-//     TUniquePtr<MEnemy> Enemy = MakeUnique<MEnemy>(SpawnPoint);
-//     Enemy->Update(DeltaTime);
-//     TUniquePtr<MEnemy> NewOwner = MoveTemp(Enemy);   // Enemy is now empty
-//
-// A TUniquePtr<Derived> converts to a TUniquePtr<Base>
+// Sole owner of a heap object; movable, never copyable
 template <typename ObjectType>
 class TUniquePtr final
 {

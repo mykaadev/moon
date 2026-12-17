@@ -1,9 +1,4 @@
-// Bloom: the scene's light spread around, as a lens does, by a chain of images each half the size
-// of the last. Going down, each image is a filtered average of the one above, so every image
-// holds the same light. Coming back up, each image adds the blurred image below it, so the
-// largest ends up holding all of them; the tonemapper divides by their number and mixes a small
-// share into the scene. Light is only moved, never added, so only light far brighter than its
-// surroundings shows a visible glow
+// Bloom: the scene's light spread by a chain of half-size images, only moved never added
 
 import Common;
 
@@ -37,8 +32,7 @@ float3 Read(float2 Point, float2 Offset)
     return any(isnan(Color)) ? float3(0.0) : clamp(Color, 0.0, 60000.0);
 }
 
-// Four samples averaged, each weighted down by its brightness, so one very bright pixel does not
-// flicker as a large blob
+// Averages four samples, each weighted down by brightness
 float3 DampedAverage(float3 A, float3 B, float3 C, float3 D)
 {
     const float WeightA = 1.0 / (1.0 + Luminance(A));
@@ -48,7 +42,7 @@ float3 DampedAverage(float3 A, float3 B, float3 C, float3 D)
     return (A * WeightA + B * WeightB + C * WeightC + D * WeightD) / (WeightA + WeightB + WeightC + WeightD);
 }
 
-// Half the size: 13 samples in five overlapping squares of four, the middle one counted four times as much
+// Half the size: 13 samples in five overlapping squares of four
 [shader("fragment")]
 float4 DownsampleMain(FScreenOutput Input) : SV_Target
 {

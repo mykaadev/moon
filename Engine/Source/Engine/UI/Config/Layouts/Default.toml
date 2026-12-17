@@ -1,0 +1,63 @@
+# The default layout: the viewport in the middle, the scene on the right, output and assets below
+#
+# A preset, compiled into each program that links this module; the Window menu lists it under Layouts, by Order.
+# Splits divide the space in two: "X" puts the children side by side, "Y" one above the other,
+# and Ratio is the first child's share. Tab stacks name the panels they show. Docks lists the
+# default docks that a stack collects, so panels the preset does not name land there too.
+# Parts of the tree that hold no registered panel are left out, and the space goes to the rest.
+
+[Layout]
+Name = "Default"
+Order = 1
+Format = 1
+
+[[Node]]
+Id = 1
+Split = "X"
+Ratio = 0.2
+Children = [2, 3]
+
+[[Node]]
+Id = 2
+Tabs = []
+Docks = ["Left"]
+
+[[Node]]
+Id = 3
+Split = "X"
+Ratio = 0.72
+Children = [4, 5]
+
+[[Node]]
+Id = 4
+Split = "Y"
+Ratio = 0.68
+Children = [6, 7]
+
+[[Node]]
+Id = 5
+Split = "Y"
+Ratio = 0.4
+Children = [8, 9]
+
+[[Node]]
+Id = 6
+Tabs = ["Scene.Viewport"]
+Central = true
+Docks = ["Center"]
+
+[[Node]]
+Id = 7
+Tabs = ["Assets.ContentBrowser", "Debug.Output", "Debug.Problems"]
+Active = "Assets.ContentBrowser"
+Docks = ["Bottom"]
+
+[[Node]]
+Id = 8
+Tabs = ["Scene.Outliner"]
+Docks = ["RightTop"]
+
+[[Node]]
+Id = 9
+Tabs = ["Scene.Details"]
+Docks = ["RightBottom", "Right"]

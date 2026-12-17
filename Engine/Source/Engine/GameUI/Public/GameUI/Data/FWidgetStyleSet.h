@@ -8,10 +8,10 @@
 struct FWidgetStyle final
 {
     /** The name widgets give */
-    FString Name{};
+    FString Name;
 
     /** The font of texts and buttons */
-    FAssetId Font{};
+    FAssetId Font;
 
     /** The font's height in pixels */
     float FontSize = 24.0f;
@@ -20,13 +20,13 @@ struct FWidgetStyle final
     FColor Color = FColor::White();
 
     /** The box's color behind the text */
-    FColor Background{0, 0, 0, 0};
+    FColor Background = FColor(0, 0, 0, 0);
 
     /** The color a bar fills with */
     FColor Fill = FColor::White();
 
     /** The box's color while a button has the focus */
-    FColor FocusBackground{255, 255, 255, 40};
+    FColor FocusBackground = FColor(255, 255, 255, 40);
 
     /** The text's color while a button has the focus */
     FColor FocusColor = FColor::White();

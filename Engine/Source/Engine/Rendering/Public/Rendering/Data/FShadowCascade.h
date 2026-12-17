@@ -4,13 +4,10 @@
 #include "Math/FMatrix44.h"
 #include "Math/FVector.h"
 
-// One cascade of the sun's shadows: a box along the sun's light around one part of the view,
-// relative to the eye, and the shadow map that sees it. The farthest cascade of a view with
-// perspective is cached: its box sits still in the world while the eye moves inside one cell, so
-// its map can be drawn once and used for several frames
+// One cascade of the sun's shadows: a box around one part of the view and its shadow map
 struct FShadowCascade final
 {
-    /** Eye-relative world space to the cascade's clip space: X and Y across its map, depth 1 nearest the sun */
+    /** Eye-relative world space to the cascade's clip space */
     FMatrix44 ViewProjection;
 
     /** The middle of its box, relative to the eye, in centimeters */
@@ -34,9 +31,6 @@ struct FShadowCascade final
     /** For a cached cascade, the sun's direction it was built for: yaw and pitch in tenths of a degree */
     TStaticArray<int32, 2> LightDirection;
 
-    /**
-     * True for the cached cascade: its map stays valid while the cell, the half width and the sun's direction stay the
-     * same
-     */
+    /** True for the cached cascade, valid while its cell, half width and sun direction hold */
     bool bCached = false;
 };

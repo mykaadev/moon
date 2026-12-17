@@ -2,7 +2,7 @@
 
 The game UI is what the player sees on top of the game: the score, the health bar, the main menu. You describe each screen in a text file, and your code gives it the values to show. For panels that only developers see, refer to [Tool Panels](ToolUI.md).
 
-![The title screen of Moon Miner, with its START button selected](Images/Reference-GameUI.png)
+![The game UI of Playground: the coins and the time at the top, and a hint at the bottom](Images/Reference-GameUI.png)
 
 ## Concepts
 
@@ -44,7 +44,7 @@ Styles = "25fe8963-0c6d-4379-9439-cd1d1de73cfb"
 
 [[Node]]
 Name = "Score"
-Kind = "Text"
+Type = "Text"
 Anchor = "TopRight"
 Offset = [20, 20]
 Style = "Hud"
@@ -52,7 +52,7 @@ Text = "SCORE {Score}"
 
 [[Node]]
 Name = "HealthBar"
-Kind = "Bar"
+Type = "Bar"
 Anchor = "TopLeft"
 Offset = [20, 20]
 Size = [260, 14]
@@ -67,8 +67,8 @@ Each `[[Node]]` is one widget. `Anchor` is the corner that it stays in, and `Off
 Add a property to a component or to the settings of your game, and select the file in the editor:
 
 ```cpp
-MPROPERTY(EditAnywhere, AssetType("Widget"))
-FAssetId HudScreen{};
+MPROPERTY(EditAnywhere, AssetType(FGameUIAssetTypes::Widget))
+FAssetId HudScreen;
 ```
 
 Load the screen when the game starts, and keep it in a `TUniquePtr<MWidgetScreen>` member:
@@ -77,7 +77,7 @@ Load the screen when the game starts, and keep it in a `TUniquePtr<MWidgetScreen
 #include "GameUI/MWidgetScreen.h"
 
 TResult<TUniquePtr<MWidgetScreen>> Loaded =
-    MWidgetScreen::Load(Application.GetRenderAssets(), Application.GetUI(), HudScreen);
+    MWidgetScreen::Load(Application.GetSubsystem<MRenderAssets>(), Application.GetUI(), HudScreen);
 if (Loaded.IsError())
 {
     FLog::Error(LogGame, "{}", Loaded.GetError().Message);
@@ -114,7 +114,7 @@ Add buttons to a screen:
 ```toml
 [[Node]]
 Name = "Play"
-Kind = "Button"
+Type = "Button"
 Anchor = "Center"
 Size = [240, 34]
 Align = "Center"
@@ -123,7 +123,7 @@ Text = "PLAY"
 
 [[Node]]
 Name = "Quit"
-Kind = "Button"
+Type = "Button"
 Anchor = "Center"
 Offset = [0, 40]
 Size = [240, 34]
@@ -219,7 +219,7 @@ For a shape that widgets cannot make, such as a compass, draw on `Canvas`:
 ```cpp
 #include "UI/Widgets/SUICanvas.h"
 
-Canvas.FillRect({20.0f, 20.0f}, {120.0f, 40.0f}, FColor::White());
+Canvas.FillRect(FVector2(20.0f, 20.0f), FVector2(120.0f, 40.0f), FColor::White());
 ```
 
 The two points are corners, measured from the top left of the picture. `SUICanvas` can also draw lines, circles, images and text.
@@ -231,7 +231,7 @@ The two points are corners, measured from the top left of the picture. `SUICanva
 | Key | Default | Meaning |
 | --- | --- | --- |
 | `Name` | necessary | The name of the widget |
-| `Kind` | `"Panel"` | `Panel`, `Text`, `Bar`, `Image` or `Button` |
+| `Type` | `"Panel"` | `Panel`, `Text`, `Bar`, `Image` or `Button` |
 | `Parent` | empty | The widget that contains this one. Empty is the whole screen |
 | `Anchor` | `"TopLeft"` | `TopLeft`, `Top`, `TopRight`, `Left`, `Center`, `Right`, `BottomLeft`, `Bottom`, `BottomRight` or `Fill` |
 | `Offset` | `[0, 0]` | The distance from the anchor, toward the center |
@@ -265,6 +265,7 @@ In the `[Widget]` section, `Styles` is the id of the style file. `Height` is the
 - If a text does not appear, make sure that its style has a font.
 - If a text shows `{Score}`, your code did not add that binding.
 - If a file has an error, the screen keeps its last correct version. The log tells you what is wrong.
+- To find a widget on the screen, open the UI inspector (`ui.inspect`) and pick it. It shows the widget's anchor, text, style and flags, and **Open Code** opens its line in the `.widget` file. See [Tool UI](ToolUI.md).
 
 ## Source
 

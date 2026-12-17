@@ -14,7 +14,7 @@ struct FMainWindowData final
     bool bOpenAbout = false;
 
     /** The branch of the project's repository */
-    FString Branch{};
+    FString Branch;
 
     /** Whether the branch was looked for */
     bool bBranchFound = false;

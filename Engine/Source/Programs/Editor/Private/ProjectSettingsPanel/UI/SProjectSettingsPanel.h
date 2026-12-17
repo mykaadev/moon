@@ -1,37 +1,33 @@
 #pragma once
 
-#include "Common/UI/SEditorPanel.h"
 #include "CoreMinimal.h"
+#include "Panels/FEditorPanels.h"
+#include "Panels/MEditorTool.h"
 #include "ProjectSettingsPanel/Data/FProjectSettingsData.h"
 #include "ProjectSettingsPanel/Library/FProjectSettings.h"
 
-// The Project Settings window (Editor.ProjectSettings): the sections on the left, and on the
-// right each setting with its value, the layer it comes from, a reset arrow and, unfolded,
-// what each layer holds. Along the top: the search, Modified, and the layer changes go to
-class SProjectSettingsPanel final : public SEditorPanel
+// The Project Settings window (Editor.ProjectSettings): sections, settings and a search
+class SProjectSettingsPanel final : public MEditorTool
 {
 public: // Functions
+    /** The tool's id, the id of its main panel */
+    static constexpr FName ToolId = FEditorPanels::ProjectSettings;
+
     /** The settings window of InEditor */
     explicit SProjectSettingsPanel(class MEditor& InEditor);
 
 private:
-    //~ Begin SEditorPanel
-    [[nodiscard]] TArray<FUIPanelDesc> MakeTabs() override;
-    void OnStart() override;
-    void OnStop() override;
-    //~ End SEditorPanel
-
     /** Draws the window */
     void Draw();
 
     /** Draws the bar: the search, Modified, and where project changes go */
     void DrawBar();
 
-    /** Draws the sections, grouped, Height pixels tall */
-    void DrawSections(float Height);
+    /** Draws Sections, grouped, Height pixels tall */
+    void DrawSections(const TArray<struct FSettingsSectionView>& Sections, float Height);
 
-    /** Draws the shown settings */
-    void DrawSettings();
+    /** Draws the shown settings; Sections tell where their changes go */
+    void DrawSettings(const TArray<struct FSettingsSectionView>& Sections);
 
     /** Draws one setting's row */
     void DrawSetting(const FSettingRowView& Row);
@@ -54,7 +50,13 @@ private:
     /** Draws the commands with their keys */
     void DrawShortcuts();
 
+    /** Draws Rows as a table Height pixels tall, 0 for the rest of the panel */
+    void DrawShortcutTable(const TArray<struct FShortcutRowView>& Rows, float Height);
+
 private: // Variables
+    /** The editor */
+    class MEditor& Editor;
+
     /** The window's state */
     FProjectSettingsData Data;
 };

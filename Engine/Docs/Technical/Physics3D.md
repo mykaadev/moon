@@ -27,9 +27,9 @@ The crate falls onto the floor. The same crate in code:
 
 ```cpp
 const MEntity Crate = World.CreateEntity("Crate");
-Crate.Add<FTransformComponent>({.Local = {.Location = {0.0f, 0.0f, 500.0f}}});
-Crate.Add<FBody3DComponent>();
-Crate.Add<FCollider3DComponent>({.Shape = ECollider3DShape::Box, .Size = {100.0f, 100.0f, 100.0f}});
+Crate.AddComponent<FTransformComponent>().Local.Location = FVector(0.0f, 0.0f, 500.0f);
+Crate.AddComponent<FBody3DComponent>();
+Crate.AddComponent<FCollider3DComponent>().Shape = ECollider3DShape::Box;
 ```
 
 ## Choose a shape
@@ -65,17 +65,32 @@ To add collision objects, make simple objects in your 3D program and name them w
 
 ### Move a body
 
-Set its velocity, in centimeters per second. To push it, add to the velocity in each fixed step.
+To set how fast it moves, change its velocity, in centimeters per second:
 
 ```cpp
-FBody3DComponent& Body = GetEntity().Edit<FBody3DComponent>();
-Body.Velocity += FVector::Up() * 500.0f;
+GetEntity().EditComponent<FBody3DComponent>().Velocity = FVector::Up() * 500.0f;
 ```
+
+To push it, use `MPhysics3D`. A heavy body moves less than a light one:
+
+```cpp
+MPhysics3D& Physics = *GetWorld().FindSubsystem<MPhysics3D>();
+Physics.AddImpulse(Crate, Forward * 50000.0f);          // One hit
+Physics.AddImpulseAt(Crate, Forward * 50000.0f, Point); // One hit at a point, which also turns it
+Physics.AddForce(Balloon, FVector::Up() * 98000.0f);    // A steady push. Call it in each fixed step
+```
+
+| Function | Unit | Use it for |
+| --- | --- | --- |
+| `AddImpulse`, `AddImpulseAt` | Kilograms times centimeters per second | A kick, a shot, an explosion |
+| `AddForce`, `AddForceAt` | Kilograms times centimeters per second squared | Wind, a rocket, a magnet |
+
+The push happens in the next physics step. Only a `Dynamic` body moves.
 
 To move a body to a different place immediately, change its transform and set `bTeleport`. Without `bTeleport`, the picture shows the body as it slides to the new place.
 
 ```cpp
-FTransformComponent& Transform = GetEntity().Edit<FTransformComponent>();
+FTransformComponent& Transform = GetEntity().EditComponent<FTransformComponent>();
 Transform.Local.Location = Start;
 Transform.bTeleport = true;
 ```
@@ -91,7 +106,7 @@ Add `FBody3DEvents` to the entity in `OnSetup`, and bind your functions:
 ```cpp
 void MDoor::OnSetup()
 {
-    FBody3DEvents& Events = GetEntity().FindOrAdd<FBody3DEvents>();
+    FBody3DEvents& Events = GetEntity().FindOrAddComponent<FBody3DEvents>();
     Events.OnTouchBegin.Add(this, &MDoor::OnTouchBegin);
     Events.OnTouchEnd.Add(this, &MDoor::OnTouchEnd);
 }
@@ -113,7 +128,7 @@ For an area that only finds bodies, such as the space before an automatic door, 
 `CastRay` returns the first collider between two points. Use it for shots, for a line of sight, or to find the ground.
 
 ```cpp
-const MPhysics3D* const Physics = GetWorld().GetSubsystem<MPhysics3D>();
+const MPhysics3D* const Physics = GetWorld().FindSubsystem<MPhysics3D>();
 if (Physics == nullptr)
 {
     return;
@@ -126,7 +141,7 @@ if (Hit.IsSet())
 }
 ```
 
-The third argument is an entity to ignore, usually your own. `FHit3D` contains the entity, the point, the direction that the surface faces, and the distance. `GetSubsystem` returns null until the world has its first body or collider.
+The third argument is an entity to ignore, usually your own. `FHit3D` contains the entity, the point, the direction that the surface faces, and the distance. `FindSubsystem` returns null until the world has its first body or collider.
 
 | Function | Finds |
 | --- | --- |
@@ -136,6 +151,25 @@ The third argument is an entity to ignore, usually your own. `FHit3D` contains t
 | `OverlapBox` | All entities in a box |
 
 These functions ignore sensors.
+
+### Move a character
+
+For a person or an animal that walks, runs and jumps, add a [Character](Gameplay.md#character). It needs no code. To make a different type of movement, use `MoveCharacter` yourself.
+
+A character is not a body that falls and rolls: your code decides where it goes. `MoveCharacter` moves a capsule for one fixed step. It slides along walls, walks up steps and slopes, and stops at what is too steep. It changes nothing in the world, so you put the result into the transform.
+
+```cpp
+FCharacterMove3D Move;
+Move.Character = GetEntity();
+Move.Location = Middle;      // The middle of the capsule
+Move.Radius = 35.0f;
+Move.Height = 180.0f;
+Move.Velocity = Velocity;
+Move.bOnGround = bOnGround;
+const FCharacterMoved3D Moved = Physics->MoveCharacter(Move, FixedDeltaTime);
+```
+
+`FCharacterMoved3D` contains the new location and velocity, the entity that the character stands on, and everything that it touched.
 
 ### Ignore some objects in a search
 
@@ -154,6 +188,10 @@ Click an empty place in the viewport of the editor. **Details** then shows the *
 
 To change the gravity of one body, use its `GravityScale`.
 
+### Let something fly very fast
+
+No body moves faster than **Max Speed** in the same settings: 400 m/s, or `40000`. For a rocket, make it larger. Keep it low in other games, because a limit keeps piles of things calm.
+
 ### Make a door with a hinge
 
 1. Put the origin of the door mesh at the hinge.
@@ -166,7 +204,7 @@ To open the door with a motor, set `MotorSpeed` and `MaxMotorTorque` from code.
 
 ### Make a vehicle
 
-A vehicle is one body with wheels as children. The [Outpost](../../../Projects/Outpost) sample has a complete rover.
+A vehicle is one body with wheels as children. The [Playground](../../../Projects/Playground) game has a complete cart.
 
 1. Give the root entity a **Body 3D** and a **Collider 3D**.
 2. Add one child entity for each wheel, at the center of the wheel.
@@ -176,7 +214,7 @@ A vehicle is one body with wheels as children. The [Outpost](../../../Projects/O
 Then drive the wheels in `OnFixedUpdate`:
 
 ```cpp
-FWheel3DComponent& Wheel = WheelEntity.Edit<FWheel3DComponent>();
+FWheel3DComponent& Wheel = WheelEntity.EditComponent<FWheel3DComponent>();
 Wheel.MotorSpeed = Throttle * 720.0f;   // degrees per second
 Wheel.MaxMotorTorque = 100.0f;          // newton meters
 Wheel.SteeringAngle = Steer * 30.0f;    // degrees, positive to the right
@@ -272,7 +310,7 @@ In the editor, open **Show** in the viewport and turn on **Static Colliders**, *
 
 | Type | Responsibility |
 | --- | --- |
-| `MPhysics3D` | Runs the physics of a world and answers searches |
+| `MPhysics3D` | Runs the physics of a world, pushes bodies, moves characters and answers searches |
 | `FBody3DComponent`, `FCollider3DComponent` | The settings of one entity |
 | `FWheel3DComponent`, `FJoint3DComponent` | Attach one body to another |
 | `FBody3DEvents` | The touch events of one entity |

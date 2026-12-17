@@ -7,52 +7,53 @@
 #include "FileSystem/Library/FPath.h"
 #include "MEditor.h"
 #include "OutlinerPanel/Library/FOutlinerSteps.h"
+#include "Panels/FEditorPanels.h"
+#include "Panels/MEditorTool.h"
 #include "SceneDialogs/Library/FSceneDialogs.h"
 #include "SceneEditing/MSceneDocument.h"
 #include "UI/MUIContext.h"
 
-void FOutliner::RegisterCommands(FOutlinerData& Data, MEditor& Editor)
+void FOutliner::RegisterCommands(MEditorTool& Tool, FOutlinerData& Data, MEditor& Editor)
 {
-    Editor.GetCommands().Register({
-        .Id = "outliner.rename",
-        .Title = "Rename",
-        .Category = "Entity",
-        .Description = "Renames the selected entity in place, in the Outliner.",
-        .Shortcut = "F2",
-        .CanRun = [&Editor]()
+    FCommandDesc Rename = FCommandDesc("outliner.rename", "Rename");
+    Rename.Category = "Entity";
+    Rename.Description = "Renames the selected entity in place, in the Outliner.";
+    Rename.Shortcut = "F2";
+    Rename.CanRun = [&Editor]()
     {
         return CanRename(Editor);
-    },
-        .Run = [&Data, &Editor](const MCommandArguments&) -> TResult<FCommandResult>
+    };
+    Rename.Run = [&Data, &Editor](const MCommandArguments&) -> TResult<FCommandResult>
     {
         StartRename(Data, Editor);
-        return FCommandResult{};
-    },
-    });
+        return FCommandResult();
+    };
+    Tool.RegisterCommand(MoveTemp(Rename));
 }
 
-void FOutliner::UnregisterCommands(MEditor& Editor)
-{
-    Editor.GetCommands().Unregister("outliner.rename");
-}
-
-FOutlinerList FOutliner::GatherList(const FOutlinerData& Data, MEditor& Editor)
+FOutlinerList FOutliner::GatherList(const FOutlinerData& Data, MEditor& Editor, bool bKeepOrder)
 {
     // Every entity, by label, with whether it passes the search and the filters
     FOutlinerList List;
-    TArray<FString> SortNames;
     Editor.GetShownWorld().Each<FNameComponent>(
-        [&List, &SortNames](MEntity Entity, const FNameComponent& Name)
+        [&List](MEntity Entity, const FNameComponent& Name)
     {
-        // The scene's settings show in Details with nothing selected, not here, and generated entities nowhere
-        if (!Entity.Has<FSceneSettingsComponent>() && !Entity.Has<FGeneratedComponent>())
+        // The scene's settings show in Details with nothing selected; generated ones nowhere
+        if (!Entity.HasComponent<FSceneSettingsComponent>() && !Entity.HasComponent<FGeneratedComponent>())
         {
-            List.Rows.Add({.Entity = Entity, .Parent = Entity.GetParent(), .Kind = FEntityIcons::GetName(FEntityIcons::GetKind(Entity)), .bMatches = true});
-            SortNames.Add(Name.Name.ToLower());
+            FOutlinerRow Row;
+            Row.Entity = Entity;
+            Row.Parent = Entity.GetParent();
+            Row.Type = FEntityIcons::GetName(FEntityIcons::GetType(Entity));
+            Row.SortName = Name.Name.ToLower();
+            List.Rows.Add(MoveTemp(Row));
         }
     });
-
-    FOutlinerSteps::SortRows(List, SortNames);
+    if (bKeepOrder)
+    {
+        FOutlinerSteps::KeepSortNames(List, Data.List);
+    }
+    FOutlinerSteps::SortRows(List);
     FOutlinerSteps::MarkRows(Data, Editor, List);
     FOutlinerSteps::LinkRows(List);
 
@@ -78,18 +79,18 @@ void FOutliner::BuildLines(const FOutlinerData& Data, FOutlinerList& List)
         return;
     }
 
-    // Folders first, with their roots; then the roots outside any folder, each with its children below
+    // Folders first, with their roots; then the roots outside any folder
     const TMap<FString, TArray<int32>> FolderRoots = FOutlinerSteps::GetFolderRoots(List);
     for (int32 Folder = 0; Folder < List.Folders.Num(); ++Folder)
     {
         const TArray<int32>* const Roots = FolderRoots.Find(List.Folders[Folder]);
         const bool bFolded = Data.FoldedFolders.Contains(List.Folders[Folder]);
-        List.Lines.Add({
-            .bFolder = true,
-            .Index = Folder,
-            .bHasChildren = Roots != nullptr,
-            .bFolded = bFolded,
-        });
+        FOutlinerLine Line;
+        Line.bFolder = true;
+        Line.Index = Folder;
+        Line.bHasChildren = Roots != nullptr;
+        Line.bFolded = bFolded;
+        List.Lines.Add(Line);
         if (bFolded || Roots == nullptr)
         {
             continue;
@@ -109,12 +110,12 @@ void FOutliner::BuildLines(const FOutlinerData& Data, FOutlinerList& List)
     }
 }
 
-void FOutliner::Refresh(FOutlinerData& Data, MEditor& Editor)
+void FOutliner::Refresh(FOutlinerData& Data, MEditor& Editor, bool bPressed)
 {
-    // A new selection unfolds the way to its primary entity once; the user may fold or scroll away after
+    // A new selection unfolds the way to its primary entity once
     const MEntity Primary = Editor.GetSelection();
     const bool bFollow = Follow(Data, Editor.GetSelectionSerial(), Primary);
-    Data.List = GatherList(Data, Editor);
+    Data.List = GatherList(Data, Editor, bPressed);
     Data.RevealLine = bFollow ? FindSelectionLine(Data.List, Primary, Editor.GetSelectedFolder()) : IndexNone;
 }
 
@@ -125,6 +126,7 @@ bool FOutliner::Follow(FOutlinerData& Data, uint64 Serial, MEntity Primary)
         return false;
     }
     Data.SeenSelection = Serial;
+    Data.Anchor = Primary;
 
     // A flat list keeps the user's folds: unfolding there would show nothing and lose them
     if (IsTree(Data))
@@ -215,7 +217,10 @@ FOutlinerEntityView FOutliner::DescribeEntity(const FOutlinerData& Data, MEditor
 {
     const FOutlinerRow& Row = Data.List.Rows[Line.Index];
     const MEntity Entity = Row.Entity;
-    FOutlinerEntityView View{.Entity = Entity, .Name = FString(Entity.GetName()), .Kind = Row.Kind};
+    FOutlinerEntityView View;
+    View.Entity = Entity;
+    View.Name = FString(Entity.GetName());
+    View.Type = Row.Type;
     View.Icon = FEntityIcons::GetIcon(Entity);
     View.IconColor = FEntityIcons::GetColor(Entity);
     View.bSelected = Editor.IsSelected(Entity);
@@ -236,11 +241,11 @@ FOutlinerEntityView FOutliner::DescribeEntity(const FOutlinerData& Data, MEditor
 FOutlinerFolderView FOutliner::DescribeFolder(const FOutlinerData& Data, MEditor& Editor, const FOutlinerLine& Line)
 {
     const FString& Folder = Data.List.Folders[Line.Index];
-    return {
-        .Folder = Folder,
-        .bSelected = Editor.GetSelectedFolder() == Folder,
-        .bFolded = Line.bFolded,
-    };
+    FOutlinerFolderView View;
+    View.Folder = Folder;
+    View.bSelected = Editor.GetSelectedFolder() == Folder;
+    View.bFolded = Line.bFolded;
+    return View;
 }
 
 FString FOutliner::GetEmptyMessage(MEditor& Editor, const FOutlinerList& List)
@@ -270,7 +275,7 @@ FString FOutliner::GetFootText(const FOutlinerData& Data, const FOutlinerList& L
 
 int32 FOutliner::CountFilters(const FOutlinerData& Data)
 {
-    return (Data.bOnlyUnsaved ? 1 : 0) + (Data.bOnlyProblems ? 1 : 0) + (Data.bOnlyPrefabs ? 1 : 0) + Data.HiddenKinds.Num();
+    return (Data.bOnlyUnsaved ? 1 : 0) + (Data.bOnlyProblems ? 1 : 0) + (Data.bOnlyPrefabs ? 1 : 0) + Data.HiddenTypes.Num();
 }
 
 void FOutliner::ClearFilters(FOutlinerData& Data)
@@ -278,7 +283,7 @@ void FOutliner::ClearFilters(FOutlinerData& Data)
     Data.bOnlyUnsaved = false;
     Data.bOnlyProblems = false;
     Data.bOnlyPrefabs = false;
-    Data.HiddenKinds.SetNum(0);
+    Data.HiddenTypes.SetNum(0);
     Data.Search.Clear();
 }
 
@@ -289,20 +294,26 @@ void FOutliner::AddEntity(MEditor& Editor)
 
 void FOutliner::Click(FOutlinerData& Data, MEditor& Editor, MEntity Entity, bool bCtrl, bool bShift)
 {
-    // The Outliner made this change, so it does not scroll to it
-    if (bCtrl)
+    // A range starts where the last click without Shift was
+    if (bShift && !bCtrl && Data.Anchor.IsValid())
     {
-        Editor.ToggleSelected(Entity);
-    }
-    else if (!bShift || !Editor.GetSelection().IsValid())
-    {
-        Editor.Select(Entity);
+        const TArray<MEntity> Range = GetRange(Data.List, Data.Anchor, Entity);
+        Editor.SelectMany(Range);
     }
     else
     {
-        const TArray<MEntity> Range = GetRange(Data.List, Editor.GetSelection(), Entity);
-        Editor.SelectMany(Range);
+        if (bCtrl)
+        {
+            Editor.ToggleSelected(Entity);
+        }
+        else
+        {
+            Editor.Select(Entity);
+        }
+        Data.Anchor = Entity;
     }
+
+    // The Outliner made this change, so it does not scroll to it
     Data.SeenSelection = Editor.GetSelectionSerial();
 }
 
@@ -311,6 +322,7 @@ void FOutliner::RightClick(FOutlinerData& Data, MEditor& Editor, MEntity Entity)
     if (!Editor.IsSelected(Entity))
     {
         Editor.Select(Entity);
+        Data.Anchor = Entity;
     }
     Data.SeenSelection = Editor.GetSelectionSerial();
 }
@@ -318,6 +330,7 @@ void FOutliner::RightClick(FOutlinerData& Data, MEditor& Editor, MEntity Entity)
 void FOutliner::ClickFolder(FOutlinerData& Data, MEditor& Editor, FStringView Folder)
 {
     Editor.SelectFolder(Folder);
+    Data.Anchor = MEntity();
     Data.SeenSelection = Editor.GetSelectionSerial();
 }
 
@@ -345,13 +358,12 @@ void FOutliner::ToggleFolded(FOutlinerData& Data, FStringView Folder)
 void FOutliner::StartRename(FOutlinerData& Data, MEditor& Editor)
 {
     Data.Renaming = Editor.GetSelection();
-    Data.RenameDraft = FString(Data.Renaming.IsValid() ? Data.Renaming.GetName() : FStringView());
     Data.bRenameFocus = Data.Renaming.IsValid();
 
     // The name field is in the Outliner's row, so the Outliner comes to the front
     if (Data.Renaming.IsValid())
     {
-        Editor.GetApplication().GetUI().FocusPanel(PanelId);
+        Editor.GetApplication().GetUI().FocusPanel(FEditorPanels::Outliner);
     }
 }
 
@@ -367,14 +379,14 @@ bool FOutliner::TakeRenameFocus(FOutlinerData& Data)
     return bFocus;
 }
 
-void FOutliner::EndRename(FOutlinerData& Data, MEditor& Editor, bool bSubmitted)
+void FOutliner::EndRename(FOutlinerData& Data, MEditor& Editor, FStringView Name)
 {
     const MEntity Entity = Data.Renaming;
     Data.Renaming = MEntity();
-    if (bSubmitted && Entity.IsValid() && !Data.RenameDraft.IsEmpty() && Data.RenameDraft != Entity.GetName())
+    if (Entity.IsValid() && Name != Entity.GetName())
     {
         (void)Editor.RunCommand("entity.rename",
-            MCommandArguments().Set("entity", FWorldCommands::GetReference(Entity)).Set("name", Data.RenameDraft));
+            MCommandArguments().SetArgument("entity", FWorldCommands::GetReference(Entity)).SetArgument("name", Name));
     }
 }
 

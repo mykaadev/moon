@@ -5,19 +5,12 @@
 #include "World/FEntityId.h"
 #include "World/MWorld.h"
 
-// A component's reference to another entity of the same world, by its lasting id, so it
-// survives saving, loading and Play, where handles do not. A reflected property may hold one;
-// files write the id, and the editor shows the entity's name
-//
-//     MPROPERTY(EditAnywhere)
-//     FEntityRef Target;
-//     ...
-//     if (const MEntity Entity = Turret.Target.Resolve(World); Entity.IsValid()) { ... }
+// A component's reference to another entity of the same world by its lasting id
 struct FEntityRef final
 {
 public: // Functions
     /** A reference to Entity, or an empty one when Entity has no id */
-    [[nodiscard]] static FEntityRef To(MEntity Entity) { return FEntityRef{Entity.IsValid() ? Entity.GetId() : FEntityId()}; }
+    [[nodiscard]] static FEntityRef To(MEntity Entity) { return FEntityRef(Entity.IsValid() ? Entity.GetId() : FEntityId()); }
 
     /** The entity in World, or an invalid handle when it is empty or the entity is gone */
     [[nodiscard]] MEntity Resolve(class MWorld& World) const { return Id.IsValid() ? World.FindById(Id) : MEntity(); }
@@ -29,15 +22,14 @@ public: // Functions
 
 public: // Variables
     /** The id of the entity */
-    FEntityId Id{};
+    FEntityId Id;
 };
 
-// An entity reference is a value that reflected properties may hold; files hold the id's text,
-// or "" for an empty reference
+// An entity reference is a value reflected properties may hold
 template <>
-struct TPropertyKind<FEntityRef>
+struct TPropertyType<FEntityRef>
 {
-    static constexpr EPropertyKind Kind = EPropertyKind::EntityRef;
+    static constexpr EPropertyType Type = EPropertyType::EntityRef;
 
     /** The id's text, or "" */
     [[nodiscard]] static FString ToText(const FEntityRef& Value) { return Value.IsSet() ? Value.Id.ToString() : FString(); }
@@ -47,9 +39,9 @@ struct TPropertyKind<FEntityRef>
     {
         if (Text.IsEmpty())
         {
-            return FEntityRef{};
+            return FEntityRef();
         }
         const TOptional<FEntityId> Id = FEntityId::Parse(Text);
-        return Id.IsSet() ? TOptional<FEntityRef>(FEntityRef{Id.GetValue()}) : TOptional<FEntityRef>();
+        return Id.IsSet() ? TOptional<FEntityRef>(FEntityRef(Id.GetValue())) : TOptional<FEntityRef>();
     }
 };

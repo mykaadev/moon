@@ -14,13 +14,7 @@
 
 #include <type_traits>
 
-// Reads types at compile time with C++26 reflection. A type is reflected when it, or a class it
-// derives from, has at least one MPROPERTY; its description is built once, at first use, and lists
-// the properties it inherits first. A property holds a value type, an enum, a reflected struct, or
-// a TArray of one of these
-//
-//     const FStructInfo& Health = FReflection::GetStruct<FHealthComponent>();
-//     for (const FPropertyInfo& Property : Health.Properties) { ... Property.Get<float>(&Component) ... }
+// Reads types at compile time with C++26 reflection and builds each description once
 class FReflection final
 {
 public: // Functions
@@ -34,7 +28,7 @@ public: // Functions
         return Info;
     }
 
-    /** The enum EnumType's description, built at the first call: its values and their names. Empty when the compiler has no reflection */
+    /** The enum EnumType's description: its values and names; empty without compiler reflection */
     template <typename EnumType>
     [[nodiscard]] static const FEnumInfo& GetEnum()
     {
@@ -61,16 +55,16 @@ public: // Functions
         return false;
     }
 
-    /** A property's name for people: "MaxHealth" becomes "Max Health", and a bool's "bVisible" becomes "Visible" */
+    /** A property's name for people: "MaxHealth" becomes "Max Health" */
     [[nodiscard]] static FString MakePropertyDisplayName(FStringView Name, bool bIsBool);
 
-    /** A type's name for people, without its prefix and the word Component: "FSpriteComponent" becomes "Sprite" */
+    /** A type's name for people, without its prefix and the word Component */
     [[nodiscard]] static FString MakeTypeDisplayName(FStringView Name);
 
-    /** True when Property holds the same value in A and B, two instances of its type; structs compare property by property */
+    /** True when Property holds the same value in A and B; structs compare property by property */
     [[nodiscard]] static bool IsEqual(const FPropertyInfo& Property, const void* A, const void* B);
 
-    /** Copies Property's value from From to To, two instances of its type; structs copy property by property */
+    /** Copies Property's value from From to To, two instances of its type */
     static void Copy(const FPropertyInfo& Property, void* To, const void* From);
 
     /** The property of Struct named Name, or null when it has none */
@@ -82,46 +76,46 @@ public: // Functions
         Copy(Property, Object, Struct.Defaults);
     }
 
-    /** The name of Kind for people, such as "Vector2" or "Entity reference" */
-    [[nodiscard]] static constexpr FStringView GetKindName(EPropertyKind Kind)
+    /** The name of Type for people, such as "Vector2" or "Entity reference" */
+    [[nodiscard]] static constexpr FStringView GetTypeName(EPropertyType Type)
     {
-        switch (Kind)
+        switch (Type)
         {
-        case EPropertyKind::Bool:
+        case EPropertyType::Bool:
             return "Bool";
-        case EPropertyKind::Int32:
+        case EPropertyType::Int32:
             return "Int32";
-        case EPropertyKind::Float:
+        case EPropertyType::Float:
             return "Float";
-        case EPropertyKind::String:
+        case EPropertyType::String:
             return "String";
-        case EPropertyKind::Vector2:
+        case EPropertyType::Vector2:
             return "Vector2";
-        case EPropertyKind::Vector:
+        case EPropertyType::Vector:
             return "Vector";
-        case EPropertyKind::Rotation:
+        case EPropertyType::Rotation:
             return "Rotation";
-        case EPropertyKind::Color:
+        case EPropertyType::Color:
             return "Color";
-        case EPropertyKind::AssetId:
+        case EPropertyType::AssetId:
             return "Asset";
-        case EPropertyKind::EntityRef:
+        case EPropertyType::EntityRef:
             return "Entity reference";
-        case EPropertyKind::Enum:
+        case EPropertyType::Enum:
             return "Enum";
-        case EPropertyKind::Curve:
+        case EPropertyType::Curve:
             return "Curve";
-        case EPropertyKind::Name:
+        case EPropertyType::Name:
             return "Name";
-        case EPropertyKind::Struct:
+        case EPropertyType::Struct:
             return "Struct";
-        case EPropertyKind::List:
+        case EPropertyType::List:
             return "List";
         }
         return "";
     }
 
-    /** True when the editor shows Property of Struct for Object: it has no EditCondition, or the sibling it reads holds one of its values */
+    /** True when the editor shows Property of Struct for Object, by its EditCondition */
     [[nodiscard]] static bool IsConditionMet(const FStructInfo& Struct, const FPropertyInfo& Property, const void* Object);
 
     /** True when Property holds its default value in Object */
@@ -132,7 +126,7 @@ public: // Functions
 
 private:
 #if ENGINE_WITH_REFLECTION
-    /** The data members of Type, with those of its base classes first, so a type shows what it inherits */
+    /** The data members of Type, with those of its base classes first */
     [[nodiscard]] static consteval std::vector<std::meta::info> GetMembers(std::meta::info Type)
     {
         std::vector<std::meta::info> Members;
@@ -159,7 +153,7 @@ private:
     template <typename ValueType>
     static void DescribeValue(FPropertyInfo& Property);
 
-    /** Finds the sibling that each property's edit condition reads, and the values that show it; Conditions holds each property's condition as written, at the same index, empty for always. Checks that each condition names a bool or an enum value of Struct */
+    /** Finds the sibling and values each edit condition reads; checks each names a bool or enum */
     static void ResolveConditions(FStructInfo& Struct, const TArray<FString>& Conditions);
 
     /** True when ValueType is a TArray */
@@ -194,7 +188,7 @@ private:
     template <typename Type>
     static void RunOnNew(const TFunction<void(void*)>& Function)
     {
-        Type Object{};
+        Type Object = Type();
         Function(&Object);
     }
 
@@ -215,7 +209,7 @@ private:
         Elements.Insert(MoveTemp(Moved), To);
     }
 
-    /** True when A and B, two TArrays of ElementType, have as many elements and each pair is equal; struct elements compare property by property */
+    /** True when two TArrays have equal counts and equal elements; structs compare by property */
     template <typename ElementType>
     [[nodiscard]] static bool AreListsEqual(const void* A, const void* B)
     {
@@ -255,7 +249,7 @@ private:
         *static_cast<ValueType*>(To) = *static_cast<const ValueType*>(From);
     }
 
-    /** Builds the description of the enum EnumType. A value named Count only counts the others, so it is left out */
+    /** Builds the description of the enum EnumType */
     template <typename EnumType>
     [[nodiscard]] static FEnumInfo DescribeEnum()
     {
@@ -286,18 +280,18 @@ private:
         return Info;
     }
 
-    /** ValueType's text, by its kind's ToText */
+    /** ValueType's text, by its type's ToText */
     template <typename ValueType>
     [[nodiscard]] static FString ToTextAs(const void* Value)
     {
-        return TPropertyKind<ValueType>::ToText(*static_cast<const ValueType*>(Value));
+        return TPropertyType<ValueType>::ToText(*static_cast<const ValueType*>(Value));
     }
 
-    /** Reads ValueType from text, by its kind's FromText */
+    /** Reads ValueType from text, by its type's FromText */
     template <typename ValueType>
     [[nodiscard]] static bool FromTextAs(void* Value, FStringView Text)
     {
-        const TOptional<ValueType> Read = TPropertyKind<ValueType>::FromText(Text);
+        const TOptional<ValueType> Read = TPropertyType<ValueType>::FromText(Text);
         if (Read.IsSet())
         {
             *static_cast<ValueType*>(Value) = Read.GetValue();
@@ -331,15 +325,15 @@ private:
         return List;
     }
 
-    /** The text of Entity's text specifier of Kind, or empty */
-    template <std::meta::info Entity, FPropertySpecifiers::ETextKind Kind>
+    /** The text of Entity's text specifier of Type, or empty */
+    template <std::meta::info Entity, FPropertySpecifiers::ETextType Type>
     [[nodiscard]] static FString GetText()
     {
         FString Text;
         template for (constexpr std::meta::info Annotation : std::define_static_array(std::meta::annotations_of_with_type(Entity, ^^FPropertySpecifiers::FText)))
         {
             constexpr FPropertySpecifiers::FText Specifier = std::meta::extract<FPropertySpecifiers::FText>(Annotation);
-            if constexpr (Specifier.Kind == Kind)
+            if constexpr (Specifier.Type == Type)
             {
                 Text = FString(FStringView(Specifier.Value));
             }
@@ -355,11 +349,11 @@ FStructInfo FReflection::Describe()
     FStructInfo Info;
     TArray<FString> Conditions;
 #if ENGINE_WITH_REFLECTION
-    static const Type Defaults{};
+    static const Type Defaults = Type();
     Info.Defaults = &Defaults;
     Info.WithNew = &RunOnNew<Type>;
     Info.Name = FString(FStringView(std::define_static_string(std::meta::identifier_of(^^Type))));
-    const FString TypeDisplayName = GetText<^^Type, FPropertySpecifiers::ETextKind::DisplayName>();
+    const FString TypeDisplayName = GetText<^^Type, FPropertySpecifiers::ETextType::DisplayName>();
     Info.DisplayName = TypeDisplayName.IsEmpty() ? MakeTypeDisplayName(Info.Name) : TypeDisplayName;
 
     template for (constexpr std::meta::info Member : std::define_static_array(GetMembers(^^Type)))
@@ -371,15 +365,15 @@ FStructInfo FReflection::Describe()
             DescribeValue<MemberType>(Property);
 
             Property.Name = FString(FStringView(std::define_static_string(std::meta::identifier_of(Member))));
-            const FString MemberDisplayName = GetText<Member, FPropertySpecifiers::ETextKind::DisplayName>();
-            Property.DisplayName = MemberDisplayName.IsEmpty() ? MakePropertyDisplayName(Property.Name, Property.Kind == EPropertyKind::Bool) : MemberDisplayName;
-            Property.Category = GetText<Member, FPropertySpecifiers::ETextKind::Category>();
-            Property.Tooltip = GetText<Member, FPropertySpecifiers::ETextKind::Tooltip>();
-            Property.Redirect = GetText<Member, FPropertySpecifiers::ETextKind::Redirect>();
-            Property.Units = GetText<Member, FPropertySpecifiers::ETextKind::Units>();
-            Property.MeshPartOf = GetText<Member, FPropertySpecifiers::ETextKind::MeshPartOf>();
-            Conditions.Add(GetText<Member, FPropertySpecifiers::ETextKind::EditCondition>());
-            if (const FString AssetType = GetText<Member, FPropertySpecifiers::ETextKind::AssetType>(); !AssetType.IsEmpty())
+            const FString MemberDisplayName = GetText<Member, FPropertySpecifiers::ETextType::DisplayName>();
+            Property.DisplayName = MemberDisplayName.IsEmpty() ? MakePropertyDisplayName(Property.Name, Property.Type == EPropertyType::Bool) : MemberDisplayName;
+            Property.Category = GetText<Member, FPropertySpecifiers::ETextType::Category>();
+            Property.Tooltip = GetText<Member, FPropertySpecifiers::ETextType::Tooltip>();
+            Property.Redirect = GetText<Member, FPropertySpecifiers::ETextType::Redirect>();
+            Property.Units = GetText<Member, FPropertySpecifiers::ETextType::Units>();
+            Property.MeshPartOf = GetText<Member, FPropertySpecifiers::ETextType::MeshPartOf>();
+            Conditions.Add(GetText<Member, FPropertySpecifiers::ETextType::EditCondition>());
+            if (const FString AssetType = GetText<Member, FPropertySpecifiers::ETextType::AssetType>(); !AssetType.IsEmpty())
             {
                 Property.AssetType = AssetType;
             }
@@ -395,6 +389,12 @@ FStructInfo FReflection::Describe()
             Property.bVisible = bVisible;
             Property.bTransient = bTransient;
             Property.bSaveGame = bSaveGame;
+            constexpr bool bSetting = !std::meta::annotations_of_with_type(Member, ^^FPropertySpecifiers::FSetting).empty();
+            constexpr bool bCheat = !std::meta::annotations_of_with_type(Member, ^^FPropertySpecifiers::FCheat).empty();
+            constexpr bool bReadAtStart = !std::meta::annotations_of_with_type(Member, ^^FPropertySpecifiers::FReadAtStart).empty();
+            Property.bSetting = bSetting;
+            Property.bCheat = bCheat;
+            Property.bReadAtStart = bReadAtStart;
 
             template for (constexpr std::meta::info Annotation : std::define_static_array(std::meta::annotations_of_with_type(Member, ^^FPropertySpecifiers::FLimit)))
             {
@@ -443,39 +443,39 @@ void FReflection::DescribeValue(FPropertyInfo& Property)
 {
     if constexpr (CPropertyValue<ValueType>)
     {
-        Property.Kind = TPropertyKind<ValueType>::Kind;
+        Property.Type = TPropertyType<ValueType>::Type;
         Property.AreValuesEqual = &AreEqual<ValueType>;
         Property.CopyValue = &CopyAs<ValueType>;
-        if constexpr (requires { TPropertyKind<ValueType>::ToText; })
+        if constexpr (requires { TPropertyType<ValueType>::ToText; })
         {
             Property.ToText = &ToTextAs<ValueType>;
             Property.FromText = &FromTextAs<ValueType>;
         }
-        if constexpr (requires { TPropertyKind<ValueType>::GetRequiredType; })
+        if constexpr (requires { TPropertyType<ValueType>::GetRequiredType; })
         {
-            Property.GetRequiredType = &TPropertyKind<ValueType>::GetRequiredType;
+            Property.GetRequiredType = &TPropertyType<ValueType>::GetRequiredType;
         }
-        if constexpr (requires { TPropertyKind<ValueType>::AssetType; })
+        if constexpr (requires { TPropertyType<ValueType>::AssetType; })
         {
-            Property.AssetType = FString(TPropertyKind<ValueType>::AssetType);
+            Property.AssetType = FString(TPropertyType<ValueType>::AssetType);
         }
     }
     else if constexpr (std::is_enum_v<ValueType>)
     {
-        Property.Kind = EPropertyKind::Enum;
+        Property.Type = EPropertyType::Enum;
         Property.AreValuesEqual = &AreEqual<ValueType>;
         Property.CopyValue = &CopyAs<ValueType>;
         Property.Enum = &GetEnum<ValueType>();
     }
     else if constexpr (IsList<ValueType>())
     {
-        Property.Kind = EPropertyKind::List;
+        Property.Type = EPropertyType::List;
         Property.CopyValue = &CopyAs<ValueType>;
     }
     else
     {
-        static_assert(IsReflected<ValueType>(), "MPROPERTY is on a member whose type reflection cannot show or save. Use a value type with a TPropertyKind, an enum, a struct with properties of its own, or a TArray of one of these.");
-        Property.Kind = EPropertyKind::Struct;
+        static_assert(IsReflected<ValueType>(), "MPROPERTY is on a member whose type reflection cannot show or save. Use a value type with a TPropertyType, an enum, a struct with properties of its own, or a TArray of one of these.");
+        Property.Type = EPropertyType::Struct;
         Property.Struct = &GetStruct<ValueType>();
     }
 }

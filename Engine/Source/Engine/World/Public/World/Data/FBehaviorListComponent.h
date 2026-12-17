@@ -3,8 +3,7 @@
 #include "CoreMinimal.h"
 #include "World/MBehavior.h"
 
-// The behaviors on an entity, which it owns, in the order they were added: they go when the
-// entity goes. Tools never show it, and it is never saved; registered behaviors save on their own
+// The behaviors an entity owns, in the order added; never shown in tools or saved
 struct FBehaviorListComponent final
 {
     FBehaviorListComponent() = default;
@@ -16,5 +15,5 @@ struct FBehaviorListComponent final
     FBehaviorListComponent& operator=(const FBehaviorListComponent&) = delete;
 
     /** The entity's behaviors */
-    TArray<TUniquePtr<MBehavior>> Behaviors{};
+    TArray<TUniquePtr<MBehavior>> Behaviors;
 };

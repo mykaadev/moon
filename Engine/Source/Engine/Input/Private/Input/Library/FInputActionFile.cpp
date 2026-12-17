@@ -2,12 +2,13 @@
 
 #include "Assets/MAssetRegistry.h"
 #include "FileSystem/Library/FFileSystem.h"
+#include "Input/FInputAssetTypes.h"
 #include "Reflection/Library/FPropertyText.h"
 #include "Reflection/Library/FReflection.h"
 
 TResult<FInputActionSet> FInputActionFile::Load(const MAssetRegistry& Assets, FAssetId Id)
 {
-    const TResult<FString> SourcePath = Assets.FindSourcePath(Id, EAssetType::InputActions);
+    const TResult<FString> SourcePath = Assets.FindSourcePath(Id, FInputAssetTypes::InputActions);
     ENGINE_RETURN_IF_ERROR(SourcePath);
     const TResult<FString> Text = FFileSystem::ReadTextFile(SourcePath.GetValue());
     ENGINE_RETURN_IF_ERROR(Text);
@@ -53,6 +54,50 @@ TResult<FInputActionSet> FInputActionFile::Parse(FStringView Text, FStringView F
         }
     }
     return Set;
+}
+
+FString FInputActionFile::Write(const FInputActionSet& Set, FStringView Comment)
+{
+    FString Text = FString(Comment);
+    for (const FInputContextDesc& Context : Set.Contexts)
+    {
+        const FString ContextTable = FString::Format("Contexts.{}", Context.Name);
+        WriteTable(Text, FReflection::GetStruct<FInputContextDesc>(), &Context, ContextTable);
+        for (const FInputActionDesc& Action : Context.Actions)
+        {
+            // Each binding has a line of its own, so a list of keys reads as one
+            FInputActionDesc Values = Action;
+            Values.Bindings.Clear();
+            WriteTable(Text, FReflection::GetStruct<FInputActionDesc>(), &Values, FString::Format("{}.Actions.{}", ContextTable, Action.Name));
+            if (Action.Bindings.IsEmpty())
+            {
+                continue;
+            }
+            Text += "Bindings = [\n";
+            for (const FInputBinding& Binding : Action.Bindings)
+            {
+                Text += FString::Format("    {},\n", FPropertyText::WriteInlineTable(FReflection::GetStruct<FInputBinding>(), &Binding));
+            }
+            Text += "]\n";
+        }
+    }
+    return Text;
+}
+
+void FInputActionFile::WriteTable(FString& Out, const FStructInfo& Struct, const void* Object, FStringView TableName)
+{
+    Out += FString::Format("{}[{}]\n{}", Out.IsEmpty() ? "" : "\n", TableName, FPropertyText::Write(Struct, Object, false, TableName));
+}
+
+FString FInputActionFile::ReadComment(FStringView Text)
+{
+    int32 End = 0;
+    while (End < Text.Len() && Text[End] == '#')
+    {
+        const int32 Line = Text.RightChop(End).Find("\n");
+        End = Line == IndexNone ? Text.Len() : End + Line + 1;
+    }
+    return FString(Text.Left(End));
 }
 
 FStringView FInputActionFile::GetTypeName(EInputValueType Type)
@@ -117,15 +162,31 @@ TResult<void> FInputActionFile::CheckAction(const FInputActionDesc& Action, cons
             return MakeError("{}: binding {} has no Input, such as Input = \"Keyboard.W\".", Path, Index);
         }
         const FString InputName = Binding.Input.GetName();
-        if (Binding.Input.Is2D() && Action.Type == EInputValueType::Axis1D)
+        const bool bOneAxis = Action.Type == EInputValueType::Axis1D || Action.Type == EInputValueType::Delta1D;
+        if (Binding.Input.Is2D() && bOneAxis)
         {
-            return MakeError("{}: {} has two axes. A one-axis action takes one of them, such as Gamepad.LeftStickX.", Path,
+            return MakeError("{}: {} has two axes. A one-axis action takes one of them, such as {}X.", Path, InputName,
                 InputName);
+        }
+        const bool bDelta = Action.Type == EInputValueType::Delta1D || Action.Type == EInputValueType::Delta2D;
+        if (Binding.Input.IsMotion() && !bDelta)
+        {
+            return MakeError("{}: {} tells how far it moved in the frame. Give the action Type = \"{}\".", Path, InputName,
+                GetTypeName(Action.Type == EInputValueType::Axis2D ? EInputValueType::Delta2D : EInputValueType::Delta1D));
+        }
+        if (Binding.Input.IsMotion() && (Binding.Trigger != EInputTrigger::Held || Binding.DeadZone != 0.0f))
+        {
+            return MakeError("{}: {} is never down or up, so it takes no Trigger and no DeadZone.", Path, InputName);
         }
         if (Binding.Trigger == EInputTrigger::Hold && Binding.HoldSeconds <= 0.0f)
         {
             return MakeError("{}: the Hold trigger of {} needs HoldSeconds above 0, such as HoldSeconds = 0.2.", Path,
                 InputName);
+        }
+        if (Binding.Scale <= 0.0f)
+        {
+            return MakeError("{}: Scale of {} is above 0, not {}. Set bNegate = true to turn the value around.", Path, InputName,
+                Binding.Scale);
         }
         if (Binding.DeadZone < 0.0f || Binding.DeadZone >= 1.0f)
         {

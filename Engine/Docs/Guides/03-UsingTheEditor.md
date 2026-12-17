@@ -13,7 +13,7 @@ In this guide, you open CoinPilot in the Editor and make its first scene. A **sc
 1. Select **CoinPilot** in the Launcher.
 2. Click **Open in Editor**.
 
-The first time, the Launcher builds the Editor for your project. Then a window with four main panels opens:
+A window with four main panels opens:
 
 | Panel | What it shows |
 | --- | --- |
@@ -64,7 +64,7 @@ Now tell moon to start the game in this scene:
 Play runs the game inside the Editor. The Viewport is empty now, because the scene has only a camera.
 
 > [!NOTE]
-> Changes that you make during Play are gone when you stop. Stop first, then edit.
+> When you stop, the Editor asks if you want to keep the values that you changed during Play. All other changes are gone.
 
 ## Result
 

@@ -28,18 +28,18 @@ void STextureOverlay::DrawIfShown(
     }
     const TArray<FResidentTexture> Textures = Renderer.GetResidentTextures();
     const TArray<FString> Lines = GetLines(Textures);
-    FVector2 TextSize{};
+    FVector2 TextSize;
     for (const FString& Line : Lines)
     {
         const FVector2 Size = SUICanvas::MeasureText(Font, FontSize, Line);
-        TextSize = {FMath::Max(TextSize.X, Size.X), TextSize.Y + Size.Y};
+        TextSize = FVector2(FMath::Max(TextSize.X, Size.X), TextSize.Y + Size.Y);
     }
-    const FVector2 BoxPosition{Padding, Top};
-    Canvas.FillRect(BoxPosition, BoxPosition + TextSize + FVector2{Padding * 2.0f, Padding * 2.0f}, FColor::Black().WithAlpha(190));
+    const FVector2 BoxPosition = FVector2(Padding, Top);
+    Canvas.FillRect(BoxPosition, BoxPosition + TextSize + FVector2(Padding * 2.0f, Padding * 2.0f), FColor::Black().WithAlpha(190));
     float Y = BoxPosition.Y + Padding;
     for (const FString& Line : Lines)
     {
-        Canvas.Text(Font, FontSize, {BoxPosition.X + Padding, Y}, Line, FColor::White());
+        Canvas.Text(Font, FontSize, FVector2(BoxPosition.X + Padding, Y), Line, FColor::White());
         Y += SUICanvas::MeasureText(Font, FontSize, Line).Y;
     }
 }

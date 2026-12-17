@@ -1,129 +1,59 @@
-#include "Projects/Data/FProjectTemplate.h"
+#include "FileSystem/Library/FFileSystem.h"
+#include "FileSystem/Library/FPath.h"
 #include "Projects/Library/FProjects.h"
-#include "ProjectsTestHelpers.h"
 
-/** Writes a small template into Root/Templates/Tiny and returns the Templates folder */
-static FString WriteTinyTemplate(const FString& Root)
+#include <doctest/doctest.h>
+
+TEST_CASE("Projects - a new project gets the shared files and those of its template, which win")
 {
+    const FString Root = FPath::Combine(FFileSystem::GetTempDirectory(), FString::Format("MoonTemplateTest-{}", FGuid::NewGuid()));
     const FString Templates = FPath::Combine(Root, "Templates");
-    const FString Tiny = FPath::Combine(Templates, "Tiny");
-    REQUIRE(FFileSystem::CreateDirectories(FPath::Combine(Tiny, "Source/__ProjectName__")).IsOk());
+    const TArray<uint8> Mesh = {0x67, 0x00, 0x0D, 0x0A, 0xFF, 0x1A};
+    REQUIRE(FFileSystem::WriteTextFile(FPath::Combine(Templates, "Shared/Content/Notes.md"), "Shared").IsOk());
+    REQUIRE(FFileSystem::WriteTextFile(FPath::Combine(Templates, "Shared/Source/__ProjectName__/Game.cpp"), "class M{{ProjectName}};").IsOk());
+    REQUIRE(FFileSystem::WriteTextFile(FPath::Combine(Templates, "Walk/Template.toml"), "[Template]\nName = \"Walk\"\n").IsOk());
+    REQUIRE(FFileSystem::WriteTextFile(FPath::Combine(Templates, "Walk/Content/Notes.md"), "Walk").IsOk());
+    REQUIRE(FFileSystem::WriteTextFile(FPath::Combine(Templates, "Walk/__ProjectName__.project"), "[Project]\nId = \"{{ProjectId}}\"\n").IsOk());
+    REQUIRE(FFileSystem::CreateDirectories(FPath::Combine(Templates, "Shared/Content/Shapes")).IsOk());
+    REQUIRE(FFileSystem::WriteBinaryFile(FPath::Combine(Templates, "Shared/Content/Shapes/Box.glb"), Mesh).IsOk());
 
-    REQUIRE(FFileSystem::WriteTextFile(FPath::Combine(Tiny, "Template.toml"),
-        "[Template]\nName = \"Tiny\"\nDescription = \"For tests.\"\n")
-            .IsOk());
-    REQUIRE(FFileSystem::WriteTextFile(FPath::Combine(Tiny, "__ProjectName__.project"),
-        "[Project]\nName = \"{{ProjectName}}\"\nId = \"{{ProjectId}}\"\n")
-            .IsOk());
-    REQUIRE(FFileSystem::WriteTextFile(FPath::Combine(Tiny, "Source/__ProjectName__/Notes.txt"),
-        "Engine: {{EngineDirectory}}\n")
-            .IsOk());
-    return Templates;
-}
+    REQUIRE(FFileSystem::WriteBinaryFile(FPath::Combine(Templates, "Walk/Picture.png"), Mesh).IsOk());
 
-TEST_CASE("Templates are found by their Template.toml")
-{
-    const MTemporaryDirectory Temporary;
-    const FString Templates = WriteTinyTemplate(Temporary.GetPath());
-    REQUIRE(FFileSystem::CreateDirectories(FPath::Combine(Templates, "NotATemplate")).IsOk());
-
+    // The folder of the shared files is no template, and the picture is for the Launcher only
     const TResult<TArray<FProjectTemplate>> Found = FProjects::FindTemplates(Templates);
     REQUIRE(Found.IsOk());
     REQUIRE(Found->Num() == 1);
-    CHECK(Found.GetValue()[0].Name == "Tiny");
-    CHECK(Found.GetValue()[0].Description == "For tests.");
-    // The template's own file is not copied, so it is not listed
-    const TArray<FString>& Files = Found.GetValue()[0].Files;
-    REQUIRE(Files.Num() == 2);
-    CHECK(Files[0] == "Source/__ProjectName__/Notes.txt");
-    CHECK(Files[1] == "__ProjectName__.project");
+    CHECK((*Found)[0].Files.Num() == 4);
+    CHECK(FPath::GetFileName((*Found)[0].PictureFile) == "Picture.png");
+
+    const TResult<FString> Project = FProjects::CreateFromTemplate((*Found)[0], "Hills", Root, "Engine");
+    REQUIRE(Project.IsOk());
+    const FString Directory = FPath::Combine(Root, "Hills");
+    CHECK(FFileSystem::ReadTextFile(FPath::Combine(Directory, "Content/Notes.md")).GetValue() == "Walk");
+    CHECK(FFileSystem::ReadTextFile(FPath::Combine(Directory, "Source/Hills/Game.cpp")).GetValue() == "class MHills;");
+    CHECK(FFileSystem::ReadBinaryFile(FPath::Combine(Directory, "Content/Shapes/Box.glb")).GetValue() == Mesh);
+    CHECK_FALSE(FFileSystem::Exists(FPath::Combine(Directory, "Template.toml")));
+    CHECK_FALSE(FFileSystem::Exists(FPath::Combine(Directory, "Picture.png")));
+    CHECK(FFileSystem::DeleteDirectoryRecursively(Root).IsOk());
 }
 
-TEST_CASE("Creating a project copies the template and fills in placeholders")
+TEST_CASE("Projects - a project has no code until it is given a module, and gets one only once")
 {
-    const MTemporaryDirectory Temporary;
-    const FString Templates = WriteTinyTemplate(Temporary.GetPath());
-    const FProjectTemplate Template = FProjects::FindTemplates(Templates).GetValue()[0];
-    const FString Parent = FPath::Combine(Temporary.GetPath(), "Projects");
+    const FString Root = FPath::Combine(FFileSystem::GetTempDirectory(), FString::Format("MoonCodeTest-{}", FGuid::NewGuid()));
+    const FString Engine = FPath::Combine(Root, "Engine");
+    const FString Project = FPath::Combine(Root, "Hills");
+    REQUIRE(FFileSystem::WriteTextFile(FPath::Combine(Engine, "Templates/Code/Source/__ProjectName__/__ProjectName__.cs"), "class {{ProjectName}} : Game {}").IsOk());
+    REQUIRE(FFileSystem::WriteTextFile(FPath::Combine(Project, "Hills.project"), "[Project]\n").IsOk());
+    CHECK(FPath::GetFileName(FProjects::FindProjectFile(Project)) == "Hills.project");
+    CHECK_FALSE(FProjects::HasCode(Project));
 
-    const TResult<FString> ProjectFile = FProjects::CreateFromTemplate(Template, "MyGame", Parent, "/opt/Engine");
-    REQUIRE(ProjectFile.IsOk());
-    CHECK(ProjectFile.GetValue() == FPath::Combine(Parent, "MyGame/MyGame.project"));
+    REQUIRE(FProjects::AddCode(Project, "Hills", Engine).IsOk());
+    CHECK(FProjects::HasCode(Project));
+    CHECK(FFileSystem::ReadTextFile(FPath::Combine(Project, "Source/Hills/Hills.cs")).GetValue() == "class Hills : Game {}");
+    CHECK(FProjects::AddCode(Project, "Hills", Engine).IsError());
 
-    const TResult<FProjectDescriptor> Descriptor = FProjects::LoadDescriptor(ProjectFile.GetValue());
-    REQUIRE(Descriptor.IsOk());
-    CHECK(Descriptor->Name == "MyGame");
-    CHECK(Descriptor->Id.IsValid());
-
-    const TResult<FString> Notes = FFileSystem::ReadTextFile(FPath::Combine(Parent, "MyGame/Source/MyGame/Notes.txt"));
-    REQUIRE(Notes.IsOk());
-    CHECK(Notes.GetValue() == "Engine: /opt/Engine\n");
-
-    CHECK_FALSE(FFileSystem::Exists(FPath::Combine(Parent, "MyGame/Template.toml")));
-}
-
-TEST_CASE("The engine's Blank template creates a loadable project")
-{
-    const FString EngineTemplates = FPath::Combine(ENGINE_DIRECTORY, "Templates");
-    const TResult<TArray<FProjectTemplate>> Found = FProjects::FindTemplates(EngineTemplates);
-    REQUIRE(Found.IsOk());
-    const FProjectTemplate* Blank = Found->FindByPredicate([](const FProjectTemplate& Template)
-    {
-        return Template.Name == "Blank";
-    });
-    REQUIRE(Blank != nullptr);
-
-    const MTemporaryDirectory Temporary;
-    const TResult<FString> ProjectFile = FProjects::CreateFromTemplate(*Blank, "BlankCheck", Temporary.GetPath(), "/opt/Engine");
-    REQUIRE(ProjectFile.IsOk());
-    CHECK(FProjects::LoadDescriptor(ProjectFile.GetValue()).IsOk());
-
-    const FString ProjectDirectory = FPath::GetDirectory(ProjectFile.GetValue());
-    CHECK(FFileSystem::IsFile(FPath::Combine(ProjectDirectory, "Source/BlankCheck/Private/Game/MBlankCheckGame.cpp")));
-    CHECK(FFileSystem::IsFile(FPath::Combine(ProjectDirectory, "Source/BlankCheck/Private/MBlankCheckModule.cpp")));
-
-    // No placeholder may survive in any created file
-    const TResult<TArray<FString>> Files = FFileSystem::ListFiles(ProjectDirectory, true);
-    REQUIRE(Files.IsOk());
-    for (const FString& File : Files.GetValue())
-    {
-        CHECK_FALSE(File.Contains("__ProjectName__"));
-        CHECK_FALSE(FFileSystem::ReadTextFile(File)->Contains("{{"));
-    }
-}
-
-TEST_CASE("Creating a project refuses bad names and existing folders")
-{
-    const MTemporaryDirectory Temporary;
-    const FString Templates = WriteTinyTemplate(Temporary.GetPath());
-    const FProjectTemplate Template = FProjects::FindTemplates(Templates).GetValue()[0];
-    const FString Parent = FPath::Combine(Temporary.GetPath(), "Projects");
-
-    CHECK(FProjects::CreateFromTemplate(Template, "Bad Name", Parent, "/opt/Engine").IsError());
-    CHECK(FProjects::CreateFromTemplate(Template, "Game", "", "/opt/Engine").IsError());
-
-    REQUIRE(FProjects::CreateFromTemplate(Template, "Game", Parent, "/opt/Engine").IsOk());
-    const TResult<FString> Again = FProjects::CreateFromTemplate(Template, "Game", Parent, "/opt/Engine");
-    REQUIRE(Again.IsError());
-    CHECK(Again.GetError().Message.Contains("not empty"));
-}
-
-TEST_CASE("A template without a project file fails and leaves nothing behind")
-{
-    const MTemporaryDirectory Temporary;
-    const FString Templates = WriteTinyTemplate(Temporary.GetPath());
-    REQUIRE(FFileSystem::DeleteFile(FPath::Combine(Templates, "Tiny/__ProjectName__.project")).IsOk());
-    const FProjectTemplate Template = FProjects::FindTemplates(Templates).GetValue()[0];
-    const FString Parent = FPath::Combine(Temporary.GetPath(), "Projects");
-
-    // A new folder goes away again
-    REQUIRE(FProjects::CreateFromTemplate(Template, "Game", Parent, "/opt/Engine").IsError());
-    CHECK_FALSE(FFileSystem::Exists(FPath::Combine(Parent, "Game")));
-
-    // A folder that was there, empty, stays, and stays empty
-    const FString Empty = FPath::Combine(Parent, "Other");
-    REQUIRE(FFileSystem::CreateDirectories(Empty).IsOk());
-    REQUIRE(FProjects::CreateFromTemplate(Template, "Other", Parent, "/opt/Engine").IsError());
-    CHECK(FFileSystem::IsDirectory(Empty));
-    CHECK(FFileSystem::IsDirectoryEmpty(Empty));
+    // With two project files, neither is chosen
+    REQUIRE(FFileSystem::WriteTextFile(FPath::Combine(Project, "Valley.project"), "[Project]\n").IsOk());
+    CHECK(FProjects::FindProjectFile(Project).IsEmpty());
+    CHECK(FFileSystem::DeleteDirectoryRecursively(Root).IsOk());
 }

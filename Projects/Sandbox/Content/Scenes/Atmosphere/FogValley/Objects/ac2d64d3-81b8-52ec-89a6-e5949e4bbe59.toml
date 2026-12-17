@@ -1,0 +1,12 @@
+[Object]
+Id = "ac2d64d3-81b8-52ec-89a6-e5949e4bbe59"
+Name = "Away"
+Format = 1
+
+[Components.Transform]
+Local.Location = [20000.0, -800.0, 2600.0]
+Local.Rotation = [-0.017452, 0.0, 0.999848, 0.0]
+
+[Components.Camera]
+Projection = "Perspective"
+Priority = 0

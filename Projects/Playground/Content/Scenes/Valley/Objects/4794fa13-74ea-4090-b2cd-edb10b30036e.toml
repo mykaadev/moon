@@ -1,0 +1,11 @@
+[Object]
+Id = "4794fa13-74ea-4090-b2cd-edb10b30036e"
+Name = "Track Hint"
+Format = 1
+Prefab = "ca8f223b-0e75-4cd8-a5eb-ed4ddc410d76"
+
+[Components.Transform]
+Local.Location = [1300.0, -1900.0, 100.0]
+
+[Components.Hint]
+Text = "The blue coin is for the cart."

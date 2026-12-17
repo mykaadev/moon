@@ -1,40 +1,35 @@
 #include "DetailsPanel/UI/SDetailsPanel.h"
 
-#include "Application/MApplication.h"
-#include "Common/UI/SMenuList.h"
-#include "Common/UI/SPropertyGrid.h"
+#include "Commands/Library/FWorldCommands.h"
 #include "DetailsPanel/Library/FDetails.h"
 #include "MEditor.h"
-#include "UI/MUIContext.h"
+#include "Menus/FEditorMenus.h"
+#include "Menus/UI/SMenuList.h"
+#include "Panels/FEditorPanels.h"
+#include "Properties/UI/SPropertyGrid.h"
 #include "UI/Widgets/SUI.h"
 
 SDetailsPanel::SDetailsPanel(MEditor& InEditor)
-    : SEditorPanel(InEditor)
+    : MEditorTool(InEditor), Editor(InEditor)
 {
+    FUIPanelDesc Panel = FUIPanelDesc(FEditorPanels::Details, "Details");
+    Panel.OldIds = {"Level.Details", "Scene.WorldSettings", "Level.WorldSettings"};
+    Panel.Group = FUIPanelGroups::Scene;
+    Panel.bMainSection = true;
+    Panel.MenuOrder = 30;
+    Panel.Icon = EUIIcon::Settings;
+    Panel.DefaultDock = EUIDock::RightBottom;
+    Panel.bOpenByDefault = true;
+    Panel.Draw = [this]()
+    {
+        Draw();
+    };
+    RegisterPanel(MoveTemp(Panel));
 }
 
 void SDetailsPanel::OpenAddMenu()
 {
     Data.bOpenAddMenu = true;
-}
-
-TArray<FUIPanelDesc> SDetailsPanel::MakeTabs()
-{
-    TArray<FUIPanelDesc> Tabs;
-    Tabs.Add({
-        .Id = FString(FDetails::DetailsPanelId),
-        .OldIds = {"Level.Details", "Scene.WorldSettings", "Level.WorldSettings"},
-        .Title = "Details",
-        .Group = "Scene",
-        .Icon = EUIIcon::Settings,
-        .DefaultDock = EUIDock::RightBottom,
-        .bOpenByDefault = true,
-        .Draw = [this]()
-    {
-        Draw();
-    },
-    });
-    return Tabs;
 }
 
 void SDetailsPanel::DrawMenu(const TArray<FMenuItem>& Items)
@@ -49,7 +44,7 @@ void SDetailsPanel::DrawMenu(const TArray<FMenuItem>& Items)
 void SDetailsPanel::Draw()
 {
     FDetails::BeginFrame(Data, Editor);
-    // A request to open Add that this page cannot honor is dropped, so it never opens later on another entity
+    // A request to open Add that this page cannot honor is dropped
     const EDetailsPage Page = FDetails::GetPage(Editor);
     Data.bOpenAddMenu = Data.bOpenAddMenu && Page == EDetailsPage::One;
     switch (Page)
@@ -73,8 +68,8 @@ void SDetailsPanel::Draw()
         break;
     }
 
-    // An edit ends when no field is held any more
-    FDetails::EndFrame(Data, Editor, SUI::IsAnyItemActive());
+    // An edit ends when the field that made it is let go
+    FDetails::EndFrame(Data, Editor, SUI::IsFieldChanging());
 }
 
 void SDetailsPanel::DrawMany()
@@ -91,16 +86,19 @@ void SDetailsPanel::DrawMany()
 
 void SDetailsPanel::DrawHeader()
 {
-    // The kind's icon, the name, the Active switch and the More menu
+    // The type's icon, the name, the Active switch and the More menu
     const FDetailsHeaderView Header = FDetails::GetHeader(Editor);
     SUI::Icon(Header.Icon, Header.IconColor);
     SUI::SameLine();
     const float SwitchWidth = SUI::MeasureText("Active") + SUI::GetFieldHeight() * 2.0f;
     SUI::SetNextWidth(SUI::GetAvailableSize().X - SwitchWidth - SUI::GetFieldHeight() - SUI::GetItemSpacing().X * 2.0f);
     FString Name = Header.Name;
-    if (SUI::TextField("Name", Name, "Name"))
+    FUIValueField Options;
+    Options.Hint = "Name";
+    Options.Check = FWorldCommands::CheckName;
+    if (SUI::ValueField("Name", Name, Options) == EUIFieldEvent::Submitted && Name != Header.Name)
     {
-        FDetails::Rename(Data, Editor, Name);
+        FDetails::Rename(Editor, Name);
     }
     SUI::SameLine();
     bool bActive = Header.bActive;
@@ -119,7 +117,7 @@ void SDetailsPanel::DrawHeader()
 
 void SDetailsPanel::DrawMoreButton()
 {
-    if (SUI::IconButton(EUIIcon::More, "More\nCopy Id, Collapse All, Expand All and Delete."))
+    if (SUI::IconButton(EUIIcon::Ellipsis, "More\nCopy Id, Collapse All, Expand All and Delete."))
     {
         SUI::OpenPopupMenu("Details.More");
     }
@@ -132,7 +130,7 @@ void SDetailsPanel::DrawMoreButton()
 
 void SDetailsPanel::DrawPrefabBar(const FDetailsHeaderView& Header)
 {
-    SUI::Tag(Header.PrefabTag, EUITone::Prefab);
+    SUI::Tag(Header.PrefabTag, EUITone::Code);
     SUI::SameLine(6.0f);
     SUI::Text(Header.PrefabLabel, Header.bPrefabMissing ? EUITone::Error : EUITone::Normal);
     if (!Header.PartOf.IsEmpty())
@@ -249,7 +247,7 @@ bool SDetailsPanel::DrawComponentHeader(const FDetailsComponentView& Block)
     }
     SUI::SameLine();
     SUI::AlignRight(SUI::GetFieldHeight());
-    if (SUI::IconButton(EUIIcon::More, FString::Format("More\nRemove {}.", Block.DisplayName)))
+    if (SUI::IconButton(EUIIcon::Ellipsis, FString::Format("More\nRemove {}.", Block.DisplayName)))
     {
         SUI::OpenPopupMenu("Details.Component");
     }
@@ -270,20 +268,18 @@ bool SDetailsPanel::DrawComponentHeader(const FDetailsComponentView& Block)
 void SDetailsPanel::DrawFolder()
 {
     // The folder's name, which renames it for every entity in it
-    const FDetailsFolderView Folder = FDetails::GetFolder(Data, Editor);
+    const FString Folder = Editor.GetSelectedFolder();
     SUI::Icon(EUIIcon::FolderOpen, SUI::GetStyle().Colors.Folder);
     SUI::SameLine();
     SUI::SetNextWidth(SUI::GetAvailableSize().X);
-    FString Name = Folder.Name;
-    if (SUI::TextField("Folder", Name, "Folder name"))
+    const SUIDisabledScope Disabled(Editor.IsPlaying());
+    FString Name = Folder;
+    FUIValueField Options;
+    Options.Hint = "Folder name";
+    Options.Check = FDetails::CheckFolderName;
+    if (SUI::ValueField("Folder", Name, Options) == EUIFieldEvent::Submitted && Name != Folder)
     {
-        FDetails::SetFolderName(Data, Name);
-    }
-    SUI::Space(4.0f);
-    const SUIDisabledScope Disabled(!Folder.bCanRename);
-    if (SUI::Button("Rename Folder", EUIButton::Secondary))
-    {
-        FDetails::RenameFolder(Data, Editor);
+        FDetails::RenameFolder(Editor, Name);
     }
 }
 
@@ -291,7 +287,7 @@ void SDetailsPanel::DrawWorldSettings()
 {
     // The open scene, with where it is kept in its name's tooltip, then its settings entity's values
     const FWorldSettingsView View = FDetails::GetWorldSettings(Editor);
-    SUI::Icon(EUIIcon::Scene, View.IconColor);
+    SUI::Icon(EUIIcon::Map, View.IconColor);
     SUI::SameLine();
     SUI::Text(View.Heading, View.HeadingTone);
     SUI::Tooltip(View.Where);

@@ -1,21 +1,30 @@
 #include "Transactions/MTransactions.h"
 
+#include "Commands/MCommands.h"
 #include "Components/Data/Components.h"
 #include "Components/MComponentRegistry.h"
 #include "Profiling/Library/FTrace.h"
 #include "Reflection/Library/FPropertyText.h"
 
-static constexpr FLogCategory LogTransactions{"Transactions"};
+static constexpr FLogCategory LogTransactions = FLogCategory("Transactions");
 
 MTransactions::MTransactions(MWorld& InWorld, const MComponentRegistry& InTypes)
     : World(InWorld), Types(InTypes)
 {
 }
 
+MTransactions& MTransactions::FromCommands(const MCommands& Commands)
+{
+    MCommandHistory* const History = Commands.GetHistory();
+    ENGINE_CHECKF(History != nullptr, "The commands record into no history. Give them one with SetHistory.");
+    MTransactions* const Transactions = dynamic_cast<MTransactions*>(History);
+    ENGINE_CHECKF(Transactions != nullptr, "The commands record into a history that has no world. Give them a world's MTransactions.");
+    return *Transactions;
+}
+
 MTransactions::~MTransactions()
 {
-    // A history closed in the middle of a change, such as a drag cut short by closing its scene, leaves that change
-    // in the world but out of any history
+    // A history closed mid-change leaves that change in the world but out of any history
     if (Depth > 0)
     {
         FLog::Warning(LogTransactions, "'{}' is dropped from the history: the history closed before it ended.", Open.Info.Title);
@@ -26,8 +35,10 @@ void MTransactions::Begin(FStringView Title, EChangeSource Source)
 {
     if (Depth == 0)
     {
-        const double Seconds = static_cast<double>(FTrace::Now()) * 1.0e-9;
-        Open = FRecord{.Info = {.Title = FString(Title), .Source = Source, .Time = Seconds}};
+        Open = FRecord();
+        Open.Info.Title = FString(Title);
+        Open.Info.Source = Source;
+        Open.Info.Time = static_cast<double>(FTrace::Now()) * 1.0e-9;
     }
     ++Depth;
 }
@@ -39,14 +50,13 @@ void MTransactions::Modify(MEntity Entity)
         return;
     }
 
-    // The entity and everything under it, since destroying it takes its children along; generated
-    // entities are left out, since what made them makes them again
-    TArray<MEntity> Family{Entity};
+    // The entity and its descendants, since destroying it takes them
+    TArray<MEntity> Family = {Entity};
     for (int32 Index = 0; Index < Family.Num(); ++Index)
     {
         for (const MEntity Child : Family[Index].GetChildren())
         {
-            if (!Child.Has<FGeneratedComponent>())
+            if (!Child.HasComponent<FGeneratedComponent>())
             {
                 Family.Add(Child);
             }
@@ -72,6 +82,14 @@ void MTransactions::Created(MEntity Entity)
     OpenEntities.Add(Entity);
 }
 
+void MTransactions::AddStep(FTransactionStep Step)
+{
+    if (Depth > 0)
+    {
+        Open.Steps.Add(MoveTemp(Step));
+    }
+}
+
 void MTransactions::AddCommand(FStringView Line)
 {
     if (Depth > 0)
@@ -88,13 +106,9 @@ void MTransactions::End()
         return;
     }
 
-    // Kept only when an entity changed
-    bool bChanged = false;
-    for (int32 Index = 0; Index < Open.Before.Num(); ++Index)
-    {
-        Open.After.Add(OpenEntities[Index].IsValid() ? Capture(OpenEntities[Index]) : FEntityState());
-        bChanged = bChanged || !(Open.After.Last() == Open.Before[Index]);
-    }
+    // Kept only if an entity changed or an outside step was made
+    Open.After = CaptureOpen();
+    const bool bChanged = !Open.Steps.IsEmpty() || !(Open.After == Open.Before);
     OpenEntities.Clear();
     if (!bChanged)
     {
@@ -112,7 +126,34 @@ void MTransactions::End()
     ++ChangeCount;
 }
 
-bool MTransactions::Undo()
+void MTransactions::Cancel()
+{
+    if (Depth == 0)
+    {
+        return;
+    }
+    const TArray<FEntityState> Current = CaptureOpen();
+    const FRecord Dropped = MoveTemp(Open);
+    Open = FRecord();
+    OpenEntities.Clear();
+    Depth = 0;
+
+    // A step that cannot be taken back stays made, and says so itself
+    (void)RunSteps(Dropped, true);
+    Apply(Dropped.Before, Current);
+}
+
+TArray<MTransactions::FEntityState> MTransactions::CaptureOpen()
+{
+    TArray<FEntityState> States;
+    for (const MEntity Entity : OpenEntities)
+    {
+        States.Add(Entity.IsValid() ? Capture(Entity) : FEntityState());
+    }
+    return States;
+}
+
+TResult<void> MTransactions::Undo()
 {
     while (Depth > 0)
     {
@@ -120,24 +161,49 @@ bool MTransactions::Undo()
     }
     if (!CanUndo())
     {
-        return false;
+        return MakeError("There is nothing to undo.");
     }
+    ENGINE_RETURN_IF_ERROR(RunSteps(Records[DoneCount - 1], true));
     --DoneCount;
     Apply(Records[DoneCount].Before, Records[DoneCount].After);
     ++ChangeCount;
-    return true;
+    return {};
 }
 
-bool MTransactions::Redo()
+TResult<void> MTransactions::Redo()
 {
     if (Depth > 0 || !CanRedo())
     {
-        return false;
+        return MakeError("There is nothing to redo.");
     }
+    ENGINE_RETURN_IF_ERROR(RunSteps(Records[DoneCount], false));
     Apply(Records[DoneCount].After, Records[DoneCount].Before);
     ++DoneCount;
     ++ChangeCount;
-    return true;
+    return {};
+}
+
+TResult<void> MTransactions::RunSteps(const FRecord& Record, bool bUndo)
+{
+    const int32 Count = Record.Steps.Num();
+    const auto GetStep = [&Record, bUndo, Count](int32 Index) -> const FTransactionStep&
+    {
+        return Record.Steps[bUndo ? Count - 1 - Index : Index];
+    };
+    for (int32 Index = 0; Index < Count; ++Index)
+    {
+        const TResult<void> Done = bUndo ? GetStep(Index).Undo() : GetStep(Index).Redo();
+        if (Done.IsOk())
+        {
+            continue;
+        }
+        for (int32 Earlier = Index - 1; Earlier >= 0; --Earlier)
+        {
+            (void)(bUndo ? GetStep(Earlier).Redo() : GetStep(Earlier).Undo());
+        }
+        return Done;
+    }
+    return {};
 }
 
 const FTransactionInfo& MTransactions::GetInfo(int32 Index) const
@@ -154,20 +220,25 @@ void MTransactions::Clear()
 
 MTransactions::FEntityState MTransactions::Capture(MEntity Entity)
 {
-    ENGINE_CHECKF(!Entity.Has<FGeneratedComponent>(),
+    ENGINE_CHECKF(!Entity.HasComponent<FGeneratedComponent>(),
         "'{}' was made by a subsystem or tool, which makes it again; an undo step keeps what made it instead.",
         Entity.GetName());
     if (!Entity.GetId().IsValid())
     {
         Entity.SetId(FEntityId::New());
     }
-    FEntityState State{
-        .bAlive = true, .Name = FString(Entity.GetName()), .Id = Entity.GetId(), .Folder = FString(Entity.GetFolder())};
-    if (const FPrefabLinkComponent* const Link = Entity.Find<FPrefabLinkComponent>())
+    FEntityState State;
+    State.bAlive = true;
+    State.Name = FString(Entity.GetName());
+    State.Id = Entity.GetId();
+    State.Folder = FString(Entity.GetFolder());
+    if (const FPrefabLinkComponent* const Link = Entity.FindComponent<FPrefabLinkComponent>())
     {
-        State.Prefab = Link->Prefab;
-        State.PrefabPath = Link->Path;
-        State.PrefabRoot = Link->Root;
+        State.Link = *Link;
+    }
+    if (const FUnreadObjectComponent* const Unread = Entity.FindComponent<FUnreadObjectComponent>())
+    {
+        State.Unread = *Unread;
     }
     State.bActiveSelf = Entity.IsActiveSelf();
     if (const MEntity Parent = Entity.GetParent(); Parent.IsValid())
@@ -180,8 +251,11 @@ MTransactions::FEntityState MTransactions::Capture(MEntity Entity)
     }
     for (const FComponentPart& Part : Types.GetParts(Entity))
     {
-        const FString Text = FPropertyText::Write(*Part.Type->Struct, Part.Object);
-        State.Components.Add({.Struct = Part.Type->Struct, .Key = Part.Key, .Text = Text});
+        FComponentState Component;
+        Component.Struct = Part.Type->Struct;
+        Component.Key = Part.Key;
+        Component.Text = FPropertyText::Write(*Part.Type->Struct, Part.Object);
+        State.Components.Add(MoveTemp(Component));
     }
     return State;
 }
@@ -211,7 +285,7 @@ void MTransactions::Apply(const TArray<FEntityState>& Wanted, const TArray<FEnti
         }
     }
 
-    // Then the components, then the ids, so that the parents can be found by theirs, and last the placement
+    // Then the components, then the ids, and last the placement
     for (int32 Index = 0; Index < Wanted.Num(); ++Index)
     {
         if (Wanted[Index].bAlive && Entities[Index].IsValid())
@@ -262,7 +336,7 @@ void MTransactions::ApplyComponents(MEntity Entity, const FEntityState& State)
         }
     }
     Entity.MarkChanged();
-    MComponentRegistry::Validate(Entity);
+    MComponentRegistry::ValidateBehaviors(Entity);
 }
 
 void MTransactions::ApplyPlacement(MEntity Entity, const FEntityState& State)
@@ -271,21 +345,13 @@ void MTransactions::ApplyPlacement(MEntity Entity, const FEntityState& State)
     {
         Entity.SetFolder(State.Folder);
     }
-    if (State.Prefab.IsValid())
+    if (State.Link.IsSet())
     {
-        const FPrefabLinkComponent Wanted{.Prefab = State.Prefab, .Path = State.PrefabPath, .Root = State.PrefabRoot};
-        if (FPrefabLinkComponent* const Link = Entity.FindToEdit<FPrefabLinkComponent>())
-        {
-            *Link = Wanted;
-        }
-        else
-        {
-            Entity.Add<FPrefabLinkComponent>(Wanted);
-        }
+        Entity.FindOrAddComponent<FPrefabLinkComponent>() = *State.Link;
     }
-    else if (Entity.Has<FPrefabLinkComponent>())
+    else
     {
-        Entity.Remove<FPrefabLinkComponent>();
+        Entity.RemoveComponent<FPrefabLinkComponent>();
     }
     if (Entity.IsActiveSelf() != State.bActiveSelf)
     {
@@ -299,6 +365,16 @@ void MTransactions::ApplyPlacement(MEntity Entity, const FEntityState& State)
     if (Entity.GetParent() != Parent)
     {
         Entity.SetParent(Parent);
+    }
+
+    // After the parent, since a parent given takes the place of one that was missing
+    if (State.Unread.IsSet())
+    {
+        Entity.FindOrAddComponent<FUnreadObjectComponent>() = *State.Unread;
+    }
+    else
+    {
+        Entity.RemoveComponent<FUnreadObjectComponent>();
     }
 }
 

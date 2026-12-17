@@ -7,7 +7,9 @@ TArray<MEntity> FGeneratedChildren::Gather(MEntity Maker)
 {
     TArray<MEntity> Children = Maker.GetChildren();
     Children.RemoveAll([](const MEntity& Child)
-    { return !Child.Has<FGeneratedComponent>(); });
+    {
+        return !Child.HasComponent<FGeneratedComponent>();
+    });
     return Children;
 }
 
@@ -15,7 +17,7 @@ MEntity FGeneratedChildren::FindOrMake(MEntity Maker, uint64 Key, FStringView Na
 {
     for (const MEntity Child : Maker.GetChildren())
     {
-        const FGeneratedComponent* const Generated = Child.Find<FGeneratedComponent>();
+        const FGeneratedComponent* const Generated = Child.FindComponent<FGeneratedComponent>();
         if (Generated != nullptr && Generated->Key == Key)
         {
             return Child;
@@ -27,8 +29,8 @@ MEntity FGeneratedChildren::FindOrMake(MEntity Maker, uint64 Key, FStringView Na
 MEntity FGeneratedChildren::Make(MEntity Maker, uint64 Key, FStringView Name)
 {
     const MEntity Child = Maker.GetWorld()->CreateEntity(Name);
-    Child.Add<FGeneratedComponent>({.Key = Key});
-    Child.Add<FTransformComponent>();
+    Child.AddComponent<FGeneratedComponent>().Key = Key;
+    Child.AddComponent<FTransformComponent>();
     Child.SetParent(Maker);
     return Child;
 }

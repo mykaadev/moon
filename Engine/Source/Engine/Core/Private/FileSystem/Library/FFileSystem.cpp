@@ -168,11 +168,12 @@ TResult<void> FFileSystem::CopyDirectory(FStringView Source, FStringView Destina
 
 TResult<void> FFileSystem::Move(FStringView Source, FStringView Destination)
 {
-    if (Exists(Destination))
+    // A name that changes only its capitals finds itself on a disk that ignores them
+    std::error_code Error;
+    if (Exists(Destination) && !std::filesystem::equivalent(FStdPathConversion::ToStdPath(Source), FStdPathConversion::ToStdPath(Destination), Error))
     {
         return MakeError("Cannot move '{}' to '{}': it exists already.", Source, Destination);
     }
-    std::error_code Error;
     std::filesystem::rename(FStdPathConversion::ToStdPath(Source), FStdPathConversion::ToStdPath(Destination), Error);
     if (Error)
     {

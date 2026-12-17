@@ -10,7 +10,8 @@ TResult<FSceneBenchmark> FSceneBenchmarkReport::Read(FStringView Path)
     {
         return Report.GetError();
     }
-    FSceneBenchmark Result{.Report = Report.StealValue()};
+    FSceneBenchmark Result;
+    Result.Report = Report.StealValue();
     for (const FBenchmarkNote& Note : Result.Report.Notes)
     {
         if (Note.Name == "Scene")

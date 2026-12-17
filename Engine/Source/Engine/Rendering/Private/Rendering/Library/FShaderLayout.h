@@ -3,11 +3,7 @@
 #include "CoreMinimal.h"
 #include "Reflection/PropertyMarkers.h"
 
-// Checks while compiling that a C++ struct places its fields where a shader's struct does. The
-// build writes each shader's fields from the compiler's reflection; fields named Unused are
-// padding and are skipped on both sides
-//
-//     static_assert(FShaderLayout::Matches<FSceneConstants>(MeshLayout, "FSceneConstants"));
+// Checks while compiling that a C++ struct places fields where its shader's struct does
 class FShaderLayout final
 {
 public: // Types
@@ -15,19 +11,19 @@ public: // Types
     struct FField
     {
         /** The struct's name in the shader */
-        const char* Struct;
+        const char* Struct = "";
 
         /** The field's name */
-        const char* Name;
+        const char* Name = "";
 
         /** Its offset from the struct's start, in bytes */
-        uint32 Offset;
+        uint32 Offset = 0;
     };
 
 public: // Functions
     FShaderLayout() = delete;
 
-    /** True when every field of Type lies where the shader struct ShaderStruct in Fields has it, and it has no other */
+    /** True when every field of Type lies where the shader struct ShaderStruct has it */
     template <typename Type, size_t Count>
     [[nodiscard]] static consteval bool Matches(const FField (&Fields)[Count], FStringView ShaderStruct)
     {
@@ -41,8 +37,7 @@ public: // Functions
             {
                 continue;
             }
-            // Fields are copied by value: checked builds test references against null, which constant evaluation
-            // rejects
+            // Copied by value, as constant evaluation rejects checked builds' null tests on references
             bool bFound = false;
             uint32 Offset = 0;
             for (size_t Index = 0; Index < Count; ++Index)

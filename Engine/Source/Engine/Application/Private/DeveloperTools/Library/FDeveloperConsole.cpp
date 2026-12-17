@@ -7,35 +7,38 @@
     #include "Input/MInput.h"
     #include "Misc/Library/FBuild.h"
     #include "Profiling/Library/FTrace.h"
+    #include "Settings/MSettings.h"
 
 void FDeveloperConsole::Start(FDeveloperConsoleData& Data, MApplication& Application)
 {
     MConsole& Console = Application.GetConsole();
-    Console.RegisterCommand({
-        .Name = "stat fps",
-        .Description = "Show or hide the frame rate",
-        .Run = [&Data](MConsole&, TArrayView<const FString>)
-        {
-            Data.bShowFrameRate = !Data.bShowFrameRate;
-        },
-    });
-    Console.RegisterCommand({
-        .Name = "stat unit",
-        .Description = "Show or hide the frame, game, render and UI times",
-        .Run = [&Data](MConsole&, TArrayView<const FString>)
-        {
-            Data.bShowFrameTimes = !Data.bShowFrameTimes;
-        },
-    });
-    Console.RegisterCommand({
-        .Name = "stat none",
-        .Description = "Hide the stats",
-        .Run = [&Data](MConsole&, TArrayView<const FString>)
-        {
-            Data.bShowFrameRate = false;
-            Data.bShowFrameTimes = false;
-        },
-    });
+    FConsoleCommandDesc FrameRate;
+    FrameRate.Name = "stat fps";
+    FrameRate.Description = "Show or hide the frame rate";
+    FrameRate.Run = [&Data](MConsole&, TArrayView<const FString>)
+    {
+        Data.bShowFrameRate = !Data.bShowFrameRate;
+    };
+    Console.RegisterCommand(MoveTemp(FrameRate));
+
+    FConsoleCommandDesc FrameTimes;
+    FrameTimes.Name = "stat unit";
+    FrameTimes.Description = "Show or hide the frame, game, render and UI times";
+    FrameTimes.Run = [&Data](MConsole&, TArrayView<const FString>)
+    {
+        Data.bShowFrameTimes = !Data.bShowFrameTimes;
+    };
+    Console.RegisterCommand(MoveTemp(FrameTimes));
+
+    FConsoleCommandDesc HideStats;
+    HideStats.Name = "stat none";
+    HideStats.Description = "Hide the stats";
+    HideStats.Run = [&Data](MConsole&, TArrayView<const FString>)
+    {
+        Data.bShowFrameRate = false;
+        Data.bShowFrameTimes = false;
+    };
+    Console.RegisterCommand(MoveTemp(HideStats));
 
     Console.Print(FString::Format("{} \xC2\xB7 {} \xC2\xB7 console ready. Type help.", Application.GetTitle(), FBuild::GetConfigurationName()), EConsoleTone::Muted);
     Data.bStarted = true;
@@ -57,7 +60,7 @@ void FDeveloperConsole::Stop(FDeveloperConsoleData& Data, MApplication& Applicat
 void FDeveloperConsole::Update(FDeveloperConsoleData& Data, MApplication& Application)
 {
     Data.bJustOpened = false;
-    if (Data.ToggleKey.IsSet() && Application.GetInput().WasKeyPressed(Data.ToggleKey.GetValue()))
+    if (Data.ToggleKey.IsSet() && Application.GetSubsystem<MInput>().WasKeyPressed(Data.ToggleKey.GetValue()))
     {
         Data.bOpen = !Data.bOpen;
         Data.bJustOpened = Data.bOpen;
@@ -171,7 +174,7 @@ TArray<FString> FDeveloperConsole::GetStatsLines(const FDeveloperConsoleData& Da
     // The newest complete frame of the trace: the loop records its own zones
     const FString MaxSteps = FString::Format("{}", Application.GetMaxFixedStepsPerFrame());
     FTrace::ReadFrames([&Lines, &MaxSteps](TArrayView<const FTraceFrame> Frames)
-        {
+    {
         if (Frames.IsEmpty())
         {
             return;
@@ -195,7 +198,8 @@ TArray<FString> FDeveloperConsole::GetStatsLines(const FDeveloperConsoleData& Da
         Lines.Add(FString::Format("Game   {:6.2f} ms", Game));
         Lines.Add(FString::Format("Render {:6.2f} ms", Render));
         Lines.Add(FString::Format("UI     {:6.2f} ms", Tools));
-        Lines.Add(FString::Format("Steps  {} / {}", Steps, MaxSteps)); });
+        Lines.Add(FString::Format("Steps  {} / {}", Steps, MaxSteps));
+    });
     if (Lines.Num() <= (Data.bShowFrameRate ? 1 : 0))
     {
         Lines.Add("measuring\xE2\x80\xA6");
@@ -212,9 +216,9 @@ void FDeveloperConsole::SetVariableFilter(FDeveloperConsoleData& Data, FStringVi
     Data.VariableFilter = FString(Filter);
 }
 
-void FDeveloperConsole::SetVariableKind(FDeveloperConsoleData& Data, int32 Kind)
+void FDeveloperConsole::SetVariableType(FDeveloperConsoleData& Data, int32 Type)
 {
-    Data.VariableKindFilter = FMath::Clamp(Kind, 0, 2);
+    Data.VariableTypeFilter = FMath::Clamp(Type, 0, 2);
 }
 
 TArray<FSettingInfo> FDeveloperConsole::GetShownSettings(const FDeveloperConsoleData& Data, const MSettings& Settings)
@@ -222,8 +226,8 @@ TArray<FSettingInfo> FDeveloperConsole::GetShownSettings(const FDeveloperConsole
     TArray<FSettingInfo> Shown;
     for (const FSettingInfo& Setting : Settings.GetSettings())
     {
-        const bool bKindShown = Data.VariableKindFilter == 0 || (Data.VariableKindFilter == 1 && Setting.bCheat) || (Data.VariableKindFilter == 2 && Setting.bReadOnly);
-        if (bKindShown && (Data.VariableFilter.IsEmpty() || Setting.Name.Contains(Data.VariableFilter, ECaseSensitivity::Insensitive)))
+        const bool bTypeShown = Data.VariableTypeFilter == 0 || (Data.VariableTypeFilter == 1 && Setting.bCheat) || (Data.VariableTypeFilter == 2 && Setting.bReadOnly);
+        if (bTypeShown && (Data.VariableFilter.IsEmpty() || Setting.Name.Contains(Data.VariableFilter, ECaseSensitivity::Insensitive)))
         {
             Shown.Add(Setting);
         }
@@ -233,12 +237,12 @@ TArray<FSettingInfo> FDeveloperConsole::GetShownSettings(const FDeveloperConsole
 
 TResult<void> FDeveloperConsole::SetValue(MApplication& Application, FStringView Name, FStringView Value)
 {
-    return Application.GetSettings().SetValue(Name, Value, ESettingLayer::Console);
+    return Application.GetSubsystem<MSettings>().SetValue(Name, Value, ESettingLayer::Console);
 }
 
 void FDeveloperConsole::ResetValue(MApplication& Application, FStringView Name)
 {
-    Application.GetSettings().ResetValue(Name, ESettingLayer::Console);
+    Application.GetSubsystem<MSettings>().ResetValue(Name, ESettingLayer::Console);
 }
 
 bool FDeveloperConsole::CanKeepChanges(const MSettings& Settings)
@@ -253,7 +257,7 @@ bool FDeveloperConsole::HasUserFile(const MSettings& Settings)
 
 TResult<void> FDeveloperConsole::KeepChanges(MApplication& Application)
 {
-    MSettings& Settings = Application.GetSettings();
+    MSettings& Settings = Application.GetSubsystem<MSettings>();
     Settings.MoveValues(ESettingLayer::Console, ESettingLayer::User);
     return Settings.SaveFile(ESettingLayer::User);
 }

@@ -6,17 +6,15 @@
 #include "Strings/FStringView.h"
 #include "Templates/TOptional.h"
 
-// Program arguments of the form `-Flag` and `-Name=Value`
-//
-//     MyGame -Verbose -ExitAfterFrames=60
-//
-// Names are case-insensitive, and "--Name" works as well as "-Name". When a name appears
-// twice, the later value wins. Arguments that do not start with '-' are ignored
+// Program arguments like -Flag and -Name=Value; names ignore case and the later value wins
 class MCommandLine final
 {
 public: // Functions
     /** Reads the arguments that main receives */
     [[nodiscard]] static MCommandLine Parse(int32 ArgumentCount, const char* const* Arguments);
+
+    /** Adds the arguments in Text, separated by spaces, after the ones already given, so they win */
+    void AddArguments(FStringView Text);
 
     /** True when -Name or -Name=Value was given */
     [[nodiscard]] bool HasFlag(FStringView Name) const;
@@ -44,8 +42,11 @@ private:
         bool bHasValue = false;
     };
 
+    /** Adds one argument; text that does not start with '-' is ignored */
+    void AddArgument(FStringView Argument);
+
     /** The last entry called Name, or null */
-    [[nodiscard]] const FEntry* Find(FStringView Name) const;
+    [[nodiscard]] const FEntry* FindOption(FStringView Name) const;
 
 private: // Variables
     /** The arguments, in the order given */

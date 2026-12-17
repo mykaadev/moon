@@ -1,5 +1,4 @@
-// Sprites, shapes and lines in 2D: each vertex carries its color and the index of its texture
-// among all the loaded ones; index 0 is plain white, for shapes
+// 2D sprite, shape and line vertices: color plus a texture index; index 0 is white
 
 import Common;
 
@@ -46,8 +45,7 @@ float4 FragmentMain(FVertexOutput Input) : SV_Target
     return Textures[NonUniformResourceIndex(Input.Texture)].Sample(Input.TextureCoordinate) * Input.Color;
 }
 
-// Only the vertex color, where the texture is not see-through: added layer over layer, it counts
-// how many sprites cover each pixel
+// Draws only the vertex color for opaque texels
 [shader("fragment")]
 float4 FragmentLayers(FVertexOutput Input) : SV_Target
 {

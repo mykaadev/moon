@@ -19,7 +19,7 @@ void MPhysics3D::TakeJoints()
 
 void MPhysics3D::TakeWheel(FBody& Body)
 {
-    const FWheel3DComponent* const Wheel = Body.Entity.Find<FWheel3DComponent>();
+    const FWheel3DComponent* const Wheel = Body.Entity.FindComponent<FWheel3DComponent>();
     const FBody* const Parent = FindBody(Body.Entity.GetParent());
     const bool bDynamic = Body.Settings.IsSet() && Body.Settings->Type == EBody3DType::Dynamic;
     const bool bWanted =
@@ -49,7 +49,7 @@ void MPhysics3D::TakeWheel(FBody& Body)
 
 void MPhysics3D::TakeJoint(FBody& Body)
 {
-    const FJoint3DComponent* const Joint = Body.Entity.Find<FJoint3DComponent>();
+    const FJoint3DComponent* const Joint = Body.Entity.FindComponent<FJoint3DComponent>();
     uint64 OtherId = 0;
     const bool bWanted = Joint != nullptr && FindJointOther(Body, *Joint, OtherId);
     const bool bAlive = Body.JointId != 0 && b3Joint_IsValid(b3LoadJointId(Body.JointId));
@@ -98,7 +98,7 @@ bool MPhysics3D::FindJointOther(FBody& Body, const FJoint3DComponent& Joint, uin
 
 void MPhysics3D::MakeJoint(FBody& Body, const FJoint3DComponent& Joint, uint64 OtherId)
 {
-    // The joint is where the entity is, its z axis along the hinge's axis; on the other body, the same frame where it is now
+    // The joint is where the entity is, its z axis along the hinge axis
     const b3BodyId Own = b3LoadBodyId(Body.BodyId);
     const b3WorldTransform Placed = b3Body_GetTransform(Own);
     const b3Quat Frame = FBox3D::GetFrameAlong(Joint.Type == EJoint3DType::Hinge ? Joint.Axis : FVector::Up());
@@ -120,7 +120,7 @@ void MPhysics3D::MakeJoint(FBody& Body, const FJoint3DComponent& Joint, uint64 O
         Base.bodyIdB = Own;
         Base.localFrameA.p = b3InvRotateVector(OtherPlaced.q, b3SubPos(Placed.p, OtherPlaced.p));
         Base.localFrameA.q = b3InvMulQuat(OtherPlaced.q, b3MulQuat(Placed.q, Frame));
-        Base.localFrameB.p = {0.0f, 0.0f, 0.0f};
+        Base.localFrameB.p = b3Vec3(0.0f, 0.0f, 0.0f);
         Base.localFrameB.q = Frame;
         Base.collideConnected = Joint.bCollideConnected;
     };

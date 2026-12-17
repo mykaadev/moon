@@ -1,22 +1,20 @@
-#include "Modules/FModuleContext.h"
+#include "Components/MComponentRegistry.h"
+#include "Debug/MDebugCategories.h"
 #include "Modules/MModule.h"
-#include "Terrain/MScatter.h"
+#include "Modules/MRegistries.h"
+#include "Terrain/Library/FAreas.h"
 #include "Terrain/MTerrain.h"
 
-// The height-map terrain and the scatter that places meshes on it: their components and subsystems
+// The height-map terrain and hole areas: components, subsystem and debug category
 class MTerrainModule final : public MModule
 {
 public: // Functions
-    void RegisterTypes(MComponentRegistry& Types) override
+    void Register(MRegistries& Registries) override
     {
+        MComponentRegistry& Types = Registries.GetRegistry<MComponentRegistry>();
         MTerrain::RegisterComponents(Types);
-        MScatter::RegisterComponents(Types);
-    }
-
-    void Startup(const FModuleContext& Context) override
-    {
-        MTerrain::RegisterSubsystem(Context.Types, &Context.Jobs, &Context.Loader, Context.Debug);
-        MScatter::RegisterSubsystem(Context.Types, Context.Settings);
+        MTerrain::RegisterSubsystem(Types);
+        FAreas::RegisterCategory(Registries.GetRegistry<MDebugCategories>());
     }
 };
 

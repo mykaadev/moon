@@ -5,6 +5,7 @@
 #include "Commands/Library/FWorldCommands.h"
 #include "Components/Data/Components.h"
 #include "Documents/MEditorDocument.h"
+#include "Panels/FEditorPanels.h"
 #include "UI/MUIContext.h"
 #include "ViewportPanel/Library/FViewport.h"
 #include "ViewportPanel/UI/SViewportPanel.h"
@@ -19,21 +20,21 @@ MEntity MEditor::AddEntity(const FVector& Location)
     if (!IsPlaying())
     {
         const TOptional<FCommandResult> Result = RunCommand("entity.create",
-            MCommandArguments().Set("location", FString::Format("[{}, {}, {}]", Location.X, Location.Y, Location.Z)));
-        return Result.IsSet() ? Result->Entity : MEntity();
+            MCommandArguments().SetArgument("location", FString::Format("[{}, {}, {}]", Location.X, Location.Y, Location.Z)));
+        return Result.IsSet() ? FWorldCommands::GetResultEntity(GetTransactions().GetWorld(), *Result) : MEntity();
     }
 
     // The play world keeps no history
     MWorld& World = GetShownWorld();
     const MEntity Entity = World.CreateEntity(FWorldCommands::MakeUniqueName(World, "Entity"));
-    Entity.Add<FTransformComponent>({.Local = {Location, FQuat::Identity(), FVector::One()}});
+    Entity.AddComponent<FTransformComponent>().Local.Location = Location;
     Select(Entity);
     return Entity;
 }
 
 FVector MEditor::GetViewCenter() const
 {
-    return Viewport->GetViewCenter();
+    return GetTool<SViewportPanel>().GetViewCenter();
 }
 
 MEntity MEditor::GetSelection() const
@@ -63,7 +64,7 @@ TArray<MEntity> MEditor::GetSelectedEntities() const
 
 MEntity MEditor::GetSelectable(MEntity Entity)
 {
-    while (Entity.IsValid() && Entity.Has<FGeneratedComponent>())
+    while (Entity.IsValid() && Entity.HasComponent<FGeneratedComponent>())
     {
         Entity = Entity.GetParent();
     }
@@ -114,10 +115,10 @@ void MEditor::SetSelection(TArray<MEntity> Entities, FStringView Folder)
     SelectedFolder = FString(Folder);
     ++SelectionSerial;
 
-    // A new selection is edited in the viewport and Details, so the viewport comes back in front of the Asset Viewer
+    // A new selection is edited in the viewport and Details, so the viewport comes to front
     if (!Selected.IsEmpty() && FindViewedAsset().IsValid())
     {
-        Application->GetUI().FocusPanel(FViewport::PanelId);
+        Application->GetUI().FocusPanel(FEditorPanels::Viewport);
     }
 }
 

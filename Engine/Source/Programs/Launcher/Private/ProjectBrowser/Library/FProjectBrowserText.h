@@ -3,7 +3,7 @@
 #include "CoreMinimal.h"
 #include "ProjectBrowser/Data/FProjectBrowserData.h"
 
-// The words the project browser shows: the build output, command lines, paths, times and project initials
+// The words the project browser shows: build output, command lines, paths and times
 class FProjectBrowserText final
 {
 public: // Functions
@@ -34,6 +34,6 @@ public: // Functions
     [[nodiscard]] static FString GetInitials(FStringView Name);
 
 private: // Functions
-    /** Adds a line to Tree for each file and folder of the sorted Paths, each line starting with Indent */
+    /** Adds a line to Tree for each file and folder of the sorted Paths */
     static void AppendTree(FString& Tree, const TArray<FString>& Paths, FStringView Indent);
 };

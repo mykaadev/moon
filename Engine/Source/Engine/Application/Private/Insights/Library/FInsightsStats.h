@@ -2,11 +2,11 @@
 
 #include "CoreMinimal.h"
 #include "Insights/Data/FInsightsData.h"
+#include "UI/Data/FUIStyle.h"
 
 #if !ENGINE_BUILD_SHIPPING
 
-// What Insights shows about the shown frames: timers, counters, log lines, details and tracks,
-// and how times are written and colored
+// What Insights shows about the shown frames
 class FInsightsStats final
 {
 public: // Functions
@@ -39,8 +39,8 @@ public: // Functions
     /** A time such as "320 µs" or "4.25 ms" */
     [[nodiscard]] static FString FormatMilliseconds(double Milliseconds);
 
-    /** A zone's color, the same for the same name */
-    [[nodiscard]] static FColor GetZoneColor(FStringView Name);
+    /** A zone's color from the theme Style, the same for the same name */
+    [[nodiscard]] static FColor GetZoneColor(const FUIStyle& Style, FStringView Name);
 
 public: // Variables
     /** The time the frame graph's bars reach the top at */
@@ -62,7 +62,7 @@ private:
     /** The facts, budget and hint of Frame */
     static void AddFrameDetails(FInsightsDetails& Details, const FTraceFrame& Frame);
 
-    /** Adds the main thread's top-level zones of Frame to the budget, by name in the order they ran; returns their total milliseconds */
+    /** Adds the main thread's top-level zones of Frame to the budget */
     static double AddBudget(FInsightsDetails& Details, const FTraceFrame& Frame);
 
     /** The facts, children and hint of the zone at Zone in Frame */

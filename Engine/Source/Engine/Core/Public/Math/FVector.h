@@ -5,8 +5,7 @@
 
 #include <format>
 
-// A 3D vector of floats in world space: left-handed, +X forward, +Y right, +Z up, one
-// unit is one centimeter
+// A 3D float vector in world space: left-handed, +X forward, +Y right, +Z up
 struct FVector final
 {
     /** Forward component, in centimeters */
@@ -19,37 +18,37 @@ struct FVector final
     float Z = 0.0f;
 
     /** (0, 0, 0) */
-    [[nodiscard]] static constexpr FVector Zero() { return {0.0f, 0.0f, 0.0f}; }
+    [[nodiscard]] static constexpr FVector Zero() { return FVector(0.0f, 0.0f, 0.0f); }
 
     /** (1, 1, 1) */
-    [[nodiscard]] static constexpr FVector One() { return {1.0f, 1.0f, 1.0f}; }
+    [[nodiscard]] static constexpr FVector One() { return FVector(1.0f, 1.0f, 1.0f); }
 
     /** The unit vector along +X */
-    [[nodiscard]] static constexpr FVector Forward() { return {1.0f, 0.0f, 0.0f}; }
+    [[nodiscard]] static constexpr FVector Forward() { return FVector(1.0f, 0.0f, 0.0f); }
 
     /** The unit vector along +Y */
-    [[nodiscard]] static constexpr FVector Right() { return {0.0f, 1.0f, 0.0f}; }
+    [[nodiscard]] static constexpr FVector Right() { return FVector(0.0f, 1.0f, 0.0f); }
 
     /** The unit vector along +Z */
-    [[nodiscard]] static constexpr FVector Up() { return {0.0f, 0.0f, 1.0f}; }
+    [[nodiscard]] static constexpr FVector Up() { return FVector(0.0f, 0.0f, 1.0f); }
 
     /** Component-wise sum */
-    [[nodiscard]] constexpr FVector operator+(const FVector& Other) const { return {X + Other.X, Y + Other.Y, Z + Other.Z}; }
+    [[nodiscard]] constexpr FVector operator+(const FVector& Other) const { return FVector(X + Other.X, Y + Other.Y, Z + Other.Z); }
 
     /** Component-wise difference */
-    [[nodiscard]] constexpr FVector operator-(const FVector& Other) const { return {X - Other.X, Y - Other.Y, Z - Other.Z}; }
+    [[nodiscard]] constexpr FVector operator-(const FVector& Other) const { return FVector(X - Other.X, Y - Other.Y, Z - Other.Z); }
 
     /** The vector pointing the opposite way */
-    [[nodiscard]] constexpr FVector operator-() const { return {-X, -Y, -Z}; }
+    [[nodiscard]] constexpr FVector operator-() const { return FVector(-X, -Y, -Z); }
 
     /** Every component multiplied by Scale */
-    [[nodiscard]] constexpr FVector operator*(float Scale) const { return {X * Scale, Y * Scale, Z * Scale}; }
+    [[nodiscard]] constexpr FVector operator*(float Scale) const { return FVector(X * Scale, Y * Scale, Z * Scale); }
 
     /** Every component divided by Divisor */
-    [[nodiscard]] constexpr FVector operator/(float Divisor) const { return {X / Divisor, Y / Divisor, Z / Divisor}; }
+    [[nodiscard]] constexpr FVector operator/(float Divisor) const { return FVector(X / Divisor, Y / Divisor, Z / Divisor); }
 
     /** Each component multiplied by the same component of Other */
-    [[nodiscard]] constexpr FVector operator*(const FVector& Other) const { return {X * Other.X, Y * Other.Y, Z * Other.Z}; }
+    [[nodiscard]] constexpr FVector operator*(const FVector& Other) const { return FVector(X * Other.X, Y * Other.Y, Z * Other.Z); }
 
     /** Adds Other */
     constexpr FVector& operator+=(const FVector& Other)
@@ -90,17 +89,17 @@ struct FVector final
     /** The smaller of A and B in each component */
     [[nodiscard]] static constexpr FVector Min(const FVector& A, const FVector& B)
     {
-        return {FMath::Min(A.X, B.X), FMath::Min(A.Y, B.Y), FMath::Min(A.Z, B.Z)};
+        return FVector(FMath::Min(A.X, B.X), FMath::Min(A.Y, B.Y), FMath::Min(A.Z, B.Z));
     }
 
     /** The larger of A and B in each component */
     [[nodiscard]] static constexpr FVector Max(const FVector& A, const FVector& B)
     {
-        return {FMath::Max(A.X, B.X), FMath::Max(A.Y, B.Y), FMath::Max(A.Z, B.Z)};
+        return FVector(FMath::Max(A.X, B.X), FMath::Max(A.Y, B.Y), FMath::Max(A.Z, B.Z));
     }
 
     /** Every component made positive */
-    [[nodiscard]] constexpr FVector GetAbs() const { return {FMath::Abs(X), FMath::Abs(Y), FMath::Abs(Z)}; }
+    [[nodiscard]] constexpr FVector GetAbs() const { return FVector(FMath::Abs(X), FMath::Abs(Y), FMath::Abs(Z)); }
 
     /** The smallest component */
     [[nodiscard]] constexpr float GetMin() const { return FMath::Min(X, FMath::Min(Y, Z)); }
@@ -111,7 +110,7 @@ struct FVector final
     /** Corner 0 to 7 of the box from minus this to this: bit 0 picks +X, bit 1 +Y and bit 2 +Z */
     [[nodiscard]] constexpr FVector GetBoxCorner(int32 Corner) const
     {
-        return {(Corner & 1) != 0 ? X : -X, (Corner & 2) != 0 ? Y : -Y, (Corner & 4) != 0 ? Z : -Z};
+        return FVector((Corner & 1) != 0 ? X : -X, (Corner & 2) != 0 ? Y : -Y, (Corner & 4) != 0 ? Z : -Z);
     }
 
     /** The component along Axis: 0 for X, 1 for Y, 2 for Z */
@@ -123,11 +122,10 @@ struct FVector final
     /** The cross product of A and B. CrossProduct(Forward(), Right()) is Up() */
     [[nodiscard]] static constexpr FVector CrossProduct(const FVector& A, const FVector& B)
     {
-        return {
+        return FVector(
             A.Y * B.Z - A.Z * B.Y,
             A.Z * B.X - A.X * B.Z,
-            A.X * B.Y - A.Y * B.X,
-        };
+            A.X * B.Y - A.Y * B.X);
     }
 
     /** The squared length, cheaper than Length */

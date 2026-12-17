@@ -18,6 +18,7 @@ The column **See it** gives a [view](Views.md) to type in the console, a counter
 | Sprite batches | One draw call draws many sprites | Only sprites that follow each other in the draw order and have the same texture | `show draws`, `Render.SpriteBatches` |
 | Mip levels | A distant texture uses less memory bandwidth and does not flicker | One third more memory. Not for sprites | `show mips` |
 | Lamp limit | At most 32 point and spot lights draw in a view | The farthest lamps disappear | `show lights`, `Render.Lights.Dropped` |
+| No debug shapes in Shipping | A Shipping frame does not ask the subsystems for debug shapes | Shipping cannot show colliders or other debug shapes | `show colliders` outside Shipping |
 | Frames in flight | The CPU prepares a frame while the GPU draws the one before | The picture is one frame late | The GPU row in Insights |
 
 ## Shadows
@@ -34,7 +35,7 @@ The column **See it** gives a [view](Views.md) to type in the console, a counter
 | Method | Benefit | Cost or limit | See it |
 | --- | --- | --- | --- |
 | Compact storage | Components of one type are together in memory, so loops are fast | A pointer to a component does not stay valid | |
-| Change lists | Physics, rendering and transforms examine only what changed | `Edit` marks a change, also when you change nothing | `show moved`, `World.TransformsChanged` |
+| Change lists | Physics, rendering and transforms examine only what changed | `EditComponent` marks a change, also when you change nothing | `show moved`, `World.TransformsChanged` |
 | Step limit | A slow frame cannot cause an endless number of fixed steps | The game goes into slow motion | `p.MaxStepsPerFrame` |
 
 ## Loading
@@ -42,7 +43,7 @@ The column **See it** gives a [view](Views.md) to type in the console, a counter
 | Method | Benefit | Cost or limit | See it |
 | --- | --- | --- | --- |
 | Background loads | Worker threads read and decode files while the game runs | An object can appear late | The worker rows in Insights |
-| Cooked models | Models load faster, and their pictures use less memory | Run `asset.cook` again after you change a model | `Assets.CookedHits`, `-NoCooked` |
+| Cooked models | Models load faster, and their pictures use less memory | Run `asset.cook` again after you change a model | `Assets.CookedHits`, `-assets.ReadCooked=false` |
 | Shared assets | Each asset loads one time, for all entities that use it | It stays in memory while the game uses it | `show textures` |
 
 ## Physics
@@ -53,6 +54,7 @@ The column **See it** gives a [view](Views.md) to type in the console, a counter
 | Sleep | Bodies at rest cost almost nothing | A touch wakes a body | `Physics2D.AwakeBodies`, `Physics3D.AwakeBodies` |
 | Shared shapes | All copies of a mesh use one collision shape | | `show colliders` |
 | Fixed steps | Physics can run less often than the picture. The engine blends between steps | A high step rate costs more in each frame | `p.FixedStepRate` |
+| Made on first use | A world makes the 2D physics only when a 2D body or collider is added | An edit world with a 2D collider also makes it, so the collider can draw. It does not step there | `show colliders` |
 
 ## Terrain
 
@@ -61,7 +63,6 @@ The column **See it** gives a [view](Views.md) to type in the console, a counter
 | Chunks | Each piece of terrain has its own culling and detail | More pieces to draw | `show lod`, `Terrain.Chunks` |
 | Worker threads | Terrain changes do not stop the game | A change appears a little later | The worker rows in Insights |
 | Kept chunks | Only the chunks that changed build again | A chunk with a hole always has full detail | `show lod` |
-| Scatter density | Players with slow computers can use fewer objects | Each object is an entity | `scatter.Density` |
 
 ## Memory
 
@@ -69,6 +70,13 @@ The column **See it** gives a [view](Views.md) to type in the console, a counter
 | --- | --- | --- | --- |
 | Compressed textures | Less GPU memory | Only for the pictures in cooked models | `Render.TextureMemory` |
 | Release at scene load | Mesh data that the new scene does not need leaves the CPU memory | Meshes and textures stay in GPU memory | `show textures` |
+
+## Tools
+
+| Method | Benefit | Cost or limit | See it |
+| --- | --- | --- | --- |
+| Widget records on request | Widgets record their box, state and code line only while the UI inspector is open; Shipping leaves the inspector out | Closed, each widget still makes one check, not yet measured by a benchmark; in Shipping the check and the code lines compile to nothing | `ui.inspect` |
+| Settings structs | Code reads a setting as a plain struct member, with no lookup by name | Every file that includes `MSettings.h` also compiles the reflection templates; the build time this adds is not measured | **Edit > Settings** |
 
 ## Make your game faster
 
@@ -82,7 +90,7 @@ The CPU and the GPU work at the same time, and the slower one sets the frame rat
 
 - Do less in `OnUpdate`. Do not look for a target in each frame: look two times each second, or use an event.
 - Find other entities and subsystems one time, in `OnSetup` or `OnStart`, and keep them.
-- Read a component with `Get`. Use `Edit` only when you write a new value.
+- Read a component with `GetComponent`. Use `EditComponent` only when you write a new value.
 - For thousands of equal things, do not give each one a behavior. Write one subsystem that uses `World.Each`.
 - Disable behaviors that have nothing to do.
 - Use simple collision shapes, such as boxes. Let bodies sleep: do not set their velocity in each step.

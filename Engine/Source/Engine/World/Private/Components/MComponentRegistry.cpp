@@ -1,6 +1,8 @@
 #include "Components/MComponentRegistry.h"
 
+#include "Assets/MAssetTypes.h"
 #include "Components/Data/Components.h"
+#include "Modules/MRegistries.h"
 #include "Reflection/Library/FPropertyText.h"
 #include "Strings/Library/FChar.h"
 #include "World/FEntityRef.h"
@@ -82,11 +84,11 @@ bool MComponentRegistry::RemapReferences(const FStructInfo& Struct, void* Object
 
 bool MComponentRegistry::RemapValue(const FPropertyInfo& Property, void* Value, const TMap<FEntityId, FEntityId>& Ids, bool bOnlyFind)
 {
-    if (Property.Kind == EPropertyKind::Struct)
+    if (Property.Type == EPropertyType::Struct)
     {
         return RemapReferences(*Property.Struct, Value, Ids, bOnlyFind);
     }
-    if (Property.Kind == EPropertyKind::List)
+    if (Property.Type == EPropertyType::List)
     {
         bool bFound = false;
         for (int32 Index = 0; Index < Property.List->GetNum(Value); ++Index)
@@ -95,7 +97,7 @@ bool MComponentRegistry::RemapValue(const FPropertyInfo& Property, void* Value, 
         }
         return bFound;
     }
-    if (Property.Kind != EPropertyKind::EntityRef)
+    if (Property.Type != EPropertyType::EntityRef)
     {
         return false;
     }
@@ -108,11 +110,39 @@ bool MComponentRegistry::RemapValue(const FPropertyInfo& Property, void* Value, 
     return Mapped != nullptr;
 }
 
-void MComponentRegistry::Validate(MEntity Entity)
+void MComponentRegistry::ValidateBehaviors(MEntity Entity)
 {
     for (MBehavior* const Behavior : Entity.GetBehaviors())
     {
         Behavior->OnValidate();
+    }
+}
+
+void MComponentRegistry::Validate(const MRegistries& AllRegistries) const
+{
+    const MAssetTypes& AssetTypes = AllRegistries.GetRegistry<MAssetTypes>();
+    for (const FComponentType& Type : Types)
+    {
+        ValidateAssetTypes(*Type.Struct, AssetTypes);
+    }
+    for (const FStructInfo* const Struct : Structs)
+    {
+        ValidateAssetTypes(*Struct, AssetTypes);
+    }
+}
+
+void MComponentRegistry::ValidateAssetTypes(const FStructInfo& Struct, const MAssetTypes& AssetTypes)
+{
+    for (const FPropertyInfo& Property : Struct.Properties)
+    {
+        ENGINE_CHECKF(Property.AssetType.IsEmpty() || AssetTypes.FindDesc(FName::FromRuntime(Property.AssetType)) != nullptr,
+            "{}::{} holds assets of the type '{}', which no linked module registers.", Struct.Name, Property.Name,
+            Property.AssetType);
+        const FPropertyInfo& Value = Property.List != nullptr ? Property.List->Element : Property;
+        if (Value.Struct != nullptr)
+        {
+            ValidateAssetTypes(*Value.Struct, AssetTypes);
+        }
     }
 }
 
@@ -133,7 +163,9 @@ bool MComponentRegistry::AddSceneSettings(MEntity Settings) const
 const FComponentType* MComponentRegistry::FindByAnyName(FStringView Name) const
 {
     return Types.FindByPredicate([Name](const FComponentType& Type)
-    { return Type.Struct->Name == Name || Type.Struct->DisplayName == Name || GetKey(*Type.Struct) == Name; });
+    {
+        return Type.Struct->Name == Name || Type.Struct->DisplayName == Name || GetKey(*Type.Struct) == Name;
+    });
 }
 
 const FComponentType* MComponentRegistry::FindPartType(FStringView Name) const
@@ -149,7 +181,11 @@ TArray<FComponentPart> MComponentRegistry::GetParts(MEntity Entity) const
     {
         if (void* const Component = Type.bBehavior ? nullptr : Type.Find(Entity))
         {
-            Parts.Add({.Type = &Type, .Object = Component, .Key = GetKey(*Type.Struct)});
+            FComponentPart Part;
+            Part.Type = &Type;
+            Part.Object = Component;
+            Part.Key = GetKey(*Type.Struct);
+            Parts.Add(MoveTemp(Part));
         }
     }
     for (MBehavior* const Behavior : Entity.GetBehaviors())
@@ -160,8 +196,13 @@ TArray<FComponentPart> MComponentRegistry::GetParts(MEntity Entity) const
             {
                 continue;
             }
-            const int32 Index = CountParts(Parts, &Type);
-            Parts.Add({.Type = &Type, .Object = dynamic_cast<void*>(Behavior), .Behavior = Behavior, .Index = Index, .Key = GetKey(*Type.Struct, Index)});
+            FComponentPart Part;
+            Part.Type = &Type;
+            Part.Object = dynamic_cast<void*>(Behavior);
+            Part.Behavior = Behavior;
+            Part.Index = CountParts(Parts, &Type);
+            Part.Key = GetKey(*Type.Struct, Part.Index);
+            Parts.Add(MoveTemp(Part));
             break;
         }
     }
@@ -234,7 +275,7 @@ void MComponentRegistry::SetParts(MEntity Entity, TArrayView<const FString> Keys
         }
     }
 
-    // Behaviors: when their kinds or order differ, all of them made again in the order of Keys
+    // Behaviors: when their types or order differ, all of them made again in the order of Keys
     TArray<FString> Have;
     for (const FComponentPart& Part : Parts)
     {
@@ -320,26 +361,34 @@ const FComponentType* MComponentRegistry::ParseName(FStringView Name, int32& Out
 const FSubsystemType* MComponentRegistry::FindSubsystemType(const void* Key) const
 {
     return SubsystemTypes.FindByPredicate([Key](const FSubsystemType& Subsystem)
-    { return Subsystem.Key == Key; });
+    {
+        return Subsystem.Key == Key;
+    });
 }
 
 const FStructInfo* MComponentRegistry::FindStruct(FStringView Key) const
 {
     const FStructInfo* const* const Found = Structs.FindByPredicate([Key](const FStructInfo* Struct)
-    { return GetKey(*Struct) == Key; });
+    {
+        return GetKey(*Struct) == Key;
+    });
     return Found != nullptr ? *Found : nullptr;
 }
 
 const FComponentType* MComponentRegistry::FindByStruct(const FStructInfo& Struct) const
 {
     return Types.FindByPredicate([&Struct](const FComponentType& Type)
-    { return Type.Struct == &Struct; });
+    {
+        return Type.Struct == &Struct;
+    });
 }
 
-const FComponentType* MComponentRegistry::Find(FStringView Name) const
+const FComponentType* MComponentRegistry::FindComponentType(FStringView Name) const
 {
     return Types.FindByPredicate([Name](const FComponentType& Type)
-    { return Type.Struct->Name == Name; });
+    {
+        return Type.Struct->Name == Name;
+    });
 }
 
 int32 MComponentRegistry::CountParts(const TArray<FComponentPart>& Parts, const FComponentType* Type)

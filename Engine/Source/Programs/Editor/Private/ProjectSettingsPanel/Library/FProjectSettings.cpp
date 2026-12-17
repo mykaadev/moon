@@ -4,31 +4,25 @@
 #include "Application/MApplication.h"
 #include "Commands/MCommands.h"
 #include "MEditor.h"
+#include "Panels/FEditorPanels.h"
+#include "Panels/MEditorTool.h"
 #include "Settings/MSettings.h"
 #include "UI/MUIContext.h"
 
-void FProjectSettings::RegisterCommands(FProjectSettingsData& Data, MEditor& Editor)
+void FProjectSettings::RegisterCommands(MEditorTool& Tool, FProjectSettingsData& Data, MEditor& Editor)
 {
-    Editor.GetCommands().Register({
-        .Id = "settings.open",
-        .Title = "Settings\xE2\x80\xA6",
-        .Category = "Edit",
-        .Description = "Opens Settings on a section, such as --section=Rendering or "
-                       "--section=\"Keyboard Shortcuts\".",
-        .Shortcut = "Ctrl ,",
-        .Inputs = {{.Name = "section", .Type = "text", .Description = "The section to show; left out, General"}},
-        .Run = [&Data, &Editor](const MCommandArguments& Arguments) -> TResult<FCommandResult>
+    FCommandDesc Open = FCommandDesc("settings.open", "Settings\xE2\x80\xA6");
+    Open.Category = "Edit";
+    Open.Description = "Opens Settings on a section, such as --section=Rendering or "
+                       "--section=\"Keyboard Shortcuts\".";
+    Open.Shortcut = "Ctrl ,";
+    Open.Inputs = {FCommandInput::MakeOptional("section", "text", "The section to show; left out, General")};
+    Open.Run = [&Data, &Editor](const MCommandArguments& Arguments) -> TResult<FCommandResult>
     {
-        const FString* const Wanted = Arguments.Find("section");
-        Show(Data, Editor, Wanted != nullptr ? FStringView(*Wanted) : FStringView("General"));
-        return FCommandResult{};
-    },
-    });
-}
-
-void FProjectSettings::UnregisterCommands(MEditor& Editor)
-{
-    Editor.GetCommands().Unregister("settings.open");
+        Show(Data, Editor, Arguments.GetArgumentOr("section", "General"));
+        return FCommandResult();
+    };
+    Tool.RegisterCommand(MoveTemp(Open));
 }
 
 void FProjectSettings::Show(FProjectSettingsData& Data, MEditor& Editor, FStringView Section)
@@ -44,7 +38,7 @@ void FProjectSettings::Show(FProjectSettingsData& Data, MEditor& Editor, FString
         }
     }
     Data.Search.Clear();
-    Editor.GetApplication().GetUI().FocusPanel(PanelId);
+    Editor.GetApplication().GetUI().FocusPanel(FEditorPanels::ProjectSettings);
 }
 
 TArray<FString> FProjectSettings::GetTargets(MEditor& Editor)
@@ -60,27 +54,29 @@ TArray<FString> FProjectSettings::GetTargetTooltips()
 
 TArray<FSettingsSectionView> FProjectSettings::GetSections(const FProjectSettingsData& Data, MEditor& Editor)
 {
-    // The project file first, then one section for each area that has settings; the editor's own last
+    // The project file first, then each section of settings; the sections of preferences last
     TArray<FSettingsSectionView> Sections;
-    Sections.Add({.Name = FString("General"), .Group = FString("Project"), .Icon = EUIIcon::Settings});
-    Sections.Add({.Name = FString("Scenes & Startup"), .Group = FString("Project"), .Icon = EUIIcon::Settings});
-    TArray<FString> Areas;
-    for (const FSettingInfo& Info : Editor.GetApplication().GetSettings().GetSettings())
+    Sections.Add(FSettingsSectionView("General", "Project", EUIIcon::Settings));
+    Sections.Add(FSettingsSectionView("Scenes & Startup", "Project", EUIIcon::Settings));
+    TArray<FString> ProjectSections;
+    TArray<FString> PreferenceSections;
+    for (const FSettingInfo& Info : Editor.GetApplication().GetSubsystem<MSettings>().GetSettings())
     {
-        const FString Name = FProjectSettingsSteps::GetSectionOf(Info.Name);
-        if (!FProjectSettingsSteps::IsPreference(Name))
-        {
-            Areas.AddUnique(Name);
-        }
+        (Info.bPreference ? PreferenceSections : ProjectSections).AddUnique(FProjectSettingsSteps::GetSectionOf(Info));
     }
-    Areas.Sort();
-    for (const FString& Area : Areas)
+    ProjectSections.Sort();
+    PreferenceSections.Sort();
+    for (const FString& Name : ProjectSections)
     {
-        Sections.Add({.Name = Area, .Group = FString("Project"), .Icon = EUIIcon::Settings});
+        Sections.Add(FSettingsSectionView(Name, "Project", EUIIcon::Settings));
     }
-    Sections.Add({.Name = FString("Appearance"), .Group = FString("Editor"), .Icon = EUIIcon::Moon});
-    Sections.Add({.Name = FString("Editor"), .Group = FString("Editor"), .Icon = EUIIcon::Moon});
-    Sections.Add({.Name = FString("Keyboard Shortcuts"), .Group = FString("Editor"), .Icon = EUIIcon::Terminal});
+    for (const FString& Name : PreferenceSections)
+    {
+        const EUIIcon Icon = Name == MEditor::ShortcutsSection ? EUIIcon::Terminal : EUIIcon::Moon;
+        FSettingsSectionView Preferences = FSettingsSectionView(Name, "Editor", Icon);
+        Preferences.bPreference = true;
+        Sections.Add(MoveTemp(Preferences));
+    }
     for (FSettingsSectionView& Section : Sections)
     {
         Section.bSelected = Data.Search.IsEmpty() && Section.Name == Data.Section;
@@ -108,7 +104,7 @@ ESettingsPage FProjectSettings::GetPage(const FProjectSettingsData& Data)
     {
         return ESettingsPage::MapsStartup;
     }
-    return FProjectSettingsSteps::HasOwnPage(Data.Section) ? ESettingsPage::Shortcuts : ESettingsPage::Settings;
+    return Data.Section == MEditor::ShortcutsSection ? ESettingsPage::Shortcuts : ESettingsPage::Settings;
 }
 
 FString FProjectSettings::GetHeading(const FProjectSettingsData& Data)
@@ -116,33 +112,36 @@ FString FProjectSettings::GetHeading(const FProjectSettingsData& Data)
     return Data.Search.IsEmpty() ? Data.Section : FString::Format("Settings that match \"{}\"", Data.Search);
 }
 
-FString FProjectSettings::DescribeTarget(const FProjectSettingsData& Data, MEditor& Editor)
+FString FProjectSettings::DescribeTarget(const FProjectSettingsData& Data, MEditor& Editor, const TArray<FSettingsSectionView>& Sections)
 {
-    const ESettingLayer Target = Data.Search.IsEmpty() && FProjectSettingsSteps::IsPreference(Data.Section)
-        ? ESettingLayer::User
-        : FProjectSettingsSteps::GetTarget(Data, "");
-    const FString& File = Editor.GetApplication().GetSettings().GetFile(Target);
+    const FSettingsSectionView* const Shown = Sections.FindByPredicate([](const FSettingsSectionView& Section)
+    {
+        return Section.bSelected;
+    });
+    const ESettingLayer Target = Shown != nullptr && Shown->bPreference ? ESettingLayer::User : Data.Target;
+    const FString& File = Editor.GetApplication().GetSubsystem<MSettings>().GetFile(Target);
     return File.IsEmpty() ? FString::Format("Changes go to the {} layer for this run only: it has no file",
                                 FProjectSettingsSteps::GetLayerLabel(Editor, Target))
                           : FString::Format("Changes go to {}", File);
 }
 
-TArray<FSettingRowView> FProjectSettings::GetSettingRows(FProjectSettingsData& Data, MEditor& Editor, bool bEditing)
+TArray<FSettingRowView> FProjectSettings::GetSettingRows(const FProjectSettingsData& Data, MEditor& Editor)
 {
     TArray<FSettingRowView> Rows;
-    for (const FSettingInfo& Info : Editor.GetApplication().GetSettings().GetSettings())
+    for (const FSettingInfo& Info : Editor.GetApplication().GetSubsystem<MSettings>().GetSettings())
     {
         if (!FProjectSettingsSteps::IsListed(Data, Info))
         {
             continue;
         }
-        const ESettingLayer Target = FProjectSettingsSteps::GetTarget(Data, Info.Name);
-        FSettingRowView Row{.Name = Info.Name,
-            .DisplayName = FProjectSettingsSteps::GetDisplayName(Info.Name),
-            .Tooltip = FString::Format("{}\n{}", Info.Name, Info.Description)};
+        const ESettingLayer Target = Info.bPreference ? ESettingLayer::User : Data.Target;
+        FSettingRowView Row;
+        Row.Name = Info.Name;
+        Row.DisplayName = FProjectSettingsSteps::GetDisplayName(Info.Name);
+        Row.Tooltip = FString::Format("{}\n{}", Info.Name, Info.Description);
         Row.bChanged = Info.Source != ESettingLayer::Default;
         Row.bReadOnly = Info.bReadOnly;
-        FProjectSettingsSteps::SetField(Row, Data, Info, bEditing);
+        FProjectSettingsSteps::SetField(Row, Info);
         Row.LayerLabel = FProjectSettingsSteps::GetLayerLabel(Editor, Info.Source);
         Row.LayerTone = FProjectSettingsSteps::GetLayerTone(Info.Source);
         Row.bCheat = Info.bCheat;
@@ -163,40 +162,40 @@ FStringView FProjectSettings::GetNoRowsText(const FProjectSettingsData& Data)
     return Data.bModifiedOnly ? FStringView("No value here differs from its default.") : FStringView("No setting matches.");
 }
 
-FRunResult FProjectSettings::SetValue(const FProjectSettingsData& Data, MEditor& Editor, FStringView Name, FStringView Text)
+TResult<FString> FProjectSettings::SetValue(const FProjectSettingsData& Data, MEditor& Editor, FStringView Name, FStringView Text)
 {
-    return FProjectSettingsSteps::Warn(Editor.GetApplication().SetSetting(Name, Text, FProjectSettingsSteps::GetTarget(Data, Name)));
+    ENGINE_RETURN_IF_ERROR(Editor.GetApplication().SetSetting(Name, Text, FProjectSettingsSteps::GetTarget(Data, Editor, Name)));
+    return FString();
 }
 
-FRunResult FProjectSettings::SetOn(const FProjectSettingsData& Data, MEditor& Editor, const FSettingRowView& Row, bool bOn)
+TResult<FString> FProjectSettings::SetOn(const FProjectSettingsData& Data, MEditor& Editor, const FSettingRowView& Row, bool bOn)
 {
     return SetValue(Data, Editor, Row.Name, bOn ? "true" : "false");
 }
 
-FRunResult FProjectSettings::SetChoice(const FProjectSettingsData& Data, MEditor& Editor, const FSettingRowView& Row, int32 Choice)
+TResult<FString> FProjectSettings::SetChoice(const FProjectSettingsData& Data, MEditor& Editor, const FSettingRowView& Row, int32 Choice)
 {
     if (Choice < 0 || Choice >= Row.Choices.Num())
     {
-        return {};
+        return FString();
     }
     return SetValue(Data, Editor, Row.Name, Row.Choices[Choice]);
 }
 
-FRunResult FProjectSettings::TypeText(
-    FProjectSettingsData& Data, MEditor& Editor, const FSettingRowView& Row, FStringView Text, bool bSubmitted)
+TResult<void> FProjectSettings::CheckText(MEditor& Editor, const FSettingRowView& Row, FStringView Text)
 {
-    Data.Drafts.FindOrAdd(Row.Name) = FString(Text);
-    const TOptional<FSettingInfo> Info = Editor.GetApplication().GetSettings().FindSetting(Row.Name);
-    if (!bSubmitted || !Info.IsSet() || Info->Value == Text)
-    {
-        return {};
-    }
+    return Editor.GetApplication().GetSubsystem<MSettings>().CheckValue(Row.Name, Text);
+}
+
+TResult<FString> FProjectSettings::SetText(const FProjectSettingsData& Data, MEditor& Editor, const FSettingRowView& Row, FStringView Text)
+{
     return SetValue(Data, Editor, Row.Name, Text);
 }
 
-FRunResult FProjectSettings::Reset(const FProjectSettingsData& Data, MEditor& Editor, FStringView Name)
+TResult<FString> FProjectSettings::Reset(const FProjectSettingsData& Data, MEditor& Editor, FStringView Name)
 {
-    return FProjectSettingsSteps::Warn(Editor.GetApplication().ResetSetting(Name, FProjectSettingsSteps::GetTarget(Data, Name)));
+    ENGINE_RETURN_IF_ERROR(Editor.GetApplication().ResetSetting(Name, FProjectSettingsSteps::GetTarget(Data, Editor, Name)));
+    return FString();
 }
 
 void FProjectSettings::ToggleUnfolded(FProjectSettingsData& Data, FStringView Name)
@@ -210,7 +209,7 @@ void FProjectSettings::ToggleUnfolded(FProjectSettingsData& Data, FStringView Na
 TArray<FShortcutRowView> FProjectSettings::GetShortcutRows(const FProjectSettingsData& Data, MEditor& Editor)
 {
     // Which commands share keys, to warn about them
-    MSettings& Settings = Editor.GetApplication().GetSettings();
+    MSettings& Settings = Editor.GetApplication().GetSubsystem<MSettings>();
     TMap<FString, TArray<FString>> ByKeys;
     for (const FCommandDesc& Command : Editor.GetCommands().GetCommands())
     {
@@ -237,7 +236,10 @@ TArray<FShortcutRowView> FProjectSettings::GetShortcutRows(const FProjectSetting
         }
         const bool bRecording = Data.RecordingFor == Command.Id;
         const TArray<FString>* const Sharing = ByKeys.Find(Command.Shortcut);
-        FShortcutRowView Row{.Id = Command.Id, .Title = Command.Title, .Category = Command.Category};
+        FShortcutRowView Row;
+        Row.Id = Command.Id;
+        Row.Title = Command.Title;
+        Row.Category = Command.Category;
         Row.KeysLabel = bRecording ? FString("Press keys\xE2\x80\xA6")
                                    : (Command.Shortcut.IsEmpty() ? FString("\xE2\x80\x94") : Command.Shortcut);
         Row.bRecording = bRecording;
@@ -255,23 +257,25 @@ void FProjectSettings::ToggleRecording(FProjectSettingsData& Data, FStringView I
     Data.RecordingFor = Data.RecordingFor == Id ? FString() : FString(Id);
 }
 
-FRunResult FProjectSettings::TakeKeys(FProjectSettingsData& Data, MEditor& Editor, FStringView Pressed)
+TResult<FString> FProjectSettings::TakeKeys(FProjectSettingsData& Data, MEditor& Editor, FStringView Pressed)
 {
     if (Data.RecordingFor.IsEmpty() || Pressed.IsEmpty())
     {
-        return {};
+        return FString();
     }
     const FString Command = MoveTemp(Data.RecordingFor);
     Data.RecordingFor.Clear();
     if (Pressed == "Esc")
     {
-        return {};
+        return FString();
     }
     const FStringView Keys = Pressed == "Backspace" ? FStringView() : Pressed;
-    return FProjectSettingsSteps::Warn(Editor.GetApplication().SetSetting(FString::Format("keys.{}", Command), Keys, ESettingLayer::User));
+    ENGINE_RETURN_IF_ERROR(Editor.GetApplication().SetSetting(FString::Format("keys.{}", Command), Keys, ESettingLayer::User));
+    return FString();
 }
 
-FRunResult FProjectSettings::ResetKeys(MEditor& Editor, FStringView Id)
+TResult<FString> FProjectSettings::ResetKeys(MEditor& Editor, FStringView Id)
 {
-    return FProjectSettingsSteps::Warn(Editor.GetApplication().ResetSetting(FString::Format("keys.{}", Id), ESettingLayer::User));
+    ENGINE_RETURN_IF_ERROR(Editor.GetApplication().ResetSetting(FString::Format("keys.{}", Id), ESettingLayer::User));
+    return FString();
 }

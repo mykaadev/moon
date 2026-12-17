@@ -38,6 +38,9 @@ struct FProjectEntry final
     /** True when the project names a startup scene */
     bool bHasStartupScene = false;
 
+    /** True when the project has C++ of its own, so it is built before it opens */
+    bool bHasCode = false;
+
     /** True when the .project file is still where the list says */
     bool bExists = false;
 };
@@ -56,7 +59,7 @@ struct FProjectStatus final
 struct FBrowserNotice final
 {
     /** How serious it is */
-    EUINotify Kind = EUINotify::Info;
+    EUINotify Type = EUINotify::Info;
 
     /** What it says */
     FString Text;

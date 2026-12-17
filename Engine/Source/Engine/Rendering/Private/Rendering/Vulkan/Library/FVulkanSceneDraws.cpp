@@ -1,6 +1,7 @@
 #include "Rendering/Vulkan/Library/FVulkanSceneDraws.h"
 
 #include "Rendering/Vulkan/FVulkanBarriers.h"
+#include "Rendering/Vulkan/Library/FVulkanPipelines.h"
 #include "Rendering/Vulkan/MVulkanAssetStore.h"
 #include "Rendering/Vulkan/MVulkanDevice.h"
 #include "Rendering/Vulkan/MVulkanFrames.h"
@@ -42,25 +43,22 @@ TArray<MInstanceScene::FBatch> FVulkanSceneDraws::WriteDraws(
     for (int32 Draw = 0; Draw < BatchCount; ++Draw)
     {
         const MInstanceScene::FBatch& Batch = All[Order[Draw]];
-        Draws[Draw] = {.IndexCount = Batch.Run.IndexCount,
-            .InstanceCount = 0,
-            .FirstIndex = Batch.Run.FirstIndex,
-            .VertexOffset = Batch.Run.VertexOffset,
-            .FirstInstance = FirstInstance,
-            .RunStart = 0,
-            .DrawCount = 0,
-            .Unused = 0};
-        BatchDraws[Order[Draw]] = {.Draw = static_cast<uint32>(Draw),
-            .LodError = Batch.Run.LodError,
-            .NextLodError = Batch.Run.NextLodError,
-            .Unused = 0};
+        FDrawCommand& Command = Draws[Draw];
+        Command.IndexCount = Batch.Run.IndexCount;
+        Command.FirstIndex = Batch.Run.FirstIndex;
+        Command.VertexOffset = Batch.Run.VertexOffset;
+        Command.FirstInstance = FirstInstance;
+        FBatchDraw BatchDraw;
+        BatchDraw.Corner = Batch.Run.Corner;
+        BatchDraw.Draw = static_cast<uint32>(Draw);
+        BatchDraw.LodError = Batch.Run.LodError;
+        BatchDraw.NextLodError = Batch.Run.NextLodError;
+        BatchDraws[Order[Draw]] = BatchDraw;
         FirstInstance += static_cast<uint32>(Batch.Count);
         Batches.Add(Batch);
     }
 
-    // Each other view has the same draws, with a visible list of its own after the camera's. Each draw knows the run it
-    // is issued in: the camera's runs, also those of its second pass, split by state, the cascades' by page and cut-out
-    // alone
+    // Each other view has the same draws, with its own visible list after the camera's
     MarkRuns(Batches, false, Draws, 0);
     for (int32 View = 1; View < ViewCount; ++View)
     {
@@ -104,8 +102,7 @@ void FVulkanSceneDraws::DrawBatches(FVulkanScenePass& Pass, int32 FirstCommand, 
             Bound = RunPipeline;
             if (RunPipeline == EScenePipeline::MaskedShadow)
             {
-                // Shadows draw every face. Binding the plain shadow pipeline, whose faces are fixed, drops these, so
-                // each bind sets them again
+                // Shadows draw every face; each bind sets these again, as the plain pipeline drops them
                 vkCmdSetCullMode(Commands, VK_CULL_MODE_NONE);
                 vkCmdSetFrontFace(Commands, VK_FRONT_FACE_COUNTER_CLOCKWISE);
             }
@@ -138,10 +135,35 @@ void FVulkanSceneDraws::DrawBatches(FVulkanScenePass& Pass, int32 FirstCommand, 
     }
 }
 
+void FVulkanSceneDraws::Draw(FVulkanScenePass& Pass, EScenePipeline Pipeline)
+{
+    Pass.Pipelines->Bind(Pass.Commands, Pipeline);
+    DrawBound(Pass, 3, 1);
+}
+
+void FVulkanSceneDraws::DrawOver(FVulkanScenePass& Pass, FVulkanImage& Target, EScenePipeline Pipeline, bool bLoad)
+{
+    BeginOver(Pass, Target, bLoad);
+    Draw(Pass, Pipeline);
+    vkCmdEndRendering(Pass.Commands);
+}
+
+void FVulkanSceneDraws::DrawBound(FVulkanScenePass& Pass, uint32 Corners, uint32 Instances)
+{
+    vkCmdDraw(Pass.Commands, Corners, Instances, 0, 0);
+    Pass.Frames->CountDraws(1);
+}
+
+void FVulkanSceneDraws::BeginOver(FVulkanScenePass& Pass, FVulkanImage& Target, bool bLoad)
+{
+    FVulkanPipelines::BeginRendering(Pass.Commands, VkRect2D(VkOffset2D(0, 0), Target.Extent), Target.View,
+        VK_NULL_HANDLE, bLoad ? VK_ATTACHMENT_LOAD_OP_LOAD : VK_ATTACHMENT_LOAD_OP_DONT_CARE);
+    FVulkanPipelines::SetFullViewport(Pass.Commands, Target.Extent);
+}
+
 int32 FVulkanSceneDraws::GetRunEnd(TArrayView<const MInstanceScene::FBatch> Batches, int32 Start, bool bShadows)
 {
-    // The batches are sorted by page, then by state, so a page's draws lie side by side, and within it those of each
-    // state, the cut-out ones last
+    // Batches are sorted by page, then state, the cut-out ones last
     static constexpr int32 MostDrawsPerCall = 65535;
     const uint8 Bits = bShadows ? MInstanceScene::StateMasked : 0xFF;
     const MInstanceScene::FBatch& First = Batches[Start];
@@ -186,11 +208,11 @@ FVector2 FVulkanSceneDraws::SetSceneViewport(FVulkanScenePass& Pass)
 {
     const FDrawScene& Scene = *Pass.Scene;
     const FVector2 Position = Scene.ViewportPosition;
-    const FVector2 Size{FMath::Max(Scene.ViewportSize.X, 1.0f), FMath::Max(Scene.ViewportSize.Y, 1.0f)};
-    const VkViewport Viewport{Position.X, Position.Y, Size.X, Size.Y, 0.0f, 1.0f};
-    const VkOffset2D Corner{
-        static_cast<int32>(FMath::Max(Position.X, 0.0f)), static_cast<int32>(FMath::Max(Position.Y, 0.0f))};
-    const VkRect2D Scissor{Corner, Pass.Size};
+    const FVector2 Size = FVector2(FMath::Max(Scene.ViewportSize.X, 1.0f), FMath::Max(Scene.ViewportSize.Y, 1.0f));
+    const VkViewport Viewport = VkViewport(Position.X, Position.Y, Size.X, Size.Y, 0.0f, 1.0f);
+    const VkOffset2D Corner = VkOffset2D(
+        static_cast<int32>(FMath::Max(Position.X, 0.0f)), static_cast<int32>(FMath::Max(Position.Y, 0.0f)));
+    const VkRect2D Scissor = VkRect2D(Corner, Pass.Size);
     vkCmdSetViewport(Pass.Commands, 0, 1, &Viewport);
     vkCmdSetScissor(Pass.Commands, 0, 1, &Scissor);
     return Size;

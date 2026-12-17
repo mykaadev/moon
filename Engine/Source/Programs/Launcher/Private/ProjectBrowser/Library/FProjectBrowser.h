@@ -3,16 +3,16 @@
 #include "CoreMinimal.h"
 #include "ProjectBrowser/Data/FProjectBrowserData.h"
 
-// The project browser's work: the recent projects, new projects from templates, and the build that opens a project
+// The project browser's work: recent projects, new projects and the opening build
 class FProjectBrowser final
 {
 public: // Functions
     FProjectBrowser() = delete;
 
-    /** Reads the settings, fills the project list (with the projects next to the engine on a first run) and finds the templates */
-    static void Start(FProjectBrowserData& Data, FStringView EngineDirectory, FStringView SettingsPath);
+    /** Reads the settings, fills the project list, finds templates and opens ProjectFile */
+    static void Start(FProjectBrowserData& Data, FStringView EngineDirectory, FStringView SettingsPath, FStringView ProjectFile);
 
-    /** Takes what the dialogs chose and follows the build. True when the project's program started and the launcher's work is done */
+    /** Takes what the dialogs chose and follows the build; true when the project's program started */
     [[nodiscard]] static bool Update(FProjectBrowserData& Data);
 
     /** Hands over the messages waiting to be shown, and forgets them */
@@ -23,6 +23,9 @@ public: // Functions
 
     /** Selects the project at Index */
     static void SelectProject(FProjectBrowserData& Data, int32 Index);
+
+    /** Loads the picture of each template that has one, once for each file */
+    static void LoadTemplatePictures(FProjectBrowserData& Data, class MRenderer& Renderer);
 
     /** Selects the template at Index */
     static void SelectTemplate(FProjectBrowserData& Data, int32 Index);
@@ -48,7 +51,7 @@ public: // Functions
     /** Chooses the build configuration at Index, unless a build runs */
     static void SetConfiguration(FProjectBrowserData& Data, int32 Index);
 
-    /** Builds the project and starts its game, or its editor */
+    /** Starts the project's game, or its editor; a project with C++ is built first */
     static void OpenProject(FProjectBrowserData& Data, FStringView ProjectFile, EBuildTarget Target = EBuildTarget::Game);
 
     /** Asks for a .project file to open */
@@ -93,7 +96,7 @@ public: // Functions
     /** Whether the form's name can become a project; the error says why not */
     [[nodiscard]] static TResult<void> ValidateNewProject(const FProjectBrowserData& Data);
 
-    /** What built the launcher: the compiler, CMake and ccache */
+    /** What built the launcher */
     [[nodiscard]] static TArray<FToolchainLine> GetToolchain();
 
     /** A project tile's color, picked from the project's name */

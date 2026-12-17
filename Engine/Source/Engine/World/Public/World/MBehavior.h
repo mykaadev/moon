@@ -4,34 +4,17 @@
 #include "World/MEntity.h"
 #include "World/WorldTypes.h"
 
-// A script on one entity: the ship's controls, a rock's spin, a door that opens when the player
-// is near. An entity holds as many behaviors as it needs, and they work together: each finds
-// the others on its entity, and reaches other entities through references. Components hold the
-// data the engine reads, such as a sprite or a body; behaviors hold their own variables and
-// change the entity. The world runs behaviors of entities that are active, each step of their
-// tick group, after the subsystems, in the order they were added. A behavior's MPROPERTY variables
-// show in Details and are saved in scenes and prefabs, once its type is registered with the
-// application's component types:
-//
-//     class MSpinner final : public MBehavior
-//     {
-//     public:
-//         void OnUpdate(float DeltaTime) override { GetEntity().Edit<FTransformComponent>().Local.Rotation.Yaw += Speed * DeltaTime; }
-//         MPROPERTY(EditAnywhere)
-//         float Speed = 90.0f;
-//     };
-//
-//     Rock.AddBehavior<MSpinner>().Speed = 45.0f;
+// A script on one entity, such as a ship's controls; its MPROPERTY variables show in Details
 class MBehavior
 {
 public: // Functions
     /** Virtual, so the world can destroy any behavior */
     virtual ~MBehavior() = default;
 
-    /** Runs once when the entity is first active, before the behaviors added with it start, even while switched off; saved values are read, so find others and bind events here */
+    /** Runs once when the entity is first active, before added behaviors start */
     virtual void OnSetup() {}
 
-    /** Runs each time the behavior begins to run: after OnSetup when it is on, and whenever it, or its entity, is switched back on */
+    /** Runs each time the behavior begins to run: after OnSetup, and when switched on */
     virtual void OnEnable() {}
 
     /** Runs once, before the behavior's first step, after its first OnEnable */
@@ -43,16 +26,16 @@ public: // Functions
     /** Runs once for each frame, with real time */
     virtual void OnUpdate([[maybe_unused]] float DeltaTime) {}
 
-    /** Runs each time the behavior stops running: it or its entity is switched off, or it goes while running */
+    /** Runs each time the behavior stops running */
     virtual void OnDisable() {}
 
     /** Runs once when a set-up behavior goes: removed, its entity destroyed, or its world ended */
     virtual void OnDestroy() {}
 
-    /** Runs after its values are set from outside its code, also while it is only edited: keep them in range and work out what follows from them */
+    /** Runs after its values are set from outside its code; keep them in range */
     virtual void OnValidate() {}
 
-    /** Runs when the world's origin moved by Offset: every location in it is now Offset less, so a location the behavior keeps moves too */
+    /** Runs when the world's origin moved by Offset, so kept locations must move too */
     virtual void OnOriginShifted([[maybe_unused]] const FVector& Offset) {}
 
     /** The entity it is on */
@@ -61,7 +44,7 @@ public: // Functions
     /** The world of its entity */
     [[nodiscard]] class MWorld& GetWorld() const { return *Entity.GetWorld(); }
 
-    /** The first behavior of BehaviorType, or of a type derived from it, on the same entity; null when there is none */
+    /** The first behavior of BehaviorType, or a derived type, on the same entity; else null */
     template <typename BehaviorType>
     [[nodiscard]] BehaviorType* FindBehavior() const
     {
@@ -93,7 +76,7 @@ private:
 
 private: // Variables
     /** The entity it is on */
-    MEntity Entity{};
+    MEntity Entity;
 
     /** When it runs in a step */
     ETickGroup TickGroup = ETickGroup::PrePhysics;

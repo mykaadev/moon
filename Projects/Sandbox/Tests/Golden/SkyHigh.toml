@@ -1,0 +1,9 @@
+# The same sky from 30 km up, where it is nearly black above and the horizon is curved
+[Golden]
+Scene = "d7612e4e-9210-5d21-bd6e-7774f2518af7"
+Frames = 60
+Width = 640
+Height = 360
+Exec = "camera High"
+Tolerance = 6
+MaxDifferentPercent = 0.5

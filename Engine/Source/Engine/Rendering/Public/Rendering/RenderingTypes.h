@@ -21,10 +21,10 @@ struct FRenderVertex final
     FColor Color = FColor::White();
 
     /** The point of the texture, from 0 to 1 across and down */
-    FVector2 TextureCoordinate{};
+    FVector2 TextureCoordinate;
 };
 
-// What a 3D view shows
+// What the shaders of a 3D view draw, numbered as the shaders number them
 enum class ESceneViewMode : uint8
 {
     /** The lit scene, exposed and tonemapped */
@@ -69,7 +69,7 @@ enum class ESceneViewMode : uint8
     /** The meshes sent to the GPU this frame in orange, over the others in gray */
     Uploaded,
 
-    /** The meshes drawn because the camera saw them last frame, and those occlusion culling's second test found */
+    /** The meshes seen last frame, and those occlusion culling's second test found */
     Occlusion,
 };
 
@@ -106,7 +106,7 @@ enum class EDepthTest : uint8
 };
 
 // What a shape drawn in a 3D scene is
-enum class EShapeKind : uint32
+enum class EShapeType : uint32
 {
     Line,      // A line between two points, some pixels wide
     Point,     // A square some pixels across
@@ -123,6 +123,103 @@ struct FShadowMapArea final
     /** The texels across and down; 0 for an empty area */
     int32 Width = 0;
     int32 Height = 0;
+};
+
+// The stars that a view sees behind its sky
+struct FRenderStars final
+{
+    /** How the whole sky of stars is turned: its up axis points at the pole star */
+    FQuat Rotation;
+
+    /** How bright the stars are on the screen, and the Milky Way; 0 for none */
+    float Brightness = 1.0f;
+    float MilkyWay = 1.0f;
+};
+
+// The moon that a view sees in its sky. Its phase follows from where the sky's sun is
+struct FRenderMoon final
+{
+    /** Its light travels along the forward axis, and the up axis is its north */
+    FQuat Rotation;
+
+    /** How large it is, as times the real one */
+    float Size = 2.0f;
+
+    /** Its light on the ground when it is full and overhead, in lux, times its color */
+    FLinearColor Light;
+};
+
+// The layer of clouds that a view sees in its sky
+struct FRenderClouds final
+{
+    /** How much of the sky they cover, how thick they are, and how large each is */
+    float Coverage = 0.4f;
+    float Density = 1.0f;
+    float Size = 1.0f;
+
+    /** How high above the sky's ground their bottoms are, in kilometers */
+    float Bottom = 1.5f;
+    float Thickness = 1.5f;
+
+    /** Where the eye is over them, which the wind moves, in kilometers */
+    FVector2 Place;
+
+    /** True when they throw shadows */
+    bool bCastShadows = true;
+};
+
+// The air a view sees the sky through, worked out on the GPU
+struct FRenderSky final
+{
+    /** The direction the sky's sun light travels, and its noon ground light in lux */
+    FVector SunDirection = FVector(0.0f, 0.0f, -1.0f);
+    FLinearColor SunLight;
+
+    /** The stars, the moon and the clouds; unset for none */
+    TOptional<FRenderStars> Stars;
+    TOptional<FRenderMoon> Moon;
+    TOptional<FRenderClouds> Clouds;
+
+    /** True when the view's own sun is the moon */
+    bool bMoonlight = false;
+
+    /** How high the eye is above the ground, in kilometers */
+    float Height = 0.0f;
+
+    /** The planet's radius, in kilometers */
+    float PlanetRadius = 6360.0f;
+
+    /** How much air there is, and how much dust and water it carries */
+    float AirDensity = 1.0f;
+    float Haze = 1.0f;
+
+    /** How much of the light the ground sends back up, per color */
+    FLinearColor GroundColor;
+
+    /** True to draw the planet's ground below the horizon */
+    bool bShowGround = false;
+
+    /** True to fade far surfaces into the sky behind them */
+    bool bFadeDistance = true;
+};
+
+// A fog a view looks through, thick below a height and thinner above it
+struct FRenderFog final
+{
+    /** How high the eye is above the height where the fog starts to thin, in centimeters */
+    float Above = 0.0f;
+
+    /** How far one sees in the thickest fog, until a fiftieth of the contrast is left, in centimeters */
+    float Visibility = 100000.0f;
+
+    /** The height over which the fog thins to about a third, in centimeters */
+    float Height = 1000.0f;
+
+    /** The share of light that it sends on, per color */
+    FLinearColor Color;
+
+    /** True when the sun's shadows cut beams out of the fog */
+    bool bLightShafts = true;
 };
 
 // How a 3D scene is seen and lit: the eye, its lens and exposure, the sun and the sky
@@ -147,7 +244,7 @@ struct FSceneView final
     float NearClip = 10.0f;
 
     /** The direction the sun's light travels */
-    FVector SunDirection{0.0f, 0.0f, -1.0f};
+    FVector SunDirection = FVector(0.0f, 0.0f, -1.0f);
 
     /** The sun's light in lux, times its color; black for no sun */
     FLinearColor SunLight;
@@ -155,11 +252,17 @@ struct FSceneView final
     /** The sky's light in nits, times its color */
     FLinearColor SkyLight;
 
-    /** How much of the sun's and the sky's light the ground sends back up, per color; black for no light from below */
+    /** How much of the sun's and the sky's light the ground sends back up */
     FLinearColor GroundAlbedo;
 
+    /** The sky around the scene, giving the light from all around; unset for none */
+    TOptional<FRenderSky> Sky;
+
+    /** The fog the scene lies in; unset for none */
+    TOptional<FRenderFog> Fog;
+
     /** How the eye exposes the scene's light and turns it into display colors */
-    FExposureSettings Exposure{};
+    FExposureSettings Exposure;
 
     /** The share of the scene's light that bloom spreads around, from 0 to 1 */
     float BloomIntensity = 0.04f;
@@ -168,21 +271,18 @@ struct FSceneView final
     bool bSunShadows = false;
 
     /** How the sun's shadows are cut into cascades and drawn */
-    FShadowSettings Shadows{};
+    FShadowSettings Shadows;
 
     /** What the view shows */
     ESceneViewMode ViewMode = ESceneViewMode::Lit;
 
-    /**
-     * True to draw over the scene the part of the view each shadow cascade culls its casters by, with lines from its
-     * corners toward the sun
-     */
+    /** The colors the view mode's shaders draw with, in display space; none for a mode without a ramp */
+    TArrayView<const FColor> Ramp = {};
+
+    /** True to draw each cascade's culling volume over the scene */
     bool bCascadeVolumes = false;
 
-    /**
-     * World to clip space, relative to another eye, that the camera culls by instead of its own; unset to cull by what
-     * it sees
-     */
+    /** World to clip space relative to another eye, to cull by; unset to cull by what it sees */
     TOptional<FMatrix44> CullViewProjection;
 
     /** Where the eye is, seen from the eye that CullViewProjection belongs to, in centimeters */
@@ -191,14 +291,29 @@ struct FSceneView final
     /** World to clip space over a viewport of ViewportSize pixels, relative to the eye */
     [[nodiscard]] FMatrix44 GetViewProjection(FVector2 ViewportSize) const;
 
-    /**
-     * The width and height shown at Depth in front of the eye, over a viewport of ViewportSize pixels: with perspective
-     * they grow with depth, without they are the same at every depth
-     */
+    /** The width and height shown at Depth over a viewport of ViewportSize pixels */
     [[nodiscard]] FVector2 GetShownSize(FVector2 ViewportSize, float Depth) const;
 
     /** The tangent of half the vertical field of view, kept between 1 and 170 degrees */
     [[nodiscard]] float GetTanHalfFieldOfView() const;
+
+    /** True with perspective, false for a flat view */
+    [[nodiscard]] bool IsPerspective() const { return Projection == ECameraProjection::Perspective; }
+
+    /** The direction that the middle of the picture looks along */
+    [[nodiscard]] FVector GetForward() const { return Rotation.RotateVector(FVector::Forward()); }
+
+    /** The way from the picture's middle to its right edge, a centimeter in front of the eye */
+    [[nodiscard]] FVector GetPictureRight(FVector2 ViewportSize) const
+    {
+        return Rotation.RotateVector(FVector::Right()) * (GetShownSize(ViewportSize, 1.0f).X * 0.5f);
+    }
+
+    /** The same to the picture's top edge */
+    [[nodiscard]] FVector GetPictureUp(FVector2 ViewportSize) const
+    {
+        return Rotation.RotateVector(FVector::Up()) * (GetShownSize(ViewportSize, 1.0f).Y * 0.5f);
+    }
 };
 
 // What frozen culling keeps of the view it froze
@@ -210,10 +325,7 @@ struct FFrozenCulling final
     /** Where the frozen eye is, in the universe, so moving the world's origin leaves it in place */
     FDoubleVector Eye;
 
-    /**
-     * The corners of what it saw, relative to the frozen eye: four near, then four far, each four from the top left,
-     * clockwise
-     */
+    /** The corners of what it saw, relative to the frozen eye: four near, then four far */
     TStaticArray<FVector, 8> Corners;
 
     /** The serial number of the world it froze in */
@@ -227,7 +339,7 @@ struct FRenderLight final
     FVector Position;
 
     /** The direction it shines along, for a spot light */
-    FVector Direction{1.0f, 0.0f, 0.0f};
+    FVector Direction = FVector(1.0f, 0.0f, 0.0f);
 
     /** Its brightness along its axis in candela, times its color */
     FLinearColor Intensity;
@@ -238,10 +350,7 @@ struct FRenderLight final
     /** The cosine of the angle from its axis inside which it shines fully */
     float CosInner = -1.0f;
 
-    /**
-     * The cosine of the angle from its axis where its light ends, always below the inner one so the cone fades between
-     * them; below -1 for a point light, which shines all around
-     */
+    /** The cosine of the angle where its light ends; below -1 for a point light */
     float CosOuter = -2.0f;
 };
 
@@ -249,7 +358,10 @@ struct FRenderLight final
 struct FRenderMesh final
 {
     /** The mesh */
-    FAssetId Mesh{};
+    FAssetId Mesh;
+
+    /** The material that takes the place of the mesh's own ones; empty for those */
+    FAssetId Material;
 
     /** Where it is, in the world */
     FTransform Transform;
@@ -260,6 +372,9 @@ struct FRenderMesh final
     /** True when it casts shadows from the sun */
     bool bCastShadows = true;
 
+    /** True for a cube whose round edges keep their width under any scale */
+    bool bKeepRoundEdges = false;
+
     /** Multiplies the light it gives off */
     float EmissiveScale = 1.0f;
 
@@ -269,7 +384,7 @@ struct FRenderMesh final
     /** True when it moved this step */
     bool bMoved = false;
 
-    /** The number of the entity it draws, which colors it in the Instances view; every bit flipped for a mesh of the overlay world, so no scene entity shares it */
+    /** The entity number it draws, which colors it in the Instances view */
     uint32 Id = 0;
 
     /** The instance slot it fills in the renderer, the same from frame to frame while its entity draws */
@@ -279,10 +394,7 @@ struct FRenderMesh final
     uint64 PartKey = 0;
 };
 
-// The meshes a tool outlines over the scene: a line hugging what is selected, fainter where something covers it, and a
-// faint one around what the mouse is over. Each list holds the numbers of the entities whose meshes it outlines
-//
-//     Frame.Outline = {.Selected = {Crate.GetNumber()}, .Color = Accent};
+// The meshes a tool outlines over the scene: the selection and the mouse hover
 struct FRenderOutline final
 {
     /** The entities drawn with the full outline */
@@ -299,6 +411,25 @@ struct FRenderOutline final
 
     /** True when nothing is outlined, so the scene skips the outline's passes */
     [[nodiscard]] bool IsEmpty() const { return Selected.IsEmpty() && Hovered.IsEmpty(); }
+};
+
+// A grid of squares on a world plane, drawn over the scene to the horizon
+struct FRenderGrid final
+{
+    /** The corner the squares are counted from, in centimeters of the world */
+    FDoubleVector Origin;
+
+    /** The plane's two sides, each of length 1 and square to the other; the ground unless set */
+    FVector AxisX = FVector(1.0f, 0.0f, 0.0f);
+    FVector AxisY = FVector(0.0f, 1.0f, 0.0f);
+
+    /** The lines' color, and that of the lines through the origin along AxisX and AxisY */
+    FColor Color = FColor::White();
+    FColor ColorX = FColor::White();
+    FColor ColorY = FColor::White();
+
+    /** Pixels per point of the display: the least width of a line */
+    float Scale = 1.0f;
 };
 
 // A texture loaded into GPU memory from an image, as the textures view lists it
@@ -322,5 +453,5 @@ struct FResidentTexture final
     int64 Bytes = 0;
 };
 
-// Finds the texture of the image asset Id, read as display-encoded color when bSrgb is true; null when it has none
+// Finds the texture of the image asset Id; null when it has none
 using FFindAssetTexture = TFunction<TSharedPtr<class MTexture>(FAssetId Id, bool bSrgb)>;

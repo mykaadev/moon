@@ -1,5 +1,6 @@
 #include "Components/Data/Components.h"
 #include "Components/MComponentRegistry.h"
+#include "Settings/MSettings.h"
 #include "World/FScenePlane.h"
 #include "World/MWorld.h"
 
@@ -32,7 +33,7 @@ public: // Functions
     void OnFixedUpdate(float) override
     {
         Log.Add(Name);
-        if (FCounterComponent* const Counter = GetEntity().FindToEdit<FCounterComponent>())
+        if (FCounterComponent* const Counter = GetEntity().FindComponentToEdit<FCounterComponent>())
         {
             ++Counter->Count;
         }
@@ -62,15 +63,15 @@ TEST_CASE("Entities hold components, are found by name, and their handles turn i
     const MEntity Rock = World->CreateEntity("Rock");
     CHECK(Rock.IsValid());
     CHECK(Rock.GetName() == "Rock");
-    Rock.Add<FCounterComponent>({.Count = 4});
-    CHECK(Rock.Get<FCounterComponent>().Count == 4);
-    CHECK(Rock.Has<FCounterComponent>());
-    CHECK(Rock.Find<FTransformComponent>() == nullptr);
-    CHECK(World->Find("Rock") == Rock);
-    CHECK_FALSE(World->Find("Ship").IsValid());
+    Rock.AddComponent<FCounterComponent>().Count = 4;
+    CHECK(Rock.GetComponent<FCounterComponent>().Count == 4);
+    CHECK(Rock.HasComponent<FCounterComponent>());
+    CHECK(Rock.FindComponent<FTransformComponent>() == nullptr);
+    CHECK(World->FindEntity("Rock") == Rock);
+    CHECK_FALSE(World->FindEntity("Ship").IsValid());
 
-    Rock.Remove<FCounterComponent>();
-    CHECK_FALSE(Rock.Has<FCounterComponent>());
+    Rock.RemoveComponent<FCounterComponent>();
+    CHECK_FALSE(Rock.HasComponent<FCounterComponent>());
 
     Rock.Destroy();
     CHECK_FALSE(Rock.IsValid());
@@ -87,8 +88,8 @@ TEST_CASE("Tools list an entity's components by their type names")
 {
     TUniquePtr<MWorld> World = MWorld::Create();
     const MEntity Rock = World->CreateEntity("Rock");
-    Rock.Add<FTransformComponent>();
-    Rock.Add<FCounterComponent>();
+    Rock.AddComponent<FTransformComponent>();
+    Rock.AddComponent<FCounterComponent>();
     const MEntity Ship = World->CreateEntity("Ship");
 
     const TArray<FString> Names = World->GetComponentNames(Rock);
@@ -106,32 +107,32 @@ TEST_CASE("The component registry finds, adds and removes reflected components b
 {
     TUniquePtr<MWorld> World = MWorld::Create();
     MComponentRegistry Registry;
-    const FComponentType* const Sprite = Registry.Find("FSpriteComponent");
+    const FComponentType* const Sprite = Registry.FindComponentType("FSpriteComponent");
     REQUIRE(Sprite != nullptr);
     CHECK(Sprite->Struct->DisplayName == "Sprite");
-    CHECK(Registry.Find("FCounterComponent") == nullptr);
+    CHECK(Registry.FindComponentType("FCounterComponent") == nullptr);
 
     const MEntity Rock = World->CreateEntity("Rock");
     CHECK(Sprite->Find(Rock) == nullptr);
     Sprite->Add(Rock);
     REQUIRE(Sprite->Find(Rock) != nullptr);
-    CHECK(Rock.Get<FSpriteComponent>().Size == FVector2{100.0f, 100.0f});
+    CHECK(Rock.GetComponent<FSpriteComponent>().Size == FVector2(100.0f, 100.0f));
 
     // A property writes through to the entity's component
     const FPropertyInfo& DrawOrder = Sprite->Struct->Properties[3];
     CHECK(DrawOrder.Name == "DrawOrder");
-    DrawOrder.Get<int32>(Sprite->Find(Rock)) = 4;
-    CHECK(Rock.Get<FSpriteComponent>().DrawOrder == 4);
+    DrawOrder.GetValue<int32>(Sprite->Find(Rock)) = 4;
+    CHECK(Rock.GetComponent<FSpriteComponent>().DrawOrder == 4);
 
     Sprite->Remove(Rock);
-    CHECK_FALSE(Rock.Has<FSpriteComponent>());
+    CHECK_FALSE(Rock.HasComponent<FSpriteComponent>());
 
     // The name holds the entity's name, and the transform's location is a vector inside it
-    const FComponentType* const Transform = Registry.Find("FTransformComponent");
+    const FComponentType* const Transform = Registry.FindComponentType("FTransformComponent");
     REQUIRE(Transform != nullptr);
     REQUIRE(Transform->Struct->Properties.Num() == 1);
-    CHECK(Transform->Struct->Properties[0].Kind == EPropertyKind::Struct);
-    CHECK(Transform->Struct->Properties[0].Struct->Properties[0].Kind == EPropertyKind::Vector);
+    CHECK(Transform->Struct->Properties[0].Type == EPropertyType::Struct);
+    CHECK(Transform->Struct->Properties[0].Struct->Properties[0].Type == EPropertyType::Vector);
     const int32 Count = Registry.GetTypes().Num();
     Registry.Register<FSpriteComponent>();
     CHECK(Registry.GetTypes().Num() == Count);
@@ -142,7 +143,7 @@ TEST_CASE("Behaviors sit on entities, start once, and run in each tick group in 
     TArray<FString> Log;
     TUniquePtr<MWorld> World = MWorld::Create();
     const MEntity Door = World->CreateEntity("Door");
-    Door.Add<FCounterComponent>();
+    Door.AddComponent<FCounterComponent>();
     const MEntity Lamp = World->CreateEntity("Lamp");
     Door.AddBehavior<MCount>(Log, "late", ETickGroup::Late);
     Lamp.AddBehavior<MCount>(Log, "pre", ETickGroup::PrePhysics);
@@ -153,7 +154,7 @@ TEST_CASE("Behaviors sit on entities, start once, and run in each tick group in 
 
     World->FixedUpdate(1.0f / 60.0f);
     CHECK(Log == TArray<FString>{"late start", "pre start", "post start", "pre2 start", "pre", "pre2", "post", "late"});
-    CHECK(Door.Get<FCounterComponent>().Count == 3);
+    CHECK(Door.GetComponent<FCounterComponent>().Count == 3);
 
     Log.SetNum(0);
     World->FixedUpdate(1.0f / 60.0f);
@@ -265,8 +266,7 @@ TEST_CASE("A behavior is set up, enabled and started in rounds, follows its swit
     MLifecycle& Shield = Ship.AddBehavior<MLifecycle>(Log, "shield");
     Shield.SetEnabled(false);
 
-    // Every new behavior is set up before any is enabled, and enabled before any starts; a switched-off one is only set up.
-    // What OnSetup adds joins the same pass
+    // Every new behavior is set up before any is enabled, and enabled before any starts
     World->FixedUpdate(1.0f);
     CHECK(Log == TArray<FString>{"engine setup", "shield setup", "engine's partner setup", "engine enable", "engine's partner enable", "engine start", "engine's partner start", "engine step", "engine's partner step"});
 
@@ -277,7 +277,7 @@ TEST_CASE("A behavior is set up, enabled and started in rounds, follows its swit
     World->FixedUpdate(1.0f);
     CHECK(Log == TArray<FString>{"engine disable", "shield enable", "shield start", "shield step", "engine's partner step"});
 
-    // Back on, it is enabled again but does not start again; the entity switched off disables them all
+    // Back on, it is enabled again but does not start again
     Log.SetNum(0);
     Engine.SetEnabled(true);
     World->FixedUpdate(1.0f);
@@ -289,7 +289,7 @@ TEST_CASE("A behavior is set up, enabled and started in rounds, follows its swit
     Ship.SetActive(true);
     World->FixedUpdate(1.0f);
 
-    // Destroyed while running: disabled first, then destroyed, in the entity's order; the entity owns them
+    // Destroyed while running: disabled first, then destroyed, in the entity's order
     Log.SetNum(0);
     CHECK(Ship.GetBehaviors().Num() == 3);
     Ship.Destroy();
@@ -315,11 +315,10 @@ TEST_CASE("Subsystems are found by type; a session subsystem outlives its world 
     MScoreKeeper& Scores = Session.AddSubsystem<MScoreKeeper>(ETickGroup::PrePhysics);
     TArray<FString> Log;
     {
-        TUniquePtr<MWorld> World = MWorld::Create();
-        World->SetSession(&Session);
+        TUniquePtr<MWorld> World = MWorld::Create(nullptr, EWorldType::Game, &Session);
         World->CreateEntity("Counter").AddBehavior<MCount>(Log, "count");
-        CHECK(World->GetSubsystem<MScoreKeeper>() == &Scores);
-        World->GetSubsystem<MScoreKeeper>()->Score = 7;
+        CHECK(World->FindSubsystem<MScoreKeeper>() == &Scores);
+        World->FindSubsystem<MScoreKeeper>()->Score = 7;
         World->FixedUpdate(1.0f / 60.0f);
         World->FixedUpdate(1.0f / 60.0f);
     }
@@ -327,16 +326,140 @@ TEST_CASE("Subsystems are found by type; a session subsystem outlives its world 
     CHECK(Scores.Steps == 2);
 
     // A new world, as when Play starts again: the session's subsystem kept its state
-    TUniquePtr<MWorld> Next = MWorld::Create();
-    Next->SetSession(&Session);
-    CHECK(Next->GetSubsystem<MScoreKeeper>()->Score == 7);
+    TUniquePtr<MWorld> Next = MWorld::Create(nullptr, EWorldType::Game, &Session);
+    CHECK(Next->FindSubsystem<MScoreKeeper>()->Score == 7);
 
     // A world subsystem of the same type goes first, and lives only as long as its world
     MScoreKeeper& Own = Next->AddSubsystem<MScoreKeeper>(ETickGroup::Late);
-    CHECK(Next->GetSubsystem<MScoreKeeper>() == &Own);
-    CHECK(Session.GetSubsystem<MScoreKeeper>() == &Scores);
+    CHECK(Next->FindSubsystem<MScoreKeeper>() == &Own);
+    CHECK(Session.FindSubsystem<MScoreKeeper>() == &Scores);
     TUniquePtr<MWorld> Alone = MWorld::Create();
-    CHECK(Alone->GetSubsystem<MScoreKeeper>() == nullptr);
+    CHECK(Alone->FindSubsystem<MScoreKeeper>() == nullptr);
+}
+
+// A program's own object that the session is seeded with
+struct FTestClock final
+{
+    /** The seconds that went by */
+    float Seconds = 0.0f;
+
+    /** What the keeper did, in order */
+    TArray<FString> Log;
+};
+
+// A session subsystem that logs its life and moves the seeded clock in its frame phase
+class MPhaseKeeper final : public MSubsystem
+{
+public: // Functions
+    void Initialize(MSession& Session) override
+    {
+        Clock = &Session.GetSubsystem<FTestClock>();
+        Session.GetSubsystem<MScoreKeeper>().Score = 1;
+        Clock->Log.Add("initialize");
+    }
+
+    void Deinitialize() override { Clock->Log.Add("deinitialize"); }
+
+    void OnStart(MWorld&) override { Clock->Log.Add("start"); }
+
+    void OnFrame(float DeltaTime) override { Clock->Seconds += DeltaTime; }
+
+    void OnPaused(bool bPaused) override { Clock->Log.Add(bPaused ? "paused" : "goes on"); }
+
+private: // Variables
+    /** The clock it moves on and writes into */
+    FTestClock* Clock = nullptr;
+};
+
+TEST_CASE("A session makes its registered subsystems when it starts; a frame phase runs without a world")
+{
+    MComponentRegistry Types;
+    FSubsystemType PhaseKeeper;
+    PhaseKeeper.Scope = ESubsystemScope::Session;
+    PhaseKeeper.Phase = EFramePhase::AfterWorld;
+    Types.RegisterSubsystem<MPhaseKeeper>(MoveTemp(PhaseKeeper));
+    FTestClock Clock;
+    const TArray<FString>& Log = Clock.Log;
+    MSession Session;
+    Session.Seed(Clock);
+    MScoreKeeper& Scores = Session.AddSubsystem<MScoreKeeper>(ETickGroup::PrePhysics);
+    CHECK(Session.FindSubsystem<MPhaseKeeper>() == nullptr);
+    Session.Start(Types);
+    CHECK(Session.IsStarted());
+    CHECK(Scores.Score == 1);
+    CHECK(Log == TArray<FString>{"initialize"});
+
+    // Only its phase runs it, with the time it is given
+    Session.RunPhase(EFramePhase::BeginFrame, 1.0f);
+    Session.RunPhase(EFramePhase::AfterWorld, 0.5f);
+    CHECK(Clock.Seconds == 0.5f);
+
+    // Worlds neither make it nor start it; pausing reaches it through the session
+    {
+        TUniquePtr<MWorld> World = MWorld::Create(&Types, EWorldType::Game, &Session);
+        World->FixedUpdate(1.0f / 60.0f);
+        CHECK(World->FindSubsystem<MPhaseKeeper>() == &Session.GetSubsystem<MPhaseKeeper>());
+        Session.SetPaused(true);
+    }
+    Session.Stop();
+    CHECK_FALSE(Session.IsStarted());
+    CHECK(Session.FindSubsystem<MScoreKeeper>() == nullptr);
+    CHECK(Session.FindSubsystem<FTestClock>() == &Clock);
+    CHECK(Log == TArray<FString>{"initialize", "paused", "deinitialize"});
+}
+
+// Settings of a test service
+struct FTestServiceSettings final
+{
+    /** The area of these settings */
+    static constexpr FStringView Prefix = "test";
+
+    /** The section of the settings panels that shows them */
+    static constexpr FStringView Section = "Test";
+
+    /** How fast the service runs */
+    MPROPERTY(Setting, Tooltip("How fast the service runs"))
+    float Speed = 1.0f;
+};
+
+// A service that reads its settings in Initialize and again after each change
+class MSettingsReader final : public MSubsystem
+{
+public: // Functions
+    void Initialize(MSession& Session) override
+    {
+        Settings = &Session.GetSubsystem<MSettings>();
+        Speed = Settings->GetSettings<FTestServiceSettings>().Speed;
+    }
+
+    void OnSettingsChanged(const FStructInfo& Struct) override
+    {
+        if (&Struct == &FReflection::GetStruct<FTestServiceSettings>())
+        {
+            Speed = Settings->GetSettings<FTestServiceSettings>().Speed;
+        }
+    }
+
+public: // Variables
+    const MSettings* Settings = nullptr;
+    float Speed = 0.0f;
+};
+
+TEST_CASE("A session subsystem reads its settings in Initialize and hears of each change until the session stops")
+{
+    MSettings Settings;
+    static_cast<void>(Settings.Register<FTestServiceSettings>());
+    REQUIRE(Settings.SetValue("test.Speed", "2", ESettingLayer::Project).IsOk());
+    MSession Session;
+    Session.Seed(Settings);
+    MSettingsReader& Reader = Session.AddSubsystem<MSettingsReader>(ETickGroup::PrePhysics);
+    Session.Start();
+    CHECK(Reader.Speed == 2.0f);
+
+    REQUIRE(Settings.SetValue("test.Speed", "3", ESettingLayer::Console).IsOk());
+    CHECK(Reader.Speed == 3.0f);
+    Session.Stop();
+    CHECK(Settings.SetValue("test.Speed", "4", ESettingLayer::Console).IsOk());
 }
 
 // A subsystem that says it still builds something while bBuilding is set
@@ -368,13 +491,14 @@ TEST_CASE("Destroying inside a step waits for its end, and takes the children al
     const MEntity Ship = World->CreateEntity("Ship");
     const MEntity Flame = World->CreateEntity("Flame");
     REQUIRE(Flame.SetParent(Ship));
-    Ship.Add<FCounterComponent>();
+    Ship.AddComponent<FCounterComponent>();
 
     int32 SeenInLoop = 0;
     World->Each<FCounterComponent>([&SeenInLoop](MEntity Entity, const FCounterComponent&)
     {
         Entity.Destroy();
-        SeenInLoop += Entity.IsValid() ? 1 : 0; });
+        SeenInLoop += Entity.IsValid() ? 1 : 0;
+    });
     CHECK(SeenInLoop == 1);
     CHECK_FALSE(Ship.IsValid());
     CHECK_FALSE(Flame.IsValid());
@@ -385,8 +509,11 @@ TEST_CASE("World transforms follow the parent, children are found by name, loops
     TUniquePtr<MWorld> World = MWorld::Create();
     const MEntity Ship = World->CreateEntity("Ship");
     const MEntity Flame = World->CreateEntity("Flame");
-    Ship.Add<FTransformComponent>({.Local = {{100.0f, 0.0f, 0.0f}, FRotator{0.0f, 90.0f, 0.0f}.ToQuat(), FVector::One()}});
-    Flame.Add<FTransformComponent>({.Local = {{-50.0f, 0.0f, 0.0f}, FQuat::Identity(), FVector::One()}});
+    FTransformComponent ShipTransform;
+    ShipTransform.Local.Location = FVector(100.0f, 0.0f, 0.0f);
+    ShipTransform.Local.Rotation = FRotator(0.0f, 90.0f, 0.0f).ToQuat();
+    Ship.AddComponent(ShipTransform);
+    Flame.AddComponent<FTransformComponent>().Local.Location = FVector(-50.0f, 0.0f, 0.0f);
     REQUIRE(Flame.SetParent(Ship));
     CHECK_FALSE(Ship.SetParent(Flame));
     CHECK(Flame.GetParent() == Ship);
@@ -395,52 +522,53 @@ TEST_CASE("World transforms follow the parent, children are found by name, loops
     CHECK_FALSE(Flame.FindChild("Flame").IsValid());
 
     World->FixedUpdate(1.0f / 60.0f);
-    CHECK(Flame.Get<FTransformComponent>().World.Location.Equals({100.0f, -50.0f, 0.0f}));
-    CHECK(Flame.Get<FTransformComponent>().PreviousWorld.Location.Equals({100.0f, -50.0f, 0.0f}));
+    CHECK(Flame.GetComponent<FTransformComponent>().World.Location.Equals(FVector(100.0f, -50.0f, 0.0f)));
+    CHECK(Flame.GetComponent<FTransformComponent>().PreviousWorld.Location.Equals(FVector(100.0f, -50.0f, 0.0f)));
 
-    Ship.Edit<FTransformComponent>().Local.Location = {200.0f, 0.0f, 0.0f};
+    Ship.EditComponent<FTransformComponent>().Local.Location = FVector(200.0f, 0.0f, 0.0f);
     World->FixedUpdate(1.0f / 60.0f);
-    CHECK(Flame.Get<FTransformComponent>().World.Location.Equals({200.0f, -50.0f, 0.0f}));
-    CHECK(Flame.Get<FTransformComponent>().PreviousWorld.Location.Equals({100.0f, -50.0f, 0.0f}));
+    CHECK(Flame.GetComponent<FTransformComponent>().World.Location.Equals(FVector(200.0f, -50.0f, 0.0f)));
+    CHECK(Flame.GetComponent<FTransformComponent>().PreviousWorld.Location.Equals(FVector(100.0f, -50.0f, 0.0f)));
 
     REQUIRE(Flame.SetParent(MEntity()));
     World->FixedUpdate(1.0f / 60.0f);
-    CHECK(Flame.Get<FTransformComponent>().World.Location.Equals({-50.0f, 0.0f, 0.0f}));
+    CHECK(Flame.GetComponent<FTransformComponent>().World.Location.Equals(FVector(-50.0f, 0.0f, 0.0f)));
 
     // A teleport does not blend from the old place, nor do the entities under it
     REQUIRE(Flame.SetParent(Ship));
     World->FixedUpdate(1.0f / 60.0f);
-    Ship.Edit<FTransformComponent>().Local.Location = {5000.0f, 0.0f, 0.0f};
-    Ship.Edit<FTransformComponent>().bTeleport = true;
+    Ship.EditComponent<FTransformComponent>().Local.Location = FVector(5000.0f, 0.0f, 0.0f);
+    Ship.EditComponent<FTransformComponent>().bTeleport = true;
     World->FixedUpdate(1.0f / 60.0f);
-    CHECK(Ship.Get<FTransformComponent>().PreviousWorld.Location.Equals({5000.0f, 0.0f, 0.0f}));
-    CHECK(Flame.Get<FTransformComponent>().PreviousWorld.Location.Equals(Flame.Get<FTransformComponent>().World.Location));
-    CHECK(Flame.Get<FTransformComponent>().bLastMoveTeleported);
+    CHECK(Ship.GetComponent<FTransformComponent>().PreviousWorld.Location.Equals(FVector(5000.0f, 0.0f, 0.0f)));
+    CHECK(Flame.GetComponent<FTransformComponent>().PreviousWorld.Location.Equals(Flame.GetComponent<FTransformComponent>().World.Location));
+    CHECK(Flame.GetComponent<FTransformComponent>().bLastMoveTeleported);
 
     // The next move blends again
-    Ship.Edit<FTransformComponent>().Local.Location = {5100.0f, 0.0f, 0.0f};
+    Ship.EditComponent<FTransformComponent>().Local.Location = FVector(5100.0f, 0.0f, 0.0f);
     World->FixedUpdate(1.0f / 60.0f);
-    CHECK_FALSE(Flame.Get<FTransformComponent>().bLastMoveTeleported);
-    CHECK(Ship.Get<FTransformComponent>().PreviousWorld.Location.Equals({5000.0f, 0.0f, 0.0f}));
+    CHECK_FALSE(Flame.GetComponent<FTransformComponent>().bLastMoveTeleported);
+    CHECK(Ship.GetComponent<FTransformComponent>().PreviousWorld.Location.Equals(FVector(5000.0f, 0.0f, 0.0f)));
 }
 
 TEST_CASE("The top-down plane maps 2D right to world +Y, 2D up to world +X, and angles to yaw")
 {
-    CHECK(FScenePlane{}.FromPlane({3.0f, 5.0f}).Equals({5.0f, 3.0f, 0.0f}));
-    CHECK(FScenePlane{}.ToPlane({5.0f, 3.0f, 7.0f}).Equals({3.0f, 5.0f}));
+    CHECK(FScenePlane().FromPlane(FVector2(3.0f, 5.0f)).Equals(FVector(5.0f, 3.0f, 0.0f)));
+    CHECK(FScenePlane().ToPlane(FVector(5.0f, 3.0f, 7.0f)).Equals(FVector2(3.0f, 5.0f)));
 
     // Facing up on screen is facing world forward, no yaw
-    CHECK(FScenePlane{}.FromPlaneAngle(FMath::Pi * 0.5f).Equals(FQuat::Identity()));
-    CHECK(FScenePlane{}.FromPlaneAngle(0.0f).Equals(FRotator{0.0f, 90.0f, 0.0f}.ToQuat()));
-    CHECK(FScenePlane{}.ToPlaneAngle(FScenePlane{}.FromPlaneAngle(2.5f)) == doctest::Approx(2.5f));
+    CHECK(FScenePlane().FromPlaneAngle(FMath::Pi * 0.5f).Equals(FQuat::Identity()));
+    CHECK(FScenePlane().FromPlaneAngle(0.0f).Equals(FRotator(0.0f, 90.0f, 0.0f).ToQuat()));
+    CHECK(FScenePlane().ToPlaneAngle(FScenePlane().FromPlaneAngle(2.5f)) == doctest::Approx(2.5f));
 }
 
 TEST_CASE("The side plane maps 2D right to world +Y, 2D up to world +Z, depth to X, and angles to roll")
 {
-    const FScenePlane Side{.Plane = EScenePlane::Side};
-    CHECK(Side.FromPlane({3.0f, 5.0f}, 7.0f).Equals({7.0f, 3.0f, 5.0f}));
-    CHECK(Side.ToPlane({7.0f, 3.0f, 5.0f}).Equals({3.0f, 5.0f}));
-    CHECK(Side.GetDepth({7.0f, 3.0f, 5.0f}) == 7.0f);
+    FScenePlane Side;
+    Side.Plane = EScenePlane::Side;
+    CHECK(Side.FromPlane(FVector2(3.0f, 5.0f), 7.0f).Equals(FVector(7.0f, 3.0f, 5.0f)));
+    CHECK(Side.ToPlane(FVector(7.0f, 3.0f, 5.0f)).Equals(FVector2(3.0f, 5.0f)));
+    CHECK(Side.GetDepth(FVector(7.0f, 3.0f, 5.0f)) == 7.0f);
 
     // An unturned entity faces the screen's right; a quarter turn faces up
     CHECK(Side.ToPlaneAngle(FQuat::Identity()) == doctest::Approx(0.0f));
@@ -453,11 +581,14 @@ TEST_CASE("An entity's world transform can be computed now, through its parents'
 {
     TUniquePtr<MWorld> World = MWorld::Create();
     const MEntity Base = World->CreateEntity("Base");
-    Base.Add<FTransformComponent>({.Local = {{100.0f, 0.0f, 0.0f}, FQuat::Identity(), FVector{2.0f, 2.0f, 2.0f}}});
+    FTransformComponent BaseTransform;
+    BaseTransform.Local.Location = FVector(100.0f, 0.0f, 0.0f);
+    BaseTransform.Local.Scale = FVector(2.0f, 2.0f, 2.0f);
+    Base.AddComponent(BaseTransform);
     const MEntity Arm = World->CreateEntity("Arm");
-    Arm.Add<FTransformComponent>({.Local = {{10.0f, 0.0f, 0.0f}, FQuat::Identity(), FVector::One()}});
+    Arm.AddComponent<FTransformComponent>().Local.Location = FVector(10.0f, 0.0f, 0.0f);
     REQUIRE(Arm.SetParent(Base));
-    CHECK(Arm.ComputeWorldTransform().Location.Equals({120.0f, 0.0f, 0.0f}));
+    CHECK(Arm.ComputeWorldTransform().Location.Equals(FVector(120.0f, 0.0f, 0.0f)));
     CHECK(World->CreateEntity("Bare").ComputeWorldTransform().Equals(FTransform::Identity()));
 }
 
@@ -545,57 +676,133 @@ TEST_CASE("Moving the origin moves every top entity the other way, keeps childre
     TUniquePtr<MWorld> World = MWorld::Create();
     MOriginListener& Listener = World->AddSubsystem<MOriginListener>(ETickGroup::PrePhysics);
     MEntity Parent = World->CreateEntity("Parent");
-    Parent.Add<FTransformComponent>().Local.Location = {100000.0f, 0.0f, 0.0f};
+    Parent.AddComponent<FTransformComponent>().Local.Location = FVector(100000.0f, 0.0f, 0.0f);
     MEntity Child = World->CreateEntity("Child");
-    Child.Add<FTransformComponent>().Local.Location = {10.0f, 0.0f, 0.0f};
+    Child.AddComponent<FTransformComponent>().Local.Location = FVector(10.0f, 0.0f, 0.0f);
     Child.SetParent(Parent);
     World->FixedUpdate(1.0f / 60.0f);
 
-    World->ShiftOrigin({100000.0f, 0.0f, 0.0f});
-    CHECK(World->GetOrigin() == FDoubleVector{100000.0, 0.0, 0.0});
-    CHECK(Parent.Get<FTransformComponent>().Local.Location.Equals(FVector::Zero()));
-    CHECK(Child.Get<FTransformComponent>().Local.Location.Equals({10.0f, 0.0f, 0.0f}));
-    CHECK(Child.Get<FTransformComponent>().World.Location.Equals({10.0f, 0.0f, 0.0f}));
-    CHECK(Child.Get<FTransformComponent>().PreviousWorld.Location.Equals({10.0f, 0.0f, 0.0f}));
-    CHECK(Listener.Heard.Equals({100000.0f, 0.0f, 0.0f}));
-    CHECK(World->ToUniverse(FVector::Zero()) == FDoubleVector{100000.0, 0.0, 0.0});
-    CHECK(World->FromUniverse({100010.0, 0.0, 0.0}).Equals({10.0f, 0.0f, 0.0f}));
+    World->ShiftOrigin(FVector(100000.0f, 0.0f, 0.0f));
+    CHECK(World->GetOrigin() == FDoubleVector(100000.0, 0.0, 0.0));
+    CHECK(Parent.GetComponent<FTransformComponent>().Local.Location.Equals(FVector::Zero()));
+    CHECK(Child.GetComponent<FTransformComponent>().Local.Location.Equals(FVector(10.0f, 0.0f, 0.0f)));
+    CHECK(Child.GetComponent<FTransformComponent>().World.Location.Equals(FVector(10.0f, 0.0f, 0.0f)));
+    CHECK(Child.GetComponent<FTransformComponent>().PreviousWorld.Location.Equals(FVector(10.0f, 0.0f, 0.0f)));
+    CHECK(Listener.Heard.Equals(FVector(100000.0f, 0.0f, 0.0f)));
+    CHECK(World->ToUniverse(FVector::Zero()) == FDoubleVector(100000.0, 0.0, 0.0));
+    CHECK(World->FromUniverse(FDoubleVector(100010.0, 0.0, 0.0)).Equals(FVector(10.0f, 0.0f, 0.0f)));
 }
 
 TEST_CASE("With a shift distance set, the origin follows the view camera in whole meters")
 {
     TUniquePtr<MWorld> World = MWorld::Create();
     MEntity Settings = World->CreateEntity("Settings");
-    Settings.Add<FSceneSettingsComponent>().OriginShiftDistance = 1000.0f;
+    Settings.AddComponent<FSceneSettingsComponent>().OriginShiftDistance = 1000.0f;
     MEntity Camera = World->CreateEntity("Camera");
-    Camera.Add<FTransformComponent>().Local.Location = {500.0f, 0.0f, 0.0f};
-    Camera.Add<FCameraComponent>();
+    Camera.AddComponent<FTransformComponent>().Local.Location = FVector(500.0f, 0.0f, 0.0f);
+    Camera.AddComponent<FCameraComponent>();
     World->FixedUpdate(1.0f / 60.0f);
     World->Update(1.0f / 60.0f);
-    CHECK(World->GetOrigin() == FDoubleVector{});
+    CHECK(World->GetOrigin() == FDoubleVector());
 
-    Camera.Edit<FTransformComponent>().Local.Location = {2040.0f, -1260.0f, 0.0f};
+    Camera.EditComponent<FTransformComponent>().Local.Location = FVector(2040.0f, -1260.0f, 0.0f);
     World->FixedUpdate(1.0f / 60.0f);
     World->Update(1.0f / 60.0f);
-    CHECK(World->GetOrigin() == FDoubleVector{2000.0, -1300.0, 0.0});
-    CHECK(Camera.Get<FTransformComponent>().World.Location.Equals({40.0f, 40.0f, 0.0f}));
+    CHECK(World->GetOrigin() == FDoubleVector(2000.0, -1300.0, 0.0));
+    CHECK(Camera.GetComponent<FTransformComponent>().World.Location.Equals(FVector(40.0f, 40.0f, 0.0f)));
 }
 
 TEST_CASE("The view camera is the active camera of highest priority on an active entity")
 {
     TUniquePtr<MWorld> World = MWorld::Create();
     MEntity Low = World->CreateEntity("Low");
-    Low.Add<FTransformComponent>();
-    Low.Add<FCameraComponent>();
+    Low.AddComponent<FTransformComponent>();
+    Low.AddComponent<FCameraComponent>();
     MEntity High = World->CreateEntity("High");
-    High.Add<FTransformComponent>();
-    High.Add<FCameraComponent>().Priority = 1;
+    High.AddComponent<FTransformComponent>();
+    High.AddComponent<FCameraComponent>().Priority = 1;
     CHECK(World->FindViewCamera() == High);
 
     // A camera on an entity that is off is not looked through, nor heard from
     High.SetActive(false);
     CHECK(World->FindViewCamera() == Low);
     High.SetActive(true);
-    High.Edit<FCameraComponent>().bActive = false;
+    High.EditComponent<FCameraComponent>().bActive = false;
     CHECK(World->FindViewCamera() == Low);
+}
+
+// A world subsystem that finds the seeded clock, and works without it
+class MClockReader final : public MSubsystem
+{
+public: // Functions
+    void Initialize(MSession& Session) override
+    {
+        bInitialized = true;
+        Clock = Session.FindSubsystem<FTestClock>();
+    }
+
+public: // Variables
+    /** True once Initialize ran */
+    bool bInitialized = false;
+
+    /** The clock it found, or null */
+    FTestClock* Clock = nullptr;
+};
+
+TEST_CASE("A world made without a session initializes its subsystems with an empty one")
+{
+    TUniquePtr<MWorld> World = MWorld::Create();
+    const MClockReader& Reader = World->AddSubsystem<MClockReader>(ETickGroup::PrePhysics);
+    CHECK(Reader.bInitialized);
+    CHECK(Reader.Clock == nullptr);
+    World->Update(0.1f);
+}
+
+// A subsystem that writes its name into a log when it deinitializes
+class MEndingTestSubsystem final : public MSubsystem
+{
+public: // Functions
+    /** A subsystem that writes Name into Log */
+    MEndingTestSubsystem(TArray<FString>& InLog, FStringView InName)
+        : Log(InLog), Name(InName)
+    {
+    }
+
+    void Deinitialize() override { Log.Add(Name); }
+
+private: // Variables
+    /** Where it writes */
+    TArray<FString>& Log;
+
+    /** Its name in the log */
+    FString Name;
+};
+
+// A second type of it, so a world can hold both
+class MOtherEndingTestSubsystem final : public MSubsystem
+{
+public: // Functions
+    /** A subsystem that writes "Second" into Log */
+    explicit MOtherEndingTestSubsystem(TArray<FString>& InLog)
+        : Log(InLog)
+    {
+    }
+
+    void Deinitialize() override { Log.Add("Second"); }
+
+private: // Variables
+    /** Where it writes */
+    TArray<FString>& Log;
+};
+
+TEST_CASE("A world's subsystems deinitialize in the reverse order they initialized, whatever their tick groups")
+{
+    TArray<FString> Log;
+    {
+        TUniquePtr<MWorld> World = MWorld::Create();
+        World->AddSubsystem<MEndingTestSubsystem>(ETickGroup::Late, Log, "First");
+        World->AddSubsystem<MOtherEndingTestSubsystem>(ETickGroup::PrePhysics, Log);
+        World->FixedUpdate(1.0f / 60.0f);
+    }
+    CHECK(Log == TArray<FString>{"Second", "First"});
 }

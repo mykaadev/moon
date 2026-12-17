@@ -8,8 +8,7 @@
 
 #include <volk.h>
 
-// What the 3D scene keeps on the GPU between frames, and what one view's drawing shares between
-// its passes in a frame
+// What the 3D scene keeps on the GPU between frames, and what one view's drawing shares
 
 /** Frames a view, a scene's GPU copy or a kept shadow map may go unused before it is released */
 inline constexpr uint64 UnusedSceneFrames = 120;
@@ -20,8 +19,7 @@ struct FVulkanViewSlot final
     /** The scene's constants */
     TUniquePtr<struct FVulkanBuffer> Constants;
 
-    /** The draws, each batch's draw, and the sections each draw shows; the camera's draws first, then each
-     *  cascade's */
+    /** The draws, each batch's draw and the sections each draw shows; camera first, then cascades */
     TUniquePtr<struct FVulkanBuffer> DrawCommands;
     TUniquePtr<struct FVulkanBuffer> BatchDraws;
     TUniquePtr<struct FVulkanBuffer> Visible;
@@ -29,13 +27,12 @@ struct FVulkanViewSlot final
     /** The views culling sees */
     TUniquePtr<struct FVulkanBuffer> CullViews;
 
-    /** The lines, points and billboards over the scene, those that test depth first; how many, and how many test
-     *  depth */
+    /** The lines, points and billboards over the scene: how many, and how many test depth */
     TUniquePtr<struct FVulkanBuffer> Shapes;
     int32 ShapeCount = 0;
     uint32 TestedShapes = 0;
 
-    /** Where the probe writes, the pixel it was asked for (unset for none), and the number it was asked under */
+    /** Where the probe writes, the pixel asked for, and the number it was asked under */
     TUniquePtr<struct FVulkanBuffer> ProbeResult;
     TOptional<FVector2> ProbePixel;
     uint32 ProbeRequest = 0;
@@ -46,6 +43,24 @@ struct FVulkanViewSlot final
 
     /** What occlusion culling's second pass reads */
     TUniquePtr<struct FVulkanBuffer> Occlusion;
+};
+
+// What the image of the clouds' shadow was made for, so it is made again only when that changes
+struct FVulkanCloudShadowKey final
+{
+    /** Where its middle is, and how the light leans, as the shaders read them */
+    FVector2 Middle;
+    FVector2 Lean;
+
+    /** The clouds' coverage, density, size, bottom and thickness */
+    float Coverage = 0.0f;
+    float Density = 0.0f;
+    float Size = 0.0f;
+    float Bottom = 0.0f;
+    float Thickness = 0.0f;
+
+    /** True when every part is the same */
+    [[nodiscard]] bool operator==(const FVulkanCloudShadowKey&) const = default;
 };
 
 // What one view keeps from frame to frame
@@ -60,36 +75,45 @@ struct FVulkanViewState final
     /** The light last read back */
     TOptional<FLightProbe> Probe;
 
-    /** Where culling counts the instances the camera sees and the triangles of every view, in GPU memory; none in
-     *  Shipping */
+    /** Where culling counts the instances the camera sees and the triangles; none in Shipping */
     TUniquePtr<struct FVulkanBuffer> VisibleCounter;
 
-    /** By primitive, whether the camera saw it: one read as last frame's answers while the other takes this frame's,
-     *  swapped each frame */
+    /** By primitive, whether the camera saw it; one buffer is last frame's, swapped each frame */
     TUniquePtr<struct FVulkanBuffer> Seen[2];
 
     /** Which of Seen holds last frame's answers */
     int32 LastSeen = 0;
 
-    /** True when Seen[LastSeen] holds the answers of this view's last frame for the instance scene SeenScene */
+    /** True when Seen[LastSeen] holds the answers of this view's last frame */
     bool bSeenValid = false;
     uint64 SeenScene = 0;
 
-    /** The depth pyramid of occlusion culling, all levels one after another, and the view size it was made for */
+    /** The depth pyramid of occlusion culling, and the view size it was made for */
     TUniquePtr<struct FVulkanBuffer> Pyramid;
-    VkExtent2D PyramidSize{};
+    VkExtent2D PyramidSize = VkExtent2D();
 
-    /** The view the pyramid was drawn from: eye-relative world space to clip space, and the eye relative to the world's
-     *  origin */
+    /** The view the pyramid was drawn from, and the eye relative to the world's origin */
     FMatrix44 PyramidViewProjection;
     FVector PyramidEye;
 
-    /** The map of the farthest cascade's still casters, one tile, kept over frames and copied into the shared map each
-     *  frame */
+    /** The map of the farthest cascade's still casters, kept over frames, copied in each frame */
     TUniquePtr<struct FVulkanImage> CachedMap;
 
     /** What its cached map was last drawn for */
     MInstanceScene::FKeptMap Kept;
+
+    /** The sky's tables and the view around the eye; made the first time the view has a sky */
+    TUniquePtr<struct FVulkanImage> SkyTransmittance;
+    TUniquePtr<struct FVulkanImage> SkyScattering;
+    TUniquePtr<struct FVulkanImage> SkyGroundLight;
+    TUniquePtr<struct FVulkanImage> SkyView;
+
+    /** The air its tables were made for; unset to make them again */
+    TOptional<FRenderSky> SkyAir;
+
+    /** How much of the meshes' light the clouds around the eye let through */
+    TUniquePtr<struct FVulkanImage> CloudShadow;
+    TOptional<FVulkanCloudShadowKey> CloudShadowKey;
 
     /** The last frame its farthest cascade was cached */
     uint64 CachedFrame = 0;
@@ -124,8 +148,40 @@ struct FVulkanSceneImages final
     /** The outline's mask; made the first time a view outlines */
     TUniquePtr<struct FVulkanImage> OutlineMask;
 
+    /** The share of the picture that is fog in shadow, smoothed, half size; made on first shafts */
+    TUniquePtr<struct FVulkanImage> MarchedShafts;
+    TUniquePtr<struct FVulkanImage> Shafts;
+
+    /** The clouds, marched and then smoothed, half the size; made the first time a view has clouds */
+    TUniquePtr<struct FVulkanImage> MarchedClouds;
+    TUniquePtr<struct FVulkanImage> Clouds;
+
     /** The last frame a view used them */
     uint64 LastFrame = 0;
+};
+
+// The night sky that every view with stars shares, made when a view first has some
+struct FVulkanNightSky final
+{
+    /** The stars, as their shader reads them, and how many corners of triangles they are drawn with */
+    TUniquePtr<struct FVulkanBuffer> Stars;
+    uint32 StarCorners = 0;
+
+    /** The picture of the Milky Way, and whether it is drawn */
+    TUniquePtr<struct FVulkanImage> MilkyWay;
+    bool bDrawn = false;
+};
+
+// The noise that the clouds of every view are made of, made when a view first has some
+struct FVulkanCloudNoise final
+{
+    /** Where there are clouds and how tall, and the two volumes of their shapes, laid flat */
+    TUniquePtr<struct FVulkanImage> Weather;
+    TUniquePtr<struct FVulkanImage> Shape;
+    TUniquePtr<struct FVulkanImage> Detail;
+
+    /** Whether they are drawn */
+    bool bDrawn = false;
 };
 
 // An instance scene's placed meshes in GPU memory, kept from frame to frame
@@ -143,8 +199,7 @@ struct FVulkanGpuScene final
     uint64 LastFrame = 0;
 };
 
-// What every pass of one view's drawing in one frame shares: the passes write through it into the view's state, its
-// images and the frame's commands
+// What every pass of one view's drawing in one frame shares
 struct FVulkanScenePass final
 {
     /** The commands it is recorded into */
@@ -161,20 +216,27 @@ struct FVulkanScenePass final
     /** The scene drawn; owned by the frame's draw list */
     const struct FDrawScene* Scene = nullptr;
 
-    /** The view's own state, the images of its size, and the scene's GPU copy; owned by the scene renderer */
+    /** The view's own state, the images of its size, and the scene's GPU copy */
     FVulkanViewState* State = nullptr;
     FVulkanSceneImages* Images = nullptr;
     const FVulkanGpuScene* Gpu = nullptr;
+
+    /** The stars, the Milky Way and the cloud noise that every view shares */
+    FVulkanNightSky* NightSky = nullptr;
+    FVulkanCloudNoise* CloudNoise = nullptr;
 
     /** The scene's batches in drawing order, each a draw in every view culling sees */
     TArrayView<const MInstanceScene::FBatch> Batches;
 
     /** The view's size, in pixels */
-    VkExtent2D Size{};
+    VkExtent2D Size = VkExtent2D();
 
     /** The frame in flight's slot, and the frame's number */
     int32 Slot = 0;
     uint64 Frame = 0;
+
+    /** True when the image of the clouds' shadow is made again this frame */
+    bool bCloudShadowChanged = false;
 
     /** True when the camera's meshes are drawn in two passes, the second after occlusion culling */
     bool bTwoPasses = false;
@@ -183,9 +245,12 @@ struct FVulkanScenePass final
     int32 SecondView = 0;
 
     /** What the view writes in this frame in flight */
-    [[nodiscard]] FVulkanViewSlot& GetSlot() const
+    [[nodiscard]] FVulkanViewSlot& GetSlot() const { return State->Slots[Slot]; }
+
+    /** The view's size as a vector, in pixels */
+    [[nodiscard]] FVector2 GetViewSize() const
     {
-        return State->Slots[Slot];
+        return FVector2(static_cast<float>(Size.width), static_cast<float>(Size.height));
     }
 };
 
@@ -211,7 +276,7 @@ struct FVulkanShadowFrame final
     /** True when the farthest cascade's still casters are kept in the view's own map over frames */
     bool bCacheFar = false;
 
-    /** The regions of the kept map drawn again this frame, as bits, how many, and the rectangle around them */
+    /** The regions of the kept map drawn again this frame, as bits */
     uint64 DrawnRegions = 0;
     int32 CachedRegions = 0;
     FShadowMapArea CachedArea;
@@ -225,8 +290,7 @@ struct FVulkanShadowFrame final
     /** The level-of-detail error the kept map's still casters allow, in its texels */
     float KeptLodTexels = 0.0f;
 
-    /** How many views culling sees for shadows: the shared cascades, the kept map's redrawn part, then its moving
-     *  casters */
+    /** How many views culling sees for shadows */
     int32 ViewCount = 0;
 
     /** The map every view draws its cascades into; owned by the scene renderer */

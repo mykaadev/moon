@@ -10,7 +10,7 @@ The engine gives each content file an id and a type, loads it, and reloads it wh
 
 <!-- stop {"id": "main-ed"} -->
 
-## [RunEditorProgram](03-Modules.md#runeditorprogram)
+## [RunEditorShell](03-Modules.md#runeditorshell)
 
 <!-- stop {"id": "run-ed"} -->
 
@@ -24,39 +24,41 @@ The engine gives each content file an id and a type, loads it, and reloads it wh
 
 ## Finding the assets
 
-<!-- stop {"id": "rescan", "file": "Engine/Source/Engine/Assets/Private/Assets/MAssetRegistry.cpp", "from": "TResult<void> MAssetRegistry::Rescan()", "to": null, "mark": ["ListFiles(ContentDirectory", "IsMetaPath", "Entries.Add"], "checked": "d9199aed47d4"} -->
+<!-- stop {"id": "rescan", "file": "Engine/Source/Engine/Assets/Private/Assets/MAssetRegistry.cpp", "from": "TResult<void> MAssetRegistry::ScanFolder(", "to": null, "mark": ["ListFiles(Directory", "IsMetaPath", "AssetTypes.FindDesc", "Entries.Add"], "checked": "c1d42944fda1"} -->
 
-Each asset has a .meta file beside it with its id and type. The registry reads all of them, so you can move or rename a file and nothing loses it.
+Each asset has a .meta file beside it with its id and type. The registry reads all of them, so you can move or rename a file and nothing loses it. Rescan calls this for the Content folder of the project, then for the one of each module that has assets. If no module registered the type, the registry keeps the asset under that type name and warns once per type.
 
 [`Engine/Source/Engine/Assets/Private/Assets/MAssetRegistry.cpp`](../../Source/Engine/Assets/Private/Assets/MAssetRegistry.cpp)
 
 ## The asset types
 
-<!-- stop {"id": "asset-enum", "file": "Engine/Source/Engine/Assets/Public/Assets/AssetsTypes.h", "from": "enum class EAssetType", "to": 14, "mark": ["Mesh,"], "checked": "eee530868cb0"} -->
+<!-- stop {"id": "asset-type", "file": "Engine/Source/Engine/Assets/Public/Assets/AssetsTypes.h", "from": "struct FAssetTypeDesc final", "to": "int32 Order", "mark": ["FName Name", "Extensions", "bFolderAsset"], "checked": "b26b88b1c126"} -->
 
-These are all the kinds of asset that the engine knows.
+A type of asset is a desc: its name in .meta files, the extensions of its files, and how tools show it. The module that loads a type registers it, so the engine has no fixed list of types.
 
 [`Engine/Source/Engine/Assets/Public/Assets/AssetsTypes.h`](../../Source/Engine/Assets/Public/Assets/AssetsTypes.h)
 
-## Types and files
+## AssetTypes and files
 
-<!-- stop {"id": "asset-table", "file": "Engine/Source/Engine/Assets/Private/Assets/Library/FAssetTypes.cpp", "from": "static constexpr FAssetTypeInfo AssetTypes[]", "to": "static_assert(std::size", "mark": ["\"Flipbook\"", "static_assert"], "checked": "4a9c7d908d45"} -->
+<!-- stop {"id": "type-register", "file": "Engine/Source/Engine/World/Private/World/FWorldAssetTypes.cpp", "from": "void FWorldAssetTypes::Register", "to": null, "mark": ["FScene::FileExtension", "bFolderAsset = true"], "checked": "1200aa7d1f45"} -->
 
-This table gives each type its name and its file extensions. If a type has no row here, the code does not compile.
+The world registers its types with their extensions. A scene and a prefab are folders, with their objects beside the file. If two types claim one extension, the startup check fails.
 
-[`Engine/Source/Engine/Assets/Private/Assets/Library/FAssetTypes.cpp`](../../Source/Engine/Assets/Private/Assets/Library/FAssetTypes.cpp)
+[`Engine/Source/Engine/World/Private/World/FWorldAssetTypes.cpp`](../../Source/Engine/World/Private/World/FWorldAssetTypes.cpp)
 
 ## Importing
 
-<!-- stop {"id": "importer", "file": "Engine/Source/Engine/Authoring/Private/AssetImport/Library/FAssetImporter.cpp", "from": "TResult<int32> FAssetImporter::ImportNewFiles", "to": "return Created", "mark": ["FromFileExtension", "FAssetId::New()", "FAssetMetaFile::Save"], "checked": "9f1758f38a0d"} -->
+<!-- stop {"id": "importer", "file": "Engine/Source/Engine/Authoring/Private/AssetImport/Library/FAssetImporter.cpp", "from": "TResult<int32> FAssetImporter::ImportNewFiles", "to": "return Created", "mark": ["FindByExtension", "GetMetaPath", "FAssetMetaFile::Create"], "checked": "214c08557f7c"} -->
 
-When you add a file with a known extension, the importer writes a .meta file for it with a new id. The file is then an asset.
+When you add a file whose extension a registered type claims, the importer writes a .meta file for it with a new id. The file is then an asset. The importer skips other extensions and logs each one time.
+
+First it takes back a move of asset files that a crash cut off. Without this, a file that lost its `.meta` would get a new id, and the scenes that use it would lose it.
 
 [`Engine/Source/Engine/Authoring/Private/AssetImport/Library/FAssetImporter.cpp`](../../Source/Engine/Authoring/Private/AssetImport/Library/FAssetImporter.cpp)
 
 ## Loading an asset
 
-<!-- stop {"id": "asset-load", "file": "Engine/Source/Engine/World/Private/Flipbooks/MFlipbookLibrary.cpp", "from": "const FFlipbook* MFlipbookLibrary::Find(", "to": null, "mark": ["Flipbooks.Find(Id)", "Assets.LoadText", "FFlipbooks::Parse"], "checked": "a7e716616277"} -->
+<!-- stop {"id": "asset-load", "file": "Engine/Source/Engine/World/Private/Flipbooks/MFlipbookLibrary.cpp", "from": "const FFlipbook* MFlipbookLibrary::FindFlipbook(", "to": null, "mark": ["Flipbooks.Find(Id)", "Assets->LoadText", "FFlipbooks::Parse"], "checked": "755eea237539"} -->
 
 The library reads a file the first time that something asks for it, and then keeps it. If the file is bad, the library logs the error one time.
 
@@ -64,15 +66,15 @@ The library reads a file the first time that something asks for it, and then kee
 
 ## Reloading an asset
 
-<!-- stop {"id": "asset-reload", "file": "Engine/Source/Engine/World/Private/Flipbooks/MFlipbookLibrary.cpp", "from": "void MFlipbookLibrary::ForgetChanged()", "to": null, "mark": ["GetChangedAssets", "Flipbooks.Remove"], "checked": "0ac203cfdd24"} -->
+<!-- stop {"id": "asset-reload", "file": "Engine/Source/Engine/World/Private/Flipbooks/MFlipbookLibrary.cpp", "from": "void MFlipbookLibrary::OnFrame(", "to": null, "mark": ["GetChangedAssets", "Flipbooks.Remove"], "checked": "c36832a834c3"} -->
 
-When a file changes, the library forgets the old copy. The next request reads the new file, so you see the change while the game runs.
+When a file changes, the library forgets the old copy before the next frame draws. The next request reads the new file, so you see the change while the game runs.
 
 [`Engine/Source/Engine/World/Private/Flipbooks/MFlipbookLibrary.cpp`](../../Source/Engine/World/Private/Flipbooks/MFlipbookLibrary.cpp)
 
 ## Opening an asset
 
-<!-- stop {"id": "cb-open", "file": "Engine/Source/Programs/Editor/Private/ContentBrowserPanel/Library/FContentBrowserSteps.cpp", "from": "FRunResult FContentBrowserSteps::OpenAsset(", "to": null, "mark": ["asset.open"], "checked": "748229d644d1"} -->
+<!-- stop {"id": "cb-open", "file": "Engine/Source/Programs/Editor/Private/ContentBrowserPanel/Library/FContentBrowserSteps.cpp", "from": "TResult<FString> FContentBrowserSteps::OpenAsset(", "to": null, "mark": ["asset.open"], "checked": "4ea6dceb54f3"} -->
 
 The Content Browser does not open an asset itself. It runs the command asset.open, the same one that a script can run.
 
@@ -80,7 +82,7 @@ The Content Browser does not open an asset itself. It runs the command asset.ope
 
 ## Choosing the editor
 
-<!-- stop {"id": "asset-open", "file": "Engine/Source/Programs/Editor/Private/MEditorCommands.cpp", "from": "if (Entry->Type != EAssetType::Scene && Entry->Type", "to": "return FCommandResult{};", "mark": ["asset.view", "prefab.edit", "scene.open"], "checked": "135add3477a9"} -->
+<!-- stop {"id": "asset-open", "file": "Engine/Source/Programs/Editor/Private/MEditorCommands.cpp", "from": "if (Entry->Type != FWorldAssetTypes::Scene && Entry->Type", "to": "return FCommandResult();", "mark": ["asset.view", "prefab.edit", "scene.open"], "checked": "ef883dfee6fa"} -->
 
 The type of the asset selects the editor. Scenes and prefabs open where you edit them, and all other types open in the Asset Viewer.
 
@@ -88,24 +90,24 @@ The type of the asset selects the editor. Scenes and prefabs open where you edit
 
 ## The Asset Viewer
 
-<!-- stop {"id": "asset-viewer", "file": "Engine/Source/Programs/Editor/Private/AssetViewerPanel/Library/FAssetViewer.cpp", "from": "TResult<FCommandResult> FAssetViewer::Open(", "to": null, "mark": ["Viewable[]", "Data.Asset =", "MakePreview", "FocusPanel"], "checked": "1624f287ef21"} -->
+<!-- stop {"id": "asset-viewer", "file": "Engine/Source/Programs/Editor/Private/AssetViewerPanel/Library/FAssetViewer.cpp", "from": "TResult<FCommandResult> FAssetViewer::Open(", "to": null, "mark": ["TArray<FName> Viewable", "Data.Asset =", "MakePreview", "FocusPanel"], "checked": "f9c0cb207e7b"} -->
 
-The Asset Viewer shows an asset with its file size and the things that use it. A mesh also gets a small world of its own, so that you can see it in 3D.
+The Asset Viewer opens every registered type that is not a folder asset. It shows an asset with its file size and the things that use it. A mesh also gets a small world of its own, so that you can see it in 3D. A material sits on a ball in such a world, beside its values, which you can change. An input file shows its actions and their keys.
 
 [`Engine/Source/Programs/Editor/Private/AssetViewerPanel/Library/FAssetViewer.cpp`](../../Source/Programs/Editor/Private/AssetViewerPanel/Library/FAssetViewer.cpp)
 
 ## Colors and icons
 
-<!-- stop {"id": "asset-icon", "file": "Engine/Source/Programs/Editor/Private/Common/Library/FAssetThumbnails.cpp", "from": "FColor FAssetThumbnails::GetTypeColor(", "to": "EUIIcon FAssetThumbnails::GetTypeIcon(", "mark": ["case EAssetType::Mesh"], "checked": "307014e97d15"} -->
+<!-- stop {"id": "asset-icon", "file": "Engine/Source/Programs/Editor/Private/Thumbnails/Library/FAssetThumbnails.cpp", "from": "FAssetThumbnailView FAssetThumbnails::Describe(", "to": "if (Entry.Type == FAssetsAssetTypes::Texture)", "mark": ["GetHueColor", "Type->Icon"], "checked": "b4b33555e8d7"} -->
 
-Each type of asset has its own color in the Content Browser, so you can find it quickly.
+Each type of asset has its own color and icon. The module that registers the type picks them, and the Content Browser draws them, so you can find an asset quickly.
 
-[`Engine/Source/Programs/Editor/Private/Common/Library/FAssetThumbnails.cpp`](../../Source/Programs/Editor/Private/Common/Library/FAssetThumbnails.cpp)
+[`Engine/Source/Programs/Editor/Private/Thumbnails/Library/FAssetThumbnails.cpp`](../../Source/Programs/Editor/Private/Thumbnails/Library/FAssetThumbnails.cpp)
 
 ## An asset's editor
 
-<!-- stop {"id": "asset-tab", "file": "Engine/Source/Programs/Editor/Private/Common/UI/SEditorPanel.cpp", "from": "void SEditorPanel::Start()", "to": null, "mark": ["MakeTabs()"], "checked": "425a692510ce"} -->
+<!-- stop {"id": "asset-tab", "file": "Engine/Source/Editor/EditorFramework/Private/Panels/MEditorTool.cpp", "from": "void MEditorTool::RegisterPanel(", "to": null, "mark": ["Panels.Register"], "checked": "dd23ebff8802"} -->
 
-The window of an asset editor is a panel. It adds its tabs to the registry, as all other panels do.
+The window of an asset editor is a panel of a tool. The tool adds the panel to the registry, as all other tools do.
 
-[`Engine/Source/Programs/Editor/Private/Common/UI/SEditorPanel.cpp`](../../Source/Programs/Editor/Private/Common/UI/SEditorPanel.cpp)
+[`Engine/Source/Editor/EditorFramework/Private/Panels/MEditorTool.cpp`](../../Source/Editor/EditorFramework/Private/Panels/MEditorTool.cpp)

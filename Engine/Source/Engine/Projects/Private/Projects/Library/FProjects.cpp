@@ -71,6 +71,8 @@ TResult<FProjectDescriptor> FProjects::LoadDescriptor(FStringView FilePath)
     ENGINE_RETURN_IF_ERROR(GameSettings);
     const TResult<void> StartupScene = FAssetId::Read(Project, "StartupScene", Where, Descriptor.StartupScene);
     ENGINE_RETURN_IF_ERROR(StartupScene);
+    const TResult<void> InputActions = FAssetId::Read(Project, "InputActions", Where, Descriptor.InputActions);
+    ENGINE_RETURN_IF_ERROR(InputActions);
 
     if (const TResult<void> NameCheck = ValidateName(Descriptor.Name); NameCheck.IsError())
     {
@@ -103,6 +105,10 @@ TResult<void> FProjects::SaveDescriptor(const FProjectDescriptor& Descriptor, FS
     if (Descriptor.StartupScene.IsValid())
     {
         Text += FTomlWriter::Line("StartupScene", FTomlWriter::String(Descriptor.StartupScene.ToString()));
+    }
+    if (Descriptor.InputActions.IsValid())
+    {
+        Text += FTomlWriter::Line("InputActions", FTomlWriter::String(Descriptor.InputActions.ToString()));
     }
     return FFileSystem::WriteTextFile(FilePath, Text);
 }
@@ -141,9 +147,59 @@ TResult<void> FProjects::ValidateName(FStringView Name)
     return {};
 }
 
+FString FProjects::GetGameTargetName(FStringView ProjectName)
+{
+    return FString::Format("{}Game", ProjectName);
+}
+
 FString FProjects::GetEditorTargetName(FStringView ProjectName)
 {
     return FString::Format("{}Editor", ProjectName);
+}
+
+FString FProjects::FindProjectFile(FStringView Directory)
+{
+    const TResult<TArray<FString>> Files = FFileSystem::ListFiles(Directory, false);
+    if (Files.IsError())
+    {
+        return FString();
+    }
+    FString Found;
+    for (const FString& File : Files.GetValue())
+    {
+        if (FPath::GetExtension(File) != FProjectDescriptor::FileExtension)
+        {
+            continue;
+        }
+        if (!Found.IsEmpty())
+        {
+            return FString();
+        }
+        Found = File;
+    }
+    return Found;
+}
+
+bool FProjects::HasCode(FStringView ProjectDirectory)
+{
+    const TResult<TArray<FString>> Modules = FFileSystem::ListDirectories(FPath::Combine(ProjectDirectory, "Source"));
+    return Modules.IsOk() && Modules->ContainsByPredicate([](const FString& Module)
+    {
+        const TResult<TArray<FString>> Files = FFileSystem::ListFiles(Module);
+        return Files.IsOk() && Files->ContainsByPredicate([](const FString& File) { return FPath::GetExtension(File) == "cs"; });
+    });
+}
+
+TResult<void> FProjects::AddCode(FStringView ProjectDirectory, FStringView ProjectName, FStringView EngineDirectory)
+{
+    if (HasCode(ProjectDirectory))
+    {
+        return MakeError("{} has C++ code already, in its Source folder.", ProjectName);
+    }
+    FProjectTemplate Code;
+    Code.Directory = FPath::Combine(EngineDirectory, CodeFolder);
+    ENGINE_RETURN_IF_ERROR(AddTemplateFiles(Code.Files, Code.Directory));
+    return CopyTemplateFiles(Code, ProjectDirectory, ProjectName, FString(), EngineDirectory);
 }
 
 TResult<TArray<FProjectTemplate>> FProjects::FindTemplates(FStringView TemplatesDirectory)
@@ -168,16 +224,13 @@ TResult<TArray<FProjectTemplate>> FProjects::FindTemplates(FStringView Templates
         Template.Directory = Directory;
         Template.Name = Section["Name"].GetString().Get(FPath::GetFileName(Directory));
         Template.Description = Section["Description"].GetString().Get(FString());
-        const TResult<TArray<FString>> Files = FFileSystem::ListFiles(Directory, true);
-        ENGINE_RETURN_IF_ERROR(Files);
-        const FString TemplateRoot = FPath::Normalize(Directory);
-        for (const FString& File : Files.GetValue())
+        const FString PictureFile = FPath::Combine(Directory, PictureFileName);
+        Template.PictureFile = FFileSystem::IsFile(PictureFile) ? PictureFile : FString();
+        Template.SharedDirectory = FPath::Combine(TemplatesDirectory, SharedFolderName);
+        ENGINE_RETURN_IF_ERROR(AddTemplateFiles(Template.Files, Directory));
+        if (FFileSystem::IsDirectory(Template.SharedDirectory))
         {
-            const FString RelativePath = FPath::Normalize(File).RightChop(TemplateRoot.Len() + 1);
-            if (RelativePath != TemplateFileName)
-            {
-                Template.Files.Add(RelativePath);
-            }
+            ENGINE_RETURN_IF_ERROR(AddTemplateFiles(Template.Files, Template.SharedDirectory));
         }
         Template.Files.Sort();
         Templates.Add(MoveTemp(Template));
@@ -188,6 +241,22 @@ TResult<TArray<FProjectTemplate>> FProjects::FindTemplates(FStringView Templates
         return A.Name < B.Name;
     });
     return Templates;
+}
+
+TResult<void> FProjects::AddTemplateFiles(TArray<FString>& Files, FStringView Directory)
+{
+    const TResult<TArray<FString>> Found = FFileSystem::ListFiles(Directory, true);
+    ENGINE_RETURN_IF_ERROR(Found);
+    const int32 RootLength = FPath::Normalize(Directory).Len() + 1;
+    for (const FString& File : Found.GetValue())
+    {
+        const FString RelativePath = FPath::Normalize(File).RightChop(RootLength);
+        if (RelativePath != TemplateFileName && RelativePath != PictureFileName)
+        {
+            Files.AddUnique(RelativePath);
+        }
+    }
+    return {};
 }
 
 TResult<FString> FProjects::CreateFromTemplate(const FProjectTemplate& Template, FStringView ProjectName, FStringView ParentDirectory, FStringView EngineDirectory)
@@ -238,7 +307,8 @@ TResult<void> FProjects::CopyTemplateFiles(const FProjectTemplate& Template, FSt
 {
     for (const FString& RelativePath : Template.Files)
     {
-        const FString SourceFile = FPath::Combine(Template.Directory, RelativePath);
+        const FString OwnFile = FPath::Combine(Template.Directory, RelativePath);
+        const FString SourceFile = FFileSystem::IsFile(OwnFile) ? OwnFile : FPath::Combine(Template.SharedDirectory, RelativePath);
         const FString TargetFile = FPath::Combine(ProjectDirectory, RelativePath.Replace("__ProjectName__", ProjectName));
 
         const TResult<FString> Contents = FFileSystem::ReadTextFile(SourceFile);

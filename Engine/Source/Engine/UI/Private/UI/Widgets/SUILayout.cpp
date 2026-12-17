@@ -25,8 +25,7 @@ void SUI::AlignMiddle(float Height)
     const float WidgetTop = Top + FMath::Max(0.0f, FMath::Round((Space - Height) * 0.5f));
     ImGui::SetCursorScreenPos(ImVec2(Window->DC.CursorPos.x, WidgetTop));
 
-    // On the same line, the line itself moves too, so what is measured after it, such as a group's frame, matches;
-    // text on it sits as a field's label does
+    // On the same line the line itself moves too, so later measurements match
     if (Window->DC.IsSameLine)
     {
         Window->DC.CursorPosPrevLine.y = WidgetTop;
@@ -55,8 +54,7 @@ void SUI::EndMiddle(FStringView Id)
 
 void SUI::AlignRight(float Width)
 {
-    // A window that sizes itself to its content, such as a dialog, aligns to the content drawn before this line, never to
-    // its own last size: a width measured a little short would otherwise widen the window again every frame
+    // A self-sizing window aligns to content drawn before this line
     const ImGuiWindow* const Window = ImGui::GetCurrentWindow();
     const bool bSizesItself = (Window->Flags & ImGuiWindowFlags_AlwaysAutoResize) != 0;
     const float Free = (bSizesItself ? Window->DC.CursorMaxPos.x - Window->DC.CursorPos.x : ImGui::GetContentRegionAvail().x) - Width;
@@ -121,15 +119,17 @@ void SUI::Unindent(float Width)
     }
 }
 
-void SUI::BeginRegion(FStringView Id, FVector2 Size, bool bBorder)
+void SUI::BeginRegion(FStringView Id, FVector2 Size, bool bBorder, FUISite Site)
 {
     ImGui::PushStyleColor(ImGuiCol_Border, FUIImGui::ToVec4(GetStyle().Colors.LineSoft));
     ImGui::PushID(FUIImGui::Begin(Id), FUIImGui::End(Id));
     ImGui::BeginChild("##Region", ImVec2(Size.X, Size.Y), bBorder ? ImGuiChildFlags_Borders : ImGuiChildFlags_None);
+    BeginRecordedWindow("Region", Id, "LineSoft", Site);
 }
 
 void SUI::EndRegion()
 {
+    EndRecordedContainer();
     ImGui::EndChild();
     ImGui::PopID();
     ImGui::PopStyleColor();
@@ -172,7 +172,7 @@ FVector2 SUI::GetAvailableSize()
 
 float SUI::Scaled(float Size)
 {
-    return Size * MUIContext::Get().GetScale();
+    return Size * MUIContext::GetCurrent().GetScale();
 }
 
 float SUI::MeasureText(FStringView Text)
@@ -246,7 +246,7 @@ float SUI::GetPanelMargin()
 
 FVector2 SUI::GetCentralPosition()
 {
-    const MUIContext& Context = MUIContext::Get();
+    const MUIContext& Context = MUIContext::GetCurrent();
     if (Context.bPanelsVisible && Context.bDockTreeBuilt && Context.Panels.HasOpenPanels())
     {
         if (const ImGuiDockNode* const Central = ImGui::DockBuilderGetCentralNode(MUIContext::GetDockSpaceId()))
@@ -259,7 +259,7 @@ FVector2 SUI::GetCentralPosition()
 
 FVector2 SUI::GetCentralSize()
 {
-    const MUIContext& Context = MUIContext::Get();
+    const MUIContext& Context = MUIContext::GetCurrent();
     if (Context.bPanelsVisible && Context.bDockTreeBuilt && Context.Panels.HasOpenPanels())
     {
         if (const ImGuiDockNode* const Central = ImGui::DockBuilderGetCentralNode(MUIContext::GetDockSpaceId()))

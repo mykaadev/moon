@@ -20,7 +20,7 @@ TResult<void> FWidgetFile::ReadPair(const FTomlNode& Table, FStringView Key, FSt
     {
         return MakeError("{}: {} takes two numbers, such as {} = [24, 48].", Where, Key, Key);
     }
-    OutPair = FVector2{static_cast<float>(Numbers[0]), static_cast<float>(Numbers[1])};
+    OutPair = FVector2(static_cast<float>(Numbers[0]), static_cast<float>(Numbers[1]));
     return {};
 }
 
@@ -92,7 +92,7 @@ TResult<void> FWidgetFile::ReadNode(const FTomlNode& Table, const FWidgetTree& T
         }
     }
     const TResult<void> Reads[] = {
-        ReadEnum(Table, "Kind", Where, Node.Kind),
+        ReadEnum(Table, "Type", Where, Node.Type),
         ReadEnum(Table, "Anchor", Where, Node.Anchor),
         ReadEnum(Table, "Align", Where, Node.Align),
         ReadPair(Table, "Offset", Where, Node.Offset),
@@ -123,11 +123,33 @@ TResult<void> FWidgetFile::ReadStyle(const FTomlNode& Table, FStringView Where, 
     return FirstError(Reads);
 }
 
+TArray<int32> FWidgetFile::FindTableLines(FStringView Text, FStringView Header)
+{
+    TArray<int32> Lines;
+    int32 Line = 1;
+    FStringView Rest = Text;
+    while (!Rest.IsEmpty())
+    {
+        const int32 End = Rest.FindChar('\n');
+        const FStringView LineText = End == IndexNone ? Rest : Rest.Left(End);
+        if (LineText.TrimStart().StartsWith(Header))
+        {
+            Lines.Add(Line);
+        }
+        Rest = End == IndexNone ? FStringView() : Rest.RightChop(End + 1);
+        ++Line;
+    }
+    return Lines;
+}
+
 TResult<FWidgetTree> FWidgetFile::ParseTree(FStringView Text, FStringView FileName)
 {
     const TResult<FTomlNode> Root = FTomlNode::Parse(Text, FileName);
     ENGINE_RETURN_IF_ERROR(Root);
     FWidgetTree Tree;
+    const TArray<int32> HeaderLines = FindTableLines(Text, "[Widget]");
+    const TArray<int32> NodeLines = FindTableLines(Text, "[[Node]]");
+    Tree.Line = HeaderLines.IsEmpty() ? 0 : HeaderLines[0];
     const FTomlNode Header = Root.GetValue()["Widget"];
     ENGINE_RETURN_IF_ERROR(FAssetId::Read(Header, "Styles", FileName, Tree.Styles));
     if (const float Height = Header["Height"].GetFloat().Get(0.0f); Height > 0.0f)
@@ -141,6 +163,7 @@ TResult<FWidgetTree> FWidgetFile::ParseTree(FStringView Text, FStringView FileNa
             return MakeError("{}: each [[Node]] must be a table.", FileName);
         }
         FWidgetNode Node;
+        Node.Line = Tree.Nodes.Num() < NodeLines.Num() ? NodeLines[Tree.Nodes.Num()] : 0;
         Node.Name = ReadString(Table, "Name");
         if (Node.Name.IsEmpty())
         {

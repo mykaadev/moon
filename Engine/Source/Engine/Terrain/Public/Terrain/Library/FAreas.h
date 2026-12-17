@@ -4,33 +4,30 @@
 #include "Terrain/TerrainTypes.h"
 #include "World/MEntity.h"
 
-// Questions about areas on the ground, in the flat space of the entity they are gathered for:
-// which areas there are, how far a point lies from one, and how much scatter they leave there
-//
-//     const TArray<FAreaCapsule> Clear = FAreas::GatherClear(Terrain);
-//     const float Left = FAreas::GetDensityFactor(Clear, {1200.0f, -300.0f});
+// Questions about the areas that cut holes in a terrain
 class FAreas final
 {
 public: // Functions
     FAreas() = delete;
 
-    /** The active Hole areas among Terrain's own children, as capsules on the X and Y axes of Terrain */
-    [[nodiscard]] static TArray<FAreaCapsule> GatherHoles(MEntity Terrain);
+    /** Registers the areas overlay in Categories */
+    static void RegisterCategory(class MDebugCategories& Categories);
 
-    /** The active Clear areas of Space's whole world, as capsules on the X and Y axes of Space */
-    [[nodiscard]] static TArray<FAreaCapsule> GatherClear(MEntity Space);
+    /** The active areas among Terrain's own children, as capsules on the X and Y axes of Terrain */
+    [[nodiscard]] static TArray<FAreaCapsule> GatherHoles(MEntity Terrain);
 
     /** How far Point lies outside Area, in centimeters; below 0 inside it */
     [[nodiscard]] static float SignedDistance(const FAreaCapsule& Area, FVector2 Point);
 
-    /** How much of a scatter's density Areas leave at Point: 0 inside any of them, rising to 1 over each one's Falloff, multiplied together */
-    [[nodiscard]] static float GetDensityFactor(TArrayView<const FAreaCapsule> Areas, FVector2 Point);
+    /** The closed outline of Area as points at most Spacing apart */
+    [[nodiscard]] static TArray<FVector2> GetOutline(const FAreaCapsule& Area, float Spacing);
 
-    /** True when Area, with its falloff, reaches the rectangle Size across centered on the space's origin */
-    [[nodiscard]] static bool Reaches(const FAreaCapsule& Area, FVector2 Size);
+public: // Variables
+    /** The overlay that outlines the areas */
+    static constexpr FStringView Category = "areas";
 
-    /** The closed outline of Area grown by Grow centimeters, as points no more than Spacing apart, going around once; the first point is not repeated */
-    [[nodiscard]] static TArray<FVector2> GetOutline(const FAreaCapsule& Area, float Grow, float Spacing);
+    /** The color of the areas overlay */
+    static constexpr FColor Color = FColor::FromHex(0xEE5A5A);
 
 private:
     /** Area of Entity as a capsule in the space of the world transform Space */

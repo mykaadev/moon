@@ -4,6 +4,7 @@
 #include "Rendering/RenderingTypes.h"
 #include "Rendering/Vulkan/FVulkanBarriers.h"
 #include "Rendering/Vulkan/Library/FVulkanPipelines.h"
+#include "Rendering/Vulkan/MGpuZone.h"
 #include "Rendering/Vulkan/MVulkanDevice.h"
 #include "Rendering/Vulkan/MVulkanScene.h"
 #include "Rendering/Vulkan/MVulkanScenePipelines.h"
@@ -15,7 +16,7 @@ TResult<void> MVulkanFrames::ReloadShader(FStringView Name, TArrayView<const uin
 
 void MVulkanFrames::RecordPasses(VkCommandBuffer Commands, FFrameSlot& Slot, const FDrawList& List)
 {
-    // How many scenes each target has had this frame, by its serial: a view is named by its target and its order there
+    // How many scenes each target has had this frame, by its serial
     TMap<uint64, int32> ScenesOfTarget;
     for (const FDrawPass& Pass : List.Passes)
     {
@@ -39,8 +40,7 @@ void MVulkanFrames::RecordPasses(VkCommandBuffer Commands, FFrameSlot& Slot, con
         // A drawn target is ready to be read, by later passes or the UI
         if (Pass.Target != nullptr)
         {
-            const FGpuAccess Read[] = {{.Image = &Target, .Use = EGpuUse::ShaderRead}};
-            FVulkanBarriers::Use(Commands, FrameNumber, Read);
+            FVulkanBarriers::Use(Commands, FrameNumber, FGpuAccess(Target, EGpuUse::ShaderRead));
         }
     }
 }
@@ -48,18 +48,20 @@ void MVulkanFrames::RecordPasses(VkCommandBuffer Commands, FFrameSlot& Slot, con
 void MVulkanFrames::RecordPass(
     VkCommandBuffer Commands, FFrameSlot& Slot, const FDrawPass& Pass, FVulkanImage& Target, uint64 ViewKey)
 {
-    const FGpuAccess Drawn[] = {{.Image = &Target, .Use = EGpuUse::ColorTarget}};
-    FVulkanBarriers::Use(Commands, FrameNumber, Drawn);
+    FVulkanBarriers::Use(Commands, FrameNumber, FGpuAccess(Target, EGpuUse::ColorTarget));
     const FColor Clear = Pass.Clear.IsSet() ? Pass.Clear.GetValue() : FColor::Black();
+    VkClearColorValue ClearColor;
+    ClearColor.float32[0] = Clear.R / 255.0f;
+    ClearColor.float32[1] = Clear.G / 255.0f;
+    ClearColor.float32[2] = Clear.B / 255.0f;
+    ClearColor.float32[3] = Clear.A / 255.0f;
     Device.BeginLabel(Commands, Pass.Target != nullptr ? "Render target" : "Frame");
-    FVulkanPipelines::BeginRendering(Commands, {{0, 0}, Target.Extent}, Target.View, VK_NULL_HANDLE,
-        Pass.Clear.IsSet() ? VK_ATTACHMENT_LOAD_OP_CLEAR : VK_ATTACHMENT_LOAD_OP_LOAD,
-        {.float32 = {Clear.R / 255.0f, Clear.G / 255.0f, Clear.B / 255.0f, Clear.A / 255.0f}});
+    FVulkanPipelines::BeginRendering(Commands, VkRect2D(VkOffset2D(0, 0), Target.Extent), Target.View, VK_NULL_HANDLE,
+        Pass.Clear.IsSet() ? VK_ATTACHMENT_LOAD_OP_CLEAR : VK_ATTACHMENT_LOAD_OP_LOAD, ClearColor);
     if (Pass.Scene.IsSet())
     {
-        BeginZone(Commands, "GPU.Tonemap");
+        const MGpuZone Zone(*this, Commands, "GPU.Tonemap");
         Scene->Composite(Commands, *this, Pass.Scene.GetValue(), ViewKey);
-        EndZone(Commands);
     }
     RecordBatches(Commands, Slot, Pass, Target);
 
@@ -75,7 +77,6 @@ void MVulkanFrames::RecordPass(
 void MVulkanFrames::RecordBatches(
     VkCommandBuffer Commands, FFrameSlot& Slot, const FDrawPass& Pass, const FVulkanImage& Target)
 {
-    static_assert(MVulkanScenePipelines::FitPushConstants<FSpriteConstants>);
     const MVulkanScenePipelines& Pipelines = Scene->GetPipelines();
     const VkDeviceSize Offset = 0;
     EScenePipeline Bound = EScenePipeline::Sprites;
@@ -92,8 +93,9 @@ void MVulkanFrames::RecordBatches(
             Bound = Wanted;
             Pipelines.Bind(Commands, Bound);
         }
-        const FVector2 Size{FMath::Max(Batch.ViewportSize.X, 1.0f), FMath::Max(Batch.ViewportSize.Y, 1.0f)};
-        const VkViewport Viewport{Batch.ViewportPosition.X, Batch.ViewportPosition.Y, Size.X, Size.Y, 0.0f, 1.0f};
+        const FVector2 Size = FVector2(FMath::Max(Batch.ViewportSize.X, 1.0f), FMath::Max(Batch.ViewportSize.Y, 1.0f));
+        const VkViewport Viewport =
+            VkViewport(Batch.ViewportPosition.X, Batch.ViewportPosition.Y, Size.X, Size.Y, 0.0f, 1.0f);
         vkCmdSetViewport(Commands, 0, 1, &Viewport);
 
         // Drawing stays inside the viewport and the target
@@ -101,11 +103,14 @@ void MVulkanFrames::RecordBatches(
         const int32 Top = FMath::Clamp(static_cast<int32>(Batch.ViewportPosition.Y), 0, TargetHeight);
         const int32 Right = FMath::Clamp(static_cast<int32>(Batch.ViewportPosition.X + Size.X), Left, TargetWidth);
         const int32 Bottom = FMath::Clamp(static_cast<int32>(Batch.ViewportPosition.Y + Size.Y), Top, TargetHeight);
-        const VkRect2D Scissor{{Left, Top}, {static_cast<uint32>(Right - Left), static_cast<uint32>(Bottom - Top)}};
+        const VkExtent2D Inside = VkExtent2D(static_cast<uint32>(Right - Left), static_cast<uint32>(Bottom - Top));
+        const VkRect2D Scissor = VkRect2D(VkOffset2D(Left, Top), Inside);
         vkCmdSetScissor(Commands, 0, 1, &Scissor);
 
-        const FSpriteConstants Constants{.Scale = {2.0f / Size.X, 2.0f / Size.Y}, .Offset = {-1.0f, -1.0f}};
-        Pipelines.PushConstants(Commands, &Constants, sizeof(Constants));
+        FSpriteConstants Constants;
+        Constants.Scale = FVector2(2.0f / Size.X, 2.0f / Size.Y);
+        Constants.Offset = FVector2(-1.0f, -1.0f);
+        Pipelines.PushConstants(Commands, Constants);
         vkCmdDrawIndexed(Commands, Batch.IndexCount, 1, Batch.FirstIndex, 0, 0);
         CountDraws(1);
     }

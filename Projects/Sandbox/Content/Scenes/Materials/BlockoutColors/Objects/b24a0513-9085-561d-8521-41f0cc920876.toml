@@ -1,0 +1,12 @@
+[Object]
+Id = "b24a0513-9085-561d-8521-41f0cc920876"
+Name = "Floor"
+Format = 1
+
+[Components.Transform]
+Local.Location = [1000.0, 0.0, -10.0]
+Local.Scale = [40.0, 40.0, 0.2]
+
+[Components.StaticMesh]
+Mesh = "4a40203b-7a97-4e2a-a2ef-15a40638ddd1"
+Material = "9e311ed3-c9b1-416f-9074-aee744207418"

@@ -1,0 +1,10 @@
+[Object]
+Id = "2393f668-2e48-43ea-8110-ce9e6768c4e8"
+Name = "Rock 17"
+Format = 1
+Prefab = "d56be120-315a-4145-81b1-adcbfeb760b3"
+
+[Components.Transform]
+Local.Location = [-3099.0, 555.0, -2.0]
+Local.Rotation = [0.0, 0.0, 0.28882, 0.95738]
+Local.Scale = [1.83, 1.46, 1.05]

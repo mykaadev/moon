@@ -26,23 +26,23 @@ int64 FSystem::GetUnixSeconds()
 FLocalTime FSystem::ToLocalTime(int64 UnixSeconds)
 {
     const std::time_t Time = static_cast<std::time_t>(UnixSeconds);
-    std::tm Local{};
+    std::tm Local;
 #if defined(_WIN32)
     localtime_s(&Local, &Time);
 #else
     localtime_r(&Time, &Local);
 #endif
-    const std::chrono::year_month_day Date{std::chrono::year(Local.tm_year + 1900), std::chrono::month(static_cast<unsigned>(Local.tm_mon + 1)),
-        std::chrono::day(static_cast<unsigned>(Local.tm_mday))};
-    return FLocalTime{
-        .Year = Local.tm_year + 1900,
-        .Month = Local.tm_mon + 1,
-        .Day = Local.tm_mday,
-        .Hour = Local.tm_hour,
-        .Minute = Local.tm_min,
-        .Second = Local.tm_sec,
-        .DayNumber = static_cast<int64>(std::chrono::sys_days(Date).time_since_epoch().count()),
-    };
+    const std::chrono::year_month_day Date = std::chrono::year_month_day(std::chrono::year(Local.tm_year + 1900), std::chrono::month(static_cast<unsigned>(Local.tm_mon + 1)),
+        std::chrono::day(static_cast<unsigned>(Local.tm_mday)));
+    FLocalTime Result;
+    Result.Year = Local.tm_year + 1900;
+    Result.Month = Local.tm_mon + 1;
+    Result.Day = Local.tm_mday;
+    Result.Hour = Local.tm_hour;
+    Result.Minute = Local.tm_min;
+    Result.Second = Local.tm_sec;
+    Result.DayNumber = static_cast<int64>(std::chrono::sys_days(Date).time_since_epoch().count());
+    return Result;
 }
 
 FString FSystem::GetLocalFileStamp()

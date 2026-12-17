@@ -47,14 +47,19 @@ The CPU can prepare one frame while the GPU draws the one before it.
 | Pass | Zone | Result |
 |---|---|---|
 | Upload | | The meshes that changed go to the GPU |
+| Sky tables | `GPU.SkyTables`, `GPU.SkyLight` | The sky around the camera, and its light. Only with a [Sky](Sky.md) |
 | Culling | `GPU.Culling` | The list of meshes to draw |
 | Shadows | `GPU.Shadows` | The shadow maps |
+| Clouds' shadow | `GPU.CloudShadow` | How much light the clouds let through. Only made again after a change |
 | Meshes | `GPU.Meshes` | The light of each pixel, and the depth |
+| Sky | `GPU.Sky`, `GPU.Stars` | The sky, where no mesh is, and the stars over it |
+| Clouds | `GPU.Clouds` | The clouds, in an image of half the size. See [Clouds](Clouds.md) |
+| Fog | `GPU.Fog`, `GPU.LightShafts` | Haze, fog, beams of sunlight and the clouds over the picture. See [Fog and haze](Fog.md) |
 | Exposure | `GPU.Exposure` | The brightness of the picture |
 | Bloom | `GPU.Bloom` | The glow |
 | Tonemap | `GPU.Tonemap` | The final colors, in the target |
 
-Sprites, debug shapes, and the UI draw into the target after the tonemap.
+The grid of the editor, sprites, debug shapes, and the UI draw into the target after the tonemap. The grid is one triangle over the picture. Its shader, `Grid.slang`, works out where each pixel sees the ground and which lines are there, so nothing is made on the CPU. `GridPattern.slang` draws the lines. The mesh shader uses it too, for materials with a grid. The zone is `GPU.Grid`.
 
 The light image stores colors as 16-bit floats, so it can hold very bright and very dark light. In the depth image, 1 is near and 0 is infinitely far. This gives good precision at long distances.
 
@@ -64,6 +69,8 @@ The light image stores colors as 16-bit floats, so it can hold very bright and v
 2. `MVulkanAssetStore` copies the vertices and indices into large shared buffers. It puts the materials into one buffer, and the textures into one array.
 3. When an entity with a mesh appears or moves, `MMeshTracker` finds it in the change list of the world.
 4. `MInstanceScene` keeps a primitive for each placed mesh. It copies only the changed ones to the GPU.
+
+A `.material` file takes the place of a mesh's own materials. `MRenderAssets` keeps it as an `MMaterial`, one entry in the buffer of the materials. A changed file gets a new entry, because the GPU may still read the old one for the frame it draws.
 
 Because all meshes share the same buffers, the GPU can draw many of them with one command. A mesh that does not move costs no upload.
 
@@ -94,51 +101,44 @@ Some files have no entry point, because other shaders import them:
 | `Common.slang` | Helper functions |
 | `Instance.slang` | The layout of primitives, sections, and materials |
 | `Lighting.slang` | Light and shadows |
+| `Atmosphere.slang` | The air of the sky |
 | `DebugViews.slang` | The colors of the view modes |
 
 A struct that C++ sends to a shader exists in both languages. A `static_assert` with `FShaderLayout::Matches` stops the build if the two differ. If you change such a struct, build again.
 
 ## Add a pass
 
-This example adds a pass named `Fog`. It draws one triangle that covers the picture, reads the depth, and blends fog over the light.
+This example adds a pass named `Outline`. It draws one triangle that covers the picture, reads the depth, and blends dark lines over the light where the depth changes.
 
-1. Write `Shaders/Fog.slang`. Start from `Bloom.slang`, which also covers the picture.
-2. Add `Fog` to the `engine_shaders` list in the `CMakeLists.txt` of the module.
+1. Write `Shaders/Outline.slang`. Start from `Bloom.slang`, which also covers the picture.
+2. Build. The build finds the new shader.
 3. Add the constants of the shader to `Vulkan/VulkanShaderTypes.h`, with the same fields.
-4. Add `Fog` to the `EScenePipeline` enum.
-5. In `MVulkanScenePipelines.cpp`, include the two files that the build makes: `Shaders/Fog.spv.h` and `Shaders/Fog.layout.h`.
+4. Add `Outline` to the `EScenePipeline` enum.
+5. In `MVulkanScenePipelines.cpp`, include the two files that the build makes: `Shaders/Outline.spv.h` and `Shaders/Outline.layout.h`.
 6. In the same file, check the constants:
 
    ```cpp
-   static_assert(FShaderLayout::Matches<FFogConstants>(FogLayout, "FFogConstants"));
+   static_assert(FShaderLayout::Matches<FOutlineConstants>(OutlineLayout, "FOutlineConstants"));
    ```
 
-7. In `CreateAll`, add `FFogConstants` to the `FitPushConstants` check, and describe the pipeline:
+7. In `DescribeAll`, describe the pipeline:
 
    ```cpp
-   Set(EScenePipeline::Fog, {.Shader = "Fog", .Spirv = FogSpirv, .Vertex = "VertexMain",
-       .Fragment = "FragmentMain", .Color = Light, .Blend = EBlend::Over, .Label = "Fog"});
+   const FShaderCode Outline = FShaderCode("Outline", OutlineSpirv);
+   AddFullScreen(EScenePipeline::Outline, "Outline", Outline, LightFormat).Blend = EBlend::Over;
    ```
 
 8. Write a function that records the pass:
 
    ```cpp
-   void FVulkanFog::Record(FVulkanScenePass& Pass, const FFogConstants& Constants)
+   void FVulkanOutline::Record(FVulkanScenePass& Pass, const FOutlineConstants& Constants)
    {
-       const VkCommandBuffer Commands = Pass.Commands;
+       const MGpuZone Zone(*Pass.Frames, Pass.Commands, "GPU.Outline");
        FVulkanImage& Light = *Pass.Images->Light;
-       Pass.Frames->BeginZone(Commands, "GPU.Fog");
-       const FGpuAccess Used[] = {{.Image = Pass.Images->Depth.Get(), .Use = EGpuUse::ShaderRead},
-           {.Image = &Light, .Use = EGpuUse::ColorTarget}};
-       FVulkanBarriers::Use(Commands, Pass.Frame, Used);
-       FVulkanPipelines::BeginRendering(
-           Commands, {{0, 0}, Light.Extent}, Light.View, VK_NULL_HANDLE, VK_ATTACHMENT_LOAD_OP_LOAD);
-       FVulkanSceneDraws::SetSceneViewport(Pass);
-       Pass.Pipelines->Bind(Commands, EScenePipeline::Fog);
-       Pass.Pipelines->PushConstants(Commands, &Constants, sizeof(Constants));
-       vkCmdDraw(Commands, 3, 1, 0, 0);
-       vkCmdEndRendering(Commands);
-       Pass.Frames->EndZone(Commands);
+       const FGpuAccess Used[] = {
+           FGpuAccess(*Pass.Images->Depth, EGpuUse::ShaderRead), FGpuAccess(Light, EGpuUse::ColorTarget)};
+       FVulkanBarriers::Use(Pass.Commands, Pass.Frame, Used);
+       FVulkanSceneDraws::DrawOver(Pass, Light, EScenePipeline::Outline, Constants, true);
    }
    ```
 
@@ -146,27 +146,37 @@ This example adds a pass named `Fog`. It draws one triangle that covers the pict
 
 Call `FVulkanBarriers::Use` before you access an image or a buffer. You say how the pass uses it, and the engine makes the barrier.
 
-The constants have a limit of 128 bytes. Put larger data in a buffer.
+The constants have a limit of 128 bytes, and `PushConstants` checks it when you build. Put larger data in a buffer.
 
-If the pass needs an image of its own:
+If the pass needs an image of its own, make it with `MVulkanDevice::MakeTarget`:
 
 - Put it in `FVulkanSceneImages` if its content is for one frame.
 - Put it in `FVulkanViewState` if the next frame needs it.
 
 ## Add a view mode
 
+A mode that draws with an output the shaders already have is one registration in a module's `Register`:
+
+```cpp
+FRenderViewDesc Terrain("terrain.lod", "Terrain Detail", ESceneViewMode::Lod);
+Terrain.Ramp = LodColors;
+FRenderViews::AddMode(Registries, MoveTemp(Terrain));
+```
+
+`AddMode` also registers the mode's debug category, with its legend. A frame reads the mode from `MRenderViews` when `FRenderFrames::Build` makes it. A new shader output needs more:
+
 1. Add a value to `ESceneViewMode`.
-2. Add a row to the list in `FRenderViews`.
-3. Add the color to `DebugViews.slang`.
-4. Choose its pipeline in `FVulkanMeshPass::GetPipeline`.
-5. Choose its tonemapping in `FVulkanPostProcess::GetTonemapMode`.
+2. Add the color to `DebugViews.slang`.
+3. Choose its pipeline in `FVulkanMeshPass::GetPipeline`.
+4. Choose its tonemapping in `FVulkanPostProcess::GetTonemapMode`.
+5. Register a mode that draws with it.
 
 The mode then appears in the **Show** menu and in the `show` command. [View Modes](Views.md) lists them all.
 
 ## Debug
 
 - Give each pass a zone. You then see how long it takes in [Profiling](Profiling.md).
-- Give each pipeline a `Label`. GPU debuggers show it.
+- Give each pipeline a label that says what it draws. GPU debuggers show it.
 - Set `r.OcclusionCulling` or `r.ShadowCache` to false to find out if one of them causes a problem.
 
 ## Source
@@ -180,7 +190,7 @@ The mode then appears in the **Show** menu and in the `show` command. [View Mode
 | `MRenderer` | The public class for drawing |
 | `MVulkanFrames` | Records and sends the GPU commands |
 | `MVulkanScene` | Runs the 3D passes |
-| `FVulkanCulling`, `FVulkanShadows`, `FVulkanMeshPass`, `FVulkanPostProcess` | The passes |
+| `FVulkanCulling`, `FVulkanShadows`, `FVulkanMeshPass`, `FVulkanSky`, `FVulkanFog`, `FVulkanPostProcess` | The passes |
 | `MVulkanScenePipelines` | The shaders and pipelines of the 3D passes |
 | `MVulkanAssetStore` | Meshes, materials, and textures on the GPU |
 | `FVulkanBarriers` | The barriers |

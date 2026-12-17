@@ -16,12 +16,14 @@ FUICurveRange FUICurveGraph::Fit(const FCurve& Curve)
 
 FVector2 FUICurveGraph::ToGraph(const FUICurveRange& Range, FVector2 Size, float Time, float Value)
 {
-    return {(Time - Range.MinTime) / (Range.MaxTime - Range.MinTime) * Size.X, Size.Y - (Value - Range.MinValue) / (Range.MaxValue - Range.MinValue) * Size.Y};
+    return FVector2((Time - Range.MinTime) / (Range.MaxTime - Range.MinTime) * Size.X,
+        Size.Y - (Value - Range.MinValue) / (Range.MaxValue - Range.MinValue) * Size.Y);
 }
 
 FVector2 FUICurveGraph::ToCurve(const FUICurveRange& Range, FVector2 Size, FVector2 Point)
 {
-    return {Range.MinTime + Point.X / Size.X * (Range.MaxTime - Range.MinTime), Range.MinValue + (Size.Y - Point.Y) / Size.Y * (Range.MaxValue - Range.MinValue)};
+    return FVector2(Range.MinTime + Point.X / Size.X * (Range.MaxTime - Range.MinTime),
+        Range.MinValue + (Size.Y - Point.Y) / Size.Y * (Range.MaxValue - Range.MinValue));
 }
 
 int32 FUICurveGraph::FindKey(const FCurve& Curve, const FUICurveRange& Range, FVector2 Size, FVector2 Mouse, float Reach)

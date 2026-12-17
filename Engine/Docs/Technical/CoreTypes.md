@@ -227,6 +227,8 @@ const FQuat Turn = FQuat::FromAxisAngle(FVector::Up(), FMath::DegreesToRadians(9
 | `FEasing` | Curves for smooth animation, in `Math/Library/FEasing.h` |
 | `MRandomStream` | Random numbers. The same seed always gives the same numbers |
 
+`FMath` gives the same bits on every computer, so the same seed and the same input give the same game. Use `FMath::Sin` and not `std::sin` in a game: each system library rounds its own way.
+
 Angles in `FMath` and `FQuat` are in radians. Use `FMath::DegreesToRadians`.
 
 ```cpp
@@ -266,7 +268,7 @@ Use `/` in paths on all systems. To read data in the TOML format, use `FTomlNode
 Make a category for your game, and write messages to it:
 
 ```cpp
-inline constexpr FLogCategory LogGame{"Game"};
+inline constexpr FLogCategory LogGame("Game");
 
 FLog::Info(LogGame, "Found {} coins.", Count);
 ```

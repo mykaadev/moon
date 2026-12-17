@@ -1,0 +1,57 @@
+# Level design: the scene in the middle, the Outliner over the Details on the right, and
+# below them the content, the output and the problems, as tabs
+#
+# A preset, compiled into each program that links this module; the Window menu lists it under Layouts, by Order.
+# Splits divide the space in two: "X" puts the children side by side, "Y" one above the other,
+# and Ratio is the first child's share. Tab stacks name the panels they show. Docks lists the
+# default docks that a stack collects, so panels the preset does not name land there too.
+# Parts of the tree that hold no registered panel are left out, and the space goes to the rest.
+
+[Layout]
+Name = "Level design"
+Order = 2
+Format = 1
+
+[[Node]]
+Id = 1
+Split = "Y"
+Ratio = 0.72
+Children = [6, 7]
+
+[[Node]]
+Id = 6
+Split = "X"
+Ratio = 0.75
+Children = [2, 3]
+
+[[Node]]
+Id = 7
+Tabs = ["Assets.ContentBrowser", "Debug.Output", "Debug.Problems"]
+Active = "Assets.ContentBrowser"
+Docks = ["Bottom"]
+
+[[Node]]
+Id = 2
+Tabs = ["Scene.Viewport"]
+Central = true
+Docks = ["Center", "Left"]
+
+[[Node]]
+Id = 3
+Split = "Y"
+Ratio = 0.46
+Children = [4, 5]
+
+[[Node]]
+Id = 4
+Tabs = ["Scene.Outliner"]
+Docks = ["RightTop"]
+
+[[Node]]
+Id = 5
+Tabs = ["Scene.Details"]
+Docks = ["RightBottom", "Right"]
+
+[Panels]
+Open = ["Scene.Viewport", "Scene.Outliner", "Scene.Details", "Assets.ContentBrowser", "Debug.Output", "Debug.Problems"]
+Closed = ["Debug.Stats", "Debug.Insights", "Scene.Scenes", "Scene.History", "Scene.PrefabInstances"]

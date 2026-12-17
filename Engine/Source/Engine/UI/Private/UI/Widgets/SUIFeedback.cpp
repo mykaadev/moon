@@ -2,6 +2,7 @@
 
 #include "UI/Library/FUIImGui.h"
 #include "UI/MUIContext.h"
+#include "UI/MUIWidgetRecorder.h"
 #include "UI/Widgets/SUICanvas.h"
 #include "UI/Widgets/SUIDraw.h"
 #include "UI/Widgets/SUIScopes.h"
@@ -13,6 +14,11 @@ static constexpr float TaskBarMinWidth = 120.0f;
 
 void SUI::Tooltip(FStringView Text)
 {
+    // A widget without a label of its own, such as an icon button, takes the tooltip as its id
+    if (MUIWidgetRecorder* const Recorder = FindRecording())
+    {
+        Recorder->NameLastWidget(Text);
+    }
     if (ImGui::IsItemHovered(ImGuiHoveredFlags_ForTooltip | ImGuiHoveredFlags_AllowWhenDisabled))
     {
         ImGui::BeginTooltip();
@@ -59,31 +65,31 @@ EUITaskClick SUI::TaskProgress(FStringView Id, FStringView Text, int32 Done, int
     const float CancelWidth = bCanCancel ? MeasureText("Cancel", EUIFont::Small) + Scaled(12.0f) : 0.0f;
     const float Parts = DotEnd + TextWidth + Gap + StepsWidth + Gap + CancelWidth + Scaled(4.0f);
     const float BarWidth = FMath::Max(Scaled(TaskBarMinWidth), Width - Parts);
-    const SUICanvas Canvas(Id, {Parts + BarWidth, GetLineHeight(EUIFont::Small) + Scaled(4.0f)});
+    const SUICanvas Canvas(Id, FVector2(Parts + BarWidth, GetLineHeight(EUIFont::Small) + Scaled(4.0f)));
     const FVector2 Size = Canvas.GetSize();
     const float TextY = (Size.Y - GetLineHeight(EUIFont::Small)) * 0.5f;
-    Canvas.FillRect({0.0f, 0.0f}, Size, Canvas.IsHovered() ? Colors.Hover : Colors.Raised, Scaled(3.0f));
-    Canvas.StrokeRect({0.0f, 0.0f}, Size, Colors.PopupLine, 1.0f, Scaled(3.0f));
+    Canvas.FillRect(FVector2(0.0f, 0.0f), Size, Canvas.IsHovered() ? Colors.Hover : Colors.Raised, Scaled(3.0f));
+    Canvas.StrokeRect(FVector2(0.0f, 0.0f), Size, Colors.PopupLine, 1.0f, Scaled(3.0f));
 
     // A dot, the text and the steps in mono
-    Canvas.FillCircle({Scaled(11.5f), Size.Y * 0.5f}, Scaled(3.5f), Colors.Accent);
+    Canvas.FillCircle(FVector2(Scaled(11.5f), Size.Y * 0.5f), Scaled(3.5f), Colors.Accent);
     float X = DotEnd;
-    Canvas.Text({X, TextY}, Text, Colors.Text);
+    Canvas.Text(FVector2(X, TextY), Text, Colors.Text);
     X += TextWidth + Gap;
     if (!Steps.IsEmpty())
     {
         const SUIFontScope Mono(EUIFont::MonoSmall);
-        Canvas.Text({X, (Size.Y - GetLineHeight(EUIFont::MonoSmall)) * 0.5f}, Steps, Colors.TextFaint);
+        Canvas.Text(FVector2(X, (Size.Y - GetLineHeight(EUIFont::MonoSmall)) * 0.5f), Steps, Colors.TextFaint);
         X += StepsWidth;
     }
 
     // The bar: 4 pixels of accent on its track
     const float BarY = (Size.Y - Scaled(4.0f)) * 0.5f;
-    Canvas.FillRect({X, BarY}, {X + BarWidth, BarY + Scaled(4.0f)}, Colors.Line, Scaled(2.0f));
+    Canvas.FillRect(FVector2(X, BarY), FVector2(X + BarWidth, BarY + Scaled(4.0f)), Colors.Line, Scaled(2.0f));
     const float Fraction = Total > 0 ? FMath::Clamp(static_cast<float>(Done) / static_cast<float>(Total), 0.0f, 1.0f) : 0.0f;
     if (Fraction > 0.0f)
     {
-        Canvas.FillRect({X, BarY}, {X + BarWidth * Fraction, BarY + Scaled(4.0f)}, Colors.Accent, Scaled(2.0f));
+        Canvas.FillRect(FVector2(X, BarY), FVector2(X + BarWidth * Fraction, BarY + Scaled(4.0f)), Colors.Accent, Scaled(2.0f));
     }
     X += BarWidth + Gap;
 
@@ -94,9 +100,10 @@ EUITaskClick SUI::TaskProgress(FStringView Id, FStringView Text, int32 Done, int
         bOverCancel = Canvas.IsHovered() && Canvas.GetMousePosition().X >= X;
         if (bOverCancel)
         {
-            Canvas.FillRect({X, Scaled(2.0f)}, {X + CancelWidth, Size.Y - Scaled(2.0f)}, Colors.ControlActive, Scaled(3.0f));
+            Canvas.FillRect(FVector2(X, Scaled(2.0f)), FVector2(X + CancelWidth, Size.Y - Scaled(2.0f)),
+                Colors.ControlActive, Scaled(3.0f));
         }
-        Canvas.Text({X + Scaled(6.0f), TextY}, "Cancel", bOverCancel ? Colors.Text : Colors.TextMuted);
+        Canvas.Text(FVector2(X + Scaled(6.0f), TextY), "Cancel", bOverCancel ? Colors.Text : Colors.TextMuted);
     }
     if (!Canvas.WasClicked())
     {
@@ -129,9 +136,9 @@ void SUI::CommandLine(FStringView Command)
     ImGui::PopID();
 }
 
-void SUI::Notify(EUINotify Kind, FStringView Text)
+void SUI::Notify(EUINotify Type, FStringView Text)
 {
-    MUIContext::Get().Notify(Kind, Text);
+    MUIContext::GetCurrent().Notify(Type, Text);
 }
 
 void SUI::OpenConfirm(FStringView Id)
@@ -140,7 +147,7 @@ void SUI::OpenConfirm(FStringView Id)
     ImGui::OpenPopup(Name.GetCStr());
 }
 
-EUIConfirm SUI::ConfirmDialog(FStringView Id, FStringView Title, FStringView Text, FStringView ConfirmLabel, EUIButton ConfirmKind)
+EUIConfirm SUI::ConfirmDialog(FStringView Id, FStringView Title, FStringView Text, FStringView ConfirmLabel, EUIButton ConfirmType)
 {
     EUIConfirm Result = EUIConfirm::Waiting;
     if (BeginDialog(Id))
@@ -150,7 +157,7 @@ EUIConfirm SUI::ConfirmDialog(FStringView Id, FStringView Title, FStringView Tex
         ImGui::PushTextWrapPos(ImGui::GetCursorPosX() + Scaled(DialogWidth));
         SUIDraw::ColoredText(Text, GetStyle().Colors.TextMuted);
         ImGui::PopTextWrapPos();
-        Result = DialogButtons(ConfirmLabel, ConfirmKind);
+        Result = DialogButtons(ConfirmLabel, ConfirmType);
         if (Result != EUIConfirm::Waiting)
         {
             CloseDialog();
@@ -172,6 +179,11 @@ bool SUI::BeginDialog(FStringView Id)
     const bool bOpen = ImGui::BeginPopupModal(Name.GetCStr(), nullptr, Flags);
     ImGui::PopStyleColor();
     ImGui::PopStyleVar(2);
+    if (bOpen)
+    {
+        // No shortcut runs a command behind it
+        HoldShortcuts();
+    }
     return bOpen;
 }
 
@@ -182,14 +194,17 @@ void SUI::EndDialog()
 
 void SUI::CloseDialog()
 {
+    // The key that answered is spent, or Enter would also open what is selected behind the dialog
     ImGui::CloseCurrentPopup();
+    ImGui::GetIO().ClearInputKeys();
 }
 
-EUIConfirm SUI::DialogButtons(FStringView ConfirmLabel, EUIButton ConfirmKind, bool bCanConfirm)
+EUIConfirm SUI::DialogButtons(FStringView ConfirmLabel, EUIButton ConfirmType, bool bCanConfirm, bool bTakeKeys)
 {
-    // Enter takes the default: the confirm button, or Cancel when the confirm button destroys something
-    const bool bEnter = ImGui::IsKeyPressed(ImGuiKey_Enter) || ImGui::IsKeyPressed(ImGuiKey_KeypadEnter);
-    const bool bConfirmIsDefault = ConfirmKind != EUIButton::Danger;
+    // Enter takes the default: the confirm button, or Cancel if confirm destroys
+    const bool bEnter = bTakeKeys && (ImGui::IsKeyPressed(ImGuiKey_Enter) || ImGui::IsKeyPressed(ImGuiKey_KeypadEnter));
+    const bool bEscape = bTakeKeys && ImGui::IsKeyPressed(ImGuiKey_Escape);
+    const bool bConfirmIsDefault = ConfirmType != EUIButton::Danger;
     Space(12.0f);
     const float Left = ImGui::GetCursorPosX();
     {
@@ -204,13 +219,13 @@ EUIConfirm SUI::DialogButtons(FStringView ConfirmLabel, EUIButton ConfirmKind, b
     EUIConfirm Result = EUIConfirm::Waiting;
     {
         const SUIDisabledScope Disabled(!bCanConfirm);
-        if (Button(ConfirmLabel, ConfirmKind) || (bEnter && bConfirmIsDefault && bCanConfirm))
+        if (Button(ConfirmLabel, ConfirmType) || (bEnter && bConfirmIsDefault && bCanConfirm))
         {
             Result = EUIConfirm::Confirmed;
         }
     }
     SameLine();
-    if (Button("Cancel", EUIButton::Ghost) || ImGui::IsKeyPressed(ImGuiKey_Escape) || (bEnter && !bConfirmIsDefault))
+    if (Button("Cancel", EUIButton::Ghost) || bEscape || (bEnter && !bConfirmIsDefault))
     {
         Result = EUIConfirm::Cancelled;
     }

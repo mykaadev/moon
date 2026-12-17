@@ -17,8 +17,12 @@ You can do the same in a C++ behavior. `ShipTexture` is the asset id of the text
 
 ```cpp
 MEntity Ship = GetWorld().CreateEntity("Ship");
-Ship.Add<FTransformComponent>().Local.Location = {0.0f, 200.0f, 0.0f};
-Ship.Add<FSpriteComponent>({.Texture = ShipTexture, .Size = {125.0f, 125.0f}, .DrawOrder = 30});
+Ship.AddComponent<FTransformComponent>().Local.Location = FVector(0.0f, 200.0f, 0.0f);
+FSpriteComponent Sprite;
+Sprite.Texture = ShipTexture;
+Sprite.Size = FVector2(125.0f, 125.0f);
+Sprite.DrawOrder = 30;
+Ship.AddComponent(Sprite);
 ```
 
 The scene also needs a camera. Right-click in the viewport and select **Place Here > Camera**.
@@ -27,11 +31,11 @@ The scene also needs a camera. Right-click in the viewport and select **Place He
 
 ### Change a sprite in code
 
-Read a component with `Get`, and change it with `Edit`:
+Read a component with `GetComponent`, and change it with `EditComponent`:
 
 ```cpp
-Ship.Edit<FSpriteComponent>().Tint = FColor::FromHex(0xF0AC46);
-Ship.Edit<FSpriteComponent>().bVisible = false;
+Ship.EditComponent<FSpriteComponent>().Tint = FColor::FromHex(0xF0AC46);
+Ship.EditComponent<FSpriteComponent>().bVisible = false;
 ```
 
 ### Choose which sprite is on top
@@ -70,7 +74,7 @@ A flipbook plays the frames of one image in order.
 
 ### Control the camera
 
-A scene can have many cameras. The game uses the active camera with the highest `Priority`.
+A scene can have many cameras. The game uses the active camera with the highest `Priority`. Give two active cameras different priorities, because the order of a scene does not decide between equal ones.
 
 To show more of the world, increase `ViewSize`. To go to a different camera, call `SetViewCamera`:
 
@@ -87,7 +91,7 @@ Your game class can override `OnDrawUI`. It draws over the world each frame:
 ```cpp
 void MMyGame::OnDrawUI(const SUICanvas& Canvas, const TOptional<FCameraView>& View)
 {
-    Canvas.Text({20.0f, 20.0f}, "Score 1200", FColor::White());
+    Canvas.Text(FVector2(20.0f, 20.0f), "Score 1200", FColor::White());
 }
 ```
 
@@ -113,7 +117,7 @@ Override `OnRenderBackground` to draw behind all sprites, and `OnRender` to draw
 ```cpp
 void MMyGame::OnRenderBackground(MRenderer& Renderer)
 {
-    Renderer.DrawWorldCircle({0.0f, 0.0f}, 500.0f, FColor::FromHex(0x202632));
+    Renderer.DrawWorldCircle(FVector2(0.0f, 0.0f), 500.0f, FColor::FromHex(0x202632));
 }
 ```
 
@@ -125,16 +129,16 @@ void MMyGame::OnRenderBackground(MRenderer& Renderer)
 Debug shapes show what your code does, such as the path of an enemy. First, get `MDebugDraw` and add a category:
 
 ```cpp
-if (MDebugDraw* const Debug = World.GetSubsystem<MDebugDraw>())
+if (MDebugDraw* const Debug = World.FindSubsystem<MDebugDraw>())
 {
-    Debug->AddCategory({.Name = "ai.paths", .Label = "AI Paths", .Group = "My Game", .Color = FColor::FromHex(0xF0AC46)});
+    Debug->AddCategory(FDebugCategory("ai.paths", "AI Paths", "My Game", FColor::FromHex(0xF0AC46)));
 }
 ```
 
 Then draw in each fixed step:
 
 ```cpp
-if (MDebugDraw* const Debug = World.GetSubsystem<MDebugDraw>())
+if (MDebugDraw* const Debug = World.FindSubsystem<MDebugDraw>())
 {
     Debug->Line("ai.paths", EnemyLocation, TargetLocation);
     Debug->Circle("ai.paths", TargetLocation, 50.0f);
@@ -144,7 +148,9 @@ if (MDebugDraw* const Debug = World.GetSubsystem<MDebugDraw>())
 A category is off at the start. To see it, type `show ai.paths` in the console, or turn on **AI Paths** in the **Show** menu of the viewport.
 
 A shape stays until the next fixed step. To keep it longer, give a number of seconds as the last argument.
-`GetSubsystem<MDebugDraw>` returns null in a Shipping build, so always check the pointer.
+A mode with `BarOrder` above 0 is also a button on the viewport's bar. Categories with `bCollision` switch together with the viewport's **Collision** toggle.
+A subsystem that shows its data in each frame, such as the colliders of the physics, overrides `AddDebugShapes(World, Debug, Alpha, Out)` instead. Each frame of the game and of the editor's viewport calls it, and draws the shapes that gameplay asked for on top. Shipping builds skip it.
+In a Shipping build `MDebugDraw` is there but empty: it has no categories and keeps no shapes. `FindSubsystem<MDebugDraw>` can still return null in a world without a session, so check the pointer.
 
 ## Reference
 

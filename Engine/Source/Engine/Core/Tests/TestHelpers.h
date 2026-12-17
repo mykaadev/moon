@@ -24,8 +24,7 @@ struct doctest::StringMaker<FStringView>
     static doctest::String convert(FStringView Value) { return doctest::String(Value.GetData(), static_cast<unsigned>(Value.Len())); }
 };
 
-// A new, empty directory in the temporary directory of the system, deleted when this
-// object is destroyed
+// A new empty temporary directory, deleted when this object is destroyed
 class MTemporaryDirectory final
 {
 public: // Functions

@@ -1,18 +1,26 @@
 #include "Prefabs/MPrefabLibrary.h"
 
-#include "Assets/Library/FAssetTypes.h"
 #include "Assets/MAssetRegistry.h"
 #include "Components/Data/Components.h"
 #include "Components/MComponentRegistry.h"
 #include "FileSystem/Library/FPath.h"
 #include "Scenes/Library/FScene.h"
+#include "World/FWorldAssetTypes.h"
+#include "World/MSession.h"
 
-MPrefabLibrary::MPrefabLibrary(const MAssetRegistry& InAssets, const MComponentRegistry& InTypes)
-    : Assets(InAssets), Types(InTypes)
+void MPrefabLibrary::RegisterSubsystem(MComponentRegistry& Types)
 {
+    FSubsystemType Type;
+    Type.Scope = ESubsystemScope::Session;
+    Type.Phase = EFramePhase::BeforeRender;
+    Types.RegisterSubsystem<MPrefabLibrary>(MoveTemp(Type));
 }
 
-MPrefabLibrary::~MPrefabLibrary() = default;
+void MPrefabLibrary::Initialize(MSession& Session)
+{
+    Assets = &Session.GetSubsystem<const MAssetRegistry>();
+    Types = &Session.GetSubsystem<const MComponentRegistry>();
+}
 
 FString MPrefabLibrary::MakePrefabFileText()
 {
@@ -21,12 +29,12 @@ FString MPrefabLibrary::MakePrefabFileText()
 
 TResult<FString> MPrefabLibrary::GetFile(FAssetId Prefab) const
 {
-    const FAssetEntry* const Entry = Assets.Find(Prefab);
+    const FAssetEntry* const Entry = Assets->FindAsset(Prefab);
     if (Entry == nullptr)
     {
         return MakeError("No asset has the id {}.", Prefab.ToString());
     }
-    if (Entry->Type != EAssetType::Prefab && Entry->Type != EAssetType::Scene)
+    if (Entry->Type != FWorldAssetTypes::Prefab && Entry->Type != FWorldAssetTypes::Scene)
     {
         return MakeError("'{}' is neither a prefab nor a scene.", Entry->SourcePath);
     }
@@ -35,8 +43,8 @@ TResult<FString> MPrefabLibrary::GetFile(FAssetId Prefab) const
 
 bool MPrefabLibrary::IsScene(FAssetId Prefab) const
 {
-    const FAssetEntry* const Entry = Assets.Find(Prefab);
-    return Entry != nullptr && Entry->Type == EAssetType::Scene;
+    const FAssetEntry* const Entry = Assets->FindAsset(Prefab);
+    return Entry != nullptr && Entry->Type == FWorldAssetTypes::Scene;
 }
 
 FString MPrefabLibrary::MakePath(MEntity Entity, FEntityId PrefabRoot)
@@ -46,7 +54,7 @@ FString MPrefabLibrary::MakePath(MEntity Entity, FEntityId PrefabRoot)
     {
         return FString();
     }
-    const FPrefabLinkComponent* const Link = Entity.Find<FPrefabLinkComponent>();
+    const FPrefabLinkComponent* const Link = Entity.FindComponent<FPrefabLinkComponent>();
     if (Link == nullptr)
     {
         return Entity.GetId().ToString();
@@ -72,7 +80,7 @@ TResult<void> MPrefabLibrary::Read(FAssetId Prefab, FLoadedPrefab& Into)
 
     // The objects, with the instances among them made through this library
     Loading.Add(Prefab);
-    const TResult<TArray<MEntity>> Entities = FScene::ReadObjects(*Into.World, Types, *Texts, this);
+    const TResult<TArray<MEntity>> Entities = FScene::ReadObjects(*Into.World, *Types, *Texts, this);
     Loading.Remove(Prefab);
     if (Entities.IsError())
     {
@@ -86,9 +94,15 @@ TResult<void> MPrefabLibrary::Read(FAssetId Prefab, FLoadedPrefab& Into)
     ENGINE_RETURN_IF_ERROR(Root);
     for (const MEntity Entity : Into.World->GetAuthoredEntities())
     {
-        Into.Members.Add({.Path = MakePath(Entity, Root->GetId()), .Entity = Entity});
+        FPrefabMember Member;
+        Member.Path = MakePath(Entity, Root->GetId());
+        Member.Entity = Entity;
+        Into.Members.Add(MoveTemp(Member));
     }
-    Into.Members.Sort([](const FPrefabMember& A, const FPrefabMember& B) { return A.Path < B.Path; });
+    Into.Members.Sort([](const FPrefabMember& A, const FPrefabMember& B)
+    {
+        return A.Path < B.Path;
+    });
     Into.World->RefreshTransforms();
     return {};
 }
@@ -101,7 +115,7 @@ MEntity MPrefabLibrary::MakeSceneRoot(MWorld& World, FStringView Name, TArrayVie
     }
     const MEntity Root = World.CreateEntity(Name);
     Root.SetId(FEntityId::New());
-    Root.Add<FTransformComponent>();
+    Root.AddComponent<FTransformComponent>();
     for (const MEntity Entity : Entities)
     {
         if (Entity.IsValid() && !Entity.GetParent().IsValid())
@@ -151,8 +165,18 @@ MPrefabLibrary::FLoadedPrefab* MPrefabLibrary::Load(FAssetId Prefab)
     {
         Made.Problem = Done.GetError().Message;
     }
+    else
+    {
+        LastRead.Remove(Prefab);
+    }
     FLoadedPrefab& Added = Loaded.Add(Prefab, MoveTemp(Made));
     return Added.Problem.IsEmpty() ? &Added : nullptr;
+}
+
+const MPrefabLibrary::FLoadedPrefab* MPrefabLibrary::FindLastRead(FAssetId Prefab)
+{
+    const FLoadedPrefab* const Found = Load(Prefab);
+    return Found != nullptr ? Found : LastRead.Find(Prefab);
 }
 
 TOptional<FString> MPrefabLibrary::GetProblem(FAssetId Prefab)
@@ -171,17 +195,31 @@ TOptional<FString> MPrefabLibrary::GetProblem(FAssetId Prefab)
 
 void MPrefabLibrary::Forget()
 {
+    for (auto& [Id, Prefab] : Loaded)
+    {
+        if (Prefab.Problem.IsEmpty())
+        {
+            LastRead.Add(Id, MoveTemp(Prefab));
+        }
+    }
     Loaded.Clear();
     ++ForgetCount;
 }
 
-void MPrefabLibrary::ForgetChanged()
+void MPrefabLibrary::OnFrame([[maybe_unused]] float DeltaTime)
 {
-    for (const FFileChange& Change : Assets.GetChangedFiles())
+    for (const FFileChange& Change : Assets->GetChangedFiles())
     {
         if (Change.Path.EndsWith(".toml") || Change.Path.EndsWith(".prefab") || Change.Path.EndsWith(".scene"))
         {
-            Forget();
+            if (OnFilesChanged)
+            {
+                OnFilesChanged();
+            }
+            else
+            {
+                Forget();
+            }
             return;
         }
     }
@@ -189,7 +227,7 @@ void MPrefabLibrary::ForgetChanged()
 
 MEntity MPrefabLibrary::FindPath(FAssetId Prefab, FStringView Path)
 {
-    const FLoadedPrefab* const Found = Load(Prefab);
+    const FLoadedPrefab* const Found = FindLastRead(Prefab);
     return Found != nullptr ? FindMember(Found->Members, Path) : MEntity();
 }
 
@@ -217,7 +255,7 @@ MEntity MPrefabLibrary::FindMember(TArrayView<const FPrefabMember> Members, FStr
 TArray<FString> MPrefabLibrary::GetPaths(FAssetId Prefab)
 {
     TArray<FString> Paths;
-    if (const FLoadedPrefab* const Found = Load(Prefab))
+    if (const FLoadedPrefab* const Found = FindLastRead(Prefab))
     {
         for (const FPrefabMember& Member : Found->Members)
         {
@@ -241,7 +279,16 @@ FString MPrefabLibrary::GetPathOf(FAssetId Prefab, MEntity Entity)
 
 TResult<MEntity> MPrefabLibrary::Instantiate(MWorld& World, FAssetId Prefab, MEntity Parent, FEntityId RootId)
 {
-    const FLoadedPrefab* const Found = Load(Prefab);
+    const FLoadedPrefab* Found = Load(Prefab);
+    if (Found == nullptr && !Loading.IsEmpty() && !Loading.Contains(Prefab))
+    {
+        // Nested in a prefab being read: keep the last-read version or the outer prefab loses entities
+        Found = LastRead.Find(Prefab);
+        if (Found != nullptr)
+        {
+            FLog::Warning(FScene::LogScene, "{} Prefabs that hold it keep the version read last.", GetProblem(Prefab).GetValue());
+        }
+    }
     if (Found == nullptr)
     {
         return MakeError("{}", GetProblem(Prefab).GetValue());
@@ -259,15 +306,19 @@ TResult<MEntity> MPrefabLibrary::Instantiate(MWorld& World, FAssetId Prefab, MEn
         Ids.Add(Member.Entity.GetId(), GetInstanceId(Id, Member.Path));
     }
 
-    // Each entity knows its prefab, its place in it and its instance, and is copied with its values, then the parents inside the instance
+    // Each entity knows its prefab, place and instance, and is copied with its values
     TArray<MEntity> Sources;
     TArray<MEntity> Made;
     for (const FPrefabMember& Member : Found->Members)
     {
         const MEntity Entity = World.CreateEntity(Member.Entity.GetName());
         Entity.SetId(*Ids.Find(Member.Entity.GetId()));
-        Entity.Add<FPrefabLinkComponent>({.Prefab = Prefab, .Path = Member.Path, .Root = Id});
-        FScene::CopyEntity(Member.Entity, Entity, Types, Ids);
+        FPrefabLinkComponent Link;
+        Link.Prefab = Prefab;
+        Link.Path = Member.Path;
+        Link.Root = Id;
+        Entity.AddComponent(MoveTemp(Link));
+        FScene::CopyEntity(Member.Entity, Entity, *Types, Ids);
         Sources.Add(Member.Entity);
         Made.Add(Entity);
     }
@@ -285,7 +336,7 @@ TResult<MEntity> MPrefabLibrary::Instantiate(MWorld& World, FAssetId Prefab, MEn
 
 MEntity MPrefabLibrary::FindInstanceRoot(MEntity Entity)
 {
-    const FPrefabLinkComponent* const Link = Entity.Find<FPrefabLinkComponent>();
+    const FPrefabLinkComponent* const Link = Entity.FindComponent<FPrefabLinkComponent>();
     return Link != nullptr ? Entity.GetWorld()->FindById(Link->Root) : MEntity();
 }
 
@@ -293,7 +344,7 @@ TArray<MEntity> MPrefabLibrary::GetInstanceEntities(MEntity Root)
 {
     // The root, then the other entities of its instance, by path
     TArray<MEntity> Entities;
-    const FPrefabLinkComponent* const Link = Root.Find<FPrefabLinkComponent>();
+    const FPrefabLinkComponent* const Link = Root.FindComponent<FPrefabLinkComponent>();
     if (Link == nullptr)
     {
         return Entities;
@@ -307,12 +358,15 @@ TArray<MEntity> MPrefabLibrary::GetInstanceEntities(MEntity Root)
         }
     };
     Root.GetWorld()->Each<FPrefabLinkComponent>(AddMember);
-    Entities.Sort([](MEntity A, MEntity B) { return A.Get<FPrefabLinkComponent>().Path < B.Get<FPrefabLinkComponent>().Path; });
+    Entities.Sort([](MEntity A, MEntity B)
+    {
+        return A.GetComponent<FPrefabLinkComponent>().Path < B.GetComponent<FPrefabLinkComponent>().Path;
+    });
     return Entities;
 }
 
 bool MPrefabLibrary::IsSavedAsObject(MEntity Entity)
 {
-    const FPrefabLinkComponent* const Link = Entity.Find<FPrefabLinkComponent>();
+    const FPrefabLinkComponent* const Link = Entity.FindComponent<FPrefabLinkComponent>();
     return Entity.GetId().IsValid() && (Link == nullptr || Link->Path.IsEmpty());
 }

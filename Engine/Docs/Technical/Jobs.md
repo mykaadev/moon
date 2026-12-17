@@ -37,7 +37,7 @@ FJobHandle MapJob;
 #include "Jobs/MJobSystem.h"
 
 Map = MakeShared<TArray<float>>();
-MapJob = Application.GetJobs().Start(1, 1, [Result = Map](int32, int32, int32)
+MapJob = Application.GetSubsystem<MJobSystem>().Start(1, 1, [Result = Map](int32, int32, int32)
 {
     *Result = MakeMap();
 });
@@ -86,13 +86,22 @@ Each call can change only its own items, from `Begin` to `End - 1`.
 ```cpp
 void MMyGame::OnShutdown(MApplication& Application)
 {
-    Application.GetJobs().Wait(MapJob);
+    Application.GetSubsystem<MJobSystem>().Wait(MapJob);
 }
 ```
 
 ### Use jobs in a subsystem
 
-A subsystem cannot reach `MApplication`, so its module gives it the job system. The `Startup` function of a module receives it as `Context.Jobs`. Keep a pointer to it in your subsystem. See [Modules](Modules.md).
+A subsystem cannot reach `MApplication`. It finds the job system in its `Initialize`, through the session, and keeps a pointer to it:
+
+```cpp
+void MMySubsystem::Initialize(MSession& Session)
+{
+    Jobs = Session.FindSubsystem<MJobSystem>();
+}
+```
+
+`FindSubsystem` gives null when the session has no job system, such as in a test. Then do the work at once. See [World](World.md).
 
 ### Share data between threads
 

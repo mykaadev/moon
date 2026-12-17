@@ -1,0 +1,21 @@
+[Object]
+Id = "0ea6d713-397b-4b81-aace-89ee07f832ca"
+Name = "Player"
+Format = 1
+
+[Components.Transform]
+
+[Components.Body3D]
+Type = "Kinematic"
+GravityScale = 2.0
+
+[Components.Collider3D]
+Shape = "Capsule"
+Radius = 35.0
+Height = 180.0
+Offset = [0.0, 0.0, 90.0]
+Layer = "Player"
+
+[Components.Character]
+
+[Components.PlayerControl]

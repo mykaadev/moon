@@ -3,8 +3,7 @@
 #include "CoreMinimal.h"
 #include "World/MBehavior.h"
 
-// Switches the cell its entity's Static Mesh shows once a set time has passed, as a sign that
-// changes its picture: a test of how a still mesh's new cell reaches its picture and its shadow
+// Switches its entity's Static Mesh cell after a set time, to test how it reaches the picture
 class MCellSwitch final : public MBehavior
 {
 public: // Functions

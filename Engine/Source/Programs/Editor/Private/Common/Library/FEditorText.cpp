@@ -22,7 +22,7 @@ FString FEditorText::FormatAge(double Time)
 
 TArray<FString> FEditorText::DescribeMesh(const FMeshData& Mesh)
 {
-    // The full mesh: its triangles and draws, the images its materials show, its nodes; and each level's triangles
+    // The full mesh: its triangles, draws, images and nodes, and each level's triangles
     const TArray<int32> LodTriangles = CountLodTriangles(Mesh);
     const int32 Triangles = LodTriangles[0];
     int32 Draws = 0;
@@ -116,6 +116,25 @@ FString FEditorText::FormatBytes(uint64 Bytes)
         return FString::Format("{} KB", Kilobytes);
     }
     return FString::Format("{:.1f} MB", static_cast<double>(Bytes) / static_cast<double>(Kilobyte * Kilobyte));
+}
+
+FString FEditorText::FormatLength(float Centimeters)
+{
+    if (Centimeters < 100.0f)
+    {
+        return FString::Format("{:.1f} cm", Centimeters);
+    }
+    const float Meters = Centimeters * 0.01f;
+    return Meters < 100.0f ? FString::Format("{:.2f} m", Meters)
+                           : FString::Format("{} m", FString::GroupDigits(FMath::RoundToInt(Meters)));
+}
+
+FString FEditorText::FormatSize(const FVector& Centimeters)
+{
+    const bool bMeters = FMath::Max(Centimeters.X, FMath::Max(Centimeters.Y, Centimeters.Z)) >= 100.0f;
+    const FVector Shown = bMeters ? Centimeters * 0.01f : Centimeters;
+    return bMeters ? FString::Format("{:.2f} \xC3\x97 {:.2f} \xC3\x97 {:.2f} m", Shown.X, Shown.Y, Shown.Z)
+                   : FString::Format("{:.1f} \xC3\x97 {:.1f} \xC3\x97 {:.1f} cm", Shown.X, Shown.Y, Shown.Z);
 }
 
 FString FEditorText::Shorten(FStringView Text)

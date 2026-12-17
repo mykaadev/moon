@@ -1,22 +1,14 @@
 # Editor
 
-The editor is the program where you build the scenes and prefabs of your game, and play them. Each project has its own editor, which contains the code of your game. Thus you see your own components in it, and you can change their values.
+The editor is the program where you build the scenes and prefabs of your game, and play them. When your project has C++ code, it has its own editor, which contains that code. Thus you see your own components in it, and you can change their values.
 
 ## Start the editor
 
-1. Build the project:
+Double-click the `.project` file of your project. You can also select the project in the Launcher and click **Open in Editor**.
 
-   ```sh
-   Engine/Build.sh --project Projects/Sandbox
-   ```
+If the project has C++ code, the Launcher builds it first.
 
-2. Start its editor:
-
-   ```sh
-   Projects/Sandbox/Binaries/Development/SandboxEditor
-   ```
-
-You can also select a project in the Launcher and click **Open in Editor**.
+A small window with the moon shows at once. It names the step that the editor is at, and closes when the editor is ready.
 
 ## The window
 
@@ -46,7 +38,7 @@ You can also select a project in the Launcher and click **Open in Editor**.
 | **Problems** | Find errors in the scene, and repair them |
 | **History** | See each change, and undo it |
 | **Scenes** | See all scenes of the project |
-| **Asset Viewer** | Look at a mesh, a texture or a sound. Double-click the asset in the **Content Browser**. |
+| **Asset Viewer** | Look at a mesh, a texture or a sound, or see a material on a ball and change its values. Double-click the asset in the **Content Browser**. |
 
 Drag the tab of a panel to move the panel. To keep your arrangement, use **Window > Layout > Save Layout As…**. To go back to the first one, use **Window > Layout > Reset to Default**.
 
@@ -111,13 +103,15 @@ Click an entity in the viewport or in the **Outliner**. Hold `Ctrl` to add or re
 2. Press `W` to move, `E` to rotate or `R` to scale.
 3. Drag a handle. An arrow moves along one axis, a square along two.
 
-If you select more than one entity, the move changes all of them. Rotate and scale change only the last one that you selected.
+If you select more than one entity, a move, a turn or a scale changes all of them.
+
+To take back a drag, press `Esc` before you release the mouse button. This also works for a number that you drag in **Details**.
 
 The toolbar also has these controls:
 
 | Control | Use |
 | --- | --- |
-| **16**, **15°**, **0.25** | Turn the snap on or off: the grid in centimeters, the angle, and the scale |
+| **16**, **15°**, **0.25** | Turn the snap on or off: the grid in centimeters, the angle, and the scale. Right-click one to choose its size |
 | **World** or **Local** | Use the axes of the world or of the entity |
 
 Press `End` to put the selected entity on the floor below it.
@@ -141,14 +135,22 @@ Use `Ctrl C`, `Ctrl V`, `Ctrl D` and `Del`. You cannot delete one entity out of 
 ## Play
 
 1. Press `Alt P`. The game plays in the viewport.
-2. Press `F8` to move the view freely while the game runs. Press it again to go back to the game.
+2. Press `F8`, or click **Eject** in the top bar, to move the view freely while the game runs. Do it again to go back to the game.
 3. Press `Esc` to stop.
 
-The editor plays a copy of the scene. When you stop, all changes that the game made are gone. Thus the editor does not let you edit the scene while it plays.
+The editor plays a copy of the scene. When you stop, all changes that the game made are gone.
+
+### Keep a value that you changed while playing
+
+1. While the game plays, change a value in **Details**. Or press `F8` and move an entity with the gizmo.
+2. Press `Esc`. A notice shows what you changed.
+3. Press **Keep**. The scene takes your values, as one undo step.
+
+The notice goes after 12 seconds. **Keep Play Changes** in the menu next to **Play** does the same until you play again. It keeps only values. Entities and components that you add or remove while playing are gone.
 
 While you play, **Pause** and **Step** in the top bar help you look at one moment.
 
-The menu next to **Play** has two more functions: **Play from Here** and **Time Scale**.
+The menu next to **Play** also has **Play from Here** and **Time Scale**.
 
 ### Play after a code change
 
@@ -159,9 +161,35 @@ The menu next to **Play** has two more functions: **Play from Here** and **Time 
 
 `Ctrl S` saves all open scenes and prefabs. A blue dot marks each thing that is not saved.
 
+If another program changes the files of an open scene or prefab, such as a version control program, the editor opens it again. If you have changes that are not saved, the editor keeps them, and asks at the next save:
+
+| Button | Effect |
+| --- | --- |
+| **Save Mine** | Saves the objects that you changed over the files, and takes all other changes from the disk |
+| **Reload from Disk** | Opens the files again. You lose your changes in these documents |
+| **Cancel** | Saves nothing |
+
+After **Save Mine** or **Reload from Disk**, the undo history of a document that opened again is empty.
+
 `Ctrl Z` and `Ctrl Y` undo and redo. Each tab has its own history.
 
-A deleted asset goes to the folder `Saved/Deleted` of the project. To get it back, move its files back by hand.
+A deleted asset goes to the folder `Saved/Deleted` of the project. To get it back, click the Content Browser and press `Ctrl Z`. After a restart, move its files back by hand, together with the `.meta` file.
+
+If the editor or the computer stops during a move, the next start takes the move back. No asset loses its id.
+
+### Type a name or a value
+
+Every field in the editor works the same way:
+
+| To | Do |
+| --- | --- |
+| Keep what you typed | Press `Enter` or `Tab`, or click somewhere else |
+| Take it back | Press `Esc` |
+| Take it back later | Press `Ctrl Z`. Each field is one step |
+
+If a name or a value cannot be used, the field turns red and tells you why. Type another one, or press `Esc`. If you click somewhere else, the old value stays.
+
+A setting has no undo step. Its reset button gives back the default.
 
 ## Keyboard shortcuts
 
@@ -183,6 +211,7 @@ To change a shortcut, open **Edit > Settings… > Keyboard Shortcuts**, click it
 | `Ctrl ,` | Settings |
 | **Viewport** | |
 | `Q`, `W`, `E`, `R` | Select, move, rotate, scale |
+| `[`, `]` | Smaller or larger snap size |
 | `F` | Show the selected entity |
 | `End` | Put the selected entity on the floor |
 | `5` | Perspective view |
@@ -193,7 +222,8 @@ To change a shortcut, open **Edit > Settings… > Keyboard Shortcuts**, click it
 | `Shift 1` to `Shift 9` | Go to a bookmark |
 | `F9` | Save a picture of the viewport |
 | **Play and build** | |
-| `Alt P`, `Esc` | Play, stop |
+| `Alt P` | Play |
+| `Esc` | Take back the typing or the drag, or close the menu. With none of them, stop |
 | `F8` | Change between the game and the free view |
 | `Ctrl F5` | Build the game and run it |
 | `Ctrl Shift B` | Build |
@@ -204,6 +234,8 @@ To change a shortcut, open **Edit > Settings… > Keyboard Shortcuts**, click it
 | `Alt Shift R` | Show what uses the asset |
 | `Alt Left`, `Alt Right` | Go back or forward in the Content Browser |
 | `Enter` | Open the asset |
+| `Ctrl Z`, `Ctrl Y` | In the Content Browser: undo or redo a change of files |
+| `Ctrl X` | In the Content Browser: cut, to move with `Ctrl V` |
 
 ## Settings
 
@@ -221,32 +253,43 @@ Register it in the module class of your game. If you have that class already, ad
 #include "Modules/MModule.h"
 #include "Modules/MRegistries.h"
 
-class MSandboxModule final : public MModule
+class MMyGameModule final : public MModule
 {
 public:
     void Register(MRegistries& Registries) override
     {
-        Registries.Get<MCommands>().Register({
-            .Id = "sandbox.hello",
-            .Title = "Say Hello",
-            .Category = "Sandbox",
-            .Description = "Shows a message.",
-            .Shortcut = "Ctrl Shift H",
-            .Run = [](const MCommandArguments&) -> TResult<FCommandResult>
-            {
-                return FCommandResult{.Message = "Hello."};
-            },
-            .Menus = {"MainMenu.Entity"},
-        });
+        FCommandDesc Hello("mygame.hello", "Say Hello");
+        Hello.Category = "My Game";
+        Hello.Description = "Shows a message.";
+        Hello.Shortcut = "Ctrl Shift H";
+        Hello.Menus = {"MainMenu.Entity"};
+        Hello.Run = [](const MCommandArguments&) -> TResult<FCommandResult>
+        {
+            return FCommandResult("Hello.");
+        };
+        Registries.GetRegistry<MCommands>().Register(MoveTemp(Hello));
     }
 };
 
-IMPLEMENT_MODULE(MSandboxModule)
+IMPLEMENT_MODULE(MMyGameModule)
 ```
 
 To know where this class goes, refer to [Modules](Modules.md).
 
-In the editor, the command is in the **Entity** menu. `.Menus` can hold these names:
+A command can take values. Give it one input for each value, and read the value in `Run`. The user then types `mygame.greet --name=Ada`:
+
+```cpp
+FCommandDesc Greet("mygame.greet", "Greet a Person");
+Greet.Inputs.Add(FCommandInput::MakeRequired("name", "text", "Who to greet"));
+Greet.Run = [](const MCommandArguments& Arguments) -> TResult<FCommandResult>
+{
+    return FCommandResult(FString::Format("Hello, {}.", Arguments.GetArgument("name")));
+};
+```
+
+For a value that the user can leave out, use `MakeOptional`, and read it with `GetArgumentOr("name", "you")`.
+
+In the editor, the command `mygame.hello` is in the **Entity** menu. `Menus` can hold these names:
 
 | Name | Menu |
 | --- | --- |
@@ -255,33 +298,34 @@ In the editor, the command is in the **Entity** menu. `.Menus` can hold these na
 | `Viewport.Context` | Right-click in the viewport |
 | `ContentBrowser.Context` | Right-click an asset |
 | `Details.Property` | Right-click a value in **Details** |
-| `Panel.Tab` | Right-click the tab of a panel |
+
+To add items to the menu of a panel's tab, give the panel a `TabMenu`.
 
 ## Add a panel
 
 If the panel also helps while the game runs alone, make it in your game. Refer to [Tool Panels](ToolUI.md). The editor then shows it in **Window > Debug**.
 
-If the panel needs the selection or the open scene, add it to the editor program:
+If the panel needs the selection or the open scene, make it an editor tool in your editor module, such as `WeatherEditor` (an `EditorModule`, with `"EditorFramework"` and `"UI"` in its `Dependencies`):
 
-1. Make the files `SelectionPanel/UI/SSelectionPanel.h` and `.cpp` in `Engine/Source/Programs/Editor/Private`:
+1. Make the files `SelectionPanel/UI/SSelectionPanel.h` and `.cpp` in the module's `Private` folder:
 
    ```cpp
    // SSelectionPanel.h
    #pragma once
 
-   #include "Common/UI/SEditorPanel.h"
+   #include "Panels/MEditorTool.h"
 
-   class SSelectionPanel final : public SEditorPanel
+   class SSelectionPanel final : public MEditorTool
    {
    public:
-       explicit SSelectionPanel(class MEditor& InEditor)
-           : SEditorPanel(InEditor)
-       {
-       }
+       static constexpr FName ToolId = FName("Weather.Selection");
+
+       explicit SSelectionPanel(class MEditorContext& InEditor);
 
    private:
-       [[nodiscard]] TArray<FUIPanelDesc> MakeTabs() override;
        void Draw();
+
+       class MEditorContext& Editor;
    };
    ```
 
@@ -289,18 +333,18 @@ If the panel needs the selection or the open scene, add it to the editor program
    // SSelectionPanel.cpp
    #include "SelectionPanel/UI/SSelectionPanel.h"
 
-   #include "MEditor.h"
+   #include "EditorContext/MEditorContext.h"
+   #include "UI/Data/FUIPanelGroups.h"
    #include "UI/Widgets/SUI.h"
 
-   TArray<FUIPanelDesc> SSelectionPanel::MakeTabs()
+   SSelectionPanel::SSelectionPanel(MEditorContext& InEditor)
+       : MEditorTool(InEditor), Editor(InEditor)
    {
-       return {FUIPanelDesc{
-           .Id = "Scene.Selection",
-           .Title = "Selection",
-           .Group = "Scene",
-           .DefaultDock = EUIDock::RightBottom,
-           .Draw = [this]() { Draw(); },
-       }};
+       FUIPanelDesc Panel(ToolId, "Selection");
+       Panel.Group = FUIPanelGroups::Scene;
+       Panel.DefaultDock = EUIDock::RightBottom;
+       Panel.Draw = [this]() { Draw(); };
+       RegisterPanel(MoveTemp(Panel));
    }
 
    void SSelectionPanel::Draw()
@@ -310,29 +354,42 @@ If the panel needs the selection or the open scene, add it to the editor program
    }
    ```
 
-2. In `MEditor.cpp`, add the panel to `MEditor::CreatePanels`:
+2. Register the tool in the `Register` of the module class:
 
    ```cpp
-   AddPanel(MakeUnique<SSelectionPanel>(*this));
+   #include "EditorRegistries/MEditorTools.h"
+   #include "SelectionPanel/UI/SSelectionPanel.h"
+
+   void Register(MRegistries& Registries) override
+   {
+       FEditorToolDesc Tool;
+       Tool.Id = SSelectionPanel::ToolId;
+       Tool.Create = [](MEditorContext& Editor) -> TUniquePtr<MEditorTool> { return MakeUnique<SSelectionPanel>(Editor); };
+       Registries.GetRegistry<MEditorTools>().Register(MoveTemp(Tool));
+   }
    ```
 
-3. Build the project and start its editor. The panel is in **Window > Debug**.
+   The editor makes each registered tool when it starts, in this order, and destroys it when it stops. The panels and commands that the tool registered (`RegisterPanel`, `RegisterCommand`) go with it.
+
+3. Build the project and start its editor. The panel is in the **Window** menu, with the other scene panels.
 
 A panel must change the scene only through commands, or the user cannot undo the change:
 
 ```cpp
 #include "Commands/MCommandArguments.h"
 
-Editor.RunCommand("entity.create", MCommandArguments().Set("name", "Rock"));
+Editor.RunCommand("entity.create", MCommandArguments().SetArgument("name", "Rock"));
 ```
 
 ## Source
 
 | Type | Responsibility |
 | --- | --- |
-| `MEditor` | Holds the open documents, the selection and the panels |
-| `SEditorPanel` | The base of each panel |
+| `MEditor` | Holds the open documents, the selection and the tools |
+| `MEditorTool` | The base of each tool: it registers its panels and commands, removes them when it goes, and can update each frame and draw bars and dialogs over the panels (`DrawOverlay`). The menu bar, the status bar, the command palette, the scene dialogs, the asset pictures, the builds, the background tasks and the command files are tools without panels |
+| `MEditorTools` | The registry of the tools, which editor modules fill in `Register` |
+| `MEditorContext` | What a panel can ask of the editor: commands, undo, the selection, the documents |
 | `FMainWindow` | Makes the menus of the top bar |
 | `MCommands` | Holds all commands |
 
-The editor is in `Engine/Source/Programs/Editor`.
+The editor is in `Engine/Source/Programs/Editor`. `MEditorTool`, `MEditorTools`, `MEditorContext`, the menus and the property grid are in the module `EditorFramework`, in `Engine/Source/Editor/EditorFramework`.

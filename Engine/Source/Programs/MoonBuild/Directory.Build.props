@@ -1,0 +1,8 @@
+<Project>
+
+  <!-- What the build of the tool writes goes with all other output, not beside its source -->
+  <PropertyGroup>
+    <BaseIntermediateOutputPath>$(MSBuildThisFileDirectory)../../../Intermediate/MoonBuild/obj/</BaseIntermediateOutputPath>
+  </PropertyGroup>
+
+</Project>

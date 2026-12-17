@@ -1,35 +1,26 @@
 #pragma once
 
-#include "Common/Data/FMenuItem.h"
-#include "Common/Library/FMenus.h"
 #include "CoreMinimal.h"
 #include "DetailsPanel/Data/FDetailsData.h"
+#include "Menus/Data/FMenuItem.h"
+#include "Menus/Library/FMenus.h"
 
-// Details' library: what Details shows for the selection (one entity, several, or an Outliner
-// folder) and for the scene's World Settings, and every change. In the edit world, each edit is
-// one transaction, from the press on a field to its release; an edit to several entities goes to
-// all of them. The play world keeps no history
+// Details' library: what it shows for the selection and World Settings, and every change
 class FDetails final
 {
 public: // Functions
     FDetails() = delete;
 
-    /** The id of the Details panel */
-    static constexpr FStringView DetailsPanelId = "Scene.Details";
-
-    /**
-     * Each frame, before drawing Details: ends an edit of an entity no longer selected, and forgets revealed values of
-     * another selection
-     */
+    /** Each frame, before drawing Details: ends an edit of an entity no longer selected */
     static void BeginFrame(FDetailsData& Data, class MEditor& Editor);
 
-    /** Ends the open edit when no field is held any more; bFieldHeld from the UI */
+    /** Ends the open edit when the field that made it is let go; bFieldHeld from the UI */
     static void EndFrame(FDetailsData& Data, class MEditor& Editor, bool bFieldHeld);
 
     /** What Details shows: the Asset Viewer's note while it is in front, else the selection */
     [[nodiscard]] static EDetailsPage GetPage(class MEditor& Editor);
 
-    /** The line Details shows while the Asset Viewer is in front, which says where the asset's facts are */
+    /** The line Details shows while the Asset Viewer is in front */
     [[nodiscard]] static FString GetViewedAssetText(class MEditor& Editor);
 
     // One entity
@@ -37,8 +28,8 @@ public: // Functions
     /** The top for the primary selected entity */
     [[nodiscard]] static FDetailsHeaderView GetHeader(class MEditor& Editor);
 
-    /** Renames the entity as its name is typed, in one transaction until the field is let go */
-    static void Rename(FDetailsData& Data, class MEditor& Editor, FStringView Name);
+    /** Gives the entity a new name */
+    static void Rename(class MEditor& Editor, FStringView Name);
 
     /** Switches the entity on or off */
     static void SetActive(class MEditor& Editor, bool bActive);
@@ -46,8 +37,8 @@ public: // Functions
     /** Takes the entity back to its prefab's values */
     static void RevertToPrefab(class MEditor& Editor);
 
-    /** Writes the instance's values into its prefab */
-    [[nodiscard]] static FRunResult ApplyToPrefab(class MEditor& Editor);
+    /** Writes the instance's values into its prefab; the text to show, empty for none */
+    [[nodiscard]] static TResult<FString> ApplyToPrefab(class MEditor& Editor);
 
     /** Makes the instance's entities plain entities */
     static void Unpack(class MEditor& Editor);
@@ -70,10 +61,7 @@ public: // Functions
     /** Folds a component's properties, or shows them */
     static void ToggleFolded(FDetailsData& Data, FStringView Key);
 
-    /**
-     * After a component's grid changed a value: the entity jumps there instead of sliding, and several selected
-     * entities take the change
-     */
+    /** Called after a component's grid changed a value, so the entity jumps and others follow */
     static void AfterEdit(FDetailsData& Data, class MEditor& Editor);
 
     // Several entities
@@ -81,19 +69,16 @@ public: // Functions
     /** The top for several selected entities */
     [[nodiscard]] static FDetailsManyView GetMany(class MEditor& Editor);
 
-    /** The components that every selected entity has, with the primary's values; values that differ show as such */
+    /** The components every selected entity has, with the primary's values */
     [[nodiscard]] static FDetailsComponentsView GetSharedComponents(FDetailsData& Data, class MEditor& Editor);
 
     // A folder
 
-    /** The selected folder, with the name being typed */
-    [[nodiscard]] static FDetailsFolderView GetFolder(FDetailsData& Data, class MEditor& Editor);
+    /** Why Name cannot be a folder's name */
+    [[nodiscard]] static TResult<void> CheckFolderName(FStringView Name);
 
-    /** Keeps the name typed for the folder */
-    static void SetFolderName(FDetailsData& Data, FStringView Name) { Data.FolderName = FString(Name); }
-
-    /** Gives the folder the typed name */
-    static void RenameFolder(FDetailsData& Data, class MEditor& Editor);
+    /** Gives the selected folder a new name */
+    static void RenameFolder(class MEditor& Editor, FStringView Name);
 
     // The open scene's settings, shown while nothing is selected
 
@@ -105,7 +90,7 @@ public: // Functions
 
     // Menus
 
-    /** The menu under the top row's More button: Copy Id, Collapse All, Expand All and Delete; empty with nothing selected */
+    /** The menu under the top row's More button; empty with nothing selected */
     [[nodiscard]] static TArray<FMenuItem> BuildMoreMenu(class MEditor& Editor);
 
     /** The menu under a component's More button, empty when it has nothing to offer */
@@ -117,6 +102,6 @@ public: // Functions
     /** The menu of the right-clicked property */
     [[nodiscard]] static TArray<FMenuItem> BuildPropertyMenu(const FDetailsData& Data, class MEditor& Editor);
 
-    /** Runs what was chosen in one of Details' menus */
-    [[nodiscard]] static FRunResult RunMenuItem(FDetailsData& Data, class MEditor& Editor, const FMenuItem& Item);
+    /** Runs what was chosen in one of Details' menus; the text to show, empty for none */
+    [[nodiscard]] static TResult<FString> RunMenuItem(FDetailsData& Data, class MEditor& Editor, const FMenuItem& Item);
 };

@@ -26,7 +26,7 @@ struct FBarrierPlan final
     /** True when a barrier is needed: a write is on either side, or an image's layout changes */
     bool bNeeded = false;
 
-    /** True when a write is on either side, so the order matters even for a buffer, which has no layout */
+    /** True when a write is on either side, so the order matters */
     bool bHazard = false;
 
     /** The stages and the memory accesses of the use before, which the use after waits for */
@@ -45,6 +45,23 @@ struct FBarrierPlan final
 // One image or buffer that a pass uses, and how
 struct FGpuAccess final
 {
+    /** Constructor */
+    FGpuAccess() = default;
+
+    /** Constructor */
+    FGpuAccess(struct FVulkanImage& InImage, EGpuUse InUse)
+        : Image(&InImage)
+        , Use(InUse)
+    {
+    }
+
+    /** Constructor */
+    FGpuAccess(struct FVulkanBuffer& InBuffer, EGpuUse InUse)
+        : Buffer(&InBuffer)
+        , Use(InUse)
+    {
+    }
+
     /** The image, or null for a buffer */
     struct FVulkanImage* Image = nullptr;
 
@@ -55,13 +72,7 @@ struct FGpuAccess final
     EGpuUse Use = EGpuUse::ShaderRead;
 };
 
-// The barriers between passes, found from how each pass uses its images and buffers. Each
-// resource keeps its last use; a pass names what it uses next, and one call records the one
-// barrier that orders them:
-//
-//     const FGpuAccess Accesses[] = {
-//         {.Image = &Light, .Use = EGpuUse::ColorTarget}, {.Buffer = &Draws, .Use = EGpuUse::IndirectRead}};
-//     FVulkanBarriers::Use(Commands, Frame, Accesses);
+// The barriers between passes, found from how each pass uses its images and buffers
 class FVulkanBarriers final
 {
 public: // Functions
@@ -70,18 +81,35 @@ public: // Functions
     /** The barrier between a use Before and a use After of one resource */
     [[nodiscard]] static FBarrierPlan Plan(EGpuUse Before, EGpuUse After);
 
-    /** Records one barrier that readies each of Accesses for its use, in the frame Frame, and keeps that use as each
-     *  one's last. A last use from an earlier frame is waited for as any earlier work */
+    /** Records one barrier readying Accesses for use in frame Frame, keeping each as last use */
     static void Use(VkCommandBuffer Commands, uint64 Frame, TArrayView<const FGpuAccess> Accesses);
 
-    /** Records one barrier for a color image that no resource tracks, as the window's, between its use Before and its
-     *  use After. A use Before of None waits for all earlier work, as the wait for the window's image */
+    /** The same for one resource alone */
+    static void Use(VkCommandBuffer Commands, uint64 Frame, const FGpuAccess& Access);
+
+    /** Records a barrier for an untracked color image, as the window's, from use Before to After */
     static void UseUntracked(VkCommandBuffer Commands, VkImage Image, EGpuUse Before, EGpuUse After);
 
+    /** Records the barriers Memory and Images in one call */
+    static void Record(VkCommandBuffer Commands, TArrayView<const VkMemoryBarrier2> Memory,
+        TArrayView<const VkImageMemoryBarrier2> Images);
+
 private: // Types
-    /** What one use does to a resource */
+    // What one use does to a resource
     struct FUseInfo final
     {
+        /** Constructor */
+        FUseInfo() = default;
+
+        /** Constructor */
+        FUseInfo(VkPipelineStageFlags2 InStages, VkAccessFlags2 InAccess, VkImageLayout InLayout, bool bInWrites)
+            : Stages(InStages)
+            , Access(InAccess)
+            , Layout(InLayout)
+            , bWrites(bInWrites)
+        {
+        }
+
         /** The stages that touch it */
         VkPipelineStageFlags2 Stages = VK_PIPELINE_STAGE_2_NONE;
 

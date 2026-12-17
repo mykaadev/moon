@@ -1,0 +1,8 @@
+[Object]
+Id = "0300672d-94bb-4276-98bd-5aac6bab4255"
+Name = "Camera"
+Format = 1
+Prefab = "86864f70-605c-4d15-997d-6dc56993aa55"
+
+[Components.Transform]
+Local.Location = [-2830.0, 0.0, 240.0]

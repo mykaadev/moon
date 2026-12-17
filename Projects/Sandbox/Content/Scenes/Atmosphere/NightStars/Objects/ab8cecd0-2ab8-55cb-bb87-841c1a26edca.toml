@@ -1,0 +1,12 @@
+[Object]
+Id = "ab8cecd0-2ab8-55cb-bb87-841c1a26edca"
+Name = "Sky"
+Format = 1
+
+[Components.Transform]
+Local.Location = [0.0, 0.0, 0.0]
+Local.Rotation = [0.336824, -0.059391, 0.925417, 0.163176]
+
+[Components.DirectionalLight]
+
+[Components.Sky]

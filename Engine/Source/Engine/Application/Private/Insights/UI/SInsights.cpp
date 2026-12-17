@@ -2,6 +2,7 @@
 
 #if !ENGINE_BUILD_SHIPPING
 
+    #include "Application/Data/FApplicationPanels.h"
     #include "Application/MApplication.h"
     #include "Insights/Library/FInsights.h"
     #include "Insights/Library/FInsightsStats.h"
@@ -10,7 +11,7 @@
     #include "UI/Widgets/SUI.h"
     #include "UI/Widgets/SUICanvas.h"
 
-static constexpr FLogCategory LogInsights{"Insights"};
+static constexpr FLogCategory LogInsights = FLogCategory("Insights");
 
 SInsights::SInsights(MApplication& InApplication)
     : Application(InApplication)
@@ -24,18 +25,17 @@ SInsights::~SInsights()
 
 void SInsights::Start()
 {
-    Application.GetUI().GetPanels().Register({
-        .Id = FString(PanelId),
-        .Title = "Insights",
-        .Group = "Debug",
-        .Icon = EUIIcon::History,
-        .DefaultDock = EUIDock::Bottom,
-        .bOpenByDefault = false,
-        .Draw = [this]()
-        {
-            DrawPanel();
-        },
-    });
+    FUIPanelDesc Insights(FApplicationPanels::Insights, "Insights");
+    Insights.Group = FUIPanelGroups::Debug;
+    Insights.MenuOrder = 20;
+    Insights.Icon = EUIIcon::History;
+    Insights.DefaultDock = EUIDock::Bottom;
+    Insights.bOpenByDefault = false;
+    Insights.Draw = [this]()
+    {
+        DrawPanel();
+    };
+    Application.GetUI().GetPanels().Register(MoveTemp(Insights));
     RegisterCommands();
     if (const TResult<void> Started = FInsights::Start(Data, Application); Started.IsError())
     {
@@ -43,7 +43,7 @@ void SInsights::Start()
     }
     if (Application.GetCommandLine().GetValue("Trace").IsSet())
     {
-        Application.GetUI().FocusPanel(PanelId);
+        Application.GetUI().FocusPanel(FApplicationPanels::Insights);
     }
 }
 
@@ -53,7 +53,7 @@ void SInsights::Stop()
     {
         return;
     }
-    Application.GetUI().GetPanels().Unregister(PanelId);
+    Application.GetUI().GetPanels().Unregister(FApplicationPanels::Insights);
     for (const FStringView Name : CommandNames)
     {
         Application.GetConsole().UnregisterCommand(Name);
@@ -72,45 +72,48 @@ void SInsights::Update()
 void SInsights::RegisterCommands()
 {
     MConsole& Target = Application.GetConsole();
-    Target.RegisterCommand({
-        .Name = FString(CommandNames[0]),
-        .Description = "Save the frames Insights shows as an .mtrace file in the traces folder",
-        .Run = [this](MConsole& Out, TArrayView<const FString>)
+    FConsoleCommandDesc SaveCommand;
+    SaveCommand.Name = FString(CommandNames[0]);
+    SaveCommand.Description = "Save the frames Insights shows as an .mtrace file in the traces folder";
+    SaveCommand.Run = [this](MConsole& Out, TArrayView<const FString>)
+    {
+        Out.PrintResult(FInsights::SaveTrace(Data), "Saved");
+    };
+    Target.RegisterCommand(MoveTemp(SaveCommand));
+
+    FConsoleCommandDesc OpenCommand;
+    OpenCommand.Name = FString(CommandNames[1]);
+    OpenCommand.Arguments = "<file>";
+    OpenCommand.Description = "Show a saved trace in Insights: a path, or a name in the traces folder";
+    OpenCommand.Run = [this](MConsole& Out, TArrayView<const FString> Arguments)
+    {
+        if (Arguments.IsEmpty())
         {
-            Out.PrintResult(FInsights::SaveTrace(Data), "Saved");
-        },
-    });
-    Target.RegisterCommand({
-        .Name = FString(CommandNames[1]),
-        .Arguments = "<file>",
-        .Description = "Show a saved trace in Insights: a path, or a name in the traces folder",
-        .Run = [this](MConsole& Out, TArrayView<const FString> Arguments)
-        {
-            if (Arguments.IsEmpty())
-            {
-                Out.Print("trace.open needs a file, such as Frames-1-600.mtrace", EConsoleTone::Error);
-                return;
-            }
-            Out.PrintResult(FInsights::OpenTrace(Data, Arguments[0]), FString::Format("Showing {}", Arguments[0]));
-            Application.GetUI().FocusPanel(PanelId);
-        },
-    });
-    Target.RegisterCommand({
-        .Name = FString(CommandNames[2]),
-        .Description = "Write the frames Insights shows as a Chrome trace JSON file, for chrome://tracing and Perfetto",
-        .Run = [this](MConsole& Out, TArrayView<const FString>)
-        {
-            Out.PrintResult(FInsights::ExportTrace(Data), "Exported");
-        },
-    });
-    Target.RegisterCommand({
-        .Name = FString(CommandNames[3]),
-        .Description = "Show this program's trace in Insights again",
-        .Run = [this](MConsole&, TArrayView<const FString>)
-        {
-            FInsights::ShowLiveTrace(Data);
-        },
-    });
+            Out.Print("trace.open needs a file, such as Frames-1-600.mtrace", EConsoleTone::Error);
+            return;
+        }
+        Out.PrintResult(FInsights::OpenTrace(Data, Arguments[0]), FString::Format("Showing {}", Arguments[0]));
+        Application.GetUI().FocusPanel(FApplicationPanels::Insights);
+    };
+    Target.RegisterCommand(MoveTemp(OpenCommand));
+
+    FConsoleCommandDesc ExportCommand;
+    ExportCommand.Name = FString(CommandNames[2]);
+    ExportCommand.Description = "Write the frames Insights shows as a Chrome trace JSON file, for chrome://tracing and Perfetto";
+    ExportCommand.Run = [this](MConsole& Out, TArrayView<const FString>)
+    {
+        Out.PrintResult(FInsights::ExportTrace(Data), "Exported");
+    };
+    Target.RegisterCommand(MoveTemp(ExportCommand));
+
+    FConsoleCommandDesc LiveCommand;
+    LiveCommand.Name = FString(CommandNames[3]);
+    LiveCommand.Description = "Show this program's trace in Insights again";
+    LiveCommand.Run = [this](MConsole&, TArrayView<const FString>)
+    {
+        FInsights::ShowLiveTrace(Data);
+    };
+    Target.RegisterCommand(MoveTemp(LiveCommand));
 }
 
 void SInsights::DrawPanel()
@@ -118,8 +121,7 @@ void SInsights::DrawPanel()
     FInsights::MarkPanelDrawn(Data);
     DrawToolbar();
 
-    // The sessions on the left, the frames in the middle, the details on the right; a narrow
-    // panel drops the sessions, then the details, to keep the frames readable
+    // Lays out sessions, frames and details; a narrow panel drops sessions, then details
     const FVector2 Room = SUI::GetAvailableSize();
     const float Spacing = SUI::GetItemSpacing().X;
     const float MinCenter = SUI::Scaled(420.0f);
@@ -155,7 +157,7 @@ void SInsights::DrawToolbar()
     SUI::TextInFont(Status, EUIFont::MonoSmall, Data.bFollowing ? EUITone::Ok : EUITone::Faint);
     SUI::SameLine(12.0f);
     const bool bStopLabel = bCanFollow && Data.bFollowing;
-    if (SUI::Button(bStopLabel ? "Stop Recording" : "Record", bStopLabel ? EUIButton::Alert : EUIButton::Outline, bStopLabel ? EUIIcon::Stop : EUIIcon::None))
+    if (SUI::Button(bStopLabel ? "Stop Recording" : "Record", bStopLabel ? EUIButton::Alert : EUIButton::Outline, bStopLabel ? EUIIcon::Square : EUIIcon::None))
     {
         FInsights::ToggleFollowing(Data);
     }
@@ -231,23 +233,26 @@ void SInsights::DrawWindowButtons()
 
 void SInsights::DrawSessions(float Width, float Height)
 {
-    SUI::BeginRegion("Sessions", {Width, Height}, true);
+    SUI::BeginRegion("Sessions", FVector2(Width, Height), true);
     const FUIColors& Colors = SUI::GetStyle().Colors;
     SUI::SectionLabel("Sessions");
     const TArray<FInsightsSession> Sessions = FInsights::GetSessions(Data, Application);
     for (int32 Index = 0; Index < Sessions.Num(); ++Index)
     {
         const FInsightsSession& Session = Sessions[Index];
-        const SUICanvas Row(FString::Format("Session.{}", Index), {SUI::GetAvailableSize().X, SUI::Scaled(36.0f)});
+        const SUICanvas Row(FString::Format("Session.{}", Index), FVector2(SUI::GetAvailableSize().X, SUI::Scaled(36.0f)));
         const FVector2 Size = Row.GetSize();
         const FColor Fill = Session.bShown ? Colors.Accent.WithAlpha(46) : (Row.IsHovered() ? Colors.Hover : (Index % 2 == 0 ? Colors.Panel : Colors.RowAlt));
         Row.FillRect(FVector2::Zero(), Size, Fill);
-        const bool bRunning = Session.Kind == EInsightsSessionKind::ThisProgram || Session.Kind == EInsightsSessionKind::Live;
-        Row.FillCircle({SUI::Scaled(10.0f), SUI::Scaled(12.0f)}, SUI::Scaled(3.0f), bRunning ? Colors.Ok : Colors.TextFaint);
-        Row.TextInBox({SUI::Scaled(20.0f), SUI::Scaled(4.0f)}, {Size.X - SUI::Scaled(4.0f), SUI::Scaled(20.0f)}, Session.Name, Colors.Text);
+        const bool bRunning = Session.Type == EInsightsSessionType::ThisProgram || Session.Type == EInsightsSessionType::Live;
+        Row.FillCircle(FVector2(SUI::Scaled(10.0f), SUI::Scaled(12.0f)), SUI::Scaled(3.0f), bRunning ? Colors.Ok : Colors.TextFaint);
+        Row.TextInBox(FVector2(SUI::Scaled(20.0f), SUI::Scaled(4.0f)),
+            FVector2(Size.X - SUI::Scaled(4.0f), SUI::Scaled(20.0f)), Session.Name, Colors.Text);
         {
             const SUIFontScope Small(EUIFont::MonoSmall);
-            Row.TextInBox({SUI::Scaled(20.0f), SUI::Scaled(19.0f)}, {Size.X - SUI::Scaled(4.0f), Size.Y}, Session.Detail, Session.Kind == EInsightsSessionKind::Live ? Colors.Ok : Colors.TextFaint);
+            Row.TextInBox(FVector2(SUI::Scaled(20.0f), SUI::Scaled(19.0f)),
+                FVector2(Size.X - SUI::Scaled(4.0f), Size.Y), Session.Detail,
+                Session.Type == EInsightsSessionType::Live ? Colors.Ok : Colors.TextFaint);
         }
         if (Row.IsHovered() && !Session.Path.IsEmpty())
         {
@@ -289,7 +294,7 @@ void SInsights::DrawSessions(float Width, float Height)
 
 void SInsights::DrawDetails(float Width, float Height)
 {
-    SUI::BeginRegion("Details", {Width, Height}, true);
+    SUI::BeginRegion("Details", FVector2(Width, Height), true);
     const FInsightsDetails Details = FInsightsStats::GetDetails(Data);
     if (Data.SelectedZone != IndexNone)
     {
@@ -301,7 +306,7 @@ void SInsights::DrawDetails(float Width, float Height)
     }
     SUI::Heading(Details.Title);
 
-    static constexpr FUIColumn Columns[] = {{"Fact", 110.0f}, {"Value"}};
+    static constexpr FUIColumn Columns[] = {FUIColumn::Fixed("Fact", 110.0f), FUIColumn::Stretched("Value")};
     if (!Details.Facts.IsEmpty() && SUI::BeginTable("Facts", Columns, SUI::GetTableHeight(Details.Facts.Num(), false), false))
     {
         for (const FInsightsFact& Fact : Details.Facts)
@@ -339,7 +344,7 @@ void SInsights::DrawChildren(TArrayView<const int32> Children)
     SUI::Space(6.0f);
     SUI::SectionLabel("Children");
     const FTraceFrame* const Frame = FInsights::GetSelectedFrame(Data);
-    static constexpr FUIColumn Columns[] = {{"Name"}, {"Time", 70.0f}};
+    static constexpr FUIColumn Columns[] = {FUIColumn::Stretched("Name"), FUIColumn::Fixed("Time", 70.0f)};
     if (Frame != nullptr && SUI::BeginTable("Children", Columns, SUI::GetTableHeight(Children.Num(), false), false))
     {
         for (const int32 Child : Children)
@@ -352,7 +357,7 @@ void SInsights::DrawChildren(TArrayView<const int32> Children)
             {
                 FInsights::SelectZone(Data, Child);
             }
-            SUI::Swatch(FInsightsStats::GetZoneColor(Zone.Name));
+            SUI::Swatch(FInsightsStats::GetZoneColor(SUI::GetStyle(), Zone.Name));
             SUI::SameLine(6.0f);
             SUI::Text(Zone.Name);
             SUI::TableColumn();
@@ -369,7 +374,7 @@ void SInsights::DrawBudget(const FInsightsDetails& Details)
     SUI::Space(6.0f);
     SUI::SectionLabel("Frame budget \xC2\xB7 16.7 ms");
     {
-        const SUICanvas Bar("Budget", {SUI::GetAvailableSize().X, SUI::Scaled(14.0f)});
+        const SUICanvas Bar("Budget", FVector2(SUI::GetAvailableSize().X, SUI::Scaled(14.0f)));
         const FVector2 Size = Bar.GetSize();
         Bar.FillRect(FVector2::Zero(), Size, Colors.Field, SUI::Scaled(2.0f));
         float X = 0.0f;
@@ -380,7 +385,8 @@ void SInsights::DrawBudget(const FInsightsDetails& Details)
             {
                 break;
             }
-            Bar.FillRect({X, 0.0f}, {X + FMath::Max(Width, 1.0f), Size.Y}, FInsightsStats::GetZoneColor(Part.Name));
+            Bar.FillRect(FVector2(X, 0.0f), FVector2(X + FMath::Max(Width, 1.0f), Size.Y),
+                FInsightsStats::GetZoneColor(SUI::GetStyle(), Part.Name));
             if (Bar.IsHovered() && Bar.GetMousePosition().X >= X && Bar.GetMousePosition().X < X + Width)
             {
                 SUI::Tooltip(FString::Format("{} \xC2\xB7 {}", Part.Name, FInsightsStats::FormatMilliseconds(Part.Milliseconds)));
@@ -390,7 +396,7 @@ void SInsights::DrawBudget(const FInsightsDetails& Details)
     }
     for (const FInsightsBudgetPart& Part : Details.Budget)
     {
-        SUI::Swatch(FInsightsStats::GetZoneColor(Part.Name));
+        SUI::Swatch(FInsightsStats::GetZoneColor(SUI::GetStyle(), Part.Name));
         SUI::SameLine(6.0f);
         SUI::TextInFont(FString::Format("{} {}", Part.Name, FInsightsStats::FormatMilliseconds(Part.Milliseconds)), EUIFont::Small, EUITone::Muted);
     }

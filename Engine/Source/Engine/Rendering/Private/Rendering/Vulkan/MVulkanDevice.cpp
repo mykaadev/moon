@@ -10,7 +10,7 @@
     #include <windows.h>
 #endif
 
-static constexpr FLogCategory LogVulkan{"Vulkan"};
+static constexpr FLogCategory LogVulkan = FLogCategory("Vulkan");
 
 TResult<TUniquePtr<MVulkanDevice>> MVulkanDevice::Create(SDL_Window* Window, bool bValidation)
 {
@@ -43,6 +43,8 @@ MVulkanDevice::~MVulkanDevice()
         vkDestroyDescriptorSetLayout(Device, TextureLayout, nullptr);
         vkDestroySampler(Device, Sampler, nullptr);
         vkDestroySampler(Device, RepeatSampler, nullptr);
+        vkDestroySampler(Device, SharpSampler, nullptr);
+        vkDestroySampler(Device, SharpRepeatSampler, nullptr);
         vkDestroySampler(Device, ShadowSampler, nullptr);
         if (Allocator != nullptr)
         {
@@ -75,10 +77,11 @@ TOptional<int64> MVulkanDevice::GetTraceOffset(uint64& OutGpuTicks) const
 #else
     static constexpr VkTimeDomainKHR CpuDomain = VK_TIME_DOMAIN_CLOCK_MONOTONIC_KHR;
 #endif
-    const VkCalibratedTimestampInfoKHR Infos[] = {
-        {.sType = VK_STRUCTURE_TYPE_CALIBRATED_TIMESTAMP_INFO_KHR, .timeDomain = VK_TIME_DOMAIN_DEVICE_KHR},
-        {.sType = VK_STRUCTURE_TYPE_CALIBRATED_TIMESTAMP_INFO_KHR, .timeDomain = CpuDomain},
-    };
+    VkCalibratedTimestampInfoKHR Infos[2];
+    Infos[0].sType = VK_STRUCTURE_TYPE_CALIBRATED_TIMESTAMP_INFO_KHR;
+    Infos[0].timeDomain = VK_TIME_DOMAIN_DEVICE_KHR;
+    Infos[1].sType = VK_STRUCTURE_TYPE_CALIBRATED_TIMESTAMP_INFO_KHR;
+    Infos[1].timeDomain = CpuDomain;
     uint64 Timestamps[2] = {};
     uint64 Deviation = 0;
     const uint64 TraceNow = FTrace::Now();
@@ -89,7 +92,7 @@ TOptional<int64> MVulkanDevice::GetTraceOffset(uint64& OutGpuTicks) const
     {
         return {};
     }
-    // The CPU clock's reading as trace time: the trace clock counts from its own start on the same clock
+    // The CPU clock's reading as trace time
 #if defined(_WIN32)
     LARGE_INTEGER Frequency;
     QueryPerformanceFrequency(&Frequency);
@@ -120,10 +123,11 @@ void MVulkanDevice::SetName(VkObjectType Type, uint64 Handle, FStringView Label)
         return;
     }
     const FString Text(Label);
-    const VkDebugUtilsObjectNameInfoEXT Info{.sType = VK_STRUCTURE_TYPE_DEBUG_UTILS_OBJECT_NAME_INFO_EXT,
-        .objectType = Type,
-        .objectHandle = Handle,
-        .pObjectName = Text.GetCStr()};
+    VkDebugUtilsObjectNameInfoEXT Info;
+    Info.sType = VK_STRUCTURE_TYPE_DEBUG_UTILS_OBJECT_NAME_INFO_EXT;
+    Info.objectType = Type;
+    Info.objectHandle = Handle;
+    Info.pObjectName = Text.GetCStr();
     vkSetDebugUtilsObjectNameEXT(Device, &Info);
 }
 
@@ -131,7 +135,9 @@ void MVulkanDevice::BeginLabel(VkCommandBuffer Commands, const char* Label) cons
 {
     if (bDebugUtils)
     {
-        const VkDebugUtilsLabelEXT Info{.sType = VK_STRUCTURE_TYPE_DEBUG_UTILS_LABEL_EXT, .pLabelName = Label};
+        VkDebugUtilsLabelEXT Info;
+        Info.sType = VK_STRUCTURE_TYPE_DEBUG_UTILS_LABEL_EXT;
+        Info.pLabelName = Label;
         vkCmdBeginDebugUtilsLabelEXT(Commands, &Info);
     }
 }
@@ -146,40 +152,36 @@ void MVulkanDevice::EndLabel(VkCommandBuffer Commands) const
 
 TResult<void> MVulkanDevice::SubmitNow(const TFunction<void(VkCommandBuffer)>& Record)
 {
-    const VkCommandBufferAllocateInfo AllocateInfo{.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_ALLOCATE_INFO,
-        .commandPool = ImmediatePool,
-        .level = VK_COMMAND_BUFFER_LEVEL_PRIMARY,
-        .commandBufferCount = 1};
-    VkCommandBuffer Commands = VK_NULL_HANDLE;
-    if (vkAllocateCommandBuffers(Device, &AllocateInfo, &Commands) != VK_SUCCESS)
+    const VkCommandBuffer Commands = MakeCommands(ImmediatePool);
+    if (Commands == VK_NULL_HANDLE)
     {
         return MakeError("Cannot allocate a Vulkan command buffer.");
     }
-    const VkCommandBufferBeginInfo BeginInfo{
-        .sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO, .flags = VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT};
-    vkBeginCommandBuffer(Commands, &BeginInfo);
+    BeginCommands(Commands);
     Record(Commands);
 
     // What the work wrote is seen by every later use of it on the GPU
-    const VkMemoryBarrier2 Written{
-        .sType = VK_STRUCTURE_TYPE_MEMORY_BARRIER_2,
-        .srcStageMask = VK_PIPELINE_STAGE_2_ALL_COMMANDS_BIT,
-        .srcAccessMask = VK_ACCESS_2_MEMORY_WRITE_BIT,
-        .dstStageMask = VK_PIPELINE_STAGE_2_ALL_COMMANDS_BIT,
-        .dstAccessMask = VK_ACCESS_2_MEMORY_READ_BIT | VK_ACCESS_2_MEMORY_WRITE_BIT,
-    };
-    const VkDependencyInfo Dependency{
-        .sType = VK_STRUCTURE_TYPE_DEPENDENCY_INFO, .memoryBarrierCount = 1, .pMemoryBarriers = &Written};
-    vkCmdPipelineBarrier2(Commands, &Dependency);
+    VkMemoryBarrier2 Written;
+    Written.sType = VK_STRUCTURE_TYPE_MEMORY_BARRIER_2;
+    Written.srcStageMask = VK_PIPELINE_STAGE_2_ALL_COMMANDS_BIT;
+    Written.srcAccessMask = VK_ACCESS_2_MEMORY_WRITE_BIT;
+    Written.dstStageMask = VK_PIPELINE_STAGE_2_ALL_COMMANDS_BIT;
+    Written.dstAccessMask = VK_ACCESS_2_MEMORY_READ_BIT | VK_ACCESS_2_MEMORY_WRITE_BIT;
+    FVulkanBarriers::Record(
+        Commands, TArrayView<const VkMemoryBarrier2>(&Written, 1), TArrayView<const VkImageMemoryBarrier2>());
     vkEndCommandBuffer(Commands);
 
-    const VkFenceCreateInfo FenceInfo{.sType = VK_STRUCTURE_TYPE_FENCE_CREATE_INFO};
+    VkFenceCreateInfo FenceInfo;
+    FenceInfo.sType = VK_STRUCTURE_TYPE_FENCE_CREATE_INFO;
     VkFence Fence = VK_NULL_HANDLE;
     vkCreateFence(Device, &FenceInfo, nullptr, &Fence);
-    const VkCommandBufferSubmitInfo CommandInfo{
-        .sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_SUBMIT_INFO, .commandBuffer = Commands};
-    const VkSubmitInfo2 SubmitInfo{
-        .sType = VK_STRUCTURE_TYPE_SUBMIT_INFO_2, .commandBufferInfoCount = 1, .pCommandBufferInfos = &CommandInfo};
+    VkCommandBufferSubmitInfo CommandInfo;
+    CommandInfo.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_SUBMIT_INFO;
+    CommandInfo.commandBuffer = Commands;
+    VkSubmitInfo2 SubmitInfo;
+    SubmitInfo.sType = VK_STRUCTURE_TYPE_SUBMIT_INFO_2;
+    SubmitInfo.commandBufferInfoCount = 1;
+    SubmitInfo.pCommandBufferInfos = &CommandInfo;
     const VkResult Submitted = vkQueueSubmit2(Queue, 1, &SubmitInfo, Fence);
     if (Submitted == VK_SUCCESS)
     {
@@ -192,6 +194,46 @@ TResult<void> MVulkanDevice::SubmitNow(const TFunction<void(VkCommandBuffer)>& R
         return MakeError("Cannot submit GPU work: Vulkan error {}.", static_cast<int32>(Submitted));
     }
     return {};
+}
+
+VkCommandPool MVulkanDevice::MakeCommandPool() const
+{
+    VkCommandPoolCreateInfo PoolInfo;
+    PoolInfo.sType = VK_STRUCTURE_TYPE_COMMAND_POOL_CREATE_INFO;
+    PoolInfo.flags = VK_COMMAND_POOL_CREATE_TRANSIENT_BIT;
+    PoolInfo.queueFamilyIndex = QueueFamily;
+    VkCommandPool Pool = VK_NULL_HANDLE;
+    const VkResult Result = vkCreateCommandPool(Device, &PoolInfo, nullptr, &Pool);
+    return Result == VK_SUCCESS ? Pool : VK_NULL_HANDLE;
+}
+
+VkCommandBuffer MVulkanDevice::MakeCommands(VkCommandPool Pool) const
+{
+    VkCommandBufferAllocateInfo AllocateInfo;
+    AllocateInfo.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_ALLOCATE_INFO;
+    AllocateInfo.commandPool = Pool;
+    AllocateInfo.level = VK_COMMAND_BUFFER_LEVEL_PRIMARY;
+    AllocateInfo.commandBufferCount = 1;
+    VkCommandBuffer Commands = VK_NULL_HANDLE;
+    const VkResult Result = vkAllocateCommandBuffers(Device, &AllocateInfo, &Commands);
+    return Result == VK_SUCCESS ? Commands : VK_NULL_HANDLE;
+}
+
+void MVulkanDevice::BeginCommands(VkCommandBuffer Commands)
+{
+    VkCommandBufferBeginInfo BeginInfo;
+    BeginInfo.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO;
+    BeginInfo.flags = VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT;
+    vkBeginCommandBuffer(Commands, &BeginInfo);
+}
+
+VkSemaphore MVulkanDevice::MakeSemaphore() const
+{
+    VkSemaphoreCreateInfo SemaphoreInfo;
+    SemaphoreInfo.sType = VK_STRUCTURE_TYPE_SEMAPHORE_CREATE_INFO;
+    VkSemaphore Semaphore = VK_NULL_HANDLE;
+    const VkResult Result = vkCreateSemaphore(Device, &SemaphoreInfo, nullptr, &Semaphore);
+    return Result == VK_SUCCESS ? Semaphore : VK_NULL_HANDLE;
 }
 
 VKAPI_ATTR VkBool32 VKAPI_CALL MVulkanDevice::OnValidationMessage(VkDebugUtilsMessageSeverityFlagBitsEXT Severity,

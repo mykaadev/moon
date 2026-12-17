@@ -79,7 +79,7 @@ A session continues after a failure. It ends at the end of the file, or at `quit
 
 | Argument | Effect |
 | --- | --- |
-| `-Scene=Arena` | Open this scene. Without it, the program opens the first scene of the project |
+| `-Scene=Arena` | Open this scene by name, path or id. A missing or ambiguous scene stops the program before any commands run. Without it, the program opens the project's startup scene, or a new scene if there is none |
 | `-Session` | Read commands from the input, one on each line |
 | `-Save` | Save all changes at the end |
 | `-Json` | Write each result as one line of JSON |
@@ -121,7 +121,7 @@ Binaries/Development/MyGameCLI "help property.set"
 | `scene.new` | Start an empty scene |
 | `scene.open <scene>` | Open a scene. With `--discard`, it loses unsaved changes |
 | `scene.saveAs <name>` | Save as a new scene |
-| `file.saveAll` | Save all changes |
+| `file.saveAll` | Save all changes. Refer to [Save when the files changed](#save-when-the-files-changed) |
 | `entity.list` | List the entities |
 | `entity.show --entity=Lamp` | Show the components and values of an entity |
 | `entity.create <name>` | Add an entity. Inputs: `--location`, `--parent` |
@@ -140,13 +140,23 @@ Binaries/Development/MyGameCLI "help property.set"
 | `prefab.create <entity>` | Make a prefab from an entity |
 | `prefab.place <prefab>` | Add a prefab to the scene. Inputs: `--location`, `--parent` |
 | `prefab.edit <prefab>` | Open a prefab to change it |
-| `prefab.apply <entity>`, `prefab.revert <entity>` | Copy the changes of an entity to its prefab, or remove them |
+| `prefab.apply <entity>`, `prefab.revert <entity>` | Copy the changes of an entity to its prefab, or remove them. An undo in the editor also takes back the prefab |
 | `prefab.unpack <entity>` | Make the entity independent of its prefab |
-| `asset.import <file>` | Copy a file into `Content/` |
+| `asset.import <file>` | Copy a file into `Content/`; several with a vertical bar between. `--replace` gives a file with the same name the new contents, and it keeps its id |
 | `asset.rename Rock --name=Stone`, `asset.move <asset>`, `asset.delete <asset>` | Change the file of an asset. References stay correct |
+| `asset.duplicate <asset>` | Copy an asset. It fails for a scene or prefab whose folder has a different asset in it |
 | `asset.cook` | Prepare models so that they load faster |
 
 Your modules can add commands. The CLI and the editor then show them in the same lists. See [Modules](Modules.md).
+
+### Save when the files changed
+
+`file.saveAll` and `-Save` fail if another program changed the files of the scene after it was opened. They write nothing, show the names of the objects, and the exit code is `1`. Then use one of these:
+
+- `file.saveAll --force` saves the objects that you changed over the files. The scene takes all other changes from the disk. If the scene file was deleted, it writes the complete scene again.
+- `scene.open <scene> --discard` opens the files again and loses your changes.
+
+A command file in the editor works in the same way.
 
 ## Write an editor script
 
@@ -181,19 +191,32 @@ The editor closes at the end. Its exit code is `1` if a line failed, and the rep
 | --- | --- |
 | `script.wait --frames=10` | Wait for this number of frames |
 | `script.wait --tasks` | Wait until the work in the background ends |
-| `script.expect --entity=Rock` | Fail if there is no entity with this name |
+| `script.expect --entity=Rock` | Fail if there is no entity with this name. While the game plays, this looks in the world of the game |
 | `script.expect --entity=Rock --missing` | Fail if there is one |
 | `script.expect --selected=Rock` | Fail if this entity is not selected |
+| `script.expect --entity=Camera --moved` | While playing, fail if the entity has not moved from its place in the scene |
+| `script.expect --sound` | Fail if no sound plays |
+| `script.expect --vsync` | Fail unless frames wait for the display, as `r.VSync` asks |
+| `script.key --key=W` | Press a key and let go, through the window events; `--down` or `--up` does one half |
+| `script.type --text=Probe` | Type text into the field you edit |
+| `script.drop --file=A.png` | Drop a file on the window. The path starts at the folder of the script |
+| `script.expect --asset=Ship --path=Scale --value=1.0` | Fail if this import setting of the asset is different |
+| `script.expect --asset=Play --holds=Keyboard.E` | Fail if the file of the asset does not have this text |
 | `capture.screenshot --file=A.png` | Save a picture of the viewport |
 | `capture.screenshot --file=A.png --panel=window` | Save a picture of the full window |
+| `capture.screenshot --file=A.png --matches=Pictures/A.png` | Save a picture, then fail if it does not look like the stored one. The path of the stored picture starts at the folder of the script |
 | `play.start`, `play.stop` | Start or stop the game |
+| `asset.view Sounds/Hit.wav`, `asset.play` | Open a sound in the Asset Viewer and play it |
 | `select Rock` | Select an entity |
 | `panel.show --panel=Scene.Viewport` | Show a panel |
+| `layout.check` | Fail when one of the editor's layout presets names a panel that no panel has (other programs' presets are not checked) |
 | `view.mode wireframe` | Change the [view](Views.md) |
 
 ### Test your project with a script
 
 Put the script in `Tests/Editor/` of your project. When you build with tests, the build runs it, and the test fails if a line fails.
+
+To test how something looks, store a picture and compare with it. A script draws at a fixed size, so the picture is the same size on every computer. When a picture is different, a second file, `A.png.difference.png`, shows where. If the new picture is correct, copy it over the stored one.
 
 ## Create a project
 
@@ -202,6 +225,11 @@ The project browser can make a project from a terminal. Run this from the folder
 ```text
 Engine/Binaries/Development/Launcher -NewProject=MyGame -Location=Projects
 ```
+
+| Option | Effect |
+| --- | --- |
+| `-Template=Name` | Use this template. The default is `Blank` |
+| `-NoSettings` | Do not read or write the settings file of the project browser |
 
 ## Source
 

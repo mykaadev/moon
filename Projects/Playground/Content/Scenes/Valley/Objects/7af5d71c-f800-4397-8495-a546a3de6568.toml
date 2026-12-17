@@ -1,0 +1,13 @@
+[Object]
+Id = "7af5d71c-f800-4397-8495-a546a3de6568"
+Name = "Cellar Ramp"
+Format = 1
+Prefab = "2666fa76-ce61-4b86-be5e-59f35c600c8a"
+
+[Components.Transform]
+Local.Location = [-1090.0, 370.0, -136.0]
+Local.Rotation = [0.0, 0.21473533, 0.0, 0.9766723]
+Local.Scale = [6.0, 2.0, 0.2]
+
+[Components.StaticMesh]
+Material = "26cd85a5-2f92-46f1-93a0-1b1d1dd65bf6"

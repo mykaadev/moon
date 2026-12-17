@@ -1,5 +1,7 @@
 #include "Assets/MAssetLoader.h"
 
+#include "Assets/FAssetsAssetTypes.h"
+#include "Assets/Library/FAssetMetaFile.h"
 #include "Assets/Library/FCookedFile.h"
 #include "Assets/MAssetRegistry.h"
 #include "FileSystem/Library/FFileSystem.h"
@@ -8,9 +10,9 @@
 #include "Meshes/Library/FGltfFile.h"
 #include "Meshes/Library/FMeshes.h"
 
-static constexpr FLogCategory LogAssetLoader{"Assets"};
+static constexpr FLogCategory LogAssetLoader = FLogCategory("Assets");
 
-// What a mesh's read hands back, or why it failed. Only the job writes it, and only before it is done
+// What a mesh's read hands back, or why it failed
 struct FMeshRead final
 {
     /** The data, once a read of it succeeded */
@@ -35,7 +37,8 @@ struct FMeshRead final
     TOptional<bool> bCookedHit;
 };
 
-MAssetLoader::MAssetLoader(const MAssetRegistry& InRegistry, MJobSystem* InJobs) : Registry(InRegistry), Jobs(InJobs)
+MAssetLoader::MAssetLoader(const MAssetRegistry& InRegistry, MJobSystem* InJobs, const FAssetSettings& InSettings)
+    : Registry(InRegistry), Jobs(InJobs), bReadCooked(InSettings.bReadCooked)
 {
 }
 
@@ -108,7 +111,7 @@ TResult<TSharedPtr<const FGrayImage>> MAssetLoader::LoadHeightMap(FAssetId Id)
     }
     if (Entry.Error.IsEmpty())
     {
-        const TResult<FString> Path = Registry.FindSourcePath(Id, EAssetType::Texture);
+        const TResult<FString> Path = Registry.FindSourcePath(Id, FAssetsAssetTypes::Texture);
         TResult<FGrayImage> Read =
             Path.IsOk() ? FImageFile::LoadGray(Path.GetValue()) : TResult<FGrayImage>(Path.GetError());
         if (Read.IsOk())
@@ -269,7 +272,7 @@ void MAssetLoader::StartRead(FAssetId Id, FMeshEntry& Entry, bool bData, bool bI
     Read->bData = bData;
     Read->bImages = bImages;
     Entry.Read = Read;
-    const TResult<FString> Path = Registry.FindSourcePath(Id, EAssetType::Mesh);
+    const TResult<FString> Path = Registry.FindSourcePath(Id, FAssetsAssetTypes::Mesh);
     if (Path.IsError())
     {
         Read->Error = Path.GetError().Message;
@@ -277,8 +280,7 @@ void MAssetLoader::StartRead(FAssetId Id, FMeshEntry& Entry, bool bData, bool bI
         return;
     }
 
-    // The worker writes only into its own result; the entry takes it on the main thread. The data read before is shared
-    // and never changes
+    // The worker writes only its own result and the entry takes it on the main thread
     const FString File = Path.GetValue();
     const FString Cooked = bReadCooked && FCookedFile::CanCook(File)
         ? FCookedFile::GetDirectory(Registry.GetContentDirectory())
@@ -308,7 +310,7 @@ void MAssetLoader::ReadOnWorker(
     }
     if (Read.bData && !Read.Data.IsSet())
     {
-        TResult<FMeshData> Data = FGltfFile::Load(File);
+        TResult<FMeshData> Data = FGltfFile::Load(File, FAssetMetaFile::LoadOf(File).MeshImport.Scale);
         if (Data.IsError())
         {
             Read.Error = Data.GetError().Message;

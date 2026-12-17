@@ -40,14 +40,43 @@ enum class EGizmoSpace : uint8
     Local, // the selected entity's own axes
 };
 
+// What the gizmo snaps to steps
+enum class EViewportSnap : uint8
+{
+    Location,
+    Rotation,
+    Scale,
+
+    Count, // The number of snaps; not a snap
+};
+
+// A snap's button on the bar
+struct FViewportSnapView final
+{
+    /** The id of its menu of sizes */
+    FString Id;
+
+    /** Its size, such as "16" */
+    FString Label;
+
+    /** What it does */
+    FString Tooltip;
+
+    /** Its icon */
+    EUIIcon Icon = EUIIcon::Grid;
+
+    /** True while it is on */
+    bool bOn = false;
+};
+
 // What the mouse does over the picture in a frame, in UI pixels of the picture
 struct FViewportInput final
 {
     /** Where the mouse is */
-    FVector2 Mouse{};
+    FVector2 Mouse;
 
     /** How far the mouse moved this frame */
-    FVector2 Delta{};
+    FVector2 Delta;
 
     /** The wheel's turn this frame */
     float Wheel = 0.0f;
@@ -78,10 +107,10 @@ struct FViewportInput final
 struct FGizmoFrame final
 {
     /** Its middle: the selected entity's place */
-    FVector Origin{};
+    FVector Origin;
 
     /** The directions of its X, Y and Z handles, each of length 1 */
-    FVector Axes[3] = {{1.0f, 0.0f, 0.0f}, {0.0f, 1.0f, 0.0f}, {0.0f, 0.0f, 1.0f}};
+    FVector Axes[3] = {FVector(1.0f, 0.0f, 0.0f), FVector(0.0f, 1.0f, 0.0f), FVector(0.0f, 0.0f, 1.0f)};
 
     /** How long a handle is in the world, in centimeters, so it keeps one size on the screen */
     float Length = 100.0f;
@@ -91,10 +120,13 @@ struct FGizmoFrame final
 struct FDraggedEntity final
 {
     /** The entity */
-    MEntity Entity{};
+    MEntity Entity;
 
     /** Its world transform when the drag began */
-    FTransform StartWorld{};
+    FTransform StartWorld;
+
+    /** Its local transform when the drag began */
+    FTransform StartLocal;
 };
 
 // A drag of the gizmo: the part held, the entities under it, and how things were when it began
@@ -103,68 +135,78 @@ struct FGizmoDrag final
     /** The part being dragged; None while no drag runs */
     EGizmoPart Part = EGizmoPart::None;
 
-    /** The entities the drag changes, the one the gizmo sits on first, then the others a move carries along */
-    TArray<FDraggedEntity> Entities{};
+    /** The entities the drag changes, the one the gizmo sits on first, then the other selected ones */
+    TArray<FDraggedEntity> Entities;
 
     /** Where the press was, in pixels of the picture */
-    FVector2 Start{};
-
-    /** The gizmo entity's local transform when the drag began */
-    FTransform StartLocal{};
+    FVector2 Start;
 
     /** Where the gizmo was and which way it pointed when the drag began */
-    FGizmoFrame Frame{};
+    FGizmoFrame Frame;
 
     /** True once the drag's undo step is open */
     bool bTransaction = false;
+
+    /** True once the drag changed something */
+    bool bMoved = false;
 
     /** How far a ring has turned since the drag began, in degrees, counting past whole turns */
     float Degrees = 0.0f;
 };
 
-// A line of sight into the world: where it starts, and its direction, of length 1
+// A line of sight into the world: its start and its direction, of length 1
 struct FViewRay final
 {
+    /** A line from the world's origin along its forward axis */
+    FViewRay() = default;
+
+    /** A line from InStart toward InDirection */
+    FViewRay(const FVector& InStart, const FVector& InDirection)
+        : Start(InStart)
+        , Direction(InDirection)
+    {
+    }
+
     /** Where the line starts */
-    FVector Start{};
+    FVector Start;
 
     /** Its direction, of length 1 */
-    FVector Direction{1.0f, 0.0f, 0.0f};
+    FVector Direction = FVector(1.0f, 0.0f, 0.0f);
 };
 
 // A mesh entity that a line of sight hit
 struct FMeshHit final
 {
     /** The entity */
-    MEntity Entity{};
+    MEntity Entity;
 
     /** How far along the line, in centimeters */
     float Distance = 0.0f;
 
     /** Where the line meets it, in the world */
-    FVector Location{};
+    FVector Location;
 };
 
 // A sprite to draw: its corners on the picture, and how far it is
 struct FSpriteQuad final
 {
     /** The sprite's entity */
-    MEntity Entity{};
+    MEntity Entity;
 
     /** The sprite's texture */
     const class MTexture* Texture = nullptr;
 
     /** The corners on the picture: top-left, top-right, bottom-right, bottom-left */
-    TStaticArray<FVector2, 4> Corners{};
+    TStaticArray<FVector2, 4> Corners;
 
     /** The color the texture is multiplied by */
     FColor Tint = FColor::White();
 
     /** The texture's coordinates at the top-left corner, from 0 to 1 */
-    FVector2 TexelMin{0.0f, 0.0f};
+    FVector2 TexelMin = FVector2(0.0f, 0.0f);
 
     /** The texture's coordinates at the bottom-right corner, from 0 to 1 */
-    FVector2 TexelMax{1.0f, 1.0f};
+    FVector2 TexelMax = FVector2(1.0f, 1.0f);
 
     /** How far from the camera, for sorting */
     float Depth = 0.0f;
@@ -180,13 +222,13 @@ struct FSpriteQuad final
 struct FOverlayText final
 {
     /** Where it starts on the picture */
-    FVector2 Position{};
+    FVector2 Position;
 
     /** The words */
-    FString Text{};
+    FString Text;
 
     /** Their color */
-    FColor Color{};
+    FColor Color;
 };
 
 // What a badge shows
@@ -201,15 +243,14 @@ enum class EBadgePicture : uint8
     Count,  // how many pictures there are
 };
 
-// An entity's marker in the scene, a fixed size in pixels at any distance. In perspective the
-// scene's surfaces hide it, unless it is on top; in the flat views it is always seen
+// An entity's marker in the scene, a fixed size in pixels at any distance
 struct FOverlayMarker final
 {
     /** Where it is in the world */
-    FVector Location{};
+    FVector Location;
 
-    /** The picture of its round badge, for cameras and lights; unset for a small square dot, for an entity that shows nothing else */
-    TOptional<EBadgePicture> Badge{};
+    /** The picture of its round badge for cameras and lights; unset for a small square dot */
+    TOptional<EBadgePicture> Badge;
 
     /** True when its entity is selected, which draws a dot larger and a badge with an accent ring */
     bool bSelected = false;
@@ -221,7 +262,7 @@ struct FOverlayMarker final
     bool bSeeThrough = false;
 
     /** A dot's color, or what a badge's picture is multiplied by */
-    FColor Color{};
+    FColor Color;
 };
 
 // A shape of the gizmo on the picture, in UI pixels
@@ -231,10 +272,10 @@ struct FGizmoShape final
     EGizmoPart Part = EGizmoPart::None;
 
     /** The corners: a line through them, or the edge of a filled shape */
-    TArray<FVector2> Points{};
+    TArray<FVector2> Points;
 
     /** Its color */
-    FColor Color{};
+    FColor Color;
 
     /** The line's width in UI pixels */
     float Width = 2.5f;
@@ -246,37 +287,37 @@ struct FGizmoShape final
     bool bClosed = false;
 };
 
-// Everything drawn over the picture while editing: lines and markers in the scene, texts and the gizmo on the canvas
+// Everything drawn over the picture while editing: scene lines, markers, texts, gizmo
 struct FViewportOverlayView final
 {
     /** Lines in the scene: 3D lines, their width in pixels */
-    TArray<FDebugShape> Lines{};
+    TArray<FDebugShape> Lines;
 
     /** Words on the canvas */
-    TArray<FOverlayText> Texts{};
+    TArray<FOverlayText> Texts;
 
     /** Badges and dots in the scene */
-    TArray<FOverlayMarker> Markers{};
+    TArray<FOverlayMarker> Markers;
 
     /** The shapes of the tool's gizmo on the selection, drawn in order; empty when it does not show */
-    TArray<FGizmoShape> GizmoShapes{};
+    TArray<FGizmoShape> GizmoShapes;
 };
 
 // What the picture shows while the game plays
 struct FPlayOverlayView final
 {
     /** The line across the top */
-    FString Banner{};
+    FString Banner;
 
     /** Numbers shown under the banner, one line each */
-    TArray<FString> Stats{};
+    TArray<FString> Stats;
 };
 
-// A ball of the navigation disc: its axis as the view sees it, its color and label, and the view it picks
+// A ball of the navigation disc: its axis, color, label and the view it picks
 struct FNavigationBall final
 {
     /** Its axis as the view sees it, from the gizmo's middle */
-    FVector2 Offset{};
+    FVector2 Offset;
 
     /** The axis's color: 0 for X, 1 for Y, 2 for Z */
     int32 Color = 0;
@@ -285,7 +326,7 @@ struct FNavigationBall final
     bool bPositive = true;
 
     /** The axis's letter */
-    FString Label{};
+    FString Label;
 
     /** The view a click picks: the ball's own, or the opposite side for the current view's ball */
     EEditorView View = EEditorView::Top;
@@ -294,11 +335,11 @@ struct FNavigationBall final
     bool bCurrent = false;
 };
 
-// The tab over the picture: the open scene and the kind of its view
+// The tab over the picture: the open scene and the type of its view
 struct FDocumentTabView final
 {
     /** The document's name, such as "Moon" or "Ship" */
-    FString Name{};
+    FString Name;
 
     /** True for the document the panels show */
     bool bActive = false;
@@ -310,10 +351,22 @@ struct FDocumentTabView final
     bool bCanClose = false;
 
     /** What the tab is, for its tooltip */
-    FString Tooltip{};
+    FString Tooltip;
 };
 
-// The strip under the tabs while a prefab's tab is active: which prefab, and what the view shows of it
+// What the strip of tabs last came to rest on
+struct FViewportTabRest final
+{
+    [[nodiscard]] bool operator==(const FViewportTabRest& Other) const = default;
+
+    /** The tab in front */
+    int32 Active = -1;
+
+    /** The room the tabs had, in pixels */
+    float Room = 0.0f;
+};
+
+// The strip under the tabs while a prefab's tab is active
 struct FPrefabStripView final
 {
     /** True while a prefab's tab is active */
@@ -333,22 +386,22 @@ struct FPrefabStripView final
 struct FSceneStripView final
 {
     /** The active prefab's strip */
-    FPrefabStripView Prefab{};
+    FPrefabStripView Prefab;
 
     /** The tabs, the scene first */
-    TArray<FDocumentTabView> Tabs{};
+    TArray<FDocumentTabView> Tabs;
 
     /** True when + can open another scene */
     bool bCanOpenOther = false;
 
     /** The name of the camera entity the view pilots; empty when it pilots none */
-    FString Piloted{};
+    FString Piloted;
 
     /** The piloted entity's icon, as its Outliner row shows it */
-    EUIIcon PilotedIcon = EUIIcon::Entity;
+    EUIIcon PilotedIcon = EUIIcon::Box;
 
     /** The piloted entity's icon color */
-    FColor PilotedColor{};
+    FColor PilotedColor;
 };
 
 // A tool's button
@@ -364,7 +417,7 @@ struct FViewportToolView final
     bool bChosen = false;
 
     /** What it does */
-    FString Tooltip{};
+    FString Tooltip;
 };
 
 // The viewport's own menu actions

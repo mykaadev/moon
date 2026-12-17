@@ -1,0 +1,9 @@
+# Every color of the Blockout module, a meter wide each, with the grid on a turned wall, two ramps, a ball, a
+# pillar, a spike and a mirrored block
+[Golden]
+Scene = "d7c45b30-9099-5bec-a389-3d3179f68a61"
+Frames = 30
+Width = 960
+Height = 540
+Tolerance = 6
+MaxDifferentPercent = 0.5

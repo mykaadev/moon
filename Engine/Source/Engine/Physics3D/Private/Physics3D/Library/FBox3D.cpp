@@ -8,16 +8,16 @@ static constexpr float CentimetersPerMeter = 100.0f;
 /** Meters in a centimeter, in double precision for world positions */
 static constexpr double MetersPerCentimeter = 1.0 / static_cast<double>(CentimetersPerMeter);
 
-/** The most corners a convex hull keeps; a rounded hull of this many corners stays within Box3D's limit of 255 half edges */
+/** The most corners a convex hull keeps, within Box3D's limit of 255 half edges */
 static constexpr int32 MaxHullCorners = 40;
 
 /** The fewest corners a convex hull is tried with, when a hull of more corners has too many edges */
 static constexpr int32 MinHullCorners = 8;
 
-/** How close two corners of a mesh's triangles are joined, in meters, so the triangles share their edges */
+/** How close two corners of a mesh's triangles are joined, in meters */
 static constexpr float WeldTolerance = 0.001f;
 
-/** The largest determinant of a dynamic body's rotational inertia, in (kg m²)³, that Box3D's single precision holds with room to spare */
+/** The largest inertia determinant, in (kg m²)³, that Box3D's single precision holds safely */
 static constexpr double MaxInertiaDeterminant = 1.0e36;
 
 float FBox3D::ToMeters(float Centimeters)
@@ -27,7 +27,7 @@ float FBox3D::ToMeters(float Centimeters)
 
 b3Vec3 FBox3D::ToMeters(const FVector& Value)
 {
-    return {ToMeters(Value.X), ToMeters(Value.Y), ToMeters(Value.Z)};
+    return b3Vec3(ToMeters(Value.X), ToMeters(Value.Y), ToMeters(Value.Z));
 }
 
 float FBox3D::FromMeters(float Meters)
@@ -43,31 +43,31 @@ FVector FBox3D::FromMeters(b3Vec3 Value)
 FDoubleVector FBox3D::ToWorldMeters(const FVector& Offset)
 {
     const double Centimeters = CentimetersPerMeter;
-    return {static_cast<double>(Offset.X) / Centimeters, static_cast<double>(Offset.Y) / Centimeters,
-        static_cast<double>(Offset.Z) / Centimeters};
+    return FDoubleVector(static_cast<double>(Offset.X) / Centimeters, static_cast<double>(Offset.Y) / Centimeters,
+        static_cast<double>(Offset.Z) / Centimeters);
 }
 
 b3Pos FBox3D::ToPosition(const FDoubleVector& Origin, const FVector& Location)
 {
     const FDoubleVector Position = Origin + FDoubleVector::From(Location) * MetersPerCentimeter;
-    return {Position.X, Position.Y, Position.Z};
+    return b3Pos(Position.X, Position.Y, Position.Z);
 }
 
 FVector FBox3D::FromPosition(const FDoubleVector& Origin, b3Pos Position)
 {
     // The difference stays in double precision until it is small
-    const FDoubleVector Offset{Position.x - Origin.X, Position.y - Origin.Y, Position.z - Origin.Z};
+    const FDoubleVector Offset = FDoubleVector(Position.x - Origin.X, Position.y - Origin.Y, Position.z - Origin.Z);
     return (Offset * static_cast<double>(CentimetersPerMeter)).ToVector();
 }
 
 b3Quat FBox3D::ToQuat(const FQuat& Rotation)
 {
-    return b3NormalizeQuat({{Rotation.X, Rotation.Y, Rotation.Z}, Rotation.W});
+    return b3NormalizeQuat(b3Quat(b3Vec3(Rotation.X, Rotation.Y, Rotation.Z), Rotation.W));
 }
 
 FQuat FBox3D::FromQuat(b3Quat Rotation)
 {
-    return {Rotation.v.x, Rotation.v.y, Rotation.v.z, Rotation.s};
+    return FQuat(Rotation.v.x, Rotation.v.y, Rotation.v.z, Rotation.s);
 }
 
 b3Quat FBox3D::GetFrameAlong(const FVector& Axis)
@@ -77,14 +77,14 @@ b3Quat FBox3D::GetFrameAlong(const FVector& Axis)
 
 b3Vec3 FBox3D::ToRadians(const FVector& DegreesPerSecond)
 {
-    return {FMath::DegreesToRadians(DegreesPerSecond.X), FMath::DegreesToRadians(DegreesPerSecond.Y),
-        FMath::DegreesToRadians(DegreesPerSecond.Z)};
+    return b3Vec3(FMath::DegreesToRadians(DegreesPerSecond.X), FMath::DegreesToRadians(DegreesPerSecond.Y),
+        FMath::DegreesToRadians(DegreesPerSecond.Z));
 }
 
 FVector FBox3D::FromRadians(b3Vec3 RadiansPerSecond)
 {
-    return {FMath::RadiansToDegrees(RadiansPerSecond.x), FMath::RadiansToDegrees(RadiansPerSecond.y),
-        FMath::RadiansToDegrees(RadiansPerSecond.z)};
+    return FVector(FMath::RadiansToDegrees(RadiansPerSecond.x), FMath::RadiansToDegrees(RadiansPerSecond.y),
+        FMath::RadiansToDegrees(RadiansPerSecond.z));
 }
 
 bool FBox3D::IsStretched(const FCollider3DComponent& Collider, const FVector& Scale)
@@ -92,7 +92,7 @@ bool FBox3D::IsStretched(const FCollider3DComponent& Collider, const FVector& Sc
     switch (Collider.Shape)
     {
     case ECollider3DShape::Sphere:      return IsUneven(Scale);
-    case ECollider3DShape::Capsule:     return IsUneven({Scale.X, Scale.Y, Scale.X});
+    case ECollider3DShape::Capsule:     return IsUneven(FVector(Scale.X, Scale.Y, Scale.X));
     case ECollider3DShape::Box:
     case ECollider3DShape::Mesh:
     case ECollider3DShape::HeightField: return false;
@@ -111,13 +111,13 @@ b3WorldTransform FBox3D::GetBodyPlacement(
 {
     if (!Collider.IsSet() || Collider->Shape != ECollider3DShape::HeightField)
     {
-        return {ToPosition(Origin, Placed.Location), ToQuat(Placed.Rotation)};
+        return b3WorldTransform(ToPosition(Origin, Placed.Location), ToQuat(Placed.Rotation));
     }
 
     // A quarter turn about X lays the field's up axis, y, along Z, and its rows, z, along -Y
-    const FVector Corner = Collider->Offset + FVector{-Collider->Size.X * 0.5f, Collider->Size.Y * 0.5f, 0.0f};
+    const FVector Corner = Collider->Offset + FVector(-Collider->Size.X * 0.5f, Collider->Size.Y * 0.5f, 0.0f);
     const FQuat Lay = FQuat::FromAxisAngle(FVector::Forward(), FMath::Pi * 0.5f);
-    return {ToPosition(Origin, Placed.Location + Placed.Rotation.RotateVector(Corner)), ToQuat(Placed.Rotation * Lay)};
+    return b3WorldTransform(ToPosition(Origin, Placed.Location + Placed.Rotation.RotateVector(Corner)), ToQuat(Placed.Rotation * Lay));
 }
 
 b3BodyType FBox3D::GetType(const TOptional<FBody3DComponent>& Settings, const TOptional<FCollider3DComponent>& Collider)
@@ -147,11 +147,16 @@ void FBox3D::AddRoundShape(b3BodyId Id, const b3ShapeDef& Shape, b3Vec3 Start, b
 {
     if (Start.x == End.x && Start.y == End.y && Start.z == End.z)
     {
-        const b3Sphere Sphere{.center = Start, .radius = Radius};
+        b3Sphere Sphere;
+        Sphere.center = Start;
+        Sphere.radius = Radius;
         b3CreateSphereShape(Id, &Shape, &Sphere);
         return;
     }
-    const b3Capsule Capsule{.center1 = Start, .center2 = End, .radius = Radius};
+    b3Capsule Capsule;
+    Capsule.center1 = Start;
+    Capsule.center2 = End;
+    Capsule.radius = Radius;
     b3CreateCapsuleShape(Id, &Shape, &Capsule);
 }
 
@@ -191,8 +196,11 @@ b3BodyDef FBox3D::MakeBodyDef(const FDoubleVector& Origin, const FTransform& Pla
 b3WheelJointDef FBox3D::MakeWheelJointDef(const FWheel3DComponent& Wheel, uint32 Number, b3BodyId Own,
     const FTransform& Placed, b3BodyId Parent, const FTransform& ParentPlaced)
 {
-    // The frame on the parent springs along x, the parent's up axis, and turns about z, its right axis
-    const b3Matrix3 Axes{.cx = {0.0f, 0.0f, 1.0f}, .cy = {1.0f, 0.0f, 0.0f}, .cz = {0.0f, 1.0f, 0.0f}};
+    // The frame on the parent springs along x and turns about z
+    b3Matrix3 Axes;
+    Axes.cx = b3Vec3(0.0f, 0.0f, 1.0f);
+    Axes.cy = b3Vec3(1.0f, 0.0f, 0.0f);
+    Axes.cz = b3Vec3(0.0f, 1.0f, 0.0f);
     const b3Quat FrameOnParent = b3MakeQuatFromMatrix(&Axes);
     const float Travel = Wheel.SuspensionFrequency > 0.0f ? ToMeters(Wheel.SuspensionTravel) : 0.0f;
     const float MaxSteering = FMath::DegreesToRadians(Wheel.MaxSteeringAngle);
@@ -203,7 +211,7 @@ b3WheelJointDef FBox3D::MakeWheelJointDef(const FWheel3DComponent& Wheel, uint32
     Definition.base.bodyIdB = Own;
     Definition.base.localFrameA.p = ToMeters(OnParent);
     Definition.base.localFrameA.q = FrameOnParent;
-    Definition.base.localFrameB.p = {0.0f, 0.0f, 0.0f};
+    Definition.base.localFrameB.p = b3Vec3(0.0f, 0.0f, 0.0f);
     Definition.base.localFrameB.q =
         b3InvMulQuat(ToQuat(Placed.Rotation), b3MulQuat(ToQuat(ParentPlaced.Rotation), FrameOnParent));
     Definition.enableSuspensionSpring = Wheel.SuspensionFrequency > 0.0f;
@@ -241,10 +249,32 @@ uint32 FBox3D::FromUserData(void* UserData)
     return static_cast<uint32>(reinterpret_cast<uintptr_t>(UserData));
 }
 
+bool FBox3D::Stops(b3ShapeId Shape, uint64 IgnoredBody)
+{
+    return !b3Shape_IsSensor(Shape) && b3StoreBodyId(b3Shape_GetBody(Shape)) != IgnoredBody;
+}
+
+FBox3D::FCast FBox3D::Cast(b3WorldId World, const FDoubleVector& Origin, const FVector& From, const FVector& Path,
+    const b3ShapeProxy* Proxy, const b3QueryFilter& Filter, uint64 IgnoredBody)
+{
+    FCast Cast;
+    Cast.IgnoredBody = IgnoredBody;
+    const b3Pos Start = ToPosition(Origin, From);
+    if (Proxy == nullptr)
+    {
+        b3World_CastRay(World, Start, ToMeters(Path), Filter, &OnCastHit, &Cast);
+    }
+    else
+    {
+        b3World_CastShape(World, Start, Proxy, ToMeters(Path), Filter, &OnCastHit, &Cast);
+    }
+    return Cast;
+}
+
 float FBox3D::OnCastHit(b3ShapeId Shape, b3Pos Point, b3Vec3 Normal, float Fraction, uint64_t, int, int, void* Context)
 {
     FCast& Cast = *static_cast<FCast*>(Context);
-    if (b3Shape_IsSensor(Shape) || b3StoreBodyId(b3Shape_GetBody(Shape)) == Cast.IgnoredBody)
+    if (!Stops(Shape, Cast.IgnoredBody))
     {
         return -1.0f;
     }
@@ -280,8 +310,8 @@ bool FBox3D::OnOverlap(b3ShapeId Shape, void* Context)
 void FBox3D::SetChangedSettings(
     b3BodyId Id, const TOptional<FBody3DComponent>& Old, const TOptional<FBody3DComponent>& New)
 {
-    const FBody3DComponent Was = Old.Get(FBody3DComponent{});
-    const FBody3DComponent Now = New.Get(FBody3DComponent{});
+    const FBody3DComponent Was = Old.Get(FBody3DComponent());
+    const FBody3DComponent Now = New.Get(FBody3DComponent());
     if (Now.LinearDamping != Was.LinearDamping)
     {
         b3Body_SetLinearDamping(Id, Now.LinearDamping);
@@ -354,15 +384,15 @@ void FBox3D::SetChangedHingeDrive(b3JointId Joint, const FJoint3DComponent& Old,
 
 double FBox3D::GetInertiaDensityScale(b3BodyId Id)
 {
-    // The inertia of the shapes about their common center of mass, summed in double precision as Box3D sums it in single
+    // The inertia of the shapes about their common center of mass, summed in double precision
     TArray<b3MassData> Masses;
     double Mass = 0.0;
-    FDoubleVector Center{};
+    FDoubleVector Center;
     for (const b3ShapeId Shape : GetShapes(Id))
     {
         const b3MassData& Data = Masses.Emplace(b3Shape_ComputeMassData(Shape));
         Mass += Data.mass;
-        Center += FDoubleVector{Data.center.x, Data.center.y, Data.center.z} * static_cast<double>(Data.mass);
+        Center += FDoubleVector(Data.center.x, Data.center.y, Data.center.z) * static_cast<double>(Data.mass);
     }
     if (Mass <= 0.0)
     {
@@ -402,7 +432,7 @@ b3HullData* FBox3D::MakeHull(TArrayView<const FVector> Points)
         Meters.Add(ToMeters(Point));
     }
 
-    // A hull of many small faces can still have too many edges for Box3D; one of fewer corners then fits
+    // A hull of many small faces can still have too many edges
     b3HullData* Hull = nullptr;
     for (int32 Corners = MaxHullCorners; Hull == nullptr && Corners >= MinHullCorners; Corners /= 2)
     {
@@ -437,8 +467,8 @@ b3MeshData* FBox3D::MakeTriangles(const FMeshData& Mesh, int32 Part)
         }
     }
 
-    // Corners split for their normals or texture are joined, so neighboring triangles share edges and a body slides across them smoothly
-    b3MeshDef Definition{};
+    // Split corners are joined so neighboring triangles share edges and bodies slide smoothly
+    b3MeshDef Definition;
     Definition.vertices = Corners.GetData();
     Definition.indices = Indices.GetData();
     Definition.vertexCount = Corners.Num();
@@ -451,8 +481,7 @@ b3MeshData* FBox3D::MakeTriangles(const FMeshData& Mesh, int32 Part)
 
 b3HeightFieldData* FBox3D::MakeHeightField(const FGrayImage& Map, const FCollider3DComponent& Collider)
 {
-    // The field's own x axis runs down the image's rows, toward +X, and its z axis along
-    // each row, toward -Y; a row of the field along z is a column of the image
+    // The field's x axis runs down the image rows toward +X, its z axis along each row toward -Y
     TArray<float> Heights;
     Heights.SetNum(Map.Height * Map.Width);
     for (int32 Column = 0; Column < Map.Width; ++Column)
@@ -476,12 +505,11 @@ b3HeightFieldData* FBox3D::MakeHeightField(const FGrayImage& Map, const FCollide
             }
         }
     }
-    const FVector2 Cell{
-        Collider.Size.X / static_cast<float>(Map.Height - 1), Collider.Size.Y / static_cast<float>(Map.Width - 1)};
-    b3HeightFieldDef Field{};
+    const FVector2 Cell = FVector2(Collider.Size.X / static_cast<float>(Map.Height - 1), Collider.Size.Y / static_cast<float>(Map.Width - 1));
+    b3HeightFieldDef Field;
     Field.heights = Heights.GetData();
     Field.materialIndices = Cells.IsEmpty() ? nullptr : Cells.GetData();
-    Field.scale = {ToMeters(Cell.X), 1.0f, ToMeters(Cell.Y)};
+    Field.scale = b3Vec3(ToMeters(Cell.X), 1.0f, ToMeters(Cell.Y));
     Field.countX = Map.Height;
     Field.countZ = Map.Width;
     Field.globalMinimumHeight = ToMeters(Collider.HeightRange.X);
@@ -491,7 +519,7 @@ b3HeightFieldData* FBox3D::MakeHeightField(const FGrayImage& Map, const FCollide
 
 void FBox3D::GetTouchPlace(const b3ContactBeginTouchEvent& Event, b3Pos& OutPoint, b3Vec3& OutNormal)
 {
-    // So a box flat on the ground touches at its center, not at a corner; between the two bodies when the contact has no points
+    // So a box flat on the ground touches at its center
     const b3Pos CenterA = b3Body_GetPosition(b3Shape_GetBody(Event.shapeIdA));
     const b3Pos CenterB = b3Body_GetPosition(b3Shape_GetBody(Event.shapeIdB));
     OutPoint = b3OffsetPos(CenterA, b3MulSV(0.5f, b3SubPos(CenterB, CenterA)));
@@ -519,7 +547,7 @@ void FBox3D::GetTouchPlace(const b3ContactBeginTouchEvent& Event, b3Pos& OutPoin
         return;
     }
     const b3Manifold& Manifold = Data.manifolds[Deepest];
-    b3Vec3 Sum{0.0f, 0.0f, 0.0f};
+    b3Vec3 Sum = b3Vec3(0.0f, 0.0f, 0.0f);
     for (int32 Corner = 0; Corner < Manifold.pointCount; ++Corner)
     {
         Sum = b3Add(Sum, Manifold.points[Corner].anchorA);

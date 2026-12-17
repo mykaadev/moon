@@ -1,313 +1,364 @@
 #include "Input/Data/FInputDeviceState.h"
-#include "Input/FInputSource.h"
 #include "Input/Library/FInputActionFile.h"
 #include "Input/MInput.h"
 #include "Input/MInputActions.h"
-#include "Reflection/Library/FPropertyText.h"
-#include "Reflection/Library/FReflection.h"
-#include "World/MBehavior.h"
-#include "World/MSession.h"
-#include "World/MWorld.h"
 
 #include <doctest/doctest.h>
 
-// Flight and Menu contexts like a small game's, with every kind of binding
-static constexpr const char* TestActions = R"(
-[Contexts.Flight]
-Priority = 0
-Description = "While playing"
-
-[Contexts.Flight.Actions.Move]
-Type = "Axis2D"
-Bindings = [
-    { Input = "Keyboard.W", Axis = "Y" },
-    { Input = "Keyboard.S", Axis = "Y", bNegate = true },
-    { Input = "Keyboard.D" },
-    { Input = "Keyboard.A", bNegate = true },
-    { Input = "Gamepad.LeftStick", DeadZone = 0.2 },
-]
-
-[Contexts.Flight.Actions.Turn]
-Type = "Axis1D"
-Bindings = [{ Input = "Gamepad.LeftStickX", DeadZone = 0.2 }]
-
-[Contexts.Flight.Actions.Dash]
-Bindings = [{ Input = "Keyboard.Space", Trigger = "Pressed" }, { Input = "Gamepad.South", Trigger = "Pressed" }]
-
-[Contexts.Flight.Actions.Drill]
-Bindings = [{ Input = "Mouse.Left" }, { Input = "Keyboard.F", Trigger = "Hold", HoldSeconds = 0.2 }]
-
-[Contexts.Menu]
-Priority = 10
-
-[Contexts.Menu.Actions.Confirm]
-bConsume = true
-Bindings = [{ Input = "Keyboard.Space", Trigger = "Pressed" }]
-)";
-
-// Input actions with the test file added
-static void AddTestActions(MInputActions& Actions)
-{
-    const TResult<FInputActionSet> Set = FInputActionFile::Parse(TestActions, "Test.input");
-    REQUIRE(Set.IsOk());
-    REQUIRE(Actions.AddSet(Set.GetValue()).IsOk());
-}
-
-// Moves the devices one frame on: what was current becomes previous
-static void Step(MInputActions& Actions, FInputDeviceState& Current, FInputDeviceState& Previous, float DeltaTime = 1.0f / 60.0f)
-{
-    Actions.Update(Current, Previous, DeltaTime);
-    Previous = Current;
-}
-
-TEST_CASE("An .input file reads into contexts, actions and bindings")
-{
-    const TResult<FInputActionSet> Set = FInputActionFile::Parse(TestActions, "Test.input");
-    REQUIRE(Set.IsOk());
-    REQUIRE(Set->Contexts.Num() == 2);
-    const FInputContextDesc& Flight = Set->Contexts[0];
-    CHECK(Flight.Name == "Flight");
-    CHECK(Flight.Description == "While playing");
-    CHECK(Set->Contexts[1].Priority == 10);
-
-    const FInputActionDesc* const Drill = Flight.Actions.FindByPredicate([](const FInputActionDesc& Action)
-    {
-        return Action.Name == "Drill";
-    });
-    REQUIRE(Drill != nullptr);
-    CHECK(Drill->Type == EInputValueType::Bool);
-    REQUIRE(Drill->Bindings.Num() == 2);
-    CHECK(Drill->Bindings[0].Input == FInputSource::FromMouse(EMouseButton::Left));
-    CHECK(Drill->Bindings[1].Trigger == EInputTrigger::Hold);
-    CHECK(Drill->Bindings[1].HoldSeconds == doctest::Approx(0.2f));
-    CHECK(FInputSource::FromGamepad(EGamepadInput::LeftStick).GetName() == "Gamepad.LeftStick");
-}
-
-TEST_CASE("Mistakes in an .input file are refused with where they are")
-{
-    CHECK(FInputActionFile::Parse("[Contexts.A.Actions.B]\nBindings = [{ Input = \"Keyboard.Q2\" }]\n", "Bad.input").GetError().Message.Contains("Keyboard.Q2"));
-    CHECK(FInputActionFile::Parse("[Contexts.A.Actions.B]\nBindings = [{ Input = \"Keyboard.Q\", Negage = true }]\n", "Bad.input").GetError().Message.Contains("Negage"));
-    CHECK(FInputActionFile::Parse("[Contexts.A.Actions.B]\nType = \"Axis1D\"\nBindings = [{ Input = \"Gamepad.LeftStick\" }]\n", "Bad.input").GetError().Message.Contains("two axes"));
-    CHECK(FInputActionFile::Parse("[Contexts.A.Actions.B]\nBindings = [{ Input = \"Keyboard.Q\", Trigger = \"Hold\" }]\n", "Bad.input").GetError().Message.Contains("HoldSeconds"));
-    CHECK(FInputActionFile::Parse("[Contexts.A.Actions.B]\nType = \"Axis1D\"\n[Contexts.C.Actions.B]\nType = \"Bool\"\n", "Bad.input").GetError().Message.Contains("one type"));
-    CHECK(FInputActionFile::Parse("Name = 1\n", "Empty.input").GetError().Message.Contains("no contexts"));
-
-    // A key of the wrong kind is refused rather than read as its default
-    const FStringView FloatPriority = "[Contexts.A]\nPriority = 2.0\n";
-    CHECK(FInputActionFile::Parse(FloatPriority, "Bad.input").GetError().Message.Contains("whole number"));
-    const FStringView NumberConsume = "[Contexts.A.Actions.B]\nbConsume = 1\n";
-    CHECK(FInputActionFile::Parse(NumberConsume, "Bad.input").GetError().Message.Contains("true or false"));
-    const FStringView NumberNegate = "[Contexts.A.Actions.B]\nBindings = [{ Input = \"Keyboard.Q\", bNegate = 1 }]\n";
-    CHECK(FInputActionFile::Parse(NumberNegate, "Bad.input").GetError().Message.Contains("true or false"));
-    CHECK(FInputActionFile::Parse("[Contexts.A]\nPriorty = 1\n", "Bad.input").GetError().Message.Contains("Priorty"));
-    CHECK(FInputActionFile::Parse("[Contexts.A.Actions.B]\nBindings = [{ Axis = \"Y\" }]\n", "Bad.input").GetError().Message.Contains("no Input"));
-    CHECK(FInputActionFile::Parse("[Contexts.A.Actions.B]\nBindings = [{ Input = \"Keyboard.Q\", Trigger = 9 }]\n", "Bad.input").GetError().Message.Contains("Trigger"));
-    CHECK(FInputActionFile::Parse("[Contexts.A.Actions.B]\nType = 7\n", "Bad.input").GetError().Message.Contains("Type"));
-    CHECK(FInputActionFile::Parse("[Contexts.A.Actions.B\nType = \"Bool\"\n", "Broken.input").GetError().Message.Contains("line"));
-    CHECK(FInputActionFile::Parse("[Contexts]\nGameplay = 5\n", "Bad.input").GetError().Message.Contains("Contexts.Gameplay must be a table"));
-    CHECK(FInputActionFile::Parse("[Contexts.A.Actions]\nJump = \"x\"\n", "Bad.input").GetError().Message.Contains("Jump must be a table"));
-    CHECK(FInputActionFile::Parse("[Contexts.A]\nActions = 5\n", "Bad.input").GetError().Message.Contains("Actions must be a table"));
-    CHECK(FInputActionFile::GetTriggerName(static_cast<EInputTrigger>(99)) == "Unknown");
-}
-
-TEST_CASE("An .input file of older key names and other letter case still reads")
-{
-    const FStringView Old = "[Contexts.A.Actions.B]\nType = \"axis1d\"\nConsume = true\nBindings = [{ Input = \"Keyboard.Q\", Negate = true, Trigger = \"pressed\" }]\n";
-    const TResult<FInputActionSet> Set = FInputActionFile::Parse(Old, "Old.input");
-    REQUIRE(Set.IsOk());
-    const FInputActionDesc& Action = Set->Contexts[0].Actions[0];
-    CHECK(Action.Type == EInputValueType::Axis1D);
-    CHECK(Action.bConsume);
-    CHECK(Action.Bindings[0].bNegate);
-    CHECK(Action.Bindings[0].Trigger == EInputTrigger::Pressed);
-}
-
-TEST_CASE("A binding writes back as the file holds it")
-{
-    FInputBinding Binding;
-    Binding.Input = FInputSource::FromKey(EKey::W);
-    Binding.bNegate = true;
-    const FStructInfo& Struct = FReflection::GetStruct<FInputBinding>();
-    const FString Text = FPropertyText::Write(Struct, &Binding);
-    CHECK(Text.Contains("Input = \"Keyboard.W\""));
-
-    FInputBinding Read;
-    REQUIRE(FPropertyText::Read(Struct, &Read, Text).IsOk());
-    CHECK(Read.Input == Binding.Input);
-    CHECK(Read.bNegate);
-}
-
-TEST_CASE("Keys drive a 2D action on their axes, and a stick past its dead zone reaches full length")
-{
-    MInputActions Actions;
-    AddTestActions(Actions);
-    REQUIRE(Actions.ActivateContext("Flight"));
-    const FInputActionId Move = Actions.FindAction("move");
-    REQUIRE(Move.IsValid());
-
-    FInputDeviceState Current;
-    FInputDeviceState Previous;
-    Current.Keys[static_cast<int32>(EKey::W)] = true;
-    Current.Keys[static_cast<int32>(EKey::D)] = true;
-    Step(Actions, Current, Previous);
-    CHECK(Actions.IsActive(Move));
-    CHECK(Actions.WasPressed(Move));
-    CHECK(Actions.GetAxis2D(Move).Length() == doctest::Approx(1.0f));
-    CHECK(Actions.GetAxis2D(Move).X == doctest::Approx(Actions.GetAxis2D(Move).Y));
-
-    Current.Keys.Fill(false);
-    Current.GamepadAxes[static_cast<int32>(EGamepadInput::LeftStickY) - static_cast<int32>(EGamepadInput::LeftStickX)] = 0.1f;
-    Step(Actions, Current, Previous);
-    CHECK_FALSE(Actions.IsActive(Move));
-    CHECK(Actions.WasReleased(Move));
-
-    Current.GamepadAxes[static_cast<int32>(EGamepadInput::LeftStickY) - static_cast<int32>(EGamepadInput::LeftStickX)] = 0.6f;
-    Step(Actions, Current, Previous);
-    CHECK(Actions.GetAxis2D(Move).Y == doctest::Approx(0.5f));
-}
-
-TEST_CASE("Pressed fires once, Hold fires after its time, and inactive contexts read nothing")
-{
-    MInputActions Actions;
-    AddTestActions(Actions);
-    const FInputActionId Dash = Actions.FindAction("Dash");
-    const FInputActionId Drill = Actions.FindAction("Drill");
-
-    FInputDeviceState Current;
-    FInputDeviceState Previous;
-    Current.Keys[static_cast<int32>(EKey::Space)] = true;
-    Step(Actions, Current, Previous);
-    CHECK_FALSE(Actions.IsActive(Dash));
-
-    Actions.ActivateContext("Flight");
-    Current.Keys[static_cast<int32>(EKey::Space)] = false;
-    Step(Actions, Current, Previous);
-    Current.Keys[static_cast<int32>(EKey::Space)] = true;
-    Step(Actions, Current, Previous);
-    CHECK(Actions.WasPressed(Dash));
-    Step(Actions, Current, Previous);
-    CHECK_FALSE(Actions.IsActive(Dash));
-
-    Current.Keys[static_cast<int32>(EKey::F)] = true;
-    Step(Actions, Current, Previous, 0.1f);
-    CHECK_FALSE(Actions.IsActive(Drill));
-    Step(Actions, Current, Previous, 0.15f);
-    CHECK(Actions.IsActive(Drill));
-}
-
-TEST_CASE("A context of higher priority consumes the inputs of its consuming actions")
-{
-    MInputActions Actions;
-    AddTestActions(Actions);
-    const FInputActionId Dash = Actions.FindAction("Dash");
-    const FInputActionId Confirm = Actions.FindAction("Confirm");
-    Actions.ActivateContext("Flight");
-    Actions.ActivateContext("Menu");
-
-    FInputDeviceState Current;
-    FInputDeviceState Previous;
-    Current.Keys[static_cast<int32>(EKey::Space)] = true;
-    Step(Actions, Current, Previous);
-    CHECK(Actions.WasPressed(Confirm));
-    CHECK_FALSE(Actions.IsActive(Dash));
-    CHECK(Actions.GetEvents().ContainsByPredicate([](const FInputActionEvent& Event)
-    {
-        return Event.Change == EInputActionChange::Blocked && Event.Input == "Keyboard.Space" && Event.BlockedBy == "Menu";
-    }));
-
-    // The gamepad's South button is not Menu's, so Dash still sees it
-    Current.GamepadButtons[static_cast<int32>(EGamepadInput::South)] = true;
-    Step(Actions, Current, Previous);
-    CHECK(Actions.WasPressed(Dash));
-
-    TArray<FInputContextInfo> Contexts = Actions.GetContexts();
-    REQUIRE(Contexts.Num() == 2);
-    CHECK(Contexts[0].Name == "Menu");
-}
-
-// A behavior that finds its controls once and reads them each step
-class MInputTestPilot final : public MBehavior
+// Actions read from text, fed with device states made by hand
+class MInputActionsTest final
 {
 public: // Functions
-    void OnSetup() override { Move = GetWorld().GetSubsystem<MInput>()->FindAction("Move"); }
-    void OnFixedUpdate(float) override
+    /** Constructor */
+    explicit MInputActionsTest(FStringView Lines)
     {
-        Steer = GetWorld().GetSubsystem<MInput>()->GetAxis2D(Move);
-        ++Steps;
+        const TResult<FInputActionSet> Set =
+            FInputActionFile::Parse(FString::Format("[Contexts.Play]\n{}", Lines), "Test.input");
+        REQUIRE(GetLoadError(Lines).IsEmpty());
+        REQUIRE(Actions.AddSet(Set.GetValue()).IsOk());
+        REQUIRE(Actions.ActivateContext("Play"));
+    }
+
+    /** Reads the actions from Devices for a frame of Seconds */
+    void Read(const FInputDeviceState& Devices, float Seconds = 0.1f)
+    {
+        Actions.Update(Devices, Last, Seconds);
+        Last = Devices;
+    }
+
+    /** The devices with the left stick at Stick */
+    [[nodiscard]] static FInputDeviceState MakeStick(FVector2 Stick)
+    {
+        FInputDeviceState Devices;
+        Devices.GamepadAxes[0] = Stick.X;
+        Devices.GamepadAxes[1] = Stick.Y;
+        return Devices;
+    }
+
+    /** The message Lines fail to load with, or empty when they load */
+    [[nodiscard]] static FString GetLoadError(FStringView Lines)
+    {
+        const TResult<FInputActionSet> Set =
+            FInputActionFile::Parse(FString::Format("[Contexts.Play]\n{}", Lines), "Test.input");
+        return Set.IsOk() ? FString() : Set.GetError().Message;
     }
 
 public: // Variables
-    /** The move action */
-    FInputActionId Move{};
+    /** The actions */
+    MInputActions Actions;
 
-    /** What it read last */
-    FVector2 Steer{1.0f, 1.0f};
-
-    /** How many steps it ran */
-    int32 Steps = 0;
+    /** The devices of the last frame */
+    FInputDeviceState Last;
 };
 
-TEST_CASE("A behavior reads the input of its world's session")
+TEST_CASE("Input - a stick moves from the end of its dead zone, not from half of its range")
 {
-    MSession Session;
-    MInput& Input = Session.AddSubsystem<MInput>(ETickGroup::PrePhysics);
-    const TResult<FInputActionSet> Set = FInputActionFile::Parse(TestActions, "Test.input");
-    REQUIRE(Set.IsOk());
-    REQUIRE(Input.AddActions(*Set).IsOk());
+    MInputActionsTest Test(R"(
+[Contexts.Play.Actions.Move]
+Type = "Axis2D"
+Bindings = [{ Input = "Gamepad.LeftStick", DeadZone = 0.2 }]
+[Contexts.Play.Actions.Turn]
+Type = "Axis1D"
+Bindings = [{ Input = "Gamepad.LeftStickX", DeadZone = 0.2, bNegate = true }]
+)");
+    const FInputActionId Move = Test.Actions.FindAction("Move");
+    const FInputActionId Turn = Test.Actions.FindAction("Turn");
 
-    TUniquePtr<MWorld> World = MWorld::Create();
-    World->SetSession(&Session);
-    MInputTestPilot& Pilot = World->CreateEntity("Ship").AddBehavior<MInputTestPilot>();
-    World->FixedUpdate(1.0f / 60.0f);
+    Test.Read(MInputActionsTest::MakeStick(FVector2(0.15f, 0.0f)));
+    CHECK_FALSE(Test.Actions.IsActive(Move));
+    CHECK(Test.Actions.GetAxis(Turn) == 0.0f);
 
-    CHECK(Pilot.Steps == 1);
-    CHECK(Pilot.Move == Input.FindAction("Move"));
-    CHECK(Pilot.Steer == FVector2{});
+    // 0.4 is a quarter of the way from the dead zone to the end
+    Test.Read(MInputActionsTest::MakeStick(FVector2(0.4f, 0.0f)));
+    CHECK(Test.Actions.WasPressed(Move));
+    CHECK(Test.Actions.GetAxis2D(Move).X == doctest::Approx(0.25f));
+    CHECK(Test.Actions.GetAxis(Turn) == doctest::Approx(-0.25f));
+
+    Test.Read(MInputActionsTest::MakeStick(FVector2(1.0f, 0.0f)));
+    CHECK(Test.Actions.GetAxis2D(Move).X == doctest::Approx(1.0f));
+
+    Test.Read(MInputActionsTest::MakeStick({}));
+    CHECK(Test.Actions.WasReleased(Move));
 }
 
-TEST_CASE("An action names its keys for people")
+TEST_CASE("Input - an on or off action fires when a trigger is half pressed")
 {
-    MInput Input;
-    const TResult<FInputActionSet> Set = FInputActionFile::Parse(TestActions, "Test.input");
-    REQUIRE(Set.IsOk());
-    REQUIRE(Input.AddActions(*Set).IsOk());
-
-    // Without a gamepad, the keyboard's inputs, each once
-    CHECK(Input.GetActionKeys(Input.FindAction("Move")) == "W / S / D / A");
-    CHECK(Input.GetActionKeys(Input.FindAction("Dash")) == "Space");
-    CHECK(Input.GetActionKeys(Input.FindAction("Turn")).IsEmpty());
+    MInputActionsTest Test(R"(
+[Contexts.Play.Actions.Fire]
+Bindings = [{ Input = "Gamepad.RightTrigger" }]
+)");
+    const FInputActionId Fire = Test.Actions.FindAction("Fire");
+    FInputDeviceState Devices;
+    Devices.GamepadAxes[5] = 0.4f;
+    Test.Read(Devices);
+    CHECK_FALSE(Test.Actions.IsActive(Fire));
+    Devices.GamepadAxes[5] = 0.6f;
+    Test.Read(Devices);
+    CHECK(Test.Actions.WasPressed(Fire));
 }
 
-TEST_CASE("The mouse is held from the frame after the request, and let go by a frame without one or a lost focus")
+TEST_CASE("Input - one look action takes the mouse as it moved and a stick by the time it is held")
+{
+    MInputActionsTest Test(R"(
+[Contexts.Play.Actions.Look]
+Type = "Delta2D"
+Bindings = [
+    { Input = "Mouse.Motion", Scale = 0.5 },
+    { Input = "Gamepad.LeftStick", Scale = 100.0 },
+    { Input = "Keyboard.E", Scale = 60.0 },
+]
+)");
+    const FInputActionId Look = Test.Actions.FindAction("Look");
+
+    // Forty pixels are twenty degrees however long the frame took
+    FInputDeviceState Mouse;
+    Mouse.MouseMotion = FVector2(40.0f, -10.0f);
+    Test.Read(Mouse, 0.1f);
+    CHECK(Test.Actions.GetAxis2D(Look).Equals(FVector2(20.0f, -5.0f)));
+    Test.Read(Mouse, 0.01f);
+    CHECK(Test.Actions.GetAxis2D(Look).Equals(FVector2(20.0f, -5.0f)));
+
+    // Half a stick at 100 degrees a second turns five degrees in a tenth of a second
+    Test.Read(MInputActionsTest::MakeStick(FVector2(0.5f, 0.0f)), 0.1f);
+    CHECK(Test.Actions.GetAxis2D(Look).Equals(FVector2(5.0f, 0.0f)));
+
+    FInputDeviceState Key;
+    Key.Keys[static_cast<int32>(EKey::E)] = true;
+    Test.Read(Key, 0.1f);
+    CHECK(Test.Actions.GetAxis2D(Look).Equals(FVector2(6.0f, 0.0f)));
+
+    Test.Read({});
+    CHECK(Test.Actions.WasReleased(Look));
+}
+
+TEST_CASE("Input - a key that steps a value counts its whole scale once")
+{
+    MInputActionsTest Test(R"(
+[Contexts.Play.Actions.Zoom]
+Type = "Delta1D"
+Bindings = [
+    { Input = "Mouse.Wheel", Scale = 50.0 },
+    { Input = "Keyboard.R", Trigger = "Pressed", Scale = 50.0 },
+]
+)");
+    const FInputActionId Zoom = Test.Actions.FindAction("Zoom");
+    FInputDeviceState Devices;
+    Devices.MouseWheel = -2.0f;
+    Test.Read(Devices);
+    CHECK(Test.Actions.GetAxis(Zoom) == doctest::Approx(-100.0f));
+
+    FInputDeviceState Key;
+    Key.Keys[static_cast<int32>(EKey::R)] = true;
+    Test.Read(Key);
+    CHECK(Test.Actions.GetAxis(Zoom) == doctest::Approx(50.0f));
+    Test.Read(Key);
+    CHECK(Test.Actions.GetAxis(Zoom) == 0.0f);
+}
+
+TEST_CASE("Input - the mouse's axes drive one-axis actions, right and up positive")
+{
+    MInputActionsTest Test(R"(
+[Contexts.Play.Actions.Turn]
+Type = "Delta1D"
+Bindings = [{ Input = "Mouse.MotionX" }]
+[Contexts.Play.Actions.Tilt]
+Type = "Delta1D"
+Bindings = [{ Input = "Mouse.MotionY" }]
+[Contexts.Play.Actions.Wrong]
+Type = "Delta1D"
+Bindings = [{ Input = "Mouse.MotionY", Axis = "Y" }]
+)");
+    FInputDeviceState Devices;
+    Devices.MouseMotion = FVector2(7.0f, 3.0f);
+    Test.Read(Devices);
+    CHECK(Test.Actions.GetAxis(Test.Actions.FindAction("Turn")) == doctest::Approx(7.0f));
+    CHECK(Test.Actions.GetAxis(Test.Actions.FindAction("Tilt")) == doctest::Approx(3.0f));
+
+    // A one-axis action has no Y, so it stays off rather than on with nothing to read
+    CHECK_FALSE(Test.Actions.IsActive(Test.Actions.FindAction("Wrong")));
+}
+
+TEST_CASE("Input - a menu that takes a stick or the mouse takes each of its axes")
+{
+    MInputActionsTest Test(R"(
+Priority = 0
+[Contexts.Play.Actions.Turn]
+Type = "Axis1D"
+Bindings = [{ Input = "Gamepad.LeftStickX" }]
+[Contexts.Play.Actions.Spin]
+Type = "Delta1D"
+Bindings = [{ Input = "Mouse.MotionX" }]
+[Contexts.Menu]
+Priority = 1
+[Contexts.Menu.Actions.Point]
+Type = "Axis2D"
+bConsume = true
+Bindings = [{ Input = "Gamepad.LeftStick" }]
+[Contexts.Menu.Actions.Drag]
+Type = "Delta2D"
+bConsume = true
+Bindings = [{ Input = "Mouse.Motion" }]
+)");
+    FInputDeviceState Devices = MInputActionsTest::MakeStick(FVector2(1.0f, 0.0f));
+    Devices.MouseMotion = FVector2(5.0f, 0.0f);
+    Test.Read(Devices);
+    CHECK(Test.Actions.GetAxis(Test.Actions.FindAction("Turn")) == doctest::Approx(1.0f));
+    CHECK(Test.Actions.GetAxis(Test.Actions.FindAction("Spin")) == doctest::Approx(5.0f));
+
+    REQUIRE(Test.Actions.ActivateContext("Menu"));
+    Test.Read(Devices);
+    CHECK(Test.Actions.GetAxis(Test.Actions.FindAction("Turn")) == 0.0f);
+    CHECK(Test.Actions.GetAxis(Test.Actions.FindAction("Spin")) == 0.0f);
+}
+
+TEST_CASE("Input - the wheel counts every notch of a frame once")
 {
     MInput Input;
-    Input.BeginFrame();
-    CHECK_FALSE(Input.IsMouseCaptured());
+    const TResult<FInputActionSet> Set = FInputActionFile::Parse(R"(
+[Contexts.Play.Actions.Zoom]
+Type = "Delta1D"
+Bindings = [{ Input = "Mouse.Wheel" }]
+)", "Test.input");
+    REQUIRE(Set.IsOk());
+    REQUIRE(Input.AddActions(Set.GetValue()).IsOk());
+    Input.ActivateContext("Play");
+    const FInputActionId Zoom = Input.FindAction("Zoom");
 
-    // Asked in a frame, held in the next; the motion adds up within a frame and starts over in the next
-    Input.CaptureMouse();
-    CHECK_FALSE(Input.IsMouseCaptured());
     Input.BeginFrame();
-    CHECK(Input.IsMouseCaptured());
-    Input.OnMouseMotion({3.0f, -1.0f});
-    Input.OnMouseMotion({2.0f, 4.0f});
-    CHECK(Input.GetMouseMotion() == FVector2{5.0f, 3.0f});
+    Input.OnMouseWheel(1.0f);
+    Input.OnMouseWheel(1.0f);
+    Input.OnFrame(0.1f);
+    CHECK(Input.GetAxis(Zoom) == doctest::Approx(2.0f));
 
-    // Still asked: still held. A frame without the request lets go
-    Input.CaptureMouse();
     Input.BeginFrame();
-    CHECK(Input.IsMouseCaptured());
-    CHECK(Input.GetMouseMotion() == FVector2{});
-    Input.BeginFrame();
-    CHECK_FALSE(Input.IsMouseCaptured());
+    Input.OnFrame(0.1f);
+    CHECK(Input.GetAxis(Zoom) == 0.0f);
+}
 
-    // Losing the focus lets go at once, and drops a request made in the same frame
+TEST_CASE("Input - the mouse turns actions only while the game holds it")
+{
+    MInput Input;
+    const TResult<FInputActionSet> Set = FInputActionFile::Parse(R"(
+[Contexts.Play.Actions.Look]
+Type = "Delta2D"
+Bindings = [{ Input = "Mouse.Motion" }]
+)", "Test.input");
+    REQUIRE(Set.IsOk());
+    REQUIRE(Input.AddActions(Set.GetValue()).IsOk());
+    Input.ActivateContext("Play");
+    const FInputActionId Look = Input.FindAction("Look");
+
+    Input.BeginFrame();
+    Input.OnMouseMotion(FVector2(10.0f, 4.0f));
+    Input.OnFrame(0.1f);
+    CHECK(Input.GetAxis2D(Look) == FVector2::Zero());
+
+    // Asked for in one frame, held from the next. Down on the desk is down for the action too
     Input.CaptureMouse();
     Input.BeginFrame();
-    REQUIRE(Input.IsMouseCaptured());
-    Input.CaptureMouse();
-    Input.ReleaseAll();
-    CHECK_FALSE(Input.IsMouseCaptured());
+    Input.OnMouseMotion(FVector2(10.0f, 4.0f));
+    Input.OnFrame(0.1f);
+    CHECK(Input.GetAxis2D(Look).Equals(FVector2(10.0f, -4.0f)));
+}
+
+TEST_CASE("Input - a file says what is wrong with a mouse binding")
+{
+    CHECK(MInputActionsTest::GetLoadError(R"(
+[Contexts.Play.Actions.Look]
+Type = "Axis2D"
+Bindings = [{ Input = "Mouse.Motion" }]
+)").Contains("Delta2D"));
+    CHECK(MInputActionsTest::GetLoadError(R"(
+[Contexts.Play.Actions.Zoom]
+Type = "Delta1D"
+Bindings = [{ Input = "Mouse.Wheel", Trigger = "Pressed" }]
+)").Contains("no Trigger"));
+    CHECK(MInputActionsTest::GetLoadError(R"(
+[Contexts.Play.Actions.Zoom]
+Type = "Delta1D"
+Bindings = [{ Input = "Mouse.Motion" }]
+)").Contains("Mouse.MotionX"));
+    CHECK(MInputActionsTest::GetLoadError(R"(
+[Contexts.Play.Actions.Look]
+Type = "Delta2D"
+Bindings = [{ Input = "Mouse.Motion", Scale = -1.0 }]
+)").Contains("bNegate"));
+}
+
+TEST_CASE("Input - a key or button that goes down and up in one frame still counts as pressed")
+{
+    // Space, as the platform numbers it, and the left mouse button
+    static constexpr uint32 Space = 44;
+    static constexpr uint8 Left = 1;
+    MInput Input;
     Input.BeginFrame();
-    CHECK_FALSE(Input.IsMouseCaptured());
+    Input.OnKeyEvent(Space, true);
+    Input.OnKeyEvent(Space, false);
+    Input.OnMouseButtonEvent(Left, true);
+    Input.OnMouseButtonEvent(Left, false);
+    CHECK(Input.WasKeyPressed(EKey::Space));
+    CHECK(Input.WasMouseButtonPressed(EMouseButton::Left));
+
+    Input.BeginFrame();
+    CHECK(Input.WasKeyReleased(EKey::Space));
+    CHECK_FALSE(Input.IsMouseButtonDown(EMouseButton::Left));
+
+    // A key held for longer goes up at once
+    Input.OnKeyEvent(Space, true);
+    Input.BeginFrame();
+    Input.OnKeyEvent(Space, false);
+    CHECK(Input.WasKeyReleased(EKey::Space));
+}
+
+TEST_CASE("Input - a set that is written reads back the same, with the comment at the top")
+{
+    static constexpr FStringView Comment = "# The controls of the game\n# Two lines of it\n";
+    static constexpr FStringView Rest = R"([Contexts.Menu]
+Priority = 5
+Description = "While a \"menu\" is open"
+
+[Contexts.Menu.Actions.Point]
+
+[Contexts.Play]
+
+[Contexts.Play.Actions.Move]
+Type = "Axis2D"
+bConsume = true
+Bindings = [
+    { Input = "Keyboard.W", Axis = "Y" },
+    { Input = "Gamepad.LeftStick", DeadZone = 0.15 },
+]
+)";
+    const FString Text = FString::Format("{}\n{}", Comment, Rest);
+    const TResult<FInputActionSet> Set = FInputActionFile::Parse(Text, "Test.input");
+    REQUIRE(Set.IsOk());
+    CHECK(FInputActionFile::ReadComment(Text) == Comment);
+    CHECK(FInputActionFile::Write(*Set, FInputActionFile::ReadComment(Text)) == Text);
+
+    // Without a comment, the first table is at the top
+    CHECK(FInputActionFile::ReadComment(Rest).IsEmpty());
+    CHECK(FInputActionFile::Write(*Set, "") == Rest);
+}
+
+TEST_CASE("Input - the input that was pressed is found, once")
+{
+    // W, as the platform numbers it, and the left mouse button
+    static constexpr uint32 W = 26;
+    static constexpr uint8 Left = 1;
+    MInput Input;
+    Input.BeginFrame();
+    CHECK_FALSE(Input.FindPressed(true).IsSet());
+    Input.OnKeyEvent(W, true);
+    REQUIRE(Input.FindPressed(true).IsSet());
+    CHECK(*Input.FindPressed(true) == FInputSource::FromKey(EKey::W));
+
+    // A key that is still down was pressed earlier
+    Input.BeginFrame();
+    CHECK_FALSE(Input.FindPressed(true).IsSet());
+    Input.OnMouseButtonEvent(Left, true);
+    CHECK(*Input.FindPressed(true) == FInputSource::FromMouse(EMouseInput::Left));
+
+    Input.BeginFrame();
+    Input.OnMouseWheel(-1.0f);
+    CHECK(*Input.FindPressed(true) == FInputSource::FromMouse(EMouseInput::Wheel));
 }

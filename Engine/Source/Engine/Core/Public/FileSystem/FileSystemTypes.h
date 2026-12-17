@@ -14,7 +14,7 @@ enum class EFileChange : uint8
 struct FFileChange final
 {
     /** The file's full path */
-    FString Path{};
+    FString Path;
 
     /** What happened to it */
     EFileChange Change = EFileChange::Modified;

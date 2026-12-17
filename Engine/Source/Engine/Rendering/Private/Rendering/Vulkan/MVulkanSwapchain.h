@@ -17,8 +17,7 @@ public: // Functions
     MVulkanSwapchain(const MVulkanSwapchain&) = delete;
     MVulkanSwapchain& operator=(const MVulkanSwapchain&) = delete;
 
-    /** Takes the next image to show, Size pixels large; Ready is signaled once it can be written. False when nothing
-     *  can be shown now, as while minimized */
+    /** Takes the next image to show, Size pixels large; false when nothing can be shown now */
     [[nodiscard]] bool Acquire(VkExtent2D Size, VkSemaphore Ready, uint32& OutImage);
 
     /** Shows the image Image once its drawing is done */
@@ -40,10 +39,10 @@ private:
     /** Makes the images again, Size pixels large */
     bool Recreate(VkExtent2D Size);
 
-    /** The surface's format for 8-bit color without conversion, as every texture and color in the engine is */
+    /** The surface's format for 8-bit color without conversion */
     [[nodiscard]] VkSurfaceFormatKHR PickFormat() const;
 
-    /** Waiting for the display shows every frame whole; without it, the fastest mode that never tears, then any */
+    /** Waiting for the display, else the fastest mode that never tears */
     [[nodiscard]] VkPresentModeKHR PickPresentMode() const;
 
     /** Reads the new swapchain's images and makes a semaphore for each */
@@ -66,7 +65,7 @@ private: // Variables
     TArray<VkSemaphore> DoneSemaphores;
 
     /** The size of the images */
-    VkExtent2D Extent{};
+    VkExtent2D Extent = VkExtent2D();
 
     /** True while waiting for the display */
     bool bVSync = true;

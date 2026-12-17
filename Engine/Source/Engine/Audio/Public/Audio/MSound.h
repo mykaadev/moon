@@ -1,12 +1,10 @@
 #pragma once
 
 #include "Assets/TAssetRef.h"
+#include "Audio/FAudioAssetTypes.h"
 #include "CoreMinimal.h"
 
-// A sound read into memory: its samples, ready to play any number of times at once. The audio
-// loads each sound asset once
-//
-//     TResult<TSharedPtr<MSound>> Hit = Application.GetAudio().LoadSound(Application.GetAssetRegistry(), HitId);
+// A sound in memory: its samples, ready to play any number of times at once
 class MSound final
 {
 public: // Functions
@@ -22,7 +20,7 @@ public: // Functions
     /** How long the sound lasts, in seconds */
     [[nodiscard]] float GetDuration() const { return Duration; }
 
-    /** The loudest sample in each of Count equal parts of the sound, from 0 to 1, as a waveform shows it */
+    /** The loudest sample in each of Count equal parts of the sound */
     [[nodiscard]] TArray<float> GetPeaks(int32 Count) const;
 
 private:
@@ -59,5 +57,5 @@ private: // Variables
 template <>
 struct TAssetTypeName<MSound>
 {
-    static constexpr FStringView Name = "Sound";
+    static constexpr FName Name = FAudioAssetTypes::Sound;
 };

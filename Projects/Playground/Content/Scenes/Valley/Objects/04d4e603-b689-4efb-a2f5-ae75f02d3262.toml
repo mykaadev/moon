@@ -1,0 +1,8 @@
+[Object]
+Id = "04d4e603-b689-4efb-a2f5-ae75f02d3262"
+Name = "Start Hint"
+Format = 1
+Prefab = "ca8f223b-0e75-4cd8-a5eb-ed4ddc410d76"
+
+[Components.Transform]
+Local.Location = [-2400.0, 0.0, 100.0]

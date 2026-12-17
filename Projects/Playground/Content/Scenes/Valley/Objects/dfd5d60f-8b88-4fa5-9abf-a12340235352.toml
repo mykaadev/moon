@@ -1,0 +1,24 @@
+[Object]
+Id = "dfd5d60f-8b88-4fa5-9abf-a12340235352"
+Name = "Store Door"
+Format = 1
+
+[Components.Transform]
+Local.Location = [750.0, 1700.0, 110.0]
+Local.Scale = [0.1, 1.56, 2.16]
+
+[Components.StaticMesh]
+Mesh = "93cafbdb-7bf0-441a-b362-20966c3bbb8c"
+Material = "7ec48b54-8c87-4619-aca1-a708ab8930d5"
+bKeepRoundEdges = true
+
+[Components.Body3D]
+Type = "Kinematic"
+
+[Components.Collider3D]
+Shape = "Box"
+
+[Components.Mover]
+EndOffset = [0.0, 0.0, -212.0]
+TravelTime = 0.8
+bLoops = false

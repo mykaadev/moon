@@ -1,5 +1,6 @@
 #include "Game/MSandboxGame.h"
 
+#include "Assets/Data/FAssetSettings.h"
 #include "Assets/MAssetRegistry.h"
 #include "Behaviors/MCameraPath.h"
 #include "Behaviors/MViewTour.h"
@@ -11,16 +12,18 @@
 #include "FileSystem/Library/FPath.h"
 #include "Game/UI/SSandboxNameTags.h"
 #include "Input/MInput.h"
+#include "Jobs/MJobSystem.h"
 #include "Misc/Library/FSystem.h"
 #include "Platform/Library/FPlatformPaths.h"
 #include "Rendering/FCameraView.h"
 #include "Rendering/MRenderer.h"
 #include "SceneMenu/Library/FSandboxSceneList.h"
+#include "Settings/MSettings.h"
 #include "UI/MUIContext.h"
 #include "UI/Widgets/SUI.h"
 #include "World/MWorld.h"
 
-static constexpr FLogCategory LogSandbox{"Sandbox"};
+static constexpr FLogCategory LogSandbox("Sandbox");
 
 void MSandboxGame::OnStart(MApplication& Application)
 {
@@ -33,19 +36,15 @@ void MSandboxGame::OnStart(MApplication& Application)
     }
 
 #if !ENGINE_BUILD_SHIPPING
-    const auto DrawPanel = [this]()
+    FUIPanelDesc Panel(PanelId, "Sandbox");
+    Panel.Group = "Sandbox";
+    Panel.Icon = EUIIcon::Box;
+    Panel.bOpenByDefault = true;
+    Panel.Draw = [this]()
     {
         DrawDebugPanel();
     };
-    Application.GetUI().GetPanels().Register({
-        .Id = FString(PanelId),
-        .Title = "Sandbox",
-        .Group = "Sandbox",
-        .Icon = EUIIcon::Entity,
-        .DefaultDock = EUIDock::Right,
-        .bOpenByDefault = true,
-        .Draw = DrawPanel,
-    });
+    Application.GetUI().GetPanels().Register(MoveTemp(Panel));
 #endif
 
     SetUpScenes(Application);
@@ -53,7 +52,7 @@ void MSandboxGame::OnStart(MApplication& Application)
 
 void MSandboxGame::SetUpScenes(MApplication& Application)
 {
-    Scenes = FSandboxSceneList::Find(Application.GetAssetRegistry());
+    Scenes = FSandboxSceneList::Find(Application.GetSubsystem<MAssetRegistry>());
 
     // A run of the scene benchmarks opens no scene: it only waits on the scenes' own programs
     if (Application.GetCommandLine().HasFlag("BenchmarkScenes"))
@@ -63,7 +62,7 @@ void MSandboxGame::SetUpScenes(MApplication& Application)
         return;
     }
     // In the editor's play world the scene playing is the edited one, so no menu row is marked
-    const FAssetId StartupScene = Application.LoadsStartupScene() ? Application.GetStartupScene() : FAssetId();
+    const FAssetId StartupScene = Application.SetsUpGame() ? Application.GetStartupScene() : FAssetId();
     CurrentScene = Scenes.IndexOfByPredicate([StartupScene](const FSandboxScene& Scene)
     {
         return Scene.Id == StartupScene;
@@ -111,9 +110,8 @@ void MSandboxGame::StartSceneBenchmarks(MApplication& Application)
         return;
     }
 
-    // The reports go in the project's Saved folder, in a folder named after the time; an earlier
-    // run to compare with is found from the project's folder too
-    const FString ProjectFolder = FPath::Normalize(FPath::Combine(Application.GetAssetRegistry().GetContentDirectory(), ".."));
+    // The reports go in the project's Saved folder, in a folder named after the time
+    const FString ProjectFolder = FPath::Normalize(FPath::Combine(Application.GetSubsystem<MAssetRegistry>().GetContentDirectory(), ".."));
     const FString Folder = FPath::Combine(ProjectFolder, FString::Format("Saved/Benchmarks/{}", FSystem::GetLocalFileStamp()));
     const TOptional<FString> Compare = CommandLine.GetValue("Compare");
     const FString EarlierFolder = Compare.IsSet() ? FPath::Normalize(FPath::Combine(ProjectFolder, Compare.GetValue())) : FString();
@@ -126,7 +124,7 @@ void MSandboxGame::StartSceneBenchmarks(MApplication& Application)
     FLog::Info(LogSandbox, "Measuring {} scenes for {} seconds each, into '{}'.", Measured.Num(), Seconds, Folder);
     BenchmarkRun = MakeUnique<MSceneBenchmarkRun>(
         FPlatformPaths::GetExecutablePath(), MoveTemp(Measured), static_cast<float>(Seconds), Folder, EarlierFolder,
-        Application.GetAssetRegistry(), Application.GetJobs());
+        Application.GetSubsystem<MAssetRegistry>(), Application.GetSubsystem<MJobSystem>());
 }
 
 void MSandboxGame::OpenScene(MApplication& Application, int32 Index)
@@ -157,8 +155,8 @@ void MSandboxGame::StartScene(MApplication& Application)
     MBenchmark* const Benchmark = Application.GetBenchmark();
     if (Benchmark && Scenes.IsValidIndex(CurrentScene))
     {
-        // A run that reads the models' sources is reported apart from the one that reads their cooked files
-        Benchmark->AddNote("Scene", MSceneBenchmarkRun::GetReportName(Scenes[CurrentScene], Application.GetCommandLine().HasFlag("NoCooked")));
+        // A run that reads the models' sources is reported apart from the cooked-file run
+        Benchmark->AddNote("Scene", MSceneBenchmarkRun::GetReportName(Scenes[CurrentScene], !Application.GetSubsystem<MSettings>().GetSettings<FAssetSettings>().bReadCooked));
     }
 
     // A camera path flies only while a benchmark measures; otherwise the camera stays for the player
@@ -172,7 +170,7 @@ void MSandboxGame::StartScene(MApplication& Application)
             }
         });
     }
-    MInput& Input = Application.GetInput();
+    MInput& Input = Application.GetSubsystem<MInput>();
 #if !ENGINE_BUILD_SHIPPING
     // The developer overlay shows at once with the square's panel, and hides for the scenes
     Application.GetUI().SetPanelsVisible(!bSceneMode);
@@ -185,7 +183,7 @@ void MSandboxGame::StartScene(MApplication& Application)
     }
     Input.ActivateContext(SquareContext);
 
-    MRenderer& Renderer = Application.GetRenderer();
+    MRenderer& Renderer = Application.GetSubsystem<MRenderer>();
     Renderer.SetClearColor(BackgroundColor);
     Position = (Renderer.GetOutputSize() - SquareSize) * 0.5f;
     PreviousPosition = Position;
@@ -196,9 +194,7 @@ void MSandboxGame::StartScene(MApplication& Application)
 
 TResult<void> MSandboxGame::SetUpInput(MApplication& Application)
 {
-    const TResult<void> Added = Application.AddInputActions(FAssetId::Parse(InputActionsId).GetValue());
-    ENGINE_RETURN_IF_ERROR(Added);
-    MInput& Input = Application.GetInput();
+    MInput& Input = Application.GetSubsystem<MInput>();
     ENGINE_RETURN_IF_ERROR(Input.RequireActions(RequiredActions));
     QuitAction = Input.FindAction("Quit");
     MoveAction = Input.FindAction("SquareMove");
@@ -219,21 +215,21 @@ void MSandboxGame::OnFixedUpdate(MApplication& Application, float FixedDeltaTime
 void MSandboxGame::MoveSquare(MApplication& Application, float FixedDeltaTime)
 {
     // Screen Y points down, so "up" is negative Y
-    const FVector2 Move = Application.GetInput().GetAxis2D(MoveAction);
-    const FVector2 Direction{Move.X, -Move.Y};
+    const FVector2 Move = Application.GetSubsystem<MInput>().GetAxis2D(MoveAction);
+    const FVector2 Direction(Move.X, -Move.Y);
 
     // A diagonal moves as fast as a straight line; a stick pushed part of the way moves slower
     PreviousPosition = Position;
     Position += (Direction.Length() > 1.0f ? Direction.GetSafeNormal() : Direction) * Speed * FixedDeltaTime;
 
-    const FVector2 MaxPosition = Application.GetRenderer().GetOutputSize() - SquareSize;
+    const FVector2 MaxPosition = Application.GetSubsystem<MRenderer>().GetOutputSize() - SquareSize;
     Position.X = FMath::Clamp(Position.X, 0.0f, FMath::Max(MaxPosition.X, 0.0f));
     Position.Y = FMath::Clamp(Position.Y, 0.0f, FMath::Max(MaxPosition.Y, 0.0f));
 }
 
 void MSandboxGame::OnUpdate(MApplication& Application, float)
 {
-    const MInput& Input = Application.GetInput();
+    const MInput& Input = Application.GetSubsystem<MInput>();
     if (Input.WasActionPressed(QuitAction))
     {
         Application.RequestExit();
@@ -313,7 +309,7 @@ void MSandboxGame::DrawSceneMenu()
     if (SUI::BeginWindow("Scenes", &bSceneMenuOpen))
     {
         // A row for each scene, under its feature; the open one is selected
-        static constexpr FUIColumn Columns[] = {{"Feature", 130.0f}, {"Scene"}};
+        static constexpr FUIColumn Columns[] = {FUIColumn::Fixed("Feature", 130.0f), FUIColumn::Stretched("Scene")};
         if (SUI::BeginTable("SceneMenu", Columns))
         {
             for (int32 Index = 0; Index < Scenes.Num(); ++Index)

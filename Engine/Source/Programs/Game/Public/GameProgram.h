@@ -7,26 +7,8 @@
 /** A function that creates the game of a project */
 using FCreateGameFunction = TUniquePtr<MGame> (*)();
 
-/**
- * The application settings of a program that belongs to the project ProjectName, such as
- * its game or its editor: finds and reads the project file, points the content, settings
- * and startup data at the project, and applies the command line. -Verbose shows verbose
- * log messages from here on. Fails when the project file is missing or invalid
- */
+/** Makes the application settings of the program of project ProjectName */
 [[nodiscard]] TResult<FApplicationDesc> MakeProjectApplicationDesc(const MCommandLine& CommandLine, FStringView ProjectName);
 
-/**
- * The entry point of a game executable: parses the command line, opens the application,
- * starts the modules it links, and runs the game, in the project's startup scene when it
- * has one. Returns the process exit code.
- *
- * The project file is <ProjectName>.project two folders above the executable. The assets
- * of the game are in the Content folder next to it.
- *
- * Command-line options:
- *   -Project=File        the project file, when the executable is not inside its project
- *   -Verbose             show verbose log messages
- *   -ExitAfterFrames=N   quit after N frames, for smoke tests and automation
- *   -Screenshot=File     with -ExitAfterFrames, save the last frame as a PNG image
- */
+/** The entry point of a game executable; returns the process exit code */
 int RunGameProgram(int ArgumentCount, char** Arguments, FStringView ProjectName, FCreateGameFunction CreateGameFunction);

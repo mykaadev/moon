@@ -1,6 +1,7 @@
 #include "Commands/MWorldCommandRunner.h"
 
 #include "Assets/MAssetLoader.h"
+#include "Commands/Library/FAuthoringCommands.h"
 #include "Components/Data/Components.h"
 #include "Components/MComponentRegistry.h"
 #include "Meshes/Library/FMeshes.h"
@@ -12,7 +13,7 @@ TResult<FCommandResult> MWorldCommandRunner::AddParts(const MCommandArguments& A
     const TResult<MEntity> Found = GetEntity(Arguments);
     ENGINE_RETURN_IF_ERROR(Found);
     const MEntity Owner = *Found;
-    const FStaticMeshComponent* const Body = Owner.Find<FStaticMeshComponent>();
+    const FStaticMeshComponent* const Body = Owner.FindComponent<FStaticMeshComponent>();
     if (Body == nullptr || !Body->Mesh.IsValid())
     {
         return MakeError("'{}' has no mesh to take parts from.", Owner.GetName());
@@ -42,7 +43,7 @@ TResult<FCommandResult> MWorldCommandRunner::AddParts(const MCommandArguments& A
     const FString Message = Added == 0
         ? FString::Format("'{}' has an entity for each of its {} parts already.", Owner.GetName(), Data.Parts.Num())
         : FString::Format("Added {} part entities under '{}'.", Added, Owner.GetName());
-    return FCommandResult{.Message = Message, .Entity = Owner};
+    return FCommandResult(Message, Owner.GetNumber());
 }
 
 int32 MWorldCommandRunner::AddPartEntities(
@@ -69,7 +70,7 @@ int32 MWorldCommandRunner::AddPartEntities(
         const MEntity Entity = MakeEntity(FMeshes::GetPartDisplayName(Names[Index]), Local, Parent);
         FStaticMeshComponent Piece = Template;
         Piece.Part = Names[Index];
-        Entity.Add<FStaticMeshComponent>(MoveTemp(Piece));
+        Entity.AddComponent<FStaticMeshComponent>(MoveTemp(Piece));
         PartEntities[Index] = Entity;
         ++Added;
     }
@@ -81,7 +82,7 @@ TResult<FCommandResult> MWorldCommandRunner::AddOrRemove(const MCommandArguments
     const TResult<MEntity> Entity = GetEntity(Arguments);
     ENGINE_RETURN_IF_ERROR(Entity);
     // A behavior can be added again; a part is removed by its key, such as Spinner-2
-    const FString& Name = *Arguments.Find("component");
+    const FString& Name = Arguments.GetArgument("component");
     const TOptional<FComponentPart> Part = Context.Types->FindPart(*Entity, Name);
     const FComponentType* const Type = Part.IsSet() ? Part->Type : Context.Types->FindPartType(Name);
     ENGINE_RETURN_IF_ERROR(CheckComponentChange(*Entity, Name, Part, Type, bAdd));
@@ -98,7 +99,7 @@ TResult<FCommandResult> MWorldCommandRunner::AddOrRemove(const MCommandArguments
     const FString Message = bAdd
         ? FString::Format("Added {} to '{}'.", Type->Struct->DisplayName, Entity->GetName())
         : FString::Format("Removed {} from '{}'.", MComponentRegistry::GetDisplayName(*Part), Entity->GetName());
-    return FCommandResult{.Message = Message, .Entity = *Entity};
+    return FCommandResult(Message, Entity->GetNumber());
 }
 
 TResult<void> MWorldCommandRunner::CheckComponentChange(MEntity Entity, FStringView Name,
@@ -126,7 +127,7 @@ TResult<void> MWorldCommandRunner::CheckComponentChange(MEntity Entity, FStringV
     }
 
     // An instance keeps the components its prefab gives it, so the prefab's changes still reach them
-    const FPrefabLinkComponent* const Link = Entity.Find<FPrefabLinkComponent>();
+    const FPrefabLinkComponent* const Link = Entity.FindComponent<FPrefabLinkComponent>();
     if (bAdd || Link == nullptr || Context.Prefabs == nullptr)
     {
         return {};
@@ -156,7 +157,7 @@ TResult<FCommandResult> MWorldCommandRunner::ResetProperty(const MCommandArgumen
 {
     const TResult<MEntity> Entity = GetEntity(Arguments);
     ENGINE_RETURN_IF_ERROR(Entity);
-    const FString& Path = *Arguments.Find("path");
+    const FString& Path = Arguments.GetArgument("path");
     const TResult<FPropertyTarget> Target = FindEditable(*Entity, Path);
     ENGINE_RETURN_IF_ERROR(Target);
     if (Target->Owner == nullptr)
@@ -166,16 +167,16 @@ TResult<FCommandResult> MWorldCommandRunner::ResetProperty(const MCommandArgumen
     GetTransactions().Modify(*Entity);
     Entity->MarkChanged();
     FReflection::ResetToDefault(*Target->Owner, *Target->Property, Target->Object);
-    MComponentRegistry::Validate(*Entity);
+    MComponentRegistry::ValidateBehaviors(*Entity);
     GetWorld().RefreshTransforms();
-    return FCommandResult{.Message = FString::Format("Reset {} of '{}'.", Path, Entity->GetName()), .Entity = *Entity};
+    return FCommandResult(FString::Format("Reset {} of '{}'.", Path, Entity->GetName()), Entity->GetNumber());
 }
 
 TResult<FCommandResult> MWorldCommandRunner::SetProperty(const MCommandArguments& Arguments)
 {
     const TResult<MEntity> Entity = GetEntity(Arguments);
     ENGINE_RETURN_IF_ERROR(Entity);
-    const FString& Path = *Arguments.Find("path");
+    const FString& Path = Arguments.GetArgument("path");
     const TResult<FPropertyTarget> Target = FindEditable(*Entity, Path);
     ENGINE_RETURN_IF_ERROR(Target);
     const FPropertyInfo& Property = *Target->Property;
@@ -184,9 +185,9 @@ TResult<FCommandResult> MWorldCommandRunner::SetProperty(const MCommandArguments
     Entity->MarkChanged();
 
     // A value that is not of the property's form, or outside its limits, leaves it as it was
-    const bool bStruct = Property.Kind == EPropertyKind::Struct;
+    const bool bStruct = Property.Type == EPropertyType::Struct;
     const FString Old = bStruct ? FString() : FPropertyText::WriteValue(Property, Value);
-    const TResult<FString> Text = GetValueText(Property, *Arguments.Find("value"));
+    const TResult<FString> Text = GetValueText(Property, Arguments.GetArgument("value"));
     ENGINE_RETURN_IF_ERROR(Text);
     const TResult<void> Read = FPropertyText::ReadValue(Property, Value, *Text);
     const TResult<void> Kept = Read.IsError() ? Read : FWorldCommands::CheckLimits(Property, Value, Path);
@@ -198,18 +199,18 @@ TResult<FCommandResult> MWorldCommandRunner::SetProperty(const MCommandArguments
         }
         return Kept.GetError();
     }
-    MComponentRegistry::Validate(*Entity);
+    MComponentRegistry::ValidateBehaviors(*Entity);
     GetWorld().RefreshTransforms();
     const FString Message = bStruct ? FString::Format("Set {} of '{}'.", Path, Entity->GetName())
                                     : FString::Format("Set {} of '{}': {} \xE2\x86\x92 {}.", Path, Entity->GetName(),
                                           Old, FPropertyText::WriteValue(Property, Value));
-    return FCommandResult{.Message = Message, .Entity = *Entity};
+    return FCommandResult(Message, Entity->GetNumber());
 }
 
 TResult<FString> MWorldCommandRunner::GetValueText(const FPropertyInfo& Property, const FString& Text) const
 {
     const FString Unquoted = Text.Replace("\"", "");
-    if (Property.Kind != EPropertyKind::EntityRef || Text.IsEmpty() || FEntityId::Parse(Unquoted).IsSet())
+    if (Property.Type != EPropertyType::EntityRef || Text.IsEmpty() || FEntityId::Parse(Unquoted).IsSet())
     {
         return Text;
     }
@@ -225,68 +226,60 @@ TResult<FString> MWorldCommandRunner::GetValueText(const FPropertyInfo& Property
 
 void MWorldCommandRunner::RegisterComponentCommands(MCommands& Commands, const TSharedPtr<MWorldCommandRunner>& Runner)
 {
-    const TFunction<bool()>& CanEdit = Runner->Context.CanEdit;
+    const FAuthoringCommandContext& Context = Runner->Context;
     const FCommandInput Entity = FWorldCommands::GetEntityInput();
-    const FCommandInput Path{.Name = "path",
-        .Type = "text",
-        .bRequired = true,
-        .Description = "The component, then the property, such as Sprite.Tint or Transform.Local.Location"};
-    const FCommandInput Component{.Name = "component",
-        .Type = "text",
-        .bRequired = true,
-        .Description = "The component's name, such as Sprite, or its type, such as FSpriteComponent"};
-    Commands.Register({.Id = "component.add",
-        .Title = "Add Component",
-        .Category = "Component",
-        .Description = "Gives an entity a registered component, with its default values.",
-        .Inputs = {Entity, Component},
-        .bUndoable = true,
-        .CanRun = CanEdit,
-        .Run = [Runner](const MCommandArguments& Arguments)
+    const FCommandInput Path = FCommandInput::MakeRequired(
+        "path", "text", "The component, then the property, such as Sprite.Tint or Transform.Local.Location");
+    const FCommandInput Component = FCommandInput::MakeRequired(
+        "component", "text", "The component's name, such as Sprite, or its type, such as FSpriteComponent");
+
+    FCommandDesc AddComponent("component.add", "Add Component");
+    AddComponent.Category = "Component";
+    AddComponent.Description = "Gives an entity a registered component, with its default values.";
+    AddComponent.Inputs = {Entity, Component};
+    FAuthoringCommands::RegisterEdit(Commands, MoveTemp(AddComponent), Context,
+        [Runner](const MCommandArguments& Arguments)
     {
         return Runner->AddOrRemove(Arguments, true);
-    }});
-    Commands.Register({.Id = "component.remove",
-        .Title = "Remove Component",
-        .Category = "Component",
-        .Description = "Takes a component away from an entity. Every entity keeps its name.",
-        .Inputs = {Entity, Component},
-        .bUndoable = true,
-        .bDestructive = true,
-        .CanRun = CanEdit,
-        .Run = [Runner](const MCommandArguments& Arguments)
+    });
+
+    FCommandDesc RemoveComponent("component.remove", "Remove Component");
+    RemoveComponent.Category = "Component";
+    RemoveComponent.Description = "Takes a component away from an entity. Every entity keeps its name.";
+    RemoveComponent.Inputs = {Entity, Component};
+    RemoveComponent.bDestructive = true;
+    FAuthoringCommands::RegisterEdit(Commands, MoveTemp(RemoveComponent), Context,
+        [Runner](const MCommandArguments& Arguments)
     {
         return Runner->AddOrRemove(Arguments, false);
-    }});
-    Commands.Register({.Id = "mesh.addparts",
-        .Title = "Add Part Entities",
-        .Category = "Entity",
-        .Description = "Gives an entity that draws a mesh one child per part of the mesh (its PART_ pieces), each at "
-                       "the part's rest place and drawing only that part, so it can move on its own. Parts that have "
-                       "an entity already are skipped.",
-        .Inputs = {Entity},
-        .bUndoable = true,
-        .CanRun = CanEdit,
-        .Run = MCommands::Bind(Runner, &MWorldCommandRunner::AddParts)});
-    Commands.Register({.Id = "property.set",
-        .Title = "Set Property",
-        .Category = "Property",
-        .Description = "Writes one reflected property that can be edited. The value's form and the ClampMin and "
-                       "ClampMax limits are checked first.",
-        .Inputs = {Entity, Path,
-            {.Name = "value",
-                .Type = "reflected value",
-                .bRequired = true,
-                .Description = "As saved files write it, such as 1.5, [0, 120, 0], \"#FF8000FF\" or \"Text\""}},
-        .bUndoable = true,
-        .CanRun = CanEdit,
-        .Run = MCommands::Bind(Runner, &MWorldCommandRunner::SetProperty)});
-    Commands.Register({.Id = "property.reset",
-        .Title = "Reset to Default",
-        .Category = "Property",
-        .Description = "Sets a property back to its type's default value.",
-        .Inputs = {Entity, Path},
-        .bUndoable = true,
-        .CanRun = CanEdit,
-        .Run = MCommands::Bind(Runner, &MWorldCommandRunner::ResetProperty)});
+    });
+
+    FCommandDesc AddParts("mesh.addparts", "Add Part Entities");
+    AddParts.Category = "Entity";
+    AddParts.Description = "Gives an entity that draws a mesh one child per part of the mesh (its PART_ pieces), each "
+        "at the part's rest place and drawing only that part, so it can move on its own. Parts that have an entity "
+        "already are skipped.";
+    AddParts.Inputs = {Entity};
+    FAuthoringCommands::RegisterEdit(Commands, MoveTemp(AddParts), Context,
+        MCommands::Bind(Runner, &MWorldCommandRunner::AddParts));
+
+    FCommandDesc SetProperty("property.set", "Set Property");
+    SetProperty.Category = "Property";
+    SetProperty.Description = "Writes one reflected property that can be edited. The value's form and the ClampMin and "
+        "ClampMax limits are checked first.";
+    SetProperty.Inputs = {
+        Entity,
+        Path,
+        FCommandInput::MakeRequired("value", "reflected value",
+            "As saved files write it, such as 1.5, [0, 120, 0], \"#FF8000FF\" or \"Text\""),
+    };
+    FAuthoringCommands::RegisterEdit(Commands, MoveTemp(SetProperty), Context,
+        MCommands::Bind(Runner, &MWorldCommandRunner::SetProperty));
+
+    FCommandDesc ResetProperty("property.reset", "Reset to Default");
+    ResetProperty.Category = "Property";
+    ResetProperty.Description = "Sets a property back to its type's default value.";
+    ResetProperty.Inputs = {Entity, Path};
+    FAuthoringCommands::RegisterEdit(Commands, MoveTemp(ResetProperty), Context,
+        MCommands::Bind(Runner, &MWorldCommandRunner::ResetProperty));
 }

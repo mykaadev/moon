@@ -1,0 +1,13 @@
+[Object]
+Id = "60fe8b0e-1fd0-5601-b102-e5a7cf57cc10"
+Name = "Gentle Ramp"
+Format = 1
+
+[Components.Transform]
+Local.Location = [450.0, 0.0, 35.0]
+Local.Rotation = [0.0, -0.087156, 0.0, 0.996195]
+Local.Scale = [4.0, 2.0, 0.2]
+
+[Components.StaticMesh]
+Mesh = "4a40203b-7a97-4e2a-a2ef-15a40638ddd1"
+Material = "9e311ed3-c9b1-416f-9074-aee744207418"

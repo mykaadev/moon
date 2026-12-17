@@ -1,5 +1,4 @@
-// Exposure: measures the average brightness of the scene's image and moves the exposure toward
-// it over time, or holds a set exposure value. Writes how much the tonemapper scales the image
+// Exposure: measures the scene's average brightness and moves the exposure toward it
 
 import Common;
 
@@ -42,7 +41,7 @@ groupshared float Counts[Threads];
 [numthreads(256, 1, 1)]
 void MeasureMain(uint Thread : SV_GroupIndex)
 {
-    // Each thread reads four points of a 32 by 32 grid; only where the scene has something
+    // Each thread reads four points of a 32 by 32 grid, only where the scene has something
     const float Previous = max(Constants.Exposure.Exposure, 1e-30);
     float Sum = 0.0;
     float Count = 0.0;
@@ -53,8 +52,9 @@ void MeasureMain(uint Thread : SV_GroupIndex)
         const float4 Color = Textures[NonUniformResourceIndex(Constants.Texture)].SampleLevel(Point, 0.0);
         if (Color.a > 0.5)
         {
-            Sum += log2(max(Luminance(Color.rgb) / Previous, 1e-4));
-            Count += 1.0;
+            const float Weight = saturate(2.0 - Color.a);
+            Sum += log2(max(Luminance(Color.rgb) / Previous, 1e-4)) * Weight;
+            Count += Weight;
         }
     }
     Sums[Thread] = Sum;
@@ -82,8 +82,7 @@ void MeasureMain(uint Thread : SV_GroupIndex)
         float Target = bMeasured ? Constants.Exposure.Ev100 : Constants.ManualEv100;
         if (Counts[0] > 0.0)
         {
-            // With the exposure below, an average luminance L lands on middle gray at EV = log2(L / (ExposureCalibration * 0.18)).
-            // A light meter reads 0.79 stops higher, log2(L * 100 / 12.5): it places the average at 0.104
+            // How the exposure places an average luminance L on middle gray at EV
             Target = log2(exp2(Sums[0] / Counts[0]) / (ExposureCalibration * MiddleGray));
         }
         Target = clamp(Target, Constants.MinimumEv100, Constants.MaximumEv100);

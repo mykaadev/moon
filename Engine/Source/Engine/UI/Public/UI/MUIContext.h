@@ -3,38 +3,36 @@
 #include "CoreMinimal.h"
 #include "Settings/MSettings.h"
 #include "UI/Data/FUIDockTree.h"
+#include "UI/Data/FUIFont.h"
 #include "UI/Data/FUILayout.h"
+#include "UI/Data/FUINotifyAction.h"
 #include "UI/Data/FUIStyle.h"
 #include "UI/Library/FUIStyles.h"
 #include "UI/MUIPanelRegistry.h"
+#include "UI/MUIWidgetRecorder.h"
 #include "UI/UITypes.h"
 
-// The UI layer of one application: its style, its fonts, its panels and their layout, and
-// its notifications, over the ImGui context it owns; every SUI widget draws with it
-//
-//     Application.GetUI().SetDensity(EUIDensity::Comfortable);
-//     Application.GetUI().Notify(EUINotify::Success, "Project created.");
-//     Application.GetUI().GetPanels().Register({.Id = "MyGame.Stats", .Title = "Stats", .Draw = ...});
-//     Application.GetUI().ApplyLayout("Debug");
+// The UI layer of one application, over the ImGui context it owns
 class MUIContext final
 {
 public: // Functions
-    /** Creates the ImGui context, which reads the events of Window, loads the fonts, registers the UI's own settings (ui.Density and ui.Scale) in Settings, and applies the style they ask for. Settings must outlive the context */
-    [[nodiscard]] static TResult<TUniquePtr<MUIContext>> Create(class MSettings& Settings, struct SDL_Window* Window, float DisplayScale);
+    /** Creates the ImGui context, loads fonts, registers ui.Density and ui.Scale in Settings */
+    [[nodiscard]] static TResult<TUniquePtr<MUIContext>> Create(class MSettings& Settings, MUIPanelRegistry& Panels,
+        class MWindow& Window);
 
-    /** Saves the layout, removes the UI's settings and destroys the ImGui context. The renderer stops drawing the UI first */
+    /** Saves the layout and destroys the ImGui context */
     ~MUIContext();
 
     MUIContext(const MUIContext&) = delete;
     MUIContext& operator=(const MUIContext&) = delete;
 
-    /** Changes the look for this run only, for example in a test; the user's choices go through SetDensity and SetScale */
+    /** Changes the look for this run only, such as in a test */
     void SetStyle(const FUIStyle& InStyle);
 
     /** Uses Density from now on, and keeps it as the user's choice */
     void SetDensity(EUIDensity Density);
 
-    /** Uses the user's scale Scale (one of FUIStyles::GetScales) from now on, and keeps it as the user's choice */
+    /** Uses the user's scale Scale from now on, and keeps it as the user's choice */
     void SetScale(float Scale);
 
     /** Changes the display scale, for example when the window moves to another monitor */
@@ -52,34 +50,38 @@ public: // Functions
     /** The panels that the UI draws, docked or floating */
     [[nodiscard]] const MUIPanelRegistry& GetPanels() const { return Panels; }
 
-    /** Shows or hides all panels at once, for example with a developer key; while the panels are kept
-     *  shown, a call to hide them does nothing */
+    /** The recorder of the widgets drawn, which the UI inspector starts while it is open */
+    [[nodiscard]] MUIWidgetRecorder& GetRecorder() { return Recorder; }
+
+    /** The context of the current ImGui context, or null in a program that draws no UI */
+    [[nodiscard]] static MUIContext* FindCurrent();
+
+    /** Shows or hides all panels at once; hiding does nothing while panels are kept shown */
     void SetPanelsVisible(bool bVisible);
 
-    /** Keeps the panels shown whatever asks to hide them, for a program whose panels are its whole
-     *  window, such as an editor with a game running inside it */
+    /** Keeps panels shown whatever asks to hide them */
     void KeepPanelsShown(bool bKeep);
 
     /** True while the panels are shown */
     [[nodiscard]] bool ArePanelsVisible() const { return bPanelsVisible; }
 
-    /** Opens the panel Id and brings it to the front of its dock, in the next frame; opening it does not modify the layout */
-    void FocusPanel(FStringView Id);
+    /** Opens panel Id and brings it to the front of its dock next frame */
+    void FocusPanel(FName Id);
 
-    /** True while the panel Id is open and can be seen: the front tab of its stack, or a window of its own */
-    [[nodiscard]] bool IsPanelShown(FStringView Id) const;
+    /** True while the panel Id is open and can be seen */
+    [[nodiscard]] bool IsPanelShown(FName Id) const;
 
     /** True when the panel Id is open and shown: its tab is the front one, or it floats */
-    [[nodiscard]] bool IsPanelInFront(FStringView Id) const;
+    [[nodiscard]] bool IsPanelInFront(FName Id) const;
 
-    /** The panel in front of the dock that holds the panel Id, or empty when Id floats or is in front itself */
-    [[nodiscard]] FString FindPanelInFrontOf(FStringView Id) const;
+    /** The panel in front of the dock that holds the panel Id */
+    [[nodiscard]] FName FindPanelInFrontOf(FName Id) const;
 
-    /** The corner and size of the panel Id as last drawn, in pixels of the frame; false while it is not shown */
-    [[nodiscard]] bool FindPanelArea(FStringView Id, FVector2& OutPosition, FVector2& OutSize) const;
+    /** The corner and size of the panel Id as last drawn, in pixels of the frame */
+    [[nodiscard]] bool FindPanelArea(FName Id, FVector2& OutPosition, FVector2& OutSize) const;
 
     /** Moves the panel Id to Dock in the next frame; EUIDock::Floating takes it out of its dock */
-    void MovePanel(FStringView Id, EUIDock Dock);
+    void MovePanel(FName Id, EUIDock Dock);
 
     /** Switches to the preset or saved layout Name, in the next frame */
     void ApplyLayout(FStringView Name);
@@ -87,10 +89,10 @@ public: // Functions
     /** Switches back to the default layout, in the next frame */
     void ResetLayout();
 
-    /** Sets the layout that the panels start with when the user has none, and that ResetLayout brings back */
+    /** Sets the layout that the panels start with when the user has none */
     void SetDefaultLayout(FStringView Name) { DefaultLayoutName = FString(Name); }
 
-    /** Applies the panel options of CommandLine: -Layout=Insights shows the panels with that layout, -ShowPanels=Debug.Insights,MyGame.Player shows them with those open and in front */
+    /** Applies CommandLine's panel options */
     void ApplyCommandLine(const class MCommandLine& CommandLine);
 
     /** The layout that the panels start with, and that ResetLayout brings back */
@@ -111,23 +113,20 @@ public: // Functions
     /** Asks for a name and saves the current layout under it; the dialog shows in the next frame */
     void OpenSaveLayoutDialog();
 
-    /** Reads the layout from Path when the file exists, and writes it there when it changes and when the context is destroyed. Saved layouts go in a folder beside it */
+    /** Reads the layout from Path if it exists and writes it on change */
     TResult<void> SetSettingsFile(FStringView Path);
 
-    /** Shows a short message in the corner of the window for a few seconds */
-    void Notify(EUINotify Kind, FStringView Text);
-
-    /** Draws more items at the end of each panel tab's menu, given the panel's id; null for none */
-    void SetTabMenuExtension(TFunction<void(FStringView PanelId)> Extension) { TabMenuExtension = MoveTemp(Extension); }
+    /** Shows a short corner message for a few seconds */
+    void Notify(EUINotify Type, FStringView Text, FUINotifyAction Action = FUINotifyAction());
 
     /** Starts the UI's frame, before anything builds its windows */
     void BeginFrame();
 
-    /** Draws the panels, the dialogs and the notifications above everything else, saves the layout when it changed, and ends the frame. Returns what the renderer draws */
+    /** Draws panels, dialogs and notifications on top and ends the frame */
     [[nodiscard]] struct ImDrawData* EndFrame();
 
-    /** Hands a platform event, such as a key or a click, to the UI */
-    void ProcessEvent(const union SDL_Event& Event);
+    /** Where panel Id begins in window points, for an automated click */
+    [[nodiscard]] TOptional<FVector2> FindPanelOrigin(FName Id) const;
 
     /** Moves the UI's mouse to Position, in window points, as an automated run's click does */
     void AddMousePosition(FVector2 Position);
@@ -135,11 +134,11 @@ public: // Functions
     /** Presses or lets go of the UI's left or right mouse button, as an automated run's click does */
     void AddMouseButton(bool bRight, bool bDown);
 
-    /** The font of the TrueType file Path, added to the font atlas the first time; an empty font when the file cannot be read */
+    /** The font of TrueType file Path, added to the atlas on first use */
     [[nodiscard]] FUIFont FindOrAddFont(FStringView Path);
 
     /** One of the tools' fonts, for drawing with a canvas */
-    [[nodiscard]] FUIFont GetToolFont(EUIFont Font) const { return {GetFont(Font)}; }
+    [[nodiscard]] FUIFont GetToolFont(EUIFont Font) const { return FUIFont(GetFont(Font)); }
 
 private: // Functions
     // The widgets read the fonts, the style and the panels
@@ -151,20 +150,29 @@ private: // Functions
     /** One notification on screen */
     struct FNotification final
     {
-        /** The kind, which picks the icon and color */
-        EUINotify Kind = EUINotify::Info;
+        /** The type, which picks the icon and color */
+        EUINotify Type = EUINotify::Info;
 
         /** The message */
         FString Text;
+
+        /** Its button, if it has one */
+        FUINotifyAction Action;
 
         /** Seconds left on screen */
         float TimeLeft = 0.0f;
     };
 
     /** Constructor */
-    MUIContext(class MSettings& InSettings, float InDisplayScale);
+    MUIContext(class MSettings& InSettings, MUIPanelRegistry& InPanels, float InDisplayScale);
 
-    /** Draws the panels, the dialogs and the notifications above everything else, and saves the layout when it changed */
+    /** Hands a platform event to the UI */
+    void OnWindowEvent(const union SDL_Event& Event);
+
+    /** The place of a mouse press in the input list that leaves the field typed in; or IndexNone */
+    [[nodiscard]] static int32 FindLeavingPress();
+
+    /** Draws panels, dialogs and notifications on top and saves the layout when it changed */
     void DrawOverlays();
 
     /** Writes the layout file a moment after the last change, not on every frame of a drag */
@@ -186,7 +194,7 @@ private: // Functions
     void ApplyStyle();
 
     /** The context of the current ImGui context. Checks that one exists */
-    [[nodiscard]] static MUIContext& Get();
+    [[nodiscard]] static MUIContext& GetCurrent();
 
     /** The ImGui font of Font. The ImGui font atlas owns it */
     [[nodiscard]] struct ImFont* GetFont(EUIFont Font) const;
@@ -195,7 +203,7 @@ private: // Functions
     [[nodiscard]] float GetFontSize(EUIFont Font) const;
 
     /** The registered panel Id, or null */
-    [[nodiscard]] const FUIPanel* FindPanel(FStringView Id) const;
+    [[nodiscard]] const FUIPanel* FindPanel(FName Id) const;
 
     /** Draws the dock space and the open panels */
     void DrawPanels();
@@ -209,16 +217,22 @@ private: // Functions
     /** Places the next window where the layout floats the panel Desc, once */
     void PlaceFloatingPanel(const FUIPanelDesc& Desc);
 
-    /** Docks the panels that the layout does not place and runs the moves asked for since the last frame */
+    /** Docks the panels that the layout does not place and runs the asked moves */
     void PlacePanels(uint32 DockSpaceId);
 
-    /** Docks each panel that no layout has placed yet where the layout keeps its id, or else at its default dock */
+    /** Docks each unplaced panel where the layout keeps its id, else at its default dock */
     void PlaceNewPanels(uint32 DockSpaceId);
 
-    /** The live dock node where the layout keeps the id of the panel Desc, taken out of the unknown tabs, or 0 */
+    /** Notes the tab shown where panel Desc is about to appear unasked */
+    void NoteFrontTab(const FUIPanelDesc& Desc);
+
+    /** Shows the noted tab again, which the panel Desc took the front from when its own tab was made */
+    void StayBehind(const FUIPanelDesc& Desc);
+
+    /** The live dock node where the layout keeps the id of the panel Desc, or 0 */
     [[nodiscard]] uint32 TakeKeptNode(const FUIPanelDesc& Desc);
 
-    /** Where the panel Desc floats when moved out of its dock, in design pixels: a little below where it was, or centered for Size */
+    /** Where panel Desc floats when moved out of its dock, in design pixels */
     [[nodiscard]] FVector2 GetFloatPosition(const FUIPanelDesc& Desc, FVector2 Size) const;
 
     /** Marks the layout as modified when the user changed what it shows */
@@ -228,18 +242,18 @@ private: // Functions
     void DrawTabMenu(const FUIPanel& Panel);
 
     /** Closes the open panels that can close in the dock node DockId, except the panel Id */
-    void CloseOtherTabs(FStringView Id, uint32 DockId);
+    void CloseOtherTabs(FName Id, uint32 DockId);
 
-    /** Saves the layout under the typed name and reports it. On failure keeps the reason to show and returns false */
+    /** Saves the layout under the typed name; false on failure, with the reason kept */
     [[nodiscard]] bool SaveTypedLayout();
 
     /** Builds the dock tree of Layout, and opens and places its panels */
     void BuildLayout(const FUILayout& Layout, uint32 DockSpaceId);
 
-    /** The layout as the user sees it now, from the dock tree, or the last known layout when the tree does not exist */
+    /** The layout as the user sees it now, from the dock tree */
     [[nodiscard]] FUILayout CaptureLayout() const;
 
-    /** The dock position that the panel is in now, Floating when it floats, or empty when it is elsewhere */
+    /** The dock position that the panel is in now, or Floating when it floats */
     [[nodiscard]] TOptional<EUIDock> GetPanelDock(const FUIPanelDesc& Desc) const;
 
     /** The folder of the user's saved layouts, or empty when layouts are not kept */
@@ -255,14 +269,23 @@ private: // Variables
     /** The ImGui context, which the UI context creates and destroys */
     struct ImGuiContext* ImGuiState = nullptr;
 
-    /** Draws more items at the end of each panel tab's menu, or null */
-    TFunction<void(FStringView PanelId)> TabMenuExtension;
+    /** The window whose events ImGui reads; null until it starts reading them */
+    class MWindow* PlatformWindow = nullptr;
 
-    /** True once ImGui reads the window's events */
-    bool bPlatformStarted = false;
+    /** The id of the context's listener on the window's events */
+    uint32 EventListenerId = 0;
 
     /** The fonts added from files, by path */
     TMap<FString, FUIFont> FileFonts;
+
+    /** The shortcuts whose commands something held back, with the frame that last held each */
+    TMap<FString, int32> HeldShortcuts;
+
+    /** The frame that last held back every shortcut; unset when none has */
+    TOptional<int32> ShortcutsHeldFrame;
+
+    /** True in a frame whose mouse press waits for the field it leaves */
+    bool bPressWaits = false;
 
     /** The application's settings, where the UI keeps its own; they outlive the context */
     class MSettings* Settings = nullptr;
@@ -278,6 +301,9 @@ private: // Variables
 
     /** Seconds that an error notification stays on screen */
     static constexpr float ErrorNotificationSeconds = 8.0f;
+
+    /** Seconds that a notification with a button stays on screen */
+    static constexpr float ActionNotificationSeconds = 12.0f;
 
     /** The widest a notification's text gets before it wraps, in design pixels */
     static constexpr float NotificationWrapWidth = 320.0f;
@@ -306,8 +332,11 @@ private: // Variables
     /** The open notifications, oldest first */
     TArray<FNotification> Notifications;
 
-    /** The panels that the UI draws */
-    MUIPanelRegistry Panels;
+    /** The panels that the UI draws, which the registries own */
+    MUIPanelRegistry& Panels;
+
+    /** The widgets drawn, while the UI inspector looks */
+    MUIWidgetRecorder Recorder;
 
     /** True while the panels are shown */
     bool bPanelsVisible = true;
@@ -318,7 +347,7 @@ private: // Variables
     /** The layout to build in the next frame that draws panels */
     TOptional<FUILayout> PendingLayout;
 
-    /** The layout in use: its name, whether the user changed it, and its shape as last read or saved, which is saved again while the dock tree does not exist */
+    /** The layout in use: name, whether the user changed it, and its last read or saved shape */
     FUILayout CurrentLayout;
 
     /** The shape of the layout right after it was built, to tell when the user changes it */
@@ -352,16 +381,19 @@ private: // Variables
     TArray<FUILayoutFloating> UnknownFloating;
 
     /** Ids of the panels that the layout has placed */
-    TSet<FString> PlacedPanels;
+    TSet<FName> PlacedPanels;
+
+    /** The panels behind a tab whose own tab is not made yet */
+    TMap<FName, uint32> PanelsBehind;
 
     /** Ids of the panels to bring to the front in the next frame */
-    TSet<FString> PanelsToFocus;
+    TSet<FName> PanelsToFocus;
 
     /** Panels to move in the next frame, and where to */
-    TMap<FString, EUIDock> PendingMoves;
+    TMap<FName, EUIDock> PendingMoves;
 
     /** Floating panels to place in the next frame, by panel id */
-    TMap<FString, FUILayoutFloating> PendingFloating;
+    TMap<FName, FUILayoutFloating> PendingFloating;
 
     /** True while the Save Layout as dialog is open */
     bool bSaveLayoutDialogOpen = false;

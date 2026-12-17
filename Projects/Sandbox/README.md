@@ -4,8 +4,8 @@ Sandbox tests the engine. It has a scene for each engine feature, and most scene
 
 ## Run it
 
-```sh
-Engine/Build.sh --project Projects/Sandbox --run
+```bat
+Engine\Build.bat --project Projects\Sandbox --run
 ```
 
 You can also open **Sandbox** in the Launcher. Press `Tab` and select a scene.
@@ -59,9 +59,10 @@ The reports go into a new folder in `Saved/Benchmarks`.
 | `Lights/LocalLights` | Point and spot lights |
 | `Lights/ManyLights` | 256 point lights |
 | `Lights/SkyLight` | The sky light |
+| `Materials/BlockoutColors` | Each color of the Blockout module, and its grid on ramps, a ball and a turned wall |
 | `Materials/Fence` | A material with holes |
 | `Materials/MaterialProbes` | Shapes and cards with different materials |
-| `Materials/MaterialSample` | A material with each kind of image |
+| `Materials/MaterialSample` | A material with each type of image |
 | `Materials/NormalMap` | A normal image |
 | `Physics2D/BouncingCrates` | 3,000 bodies between four walls |
 | `Physics3D/CrateStacks` | 200 stacks of 10 crates that fall |
@@ -70,7 +71,7 @@ The reports go into a new folder in `Saved/Benchmarks`.
 | `Shadows/CellSwitchShadow` | A shadow that changes with its image |
 | `Shadows/CutoutShadow` | The shadow of a material with holes |
 | `Shadows/MovingCasters` | 2,500 objects that move and cast shadows |
-| `TerrainAndScatter/ScatterField` | A terrain of 400 m with approximately 30,000 rocks |
+| `Terrain/Hills` | A terrain of 400 m |
 | `UI/NameTags` | 2,500 name tags, with 500 objects that move |
 | `Views/ViewTour` | Each debug view, one after the other |
 | `World/Churn` | 10,000 objects, of which 500 are replaced in each step |

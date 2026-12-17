@@ -3,57 +3,57 @@
 #include "CoreMinimal.h"
 #include "Meshes/MeshesTypes.h"
 
-// A 3D model as the CPU holds it: its triangles in the mesh's space, a part's in its own, its materials, its tree of
-// named nodes, its lamps, the shapes it gives for collision, and a tree of boxes for finding triangles
+// A 3D model as the CPU holds it: triangles, materials, nodes, lamps and collision shapes
 struct FMeshData final
 {
-    /** The corners of every drawn triangle, at every level of detail, in centimeters; the full mesh's corners first */
-    TArray<FMeshVertex> Vertices{};
+    /** The corners of every drawn triangle, at every level of detail */
+    TArray<FMeshVertex> Vertices;
 
     /** Three per triangle, each naming a corner */
-    TArray<uint32> Indices{};
+    TArray<uint32> Indices;
 
     /** One per corner, or none when no material has a normal map */
-    TArray<FMeshTangent> Tangents{};
+    TArray<FMeshTangent> Tangents;
 
-    /** The runs of triangles: one per level of detail, part and material, in order of level, so the full mesh's come
-     *  first */
-    TArray<FMeshSection> Sections{};
+    /** The runs of triangles, one per level of detail, part and material, full mesh first */
+    TArray<FMeshSection> Sections;
 
-    /** How far each level of detail's surface strays from the full mesh's at most, in centimeters, one per level, so 0
-     *  first; empty when not known */
-    TArray<float> LodErrors{};
+    /** The most each level of detail strays from the full mesh, in centimeters */
+    TArray<float> LodErrors;
 
     /** The materials */
-    TArray<FMeshMaterial> Materials{};
+    TArray<FMeshMaterial> Materials;
 
     /** The images the materials name by their place here, each once for each way it is decoded */
-    TArray<FMeshImage> Images{};
+    TArray<FMeshImage> Images;
 
     /** The nodes, each after its parent */
-    TArray<FMeshNode> Nodes{};
+    TArray<FMeshNode> Nodes;
 
     /** The pieces that move on their own, each after the part it hangs from */
-    TArray<FMeshPart> Parts{};
+    TArray<FMeshPart> Parts;
 
     /** The lamps inside it */
-    TArray<FMeshLight> Lights{};
+    TArray<FMeshLight> Lights;
 
     /** The shapes the art gives for collision */
-    TArray<FMeshCollision> Collision{};
+    TArray<FMeshCollision> Collision;
 
     /** The lowest corner of the box around the full mesh's body, its parts left out */
-    FVector BoundsMin{};
+    FVector BoundsMin;
 
     /** The highest corner of the box around the full mesh's body, its parts left out */
-    FVector BoundsMax{};
+    FVector BoundsMax;
+
+    /** How far from BoundsMin a material's grid starts */
+    FVector GridOffset;
 
     /** The tree of boxes around the triangles of the full mesh's body, its root first */
-    TArray<FMeshBvhNode> BvhNodes{};
+    TArray<FMeshBvhNode> BvhNodes;
 
     /** The triangles that the tree's leaves hold, by their place among the triangles */
-    TArray<int32> BvhTriangles{};
+    TArray<int32> BvhTriangles;
 
     /** What reading it left out or could not do well, as sentences, each once */
-    TArray<FString> Warnings{};
+    TArray<FString> Warnings;
 };

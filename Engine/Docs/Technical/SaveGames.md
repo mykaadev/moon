@@ -97,13 +97,13 @@ Add it in `OnStart` of your game:
 
 ```cpp
 MSession& Session = Application.GetSession();
-if (Session.GetSubsystem<MRecords>() == nullptr)
+if (Session.FindSubsystem<MRecords>() == nullptr)
 {
     Session.AddSubsystem<MRecords>(ETickGroup::PostPhysics, Application.GetSaveGames());
 }
 ```
 
-The test is necessary because the editor calls `OnStart` each time that you play. A behavior then calls `GetWorld().GetSubsystem<MRecords>()->AddScore(Score)`. [World](World.md) explains subsystems.
+The test is necessary because the editor calls `OnStart` each time that you play. A behavior then calls `GetWorld().FindSubsystem<MRecords>()->AddScore(Score)`. [World](World.md) explains subsystems.
 
 ### Save the state of the level
 

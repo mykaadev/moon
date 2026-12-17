@@ -3,8 +3,6 @@
 #include "Strings/FStringView.h"
 
 // Facts about the build this code was compiled in
-//
-//     FLog::Info(LogGame, "Running the {} build.", FBuild::GetConfigurationName());
 class FBuild final
 {
 public: // Functions

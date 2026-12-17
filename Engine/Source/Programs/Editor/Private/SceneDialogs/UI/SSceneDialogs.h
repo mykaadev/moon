@@ -2,20 +2,22 @@
 
 #include "CoreMinimal.h"
 
-// The editor's scene dialogs: Open Scene, with a list of the project's scenes; Save Scene as,
-// which asks for a name; and "Save changes before closing?", with Save All, Don't Save and Cancel
+// Draws the editor's scene dialogs: Open Scene, Save Scene as, save before closing
 class SSceneDialogs final
 {
 public: // Functions
     /** The dialogs of InEditor */
     explicit SSceneDialogs(class MEditor& InEditor);
 
-    /** Draws the open dialog; call it every frame */
+    /** Draws the open dialog, each frame */
     void Draw();
 
 private:
     /** Draws "Save changes before closing?" while it is open */
     void DrawSavePrompt();
+
+    /** Draws "Changed on disk" while it is open */
+    void DrawConflictPrompt();
 
     /** Draws Save Scene as while it is open */
     void DrawSaveAs();

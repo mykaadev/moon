@@ -1,10 +1,11 @@
 #include "OutlinerPanel/UI/SOutlinerPanel.h"
 
-#include "Application/MApplication.h"
-#include "Common/UI/SMenuList.h"
+#include "Commands/Library/FWorldCommands.h"
 #include "MEditor.h"
+#include "Menus/FEditorMenus.h"
+#include "Menus/UI/SMenuList.h"
 #include "OutlinerPanel/Library/FOutliner.h"
-#include "UI/MUIContext.h"
+#include "Panels/FEditorPanels.h"
 #include "UI/Widgets/SUI.h"
 
 // The ids of the panels and of their menus
@@ -15,57 +16,42 @@ static constexpr FStringView FolderMenuId = "Outliner.Folder";
 static constexpr FStringView EmptyMenuId = "Outliner.Empty";
 
 SOutlinerPanel::SOutlinerPanel(MEditor& InEditor)
-    : SEditorPanel(InEditor)
+    : MEditorTool(InEditor), Editor(InEditor)
 {
-}
-
-void SOutlinerPanel::OnStart()
-{
-    FOutliner::RegisterCommands(Data, Editor);
-}
-
-void SOutlinerPanel::OnStop()
-{
-    FOutliner::UnregisterCommands(Editor);
-}
-
-TArray<FUIPanelDesc> SOutlinerPanel::MakeTabs()
-{
-    TArray<FUIPanelDesc> Tabs;
-    Tabs.Add({
-        .Id = FString(FOutliner::PanelId),
-        .OldIds = {"Level.Outliner"},
-        .Title = "Outliner",
-        .Group = "Scene",
-        .Icon = EUIIcon::Entity,
-        .DefaultDock = EUIDock::RightTop,
-        .bOpenByDefault = true,
-        .bEdgeToEdge = true,
-        .Draw = [this]()
+    FOutliner::RegisterCommands(*this, Data, Editor);
+    FUIPanelDesc OutlinerPanel = FUIPanelDesc(FEditorPanels::Outliner, "Outliner");
+    OutlinerPanel.OldIds = {"Level.Outliner"};
+    OutlinerPanel.Group = FUIPanelGroups::Scene;
+    OutlinerPanel.bMainSection = true;
+    OutlinerPanel.MenuOrder = 20;
+    OutlinerPanel.Icon = EUIIcon::Box;
+    OutlinerPanel.DefaultDock = EUIDock::RightTop;
+    OutlinerPanel.bOpenByDefault = true;
+    OutlinerPanel.bEdgeToEdge = true;
+    OutlinerPanel.Draw = [this]()
     {
         Draw();
-    },
-    });
-    Tabs.Add({
-        .Id = FString(FOutliner::ScenesPanelId),
-        .OldIds = {"Level.Scenes"},
-        .Title = "Scenes",
-        .Group = "Scene",
-        .Icon = EUIIcon::Scene,
-        .DefaultDock = EUIDock::RightTop,
-        .bOpenByDefault = false,
-        .Draw = [this]()
+    };
+    RegisterPanel(MoveTemp(OutlinerPanel));
+
+    FUIPanelDesc ScenesPanel = FUIPanelDesc(FEditorPanels::Scenes, "Scenes");
+    ScenesPanel.OldIds = {"Level.Scenes"};
+    ScenesPanel.Group = FUIPanelGroups::Scene;
+    ScenesPanel.bMainSection = true;
+    ScenesPanel.bListed = false;
+    ScenesPanel.Icon = EUIIcon::Map;
+    ScenesPanel.DefaultDock = EUIDock::RightTop;
+    ScenesPanel.Draw = [this]()
     {
         DrawScenes();
-    },
-    });
-    return Tabs;
+    };
+    RegisterPanel(MoveTemp(ScenesPanel));
 }
 
 void SOutlinerPanel::Draw()
 {
     // The rows reach the panel's edges; the bar and the foot keep the usual margin
-    FOutliner::Refresh(Data, Editor);
+    FOutliner::Refresh(Data, Editor, SUI::IsPanelPressed());
     const FOutlinerList& List = Data.List;
     const float Margin = SUI::GetPanelMargin();
     SUI::Indent(Margin / SUI::Scaled(1.0f));
@@ -90,7 +76,7 @@ void SOutlinerPanel::DrawBar(const FOutlinerList& List)
     SUI::SameLine();
     const int32 Filters = FOutliner::CountFilters(Data);
     const FString FilterTip = Filters > 0 ? FString::Format("Filter\n{} on.", Filters) : FString("Filter");
-    if (SUI::IconButton(EUIIcon::Filter, FilterTip, Filters > 0 ? EUIButton::Outline : EUIButton::Ghost))
+    if (SUI::IconButton(EUIIcon::Funnel, FilterTip, Filters > 0 ? EUIButton::Outline : EUIButton::Ghost))
     {
         SUI::OpenPopupMenu(FilterMenuId);
     }
@@ -105,7 +91,7 @@ void SOutlinerPanel::DrawBar(const FOutlinerList& List)
         FOutliner::AddEntity(Editor);
     }
     SUI::SameLine();
-    if (SUI::IconButton(EUIIcon::More, "More\nColumns, Show Folders, Collapse All and Expand All.", EUIButton::Ghost))
+    if (SUI::IconButton(EUIIcon::Ellipsis, "More\nColumns, Show Folders, Collapse All and Expand All.", EUIButton::Ghost))
     {
         SUI::OpenPopupMenu(MoreMenuId);
     }
@@ -121,16 +107,16 @@ void SOutlinerPanel::DrawTable(const FOutlinerList& List)
     // Visibility and name, then the type and the id when More › Columns turns them on; no header row
     const bool bFoot = !FOutliner::GetFootText(Data, List).IsEmpty() || List.Rows.IsEmpty();
     const float FootHeight = bFoot ? SUI::GetLineHeight(EUIFont::Small) + SUI::Scaled(10.0f) : 0.0f;
-    TArray<FUIColumn> Columns = {{.Label = "", .Width = 22.0f}, {.Label = "Name", .Width = 0.0f}};
+    TArray<FUIColumn> Columns = {FUIColumn::Fixed("", 22.0f), FUIColumn::Stretched("Name")};
     if (FOutliner::AreTypesShown(Data))
     {
-        Columns.Add({.Label = "Type", .Width = 70.0f});
+        Columns.Add(FUIColumn::Fixed("Type", 70.0f));
     }
     if (FOutliner::AreIdsShown(Data))
     {
-        Columns.Add({.Label = "Id", .Width = 66.0f});
+        Columns.Add(FUIColumn::Fixed("Id", 66.0f));
     }
-    const FString TableId = FString::Format("Entities.{}{}", FOutliner::AreTypesShown(Data), FOutliner::AreIdsShown(Data));
+    const FString TableId = FString::Format("Entities##{}{}", FOutliner::AreTypesShown(Data), FOutliner::AreIdsShown(Data));
     if (!SUI::BeginTable(TableId, Columns, SUI::GetAvailableSize().Y - FootHeight, false))
     {
         return;
@@ -280,9 +266,9 @@ void SOutlinerPanel::DrawEntityRow(const FOutlinerEntityView& Row, int32 Depth)
         SUI::MarkRowChanged();
     }
 
-    // Visible in the viewport: an eye that hides it there, in the editor only; a hidden row's eye stands out more
+    // Visible in the viewport: an eye that hides it there, in the editor only
     const FUIColors& Colors = SUI::GetStyle().Colors;
-    if (SUI::IconButton(Row.bHidden ? EUIIcon::Hidden : EUIIcon::Visible, "Visible in viewport (editor only)",
+    if (SUI::IconButton(Row.bHidden ? EUIIcon::EyeOff : EUIIcon::Eye, "Visible in viewport (editor only)",
             Row.bHidden ? Colors.TextMuted : Colors.TextFaint))
     {
         FOutliner::ToggleHidden(Editor, Row.Entity);
@@ -295,7 +281,7 @@ void SOutlinerPanel::DrawEntityRow(const FOutlinerEntityView& Row, int32 Depth)
     if (FOutliner::AreTypesShown(Data))
     {
         SUI::TableColumn();
-        SUI::Text(Row.Kind, EUITone::Muted);
+        SUI::Text(Row.Type, EUITone::Muted);
     }
     if (FOutliner::AreIdsShown(Data))
     {
@@ -306,7 +292,7 @@ void SOutlinerPanel::DrawEntityRow(const FOutlinerEntityView& Row, int32 Depth)
 
 void SOutlinerPanel::DrawEntityLabel(const FOutlinerEntityView& Row, int32 Depth)
 {
-    // A line down each level, a fold arrow when it has children, the icon, the name, a sign for a problem
+    // A line down each level, a fold arrow, the icon, the name and a problem sign
     SUI::IndentGuides(Depth, 14.0f);
     SUI::Indent(static_cast<float>(Depth) * 14.0f);
     const float ArrowRoom = SUI::GetFieldHeight() / SUI::Scaled(1.0f) + 2.0f;
@@ -336,7 +322,7 @@ void SOutlinerPanel::DrawEntityLabel(const FOutlinerEntityView& Row, int32 Depth
     if (!Row.Problem.IsEmpty())
     {
         SUI::SameLine(5.0f);
-        SUI::Icon(EUIIcon::Warning, EUITone::Warning);
+        SUI::Icon(EUIIcon::TriangleAlert, EUITone::Warning);
         SUI::Tooltip(Row.Problem);
     }
     if (!Row.bHasChildren)
@@ -349,12 +335,13 @@ void SOutlinerPanel::DrawEntityLabel(const FOutlinerEntityView& Row, int32 Depth
 void SOutlinerPanel::DrawRenameField(MEntity Entity)
 {
     SUI::SetNextWidth(SUI::GetAvailableSize().X);
-    FString Draft = FOutliner::GetRenameDraft(Data);
-    const EUIFieldEvent Event = SUI::RenameField(FString::Format("Rename.{}", Entity.GetNumber()), Draft, FOutliner::TakeRenameFocus(Data));
-    FOutliner::SetRenameDraft(Data, Draft);
-    if (Event != EUIFieldEvent::None)
+    FString Name(Entity.GetName());
+    FUIValueField Options;
+    Options.bFocus = FOutliner::TakeRenameFocus(Data);
+    Options.Check = FWorldCommands::CheckName;
+    if (SUI::ValueField(FString::Format("Rename.{}", Entity.GetNumber()), Name, Options) != EUIFieldEvent::None)
     {
-        FOutliner::EndRename(Data, Editor, Event == EUIFieldEvent::Submitted);
+        FOutliner::EndRename(Data, Editor, Name);
     }
 }
 

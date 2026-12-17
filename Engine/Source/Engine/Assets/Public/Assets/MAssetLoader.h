@@ -1,81 +1,63 @@
 #pragma once
 
 #include "Assets/AssetsTypes.h"
+#include "Assets/Data/FAssetSettings.h"
 #include "CoreMinimal.h"
 #include "Images/Data/FGrayImage.h"
 #include "Images/Data/FImage.h"
 #include "Jobs/JobsTypes.h"
 #include "Meshes/Data/FMeshData.h"
 
-// Reads the CPU data of meshes and height maps once each, on worker threads, and shares it
-// between everything that uses it: drawing, physics and tools. Data stays in the loader until
-// ReleaseUnused finds that nothing else holds it. A .glb whose data was cooked is read from
-// the cooked files that match it as it is now, and from its source when there are none. Main thread only
-//
-//     MAssetLoader& Loader = Application.GetRenderAssets().GetLoader();
-//     TResult<TSharedPtr<const FMeshData>> Rover = Loader.LoadMeshData(RoverId);
-//     const FTransform Wheel = FMeshes::GetNodeTransform(**Rover, FMeshes::FindNode(**Rover, "Wheel_FL"));
+// Reads mesh and height map CPU data once each on workers and shares it; main thread only
 class MAssetLoader final
 {
 public: // Functions
-    /** A loader of the assets InRegistry knows. With InJobs, reads run on its workers; without, on the calling
-     *  thread */
-    MAssetLoader(const class MAssetRegistry& InRegistry, class MJobSystem* InJobs);
+    /** Makes a loader of the assets InRegistry knows */
+    MAssetLoader(const class MAssetRegistry& InRegistry, class MJobSystem* InJobs, const FAssetSettings& InSettings = {});
 
     MAssetLoader(const MAssetLoader&) = delete;
     MAssetLoader& operator=(const MAssetLoader&) = delete;
 
-    /** Starts reading the mesh Id on a worker, unless it is read, being read or failed; with bWithImages, the same read
-     *  also decodes the images it draws with, unless they wait to be taken. FindMeshData has the data once it is done,
-     *  and TakeImages the images */
+    /** Starts reading the mesh Id on a worker unless it is read, being read or failed */
     void RequestMeshData(FAssetId Id, bool bWithImages = false);
 
     /** The mesh Id when it is read, else null */
     [[nodiscard]] TSharedPtr<const FMeshData> FindMeshData(FAssetId Id) const;
 
-    /** The mesh Id: at once when it is read, after waiting for its read when one is running, or read now; with
-     *  bWithImages, TakeImages has its images on return unless it failed. Fails, each time, when it cannot be read */
+    /** Gets the mesh Id, waiting for or doing its read when needed */
     [[nodiscard]] TResult<TSharedPtr<const FMeshData>> LoadMeshData(FAssetId Id, bool bWithImages = false);
 
-    /** Makes Data, made in code, the mesh Id, with its box and tree of boxes made unless it has them; it has no images,
-     *  so TakeImages hands an empty list each time; it is never read from a file, and only Release forgets it */
+    /** Makes Data, built in code, the mesh Id; it has no images and only Release forgets it */
     void AddMeshData(FAssetId Id, FMeshData Data);
 
     /** The heights of the image Id, read now the first time. Fails, each time, when it cannot be read */
     [[nodiscard]] TResult<TSharedPtr<const FGrayImage>> LoadHeightMap(FAssetId Id);
 
-    /** Makes Image, made in code, the height map Id; it is never read from a file, and only Release forgets it */
+    /** Makes Image, made in code, the height map Id */
     void AddHeightMap(FAssetId Id, FGrayImage Image);
 
-    /** Counts one more holder of Id, which may be made in code later; worlds that make the same data share it this
-     *  way */
+    /** Counts one more holder of Id; worlds that make the same data share it this way */
     void Acquire(FAssetId Id);
 
-    /** Counts one holder of Id fewer; at none, forgets the mesh and height map Id made in code, and TakeRemoved lists
-     *  it. Shared copies stay with whoever holds them */
+    /** Counts one holder of Id fewer; at none, forgets code-made data and TakeRemoved lists it */
     void Release(FAssetId Id);
 
-    /** The ids that Release forgot since the last call, handed over once, so what was made from them can go too */
+    /** The ids that Release forgot since the last call, handed over once */
     [[nodiscard]] TArray<FAssetId> TakeRemoved();
 
-    /** The images of the mesh Id, once a read asked for them is done, handed over once; images that cannot be decoded
-     *  are empty. Unset while they are being read, and when the read failed */
+    /** Hands over the mesh Id's images once; unset while being read or when the read failed */
     [[nodiscard]] TOptional<TArray<FImage>> TakeImages(FAssetId Id);
 
-    /** Reads the mesh or height map Id again, also after it failed, as when its file changed; holders keep the old
-     *  data, and the new data is a new shared copy, so a holder that compares pointers knows to make again what it
-     *  made. With bWithImages, the mesh is read with its images even when it is not held. Data made in code stays */
+    /** Reads the mesh or height map Id again, also after a failure; holders keep the old data */
     void Reload(FAssetId Id, bool bWithImages = false);
 
-    /** How many times a mesh got new data, read or made in code; a holder that saw the same count knows no mesh has a
-     *  new copy */
+    /** How many times a mesh got new data; a holder that saw the same count knows nothing changed */
     [[nodiscard]] uint32 GetMeshReadCount() const { return MeshReads; }
 
-    /** Forgets the data read from files that nothing else holds, so its memory is freed, and the assets that failed, so
-     *  they are tried again */
+    /** Forgets file data nothing else holds, and failed assets so they are tried again */
     void ReleaseUnused();
 
-    /** Takes the reads that workers finished and logs their warnings and failures, once each. Call it once per frame */
+    /** Takes the reads that workers finished, and logs their warnings and failures */
     void Update();
 
     /** True while a worker reads a mesh */
@@ -84,14 +66,10 @@ public: // Functions
     /** True while a worker reads the mesh Id */
     [[nodiscard]] bool IsLoading(FAssetId Id) const;
 
-    /** With bInReadCooked false, models are read from their sources only, whatever cooked data is there */
-    void SetReadCooked(bool bInReadCooked) { bReadCooked = bInReadCooked; }
-
     /** How many reads took everything they wanted from cooked data */
     [[nodiscard]] int32 GetCookedHits() const { return CookedHits; }
 
-    /** How many reads of a model that can be cooked found no cooked data for some of what they wanted, so read the
-     *  source */
+    /** How many reads of a cookable model found no cooked data for some of what they wanted */
     [[nodiscard]] int32 GetCookedMisses() const { return CookedMisses; }
 
 private:
@@ -130,17 +108,14 @@ private:
         bool bMadeInCode = false;
     };
 
-    /** Starts the read of the mesh Id into Entry on a worker, of its data with bData and of its images with bImages;
-     *  reads it now when there are no workers or its file is unknown */
+    /** Starts the read of mesh Id into Entry on a worker */
     void StartRead(FAssetId Id, FMeshEntry& Entry, bool bData, bool bImages);
 
-    /** Fills Read from the data cooked in CookedDirectory, when given, then from the source File; Earlier is the mesh
-     *  read before, for a read of images only */
+    /** Fills Read from the cooked data in CookedDirectory if given, then from the source File */
     static void ReadOnWorker(
         struct FMeshRead& Read, FStringView File, FStringView CookedDirectory, const FMeshData* Earlier);
 
-    /** Fills what Read wants from the data cooked for File in Directory, when it is there and matches File as it is
-     *  now; the rest stays unset */
+    /** Fills Read from the data cooked for File in Directory when it matches File as it is now */
     static void ReadCooked(struct FMeshRead& Read, FStringView File, FStringView Directory);
 
     /** Takes the finished read of Entry, the mesh Id, and logs what it found */

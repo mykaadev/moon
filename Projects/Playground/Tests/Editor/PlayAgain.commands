@@ -1,0 +1,30 @@
+# Plays a short round with the keys: all coins are at the start, and the pad is large and a step ahead. Then plays
+# again while the player is selected: the editor must let go of it when the game replaces its world
+select Climb Coin
+property.set Transform.Local.Location --value=[-2400.0, 0.0, 80.0]
+select Store Coin
+property.set Transform.Local.Location --value=[-2400.0, 0.0, 80.0]
+select Hut Coin
+property.set Transform.Local.Location --value=[-2400.0, 0.0, 80.0]
+select Cellar Coin
+property.set Transform.Local.Location --value=[-2400.0, 0.0, 80.0]
+select Hill Coin
+property.set Transform.Local.Location --value=[-2400.0, 0.0, 80.0]
+select Cart Coin
+property.set Transform.Local.Location --value=[-2400.0, 0.0, 80.0]
+property.set Coin.CollectedBy --value="Player"
+select Goal
+property.set Collider3D.Size --value=[1375.0, 1375.0, 1500.0]
+play.start
+script.wait --frames=100
+script.expect --entity=Climb Coin --missing
+script.key --key=W --down
+script.wait --frames=900
+script.key --key=W --up
+select Player
+script.expect --selected=Player
+script.key --key=Return
+script.wait --frames=100
+script.expect --entity=Climb Coin
+play.stop
+script.wait --frames=5

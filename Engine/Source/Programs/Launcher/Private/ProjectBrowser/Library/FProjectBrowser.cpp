@@ -3,16 +3,19 @@
 #include "Application/MApplication.h"
 #include "FileSystem/Library/FFileSystem.h"
 #include "FileSystem/Library/FPath.h"
+#include "Images/Library/FImageFile.h"
 #include "Misc/Library/FSystem.h"
 #include "Platform/Library/FPlatformPaths.h"
 #include "Platform/Library/FPlatformShell.h"
+#include "Platform/MWindow.h"
 #include "ProjectBrowser/Library/FLauncherSettingsFile.h"
 #include "ProjectBrowser/Library/FProjectBrowserText.h"
 #include "Projects/Library/FProjects.h"
+#include "Rendering/MRenderer.h"
 
-static constexpr FLogCategory LogLauncher{"Launcher"};
+static constexpr FLogCategory LogLauncher = FLogCategory("Launcher");
 
-void FProjectBrowser::Start(FProjectBrowserData& Data, FStringView EngineDirectory, FStringView SettingsPath)
+void FProjectBrowser::Start(FProjectBrowserData& Data, FStringView EngineDirectory, FStringView SettingsPath, FStringView ProjectFile)
 {
     Data.EngineDirectory = FString(EngineDirectory);
     Data.SettingsPath = FString(SettingsPath);
@@ -32,6 +35,10 @@ void FProjectBrowser::Start(FProjectBrowserData& Data, FStringView EngineDirecto
     RefreshTemplates(Data);
     Data.NewProjectFolder = GetDefaultNewProjectFolder(Data);
     FLog::Info(LogLauncher, "The engine folder is '{}'.", Data.EngineDirectory);
+    if (!ProjectFile.IsEmpty())
+    {
+        OpenProject(Data, ProjectFile, EBuildTarget::Editor);
+    }
 }
 
 bool FProjectBrowser::Update(FProjectBrowserData& Data)
@@ -51,7 +58,7 @@ bool FProjectBrowser::Update(FProjectBrowserData& Data)
     if (Data.OpenTask->GetState() == EBuildState::Failed)
     {
         Data.FailedProjectDirectory = Data.OpenTask->GetProjectDirectory();
-        Data.Notices.Add({EUINotify::Error, Data.OpenTask->GetStatus()});
+        Data.Notices.Add(FBrowserNotice(EUINotify::Error, Data.OpenTask->GetStatus()));
         return false;
     }
     if (Data.OpenTask->GetState() == EBuildState::Launched)
@@ -83,6 +90,33 @@ void FProjectBrowser::SetView(FProjectBrowserData& Data, EBrowserView NewView)
 void FProjectBrowser::SelectProject(FProjectBrowserData& Data, int32 Index)
 {
     Data.SelectedProject = Data.Projects.IsValidIndex(Index) ? Index : IndexNone;
+}
+
+void FProjectBrowser::LoadTemplatePictures(FProjectBrowserData& Data, MRenderer& Renderer)
+{
+    for (const FProjectTemplate& Template : Data.Templates)
+    {
+        if (Template.PictureFile.IsEmpty() || Data.TemplatePictures.Contains(Template.PictureFile))
+        {
+            continue;
+        }
+
+        // A picture that cannot be read is not tried again; its card keeps the drawn one
+        TUniquePtr<MTexture>& Picture = Data.TemplatePictures.FindOrAdd(Template.PictureFile);
+        const TResult<FImage> Image = FImageFile::Load(Template.PictureFile);
+        if (Image.IsError())
+        {
+            FLog::Warning(LogLauncher, "{}", Image.GetError().Message);
+            continue;
+        }
+        TResult<TUniquePtr<MTexture>> Texture = Renderer.CreateTexture(Image.GetValue(), Template.Name);
+        if (Texture.IsError())
+        {
+            FLog::Warning(LogLauncher, "{}", Texture.GetError().Message);
+            continue;
+        }
+        Picture = Texture.StealValue();
+    }
 }
 
 void FProjectBrowser::SelectTemplate(FProjectBrowserData& Data, int32 Index)
@@ -147,7 +181,7 @@ void FProjectBrowser::OpenProject(FProjectBrowserData& Data, FStringView Project
     {
         return;
     }
-    // Shipping builds are for players and have no editor, so the editor opens from a Development build
+    // Shipping builds have no editor, so the editor opens from a Development build
     const bool bEditor = Target == EBuildTarget::Editor;
     const FString Configuration = bEditor && Data.Settings.BuildConfiguration == "Shipping" ? FString("Development") : Data.Settings.BuildConfiguration;
     TResult<TUniquePtr<MProjectBuildTask>> Task = MProjectBuildTask::Create(Data.EngineDirectory, ProjectFile, Configuration, Target);
@@ -175,7 +209,7 @@ void FProjectBrowser::OpenOther(FProjectBrowserData& Data, MApplication& Applica
         return;
     }
     Data.LocatingProjectFile.Clear();
-    Data.OpenProjectDialog.OpenFile(Application.GetWindow(), "Project files", FProjectDescriptor::FileExtension, GetDefaultNewProjectFolder(Data));
+    Data.OpenProjectDialog.OpenFile(Application.GetSubsystem<MWindow>(), "Project files", FProjectDescriptor::FileExtension, GetDefaultNewProjectFolder(Data));
 }
 
 void FProjectBrowser::LocateSelectedProject(FProjectBrowserData& Data, MApplication& Application)
@@ -186,14 +220,14 @@ void FProjectBrowser::LocateSelectedProject(FProjectBrowserData& Data, MApplicat
         return;
     }
     Data.LocatingProjectFile = Project->File;
-    Data.OpenProjectDialog.OpenFile(Application.GetWindow(), "Project files", FProjectDescriptor::FileExtension, GetDefaultNewProjectFolder(Data));
+    Data.OpenProjectDialog.OpenFile(Application.GetSubsystem<MWindow>(), "Project files", FProjectDescriptor::FileExtension, GetDefaultNewProjectFolder(Data));
 }
 
 void FProjectBrowser::BrowseNewProjectFolder(FProjectBrowserData& Data, MApplication& Application)
 {
     if (!Data.ChooseFolderDialog.IsOpen())
     {
-        Data.ChooseFolderDialog.OpenFolder(Application.GetWindow(), Data.NewProjectFolder);
+        Data.ChooseFolderDialog.OpenFolder(Application.GetSubsystem<MWindow>(), Data.NewProjectFolder);
     }
 }
 
@@ -238,7 +272,7 @@ void FProjectBrowser::CreateProject(FProjectBrowserData& Data)
     Data.OpenTask.Reset();
     Data.LogLines.Clear();
     Data.LogLength = 0;
-    Data.OutputNote = FString::Format("Created {} in {}. Press Build & Run to play it.", Data.NewProjectName, FProjectBrowserText::ShortenPath(Data, FPath::GetDirectory(ProjectFile.GetValue())));
+    Data.OutputNote = FString::Format("Created {} in {}. Press Open in Editor to start.", Data.NewProjectName, FProjectBrowserText::ShortenPath(Data, FPath::GetDirectory(ProjectFile.GetValue())));
     Data.NewProjectName = "MyGame";
     Data.NewProjectDescription.Clear();
     Data.View = EBrowserView::Projects;
@@ -302,22 +336,26 @@ FProjectStatus FProjectBrowser::GetStatus(const FProjectBrowserData& Data, const
 {
     if (!Project.bExists)
     {
-        return {"Folder not found", EUITone::Warning};
+        return FProjectStatus("Folder not found", EUITone::Warning);
     }
     if (IsBuilding(Data) && Data.OpenTask->GetProjectDirectory() == Project.Directory)
     {
-        return {"Building…", EUITone::Accent};
+        return FProjectStatus("Building…", EUITone::Accent);
     }
     if (Data.FailedProjectDirectory == Project.Directory)
     {
-        return {"Build failed", EUITone::Error};
+        return FProjectStatus("Build failed", EUITone::Error);
+    }
+    if (!Project.bHasCode)
+    {
+        return FProjectStatus("Ready", EUITone::Ok);
     }
     const FString Executable = FPath::Combine(Project.Directory, FString::Format("Binaries/{}/{}", Data.Settings.BuildConfiguration, FPlatformPaths::GetExecutableFileName(Project.Name)));
     if (FFileSystem::IsFile(Executable))
     {
-        return {FString::Format("Built · {}", Data.Settings.BuildConfiguration), EUITone::Ok};
+        return FProjectStatus(FString::Format("Built · {}", Data.Settings.BuildConfiguration), EUITone::Ok);
     }
-    return {"Not built", EUITone::Faint};
+    return FProjectStatus("Not built", EUITone::Faint);
 }
 
 TResult<void> FProjectBrowser::ValidateNewProject(const FProjectBrowserData& Data)
@@ -354,6 +392,7 @@ void FProjectBrowser::RefreshProjects(FProjectBrowserData& Data)
         Project.OpenedAt = Data.Settings.OpenedTimes.FindRef(File);
         if (Project.bExists)
         {
+            Project.bHasCode = FProjects::HasCode(Project.Directory);
             const TResult<FProjectDescriptor> Descriptor = FProjects::LoadDescriptor(File);
             if (Descriptor.IsOk())
             {
@@ -430,7 +469,7 @@ void FProjectBrowser::TakeDialogResults(FProjectBrowserData& Data)
         }
         else
         {
-            OpenProject(Data, File.GetValue());
+            OpenProject(Data, File.GetValue(), EBuildTarget::Editor);
         }
     }
     if (const TOptional<FString> Folder = Data.ChooseFolderDialog.TakeResult())
@@ -462,7 +501,7 @@ void FProjectBrowser::SaveSettings(FProjectBrowserData& Data)
 void FProjectBrowser::ShowError(FProjectBrowserData& Data, FStringView Text)
 {
     FLog::Warning(LogLauncher, "{}", Text);
-    Data.Notices.Add({EUINotify::Error, FString(Text)});
+    Data.Notices.Add(FBrowserNotice(EUINotify::Error, FString(Text)));
 }
 
 FString FProjectBrowser::GetDefaultNewProjectFolder(const FProjectBrowserData& Data)
@@ -489,9 +528,7 @@ TArray<FToolchainLine> FProjectBrowser::GetToolchain()
     static constexpr bool bReflection = false;
 #endif
     TArray<FToolchainLine> Lines;
-    Lines.Add({FString::Format("GCC {}.{} · {}", __GNUC__, __GNUC_MINOR__, Reflection), bReflection});
-    Lines.Add({FString::Format("CMake {} · {}", LAUNCHER_CMAKE_VERSION, LAUNCHER_CMAKE_GENERATOR), true});
-    Lines.Add({FString(LAUNCHER_HAS_CCACHE ? "ccache found" : "ccache not found"), LAUNCHER_HAS_CCACHE != 0});
+    Lines.Add(FToolchainLine(FString::Format("GCC {}.{} · {}", __GNUC__, __GNUC_MINOR__, Reflection), bReflection));
     return Lines;
 }
 

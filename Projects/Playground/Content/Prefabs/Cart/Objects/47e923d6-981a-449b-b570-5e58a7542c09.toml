@@ -1,0 +1,14 @@
+[Object]
+Id = "47e923d6-981a-449b-b570-5e58a7542c09"
+Name = "Front Right Tire"
+Format = 1
+Parent = "02ab7911-31f4-46c5-a8f9-096262c869ff"
+
+[Components.Transform]
+Local.Rotation = [0.70710677, 0.0, 0.0, 0.70710677]
+Local.Scale = [0.66, 0.66, 0.3]
+
+[Components.StaticMesh]
+Mesh = "3af5b6f6-d533-4c91-b6ea-11eba362b4f7"
+Material = "9e311ed3-c9b1-416f-9074-aee744207418"
+Tint = "#454C66FF"

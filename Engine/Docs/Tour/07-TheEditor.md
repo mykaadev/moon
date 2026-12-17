@@ -10,7 +10,7 @@ The editor is a client of the same application that runs the game. It draws its 
 
 <!-- stop {"id": "main-ed"} -->
 
-## [RunEditorProgram](03-Modules.md#runeditorprogram)
+## [RunEditorShell](03-Modules.md#runeditorshell)
 
 <!-- stop {"id": "run-ed"} -->
 
@@ -38,27 +38,27 @@ The editor is a client of the same application that runs the game. It draws its 
 
 <!-- stop {"id": "ed-start"} -->
 
-## CreatePanels
+## CreateTools
 
-<!-- stop {"id": "ed-panels", "file": "Engine/Source/Programs/Editor/Private/MEditor.cpp", "from": "void MEditor::CreatePanels()", "to": null, "mark": ["SViewportPanel", "SOutlinerPanel", "SDetailsPanel", "Panel->Start()"], "checked": "de54dfd182e4"} -->
+<!-- stop {"id": "ed-panels", "file": "Engine/Source/Programs/Editor/Private/MEditor.cpp", "from": "void MEditor::CreateTools()", "to": null, "mark": ["MEditorTools", "Desc.Create(*this)"], "checked": "2b772763f935"} -->
 
-Each line makes one panel of the editor: the viewport, the Outliner, the Details panel and the others.
+The editor makes each tool that the modules registered, in their order: the menu bar, the status bar, the dialogs, the viewport, the Outliner, the Details panel and the others.
 
 [`Engine/Source/Programs/Editor/Private/MEditor.cpp`](../../Source/Programs/Editor/Private/MEditor.cpp)
 
-## SEditorPanel::Start
+## MEditorTool::RegisterPanel
 
-<!-- stop {"id": "panel-start", "file": "Engine/Source/Programs/Editor/Private/Common/UI/SEditorPanel.cpp", "from": "void SEditorPanel::Start()", "to": null, "mark": ["MakeTabs()", "Panels.Register"], "checked": "425a692510ce"} -->
+<!-- stop {"id": "panel-start", "file": "Engine/Source/Editor/EditorFramework/Private/Panels/MEditorTool.cpp", "from": "void MEditorTool::RegisterPanel(", "to": null, "mark": ["PanelIds.Add", "Panels.Register"], "checked": "dd23ebff8802"} -->
 
-All editor panels share this function. It asks the panel for its tabs and adds each tab to the panel registry.
+Each tool calls this function for each of its panels. It adds the panel to the panel registry and keeps its id, so the panel goes when the tool goes.
 
-[`Engine/Source/Programs/Editor/Private/Common/UI/SEditorPanel.cpp`](../../Source/Programs/Editor/Private/Common/UI/SEditorPanel.cpp)
+[`Engine/Source/Editor/EditorFramework/Private/Panels/MEditorTool.cpp`](../../Source/Editor/EditorFramework/Private/Panels/MEditorTool.cpp)
 
 ## OpenFirstScene
 
-<!-- stop {"id": "first-scene", "file": "Engine/Source/Programs/Editor/Private/MEditorProject.cpp", "from": "void MEditor::OpenFirstScene()", "to": null, "mark": ["GetStartupScene", "GetSceneDocument().Open(File)"], "checked": "6384f05529eb"} -->
+<!-- stop {"id": "first-scene", "file": "Engine/Source/Programs/Editor/Private/MEditorProject.cpp", "from": "void MEditor::OpenFirstScene()", "to": null, "mark": ["GetStartupScene", "GetSceneDocument().Open(File)"], "checked": "3cbc31fa4352"} -->
 
-The editor opens the startup scene of the project. If there is none, or if it does not load, the editor makes a new empty scene.
+The editor opens the startup scene of the project. If there is none, if it comes from a module, or if it does not load, the editor makes a new empty scene.
 
 [`Engine/Source/Programs/Editor/Private/MEditorProject.cpp`](../../Source/Programs/Editor/Private/MEditorProject.cpp)
 
@@ -68,31 +68,31 @@ The editor opens the startup scene of the project. If there is none, or if it do
 
 ## UpdateFrame
 
-<!-- stop {"id": "update", "file": "Engine/Source/Engine/Application/Private/Application/MApplication.cpp", "from": "void MApplication::UpdateFrame(", "to": null, "mark": ["Client.OnUpdate", "GameWorld->Update"], "checked": "47fbc863cd70"} -->
+<!-- stop {"id": "update", "file": "Engine/Source/Engine/Application/Private/Application/MApplicationFrame.cpp", "from": "void MApplication::UpdateFrame(", "to": null, "mark": ["Client.OnUpdate", "GameWorld->Update"], "checked": "2a517614c43d"} -->
 
-This function runs one time in each frame. It updates the client, then the world, then the sound.
+This function runs one time in each frame. It updates the client, then the world, then the session subsystems that run after the world, such as the sound.
 
-[`Engine/Source/Engine/Application/Private/Application/MApplication.cpp`](../../Source/Engine/Application/Private/Application/MApplication.cpp)
+[`Engine/Source/Engine/Application/Private/Application/MApplicationFrame.cpp`](../../Source/Engine/Application/Private/Application/MApplicationFrame.cpp)
 
 ## MEditor::OnUpdate
 
-<!-- stop {"id": "ed-update", "file": "Engine/Source/Programs/Editor/Private/MEditor.cpp", "from": "void MEditor::OnUpdate(", "to": null, "mark": ["RunShortcuts();", "Toolbar->Draw();", "Game->OnUpdate", "EditUpdate"], "checked": "b94344c734dc"} -->
+<!-- stop {"id": "ed-update", "file": "Engine/Source/Programs/Editor/Private/MEditor.cpp", "from": "void MEditor::OnUpdate(", "to": null, "mark": ["RunShortcuts();", "Tool->DrawOverlay();", "Game->OnUpdate", "EditUpdate"], "checked": "cbcf6115ca00"} -->
 
-The editor runs its shortcuts and draws its toolbar, and during play it also updates the game.
+The editor updates its tools, runs its shortcuts and lets each tool draw its bars and dialogs, and during play it also updates the game.
 
 [`Engine/Source/Programs/Editor/Private/MEditor.cpp`](../../Source/Programs/Editor/Private/MEditor.cpp)
 
 ## Drawing the panels
 
-<!-- stop {"id": "draw-panels", "file": "Engine/Source/Engine/UI/Private/UI/MUIContextPanels.cpp", "from": "void MUIContext::DrawPanels()", "to": null, "mark": ["DockSpaceOverViewport", "DrawPanel(List[Index])"], "checked": "0081a179fbaf"} -->
+<!-- stop {"id": "draw-panels", "file": "Engine/Source/Engine/UI/Private/UI/MUIContextPanels.cpp", "from": "void MUIContext::DrawPanels()", "to": null, "mark": ["DockSpaceOverViewport", "Panels.CreateOnce(Id)", "DrawPanel(*Panel)"], "checked": "cd7a478233fb"} -->
 
-Each open panel draws itself again in each frame. A panel reads the current data each time, so it always shows the correct values.
+Each open panel draws itself again in each frame. Before its first draw, a panel runs its Create once. A panel reads the current data each time, so it always shows the correct values.
 
 [`Engine/Source/Engine/UI/Private/UI/MUIContextPanels.cpp`](../../Source/Engine/UI/Private/UI/MUIContextPanels.cpp)
 
 ## The viewport
 
-<!-- stop {"id": "ed-view", "file": "Engine/Source/Programs/Editor/Private/ViewportPanel/UI/SViewportPanelRendering.cpp", "from": "void SViewportPanel::RenderPane(", "to": null, "mark": ["SetRenderTarget(Pane.Picture", "RenderGame(", "RenderEditView("], "checked": "18e3ac64e6b0"} -->
+<!-- stop {"id": "ed-view", "file": "Engine/Source/Programs/Editor/Private/ViewportPanel/UI/SViewportPanelRendering.cpp", "from": "void SViewportPanel::RenderPane(", "to": null, "mark": ["SetRenderTarget(Pane.Picture", "RenderGame(", "RenderEditView("], "checked": "106c1701b9d8"} -->
 
 The viewport draws a world into an image, and the panel shows that image. During play, it draws the game. At other times, it draws the scene that you edit.
 

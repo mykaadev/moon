@@ -1,0 +1,12 @@
+[Object]
+Id = "48525562-b6b8-4adb-aec9-0de100d41e90"
+Name = "Store Side"
+Format = 1
+Prefab = "2666fa76-ce61-4b86-be5e-59f35c600c8a"
+
+[Components.Transform]
+Local.Location = [1000.0, 1950.0, 130.0]
+Local.Scale = [5.0, 0.2, 2.6]
+
+[Components.StaticMesh]
+Material = "51724af6-748b-4efa-8403-921cc9a535c9"

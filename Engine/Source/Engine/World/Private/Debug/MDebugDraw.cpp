@@ -1,12 +1,20 @@
 #include "Debug/MDebugDraw.h"
 
 #include "Components/Data/Components.h"
+#include "Components/MComponentRegistry.h"
+#include "Debug/MDebugCategories.h"
+#include "Reflection/Library/FReflection.h"
+#include "Settings/MSettings.h"
+#include "World/Data/FWorldDebugSettings.h"
+#include "World/MSession.h"
 
 void MDebugDraw::OnFixedUpdate(MWorld&, float FixedDeltaTime)
 {
     // Written as "not above zero", so a shape whose time is not a number goes too
     Shapes.RemoveAll([](const FDebugShape& Shape)
-    { return !(Shape.SecondsLeft > 0.0f); });
+    {
+        return !(Shape.SecondsLeft > 0.0f);
+    });
     for (FDebugShape& Shape : Shapes)
     {
         Shape.SecondsLeft -= FixedDeltaTime;
@@ -15,27 +23,83 @@ void MDebugDraw::OnFixedUpdate(MWorld&, float FixedDeltaTime)
 
 void MDebugDraw::AddCategory(const FDebugCategory& Category)
 {
-    if (FindCategory(Category.Name) != nullptr)
+    if (FindCategory(Category.Name.GetText()) != nullptr)
     {
         return;
     }
     Categories.Add(Category);
     if (Category.bMode && Mode.IsEmpty())
     {
-        Mode = Category.Name.ToLower();
+        Mode = FString(Category.Name.GetText()).ToLower();
+    }
+}
+
+void MDebugDraw::Initialize([[maybe_unused]] MSession& Session)
+{
+    // Shipping builds keep it empty: no categories, so nothing is ever drawn
+#if !ENGINE_BUILD_SHIPPING
+    if (const MDebugCategories* const Registered = Session.FindSubsystem<MDebugCategories>())
+    {
+        AddCategories(*Registered);
+    }
+    Settings = Session.FindSubsystem<MSettings>();
+    ApplySettings();
+#endif
+}
+
+void MDebugDraw::OnSettingsChanged(const FStructInfo& Struct)
+{
+    if (&Struct == &FReflection::GetStruct<FWorldDebugSettings>())
+    {
+        ApplySettings();
+    }
+}
+
+void MDebugDraw::ApplySettings()
+{
+    if (Settings != nullptr)
+    {
+        SetShownList(Settings->GetSettings<FWorldDebugSettings>().Show);
+    }
+}
+
+void MDebugDraw::RegisterSubsystem(MComponentRegistry& Types)
+{
+    FSubsystemType Type;
+    Type.Scope = ESubsystemScope::Session;
+    Type.Group = ETickGroup::PrePhysics;
+    Types.RegisterSubsystem<MDebugDraw>(MoveTemp(Type));
+}
+
+void MDebugDraw::AddCategories(const MDebugCategories& Registered)
+{
+    // The modes first, so menus list them above the drawing
+    for (const bool bModes : {true, false})
+    {
+        for (const FDebugCategory& Category : Registered.GetAll())
+        {
+            if (Category.bMode == bModes)
+            {
+                AddCategory(Category);
+            }
+        }
     }
 }
 
 const FDebugCategory* MDebugDraw::FindCategory(FStringView Name) const
 {
     return Categories.FindByPredicate([Name](const FDebugCategory& Category)
-    { return Category.Name.Equals(Name, ECaseSensitivity::Insensitive); });
+    {
+        return Category.Name == FName::FromRuntime(Name);
+    });
 }
 
 bool MDebugDraw::IsShown(FStringView Name) const
 {
     return Mode.Equals(Name, ECaseSensitivity::Insensitive) || Shown.ContainsByPredicate([Name](const FString& On)
-    { return On.Equals(Name, ECaseSensitivity::Insensitive); });
+    {
+        return On.Equals(Name, ECaseSensitivity::Insensitive);
+    });
 }
 
 void MDebugDraw::SetShown(FStringView Name, bool bShown)
@@ -45,19 +109,23 @@ void MDebugDraw::SetShown(FStringView Name, bool bShown)
     {
         if (bShown)
         {
-            Mode = Found->Name.ToLower();
+            Mode = FString(Found->Name.GetText()).ToLower();
         }
         else if (Mode.Equals(Name, ECaseSensitivity::Insensitive))
         {
             // Back to the first mode, the view as it normally looks
             const FDebugCategory* const First = Categories.FindByPredicate([](const FDebugCategory& Category)
-            { return Category.bMode; });
-            Mode = First->Name.ToLower();
+            {
+                return Category.bMode;
+            });
+            Mode = FString(First->Name.GetText()).ToLower();
         }
         return;
     }
     const int32 Index = Shown.IndexOfByPredicate([Name](const FString& On)
-    { return On.Equals(Name, ECaseSensitivity::Insensitive); });
+    {
+        return On.Equals(Name, ECaseSensitivity::Insensitive);
+    });
     if (bShown && Index == IndexNone)
     {
         Shown.Add(FString(Name).ToLower());
@@ -74,7 +142,7 @@ void MDebugDraw::SetAllShown(bool bShown)
     {
         if (!Category.bMode)
         {
-            SetShown(Category.Name, bShown);
+            SetShown(Category.Name.GetText(), bShown);
         }
     }
 }
@@ -100,9 +168,9 @@ void MDebugDraw::SetShownList(FStringView List)
     }
 }
 
-void MDebugDraw::Add(FStringView Category, FDebugShape Shape)
+void MDebugDraw::AddShape(FStringView Category, FDebugShape Shape)
 {
-    if (!IsShown(Category))
+    if (ENGINE_BUILD_SHIPPING || !IsShown(Category))
     {
         return;
     }
@@ -113,30 +181,64 @@ void MDebugDraw::Add(FStringView Category, FDebugShape Shape)
 
 void MDebugDraw::Line(FStringView Category, FVector From, FVector To, float Seconds)
 {
-    Add(Category, {.Kind = EDebugShape::Line, .From = From, .To = To, .SecondsLeft = Seconds});
+    FDebugShape Shape;
+    Shape.Type = EDebugShape::Line;
+    Shape.From = From;
+    Shape.To = To;
+    Shape.SecondsLeft = Seconds;
+    AddShape(Category, MoveTemp(Shape));
 }
 
 void MDebugDraw::Line3D(FStringView Category, FVector From, FVector To, float Seconds, float Thickness, bool bOnTop)
 {
-    Add(Category, {.Kind = EDebugShape::Line3D, .From = From, .To = To, .Thickness = Thickness, .bOnTop = bOnTop, .SecondsLeft = Seconds});
+    FDebugShape Shape;
+    Shape.Type = EDebugShape::Line3D;
+    Shape.From = From;
+    Shape.To = To;
+    Shape.Thickness = Thickness;
+    Shape.bOnTop = bOnTop;
+    Shape.SecondsLeft = Seconds;
+    AddShape(Category, MoveTemp(Shape));
 }
 
 void MDebugDraw::Point3D(FStringView Category, FVector At, float Seconds, float Size, bool bOnTop)
 {
-    Add(Category, {.Kind = EDebugShape::Point3D, .From = At, .Thickness = Size, .bOnTop = bOnTop, .SecondsLeft = Seconds});
+    FDebugShape Shape;
+    Shape.Type = EDebugShape::Point3D;
+    Shape.From = At;
+    Shape.Thickness = Size;
+    Shape.bOnTop = bOnTop;
+    Shape.SecondsLeft = Seconds;
+    AddShape(Category, MoveTemp(Shape));
 }
 
 void MDebugDraw::Circle(FStringView Category, FVector Center, float Radius, float Seconds)
 {
-    Add(Category, {.Kind = EDebugShape::Circle, .From = Center, .Radius = Radius, .SecondsLeft = Seconds});
+    FDebugShape Shape;
+    Shape.Type = EDebugShape::Circle;
+    Shape.From = Center;
+    Shape.Radius = Radius;
+    Shape.SecondsLeft = Seconds;
+    AddShape(Category, MoveTemp(Shape));
 }
 
 void MDebugDraw::Box(FStringView Category, FVector Center, FVector2 Size, FQuat Rotation, float Seconds)
 {
-    Add(Category, {.Kind = EDebugShape::Box, .From = Center, .Size = Size, .Rotation = Rotation, .SecondsLeft = Seconds});
+    FDebugShape Shape;
+    Shape.Type = EDebugShape::Box;
+    Shape.From = Center;
+    Shape.Size = Size;
+    Shape.Rotation = Rotation;
+    Shape.SecondsLeft = Seconds;
+    AddShape(Category, MoveTemp(Shape));
 }
 
 void MDebugDraw::Text(FStringView Category, FVector At, FStringView Words, float Seconds)
 {
-    Add(Category, {.Kind = EDebugShape::Text, .From = At, .Text = FString(Words), .SecondsLeft = Seconds});
+    FDebugShape Shape;
+    Shape.Type = EDebugShape::Text;
+    Shape.From = At;
+    Shape.Text = FString(Words);
+    Shape.SecondsLeft = Seconds;
+    AddShape(Category, MoveTemp(Shape));
 }

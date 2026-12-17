@@ -1,0 +1,20 @@
+[Object]
+Id = "9f14150b-a4cd-46ae-ab8c-476696922110"
+Name = "Turntable"
+Format = 1
+
+[Components.Transform]
+Local.Location = [-900.0, -1200.0, 10.0]
+Local.Scale = [4.0, 4.0, 0.2]
+
+[Components.StaticMesh]
+Mesh = "fe87ef1c-56ed-4b78-8b46-81d14e8848a6"
+Material = "7ec48b54-8c87-4619-aca1-a708ab8930d5"
+
+[Components.Body3D]
+Type = "Kinematic"
+
+[Components.Collider3D]
+Shape = "Mesh"
+
+[Components.Spinner]

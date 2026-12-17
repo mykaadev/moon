@@ -1,0 +1,12 @@
+[Object]
+Id = "081feea4-8ecb-593f-8bae-5e291a365b65"
+Name = "Glass"
+Format = 1
+Parent = "f4032a81-95c8-58fb-adca-571dfaa6fabb"
+
+[Components.Transform]
+
+[Components.StaticMesh]
+Mesh = "075a1e8d-a797-48c1-aff3-5cdee0850f25"
+Material = "9e311ed3-c9b1-416f-9074-aee744207418"
+Tint = "#5AB4E6FF"

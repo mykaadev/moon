@@ -3,9 +3,7 @@
 #include "CoreTypes.h"
 #include "Math/Library/FMath.h"
 
-// The shape of a change from start to end: how a tween or an animation moves through time.
-// In starts slow, Out ends slow, InOut does both; Back overshoots, Elastic springs, Bounce
-// bounces at the end
+// The shape of a change over time, such as In, Out and Bounce
 enum class EEase : uint8
 {
     Linear,
@@ -30,10 +28,7 @@ enum class EEase : uint8
     OutBounce,
 };
 
-// The easing functions: each takes the time's progress from 0 to 1 and gives the change's
-// progress, 0 at the start and 1 at the end, beyond them for Back and Elastic
-//
-//     const float Size = FMath::Lerp(From, To, FEasing::Apply(EEase::OutBack, Alpha));
+// Easing functions that map progress 0 to 1 to change progress; Back and Elastic go beyond
 class FEasing final
 {
 public: // Functions

@@ -18,6 +18,7 @@ SUICanvas::SUICanvas(FStringView Id, FVector2 InSize) : Size(FMath::Max(InSize.X
     ImGui::PopID();
     bHovered = ImGui::IsItemHovered();
     bActive = ImGui::IsItemActive();
+    bVisible = ImGui::IsItemVisible();
     ReadMouse();
     ImGui::PushClipRect(FUIImGui::ToVec2(Origin), FUIImGui::ToVec2(Origin + Size), true);
 }
@@ -66,6 +67,7 @@ void SUICanvas::ReadMouse()
     bClicked = bHovered && ImGui::IsMouseClicked(ImGuiMouseButton_Left);
     bDoubleClicked = bHovered && ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left);
     bRightClicked = SUI::WasRightClicked(bHovered);
+    bMiddleClicked = bHovered && ImGui::IsMouseClicked(ImGuiMouseButton_Middle);
     bPressed = bHovered
         && (ImGui::IsMouseClicked(ImGuiMouseButton_Left) || ImGui::IsMouseClicked(ImGuiMouseButton_Right)
             || ImGui::IsMouseClicked(ImGuiMouseButton_Middle));
@@ -95,8 +97,8 @@ void SUICanvas::Image(uint64 TextureId, FVector2 Min, FVector2 Max, FColor Tint,
     const ImTextureRef Texture(static_cast<ImTextureID>(TextureId));
     if (Angle == 0.0f)
     {
-        DrawList->AddImage(Texture, FUIImGui::ToVec2(Origin + Min), FUIImGui::ToVec2(Origin + Max), {0.0f, 0.0f},
-            {1.0f, 1.0f}, FUIImGui::ToU32(Tint));
+        DrawList->AddImage(Texture, FUIImGui::ToVec2(Origin + Min), FUIImGui::ToVec2(Origin + Max), ImVec2(0.0f, 0.0f),
+            ImVec2(1.0f, 1.0f), FUIImGui::ToU32(Tint));
         return;
     }
     // The corners turned about the center; screen y points down, so the turn goes the other way
@@ -104,10 +106,10 @@ void SUICanvas::Image(uint64 TextureId, FVector2 Min, FVector2 Max, FColor Tint,
     const FVector2 Half = (Max - Min) * 0.5f;
     const auto Corner = [&](float X, float Y)
     {
-        return FUIImGui::ToVec2(Center + FVector2{X * Half.X, Y * Half.Y}.Rotated(-Angle));
+        return FUIImGui::ToVec2(Center + FVector2(X * Half.X, Y * Half.Y).Rotated(-Angle));
     };
     DrawList->AddImageQuad(Texture, Corner(-1.0f, -1.0f), Corner(1.0f, -1.0f), Corner(1.0f, 1.0f), Corner(-1.0f, 1.0f),
-        {0.0f, 0.0f}, {1.0f, 0.0f}, {1.0f, 1.0f}, {0.0f, 1.0f}, FUIImGui::ToU32(Tint));
+        ImVec2(0.0f, 0.0f), ImVec2(1.0f, 0.0f), ImVec2(1.0f, 1.0f), ImVec2(0.0f, 1.0f), FUIImGui::ToU32(Tint));
 }
 
 void SUICanvas::ImagePart(
@@ -115,6 +117,17 @@ void SUICanvas::ImagePart(
 {
     DrawList->AddImage(ImTextureRef(static_cast<ImTextureID>(TextureId)), FUIImGui::ToVec2(Origin + Min),
         FUIImGui::ToVec2(Origin + Max), FUIImGui::ToVec2(UvMin), FUIImGui::ToVec2(UvMax), FUIImGui::ToU32(Tint));
+}
+
+void SUICanvas::SetSharpPixels(bool bSharp) const
+{
+    // Without a renderer, as in tests, there is nothing to tell
+    const ImGuiPlatformIO& Platform = ImGui::GetPlatformIO();
+    const ImDrawCallback Sampler = bSharp ? Platform.DrawCallback_SetSamplerNearest : Platform.DrawCallback_SetSamplerLinear;
+    if (Sampler != nullptr)
+    {
+        DrawList->AddCallback(Sampler, nullptr);
+    }
 }
 
 void SUICanvas::Icon(EUIIcon Icon, FVector2 Center, float Height, FColor Color) const
@@ -130,26 +143,14 @@ void SUICanvas::Icon(EUIIcon Icon, FVector2 Center, float Height, FColor Color) 
 
 FUIDrop SUICanvas::GetDrop(FStringView Type, bool bHideDragPicture) const
 {
-    // A drop target over the whole canvas, which takes the payload before it is let go, to show it is welcome
-    FUIDrop Drop;
+    // A drop target over the whole canvas
     if (WidgetId == 0
         || !ImGui::BeginDragDropTargetCustom(
             ImRect(FUIImGui::ToVec2(Origin), FUIImGui::ToVec2(Origin + Size)), WidgetId))
     {
-        return Drop;
+        return FUIDrop();
     }
-    const FString TypeText(Type);
-    if (const ImGuiPayload* const Payload = ImGui::AcceptDragDropPayload(TypeText.GetCStr(),
-            ImGuiDragDropFlags_AcceptBeforeDelivery | ImGuiDragDropFlags_AcceptNoDrawDefaultRect
-                | (bHideDragPicture ? ImGuiDragDropFlags_AcceptNoPreviewTooltip : 0)))
-    {
-        Drop.bOver = true;
-        Drop.bDropped = Payload->IsDelivery();
-        Drop.Payload =
-            FString(FStringView(static_cast<const char*>(Payload->Data), static_cast<int32>(Payload->DataSize)));
-    }
-    ImGui::EndDragDropTarget();
-    return Drop;
+    return FUIImGui::TakeDrop(Type, bHideDragPicture);
 }
 
 bool SUICanvas::BeginDragSource(FStringView Type, FStringView Payload) const
@@ -287,7 +288,7 @@ float SUICanvas::TextLines(FVector2 Position, float InWidth, int32 MaxLines, FSt
         const char* LineEnd = Font->CalcWordWrapPosition(FontSize, Cursor, End, Width);
         LineEnd = LineEnd > Cursor ? LineEnd : End;
 
-        // A word cut in two breaks where a capital starts one of its parts, so "MaterialSpheres" splits as two words
+        // A word cut in two breaks where a capital starts one of its parts
         if (LineEnd < End && *LineEnd != ' ' && *(LineEnd - 1) != ' ')
         {
             for (const char* Split = LineEnd; Split > Cursor + 1 && *(Split - 1) != ' '; --Split)

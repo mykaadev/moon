@@ -7,19 +7,7 @@
 #include <meta>
 #include <type_traits>
 
-// Writes and reads values as bytes, member by member through reflection: numbers, enums, bools,
-// strings, TArrays, C arrays, TStaticArrays and structs without bases, nested to any depth. Runs
-// of plain numbers are copied as they are in memory. Reading checks every length and every bool
-// and fails, instead of reading past the end, on bytes that are cut short; numbers and enums are
-// taken as they are, so a file that must catch damage carries a hash of its bytes. HashLayout
-// names the layout of a type, so a file can carry it and refuse data written for an older layout
-//
-//     TArray<uint8> Bytes;
-//     FBinary::Write(Bytes, Data);
-//     FBinary::FReader Reader{Bytes};
-//     FMeshData Copy;
-//     const bool bRead = FBinary::Read(Reader, Copy) && Reader.GetLeft() == 0;
-//     static constexpr uint64 Layout = FBinary::HashLayout<FMeshData>();
+// Writes and reads values as bytes through reflection, failing safely on cut-short data
 class FBinary final
 {
 public: // Types
@@ -27,7 +15,7 @@ public: // Types
     struct FReader final
     {
         /** The bytes read from */
-        TArrayView<const uint8> Bytes{};
+        TArrayView<const uint8> Bytes;
 
         /** How many of them are read */
         int32 Offset = 0;
@@ -41,7 +29,7 @@ public: // Types
             return TArrayView<const uint8>(Bytes.GetData() + Offset, GetLeft());
         }
 
-        /** Moves past the next Count bytes and views them in OutBytes; false, reading nothing, when fewer are left */
+        /** Moves past the next Count bytes and views them in OutBytes */
         [[nodiscard]] bool TakeView(int32 Count, TArrayView<const uint8>& OutBytes)
         {
             if (Count < 0 || Count > GetLeft())
@@ -72,7 +60,7 @@ public: // Types
 public: // Functions
     FBinary() = delete;
 
-    /** Adds Value to Bytes: plain numbers and runs of them as they are in memory, everything else member by member */
+    /** Adds Value to Bytes: numbers as in memory, else member by member */
     template <typename Type>
     static void Write(TArray<uint8>& Bytes, const Type& Value);
 
@@ -89,7 +77,7 @@ private: // Functions
     template <typename Type>
     [[nodiscard]] static bool ReadList(FReader& Reader, Type& List);
 
-    /** True when Type is numbers only, with no gaps between them, so its bytes can be copied as they are */
+    /** True when Type is numbers only, so its bytes can be copied as they are */
     template <typename Type>
     [[nodiscard]] static consteval bool IsBlock();
 

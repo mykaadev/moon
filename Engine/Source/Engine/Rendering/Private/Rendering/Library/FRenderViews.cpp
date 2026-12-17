@@ -1,12 +1,14 @@
 #include "Rendering/Library/FRenderViews.h"
 
+#include "Debug/MDebugCategories.h"
 #include "Debug/MDebugDraw.h"
+#include "Modules/MRegistries.h"
 #include "Rendering/Library/FDebugShapes.h"
+#include "Rendering/MRenderViews.h"
 #include "Rendering/MRenderer.h"
 #include "World/MWorld.h"
 
-// The false-color ramp, darkest first: one color below LowestStop, one per whole stop, one above
-// HighestStop
+// The false-color ramp, darkest first, one color per whole stop
 static constexpr uint32 FalseColors[] = {
     0x1E0B2E, // crushed to black
     0x4B1D78, // -5
@@ -23,9 +25,8 @@ static constexpr uint32 FalseColors[] = {
     0xFFFFFF, // clipped to white
 };
 
-// What each layer of surface adds to a pixel in Complexity, in display space: one layer is dark
-// red, four are red, eight orange, sixteen yellow, and past sixty-four every channel is full
-static constexpr FColor ComplexityRamp[] = {{64, 20, 5, 255}};
+// Complexity view colors by surface layers, from dark red at one to full past sixty-four
+static constexpr FColor ComplexityRamp[] = {FColor(64, 20, 5, 255)};
 
 // The mip level view's colors, from full size to the eighth level and smaller
 static constexpr FColor MipRamp[] = {
@@ -40,7 +41,7 @@ static constexpr FColor MipRamp[] = {
 };
 static constexpr FStringView MipLabels[] = {"0", "1", "2", "3", "4", "5", "6", "7+"};
 
-// The level of detail view's labels, in the mip level view's colors: the full mesh, then each simpler level
+// The level of detail view's labels: the full mesh, then each simpler level
 static constexpr FStringView LodLabels[] = {"Full", "1", "2", "3", "4", "5", "6", "7"};
 
 // The shadow cascade view's colors, from the nearest cascade
@@ -48,14 +49,12 @@ static constexpr FColor CascadeRamp[] = {
     FColor::FromHex(0xDE3A2E), FColor::FromHex(0x4CB848), FColor::FromHex(0x2F78DE), FColor::FromHex(0xE6D04A)};
 static constexpr FStringView CascadeLabels[] = {"1", "2", "3", "4"};
 
-// The shadow region view's colors: past the shadows, drawn every frame, kept, drawn again this frame, and a caster
-// moving lately
+// The shadow region view's colors, one per region state
 static constexpr FColor RegionRamp[] = {FColor::FromHex(0x737373), FColor::FromHex(0x2F78DE), FColor::FromHex(0x4CB848),
     FColor::FromHex(0xDE3A2E), FColor::FromHex(0xE8B321)};
 static constexpr FStringView RegionLabels[] = {"None", "Every frame", "Kept", "Redrawn", "Moving caster"};
 
-// The moved view's colors: what moved this step, and the gray of what stayed still, which really follows each surface's
-// brightness
+// The moved view's colors: what moved this step, and the gray of what stayed still
 static constexpr FColor MovedRamp[] = {FColor::FromHex(0xF2332A), FColor::FromHex(0x737373)};
 static constexpr FStringView MovedLabels[] = {"Moved", "Still"};
 
@@ -63,8 +62,7 @@ static constexpr FStringView MovedLabels[] = {"Moved", "Still"};
 static constexpr FColor UploadedRamp[] = {FColor::FromHex(0xF29E4C), FColor::FromHex(0x737373)};
 static constexpr FStringView UploadedLabels[] = {"Sent", "Kept"};
 
-// The colors and labels of the occlusion view: drawn because the camera saw it last frame, then found by the second
-// test
+// The colors and labels of the occlusion view
 static constexpr FColor OcclusionRamp[] = {FColor::FromHex(0x4C8DF2), FColor::FromHex(0xF29E4C)};
 static constexpr FStringView OcclusionLabels[] = {"Seen last frame", "Found this frame"};
 
@@ -80,123 +78,123 @@ static constexpr FColor FrozenColor = FColor::FromHex(0x4FD1E6);
 // The color the reach of lights is drawn in
 static constexpr FColor RangeColor = FColor::FromHex(0xF29E4C);
 
-// The color of the mesh parts overlay, and in its legend of the drawn parts, which each take a color of their own
+// The color of the mesh parts overlay and its legend of drawn parts
 static constexpr FColor PartColor = FColor::FromHex(0x86A9F4);
 
-// How far the frozen frustum's lines reach, in centimeters: a view with perspective sees without end, and one without
-// sees both ways around its eye
+// How far the frozen frustum's lines reach, in centimeters
 static constexpr float FrozenDepth = 10000.0f;
 
-// The menu group of the modes
-static constexpr FStringView ModeGroup = "View Mode";
-
-const FRenderViews::FModeView FRenderViews::Modes[] = {
-    {.Name = LitMode, .Label = "Lit", .ViewMode = ESceneViewMode::Lit},
-    {.Name = "unlit", .Label = "Unlit", .ViewMode = ESceneViewMode::Unlit},
-    {.Name = WireframeMode, .Label = "Wireframe", .ViewMode = ESceneViewMode::Wireframe},
-    {.Name = "lighting", .Label = "Lighting", .ViewMode = ESceneViewMode::Lighting},
-    {.Name = "complexity", .Label = "Complexity", .ViewMode = ESceneViewMode::Complexity, .Colors = ComplexityRamp},
-    {.Name = "exposure", .Label = "Exposure False Color", .ViewMode = ESceneViewMode::ExposureFalseColor},
-    {.Name = "draws", .Label = "Draws", .ViewMode = ESceneViewMode::Draws},
-    {.Name = "instances", .Label = "Instances", .ViewMode = ESceneViewMode::Instances},
-    {.Name = "mips",
-        .Label = "Mip Levels",
-        .ViewMode = ESceneViewMode::MipLevels,
-        .Colors = MipRamp,
-        .Labels = MipLabels,
-        .bNoValue = true},
-    {.Name = "cascades",
-        .Label = "Shadow Cascades",
-        .ViewMode = ESceneViewMode::ShadowCascades,
-        .Colors = CascadeRamp,
-        .Labels = CascadeLabels,
-        .bNoValue = true},
-    {.Name = "shadow.regions",
-        .Label = "Shadow Regions Redrawn",
-        .ViewMode = ESceneViewMode::ShadowRegions,
-        .Colors = RegionRamp,
-        .Labels = RegionLabels},
-    {.Name = "moved", .Label = "Moved", .ViewMode = ESceneViewMode::Moved, .Colors = MovedRamp, .Labels = MovedLabels},
-    {.Name = "lod",
-        .Label = "Levels of Detail",
-        .ViewMode = ESceneViewMode::Lod,
-        .Colors = MipRamp,
-        .Labels = LodLabels},
-    {.Name = "uploaded",
-        .Label = "Instances Uploaded",
-        .ViewMode = ESceneViewMode::Uploaded,
-        .Colors = UploadedRamp,
-        .Labels = UploadedLabels},
-    {.Name = "occlusion",
-        .Label = "Occlusion",
-        .ViewMode = ESceneViewMode::Occlusion,
-        .Colors = OcclusionRamp,
-        .Labels = OcclusionLabels},
-};
-
-void FRenderViews::AddViews(MDebugDraw& Debug)
+void FRenderViews::RegisterViews(MRegistries& Registries)
 {
-    for (const FModeView& Mode : Modes)
-    {
-        Debug.AddCategory({.Name = FString(Mode.Name),
-            .Label = FString(Mode.Label),
-            .Group = FString(ModeGroup),
-            .bMode = true,
-            .Legend = GetLegend(Mode)});
-    }
-    Debug.AddCategory({.Name = FString(ProbeCategory),
-        .Label = "Brightness Probe",
-        .Group = "Light",
-        .Color = FColor::FromHex(0xE6D04A)});
-    Debug.AddCategory(
-        {.Name = FString(RangesCategory), .Label = "Light Ranges", .Group = "Light", .Color = RangeColor});
-    Debug.AddCategory(
-        {.Name = FString(FreezeCategory), .Label = "Frozen Culling", .Group = "Rendering", .Color = FrozenColor});
-    Debug.AddCategory(
-        {.Name = FString(VolumesCategory), .Label = "Cascade Volumes", .Group = "Rendering", .Color = CascadeRamp[0]});
-    Debug.AddCategory({.Name = FString(PartsCategory),
-        .Label = "Mesh Parts",
-        .Group = "Meshes",
-        .Color = PartColor,
-        .Legend = {
-            {.Color = PartColor, .Label = "Drawn, a color each"},
-            {.Color = MissingPartColor, .Label = "Not in its mesh"},
-            {.Color = UndrawnPartColor, .Label = "Drawn by no entity"},
-        }});
-    Debug.AddCategory({.Name = FString(TexturesCategory),
-        .Label = "Resident Textures",
-        .Group = "Rendering",
-        .Color = FColor::FromHex(0xC2A6F4)});
+    AddMode(Registries, MRenderViews::Lit, 1);
+    AddMode(Registries, FRenderViewDesc("unlit", "Unlit", ESceneViewMode::Unlit), 2);
+    AddMode(Registries, FRenderViewDesc(FName::FromRuntime(WireframeMode), "Wireframe", ESceneViewMode::Wireframe), 3);
+    AddMode(Registries, FRenderViewDesc("lighting", "Lighting", ESceneViewMode::Lighting), 4);
+
+    FRenderViewDesc Complexity("complexity", "Complexity", ESceneViewMode::Complexity);
+    Complexity.Ramp = ComplexityRamp;
+    AddMode(Registries, MoveTemp(Complexity), 5);
+
+    AddMode(Registries, FRenderViewDesc("exposure", "Exposure False Color", ESceneViewMode::ExposureFalseColor));
+    AddMode(Registries, FRenderViewDesc("draws", "Draws", ESceneViewMode::Draws));
+    AddMode(Registries, FRenderViewDesc("instances", "Instances", ESceneViewMode::Instances));
+
+    FRenderViewDesc Mips("mips", "Mip Levels", ESceneViewMode::MipLevels);
+    Mips.Ramp = MipRamp;
+    Mips.Labels = MipLabels;
+    Mips.bNoValue = true;
+    AddMode(Registries, MoveTemp(Mips));
+
+    FRenderViewDesc Cascades("cascades", "Shadow Cascades", ESceneViewMode::ShadowCascades);
+    Cascades.Ramp = CascadeRamp;
+    Cascades.Labels = CascadeLabels;
+    Cascades.bNoValue = true;
+    AddMode(Registries, MoveTemp(Cascades));
+
+    FRenderViewDesc Regions("shadow.regions", "Shadow Regions Redrawn", ESceneViewMode::ShadowRegions);
+    Regions.Ramp = RegionRamp;
+    Regions.Labels = RegionLabels;
+    AddMode(Registries, MoveTemp(Regions));
+
+    FRenderViewDesc Moved("moved", "Moved", ESceneViewMode::Moved);
+    Moved.Ramp = MovedRamp;
+    Moved.Labels = MovedLabels;
+    AddMode(Registries, MoveTemp(Moved));
+
+    FRenderViewDesc Levels("lod", "Levels of Detail", ESceneViewMode::Lod);
+    Levels.Ramp = MipRamp;
+    Levels.Labels = LodLabels;
+    AddMode(Registries, MoveTemp(Levels));
+
+    FRenderViewDesc Uploaded("uploaded", "Instances Uploaded", ESceneViewMode::Uploaded);
+    Uploaded.Ramp = UploadedRamp;
+    Uploaded.Labels = UploadedLabels;
+    AddMode(Registries, MoveTemp(Uploaded));
+
+    FRenderViewDesc Occlusion("occlusion", "Occlusion", ESceneViewMode::Occlusion);
+    Occlusion.Ramp = OcclusionRamp;
+    Occlusion.Labels = OcclusionLabels;
+    AddMode(Registries, MoveTemp(Occlusion));
+
+    MDebugCategories& Categories = Registries.GetRegistry<MDebugCategories>();
+    Categories.Register(
+        FDebugCategory(FName::FromRuntime(ProbeCategory), "Brightness Probe", "Light", FColor::FromHex(0xE6D04A)));
+    Categories.Register(FDebugCategory(FName::FromRuntime(RangesCategory), "Light Ranges", "Light", RangeColor));
+    Categories.Register(FDebugCategory(FName::FromRuntime(FreezeCategory), "Frozen Culling", "Rendering", FrozenColor));
+    Categories.Register(
+        FDebugCategory(FName::FromRuntime(VolumesCategory), "Cascade Volumes", "Rendering", CascadeRamp[0]));
+
+    FDebugCategory Parts(FName::FromRuntime(PartsCategory), "Mesh Parts", "Meshes", PartColor);
+    Parts.Legend.Add(FDebugLegendEntry(PartColor, "Drawn, a color each"));
+    Parts.Legend.Add(FDebugLegendEntry(MissingPartColor, "Not in its mesh"));
+    Parts.Legend.Add(FDebugLegendEntry(UndrawnPartColor, "Drawn by no entity"));
+    Categories.Register(MoveTemp(Parts));
+
+    Categories.Register(
+        FDebugCategory(FName::FromRuntime(TexturesCategory), "Resident Textures", "Rendering", FColor::FromHex(0xC2A6F4)));
 }
 
-TArray<FDebugLegendEntry> FRenderViews::GetLegend(const FModeView& Mode)
+void FRenderViews::AddMode(MRegistries& Registries, FRenderViewDesc Desc, int32 BarOrder)
+{
+    ENGINE_CHECKF(Desc.Labels.Num() <= Desc.Ramp.Num(),
+        "The view mode '{}' has {} labels but only {} colors. Give each label its color in the ramp.", Desc.Label,
+        Desc.Labels.Num(), Desc.Ramp.Num());
+    FDebugCategory Category(Desc.Name, Desc.Label, MRenderViews::Group);
+    Category.bMode = true;
+    Category.BarOrder = BarOrder;
+    Category.Legend = GetLegend(Desc);
+    Registries.GetRegistry<MDebugCategories>().Register(MoveTemp(Category));
+    Registries.GetRegistry<MRenderViews>().Register(MoveTemp(Desc));
+}
+
+TArray<FDebugLegendEntry> FRenderViews::GetLegend(const FRenderViewDesc& Mode)
 {
     TArray<FDebugLegendEntry> Legend;
-    if (Mode.ViewMode == ESceneViewMode::ExposureFalseColor)
+    if (Mode.Output == ESceneViewMode::ExposureFalseColor)
     {
         // A swatch per whole stop; the ends stand for everything past them
         for (int32 Stop = LowestStop - 1; Stop <= HighestStop + 1; ++Stop)
         {
-            Legend.Add({.Color = GetFalseColor(Stop), .Label = GetStopLabel(Stop)});
+            Legend.Add(FDebugLegendEntry(GetFalseColor(Stop), GetStopLabel(Stop)));
         }
     }
-    if (Mode.ViewMode == ESceneViewMode::Complexity)
+    if (Mode.Output == ESceneViewMode::Complexity)
     {
         const TArrayView<const int32> AllLayers(ComplexityLegendLayers);
         for (const int32 Layers : AllLayers)
         {
             const bool bLast = Layers == AllLayers[AllLayers.Num() - 1];
-            Legend.Add({.Color = GetComplexityColor(Layers),
-                .Label = bLast ? FString::Format("{}+", Layers) : FString::Format("{}", Layers)});
+            const FString Label = bLast ? FString::Format("{}+", Layers) : FString::Format("{}", Layers);
+            Legend.Add(FDebugLegendEntry(GetComplexityColor(Layers), Label));
         }
     }
     for (int32 Index = 0; Index < Mode.Labels.Num(); ++Index)
     {
-        Legend.Add({.Color = Mode.Colors[Index], .Label = FString(Mode.Labels[Index])});
+        Legend.Add(FDebugLegendEntry(Mode.Ramp[Index], Mode.Labels[Index]));
     }
     if (Mode.bNoValue)
     {
-        Legend.Add({.Color = NoValueColor, .Label = "None"});
+        Legend.Add(FDebugLegendEntry(NoValueColor, "None"));
     }
     return Legend;
 }
@@ -216,10 +214,8 @@ void FRenderViews::FreezeCulling(const MDebugDraw* Debug, const MWorld& World, F
     }
     if (!Frozen.IsSet())
     {
-        // The frustum's corners: with perspective from the near plane out, without from behind the eye to as far in
-        // front
-        const bool bPerspective = View.Projection == ECameraProjection::Perspective;
-        const float Depths[2] = {bPerspective ? FMath::Max(View.NearClip, 0.01f) : -FrozenDepth, FrozenDepth};
+        // The frustum's corners: from the near plane with perspective, from behind the eye without
+        const float Depths[2] = {View.IsPerspective() ? FMath::Max(View.NearClip, 0.01f) : -FrozenDepth, FrozenDepth};
         const FVector Forward = View.Rotation.RotateVector(FVector::Forward());
         const FVector Right = View.Rotation.RotateVector(FVector::Right());
         const FVector Up = View.Rotation.RotateVector(FVector::Up());
@@ -278,7 +274,7 @@ void FRenderViews::DrawLightRange(MRenderer& Renderer, const FRenderLight& Light
         return;
     }
 
-    // A spot light: the rim of each cone where it meets the range, and four lines out to the outer rim
+    // A spot light: the rim of each cone at the range, and four lines to the outer rim
     const float CosOuter = FMath::Max(Light.CosOuter, 0.0f);
     const float CosInner = Light.CosInner;
     const float SinOuter = FMath::Sqrt(1.0f - CosOuter * CosOuter);
@@ -313,7 +309,7 @@ TStaticArray<FPlane, 6> FRenderViews::GetCullPlanes(const FSceneView& View, cons
         return ViewProjection.GetViewPlanes();
     }
 
-    // The frozen planes are relative to the frozen eye; a point relative to this eye is CullEyeOffset more from it
+    // The frozen planes are relative to the frozen eye, not this one
     TStaticArray<FPlane, 6> Planes = View.CullViewProjection.GetValue().GetViewPlanes();
     for (FPlane& Plane : Planes)
     {
@@ -322,28 +318,15 @@ TStaticArray<FPlane, 6> FRenderViews::GetCullPlanes(const FSceneView& View, cons
     return Planes;
 }
 
-ESceneViewMode FRenderViews::FindMode(FStringView Mode)
+void FRenderViews::SetMode(const FRenderViewDesc& Mode, FSceneView& View)
 {
-    for (const FModeView& Known : Modes)
-    {
-        if (Known.Name.Equals(Mode, ECaseSensitivity::Insensitive))
-        {
-            return Known.ViewMode;
-        }
-    }
-    return ESceneViewMode::Lit;
+    View.ViewMode = Mode.Output;
+    View.Ramp = Mode.Ramp;
 }
 
-TArrayView<const FColor> FRenderViews::GetRamp(ESceneViewMode Mode)
+TArrayView<const FColor> FRenderViews::GetCascadeColors()
 {
-    for (const FModeView& Known : Modes)
-    {
-        if (Known.ViewMode == Mode)
-        {
-            return Known.Colors;
-        }
-    }
-    return {};
+    return CascadeRamp;
 }
 
 FColor FRenderViews::GetHashColor(uint32 Value)
@@ -357,7 +340,7 @@ FColor FRenderViews::GetHashColor(uint32 Value)
     {
         return static_cast<uint8>(64 + ((Hash >> Shift) & 0xFF) * 191 / 255);
     };
-    return {Channel(8), Channel(16), Channel(24), 255};
+    return FColor(Channel(8), Channel(16), Channel(24), 255);
 }
 
 bool FRenderViews::HasSceneLight(ESceneViewMode Mode)
@@ -378,7 +361,7 @@ FColor FRenderViews::GetComplexityColor(int32 Layers)
     {
         return static_cast<uint8>(FMath::Min(static_cast<int32>(Channel) * FMath::Max(Layers, 0), 255));
     };
-    return {Add(Step.R), Add(Step.G), Add(Step.B), 255};
+    return FColor(Add(Step.R), Add(Step.G), Add(Step.B), 255);
 }
 
 FColor FRenderViews::GetFalseColor(int32 Stop)

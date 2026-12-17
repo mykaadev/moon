@@ -2,43 +2,47 @@
 
 #include "Assets/FAssetId.h"
 #include "Assets/MAssetRegistry.h"
-#include "Commands/CommandsTypes.h"
+#include "Commands/AuthoringCommandsTypes.h"
 #include "Commands/MCommands.h"
 #include "CoreMinimal.h"
 
-// The commands that change the project's assets as files: they import, rename, duplicate, move and delete assets, and
-// cook models for faster loads. Import copies a file into Content and gives it a .meta file with a new id. An asset
-// keeps its id through a rename or a move, because the id lives in its .meta file, which goes with it; a duplicate gets
-// a new id. A scene or a prefab moves with its folder and its objects. Delete moves the files to the project's
-// Saved/Deleted folder, and refuses while something still points at the asset, unless --force is given. The open scene
-// cannot be renamed, moved or deleted. These commands change files, not the world, so they have no undo. An asset is
-// named by its id, its path in Content with or without the extension, or its name when that is unique
-//
-//     FAssetCommands::Register(Commands, {.Assets = &Registry, .Scene = &Scene, .Types = &Types, .ProjectFile = File});
-//     Commands.RunLine("asset.rename Sprites/Ship --name=Lander", EChangeSource::Console);
+// The commands that change project assets as files
 class FAssetCommands final
 {
 public: // Functions
     FAssetCommands() = delete;
 
     /** Registers the commands in Commands */
-    static void Register(MCommands& Commands, const FAssetCommandContext& Context);
+    static void Register(MCommands& Commands, const FAuthoringCommandContext& Context);
 
-    /** Every place that points at Id: the open scene's entities, the other scenes' objects, data and input files, and
-     *  the project file */
-    [[nodiscard]] static TArray<FAssetReference> FindReferences(FAssetId Id, const FAssetCommandContext& Context);
+    /** Registers the commands that change whole folders in Commands */
+    static void RegisterFolders(MCommands& Commands, const FAuthoringCommandContext& Context);
 
-    /** The assets that the asset Id points at: for a scene, those its objects use; for a data or input file, those it
-     *  names */
-    [[nodiscard]] static TArray<FAssetId> FindDependencies(FAssetId Id, const FAssetCommandContext& Context);
+    /** The files that asset.import would import with Arguments */
+    [[nodiscard]] static TResult<TArray<FAssetImport>> PlanImport(
+        const MCommandArguments& Arguments, const FAuthoringCommandContext& Context);
 
-    /** True for an asset that is a folder of objects with its file inside: a scene or a prefab */
-    [[nodiscard]] static bool IsFolderAsset(EAssetType Type);
+    /** Every place that points at Id */
+    [[nodiscard]] static FAssetUsers FindUsers(FAssetId Id, const FAuthoringCommandContext& Context);
 
-    /** Why Name cannot name a file, a prefab or another asset, called Noun in the error, such as "a prefab", if it
-     *  cannot: empty, with spaces around it, a dot or two dots alone, or with slashes or colons */
+    /** Every place outside the assets Ids that points at one of them */
+    [[nodiscard]] static FAssetUsers FindUsers(
+        TArrayView<const FAssetId> Ids, const FAuthoringCommandContext& Context);
+
+    /** The assets that Id points at, such as those a scene's objects use or a file names */
+    [[nodiscard]] static TArray<FAssetId> FindDependencies(FAssetId Id, const FAuthoringCommandContext& Context);
+
+    /** Why Name cannot name a file, prefab or asset (Noun in the error); empty when it can */
     [[nodiscard]] static TResult<void> CheckName(FStringView Name, FStringView Noun);
 
-    /** Folder, a folder in Content such as Sprites/Ships, normalized; an error for a path that leaves Content */
-    [[nodiscard]] static TResult<FString> CheckFolder(FStringView Folder);
+    /** Why the asset Entry cannot take Name: not a file's name, or taken */
+    [[nodiscard]] static TResult<void> CheckRename(
+        const struct FAssetEntry& Entry, FStringView Name, const class MAssetRegistry& Assets);
+
+    /** The source file of the asset Entry once it is called Name */
+    [[nodiscard]] static FString GetRenamedPath(
+        const struct FAssetEntry& Entry, FStringView Name, const class MAssetRegistry& Assets);
+
+    /** Normalizes Folder under Content; errors on a path leaving Content */
+    [[nodiscard]] static TResult<FString> CheckFolder(FStringView Folder, const class MAssetRegistry& Assets);
 };

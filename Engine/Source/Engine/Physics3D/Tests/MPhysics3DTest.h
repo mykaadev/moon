@@ -2,10 +2,14 @@
 
 #include "Assets/MAssetLoader.h"
 #include "Assets/MAssetRegistry.h"
+#include "Assets/MAssetTypes.h"
 #include "Components/Data/Components.h"
+#include "Debug/MDebugCategories.h"
 #include "Debug/MDebugDraw.h"
 #include "Jobs/MJobSystem.h"
-#include "Physics3D/Debug/FPhysics3DDebug.h"
+#include "Modules/FTestRegistries.h"
+#include "Modules/MRegistries.h"
+#include "Physics3D/Library/FPhysics3DDebug.h"
 #include "Physics3D/MPhysics3D.h"
 
 #include <doctest/doctest.h>
@@ -16,31 +20,90 @@ class MPhysics3DTest final
 public: // Functions
     /** A world with physics, and World Settings with Gravity */
     explicit MPhysics3DTest(FVector Gravity = {}, MJobSystem* Jobs = nullptr)
-        : Registry(MAssetRegistry::Create("Physics3DTests-NoContent").StealValue()),
+        : Registry(MAssetRegistry::Create("Physics3DTests-NoContent", FTestRegistries::GetLinked().GetRegistry<MAssetTypes>()).StealValue()),
           Loader(MakeUnique<MAssetLoader>(*Registry, nullptr)),
-          World(MWorld::Create()),
-          Physics(World->AddSubsystem<MPhysics3D>(ETickGroup::Physics, Jobs, Loader.Get()))
+          World(MakeWorld(Session, Jobs, *Loader)),
+          Physics(World->AddSubsystem<MPhysics3D>(ETickGroup::Physics))
     {
         const MEntity Settings = World->CreateEntity("World Settings");
-        Settings.Add<FSceneSettingsComponent>();
-        Settings.Add<FPhysics3DSettings>({.Gravity = Gravity});
+        Settings.AddComponent<FSceneSettingsComponent>();
+        Settings.AddComponent<FPhysics3DSettings>().Gravity = Gravity;
     }
 
     /** An entity at Location, in centimeters */
     [[nodiscard]] MEntity Make(FStringView Name, FVector Location) const
     {
         const MEntity Entity = World->CreateEntity(Name);
-        Entity.Add<FTransformComponent>();
-        Entity.Edit<FTransformComponent>().Local.Location = Location;
+        Entity.AddComponent<FTransformComponent>();
+        Entity.EditComponent<FTransformComponent>().Local.Location = Location;
         return Entity;
     }
 
     /** A static box of Size whose top is at Height, around the origin */
-    MEntity MakeGround(float Height = 0.0f, FVector Size = {10000.0f, 10000.0f, 100.0f}) const
+    MEntity MakeGround(float Height = 0.0f, FVector Size = FVector(10000.0f, 10000.0f, 100.0f)) const
     {
-        const MEntity Ground = Make("Ground", {0.0f, 0.0f, Height - Size.Z * 0.5f});
-        Ground.Add<FCollider3DComponent>({.Shape = ECollider3DShape::Box, .Size = Size});
+        const MEntity Ground = Make("Ground", FVector(0.0f, 0.0f, Height - Size.Z * 0.5f));
+        Ground.AddComponent(MakeBoxCollider(Size));
         return Ground;
+    }
+
+    /** A box collider of Size, in centimeters */
+    [[nodiscard]] static FCollider3DComponent MakeBoxCollider(const FVector& Size)
+    {
+        FCollider3DComponent Collider;
+        Collider.Shape = ECollider3DShape::Box;
+        Collider.Size = Size;
+        return Collider;
+    }
+
+    /** A capsule collider of Radius, standing Height tall from end to end, in centimeters */
+    [[nodiscard]] static FCollider3DComponent MakeCapsuleCollider(float Radius, float Height)
+    {
+        FCollider3DComponent Collider;
+        Collider.Shape = ECollider3DShape::Capsule;
+        Collider.Radius = Radius;
+        Collider.Height = Height;
+        return Collider;
+    }
+
+    /** A collider of the collision of Mesh */
+    [[nodiscard]] static FCollider3DComponent MakeMeshCollider(FAssetId Mesh)
+    {
+        FCollider3DComponent Collider;
+        Collider.Shape = ECollider3DShape::Mesh;
+        Collider.Mesh = Mesh;
+        return Collider;
+    }
+
+    /** A height field from HeightMap, Size across, black to white over HeightRange in cm */
+    [[nodiscard]] static FCollider3DComponent MakeFieldCollider(FAssetId HeightMap, FVector2 Size, FVector2 HeightRange)
+    {
+        FCollider3DComponent Collider;
+        Collider.Shape = ECollider3DShape::HeightField;
+        Collider.Size = FVector(Size.X, Size.Y, 0.0f);
+        Collider.HeightMap = HeightMap;
+        Collider.HeightRange = HeightRange;
+        return Collider;
+    }
+
+    /** A ball of Radius, in centimeters, that only notices what is inside it */
+    [[nodiscard]] static FCollider3DComponent MakeSensorCollider(float Radius)
+    {
+        FCollider3DComponent Collider;
+        Collider.Radius = Radius;
+        Collider.bSensor = true;
+        return Collider;
+    }
+
+    /** A world whose session holds Loader, and Jobs when not null */
+    [[nodiscard]] static TUniquePtr<MWorld> MakeWorld(MSession& Session, MJobSystem* Jobs, MAssetLoader& Loader)
+    {
+        Session.Seed(Loader);
+        if (Jobs != nullptr)
+        {
+            Session.Seed(*Jobs);
+        }
+        return MWorld::Create(nullptr, EWorldType::Game, &Session);
     }
 
     /** Takes Steps fixed steps */
@@ -61,7 +124,9 @@ public: // Functions
         FMeshData Mesh;
         for (const FVector& Point : Points)
         {
-            Mesh.Vertices.Add({.Position = Point});
+            FMeshVertex Vertex;
+            Vertex.Position = Point;
+            Mesh.Vertices.Add(Vertex);
         }
         for (int32 Index = 0; Index < Points.Num(); ++Index)
         {
@@ -69,8 +134,36 @@ public: // Functions
             Mesh.Indices.Add(static_cast<uint32>((Index + 1) % Points.Num()));
             Mesh.Indices.Add(static_cast<uint32>((Index + 2) % Points.Num()));
         }
-        Mesh.Sections.Add({.IndexCount = static_cast<uint32>(Mesh.Indices.Num())});
+        AddSection(Mesh);
         return Mesh;
+    }
+
+    /** Adds to Mesh a section of all its indices */
+    static void AddSection(FMeshData& Mesh)
+    {
+        FMeshSection Section;
+        Section.IndexCount = static_cast<uint32>(Mesh.Indices.Num());
+        Mesh.Sections.Add(Section);
+    }
+
+    /** Adds to Mesh a node named Name at Location under Parent, or at the top for -1 */
+    static void AddNode(FMeshData& Mesh, FStringView Name, const FVector& Location, int32 Parent = -1)
+    {
+        FMeshNode Node;
+        Node.Name = FString(Name);
+        Node.Parent = Parent;
+        Node.Transform.Location = Location;
+        Mesh.Nodes.Add(MoveTemp(Node));
+    }
+
+    /** Adds to Mesh a collision piece of Shape around Points, placed by node Node */
+    static void AddPiece(FMeshData& Mesh, EMeshCollisionShape Shape, TArray<FVector> Points, int32 Node = -1)
+    {
+        FMeshCollision Piece;
+        Piece.Shape = Shape;
+        Piece.Node = Node;
+        Piece.Points = MoveTemp(Points);
+        Mesh.Collision.Add(MoveTemp(Piece));
     }
 
     /** The eight corners of a cube of Half on each side of the origin */
@@ -79,12 +172,12 @@ public: // Functions
         TArray<FVector> Corners;
         for (int32 Corner = 0; Corner < 8; ++Corner)
         {
-            Corners.Add(FVector{Half, Half, Half}.GetBoxCorner(Corner));
+            Corners.Add(FVector(Half, Half, Half).GetBoxCorner(Corner));
         }
         return Corners;
     }
 
-    /** Points on a ball of Radius in rings about Z, with its poles; with HalfLength, the halves part along X into a capsule */
+    /** Points on a ball of Radius in rings about Z; HalfLength turns it into a capsule */
     [[nodiscard]] static TArray<FVector> MakeBall(float Radius, float HalfLength, int32 Rings = 16, int32 Steps = 32)
     {
         TArray<FVector> Points;
@@ -94,15 +187,15 @@ public: // Functions
             for (int32 Step = 0; Step < Steps; ++Step)
             {
                 const float Around = 2.0f * FMath::Pi * static_cast<float>(Step) / static_cast<float>(Steps);
-                const FVector Point = FVector{FMath::Sin(Polar) * FMath::Cos(Around),
-                                          FMath::Sin(Polar) * FMath::Sin(Around), FMath::Cos(Polar)}
+                const FVector Point = FVector(FMath::Sin(Polar) * FMath::Cos(Around),
+                                          FMath::Sin(Polar) * FMath::Sin(Around), FMath::Cos(Polar))
                     * Radius;
                 const float Apart = Point.X > 0.001f ? HalfLength : (Point.X < -0.001f ? -HalfLength : 0.0f);
-                Points.Add(Point + FVector{Apart, 0.0f, 0.0f});
+                Points.Add(Point + FVector(Apart, 0.0f, 0.0f));
             }
         }
-        Points.Add({0.0f, 0.0f, Radius});
-        Points.Add({0.0f, 0.0f, -Radius});
+        Points.Add(FVector(0.0f, 0.0f, Radius));
+        Points.Add(FVector(0.0f, 0.0f, -Radius));
         return Points;
     }
 
@@ -117,18 +210,20 @@ public: // Functions
             const uint32 First = static_cast<uint32>(Mesh.Vertices.Num());
             for (const FVector& Corner : MakeCorners(Half))
             {
-                Mesh.Vertices.Add({.Position = Center + Corner});
+                FMeshVertex Vertex;
+                Vertex.Position = Center + Corner;
+                Mesh.Vertices.Add(Vertex);
             }
             for (const uint32 Index : Faces)
             {
                 Mesh.Indices.Add(First + Index);
             }
         }
-        Mesh.Sections.Add({.IndexCount = static_cast<uint32>(Mesh.Indices.Num())});
+        AddSection(Mesh);
         return Mesh;
     }
 
-    /** Takes Steps fixed steps, and gives the milliseconds a step spent in the trace zone Zone, on average; 0 when tracing is compiled out */
+    /** Averages the milliseconds per step spent in trace zone Zone; 0 when tracing is off */
     [[nodiscard]] double MeasureZone(FStringView Zone, int32 Steps) const
     {
         // The frame open now holds the zones of earlier steps: it is closed, then dropped
@@ -161,6 +256,9 @@ public: // Variables
     /** The meshes and height maps of colliders, which tests add */
     TUniquePtr<MAssetLoader> Loader;
 
+    /** The session the physics finds the loader and the jobs in */
+    MSession Session;
+
     /** The world */
     TUniquePtr<MWorld> World;
 
@@ -174,7 +272,7 @@ class MPhysics3DTestGate final : public MBehavior
 public: // Functions
     void OnSetup() override
     {
-        FBody3DEvents& Events = GetEntity().FindOrAdd<FBody3DEvents>();
+        FBody3DEvents& Events = GetEntity().FindOrAddComponent<FBody3DEvents>();
         Events.OnTouchBegin.Add(this, &MPhysics3DTestGate::OnEntered);
         Events.OnTouchEnd.Add(this, &MPhysics3DTestGate::OnLeft);
     }

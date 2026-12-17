@@ -8,7 +8,7 @@
 
 void FDebugShapes::Draw(MRenderer& Renderer, const FScenePlane& Plane, const FDebugShape& Shape)
 {
-    switch (Shape.Kind)
+    switch (Shape.Type)
     {
     case EDebugShape::Line:
     case EDebugShape::Circle:
@@ -26,11 +26,11 @@ void FDebugShapes::Draw(MRenderer& Renderer, const FScenePlane& Plane, const FDe
         }
 
         // Without one, a line or a circle of the 2D drawing, and a box as four of its lines
-        if (Shape.Kind == EDebugShape::Line)
+        if (Shape.Type == EDebugShape::Line)
         {
             Renderer.DrawWorldLine(Plane.ToPlane(Shape.From), Plane.ToPlane(Shape.To), Shape.Color);
         }
-        else if (Shape.Kind == EDebugShape::Circle)
+        else if (Shape.Type == EDebugShape::Circle)
         {
             Renderer.DrawWorldCircle(Plane.ToPlane(Shape.From), Shape.Radius, Shape.Color);
         }
@@ -62,7 +62,7 @@ TArray<FVector> FDebugShapes::GetPlaneSegments(const FScenePlane& Plane, const F
     const FVector2 Center = Plane.ToPlane(Shape.From);
     const float Depth = Plane.GetDepth(Shape.From);
     TArray<FVector2> Corners;
-    switch (Shape.Kind)
+    switch (Shape.Type)
     {
     case EDebugShape::Line: Corners = {Center, Plane.ToPlane(Shape.To)}; break;
     case EDebugShape::Circle:
@@ -79,7 +79,7 @@ TArray<FVector> FDebugShapes::GetPlaneSegments(const FScenePlane& Plane, const F
     {
         // The corners, turned with the box's facing: X along it, Y across
         const FVector2 Along = FVector2::FromAngle(Plane.ToPlaneAngle(Shape.Rotation)) * (Shape.Size.X * 0.5f);
-        const FVector2 Across = FVector2{-Along.Y, Along.X}.GetSafeNormal() * (Shape.Size.Y * 0.5f);
+        const FVector2 Across = FVector2(-Along.Y, Along.X).GetSafeNormal() * (Shape.Size.Y * 0.5f);
         const FVector2 Box[] = {
             Center + Along + Across, Center - Along + Across, Center - Along - Across, Center + Along - Across};
         for (int32 Index = 0; Index < 4; ++Index)
@@ -114,7 +114,7 @@ void FDebugShapes::DrawTexts(
     static constexpr float FontSize = 13.0f;
     for (const FDebugShape& Shape : Shapes)
     {
-        if (Shape.Kind != EDebugShape::Text)
+        if (Shape.Type != EDebugShape::Text)
         {
             continue;
         }
@@ -124,7 +124,7 @@ void FDebugShapes::DrawTexts(
             continue;
         }
         const FVector2 Position = Point.Screen - SUICanvas::MeasureText(Font, FontSize, Shape.Text) * 0.5f;
-        Canvas.Text(Font, FontSize, Position + FVector2{1.0f, 1.0f}, Shape.Text, FColor::Black().WithAlpha(180));
+        Canvas.Text(Font, FontSize, Position + FVector2(1.0f, 1.0f), Shape.Text, FColor::Black().WithAlpha(180));
         Canvas.Text(Font, FontSize, Position, Shape.Text, Shape.Color);
     }
 }

@@ -1,0 +1,13 @@
+[Object]
+Id = "7c3d8a8f-1c46-5b4e-9174-8e82b6ca952a"
+Name = "Tower 1"
+Format = 1
+
+[Components.Transform]
+Local.Location = [8500.0, -2600.0, 600.0]
+Local.Rotation = [0.0, -0.0, 0.347289, 0.937758]
+Local.Scale = [4.0, 4.0, 15.0]
+
+[Components.StaticMesh]
+Mesh = "4a40203b-7a97-4e2a-a2ef-15a40638ddd1"
+Material = "51724af6-748b-4efa-8403-921cc9a535c9"

@@ -2,14 +2,13 @@
 
 #if !ENGINE_BUILD_SHIPPING
 
+    #include "Application/Data/FApplicationPanels.h"
     #include "Application/MApplication.h"
     #include "Console/MConsole.h"
     #include "DeveloperTools/Library/FDeveloperConsole.h"
+    #include "Settings/MSettings.h"
     #include "UI/MUIContext.h"
     #include "UI/Widgets/SUI.h"
-
-// The id of the Console Variables panel
-static constexpr FStringView VariablesPanelId = "Debug.ConsoleVariables";
 
 SDeveloperConsole::SDeveloperConsole(MApplication& InApplication, TOptional<EKey> InToggleKey)
     : Application(InApplication)
@@ -25,25 +24,24 @@ SDeveloperConsole::~SDeveloperConsole()
 void SDeveloperConsole::Start()
 {
     FDeveloperConsole::Start(Data, Application);
-    Application.GetUI().GetPanels().Register({
-        .Id = FString(VariablesPanelId),
-        .Title = "Console Variables",
-        .Group = "Debug",
-        .Icon = EUIIcon::Settings,
-        .DefaultDock = EUIDock::Bottom,
-        .bOpenByDefault = false,
-        .Draw = [this]()
+    FUIPanelDesc Variables(FApplicationPanels::ConsoleVariables, "Console Variables");
+    Variables.Group = FUIPanelGroups::Debug;
+    Variables.MenuOrder = 30;
+    Variables.Icon = EUIIcon::Settings;
+    Variables.DefaultDock = EUIDock::Bottom;
+    Variables.bOpenByDefault = false;
+    Variables.Draw = [this]()
     {
         DrawVariablesPanel();
-    },
-    });
+    };
+    Application.GetUI().GetPanels().Register(MoveTemp(Variables));
 }
 
 void SDeveloperConsole::Stop()
 {
     if (Data.bStarted)
     {
-        Application.GetUI().GetPanels().Unregister(VariablesPanelId);
+        Application.GetUI().GetPanels().Unregister(FApplicationPanels::ConsoleVariables);
     }
     FDeveloperConsole::Stop(Data, Application);
 }
@@ -68,9 +66,9 @@ void SDeveloperConsole::DrawConsole()
     const FVector2 WorkSize = SUI::GetWorkSize();
     const float Height = FMath::Max(WorkSize.Y * 0.52f, SUI::Scaled(220.0f));
     ConsoleBottom = WorkPosition.Y + Height;
-    SUI::BeginOverlay("Console", WorkPosition, {WorkSize.X, Height}, EUIOverlay::Strip, true);
+    SUI::BeginOverlay("Console", WorkPosition, FVector2(WorkSize.X, Height), EUIOverlay::Strip, true);
     const float InputHeight = SUI::GetItemSpacing().Y * 3.0f + SUI::Scaled(2.0f) + SUI::GetFieldHeight(EUIFont::Mono) + SUI::Scaled(2.0f);
-    SUI::BeginLog("Output", {0.0f, SUI::GetAvailableSize().Y - InputHeight}, EUILog::Plain);
+    SUI::BeginLog("Output", FVector2(0.0f, SUI::GetAvailableSize().Y - InputHeight), EUILog::Plain);
     for (const FConsoleLine& Line : Application.GetConsole().GetLines())
     {
         SUI::LogLine(Line.Text, GetLineTone(Line.Tone));
@@ -116,9 +114,10 @@ void SDeveloperConsole::DrawConsole()
 void SDeveloperConsole::DrawSuggestions(float Top)
 {
     // Under the typed text, in the columns name, type, value and description
-    static constexpr FUIColumn Columns[] = {{"Name", 170.0f}, {"Type", 70.0f}, {"Value", 70.0f}, {"Description", 0.0f, 1.0f}};
+    static constexpr FUIColumn Columns[] = {FUIColumn::Fixed("Name", 170.0f), FUIColumn::Fixed("Type", 70.0f), FUIColumn::Fixed("Value", 70.0f), FUIColumn::Stretched("Description")};
     const float Width = FMath::Min(SUI::Scaled(520.0f), SUI::GetWorkSize().X - SUI::Scaled(34.0f));
-    SUI::BeginOverlay("ConsoleSuggestions", {SUI::GetWorkPosition().X + SUI::Scaled(24.0f), Top - SUI::Scaled(2.0f)}, {Width, 0.0f}, EUIOverlay::Popup, true);
+    SUI::BeginOverlay("ConsoleSuggestions", FVector2(SUI::GetWorkPosition().X + SUI::Scaled(24.0f),
+        Top - SUI::Scaled(2.0f)), FVector2(Width, 0.0f), EUIOverlay::Popup, true);
     if (SUI::BeginTable("Suggestions", Columns, SUI::GetTableHeight(Data.Suggestions.Num(), false), false))
     {
         for (int32 Index = 0; Index < Data.Suggestions.Num(); ++Index)
@@ -132,7 +131,7 @@ void SDeveloperConsole::DrawSuggestions(float Top)
             }
             SUI::TextMono(Suggestion.Label);
             SUI::TableColumn();
-            SUI::TextInFont(Suggestion.Type, EUIFont::MonoSmall, EUITone::Prefab);
+            SUI::TextInFont(Suggestion.Type, EUIFont::MonoSmall, EUITone::Code);
             SUI::TableColumn();
             SUI::TextMono(Suggestion.Value, EUITone::Warning);
             SUI::TableColumn();
@@ -156,8 +155,8 @@ void SDeveloperConsole::DrawStats()
 
     // The top-right corner of the game, between the docked panels and below the console
     const float Top = FMath::Max(SUI::GetCentralPosition().Y, Data.bOpen ? ConsoleBottom : 0.0f);
-    const FVector2 Position{SUI::GetCentralPosition().X + SUI::GetCentralSize().X - Width - SUI::Scaled(10.0f), Top + SUI::Scaled(10.0f)};
-    SUI::BeginOverlay("Stats", Position, {Width, 0.0f}, EUIOverlay::Corner, false);
+    const FVector2 Position = FVector2(SUI::GetCentralPosition().X + SUI::GetCentralSize().X - Width - SUI::Scaled(10.0f), Top + SUI::Scaled(10.0f));
+    SUI::BeginOverlay("Stats", Position, FVector2(Width, 0.0f), EUIOverlay::Corner, false);
     for (const FString& Line : Lines)
     {
         SUI::TextMono(Line, Line == "Insights paused" ? EUITone::Warning : EUITone::Ok);
@@ -167,26 +166,27 @@ void SDeveloperConsole::DrawStats()
 
 void SDeveloperConsole::DrawVariablesPanel()
 {
-    // The filter first, then which kinds of settings show
-    static constexpr FStringView Kinds[] = {"All", "Cheat", "Read at start"};
-    SUI::SetNextWidth(SUI::GetAvailableSize().X - SUI::GetSegmentedWidth(Kinds) - SUI::GetItemSpacing().X);
+    // The filter first, then which types of settings show
+    static constexpr FStringView EntryTypes[] = {"All", "Cheat", "Read at start"};
+    SUI::SetNextWidth(SUI::GetAvailableSize().X - SUI::GetSegmentedWidth(EntryTypes) - SUI::GetItemSpacing().X);
     FString Filter = Data.VariableFilter;
     if (SUI::SearchBox("Filter", Filter, "Filter, e.g. r. or game."))
     {
         FDeveloperConsole::SetVariableFilter(Data, Filter);
     }
     SUI::SameLine();
-    int32 Kind = Data.VariableKindFilter;
-    if (SUI::Segmented("Kind", Kinds, Kind))
+    int32 Type = Data.VariableTypeFilter;
+    if (SUI::Segmented("Type", EntryTypes, Type))
     {
-        FDeveloperConsole::SetVariableKind(Data, Kind);
+        FDeveloperConsole::SetVariableType(Data, Type);
     }
 
-    static constexpr FUIColumn Columns[] = {{"Name", 0.0f, 1.3f}, {"Value", 0.0f, 1.0f}, {"Default", 80.0f}, {"Set by", 104.0f}, {"Flags", 90.0f}};
+    static constexpr FUIColumn Columns[] = {FUIColumn::Stretched("Name", 1.3f), FUIColumn::Stretched("Value"), FUIColumn::Fixed("Default", 80.0f),
+        FUIColumn::Fixed("Set by", 104.0f), FUIColumn::Fixed("Flags", 90.0f)};
     const float FooterHeight = SUI::GetLineHeight(EUIFont::Text) + SUI::GetItemSpacing().Y * 4.0f + SUI::Scaled(8.0f);
     if (SUI::BeginTable("Variables", Columns, SUI::GetAvailableSize().Y - FooterHeight))
     {
-        for (const FSettingInfo& Setting : FDeveloperConsole::GetShownSettings(Data, Application.GetSettings()))
+        for (const FSettingInfo& Setting : FDeveloperConsole::GetShownSettings(Data, Application.GetSubsystem<MSettings>()))
         {
             DrawVariableRow(Setting);
         }
@@ -214,7 +214,7 @@ void SDeveloperConsole::DrawVariableRow(const FSettingInfo& Setting)
     if (Setting.Source == ESettingLayer::Console)
     {
         SUI::SameLine();
-        if (SUI::IconButton(EUIIcon::Reset, FString::Format("Undo the console's change to {}", Setting.Name)))
+        if (SUI::IconButton(EUIIcon::RotateCcw, FString::Format("Undo the console's change to {}", Setting.Name)))
         {
             FDeveloperConsole::ResetValue(Application, Setting.Name);
         }
@@ -237,7 +237,7 @@ void SDeveloperConsole::DrawVariableRow(const FSettingInfo& Setting)
 void SDeveloperConsole::DrawVariablesFooter()
 {
     static constexpr FStringView SaveLabel = "Save Changes to User";
-    const bool bHasUserFile = FDeveloperConsole::HasUserFile(Application.GetSettings());
+    const bool bHasUserFile = FDeveloperConsole::HasUserFile(Application.GetSubsystem<MSettings>());
     const float ButtonWidth = SUI::GetButtonWidth(SaveLabel);
 
     SUI::Separator();
@@ -250,7 +250,7 @@ void SDeveloperConsole::DrawVariablesFooter()
     SUI::SameLine();
     SUI::AlignRight(ButtonWidth);
     {
-        const SUIDisabledScope Disabled(!FDeveloperConsole::CanKeepChanges(Application.GetSettings()));
+        const SUIDisabledScope Disabled(!FDeveloperConsole::CanKeepChanges(Application.GetSubsystem<MSettings>()));
         if (SUI::Button(SaveLabel, EUIButton::Outline))
         {
             if (const TResult<void> Kept = FDeveloperConsole::KeepChanges(Application); Kept.IsError())
@@ -302,12 +302,16 @@ void SDeveloperConsole::DrawValueEditor(const FSettingInfo& Setting)
         return;
     }
 
-    // Numbers and text apply as soon as they are valid; while they are not, the field keeps what is typed.
-    // A value that differs from the default has the changed mark on its row
     FString Text = Setting.Value;
-    if (SUI::TextField(Setting.Name, Text, "", EUIFont::Mono, EUITone::Normal))
+    FUIValueField Options;
+    Options.Font = EUIFont::Mono;
+    Options.Check = [this, &Setting](FStringView Typed)
     {
-        (void)FDeveloperConsole::SetValue(Application, Setting.Name, Text);
+        return Application.GetSubsystem<MSettings>().CheckValue(Setting.Name, Typed);
+    };
+    if (SUI::ValueField(Setting.Name, Text, Options) == EUIFieldEvent::Submitted && Text != Setting.Value)
+    {
+        Apply(Text);
     }
 }
 
@@ -333,7 +337,7 @@ EUITone SDeveloperConsole::GetLayerTone(ESettingLayer Layer)
     case ESettingLayer::Project:     return EUITone::Accent;
     case ESettingLayer::Platform:    return EUITone::Accent;
     case ESettingLayer::User:        return EUITone::Ok;
-    case ESettingLayer::CommandLine: return EUITone::Prefab;
+    case ESettingLayer::CommandLine: return EUITone::Code;
     case ESettingLayer::Console:     return EUITone::Warning;
     }
     return EUITone::Muted;

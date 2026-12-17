@@ -14,7 +14,8 @@ FVector2 FFlipbooks::GetFramePosition(const FFlipbook& Flipbook, int32 Frame)
 {
     const int32 Columns = FMath::Max(Flipbook.Columns, 1);
     const int32 OnSheet = Flipbook.FirstFrame + Frame;
-    return {static_cast<float>(OnSheet % Columns) * Flipbook.FrameSize.X, static_cast<float>(OnSheet / Columns) * Flipbook.FrameSize.Y};
+    return FVector2(static_cast<float>(OnSheet % Columns) * Flipbook.FrameSize.X,
+        static_cast<float>(OnSheet / Columns) * Flipbook.FrameSize.Y);
 }
 
 TResult<FFlipbook> FFlipbooks::Parse(FStringView Text, FStringView FileName)

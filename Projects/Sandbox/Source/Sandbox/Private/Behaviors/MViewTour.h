@@ -3,9 +3,7 @@
 #include "CoreMinimal.h"
 #include "World/MBehavior.h"
 
-// Hands out console commands in turn, Seconds of game time apart, such as one debug view after
-// another, so its scene shows each view and a benchmark measures them all. The Sandbox takes each
-// command when its turn comes and runs it; after the last, the tour starts again
+// Hands out console commands in turn, Seconds of game time apart, so a scene shows each view
 class MViewTour final : public MBehavior
 {
 public: // Functions
@@ -19,7 +17,7 @@ public: // Functions
 private: // Variables
     /** The console commands, in the order they run, such as "show lod" */
     MPROPERTY(EditAnywhere)
-    TArray<FString> Commands{};
+    TArray<FString> Commands;
 
     /** How long each command's turn lasts, in game time */
     MPROPERTY(EditAnywhere, ClampMin(0.1f), Units("s"))

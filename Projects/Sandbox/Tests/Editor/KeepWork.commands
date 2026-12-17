@@ -1,0 +1,41 @@
+# Nothing a person did gets lost: each tab, Play and Stop keep the selection, and the scene's keys stay out of the
+# Content Browser. The scene is never saved, so the test leaves the project as it was
+scene.open --scene=Scenes/Rendering/LightReference
+entity.create --name=First --location=[0, 0, 100]
+entity.create --name=Second --location=[0, 200, 100]
+select First, Second
+prefab.edit --prefab=Prefabs/Editor/Marker
+script.expect --document=Marker
+script.wait --frames=2
+view.nextTab
+script.expect --selected=First
+script.expect --selected=Second
+# The playing copies are selected too, then the scene's own again
+play.start
+script.wait --frames=3
+script.expect --selected=Second
+play.stop
+script.wait --frames=2
+script.expect --selected=First
+script.expect --selected=Second
+# One axis typed for two entities changes that axis of both, and keeps the others as each had them
+property.set --entity=First --path=Transform.Local.Scale --value=[2, 1, 1]
+property.set --entity=Second --path=Transform.Local.Scale --value=[1, 5, 1]
+script.wait --frames=4
+script.mouse --panel=Scene.Details --at=250,159 --do=double
+script.wait --frames=6
+script.key A
+script.type 4
+script.key Return
+script.wait --frames=5
+script.expect --entity=First --path=Transform.Local.Scale --value=[4.0, 1.0, 1.0]
+script.expect --entity=Second --path=Transform.Local.Scale --value=[4.0, 5.0, 1.0]
+# Del in the Content Browser asks about the asset, and leaves the selected entities alone
+content.browse --asset=Meshes/CellCard
+script.wait --frames=3
+script.mouse --panel=Assets.ContentBrowser --at=120,60
+script.wait --frames=4
+script.key Delete
+script.wait --frames=3
+script.expect --entity=First
+script.expect --entity=Second

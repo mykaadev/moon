@@ -59,6 +59,9 @@ The guides are one course. You make a small game, and each guide adds one part t
 | [2D Rendering](Technical/Rendering.md) | sprites, animation, text and cameras |
 | [3D Rendering](Technical/Rendering3D.md) | meshes, materials and levels of detail |
 | [Light and Exposure](Technical/Light.md) | lights, brightness and bloom |
+| [Sky](Technical/Sky.md) | the sky, the time of day, the stars and the moon |
+| [Clouds](Technical/Clouds.md) | a layer of clouds, their weather and shadows |
+| [Fog and haze](Technical/Fog.md) | distance, fog and beams of sunlight |
 | [Shadows](Technical/Shadows.md) | how to set up shadows and correct their problems |
 | [Terrain](Technical/Terrain.md) | large ground, and the rocks and plants on it |
 | [View Modes](Technical/Views.md) | views that show how a scene is drawn |
@@ -71,6 +74,7 @@ The guides are one course. You make a small game, and each guide adds one part t
 | --- | --- |
 | [2D Physics](Technical/Physics2D.md) | movement and collision in a flat game |
 | [3D Physics](Technical/Physics3D.md) | movement, collision, raycasts and wheels in a 3D game |
+| [Gameplay Parts](Technical/Gameplay.md) | a ready-made character, camera, lift and more for a 3D game |
 
 ### Tools
 

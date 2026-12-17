@@ -1,0 +1,12 @@
+[Object]
+Id = "a5bb5b61-17ec-5342-a119-ae23746ac997"
+Name = "Engine"
+Format = 1
+Parent = "f4032a81-95c8-58fb-adca-571dfaa6fabb"
+
+[Components.Transform]
+
+[Components.StaticMesh]
+Mesh = "fb1ba115-4db8-4108-8499-24c992eddec1"
+Material = "9e311ed3-c9b1-416f-9074-aee744207418"
+Tint = "#5A6384FF"

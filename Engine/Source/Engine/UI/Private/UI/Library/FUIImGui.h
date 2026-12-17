@@ -24,23 +24,24 @@ public: // Functions
     /** Color as ImGui's floating-point color */
     [[nodiscard]] static ImVec4 ToVec4(FColor Color)
     {
-        return {static_cast<float>(Color.R) / 255.0f, static_cast<float>(Color.G) / 255.0f, static_cast<float>(Color.B) / 255.0f, static_cast<float>(Color.A) / 255.0f};
+        return ImVec4(static_cast<float>(Color.R) / 255.0f, static_cast<float>(Color.G) / 255.0f, static_cast<float>(Color.B) / 255.0f,
+            static_cast<float>(Color.A) / 255.0f);
     }
 
     /** ImGui's floating-point color as a color, each channel rounded and clamped to 0..255 */
     [[nodiscard]] static FColor FromVec4(const ImVec4& Color)
     {
-        return {ToByte(Color.x), ToByte(Color.y), ToByte(Color.z), ToByte(Color.w)};
+        return FColor(ToByte(Color.x), ToByte(Color.y), ToByte(Color.z), ToByte(Color.w));
     }
 
     /** Color as ImGui's packed color, for draw lists */
     [[nodiscard]] static ImU32 ToU32(FColor Color) { return IM_COL32(Color.R, Color.G, Color.B, Color.A); }
 
     /** Vector as an ImGui vector */
-    [[nodiscard]] static ImVec2 ToVec2(FVector2 Vector) { return {Vector.X, Vector.Y}; }
+    [[nodiscard]] static ImVec2 ToVec2(FVector2 Vector) { return ImVec2(Vector.X, Vector.Y); }
 
     /** ImGui vector as an engine vector */
-    [[nodiscard]] static FVector2 FromVec2(ImVec2 Vector) { return {Vector.x, Vector.y}; }
+    [[nodiscard]] static FVector2 FromVec2(ImVec2 Vector) { return FVector2(Vector.x, Vector.y); }
 
     /** The first character of Text, for ImGui calls that take a range */
     [[nodiscard]] static const char* Begin(FStringView Text) { return Text.GetData(); }
@@ -50,6 +51,9 @@ public: // Functions
 
     /** Style as ImGui's style, with every size multiplied by Scale */
     [[nodiscard]] static ImGuiStyle ToStyle(const FUIStyle& Style, float Scale);
+
+    /** Inside a begun drop target, takes what of type Type is dragged over it */
+    [[nodiscard]] static struct FUIDrop TakeDrop(FStringView Type, bool bHide);
 
 private: // Functions
     /** A 0..1 channel as a 0..255 byte, rounded and clamped */

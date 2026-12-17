@@ -2,9 +2,6 @@
 
 #include "Input/Library/FInputActionFile.h"
 
-/** The length at which an input counts as down */
-static constexpr float PressThreshold = 0.5f;
-
 TResult<void> MInputActions::AddSet(const FInputActionSet& Set)
 {
     // Checked first, so a failed set changes nothing
@@ -28,19 +25,29 @@ TResult<void> MInputActions::AddSet(const FInputActionSet& Set)
 
     for (const FInputContextDesc& ContextDesc : Set.Contexts)
     {
-        FContext Context{.Name = ContextDesc.Name, .Priority = ContextDesc.Priority, .Description = ContextDesc.Description};
+        FContext Context;
+        Context.Name = ContextDesc.Name;
+        Context.Priority = ContextDesc.Priority;
+        Context.Description = ContextDesc.Description;
         for (const FInputActionDesc& ActionDesc : ContextDesc.Actions)
         {
             FInputActionId Id = FindAction(ActionDesc.Name);
             if (!Id.IsValid())
             {
                 Id.Index = Actions.Num();
-                Actions.Add({.Name = ActionDesc.Name, .Type = ActionDesc.Type});
+                FAction NewAction;
+                NewAction.Name = ActionDesc.Name;
+                NewAction.Type = ActionDesc.Type;
+                Actions.Add(MoveTemp(NewAction));
             }
-            FMapping Mapping{.Action = Id.Index, .bConsume = ActionDesc.bConsume, .Bindings = {}};
+            FMapping Mapping;
+            Mapping.Action = Id.Index;
+            Mapping.bConsume = ActionDesc.bConsume;
             for (const FInputBinding& Binding : ActionDesc.Bindings)
             {
-                Mapping.Bindings.Add({.Binding = Binding});
+                FBindingState State;
+                State.Binding = Binding;
+                Mapping.Bindings.Add(MoveTemp(State));
             }
             Context.Mappings.Add(MoveTemp(Mapping));
         }
@@ -62,7 +69,7 @@ FInputActionId MInputActions::FindAction(FStringView Name) const
     {
         if (Actions[Index].Name.Equals(Name, ECaseSensitivity::Insensitive))
         {
-            return {Index};
+            return FInputActionId(Index);
         }
     }
     return {};
@@ -119,18 +126,18 @@ void MInputActions::Update(const FInputDeviceState& Current, const FInputDeviceS
                 const FInputSource Source = State.Binding.Input;
                 const FConsumedInput* const Blocker = Consumed.FindByPredicate([Source](const FConsumedInput& Input)
                 {
-                    return Input.Source == Source;
+                    return Input.Source.Overlaps(Source);
                 });
-                const bool bPressed =
-                    Current.Read(Source).Length() >= PressThreshold && Previous.Read(Source).Length() < PressThreshold;
+                const bool bPressed = !Source.IsMotion()
+                    && Current.Read(Source).Length() >= PressThreshold && Previous.Read(Source).Length() < PressThreshold;
                 if (Blocker != nullptr && bPressed)
                 {
-                    Events.Add({
-                        .Action = Action.Name,
-                        .Change = EInputActionChange::Blocked,
-                        .Input = Source.GetName(),
-                        .BlockedBy = Blocker->Context,
-                    });
+                    FInputActionEvent Event;
+                    Event.Action = Action.Name;
+                    Event.Change = EInputActionChange::Blocked;
+                    Event.Input = Source.GetName();
+                    Event.BlockedBy = Blocker->Context;
+                    Events.Add(MoveTemp(Event));
                 }
 
                 // A consumed input reads as released, so its binding stops firing
@@ -144,7 +151,10 @@ void MInputActions::Update(const FInputDeviceState& Current, const FInputDeviceS
             // An input consumed twice keeps its first context, the one found first above
             for (const FBindingState& State : Mapping.Bindings)
             {
-                Consumed.Add({.Source = State.Binding.Input, .Context = Context->Name});
+                FConsumedInput Taken;
+                Taken.Source = State.Binding.Input;
+                Taken.Context = Context->Name;
+                Consumed.Add(Taken);
             }
         }
     }
@@ -187,7 +197,7 @@ TArray<FInputContextInfo> MInputActions::GetContexts() const
     TArray<FInputContextInfo> Infos;
     for (const FContext& Context : Contexts)
     {
-        Infos.Add({Context.Name, Context.Priority, Context.Description, Context.bActive});
+        Infos.Add(FInputContextInfo(Context.Name, Context.Priority, Context.Description, Context.bActive));
     }
     Infos.StableSort([](const FInputContextInfo& Left, const FInputContextInfo& Right)
     {
@@ -202,14 +212,12 @@ TArray<FInputActionInfo> MInputActions::GetActions() const
     for (int32 Index = 0; Index < Actions.Num(); ++Index)
     {
         const FAction& Action = Actions[Index];
-        FInputActionInfo Info{
-            .Name = Action.Name,
-            .Type = Action.Type,
-            .Value = Action.Value,
-            .bActive = Action.bActive,
-            .bInActiveContext = false,
-            .Bindings = {},
-        };
+        FInputActionInfo Info;
+        Info.Name = Action.Name;
+        Info.Type = Action.Type;
+        Info.Value = Action.Value;
+        Info.bActive = Action.bActive;
+        Info.bInActiveContext = false;
         for (const FContext& Context : Contexts)
         {
             for (const FMapping& Mapping : Context.Mappings)
@@ -256,7 +264,7 @@ FVector2 MInputActions::ReadBinding(const FInputBinding& Binding, const FInputDe
     }
     const float Magnitude = FMath::Abs(Value.X);
     const float Sign = Value.X > 0.0f ? 1.0f : -1.0f;
-    return {Magnitude <= Binding.DeadZone ? 0.0f : Sign * (Magnitude - Binding.DeadZone) / Range, 0.0f};
+    return FVector2(Magnitude <= Binding.DeadZone ? 0.0f : Sign * (Magnitude - Binding.DeadZone) / Range, 0.0f);
 }
 
 TArray<FInputBinding> MInputActions::GetBindings(FInputActionId Action) const
@@ -325,10 +333,13 @@ void MInputActions::UpdateBinding(FBindingState& State, FAction& Action, FVector
     const FInputBinding& Binding = State.Binding;
     const bool bDown = Raw.Length() >= PressThreshold;
     State.DownSeconds = bDown ? State.DownSeconds + DeltaTime : 0.0f;
+
+    // A value follows a stick or a trigger from the end of its dead zone
+    const bool bFollows = Binding.Input.IsAnalog() && Action.Type != EInputValueType::Bool;
     bool bFires = false;
     switch (Binding.Trigger)
     {
-    case EInputTrigger::Held:     bFires = bDown; break;
+    case EInputTrigger::Held:     bFires = bFollows ? Raw != FVector2::Zero() : bDown; break;
     case EInputTrigger::Pressed:  bFires = bDown && !State.bWasDown; break;
     case EInputTrigger::Released: bFires = !bDown && State.bWasDown; break;
     case EInputTrigger::Hold:     bFires = bDown && State.DownSeconds >= Binding.HoldSeconds; break;
@@ -341,13 +352,21 @@ void MInputActions::UpdateBinding(FBindingState& State, FAction& Action, FVector
     }
 
     // An analog input that is held gives its value; a key, a press or a release counts as 1
+    const bool bHeld = Binding.Trigger == EInputTrigger::Held || Binding.Trigger == EInputTrigger::Hold;
     FVector2 Contribution = Raw;
     if (!Binding.Input.Is2D())
     {
-        const bool bHeld = Binding.Trigger == EInputTrigger::Held || Binding.Trigger == EInputTrigger::Hold;
         const bool bAnalogValue = Binding.Input.IsAnalog() && bHeld;
         const float Amount = bAnalogValue ? Raw.X : 1.0f;
-        Contribution = Binding.Axis == EInputAxis::Y ? FVector2{0.0f, Amount} : FVector2{Amount, 0.0f};
+        Contribution = Binding.Axis == EInputAxis::Y ? FVector2(0.0f, Amount) : FVector2(Amount, 0.0f);
+    }
+    Contribution *= Binding.Scale;
+
+    // What the mouse did is already an amount for this frame
+    const bool bDelta = Action.Type == EInputValueType::Delta1D || Action.Type == EInputValueType::Delta2D;
+    if (bDelta && bHeld && !Binding.Input.IsMotion())
+    {
+        Contribution *= DeltaTime;
     }
     if (!Action.bActive)
     {
@@ -362,11 +381,11 @@ void MInputActions::FinishAction(FAction& Action)
     switch (Action.Type)
     {
     case EInputValueType::Bool:
-        Action.Value = Action.bActive ? FVector2{1.0f, 0.0f} : FVector2::Zero();
+        Action.Value = Action.bActive ? FVector2(1.0f, 0.0f) : FVector2::Zero();
         break;
     case EInputValueType::Axis1D:
         // Two opposite keys at once cancel out
-        Action.Value = {FMath::Clamp(Action.Value.X, -1.0f, 1.0f), 0.0f};
+        Action.Value = FVector2(FMath::Clamp(Action.Value.X, -1.0f, 1.0f), 0.0f);
         Action.bActive = Action.Value.X != 0.0f;
         break;
     case EInputValueType::Axis2D:
@@ -376,15 +395,33 @@ void MInputActions::FinishAction(FAction& Action)
         }
         Action.bActive = Action.Value.LengthSquared() > 0.0f;
         break;
+    case EInputValueType::Delta1D:
+        Action.Value.Y = 0.0f;
+        Action.bActive = Action.Value.X != 0.0f;
+        break;
+    case EInputValueType::Delta2D:
+        Action.bActive = Action.Value != FVector2::Zero();
+        break;
     case EInputValueType::Count:
         break;
     }
-    if (Action.bActive && !Action.bWasActive)
+
+    // The mouse starts and stops many times in a second, which is nothing to tell
+    const bool bWasTold = Action.bTold;
+    Action.bTold = Action.bActive && !Action.FiredBy.IsMotion();
+    if (Action.bTold && !bWasTold)
     {
-        Events.Add({.Action = Action.Name, .Change = EInputActionChange::Started, .Input = Action.FiredBy.GetName()});
+        FInputActionEvent Event;
+        Event.Action = Action.Name;
+        Event.Change = EInputActionChange::Started;
+        Event.Input = Action.FiredBy.GetName();
+        Events.Add(MoveTemp(Event));
     }
-    else if (!Action.bActive && Action.bWasActive)
+    else if (!Action.bTold && bWasTold)
     {
-        Events.Add({.Action = Action.Name, .Change = EInputActionChange::Ended});
+        FInputActionEvent Event;
+        Event.Action = Action.Name;
+        Event.Change = EInputActionChange::Ended;
+        Events.Add(MoveTemp(Event));
     }
 }

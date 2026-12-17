@@ -5,31 +5,17 @@
 
 #if !ENGINE_BUILD_SHIPPING
 
-// The developer overlay's work: showing and hiding it, the Stats panel's rows, and the Output
-// Log's filtering
+// The developer overlay's work: showing and hiding it, and running the keys of commands
 class FDeveloperTools final
 {
 public: // Functions
     FDeveloperTools() = delete;
 
-    /** Shows or hides the overlay's panels when its key was pressed this frame */
+    /** Shows or hides the overlay's panels on its key, and runs key commands */
     static void Update(FDeveloperToolsData& Data, class MApplication& Application);
 
     /** True while the overlay's menu bar shows */
     [[nodiscard]] static bool IsMenuBarShown(const FDeveloperToolsData& Data, class MApplication& Application);
-
-    /** The Stats panel's rows */
-    [[nodiscard]] static TArray<FStatRow> GetStats(class MApplication& Application);
-
-    /** The Output Log's lines through the filters */
-    [[nodiscard]] static FLogView GetLog(const FDeveloperToolsData& Data, const class MLogHistory& History);
-
-    /** Sets the Output Log's text filter, and its level filter */
-    static void SetLogFilter(FDeveloperToolsData& Data, FStringView Filter);
-    static void SetLogLevel(FDeveloperToolsData& Data, int32 Level);
-
-    /** Forgets the kept log lines */
-    static void ClearLog(class MLogHistory& History);
 };
 
 #endif

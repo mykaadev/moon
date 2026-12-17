@@ -17,6 +17,8 @@ Type = "Mesh"
 
 Put the `.meta` file in version control together with the asset. If you lose it, the asset gets a new id and all references to it break.
 
+A module can bring assets too. They are in a folder with the name of the module, and you can use them but not change them. Refer to [Modules](Modules.md#give-a-module-its-own-assets).
+
 ## Use an asset in code
 
 Give your behavior or component a property. The engine then shows a list in **Details**, with only the assets of that type.
@@ -24,8 +26,8 @@ Give your behavior or component a property. The engine then shows a list in **De
 ```cpp
 #include "Assets/FAssetId.h"
 
-MPROPERTY(EditAnywhere, AssetType("Mesh"))
-FAssetId CrateMesh{};
+MPROPERTY(EditAnywhere, AssetType(FAssetsAssetTypes::Mesh))
+FAssetId CrateMesh;
 ```
 
 To show the mesh, give its id to a component. The engine loads the file for you.
@@ -33,7 +35,7 @@ To show the mesh, give its id to a component. The engine loads the file for you.
 ```cpp
 if (CrateMesh.IsValid())
 {
-    Entity.Add<FStaticMeshComponent>({.Mesh = CrateMesh});
+    Entity.AddComponent<FStaticMeshComponent>().Mesh = CrateMesh;
 }
 ```
 
@@ -42,18 +44,18 @@ An id is all that most code needs. The next table shows how to load each type.
 | To get | Use |
 | --- | --- |
 | A mesh or a sprite on an entity | Set the id in its component |
-| A prefab in the world | `Application.GetPrefabs().Instantiate(World, Id)` |
+| A prefab in the world | `Application.GetSubsystem<MPrefabLibrary>().Instantiate(World, Id)` |
 | A different scene | `Application.LoadScene(Id)` |
-| Input actions | `Application.AddInputActions(Id)`. See [Input](Input.md) |
+| Input actions | Name the file in the project settings. See [Input](Input.md) |
 | A sound to play | An `FSoundCue` property. See [Audio](Audio.md) |
 | A screen of game UI | `MWidgetScreen::Load`. See [Game UI](GameUI.md) |
-| A texture for your own drawing | `Application.GetRenderAssets().LoadTexture(Id)` |
-| The text of a data file | `Application.GetAssetRegistry().LoadText(Id, EAssetType::Data)` |
+| A texture for your own drawing | `Application.GetSubsystem<MRenderAssets>().LoadTexture(Id)` |
+| The text of a data file | `Application.GetSubsystem<MAssetRegistry>().LoadText(Id, FAssetsAssetTypes::Data)` |
 
 Most of these functions return a `TResult`, because the file can be missing or incorrect. Check it before you use the value:
 
 ```cpp
-const TResult<MEntity> Crate = Application.GetPrefabs().Instantiate(World, CratePrefab);
+const TResult<MEntity> Crate = Application.GetSubsystem<MPrefabLibrary>().Instantiate(World, CratePrefab);
 if (Crate.IsError())
 {
     FLog::Error(LogGame, "No crate: {}", Crate.GetError().Message);
@@ -66,6 +68,7 @@ if (Crate.IsError())
 | --- | --- | --- |
 | `Texture` | `.png` | An image |
 | `Mesh` | `.glb`, `.gltf` | A 3D model with its materials |
+| `Material` | `.material` | The look of a surface. See [3D Rendering](Rendering3D.md#give-a-mesh-another-material) |
 | `Sound` | `.wav`, `.ogg` | A sound or music |
 | `Font` | `.ttf` | A font |
 | `Scene` | `.scene` | A place in your game. See [Scenes and Prefabs](ScenesAndPrefabs.md) |
@@ -76,21 +79,83 @@ if (Crate.IsError())
 | `Flipbook` | `.flipbook` | A sprite animation |
 | `Data` | `.toml` | Your own data |
 
+Each type belongs to the module that loads it. The module registers the type in `MAssetTypes` and keeps its name as a constant, such as `FAudioAssetTypes::Sound` or `FAssetsAssetTypes::Texture`. Code and the `AssetType` marker use the constant, so a misspelled type does not compile. Include the header of the constant, such as `Audio/FAudioAssetTypes.h`.
+
+A module that loads a new type registers it in the `Register` of its `F<Module>AssetTypes`, which the module's `Register` calls:
+
+```cpp
+FAssetTypeDesc SoundDesc;
+SoundDesc.Name = FAudioAssetTypes::Sound;
+SoundDesc.Extensions = {"wav", "ogg"};
+SoundDesc.Icon = EUIIcon::Music;
+SoundDesc.Hue = EUIHue::Violet;
+SoundDesc.Tone = EUITone::Accent;
+SoundDesc.Order = 4;
+AssetTypes.Register(SoundDesc);
+```
+
+The extensions tell the import which files are assets of the type. `bTextReferences` marks TOML text that can name other assets by id, so the reference search reads it. Set it for each type that you read with `LoadText`. The icon, hue, tone and summary are how the **Content Browser** and the **Asset Viewer** show it. Two types cannot have the same name or extension, and each `AssetType` marker of a registered component must name a registered type. The engine checks this at startup.
+
+New files get their `.meta` files from the programs that link the project's modules: the editor, and `<Project>CLI` when it starts. The game never imports, so a build that starts the game first runs `<Project>CLI` with no command.
+
 ## Common tasks
 
-### Import a file from the editor
+### Import files
 
-Click **Import…** in the **Content Browser** and select the file. The editor copies it into the folder that is open. The button takes images, sounds, fonts, data and input files. Copy other files into `Content` yourself.
+1. Open a folder in the **Content Browser**.
+2. Drop the files on the editor's window, or click **Import…**.
+3. Check the size and the settings in the **Import** window, then press `Enter`.
+
+Sounds, data and new versions of a file have nothing to choose, so they come in at once. The window warns you about a model with a wrong size, and one button fixes it.
+
+The editor copies the files into the folder. Undo with `Ctrl Z` takes them all away again.
+
+| To do this | Do this |
+| --- | --- |
+| Use a new version of a file | Drop it again in the same folder, or right-click the asset and select **Replace File…** |
+| Change how it is imported | Double-click it, then change the **Import** section of the **Asset Viewer** |
+
+A new version keeps the id and the settings, so everything that uses the asset shows the new one at once. For a new file, the window starts with the settings that the other files of its type in the folder have, when those are all the same.
+
+### Change how a file is imported
+
+You can do this at any time after the import, in the **Import** section of the **Asset Viewer**:
+
+| Type | Setting | Use it for |
+| --- | --- | --- |
+| Mesh | **Scale** | A model with the wrong size. `0.01` is right for a model made in centimeters |
+| Texture | **Sharp Pixels** | Pixel art: each pixel stays a sharp square |
+
+The change shows in the open scenes at once, and `Ctrl Z` takes it back. The **Asset Viewer** asks about a mesh longer than 100 m or smaller than 2 cm, with one button that fixes it.
+
+The settings are in the `.meta` file, only when they differ from the defaults:
+
+```toml
+[Import]
+Scale = 0.01
+```
 
 ### Rename, move or delete an asset
 
-Right-click the asset in the **Content Browser** to rename or delete it. To move it, select it and click **Move…**. References stay correct after a rename or a move.
+All of these work in the **Content Browser**, on one asset, on several, and on a folder:
 
-When you delete an asset, the editor first shows what uses it. The files go to the `Saved/Deleted` folder of the project, so you can put them back.
+| To do this | Do this |
+| --- | --- |
+| Rename | Press `F2`, type the name, press `Enter` |
+| Move | Drag it onto a folder, or use `Ctrl X`, then `Ctrl V` in the other folder |
+| Copy | `Ctrl D` copies it here, or use `Ctrl C` and `Ctrl V` |
+| Delete | `Del` |
+| Make a folder | `Ctrl Shift N` |
+
+To take a change back, press `Ctrl Z` in the **Content Browser**. References stay correct after a rename or a move.
+
+The editor asks before a delete only if something uses the asset, and shows what uses it. Changes that you did not save count too. If a file cannot be read, the editor shows it and asks, because the file can use the asset. The files go to the `Saved/Deleted` folder of the project.
 
 If you work outside the editor, always move the file and its `.meta` file together.
 
 CAUTION: Do not copy a `.meta` file. Two assets with the same id prevent the project from opening. To copy an asset, use **Duplicate**.
+
+**Duplicate** copies the complete folder of a scene or prefab. If the folder also has a different asset in it, such as a mesh, **Duplicate** stops with the name of that asset and copies nothing. Move that asset to a different folder first.
 
 ### Find what uses an asset
 
@@ -111,7 +176,7 @@ Export a `.glb` file from your 3D program. The engine converts its axes and unit
 `LoadTexture` waits until the file is loaded, which can stop the game for a moment. To load in the background, request the texture first:
 
 ```cpp
-MRenderAssets& Assets = Application.GetRenderAssets();
+MRenderAssets& Assets = Application.GetSubsystem<MRenderAssets>();
 Assets.RequestTexture(Id);
 
 // In a later frame:
@@ -132,7 +197,7 @@ A game needs some assets that belong to no entity, such as its first menu. Put t
 
 ## How it works
 
-1. At startup, `MAssetRegistry` reads all `.meta` files in `Content`.
+1. At startup, each module registers its types of asset. Then `MAssetRegistry` reads all `.meta` files in `Content`.
 2. It keeps a list of ids with the path of each file.
 3. When something uses an id, the engine finds the path, loads the file and keeps the result in memory.
 4. When a file changes on disk, the engine loads it again. Shipping builds do not do this.
@@ -140,18 +205,19 @@ A game needs some assets that belong to no entity, such as its first menu. Put t
 ## Limits
 
 - If one `.meta` file is incorrect or its asset is missing, the project does not start. The message lists each problem.
+- A `.meta` file whose type no linked module registers keeps its asset under that raw type name, with one warning per type. The asset is listed and found, and `asset.*` commands save its file back unchanged.
 - You cannot rename, move or delete the scene that is open.
-- You cannot undo a rename, a move or a delete.
-- **Show References** does not read `.widget` and `.style` files. Check those yourself before you delete a font or an image.
 
 ## Source
 
 | Type | Responsibility |
 | --- | --- |
 | `FAssetId` | The id of an asset |
+| `MAssetTypes` | The types of asset, with `FAssetTypeDesc` for each |
 | `MAssetRegistry` | Finds the file of an id |
 | `TAssetRef` | A reference to one type of asset, such as `TAssetRef<MSound>` |
-| `MRenderAssets` | Loads textures and meshes and keeps them |
+| `MRenderAssets` | A session subsystem that loads textures and meshes, keeps them, and reloads changed ones before each frame draws |
+| `MAssetLoader` | Reads the CPU data of meshes and height maps. Find it with `Application.GetSubsystem<MAssetLoader>()` |
 | `FCook` | Cooks models |
 
 The module is in `Engine/Source/Engine/Assets`.

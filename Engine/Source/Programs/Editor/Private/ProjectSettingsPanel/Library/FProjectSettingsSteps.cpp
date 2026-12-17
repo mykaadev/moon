@@ -7,37 +7,9 @@
 #include "Projects/Library/FProjects.h"
 #include "Settings/MSettings.h"
 
-FString FProjectSettingsSteps::GetSectionOf(FStringView Name)
+FString FProjectSettingsSteps::GetSectionOf(const FSettingInfo& Info)
 {
-    const int32 Dot = Name.Find(".");
-    const FStringView Area = Dot == IndexNone ? Name : Name.Left(Dot);
-    for (const FKnownArea& Known : GetKnownAreas())
-    {
-        if (Area.Equals(Known.Area, ECaseSensitivity::Insensitive))
-        {
-            return FString(Known.Section);
-        }
-    }
-
-    // Another area is its name with a capital first letter, such as Audio for audio
-    FString Section(Area);
-    if (!Section.IsEmpty())
-    {
-        Section[0] = FChar::ToUpper(Section[0]);
-    }
-    return Section;
-}
-
-bool FProjectSettingsSteps::IsPreference(FStringView Section)
-{
-    const FKnownArea* const Known = FindSection(Section);
-    return Known != nullptr && Known->bPreference;
-}
-
-bool FProjectSettingsSteps::HasOwnPage(FStringView Section)
-{
-    const FKnownArea* const Known = FindSection(Section);
-    return Known != nullptr && Known->bOwnPage;
+    return Info.Section.IsEmpty() ? FString("Other") : Info.Section;
 }
 
 FString FProjectSettingsSteps::GetDisplayName(FStringView Name)
@@ -72,7 +44,7 @@ FString FProjectSettingsSteps::GetLayerLabel(MEditor& Editor, ESettingLayer Laye
         return FString("Project");
     case ESettingLayer::Platform:
     {
-        const FString& File = Editor.GetApplication().GetSettings().GetFile(ESettingLayer::Platform);
+        const FString& File = Editor.GetApplication().GetSubsystem<MSettings>().GetFile(ESettingLayer::Platform);
         return File.IsEmpty() ? FString("Platform") : FPath::GetBaseFileName(File);
     }
     case ESettingLayer::User:
@@ -99,41 +71,23 @@ EUITone FProjectSettingsSteps::GetLayerTone(ESettingLayer Layer)
         return EUITone::Ok;
     case ESettingLayer::CommandLine:
     case ESettingLayer::Console:
-        return EUITone::Prefab;
+        return EUITone::Code;
     }
     return EUITone::Muted;
 }
 
-ESettingLayer FProjectSettingsSteps::GetTarget(const FProjectSettingsData& Data, FStringView Name)
+ESettingLayer FProjectSettingsSteps::GetTarget(const FProjectSettingsData& Data, MEditor& Editor, FStringView Name)
 {
-    const FString Section = GetSectionOf(Name);
-    return IsPreference(Section) || HasOwnPage(Section) ? ESettingLayer::User : Data.Target;
+    const TOptional<FSettingInfo> Info = Editor.GetApplication().GetSubsystem<MSettings>().FindSetting(Name);
+    return Info.IsSet() && Info->bPreference ? ESettingLayer::User : Data.Target;
 }
 
-FRunResult FProjectSettingsSteps::Warn(const TResult<void>& Result)
-{
-    if (Result.IsOk())
-    {
-        return {};
-    }
-    return {.Message = Result.GetError().Message, .Kind = EUINotify::Warning};
-}
 
-FString FProjectSettingsSteps::GetDraft(FProjectSettingsData& Data, FStringView Key, FStringView Value, bool bEditing)
-{
-    FString& Draft = Data.Drafts.FindOrAdd(FString(Key));
-    if (!bEditing || Draft.IsEmpty())
-    {
-        Draft = FString(Value);
-    }
-    return Draft;
-}
-
-void FProjectSettingsSteps::DescribeAsset(MEditor& Editor, FAssetId Id, EAssetType Type, FString& OutLabel,
+void FProjectSettingsSteps::DescribeAsset(MEditor& Editor, FAssetId Id, FName Type, FString& OutLabel,
     TArray<FAssetChoiceView>& OutChoices)
 {
-    const MAssetRegistry& Registry = Editor.GetApplication().GetAssetRegistry();
-    const FAssetEntry* const Entry = Id.IsValid() ? Registry.Find(Id) : nullptr;
+    const MAssetRegistry& Registry = Editor.GetApplication().GetSubsystem<MAssetRegistry>();
+    const FAssetEntry* const Entry = Id.IsValid() ? Registry.FindAsset(Id) : nullptr;
     if (!Id.IsValid())
     {
         OutLabel = FString("None");
@@ -146,23 +100,28 @@ void FProjectSettingsSteps::DescribeAsset(MEditor& Editor, FAssetId Id, EAssetTy
     {
         OutLabel = FString("Missing");
     }
-    OutChoices.Add({.Id = FAssetId(), .Label = FString("None"), .bChosen = !Id.IsValid()});
+    FAssetChoiceView None;
+    None.Label = "None";
+    None.bChosen = !Id.IsValid();
+    OutChoices.Add(MoveTemp(None));
     for (const FAssetEntry& Candidate : Registry.GetEntries())
     {
         if (Candidate.Type == Type)
         {
-            OutChoices.Add({.Id = Candidate.Id,
-                .Label = MAssetRegistry::GetDisplayName(Candidate),
-                .Path = Registry.GetDisplayPath(Candidate),
-                .bChosen = Candidate.Id == Id});
+            FAssetChoiceView Choice;
+            Choice.Id = Candidate.Id;
+            Choice.Label = MAssetRegistry::GetDisplayName(Candidate);
+            Choice.Path = Registry.GetDisplayPath(Candidate);
+            Choice.bChosen = Candidate.Id == Id;
+            OutChoices.Add(MoveTemp(Choice));
         }
     }
 }
 
 bool FProjectSettingsSteps::IsListed(const FProjectSettingsData& Data, const FSettingInfo& Info)
 {
-    const FString Section = GetSectionOf(Info.Name);
-    if (HasOwnPage(Section) || (Data.bModifiedOnly && Info.Source == ESettingLayer::Default))
+    const FString Section = GetSectionOf(Info);
+    if (Section == MEditor::ShortcutsSection || (Data.bModifiedOnly && Info.Source == ESettingLayer::Default))
     {
         return false;
     }
@@ -175,7 +134,7 @@ bool FProjectSettingsSteps::IsListed(const FProjectSettingsData& Data, const FSe
         || Section.Contains(Data.Search, ECaseSensitivity::Insensitive);
 }
 
-void FProjectSettingsSteps::SetField(FSettingRowView& Row, FProjectSettingsData& Data, const FSettingInfo& Info, bool bEditing)
+void FProjectSettingsSteps::SetField(FSettingRowView& Row, const FSettingInfo& Info)
 {
     if (Info.Type == ESettingType::Bool)
     {
@@ -194,7 +153,7 @@ void FProjectSettingsSteps::SetField(FSettingRowView& Row, FProjectSettingsData&
     else
     {
         Row.Field = ESettingField::Text;
-        Row.Text = GetDraft(Data, Info.Name, Info.Value, bEditing);
+        Row.Text = Info.Value;
     }
 }
 
@@ -206,58 +165,26 @@ void FProjectSettingsSteps::AddLayers(FSettingRowView& Row, MEditor& Editor, con
         {
             continue;
         }
-        const ESettingLayer Kind = static_cast<ESettingLayer>(Layer);
-        const bool bInUse = Kind == Info.Source;
-        const FString& File = Editor.GetApplication().GetSettings().GetFile(Kind);
+        const ESettingLayer Type = static_cast<ESettingLayer>(Layer);
+        const bool bInUse = Type == Info.Source;
+        const FString& File = Editor.GetApplication().GetSubsystem<MSettings>().GetFile(Type);
         FString Note("in use");
         if (!bInUse)
         {
             Note = File.IsEmpty() ? FString("overridden") : FString::Format("overridden \xC2\xB7 {}", FPath::GetFileName(File));
         }
-        Row.Layers.Add({
-            .Label = FString::Format("   {}", GetLayerLabel(Editor, Kind)),
-            .Value = Info.LayerValues[Layer].GetValue(),
-            .Note = MoveTemp(Note),
-            .bInUse = bInUse,
-        });
+        FSettingLayerView View;
+        View.Label = FString::Format("   {}", GetLayerLabel(Editor, Type));
+        View.Value = Info.LayerValues[Layer].GetValue();
+        View.Note = MoveTemp(Note);
+        View.bInUse = bInUse;
+        Row.Layers.Add(MoveTemp(View));
     }
 }
 
-FRunResult FProjectSettingsSteps::SaveProject(MEditor& Editor, const FProjectDescriptor& Project)
+TResult<FString> FProjectSettingsSteps::SaveProject(MEditor& Editor, const FProjectDescriptor& Project)
 {
     const FString File = Editor.GetProjectFile();
-    if (const TResult<void> Saved = FProjects::SaveDescriptor(Project, File); Saved.IsError())
-    {
-        return Warn(Saved);
-    }
-    return {
-        .Message = FString::Format("Saved {}. The game and the editor use it when they start.", FPath::GetFileName(File)),
-        .Kind = EUINotify::Success,
-    };
-}
-
-TArrayView<const FProjectSettingsSteps::FKnownArea> FProjectSettingsSteps::GetKnownAreas()
-{
-    static constexpr FKnownArea KnownAreas[] = {
-        {.Area = "r", .Section = "Rendering"},
-        {.Area = "p", .Section = "Physics"},
-        {.Area = "log", .Section = "Logging"},
-        {.Area = "input", .Section = "Input"},
-        {.Area = "ui", .Section = "Appearance", .bPreference = true},
-        {.Area = "editor", .Section = "Editor", .bPreference = true},
-        {.Area = "keys", .Section = "Keyboard Shortcuts", .bPreference = true, .bOwnPage = true},
-    };
-    return KnownAreas;
-}
-
-const FProjectSettingsSteps::FKnownArea* FProjectSettingsSteps::FindSection(FStringView Section)
-{
-    for (const FKnownArea& Known : GetKnownAreas())
-    {
-        if (Known.Section == Section)
-        {
-            return &Known;
-        }
-    }
-    return nullptr;
+    ENGINE_RETURN_IF_ERROR(FProjects::SaveDescriptor(Project, File));
+    return FString::Format("Saved {}. The game and the editor use it when they start.", FPath::GetFileName(File));
 }

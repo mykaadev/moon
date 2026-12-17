@@ -3,30 +3,27 @@
 #include "Assets/FAssetId.h"
 #include "CoreMinimal.h"
 #include "Flipbooks/Data/FFlipbook.h"
+#include "World/MSubsystem.h"
 
-// The project's flipbooks: each is read once from its file and kept until the file changes.
-// The application owns it and forgets the changed ones every frame
-//
-//     MFlipbookLibrary Flipbooks(Registry);
-//     if (const FFlipbook* const Walk = Flipbooks.Find(WalkId)) { ... Walk->FrameSize ... }
-class MFlipbookLibrary final
+// The project's flipbooks, each read once from its file and kept until the file changes
+class MFlipbookLibrary final : public MSubsystem
 {
 public: // Functions
-    /** A library that finds flipbook files through InAssets */
-    explicit MFlipbookLibrary(const class MAssetRegistry& InAssets);
+    /** Registers the library with Types as a subsystem of the session, run before each frame draws */
+    static void RegisterSubsystem(class MComponentRegistry& Types);
 
-    MFlipbookLibrary(const MFlipbookLibrary&) = delete;
-    MFlipbookLibrary& operator=(const MFlipbookLibrary&) = delete;
+    /** Finds the session's asset registry, which holds the flipbook files */
+    void Initialize(class MSession& Session) override;
 
-    /** The flipbook Id, read once and kept until its file changes; null, after logging why, when it cannot be read */
-    [[nodiscard]] const FFlipbook* Find(FAssetId Id);
+    /** Forgets the flipbooks whose files changed, so they are read again */
+    void OnFrame(float DeltaTime) override;
 
-    /** Forgets the flipbooks whose files changed, as the registry found them in this frame, so they are read again */
-    void ForgetChanged();
+    /** The flipbook Id, read once and kept until its file changes; null if unreadable */
+    [[nodiscard]] const FFlipbook* FindFlipbook(FAssetId Id);
 
 private: // Variables
     /** Finds the flipbooks' files */
-    const class MAssetRegistry& Assets;
+    const class MAssetRegistry* Assets = nullptr;
 
     /** Read flipbooks, by asset; unset for one that cannot be read, so it is not read again each frame */
     TMap<FAssetId, TOptional<FFlipbook>> Flipbooks;

@@ -1,12 +1,10 @@
 #pragma once
 
+#include "Assets/FAssetsAssetTypes.h"
 #include "Assets/TAssetRef.h"
 #include "CoreMinimal.h"
 
-// An image in GPU memory, ready to draw. The renderer creates textures; game code gets
-// them from the render assets
-//
-//     TResult<TSharedPtr<MTexture>> Ship = Application.GetRenderAssets().LoadTexture(ShipId);
+// An image in GPU memory, ready to draw
 class MTexture final
 {
 public: // Functions
@@ -19,11 +17,11 @@ public: // Functions
     /** Width and height, in pixels */
     [[nodiscard]] FVector2 GetSize() const { return Size; }
 
-    /**
-     * Takes Other's GPU image and size, and gives Other this one's, so everything that holds this texture shows the new
-     * image, as after its file changed
-     */
+    /** Swaps GPU image and size with Other, so holders show the new image */
     void SwapImage(MTexture& Other);
+
+    /** True when its pixels stay sharp squares where it draws larger than it is */
+    [[nodiscard]] bool HasSharpPixels() const;
 
     /** The handle that the UI draws this texture with, as in SUI::Image */
     [[nodiscard]] uint64 GetUITextureId() const;
@@ -51,5 +49,5 @@ private: // Variables
 template <>
 struct TAssetTypeName<MTexture>
 {
-    static constexpr FStringView Name = "Texture";
+    static constexpr FName Name = FAssetsAssetTypes::Texture;
 };

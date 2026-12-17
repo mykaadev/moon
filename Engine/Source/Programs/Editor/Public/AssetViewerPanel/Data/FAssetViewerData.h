@@ -1,33 +1,34 @@
 #pragma once
 
+#include "Assets/Data/FAssetMeta.h"
 #include "Assets/FAssetId.h"
-#include "Assets/Library/FAssetTypes.h"
 #include "Audio/MAudio.h"
-#include "Commands/CommandsTypes.h"
+#include "Commands/AuthoringCommandsTypes.h"
 #include "CoreMinimal.h"
 #include "Debug/DebugTypes.h"
-#include "Meshes/Data/FMeshImportSettings.h"
+#include "InputEditor/Data/FInputEditorData.h"
+#include "Materials/Data/FMaterial.h"
+#include "Strings/FName.h"
 #include "ViewportPanel/Data/FViewportData.h"
 #include "World/MWorld.h"
 
-// The Asset Viewer's state: the one source of truth for the tool. Its library writes it; its
-// panel reads it to draw
+// The Asset Viewer's state: the one source of truth, written by its library
 struct FAssetViewerData final
 {
     /** The asset shown; invalid before one is opened */
-    FAssetId Asset{};
+    FAssetId Asset;
 
-    /** The kind of the asset shown */
-    EAssetType Type = EAssetType::Data;
+    /** The type of the asset shown */
+    FName Type;
 
-    /** A world with only the asset's mesh, at the origin; none when the asset is not a mesh */
+    /** A world with only the asset's mesh, or a ball of its material; none for other types */
     TUniquePtr<MWorld> Preview;
 
     /** The shown sound while it plays */
-    FSoundHandle Hearing{};
+    FSoundHandle Hearing;
 
     /** The viewer's camera, picture size and navigation */
-    FViewportData View{};
+    FViewportData View;
 
     /** True while the grid is drawn on the ground */
     bool bShowGrid = true;
@@ -38,27 +39,45 @@ struct FAssetViewerData final
     /** True while each socket is marked with a point, its axes and its name */
     bool bShowSockets = true;
 
-    /** True once the view was fitted to the mesh, after it loaded */
-    bool bFramed = false;
+    /** The size of the mesh the view was fitted to, in centimeters; zero before it loaded */
+    FVector FramedSize;
 
-    /** How the shown mesh is imported, as its .meta file says */
-    FMeshImportSettings Import{};
+    /** What the shown asset's .meta file says, with how a mesh or a texture is imported */
+    FAssetMeta Meta;
+
+    /** True while Meta has a change that the file does not have yet, such as while a value is dragged */
+    bool bImportChanged = false;
+
+    /** The shown material's values; unset for other types or when unreadable */
+    TOptional<FMaterial> Material;
+
+    /** The values that Material gets from the one it is based on, or those of a new material */
+    FMaterial MaterialBase;
+
+    /** True while Material has a change that its file does not have yet */
+    bool bMaterialChanged = false;
+
+    /** The count of reloaded assets that Material was read at */
+    uint32 MaterialReadAt = 0;
+
+    /** The shown .input file, for changing it; without an asset for other types */
+    FInputEditorData Input;
 
     /** The size of the asset's file in bytes; unset when it cannot be read */
-    TOptional<uint64> FileBytes{};
+    TOptional<uint64> FileBytes;
 
-    /** What points at the asset, read when it opens and again after each change */
-    TArray<FAssetReference> References{};
+    /** What uses the asset, read when it opens and again after each change */
+    FAssetUsers Users;
 
-    /** The change count References was read at */
+    /** The change count Users was read at */
     uint64 ReferencesAt = 0;
 
     /** The text the facts column is filtered by */
-    FString Search{};
+    FString Search;
 
     /** The facts column's sections that are folded shut, by name */
-    TArray<FString> Folded{};
+    TArray<FString> Folded;
 
-    /** A frame cache, made again at the start of every frame: the lines, points and names drawn in the scene, which are the collision, sockets and bounds */
-    TArray<FDebugShape> Shapes{};
+    /** A frame cache remade each frame: the collision, socket and bounds lines, points and names */
+    TArray<FDebugShape> Shapes;
 };

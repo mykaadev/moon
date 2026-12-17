@@ -2,8 +2,8 @@
 
 #include "CommandPalette/Library/FPalette.h"
 #include "Commands/MCommands.h"
-#include "Common/UI/SMenuList.h"
 #include "MEditor.h"
+#include "Menus/UI/SMenuList.h"
 #include "UI/Widgets/SUI.h"
 #include "UI/Widgets/SUICanvas.h"
 
@@ -11,7 +11,7 @@
 static constexpr FStringView PaletteId = "CommandPalette";
 
 SCommandPalette::SCommandPalette(MEditor& InEditor)
-    : Editor(InEditor)
+    : MEditorTool(InEditor), Editor(InEditor)
 {
 }
 
@@ -20,7 +20,7 @@ void SCommandPalette::Open()
     FPalette::RequestOpen(Data);
 }
 
-void SCommandPalette::Draw()
+void SCommandPalette::DrawOverlay()
 {
     if (FPalette::TakeOpenRequest(Data))
     {
@@ -40,11 +40,11 @@ void SCommandPalette::Draw()
     const float Height = SUI::Scaled(380.0f);
     const float ListWidth = SUI::Scaled(340.0f);
     DrawSearch(Width);
-    const bool bRun = DrawMatches(Matches, ChosenIndex, bUp || bDown, {ListWidth, Height});
+    const bool bRun = DrawMatches(Matches, ChosenIndex, bUp || bDown, FVector2(ListWidth, Height));
 
     // The chosen one on the right
     SUI::SameLine(0.0f);
-    SUI::BeginPanel("Palette.Details", {Width - ListWidth, Height}, EUISurface::Panel, false);
+    SUI::BeginPanel("Palette.Details", FVector2(Width - ListWidth, Height), EUISurface::Panel, false);
     const FCommandDesc* const Command = Matches.IsEmpty() ? nullptr : Matches[ChosenIndex];
     if (Command != nullptr)
     {
@@ -107,15 +107,15 @@ bool SCommandPalette::DrawRow(const FCommandDesc& Command, int32 Index, bool bCh
 {
     const FUIColors& Colors = SUI::GetStyle().Colors;
     const bool bCanRun = FPalette::CanRun(Editor, Command);
-    const SUICanvas Canvas(FString::Format("Palette.{}", Command.Id), {SUI::GetAvailableSize().X, SUI::Scaled(24.0f)});
+    const SUICanvas Canvas(FString::Format("Palette.{}", Command.Id), FVector2(SUI::GetAvailableSize().X, SUI::Scaled(24.0f)));
     const FVector2 Size = Canvas.GetSize();
     if (bChosen || Canvas.IsHovered())
     {
-        Canvas.FillRect({0.0f, 0.0f}, Size, bChosen ? Colors.Accent.WithAlpha(41) : Colors.Hover, SUI::Scaled(3.0f));
+        Canvas.FillRect(FVector2(0.0f, 0.0f), Size, bChosen ? Colors.Accent.WithAlpha(41) : Colors.Hover, SUI::Scaled(3.0f));
     }
     else if (Index % 2 == 1)
     {
-        Canvas.FillRect({0.0f, 0.0f}, Size, Colors.RowAlt);
+        Canvas.FillRect(FVector2(0.0f, 0.0f), Size, Colors.RowAlt);
     }
     const float Padding = SUI::Scaled(8.0f);
     const float TextHeight = SUI::GetLineHeight(EUIFont::Text);
@@ -128,18 +128,18 @@ bool SCommandPalette::DrawRow(const FCommandDesc& Command, int32 Index, bool bCh
     {
         const SUIFontScope Font(EUIFont::MonoSmall);
         const float KeyWidth = SUI::MeasureText(Command.Shortcut, EUIFont::MonoSmall);
-        Canvas.Text({Right - KeyWidth, (Size.Y - MonoHeight) * 0.5f}, Command.Shortcut, Colors.TextMuted);
+        Canvas.Text(FVector2(Right - KeyWidth, (Size.Y - MonoHeight) * 0.5f), Command.Shortcut, Colors.TextMuted);
         Right -= KeyWidth + SUI::Scaled(10.0f);
     }
     {
         const SUIFontScope Font(EUIFont::Small);
         const float CategoryWidth = SUI::MeasureText(Command.Category, EUIFont::Small);
-        Canvas.Text({Right - CategoryWidth, (Size.Y - SmallHeight) * 0.5f}, Command.Category, Colors.TextFaint);
+        Canvas.Text(FVector2(Right - CategoryWidth, (Size.Y - SmallHeight) * 0.5f), Command.Category, Colors.TextFaint);
         Right -= CategoryWidth + SUI::Scaled(10.0f);
     }
 
     // The title, faint when the command cannot run now
-    Canvas.TextInBox({Padding, (Size.Y - TextHeight) * 0.5f}, {Right, (Size.Y + TextHeight) * 0.5f}, Command.Title,
+    Canvas.TextInBox(FVector2(Padding, (Size.Y - TextHeight) * 0.5f), FVector2(Right, (Size.Y + TextHeight) * 0.5f), Command.Title,
         bCanRun ? Colors.Text : Colors.TextFaint);
     if (Canvas.WasDoubleClicked())
     {

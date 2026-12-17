@@ -3,15 +3,7 @@
 #include "CoreMinimal.h"
 #include "Images/Data/FImage.h"
 
-// Cooks models: reads each .glb as loading would, compresses its images into the GPU's BC7
-// blocks, and writes both to the cooked data folder, named by the model's key, where loads find
-// them. A model whose files are already there for its key, and read back whole, is skipped, so
-// cooking again after a change does only what changed. Only the authoring tools cook; games read
-// the files as they are
-//
-//     MJobSystem Jobs(MJobSystem::GetDefaultWorkerCount());
-//     TResult<FCook::FReport> Cooked =
-//         FCook::CookModel("Content/Rover.glb", FCookedFile::GetDirectory("Content"), Jobs);
+// Cooks models into BC7 data files named by key, skipping up-to-date ones
 class FCook final
 {
 public: // Types
@@ -19,7 +11,7 @@ public: // Types
     struct FReport final
     {
         /** The model's file */
-        FString SourcePath{};
+        FString SourcePath;
 
         /** The size of the model's file, in bytes */
         int64 SourceBytes = 0;
@@ -37,13 +29,11 @@ public: // Types
 public: // Functions
     FCook() = delete;
 
-    /** Cooks the model at SourcePath into Directory, encoding on Jobs' workers; fails when it cannot be read or
-     *  written */
+    /** Cooks the model at SourcePath into Directory on Jobs' workers */
     [[nodiscard]] static TResult<FReport> CookModel(
         FStringView SourcePath, FStringView Directory, class MJobSystem& Jobs);
 
-    /** Image, RGBA with any smaller sizes, as BC7 blocks: perceptual for sRGB colors, plain for data; fails for an
-     *  image already in blocks */
+    /** Encodes Image as BC7 blocks, perceptual for sRGB and plain for data */
     [[nodiscard]] static TResult<FImage> EncodeBc7(const FImage& Image, class MJobSystem& Jobs);
 
     /** One line about Report, for people: its name, sizes, whether it was up to date and its time */

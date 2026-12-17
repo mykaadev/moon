@@ -1,29 +1,26 @@
 #include "Debug/MDebugDraw.h"
 #include "MEditor.h"
+#include "SceneDialogs/Library/FSceneDialogs.h"
 #include "UI/Widgets/SUI.h"
 #include "UI/Widgets/SUICanvas.h"
 #include "ViewportPanel/Library/FViewport.h"
 #include "ViewportPanel/Library/FViewportCommands.h"
 #include "ViewportPanel/Library/FViewportMenus.h"
 #include "ViewportPanel/Library/FViewportNavigation.h"
+#include "ViewportPanel/Library/FViewportSnaps.h"
 #include "ViewportPanel/UI/SViewportPanel.h"
 
 // The width of a closable tab's ×, in unscaled pixels
 static constexpr float TabClosePixels = 18.0f;
+
+// The width of the + after the tabs, in unscaled pixels
+static constexpr float PlusPixels = 28.0f;
 
 void SViewportPanel::DrawSceneStrip()
 {
     const FSceneStripView Strip = FViewport::GetSceneStrip(Data, Editor);
     DrawDocumentTabs(Strip);
 
-    // A prefab with unsaved changes asks before its tab closes
-    const EUIConfirm Answer = SUI::ConfirmDialog("Viewport.CloseDocument",
-        FString::Format("Close {} without saving?", FViewport::GetPendingCloseName(Data, Editor)),
-        "Its changes are lost. Save All (Ctrl S) keeps them and updates its instances.", "Close", EUIButton::Danger);
-    if (Answer != EUIConfirm::Waiting)
-    {
-        FViewport::ConfirmClose(Data, Editor, Answer == EUIConfirm::Confirmed);
-    }
     if (Strip.Prefab.bShown)
     {
         DrawPrefabStrip(Strip.Prefab);
@@ -39,20 +36,39 @@ void SViewportPanel::DrawDocumentTabs(const FSceneStripView& Strip)
     const FUIColors& Colors = SUI::GetStyle().Colors;
     FString Tooltip;
     {
-        const SUICanvas Canvas("SceneStrip", {SUI::GetAvailableSize().X, SUI::Scaled(26.0f)});
+        const SUICanvas Canvas("SceneStrip", FVector2(SUI::GetAvailableSize().X, SUI::Scaled(26.0f)));
         const FVector2 Size = Canvas.GetSize();
         const FVector2 Mouse = Canvas.GetMousePosition();
-        Canvas.FillRect({0.0f, 0.0f}, Size, Colors.Base);
-        Canvas.Line({0.0f, Size.Y - 0.5f}, {Size.X, Size.Y - 0.5f}, Colors.LineSoft);
-        float Left = 0.0f;
+        Canvas.FillRect(FVector2(0.0f, 0.0f), Size, Colors.Base);
+        Canvas.Line(FVector2(0.0f, Size.Y - 0.5f), FVector2(Size.X, Size.Y - 0.5f), Colors.LineSoft);
+
+        // The tabs keep room for + after them, and scroll with the wheel when they need more
+        TArray<float> Widths;
+        int32 Active = IndexNone;
+        for (const FDocumentTabView& Tab : Strip.Tabs)
+        {
+            Active = Tab.bActive ? Widths.Num() : Active;
+            Widths.Add(GetTabWidth(Tab));
+        }
+        const float Room = FMath::Max(Size.X - SUI::Scaled(PlusPixels), 0.0f);
+        const float End = FViewport::ScrollTabs(Data, Widths, Active, Room, Canvas.GetWheel());
+        float Left = -Data.TabScroll;
         for (int32 Index = 0; Index < Strip.Tabs.Num(); ++Index)
         {
-            Left += DrawDocumentTab(Canvas, Strip.Tabs[Index], Index, Left, Tooltip);
+            const float Right = Left + Widths[Index];
+            if (Right > 0.0f && Left < End)
+            {
+                const bool bHovered = Canvas.IsHovered() && Mouse.X >= Left && Mouse.X < FMath::Min(Right, End);
+                DrawDocumentTab(Canvas, Strip.Tabs[Index], Index, Left, Widths[Index], bHovered);
+                Tooltip = bHovered ? Strip.Tabs[Index].Tooltip : Tooltip;
+            }
+            Left = Right;
         }
 
-        // Then + opens another scene
-        const bool bOverPlus = Canvas.IsHovered() && Mouse.X > Left && Mouse.X < Left + SUI::Scaled(28.0f);
-        Canvas.Text({Left + SUI::Scaled(10.0f), (Size.Y - SUI::GetLineHeight(EUIFont::Text)) * 0.5f}, "+",
+        // Then + opens another scene, over the tabs that do not fit
+        const bool bOverPlus = Canvas.IsHovered() && Mouse.X > End && Mouse.X < End + SUI::Scaled(PlusPixels);
+        Canvas.FillRect(FVector2(End, 0.0f), FVector2(Size.X, Size.Y - 1.0f), Colors.Base);
+        Canvas.Text(FVector2(End + SUI::Scaled(10.0f), (Size.Y - SUI::GetLineHeight(EUIFont::Text)) * 0.5f), "+",
             bOverPlus ? Colors.Text : Colors.TextMuted);
         if (bOverPlus)
         {
@@ -66,7 +82,13 @@ void SViewportPanel::DrawDocumentTabs(const FSceneStripView& Strip)
     SUI::Tooltip(Tooltip);
 }
 
-float SViewportPanel::DrawDocumentTab(const SUICanvas& Canvas, const FDocumentTabView& Tab, int32 Index, float Left, FString& OutTooltip)
+float SViewportPanel::GetTabWidth(const FDocumentTabView& Tab)
+{
+    return SUI::MeasureText(Tab.Name) + SUI::Scaled(Tab.bCanClose ? 40.0f + TabClosePixels : 40.0f);
+}
+
+void SViewportPanel::DrawDocumentTab(
+    const SUICanvas& Canvas, const FDocumentTabView& Tab, int32 Index, float Left, float Width, bool bHovered)
 {
     // An icon, the name, the unsaved mark, and × on a closable tab
     const FUIColors& Colors = SUI::GetStyle().Colors;
@@ -74,42 +96,39 @@ float SViewportPanel::DrawDocumentTab(const SUICanvas& Canvas, const FDocumentTa
     const FVector2 Mouse = Canvas.GetMousePosition();
     const float TextTop = (Size.Y - SUI::GetLineHeight(EUIFont::Text)) * 0.5f;
     const float CloseWidth = SUI::Scaled(TabClosePixels);
-    const float Width = SUI::MeasureText(Tab.Name) + SUI::Scaled(40.0f)
-        + (Tab.bCanClose ? CloseWidth : 0.0f);
-    const bool bHovered = Canvas.IsHovered() && Mouse.X >= Left && Mouse.X < Left + Width;
-    Canvas.FillRect({Left, 0.0f}, {Left + Width, Size.Y}, Tab.bActive ? Colors.Panel : (bHovered ? Colors.Hover : Colors.Base));
+    Canvas.FillRect(FVector2(Left, 0.0f), FVector2(Left + Width, Size.Y),
+        Tab.bActive ? Colors.Panel : (bHovered ? Colors.Hover : Colors.Base));
     if (Tab.bActive)
     {
-        Canvas.FillRect({Left, 0.0f}, {Left + Width, SUI::Scaled(2.0f)}, Colors.Accent);
+        Canvas.FillRect(FVector2(Left, 0.0f), FVector2(Left + Width, SUI::Scaled(2.0f)), Colors.Accent);
     }
     if (Tab.bUnsaved)
     {
-        Canvas.FillCircle({Left + SUI::Scaled(4.0f), Size.Y * 0.5f}, SUI::Scaled(2.5f), Colors.Accent);
+        Canvas.FillCircle(FVector2(Left + SUI::Scaled(4.0f), Size.Y * 0.5f), SUI::Scaled(2.5f), Colors.Accent);
     }
-    Canvas.Line({Left + Width - 0.5f, SUI::Scaled(5.0f)}, {Left + Width - 0.5f, Size.Y - SUI::Scaled(5.0f)}, Colors.LineSoft);
-    const FColor KindColor = Tab.bCanClose ? Colors.Prefab : Colors.KindScene;
-    Canvas.Text({Left + SUI::Scaled(10.0f), TextTop}, SUI::IconText(Tab.bCanClose ? EUIIcon::Prefab : EUIIcon::Scene),
-        Tab.bActive ? KindColor : FColor::Lerp(Colors.Base, KindColor, 0.6f));
-    Canvas.Text({Left + SUI::Scaled(28.0f), TextTop}, Tab.Name, Tab.bActive ? Colors.Text : Colors.TextMuted);
+    Canvas.Line(FVector2(Left + Width - 0.5f, SUI::Scaled(5.0f)),
+        FVector2(Left + Width - 0.5f, Size.Y - SUI::Scaled(5.0f)), Colors.LineSoft);
+    const FColor TypeColor = Tab.bCanClose ? Colors.Code : Colors.TypeScene;
+    Canvas.Text(FVector2(Left + SUI::Scaled(10.0f), TextTop), SUI::IconText(Tab.bCanClose ? EUIIcon::Layers : EUIIcon::Map),
+        Tab.bActive ? TypeColor : FColor::Lerp(Colors.Base, TypeColor, 0.6f));
+    Canvas.Text(FVector2(Left + SUI::Scaled(28.0f), TextTop), Tab.Name, Tab.bActive ? Colors.Text : Colors.TextMuted);
     const bool bOverClose = Tab.bCanClose && bHovered && Mouse.X >= Left + Width - CloseWidth - SUI::Scaled(4.0f);
     if (Tab.bCanClose)
     {
-        Canvas.Text({Left + Width - CloseWidth, TextTop}, "\xC3\x97", bOverClose ? Colors.Text : Colors.TextFaint);
+        Canvas.Text(FVector2(Left + Width - CloseWidth, TextTop), "\xC3\x97", bOverClose ? Colors.Text : Colors.TextFaint);
     }
     if (!bHovered)
     {
-        return Width;
+        return;
     }
-    OutTooltip = Tab.Tooltip;
-    if (Canvas.WasClicked() && bOverClose && FViewport::RequestClose(Data, Editor, Index))
+    if ((Canvas.WasClicked() && bOverClose) || (Canvas.WasMiddleClicked() && Tab.bCanClose))
     {
-        SUI::OpenConfirm("Viewport.CloseDocument");
+        FSceneDialogs::CloseTab(Editor, Index);
     }
-    else if (Canvas.WasClicked() && !bOverClose)
+    else if (Canvas.WasClicked())
     {
         FViewport::ActivateDocument(Editor, Index);
     }
-    return Width;
 }
 
 void SViewportPanel::DrawPrefabStrip(const FPrefabStripView& Prefab)
@@ -123,7 +142,7 @@ void SViewportPanel::DrawPrefabStrip(const FPrefabStripView& Prefab)
     if (SUI::ToolButton("Collision", Prefab.bCollision ? EUIIcon::Check : EUIIcon::None,
             Prefab.bCollision ? EUITone::Accent : EUITone::Muted))
     {
-        FViewportMenus::ToggleCollision(Editor);
+        FViewportMenus::ToggleCollision(Editor.GetDebugDraw());
     }
     SUI::Tooltip("Shows the colliders of still and moving bodies, and the triggers");
     SUI::SameLine(2.0f);
@@ -133,14 +152,14 @@ void SViewportPanel::DrawPrefabStrip(const FPrefabStripView& Prefab)
     }
     SUI::Tooltip("Shows the prefab's origin, where an instance's place is");
     SUI::SameLine(12.0f);
-    if (SUI::ToolButton(Prefab.bSimulating ? "Stop" : "Simulate", Prefab.bSimulating ? EUIIcon::Stop : EUIIcon::Play,
+    if (SUI::ToolButton(Prefab.bSimulating ? "Stop" : "Simulate", Prefab.bSimulating ? EUIIcon::Square : EUIIcon::Play,
             Prefab.bSimulating ? EUITone::Warning : EUITone::Ok))
     {
         Editor.RunCommand(Prefab.bSimulating ? "play.stop" : "prefab.simulate");
     }
     SUI::Tooltip(Prefab.bSimulating
             ? "Throws the running copy away"
-            : "Runs a copy of the prefab with its physics, flipbooks and behaviors; edits to the copy are thrown away");
+            : "Runs a copy of the prefab with its physics, flipbooks and behaviors; Stop offers to keep the values you change");
 }
 
 void SViewportPanel::DrawPilotStrip(const FSceneStripView& Strip)
@@ -151,7 +170,7 @@ void SViewportPanel::DrawPilotStrip(const FSceneStripView& Strip)
     SUI::SameLine();
     SUI::TextInFont("moving or zooming the view moves the camera", EUIFont::Small, EUITone::Faint);
     SUI::SameLine();
-    if (SUI::Button("Stop Piloting", EUIButton::Ghost, EUIIcon::Close))
+    if (SUI::Button("Stop Piloting", EUIButton::Ghost, EUIIcon::X))
     {
         (void)Editor.RunCommand("view.stopPiloting");
     }
@@ -196,43 +215,41 @@ void SViewportPanel::DrawToolBar()
 
 void SViewportPanel::DrawSnaps()
 {
-    struct FSnap
+    // A click switches a snap, a right click opens its sizes
+    for (const EViewportSnap Snap : FViewportSnaps::Snaps)
     {
-        FStringView Label;
-        EUIIcon Icon;
-        FStringView Tooltip;
-    };
-    static constexpr FSnap Snaps[] = {
-        {"16", EUIIcon::Grid, "Snap location to a 16 cm grid"},
-        {"15\xC2\xB0", EUIIcon::Rotate, "Snap rotation to 15\xC2\xB0"},
-        {"0.25", EUIIcon::Scale, "Snap scale to 0.25"},
-    };
-    int32 Index = 0;
-    for (const FSnap& Snap : Snaps)
-    {
-        SUI::SameLine(Index == 0 ? 10.0f : 2.0f);
-        if (SUI::ToolButton(Snap.Label, Snap.Icon, FViewport::IsSnapping(Data, Index) ? EUITone::Accent : EUITone::Dim))
+        const FViewportSnapView View = FViewportSnaps::Describe(Data, Snap);
+        SUI::SameLine(Snap == EViewportSnap::Location ? 10.0f : 2.0f);
+        if (SUI::ToolButton(View.Label, View.Icon, View.bOn ? EUITone::Accent : EUITone::Dim))
         {
-            FViewport::ToggleSnap(Data, Index);
+            FViewportSnaps::Toggle(Data, Snap);
         }
-        SUI::Tooltip(Snap.Tooltip);
-        ++Index;
+        if (SUI::WasRightClicked())
+        {
+            SUI::OpenPopupMenu(View.Id);
+        }
+        SUI::Tooltip(View.Tooltip);
+        if (SUI::BeginPopupMenu(View.Id))
+        {
+            DrawMenu(FViewportSnaps::BuildMenu(Data, Editor, Snap));
+            SUI::EndPopupMenu();
+        }
     }
 }
 
 void SViewportPanel::DrawModeBar()
 {
     // The view modes the bar has, the one on highlighted, each telling its console command
-    const TArray<const FDebugCategory*> Modes = FViewportMenus::GetBarModes(Editor);
+    const TArray<const FDebugCategory*> Modes = FViewportMenus::GetBarModes(Editor.GetDebugDraw());
     const FStringView ModeOn = FViewportMenus::GetMode(Editor);
     TArray<FStringView> Labels;
     TArray<FString> Tips;
     int32 Mode = -1;
     for (const FDebugCategory* const Category : Modes)
     {
-        Mode = Category->Name.Equals(ModeOn, ECaseSensitivity::Insensitive) ? Labels.Num() : Mode;
+        Mode = Category->Name == FName::FromRuntime(ModeOn) ? Labels.Num() : Mode;
         Labels.Add(Category->Label);
-        Tips.Add(FString::Format("show {}", Category->Name));
+        Tips.Add(FString::Format("show {}", Category->Name.GetText()));
     }
     TArray<FStringView> TipViews;
     for (const FString& Tip : Tips)
@@ -247,7 +264,7 @@ void SViewportPanel::DrawModeBar()
     SUI::AlignRight(SUI::GetSegmentedWidth(Labels) + SUI::GetButtonWidth(ShowLabel) + LayoutWidth + SUI::GetItemSpacing().X * 2.0f);
     if (SUI::Segmented("Viewport.Mode", Labels, Mode, TipViews) && Modes.IsValidIndex(Mode))
     {
-        FViewportMenus::SetMode(Editor, Modes[Mode]->Name);
+        FViewportMenus::SetMode(Editor, Modes[Mode]->Name.GetText());
     }
     SUI::SameLine();
     if (SUI::Button(ShowLabel, EUIButton::Ghost))

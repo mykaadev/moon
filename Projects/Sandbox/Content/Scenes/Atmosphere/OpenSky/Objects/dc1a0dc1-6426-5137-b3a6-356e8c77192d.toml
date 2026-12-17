@@ -1,0 +1,12 @@
+[Object]
+Id = "dc1a0dc1-6426-5137-b3a6-356e8c77192d"
+Name = "High"
+Format = 1
+
+[Components.Transform]
+Local.Location = [0.0, 0.0, 3000000.0]
+Local.Rotation = [-0.0, 0.043619, 0.0, 0.999048]
+
+[Components.Camera]
+Projection = "Perspective"
+Priority = -1

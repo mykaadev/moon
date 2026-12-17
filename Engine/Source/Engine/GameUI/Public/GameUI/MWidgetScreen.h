@@ -5,16 +5,10 @@
 #include "GameUI/Data/FWidgetStyleSet.h"
 #include "GameUI/Data/FWidgetTree.h"
 #include "GameUI/GameUITypes.h"
+#include "UI/Data/FUIFont.h"
 #include "UI/UITypes.h"
 
-// A screen of game UI from a .widget asset and its .style asset, such as a HUD or a menu: the
-// game fills its bindings and draws it each frame, scaled to the picture's height. Its buttons
-// make a menu that the keys, a gamepad or the mouse move through. Outside Shipping builds it
-// reads its files again when they change
-//
-//     TResult<TUniquePtr<MWidgetScreen>> Hud = MWidgetScreen::Load(Application.GetRenderAssets(), Application.GetUI(), HudId);
-//     Bindings.Texts.Add("Score", "480");
-//     Hud.GetValue()->Draw(Canvas, Bindings);
+// A screen of game UI from a .widget asset and its .style asset, drawn each frame
 class MWidgetScreen final
 {
 public: // Functions
@@ -24,13 +18,13 @@ public: // Functions
     MWidgetScreen(const MWidgetScreen&) = delete;
     MWidgetScreen& operator=(const MWidgetScreen&) = delete;
 
-    /** Lays the screen out on the canvas's area and draws it with Bindings; the mouse focuses and clicks buttons */
+    /** Lays the screen out on the canvas's area and draws it with Bindings */
     void Draw(const class SUICanvas& Canvas, const FWidgetBindings& Bindings);
 
     /** The button clicked during the last Draw; empty for none */
     [[nodiscard]] const FString& GetClickedButton() const { return ClickedButton; }
 
-    /** Moves the focus Step buttons on among the shown ones, such as -1 for the one above, and wraps around */
+    /** Moves the focus Step buttons on among the shown ones, and wraps around */
     void MoveFocus(int32 Step);
 
     /** Gives the focus to the button Name */
@@ -67,7 +61,7 @@ private: // Functions
     /** Reads the files and loads the fonts; keeps the screen as it was when one fails */
     TResult<void> Reload();
 
-    /** Reads the .style asset StylesId into OutStyles, with its file in OutStyleFile; nothing when StylesId is invalid */
+    /** Reads the .style asset StylesId into OutStyles; nothing when StylesId is invalid */
     [[nodiscard]] TResult<void> ReadStyles(FAssetId StylesId, FWidgetStyleSet& OutStyles, FString& OutStyleFile) const;
 
     /** The font of each style of StyleSet that names one, by the style's name */

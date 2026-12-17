@@ -1,0 +1,9 @@
+[Object]
+Id = "625fe417-3915-44f1-8c0c-f207401d1291"
+Name = "Moon"
+Format = 1
+
+[Components.Transform]
+Local.Rotation = [-0.300420, -0.013117, 0.952809, -0.041600]
+
+[Components.Moon]

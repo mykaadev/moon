@@ -1,0 +1,417 @@
+#include "Developer/UIInspector/UI/SUIInspectorPanel.h"
+
+#include "Commands/CommandsTypes.h"
+#include "Developer/UIInspector/Library/FUIInspector.h"
+#include "Developer/UIInspector/MUIInspectorTool.h"
+#include "UI/Data/FUIColumn.h"
+#include "UI/Data/FUIStyle.h"
+#include "UI/Library/FUIImGui.h"
+#include "UI/MUIContext.h"
+#include "UI/MUIWidgetRecorder.h"
+#include "UI/Widgets/SUI.h"
+#include "UI/Widgets/SUIScopes.h"
+
+#include <imgui.h>
+#include <imgui_internal.h>
+
+SUIInspectorPanel::SUIInspectorPanel(MUIInspectorTool& InTool)
+    : Tool(InTool)
+{
+}
+
+void SUIInspectorPanel::Draw()
+{
+    const FUIInspectorData& Data = Tool.GetData();
+    const TArrayView<const FUIWidgetRecord> Widgets = Tool.GetLastFrame();
+
+    // While picking, the widget under the mouse shows in the tree and the facts
+    const ImVec2 Position = ImGui::GetWindowPos();
+    const ImVec2 Size = ImGui::GetWindowSize();
+    const ImVec2 Mouse = ImGui::GetMousePos();
+    const bool bMouseOnPanel =
+        Mouse.x >= Position.x && Mouse.x < Position.x + Size.x && Mouse.y >= Position.y && Mouse.y < Position.y + Size.y;
+    const TOptional<FVector2> MouseOutside = bMouseOnPanel || !ImGui::IsMousePosValid() ? TOptional<FVector2>() : FUIImGui::FromVec2(Mouse);
+    const TArray<int32> Picked = FUIInspector::FindPicked(Data, Widgets);
+    const TArray<int32> Shown = FUIInspector::GetShown(Data, Widgets, Picked, MouseOutside);
+    Tool.SetShown(Shown.IsEmpty() ? nullptr : &Widgets[Shown.Last()]);
+
+    DrawToolbar();
+    const int32 HoveredRow = DrawTree(Widgets, Shown);
+    if (!Shown.IsEmpty())
+    {
+        DrawFacts(Widgets[Shown.Last()]);
+        DrawStyle(Widgets[Shown.Last()]);
+    }
+    if (HoveredRow != -1 || !Shown.IsEmpty())
+    {
+        DrawHighlight(Widgets[HoveredRow != -1 ? HoveredRow : Shown.Last()]);
+    }
+    if (Data.bPicking)
+    {
+        DrawPickLayer(Widgets, Shown, bMouseOnPanel);
+    }
+}
+
+void SUIInspectorPanel::OpenCode(FStringView File, int32 Line) const
+{
+    const TResult<FString> Opened = Tool.OpenCode(File, Line);
+    SUI::Notify(Opened.IsError() ? EUINotify::Error : EUINotify::Info, Opened.IsError() ? Opened.GetError().Message : Opened.GetValue());
+}
+
+void SUIInspectorPanel::DrawToolbar()
+{
+    const FUIInspectorData& Data = Tool.GetData();
+    // Pick on the left, lit while a pick goes on; Open Code on the right, for the widget shown
+    if (SUI::ToolButton("Pick", EUIIcon::MousePointer, Data.bPicking ? EUITone::Accent : EUITone::Normal))
+    {
+        Tool.TogglePick();
+    }
+    SUI::Tooltip("Pick (Ctrl Shift C)\nPoint at any widget and click it. Esc cancels.");
+    SUI::SameLine();
+    SUI::AlignRight(SUI::GetButtonWidth("Open Code", EUIIcon::Code));
+    const bool bShown = Data.ShownLine != 0;
+    bool bOpen = false;
+    {
+        const SUIDisabledScope Disabled(!bShown);
+        bOpen = SUI::Button("Open Code", EUIButton::Secondary, EUIIcon::Code);
+    }
+    if (bShown)
+    {
+        SUI::Tooltip(FString::Format("Open Code (Ctrl Shift O)\n{}:{} in {}", FUIInspector::GetShortFile(Data.ShownFile), Data.ShownLine,
+            FUIInspector::GetCodeEditorName(Tool.GetCodeEditor())));
+    }
+    if (bOpen)
+    {
+        const TResult<FCommandResult> Opened = Tool.RunCode();
+        SUI::Notify(Opened.IsError() ? EUINotify::Error : EUINotify::Info, Opened.IsError() ? Opened.GetError().Message : Opened.GetValue().Message);
+    }
+}
+
+int32 SUIInspectorPanel::DrawTree(TArrayView<const FUIWidgetRecord> Widgets, TArrayView<const int32> Shown)
+{
+    // Rows for every window and, in rows holding the pick, their children
+    static constexpr float LevelStep = 14.0f;
+    FUIColumn Columns[1];
+    Columns[0].Label = "Widget";
+    const TArray<FUIInspectorRow> Rows = FUIInspector::GetRows(Tool.GetData(), Widgets, Shown);
+    if (Shown.IsEmpty())
+    {
+        SUI::Text("Click Pick, then any widget.", EUITone::Faint);
+    }
+    if (Rows.IsEmpty())
+    {
+        return -1;
+    }
+    const float Height = FMath::Min(SUI::GetTableHeight(Rows.Num(), false), SUI::Scaled(260.0f));
+    if (!SUI::BeginTable("WidgetPath", Columns, Height, false))
+    {
+        return -1;
+    }
+    int32 Hovered = -1;
+    const FUIColors& Colors = SUI::GetStyle().Colors;
+    for (int32 Index = 0; Index < Rows.Num(); ++Index)
+    {
+        const FUIInspectorRow& Row = Rows[Index];
+        const FUIWidgetRecord& Widget = Widgets[Row.Widget];
+        SUI::TableRow();
+        SUI::TableColumn();
+        if (SUI::SelectableRow(FString::Format("Row.{}", Index), Row.bSelected))
+        {
+            const TArray<int32> Path = FUIInspector::GetPathTo(Widgets, Row.Widget);
+            Tool.Pick(Widgets, Path);
+        }
+        if (ImGui::IsItemHovered())
+        {
+            Hovered = Row.Widget;
+        }
+        if (Tool.TakeReveal(Row))
+        {
+            SUI::RevealLast();
+        }
+        SUI::Tooltip(FString::Format("{} {}\n{}:{}", Widget.Type, Widget.Id, FUIInspector::GetShortFile(Widget.Site.File), Widget.Site.Line));
+        SUI::IndentGuides(Row.Depth, LevelStep);
+        SUI::Indent(static_cast<float>(Row.Depth) * LevelStep);
+        if (Row.bHasChildren)
+        {
+            if (SUI::IconButton(Row.bOpen ? EUIIcon::ChevronDown : EUIIcon::ChevronRight, Row.bOpen ? "Fold" : "Unfold"))
+            {
+                Tool.ToggleFold(Row);
+            }
+            SUI::SameLine(2.0f);
+        }
+        else
+        {
+            SUI::Indent(SUI::GetFieldHeight() / SUI::Scaled(1.0f) + 2.0f);
+        }
+        SUI::Icon(FUIInspector::GetTypeIcon(Widget.Type), Colors.TypeWidget);
+        SUI::SameLine(6.0f);
+        SUI::Text(Widget.Type, EUITone::Muted);
+        SUI::SameLine(6.0f);
+        SUI::TextInFont(Widget.Id, EUIFont::MonoSmall);
+        if (!Row.bHasChildren)
+        {
+            SUI::Unindent(SUI::GetFieldHeight() / SUI::Scaled(1.0f) + 2.0f);
+        }
+        SUI::Unindent(static_cast<float>(Row.Depth) * LevelStep);
+    }
+    SUI::EndTable();
+    return Hovered;
+}
+
+void SUIInspectorPanel::DrawPickLayer(TArrayView<const FUIWidgetRecord> Widgets, TArrayView<const int32> Under, bool bMouseOnPanel)
+{
+    // Esc ends the pick and nothing else, and the game gets no keys meanwhile
+    SUI::HoldShortcut("Esc");
+    ImGui::SetNextFrameWantCaptureKeyboard(true);
+    if (SUI::IsShortcutPressed("Esc", true))
+    {
+        Tool.EndPick();
+        return;
+    }
+
+    // A transparent window in front takes clicks meant for widgets below
+    const ImGuiViewport* const Viewport = ImGui::GetMainViewport();
+    ImGuiWindowFlags Flags = ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoBackground | ImGuiWindowFlags_NoMove
+        | ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoDocking | ImGuiWindowFlags_NoNav | ImGuiWindowFlags_NoFocusOnAppearing;
+    if (bMouseOnPanel)
+    {
+        Flags |= ImGuiWindowFlags_NoMouseInputs;
+    }
+    ImGui::SetNextWindowPos(Viewport->Pos);
+    ImGui::SetNextWindowSize(Viewport->Size);
+    ImGui::SetNextWindowViewport(Viewport->ID);
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0.0f, 0.0f));
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 0.0f);
+    ImGui::Begin("##UIInspectorPick", nullptr, Flags);
+    ImGui::PopStyleVar(2);
+    ImGui::BringWindowToDisplayFront(ImGui::GetCurrentWindow());
+    ImGui::SetCursorScreenPos(Viewport->Pos);
+    if (ImGui::InvisibleButton("Pick", Viewport->Size) && !Under.IsEmpty())
+    {
+        Tool.Pick(Widgets, Under);
+    }
+    ImGui::End();
+}
+
+void SUIInspectorPanel::DrawHighlight(const FUIWidgetRecord& Widget)
+{
+    // The box filled faintly inside its padding, the padding as a stronger band, a line around it
+    const FUIColors& Colors = SUI::GetStyle().Colors;
+    const FStringView PaddingToken = FUIInspector::FindPaddingToken(Widget);
+    const FVector2 Padding = PaddingToken.IsEmpty() ? FVector2::Zero() : FUIInspector::GetPadding(PaddingToken, SUI::GetStyle().Metrics);
+    const ImVec2 Min = FUIImGui::ToVec2(Widget.Min);
+    const ImVec2 Max = FUIImGui::ToVec2(Widget.Max);
+    const float PadX = FMath::Min(SUI::Scaled(Padding.X), (Max.x - Min.x) * 0.5f);
+    const float PadY = FMath::Min(SUI::Scaled(Padding.Y), (Max.y - Min.y) * 0.5f);
+    const ImU32 Band = FUIImGui::ToU32(Colors.TypeWidget.WithAlpha(92));
+    ImDrawList* const DrawList = ImGui::GetForegroundDrawList(ImGui::GetMainViewport());
+    DrawList->AddRectFilled(ImVec2(Min.x, Min.y), ImVec2(Max.x, Min.y + PadY), Band);
+    DrawList->AddRectFilled(ImVec2(Min.x, Max.y - PadY), ImVec2(Max.x, Max.y), Band);
+    DrawList->AddRectFilled(ImVec2(Min.x, Min.y + PadY), ImVec2(Min.x + PadX, Max.y - PadY), Band);
+    DrawList->AddRectFilled(ImVec2(Max.x - PadX, Min.y + PadY), ImVec2(Max.x, Max.y - PadY), Band);
+    DrawList->AddRectFilled(ImVec2(Min.x + PadX, Min.y + PadY), ImVec2(Max.x - PadX, Max.y - PadY), FUIImGui::ToU32(Colors.TypeWidget.WithAlpha(36)));
+    DrawList->AddRect(Min, Max, FUIImGui::ToU32(Colors.TypeWidget));
+
+    // The label above the box, or below it at the top of the window: the type, then the id
+    const float Gap = SUI::Scaled(6.0f);
+    const float LabelHeight = SUI::Scaled(17.0f);
+    ImVec2 TypeSize;
+    {
+        const SUIFontScope Font(EUIFont::Text);
+        TypeSize = ImGui::CalcTextSize(FUIImGui::Begin(Widget.Type), FUIImGui::End(Widget.Type));
+    }
+    ImVec2 IdSize;
+    {
+        const SUIFontScope Font(EUIFont::MonoSmall);
+        IdSize = ImGui::CalcTextSize(FUIImGui::Begin(Widget.Id), FUIImGui::End(Widget.Id));
+    }
+    const float LabelWidth = Gap * 2.0f + TypeSize.x + (Widget.Id.IsEmpty() ? 0.0f : Gap + IdSize.x);
+    const ImVec2 Screen = ImGui::GetMainViewport()->Size;
+    const float LabelX = FMath::Max(SUI::Scaled(2.0f), FMath::Min(Min.x, Screen.x - LabelWidth - SUI::Scaled(2.0f)));
+    const float LabelY = Min.y >= LabelHeight + SUI::Scaled(3.0f) ? Min.y - LabelHeight - SUI::Scaled(2.0f) : Max.y + SUI::Scaled(3.0f);
+    const ImVec2 LabelMin(LabelX, LabelY);
+    const ImVec2 LabelMax(LabelX + LabelWidth, LabelY + LabelHeight);
+    const float Rounding = SUI::Scaled(3.0f);
+    DrawList->AddRectFilled(LabelMin, LabelMax, FUIImGui::ToU32(Colors.OnAccent), Rounding);
+    DrawList->AddRect(LabelMin, LabelMax, FUIImGui::ToU32(Colors.TypeWidget), Rounding);
+    {
+        const SUIFontScope Font(EUIFont::Text);
+        DrawList->AddText(ImVec2(LabelX + Gap, LabelY + (LabelHeight - TypeSize.y) * 0.5f), FUIImGui::ToU32(Colors.TextMuted),
+            FUIImGui::Begin(Widget.Type), FUIImGui::End(Widget.Type));
+    }
+    if (!Widget.Id.IsEmpty())
+    {
+        const SUIFontScope Font(EUIFont::MonoSmall);
+        DrawList->AddText(ImVec2(LabelX + Gap * 2.0f + TypeSize.x, LabelY + (LabelHeight - IdSize.y) * 0.5f), FUIImGui::ToU32(Colors.Text),
+            FUIImGui::Begin(Widget.Id), FUIImGui::End(Widget.Id));
+    }
+}
+
+void SUIInspectorPanel::DrawFacts(const FUIWidgetRecord& Widget) const
+{
+    // A label and value table of the widget's facts
+    FUIColumn Columns[2];
+    Columns[0].Label = "Fact";
+    Columns[0].Width = 88.0f;
+    Columns[1].Label = "Value";
+    const FStringView PaddingToken = FUIInspector::FindPaddingToken(Widget);
+    const bool bAsset = !Widget.AssetFile.IsEmpty();
+    const int32 Rows = 3 + (PaddingToken.IsEmpty() ? 0 : 1) + Widget.Facts.Num() + (bAsset ? 1 : 0);
+    if (!SUI::BeginTable("Facts", Columns, SUI::GetTableHeight(Rows, false), false))
+    {
+        return;
+    }
+    const FUIColors& Colors = SUI::GetStyle().Colors;
+    SUI::TableRow();
+    SUI::TableColumn();
+    SUI::Swatch(Colors.TypeWidget);
+    SUI::SameLine(6.0f);
+    SUI::Text("Box", EUITone::Muted);
+    SUI::TableColumn();
+    SUI::TextInFont(FString::Format("{:.0f}, {:.0f} · {:.0f} × {:.0f}", Widget.Min.X, Widget.Min.Y, Widget.Max.X - Widget.Min.X,
+                        Widget.Max.Y - Widget.Min.Y),
+        EUIFont::MonoSmall);
+    SUI::Tooltip("Position and size in screen pixels");
+
+    if (!PaddingToken.IsEmpty())
+    {
+        const FVector2 Padding = FUIInspector::GetPadding(PaddingToken, SUI::GetStyle().Metrics);
+        SUI::TableRow();
+        SUI::TableColumn();
+        SUI::Swatch(Colors.TypeWidget.WithAlpha(92));
+        SUI::SameLine(6.0f);
+        SUI::Text("Padding", EUITone::Muted);
+        SUI::TableColumn();
+        SUI::TextInFont(FString::Format("{:g}, {:g}", Padding.X, Padding.Y), EUIFont::MonoSmall);
+        SUI::Tooltip(FString::Format("From {}", PaddingToken));
+    }
+
+    for (const FUIWidgetRecord::FFact& Fact : Widget.Facts)
+    {
+        SUI::TableRow();
+        SUI::TableColumn();
+        SUI::Text(Fact.Name, EUITone::Muted);
+        SUI::TableColumn();
+        SUI::TextInFont(Fact.Value, EUIFont::MonoSmall);
+        SUI::Tooltip(Fact.Value);
+    }
+
+    SUI::TableRow();
+    SUI::TableColumn();
+    SUI::Text("State", EUITone::Muted);
+    SUI::TableColumn();
+    const bool bStates[] = {Widget.bHovered, Widget.bActive, Widget.bDisabled, Widget.bFocused};
+    const FStringView Words[] = {"hovered", "active", "disabled", "focused"};
+    const FStringView Tips[] = {"The mouse is over it", "Held down this frame", "Takes no input", "Has keyboard focus"};
+    bool bAny = false;
+    for (int32 Index = 0; Index < 4; ++Index)
+    {
+        if (!bStates[Index])
+        {
+            continue;
+        }
+        if (bAny)
+        {
+            SUI::SameLine(4.0f);
+        }
+        SUI::Tag(Words[Index], Index == 2 ? EUITone::Quiet : EUITone::Accent);
+        SUI::Tooltip(Tips[Index]);
+        bAny = true;
+    }
+    if (!bAny)
+    {
+        SUI::Text("–", EUITone::Faint);
+        SUI::Tooltip("Not hovered, active, disabled or focused");
+    }
+
+    if (bAsset)
+    {
+        DrawCodeRow("Asset", Widget.AssetFile, Widget.AssetLine);
+    }
+    DrawCodeRow(bAsset ? "Drawn by" : "Code", Widget.Site.File, Widget.Site.Line);
+    SUI::EndTable();
+}
+
+void SUIInspectorPanel::DrawCodeRow(FStringView Label, FStringView File, int32 Line) const
+{
+    SUI::TableRow();
+    SUI::TableColumn();
+    SUI::Text(Label, EUITone::Muted);
+    SUI::TableColumn();
+    const FStringView ShortFile = FUIInspector::GetShortFile(File);
+    const int32 Slash = ShortFile.FindLast("/");
+    const bool bOpen = SUI::Link(FString::Format("{}:{}", Slash == IndexNone ? ShortFile : ShortFile.RightChop(Slash + 1), Line));
+    SUI::Tooltip(FString::Format("{}:{}", ShortFile, Line));
+    if (bOpen)
+    {
+        OpenCode(File, Line);
+    }
+}
+
+void SUIInspectorPanel::DrawStyle(const FUIWidgetRecord& Widget)
+{
+    // A header with Reset All when edited, then a row per token
+    const FUIInspectorData& Data = Tool.GetData();
+    const FUIStyle& Style = SUI::GetStyle();
+    const TArray<FStringView> Tokens = FUIInspector::GetTokens(Widget);
+    if (!Data.TokenEdits.IsEmpty())
+    {
+        SUI::AlignToFields();
+    }
+    SUI::SectionLabel("Style");
+    SUI::Tooltip("Style\nChanges show at once and are never written to the theme.");
+    if (!Data.TokenEdits.IsEmpty())
+    {
+        SUI::SameLine();
+        SUI::AlignRight(SUI::GetButtonWidth("Reset All"));
+        if (SUI::Button("Reset All", EUIButton::Ghost))
+        {
+            Tool.ResetTokens();
+        }
+        SUI::Tooltip("Reset All\nEvery token back to its value.");
+    }
+    if (Tokens.IsEmpty())
+    {
+        SUI::Text("No style of its own.", EUITone::Faint);
+        return;
+    }
+    if (!SUI::BeginProperties("Style"))
+    {
+        return;
+    }
+    for (const FStringView Token : Tokens)
+    {
+        const TOptional<FString> Value = FUIInspector::GetTokenText(Style, Token);
+        if (!Value.IsSet())
+        {
+            continue;
+        }
+        const FString* const Original = Data.TokenOriginals.Find(FString(Token));
+        const FString Default = Original != nullptr ? *Original : Value.GetValue();
+        FString Text = FUIInspector::GetTokenEdit(Data, Style, Token);
+        FUIStyle Check = Style;
+        const bool bValid = FUIInspector::SetToken(Check, Token, Text);
+        const bool bChanged = FUIInspector::IsTokenChanged(Data, Token);
+        SUI::Property(Token, bChanged);
+        SUI::Tooltip(FString::Format("{}\nDefault {}", Token, Default));
+        if (const TOptional<FColor> Color = FUIInspector::GetTokenColor(Style, Token); Color.IsSet())
+        {
+            SUI::Swatch(Color.GetValue());
+            SUI::SameLine(6.0f);
+        }
+        SUI::SetNextWidth(-(SUI::GetFieldHeight() + SUI::Scaled(4.0f)));
+        if (SUI::TextField(FString::Format("Token.{}", Token), Text, "", EUIFont::MonoSmall, bValid ? EUITone::Normal : EUITone::Error))
+        {
+            Tool.EditToken(Token, Text);
+        }
+        if (bChanged || !bValid)
+        {
+            SUI::SameLine(4.0f);
+            if (SUI::IconButton(EUIIcon::RotateCcw, FString::Format("Reset to {}", Default)))
+            {
+                Tool.ResetToken(Token);
+            }
+        }
+    }
+    SUI::EndProperties();
+}

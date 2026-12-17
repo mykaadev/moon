@@ -12,8 +12,23 @@ enum class ETickGroup : uint8
 };
 
 // What a world is for, which decides the registered subsystems it runs
-enum class EWorldKind : uint8
+enum class EWorldType : uint8
 {
     Game, // a world that plays and takes steps
     Edit, // a tool's world that a person edits: it runs only the subsystems made for the editor, between edits
+};
+
+// Where a registered subsystem lives
+enum class ESubsystemScope : uint8
+{
+    World,   // each world makes its own, and it lives as long as the world
+    Session, // the session makes one when it starts, and it lives through every world
+};
+
+// When in a program's frame a session subsystem with a phase runs, in this order
+enum class EFramePhase : uint8
+{
+    BeginFrame,   // before the game and the world update, such as the input's actions
+    AfterWorld,   // after the game and the world updated, such as the sound output
+    BeforeRender, // before the frame is drawn, such as caches that reload changed assets
 };

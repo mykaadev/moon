@@ -3,26 +3,22 @@
 #include "Builds/Data/FEditorBuildData.h"
 #include "CoreMinimal.h"
 
-// The editor's builds of its project: Build & Run builds the game and starts it, a restart
-// with a build builds the editor itself. Each build runs as a background task that follows it
-// each frame, logging the compiler's errors and warnings line by line
-//
-//     FEditorBuilds::Start(Editor, true);
+// The editor's project builds: Build & Run builds and starts the game
 class FEditorBuilds final
 {
 public: // Functions
     FEditorBuilds() = delete;
 
-    /** Makes the editor.BuildConfiguration setting, offering every build configuration */
-    static void Register(class MEditor& Editor);
+    /** Registers Build & Run, Build, Share Game and Cancel Build with Tool */
+    static void RegisterCommands(class MEditorTool& Tool, class MEditor& Editor);
 
-    /** Stops the running build, lets go of it and removes the setting */
-    static void Unregister(class MEditor& Editor);
-
-    /** Builds the game with the build configuration, then starts it when bRun; the editor's own program is left alone */
+    /** Builds the game with the build configuration, then starts it when bRun */
     static TResult<void> Start(class MEditor& Editor, bool bRun);
 
-    /** Builds the editor in Configuration; when the build succeeds, the new editor starts with -RestoreSession and this one ends */
+    /** Saves everything, then makes the game's folder and zip; fails without a startup scene */
+    static TResult<void> Share(class MEditor& Editor, bool bForce);
+
+    /** Builds the editor in Configuration; on success the new editor starts */
     static TResult<void> StartEditor(class MEditor& Editor, FStringView Configuration);
 
     /** Stops the running build */
@@ -43,22 +39,31 @@ public: // Functions
     /** Sets the configuration that Build and Build & Run use, for this run and the next */
     static void SetConfiguration(class MEditor& Editor, FStringView Configuration);
 
-    /** Logs the compiler's errors and warnings among Lines of build output, keeping the first error lines in Errors */
+    /** Logs the compiler's errors and warnings among Lines, keeping the first in Errors */
     static void ReadLines(TArray<FString>& Errors, TArrayView<const FString> Lines);
 
 private:
-    /** Makes Started the latest build, with no errors yet, and follows it in a background task named Text */
+    /** Starts a build as Start does and says which, for build.run and build.build */
+    static TResult<struct FCommandResult> StartFromCommand(class MEditor& Editor, bool bRun);
+
+    /** The builds of Editor, kept by its builds tool */
+    [[nodiscard]] static FEditorBuildData& GetData(const class MEditor& Editor);
+
+    /** Makes Started the latest build and follows it in a background task named Text */
     static void Take(class MEditor& Editor, TUniquePtr<class MProjectBuildTask> Started, FString Text);
 
     /** Follows the running build: its lines go to the log, and its end to a notice */
     static void Update(class MEditor& Editor);
+
+    /** Tells that the game is ready to share, with a button that opens its folder */
+    static void NotifyShared(class MEditor& Editor);
 
     /** Tells how the build that just ended went, or ends this editor when the new one has started */
     static void Finish(class MEditor& Editor);
 
 private: // Variables
     /** The log category of the builds */
-    static constexpr FLogCategory LogBuild{"Build"};
+    static constexpr FLogCategory LogBuild = FLogCategory("Build");
 
     /** How many error lines of a build are kept */
     static constexpr int32 MaxErrors = 20;

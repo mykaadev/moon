@@ -11,8 +11,7 @@ MRandomStream::MRandomStream(uint64 InSeed)
 
 uint64 MRandomStream::NextUInt64()
 {
-    // SplitMix64: fast, statistically sound for games, and fully defined by integer
-    // arithmetic, so the sequence is the same everywhere
+    // SplitMix64: fast, fine for games, and integer-only so sequences match everywhere
     State += 0x9E3779B97F4A7C15ull;
     uint64 Mixed = State;
     Mixed = (Mixed ^ (Mixed >> 30)) * 0xBF58476D1CE4E5B9ull;

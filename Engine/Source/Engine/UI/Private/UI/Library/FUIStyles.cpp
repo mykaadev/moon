@@ -5,10 +5,10 @@ FUIMetrics FUIStyles::GetMetrics(EUIDensity Density)
     FUIMetrics Metrics;
     if (Density == EUIDensity::Comfortable)
     {
-        Metrics.WindowPadding = {10.0f, 8.0f};
-        Metrics.FramePadding = {8.0f, 5.0f};
-        Metrics.ItemSpacing = {8.0f, 6.0f};
-        Metrics.CellPadding = {6.0f, 3.0f};
+        Metrics.WindowPadding = FVector2(10.0f, 8.0f);
+        Metrics.FramePadding = FVector2(8.0f, 5.0f);
+        Metrics.ItemSpacing = FVector2(8.0f, 6.0f);
+        Metrics.CellPadding = FVector2(6.0f, 3.0f);
         Metrics.GroupSpacing = 12.0f;
         Metrics.Rounding = 4.0f;
         Metrics.ScrollbarSize = 12.0f;
@@ -38,19 +38,19 @@ FUIChipColors FUIStyles::GetChipColors(const FUIStyle& Style, EUITone Tone)
 {
     switch (Tone)
     {
-    case EUITone::Normal:  return {Style.Colors.ChipNeutral, Style.Colors.ChipNeutralText};
-    case EUITone::Muted:   return {Style.Colors.ChipMuted, Style.Colors.ChipMutedText};
-    case EUITone::Faint:   return {Style.Colors.ChipMuted, Style.Colors.ChipMutedText};
-    case EUITone::Quiet:   return {Style.Colors.ChipMuted, Style.Colors.ChipMutedText};
-    case EUITone::Dim:     return {Style.Colors.ChipMuted, Style.Colors.ChipMutedText};
-    case EUITone::Accent:  return {Style.Colors.ChipAccent, Style.Colors.ChipAccentText};
-    case EUITone::Ok:      return {Style.Colors.ChipOk, Style.Colors.ChipOkText};
-    case EUITone::Warning: return {Style.Colors.ChipWarning, Style.Colors.ChipWarningText};
-    case EUITone::Error:   return {Style.Colors.ChipError, Style.Colors.ChipErrorText};
-    case EUITone::Agent:   return {Style.Colors.ChipAgent, Style.Colors.ChipAgentText};
-    case EUITone::Prefab:  return {Style.Colors.ChipPrefab, Style.Colors.ChipPrefabText};
+    case EUITone::Normal:  return FUIChipColors(Style.Colors.ChipNeutral, Style.Colors.ChipNeutralText);
+    case EUITone::Muted:   return FUIChipColors(Style.Colors.ChipMuted, Style.Colors.ChipMutedText);
+    case EUITone::Faint:   return FUIChipColors(Style.Colors.ChipMuted, Style.Colors.ChipMutedText);
+    case EUITone::Quiet:   return FUIChipColors(Style.Colors.ChipMuted, Style.Colors.ChipMutedText);
+    case EUITone::Dim:     return FUIChipColors(Style.Colors.ChipMuted, Style.Colors.ChipMutedText);
+    case EUITone::Accent:  return FUIChipColors(Style.Colors.ChipAccent, Style.Colors.ChipAccentText);
+    case EUITone::Ok:      return FUIChipColors(Style.Colors.ChipOk, Style.Colors.ChipOkText);
+    case EUITone::Warning: return FUIChipColors(Style.Colors.ChipWarning, Style.Colors.ChipWarningText);
+    case EUITone::Error:   return FUIChipColors(Style.Colors.ChipError, Style.Colors.ChipErrorText);
+    case EUITone::Special: return FUIChipColors(Style.Colors.ChipSpecial, Style.Colors.ChipSpecialText);
+    case EUITone::Code:    return FUIChipColors(Style.Colors.ChipCode, Style.Colors.ChipCodeText);
     }
-    return {Style.Colors.ChipNeutral, Style.Colors.ChipNeutralText};
+    return FUIChipColors(Style.Colors.ChipNeutral, Style.Colors.ChipNeutralText);
 }
 
 FColor FUIStyles::GetToneColor(const FUIStyle& Style, EUITone Tone)
@@ -66,8 +66,8 @@ FColor FUIStyles::GetToneColor(const FUIStyle& Style, EUITone Tone)
     case EUITone::Ok:      return Style.Colors.Ok;
     case EUITone::Warning: return Style.Colors.Warning;
     case EUITone::Error:   return Style.Colors.Error;
-    case EUITone::Agent:   return Style.Colors.Agent;
-    case EUITone::Prefab:  return Style.Colors.Prefab;
+    case EUITone::Special: return Style.Colors.Special;
+    case EUITone::Code:    return Style.Colors.Code;
     }
     return Style.Colors.Text;
 }
@@ -118,7 +118,7 @@ FColor FUIStyles::GetSurfaceColor(const FUIStyle& Style, EUISurface Surface)
     return Colors.Panel;
 }
 
-FUIButtonColors FUIStyles::GetButtonColors(const FUIStyle& Style, EUIButton Kind)
+FUIButtonColors FUIStyles::GetButtonColors(const FUIStyle& Style, EUIButton Type)
 {
     const FUIColors& Colors = Style.Colors;
     FColor Fill = Colors.Control;
@@ -126,7 +126,7 @@ FUIButtonColors FUIStyles::GetButtonColors(const FUIStyle& Style, EUIButton Kind
     FColor Pressed = Colors.ControlActive;
     FColor Border = Colors.ControlLine;
     FColor TextColor = Colors.Text;
-    switch (Kind)
+    switch (Type)
     {
     case EUIButton::Primary:
         Fill = Colors.Accent;
@@ -163,23 +163,57 @@ FUIButtonColors FUIStyles::GetButtonColors(const FUIStyle& Style, EUIButton Kind
         TextColor = Colors.ChipErrorText;
         break;
     }
-    return {.Fill = Fill, .Hovered = Hovered, .Pressed = Pressed, .Border = Border, .Text = TextColor};
+    FUIButtonColors Result;
+    Result.Fill = Fill;
+    Result.Hovered = Hovered;
+    Result.Pressed = Pressed;
+    Result.Border = Border;
+    Result.Text = TextColor;
+    return Result;
+}
+
+FColor FUIStyles::GetHueColor(const FUIStyle& Style, EUIHue Hue)
+{
+    switch (Hue)
+    {
+    case EUIHue::Gray:   return Style.Colors.HueGray;
+    case EUIHue::Blue:   return Style.Colors.HueBlue;
+    case EUIHue::Steel:  return Style.Colors.HueSteel;
+    case EUIHue::Cyan:   return Style.Colors.HueCyan;
+    case EUIHue::Teal:   return Style.Colors.HueTeal;
+    case EUIHue::Mint:   return Style.Colors.HueMint;
+    case EUIHue::Green:  return Style.Colors.HueGreen;
+    case EUIHue::Sand:   return Style.Colors.HueSand;
+    case EUIHue::Gold:   return Style.Colors.HueGold;
+    case EUIHue::Amber:  return Style.Colors.HueAmber;
+    case EUIHue::Orange: return Style.Colors.HueOrange;
+    case EUIHue::Pink:   return Style.Colors.HuePink;
+    case EUIHue::Violet: return Style.Colors.HueViolet;
+    }
+    return Style.Colors.HueGray;
+}
+
+uint32 FUIStyles::GetIconGlyph(EUIIcon Icon)
+{
+    static_assert(GetArrayCount(IconGlyphs) == static_cast<int32>(EUIIcon::Count), "Every EUIIcon needs a character, in its order.");
+    const uint8 Index = static_cast<uint8>(Icon);
+    return Index < static_cast<uint8>(EUIIcon::Count) ? IconGlyphs[Index] : 0;
 }
 
 EUIIcon FUIStyles::GetMessageIcon(EUITone Tone)
 {
     switch (Tone)
     {
-    case EUITone::Error:   return EUIIcon::Error;
-    case EUITone::Warning: return EUIIcon::Warning;
-    case EUITone::Ok:      return EUIIcon::Success;
+    case EUITone::Error:   return EUIIcon::CircleAlert;
+    case EUITone::Warning: return EUIIcon::TriangleAlert;
+    case EUITone::Ok:      return EUIIcon::CircleCheck;
     default:               return EUIIcon::Info;
     }
 }
 
-EUITone FUIStyles::GetNotifyTone(EUINotify Kind)
+EUITone FUIStyles::GetNotifyTone(EUINotify Type)
 {
-    switch (Kind)
+    switch (Type)
     {
     case EUINotify::Info:    return EUITone::Accent;
     case EUINotify::Success: return EUITone::Ok;

@@ -2,7 +2,7 @@
 
 #include "Components/Data/Components.h"
 
-// MEntity keeps its handle as a number, so its header needs no storage types; the number of no entity must match the storage's
+// MEntity stores its handle as a number so its header needs no storage types
 static_assert(static_cast<uint32>(entt::entity(entt::null)) == 0xFFFFFFFFu);
 
 bool MEntity::IsValid() const
@@ -13,11 +13,17 @@ bool MEntity::IsValid() const
 bool MEntity::SetParent(MEntity Parent) const
 {
     ENGINE_CHECKF(IsValid(), "MEntity::SetParent was called on an invalid entity.");
+
+    // A parent chosen now takes the place of one that was missing when the entity was read
+    if (FUnreadObjectComponent* const Unread = FindUnmarked<FUnreadObjectComponent>())
+    {
+        Unread->Parent = FEntityId();
+    }
     if (!Parent.IsValid())
     {
-        if (Has<FParentComponent>())
+        if (HasComponent<FParentComponent>())
         {
-            Remove<FParentComponent>();
+            RemoveComponent<FParentComponent>();
             World->MarkSubtree(Handle);
         }
         return true;
@@ -46,7 +52,7 @@ void MEntity::MarkChanged() const
 
 MEntity MEntity::GetParent() const
 {
-    const FParentComponent* const Parent = Find<FParentComponent>();
+    const FParentComponent* const Parent = FindComponent<FParentComponent>();
     return Parent != nullptr && Parent->Parent.IsValid() ? Parent->Parent : MEntity();
 }
 
@@ -68,14 +74,16 @@ MEntity MEntity::FindChildBy(const PredicateType& Predicate) const
 MEntity MEntity::FindChild(FStringView Name) const
 {
     return FindChildBy([Name](MEntity Child)
-    { return Child.GetName() == Name; });
+    {
+        return Child.GetName() == Name;
+    });
 }
 
 MEntity MEntity::FindPartChild(FStringView Part) const
 {
     const auto HasPart = [Part](MEntity Child)
     {
-        const FStaticMeshComponent* const Mesh = Child.Find<FStaticMeshComponent>();
+        const FStaticMeshComponent* const Mesh = Child.FindComponent<FStaticMeshComponent>();
         return Mesh != nullptr && Mesh->Part.Equals(Part, ECaseSensitivity::Insensitive);
     };
     return FindChildBy(HasPart);
@@ -83,15 +91,36 @@ MEntity MEntity::FindPartChild(FStringView Part) const
 
 FTransform MEntity::ComputeWorldTransform() const
 {
-    const FTransformComponent* const Own = Find<FTransformComponent>();
+    const FTransformComponent* const Own = FindComponent<FTransformComponent>();
     if (Own == nullptr)
     {
         return FTransform::Identity();
     }
 
-    // Local times the parent's world transform, multiplied in the same order as the transform update, so both give the same bits
+    // Local times the parent's world transform, in the update's order for identical bits
     const MEntity Parent = GetParent();
-    return Parent.IsValid() && Parent.Has<FTransformComponent>() ? Own->Local * Parent.ComputeWorldTransform() : Own->Local;
+    return Parent.IsValid() && Parent.HasComponent<FTransformComponent>() ? Own->Local * Parent.ComputeWorldTransform() : Own->Local;
+}
+
+FTransform MEntity::ComputeDrawnTransform() const
+{
+    const FTransformComponent* const Own = FindComponent<FTransformComponent>();
+    return Own != nullptr && Own->bHasWorld ? FTransform::Blend(Own->PreviousWorld, Own->World, World->DrawnBlend)
+                                            : ComputeWorldTransform();
+}
+
+void MEntity::SetWorldPlace(const FVector& Location, const FQuat& Rotation) const
+{
+    FTransform Place;
+    Place.Location = Location;
+    Place.Rotation = Rotation;
+    if (const MEntity Parent = GetParent(); Parent.IsValid())
+    {
+        Place = Place.GetRelativeTo(Parent.ComputeWorldTransform());
+    }
+    FTransform& Local = EditComponent<FTransformComponent>().Local;
+    Local.Location = Place.Location;
+    Local.Rotation = Place.Rotation;
 }
 
 TArray<MEntity> MEntity::GetChildren() const
@@ -109,18 +138,18 @@ TArray<MEntity> MEntity::GetChildren() const
 
 FStringView MEntity::GetName() const
 {
-    const FNameComponent* const Name = Find<FNameComponent>();
+    const FNameComponent* const Name = FindComponent<FNameComponent>();
     return Name != nullptr ? Name->Name.View() : FStringView();
 }
 
 void MEntity::SetName(FStringView Name) const
 {
-    FindOrAdd<FNameComponent>().Name = FString(Name);
+    FindOrAddComponent<FNameComponent>().Name = FString(Name);
 }
 
 FEntityId MEntity::GetId() const
 {
-    const FEntityIdComponent* const Id = Find<FEntityIdComponent>();
+    const FEntityIdComponent* const Id = FindComponent<FEntityIdComponent>();
     return Id != nullptr ? Id->Id : FEntityId();
 }
 
@@ -128,7 +157,7 @@ bool MEntity::IsActive() const
 {
     for (MEntity Current = *this; Current.IsValid(); Current = Current.GetParent())
     {
-        if (Current.Has<FEntityInactiveComponent>())
+        if (Current.HasComponent<FEntityInactiveComponent>())
         {
             return false;
         }
@@ -144,23 +173,23 @@ void MEntity::SetActive(bool bActive) const
     }
     if (bActive)
     {
-        Remove<FEntityInactiveComponent>();
+        RemoveComponent<FEntityInactiveComponent>();
     }
     else
     {
-        Add<FEntityInactiveComponent>();
+        AddComponent<FEntityInactiveComponent>();
     }
     World->MarkSubtree(Handle);
 }
 
 bool MEntity::IsActiveSelf() const
 {
-    return IsValid() && !Has<FEntityInactiveComponent>();
+    return IsValid() && !HasComponent<FEntityInactiveComponent>();
 }
 
 FStringView MEntity::GetFolder() const
 {
-    const FEntityFolderComponent* const Folder = Find<FEntityFolderComponent>();
+    const FEntityFolderComponent* const Folder = FindComponent<FEntityFolderComponent>();
     return Folder != nullptr ? Folder->Folder.View() : FStringView();
 }
 
@@ -168,11 +197,11 @@ void MEntity::SetFolder(FStringView Folder) const
 {
     if (Folder.IsEmpty())
     {
-        Remove<FEntityFolderComponent>();
+        RemoveComponent<FEntityFolderComponent>();
     }
     else
     {
-        FindOrAdd<FEntityFolderComponent>().Folder = FString(Folder);
+        FindOrAddComponent<FEntityFolderComponent>().Folder = FString(Folder);
     }
 }
 
@@ -180,7 +209,7 @@ void MEntity::SetId(FEntityId Id) const
 {
     if (!Id.IsValid())
     {
-        Remove<FEntityIdComponent>();
+        RemoveComponent<FEntityIdComponent>();
     }
     else
     {
@@ -200,7 +229,7 @@ void MEntity::Destroy() const
 TArray<MBehavior*> MEntity::GetBehaviors() const
 {
     TArray<MBehavior*> Behaviors;
-    if (const FBehaviorListComponent* const List = Find<FBehaviorListComponent>())
+    if (const FBehaviorListComponent* const List = FindComponent<FBehaviorListComponent>())
     {
         for (const TUniquePtr<MBehavior>& Behavior : List->Behaviors)
         {

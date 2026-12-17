@@ -1,34 +1,45 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Modules/MRegistry.h"
 #include "UI/Data/FUIPanel.h"
 #include "UI/Data/FUIPanelDesc.h"
 #include "UI/Data/FUIPanelState.h"
 #include "UI/UITypes.h"
 
-class MUIPanelRegistry final
+// The panels the UI draws, docked or floating
+class MUIPanelRegistry final : public MRegistry
 {
 public: // Functions
-    /** Adds a panel. Checks that its id is new */
+    /** Makes an empty registry that takes panels at any time */
+    MUIPanelRegistry() { bRegistersAfterFreeze = true; }
+
+    /** Adds a panel; checks its id is new, naming both modules otherwise */
     void Register(FUIPanelDesc Desc);
 
+    /** An id equal to Id whose text the registry keeps while it lives */
+    [[nodiscard]] FName KeepId(FName Id);
+
     /** Removes the panel Id. Does nothing when there is none */
-    void Unregister(FStringView Id);
+    void Unregister(FName Id);
 
     /** Opens or closes the panel Id */
-    void SetOpen(FStringView Id, bool bOpen);
+    void SetOpen(FName Id, bool bOpen);
+
+    /** Runs the Create of the panel Id when it has not run yet */
+    void CreateOnce(FName Id);
 
     /** True when the panel Id is registered and open */
-    [[nodiscard]] bool IsOpen(FStringView Id) const;
+    [[nodiscard]] bool IsOpen(FName Id) const;
 
     /** The registered panel Id, or under one of its old ids, or null */
-    [[nodiscard]] const FUIPanel* Find(FStringView Id) const;
+    [[nodiscard]] const FUIPanel* FindPanel(FName Id) const;
 
     /** The registered panel Id, or under one of its old ids, or null, to change */
-    [[nodiscard]] FUIPanel* Find(FStringView Id);
+    [[nodiscard]] FUIPanel* FindPanel(FName Id);
 
     /** The description of the registered panel Id, or null */
-    [[nodiscard]] const FUIPanelDesc* FindDesc(FStringView Id) const;
+    [[nodiscard]] const FUIPanelDesc* FindDesc(FName Id) const;
 
     /** True when at least one panel is open */
     [[nodiscard]] bool HasOpenPanels() const;
@@ -42,18 +53,21 @@ public: // Functions
     /** The open state of every panel known, for saving */
     [[nodiscard]] FUIPanelState SaveState() const;
 
-    /** Restores a saved state. Applies to the panels registered now and to those that register later; ids of unknown panels are kept */
+    /** Restores a saved state for current and later panels; ids of unknown panels are kept */
     void LoadState(const FUIPanelState& State);
 
     /** Forgets the saved state: every panel goes back to being open or closed as its description wants */
     void ResetState();
 
-    /** True when a saved state was loaded or a panel was opened or closed, so the panels are no longer as their defaults left them */
+    /** True when a saved state was loaded or a panel was opened or closed */
     [[nodiscard]] bool HasSavedState() const { return !SavedOpen.IsEmpty() || !SavedClosed.IsEmpty(); }
 
 private: // Variables
     /** The panels, in the order they were registered */
     TArray<FUIPanel> Panels;
+
+    /** The text of every id kept, by its name hash; never removed, so names that view it stay valid */
+    TMap<uint64, TUniquePtr<FString>> KeptIds;
 
     /** Ids saved as open */
     TSet<FString> SavedOpen;

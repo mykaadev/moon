@@ -77,7 +77,7 @@ void MConsole::Execute(FStringView Line)
 
 void MConsole::Print(FStringView Text, EConsoleTone Tone)
 {
-    Lines.Add({FString(Text), Tone});
+    Lines.Add(FConsoleLine(FString(Text), Tone));
     ++PrintCount;
     while (Lines.Num() > MaxLines)
     {
@@ -109,13 +109,12 @@ TArray<FConsoleSuggestion> MConsole::GetSuggestions(FStringView Text, int32 MaxC
     {
         if (Suggestions.Num() < MaxCount && Command->Name.ToLower().StartsWith(Query))
         {
-            Suggestions.Add({
-                .Label = Command->Arguments.IsEmpty() ? Command->Name : FString::Format("{} {}", Command->Name, Command->Arguments),
-                .Completion = Command->Arguments.IsEmpty() ? Command->Name : FString::Format("{} ", Command->Name),
-                .Type = FString("command"),
-                .Value = FString(),
-                .Description = Command->Description,
-            });
+            FConsoleSuggestion Suggestion;
+            Suggestion.Label = Command->Arguments.IsEmpty() ? Command->Name : FString::Format("{} {}", Command->Name, Command->Arguments);
+            Suggestion.Completion = Command->Arguments.IsEmpty() ? Command->Name : FString::Format("{} ", Command->Name);
+            Suggestion.Type = "command";
+            Suggestion.Description = Command->Description;
+            Suggestions.Add(MoveTemp(Suggestion));
         }
     }
     for (const FSettingInfo& Setting : Settings.GetSettings())
@@ -123,13 +122,13 @@ TArray<FConsoleSuggestion> MConsole::GetSuggestions(FStringView Text, int32 MaxC
         const FString Name = Setting.Name.ToLower();
         if (Suggestions.Num() < MaxCount && (Name.StartsWith(Query) || Name.Contains(FString::Format(".{}", Query))))
         {
-            Suggestions.Add({
-                .Label = Setting.Name,
-                .Completion = FString::Format("{} ", Setting.Name),
-                .Type = FString(GetTypeName(Setting.Type)),
-                .Value = Setting.Value,
-                .Description = Setting.Description,
-            });
+            FConsoleSuggestion Suggestion;
+            Suggestion.Label = Setting.Name;
+            Suggestion.Completion = FString::Format("{} ", Setting.Name);
+            Suggestion.Type = FString(GetTypeName(Setting.Type));
+            Suggestion.Value = Setting.Value;
+            Suggestion.Description = Setting.Description;
+            Suggestions.Add(MoveTemp(Suggestion));
         }
     }
     return Suggestions;
@@ -151,67 +150,78 @@ TArray<const FConsoleCommandDesc*> MConsole::GetCommands() const
 
 void MConsole::RegisterOwnCommands()
 {
-    RegisterCommand({
-        .Name = "help",
-        .Description = "List the commands",
-        .Run = [](MConsole& Console, TArrayView<const FString>)
+    FConsoleCommandDesc HelpCommand;
+    HelpCommand.Name = "help";
+    HelpCommand.Description = "List the commands";
+    HelpCommand.Run = &ListCommands;
+    RegisterCommand(MoveTemp(HelpCommand));
+
+    FConsoleCommandDesc SettingsCommand;
+    SettingsCommand.Name = "cvars";
+    SettingsCommand.Arguments = "<prefix>";
+    SettingsCommand.Description = "List the settings, or those whose names start with the prefix";
+    SettingsCommand.Run = &ListSettings;
+    RegisterCommand(MoveTemp(SettingsCommand));
+
+    FConsoleCommandDesc ResetCommand;
+    ResetCommand.Name = "reset";
+    ResetCommand.Arguments = "<setting>";
+    ResetCommand.Description = "Undo the console's change to a setting";
+    ResetCommand.Run = &ResetSetting;
+    RegisterCommand(MoveTemp(ResetCommand));
+
+    FConsoleCommandDesc ClearCommand;
+    ClearCommand.Name = "clear";
+    ClearCommand.Description = "Remove the console's output";
+    ClearCommand.Run = &ClearOutput;
+    RegisterCommand(MoveTemp(ClearCommand));
+}
+
+void MConsole::ListCommands(MConsole& Console, TArrayView<const FString>)
+{
+    TArray<FString> Names;
+    for (const FConsoleCommandDesc* const Command : Console.GetCommands())
     {
-        TArray<FString> Names;
-        for (const FConsoleCommandDesc* const Command : Console.GetCommands())
-        {
-            Names.Add(Command->Name);
-        }
-        Console.Print(FString::Format("Commands: {}.", FString::Join(Names, ", ")));
-        Console.Print("Variables: type a name to read it, or a name and a value to set it. Try cvars r.", EConsoleTone::Muted);
-    },
-    });
-    RegisterCommand({
-        .Name = "cvars",
-        .Arguments = "<prefix>",
-        .Description = "List the settings, or those whose names start with the prefix",
-        .Run = [](MConsole& Console, TArrayView<const FString> Arguments)
+        Names.Add(Command->Name);
+    }
+    Console.Print(FString::Format("Commands: {}.", FString::Join(Names, ", ")));
+    Console.Print("Variables: type a name to read it, or a name and a value to set it. Try cvars r.", EConsoleTone::Muted);
+}
+
+void MConsole::ListSettings(MConsole& Console, TArrayView<const FString> Arguments)
+{
+    const FString Prefix = Arguments.IsEmpty() ? FString() : Arguments[0];
+    int32 Count = 0;
+    for (const FSettingInfo& Setting : Console.Settings.GetSettings())
     {
-        const FString Prefix = Arguments.IsEmpty() ? FString() : Arguments[0];
-        int32 Count = 0;
-        for (const FSettingInfo& Setting : Console.Settings.GetSettings())
+        if (Setting.Name.StartsWith(Prefix, ECaseSensitivity::Insensitive))
         {
-            if (Setting.Name.StartsWith(Prefix, ECaseSensitivity::Insensitive))
-            {
-                Console.Print(FString::Format("{:<24} {:<12} {}", Setting.Name, Setting.Value, Setting.Description), EConsoleTone::Muted);
-                ++Count;
-            }
+            Console.Print(FString::Format("{:<24} {:<12} {}", Setting.Name, Setting.Value, Setting.Description), EConsoleTone::Muted);
+            ++Count;
         }
-        if (Count == 0)
-        {
-            Console.Print(FString::Format("No setting starts with '{}'.", Prefix), EConsoleTone::Warning);
-        }
-    },
-    });
-    RegisterCommand({
-        .Name = "reset",
-        .Arguments = "<setting>",
-        .Description = "Undo the console's change to a setting",
-        .Run = [](MConsole& Console, TArrayView<const FString> Arguments)
+    }
+    if (Count == 0)
     {
-        const TOptional<FSettingInfo> Setting = Arguments.IsEmpty() ? TOptional<FSettingInfo>() : Console.Settings.FindSetting(Arguments[0]);
-        if (!Setting.IsSet())
-        {
-            Console.Print("reset needs the name of a setting, such as reset r.VSync.", EConsoleTone::Error);
-            return;
-        }
-        Console.Settings.ResetValue(Setting->Name, ESettingLayer::Console);
-        const FSettingInfo After = Console.Settings.FindSetting(Setting->Name).GetValue();
-        Console.Print(FString::Format("{} = {}, from the {} layer", After.Name, After.Value, MSettings::GetLayerName(After.Source)), EConsoleTone::Success);
-    },
-    });
-    RegisterCommand({
-        .Name = "clear",
-        .Description = "Remove the console's output",
-        .Run = [](MConsole& Console, TArrayView<const FString>)
+        Console.Print(FString::Format("No setting starts with '{}'.", Prefix), EConsoleTone::Warning);
+    }
+}
+
+void MConsole::ResetSetting(MConsole& Console, TArrayView<const FString> Arguments)
+{
+    const TOptional<FSettingInfo> Setting = Arguments.IsEmpty() ? TOptional<FSettingInfo>() : Console.Settings.FindSetting(Arguments[0]);
+    if (!Setting.IsSet())
     {
-        Console.Clear();
-    },
-    });
+        Console.Print("reset needs the name of a setting, such as reset r.VSync.", EConsoleTone::Error);
+        return;
+    }
+    Console.Settings.ResetValue(Setting->Name, ESettingLayer::Console);
+    const FSettingInfo After = Console.Settings.FindSetting(Setting->Name).GetValue();
+    Console.Print(FString::Format("{} = {}, from the {} layer", After.Name, After.Value, MSettings::GetLayerName(After.Source)), EConsoleTone::Success);
+}
+
+void MConsole::ClearOutput(MConsole& Console, TArrayView<const FString>)
+{
+    Console.Clear();
 }
 
 const FConsoleCommandDesc* MConsole::FindCommand(TArrayView<const FString> Words, int32& NameWordCount) const

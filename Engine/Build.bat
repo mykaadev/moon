@@ -1,129 +1,118 @@
 @echo off
-rem Builds the engine, or a game project that uses it, on Windows
-rem Needs MSYS2's MinGW-w64 GCC 16.2 or newer, CMake and Ninja on PATH
+rem Builds the engine, or a game project that uses it
 rem
-rem   Engine\Build.bat [Debug|Development|Shipping] [--project <folder or .project file>] [--target <name>] [--test] [--run] [--clean]
+rem   Engine\Build.bat [Debug|Development|Shipping] [--project <folder or .project file>] [--target <name>]
+rem                    [--test] [--only <part of a name>] [--run] [--clean] [--files]
 rem
-rem Without --project, builds the engine: its libraries, the Launcher and the engine tests.
-rem With --project, builds that game project. --target builds one program only, --test runs
-rem the tests, --run starts the game or the Launcher (and alone builds only it), --clean
-rem deletes the configuration's build files and programs first.
+rem   --project   builds that project; without it, the engine and its Launcher
+rem   --target    builds one program only, such as MoonEditor
+rem   --test      runs the tests; --only runs those whose name holds the text
+rem   --run       starts the game or the Launcher
+rem   --clean     deletes what earlier builds of this configuration made first
+rem   --files     only writes the solution
 rem
-rem Not yet tested on Windows
-
+rem The work is done by Source\Programs\MoonBuild, a C# program that this file compiles when it changed. It needs
+rem GCC 16.2 or newer, Ninja and the .NET 10 SDK. Those that are missing are downloaded once, checked, and put in
+rem Engine\Intermediate\Toolchain; nothing is installed
 setlocal EnableDelayedExpansion
 
 set "EngineDirectory=%~dp0"
 set "EngineDirectory=%EngineDirectory:~0,-1%"
-set "Configuration=Development"
-set "Project="
-set "Target="
-set "RunTests=0"
-set "RunProgram=0"
-set "Clean=0"
+set "ToolchainRoot=%EngineDirectory%\Intermediate\Toolchain"
+set "Tool=%EngineDirectory%\Intermediate\MoonBuild\MoonBuild.dll"
+set "DOTNET_CLI_TELEMETRY_OPTOUT=1"
+set "DOTNET_NOLOGO=1"
+set "DOTNET_SKIP_FIRST_TIME_EXPERIENCE=1"
 
-:ParseArguments
-if "%~1"=="" goto ArgumentsDone
-set "Known=0"
-for %%C in (Debug Development Shipping) do if /I "%~1"=="%%C" (
-    set "Configuration=%%C"
-    set "Known=1"
-)
-if /I "%~1"=="--test" (
-    set "RunTests=1"
-    set "Known=1"
-)
-if /I "%~1"=="--run" (
-    set "RunProgram=1"
-    set "Known=1"
-)
-if /I "%~1"=="--clean" (
-    set "Clean=1"
-    set "Known=1"
-)
-if /I "%~1"=="--project" (
-    set "Project=%~2"
-    set "Known=1"
-    shift
-)
-if /I "%~1"=="--target" (
-    set "Target=%~2"
-    set "Known=1"
-    shift
-)
-if "!Known!"=="0" (
-    echo Unknown argument '%~1'. 1>&2
-    exit /b 1
-)
-shift
-goto ParseArguments
-:ArgumentsDone
+call :FindCompiler || exit /b 1
+call :FindDotNet || exit /b 1
 
-set "ExtraArguments="
-if defined Project (
-    for %%P in ("%Project%") do (
-        if /I "%%~xP"==".project" (
-            set "SourceDirectory=%%~dpP"
-            set "ProjectName=%%~nP"
-        ) else (
-            set "SourceDirectory=%%~fP\"
-            for %%F in ("%%~fP\*.project") do set "ProjectName=%%~nF"
-        )
-    )
-    set "SourceDirectory=!SourceDirectory:~0,-1!"
-    set "ExtraArguments=-DENGINE_DIR=%EngineDirectory%"
-    set "Program=!SourceDirectory!\Binaries\%Configuration%\!ProjectName!.exe"
-    set "ProgramTarget=!ProjectName!Game"
-) else (
-    set "SourceDirectory=%EngineDirectory%"
-    set "Program=%EngineDirectory%\Binaries\%Configuration%\Launcher.exe"
-    set "ProgramTarget=Launcher"
+if not exist "%Tool%" call :CompileTool || exit /b 1
+"%DotNet%" "%Tool%" %*
+set "Result=%errorlevel%"
+
+rem The tool says 99 when its own code changed
+if "%Result%"=="99" (
+    call :CompileTool || exit /b 1
+    "%DotNet%" "%Tool%" %*
+    set "Result=!errorlevel!"
 )
+exit /b %Result%
 
-set "BuildDirectory=%SourceDirectory%\Intermediate\%Configuration%"
+:CompileTool
+echo Compiling the build tool...
+"%DotNet%" build "%EngineDirectory%\Source\Programs\MoonBuild" -c Release -v q --nologo -clp:ErrorsOnly || exit /b 1
+exit /b 0
 
-rem Starting a program without tests builds only that program
-if "%RunProgram%"=="1" if "%RunTests%"=="0" if not defined Target (
-    set "Target=%ProgramTarget%"
+rem --- The compiler ---------------------------------------------------------------------------
+rem WinLibs: GCC, GDB and Ninja in one archive. For a newer one, take an x86_64 posix-seh UCRT .zip from
+rem https://github.com/brechtsanders/winlibs_mingw/releases with its SHA256, and give it a new name
+:FindCompiler
+set "Name=winlibs-gcc-16.2.0-ucrt-r3"
+if exist "%ToolchainRoot%\%Name%\mingw64\bin\g++.exe" goto UseCompiler
+call :HasCompiler && exit /b 0
+call :Download %Name% "the C++ compiler, about 270 MB" SHA256 3c69305081e4a647144339a936244fcf7d3d9e558319e1ad7be2cd2886d4b6a1 "https://github.com/brechtsanders/winlibs_mingw/releases/download/16.2.0posix-23.1.3-14.0.0-ucrt-r3/winlibs-x86_64-posix-seh-gcc-16.2.0-mingw-w64ucrt-14.0.0-r3.zip" || exit /b 1
+:UseCompiler
+set "PATH=%ToolchainRoot%\%Name%\mingw64\bin;%PATH%"
+exit /b 0
+
+rem Succeeds when g++ 16.2 or newer and ninja are on PATH
+:HasCompiler
+where g++ >nul 2>nul || exit /b 1
+where ninja >nul 2>nul || exit /b 1
+for /f "tokens=1,2 delims=." %%A in ('g++ -dumpfullversion 2^>nul') do (
+    if %%A GTR 16 exit /b 0
+    if %%A EQU 16 if %%B GEQ 2 exit /b 0
 )
+exit /b 1
 
-if "%Clean%"=="1" (
-    if exist "%BuildDirectory%" rmdir /s /q "%BuildDirectory%"
-    if exist "%SourceDirectory%\Binaries\%Configuration%" rmdir /s /q "%SourceDirectory%\Binaries\%Configuration%"
+rem --- .NET -----------------------------------------------------------------------------------
+rem For a newer one, see https://dotnet.microsoft.com/download/dotnet/10.0
+:FindDotNet
+for /d %%D in ("%ToolchainRoot%\dotnet-10*") do if exist "%%D\dotnet.exe" (
+    set "DotNet=%%D\dotnet.exe"
+    set "DOTNET_ROOT=%%D"
+    exit /b 0
 )
+set "DotNet=dotnet"
+where dotnet >nul 2>nul && dotnet --list-sdks 2>nul | findstr /b "10\." >nul && exit /b 0
+set "Name=dotnet-10.0.405"
+call :Download %Name% "the .NET kit, about 290 MB" SHA512 0f6f74b00a3a610520f722ae54ef00fdd5039df797eae23f42ed705a0d7d156759ca4aedbf888f5039d60d75e9a547e330e03e3f73a567a06c519fb09237c282 "https://builds.dotnet.microsoft.com/dotnet/Sdk/10.0.405/dotnet-sdk-10.0.405-win-x64.zip" || exit /b 1
+set "DotNet=%ToolchainRoot%\%Name%\dotnet.exe"
+set "DOTNET_ROOT=%ToolchainRoot%\%Name%"
+exit /b 0
 
-rem Build files made in another folder, before the project or the engine moved, start over
-set "Cache=%BuildDirectory%\CMakeCache.txt"
-if exist "%Cache%" (
-    set "BuiltFrom="
-    set "BuiltWith="
-    for /f "tokens=1,* delims==" %%A in ('findstr /b "CMAKE_HOME_DIRECTORY:INTERNAL=" "%Cache%"') do set "BuiltFrom=%%B"
-    for /f "tokens=1,* delims==" %%A in ('findstr /b "ENGINE_DIR:" "%Cache%"') do set "BuiltWith=%%B"
-    set "BuiltFrom=!BuiltFrom:/=\!"
-    set "BuiltWith=!BuiltWith:/=\!"
-    set "Moved=0"
-    if /I not "!BuiltFrom!"=="%SourceDirectory%" set "Moved=1"
-    if defined Project if /I not "!BuiltWith!"=="%EngineDirectory%" set "Moved=1"
-    if "!Moved!"=="1" (
-        echo The build files were made in another folder; configuring again.
-        rmdir /s /q "%BuildDirectory%"
+rem Gets an archive once, checks it, and unpacks it: <name> <what it is> <kind of hash> <hash> <address>
+:Download
+set "Archive=%ToolchainRoot%\%~1.zip"
+set "Partial=%ToolchainRoot%\%~1.partial"
+if not exist "%ToolchainRoot%" mkdir "%ToolchainRoot%"
+call :CheckHash "%Archive%" %3 %4 || (
+    echo Downloading %~2, once.
+    curl.exe -L --fail --retry 3 --progress-bar -o "%Archive%" "%~5" || goto DownloadFailed
+    call :CheckHash "%Archive%" %3 %4 || (
+        echo The file that arrived is not the one the engine knows. 1>&2
+        del /q "%Archive%"
+        goto DownloadFailed
     )
 )
+echo Unpacking...
+if exist "%Partial%" rmdir /s /q "%Partial%"
+mkdir "%Partial%"
+tar -xf "%Archive%" -C "%Partial%" || goto DownloadFailed
+move "%Partial%" "%ToolchainRoot%\%~1" >nul || goto DownloadFailed
+del /q "%Archive%"
+exit /b 0
 
-if not exist "%BuildDirectory%\build.ninja" (
-    cmake -S "%SourceDirectory%" -B "%BuildDirectory%" -G Ninja -DCMAKE_BUILD_TYPE=%Configuration% -DCMAKE_C_COMPILER=gcc -DCMAKE_CXX_COMPILER=g++ -DCMAKE_EXPORT_COMPILE_COMMANDS=ON %ExtraArguments% || exit /b 1
-)
+:DownloadFailed
+echo Could not get %~2. Check the network, then build again. 1>&2
+exit /b 1
 
-if defined Target (
-    cmake --build "%BuildDirectory%" --target "%Target%" || exit /b 1
-) else (
-    cmake --build "%BuildDirectory%" || exit /b 1
-)
-
-if "%RunTests%"=="1" (
-    ctest --test-dir "%BuildDirectory%" --output-on-failure || exit /b 1
-)
-
-if "%RunProgram%"=="1" (
-    "%Program%"
-)
+rem Succeeds when the file exists and has the hash: <file> <kind of hash> <hash>
+:CheckHash
+if not exist "%~1" exit /b 1
+set "FileHash="
+for /f "skip=1 delims=" %%H in ('certutil -hashfile "%~1" %2') do if not defined FileHash set "FileHash=%%H"
+set "FileHash=!FileHash: =!"
+if /I "!FileHash!"=="%~3" exit /b 0
+exit /b 1

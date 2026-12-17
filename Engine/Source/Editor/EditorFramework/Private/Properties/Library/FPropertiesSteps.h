@@ -1,0 +1,79 @@
+#pragma once
+
+#include "Assets/AssetsTypes.h"
+#include "CoreMinimal.h"
+#include "Properties/PropertiesTypes.h"
+#include "Reflection/Data/FReflectionInfo.h"
+#include "World/MEntity.h"
+
+// The steps that the property rows' source files share
+class FPropertiesSteps final
+{
+public: // Functions
+    FPropertiesSteps() = delete;
+
+    /** True when Property of Object is at its default, or equals Base's */
+    [[nodiscard]] static bool IsUnchanged(const FStructInfo& Struct, const FPropertyInfo& Property, const void* Object, const void* Base);
+
+    /** True when Property shows with Context's search */
+    [[nodiscard]] static bool IsShown(const FPropertyInfo& Property, const void* Object, const FPropertyGridContext& Context);
+
+    /** The entities a reference can pick: those with the behavior it needs, if any */
+    [[nodiscard]] static TArray<MEntity> GetEntityChoices(const FPropertyInfo& Property, const FPropertyGridContext& Context);
+
+    /** The mesh part names a string can pick; unset while the mesh is being read */
+    [[nodiscard]] static TOptional<TArray<FString>> GetPartChoices(const FPropertyRowView& Row, const FPropertyGridContext& Context);
+
+    /** A read-only value as text, such as an enum's value name */
+    [[nodiscard]] static FString DescribeReadOnly(const FPropertyInfo& Property, const void* Value, const FPropertyGridContext& Context);
+
+    /** True when Property's edit condition shows it, given its sibling's value */
+    [[nodiscard]] static bool IsConditionShown(const FStructInfo& Struct, const FPropertyInfo& Property,
+        const void* Object, FStringView PathPrefix, const FPropertyGridContext& Context);
+
+    /** The context for the rows inside a struct property */
+    [[nodiscard]] static FPropertyGridContext MakeInnerContext(const FPropertyInfo& Property, const FPropertyGridContext& Context);
+
+    /** The asset type an asset field takes; empty when it takes any */
+    [[nodiscard]] static FName GetAssetType(const FPropertyInfo& Property);
+
+    /** Tells OnBeforeEdit about Edit, when it is set */
+    static void NotifyBeforeEdit(const FPropertyEditFunction& OnBeforeEdit, const FPropertyEdit& Edit);
+
+    /** Adds the rows of the list element at Index, Depth levels in */
+    static void AddElementRows(TArray<FPropertyRowView>& Rows, FStringView ListId, FStringView ListPath,
+        const FListInfo& List, void* ListValue, int32 Index, const FPropertyGridContext& Context, int32 Depth);
+
+    /** Adds a struct property's row with its type's name, then its properties one level in */
+    static void AddStructRows(TArray<FPropertyRowView>& Rows, FPropertyRowView&& Row, const FPropertyGridContext& Context, int32 Depth);
+
+    /** Adds a list property's row with its count, then its elements one level in */
+    static void AddListRows(TArray<FPropertyRowView>& Rows, FPropertyRowView&& Row, const FPropertyGridContext& Context, int32 Depth);
+
+    /** Adds a value's row: read-only, the same for every entity edited together, or not */
+    static void AddValueRow(TArray<FPropertyRowView>& Rows, FPropertyRowView&& Row, const FPropertyGridContext& Context);
+
+    /** Adds the rows of Property in Object: a struct, a list, or a value */
+    static void AddPropertyRows(TArray<FPropertyRowView>& Rows, FStringView Id, FStringView PathPrefix,
+        const FStructInfo& Struct, const FPropertyInfo& Property, void* Object, const FPropertyGridContext& Context,
+        int32 Depth);
+
+    /** Adds the rows of Struct's properties in Object, Depth levels in, under PathPrefix */
+    static void AddRows(TArray<FPropertyRowView>& Rows, FStringView Id, FStringView PathPrefix,
+        const FStructInfo& Struct, void* Object, const FPropertyGridContext& Context, int32 Depth);
+
+    /** An enum picker: the value's name, and a menu of the enum's values */
+    static void DescribeEnumPicker(FPropertyPickerView& View, const FPropertyRowView& Row);
+
+    /** Describes an asset picker: its file name and a menu of assets of the field's type */
+    static void DescribeAssetPicker(FPropertyPickerView& View, const FPropertyRowView& Row, const FPropertyGridContext& Context);
+
+    /** Describes a mesh part picker: the part name and a menu of the mesh's parts */
+    static void DescribePartPicker(FPropertyPickerView& View, const FPropertyRowView& Row, const FPropertyGridContext& Context);
+
+    /** An entity picker: the entity's name, and a menu of the world's authored entities */
+    static void DescribeEntityPicker(FPropertyPickerView& View, const FPropertyRowView& Row, const FPropertyGridContext& Context);
+
+    /** The assets a property's picker offers, by file name, in its menu's order after None */
+    [[nodiscard]] static TArray<FAssetEntry> GetAssetChoices(const FPropertyInfo& Property, const FPropertyGridContext& Context);
+};

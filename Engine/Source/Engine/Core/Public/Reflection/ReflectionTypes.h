@@ -12,7 +12,7 @@
 #include <type_traits>
 
 // What a property holds, which tells tools how to show it and saving how to write it
-enum class EPropertyKind : uint8
+enum class EPropertyType : uint8
 {
     Bool,
     Int32,
@@ -28,71 +28,61 @@ enum class EPropertyKind : uint8
     Curve,     // FCurve, a value that changes over a range
     Name,      // a value written as one name, such as the input "Keyboard.W"
     Struct,    // a type with properties of its own
-    List,      // TArray of one of the kinds above, but List and Bool
+    List,      // TArray of one of the types above, but List and Bool
 };
 
-// The kind of a value type that a property may hold. The types above have one; a module adds
-// its own value types by specializing it, as the asset module does for FAssetId. A type
-// whose kind the engine cannot write by itself, such as an asset id, also says how it reads
-// and writes as text:
-//
-//     template <> struct TPropertyKind<FAssetId>
-//     {
-//         static constexpr EPropertyKind Kind = EPropertyKind::AssetId;
-//         static FString ToText(const FAssetId& Value) { return Value.ToString(); }
-//         static TOptional<FAssetId> FromText(FStringView Text) { return FAssetId::Parse(Text); }
-//     };
+// The type of a value type a property may hold; modules specialize it to add their own
 template <typename ValueType>
-struct TPropertyKind;
+struct TPropertyType;
 
 template <>
-struct TPropertyKind<bool>
+struct TPropertyType<bool>
 {
-    static constexpr EPropertyKind Kind = EPropertyKind::Bool;
+    static constexpr EPropertyType Type = EPropertyType::Bool;
 };
 
 template <>
-struct TPropertyKind<int32>
+struct TPropertyType<int32>
 {
-    static constexpr EPropertyKind Kind = EPropertyKind::Int32;
+    static constexpr EPropertyType Type = EPropertyType::Int32;
 };
 
 template <>
-struct TPropertyKind<float>
+struct TPropertyType<float>
 {
-    static constexpr EPropertyKind Kind = EPropertyKind::Float;
+    static constexpr EPropertyType Type = EPropertyType::Float;
 };
 
 template <>
-struct TPropertyKind<FString>
+struct TPropertyType<FString>
 {
-    static constexpr EPropertyKind Kind = EPropertyKind::String;
+    static constexpr EPropertyType Type = EPropertyType::String;
 };
 
 template <>
-struct TPropertyKind<FVector2>
+struct TPropertyType<FVector2>
 {
-    static constexpr EPropertyKind Kind = EPropertyKind::Vector2;
+    static constexpr EPropertyType Type = EPropertyType::Vector2;
 };
 
 template <>
-struct TPropertyKind<FVector>
+struct TPropertyType<FVector>
 {
-    static constexpr EPropertyKind Kind = EPropertyKind::Vector;
+    static constexpr EPropertyType Type = EPropertyType::Vector;
 };
 
 template <>
-struct TPropertyKind<FQuat>
+struct TPropertyType<FQuat>
 {
-    static constexpr EPropertyKind Kind = EPropertyKind::Rotation;
+    static constexpr EPropertyType Type = EPropertyType::Rotation;
 };
 
 template <>
-struct TPropertyKind<FColor>
+struct TPropertyType<FColor>
 {
-    static constexpr EPropertyKind Kind = EPropertyKind::Color;
+    static constexpr EPropertyType Type = EPropertyType::Color;
 };
 
-// A value type with a kind of its own
+// A value type with a type of its own
 template <typename ValueType>
-concept CPropertyValue = requires { TPropertyKind<ValueType>::Kind; };
+concept CPropertyValue = requires { TPropertyType<ValueType>::Type; };

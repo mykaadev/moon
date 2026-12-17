@@ -10,7 +10,7 @@ For each edit, the editor keeps the entity as it was before and as it is after. 
 
 <!-- stop {"id": "main-ed"} -->
 
-## [RunEditorProgram](03-Modules.md#runeditorprogram)
+## [RunEditorShell](03-Modules.md#runeditorshell)
 
 <!-- stop {"id": "run-ed"} -->
 
@@ -44,7 +44,7 @@ The panel draws a grid with the properties of each component. The grid calls OnB
 
 ## Before a value changes
 
-<!-- stop {"id": "edit-hook", "file": "Engine/Source/Programs/Editor/Private/DetailsPanel/Library/FDetailsSteps.cpp", "from": "Block.OnBeforeEdit = [", "to": "    };", "mark": ["MarkChanged", "BeginEdit("], "checked": "045f033fc20e"} -->
+<!-- stop {"id": "edit-hook", "file": "Engine/Source/Programs/Editor/Private/DetailsPanel/Library/FDetailsSteps.cpp", "from": "Block.OnBeforeEdit = [", "to": "    };", "mark": ["MarkChanged", "BeginEdit("], "checked": "c047585465c7"} -->
 
 The editor marks the entity as changed, so that the picture follows. Then it starts an undo step, while the old value is still there.
 
@@ -52,15 +52,15 @@ The editor marks the entity as changed, so that the picture follows. Then it sta
 
 ## Beginning an undo step
 
-<!-- stop {"id": "begin-edit", "file": "Engine/Source/Programs/Editor/Private/DetailsPanel/Library/FDetailsSteps.cpp", "from": "void FDetailsSteps::BeginEdit(", "to": null, "mark": ["Editor.IsPlaying()", "Transactions.Begin", "Transactions.Modify(Entity)"], "checked": "1930869a3924"} -->
+<!-- stop {"id": "begin-edit", "file": "Engine/Source/Programs/Editor/Private/DetailsPanel/Library/FDetailsSteps.cpp", "from": "void FDetailsSteps::BeginEdit(", "to": null, "mark": ["Editor.IsPlaying()", "Transactions.Begin", "Transactions.Modify(Entity)"], "checked": "5832b6b29f0d"} -->
 
-The undo step records the entity before the change. While you drag a slider, the step stays open, so one drag is one undo step.
+The undo step records the entity before the change. While you drag a slider, the step stays open, so one drag is one undo step. Text that you type is written once, when you leave the field, so it is one step too.
 
 [`Engine/Source/Programs/Editor/Private/DetailsPanel/Library/FDetailsSteps.cpp`](../../Source/Programs/Editor/Private/DetailsPanel/Library/FDetailsSteps.cpp)
 
 ## Capturing an entity
 
-<!-- stop {"id": "capture", "file": "Engine/Source/Engine/Authoring/Private/Transactions/MTransactions.cpp", "from": "MTransactions::FEntityState MTransactions::Capture(", "to": null, "mark": ["bAlive = true", "FPropertyText::Write"], "checked": "8801a05f01f3"} -->
+<!-- stop {"id": "capture", "file": "Engine/Source/Engine/Authoring/Private/Transactions/MTransactions.cpp", "from": "MTransactions::FEntityState MTransactions::Capture(", "to": null, "mark": ["bAlive = true", "FPropertyText::Write"], "checked": "902d317fadd2"} -->
 
 The undo step keeps the entity as text, in the format of the scene file. This works for each component, so no component needs its own undo code.
 
@@ -68,15 +68,17 @@ The undo step keeps the entity as text, in the format of the scene file. This wo
 
 ## Ending an undo step
 
-<!-- stop {"id": "end-edit", "file": "Engine/Source/Engine/Authoring/Private/Transactions/MTransactions.cpp", "from": "void MTransactions::End()", "to": null, "mark": ["Capture(OpenEntities[Index])", "if (!bChanged)", "Records.Add"], "checked": "752e80dc912e"} -->
+<!-- stop {"id": "end-edit", "file": "Engine/Source/Engine/Authoring/Private/Transactions/MTransactions.cpp", "from": "void MTransactions::End()", "to": null, "mark": ["CaptureOpen()", "if (!bChanged)", "Records.Add"], "checked": "2aee26739d02"} -->
 
-The editor records the entity again after the edit. If something changed, the step goes into the history. If not, the editor deletes it.
+The editor records the entity again after the edit. If an entity or a file changed, the step goes into the history. If not, the editor deletes it.
+
+If you press `Esc` during the edit, `MTransactions::Cancel` puts the entities back instead, and the history does not change.
 
 [`Engine/Source/Engine/Authoring/Private/Transactions/MTransactions.cpp`](../../Source/Engine/Authoring/Private/Transactions/MTransactions.cpp)
 
 ## The undo command
 
-<!-- stop {"id": "undo-cmd", "file": "Engine/Source/Programs/Editor/Private/MEditorCommands.cpp", "from": ".Id = \"edit.undo\"", "to": 12, "mark": [".Shortcut", "GetTransactions().Undo()"], "checked": "a5301ffb3495"} -->
+<!-- stop {"id": "undo-cmd", "file": "Engine/Source/Programs/Editor/Private/MEditorCommands.cpp", "from": "FCommandDesc UndoCommand(\"edit.undo\"", "to": 13, "mark": ["\"edit.undo\"", ".Shortcut", "RunUndo()"], "checked": "67ffae871bdc"} -->
 
 Undo is a command, the same as the others. It has an id, a shortcut and a function.
 
@@ -88,8 +90,8 @@ Undo is a command, the same as the others. It has an id, a shortcut and a functi
 
 ## Undo
 
-<!-- stop {"id": "undo", "file": "Engine/Source/Engine/Authoring/Private/Transactions/MTransactions.cpp", "from": "bool MTransactions::Undo()", "to": null, "mark": ["--DoneCount", "Apply("], "checked": "e284a0aab480"} -->
+<!-- stop {"id": "undo", "file": "Engine/Source/Engine/Authoring/Private/Transactions/MTransactions.cpp", "from": "TResult<void> MTransactions::Undo()", "to": null, "mark": ["--DoneCount", "Apply("], "checked": "ac0134e163b2"} -->
 
-The editor goes back one step in the history and puts the entities back as they were. This also brings back deleted entities.
+The editor goes back one step in the history and puts the entities back as they were. This also brings back deleted entities. If the step also changed files, such as those of a prefab, they go back first.
 
 [`Engine/Source/Engine/Authoring/Private/Transactions/MTransactions.cpp`](../../Source/Engine/Authoring/Private/Transactions/MTransactions.cpp)

@@ -3,9 +3,7 @@
 #include "CoreMinimal.h"
 #include "ProjectBrowser/Data/FProjectBrowserData.h"
 
-// The launcher's window: a sidebar with the pages and the toolchain card; the Projects page with the list, the
-// selected project's details and the build output; the New Project form; and the Templates page. It only draws,
-// and hands every click and edit to the FProjectBrowser library
+// The launcher's window: sidebar, Projects page, New Project form and Templates page
 class SProjectBrowser final
 {
 public: // Functions
@@ -30,7 +28,7 @@ private: // Functions
     /** The selected project's picture, facts and actions */
     static void DrawProjectDetails(FProjectBrowserData& Data, class MApplication& Application, FVector2 Size);
 
-    /** The row of the project at Index of the list: its tile, name, folder, status and when it was opened */
+    /** The row of the project at Index of the list */
     static void DrawProjectRow(FProjectBrowserData& Data, int32 Index);
 
     /** The selected project's id, version, startup scene and folder */
@@ -70,16 +68,15 @@ private: // Functions
     static void DrawTemplateGrid(FProjectBrowserData& Data);
 
     /** A small template card; true when clicked */
-    [[nodiscard]] static bool DrawTemplateCard(const FProjectTemplate& Template, bool bSelected, float Width);
+    [[nodiscard]] static bool DrawTemplateCard(
+        const FProjectBrowserData& Data, const FProjectTemplate& Template, bool bSelected, float Width);
 
     /** A large template card of the Templates page; true when its button is pressed */
     [[nodiscard]] static bool DrawTemplateDetails(const FProjectBrowserData& Data, const FProjectTemplate& Template, float Width);
 
-    /** A template's picture: a little ground and a hero on it */
-    static void DrawTemplatePicture(float Height);
-
-    /** The little ground and hero of a template's picture, between Min and Max of Canvas */
-    static void DrawTemplateScene(const class SUICanvas& Canvas, FVector2 Min, FVector2 Max);
+    /** The picture of Template between Min and Max of Canvas, cut to fit */
+    static void DrawTemplatePicture(const class SUICanvas& Canvas, const FProjectBrowserData& Data, const FProjectTemplate& Template,
+        FVector2 Min, FVector2 Max);
 
     /** How many cards at least MinWidth wide fit side by side in Available */
     [[nodiscard]] static int32 GetCardColumns(float Available, float MinWidth);

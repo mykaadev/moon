@@ -46,7 +46,7 @@ TOptional<FColor> FColor::FromText(FStringView Text)
         }
         Channels[Channel] = static_cast<uint8>(High * 16 + Low);
     }
-    return FColor{Channels[0], Channels[1], Channels[2], Channels[3]};
+    return FColor(Channels[0], Channels[1], Channels[2], Channels[3]);
 }
 
 FString FColor::ToText() const
@@ -92,5 +92,5 @@ FColor FColor::FromHsv(float HueDegrees, float Saturation, float Value, uint8 Al
     {
         return static_cast<uint8>(FMath::Clamp(FMath::Round((Channel + Base) * 255.0f), 0.0f, 255.0f));
     };
-    return {ToChannel(Red), ToChannel(Green), ToChannel(Blue), Alpha};
+    return FColor(ToChannel(Red), ToChannel(Green), ToChannel(Blue), Alpha);
 }

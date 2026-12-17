@@ -7,9 +7,7 @@
 
 #if !ENGINE_BUILD_SHIPPING
 
-// The developer console's work: opening and closing, suggestions, history, running what was
-// typed, the stats corner's lines, and the Console Variables panel's settings: which show,
-// changing them for this run, undoing a change, and keeping the changes for the user
+// The developer console's work
 class FDeveloperConsole final
 {
 public: // Functions
@@ -21,7 +19,7 @@ public: // Functions
     /** Removes the stat and exposure commands */
     static void Stop(FDeveloperConsoleData& Data, class MApplication& Application);
 
-    /** Opens or closes the strip when the toggle key was pressed, and takes the suggestions for what is typed. Called once per frame */
+    /** Opens or closes the strip on the toggle key and updates suggestions; call once per frame */
     static void Update(FDeveloperConsoleData& Data, class MApplication& Application);
 
     /** Takes what the input field holds now; Before is what it held before the frame's typing */
@@ -36,7 +34,7 @@ public: // Functions
     /** Puts the suggestion Index into the input */
     static void PickSuggestion(FDeveloperConsoleData& Data, int32 Index);
 
-    /** Tab completes, Up and Down choose a suggestion or walk the history; the text the field takes, if any */
+    /** Tab completes, Up and Down choose a suggestion or walk the history */
     [[nodiscard]] static TOptional<FString> OnFieldKey(FDeveloperConsoleData& Data, class MApplication& Application, EUIFieldKey Key);
 
     /** Marks the input's focus request as handled */
@@ -48,9 +46,9 @@ public: // Functions
     /** The stats corner's lines; "Insights paused" is the last one while the trace does not record */
     [[nodiscard]] static TArray<FString> GetStatsLines(const FDeveloperConsoleData& Data, class MApplication& Application);
 
-    /** Filters the Console Variables panel by name, and by kind (0 all, 1 cheats, 2 read at start) */
+    /** Filters the Console Variables panel by name, and by type (0 all, 1 cheats, 2 read at start) */
     static void SetVariableFilter(FDeveloperConsoleData& Data, FStringView Filter);
-    static void SetVariableKind(FDeveloperConsoleData& Data, int32 Kind);
+    static void SetVariableType(FDeveloperConsoleData& Data, int32 Type);
 
     /** The settings the panel shows, through its filters */
     [[nodiscard]] static TArray<FSettingInfo> GetShownSettings(const FDeveloperConsoleData& Data, const MSettings& Settings);

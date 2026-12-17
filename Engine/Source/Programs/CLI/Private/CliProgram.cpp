@@ -4,7 +4,7 @@
 #include "Project/Library/FGameProjectLocator.h"
 #include "Session/MCliSession.h"
 
-static constexpr FLogCategory LogCli{"CLI"};
+static constexpr FLogCategory LogCli = FLogCategory("CLI");
 
 int RunCliProgram(int ArgumentCount, char** Arguments, FStringView ProjectName)
 {

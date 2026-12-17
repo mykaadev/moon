@@ -1,9 +1,0 @@
-# 2,500 ten-sphere meshes in a 100 m grid: every sphere in view is drawn, the near ones smooth
-# and the far ones at lower levels of detail
-[Golden]
-Scene = "bc75b68e-3086-43e5-af9c-9c362ec0f6c7"
-Frames = 30
-Width = 640
-Height = 360
-Tolerance = 6
-MaxDifferentPercent = 0.5

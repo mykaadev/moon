@@ -1,0 +1,23 @@
+#include "Commands/Library/FAuthoringCommands.h"
+
+#include "Commands/Library/FAssetCommands.h"
+#include "Commands/Library/FPrefabCommands.h"
+#include "Commands/Library/FWorldCommands.h"
+#include "SceneEditing/Library/FSceneCommands.h"
+
+void FAuthoringCommands::RegisterAll(MCommands& Commands, const FAuthoringCommandContext& Context)
+{
+    FSceneCommands::Register(Commands, Context);
+    FWorldCommands::Register(Commands, Context);
+    FAssetCommands::Register(Commands, Context);
+    FPrefabCommands::Register(Commands, Context);
+}
+
+void FAuthoringCommands::RegisterEdit(MCommands& Commands, FCommandDesc Command,
+    const FAuthoringCommandContext& Context, TFunction<TResult<FCommandResult>(const MCommandArguments&)> Run)
+{
+    Command.bUndoable = true;
+    Command.CanRun = Context.CanEdit;
+    Command.Run = MoveTemp(Run);
+    Commands.Register(MoveTemp(Command));
+}

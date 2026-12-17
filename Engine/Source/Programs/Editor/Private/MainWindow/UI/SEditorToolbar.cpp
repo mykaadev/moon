@@ -1,9 +1,10 @@
 #include "MainWindow/UI/SEditorToolbar.h"
 
 #include "Application/MApplication.h"
-#include "Common/UI/SMenuList.h"
+#include "CommandPalette/UI/SCommandPalette.h"
 #include "MEditor.h"
 #include "MainWindow/Library/FMainWindow.h"
+#include "Menus/UI/SMenuList.h"
 #include "SceneDialogs/Library/FSceneDialogs.h"
 #include "UI/MUIContext.h"
 #include "UI/Widgets/SUI.h"
@@ -29,7 +30,7 @@ void SEditorToolbar::Draw()
         const FToolbarView Bar = FMainWindow::GetToolbar(Editor);
         const float PaletteWidth = SUI::Scaled(240.0f);
         const float EndWidth = PaletteWidth + SUI::GetButtonWidth(Bar.SaveLabel, EUIIcon::Save)
-            + SUI::GetButtonWidth(Bar.BuildLabel, EUIIcon::Build) + SUI::GetButtonWidth(Bar.Configuration)
+            + SUI::GetButtonWidth(Bar.BuildLabel, EUIIcon::Hammer) + SUI::GetButtonWidth(Bar.Configuration)
             + SUI::GetItemSpacing().X * 3.0f + SUI::Scaled(1.0f);
         DrawPlayControls(EndWidth);
         DrawBarEnd(Bar, EndWidth, PaletteWidth);
@@ -58,7 +59,7 @@ void SEditorToolbar::DrawBarEnd(const FToolbarView& Bar, float EndWidth, float P
     // Build & Run, and beside it the configuration that opens the build menu
     SUI::SameLine();
     SUI::AlignMiddle(SUI::GetFieldHeight());
-    if (SUI::Button(Bar.BuildLabel, Bar.bBuilding ? EUIButton::Danger : EUIButton::Secondary, EUIIcon::Build))
+    if (SUI::Button(Bar.BuildLabel, Bar.bBuilding ? EUIButton::Danger : EUIButton::Secondary, EUIIcon::Hammer))
     {
         FMainWindow::PressBuild(Editor);
     }
@@ -117,11 +118,11 @@ void SEditorToolbar::DrawMenu(const TArray<FMenuItem>& Items)
 
 void SEditorToolbar::DrawPlayControls(float EndWidth)
 {
-    // The group sits in the middle of the bar; Step and Stop show only while the game plays
+    // The group sits in the middle of the bar; Eject, Step and Stop show only while the game plays
     const FPlayControlsView Play = FMainWindow::GetPlayControls(Editor);
     const float PlayWidth = FMath::Max(SUI::GetButtonWidth(Play.PlayLabel, Play.PlayIcon), SUI::Scaled(66.0f));
     const float IconWidth = SUI::GetFieldHeight();
-    const float Icons = Play.bPlaying ? 3.0f : 1.0f;
+    const float Icons = Play.bPlaying ? 4.0f : 1.0f;
     const float GroupWidth = PlayWidth + (IconWidth + SUI::GetItemSpacing().X) * Icons + SUI::Scaled(8.0f);
     SUI::SameLine();
     SUI::AlignCenter(GroupWidth + EndWidth);
@@ -149,10 +150,19 @@ void SEditorToolbar::DrawPlayControls(float EndWidth)
     if (Play.bPlaying)
     {
         SUI::SameLine(2.0f);
+        SUI::AlignMiddle(SUI::GetFieldHeight());
+        if (SUI::ToolButton("", Play.bEjected ? EUIIcon::Gamepad : EUIIcon::ExternalLink,
+                Play.bEjected ? EUITone::Accent : EUITone::Normal))
+        {
+            Editor.RunCommand("play.eject");
+        }
+        SUI::Tooltip(Play.bEjected ? FStringView("Back to the game (F8)\nThe game gets its view and controls back.")
+                                   : FStringView("Eject (F8)\nMove the view freely while the game runs."));
+        SUI::SameLine(2.0f);
         {
             const SUIDisabledScope Disabled(!Play.bCanStep);
             SUI::AlignMiddle(SUI::GetFieldHeight());
-            if (SUI::ToolButton("", EUIIcon::Step, EUITone::Normal))
+            if (SUI::ToolButton("", EUIIcon::SkipForward, EUITone::Normal))
             {
                 Editor.RunCommand("play.step");
             }
@@ -160,7 +170,7 @@ void SEditorToolbar::DrawPlayControls(float EndWidth)
         SUI::Tooltip(Play.bCanStep ? FStringView("Step\nRuns the game for one frame.") : FStringView("Step\nPause first."));
         SUI::SameLine(2.0f);
         SUI::AlignMiddle(SUI::GetFieldHeight());
-        if (SUI::ToolButton("", EUIIcon::Stop, EUITone::Error))
+        if (SUI::ToolButton("", EUIIcon::Square, EUITone::Error))
         {
             Editor.RunCommand("play.stop");
         }
@@ -173,22 +183,22 @@ void SEditorToolbar::DrawPaletteButton(float Width)
 {
     // A field-like button that opens the command palette, with its shortcut at the end
     const FUIColors& Colors = SUI::GetStyle().Colors;
-    const SUICanvas Canvas("Toolbar.Palette", {Width, SUI::GetFieldHeight() - SUI::Scaled(2.0f)});
+    const SUICanvas Canvas("Toolbar.Palette", FVector2(Width, SUI::GetFieldHeight() - SUI::Scaled(2.0f)));
     const FVector2 Size = Canvas.GetSize();
-    Canvas.FillRect({0.0f, 0.0f}, Size, Canvas.IsHovered() ? Colors.Hover : Colors.Field, SUI::Scaled(3.0f));
-    Canvas.StrokeRect({0.0f, 0.0f}, Size, Colors.ControlLine, 1.0f, SUI::Scaled(3.0f));
+    Canvas.FillRect(FVector2(0.0f, 0.0f), Size, Canvas.IsHovered() ? Colors.Hover : Colors.Field, SUI::Scaled(3.0f));
+    Canvas.StrokeRect(FVector2(0.0f, 0.0f), Size, Colors.ControlLine, 1.0f, SUI::Scaled(3.0f));
     const float TextTop = (Size.Y - SUI::GetLineHeight(EUIFont::Text)) * 0.5f;
-    Canvas.Text({SUI::Scaled(7.0f), TextTop},
+    Canvas.Text(FVector2(SUI::Scaled(7.0f), TextTop),
         FString::Format("{}  Search or run\xE2\x80\xA6", SUI::IconText(EUIIcon::Search)), Colors.TextFaint);
     {
         const SUIFontScope Font(EUIFont::MonoSmall);
         const float KeysWidth = SUI::MeasureText("Ctrl K", EUIFont::MonoSmall);
-        Canvas.Text({Size.X - KeysWidth - SUI::Scaled(7.0f), (Size.Y - SUI::GetLineHeight(EUIFont::MonoSmall)) * 0.5f},
+        Canvas.Text(FVector2(Size.X - KeysWidth - SUI::Scaled(7.0f), (Size.Y - SUI::GetLineHeight(EUIFont::MonoSmall)) * 0.5f),
             "Ctrl K", Colors.TextFaint);
     }
     if (Canvas.WasClicked())
     {
-        Editor.OpenCommandPalette();
+        Editor.GetTool<SCommandPalette>().Open();
     }
     SUI::Tooltip("Search or Run (Ctrl K)");
 }
@@ -208,10 +218,10 @@ void SEditorToolbar::DrawBuildFailedDialog()
     if (SUI::BeginDialog(FMainWindow::BuildFailedId))
     {
         {
-            const SUICanvas Width("Toolbar.BuildFailed.Width", {SUI::Scaled(SUI::DialogWidth * 1.4f), 1.0f});
+            const SUICanvas Width("Toolbar.BuildFailed.Width", FVector2(SUI::Scaled(SUI::DialogWidth * 1.4f), 1.0f));
         }
         const FBuildFailedView Failed = FMainWindow::GetBuildFailed(Editor);
-        SUI::Message(EUITone::Error, "The game does not compile");
+        SUI::Message(EUITone::Error, Failed.Title);
         SUI::Space(4.0f);
         SUI::TextWrapped(Failed.Summary, EUITone::Muted);
         SUI::Space(4.0f);

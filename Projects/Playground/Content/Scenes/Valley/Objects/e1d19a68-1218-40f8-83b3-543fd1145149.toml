@@ -1,0 +1,22 @@
+[Object]
+Id = "e1d19a68-1218-40f8-83b3-543fd1145149"
+Name = "Goal"
+Format = 1
+
+[Components.Transform]
+Local.Location = [0.0, 0.0, 6.0]
+Local.Scale = [3.2, 3.2, 0.12]
+
+[Components.StaticMesh]
+Mesh = "3af5b6f6-d533-4c91-b6ea-11eba362b4f7"
+Material = "9e311ed3-c9b1-416f-9074-aee744207418"
+Tint = "#A3AECBFF"
+
+[Components.Collider3D]
+Shape = "Box"
+Size = [100.0, 100.0, 1500.0]
+Offset = [0.0, 0.0, 750.0]
+bSensor = true
+
+[Components.Goal]
+Sound.Sound = "01755d76-3ee9-4819-be88-d8162b318fe8"

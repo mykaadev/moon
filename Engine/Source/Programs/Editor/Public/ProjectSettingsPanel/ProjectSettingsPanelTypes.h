@@ -6,14 +6,28 @@
 // A section of Project Settings, as the list on the left shows it
 struct FSettingsSectionView final
 {
+    /** A section without a name yet */
+    FSettingsSectionView() = default;
+
+    /** The section InName, listed under InGroup with InIcon */
+    FSettingsSectionView(FString InName, FString InGroup, EUIIcon InIcon)
+        : Name(MoveTemp(InName))
+        , Group(MoveTemp(InGroup))
+        , Icon(InIcon)
+    {
+    }
+
     /** Its name, such as "Rendering" */
-    FString Name{};
+    FString Name;
 
     /** The group it is listed under: "Project" or "Editor" */
-    FString Group{};
+    FString Group;
 
     /** Its icon */
     EUIIcon Icon = EUIIcon::Settings;
+
+    /** True for a section of preferences, which go to the user's own file */
+    bool bPreference = false;
 
     /** True when it is the section shown */
     bool bSelected = false;
@@ -40,13 +54,13 @@ enum class ESettingField : uint8
 struct FSettingLayerView final
 {
     /** The layer's name, indented */
-    FString Label{};
+    FString Label;
 
     /** The value it holds */
-    FString Value{};
+    FString Value;
 
     /** "in use", or "overridden" with the layer's file */
-    FString Note{};
+    FString Note;
 
     /** True when its value is the one in use */
     bool bInUse = false;
@@ -56,13 +70,13 @@ struct FSettingLayerView final
 struct FSettingRowView final
 {
     /** The setting's name, such as "p.FixedStepRate" */
-    FString Name{};
+    FString Name;
 
     /** Its name for people, such as "Fixed Step Rate" */
-    FString DisplayName{};
+    FString DisplayName;
 
     /** Its name and description */
-    FString Tooltip{};
+    FString Tooltip;
 
     /** True when a layer above the defaults sets it */
     bool bChanged = false;
@@ -77,16 +91,16 @@ struct FSettingRowView final
     bool bOn = false;
 
     /** For choices: the named values */
-    TArray<FString> Choices{};
+    TArray<FString> Choices;
 
     /** For choices: the index of the value in use */
     int32 Chosen = 0;
 
     /** For text: the text in the field */
-    FString Text{};
+    FString Text;
 
     /** The name of the layer its value comes from */
-    FString LayerLabel{};
+    FString LayerLabel;
 
     /** The tone of that layer's chip */
     EUITone LayerTone = EUITone::Muted;
@@ -98,29 +112,29 @@ struct FSettingRowView final
     bool bCanReset = false;
 
     /** The reset arrow's tooltip */
-    FString ResetTooltip{};
+    FString ResetTooltip;
 
     /** True when it shows each layer's value under it */
     bool bUnfolded = false;
 
     /** When unfolded: each layer that holds a value */
-    TArray<FSettingLayerView> Layers{};
+    TArray<FSettingLayerView> Layers;
 };
 
 // One command's row in Keyboard Shortcuts
 struct FShortcutRowView final
 {
     /** The command's id */
-    FString Id{};
+    FString Id;
 
     /** The command's title */
-    FString Title{};
+    FString Title;
 
     /** The command's category */
-    FString Category{};
+    FString Category;
 
     /** Its keys, a dash for none, or a prompt while recording */
-    FString KeysLabel{};
+    FString KeysLabel;
 
     /** True while the next keys pressed become its keys */
     bool bRecording = false;
@@ -129,26 +143,26 @@ struct FShortcutRowView final
     bool bConflict = false;
 
     /** The commands that share its keys */
-    FString ConflictTooltip{};
+    FString ConflictTooltip;
 
     /** True when its keys differ from its default */
     bool bCanReset = false;
 
     /** The reset arrow's tooltip, with the default keys */
-    FString ResetTooltip{};
+    FString ResetTooltip;
 };
 
 // An asset that a project file field can point at, in its menu
 struct FAssetChoiceView final
 {
     /** The asset; none for the None entry */
-    FAssetId Id{};
+    FAssetId Id;
 
     /** Its name */
-    FString Label{};
+    FString Label;
 
     /** Its path, such as "Content/Scenes/Arena"; empty for the None entry */
-    FString Path{};
+    FString Path;
 
     /** True when the field points at it */
     bool bChosen = false;
@@ -158,34 +172,40 @@ struct FAssetChoiceView final
 struct FProjectFileView final
 {
     /** Empty when the file reads; otherwise why it does not */
-    FString Error{};
+    FString Error;
 
     /** The line that says which file the fields are saved in */
-    FString SavedIn{};
+    FString SavedIn;
 
     /** The project's name */
-    FString Name{};
+    FString Name;
 
     /** The version, as typed */
-    FString Version{};
+    FString Version;
 
     /** The description, as typed */
-    FString Description{};
+    FString Description;
 
     /** The startup scene's file name, "None", or a missing id */
-    FString StartupSceneLabel{};
+    FString StartupSceneLabel;
 
     /** The scenes the startup scene can be */
-    TArray<FAssetChoiceView> Scenes{};
+    TArray<FAssetChoiceView> Scenes;
+
+    /** The input file's name, "None", or a missing id */
+    FString InputActionsLabel;
+
+    /** The .input files the input actions can be */
+    TArray<FAssetChoiceView> InputFiles;
 
     /** The game settings file's name, "None", or a missing id */
-    FString GameSettingsLabel{};
+    FString GameSettingsLabel;
 
     /** The data files the game settings can be */
-    TArray<FAssetChoiceView> DataFiles{};
+    TArray<FAssetChoiceView> DataFiles;
 
-    /** The registered structs of game settings, for people, that Create can make a file of; empty once the project names a file */
-    TArray<FString> CreatableSettings{};
+    /** The registered game settings structs Create can make a file of */
+    TArray<FString> CreatableSettings;
 };
 
 // The project file fields that can change
@@ -194,5 +214,6 @@ enum class EProjectField : uint8
     Version,      // The project's version
     Description,  // The project's description
     StartupScene, // The scene the game opens first
+    InputActions, // The .input file with the player's actions
     GameSettings, // The data file of the game's settings
 };

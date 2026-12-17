@@ -6,11 +6,11 @@
 #include "ProjectBrowser/ProjectBrowserTypes.h"
 #include "ProjectBuild/MProjectBuildTask.h"
 #include "Projects/Data/FProjectTemplate.h"
+#include "Rendering/MTexture.h"
 #include "UI/Data/FUIStyle.h"
 #include "UI/UITypes.h"
 
-// Everything the project browser knows: the settings, the project list, the new-project form and the build
-// that opens a project. The single source of truth of the launcher; only the FProjectBrowser library writes it
+// Everything the project browser knows; only the FProjectBrowser library writes it
 struct FProjectBrowserData final
 {
     /** The engine's folder */
@@ -36,6 +36,9 @@ struct FProjectBrowserData final
 
     /** The templates a new project can start from */
     TArray<FProjectTemplate> Templates;
+
+    /** The picture of each template that has one, by its file; null when the file cannot be read */
+    TMap<FString, TUniquePtr<MTexture>> TemplatePictures;
 
     /** The chosen template's index in Templates */
     int32 SelectedTemplate = 0;

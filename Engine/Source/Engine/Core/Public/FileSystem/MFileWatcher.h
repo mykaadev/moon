@@ -3,16 +3,11 @@
 #include "CoreMinimal.h"
 #include "FileSystem/FileSystemTypes.h"
 
-// Watches a folder and everything under it for files that are added, changed or removed.
-// On Linux the system tells it (inotify), and a change shows at the next Poll; elsewhere it
-// compares the files' stamps at most once a second. Poll from one thread, such as once a frame
-//
-//     TResult<TUniquePtr<MFileWatcher>> Watcher = MFileWatcher::Create(ContentDirectory);
-//     for (const FFileChange& Change : Watcher.GetValue()->Poll()) { ... }
+// Watches a folder tree for added, changed or removed files; poll from one thread
 class MFileWatcher final
 {
 public: // Functions
-    /** Starts watching Directory and its subfolders; with bCompareStamps, by comparing stamps even where the system can report changes */
+    /** Starts watching Directory and subfolders */
     [[nodiscard]] static TResult<TUniquePtr<MFileWatcher>> Create(FStringView Directory, bool bCompareStamps = false);
 
     /** Stops watching */
@@ -23,6 +18,9 @@ public: // Functions
 
     /** The changes since the last Poll, one per file, in the order they were seen */
     [[nodiscard]] TArray<FFileChange> Poll();
+
+    /** Makes the next Poll find all changes so far instead of waiting up to a second */
+    void CompareSoon() { ComparedAt = 0; }
 
     /** The watched folder */
     [[nodiscard]] const FString& GetDirectory() const { return Directory; }

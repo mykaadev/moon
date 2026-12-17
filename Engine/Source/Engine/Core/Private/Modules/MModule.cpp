@@ -1,0 +1,19 @@
+#include "Modules/MModule.h"
+
+#include "Modules/MRegistries.h"
+
+static constexpr FLogCategory LogModules = FLogCategory("Modules");
+
+void MModule::RegisterAll(const TArray<TUniquePtr<MModule>>& Modules, MRegistries& Registries)
+{
+    TArray<FString> Names;
+    for (const TUniquePtr<MModule>& Module : Modules)
+    {
+        Registries.RegisteringModule = Module->GetName();
+        Module->Register(Registries);
+        Names.Add(Module->GetName());
+    }
+    Registries.RegisteringModule.Clear();
+    Registries.ValidateAndFreeze();
+    FLog::Info(LogModules, "Registered the modules: {}.", FString::Join(Names, ", "));
+}

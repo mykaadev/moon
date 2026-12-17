@@ -1,7 +1,8 @@
 #include "Components/Data/Components.h"
+#include "Debug/MDebugCategories.h"
 #include "Debug/MDebugDraw.h"
 #include "Jobs/MJobSystem.h"
-#include "Physics2D/Debug/FPhysics2DDebug.h"
+#include "Physics2D/Library/FPhysics2DDebug.h"
 #include "Physics2D/MPhysics2D.h"
 #include "World/FScenePlane.h"
 
@@ -13,21 +14,49 @@ class FPhysicsTest final
 public: // Functions
     /** A world with physics, and World Settings with Gravity, on Plane */
     explicit FPhysicsTest(FVector2 Gravity = {}, MJobSystem* Jobs = nullptr, EScenePlane Plane = EScenePlane::TopDown)
-        : World(MWorld::Create()),
-          Physics(World->AddSubsystem<MPhysics2D>(ETickGroup::Physics, Jobs))
+        : World(MakeWorld(Session, Jobs)),
+          Physics(World->AddSubsystem<MPhysics2D>(ETickGroup::Physics))
     {
         const MEntity Settings = World->CreateEntity("World Settings");
-        Settings.Add<FSceneSettingsComponent>({.Plane = Plane});
-        Settings.Add<FPhysics2DSettings>({.Gravity = Gravity});
+        Settings.AddComponent<FSceneSettingsComponent>().Plane = Plane;
+        Settings.AddComponent<FPhysics2DSettings>().Gravity = Gravity;
     }
 
     /** An entity at Position on the 2D plane, in centimeters */
     [[nodiscard]] MEntity Make(FStringView Name, FVector2 Position) const
     {
         const MEntity Entity = World->CreateEntity(Name);
-        Entity.Add<FTransformComponent>();
-        Entity.Edit<FTransformComponent>().Local.Location = FScenePlane{}.FromPlane(Position);
+        Entity.AddComponent<FTransformComponent>();
+        Entity.EditComponent<FTransformComponent>().Local.Location = FScenePlane().FromPlane(Position);
         return Entity;
+    }
+
+    /** A box collider of Size, in centimeters */
+    [[nodiscard]] static FCollider2DComponent MakeBoxCollider(FVector2 Size)
+    {
+        FCollider2DComponent Collider;
+        Collider.Shape = ECollider2DShape::Box;
+        Collider.Size = Size;
+        return Collider;
+    }
+
+    /** A circle of Radius, in centimeters, that only notices what is inside it */
+    [[nodiscard]] static FCollider2DComponent MakeSensorCollider(float Radius)
+    {
+        FCollider2DComponent Collider;
+        Collider.Radius = Radius;
+        Collider.bSensor = true;
+        return Collider;
+    }
+
+    /** A world whose session holds Jobs, when not null */
+    [[nodiscard]] static TUniquePtr<MWorld> MakeWorld(MSession& Session, MJobSystem* Jobs)
+    {
+        if (Jobs != nullptr)
+        {
+            Session.Seed(*Jobs);
+        }
+        return MWorld::Create(nullptr, EWorldType::Game, &Session);
     }
 
     /** Takes Steps fixed steps */
@@ -39,7 +68,7 @@ public: // Functions
         }
     }
 
-    /** Takes Steps fixed steps, and gives the milliseconds a step spent in the trace zone Zone, on average; 0 when tracing is compiled out */
+    /** Takes Steps fixed steps and gives the average milliseconds per step in Zone */
     [[nodiscard]] double MeasureZone(FStringView Zone, int32 Steps) const
     {
         // The frame open now holds the zones of earlier steps: it is closed, then dropped
@@ -68,10 +97,13 @@ public: // Functions
     /** Where Entity is on the 2D plane, in centimeters */
     [[nodiscard]] static FVector2 GetPosition(MEntity Entity)
     {
-        return FScenePlane{}.ToPlane(Entity.Get<FTransformComponent>().Local.Location);
+        return FScenePlane().ToPlane(Entity.GetComponent<FTransformComponent>().Local.Location);
     }
 
 public: // Variables
+    /** The session the physics finds the jobs in */
+    MSession Session;
+
     /** The world */
     TUniquePtr<MWorld> World;
 
@@ -81,42 +113,45 @@ public: // Variables
 
 TEST_CASE("A dynamic body falls with the scene's gravity, in centimeters, and rests on a static box")
 {
-    const FPhysicsTest Test({0.0f, -980.0f});
+    const FPhysicsTest Test(FVector2(0.0f, -980.0f));
     // A floor turned to face right, so its length lies along the 2D x axis
-    const MEntity Floor = Test.Make("Floor", {0.0f, 0.0f});
-    Floor.Edit<FTransformComponent>().Local.Rotation = FScenePlane{}.FromPlaneAngle(0.0f);
-    Floor.Add<FCollider2DComponent>({.Shape = ECollider2DShape::Box, .Size = {2000.0f, 100.0f}});
-    const MEntity Ball = Test.Make("Ball", {0.0f, 500.0f});
-    Ball.Add<FBody2DComponent>();
-    Ball.Add<FCollider2DComponent>({.Radius = 50.0f});
+    const MEntity Floor = Test.Make("Floor", FVector2(0.0f, 0.0f));
+    Floor.EditComponent<FTransformComponent>().Local.Rotation = FScenePlane().FromPlaneAngle(0.0f);
+    Floor.AddComponent(FPhysicsTest::MakeBoxCollider(FVector2(2000.0f, 100.0f)));
+    const MEntity Ball = Test.Make("Ball", FVector2(0.0f, 500.0f));
+    Ball.AddComponent<FBody2DComponent>();
+    Ball.AddComponent<FCollider2DComponent>().Radius = 50.0f;
 
     // Half a second of free fall: y = 500 - 980 * 0.5^2 / 2, within the error of stepping
     Test.Step(30);
     CHECK(FPhysicsTest::GetPosition(Ball).Y == doctest::Approx(500.0f - 122.5f).epsilon(0.02));
-    CHECK(Ball.Get<FBody2DComponent>().Velocity.Y == doctest::Approx(-490.0f).epsilon(0.02));
+    CHECK(Ball.GetComponent<FBody2DComponent>().Velocity.Y == doctest::Approx(-490.0f).epsilon(0.02));
 
     // Then it rests on the floor: its center one radius above the floor's top
     Test.Step(180);
     CHECK(FPhysicsTest::GetPosition(Ball).Y == doctest::Approx(100.0f).epsilon(0.02));
     CHECK(FMath::Abs(FPhysicsTest::GetPosition(Ball).X) < 0.01f);
     CHECK(Test.Physics.IsTouching(Ball, Floor));
-    CHECK(FPhysicsTest::GetPosition(Floor) == FVector2{0.0f, 0.0f});
+    CHECK(FPhysicsTest::GetPosition(Floor) == FVector2(0.0f, 0.0f));
 }
 
 TEST_CASE("A kinematic body moves at its velocity, and a transform that gameplay sets moves a body at once")
 {
     const FPhysicsTest Test;
-    const MEntity Platform = Test.Make("Platform", {0.0f, 0.0f});
-    Platform.Add<FBody2DComponent>(
-        {.Type = EBody2DType::Kinematic, .Velocity = {100.0f, 0.0f}, .AngularVelocity = 90.0f});
+    const MEntity Platform = Test.Make("Platform", FVector2(0.0f, 0.0f));
+    FBody2DComponent Moving;
+    Moving.Type = EBody2DType::Kinematic;
+    Moving.Velocity = FVector2(100.0f, 0.0f);
+    Moving.AngularVelocity = 90.0f;
+    Platform.AddComponent(Moving);
     Test.Step(60);
     CHECK(FPhysicsTest::GetPosition(Platform).X == doctest::Approx(100.0f).epsilon(0.001));
     // It started facing up, a quarter turn from the 2D x axis, and turned another quarter
-    CHECK(FScenePlane{}.ToPlaneAngle(Platform.Get<FTransformComponent>().Local.Rotation)
+    CHECK(FScenePlane().ToPlaneAngle(Platform.GetComponent<FTransformComponent>().Local.Rotation)
         == doctest::Approx(FMath::Pi).epsilon(0.001));
 
-    Platform.Edit<FTransformComponent>().Local.Location = FScenePlane{}.FromPlane({1000.0f, 0.0f});
-    Platform.Edit<FBody2DComponent>().Velocity = {0.0f, 60.0f};
+    Platform.EditComponent<FTransformComponent>().Local.Location = FScenePlane().FromPlane(FVector2(1000.0f, 0.0f));
+    Platform.EditComponent<FBody2DComponent>().Velocity = FVector2(0.0f, 60.0f);
     Test.Step();
     CHECK(FPhysicsTest::GetPosition(Platform).X == doctest::Approx(1000.0f));
     CHECK(FPhysicsTest::GetPosition(Platform).Y == doctest::Approx(1.0f).epsilon(0.001));
@@ -126,11 +161,15 @@ TEST_CASE("A bounce keeps the restitution's share of the speed, and the contact 
 {
     const FPhysicsTest Test;
     // A wall that is not turned faces up: 1000 long up the screen, 100 across
-    const MEntity Wall = Test.Make("Wall", {300.0f, 0.0f});
-    Wall.Add<FCollider2DComponent>({.Shape = ECollider2DShape::Box, .Size = {1000.0f, 100.0f}});
-    const MEntity Ball = Test.Make("Ball", {0.0f, 0.0f});
-    Ball.Add<FBody2DComponent>({.Velocity = {600.0f, 0.0f}});
-    Ball.Add<FCollider2DComponent>({.Radius = 25.0f, .Friction = 0.0f, .Restitution = 0.5f});
+    const MEntity Wall = Test.Make("Wall", FVector2(300.0f, 0.0f));
+    Wall.AddComponent(FPhysicsTest::MakeBoxCollider(FVector2(1000.0f, 100.0f)));
+    const MEntity Ball = Test.Make("Ball", FVector2(0.0f, 0.0f));
+    Ball.AddComponent<FBody2DComponent>().Velocity = FVector2(600.0f, 0.0f);
+    FCollider2DComponent Bouncy;
+    Bouncy.Radius = 25.0f;
+    Bouncy.Friction = 0.0f;
+    Bouncy.Restitution = 0.5f;
+    Ball.AddComponent(Bouncy);
 
     int32 Reported = 0;
     for (int32 Step = 0; Step < 60; ++Step)
@@ -141,24 +180,24 @@ TEST_CASE("A bounce keeps the restitution's share of the speed, and the contact 
             const bool bPair = (Contact.A == Ball && Contact.B == Wall) || (Contact.A == Wall && Contact.B == Ball);
             Reported += bPair ? 1 : 0;
 
-            // Where they touch: the wall's face, 50 cm before its center; the direction runs along the 2D x axis
+            // Where they touch: the wall's face, 50 cm before its center
             CHECK(Contact.Point.X == doctest::Approx(250.0f).epsilon(0.02));
             CHECK(FMath::Abs(Contact.Normal.X) == doctest::Approx(1.0f).epsilon(0.01));
         }
     }
     CHECK(Reported == 1);
-    CHECK(Ball.Get<FBody2DComponent>().Velocity.X == doctest::Approx(-300.0f).epsilon(0.05));
+    CHECK(Ball.GetComponent<FBody2DComponent>().Velocity.X == doctest::Approx(-300.0f).epsilon(0.05));
     CHECK(FPhysicsTest::GetPosition(Ball).X < 250.0f);
 }
 
 TEST_CASE("A sensor notices a body that goes through it, and touches nothing")
 {
     const FPhysicsTest Test;
-    const MEntity Zone = Test.Make("Zone", {200.0f, 0.0f});
-    Zone.Add<FCollider2DComponent>({.Radius = 60.0f, .bSensor = true});
-    const MEntity Ship = Test.Make("Ship", {0.0f, 0.0f});
-    Ship.Add<FBody2DComponent>({.Velocity = {600.0f, 0.0f}});
-    Ship.Add<FCollider2DComponent>({.Radius = 20.0f});
+    const MEntity Zone = Test.Make("Zone", FVector2(200.0f, 0.0f));
+    Zone.AddComponent(FPhysicsTest::MakeSensorCollider(60.0f));
+    const MEntity Ship = Test.Make("Ship", FVector2(0.0f, 0.0f));
+    Ship.AddComponent<FBody2DComponent>().Velocity = FVector2(600.0f, 0.0f);
+    Ship.AddComponent<FCollider2DComponent>().Radius = 20.0f;
 
     bool bEntered = false;
     bool bWasInside = false;
@@ -174,7 +213,7 @@ TEST_CASE("A sensor notices a body that goes through it, and touches nothing")
     CHECK(bEntered);
     CHECK(bWasInside);
     CHECK_FALSE(Test.Physics.IsTouching(Zone, Ship));
-    CHECK(Ship.Get<FBody2DComponent>().Velocity.X == doctest::Approx(600.0f));
+    CHECK(Ship.GetComponent<FBody2DComponent>().Velocity.X == doctest::Approx(600.0f));
 }
 
 // A behavior that counts what goes into its entity's sensor, and what leaves
@@ -183,7 +222,7 @@ class MPhysicsTestGate final : public MBehavior
 public: // Functions
     void OnSetup() override
     {
-        FBody2DEvents& Events = GetEntity().FindOrAdd<FBody2DEvents>();
+        FBody2DEvents& Events = GetEntity().FindOrAddComponent<FBody2DEvents>();
         Events.OnTouchBegin.Add(this, &MPhysicsTestGate::OnEntered);
         Events.OnTouchEnd.Add(this, &MPhysicsTestGate::OnLeft);
     }
@@ -214,11 +253,11 @@ public: // Variables
 TEST_CASE("Behaviors hear their entity's touches after the physics step, and a removed behavior hears nothing")
 {
     const FPhysicsTest Test;
-    const MEntity Zone = Test.Make("Zone", {200.0f, 0.0f});
-    Zone.Add<FCollider2DComponent>({.Radius = 60.0f, .bSensor = true});
-    const MEntity Ship = Test.Make("Ship", {0.0f, 0.0f});
-    Ship.Add<FBody2DComponent>({.Velocity = {600.0f, 0.0f}});
-    Ship.Add<FCollider2DComponent>({.Radius = 20.0f});
+    const MEntity Zone = Test.Make("Zone", FVector2(200.0f, 0.0f));
+    Zone.AddComponent(FPhysicsTest::MakeSensorCollider(60.0f));
+    const MEntity Ship = Test.Make("Ship", FVector2(0.0f, 0.0f));
+    Ship.AddComponent<FBody2DComponent>().Velocity = FVector2(600.0f, 0.0f);
+    Ship.AddComponent<FCollider2DComponent>().Radius = 20.0f;
     MPhysicsTestGate& Gate = Zone.AddBehavior<MPhysicsTestGate>();
     MPhysicsTestGate& Gone = Ship.AddBehavior<MPhysicsTestGate>();
     Test.Step();
@@ -229,24 +268,88 @@ TEST_CASE("Behaviors hear their entity's touches after the physics step, and a r
     CHECK(Gate.Visitor == Ship);
     CHECK(Gate.Normal.X < -0.9f);
     CHECK(Gate.Left == 1);
-    CHECK(Ship.Get<FBody2DEvents>().OnTouchBegin.IsEmpty());
+    CHECK(Ship.GetComponent<FBody2DEvents>().OnTouchBegin.IsEmpty());
+}
+
+TEST_CASE(
+    "A body switched off in a sensor leaves it, and one whose shape is made again inside stays without new events")
+{
+    const FPhysicsTest Test;
+    const MEntity Zone = Test.Make("Zone", FVector2(0.0f, 0.0f));
+    Zone.AddComponent(FPhysicsTest::MakeSensorCollider(100.0f));
+    const MEntity Ball = Test.Make("Ball", FVector2(0.0f, 0.0f));
+    Ball.AddComponent<FBody2DComponent>();
+    Ball.AddComponent<FCollider2DComponent>().Radius = 20.0f;
+    MPhysicsTestGate& Gate = Zone.AddBehavior<MPhysicsTestGate>();
+    Test.Step(2);
+    CHECK(Gate.Entered == 1);
+
+    // Switched off, it leaves; switched on, it comes in again
+    Ball.SetActive(false);
+    Test.Step(2);
+    CHECK(Gate.Left == 1);
+    CHECK_FALSE(Test.Physics.IsTouching(Zone, Ball));
+    Ball.SetActive(true);
+    Test.Step(2);
+    CHECK(Gate.Entered == 2);
+
+    // A new radius makes its body again, still inside: nothing begins or ends
+    Ball.EditComponent<FCollider2DComponent>().Radius = 30.0f;
+    Test.Step(2);
+    CHECK(Gate.Entered == 2);
+    CHECK(Gate.Left == 1);
+    CHECK(Test.Physics.IsTouching(Zone, Ball));
+
+    // Without a collider it is in nothing any more
+    Ball.RemoveComponent<FCollider2DComponent>();
+    Test.Step(2);
+    CHECK(Gate.Left == 2);
+
+    // Destroyed inside, it is gone from what the sensor touches
+    Ball.AddComponent<FCollider2DComponent>().Radius = 20.0f;
+    Test.Step(2);
+    CHECK(Test.Physics.GetTouching(Zone) == TArray<MEntity>{Ball});
+    Ball.Destroy();
+    Test.Step(2);
+    CHECK(Test.Physics.GetTouching(Zone).IsEmpty());
+    CHECK(Gate.Left == 2);
+}
+
+TEST_CASE("A body hears that it stopped touching another one that was switched off")
+{
+    const FPhysicsTest Test(FVector2(0.0f, -980.0f));
+    const MEntity Floor = Test.Make("Floor", FVector2(0.0f, -200.0f));
+    Floor.AddComponent(FPhysicsTest::MakeBoxCollider(FVector2(400.0f, 400.0f)));
+    const MEntity Ball = Test.Make("Ball", FVector2(0.0f, 50.0f));
+    Ball.AddComponent<FBody2DComponent>();
+    Ball.AddComponent<FCollider2DComponent>().Radius = 50.0f;
+    MPhysicsTestGate& Bumper = Ball.AddBehavior<MPhysicsTestGate>();
+    Test.Step(60);
+    CHECK(Bumper.Entered == 1);
+    CHECK(Bumper.Visitor == Floor);
+    CHECK(Bumper.Left == 0);
+
+    Floor.SetActive(false);
+    Test.Step(2);
+    CHECK(Bumper.Left == 1);
+    CHECK(Test.Physics.GetTouching(Ball).IsEmpty());
 }
 
 TEST_CASE("Bodies follow their entities: switched off, destroyed or changed")
 {
     const FPhysicsTest Test;
-    const MEntity Rock = Test.Make("Rock", {0.0f, 0.0f});
-    Rock.Add<FCollider2DComponent>();
-    const MEntity Ship = Test.Make("Ship", {500.0f, 0.0f});
-    Ship.Add<FBody2DComponent>({.Velocity = {10.0f, 0.0f}});
+    const MEntity Rock = Test.Make("Rock", FVector2(0.0f, 0.0f));
+    Rock.AddComponent<FCollider2DComponent>();
+    const MEntity Ship = Test.Make("Ship", FVector2(500.0f, 0.0f));
+    Ship.AddComponent<FBody2DComponent>().Velocity = FVector2(10.0f, 0.0f);
     Test.Step();
     CHECK(Test.Physics.GetBodyCount() == 2);
 
     // A changed collider makes the body again, where the entity is now
-    Ship.Add<FCollider2DComponent>({.Radius = 30.0f});
+    Ship.AddComponent<FCollider2DComponent>().Radius = 30.0f;
     Test.Step();
     CHECK(Test.Physics.GetBodyCount() == 2);
-    CHECK(Ship.Get<FBody2DComponent>().Velocity.X == doctest::Approx(10.0f));
+    CHECK(Ship.GetComponent<FBody2DComponent>().Velocity.X == doctest::Approx(10.0f));
 
     Rock.SetActive(false);
     Test.Step();
@@ -257,14 +360,14 @@ TEST_CASE("Bodies follow their entities: switched off, destroyed or changed")
     CHECK(Test.Physics.GetBodyCount() == 1);
 
     // A body removed from the middle leaves the others as they were: the last one takes its place
-    const MEntity Probe = Test.Make("Probe", {0.0f, 500.0f});
-    Probe.Add<FBody2DComponent>({.Velocity = {0.0f, 60.0f}});
+    const MEntity Probe = Test.Make("Probe", FVector2(0.0f, 500.0f));
+    Probe.AddComponent<FBody2DComponent>().Velocity = FVector2(0.0f, 60.0f);
     Test.Step();
     Rock.Destroy();
     Test.Step(60);
     CHECK(Test.Physics.GetBodyCount() == 1);
     CHECK(FPhysicsTest::GetPosition(Probe).Y == doctest::Approx(500.0f + 61.0f));
-    Probe.Edit<FBody2DComponent>().Velocity = {};
+    Probe.EditComponent<FBody2DComponent>().Velocity = {};
     Test.Step();
     CHECK(FPhysicsTest::GetPosition(Probe).Y == doctest::Approx(500.0f + 61.0f));
 }
@@ -273,65 +376,65 @@ TEST_CASE(
     "A body under a parent that gameplay moves before the physics is taken where the parent put it, in the same step")
 {
     const FPhysicsTest Test;
-    const MEntity Cart = Test.Make("Cart", {0.0f, 0.0f});
-    const MEntity Crate = Test.Make("Crate", {0.0f, 100.0f});
+    const MEntity Cart = Test.Make("Cart", FVector2(0.0f, 0.0f));
+    const MEntity Crate = Test.Make("Crate", FVector2(0.0f, 100.0f));
     REQUIRE(Crate.SetParent(Cart));
-    Crate.Add<FBody2DComponent>({.Type = EBody2DType::Kinematic});
-    Crate.Add<FCollider2DComponent>({.Radius = 20.0f});
+    Crate.AddComponent<FBody2DComponent>().Type = EBody2DType::Kinematic;
+    Crate.AddComponent<FCollider2DComponent>().Radius = 20.0f;
     Test.Step();
     CHECK(Test.Physics.GetTakenCount() == 1);
 
     // Only the moved child is taken, and its body ends the step where the parent put it
     Test.Step();
     CHECK(Test.Physics.GetTakenCount() == 0);
-    Cart.Edit<FTransformComponent>().Local.Location = FScenePlane{}.FromPlane({300.0f, 0.0f});
+    Cart.EditComponent<FTransformComponent>().Local.Location = FScenePlane().FromPlane(FVector2(300.0f, 0.0f));
     Test.Step();
     CHECK(Test.Physics.GetTakenCount() == 1);
-    CHECK(FScenePlane{}.ToPlane(Crate.ComputeWorldTransform().Location) == FVector2{300.0f, 100.0f});
-    CHECK(FPhysicsTest::GetPosition(Crate) == FVector2{0.0f, 100.0f});
+    CHECK(FScenePlane().ToPlane(Crate.ComputeWorldTransform().Location) == FVector2(300.0f, 100.0f));
+    CHECK(FPhysicsTest::GetPosition(Crate) == FVector2(0.0f, 100.0f));
 }
 
 TEST_CASE("The same scene, changed the same way, gives the same result to the bit")
 {
     const auto Run = []()
     {
-        FPhysicsTest Test({0.0f, -980.0f});
-        const MEntity Floor = Test.Make("Floor", {0.0f, -500.0f});
-        Floor.Edit<FTransformComponent>().Local.Rotation = FScenePlane{}.FromPlaneAngle(0.0f);
-        Floor.Add<FCollider2DComponent>({.Shape = ECollider2DShape::Box, .Size = {4000.0f, 100.0f}});
-        const MEntity Paddle = Test.Make("Paddle", {-400.0f, -400.0f});
-        Paddle.Add<FBody2DComponent>({.Type = EBody2DType::Kinematic});
-        Paddle.Add<FCollider2DComponent>({.Shape = ECollider2DShape::Box, .Size = {40.0f, 80.0f}});
+        FPhysicsTest Test(FVector2(0.0f, -980.0f));
+        const MEntity Floor = Test.Make("Floor", FVector2(0.0f, -500.0f));
+        Floor.EditComponent<FTransformComponent>().Local.Rotation = FScenePlane().FromPlaneAngle(0.0f);
+        Floor.AddComponent(FPhysicsTest::MakeBoxCollider(FVector2(4000.0f, 100.0f)));
+        const MEntity Paddle = Test.Make("Paddle", FVector2(-400.0f, -400.0f));
+        Paddle.AddComponent<FBody2DComponent>().Type = EBody2DType::Kinematic;
+        Paddle.AddComponent(FPhysicsTest::MakeBoxCollider(FVector2(40.0f, 80.0f)));
         TArray<MEntity> Balls;
         for (int32 Index = 0; Index < 60; ++Index)
         {
             const MEntity Ball = Test.Make("Ball",
-                {static_cast<float>(Index % 10) * 60.0f - 300.0f, static_cast<float>(Index / 10) * 60.0f - 300.0f});
-            Ball.Add<FBody2DComponent>();
-            Ball.Add<FCollider2DComponent>({.Radius = 25.0f});
+                FVector2(static_cast<float>(Index % 10) * 60.0f - 300.0f, static_cast<float>(Index / 10) * 60.0f - 300.0f));
+            Ball.AddComponent<FBody2DComponent>();
+            Ball.AddComponent<FCollider2DComponent>().Radius = 25.0f;
             Balls.Add(Ball);
         }
         for (int32 Step = 0; Step < 180; ++Step)
         {
-            Paddle.Edit<FTransformComponent>().Local.Location += FScenePlane{}.FromPlane({3.0f, 0.0f});
+            Paddle.EditComponent<FTransformComponent>().Local.Location += FScenePlane().FromPlane(FVector2(3.0f, 0.0f));
             if (Step == 30)
             {
-                Balls[3].Edit<FBody2DComponent>().LinearDamping = 2.0f;
-                Balls[4].Edit<FCollider2DComponent>().Radius = 20.0f;
+                Balls[3].EditComponent<FBody2DComponent>().LinearDamping = 2.0f;
+                Balls[4].EditComponent<FCollider2DComponent>().Radius = 20.0f;
                 Balls[5].SetActive(false);
                 Balls[7].Destroy();
             }
             if (Step == 60)
             {
                 Balls[5].SetActive(true);
-                Balls[6].Edit<FBody2DComponent>().Type = EBody2DType::Kinematic;
+                Balls[6].EditComponent<FBody2DComponent>().Type = EBody2DType::Kinematic;
             }
             Test.Step();
         }
         TArray<FVector2> Positions;
         for (const MEntity Ball : Balls)
         {
-            Positions.Add(Ball.IsValid() ? FPhysicsTest::GetPosition(Ball) : FVector2{});
+            Positions.Add(Ball.IsValid() ? FPhysicsTest::GetPosition(Ball) : FVector2());
         }
         return Positions;
     };
@@ -351,21 +454,21 @@ TEST_CASE(
 {
     // Fewer in Debug, whose checks make each entity far slower
     const int32 Statics = ENGINE_BUILD_DEBUG ? 2000 : 20000;
-    const FPhysicsTest Test({0.0f, -980.0f});
-    const MEntity Floor = Test.Make("Floor", {0.0f, -100.0f});
-    Floor.Edit<FTransformComponent>().Local.Rotation = FScenePlane{}.FromPlaneAngle(0.0f);
-    Floor.Add<FCollider2DComponent>({.Shape = ECollider2DShape::Box, .Size = {40000.0f, 100.0f}});
+    const FPhysicsTest Test(FVector2(0.0f, -980.0f));
+    const MEntity Floor = Test.Make("Floor", FVector2(0.0f, -100.0f));
+    Floor.EditComponent<FTransformComponent>().Local.Rotation = FScenePlane().FromPlaneAngle(0.0f);
+    Floor.AddComponent(FPhysicsTest::MakeBoxCollider(FVector2(40000.0f, 100.0f)));
     for (int32 Index = 0; Index < Statics; ++Index)
     {
         const MEntity Box = Test.Make("Box",
-            {static_cast<float>(Index % 200) * 200.0f - 20000.0f, -1000.0f - static_cast<float>(Index / 200) * 200.0f});
-        Box.Add<FCollider2DComponent>({.Shape = ECollider2DShape::Box, .Size = {100.0f, 100.0f}});
+            FVector2(static_cast<float>(Index % 200) * 200.0f - 20000.0f, -1000.0f - static_cast<float>(Index / 200) * 200.0f));
+        Box.AddComponent(FPhysicsTest::MakeBoxCollider(FVector2(100.0f, 100.0f)));
     }
     for (int32 Index = 0; Index < 300; ++Index)
     {
-        const MEntity Ball = Test.Make("Ball", {static_cast<float>(Index) * 120.0f - 18000.0f, 100.0f});
-        Ball.Add<FBody2DComponent>();
-        Ball.Add<FCollider2DComponent>({.Radius = 25.0f});
+        const MEntity Ball = Test.Make("Ball", FVector2(static_cast<float>(Index) * 120.0f - 18000.0f, 100.0f));
+        Ball.AddComponent<FBody2DComponent>();
+        Ball.AddComponent<FCollider2DComponent>().Radius = 25.0f;
     }
     const uint64 Start = FTrace::Now();
     Test.Step();
@@ -385,38 +488,40 @@ TEST_CASE("The physics' debug categories draw colliders from their components: a
 {
     TUniquePtr<MWorld> World = MWorld::Create();
     MDebugDraw& Debug = World->AddSubsystem<MDebugDraw>(ETickGroup::PrePhysics);
-    FPhysics2DDebug::AddCategories(Debug);
+    MDebugCategories Categories;
+    Categories.RegisterPhysics();
+    Debug.AddCategories(Categories);
     const MEntity Wall = World->CreateEntity("Wall");
-    Wall.Add<FTransformComponent>();
-    Wall.Add<FCollider2DComponent>({.Shape = ECollider2DShape::Box});
+    Wall.AddComponent<FTransformComponent>();
+    Wall.AddComponent<FCollider2DComponent>().Shape = ECollider2DShape::Box;
     const MEntity Zone = World->CreateEntity("Zone");
-    Zone.Add<FTransformComponent>();
-    Zone.Add<FCollider2DComponent>({.bSensor = true});
+    Zone.AddComponent<FTransformComponent>();
+    Zone.AddComponent<FCollider2DComponent>().bSensor = true;
     World->RefreshTransforms();
     TArray<FDebugShape> Shapes;
     FPhysics2DDebug::AddColliderShapes(Debug, *World, 1.0f, Shapes);
     CHECK(Shapes.IsEmpty());
-    Debug.SetShown(FPhysics2DDebug::Triggers, true);
+    Debug.SetShown(MDebugCategories::Triggers, true);
     FPhysics2DDebug::AddColliderShapes(Debug, *World, 1.0f, Shapes);
     REQUIRE(Shapes.Num() == 1);
-    CHECK(Shapes[0].Kind == EDebugShape::Circle);
+    CHECK(Shapes[0].Type == EDebugShape::Circle);
 }
 
 TEST_CASE("The physics gives the same result, to the bit, with workers and without")
 {
-    // A pile of dynamic circles falling onto a static floor, enough bodies for Box2D to split its work
+    // A pile of dynamic circles falling onto a static floor
     const auto Run = [](MJobSystem* Jobs)
     {
-        FPhysicsTest Test({0.0f, -980.0f}, Jobs);
-        const MEntity Floor = Test.Make("Floor", {0.0f, -500.0f});
-        Floor.Add<FCollider2DComponent>({.Shape = ECollider2DShape::Box, .Size = {4000.0f, 100.0f}});
+        FPhysicsTest Test(FVector2(0.0f, -980.0f), Jobs);
+        const MEntity Floor = Test.Make("Floor", FVector2(0.0f, -500.0f));
+        Floor.AddComponent(FPhysicsTest::MakeBoxCollider(FVector2(4000.0f, 100.0f)));
         TArray<MEntity> Balls;
         for (int32 Index = 0; Index < 400; ++Index)
         {
             const MEntity Ball = Test.Make(
-                "Ball", {static_cast<float>(Index % 20) * 60.0f - 600.0f, static_cast<float>(Index / 20) * 60.0f});
-            Ball.Add<FBody2DComponent>({.Type = EBody2DType::Dynamic});
-            Ball.Add<FCollider2DComponent>({.Radius = 25.0f});
+                "Ball", FVector2(static_cast<float>(Index % 20) * 60.0f - 600.0f, static_cast<float>(Index / 20) * 60.0f));
+            Ball.AddComponent<FBody2DComponent>().Type = EBody2DType::Dynamic;
+            Ball.AddComponent<FCollider2DComponent>().Radius = 25.0f;
             Balls.Add(Ball);
         }
         Test.Step(120);
@@ -441,19 +546,19 @@ TEST_CASE("The physics gives the same result, to the bit, with workers and witho
 
 TEST_CASE("A body under a parent is simulated where it is in the world, and written back relative to its parent")
 {
-    const FPhysicsTest Test({0.0f, -980.0f});
-    const MEntity Floor = Test.Make("Floor", {0.0f, 0.0f});
-    Floor.Edit<FTransformComponent>().Local.Rotation = FScenePlane{}.FromPlaneAngle(0.0f);
-    Floor.Add<FCollider2DComponent>({.Shape = ECollider2DShape::Box, .Size = {2000.0f, 100.0f}});
-    const MEntity Holder = Test.Make("Holder", {300.0f, 500.0f});
-    const MEntity Ball = Test.Make("Ball", {0.0f, 0.0f});
+    const FPhysicsTest Test(FVector2(0.0f, -980.0f));
+    const MEntity Floor = Test.Make("Floor", FVector2(0.0f, 0.0f));
+    Floor.EditComponent<FTransformComponent>().Local.Rotation = FScenePlane().FromPlaneAngle(0.0f);
+    Floor.AddComponent(FPhysicsTest::MakeBoxCollider(FVector2(2000.0f, 100.0f)));
+    const MEntity Holder = Test.Make("Holder", FVector2(300.0f, 500.0f));
+    const MEntity Ball = Test.Make("Ball", FVector2(0.0f, 0.0f));
     REQUIRE(Ball.SetParent(Holder));
-    Ball.Add<FBody2DComponent>();
-    Ball.Add<FCollider2DComponent>({.Radius = 50.0f});
+    Ball.AddComponent<FBody2DComponent>();
+    Ball.AddComponent<FCollider2DComponent>().Radius = 50.0f;
 
     // It rests on the floor in the world: one radius above the floor's top, under the holder
     Test.Step(240);
-    CHECK(FScenePlane{}.ToPlane(Ball.ComputeWorldTransform().Location).Y == doctest::Approx(100.0f).epsilon(0.02));
+    CHECK(FScenePlane().ToPlane(Ball.ComputeWorldTransform().Location).Y == doctest::Approx(100.0f).epsilon(0.02));
     CHECK(FPhysicsTest::GetPosition(Ball).Y == doctest::Approx(-400.0f).epsilon(0.02));
     CHECK(FMath::Abs(FPhysicsTest::GetPosition(Ball).X) < 0.01f);
     CHECK(Test.Physics.IsTouching(Ball, Floor));
@@ -461,17 +566,17 @@ TEST_CASE("A body under a parent is simulated where it is in the world, and writ
 
 TEST_CASE("On the side plane, gravity pulls along world -Z and the depth is kept")
 {
-    const FPhysicsTest Test({0.0f, -980.0f}, nullptr, EScenePlane::Side);
-    const FScenePlane Side{.Plane = EScenePlane::Side};
+    const FPhysicsTest Test(FVector2(0.0f, -980.0f), nullptr, EScenePlane::Side);
+    FScenePlane Side;
+    Side.Plane = EScenePlane::Side;
     const MEntity Ball = Test.World->CreateEntity("Ball");
-    Ball.Add<FTransformComponent>(
-        {.Local = {Side.FromPlane({40.0f, 500.0f}, 7.0f), FQuat::Identity(), FVector::One()}});
-    Ball.Add<FBody2DComponent>();
-    Ball.Add<FCollider2DComponent>({.Radius = 50.0f});
+    Ball.AddComponent<FTransformComponent>().Local.Location = Side.FromPlane(FVector2(40.0f, 500.0f), 7.0f);
+    Ball.AddComponent<FBody2DComponent>();
+    Ball.AddComponent<FCollider2DComponent>().Radius = 50.0f;
 
     // Half a second of free fall, along world Z
     Test.Step(30);
-    const FVector Location = Ball.Get<FTransformComponent>().Local.Location;
+    const FVector Location = Ball.GetComponent<FTransformComponent>().Local.Location;
     CHECK(Location.Z == doctest::Approx(500.0f - 122.5f).epsilon(0.02));
     CHECK(Location.Y == doctest::Approx(40.0f));
     CHECK(Location.X == 7.0f);

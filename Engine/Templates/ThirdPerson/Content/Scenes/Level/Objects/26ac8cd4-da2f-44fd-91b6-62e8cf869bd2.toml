@@ -1,0 +1,10 @@
+[Object]
+Id = "26ac8cd4-da2f-44fd-91b6-62e8cf869bd2"
+Name = "Ramp"
+Format = 1
+Prefab = "5fc7fa76-daf5-4916-84d0-749ebb30ef9a"
+
+[Components.Transform]
+Local.Location = [1400.0, -261.0, 81.0]
+Local.Rotation = [-0.21643962, 0.0, 0.0, 0.976296]
+Local.Scale = [3.0, 4.3, 0.2]

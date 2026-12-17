@@ -1,0 +1,8 @@
+[Object]
+Id = "5111845a-3596-451d-9eb9-dd7eb6976f4d"
+Name = "Crate 3"
+Format = 1
+Prefab = "4dd1d173-2516-4040-ad4a-2cac07648c92"
+
+[Components.Transform]
+Local.Location = [-540.0, 500.0, 150.0]

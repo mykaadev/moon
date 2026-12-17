@@ -1,43 +1,30 @@
 #include "ProjectSettingsPanel/UI/SProjectSettingsPanel.h"
 
 #include "Application/MApplication.h"
-#include "Common/UI/SMenuList.h"
-#include "Common/UI/SPropertyGrid.h"
+#include "Assets/MAssetRegistry.h"
 #include "MEditor.h"
+#include "Menus/FEditorMenus.h"
+#include "Menus/UI/SMenuList.h"
+#include "Panels/FEditorPanels.h"
 #include "ProjectSettingsPanel/Library/FProjectSettings.h"
-#include "Rendering/MRenderAssets.h"
-#include "UI/MUIContext.h"
+#include "Properties/UI/SPropertyGrid.h"
 #include "UI/Widgets/SUI.h"
 
 SProjectSettingsPanel::SProjectSettingsPanel(MEditor& InEditor)
-    : SEditorPanel(InEditor)
+    : MEditorTool(InEditor), Editor(InEditor)
 {
-}
-
-void SProjectSettingsPanel::OnStart()
-{
-    FProjectSettings::RegisterCommands(Data, Editor);
-}
-
-void SProjectSettingsPanel::OnStop()
-{
-    FProjectSettings::UnregisterCommands(Editor);
-}
-
-TArray<FUIPanelDesc> SProjectSettingsPanel::MakeTabs()
-{
-    return {FUIPanelDesc{
-        .Id = FString(FProjectSettings::PanelId),
-        .Title = "Settings",
-        .Group = "Editor",
-        .Icon = EUIIcon::Settings,
-        .DefaultDock = EUIDock::Center,
-        .bOpenByDefault = false,
-        .Draw = [this]()
+    FProjectSettings::RegisterCommands(*this, Data, Editor);
+    FUIPanelDesc Panel = FUIPanelDesc(FEditorPanels::ProjectSettings, "Settings");
+    Panel.Group = FUIPanelGroups::Editor;
+    Panel.bMainSection = true;
+    Panel.bListed = false;
+    Panel.Icon = EUIIcon::Settings;
+    Panel.DefaultDock = EUIDock::Center;
+    Panel.Draw = [this]()
     {
         Draw();
-    },
-    }};
+    };
+    RegisterPanel(MoveTemp(Panel));
 }
 
 void SProjectSettingsPanel::Draw()
@@ -46,14 +33,15 @@ void SProjectSettingsPanel::Draw()
 
     // The sections on the left, the rows on the right
     const FVector2 Room = SUI::GetAvailableSize();
-    DrawSections(Room.Y);
+    const TArray<FSettingsSectionView> Sections = FProjectSettings::GetSections(Data, Editor);
+    DrawSections(Sections, Room.Y);
     SUI::SameLine();
-    SUI::BeginRegion("Rows", {0.0f, Room.Y});
+    SUI::BeginRegion("Rows", FVector2(0.0f, Room.Y));
     SUI::Heading(FProjectSettings::GetHeading(Data));
     switch (FProjectSettings::GetPage(Data))
     {
     case ESettingsPage::Settings:
-        DrawSettings();
+        DrawSettings(Sections);
         break;
     case ESettingsPage::General:
     case ESettingsPage::MapsStartup:
@@ -101,11 +89,11 @@ void SProjectSettingsPanel::DrawBar()
     SUI::TextInFont("Editor settings always go to your own file", EUIFont::Small, EUITone::Faint);
 }
 
-void SProjectSettingsPanel::DrawSections(float Height)
+void SProjectSettingsPanel::DrawSections(const TArray<FSettingsSectionView>& Sections, float Height)
 {
-    SUI::BeginRegion("Sections", {SUI::Scaled(190.0f), Height}, true);
+    SUI::BeginRegion("Sections", FVector2(SUI::Scaled(190.0f), Height), true);
     FString Group;
-    for (const FSettingsSectionView& Section : FProjectSettings::GetSections(Data, Editor))
+    for (const FSettingsSectionView& Section : Sections)
     {
         if (Section.Group != Group)
         {
@@ -121,10 +109,10 @@ void SProjectSettingsPanel::DrawSections(float Height)
     SUI::EndRegion();
 }
 
-void SProjectSettingsPanel::DrawSettings()
+void SProjectSettingsPanel::DrawSettings(const TArray<FSettingsSectionView>& Sections)
 {
-    SUI::TextInFont(FProjectSettings::DescribeTarget(Data, Editor), EUIFont::Small, EUITone::Faint);
-    const TArray<FSettingRowView> Rows = FProjectSettings::GetSettingRows(Data, Editor, SUI::IsAnyItemActive());
+    SUI::TextInFont(FProjectSettings::DescribeTarget(Data, Editor, Sections), EUIFont::Small, EUITone::Faint);
+    const TArray<FSettingRowView> Rows = FProjectSettings::GetSettingRows(Data, Editor);
     if (SUI::BeginProperties("Settings"))
     {
         for (const FSettingRowView& Row : Rows)
@@ -133,7 +121,17 @@ void SProjectSettingsPanel::DrawSettings()
         }
         SUI::EndProperties();
     }
-    if (Rows.IsEmpty())
+
+    // A search finds shortcuts too, in the same table as on their own page
+    const TArray<FShortcutRowView> Shortcuts =
+        FProjectSettings::GetSearch(Data).IsEmpty() ? TArray<FShortcutRowView>() : FProjectSettings::GetShortcutRows(Data, Editor);
+    if (!Shortcuts.IsEmpty())
+    {
+        SUI::Space();
+        SUI::SectionLabel(MEditor::ShortcutsSection);
+        DrawShortcutTable(Shortcuts, SUI::GetTableHeight(Shortcuts.Num()));
+    }
+    if (Rows.IsEmpty() && Shortcuts.IsEmpty())
     {
         SUI::Text(FProjectSettings::GetNoRowsText(Data), EUITone::Faint);
     }
@@ -141,7 +139,7 @@ void SProjectSettingsPanel::DrawSettings()
 
 void SProjectSettingsPanel::DrawSetting(const FSettingRowView& Row)
 {
-    // The name and its line, then the value, the layer it comes from, and the arrow that takes the target's value away
+    // The name and its line, then the value, its layer, and the arrow that removes it
     const SUIIdScope Scope(Row.Name);
     SUI::Property(Row.DisplayName, Row.bChanged);
     SUI::Tooltip(Row.Tooltip);
@@ -166,7 +164,7 @@ void SProjectSettingsPanel::DrawSetting(const FSettingRowView& Row)
     SUI::AlignRight(SUI::GetFieldHeight() * 2.0f + SUI::GetItemSpacing().X);
     {
         const SUIDisabledScope Disabled(!Row.bCanReset);
-        if (SUI::IconButton(EUIIcon::Reset, Row.ResetTooltip))
+        if (SUI::IconButton(EUIIcon::RotateCcw, Row.ResetTooltip))
         {
             SMenuList::Notify(FProjectSettings::Reset(Data, Editor, Row.Name));
         }
@@ -220,8 +218,15 @@ void SProjectSettingsPanel::DrawSettingField(const FSettingRowView& Row)
     case ESettingField::Text:
     {
         FString Text = Row.Text;
-        const EUIFieldEvent Event = SUI::RenameField(Row.Name, Text, false);
-        SMenuList::Notify(FProjectSettings::TypeText(Data, Editor, Row, Text, Event == EUIFieldEvent::Submitted));
+        FUIValueField Options;
+        Options.Check = [this, &Row](FStringView Typed)
+        {
+            return FProjectSettings::CheckText(Editor, Row, Typed);
+        };
+        if (SUI::ValueField(Row.Name, Text, Options) == EUIFieldEvent::Submitted && Text != Row.Text)
+        {
+            SMenuList::Notify(FProjectSettings::SetText(Data, Editor, Row, Text));
+        }
         break;
     }
     }
@@ -230,7 +235,7 @@ void SProjectSettingsPanel::DrawSettingField(const FSettingRowView& Row)
 void SProjectSettingsPanel::DrawProjectFile(bool bGeneral)
 {
     // The project file's fields; a change is saved to the file at once
-    const FProjectFileView File = FProjectSettings::GetProjectFile(Data, Editor, SUI::IsAnyItemActive());
+    const FProjectFileView File = FProjectSettings::GetProjectFile(Editor);
     if (!File.Error.IsEmpty())
     {
         SUI::TextWrapped(File.Error, EUITone::Error);
@@ -254,8 +259,11 @@ void SProjectSettingsPanel::DrawProjectFile(bool bGeneral)
     else
     {
         SUI::Property("Startup Scene");
-        DrawProjectAsset("StartupScene", EProjectField::StartupScene, File.StartupSceneLabel, File.Scenes, EUIIcon::Scene);
+        DrawProjectAsset("StartupScene", EProjectField::StartupScene, File.StartupSceneLabel, File.Scenes, EUIIcon::Map);
         SUI::Tooltip("The scene the game starts in, and the editor opens; File \xE2\x86\x92 Set as Startup Scene picks the open one");
+        SUI::Property("Input Actions");
+        DrawProjectAsset("InputActions", EProjectField::InputActions, File.InputActionsLabel, File.InputFiles, EUIIcon::File);
+        SUI::Tooltip("The .input file with the player's actions, which are there when the game starts");
         SUI::Property("Game Settings");
         DrawProjectAsset("GameSettings", EProjectField::GameSettings, File.GameSettingsLabel, File.DataFiles, EUIIcon::File);
         SUI::Tooltip("The data file of the game's settings, which the game reads when it starts; edited below");
@@ -286,15 +294,16 @@ void SProjectSettingsPanel::DrawGameSettings(const FProjectFileView& File)
         }
         return;
     }
-    const FPropertyGridContext Context{.Assets = &Editor.GetApplication().GetAssetRegistry()};
-    const FRunResult Result = FProjectSettings::EditGameSettings(Data, Editor, SUI::IsAnyItemActive(),
+    FPropertyGridContext Context;
+    Context.Assets = &Editor.GetApplication().GetSubsystem<MAssetRegistry>();
+    const TResult<void> Result = FProjectSettings::EditGameSettings(Data, Editor, SUI::IsFieldChanging(),
         [&Context](const FStructInfo& Struct, void* Object)
     {
         return SPropertyGrid::Draw("GameSettings", Struct, Object, Context);
     });
-    if (Result.Kind == EUINotify::Warning)
+    if (Result.IsError())
     {
-        SUI::TextWrapped(Result.Message, EUITone::Faint);
+        SUI::TextWrapped(Result.GetError().Message, EUITone::Faint);
     }
 }
 
@@ -303,8 +312,10 @@ void SProjectSettingsPanel::DrawProjectText(FStringView Label, EProjectField Fie
     SUI::Property(Label);
     SUI::SetNextWidth(SUI::GetAvailableSize().X);
     FString Text(Value);
-    const EUIFieldEvent Event = SUI::RenameField(Label, Text, false);
-    SMenuList::Notify(FProjectSettings::TypeProjectField(Data, Editor, Field, Text, Event == EUIFieldEvent::Submitted));
+    if (SUI::ValueField(Label, Text) == EUIFieldEvent::Submitted && Text != Value)
+    {
+        SMenuList::Notify(FProjectSettings::SetProjectField(Editor, Field, Text));
+    }
 }
 
 void SProjectSettingsPanel::DrawProjectAsset(
@@ -335,23 +346,27 @@ void SProjectSettingsPanel::DrawProjectAsset(
 
 void SProjectSettingsPanel::DrawShortcuts()
 {
-    // Recording: the next keys go to the command, Esc cancels, Backspace clears, and they run no command meanwhile
-    if (FProjectSettings::IsRecording(Data))
-    {
-        Editor.HoldShortcuts();
-        SMenuList::Notify(FProjectSettings::TakeKeys(Data, Editor, SUI::TakePressedShortcut()));
-    }
     SUI::TextInFont("Click a command's keys, then press new ones: Esc cancels, Backspace takes them away. Your keys go "
                     "to your own settings file, as keys.<command> settings.",
         EUIFont::Small, EUITone::Faint);
+    DrawShortcutTable(FProjectSettings::GetShortcutRows(Data, Editor), 0.0f);
+}
 
-    const FUIColumn Columns[] = {{.Label = "Command", .Width = 0.0f}, {.Label = "Id", .Width = 170.0f},
-        {.Label = "Keys", .Width = 150.0f}, {.Label = "", .Width = 28.0f}};
-    if (!SUI::BeginTable("Shortcuts", Columns, 0.0f, true))
+void SProjectSettingsPanel::DrawShortcutTable(const TArray<FShortcutRowView>& Rows, float Height)
+{
+    // Recording: the next keys go to the command, and they run no command meanwhile
+    if (FProjectSettings::IsRecording(Data))
+    {
+        SUI::HoldShortcuts();
+        SMenuList::Notify(FProjectSettings::TakeKeys(Data, Editor, SUI::TakePressedShortcut()));
+    }
+    static constexpr FUIColumn Columns[] = {FUIColumn::Stretched("Command"), FUIColumn::Fixed("Id", 170.0f),
+        FUIColumn::Fixed("Keys", 150.0f), FUIColumn::Fixed("", 28.0f)};
+    if (!SUI::BeginTable("Shortcuts", Columns, Height, true))
     {
         return;
     }
-    for (const FShortcutRowView& Row : FProjectSettings::GetShortcutRows(Data, Editor))
+    for (const FShortcutRowView& Row : Rows)
     {
         const SUIIdScope Scope(Row.Id);
         SUI::TableRow();
@@ -368,14 +383,14 @@ void SProjectSettingsPanel::DrawShortcuts()
                 Row.bRecording ? EUIButton::Primary : (Row.bConflict ? EUIButton::Danger : EUIButton::Secondary)))
         {
             FProjectSettings::ToggleRecording(Data, Row.Id);
-            Editor.HoldShortcuts();
+            SUI::HoldShortcuts();
         }
         if (Row.bConflict)
         {
             SUI::Tooltip(Row.ConflictTooltip);
         }
         SUI::TableColumn();
-        if (Row.bCanReset && SUI::IconButton(EUIIcon::Reset, Row.ResetTooltip))
+        if (Row.bCanReset && SUI::IconButton(EUIIcon::RotateCcw, Row.ResetTooltip))
         {
             SMenuList::Notify(FProjectSettings::ResetKeys(Editor, Row.Id));
         }

@@ -1,0 +1,15 @@
+[Object]
+Id = "acd772c0-b929-459e-9a68-b07ca8e38902"
+Name = "Visor"
+Format = 1
+Parent = "0ea6d713-397b-4b81-aace-89ee07f832ca"
+
+[Components.Transform]
+Local.Location = [26.0, 0.0, 148.0]
+Local.Scale = [0.22, 0.46, 0.2]
+
+[Components.StaticMesh]
+Mesh = "93cafbdb-7bf0-441a-b362-20966c3bbb8c"
+Material = "9e311ed3-c9b1-416f-9074-aee744207418"
+Tint = "#39415CFF"
+bKeepRoundEdges = true

@@ -1,7 +1,4 @@
-// The outline's mask: the outlined meshes drawn into a small image of their own, each pixel
-// marking which outline covers it and whether the scene shows it there or something nearer
-// covers it. Red and green are the full outline's cover and seen; blue and alpha the faint one's.
-// Drawn with the largest value kept, so overlapping meshes merge into one shape
+// The outline's mask: outlined meshes in a small image, marking cover and visibility
 
 import Common;
 import Instance;
@@ -45,15 +42,13 @@ float4 VertexMain(float3 Position : POSITION, uint Section : SV_VulkanInstanceID
     return Transform(Constants.ViewProjection, float4(World, 1.0));
 }
 
-// Covered, and seen where the mesh is at least as near as the scene, with slack for a simpler level
-// of detail drawn in the scene: a share of the depth with perspective, a little without
+// Covered, and seen where the mesh is at least as near as the scene
 [shader("fragment")]
 float4 FragmentMain(float4 Position : SV_Position) : SV_Target
 {
     const float Depth = Position.z;
     const float Slack = Constants.Orthographic != 0 ? 1e-5 : Depth * 4e-3;
     const float2 Place = Position.xy / Constants.Size;
-    const float Seen =
-        DepthMaps[NonUniformResourceIndex(Constants.DepthTexture)].SampleCmpLevelZero(Place, Depth + Slack);
+    const float Seen = SceneShows(Constants.DepthTexture, Place, Depth, Slack);
     return Constants.Group == 0 ? float4(1.0, Seen, 0.0, 0.0) : float4(0.0, 0.0, 1.0, Seen);
 }

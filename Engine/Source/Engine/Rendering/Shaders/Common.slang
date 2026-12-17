@@ -1,5 +1,4 @@
-// What several of the renderer's shaders share: the texture arrays, the view's exposure, brightness,
-// matrices given by their columns, and the triangle that covers a whole image
+// What the renderer's shaders share, such as textures and exposure
 module Common;
 
 // Every loaded texture, by its index, clamped at its edges
@@ -30,6 +29,8 @@ public struct FExposure
     public float Measured;
 };
 
+public static const float Pi = 3.14159265;
+
 // Middle gray: a base color, and where exposure places a scene's average brightness
 public static const float MiddleGray = 0.18;
 
@@ -48,6 +49,16 @@ public float4 Transform(float4 Columns[4], float4 Point)
     return Columns[0] * Point.x + Columns[1] * Point.y + Columns[2] * Point.z + Columns[3] * Point.w;
 }
 
+// How much nearer a line or the grid is taken to be when compared with the scene
+public static const float ShapeSlack = 1e-3;
+public static const float ShapeSlackFlat = 5e-7;
+
+// 1 where a point of depth Depth is at least as near as the scene at Place; else 0
+public float SceneShows(uint DepthTexture, float2 Place, float Depth, float Slack)
+{
+    return DepthMaps[NonUniformResourceIndex(DepthTexture)].SampleCmpLevelZero(Place, Depth + Slack);
+}
+
 // A corner of the triangle that covers the image drawn into
 public struct FScreenOutput
 {
@@ -63,4 +74,16 @@ public FScreenOutput ScreenTriangle(uint Vertex)
     Output.Position = float4(Corner * 2.0 - 1.0, 0.0, 1.0);
     Output.TextureCoordinate = Corner;
     return Output;
+}
+
+// A packed color as display values, red in the lowest byte and opacity in the highest
+public float4 UnpackColor(uint Color)
+{
+    return float4(Color & 255, (Color >> 8) & 255, (Color >> 16) & 255, Color >> 24) / 255.0;
+}
+
+// Display values as linear light
+public float3 DisplayToLinear(float3 Color)
+{
+    return lerp(pow((Color + 0.055) / 1.055, 2.4), Color / 12.92, step(Color, 0.04045));
 }

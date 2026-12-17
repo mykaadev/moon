@@ -1,0 +1,12 @@
+[Object]
+Id = "d69f06f4-4d94-5da0-9f0a-4c7e10beb0f8"
+Name = "Trim"
+Format = 1
+Parent = "f4032a81-95c8-58fb-adca-571dfaa6fabb"
+
+[Components.Transform]
+
+[Components.StaticMesh]
+Mesh = "9ff539d3-ccb3-4ec5-be47-fd72e8055f79"
+Material = "9e311ed3-c9b1-416f-9074-aee744207418"
+Tint = "#EDC558FF"

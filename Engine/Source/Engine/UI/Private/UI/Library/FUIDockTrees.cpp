@@ -13,7 +13,7 @@ static constexpr float MinSideWidth = 280.0f;
 static constexpr float MinSideHeight = 160.0f;
 
 void FUIDockTrees::Build(const FUILayout& Layout, uint32 DockSpaceId, const MUIPanelRegistry& Panels, float Scale,
-    FUIDockTree& Tree, TArray<FString>& Docked, TArray<FString>& ActiveTabs)
+    FUIDockTree& Tree, TArray<FName>& Docked, TArray<FName>& ActiveTabs)
 {
     const ImGuiViewport* const Viewport = ImGui::GetMainViewport();
     ImGui::DockBuilderRemoveNode(DockSpaceId);
@@ -23,7 +23,7 @@ void FUIDockTrees::Build(const FUILayout& Layout, uint32 DockSpaceId, const MUIP
     Tree.Nodes.Fill(0);
     Tree.UnknownTabs.Clear();
 
-    FBuild Build{.Layout = Layout, .Panels = Panels, .Scale = Scale, .Tree = Tree, .Docked = Docked, .ActiveTabs = ActiveTabs};
+    FBuild Build(Layout, Panels, Scale, Tree, Docked, ActiveTabs);
     if (!Layout.Nodes.IsEmpty())
     {
         if (IsNodeUsed(Build, Layout.Nodes[0].Id))
@@ -67,8 +67,7 @@ void FUIDockTrees::BuildSplit(FBuild& Build, const FUILayoutNode& Node, uint32 D
         return;
     }
 
-    // Splitting hands the central area to the side opposite the split direction, so split
-    // toward the side that does not hold it
+    // A split gives the central area to the opposite side
     const bool bCentralFirst = FUILayouts::ContainsCentral(Build.Layout, Node.Children[0]);
     const float Ratio = GetSplitRatio(Build, Node, DockNode);
     ImGuiID First = 0;
@@ -110,7 +109,7 @@ void FUIDockTrees::BuildLeaf(FBuild& Build, const FUILayoutNode& Node, uint32 Do
     }
     for (const FString& Tab : Node.Tabs)
     {
-        const FUIPanel* const Panel = Build.Panels.Find(Tab);
+        const FUIPanel* const Panel = Build.Panels.FindPanel(FName::FromRuntime(Tab));
         if (Panel == nullptr)
         {
             Build.Tree.UnknownTabs.FindOrAdd(DockNode).AddUnique(Tab);
@@ -119,7 +118,7 @@ void FUIDockTrees::BuildLeaf(FBuild& Build, const FUILayoutNode& Node, uint32 Do
         ImGui::DockBuilderDockWindow(GetWindowName(Panel->Desc).GetCStr(), DockNode);
         Build.Docked.Add(Panel->Desc.Id);
     }
-    if (const FUIPanel* const Active = Node.Active.IsEmpty() ? nullptr : Build.Panels.Find(Node.Active))
+    if (const FUIPanel* const Active = Node.Active.IsEmpty() ? nullptr : Build.Panels.FindPanel(FName::FromRuntime(Node.Active)))
     {
         Build.ActiveTabs.Add(Active->Desc.Id);
     }
@@ -161,7 +160,7 @@ bool FUIDockTrees::IsNodeUsed(const FBuild& Build, int32 NodeId)
     }
     return Build.Panels.GetPanels().ContainsByPredicate([Node](const FUIPanel& Panel)
     {
-        return Node->Tabs.Contains(Panel.Desc.Id) || Node->Docks.Contains(Panel.Desc.DefaultDock);
+        return Node->Tabs.Contains(FString(Panel.Desc.Id.GetText())) || Node->Docks.Contains(Panel.Desc.DefaultDock);
     });
 }
 
@@ -229,7 +228,7 @@ bool FUIDockTrees::Capture(const FUIDockTree& Tree, uint32 DockSpaceId, float Sc
     TMap<uint32, int32> Leaves;
     (void)CaptureNode(Tree, Root->ID, Layout, Leaves);
 
-    // Windows rather than registered panels, so panels that unregister before the last save keep their place
+    // Windows rather than registered panels, so unregistered panels keep their place
     const ImGuiViewport* const Viewport = ImGui::GetMainViewport();
     for (const ImGuiWindow* const Window : ImGui::GetCurrentContext()->Windows)
     {
@@ -250,9 +249,9 @@ bool FUIDockTrees::Capture(const FUIDockTree& Tree, uint32 DockSpaceId, float Sc
         }
         if (Window->DockNode == nullptr && Window->DockId == 0 && (Window->Flags & ImGuiWindowFlags_ChildWindow) == 0)
         {
-            Layout.Floating.Add({FString(Id),
-                {(Window->Pos.x - Viewport->Pos.x) / Scale, (Window->Pos.y - Viewport->Pos.y) / Scale},
-                {Window->Size.x / Scale, Window->Size.y / Scale}});
+            Layout.Floating.Add(FUILayoutFloating(FString(Id),
+                FVector2((Window->Pos.x - Viewport->Pos.x) / Scale, (Window->Pos.y - Viewport->Pos.y) / Scale),
+                FVector2(Window->Size.x / Scale, Window->Size.y / Scale)));
         }
     }
     return true;
@@ -264,7 +263,9 @@ int32 FUIDockTrees::CaptureNode(const FUIDockTree& Tree, uint32 NodeId, FUILayou
     // Ids follow the order the nodes are visited, root first, so the file stays stable
     const int32 Index = Layout.Nodes.Num();
     const int32 Id = Index + 1;
-    Layout.Nodes.Add(FUILayoutNode{.Id = Id});
+    FUILayoutNode LayoutNode;
+    LayoutNode.Id = Id;
+    Layout.Nodes.Add(MoveTemp(LayoutNode));
 
     if (Node.IsSplitNode())
     {
@@ -336,7 +337,7 @@ FString FUIDockTrees::GetWindowName(const FUIPanelDesc& Desc)
 {
     // The part after ### is the window's identity, so the title before it may change, as a count does
     const int32 Count = Desc.GetCount ? Desc.GetCount() : 0;
-    return Count > 0 ? FString::Format("{}  {}###{}", Desc.Title, Count, Desc.Id) : FString::Format("{}###{}", Desc.Title, Desc.Id);
+    return Count > 0 ? FString::Format("{}  {}###{}", Desc.Title, Count, Desc.Id.GetText()) : FString::Format("{}###{}", Desc.Title, Desc.Id.GetText());
 }
 
 FStringView FUIDockTrees::GetPanelId(FStringView WindowName)

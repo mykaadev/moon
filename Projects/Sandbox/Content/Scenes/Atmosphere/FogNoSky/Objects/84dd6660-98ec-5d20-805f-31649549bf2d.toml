@@ -1,0 +1,11 @@
+[Object]
+Id = "84dd6660-98ec-5d20-805f-31649549bf2d"
+Name = "Fog"
+Format = 1
+
+[Components.Transform]
+Local.Location = [0.0, 0.0, 0.0]
+
+[Components.Fog]
+Visibility = 10000.0
+Height = 3000.0

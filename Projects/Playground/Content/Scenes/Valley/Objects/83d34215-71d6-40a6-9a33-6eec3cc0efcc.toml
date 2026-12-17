@@ -1,0 +1,13 @@
+[Object]
+Id = "83d34215-71d6-40a6-9a33-6eec3cc0efcc"
+Name = "Ramp"
+Format = 1
+Prefab = "2666fa76-ce61-4b86-be5e-59f35c600c8a"
+
+[Components.Transform]
+Local.Location = [800.0, -961.0, 81.0]
+Local.Rotation = [-0.21643962, 0.0, 0.0, 0.976296]
+Local.Scale = [3.0, 4.3, 0.2]
+
+[Components.StaticMesh]
+Material = "26cd85a5-2f92-46f1-93a0-1b1d1dd65bf6"

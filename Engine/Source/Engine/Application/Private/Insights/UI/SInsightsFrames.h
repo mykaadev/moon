@@ -5,8 +5,7 @@
 
 #if !ENGINE_BUILD_SHIPPING
 
-// The middle of the Insights panel: the frame graph, the timeline of the selected frame, and the
-// Timers, Counters and Log tabs
+// The middle of the Insights panel: frame graph, timeline and tabs
 class SInsightsFrames final
 {
 public: // Functions
@@ -16,7 +15,7 @@ public: // Functions
     static void Draw(FInsightsData& Data, float Width, float Height);
 
 private:
-    /** Draws the bars of the shown frames, GraphHeight tall and colored by speed; a click selects a frame */
+    /** Draws the bars of the shown frames, colored by speed */
     static void DrawFrameGraph(FInsightsData& Data, float GraphHeight);
 
     /** Draws the frame graph's header: the name, the count and the legend */
@@ -25,7 +24,7 @@ private:
     /** Draws Frame's zones in the timeline's window, one track per thread; a click selects a zone */
     static void DrawTimeline(FInsightsData& Data, const FTraceFrame& Frame);
 
-    /** Draws Frame's zones on Canvas, each in its thread's lane; returns the zone under the mouse, or IndexNone */
+    /** Draws Frame's zones on Canvas; returns the zone under the mouse */
     static int32 DrawZones(const class SUICanvas& Canvas, const FInsightsData& Data, const FTraceFrame& Frame, const FInsightsWindow& Window, const TArray<FInsightsLane>& Lanes, const TArray<float>& LaneTop);
 
     /** Draws the timeline's ruler: the frame's number, and a tick at round times across Window */
@@ -46,7 +45,7 @@ private:
     /** Draws each counter over the shown frames */
     static void DrawCounters(FInsightsData& Data);
 
-    /** Draws the row of Counter, the Index-th: its name and selected value, and a line over the shown frames */
+    /** Draws the row of Counter: its name, value and a line over the frames */
     static void DrawCounterRow(FInsightsData& Data, const FInsightsCounter& Counter, int32 Index);
 
     /** Draws the log lines of the shown frames */

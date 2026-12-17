@@ -6,6 +6,11 @@
 
 FScenePlane FScenePlane::Of(MWorld& World)
 {
-    const FSceneSettingsComponent* const Scene = FScene::FindSettings(World).Find<FSceneSettingsComponent>();
-    return {.Plane = Scene != nullptr ? Scene->Plane : EScenePlane::TopDown};
+    const FSceneSettingsComponent* const Scene = FScene::FindSettings(World).FindComponent<FSceneSettingsComponent>();
+    FScenePlane Result;
+    if (Scene != nullptr)
+    {
+        Result.Plane = Scene->Plane;
+    }
+    return Result;
 }

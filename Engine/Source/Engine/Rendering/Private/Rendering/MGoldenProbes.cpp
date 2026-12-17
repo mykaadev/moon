@@ -3,7 +3,7 @@
 #include "Rendering/Data/FGoldenImage.h"
 #include "Rendering/MRenderer.h"
 
-static constexpr FLogCategory LogGoldenProbes{"GoldenProbes"};
+static constexpr FLogCategory LogGoldenProbes = FLogCategory("GoldenProbes");
 
 // The most frames one probe may take to be read
 static constexpr uint64 ProbeWaitFrames = 30;
@@ -24,8 +24,7 @@ void MGoldenProbes::Read(MRenderer& Renderer)
         return;
     }
 
-    // Requests are numbered in order, so a reading at or past the first request is this probe's, never an older one at
-    // the same pixel
+    // Requests are numbered in order, so a reading at or past the first request is this probe's
     const FGoldenProbe& Probe = Golden.Probes[Current];
     if (const TOptional<FLightProbe> Reading = Renderer.GetLightProbe();
         FirstRequest != 0 && Reading.IsSet() && Reading->Request >= FirstRequest)

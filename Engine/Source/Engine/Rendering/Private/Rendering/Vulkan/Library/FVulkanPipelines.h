@@ -22,10 +22,10 @@ enum class EBlend : uint8
     AlphaOver, // Straight alpha: the color by its alpha over what is there, kept by one minus alpha
     AlphaAdd,  // Straight alpha: the color by its alpha added to what is there
     Max,       // Keeps the larger of the color and what is there, channel by channel
+    Through,   // Adds the first color to what is there, kept by the shader's second one, channel by channel
 };
 
-// How one pipeline is made: its shader file and entry points, the vertices it reads, how it blends
-// and what it draws into. A row with a compute entry is a compute pipeline
+// How one pipeline is made; a row with a compute entry is a compute pipeline
 struct FPipelineDesc final
 {
     /** The shader file's name, without extension, and its SPIR-V built into the program */
@@ -33,7 +33,7 @@ struct FPipelineDesc final
     TArrayView<const uint32> Spirv;
 
     /** The entry points of a graphics pipeline; no fragment entry for depth only */
-    const char* Vertex = nullptr;
+    const char* Vertex = "VertexMain";
     const char* Fragment = nullptr;
 
     /** The entry point of a compute pipeline */
@@ -59,12 +59,7 @@ struct FPipelineDesc final
     const char* Label = "";
 };
 
-// Makes Vulkan pipelines from SPIR-V, each named for tools and GPU debuggers, and starts the
-// drawing into the images they draw into
-//
-//     const TResult<VkPipeline> Pipeline = FVulkanPipelines::Create(Device, Desc, Desc.Spirv, Layout);
-//     FVulkanPipelines::BeginRendering(Commands, {{0, 0}, Target.Extent}, Target.View, VK_NULL_HANDLE,
-//         VK_ATTACHMENT_LOAD_OP_LOAD);
+// Makes Vulkan pipelines from SPIR-V, each named for tools, and starts drawing into images
 class FVulkanPipelines final
 {
 public: // Functions
@@ -74,10 +69,12 @@ public: // Functions
     [[nodiscard]] static TResult<VkPipeline> Create(const class MVulkanDevice& Device, const FPipelineDesc& Desc,
         TArrayView<const uint32> Spirv, VkPipelineLayout Layout);
 
-    /** Starts drawing into Area of the color view Color and the depth view Depth, either VK_NULL_HANDLE for none;
-     *  each loaded with Load, a cleared color set to Clear and a cleared depth to 0, the far plane */
+    /** Starts drawing into Area of Color and Depth, either VK_NULL_HANDLE for none */
     static void BeginRendering(VkCommandBuffer Commands, VkRect2D Area, VkImageView Color, VkImageView Depth,
-        VkAttachmentLoadOp Load, const VkClearColorValue& Clear = {});
+        VkAttachmentLoadOp Load, const VkClearColorValue& Clear = VkClearColorValue());
+
+    /** Draws into the whole of a target Size pixels large from now on */
+    static void SetFullViewport(VkCommandBuffer Commands, VkExtent2D Size);
 
 private:
     /** The graphics pipeline that Desc describes, made from Spirv with Layout */
@@ -87,6 +84,13 @@ private:
     /** The compute pipeline that Desc describes, made from Spirv with Layout */
     [[nodiscard]] static TResult<VkPipeline> CreateCompute(const class MVulkanDevice& Device,
         const FPipelineDesc& Desc, TArrayView<const uint32> Spirv, VkPipelineLayout Layout);
+
+    /** The vertices a pipeline with the input Input reads */
+    [[nodiscard]] static VkPipelineVertexInputStateCreateInfo GetVertexInput(EVertexInput Input);
+
+    /** The stage Stage of a pipeline: the entry point Entry of Module */
+    [[nodiscard]] static VkPipelineShaderStageCreateInfo GetStage(
+        VkShaderStageFlagBits Stage, VkShaderModule Module, const char* Entry);
 
     /** How Blend writes a color */
     [[nodiscard]] static VkPipelineColorBlendAttachmentState GetBlend(EBlend Blend);
@@ -98,4 +102,8 @@ private:
     /** Names Created as Label, or gives the error Result when Vulkan could not make it */
     [[nodiscard]] static TResult<VkPipeline> Finish(
         const class MVulkanDevice& Device, VkResult Result, VkPipeline Created, FStringView Label);
+
+    /** A view of one target while drawing into it, cleared to Clear when Load clears */
+    [[nodiscard]] static VkRenderingAttachmentInfo GetAttachment(
+        VkImageView View, VkImageLayout Layout, VkAttachmentLoadOp Load, const VkClearValue& Clear);
 };

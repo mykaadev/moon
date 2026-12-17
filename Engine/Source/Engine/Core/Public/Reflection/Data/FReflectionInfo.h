@@ -19,14 +19,14 @@ struct FPropertyInfo final
 public: // Functions
     /** The property's value in Object, an instance of the type that has the property */
     template <typename ValueType>
-    [[nodiscard]] ValueType& Get(void* Object) const
+    [[nodiscard]] ValueType& GetValue(void* Object) const
     {
         return *static_cast<ValueType*>(GetAddress(Object));
     }
 
     /** The property's value in Object, an instance of the type that has the property */
     template <typename ValueType>
-    [[nodiscard]] const ValueType& Get(const void* Object) const
+    [[nodiscard]] const ValueType& GetValue(const void* Object) const
     {
         return *static_cast<const ValueType*>(GetAddress(const_cast<void*>(Object)));
     }
@@ -35,7 +35,7 @@ public: // Variables
     /** The member's name, such as "MaxHealth" */
     FString Name;
 
-    /** The name for people: the DisplayName specifier, or the member's name with spaces, such as "Max Health" */
+    /** The name for people: the DisplayName specifier, or the member's name */
     FString DisplayName;
 
     /** The group it shows under, or empty */
@@ -47,16 +47,16 @@ public: // Variables
     /** The member's previous name, which old files may still use, or empty */
     FString Redirect;
 
-    /** For an asset id, the kind of asset it may hold, by the name .meta files write, such as "Texture"; empty for any kind */
+    /** The type of asset an asset id may hold, as .meta files name it; empty for any type */
     FString AssetType;
 
     /** The unit a number is in, such as "cm", shown next to it; empty for none */
     FString Units;
 
-    /** For a string that names a part of a mesh: the name of the sibling asset id that holds the mesh; empty otherwise */
+    /** The name of the sibling asset id that holds the mesh this part name belongs to */
     FString MeshPartOf;
 
-    /** The index, among its struct's properties, of the bool or enum that its edit condition reads; IndexNone for always */
+    /** The index of the sibling bool or enum its edit condition reads; IndexNone for always */
     int32 ConditionProperty = IndexNone;
 
     /** The values of that property, as numbers, that show it: 1 or 0 for a bool */
@@ -67,18 +67,18 @@ public: // Variables
     int32 SourceLine = 0;
 
     /** What it holds */
-    EPropertyKind Kind = EPropertyKind::Bool;
+    EPropertyType Type = EPropertyType::Bool;
 
     /** For an entity reference: the type of behavior the entity must have; null for any entity */
     const struct FStructInfo& (*GetRequiredType)() = nullptr;
 
-    /** The type it holds when Kind is Struct; null otherwise */
+    /** The type it holds when Type is Struct; null otherwise */
     const struct FStructInfo* Struct = nullptr;
 
-    /** The enum it holds when Kind is Enum; null otherwise */
+    /** The enum it holds when Type is Enum; null otherwise */
     const struct FEnumInfo* Enum = nullptr;
 
-    /** Its elements and how to change their number when Kind is List; null otherwise */
+    /** Its elements and how to change their number when Type is List; null otherwise */
     const struct FListInfo* List = nullptr;
 
     /** True when the editor may change it: EditAnywhere */
@@ -93,6 +93,15 @@ public: // Variables
     /** True when it is saved only to save games: SaveGame */
     bool bSaveGame = false;
 
+    /** True for a setting of a settings struct: Setting */
+    bool bSetting = false;
+
+    /** True for a setting that is a cheat: Cheat */
+    bool bCheat = false;
+
+    /** True for a setting read once, at start: ReadAtStart */
+    bool bReadAtStart = false;
+
     /** The smallest value the editor accepts, for numbers */
     TOptional<float> ClampMin;
 
@@ -102,28 +111,23 @@ public: // Variables
     /** The address of the property in an instance of its type */
     void* (*GetAddress)(void* Object) = nullptr;
 
-    /** True when two values of the property's type are equal; null for Struct, which compares property by property. A list compares its count, then each element */
+    /** True when two values of the property's type are equal; null for Struct */
     bool (*AreValuesEqual)(const void* A, const void* B) = nullptr;
 
-    /** Copies a value of the property's type from From to To; null for Struct, which copies property by property */
+    /** Copies a value of the property's type from From to To */
     void (*CopyValue)(void* To, const void* From) = nullptr;
 
-    /** The value as text, for a type whose kind says how, such as an asset id; null otherwise */
+    /** The value as text, for a type whose type says how, such as an asset id; null otherwise */
     FString (*ToText)(const void* Value) = nullptr;
 
-    /** Reads the value from text, for a type whose kind says how; false when the text is not one. Null otherwise */
+    /** Reads the value from text, for a type whose type says how */
     bool (*FromText)(void* Value, FStringView Text) = nullptr;
 };
 
-// The elements of a list property (a TArray), and how to reach and change them without naming
-// the element type:
-//
-//     const FListInfo& Meshes = *Property.List;
-//     void* const List = Property.GetAddress(&Component);
-//     for (int32 Index = 0; Index < Meshes.GetNum(List); ++Index) { ... Meshes.GetElement(List, Index) ... }
+// The elements of a list property (a TArray), and how to reach and change them
 struct FListInfo final
 {
-    /** One element, described as a property whose address is the element itself, with the list's asset type, limits and units */
+    /** One element, described as a property whose address is the element itself */
     FPropertyInfo Element;
 
     /** The number of elements of List */
@@ -193,7 +197,7 @@ struct FStructInfo final
     /** The type's name, such as "FHealthComponent" */
     FString Name;
 
-    /** The name for people: the DisplayName specifier, or the type's name without its prefix and Component, with spaces */
+    /** The name for people: the DisplayName specifier, or the type's name without its prefix */
     FString DisplayName;
 
     /** The properties, in declaration order */

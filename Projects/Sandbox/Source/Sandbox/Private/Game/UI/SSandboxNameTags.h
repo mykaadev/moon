@@ -2,19 +2,14 @@
 
 #include "CoreMinimal.h"
 
-// Name tags over the copies that the scene's Name Tag Loads choose, as a load for the game's UI:
-// each one a name, a number that changes every frame and a bar. Each frame the game gathers the
-// tags from its world, then draws the ones its camera sees
-//
-//     NameTags.Gather(Application.GetWorld());
-//     NameTags.Draw(Canvas, View);
+// Name tags over the copies the scene's Name Tag Loads choose, as a load for the game's UI
 class SSandboxNameTags final
 {
 public: // Functions
     /** Tags drawn in the style and the fonts of UI */
     explicit SSandboxNameTags(const class MUIContext& InUI);
 
-    /** Takes the tags of World's Name Tag Loads, where their copies stand after this frame's fixed steps */
+    /** Takes the tags of World's Name Tag Loads, where their copies stand after fixed steps */
     void Gather(class MWorld& World);
 
     /** Draws the tags that View sees, nearer than MaxDistance */
@@ -42,7 +37,7 @@ private: // Variables
     static constexpr float MaxDistance = 12000.0f;
 
     /** A tag's size, in points */
-    static constexpr FVector2 TagSize{92.0f, 26.0f};
+    static constexpr FVector2 TagSize = FVector2(92.0f, 26.0f);
 
     /** The space inside a tag's edges, in points */
     static constexpr float Padding = 4.0f;

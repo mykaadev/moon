@@ -3,12 +3,7 @@
 #include "CoreMinimal.h"
 #include "ProjectBuild/ProjectBuildTypes.h"
 
-// Builds a game project with the build script of the engine, then starts the game or the
-// editor of the project when the build succeeds, or nothing. The Launcher opens projects
-// with it, and the editor's Build & Run builds and starts the game. Update advances it; call
-// it each frame
-//
-//     TResult<TUniquePtr<MProjectBuildTask>> Task = MProjectBuildTask::Create(EngineDirectory, ProjectFile, "Development", EBuildTarget::Game);
+// Builds a game project, then starts its game or editor when the build succeeds
 class MProjectBuildTask final
 {
 public: // Variables
@@ -16,10 +11,13 @@ public: // Variables
     static constexpr FStringView Configurations[] = {"Debug", "Development", "Shipping"};
 
 public: // Functions
-    /** The command line that builds the project in ProjectDirectory in Configuration with the engine in EngineDirectory. With GameTarget, only that target is built */
+    /** The build command line for a project; GameTarget builds only that target */
     [[nodiscard]] static TArray<FString> GetBuildArguments(FStringView EngineDirectory, FStringView ProjectDirectory, FStringView Configuration, FStringView GameTarget = {});
 
-    /** Validates the project file and starts its build with the given configuration; Target starts when it finishes. With bOnlyTheGame, only the game is built, so a running editor of the project is left alone */
+    /** The folder in ProjectDirectory where a shared game goes, as a folder and a zip */
+    [[nodiscard]] static FString GetShareFolder(FStringView ProjectDirectory);
+
+    /** Validates the project file and starts its build; Target starts when it finishes */
     [[nodiscard]] static TResult<TUniquePtr<MProjectBuildTask>> Create(FStringView EngineDirectory, FStringView ProjectFile, FStringView Configuration, EBuildTarget Target, bool bOnlyTheGame = false);
 
     /** Stops tracking the build */
@@ -46,7 +44,7 @@ public: // Functions
     /** Everything that the build printed, then a final line about the outcome */
     [[nodiscard]] const FString& GetLog() const { return Log; }
 
-    /** The whole lines added to the log since the last call, for programs that read the output as it comes; a line still being written waits for its end */
+    /** The whole log lines added since the last call; a half-written line waits */
     [[nodiscard]] TArray<FString> TakeNewLines();
 
     /** How far the build got, from 0 to 1, from the build tool's newest "[step/steps]" line */
@@ -55,16 +53,10 @@ public: // Functions
     /** The steps done and the steps in all, from the build tool's newest "[step/steps]" line */
     [[nodiscard]] FBuildSteps GetSteps() const;
 
-    /**
-     * The whole lines of Log after its first Taken characters, moving Taken past them; a last line with no line break yet
-     * stays for a later call
-     */
+    /** The whole lines of Log after its first Taken characters; moves Taken past them */
     [[nodiscard]] static TArray<FString> TakeWholeLines(const FString& Log, int32& Taken);
 
-    /**
-     * Drops the oldest text of Log beyond MaxLength, moving Taken with it; when untaken text is dropped, Taken moves past
-     * the cut line, so the next lines taken are whole
-     */
+    /** Drops the oldest Log text beyond MaxLength and moves Taken with it */
     static void TrimLog(FString& Log, int32& Taken, int32 MaxLength);
 
     /** One line that describes the current state */
@@ -73,7 +65,7 @@ public: // Functions
     /** The root folder of the project */
     [[nodiscard]] const FString& GetProjectDirectory() const { return ProjectDirectory; }
 
-    /** What starts once the build finishes */
+    /** What the task does once the build finishes */
     [[nodiscard]] EBuildTarget GetTarget() const { return Target; }
 
     /** The build configuration */
@@ -85,6 +77,12 @@ private: // Functions
 
     /** Adds Text to the log, and drops the oldest output beyond MaxLogLength */
     void AppendLog(FStringView Text);
+
+    /** Runs the project's command-line tool to import new content, else starts the target */
+    void StartImport();
+
+    /** The command line of the project's game, editor or command-line tool, by Kind */
+    [[nodiscard]] TArray<FString> GetProgram(FStringView Kind) const;
 
     /** Starts the built game or editor of the project */
     void LaunchTarget();
@@ -102,17 +100,26 @@ private: // Variables
     /** The root folder of the project */
     FString ProjectDirectory;
 
+    /** The .project file the ready-made programs open; empty when the project has its own */
+    FString ReadyProjectFile;
+
+    /** The engine's folder */
+    FString EngineDirectory;
+
     /** The build configuration */
     FString Configuration;
 
-    /** What starts once the build finishes */
+    /** What the task does once the build finishes */
     EBuildTarget Target = EBuildTarget::Game;
 
     /** The arguments the started program gets after its path */
     TArray<FString> LaunchArguments;
 
-    /** The running build */
+    /** The running build; null when nothing needs one */
     TUniquePtr<class MProcess> BuildProcess;
+
+    /** The running import after the build, before the game starts */
+    TUniquePtr<class MProcess> ImportProcess;
 
     /** Where the task is */
     EBuildState State = EBuildState::Building;

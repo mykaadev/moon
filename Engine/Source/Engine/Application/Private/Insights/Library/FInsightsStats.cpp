@@ -3,6 +3,7 @@
 #if !ENGINE_BUILD_SHIPPING
 
     #include "Insights/Library/FInsights.h"
+    #include "UI/Library/FUIStyles.h"
 
 TArray<FTraceTimer> FInsightsStats::GetTimers(const FInsightsData& Data)
 {
@@ -26,10 +27,14 @@ TArray<FTraceTimer> FInsightsStats::GetTimers(const FInsightsData& Data)
         for (const FTraceTimer& Timer : FTrace::ComputeTimers(Frames[Place]))
         {
             FTraceTimer* Sum = Timers.FindByPredicate([&Timer](const FTraceTimer& Candidate)
-                { return Candidate.Name == Timer.Name; });
+            {
+                return Candidate.Name == Timer.Name;
+            });
             if (Sum == nullptr)
             {
-                Timers.Add(FTraceTimer{.Name = Timer.Name});
+                FTraceTimer NewTimer;
+                NewTimer.Name = Timer.Name;
+                Timers.Add(NewTimer);
                 Sum = &Timers.Last();
             }
             Sum->Count += Timer.Count;
@@ -39,7 +44,9 @@ TArray<FTraceTimer> FInsightsStats::GetTimers(const FInsightsData& Data)
         }
     }
     Timers.Sort([](const FTraceTimer& Left, const FTraceTimer& Right)
-        { return Left.InclusiveMilliseconds > Right.InclusiveMilliseconds; });
+    {
+        return Left.InclusiveMilliseconds > Right.InclusiveMilliseconds;
+    });
     return Timers;
 }
 
@@ -53,12 +60,16 @@ TArray<FInsightsCounter> FInsightsStats::GetCounters(const FInsightsData& Data)
         {
             const FStringView Name(Counter.Name);
             FInsightsCounter* Found = Counters.FindByPredicate([Name](const FInsightsCounter& Candidate)
-                { return Candidate.Name == Name; });
+            {
+                return Candidate.Name == Name;
+            });
             if (Found == nullptr)
             {
-                Counters.Add({.Name = FString(Name), .Values = {}, .Max = 0.0});
+                FInsightsCounter NewCounter;
+                NewCounter.Name = FString(Name);
+                NewCounter.Values.SetNum(Frames.Num());
+                Counters.Add(MoveTemp(NewCounter));
                 Found = &Counters.Last();
-                Found->Values.SetNum(Frames.Num());
             }
             Found->Values[Place] = Counter.Value;
             Found->Max = FMath::Max(Found->Max, Counter.Value);
@@ -74,7 +85,7 @@ TArray<FInsightsLogLine> FInsightsStats::GetLogLines(const FInsightsData& Data)
     {
         for (const FTraceMessage& Message : Frame.Messages)
         {
-            Lines.Add({.Frame = Frame.Index, .Message = &Message});
+            Lines.Add(FInsightsLogLine(Frame.Index, &Message));
         }
     }
     return Lines;
@@ -105,20 +116,24 @@ FInsightsDetails FInsightsStats::GetDetails(const FInsightsData& Data)
 TArray<FInsightsLane> FInsightsStats::GetLanes(const FTraceFrame& Frame)
 {
     TArray<FInsightsLane> Lanes;
-    Lanes.Add(FInsightsLane{.Thread = 0, .Rows = 1});
+    Lanes.Add(FInsightsLane());
     for (const FTraceZone& Zone : Frame.Zones)
     {
         FInsightsLane* Lane = Lanes.FindByPredicate([&Zone](const FInsightsLane& Candidate)
-            { return Candidate.Thread == Zone.Thread; });
+        {
+            return Candidate.Thread == Zone.Thread;
+        });
         if (Lane == nullptr)
         {
-            Lanes.Add(FInsightsLane{.Thread = Zone.Thread, .Rows = 1});
+            Lanes.Add(FInsightsLane(Zone.Thread));
             Lane = &Lanes.Last();
         }
         Lane->Rows = FMath::Max(Lane->Rows, Zone.Depth + 1);
     }
     Lanes.Sort([](const FInsightsLane& First, const FInsightsLane& Second)
-        { return First.Thread < Second.Thread; });
+    {
+        return First.Thread < Second.Thread;
+    });
     return Lanes;
 }
 
@@ -158,15 +173,18 @@ FString FInsightsStats::FormatMilliseconds(double Milliseconds)
     return FString::Format("{:.2f} ms", Milliseconds);
 }
 
-FColor FInsightsStats::GetZoneColor(FStringView Name)
+FColor FInsightsStats::GetZoneColor(const FUIStyle& Style, FStringView Name)
 {
-    static constexpr uint32 Palette[] = {0x35567F, 0x3E6F54, 0x76592A, 0x5E4785, 0x4E5868, 0x874550, 0x3F6286, 0x57507F};
+    static constexpr EUIHue Hues[] = {EUIHue::Blue, EUIHue::Mint, EUIHue::Amber, EUIHue::Violet, EUIHue::Steel, EUIHue::Pink,
+        EUIHue::Cyan, EUIHue::Violet};
     uint64 Hash = 1469598103934665603ull;
     for (const char Character : Name)
     {
         Hash = (Hash ^ static_cast<uint8>(Character)) * 1099511628211ull;
     }
-    return FColor::FromHex(Palette[Hash % 8]);
+    // Zones stay dark enough for light text on top
+    const EUIHue Hue = Hues[Hash % static_cast<uint64>(GetArrayCount(Hues))];
+    return FColor::Lerp(Style.Colors.Base, FUIStyles::GetHueColor(Style, Hue), 0.45f);
 }
 
 void FInsightsStats::AddFrameDetails(FInsightsDetails& Details, const FTraceFrame& Frame)
@@ -176,23 +194,20 @@ void FInsightsStats::AddFrameDetails(FInsightsDetails& Details, const FTraceFram
     const double Busy = AddBudget(Details, Frame);
 
     const EFrameSpeed Speed = GetFrameSpeed(Milliseconds);
-    Details.Facts.Add({"Frame time", FormatMilliseconds(Milliseconds)});
-    Details.Facts.Add({"Frame rate", FString::Format("{:.0f} fps", 1000.0 / FMath::Max(Milliseconds, 0.001))});
-    Details.Facts.Add({"Main thread busy", FormatMilliseconds(Busy)});
+    const FString Status = Speed == EFrameSpeed::Hitch ? FString("Hitch: over the 60 fps budget") : (Speed == EFrameSpeed::OverBudget ? FString("Over the 120 fps budget") : FString("Within budget"));
+    Details.Facts.Add(FInsightsFact("Frame time", FormatMilliseconds(Milliseconds)));
+    Details.Facts.Add(FInsightsFact("Frame rate", FString::Format("{:.0f} fps", 1000.0 / FMath::Max(Milliseconds, 0.001))));
+    Details.Facts.Add(FInsightsFact("Main thread busy", FormatMilliseconds(Busy)));
     for (const FTraceCounter& Counter : Frame.Counters)
     {
         if (FStringView(Counter.Name) == "Application.FixedSteps")
         {
-            Details.Facts.Add({"Fixed steps", FString::Format("{:g}", Counter.Value)});
+            Details.Facts.Add(FInsightsFact("Fixed steps", FString::Format("{:g}", Counter.Value)));
         }
     }
-    Details.Facts.Add({"Zones", FString::Format("{}", Frame.Zones.Num())});
-    Details.Facts.Add({"Log lines", FString::Format("{}", Frame.Messages.Num())});
-    Details.Facts.Add({
-        .Label = "Status",
-        .Value = Speed == EFrameSpeed::Hitch ? FString("Hitch: over the 60 fps budget") : (Speed == EFrameSpeed::OverBudget ? FString("Over the 120 fps budget") : FString("Within budget")),
-        .bWarning = Speed == EFrameSpeed::Hitch,
-    });
+    Details.Facts.Add(FInsightsFact("Zones", FString::Format("{}", Frame.Zones.Num())));
+    Details.Facts.Add(FInsightsFact("Log lines", FString::Format("{}", Frame.Messages.Num())));
+    Details.Facts.Add(FInsightsFact("Status", Status, Speed == EFrameSpeed::Hitch));
     if (Speed == EFrameSpeed::Hitch)
     {
         Details.Hint = "This frame is a hitch. Click the widest bar in the Main thread track to see why.";
@@ -213,23 +228,29 @@ double FInsightsStats::AddBudget(FInsightsDetails& Details, const FTraceFrame& F
         Busy += ZoneMilliseconds;
         const FStringView Name(Zone.Name);
         if (FInsightsBudgetPart* const Part = Details.Budget.FindByPredicate([Name](const FInsightsBudgetPart& Candidate)
-                { return Candidate.Name == Name; }))
+        {
+            return Candidate.Name == Name;
+        }))
         {
             Part->Milliseconds += ZoneMilliseconds;
         }
         else
         {
-            Details.Budget.Add({.Name = FString(Name), .Milliseconds = ZoneMilliseconds});
+            Details.Budget.Add(FInsightsBudgetPart(Name, ZoneMilliseconds));
         }
     }
     Details.Budget.Sort([&Frame](const FInsightsBudgetPart& First, const FInsightsBudgetPart& Second)
-        {
+    {
         const auto StartOf = [&Frame](FStringView Name)
         {
-            const FTraceZone* const Zone = Frame.Zones.FindByPredicate([Name](const FTraceZone& Candidate) { return Candidate.Thread == 0 && Candidate.Depth == 0 && FStringView(Candidate.Name) == Name; });
+            const FTraceZone* const Zone = Frame.Zones.FindByPredicate([Name](const FTraceZone& Candidate)
+            {
+                return Candidate.Thread == 0 && Candidate.Depth == 0 && FStringView(Candidate.Name) == Name;
+            });
             return Zone != nullptr ? Zone->StartNanoseconds : 0ull;
         };
-        return StartOf(First.Name) < StartOf(Second.Name); });
+        return StartOf(First.Name) < StartOf(Second.Name);
+    });
     return Busy;
 }
 
@@ -255,7 +276,9 @@ void FInsightsStats::AddZoneDetails(FInsightsDetails& Details, const FTraceFrame
         }
     }
     Parents.Sort([](const FTraceZone* First, const FTraceZone* Second)
-        { return First->Depth < Second->Depth; });
+    {
+        return First->Depth < Second->Depth;
+    });
     FString Path;
     for (const FTraceZone* const Parent : Parents)
     {
@@ -263,12 +286,14 @@ void FInsightsStats::AddZoneDetails(FInsightsDetails& Details, const FTraceFrame
     }
     Path += Name;
 
-    Details.Facts.Add({"Name", FString(Name)});
-    Details.Facts.Add({"Thread", GetThreadName(Selected.Thread)});
-    Details.Facts.Add({"Start", FString::Format("{} into the frame", FormatMilliseconds(static_cast<double>(Selected.StartNanoseconds - Frame.StartNanoseconds) / 1.0e6))});
-    Details.Facts.Add({.Label = "Duration", .Value = FormatMilliseconds(Milliseconds), .bWarning = Milliseconds > LongZoneMilliseconds});
-    Details.Facts.Add({"Of frame", FString::Format("{:.1f} %", Milliseconds / FMath::Max(Frame.GetMilliseconds(), 0.001) * 100.0)});
-    Details.Facts.Add({"Path", Path});
+    const double StartMilliseconds = static_cast<double>(Selected.StartNanoseconds - Frame.StartNanoseconds) / 1.0e6;
+    const double FrameShare = Milliseconds / FMath::Max(Frame.GetMilliseconds(), 0.001) * 100.0;
+    Details.Facts.Add(FInsightsFact("Name", FString(Name)));
+    Details.Facts.Add(FInsightsFact("Thread", GetThreadName(Selected.Thread)));
+    Details.Facts.Add(FInsightsFact("Start", FString::Format("{} into the frame", FormatMilliseconds(StartMilliseconds))));
+    Details.Facts.Add(FInsightsFact("Duration", FormatMilliseconds(Milliseconds), Milliseconds > LongZoneMilliseconds));
+    Details.Facts.Add(FInsightsFact("Of frame", FString::Format("{:.1f} %", FrameShare)));
+    Details.Facts.Add(FInsightsFact("Path", Path));
 
     int32 SameName = 0;
     for (const FTraceZone& Other : Frame.Zones)

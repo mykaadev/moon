@@ -9,7 +9,7 @@
 #include "Reflection/Library/FReflection.h"
 #include "Toml/FTomlNode.h"
 
-static constexpr FLogCategory LogBenchmark{"Benchmark"};
+static constexpr FLogCategory LogBenchmark = FLogCategory("Benchmark");
 
 // Seconds of game time before the measured frames, while the caches fill
 static constexpr float WarmUpSeconds = 2.0f;
@@ -106,7 +106,7 @@ void MBenchmark::AddNote(FStringView Name, FStringView Value)
             return;
         }
     }
-    Notes.Add({.Name = FString(Name), .Value = FString(Value)});
+    Notes.Add(FBenchmarkNote(Name, Value));
 }
 
 double MBenchmark::GetAverage(EBenchmarkPhase Phase) const
@@ -133,34 +133,37 @@ double MBenchmark::GetPercentile(EBenchmarkPhase Phase, double Fraction) const
     return Sorted[FMath::Clamp(Rank - 1, 0, Sorted.Num() - 1)];
 }
 
+FBenchmarkTimes MBenchmark::MakeTimes(EBenchmarkPhase Phase) const
+{
+    FBenchmarkTimes Times;
+    Times.Average = GetAverage(Phase);
+    Times.Median = GetPercentile(Phase, 0.5);
+    Times.P95 = GetPercentile(Phase, 0.95);
+    Times.P99 = GetPercentile(Phase, 0.99);
+    Times.Most = GetPercentile(Phase, 1.0);
+    return Times;
+}
+
 FBenchmarkReport MBenchmark::GetReport(FStringView Program, FStringView Build) const
 {
     const double AverageFrame = GetAverage(EBenchmarkPhase::Frame);
     const double SlowestHundredth = GetPercentile(EBenchmarkPhase::Frame, 0.99);
-    FBenchmarkReport Report{
-        .Program = FString(Program),
-        .Build = FString(Build),
-        .Frames = Measured,
-        .WarmUpFrames = WarmUpFrames,
-        .AverageFps = AverageFrame > 0.0 ? 1000.0 / AverageFrame : 0.0,
-        .OnePercentLowFps = SlowestHundredth > 0.0 ? 1000.0 / SlowestHundredth : 0.0,
-        .AverageEntities = Measured > 0 ? EntitySum / Measured : 0,
-        .MostEntities = MostEntities,
-        .MostSounds = MostSounds,
-        .AssetWaitSeconds = AssetWaitSeconds,
-        .bAssetsLoaded = bAssetsLoaded,
-        .Notes = Notes,
-    };
+    FBenchmarkReport Report;
+    Report.Program = FString(Program);
+    Report.Build = FString(Build);
+    Report.Frames = Measured;
+    Report.WarmUpFrames = WarmUpFrames;
+    Report.AverageFps = AverageFrame > 0.0 ? 1000.0 / AverageFrame : 0.0;
+    Report.OnePercentLowFps = SlowestHundredth > 0.0 ? 1000.0 / SlowestHundredth : 0.0;
+    Report.AverageEntities = Measured > 0 ? EntitySum / Measured : 0;
+    Report.MostEntities = MostEntities;
+    Report.MostSounds = MostSounds;
+    Report.AssetWaitSeconds = AssetWaitSeconds;
+    Report.bAssetsLoaded = bAssetsLoaded;
+    Report.Notes = Notes;
     for (int32 Phase = 0; Phase < static_cast<int32>(EBenchmarkPhase::Count); ++Phase)
     {
-        const EBenchmarkPhase Kind = static_cast<EBenchmarkPhase>(Phase);
-        Report.Times[Phase] = {
-            .Average = GetAverage(Kind),
-            .Median = GetPercentile(Kind, 0.5),
-            .P95 = GetPercentile(Kind, 0.95),
-            .P99 = GetPercentile(Kind, 0.99),
-            .Most = GetPercentile(Kind, 1.0),
-        };
+        Report.Times[Phase] = MakeTimes(static_cast<EBenchmarkPhase>(Phase));
     }
     return Report;
 }
@@ -197,6 +200,27 @@ FString MBenchmark::WriteReport(const FBenchmarkReport& Report)
     return Text;
 }
 
+FTomlNode MBenchmark::ReadValue(const FTomlNode& Root, FStringView Key, FString& OutMissing)
+{
+    const FTomlNode Node = Root.AtPath(Key);
+    if (!Node.IsValid() && OutMissing.IsEmpty())
+    {
+        OutMissing = FString(Key);
+    }
+    return Node;
+}
+
+FBenchmarkTimes MBenchmark::ReadTimes(const FTomlNode& Root, const FString& Table, FString& OutMissing)
+{
+    FBenchmarkTimes Times;
+    Times.Average = ReadValue(Root, Table + ".Average", OutMissing).GetNumber().Get(0.0);
+    Times.Median = ReadValue(Root, Table + ".Median", OutMissing).GetNumber().Get(0.0);
+    Times.P95 = ReadValue(Root, Table + ".P95", OutMissing).GetNumber().Get(0.0);
+    Times.P99 = ReadValue(Root, Table + ".P99", OutMissing).GetNumber().Get(0.0);
+    Times.Most = ReadValue(Root, Table + ".Most", OutMissing).GetNumber().Get(0.0);
+    return Times;
+}
+
 TResult<FBenchmarkReport> MBenchmark::ReadReport(FStringView Path)
 {
     const TResult<FTomlNode> File = FTomlNode::ReadFile(Path);
@@ -208,49 +232,32 @@ TResult<FBenchmarkReport> MBenchmark::ReadReport(FStringView Path)
 
     // Every value must be there, so a key renamed on one side fails loudly instead of reading 0
     FString Missing;
-    const auto Value = [&Root, &Missing](FStringView Key) -> FTomlNode
-    {
-        const FTomlNode Node = Root.AtPath(Key);
-        if (!Node.IsValid() && Missing.IsEmpty())
-        {
-            Missing = FString(Key);
-        }
-        return Node;
-    };
-    FBenchmarkReport Report{
-        .Program = Value("Benchmark.Program").GetString().Get(FString()),
-        .Build = Value("Benchmark.Build").GetString().Get(FString()),
-        .Frames = Value("Benchmark.Frames").GetInt32().Get(0),
-        .WarmUpFrames = Value("Benchmark.WarmUpFrames").GetInt32().Get(0),
-        .AverageFps = Value("Benchmark.AverageFps").GetNumber().Get(0.0),
-        .OnePercentLowFps = Value("Benchmark.OnePercentLowFps").GetNumber().Get(0.0),
-        .AverageEntities = Value("Benchmark.AverageEntities").GetInteger().Get(0),
-        .MostEntities = Value("Benchmark.MostEntities").GetInteger().Get(0),
-        .MostSounds = Value("Benchmark.MostSounds").GetInteger().Get(0),
-        .AssetWaitSeconds = Value("Benchmark.AssetWaitSeconds").GetNumber().Get(0.0),
-        .bAssetsLoaded = Value("Benchmark.AssetsLoaded").GetBool().Get(false),
-    };
+    FBenchmarkReport Report;
+    Report.Program = ReadValue(Root, "Benchmark.Program", Missing).GetString().Get(FString());
+    Report.Build = ReadValue(Root, "Benchmark.Build", Missing).GetString().Get(FString());
+    Report.Frames = ReadValue(Root, "Benchmark.Frames", Missing).GetInt32().Get(0);
+    Report.WarmUpFrames = ReadValue(Root, "Benchmark.WarmUpFrames", Missing).GetInt32().Get(0);
+    Report.AverageFps = ReadValue(Root, "Benchmark.AverageFps", Missing).GetNumber().Get(0.0);
+    Report.OnePercentLowFps = ReadValue(Root, "Benchmark.OnePercentLowFps", Missing).GetNumber().Get(0.0);
+    Report.AverageEntities = ReadValue(Root, "Benchmark.AverageEntities", Missing).GetInteger().Get(0);
+    Report.MostEntities = ReadValue(Root, "Benchmark.MostEntities", Missing).GetInteger().Get(0);
+    Report.MostSounds = ReadValue(Root, "Benchmark.MostSounds", Missing).GetInteger().Get(0);
+    Report.AssetWaitSeconds = ReadValue(Root, "Benchmark.AssetWaitSeconds", Missing).GetNumber().Get(0.0);
+    Report.bAssetsLoaded = ReadValue(Root, "Benchmark.AssetsLoaded", Missing).GetBool().Get(false);
     const FTomlNode Notes = Root["Notes"];
     for (const FString& Name : Notes.GetKeys())
     {
-        Report.Notes.Add({.Name = Name, .Value = Notes[Name].GetString().Get(FString())});
+        Report.Notes.Add(FBenchmarkNote(Name, Notes[Name].GetString().Get(FString())));
     }
     const FTomlNode Traced = Root["Traced"];
     for (const FString& Name : Traced.GetKeys())
     {
-        Report.Traced.Add({.Name = Name, .Median = Traced[Name].GetNumber().Get(0.0)});
+        Report.Traced.Add(FBenchmarkMedian(Name, Traced[Name].GetNumber().Get(0.0)));
     }
     const FEnumInfo& PhaseNames = FReflection::GetEnum<EBenchmarkPhase>();
     for (int32 Phase = 0; Phase < static_cast<int32>(EBenchmarkPhase::Count); ++Phase)
     {
-        const FString Table = FString::Format("Milliseconds.{}.", PhaseNames.Names[PhaseNames.Find(Phase)]);
-        Report.Times[Phase] = {
-            .Average = Value(Table + "Average").GetNumber().Get(0.0),
-            .Median = Value(Table + "Median").GetNumber().Get(0.0),
-            .P95 = Value(Table + "P95").GetNumber().Get(0.0),
-            .P99 = Value(Table + "P99").GetNumber().Get(0.0),
-            .Most = Value(Table + "Most").GetNumber().Get(0.0),
-        };
+        Report.Times[Phase] = ReadTimes(Root, FString::Format("Milliseconds.{}", PhaseNames.Names[PhaseNames.Find(Phase)]), Missing);
     }
     if (!Missing.IsEmpty())
     {
@@ -286,7 +293,7 @@ TArray<FBenchmarkMedian> MBenchmark::GetTracedMedians(TArrayView<const FTraceFra
     for (auto& [Name, Sorted] : Values)
     {
         Sorted.Sort();
-        Medians.Add({.Name = Name, .Median = Sorted[(Sorted.Num() - 1) / 2]});
+        Medians.Add(FBenchmarkMedian(Name, Sorted[(Sorted.Num() - 1) / 2]));
     }
     Medians.Sort([](const FBenchmarkMedian& A, const FBenchmarkMedian& B)
     {
@@ -306,7 +313,7 @@ void MBenchmark::Finish(FStringView Program, FStringView ReportPath) const
 {
     FLog::Info(LogBenchmark, "{}", GetSummary());
 
-    // Without a file named, the report goes among the user's benchmarks, named after the program and the time
+    // Without a file named, the report goes among the user's benchmarks
     FString Path(ReportPath);
     if (Path.IsEmpty())
     {

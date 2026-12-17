@@ -1,0 +1,22 @@
+[Object]
+Id = "86487420-1837-452f-bba5-f499928c058e"
+Name = "Cart"
+Format = 1
+
+[Components.Transform]
+
+[Components.Body3D]
+
+[Components.Collider3D]
+Shape = "Box"
+Size = [220.0, 110.0, 30.0]
+Density = 200.0
+Layer = "Cart"
+
+[Components.Cart]
+
+[Components.Seat]
+EnterHint = "Press E to drive the cart."
+RideHint = "Drive with the walk keys. Press E to get out."
+EngineSound.Sound = "0c07734a-e3d3-4bec-9500-6dcf8660a1c2"
+EngineSound.Volume = 0.25

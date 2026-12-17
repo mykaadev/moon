@@ -5,12 +5,13 @@
 #include "Input/MInput.h"
 #include "MEditor.h"
 #include "SceneEditing/MSceneDocument.h"
+#include "Settings/MSettings.h"
 #include "UI/Widgets/SUI.h"
 #include "UI/Widgets/SUICanvas.h"
 #include "ViewportPanel/Library/FViewBookmarks.h"
 #include "ViewportPanel/Library/FViewportScene.h"
 
-// The range of the flying speed, in centimeters per second, and how much faster one step of the wheel makes it
+// The range of the flying speed in centimeters per second, and the wheel step
 static constexpr float MinimumFlySpeed = 10.0f;
 static constexpr float MaximumFlySpeed = 200000.0f;
 static constexpr float FlySpeedStep = 1.25f;
@@ -21,8 +22,7 @@ static constexpr float FastFlight = 3.0f;
 // The fewest frames a second the view's moves assume, so a stall does not throw the view far
 static constexpr float SlowestFrameRate = 30.0f;
 
-// How far the mouse moves, in UI pixels, before a press on the navigation disc or an Alt-press in a flat view is a drag
-// rather than a click
+// How far the mouse moves, in UI pixels, before a press on the disc is a drag
 static constexpr float DragDistance = 3.0f;
 
 void FViewportNavigation::Navigate(FViewportData& Data, MEditor& Editor, MWorld& World, const FViewportInput& Input)
@@ -36,8 +36,7 @@ void FViewportNavigation::Navigate(FViewportData& Data, MEditor& Editor, MWorld&
         return;
     }
 
-    // Alt and a left drag past a few pixels in a view along an axis turn it into perspective looking the same way, which
-    // then orbits; the 2D plane never turns
+    // Alt and a left drag past a few pixels in an axis view turns it into a perspective view
     const bool bGizmoHeld = Data.Drag.Part != EGizmoPart::None;
     const FEditorViewPose& Pose = Pane.View.GetPose();
     const bool bAltDrag = Input.bAlt && Input.bDraggingLeft && !bGizmoHeld;
@@ -47,7 +46,7 @@ void FViewportNavigation::Navigate(FViewportData& Data, MEditor& Editor, MWorld&
         Pane.View.TurnToPerspective(Pane.PictureSize);
     }
 
-    // Orthographic: the right or middle button pans, and Alt with the left one on the 2D plane; the wheel zooms toward the mouse
+    // Orthographic: right or middle button pans, Alt with the left on the 2D plane
     if (Pane.View.GetPose().IsOrthographic())
     {
         if (Data.bFlying || Data.bOrbiting)
@@ -66,8 +65,7 @@ void FViewportNavigation::Navigate(FViewportData& Data, MEditor& Editor, MWorld&
         return;
     }
 
-    // The right button held looks around and flies; the keys come from the UI, which has the keyboard while the button is held.
-    // Neither a flight nor an orbit starts while the gizmo is held
+    // The right button held looks around and flies; neither starts while the gizmo is held
     if (Input.bDraggingRight && (Data.bFlying || !bGizmoHeld))
     {
         Fly(Data, Editor, Delta, Input.Wheel);
@@ -112,7 +110,7 @@ void FViewportNavigation::Fly(FViewportData& Data, MEditor& Editor, FVector2 Del
     {
         return (SUI::IsKeyDown(Positive) ? 1.0f : 0.0f) - (SUI::IsKeyDown(Negative) ? 1.0f : 0.0f);
     };
-    const FVector Move{Axis("W", "S"), Axis("D", "A"), Axis("E", "Q")};
+    const FVector Move = FVector(Axis("W", "S"), Axis("D", "A"), Axis("E", "Q"));
     if (Move.LengthSquared() > 0.0f)
     {
         const float Speed = Data.FlySpeed * (SUI::IsShiftDown() ? FastFlight : 1.0f);
@@ -177,26 +175,26 @@ void FViewportNavigation::DragDisc(FViewportData& Data, const FViewportInput& In
 
 FViewportInput FViewportNavigation::ReadInput(const SUICanvas& Canvas, MEditor& Editor)
 {
-    const MInput& Devices = Editor.GetApplication().GetInput();
-    return {
-        .Mouse = Canvas.GetMousePosition(),
-        .Delta = Devices.IsMouseCaptured() ? Devices.GetMouseMotion() : Canvas.GetMouseDelta(),
-        .Wheel = Canvas.GetWheel(),
-        .bClicked = Canvas.WasClicked(),
-        .bRightClicked = Canvas.WasRightClicked(),
-        .bDraggingLeft = Canvas.IsDragging(EUIMouseButton::Left),
-        .bDraggingRight = Canvas.IsDragging(EUIMouseButton::Right),
-        .bDraggingMiddle = Canvas.IsDragging(EUIMouseButton::Middle),
-        .bCtrl = SUI::IsCtrlDown(),
-        .bAlt = SUI::IsAltDown(),
-    };
+    const MInput& Devices = Editor.GetApplication().GetSubsystem<MInput>();
+    FViewportInput Input;
+    Input.Mouse = Canvas.GetMousePosition();
+    Input.Delta = Devices.IsMouseCaptured() ? Devices.GetMouseMotion() : Canvas.GetMouseDelta();
+    Input.Wheel = Canvas.GetWheel();
+    Input.bClicked = Canvas.WasClicked();
+    Input.bRightClicked = Canvas.WasRightClicked();
+    Input.bDraggingLeft = Canvas.IsDragging(EUIMouseButton::Left);
+    Input.bDraggingRight = Canvas.IsDragging(EUIMouseButton::Right);
+    Input.bDraggingMiddle = Canvas.IsDragging(EUIMouseButton::Middle);
+    Input.bCtrl = SUI::IsCtrlDown();
+    Input.bAlt = SUI::IsAltDown();
+    return Input;
 }
 
 void FViewportNavigation::HoldMouse(const FViewportData& Data, MEditor& Editor, const FViewportInput& Input)
 {
     if (WantsMouseCapture(Data, Input))
     {
-        Editor.GetApplication().GetInput().CaptureMouse();
+        Editor.GetApplication().GetSubsystem<MInput>().CaptureMouse();
     }
 }
 
@@ -214,8 +212,7 @@ void FViewportNavigation::StopNavigating(FViewportData& Data, MEditor& Editor)
     // Saving writes the settings file, so the speed is kept once, when the wheel changed it
     if (Data.bFlySpeedChanged)
     {
-        Data.bFlySpeedChanged = false;
-        Editor.GetApplication().SetUserSetting("editor.FlySpeed", FString::Format("{}", Data.FlySpeed));
+        SetFlySpeed(Data, Editor, Data.FlySpeed);
     }
 }
 
@@ -224,6 +221,13 @@ void FViewportNavigation::ChangeFlySpeed(FViewportData& Data, float Steps)
     const float Speed = ClampFlySpeed(Data.FlySpeed * FMath::Pow(FlySpeedStep, Steps));
     Data.bFlySpeedChanged = Data.bFlySpeedChanged || Speed != Data.FlySpeed;
     Data.FlySpeed = Speed;
+}
+
+void FViewportNavigation::SetFlySpeed(FViewportData& Data, MEditor& Editor, float Speed)
+{
+    Data.FlySpeed = ClampFlySpeed(Speed);
+    Data.bFlySpeedChanged = false;
+    Editor.GetApplication().SetUserSetting("editor.FlySpeed", FString::Format("{}", Data.FlySpeed));
 }
 
 float FViewportNavigation::ClampFlySpeed(float Speed)
@@ -252,20 +256,20 @@ void FViewportNavigation::TakeView(FViewportData& Data, MEditor& Editor)
     Data.SeenOpenCount = Editor.GetDocumentSerial();
     SetPlaneView(Data, Editor);
 
-    // A scene with meshes shows them in perspective: through its game camera, as the game starts, or else from above and aside
+    // A scene with meshes shows them in perspective: through its game camera, else from above
     MWorld& Shown = Editor.GetShownWorld();
     if (FViewportScene::HasMeshes(Shown))
     {
         Shown.RefreshTransforms();
         Pane.View.SwitchView(EEditorView::Perspective, Pane.PictureSize);
         FEditorViewPose Pose = Pane.View.GetPose();
-        Pose.Yaw = FEditorViewPose{}.Yaw;
-        Pose.Pitch = FEditorViewPose{}.Pitch;
+        Pose.Yaw = FEditorViewPose().Yaw;
+        Pose.Pitch = FEditorViewPose().Pitch;
         Pane.View.MoveTo(Pose);
         const MEntity GameCamera = Shown.FindViewCamera();
-        if (GameCamera.IsValid() && GameCamera.Get<FCameraComponent>().Projection == ECameraProjection::Perspective)
+        if (GameCamera.IsValid() && GameCamera.GetComponent<FCameraComponent>().Projection == ECameraProjection::Perspective)
         {
-            const FTransform& Placed = GameCamera.Get<FTransformComponent>().World;
+            const FTransform& Placed = GameCamera.GetComponent<FTransformComponent>().World;
             Pane.View.LookFrom(Placed.Location, Placed.Rotation.RotateVector(FVector::Forward()));
             return;
         }
@@ -332,15 +336,14 @@ void FViewportNavigation::RunWaitingLook(FViewportData& Data)
 void FViewportNavigation::SetPlaneView(FViewportData& Data, MEditor& Editor)
 {
     const MEntity SceneSettings = Editor.GetActiveFile().GetSettings();
-    const bool bSide = SceneSettings.IsValid() && SceneSettings.Get<FSceneSettingsComponent>().Plane == EScenePlane::Side;
+    const bool bSide = SceneSettings.IsValid() && SceneSettings.GetComponent<FSceneSettingsComponent>().Plane == EScenePlane::Side;
     Data.GetPane().View.ShowPlane(bSide ? EEditorView::Front : EEditorView::Top, Data.GetPane().PictureSize);
 }
 
 void FViewportNavigation::FocusSelection(FViewportData& Data, MEditor& Editor, bool bSmooth)
 {
     FViewportPane& Pane = Data.GetPane();
-    // The sizes of the picture and of the meshes decide how near the view goes, so the focus waits for the first frame
-    // and for the selected meshes to load
+    // The picture and mesh sizes decide how near the view goes, so focus waits for them
     FVector Min;
     FVector Max;
     bool bLoading = false;
@@ -369,7 +372,7 @@ TResult<FCommandResult> FViewportNavigation::GoToBookmark(FViewportData& Data, M
         return MakeError("{} has no bookmark {}: Ctrl Shift {} keeps one.", Document.GetName(), Slot, Slot);
     }
     Data.GetPane().View.MoveTo(Saved.GetValue());
-    return FCommandResult{};
+    return FCommandResult();
 }
 
 TArray<FNavigationBall> FViewportNavigation::GetNavigation(const FViewportData& Data)
@@ -384,12 +387,12 @@ TArray<FNavigationBall> FViewportNavigation::GetNavigation(const FViewportData& 
         FStringView Label;
     };
     static constexpr FBall Balls[] = {
-        {{1.0f, 0.0f, 0.0f}, 0, true, EEditorView::Back, "X"},
-        {{0.0f, 1.0f, 0.0f}, 1, true, EEditorView::Right, "Y"},
-        {{0.0f, 0.0f, 1.0f}, 2, true, EEditorView::Top, "Z"},
-        {{-1.0f, 0.0f, 0.0f}, 0, false, EEditorView::Front, ""},
-        {{0.0f, -1.0f, 0.0f}, 1, false, EEditorView::Left, ""},
-        {{0.0f, 0.0f, -1.0f}, 2, false, EEditorView::Bottom, ""},
+        {FVector(1.0f, 0.0f, 0.0f), 0, true, EEditorView::Back, "X"},
+        {FVector(0.0f, 1.0f, 0.0f), 1, true, EEditorView::Right, "Y"},
+        {FVector(0.0f, 0.0f, 1.0f), 2, true, EEditorView::Top, "Z"},
+        {FVector(-1.0f, 0.0f, 0.0f), 0, false, EEditorView::Front, ""},
+        {FVector(0.0f, -1.0f, 0.0f), 1, false, EEditorView::Left, ""},
+        {FVector(0.0f, 0.0f, -1.0f), 2, false, EEditorView::Bottom, ""},
     };
     const FEditorViewPose& Pose = Pane.View.GetPose();
     const FVector Right = Pose.GetRight();
@@ -414,12 +417,14 @@ TArray<FNavigationBall> FViewportNavigation::GetNavigation(const FViewportData& 
     {
         const bool bCurrent = Pose.View == Ball->View && !Pose.bPlane && !Data.Piloted.IsValid();
         const FBall& Opposite = Balls[(Ball - Balls + 3) % 6];
-        Result.Add({.Offset = FVector2{FVector::DotProduct(Ball->Axis, Right), -FVector::DotProduct(Ball->Axis, Up)},
-            .Color = Ball->Color,
-            .bPositive = Ball->bPositive,
-            .Label = FString(Ball->Label),
-            .View = bCurrent ? Opposite.View : Ball->View,
-            .bCurrent = bCurrent});
+        FNavigationBall Shown;
+        Shown.Offset = FVector2(FVector::DotProduct(Ball->Axis, Right), -FVector::DotProduct(Ball->Axis, Up));
+        Shown.Color = Ball->Color;
+        Shown.bPositive = Ball->bPositive;
+        Shown.Label = FString(Ball->Label);
+        Shown.View = bCurrent ? Opposite.View : Ball->View;
+        Shown.bCurrent = bCurrent;
+        Result.Add(MoveTemp(Shown));
     }
     return Result;
 }
@@ -452,7 +457,7 @@ FStringView FViewportNavigation::GetMoveKeys(const FViewportData& Data)
 
 float FViewportNavigation::ReadSavedFlySpeed(MEditor& Editor, float Current)
 {
-    const TOptional<FSettingInfo> Setting = Editor.GetApplication().GetSettings().FindSetting("editor.FlySpeed");
-    const TOptional<double> Speed = Setting.IsSet() ? Setting->Value.View().ToDouble() : TOptional<double>{};
+    const TOptional<FSettingInfo> Setting = Editor.GetApplication().GetSubsystem<MSettings>().FindSetting("editor.FlySpeed");
+    const TOptional<double> Speed = Setting.IsSet() ? Setting->Value.View().ToDouble() : TOptional<double>();
     return ClampFlySpeed(Speed.IsSet() ? static_cast<float>(Speed.GetValue()) : Current);
 }

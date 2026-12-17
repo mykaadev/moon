@@ -9,8 +9,7 @@ enum class ETweenLoop : uint8
     Yoyo,    // Goes back the way it came, then forth again
 };
 
-// A tween that MTweens runs, to pause, finish or cancel it later. It stays safe to use after
-// the tween ends: the calls then do nothing
+// A handle to a tween MTweens runs; calls after the tween ends do nothing
 struct FTweenHandle final
 {
     /** The tween's number; 0 for none */

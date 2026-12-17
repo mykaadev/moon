@@ -2,12 +2,7 @@
 
 #include "CoreTypes.h"
 
-// A seeded source of pseudo-random numbers. The same seed gives the same sequence on
-// every run, compiler and platform, so a run can be repeated exactly
-//
-//     MRandomStream Random(1234);
-//     float X = Random.FloatInRange(-100.0f, 100.0f);
-//     if (Random.Chance(0.25f)) { ... }
+// A seeded pseudo-random source giving the same sequence on every run and platform
 class MRandomStream final
 {
 public: // Functions

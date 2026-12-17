@@ -5,10 +5,7 @@ It is in development, and it does not change how the engine draws a mesh yet.
 
 ## Mark a mesh for Selene
 
-1. Double-click a mesh to open it in the **Asset Viewer**.
-2. In the **Import** section, turn on the Selene setting.
-
-The editor saves the setting in the `.meta` file of the mesh:
+Nothing reads the mark yet, so the editor does not show it. It goes in the `.meta` file of the mesh:
 
 ```toml
 [Import]

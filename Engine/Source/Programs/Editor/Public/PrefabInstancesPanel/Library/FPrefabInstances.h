@@ -4,15 +4,11 @@
 #include "PrefabInstancesPanel/Data/FPrefabInstancesData.h"
 #include "PrefabInstancesPanel/PrefabInstancesPanelTypes.h"
 
-// The instances of the prefab in the active tab, or of the selected instance's prefab, with what
-// each overrides; and reverting or applying one value
+// The instances of the prefab in the active tab, with their overrides
 class FPrefabInstances final
 {
 public: // Functions
     FPrefabInstances() = delete;
-
-    /** The id of the Prefab Instances panel */
-    static constexpr FStringView PanelId = "Scene.PrefabInstances";
 
     /** What the panel shows */
     [[nodiscard]] static FPrefabInstancesView GetView(FPrefabInstancesData& Data, class MEditor& Editor);
@@ -30,25 +26,22 @@ public: // Functions
     /** Takes the value Row of the instance at Index back to the prefab's, through prefab.revert */
     static void Revert(FPrefabInstancesData& Data, class MEditor& Editor, int32 Index, int32 Row);
 
-    /**
-     * Writes the value Row of the instance at Index into the prefab, through prefab.apply; every instance that did not
-     * override it follows
-     */
+    /** Writes the value Row of the instance at Index into the prefab through prefab.apply */
     static void Apply(FPrefabInstancesData& Data, class MEditor& Editor, int32 Index, int32 Row);
 
 private:
-    /** The prefab the panel shows: the active tab's, or the selected instance's; none when there is neither */
+    /** The prefab the panel shows: the active tab's, or the selected instance's */
     [[nodiscard]] static FAssetId FindPrefab(class MEditor& Editor);
 
     /** The instance roots of Prefab in the scene, by name */
     [[nodiscard]] static TArray<class MEntity> FindInstances(class MEditor& Editor, FAssetId Prefab);
 
-    /** The other scenes that hold instances of the key's prefab, looked up again after a command or a reload */
+    /** The other scenes that hold instances of the key's prefab, looked up again */
     static void RefreshOtherScenes(FPrefabInstancesData& Data, class MEditor& Editor, const struct FPrefabInstancesKey& Key);
 
-    /** The overrides of the instance at Index of the open scene's instances, or nothing when there is no such instance */
+    /** The overrides of the instance at Index in the open scene; nothing when there is none */
     [[nodiscard]] static TArray<struct FPrefabOverride> GetOverrides(class MEditor& Editor, int32 Index);
 
-    /** Runs Id on the scene and reports its error; a prefab tab with no unsaved changes then reopens, as its files may have changed */
+    /** Runs Id on the scene and reports its error; an unchanged prefab tab then reopens */
     static void Run(class MEditor& Editor, FStringView Id, const class MCommandArguments& Arguments);
 };

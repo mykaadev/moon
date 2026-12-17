@@ -1,0 +1,9 @@
+[Object]
+Id = "c9907cf4-8411-451a-a86f-b3f2a752e57e"
+Name = "Far Terrace"
+Format = 1
+Prefab = "5fc7fa76-daf5-4916-84d0-749ebb30ef9a"
+
+[Components.Transform]
+Local.Location = [1400.0, -600.0, 90.0]
+Local.Scale = [6.0, 3.0, 1.8]

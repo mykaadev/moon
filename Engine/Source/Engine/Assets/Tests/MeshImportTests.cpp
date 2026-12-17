@@ -4,8 +4,7 @@
 
 TEST_CASE("A glTF model loads in the engine's axes and centimeters, with its material")
 {
-    // One triangle with the corners (0, 0, 1), (1, 0, 0) and (0, 1, 0), lifted 2 m;
-    // orange, half metal, rough, glowing faintly
+    // One lifted triangle, orange, half metal, rough and faintly glowing
     const MTemporaryDirectory Directory;
     MGltfTestModel Model;
     const int32 Positions = Model.AddFloats({0, 0, 1, 1, 0, 0, 0, 1, 0}, 3);
@@ -25,11 +24,11 @@ TEST_CASE("A glTF model loads in the engine's axes and centimeters, with its mat
     REQUIRE(Mesh.Sections.Num() == 1);
 
     // glTF's +Z is forward (+X), its +X is left (-Y), its +Y is up (+Z)
-    CHECK(Mesh.Vertices[0].Position.Equals({100.0f, 0.0f, 200.0f}));
-    CHECK(Mesh.Vertices[1].Position.Equals({0.0f, -100.0f, 200.0f}));
-    CHECK(Mesh.Vertices[2].Position.Equals({0.0f, 0.0f, 300.0f}));
-    CHECK(Mesh.BoundsMin.Equals({0.0f, -100.0f, 200.0f}));
-    CHECK(Mesh.BoundsMax.Equals({100.0f, 0.0f, 300.0f}));
+    CHECK(Mesh.Vertices[0].Position.Equals(FVector(100.0f, 0.0f, 200.0f)));
+    CHECK(Mesh.Vertices[1].Position.Equals(FVector(0.0f, -100.0f, 200.0f)));
+    CHECK(Mesh.Vertices[2].Position.Equals(FVector(0.0f, 0.0f, 300.0f)));
+    CHECK(Mesh.BoundsMin.Equals(FVector(0.0f, -100.0f, 200.0f)));
+    CHECK(Mesh.BoundsMax.Equals(FVector(100.0f, 0.0f, 300.0f)));
 
     // Without normals, the corners take the triangle's facing, the same for each
     CHECK(Mesh.Vertices[0].Normal.Equals(Mesh.Vertices[1].Normal));
@@ -53,6 +52,21 @@ TEST_CASE("A glTF model loads in the engine's axes and centimeters, with its mat
     CHECK(Material.CellRows == 1);
 }
 
+TEST_CASE("A model made in centimeters comes in at the right size with a scale, its nodes too")
+{
+    const MTemporaryDirectory Directory;
+    const FString Path = FMeshImportTest::SaveTriangle(Directory, R"({"name": "Hook", "translation": [0, 200, 0], "mesh": 0})");
+    const TResult<FMeshData> Plain = FGltfFile::Load(Path);
+    const TResult<FMeshData> Scaled = FGltfFile::Load(Path, 0.01f);
+    REQUIRE(Plain.IsOk());
+    REQUIRE(Scaled.IsOk());
+    CHECK(Scaled->BoundsMin.Equals(Plain->BoundsMin * 0.01f, 0.01f));
+    CHECK(Scaled->BoundsMax.Equals(Plain->BoundsMax * 0.01f, 0.01f));
+    CHECK(FMeshes::GetNodeTransform(*Scaled, 0).Location.Equals(FVector(0.0f, 0.0f, 200.0f), 0.01f));
+    CHECK(FMeshes::GetNodeTransform(*Scaled, 0).Scale.Equals(FVector(1.0f, 1.0f, 1.0f), 0.001f));
+    CHECK(Scaled->Vertices[0].Normal.Equals(Plain->Vertices[0].Normal));
+}
+
 TEST_CASE("A model that is not glTF is an error")
 {
     const MTemporaryDirectory Directory;
@@ -65,8 +79,7 @@ TEST_CASE("A model that is not glTF is an error")
 
 TEST_CASE("The tree of nodes is kept, with sockets, and places nodes as their parents do")
 {
-    // A body 1 m up, turned a quarter about glTF's up; a wheel 0.5 m along its glTF +Z; a hitch with no mesh 1 m along
-    // its glTF -X
+    // A body, a wheel and a mesh-less hitch, each placed by its own glTF offset
     const MTemporaryDirectory Directory;
     const FString Path = FMeshImportTest::SaveTriangle(Directory,
         R"({"name": "Body", "translation": [0, 1, 0], "rotation": [0, 0.7071068, 0, 0.7071068], "children": [1, 2]},
@@ -88,20 +101,19 @@ TEST_CASE("The tree of nodes is kept, with sockets, and places nodes as their pa
 
     // The turn takes glTF's +Z to its +X, the engine's -Y; and its -X to its +Z, the engine's +X
     const FTransform Wheel = FMeshes::GetNodeTransform(Mesh, 1);
-    CHECK(Wheel.Location.Equals({0.0f, -50.0f, 100.0f}, 0.01f));
+    CHECK(Wheel.Location.Equals(FVector(0.0f, -50.0f, 100.0f), 0.01f));
     const FTransform Hitch = FMeshes::GetNodeTransform(Mesh, 2);
-    CHECK(Hitch.Location.Equals({100.0f, 0.0f, 100.0f}, 0.01f));
-    CHECK(Hitch.Rotation.RotateVector(FVector::Forward()).Equals({0.0f, -1.0f, 0.0f}, 0.001f));
+    CHECK(Hitch.Location.Equals(FVector(100.0f, 0.0f, 100.0f), 0.01f));
+    CHECK(Hitch.Rotation.RotateVector(FVector::Forward()).Equals(FVector(0.0f, -1.0f, 0.0f), 0.001f));
 
     // The wheel's triangle is placed by both nodes: its glTF (0, 0, 1) goes to glTF's (1.5, 1, 0)
-    CHECK(Mesh.Vertices[2].Position.Equals({0.0f, -150.0f, 100.0f}, 0.01f));
+    CHECK(Mesh.Vertices[2].Position.Equals(FVector(0.0f, -150.0f, 100.0f), 0.01f));
 }
 
 TEST_CASE("Point and spot lights in a model are kept in centimeters and degrees at their nodes; a directional light, "
           "and one under a level of detail, are warned about")
 {
-    // A body 1 m up; a spot 0.5 m along its glTF +Z, turned to shine down; a lamp 1 m along glTF +X; a sun; a lamp
-    // under a level of detail
+    // A body, a spot light, a lamp, a sun and a lamp under a level of detail
     const MTemporaryDirectory Directory;
     MGltfTestModel Model;
     const int32 Positions = Model.AddFloats({1, 0, 0, 0, 1, 0, 0, 0, 1}, 3);
@@ -127,17 +139,17 @@ TEST_CASE("Point and spot lights in a model are kept in centimeters and degrees 
     // glTF's down is the engine's down; its +Z the engine's +X, and its +X the engine's -Y
     const FMeshLight& Spot = Mesh.Lights[0];
     CHECK(Mesh.Nodes[1].bSocket);
-    CHECK(Spot.Position.Equals({50.0f, 0.0f, 100.0f}, 0.01f));
-    CHECK(Spot.Direction.Equals({0.0f, 0.0f, -1.0f}, 0.001f));
+    CHECK(Spot.Position.Equals(FVector(50.0f, 0.0f, 100.0f), 0.01f));
+    CHECK(Spot.Direction.Equals(FVector(0.0f, 0.0f, -1.0f), 0.001f));
     CHECK(Spot.Color.G == doctest::Approx(0.5f));
     CHECK(Spot.Intensity == doctest::Approx(2000.0f));
     CHECK(Spot.Range == doctest::Approx(500.0f));
     CHECK(Spot.InnerConeAngle == doctest::Approx(10.0f));
     CHECK(Spot.OuterConeAngle == doctest::Approx(30.0f));
 
-    // A light with no range is given none, to end where it falls to 1 lux; a point light shines all around
+    // A light with no range is given none
     const FMeshLight& Lamp = Mesh.Lights[1];
-    CHECK(Lamp.Position.Equals({0.0f, -100.0f, 100.0f}, 0.01f));
+    CHECK(Lamp.Position.Equals(FVector(0.0f, -100.0f, 100.0f), 0.01f));
     CHECK(Lamp.Range == doctest::Approx(0.0f));
     CHECK(Lamp.Intensity == doctest::Approx(100.0f));
     CHECK(Lamp.OuterConeAngle == doctest::Approx(180.0f));
@@ -150,7 +162,7 @@ TEST_CASE("Point and spot lights in a model are kept in centimeters and degrees 
 
 TEST_CASE("Normals turn with the inverse transpose of a node's matrix, and a mirrored node turns its triangles around")
 {
-    // Stretched twice along glTF's X, the plane x + y + z = 1 becomes x / 2 + y + z = 1, facing (0.5, 1, 1)
+    // Stretched twice along glTF's X, the plane becomes x / 2 + y + z = 1
     {
         const MTemporaryDirectory Directory;
         const FString Path =
@@ -158,7 +170,7 @@ TEST_CASE("Normals turn with the inverse transpose of a node's matrix, and a mir
         const FMeshData Mesh = FMeshImportTest::Load(Path);
         const TArray<FString>& Warnings = Mesh.Warnings;
         CHECK(Warnings.IsEmpty());
-        const FVector Expected = FVector{1.0f, -0.5f, 1.0f}.GetSafeNormal();
+        const FVector Expected = FVector(1.0f, -0.5f, 1.0f).GetSafeNormal();
         for (const FMeshVertex& Vertex : Mesh.Vertices)
         {
             CHECK(Vertex.Normal.Equals(Expected, 0.001f));
@@ -175,7 +187,7 @@ TEST_CASE("Normals turn with the inverse transpose of a node's matrix, and a mir
         const TArray<FString>& Warnings = Mesh.Warnings;
         REQUIRE(Warnings.Num() == 1);
         CHECK(Warnings[0].Contains("mirrored"));
-        const FVector Expected = FVector{1.0f, 1.0f, 1.0f}.GetSafeNormal();
+        const FVector Expected = FVector(1.0f, 1.0f, 1.0f).GetSafeNormal();
         CHECK(Mesh.Vertices[0].Normal.Equals(Expected, 0.001f));
         CHECK(FMeshImportTest::FacesItsNormals(Mesh));
     }
@@ -242,8 +254,8 @@ TEST_CASE("Triangles with the same level of detail and material share one sectio
     CHECK(Mesh.Nodes[Mesh.Collision[0].Node].Name == "COL_Box_Rock");
     CHECK_FALSE(Mesh.Nodes[Mesh.Collision[0].Node].bSocket);
     REQUIRE(Mesh.Collision[0].Points.Num() == 4);
-    CHECK(Mesh.Collision[0].Points.Contains({-100.0f, 100.0f, -100.0f}));
-    CHECK(FMeshes::GetNodeTransform(Mesh, Mesh.Collision[0].Node).Location.Equals({0.0f, 0.0f, 500.0f}));
+    CHECK(Mesh.Collision[0].Points.Contains(FVector(-100.0f, 100.0f, -100.0f)));
+    CHECK(FMeshes::GetNodeTransform(Mesh, Mesh.Collision[0].Node).Location.Equals(FVector(0.0f, 0.0f, 500.0f)));
 }
 
 TEST_CASE(
@@ -264,7 +276,7 @@ TEST_CASE(
     const FMeshData Mesh = FMeshImportTest::Load(Path);
     CHECK(Mesh.Warnings.IsEmpty());
 
-    // The piece under the empty level-1 node is level 1, and the part under the collision node is not drawn
+    // The piece under the empty level-1 node is level 1
     REQUIRE(Mesh.Sections.Num() == 2);
     CHECK(Mesh.Sections[0].Lod == 0);
     CHECK(Mesh.Sections[1].Lod == 1);
@@ -331,8 +343,7 @@ TEST_CASE("What a model leaves out is warned about, each once")
 TEST_CASE("PART_ nodes become parts with sections of their own in their own space; a part's simpler level joins it, "
           "and collision under a part moves with it")
 {
-    // A body, a mount part holding a bolt and a dish part, the dish's simpler level elsewhere in the tree,
-    // and two boxes
+    // A body, a mount holding a bolt and a dish, the dish's simpler level, and two boxes
     const MTemporaryDirectory Directory;
     MGltfTestModel Model;
     const int32 Positions = Model.AddFloats({1, 0, 0, 0, 1, 0, 0, 0, 1}, 3);
@@ -357,14 +368,12 @@ TEST_CASE("PART_ nodes become parts with sections of their own in their own spac
     CHECK(Mesh.Parts[0].Parent == -1);
     CHECK(Mesh.Parts[1].Parent == 0);
 
-    // Each part's corners lie in its own space: the dish, a meter up under the mount, has the same box as the body's
-    // triangle where it is
+    // Each part's corners lie in its own space, so the dish box matches the body's triangle
     CHECK((Mesh.Parts[1].BoundsMin - Mesh.BoundsMin).Length() < 0.01f);
     CHECK((Mesh.Parts[1].BoundsMax - Mesh.BoundsMax).Length() < 0.01f);
     CHECK((Mesh.Parts[0].BoundsMax - Mesh.BoundsMax).Length() < 0.01f);
 
-    // The full detail first: the body, the mount with its bolt, the dish; then the dish's simpler level, which shares
-    // its part
+    // Sections run full detail first, then the dish's simpler level that shares its part
     REQUIRE(Mesh.Sections.Num() == 4);
     CHECK(Mesh.Sections[0].Lod == 0);
     CHECK(Mesh.Sections[0].Part == -1);

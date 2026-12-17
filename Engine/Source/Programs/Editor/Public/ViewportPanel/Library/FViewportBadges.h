@@ -4,16 +4,13 @@
 #include "Images/Data/FImage.h"
 #include "ViewportPanel/ViewportPanelTypes.h"
 
-// The pictures of the viewport's badges on lights and cameras, painted in code at any size: a
-// dark disc in a light ring with the picture inside
-//
-//     const FImage Sun = FViewportBadges::MakeBadgeImage(EBadgePicture::Sun, 28);
+// The viewport's badge pictures for lights and cameras, painted in code at any size
 class FViewportBadges final
 {
 public: // Functions
     FViewportBadges() = delete;
 
-    /** The badge of Picture as an image Size pixels square: a dark disc in a light ring with the picture inside, its corners clear */
+    /** The badge of Picture as an image Size pixels square, its corners clear */
     [[nodiscard]] static FImage MakeBadgeImage(EBadgePicture Picture, int32 Size);
 
 private:
@@ -35,9 +32,6 @@ private:
     /** The edge of Shape, HalfWidth either side of it */
     [[nodiscard]] static FShape Outline(FShape Shape, float HalfWidth);
 
-    /**
-     * Paints Color over Image where Distance, from a point in the badge's units to the edge of a shape, is below zero,
-     * blending the edge
-     */
+    /** Paints Color over Image where Distance is below zero, blending the edge */
     static void PaintBadge(FImage& Image, FColor Color, const FShape& Distance);
 };

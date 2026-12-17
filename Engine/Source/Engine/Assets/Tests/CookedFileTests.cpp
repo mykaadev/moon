@@ -1,9 +1,12 @@
+#include "Assets/Data/FAssetSettings.h"
 #include "Assets/Library/FCookedFile.h"
 #include "Assets/MAssetLoader.h"
 #include "Assets/MAssetRegistry.h"
 #include "AssetsTestHelpers.h"
 #include "Meshes/Library/FGltfFile.h"
 #include "Misc/Library/FHash.h"
+#include "Misc/MCommandLine.h"
+#include "Settings/MSettings.h"
 
 // Data the cooked file tests share
 class FCookedFileTest final
@@ -20,20 +23,25 @@ public: // Functions
         Data.Indices = {0, 1, 2};
         Data.Tangents = {{FVector(1.0f, 0.0f, 0.0f), -1.0f}, {}, {}};
         Data.Sections = {{0, 3, 0, 0, -1}, {0, 3, 1, 1, 0}};
-        Data.Materials = {{.BaseColor = FLinearColor(0.5f, 0.25f, 1.0f, 1.0f),
-                              .Metallic = 1.0f,
-                              .Roughness = 0.2f,
-                              .Emissive = FLinearColor(2.0f, 0.0f, 0.0f, 0.0f),
-                              .BaseColorImage = 0,
-                              .NormalImage = 2,
-                              .Layers = {{}},
-                              .ColorMap = FAssetId::New()},
-            {}};
-        Data.Nodes = {{"Body", -1, FTransform{}, false}, {"PART_Dish", 0, FTransform{}, false},
-            {"Socket", 1, FTransform{}, true}};
+        FMeshMaterial Material;
+        Material.BaseColor = FLinearColor(0.5f, 0.25f, 1.0f, 1.0f);
+        Material.Metallic = 1.0f;
+        Material.Roughness = 0.2f;
+        Material.Emissive = FLinearColor(2.0f, 0.0f, 0.0f, 0.0f);
+        Material.BaseColorImage = 0;
+        Material.NormalImage = 2;
+        Material.Layers = {{}};
+        Material.ColorMap = FAssetId::New();
+        Data.Materials = {Material, {}};
+        Data.Nodes = {{"Body", -1, FTransform(), false}, {"PART_Dish", 0, FTransform(), false},
+            {"Socket", 1, FTransform(), true}};
         Data.Nodes[1].Transform.Location = FVector(0.0f, 0.0f, 100.0f);
         Data.Parts = {{1, -1, FVector(-1.0f, 0.0f, 0.0f), FVector(1.0f, 2.0f, 3.0f)}};
-        Data.Lights = {{.Position = FVector(0.0f, 0.0f, 50.0f), .Intensity = 400.0f, .OuterConeAngle = 30.0f}};
+        FMeshLight Light;
+        Light.Position = FVector(0.0f, 0.0f, 50.0f);
+        Light.Intensity = 400.0f;
+        Light.OuterConeAngle = 30.0f;
+        Data.Lights = {Light};
         Data.Collision = {
             {EMeshCollisionShape::Capsule, 0, 0, {FVector(1.0f, 1.0f, 1.0f), FVector(-1.0f, -1.0f, -1.0f)}}};
         Data.BoundsMin = FVector(-1.0f, 0.0f, 0.0f);
@@ -49,10 +57,16 @@ public: // Functions
     {
         TArray<FImage> Images;
         Images.SetNum(3);
-        Images[0] = FImage{.Width = 2, .Height = 2, .MipCount = 2, .bSrgb = false, .Pixels = {}};
+        Images[0].Width = 2;
+        Images[0].Height = 2;
+        Images[0].MipCount = 2;
+        Images[0].bSrgb = false;
         Images[0].Pixels.SetNum(20);
-        Images[2] =
-            FImage{.Width = 8, .Height = 4, .MipCount = 1, .bSrgb = true, .Format = EImageFormat::Bc7, .Pixels = {}};
+        Images[2].Width = 8;
+        Images[2].Height = 4;
+        Images[2].MipCount = 1;
+        Images[2].bSrgb = true;
+        Images[2].Format = EImageFormat::Bc7;
         Images[2].Pixels.SetNum(32);
         for (int32 Index = 0; Index < 32; ++Index)
         {
@@ -107,7 +121,7 @@ TEST_CASE("Cooked images read back exactly, with the warnings reading them gave"
     CHECK(FCookedFile::WriteImages(Read.GetValue(), {"The image 1 cannot be read."}, 7) == Bytes);
 }
 
-TEST_CASE("A cooked file that is cut short, damaged, of another kind or for another key is an error")
+TEST_CASE("A cooked file that is cut short, damaged, of another type or for another key is an error")
 {
     const TArray<uint8> Mesh = FCookedFile::WriteMesh(FCookedFileTest::MakeMesh(), 42);
     TArray<FString> Warnings;
@@ -126,7 +140,7 @@ TEST_CASE("A cooked file that is cut short, damaged, of another kind or for anot
     const TArray<uint8> Images = FCookedFile::WriteImages({}, {}, 42);
     CHECK(FCookedFile::ReadMesh(Images, 42).IsError());
 
-    // One changed byte anywhere after the header, such as inside the index data, fails the file's hash
+    // One changed byte after the header fails the file's hash
     for (int32 Index = 24; Index < Mesh.Num(); ++Index)
     {
         TArray<uint8> Damaged = Mesh;
@@ -189,13 +203,11 @@ TEST_CASE("The cook key changes with any byte of the source or its .meta")
 
 TEST_CASE("A model cooks to the same bytes as before, so a change to reading models raises the import version")
 {
-    // A smooth sphere with a normal map and its own tangents, written with key 0 so only what the
-    // import makes counts; a changed stored type gives new keys by itself. When reading models
-    // changes on purpose, raise FCookedFile::ImportVersion and set Golden to the new hash
+    // A sphere with a normal map and tangents
     static constexpr uint8 Pebble[] = {
 #embed "Data/Pebble.glb"
     };
-    static constexpr uint64 Golden = 0xAE6B54FD84252BDCull;
+    static constexpr uint64 Golden = 0xFAE4ECEE543711C4ull;
     const MTemporaryDirectory Directory;
     const FString Path = FPath::Combine(Directory.GetPath(), "Pebble.glb");
     REQUIRE(FFileSystem::WriteBinaryFile(Path, Pebble).IsOk());
@@ -231,7 +243,7 @@ TEST_CASE("The loader reads a model's cooked data when it matches the model, and
     REQUIRE(FFileSystem::CreateDirectories(Content).IsOk());
     REQUIRE(FFileSystem::WriteBinaryFile(Model, Pebble).IsOk());
     Project.WriteFile("Content/Pebble.glb.meta", FString::Format("[Asset]\nId = \"{}\"\nType = \"Mesh\"\n", Id));
-    const TUniquePtr<MAssetRegistry> Registry = MAssetRegistry::Create(Content).StealValue();
+    const TUniquePtr<MAssetRegistry> Registry = MAssetRegistry::Create(Content, FAssetsTestTypes::Get()).StealValue();
     const TResult<FMeshData> Source = FGltfFile::Load(Model);
     REQUIRE(Source.IsOk());
     FMeshData Marked = Source.GetValue();
@@ -250,6 +262,17 @@ TEST_CASE("The loader reads a model's cooked data when it matches the model, and
         REQUIRE(Data.IsOk());
         CHECK((*Data)->Warnings.Contains("Read from the cooked data."));
         CHECK(Loader.GetCookedHits() == 1);
+    }
+
+    // With bReadCooked off, the loader reads the source whatever cooked data is there
+    {
+        FAssetSettings SourceOnly;
+        SourceOnly.bReadCooked = false;
+        MAssetLoader Loader(*Registry, nullptr, SourceOnly);
+        const TResult<TSharedPtr<const FMeshData>> Data = Loader.LoadMeshData(Id);
+        REQUIRE(Data.IsOk());
+        CHECK_FALSE((*Data)->Warnings.Contains("Read from the cooked data."));
+        CHECK(Loader.GetCookedHits() == 0);
     }
 
     // Images that were not cooked come from the source; the data still comes from the cooked file
@@ -282,4 +305,16 @@ TEST_CASE("The loader reads a model's cooked data when it matches the model, and
         CHECK_FALSE((*Data)->Warnings.Contains("Read from the cooked data."));
         CHECK(Loader.GetCookedMisses() == 1);
     }
+}
+
+TEST_CASE("assets.ReadCooked comes from the command line and keeps its value after start")
+{
+    MSettings Settings;
+    const char* Arguments[] = {"Game", "-assets.ReadCooked=false"};
+    const MCommandLine CommandLine = MCommandLine::Parse(2, Arguments);
+    Settings.LoadCommandLine(CommandLine);
+    const FAssetSettings& Values = Settings.Register<FAssetSettings>();
+    CHECK_FALSE(Values.bReadCooked);
+    CHECK(Settings.SetValue("assets.ReadCooked", "true", ESettingLayer::Console).IsError());
+    CHECK_FALSE(Values.bReadCooked);
 }

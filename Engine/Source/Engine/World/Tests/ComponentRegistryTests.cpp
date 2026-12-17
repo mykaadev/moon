@@ -31,7 +31,7 @@ struct FRegistryTestLink final
 {
     /** The entity it points at */
     MPROPERTY(EditAnywhere)
-    FEntityRef Target{};
+    FEntityRef Target;
 };
 
 // A component with entity references inside a list of structs
@@ -41,6 +41,20 @@ struct FRegistryTestLinksComponent final
     MPROPERTY(EditAnywhere)
     TArray<FRegistryTestLink> Links;
 };
+
+TEST_CASE("Registering scene settings again does not turn another component into scene settings")
+{
+    MComponentRegistry Types;
+    Types.RegisterSceneSettings<FRegistryTestGameSettings>();
+    Types.Register<FRegistryTestLinksComponent>();
+    Types.RegisterSceneSettings<FRegistryTestGameSettings>();
+
+    TUniquePtr<MWorld> World = MWorld::Create();
+    const MEntity Settings = World->CreateEntity("Settings");
+    CHECK(Types.AddSceneSettings(Settings));
+    CHECK(Settings.HasComponent<FRegistryTestGameSettings>());
+    CHECK_FALSE(Settings.HasComponent<FRegistryTestLinksComponent>());
+}
 
 TEST_CASE("A registered struct of settings is found by its key, is no component, and is made with its defaults")
 {
@@ -55,7 +69,9 @@ TEST_CASE("A registered struct of settings is found by its key, is no component,
 
     float Speed = 0.0f;
     Struct.WithNew([&Speed](void* Object)
-    { Speed = static_cast<FRegistryTestGameSettings*>(Object)->Speed; });
+    {
+        Speed = static_cast<FRegistryTestGameSettings*>(Object)->Speed;
+    });
     CHECK(Speed == 100.0f);
 }
 
@@ -101,7 +117,7 @@ TEST_CASE("Entity references inside a list of structs follow the ids they map to
     const FEntityId New = FEntityId::New();
     const FEntityId Other = FEntityId::New();
     const MEntity Holder = World->CreateEntity("Holder");
-    FRegistryTestLinksComponent& Links = Holder.Add<FRegistryTestLinksComponent>();
+    FRegistryTestLinksComponent& Links = Holder.AddComponent<FRegistryTestLinksComponent>();
     Links.Links.SetNum(3);
     Links.Links[0].Target.Id = Old;
     Links.Links[2].Target.Id = Other;
@@ -110,7 +126,7 @@ TEST_CASE("Entity references inside a list of structs follow the ids they map to
     Ids.Add(Old, New);
     CHECK(Types.HasReferencesTo(Holder, Ids));
     Types.RemapReferences(Holder, Ids);
-    CHECK(Holder.Get<FRegistryTestLinksComponent>().Links[0].Target.Id == New);
-    CHECK_FALSE(Holder.Get<FRegistryTestLinksComponent>().Links[1].Target.IsSet());
-    CHECK(Holder.Get<FRegistryTestLinksComponent>().Links[2].Target.Id == Other);
+    CHECK(Holder.GetComponent<FRegistryTestLinksComponent>().Links[0].Target.Id == New);
+    CHECK_FALSE(Holder.GetComponent<FRegistryTestLinksComponent>().Links[1].Target.IsSet());
+    CHECK(Holder.GetComponent<FRegistryTestLinksComponent>().Links[2].Target.Id == Other);
 }

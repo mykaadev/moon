@@ -4,7 +4,7 @@ FQuat FQuat::FromAxisAngle(const FVector& Axis, float Radians)
 {
     const float Half = Radians * 0.5f;
     const float Sin = FMath::Sin(Half);
-    return {Axis.X * Sin, Axis.Y * Sin, Axis.Z * Sin, FMath::Cos(Half)};
+    return FQuat(Axis.X * Sin, Axis.Y * Sin, Axis.Z * Sin, FMath::Cos(Half));
 }
 
 FQuat FQuat::FromTo(const FVector& From, const FVector& To)
@@ -18,23 +18,22 @@ FQuat FQuat::FromTo(const FVector& From, const FVector& To)
         return FromAxisAngle(Axis.GetSafeNormal(), FMath::Pi);
     }
     const FVector Cross = FVector::CrossProduct(From, To);
-    return FQuat{Cross.X, Cross.Y, Cross.Z, 1.0f + Dot}.GetNormalized();
+    return FQuat(Cross.X, Cross.Y, Cross.Z, 1.0f + Dot).GetNormalized();
 }
 
 FQuat FQuat::operator*(const FQuat& Other) const
 {
-    return {
+    return FQuat(
         W * Other.X + X * Other.W + Y * Other.Z - Z * Other.Y,
         W * Other.Y - X * Other.Z + Y * Other.W + Z * Other.X,
         W * Other.Z + X * Other.Y - Y * Other.X + Z * Other.W,
-        W * Other.W - X * Other.X - Y * Other.Y - Z * Other.Z,
-    };
+        W * Other.W - X * Other.X - Y * Other.Y - Z * Other.Z);
 }
 
 FVector FQuat::RotateVector(const FVector& Vector) const
 {
     // V' = V + 2W(Q x V) + Q x (2(Q x V)), with Q the axis part
-    const FVector Axis{X, Y, Z};
+    const FVector Axis = FVector(X, Y, Z);
     const FVector Twice = FVector::CrossProduct(Axis, Vector) * 2.0f;
     return Vector + Twice * W + FVector::CrossProduct(Axis, Twice);
 }
@@ -47,12 +46,16 @@ FQuat FQuat::GetNormalized() const
         return Identity();
     }
     const float Scale = 1.0f / FMath::Sqrt(SquaredLength);
-    return {X * Scale, Y * Scale, Z * Scale, W * Scale};
+    return FQuat(X * Scale, Y * Scale, Z * Scale, W * Scale);
 }
 
 FQuat FQuat::GetYawOnly() const
 {
-    return FRotator{.Pitch = 0.0f, .Yaw = ToRotator().Yaw, .Roll = 0.0f}.ToQuat();
+    FRotator YawOnly;
+    YawOnly.Pitch = 0.0f;
+    YawOnly.Yaw = ToRotator().Yaw;
+    YawOnly.Roll = 0.0f;
+    return YawOnly.ToQuat();
 }
 
 FRotator FQuat::ToRotator() const
@@ -66,15 +69,15 @@ FRotator FQuat::ToRotator() const
 
     if (SingularityTest < -SingularityThreshold)
     {
-        return {-90.0f, Yaw, FRotator::NormalizeAxis(-Yaw - 2.0f * FMath::RadiansToDegrees(FMath::Atan2(X, W)))};
+        return FRotator(-90.0f, Yaw, FRotator::NormalizeAxis(-Yaw - 2.0f * FMath::RadiansToDegrees(FMath::Atan2(X, W))));
     }
     if (SingularityTest > SingularityThreshold)
     {
-        return {90.0f, Yaw, FRotator::NormalizeAxis(Yaw - 2.0f * FMath::RadiansToDegrees(FMath::Atan2(X, W)))};
+        return FRotator(90.0f, Yaw, FRotator::NormalizeAxis(Yaw - 2.0f * FMath::RadiansToDegrees(FMath::Atan2(X, W))));
     }
     const float Pitch = FMath::RadiansToDegrees(FMath::Asin(FMath::Clamp(2.0f * SingularityTest, -1.0f, 1.0f)));
     const float Roll = FMath::RadiansToDegrees(FMath::Atan2(-2.0f * (W * X + Y * Z), 1.0f - 2.0f * (X * X + Y * Y)));
-    return {Pitch, Yaw, Roll};
+    return FRotator(Pitch, Yaw, Roll);
 }
 
 FQuat FQuat::Slerp(const FQuat& A, const FQuat& B, float Alpha)
@@ -85,7 +88,7 @@ FQuat FQuat::Slerp(const FQuat& A, const FQuat& B, float Alpha)
     if (Cosine < 0.0f)
     {
         Cosine = -Cosine;
-        Target = {-B.X, -B.Y, -B.Z, -B.W};
+        Target = FQuat(-B.X, -B.Y, -B.Z, -B.W);
     }
 
     // Almost the same rotation: a straight blend is exact enough and avoids dividing by zero
@@ -98,7 +101,7 @@ FQuat FQuat::Slerp(const FQuat& A, const FQuat& B, float Alpha)
         FromA = FMath::Sin((1.0f - Alpha) * Angle) / SinAngle;
         FromB = FMath::Sin(Alpha * Angle) / SinAngle;
     }
-    return FQuat{A.X * FromA + Target.X * FromB, A.Y * FromA + Target.Y * FromB, A.Z * FromA + Target.Z * FromB, A.W * FromA + Target.W * FromB}.GetNormalized();
+    return FQuat(A.X * FromA + Target.X * FromB, A.Y * FromA + Target.Y * FromB, A.Z * FromA + Target.Z * FromB, A.W * FromA + Target.W * FromB).GetNormalized();
 }
 
 bool FQuat::Equals(const FQuat& Other, float Tolerance) const
@@ -117,22 +120,22 @@ FQuat FQuat::FromAxes(const FVector& X, const FVector& Y, const FVector& Z)
     if (Trace > 0.0f)
     {
         const float S = FMath::Sqrt(Trace + 1.0f) * 2.0f;
-        Rotation = {(Y.Z - Z.Y) / S, (Z.X - X.Z) / S, (X.Y - Y.X) / S, 0.25f * S};
+        Rotation = FQuat((Y.Z - Z.Y) / S, (Z.X - X.Z) / S, (X.Y - Y.X) / S, 0.25f * S);
     }
     else if (X.X > Y.Y && X.X > Z.Z)
     {
         const float S = FMath::Sqrt(1.0f + X.X - Y.Y - Z.Z) * 2.0f;
-        Rotation = {0.25f * S, (Y.X + X.Y) / S, (Z.X + X.Z) / S, (Y.Z - Z.Y) / S};
+        Rotation = FQuat(0.25f * S, (Y.X + X.Y) / S, (Z.X + X.Z) / S, (Y.Z - Z.Y) / S);
     }
     else if (Y.Y > Z.Z)
     {
         const float S = FMath::Sqrt(1.0f + Y.Y - X.X - Z.Z) * 2.0f;
-        Rotation = {(Y.X + X.Y) / S, 0.25f * S, (Z.Y + Y.Z) / S, (Z.X - X.Z) / S};
+        Rotation = FQuat((Y.X + X.Y) / S, 0.25f * S, (Z.Y + Y.Z) / S, (Z.X - X.Z) / S);
     }
     else
     {
         const float S = FMath::Sqrt(1.0f + Z.Z - X.X - Y.Y) * 2.0f;
-        Rotation = {(Z.X + X.Z) / S, (Z.Y + Y.Z) / S, 0.25f * S, (X.Y - Y.X) / S};
+        Rotation = FQuat((Z.X + X.Z) / S, (Z.Y + Y.Z) / S, 0.25f * S, (X.Y - Y.X) / S);
     }
     return Rotation.GetNormalized();
 }

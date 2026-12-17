@@ -2,8 +2,7 @@
 
 #include "Math/FColor.h"
 
-// A color in linear light, as lighting adds and scales it: each channel in proportion to the
-// light's energy, with no upper limit
+// A color in linear light, each channel proportional to light energy with no upper limit
 struct FLinearColor final
 {
 public: // Functions
@@ -11,18 +10,18 @@ public: // Functions
     [[nodiscard]] static FLinearColor FromColor(FColor Color);
 
     /** This color with every channel times Scale */
-    [[nodiscard]] constexpr FLinearColor operator*(float Scale) const { return {R * Scale, G * Scale, B * Scale, A}; }
+    [[nodiscard]] constexpr FLinearColor operator*(float Scale) const { return FLinearColor(R * Scale, G * Scale, B * Scale, A); }
 
     /** This color filtered by Other, channel by channel, as a surface of color Other reflects it */
     [[nodiscard]] constexpr FLinearColor operator*(const FLinearColor& Other) const
     {
-        return {R * Other.R, G * Other.G, B * Other.B, A * Other.A};
+        return FLinearColor(R * Other.R, G * Other.G, B * Other.B, A * Other.A);
     }
 
     /** The light of this color and Other together */
     [[nodiscard]] constexpr FLinearColor operator+(const FLinearColor& Other) const
     {
-        return {R + Other.R, G + Other.G, B + Other.B, A};
+        return FLinearColor(R + Other.R, G + Other.G, B + Other.B, A);
     }
 
 public: // Variables

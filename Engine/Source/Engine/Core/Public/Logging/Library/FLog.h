@@ -11,14 +11,7 @@
 #include "Threading/MMutex.h"
 #include "Threading/TAtomic.h"
 
-// Writes log lines to the console
-//
-//     FLog::Info(LogSandbox, "Loaded {} levels.", LevelCount);
-//     FLog::Warning(LogSandbox, "Health is {} of {}.", Health, MaxHealth);
-//
-// A line looks like "[   1.234] Sandbox: Warning: Health is 10 of 100.". Info and
-// Verbose go to standard output; Warning and Error go to standard error. Safe to call
-// from any thread
+// Writes log lines to the console; thread-safe
 class FLog final
 {
 public: // Functions
@@ -52,8 +45,8 @@ public: // Functions
         Log(ELogLevel::Error, Category, Format, Forward<ArgTypes>(Arguments)...);
     }
 
-    /** Writes Message as a warning when it differs from Last, the message this caller wrote before, and keeps it in Last, so a problem that stays is written once */
-    static void WarningOnChange(const FLogCategory& Category, FString& Last, FString Message);
+    /** Warns once when Message differs from Last, so a lasting problem logs once */
+    static void WarningOnChange(const FLogCategory& Category, FString& Last, FStringView Message);
 
     /** Writes an already formatted message */
     static void Write(ELogLevel Level, const FLogCategory& Category, FStringView Message);

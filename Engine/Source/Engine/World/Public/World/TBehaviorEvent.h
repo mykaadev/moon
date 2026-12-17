@@ -4,10 +4,7 @@
 #include "World/MBehavior.h"
 #include "World/MWorld.h"
 
-// Functions of behaviors that run when something happens, such as a touch. A binding goes on
-// its own once its behavior is gone
-//
-//     Events.OnTouchBegin.Add(this, &MShip::OnTouched);
+// Functions of behaviors that run when something happens, such as a touch
 template <typename... ArgumentTypes>
 class TBehaviorEvent final
 {
@@ -17,8 +14,13 @@ public: // Functions
     void Add(BehaviorType* Behavior, void (BehaviorType::*Method)(ArgumentTypes...))
     {
         static_assert(TIsDerivedFrom<BehaviorType, MBehavior>, "TBehaviorEvent binds functions of behaviors.");
-        Bindings.Add({.Serial = Behavior->GetSerial(), .Call = [Method](MBehavior& Target, ArgumentTypes... Arguments)
-        { (static_cast<BehaviorType&>(Target).*Method)(Arguments...); }});
+        FBinding Binding;
+        Binding.Serial = Behavior->GetSerial();
+        Binding.Call = [Method](MBehavior& Target, ArgumentTypes... Arguments)
+        {
+            (static_cast<BehaviorType&>(Target).*Method)(Arguments...);
+        };
+        Bindings.Add(MoveTemp(Binding));
     }
 
     /** Removes every binding of Behavior */
@@ -32,7 +34,7 @@ public: // Functions
     /** True when nothing is bound */
     [[nodiscard]] bool IsEmpty() const { return Bindings.IsEmpty(); }
 
-    /** Runs the bound functions of the on behaviors with active entities, in bind order; firing does not mark the holding component changed */
+    /** Runs the bound functions of behaviors on active entities in bind order */
     void Broadcast(const MWorld& World, ArgumentTypes... Arguments) const
     {
         Bindings.RemoveAll([&World](const FBinding& Binding)

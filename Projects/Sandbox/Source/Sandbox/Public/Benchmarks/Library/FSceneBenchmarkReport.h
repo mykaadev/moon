@@ -3,17 +3,13 @@
 #include "Benchmarks/BenchmarksTypes.h"
 #include "CoreMinimal.h"
 
-// The scene benchmarks' report: reads each scene's own report, and writes all of them as one
-// Markdown table, each scene's frame time beside its change from an earlier run
-//
-//     const TArray<FSceneBenchmark> Earlier = FSceneBenchmarkReport::ReadFolder(EarlierFolder);
-//     FFileSystem::WriteTextFile(MarkdownPath, FSceneBenchmarkReport::WriteMarkdown(Results, Earlier, Heading));
+// The scene benchmarks' report: reads each scene's report and writes one Markdown table
 class FSceneBenchmarkReport final
 {
 public: // Functions
     FSceneBenchmarkReport() = delete;
 
-    /** The benchmark of one scene's run from its report at Path, the scene named by its Scene note; failed when the run measured a scene still loading */
+    /** The benchmark of one scene's run from its report at Path */
     [[nodiscard]] static TResult<FSceneBenchmark> Read(FStringView Path);
 
     /** Every scene report in Folder; empty when there is none */
@@ -28,7 +24,7 @@ public: // Functions
     /** The run in Earlier of Result's scene, when both passed; null when there is none */
     [[nodiscard]] static const FSceneBenchmark* FindEarlier(const FSceneBenchmark& Result, TArrayView<const FSceneBenchmark> Earlier);
 
-    /** Results as a Markdown table under Heading, with each average frame's change from Earlier in percent */
+    /** Results as a Markdown table under Heading, with each frame's change from Earlier */
     [[nodiscard]] static FString WriteMarkdown(
         TArrayView<const FSceneBenchmark> Results, TArrayView<const FSceneBenchmark> Earlier, FStringView Heading);
 

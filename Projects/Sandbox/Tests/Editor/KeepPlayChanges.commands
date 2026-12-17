@@ -1,0 +1,45 @@
+# A value tuned while the game plays can be kept: Stop offers it, Keep sets it in the scene as one undo step, and what the
+# game changed itself stays out
+scene.open --scene=Scenes/Rendering/LightReference
+entity.create --name=Tuned --location=[0, 0, 100]
+select Tuned
+play.start
+script.wait --frames=4
+script.mouse --panel=Scene.Details --at=250,182 --do=double
+script.wait --frames=6
+script.key Ctrl A
+script.type 4
+script.key Return
+script.wait --frames=5
+script.expect --entity=Tuned --path=Transform.Local.Scale --value=[4.0, 1.0, 1.0]
+play.stop
+script.wait --frames=4
+script.expect --entity=Tuned --path=Transform.Local.Scale --value=[1.0, 1.0, 1.0]
+script.mouse --panel=Scene.Details --at=437,659 --do=left
+script.wait --frames=4
+script.expect --entity=Tuned --path=Transform.Local.Scale --value=[4.0, 1.0, 1.0]
+edit.undo
+script.expect --entity=Tuned --path=Transform.Local.Scale --value=[1.0, 1.0, 1.0]
+
+# The same for an entity moved with the gizmo, here in the paused game and seen from the editor's own view; play.keep does
+# what the button does
+play.start
+script.wait --frames=4
+play.pause
+play.eject
+select Tuned
+script.wait --frames=4
+script.expect --front=Scene.Details
+script.mouse --panel=Scene.Viewport --at=719,345 --do=down
+script.wait --frames=3
+script.mouse --panel=Scene.Viewport --at=719,300 --do=move
+script.wait --frames=3
+script.mouse --panel=Scene.Viewport --at=719,250 --do=move
+script.wait --frames=3
+script.mouse --panel=Scene.Viewport --at=719,250 --do=up
+script.wait --frames=4
+script.expect --entity=Tuned --moved
+play.stop
+script.wait --frames=4
+play.keep
+edit.undo

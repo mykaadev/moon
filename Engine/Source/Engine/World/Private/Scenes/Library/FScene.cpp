@@ -10,7 +10,10 @@
 MEntity FScene::FindSettings(MWorld& World)
 {
     MEntity Found;
-    const auto KeepFirst = [&Found](MEntity Entity, const FSceneSettingsComponent&) { Found = Found.IsValid() ? Found : Entity; };
+    const auto KeepFirst = [&Found](MEntity Entity, const FSceneSettingsComponent&)
+    {
+        Found = Found.IsValid() ? Found : Entity;
+    };
     World.Each<FSceneSettingsComponent>(KeepFirst);
     return Found;
 }
@@ -53,14 +56,23 @@ FString FScene::WriteEntity(MEntity Entity, const MComponentRegistry& Types)
 
 FString FScene::WriteObject(MEntity Entity, const MComponentRegistry& Types, MPrefabLibrary* Prefabs)
 {
-    const FPrefabLinkComponent* const Link = Entity.Find<FPrefabLinkComponent>();
+    const FPrefabLinkComponent* const Link = Entity.FindComponent<FPrefabLinkComponent>();
     if (Link == nullptr || !Link->Path.IsEmpty() || Prefabs == nullptr)
     {
         return WriteEntity(Entity, Types);
     }
 
-    // An instance's root: the prefab in the header, what differs from the prefab's root, then what it changed on its other entities
-    return FSceneText::WriteHeader(Entity, Link->Prefab.ToString()) + FSceneText::WriteComponents(Entity, Prefabs->FindPath(Link->Prefab, ""), Types, "Components") + FSceneText::WriteOverrides(Entity, Link->Prefab, Types, *Prefabs);
+    // An instance read without its prefab has nothing to compare with
+    const FString Header = FSceneText::WriteHeader(Entity, Link->Prefab.ToString());
+    const FUnreadObjectComponent* const Unread = Entity.FindComponent<FUnreadObjectComponent>();
+    if (Unread != nullptr && Unread->bPrefabMissing)
+    {
+        return Header + FSceneText::WriteUnreadInstance(Entity, *Unread, Types);
+    }
+
+    // An instance root: the prefab in the header, then its differences from the prefab
+    return Header + FSceneText::WriteComponents(Entity, Prefabs->FindPath(Link->Prefab, ""), Types, "Components") + FSceneText::WriteOverrides(Entity, Link->Prefab, Types, *Prefabs)
+        + (Unread != nullptr ? FSceneText::WriteUnreadOverrides(Entity, *Unread) : FString());
 }
 
 TArray<MEntity> FScene::GetObjectEntities(MWorld& World)
@@ -82,7 +94,7 @@ TResult<TArray<MEntity>> FScene::CopyObjects(TArrayView<const MEntity> AllSource
     TArray<MEntity> Sources;
     for (const MEntity Source : AllSources)
     {
-        if (!Source.Has<FGeneratedComponent>())
+        if (!Source.HasComponent<FGeneratedComponent>())
         {
             Sources.Add(Source);
         }
@@ -99,7 +111,7 @@ TResult<TArray<MEntity>> FScene::CopyObjects(TArrayView<const MEntity> AllSource
         Made.Add(*Copy);
     }
 
-    // Then the values: each entity gets exactly its source's, with references among the copies pointing at the copies
+    // Then the values: each entity gets its source's, references pointing at copies
     for (int32 Index = 0; Index < Made.Num(); ++Index)
     {
         for (const MEntity Member : Members[Index])
@@ -125,7 +137,7 @@ TResult<MEntity> FScene::MakeCopy(MEntity Source, MWorld& Into, MPrefabLibrary* 
 {
     // An instance's root makes its whole instance, each entity with the id its path gives
     const FEntityId NewId = FEntityId::New();
-    const FPrefabLinkComponent* const Link = Source.Find<FPrefabLinkComponent>();
+    const FPrefabLinkComponent* const Link = Source.FindComponent<FPrefabLinkComponent>();
     if (Link != nullptr && Link->Path.IsEmpty() && Prefabs != nullptr)
     {
         const TResult<MEntity> Instance = Prefabs->Instantiate(Into, Link->Prefab, MEntity(), NewId);
@@ -133,7 +145,11 @@ TResult<MEntity> FScene::MakeCopy(MEntity Source, MWorld& Into, MPrefabLibrary* 
         OutMembers = MPrefabLibrary::GetInstanceEntities(Source);
         for (const MEntity Member : OutMembers)
         {
-            Ids.Add(Member.GetId(), MPrefabLibrary::GetInstanceId(NewId, Member.Get<FPrefabLinkComponent>().Path));
+            Ids.Add(Member.GetId(), MPrefabLibrary::GetInstanceId(NewId, Member.GetComponent<FPrefabLinkComponent>().Path));
+        }
+        if (const FUnreadObjectComponent* const Unread = Source.FindComponent<FUnreadObjectComponent>(); Unread != nullptr && !Unread->Object.IsEmpty())
+        {
+            Instance->FindOrAddComponent<FUnreadObjectComponent>().Object = Unread->Object;
         }
         return *Instance;
     }
@@ -159,7 +175,7 @@ void FScene::CopyEntity(MEntity From, MEntity To, const MComponentRegistry& Type
     To.SetName(From.GetName());
     To.SetFolder(From.GetFolder());
     To.SetActive(From.IsActiveSelf());
-    MComponentRegistry::Validate(To);
+    MComponentRegistry::ValidateBehaviors(To);
 }
 
 void FScene::LinkParents(TArrayView<const MEntity> Sources, TArrayView<const MEntity> Copies, MWorld& World, const TMap<FEntityId, FEntityId>& Ids)
@@ -222,7 +238,11 @@ TResult<TArray<MEntity>> FScene::ReadObjects(MWorld& World, const MComponentRegi
         const MEntity Parent = ParentId.IsSet() ? World.FindById(ParentId.GetValue()) : MEntity();
         if (!Parent.IsValid() || !Entity.SetParent(Parent))
         {
-            FLog::Warning(LogScene, "'{}' names a parent, {}, that is not in the scene. It stays without one.", Entity.GetName(), Parents[Index]);
+            FLog::Warning(LogScene, "'{}' names a parent, {}, that is not in the scene. It stays without one here; saving the scene keeps the parent's id.", Entity.GetName(), Parents[Index]);
+            if (!Parent.IsValid())
+            {
+                Entity.FindOrAddComponent<FUnreadObjectComponent>().Parent = ParentId.Get(FEntityId());
+            }
         }
     }
     World.RefreshTransforms();
@@ -243,27 +263,34 @@ TResult<TArray<MEntity>> FScene::ReadEntities(MWorld& World, const MComponentReg
     return Entities;
 }
 
+TResult<TArray<FString>> FScene::ListObjectFiles(FStringView SceneFile)
+{
+    const FString Directory = GetObjectsDirectory(SceneFile);
+    if (!FFileSystem::IsDirectory(Directory))
+    {
+        return TArray<FString>();
+    }
+    TResult<TArray<FString>> Files = FFileSystem::ListFiles(Directory);
+    ENGINE_RETURN_IF_ERROR(Files);
+    Files->RemoveAll([](const FString& File)
+    {
+        return !FPath::GetExtension(File).Equals(ObjectExtension, ECaseSensitivity::Insensitive);
+    });
+    Files->Sort();
+    return Files;
+}
+
 TResult<TArray<FString>> FScene::ReadObjectFiles(FStringView SceneFile)
 {
     if (!FFileSystem::IsFile(SceneFile))
     {
         return MakeError("There is no scene file '{}'.", SceneFile);
     }
-    TArray<FString> Texts;
-    const FString Directory = GetObjectsDirectory(SceneFile);
-    if (!FFileSystem::IsDirectory(Directory))
-    {
-        return Texts;
-    }
-    TResult<TArray<FString>> Files = FFileSystem::ListFiles(Directory);
+    const TResult<TArray<FString>> Files = ListObjectFiles(SceneFile);
     ENGINE_RETURN_IF_ERROR(Files);
-    Files->Sort();
+    TArray<FString> Texts;
     for (const FString& File : *Files)
     {
-        if (!FPath::GetExtension(File).Equals(ObjectExtension, ECaseSensitivity::Insensitive))
-        {
-            continue;
-        }
         TResult<FString> Text = FFileSystem::ReadTextFile(File);
         ENGINE_RETURN_IF_ERROR(Text);
         Texts.Add(MoveTemp(*Text));

@@ -7,18 +7,18 @@
 #include "Input/MInputActions.h"
 #include "World/MSubsystem.h"
 
-// The input devices of the current frame and the actions made of them: the keys, the mouse
-// buttons, the first gamepad, and the actions of the .input files the game adds. Gameplay
-// reads actions; tools and quick tests can read keys
-//
-//     MInput& Input = *GetWorld().GetSubsystem<MInput>();
-//     Thrust = Input.FindAction("Thrust");          // once, such as in OnSetup
-//     if (Input.IsActionActive(Thrust)) { ... }
+// The input devices of the current frame and the actions made of them
 class MInput final : public MSubsystem
 {
 public: // Functions
+    /** Registers the input with Types as a subsystem of the session, run at the start of each frame */
+    static void RegisterSubsystem(class MComponentRegistry& Types);
+
     /** No devices down and no actions */
     MInput() = default;
+
+    /** Disconnects, unless the session did so already */
+    ~MInput() override;
 
     MInput(const MInput&) = delete;
     MInput& operator=(const MInput&) = delete;
@@ -38,32 +38,28 @@ public: // Functions
     /** True only in the frame the mouse button went down */
     [[nodiscard]] bool WasMouseButtonPressed(EMouseButton Button) const;
 
-    /** How far the mouse moved in this frame, X right and Y down, in window pixels with the system's mouse speed
-     *  applied where the platform allows. It keeps counting while the mouse is captured and the cursor stands still */
+    /** How far the mouse moved this frame, X right and Y down, in window pixels, held or not */
     [[nodiscard]] FVector2 GetMouseMotion() const { return MouseMotion; }
 
-    /** Asks to hold the mouse in the next frame: the cursor hides and stays where it is, and only the motion reads. Ask
-     *  in every frame it should stay held, from a per-frame update rather than a fixed step; a frame without the
-     *  request lets it go */
+    /** Asks to hold the mouse next frame; ask every frame it should stay held */
     void CaptureMouse() { bCaptureAsked = true; }
 
     /** True while the mouse is held, from the frame after the request */
     [[nodiscard]] bool IsMouseCaptured() const { return bMouseCaptured; }
 
-    /** Adds the contexts and actions of an .input file. Fails when a context name is taken or an action changes type */
+    /** Adds the contexts and actions of an .input file */
     TResult<void> AddActions(const FInputActionSet& Set);
 
     /** Loads the .input asset Id of Assets and adds its contexts and actions */
     TResult<void> AddActions(const class MAssetRegistry& Assets, FAssetId Id);
 
-    /** Removes every context and action; ids found before turn invalid. An editor clears them when a game it plays
-     *  stops */
+    /** Removes every context and action; ids found before turn invalid */
     void ClearActions();
 
     /** The action named Name; an invalid id when there is none */
     [[nodiscard]] FInputActionId FindAction(FStringView Name) const;
 
-    /** Fails with the first of Names that is not an action, so a game checks its .input file once at start */
+    /** Fails with the first of Names that is not an action */
     [[nodiscard]] TResult<void> RequireActions(TArrayView<const FStringView> Names) const;
 
     /** Turns a context on, so its bindings are read. Returns false when there is no such context */
@@ -84,14 +80,13 @@ public: // Functions
     /** True in the frame the action stops firing */
     [[nodiscard]] bool WasActionReleased(FInputActionId Action) const;
 
-    /** The value of a one-axis action, from -1 to 1 */
+    /** The value of a one-axis action, from -1 to 1 for Axis1D */
     [[nodiscard]] float GetAxis(FInputActionId Action) const;
 
-    /** The value of a 2D action, no longer than 1; X is right, Y is forward */
+    /** The value of a 2D action: X right, Y forward or up; at most length 1 for Axis2D */
     [[nodiscard]] FVector2 GetAxis2D(FInputActionId Action) const;
 
-    /** Mutes the actions, or lets them be read again: while muted every action is idle, as in an editor that runs the
-     *  game without giving it the controls. The keys and buttons still read for tools */
+    /** Mutes the actions or lets them be read again; keys and buttons still read for tools */
     void SetActionsMuted(bool bMuted) { bActionsMuted = bMuted; }
 
     /** True while the actions are muted */
@@ -109,23 +104,29 @@ public: // Functions
     /** The name of Key as a US keyboard shows it, such as "F1", "A" or "Space", for menus and hints */
     [[nodiscard]] static FStringView GetKeyName(EKey Key);
 
-    /** The inputs that drive Action, for people: its keys, or its gamepad inputs while a gamepad is connected, such as
-     *  "W / Up" */
+    /** The inputs that drive Action, for people, such as "W / Up" */
     [[nodiscard]] FString GetActionKeys(FInputActionId Action) const;
 
-    /** Remembers this frame's state as the previous frame's, clears the motion, and holds the mouse when the last frame
-     *  asked. The application calls it before reading the frame's events */
+    /** Remembers this frame's state as previous, clears motion and wheel */
     void BeginFrame();
 
-    /**
-     * Reads the platform's events: hands each to UI, and to the devices what the UI does not keep;
-     * the ToolKeys that are set still reach the devices while the UI has the keyboard. Then holds the mouse in
-     * Window while the input holds it. Returns true when the window was asked to close
-     */
-    [[nodiscard]] bool PollEvents(class MUIContext& UI, class MWindow& Window, TArrayView<const TOptional<EKey>> ToolKeys);
+    /** Listens to Window's events, except what the UI keeps; ToolKeys always get through */
+    void ListenTo(class MWindow& InWindow, TArray<EKey> InToolKeys);
+
+    /** Listens to every event of Window, also what the UI keeps; it never holds the mouse */
+    void ListenToAll(class MWindow& InWindow);
+
+    /** The input that went down this frame, for picking one by pressing it; nothing when none did */
+    [[nodiscard]] TOptional<FInputSource> FindPressed(bool bWholeSticks) const;
+
+    /** Closes the gamepad and stops listening to the window; the session ends first */
+    void Deinitialize() override;
 
     /** Adds Motion to this frame's mouse motion */
     void OnMouseMotion(FVector2 Motion);
+
+    /** Adds Notches to how far the wheel turned away from the user in this frame */
+    void OnMouseWheel(float Notches);
 
     /** Records that the key with the platform Scancode went down or up */
     void OnKeyEvent(uint32 Scancode, bool bIsDown);
@@ -139,21 +140,30 @@ public: // Functions
     /** Closes the gamepad with the platform id InstanceId, and opens another one when there is one */
     void OnGamepadRemoved(uint32 InstanceId);
 
-    /** Closes the gamepad. The application calls it before it shuts the platform layer down */
-    void CloseGamepad();
-
     /** Marks every key and button as up, and lets the mouse go */
     void ReleaseAll();
 
-    /** Reads the gamepad, then evaluates the actions. DeltaTime is the real time since the last frame, in seconds */
-    void UpdateActions(float DeltaTime);
+    /** Reads the gamepad, then evaluates the actions */
+    void OnFrame(float DeltaTime) override;
 
     /** The key for a platform scancode, or nothing for a key that has no EKey */
     [[nodiscard]] static TOptional<EKey> FindKey(uint32 Scancode);
 
 private:
-    /** True when the key with the platform Scancode is one of the ToolKeys that are set */
-    [[nodiscard]] static bool IsToolKey(uint32 Scancode, TArrayView<const TOptional<EKey>> ToolKeys);
+    /** Hands a platform event to the devices, unless the UI keeps it */
+    void OnWindowEvent(const union SDL_Event& Event);
+
+    /** True when the key with the platform Scancode is one of the tool keys */
+    [[nodiscard]] bool IsToolKey(uint32 Scancode) const;
+
+    /** Asks the window, when there is one, to hold the mouse while the input holds it */
+    void AskWindowHold();
+
+    /** Opens the first gamepad that is connected, when there is one */
+    void OpenFirstGamepad();
+
+    /** Closes the gamepad */
+    void CloseGamepad();
 
     /** The array index of Key. Checks that Key is a real key */
     [[nodiscard]] static int32 ToIndex(EKey Key);
@@ -167,6 +177,12 @@ private: // Variables
 
     /** The devices in the previous frame */
     FInputDeviceState Previous;
+
+    /** True for each key that a hand holds right now */
+    TStaticArray<bool, FInputDeviceState::KeyCount> HeldKeys;
+
+    /** True for each mouse button that a hand holds right now */
+    TStaticArray<bool, FInputDeviceState::MouseButtonCount> HeldMouseButtons;
 
     /** The actions of the .input files */
     MInputActions Actions;
@@ -184,11 +200,23 @@ private: // Variables
     bool bActionsMuted = false;
 
     /** The mouse's motion in this frame */
-    FVector2 MouseMotion{};
+    FVector2 MouseMotion;
 
     /** True when this frame asked to hold the mouse */
     bool bCaptureAsked = false;
 
     /** True while the mouse is held */
     bool bMouseCaptured = false;
+
+    /** The window whose events the input reads, or null */
+    class MWindow* Window = nullptr;
+
+    /** True when the input also hears what the UI keeps */
+    bool bHearsAll = false;
+
+    /** The id of the input's listener on the window's events */
+    uint32 EventListenerId = 0;
+
+    /** Keys that reach the devices while the UI has the keyboard, such as the developer tools' keys */
+    TArray<EKey> ToolKeys;
 };

@@ -2,8 +2,8 @@
 
 #include <doctest/doctest.h>
 
-// A kind the binary tests store
-enum class EBinaryTestKind : uint8
+// A type the binary tests store
+enum class EBinaryTestType : uint8
 {
     /** A plain rock */
     Rock,
@@ -37,7 +37,7 @@ struct FBinaryTestPart final
     [[nodiscard]] bool operator==(const FBinaryTestPart& Other) const = default;
 };
 
-// Every kind of member the binary data holds
+// Every type of member the binary data holds
 struct FBinaryTestValue final
 {
     /** A bool */
@@ -47,7 +47,7 @@ struct FBinaryTestValue final
     int64 Count = 0;
 
     /** An enum */
-    EBinaryTestKind Kind = EBinaryTestKind::Rock;
+    EBinaryTestType Type = EBinaryTestType::Rock;
 
     /** A fixed array */
     TStaticArray<float, 3> Weights;
@@ -97,7 +97,7 @@ public: // Functions
         FBinaryTestValue Value;
         Value.bVisible = true;
         Value.Count = -1234567890123;
-        Value.Kind = EBinaryTestKind::Crystal;
+        Value.Type = EBinaryTestType::Crystal;
         Value.Weights[0] = 0.25f;
         Value.Weights[2] = 4.0f;
         Value.Flags[1] = 9;
@@ -113,14 +113,14 @@ TEST_CASE("Binary data reads back exactly as it was written, and plain numbers k
     TArray<uint8> Bytes;
     FBinary::Write(Bytes, Value);
 
-    FBinary::FReader Reader{Bytes};
+    FBinary::FReader Reader = FBinary::FReader(Bytes);
     FBinaryTestValue Copy;
     REQUIRE(FBinary::Read(Reader, Copy));
     CHECK(Reader.GetLeft() == 0);
     CHECK(Copy == Value);
 
     TArray<uint8> PointBytes;
-    FBinary::Write(PointBytes, FBinaryTestPoint{1.0f, 2});
+    FBinary::Write(PointBytes, FBinaryTestPoint(1.0f, 2));
     CHECK(PointBytes.Num() == static_cast<int32>(sizeof(FBinaryTestPoint)));
 }
 
@@ -130,21 +130,21 @@ TEST_CASE("Binary data that is cut short or damaged fails to read")
     FBinary::Write(Bytes, FBinaryTest::MakeValue());
     for (int32 Length = 0; Length < Bytes.Num(); ++Length)
     {
-        FBinary::FReader Reader{TArrayView<const uint8>(Bytes.GetData(), Length)};
+        FBinary::FReader Reader = FBinary::FReader(TArrayView<const uint8>(Bytes.GetData(), Length));
         FBinaryTestValue Copy;
         CHECK_FALSE(FBinary::Read(Reader, Copy));
     }
 
     // A bool is one byte, 0 or 1
     const TArray<uint8> NotBool = {2};
-    FBinary::FReader BoolReader{NotBool};
+    FBinary::FReader BoolReader = FBinary::FReader(NotBool);
     bool bValue = false;
     CHECK_FALSE(FBinary::Read(BoolReader, bValue));
 
     // A list longer than the bytes left is refused before anything is made for it
     TArray<uint8> LongList;
     FBinary::Write(LongList, int32{1000000});
-    FBinary::FReader ListReader{LongList};
+    FBinary::FReader ListReader = FBinary::FReader(LongList);
     TArray<uint16> Indices;
     CHECK_FALSE(FBinary::Read(ListReader, Indices));
 
@@ -152,13 +152,13 @@ TEST_CASE("Binary data that is cut short or damaged fails to read")
     TArray<uint8> WideList;
     FBinary::Write(WideList, int32{10});
     WideList.SetNum(WideList.Num() + 20);
-    FBinary::FReader WideReader{WideList};
+    FBinary::FReader WideReader = FBinary::FReader(WideList);
     TArray<FBinaryTestPoint> Points;
     CHECK_FALSE(FBinary::Read(WideReader, Points));
     CHECK(Points.Num() == 0);
 
     // A reader that fails to take bytes stays where it was
-    FBinary::FReader Short{Bytes};
+    FBinary::FReader Short = FBinary::FReader(Bytes);
     uint8 Buffer[4] = {};
     Short.Offset = Bytes.Num() - 2;
     CHECK_FALSE(Short.Take(Buffer, 4));

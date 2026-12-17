@@ -10,7 +10,7 @@
 
 #include <box3d/box3d.h>
 
-/** How far, as a share of its radius, a point of a ball or capsule piece may lie from the fitted shape before the piece is a hull instead */
+/** How far, as a share of its radius, a point may lie from a fitted round shape */
 static constexpr float RoundTolerance = 0.1f;
 
 MPhysics3D::MCollisions::MCollisions(MJobSystem* InJobs, MAssetLoader* InLoader)
@@ -43,12 +43,11 @@ void MPhysics3D::MCollisions::Prepare(TArrayView<const MEntity> Entities)
 
 TArray<MPhysics3D::MCollisions::FWanted> MPhysics3D::MCollisions::FindWanted(TArrayView<const MEntity> Entities)
 {
-    // What each mesh is asked for, when its art gives no pieces: the triangles or one hull; a mesh made already,
-    // with what is asked for, is left out, so a moving body costs nothing here
+    // What each mesh without art pieces is asked for: triangles or one hull
     TArray<FWanted> Wanted;
     for (const MEntity Entity : Entities)
     {
-        const FCollider3DComponent* const Collider = WantsBody(Entity) ? Entity.Find<FCollider3DComponent>() : nullptr;
+        const FCollider3DComponent* const Collider = WantsBody(Entity) ? Entity.FindComponent<FCollider3DComponent>() : nullptr;
         if (Collider == nullptr || Collider->Shape != ECollider3DShape::Mesh)
         {
             continue;
@@ -58,7 +57,7 @@ TArray<MPhysics3D::MCollisions::FWanted> MPhysics3D::MCollisions::FindWanted(TAr
         {
             continue;
         }
-        const FBody3DComponent* const Settings = Entity.Find<FBody3DComponent>();
+        const FBody3DComponent* const Settings = Entity.FindComponent<FBody3DComponent>();
         const TOptional<FBody3DComponent> Body =
             Settings != nullptr ? TOptional<FBody3DComponent>(*Settings) : TOptional<FBody3DComponent>();
         TUniquePtr<FAssetCollision>& Made = Collisions.FindOrAdd(Key);
@@ -79,14 +78,14 @@ TArray<MPhysics3D::MCollisions::FWanted> MPhysics3D::MCollisions::FindWanted(TAr
         {
             continue;
         }
-        Wanted.Add({&Collision, Entity});
+        Wanted.Add(FWanted(&Collision, Entity));
     }
     return Wanted;
 }
 
 TArray<MPhysics3D::MCollisions::FAssetCollision*> MPhysics3D::MCollisions::LoadMeshes(TArrayView<const FWanted> Wanted)
 {
-    // Asked for all at once, then waited for one by one; while a reload runs, a mesh is the copy read before
+    // Asked for all at once, then waited for one by one
     for (const FWanted& Each : Wanted)
     {
         if (!Each.Collision->Mesh.IsValid())
@@ -121,7 +120,7 @@ TArray<MPhysics3D::MCollisions::FAssetCollision*> MPhysics3D::MCollisions::LoadM
 
 void MPhysics3D::MCollisions::BuildAll(TArrayView<FAssetCollision* const> Built)
 {
-    // Each collision on its own worker: a big mesh's hull or triangles take the longest, and the others go on beside it
+    // Each collision on its own worker, so the others go on beside the longest
     const auto BuildRange = [Built](int32 Begin, int32 End, int32)
     {
         for (int32 Index = Begin; Index < End; ++Index)
@@ -268,8 +267,7 @@ void MPhysics3D::MCollisions::MakePieces(FAssetCollision& Collision)
 
 bool MPhysics3D::MCollisions::FitRoundPiece(const FMeshCollision& Source, const FTransform& Node, FPiece& OutPiece)
 {
-    // Fitted in its node's space, along the longest side of the box around its points; a capsule whose points stray from
-    // the fitted one, such as a box named a capsule, is its hull instead
+    // Fitted along the longest side of the point box
     FVector Min = Source.Points[0];
     FVector Max = Source.Points[0];
     for (const FVector& Point : Source.Points)
@@ -279,7 +277,7 @@ bool MPhysics3D::MCollisions::FitRoundPiece(const FMeshCollision& Source, const 
     }
     const FVector Center = (Min + Max) * 0.5f;
     const FVector Half = (Max - Min) * 0.5f;
-    FVector Axis{};
+    FVector Axis;
     float Radius = (Half.X + Half.Y + Half.Z) / 3.0f;
     float Reach = 0.0f;
     if (Source.Shape == EMeshCollisionShape::Capsule)
@@ -313,10 +311,10 @@ bool MPhysics3D::MCollisions::FitRoundPiece(const FMeshCollision& Source, const 
 MPhysics3D::FMeshKey MPhysics3D::MCollisions::GetMeshKey(MEntity Entity, const FCollider3DComponent& Collider)
 {
     // The part the entity draws moves with the entity, so its collision does too
-    const FStaticMeshComponent* const Mesh = Entity.Find<FStaticMeshComponent>();
-    const FAssetId Id = Collider.Mesh.IsValid() ? Collider.Mesh : (Mesh != nullptr ? Mesh->Mesh : FAssetId{});
+    const FStaticMeshComponent* const Mesh = Entity.FindComponent<FStaticMeshComponent>();
+    const FAssetId Id = Collider.Mesh.IsValid() ? Collider.Mesh : (Mesh != nullptr ? Mesh->Mesh : FAssetId());
     const bool bPart = Mesh != nullptr && Mesh->Mesh == Id && !Mesh->Part.IsEmpty();
-    return {.Id = Id, .Part = bPart ? FMeshes::GetPartKey(Mesh->Part) : 0};
+    return FMeshKey(Id, bPart ? FMeshes::GetPartKey(Mesh->Part) : 0);
 }
 
 void MPhysics3D::MCollisions::Report(FMeshKey Key, MEntity Entity, FStringView Why)
@@ -334,22 +332,22 @@ const FGrayImage* MPhysics3D::MCollisions::LoadHeightMap(FAssetId Id, MEntity En
 {
     if (Loader == nullptr)
     {
-        Report({.Id = Id}, Entity, "The physics has no asset loader.");
+        Report(FMeshKey(Id), Entity, "The physics has no asset loader.");
         return nullptr;
     }
     const TResult<TSharedPtr<const FGrayImage>> Loaded = Loader->LoadHeightMap(Id);
     if (Loaded.IsError())
     {
-        Report({.Id = Id}, Entity, Loaded.GetError().Message);
+        Report(FMeshKey(Id), Entity, Loaded.GetError().Message);
         return nullptr;
     }
 
-    // Holding the heights keeps them loaded; a reloaded image is a new copy, whose problems are reported anew
+    // Holding the heights keeps them loaded
     TSharedPtr<const FGrayImage>& Held = HeightMaps.FindOrAdd(Id);
     if (Held != Loaded.GetValue())
     {
         Held = Loaded.GetValue();
-        FailedAssets.Remove({.Id = Id});
+        FailedAssets.Remove(FMeshKey(Id));
     }
     return Held.Get();
 }

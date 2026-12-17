@@ -1,12 +1,18 @@
 #include "ContentChecks/Library/FPhysics3DContentCheck.h"
 
+#include "Assets/FAssetsAssetTypes.h"
 #include "Assets/MAssetLoader.h"
 #include "Assets/MAssetRegistry.h"
+#include "Assets/MAssetTypes.h"
 #include "Components/Data/Components.h"
+#include "Components/MComponentRegistry.h"
+#include "Jobs/MJobSystem.h"
 #include "Physics3D/Components/Physics3DComponents.h"
 #include "Physics3D/MPhysics3D.h"
 #include "Prefabs/MPrefabLibrary.h"
 #include "Scenes/Library/FScene.h"
+#include "World/FWorldAssetTypes.h"
+#include "World/MSession.h"
 #include "World/MWorld.h"
 
 static constexpr float CheckStepTime = 1.0f / 60.0f;
@@ -17,12 +23,13 @@ static constexpr float DropHeight = 10.0f;
 static constexpr float BallRadius = 50.0f;
 static constexpr float MeshBallRadius = 10.0f;
 
-// A mesh thinner than this along an axis, in centimeters, is a flat card: its points make no hull, so it can only be static
+// Meshes thinner than this, in centimeters, are flat cards and can only be static
 static constexpr float FlatThickness = 0.01f;
 
-TResult<int32> FPhysics3DContentCheck::CheckFolder(FStringView Path, const MComponentRegistry& Types, MJobSystem* Jobs)
+TResult<int32> FPhysics3DContentCheck::CheckFolder(
+    FStringView Path, const MAssetTypes& AssetTypes, const MComponentRegistry& Types, MJobSystem* Jobs)
 {
-    TResult<TUniquePtr<MAssetRegistry>> Assets = MAssetRegistry::Create(Path);
+    TResult<TUniquePtr<MAssetRegistry>> Assets = MAssetRegistry::Create(Path, AssetTypes);
     ENGINE_RETURN_IF_ERROR(Assets);
     MAssetLoader Loader(*Assets.GetValue(), Jobs);
 
@@ -31,7 +38,7 @@ TResult<int32> FPhysics3DContentCheck::CheckFolder(FStringView Path, const MComp
         + CheckHeightFields(*Assets.GetValue(), Types, Loader, Problems);
     if (!Problems.IsEmpty())
     {
-        return FError{Problems};
+        return FError(Problems);
     }
     return Checked;
 }
@@ -43,7 +50,7 @@ int32 FPhysics3DContentCheck::CheckMeshes(
     TArray<FAssetEntry> Meshes;
     for (FAssetEntry& Entry : Assets.GetEntries())
     {
-        if (Entry.Type == EAssetType::Mesh)
+        if (Entry.Type == FAssetsAssetTypes::Mesh)
         {
             Loader.RequestMeshData(Entry.Id);
             Meshes.Add(MoveTemp(Entry));
@@ -51,8 +58,14 @@ int32 FPhysics3DContentCheck::CheckMeshes(
     }
 
     // Each mesh stands in a row, static, with a dynamic copy beside it that falls freely
-    TUniquePtr<MWorld> World = MWorld::Create();
-    const MPhysics3D& Physics = World->AddSubsystem<MPhysics3D>(ETickGroup::Physics, Jobs, &Loader);
+    MSession Session;
+    Session.Seed(Loader);
+    if (Jobs != nullptr)
+    {
+        Session.Seed(*Jobs);
+    }
+    TUniquePtr<MWorld> World = MWorld::Create(nullptr, EWorldType::Game, &Session);
+    const MPhysics3D& Physics = World->AddSubsystem<MPhysics3D>(ETickGroup::Physics);
     TArray<FMeshCheck> Checks;
     float Cursor = 0.0f;
     for (const FAssetEntry& Entry : Meshes)
@@ -78,35 +91,46 @@ FPhysics3DContentCheck::FMeshCheck FPhysics3DContentCheck::PlaceMesh(
 {
     const FVector Min = Mesh.BoundsMin;
     const FVector Max = Mesh.BoundsMax;
-    const FVector Where{InOutCursor - Min.X, 0.0f, 0.0f};
+    const FVector Where = FVector(InOutCursor - Min.X, 0.0f, 0.0f);
     InOutCursor += Max.X - Min.X + MeshSpacing;
 
+    FCollider3DComponent Collider;
+    Collider.Shape = ECollider3DShape::Mesh;
+    Collider.Mesh = Id;
     MEntity Static = World.CreateEntity(Name);
-    Static.Add<FTransformComponent>().Local.Location = Where;
-    Static.Add<FCollider3DComponent>({.Shape = ECollider3DShape::Mesh, .Mesh = Id});
+    Static.AddComponent<FTransformComponent>().Local.Location = Where;
+    Static.AddComponent(Collider);
 
     MEntity Dynamic;
     const FVector Size = Max - Min;
     if (FMath::Min(Size.X, FMath::Min(Size.Y, Size.Z)) > FlatThickness)
     {
         Dynamic = World.CreateEntity(Name);
-        Dynamic.Add<FTransformComponent>().Local.Location = Where + FVector{0.0f, Size.Y + MeshSpacing, 0.0f};
-        Dynamic.Add<FBody3DComponent>();
-        Dynamic.Add<FCollider3DComponent>({.Shape = ECollider3DShape::Mesh, .Mesh = Id});
+        Dynamic.AddComponent<FTransformComponent>().Local.Location = Where + FVector(0.0f, Size.Y + MeshSpacing, 0.0f);
+        Dynamic.AddComponent<FBody3DComponent>();
+        Dynamic.AddComponent(Collider);
     }
-    const FVector Middle{(Min.X + Max.X) * 0.5f, (Min.Y + Max.Y) * 0.5f, 0.0f};
-    return {.Name = Name,
-        .Static = Static,
-        .Dynamic = Dynamic,
-        .Top = Where + Middle + FVector{0.0f, 0.0f, Max.Z},
-        .Bottom = Where + Middle + FVector{0.0f, 0.0f, Min.Z},
-        .Ball = MEntity{}};
+    const FVector Middle = FVector((Min.X + Max.X) * 0.5f, (Min.Y + Max.Y) * 0.5f, 0.0f);
+    FMeshCheck Check;
+    Check.Name = Name;
+    Check.Static = Static;
+    Check.Dynamic = Dynamic;
+    Check.Top = Where + Middle + FVector(0.0f, 0.0f, Max.Z);
+    Check.Bottom = Where + Middle + FVector(0.0f, 0.0f, Min.Z);
+    return Check;
+}
+
+FCollider3DComponent FPhysics3DContentCheck::MakeBall(float Radius)
+{
+    FCollider3DComponent Ball;
+    Ball.Shape = ECollider3DShape::Sphere;
+    Ball.Radius = Radius;
+    return Ball;
 }
 
 void FPhysics3DContentCheck::DropBalls(MWorld& World, const MPhysics3D& Physics, TArray<FMeshCheck>& Checks)
 {
-    // Once the shapes are made, a ball listening for touches drops on the static body where a ray down its middle meets it;
-    // a mesh open at its middle gets none
+    // After the shapes exist, a ball drops where a ray down the middle meets the body
     World.FixedUpdate(CheckStepTime);
     for (FMeshCheck& Check : Checks)
     {
@@ -115,11 +139,11 @@ void FPhysics3DContentCheck::DropBalls(MWorld& World, const MPhysics3D& Physics,
         if (Surface.IsSet() && Surface->Entity == Check.Static)
         {
             Check.Ball = World.CreateEntity("Ball");
-            Check.Ball.Add<FTransformComponent>().Local.Location =
+            Check.Ball.AddComponent<FTransformComponent>().Local.Location =
                 Surface->Point + FVector::Up() * (MeshBallRadius + DropHeight);
-            Check.Ball.Add<FBody3DComponent>();
-            Check.Ball.Add<FCollider3DComponent>({.Shape = ECollider3DShape::Sphere, .Radius = MeshBallRadius});
-            Check.Ball.Add<FBody3DEvents>();
+            Check.Ball.AddComponent<FBody3DComponent>();
+            Check.Ball.AddComponent(MakeBall(MeshBallRadius));
+            Check.Ball.AddComponent<FBody3DEvents>();
         }
     }
 
@@ -155,8 +179,8 @@ void FPhysics3DContentCheck::ReportMeshCheck(const MPhysics3D& Physics, const FM
     }
     if (Check.Dynamic.IsValid())
     {
-        const FBody3DComponent& Body = Check.Dynamic.Get<FBody3DComponent>();
-        if (!IsFinite(Check.Dynamic.Get<FTransformComponent>().Local) || !IsFinite(Body.Velocity)
+        const FBody3DComponent& Body = Check.Dynamic.GetComponent<FBody3DComponent>();
+        if (!IsFinite(Check.Dynamic.GetComponent<FTransformComponent>().Local) || !IsFinite(Body.Velocity)
             || !IsFinite(Body.AngularVelocity))
         {
             Problems += FString::Format(
@@ -168,17 +192,21 @@ void FPhysics3DContentCheck::ReportMeshCheck(const MPhysics3D& Physics, const FM
 int32 FPhysics3DContentCheck::CheckHeightFields(
     const MAssetRegistry& Assets, const MComponentRegistry& Types, MAssetLoader& Loader, FString& Problems)
 {
-    // The height maps are found where colliders name them: in each scene, and in each prefab placed on its own
-    MPrefabLibrary Prefabs(Assets, Types);
+    // The height maps are found where colliders name them
+    MSession Session;
+    Session.Seed(Assets);
+    Session.Seed(Types);
+    MPrefabLibrary& Prefabs = Session.AddSubsystem<MPrefabLibrary>(EFramePhase::BeforeRender);
+    Session.Start();
     TArray<FAssetId> Checked;
     for (const FAssetEntry& Entry : Assets.GetEntries())
     {
-        if (Entry.Type != EAssetType::Scene && Entry.Type != EAssetType::Prefab)
+        if (Entry.Type != FWorldAssetTypes::Scene && Entry.Type != FWorldAssetTypes::Prefab)
         {
             continue;
         }
         TUniquePtr<MWorld> World = MWorld::Create();
-        if (Entry.Type == EAssetType::Scene)
+        if (Entry.Type == FWorldAssetTypes::Scene)
         {
             const TResult<int32> Loaded = FScene::Load(*World, Types, Entry.SourcePath, &Prefabs);
             if (!Loaded.IsOk())
@@ -214,17 +242,19 @@ int32 FPhysics3DContentCheck::CheckHeightFields(
 void FPhysics3DContentCheck::CheckHeightField(const FCollider3DComponent& Placed, const FTransform& Place,
     FStringView Name, MAssetLoader& Loader, FString& Problems)
 {
-    // The field is made as placed; its heights are measured in its frame, scaled as the physics scales them
+    // The field is made as placed; its heights are measured in its frame
     const FCollider3DComponent Collider = MPhysics3D::GetScaledCollider(Placed, Place.Scale);
     FTransform Frame = Place;
     Frame.Scale = FVector::One();
     const FVector Up = Frame.Rotation.RotateVector(FVector::Up());
 
-    TUniquePtr<MWorld> World = MWorld::Create();
-    const MPhysics3D& Physics = World->AddSubsystem<MPhysics3D>(ETickGroup::Physics, nullptr, &Loader);
+    MSession Session;
+    Session.Seed(Loader);
+    TUniquePtr<MWorld> World = MWorld::Create(nullptr, EWorldType::Game, &Session);
+    const MPhysics3D& Physics = World->AddSubsystem<MPhysics3D>(ETickGroup::Physics);
     MEntity Field = World->CreateEntity("Field");
-    Field.Add<FTransformComponent>().Local = Place;
-    Field.Add<FCollider3DComponent>(Placed);
+    Field.AddComponent<FTransformComponent>().Local = Place;
+    Field.AddComponent<FCollider3DComponent>(Placed);
     Step(*World, 1);
     if (Physics.GetShapeCount(Field) == 0)
     {
@@ -234,9 +264,9 @@ void FPhysics3DContentCheck::CheckHeightField(const FCollider3DComponent& Placed
 
     // The ball starts just above the surface at the field's middle
     const FVector Top =
-        Frame.TransformPosition(Collider.Offset + FVector{0.0f, 0.0f, Collider.HeightRange.Y + DropHeight});
+        Frame.TransformPosition(Collider.Offset + FVector(0.0f, 0.0f, Collider.HeightRange.Y + DropHeight));
     const FVector Bottom =
-        Frame.TransformPosition(Collider.Offset + FVector{0.0f, 0.0f, Collider.HeightRange.X - DropHeight});
+        Frame.TransformPosition(Collider.Offset + FVector(0.0f, 0.0f, Collider.HeightRange.X - DropHeight));
     const TOptional<FHit3D> Surface = Physics.CastRay(Top, Bottom);
     if (!Surface.IsSet())
     {
@@ -244,13 +274,13 @@ void FPhysics3DContentCheck::CheckHeightField(const FCollider3DComponent& Placed
         return;
     }
     MEntity Ball = World->CreateEntity("Ball");
-    Ball.Add<FTransformComponent>().Local.Location = Surface->Point + Up * (BallRadius + 10.0f);
-    Ball.Add<FBody3DComponent>();
-    Ball.Add<FCollider3DComponent>({.Shape = ECollider3DShape::Sphere, .Radius = BallRadius});
+    Ball.AddComponent<FTransformComponent>().Local.Location = Surface->Point + Up * (BallRadius + 10.0f);
+    Ball.AddComponent<FBody3DComponent>();
+    Ball.AddComponent(MakeBall(BallRadius));
     Step(*World, FieldSteps);
 
     // It lies within the field's heights, and no part of the field is above it
-    const FVector Location = Ball.Get<FTransformComponent>().Local.Location;
+    const FVector Location = Ball.GetComponent<FTransformComponent>().Local.Location;
     if (!IsFinite(Location))
     {
         Problems += FString::Format("{}: a ball dropped on the field has a place that is not finite.\n", Name);

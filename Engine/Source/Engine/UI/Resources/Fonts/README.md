@@ -30,4 +30,4 @@ The UI module puts these fonts into the program. Each file holds only the charac
 2. For Lucide, remove the tables GSUB, GPOS and GDEF from the font. The ligature table stops `pyftsubset`.
 3. Make the new file with `pyftsubset` from fontTools. Keep all name records and the hinting.
 4. Replace the file in this folder.
-5. For an icon, add its name to `EUIIcon`.
+5. For an icon, add its Lucide name to `EUIIcon` in `Core/Public/Style/StyleNames.h`, and its character to `IconGlyphs` in `FUIStyles` at the same place in the list.

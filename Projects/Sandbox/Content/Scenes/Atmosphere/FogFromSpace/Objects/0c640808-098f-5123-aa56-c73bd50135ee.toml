@@ -1,0 +1,14 @@
+[Object]
+Id = "0c640808-098f-5123-aa56-c73bd50135ee"
+Name = "Sky"
+Format = 1
+
+[Components.Transform]
+Local.Location = [0.0, 0.0, 0.0]
+Local.Rotation = [-0.262003, 0.219846, 0.719846, 0.604023]
+
+[Components.DirectionalLight]
+
+[Components.Sky]
+GroundColor = "#4A88B5FF"
+bShowGround = true

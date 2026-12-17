@@ -1,5 +1,6 @@
 #include "AssetImport/Library/FCook.h"
 
+#include "Assets/Library/FAssetMetaFile.h"
 #include "Assets/Library/FCookedFile.h"
 #include "FileSystem/Library/FFileSystem.h"
 #include "FileSystem/Library/FPath.h"
@@ -14,7 +15,8 @@ TResult<FCook::FReport> FCook::CookModel(FStringView SourcePath, FStringView Dir
 {
     ENGINE_TRACE_SCOPE("Cook.Model");
     const uint64 Start = FTrace::Now();
-    FReport Report{.SourcePath = FString(SourcePath)};
+    FReport Report;
+    Report.SourcePath = FString(SourcePath);
     TArray<uint8> Source;
     const TResult<uint64> Key = FCookedFile::ReadKey(SourcePath, &Source);
     ENGINE_RETURN_IF_ERROR(Key);
@@ -29,7 +31,7 @@ TResult<FCook::FReport> FCook::CookModel(FStringView SourcePath, FStringView Dir
     }
 
     // Read exactly as a load from the source does, then compress the images it decoded
-    TResult<FMeshData> Data = FGltfFile::Load(SourcePath);
+    TResult<FMeshData> Data = FGltfFile::Load(SourcePath, FAssetMetaFile::LoadOf(SourcePath).MeshImport.Scale);
     ENGINE_RETURN_IF_ERROR(Data);
     TArray<FString> Warnings;
     TResult<TArray<FImage>> Images = FGltfFile::LoadImages(SourcePath, Data.GetValue().Images, Warnings);
@@ -71,12 +73,12 @@ TResult<FImage> FCook::EncodeBc7(const FImage& Image, MJobSystem& Jobs)
     }
     Params.m_uber_level = FCookedFile::Bc7Level;
 
-    FImage Encoded{.Width = Image.Width,
-        .Height = Image.Height,
-        .MipCount = Image.MipCount,
-        .bSrgb = Image.bSrgb,
-        .Format = EImageFormat::Bc7,
-        .Pixels = {}};
+    FImage Encoded;
+    Encoded.Width = Image.Width;
+    Encoded.Height = Image.Height;
+    Encoded.MipCount = Image.MipCount;
+    Encoded.bSrgb = Image.bSrgb;
+    Encoded.Format = EImageFormat::Bc7;
     Encoded.Pixels.SetNum(
         static_cast<int32>(FImages::GetByteCount(Image.Width, Image.Height, Image.MipCount, EImageFormat::Bc7)));
     int64 From = 0;
@@ -150,7 +152,7 @@ FString FCook::Describe(const FReport& Report)
 
 bool FCook::IsUpToDate(FStringView MeshPath, FStringView ImagesPath, uint64 Key)
 {
-    // Both files must read back whole, so a damaged one is cooked again rather than missed by every load
+    // Both files must read back whole, so a damaged one is cooked again
     const TResult<TArray<uint8>> MeshBytes = FFileSystem::ReadBinaryFile(MeshPath);
     if (MeshBytes.IsError())
     {

@@ -19,53 +19,118 @@ public: // Functions
     /** The user setting that keeps how big the tiles are */
     static constexpr FStringView TilesSetting = "editor.ContentBrowser.Tiles";
 
-    /** Every kind of asset, in the order of the filter menu */
-    static constexpr EAssetType ContentTypes[] = {EAssetType::Scene, EAssetType::Prefab, EAssetType::Texture, EAssetType::Flipbook,
-        EAssetType::Sound, EAssetType::Font, EAssetType::Data, EAssetType::InputActions,
-        EAssetType::Widget, EAssetType::Style, EAssetType::Mesh};
+    /** The folder of the project's own assets; a module's are in a folder named like the module */
+    static constexpr FStringView ProjectRoot = "Content";
 
-    /** The folder of Entry in Content: the directory of its file, or for a scene or a prefab the directory of its folder */
+    /** The folder of Entry: its file's directory, or a scene or prefab's folder directory */
     [[nodiscard]] static FString GetFolderOf(class MEditor& Editor, const FAssetEntry& Entry);
 
-    /** The folders of Content that hold assets, with their counts, sorted by path */
+    /** True when the folder Path is Folder or under it */
+    [[nodiscard]] static bool IsInFolder(FStringView Path, FStringView Folder);
+
+    // The folders and the tiles
+
+    /** Finds the folders and tiles again when a scan, the folder, search or filters changed */
+    static void Refresh(FContentBrowserData& Data, class MEditor& Editor, bool bPressed = false);
+
+    /** Shows and selects nothing that a scan no longer found */
+    static void ForgetWhatIsGone(FContentBrowserData& Data, class MEditor& Editor);
+
+    /** True when there is a folder at Path, whatever its capitals */
+    [[nodiscard]] static bool HasFolder(const FContentBrowserData& Data, FStringView Path);
+
+    /** Every folder with its asset count, sorted by path */
     [[nodiscard]] static TArray<FContentFolderView> GatherFolders(class MEditor& Editor);
+
+    /** The folder at Path with no assets counted yet */
+    [[nodiscard]] static FContentFolderView MakeFolderView(const FString& Path);
+
+    /** Adds to Folders every folder under Directory, whose path is Path, also those that hold no asset */
+    static void AddFoldersIn(
+        class MEditor& Editor, FStringView Directory, const FString& Path, TArray<FContentFolderView>& Folders);
+
+    /** The tiles that the folder, the search and the filters of Data ask for */
+    [[nodiscard]] static TArray<FContentTileView> GatherTiles(const FContentBrowserData& Data, class MEditor& Editor);
+
+    // The place and the selection
 
     /** How many places Back keeps */
     static constexpr int32 MaxPlaces = 50;
 
-    /** Forgets what was being done to the asset, when another one is selected */
-    static void ResetSelectionState(FContentBrowserData& Data);
+    /** The place shown now: the folder, the search, the filters and the selected asset */
+    [[nodiscard]] static FContentPlace GetPlace(const FContentBrowserData& Data);
 
-    /** Shows Place without recording a step: its folder and its asset selected, scrolled to when bReveal */
+    /** Shows Place without recording a step: its folder and asset selected */
     static void Show(FContentBrowserData& Data, const FContentPlace& Place, bool bReveal);
 
-    /** Runs an action of the asset menu on the selected asset */
-    [[nodiscard]] static FRunResult RunAssetAction(FContentBrowserData& Data, class MEditor& Editor, EContentAction Action);
+    /** Selects Assets or the folder Folder, with Primary as the one clicked last */
+    static void SetSelection(FContentBrowserData& Data, TArray<FAssetId> Assets, FAssetId Primary, const FString& Folder = FString());
 
-    /** Runs an action of the filter or ⋯ menu; Value names the kind for a filter */
+    /** The ids of the selected assets with commas between, or the selected folder */
+    [[nodiscard]] static FString GetSelectionText(const FContentBrowserData& Data);
+
+    /** The assets the selection stands for: the selected ones, or every one in the folder */
+    [[nodiscard]] static TArray<FAssetId> GetTargets(const FContentBrowserData& Data, class MEditor& Editor);
+
+    /** Opens the asset Entry through asset.open; no text to show, or why it failed */
+    [[nodiscard]] static TResult<FString> OpenAsset(class MEditor& Editor, const FAssetEntry& Entry);
+
+    /** Runs an action of the filter or the More menu; Value names the type for a filter */
     static void RunViewAction(FContentBrowserData& Data, class MEditor& Editor, EContentAction Action, FStringView Value);
 
-    /** Opens the asset Entry through asset.open; a failure is the note */
-    [[nodiscard]] static FRunResult OpenAsset(class MEditor& Editor, const FAssetEntry& Entry);
+    // Changes. Each gives the text to show, empty for none, or why it failed
 
-    /** Opens Path with the system's program for it */
-    [[nodiscard]] static FRunResult OpenWithSystem(FStringView Path);
+    /** Runs the command Id with Arguments; the references are found again after it */
+    [[nodiscard]] static TResult<FCommandResult> RunCommand(
+        FContentBrowserData& Data, class MEditor& Editor, FStringView Id, const MCommandArguments& Arguments);
 
-    /** Runs the asset command Id on the selected asset with Arguments; keeps its message as the note */
-    static void RunOnSelected(FContentBrowserData& Data, class MEditor& Editor, FStringView Id, MCommandArguments Arguments);
+    /** Fails when the selection, or a part of it, belongs to a module, whose files cannot change */
+    [[nodiscard]] static TResult<void> CheckCanChange(const FContentBrowserData& Data, class MEditor& Editor);
 
-    /** The tone of a kind of asset */
-    [[nodiscard]] static EUITone GetTone(EAssetType Type);
+    /** Starts typing the selection's name, in its tile, which comes into view */
+    [[nodiscard]] static TResult<FString> StartRename(FContentBrowserData& Data, class MEditor& Editor);
+
+    /** Copies the assets Ids into Folder, or beside themselves when it is empty, and selects the copy */
+    [[nodiscard]] static TResult<FString> Duplicate(
+        FContentBrowserData& Data, class MEditor& Editor, FStringView Ids, FStringView Folder);
+
+    /** Puts the selected assets on the clipboard, to copy or with bCut to move */
+    static void Copy(FContentBrowserData& Data, bool bCut);
+
+    /** Copies or moves the clipboard's assets into the shown folder */
+    [[nodiscard]] static TResult<FString> Paste(FContentBrowserData& Data, class MEditor& Editor);
+
+    /** Deletes the selection, after a question when something outside it would break */
+    [[nodiscard]] static TResult<FString> Delete(FContentBrowserData& Data, class MEditor& Editor);
+
+    /** Makes a folder in the shown one and starts typing its name */
+    [[nodiscard]] static TResult<FString> MakeFolder(FContentBrowserData& Data, class MEditor& Editor);
+
+    /** Takes back the latest change of files, or with bRedo makes it again */
+    [[nodiscard]] static TResult<FString> Undo(FContentBrowserData& Data, class MEditor& Editor, bool bRedo);
+
+    /** Shows the selection, or the shown folder, in the file manager */
+    [[nodiscard]] static TResult<FString> ShowInFileManager(const FContentBrowserData& Data, class MEditor& Editor);
+
+    /** Moves the assets Ids, with commas between, into Folder */
+    [[nodiscard]] static TResult<FString> MoveAssets(
+        FContentBrowserData& Data, class MEditor& Editor, FStringView Ids, FStringView Folder);
+
+    /** Moves the folder at Path to To, and follows it when it is shown or selected */
+    [[nodiscard]] static TResult<FString> MoveFolder(
+        FContentBrowserData& Data, class MEditor& Editor, const FString& Path, const FString& To);
+
+    // The details
+
+    /** Finds what points at the selection and what it points at, when either may have changed */
+    static void RefreshReferences(FContentBrowserData& Data, class MEditor& Editor);
+
+    /** The line that says how many of each type Ids are, such as "2 Texture, 1 Mesh" */
+    [[nodiscard]] static FString DescribeMany(class MEditor& Editor, const TArray<FAssetId>& Ids);
 
     /** A line about Entry for people, such as "32 × 48 px" or "14 object files" */
     [[nodiscard]] static FString Describe(class MEditor& Editor, const FAssetEntry& Entry);
 
-    /** Finds what points at the selected asset and what it points at, when either may have changed */
-    static void RefreshReferences(FContentBrowserData& Data, class MEditor& Editor);
-
-    /**
-     * The lines about the mesh Id: what its file holds, then its collision, levels of detail and warnings; asks for its
-     * data while it is not read
-     */
+    /** The facts shown about the mesh Id; asks for its data while unread */
     static void ReadMeshInfo(FContentBrowserData& Data, class MEditor& Editor, FAssetId Id);
 };

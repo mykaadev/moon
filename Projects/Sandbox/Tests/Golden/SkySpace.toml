@@ -1,0 +1,9 @@
+# The same planet from 400 km up: black space, and the air as a thin blue line along the edge
+[Golden]
+Scene = "d7612e4e-9210-5d21-bd6e-7774f2518af7"
+Frames = 60
+Width = 640
+Height = 360
+Exec = "camera Space"
+Tolerance = 6
+MaxDifferentPercent = 0.5

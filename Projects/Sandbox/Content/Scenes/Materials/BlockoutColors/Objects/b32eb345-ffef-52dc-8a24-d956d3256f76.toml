@@ -1,0 +1,12 @@
+[Object]
+Id = "b32eb345-ffef-52dc-8a24-d956d3256f76"
+Name = "Climb"
+Format = 1
+
+[Components.Transform]
+Local.Location = [0.0, -300.0, 100.0]
+Local.Scale = [1.0, 1.0, 2.0]
+
+[Components.StaticMesh]
+Mesh = "4a40203b-7a97-4e2a-a2ef-15a40638ddd1"
+Material = "26cd85a5-2f92-46f1-93a0-1b1d1dd65bf6"

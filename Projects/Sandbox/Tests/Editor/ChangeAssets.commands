@@ -1,0 +1,59 @@
+# Files change in the Content Browser without fear: a name is typed on the tile, several assets move or go at once, and
+# Ctrl Z takes each change back. The test works in a folder of its own, which it deletes at the end
+folder.create --folder=Content/Trial/Inner
+asset.duplicate --asset=Meshes/CellCard --folder=Content/Trial
+content.browse --asset=Trial/CellCard
+script.wait --frames=4
+# The folder's tile is first, then the asset's
+script.mouse --panel=Assets.ContentBrowser --at=300,60
+script.wait --frames=4
+script.expect --browsed=Trial/CellCard
+script.key F2
+script.wait --frames=4
+script.type Renamed
+script.key Return
+script.wait --frames=6
+script.expect --asset=Trial/Renamed
+script.expect --asset=Trial/CellCard --missing
+script.key Ctrl Z
+script.wait --frames=6
+script.expect --asset=Trial/CellCard
+script.key Ctrl Y
+script.wait --frames=6
+script.expect --asset=Trial/Renamed
+# A copy of it, then both are chosen and dragged onto the folder's tile
+script.key Ctrl D
+script.wait --frames=8
+script.key Ctrl A
+script.wait --frames=6
+script.mouse --panel=Assets.ContentBrowser --at=300,60 --do=down
+script.wait --frames=3
+script.mouse --panel=Assets.ContentBrowser --at=260,62 --do=move
+script.wait --frames=3
+script.mouse --panel=Assets.ContentBrowser --at=220,64 --do=move
+script.wait --frames=3
+script.mouse --panel=Assets.ContentBrowser --at=220,64 --do=up
+script.wait --frames=8
+script.expect --asset=Trial/Inner/Renamed
+script.expect --asset=Trial/Renamed --missing
+# Nothing uses them, so the folder goes without a question, and comes back with what was in it
+script.mouse --panel=Assets.ContentBrowser --at=220,60
+script.wait --frames=4
+script.key Delete
+script.wait --frames=8
+script.expect --asset=Trial/Inner/Renamed --missing
+script.key Ctrl Z
+script.wait --frames=8
+script.expect --asset=Trial/Inner/Renamed
+# A click on another tile keeps the name typed so far
+content.browse --asset=Trial/Inner/Renamed
+script.wait --frames=4
+script.key F2
+script.wait --frames=4
+script.type Clicked
+script.wait --frames=2
+script.mouse --panel=Assets.ContentBrowser --at=300,60
+script.wait --frames=6
+script.expect --asset=Trial/Inner/Clicked
+folder.delete --folder=Content/Trial --force
+script.expect --asset=Trial/Inner/Clicked --missing

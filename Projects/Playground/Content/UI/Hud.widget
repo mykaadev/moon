@@ -1,0 +1,73 @@
+# The HUD. The game gives the texts Coins, Time, Status and Hint, and the flags HasHint and Finished
+
+[Widget]
+Styles = "d403aa16-4e93-47e0-a95a-0b30c1a5109c"
+
+[[Node]]
+Name = "Coins"
+Type = "Text"
+Anchor = "TopLeft"
+Offset = [24, 20]
+Style = "Number"
+Text = "COINS {Coins}"
+
+[[Node]]
+Name = "Time"
+Type = "Text"
+Anchor = "TopRight"
+Offset = [24, 20]
+Style = "Number"
+Text = "{Time}"
+
+[[Node]]
+Name = "Status"
+Type = "Text"
+Anchor = "Top"
+Offset = [0, 20]
+Align = "Center"
+Style = "Number"
+Text = "{Status}"
+
+[[Node]]
+Name = "HintBack"
+Anchor = "Bottom"
+Offset = [0, 40]
+Size = [900, 48]
+Style = "Shade"
+Visible = "HasHint"
+
+[[Node]]
+Name = "Hint"
+Type = "Text"
+Parent = "HintBack"
+Anchor = "Center"
+Align = "Center"
+Style = "Hint"
+Text = "{Hint}"
+
+[[Node]]
+Name = "FinishBack"
+Anchor = "Center"
+Size = [620, 190]
+Style = "Shade"
+Visible = "Finished"
+
+[[Node]]
+Name = "FinishTitle"
+Type = "Text"
+Parent = "FinishBack"
+Anchor = "Top"
+Offset = [0, 30]
+Align = "Center"
+Style = "Title"
+Text = "You found them all!"
+
+[[Node]]
+Name = "FinishText"
+Type = "Text"
+Parent = "FinishBack"
+Anchor = "Bottom"
+Offset = [0, 40]
+Align = "Center"
+Style = "Hint"
+Text = "Your time is {Time}. Press Enter to play again."

@@ -1,6 +1,7 @@
 #include "Benchmarks/MSceneBenchmarkRun.h"
 
 #include "AssetImport/Library/FCook.h"
+#include "Assets/FAssetsAssetTypes.h"
 #include "Assets/Library/FCookedFile.h"
 #include "Assets/MAssetRegistry.h"
 #include "Benchmarks/Library/FSceneBenchmarkReport.h"
@@ -12,10 +13,9 @@
 #include "Platform/MProcess.h"
 #include "SceneMenu/Library/FSandboxSceneList.h"
 
-static constexpr FLogCategory LogSceneBenchmarks{"SceneBenchmarks"};
+static constexpr FLogCategory LogSceneBenchmarks("SceneBenchmarks");
 
-// The real seconds a scene's program may run beyond ten per second of game time it measures:
-// its start, the wait for its assets of up to a minute, and its warm-up
+// The real seconds a scene's program may run beyond ten per second of game time it measures
 static constexpr double SceneStartSeconds = 120.0;
 
 // Bytes in a megabyte, for the cook's sizes
@@ -28,13 +28,13 @@ MSceneBenchmarkRun::MSceneBenchmarkRun(FString InProgram, TArray<FSandboxScene> 
     // The loading scene runs again after the others, reading the sources
     for (const FSandboxScene& Scene : InScenes)
     {
-        Runs.Add({.Scene = Scene});
+        Runs.Add(FSceneRun(Scene, false));
     }
     for (const FSandboxScene& Scene : InScenes)
     {
         if (FSandboxSceneList::GetPath(Scene).View().Equals(LoadingScene, ECaseSensitivity::Insensitive))
         {
-            Runs.Add({.Scene = Scene, .bFromSources = true});
+            Runs.Add(FSceneRun(Scene, true));
             bCookPending = true;
         }
     }
@@ -100,13 +100,13 @@ void MSceneBenchmarkRun::StartNext()
     };
     if (Run.bFromSources)
     {
-        Desc.Arguments.Add("-NoCooked");
+        Desc.Arguments.Add("-assets.ReadCooked=false");
     }
     TResult<TUniquePtr<MProcess>> Started = MProcess::Create(Desc);
     if (Started.IsError())
     {
         FLog::Error(LogSceneBenchmarks, "{} cannot start: {}", Path, Started.GetError().Message);
-        Results.Add({.Scene = Path, .Failure = "cannot start"});
+        AddFailure(Path, "cannot start");
         return;
     }
     Running = Started.StealValue();
@@ -143,7 +143,15 @@ void MSceneBenchmarkRun::FailRunning(FStringView Reason)
     Running.Reset();
     const FString Path = GetReportName(Runs[Next - 1].Scene, Runs[Next - 1].bFromSources);
     FLog::Error(LogSceneBenchmarks, "{} failed: {}\n{}", Path, Reason, RunningOutput);
-    Results.Add({.Scene = Path, .Failure = FString(Reason)});
+    AddFailure(Path, Reason);
+}
+
+void MSceneBenchmarkRun::AddFailure(FStringView Path, FStringView Reason)
+{
+    FSceneBenchmark Failed;
+    Failed.Scene = FString(Path);
+    Failed.Failure = FString(Reason);
+    Results.Add(MoveTemp(Failed));
 }
 
 bool MSceneBenchmarkRun::Finish() const
@@ -184,7 +192,7 @@ void MSceneBenchmarkRun::Cook()
     TArray<FString> Models;
     for (const FAssetEntry& Entry : Assets.GetEntries())
     {
-        if (Entry.Type == EAssetType::Mesh && FCookedFile::CanCook(Entry.SourcePath))
+        if (Entry.Type == FAssetsAssetTypes::Mesh && FCookedFile::CanCook(Entry.SourcePath))
         {
             Models.Add(Entry.SourcePath);
         }
@@ -213,7 +221,7 @@ void MSceneBenchmarkRun::Cook()
         FLog::Warning(LogSceneBenchmarks, "The cooked files of the timed cook stay in '{}': {}", ColdFolder, Deleted.GetError().Message);
     }
 
-    // The scenes read the project's cooked files, as games do; models cooked as they are now are skipped
+    // The scenes read the project's cooked files, as games do
     const FString ProjectCooked = FCookedFile::GetDirectory(Assets.GetContentDirectory());
     for (const FString& Model : Models)
     {

@@ -1,16 +1,15 @@
 #include "Input/MInput.h"
 
+#include "Components/MComponentRegistry.h"
 #include "Input/Library/FInputActionFile.h"
 #include "Platform/MWindow.h"
-#include "UI/MUIContext.h"
-#include "UI/Widgets/SUI.h"
 
 #include <SDL3/SDL_events.h>
 #include <SDL3/SDL_gamepad.h>
 #include <SDL3/SDL_mouse.h>
 #include <SDL3/SDL_scancode.h>
 
-static constexpr FLogCategory LogInput{"Input"};
+static constexpr FLogCategory LogInput = FLogCategory("Input");
 
 bool MInput::IsKeyDown(EKey Key) const
 {
@@ -149,82 +148,163 @@ FStringView MInput::GetKeyName(EKey Key)
 void MInput::BeginFrame()
 {
     Previous = Current;
+    Current.Keys = HeldKeys;
+    Current.MouseButtons = HeldMouseButtons;
     MouseMotion = {};
+    Current.MouseWheel = 0.0f;
     bMouseCaptured = bCaptureAsked;
     bCaptureAsked = false;
+    AskWindowHold();
 }
 
-bool MInput::PollEvents(MUIContext& UI, MWindow& Window, TArrayView<const TOptional<EKey>> ToolKeys)
+void MInput::ListenTo(MWindow& InWindow, TArray<EKey> InToolKeys)
 {
-    bool bCloseRequested = false;
-    SDL_Event Event;
-    while (SDL_PollEvent(&Event))
+    Window = &InWindow;
+    ToolKeys = MoveTemp(InToolKeys);
+    EventListenerId = InWindow.AddEventListener([this](const SDL_Event& Event)
     {
-        // While the mouse is held its cursor stands still for the UI, so a drag stays on what it began on
-        if (!Window.IsHoldingMouse() || Event.type != SDL_EVENT_MOUSE_MOTION)
+        OnWindowEvent(Event);
+    });
+}
+
+void MInput::ListenToAll(MWindow& InWindow)
+{
+    ListenTo(InWindow, {});
+    bHearsAll = true;
+
+    // The window told of the gamepads that were there when it opened, long ago
+    OpenFirstGamepad();
+}
+
+TOptional<FInputSource> MInput::FindPressed(bool bWholeSticks) const
+{
+    const auto WentDown = [this](FInputSource Source)
+    {
+        return Current.Read(Source).Length() >= MInputActions::PressThreshold
+            && Previous.Read(Source).Length() < MInputActions::PressThreshold;
+    };
+    for (int32 Index = 0; Index < KeyCount; ++Index)
+    {
+        if (const FInputSource Source = FInputSource::FromKey(static_cast<EKey>(Index)); WentDown(Source))
         {
-            UI.ProcessEvent(Event);
-        }
-
-        switch (Event.type)
-        {
-        case SDL_EVENT_QUIT:
-            bCloseRequested = true;
-            break;
-
-        case SDL_EVENT_KEY_DOWN:
-        case SDL_EVENT_KEY_UP:
-            // Keys typed into a text field do not reach gameplay, except the tool keys, which close
-            // what took the keyboard. The system's key repeat is ignored: gameplay wants the physical state
-            if (!Event.key.repeat
-                && (!SUI::WantsKeyboard() || !Event.key.down || IsToolKey(static_cast<uint32>(Event.key.scancode), ToolKeys)))
-            {
-                OnKeyEvent(static_cast<uint32>(Event.key.scancode), Event.key.down);
-            }
-            break;
-
-        case SDL_EVENT_MOUSE_MOTION:
-            OnMouseMotion({Event.motion.xrel, Event.motion.yrel});
-            break;
-
-        case SDL_EVENT_MOUSE_BUTTON_DOWN:
-        case SDL_EVENT_MOUSE_BUTTON_UP:
-            // Clicks on the tools' panels do not reach gameplay; releases always do
-            if (!SUI::WantsMouse() || !Event.button.down)
-            {
-                OnMouseButtonEvent(Event.button.button, Event.button.down);
-            }
-            break;
-
-        case SDL_EVENT_GAMEPAD_ADDED:
-            OnGamepadAdded(static_cast<uint32>(Event.gdevice.which));
-            break;
-
-        case SDL_EVENT_GAMEPAD_REMOVED:
-            OnGamepadRemoved(static_cast<uint32>(Event.gdevice.which));
-            break;
-
-        case SDL_EVENT_WINDOW_FOCUS_LOST:
-            // Keys and buttons released while another window has focus never send an event
-            ReleaseAll();
-            break;
-
-        default:
-            break;
+            return Source;
         }
     }
+    for (int32 Index = 0; Index < FInputDeviceState::MouseButtonCount; ++Index)
+    {
+        if (const FInputSource Source = FInputSource::FromMouse(static_cast<EMouseInput>(Index)); WentDown(Source))
+        {
+            return Source;
+        }
+    }
+    if (Current.MouseWheel != 0.0f)
+    {
+        return FInputSource::FromMouse(EMouseInput::Wheel);
+    }
 
-    // After the events, so switching the mouse mode drops no motion this frame has already read
-    Window.HoldMouse(bMouseCaptured);
-    return bCloseRequested;
+    // Whole sticks come before their axes, which move with them
+    for (int32 Index = static_cast<int32>(EGamepadInput::Count) - 1; Index >= 0; --Index)
+    {
+        const FInputSource Source = FInputSource::FromGamepad(static_cast<EGamepadInput>(Index));
+        if ((bWholeSticks || !Source.Is2D()) && WentDown(Source))
+        {
+            return Source;
+        }
+    }
+    return {};
 }
 
-bool MInput::IsToolKey(uint32 Scancode, TArrayView<const TOptional<EKey>> ToolKeys)
+void MInput::RegisterSubsystem(MComponentRegistry& Types)
+{
+    FSubsystemType Type;
+    Type.Scope = ESubsystemScope::Session;
+    Type.Phase = EFramePhase::BeginFrame;
+    Types.RegisterSubsystem<MInput>(Type);
+}
+
+MInput::~MInput()
+{
+    Deinitialize();
+}
+
+void MInput::Deinitialize()
+{
+    CloseGamepad();
+    if (Window != nullptr)
+    {
+        Window->RemoveEventListener(EventListenerId);
+        Window = nullptr;
+    }
+}
+
+void MInput::AskWindowHold()
+{
+    if (Window != nullptr && !bHearsAll)
+    {
+        Window->HoldMouse(bMouseCaptured);
+    }
+}
+
+void MInput::OnWindowEvent(const SDL_Event& Event)
+{
+    // Only the window this input listens to calls it, so Window is set here
+    switch (Event.type)
+    {
+    case SDL_EVENT_KEY_DOWN:
+    case SDL_EVENT_KEY_UP:
+        // Keys typed into a text field do not reach gameplay, except tool keys
+        if (!Event.key.repeat
+            && (bHearsAll || !Window->IsKeyboardTaken() || !Event.key.down || IsToolKey(static_cast<uint32>(Event.key.scancode))))
+        {
+            OnKeyEvent(static_cast<uint32>(Event.key.scancode), Event.key.down);
+        }
+        break;
+
+    case SDL_EVENT_MOUSE_MOTION:
+        OnMouseMotion(FVector2(Event.motion.xrel, Event.motion.yrel));
+        break;
+
+    case SDL_EVENT_MOUSE_BUTTON_DOWN:
+    case SDL_EVENT_MOUSE_BUTTON_UP:
+        // Clicks on the tools' panels do not reach gameplay; releases always do
+        if (bHearsAll || !Window->IsMouseTaken() || !Event.button.down)
+        {
+            OnMouseButtonEvent(Event.button.button, Event.button.down);
+        }
+        break;
+
+    case SDL_EVENT_MOUSE_WHEEL:
+        // The hidden cursor of a held mouse may rest over a panel, which then gets no say
+        if (bHearsAll || bMouseCaptured || !Window->IsMouseTaken())
+        {
+            OnMouseWheel(Event.wheel.y);
+        }
+        break;
+
+    case SDL_EVENT_GAMEPAD_ADDED:
+        OnGamepadAdded(static_cast<uint32>(Event.gdevice.which));
+        break;
+
+    case SDL_EVENT_GAMEPAD_REMOVED:
+        OnGamepadRemoved(static_cast<uint32>(Event.gdevice.which));
+        break;
+
+    case SDL_EVENT_WINDOW_FOCUS_LOST:
+        // Keys and buttons released while another window has focus never send an event
+        ReleaseAll();
+        break;
+
+    default:
+        break;
+    }
+}
+
+bool MInput::IsToolKey(uint32 Scancode) const
 {
     const TOptional<EKey> Key = FindKey(Scancode);
-    for (const TOptional<EKey>& ToolKey : ToolKeys)
+    for (const EKey ToolKey : ToolKeys)
     {
-        if (ToolKey.IsSet() && Key == ToolKey.GetValue())
+        if (Key == ToolKey)
         {
             return true;
         }
@@ -237,11 +317,19 @@ void MInput::OnMouseMotion(FVector2 Motion)
     MouseMotion += Motion;
 }
 
+void MInput::OnMouseWheel(float Notches)
+{
+    Current.MouseWheel += Notches;
+}
+
 void MInput::OnKeyEvent(uint32 Scancode, bool bIsDown)
 {
     if (const TOptional<EKey> Key = FindKey(Scancode))
     {
-        Current.Keys[ToIndex(Key.GetValue())] = bIsDown;
+        // A press that ends in the frame it came in still counts: the key stays down until the next frame
+        const int32 Index = ToIndex(Key.GetValue());
+        HeldKeys[Index] = bIsDown;
+        Current.Keys[Index] = bIsDown || WasKeyPressed(Key.GetValue());
     }
 }
 
@@ -252,7 +340,9 @@ void MInput::OnMouseButtonEvent(uint8 Button, bool bIsDown)
         EMouseButton::Left, EMouseButton::Middle, EMouseButton::Right, EMouseButton::Back, EMouseButton::Forward};
     if (Button >= 1 && Button <= GetArrayCount(Buttons))
     {
-        Current.MouseButtons[static_cast<int32>(Buttons[Button - 1])] = bIsDown;
+        const EMouseButton Pressed = Buttons[Button - 1];
+        HeldMouseButtons[static_cast<int32>(Pressed)] = bIsDown;
+        Current.MouseButtons[static_cast<int32>(Pressed)] = bIsDown || WasMouseButtonPressed(Pressed);
     }
 }
 
@@ -284,6 +374,11 @@ void MInput::OnGamepadRemoved(uint32 InstanceId)
     CloseGamepad();
 
     // Another connected gamepad takes over
+    OpenFirstGamepad();
+}
+
+void MInput::OpenFirstGamepad()
+{
     int32 Count = 0;
     if (SDL_JoystickID* const Ids = SDL_GetGamepads(&Count))
     {
@@ -312,11 +407,14 @@ void MInput::ReleaseAll()
 {
     Current.Keys.Fill(false);
     Current.MouseButtons.Fill(false);
+    HeldKeys.Fill(false);
+    HeldMouseButtons.Fill(false);
     bMouseCaptured = false;
     bCaptureAsked = false;
+    AskWindowHold();
 }
 
-void MInput::UpdateActions(float DeltaTime)
+void MInput::OnFrame(float DeltaTime)
 {
     // The gamepad is read once a frame. Its buttons and axes are in the order of EGamepadInput
     if (Gamepad != nullptr)
@@ -335,6 +433,9 @@ void MInput::UpdateActions(float DeltaTime)
             Current.GamepadAxes[Index] = bVertical ? -Value : Value;
         }
     }
+
+    // Actions read mouse motion only while the game holds the mouse; Y is flipped to up positive
+    Current.MouseMotion = bMouseCaptured ? FVector2(MouseMotion.X, -MouseMotion.Y) : FVector2::Zero();
 
     // Muted actions see devices at rest, so held actions end as if released
     if (bActionsMuted)

@@ -2,7 +2,7 @@
 
 The 2D physics moves the entities of a flat game and finds what they hit. You add two components to an entity: one to make it move, and one to give it a shape. Your code then sets its velocity and reacts when it touches something.
 
-![Moon Miner with its colliders drawn as blue circles](Images/Reference-Physics2D.png)
+![A box full of crates that fell into it. The walls show their colliders in green](Images/Reference-Physics2D.png)
 
 ## Concepts
 
@@ -39,9 +39,9 @@ You can make the same entities in code:
 
 ```cpp
 const MEntity Ball = World.CreateEntity("Ball");
-Ball.Add<FTransformComponent>();
-Ball.Add<FBody2DComponent>();
-Ball.Add<FCollider2DComponent>({.Radius = 50.0f, .Restitution = 0.8f});
+Ball.AddComponent<FTransformComponent>();
+Ball.AddComponent<FBody2DComponent>();
+Ball.AddComponent<FCollider2DComponent>().Restitution = 0.8f;
 ```
 
 ## Common tasks
@@ -51,8 +51,8 @@ Ball.Add<FCollider2DComponent>({.Radius = 50.0f, .Restitution = 0.8f});
 Set its velocity, in centimeters per second. X is right and Y is up.
 
 ```cpp
-FBody2DComponent& Body = GetEntity().Edit<FBody2DComponent>();
-Body.Velocity = {600.0f, 0.0f};
+FBody2DComponent& Body = GetEntity().EditComponent<FBody2DComponent>();
+Body.Velocity = FVector2(600.0f, 0.0f);
 ```
 
 To push a body, such as with an engine, add to the velocity in each fixed step:
@@ -60,7 +60,7 @@ To push a body, such as with an engine, add to the velocity in each fixed step:
 ```cpp
 void MShip::OnFixedUpdate(float FixedDeltaTime)
 {
-    GetEntity().Edit<FBody2DComponent>().Velocity += Direction * Acceleration * FixedDeltaTime;
+    GetEntity().EditComponent<FBody2DComponent>().Velocity += Direction * Acceleration * FixedDeltaTime;
 }
 ```
 
@@ -73,7 +73,7 @@ Bind a function of your behavior to the touch event. Do this in `OnSetup`:
 ```cpp
 void MShip::OnSetup()
 {
-    GetEntity().FindOrAdd<FBody2DEvents>().OnTouchBegin.Add(this, &MShip::OnTouchBegin);
+    GetEntity().FindOrAddComponent<FBody2DEvents>().OnTouchBegin.Add(this, &MShip::OnTouchBegin);
 }
 
 void MShip::OnTouchBegin(const FTouch2D& Touch)
@@ -101,7 +101,7 @@ void MCoin::OnTouchBegin(const FTouch2D& Touch)
 ### Find what is in contact now
 
 ```cpp
-const MPhysics2D* const Physics = GetWorld().GetSubsystem<MPhysics2D>();
+const MPhysics2D* const Physics = GetWorld().FindSubsystem<MPhysics2D>();
 if (Physics != nullptr)
 {
     for (const MEntity Other : Physics->GetTouching(GetEntity()))
@@ -113,7 +113,7 @@ if (Physics != nullptr)
 
 `IsTouching(A, B)` answers for two entities. `GetContacts` returns each pair that started contact in the last step.
 
-`GetSubsystem` returns null until the world has its first body or collider.
+`FindSubsystem` returns null until the world has its first body or collider.
 
 ### Make a moving platform
 

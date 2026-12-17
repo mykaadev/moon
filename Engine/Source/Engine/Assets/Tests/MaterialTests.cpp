@@ -1,0 +1,141 @@
+#include "Assets/MAssetRegistry.h"
+#include "AssetsTestHelpers.h"
+#include "Materials/Library/FMaterials.h"
+#include "Meshes/MeshesTypes.h"
+
+/** Writes the material Name with its .meta file into Directory */
+static FAssetId WriteMaterial(const MTemporaryDirectory& Directory, FStringView Name, FStringView Values, FAssetId Id = FAssetId::New())
+{
+    Directory.WriteFile(FString::Format("{}.material", Name), FString::Format("[Material]\n{}", Values));
+    Directory.WriteFile(FString::Format("{}.material.meta", Name), FString::Format("[Asset]\nId = \"{}\"\nType = \"Material\"\n", Id));
+    return Id;
+}
+
+/** The registry of Directory's assets */
+static TUniquePtr<MAssetRegistry> MakeRegistry(const MTemporaryDirectory& Directory)
+{
+    TResult<TUniquePtr<MAssetRegistry>> Registry = MAssetRegistry::Create(Directory.GetPath(), FAssetsTestTypes::Get());
+    REQUIRE(Registry.IsOk());
+    return Registry.StealValue();
+}
+
+TEST_CASE("A material takes from the one it is based on what it does not change")
+{
+    const MTemporaryDirectory Directory;
+    const FAssetId Main = WriteMaterial(Directory, "Main", "Color = \"#808080FF\"\nRoughness = 0.25\nMetallic = 1.0\n");
+    const FAssetId Red = WriteMaterial(Directory, "Red", FString::Format("BasedOn = \"{}\"\nColor = \"#FF0000FF\"\n", Main));
+    const FAssetId Rough = WriteMaterial(Directory, "Rough", FString::Format("BasedOn = \"{}\"\nRoughness = 0.8\n", Red));
+    const TUniquePtr<MAssetRegistry> Registry = MakeRegistry(Directory);
+
+    const TResult<FMaterial> Loaded = FMaterials::Load(*Registry, Rough);
+    REQUIRE(Loaded.IsOk());
+    CHECK(Loaded->BasedOn == Red);
+    CHECK(Loaded->Color == FColor(255, 0, 0, 255));
+    CHECK(Loaded->Metallic == 1.0f);
+
+    // 0.8 is the value of a new material, yet the file holds it, so it wins over the 0.25 below
+    CHECK(Loaded->Roughness == 0.8f);
+
+    const TResult<FMaterial> First = FMaterials::Load(*Registry, Main);
+    REQUIRE(First.IsOk());
+    CHECK_FALSE(First->BasedOn.IsValid());
+    CHECK(First->Roughness == 0.25f);
+}
+
+TEST_CASE("Materials based on each other in a circle are an error that names them")
+{
+    const MTemporaryDirectory Directory;
+    const FAssetId A = FAssetId::New();
+    const FAssetId B = WriteMaterial(Directory, "B", FString::Format("BasedOn = \"{}\"\n", A));
+    WriteMaterial(Directory, "A", FString::Format("BasedOn = \"{}\"\n", B), A);
+    const FAssetId Self = FAssetId::New();
+    WriteMaterial(Directory, "Self", FString::Format("BasedOn = \"{}\"\n", Self), Self);
+    const TUniquePtr<MAssetRegistry> Registry = MakeRegistry(Directory);
+
+    const TResult<FMaterial> Circle = FMaterials::Load(*Registry, A);
+    REQUIRE(Circle.IsError());
+    CHECK(Circle.GetError().Message.Contains("based on itself"));
+    CHECK(Circle.GetError().Message.Contains("A, B"));
+    CHECK(FMaterials::Load(*Registry, Self).IsError());
+}
+
+TEST_CASE("A material without its file, or based on a missing one, is an error")
+{
+    const MTemporaryDirectory Directory;
+    const FAssetId Orphan = WriteMaterial(Directory, "Orphan", FString::Format("BasedOn = \"{}\"\n", FAssetId::New()));
+    const FAssetId Broken = WriteMaterial(Directory, "Broken", "Roughness = \"very\"\n");
+    const TUniquePtr<MAssetRegistry> Registry = MakeRegistry(Directory);
+
+    CHECK(FMaterials::Load(*Registry, FAssetId::New()).IsError());
+    CHECK(FMaterials::Load(*Registry, FAssetId()).IsError());
+    const TResult<FMaterial> NoParent = FMaterials::Load(*Registry, Orphan);
+    REQUIRE(NoParent.IsError());
+    CHECK(NoParent.GetError().Message.Contains("Orphan"));
+    const TResult<FMaterial> BadValue = FMaterials::Load(*Registry, Broken);
+    REQUIRE(BadValue.IsError());
+    CHECK(BadValue.GetError().Message.Contains("Broken"));
+}
+
+TEST_CASE("A material's file holds only what differs from the one it is based on")
+{
+    FMaterial Base;
+    Base.Color = FColor(128, 128, 128, 255);
+    Base.Roughness = 0.25f;
+    FMaterial Material = Base;
+    Material.BasedOn = FAssetId::New();
+    Material.Roughness = 0.8f;
+
+    const FString Text = FMaterials::Write(Material, Base);
+    CHECK(Text == FString::Format("[Material]\nBasedOn = \"{}\"\nRoughness = 0.8\n", Material.BasedOn));
+    FMaterial Read = Base;
+    REQUIRE(FMaterials::Read(Read, Text, "Copy").IsOk());
+    CHECK(Read == Material);
+
+    CHECK(FMaterials::Write(FMaterial(), FMaterial()) == "[Material]\n");
+}
+
+TEST_CASE("Saving a material keeps its own values when it is based on another one")
+{
+    const MTemporaryDirectory Directory;
+    const FAssetId Smooth = WriteMaterial(Directory, "Smooth", "Roughness = 0.25\n");
+    const FAssetId Metal = WriteMaterial(Directory, "Metal", "Metallic = 1.0\n");
+    const FAssetId Red = WriteMaterial(Directory, "Red", FString::Format("BasedOn = \"{}\"\nColor = \"#FF0000FF\"\n", Smooth));
+    const TUniquePtr<MAssetRegistry> Registry = MakeRegistry(Directory);
+
+    FMaterial Material = FMaterials::Load(*Registry, Red).GetValue();
+    const FMaterial Base = FMaterials::Load(*Registry, Smooth).GetValue();
+    Material.BasedOn = Metal;
+    const TResult<FMaterial> Saved = FMaterials::Save(*Registry, Red, Material, Base);
+    REQUIRE(Saved.IsOk());
+    CHECK(Saved->Color == FColor(255, 0, 0, 255));
+    CHECK(Saved->Metallic == 1.0f);
+    CHECK(Saved->Roughness == 0.8f);
+    const FString Text = Registry->LoadText(Red, FAssetsAssetTypes::Material).GetValue();
+    CHECK(Text == FString::Format("[Material]\nBasedOn = \"{}\"\nColor = \"#FF0000FF\"\n", Metal));
+
+    // A circle is refused, and the file stays as it was
+    FMaterial Circle = Saved.GetValue();
+    Circle.BasedOn = Red;
+    CHECK(FMaterials::Save(*Registry, Red, Circle, FMaterials::Load(*Registry, Metal).GetValue()).IsError());
+    CHECK(Registry->LoadText(Red, FAssetsAssetTypes::Material).GetValue() == Text);
+}
+
+TEST_CASE("A material becomes a mesh's material in linear light")
+{
+    FMaterial Material;
+    Material.Color = FColor(255, 0, 0, 10);
+    Material.Metallic = 1.0f;
+    Material.Roughness = 0.5f;
+    Material.Emissive = FColor(0, 255, 0, 255);
+    Material.EmissiveStrength = 200.0f;
+
+    const FMeshMaterial Surface = FMaterials::MakeMeshMaterial(Material);
+    CHECK(Surface.BaseColor.R == 1.0f);
+    CHECK(Surface.BaseColor.G == 0.0f);
+    CHECK(Surface.BaseColor.A == 1.0f);
+    CHECK(Surface.Metallic == 1.0f);
+    CHECK(Surface.Roughness == 0.5f);
+    CHECK(Surface.Emissive.G == doctest::Approx(200.0f));
+    CHECK(Surface.Emissive.R == 0.0f);
+    CHECK(Surface.BaseColorImage == IndexNone);
+}

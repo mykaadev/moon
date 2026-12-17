@@ -1,0 +1,12 @@
+[Object]
+Id = "0b9dcc17-97e9-496c-9c23-217a6f376427"
+Name = "Store Lintel"
+Format = 1
+Prefab = "2666fa76-ce61-4b86-be5e-59f35c600c8a"
+
+[Components.Transform]
+Local.Location = [750.0, 1700.0, 240.0]
+Local.Scale = [0.2, 1.6, 0.4]
+
+[Components.StaticMesh]
+Material = "51724af6-748b-4efa-8403-921cc9a535c9"

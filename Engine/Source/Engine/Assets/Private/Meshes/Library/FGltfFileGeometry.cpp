@@ -33,11 +33,12 @@ TResult<void> FGltfReader::AddPrimitive(FGltfImport& Import, const cgltf_primiti
             "The node '{}' has a material with images but no texture coordinates; it draws without them.", Name));
     }
 
-    FGltfRun Run{.Lod = Lod,
-        .Material = Material,
-        .Part = Part,
-        .FirstVertex = Mesh.Vertices.Num(),
-        .VertexCount = static_cast<int32>(Attributes.Positions->count)};
+    FGltfRun Run;
+    Run.Lod = Lod;
+    Run.Material = Material;
+    Run.Part = Part;
+    Run.FirstVertex = Mesh.Vertices.Num();
+    Run.VertexCount = static_cast<int32>(Attributes.Positions->count);
     AddVertices(Import, Attributes, World);
     ENGINE_RETURN_IF_ERROR(AddTriangles(Primitive, World, Run, Name));
     if (Attributes.Normals == nullptr)
@@ -93,9 +94,11 @@ void FGltfReader::AddVertices(FGltfImport& Import, const FGltfAttributes& Attrib
         const FVector Moved =
             Columns[0] * Position[0] + Columns[1] * Position[1] + Columns[2] * Position[2] + World.GetColumn(3);
         const FVector Turned = NormalAxes[0] * Normal[0] + NormalAxes[1] * Normal[1] + NormalAxes[2] * Normal[2];
-        Import.Mesh.Vertices.Add({.Position = ToEngine(Moved, CentimetersPerMeter),
-            .Normal = ToEngine(Turned, 1.0f).GetSafeNormal(),
-            .TextureCoordinate = {Coordinate[0], Coordinate[1]}});
+        FMeshVertex Vertex;
+        Vertex.Position = ToEngine(Moved, Import.UnitsPerMeter);
+        Vertex.Normal = ToEngine(Turned, 1.0f).GetSafeNormal();
+        Vertex.TextureCoordinate = FVector2(Coordinate[0], Coordinate[1]);
+        Import.Mesh.Vertices.Add(Vertex);
         if (!Import.bTangents)
         {
             continue;
@@ -108,8 +111,10 @@ void FGltfReader::AddVertices(FGltfImport& Import, const FGltfAttributes& Attrib
             cgltf_accessor_read_float(Attributes.Tangents, Index, Tangent, 4);
         }
         const FVector Along = Columns[0] * Tangent[0] + Columns[1] * Tangent[1] + Columns[2] * Tangent[2];
-        Import.Mesh.Tangents.Add(
-            {.Direction = ToEngine(Along, 1.0f).GetSafeNormal(), .Sign = Tangent[3] < 0.0f ? Side : -Side});
+        FMeshTangent VertexTangent;
+        VertexTangent.Direction = ToEngine(Along, 1.0f).GetSafeNormal();
+        VertexTangent.Sign = Tangent[3] < 0.0f ? Side : -Side;
+        Import.Mesh.Tangents.Add(VertexTangent);
         Import.FileTangents.Add(Attributes.Tangents != nullptr ? 1 : 0);
     }
 }
@@ -192,10 +197,12 @@ void FGltfReader::AddSections(FGltfImport& Import)
             || Mesh.Sections.Last().Part != Run.Part || Mesh.Sections.Last().Material != Run.Material;
         if (bNewSection)
         {
-            Mesh.Sections.Add({.FirstIndex = static_cast<uint32>(Mesh.Indices.Num()),
-                .Material = Run.Material,
-                .Lod = Run.Lod,
-                .Part = Run.Part});
+            FMeshSection Section;
+            Section.FirstIndex = static_cast<uint32>(Mesh.Indices.Num());
+            Section.Material = Run.Material;
+            Section.Lod = Run.Lod;
+            Section.Part = Run.Part;
+            Mesh.Sections.Add(Section);
         }
         const uint32 NewFirst = static_cast<uint32>(Vertices.Num());
         for (int32 Vertex = Run.FirstVertex; Vertex < Run.FirstVertex + Run.VertexCount; ++Vertex)
@@ -220,20 +227,21 @@ void FGltfReader::AddSections(FGltfImport& Import)
 
 void FGltfReader::MakeTangents(FGltfImport& Import)
 {
-    FGltfTangents Tangents{
-        .Mesh = Import.Mesh, .FileTangents = Import.FileTangents, .Faces = FGltfTangents::FindFaces(Import)};
+    FGltfTangents Tangents(Import.Mesh, Import.FileTangents, FGltfTangents::FindFaces(Import));
     if (Tangents.Faces.IsEmpty())
     {
         return;
     }
-    SMikkTSpaceInterface Interface{};
+    SMikkTSpaceInterface Interface;
     Interface.m_getNumFaces = &FGltfTangents::GetFaceCount;
     Interface.m_getNumVerticesOfFace = &FGltfTangents::GetCornerCount;
     Interface.m_getPosition = &FGltfTangents::GetPosition;
     Interface.m_getNormal = &FGltfTangents::GetNormal;
     Interface.m_getTexCoord = &FGltfTangents::GetTextureCoordinate;
     Interface.m_setTSpaceBasic = &FGltfTangents::SetTangent;
-    SMikkTSpaceContext Mikk{.m_pInterface = &Interface, .m_pUserData = &Tangents};
+    SMikkTSpaceContext Mikk;
+    Mikk.m_pInterface = &Interface;
+    Mikk.m_pUserData = &Tangents;
     if (genTangSpaceDefault(&Mikk) == 0)
     {
         Import.Mesh.Warnings.AddUnique("The tangents for normal maps cannot be made; normal maps will look flat.");
@@ -247,8 +255,7 @@ FMeshVertex& FGltfTangents::GetCorner(int Face, int Vertex) const
 
 TArray<uint32> FGltfTangents::FindFaces(const FGltfImport& Import)
 {
-    // MikkTSpace takes a front face as counterclockwise in a right-handed space; the engine's axes are left-handed,
-    // so each triangle's last two corners swap places
+    // MikkTSpace wants right-handed faces, so each triangle's last two corners swap
     TArray<uint32> Faces;
     const TArray<uint32>& Indices = Import.Mesh.Indices;
     const TArray<uint8>& Given = Import.FileTangents;
@@ -312,7 +319,9 @@ void FGltfTangents::SetTangent(const SMikkTSpaceContext* Mikk, const float Tange
     const int32 Index = static_cast<int32>(Into.Faces[Face * 3 + Vertex]);
     if (Into.FileTangents[Index] == 0)
     {
-        Into.Mesh.Tangents[Index] = {.Direction = FVector{Tangent[0], Tangent[1], Tangent[2]}.GetSafeNormal(),
-            .Sign = Sign < 0.0f ? -1.0f : 1.0f};
+        FMeshTangent Made;
+        Made.Direction = FVector(Tangent[0], Tangent[1], Tangent[2]).GetSafeNormal();
+        Made.Sign = Sign < 0.0f ? -1.0f : 1.0f;
+        Into.Mesh.Tangents[Index] = Made;
     }
 }

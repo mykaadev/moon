@@ -2,6 +2,7 @@
 
 #include "Rendering/Data/FDrawList.h"
 #include "Rendering/MInstanceScene.h"
+#include "Rendering/MMaterial.h"
 #include "Rendering/MStaticMesh.h"
 #include "Rendering/MTexture.h"
 #include "Rendering/Vulkan/MVulkanDevice.h"
@@ -10,23 +11,19 @@
 void MRenderer::StartScene(const FSceneView& View, int32 InstanceScene)
 {
     const FViewportArea Area = GetViewport();
-    const FVector2 Size{FMath::Max(Area.Size.X, 1.0f), FMath::Max(Area.Size.Y, 1.0f)};
-    DrawList->Passes.Last().Scene = FDrawScene{
-        .View = View,
-        .ViewProjection = View.GetViewProjection(Size),
-        .ViewportPosition = Area.Position,
-        .ViewportSize = Size,
-        .DeltaTime = FrameSeconds,
-        .bShadowCache = bShadowCache,
-        .bOcclusionCulling = bOcclusionCulling,
-        .LodError = LodError,
-        .Instances = &GetInstanceScene(InstanceScene),
-        .Lights = {},
-        .Shapes = {},
-        .Outline = {},
-        .ProbePixel = {},
-        .ProbeRequest = 0,
-    };
+    const FVector2 Size = FVector2(FMath::Max(Area.Size.X, 1.0f), FMath::Max(Area.Size.Y, 1.0f));
+    FDrawScene Scene;
+    Scene.View = View;
+    Scene.ViewProjection = View.GetViewProjection(Size);
+    Scene.ViewportPosition = Area.Position;
+    Scene.ViewportSize = Size;
+    Scene.DeltaTime = FrameSeconds;
+    Scene.bShadowCache = bShadowCache;
+    Scene.bFastClouds = bFastClouds;
+    Scene.bOcclusionCulling = bOcclusionCulling;
+    Scene.LodError = LodError;
+    Scene.Instances = &GetInstanceScene(InstanceScene);
+    DrawList->Passes.Last().Scene = MoveTemp(Scene);
 }
 
 int32 MRenderer::CreateInstanceScene()
@@ -50,7 +47,8 @@ void MRenderer::ReleaseInstanceScene(int32 Scene)
     ReleasedScenes.Add(MoveTemp(InstanceScenes[Scene]));
 }
 
-void MRenderer::SetInstance(int32 Scene, const TSharedPtr<const MStaticMesh>& Mesh, const FRenderMesh& Instance)
+void MRenderer::SetInstance(int32 Scene, const TSharedPtr<const MStaticMesh>& Mesh,
+    const TSharedPtr<const MMaterial>& Material, const FRenderMesh& Instance)
 {
     MInstanceScene& Instances = GetInstanceScene(Scene);
     ENGINE_CHECKF(Instance.Slot >= 0 && Mesh.IsValid(), "An instance needs a slot and a mesh.");
@@ -62,8 +60,8 @@ void MRenderer::SetInstance(int32 Scene, const TSharedPtr<const MStaticMesh>& Me
         Instances.Remove(Instance.Slot);
         return;
     }
-    const TArray<MInstanceScene::FMeshSection> Sections = MInstanceScene::MakeSections(*Mesh, Part);
-    Instances.Set(Instance.Slot, Mesh, Sections, MInstanceScene::MakePrimitive(*Mesh, Part, Instance));
+    const TArray<MInstanceScene::FMeshSection> Sections = MInstanceScene::MakeSections(*Mesh, Part, Material.Get());
+    Instances.Set(Instance.Slot, Mesh, Material, Sections, MInstanceScene::MakePrimitive(*Mesh, Part, Instance));
 }
 
 void MRenderer::RemoveInstance(int32 Scene, int32 Slot)
@@ -91,6 +89,14 @@ void MRenderer::SetOutline(FRenderOutline Outline)
     }
 }
 
+void MRenderer::SetGrid(const FRenderGrid& Grid)
+{
+    if (FDrawScene* const Scene = FindScene(); Scene != nullptr)
+    {
+        Scene->Grid = Grid;
+    }
+}
+
 void MRenderer::DrawLight(const FRenderLight& Light)
 {
     FDrawScene* const Scene = FindScene();
@@ -99,14 +105,14 @@ void MRenderer::DrawLight(const FRenderLight& Light)
     {
         return;
     }
-    Scene->Lights.Add(FDrawLight{
-        .Position = Light.Position - Scene->View.Eye,
-        .Range = Light.Range,
-        .Direction = Light.Direction,
-        .CosOuter = Light.CosOuter,
-        .Intensity = {Light.Intensity.R, Light.Intensity.G, Light.Intensity.B},
-        .CosInner = Light.CosInner,
-    });
+    FDrawLight Drawn;
+    Drawn.Position = Light.Position - Scene->View.Eye;
+    Drawn.Range = Light.Range;
+    Drawn.Direction = Light.Direction;
+    Drawn.CosOuter = Light.CosOuter;
+    Drawn.Intensity = FVector(Light.Intensity.R, Light.Intensity.G, Light.Intensity.B);
+    Drawn.CosInner = Light.CosInner;
+    Scene->Lights.Add(Drawn);
 }
 
 uint32 MRenderer::RequestLightProbe(FVector2 Pixel)
@@ -138,29 +144,29 @@ TOptional<FVector2> MRenderer::ProjectToScreen(const FVector& Point) const
     {
         return {};
     }
-    return FVector2{(Clip[0] / Clip[3] * 0.5f + 0.5f) * Scene->ViewportSize.X,
-        (Clip[1] / Clip[3] * 0.5f + 0.5f) * Scene->ViewportSize.Y};
+    return FVector2((Clip[0] / Clip[3] * 0.5f + 0.5f) * Scene->ViewportSize.X,
+        (Clip[1] / Clip[3] * 0.5f + 0.5f) * Scene->ViewportSize.Y);
 }
 
 void MRenderer::DrawLine3D(const FVector& From, const FVector& To, FColor Color, float Thickness, EDepthTest DepthTest)
 {
-    AddShape(EShapeKind::Line, 0, From, To, Color, Thickness, DepthTest);
+    AddShape(EShapeType::Line, 0, From, To, Color, Thickness, DepthTest);
 }
 
 void MRenderer::DrawPoint3D(const FVector& At, FColor Color, float Size, EDepthTest DepthTest)
 {
-    AddShape(EShapeKind::Point, 0, At, At, Color, Size, DepthTest);
+    AddShape(EShapeType::Point, 0, At, At, Color, Size, DepthTest);
 }
 
 void MRenderer::DrawPoint3D(const MTexture& Texture, const FVector& At, float Size, FColor Tint, EDepthTest DepthTest)
 {
-    AddShape(EShapeKind::Point, Texture.Image->TextureIndex, At, At, Tint, Size, DepthTest);
+    AddShape(EShapeType::Point, Texture.Image->TextureIndex, At, At, Tint, Size, DepthTest);
 }
 
 void MRenderer::DrawBillboard(
     const MTexture& Texture, const FVector& Center, float Size, FColor Tint, EDepthTest DepthTest)
 {
-    AddShape(EShapeKind::Billboard, Texture.Image->TextureIndex, Center, Center, Tint, Size, DepthTest);
+    AddShape(EShapeType::Billboard, Texture.Image->TextureIndex, Center, Center, Tint, Size, DepthTest);
 }
 
 bool MRenderer::HasScene() const
@@ -182,7 +188,7 @@ const FDrawScene* MRenderer::FindScene() const
     return &DrawList->Passes.Last().Scene.GetValue();
 }
 
-void MRenderer::AddShape(EShapeKind Kind, uint32 Texture, const FVector& From, const FVector& To, FColor Color,
+void MRenderer::AddShape(EShapeType Type, uint32 Texture, const FVector& From, const FVector& To, FColor Color,
     float Size, EDepthTest DepthTest)
 {
     FDrawScene* const Scene = FindScene();
@@ -192,14 +198,13 @@ void MRenderer::AddShape(EShapeKind Kind, uint32 Texture, const FVector& From, c
     }
 
     // Relative to the eye, as the scene's meshes are
-    Scene->Shapes.Add(FDrawShape{
-        .From = From - Scene->View.Eye,
-        .Size = Size,
-        .To = To - Scene->View.Eye,
-        .Color = Color.GetPacked(),
-        .Kind = Kind,
-        .Texture = Texture,
-        .OnTop = DepthTest == EDepthTest::OnTop ? 1u : 0u,
-        .Unused = 0,
-    });
+    FDrawShape Shape;
+    Shape.From = From - Scene->View.Eye;
+    Shape.Size = Size;
+    Shape.To = To - Scene->View.Eye;
+    Shape.Color = Color.GetPacked();
+    Shape.Type = Type;
+    Shape.Texture = Texture;
+    Shape.OnTop = DepthTest == EDepthTest::OnTop ? 1u : 0u;
+    Scene->Shapes.Add(Shape);
 }

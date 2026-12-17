@@ -6,9 +6,9 @@
 #include "Rendering/MTexture.h"
 #include "Rendering/Vulkan/MVulkanDevice.h"
 
-// The texture coordinates of a quad that shows a whole texture, corner by corner clockwise from the top left
+// The texture coordinates of a quad that shows a whole texture
 static constexpr TStaticArray<FVector2, 4> UnitQuadCoordinates = {
-    {0.0f, 0.0f}, {1.0f, 0.0f}, {1.0f, 1.0f}, {0.0f, 1.0f}};
+    FVector2(0.0f, 0.0f), FVector2(1.0f, 0.0f), FVector2(1.0f, 1.0f), FVector2(0.0f, 1.0f)};
 
 void MRenderer::SetCamera(const FCameraView& InCamera)
 {
@@ -23,7 +23,7 @@ void MRenderer::SetViewMode(ESceneViewMode Mode)
 void MRenderer::FillRect(FVector2 Position, FVector2 Size, FColor Color)
 {
     const TStaticArray<FVector2, 4> Corners = {
-        Position, {Position.X + Size.X, Position.Y}, Position + Size, {Position.X, Position.Y + Size.Y}};
+        Position, FVector2(Position.X + Size.X, Position.Y), Position + Size, FVector2(Position.X, Position.Y + Size.Y)};
     AddQuad(Corners, UnitQuadCoordinates, Color, 0);
 }
 
@@ -67,12 +67,14 @@ void MRenderer::DrawTriangles(
     const uint32 TextureIndex = Texture != nullptr ? Texture->Image->TextureIndex : 0;
     FDrawBatch& Batch = GetBatch();
     const uint32 First = static_cast<uint32>(DrawList->Vertices.Num());
+    FDrawVertex Drawn;
+    Drawn.Texture = TextureIndex;
     for (const FRenderVertex& Vertex : Vertices)
     {
-        DrawList->Vertices.Add(FDrawVertex{.Position = Vertex.Position,
-            .TextureCoordinate = Vertex.TextureCoordinate,
-            .Color = GetViewColor(Vertex.Color, Batch),
-            .Texture = TextureIndex});
+        Drawn.Position = Vertex.Position;
+        Drawn.TextureCoordinate = Vertex.TextureCoordinate;
+        Drawn.Color = GetViewColor(Vertex.Color, Batch);
+        DrawList->Vertices.Add(Drawn);
     }
     for (const int32 Index : Indices)
     {
@@ -90,7 +92,7 @@ void MRenderer::DrawLine(FVector2 From, FVector2 To, FColor Color, float Thickne
     {
         return;
     }
-    const FVector2 Side = FVector2{-Along.Y, Along.X} * (FMath::Max(Thickness, 1.0f) * 0.5f / Length);
+    const FVector2 Side = FVector2(-Along.Y, Along.X) * (FMath::Max(Thickness, 1.0f) * 0.5f / Length);
     const TStaticArray<FVector2, 4> Corners = {From + Side, To + Side, To - Side, From - Side};
     AddQuad(Corners, UnitQuadCoordinates, Color, 0);
 }
@@ -98,24 +100,23 @@ void MRenderer::DrawLine(FVector2 From, FVector2 To, FColor Color, float Thickne
 void MRenderer::DrawTexturePart(const MTexture& Texture, FVector2 SourcePosition, FVector2 SourceSize,
     FVector2 TargetPosition, FVector2 TargetSize, FColor Tint, float RotationRadians)
 {
-    // The corners around the rectangle's center; on the screen Y points down, so turning counterclockwise is a negative
-    // angle
+    // Corners around the center; screen Y points down, so counterclockwise is a negative angle
     const FVector2 Half = TargetSize * 0.5f;
     const FVector2 Center = TargetPosition + Half;
     const float Cosine = FMath::Cos(-RotationRadians);
     const float Sine = FMath::Sin(-RotationRadians);
-    const FVector2 Offsets[4] = {{-Half.X, -Half.Y}, {Half.X, -Half.Y}, {Half.X, Half.Y}, {-Half.X, Half.Y}};
+    const FVector2 Offsets[4] = {FVector2(-Half.X, -Half.Y), FVector2(Half.X, -Half.Y), FVector2(Half.X, Half.Y),
+        FVector2(-Half.X, Half.Y)};
     TStaticArray<FVector2, 4> Corners;
     for (int32 Corner = 0; Corner < 4; ++Corner)
     {
         const FVector2 Offset = Offsets[Corner];
-        Corners[Corner] = Center + FVector2{Offset.X * Cosine - Offset.Y * Sine, Offset.X * Sine + Offset.Y * Cosine};
+        Corners[Corner] = Center + FVector2(Offset.X * Cosine - Offset.Y * Sine, Offset.X * Sine + Offset.Y * Cosine);
     }
     const FVector2 TextureSize = Texture.GetSize();
-    const FVector2 Min{SourcePosition.X / TextureSize.X, SourcePosition.Y / TextureSize.Y};
-    const FVector2 Max{
-        (SourcePosition.X + SourceSize.X) / TextureSize.X, (SourcePosition.Y + SourceSize.Y) / TextureSize.Y};
-    const TStaticArray<FVector2, 4> Coordinates = {Min, {Max.X, Min.Y}, Max, {Min.X, Max.Y}};
+    const FVector2 Min = FVector2(SourcePosition.X / TextureSize.X, SourcePosition.Y / TextureSize.Y);
+    const FVector2 Max = FVector2((SourcePosition.X + SourceSize.X) / TextureSize.X, (SourcePosition.Y + SourceSize.Y) / TextureSize.Y);
+    const TStaticArray<FVector2, 4> Coordinates = {Min, FVector2(Max.X, Min.Y), Max, FVector2(Min.X, Max.Y)};
     AddQuad(Corners, Coordinates, Tint, Texture.Image->TextureIndex);
 }
 
@@ -124,12 +125,14 @@ void MRenderer::AddQuad(const TStaticArray<FVector2, 4>& Corners, const TStaticA
 {
     FDrawBatch& Batch = GetBatch();
     const uint32 First = static_cast<uint32>(DrawList->Vertices.Num());
+    FDrawVertex Drawn;
+    Drawn.Color = GetViewColor(Color, Batch);
+    Drawn.Texture = Texture;
     for (int32 Corner = 0; Corner < 4; ++Corner)
     {
-        DrawList->Vertices.Add(FDrawVertex{.Position = Corners[Corner],
-            .TextureCoordinate = Coordinates[Corner],
-            .Color = GetViewColor(Color, Batch),
-            .Texture = Texture});
+        Drawn.Position = Corners[Corner];
+        Drawn.TextureCoordinate = Coordinates[Corner];
+        DrawList->Vertices.Add(Drawn);
     }
     for (const uint32 Index : {0u, 1u, 2u, 0u, 2u, 3u})
     {
@@ -168,10 +171,10 @@ FDrawBatch& MRenderer::GetBatch()
             return Last;
         }
     }
-    Batches.Add(FDrawBatch{.ViewportPosition = Area.Position,
-        .ViewportSize = Area.Size,
-        .FirstIndex = NextIndex,
-        .IndexCount = 0,
-        .bLayers = bLayers});
-    return Batches.Last();
+    FDrawBatch& Batch = Batches.Emplace();
+    Batch.ViewportPosition = Area.Position;
+    Batch.ViewportSize = Area.Size;
+    Batch.FirstIndex = NextIndex;
+    Batch.bLayers = bLayers;
+    return Batch;
 }

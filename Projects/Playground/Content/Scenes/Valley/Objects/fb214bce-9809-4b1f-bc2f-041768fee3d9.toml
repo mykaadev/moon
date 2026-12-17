@@ -1,0 +1,12 @@
+[Object]
+Id = "fb214bce-9809-4b1f-bc2f-041768fee3d9"
+Name = "Arch Top"
+Format = 1
+Prefab = "2666fa76-ce61-4b86-be5e-59f35c600c8a"
+
+[Components.Transform]
+Local.Location = [0.0, 0.0, 370.0]
+Local.Scale = [0.8, 6.0, 0.6]
+
+[Components.StaticMesh]
+Material = "f8a75453-f9d5-4133-a8f9-77625925e684"

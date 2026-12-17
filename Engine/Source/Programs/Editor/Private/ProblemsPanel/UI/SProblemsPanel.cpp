@@ -2,36 +2,12 @@
 
 #include "ProblemsPanel/Library/FProblems.h"
 
-#include "Application/MApplication.h"
-#include "Commands/MCommands.h"
 #include "MEditor.h"
-#include "UI/MUIContext.h"
 #include "UI/Widgets/SUI.h"
 
 SProblemsPanel::SProblemsPanel(MEditor& InEditor)
-    : SEditorPanel(InEditor)
+    : Editor(InEditor)
 {
-}
-
-TArray<FUIPanelDesc> SProblemsPanel::MakeTabs()
-{
-    // Its tab counts the problems
-    return {FUIPanelDesc{
-        .Id = FString(FProblems::PanelId),
-        .Title = "Problems",
-        .Group = "Scene",
-        .Icon = EUIIcon::Warning,
-        .DefaultDock = EUIDock::Bottom,
-        .bOpenByDefault = true,
-        .Draw = [this]()
-    {
-        Draw();
-    },
-        .GetCount = [this]()
-    {
-        return FProblems::Count(Editor);
-    },
-    }};
 }
 
 void SProblemsPanel::Draw()
@@ -44,7 +20,7 @@ void SProblemsPanel::Draw()
     }
     for (const FProblemView& Problem : Problems)
     {
-        SUI::Icon(EUIIcon::Warning, EUITone::Warning);
+        SUI::Icon(EUIIcon::TriangleAlert, EUITone::Warning);
         SUI::SameLine();
         SUI::TextInFont(Problem.Name, EUIFont::Strong);
         SUI::SameLine(4.0f);

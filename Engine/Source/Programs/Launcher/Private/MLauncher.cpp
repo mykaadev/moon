@@ -3,15 +3,16 @@
 #include "Application/MApplication.h"
 #include "ProjectBrowser/Library/FProjectBrowser.h"
 #include "ProjectBrowser/UI/SProjectBrowser.h"
+#include "Rendering/MRenderer.h"
 
-MLauncher::MLauncher(FStringView InEngineDirectory, FStringView InSettingsPath)
-    : EngineDirectory(InEngineDirectory), SettingsPath(InSettingsPath)
+MLauncher::MLauncher(FStringView InEngineDirectory, FStringView InSettingsPath, FStringView InProjectFile)
+    : EngineDirectory(InEngineDirectory), SettingsPath(InSettingsPath), ProjectFile(InProjectFile)
 {
 }
 
 void MLauncher::OnStart(MApplication& /*Application*/)
 {
-    FProjectBrowser::Start(Data, EngineDirectory, SettingsPath);
+    FProjectBrowser::Start(Data, EngineDirectory, SettingsPath, ProjectFile);
 }
 
 void MLauncher::OnUpdate(MApplication& Application, float /*DeltaTime*/)
@@ -20,10 +21,14 @@ void MLauncher::OnUpdate(MApplication& Application, float /*DeltaTime*/)
     {
         Application.RequestExit();
     }
+    FProjectBrowser::LoadTemplatePictures(Data, Application.GetSubsystem<MRenderer>());
     SProjectBrowser::Draw(Data, Application);
 }
 
 void MLauncher::OnShutdown(MApplication& /*Application*/)
 {
     FProjectBrowser::CancelBuild(Data);
+
+    // The renderer stops after this, and the pictures are its textures
+    Data.TemplatePictures.Clear();
 }

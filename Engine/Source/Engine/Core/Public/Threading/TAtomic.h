@@ -2,12 +2,7 @@
 
 #include <atomic>
 
-// A value that many threads can read and write safely without a mutex. Suited to flags,
-// counters and small enums
-//
-//     TAtomic<bool> bStopRequested = false;
-//     bStopRequested = true;                 // on one thread
-//     if (bStopRequested) { ... }            // on another
+// A value many threads can read and write safely without a mutex
 template <typename ValueType>
 class TAtomic final
 {
@@ -33,10 +28,7 @@ public: // Functions
     /** Replaces the value with NewValue and returns the previous value */
     ValueType Exchange(ValueType NewValue) { return Value.exchange(NewValue); }
 
-    /**
-     * Stores Desired only when the current value equals Expected, and returns true when it
-     * did. When it did not, Expected receives the current value
-     */
+    /** Stores Desired when the value equals Expected; otherwise Expected gets the current value */
     bool CompareExchange(ValueType& Expected, ValueType Desired) { return Value.compare_exchange_strong(Expected, Desired); }
 
     /** Adds Amount and returns the previous value. For integer types only */
@@ -54,5 +46,5 @@ public: // Functions
 
 private: // Variables
     /** The value */
-    std::atomic<ValueType> Value{};
+    std::atomic<ValueType> Value;
 };

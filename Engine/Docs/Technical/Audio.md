@@ -1,6 +1,6 @@
 # Audio
 
-The engine plays sound effects and music from `.wav` and `.ogg` files. A behavior plays sounds through `MSoundPlayer`, which belongs to the world. For music and menus, use `MAudio`, which belongs to the application.
+The engine plays sound effects and music from `.wav` and `.ogg` files. A behavior plays sounds through `MSoundPlayer`, which belongs to the world. For music and menus, use `MAudio`, a subsystem of the session: `Application.GetSubsystem<MAudio>()`. It runs after each frame's world, also when no world runs.
 
 ## Play a sound
 
@@ -16,17 +16,17 @@ A sound cue is a sound with its volume. Add one to your behavior:
 #include "Audio/FSoundCue.h"
 
 MPROPERTY(EditAnywhere, Category("Sounds"))
-FSoundCue HitSound{.Volume = 0.8f};
+FSoundCue HitSound;
 ```
 
-Then select the sound in **Details**.
+Then select the sound in **Details**, and set its volume.
 
 ### 3. Play it
 
 ```cpp
 #include "Audio/MSoundPlayer.h"
 
-if (MSoundPlayer* const Sounds = GetWorld().GetSubsystem<MSoundPlayer>())
+if (MSoundPlayer* const Sounds = GetWorld().FindSubsystem<MSoundPlayer>())
 {
     Sounds->Play(HitSound);
 }
@@ -41,7 +41,7 @@ You can play the same sound many times at once.
 For a sound that continues while something happens, such as an engine, keep a handle as a member. Then call `SetLooping` in each update:
 
 ```cpp
-FSoundHandle EngineLoop{};   // a member of the behavior
+FSoundHandle EngineLoop;   // a member of the behavior
 
 Sounds->SetLooping(EngineLoop, EngineSound, bThrust);
 ```
@@ -72,7 +72,11 @@ The position is a point on the 2D plane of the scene, and `ToPlane` calculates i
 To change how far sounds carry:
 
 ```cpp
-Application.GetAudio().SetHearing({.Near = 800.0f, .Far = 4000.0f, .PanWidth = 1600.0f});
+FAudioHearing Hearing;
+Hearing.Near = 800.0f;
+Hearing.Far = 4000.0f;
+Hearing.PanWidth = 1600.0f;
+Application.GetSubsystem<MAudio>().SetHearing(Hearing);
 ```
 
 A sound has full volume up to `Near` and is silent after `Far`. At `PanWidth` to one side, it plays from only one speaker. These values are the defaults, in centimeters.
@@ -82,11 +86,15 @@ A sound has full volume up to `Near` and is silent after `Far`. At `PanWidth` to
 Load the sound in your game class and play it as a loop on the `Music` bus:
 
 ```cpp
-MAudio& Audio = Application.GetAudio();
-const TResult<TSharedPtr<MSound>> Music = Audio.LoadSound(Application.GetAssetRegistry(), MusicId);
+MAudio& Audio = Application.GetSubsystem<MAudio>();
+const TResult<TSharedPtr<MSound>> Music = Audio.LoadSound(Application.GetSubsystem<MAssetRegistry>(), MusicId);
 if (Music.IsOk())
 {
-    MusicLoop = Audio.Play(Music.GetValue(), {.Volume = 0.6f, .bLoop = true, .Bus = "Music"});
+    FSoundParams Params;
+    Params.Volume = 0.6f;
+    Params.bLoop = true;
+    Params.Bus = "Music";
+    MusicLoop = Audio.Play(Music.GetValue(), Params);
 }
 ```
 
@@ -111,12 +119,12 @@ Application.SetUserSetting("audio.MusicVolume", "0.5");
 | Bus | What plays on it |
 | --- | --- |
 | `Effects` | Everything from `MSoundPlayer`, and the default for `MAudio` |
-| `Music` | Sounds that you play with `.Bus = "Music"` |
-| `UI` | Sounds that you play with `.Bus = "UI"` |
+| `Music` | Sounds that you play with `Bus` set to `"Music"` |
+| `UI` | Sounds that you play with `Bus` set to `"UI"` |
 
 ### Stop the sounds in a menu
 
-`Sounds->SetPaused(true)` holds the sounds of the world, and `SetPaused(false)` continues them. `SetMuted(true)` stops them and prevents new ones.
+The sounds of the world hold while the game pauses, and continue when it goes on. `SetMuted(true)` stops them and prevents new ones.
 
 ## Reference
 
@@ -129,9 +137,11 @@ Application.SetUserSetting("audio.MusicVolume", "0.5");
 | `audio.EffectsVolume` | `1` | The volume of the `Effects` bus |
 | `audio.UIVolume` | `1` | The volume of the `UI` bus |
 
+The audio module registers these settings as the struct `FAudioSettings`, in the `Audio` section. `MAudio` reads them as it starts, so a saved volume applies from the first frame, and again after each change.
+
 ### Sound parameters
 
-`MAudio::Play` takes these values:
+`MAudio::Play` takes an `FSoundParams` with these values:
 
 | Value | Default | Meaning |
 | --- | --- | --- |
@@ -165,7 +175,7 @@ On a computer with no audio device, sounds are silent but start and end at the u
 
 | Type | Responsibility |
 | --- | --- |
-| `MAudio` | Loads and plays sounds through the audio device |
+| `MAudio` | Loads and plays sounds through the audio device; a session subsystem |
 | `MSoundPlayer` | Plays the sounds of one world |
 | `MSound` | One sound in memory |
 | `FSoundCue` | A sound and its volume, as a property |

@@ -8,8 +8,7 @@
 #include <string>
 #include <string_view>
 
-// Converts between engine UTF-8 paths and standard library paths. The char8_t round trip
-// keeps non-ASCII names intact on every platform
+// Converts between engine UTF-8 paths and standard library paths
 class FStdPathConversion final
 {
 public: // Functions

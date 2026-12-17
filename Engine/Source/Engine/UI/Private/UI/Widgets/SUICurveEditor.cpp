@@ -5,10 +5,12 @@
 #include "UI/Widgets/SUICanvas.h"
 #include "UI/Widgets/SUIScopes.h"
 
+#include <imgui_internal.h>
+
 void SUICurveEditor::DrawCurve(const SUICanvas& Canvas, const FCurve& Curve, const FUICurveRange& Range, FVector2 Origin, FVector2 Size, FColor Color, float Thickness)
 {
     static constexpr int32 Pieces = 96;
-    FVector2 Previous{};
+    FVector2 Previous;
     for (int32 Step = 0; Step <= Pieces; ++Step)
     {
         const float Time = FMath::Lerp(Range.MinTime, Range.MaxTime, static_cast<float>(Step) / static_cast<float>(Pieces));
@@ -24,11 +26,11 @@ void SUICurveEditor::DrawCurve(const SUICanvas& Canvas, const FCurve& Curve, con
 void SUICurveEditor::DrawPreview(FStringView Id, const FCurve& Value, float Width, FStringView EditorId)
 {
     const FUIColors& Colors = SUI::GetStyle().Colors;
-    const SUICanvas Preview(FString::Format("{}.Preview", Id), {Width, SUI::GetFieldHeight()});
+    const SUICanvas Preview(FString::Format("{}.Preview", Id), FVector2(Width, SUI::GetFieldHeight()));
     const FVector2 Size = Preview.GetSize();
     Preview.FillRect(FVector2::Zero(), Size, Preview.IsHovered() ? Colors.Hover : Colors.Field, SUI::Scaled(2.0f));
     Preview.StrokeRect(FVector2::Zero(), Size, Colors.Line, 1.0f, SUI::Scaled(2.0f));
-    const FVector2 Inset{SUI::Scaled(4.0f), SUI::Scaled(3.0f)};
+    const FVector2 Inset = FVector2(SUI::Scaled(4.0f), SUI::Scaled(3.0f));
     DrawCurve(Preview, Value, FUICurveGraph::Fit(Value), Inset, Size - Inset * 2.0f, Colors.Accent, 1.0f);
     if (Preview.WasClicked())
     {
@@ -46,10 +48,11 @@ FUICurveEditorState SUICurveEditor::LoadState(const FCurve& Value)
     State.Range = FUICurveGraph::Fit(Value);
     if (State.Dragged >= 0)
     {
-        State.Range = {Storage->GetFloat(ImGui::GetID("MinTime")), Storage->GetFloat(ImGui::GetID("MaxTime")), Storage->GetFloat(ImGui::GetID("MinValue")),
-            Storage->GetFloat(ImGui::GetID("MaxValue"))};
+        State.Range = FUICurveRange(Storage->GetFloat(ImGui::GetID("MinTime")),
+            Storage->GetFloat(ImGui::GetID("MaxTime")), Storage->GetFloat(ImGui::GetID("MinValue")),
+            Storage->GetFloat(ImGui::GetID("MaxValue")));
     }
-    State.Grab = {Storage->GetFloat(ImGui::GetID("GrabX")), Storage->GetFloat(ImGui::GetID("GrabY"))};
+    State.Grab = FVector2(Storage->GetFloat(ImGui::GetID("GrabX")), Storage->GetFloat(ImGui::GetID("GrabY")));
     return State;
 }
 
@@ -75,17 +78,17 @@ void SUICurveEditor::DrawGraph(const SUICanvas& Graph, const FCurve& Value, cons
     {
         const float Across = Size.X * static_cast<float>(Line) / 4.0f;
         const float Down = Size.Y * static_cast<float>(Line) / 4.0f;
-        Graph.Line({Across, 0.0f}, {Across, Size.Y}, Colors.LineSoft);
-        Graph.Line({0.0f, Down}, {Size.X, Down}, Colors.LineSoft);
+        Graph.Line(FVector2(Across, 0.0f), FVector2(Across, Size.Y), Colors.LineSoft);
+        Graph.Line(FVector2(0.0f, Down), FVector2(Size.X, Down), Colors.LineSoft);
     }
     Graph.StrokeRect(FVector2::Zero(), Size, Colors.Line);
     {
         const SUIFontScope Font(EUIFont::MonoSmall);
         const float Bottom = Size.Y - SUI::Scaled(16.0f);
         const FString Last = FString::Format("{:.3g}", State.Range.MaxTime);
-        Graph.Text({SUI::Scaled(4.0f), SUI::Scaled(2.0f)}, FString::Format("{:.3g}", State.Range.MaxValue), Colors.TextFaint);
-        Graph.Text({SUI::Scaled(4.0f), Bottom}, FString::Format("{:.3g}", State.Range.MinValue), Colors.TextFaint);
-        Graph.Text({Size.X - SUI::MeasureText(Last, EUIFont::MonoSmall) - SUI::Scaled(4.0f), Bottom}, Last, Colors.TextFaint);
+        Graph.Text(FVector2(SUI::Scaled(4.0f), SUI::Scaled(2.0f)), FString::Format("{:.3g}", State.Range.MaxValue), Colors.TextFaint);
+        Graph.Text(FVector2(SUI::Scaled(4.0f), Bottom), FString::Format("{:.3g}", State.Range.MinValue), Colors.TextFaint);
+        Graph.Text(FVector2(Size.X - SUI::MeasureText(Last, EUIFont::MonoSmall) - SUI::Scaled(4.0f), Bottom), Last, Colors.TextFaint);
     }
     DrawCurve(Graph, Value, State.Range, FVector2::Zero(), Size, Colors.Accent, SUI::Scaled(1.5f));
     for (int32 Index = 0; Index < Value.Keys.Num(); ++Index)
@@ -109,9 +112,11 @@ bool SUICurveEditor::UseGraphMouse(const SUICanvas& Graph, FCurve& Value, FUICur
     if (State.Dragged >= 0 && Graph.IsDragging(EUIMouseButton::Left))
     {
         const FVector2 Held = Mouse + State.Grab;
-        const FVector2 Point = FUICurveGraph::ToCurve(State.Range, Size, {FMath::Clamp(Held.X, 0.0f, Size.X), FMath::Clamp(Held.Y, 0.0f, Size.Y)});
+        const FVector2 Point = FUICurveGraph::ToCurve(State.Range, Size,
+            FVector2(FMath::Clamp(Held.X, 0.0f, Size.X), FMath::Clamp(Held.Y, 0.0f, Size.Y)));
         State.Dragged = Value.MoveKey(State.Dragged, Point.X, Point.Y);
         State.Chosen = State.Dragged;
+        ImGui::MarkItemEdited(ImGui::GetActiveID());
         bChanged = true;
     }
     else if (!ImGui::IsMouseDown(ImGuiMouseButton_Left))
@@ -186,7 +191,10 @@ bool SUICurveEditor::DrawNumber(FStringView Label, float& Number)
     SUI::TextInFont(Label, EUIFont::Small, EUITone::Muted);
     SUI::SameLine();
     SUI::SetNextWidth(SUI::Scaled(90.0f));
-    return SUI::DragFloat(Label, Number, {.Speed = 0.01f, .Decimals = 3});
+    FUIDragFloat Options;
+    Options.Speed = 0.01f;
+    Options.Decimals = 3;
+    return SUI::DragFloat(Label, Number, Options);
 }
 
 bool SUICurveEditor::DrawShapes(FCurve& Value)
@@ -209,13 +217,23 @@ bool SUICurveEditor::DrawShapes(FCurve& Value)
     SUI::SameLine();
     if (SUI::Button("Ease", EUIButton::Outline))
     {
-        Value.Keys = {{.Time = MinTime, .Value = MinValue}, {.Time = MaxTime, .Value = MaxValue}};
+        FCurveKey Start;
+        Start.Time = MinTime;
+        Start.Value = MinValue;
+        FCurveKey End;
+        End.Time = MaxTime;
+        End.Value = MaxValue;
+        Value.Keys = {Start, End};
         bChanged = true;
     }
     SUI::SameLine();
     if (SUI::Button("Flat", EUIButton::Outline))
     {
-        Value.Keys = {{.Time = MinTime, .Value = MaxValue, .Mode = ECurveMode::Constant}};
+        FCurveKey Flat;
+        Flat.Time = MinTime;
+        Flat.Value = MaxValue;
+        Flat.Mode = ECurveMode::Constant;
+        Value.Keys = {Flat};
         bChanged = true;
     }
     return bChanged;
@@ -236,7 +254,7 @@ bool SUI::CurveField(FStringView Id, FCurve& Value, float Width)
     bool bChanged = false;
     // The graph ends before the controls below it, so they are not clipped
     {
-        const SUICanvas Graph("Graph", {Scaled(360.0f), Scaled(150.0f)});
+        const SUICanvas Graph("Graph", FVector2(Scaled(360.0f), Scaled(150.0f)));
         const int32 Hovered = Graph.IsHovered() ? FUICurveGraph::FindKey(Value, State.Range, Graph.GetSize(), Graph.GetMousePosition(), Scaled(7.0f)) : -1;
         SUICurveEditor::DrawGraph(Graph, Value, State, Hovered);
         bChanged |= SUICurveEditor::UseGraphMouse(Graph, Value, State, Hovered);

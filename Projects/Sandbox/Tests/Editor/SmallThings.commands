@@ -1,0 +1,91 @@
+# The small things that are done a hundred times a day: choosing rows, copying, snapping, and finding a setting. The
+# scene is never saved, so the test leaves the project as it was
+scene.open --scene=Scenes/Rendering/LightReference
+entity.create --name=RowA --location=[0, 0, 100]
+entity.create --name=RowB --location=[0, 200, 100]
+entity.create --name=RowC --location=[0, 400, 100]
+entity.create --name=RowD --location=[0, 600, 100]
+script.wait --frames=3
+script.mouse --panel=Scene.Outliner --at=120,38
+script.wait --frames=3
+script.type Row
+script.wait --frames=4
+# Two ranges in a row start at the same row: from B down to D, then from B up to A
+script.mouse --panel=Scene.Outliner --at=120,85
+script.wait --frames=4
+script.expect --selected=RowB
+script.key Shift --down
+script.mouse --panel=Scene.Outliner --at=120,131
+script.wait --frames=4
+script.expect --selected=RowB
+script.expect --selected=RowC
+script.expect --selected=RowD
+script.mouse --panel=Scene.Outliner --at=120,62
+script.wait --frames=4
+script.key Shift --up
+script.expect --selected=RowA
+script.expect --selected=RowB
+script.expect --selected=RowC --missing
+script.expect --selected=RowD --missing
+# Copies stand beside what is there, each paste a step farther, and all of them are selected
+script.key Ctrl C
+script.wait --frames=3
+script.key Ctrl V
+script.wait --frames=5
+script.expect --selected=RowA 2
+script.expect --selected=RowB 2
+script.expect --selected=RowB --missing
+script.expect --entity=RowA 2 --path=Transform.Local.Location --value=[0.0, 64.0, 100.0]
+script.expect --entity=RowB 2 --path=Transform.Local.Location --value=[0.0, 264.0, 100.0]
+script.key Ctrl V
+script.wait --frames=5
+script.expect --entity=RowB 3 --path=Transform.Local.Location --value=[0.0, 328.0, 100.0]
+edit.undo
+edit.undo
+script.expect --entity=RowB 2 --missing
+# What was cut out comes back to its own place
+select RowD
+edit.copy
+entity.delete
+edit.paste
+script.expect --entity=RowD --path=Transform.Local.Location --value=[0.0, 600.0, 100.0]
+# A right click on a snap picks its size, and ] takes the next one; the gizmo then moves in those steps
+script.mouse --panel=Scene.Viewport --at=155,68 --do=right
+script.wait --frames=5
+script.mouse --panel=Scene.Viewport --at=200,228
+script.wait --frames=5
+script.expect --setting=editor.SnapLocation --value=64
+script.key ]
+script.wait --frames=3
+script.expect --setting=editor.SnapLocation --value=100
+script.mouse --panel=Scene.Viewport --at=1318,414 --do=move
+script.wait --frames=3
+script.mouse --panel=Scene.Viewport --at=1318,414 --do=down
+script.wait --frames=3
+script.mouse --panel=Scene.Viewport --at=1260,414 --do=move
+script.wait --frames=3
+script.mouse --panel=Scene.Viewport --at=1218,414 --do=move
+script.wait --frames=3
+script.mouse --panel=Scene.Viewport --at=1218,414 --do=up
+script.wait --frames=4
+script.expect --entity=RowD --path=Transform.Local.Location --value=[0.0, 500.0, 100.0]
+script.key [
+script.wait --frames=3
+script.expect --setting=editor.SnapLocation --value=64
+view.snapSize --snap=rotation --size=45
+script.expect --setting=editor.SnapRotation --value=45
+view.cameraSpeed --speed=20
+script.expect --setting=editor.FlySpeed --value=2000
+# The settings' search finds a command's keys too, and takes new ones there
+panel.show --panel=Editor.ProjectSettings
+script.wait --frames=5
+script.mouse --panel=Editor.ProjectSettings --at=150,38
+script.wait --frames=3
+script.type snapToFloor
+script.wait --frames=5
+script.expect --setting=keys.view.snapToFloor --value=End
+script.mouse --panel=Editor.ProjectSettings --at=1250,149
+script.wait --frames=4
+script.key F8
+script.wait --frames=4
+script.expect --setting=keys.view.snapToFloor --value=F8

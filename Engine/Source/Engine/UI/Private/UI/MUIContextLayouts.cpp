@@ -10,7 +10,7 @@
 
 #include <imgui_internal.h>
 
-static constexpr FLogCategory LogUI{"UI"};
+static constexpr FLogCategory LogUI = FLogCategory("UI");
 
 void MUIContext::ApplyCommandLine(const MCommandLine& CommandLine)
 {
@@ -26,7 +26,7 @@ void MUIContext::ApplyCommandLine(const MCommandLine& CommandLine)
         Panels.LoadState(State);
         for (const FString& Id : State.Open)
         {
-            FocusPanel(Id);
+            FocusPanel(FName::FromRuntime(Id));
         }
         SetPanelsVisible(true);
     }
@@ -34,7 +34,7 @@ void MUIContext::ApplyCommandLine(const MCommandLine& CommandLine)
 
 void MUIContext::ApplyLayout(FStringView Name)
 {
-    TResult<FUILayout> Layout = FUILayouts::Find(Name, GetSavedLayoutDirectory());
+    TResult<FUILayout> Layout = FUILayouts::FindLayout(Name, GetSavedLayoutDirectory());
     if (Layout.IsError())
     {
         Notify(EUINotify::Error, Layout.GetError().Message);
@@ -119,7 +119,7 @@ TResult<void> MUIContext::SetSettingsFile(FStringView Path)
 
 void MUIContext::UpdateLayoutModified()
 {
-    // Docking settles over the first frames after a build; the shape after that is the layout as chosen
+    // Docking settles over the first frames after a build
     ++FramesSinceLayoutBuilt;
     ImGuiIO& Io = ImGui::GetIO();
     const bool bTreeChanged = Io.WantSaveIniSettings;

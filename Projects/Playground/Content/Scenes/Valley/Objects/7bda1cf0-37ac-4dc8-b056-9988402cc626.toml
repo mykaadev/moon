@@ -1,0 +1,8 @@
+[Object]
+Id = "7bda1cf0-37ac-4dc8-b056-9988402cc626"
+Name = "Store Coin"
+Format = 1
+Prefab = "07a14be3-f67c-4bad-a2b0-39199027d514"
+
+[Components.Transform]
+Local.Location = [1120.0, 1700.0, 80.0]

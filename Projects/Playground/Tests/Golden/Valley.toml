@@ -1,0 +1,8 @@
+# The valley a second in: the terrain with its layers and hole, the rocks, the shadows, the lamps and the HUD
+[Golden]
+Scene = "2ead3aa4-6d97-4f2f-b35a-bfcb4887af92"
+Frames = 60
+Width = 640
+Height = 360
+Tolerance = 6
+MaxDifferentPercent = 0.005

@@ -1,0 +1,9 @@
+[Object]
+Id = "700163c7-f6d7-4c3e-8b43-e943da2c656f"
+Name = "World Settings"
+Format = 1
+Folder = "Setup"
+
+[Components.SceneSettings]
+Background = "#9DB8D9FF"
+Notes = "A 400 m height-map terrain with a tint image: many chunks at many levels of detail."

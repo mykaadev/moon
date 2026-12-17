@@ -11,16 +11,10 @@ class FProjectSettingsSteps final
 public: // Functions
     FProjectSettingsSteps() = delete;
 
-    /** The section that the setting named Name belongs to: r is Rendering, p is Physics, ui is Appearance */
-    [[nodiscard]] static FString GetSectionOf(FStringView Name);
+    /** The section that Info shows in: its own, or Other when it has none */
+    [[nodiscard]] static FString GetSectionOf(const struct FSettingInfo& Info);
 
-    /** True for the sections of the Editor group, which always go to the user's own file */
-    [[nodiscard]] static bool IsPreference(FStringView Section);
-
-    /** True for a section with its own page instead of the settings list, such as Keyboard Shortcuts */
-    [[nodiscard]] static bool HasOwnPage(FStringView Section);
-
-    /** The name of a setting for people: "p.FixedStepRate" is "Fixed Step Rate"; "MoonMiner.Cheats.Seed" is "Cheats · Seed" */
+    /** The name of a setting for people: "p.FixedStepRate" becomes "Fixed Step Rate" */
     [[nodiscard]] static FString GetDisplayName(FStringView Name);
 
     /** The name of Layer for people, such as "Project", or "Linux" for the platform's file */
@@ -29,50 +23,22 @@ public: // Functions
     /** The tone of Layer's chip */
     [[nodiscard]] static EUITone GetLayerTone(ESettingLayer Layer);
 
-    /** The layer that changes to the setting Name go to: the user's file for preferences and keys */
-    [[nodiscard]] static ESettingLayer GetTarget(const FProjectSettingsData& Data, FStringView Name);
+    /** The layer that changes to the setting Name go to: the user's file for preferences */
+    [[nodiscard]] static ESettingLayer GetTarget(const FProjectSettingsData& Data, class MEditor& Editor, FStringView Name);
 
-    /** A warning with Result's error, or nothing when it worked */
-    [[nodiscard]] static FRunResult Warn(const TResult<void>& Result);
 
-    /** The text being typed for Key: the value itself while nothing is being edited */
-    [[nodiscard]] static FString GetDraft(FProjectSettingsData& Data, FStringView Key, FStringView Value, bool bEditing);
+    /** The label of the asset Id in a project field's button, and the choices of Type */
+    static void DescribeAsset(class MEditor& Editor, FAssetId Id, FName Type, FString& OutLabel, TArray<FAssetChoiceView>& OutChoices);
 
-    /** The label of the asset Id in a project field's button, and the assets of Type to choose from */
-    static void DescribeAsset(class MEditor& Editor, FAssetId Id, EAssetType Type, FString& OutLabel, TArray<FAssetChoiceView>& OutChoices);
-
-    /** True when Info shows: in the section, or matching the search; never in a section with its own page */
+    /** True when Info shows: in the section or matching the search */
     [[nodiscard]] static bool IsListed(const FProjectSettingsData& Data, const struct FSettingInfo& Info);
 
-    /** Sets the field of Row from Info: a check for a bool, choices for up to four options, otherwise text */
-    static void SetField(FSettingRowView& Row, FProjectSettingsData& Data, const struct FSettingInfo& Info, bool bEditing);
+    /** Sets the field of Row from Info: a check for a bool, choices, else text */
+    static void SetField(FSettingRowView& Row, const struct FSettingInfo& Info);
 
     /** Adds to Row each layer that has a value of Info: the one in use, and those it overrides */
     static void AddLayers(FSettingRowView& Row, class MEditor& Editor, const struct FSettingInfo& Info);
 
-    /** Saves Project to the project file, with a line for people */
-    [[nodiscard]] static FRunResult SaveProject(class MEditor& Editor, const struct FProjectDescriptor& Project);
-
-private:
-    /** A first part of settings' names with the section they show in */
-    struct FKnownArea
-    {
-        /** The first part of a setting's name */
-        FStringView Area;
-
-        /** The section its settings show in */
-        FStringView Section;
-
-        /** True when the section is an Editor Preference, saved in the user's own file */
-        bool bPreference = false;
-
-        /** True when the section has its own page instead of the settings list */
-        bool bOwnPage = false;
-    };
-
-    /** The areas whose sections have their own names, or are preferences */
-    [[nodiscard]] static TArrayView<const FKnownArea> GetKnownAreas();
-
-    /** The known area whose section is Section, or null */
-    [[nodiscard]] static const FKnownArea* FindSection(FStringView Section);
+    /** Saves Project to the project file, and gives a line for people */
+    [[nodiscard]] static TResult<FString> SaveProject(class MEditor& Editor, const struct FProjectDescriptor& Project);
 };

@@ -2,23 +2,21 @@
 
 #include "Application/MApplicationClient.h"
 #include "Assets/FAssetId.h"
-#include "Builds/Data/FEditorBuildData.h"
+#include "Commands/AuthoringCommandsTypes.h"
 #include "Commands/MCommands.h"
-#include "Common/Data/FAssetThumbnailData.h"
 #include "CoreMinimal.h"
+#include "EditorContext/MEditorContext.h"
 #include "GameProgram.h"
-#include "MainWindow/Data/FMainWindowData.h"
-#include "ProblemsPanel/Data/FProblemsData.h"
-#include "SceneDialogs/Data/FSceneDialogsData.h"
-#include "Scripts/Data/FEditorScriptData.h"
 #include "Settings/MSettings.h"
-#include "Tasks/Data/FEditorTaskData.h"
 #include "World/MWorld.h"
 
-// The editor of a project: it edits the open documents through undoable commands, and Play
-// runs the game in a play world of its own, shown in the viewport, which Stop throws away
-class MEditor final : public MApplicationClient
+// The editor of a project: it edits documents through undoable commands and runs Play
+class MEditor final : public MApplicationClient, public MEditorContext
 {
+public: // Variables
+    /** The section of the keys.* settings, the shortcut keys; Project Settings gives it its own page */
+    static constexpr FStringView ShortcutsSection = "Keyboard Shortcuts";
+
 public: // Functions
     /** An editor for the project ProjectName, which plays the game that InCreateGame makes */
     MEditor(FStringView InProjectName, FCreateGameFunction InCreateGame);
@@ -34,29 +32,24 @@ public: // Functions
     void OnFixedUpdate(class MApplication& InApplication, float FixedDeltaTime) override;
     void OnUpdate(class MApplication& InApplication, float DeltaTime) override;
     void OnRender(class MRenderer& Renderer) override;
+    void OnWorldReset() override;
     bool OnCloseRequested(class MApplication& InApplication) override;
     void OnShutdown(class MApplication& InApplication) override;
 
-    /** True while the open documents' worlds still make something the viewport will show, such as terrain chunks; false during Play, when they stand still */
+    /** True while the open documents' worlds still make something the viewport will show */
     [[nodiscard]] bool IsLoading() const override;
     //~ End MApplicationClient
 
-    /**
-     * Starts the game in a new play world; with bSimulate, the world runs without the game's controls and the view
-     * stays free. Start asks the game to start its player there, as Play from Here does
-     */
+    /** Starts the game in a new play world; bSimulate runs it without the game's controls */
     void Play(bool bSimulate = false, TOptional<FVector> Start = {});
 
-    /** Runs the active prefab's copy in the play world, with its physics, flipbooks and behaviors, but no game; Stop ends it */
+    /** Runs the active prefab's copy in the play world, with no game; Stop ends it */
     void SimulatePrefab();
 
     /** True while a prefab's copy runs in the play world */
     [[nodiscard]] bool IsSimulatingPrefab() const { return bSimulatingPrefab; }
 
-    /**
-     * True while the game plays and the view has left the game's camera: the editor's view moves freely, and the game's
-     * controls are muted
-     */
+    /** True while the game plays and the view has left the game's camera */
     [[nodiscard]] bool IsEjected() const { return Game.IsValid() && bEjected; }
 
     /** True while the viewport shows the game through its own camera, with its controls */
@@ -77,11 +70,14 @@ public: // Functions
     /** While paused, runs the game for one fixed step */
     void Step();
 
-    /** Ends the game or the prefab's simulation and throws the play world away; the edit world shows again */
+    /** Ends the game or the prefab's simulation and throws the play world away */
     void Stop();
 
     /** True while the play world shows, for the game or a prefab's simulation, paused or not */
-    [[nodiscard]] bool IsPlaying() const { return Game.IsValid() || bSimulatingPrefab; }
+    [[nodiscard]] bool IsPlaying() const override { return Game.IsValid() || bSimulatingPrefab; }
+
+    /** True while the open documents can change: no play world shows */
+    [[nodiscard]] bool CanEdit() const { return !IsPlaying(); }
 
     /** True while the game is paused */
     [[nodiscard]] bool IsPaused() const { return bPaused; }
@@ -90,36 +86,33 @@ public: // Functions
     [[nodiscard]] class MGame* GetGame() const { return Game.Get(); }
 
     /** The world the panels show: the play world while it runs, the edit world otherwise */
-    [[nodiscard]] MWorld& GetShownWorld();
+    [[nodiscard]] MWorld& GetShownWorld() override;
 
     /** The primary selected entity, the one picked last, or an invalid handle when nothing is selected */
-    [[nodiscard]] MEntity GetSelection() const;
+    [[nodiscard]] MEntity GetSelection() const override;
 
     /** Every selected entity that still exists, the primary one last */
-    [[nodiscard]] TArray<MEntity> GetSelectedEntities() const;
+    [[nodiscard]] TArray<MEntity> GetSelectedEntities() const override;
 
-    /** The asset the Asset Viewer shows while it is in front and hides the viewport; none otherwise or once it is gone */
+    /** The asset the Asset Viewer shows while it hides the viewport; none otherwise */
     [[nodiscard]] FAssetId FindViewedAsset() const;
 
-    /**
-     * The asset Browse to Asset shows when none is named: the Asset Viewer's while it hides the viewport, else the
-     * selected entity's, else the open prefab's with nothing selected; the reason when there is none
-     */
+    /** The asset Browse to Asset shows when none is named; the reason when there is none */
     [[nodiscard]] TResult<FAssetId> FindBrowseTarget() const;
 
     /** The asset of the scene or prefab File, or null while it is untitled or not imported yet */
     [[nodiscard]] const struct FAssetEntry* FindDocumentAsset(const class MSceneDocument& File) const;
 
     /** True when Entity is one of the selected entities */
-    [[nodiscard]] bool IsSelected(MEntity Entity) const { return Entity.IsValid() && Selected.Contains(Entity); }
+    [[nodiscard]] bool IsSelected(MEntity Entity) const override { return Entity.IsValid() && Selected.Contains(Entity); }
 
-    /** Entity, or for a generated entity the nearest parent that is not generated; invalid when there is none */
+    /** Entity, or for a generated entity the nearest parent that is not generated */
     [[nodiscard]] static MEntity GetSelectable(MEntity Entity);
 
-    /** Selects Entity alone, or nothing when it is invalid; a generated entity selects the nearest parent that is not generated */
-    void Select(MEntity Entity);
+    /** Selects Entity alone, or nothing when invalid; a generated entity selects its real parent */
+    void Select(MEntity Entity) override;
 
-    /** Adds Entity to the selection as the primary one, or takes it out when it is selected; for Ctrl and a click */
+    /** Adds Entity to the selection as the primary one, or takes it out; for Ctrl-click */
     void ToggleSelected(MEntity Entity);
 
     /** Selects Entities, the last one primary; for Shift and a click over a range */
@@ -137,131 +130,93 @@ public: // Functions
     /** True when Entity, or one of its parents, is hidden in the editor's viewport */
     [[nodiscard]] bool IsHiddenInEditor(MEntity Entity) const;
 
-    /** Hides Entity in the editor's viewport, or shows it again. The game still shows it, and nothing is saved */
+    /** Hides Entity in the editor's viewport, or shows it again */
     void ToggleHiddenInEditor(MEntity Entity);
 
-    /** How many times what the editor hides changed, so views that keep what they draw know to look again */
+    /** How many times what the editor hides changed, so views know to look again */
     [[nodiscard]] uint32 GetHiddenChanges() const { return HiddenChanges; }
 
-    /**
-     * Runs the command Id for a person, from a menu, a key or a panel. A failure goes to the log and to a notice. The
-     * result, or nothing after a failure
-     */
-    TOptional<FCommandResult> RunCommand(FStringView Id, const MCommandArguments& Arguments = {});
+    /** Runs the command Id for a person; a failure goes to the log and a notice */
+    TOptional<FCommandResult> RunCommand(FStringView Id, const MCommandArguments& Arguments = {}) override;
 
     /** The commands */
-    [[nodiscard]] MCommands& GetCommands() const { return *Commands; }
+    [[nodiscard]] MCommands& GetCommands() const override { return *Commands; }
 
-    /** The edit world's undo history */
-    [[nodiscard]] MTransactions& GetTransactions() const;
+    /** The active document's undo history */
+    [[nodiscard]] class MTransactions& GetTransactions() const override;
 
     /** The file of the document that the panels show: the scene, or an open prefab */
     [[nodiscard]] class MSceneDocument& GetActiveFile() const;
 
-    /** The scene, the first document, which Play runs and the scene dialogs open and save, whichever document is active */
+    /** The scene, the first document, whichever document is active */
     [[nodiscard]] class MSceneDocument& GetSceneDocument() const;
 
     /** The open documents, the scene first */
-    [[nodiscard]] TArray<class MEditorDocument*> GetDocuments() const;
+    [[nodiscard]] TArray<class MEditorDocument*> GetDocuments() const override;
 
     /** The index of the document that the panels show */
-    [[nodiscard]] int32 GetActiveDocument() const { return ActiveDocument; }
+    [[nodiscard]] int32 GetActiveDocument() const override { return ActiveDocument; }
 
-    /** Shows the document Index in the panels: the commands work on it, and the selection starts empty */
+    /** Shows the document Index in the panels and restores what was selected in it */
     void ActivateDocument(int32 Index);
 
-    /**
-     * Opens the prefab file File, such as .../Prefabs/Ship/Ship.prefab, in a tab of its own, or shows its tab when it
-     * is open. Returns how many entities it has
-     */
+    /** Opens the prefab file File in its own tab, or shows its tab; returns its entity count */
     TResult<int32> OpenPrefabDocument(FStringView File);
 
     /** Closes the prefab tab Index, losing what it did not save; the scene's tab does not close */
     void CloseDocument(int32 Index);
 
-    /** A number that changes whenever the panels show another document or the document reopens, so views can follow */
+    /** A number that changes whenever the panels show another document, so views can follow */
     [[nodiscard]] uint64 GetDocumentSerial() const;
 
-    /** The asset selected in the Content Browser; none while it has no selection */
+    /** The asset selected in the Content Browser, the last of several; none while it has no selection */
     [[nodiscard]] FAssetId GetBrowsedAsset() const;
 
-    /** Reopens each prefab tab that has no unsaved changes, after its files changed beside it, such as by prefab.apply */
+    /** True when the asset Id is selected in the Content Browser, alone or with others */
+    [[nodiscard]] bool IsBrowsed(FAssetId Id) const;
+
+    /** Reopens each prefab tab with no unsaved changes after its files changed beside it */
     void ReopenSavedPrefabs();
 
-    /** Runs the command Id on the scene, whichever document is active, such as for a prefab's instances */
+    /** Runs the command Id on the scene, whichever document is active */
     TOptional<FCommandResult> RunCommandInScene(FStringView Id, const MCommandArguments& Arguments = {});
 
-    /** The scene dialogs: Open Scene, Save Scene as, and the question before changes are lost */
-    [[nodiscard]] FSceneDialogsData& GetSceneDialogsData() { return SceneDialogsData; }
-
-    /** The menu bar's and the status bar's state */
-    [[nodiscard]] FMainWindowData& GetMainWindowData() { return MainWindowData; }
-
-    /** What was loaded to picture assets */
-    [[nodiscard]] FAssetThumbnailData& GetThumbnails() { return Thumbnails; }
-
-    /** Makes new files in the content folder assets, such as a scene just saved, so the Content Browser lists them */
+    /** Makes new files in the content folder assets, so the Content Browser lists them */
     void OnSceneFilesAdded();
 
-    /** The problems of the edit world as found last */
-    [[nodiscard]] FProblemsData& GetProblemsData() { return ProblemsData; }
-
-    /** The builds: the latest one, its configuration and its errors */
-    [[nodiscard]] FEditorBuildData& GetBuildData() { return BuildData; }
-
-    /** The builds, to read: the latest one, its configuration and its errors */
-    [[nodiscard]] const FEditorBuildData& GetBuildData() const { return BuildData; }
-
-    /** The command file that runs, written by its library */
-    [[nodiscard]] FEditorScriptData& GetScriptData() { return ScriptData; }
-
-    /** The command file that runs */
-    [[nodiscard]] const FEditorScriptData& GetScriptData() const { return ScriptData; }
-
-    /** The background tasks, written by their library */
-    [[nodiscard]] FEditorTaskData& GetTaskData() { return TaskData; }
-
-    /** The background tasks */
-    [[nodiscard]] const FEditorTaskData& GetTaskData() const { return TaskData; }
-
-    /**
-     * Adds an entity with a transform to the shown world at Location, and selects it: with entity.create while editing,
-     * at once while playing
-     */
+    /** Adds an entity with a transform to the shown world at Location and selects it */
     MEntity AddEntity(const FVector& Location);
 
     /** The world point at the middle of the viewport, where new entities go */
     [[nodiscard]] FVector GetViewCenter() const;
 
-    /** Destroys the selected entity and its children: with entity.delete while editing, at once while playing */
+    /** Destroys the selected entity and its children */
     void DestroySelection();
-
-    /** Opens the command palette */
-    void OpenCommandPalette();
 
     /** Brings Details to the front with its menu of components to add open */
     void OpenAddComponentMenu();
 
-    /**
-     * Holds back the keys of the commands for this frame and the next, such as while the viewport flies with W, A, S
-     * and D; call it each frame the keys belong to something else
-     */
-    void HoldShortcuts();
-
-    /**
-     * Holds back the command whose keys are Shortcut for this frame and the next, such as F while the mouse is over a
-     * panel that reads F itself; call it each frame
-     */
-    void HoldShortcut(FStringView Shortcut);
-
     /** The name of the project */
     [[nodiscard]] const FString& GetProjectName() const { return ProjectName; }
 
-    /** The Viewport panel */
-    [[nodiscard]] class SViewportPanel& GetViewport() const { return *Viewport; }
+    /** The tool ToolType found by its ToolId; null before the tools are made */
+    template <typename ToolType>
+    [[nodiscard]] ToolType* FindTool() const
+    {
+        return static_cast<ToolType*>(FindToolById(ToolType::ToolId));
+    }
+
+    /** The tool ToolType, which must be there: made before the caller, and not yet gone */
+    template <typename ToolType>
+    [[nodiscard]] ToolType& GetTool() const
+    {
+        ToolType* const Tool = FindTool<ToolType>();
+        ENGINE_CHECKF(Tool != nullptr, "The editor tool {} is not there", ToolType::ToolId.GetText());
+        return *Tool;
+    }
 
     /** The application; valid from OnStart to OnShutdown */
-    [[nodiscard]] class MApplication& GetApplication() const;
+    [[nodiscard]] class MApplication& GetApplication() const override;
 
     /** The session's debug drawing, which also holds the view modes; null without one */
     [[nodiscard]] class MDebugDraw* GetDebugDraw() const;
@@ -269,25 +224,30 @@ public: // Functions
     /** The project file */
     [[nodiscard]] FString GetProjectFile() const;
 
-    /** What the asset commands use: the registry, the open scene, the components and the project file */
-    [[nodiscard]] struct FAssetCommandContext GetAssetContext();
+    /** What the authoring commands use, for tools that read references outside a command */
+    [[nodiscard]] const FAuthoringCommandContext& GetAuthoringContext() const { return AuthoringContext; }
 
 private: // Functions
-    /** Selects Entities, the last one primary, or the folder Folder; counts a change when it differs from before */
+    /** Selects Entities, the last one primary, or the folder Folder */
     void SetSelection(TArray<MEntity> Entities, FStringView Folder);
+
+    /** Remembers the selection in the active document; not while playing */
+    void KeepSelection();
+
+    /** Selects again what the active document remembers, in the world that the panels show */
+    void ShowKeptSelection();
 
     /** Fills the play world, made fresh, with copies of the objects of World */
     void CopyIntoPlayWorld(MWorld& World);
 
-    /** Makes the bars and the palette, then makes and starts the panels */
-    void CreatePanels();
+    /** Makes each registered tool, in registration order */
+    void CreateTools();
 
-    /** Adds Panel to the panels, and returns it */
-    template <typename PanelType>
-    PanelType* AddPanel(TUniquePtr<PanelType> Panel);
+    /** Destroys the tools in reverse registration order */
+    void DestroyTools();
 
-    /** Stops and destroys the panels, bars and dialogs */
-    void DestroyPanels();
+    /** The tool registered as Id, or null */
+    [[nodiscard]] class MEditorTool* FindToolById(FName Id) const;
 
     /** Follows -RestoreSession and -Play */
     void ReadCommandLine();
@@ -301,8 +261,8 @@ private: // Functions
     /** Registers the editor's commands, and each command in the console */
     void RegisterCommands();
 
-    /** Registers the scene, world, asset and prefab commands of the authoring libraries */
-    void RegisterLibraryCommands();
+    /** What the authoring commands need from the editor; edits only while CanEdit */
+    [[nodiscard]] FAuthoringCommandContext MakeAuthoringContext();
 
     /** Registers undo, redo and the command palette */
     void RegisterEditCommands();
@@ -313,17 +273,59 @@ private: // Functions
     /** Registers pause, step, stop and the prefab simulation */
     void RegisterRunCommands();
 
-    /** Registers the startup scene and the builds */
+    /** Registers the startup scene */
     void RegisterProjectCommands();
 
     /** Registers the editor's restarts, with and without a build */
     void RegisterRestartCommands();
 
-    /** Registers the Content Browser, panel and quit commands */
+    /** Registers the commands that find assets: the Content Browser, opening and browsing */
+    void RegisterAssetCommands();
+
+    /** Registers the panel, layout, tab and quit commands */
     void RegisterWindowCommands();
 
     /** Registers each command in the console by its id, and the console's select */
     void RegisterConsoleCommands();
+
+    /** Takes back the last change of the active document, for edit.undo */
+    TResult<FCommandResult> RunUndo();
+
+    /** Makes the last undone change of the active document again, for edit.redo */
+    TResult<FCommandResult> RunRedo();
+
+    /** Plays the game as simulate and here of Arguments say, for play.start */
+    TResult<FCommandResult> RunPlay(const MCommandArguments& Arguments);
+
+    /** Leaves the game's camera or takes it back, for play.eject */
+    TResult<FCommandResult> RunEject();
+
+    /** Sets the time scale to scale of Arguments, from 0 to 10, for play.timeScale */
+    TResult<FCommandResult> RunTimeScale(const MCommandArguments& Arguments);
+
+    /** Pauses the game or lets it run again, for play.pause */
+    TResult<FCommandResult> RunPause();
+
+    /** Runs a copy of the open prefab, for prefab.simulate */
+    TResult<FCommandResult> RunSimulatePrefab();
+
+    /** Brings the Content Browser to the front, or closes it when it is there, for content.toggle */
+    TResult<FCommandResult> RunToggleContent();
+
+    /** Opens asset of Arguments where it is edited, for asset.open */
+    TResult<FCommandResult> RunOpenAsset(const MCommandArguments& Arguments);
+
+    /** Shows asset of Arguments, or the one in front, in the Content Browser, for content.browse */
+    TResult<FCommandResult> RunBrowse(const MCommandArguments& Arguments);
+
+    /** Puts the id of asset of Arguments, or of the browsed one, on the clipboard, for asset.copyid */
+    TResult<FCommandResult> RunCopyAssetId(const MCommandArguments& Arguments);
+
+    /** Brings panel of Arguments to the front, for panel.show */
+    TResult<FCommandResult> RunShowPanel(const MCommandArguments& Arguments);
+
+    /** Fails when a layout preset of the editor names a panel that is not registered, for layout.check */
+    TResult<FCommandResult> RunCheckLayouts();
 
     /** Runs the command Id with the console words Words, printing its result or error */
     void RunFromConsole(class MConsole& Console, FStringView Id, TArrayView<const FString> Words);
@@ -331,10 +333,10 @@ private: // Functions
     /** Selects the entities named in Words, separated by commas, printing what was found */
     void SelectFromConsole(class MConsole& Console, TArrayView<const FString> Words);
 
-    /** Runs the commands whose shortcuts were pressed. While the game has the keyboard, only the play controls listen */
+    /** Runs the commands whose shortcuts were pressed; while the game has keys, only play controls */
     void RunShortcuts();
 
-    /** Makes a keys.<command> setting for each command with keys, so people can change them; a changed value becomes the command's keys */
+    /** Makes a keys.<command> setting for each command with keys, so people can change them */
     void RegisterShortcutSettings();
 
     /** Opens the scene that -Scene names, or else the project's startup scene */
@@ -343,30 +345,27 @@ private: // Functions
     /** Writes the open scene into the project file as its startup scene */
     TResult<FCommandResult> SetStartupScene();
 
-    /**
-     * Writes what the editor shows into the session file, then starts the editor again, which reopens it; with
-     * bRebuild, builds the editor first. Fails while playing or with unsaved changes
-     */
+    /** Saves every open document, as the next editor reads the files */
+    TResult<void> SaveBeforeRestart();
+
+    /** Saves everything, writes the session file, then restarts the editor; fails while playing */
     TResult<FCommandResult> Restart(bool bRebuild);
 
-    /**
-     * Reopens the document Index when Changes touch its files and it has no unsaved changes, keeping the selection;
-     * true when it reopened
-     */
+    /** Reopens document Index when Changes touch its files and it has no unsaved changes */
     bool ReopenChangedDocument(int32 Index, const TArray<struct FFileChange>& Changes);
 
     /** The entities of World with the lasting ids Ids, skipping those that are gone */
     [[nodiscard]] static TArray<MEntity> FindByIds(MWorld& World, TArrayView<const FEntityId> Ids);
 
-    /**
-     * Follows content files that other programs changed: new files become assets, documents without unsaved changes
-     * reopen, and the scene's instances follow changed prefabs
-     */
+    /** Follows content files other programs changed: new files become assets */
     void FollowContentChanges();
+
+    /** Makes every document's instances take the new values of the changed prefabs */
+    void FollowChangedPrefabs();
 
 private: // Variables
     /** The log category of the editor */
-    static constexpr FLogCategory LogEditor{"Editor"};
+    static constexpr FLogCategory LogEditor = FLogCategory("Editor");
 
     /** The name of the project */
     FString ProjectName;
@@ -377,8 +376,14 @@ private: // Variables
     /** The application, from OnStart to OnShutdown */
     class MApplication* Application = nullptr;
 
-    /** The commands */
-    TUniquePtr<MCommands> Commands;
+    /** The application's commands, from OnStart to OnShutdown */
+    MCommands* Commands = nullptr;
+
+    /** What the authoring commands use, from the moment they are registered to OnShutdown */
+    FAuthoringCommandContext AuthoringContext;
+
+    /** What the asset commands changed, for undoing it in the Content Browser */
+    FAssetHistory AssetHistory;
 
     /** The open documents, the scene first */
     TArray<TUniquePtr<class MEditorDocument>> Documents;
@@ -391,6 +396,9 @@ private: // Variables
 
     /** The ids of the console commands that run registered commands */
     TArray<FString> ConsoleCommands;
+
+    /** The ids of the commands the modules registered before the editor started, which outlive it */
+    TArray<FString> ModuleCommands;
 
     /** The game while it plays */
     TUniquePtr<class MGame> Game;
@@ -419,63 +427,12 @@ private: // Variables
     /** How many times HiddenInEditor changed */
     uint32 HiddenChanges = 0;
 
-    /** The menu bar with the play controls */
-    TUniquePtr<class SEditorToolbar> Toolbar;
+    /** The tools, made from their registered descs in registration order */
+    TArray<TUniquePtr<class MEditorTool>> Tools;
 
-    /** The panels, in the order they start and the Window menu lists them */
-    TArray<TUniquePtr<class SEditorPanel>> Panels;
-
-    /** The Viewport panel, one of the panels */
-    class SViewportPanel* Viewport = nullptr;
-
-    /** The Details panel, one of the panels */
-    class SDetailsPanel* Details = nullptr;
-
-    /** The Content Browser panel, one of the panels */
-    class SContentBrowserPanel* ContentBrowser = nullptr;
-
-    /** The Asset Viewer panel, one of the panels */
-    class SAssetViewerPanel* AssetViewer = nullptr;
-
-    /** The command palette */
-    TUniquePtr<class SCommandPalette> Palette;
-
-    /** The scene dialogs' state */
-    FSceneDialogsData SceneDialogsData;
-
-    /** The menu bar's and the status bar's state */
-    FMainWindowData MainWindowData;
-
-    /** What was loaded to picture assets */
-    FAssetThumbnailData Thumbnails;
-
-    /** The scene dialogs */
-    TUniquePtr<class SSceneDialogs> SceneDialogs;
-
-    /** The status bar */
-    TUniquePtr<class SEditorStatusBar> StatusBar;
-
-    /** The problems of the edit world as found last */
-    FProblemsData ProblemsData;
+    /** The id of each tool, at the same index as Tools */
+    TArray<FName> ToolIds;
 
     /** The names of the keys settings */
     TArray<FString> ShortcutSettings;
-
-    /** The last frame that held back the keys of the commands; unset when none has */
-    TOptional<uint64> ShortcutsHeldFrame;
-
-    /** The keys of the one command held back, or empty */
-    FString HeldShortcut;
-
-    /** The last frame that held back the command of HeldShortcut; unset when none has */
-    TOptional<uint64> ShortcutHeldFrame;
-
-    /** The builds */
-    FEditorBuildData BuildData;
-
-    /** The command file that runs */
-    FEditorScriptData ScriptData;
-
-    /** The background tasks */
-    FEditorTaskData TaskData;
 };

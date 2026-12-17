@@ -10,7 +10,7 @@ void MWorld::RefreshTransforms()
     UpdateWorldTransforms();
 
     // An edit world keeps its moves marked until its next update, so a view can show what tools moved
-    if (Kind == EWorldKind::Game)
+    if (WorldType == EWorldType::Game)
     {
         SettleMovedTransforms();
     }
@@ -25,8 +25,7 @@ void MWorld::ShiftOrigin(const FVector& Offset)
     }
     Origin += FDoubleVector::From(Offset);
 
-    // Children move with their parents, so only the entities at the top move. Nothing moved in
-    // the universe, so no change list hears of it: each system shifts its own copies when told below
+    // Children move with parents, so only top entities move
     for (const auto [Handle, Transform] : Registry.view<FTransformComponent>().each())
     {
         if (!Registry.all_of<FParentComponent>(Handle))
@@ -36,13 +35,15 @@ void MWorld::ShiftOrigin(const FVector& Offset)
         Transform.PreviousWorld.Location -= Offset;
     }
 
-    // Computed in full rather than shifted, so each world transform keeps the exact bits the transform update would give
+    // Computed in full, not shifted, so each world transform keeps the exact bits
     for (const auto [Handle, Transform] : Registry.view<FTransformComponent>().each())
     {
         Transform.World = MEntity(this, ToHandle(Handle)).ComputeWorldTransform();
     }
     ForEachSubsystem([this, &Offset](MSubsystem& Subsystem)
-    { Subsystem.OnOriginShifted(*this, Offset); });
+    {
+        Subsystem.OnOriginShifted(*this, Offset);
+    });
     for (MBehavior* const Behavior : Scheduled)
     {
         if (!Behavior->bRemoved)
@@ -55,7 +56,7 @@ void MWorld::ShiftOrigin(const FVector& Offset)
 void MWorld::KeepOriginNearCamera()
 {
     // Found in place rather than copied, as this runs every frame
-    const FSceneSettingsComponent* const Scene = FScene::FindSettings(*this).Find<FSceneSettingsComponent>();
+    const FSceneSettingsComponent* const Scene = FScene::FindSettings(*this).FindComponent<FSceneSettingsComponent>();
     if (Scene == nullptr || Scene->OriginShiftDistance <= 0.0f)
     {
         return;
@@ -67,10 +68,11 @@ void MWorld::KeepOriginNearCamera()
     }
 
     // To the camera, in whole meters, so locations keep round numbers
-    const FVector Location = Camera.Get<FTransformComponent>().World.Location;
+    const FVector Location = Camera.GetComponent<FTransformComponent>().World.Location;
     if (Location.Length() > Scene->OriginShiftDistance)
     {
-        ShiftOrigin({FMath::Round(Location.X / 100.0f) * 100.0f, FMath::Round(Location.Y / 100.0f) * 100.0f, FMath::Round(Location.Z / 100.0f) * 100.0f});
+        ShiftOrigin(FVector(FMath::Round(Location.X / 100.0f) * 100.0f, FMath::Round(Location.Y / 100.0f) * 100.0f,
+            FMath::Round(Location.Z / 100.0f) * 100.0f));
     }
 }
 
@@ -88,7 +90,7 @@ void MWorld::UpdateWorldTransforms([[maybe_unused]] bool bCheckStale)
     }
     (void)TakeList(TransformChanges);
 #if ENGINE_BUILD_DEBUG
-    const MEntity Stale = bCheckStale ? FindStaleTransform() : MEntity{};
+    const MEntity Stale = bCheckStale ? FindStaleTransform() : MEntity();
     ENGINE_CHECKF(!Stale.IsValid(), "'{}' moved without being marked as changed. Change components with Edit, or call MarkChanged after writing them another way.", Stale.GetName());
 #endif
 }
@@ -142,7 +144,7 @@ void MWorld::ComputeSubtree(uint32 Handle)
     const FTransformComponent* const ParentTransform = Parent != nullptr && Parent->Parent.IsValid() ? Registry.try_get<FTransformComponent>(ToStorage(Parent->Parent.Handle)) : nullptr;
     Transform.World = ParentTransform != nullptr ? Transform.Local * ParentTransform->World : Transform.Local;
 
-    // A world transform that moved is a change of the transform for the other lists, and settles at the next step
+    // A moved world transform is a change for the other lists and settles at the next step
     if (Transform.World != Old || !Transform.bHasWorld)
     {
         RecordChange(entt::type_hash<FTransformComponent>::value(), Handle, TransformChanges);
@@ -153,8 +155,12 @@ void MWorld::ComputeSubtree(uint32 Handle)
         }
     }
 
-    // A new entity does not blend in from the origin, nor a teleported one, or one whose parent teleported with it, from its old place
+    // New or teleported entities do not blend in from the origin or old place
     Transform.bLastMoveTeleported = Transform.bTeleport || (ParentTransform != nullptr && ParentTransform->Pass == TransformPass && ParentTransform->bLastMoveTeleported);
+    if (Transform.bLastMoveTeleported && Transform.World != Old)
+    {
+        ++Transform.Teleports;
+    }
     if (!Transform.bHasWorld || Transform.bLastMoveTeleported)
     {
         Transform.PreviousWorld = Transform.World;

@@ -23,7 +23,7 @@ struct FEditorViewPose final
 
     /** The point the view centers on, in centimeters */
     MPROPERTY()
-    FVector Target{};
+    FVector Target;
 
     /** In the orthographic views, the pixels of the picture per centimeter */
     MPROPERTY()
@@ -54,13 +54,13 @@ struct FEditorViewPose final
     /** The direction it looks */
     [[nodiscard]] FVector GetForward() const;
 
-    /** The direction of the picture's right, level with the ground in perspective so the view never rolls */
+    /** The direction of the picture's right, level with the ground in perspective */
     [[nodiscard]] FVector GetRight() const;
 
     /** The direction of the picture's top */
     [[nodiscard]] FVector GetUp() const;
 
-    /** Where the eye is: Distance behind Target in perspective, Target itself in the orthographic views */
+    /** Where the eye is: Distance behind Target in perspective, Target in orthographic */
     [[nodiscard]] FVector GetEye() const;
 
     /** The turn whose forward, right and up axes are the view's, as a 3D scene is seen through it */
@@ -88,5 +88,5 @@ struct FViewportViews final
 
     /** Each pane's view, in order */
     MPROPERTY()
-    TArray<FEditorViewPose> Poses{};
+    TArray<FEditorViewPose> Poses;
 };

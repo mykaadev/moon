@@ -12,6 +12,7 @@
 #include "Rendering/Library/FRenderFrames.h"
 #include "SceneDialogs/Library/FSceneDialogs.h"
 #include "SceneEditing/MSceneDocument.h"
+#include "Settings/MSettings.h"
 #include "UI/Widgets/SUI.h"
 #include "ViewportPanel/Library/FViewBookmarks.h"
 #include "ViewportPanel/Library/FViewportCommands.h"
@@ -21,20 +22,20 @@
 #include "ViewportPanel/Library/FViewportMenus.h"
 #include "ViewportPanel/Library/FViewportNavigation.h"
 #include "ViewportPanel/Library/FViewportScene.h"
+#include "ViewportPanel/Library/FViewportSnaps.h"
 #include "World/FScenePlane.h"
 
-// The snaps' flags: location, rotation, scale
-static constexpr bool FViewportData::* SnapFlags[] = {
-    &FViewportData::bSnapLocation, &FViewportData::bSnapRotation, &FViewportData::bSnapScale};
+// How far one notch of the wheel moves the strip of tabs, in pixels
+static constexpr float TabWheelStep = 60.0f;
 
 // The settings the viewport keeps between runs
 static constexpr FStringView ViewportSettings[] = {
     "editor.ViewportShown", "editor.ViewportPanes", "editor.FlySpeed"};
 
-void FViewport::Start(FViewportData& Data, MEditor& Editor)
+void FViewport::Start(MEditorTool& Tool, FViewportData& Data, MEditor& Editor)
 {
     // The shown things, the layout, the bookmarks and the fly speed last between runs
-    MSettings& Settings = Editor.GetApplication().GetSettings();
+    MSettings& Settings = Editor.GetApplication().GetSubsystem<MSettings>();
     FViewportMenus::LoadShown(Data, Editor);
     Data.bKeepBookmarks = !Settings.GetFile(ESettingLayer::User).IsEmpty();
     if (Data.bKeepBookmarks)
@@ -52,36 +53,46 @@ void FViewport::Start(FViewportData& Data, MEditor& Editor)
                     Bookmarks.GetError().Message));
         }
     }
-    const TSetting<int32> PaneSetting = Settings.Register<int32>(
-        {.Name = "editor.ViewportPanes", .Description = "How many panes the viewport shows: 1, 2 or 4"}, 1);
+    FSettingDesc PaneCount;
+    PaneCount.Name = "editor.ViewportPanes";
+    PaneCount.Description = "How many panes the viewport shows: 1, 2 or 4";
+    PaneCount.Section = "Editor";
+    PaneCount.bPreference = true;
+    const TSetting<int32> PaneSetting = Settings.Register<int32>(MoveTemp(PaneCount), 1);
     Data.Layout = GetLayout(PaneSetting.Get());
     while (Data.Panes.Num() < GetPaneCount(Data))
     {
         static constexpr EEditorView FirstViews[] = {EEditorView::Top, EEditorView::Front, EEditorView::Right, EEditorView::Perspective};
+        FEditorViewPose Pose;
+        Pose.View = GetPaneCount(Data) == 2 && Data.Panes.Num() == 1 ? EEditorView::Front : FirstViews[Data.Panes.Num()];
         FViewportPane Pane;
-        Pane.View.MoveTo({.View = GetPaneCount(Data) == 2 && Data.Panes.Num() == 1 ? EEditorView::Front : FirstViews[Data.Panes.Num()]});
+        Pane.View.MoveTo(Pose);
         Data.Panes.Add(Pane);
     }
-    const TSetting<float> FlySpeedSetting = Settings.Register<float>(
-        {.Name = "editor.FlySpeed",
-            .Description = "How fast the editor's perspective view flies, in centimeters per second"},
-        FViewportData{}.FlySpeed);
+    FSettingDesc FlySpeed;
+    FlySpeed.Name = "editor.FlySpeed";
+    FlySpeed.Description = "How fast the editor's perspective view flies, in centimeters per second";
+    FlySpeed.Section = "Editor";
+    FlySpeed.bPreference = true;
+    const TSetting<float> FlySpeedSetting = Settings.Register<float>(MoveTemp(FlySpeed), FViewportData().FlySpeed);
     Data.FlySpeed = FViewportNavigation::ClampFlySpeed(FlySpeedSetting.Get());
 
-    FViewportCommands::Register(Data, Editor);
+    FViewportSnaps::RegisterSettings(Data, Editor);
+    FViewportCommands::Register(Tool, Data, Editor);
 }
 
 void FViewport::Stop(MEditor& Editor)
 {
     for (const FStringView Name : ViewportSettings)
     {
-        Editor.GetApplication().GetSettings().Unregister(Name);
+        Editor.GetApplication().GetSubsystem<MSettings>().Unregister(Name);
     }
+    FViewportSnaps::UnregisterSettings(Editor);
 }
 
 FVector FViewport::GetViewCenter(const FViewportData& Data)
 {
-    return FVector{Data.GetPane().View.GetPose().Target.X, Data.GetPane().View.GetPose().Target.Y, 0.0f};
+    return FVector(Data.GetPane().View.GetPose().Target.X, Data.GetPane().View.GetPose().Target.Y, 0.0f);
 }
 
 void FViewport::BeginFrame(FViewportData& Data, MEditor& Editor, FVector2 Size, float Density)
@@ -91,7 +102,7 @@ void FViewport::BeginFrame(FViewportData& Data, MEditor& Editor, FVector2 Size, 
     Pane.PictureSize = Size * Density;
     Data.Density = Density;
     FViewportMenus::ReadShown(Data);
-    // Ejecting keeps what the game's camera showed, so the free view starts there; Simulate keeps the editor's view
+    // Ejecting keeps what the game's camera showed; Simulate keeps the editor's view
     Data.bPlayCameraShown = Data.bPlayCameraShown && Editor.IsPlaying();
     if (Editor.IsEjected() != Data.bWasEjected)
     {
@@ -105,8 +116,7 @@ void FViewport::BeginFrame(FViewportData& Data, MEditor& Editor, FVector2 Size, 
             Pane.View.MoveTo(Pose);
         }
     }
-    // A smooth move goes on. In the pane the commands act on, a document the view has not seen yet gets its first look,
-    // and what waited for the picture's size runs
+    // A smooth move goes on; in the active pane, a new document gets its first look
     Pane.View.Advance(FViewportNavigation::GetFrameSeconds(Editor));
     if (Data.CurrentPane == Data.ActivePane && Pane.PictureSize.X >= 1.0f && Pane.PictureSize.Y >= 1.0f)
     {
@@ -122,7 +132,7 @@ bool FViewport::HandleInput(FViewportData& Data, MEditor& Editor, const FViewpor
     const bool bViewingGame = Editor.IsViewingGame();
     const FVector2 Mouse = Input.Mouse * Data.Density;
 
-    // The gizmo takes the mouse first, then the view's navigation, which waits while the game's camera shows the world
+    // The gizmo takes the mouse first, then the view's navigation
     const bool bGizmo = FViewportEdits::UpdateDrag(Data, Editor, Input);
     if (bViewingGame)
     {
@@ -134,7 +144,7 @@ bool FViewport::HandleInput(FViewportData& Data, MEditor& Editor, const FViewpor
         FViewportNavigation::Navigate(Data, Editor, Editor.GetShownWorld(), Input);
     }
 
-    // A click picks the entity alone; with Ctrl, it joins or leaves the selection. Alt and a click orbit or pan instead
+    // A click picks the entity alone; with Ctrl, it joins or leaves the selection
     const bool bOrbitClick = Input.bAlt && !bViewingGame;
     if (Input.bClicked && !bGizmo && !bOverNavigation && !bOrbitClick)
     {
@@ -152,7 +162,7 @@ bool FViewport::HandleInput(FViewportData& Data, MEditor& Editor, const FViewpor
         }
     }
 
-    // A right click without a drag opens the menu of what is under the mouse, or of the spot; not after a flight with the keys
+    // A right click without a drag opens the menu of what is under the mouse
     if (!bPlaying && Input.bRightClicked && !bOverNavigation && !Data.bFlew)
     {
         // One trace for both the menu's spot and the pick
@@ -183,7 +193,7 @@ void FViewport::UpdateHover(FViewportData& Data, MEditor& Editor, const FViewpor
         return;
     }
 
-    // Picking traces meshes, so it runs again only when the mouse, the world, the selection or the document changed
+    // Picking traces meshes, so it runs again only when its inputs changed
     const FVector2 Mouse = Input.Mouse * Data.Density;
     const uint64 World = Editor.GetShownWorld().GetSerial();
     const uint64 Changes = Editor.GetTransactions().GetChangeCount();
@@ -205,7 +215,8 @@ void FViewport::UpdateHover(FViewportData& Data, MEditor& Editor, const FViewpor
 
 FSceneStripView FViewport::GetSceneStrip(const FViewportData& Data, MEditor& Editor)
 {
-    FSceneStripView Strip{.bCanOpenOther = !Editor.IsPlaying()};
+    FSceneStripView Strip;
+    Strip.bCanOpenOther = !Editor.IsPlaying();
     if (const MEntity Piloted =
             Data.Piloted.IsValid() && !Editor.IsPlaying() ? Editor.GetShownWorld().FindById(Data.Piloted) : MEntity();
         Piloted.IsValid())
@@ -216,12 +227,10 @@ FSceneStripView FViewport::GetSceneStrip(const FViewportData& Data, MEditor& Edi
     }
     if (const MSceneDocument& Active = Editor.GetActiveFile(); Active.IsPrefab() && (!Editor.IsPlaying() || Editor.IsSimulatingPrefab()))
     {
-        Strip.Prefab = {
-            .bShown = true,
-            .bCollision = FViewportMenus::IsCollisionShown(Editor),
-            .bPivot = Data.bShowPivot,
-            .bSimulating = Editor.IsSimulatingPrefab(),
-        };
+        Strip.Prefab.bShown = true;
+        Strip.Prefab.bCollision = FViewportMenus::IsCollisionShown(Editor.GetDebugDraw());
+        Strip.Prefab.bPivot = Data.bShowPivot;
+        Strip.Prefab.bSimulating = Editor.IsSimulatingPrefab();
     }
     const TArray<MEditorDocument*> Documents = Editor.GetDocuments();
     for (int32 Index = 0; Index < Documents.Num(); ++Index)
@@ -229,15 +238,20 @@ FSceneStripView FViewport::GetSceneStrip(const FViewportData& Data, MEditor& Edi
         MSceneDocument& File = Documents[Index]->GetFile();
         const bool bPrefab = File.IsPrefab();
         const FAssetEntry* const Asset = Editor.FindDocumentAsset(File);
-        Strip.Tabs.Add({
-            .Name = File.GetName(),
-            .bActive = Index == Editor.GetActiveDocument(),
-            .bUnsaved = File.GetUnsavedCount() > 0,
-            .bCanClose = bPrefab && !Editor.IsPlaying(),
-            .Tooltip = bPrefab ? (Asset != nullptr ? Editor.GetApplication().GetAssetRegistry().Describe(*Asset) : File.GetName())
-                               : FString(Editor.IsPlaying() ? FStringView("The scene being played")
-                                                            : FStringView("The open scene; + opens another one")),
-        });
+        FDocumentTabView Tab;
+        Tab.Name = File.GetName();
+        Tab.bActive = Index == Editor.GetActiveDocument();
+        Tab.bUnsaved = File.GetUnsavedCount() > 0;
+        Tab.bCanClose = bPrefab && !Editor.IsPlaying();
+        if (bPrefab)
+        {
+            Tab.Tooltip = Asset != nullptr ? Editor.GetApplication().GetSubsystem<MAssetRegistry>().Describe(*Asset) : File.GetName();
+        }
+        else
+        {
+            Tab.Tooltip = Editor.IsPlaying() ? "The scene being played" : "The open scene; + opens another one";
+        }
+        Strip.Tabs.Add(MoveTemp(Tab));
     }
     return Strip;
 }
@@ -268,13 +282,14 @@ EViewportLayout FViewport::ReadLayout(FStringView Panes)
 
 void FViewport::SetLayout(FViewportData& Data, MEditor& Editor, EViewportLayout Layout)
 {
-    // Every pane's camera is kept, then the new panes look at what the first one does, through the view's own lens
+    // Every pane's camera is kept, then the new panes look at what the first one does
     Data.Layout = Layout;
     const int32 Count = GetPaneCount(Data);
     static constexpr EEditorView NewViews[] = {EEditorView::Top, EEditorView::Front, EEditorView::Right, EEditorView::Perspective};
     while (Data.Panes.Num() < Count)
     {
-        FViewportPane Pane{.View = Data.Panes[0].View};
+        FViewportPane Pane;
+        Pane.View = Data.Panes[0].View;
         FEditorViewPose Pose = Data.Panes[0].View.GetPose();
         Pose.View = Count == 2 ? EEditorView::Front : NewViews[Data.Panes.Num()];
         Pose.bPlane = false;
@@ -304,7 +319,9 @@ void FViewport::SelectPane(FViewportData& Data, int32 Index)
 
 FViewportViews FViewport::WriteViews(const FViewportData& Data)
 {
-    FViewportViews Views{.Layout = Data.Layout, .ActivePane = Data.ActivePane};
+    FViewportViews Views;
+    Views.Layout = Data.Layout;
+    Views.ActivePane = Data.ActivePane;
     for (int32 Index = 0; Index < GetPaneCount(Data) && Index < Data.Panes.Num(); ++Index)
     {
         Views.Poses.Add(Data.Panes[Index].View.GetFinalPose());
@@ -342,51 +359,33 @@ void FViewport::ActivateDocument(MEditor& Editor, int32 Index)
     }
 }
 
-bool FViewport::RequestClose(FViewportData& Data, MEditor& Editor, int32 Index)
-{
-    const TArray<MEditorDocument*> Documents = Editor.GetDocuments();
-    if (Index <= 0 || !Documents.IsValidIndex(Index))
-    {
-        return false;
-    }
-    if (Documents[Index]->GetFile().GetUnsavedCount() > 0)
-    {
-        Data.PendingClose = Index;
-        return true;
-    }
-    Editor.CloseDocument(Index);
-    return false;
-}
-
-void FViewport::ConfirmClose(FViewportData& Data, MEditor& Editor, bool bClose)
-{
-    if (bClose)
-    {
-        Editor.CloseDocument(Data.PendingClose);
-    }
-    Data.PendingClose = -1;
-}
-
-FString FViewport::GetPendingCloseName(const FViewportData& Data, MEditor& Editor)
-{
-    const TArray<MEditorDocument*> Documents = Editor.GetDocuments();
-    return Documents.IsValidIndex(Data.PendingClose) ? Documents[Data.PendingClose]->GetFile().GetName() : FString();
-}
-
 void FViewport::OpenOtherScene(MEditor& Editor)
 {
     FSceneDialogs::ShowOpen(Editor);
 }
 
-bool FViewport::IsSnapping(const FViewportData& Data, int32 Snap)
+float FViewport::ScrollTabs(FViewportData& Data, TArrayView<const float> Widths, int32 Active, float Room, float Wheel)
 {
-    return Data.*SnapFlags[FMath::Clamp(Snap, 0, 2)];
-}
+    float Total = 0.0f;
+    float Left = 0.0f;
+    for (int32 Index = 0; Index < Widths.Num(); ++Index)
+    {
+        Left = Index == Active ? Total : Left;
+        Total += Widths[Index];
+    }
 
-void FViewport::ToggleSnap(FViewportData& Data, int32 Snap)
-{
-    bool& bSnap = Data.*SnapFlags[FMath::Clamp(Snap, 0, 2)];
-    bSnap = !bSnap;
+    // A change of the front tab or of the tabs' room brings the front tab into view
+    FViewportTabRest Rest;
+    Rest.Active = Active;
+    Rest.Room = Room;
+    Data.TabScroll -= Wheel * TabWheelStep;
+    if (!(Rest == Data.TabRest) && Active >= 0 && Active < Widths.Num())
+    {
+        Data.TabRest = Rest;
+        Data.TabScroll = FMath::Min(FMath::Max(Data.TabScroll, Left + Widths[Active] - Room), Left);
+    }
+    Data.TabScroll = FMath::Clamp(Data.TabScroll, 0.0f, FMath::Max(Total - Room, 0.0f));
+    return FMath::Min(Total, Room);
 }
 
 FString FViewport::DescribeDrop(MEditor& Editor, FStringView Payload)
@@ -426,7 +425,7 @@ void FViewport::UpdateDropPreview(FViewportData& Data, MEditor& Editor, FStringV
         Data.DropPreviewRoot = FAssetPlacement::BuildPreview(Editor, *Entry, *Data.DropPreview);
         Data.LastPreviewPixel.Reset();
     }
-    // Finding the surface under the mouse tests triangles, so only when the mouse, the view or the pane changed
+    // Finding the surface under the mouse tests triangles, so only when inputs changed
     const FVector2 Pixel = Mouse * Data.Density;
     if (!Data.LastPreviewPixel.IsSet() || Data.LastPreviewPixel.GetValue() != Pixel
         || Data.LastPreviewPose != Data.GetPane().View.GetPose() || Data.DropPreviewPane != Data.CurrentPane)
@@ -439,7 +438,7 @@ void FViewport::UpdateDropPreview(FViewportData& Data, MEditor& Editor, FStringV
 
     // Rested as the drop rests it, again each frame so a mesh that loads during the drag lifts
     FTransformComponent* const Transform =
-        Data.DropPreviewRoot.IsValid() ? Data.DropPreviewRoot.FindToEdit<FTransformComponent>() : nullptr;
+        Data.DropPreviewRoot.IsValid() ? Data.DropPreviewRoot.FindComponentToEdit<FTransformComponent>() : nullptr;
     const FVector Resting = FAssetPlacement::GetRestingPoint(Editor, *Entry, Data.PreviewPoint);
     if (Transform != nullptr && Transform->Local.Location != Resting)
     {
@@ -527,7 +526,7 @@ MEntity FViewport::PickInPlay(const FViewportData& Data, MEditor& Editor, FVecto
         const float Scale = View.bOrthographic ? View.PixelsPerCentimeter : Size.Y * View.FocalPerHeight / OnScreen.Depth;
         const float Distance = (Point - OnScreen.Screen).Length();
         float Radius = 9.0f;
-        if (const FSpriteComponent* const Sprite = Entity.Find<FSpriteComponent>())
+        if (const FSpriteComponent* const Sprite = Entity.FindComponent<FSpriteComponent>())
         {
             Radius = FMath::Max(Radius, FMath::Max(Sprite->Size.X, Sprite->Size.Y) * 0.5f * Scale);
         }

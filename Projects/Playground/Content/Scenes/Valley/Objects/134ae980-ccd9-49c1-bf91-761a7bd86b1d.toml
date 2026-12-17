@@ -1,0 +1,13 @@
+[Object]
+Id = "134ae980-ccd9-49c1-bf91-761a7bd86b1d"
+Name = "World Settings"
+Format = 1
+
+[Components.SceneSettings]
+OriginShiftDistance = 500000.0
+Background = "#8DB9E8FF"
+
+[Components.Physics2DSettings]
+
+[Components.Physics3DSettings]
+MaxSpeed = 10000000.0

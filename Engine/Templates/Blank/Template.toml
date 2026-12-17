@@ -1,3 +1,3 @@
 [Template]
 Name = "Blank"
-Description = "An empty game: one gameplay module that opens a window and quits on Escape."
+Description = "An empty game, with basic shapes and the controls of a player."

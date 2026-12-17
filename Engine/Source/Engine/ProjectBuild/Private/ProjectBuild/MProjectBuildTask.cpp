@@ -1,27 +1,28 @@
 #include "ProjectBuild/MProjectBuildTask.h"
 
-#include "AssetImport/Library/FAssetImporter.h"
 #include "FileSystem/Library/FFileSystem.h"
 #include "FileSystem/Library/FPath.h"
 #include "Platform/Library/FPlatformPaths.h"
 #include "Platform/MProcess.h"
 #include "Projects/Library/FProjects.h"
 
-static constexpr FLogCategory LogProjectBuild{"Build"};
+static constexpr FLogCategory LogProjectBuild = FLogCategory("Build");
 
 TArray<FString> MProjectBuildTask::GetBuildArguments(FStringView EngineDirectory, FStringView ProjectDirectory, FStringView Configuration, FStringView GameTarget)
 {
-#if defined(_WIN32)
     TArray<FString> Arguments = {"cmd.exe", "/c", FPath::Combine(EngineDirectory, "Build.bat")};
-#else
-    TArray<FString> Arguments = {FPath::Combine(EngineDirectory, "Build.sh")};
-#endif
     Arguments.Append({FString(Configuration), "--project", FString(ProjectDirectory)});
     if (!GameTarget.IsEmpty())
     {
         Arguments.Append({"--target", FString(GameTarget)});
     }
     return Arguments;
+}
+
+FString MProjectBuildTask::GetShareFolder(FStringView ProjectDirectory)
+{
+    // Shared.cs of the build tool puts it there
+    return FPath::Combine(ProjectDirectory, "Binaries/Share");
 }
 
 TResult<TUniquePtr<MProjectBuildTask>> MProjectBuildTask::Create(FStringView EngineDirectory, FStringView ProjectFile, FStringView Configuration, EBuildTarget Target, bool bOnlyTheGame)
@@ -32,25 +33,36 @@ TResult<TUniquePtr<MProjectBuildTask>> MProjectBuildTask::Create(FStringView Eng
     TUniquePtr<MProjectBuildTask> Task(new MProjectBuildTask());
     Task->ProjectName = Descriptor->Name;
     Task->ProjectDirectory = FPath::GetDirectory(FPath::MakeAbsolute(ProjectFile));
+    Task->EngineDirectory = FString(EngineDirectory);
     Task->Configuration = FString(Configuration);
     Task->Target = Target;
 
-    // New content files get their .meta files before the game sees the content folder
-    const TResult<int32> Imported = FAssetImporter::ImportNewFiles(FPath::Combine(Task->ProjectDirectory, "Content"));
-    ENGINE_RETURN_IF_ERROR(Imported);
+    // A game for players is a folder of its own, so it is made for a project without C++ too
+    if (!FProjects::HasCode(Task->ProjectDirectory) && Configuration != "Shipping")
+    {
+        Task->ReadyProjectFile = FPath::MakeAbsolute(ProjectFile);
+        const bool bEditor = Target == EBuildTarget::Editor;
+        if (FFileSystem::IsFile(Task->GetProgram(bEditor ? FStringView("Editor") : FStringView())[0]))
+        {
+            Task->Status = FString::Format("Opening {}...", Task->ProjectName);
+            Task->AppendLog(FString::Format("{} has no C++ of its own, so there is nothing to build.\n", Task->ProjectName));
+            return Task;
+        }
+    }
 
     FProcessDesc Build;
-    Build.Arguments = GetBuildArguments(EngineDirectory, Task->ProjectDirectory, Task->Configuration, bOnlyTheGame ? FStringView(Task->ProjectName) : FStringView());
+    const FString GameTarget = bOnlyTheGame ? FProjects::GetGameTargetName(Task->ProjectName) : FString();
+    Build.Arguments = GetBuildArguments(EngineDirectory, Task->ProjectDirectory, Task->Configuration, GameTarget);
+    if (Target == EBuildTarget::Share)
+    {
+        Build.Arguments.Add("--share");
+    }
     Build.WorkingDirectory = FString(EngineDirectory);
 
     TResult<TUniquePtr<MProcess>> Process = MProcess::Create(Build);
     ENGINE_RETURN_IF_ERROR(Process);
     Task->BuildProcess = Process.StealValue();
     Task->Status = FString::Format("Building {} ({})...", Task->ProjectName, Task->Configuration);
-    if (Imported.GetValue() > 0)
-    {
-        Task->AppendLog(FString::Format("Imported {} new content file(s).\n", Imported.GetValue()));
-    }
     Task->AppendLog(FString::Format("> {}\n", FString::Join(Build.Arguments, " ")));
     FLog::Info(LogProjectBuild, "{}", Task->Status);
     return Task;
@@ -67,25 +79,55 @@ void MProjectBuildTask::Update()
         return;
     }
 
-    AppendLog(BuildProcess->ReadOutput());
-
-    const TOptional<int32> ExitCode = BuildProcess->GetExitCode();
-    if (!ExitCode.IsSet())
+    if (ImportProcess)
     {
+        AppendLog(ImportProcess->ReadOutput());
+        const TOptional<int32> ImportExitCode = ImportProcess->GetExitCode();
+        if (!ImportExitCode.IsSet())
+        {
+            return;
+        }
+        AppendLog(ImportProcess->ReadOutput());
+        if (ImportExitCode.GetValue() != 0)
+        {
+            AppendLog(FString::Format("The import of new content files ended with exit code {}.\n", ImportExitCode.GetValue()));
+        }
+        ImportProcess.Reset();
+        LaunchTarget();
         return;
     }
 
-    AppendLog(BuildProcess->ReadOutput());
-    if (ExitCode.GetValue() != 0)
+    if (BuildProcess)
     {
-        Finish(EBuildState::Failed, FString::Format("The build of {} failed with exit code {}. The log below says why.", ProjectName, ExitCode.GetValue()));
+        AppendLog(BuildProcess->ReadOutput());
+        const TOptional<int32> ExitCode = BuildProcess->GetExitCode();
+        if (!ExitCode.IsSet())
+        {
+            return;
+        }
+        AppendLog(BuildProcess->ReadOutput());
+        if (ExitCode.GetValue() != 0)
+        {
+            Finish(EBuildState::Failed, FString::Format("The build of {} failed with exit code {}. The log below says why.", ProjectName, ExitCode.GetValue()));
+            return;
+        }
+    }
+
+    if (Target == EBuildTarget::Share)
+    {
+        Finish(EBuildState::Succeeded, FString::Format("{}.zip is ready to share.", ProjectName));
     }
     else if (Target == EBuildTarget::None)
     {
         Finish(EBuildState::Succeeded, FString::Format("Built {} ({}).", ProjectName, Configuration));
     }
+    else if (Target == EBuildTarget::Game)
+    {
+        StartImport();
+    }
     else
     {
+        // The editor imports the new content files itself when it opens the project
         LaunchTarget();
     }
 }
@@ -122,7 +164,7 @@ void MProjectBuildTask::TrimLog(FString& Log, int32& Taken, int32 MaxLength)
         Taken = FMath::Max(0, Taken - Dropped);
         return;
     }
-    // Untaken text was cut inside a line: the rest of that line is a fragment, so reading starts after it
+    // Untaken text was cut inside a line, so reading starts after that fragment
     const int32 LineEnd = Log.Find("\n");
     Taken = LineEnd < 0 ? Log.Len() : LineEnd + 1;
 }
@@ -158,7 +200,10 @@ FBuildSteps MProjectBuildTask::GetSteps() const
             const TOptional<int32> Steps = Line.Mid(Slash + 1, Close - Slash - 1).ToInt32();
             if (Step.IsSet() && Steps.IsSet() && Steps.GetValue() > 0)
             {
-                return {.Done = Step.GetValue(), .Total = Steps.GetValue()};
+                FBuildSteps Progress;
+                Progress.Done = Step.GetValue();
+                Progress.Total = Steps.GetValue();
+                return Progress;
             }
         }
         End = Start > 0 ? Start - 1 : 0;
@@ -172,23 +217,64 @@ void MProjectBuildTask::Cancel()
     {
         return;
     }
-    BuildProcess->Kill();
+    if (BuildProcess)
+    {
+        BuildProcess->Kill();
+    }
+    if (ImportProcess)
+    {
+        ImportProcess->Kill();
+    }
     Finish(EBuildState::Canceled, FString::Format("Canceled the build of {}.", ProjectName));
+}
+
+void MProjectBuildTask::StartImport()
+{
+    // The game never imports: new content files get their .meta files first
+    FProcessDesc Import;
+    Import.Arguments = GetProgram("CLI");
+    Import.WorkingDirectory = ProjectDirectory;
+    if (!FFileSystem::IsFile(Import.Arguments[0]))
+    {
+        AppendLog(FString::Format("There is no '{}', so new content files get no .meta files.\n", Import.Arguments[0]));
+        LaunchTarget();
+        return;
+    }
+
+    TResult<TUniquePtr<MProcess>> Process = MProcess::Create(Import);
+    if (Process.IsError())
+    {
+        AppendLog(FString::Format("New content files get no .meta files: {}\n", Process.GetError().Message));
+        LaunchTarget();
+        return;
+    }
+    ImportProcess = Process.StealValue();
+    Status = FString::Format("Importing new content files of {}...", ProjectName);
+    AppendLog(FString::Format("> {}\n", FString::Join(Import.Arguments, " ")));
+}
+
+TArray<FString> MProjectBuildTask::GetProgram(FStringView Kind) const
+{
+    if (ReadyProjectFile.IsEmpty())
+    {
+        const FString Name = FPlatformPaths::GetExecutableFileName(FString::Format("{}{}", ProjectName, Kind));
+        return {FPath::Combine(ProjectDirectory, FString::Format("Binaries/{}/{}", Configuration, Name))};
+    }
+    const FString Name = FPlatformPaths::GetExecutableFileName(FString::Format("Moon{}", Kind.IsEmpty() ? FStringView("Game") : Kind));
+    return {FPath::Combine(EngineDirectory, FString::Format("Binaries/{}/{}", Configuration, Name)), FString::Format("-Project={}", ReadyProjectFile)};
 }
 
 void MProjectBuildTask::LaunchTarget()
 {
-    const FString BaseName = Target == EBuildTarget::Editor ? FProjects::GetEditorTargetName(ProjectName) : ProjectName;
-    const FString ExecutableName = FPlatformPaths::GetExecutableFileName(BaseName);
-    const FString Executable = FPath::Combine(ProjectDirectory, FString::Format("Binaries/{}/{}", Configuration, ExecutableName));
+    FProcessDesc Program;
+    Program.Arguments = GetProgram(Target == EBuildTarget::Editor ? FStringView("Editor") : FStringView());
+    const FString Executable = Program.Arguments[0];
     if (!FFileSystem::IsFile(Executable))
     {
         Finish(EBuildState::Failed, FString::Format("The build finished, but '{}' does not exist.", Executable));
         return;
     }
 
-    FProcessDesc Program;
-    Program.Arguments = {Executable};
     Program.Arguments.Append(LaunchArguments);
     Program.WorkingDirectory = ProjectDirectory;
     if (const TResult<void> Launched = MProcess::Launch(Program); Launched.IsError())
@@ -196,7 +282,7 @@ void MProjectBuildTask::LaunchTarget()
         Finish(EBuildState::Failed, Launched.GetError().Message);
         return;
     }
-    Finish(EBuildState::Launched, FString::Format("Built and started {}.", ExecutableName));
+    Finish(EBuildState::Launched, FString::Format("Started {}.", FPath::GetFileName(Executable)));
 }
 
 void MProjectBuildTask::Finish(EBuildState NewState, FStringView NewStatus)

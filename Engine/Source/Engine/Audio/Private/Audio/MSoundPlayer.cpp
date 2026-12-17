@@ -7,20 +7,20 @@
 #include "World/FScenePlane.h"
 #include "World/MWorld.h"
 
-static constexpr FLogCategory LogSounds{"Sounds"};
+static constexpr FLogCategory LogSounds = FLogCategory("Sounds");
 
-void MSoundPlayer::RegisterSubsystem(MComponentRegistry& Types, MAudio& InAudio, const MAssetRegistry& InAssets)
+void MSoundPlayer::RegisterSubsystem(MComponentRegistry& Types)
 {
-    const auto Create = [Audio = &InAudio, Assets = &InAssets]()
-    {
-        return MakeUnique<MSoundPlayer>(*Audio, *Assets);
-    };
-    Types.RegisterSubsystem<MSoundPlayer>({.Group = ETickGroup::Late, .Create = Create});
+    FSubsystemType Type;
+    Type.Group = ETickGroup::Late;
+    Types.RegisterSubsystem<MSoundPlayer>(Type);
 }
 
-MSoundPlayer::MSoundPlayer(MAudio& InAudio, const MAssetRegistry& InAssets)
-    : Audio(InAudio), Assets(InAssets)
+void MSoundPlayer::Initialize(MSession& Session)
 {
+    // Without the audio or the assets, the player plays nothing
+    Assets = Session.FindSubsystem<MAssetRegistry>();
+    Audio = Assets != nullptr ? Session.FindSubsystem<MAudio>() : nullptr;
 }
 
 MSoundPlayer::~MSoundPlayer()
@@ -30,32 +30,39 @@ MSoundPlayer::~MSoundPlayer()
 
 void MSoundPlayer::OnUpdate(MWorld& World, float)
 {
+    if (Audio == nullptr)
+    {
+        return;
+    }
     if (const MEntity Camera = World.FindViewCamera(); Camera.IsValid())
     {
-        Audio.SetListener(FScenePlane::Of(World).ToPlane(Camera.Get<FTransformComponent>().World.Location));
+        Audio->SetListener(FScenePlane::Of(World).ToPlane(Camera.GetComponent<FTransformComponent>().World.Location));
     }
     Playing.RemoveAll([this](FSoundHandle Handle)
     {
-        return !Audio.IsPlaying(Handle);
+        return !Audio->IsPlaying(Handle);
     });
 }
 
 FSoundHandle MSoundPlayer::Play(const FSoundCue& Cue, TOptional<FVector2> Position, float VolumeScale)
 {
-    return Start(Cue, {.Volume = Cue.Volume * VolumeScale, .Position = Position});
+    FSoundParams Params;
+    Params.Volume = Cue.Volume * VolumeScale;
+    Params.Position = Position;
+    return Start(Cue, Params);
 }
 
 FSoundHandle MSoundPlayer::Start(const FSoundCue& Cue, const FSoundParams& Params)
 {
-    const TSharedPtr<MSound> Found = bMuted ? nullptr : Find(Cue.Sound);
+    const TSharedPtr<MSound> Found = bMuted || Audio == nullptr ? nullptr : FindSound(Cue.Sound);
     if (!Found.IsValid())
     {
         return {};
     }
-    const FSoundHandle Handle = Audio.Play(Found, Params);
+    const FSoundHandle Handle = Audio->Play(Found, Params);
     if (bPaused)
     {
-        Audio.SetPaused(Handle, true);
+        Audio->SetPaused(Handle, true);
     }
     Playing.Add(Handle);
     return Handle;
@@ -63,11 +70,14 @@ FSoundHandle MSoundPlayer::Start(const FSoundCue& Cue, const FSoundParams& Param
 
 void MSoundPlayer::SetLooping(FSoundHandle& Handle, const FSoundCue& Cue, bool bOn)
 {
-    if (bOn && !Audio.IsPlaying(Handle))
+    if (bOn && !IsPlaying(Handle))
     {
-        Handle = Start(Cue, {.Volume = Cue.Volume, .bLoop = true});
+        FSoundParams Params;
+        Params.Volume = Cue.Volume;
+        Params.bLoop = true;
+        Handle = Start(Cue, Params);
     }
-    else if (!bOn && Audio.IsPlaying(Handle))
+    else if (!bOn && IsPlaying(Handle))
     {
         Stop(Handle);
         Handle = {};
@@ -76,15 +86,18 @@ void MSoundPlayer::SetLooping(FSoundHandle& Handle, const FSoundCue& Cue, bool b
 
 void MSoundPlayer::Stop(FSoundHandle Handle)
 {
-    Audio.Stop(Handle);
+    if (Audio != nullptr)
+    {
+        Audio->Stop(Handle);
+    }
 }
 
-void MSoundPlayer::SetPaused(bool bInPaused)
+void MSoundPlayer::OnPaused(bool bInPaused)
 {
     bPaused = bInPaused;
     for (const FSoundHandle Handle : Playing)
     {
-        Audio.SetPaused(Handle, bPaused);
+        Audio->SetPaused(Handle, bPaused);
     }
 }
 
@@ -99,25 +112,24 @@ void MSoundPlayer::SetMuted(bool bInMuted)
 
 bool MSoundPlayer::IsPlaying(FSoundHandle Handle) const
 {
-    return Audio.IsPlaying(Handle);
+    return Audio != nullptr && Audio->IsPlaying(Handle);
 }
 
-TSharedPtr<MSound> MSoundPlayer::Find(const TAssetRef<MSound>& Reference)
+TSharedPtr<MSound> MSoundPlayer::FindSound(const TAssetRef<MSound>& Reference)
 {
     if (!Reference.IsSet())
     {
         return nullptr;
     }
-    if (const TSharedPtr<MSound>* const Found = Loaded.Find(Reference.Id))
-    {
-        return *Found;
-    }
-    TResult<TSharedPtr<MSound>> Sound = Audio.LoadSound(Assets, Reference.Id);
+    // Audio owns the lookup; the world keeps the sound alive so short effects are not reloaded
+    TResult<TSharedPtr<MSound>> Sound = Audio->LoadSound(*Assets, Reference.Id);
     if (Sound.IsError())
     {
+        Loaded.Remove(Reference.Id);
         FLog::Warning(LogSounds, "{}", Sound.GetError().Message);
+        return nullptr;
     }
-    const TSharedPtr<MSound> Result = Sound.IsOk() ? Sound.GetValue() : nullptr;
+    const TSharedPtr<MSound> Result = Sound.GetValue();
     Loaded.Add(Reference.Id, Result);
     return Result;
 }
@@ -126,7 +138,7 @@ void MSoundPlayer::StopAll()
 {
     for (const FSoundHandle Handle : Playing)
     {
-        Audio.Stop(Handle);
+        Audio->Stop(Handle);
     }
     Playing.SetNum(0);
 }

@@ -10,47 +10,19 @@ A game does not read keys directly. It reads **actions**, such as *Move*, and a 
 
 - Finish [guide 5](05-YourFirstBehavior.md).
 
-## 1. Make the input file
+## 1. Look at the input file
 
-1. Make a folder called `Input` in `Content`.
-2. Make a file called `CoinPilot.input` in it:
+1. In the Content Browser, open the `Input` folder and double-click `Play`.
+2. Click **Move** in the list of actions.
+3. Hold `W`. The dot beside **Move** turns green.
 
-```toml
-[Contexts.Game]
-Priority = 0
+*Move* is a direction with two numbers. `D` and `A` change the first number, X. `W` and `S` change the second, Y. `Play` is a **context**, a group of actions that you turn on together.
 
-[Contexts.Game.Actions.Move]
-Type = "Axis2D"
-Bindings = [
-    { Input = "Keyboard.D" },
-    { Input = "Keyboard.A", bNegate = true },
-    { Input = "Keyboard.W", Axis = "Y" },
-    { Input = "Keyboard.S", Axis = "Y", bNegate = true },
-]
-```
+To change a key, click it and press the new one. `Ctrl Z` takes it back.
 
-*Move* is a direction with two numbers. `D` and `A` change the first number, X. `W` and `S` change the second, Y. `Game` is a **context**, a group of actions that you turn on together.
+The engine loads this file each time the game starts, because the project names it. You see it in the editor, in **Edit > Settings > Scenes & Startup**, as **Input Actions**.
 
-## 2. Load the file
-
-1. Open `MCoinPilotGame.cpp`.
-2. Add an include below the first one:
-
-```cpp
-#include "Assets/MAssetRegistry.h"
-```
-
-3. Add this code at the end of `OnStart`:
-
-```cpp
-const TResult<FAssetEntry> Actions = Application.GetAssetRegistry().Resolve("Input/CoinPilot", EAssetType::InputActions);
-if (Actions.IsOk() && Application.AddInputActions(Actions->Id).IsOk())
-{
-    Application.GetInput().ActivateContext("Game");
-}
-```
-
-## 3. Write the ship's behavior
+## 2. Write the ship's behavior
 
 1. Make `MShip.h` in the `Behaviors` folder:
 
@@ -68,18 +40,19 @@ class MShip final : public MBehavior
 public: // Functions
     void OnStart() override
     {
-        Input = GetWorld().GetSubsystem<MInput>();
+        Input = GetWorld().FindSubsystem<MInput>();
         if (Input != nullptr)
         {
+            Input->ActivateContext("Play");
             MoveAction = Input->FindAction("Move");
         }
     }
 
     void OnFixedUpdate(float /*FixedDeltaTime*/) override
     {
-        if (Input != nullptr && GetEntity().Has<FBody2DComponent>())
+        if (Input != nullptr && GetEntity().HasComponent<FBody2DComponent>())
         {
-            GetEntity().Edit<FBody2DComponent>().Velocity = Input->GetAxis2D(MoveAction) * Speed;
+            GetEntity().EditComponent<FBody2DComponent>().Velocity = Input->GetAxis2D(MoveAction) * Speed;
         }
     }
 
@@ -97,12 +70,12 @@ private: // Variables
 };
 ```
 
-The code sets the speed of the ship's **body**, and the physics moves it. Physics runs at a fixed rate, so the code uses `OnFixedUpdate`.
+`ActivateContext` turns the keys of *Play* on. Then the code sets the speed of the ship's **body**, and the physics moves it. Physics runs at a fixed rate, so the code uses `OnFixedUpdate`.
 
-2. Add the include and `Types.Register<MShip>();` to `MCoinPilotModule.cpp`, as you did for `MSpin`.
+2. Add the include and `Registries.GetRegistry<MComponentRegistry>().Register<MShip>();` to `MCoinPilotModule.cpp`, as you did for `MSpin`.
 3. Save the scene, then press `Ctrl Alt R`.
 
-## 4. Set up the ship
+## 3. Set up the ship
 
 1. Select *Ship*.
 2. Add a **Body 2D** component.

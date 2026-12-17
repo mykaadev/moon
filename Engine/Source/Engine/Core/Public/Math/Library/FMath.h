@@ -6,13 +6,13 @@
 #include <cmath>
 #include <concepts>
 
-// Stateless math helpers
+// Stateless math helpers with identical bits on every computer
 class FMath final
 {
 public: // Functions
     FMath() = delete;
 
-    /** Value limited to the range Min to Max. All three arguments have the same type: FMath::Clamp(Value, 0.0f, 1.0f) */
+    /** Value limited to Min through Max; all three arguments share one type */
     template <typename NumberType>
     [[nodiscard]] static constexpr NumberType Clamp(NumberType Value, NumberType Min, NumberType Max)
     {
@@ -37,7 +37,7 @@ public: // Functions
     template <typename NumberType>
     [[nodiscard]] static constexpr NumberType Abs(NumberType Value)
     {
-        return Value < NumberType{} ? -Value : Value;
+        return Value < NumberType() ? -Value : Value;
     }
 
     /** The value between A and B at Alpha: 0 gives A, 1 gives B */
@@ -83,88 +83,46 @@ public: // Functions
     }
 
     /** The sine of an angle in radians */
-    [[nodiscard]] static float Sin(float Radians)
-    {
-        return std::sin(Radians);
-    }
+    [[nodiscard]] static float Sin(float Radians);
 
     /** The cosine of an angle in radians */
-    [[nodiscard]] static float Cos(float Radians)
-    {
-        return std::cos(Radians);
-    }
+    [[nodiscard]] static float Cos(float Radians);
 
     /** The angle in radians whose sine is Value, from -Pi / 2 to Pi / 2; Value is from -1 to 1 */
-    [[nodiscard]] static float Asin(float Value)
-    {
-        return std::asin(Value);
-    }
+    [[nodiscard]] static float Asin(float Value);
 
     /** The angle in radians whose cosine is Value, from 0 to Pi; Value is from -1 to 1 */
-    [[nodiscard]] static float Acos(float Value)
-    {
-        return std::acos(Value);
-    }
+    [[nodiscard]] static float Acos(float Value);
 
     /** The tangent of an angle in radians */
-    [[nodiscard]] static float Tan(float Radians)
-    {
-        return std::tan(Radians);
-    }
+    [[nodiscard]] static float Tan(float Radians);
 
     /** The angle of the point (X, Y) in radians, from -Pi to Pi */
-    [[nodiscard]] static float Atan2(float Y, float X)
-    {
-        return std::atan2(Y, X);
-    }
+    [[nodiscard]] static float Atan2(float Y, float X);
 
     /** e raised to the power Value */
-    [[nodiscard]] static float Exp(float Value)
-    {
-        return std::exp(Value);
-    }
+    [[nodiscard]] static float Exp(float Value);
 
     /** Base raised to the power Exponent */
-    [[nodiscard]] static float Pow(float Base, float Exponent)
-    {
-        return std::pow(Base, Exponent);
-    }
+    [[nodiscard]] static float Pow(float Base, float Exponent);
 
     /** Base raised to the power Exponent, in double precision */
-    [[nodiscard]] static double Pow(double Base, double Exponent)
-    {
-        return std::pow(Base, Exponent);
-    }
+    [[nodiscard]] static double Pow(double Base, double Exponent);
 
     /** The cube root of Value, in double precision */
-    [[nodiscard]] static double Cbrt(double Value)
-    {
-        return std::cbrt(Value);
-    }
+    [[nodiscard]] static double Cbrt(double Value);
 
     /** Two raised to the power Value */
-    [[nodiscard]] static float Exp2(float Value)
-    {
-        return std::exp2(Value);
-    }
+    [[nodiscard]] static float Exp2(float Value);
 
     /** The natural logarithm of Value */
-    [[nodiscard]] static float Log(float Value)
-    {
-        return std::log(Value);
-    }
+    [[nodiscard]] static float Log(float Value);
 
     /** The base-2 logarithm of Value */
-    [[nodiscard]] static float Log2(float Value)
-    {
-        return std::log2(Value);
-    }
+    [[nodiscard]] static float Log2(float Value);
 
     /** The base-10 logarithm of Value, in double precision */
-    [[nodiscard]] static double Log10(double Value)
-    {
-        return std::log10(Value);
-    }
+    [[nodiscard]] static double Log10(double Value);
 
     /** The largest whole number not above Value */
     [[nodiscard]] static float Floor(float Value)
@@ -208,7 +166,7 @@ public: // Functions
         return static_cast<int32>(std::lround(Value));
     }
 
-    /** What is left of Value after taking the nearest whole multiple of Divisor, from -Divisor / 2 to Divisor / 2 */
+    /** What is left of Value after taking the nearest whole multiple of Divisor */
     [[nodiscard]] static float Remainder(float Value, float Divisor)
     {
         return std::remainder(Value, Divisor);
@@ -226,14 +184,14 @@ public: // Functions
         return std::isnan(Value);
     }
 
-    /** The largest power of two at or below Value; Value is above 0. Exact, as it only reads and sets the exponent */
+    /** The largest power of two at or below Value; Value is above 0 */
     [[nodiscard]] static float FloorToPowerOfTwo(float Value)
     {
         int32 Exponent = 0;
         return std::frexp(Value, &Exponent) == 0.5f ? Value : std::ldexp(1.0f, Exponent - 1);
     }
 
-    /** The smallest power of two at or above Value; Value is above 0. Exact, as it only reads and sets the exponent */
+    /** The smallest power of two at or above Value; Value is above 0 */
     [[nodiscard]] static float CeilToPowerOfTwo(float Value)
     {
         int32 Exponent = 0;
@@ -254,7 +212,7 @@ public: // Functions
         return std::countr_zero(Value);
     }
 
-    /** Value with its bits rotated Count places toward the high end; the bits leaving the top come in at the bottom */
+    /** Value with its bits rotated Count places toward the high end */
     template <std::unsigned_integral BitsType>
     [[nodiscard]] static constexpr BitsType RotateLeft(BitsType Value, int32 Count)
     {

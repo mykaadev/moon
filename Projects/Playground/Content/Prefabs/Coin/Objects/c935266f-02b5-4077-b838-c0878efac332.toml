@@ -1,0 +1,14 @@
+[Object]
+Id = "c935266f-02b5-4077-b838-c0878efac332"
+Name = "Coin"
+Format = 1
+
+[Components.Transform]
+
+[Components.Collider3D]
+Radius = 60.0
+bSensor = true
+
+[Components.Coin]
+Sound.Sound = "c4902c60-a289-44bc-96f3-0ba19a15809c"
+Sound.Volume = 0.7

@@ -1,0 +1,8 @@
+# From 400 km up by day: stars, the Milky Way and a thin moon over the lit planet, and none in front of it
+[Golden]
+Scene = "314e3968-fb1d-59ef-8dec-ae49a00fd85e"
+Frames = 120
+Width = 640
+Height = 360
+Tolerance = 6
+MaxDifferentPercent = 0.2

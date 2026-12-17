@@ -6,17 +6,6 @@
 #include <optional>
 
 // A value that may or may not be present
-//
-//     TOptional<int32> FindScore(FStringView Name);
-//
-//     TOptional<int32> Score = FindScore("Player");
-//     if (Score.IsSet())
-//     {
-//         Use(Score.GetValue());
-//     }
-//     int32 ScoreOrZero = Score.Get(0);
-//
-// Return `{}` from a function to mean "no value"
 template <typename ValueType>
 class TOptional final
 {

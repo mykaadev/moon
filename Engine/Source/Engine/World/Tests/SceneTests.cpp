@@ -117,16 +117,19 @@ TEST_CASE("A scene saves each authored entity as its own file, and loads back to
     TUniquePtr<MWorld> World = MWorld::Create();
     const MEntity Ship = World->CreateEntity("Ship");
     Ship.SetId(FEntityId::New());
-    Ship.Add<FTransformComponent>({.Local = {{0.0f, 120.0f, 0.0f}, FQuat::Identity(), FVector::One()}});
-    Ship.Add<FSpriteComponent>({.Size = {125.0f, 125.0f}, .Tint = FColor{255, 128, 0, 255}});
+    Ship.AddComponent<FTransformComponent>().Local.Location = FVector(0.0f, 120.0f, 0.0f);
+    FSpriteComponent ShipSprite;
+    ShipSprite.Size = FVector2(125.0f, 125.0f);
+    ShipSprite.Tint = FColor(255, 128, 0, 255);
+    Ship.AddComponent(ShipSprite);
     const MEntity Flame = World->CreateEntity("Flame");
     Flame.SetId(FEntityId::New());
-    Flame.Add<FTransformComponent>({.Local = {{-40.0f, 0.0f, 0.0f}, FQuat::Identity(), FVector::One()}});
+    Flame.AddComponent<FTransformComponent>().Local.Location = FVector(-40.0f, 0.0f, 0.0f);
     Flame.SetParent(Ship);
     Flame.SetFolder("Ships");
     const MEntity Turret = World->CreateEntity("Turret");
     Turret.SetId(FEntityId::New());
-    Turret.Add<FSceneTestTarget>({.Target = FEntityRef::To(Ship)});
+    Turret.AddComponent<FSceneTestTarget>().Target = FEntityRef::To(Ship);
     const MEntity Spark = World->CreateEntity("Spark");
     Folder.Save(*World, Types);
 
@@ -141,7 +144,7 @@ TEST_CASE("A scene saves each authored entity as its own file, and loads back to
     const TResult<int32> Count = FScene::Load(*Loaded, Types, Folder.SceneFile);
     REQUIRE(Count.IsOk());
     CHECK(*Count == 3);
-    CHECK_FALSE(Loaded->Find(Spark.GetName()).IsValid());
+    CHECK_FALSE(Loaded->FindEntity(Spark.GetName()).IsValid());
     const MEntity LoadedShip = Loaded->FindById(Ship.GetId());
     const MEntity LoadedFlame = Loaded->FindById(Flame.GetId());
     REQUIRE(LoadedShip.IsValid());
@@ -150,9 +153,9 @@ TEST_CASE("A scene saves each authored entity as its own file, and loads back to
     CHECK(LoadedFlame.GetParent() == LoadedShip);
     CHECK(LoadedFlame.GetFolder() == "Ships");
     CHECK(FScene::WriteObject(LoadedFlame, Types).Contains("Folder = \"Ships\""));
-    CHECK(LoadedShip.Get<FSpriteComponent>().Tint == FColor{255, 128, 0, 255});
-    CHECK_FALSE(LoadedFlame.Has<FSpriteComponent>());
-    CHECK(Loaded->FindById(Turret.GetId()).Get<FSceneTestTarget>().Target.Resolve(*Loaded) == LoadedShip);
+    CHECK(LoadedShip.GetComponent<FSpriteComponent>().Tint == FColor(255, 128, 0, 255));
+    CHECK_FALSE(LoadedFlame.HasComponent<FSpriteComponent>());
+    CHECK(Loaded->FindById(Turret.GetId()).GetComponent<FSceneTestTarget>().Target.Resolve(*Loaded) == LoadedShip);
 
     // Saved again, every file is the same
     for (const MEntity Entity : Loaded->GetAuthoredEntities())
@@ -173,16 +176,16 @@ TEST_CASE("Loading skips components that no type is registered for, and refuses 
     MComponentRegistry Types;
     TUniquePtr<MWorld> World = MWorld::Create();
     const FString Id = FEntityId::New().ToString();
-    const TArray<FString> Objects{FString::Format("[Object]\nId = \"{}\"\nName = \"Coin\"\nFormat = 1\n\n[Components.Health]\nHealth = 3.0\n\n[Components.Sprite]\n", Id)};
+    const TArray<FString> Objects = {FString::Format("[Object]\nId = \"{}\"\nName = \"Coin\"\nFormat = 1\n\n[Components.Health]\nHealth = 3.0\n\n[Components.Sprite]\n", Id)};
     const TResult<TArray<MEntity>> Read = FScene::ReadObjects(*World, Types, Objects);
     REQUIRE(Read.IsOk());
     REQUIRE(Read->Num() == 1);
-    CHECK((*Read)[0].Has<FSpriteComponent>());
+    CHECK((*Read)[0].HasComponent<FSpriteComponent>());
     CHECK((*Read)[0].GetName() == "Coin");
 
-    const TArray<FString> Broken{FString("[Object]\nName = \"Nobody\"\n")};
+    const TArray<FString> Broken = {FString("[Object]\nName = \"Nobody\"\n")};
     CHECK(FScene::ReadObjects(*World, Types, Broken).IsError());
-    const TArray<FString> Newer{FString::Format("[Object]\nId = \"{}\"\nFormat = 9\n", FEntityId::New().ToString())};
+    const TArray<FString> Newer = {FString::Format("[Object]\nId = \"{}\"\nFormat = 9\n", FEntityId::New().ToString())};
     CHECK(FScene::ReadObjects(*World, Types, Newer).GetError().Message.Contains("newer"));
 }
 
@@ -191,10 +194,10 @@ TEST_CASE("A scene saves an entity's behaviors with their variables, in the enti
     MComponentRegistry Types;
     Types.Register<MSceneTestSpinner>();
     Types.Register<MSceneTestBlinker>();
-    const FComponentType* const SpinnerType = Types.Find("MSceneTestSpinner");
+    const FComponentType* const SpinnerType = Types.FindComponentType("MSceneTestSpinner");
     REQUIRE(SpinnerType != nullptr);
     CHECK(SpinnerType->bBehavior);
-    CHECK_FALSE(Types.Find("FTransformComponent")->bBehavior);
+    CHECK_FALSE(Types.FindComponentType("FTransformComponent")->bBehavior);
     CHECK(SpinnerType->Struct->DisplayName == "Scene Test Spinner");
     CHECK(SpinnerType->Struct->Properties[0].Name == "bEnabled");
 
@@ -204,7 +207,7 @@ TEST_CASE("A scene saves an entity's behaviors with their variables, in the enti
     Planet.SetId(FEntityId::New());
     const MEntity Moon = World->CreateEntity("Moon");
     Moon.SetId(FEntityId::New());
-    Moon.Add<FTransformComponent>();
+    Moon.AddComponent<FTransformComponent>();
     MSceneTestBlinker& Blinker = Moon.AddBehavior<MSceneTestBlinker>();
     Blinker.Rate = 3.0f;
     Blinker.SetEnabled(false);
@@ -323,5 +326,5 @@ TEST_CASE("A reference to a behavior is saved as its entity's id and finds the b
     // Once the spinner goes, it finds nothing
     Moon.RemoveBehavior(*Moon.FindBehavior<MSceneTestSpinner>());
     CHECK(Turret.Follows.Resolve(*World) == nullptr);
-    CHECK(Types.Find("MSceneTestTurret")->Struct->Properties[1].GetRequiredType != nullptr);
+    CHECK(Types.FindComponentType("MSceneTestTurret")->Struct->Properties[1].GetRequiredType != nullptr);
 }

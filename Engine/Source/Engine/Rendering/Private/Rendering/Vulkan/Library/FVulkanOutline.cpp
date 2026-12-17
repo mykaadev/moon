@@ -6,6 +6,7 @@
 #include "Rendering/Vulkan/FVulkanBarriers.h"
 #include "Rendering/Vulkan/Library/FVulkanPipelines.h"
 #include "Rendering/Vulkan/Library/FVulkanSceneDraws.h"
+#include "Rendering/Vulkan/MGpuZone.h"
 #include "Rendering/Vulkan/MVulkanAssetStore.h"
 #include "Rendering/Vulkan/MVulkanDevice.h"
 #include "Rendering/Vulkan/MVulkanFrames.h"
@@ -21,38 +22,28 @@ void FVulkanOutline::RecordMask(FVulkanScenePass& Pass, const MInstanceScene& In
     }
     const VkCommandBuffer Commands = Pass.Commands;
     FVulkanSceneImages& Images = *Pass.Images;
-    Pass.Frames->BeginZone(Commands, "GPU.Outline.Mask");
+    const MGpuZone Zone(*Pass.Frames, Commands, "GPU.Outline.Mask");
     if (!Images.OutlineMask.IsValid())
     {
-        TResult<TUniquePtr<FVulkanImage>> Made = Pass.Device->CreateImage(Pass.Size.width, Pass.Size.height,
-            MVulkanScenePipelines::OutlineMaskFormat, VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_SAMPLED_BIT,
-            "Outline mask");
-        ENGINE_CHECKF(Made.IsOk(), "{}", Made.GetError().Message);
-        Images.OutlineMask = Made.StealValue();
-        Pass.Device->AddTexture(*Images.OutlineMask);
+        Images.OutlineMask =
+            Pass.Device->MakeTarget(Pass.Size, MVulkanScenePipelines::OutlineMaskFormat, "Outline mask");
     }
 
-    // The mask starts empty; each mesh then marks the pixels it covers, compared with the scene's finished depth
+    // The mask starts empty; each mesh then marks the pixels it covers
     FVulkanImage& Mask = *Images.OutlineMask;
     const FGpuAccess Drawn[] = {
-        {.Image = &Mask, .Use = EGpuUse::ColorTarget}, {.Image = Images.Depth.Get(), .Use = EGpuUse::ShaderRead}};
+        FGpuAccess(Mask, EGpuUse::ColorTarget), FGpuAccess(*Images.Depth, EGpuUse::ShaderRead)};
     FVulkanBarriers::Use(Commands, Pass.Frame, Drawn);
-    FVulkanPipelines::BeginRendering(Commands, {{0, 0}, Pass.Size}, Mask.View, VK_NULL_HANDLE,
+    FVulkanPipelines::BeginRendering(Commands, VkRect2D(VkOffset2D(0, 0), Pass.Size), Mask.View, VK_NULL_HANDLE,
         VK_ATTACHMENT_LOAD_OP_CLEAR);
-    const VkViewport Viewport{
-        0.0f, 0.0f, static_cast<float>(Pass.Size.width), static_cast<float>(Pass.Size.height), 0.0f, 1.0f};
-    const VkRect2D Scissor{{0, 0}, Pass.Size};
-    vkCmdSetViewport(Commands, 0, 1, &Viewport);
-    vkCmdSetScissor(Commands, 0, 1, &Scissor);
+    FVulkanPipelines::SetFullViewport(Commands, Pass.Size);
     Pass.Pipelines->Bind(Commands, EScenePipeline::OutlineMask);
     const TArray<int32> Selected = FindSections(Instances, Outline.Selected);
     const TArray<int32> Hovered = FindSections(Instances, Outline.Hovered);
     DrawSections(Pass, Instances, Selected, 0);
     DrawSections(Pass, Instances, Hovered, 1);
     vkCmdEndRendering(Commands);
-    const FGpuAccess Read[] = {{.Image = &Mask, .Use = EGpuUse::ShaderRead}};
-    FVulkanBarriers::Use(Commands, Pass.Frame, Read);
-    Pass.Frames->EndZone(Commands);
+    FVulkanBarriers::Use(Commands, Pass.Frame, FGpuAccess(Mask, EGpuUse::ShaderRead));
 }
 
 void FVulkanOutline::Draw(FVulkanScenePass& Pass)
@@ -63,20 +54,16 @@ void FVulkanOutline::Draw(FVulkanScenePass& Pass)
     }
     const FRenderOutline& Outline = Pass.Scene->Outline;
     const FVulkanImage& Mask = *Pass.Images->OutlineMask;
-    Pass.Frames->BeginZone(Pass.Commands, "GPU.Outline");
+    const MGpuZone Zone(*Pass.Frames, Pass.Commands, "GPU.Outline");
     FVulkanSceneDraws::SetSceneViewport(Pass);
-    const FOutlineConstants Constants{
-        .Color = {Outline.Color.R / 255.0f, Outline.Color.G / 255.0f, Outline.Color.B / 255.0f,
-            Outline.Color.A / 255.0f},
-        .Texel = {1.0f / static_cast<float>(Mask.Extent.width), 1.0f / static_cast<float>(Mask.Extent.height)},
-        .Mask = Mask.TextureIndex,
-        .Scale = FMath::Max(Outline.Scale, 0.5f),
-    };
-    Pass.Pipelines->Bind(Pass.Commands, EScenePipeline::Outline);
-    Pass.Pipelines->PushConstants(Pass.Commands, &Constants, sizeof(Constants));
-    vkCmdDraw(Pass.Commands, 3, 1, 0, 0);
-    Pass.Frames->CountDraws(1);
-    Pass.Frames->EndZone(Pass.Commands);
+    FOutlineConstants Constants;
+    Constants.Color = FLinearColor(Outline.Color.R / 255.0f, Outline.Color.G / 255.0f, Outline.Color.B / 255.0f,
+        Outline.Color.A / 255.0f);
+    Constants.Texel =
+        FVector2(1.0f / static_cast<float>(Mask.Extent.width), 1.0f / static_cast<float>(Mask.Extent.height));
+    Constants.Mask = Mask.TextureIndex;
+    Constants.Scale = FMath::Max(Outline.Scale, 0.5f);
+    FVulkanSceneDraws::Draw(Pass, EScenePipeline::Outline, Constants);
 }
 
 bool FVulkanOutline::IsDrawn(const FVulkanScenePass& Pass)
@@ -121,19 +108,18 @@ void FVulkanOutline::DrawSections(
     }
     const FDrawScene& Scene = *Pass.Scene;
     const VkCommandBuffer Commands = Pass.Commands;
-    const FOutlineMaskConstants Constants{
-        .ViewProjection = Scene.ViewProjection,
-        .Eye = Scene.View.Eye,
-        .Group = Group,
-        .Primitives = Pass.Gpu->Primitives->Address,
-        .Sections = Pass.Gpu->Sections->Address,
-        .Size = {static_cast<float>(Pass.Size.width), static_cast<float>(Pass.Size.height)},
-        .DepthTexture = Pass.Images->Depth->TextureIndex,
-        .Orthographic = Scene.View.Projection == ECameraProjection::Perspective ? 0u : 1u,
-    };
-    Pass.Pipelines->PushConstants(Commands, &Constants, sizeof(Constants));
+    FOutlineMaskConstants Constants;
+    Constants.ViewProjection = Scene.ViewProjection;
+    Constants.Eye = Scene.View.Eye;
+    Constants.Group = Group;
+    Constants.Primitives = Pass.Gpu->Primitives->Address;
+    Constants.Sections = Pass.Gpu->Sections->Address;
+    Constants.Size = Pass.GetViewSize();
+    Constants.DepthTexture = Pass.Images->Depth->TextureIndex;
+    Constants.Orthographic = Scene.View.IsPerspective() ? 0u : 1u;
+    Pass.Pipelines->PushConstants(Commands, Constants);
 
-    // One draw per section, its number as the first instance; the mesh page is bound again only when it changes
+    // One draw per section; the mesh page is bound again only when it changes
     const TArrayView<const MInstanceScene::FSection> Records = Instances.GetSections();
     const TArrayView<const MInstanceScene::FBatch> Batches = Instances.GetBatches();
     int32 BoundPage = IndexNone;

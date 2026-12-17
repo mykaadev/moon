@@ -3,20 +3,19 @@
 #include "Application/MApplication.h"
 #include "Commands/Library/FWorldCommands.h"
 #include "Commands/MCommandArguments.h"
+#include "Common/Library/FAssetPlacement.h"
 #include "Common/Library/FEntityIcons.h"
 #include "Components/Data/Components.h"
 #include "Debug/MDebugDraw.h"
 #include "MEditor.h"
+#include "Menus/FEditorMenus.h"
 #include "OutlinerPanel/Library/FOutliner.h"
-#include "Physics2D/Debug/FPhysics2DDebug.h"
-#include "Rendering/Library/FRenderViews.h"
 #include "SceneEditing/MSceneDocument.h"
+#include "Settings/MSettings.h"
 #include "ViewportPanel/Library/FViewBookmarks.h"
 #include "ViewportPanel/Library/FViewport.h"
 #include "ViewportPanel/Library/FViewportCommands.h"
-
-// The view modes the bar offers, in its order
-static constexpr FStringView BarModes[] = {FRenderViews::LitMode, "unlit", FRenderViews::WireframeMode, "lighting", "complexity"};
+#include "ViewportPanel/Library/FViewportNavigation.h"
 
 // A thing the viewport shows or hides
 struct FViewportShownThing
@@ -60,6 +59,9 @@ static constexpr FViewportLayoutChoice LayoutChoices[] = {
     {EViewportLayout::Four, "Four Panes", "4"},
 };
 
+// The camera speeds of the view menu, in meters per second
+static constexpr int32 CameraSpeeds[] = {1, 2, 5, 10, 20, 50, 100};
+
 // An entity that Place Here makes
 struct FViewportPlaceChoice
 {
@@ -85,17 +87,20 @@ static constexpr FViewportPlaceChoice PlaceEntities[] = {
 // The lights Place Here makes
 static constexpr FViewportPlaceChoice PlaceLights[] = {
     {"Directional Light", "Sun", "DirectionalLight", "[0, 0.4226, 0, 0.9063]"},
-    {"Sky Light", "Sky", "SkyLight", {}},
+    {"Sky Light", "Sky Light", "SkyLight", {}},
     {"Point Light", "Lamp", "PointLight", {}},
     {"Spot Light", "Spot", "SpotLight", "[0, 0.7071, 0, 0.7071]"},
 };
 
 void FViewportMenus::LoadShown(FViewportData& Data, MEditor& Editor)
 {
-    Data.ShowSetting = Editor.GetApplication().GetSettings().Register<FString>(
-        {.Name = "editor.ViewportShown",
-            .Description = "What the editor's viewport shows: Grid, Sprites, Icons, CameraFrames, Bounds"},
-        FString("Grid,Sprites,Icons,CameraFrames"));
+    FSettingDesc Shown;
+    Shown.Name = "editor.ViewportShown";
+    Shown.Description = "What the editor's viewport shows: Grid, Sprites, Icons, CameraFrames, Bounds";
+    Shown.Section = "Editor";
+    Shown.bPreference = true;
+    Data.ShowSetting = Editor.GetApplication().GetSubsystem<MSettings>().Register<FString>(
+        MoveTemp(Shown), FString("Grid,Sprites,Icons,CameraFrames"));
     Data.ShownRead.Reset();
     ReadShown(Data);
 }
@@ -128,41 +133,58 @@ bool FViewportMenus::SetMode(MEditor& Editor, FStringView Mode)
     {
         return false;
     }
-    Debug->SetShown(Category->Name, true);
+    Debug->SetShown(Category->Name.GetText(), true);
     return true;
 }
 
-TArray<const FDebugCategory*> FViewportMenus::GetBarModes(MEditor& Editor)
+TArray<const FDebugCategory*> FViewportMenus::GetBarModes(const MDebugDraw* Debug)
 {
     TArray<const FDebugCategory*> Modes;
-    if (const MDebugDraw* const Debug = Editor.GetDebugDraw())
+    if (Debug != nullptr)
     {
-        for (const FStringView Name : BarModes)
+        for (const FDebugCategory& Category : Debug->GetCategories())
         {
-            if (const FDebugCategory* const Category = Debug->FindCategory(Name); Category != nullptr && Category->bMode)
+            if (Category.bMode && Category.BarOrder > 0)
             {
-                Modes.Add(Category);
+                Modes.Add(&Category);
             }
         }
     }
+    Modes.Sort([](const FDebugCategory* Left, const FDebugCategory* Right)
+    {
+        return Left->BarOrder < Right->BarOrder;
+    });
     return Modes;
 }
 
-bool FViewportMenus::IsCollisionShown(MEditor& Editor)
+bool FViewportMenus::IsCollisionShown(const MDebugDraw* Debug)
 {
-    const MDebugDraw* const Debug = Editor.GetDebugDraw();
-    return Debug != nullptr && (Debug->IsShown(FPhysics2DDebug::Colliders) || Debug->IsShown(FPhysics2DDebug::Bodies));
+    if (Debug == nullptr)
+    {
+        return false;
+    }
+    for (const FDebugCategory& Category : Debug->GetCategories())
+    {
+        if (Category.bCollision && Debug->IsShown(Category.Name.GetText()))
+        {
+            return true;
+        }
+    }
+    return false;
 }
 
-void FViewportMenus::ToggleCollision(MEditor& Editor)
+void FViewportMenus::ToggleCollision(MDebugDraw* Debug)
 {
-    if (MDebugDraw* const Debug = Editor.GetDebugDraw())
+    if (Debug == nullptr)
     {
-        // Still colliders, moving bodies and triggers together
-        const bool bShow = !IsCollisionShown(Editor);
-        for (const FStringView Category : {FPhysics2DDebug::Colliders, FPhysics2DDebug::Bodies, FPhysics2DDebug::Triggers})
+        return;
+    }
+    const bool bShow = !IsCollisionShown(Debug);
+    for (const FDebugCategory& Category : Debug->GetCategories())
+    {
+        if (Category.bCollision)
         {
-            Debug->SetShown(Category, bShow);
+            Debug->SetShown(Category.Name.GetText(), bShow);
         }
     }
 }
@@ -172,7 +194,7 @@ TArray<FMenuItem> FViewportMenus::BuildLayoutMenu(const FViewportData& Data, MEd
     TArray<FMenuItem> Items;
     for (const FViewportLayoutChoice& Choice : LayoutChoices)
     {
-        FMenuItem Item = FMenus::Command(Editor, "view.layout", MCommandArguments().Set("panes", Choice.Panes), Choice.Label);
+        FMenuItem Item = FMenus::Command(Editor, "view.layout", MCommandArguments().SetArgument("panes", Choice.Panes), Choice.Label);
         Item.bChecked = Data.Layout == Choice.Layout;
         Items.Add(MoveTemp(Item));
     }
@@ -198,48 +220,58 @@ void FViewportMenus::AddDebugItems(TArray<FMenuItem>& Items, MEditor& Editor)
         return;
     }
 
-    // The view modes, then the debug drawing, by group: a mode is chosen, the rest switch, the same as the console's show
-    FString Group;
+    // Modules add to each other's groups, so a group's categories are gathered under one header
+    TArray<FString> Groups;
     for (const FDebugCategory& Category : Debug->GetCategories())
     {
-        if (Category.Group != Group)
+        Groups.AddUnique(Category.Group);
+    }
+
+    // The view modes, then the debug drawing: a mode is chosen, the rest switch
+    for (const FString& Group : Groups)
+    {
+        Items.Add(FMenus::Header(Group));
+        for (const FDebugCategory& Category : Debug->GetCategories())
         {
-            Group = Category.Group;
-            Items.Add(FMenus::Header(Group));
+            if (Category.Group != Group)
+            {
+                continue;
+            }
+            const FStringView Name = Category.Name.GetText();
+            FMenuItem Item = Category.bMode
+                ? FMenus::Command(Editor, "view.mode", MCommandArguments().SetArgument("mode", Name), Category.Label)
+                : FMenus::Action(Category.Label, EViewportAction::ToggleDebug, false, true, Name);
+            Item.bChecked = Debug->IsShown(Name);
+            Item.Tooltip = FString::Format("show {}", Name);
+            Items.Add(MoveTemp(Item));
         }
-        FMenuItem Item = Category.bMode
-            ? FMenus::Command(Editor, "view.mode", MCommandArguments().Set("mode", Category.Name), Category.Label)
-            : FMenus::Action(Category.Label, EViewportAction::ToggleDebug, false, true, Category.Name);
-        Item.bChecked = Debug->IsShown(Category.Name);
-        Item.Tooltip = FString::Format("show {}", Category.Name);
-        Items.Add(MoveTemp(Item));
     }
 }
 
 TArray<FMenuItem> FViewportMenus::BuildContextMenu(const FViewportData& Data, MEditor& Editor)
 {
-    // A hit entity gets the selection's menu under a header that names it; empty ground places and pastes there
+    // A hit entity gets the selection's menu under a header that names it
     TArray<FMenuItem> Items;
     const MEntity Selected = Data.bContextOnEntity ? Editor.GetSelection() : MEntity();
     const FVector Point = Data.ContextPoint;
     const FString At = FString::Format("[{:.0f}, {:.0f}, {:.0f}]", Point.X, Point.Y, Point.Z);
     MCommandArguments Subject;
-    Subject.Set("location", At);
+    Subject.SetArgument("location", At);
     if (Selected.IsValid())
     {
         const int32 SelectedCount = Editor.GetSelectedEntities().Num();
         Items.Add(FMenus::Header(SelectedCount > 1
                 ? FString::Format("{} entities", SelectedCount)
-                : FString::Format("{} \xC2\xB7 {}", Selected.GetName(), FEntityIcons::GetName(FEntityIcons::GetKind(Selected)))));
+                : FString::Format("{} \xC2\xB7 {}", Selected.GetName(), FEntityIcons::GetName(FEntityIcons::GetType(Selected)))));
         AddSelectionItems(Items, Editor, Selected);
-        Subject.Set("entity", FWorldCommands::GetReference(Selected));
+        Subject.SetArgument("entity", FWorldCommands::GetReference(Selected));
     }
     else
     {
         AddPlaceItems(Items, Editor, At);
         Items.Add(FMenus::Paste(Editor));
     }
-    FMenus::AddExtensions(Items, Editor, "Viewport.Context", Subject);
+    FMenus::AddExtensions(Items, Editor, FEditorMenus::ViewportContext.GetText(), Subject);
     return Items;
 }
 
@@ -247,7 +279,7 @@ void FViewportMenus::AddPlaceItems(TArray<FMenuItem>& Items, MEditor& Editor, co
 {
     const auto MakeItem = [&Editor, &At](const FViewportPlaceChoice& Choice)
     {
-        TArray<FString> Lines{FString::Format("entity.create --name={} --location={}", Choice.Name, At),
+        TArray<FString> Lines = {FString::Format("entity.create --name={} --location={}", Choice.Name, At),
             FString::Format("component.add --component={}", Choice.Component)};
         if (!Choice.Rotation.IsEmpty())
         {
@@ -277,14 +309,14 @@ void FViewportMenus::AddPlaceItems(TArray<FMenuItem>& Items, MEditor& Editor, co
 
 void FViewportMenus::AddSelectionItems(TArray<FMenuItem>& Items, MEditor& Editor, MEntity Selected)
 {
-    // Editing its prefab, framing and piloting it, the clipboard and delete, then snapping it down and making a prefab
+    // Editing its prefab, framing, piloting, clipboard, delete, snapping, making a prefab
     const FString Reference = FWorldCommands::GetReference(Selected);
     FMenus::AddEditPrefab(Items, Editor, Selected);
-    Items.Add(FMenus::BrowseToAsset(Editor, Selected));
+    Items.Add(FMenus::BrowseToAsset(Editor, FAssetPlacement::FindAssetOf(Selected)));
     Items.Add(FMenus::Command(Editor, "view.focus"));
-    if (Selected.Has<FCameraComponent>() && Selected.Has<FTransformComponent>())
+    if (Selected.HasComponent<FCameraComponent>() && Selected.HasComponent<FTransformComponent>())
     {
-        Items.Add(FMenus::Command(Editor, "view.pilot", MCommandArguments().Set("entity", Reference), "Pilot"));
+        Items.Add(FMenus::Command(Editor, "view.pilot", MCommandArguments().SetArgument("entity", Reference), "Pilot"));
     }
     Items.Add(FMenus::Separator());
     Items.Add(FMenus::Command(Editor, "entity.duplicate"));
@@ -298,7 +330,7 @@ void FViewportMenus::AddSelectionItems(TArray<FMenuItem>& Items, MEditor& Editor
 
 TArray<FMenuItem> FViewportMenus::BuildViewMenu(const FViewportData& Data, MEditor& Editor)
 {
-    // Perspective and the 2D plane; the navigation disc and the number keys give the views along the axes
+    // Perspective and the 2D plane; the navigation disc and number keys give the axis views
     TArray<FMenuItem> Items;
     const FEditorViewPose& Pose = Data.GetPane().View.GetPose();
     FMenuItem Perspective =
@@ -309,8 +341,19 @@ TArray<FMenuItem> FViewportMenus::BuildViewMenu(const FViewportData& Data, MEdit
     Plane.bChecked = Pose.bPlane;
     Items.Add(MoveTemp(Plane));
 
-    // The camera: one from this view, and the view's bookmarks
+    // The camera: its speed, one from this view, and the view's bookmarks
     Items.Add(FMenus::Separator());
+    const float Speed = FViewportNavigation::ReadSavedFlySpeed(Editor, Data.FlySpeed);
+    Items.Add(FMenus::SubmenuBegin("Camera Speed"));
+    for (const int32 Meters : CameraSpeeds)
+    {
+        const FString Text = FString::Format("{}", Meters);
+        FMenuItem Item = FMenus::Command(Editor, "view.cameraSpeed", MCommandArguments().SetArgument("speed", Text),
+            FString::Format("{} m/s", Text));
+        Item.bChecked = Speed == static_cast<float>(Meters) * 100.0f;
+        Items.Add(MoveTemp(Item));
+    }
+    Items.Add(FMenus::SubmenuEnd());
     Items.Add(FMenus::Command(Editor, "view.cameraFromView"));
     Items.Add(FMenus::SubmenuBegin("Bookmark This View", !Editor.GetActiveFile().IsUntitled()));
     for (int32 Slot = 1; Slot <= FViewBookmarks::SlotCount; ++Slot)
@@ -331,9 +374,9 @@ TArray<FMenuItem> FViewportMenus::BuildViewMenu(const FViewportData& Data, MEdit
     return Items;
 }
 
-FRunResult FViewportMenus::RunMenuItem(FViewportData& Data, MEditor& Editor, const FMenuItem& Item)
+TResult<FString> FViewportMenus::RunMenuItem(FViewportData& Data, MEditor& Editor, const FMenuItem& Item)
 {
-    if (Item.Kind != EMenuItemKind::Action)
+    if (Item.Type != EMenuItemType::Action)
     {
         return FMenus::Run(Editor, Item);
     }
@@ -358,7 +401,7 @@ FRunResult FViewportMenus::RunMenuItem(FViewportData& Data, MEditor& Editor, con
         }
         break;
     }
-    return {};
+    return FString();
 }
 
 void FViewportMenus::SaveShown(const FViewportData& Data, MEditor& Editor)

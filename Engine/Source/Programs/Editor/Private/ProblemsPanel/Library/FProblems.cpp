@@ -1,21 +1,23 @@
 #include "ProblemsPanel/Library/FProblems.h"
 
 #include "Application/MApplication.h"
+#include "Assets/MAssetRegistry.h"
 #include "MEditor.h"
+#include "ProblemsPanel/MProblemsTool.h"
 #include "Transactions/MTransactions.h"
 
 const TArray<FSceneProblem>& FProblems::Get(MEditor& Editor)
 {
-    FProblemsData& Data = Editor.GetProblemsData();
+    FProblemsData& Data = GetData(Editor);
     const MTransactions& Transactions = Editor.GetTransactions();
     MApplication& Application = Editor.GetApplication();
     const uint64 Frame = Application.GetFrameCount();
-    // Searched again for another document, a change, or after a while for what the history does not see
+    // Searched again for another document, a change, or after a while
     const MWorld* const World = &Transactions.GetWorld();
     if (Data.World != World || Data.ChangeCount != Transactions.GetChangeCount() || Frame >= Data.Frame + SearchFrames)
     {
         Data.Problems =
-            FSceneProblems::Find(Transactions.GetWorld(), Application.GetComponentTypes(), Application.GetAssetRegistry());
+            FSceneProblems::Find(Transactions.GetWorld(), Application.GetComponentTypes(), Application.GetSubsystem<MAssetRegistry>());
         Data.World = World;
         Data.ChangeCount = Transactions.GetChangeCount();
         Data.Frame = Frame;
@@ -37,7 +39,13 @@ TArray<FProblemView> FProblems::GetViews(MEditor& Editor)
         const FSceneProblem& Problem = Problems[Index];
         if (Problem.Entity.IsValid())
         {
-            Views.Add({.Index = Index, .Name = FString(Problem.Entity.GetName()), .Detail = FString::Format("\xC2\xB7 {} {}", Problem.Path, Problem.Message), .FixLabel = Problem.FixLabel, .FixLine = Problem.FixLine});
+            FProblemView View;
+            View.Index = Index;
+            View.Name = FString(Problem.Entity.GetName());
+            View.Detail = FString::Format("\xC2\xB7 {} {}", Problem.Path, Problem.Message);
+            View.FixLabel = Problem.FixLabel;
+            View.FixLine = Problem.FixLine;
+            Views.Add(MoveTemp(View));
         }
     }
     return Views;
@@ -64,4 +72,9 @@ TOptional<FString> FProblems::Fix(MEditor& Editor, int32 Index)
         return Fixed.GetError().Message;
     }
     return {};
+}
+
+FProblemsData& FProblems::GetData(const MEditor& Editor)
+{
+    return Editor.GetTool<MProblemsTool>().Data;
 }

@@ -1,0 +1,21 @@
+[Object]
+Id = "829e6177-c4ea-4c6a-80ae-dd69c9d269b2"
+Name = "Hut Door"
+Format = 1
+
+[Components.Transform]
+Local.Location = [-1076.0, 1450.0, 3.0]
+
+[Components.Body3D]
+AngularDamping = 1.5
+
+[Components.Collider3D]
+Shape = "Box"
+Size = [148.0, 8.0, 208.0]
+Offset = [76.0, 0.0, 107.0]
+Density = 60.0
+
+[Components.Joint3D]
+bLimited = true
+LowerAngle = -110.0
+UpperAngle = 110.0

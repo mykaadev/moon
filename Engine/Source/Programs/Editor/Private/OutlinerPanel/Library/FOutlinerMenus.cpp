@@ -1,11 +1,14 @@
 #include "OutlinerPanel/Library/FOutliner.h"
 
 #include "Commands/Library/FWorldCommands.h"
+#include "Common/Library/FAssetPlacement.h"
 #include "Common/Library/FEntityIcons.h"
 #include "Components/Data/Components.h"
 #include "DetailsPanel/Library/FDetails.h"
 #include "MEditor.h"
+#include "Menus/FEditorMenus.h"
 #include "OutlinerPanel/Library/FOutlinerSteps.h"
+#include "Panels/FEditorPanels.h"
 #include "ProblemsPanel/Library/FProblems.h"
 
 TArray<FMenuItem> FOutliner::BuildFilterMenu(const FOutlinerData& Data, MEditor& Editor, const FOutlinerList& List)
@@ -16,20 +19,20 @@ TArray<FMenuItem> FOutliner::BuildFilterMenu(const FOutlinerData& Data, MEditor&
         FString::Format("Unsaved Changes  ({})", List.Unsaved), EOutlinerAction::ToggleOnlyUnsaved, Data.bOnlyUnsaved));
     Items.Add(FMenus::Action(FString::Format("Has Problems  ({})", FProblems::Get(Editor).Num()),
         EOutlinerAction::ToggleOnlyProblems, Data.bOnlyProblems));
-    Items.Add(FMenus::Action(FString::Format("Prefab Instances  ({})", FOutlinerSteps::CountKind(List, "Prefab")),
+    Items.Add(FMenus::Action(FString::Format("Prefab Instances  ({})", FOutlinerSteps::CountType(List, "Prefab")),
         EOutlinerAction::ToggleOnlyPrefabs, Data.bOnlyPrefabs));
 
-    // The kinds that the scene has, with their counts
+    // The types that the scene has, with their counts
     Items.Add(FMenus::Separator());
     Items.Add(FMenus::Section("Types"));
-    for (const EEntityKind Each : FEntityIcons::Kinds)
+    for (const EEntityType Each : FEntityIcons::AssetTypes)
     {
-        const FStringView Kind = FEntityIcons::GetName(Each);
-        const int32 Count = FOutlinerSteps::CountKind(List, Kind);
+        const FStringView Type = FEntityIcons::GetName(Each);
+        const int32 Count = FOutlinerSteps::CountType(List, Type);
         if (Count > 0)
         {
-            Items.Add(FMenus::Action(FString::Format("{}  ({})", Kind, Count), EOutlinerAction::ToggleKind,
-                !Data.HiddenKinds.Contains(FString(Kind)), true, Kind));
+            Items.Add(FMenus::Action(FString::Format("{}  ({})", Type, Count), EOutlinerAction::ToggleType,
+                !Data.HiddenTypes.Contains(FString(Type)), true, Type));
         }
     }
     if (HasFilters(Data))
@@ -75,11 +78,11 @@ TArray<FMenuItem> FOutliner::BuildEntityMenu(FOutlinerData& Data, MEditor& Edito
     // What the menu is about, then opening and framing it, editing, and folders and prefabs
     TArray<FMenuItem> Items;
     Items.Add(FMenus::Header(bMany ? FString::Format("{} entities", Targets.Num())
-                                   : FString::Format("{} \xC2\xB7 {}", Entity.GetName(), FEntityIcons::GetName(FEntityIcons::GetKind(Entity)))));
+                                   : FString::Format("{} \xC2\xB7 {}", Entity.GetName(), FEntityIcons::GetName(FEntityIcons::GetType(Entity)))));
     if (!bMany)
     {
         FMenus::AddEditPrefab(Items, Editor, Entity);
-        Items.Add(FMenus::BrowseToAsset(Editor, Entity));
+        Items.Add(FMenus::BrowseToAsset(Editor, FAssetPlacement::FindAssetOf(Entity)));
     }
     Items.Add(FMenus::Command(Editor, "view.focus"));
 
@@ -89,16 +92,16 @@ TArray<FMenuItem> FOutliner::BuildEntityMenu(FOutlinerData& Data, MEditor& Edito
         Items.Add(FMenus::Command(Editor, "outliner.rename"));
     }
     Items.Add(FMenus::Command(Editor, "entity.duplicate",
-        bMany ? MCommandArguments() : MCommandArguments().Set("entity", Reference)));
-    Items.Add(FMenus::Command(Editor, "edit.copy", MCommandArguments().Set("entities", TargetList)));
+        bMany ? MCommandArguments() : MCommandArguments().SetArgument("entity", Reference)));
+    Items.Add(FMenus::Command(Editor, "edit.copy", MCommandArguments().SetArgument("entities", TargetList)));
     Items.Add(FMenus::Paste(Editor));
-    Items.Add(FMenus::Command(Editor, "entity.delete", MCommandArguments().Set("entities", TargetList), {}, EUITone::Error));
+    Items.Add(FMenus::Command(Editor, "entity.delete", MCommandArguments().SetArgument("entities", TargetList), {}, EUITone::Error));
 
     Items.Add(FMenus::Separator());
     FOutlinerSteps::AddMoveToFolderItems(Items, Data, Editor, Entity, TargetList);
     FMenus::AddPrefabItems(Items, Editor, Entity, !bMany);
     FMenus::AddExtensions(
-        Items, Editor, "Outliner.Context", MCommandArguments().Set("entity", Reference).Set("entities", TargetList));
+        Items, Editor, FEditorMenus::OutlinerContext.GetText(), MCommandArguments().SetArgument("entity", Reference).SetArgument("entities", TargetList));
     return Items;
 }
 
@@ -122,7 +125,7 @@ TArray<FMenuItem> FOutliner::BuildFolderMenu(const FOutlinerData& Data, MEditor&
     Items.Add(FMenus::Action(FoldLabel, EOutlinerAction::ToggleFolded, false, true, Folder));
     Items.Add(FMenus::Separator());
     MCommandArguments Arguments;
-    Arguments.Set("entities", FOutlinerSteps::JoinReferences(Members));
+    Arguments.SetArgument("entities", FOutlinerSteps::JoinReferences(Members));
     Items.Add(FMenus::Command(Editor, "entity.move", Arguments, "Remove Folder, Keep Entities", EUITone::Error));
     return Items;
 }
@@ -134,9 +137,9 @@ TArray<FMenuItem> FOutliner::BuildEmptyMenu(MEditor& Editor)
     return Items;
 }
 
-FRunResult FOutliner::RunMenuItem(FOutlinerData& Data, MEditor& Editor, const FMenuItem& Item, const FMenuChoice& Choice)
+TResult<FString> FOutliner::RunMenuItem(FOutlinerData& Data, MEditor& Editor, const FMenuItem& Item, const FMenuChoice& Choice)
 {
-    if (Item.Kind != EMenuItemKind::Action && Item.Kind != EMenuItemKind::Field)
+    if (Item.Type != EMenuItemType::Action && Item.Type != EMenuItemType::Field)
     {
         return FMenus::Run(Editor, Item);
     }
@@ -151,10 +154,10 @@ FRunResult FOutliner::RunMenuItem(FOutlinerData& Data, MEditor& Editor, const FM
     case EOutlinerAction::ToggleOnlyPrefabs:
         Data.bOnlyPrefabs = !Data.bOnlyPrefabs;
         break;
-    case EOutlinerAction::ToggleKind:
-        if (Data.HiddenKinds.Remove(Item.Value) == 0)
+    case EOutlinerAction::ToggleType:
+        if (Data.HiddenTypes.Remove(Item.Value) == 0)
         {
-            Data.HiddenKinds.Add(Item.Value);
+            Data.HiddenTypes.Add(Item.Value);
         }
         break;
     case EOutlinerAction::ToggleFolders:
@@ -187,8 +190,8 @@ FRunResult FOutliner::RunMenuItem(FOutlinerData& Data, MEditor& Editor, const FM
         break;
     case EOutlinerAction::RenameFolder:
         Editor.SelectFolder(Item.Value);
-        (void)Editor.RunCommand("panel.show", MCommandArguments().Set("panel", FDetails::DetailsPanelId));
+        (void)Editor.RunCommand("panel.show", MCommandArguments().SetArgument("panel", FEditorPanels::Details.GetText()));
         break;
     }
-    return {};
+    return FString();
 }

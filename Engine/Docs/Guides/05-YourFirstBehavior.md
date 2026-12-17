@@ -7,9 +7,29 @@ In this guide, you write your first code: a script that makes the coin spin. A s
 ## Before you start
 
 - Place the coin from [guide 4](04-AddingContent.md).
-- Open `Projects/CoinPilot` in your code editor.
+- Save the scene with `Ctrl S`.
 
-## 1. Write the behavior
+## 1. Add code to the project
+
+Your project has no code yet.
+
+1. Select **Build > Add C++ Code** in the Editor.
+
+The Editor makes a folder `Source`, builds it, and opens again at the same scene. The first time, this takes about a minute.
+
+2. Open the folder `Projects\CoinPilot` in your code editor, such as Visual Studio Code. In Rider or Visual Studio, open `CoinPilot.slnx`.
+
+These are the new files:
+
+| File | What it is |
+| --- | --- |
+| `Source/CoinPilot/CoinPilot.cs` | The parts of the engine that your game uses |
+| `Source/CoinPilot/Private/MCoinPilotModule.cpp` | The list of the types that your code adds |
+
+> [!TIP]
+> Names in moon start with a letter that shows their type. `M` is a class with its own state, `F` is plain data, and `E` is a list of choices.
+
+## 2. Write the behavior
 
 1. Make a folder called `Behaviors` in `Source/CoinPilot/Private`.
 2. Make a file called `MSpin.h` in it, with this code:
@@ -19,6 +39,7 @@ In this guide, you write your first code: a script that makes the coin spin. A s
 
 #include "Components/Data/Components.h"
 #include "World/MBehavior.h"
+#include "World/MWorld.h"
 
 // Turns its entity around
 class MSpin final : public MBehavior
@@ -26,9 +47,9 @@ class MSpin final : public MBehavior
 public: // Functions
     void OnUpdate(float DeltaTime) override
     {
-        FTransform& Local = GetEntity().Edit<FTransformComponent>().Local;
+        FTransform& Local = GetEntity().EditComponent<FTransformComponent>().Local;
         const float Angle = FMath::DegreesToRadians(Speed * DeltaTime);
-        Local.Rotation = FQuat::FromAxisAngle({0.0f, 0.0f, 1.0f}, Angle) * Local.Rotation;
+        Local.Rotation = FQuat::FromAxisAngle(FVector(0.0f, 0.0f, 1.0f), Angle) * Local.Rotation;
     }
 
 public: // Variables
@@ -42,11 +63,11 @@ Read it from the top:
 
 - moon calls `OnUpdate` for each picture that the game draws. `DeltaTime` is the time since the last one, in seconds.
 - `GetEntity()` is the entity that has this behavior.
-- `Edit<FTransformComponent>()` gets a component that you want to change.
+- `EditComponent<FTransformComponent>()` gets a component that you want to change.
 - The last line turns the entity by a small angle around the Z axis, which points at you.
 - `MPROPERTY(EditAnywhere)` shows the variable in the Editor.
 
-## 2. Register the behavior
+## 3. Register the behavior
 
 moon must know that the behavior exists.
 
@@ -57,16 +78,16 @@ moon must know that the behavior exists.
 #include "Behaviors/MSpin.h"
 ```
 
-3. Replace the `RegisterTypes` function:
+3. Replace the `Register` function:
 
 ```cpp
-void RegisterTypes(MComponentRegistry& Types) override
+void Register(MRegistries& Registries) override
 {
-    Types.Register<MSpin>();
+    Registries.GetRegistry<MComponentRegistry>().Register<MSpin>();
 }
 ```
 
-## 3. Build again
+## 4. Build again
 
 The Editor runs the code that it was built with, so it needs a new build.
 
@@ -78,7 +99,7 @@ The Editor builds your code, closes, and opens again at the same scene. If the c
 > [!TIP]
 > You will do this after each change of the code. Remember `Ctrl S`, then `Ctrl Alt R`.
 
-## 4. Add it to the coin
+## 5. Add it to the coin
 
 1. Select *Coin* in the Outliner.
 2. Click **Add** in Details.

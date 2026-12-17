@@ -2,79 +2,35 @@
 
 **Guide 11 of 13** · Previous: [Testing and Profiling](10-TestingAndProfiling.md) · Next: [Automating the Editor](12-AutomatingTheEditor.md)
 
-In this guide, you pack CoinPilot into one file that you can give to a friend.
-
-Until now, you used the **Development** configuration, which has tools for you. A player needs the **Shipping** configuration. It is smaller and faster, and it has no console and no Editor.
+In this guide, you make a zip of CoinPilot that a friend can play.
 
 ## Before you start
 
 - Finish the game from [guide 9](09-ShowingAScore.md).
-- Save the scene and close the Editor.
 
-## 1. Build for Shipping
+## 1. Share it
 
-1. Run this in the `moon` folder:
+1. In the editor, select **Build > Share Game**.
+2. Wait for the notice *CoinPilot.zip is ready to share*. The first time takes a few minutes, the next ones some seconds.
+3. Click **Open Folder**.
 
-```sh
-Engine/Build.sh Shipping --project Projects/CoinPilot
-```
+Send `CoinPilot.zip` to your friend.
 
-The first Shipping build compiles the engine again, so it takes some minutes. The game goes into `Projects/CoinPilot/Binaries/Shipping`.
+The editor saves everything first. Then it builds the game for players: smaller and faster, without the console and the editor. At the end it starts the copy for a moment, so you know that it works.
 
-## 2. Collect the files
+If it finds a problem, it stops and tells you what to fix.
 
-The game looks for its content two folders above itself. So the folders must stay in this order:
+## 2. Play it
 
-```
-CoinPilot/
-├─ CoinPilot.project
-├─ Content/
-└─ Binaries/Shipping/
-   ├─ CoinPilot
-   └─ ThirdPartyNotices.txt
-```
+Your friend does this, and you can try it too:
 
-1. Copy the files into a new folder:
+1. Unpack the zip.
+2. Double-click `CoinPilot.exe`.
 
-```sh
-mkdir -p ~/Share/CoinPilot/Binaries/Shipping
-cd Projects/CoinPilot
-cp -r CoinPilot.project Content ~/Share/CoinPilot/
-cp Binaries/Shipping/CoinPilot Binaries/Shipping/ThirdPartyNotices.txt ~/Share/CoinPilot/Binaries/Shipping/
-cd ../..
-```
-
-2. If your project has a `Config` folder, copy it next to `Content`.
+Your friend needs Windows 10 or 11 and a graphics card that supports Vulkan. There is nothing to install.
 
 > [!IMPORTANT]
-> Always include `ThirdPartyNotices.txt`. It has the licenses of the libraries in your game, and those licenses say that you must include them. The font's license is already in `Content/Fonts`.
-
-## 3. Try it
-
-1. Start the copy:
-
-```sh
-~/Share/CoinPilot/Binaries/Shipping/CoinPilot
-```
-
-2. Collect some coins.
-3. Press `Escape`.
-
-## 4. Pack it
-
-1. Make one file from the folder:
-
-```sh
-tar -czf ~/Share/CoinPilot.tar.gz -C ~/Share CoinPilot
-```
-
-Send `CoinPilot.tar.gz` to your friend. After your friend unpacks it, the game starts from `Binaries/Shipping/CoinPilot`.
-
-Your friend needs these things:
-
-- A Linux computer with a Vulkan driver.
-- A system as new as yours. The game uses the C++ library of the system, and an old one does not work.
-
+> Leave `ThirdPartyNotices.txt` in the folder. It has the licenses of the libraries in your game, and those licenses say that you must include them.
 ## Result
 
 Somebody else can play your game. That is the end of CoinPilot: you made a game from nothing and shared it. [Build system](../Technical/BuildSystem.md) tells you more about the configurations.

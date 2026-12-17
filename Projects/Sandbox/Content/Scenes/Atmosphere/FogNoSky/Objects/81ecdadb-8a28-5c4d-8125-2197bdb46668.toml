@@ -1,0 +1,12 @@
+[Object]
+Id = "81ecdadb-8a28-5c4d-8125-2197bdb46668"
+Name = "Roof"
+Format = 1
+
+[Components.Transform]
+Local.Location = [700.0, -150.0, 810.0]
+Local.Scale = [40.0, 17.0, 0.2]
+
+[Components.StaticMesh]
+Mesh = "4a40203b-7a97-4e2a-a2ef-15a40638ddd1"
+Material = "51724af6-748b-4efa-8403-921cc9a535c9"

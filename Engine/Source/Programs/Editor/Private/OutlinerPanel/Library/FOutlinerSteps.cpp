@@ -8,7 +8,21 @@
 #include "ProblemsPanel/Library/FProblems.h"
 #include "SceneEditing/MSceneDocument.h"
 
-void FOutlinerSteps::SortRows(FOutlinerList& List, const TArray<FString>& SortNames)
+void FOutlinerSteps::KeepSortNames(FOutlinerList& List, const FOutlinerList& Last)
+{
+    TMap<uint32, const FString*> Names;
+    for (const FOutlinerRow& Row : Last.Rows)
+    {
+        Names.Add(Row.Entity.GetNumber(), &Row.SortName);
+    }
+    for (FOutlinerRow& Row : List.Rows)
+    {
+        const FString* const* const Name = Names.Find(Row.Entity.GetNumber());
+        Row.SortName = Name != nullptr ? **Name : Row.SortName;
+    }
+}
+
+void FOutlinerSteps::SortRows(FOutlinerList& List)
 {
     // Sorted through their places, so each name is lowered once
     TArray<int32> Order;
@@ -17,11 +31,11 @@ void FOutlinerSteps::SortRows(FOutlinerList& List, const TArray<FString>& SortNa
         Order.Add(Index);
     }
     Order.Sort(
-        [&List, &SortNames](int32 Left, int32 Right)
+        [&List](int32 Left, int32 Right)
     {
-        if (SortNames[Left] != SortNames[Right])
+        if (List.Rows[Left].SortName != List.Rows[Right].SortName)
         {
-            return SortNames[Left] < SortNames[Right];
+            return List.Rows[Left].SortName < List.Rows[Right].SortName;
         }
         return List.Rows[Left].Entity.GetNumber() < List.Rows[Right].Entity.GetNumber();
     });
@@ -64,12 +78,12 @@ void FOutlinerSteps::MarkRows(const FOutlinerData& Data, MEditor& Editor, FOutli
 
 bool FOutlinerSteps::Matches(const FOutlinerData& Data, const FOutlinerRow& Row)
 {
-    const FString Text = FString::Format("{} {} {}", Row.Entity.GetName(), Row.Kind,
+    const FString Text = FString::Format("{} {} {}", Row.Entity.GetName(), Row.Type,
         Row.Entity.GetId().IsValid() ? Row.Entity.GetId().ToString() : FString());
     return (Data.Search.IsEmpty() || Text.Contains(Data.Search, ECaseSensitivity::Insensitive))
         && (!Data.bOnlyUnsaved || Row.bUnsaved) && (!Data.bOnlyProblems || !Row.Problem.IsEmpty())
-        && (!Data.bOnlyPrefabs || Row.Entity.Has<FPrefabLinkComponent>())
-        && !Data.HiddenKinds.Contains(FString(Row.Kind));
+        && (!Data.bOnlyPrefabs || Row.Entity.HasComponent<FPrefabLinkComponent>())
+        && !Data.HiddenTypes.Contains(FString(Row.Type));
 }
 
 void FOutlinerSteps::LinkRows(FOutlinerList& List)
@@ -126,19 +140,19 @@ TMap<FString, TArray<int32>> FOutlinerSteps::GetFolderRoots(const FOutlinerList&
     return FolderRoots;
 }
 
-int32 FOutlinerSteps::CountKind(const FOutlinerList& List, FStringView Kind)
+int32 FOutlinerSteps::CountType(const FOutlinerList& List, FStringView Type)
 {
     int32 Count = 0;
     for (const FOutlinerRow& Row : List.Rows)
     {
-        Count += Row.Kind == Kind ? 1 : 0;
+        Count += Row.Type == Type ? 1 : 0;
     }
     return Count;
 }
 
 void FOutlinerSteps::FoldAll(FOutlinerData& Data)
 {
-    // Every parent and every folder of a root, hidden folders too, so turning folders on shows them folded
+    // Every parent and every folder of a root, hidden folders too
     Data.FoldedEntities.SetNum(0);
     for (const FOutlinerRow& Row : Data.List.Rows)
     {
@@ -159,7 +173,12 @@ void FOutlinerSteps::AddLine(const FOutlinerData& Data, FOutlinerList& List, int
     }
     const TArray<int32>* const Children = bTree ? List.Children.Find(Row.Entity.GetNumber()) : nullptr;
     const bool bFolded = Data.FoldedEntities.Contains(Row.Entity.GetNumber());
-    List.Lines.Add({.Depth = Depth, .Index = Index, .bHasChildren = Children != nullptr, .bFolded = bFolded});
+    FOutlinerLine Line;
+    Line.Depth = Depth;
+    Line.Index = Index;
+    Line.bHasChildren = Children != nullptr;
+    Line.bFolded = bFolded;
+    List.Lines.Add(Line);
     if (!bTree || bFolded || Children == nullptr)
     {
         return;
@@ -204,12 +223,12 @@ void FOutlinerSteps::AddMoveToFolderItems(
     {
         if (Folder != Entity.GetFolder())
         {
-            Items.Add(FMenus::Command(Editor, "entity.move", MCommandArguments().Set("entities", Targets).Set("folder", Folder), Folder));
+            Items.Add(FMenus::Command(Editor, "entity.move", MCommandArguments().SetArgument("entities", Targets).SetArgument("folder", Folder), Folder));
         }
     }
     if (!Entity.GetFolder().IsEmpty())
     {
-        Items.Add(FMenus::Command(Editor, "entity.move", MCommandArguments().Set("entities", Targets), "Out of Its Folder"));
+        Items.Add(FMenus::Command(Editor, "entity.move", MCommandArguments().SetArgument("entities", Targets), "Out of Its Folder"));
     }
     if (Entity.GetParent().IsValid())
     {
@@ -229,6 +248,6 @@ void FOutlinerSteps::MoveToNewFolder(FOutlinerData& Data, MEditor& Editor)
         return;
     }
     (void)Editor.RunCommand("entity.move",
-        MCommandArguments().Set("entities", JoinReferences(Data.MoveTargets)).Set("folder", Data.NewFolder));
+        MCommandArguments().SetArgument("entities", JoinReferences(Data.MoveTargets)).SetArgument("folder", Data.NewFolder));
     Data.NewFolder.Clear();
 }

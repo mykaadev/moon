@@ -2,34 +2,28 @@
 
 #include "HistoryPanel/Library/FHistory.h"
 
-#include "Application/MApplication.h"
 #include "MEditor.h"
+#include "Menus/FEditorMenus.h"
+#include "Panels/FEditorPanels.h"
 #include "Profiling/Library/FTrace.h"
-#include "UI/MUIContext.h"
 #include "UI/Widgets/SUI.h"
 #include "UI/Widgets/SUICanvas.h"
 
-// The id of the History panel
-
 SHistoryPanel::SHistoryPanel(MEditor& InEditor)
-    : SEditorPanel(InEditor)
+    : MEditorTool(InEditor), Editor(InEditor)
 {
-}
-
-TArray<FUIPanelDesc> SHistoryPanel::MakeTabs()
-{
-    return {FUIPanelDesc{
-        .Id = FString(FHistory::PanelId),
-        .OldIds = {"Level.History"},
-        .Title = "History",
-        .Group = "Scene",
-        .Icon = EUIIcon::History,
-        .DefaultDock = EUIDock::RightBottom,
-        .Draw = [this]()
+    FUIPanelDesc HistoryPanel(FEditorPanels::History, "History");
+    HistoryPanel.OldIds = {"Level.History"};
+    HistoryPanel.Group = FUIPanelGroups::Scene;
+    HistoryPanel.bMainSection = true;
+    HistoryPanel.bListed = false;
+    HistoryPanel.Icon = EUIIcon::History;
+    HistoryPanel.DefaultDock = EUIDock::RightBottom;
+    HistoryPanel.Draw = [this]()
     {
         Draw();
-    },
-    }};
+    };
+    RegisterPanel(MoveTemp(HistoryPanel));
 }
 
 void SHistoryPanel::Draw()
@@ -78,12 +72,12 @@ void SHistoryPanel::Draw()
             const FUIColors& Colors = SUI::GetStyle().Colors;
             const SUIFontScope Font(EUIFont::Small);
             const FStringView Label = "you are here \xC2\xB7 above can be redone";
-            const SUICanvas Canvas(FString::Format("History.Here.{}", Row), {SUI::GetAvailableSize().X, SUI::Scaled(16.0f)});
+            const SUICanvas Canvas(FString::Format("History.Here.{}", Row), FVector2(SUI::GetAvailableSize().X, SUI::Scaled(16.0f)));
             const FVector2 Size = Canvas.GetSize();
             const float LabelWidth = SUI::MeasureText(Label, EUIFont::Small);
             const float LineEnd = Size.X - LabelWidth - SUI::Scaled(18.0f);
-            Canvas.Line({SUI::Scaled(4.0f), Size.Y * 0.5f}, {LineEnd, Size.Y * 0.5f}, Colors.Accent);
-            Canvas.Text({LineEnd + SUI::Scaled(8.0f), (Size.Y - SUI::GetLineHeight(EUIFont::Small)) * 0.5f}, Label, Colors.Accent);
+            Canvas.Line(FVector2(SUI::Scaled(4.0f), Size.Y * 0.5f), FVector2(LineEnd, Size.Y * 0.5f), Colors.Accent);
+            Canvas.Text(FVector2(LineEnd + SUI::Scaled(8.0f), (Size.Y - SUI::GetLineHeight(EUIFont::Small)) * 0.5f), Label, Colors.Accent);
         }
     }
 }
@@ -96,9 +90,9 @@ bool SHistoryPanel::DrawRow(const FHistoryRowView& Info, int32 Row)
 
     // One line: who, what, how many commands and when; undone ones are faded and struck through
     const float Height = SUI::Scaled(22.0f);
-    const SUICanvas Canvas(FString::Format("History.{}", Row), {SUI::GetAvailableSize().X, Height});
+    const SUICanvas Canvas(FString::Format("History.{}", Row), FVector2(SUI::GetAvailableSize().X, Height));
     const FVector2 Size = Canvas.GetSize();
-    Canvas.FillRect({0.0f, 0.0f}, Size, Canvas.IsHovered() ? Colors.Hover : (Row % 2 == 1 ? Colors.RowAlt : Colors.Panel));
+    Canvas.FillRect(FVector2(0.0f, 0.0f), Size, Canvas.IsHovered() ? Colors.Hover : (Row % 2 == 1 ? Colors.RowAlt : Colors.Panel));
     const uint8 Alpha = bUndone ? 115 : 255;
     const float Padding = SUI::Scaled(10.0f);
     const float Gap = SUI::Scaled(8.0f);
@@ -111,10 +105,10 @@ bool SHistoryPanel::DrawRow(const FHistoryRowView& Info, int32 Row)
         const float ChipWidth = SUI::MeasureText(Source, EUIFont::Small) + SUI::Scaled(12.0f);
         const float ChipHeight = SUI::GetLineHeight(EUIFont::Small) + SUI::Scaled(2.0f);
         const float ChipTop = (Size.Y - ChipHeight) * 0.5f;
-        Canvas.FillRect({X, ChipTop}, {X + ChipWidth, ChipTop + ChipHeight},
-            (bConsole ? Colors.ChipPrefab : Colors.ChipAccent).WithAlpha(Alpha), SUI::Scaled(3.0f));
-        Canvas.Text({X + SUI::Scaled(6.0f), ChipTop + SUI::Scaled(1.0f)}, Source,
-            (bConsole ? Colors.ChipPrefabText : Colors.ChipAccentText).WithAlpha(Alpha));
+        Canvas.FillRect(FVector2(X, ChipTop), FVector2(X + ChipWidth, ChipTop + ChipHeight),
+            (bConsole ? Colors.ChipCode : Colors.ChipAccent).WithAlpha(Alpha), SUI::Scaled(3.0f));
+        Canvas.Text(FVector2(X + SUI::Scaled(6.0f), ChipTop + SUI::Scaled(1.0f)), Source,
+            (bConsole ? Colors.ChipCodeText : Colors.ChipAccentText).WithAlpha(Alpha));
         X += ChipWidth + Gap;
     }
 
@@ -123,17 +117,17 @@ bool SHistoryPanel::DrawRow(const FHistoryRowView& Info, int32 Row)
     {
         const SUIFontScope Font(EUIFont::Small);
         DetailWidth = SUI::MeasureText(Detail, EUIFont::Small);
-        Canvas.Text({Size.X - Padding - DetailWidth, (Size.Y - SUI::GetLineHeight(EUIFont::Small)) * 0.5f}, Detail,
+        Canvas.Text(FVector2(Size.X - Padding - DetailWidth, (Size.Y - SUI::GetLineHeight(EUIFont::Small)) * 0.5f), Detail,
             Colors.TextFaint.WithAlpha(Alpha));
     }
     const float TitleTop = (Size.Y - SUI::GetLineHeight(EUIFont::Text)) * 0.5f;
-    Canvas.TextInBox({X, TitleTop},
-        {Size.X - Padding - DetailWidth - Gap, TitleTop + SUI::GetLineHeight(EUIFont::Text)}, Info.Title,
+    Canvas.TextInBox(FVector2(X, TitleTop),
+        FVector2(Size.X - Padding - DetailWidth - Gap, TitleTop + SUI::GetLineHeight(EUIFont::Text)), Info.Title,
         Colors.Text.WithAlpha(Alpha));
     if (bUndone)
     {
         const float TitleWidth = FMath::Min(SUI::MeasureText(Info.Title), Size.X - Padding - DetailWidth - Gap - X);
-        Canvas.Line({X, Size.Y * 0.5f}, {X + TitleWidth, Size.Y * 0.5f}, Colors.Text.WithAlpha(Alpha));
+        Canvas.Line(FVector2(X, Size.Y * 0.5f), FVector2(X + TitleWidth, Size.Y * 0.5f), Colors.Text.WithAlpha(Alpha));
     }
     const bool bClicked = Canvas.WasClicked();
     SUI::Tooltip(bExpanded ? "Hide the commands" : "Show the commands");

@@ -1,0 +1,8 @@
+[Object]
+Id = "dac0f1ae-1df4-4d8a-9eb3-541be6348358"
+Name = "Cart"
+Format = 1
+Prefab = "60198c60-5cbc-4bb9-b264-26db93ab9a2f"
+
+[Components.Transform]
+Local.Location = [-2000.0, -900.0, 60.0]

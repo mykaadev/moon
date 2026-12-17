@@ -14,7 +14,7 @@ TArray<FSceneProblem> FSceneProblems::Find(MWorld& World, const MComponentRegist
         [&](MEntity Entity, const FNameComponent&)
     {
         // Made by a system and never saved, so nothing the author could fix
-        if (Entity.Has<FGeneratedComponent>())
+        if (Entity.HasComponent<FGeneratedComponent>())
         {
             return;
         }
@@ -23,16 +23,16 @@ TArray<FSceneProblem> FSceneProblems::Find(MWorld& World, const MComponentRegist
             const FString& Prefix = Part.Index > 0 ? Part.Key : Part.Type->Struct->DisplayName;
             FindInProperties(Entity, *Part.Type->Struct, Part.Object, Prefix, Assets, Problems);
         }
-        if (Entity.Has<FSpriteComponent>() && !Entity.Has<FTransformComponent>())
+        if (Entity.HasComponent<FSpriteComponent>() && !Entity.HasComponent<FTransformComponent>())
         {
-            Problems.Add({
-                .Entity = Entity,
-                .Path = "Sprite",
-                .Message = "has a sprite but no transform, so it is never drawn.",
-                .FixLabel = "Add Transform",
-                .FixLine = FString::Format(
-                    "component.add --entity={} --component=Transform", FWorldCommands::GetReference(Entity)),
-            });
+            FSceneProblem Unplaced;
+            Unplaced.Entity = Entity;
+            Unplaced.Path = "Sprite";
+            Unplaced.Message = "has a sprite but no transform, so it is never drawn.";
+            Unplaced.FixLabel = "Add Transform";
+            Unplaced.FixLine = FString::Format(
+                "component.add --entity={} --component=Transform", FWorldCommands::GetReference(Entity));
+            Problems.Add(MoveTemp(Unplaced));
         }
     });
     return Problems;
@@ -51,12 +51,12 @@ void FSceneProblems::FindInProperties(MEntity Entity, const FStructInfo& Struct,
 void FSceneProblems::FindInValue(MEntity Entity, const FPropertyInfo& Property, const void* Value, FStringView Path,
     const MAssetRegistry& Assets, TArray<FSceneProblem>& Problems)
 {
-    if (Property.Kind == EPropertyKind::Struct)
+    if (Property.Type == EPropertyType::Struct)
     {
         FindInProperties(Entity, *Property.Struct, Value, Path, Assets, Problems);
         return;
     }
-    if (Property.Kind == EPropertyKind::List)
+    if (Property.Type == EPropertyType::List)
     {
         for (int32 Index = 0; Index < Property.List->GetNum(Value); ++Index)
         {
@@ -67,18 +67,18 @@ void FSceneProblems::FindInValue(MEntity Entity, const FPropertyInfo& Property, 
         return;
     }
 
-    // A reference that points at nothing: the fix sets it back to its default, which points at nothing on purpose
+    // A reference that points at nothing; the fix sets it back to its default
     FString Message;
-    if (Property.Kind == EPropertyKind::AssetId && Property.ToText != nullptr)
+    if (Property.Type == EPropertyType::AssetId && Property.ToText != nullptr)
     {
         const FString Id = Property.ToText(Value);
         const TOptional<FAssetId> Asset = FAssetId::Parse(Id);
-        if (Asset.IsSet() && Asset->IsValid() && Assets.Find(Asset.GetValue()) == nullptr)
+        if (Asset.IsSet() && Asset->IsValid() && Assets.FindAsset(Asset.GetValue()) == nullptr)
         {
             Message = FString::Format("points at the asset {}, which no longer exists.", Id);
         }
     }
-    else if (Property.Kind == EPropertyKind::EntityRef)
+    else if (Property.Type == EPropertyType::EntityRef)
     {
         const FEntityRef& Reference = *static_cast<const FEntityRef*>(Value);
         if (Reference.IsSet() && !Reference.Resolve(*Entity.GetWorld()).IsValid())
@@ -86,16 +86,19 @@ void FSceneProblems::FindInValue(MEntity Entity, const FPropertyInfo& Property, 
             Message = FString::Format("points at the entity {}, which is not in the scene.", Reference.Id.ToString());
         }
     }
-    if (!Message.IsEmpty())
+    if (Message.IsEmpty())
     {
-        Problems.Add({
-            .Entity = Entity,
-            .Path = FString(Path),
-            .Message = Message,
-            .FixLabel = Property.bEditable ? FString("Clear") : FString(),
-            .FixLine = Property.bEditable
-                ? FString::Format("property.reset --entity={} --path={}", FWorldCommands::GetReference(Entity), Path)
-                : FString(),
-        });
+        return;
     }
+    FSceneProblem Dangling;
+    Dangling.Entity = Entity;
+    Dangling.Path = FString(Path);
+    Dangling.Message = MoveTemp(Message);
+    if (Property.bEditable)
+    {
+        Dangling.FixLabel = "Clear";
+        Dangling.FixLine =
+            FString::Format("property.reset --entity={} --path={}", FWorldCommands::GetReference(Entity), Path);
+    }
+    Problems.Add(MoveTemp(Dangling));
 }

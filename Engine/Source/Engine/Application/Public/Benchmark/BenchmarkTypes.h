@@ -16,6 +16,16 @@ enum class EBenchmarkPhase : uint8
 // The median of one GPU zone or counter over the frames a benchmark's trace keeps
 struct FBenchmarkMedian final
 {
+    /** A median without a name yet */
+    FBenchmarkMedian() = default;
+
+    /** The median InMedian of the zone or counter InName */
+    FBenchmarkMedian(FStringView InName, double InMedian)
+        : Name(InName)
+        , Median(InMedian)
+    {
+    }
+
     /** The zone or counter, such as GPU.Frame or Render.Triangles */
     FString Name;
 
@@ -45,6 +55,16 @@ struct FBenchmarkTimes final
 // A line a game adds to its benchmark report, such as how many rocks it made
 struct FBenchmarkNote final
 {
+    /** A line without a name yet */
+    FBenchmarkNote() = default;
+
+    /** A line named InName that says InValue */
+    FBenchmarkNote(FStringView InName, FStringView InValue)
+        : Name(InName)
+        , Value(InValue)
+    {
+    }
+
     /** Its name */
     FString Name;
 
@@ -53,16 +73,13 @@ struct FBenchmarkNote final
 };
 
 // What a benchmark run measured: the report it writes as TOML and reads back
-//
-//     const TResult<FBenchmarkReport> Report = MBenchmark::ReadReport(Path);
-//     const double FrameMs = Report.GetValue().Times[static_cast<int32>(EBenchmarkPhase::Frame)].Average;
 struct FBenchmarkReport final
 {
     /** The program that ran */
-    FString Program{};
+    FString Program;
 
     /** The build it ran as, such as Development */
-    FString Build{};
+    FString Build;
 
     /** The frames measured */
     int32 Frames = 0;
@@ -92,10 +109,10 @@ struct FBenchmarkReport final
     bool bAssetsLoaded = true;
 
     /** The game's lines */
-    TArray<FBenchmarkNote> Notes{};
+    TArray<FBenchmarkNote> Notes;
 
-    /** The medians of the GPU zones and the counters over the frames the trace keeps, sorted by name; none without a trace */
-    TArray<FBenchmarkMedian> Traced{};
+    /** The medians of GPU zones and counters over the traced frames */
+    TArray<FBenchmarkMedian> Traced;
 
     /** The milliseconds of each part of a frame, indexed by EBenchmarkPhase */
     FBenchmarkTimes Times[static_cast<int32>(EBenchmarkPhase::Count)]{};

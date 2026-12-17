@@ -1,16 +1,12 @@
 #pragma once
 
 #include "Assets/FAssetId.h"
+#include "Assets/FAssetsAssetTypes.h"
 #include "Behaviors/BehaviorsTypes.h"
 #include "CoreMinimal.h"
 #include "World/MBehavior.h"
 
-// Fills a square grid ahead of its entity with copies of a mesh when its scene starts, as a load
-// for the renderer, the shadows and the world. Rows run along X from the entity, centered on it
-// across Y; copies can stand in stacks. Each fixed step, some copies can bob up and down, some can
-// be taken out and placed again as new entities, and some can change their mesh; point lights can
-// hover over some of them. With bodies, the copies fall, stack and bump into each other. All the
-// changes follow fixed steps, so a paused game clock pauses them too
+// Fills a square grid of mesh copies at scene start, as a load for the renderer
 class MStressGrid final : public MBehavior
 {
 public: // Functions
@@ -49,16 +45,16 @@ private:
 
 private: // Variables
     /** The mesh of each copy */
-    MPROPERTY(EditAnywhere, AssetType("Mesh"))
-    FAssetId Mesh{};
+    MPROPERTY(EditAnywhere, AssetType(FAssetsAssetTypes::Mesh))
+    FAssetId Mesh;
 
     /** The mesh of every other copy; none places Mesh everywhere */
-    MPROPERTY(EditAnywhere, AssetType("Mesh"))
-    FAssetId AlternateMesh{};
+    MPROPERTY(EditAnywhere, AssetType(FAssetsAssetTypes::Mesh))
+    FAssetId AlternateMesh;
 
     /** A mesh spread evenly among the copies, Accents of them */
-    MPROPERTY(EditAnywhere, AssetType("Mesh"))
-    FAssetId AccentMesh{};
+    MPROPERTY(EditAnywhere, AssetType(FAssetsAssetTypes::Mesh))
+    FAssetId AccentMesh;
 
     /** How many copies show AccentMesh */
     MPROPERTY(EditAnywhere, ClampMin(0), ClampMax(1000000))
@@ -121,7 +117,7 @@ private: // Variables
     float LightHeight = 150.0f;
 
     /** The colors the lights take in turn */
-    static constexpr FColor LightColors[] = {{255, 196, 140}, {140, 196, 255}, {255, 140, 196}, {196, 255, 140}};
+    static constexpr FColor LightColors[] = {FColor(255, 196, 140), FColor(140, 196, 255), FColor(255, 140, 196), FColor(196, 255, 140)};
 
     /** The placed copies, in grid order */
     TArray<MEntity> Copies;

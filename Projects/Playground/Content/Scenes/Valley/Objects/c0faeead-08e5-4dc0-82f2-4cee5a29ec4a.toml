@@ -1,0 +1,11 @@
+[Object]
+Id = "c0faeead-08e5-4dc0-82f2-4cee5a29ec4a"
+Name = "Hill Hint"
+Format = 1
+Prefab = "ca8f223b-0e75-4cd8-a5eb-ed4ddc410d76"
+
+[Components.Transform]
+Local.Location = [700.0, 0.0, 100.0]
+
+[Components.Hint]
+Text = "The path goes up the hill."

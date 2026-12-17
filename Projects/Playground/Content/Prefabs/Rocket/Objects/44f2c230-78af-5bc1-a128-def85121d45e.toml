@@ -1,0 +1,26 @@
+[Object]
+Id = "44f2c230-78af-5bc1-a128-def85121d45e"
+Name = "Rocket"
+Format = 1
+
+[Components.Transform]
+
+[Components.Body3D]
+bFixedRotation = true
+
+[Components.Collider3D]
+Shape = "Capsule"
+Radius = 100.0
+Height = 600.0
+Offset = [0.0, 0.0, 300.0]
+Density = 300.0
+Layer = "Cart"
+
+[Components.Rocket]
+
+[Components.Seat]
+EnterDistance = 450.0
+ExitDistance = 320.0
+EnterHint = "Press E to fly the rocket."
+EngineSound.Sound = "a11f7fa0-8a82-4912-97a7-91d95bddc0f1"
+EngineSound.Volume = 0.5

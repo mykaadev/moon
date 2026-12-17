@@ -32,7 +32,7 @@ A scene is a folder with one text file for each entity. The engine reads the fil
 
 ## Reading the files
 
-<!-- stop {"id": "object-files", "file": "Engine/Source/Engine/World/Private/Scenes/Library/FScene.cpp", "from": "TResult<TArray<FString>> FScene::ReadObjectFiles(", "to": null, "mark": ["GetObjectsDirectory", "ReadTextFile"], "checked": "75d429e1d054"} -->
+<!-- stop {"id": "object-files", "file": "Engine/Source/Engine/World/Private/Scenes/Library/FScene.cpp", "from": "TResult<TArray<FString>> FScene::ReadObjectFiles(", "to": null, "mark": ["ListObjectFiles", "ReadTextFile"], "checked": "09f61f06d3dd"} -->
 
 A scene has one text file for each entity, in a folder beside it. The engine reads all the files before it makes an entity.
 
@@ -40,7 +40,7 @@ A scene has one text file for each entity, in a folder beside it. The engine rea
 
 ## From text to entities
 
-<!-- stop {"id": "read-objects", "file": "Engine/Source/Engine/World/Private/Scenes/Library/FScene.cpp", "from": "TResult<TArray<MEntity>> FScene::ReadObjects(", "to": null, "mark": ["ReadEntities", "SetParent", "RefreshTransforms"], "checked": "3903751d35bc"} -->
+<!-- stop {"id": "read-objects", "file": "Engine/Source/Engine/World/Private/Scenes/Library/FScene.cpp", "from": "TResult<TArray<MEntity>> FScene::ReadObjects(", "to": null, "mark": ["ReadEntities", "SetParent", "RefreshTransforms"], "checked": "a048f2bf0ff2"} -->
 
 The engine makes all the entities first, and then connects them to their parents. The order of the files is thus not important.
 
@@ -48,7 +48,7 @@ The engine makes all the entities first, and then connects them to their parents
 
 ## Entities and prefabs
 
-<!-- stop {"id": "make-entity", "file": "Engine/Source/Engine/World/Private/Scenes/Library/FSceneText.cpp", "from": "MEntity FSceneText::MakeEntity(", "to": null, "mark": ["Prefabs->Instantiate", "World.CreateEntity"], "checked": "d9055c780a62"} -->
+<!-- stop {"id": "make-entity", "file": "Engine/Source/Engine/World/Private/Scenes/Library/FSceneText.cpp", "from": "MEntity FSceneText::MakeEntity(", "to": null, "mark": ["Prefabs->Instantiate", "World.CreateEntity"], "checked": "53de85668360"} -->
 
 If the file names a prefab, the engine makes a copy of the prefab. If not, it makes an empty entity.
 
@@ -56,7 +56,7 @@ If the file names a prefab, the engine makes a copy of the prefab. If not, it ma
 
 ## From text to components
 
-<!-- stop {"id": "read-components", "file": "Engine/Source/Engine/World/Private/Scenes/Library/FSceneText.cpp", "from": "TResult<void> FSceneText::ReadComponents(", "to": null, "mark": ["FindOrAddPart", "FPropertyText::Read", "is skipped"], "checked": "5b8f877551f4"} -->
+<!-- stop {"id": "read-components", "file": "Engine/Source/Engine/World/Private/Scenes/Library/FSceneText.cpp", "from": "TResult<void> FSceneText::ReadComponents(", "to": null, "mark": ["FindOrAddPart", "FPropertyText::Read", "is skipped"], "checked": "6974aea9c40e"} -->
 
 The engine finds each component by its name, adds it to the entity, and sets its values. If it does not know a name, it logs a warning and continues.
 

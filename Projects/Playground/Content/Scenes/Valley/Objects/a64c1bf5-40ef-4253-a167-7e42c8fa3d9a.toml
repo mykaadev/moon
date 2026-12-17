@@ -1,0 +1,23 @@
+[Object]
+Id = "a64c1bf5-40ef-4253-a167-7e42c8fa3d9a"
+Name = "Plate"
+Format = 1
+
+[Components.Transform]
+Local.Location = [150.0, 1700.0, 4.0]
+Local.Scale = [1.6, 1.6, 0.08]
+
+[Components.StaticMesh]
+Mesh = "93cafbdb-7bf0-441a-b362-20966c3bbb8c"
+Material = "9e311ed3-c9b1-416f-9074-aee744207418"
+Tint = "#DE5F56FF"
+bKeepRoundEdges = true
+
+[Components.Collider3D]
+Shape = "Box"
+Size = [90.0, 90.0, 600.0]
+Offset = [0.0, 0.0, 300.0]
+bSensor = true
+
+[Components.PressurePlate]
+Door = "dfd5d60f-8b88-4fa5-9abf-a12340235352"

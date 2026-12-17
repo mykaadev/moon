@@ -1,0 +1,12 @@
+[Object]
+Id = "a762ab85-fe9f-45d6-8b89-ed4fd4dc5dac"
+Name = "Cellar Wall"
+Format = 1
+Prefab = "2666fa76-ce61-4b86-be5e-59f35c600c8a"
+
+[Components.Transform]
+Local.Location = [-900.0, -160.0, -134.0]
+Local.Scale = [11.4, 0.2, 2.5]
+
+[Components.StaticMesh]
+Material = "51724af6-748b-4efa-8403-921cc9a535c9"

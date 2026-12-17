@@ -4,10 +4,7 @@
 
 #include <cstring>
 
-// Copies and compares raw bytes, for reading and writing packed data such as files and GPU buffers
-//
-//     float Value = 0.0f;
-//     FMemory::Copy(&Value, Bytes.GetData() + Offset, sizeof(Value));
+// Copies and compares raw bytes, for packed data such as files and GPU buffers
 class FMemory final
 {
 public: // Functions

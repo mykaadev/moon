@@ -1,13 +1,17 @@
 #include "Application/Library/FApplicationCommandLine.h"
 
 #include "Application/Data/FApplicationDesc.h"
+#include "Application/Data/FLogSettings.h"
 #include "Application/MApplication.h"
+#include "Assets/Data/FAssetSettings.h"
 #include "Assets/MAssetRegistry.h"
 #include "DeveloperTools/Library/FScriptedClicks.h"
 #include "FileSystem/Library/FFileSystem.h"
+#include "Rendering/Data/FRenderSettings.h"
 #include "Rendering/Library/FGoldenImages.h"
+#include "World/FWorldAssetTypes.h"
 
-static constexpr FLogCategory LogApplication{"Application"};
+static constexpr FLogCategory LogApplication = FLogCategory("Application");
 
 void FApplicationCommandLine::ResolveStartupScene(FApplicationDesc& Desc, const MAssetRegistry& Assets)
 {
@@ -15,7 +19,7 @@ void FApplicationCommandLine::ResolveStartupScene(FApplicationDesc& Desc, const 
     {
         return;
     }
-    if (const TResult<FAssetEntry> Scene = Assets.Resolve(Desc.StartupSceneName, EAssetType::Scene); Scene.IsOk())
+    if (const TResult<FAssetEntry> Scene = Assets.Resolve(Desc.StartupSceneName, FWorldAssetTypes::Scene); Scene.IsOk())
     {
         Desc.StartupScene = Scene->Id;
     }
@@ -52,11 +56,15 @@ TResult<void> FApplicationCommandLine::Apply(FApplicationDesc& Desc, const MComm
         Desc.StartupScene = Id.IsSet() ? Id.GetValue() : Desc.StartupScene;
         Desc.StartupSceneName = Id.IsSet() ? FString() : Scene.GetValue();
     }
+    ENGINE_RETURN_IF_ERROR(ApplySize(Desc, CommandLine));
     ENGINE_RETURN_IF_ERROR(ApplyGolden(Desc, CommandLine));
     ENGINE_RETURN_IF_ERROR(ApplyBenchmark(Desc, CommandLine));
     Desc.bOffscreen = CommandLine.HasFlag("Offscreen");
     Desc.bValidation = Desc.bValidation || CommandLine.HasFlag("Validation");
-    Desc.bReadCooked = !CommandLine.HasFlag("NoCooked") && !Desc.Golden.IsSet();
+    if (CommandLine.HasFlag("Verbose"))
+    {
+        Desc.CommandLine.AddArguments(FString::Format("-{}=Verbose", FLogSettings::LevelName));
+    }
 
     // After -Golden, which also picks the last frame
     if (const TOptional<FString> Clicks = CommandLine.GetValue("Click"))
@@ -94,9 +102,27 @@ TResult<void> FApplicationCommandLine::ApplyExitAfterFrames(FApplicationDesc& De
     return {};
 }
 
+TResult<void> FApplicationCommandLine::ApplySize(FApplicationDesc& Desc, const MCommandLine& CommandLine)
+{
+    if (!CommandLine.HasFlag("Size"))
+    {
+        return {};
+    }
+    const TArray<FString> Sides = CommandLine.GetValue("Size").Get(FString()).Split("x");
+    const int32 Width = Sides.Num() == 2 ? Sides[0].ToInt32().Get(0) : 0;
+    const int32 Height = Sides.Num() == 2 ? Sides[1].ToInt32().Get(0) : 0;
+    if (Width <= 0 || Height <= 0)
+    {
+        return MakeError("-Size needs a width and a height, for example -Size=1920x1080.");
+    }
+    Desc.WindowWidth = Width;
+    Desc.WindowHeight = Height;
+    return {};
+}
+
 TResult<void> FApplicationCommandLine::ApplyGolden(FApplicationDesc& Desc, const MCommandLine& CommandLine)
 {
-    // A golden-image test picks the scene, the size and the frame; the frame is saved and compared at the end
+    // A golden-image test picks the scene, the size and the frame
     const TOptional<FString> GoldenFile = CommandLine.GetValue("Golden");
     if (!GoldenFile.IsSet())
     {
@@ -110,6 +136,10 @@ TResult<void> FApplicationCommandLine::ApplyGolden(FApplicationDesc& Desc, const
     Desc.ExitAfterFrames = Desc.Golden->Frames;
     Desc.WindowWidth = Desc.Golden->Width;
     Desc.WindowHeight = Desc.Golden->Height;
+    Desc.CommandLine.AddArguments(Desc.Golden->Arguments);
+
+    // Golden-image tests read the sources, so the pixels never depend on what a machine has cooked
+    Desc.CommandLine.AddArguments(FString::Format("-{}=false", FAssetSettings::ReadCookedName));
     const TOptional<FString> Output = CommandLine.GetValue("GoldenOutput");
     Desc.GoldenOutputDirectory = Output.IsSet() ? Output.GetValue() : FFileSystem::GetTempDirectory();
     return {};
@@ -126,6 +156,9 @@ TResult<void> FApplicationCommandLine::ApplyBenchmark(FApplicationDesc& Desc, co
             return MakeError("-Benchmark takes the seconds of game time to measure, for example -Benchmark=60.");
         }
         Desc.BenchmarkSeconds = static_cast<float>(Seconds.GetValue());
+
+        // A benchmark measures how fast frames can be made, not the display's rate
+        Desc.CommandLine.AddArguments(FString::Format("-{}=false", FRenderSettings::VSyncName));
     }
     if (const TOptional<FString> Report = CommandLine.GetValue("BenchmarkReport"))
     {

@@ -9,14 +9,7 @@
 #include <type_traits>
 #include <utility>
 
-// A fixed-size array stored inline, without heap allocation. Elements start
-// value-initialized, zero for numbers and false for bools, or take one value each from braces
-//
-//     TStaticArray<float, 4> Weights;
-//     Weights.Fill(0.25f);
-//     const TStaticArray<int32, 2> Steps = {3, 7};
-//
-// IndicesType is left at its default: it numbers the elements so that braces take exactly Count values
+// A fixed-size inline array, value-initialized or filled from braces
 template <typename ElementType, int32 Count, typename IndicesType = std::make_index_sequence<static_cast<std::size_t>(Count)>>
 class TStaticArray;
 

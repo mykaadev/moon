@@ -1,18 +1,17 @@
 #pragma once
 
 #include "Assets/FAssetId.h"
+#include "Assets/FAssetsAssetTypes.h"
 #include "CoreMinimal.h"
 #include "Physics3D/Physics3DTypes.h"
 #include "Reflection/PropertyMarkers.h"
 #include "World/FEntityRef.h"
 #include "World/TBehaviorEvent.h"
 
-// What happens to an entity's 3D body, for behaviors to bind to. Only a body with these
-// events reports what it touches; the others touch without a word, which keeps large scenes
-// cheap. Never saved
+// What happens to an entity's 3D body, for behaviors to bind to; never saved
 struct FBody3DEvents final
 {
-    /** Fires after the physics step in which the body began to touch another, or a body went into it as a sensor, or it went into a sensor */
+    /** Fires after the physics step in which the body began to touch another or a sensor */
     TBehaviorEvent<const FTouch3D&> OnTouchBegin;
 
     /** Fires after the physics step in which the body stopped touching Other, or left it */
@@ -22,18 +21,18 @@ struct FBody3DEvents final
 // The 3D physics' settings for one scene
 struct MSTRUCT(DisplayName("Physics 3D")) FPhysics3DSettings final
 {
-    /** What pulls every dynamic Body 3D, in centimeters per second squared: about (0, 0, -980) on Earth, (0, 0, -162) on the Moon */
+    /** What pulls every dynamic Body 3D, in centimeters per second squared */
     MPROPERTY(EditAnywhere,
         Tooltip("Pulls every dynamic body, in cm/s\xC2\xB2: (0, 0, -980) on Earth, (0, 0, -162) on the Moon, zero in "
                 "space"))
-    FVector Gravity{0.0f, 0.0f, -980.0f};
+    FVector Gravity = FVector(0.0f, 0.0f, -980.0f);
+
+    /** The fastest any body moves, in centimeters per second. A low limit keeps piles and joints calm */
+    MPROPERTY(EditAnywhere, ClampMin(1.0f), Tooltip("The fastest any body moves, in cm/s. Raise it for a rocket"))
+    float MaxSpeed = 40000.0f;
 };
 
-// Makes an entity a body of the 3D physics: it moves at its velocity, and with a Collider 3D,
-// it touches other bodies. The physics reads where the body is from the entity's transform,
-// and writes it back after each step, with the velocities. Gameplay steers a body by setting
-// its velocity, and moves it at once by setting its transform. A body under a parent moves
-// in the world, and its local transform follows
+// Makes an entity a 3D physics body that moves at its velocity
 struct MSTRUCT(DisplayName("Body 3D")) FBody3DComponent final
 {
     /** How the body moves */
@@ -44,13 +43,13 @@ struct MSTRUCT(DisplayName("Body 3D")) FBody3DComponent final
 
     /** The velocity, in centimeters per second */
     MPROPERTY(EditAnywhere, Tooltip("In cm/s. Gameplay sets it to steer the body"))
-    FVector Velocity{};
+    FVector Velocity;
 
     /** How fast the body turns about the world's X, Y and Z axes, in degrees per second */
     MPROPERTY(EditAnywhere,
         Tooltip("In degrees per second about the world's X, Y and Z axes. About Z, a positive speed turns forward "
                 "toward right"))
-    FVector AngularVelocity{};
+    FVector AngularVelocity;
 
     /** How fast the velocity fades on its own, per second: 0 keeps it */
     MPROPERTY(EditAnywhere, ClampMin(0.0f))
@@ -68,14 +67,12 @@ struct MSTRUCT(DisplayName("Body 3D")) FBody3DComponent final
     MPROPERTY(EditAnywhere, Tooltip("Touching other bodies never turns it; its angular velocity still does"))
     bool bFixedRotation = false;
 
-    /** True for a small, fast body that must not pass through other moving bodies; every body already stops at static ones. It costs more */
+    /** True for a small, fast body that must not pass through other moving bodies; costs more */
     MPROPERTY(EditAnywhere, Tooltip("Also stops at fast moving bodies, not only at static ones; costs more"))
     bool bBullet = false;
 };
 
-// The shape that a 3D body touches with. On an entity without a Body 3D, the collider is a
-// static body of its own, such as a wall or the ground. A sensor touches nothing: it only
-// notices what is inside it, such as a pickup or a trigger zone
+// The shape a 3D body touches with; alone it is a static body, a sensor only notices
 struct MSTRUCT(DisplayName("Collider 3D")) FCollider3DComponent final
 {
     /** The shape */
@@ -90,30 +87,30 @@ struct MSTRUCT(DisplayName("Collider 3D")) FCollider3DComponent final
     MPROPERTY(EditAnywhere, ClampMin(0.1f), Units("cm"), EditCondition("Shape == Capsule"))
     float Height = 200.0f;
 
-    /** The size of a box along the entity's forward, right and up axes, in centimeters; for a height field, X and Y are its size across */
+    /** The box size along forward, right and up in centimeters; a height field uses X and Y */
     MPROPERTY(EditAnywhere, ClampMin(0.1f), Units("cm"), EditCondition("Shape == Box | HeightField"))
-    FVector Size{100.0f, 100.0f, 100.0f};
+    FVector Size = FVector(100.0f, 100.0f, 100.0f);
 
-    /** Where the shape's center is, from the entity, in centimeters along its forward, right and up axes; a mesh's collision sits where its art is */
+    /** Where the shape's center is from the entity, in centimeters; a mesh sits where its art is */
     MPROPERTY(EditAnywhere, Units("cm"), EditCondition("Shape == Sphere | Box | Capsule | HeightField"))
-    FVector Offset{};
+    FVector Offset;
 
     /** The mesh whose collision the shape is, an asset id; none for the entity's Static Mesh */
     MPROPERTY(
-        EditAnywhere, AssetType("Mesh"), EditCondition("Shape == Mesh"), Tooltip("Empty for the entity's Static Mesh"))
-    FAssetId Mesh{};
+        EditAnywhere, AssetType(FAssetsAssetTypes::Mesh), EditCondition("Shape == Mesh"), Tooltip("Empty for the entity's Static Mesh"))
+    FAssetId Mesh;
 
-    /** The 16-bit grayscale image of a height field, an asset id: its top row lies along the back edge (-X), its left column along the right edge (+Y) */
-    MPROPERTY(EditAnywhere, AssetType("Texture"), EditCondition("Shape == HeightField"),
+    /** The 16-bit grayscale image of a height field, whose top row lies along the back edge */
+    MPROPERTY(EditAnywhere, AssetType(FAssetsAssetTypes::Texture), EditCondition("Shape == HeightField"),
         Tooltip("16-bit grayscale PNG. Its top row is the back edge (-X), its left column the right edge (+Y)"))
-    FAssetId HeightMap{};
+    FAssetId HeightMap;
 
     /** The heights that black and white stand for in a height field, from the entity, in centimeters */
     MPROPERTY(EditAnywhere, Units("cm"), EditCondition("Shape == HeightField"),
         Tooltip("The heights of black (X) and white (Y), from the entity"))
-    FVector2 HeightRange{0.0f, 1000.0f};
+    FVector2 HeightRange = FVector2(0.0f, 1000.0f);
 
-    /** How heavy the shape is for its size, in kilograms per cubic meter: water is 1000; a dynamic body's mass comes from it */
+    /** How heavy the shape is for its size, in kilograms per cubic meter; water is 1000 */
     MPROPERTY(EditAnywhere, ClampMin(0.0f))
     float Density = 1000.0f;
 
@@ -127,7 +124,7 @@ struct MSTRUCT(DisplayName("Collider 3D")) FCollider3DComponent final
 
     /** The layer the shape is on, a name such as "Vehicle": casts and overlaps can leave layers out */
     MPROPERTY(EditAnywhere, Tooltip("A name, such as Vehicle. Casts and overlaps can leave a layer out"))
-    FString Layer{"Default"};
+    FString Layer = FString("Default");
 
     /** True for a sensor, which touches nothing and only notices the bodies inside it */
     MPROPERTY(EditAnywhere, Tooltip("Touches nothing; it only notices the bodies inside it"))
@@ -137,9 +134,7 @@ struct MSTRUCT(DisplayName("Collider 3D")) FCollider3DComponent final
     [[nodiscard]] bool operator==(const FCollider3DComponent& Other) const = default;
 };
 
-// Makes a dynamic Body 3D the wheel of its parent's body, such as a rover's: it turns about
-// the parent's right axis, springs along the parent's up axis, and can steer about it. A motor
-// drives it. Gameplay sets MotorSpeed, MaxMotorTorque and SteeringAngle to drive and brake
+// Makes a dynamic Body 3D the wheel of its parent's body, such as a rover's
 struct MSTRUCT(DisplayName("Wheel 3D")) FWheel3DComponent final
 {
     /** How fast the motor turns the wheel, in degrees per second; a positive speed rolls it forward */
@@ -147,7 +142,7 @@ struct MSTRUCT(DisplayName("Wheel 3D")) FWheel3DComponent final
         EditAnywhere, Tooltip("In degrees per second; positive rolls the wheel forward. Gameplay sets it to drive"))
     float MotorSpeed = 0.0f;
 
-    /** The most the motor can push to reach its speed, in newton meters; 0 lets the wheel turn freely. With a speed of 0 it brakes */
+    /** The most the motor can push to reach its speed, in newton meters; 0 turns freely */
     MPROPERTY(EditAnywhere, ClampMin(0.0f),
         Tooltip("In newton meters; 0 lets the wheel turn freely. With a motor speed of 0, it brakes. Gameplay may "
                 "change it every step"))
@@ -189,10 +184,7 @@ struct MSTRUCT(DisplayName("Wheel 3D")) FWheel3DComponent final
     [[nodiscard]] bool operator==(const FWheel3DComponent& Other) const = default;
 };
 
-// Joins the entity's Body 3D to another body where the entity is: Fixed holds the two together,
-// Hinge lets them turn about Axis, between limits, and a motor can turn it. Without Other, it
-// holds on to the parent's body, or else to the world where the entity is. Gameplay sets
-// MotorSpeed and MaxMotorTorque to drive a hinge; any other change makes the joint again
+// Joins the entity's Body 3D to another body where the entity is, fixed or on a hinge
 struct MSTRUCT(DisplayName("Joint 3D")) FJoint3DComponent final
 {
     /** How the joint holds the two bodies */
@@ -201,7 +193,7 @@ struct MSTRUCT(DisplayName("Joint 3D")) FJoint3DComponent final
 
     /** The entity whose body the joint holds on to; empty for the parent's body, or the world */
     MPROPERTY(EditAnywhere, Tooltip("Empty for the parent's body, or the world when the parent has none"))
-    FEntityRef Other{};
+    FEntityRef Other;
 
     /** The axis a hinge turns about, through the entity, along its forward, right and up axes */
     MPROPERTY(EditAnywhere, EditCondition("Type == Hinge"),
@@ -220,13 +212,13 @@ struct MSTRUCT(DisplayName("Joint 3D")) FJoint3DComponent final
     MPROPERTY(EditAnywhere, ClampMin(0.0f), ClampMax(178.0f), Units("\xC2\xB0"), EditCondition("bLimited"))
     float UpperAngle = 45.0f;
 
-    /** How fast the motor turns the entity's body on the hinge, in degrees per second; about an Axis of Up, a positive speed turns forward toward right */
+    /** How fast the motor turns the body on the hinge, in degrees per second */
     MPROPERTY(EditAnywhere, EditCondition("Type == Hinge"),
         Tooltip("In degrees per second; about an Axis of Up, positive turns forward toward right. Gameplay sets it to "
                 "drive the hinge"))
     float MotorSpeed = 0.0f;
 
-    /** The most the motor can push to reach its speed, in newton meters; 0 lets the hinge turn freely. With a speed of 0 it holds */
+    /** The most the motor can push to reach its speed, in newton meters; 0 turns freely */
     MPROPERTY(EditAnywhere, ClampMin(0.0f), EditCondition("Type == Hinge"),
         Tooltip("In newton meters; 0 lets the hinge turn freely. With a motor speed of 0, it holds"))
     float MaxMotorTorque = 0.0f;

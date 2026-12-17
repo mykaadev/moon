@@ -4,12 +4,7 @@
 #include "World/FEntityId.h"
 #include "World/WorldTypes.h"
 
-// A handle to an entity of a world. It stays safe after the entity is destroyed: IsValid
-// turns false, and a new entity never answers to an old handle
-//
-//     MEntity Ship = World.CreateEntity("Ship");
-//     Ship.Add<FTransformComponent>();
-//     Ship.Edit<FTransformComponent>().Local.Location = {0.0f, 100.0f, 0.0f};
+// A handle to an entity of a world; it stays safe after destruction and IsValid turns false
 class MEntity final
 {
 public: // Functions
@@ -19,55 +14,50 @@ public: // Functions
     /** True while the entity exists */
     [[nodiscard]] bool IsValid() const;
 
-    /** Adds a component made from Arguments and returns it. The entity must not have one yet */
+    /** Adds a component made from Arguments and returns it; the entity must not have one yet */
     template <typename ComponentType, typename... ArgumentTypes>
-    ComponentType& Add(ArgumentTypes&&... Arguments) const;
+    inline ComponentType& AddComponent(ArgumentTypes&&... Arguments) const;
 
-    /** Adds Value as a component, such as Add<FNameComponent>({.Name = "Rock"}). The entity must not have one yet */
+    /** Adds Value, a component filled before; the entity must not have one yet */
     template <typename ComponentType>
-    ComponentType& Add(ComponentType Value) const;
+    inline ComponentType& AddComponent(ComponentType Value) const;
 
     /** The component of the entity, to read. Checks that it has one */
     template <typename ComponentType>
-    [[nodiscard]] const ComponentType& Get() const;
+    [[nodiscard]] inline const ComponentType& GetComponent() const;
 
     /** The component of the entity, to read, or null when it has none */
     template <typename ComponentType>
-    [[nodiscard]] const ComponentType* Find() const;
+    [[nodiscard]] inline const ComponentType* FindComponent() const;
 
-    /** The component of the entity, to change: the world's change lists hear that it changed. Checks that it has one */
+    /** The component of the entity, to change; the world's change lists hear of it */
     template <typename ComponentType>
-    [[nodiscard]] ComponentType& Edit() const;
+    [[nodiscard]] inline ComponentType& EditComponent() const;
 
-    /** The component of the entity, to change, or null when it has none: the world's change lists hear that it changed */
+    /** The component to change, or null when missing; the world's change lists hear of it */
     template <typename ComponentType>
-    [[nodiscard]] ComponentType* FindToEdit() const;
+    [[nodiscard]] inline ComponentType* FindComponentToEdit() const;
 
-    /**
-     * Sets the field Field of the entity's component to Value when it differs, so the world's
-     * change lists hear only of real changes; true when it changed. Checks that it has one
-     *
-     *     bChanged |= Rock.SetIfChanged(&FStaticMeshComponent::Mesh, Kind.Mesh);
-     */
+    /** Sets Field of the entity's component to Value only when it differs; true when it changed */
     template <typename ComponentType, typename FieldType>
-    bool SetIfChanged(FieldType ComponentType::* Field, const FieldType& Value) const;
+    inline bool SetIfChanged(FieldType ComponentType::* Field, const FieldType& Value) const;
 
-    /** Tells the world's change lists that every component of the entity changed, as a tool does after it wrote them as text */
+    /** Tells the world's change lists that every component of the entity changed */
     void MarkChanged() const;
 
-    /** The component of the entity, to change, added with its defaults when it has none; the world's change lists hear that it changed */
+    /** The component to change, added with defaults when missing */
     template <typename ComponentType>
-    ComponentType& FindOrAdd() const;
+    inline ComponentType& FindOrAddComponent() const;
 
     /** True when the entity has the component */
     template <typename ComponentType>
-    [[nodiscard]] bool Has() const;
+    [[nodiscard]] inline bool HasComponent() const;
 
     /** Removes the component, when the entity has one */
     template <typename ComponentType>
-    void Remove() const;
+    inline void RemoveComponent() const;
 
-    /** Makes Parent the parent of this entity, keeping its local transform. Returns false, and changes nothing, when that would make a loop. An invalid Parent detaches the entity */
+    /** Makes Parent the parent keeping the local transform; false when it would loop */
     bool SetParent(MEntity Parent) const;
 
     /** The parent, or an invalid handle */
@@ -76,11 +66,17 @@ public: // Functions
     /** The first child of this entity named Name, in the world's order, or an invalid handle */
     [[nodiscard]] MEntity FindChild(FStringView Name) const;
 
-    /** The first child of this entity whose mesh draws the part Part, such as PART_Dish, matched without regard to case, or an invalid handle */
+    /** The first child whose mesh draws the part Part, matched without case, or an invalid handle */
     [[nodiscard]] MEntity FindPartChild(FStringView Part) const;
 
-    /** Its world transform now, from its own and its parents' local transforms, without waiting for the world's update; identity without a transform */
+    /** Its world transform now, from local transforms; identity without a transform */
     [[nodiscard]] FTransform ComputeWorldTransform() const;
+
+    /** Its world transform as this frame's picture shows it; identity without one */
+    [[nodiscard]] FTransform ComputeDrawnTransform() const;
+
+    /** Puts an entity with a transform at Location with Rotation, both in world space */
+    void SetWorldPlace(const FVector& Location, const FQuat& Rotation) const;
 
     /** The entities directly under this one, in the order they were put there */
     [[nodiscard]] TArray<MEntity> GetChildren() const;
@@ -97,7 +93,7 @@ public: // Functions
     /** Gives the entity a lasting id, as scenes, the editor and undo do; the empty id takes it away */
     void SetId(FEntityId Id) const;
 
-    /** False for an entity that is switched off, or under one that is: it is not drawn, and behaviors that check this leave it alone */
+    /** False for an entity switched off or under one that is; it is not drawn */
     [[nodiscard]] bool IsActive() const;
 
     /** The entity's own switch, whatever its parents say */
@@ -115,18 +111,18 @@ public: // Functions
     /** Destroys the entity and its children at the end of the current step, or at once outside a step */
     void Destroy() const;
 
-    /** Adds a behavior of BehaviorType, made with Arguments, after the entity's others; it starts before the next step */
+    /** Adds a behavior of BehaviorType made with Arguments after the others */
     template <typename BehaviorType, typename... ArgumentTypes>
-    BehaviorType& AddBehavior(ArgumentTypes&&... Arguments) const;
+    inline BehaviorType& AddBehavior(ArgumentTypes&&... Arguments) const;
 
     /** The first behavior of BehaviorType, or of a type derived from it; null when there is none */
     template <typename BehaviorType>
-    [[nodiscard]] BehaviorType* FindBehavior() const;
+    [[nodiscard]] inline BehaviorType* FindBehavior() const;
 
     /** Every behavior on the entity, in the order they were added */
     [[nodiscard]] TArray<class MBehavior*> GetBehaviors() const;
 
-    /** Removes Behavior from the entity: its OnDestroy runs now, and it goes at the end of the step, or at once outside a step */
+    /** Removes Behavior: OnDestroy runs now and it goes at the end of the step */
     void RemoveBehavior(class MBehavior& Behavior) const;
 
     /** The world of the entity, or null for an invalid handle */
@@ -145,13 +141,13 @@ private:
     // The registry reaches components by type for tools, which tell the change lists themselves
     friend class MComponentRegistry;
 
-    /** The component of the entity, to change without telling the change lists, or null when it has none */
+    /** The component of the entity, to change without telling the change lists; null if none */
     template <typename ComponentType>
-    [[nodiscard]] ComponentType* FindUnmarked() const;
+    [[nodiscard]] inline ComponentType* FindUnmarked() const;
 
-    /** The first entity directly under this one for which Predicate(MEntity) is true, or an invalid handle */
+    /** The first entity directly under this one for which Predicate is true, or invalid */
     template <typename PredicateType>
-    [[nodiscard]] MEntity FindChildBy(const PredicateType& Predicate) const;
+    [[nodiscard]] inline MEntity FindChildBy(const PredicateType& Predicate) const;
 
     /** A handle to Handle in InWorld */
     MEntity(class MWorld* InWorld, uint32 InHandle)

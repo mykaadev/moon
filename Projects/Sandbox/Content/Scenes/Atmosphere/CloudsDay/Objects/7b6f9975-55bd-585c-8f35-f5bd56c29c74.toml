@@ -1,0 +1,12 @@
+[Object]
+Id = "7b6f9975-55bd-585c-8f35-f5bd56c29c74"
+Name = "Space"
+Format = 1
+
+[Components.Transform]
+Local.Location = [0.0, 0.0, 40000000.0]
+Local.Rotation = [0.0, 0.173648, 0.0, 0.984808]
+
+[Components.Camera]
+Projection = "Perspective"
+Priority = -1

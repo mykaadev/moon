@@ -1,0 +1,15 @@
+[Object]
+Id = "cc9dc5d1-f08f-59c2-b358-27ea30849dc4"
+Name = "Backpack"
+Format = 1
+Parent = "0ea6d713-397b-4b81-aace-89ee07f832ca"
+
+[Components.Transform]
+Local.Location = [-34.0, 0.0, 105.0]
+Local.Scale = [0.26, 0.5, 0.6]
+
+[Components.StaticMesh]
+Mesh = "93cafbdb-7bf0-441a-b362-20966c3bbb8c"
+Material = "9e311ed3-c9b1-416f-9074-aee744207418"
+Tint = "#E88F55FF"
+bKeepRoundEdges = true

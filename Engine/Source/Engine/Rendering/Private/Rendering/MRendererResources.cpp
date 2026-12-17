@@ -4,13 +4,15 @@
 #include "Images/Library/FImages.h"
 #include "Meshes/Data/FMeshData.h"
 #include "Rendering/Library/FStaticMeshes.h"
+#include "Rendering/MMaterial.h"
 #include "Rendering/MStaticMesh.h"
 #include "Rendering/MTexture.h"
 #include "Rendering/Vulkan/MVulkanAssetStore.h"
 #include "Rendering/Vulkan/MVulkanDevice.h"
 #include "Rendering/Vulkan/MVulkanFrames.h"
+#include "Rendering/Vulkan/VulkanShaderTypes.h"
 
-static constexpr FLogCategory LogRendering{"Rendering"};
+static constexpr FLogCategory LogRendering = FLogCategory("Rendering");
 
 TResult<TUniquePtr<MTexture>> MRenderer::CreateTexture(const FImage& Image, FStringView Name)
 {
@@ -38,9 +40,10 @@ TResult<TUniquePtr<MTexture>> MRenderer::CreateTexture(const FImage& Image, FStr
         Device->ReleaseLater(MoveTemp(GpuImage));
         return MakeError("Cannot upload '{}': {}", Name, Uploaded.GetError().Message);
     }
+    GpuImage->bSharpPixels = Image.bSharpPixels;
     Device->AddTexture(*GpuImage);
     return TUniquePtr<MTexture>(
-        new MTexture(*Store, MoveTemp(GpuImage), {static_cast<float>(Image.Width), static_cast<float>(Image.Height)}));
+        new MTexture(*Store, MoveTemp(GpuImage), FVector2(static_cast<float>(Image.Width), static_cast<float>(Image.Height))));
 }
 
 TArray<FResidentTexture> MRenderer::GetResidentTextures() const
@@ -71,8 +74,7 @@ TResult<TUniquePtr<MTexture>> MRenderer::CreateRenderTarget(FVector2 Size)
     if (const TResult<void> Prepared = Device->SubmitNow(
             [&Image](VkCommandBuffer Commands)
     {
-        const FGpuAccess Read[] = {{.Image = &Image, .Use = EGpuUse::ShaderRead}};
-        FVulkanBarriers::Use(Commands, 0, Read);
+        FVulkanBarriers::Use(Commands, 0, FGpuAccess(Image, EGpuUse::ShaderRead));
     });
         Prepared.IsError())
     {
@@ -81,7 +83,7 @@ TResult<TUniquePtr<MTexture>> MRenderer::CreateRenderTarget(FVector2 Size)
     }
     Device->AddTexture(Image);
     return TUniquePtr<MTexture>(
-        new MTexture(*Store, MoveTemp(GpuImage), {static_cast<float>(Width), static_cast<float>(Height)}));
+        new MTexture(*Store, MoveTemp(GpuImage), FVector2(static_cast<float>(Width), static_cast<float>(Height))));
 }
 
 bool MRenderer::FitRenderTarget(TUniquePtr<MTexture>& Texture, FVector2 Size)
@@ -117,6 +119,14 @@ TResult<TUniquePtr<MStaticMesh>> MRenderer::CreateMesh(const FMeshData& Data, TA
     const TArray<uint32> ImageTextures = CreateImageTextures(Images, Name, *Mesh);
     ENGINE_RETURN_IF_ERROR(FStaticMeshes::Fill(*Mesh, Data, ImageTextures, FindAssetTexture, Name));
     return Mesh;
+}
+
+TResult<TUniquePtr<MMaterial>> MRenderer::CreateMaterial(const FMeshMaterial& Material)
+{
+    TArray<TSharedPtr<MTexture>> Textures;
+    const TResult<FMeshRange> Range = Store->AllocateMaterial(FStaticMeshes::MakeMaterial(Material, {}, {}, Textures));
+    ENGINE_RETURN_IF_ERROR(Range);
+    return TUniquePtr<MMaterial>(new MMaterial(*Store, Range.GetValue()));
 }
 
 TArray<uint32> MRenderer::CreateImageTextures(TArrayView<const FImage> Images, FStringView Name, MStaticMesh& Mesh)

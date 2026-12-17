@@ -5,8 +5,7 @@
 
 #if !ENGINE_BUILD_SHIPPING
 
-// The Insights panel: the profiler of Debug and Development builds, with the sessions and channels,
-// the frame graph, the timeline, the timers, counters and log, and the selection's details
+// The Insights panel: the profiler of Debug and Development builds
 class SInsights final
 {
 public: // Functions
@@ -27,9 +26,6 @@ public: // Functions
 
     /** Refreshes the frames and runs the live link. Called once per frame */
     void Update();
-
-    /** The panel's id */
-    static constexpr FStringView PanelId = "Debug.Insights";
 
     /** The console commands' names, in the order they are added: save, open, export, live */
     static constexpr FStringView CommandNames[] = {"trace.save", "trace.open", "trace.export", "trace.live"};

@@ -31,7 +31,7 @@ TEST_CASE("A material keeps each image with its scale and strength, its cutoff, 
             Positions, Coordinates, Positions, Coordinates, Positions, Coordinates));
     const FMeshData Mesh = FMeshImportTest::Load(Path);
 
-    // Images are numbered as first used, once for each color space; occlusion shares the metal-roughness image
+    // Images are numbered as first used, once for each color space
     const FMeshMaterial& Crate = Mesh.Materials[0];
     CHECK(Crate.BaseColorImage == 0);
     CHECK(Crate.MetalRoughImage == 1);
@@ -73,8 +73,7 @@ TEST_CASE("A material keeps each image with its scale and strength, its cutoff, 
 
 TEST_CASE("Tangents come from the file, or are made along +U when a material has a normal map")
 {
-    // glTF's +X, along which U grows, is the engine's -Y. The image's top, glTF's +Y, is the
-    // engine's +Z, which is minus the normal (the engine's +X) crossed with the tangent, so the sign is -1
+    // glTF's +X and +Y map to the engine's -Y and +Z, so the tangent sign is -1
     for (const bool bTangent : {true, false})
     {
         const MTemporaryDirectory Directory;
@@ -86,7 +85,7 @@ TEST_CASE("Tangents come from the file, or are made along +U when a material has
         CHECK(Mesh.Materials[0].NormalImage == 0);
         for (const FMeshTangent& Tangent : Mesh.Tangents)
         {
-            CHECK(Tangent.Direction.Equals({0.0f, -1.0f, 0.0f}, 0.001f));
+            CHECK(Tangent.Direction.Equals(FVector(0.0f, -1.0f, 0.0f), 0.001f));
             CHECK(Tangent.Sign == -1.0f);
         }
         CHECK(FMeshImportTest::FacesItsNormals(Mesh));
@@ -102,7 +101,7 @@ TEST_CASE("Tangents come from the file, or are made along +U when a material has
         REQUIRE(Mesh.Tangents.Num() == Mesh.Vertices.Num());
         for (const FMeshTangent& Tangent : Mesh.Tangents)
         {
-            CHECK(Tangent.Direction.Equals({0.0f, 1.0f, 0.0f}, 0.001f));
+            CHECK(Tangent.Direction.Equals(FVector(0.0f, 1.0f, 0.0f), 0.001f));
             CHECK(Tangent.Sign == 1.0f);
         }
     }
@@ -140,7 +139,7 @@ TEST_CASE("Made tangents match the ones a modeling tool exports, within a thousa
 
 TEST_CASE("Images in a model are PNG or JPEG, decoded with all their sizes once for each color space they are used in")
 {
-    // A model whose base color is a JPEG beside it, which is also its occlusion, and whose normal map is missing
+    // A model with a JPEG base color and a missing normal map
     static constexpr uint8 Orange[] = {
 #embed "Data/Orange.jpg"
     };
@@ -198,8 +197,7 @@ TEST_CASE("Images in a model are PNG or JPEG, decoded with all their sizes once 
 TEST_CASE(
     "A cut-out's base color image keeps the cutoff its alpha is cut at, so one picture used both ways is two images")
 {
-    // A cut-out whose color is half see-through, cut at a quarter, glowing with the same picture; and a see-through
-    // material on it
+    // A half see-through cut-out cut at a quarter and glowing, plus a see-through material
     const MTemporaryDirectory Directory;
     MGltfTestModel Model;
     const int32 Positions = Model.AddFloats({1, 0, 0, 0, 1, 0, 0, 0, 1}, 3);
@@ -217,7 +215,7 @@ TEST_CASE(
     const FMeshData Mesh = FMeshImportTest::Load(Path);
     REQUIRE(Mesh.Materials.Num() >= 2);
 
-    // The image is cut at the cutoff over the color's alpha; the glow is the same picture, uncut, so a second image
+    // The image is cut at the cutoff; the glow is a second, uncut image
     const FMeshMaterial& Leaf = Mesh.Materials[0];
     REQUIRE(Mesh.Images.IsValidIndex(Leaf.BaseColorImage));
     REQUIRE(Mesh.Images.IsValidIndex(Leaf.EmissiveImage));
@@ -226,8 +224,7 @@ TEST_CASE(
     CHECK(Leaf.EmissiveImage != Leaf.BaseColorImage);
     CHECK(Mesh.Images[Leaf.EmissiveImage].FileImage == Mesh.Images[Leaf.BaseColorImage].FileImage);
 
-    // A see-through material is cut at half, which with an opaque color is the image's cutoff too: the same image as
-    // the cut-out's
+    // A see-through material is cut at half, with the same image as the cut-out
     const FMeshMaterial& Glass = Mesh.Materials[1];
     CHECK(Glass.AlphaCutoff == doctest::Approx(0.5f));
     CHECK(Glass.BaseColorImage == Leaf.BaseColorImage);

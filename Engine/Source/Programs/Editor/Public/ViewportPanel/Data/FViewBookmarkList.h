@@ -8,7 +8,7 @@ struct FViewBookmark final
 {
     /** The scene, such as "Scenes/Moon" */
     MPROPERTY()
-    FString Scene{};
+    FString Scene;
 
     /** The slot, from 1 to 9 */
     MPROPERTY()
@@ -16,7 +16,7 @@ struct FViewBookmark final
 
     /** The view */
     MPROPERTY()
-    FEditorViewPose Pose{};
+    FEditorViewPose Pose;
 };
 
 // The view bookmarks of every scene, as their file holds them
@@ -24,5 +24,5 @@ struct FViewBookmarkList final
 {
     /** The bookmarks, one per scene and slot */
     MPROPERTY()
-    TArray<FViewBookmark> Bookmarks{};
+    TArray<FViewBookmark> Bookmarks;
 };

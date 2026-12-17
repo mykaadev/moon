@@ -23,6 +23,11 @@ void MTexture::SwapImage(MTexture& Other)
     Swap(Size, Other.Size);
 }
 
+bool MTexture::HasSharpPixels() const
+{
+    return Image->bSharpPixels;
+}
+
 uint64 MTexture::GetUITextureId() const
 {
     // The UI's handle is made the first time the UI shows the texture

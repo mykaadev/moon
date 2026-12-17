@@ -3,9 +3,23 @@
 /** The straight pieces a circle is drawn with */
 static constexpr int32 CircleSegments = 24;
 
-void FDebugLines::AddLine(TArray<FDebugShape>& Out, FColor Color, const FVector& From, const FVector& To)
+void FDebugLines::AddLine(TArray<FDebugShape>& Out, FColor Color, const FVector& From, const FVector& To, float Thickness)
 {
-    Out.Add({.Kind = EDebugShape::Line3D, .From = From, .To = To, .Color = Color});
+    FDebugShape Line;
+    Line.Type = EDebugShape::Line3D;
+    Line.From = From;
+    Line.To = To;
+    Line.Thickness = Thickness;
+    Line.Color = Color;
+    Out.Add(MoveTemp(Line));
+}
+
+void FDebugLines::AddLoop(TArray<FDebugShape>& Out, FColor Color, TArrayView<const FVector> Points, float Thickness)
+{
+    for (int32 Index = 0; Index < Points.Num(); ++Index)
+    {
+        AddLine(Out, Color, Points[Index], Points[(Index + 1) % Points.Num()], Thickness);
+    }
 }
 
 void FDebugLines::AddTriangle(
@@ -32,8 +46,7 @@ void FDebugLines::AddCircle(
 void FDebugLines::AddBox(
     TArray<FDebugShape>& Out, FColor Color, const FVector& Center, const FVector& Size, const FQuat& Rotation)
 {
-    // Corner I has the high side along X when bit 0 is set, along Y for bit 1, along Z for bit 2;
-    // an edge joins two corners that differ in one bit
+    // Corner I is high on X for bit 0, Y for bit 1, Z for bit 2
     TStaticArray<FVector, 8> Corners;
     for (int32 Corner = 0; Corner < 8; ++Corner)
     {

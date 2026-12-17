@@ -6,22 +6,22 @@
 
 #include <box3d/box3d.h>
 
-/** The shortest capsule, from the center of one end to the other, in centimeters; a shorter one is a sphere */
+/** The shortest capsule, from end center to end center, in centimeters */
 static constexpr float MinCapsuleLength = 1.0f;
 
 void MPhysics3D::MakeBody(FBody& Body, const FTransform& WorldTransform)
 {
-    const FBody3DComponent* const Settings = Body.Entity.Find<FBody3DComponent>();
-    const FCollider3DComponent* const Collider = Body.Entity.Find<FCollider3DComponent>();
+    const FBody3DComponent* const Settings = Body.Entity.FindComponent<FBody3DComponent>();
+    const FCollider3DComponent* const Collider = Body.Entity.FindComponent<FCollider3DComponent>();
     Body.Settings = Settings != nullptr ? TOptional<FBody3DComponent>(*Settings) : TOptional<FBody3DComponent>();
     Body.Collider = Collider != nullptr
         ? TOptional<FCollider3DComponent>(GetScaledCollider(*Collider, WorldTransform.Scale))
         : TOptional<FCollider3DComponent>();
-    Body.bWheel = Body.Entity.Has<FWheel3DComponent>();
-    Body.bListens = Body.Entity.Has<FBody3DEvents>();
+    Body.bWheel = Body.Entity.HasComponent<FWheel3DComponent>();
+    Body.bListens = Body.Entity.HasComponent<FBody3DEvents>();
     Body.MeshKey = Collider != nullptr && Collider->Shape == ECollider3DShape::Mesh
         ? MCollisions::GetMeshKey(Body.Entity, *Collider)
-        : FMeshKey{};
+        : FMeshKey();
     Body.Transform = WorldTransform;
     if (Settings != nullptr && Settings->Type != EBody3DType::Static && Collider != nullptr
         && Collider->Shape == ECollider3DShape::HeightField)
@@ -43,10 +43,10 @@ void MPhysics3D::MakeBody(FBody& Body, const FTransform& WorldTransform)
         ApplyMass(Body);
     }
 
-    // The wheels and joints on the entity join its new body, and so may the joints waiting for their other body
+    // The wheels and joints on the entity join its new body
     for (const MEntity Child : Body.Entity.GetChildren())
     {
-        if (Child.Has<FWheel3DComponent>() || Child.Has<FJoint3DComponent>())
+        if (Child.HasComponent<FWheel3DComponent>() || Child.HasComponent<FJoint3DComponent>())
         {
             JointsToTake.Add(Child);
         }
@@ -118,7 +118,7 @@ void MPhysics3D::RemoveBody(int32 Index)
 
 void MPhysics3D::DestroyBody(FBody& Body)
 {
-    // Destroying a body also destroys every joint on it; the entity of each, read from the joint, takes it again
+    // Destroying a body also destroys every joint on it
     const b3BodyId Id = b3LoadBodyId(Body.BodyId);
     if (b3Body_IsValid(Id))
     {
@@ -150,7 +150,7 @@ void MPhysics3D::DestroyHeightField(FBody& Body)
 
 void MPhysics3D::ForgetTouches(MEntity Entity)
 {
-    // Box3D reports the old shapes' ends without their bodies, so each pair counts again from the begins of the next step
+    // Box3D reports old shapes' ends without bodies, so each pair counts again
     for (FTouch& Touch : Touching)
     {
         if (Touch.A == Entity || Touch.B == Entity)
@@ -223,8 +223,8 @@ void MPhysics3D::MakeShape(FBody& Body, const FCollider3DComponent& Collider)
         // A capsule no taller than its width is a ball
         const float Reach = Collider.Height * 0.5f - Collider.Radius;
         const float HalfLength = Reach * 2.0f < MinCapsuleLength ? 0.0f : FBox3D::ToMeters(Reach);
-        const b3Vec3 Start{Offset.x, Offset.y, Offset.z - HalfLength};
-        const b3Vec3 End{Offset.x, Offset.y, Offset.z + HalfLength};
+        const b3Vec3 Start = b3Vec3(Offset.x, Offset.y, Offset.z - HalfLength);
+        const b3Vec3 End = b3Vec3(Offset.x, Offset.y, Offset.z + HalfLength);
         FBox3D::AddRoundShape(Id, Shape, Start, End, FBox3D::ToMeters(Collider.Radius));
         return;
     }
@@ -247,8 +247,7 @@ void MPhysics3D::MakeShape(FBody& Body, const FCollider3DComponent& Collider)
 
 b3ShapeDef MPhysics3D::GetShapeDef(FBody& Body, const FCollider3DComponent& Collider, bool bRoundPieces)
 {
-    // The shapes of a body that listens report what they touch, which costs at scale; every shape but a height field or
-    // triangles is noticed by sensors: Box3D cannot test a sensor against them. Each shape is on its layer, and meets every one
+    // Listening bodies report what they touch, which costs at scale; sensors notice most shapes
     b3ShapeDef Shape = b3DefaultShapeDef();
     Shape.updateBodyMass = false;
     Shape.density = Collider.Density;
@@ -280,7 +279,7 @@ void MPhysics3D::MakeHeightFieldShape(FBody& Body, const FCollider3DComponent& C
     }
     if (Map->Height < 2 || Map->Width < 2 || Collider.HeightRange.Y <= Collider.HeightRange.X)
     {
-        Collisions->Report({.Id = Collider.HeightMap}, Body.Entity,
+        Collisions->Report(FMeshKey(Collider.HeightMap), Body.Entity,
             "A height field needs an image of at least 2 by 2 pixels, and a Height Range whose Y is above its X.");
         return;
     }
@@ -302,14 +301,14 @@ void MPhysics3D::MakeMeshShapes(FBody& Body, const b3ShapeDef& Shape)
     }
     if (Collision.Part == MCollisions::FAssetCollision::MissingPart)
     {
-        const FStaticMeshComponent* const Drawn = Body.Entity.Find<FStaticMeshComponent>();
+        const FStaticMeshComponent* const Drawn = Body.Entity.FindComponent<FStaticMeshComponent>();
         const FString Part = Drawn != nullptr ? Drawn->Part : FString();
         Collisions->Report(
             Body.MeshKey, Body.Entity, FString::Format("It has no part '{}', the part its Static Mesh draws.", Part));
         return;
     }
 
-    // The art's pieces; a ball or a capsule keeps its roundness, so it takes the smallest of the scale's axes
+    // Each collision piece; balls and capsules scale by the smallest axis
     const FVector Scale = Body.Transform.Scale;
     for (const MCollisions::FPiece& Piece : Collision.Pieces)
     {
@@ -327,7 +326,7 @@ void MPhysics3D::MakeMeshShapes(FBody& Body, const b3ShapeDef& Shape)
         return;
     }
 
-    // Without pieces, a static body collides on the mesh's own triangles; any other body, and a sensor, on one hull around them
+    // Without pieces, a static body collides on the mesh's triangles; others on one hull
     if (bTriangles)
     {
         if (Collision.Triangles == nullptr)
@@ -352,7 +351,9 @@ void MPhysics3D::MakeMeshShapes(FBody& Body, const b3ShapeDef& Shape)
 void MPhysics3D::AddHullShape(const FBody& Body, const b3HullData* Hull, const b3ShapeDef& Shape)
 {
     // A hull follows the entity's scale exactly, at any scale, even a mirrored one
-    const b3Transform Unmoved{.p = b3Vec3_zero, .q = b3Quat_identity};
+    b3Transform Unmoved;
+    Unmoved.p = b3Vec3_zero;
+    Unmoved.q = b3Quat_identity;
     const b3ShapeId Made = b3CreateTransformedHullShape(
         b3LoadBodyId(Body.BodyId), &Shape, Hull, Unmoved, FBox3D::ToDirection(Body.Transform.Scale));
     if (B3_IS_NULL(Made))
@@ -382,7 +383,7 @@ FCollider3DComponent MPhysics3D::GetScaledCollider(const FCollider3DComponent& C
         Scaled.Height = Collider.Height * Size.Z;
         break;
     case ECollider3DShape::HeightField:
-        Scaled.Size = {Collider.Size.X * Size.X, Collider.Size.Y * Size.Y, Collider.Size.Z};
+        Scaled.Size = FVector(Collider.Size.X * Size.X, Collider.Size.Y * Size.Y, Collider.Size.Z);
         Scaled.HeightRange = Collider.HeightRange * Size.Z;
         break;
     case ECollider3DShape::Mesh: break;

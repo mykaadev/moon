@@ -1,6 +1,7 @@
 #include "Commands/MWorldCommandRunner.h"
 
-#include "Commands/Library/FAssetFiles.h"
+#include "Commands/Library/FIdSearch.h"
+#include "Commands/Library/FAuthoringCommands.h"
 #include "Components/Data/Components.h"
 #include "Components/MComponentRegistry.h"
 #include "Prefabs/MPrefabLibrary.h"
@@ -10,14 +11,14 @@
 TResult<TArray<MEntity>> MWorldCommandRunner::GetEntities(const MCommandArguments& Arguments) const
 {
     TArray<MEntity> Entities;
-    if (Arguments.Find("entity") != nullptr)
+    if (Arguments.FindArgument("entity") != nullptr)
     {
         const TResult<MEntity> One = GetEntity(Arguments);
         ENGINE_RETURN_IF_ERROR(One);
         Entities.Add(*One);
         return Entities;
     }
-    if (const FString* const List = Arguments.Find("entities"))
+    if (const FString* const List = Arguments.FindArgument("entities"))
     {
         for (const FString& Reference : List->Split(",", true))
         {
@@ -54,7 +55,7 @@ MEntity MWorldCommandRunner::MakeEntity(FStringView Name, const FTransform& Loca
     const MEntity Entity = GetWorld().CreateEntity(FWorldCommands::MakeUniqueName(GetWorld(), Name));
     GetTransactions().Created(Entity);
     Entity.SetId(FEntityId::New());
-    Entity.Add<FTransformComponent>({.Local = Local});
+    Entity.AddComponent<FTransformComponent>().Local = Local;
     Entity.SetParent(Parent);
     return Entity;
 }
@@ -65,23 +66,24 @@ TResult<FCommandResult> MWorldCommandRunner::Create(const MCommandArguments& Arg
     ENGINE_RETURN_IF_ERROR(Location);
     const TResult<MEntity> Parent = FWorldCommands::GetOptionalEntity(GetWorld(), Arguments, "parent");
     ENGINE_RETURN_IF_ERROR(Parent);
-    const FString* const Name = Arguments.Find("name");
-    const MEntity Entity = MakeEntity(Name != nullptr && !Name->IsEmpty() ? FStringView(*Name) : FStringView("Entity"),
-        {*Location, FQuat::Identity(), FVector::One()}, *Parent);
+    const FString Name = Arguments.GetArgumentOr("name", "");
+    const MEntity Entity = MakeEntity(Name.IsEmpty() ? FStringView("Entity") : Name.View(),
+        FTransform(*Location, FQuat::Identity(), FVector::One()), *Parent);
     GetWorld().RefreshTransforms();
     FWorldCommands::Select(Context.Select, Entity);
-    return FCommandResult{.Message = FString::Format("Created '{}'.", Entity.GetName()), .Entity = Entity};
+    return FCommandResult(FString::Format("Created '{}'.", Entity.GetName()), Entity.GetNumber());
 }
 
 TResult<FCommandResult> MWorldCommandRunner::Rename(const MCommandArguments& Arguments)
 {
     const TResult<MEntity> Entity = GetEntity(Arguments);
     ENGINE_RETURN_IF_ERROR(Entity);
+    const FString Name = Arguments.GetArgument("name").TrimStartAndEnd();
+    ENGINE_RETURN_IF_ERROR(FWorldCommands::CheckName(Name));
     const FString Old(Entity->GetName());
     GetTransactions().Modify(*Entity);
-    Entity->SetName(*Arguments.Find("name"));
-    return FCommandResult{
-        .Message = FString::Format("Renamed '{}' to '{}'.", Old, Entity->GetName()), .Entity = *Entity};
+    Entity->SetName(Name);
+    return FCommandResult(FString::Format("Renamed '{}' to '{}'.", Old, Entity->GetName()), Entity->GetNumber());
 }
 
 TResult<FCommandResult> MWorldCommandRunner::Delete(const MCommandArguments& Arguments)
@@ -91,7 +93,7 @@ TResult<FCommandResult> MWorldCommandRunner::Delete(const MCommandArguments& Arg
     // An instance's entities come from its prefab, so they go only with the whole instance
     for (const MEntity Entity : *Entities)
     {
-        const FPrefabLinkComponent* const Link = Entity.Find<FPrefabLinkComponent>();
+        const FPrefabLinkComponent* const Link = Entity.FindComponent<FPrefabLinkComponent>();
         if (Link == nullptr || Link->Path.IsEmpty())
         {
             continue;
@@ -113,8 +115,11 @@ TResult<FCommandResult> MWorldCommandRunner::Delete(const MCommandArguments& Arg
         Entity.Destroy();
     }
     FWorldCommands::Select(Context.Select, MEntity());
-    return FCommandResult{.Message = Entities->Num() == 1 ? FString::Format("Deleted '{}'.", First)
-                                                          : FString::Format("Deleted {} entities.", Entities->Num())};
+    if (Entities->Num() == 1)
+    {
+        return FCommandResult(FString::Format("Deleted '{}'.", First));
+    }
+    return FCommandResult(FString::Format("Deleted {} entities.", Entities->Num()));
 }
 
 TResult<FCommandResult> MWorldCommandRunner::Duplicate(const MCommandArguments& Arguments)
@@ -130,28 +135,33 @@ TResult<FCommandResult> MWorldCommandRunner::Duplicate(const MCommandArguments& 
         Copies.Add(*Copy);
     }
     GetWorld().RefreshTransforms();
-    if (Copies.Num() > 1 && Context.SelectMany)
-    {
-        Context.SelectMany(Copies);
-    }
-    else
-    {
-        FWorldCommands::Select(Context.Select, Copies.Last());
-    }
+    SelectMade(Copies);
     const FString Message = Copies.Num() == 1
         ? FString::Format("Duplicated '{}' as '{}'.", (*Sources)[0].GetName(), Copies[0].GetName())
         : FString::Format("Duplicated {} entities.", Copies.Num());
-    return FCommandResult{.Message = Message, .Entity = Copies.Last()};
+    return FCommandResult(Message, Copies.Last().GetNumber());
+}
+
+void MWorldCommandRunner::SelectMade(TArrayView<const MEntity> Made) const
+{
+    if (Made.Num() > 1 && Context.SelectMany)
+    {
+        Context.SelectMany(Made);
+    }
+    else if (Made.Num() > 0)
+    {
+        FWorldCommands::Select(Context.Select, Made[Made.Num() - 1]);
+    }
 }
 
 TResult<MEntity> MWorldCommandRunner::DuplicateOne(MEntity Source) const
 {
-    if (Source.Has<FGeneratedComponent>())
+    if (Source.HasComponent<FGeneratedComponent>())
     {
         return MakeError("'{}' was made by a subsystem or tool, which makes it again; duplicate what made it instead.",
             Source.GetName());
     }
-    // An instance's root makes a whole new instance with the same values; any other entity a copy of its parts
+    // An instance's root makes a whole new instance with the same values
     const FString Name = FWorldCommands::MakeUniqueName(GetWorld(), Source.GetName());
     const MEntity Sources[] = {Source};
     const TResult<TArray<MEntity>> Made = FScene::CopyObjects(Sources, GetWorld(), *Context.Types, Context.Prefabs);
@@ -172,8 +182,7 @@ TResult<FCommandResult> MWorldCommandRunner::List(const MCommandArguments&)
         Lines.Add(DescribeEntity(Entity));
     });
     Lines.Sort();
-    return FCommandResult{
-        .Message = Lines.IsEmpty() ? FString("The world has no entities.") : FString::Join(Lines, "\n")};
+    return FCommandResult(Lines.IsEmpty() ? FString("The world has no entities.") : FString::Join(Lines, "\n"));
 }
 
 FString MWorldCommandRunner::DescribeEntity(MEntity Entity) const
@@ -186,7 +195,7 @@ FString MWorldCommandRunner::DescribeEntity(MEntity Entity) const
             Components.Add(MComponentRegistry::GetDisplayName(Part));
         }
     }
-    TArray<FString> Parts{FString::Format("{} (#{})", Entity.GetName(), Entity.GetNumber()),
+    TArray<FString> Parts = {FString::Format("{} (#{})", Entity.GetName(), Entity.GetNumber()),
         Entity.GetId().IsValid() ? Entity.GetId().ToString() : FString("no id"),
         Components.IsEmpty() ? FString("no components") : FString::Join(Components, ", ")};
     if (Entity.GetParent().IsValid())
@@ -197,7 +206,7 @@ FString MWorldCommandRunner::DescribeEntity(MEntity Entity) const
     {
         Parts.Add(FString::Format("in {}", Entity.GetFolder()));
     }
-    if (const FPrefabLinkComponent* const Link = Entity.Find<FPrefabLinkComponent>())
+    if (const FPrefabLinkComponent* const Link = Entity.FindComponent<FPrefabLinkComponent>())
     {
         Parts.Add(Link->Path.IsEmpty()
                 ? FString("prefab instance")
@@ -210,8 +219,8 @@ TResult<FCommandResult> MWorldCommandRunner::Show(const MCommandArguments& Argum
 {
     const TResult<MEntity> Entity = GetEntity(Arguments);
     ENGINE_RETURN_IF_ERROR(Entity);
-    return FCommandResult{
-        .Message = FScene::WriteObject(*Entity, *Context.Types, Context.Prefabs).TrimStartAndEnd(), .Entity = *Entity};
+    return FCommandResult(
+        FScene::WriteObject(*Entity, *Context.Types, Context.Prefabs).TrimStartAndEnd(), Entity->GetNumber());
 }
 
 TResult<FCommandResult> MWorldCommandRunner::References(const MCommandArguments& Arguments)
@@ -220,13 +229,11 @@ TResult<FCommandResult> MWorldCommandRunner::References(const MCommandArguments&
     ENGINE_RETURN_IF_ERROR(Target);
     if (!Target->GetId().IsValid())
     {
-        return FCommandResult{
-            .Message = FString::Format("'{}' has no id, so nothing can point at it.", Target->GetName()),
-            .Entity = *Target};
+        return FCommandResult(
+            FString::Format("'{}' has no id, so nothing can point at it.", Target->GetName()), Target->GetNumber());
     }
 
-    // Every other authored entity's components, as they would be saved; a child's parent is not a reference
-    const FString IdText = Target->GetId().ToString();
+    // Every other authored entity's components, as they would be saved
     TArray<FString> Places;
     for (const MEntity Entity : GetWorld().GetAuthoredEntities())
     {
@@ -234,27 +241,28 @@ TResult<FCommandResult> MWorldCommandRunner::References(const MCommandArguments&
         {
             continue;
         }
-        const FString Text = FScene::WriteObject(Entity, *Context.Types);
-        for (const FAssetFiles::FTextReference& Found : FAssetFiles::FindInText(Text, IdText))
+        const TResult<TArray<FFoundId>> Found =
+            FIdSearch::FindInObject(FScene::WriteObject(Entity, *Context.Types), EPropertyType::EntityRef, Context.Types);
+        ENGINE_RETURN_IF_ERROR(Found);
+        for (const FFoundId& Use : *Found)
         {
-            if (!Found.Field.StartsWith("Object."))
+            if (Use.Id == Target->GetId().Guid)
             {
-                Places.Add(FString::Format("{} ({})", Entity.GetName(), Found.Field));
+                Places.Add(FString::Format("{} ({})", Entity.GetName(), Use.Field));
             }
         }
     }
     const FString Message = Places.IsEmpty()
         ? FString::Format("Nothing points at '{}'.", Target->GetName())
         : FString::Format("'{}' is referenced by {}.", Target->GetName(), FString::Join(Places, ", "));
-    return FCommandResult{.Message = Message, .Entity = *Target};
+    return FCommandResult(Message, Target->GetNumber());
 }
 
 TResult<FCommandResult> MWorldCommandRunner::MoveToFolder(const MCommandArguments& Arguments)
 {
     const TResult<TArray<MEntity>> Entities = GetEntities(Arguments);
     ENGINE_RETURN_IF_ERROR(Entities);
-    const FString* const Folder = Arguments.Find("folder");
-    const FString Target = Folder != nullptr ? Folder->TrimStartAndEnd() : FString();
+    const FString Target = Arguments.GetArgumentOr("folder", "").TrimStartAndEnd();
     for (const MEntity Entity : *Entities)
     {
         GetTransactions().Modify(Entity);
@@ -263,29 +271,28 @@ TResult<FCommandResult> MWorldCommandRunner::MoveToFolder(const MCommandArgument
     const FStringView Noun = Entities->Num() == 1 ? "entity" : "entities";
     const FString Message = Target.IsEmpty() ? FString::Format("Took {} {} out of their folder.", Entities->Num(), Noun)
                                              : FString::Format("Moved {} {} to {}.", Entities->Num(), Noun, Target);
-    return FCommandResult{.Message = Message, .Entity = (*Entities)[0]};
+    return FCommandResult(Message, (*Entities)[0].GetNumber());
 }
 
 TResult<FCommandResult> MWorldCommandRunner::SetActive(const MCommandArguments& Arguments)
 {
     const TResult<MEntity> Entity = GetEntity(Arguments);
     ENGINE_RETURN_IF_ERROR(Entity);
-    const FString& Value = *Arguments.Find("active");
+    const FString& Value = Arguments.GetArgument("active");
     if (Value != "true" && Value != "false")
     {
         return MakeError("--active must be true or false.");
     }
     GetTransactions().Modify(*Entity);
     Entity->SetActive(Value == "true");
-    return FCommandResult{
-        .Message = FString::Format("Switched '{}' {}.", Entity->GetName(), Value == "true" ? "on" : "off"),
-        .Entity = *Entity};
+    return FCommandResult(
+        FString::Format("Switched '{}' {}.", Entity->GetName(), Value == "true" ? "on" : "off"), Entity->GetNumber());
 }
 
 TResult<FCommandResult> MWorldCommandRunner::RenameFolder(const MCommandArguments& Arguments)
 {
-    const FString& Folder = *Arguments.Find("folder");
-    const FString Name = Arguments.Find("name")->TrimStartAndEnd();
+    const FString& Folder = Arguments.GetArgument("folder");
+    const FString Name = Arguments.GetArgument("name").TrimStartAndEnd();
     if (Name.IsEmpty())
     {
         return MakeError("A folder needs a name.");
@@ -308,104 +315,102 @@ TResult<FCommandResult> MWorldCommandRunner::RenameFolder(const MCommandArgument
         GetTransactions().Modify(Entity);
         Entity.SetFolder(Name);
     }
-    return FCommandResult{.Message = FString::Format("Renamed the folder {} to {}.", Folder, Name)};
+    return FCommandResult(FString::Format("Renamed the folder {} to {}.", Folder, Name));
 }
 
 void MWorldCommandRunner::RegisterEntityCommands(MCommands& Commands, const TSharedPtr<MWorldCommandRunner>& Runner)
 {
-    const TFunction<bool()>& CanEdit = Runner->Context.CanEdit;
+    const FAuthoringCommandContext& Context = Runner->Context;
     const FCommandInput Entity = FWorldCommands::GetEntityInput();
     const FCommandInput Entities = FWorldCommands::GetEntitiesInput();
-    const FCommandInput Name{.Name = "name", .Type = "text", .bRequired = true};
-    Commands.Register({.Id = "entity.create",
-        .Title = "Create Entity",
-        .Category = "Entity",
-        .Description = "Adds an entity with a transform to the world.",
-        .Shortcut = "Ctrl Shift N",
-        .Inputs = {{.Name = "name",
-                       .Type = "text",
-                       .Description = "Its name; a number follows when another entity has it. Without it, \"Entity\""},
-            {.Name = "parent", .Type = "entity", .Description = "The entity it goes under"},
-            {.Name = "location",
-                .Type = "vector",
-                .Description = "Where it goes, such as [0, 120, 0]. Without it, the middle of the view"}},
-        .bUndoable = true,
-        .CanRun = CanEdit,
-        .Run = MCommands::Bind(Runner, &MWorldCommandRunner::Create)});
-    Commands.Register({.Id = "entity.rename",
-        .Title = "Rename Entity",
-        .Category = "Entity",
-        .Description = "Changes the name. The entity, and every reference to it, stay the same.",
-        .Inputs = {Entity, Name},
-        .bUndoable = true,
-        .CanRun = CanEdit,
-        .Run = MCommands::Bind(Runner, &MWorldCommandRunner::Rename)});
-    Commands.Register({.Id = "entity.delete",
-        .Title = "Delete",
-        .Category = "Entity",
-        .Description = "Removes entities and their children.",
-        .Shortcut = "Del",
-        .Inputs = {Entities},
-        .bUndoable = true,
-        .bDestructive = true,
-        .CanRun = CanEdit,
-        .Run = MCommands::Bind(Runner, &MWorldCommandRunner::Delete)});
-    Commands.Register({.Id = "entity.duplicate",
-        .Title = "Duplicate",
-        .Category = "Entity",
-        .Description = "Adds a copy of an entity and its registered components, under the same parent; without "
-                       "--entity, a copy of each selected entity.",
-        .Shortcut = "Ctrl D",
-        .Inputs = {Entity},
-        .bUndoable = true,
-        .CanRun = CanEdit,
-        .Run = MCommands::Bind(Runner, &MWorldCommandRunner::Duplicate)});
-    Commands.Register({.Id = "entity.list",
-        .Title = "List Entities",
-        .Category = "Entity",
-        .Description = "Lists the world's entities: name and number, id, components, parent, folder.",
-        .Run = MCommands::Bind(Runner, &MWorldCommandRunner::List)});
-    Commands.Register({.Id = "entity.show",
-        .Title = "Show Entity",
-        .Category = "Entity",
-        .Description = "Shows an entity as its object file would hold it.",
-        .Inputs = {Entity},
-        .Run = MCommands::Bind(Runner, &MWorldCommandRunner::Show)});
-    Commands.Register({.Id = "entity.references",
-        .Title = "Show References",
-        .Category = "Entity",
-        .Description = "Lists the entities whose components point at an entity.",
-        .Shortcut = "Alt Shift R",
-        .Inputs = {Entity},
-        .Run = MCommands::Bind(Runner, &MWorldCommandRunner::References)});
+    const FCommandInput Name = FCommandInput::MakeRequired("name", "text", "");
+
+    FCommandDesc Create("entity.create", "Create Entity");
+    Create.Category = "Entity";
+    Create.Description = "Adds an entity with a transform to the world.";
+    Create.Shortcut = "Ctrl Shift N";
+    Create.Inputs = {
+        FCommandInput::MakeOptional("name", "text",
+            "Its name; a number follows when another entity has it. Without it, \"Entity\""),
+        FCommandInput::MakeOptional("parent", "entity", "The entity it goes under"),
+        FCommandInput::MakeOptional("location", "vector",
+            "Where it goes, such as [0, 120, 0]. Without it, the middle of the view"),
+    };
+    FAuthoringCommands::RegisterEdit(Commands, MoveTemp(Create), Context,
+        MCommands::Bind(Runner, &MWorldCommandRunner::Create));
+
+    FCommandDesc Rename("entity.rename", "Rename Entity");
+    Rename.Category = "Entity";
+    Rename.Description = "Changes the name. The entity, and every reference to it, stay the same.";
+    Rename.Inputs = {Entity, Name};
+    FAuthoringCommands::RegisterEdit(Commands, MoveTemp(Rename), Context,
+        MCommands::Bind(Runner, &MWorldCommandRunner::Rename));
+
+    FCommandDesc Delete("entity.delete", "Delete");
+    Delete.Category = "Entity";
+    Delete.Description = "Removes entities and their children.";
+    Delete.Shortcut = "Del";
+    Delete.Inputs = {Entities};
+    Delete.bDestructive = true;
+    FAuthoringCommands::RegisterEdit(Commands, MoveTemp(Delete), Context,
+        MCommands::Bind(Runner, &MWorldCommandRunner::Delete));
+
+    FCommandDesc Duplicate("entity.duplicate", "Duplicate");
+    Duplicate.Category = "Entity";
+    Duplicate.Description = "Adds a copy of an entity and its registered components, under the same parent; without "
+        "--entity, a copy of each selected entity.";
+    Duplicate.Shortcut = "Ctrl D";
+    Duplicate.Inputs = {Entity};
+    FAuthoringCommands::RegisterEdit(Commands, MoveTemp(Duplicate), Context,
+        MCommands::Bind(Runner, &MWorldCommandRunner::Duplicate));
+
+    FCommandDesc List("entity.list", "List Entities");
+    List.Category = "Entity";
+    List.Description = "Lists the world's entities: name and number, id, components, parent, folder.";
+    List.Run = MCommands::Bind(Runner, &MWorldCommandRunner::List);
+    Commands.Register(MoveTemp(List));
+
+    FCommandDesc Show("entity.show", "Show Entity");
+    Show.Category = "Entity";
+    Show.Description = "Shows an entity as its object file would hold it.";
+    Show.Inputs = {Entity};
+    Show.Run = MCommands::Bind(Runner, &MWorldCommandRunner::Show);
+    Commands.Register(MoveTemp(Show));
+
+    FCommandDesc References("entity.references", "Show References");
+    References.Category = "Entity";
+    References.Description = "Lists the entities whose components point at an entity.";
+    References.Shortcut = "Alt Shift R";
+    References.Inputs = {Entity};
+    References.Run = MCommands::Bind(Runner, &MWorldCommandRunner::References);
+    Commands.Register(MoveTemp(References));
+
     RegisterClipboardCommands(Commands, Runner);
-    Commands.Register({.Id = "entity.move",
-        .Title = "Move to Folder",
-        .Category = "Entity",
-        .Description = "Puts entities in an Outliner folder. Folders only organize the Outliner; they have no "
-                       "transform and are not part of the game.",
-        .Inputs = {Entities,
-            {.Name = "folder",
-                .Type = "text",
-                .Description = "The folder, such as Enemies. Without it, the entities leave their folder"}},
-        .bUndoable = true,
-        .CanRun = CanEdit,
-        .Run = MCommands::Bind(Runner, &MWorldCommandRunner::MoveToFolder)});
-    Commands.Register({.Id = "entity.setActive",
-        .Title = "Set Active",
-        .Category = "Entity",
-        .Description = "Switches an entity on or off. An entity that is off is not drawn, nor are its children, and "
-                       "their behaviors do not run.",
-        .Inputs = {Entity, {.Name = "active", .Type = "bool", .bRequired = true}},
-        .bUndoable = true,
-        .CanRun = CanEdit,
-        .Run = MCommands::Bind(Runner, &MWorldCommandRunner::SetActive)});
-    Commands.Register({.Id = "folder.rename",
-        .Title = "Rename Folder",
-        .Category = "Entity",
-        .Description = "Renames an Outliner folder, for every entity in it.",
-        .Inputs = {{.Name = "folder", .Type = "text", .bRequired = true}, Name},
-        .bUndoable = true,
-        .CanRun = CanEdit,
-        .Run = MCommands::Bind(Runner, &MWorldCommandRunner::RenameFolder)});
+
+    FCommandDesc MoveToFolder("entity.move", "Move to Folder");
+    MoveToFolder.Category = "Entity";
+    MoveToFolder.Description = "Puts entities in an Outliner folder. Folders only organize the Outliner; they have no "
+        "transform and are not part of the game.";
+    MoveToFolder.Inputs = {
+        Entities,
+        FCommandInput::MakeOptional("folder", "text",
+            "The folder, such as Enemies. Without it, the entities leave their folder"),
+    };
+    FAuthoringCommands::RegisterEdit(Commands, MoveTemp(MoveToFolder), Context,
+        MCommands::Bind(Runner, &MWorldCommandRunner::MoveToFolder));
+
+    FCommandDesc SetActive("entity.setActive", "Set Active");
+    SetActive.Category = "Entity";
+    SetActive.Description = "Switches an entity on or off. An entity that is off is not drawn, nor are its children, "
+        "and their behaviors do not run.";
+    SetActive.Inputs = {Entity, FCommandInput::MakeRequired("active", "bool", "")};
+    FAuthoringCommands::RegisterEdit(Commands, MoveTemp(SetActive), Context,
+        MCommands::Bind(Runner, &MWorldCommandRunner::SetActive));
+
+    FCommandDesc RenameFolder("folder.rename", "Rename Folder");
+    RenameFolder.Category = "Entity";
+    RenameFolder.Description = "Renames an Outliner folder, for every entity in it.";
+    RenameFolder.Inputs = {FCommandInput::MakeRequired("folder", "text", ""), Name};
+    FAuthoringCommands::RegisterEdit(Commands, MoveTemp(RenameFolder), Context,
+        MCommands::Bind(Runner, &MWorldCommandRunner::RenameFolder));
 }

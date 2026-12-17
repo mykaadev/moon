@@ -1,0 +1,13 @@
+[Object]
+Id = "c4d462ff-55c2-4f0d-a9df-256b866d109f"
+Name = "Face"
+Format = 1
+Parent = "f1e22161-79d3-4d24-91bc-d0c6367b8a01"
+
+[Components.Transform]
+Local.Location = [28.0, 0.0, 150.0]
+Local.Scale = [0.2, 0.4, 0.15]
+
+[Components.StaticMesh]
+Mesh = "4a40203b-7a97-4e2a-a2ef-15a40638ddd1"
+Tint = "#1B2430FF"

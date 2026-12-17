@@ -9,8 +9,7 @@ class FAudioSpace final
 public: // Functions
     FAudioSpace() = delete;
 
-    /** The volume of a sound at Position for a listener at Listener, from 1 within Near to 0 beyond Far, falling off
-     *  smoothly */
+    /** The volume of a sound at Position for a listener, from 1 within Near to 0 beyond Far */
     [[nodiscard]] static float GetAttenuation(FVector2 Listener, FVector2 Position, const FAudioHearing& Hearing);
 
     /** The side of a sound at Position: -1 on the left, 0 ahead, 1 on the right */
