@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Platform/PlatformTypes.h"
 
 // Physical keys, named after the US keyboard layout. EKey::W is the key in the W
 // position on every layout, so WASD controls also work on AZERTY keyboards
@@ -24,18 +25,6 @@ enum class EKey : uint8
     Count, // The number of keys; not a key
 };
 // clang-format on
-
-// The buttons of a mouse
-enum class EMouseButton : uint8
-{
-    Left,
-    Right,
-    Middle,
-    Back,    // The side button nearer the user
-    Forward, // The side button farther from the user
-
-    Count, // The number of buttons; not a button
-};
 
 // The inputs of a mouse: its buttons, then how it moved and how its wheel turned in this frame
 enum class EMouseInput : uint8

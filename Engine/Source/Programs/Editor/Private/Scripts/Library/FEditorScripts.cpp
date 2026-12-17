@@ -26,6 +26,7 @@
 #include "Rendering/MRenderer.h"
 #include "SceneEditing/MSceneDocument.h"
 #include "Scripts/MScriptsTool.h"
+#include "Settings/MSettings.h"
 #include "Tasks/Library/FEditorTasks.h"
 #include "Transactions/MTransactions.h"
 #include "ViewportPanel/Library/FViewport.h"
@@ -72,7 +73,7 @@ void FEditorScripts::RegisterCommands(MEditorTool& Tool, MEditor& Editor)
     KeyCommand.Category = "Script";
     KeyCommand.Description = "Presses a key and lets go, as a hand would, through the window's events; with --down it stays "
                              "held until a line with --up lets go.";
-    KeyCommand.Inputs.Add(FCommandInput::MakeRequired("key", "text", "The key, such as W, Space, Return or Ctrl Shift N"));
+    KeyCommand.Inputs.Add(FCommandInput::MakeRequired("key", "text", "The key, such as W, Space, Return, Shift or Ctrl Shift N"));
     KeyCommand.Inputs.Add(FCommandInput::MakeOptional("down", "bool", "Only press it, and hold it"));
     KeyCommand.Inputs.Add(FCommandInput::MakeOptional("up", "bool", "Only let go of it"));
     KeyCommand.Run = [&Editor](const MCommandArguments& Arguments)
@@ -107,11 +108,14 @@ void FEditorScripts::RegisterCommands(MEditorTool& Tool, MEditor& Editor)
     FCommandDesc MouseCommand("script.mouse", "Use the Mouse");
     MouseCommand.Category = "Script";
     MouseCommand.Description =
-        "Moves the mouse over a panel and clicks, as a hand would: left, right or double, or only down, up or move for a "
-        "drag over several lines. Keys held with script.key --down count.";
+        "Moves the mouse over a panel and clicks, as a hand would: left, right, middle or double, or only down, up or move "
+        "for a drag over several lines; with --wheel it turns the wheel there. Keys held with script.key --down count.";
     MouseCommand.Inputs.Add(FCommandInput::MakeRequired("at", "x,y", "Points from the panel's top left corner, such as 120,60"));
     MouseCommand.Inputs.Add(FCommandInput::MakeOptional("panel", "panel id", "left out: from the window's corner"));
-    MouseCommand.Inputs.Add(FCommandInput::MakeOptional("do", "left | right | double | down | up | move", "left out: left"));
+    MouseCommand.Inputs.Add(
+        FCommandInput::MakeOptional("do", "left | right | middle | double | down | up | move", "left out: left"));
+    MouseCommand.Inputs.Add(FCommandInput::MakeOptional(
+        "wheel", "number", "Notches to turn the wheel in place of a click, such as -3 toward the user"));
     MouseCommand.Run = [&Editor](const MCommandArguments& Arguments)
     {
         return RunMouse(Editor, Arguments);
@@ -145,14 +149,16 @@ void FEditorScripts::RegisterExpect(MEditorTool& Tool, MEditor& Editor)
     ExpectCommand.Category = "Script";
     ExpectCommand.Description =
         "Fails unless the open scene has an entity of that name, a menu of the main window has an item of that name, that "
-        "entity is selected, the Content Browser has that asset selected, that document or panel is in front, the panels "
+        "entity is selected, a setting or a property holds that value, the Content Browser has that asset selected, that document or panel is in front, the panels "
         "show, a sound plays, frames wait for the display, Project Settings lists that section, or that playing entity "
         "moved; with --missing, unless it is not: a check that the lines before it did what they should.";
     TArray<FCommandInput>& Inputs = ExpectCommand.Inputs;
     Inputs.Add(FCommandInput::MakeOptional("entity", "entity", "The entity's name or #number"));
     Inputs.Add(FCommandInput::MakeOptional("path", "property", "With --entity: a property such as Transform.Local.Location; "
         "with --asset: an import setting such as Scale"));
-    Inputs.Add(FCommandInput::MakeOptional("value", "value", "With --path: what the property holds, such as [0, 150, 0]"));
+    Inputs.Add(FCommandInput::MakeOptional("setting", "setting", "A setting by its name, such as editor.SnapLocation"));
+    Inputs.Add(FCommandInput::MakeOptional(
+        "value", "value", "With --path or --setting: what it holds, such as [0, 150, 0]"));
     Inputs.Add(FCommandInput::MakeOptional("menu", "text",
         "File, Edit, Entity, Window, Help, Build, Play, Details or Content for its More menu, ContentFilter for the "
         "Content Browser's filter, Outliner or Viewport for the selection's right-click menu, or ViewportGround for empty "
@@ -274,7 +280,8 @@ TResult<FCommandResult> FEditorScripts::RunKey(MEditor& Editor, const MCommandAr
             }
         }
     }
-    Keys.Add(FString(Last));
+    const bool bModifier = Last == "Ctrl" || Last == "Shift" || Last == "Alt";
+    Keys.Add(bModifier ? FString::Format("Left {}", Last) : FString(Last));
     for (int32 Index = 0; Index < Keys.Num() && !bUp; ++Index)
     {
         ENGINE_RETURN_IF_ERROR(Window.QueueKey(Keys[Index], true));
@@ -317,23 +324,36 @@ TResult<FCommandResult> FEditorScripts::RunMouse(MEditor& Editor, const MCommand
 
     // The buttons go through the window, so the mouse is in its place a frame before them, as with a hand. The UI takes
     // one change of a button a frame, so a whole click can be given at once
+    MWindow& Window = Editor.GetApplication().GetSubsystem<MWindow>();
+    if (const FString* const Wheel = Arguments.FindArgument("wheel"))
+    {
+        const TOptional<double> Notches = Wheel->View().ToDouble();
+        if (!Notches.IsSet())
+        {
+            return MakeError("--wheel takes a number of notches, such as -3, not '{}'.", *Wheel);
+        }
+        UI.AddMousePosition(Place);
+        Window.QueueMouseWheel(static_cast<float>(Notches.GetValue()));
+        return FCommandResult(FString::Format("Wheel {} at {:.0f}, {:.0f}.", *Wheel, Place.X, Place.Y));
+    }
     const FString What = Arguments.GetArgumentOr("do", "left");
-    const bool bRight = What == "right";
-    const int32 Clicks = What == "double" ? 2 : (What == "left" || bRight ? 1 : 0);
+    const EMouseButton Button = What == "right" ? EMouseButton::Right
+        : What == "middle"                       ? EMouseButton::Middle
+                                                 : EMouseButton::Left;
+    const int32 Clicks = What == "double" ? 2 : (What == "left" || Button != EMouseButton::Left ? 1 : 0);
     if (Clicks == 0 && What != "down" && What != "up" && What != "move")
     {
-        return MakeError("--do takes left, right, double, down, up or move, not '{}'.", What);
+        return MakeError("--do takes left, right, middle, double, down, up or move, not '{}'.", What);
     }
     UI.AddMousePosition(Place);
-    MWindow& Window = Editor.GetApplication().GetSubsystem<MWindow>();
     for (int32 Index = 0; Index < Clicks; ++Index)
     {
-        Window.QueueMouseButton(bRight, true);
-        Window.QueueMouseButton(bRight, false);
+        Window.QueueMouseButton(Button, true);
+        Window.QueueMouseButton(Button, false);
     }
     if (What == "down" || What == "up")
     {
-        Window.QueueMouseButton(false, What == "down");
+        Window.QueueMouseButton(Button, What == "down");
     }
     return FCommandResult(FString::Format("Mouse {} at {:.0f}, {:.0f}.", What, Place.X, Place.Y));
 }
@@ -491,6 +511,17 @@ TResult<FCommandResult> FEditorScripts::Expect(MEditor& Editor, const MCommandAr
                 return MakeError("Expected the {} at {}, but it is at {}.", What, *Place, FoundIndex);
             }
         }
+    }
+    else if (const FString* const Name = Arguments.FindArgument("setting"))
+    {
+        const TOptional<FSettingInfo> Setting = Editor.GetApplication().GetSubsystem<MSettings>().FindSetting(*Name);
+        const FString Held = Setting.IsSet() ? Setting->Value : FString("no setting");
+        const FString Wanted = Arguments.GetArgumentOr("value", "");
+        if (Held != Wanted)
+        {
+            return MakeError("Expected the setting {} to be {}, but it is {}.", *Name, Wanted, Held);
+        }
+        return FCommandResult(FString::Format("{} is {}.", *Name, Held));
     }
     else if (Arguments.FindArgument("path") != nullptr && Arguments.FindArgument("asset") != nullptr)
     {

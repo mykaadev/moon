@@ -2,6 +2,18 @@
 
 #include "CoreMinimal.h"
 
+// The buttons of a mouse
+enum class EMouseButton : uint8
+{
+    Left,
+    Right,
+    Middle,
+    Back,    // The side button nearer the user
+    Forward, // The side button farther from the user
+
+    Count, // The number of buttons; not a button
+};
+
 // How to start a program
 struct FProcessDesc final
 {

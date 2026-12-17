@@ -157,11 +157,22 @@ void MWindow::QueueText(FStringView Text)
     QueuedInputs.Add(MoveTemp(Input));
 }
 
-void MWindow::QueueMouseButton(bool bRight, bool bDown)
+void MWindow::QueueMouseButton(EMouseButton Button, bool bDown)
+{
+    // The platform's number of each button, in the order of EMouseButton
+    static constexpr uint8 Numbers[] = {
+        SDL_BUTTON_LEFT, SDL_BUTTON_RIGHT, SDL_BUTTON_MIDDLE, SDL_BUTTON_X1, SDL_BUTTON_X2};
+    FQueuedInput Input;
+    Input.MouseButton = Numbers[static_cast<int32>(Button)];
+    Input.bDown = bDown;
+    Input.bWaits = true;
+    QueuedInputs.Add(MoveTemp(Input));
+}
+
+void MWindow::QueueMouseWheel(float Notches)
 {
     FQueuedInput Input;
-    Input.MouseButton = static_cast<uint8>(bRight ? SDL_BUTTON_RIGHT : SDL_BUTTON_LEFT);
-    Input.bDown = bDown;
+    Input.Wheel = Notches;
     Input.bWaits = true;
     QueuedInputs.Add(MoveTemp(Input));
 }
@@ -218,6 +229,15 @@ void MWindow::HandOutQueued()
             Made.button.button = Input.MouseButton;
             Made.button.down = Input.bDown;
             Made.button.clicks = 1;
+        }
+        else if (Input.Wheel.IsSet())
+        {
+            Made.type = SDL_EVENT_MOUSE_WHEEL;
+            Made.wheel.windowID = SDL_GetWindowID(Handle);
+            Made.wheel.which = 0;
+            Made.wheel.x = 0.0f;
+            Made.wheel.y = Input.Wheel.GetValue();
+            Made.wheel.direction = SDL_MOUSEWHEEL_NORMAL;
         }
         else if (Input.Dropped.IsSet())
         {

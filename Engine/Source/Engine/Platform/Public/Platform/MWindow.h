@@ -73,9 +73,13 @@ public: // Functions
     /** Queues typed text, as a hand would type it into the field being edited, for the next PumpEvents, as in automated runs */
     void QueueText(FStringView Text);
 
-    /** Queues a press or release of the left or right mouse button where the mouse is, as a hand would make it, for the PumpEvents after the next one, as in automated runs: the mouse
-     *  rests in its place for a frame first, as a widget under others only takes a press then */
-    void QueueMouseButton(bool bRight, bool bDown);
+    /** Queues a press or release of a mouse button where the mouse is, as a hand would make it, for the PumpEvents after
+     *  the next one, as in automated runs: the mouse rests in its place for a frame first, as a widget under others only
+     *  takes a press then */
+    void QueueMouseButton(EMouseButton Button, bool bDown);
+
+    /** Queues a turn of the wheel where the mouse is, in notches away from the user, as QueueMouseButton queues a press */
+    void QueueMouseWheel(float Notches);
 
     /** Queues the drop of the file at Path on the window, as a hand would drop it, for the next PumpEvents, as in automated runs */
     void QueueDrop(FStringView Path);
@@ -125,6 +129,9 @@ private:
 
         /** The platform's number of the mouse button, or 0 when it is none */
         uint8 MouseButton = 0;
+
+        /** The wheel's turn, in notches; unset when it is none */
+        TOptional<float> Wheel;
 
         /** True to leave it and all after it for the PumpEvents after the next one */
         bool bWaits = false;
