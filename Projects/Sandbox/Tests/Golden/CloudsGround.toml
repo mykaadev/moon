@@ -1,0 +1,8 @@
+# Heaps of cloud at noon, from the ground: white tops, gray flat bases, smaller toward the horizon
+[Golden]
+Scene = "b9617773-d605-5ac2-b1da-6c77b9525df6"
+Frames = 60
+Width = 640
+Height = 360
+Tolerance = 6
+MaxDifferentPercent = 0.5

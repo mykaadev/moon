@@ -1,0 +1,12 @@
+[Object]
+Id = "8907d570-f7b8-5601-a9d9-80b22c9a962d"
+Name = "Inside"
+Format = 1
+
+[Components.Transform]
+Local.Location = [0.0, -550000.0, 200000.0]
+Local.Rotation = [0.0, 0.0, 0.0, 1.0]
+
+[Components.Camera]
+Projection = "Perspective"
+Priority = -1

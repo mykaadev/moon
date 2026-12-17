@@ -1,0 +1,8 @@
+# The same clouds at sunset: lit orange from below and behind
+[Golden]
+Scene = "2f0d742f-9e92-513c-aa33-4b9a1678e34a"
+Frames = 60
+Width = 640
+Height = 360
+Tolerance = 6
+MaxDifferentPercent = 0.5

@@ -1,0 +1,9 @@
+# The same clouds from 400 km up, in regions without a pattern that repeats
+[Golden]
+Scene = "b9617773-d605-5ac2-b1da-6c77b9525df6"
+Frames = 60
+Width = 640
+Height = 360
+Exec = "camera Space"
+Tolerance = 6
+MaxDifferentPercent = 0.5
