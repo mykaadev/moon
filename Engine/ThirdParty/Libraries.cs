@@ -1,7 +1,6 @@
-// The code of others that the engine uses, each with its version and the hash of its files, so every computer gets the
-// same. The build gets them once, into Intermediate/Libraries. To take a newer one, change its address and its hashes
+// The third-party code the engine uses, each with its version and file hash
 
-// The window, input, sound and files of the system. Our own settings file says which parts of it Windows gets
+// The window, input, sound and files of the system
 class SDL3 : Library
 {
     string Address = "https://github.com/libsdl-org/SDL/releases/download/release-3.4.20/SDL3-3.4.20.tar.gz";
@@ -65,8 +64,7 @@ class ImGui : Library
     string[] Dependencies = ["SDL3", "Vulkan"];
 }
 
-// The graphics card: its headers (MIT), volk, which finds the functions while the program runs, and the allocator of its
-// memory, whose code goes in one file
+// The graphics card libraries: headers, volk and the memory allocator
 class Vulkan : Library
 {
     string Address = "https://raw.githubusercontent.com";
