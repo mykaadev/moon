@@ -1,0 +1,77 @@
+# Every way to select, group, hide and lock entities, with the keys a person presses
+scene.open --scene=Scenes/Rendering/LightReference
+entity.create First --location=[0, 400, 100]
+entity.create Second --location=[200, 400, 100]
+select First
+script.wait --frames=6
+script.mouse --panel=Scene.Outliner --at=200,280
+# None, then all, then the opposite of one
+script.key Ctrl Shift A
+script.wait --frames=2
+script.expect --selected=First --missing
+script.key Ctrl A
+script.wait --frames=2
+script.expect --selected=First
+script.expect --selected=Crate
+select Crate
+script.key Ctrl I
+script.wait --frames=2
+script.expect --selected=Crate --missing
+script.expect --selected=Second
+# The earlier selection comes back
+script.key Ctrl Alt Z
+script.wait --frames=2
+script.expect --selected=Crate
+script.key Ctrl Alt Y
+script.wait --frames=2
+script.expect --selected=Second
+# A group and back, each one undo
+select First
+select.same type
+script.expect --selected=Second
+select.none
+script.expect --menu=Entity --item=Group --disabled
+select First
+script.key Ctrl G
+script.wait --frames=2
+script.expect --selected=Group
+script.expect --entity=Group --path=Transform.Local.Location --value=[0.0, 400.0, 100.0]
+script.expect --entity=First --path=Transform.Local.Location --value=[0.0, 0.0, 0.0]
+script.key Ctrl Shift G
+script.wait --frames=2
+script.expect --entity=Group --missing
+script.expect --entity=First --path=Transform.Local.Location --value=[0.0, 400.0, 100.0]
+# Cut and paste
+script.key Ctrl X
+script.wait --frames=2
+script.expect --entity=First --missing
+script.key Ctrl V
+script.wait --frames=2
+script.expect --entity=First
+# Only the crate shows, locked; then everything shows again
+select Crate
+script.key Shift H
+script.wait --frames=2
+view.lock
+script.wait --frames=4
+capture.screenshot --file=SelectAndGroup/Isolated.png --panel=window
+script.key Alt H
+view.lock
+script.wait --frames=4
+# A click picks the crate, and not while it is locked
+select.none
+script.mouse --at=690,430
+script.wait --frames=8
+script.expect --selected=Crate
+view.lock
+select.none
+script.mouse --at=690,430
+script.wait --frames=8
+script.expect --selected=Crate --missing
+select Crate
+view.lock
+script.wait --frames=4
+# The menu under a component's header
+script.mouse --panel=Scene.Details --at=455,87
+script.wait --frames=4
+capture.screenshot --file=SelectAndGroup/Component.png --panel=window

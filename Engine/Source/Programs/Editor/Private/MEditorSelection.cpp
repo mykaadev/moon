@@ -111,6 +111,16 @@ void MEditor::SetSelection(TArray<MEntity> Entities, FStringView Folder)
     {
         return;
     }
+    if (!Selected.IsEmpty())
+    {
+        static constexpr int32 MaxKept = 50;
+        SelectedBefore.Add(Selected);
+        SelectedAfter.SetNum(0);
+        if (SelectedBefore.Num() > MaxKept)
+        {
+            SelectedBefore.RemoveAt(0);
+        }
+    }
     Selected = MoveTemp(Entities);
     SelectedFolder = FString(Folder);
     ++SelectionSerial;
@@ -120,6 +130,39 @@ void MEditor::SetSelection(TArray<MEntity> Entities, FStringView Folder)
     {
         Application->GetUI().FocusPanel(FEditorPanels::Viewport);
     }
+}
+
+bool MEditor::StepSelection(bool bForward)
+{
+    // Entities that are gone, or of a world that is not shown, are skipped
+    TArray<TArray<MEntity>>& From = bForward ? SelectedAfter : SelectedBefore;
+    while (!From.IsEmpty())
+    {
+        TArray<MEntity> Found;
+        for (const MEntity Entity : From.Last())
+        {
+            if (Entity.GetWorld() == &GetShownWorld() && Entity.IsValid())
+            {
+                Found.Add(Entity);
+            }
+        }
+        From.RemoveAt(From.Num() - 1);
+        if (Found.IsEmpty() || Found == Selected)
+        {
+            continue;
+        }
+        TArray<TArray<MEntity>> Before = MoveTemp(SelectedBefore);
+        TArray<TArray<MEntity>> After = MoveTemp(SelectedAfter);
+        if (!Selected.IsEmpty())
+        {
+            (bForward ? Before : After).Add(Selected);
+        }
+        SetSelection(MoveTemp(Found), {});
+        SelectedBefore = MoveTemp(Before);
+        SelectedAfter = MoveTemp(After);
+        return true;
+    }
+    return false;
 }
 
 void MEditor::DestroySelection()
@@ -157,16 +200,43 @@ bool MEditor::IsHiddenInEditor(MEntity Entity) const
     return false;
 }
 
-void MEditor::ToggleHiddenInEditor(MEntity Entity)
+void MEditor::SetHiddenInEditor(MEntity Entity, bool bHidden)
 {
     ++HiddenChanges;
-    const int32 Found = HiddenInEditor.Find(Entity.GetNumber());
-    if (Found >= 0)
-    {
-        HiddenInEditor.RemoveAt(Found);
-    }
-    else
+    HiddenInEditor.Remove(Entity.GetNumber());
+    if (bHidden)
     {
         HiddenInEditor.Add(Entity.GetNumber());
+    }
+}
+
+void MEditor::HideOnly(TArrayView<const MEntity> Entities)
+{
+    ++HiddenChanges;
+    HiddenInEditor.SetNum(0);
+    for (const MEntity Entity : Entities)
+    {
+        HiddenInEditor.Add(Entity.GetNumber());
+    }
+}
+
+bool MEditor::IsLockedInEditor(MEntity Entity) const
+{
+    for (MEntity Current = Entity; Current.IsValid() && !LockedInEditor.IsEmpty(); Current = Current.GetParent())
+    {
+        if (LockedInEditor.Contains(Current))
+        {
+            return true;
+        }
+    }
+    return false;
+}
+
+void MEditor::SetLockedInEditor(MEntity Entity, bool bLocked)
+{
+    LockedInEditor.Remove(Entity);
+    if (bLocked)
+    {
+        LockedInEditor.Add(Entity);
     }
 }

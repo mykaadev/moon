@@ -201,9 +201,9 @@ select Terrain
 script.wait --frames=8
 script.mouse --panel=Scene.Outliner --at=105,315 --do=right
 script.wait --frames=8
-script.mouse --at=1618,560
+script.mouse --at=1618,670
 script.wait --frames=10
-script.mouse --at=1800,657
+script.mouse --at=1800,767
 script.wait --frames=4
 script.type Ground
 script.wait --frames=4

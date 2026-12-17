@@ -39,6 +39,12 @@ TResult<FCommandResult> MWorldCommandRunner::Copy(const MCommandArguments& Argum
     return FCommandResult(FString::Format("Copied {} {}.", Copied.Num(), Copied.Num() == 1 ? "entity" : "entities"));
 }
 
+TResult<FCommandResult> MWorldCommandRunner::Cut(const MCommandArguments& Arguments)
+{
+    ENGINE_RETURN_IF_ERROR(Copy(Arguments));
+    return Delete(Arguments);
+}
+
 TResult<FCommandResult> MWorldCommandRunner::Paste(const MCommandArguments& Arguments)
 {
     const FString Text = Context.GetClipboard ? Context.GetClipboard() : Clipboard;
@@ -141,6 +147,14 @@ void MWorldCommandRunner::RegisterClipboardCommands(MCommands& Commands, const T
     Copy.Inputs = {FWorldCommands::GetEntitiesInput()};
     Copy.Run = MCommands::Bind(Runner, &MWorldCommandRunner::Copy);
     Commands.Register(MoveTemp(Copy));
+
+    FCommandDesc Cut("edit.cut", "Cut");
+    Cut.Category = "Edit";
+    Cut.Description = "Puts entities and their children on the clipboard, and removes them.";
+    Cut.Shortcut = "Ctrl X";
+    Cut.Inputs = {FWorldCommands::GetEntitiesInput()};
+    FAuthoringCommands::RegisterEdit(Commands, MoveTemp(Cut), Runner->Context,
+        MCommands::Bind(Runner, &MWorldCommandRunner::Cut));
 
     FCommandDesc Paste("edit.paste", "Paste");
     Paste.Category = "Edit";

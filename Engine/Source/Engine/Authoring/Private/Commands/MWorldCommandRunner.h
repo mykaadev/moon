@@ -24,6 +24,12 @@ public: // Functions
     /** Registers the commands that change components and their properties */
     static void RegisterComponentCommands(MCommands& Commands, const TSharedPtr<MWorldCommandRunner>& Runner);
 
+    /** Registers the commands that group and ungroup entities */
+    static void RegisterGroupCommands(MCommands& Commands, const TSharedPtr<MWorldCommandRunner>& Runner);
+
+    /** Registers the commands that copy, paste, reset and order whole components */
+    static void RegisterValueCommands(MCommands& Commands, const TSharedPtr<MWorldCommandRunner>& Runner);
+
 private: // Functions
     /** Registers edit.copy and edit.paste */
     static void RegisterClipboardCommands(MCommands& Commands, const TSharedPtr<MWorldCommandRunner>& Runner);
@@ -87,6 +93,42 @@ private: // Functions
 
     /** edit.copy */
     [[nodiscard]] TResult<FCommandResult> Copy(const MCommandArguments& Arguments);
+
+    /** edit.cut */
+    [[nodiscard]] TResult<FCommandResult> Cut(const MCommandArguments& Arguments);
+
+    /** entity.group */
+    [[nodiscard]] TResult<FCommandResult> Group(const MCommandArguments& Arguments);
+
+    /** entity.ungroup */
+    [[nodiscard]] TResult<FCommandResult> Ungroup(const MCommandArguments& Arguments);
+
+    /** The entities of a list that are under no other of it, so each is changed once */
+    [[nodiscard]] static TArray<MEntity> GetRoots(TArrayView<const MEntity> Entities);
+
+    /** Why an entity cannot go under another parent */
+    [[nodiscard]] static TResult<void> CheckCanMove(MEntity Entity);
+
+    /** Puts an entity under Parent, or under none, without moving it in the world */
+    static void MoveUnder(MEntity Entity, MEntity Parent);
+
+    /** component.copy */
+    [[nodiscard]] TResult<FCommandResult> CopyValues(const MCommandArguments& Arguments);
+
+    /** component.paste */
+    [[nodiscard]] TResult<FCommandResult> PasteValues(const MCommandArguments& Arguments);
+
+    /** component.reset */
+    [[nodiscard]] TResult<FCommandResult> ResetValues(const MCommandArguments& Arguments);
+
+    /** component.move */
+    [[nodiscard]] TResult<FCommandResult> MoveBehavior(const MCommandArguments& Arguments);
+
+    /** The component that --component names on Entity */
+    [[nodiscard]] TResult<FComponentPart> GetPart(MEntity Entity, const MCommandArguments& Arguments) const;
+
+    /** Tells the world that values of Entity changed, then gives the result with Message */
+    [[nodiscard]] FCommandResult FinishValues(MEntity Entity, FStringView Message) const;
 
     /** edit.paste */
     [[nodiscard]] TResult<FCommandResult> Paste(const MCommandArguments& Arguments);

@@ -61,11 +61,19 @@ TArray<FMenuItem> FDetails::BuildMoreMenu(MEditor& Editor)
     return Items;
 }
 
-TArray<FMenuItem> FDetails::BuildComponentMenu(const FDetailsComponentView& Block)
+TArray<FMenuItem> FDetails::BuildComponentMenu(MEditor& Editor, const FDetailsComponentView& Block)
 {
     TArray<FMenuItem> Items;
+    if (Editor.GetSelectedEntities().Num() == 1)
+    {
+        FDetailsSteps::AddComponentItems(Items, Editor, Editor.GetSelection(), Block);
+    }
     if (Block.bRemovable)
     {
+        if (!Items.IsEmpty())
+        {
+            Items.Add(FMenus::Separator());
+        }
         FMenuItem Remove = FMenus::Action("Remove", EDetailsAction::RemoveComponent, false, true, Block.Key);
         Remove.Tone = EUITone::Error;
         Items.Add(MoveTemp(Remove));

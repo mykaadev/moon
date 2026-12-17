@@ -94,7 +94,7 @@ public: // Functions
     [[nodiscard]] static TArray<FMenuItem> BuildMoreMenu(class MEditor& Editor);
 
     /** The menu under a component's More button, empty when it has nothing to offer */
-    [[nodiscard]] static TArray<FMenuItem> BuildComponentMenu(const struct FDetailsComponentView& Block);
+    [[nodiscard]] static TArray<FMenuItem> BuildComponentMenu(class MEditor& Editor, const struct FDetailsComponentView& Block);
 
     /** True once after a property's label was right-clicked, so its menu opens */
     [[nodiscard]] static bool TakePropertyMenuRequest(FDetailsData& Data);

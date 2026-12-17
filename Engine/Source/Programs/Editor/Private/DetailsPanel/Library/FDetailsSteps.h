@@ -61,6 +61,9 @@ public: // Functions
     [[nodiscard]] static FMenuItem GetResetItem(
         class MEditor& Editor, const struct FPropertyTarget& Target, const FString& Path, const FString& Reference);
 
+    /** Adds Reset, Copy, Paste Values and, for a behavior, Move Up and Move Down */
+    static void AddComponentItems(TArray<FMenuItem>& Items, class MEditor& Editor, MEntity Entity, const struct FDetailsComponentView& Block);
+
     /** The property menu's Copy and Paste, for the property at Path of the entity Reference */
     static void AddValueItems(TArray<FMenuItem>& Items, class MEditor& Editor, const struct FPropertyInfo& Property,
         const FString& Path, const FString& Reference);

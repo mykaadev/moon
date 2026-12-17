@@ -7,6 +7,7 @@
 #include "Commands/Library/FWorldCommands.h"
 #include "Commands/MCommandArguments.h"
 #include "Common/Library/FAssetPlacement.h"
+#include "Common/Library/FSelectionCommands.h"
 #include "Components/Data/Components.h"
 #include "ContentBrowserPanel/Library/FContentBrowser.h"
 #include "DetailsPanel/Library/FDetails.h"
@@ -364,11 +365,14 @@ TArray<FMenuItem> FMainWindow::BuildEditMenu(MEditor& Editor)
     Items.Add(Action("Undo History\xE2\x80\xA6", EMainWindowAction::FocusPanel, FEditorPanels::History.GetText()));
     Items.Add(FMenus::Separator());
     const bool bSelected = Editor.GetSelection().IsValid();
+    Items.Add(FMenus::ForSelection(FMenus::Command(Editor, "edit.cut"), bSelected));
     Items.Add(FMenus::ForSelection(FMenus::Command(Editor, "edit.copy"), bSelected));
     Items.Add(FMenus::Paste(Editor));
     Items.Add(FMenus::ForSelection(FMenus::Command(Editor, "entity.duplicate"), bSelected));
     Items.Add(FMenus::ForSelection(FMenus::Command(Editor, "outliner.rename"), bSelected));
     Items.Add(FMenus::ForSelection(FMenus::Command(Editor, "entity.delete"), bSelected));
+    Items.Add(FMenus::Separator());
+    FSelectionCommands::AddSelectMenu(Items, Editor);
     Items.Add(FMenus::Separator());
     Items.Add(FMenus::Command(Editor, "settings.open"));
     return Items;
@@ -394,6 +398,8 @@ TArray<FMenuItem> FMainWindow::BuildEntityMenu(MEditor& Editor)
     FMenus::AddEditPrefab(Items, Editor, Entity);
     Items.Add(FMenus::BrowseToAsset(Editor, FAssetPlacement::FindAssetOf(Entity)));
     Items.Add(FMenus::ForSelection(FMenus::Command(Editor, "view.focus"), bSelected));
+    Items.Add(FMenus::Separator());
+    FSelectionCommands::AddEntityItems(Items, Editor);
     Items.Add(FMenus::Separator());
     if (bSelected)
     {

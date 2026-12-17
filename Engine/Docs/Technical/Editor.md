@@ -97,6 +97,25 @@ A prefab opens in its own tab, next to the scene. To learn about the two, refer 
 
 Click an entity in the viewport or in the **Outliner**. Hold `Ctrl` to add or remove one. In the **Outliner**, hold `Shift` to select all entities between two clicks.
 
+**Edit > Select** has the rest: all, none, the others, and the selection you had before. Right-click an entity and use **Select Same** to get every entity of its type or with its asset.
+
+### Group entities
+
+1. Select the entities.
+2. Press `Ctrl G`. They go under a new entity, and move as one.
+
+`Ctrl Shift G` takes them out again. Nothing moves in the scene.
+
+### Hide and lock
+
+| Keys | What they do |
+| --- | --- |
+| `H` | Hide the selected entities, or show them |
+| `Shift H` | Show only the selected entities |
+| `Alt H` | Show everything |
+
+**Visibility > Lock** keeps a click in the viewport from picking an entity. The **Outliner** still selects it. The game never changes: it draws hidden entities.
+
 ### Move, rotate and scale
 
 1. Select the entity.
@@ -124,7 +143,14 @@ Press `End` to put the selected entity on the floor below it.
 
 The fields for an asset and for an entity open the same kind of list. The arrow keys move in it, and `Esc` closes it.
 
-Right-click a value to copy it, paste it, or set it back to its default. To remove a component, use the menu on its header.
+Right-click a value to copy it, paste it, or set it back to its default.
+
+The menu on a component's header does the same for all its values:
+
+- **Reset** gives the defaults, or on a prefab instance the prefab's values.
+- **Copy** and **Paste Values** take them to the same component of another entity.
+- **Move Up** and **Move Down** change the order in which behaviors run.
+- **Remove** takes the component off.
 
 ### Put a camera where you look
 
@@ -132,7 +158,7 @@ Use **Camera from View** to make a camera at your view. To move a camera that ex
 
 ### Copy and delete
 
-Use `Ctrl C`, `Ctrl V`, `Ctrl D` and `Del`. You cannot delete one entity out of a prefab instance. Open the prefab and delete it there.
+Use `Ctrl X`, `Ctrl C`, `Ctrl V`, `Ctrl D` and `Del`. You cannot delete one entity out of a prefab instance. Open the prefab and delete it there.
 
 ## Play
 
@@ -205,9 +231,12 @@ To change a shortcut, open **Edit > Settings… > Keyboard Shortcuts**, click it
 | `Ctrl Q` | Quit |
 | **Edit** | |
 | `Ctrl Z`, `Ctrl Y` | Undo, redo |
-| `Ctrl C`, `Ctrl V` | Copy, paste |
+| `Ctrl X`, `Ctrl C`, `Ctrl V` | Cut, copy, paste |
 | `Ctrl D`, `Del` | Duplicate, delete |
 | `F2` | Rename the selected entity |
+| `Ctrl A`, `Ctrl Shift A`, `Ctrl I` | Select all, none, the others |
+| `Ctrl Alt Z`, `Ctrl Alt Y` | The selection before, the selection after |
+| `Ctrl G`, `Ctrl Shift G` | Group, ungroup |
 | `Ctrl Shift N` | Create an entity |
 | `Ctrl K` | Search for a command and run it |
 | `Ctrl ,` | Settings |

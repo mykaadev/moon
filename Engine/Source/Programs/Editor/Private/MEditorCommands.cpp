@@ -8,6 +8,7 @@
 #include "Commands/Library/FAuthoringCommands.h"
 #include "Commands/Library/FWorldCommands.h"
 #include "Common/Library/FAssetPlacement.h"
+#include "Common/Library/FSelectionCommands.h"
 #include "Console/MConsole.h"
 #include "ContentBrowserPanel/Library/FContentBrowser.h"
 #include "ContentBrowserPanel/UI/SContentBrowserPanel.h"
@@ -29,6 +30,7 @@ void MEditor::RegisterCommands()
     AuthoringContext = MakeAuthoringContext();
     FAuthoringCommands::RegisterAll(*Commands, AuthoringContext);
     RegisterEditCommands();
+    FSelectionCommands::Register(*this, *Commands);
     RegisterPlayCommands();
     RegisterRunCommands();
     RegisterProjectCommands();

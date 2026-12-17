@@ -179,7 +179,9 @@ TArray<FContentKeyView> FContentBrowser::GetKeys(MEditor& Editor)
         {"entity.duplicate", EContentAction::Duplicate},
         {"entity.create", EContentAction::NewFolder},
         {"edit.copy", EContentAction::Copy},
+        {"edit.cut", EContentAction::Cut},
         {"edit.paste", EContentAction::Paste},
+        {"select.all", EContentAction::SelectAll},
         {"edit.undo", EContentAction::Undo},
         {"edit.redo", EContentAction::Redo},
     };
@@ -192,8 +194,6 @@ TArray<FContentKeyView> FContentBrowser::GetKeys(MEditor& Editor)
             Keys.Add(FContentKeyView(Pair.Action, Command->Shortcut));
         }
     }
-    Keys.Add(FContentKeyView(EContentAction::Cut, "Ctrl X"));
-    Keys.Add(FContentKeyView(EContentAction::SelectAll, "Ctrl A"));
     return Keys;
 }
 

@@ -65,6 +65,12 @@ public: // Functions
     /** Adds Root, then every authored entity under it, to List, each once */
     static void AddHierarchy(MEntity Root, TArray<MEntity>& List);
 
+    /** What copied values start with, before the name of their component */
+    static constexpr FStringView ValuesHeader = "# Moon values of ";
+
+    /** The component whose values a clipboard text holds, such as FSpriteComponent; empty without */
+    [[nodiscard]] static FString GetCopiedComponent(FStringView Text);
+
     /** The --entity input that most commands take */
     [[nodiscard]] static FCommandInput GetEntityInput();
 

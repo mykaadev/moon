@@ -5,6 +5,7 @@
 #include "Commands/MCommandArguments.h"
 #include "Common/Library/FAssetPlacement.h"
 #include "Common/Library/FEntityIcons.h"
+#include "Common/Library/FSelectionCommands.h"
 #include "Components/Data/Components.h"
 #include "Debug/MDebugDraw.h"
 #include "MEditor.h"
@@ -320,9 +321,12 @@ void FViewportMenus::AddSelectionItems(TArray<FMenuItem>& Items, MEditor& Editor
     }
     Items.Add(FMenus::Separator());
     Items.Add(FMenus::Command(Editor, "entity.duplicate"));
+    Items.Add(FMenus::Command(Editor, "edit.cut"));
     Items.Add(FMenus::Command(Editor, "edit.copy"));
     Items.Add(FMenus::Paste(Editor));
     Items.Add(FMenus::Command(Editor, "entity.delete", {}, {}, EUITone::Error));
+    Items.Add(FMenus::Separator());
+    FSelectionCommands::AddEntityItems(Items, Editor);
     Items.Add(FMenus::Separator());
     Items.Add(FMenus::Command(Editor, "view.snapToFloor"));
     FMenus::AddPrefabItems(Items, Editor, Selected);

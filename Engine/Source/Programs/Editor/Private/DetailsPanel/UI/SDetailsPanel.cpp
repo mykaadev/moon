@@ -244,14 +244,14 @@ bool SDetailsPanel::DrawComponentHeader(const FDetailsComponentView& Block)
         SUI::SameLine(2.0f);
     }
     SUI::Heading(Block.DisplayName);
-    const TArray<FMenuItem> Items = FDetails::BuildComponentMenu(Block);
+    const TArray<FMenuItem> Items = FDetails::BuildComponentMenu(Editor, Block);
     if (Items.IsEmpty())
     {
         return true;
     }
     SUI::SameLine();
     SUI::AlignRight(SUI::GetFieldHeight());
-    if (SUI::IconButton(EUIIcon::Ellipsis, FString::Format("More\nRemove {}.", Block.DisplayName)))
+    if (SUI::IconButton(EUIIcon::Ellipsis, "More\nReset, copy, paste values and remove."))
     {
         SUI::OpenPopupMenu("Details.Component");
     }

@@ -408,6 +408,39 @@ void FDetailsSteps::AddValueItems(TArray<FMenuItem>& Items, MEditor& Editor, con
         MCommandArguments().SetArgument("entity", Reference).SetArgument("path", Path).SetArgument("value", Clipboard), "Paste"));
 }
 
+void FDetailsSteps::AddComponentItems(TArray<FMenuItem>& Items, MEditor& Editor, MEntity Entity, const FDetailsComponentView& Block)
+{
+    const MCommandArguments OnComponent =
+        MCommandArguments().SetArgument("entity", FWorldCommands::GetReference(Entity)).SetArgument("component", Block.Key);
+    Items.Add(FMenus::Command(Editor, "component.reset", OnComponent, "Reset"));
+    Items.Add(FMenus::Separator());
+    Items.Add(FMenus::Command(Editor, "component.copy", OnComponent, "Copy"));
+    const FString Copied = FWorldCommands::GetCopiedComponent(SUI::GetClipboard());
+    if (Copied == Block.Struct->Name)
+    {
+        Items.Add(FMenus::Command(Editor, "component.paste", OnComponent, "Paste Values"));
+    }
+    else
+    {
+        const FComponentType* const Other = Copied.IsEmpty() ? nullptr : Editor.GetApplication().GetComponentTypes().FindByAnyName(Copied);
+        Items.Add(FMenus::Unavailable("Paste Values", Other != nullptr
+                ? FString::Format("The copied values are from {}.", Other->Struct->DisplayName)
+                : FString::Format("Copy a {} first.", Block.DisplayName)));
+    }
+    if (!Block.bBehavior)
+    {
+        return;
+    }
+
+    // Behaviors run from top to bottom
+    const TArray<MBehavior*> Behaviors = Entity.GetBehaviors();
+    Items.Add(FMenus::Separator());
+    Items.Add(Behaviors[0] == Block.Component ? FMenus::Unavailable("Move Up", "It is already first.")
+                                              : FMenus::Command(Editor, "component.move", MCommandArguments(OnComponent).SetArgument("to", "up"), "Move Up"));
+    Items.Add(Behaviors.Last() == Block.Component ? FMenus::Unavailable("Move Down", "It is already last.")
+                                                  : FMenus::Command(Editor, "component.move", MCommandArguments(OnComponent).SetArgument("to", "down"), "Move Down"));
+}
+
 TOptional<FMenuItem> FDetailsSteps::GetPrefabItem(
     const FDetailsData& Data, MEditor& Editor, const FPropertyTarget& Target, const FString& Reference)
 {

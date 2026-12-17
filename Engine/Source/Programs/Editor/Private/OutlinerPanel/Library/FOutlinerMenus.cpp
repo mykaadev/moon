@@ -3,6 +3,7 @@
 #include "Commands/Library/FWorldCommands.h"
 #include "Common/Library/FAssetPlacement.h"
 #include "Common/Library/FEntityIcons.h"
+#include "Common/Library/FSelectionCommands.h"
 #include "Components/Data/Components.h"
 #include "DetailsPanel/Library/FDetails.h"
 #include "MEditor.h"
@@ -93,11 +94,13 @@ TArray<FMenuItem> FOutliner::BuildEntityMenu(FOutlinerData& Data, MEditor& Edito
     }
     Items.Add(FMenus::Command(Editor, "entity.duplicate",
         bMany ? MCommandArguments() : MCommandArguments().SetArgument("entity", Reference)));
+    Items.Add(FMenus::Command(Editor, "edit.cut", MCommandArguments().SetArgument("entities", TargetList)));
     Items.Add(FMenus::Command(Editor, "edit.copy", MCommandArguments().SetArgument("entities", TargetList)));
     Items.Add(FMenus::Paste(Editor));
     Items.Add(FMenus::Command(Editor, "entity.delete", MCommandArguments().SetArgument("entities", TargetList), {}, EUITone::Error));
 
     Items.Add(FMenus::Separator());
+    FSelectionCommands::AddEntityItems(Items, Editor);
     FOutlinerSteps::AddMoveToFolderItems(Items, Data, Editor, Entity, TargetList);
     FMenus::AddPrefabItems(Items, Editor, Entity, !bMany);
     FMenus::AddExtensions(

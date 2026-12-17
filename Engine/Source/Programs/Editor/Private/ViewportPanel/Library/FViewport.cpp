@@ -470,7 +470,7 @@ MEntity FViewport::Pick(FViewportData& Data, MEditor& Editor, FVector2 Screen, c
     for (int32 Index = Quads.Num() - 1; Index >= 0; --Index)
     {
         const FSpriteQuad& Quad = Quads[Index];
-        if (Quad.bBehind)
+        if (Quad.bBehind || Editor.IsLockedInEditor(Quad.Entity))
         {
             continue;
         }
@@ -488,7 +488,7 @@ MEntity FViewport::Pick(FViewportData& Data, MEditor& Editor, FVector2 Screen, c
     float BestDistance = Reach;
     const auto Consider = [&Editor, &Pane, Screen, &Best, &BestDistance](MEntity Entity, const FTransformComponent& Transform)
     {
-        if (Editor.IsHiddenInEditor(Entity))
+        if (Editor.IsHiddenInEditor(Entity) || Editor.IsLockedInEditor(Entity))
         {
             return;
         }

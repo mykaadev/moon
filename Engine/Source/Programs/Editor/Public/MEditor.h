@@ -131,7 +131,25 @@ public: // Functions
     [[nodiscard]] bool IsHiddenInEditor(MEntity Entity) const;
 
     /** Hides Entity in the editor's viewport, or shows it again */
-    void ToggleHiddenInEditor(MEntity Entity);
+    void SetHiddenInEditor(MEntity Entity, bool bHidden);
+
+    /** Hides these entities in the editor's viewport, and shows every other */
+    void HideOnly(TArrayView<const MEntity> Entities);
+
+    /** True when the viewport cannot pick Entity, because it or one of its parents is locked */
+    [[nodiscard]] bool IsLockedInEditor(MEntity Entity) const;
+
+    /** Keeps the viewport from picking Entity, or lets it again */
+    void SetLockedInEditor(MEntity Entity, bool bLocked);
+
+    /** The entities that the viewport cannot pick */
+    [[nodiscard]] const TArray<MEntity>& GetLockedInEditor() const { return LockedInEditor; }
+
+    /** Selects what was selected before, or with bForward what was after; false when there is nothing */
+    bool StepSelection(bool bForward);
+
+    /** True when StepSelection has a selection to go to */
+    [[nodiscard]] bool CanStepSelection(bool bForward) const { return !(bForward ? SelectedAfter : SelectedBefore).IsEmpty(); }
 
     /** How many times what the editor hides changed, so views know to look again */
     [[nodiscard]] uint32 GetHiddenChanges() const { return HiddenChanges; }
@@ -420,6 +438,15 @@ private: // Variables
 
     /** How many times the selection changed */
     uint64 SelectionSerial = 0;
+
+    /** The earlier selections, the latest last */
+    TArray<TArray<MEntity>> SelectedBefore;
+
+    /** The selections that were stepped back from, the next one last */
+    TArray<TArray<MEntity>> SelectedAfter;
+
+    /** The entities that the viewport cannot pick */
+    TArray<MEntity> LockedInEditor;
 
     /** The numbers of the entities hidden in the editor's viewport */
     TArray<uint32> HiddenInEditor;
