@@ -10,7 +10,10 @@
 
 void MPrefabLibrary::RegisterSubsystem(MComponentRegistry& Types)
 {
-    Types.RegisterSubsystem<MPrefabLibrary>({.Scope = ESubsystemScope::Session, .Phase = EFramePhase::BeforeRender});
+    FSubsystemType Type;
+    Type.Scope = ESubsystemScope::Session;
+    Type.Phase = EFramePhase::BeforeRender;
+    Types.RegisterSubsystem<MPrefabLibrary>(MoveTemp(Type));
 }
 
 void MPrefabLibrary::Initialize(MSession& Session)
@@ -91,7 +94,10 @@ TResult<void> MPrefabLibrary::Read(FAssetId Prefab, FLoadedPrefab& Into)
     ENGINE_RETURN_IF_ERROR(Root);
     for (const MEntity Entity : Into.World->GetAuthoredEntities())
     {
-        Into.Members.Add({.Path = MakePath(Entity, Root->GetId()), .Entity = Entity});
+        FPrefabMember Member;
+        Member.Path = MakePath(Entity, Root->GetId());
+        Member.Entity = Entity;
+        Into.Members.Add(MoveTemp(Member));
     }
     Into.Members.Sort([](const FPrefabMember& A, const FPrefabMember& B)
     {
@@ -308,7 +314,11 @@ TResult<MEntity> MPrefabLibrary::Instantiate(MWorld& World, FAssetId Prefab, MEn
     {
         const MEntity Entity = World.CreateEntity(Member.Entity.GetName());
         Entity.SetId(*Ids.Find(Member.Entity.GetId()));
-        Entity.AddComponent<FPrefabLinkComponent>({.Prefab = Prefab, .Path = Member.Path, .Root = Id});
+        FPrefabLinkComponent Link;
+        Link.Prefab = Prefab;
+        Link.Path = Member.Path;
+        Link.Root = Id;
+        Entity.AddComponent(MoveTemp(Link));
         FScene::CopyEntity(Member.Entity, Entity, *Types, Ids);
         Sources.Add(Member.Entity);
         Made.Add(Entity);

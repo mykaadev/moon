@@ -16,13 +16,13 @@ public: // Functions
     /** The 2D position of a world location */
     [[nodiscard]] constexpr FVector2 ToPlane(const FVector& Location) const
     {
-        return Plane == EScenePlane::Side ? FVector2{Location.Y, Location.Z} : FVector2{Location.Y, Location.X};
+        return Plane == EScenePlane::Side ? FVector2(Location.Y, Location.Z) : FVector2(Location.Y, Location.X);
     }
 
     /** The world location of a 2D position, at Depth */
     [[nodiscard]] constexpr FVector FromPlane(FVector2 Position, float Depth = 0.0f) const
     {
-        return Plane == EScenePlane::Side ? FVector{Depth, Position.X, Position.Y} : FVector{Position.Y, Position.X, Depth};
+        return Plane == EScenePlane::Side ? FVector(Depth, Position.X, Position.Y) : FVector(Position.Y, Position.X, Depth);
     }
 
     /** How far a world location lies off the plane */

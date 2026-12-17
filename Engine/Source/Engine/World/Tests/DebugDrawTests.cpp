@@ -10,12 +10,30 @@
 
 #include <doctest/doctest.h>
 
+// The categories that these tests make again and again
+class FDebugDrawTest final
+{
+public: // Functions
+    FDebugDrawTest() = delete;
+
+    /** A view mode named Name, written as Label in menus */
+    [[nodiscard]] static FDebugCategory MakeMode(FName Name, FStringView Label)
+    {
+        FDebugCategory Mode(Name, Label, "View Mode");
+        Mode.bMode = true;
+        return Mode;
+    }
+
+    /** The overlay of AI paths, white */
+    [[nodiscard]] static FDebugCategory MakePaths() { return FDebugCategory("ai.paths", "AI Paths", "Gameplay"); }
+};
+
 TEST_CASE("Debug drawing keeps shapes only in categories that are on, until the next fixed step")
 {
     TUniquePtr<MWorld> World = MWorld::Create();
     MDebugDraw& Debug = World->AddSubsystem<MDebugDraw>(ETickGroup::PrePhysics);
-    Debug.AddCategory({.Name = "ai.paths", .Label = "AI Paths", .Group = "Gameplay", .Color = FColor::FromHex(0xF2A27E)});
-    Debug.AddCategory({.Name = "ai.goals", .Label = "AI Goals", .Group = "Gameplay", .Color = FColor::FromHex(0x7DCB9A)});
+    Debug.AddCategory(FDebugCategory("ai.paths", "AI Paths", "Gameplay", FColor::FromHex(0xF2A27E)));
+    Debug.AddCategory(FDebugCategory("ai.goals", "AI Goals", "Gameplay", FColor::FromHex(0x7DCB9A)));
     Debug.Line("ai.paths", FVector::Zero(), {100.0f, 0.0f, 0.0f});
     CHECK(Debug.GetShapes().IsEmpty());
 
@@ -33,10 +51,10 @@ TEST_CASE("Debug modes are exclusive, and the shown list leaves them out")
 {
     TUniquePtr<MWorld> World = MWorld::Create();
     MDebugDraw& Debug = World->AddSubsystem<MDebugDraw>(ETickGroup::PrePhysics);
-    Debug.AddCategory({.Name = "lit", .Label = "Lit", .Group = "View Mode", .bMode = true});
-    Debug.AddCategory({.Name = "unlit", .Label = "Unlit", .Group = "View Mode", .bMode = true});
-    Debug.AddCategory({.Name = "wireframe", .Label = "Wireframe", .Group = "View Mode", .bMode = true});
-    Debug.AddCategory({.Name = "colliders", .Label = "Colliders", .Group = "Physics"});
+    Debug.AddCategory(FDebugDrawTest::MakeMode("lit", "Lit"));
+    Debug.AddCategory(FDebugDrawTest::MakeMode("unlit", "Unlit"));
+    Debug.AddCategory(FDebugDrawTest::MakeMode("wireframe", "Wireframe"));
+    Debug.AddCategory(FDebugCategory("colliders", "Colliders", "Physics"));
     CHECK(Debug.GetMode() == "lit");
 
     // Choosing a mode switches the one before off; overlays stay
@@ -66,8 +84,8 @@ TEST_CASE("A shown list set before its categories are added reads back the same"
     TUniquePtr<MWorld> World = MWorld::Create();
     MDebugDraw& Debug = World->AddSubsystem<MDebugDraw>(ETickGroup::PrePhysics);
     Debug.SetShownList("ai.paths,contacts");
-    Debug.AddCategory({.Name = "contacts", .Label = "Contacts", .Group = "Physics"});
-    Debug.AddCategory({.Name = "ai.paths", .Label = "AI Paths", .Group = "Gameplay"});
+    Debug.AddCategory(FDebugCategory("contacts", "Contacts", "Physics"));
+    Debug.AddCategory(FDebugDrawTest::MakePaths());
     CHECK(Debug.IsShown("contacts"));
     CHECK(Debug.GetShownList() == "ai.paths,contacts");
 }
@@ -75,7 +93,7 @@ TEST_CASE("A shown list set before its categories are added reads back the same"
 TEST_CASE("The session's debug drawing shows what debug.Show names as it starts and after each change")
 {
     MSettings Settings;
-    static_cast<void>(Settings.Register<FWorldDebugSettings>({.Prefix = "debug", .Section = "Debug"}));
+    static_cast<void>(Settings.Register<FWorldDebugSettings>());
     REQUIRE(Settings.SetValue("debug.Show", "colliders", ESettingLayer::Project).IsOk());
     MSession Session;
     Session.Seed(Settings);
@@ -113,7 +131,7 @@ TEST_CASE("A debug shape whose time is not a number goes at the next fixed step"
 {
     TUniquePtr<MWorld> World = MWorld::Create();
     MDebugDraw& Debug = World->AddSubsystem<MDebugDraw>(ETickGroup::PrePhysics);
-    Debug.AddCategory({.Name = "ai.paths", .Label = "AI Paths", .Group = "Gameplay"});
+    Debug.AddCategory(FDebugDrawTest::MakePaths());
     Debug.SetShown("ai.paths", true);
     Debug.Line("ai.paths", FVector::Zero(), {100.0f, 0.0f, 0.0f}, FMath::Sqrt(-1.0f));
     REQUIRE(Debug.GetShapes().Num() == 1);
@@ -165,8 +183,8 @@ TEST_CASE("Line builders make a box of twelve different edges, a triangle of thr
 TEST_CASE("The session's debug drawing keeps shapes outside Shipping, and stays empty in Shipping")
 {
     MRegistries Registries;
-    Registries.AddRegistry<MDebugCategories>().Register({.Name = "ai.paths", .Label = "AI Paths", .Group = "Gameplay"});
-    Registries.GetRegistry<MDebugCategories>().Register({.Name = "lit", .Label = "Lit", .Group = "View Mode", .bMode = true});
+    Registries.AddRegistry<MDebugCategories>().Register(FDebugDrawTest::MakePaths());
+    Registries.GetRegistry<MDebugCategories>().Register(FDebugDrawTest::MakeMode("lit", "Lit"));
     MComponentRegistry Types;
     MDebugDraw::RegisterSubsystem(Types);
     MSession Session;

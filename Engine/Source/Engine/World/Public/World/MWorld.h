@@ -561,7 +561,9 @@ SubsystemType& MWorld::AddSubsystem(ETickGroup Group, ArgumentTypes&&... Argumen
     }
     TUniquePtr<SubsystemType> Subsystem = MakeUnique<SubsystemType>(Forward<ArgumentTypes>(Arguments)...);
     SubsystemType& Result = *Subsystem;
-    AddNewSubsystem({.Group = Group, .Subsystem = MoveTemp(Subsystem), .Key = &SubsystemTypeKey<SubsystemType>});
+    FSubsystemEntry Entry(MoveTemp(Subsystem), &SubsystemTypeKey<SubsystemType>);
+    Entry.Group = Group;
+    AddNewSubsystem(MoveTemp(Entry));
     return Result;
 }
 

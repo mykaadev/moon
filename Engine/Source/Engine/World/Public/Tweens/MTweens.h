@@ -39,7 +39,7 @@ private: // Types
         ETweenLoop Loop = ETweenLoop::Restart;
 
         /** The entity it is tied to, when bTiedToEntity */
-        MEntity Entity{};
+        MEntity Entity;
         bool bTiedToEntity = false;
 
         /** Gives the value at a progress from 0 to 1, eased */

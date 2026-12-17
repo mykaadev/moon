@@ -6,7 +6,33 @@
 
 void FWorldAssetTypes::Register(MAssetTypes& AssetTypes)
 {
-    AssetTypes.Register({.Name = Scene, .Extensions = {FScene::FileExtension}, .bFolderAsset = true, .Icon = EUIIcon::Map, .Hue = EUIHue::Blue, .Tone = EUITone::Accent, .Order = 0});
-    AssetTypes.Register({.Name = Prefab, .Extensions = {MPrefabLibrary::FileExtension}, .bFolderAsset = true, .Icon = EUIIcon::Layers, .Hue = EUIHue::Cyan, .Tone = EUITone::Code, .Order = 1});
-    AssetTypes.Register({.Name = Flipbook, .Extensions = {"flipbook"}, .Icon = EUIIcon::Film, .Hue = EUIHue::Teal, .Tone = EUITone::Ok, .Summary = "frames of a sprite sheet", .Order = 3});
+    FAssetTypeDesc SceneDesc;
+    SceneDesc.Name = Scene;
+    SceneDesc.Extensions = {FScene::FileExtension};
+    SceneDesc.bFolderAsset = true;
+    SceneDesc.Icon = EUIIcon::Map;
+    SceneDesc.Hue = EUIHue::Blue;
+    SceneDesc.Tone = EUITone::Accent;
+    SceneDesc.Order = 0;
+    AssetTypes.Register(MoveTemp(SceneDesc));
+
+    FAssetTypeDesc PrefabDesc;
+    PrefabDesc.Name = Prefab;
+    PrefabDesc.Extensions = {MPrefabLibrary::FileExtension};
+    PrefabDesc.bFolderAsset = true;
+    PrefabDesc.Icon = EUIIcon::Layers;
+    PrefabDesc.Hue = EUIHue::Cyan;
+    PrefabDesc.Tone = EUITone::Code;
+    PrefabDesc.Order = 1;
+    AssetTypes.Register(MoveTemp(PrefabDesc));
+
+    FAssetTypeDesc FlipbookDesc;
+    FlipbookDesc.Name = Flipbook;
+    FlipbookDesc.Extensions = {"flipbook"};
+    FlipbookDesc.Icon = EUIIcon::Film;
+    FlipbookDesc.Hue = EUIHue::Teal;
+    FlipbookDesc.Tone = EUITone::Ok;
+    FlipbookDesc.Summary = "frames of a sprite sheet";
+    FlipbookDesc.Order = 3;
+    AssetTypes.Register(MoveTemp(FlipbookDesc));
 }

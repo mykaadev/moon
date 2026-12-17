@@ -19,5 +19,5 @@ struct FComponentPart final
     int32 Index = 0;
 
     /** Its name on the entity, such as "Sprite", or "Spinner-2" for a second behavior of one type */
-    FString Key{};
+    FString Key;
 };

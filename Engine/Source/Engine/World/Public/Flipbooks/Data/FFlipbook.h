@@ -18,11 +18,11 @@ struct FFlipbook final
 {
     /** The sprite sheet */
     MPROPERTY(EditAnywhere, AssetType(FAssetsAssetTypes::Texture))
-    FAssetId Texture{};
+    FAssetId Texture;
 
     /** The size of each frame on the sheet, in pixels */
     MPROPERTY(EditAnywhere, ClampMin(1.0f))
-    FVector2 FrameSize{64.0f, 64.0f};
+    FVector2 FrameSize = FVector2(64.0f, 64.0f);
 
     /** The frames in each row of the sheet */
     MPROPERTY(EditAnywhere, ClampMin(1.0f))

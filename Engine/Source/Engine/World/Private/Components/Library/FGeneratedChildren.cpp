@@ -29,7 +29,7 @@ MEntity FGeneratedChildren::FindOrMake(MEntity Maker, uint64 Key, FStringView Na
 MEntity FGeneratedChildren::Make(MEntity Maker, uint64 Key, FStringView Name)
 {
     const MEntity Child = Maker.GetWorld()->CreateEntity(Name);
-    Child.AddComponent<FGeneratedComponent>({.Key = Key});
+    Child.AddComponent<FGeneratedComponent>().Key = Key;
     Child.AddComponent<FTransformComponent>();
     Child.SetParent(Maker);
     return Child;

@@ -21,8 +21,11 @@ class MAssetTypes;
 //     MComponentRegistry& Types = Registries.GetRegistry<MComponentRegistry>();
 //     Types.Register<FShipComponent>();
 //     Types.Register<MShipController>();
-//     Types.RegisterSubsystem<MShipSpawner>({.Group = ETickGroup::PrePhysics});
 //     Types.RegisterStruct<FShipGameSettings>();
+//
+//     FSubsystemType Type;
+//     Type.Group = ETickGroup::PrePhysics;
+//     Types.RegisterSubsystem<MShipSpawner>(MoveTemp(Type));
 class MComponentRegistry final : public MRegistry
 {
 public: // Functions
@@ -43,15 +46,25 @@ public: // Functions
         {
             return;
         }
+        FComponentType Type;
+        Type.Struct = &Struct;
         if constexpr (TIsDerivedFrom<ComponentType, MBehavior>)
         {
             static_assert(requires { ComponentType(); }, "A behavior that tools add and load needs a constructor without arguments.");
-            Types.Add({.Struct = &Struct, .Find = &FindBehaviorOn<ComponentType>, .Add = &AddBehaviorTo<ComponentType>, .Remove = &RemoveBehaviorFrom<ComponentType>, .IsType = &IsBehaviorOf<ComponentType>, .bBehavior = true});
+            Type.Find = &FindBehaviorOn<ComponentType>;
+            Type.Add = &AddBehaviorTo<ComponentType>;
+            Type.Remove = &RemoveBehaviorFrom<ComponentType>;
+            Type.IsType = &IsBehaviorOf<ComponentType>;
+            Type.bBehavior = true;
         }
         else
         {
-            Types.Add({.Struct = &Struct, .Find = &FindOn<ComponentType>, .Add = &AddTo<ComponentType>, .Remove = &RemoveFrom<ComponentType>, .ConnectAdded = &MWorld::ConnectAdded<ComponentType>});
+            Type.Find = &FindOn<ComponentType>;
+            Type.Add = &AddTo<ComponentType>;
+            Type.Remove = &RemoveFrom<ComponentType>;
+            Type.ConnectAdded = &MWorld::ConnectAdded<ComponentType>;
         }
+        Types.Add(Type);
     }
 
     /** Adds the scene subsystem SubsystemType, which worlds made afterwards make as Type says: at once, or with the first component it is used with. Registering again changes nothing */

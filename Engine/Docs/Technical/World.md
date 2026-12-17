@@ -117,7 +117,7 @@ Most of the time, you spawn a [prefab](ScenesAndPrefabs.md). You can also make a
 
 ```cpp
 MEntity Rock = GetWorld().CreateEntity("Rock");
-Rock.AddComponent<FTransformComponent>().Local.Location = {0.0f, 200.0f, 0.0f};
+Rock.AddComponent<FTransformComponent>().Local.Location = FVector(0.0f, 200.0f, 0.0f);
 Rock.AddBehavior<MBalloon>();
 ```
 
@@ -183,7 +183,7 @@ If the entity has a body, let the physics move it. Refer to [2D Physics](Physics
 Turret.SetParent(Ship);
 ```
 
-The turret now moves with the ship, and `Local` is relative to the ship. `SetParent` does not change `Local`, so the turret can jump to a new place. When the ship goes, the turret goes also. To detach it, call `Turret.SetParent({})`.
+The turret now moves with the ship, and `Local` is relative to the ship. `SetParent` does not change `Local`, so the turret can jump to a new place. When the ship goes, the turret goes also. To detach it, call `Turret.SetParent(MEntity())`.
 
 ### Share data between many entities
 
@@ -216,10 +216,21 @@ The table shows the places to add a subsystem:
 | --- | --- |
 | `World.AddSubsystem<MScore>(Group)` | As long as this world |
 | `Application.GetSession().AddSubsystem<MScore>(Group)` | As long as the program, through each world |
-| `Types.RegisterSubsystem<MScore>({.Group = Group})` in `Register` of your module | As long as its world. Each new world makes its own |
-| `Types.RegisterSubsystem<MScore>({.Scope = ESubsystemScope::Session})` in `Register` of your module | As long as the program. The session makes it when the program starts |
+| `Types.RegisterSubsystem<MScore>(Type)` in `Register` of your module | As long as its world. Each new world makes its own |
+| The same, with `Type.Scope` set to `ESubsystemScope::Session` | As long as the program. The session makes it when the program starts |
 
-A session subsystem registered with a `.Phase`, such as `EFramePhase::AfterWorld`, runs its `OnFrame` once in each frame, with real time, also when no world runs. `Initialize` runs when the session starts and `Deinitialize` when it stops. A world's own subsystem gets `Initialize` when the world makes it, and `Deinitialize` when the world ends; a world made without a session gives it an empty one. In `Initialize`, a subsystem finds the program's services, such as `Session.GetSubsystem<MAudio>()`. A world's own subsystem uses `Session.FindSubsystem` and works without what is missing, as a tool's or a test's session may hold nothing. Its constructor takes no services. A game finds them with `Application.GetSubsystem<MAudio>()`. `OnPaused` runs when the game world pauses and continues. The editor holds the game world while you edit, so a session service that tools use too, such as sound, ignores it.
+`Type` is an `FSubsystemType`. It says when the subsystem runs:
+
+```cpp
+void Register(MRegistries& Registries) override
+{
+    FSubsystemType Type;
+    Type.Group = ETickGroup::PostPhysics;
+    Registries.GetRegistry<MComponentRegistry>().RegisterSubsystem<MScore>(Type);
+}
+```
+
+A session subsystem registered with a `Phase`, such as `EFramePhase::AfterWorld`, runs its `OnFrame` once in each frame, with real time, also when no world runs. `Initialize` runs when the session starts and `Deinitialize` when it stops. A world's own subsystem gets `Initialize` when the world makes it, and `Deinitialize` when the world ends; a world made without a session gives it an empty one. In `Initialize`, a subsystem finds the program's services, such as `Session.GetSubsystem<MAudio>()`. A world's own subsystem uses `Session.FindSubsystem` and works without what is missing, as a tool's or a test's session may hold nothing. Its constructor takes no services. A game finds them with `Application.GetSubsystem<MAudio>()`. `OnPaused` runs when the game world pauses and continues. The editor holds the game world while you edit, so a session service that tools use too, such as sound, ignores it.
 
 A tool that needs only a few session subsystems seeds its objects, adds them with `Session.AddSubsystem<MPrefabLibrary>(EFramePhase::BeforeRender)`, and calls `Session.Start()` with no types. Only the added subsystems start.
 
@@ -329,7 +340,7 @@ A new behavior starts at the next step, not at the moment that you add it.
 | `OnStart(World)` | One time in a world, before its first step |
 | `OnFixedUpdate(World, FixedDeltaTime)` | In each fixed step |
 | `OnUpdate(World, DeltaTime)` | In each frame |
-| `OnEditUpdate(World, DeltaTime)` | In each frame in the editor while you do not play, if you registered the type with `bInEditor = true` |
+| `OnEditUpdate(World, DeltaTime)` | In each frame in the editor while you do not play, if you registered the type with `bInEditor` set to true |
 
 `World` is an `MWorld&`. The functions of a behavior do not have it, because a behavior calls `GetWorld()`.
 

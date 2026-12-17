@@ -181,7 +181,11 @@ TArray<FComponentPart> MComponentRegistry::GetParts(MEntity Entity) const
     {
         if (void* const Component = Type.bBehavior ? nullptr : Type.Find(Entity))
         {
-            Parts.Add({.Type = &Type, .Object = Component, .Key = GetKey(*Type.Struct)});
+            FComponentPart Part;
+            Part.Type = &Type;
+            Part.Object = Component;
+            Part.Key = GetKey(*Type.Struct);
+            Parts.Add(MoveTemp(Part));
         }
     }
     for (MBehavior* const Behavior : Entity.GetBehaviors())
@@ -192,8 +196,13 @@ TArray<FComponentPart> MComponentRegistry::GetParts(MEntity Entity) const
             {
                 continue;
             }
-            const int32 Index = CountParts(Parts, &Type);
-            Parts.Add({.Type = &Type, .Object = dynamic_cast<void*>(Behavior), .Behavior = Behavior, .Index = Index, .Key = GetKey(*Type.Struct, Index)});
+            FComponentPart Part;
+            Part.Type = &Type;
+            Part.Object = dynamic_cast<void*>(Behavior);
+            Part.Behavior = Behavior;
+            Part.Index = CountParts(Parts, &Type);
+            Part.Key = GetKey(*Type.Struct, Part.Index);
+            Parts.Add(MoveTemp(Part));
             break;
         }
     }

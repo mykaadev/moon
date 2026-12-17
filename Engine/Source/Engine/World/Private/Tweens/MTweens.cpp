@@ -4,7 +4,9 @@
 
 void MTweens::RegisterSubsystem(MComponentRegistry& Types)
 {
-    Types.RegisterSubsystem<MTweens>({.Group = ETickGroup::Late});
+    FSubsystemType Type;
+    Type.Group = ETickGroup::Late;
+    Types.RegisterSubsystem<MTweens>(MoveTemp(Type));
 }
 
 FTweenHandle MTweens::Start(FTween Tween)
@@ -14,7 +16,9 @@ FTweenHandle MTweens::Start(FTween Tween)
     Tween.Id = NextId++;
     Tween.Apply(GetProgress(Tween, 0.0f));
     Tweens.Add(MakeUnique<FTween>(MoveTemp(Tween)));
-    return {.Id = Tweens.Last()->Id};
+    FTweenHandle Handle;
+    Handle.Id = Tweens.Last()->Id;
+    return Handle;
 }
 
 float MTweens::GetProgress(const FTween& Tween, float Alpha)

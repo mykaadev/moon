@@ -51,12 +51,15 @@ public: // Functions
         const MEntity Rock = Source->CreateEntity("Rock");
         Rock.SetId(FEntityId::New());
         Rock.AddComponent<FTransformComponent>();
-        Rock.AddComponent<FSpriteComponent>({.Size = {64.0f, 64.0f}, .Tint = FColor::FromHex(0x808080)});
+        FSpriteComponent RockSprite;
+        RockSprite.Size = FVector2(64.0f, 64.0f);
+        RockSprite.Tint = FColor::FromHex(0x808080);
+        Rock.AddComponent(RockSprite);
         Rock.AddBehavior<MPrefabTestSpin>().Speed = 20.0f;
         const MEntity Crystal = Source->CreateEntity("Crystal");
         Crystal.SetId(FEntityId::New());
         Crystal.AddComponent<FTransformComponent>();
-        Crystal.AddComponent<FSpriteComponent>({.Size = {16.0f, 16.0f}});
+        Crystal.AddComponent<FSpriteComponent>().Size = FVector2(16.0f, 16.0f);
         REQUIRE(Crystal.SetParent(Rock));
         if (bSpinAroundCrystal)
         {
@@ -164,7 +167,7 @@ TEST_CASE("A scene saves only an instance's differences, and a prefab change rea
     const TResult<TArray<MEntity>> Read = FScene::ReadObjects(*Loaded, Test.Types, Texts, Test.Library);
     REQUIRE(Read.IsOk());
     CHECK((*Read)[0].GetComponent<FSpriteComponent>().Tint == FColor::FromHex(0xFF0000));
-    CHECK((*Read)[0].GetComponent<FSpriteComponent>().Size == FVector2{64.0f, 64.0f});
+    CHECK((*Read)[0].GetComponent<FSpriteComponent>().Size == FVector2(64.0f, 64.0f));
     CHECK((*Read)[0].GetComponent<FTransformComponent>().Local.Location.X == 100.0f);
     CHECK((*Read)[1].GetComponent<FSpriteComponent>().Tint == FColor::FromHex(0x00FF00));
     CHECK(MPrefabLibrary::GetInstanceEntities((*Read)[1]).Num() == 2);
@@ -231,7 +234,7 @@ TEST_CASE("What an instance changes on its other entities is saved by path, and 
     CHECK(ReadCrystal.GetName() == "Big Crystal");
     CHECK_FALSE(ReadCrystal.IsActiveSelf());
     CHECK(ReadCrystal.GetComponent<FSpriteComponent>().Tint == FColor::FromHex(0xFF8040));
-    CHECK(ReadCrystal.GetComponent<FSpriteComponent>().Size == FVector2{16.0f, 16.0f});
+    CHECK(ReadCrystal.GetComponent<FSpriteComponent>().Size == FVector2(16.0f, 16.0f));
     CHECK(FScene::WriteObject((*Read)[0], Test.Types, Test.Library) == Text);
 }
 

@@ -14,13 +14,13 @@ struct FEntityId final
 {
 public: // Functions
     /** A new, unique id */
-    [[nodiscard]] static FEntityId New() { return FEntityId{FGuid::NewGuid()}; }
+    [[nodiscard]] static FEntityId New() { return FEntityId(FGuid::NewGuid()); }
 
     /** The id from its text, such as "ea3b9f24-4ea5-42b4-83fe-a34c820cba11", or nothing */
     [[nodiscard]] static TOptional<FEntityId> Parse(FStringView Text)
     {
         const TOptional<FGuid> Guid = FGuid::Parse(Text);
-        return Guid.IsSet() ? TOptional<FEntityId>(FEntityId{Guid.GetValue()}) : TOptional<FEntityId>();
+        return Guid.IsSet() ? TOptional<FEntityId>(FEntityId(Guid.GetValue())) : TOptional<FEntityId>();
     }
 
     /**
@@ -70,5 +70,5 @@ public: // Functions
 
 public: // Variables
     /** The GUID */
-    FGuid Guid{};
+    FGuid Guid;
 };

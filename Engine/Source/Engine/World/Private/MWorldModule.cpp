@@ -25,7 +25,7 @@ public: // Functions
         Registries.AddRegistry<MDebugCategories>().RegisterPhysics();
         MFlipbooks::RegisterComponents(Types);
 #if !ENGINE_BUILD_SHIPPING
-        static_cast<void>(Registries.GetRegistry<MSettings>().Register<FWorldDebugSettings>({.Prefix = FString(FWorldDebugSettings::Prefix), .Section = "Debug"}));
+        static_cast<void>(Registries.GetRegistry<MSettings>().Register<FWorldDebugSettings>());
 #endif
         MDebugDraw::RegisterSubsystem(Types);
 

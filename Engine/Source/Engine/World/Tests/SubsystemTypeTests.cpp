@@ -112,18 +112,21 @@ public: // Functions
         Log.Clear();
         Types.Register<FUsedTestComponent>();
         Types.Register<FOtherUsedTestComponent>();
-        Types.RegisterSubsystem<MOtherUsedTestSubsystem>({
-            .Group = ETickGroup::PrePhysics,
-            .UsedWith = {&FReflection::GetStruct<FOtherUsedTestComponent>()},
-        });
-        Types.RegisterSubsystem<MUsedTestSubsystem>({
-            .Group = ETickGroup::PrePhysics,
-            .UsedWith = {&FReflection::GetStruct<FUsedTestComponent>()},
-            .bInEditor = true,
-        });
-        Types.RegisterSubsystem<MEveryWorldTestSubsystem>({
-            .Group = ETickGroup::PrePhysics,
-        });
+
+        FSubsystemType OtherUsed;
+        OtherUsed.Group = ETickGroup::PrePhysics;
+        OtherUsed.UsedWith = {&FReflection::GetStruct<FOtherUsedTestComponent>()};
+        Types.RegisterSubsystem<MOtherUsedTestSubsystem>(MoveTemp(OtherUsed));
+
+        FSubsystemType Used;
+        Used.Group = ETickGroup::PrePhysics;
+        Used.UsedWith = {&FReflection::GetStruct<FUsedTestComponent>()};
+        Used.bInEditor = true;
+        Types.RegisterSubsystem<MUsedTestSubsystem>(MoveTemp(Used));
+
+        FSubsystemType EveryWorld;
+        EveryWorld.Group = ETickGroup::PrePhysics;
+        Types.RegisterSubsystem<MEveryWorldTestSubsystem>(MoveTemp(EveryWorld));
     }
 
 public: // Variables
@@ -172,10 +175,10 @@ TEST_CASE("A registered subsystem made in the middle of a step starts in time fo
     Types.Register<FUsedTestComponent>();
     TArray<FString>& Log = MLoggingSubsystem::Log;
     Log.Clear();
-    Types.RegisterSubsystem<MUsedTestSubsystem>({
-        .Group = ETickGroup::Physics,
-        .UsedWith = {&FReflection::GetStruct<FUsedTestComponent>()},
-    });
+    FSubsystemType Used;
+    Used.Group = ETickGroup::Physics;
+    Used.UsedWith = {&FReflection::GetStruct<FUsedTestComponent>()};
+    Types.RegisterSubsystem<MUsedTestSubsystem>(MoveTemp(Used));
     TUniquePtr<MWorld> World = MWorld::Create(&Types);
     World->AddSubsystem<MSpawningTestSubsystem>(ETickGroup::PrePhysics);
     World->FixedUpdate(1.0f / 60.0f);
@@ -261,11 +264,11 @@ public: // Functions
     MGeneratorTestTypes()
     {
         Types.Register<FGeneratorTestComponent>();
-        Types.RegisterSubsystem<MGeneratorTestSubsystem>({
-            .Group = ETickGroup::PostPhysics,
-            .UsedWith = {&FReflection::GetStruct<FGeneratorTestComponent>()},
-            .bInEditor = true,
-        });
+        FSubsystemType Generator;
+        Generator.Group = ETickGroup::PostPhysics;
+        Generator.UsedWith = {&FReflection::GetStruct<FGeneratorTestComponent>()};
+        Generator.bInEditor = true;
+        Types.RegisterSubsystem<MGeneratorTestSubsystem>(MoveTemp(Generator));
     }
 
     /** How many generated children Source has */

@@ -10,12 +10,15 @@
 // or in Phase with real time whether or not a world runs. Either finds the services it needs in
 // its Initialize, through the session
 //
-//     Types.RegisterSubsystem<MFlipbooks>({
-//         .Group = ETickGroup::Late,
-//         .UsedWith = {&FReflection::GetStruct<FFlipbookComponent>()},
-//     });
-//     Types.RegisterSubsystem<MTweens>({.Group = ETickGroup::Late});
-//     Types.RegisterSubsystem<MMusic>({.Scope = ESubsystemScope::Session, .Phase = EFramePhase::AfterWorld});
+//     FSubsystemType Flipbooks;
+//     Flipbooks.Group = ETickGroup::Late;
+//     Flipbooks.UsedWith = {&FReflection::GetStruct<FFlipbookComponent>()};
+//     Types.RegisterSubsystem<MFlipbooks>(MoveTemp(Flipbooks));
+//
+//     FSubsystemType Music;
+//     Music.Scope = ESubsystemScope::Session;
+//     Music.Phase = EFramePhase::AfterWorld;
+//     Types.RegisterSubsystem<MMusic>(MoveTemp(Music));
 struct FSubsystemType final
 {
     /** Whether each world makes it or the session makes one */
@@ -25,10 +28,10 @@ struct FSubsystemType final
     ETickGroup Group = ETickGroup::PrePhysics;
 
     /** For a session subsystem, the frame phase it runs in through OnFrame instead of a world's Group */
-    TOptional<EFramePhase> Phase{};
+    TOptional<EFramePhase> Phase;
 
     /** The components that make a world need it; empty for every world */
-    TArray<const struct FStructInfo*> UsedWith{};
+    TArray<const struct FStructInfo*> UsedWith;
 
     /** True when the editor's worlds make it too: its OnEditUpdate runs between steps and its debug shapes draw */
     bool bInEditor = false;

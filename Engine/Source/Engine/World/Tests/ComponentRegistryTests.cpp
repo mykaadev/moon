@@ -31,7 +31,7 @@ struct FRegistryTestLink final
 {
     /** The entity it points at */
     MPROPERTY(EditAnywhere)
-    FEntityRef Target{};
+    FEntityRef Target;
 };
 
 // A component with entity references inside a list of structs

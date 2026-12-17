@@ -90,7 +90,7 @@ void MWorld::UpdateWorldTransforms([[maybe_unused]] bool bCheckStale)
     }
     (void)TakeList(TransformChanges);
 #if ENGINE_BUILD_DEBUG
-    const MEntity Stale = bCheckStale ? FindStaleTransform() : MEntity{};
+    const MEntity Stale = bCheckStale ? FindStaleTransform() : MEntity();
     ENGINE_CHECKF(!Stale.IsValid(), "'{}' moved without being marked as changed. Change components with Edit, or call MarkChanged after writing them another way.", Stale.GetName());
 #endif
 }

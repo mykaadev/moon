@@ -10,7 +10,7 @@
 //
 //     void Register(MRegistries& Registries) override
 //     {
-//         Registries.GetRegistry<MDebugCategories>().Register({.Name = "ai.paths", .Label = "AI Paths", .Group = "Gameplay"});
+//         Registries.GetRegistry<MDebugCategories>().Register(FDebugCategory("ai.paths", "AI Paths", "Gameplay"));
 //     }
 class MDebugCategories final : public TKeyedRegistry<FDebugCategory, &FDebugCategory::Name>
 {

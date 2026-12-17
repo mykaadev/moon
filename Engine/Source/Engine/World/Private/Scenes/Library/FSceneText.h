@@ -36,6 +36,9 @@ public: // Functions
     [[nodiscard]] static TResult<MEntity> ReadObject(MWorld& World, const MComponentRegistry& Types, FStringView Object, MPrefabLibrary* Prefabs, FString& OutParent);
 
 private:
+    /** What an instance's Overrides table holds of Entity besides its components, as Entity is now */
+    [[nodiscard]] static struct FSceneOverrideHeader MakeOverrideHeader(MEntity Entity);
+
     /** Makes the entity of an object whose header is Header and whose id is Id: a whole instance when it names a prefab that can be made, which sets bOutInstance */
     [[nodiscard]] static MEntity MakeEntity(MWorld& World, const struct FSceneObjectHeader& Header, FEntityId Id, MPrefabLibrary* Prefabs, bool& bOutInstance);
 

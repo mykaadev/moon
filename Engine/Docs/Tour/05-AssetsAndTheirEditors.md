@@ -40,7 +40,7 @@ A type of asset is a desc: its name in .meta files, the extensions of its files,
 
 ## AssetTypes and files
 
-<!-- stop {"id": "type-register", "file": "Engine/Source/Engine/World/Private/World/FWorldAssetTypes.cpp", "from": "void FWorldAssetTypes::Register", "to": null, "mark": ["FScene::FileExtension", "bFolderAsset = true"], "checked": "b24761c58cb7"} -->
+<!-- stop {"id": "type-register", "file": "Engine/Source/Engine/World/Private/World/FWorldAssetTypes.cpp", "from": "void FWorldAssetTypes::Register", "to": null, "mark": ["FScene::FileExtension", "bFolderAsset = true"], "checked": "b9c1c939a19f"} -->
 
 The world registers its types with their extensions. A scene and a prefab are folders, with their objects beside the file. If two types claim one extension, the startup check fails.
 

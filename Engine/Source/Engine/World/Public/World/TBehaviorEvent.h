@@ -17,8 +17,13 @@ public: // Functions
     void Add(BehaviorType* Behavior, void (BehaviorType::*Method)(ArgumentTypes...))
     {
         static_assert(TIsDerivedFrom<BehaviorType, MBehavior>, "TBehaviorEvent binds functions of behaviors.");
-        Bindings.Add({.Serial = Behavior->GetSerial(), .Call = [Method](MBehavior& Target, ArgumentTypes... Arguments)
-        { (static_cast<BehaviorType&>(Target).*Method)(Arguments...); }});
+        FBinding Binding;
+        Binding.Serial = Behavior->GetSerial();
+        Binding.Call = [Method](MBehavior& Target, ArgumentTypes... Arguments)
+        {
+            (static_cast<BehaviorType&>(Target).*Method)(Arguments...);
+        };
+        Bindings.Add(MoveTemp(Binding));
     }
 
     /** Removes every binding of Behavior */

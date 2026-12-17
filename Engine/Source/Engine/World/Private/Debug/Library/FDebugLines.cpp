@@ -3,9 +3,23 @@
 /** The straight pieces a circle is drawn with */
 static constexpr int32 CircleSegments = 24;
 
-void FDebugLines::AddLine(TArray<FDebugShape>& Out, FColor Color, const FVector& From, const FVector& To)
+void FDebugLines::AddLine(TArray<FDebugShape>& Out, FColor Color, const FVector& From, const FVector& To, float Thickness)
 {
-    Out.Add({.Type = EDebugShape::Line3D, .From = From, .To = To, .Color = Color});
+    FDebugShape Line;
+    Line.Type = EDebugShape::Line3D;
+    Line.From = From;
+    Line.To = To;
+    Line.Thickness = Thickness;
+    Line.Color = Color;
+    Out.Add(MoveTemp(Line));
+}
+
+void FDebugLines::AddLoop(TArray<FDebugShape>& Out, FColor Color, TArrayView<const FVector> Points, float Thickness)
+{
+    for (int32 Index = 0; Index < Points.Num(); ++Index)
+    {
+        AddLine(Out, Color, Points[Index], Points[(Index + 1) % Points.Num()], Thickness);
+    }
 }
 
 void FDebugLines::AddTriangle(

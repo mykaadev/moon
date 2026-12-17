@@ -63,7 +63,7 @@ TEST_CASE("Entities hold components, are found by name, and their handles turn i
     const MEntity Rock = World->CreateEntity("Rock");
     CHECK(Rock.IsValid());
     CHECK(Rock.GetName() == "Rock");
-    Rock.AddComponent<FCounterComponent>({.Count = 4});
+    Rock.AddComponent<FCounterComponent>().Count = 4;
     CHECK(Rock.GetComponent<FCounterComponent>().Count == 4);
     CHECK(Rock.HasComponent<FCounterComponent>());
     CHECK(Rock.FindComponent<FTransformComponent>() == nullptr);
@@ -116,7 +116,7 @@ TEST_CASE("The component registry finds, adds and removes reflected components b
     CHECK(Sprite->Find(Rock) == nullptr);
     Sprite->Add(Rock);
     REQUIRE(Sprite->Find(Rock) != nullptr);
-    CHECK(Rock.GetComponent<FSpriteComponent>().Size == FVector2{100.0f, 100.0f});
+    CHECK(Rock.GetComponent<FSpriteComponent>().Size == FVector2(100.0f, 100.0f));
 
     // A property writes through to the entity's component
     const FPropertyInfo& DrawOrder = Sprite->Struct->Properties[3];
@@ -375,7 +375,10 @@ private: // Variables
 TEST_CASE("A session makes its registered subsystems when it starts; a frame phase runs without a world")
 {
     MComponentRegistry Types;
-    Types.RegisterSubsystem<MPhaseKeeper>({.Scope = ESubsystemScope::Session, .Phase = EFramePhase::AfterWorld});
+    FSubsystemType PhaseKeeper;
+    PhaseKeeper.Scope = ESubsystemScope::Session;
+    PhaseKeeper.Phase = EFramePhase::AfterWorld;
+    Types.RegisterSubsystem<MPhaseKeeper>(MoveTemp(PhaseKeeper));
     FTestClock Clock;
     const TArray<FString>& Log = Clock.Log;
     MSession Session;
@@ -409,6 +412,12 @@ TEST_CASE("A session makes its registered subsystems when it starts; a frame pha
 // Settings of a test service
 struct FTestServiceSettings final
 {
+    /** The area of these settings */
+    static constexpr FStringView Prefix = "test";
+
+    /** The section of the settings panels that shows them */
+    static constexpr FStringView Section = "Test";
+
     /** How fast the service runs */
     MPROPERTY(Setting, Tooltip("How fast the service runs"))
     float Speed = 1.0f;
@@ -440,7 +449,7 @@ public: // Variables
 TEST_CASE("A session subsystem reads its settings in Initialize and hears of each change until the session stops")
 {
     MSettings Settings;
-    static_cast<void>(Settings.Register<FTestServiceSettings>({.Prefix = "test"}));
+    static_cast<void>(Settings.Register<FTestServiceSettings>());
     REQUIRE(Settings.SetValue("test.Speed", "2", ESettingLayer::Project).IsOk());
     MSession Session;
     Session.Seed(Settings);
@@ -501,8 +510,11 @@ TEST_CASE("World transforms follow the parent, children are found by name, loops
     TUniquePtr<MWorld> World = MWorld::Create();
     const MEntity Ship = World->CreateEntity("Ship");
     const MEntity Flame = World->CreateEntity("Flame");
-    Ship.AddComponent<FTransformComponent>({.Local = {{100.0f, 0.0f, 0.0f}, FRotator{0.0f, 90.0f, 0.0f}.ToQuat(), FVector::One()}});
-    Flame.AddComponent<FTransformComponent>({.Local = {{-50.0f, 0.0f, 0.0f}, FQuat::Identity(), FVector::One()}});
+    FTransformComponent ShipTransform;
+    ShipTransform.Local.Location = FVector(100.0f, 0.0f, 0.0f);
+    ShipTransform.Local.Rotation = FRotator(0.0f, 90.0f, 0.0f).ToQuat();
+    Ship.AddComponent(ShipTransform);
+    Flame.AddComponent<FTransformComponent>().Local.Location = FVector(-50.0f, 0.0f, 0.0f);
     REQUIRE(Flame.SetParent(Ship));
     CHECK_FALSE(Ship.SetParent(Flame));
     CHECK(Flame.GetParent() == Ship);
@@ -542,18 +554,19 @@ TEST_CASE("World transforms follow the parent, children are found by name, loops
 
 TEST_CASE("The top-down plane maps 2D right to world +Y, 2D up to world +X, and angles to yaw")
 {
-    CHECK(FScenePlane{}.FromPlane({3.0f, 5.0f}).Equals({5.0f, 3.0f, 0.0f}));
-    CHECK(FScenePlane{}.ToPlane({5.0f, 3.0f, 7.0f}).Equals({3.0f, 5.0f}));
+    CHECK(FScenePlane().FromPlane({3.0f, 5.0f}).Equals({5.0f, 3.0f, 0.0f}));
+    CHECK(FScenePlane().ToPlane({5.0f, 3.0f, 7.0f}).Equals({3.0f, 5.0f}));
 
     // Facing up on screen is facing world forward, no yaw
-    CHECK(FScenePlane{}.FromPlaneAngle(FMath::Pi * 0.5f).Equals(FQuat::Identity()));
-    CHECK(FScenePlane{}.FromPlaneAngle(0.0f).Equals(FRotator{0.0f, 90.0f, 0.0f}.ToQuat()));
-    CHECK(FScenePlane{}.ToPlaneAngle(FScenePlane{}.FromPlaneAngle(2.5f)) == doctest::Approx(2.5f));
+    CHECK(FScenePlane().FromPlaneAngle(FMath::Pi * 0.5f).Equals(FQuat::Identity()));
+    CHECK(FScenePlane().FromPlaneAngle(0.0f).Equals(FRotator(0.0f, 90.0f, 0.0f).ToQuat()));
+    CHECK(FScenePlane().ToPlaneAngle(FScenePlane().FromPlaneAngle(2.5f)) == doctest::Approx(2.5f));
 }
 
 TEST_CASE("The side plane maps 2D right to world +Y, 2D up to world +Z, depth to X, and angles to roll")
 {
-    const FScenePlane Side{.Plane = EScenePlane::Side};
+    FScenePlane Side;
+    Side.Plane = EScenePlane::Side;
     CHECK(Side.FromPlane({3.0f, 5.0f}, 7.0f).Equals({7.0f, 3.0f, 5.0f}));
     CHECK(Side.ToPlane({7.0f, 3.0f, 5.0f}).Equals({3.0f, 5.0f}));
     CHECK(Side.GetDepth({7.0f, 3.0f, 5.0f}) == 7.0f);
@@ -569,9 +582,12 @@ TEST_CASE("An entity's world transform can be computed now, through its parents'
 {
     TUniquePtr<MWorld> World = MWorld::Create();
     const MEntity Base = World->CreateEntity("Base");
-    Base.AddComponent<FTransformComponent>({.Local = {{100.0f, 0.0f, 0.0f}, FQuat::Identity(), FVector{2.0f, 2.0f, 2.0f}}});
+    FTransformComponent BaseTransform;
+    BaseTransform.Local.Location = FVector(100.0f, 0.0f, 0.0f);
+    BaseTransform.Local.Scale = FVector(2.0f, 2.0f, 2.0f);
+    Base.AddComponent(BaseTransform);
     const MEntity Arm = World->CreateEntity("Arm");
-    Arm.AddComponent<FTransformComponent>({.Local = {{10.0f, 0.0f, 0.0f}, FQuat::Identity(), FVector::One()}});
+    Arm.AddComponent<FTransformComponent>().Local.Location = FVector(10.0f, 0.0f, 0.0f);
     REQUIRE(Arm.SetParent(Base));
     CHECK(Arm.ComputeWorldTransform().Location.Equals({120.0f, 0.0f, 0.0f}));
     CHECK(World->CreateEntity("Bare").ComputeWorldTransform().Equals(FTransform::Identity()));
@@ -668,13 +684,13 @@ TEST_CASE("Moving the origin moves every top entity the other way, keeps childre
     World->FixedUpdate(1.0f / 60.0f);
 
     World->ShiftOrigin({100000.0f, 0.0f, 0.0f});
-    CHECK(World->GetOrigin() == FDoubleVector{100000.0, 0.0, 0.0});
+    CHECK(World->GetOrigin() == FDoubleVector(100000.0, 0.0, 0.0));
     CHECK(Parent.GetComponent<FTransformComponent>().Local.Location.Equals(FVector::Zero()));
     CHECK(Child.GetComponent<FTransformComponent>().Local.Location.Equals({10.0f, 0.0f, 0.0f}));
     CHECK(Child.GetComponent<FTransformComponent>().World.Location.Equals({10.0f, 0.0f, 0.0f}));
     CHECK(Child.GetComponent<FTransformComponent>().PreviousWorld.Location.Equals({10.0f, 0.0f, 0.0f}));
     CHECK(Listener.Heard.Equals({100000.0f, 0.0f, 0.0f}));
-    CHECK(World->ToUniverse(FVector::Zero()) == FDoubleVector{100000.0, 0.0, 0.0});
+    CHECK(World->ToUniverse(FVector::Zero()) == FDoubleVector(100000.0, 0.0, 0.0));
     CHECK(World->FromUniverse({100010.0, 0.0, 0.0}).Equals({10.0f, 0.0f, 0.0f}));
 }
 
@@ -688,12 +704,12 @@ TEST_CASE("With a shift distance set, the origin follows the view camera in whol
     Camera.AddComponent<FCameraComponent>();
     World->FixedUpdate(1.0f / 60.0f);
     World->Update(1.0f / 60.0f);
-    CHECK(World->GetOrigin() == FDoubleVector{});
+    CHECK(World->GetOrigin() == FDoubleVector());
 
     Camera.EditComponent<FTransformComponent>().Local.Location = {2040.0f, -1260.0f, 0.0f};
     World->FixedUpdate(1.0f / 60.0f);
     World->Update(1.0f / 60.0f);
-    CHECK(World->GetOrigin() == FDoubleVector{2000.0, -1300.0, 0.0});
+    CHECK(World->GetOrigin() == FDoubleVector(2000.0, -1300.0, 0.0));
     CHECK(Camera.GetComponent<FTransformComponent>().World.Location.Equals({40.0f, 40.0f, 0.0f}));
 }
 

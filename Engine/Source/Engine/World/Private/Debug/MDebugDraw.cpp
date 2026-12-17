@@ -65,7 +65,10 @@ void MDebugDraw::ApplySettings()
 
 void MDebugDraw::RegisterSubsystem(MComponentRegistry& Types)
 {
-    Types.RegisterSubsystem<MDebugDraw>({.Scope = ESubsystemScope::Session, .Group = ETickGroup::PrePhysics});
+    FSubsystemType Type;
+    Type.Scope = ESubsystemScope::Session;
+    Type.Group = ETickGroup::PrePhysics;
+    Types.RegisterSubsystem<MDebugDraw>(MoveTemp(Type));
 }
 
 void MDebugDraw::AddCategories(const MDebugCategories& Registered)
@@ -178,30 +181,64 @@ void MDebugDraw::AddShape(FStringView Category, FDebugShape Shape)
 
 void MDebugDraw::Line(FStringView Category, FVector From, FVector To, float Seconds)
 {
-    AddShape(Category, {.Type = EDebugShape::Line, .From = From, .To = To, .SecondsLeft = Seconds});
+    FDebugShape Shape;
+    Shape.Type = EDebugShape::Line;
+    Shape.From = From;
+    Shape.To = To;
+    Shape.SecondsLeft = Seconds;
+    AddShape(Category, MoveTemp(Shape));
 }
 
 void MDebugDraw::Line3D(FStringView Category, FVector From, FVector To, float Seconds, float Thickness, bool bOnTop)
 {
-    AddShape(Category, {.Type = EDebugShape::Line3D, .From = From, .To = To, .Thickness = Thickness, .bOnTop = bOnTop, .SecondsLeft = Seconds});
+    FDebugShape Shape;
+    Shape.Type = EDebugShape::Line3D;
+    Shape.From = From;
+    Shape.To = To;
+    Shape.Thickness = Thickness;
+    Shape.bOnTop = bOnTop;
+    Shape.SecondsLeft = Seconds;
+    AddShape(Category, MoveTemp(Shape));
 }
 
 void MDebugDraw::Point3D(FStringView Category, FVector At, float Seconds, float Size, bool bOnTop)
 {
-    AddShape(Category, {.Type = EDebugShape::Point3D, .From = At, .Thickness = Size, .bOnTop = bOnTop, .SecondsLeft = Seconds});
+    FDebugShape Shape;
+    Shape.Type = EDebugShape::Point3D;
+    Shape.From = At;
+    Shape.Thickness = Size;
+    Shape.bOnTop = bOnTop;
+    Shape.SecondsLeft = Seconds;
+    AddShape(Category, MoveTemp(Shape));
 }
 
 void MDebugDraw::Circle(FStringView Category, FVector Center, float Radius, float Seconds)
 {
-    AddShape(Category, {.Type = EDebugShape::Circle, .From = Center, .Radius = Radius, .SecondsLeft = Seconds});
+    FDebugShape Shape;
+    Shape.Type = EDebugShape::Circle;
+    Shape.From = Center;
+    Shape.Radius = Radius;
+    Shape.SecondsLeft = Seconds;
+    AddShape(Category, MoveTemp(Shape));
 }
 
 void MDebugDraw::Box(FStringView Category, FVector Center, FVector2 Size, FQuat Rotation, float Seconds)
 {
-    AddShape(Category, {.Type = EDebugShape::Box, .From = Center, .Size = Size, .Rotation = Rotation, .SecondsLeft = Seconds});
+    FDebugShape Shape;
+    Shape.Type = EDebugShape::Box;
+    Shape.From = Center;
+    Shape.Size = Size;
+    Shape.Rotation = Rotation;
+    Shape.SecondsLeft = Seconds;
+    AddShape(Category, MoveTemp(Shape));
 }
 
 void MDebugDraw::Text(FStringView Category, FVector At, FStringView Words, float Seconds)
 {
-    AddShape(Category, {.Type = EDebugShape::Text, .From = At, .Text = FString(Words), .SecondsLeft = Seconds});
+    FDebugShape Shape;
+    Shape.Type = EDebugShape::Text;
+    Shape.From = At;
+    Shape.Text = FString(Words);
+    Shape.SecondsLeft = Seconds;
+    AddShape(Category, MoveTemp(Shape));
 }

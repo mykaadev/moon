@@ -16,5 +16,5 @@ struct FBehaviorListComponent final
     FBehaviorListComponent& operator=(const FBehaviorListComponent&) = delete;
 
     /** The entity's behaviors */
-    TArray<TUniquePtr<MBehavior>> Behaviors{};
+    TArray<TUniquePtr<MBehavior>> Behaviors;
 };

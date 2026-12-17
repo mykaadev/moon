@@ -10,6 +10,9 @@ struct FWorldDebugSettings final
     /** The area of these settings */
     static constexpr FStringView Prefix = "debug";
 
+    /** The section of the settings panels that shows them */
+    static constexpr FStringView Section = "Debug";
+
     /** The full name of Show's setting, for the console */
     static constexpr FStringView ShowName = "debug.Show";
 

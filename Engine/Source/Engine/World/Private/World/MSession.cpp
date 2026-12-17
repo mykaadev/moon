@@ -15,7 +15,11 @@ void MSession::Start(const MComponentRegistry& Types)
     {
         if (Type.Scope == ESubsystemScope::Session && FindSubsystem(Type.Key) == nullptr)
         {
-            Subsystems.Add({.Group = Type.Group, .Phase = Type.Phase, .Subsystem = Type.Create(), .Key = Type.Key, .Order = Type.Index});
+            FSubsystemEntry Entry(Type.Create(), Type.Key);
+            Entry.Group = Type.Group;
+            Entry.Phase = Type.Phase;
+            Entry.Order = Type.Index;
+            Subsystems.Add(MoveTemp(Entry));
         }
     }
     Start();

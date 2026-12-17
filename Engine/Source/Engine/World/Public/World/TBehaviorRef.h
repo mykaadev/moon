@@ -16,7 +16,12 @@ struct TBehaviorRef final
 {
 public: // Functions
     /** A reference to the behavior of BehaviorType on Entity, or an empty one when Entity has no id */
-    [[nodiscard]] static TBehaviorRef To(MEntity Entity) { return TBehaviorRef{.Entity = FEntityRef::To(Entity)}; }
+    [[nodiscard]] static TBehaviorRef To(MEntity InEntity)
+    {
+        TBehaviorRef Reference;
+        Reference.Entity = FEntityRef::To(InEntity);
+        return Reference;
+    }
 
     /** The first behavior of BehaviorType on the entity in World; null when the reference is empty, the entity is gone, or it has none */
     [[nodiscard]] BehaviorType* Resolve(MWorld& World) const
@@ -39,7 +44,7 @@ public: // Functions
 
 public: // Variables
     /** The entity; first, so tools can read the reference as an entity reference */
-    FEntityRef Entity{};
+    FEntityRef Entity;
 
     /** The serial number of the behavior last found, to find it again quickly; 0 for none */
     mutable uint64 Serial = 0;
@@ -60,7 +65,13 @@ struct TPropertyType<TBehaviorRef<BehaviorType>>
     [[nodiscard]] static TOptional<TBehaviorRef<BehaviorType>> FromText(FStringView Text)
     {
         const TOptional<FEntityRef> Entity = TPropertyType<FEntityRef>::FromText(Text);
-        return Entity.IsSet() ? TOptional<TBehaviorRef<BehaviorType>>(TBehaviorRef<BehaviorType>{.Entity = Entity.GetValue()}) : TOptional<TBehaviorRef<BehaviorType>>();
+        if (!Entity.IsSet())
+        {
+            return {};
+        }
+        TBehaviorRef<BehaviorType> Reference;
+        Reference.Entity = Entity.GetValue();
+        return Reference;
     }
 
     /** The behavior type the entity must have */

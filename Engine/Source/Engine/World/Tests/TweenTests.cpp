@@ -30,7 +30,7 @@ TEST_CASE("A yoyo tween comes back, a paused one holds, and a cancelled one stop
     TUniquePtr<MWorld> World = MWorld::Create();
     MTweens& Tweens = World->AddSubsystem<MTweens>(ETickGroup::Late);
     FVector2 Point;
-    Tweens.Create(FVector2{0.0f, 0.0f}, FVector2{100.0f, 0.0f}, 1.0f).WithLoops(2, ETweenLoop::Yoyo).Bind([&Point](FVector2 Now)
+    Tweens.Create(FVector2(0.0f, 0.0f), FVector2(100.0f, 0.0f), 1.0f).WithLoops(2, ETweenLoop::Yoyo).Bind([&Point](FVector2 Now)
     { Point = Now; });
     Tweens.OnUpdate(*World, 1.5f);
     CHECK(Point.X == doctest::Approx(50.0f));

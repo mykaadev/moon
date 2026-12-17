@@ -123,7 +123,7 @@ public: // Functions
     static constexpr FStringView ObjectExtension = "toml";
 
     /** The log category of scene reading and writing */
-    static constexpr FLogCategory LogScene{"Scene"};
+    static constexpr FLogCategory LogScene = FLogCategory("Scene");
 
 private:
     /** Makes in Into a copy of Source with a new id (a whole instance for an instance root); Ids maps each copied id to its copy, OutMembers gets the entities that take values */

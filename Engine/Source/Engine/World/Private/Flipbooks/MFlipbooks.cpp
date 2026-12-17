@@ -14,7 +14,10 @@ void MFlipbooks::RegisterComponents(MComponentRegistry& Types)
 
 void MFlipbooks::RegisterSubsystem(MComponentRegistry& Types)
 {
-    Types.RegisterSubsystem<MFlipbooks>({.Group = ETickGroup::Late, .UsedWith = {&FReflection::GetStruct<FFlipbookComponent>()}});
+    FSubsystemType Type;
+    Type.Group = ETickGroup::Late;
+    Type.UsedWith = {&FReflection::GetStruct<FFlipbookComponent>()};
+    Types.RegisterSubsystem<MFlipbooks>(MoveTemp(Type));
 }
 
 void MFlipbooks::Initialize(MSession& Session)

@@ -93,7 +93,7 @@ private:
 
 private: // Variables
     /** The entity it is on */
-    MEntity Entity{};
+    MEntity Entity;
 
     /** When it runs in a step */
     ETickGroup TickGroup = ETickGroup::PrePhysics;

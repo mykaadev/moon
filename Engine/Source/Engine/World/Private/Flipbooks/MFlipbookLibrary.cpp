@@ -6,11 +6,14 @@
 #include "World/FWorldAssetTypes.h"
 #include "World/MSession.h"
 
-static constexpr FLogCategory LogFlipbooks{"Assets"};
+static constexpr FLogCategory LogFlipbooks = FLogCategory("Assets");
 
 void MFlipbookLibrary::RegisterSubsystem(MComponentRegistry& Types)
 {
-    Types.RegisterSubsystem<MFlipbookLibrary>({.Scope = ESubsystemScope::Session, .Phase = EFramePhase::BeforeRender});
+    FSubsystemType Type;
+    Type.Scope = ESubsystemScope::Session;
+    Type.Phase = EFramePhase::BeforeRender;
+    Types.RegisterSubsystem<MFlipbookLibrary>(MoveTemp(Type));
 }
 
 void MFlipbookLibrary::Initialize(MSession& Session)

@@ -85,6 +85,10 @@ private:
     /** Marks each subsystem of a tick group that has not started as started and adds it to OutStarting, in the order they were added */
     void TakeUnstarted(TArray<MSubsystem*>& OutStarting);
 
+    /** Makes the subsystem for AddSubsystem, in Phase or else in Group */
+    template <typename SubsystemType, typename... ArgumentTypes>
+    SubsystemType& AddNewSubsystem(ETickGroup Group, TOptional<EFramePhase> Phase, ArgumentTypes&&... Arguments);
+
     /** Adds Entry, and initializes its subsystem when the session started */
     void AddEntry(FSubsystemEntry Entry);
 
@@ -110,28 +114,36 @@ void MSession::Seed(ObjectType& Object)
 {
     using PlainType = TRemoveCVRef<ObjectType>;
     ENGINE_CHECKF(FindSubsystem<const PlainType>() == nullptr, "The session has one object of each type.");
-    Seeded.Add({.Key = &SubsystemTypeKey<PlainType>, .Object = const_cast<PlainType*>(&Object), .bReadOnly = TIsConst<ObjectType>});
+    FSeededObject Seed;
+    Seed.Key = &SubsystemTypeKey<PlainType>;
+    Seed.Object = const_cast<PlainType*>(&Object);
+    Seed.bReadOnly = TIsConst<ObjectType>;
+    Seeded.Add(Seed);
 }
 
 template <typename SubsystemType, typename... ArgumentTypes>
 SubsystemType& MSession::AddSubsystem(ETickGroup Group, ArgumentTypes&&... Arguments)
 {
-    static_assert(TIsDerivedFrom<SubsystemType, MSubsystem>, "AddSubsystem takes a class that derives from MSubsystem.");
-    ENGINE_CHECKF(FindSubsystem<SubsystemType>() == nullptr, "The session has one subsystem of each type.");
-    TUniquePtr<SubsystemType> Subsystem = MakeUnique<SubsystemType>(Forward<ArgumentTypes>(Arguments)...);
-    SubsystemType& Result = *Subsystem;
-    AddEntry({.Group = Group, .Subsystem = MoveTemp(Subsystem), .Key = &SubsystemTypeKey<SubsystemType>});
-    return Result;
+    return AddNewSubsystem<SubsystemType>(Group, {}, Forward<ArgumentTypes>(Arguments)...);
 }
 
 template <typename SubsystemType, typename... ArgumentTypes>
 SubsystemType& MSession::AddSubsystem(EFramePhase Phase, ArgumentTypes&&... Arguments)
 {
+    return AddNewSubsystem<SubsystemType>(ETickGroup::PrePhysics, Phase, Forward<ArgumentTypes>(Arguments)...);
+}
+
+template <typename SubsystemType, typename... ArgumentTypes>
+SubsystemType& MSession::AddNewSubsystem(ETickGroup Group, TOptional<EFramePhase> Phase, ArgumentTypes&&... Arguments)
+{
     static_assert(TIsDerivedFrom<SubsystemType, MSubsystem>, "AddSubsystem takes a class that derives from MSubsystem.");
     ENGINE_CHECKF(FindSubsystem<SubsystemType>() == nullptr, "The session has one subsystem of each type.");
     TUniquePtr<SubsystemType> Subsystem = MakeUnique<SubsystemType>(Forward<ArgumentTypes>(Arguments)...);
     SubsystemType& Result = *Subsystem;
-    AddEntry({.Phase = Phase, .Subsystem = MoveTemp(Subsystem), .Key = &SubsystemTypeKey<SubsystemType>});
+    FSubsystemEntry Entry(MoveTemp(Subsystem), &SubsystemTypeKey<SubsystemType>);
+    Entry.Group = Group;
+    Entry.Phase = Phase;
+    AddEntry(MoveTemp(Entry));
     return Result;
 }
 

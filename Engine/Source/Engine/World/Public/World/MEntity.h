@@ -22,11 +22,11 @@ public: // Functions
     /** True while the entity exists */
     [[nodiscard]] bool IsValid() const;
 
-    /** Adds a component made from Arguments and returns it. The entity must not have one yet */
+    /** Adds a component made from Arguments and returns it, such as AddComponent<FNameComponent>().Name = "Rock". The entity must not have one yet */
     template <typename ComponentType, typename... ArgumentTypes>
     inline ComponentType& AddComponent(ArgumentTypes&&... Arguments) const;
 
-    /** Adds Value as a component, such as AddComponent<FNameComponent>({.Name = "Rock"}). The entity must not have one yet */
+    /** Adds Value, a component filled before, such as AddComponent(Light). The entity must not have one yet */
     template <typename ComponentType>
     inline ComponentType& AddComponent(ComponentType Value) const;
 

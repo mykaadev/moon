@@ -4,7 +4,12 @@
 
 TEST_CASE("A flipbook shows its frames in turn at its rate, from its place on the sheet")
 {
-    FFlipbook Flipbook{.FrameSize = {32.0f, 16.0f}, .Columns = 3, .FirstFrame = 2, .FrameCount = 4, .FramesPerSecond = 10.0f};
+    FFlipbook Flipbook;
+    Flipbook.FrameSize = FVector2(32.0f, 16.0f);
+    Flipbook.Columns = 3;
+    Flipbook.FirstFrame = 2;
+    Flipbook.FrameCount = 4;
+    Flipbook.FramesPerSecond = 10.0f;
     CHECK(FFlipbooks::GetFrameAt(Flipbook, 0.0f) == 0);
     CHECK(FFlipbooks::GetFrameAt(Flipbook, 0.25f) == 2);
     CHECK(FFlipbooks::GetFrameAt(Flipbook, 0.45f) == 0);

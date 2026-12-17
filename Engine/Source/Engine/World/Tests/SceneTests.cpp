@@ -117,16 +117,19 @@ TEST_CASE("A scene saves each authored entity as its own file, and loads back to
     TUniquePtr<MWorld> World = MWorld::Create();
     const MEntity Ship = World->CreateEntity("Ship");
     Ship.SetId(FEntityId::New());
-    Ship.AddComponent<FTransformComponent>({.Local = {{0.0f, 120.0f, 0.0f}, FQuat::Identity(), FVector::One()}});
-    Ship.AddComponent<FSpriteComponent>({.Size = {125.0f, 125.0f}, .Tint = FColor{255, 128, 0, 255}});
+    Ship.AddComponent<FTransformComponent>().Local.Location = FVector(0.0f, 120.0f, 0.0f);
+    FSpriteComponent ShipSprite;
+    ShipSprite.Size = FVector2(125.0f, 125.0f);
+    ShipSprite.Tint = FColor(255, 128, 0, 255);
+    Ship.AddComponent(ShipSprite);
     const MEntity Flame = World->CreateEntity("Flame");
     Flame.SetId(FEntityId::New());
-    Flame.AddComponent<FTransformComponent>({.Local = {{-40.0f, 0.0f, 0.0f}, FQuat::Identity(), FVector::One()}});
+    Flame.AddComponent<FTransformComponent>().Local.Location = FVector(-40.0f, 0.0f, 0.0f);
     Flame.SetParent(Ship);
     Flame.SetFolder("Ships");
     const MEntity Turret = World->CreateEntity("Turret");
     Turret.SetId(FEntityId::New());
-    Turret.AddComponent<FSceneTestTarget>({.Target = FEntityRef::To(Ship)});
+    Turret.AddComponent<FSceneTestTarget>().Target = FEntityRef::To(Ship);
     const MEntity Spark = World->CreateEntity("Spark");
     Folder.Save(*World, Types);
 
@@ -150,7 +153,7 @@ TEST_CASE("A scene saves each authored entity as its own file, and loads back to
     CHECK(LoadedFlame.GetParent() == LoadedShip);
     CHECK(LoadedFlame.GetFolder() == "Ships");
     CHECK(FScene::WriteObject(LoadedFlame, Types).Contains("Folder = \"Ships\""));
-    CHECK(LoadedShip.GetComponent<FSpriteComponent>().Tint == FColor{255, 128, 0, 255});
+    CHECK(LoadedShip.GetComponent<FSpriteComponent>().Tint == FColor(255, 128, 0, 255));
     CHECK_FALSE(LoadedFlame.HasComponent<FSpriteComponent>());
     CHECK(Loaded->FindById(Turret.GetId()).GetComponent<FSceneTestTarget>().Target.Resolve(*Loaded) == LoadedShip);
 
@@ -173,16 +176,16 @@ TEST_CASE("Loading skips components that no type is registered for, and refuses 
     MComponentRegistry Types;
     TUniquePtr<MWorld> World = MWorld::Create();
     const FString Id = FEntityId::New().ToString();
-    const TArray<FString> Objects{FString::Format("[Object]\nId = \"{}\"\nName = \"Coin\"\nFormat = 1\n\n[Components.Health]\nHealth = 3.0\n\n[Components.Sprite]\n", Id)};
+    const TArray<FString> Objects = {FString::Format("[Object]\nId = \"{}\"\nName = \"Coin\"\nFormat = 1\n\n[Components.Health]\nHealth = 3.0\n\n[Components.Sprite]\n", Id)};
     const TResult<TArray<MEntity>> Read = FScene::ReadObjects(*World, Types, Objects);
     REQUIRE(Read.IsOk());
     REQUIRE(Read->Num() == 1);
     CHECK((*Read)[0].HasComponent<FSpriteComponent>());
     CHECK((*Read)[0].GetName() == "Coin");
 
-    const TArray<FString> Broken{FString("[Object]\nName = \"Nobody\"\n")};
+    const TArray<FString> Broken = {FString("[Object]\nName = \"Nobody\"\n")};
     CHECK(FScene::ReadObjects(*World, Types, Broken).IsError());
-    const TArray<FString> Newer{FString::Format("[Object]\nId = \"{}\"\nFormat = 9\n", FEntityId::New().ToString())};
+    const TArray<FString> Newer = {FString::Format("[Object]\nId = \"{}\"\nFormat = 9\n", FEntityId::New().ToString())};
     CHECK(FScene::ReadObjects(*World, Types, Newer).GetError().Message.Contains("newer"));
 }
 

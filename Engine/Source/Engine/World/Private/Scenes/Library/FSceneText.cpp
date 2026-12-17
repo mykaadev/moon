@@ -15,16 +15,23 @@ FString FSceneText::WriteHeader(MEntity Entity, FStringView Prefab)
     const MEntity Parent = Entity.GetParent();
     const FUnreadObjectComponent* const Unread = Entity.FindComponent<FUnreadObjectComponent>();
     const FEntityId ParentId = Parent.IsValid() ? Parent.GetId() : (Unread != nullptr ? Unread->Parent : FEntityId());
-    const FSceneObjectHeader Header{
-        .Id = Entity.GetId().ToString(),
-        .Name = FString(Entity.GetName()),
-        .Format = FScene::FileFormat,
-        .Parent = ParentId.IsValid() ? ParentId.ToString() : FString(),
-        .Folder = FString(Entity.GetFolder()),
-        .bActive = Entity.IsActiveSelf(),
-        .Prefab = FString(Prefab),
-    };
+    FSceneObjectHeader Header;
+    Header.Id = Entity.GetId().ToString();
+    Header.Name = FString(Entity.GetName());
+    Header.Format = FScene::FileFormat;
+    Header.Parent = ParentId.IsValid() ? ParentId.ToString() : FString();
+    Header.Folder = FString(Entity.GetFolder());
+    Header.bActive = Entity.IsActiveSelf();
+    Header.Prefab = FString(Prefab);
     return FString::Format("[Object]\n{}", FPropertyText::Write(FReflection::GetStruct<FSceneObjectHeader>(), &Header, false, "Object"));
+}
+
+FSceneOverrideHeader FSceneText::MakeOverrideHeader(MEntity Entity)
+{
+    FSceneOverrideHeader Header;
+    Header.Name = FString(Entity.GetName());
+    Header.bActive = Entity.IsActiveSelf();
+    return Header;
 }
 
 FString FSceneText::WriteComponents(MEntity Entity, MEntity Base, const MComponentRegistry& Types, FStringView Prefix)
@@ -58,8 +65,8 @@ FString FSceneText::WriteOverrides(MEntity Root, FAssetId Prefab, const MCompone
         {
             continue;
         }
-        const FSceneOverrideHeader Own{.Name = FString(Member.GetName()), .bActive = Member.IsActiveSelf()};
-        const FSceneOverrideHeader Before{.Name = FString(Base.GetName()), .bActive = Base.IsActiveSelf()};
+        const FSceneOverrideHeader Own = MakeOverrideHeader(Member);
+        const FSceneOverrideHeader Before = MakeOverrideHeader(Base);
         const FString Changed = FPropertyText::WriteDifferences(FReflection::GetStruct<FSceneOverrideHeader>(), &Own, &Before, FString::Format("Overrides.{}", Path));
         if (!Changed.IsEmpty())
         {
@@ -258,7 +265,10 @@ MEntity FSceneText::MakeEntity(MWorld& World, const FSceneObjectHeader& Header, 
     Entity.SetId(Id);
     if (Prefab.IsSet())
     {
-        Entity.AddComponent<FPrefabLinkComponent>({.Prefab = Prefab.GetValue(), .Path = FString(), .Root = Id});
+        FPrefabLinkComponent Link;
+        Link.Prefab = Prefab.GetValue();
+        Link.Root = Id;
+        Entity.AddComponent(MoveTemp(Link));
     }
     return Entity;
 }
@@ -304,7 +314,7 @@ TResult<void> FSceneText::ReadOverrides(MEntity Root, const MComponentRegistry& 
             continue;
         }
         const FString Table = FString::Format("Overrides.{}", Path);
-        FSceneOverrideHeader Header{.Name = FString(Entity.GetName()), .bActive = Entity.IsActiveSelf()};
+        FSceneOverrideHeader Header = MakeOverrideHeader(Entity);
         if (const TResult<void> Read = FPropertyText::Read(FReflection::GetStruct<FSceneOverrideHeader>(), &Header, Object, Table); Read.IsError())
         {
             return MakeError("'{}' cannot read what it changes on {}: {}", Root.GetName(), Path, Read.GetError().Message);

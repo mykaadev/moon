@@ -24,7 +24,7 @@ The editor saves the prefab in `Content/Prefabs`. Your entity is now its first i
 
 ```cpp
 MPROPERTY(EditAnywhere, AssetType(FWorldAssetTypes::Prefab))
-FAssetId RockPrefab{};
+FAssetId RockPrefab;
 ```
 
 You can now select the prefab in the editor.
@@ -38,7 +38,7 @@ You can now select the prefab in the editor.
 
 const TResult<MEntity> Rock = Prefabs.Instantiate(World, RockPrefab);
 ENGINE_RETURN_IF_ERROR(Rock);
-Rock->EditComponent<FTransformComponent>().Local.Location = {500.0f, 0.0f, 100.0f};
+Rock->EditComponent<FTransformComponent>().Local.Location = FVector(500.0f, 0.0f, 100.0f);
 ```
 
 `Instantiate` returns the root of the instance, or an error, for example when the property is empty. Its behaviors start at the next step.

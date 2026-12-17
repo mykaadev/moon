@@ -60,7 +60,10 @@ TUniquePtr<MWorld> MWorld::Create(const MComponentRegistry* Types, EWorldType In
 void MWorld::MakeRegisteredSubsystem(const FSubsystemType& Type)
 {
     ENGINE_CHECKF(FindOwnSubsystem(Type.Key) == nullptr, "A world has one subsystem of each type.");
-    AddNewSubsystem({.Group = Type.Group, .Subsystem = Type.Create(), .Key = Type.Key, .Order = Type.Index});
+    FSubsystemEntry Entry(Type.Create(), Type.Key);
+    Entry.Group = Type.Group;
+    Entry.Order = Type.Index;
+    AddNewSubsystem(MoveTemp(Entry));
 }
 
 void MWorld::AddNewSubsystem(FSubsystemEntry Entry)
@@ -141,7 +144,7 @@ MWorld::~MWorld()
 MEntity MWorld::CreateEntity(FStringView Name)
 {
     const MEntity Entity(this, ToHandle(Registry.create()));
-    Registry.emplace<FNameComponent>(ToStorage(Entity.Handle), FNameComponent{FString(Name)});
+    Registry.emplace<FNameComponent>(ToStorage(Entity.Handle), FNameComponent(FString(Name)));
     return Entity;
 }
 
@@ -432,7 +435,7 @@ void MWorld::LinkParent(uint32 Child, MEntity Parent)
     {
         RemoveChild(Old->Parent.Handle, Child);
     }
-    Registry.emplace_or_replace<FParentComponent>(ToStorage(Child), FParentComponent{Parent});
+    Registry.emplace_or_replace<FParentComponent>(ToStorage(Child), FParentComponent(Parent));
     ChildrenByParent.FindOrAdd(Parent.Handle).Add(Child);
     MarkSubtree(Child);
 }
@@ -446,7 +449,7 @@ void MWorld::LinkId(uint32 Handle, FEntityId Id)
     }
     else
     {
-        Registry.emplace<FEntityIdComponent>(ToStorage(Handle), FEntityIdComponent{.Id = Id});
+        Registry.emplace<FEntityIdComponent>(ToStorage(Handle), FEntityIdComponent(Id));
     }
     EntitiesById.Add(Id, Handle);
 }

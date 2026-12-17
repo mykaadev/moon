@@ -11,7 +11,7 @@ struct FNameComponent final
 {
     /** The name */
     MPROPERTY(EditAnywhere)
-    FString Name{};
+    FString Name;
 };
 
 // Where an entity is. Gameplay writes Local; the world computes World after each step, from
@@ -20,13 +20,13 @@ struct FTransformComponent final
 {
     /** Relative to the parent, or to the world without one */
     MPROPERTY(EditAnywhere)
-    FTransform Local{};
+    FTransform Local;
 
     /** In the world, after the last step. Read it; the world writes it */
-    FTransform World{};
+    FTransform World;
 
     /** In the world, one step earlier, for blending between steps */
-    FTransform PreviousWorld{};
+    FTransform PreviousWorld;
 
     /** The transform pass that computed World, so each transform is computed once */
     uint64 Pass = 0;
@@ -51,7 +51,7 @@ struct FTransformComponent final
 struct FEntityIdComponent final
 {
     /** The id */
-    FEntityId Id{};
+    FEntityId Id;
 };
 
 // Marks an entity that is switched off: it is not drawn, nor are its children, and
@@ -91,7 +91,7 @@ struct MSTRUCT(DisplayName("World Settings")) FSceneSettingsComponent final
 
     /** Notes about the scene */
     MPROPERTY(EditAnywhere, Tooltip("Notes about the scene, for people"))
-    FString Notes{};
+    FString Notes;
 };
 
 // Marks an entity of a prefab instance: the prefab, where in the prefab the entity comes from,
@@ -101,13 +101,15 @@ struct MSTRUCT(DisplayName("World Settings")) FSceneSettingsComponent final
 struct FPrefabLinkComponent final
 {
     /** The prefab asset, or a scene placed as an instance */
-    FAssetId Prefab{};
+    FAssetId Prefab;
 
     /** Where in the prefab the entity comes from: empty for the root, else the ids of the prefab's objects down to it, joined by _ */
-    FString Path{};
+    FString Path;
 
     /** The id of the instance's root */
-    FEntityId Root{};
+    FEntityId Root;
+
+    [[nodiscard]] bool operator==(const FPrefabLinkComponent& Other) const = default;
 };
 
 // What an entity's object file says that the scene cannot use now, because the prefab that it needs
@@ -115,13 +117,13 @@ struct FPrefabLinkComponent final
 struct FUnreadObjectComponent final
 {
     /** For an instance's root, the text of its object file, which holds the values that no entity took; else empty */
-    FString Object{};
+    FString Object;
 
     /** True when the instance's own prefab could not be read, so the instance is only its root with the values that Object gives it */
     bool bPrefabMissing = false;
 
     /** The id of the parent that the file names and the scene does not have; invalid when it has it */
-    FEntityId Parent{};
+    FEntityId Parent;
 
     [[nodiscard]] bool operator==(const FUnreadObjectComponent& Other) const = default;
 };
@@ -132,7 +134,7 @@ struct FUnreadObjectComponent final
 struct FEntityFolderComponent final
 {
     /** The folder */
-    FString Folder{};
+    FString Folder;
 };
 
 // Places an entity under another one: it moves with its parent. Set it through
@@ -140,7 +142,7 @@ struct FEntityFolderComponent final
 struct FParentComponent final
 {
     /** The parent */
-    MEntity Parent{};
+    MEntity Parent;
 };
 
 // A picture drawn flat on the scene's plane, at the entity's world transform. The engine
@@ -149,7 +151,7 @@ struct FSpriteComponent final
 {
     /** The texture, an asset id */
     MPROPERTY(EditAnywhere, AssetType(FAssetsAssetTypes::Texture))
-    FAssetId Texture{};
+    FAssetId Texture;
 
     /** The size, in centimeters: X along the entity's forward axis, the texture's width; Y along its right axis, the texture's height */
     MPROPERTY(EditAnywhere, ClampMin(0.0f))
@@ -169,11 +171,11 @@ struct FSpriteComponent final
 
     /** The corner of the part of the texture it shows, in the texture's pixels from its top left; a flipbook sets it */
     MPROPERTY(EditAnywhere, Category("Region"))
-    FVector2 RegionPosition{};
+    FVector2 RegionPosition;
 
     /** The size of the part of the texture it shows, in pixels; zero shows the whole texture */
     MPROPERTY(EditAnywhere, Category("Region"), ClampMin(0.0f))
-    FVector2 RegionSize{};
+    FVector2 RegionSize;
 };
 
 // What the player sees: the engine draws the world from the active camera with the highest
@@ -206,7 +208,7 @@ struct FCameraComponent final
 
     /** How it exposes scene light and turns it into display colors */
     MPROPERTY(EditAnywhere, Category("Exposure"))
-    FExposureSettings Exposure{};
+    FExposureSettings Exposure;
 
     /** The share of light that spreads around bright light, as in a real lens: 0 for none. Only light far brighter than its surroundings shows a glow */
     MPROPERTY(EditAnywhere, Category("Bloom"), ClampMin(0.0f), ClampMax(1.0f))
@@ -218,16 +220,16 @@ struct FStaticMeshComponent final
 {
     /** The mesh, an asset id */
     MPROPERTY(EditAnywhere, AssetType(FAssetsAssetTypes::Mesh))
-    FAssetId Mesh{};
+    FAssetId Mesh;
 
     /** Empty to draw the mesh's body; else the name of one of its parts, such as PART_Dish, drawn alone where the entity is, so the part moves with it */
     MPROPERTY(EditAnywhere, MeshPartOf("Mesh"), Tooltip("Empty draws the mesh's body; the name of a part (a PART_ node) draws only that piece, moved by this entity"))
-    FString Part{};
+    FString Part;
 
     /** The material of its whole surface, in place of the mesh's own ones; empty for those */
     MPROPERTY(EditAnywhere, AssetType(FAssetsAssetTypes::Material),
         Tooltip("The material of its whole surface. Empty draws the materials that the mesh comes with"))
-    FAssetId Material{};
+    FAssetId Material;
 
     /** Multiplies the base color of its materials; its alpha is not used */
     MPROPERTY(EditAnywhere, Tooltip("Multiplies the base color of its materials. Only red, green and blue count"))
@@ -272,7 +274,7 @@ struct FDirectionalLightComponent final
 
     /** How its shadows are cut into cascades and drawn */
     MPROPERTY(EditAnywhere, Category("Shadows"))
-    FShadowSettings Shadows{};
+    FShadowSettings Shadows;
 };
 
 // Light from one point, all around, as from a bare bulb. It fades with the square of the

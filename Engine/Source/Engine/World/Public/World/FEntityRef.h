@@ -17,7 +17,7 @@ struct FEntityRef final
 {
 public: // Functions
     /** A reference to Entity, or an empty one when Entity has no id */
-    [[nodiscard]] static FEntityRef To(MEntity Entity) { return FEntityRef{Entity.IsValid() ? Entity.GetId() : FEntityId()}; }
+    [[nodiscard]] static FEntityRef To(MEntity Entity) { return FEntityRef(Entity.IsValid() ? Entity.GetId() : FEntityId()); }
 
     /** The entity in World, or an invalid handle when it is empty or the entity is gone */
     [[nodiscard]] MEntity Resolve(class MWorld& World) const { return Id.IsValid() ? World.FindById(Id) : MEntity(); }
@@ -29,7 +29,7 @@ public: // Functions
 
 public: // Variables
     /** The id of the entity */
-    FEntityId Id{};
+    FEntityId Id;
 };
 
 // An entity reference is a value that reflected properties may hold; files hold the id's text,
@@ -47,9 +47,9 @@ struct TPropertyType<FEntityRef>
     {
         if (Text.IsEmpty())
         {
-            return FEntityRef{};
+            return FEntityRef();
         }
         const TOptional<FEntityId> Id = FEntityId::Parse(Text);
-        return Id.IsSet() ? TOptional<FEntityRef>(FEntityRef{Id.GetValue()}) : TOptional<FEntityRef>();
+        return Id.IsSet() ? TOptional<FEntityRef>(FEntityRef(Id.GetValue())) : TOptional<FEntityRef>();
     }
 };

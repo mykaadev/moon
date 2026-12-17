@@ -6,6 +6,16 @@
 // One color of a view's legend and what it means, such as green for "0" stops from middle gray
 struct FDebugLegendEntry final
 {
+    /** A white swatch without a meaning yet */
+    FDebugLegendEntry() = default;
+
+    /** InColor and what it means */
+    FDebugLegendEntry(FColor InColor, FStringView InLabel)
+        : Color(InColor)
+        , Label(InLabel)
+    {
+    }
+
     /** The swatch's color */
     FColor Color = FColor::White();
 
@@ -18,6 +28,18 @@ struct FDebugLegendEntry final
 // at a time, and choosing one switches the others off
 struct FDebugCategory final
 {
+    /** A category without a name yet */
+    FDebugCategory() = default;
+
+    /** A category with its name, its name in menus, its menu group and the color of its shapes */
+    FDebugCategory(FName InName, FStringView InLabel, FStringView InGroup, FColor InColor = FColor::White())
+        : Name(InName)
+        , Label(InLabel)
+        , Group(InGroup)
+        , Color(InColor)
+    {
+    }
+
     /** The name that the console and the setting debug.Show use, such as "colliders" or "ai.paths"; a literal or a constant, as the name views its text */
     FName Name;
 
@@ -40,7 +62,7 @@ struct FDebugCategory final
     bool bCollision = false;
 
     /** The colors its view draws and what each means, shown under its label while it is on; empty for none */
-    TArray<FDebugLegendEntry> Legend{};
+    TArray<FDebugLegendEntry> Legend;
 };
 
 // The types of debug shape
@@ -61,10 +83,10 @@ struct FDebugShape final
     EDebugShape Type = EDebugShape::Line;
 
     /** A line's start, or the center of a circle or a box */
-    FVector From{};
+    FVector From;
 
     /** A line's end */
-    FVector To{};
+    FVector To;
 
     /** A circle's radius, in centimeters */
     float Radius = 0.0f;
@@ -76,13 +98,13 @@ struct FDebugShape final
     bool bOnTop = false;
 
     /** A box's size, in centimeters: X along its facing, Y across */
-    FVector2 Size{};
+    FVector2 Size;
 
     /** A box's facing */
     FQuat Rotation = FQuat::Identity();
 
     /** A text's words */
-    FString Text{};
+    FString Text;
 
     /** Seconds it stays for after this step; 0 keeps it until the next step */
     float SecondsLeft = 0.0f;

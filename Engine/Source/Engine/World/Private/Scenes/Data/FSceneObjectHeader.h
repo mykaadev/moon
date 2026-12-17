@@ -7,11 +7,11 @@ struct FSceneObjectHeader final
 {
     /** The entity's lasting id */
     MPROPERTY()
-    FString Id{};
+    FString Id;
 
     /** The entity's name */
     MPROPERTY()
-    FString Name{};
+    FString Name;
 
     /** The version of the format the file was written in */
     MPROPERTY()
@@ -19,11 +19,11 @@ struct FSceneObjectHeader final
 
     /** The parent's id, or empty */
     MPROPERTY()
-    FString Parent{};
+    FString Parent;
 
     /** The Outliner folder, or empty */
     MPROPERTY()
-    FString Folder{};
+    FString Folder;
 
     /** False for an entity that is switched off */
     MPROPERTY()
@@ -31,7 +31,7 @@ struct FSceneObjectHeader final
 
     /** For an instance's root, the prefab or the scene it is an instance of; else empty */
     MPROPERTY()
-    FString Prefab{};
+    FString Prefab;
 };
 
 // What an instance changed on one of its entities besides components, in its Overrides table
@@ -39,7 +39,7 @@ struct FSceneOverrideHeader final
 {
     /** The entity's name */
     MPROPERTY()
-    FString Name{};
+    FString Name;
 
     /** False for an entity that is switched off */
     MPROPERTY()
