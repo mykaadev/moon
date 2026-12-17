@@ -6,7 +6,7 @@
 #include "Platform/MProcess.h"
 #include "Projects/Library/FProjects.h"
 
-static constexpr FLogCategory LogProjectBuild{"Build"};
+static constexpr FLogCategory LogProjectBuild = FLogCategory("Build");
 
 TArray<FString> MProjectBuildTask::GetBuildArguments(FStringView EngineDirectory, FStringView ProjectDirectory, FStringView Configuration, FStringView GameTarget)
 {
