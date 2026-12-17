@@ -122,7 +122,7 @@ private: // Variables
     float LightHeight = 150.0f;
 
     /** The colors the lights take in turn */
-    static constexpr FColor LightColors[] = {{255, 196, 140}, {140, 196, 255}, {255, 140, 196}, {196, 255, 140}};
+    static constexpr FColor LightColors[] = {FColor(255, 196, 140), FColor(140, 196, 255), FColor(255, 140, 196), FColor(196, 255, 140)};
 
     /** The placed copies, in grid order */
     TArray<MEntity> Copies;

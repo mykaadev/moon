@@ -179,7 +179,7 @@ void MCliSession::Print(FStringView Line, bool bOk, FStringView Message, FString
         TArray<FJsonField> Fields = {{"command", FJsonWriter::String(Line)}, {"ok", FJsonWriter::Bool(bOk)}, {"message", FJsonWriter::String(Message)}};
         if (!Entity.IsEmpty())
         {
-            Fields.Add({"entity", FJsonWriter::String(Entity)});
+            Fields.Add(FJsonField("entity", FJsonWriter::String(Entity)));
         }
         FTerminal::WriteLine(FJsonWriter::Object(Fields));
         return;

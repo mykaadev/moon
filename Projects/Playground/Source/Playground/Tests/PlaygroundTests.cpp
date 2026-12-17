@@ -153,20 +153,22 @@ TEST_CASE("The valley can be played from the start to the finish")
     // The store room: the crate on the plate opens the door, and holds it open
     const MEntity Door = Test.World->FindEntity("Store Door");
     const float Shut = FValleyTest::GetPlace(Door).Z;
-    CHECK(Test.Walk({{-1700.0f, 1100.0f}, {-500.0f, 1100.0f}, {-350.0f, 1700.0f}}));
+    CHECK(Test.Walk({FVector2(-1700.0f, 1100.0f), FVector2(-500.0f, 1100.0f), FVector2(-350.0f, 1700.0f)}));
     CHECK(FValleyTest::GetPlace(Door).Z == doctest::Approx(Shut));
-    CHECK(Test.Walk({{60.0f, 1700.0f}, {0.0f, 1450.0f}, {600.0f, 1450.0f}, {620.0f, 1700.0f}, {1100.0f, 1700.0f}}));
+    CHECK(Test.Walk({FVector2(60.0f, 1700.0f), FVector2(0.0f, 1450.0f), FVector2(600.0f, 1450.0f),
+        FVector2(620.0f, 1700.0f), FVector2(1100.0f, 1700.0f)}));
     CHECK(FValleyTest::GetPlace(Door).Z < Shut - 200.0f);
     CHECK_MESSAGE(Round.GetCollectedCount() == 1, "The coin of the store room");
 
     // The hut: the door turns on its hinge
-    CHECK(Test.Walk({{600.0f, 1700.0f}, {600.0f, 1150.0f}, {-1000.0f, 1150.0f}}));
+    CHECK(Test.Walk({FVector2(600.0f, 1700.0f), FVector2(600.0f, 1150.0f), FVector2(-1000.0f, 1150.0f)}));
     CHECK(Round.GetHint() == "Walk against the door to push it open.");
-    CHECK(Test.Walk({{-1000.0f, 1760.0f}}));
+    CHECK(Test.Walk({FVector2(-1000.0f, 1760.0f)}));
     CHECK_MESSAGE(Round.GetCollectedCount() == 2, "The coin of the hut");
 
     // The climb: up the stairs, over the gap on the platform, and down the ramp
-    CHECK(Test.Walk({{-1000.0f, 1150.0f}, {-500.0f, 900.0f}, {-500.0f, -300.0f}, {-1350.0f, -900.0f}, {-1350.0f, -1300.0f}, {-290.0f, -1300.0f}}));
+    CHECK(Test.Walk({FVector2(-1000.0f, 1150.0f), FVector2(-500.0f, 900.0f), FVector2(-500.0f, -300.0f),
+        FVector2(-1350.0f, -900.0f), FVector2(-1350.0f, -1300.0f), FVector2(-290.0f, -1300.0f)}));
     const MEntity Platform = Test.World->FindEntity("Platform");
     const auto IsPlatformHere = [&Platform]()
     {
@@ -178,26 +180,27 @@ TEST_CASE("The valley can be played from the start to the finish")
     };
     CHECK(Test.StepUntil(IsPlatformThere, 10.0f));
     CHECK(Test.StepUntil(IsPlatformHere, 10.0f));
-    CHECK(Test.Walk({{-90.0f, -1300.0f}}));
+    CHECK(Test.Walk({FVector2(-90.0f, -1300.0f)}));
     CHECK(Test.StepUntil(IsPlatformThere, 10.0f));
-    CHECK(Test.Walk({{900.0f, -1300.0f}}));
+    CHECK(Test.Walk({FVector2(900.0f, -1300.0f)}));
     CHECK_MESSAGE(Round.GetCollectedCount() == 3, "The coin of the climb");
 
     // The pad does nothing yet
-    CHECK(Test.Walk({{800.0f, -1200.0f}, {800.0f, -600.0f}, {400.0f, 0.0f}, {0.0f, 0.0f}}));
+    CHECK(Test.Walk({FVector2(800.0f, -1200.0f), FVector2(800.0f, -600.0f), FVector2(400.0f, 0.0f), FVector2(0.0f, 0.0f)}));
     CHECK_FALSE(Round.IsFinished());
 
     // The hill: the character walks up the terrain
-    CHECK(Test.Walk({{2080.0f, 0.0f}}));
+    CHECK(Test.Walk({FVector2(2080.0f, 0.0f)}));
     CHECK(FValleyTest::GetPlace(Test.Player).Z > 350.0f);
     CHECK_MESSAGE(Round.GetCollectedCount() == 4, "The coin of the hill");
 
     // The cellar: through the hole in the terrain, and out again
-    CHECK(Test.Walk({{0.0f, 0.0f}, {-300.0f, -300.0f}, {-1550.0f, -300.0f}, {-1550.0f, 370.0f}, {-780.0f, 370.0f}, {-500.0f, 200.0f}}));
+    CHECK(Test.Walk({FVector2(0.0f, 0.0f), FVector2(-300.0f, -300.0f), FVector2(-1550.0f, -300.0f),
+        FVector2(-1550.0f, 370.0f), FVector2(-780.0f, 370.0f), FVector2(-500.0f, 200.0f)}));
     CHECK(FValleyTest::GetPlace(Test.Player).Z < -200.0f);
     CHECK_MESSAGE(Round.GetCollectedCount() == 5, "The coin of the cellar");
-    CHECK(Test.Walk({{-780.0f, 370.0f}, {-1550.0f, 370.0f}, {-1800.0f, -650.0f}}));
-    CHECK(Test.Walk({{-1950.0f, -700.0f}}));
+    CHECK(Test.Walk({FVector2(-780.0f, 370.0f), FVector2(-1550.0f, 370.0f), FVector2(-1800.0f, -650.0f)}));
+    CHECK(Test.Walk({FVector2(-1950.0f, -700.0f)}));
 
     // The track: only the cart gets the blue coin, and it counts once
     MCart& Cart = *Test.World->FindEntity("Cart").FindBehavior<MCart>();
@@ -218,7 +221,7 @@ TEST_CASE("The valley can be played from the start to the finish")
 
     // The finish
     CHECK_FALSE(Round.IsFinished());
-    CHECK(Test.Walk({{1300.0f, -1700.0f}, {1300.0f, -600.0f}, {400.0f, 0.0f}, {20.0f, 0.0f}}));
+    CHECK(Test.Walk({FVector2(1300.0f, -1700.0f), FVector2(1300.0f, -600.0f), FVector2(400.0f, 0.0f), FVector2(20.0f, 0.0f)}));
     CHECK(Round.IsFinished());
     const float Time = Round.GetTime();
     Test.Step();

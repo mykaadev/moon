@@ -58,7 +58,7 @@ bool FProjectBrowser::Update(FProjectBrowserData& Data)
     if (Data.OpenTask->GetState() == EBuildState::Failed)
     {
         Data.FailedProjectDirectory = Data.OpenTask->GetProjectDirectory();
-        Data.Notices.Add({EUINotify::Error, Data.OpenTask->GetStatus()});
+        Data.Notices.Add(FBrowserNotice(EUINotify::Error, Data.OpenTask->GetStatus()));
         return false;
     }
     if (Data.OpenTask->GetState() == EBuildState::Launched)
@@ -336,26 +336,26 @@ FProjectStatus FProjectBrowser::GetStatus(const FProjectBrowserData& Data, const
 {
     if (!Project.bExists)
     {
-        return {"Folder not found", EUITone::Warning};
+        return FProjectStatus("Folder not found", EUITone::Warning);
     }
     if (IsBuilding(Data) && Data.OpenTask->GetProjectDirectory() == Project.Directory)
     {
-        return {"Building…", EUITone::Accent};
+        return FProjectStatus("Building…", EUITone::Accent);
     }
     if (Data.FailedProjectDirectory == Project.Directory)
     {
-        return {"Build failed", EUITone::Error};
+        return FProjectStatus("Build failed", EUITone::Error);
     }
     if (!Project.bHasCode)
     {
-        return {"Ready", EUITone::Ok};
+        return FProjectStatus("Ready", EUITone::Ok);
     }
     const FString Executable = FPath::Combine(Project.Directory, FString::Format("Binaries/{}/{}", Data.Settings.BuildConfiguration, FPlatformPaths::GetExecutableFileName(Project.Name)));
     if (FFileSystem::IsFile(Executable))
     {
-        return {FString::Format("Built · {}", Data.Settings.BuildConfiguration), EUITone::Ok};
+        return FProjectStatus(FString::Format("Built · {}", Data.Settings.BuildConfiguration), EUITone::Ok);
     }
-    return {"Not built", EUITone::Faint};
+    return FProjectStatus("Not built", EUITone::Faint);
 }
 
 TResult<void> FProjectBrowser::ValidateNewProject(const FProjectBrowserData& Data)
@@ -501,7 +501,7 @@ void FProjectBrowser::SaveSettings(FProjectBrowserData& Data)
 void FProjectBrowser::ShowError(FProjectBrowserData& Data, FStringView Text)
 {
     FLog::Warning(LogLauncher, "{}", Text);
-    Data.Notices.Add({EUINotify::Error, FString(Text)});
+    Data.Notices.Add(FBrowserNotice(EUINotify::Error, FString(Text)));
 }
 
 FString FProjectBrowser::GetDefaultNewProjectFolder(const FProjectBrowserData& Data)
@@ -528,7 +528,7 @@ TArray<FToolchainLine> FProjectBrowser::GetToolchain()
     static constexpr bool bReflection = false;
 #endif
     TArray<FToolchainLine> Lines;
-    Lines.Add({FString::Format("GCC {}.{} · {}", __GNUC__, __GNUC_MINOR__, Reflection), bReflection});
+    Lines.Add(FToolchainLine(FString::Format("GCC {}.{} · {}", __GNUC__, __GNUC_MINOR__, Reflection), bReflection));
     return Lines;
 }
 

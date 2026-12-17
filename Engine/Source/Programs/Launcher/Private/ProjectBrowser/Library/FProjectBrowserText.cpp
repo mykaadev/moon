@@ -42,16 +42,16 @@ FOutputView FProjectBrowserText::GetOutput(const FProjectBrowserData& Data)
     {
         if (Data.OutputNote.IsEmpty())
         {
-            Output.Lines.Add({"A project with C++ is built before it opens; the build output appears here.", EUITone::Faint});
+            Output.Lines.Add(FOutputLine("A project with C++ is built before it opens; the build output appears here.", EUITone::Faint));
         }
         else
         {
-            Output.Lines.Add({Data.OutputNote, EUITone::Ok});
+            Output.Lines.Add(FOutputLine(Data.OutputNote, EUITone::Ok));
         }
     }
     for (const FString& Line : Data.LogLines)
     {
-        Output.Lines.Add({Line, GetLineTone(Line)});
+        Output.Lines.Add(FOutputLine(Line, GetLineTone(Line)));
     }
     return Output;
 }
