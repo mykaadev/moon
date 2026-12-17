@@ -4,7 +4,10 @@
 
 // Draws debug shapes: lines, circles and boxes on the scene's plane, 3D lines and points, and texts over the view.
 //
-//     FDebugShapes::Draw(Renderer, Frame.Plane, {.Type = EDebugShape::Circle, .From = Center, .Radius = 50.0f});
+//     for (const FDebugShape& Shape : Frame.DebugShapes)
+//     {
+//         FDebugShapes::Draw(Renderer, Frame.Plane, Shape);
+//     }
 class FDebugShapes final
 {
 public: // Functions

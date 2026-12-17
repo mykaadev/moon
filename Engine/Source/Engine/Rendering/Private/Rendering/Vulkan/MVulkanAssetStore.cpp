@@ -22,8 +22,8 @@ TResult<TUniquePtr<MVulkanAssetStore>> MVulkanAssetStore::Create(MVulkanDevice& 
             VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, false, "Materials");
     ENGINE_RETURN_IF_ERROR(Materials);
     Store->MaterialBuffer = Materials.StealValue();
-    const VmaVirtualBlockCreateInfo MaterialSlots{.size = MaxMaterials};
-    if (vmaCreateVirtualBlock(&MaterialSlots, &Store->MaterialSpace) != VK_SUCCESS)
+    Store->MaterialSpace = MakeSpace(MaxMaterials);
+    if (Store->MaterialSpace == VK_NULL_HANDLE)
     {
         return MakeError("Cannot create the material buffer's records.");
     }
@@ -94,40 +94,31 @@ TResult<void> MVulkanAssetStore::AllocateMaterials(FMeshRange& Range, int32 Coun
     {
         return {};
     }
-    const VmaVirtualAllocationCreateInfo Request{.size = static_cast<VkDeviceSize>(Count)};
-    VkDeviceSize First = 0;
-    if (vmaVirtualAllocate(MaterialSpace, &Request, &Range.Materials, &First) != VK_SUCCESS)
+    if (!TakeSpace(MaterialSpace, Count, Range.Materials, Range.FirstMaterial))
     {
         return MakeError(
             "The material buffer is full: {} more materials do not fit among {} slots, {} bytes of which are taken.",
             Count, MaxMaterials, GetMaterialBytes());
     }
-    Range.FirstMaterial = static_cast<uint32>(First);
     return {};
 }
 
 TResult<void> MVulkanAssetStore::AllocateMeshSpace(FMeshRange& Range, int32 VertexCount, int32 IndexCount)
 {
-    const VmaVirtualAllocationCreateInfo VertexRequest{.size = static_cast<VkDeviceSize>(VertexCount)};
-    const VmaVirtualAllocationCreateInfo IndexRequest{.size = static_cast<VkDeviceSize>(IndexCount)};
-    const auto TryPage = [&](int32 Page)
+    const auto TryPage = [this, &Range, VertexCount, IndexCount](int32 Page)
     {
         FMeshPage& Candidate = *MeshPages[Page];
-        VkDeviceSize FirstVertex = 0;
-        VkDeviceSize FirstIndex = 0;
-        if (vmaVirtualAllocate(Candidate.VertexSpace, &VertexRequest, &Range.Vertices, &FirstVertex) != VK_SUCCESS)
+        if (!TakeSpace(Candidate.VertexSpace, VertexCount, Range.Vertices, Range.FirstVertex))
         {
             return false;
         }
-        if (vmaVirtualAllocate(Candidate.IndexSpace, &IndexRequest, &Range.Indices, &FirstIndex) != VK_SUCCESS)
+        if (!TakeSpace(Candidate.IndexSpace, IndexCount, Range.Indices, Range.FirstIndex))
         {
             vmaVirtualFree(Candidate.VertexSpace, Range.Vertices);
             Range.Vertices = VK_NULL_HANDLE;
             return false;
         }
         Range.Page = Page;
-        Range.FirstVertex = static_cast<uint32>(FirstVertex);
-        Range.FirstIndex = static_cast<uint32>(FirstIndex);
         return true;
     };
     for (int32 Page = 0; Page < MeshPages.Num(); ++Page)
@@ -165,11 +156,13 @@ TResult<void> MVulkanAssetStore::UploadMesh(const FMeshRange& Range, TArrayView<
     for (int32 Index = 0; Index < Vertices.Num(); ++Index)
     {
         Positions[Index] = Vertices[Index].Position;
-        Attributes[Index] = {.Normal = Vertices[Index].Normal, .TextureCoordinate = Vertices[Index].TextureCoordinate};
+        FMeshAttributes& Written = Attributes[Index];
+        Written.Normal = Vertices[Index].Normal;
+        Written.TextureCoordinate = Vertices[Index].TextureCoordinate;
         if (bTangents)
         {
-            Attributes[Index].Tangent = Tangents[Index].Direction;
-            Attributes[Index].TangentSign = Tangents[Index].Sign;
+            Written.Tangent = Tangents[Index].Direction;
+            Written.TangentSign = Tangents[Index].Sign;
         }
     }
     std::memcpy(Bytes + PositionBytes + AttributeBytes, Indices.GetData(), IndexBytes);
@@ -180,22 +173,10 @@ TResult<void> MVulkanAssetStore::UploadMesh(const FMeshRange& Range, TArrayView<
 
     const FMeshPage& Page = *MeshPages[Range.Page];
     const FVulkanCopy Copies[] = {
-        {.Target = Page.Positions->Buffer,
-            .SourceOffset = 0,
-            .TargetOffset = Range.FirstVertex * sizeof(FVector),
-            .Size = PositionBytes},
-        {.Target = Page.Attributes->Buffer,
-            .SourceOffset = PositionBytes,
-            .TargetOffset = Range.FirstVertex * sizeof(FMeshAttributes),
-            .Size = AttributeBytes},
-        {.Target = Page.Indices->Buffer,
-            .SourceOffset = PositionBytes + AttributeBytes,
-            .TargetOffset = Range.FirstIndex * sizeof(uint32),
-            .Size = IndexBytes},
-        {.Target = MaterialBuffer->Buffer,
-            .SourceOffset = PositionBytes + AttributeBytes + IndexBytes,
-            .TargetOffset = Range.FirstMaterial * sizeof(FGpuMaterial),
-            .Size = MaterialBytes},
+        FVulkanCopy(Page.Positions->Buffer, Range.FirstVertex * sizeof(FVector), PositionBytes),
+        FVulkanCopy(Page.Attributes->Buffer, Range.FirstVertex * sizeof(FMeshAttributes), AttributeBytes),
+        FVulkanCopy(Page.Indices->Buffer, Range.FirstIndex * sizeof(uint32), IndexBytes),
+        FVulkanCopy(MaterialBuffer->Buffer, Range.FirstMaterial * sizeof(FGpuMaterial), MaterialBytes),
     };
     return Device.Upload(Data, Copies);
 }
@@ -238,11 +219,10 @@ TResult<TUniquePtr<FMeshPage>> MVulkanAssetStore::CreateMeshPage(uint64 VertexCo
     Page->Positions = Positions.IsOk() ? Positions.StealValue() : nullptr;
     Page->Attributes = Attributes.IsOk() ? Attributes.StealValue() : nullptr;
     Page->Indices = PageIndices.IsOk() ? PageIndices.StealValue() : nullptr;
-    const VmaVirtualBlockCreateInfo VertexSpace{.size = Vertices};
-    const VmaVirtualBlockCreateInfo IndexSpace{.size = Indices};
+    Page->VertexSpace = MakeSpace(Vertices);
+    Page->IndexSpace = MakeSpace(Indices);
     if (!Page->Positions.IsValid() || !Page->Attributes.IsValid() || !Page->Indices.IsValid()
-        || vmaCreateVirtualBlock(&VertexSpace, &Page->VertexSpace) != VK_SUCCESS
-        || vmaCreateVirtualBlock(&IndexSpace, &Page->IndexSpace) != VK_SUCCESS)
+        || Page->VertexSpace == VK_NULL_HANDLE || Page->IndexSpace == VK_NULL_HANDLE)
     {
         DestroyMeshPage(*Page);
         return MakeError("Cannot create a mesh page of {} vertices.", Vertices);
@@ -266,9 +246,32 @@ void MVulkanAssetStore::DestroyMeshPage(FMeshPage& Page)
     }
 }
 
+VmaVirtualBlock MVulkanAssetStore::MakeSpace(uint64 Size)
+{
+    VmaVirtualBlockCreateInfo SpaceInfo;
+    SpaceInfo.size = Size;
+    VmaVirtualBlock Space = VK_NULL_HANDLE;
+    const VkResult Result = vmaCreateVirtualBlock(&SpaceInfo, &Space);
+    return Result == VK_SUCCESS ? Space : VK_NULL_HANDLE;
+}
+
+bool MVulkanAssetStore::TakeSpace(
+    VmaVirtualBlock Space, int32 Count, VmaVirtualAllocation& OutRecord, uint32& OutFirst)
+{
+    VmaVirtualAllocationCreateInfo Request;
+    Request.size = static_cast<VkDeviceSize>(Count);
+    VkDeviceSize First = 0;
+    if (vmaVirtualAllocate(Space, &Request, &OutRecord, &First) != VK_SUCCESS)
+    {
+        return false;
+    }
+    OutFirst = static_cast<uint32>(First);
+    return true;
+}
+
 uint64 MVulkanAssetStore::GetMaterialBytes() const
 {
-    VmaStatistics Statistics{};
+    VmaStatistics Statistics;
     vmaGetVirtualBlockStatistics(MaterialSpace, &Statistics);
     return Statistics.allocationBytes * sizeof(FGpuMaterial);
 }
@@ -276,15 +279,15 @@ uint64 MVulkanAssetStore::GetMaterialBytes() const
 TResult<void> MVulkanAssetStore::UploadTexture(FVulkanImage& Image, const FImage& Source, FStringView Name)
 {
     ENGINE_RETURN_IF_ERROR(Device.UploadImage(Image, Source));
-    ResidentTextures.Add(Image.Serial, FResidentTexture{
-                                           .Name = FString(Name),
-                                           .Format = Source.Format,
-                                           .bSrgb = Source.bSrgb,
-                                           .Width = Source.Width,
-                                           .Height = Source.Height,
-                                           .MipCount = Source.MipCount,
-                                           .Bytes = static_cast<int64>(Device.GetImageBytes(Image)),
-                                       });
+    FResidentTexture Resident;
+    Resident.Name = FString(Name);
+    Resident.Format = Source.Format;
+    Resident.bSrgb = Source.bSrgb;
+    Resident.Width = Source.Width;
+    Resident.Height = Source.Height;
+    Resident.MipCount = Source.MipCount;
+    Resident.Bytes = static_cast<int64>(Device.GetImageBytes(Image));
+    ResidentTextures.Add(Image.Serial, MoveTemp(Resident));
     return {};
 }
 

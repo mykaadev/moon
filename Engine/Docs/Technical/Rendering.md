@@ -17,8 +17,12 @@ You can do the same in a C++ behavior. `ShipTexture` is the asset id of the text
 
 ```cpp
 MEntity Ship = GetWorld().CreateEntity("Ship");
-Ship.AddComponent<FTransformComponent>().Local.Location = {0.0f, 200.0f, 0.0f};
-Ship.AddComponent<FSpriteComponent>({.Texture = ShipTexture, .Size = {125.0f, 125.0f}, .DrawOrder = 30});
+Ship.AddComponent<FTransformComponent>().Local.Location = FVector(0.0f, 200.0f, 0.0f);
+FSpriteComponent Sprite;
+Sprite.Texture = ShipTexture;
+Sprite.Size = FVector2(125.0f, 125.0f);
+Sprite.DrawOrder = 30;
+Ship.AddComponent(Sprite);
 ```
 
 The scene also needs a camera. Right-click in the viewport and select **Place Here > Camera**.
@@ -87,7 +91,7 @@ Your game class can override `OnDrawUI`. It draws over the world each frame:
 ```cpp
 void MMyGame::OnDrawUI(const SUICanvas& Canvas, const TOptional<FCameraView>& View)
 {
-    Canvas.Text({20.0f, 20.0f}, "Score 1200", FColor::White());
+    Canvas.Text(FVector2(20.0f, 20.0f), "Score 1200", FColor::White());
 }
 ```
 
@@ -113,7 +117,7 @@ Override `OnRenderBackground` to draw behind all sprites, and `OnRender` to draw
 ```cpp
 void MMyGame::OnRenderBackground(MRenderer& Renderer)
 {
-    Renderer.DrawWorldCircle({0.0f, 0.0f}, 500.0f, FColor::FromHex(0x202632));
+    Renderer.DrawWorldCircle(FVector2(0.0f, 0.0f), 500.0f, FColor::FromHex(0x202632));
 }
 ```
 
@@ -127,7 +131,7 @@ Debug shapes show what your code does, such as the path of an enemy. First, get 
 ```cpp
 if (MDebugDraw* const Debug = World.FindSubsystem<MDebugDraw>())
 {
-    Debug->AddCategory({.Name = "ai.paths", .Label = "AI Paths", .Group = "My Game", .Color = FColor::FromHex(0xF0AC46)});
+    Debug->AddCategory(FDebugCategory("ai.paths", "AI Paths", "My Game", FColor::FromHex(0xF0AC46)));
 }
 ```
 

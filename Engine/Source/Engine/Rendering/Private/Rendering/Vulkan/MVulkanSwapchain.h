@@ -66,7 +66,7 @@ private: // Variables
     TArray<VkSemaphore> DoneSemaphores;
 
     /** The size of the images */
-    VkExtent2D Extent{};
+    VkExtent2D Extent = VkExtent2D();
 
     /** True while waiting for the display */
     bool bVSync = true;

@@ -184,7 +184,7 @@ static FLinearColor GetColor(float Redness)
     const float Heat = 4600.0f * (1.0f / (0.92f * Redness + 1.7f) + 1.0f / (0.92f * Redness + 0.62f));
     const float Warmth = FMath::Clamp((6600.0f - Heat) / 3600.0f, 0.0f, 1.0f);
     const float Cold = FMath::Clamp((Heat - 6600.0f) / 9000.0f, 0.0f, 1.0f);
-    const FLinearColor Color{1.0f - 0.38f * Cold, 1.0f - 0.36f * Warmth - 0.20f * Cold, 1.0f - 0.72f * Warmth};
+    const FLinearColor Color = FLinearColor(1.0f - 0.38f * Cold, 1.0f - 0.36f * Warmth - 0.20f * Cold, 1.0f - 0.72f * Warmth);
     const float Brightness = 0.2126f * Color.R + 0.7152f * Color.G + 0.0722f * Color.B;
     return Color * (1.0f / Brightness);
 }
@@ -195,7 +195,7 @@ FStarCatalog::FAxes FStarCatalog::GetGalaxy()
     const FVector Middle = GetDirection(17.7611f, -28.936f);
     const FVector North = GetDirection(12.8573f, 27.128f);
     const FVector Side = FVector::CrossProduct(Middle, North).GetSafeNormal();
-    return FAxes{FVector::CrossProduct(North, Side).GetSafeNormal(), Side, North};
+    return FAxes(FVector::CrossProduct(North, Side).GetSafeNormal(), Side, North);
 }
 
 TArray<FStarCatalog::FStar> FStarCatalog::MakeStars()

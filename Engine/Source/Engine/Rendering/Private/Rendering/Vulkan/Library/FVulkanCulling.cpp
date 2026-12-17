@@ -4,6 +4,8 @@
 #include "Rendering/Library/FRenderViews.h"
 #include "Rendering/Library/FShadowCascades.h"
 #include "Rendering/Vulkan/FVulkanBarriers.h"
+#include "Rendering/Vulkan/Library/FVulkanSceneDraws.h"
+#include "Rendering/Vulkan/MGpuZone.h"
 #include "Rendering/Vulkan/MVulkanDevice.h"
 #include "Rendering/Vulkan/MVulkanFrames.h"
 #include "Rendering/Vulkan/MVulkanScenePipelines.h"
@@ -18,15 +20,14 @@ FCullConstants FVulkanCulling::Record(
     FVulkanViewState& State = *Pass.State;
     const FVulkanGpuScene& Gpu = *Pass.Gpu;
     FVulkanViewSlot& InFlight = Pass.GetSlot();
-    Pass.Frames->BeginZone(Commands, "GPU.Culling");
+    const MGpuZone Zone(*Pass.Frames, Commands, "GPU.Culling");
     WriteViews(Pass, Shadows);
 
     // The camera's count starts at zero in GPU memory
     FVulkanBuffer* const Counter = State.VisibleCounter.Get();
     if (Counter != nullptr)
     {
-        const FGpuAccess Cleared[] = {{.Buffer = Counter, .Use = EGpuUse::TransferWrite}};
-        FVulkanBarriers::Use(Commands, Pass.Frame, Cleared);
+        FVulkanBarriers::Use(Commands, Pass.Frame, FGpuAccess(*Counter, EGpuUse::TransferWrite));
         vkCmdFillBuffer(Commands, Counter->Buffer, 0, sizeof(FCullCounts), 0);
     }
     if (bTwoPasses)
@@ -34,48 +35,45 @@ FCullConstants FVulkanCulling::Record(
         PrepareOcclusion(Pass, Instances);
     }
     FGpuAccess Culled[6] = {
-        {.Buffer = Gpu.Primitives.Get(), .Use = EGpuUse::ShaderRead},
-        {.Buffer = Gpu.Sections.Get(), .Use = EGpuUse::ShaderRead},
-        {.Buffer = InFlight.DrawCommands.Get(), .Use = EGpuUse::ShaderWrite},
-        {.Buffer = InFlight.Visible.Get(), .Use = EGpuUse::ShaderWrite},
+        FGpuAccess(*Gpu.Primitives, EGpuUse::ShaderRead),
+        FGpuAccess(*Gpu.Sections, EGpuUse::ShaderRead),
+        FGpuAccess(*InFlight.DrawCommands, EGpuUse::ShaderWrite),
+        FGpuAccess(*InFlight.Visible, EGpuUse::ShaderWrite),
     };
     int32 CulledCount = 4;
     if (Counter != nullptr)
     {
-        Culled[CulledCount++] = {.Buffer = Counter, .Use = EGpuUse::ShaderWrite};
+        Culled[CulledCount++] = FGpuAccess(*Counter, EGpuUse::ShaderWrite);
     }
     if (bTwoPasses)
     {
-        Culled[CulledCount++] = {.Buffer = State.Seen[State.LastSeen].Get(), .Use = EGpuUse::ShaderRead};
+        Culled[CulledCount++] = FGpuAccess(*State.Seen[State.LastSeen], EGpuUse::ShaderRead);
     }
     FVulkanBarriers::Use(Commands, Pass.Frame, TArrayView<const FGpuAccess>(Culled, CulledCount));
-    const FCullConstants Cull{
-        .Primitives = Gpu.Primitives->Address,
-        .Sections = Gpu.Sections->Address,
-        .Commands = InFlight.DrawCommands->Address,
-        .Visible = InFlight.Visible->Address,
-        .Views = InFlight.CullViews->Address,
-        .Draws = InFlight.BatchDraws->Address,
-        .Counts = Counter != nullptr ? Counter->Address : 0,
-        .Count = static_cast<uint32>(Instances.GetSections().Num()),
-        .BatchCount = static_cast<uint32>(Pass.Batches.Num()),
-        .Eye = Pass.Scene->View.Eye,
-        .Pass = bTwoPasses ? 1u : 0u,
-        .Occlusion = bTwoPasses ? InFlight.Occlusion->Address : 0,
-    };
+    FCullConstants Cull;
+    Cull.Primitives = Gpu.Primitives->Address;
+    Cull.Sections = Gpu.Sections->Address;
+    Cull.Commands = InFlight.DrawCommands->Address;
+    Cull.Visible = InFlight.Visible->Address;
+    Cull.Views = InFlight.CullViews->Address;
+    Cull.Draws = InFlight.BatchDraws->Address;
+    Cull.Counts = Counter != nullptr ? Counter->Address : 0;
+    Cull.Count = static_cast<uint32>(Instances.GetSections().Num());
+    Cull.BatchCount = static_cast<uint32>(Pass.Batches.Num());
+    Cull.Eye = Pass.Scene->View.Eye;
+    Cull.Pass = bTwoPasses ? 1u : 0u;
+    Cull.Occlusion = bTwoPasses ? InFlight.Occlusion->Address : 0;
     if (bTwoPasses)
     {
         // The first pass reads only last frame's answers, which stay where the second pass reads them too
         FOcclusion& Occlusion = *static_cast<FOcclusion*>(InFlight.Occlusion->Mapped);
-        Occlusion = {};
+        Occlusion = FOcclusion();
         Occlusion.SecondView = static_cast<uint32>(Pass.SecondView);
         Occlusion.LastSeen = State.Seen[State.LastSeen]->Address;
         Occlusion.Seen = State.Seen[1 - State.LastSeen]->Address;
     }
-    Pass.Pipelines->Bind(Commands, EScenePipeline::Cull);
-    Pass.Pipelines->PushConstants(Commands, &Cull, sizeof(Cull));
-    vkCmdDispatch(Commands, (Cull.Count + 63) / 64, static_cast<uint32>(1 + Shadows.ViewCount), 1);
-    Pass.Frames->EndZone(Commands);
+    FVulkanSceneDraws::Dispatch(Pass, EScenePipeline::Cull, Cull,
+        VkExtent2D((Cull.Count + 63) / 64, static_cast<uint32>(1 + Shadows.ViewCount)));
     return Cull;
 }
 
@@ -84,7 +82,7 @@ void FVulkanCulling::RecordSecondPass(FVulkanScenePass& Pass, const FCullConstan
     const VkCommandBuffer Commands = Pass.Commands;
     FVulkanViewState& State = *Pass.State;
     FVulkanViewSlot& InFlight = Pass.GetSlot();
-    Pass.Frames->BeginZone(Commands, "GPU.Meshes.Occlusion");
+    const MGpuZone Zone(*Pass.Frames, Commands, "GPU.Meshes.Occlusion");
 
     // Frozen culling keeps the pyramid it froze with, so what it hides stays as it was
     const bool bFrozen = Pass.Scene->View.CullViewProjection.IsSet();
@@ -101,33 +99,29 @@ void FVulkanCulling::RecordSecondPass(FVulkanScenePass& Pass, const FCullConstan
     Occlusion.ViewProjection = State.PyramidViewProjection;
     Occlusion.Eye = State.PyramidEye;
     GetPyramidLevels(State.PyramidSize, Occlusion.LevelCount, Occlusion.LevelStarts);
-    Occlusion.Size[0] = State.PyramidSize.width;
-    Occlusion.Size[1] = State.PyramidSize.height;
+    Occlusion.Size = State.PyramidSize;
     Occlusion.Pyramid = State.Pyramid->Address;
     Pass.Device->FlushBuffer(*InFlight.Occlusion);
 
     // The camera culled again into its second set of draws
     FGpuAccess Culled[8] = {
-        {.Buffer = State.Pyramid.Get(), .Use = EGpuUse::ShaderRead},
-        {.Buffer = State.Seen[State.LastSeen].Get(), .Use = EGpuUse::ShaderRead},
-        {.Buffer = State.Seen[1 - State.LastSeen].Get(), .Use = EGpuUse::ShaderWrite},
-        {.Buffer = Pass.Gpu->Primitives.Get(), .Use = EGpuUse::ShaderRead},
-        {.Buffer = Pass.Gpu->Sections.Get(), .Use = EGpuUse::ShaderRead},
-        {.Buffer = InFlight.DrawCommands.Get(), .Use = EGpuUse::ShaderWrite},
-        {.Buffer = InFlight.Visible.Get(), .Use = EGpuUse::ShaderWrite},
+        FGpuAccess(*State.Pyramid, EGpuUse::ShaderRead),
+        FGpuAccess(*State.Seen[State.LastSeen], EGpuUse::ShaderRead),
+        FGpuAccess(*State.Seen[1 - State.LastSeen], EGpuUse::ShaderWrite),
+        FGpuAccess(*Pass.Gpu->Primitives, EGpuUse::ShaderRead),
+        FGpuAccess(*Pass.Gpu->Sections, EGpuUse::ShaderRead),
+        FGpuAccess(*InFlight.DrawCommands, EGpuUse::ShaderWrite),
+        FGpuAccess(*InFlight.Visible, EGpuUse::ShaderWrite),
     };
     int32 CulledCount = 7;
     if (State.VisibleCounter.IsValid())
     {
-        Culled[CulledCount++] = {.Buffer = State.VisibleCounter.Get(), .Use = EGpuUse::ShaderWrite};
+        Culled[CulledCount++] = FGpuAccess(*State.VisibleCounter, EGpuUse::ShaderWrite);
     }
     FVulkanBarriers::Use(Commands, Pass.Frame, TArrayView<const FGpuAccess>(Culled, CulledCount));
     FCullConstants Second = Cull;
     Second.Pass = 2;
-    Pass.Pipelines->Bind(Commands, EScenePipeline::Cull);
-    Pass.Pipelines->PushConstants(Commands, &Second, sizeof(Second));
-    vkCmdDispatch(Commands, (Second.Count + 63) / 64, 1, 1);
-    Pass.Frames->EndZone(Commands);
+    FVulkanSceneDraws::Dispatch(Pass, EScenePipeline::Cull, Second, VkExtent2D((Second.Count + 63) / 64, 1));
 }
 
 void FVulkanCulling::Finish(FVulkanScenePass& Pass, const MInstanceScene& Instances, bool bDrew)
@@ -150,12 +144,11 @@ void FVulkanCulling::Finish(FVulkanScenePass& Pass, const MInstanceScene& Instan
     }
     FVulkanBuffer& Counted = *Pass.GetSlot().VisibleCounts;
     const FGpuAccess Copied[] = {
-        {.Buffer = Counter, .Use = EGpuUse::TransferRead}, {.Buffer = &Counted, .Use = EGpuUse::TransferWrite}};
+        FGpuAccess(*Counter, EGpuUse::TransferRead), FGpuAccess(Counted, EGpuUse::TransferWrite)};
     FVulkanBarriers::Use(Pass.Commands, Pass.Frame, Copied);
-    const VkBufferCopy Region{.srcOffset = 0, .dstOffset = 0, .size = sizeof(FCullCounts)};
+    const VkBufferCopy Region = VkBufferCopy(0, 0, sizeof(FCullCounts));
     vkCmdCopyBuffer(Pass.Commands, Counter->Buffer, Counted.Buffer, 1, &Region);
-    const FGpuAccess Read[] = {{.Buffer = &Counted, .Use = EGpuUse::HostRead}};
-    FVulkanBarriers::Use(Pass.Commands, Pass.Frame, Read);
+    FVulkanBarriers::Use(Pass.Commands, Pass.Frame, FGpuAccess(Counted, EGpuUse::HostRead));
     Pass.GetSlot().bCounted = true;
 }
 
@@ -234,17 +227,13 @@ void FVulkanCulling::WriteViews(FVulkanScenePass& Pass, const FVulkanShadowFrame
     // The camera allows LodError pixels: with perspective a pixel grows with distance, without it is the same size
     // everywhere. The cascades drawn each frame use the camera's levels, so a mesh shadows itself at the level it shows
     const FDrawScene& Scene = *Pass.Scene;
-    const bool bPerspective = Scene.View.Projection == ECameraProjection::Perspective;
+    const bool bPerspective = Scene.View.IsPerspective();
     const float PixelSize =
         Scene.View.GetShownSize(Scene.ViewportSize, 1.0f).Y / FMath::Max(Scene.ViewportSize.Y, 1.0f);
-    FCullView Camera{
-        .FlagMask = 0,
-        .MinRadius = 0.0f,
-        .LodBase = bPerspective ? 0.0f : PixelSize * Scene.LodError,
-        .LodPerDistance = bPerspective ? PixelSize * Scene.LodError : 0.0f,
-        .PlaneCount = 6,
-        .FlagMatch = 0,
-    };
+    FCullView Camera;
+    Camera.LodBase = bPerspective ? 0.0f : PixelSize * Scene.LodError;
+    Camera.LodPerDistance = bPerspective ? PixelSize * Scene.LodError : 0.0f;
+    Camera.PlaneCount = 6;
     const TStaticArray<FPlane, 6> CameraPlanes = FRenderViews::GetCullPlanes(Scene.View, Scene.ViewProjection);
     for (int32 Plane = 0; Plane < CameraPlanes.Num(); ++Plane)
     {
@@ -273,7 +262,7 @@ FCullView FVulkanCulling::MakeShadowView(
     Culled.FlagMask = MInstanceScene::FlagCastsShadows | (bKept ? MInstanceScene::FlagMovingLately : 0u);
     Culled.FlagMatch = MInstanceScene::FlagCastsShadows | (bMovingView ? MInstanceScene::FlagMovingLately : 0u);
     Culled.MinRadius = FShadowCascades::GetMinCasterRadius(Cascade);
-    if ((!bKept || bMovingView) && View.Projection == ECameraProjection::Perspective)
+    if ((!bKept || bMovingView) && View.IsPerspective())
     {
         // A cascade drawn each frame, or the kept one's moving casters, shades only its part of the view and the part
         // before it, which blends into it at its edges; its casters lie in those parts swept toward the sun. The planes
@@ -297,7 +286,7 @@ FCullView FVulkanCulling::MakeShadowView(
         const TStaticArray<FPlane, 6> Box = ViewProjection.GetViewPlanes();
         for (int32 Plane = 0; Plane < Box.Num(); ++Plane)
         {
-            Culled.Planes[Plane] = Plane == 4 ? FPlane{FVector::Zero(), 1.0f} : Box[Plane];
+            Culled.Planes[Plane] = Plane == 4 ? FPlane(FVector::Zero(), 1.0f) : Box[Plane];
         }
     }
 
@@ -325,10 +314,10 @@ void FVulkanCulling::PrepareOcclusion(FVulkanScenePass& Pass, const MInstanceSce
     FVulkanBuffer& Last = *State.Seen[State.LastSeen];
     FVulkanBuffer& This = *State.Seen[1 - State.LastSeen];
     const bool bLastCleared = bRemadeLast || bRemadeThis || !State.bSeenValid || State.SeenScene != Instances.GetSerial();
-    FGpuAccess Cleared[2] = {{.Buffer = &This, .Use = EGpuUse::TransferWrite}};
+    FGpuAccess Cleared[2] = {FGpuAccess(This, EGpuUse::TransferWrite)};
     if (bLastCleared)
     {
-        Cleared[1] = {.Buffer = &Last, .Use = EGpuUse::TransferWrite};
+        Cleared[1] = FGpuAccess(Last, EGpuUse::TransferWrite);
     }
     FVulkanBarriers::Use(Pass.Commands, Pass.Frame, TArrayView<const FGpuAccess>(Cleared, bLastCleared ? 2 : 1));
     if (bLastCleared)
@@ -357,21 +346,19 @@ void FVulkanCulling::RecordPyramid(FVulkanScenePass& Pass, FVulkanImage& Depth)
     for (uint32 Level = 0; Level < LevelCount; ++Level)
     {
         // Each level waits for the one it reads
-        const FGpuAccess Read[] = {{.Buffer = State.Pyramid.Get(), .Use = EGpuUse::ShaderWrite},
-            {.Image = &Depth, .Use = EGpuUse::ShaderRead}};
+        const FGpuAccess Read[] = {
+            FGpuAccess(*State.Pyramid, EGpuUse::ShaderWrite), FGpuAccess(Depth, EGpuUse::ShaderRead)};
         FVulkanBarriers::Use(Commands, Pass.Frame, TArrayView<const FGpuAccess>(Read, Level == 0 ? 2 : 1));
         const VkExtent2D Target = GetPyramidLevelSize(Pass.Size, Level);
-        const VkExtent2D Source = Level == 0 ? Pass.Size : GetPyramidLevelSize(Pass.Size, Level - 1);
-        const FHzbConstants Constants{
-            .Pyramid = State.Pyramid->Address,
-            .SourceSize = {Source.width, Source.height},
-            .TargetSize = {Target.width, Target.height},
-            .SourceStart = Level == 0 ? 0 : Starts[Level - 1],
-            .TargetStart = Starts[Level],
-            .DepthTexture = Depth.TextureIndex,
-            .FromDepth = Level == 0 ? 1u : 0u,
-        };
-        Pass.Pipelines->PushConstants(Commands, &Constants, sizeof(Constants));
+        FHzbConstants Constants;
+        Constants.Pyramid = State.Pyramid->Address;
+        Constants.SourceSize = Level == 0 ? Pass.Size : GetPyramidLevelSize(Pass.Size, Level - 1);
+        Constants.TargetSize = Target;
+        Constants.SourceStart = Level == 0 ? 0 : Starts[Level - 1];
+        Constants.TargetStart = Starts[Level];
+        Constants.DepthTexture = Depth.TextureIndex;
+        Constants.FromDepth = Level == 0 ? 1u : 0u;
+        Pass.Pipelines->PushConstants(Commands, Constants);
         vkCmdDispatch(Commands, (Target.width + 7) / 8, (Target.height + 7) / 8, 1);
     }
 }

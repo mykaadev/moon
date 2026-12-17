@@ -119,11 +119,11 @@ This example adds a pass named `Outline`. It draws one triangle that covers the 
    static_assert(FShaderLayout::Matches<FOutlineConstants>(OutlineLayout, "FOutlineConstants"));
    ```
 
-7. In `CreateAll`, add `FOutlineConstants` to the `FitPushConstants` check, and describe the pipeline:
+7. In `DescribeAll`, describe the pipeline:
 
    ```cpp
-   Set(EScenePipeline::Outline, {.Shader = "Outline", .Spirv = OutlineSpirv, .Vertex = "VertexMain",
-       .Fragment = "FragmentMain", .Color = Light, .Blend = EBlend::Over, .Label = "Outline"});
+   const FShaderCode Outline = FShaderCode("Outline", OutlineSpirv);
+   AddFullScreen(EScenePipeline::Outline, "Outline", Outline, LightFormat).Blend = EBlend::Over;
    ```
 
 8. Write a function that records the pass:
@@ -131,20 +131,12 @@ This example adds a pass named `Outline`. It draws one triangle that covers the 
    ```cpp
    void FVulkanOutline::Record(FVulkanScenePass& Pass, const FOutlineConstants& Constants)
    {
-       const VkCommandBuffer Commands = Pass.Commands;
+       const MGpuZone Zone(*Pass.Frames, Pass.Commands, "GPU.Outline");
        FVulkanImage& Light = *Pass.Images->Light;
-       Pass.Frames->BeginZone(Commands, "GPU.Outline");
-       const FGpuAccess Used[] = {{.Image = Pass.Images->Depth.Get(), .Use = EGpuUse::ShaderRead},
-           {.Image = &Light, .Use = EGpuUse::ColorTarget}};
-       FVulkanBarriers::Use(Commands, Pass.Frame, Used);
-       FVulkanPipelines::BeginRendering(
-           Commands, {{0, 0}, Light.Extent}, Light.View, VK_NULL_HANDLE, VK_ATTACHMENT_LOAD_OP_LOAD);
-       FVulkanSceneDraws::SetSceneViewport(Pass);
-       Pass.Pipelines->Bind(Commands, EScenePipeline::Outline);
-       Pass.Pipelines->PushConstants(Commands, &Constants, sizeof(Constants));
-       vkCmdDraw(Commands, 3, 1, 0, 0);
-       vkCmdEndRendering(Commands);
-       Pass.Frames->EndZone(Commands);
+       const FGpuAccess Used[] = {
+           FGpuAccess(*Pass.Images->Depth, EGpuUse::ShaderRead), FGpuAccess(Light, EGpuUse::ColorTarget)};
+       FVulkanBarriers::Use(Pass.Commands, Pass.Frame, Used);
+       FVulkanSceneDraws::DrawOver(Pass, Light, EScenePipeline::Outline, Constants, true);
    }
    ```
 
@@ -152,9 +144,9 @@ This example adds a pass named `Outline`. It draws one triangle that covers the 
 
 Call `FVulkanBarriers::Use` before you access an image or a buffer. You say how the pass uses it, and the engine makes the barrier.
 
-The constants have a limit of 128 bytes. Put larger data in a buffer.
+The constants have a limit of 128 bytes, and `PushConstants` checks it when you build. Put larger data in a buffer.
 
-If the pass needs an image of its own:
+If the pass needs an image of its own, make it with `MVulkanDevice::MakeTarget`:
 
 - Put it in `FVulkanSceneImages` if its content is for one frame.
 - Put it in `FVulkanViewState` if the next frame needs it.
@@ -164,8 +156,9 @@ If the pass needs an image of its own:
 A mode that draws with an output the shaders already have is one registration in a module's `Register`:
 
 ```cpp
-FRenderViews::AddMode(Registries,
-    {.Name = "terrain.lod", .Label = "Terrain Detail", .Output = ESceneViewMode::Lod, .Ramp = LodColors});
+FRenderViewDesc Terrain("terrain.lod", "Terrain Detail", ESceneViewMode::Lod);
+Terrain.Ramp = LodColors;
+FRenderViews::AddMode(Registries, MoveTemp(Terrain));
 ```
 
 `AddMode` also registers the mode's debug category, with its legend. A frame reads the mode from `MRenderViews` when `FRenderFrames::Build` makes it. A new shader output needs more:
@@ -181,7 +174,7 @@ The mode then appears in the **Show** menu and in the `show` command. [View Mode
 ## Debug
 
 - Give each pass a zone. You then see how long it takes in [Profiling](Profiling.md).
-- Give each pipeline a `Label`. GPU debuggers show it.
+- Give each pipeline a label that says what it draws. GPU debuggers show it.
 - Set `r.OcclusionCulling` or `r.ShadowCache` to false to find out if one of them causes a problem.
 
 ## Source

@@ -30,7 +30,8 @@ public: // Functions
 
     /**
      * Adds Desc to the view modes of Registries, and its debug category with its legend, so show switches it. A
-     * BarOrder above 0 puts it on the editor viewport's bar, from 1 at the left
+     * BarOrder above 0 puts it on the editor viewport's bar, from 1 at the left. Checks that each of its labels has a
+     * color in its ramp
      */
     static void AddMode(class MRegistries& Registries, struct FRenderViewDesc Desc, int32 BarOrder = 0);
 
@@ -127,10 +128,10 @@ public: // Variables
     static constexpr FStringView TexturesCategory = "textures";
 
     /** The mesh parts overlay's color for a part name its mesh does not have, around the whole mesh */
-    static constexpr FColor MissingPartColor{230, 72, 72, 255};
+    static constexpr FColor MissingPartColor = FColor(230, 72, 72, 255);
 
     /** The mesh parts overlay's color for a part that no entity under its body draws, where it rests */
-    static constexpr FColor UndrawnPartColor{240, 160, 60, 255};
+    static constexpr FColor UndrawnPartColor = FColor(240, 160, 60, 255);
 
     /** The lit mode's name, the first mode and the one on until another is chosen */
     static constexpr FStringView LitMode = "lit";

@@ -23,7 +23,7 @@ struct FVulkanImage final
     VkFormat Format = VK_FORMAT_UNDEFINED;
 
     /** Width and height of its largest size, in pixels */
-    VkExtent2D Extent{};
+    VkExtent2D Extent = VkExtent2D();
 
     /** How many sizes it holds, each half as large as the one before */
     uint32 MipLevels = 1;
@@ -65,14 +65,25 @@ struct FVulkanBuffer final
     uint64 UseFrame = 0;
 };
 
-// One run of an upload's bytes, copied into a GPU buffer
+// One run of an upload's bytes, copied into a GPU buffer. The runs follow each other in the upload
+//
+//     const FVulkanCopy Copies[] = {FVulkanCopy(Vertices, 0, VertexBytes), FVulkanCopy(Indices, 0, IndexBytes)};
+//     Device.Upload(Data, Copies);
 struct FVulkanCopy final
 {
+    /** Constructor */
+    FVulkanCopy() = default;
+
+    /** Constructor */
+    FVulkanCopy(VkBuffer InTarget, VkDeviceSize InTargetOffset, VkDeviceSize InSize)
+        : Target(InTarget)
+        , TargetOffset(InTargetOffset)
+        , Size(InSize)
+    {
+    }
+
     /** The buffer the run goes into */
     VkBuffer Target = VK_NULL_HANDLE;
-
-    /** Where the run starts in the upload's bytes */
-    VkDeviceSize SourceOffset = 0;
 
     /** Where the run goes in Target, in bytes */
     VkDeviceSize TargetOffset = 0;
@@ -138,6 +149,11 @@ public: // Functions
     [[nodiscard]] TResult<TUniquePtr<FVulkanImage>> CreateImage(
         uint32 Width, uint32 Height, VkFormat Format, VkImageUsageFlags Usage, FStringView Label, uint32 MipLevels = 1);
 
+    /** An image of Size pixels that passes draw into and shaders then read, as color or as depth as its Format asks,
+     *  among the textures; MoreUsage is what else it is used for. A failure stops the program */
+    [[nodiscard]] TUniquePtr<FVulkanImage> MakeTarget(
+        VkExtent2D Size, VkFormat Format, FStringView Label, VkImageUsageFlags MoreUsage = 0);
+
     /** A buffer of Bytes for Usage, named Label. With bMapped the CPU writes it directly; else it lives in GPU memory
      *  and Upload fills it */
     [[nodiscard]] TResult<TUniquePtr<FVulkanBuffer>> CreateBuffer(
@@ -159,7 +175,7 @@ public: // Functions
     /** Copies Data into Buffer, Offset bytes from its start. Waits for the GPU */
     TResult<void> Upload(FVulkanBuffer& Buffer, TArrayView<const uint8> Data, VkDeviceSize Offset = 0);
 
-    /** Copies runs of Data into GPU buffers, as Copies say, in one submission. Waits for the GPU */
+    /** Copies the runs of Data, one after another, where Copies say, in one submission. Waits for the GPU */
     TResult<void> Upload(TArrayView<const uint8> Data, TArrayView<const FVulkanCopy> Copies);
 
     /** Copies Source's pixels or blocks into every size of Image, largest first, and leaves it ready for shaders.
@@ -215,6 +231,18 @@ public: // Functions
     /** Records Record into a command buffer of its own, submits it and waits for it */
     TResult<void> SubmitNow(const TFunction<void(VkCommandBuffer)>& Record);
 
+    /** A command pool of the graphics queue, for commands recorded anew each time; null when Vulkan could not make it */
+    [[nodiscard]] VkCommandPool MakeCommandPool() const;
+
+    /** A command buffer of Pool; null when there is no memory for it */
+    [[nodiscard]] VkCommandBuffer MakeCommands(VkCommandPool Pool) const;
+
+    /** Starts recording into Commands, which are submitted once */
+    static void BeginCommands(VkCommandBuffer Commands);
+
+    /** A semaphore, not signaled; null when Vulkan could not make it */
+    [[nodiscard]] VkSemaphore MakeSemaphore() const;
+
     /** The most textures shaders can read at once */
     static constexpr uint32 MaxTextures = 4096;
 
@@ -263,6 +291,14 @@ private:
     /** True when Candidate has Vulkan 1.3 and every feature the renderer uses */
     [[nodiscard]] static bool HasFeatures(VkPhysicalDevice Candidate);
 
+    /** True when Features has every one of Needed */
+    template <typename FeaturesType, size_t Count>
+    [[nodiscard]] static bool HasAll(const FeaturesType& Features, VkBool32 FeaturesType::* const (&Needed)[Count]);
+
+    /** Turns on every one of Needed in OutFeatures */
+    template <typename FeaturesType, size_t Count>
+    static void TurnOn(FeaturesType& OutFeatures, VkBool32 FeaturesType::* const (&Needed)[Count]);
+
     /** Candidate's first queue family that draws, and presents to the surface if there is one; IndexNone for none */
     [[nodiscard]] int32 FindQueueFamily(VkPhysicalDevice Candidate) const;
 
@@ -278,9 +314,10 @@ private:
     /** Creates the texture array, its samplers and the command pool for SubmitNow */
     TResult<void> CreateSharedObjects();
 
-    /** Creates a buffer as Info and Memory describe, named Label; finds its shader address when Info asks for one */
-    [[nodiscard]] TResult<TUniquePtr<FVulkanBuffer>> CreateBufferWith(
-        const VkBufferCreateInfo& Info, const VmaAllocationCreateInfo& Memory, FStringView Label);
+    /** Creates a buffer of Bytes, 16 at least, for Usage in the memory that Flags and Memory ask for, named Label;
+     *  finds its shader address when Usage asks for one */
+    [[nodiscard]] TResult<TUniquePtr<FVulkanBuffer>> CreateBufferWith(VkDeviceSize Bytes, VkBufferUsageFlags Usage,
+        VmaAllocationCreateFlags Flags, VmaMemoryUsage Memory, FStringView Label);
 
     /** A buffer of Bytes that the CPU writes and copy commands read from */
     [[nodiscard]] TResult<TUniquePtr<FVulkanBuffer>> CreateStagingBuffer(VkDeviceSize Bytes);

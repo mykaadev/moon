@@ -91,7 +91,7 @@ public: // Types
         float NextLodError = 0.0f;
 
         /** The lowest corner of the box around its part, in the mesh's own space: where a material's grid starts */
-        FVector Corner{};
+        FVector Corner;
     };
 
     /** One draw: every section of one run of one mesh, drawn the same way */

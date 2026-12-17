@@ -10,6 +10,9 @@ struct FRenderSettings final
     /** The area of these settings */
     static constexpr FStringView Prefix = "r";
 
+    /** The section of the settings panels that shows them */
+    static constexpr FStringView Section = "Rendering";
+
     /** The full name of bVSync's setting, for the command line */
     static constexpr FStringView VSyncName = "r.VSync";
 

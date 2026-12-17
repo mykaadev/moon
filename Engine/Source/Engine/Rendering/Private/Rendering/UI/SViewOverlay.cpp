@@ -10,7 +10,7 @@
 
 // The size of the legend's text, and of each swatch, in points
 static constexpr float LegendFontSize = 12.0f;
-static constexpr FVector2 SwatchSize{30.0f, 14.0f};
+static constexpr FVector2 SwatchSize = FVector2(30.0f, 14.0f);
 
 // The space around the legend and the probe's reading, in points
 static constexpr float Padding = 6.0f;
@@ -64,9 +64,9 @@ void SViewOverlay::DrawLegend(const SUICanvas& Canvas, FUIFont Font, const FDebu
     const FStringView Title = Mode.Label;
     const FVector2 TitleSize = SUICanvas::MeasureText(Font, LegendFontSize, Title);
     const float SwatchesWidth = Width * static_cast<float>(Count);
-    const FVector2 BoxSize{FMath::Max(SwatchesWidth, TitleSize.X) + Padding * 2.0f,
-        TitleSize.Y + SwatchSize.Y + TitleSize.Y + Padding * 4.0f};
-    const FVector2 BoxPosition{(Canvas.GetSize().X - BoxSize.X) * 0.5f, Canvas.GetSize().Y - BoxSize.Y - Padding};
+    const FVector2 BoxSize = FVector2(FMath::Max(SwatchesWidth, TitleSize.X) + Padding * 2.0f,
+        TitleSize.Y + SwatchSize.Y + TitleSize.Y + Padding * 4.0f);
+    const FVector2 BoxPosition = FVector2((Canvas.GetSize().X - BoxSize.X) * 0.5f, Canvas.GetSize().Y - BoxSize.Y - Padding);
     Canvas.FillRect(BoxPosition, BoxPosition + BoxSize, FColor::Black().WithAlpha(190));
     Canvas.Text(Font, LegendFontSize, {BoxPosition.X + (BoxSize.X - TitleSize.X) * 0.5f, BoxPosition.Y + Padding},
         Title, FColor::White());
@@ -75,8 +75,8 @@ void SViewOverlay::DrawLegend(const SUICanvas& Canvas, FUIFont Font, const FDebu
     for (int32 Index = 0; Index < Count; ++Index)
     {
         const FDebugLegendEntry& Entry = Mode.Legend[Index];
-        const FVector2 Swatch{SwatchLeft + Width * static_cast<float>(Index), SwatchTop};
-        Canvas.FillRect(Swatch, Swatch + FVector2{Width, SwatchSize.Y}, Entry.Color);
+        const FVector2 Swatch = FVector2(SwatchLeft + Width * static_cast<float>(Index), SwatchTop);
+        Canvas.FillRect(Swatch, Swatch + FVector2(Width, SwatchSize.Y), Entry.Color);
         const FVector2 LabelSize = SUICanvas::MeasureText(Font, LegendFontSize, Entry.Label);
         Canvas.Text(Font, LegendFontSize,
             {Swatch.X + (Width - LabelSize.X) * 0.5f, SwatchTop + SwatchSize.Y + Padding}, Entry.Label,
@@ -88,21 +88,21 @@ void SViewOverlay::DrawProbe(const SUICanvas& Canvas, FUIFont Font, FVector2 At,
 {
     const FString Line = Probe.IsSet() ? FRenderViews::Describe(Probe.GetValue()) : FString("probe: lit modes only");
     const FVector2 TextSize = SUICanvas::MeasureText(Font, LegendFontSize, Line);
-    const FVector2 BoxSize = TextSize + FVector2{Padding * 3.0f + SwatchSize.Y, Padding * 2.0f};
+    const FVector2 BoxSize = TextSize + FVector2(Padding * 3.0f + SwatchSize.Y, Padding * 2.0f);
 
     // Below and right of the mouse, kept inside the area
-    const FVector2 Offset{16.0f, 16.0f};
-    const FVector2 BoxPosition{FMath::Clamp(At.X + Offset.X, 0.0f, FMath::Max(Canvas.GetSize().X - BoxSize.X, 0.0f)),
-        FMath::Clamp(At.Y + Offset.Y, 0.0f, FMath::Max(Canvas.GetSize().Y - BoxSize.Y, 0.0f))};
+    const FVector2 Offset = FVector2(16.0f, 16.0f);
+    const FVector2 BoxPosition = FVector2(FMath::Clamp(At.X + Offset.X, 0.0f, FMath::Max(Canvas.GetSize().X - BoxSize.X, 0.0f)),
+        FMath::Clamp(At.Y + Offset.Y, 0.0f, FMath::Max(Canvas.GetSize().Y - BoxSize.Y, 0.0f)));
     Canvas.FillRect(BoxPosition, BoxPosition + BoxSize, FColor::Black().WithAlpha(190));
     Canvas.FillRect({At.X - 4.0f, At.Y}, {At.X + 5.0f, At.Y + 1.0f}, FColor::White());
     Canvas.FillRect({At.X, At.Y - 4.0f}, {At.X + 1.0f, At.Y + 5.0f}, FColor::White());
 
     // A swatch of the reading's false color, then the reading
-    const FVector2 Swatch = BoxPosition + FVector2{Padding, (BoxSize.Y - SwatchSize.Y) * 0.5f};
-    Canvas.FillRect(Swatch, Swatch + FVector2{SwatchSize.Y, SwatchSize.Y},
+    const FVector2 Swatch = BoxPosition + FVector2(Padding, (BoxSize.Y - SwatchSize.Y) * 0.5f);
+    Canvas.FillRect(Swatch, Swatch + FVector2(SwatchSize.Y, SwatchSize.Y),
         Probe.IsSet() ? FRenderViews::GetFalseColor(static_cast<int32>(FMath::Round(Probe.GetValue().Stops)))
                       : FColor::FromHex(0x737373));
     Canvas.Text(
-        Font, LegendFontSize, BoxPosition + FVector2{Padding * 2.0f + SwatchSize.Y, Padding}, Line, FColor::White());
+        Font, LegendFontSize, BoxPosition + FVector2(Padding * 2.0f + SwatchSize.Y, Padding), Line, FColor::White());
 }

@@ -2,8 +2,7 @@
 
 #include "Rendering/Library/FRenderViews.h"
 
-const FRenderViewDesc MRenderViews::Lit = {
-    .Name = FName::FromRuntime(FRenderViews::LitMode), .Label = "Lit", .Output = ESceneViewMode::Lit};
+const FRenderViewDesc MRenderViews::Lit(FName::FromRuntime(FRenderViews::LitMode), "Lit", ESceneViewMode::Lit);
 
 const FRenderViewDesc& MRenderViews::FindMode(FStringView Name) const
 {

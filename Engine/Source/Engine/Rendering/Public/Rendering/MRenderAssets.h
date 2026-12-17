@@ -117,6 +117,16 @@ private: // Types
     /** A kept texture's name: its asset and what its image became */
     struct FTextureKey final
     {
+        /** Constructor */
+        FTextureKey() = default;
+
+        /** Constructor */
+        FTextureKey(FAssetId InId, ETextureUse InUse)
+            : Id(InId)
+            , Use(InUse)
+        {
+        }
+
         /** The asset */
         FAssetId Id;
 
@@ -134,13 +144,13 @@ private: // Types
     struct FLoadedMaterial final
     {
         /** Its values, those of the materials it is based on included */
-        FMaterial Values{};
+        FMaterial Values;
 
         /** The material; null when it cannot be read */
         TSharedPtr<class MMaterial> Material;
 
         /** Why it cannot be read, so the log says it once */
-        FString Error{};
+        FString Error;
     };
 
 private: // Functions

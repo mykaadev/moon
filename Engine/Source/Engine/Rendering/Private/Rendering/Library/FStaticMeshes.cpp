@@ -7,7 +7,7 @@
 #include "Rendering/Vulkan/MVulkanAssetStore.h"
 #include "Rendering/Vulkan/VulkanShaderTypes.h"
 
-static constexpr FLogCategory LogRendering{"Rendering"};
+static constexpr FLogCategory LogRendering = FLogCategory("Rendering");
 
 TResult<void> FStaticMeshes::Fill(MStaticMesh& Mesh, const FMeshData& Data, TArrayView<const uint32> ImageTextures,
     const FFindAssetTexture& FindAssetTexture, FStringView Name)
@@ -34,10 +34,11 @@ TResult<void> FStaticMeshes::Fill(MStaticMesh& Mesh, const FMeshData& Data, TArr
     Mesh.BoundsMax = Data.BoundsMax;
     for (const FMeshPart& Part : Data.Parts)
     {
-        Mesh.Parts.Add(
-            {.Key = Data.Nodes.IsValidIndex(Part.Node) ? FMeshes::GetPartKey(Data.Nodes[Part.Node].Name) : 0,
-                .BoundsMin = Part.BoundsMin,
-                .BoundsMax = Part.BoundsMax});
+        MStaticMesh::FPart Drawn;
+        Drawn.Key = Data.Nodes.IsValidIndex(Part.Node) ? FMeshes::GetPartKey(Data.Nodes[Part.Node].Name) : 0;
+        Drawn.BoundsMin = Part.BoundsMin;
+        Drawn.BoundsMax = Part.BoundsMax;
+        Mesh.Parts.Add(Drawn);
     }
     return {};
 }
@@ -84,13 +85,15 @@ TArray<FGpuMaterial> FStaticMeshes::AddSections(const FMeshData& Data, const TAr
         }
         const FMeshMaterial Material =
             Data.Materials.IsValidIndex(Section.Material) ? Data.Materials[Section.Material] : FMeshMaterial();
-        Mesh.Sections.Add(MStaticMesh::FSection{.FirstIndex = Section.FirstIndex,
-            .IndexCount = Section.IndexCount,
-            .Material = AddMaterial(Material, ImageTextures, FindAssetTexture, Mesh, Materials),
-            .Lod = Lod,
-            .bMasked = Material.AlphaCutoff > 0.0f,
-            .bTwoSided = Material.bDoubleSided,
-            .Part = Data.Parts.IsValidIndex(Section.Part) ? Section.Part : -1});
+        MStaticMesh::FSection Drawn;
+        Drawn.FirstIndex = Section.FirstIndex;
+        Drawn.IndexCount = Section.IndexCount;
+        Drawn.Material = AddMaterial(Material, ImageTextures, FindAssetTexture, Mesh, Materials);
+        Drawn.Lod = Lod;
+        Drawn.bMasked = Material.AlphaCutoff > 0.0f;
+        Drawn.bTwoSided = Material.bDoubleSided;
+        Drawn.Part = Data.Parts.IsValidIndex(Section.Part) ? Section.Part : -1;
+        Mesh.Sections.Add(Drawn);
         Mesh.TriangleCount += Lod == 0 ? static_cast<int32>(Section.IndexCount / 3) : 0;
         Mesh.LodCount = FMath::Max(Mesh.LodCount, Lod + 1);
     }
@@ -118,27 +121,27 @@ FGpuMaterial FStaticMeshes::MakeMaterial(const FMeshMaterial& Material, TArrayVi
     {
         return ImageTextures.IsValidIndex(Image) ? ImageTextures[Image] : 0u;
     };
-    return {
-        .BaseColor = Material.BaseColor,
-        .Emissive = {Material.Emissive.R, Material.Emissive.G, Material.Emissive.B},
-        .AlphaCutoff = Material.AlphaCutoff,
-        .Metallic = Material.Metallic,
-        .Roughness = Material.Roughness,
-        .NormalScale = Material.NormalScale,
-        .OcclusionStrength = Material.OcclusionStrength,
-        .BaseColorTexture = Material.ColorMap.IsValid()
-            ? GetAssetTexture(Material.ColorMap, true, FindAssetTexture, OutTextures)
-            : TextureOf(Material.BaseColorImage),
-        .NormalTexture = TextureOf(Material.NormalImage),
-        .MetalRoughTexture = TextureOf(Material.MetalRoughImage),
-        .OcclusionTexture = TextureOf(Material.OcclusionImage),
-        .EmissiveTexture = TextureOf(Material.EmissiveImage),
-        .CellColumns = static_cast<uint32>(FMath::Max(Material.CellColumns, 1)),
-        .CellRows = static_cast<uint32>(FMath::Max(Material.CellRows, 1)),
-        .LayerWeightsTexture = GetAssetTexture(Material.LayerWeights, false, FindAssetTexture, OutTextures),
-        .LineColor = Material.LineColor.GetPacked(),
-        .Square = Material.Square,
-    };
+    FGpuMaterial Gpu;
+    Gpu.BaseColor = Material.BaseColor;
+    Gpu.Emissive = FVector(Material.Emissive.R, Material.Emissive.G, Material.Emissive.B);
+    Gpu.AlphaCutoff = Material.AlphaCutoff;
+    Gpu.Metallic = Material.Metallic;
+    Gpu.Roughness = Material.Roughness;
+    Gpu.NormalScale = Material.NormalScale;
+    Gpu.OcclusionStrength = Material.OcclusionStrength;
+    Gpu.BaseColorTexture = Material.ColorMap.IsValid()
+        ? GetAssetTexture(Material.ColorMap, true, FindAssetTexture, OutTextures)
+        : TextureOf(Material.BaseColorImage);
+    Gpu.NormalTexture = TextureOf(Material.NormalImage);
+    Gpu.MetalRoughTexture = TextureOf(Material.MetalRoughImage);
+    Gpu.OcclusionTexture = TextureOf(Material.OcclusionImage);
+    Gpu.EmissiveTexture = TextureOf(Material.EmissiveImage);
+    Gpu.CellColumns = static_cast<uint32>(FMath::Max(Material.CellColumns, 1));
+    Gpu.CellRows = static_cast<uint32>(FMath::Max(Material.CellRows, 1));
+    Gpu.LayerWeightsTexture = GetAssetTexture(Material.LayerWeights, false, FindAssetTexture, OutTextures);
+    Gpu.LineColor = Material.LineColor.GetPacked();
+    Gpu.Square = Material.Square;
+    return Gpu;
 }
 
 uint32 FStaticMeshes::AddMaterial(const FMeshMaterial& Material, TArrayView<const uint32> ImageTextures,
@@ -152,14 +155,14 @@ uint32 FStaticMeshes::AddMaterial(const FMeshMaterial& Material, TArrayView<cons
     {
         // Without an ORM image a layer reads white, so it is fully rough and, by a metalness of 0, not metal
         const FMaterialLayer& Layer = Material.Layers[Index];
-        Materials.Add(FGpuMaterial{
-            .Metallic = Layer.Orm.IsValid() ? 1.0f : 0.0f,
-            .Roughness = 1.0f,
-            .BaseColorTexture = GetAssetTexture(Layer.BaseColor, true, FindAssetTexture, Mesh.AssetTextures),
-            .NormalTexture = GetAssetTexture(Layer.Normal, false, FindAssetTexture, Mesh.AssetTextures),
-            .MetalRoughTexture = GetAssetTexture(Layer.Orm, false, FindAssetTexture, Mesh.AssetTextures),
-            .Tiling = FMath::Max(Layer.Tiling, 0.001f),
-        });
+        FGpuMaterial Gpu;
+        Gpu.Metallic = Layer.Orm.IsValid() ? 1.0f : 0.0f;
+        Gpu.Roughness = 1.0f;
+        Gpu.BaseColorTexture = GetAssetTexture(Layer.BaseColor, true, FindAssetTexture, Mesh.AssetTextures);
+        Gpu.NormalTexture = GetAssetTexture(Layer.Normal, false, FindAssetTexture, Mesh.AssetTextures);
+        Gpu.MetalRoughTexture = GetAssetTexture(Layer.Orm, false, FindAssetTexture, Mesh.AssetTextures);
+        Gpu.Tiling = FMath::Max(Layer.Tiling, 0.001f);
+        Materials.Add(Gpu);
     }
     return Slot;
 }

@@ -2,6 +2,7 @@
 
 #include "Rendering/Data/FDrawList.h"
 #include "Rendering/Vulkan/Library/FVulkanSceneDraws.h"
+#include "Rendering/Vulkan/MGpuZone.h"
 #include "Rendering/Vulkan/MVulkanDevice.h"
 #include "Rendering/Vulkan/MVulkanFrames.h"
 #include "Rendering/Vulkan/MVulkanScenePipelines.h"
@@ -16,14 +17,9 @@ void FVulkanGrid::Draw(FVulkanScenePass& Pass)
     {
         return;
     }
-    Pass.Frames->BeginZone(Pass.Commands, "GPU.Grid");
+    const MGpuZone Zone(*Pass.Frames, Pass.Commands, "GPU.Grid");
     const FVector2 Size = FVulkanSceneDraws::SetSceneViewport(Pass);
-    const FGridConstants Constants = MakeConstants(Pass, Size);
-    Pass.Pipelines->Bind(Pass.Commands, EScenePipeline::Grid);
-    Pass.Pipelines->PushConstants(Pass.Commands, &Constants, sizeof(Constants));
-    vkCmdDraw(Pass.Commands, 3, 1, 0, 0);
-    Pass.Frames->CountDraws(1);
-    Pass.Frames->EndZone(Pass.Commands);
+    FVulkanSceneDraws::Draw(Pass, EScenePipeline::Grid, MakeConstants(Pass, Size));
 }
 
 FGridConstants FVulkanGrid::MakeConstants(const FVulkanScenePass& Pass, FVector2 Size)
@@ -31,9 +27,9 @@ FGridConstants FVulkanGrid::MakeConstants(const FVulkanScenePass& Pass, FVector2
     const FDrawScene& Scene = *Pass.Scene;
     const FRenderGrid& Grid = Scene.Grid.GetValue();
     const FSceneView& View = Scene.View;
-    const bool bPerspective = View.Projection == ECameraProjection::Perspective;
+    const bool bPerspective = View.IsPerspective();
     const FVector2 Shown = View.GetShownSize(Size, 1.0f);
-    const FVector LooksAlong = View.Rotation.RotateVector(FVector::Forward());
+    const FVector LooksAlong = View.GetForward();
     const FVector Forward = ToPlane(Grid, LooksAlong);
     const FVector Right = ToPlane(Grid, View.Rotation.RotateVector(FVector::Right())) * (Shown.X * 0.5f);
     const FVector Up = ToPlane(Grid, View.Rotation.RotateVector(FVector::Up())) * (Shown.Y * 0.5f);
@@ -41,30 +37,30 @@ FGridConstants FVulkanGrid::MakeConstants(const FVulkanScenePass& Pass, FVector2
     // Counted in double precision, so the lines stay sharp and in place far from the origin
     const double FromX = GetDistance(Grid, View.Eye, Grid.AxisX);
     const double FromY = GetDistance(Grid, View.Eye, Grid.AxisY);
-    const FVector2 Place{static_cast<float>(FromX - FMath::Floor(FromX / LargestSquare) * LargestSquare),
-        static_cast<float>(FromY - FMath::Floor(FromY / LargestSquare) * LargestSquare)};
+    const FVector2 Place = FVector2(static_cast<float>(FromX - FMath::Floor(FromX / LargestSquare) * LargestSquare),
+        static_cast<float>(FromY - FMath::Floor(FromY / LargestSquare) * LargestSquare));
     const float Height = static_cast<float>(GetDistance(Grid, View.Eye, FVector::CrossProduct(Grid.AxisX, Grid.AxisY)));
 
     // With perspective, depth is this over the distance in front of the eye; a view without it faces its plane, which has one depth
     const float Ahead = bPerspective || Forward.Z == 0.0f ? 1.0f : -Height / Forward.Z;
     const TStaticArray<float, 4> Clip = Scene.ViewProjection.TransformPointToClip(LooksAlong * Ahead);
-    return {
-        .Forward = {Forward.X, Forward.Y, Forward.Z},
-        .Height = Height,
-        .Right = {Right.X, Right.Y, Right.Z},
-        .Color = Grid.Color.GetPacked(),
-        .Up = {Up.X, Up.Y, Up.Z},
-        .ColorX = Grid.ColorX.GetPacked(),
-        .Place = {Place.X, Place.Y},
-        .FromOrigin = {static_cast<float>(FromX), static_cast<float>(FromY)},
-        .ViewportPosition = {Scene.ViewportPosition.X, Scene.ViewportPosition.Y},
-        .ViewportSize = {Size.X, Size.Y},
-        .Depth = Clip[2] / Clip[3],
-        .ColorY = Grid.ColorY.GetPacked(),
-        .DepthTexture = Pass.Images->Depth->TextureIndex,
-        .Orthographic = bPerspective ? 0u : 1u,
-        .Least = FMath::Max(Grid.Scale, 1.0f),
-    };
+    FGridConstants Constants;
+    Constants.Forward = Forward;
+    Constants.Height = Height;
+    Constants.Right = Right;
+    Constants.Color = Grid.Color;
+    Constants.Up = Up;
+    Constants.ColorX = Grid.ColorX;
+    Constants.Place = Place;
+    Constants.FromOrigin = FVector2(static_cast<float>(FromX), static_cast<float>(FromY));
+    Constants.ViewportPosition = Scene.ViewportPosition;
+    Constants.ViewportSize = Size;
+    Constants.Depth = Clip[2] / Clip[3];
+    Constants.ColorY = Grid.ColorY;
+    Constants.DepthTexture = Pass.Images->Depth->TextureIndex;
+    Constants.Orthographic = bPerspective ? 0u : 1u;
+    Constants.Least = FMath::Max(Grid.Scale, 1.0f);
+    return Constants;
 }
 
 FVector FVulkanGrid::ToPlane(const FRenderGrid& Grid, const FVector& Vector)

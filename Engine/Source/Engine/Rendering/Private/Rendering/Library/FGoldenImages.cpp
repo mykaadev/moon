@@ -93,8 +93,10 @@ TResult<FGoldenImage> FGoldenImages::Parse(FStringView Text, FStringView FilePat
                                  "and N at least 0.",
                     FilePath);
             }
-            Golden.Probes.Add(
-                {.Pixel = {static_cast<float>(*X), static_cast<float>(*Y)}, .Nits = static_cast<float>(*Nits)});
+            FGoldenProbe Wanted;
+            Wanted.Pixel = FVector2(static_cast<float>(*X), static_cast<float>(*Y));
+            Wanted.Nits = static_cast<float>(*Nits);
+            Golden.Probes.Add(Wanted);
         }
     }
     return Golden;

@@ -21,7 +21,7 @@ struct FRenderVertex final
     FColor Color = FColor::White();
 
     /** The point of the texture, from 0 to 1 across and down */
-    FVector2 TextureCoordinate{};
+    FVector2 TextureCoordinate;
 };
 
 // What the shaders of a 3D view draw, numbered as the shaders number them
@@ -159,7 +159,7 @@ struct FRenderSky final
 {
     /** The direction the light of the sky's sun travels, and that light on the ground at noon, in lux, times its color. At night
      *  the view's own sun can be the moon */
-    FVector SunDirection{0.0f, 0.0f, -1.0f};
+    FVector SunDirection = FVector(0.0f, 0.0f, -1.0f);
     FLinearColor SunLight;
 
     /** The stars and the moon; unset for none */
@@ -235,7 +235,7 @@ struct FSceneView final
     float NearClip = 10.0f;
 
     /** The direction the sun's light travels */
-    FVector SunDirection{0.0f, 0.0f, -1.0f};
+    FVector SunDirection = FVector(0.0f, 0.0f, -1.0f);
 
     /** The sun's light in lux, times its color; black for no sun */
     FLinearColor SunLight;
@@ -253,7 +253,7 @@ struct FSceneView final
     TOptional<FRenderFog> Fog;
 
     /** How the eye exposes the scene's light and turns it into display colors */
-    FExposureSettings Exposure{};
+    FExposureSettings Exposure;
 
     /** The share of the scene's light that bloom spreads around, from 0 to 1 */
     float BloomIntensity = 0.04f;
@@ -262,7 +262,7 @@ struct FSceneView final
     bool bSunShadows = false;
 
     /** How the sun's shadows are cut into cascades and drawn */
-    FShadowSettings Shadows{};
+    FShadowSettings Shadows;
 
     /** What the view shows */
     ESceneViewMode ViewMode = ESceneViewMode::Lit;
@@ -296,6 +296,27 @@ struct FSceneView final
 
     /** The tangent of half the vertical field of view, kept between 1 and 170 degrees */
     [[nodiscard]] float GetTanHalfFieldOfView() const;
+
+    /** True with perspective, false for a flat view */
+    [[nodiscard]] bool IsPerspective() const { return Projection == ECameraProjection::Perspective; }
+
+    /** The direction that the middle of the picture looks along */
+    [[nodiscard]] FVector GetForward() const { return Rotation.RotateVector(FVector::Forward()); }
+
+    /**
+     * The way from the picture's middle to its right edge, over a viewport of ViewportSize pixels, a centimeter in front
+     * of the eye
+     */
+    [[nodiscard]] FVector GetPictureRight(FVector2 ViewportSize) const
+    {
+        return Rotation.RotateVector(FVector::Right()) * (GetShownSize(ViewportSize, 1.0f).X * 0.5f);
+    }
+
+    /** The same to the picture's top edge */
+    [[nodiscard]] FVector GetPictureUp(FVector2 ViewportSize) const
+    {
+        return Rotation.RotateVector(FVector::Up()) * (GetShownSize(ViewportSize, 1.0f).Y * 0.5f);
+    }
 };
 
 // What frozen culling keeps of the view it froze
@@ -324,7 +345,7 @@ struct FRenderLight final
     FVector Position;
 
     /** The direction it shines along, for a spot light */
-    FVector Direction{1.0f, 0.0f, 0.0f};
+    FVector Direction = FVector(1.0f, 0.0f, 0.0f);
 
     /** Its brightness along its axis in candela, times its color */
     FLinearColor Intensity;
@@ -346,10 +367,10 @@ struct FRenderLight final
 struct FRenderMesh final
 {
     /** The mesh */
-    FAssetId Mesh{};
+    FAssetId Mesh;
 
     /** The material that takes the place of the mesh's own ones; empty for those */
-    FAssetId Material{};
+    FAssetId Material;
 
     /** Where it is, in the world */
     FTransform Transform;
@@ -385,7 +406,8 @@ struct FRenderMesh final
 // The meshes a tool outlines over the scene: a line hugging what is selected, fainter where something covers it, and a
 // faint one around what the mouse is over. Each list holds the numbers of the entities whose meshes it outlines
 //
-//     Frame.Outline = {.Selected = {Crate.GetNumber()}, .Color = Accent};
+//     Frame.Outline.Selected.Add(Crate.GetNumber());
+//     Frame.Outline.Color = Accent;
 struct FRenderOutline final
 {
     /** The entities drawn with the full outline */
@@ -408,15 +430,17 @@ struct FRenderOutline final
 // meters wide, with smaller ones in a close-up, and the line along each of the plane's sides through the origin has a
 // color of its own
 //
-//     Frame.Grid = FRenderGrid{.Color = GridColor};
+//     FRenderGrid Grid;
+//     Grid.Color = GridColor;
+//     Frame.Grid = Grid;
 struct FRenderGrid final
 {
     /** The corner the squares are counted from, as a place of the world, in centimeters; where the world's true origin is keeps them still when the world's origin moves */
     FDoubleVector Origin;
 
     /** The plane's two sides, each of length 1 and square to the other; the ground unless set */
-    FVector AxisX{1.0f, 0.0f, 0.0f};
-    FVector AxisY{0.0f, 1.0f, 0.0f};
+    FVector AxisX = FVector(1.0f, 0.0f, 0.0f);
+    FVector AxisY = FVector(0.0f, 1.0f, 0.0f);
 
     /** The lines' color, and that of the lines through the origin along AxisX and AxisY, in display values */
     FColor Color = FColor::White();

@@ -18,7 +18,7 @@
 #include "Rendering/MTexture.h"
 #include "World/MSession.h"
 
-static constexpr FLogCategory LogRenderAssets{"Assets"};
+static constexpr FLogCategory LogRenderAssets = FLogCategory("Assets");
 
 // What a texture's decoding job hands back: the image, or why it failed
 struct FTextureDecode final
@@ -32,7 +32,10 @@ struct FTextureDecode final
 
 void MRenderAssets::RegisterSubsystem(MComponentRegistry& Types)
 {
-    Types.RegisterSubsystem<MRenderAssets>({.Scope = ESubsystemScope::Session, .Phase = EFramePhase::BeforeRender});
+    FSubsystemType Type;
+    Type.Scope = ESubsystemScope::Session;
+    Type.Phase = EFramePhase::BeforeRender;
+    Types.RegisterSubsystem<MRenderAssets>(MoveTemp(Type));
 }
 
 void MRenderAssets::Initialize(MSession& Session)
@@ -120,7 +123,12 @@ void MRenderAssets::StartDecode(FAssetId Id, FStringView Path, ETextureUse Use, 
     // The worker only reads the file and decodes it; the texture is made on the main thread
     TSharedPtr<FTextureDecode> Result = MakeShared<FTextureDecode>();
     const FString File(Path);
-    const FJobHandle Job = Jobs->Start(1, 1,
+    FPendingTexture Pending;
+    Pending.Id = Id;
+    Pending.Result = Result;
+    Pending.bReload = bReload;
+    Pending.Use = Use;
+    Pending.Job = Jobs->Start(1, 1,
         [Result, File, Use](int32, int32, int32)
     {
         TResult<FImage> Image = FImageFile::Load(File);
@@ -140,7 +148,7 @@ void MRenderAssets::StartDecode(FAssetId Id, FStringView Path, ETextureUse Use, 
         }
         Result->Image = Image.StealValue();
     });
-    PendingTextures.Add({.Id = Id, .Job = Job, .Result = Result, .bReload = bReload, .Use = Use});
+    PendingTextures.Add(MoveTemp(Pending));
 }
 
 TArray<FAssetId> MRenderAssets::RequestMeshTextures(const FMeshData& Data)
@@ -187,13 +195,13 @@ TArray<FAssetId> MRenderAssets::RequestMeshTextures(const FMeshData& Data)
 TSharedPtr<MTexture> MRenderAssets::FindMeshTexture(FAssetId Id, bool bSrgb) const
 {
     const TSharedPtr<MTexture>* const Found =
-        KeptTextures.Find({.Id = Id, .Use = bSrgb ? ETextureUse::MeshColor : ETextureUse::MeshLinear});
+        KeptTextures.Find(FTextureKey(Id, bSrgb ? ETextureUse::MeshColor : ETextureUse::MeshLinear));
     return Found != nullptr ? *Found : TSharedPtr<MTexture>();
 }
 
 TSharedPtr<MTexture> MRenderAssets::FindTexture(FAssetId Id) const
 {
-    if (const TSharedPtr<MTexture>* const Requested = KeptTextures.Find({.Id = Id, .Use = ETextureUse::Sprite}))
+    if (const TSharedPtr<MTexture>* const Requested = KeptTextures.Find(FTextureKey(Id, ETextureUse::Sprite)))
     {
         return *Requested;
     }
@@ -252,7 +260,7 @@ void MRenderAssets::KeepTexture(const FPendingTexture& Pending, TUniquePtr<MText
 {
     if (Pending.Use != ETextureUse::Sprite)
     {
-        KeptTextures.Add(FTextureKey{.Id = Pending.Id, .Use = Pending.Use}, TSharedPtr<MTexture>(MoveTemp(Texture)));
+        KeptTextures.Add(FTextureKey(Pending.Id, Pending.Use), TSharedPtr<MTexture>(MoveTemp(Texture)));
         return;
     }
     if (const TSharedPtr<MTexture> Loaded = Pending.bReload ? FindTexture(Pending.Id) : TSharedPtr<MTexture>())
@@ -264,7 +272,7 @@ void MRenderAssets::KeepTexture(const FPendingTexture& Pending, TUniquePtr<MText
     }
     TSharedPtr<MTexture> Shared(MoveTemp(Texture));
     Textures.Add(Pending.Id, TWeakPtr<MTexture>(Shared));
-    KeptTextures.Add(FTextureKey{.Id = Pending.Id, .Use = ETextureUse::Sprite}, Shared);
+    KeptTextures.Add(FTextureKey(Pending.Id, ETextureUse::Sprite), Shared);
 }
 
 bool MRenderAssets::IsLoading() const
@@ -414,12 +422,15 @@ bool MRenderAssets::SetMaterial(FLoadedMaterial& Loaded, const TResult<FMaterial
         {
             FLog::Error(LogRenderAssets, "A material cannot be loaded: {}", Created.GetError().Message);
         }
-        Loaded = {.Material = {}, .Error = Created.GetError().Message};
+        Loaded = FLoadedMaterial();
+        Loaded.Error = Created.GetError().Message;
         return bHadMaterial;
     }
 
     // The frames being drawn may still read the old one, so it keeps its place until they are done
-    Loaded = {.Values = Read.GetValue(), .Material = TSharedPtr<MMaterial>(Created.StealValue()), .Error = {}};
+    Loaded.Values = Read.GetValue();
+    Loaded.Material = TSharedPtr<MMaterial>(Created.StealValue());
+    Loaded.Error.Clear();
     return true;
 }
 
@@ -462,7 +473,7 @@ void MRenderAssets::ApplyChanges()
             Textures.Remove(Id);
             for (const ETextureUse Use : {ETextureUse::Sprite, ETextureUse::MeshColor, ETextureUse::MeshLinear})
             {
-                KeptTextures.Remove({.Id = Id, .Use = Use});
+                KeptTextures.Remove(FTextureKey(Id, Use));
             }
             FailedTextures.Remove(Id);
         }

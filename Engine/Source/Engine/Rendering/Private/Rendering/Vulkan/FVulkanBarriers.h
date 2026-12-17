@@ -43,8 +43,27 @@ struct FBarrierPlan final
 };
 
 // One image or buffer that a pass uses, and how
+//
+//     FVulkanBarriers::Use(Commands, Frame, FGpuAccess(Light, EGpuUse::ShaderRead));
 struct FGpuAccess final
 {
+    /** Constructor */
+    FGpuAccess() = default;
+
+    /** Constructor */
+    FGpuAccess(struct FVulkanImage& InImage, EGpuUse InUse)
+        : Image(&InImage)
+        , Use(InUse)
+    {
+    }
+
+    /** Constructor */
+    FGpuAccess(struct FVulkanBuffer& InBuffer, EGpuUse InUse)
+        : Buffer(&InBuffer)
+        , Use(InUse)
+    {
+    }
+
     /** The image, or null for a buffer */
     struct FVulkanImage* Image = nullptr;
 
@@ -60,7 +79,7 @@ struct FGpuAccess final
 // barrier that orders them:
 //
 //     const FGpuAccess Accesses[] = {
-//         {.Image = &Light, .Use = EGpuUse::ColorTarget}, {.Buffer = &Draws, .Use = EGpuUse::IndirectRead}};
+//         FGpuAccess(Light, EGpuUse::ColorTarget), FGpuAccess(Draws, EGpuUse::IndirectRead)};
 //     FVulkanBarriers::Use(Commands, Frame, Accesses);
 class FVulkanBarriers final
 {
@@ -74,14 +93,33 @@ public: // Functions
      *  one's last. A last use from an earlier frame is waited for as any earlier work */
     static void Use(VkCommandBuffer Commands, uint64 Frame, TArrayView<const FGpuAccess> Accesses);
 
+    /** The same for one resource alone */
+    static void Use(VkCommandBuffer Commands, uint64 Frame, const FGpuAccess& Access);
+
     /** Records one barrier for a color image that no resource tracks, as the window's, between its use Before and its
      *  use After. A use Before of None waits for all earlier work, as the wait for the window's image */
     static void UseUntracked(VkCommandBuffer Commands, VkImage Image, EGpuUse Before, EGpuUse After);
 
+    /** Records the barriers Memory and Images in one call */
+    static void Record(VkCommandBuffer Commands, TArrayView<const VkMemoryBarrier2> Memory,
+        TArrayView<const VkImageMemoryBarrier2> Images);
+
 private: // Types
-    /** What one use does to a resource */
+    // What one use does to a resource
     struct FUseInfo final
     {
+        /** Constructor */
+        FUseInfo() = default;
+
+        /** Constructor */
+        FUseInfo(VkPipelineStageFlags2 InStages, VkAccessFlags2 InAccess, VkImageLayout InLayout, bool bInWrites)
+            : Stages(InStages)
+            , Access(InAccess)
+            , Layout(InLayout)
+            , bWrites(bInWrites)
+        {
+        }
+
         /** The stages that touch it */
         VkPipelineStageFlags2 Stages = VK_PIPELINE_STAGE_2_NONE;
 

@@ -36,7 +36,7 @@ FRenderFrame FRenderFrames::Build(MWorld& World, float Alpha, const MDebugDraw* 
 
     // A camera with perspective shows a 3D scene even before anything is in it, so its exposure and bloom keep working
     Frame.bScene = Frame.bScene || World.HasAny<FStaticMeshComponent>()
-        || (Frame.Camera.bValid && Frame.Scene.Projection == ECameraProjection::Perspective);
+        || (Frame.Camera.bValid && Frame.Scene.IsPerspective());
     return Frame;
 }
 
@@ -59,15 +59,17 @@ void FRenderFrames::AddSprites(
         }
         // The texture's width lies along the axis whose direction the plane's angle measures
         const FTransform Blended = FTransform::Blend(Transform.PreviousWorld, Transform.World, Alpha);
-        Sorted.Add({.Sprite = {.Texture = Sprite.Texture,
-                        .Center = Plane.ToPlane(Blended.Location),
-                        .Size = {Sprite.Size.X * Blended.Scale.X, Sprite.Size.Y * Blended.Scale.Y},
-                        .Angle = Plane.ToPlaneAngle(Blended.Rotation),
-                        .Tint = Sprite.Tint,
-                        .RegionPosition = Sprite.RegionPosition,
-                        .RegionSize = Sprite.RegionSize},
-            .DrawOrder = Sprite.DrawOrder,
-            .Number = Entity.GetNumber()});
+        FSortedSprite Entry;
+        Entry.Sprite.Texture = Sprite.Texture;
+        Entry.Sprite.Center = Plane.ToPlane(Blended.Location);
+        Entry.Sprite.Size = FVector2(Sprite.Size.X * Blended.Scale.X, Sprite.Size.Y * Blended.Scale.Y);
+        Entry.Sprite.Angle = Plane.ToPlaneAngle(Blended.Rotation);
+        Entry.Sprite.Tint = Sprite.Tint;
+        Entry.Sprite.RegionPosition = Sprite.RegionPosition;
+        Entry.Sprite.RegionSize = Sprite.RegionSize;
+        Entry.DrawOrder = Sprite.DrawOrder;
+        Entry.Number = Entity.GetNumber();
+        Sorted.Add(Entry);
     });
     Sorted.Sort([bByHeight](const FSortedSprite& Left, const FSortedSprite& Right)
     {
@@ -122,8 +124,9 @@ void FRenderFrames::AddCamera(MWorld& World, float Alpha, FRenderFrame& Frame)
     const FCameraComponent& Camera = ViewCamera.GetComponent<FCameraComponent>();
     const FTransformComponent& Transform = ViewCamera.GetComponent<FTransformComponent>();
     const FTransform Blended = FTransform::Blend(Transform.PreviousWorld, Transform.World, Alpha);
-    Frame.Camera = {
-        .bValid = true, .Center = Frame.Plane.ToPlane(Blended.Location), .ViewSize = FMath::Max(Camera.ViewSize, 1.0f)};
+    Frame.Camera.bValid = true;
+    Frame.Camera.Center = Frame.Plane.ToPlane(Blended.Location);
+    Frame.Camera.ViewSize = FMath::Max(Camera.ViewSize, 1.0f);
     FSceneView& View = Frame.Scene;
     View.Eye = Blended.Location;
     View.Rotation = Blended.Rotation;
@@ -141,7 +144,7 @@ TOptional<FCameraView> FRenderFrames::GetCameraView(const FRenderFrame& Frame, F
     {
         return {};
     }
-    if (Frame.Scene.Projection != ECameraProjection::Perspective)
+    if (!Frame.Scene.IsPerspective())
     {
         return GetPlaneView(Frame, PictureSize);
     }
@@ -253,12 +256,13 @@ FRenderLight FRenderFrames::MakeLight(const FVector& Position, const FVector& Di
 {
     // Without a range, a light ends where it falls to 1 lux: at the square root of its candela, in meters
     static constexpr float CentimetersPerMeter = 100.0f;
-    const FLinearColor Intensity{Color.R * Candela, Color.G * Candela, Color.B * Candela, 1.0f};
+    const FLinearColor Intensity = FLinearColor(Color.R * Candela, Color.G * Candela, Color.B * Candela, 1.0f);
     const float Brightest = FMath::Max(Intensity.R, FMath::Max(Intensity.G, Intensity.B));
-    FRenderLight Light{.Position = Position,
-        .Direction = Direction,
-        .Intensity = Intensity,
-        .Range = Range > 0.0f ? Range : CentimetersPerMeter * FMath::Sqrt(FMath::Max(Brightest, 0.0f))};
+    FRenderLight Light;
+    Light.Position = Position;
+    Light.Direction = Direction;
+    Light.Intensity = Intensity;
+    Light.Range = Range > 0.0f ? Range : CentimetersPerMeter * FMath::Sqrt(FMath::Max(Brightest, 0.0f));
 
     // An outer cone of 180 degrees shines all around. A spot's cone is at most a half ball, its
     // inner cone lies inside the outer one, and it fades over at least a small step between them

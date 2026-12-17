@@ -34,16 +34,16 @@ struct FMeshRange final
 struct FMeshAttributes final
 {
     /** The direction the surface faces */
-    FVector Normal{};
+    FVector Normal;
 
     /** The direction in which the texture's U grows; zero for a mesh without tangents */
-    FVector Tangent{};
+    FVector Tangent;
 
     /** 1 or -1: which way the texture's V runs from the normal and the tangent; zero without tangents */
     float TangentSign = 0.0f;
 
     /** The point of the texture */
-    FVector2 TextureCoordinate{};
+    FVector2 TextureCoordinate;
 };
 
 // One page of mesh memory: every mesh in it draws from the same buffers, so one call draws many
@@ -137,6 +137,14 @@ private:
 
     /** Releases Page's buffers once the GPU is done with them, and its records of the space taken now */
     void DestroyMeshPage(FMeshPage& Page);
+
+    /** Records of Size places, all free; null when there is no memory for them */
+    [[nodiscard]] static VmaVirtualBlock MakeSpace(uint64 Size);
+
+    /** Takes Count side-by-side places of Space: the record to give them back with in OutRecord, the first in OutFirst;
+     *  false when Space has no such run */
+    [[nodiscard]] static bool TakeSpace(
+        VmaVirtualBlock Space, int32 Count, VmaVirtualAllocation& OutRecord, uint32& OutFirst);
 
 private: // Variables
     /** The GPU the store's buffers live on */

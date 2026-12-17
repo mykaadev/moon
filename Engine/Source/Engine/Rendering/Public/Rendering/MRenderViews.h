@@ -9,8 +9,10 @@
 //
 //     void Register(MRegistries& Registries) override
 //     {
-//         FRenderViews::AddMode(Registries,
-//             {.Name = "terrain.lod", .Label = "Terrain Detail", .Output = ESceneViewMode::Lod, .Ramp = LodColors});
+//         FRenderViewDesc Detail("terrain.lod", "Terrain Detail", ESceneViewMode::Lod);
+//         Detail.Ramp = LodColors;
+//         Detail.Labels = LodLabels;
+//         FRenderViews::AddMode(Registries, Detail);
 //     }
 class MRenderViews final : public TKeyedRegistry<FRenderViewDesc, &FRenderViewDesc::Name>
 {

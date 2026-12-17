@@ -17,7 +17,7 @@ public: // Functions
         MRenderAssets::RegisterSubsystem(Registries.GetRegistry<MComponentRegistry>());
         Registries.AddRegistry<MRenderViews>();
         FRenderViews::RegisterViews(Registries);
-        static_cast<void>(Registries.GetRegistry<MSettings>().Register<FRenderSettings>({.Prefix = FString(FRenderSettings::Prefix), .Section = "Rendering"}));
+        static_cast<void>(Registries.GetRegistry<MSettings>().Register<FRenderSettings>());
     }
 };
 

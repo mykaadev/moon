@@ -79,7 +79,7 @@ TArray<FVector> FDebugShapes::GetPlaneSegments(const FScenePlane& Plane, const F
     {
         // The corners, turned with the box's facing: X along it, Y across
         const FVector2 Along = FVector2::FromAngle(Plane.ToPlaneAngle(Shape.Rotation)) * (Shape.Size.X * 0.5f);
-        const FVector2 Across = FVector2{-Along.Y, Along.X}.GetSafeNormal() * (Shape.Size.Y * 0.5f);
+        const FVector2 Across = FVector2(-Along.Y, Along.X).GetSafeNormal() * (Shape.Size.Y * 0.5f);
         const FVector2 Box[] = {
             Center + Along + Across, Center - Along + Across, Center - Along - Across, Center + Along - Across};
         for (int32 Index = 0; Index < 4; ++Index)
@@ -124,7 +124,7 @@ void FDebugShapes::DrawTexts(
             continue;
         }
         const FVector2 Position = Point.Screen - SUICanvas::MeasureText(Font, FontSize, Shape.Text) * 0.5f;
-        Canvas.Text(Font, FontSize, Position + FVector2{1.0f, 1.0f}, Shape.Text, FColor::Black().WithAlpha(180));
+        Canvas.Text(Font, FontSize, Position + FVector2(1.0f, 1.0f), Shape.Text, FColor::Black().WithAlpha(180));
         Canvas.Text(Font, FontSize, Position, Shape.Text, Shape.Color);
     }
 }

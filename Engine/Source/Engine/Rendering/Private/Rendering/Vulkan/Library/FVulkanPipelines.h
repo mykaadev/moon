@@ -34,7 +34,7 @@ struct FPipelineDesc final
     TArrayView<const uint32> Spirv;
 
     /** The entry points of a graphics pipeline; no fragment entry for depth only */
-    const char* Vertex = nullptr;
+    const char* Vertex = "VertexMain";
     const char* Fragment = nullptr;
 
     /** The entry point of a compute pipeline */
@@ -64,8 +64,9 @@ struct FPipelineDesc final
 // drawing into the images they draw into
 //
 //     const TResult<VkPipeline> Pipeline = FVulkanPipelines::Create(Device, Desc, Desc.Spirv, Layout);
-//     FVulkanPipelines::BeginRendering(Commands, {{0, 0}, Target.Extent}, Target.View, VK_NULL_HANDLE,
-//         VK_ATTACHMENT_LOAD_OP_LOAD);
+//     FVulkanPipelines::BeginRendering(Commands, VkRect2D(VkOffset2D(0, 0), Target.Extent), Target.View,
+//         VK_NULL_HANDLE, VK_ATTACHMENT_LOAD_OP_LOAD);
+//     FVulkanPipelines::SetFullViewport(Commands, Target.Extent);
 class FVulkanPipelines final
 {
 public: // Functions
@@ -78,7 +79,10 @@ public: // Functions
     /** Starts drawing into Area of the color view Color and the depth view Depth, either VK_NULL_HANDLE for none;
      *  each loaded with Load, a cleared color set to Clear and a cleared depth to 0, the far plane */
     static void BeginRendering(VkCommandBuffer Commands, VkRect2D Area, VkImageView Color, VkImageView Depth,
-        VkAttachmentLoadOp Load, const VkClearColorValue& Clear = {});
+        VkAttachmentLoadOp Load, const VkClearColorValue& Clear = VkClearColorValue());
+
+    /** Draws into the whole of a target Size pixels large from now on */
+    static void SetFullViewport(VkCommandBuffer Commands, VkExtent2D Size);
 
 private:
     /** The graphics pipeline that Desc describes, made from Spirv with Layout */
@@ -88,6 +92,13 @@ private:
     /** The compute pipeline that Desc describes, made from Spirv with Layout */
     [[nodiscard]] static TResult<VkPipeline> CreateCompute(const class MVulkanDevice& Device,
         const FPipelineDesc& Desc, TArrayView<const uint32> Spirv, VkPipelineLayout Layout);
+
+    /** The vertices a pipeline with the input Input reads */
+    [[nodiscard]] static VkPipelineVertexInputStateCreateInfo GetVertexInput(EVertexInput Input);
+
+    /** The stage Stage of a pipeline: the entry point Entry of Module */
+    [[nodiscard]] static VkPipelineShaderStageCreateInfo GetStage(
+        VkShaderStageFlagBits Stage, VkShaderModule Module, const char* Entry);
 
     /** How Blend writes a color */
     [[nodiscard]] static VkPipelineColorBlendAttachmentState GetBlend(EBlend Blend);
@@ -99,4 +110,8 @@ private:
     /** Names Created as Label, or gives the error Result when Vulkan could not make it */
     [[nodiscard]] static TResult<VkPipeline> Finish(
         const class MVulkanDevice& Device, VkResult Result, VkPipeline Created, FStringView Label);
+
+    /** A view of one target while drawing into it, cleared to Clear when Load clears */
+    [[nodiscard]] static VkRenderingAttachmentInfo GetAttachment(
+        VkImageView View, VkImageLayout Layout, VkAttachmentLoadOp Load, const VkClearValue& Clear);
 };

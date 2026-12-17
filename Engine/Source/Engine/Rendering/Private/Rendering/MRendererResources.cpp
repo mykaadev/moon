@@ -12,7 +12,7 @@
 #include "Rendering/Vulkan/MVulkanFrames.h"
 #include "Rendering/Vulkan/VulkanShaderTypes.h"
 
-static constexpr FLogCategory LogRendering{"Rendering"};
+static constexpr FLogCategory LogRendering = FLogCategory("Rendering");
 
 TResult<TUniquePtr<MTexture>> MRenderer::CreateTexture(const FImage& Image, FStringView Name)
 {
@@ -73,8 +73,7 @@ TResult<TUniquePtr<MTexture>> MRenderer::CreateRenderTarget(FVector2 Size)
     if (const TResult<void> Prepared = Device->SubmitNow(
             [&Image](VkCommandBuffer Commands)
     {
-        const FGpuAccess Read[] = {{.Image = &Image, .Use = EGpuUse::ShaderRead}};
-        FVulkanBarriers::Use(Commands, 0, Read);
+        FVulkanBarriers::Use(Commands, 0, FGpuAccess(Image, EGpuUse::ShaderRead));
     });
         Prepared.IsError())
     {

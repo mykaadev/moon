@@ -3,7 +3,7 @@
 #include "Rendering/Data/FGoldenImage.h"
 #include "Rendering/MRenderer.h"
 
-static constexpr FLogCategory LogGoldenProbes{"GoldenProbes"};
+static constexpr FLogCategory LogGoldenProbes = FLogCategory("GoldenProbes");
 
 // The most frames one probe may take to be read
 static constexpr uint64 ProbeWaitFrames = 30;

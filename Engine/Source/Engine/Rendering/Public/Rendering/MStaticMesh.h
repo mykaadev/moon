@@ -23,8 +23,8 @@ public: // Types
         /**
          * The corners of the box around its full detail with the smallest and the largest coordinates, in its own space
          */
-        FVector BoundsMin{};
-        FVector BoundsMax{};
+        FVector BoundsMin;
+        FVector BoundsMax;
     };
 
 public: // Functions

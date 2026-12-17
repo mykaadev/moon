@@ -29,7 +29,3 @@ if(TARGET RenderingTests)
     target_include_directories(RenderingTests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/Private")
     target_link_libraries(RenderingTests PRIVATE ThirdPartyVulkan)
 endif()
-
-# Vulkan's structs are made with only the fields that matter named
-file(GLOB_RECURSE VulkanSources CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/Private/Rendering/Vulkan/*.cpp")
-set_source_files_properties(${VulkanSources} PROPERTIES COMPILE_OPTIONS "-Wno-missing-field-initializers")

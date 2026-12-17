@@ -73,7 +73,7 @@ enum class EScenePipeline : uint8
 // again when that shader is reloaded
 //
 //     Pipelines.Bind(Commands, EScenePipeline::Tonemap);
-//     Pipelines.PushConstants(Commands, &Constants, sizeof(Constants));
+//     Pipelines.PushConstants(Commands, Constants);
 //     vkCmdDraw(Commands, 3, 1, 0, 0);
 class MVulkanScenePipelines final
 {
@@ -90,8 +90,13 @@ public: // Functions
     /** Binds Pipeline with the texture array, for drawing or for compute */
     void Bind(VkCommandBuffer Commands, EScenePipeline Pipeline) const;
 
-    /** Gives the bound pipeline the Bytes of Constants */
-    void PushConstants(VkCommandBuffer Commands, const void* Constants, uint32 Bytes) const;
+    /** Gives the bound pipeline its Constants, one of the structs its shader reads */
+    template <typename ConstantsType>
+    void PushConstants(VkCommandBuffer Commands, const ConstantsType& Constants) const
+    {
+        static_assert(sizeof(ConstantsType) <= PushConstantBytes, "The layout takes no more bytes of push constants.");
+        vkCmdPushConstants(Commands, Layout, PushStages, 0, sizeof(ConstantsType), &Constants);
+    }
 
     /** Uses the shader Name for every pipeline made from it, from now on; waits for the GPU first. On an error the old
      *  ones stay. An error too when no pipeline uses Name */
@@ -112,9 +117,25 @@ public: // Functions
     /** The bytes of push constants the layout takes */
     static constexpr uint32 PushConstantBytes = 128;
 
-    /** True when every one of Types fits the push constants */
-    template <typename... Types>
-    static constexpr bool FitPushConstants = ((sizeof(Types) <= PushConstantBytes) && ...);
+private: // Types
+    // A shader file's name, without extension, and its SPIR-V built into the program
+    //
+    //     AddFullScreen(EScenePipeline::Sky, "Sky", FShaderCode("Sky", SkySpirv), LightFormat);
+    struct FShaderCode final
+    {
+        /** Constructor */
+        FShaderCode(const char* InName, TArrayView<const uint32> InSpirv)
+            : Name(InName)
+            , Spirv(InSpirv)
+        {
+        }
+
+        /** The file's name */
+        const char* Name = "";
+
+        /** Its SPIR-V */
+        TArrayView<const uint32> Spirv;
+    };
 
 private: // Functions
     /** Constructor */
@@ -122,6 +143,29 @@ private: // Functions
 
     /** Creates the layout, describes every pipeline and makes them from the shaders built in */
     TResult<void> CreateAll();
+
+    /** Describes every pipeline */
+    void DescribeAll();
+
+    /** Describes the pipelines that draw meshes, into the scene's light, shadow maps and the outline's mask */
+    void DescribeMeshes();
+
+    /** Describes the pipelines of the sky, the night and the fog */
+    void DescribeAir();
+
+    /** Describes Pipeline, made from Shader and named Label; gives the description, to write what is its own */
+    FPipelineDesc& Add(EScenePipeline Pipeline, const char* Label, const FShaderCode& Shader);
+
+    /** The same for lit meshes drawn with the entry point Fragment of the mesh shader */
+    FPipelineDesc& AddMesh(EScenePipeline Pipeline, const char* Label, const char* Fragment);
+
+    /** The same for a pipeline whose shader makes its own vertices, such as a full-screen triangle, drawn into Color */
+    FPipelineDesc& AddFullScreen(
+        EScenePipeline Pipeline, const char* Label, const FShaderCode& Shader, VkFormat Color);
+
+    /** The same for a compute pipeline that starts at Entry */
+    FPipelineDesc& AddCompute(
+        EScenePipeline Pipeline, const char* Label, const FShaderCode& Shader, const char* Entry);
 
 private: // Variables
     /** The stages that read push constants */

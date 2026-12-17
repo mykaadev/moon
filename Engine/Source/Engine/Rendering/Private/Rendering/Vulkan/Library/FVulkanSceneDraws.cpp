@@ -43,19 +43,17 @@ TArray<MInstanceScene::FBatch> FVulkanSceneDraws::WriteDraws(
     for (int32 Draw = 0; Draw < BatchCount; ++Draw)
     {
         const MInstanceScene::FBatch& Batch = All[Order[Draw]];
-        Draws[Draw] = {.IndexCount = Batch.Run.IndexCount,
-            .InstanceCount = 0,
-            .FirstIndex = Batch.Run.FirstIndex,
-            .VertexOffset = Batch.Run.VertexOffset,
-            .FirstInstance = FirstInstance,
-            .RunStart = 0,
-            .DrawCount = 0,
-            .Unused = 0};
-        BatchDraws[Order[Draw]] = {.Corner = Batch.Run.Corner,
-            .Draw = static_cast<uint32>(Draw),
-            .LodError = Batch.Run.LodError,
-            .NextLodError = Batch.Run.NextLodError,
-            .Unused = {}};
+        FDrawCommand& Command = Draws[Draw];
+        Command.IndexCount = Batch.Run.IndexCount;
+        Command.FirstIndex = Batch.Run.FirstIndex;
+        Command.VertexOffset = Batch.Run.VertexOffset;
+        Command.FirstInstance = FirstInstance;
+        FBatchDraw BatchDraw;
+        BatchDraw.Corner = Batch.Run.Corner;
+        BatchDraw.Draw = static_cast<uint32>(Draw);
+        BatchDraw.LodError = Batch.Run.LodError;
+        BatchDraw.NextLodError = Batch.Run.NextLodError;
+        BatchDraws[Order[Draw]] = BatchDraw;
         FirstInstance += static_cast<uint32>(Batch.Count);
         Batches.Add(Batch);
     }
@@ -140,25 +138,30 @@ void FVulkanSceneDraws::DrawBatches(FVulkanScenePass& Pass, int32 FirstCommand, 
     }
 }
 
-void FVulkanSceneDraws::DrawOver(FVulkanScenePass& Pass, FVulkanImage& Target, EScenePipeline Pipeline,
-    const void* Constants, uint32 Bytes, bool bLoad)
+void FVulkanSceneDraws::Draw(FVulkanScenePass& Pass, EScenePipeline Pipeline)
 {
-    const VkCommandBuffer Commands = Pass.Commands;
-    FVulkanPipelines::BeginRendering(Commands, {{0, 0}, Target.Extent}, Target.View, VK_NULL_HANDLE,
-        bLoad ? VK_ATTACHMENT_LOAD_OP_LOAD : VK_ATTACHMENT_LOAD_OP_DONT_CARE);
-    const VkViewport Viewport{
-        0.0f, 0.0f, static_cast<float>(Target.Extent.width), static_cast<float>(Target.Extent.height), 0.0f, 1.0f};
-    const VkRect2D Scissor{{0, 0}, Target.Extent};
-    vkCmdSetViewport(Commands, 0, 1, &Viewport);
-    vkCmdSetScissor(Commands, 0, 1, &Scissor);
-    Pass.Pipelines->Bind(Commands, Pipeline);
-    if (Bytes > 0)
-    {
-        Pass.Pipelines->PushConstants(Commands, Constants, Bytes);
-    }
-    vkCmdDraw(Commands, 3, 1, 0, 0);
+    Pass.Pipelines->Bind(Pass.Commands, Pipeline);
+    DrawBound(Pass, 3, 1);
+}
+
+void FVulkanSceneDraws::DrawOver(FVulkanScenePass& Pass, FVulkanImage& Target, EScenePipeline Pipeline, bool bLoad)
+{
+    BeginOver(Pass, Target, bLoad);
+    Draw(Pass, Pipeline);
+    vkCmdEndRendering(Pass.Commands);
+}
+
+void FVulkanSceneDraws::DrawBound(FVulkanScenePass& Pass, uint32 Corners, uint32 Instances)
+{
+    vkCmdDraw(Pass.Commands, Corners, Instances, 0, 0);
     Pass.Frames->CountDraws(1);
-    vkCmdEndRendering(Commands);
+}
+
+void FVulkanSceneDraws::BeginOver(FVulkanScenePass& Pass, FVulkanImage& Target, bool bLoad)
+{
+    FVulkanPipelines::BeginRendering(Pass.Commands, VkRect2D(VkOffset2D(0, 0), Target.Extent), Target.View,
+        VK_NULL_HANDLE, bLoad ? VK_ATTACHMENT_LOAD_OP_LOAD : VK_ATTACHMENT_LOAD_OP_DONT_CARE);
+    FVulkanPipelines::SetFullViewport(Pass.Commands, Target.Extent);
 }
 
 int32 FVulkanSceneDraws::GetRunEnd(TArrayView<const MInstanceScene::FBatch> Batches, int32 Start, bool bShadows)
@@ -209,11 +212,11 @@ FVector2 FVulkanSceneDraws::SetSceneViewport(FVulkanScenePass& Pass)
 {
     const FDrawScene& Scene = *Pass.Scene;
     const FVector2 Position = Scene.ViewportPosition;
-    const FVector2 Size{FMath::Max(Scene.ViewportSize.X, 1.0f), FMath::Max(Scene.ViewportSize.Y, 1.0f)};
-    const VkViewport Viewport{Position.X, Position.Y, Size.X, Size.Y, 0.0f, 1.0f};
-    const VkOffset2D Corner{
-        static_cast<int32>(FMath::Max(Position.X, 0.0f)), static_cast<int32>(FMath::Max(Position.Y, 0.0f))};
-    const VkRect2D Scissor{Corner, Pass.Size};
+    const FVector2 Size = FVector2(FMath::Max(Scene.ViewportSize.X, 1.0f), FMath::Max(Scene.ViewportSize.Y, 1.0f));
+    const VkViewport Viewport = VkViewport(Position.X, Position.Y, Size.X, Size.Y, 0.0f, 1.0f);
+    const VkOffset2D Corner = VkOffset2D(
+        static_cast<int32>(FMath::Max(Position.X, 0.0f)), static_cast<int32>(FMath::Max(Position.Y, 0.0f)));
+    const VkRect2D Scissor = VkRect2D(Corner, Pass.Size);
     vkCmdSetViewport(Pass.Commands, 0, 1, &Viewport);
     vkCmdSetScissor(Pass.Commands, 0, 1, &Scissor);
     return Size;

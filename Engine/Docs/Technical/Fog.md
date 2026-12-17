@@ -27,7 +27,10 @@ In C++:
 ```cpp
 MEntity Fog = GetWorld().CreateEntity("Fog");
 Fog.AddComponent<FTransformComponent>().Local.Location = FVector(0.0f, 0.0f, 100.0f);
-Fog.AddComponent<FFogComponent>({.Visibility = 20000.0f, .Height = 500.0f});
+FFogComponent Mist;
+Mist.Visibility = 20000.0f;
+Mist.Height = 500.0f;
+Fog.AddComponent(Mist);
 ```
 
 Only the height of the entity has an effect. Fog covers the whole level.

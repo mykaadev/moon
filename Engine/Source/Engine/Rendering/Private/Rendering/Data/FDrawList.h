@@ -42,13 +42,13 @@ struct FDrawBatch final
 struct FDrawShape final
 {
     /** Where it is, relative to the eye */
-    FVector From{};
+    FVector From;
 
     /** A line's width or a point's side in pixels, or a billboard's side in centimeters */
     float Size = 1.0f;
 
     /** A line's end, relative to the eye */
-    FVector To{};
+    FVector To;
 
     /** Its color, eight bits per channel, red lowest */
     uint32 Color = 0xFFFFFFFF;
@@ -69,13 +69,13 @@ static_assert(sizeof(FDrawShape) == 48, "The shapes shader reads 48 bytes per sh
 struct FDrawLight final
 {
     /** Where it is relative to the eye, in centimeters */
-    FVector Position{};
+    FVector Position;
 
     /** How far it reaches, in centimeters */
     float Range = 0.0f;
 
     /** The direction it shines along */
-    FVector Direction{1.0f, 0.0f, 0.0f};
+    FVector Direction = FVector(1.0f, 0.0f, 0.0f);
 
     /**
      * The cosine of the angle from its axis where its light ends, always below the inner one; below -1 for a point
@@ -84,7 +84,7 @@ struct FDrawLight final
     float CosOuter = -2.0f;
 
     /** Its brightness along its axis in candela, times its color: red, green and blue */
-    FVector Intensity{};
+    FVector Intensity;
 
     /** The cosine of the angle from its axis inside which it shines fully */
     float CosInner = -1.0f;

@@ -16,23 +16,27 @@ FCameraView FCameraView::FacingPlane(const FScenePlane& Plane, FVector2 Center, 
 FCameraView FCameraView::Orthographic(
     const FVector& Center, const FVector& Forward, const FVector& Right, const FVector& Up, float PixelsPerCentimeter)
 {
-    return {.Location = Center,
-        .Forward = Forward,
-        .Right = Right,
-        .Up = Up,
-        .bOrthographic = true,
-        .PixelsPerCentimeter = PixelsPerCentimeter};
+    FCameraView View;
+    View.Location = Center;
+    View.Forward = Forward;
+    View.Right = Right;
+    View.Up = Up;
+    View.bOrthographic = true;
+    View.PixelsPerCentimeter = PixelsPerCentimeter;
+    return View;
 }
 
 FCameraView FCameraView::Perspective(
     const FVector& Eye, const FVector& Forward, const FVector& Right, const FVector& Up, float FocalPerHeight)
 {
-    return {.Location = Eye,
-        .Forward = Forward,
-        .Right = Right,
-        .Up = Up,
-        .bOrthographic = false,
-        .FocalPerHeight = FocalPerHeight};
+    FCameraView View;
+    View.Location = Eye;
+    View.Forward = Forward;
+    View.Right = Right;
+    View.Up = Up;
+    View.bOrthographic = false;
+    View.FocalPerHeight = FocalPerHeight;
+    return View;
 }
 
 FCameraPoint FCameraView::Project(const FVector& Point, FVector2 PictureSize) const

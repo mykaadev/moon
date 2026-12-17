@@ -15,7 +15,7 @@ void FLightCulling::Select(TArray<FDrawLight>& Lights, const TStaticArray<FPlane
     for (int32 Index = 0; Index < Lights.Num(); ++Index)
     {
         const TStaticArray<float, 4> Sphere = GetBounds(Lights[Index]);
-        const FVector Center{Sphere[0], Sphere[1], Sphere[2]};
+        const FVector Center = FVector(Sphere[0], Sphere[1], Sphere[2]);
         bool bInside = true;
         for (const FPlane& Plane : Planes)
         {
@@ -27,7 +27,10 @@ void FLightCulling::Select(TArray<FDrawLight>& Lights, const TStaticArray<FPlane
         }
         if (bInside)
         {
-            Candidates.Add({.Distance = Lights[Index].Position.LengthSquared(), .Index = Index});
+            FCandidate Candidate;
+            Candidate.Distance = Lights[Index].Position.LengthSquared();
+            Candidate.Index = Index;
+            Candidates.Add(Candidate);
         }
     }
 

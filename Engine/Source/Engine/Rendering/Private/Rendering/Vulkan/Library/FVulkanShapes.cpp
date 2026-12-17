@@ -54,20 +54,14 @@ void FVulkanShapes::Draw(FVulkanScenePass& Pass, uint32 First, uint32 Count)
     const FVector2 Size = FVulkanSceneDraws::SetSceneViewport(Pass);
 
     // Each shape is a quad the shader builds: six corners. The shader reads from the first shape asked for
-    const FVector Right = Scene.View.Rotation.RotateVector(FVector::Right());
-    const FVector Up = Scene.View.Rotation.RotateVector(FVector::Up());
-    const FShapeConstants Constants{
-        .ViewProjection = Scene.ViewProjection,
-        .Right = {Right.X, Right.Y, Right.Z, 0.0f},
-        .Up = {Up.X, Up.Y, Up.Z, 0.0f},
-        .Shapes = Pass.GetSlot().Shapes->Address + static_cast<VkDeviceAddress>(First) * sizeof(FDrawShape),
-        .ViewportPosition = {Scene.ViewportPosition.X, Scene.ViewportPosition.Y},
-        .ViewportSize = {Size.X, Size.Y},
-        .DepthTexture = Pass.Images->Depth->TextureIndex,
-        .Orthographic = Scene.View.Projection == ECameraProjection::Perspective ? 0u : 1u,
-    };
-    Pass.Pipelines->Bind(Pass.Commands, EScenePipeline::Shapes);
-    Pass.Pipelines->PushConstants(Pass.Commands, &Constants, sizeof(Constants));
-    vkCmdDraw(Pass.Commands, 6, Count, 0, 0);
-    Pass.Frames->CountDraws(1);
+    FShapeConstants Constants;
+    Constants.ViewProjection = Scene.ViewProjection;
+    Constants.Right = Scene.View.Rotation.RotateVector(FVector::Right());
+    Constants.Up = Scene.View.Rotation.RotateVector(FVector::Up());
+    Constants.Shapes = Pass.GetSlot().Shapes->Address + static_cast<VkDeviceAddress>(First) * sizeof(FDrawShape);
+    Constants.ViewportPosition = Scene.ViewportPosition;
+    Constants.ViewportSize = Size;
+    Constants.DepthTexture = Pass.Images->Depth->TextureIndex;
+    Constants.Orthographic = Scene.View.IsPerspective() ? 0u : 1u;
+    FVulkanSceneDraws::Draw(Pass, EScenePipeline::Shapes, Constants, 6, Count);
 }

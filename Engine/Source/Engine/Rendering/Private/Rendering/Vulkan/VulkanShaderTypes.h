@@ -41,25 +41,25 @@ struct FCascadeConstants final
     FMatrix44 ViewProjection;
 
     /** Where its tile lies in its map: offset, then size, as shares of the map */
-    float Tile[4];
+    float Tile[4] = {};
 
     /** Centimeters across one texel, depth per centimeter along the light, one texel as a share of the tile */
-    float TexelSize;
-    float DepthPerCentimeter;
-    float TileTexel;
+    float TexelSize = 0.0f;
+    float DepthPerCentimeter = 0.0f;
+    float TileTexel = 0.0f;
 
     /** Its map's texture index */
-    uint32 TextureIndex;
+    uint32 TextureIndex = 0;
 
     /** For the kept cascade, the regions of its map drawn again this frame: bit Row * 8 + Column, from the map's
      *  top-left, low word first */
-    uint32 RedrawnRegions[2];
+    uint32 RedrawnRegions[2] = {};
 
     /** 1 for the kept cascade, whose still casters are drawn only where they changed */
-    uint32 Kept;
+    uint32 Kept = 0;
 
     /** How far along the view it reaches, in centimeters; with perspective, a point past it takes a later cascade */
-    float SplitDistance;
+    float SplitDistance = 0.0f;
 };
 static_assert(sizeof(FCascadeConstants) == 112, "The mesh shader reads 112 bytes per cascade");
 
@@ -69,10 +69,12 @@ struct FSceneConstants final
     /** World to clip space */
     FMatrix44 ViewProjection;
 
-    /** The eye, then the sun's direction and the sun's light, each padded to four floats */
-    float Eye[4];
-    float SunDirection[4];
-    float SunLight[4];
+    /** The eye, then the sun's direction and the sun's light, opacity unused */
+    FVector Eye;
+    float Unused0 = 0.0f;
+    FVector SunDirection;
+    float Unused1 = 0.0f;
+    FLinearColor SunLight;
 
     /** The light from all around, in nits: the sky's above the horizon, then the ground's below, opacity unused.
      *  Each is the light a diffuse surface facing straight up (or down) receives, divided by pi */
@@ -84,23 +86,23 @@ struct FSceneConstants final
 
     /** Which way the eye looks, and how many cascades there are */
     FVector ViewForward;
-    uint32 CascadeCount;
+    uint32 CascadeCount = 0;
 
     /** How far shadows reach in centimeters, and the biases in texels */
-    float ShadowDistance;
-    float DepthBias;
-    float NormalBias;
+    float ShadowDistance = 0.0f;
+    float DepthBias = 0.0f;
+    float NormalBias = 0.0f;
 
     /** 1 for a view without perspective */
-    uint32 Orthographic;
+    uint32 Orthographic = 0;
 
     /** How many point and spot lights the view draws, and the view mode, numbered as ESceneViewMode */
-    uint32 LightCount;
-    uint32 ViewMode;
-    uint32 Unused[2];
+    uint32 LightCount = 0;
+    uint32 ViewMode = 0;
+    uint32 Unused[2] = {};
 
     /** The colors the debug entry point draws with, in display space */
-    float Ramp[8][4];
+    FLinearColor Ramp[8];
 
     /** Those lights, nearest the eye first */
     FDrawLight Lights[FLightCulling::MaxLights];
@@ -108,33 +110,33 @@ struct FSceneConstants final
     /** Toward the sun of the sky, which at night is not the light above, and its light on the ground at noon, in lux. How
      *  bright the stars and the Milky Way are */
     FVector SkySunDirection;
-    float StarBrightness;
+    float StarBrightness = 0.0f;
     FVector SkySunLight;
-    float MilkyWayBrightness;
+    float MilkyWayBrightness = 0.0f;
 
     /** The axes of the galaxy in the world, and the picture of the Milky Way; 0 for none */
     FVector GalaxyX;
-    uint32 MilkyWay;
+    uint32 MilkyWay = 0;
     FVector GalaxyY;
-    uint32 Unused7;
+    uint32 Unused7 = 0;
     FVector GalaxyZ;
-    uint32 Unused8;
+    uint32 Unused8 = 0;
 
     /** Toward the moon, and half its width in radians; 0 for no moon */
     FVector MoonDirection;
-    float MoonRadius;
+    float MoonRadius = 0.0f;
 
     /** The moon's right side and its north, as the eye sees them, and how bright its ground is in full sun, in nits */
     FVector MoonRight;
-    uint32 Unused9;
+    uint32 Unused9 = 0;
     FVector MoonUp;
-    uint32 Unused10;
+    uint32 Unused10 = 0;
     FVector MoonLight;
-    uint32 Unused11;
+    uint32 Unused11 = 0;
 
     /** The glow of the air by the moon and the stars, in nits, which the sky light's shader writes */
     FVector NightAir;
-    uint32 Unused12;
+    uint32 Unused12 = 0;
 };
 static_assert(sizeof(FSceneConstants) == 2464, "The mesh shader reads 2464 bytes of scene constants");
 
@@ -142,25 +144,25 @@ static_assert(sizeof(FSceneConstants) == 2464, "The mesh shader reads 2464 bytes
 struct FMeshConstants final
 {
     /** Where the scene's constants, the exposure, the primitives, the sections and the visible lists are */
-    VkDeviceAddress Scene;
-    VkDeviceAddress Exposure;
-    VkDeviceAddress Primitives;
-    VkDeviceAddress Sections;
-    VkDeviceAddress Visible;
+    VkDeviceAddress Scene = 0;
+    VkDeviceAddress Exposure = 0;
+    VkDeviceAddress Primitives = 0;
+    VkDeviceAddress Sections = 0;
+    VkDeviceAddress Visible = 0;
 
     /** Where every mesh's materials are */
-    VkDeviceAddress Materials;
+    VkDeviceAddress Materials = 0;
 
     /** The eye, relative to the world's origin, and the frame's number */
     FVector Eye;
-    uint32 Frame;
+    uint32 Frame = 0;
 
     /** 2 while drawing what occlusion culling's second pass found, else 0 or 1 */
-    uint32 Pass;
-    uint32 Unused;
+    uint32 Pass = 0;
+    uint32 Unused = 0;
 
     /** Where each batch's FBatchDraw is */
-    VkDeviceAddress Batches;
+    VkDeviceAddress Batches = 0;
 };
 
 // What the shadow shader gets
@@ -171,13 +173,13 @@ struct FShadowConstants final
 
     /** The eye, relative to the world's origin */
     FVector Eye;
-    uint32 Unused;
+    uint32 Unused = 0;
 
     /** Where the primitives, the sections, the visible lists and the materials are */
-    VkDeviceAddress Primitives;
-    VkDeviceAddress Sections;
-    VkDeviceAddress Visible;
-    VkDeviceAddress Materials;
+    VkDeviceAddress Primitives = 0;
+    VkDeviceAddress Sections = 0;
+    VkDeviceAddress Visible = 0;
+    VkDeviceAddress Materials = 0;
 };
 
 // One view as the culling shader reads it
@@ -187,22 +189,22 @@ struct FCullView final
     TStaticArray<FPlane, 12> Planes;
 
     /** Only primitives whose flags, masked by FlagMask, equal FlagMatch count */
-    uint32 FlagMask;
+    uint32 FlagMask = 0;
 
     /** Casters with a smaller bounding radius are skipped, in centimeters */
-    float MinRadius;
+    float MinRadius = 0.0f;
 
     /** How far a simpler level of detail may stray, in centimeters: LodBase plus LodPerDistance for each centimeter
      *  away from the eye */
-    float LodBase;
-    float LodPerDistance;
+    float LodBase = 0.0f;
+    float LodPerDistance = 0.0f;
 
     /** How many of Planes it tests */
-    uint32 PlaneCount;
+    uint32 PlaneCount = 0;
 
     /** The flags FlagMask must leave */
-    uint32 FlagMatch;
-    uint32 Unused[2];
+    uint32 FlagMatch = 0;
+    uint32 Unused[2] = {};
 };
 static_assert(sizeof(FCullView) == 224, "The culling shader reads 224 bytes per view");
 
@@ -210,19 +212,19 @@ static_assert(sizeof(FCullView) == 224, "The culling shader reads 224 bytes per 
 struct FDrawCommand final
 {
     /** The draw, as indirect drawing reads it */
-    uint32 IndexCount;
-    uint32 InstanceCount;
-    uint32 FirstIndex;
-    int32 VertexOffset;
-    uint32 FirstInstance;
+    uint32 IndexCount = 0;
+    uint32 InstanceCount = 0;
+    uint32 FirstIndex = 0;
+    int32 VertexOffset = 0;
+    uint32 FirstInstance = 0;
 
     /** The draw that starts its run, counted within its view */
-    uint32 RunStart;
+    uint32 RunStart = 0;
 
     /** On a run's first draw: how many of the run's draws the GPU issues, up to the last with an instance; culling
      *  raises it from 0 */
-    uint32 DrawCount;
-    uint32 Unused;
+    uint32 DrawCount = 0;
+    uint32 Unused = 0;
 };
 static_assert(sizeof(FDrawCommand) == 32, "The culling shader reads 32 bytes per draw");
 
@@ -233,13 +235,13 @@ struct FBatchDraw final
     FVector Corner;
 
     /** Its draw, counted within a view */
-    uint32 Draw;
+    uint32 Draw = 0;
 
     /** How far its level of detail strays from the full mesh at most, and how far the next simpler level does, in
      *  centimeters of the mesh's own space */
-    float LodError;
-    float NextLodError;
-    uint32 Unused[2];
+    float LodError = 0.0f;
+    float NextLodError = 0.0f;
+    uint32 Unused[2] = {};
 };
 static_assert(sizeof(FBatchDraw) == 32, "The culling and mesh shaders read 32 bytes per batch");
 
@@ -247,30 +249,30 @@ static_assert(sizeof(FBatchDraw) == 32, "The culling and mesh shaders read 32 by
 struct FCullConstants final
 {
     /** Where the primitives, the sections, the draws, the visible lists and the views are */
-    VkDeviceAddress Primitives;
-    VkDeviceAddress Sections;
-    VkDeviceAddress Commands;
-    VkDeviceAddress Visible;
-    VkDeviceAddress Views;
+    VkDeviceAddress Primitives = 0;
+    VkDeviceAddress Sections = 0;
+    VkDeviceAddress Commands = 0;
+    VkDeviceAddress Visible = 0;
+    VkDeviceAddress Views = 0;
 
     /** Where each batch's FBatchDraw is */
-    VkDeviceAddress Draws;
+    VkDeviceAddress Draws = 0;
 
     /** Where culling counts what it lets through, as FCullCounts; zero for no count */
-    VkDeviceAddress Counts;
+    VkDeviceAddress Counts = 0;
 
     /** How many section records there are, free ones too, and how many draws each view has */
-    uint32 Count;
-    uint32 BatchCount;
+    uint32 Count = 0;
+    uint32 BatchCount = 0;
 
     /** The eye, relative to the world's origin */
     FVector Eye;
 
     /** 0 culls every view once; 1 is occlusion culling's first pass, 2 its second, which culls only the camera */
-    uint32 Pass;
+    uint32 Pass = 0;
 
     /** Where FOcclusion is; zero without occlusion culling */
-    VkDeviceAddress Occlusion;
+    VkDeviceAddress Occlusion = 0;
 };
 
 // What the second pass of occlusion culling tests against
@@ -283,79 +285,79 @@ struct FOcclusion final
     FVector Eye;
 
     /** How many levels the pyramid has */
-    uint32 LevelCount;
+    uint32 LevelCount = 0;
 
     /** The size of the view, in pixels */
-    uint32 Size[2];
+    VkExtent2D Size = VkExtent2D();
 
     /** The view the second pass writes its draws into */
-    uint32 SecondView;
-    uint32 Unused;
+    uint32 SecondView = 0;
+    uint32 Unused = 0;
 
     /** Where each level starts in the pyramid, in floats */
-    uint32 LevelStarts[MaxPyramidLevels];
+    uint32 LevelStarts[MaxPyramidLevels] = {};
 
     /** The pyramid, and by primitive whether the camera saw it last frame and where this frame's answers go */
-    VkDeviceAddress Pyramid;
-    VkDeviceAddress LastSeen;
-    VkDeviceAddress Seen;
+    VkDeviceAddress Pyramid = 0;
+    VkDeviceAddress LastSeen = 0;
+    VkDeviceAddress Seen = 0;
 };
 
 // What the depth pyramid shader gets
 struct FHzbConstants final
 {
     /** The pyramid, all its levels one after another */
-    VkDeviceAddress Pyramid;
+    VkDeviceAddress Pyramid = 0;
 
     /** The size of what is read, and of the level written */
-    uint32 SourceSize[2];
-    uint32 TargetSize[2];
+    VkExtent2D SourceSize = VkExtent2D();
+    VkExtent2D TargetSize = VkExtent2D();
 
     /** Where the level read and the level written start in the pyramid */
-    uint32 SourceStart;
-    uint32 TargetStart;
+    uint32 SourceStart = 0;
+    uint32 TargetStart = 0;
 
     /** The depth image read for the first level, and 1 to read it rather than the level before */
-    uint32 DepthTexture;
-    uint32 FromDepth;
+    uint32 DepthTexture = 0;
+    uint32 FromDepth = 0;
 };
 
 // What culling counts, for Insights
 struct FCullCounts final
 {
     /** The instances the camera sees */
-    uint32 VisibleInstances;
+    uint32 VisibleInstances = 0;
 
     /** The triangles of what the camera sees, and of what the shadow cascades see */
-    uint32 Triangles;
-    uint32 ShadowTriangles;
+    uint32 Triangles = 0;
+    uint32 ShadowTriangles = 0;
 
     /** The shadow cascades' draws that have an instance */
-    uint32 ShadowDraws;
+    uint32 ShadowDraws = 0;
 
     /** The sections inside the camera's view, not drawn by the first pass, that the depth pyramid hides */
-    uint32 Occluded;
+    uint32 Occluded = 0;
 };
 
 // What the tonemap shader gets
 struct FTonemapConstants final
 {
     /** Where the exposure is */
-    VkDeviceAddress Exposure;
+    VkDeviceAddress Exposure = 0;
 
     /** The scene light image's texture index */
-    uint32 Texture;
+    uint32 Texture = 0;
 
     /** 0 for AgX, 1 for PBR Neutral */
-    uint32 Tonemapper;
+    uint32 Tonemapper = 0;
 
     /** The bloom image's texture index, 0 for none; how many images were added into it; the share mixed in */
-    uint32 Bloom;
-    uint32 BloomLevels;
-    float BloomIntensity;
+    uint32 Bloom = 0;
+    uint32 BloomLevels = 0;
+    float BloomIntensity = 0.0f;
 
     /** How the image is shown */
-    ETonemapMode ViewMode;
+    ETonemapMode ViewMode = ETonemapMode::Lit;
 };
 
 // What the shapes shader gets
@@ -364,22 +366,24 @@ struct FShapeConstants final
     /** Eye-relative world space to clip space */
     FMatrix44 ViewProjection;
 
-    /** Which way is right and up for the eye, each padded to four floats */
-    float Right[4];
-    float Up[4];
+    /** Which way is right and up for the eye */
+    FVector Right;
+    float Unused0 = 0.0f;
+    FVector Up;
+    float Unused1 = 0.0f;
 
     /** Where the shapes are */
-    VkDeviceAddress Shapes;
+    VkDeviceAddress Shapes = 0;
 
     /** The part of the target the scene covers, in pixels */
-    float ViewportPosition[2];
-    float ViewportSize[2];
+    FVector2 ViewportPosition;
+    FVector2 ViewportSize;
 
     /** The scene's depth image */
-    uint32 DepthTexture;
+    uint32 DepthTexture = 0;
 
     /** 1 for a view without perspective */
-    uint32 Orthographic;
+    uint32 Orthographic = 0;
 };
 static_assert(sizeof(FShapeConstants) == 128, "The shapes shader reads 128 bytes of push constants");
 
@@ -393,38 +397,38 @@ struct FOutlineMaskConstants final
     FVector Eye;
 
     /** 0 for the full outline, 1 for the faint one */
-    uint32 Group;
+    uint32 Group = 0;
 
     /** Where the scene's primitives are, each one's place and mesh */
-    VkDeviceAddress Primitives;
+    VkDeviceAddress Primitives = 0;
 
     /** Where the scene's sections are, each a run of one primitive's triangles */
-    VkDeviceAddress Sections;
+    VkDeviceAddress Sections = 0;
 
     /** The mask's size in pixels */
-    float Size[2];
+    FVector2 Size;
 
     /** The scene's depth image */
-    uint32 DepthTexture;
+    uint32 DepthTexture = 0;
 
     /** 1 for a view without perspective */
-    uint32 Orthographic;
+    uint32 Orthographic = 0;
 };
 
 // What the outline shader gets
 struct FOutlineConstants final
 {
     /** The line's color, in display values */
-    float Color[4];
+    FLinearColor Color;
 
     /** One pixel of the mask, as a share of its size */
-    float Texel[2];
+    FVector2 Texel;
 
     /** The mask's texture index */
-    uint32 Mask;
+    uint32 Mask = 0;
 
     /** Pixels per point of the display */
-    float Scale;
+    float Scale = 0.0f;
 };
 
 // What the grid shader gets. Directions and places are along the grid's two sides and up from its plane, in centimeters
@@ -432,36 +436,36 @@ struct FGridConstants final
 {
     /** Where the middle of the picture looks, and the eye's height above the plane */
     FVector Forward;
-    float Height;
+    float Height = 0.0f;
 
     /** The way from the picture's middle to its right edge, a centimeter in front of the eye with perspective, and the lines' color */
     FVector Right;
-    uint32 Color;
+    FColor Color;
 
     /** The same to its top edge, and the color of the line along the first side, through the origin */
     FVector Up;
-    uint32 ColorX;
+    FColor ColorX;
 
     /** The eye's place inside the largest square, and from the origin */
-    float Place[2];
-    float FromOrigin[2];
+    FVector2 Place;
+    FVector2 FromOrigin;
 
     /** The part of the target the scene covers, in pixels */
-    float ViewportPosition[2];
-    float ViewportSize[2];
+    FVector2 ViewportPosition;
+    FVector2 ViewportSize;
 
     /** The depth a centimeter in front of the eye or, without perspective, the plane's */
-    float Depth;
+    float Depth = 0.0f;
 
     /** The color of the line along the second side, through the origin */
-    uint32 ColorY;
+    FColor ColorY;
 
     /** The scene's depth image, and 1 for a view without perspective */
-    uint32 DepthTexture;
-    uint32 Orthographic;
+    uint32 DepthTexture = 0;
+    uint32 Orthographic = 0;
 
     /** The least width of a line, in pixels */
-    float Least;
+    float Least = 0.0f;
 };
 
 // What the shaders of the sky's tables get
@@ -469,67 +473,67 @@ struct FSkyTableConstants final
 {
     /** The direction of the sun, and how high the eye is above the ground, in kilometers */
     FVector SunDirection;
-    float Height;
+    float Height = 0.0f;
 
     /** How much of the light the ground sends back up, and the planet's radius in kilometers */
     FVector GroundColor;
-    float PlanetRadius;
+    float PlanetRadius = 0.0f;
 
     /** How much air there is, and how much haze, as times the Earth's */
-    float AirDensity;
-    float Haze;
+    float AirDensity = 0.0f;
+    float Haze = 0.0f;
 
     /** The tables made before the one drawn; 0 for the ground's light where it is not made yet */
-    uint32 Transmittance;
-    uint32 Scattering;
-    uint32 GroundLight;
+    uint32 Transmittance = 0;
+    uint32 Scattering = 0;
+    uint32 GroundLight = 0;
 };
 
 // What the shader that lights the scene from the sky gets
 struct FSkyLightConstants final
 {
     /** Where the scene's constants are */
-    VkDeviceAddress Scene;
+    VkDeviceAddress Scene = 0;
 
     /** How high the eye is above the ground, and the planet's radius, in kilometers */
-    float Height;
-    float PlanetRadius;
+    float Height = 0.0f;
+    float PlanetRadius = 0.0f;
 
     /** The share of light the ground sends back up, and how high the light of the meshes stands: the sine of its height */
     FVector GroundColor;
-    float LightCosine;
+    float LightCosine = 0.0f;
 
     /** 1 when that light is the moon's */
-    uint32 Moonlight;
+    uint32 Moonlight = 0;
 
     /** The tables */
-    uint32 Transmittance;
-    uint32 SkyView;
-    uint32 GroundLight;
+    uint32 Transmittance = 0;
+    uint32 SkyView = 0;
+    uint32 GroundLight = 0;
 };
 
 // What the sky's shader gets
 struct FSkyConstants final
 {
     /** Where the scene's constants and the view's exposure are */
-    VkDeviceAddress Scene;
-    VkDeviceAddress Exposure;
+    VkDeviceAddress Scene = 0;
+    VkDeviceAddress Exposure = 0;
 
     /** How high the eye is above the ground, and the planet's radius, in kilometers */
-    float Height;
-    float PlanetRadius;
+    float Height = 0.0f;
+    float PlanetRadius = 0.0f;
 
     /** 1 to draw the planet's ground */
-    uint32 ShowGround;
-    uint32 Unused0;
+    uint32 ShowGround = 0;
+    uint32 Unused0 = 0;
 
     /** Where the middle of the picture looks, and the first table */
     FVector Forward;
-    uint32 Transmittance;
+    uint32 Transmittance = 0;
 
     /** The way from the picture's middle to its right edge, a centimeter in front of the eye, and the view of the sky */
     FVector Right;
-    uint32 SkyView;
+    uint32 SkyView = 0;
 
     /** The same to its top edge */
     FVector Up;
@@ -539,148 +543,148 @@ struct FSkyConstants final
 struct FStarConstants final
 {
     /** Where the scene's constants, the view's exposure and the stars are */
-    VkDeviceAddress Scene;
-    VkDeviceAddress Exposure;
-    VkDeviceAddress Stars;
+    VkDeviceAddress Scene = 0;
+    VkDeviceAddress Exposure = 0;
+    VkDeviceAddress Stars = 0;
 
     /** A pixel as a share of the picture, from -1 to 1, and half the width of a star's square, in pixels */
     FVector2 Pixel;
-    float Radius;
+    float Radius = 0.0f;
 
     /** 1 when the planet's ground is drawn */
-    uint32 ShowGround;
+    uint32 ShowGround = 0;
 
     /** How high the eye is above the ground, and the planet's radius, in kilometers */
-    float Height;
-    float PlanetRadius;
+    float Height = 0.0f;
+    float PlanetRadius = 0.0f;
 
     /** The tables of the sky */
-    uint32 Transmittance;
-    uint32 SkyView;
+    uint32 Transmittance = 0;
+    uint32 SkyView = 0;
 };
 
 // What the fog's shaders get
 struct FFogConstants final
 {
     /** Where the scene's constants and the view's exposure are */
-    VkDeviceAddress Scene;
-    VkDeviceAddress Exposure;
+    VkDeviceAddress Scene = 0;
+    VkDeviceAddress Exposure = 0;
 
     /** Where the middle of the picture looks, and the scene's depth image */
     FVector Forward;
-    uint32 Depth;
+    uint32 Depth = 0;
 
     /** The way from the picture's middle to its right edge, a centimeter in front of the eye, and the image of the share
      *  of the picture that is fog in shadow, 0 for none */
     FVector Right;
-    uint32 Shafts;
+    uint32 Shafts = 0;
 
     /** The same to its top edge, and the view of the sky, 0 for no haze */
     FVector Up;
-    uint32 SkyView;
+    uint32 SkyView = 0;
 
     /** The share of light the fog sends on, and how much it takes away per centimeter, 0 for no fog */
     FVector FogColor;
-    float FogLoss;
+    float FogLoss = 0.0f;
 
     /** How high the eye is above the thickest fog, and the height it thins over, in centimeters */
-    float FogAbove;
-    float FogHeight;
+    float FogAbove = 0.0f;
+    float FogHeight = 0.0f;
 
     /** The nearest distance seen, in centimeters, and the sky's first table */
-    float NearClip;
-    uint32 Transmittance;
+    float NearClip = 0.0f;
+    uint32 Transmittance = 0;
 
     /** The light of the meshes on the ground at noon, in lux, which at night is the moon's, and how high the eye is above the
      *  ground, in kilometers */
     FVector SunLight;
-    float Height;
+    float Height = 0.0f;
 
     /** The planet's radius in kilometers, 0 without a sky, and its air */
-    float PlanetRadius;
-    float AirDensity;
-    float Haze;
+    float PlanetRadius = 0.0f;
+    float AirDensity = 0.0f;
+    float Haze = 0.0f;
 
     /** 1 when the fog glows around the sun everywhere, 0 for only over the sky and far surfaces */
-    uint32 Glow;
+    uint32 Glow = 0;
 };
 
 // What the bloom shaders get
 struct FBloomConstants final
 {
     /** A pixel of the image read, as a share of its size */
-    float SourceTexel[2];
+    FVector2 SourceTexel;
 
     /** The image read */
-    uint32 Source;
+    uint32 Source = 0;
 
     /** 1 for the first step down */
-    uint32 First;
+    uint32 First = 0;
 };
 
 // What the exposure shader gets
 struct FExposureConstants final
 {
     /** Where the exposure is */
-    VkDeviceAddress Exposure;
+    VkDeviceAddress Exposure = 0;
 
     /** The scene light image's texture index */
-    uint32 Texture;
+    uint32 Texture = 0;
 
     /** Seconds since the last frame */
-    float DeltaTime;
+    float DeltaTime = 0.0f;
 
     /** The set exposure value and the compensation */
-    float ManualEv100;
-    float Compensation;
+    float ManualEv100 = 0.0f;
+    float Compensation = 0.0f;
 
     /** 1 to measure */
-    uint32 Automatic;
+    uint32 Automatic = 0;
 
     /** The range automatic exposure stays in, and how fast it follows */
-    float MinimumEv100;
-    float MaximumEv100;
-    float Speed;
+    float MinimumEv100 = 0.0f;
+    float MaximumEv100 = 0.0f;
+    float Speed = 0.0f;
 };
 
 // What the probe shader gets
 struct FProbeConstants final
 {
     /** Where the exposure and the result are */
-    VkDeviceAddress Exposure;
-    VkDeviceAddress Result;
+    VkDeviceAddress Exposure = 0;
+    VkDeviceAddress Result = 0;
 
     /** The scene light image's texture index, and the pixel read */
-    uint32 Texture;
-    uint32 X;
-    uint32 Y;
-    uint32 Unused;
+    uint32 Texture = 0;
+    uint32 X = 0;
+    uint32 Y = 0;
+    uint32 Unused = 0;
 };
 
 // What the probe shader writes
 struct FProbeResult final
 {
     /** The light in nits per color, and the pixel's coverage */
-    float Light[4];
+    FLinearColor Light;
 
     /** The view's exposure value, and what scene light is multiplied by */
-    float Ev100;
-    float Exposure;
-    float Unused[2];
+    float Ev100 = 0.0f;
+    float Exposure = 0.0f;
+    float Unused[2] = {};
 };
 
 // The exposure as the shaders keep it
 struct FExposureState final
 {
     /** The exposure value it was set from, and what scene light in nits is multiplied by for the tonemapper */
-    float Ev100;
-    float Exposure;
+    float Ev100 = 0.0f;
+    float Exposure = 0.0f;
 
     /** The new exposure over the one the scene was drawn with */
-    float Scale;
+    float Scale = 0.0f;
 
     /** 1 once measured */
-    float Measured;
+    float Measured = 0.0f;
 
     /** At exposure value EV100 the brightest luminance kept is this times 2^EV100 nits */
     static constexpr float Calibration = 1.2f;
@@ -696,10 +700,10 @@ struct FExposureState final
 struct FGpuMaterial final
 {
     /** Linear base color and opacity */
-    FLinearColor BaseColor{1.0f, 1.0f, 1.0f, 1.0f};
+    FLinearColor BaseColor = FLinearColor(1.0f, 1.0f, 1.0f, 1.0f);
 
     /** The light the surface gives off itself, in nits: red, green and blue */
-    FVector Emissive{};
+    FVector Emissive;
 
     /** Points whose coverage is below this are cut out; 0 for a surface drawn whole */
     float AlphaCutoff = 0.0f;

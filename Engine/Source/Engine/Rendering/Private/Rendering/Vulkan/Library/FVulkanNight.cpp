@@ -5,12 +5,13 @@
 #include "Rendering/Vulkan/FVulkanBarriers.h"
 #include "Rendering/Vulkan/Library/FVulkanSceneDraws.h"
 #include "Rendering/Vulkan/Library/FVulkanSky.h"
+#include "Rendering/Vulkan/MGpuZone.h"
 #include "Rendering/Vulkan/MVulkanDevice.h"
 #include "Rendering/Vulkan/MVulkanFrames.h"
 #include "Rendering/Vulkan/VulkanShaderTypes.h"
 
 // The size of the picture of the Milky Way
-static constexpr VkExtent2D MilkyWaySize{2048, 1024};
+static constexpr VkExtent2D MilkyWaySize = VkExtent2D(2048, 1024);
 
 // Half the width of the real moon in the sky, in radians
 static constexpr float RealMoonRadius = 0.00452f;
@@ -62,15 +63,9 @@ void FVulkanNight::RecordMilkyWay(FVulkanScenePass& Pass)
     }
     Pass.NightSky->bDrawn = true;
     FVulkanImage& Picture = *Pass.NightSky->MilkyWay;
-    FGpuAccess Drawn;
-    Drawn.Image = &Picture;
-    Drawn.Use = EGpuUse::ColorTarget;
-    FVulkanBarriers::Use(Pass.Commands, Pass.Frame, {&Drawn, 1});
-    FVulkanSceneDraws::DrawOver(Pass, Picture, EScenePipeline::MilkyWay, nullptr, 0, false);
-    FGpuAccess Read;
-    Read.Image = &Picture;
-    Read.Use = EGpuUse::ShaderRead;
-    FVulkanBarriers::Use(Pass.Commands, Pass.Frame, {&Read, 1});
+    FVulkanBarriers::Use(Pass.Commands, Pass.Frame, FGpuAccess(Picture, EGpuUse::ColorTarget));
+    FVulkanSceneDraws::DrawOver(Pass, Picture, EScenePipeline::MilkyWay, false);
+    FVulkanBarriers::Use(Pass.Commands, Pass.Frame, FGpuAccess(Picture, EGpuUse::ShaderRead));
 }
 
 void FVulkanNight::DrawStars(FVulkanScenePass& Pass)
@@ -80,24 +75,20 @@ void FVulkanNight::DrawStars(FVulkanScenePass& Pass)
         return;
     }
     const FRenderSky& Sky = Pass.Scene->View.Sky.GetValue();
-    const FVector2 Size{static_cast<float>(Pass.Size.width), static_cast<float>(Pass.Size.height)};
-    FStarConstants Constants{};
+    const FVector2 Size = Pass.GetViewSize();
+    FStarConstants Constants;
     Constants.Scene = Pass.GetSlot().Constants->Address;
     Constants.Exposure = Pass.State->Exposure->Address;
     Constants.Stars = Pass.NightSky->Stars->Address;
-    Constants.Pixel = {2.0f / Size.X, 2.0f / Size.Y};
+    Constants.Pixel = FVector2(2.0f / Size.X, 2.0f / Size.Y);
     Constants.Radius = StarRadius * FMath::Max(Size.Y / StarHeight, 1.0f);
     Constants.ShowGround = Sky.bShowGround ? 1u : 0u;
     Constants.Height = FVulkanSky::GetHeight(Sky);
     Constants.PlanetRadius = Sky.PlanetRadius;
     Constants.Transmittance = Pass.State->SkyTransmittance->TextureIndex;
     Constants.SkyView = Pass.State->SkyView->TextureIndex;
-    Pass.Frames->BeginZone(Pass.Commands, "GPU.Stars");
-    Pass.Pipelines->Bind(Pass.Commands, EScenePipeline::Stars);
-    Pass.Pipelines->PushConstants(Pass.Commands, &Constants, sizeof(Constants));
-    vkCmdDraw(Pass.Commands, Pass.NightSky->StarCorners, 1, 0, 0);
-    Pass.Frames->CountDraws(1);
-    Pass.Frames->EndZone(Pass.Commands);
+    const MGpuZone Zone(*Pass.Frames, Pass.Commands, "GPU.Stars");
+    FVulkanSceneDraws::Draw(Pass, EScenePipeline::Stars, Constants, Pass.NightSky->StarCorners);
 }
 
 bool FVulkanNight::HasStars(const FVulkanScenePass& Pass)
@@ -121,10 +112,5 @@ void FVulkanNight::ReserveNightSky(MVulkanDevice& Device, FVulkanNightSky& Night
     NightSky.StarCorners = static_cast<uint32>(Stars.Num()) * 6;
     const TResult<void> Uploaded = Device.Upload(*NightSky.Stars, Bytes);
     ENGINE_CHECKF(Uploaded.IsOk(), "{}", Uploaded.GetError().Message);
-
-    TResult<TUniquePtr<FVulkanImage>> Picture = Device.CreateImage(MilkyWaySize.width, MilkyWaySize.height,
-        MVulkanScenePipelines::LightFormat, VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_SAMPLED_BIT, "Milky Way");
-    ENGINE_CHECKF(Picture.IsOk(), "{}", Picture.GetError().Message);
-    NightSky.MilkyWay = Picture.StealValue();
-    Device.AddTexture(*NightSky.MilkyWay);
+    NightSky.MilkyWay = Device.MakeTarget(MilkyWaySize, MVulkanScenePipelines::LightFormat, "Milky Way");
 }

@@ -89,20 +89,20 @@ TArray<MInstanceScene::FMeshSection> MInstanceScene::MakeSections(
 
         // The last level is kept however much error a view allows
         const bool bLast = Section.Lod + 1 >= Mesh.LodCount;
-        Sections.Add({
-            .Page = Mesh.Range->Page,
-            .VertexOffset = static_cast<int32>(Mesh.Range->FirstVertex),
-            .FirstIndex = Mesh.Range->FirstIndex + Section.FirstIndex,
-            .IndexCount = Section.IndexCount,
-            .State = static_cast<uint8>(
-                (Section.bMasked && Material == nullptr ? StateMasked : 0) | (Section.bTwoSided ? StateTwoSided : 0)),
-            .Material = Material != nullptr ? Material->Range->FirstMaterial : Section.Material,
-            .Lod = static_cast<uint32>(Section.Lod) | static_cast<uint32>(Mesh.LodCount) << 8,
-            .LodError = Mesh.LodErrors.IsValidIndex(Section.Lod) ? Mesh.LodErrors[Section.Lod] : 0.0f,
-            .NextLodError =
-                bLast || !Mesh.LodErrors.IsValidIndex(Section.Lod + 1) ? FLT_MAX : Mesh.LodErrors[Section.Lod + 1],
-            .Corner = Corner,
-        });
+        FMeshSection Run;
+        Run.Page = Mesh.Range->Page;
+        Run.VertexOffset = static_cast<int32>(Mesh.Range->FirstVertex);
+        Run.FirstIndex = Mesh.Range->FirstIndex + Section.FirstIndex;
+        Run.IndexCount = Section.IndexCount;
+        Run.State = static_cast<uint8>(
+            (Section.bMasked && Material == nullptr ? StateMasked : 0) | (Section.bTwoSided ? StateTwoSided : 0));
+        Run.Material = Material != nullptr ? Material->Range->FirstMaterial : Section.Material;
+        Run.Lod = static_cast<uint32>(Section.Lod) | static_cast<uint32>(Mesh.LodCount) << 8;
+        Run.LodError = Mesh.LodErrors.IsValidIndex(Section.Lod) ? Mesh.LodErrors[Section.Lod] : 0.0f;
+        Run.NextLodError =
+            bLast || !Mesh.LodErrors.IsValidIndex(Section.Lod + 1) ? FLT_MAX : Mesh.LodErrors[Section.Lod + 1];
+        Run.Corner = Corner;
+        Sections.Add(Run);
     }
     return Sections;
 }
@@ -157,10 +157,11 @@ void MInstanceScene::AddSections(int32 Slot, TArrayView<const FMeshSection> InSe
         const int32 Batch = FindBatch(Section, static_cast<uint8>(Section.State | Mirrored));
         ++Batches[Batch].Count;
         const int32 Record = TakeSection();
-        Sections[Record] = {.Primitive = static_cast<uint32>(Slot),
-            .Batch = static_cast<uint32>(Batch),
-            .Material = Section.Material,
-            .Lod = Section.Lod};
+        FSection& Placed = Sections[Record];
+        Placed.Primitive = static_cast<uint32>(Slot);
+        Placed.Batch = static_cast<uint32>(Batch);
+        Placed.Material = Section.Material;
+        Placed.Lod = Section.Lod;
         MarkChanged(Record, ChangedSections, SectionMarks);
         (Last == IndexNone ? FirstSections[Slot] : NextSections[Last]) = Record;
         Last = Record;
@@ -356,8 +357,10 @@ void MInstanceScene::MarkCaster(int32 Index)
     if (FirstSections[Index] != IndexNone
         && (Primitive.Flags & (FlagCastsShadows | FlagMovingLately)) == FlagCastsShadows)
     {
-        ChangedCasters.Add({.Center = FVector{Primitive.Sphere[0], Primitive.Sphere[1], Primitive.Sphere[2]},
-            .Radius = Primitive.Sphere[3]});
+        FSphere Caster;
+        Caster.Center = FVector(Primitive.Sphere[0], Primitive.Sphere[1], Primitive.Sphere[2]);
+        Caster.Radius = Primitive.Sphere[3];
+        ChangedCasters.Add(Caster);
     }
 }
 
@@ -378,8 +381,10 @@ int32 MInstanceScene::FindBatch(const FMeshSection& Section, uint8 State)
         Batches.Add({});
         Number = Batches.Num() - 1;
     }
-    Batches[Number] = {.Run = Section, .Count = 0};
-    Batches[Number].Run.State = State;
+    FBatch& Batch = Batches[Number];
+    Batch.Run = Section;
+    Batch.Run.State = State;
+    Batch.Count = 0;
     BatchNumbers.Add(Key, Number);
     bOrderChanged = true;
     return Number;

@@ -77,7 +77,7 @@ struct FVulkanViewState final
 
     /** The depth pyramid of occlusion culling, all levels one after another, and the view size it was made for */
     TUniquePtr<struct FVulkanBuffer> Pyramid;
-    VkExtent2D PyramidSize{};
+    VkExtent2D PyramidSize = VkExtent2D();
 
     /** The view the pyramid was drawn from: eye-relative world space to clip space, and the eye relative to the world's
      *  origin */
@@ -200,7 +200,7 @@ struct FVulkanScenePass final
     TArrayView<const MInstanceScene::FBatch> Batches;
 
     /** The view's size, in pixels */
-    VkExtent2D Size{};
+    VkExtent2D Size = VkExtent2D();
 
     /** The frame in flight's slot, and the frame's number */
     int32 Slot = 0;
@@ -213,9 +213,12 @@ struct FVulkanScenePass final
     int32 SecondView = 0;
 
     /** What the view writes in this frame in flight */
-    [[nodiscard]] FVulkanViewSlot& GetSlot() const
+    [[nodiscard]] FVulkanViewSlot& GetSlot() const { return State->Slots[Slot]; }
+
+    /** The view's size as a vector, in pixels */
+    [[nodiscard]] FVector2 GetViewSize() const
     {
-        return State->Slots[Slot];
+        return FVector2(static_cast<float>(Size.width), static_cast<float>(Size.height));
     }
 };
 

@@ -93,55 +93,83 @@ static constexpr float FrozenDepth = 10000.0f;
 void FRenderViews::RegisterViews(MRegistries& Registries)
 {
     AddMode(Registries, MRenderViews::Lit, 1);
-    AddMode(Registries, {.Name = "unlit", .Label = "Unlit", .Output = ESceneViewMode::Unlit}, 2);
-    AddMode(Registries, {.Name = FName::FromRuntime(WireframeMode), .Label = "Wireframe", .Output = ESceneViewMode::Wireframe}, 3);
-    AddMode(Registries, {.Name = "lighting", .Label = "Lighting", .Output = ESceneViewMode::Lighting}, 4);
-    AddMode(Registries, {.Name = "complexity", .Label = "Complexity", .Output = ESceneViewMode::Complexity, .Ramp = ComplexityRamp}, 5);
-    AddMode(Registries, {.Name = "exposure", .Label = "Exposure False Color", .Output = ESceneViewMode::ExposureFalseColor});
-    AddMode(Registries, {.Name = "draws", .Label = "Draws", .Output = ESceneViewMode::Draws});
-    AddMode(Registries, {.Name = "instances", .Label = "Instances", .Output = ESceneViewMode::Instances});
-    AddMode(Registries, {.Name = "mips", .Label = "Mip Levels", .Output = ESceneViewMode::MipLevels, .Ramp = MipRamp, .Labels = MipLabels, .bNoValue = true});
-    AddMode(Registries, {.Name = "cascades", .Label = "Shadow Cascades", .Output = ESceneViewMode::ShadowCascades, .Ramp = CascadeRamp, .Labels = CascadeLabels, .bNoValue = true});
-    AddMode(Registries, {.Name = "shadow.regions", .Label = "Shadow Regions Redrawn", .Output = ESceneViewMode::ShadowRegions, .Ramp = RegionRamp, .Labels = RegionLabels});
-    AddMode(Registries, {.Name = "moved", .Label = "Moved", .Output = ESceneViewMode::Moved, .Ramp = MovedRamp, .Labels = MovedLabels});
-    AddMode(Registries, {.Name = "lod", .Label = "Levels of Detail", .Output = ESceneViewMode::Lod, .Ramp = MipRamp, .Labels = LodLabels});
-    AddMode(Registries, {.Name = "uploaded", .Label = "Instances Uploaded", .Output = ESceneViewMode::Uploaded, .Ramp = UploadedRamp, .Labels = UploadedLabels});
-    AddMode(Registries, {.Name = "occlusion", .Label = "Occlusion", .Output = ESceneViewMode::Occlusion, .Ramp = OcclusionRamp, .Labels = OcclusionLabels});
+    AddMode(Registries, FRenderViewDesc("unlit", "Unlit", ESceneViewMode::Unlit), 2);
+    AddMode(Registries, FRenderViewDesc(FName::FromRuntime(WireframeMode), "Wireframe", ESceneViewMode::Wireframe), 3);
+    AddMode(Registries, FRenderViewDesc("lighting", "Lighting", ESceneViewMode::Lighting), 4);
+
+    FRenderViewDesc Complexity("complexity", "Complexity", ESceneViewMode::Complexity);
+    Complexity.Ramp = ComplexityRamp;
+    AddMode(Registries, MoveTemp(Complexity), 5);
+
+    AddMode(Registries, FRenderViewDesc("exposure", "Exposure False Color", ESceneViewMode::ExposureFalseColor));
+    AddMode(Registries, FRenderViewDesc("draws", "Draws", ESceneViewMode::Draws));
+    AddMode(Registries, FRenderViewDesc("instances", "Instances", ESceneViewMode::Instances));
+
+    FRenderViewDesc Mips("mips", "Mip Levels", ESceneViewMode::MipLevels);
+    Mips.Ramp = MipRamp;
+    Mips.Labels = MipLabels;
+    Mips.bNoValue = true;
+    AddMode(Registries, MoveTemp(Mips));
+
+    FRenderViewDesc Cascades("cascades", "Shadow Cascades", ESceneViewMode::ShadowCascades);
+    Cascades.Ramp = CascadeRamp;
+    Cascades.Labels = CascadeLabels;
+    Cascades.bNoValue = true;
+    AddMode(Registries, MoveTemp(Cascades));
+
+    FRenderViewDesc Regions("shadow.regions", "Shadow Regions Redrawn", ESceneViewMode::ShadowRegions);
+    Regions.Ramp = RegionRamp;
+    Regions.Labels = RegionLabels;
+    AddMode(Registries, MoveTemp(Regions));
+
+    FRenderViewDesc Moved("moved", "Moved", ESceneViewMode::Moved);
+    Moved.Ramp = MovedRamp;
+    Moved.Labels = MovedLabels;
+    AddMode(Registries, MoveTemp(Moved));
+
+    FRenderViewDesc Levels("lod", "Levels of Detail", ESceneViewMode::Lod);
+    Levels.Ramp = MipRamp;
+    Levels.Labels = LodLabels;
+    AddMode(Registries, MoveTemp(Levels));
+
+    FRenderViewDesc Uploaded("uploaded", "Instances Uploaded", ESceneViewMode::Uploaded);
+    Uploaded.Ramp = UploadedRamp;
+    Uploaded.Labels = UploadedLabels;
+    AddMode(Registries, MoveTemp(Uploaded));
+
+    FRenderViewDesc Occlusion("occlusion", "Occlusion", ESceneViewMode::Occlusion);
+    Occlusion.Ramp = OcclusionRamp;
+    Occlusion.Labels = OcclusionLabels;
+    AddMode(Registries, MoveTemp(Occlusion));
 
     MDebugCategories& Categories = Registries.GetRegistry<MDebugCategories>();
-    Categories.Register({.Name = FName::FromRuntime(ProbeCategory),
-        .Label = "Brightness Probe",
-        .Group = "Light",
-        .Color = FColor::FromHex(0xE6D04A)});
     Categories.Register(
-        {.Name = FName::FromRuntime(RangesCategory), .Label = "Light Ranges", .Group = "Light", .Color = RangeColor});
+        FDebugCategory(FName::FromRuntime(ProbeCategory), "Brightness Probe", "Light", FColor::FromHex(0xE6D04A)));
+    Categories.Register(FDebugCategory(FName::FromRuntime(RangesCategory), "Light Ranges", "Light", RangeColor));
+    Categories.Register(FDebugCategory(FName::FromRuntime(FreezeCategory), "Frozen Culling", "Rendering", FrozenColor));
     Categories.Register(
-        {.Name = FName::FromRuntime(FreezeCategory), .Label = "Frozen Culling", .Group = "Rendering", .Color = FrozenColor});
+        FDebugCategory(FName::FromRuntime(VolumesCategory), "Cascade Volumes", "Rendering", CascadeRamp[0]));
+
+    FDebugCategory Parts(FName::FromRuntime(PartsCategory), "Mesh Parts", "Meshes", PartColor);
+    Parts.Legend.Add(FDebugLegendEntry(PartColor, "Drawn, a color each"));
+    Parts.Legend.Add(FDebugLegendEntry(MissingPartColor, "Not in its mesh"));
+    Parts.Legend.Add(FDebugLegendEntry(UndrawnPartColor, "Drawn by no entity"));
+    Categories.Register(MoveTemp(Parts));
+
     Categories.Register(
-        {.Name = FName::FromRuntime(VolumesCategory), .Label = "Cascade Volumes", .Group = "Rendering", .Color = CascadeRamp[0]});
-    Categories.Register({.Name = FName::FromRuntime(PartsCategory),
-        .Label = "Mesh Parts",
-        .Group = "Meshes",
-        .Color = PartColor,
-        .Legend = {
-            {.Color = PartColor, .Label = "Drawn, a color each"},
-            {.Color = MissingPartColor, .Label = "Not in its mesh"},
-            {.Color = UndrawnPartColor, .Label = "Drawn by no entity"},
-        }});
-    Categories.Register({.Name = FName::FromRuntime(TexturesCategory),
-        .Label = "Resident Textures",
-        .Group = "Rendering",
-        .Color = FColor::FromHex(0xC2A6F4)});
+        FDebugCategory(FName::FromRuntime(TexturesCategory), "Resident Textures", "Rendering", FColor::FromHex(0xC2A6F4)));
 }
 
 void FRenderViews::AddMode(MRegistries& Registries, FRenderViewDesc Desc, int32 BarOrder)
 {
-    Registries.GetRegistry<MDebugCategories>().Register({.Name = Desc.Name,
-        .Label = Desc.Label,
-        .Group = FString(MRenderViews::Group),
-        .bMode = true,
-        .BarOrder = BarOrder,
-        .Legend = GetLegend(Desc)});
+    ENGINE_CHECKF(Desc.Labels.Num() <= Desc.Ramp.Num(),
+        "The view mode '{}' has {} labels but only {} colors. Give each label its color in the ramp.", Desc.Label,
+        Desc.Labels.Num(), Desc.Ramp.Num());
+    FDebugCategory Category(Desc.Name, Desc.Label, MRenderViews::Group);
+    Category.bMode = true;
+    Category.BarOrder = BarOrder;
+    Category.Legend = GetLegend(Desc);
+    Registries.GetRegistry<MDebugCategories>().Register(MoveTemp(Category));
     Registries.GetRegistry<MRenderViews>().Register(MoveTemp(Desc));
 }
 
@@ -153,7 +181,7 @@ TArray<FDebugLegendEntry> FRenderViews::GetLegend(const FRenderViewDesc& Mode)
         // A swatch per whole stop; the ends stand for everything past them
         for (int32 Stop = LowestStop - 1; Stop <= HighestStop + 1; ++Stop)
         {
-            Legend.Add({.Color = GetFalseColor(Stop), .Label = GetStopLabel(Stop)});
+            Legend.Add(FDebugLegendEntry(GetFalseColor(Stop), GetStopLabel(Stop)));
         }
     }
     if (Mode.Output == ESceneViewMode::Complexity)
@@ -162,17 +190,17 @@ TArray<FDebugLegendEntry> FRenderViews::GetLegend(const FRenderViewDesc& Mode)
         for (const int32 Layers : AllLayers)
         {
             const bool bLast = Layers == AllLayers[AllLayers.Num() - 1];
-            Legend.Add({.Color = GetComplexityColor(Layers),
-                .Label = bLast ? FString::Format("{}+", Layers) : FString::Format("{}", Layers)});
+            const FString Label = bLast ? FString::Format("{}+", Layers) : FString::Format("{}", Layers);
+            Legend.Add(FDebugLegendEntry(GetComplexityColor(Layers), Label));
         }
     }
     for (int32 Index = 0; Index < Mode.Labels.Num(); ++Index)
     {
-        Legend.Add({.Color = Mode.Ramp[Index], .Label = FString(Mode.Labels[Index])});
+        Legend.Add(FDebugLegendEntry(Mode.Ramp[Index], Mode.Labels[Index]));
     }
     if (Mode.bNoValue)
     {
-        Legend.Add({.Color = NoValueColor, .Label = "None"});
+        Legend.Add(FDebugLegendEntry(NoValueColor, "None"));
     }
     return Legend;
 }
@@ -194,8 +222,7 @@ void FRenderViews::FreezeCulling(const MDebugDraw* Debug, const MWorld& World, F
     {
         // The frustum's corners: with perspective from the near plane out, without from behind the eye to as far in
         // front
-        const bool bPerspective = View.Projection == ECameraProjection::Perspective;
-        const float Depths[2] = {bPerspective ? FMath::Max(View.NearClip, 0.01f) : -FrozenDepth, FrozenDepth};
+        const float Depths[2] = {View.IsPerspective() ? FMath::Max(View.NearClip, 0.01f) : -FrozenDepth, FrozenDepth};
         const FVector Forward = View.Rotation.RotateVector(FVector::Forward());
         const FVector Right = View.Rotation.RotateVector(FVector::Right());
         const FVector Up = View.Rotation.RotateVector(FVector::Up());

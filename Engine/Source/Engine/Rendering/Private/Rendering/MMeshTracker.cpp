@@ -150,21 +150,21 @@ void MMeshTracker::Consider(
         Tint = {static_cast<uint8>(Tint.R / 3), static_cast<uint8>(Tint.G / 3), static_cast<uint8>(Tint.B / 3), Tint.A};
         EmissiveScale = 0.0f;
     }
-    OutSets.Add({
-        .Mesh = Mesh->Mesh,
-        .Material = Mesh->Material,
-        .Transform =
-            Transform->bMoved ? FTransform::Blend(Transform->PreviousWorld, Transform->World, Alpha) : Transform->World,
-        .Tint = Tint,
-        .bCastShadows = Mesh->bCastShadows,
-        .bKeepRoundEdges = Mesh->bKeepRoundEdges,
-        .EmissiveScale = EmissiveScale,
-        .Cell = Mesh->Cell,
-        .bMoved = Transform->bMoved,
-        .Id = bOverlay ? ~Number : Number,
-        .Slot = Slot,
-        .PartKey = Mesh->Part.IsEmpty() ? 0 : FMeshes::GetPartKey(Mesh->Part),
-    });
+    FRenderMesh Drawn;
+    Drawn.Mesh = Mesh->Mesh;
+    Drawn.Material = Mesh->Material;
+    Drawn.Transform =
+        Transform->bMoved ? FTransform::Blend(Transform->PreviousWorld, Transform->World, Alpha) : Transform->World;
+    Drawn.Tint = Tint;
+    Drawn.bCastShadows = Mesh->bCastShadows;
+    Drawn.bKeepRoundEdges = Mesh->bKeepRoundEdges;
+    Drawn.EmissiveScale = EmissiveScale;
+    Drawn.Cell = Mesh->Cell;
+    Drawn.bMoved = Transform->bMoved;
+    Drawn.Id = bOverlay ? ~Number : Number;
+    Drawn.Slot = Slot;
+    Drawn.PartKey = Mesh->Part.IsEmpty() ? 0 : FMeshes::GetPartKey(Mesh->Part);
+    OutSets.Add(Drawn);
 }
 
 int32 MMeshTracker::TakeSlot(uint64 Key)

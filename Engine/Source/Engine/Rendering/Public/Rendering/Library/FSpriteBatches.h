@@ -9,7 +9,7 @@
 struct FSpriteBatch final
 {
     /** The texture they share */
-    FAssetId Texture{};
+    FAssetId Texture;
 
     /** The first sprite of the run, and how many there are */
     int32 First = 0;

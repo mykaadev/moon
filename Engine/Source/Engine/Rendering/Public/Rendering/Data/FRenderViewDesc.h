@@ -6,6 +6,17 @@
 // A view mode: a whole way of drawing the scene, its names, the shader output it draws with and the colors it draws in
 struct FRenderViewDesc final
 {
+    /** A view mode without a name yet */
+    FRenderViewDesc() = default;
+
+    /** A view mode with its name, its name in menus and what the shaders draw */
+    FRenderViewDesc(FName InName, FStringView InLabel, ESceneViewMode InOutput)
+        : Name(InName)
+        , Label(InLabel)
+        , Output(InOutput)
+    {
+    }
+
     /** The name that the console's show uses */
     FName Name;
 

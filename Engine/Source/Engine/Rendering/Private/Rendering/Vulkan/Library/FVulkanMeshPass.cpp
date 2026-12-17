@@ -9,6 +9,7 @@
 #include "Rendering/Vulkan/Library/FVulkanSceneDraws.h"
 #include "Rendering/Vulkan/Library/FVulkanShadows.h"
 #include "Rendering/Vulkan/Library/FVulkanSky.h"
+#include "Rendering/Vulkan/MGpuZone.h"
 #include "Rendering/Vulkan/MVulkanAssetStore.h"
 #include "Rendering/Vulkan/MVulkanDevice.h"
 #include "Rendering/Vulkan/MVulkanFrames.h"
@@ -20,32 +21,31 @@ void FVulkanMeshPass::WriteConstants(FVulkanScenePass& Pass, const FVulkanShadow
 {
     const FDrawScene& Scene = *Pass.Scene;
     const FSceneView& View = Scene.View;
-    const FVector Sun = Shadows.Sun;
-    FSceneConstants Constants{
-        .ViewProjection = Scene.ViewProjection,
-        .SunDirection = {Sun.X, Sun.Y, Sun.Z, 0.0f},
-        .SunLight = {View.SunLight.R, View.SunLight.G, View.SunLight.B, 0.0f},
-        .ViewForward = View.Rotation.RotateVector(FVector::Forward()),
-        .ShadowDistance = View.Shadows.Distance,
-        .DepthBias = View.Shadows.DepthBias,
-        .NormalBias = View.Shadows.NormalBias,
-        .Orthographic = View.Projection == ECameraProjection::Perspective ? 0u : 1u,
-        .ViewMode = static_cast<uint32>(View.ViewMode),
-    };
+    FSceneConstants Constants;
+    Constants.ViewProjection = Scene.ViewProjection;
+    Constants.SunDirection = Shadows.Sun;
+    Constants.SunLight = View.SunLight;
+    Constants.SunLight.A = 0.0f;
+    Constants.ViewForward = View.GetForward();
+    Constants.ShadowDistance = View.Shadows.Distance;
+    Constants.DepthBias = View.Shadows.DepthBias;
+    Constants.NormalBias = View.Shadows.NormalBias;
+    Constants.Orthographic = View.IsPerspective() ? 0u : 1u;
+    Constants.ViewMode = static_cast<uint32>(View.ViewMode);
+
     // The ground sends back its albedo's share of the sun's and the sky's light
     const float SunOnGround = FMath::Max(-View.SunDirection.GetSafeNormal().Z, 0.0f) / FMath::Pi;
     Constants.AmbientSky = View.SkyLight;
     Constants.AmbientGround = View.GroundAlbedo * (View.SunLight * SunOnGround + View.SkyLight);
     FVulkanShadows::WriteCascades(Shadows, Constants);
+
+    // The places past the ramp's end hold zeros
     const TArrayView<const FColor> Ramp = View.Ramp;
-    for (int32 Index = 0; Index < FMath::Min(Ramp.Num(), 8); ++Index)
+    for (int32 Index = 0; Index < 8; ++Index)
     {
-        const FColor Color = Ramp[Index];
-        const float Channels[4] = {Color.R / 255.0f, Color.G / 255.0f, Color.B / 255.0f, Color.A / 255.0f};
-        for (int32 Channel = 0; Channel < 4; ++Channel)
-        {
-            Constants.Ramp[Index][Channel] = Channels[Channel];
-        }
+        const FColor Color = Index < Ramp.Num() ? Ramp[Index] : FColor::Transparent();
+        Constants.Ramp[Index] =
+            FLinearColor(Color.R / 255.0f, Color.G / 255.0f, Color.B / 255.0f, Color.A / 255.0f);
     }
 
     // The renderer already kept at most the budget; the bound only guards the fixed array
@@ -65,14 +65,13 @@ void FVulkanMeshPass::Record(FVulkanScenePass& Pass, const FVulkanShadowFrame& S
 {
     // With occlusion culling, first what the camera saw last frame, then what the second pass finds the depth of those
     // leaves in sight
-    Pass.Frames->BeginZone(Pass.Commands, "GPU.Meshes");
+    const MGpuZone Zone(*Pass.Frames, Pass.Commands, "GPU.Meshes");
     RecordPass(Pass, Shadows, Cull, 0);
     if (Pass.bTwoPasses)
     {
         FVulkanCulling::RecordSecondPass(Pass, Cull);
         RecordPass(Pass, Shadows, Cull, 1);
     }
-    Pass.Frames->EndZone(Pass.Commands);
 }
 
 EScenePipeline FVulkanMeshPass::GetPipeline(ESceneViewMode Mode)
@@ -111,48 +110,42 @@ void FVulkanMeshPass::RecordPass(FVulkanScenePass& Pass, const FVulkanShadowFram
     const FVulkanGpuScene& Gpu = *Pass.Gpu;
     const bool bDraws = !Pass.Batches.IsEmpty();
     FGpuAccess Accesses[9] = {
-        {.Image = Images.Light.Get(), .Use = EGpuUse::ColorTarget},
-        {.Image = Images.Depth.Get(), .Use = EGpuUse::DepthTarget},
-        {.Buffer = State.Exposure.Get(), .Use = EGpuUse::ShaderRead},
+        FGpuAccess(*Images.Light, EGpuUse::ColorTarget),
+        FGpuAccess(*Images.Depth, EGpuUse::DepthTarget),
+        FGpuAccess(*State.Exposure, EGpuUse::ShaderRead),
     };
     int32 AccessCount = 3;
     if (bDraws)
     {
-        Accesses[AccessCount++] = {.Buffer = Pass.GetSlot().DrawCommands.Get(), .Use = EGpuUse::IndirectRead};
-        Accesses[AccessCount++] = {.Buffer = Pass.GetSlot().Visible.Get(), .Use = EGpuUse::ShaderRead};
-        Accesses[AccessCount++] = {.Buffer = Gpu.Primitives.Get(), .Use = EGpuUse::ShaderRead};
-        Accesses[AccessCount++] = {.Buffer = Gpu.Sections.Get(), .Use = EGpuUse::ShaderRead};
+        Accesses[AccessCount++] = FGpuAccess(*Pass.GetSlot().DrawCommands, EGpuUse::IndirectRead);
+        Accesses[AccessCount++] = FGpuAccess(*Pass.GetSlot().Visible, EGpuUse::ShaderRead);
+        Accesses[AccessCount++] = FGpuAccess(*Gpu.Primitives, EGpuUse::ShaderRead);
+        Accesses[AccessCount++] = FGpuAccess(*Gpu.Sections, EGpuUse::ShaderRead);
     }
     if (Shadows.CascadeCount > 0)
     {
-        Accesses[AccessCount++] = {.Image = Shadows.Map, .Use = EGpuUse::ShaderRead};
+        Accesses[AccessCount++] = FGpuAccess(*Shadows.Map, EGpuUse::ShaderRead);
     }
     FVulkanBarriers::Use(Commands, Pass.Frame, TArrayView<const FGpuAccess>(Accesses, AccessCount));
 
     // The second pass draws over the first
-    FVulkanPipelines::BeginRendering(Commands, {{0, 0}, Pass.Size}, Images.Light->View, Images.Depth->View,
-        MeshPass == 0 ? VK_ATTACHMENT_LOAD_OP_CLEAR : VK_ATTACHMENT_LOAD_OP_LOAD);
-    const VkViewport Viewport{
-        0.0f, 0.0f, static_cast<float>(Pass.Size.width), static_cast<float>(Pass.Size.height), 0.0f, 1.0f};
-    const VkRect2D Scissor{{0, 0}, Pass.Size};
-    vkCmdSetViewport(Commands, 0, 1, &Viewport);
-    vkCmdSetScissor(Commands, 0, 1, &Scissor);
+    FVulkanPipelines::BeginRendering(Commands, VkRect2D(VkOffset2D(0, 0), Pass.Size), Images.Light->View,
+        Images.Depth->View, MeshPass == 0 ? VK_ATTACHMENT_LOAD_OP_CLEAR : VK_ATTACHMENT_LOAD_OP_LOAD);
+    FVulkanPipelines::SetFullViewport(Commands, Pass.Size);
     if (bDraws)
     {
-        const FMeshConstants Constants{
-            .Scene = Pass.GetSlot().Constants->Address,
-            .Exposure = State.Exposure->Address,
-            .Primitives = Gpu.Primitives->Address,
-            .Sections = Gpu.Sections->Address,
-            .Visible = Pass.GetSlot().Visible->Address,
-            .Materials = Pass.Meshes->GetMaterialBuffer().Address,
-            .Eye = Pass.Scene->View.Eye,
-            .Frame = static_cast<uint32>(Pass.Frame),
-            .Pass = MeshPass == 0 ? Cull.Pass : 2u,
-            .Unused = 0,
-            .Batches = Pass.GetSlot().BatchDraws->Address,
-        };
-        Pass.Pipelines->PushConstants(Commands, &Constants, sizeof(Constants));
+        FMeshConstants Constants;
+        Constants.Scene = Pass.GetSlot().Constants->Address;
+        Constants.Exposure = State.Exposure->Address;
+        Constants.Primitives = Gpu.Primitives->Address;
+        Constants.Sections = Gpu.Sections->Address;
+        Constants.Visible = Pass.GetSlot().Visible->Address;
+        Constants.Materials = Pass.Meshes->GetMaterialBuffer().Address;
+        Constants.Eye = Pass.Scene->View.Eye;
+        Constants.Frame = static_cast<uint32>(Pass.Frame);
+        Constants.Pass = MeshPass == 0 ? Cull.Pass : 2u;
+        Constants.Batches = Pass.GetSlot().BatchDraws->Address;
+        Pass.Pipelines->PushConstants(Commands, Constants);
     }
     FVulkanSceneDraws::DrawBatches(
         Pass, MeshPass == 0 ? 0 : Pass.SecondView * Pass.Batches.Num(), GetPipeline(Pass.Scene->View.ViewMode));

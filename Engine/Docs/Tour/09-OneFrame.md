@@ -80,7 +80,7 @@ This function draws a game: the 3D meshes first, then the sprites, then the draw
 
 ## Submitting the frame
 
-<!-- stop {"id": "submit", "file": "Engine/Source/Engine/Rendering/Private/Rendering/Vulkan/MVulkanFrames.cpp", "from": "void MVulkanFrames::Submit(", "to": "SubmitCommands(Slot)", "mark": ["vkBeginCommandBuffer", "RecordPasses", "RecordUI", "vkEndCommandBuffer", "SubmitCommands"], "checked": "8c334d7a5e37"} -->
+<!-- stop {"id": "submit", "file": "Engine/Source/Engine/Rendering/Private/Rendering/Vulkan/MVulkanFrames.cpp", "from": "void MVulkanFrames::Submit(", "to": "SubmitCommands(Slot)", "mark": ["BeginCommands", "RecordPasses", "RecordUI", "vkEndCommandBuffer", "SubmitCommands"], "checked": "1c38cab70963"} -->
 
 Here the engine records the commands for the GPU: the passes, the interface, and the copy to the window. Then it sends them all at the same time.
 

@@ -19,7 +19,7 @@
 #include "Rendering/MTexture.h"
 #include "World/MWorld.h"
 
-static constexpr FLogCategory LogWorldRenderer{"World"};
+static constexpr FLogCategory LogWorldRenderer = FLogCategory("World");
 
 MWorldRenderer::MWorldRenderer(MRenderAssets& InAssets, MAssetLoader& InLoader, MRenderer& InRenderer)
     : Assets(InAssets),

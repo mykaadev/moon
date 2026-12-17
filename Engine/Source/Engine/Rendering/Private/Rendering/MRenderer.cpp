@@ -20,7 +20,7 @@
 #include <SDL3/SDL.h>
 #include <imgui_impl_vulkan.h>
 
-static constexpr FLogCategory LogRendering{"Rendering"};
+static constexpr FLogCategory LogRendering = FLogCategory("Rendering");
 
 TResult<TUniquePtr<MRenderer>> MRenderer::Create(const MWindow& Window, MSettings& Settings, bool bValidation)
 {
@@ -221,7 +221,7 @@ void MRenderer::NewUIFrame()
 
 void MRenderer::SetViewport(FVector2 Position, FVector2 Size)
 {
-    Viewport = FViewportArea{.Position = Position, .Size = {FMath::Max(Size.X, 1.0f), FMath::Max(Size.Y, 1.0f)}};
+    Viewport = FViewportArea(Position, FVector2(FMath::Max(Size.X, 1.0f), FMath::Max(Size.Y, 1.0f)));
 }
 
 void MRenderer::ResetViewport()
@@ -245,14 +245,16 @@ void MRenderer::OpenPass(TOptional<FColor> Clear)
             return;
         }
     }
-    DrawList->Passes.Add(FDrawPass{.Target = Image, .Clear = Clear, .Scene = {}, .Batches = {}});
+    FDrawPass& Pass = DrawList->Passes.Emplace();
+    Pass.Target = Image;
+    Pass.Clear = Clear;
 }
 
 MRenderer::FViewportArea MRenderer::GetViewport() const
 {
     if (Target != nullptr)
     {
-        return {.Position = FVector2::Zero(), .Size = Target->GetSize()};
+        return FViewportArea(FVector2::Zero(), Target->GetSize());
     }
     if (Viewport.IsSet())
     {
@@ -260,10 +262,10 @@ MRenderer::FViewportArea MRenderer::GetViewport() const
     }
     if (const TOptional<VkExtent2D> Extent = Frames->GetFrameSize(); Extent.IsSet())
     {
-        return {.Position = FVector2::Zero(),
-            .Size = {static_cast<float>(Extent.GetValue().width), static_cast<float>(Extent.GetValue().height)}};
+        const FVector2 Size(static_cast<float>(Extent.GetValue().width), static_cast<float>(Extent.GetValue().height));
+        return FViewportArea(FVector2::Zero(), Size);
     }
-    return {.Position = FVector2::Zero(), .Size = Window.GetSizeInPixels()};
+    return FViewportArea(FVector2::Zero(), Window.GetSizeInPixels());
 }
 
 void MRenderer::Submit(bool bReadBack)

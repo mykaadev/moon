@@ -15,13 +15,13 @@ public: // Types
     struct FField
     {
         /** The struct's name in the shader */
-        const char* Struct;
+        const char* Struct = "";
 
         /** The field's name */
-        const char* Name;
+        const char* Name = "";
 
         /** Its offset from the struct's start, in bytes */
-        uint32 Offset;
+        uint32 Offset = 0;
     };
 
 public: // Functions

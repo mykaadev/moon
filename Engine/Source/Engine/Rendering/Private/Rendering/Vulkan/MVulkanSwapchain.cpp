@@ -2,7 +2,7 @@
 
 #include "Rendering/Vulkan/MVulkanDevice.h"
 
-static constexpr FLogCategory LogVulkan{"Vulkan"};
+static constexpr FLogCategory LogVulkan = FLogCategory("Vulkan");
 
 MVulkanSwapchain::MVulkanSwapchain(MVulkanDevice& InDevice)
     : Device(InDevice)
@@ -51,14 +51,13 @@ bool MVulkanSwapchain::Acquire(VkExtent2D Size, VkSemaphore Ready, uint32& OutIm
 void MVulkanSwapchain::Present(uint32 Image)
 {
     const VkSemaphore Done = GetDoneSemaphore(Image);
-    const VkPresentInfoKHR Info{
-        .sType = VK_STRUCTURE_TYPE_PRESENT_INFO_KHR,
-        .waitSemaphoreCount = 1,
-        .pWaitSemaphores = &Done,
-        .swapchainCount = 1,
-        .pSwapchains = &Swapchain,
-        .pImageIndices = &Image,
-    };
+    VkPresentInfoKHR Info;
+    Info.sType = VK_STRUCTURE_TYPE_PRESENT_INFO_KHR;
+    Info.waitSemaphoreCount = 1;
+    Info.pWaitSemaphores = &Done;
+    Info.swapchainCount = 1;
+    Info.pSwapchains = &Swapchain;
+    Info.pImageIndices = &Image;
     const VkResult Result = vkQueuePresentKHR(Device.GetQueue(), &Info);
     if (Result == VK_ERROR_OUT_OF_DATE_KHR || Result == VK_SUBOPTIMAL_KHR)
     {
@@ -83,7 +82,7 @@ bool MVulkanSwapchain::Recreate(VkExtent2D Size)
 {
     const VkPhysicalDevice PhysicalDevice = Device.GetPhysicalDevice();
     const VkSurfaceKHR Surface = Device.GetSurface();
-    VkSurfaceCapabilitiesKHR Capabilities{};
+    VkSurfaceCapabilitiesKHR Capabilities;
     vkGetPhysicalDeviceSurfaceCapabilitiesKHR(PhysicalDevice, Surface, &Capabilities);
 
     // The surface may fix the size; otherwise the window's
@@ -115,22 +114,21 @@ bool MVulkanSwapchain::Recreate(VkExtent2D Size)
 
     vkDeviceWaitIdle(Device.GetDevice());
     const VkSwapchainKHR Old = Swapchain;
-    const VkSwapchainCreateInfoKHR Info{
-        .sType = VK_STRUCTURE_TYPE_SWAPCHAIN_CREATE_INFO_KHR,
-        .surface = Surface,
-        .minImageCount = ImageCount,
-        .imageFormat = Format.format,
-        .imageColorSpace = Format.colorSpace,
-        .imageExtent = NewExtent,
-        .imageArrayLayers = 1,
-        .imageUsage = VK_IMAGE_USAGE_TRANSFER_DST_BIT,
-        .imageSharingMode = VK_SHARING_MODE_EXCLUSIVE,
-        .preTransform = Capabilities.currentTransform,
-        .compositeAlpha = VK_COMPOSITE_ALPHA_OPAQUE_BIT_KHR,
-        .presentMode = Mode,
-        .clipped = VK_TRUE,
-        .oldSwapchain = Old,
-    };
+    VkSwapchainCreateInfoKHR Info;
+    Info.sType = VK_STRUCTURE_TYPE_SWAPCHAIN_CREATE_INFO_KHR;
+    Info.surface = Surface;
+    Info.minImageCount = ImageCount;
+    Info.imageFormat = Format.format;
+    Info.imageColorSpace = Format.colorSpace;
+    Info.imageExtent = NewExtent;
+    Info.imageArrayLayers = 1;
+    Info.imageUsage = VK_IMAGE_USAGE_TRANSFER_DST_BIT;
+    Info.imageSharingMode = VK_SHARING_MODE_EXCLUSIVE;
+    Info.preTransform = Capabilities.currentTransform;
+    Info.compositeAlpha = VK_COMPOSITE_ALPHA_OPAQUE_BIT_KHR;
+    Info.presentMode = Mode;
+    Info.clipped = VK_TRUE;
+    Info.oldSwapchain = Old;
     Swapchain = VK_NULL_HANDLE;
     const VkResult Result = vkCreateSwapchainKHR(Device.GetDevice(), &Info, nullptr, &Swapchain);
     if (Old != VK_NULL_HANDLE)
@@ -164,7 +162,7 @@ VkSurfaceFormatKHR MVulkanSwapchain::PickFormat() const
             return Candidate;
         }
     }
-    const VkSurfaceFormatKHR Fallback{VK_FORMAT_B8G8R8A8_UNORM, VK_COLOR_SPACE_SRGB_NONLINEAR_KHR};
+    const VkSurfaceFormatKHR Fallback = VkSurfaceFormatKHR(VK_FORMAT_B8G8R8A8_UNORM, VK_COLOR_SPACE_SRGB_NONLINEAR_KHR);
     return Formats.IsEmpty() ? Fallback : Formats[0];
 }
 
@@ -189,12 +187,9 @@ VkPresentModeKHR MVulkanSwapchain::PickPresentMode() const
 void MVulkanSwapchain::ReadImages()
 {
     Images = MVulkanDevice::GetList<VkImage>(vkGetSwapchainImagesKHR, Device.GetDevice(), Swapchain);
-    const VkSemaphoreCreateInfo SemaphoreInfo{.sType = VK_STRUCTURE_TYPE_SEMAPHORE_CREATE_INFO};
     for (int32 Index = 0; Index < Images.Num(); ++Index)
     {
-        VkSemaphore Semaphore = VK_NULL_HANDLE;
-        vkCreateSemaphore(Device.GetDevice(), &SemaphoreInfo, nullptr, &Semaphore);
-        DoneSemaphores.Add(Semaphore);
+        DoneSemaphores.Add(Device.MakeSemaphore());
     }
 }
 

@@ -26,14 +26,19 @@ public: // Functions
     /** Makes the window and the renderer */
     FTestRenderer()
     {
-        TResult<TUniquePtr<MWindow>> Created = MWindow::Create({.Title = "Asset test", .Width = 64, .Height = 64, .bOffscreen = true});
+        FWindowDesc Desc;
+        Desc.Title = "Asset test";
+        Desc.Width = 64;
+        Desc.Height = 64;
+        Desc.bOffscreen = true;
+        TResult<TUniquePtr<MWindow>> Created = MWindow::Create(Desc);
         if (Created.IsError())
         {
             MESSAGE("Offscreen window unavailable: ", Created.GetError().Message.GetCStr());
             return;
         }
         Window = Created.StealValue();
-        (void)Settings.Register<FRenderSettings>({.Prefix = "r", .Section = "Rendering"});
+        (void)Settings.Register<FRenderSettings>();
         TResult<TUniquePtr<MRenderer>> Made = MRenderer::Create(*Window, Settings, false);
         if (Made.IsError())
         {
@@ -220,10 +225,12 @@ TEST_CASE("A changed material is a new one for every material based on it, and t
     CHECK(Assets.GetReloads() == 1);
 
     // Values that a tool tries out show without the file, until a material's file changes
-    Assets.ShowMaterial(Other, {.Metallic = 0.25f});
+    FMaterial Tried;
+    Tried.Metallic = 0.25f;
+    Assets.ShowMaterial(Other, Tried);
     CHECK(Assets.GetReloads() == 2);
     CHECK(Assets.FindMaterialValues(Other)->Metallic == 0.25f);
-    Assets.ShowMaterial(Other, {.Metallic = 0.25f});
+    Assets.ShowMaterial(Other, Tried);
     CHECK(Assets.GetReloads() == 2);
     REQUIRE(FFileSystem::WriteTextFile(GetPath("Other"), "[Material]\nMetallic = 0.75\n").IsOk());
     REQUIRE(Changed(Other));

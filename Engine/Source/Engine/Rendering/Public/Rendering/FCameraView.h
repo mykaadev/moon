@@ -67,12 +67,12 @@ public: // Functions
 
 public: // Variables
     /** The eye of a perspective view; the center of an orthographic one */
-    FVector Location{};
+    FVector Location;
 
     /** The direction into the picture, its right and its top, each of length 1. A top-down view by default */
-    FVector Forward{0.0f, 0.0f, -1.0f};
-    FVector Right{0.0f, 1.0f, 0.0f};
-    FVector Up{1.0f, 0.0f, 0.0f};
+    FVector Forward = FVector(0.0f, 0.0f, -1.0f);
+    FVector Right = FVector(0.0f, 1.0f, 0.0f);
+    FVector Up = FVector(1.0f, 0.0f, 0.0f);
 
     /** True for an orthographic view */
     bool bOrthographic = true;

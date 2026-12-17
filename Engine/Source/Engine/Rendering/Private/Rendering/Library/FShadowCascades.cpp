@@ -25,7 +25,7 @@ TArray<FShadowCascade> FShadowCascades::Build(const FSceneView& View, float Aspe
         return Cascades;
     }
     const int32 Count = FMath::Clamp(View.Shadows.CascadeCount, 1, 4);
-    const bool bCache = bCacheFar && View.Projection == ECameraProjection::Perspective && Count >= 2;
+    const bool bCache = bCacheFar && View.IsPerspective() && Count >= 2;
 
     // The light's axes, fixed by the sun alone, so the maps do not turn with the eye; while the farthest map is
     // cached, every cascade uses its snapped sun, so near and far shadows agree
@@ -54,7 +54,7 @@ void FShadowCascades::GetCascadeRanges(
     const FSceneView& View, int32 Count, TArray<float>& OutStarts, TArray<float>& OutEnds)
 {
     // With perspective, from the near clip outward; without, around the eye
-    if (View.Projection == ECameraProjection::Perspective)
+    if (View.IsPerspective())
     {
         const float Near = FMath::Max(View.NearClip, 1.0f);
         OutEnds =
@@ -83,7 +83,7 @@ void FShadowCascades::FitCascade(
     const float SafeAspect = FMath::Max(Aspect, 0.01f);
     float Depth = 0.0f;
     float Radius = 0.0f;
-    if (View.Projection == ECameraProjection::Perspective)
+    if (View.IsPerspective())
     {
         const float TanVertical = View.GetTanHalfFieldOfView();
         const float CornerSlope2 = TanVertical * TanVertical * (1.0f + SafeAspect * SafeAspect);
@@ -125,8 +125,7 @@ void FShadowCascades::SnapToTexels(const FSceneView& View, const FLightAxes& Axe
 FShadowCascade FShadowCascades::BuildCached(const FSceneView& View, float Aspect)
 {
     const int32 Count = FMath::Clamp(View.Shadows.CascadeCount, 1, 4);
-    if (!View.bSunShadows || View.Shadows.Distance <= 0.0f || View.Projection != ECameraProjection::Perspective
-        || Count < 2)
+    if (!View.bSunShadows || View.Shadows.Distance <= 0.0f || !View.IsPerspective() || Count < 2)
     {
         return {};
     }
@@ -173,7 +172,7 @@ FVector FShadowCascades::GetSunDirection(const FSceneView& View, bool bSnapped)
     if (!bSnapped)
     {
         const FVector Sun = View.SunDirection.GetSafeNormal();
-        return Sun.IsNearlyZero() ? FVector{0.0f, 0.0f, -1.0f} : Sun;
+        return Sun.IsNearlyZero() ? FVector(0.0f, 0.0f, -1.0f) : Sun;
     }
     const TStaticArray<int32, 2> Steps = GetSunSteps(View);
     const float Yaw = FMath::DegreesToRadians(static_cast<float>(Steps[0]) * 0.1f);
@@ -235,12 +234,12 @@ FShadowMapArea FShadowCascades::GetRegionArea(uint64 Regions, int32 Resolution, 
     {
         return Edge * Resolution / RegionsAcross;
     };
-    return {
-        .Left = ToTexels(FirstColumn),
-        .Top = ToTexels(FirstRow),
-        .Width = ToTexels(LastColumn + 1) - ToTexels(FirstColumn),
-        .Height = ToTexels(LastRow + 1) - ToTexels(FirstRow),
-    };
+    FShadowMapArea Area;
+    Area.Left = ToTexels(FirstColumn);
+    Area.Top = ToTexels(FirstRow);
+    Area.Width = ToTexels(LastColumn + 1) - Area.Left;
+    Area.Height = ToTexels(LastRow + 1) - Area.Top;
+    return Area;
 }
 
 FMatrix44 FShadowCascades::GetAreaViewProjection(
@@ -402,8 +401,11 @@ TStaticArray<int32, 2> FShadowCascades::GetSunSteps(const FSceneView& View)
 FShadowCascades::FLightAxes FShadowCascades::GetLightAxes(const FVector& Forward)
 {
     const FVector Reference = FMath::Abs(Forward.Z) < 0.99f ? FVector::Up() : FVector::Forward();
-    const FVector Right = FVector::CrossProduct(Reference, Forward).GetSafeNormal();
-    return {.Right = Right, .Down = FVector::CrossProduct(Right, Forward), .Forward = Forward};
+    FLightAxes Axes;
+    Axes.Right = FVector::CrossProduct(Reference, Forward).GetSafeNormal();
+    Axes.Down = FVector::CrossProduct(Axes.Right, Forward);
+    Axes.Forward = Forward;
+    return Axes;
 }
 
 void FShadowCascades::SetProjection(FShadowCascade& Cascade, const FLightAxes& Axes)

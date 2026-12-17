@@ -25,7 +25,4 @@ private: // Functions
 
     /** Records the share of the picture that is fog in shadow, and has Constants read it; makes its images the first time */
     static void RecordShafts(FVulkanScenePass& Pass, const FVulkanShadowFrame& Shadows, struct FFogConstants& Constants);
-
-    /** An image for that share, half the size of Pass */
-    [[nodiscard]] static TUniquePtr<struct FVulkanImage> MakeShafts(FVulkanScenePass& Pass);
 };

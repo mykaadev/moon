@@ -252,6 +252,16 @@ private: // Types
     /** A part of what is drawn into, in pixels */
     struct FViewportArea final
     {
+        /** Constructor */
+        FViewportArea() = default;
+
+        /** Constructor */
+        FViewportArea(FVector2 InPosition, FVector2 InSize)
+            : Position(InPosition)
+            , Size(InSize)
+        {
+        }
+
         /** Its top-left corner */
         FVector2 Position;
 
