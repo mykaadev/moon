@@ -32,7 +32,7 @@ TResult<FAssetMeta> FAssetMetaFile::Load(FStringView MetaPath, TArray<FString>* 
     if (FName::FromRuntime(Meta.Type) == FAssetsAssetTypes::Mesh && (*Root)["Import"].IsTable())
     {
         TArray<FString> UnknownKeys;
-        FMeshImportSettings Import{};
+        FMeshImportSettings Import;
         const TResult<void> Read =
             FPropertyText::Read(FReflection::GetStruct<FMeshImportSettings>(), &Import, *Text, "Import", &UnknownKeys);
         if (Read.IsError())
@@ -51,6 +51,15 @@ TResult<FAssetMeta> FAssetMetaFile::Load(FStringView MetaPath, TArray<FString>* 
                     MetaPath, Key));
         }
     }
+    return Meta;
+}
+
+TResult<FAssetMeta> FAssetMetaFile::Create(FStringView SourcePath, FStringView Type)
+{
+    FAssetMeta Meta;
+    Meta.Id = FAssetId::New();
+    Meta.Type = FString(Type);
+    ENGINE_RETURN_IF_ERROR(Save(Meta, GetMetaPath(SourcePath)));
     return Meta;
 }
 

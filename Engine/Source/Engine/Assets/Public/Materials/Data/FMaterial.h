@@ -16,7 +16,7 @@ struct MSTRUCT(DisplayName("Material")) FMaterial final
     /** The material that gives every value this one does not change; empty for none */
     MPROPERTY(EditAnywhere, AssetType(FAssetsAssetTypes::Material),
         Tooltip("The material that gives every value this one does not change"))
-    FAssetId BasedOn{};
+    FAssetId BasedOn;
 
     /** The color of the surface, or of its reflections for a metal; its alpha is not used */
     MPROPERTY(EditAnywhere, Category("Surface"), Tooltip("The color of the surface. Only red, green and blue count"))

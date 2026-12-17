@@ -204,10 +204,10 @@ public: // Functions
 
 public: // Variables
     /** A scene, a folder asset */
-    static constexpr FName Scene{"Scene"};
+    static constexpr FName Scene = FName("Scene");
 
     /** A prefab, a folder asset */
-    static constexpr FName Prefab{"Prefab"};
+    static constexpr FName Prefab = FName("Prefab");
 
 private:
     /** Registers the types */

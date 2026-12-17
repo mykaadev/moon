@@ -24,7 +24,7 @@ The engine gives each content file an id and a type, loads it, and reloads it wh
 
 ## Finding the assets
 
-<!-- stop {"id": "rescan", "file": "Engine/Source/Engine/Assets/Private/Assets/MAssetRegistry.cpp", "from": "TResult<void> MAssetRegistry::ScanFolder(", "to": null, "mark": ["ListFiles(Directory", "IsMetaPath", "AssetTypes.FindDesc", "Entries.Add"], "checked": "d1405a48fa3e"} -->
+<!-- stop {"id": "rescan", "file": "Engine/Source/Engine/Assets/Private/Assets/MAssetRegistry.cpp", "from": "TResult<void> MAssetRegistry::ScanFolder(", "to": null, "mark": ["ListFiles(Directory", "IsMetaPath", "AssetTypes.FindDesc", "Entries.Add"], "checked": "c1d42944fda1"} -->
 
 Each asset has a .meta file beside it with its id and type. The registry reads all of them, so you can move or rename a file and nothing loses it. Rescan calls this for the Content folder of the project, then for the one of each module that has assets. If no module registered the type, the registry keeps the asset under that type name and warns once per type.
 
@@ -32,7 +32,7 @@ Each asset has a .meta file beside it with its id and type. The registry reads a
 
 ## The asset types
 
-<!-- stop {"id": "asset-type", "file": "Engine/Source/Engine/Assets/Public/Assets/AssetsTypes.h", "from": "struct FAssetTypeDesc final", "to": "int32 Order", "mark": ["FName Name", "Extensions", "bFolderAsset"], "checked": "ac7550582e01"} -->
+<!-- stop {"id": "asset-type", "file": "Engine/Source/Engine/Assets/Public/Assets/AssetsTypes.h", "from": "struct FAssetTypeDesc final", "to": "int32 Order", "mark": ["FName Name", "Extensions", "bFolderAsset"], "checked": "a5b8841f006e"} -->
 
 A type of asset is a desc: its name in .meta files, the extensions of its files, and how tools show it. The module that loads a type registers it, so the engine has no fixed list of types.
 

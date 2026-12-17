@@ -25,5 +25,5 @@ struct FImage final
     EImageFormat Format = EImageFormat::Rgba8;
 
     /** The pixels, or blocks of pixels, as Format stores them, for each size in turn, largest first */
-    TArray<uint8> Pixels{};
+    TArray<uint8> Pixels;
 };

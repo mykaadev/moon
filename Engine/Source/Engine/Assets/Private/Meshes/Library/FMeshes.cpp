@@ -53,10 +53,11 @@ FMeshData FMeshes::MakeBall(float Radius)
             const float Around = static_cast<float>(Step) / static_cast<float>(BallSteps);
             const float Angle = Around * 2.0f * FMath::Pi;
             const float Wide = FMath::Sin(Down * FMath::Pi);
-            const FVector Normal{Wide * FMath::Cos(Angle), Wide * FMath::Sin(Angle), FMath::Cos(Down * FMath::Pi)};
-            Data.Vertices.Add({.Position = Normal * Radius + FVector::Up() * Radius,
-                .Normal = Normal,
-                .TextureCoordinate = {Around, Down}});
+            FMeshVertex Vertex;
+            Vertex.Normal = FVector(Wide * FMath::Cos(Angle), Wide * FMath::Sin(Angle), FMath::Cos(Down * FMath::Pi));
+            Vertex.Position = Vertex.Normal * Radius + FVector::Up() * Radius;
+            Vertex.TextureCoordinate = FVector2(Around, Down);
+            Data.Vertices.Add(Vertex);
         }
     }
     for (int32 Ring = 0; Ring < Rings; ++Ring)
@@ -77,7 +78,9 @@ FMeshData FMeshes::MakeBall(float Radius)
         }
     }
     Data.Materials.Add(FMeshMaterial());
-    Data.Sections.Add({.IndexCount = static_cast<uint32>(Data.Indices.Num())});
+    FMeshSection Section;
+    Section.IndexCount = static_cast<uint32>(Data.Indices.Num());
+    Data.Sections.Add(Section);
     Finish(Data);
     return Data;
 }
@@ -148,7 +151,7 @@ void FMeshes::BuildBvh(FMeshData& Data)
 
 int32 FMeshes::FitBvhNode(FMeshData& Data, const TArray<FVector>& Centers, int32 Node, int32 Begin, int32 End)
 {
-    FVector Min{FMath::MaxFloat, FMath::MaxFloat, FMath::MaxFloat};
+    FVector Min = FVector(FMath::MaxFloat, FMath::MaxFloat, FMath::MaxFloat);
     FVector Max = -Min;
     FVector CenterMin = Min;
     FVector CenterMax = Max;
@@ -179,7 +182,7 @@ void FMeshes::FinishParts(FMeshData& Data)
 {
     for (int32 Index = 0; Index < Data.Parts.Num(); ++Index)
     {
-        FVector Min{FMath::MaxFloat, FMath::MaxFloat, FMath::MaxFloat};
+        FVector Min = FVector(FMath::MaxFloat, FMath::MaxFloat, FMath::MaxFloat);
         FVector Max = -Min;
         for (const FVector& Point : GetFullMeshPoints(Data, Index))
         {
@@ -308,9 +311,9 @@ float FMeshes::GetSurfaceDistance(const FMeshData& Data, const FVector& Point, f
 
 float FMeshes::GetBoxDistanceSquared(const FMeshBvhNode& Node, const FVector& Point)
 {
-    const FVector Outside{FMath::Max(FMath::Max(Node.Min.X - Point.X, Point.X - Node.Max.X), 0.0f),
+    const FVector Outside = FVector(FMath::Max(FMath::Max(Node.Min.X - Point.X, Point.X - Node.Max.X), 0.0f),
         FMath::Max(FMath::Max(Node.Min.Y - Point.Y, Point.Y - Node.Max.Y), 0.0f),
-        FMath::Max(FMath::Max(Node.Min.Z - Point.Z, Point.Z - Node.Max.Z), 0.0f)};
+        FMath::Max(FMath::Max(Node.Min.Z - Point.Z, Point.Z - Node.Max.Z), 0.0f));
     return Outside.LengthSquared();
 }
 

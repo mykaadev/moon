@@ -12,6 +12,9 @@ public: // Functions
     /** Reads and validates a .meta file. A mesh's [Import] that cannot be read, or holds keys it does not know, keeps the default settings and adds a message to OutWarnings */
     [[nodiscard]] static TResult<FAssetMeta> Load(FStringView MetaPath, TArray<FString>* OutWarnings = nullptr);
 
+    /** Writes a new .meta file for SourcePath, an asset of Type, with a new id, and gives what it holds */
+    static TResult<FAssetMeta> Create(FStringView SourcePath, FStringView Type);
+
     /** Writes Meta to MetaPath, and replaces the file when it exists */
     static TResult<void> Save(const FAssetMeta& Meta, FStringView MetaPath);
 

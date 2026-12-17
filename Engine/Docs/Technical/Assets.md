@@ -27,7 +27,7 @@ Give your behavior or component a property. The engine then shows a list in **De
 #include "Assets/FAssetId.h"
 
 MPROPERTY(EditAnywhere, AssetType(FAssetsAssetTypes::Mesh))
-FAssetId CrateMesh{};
+FAssetId CrateMesh;
 ```
 
 To show the mesh, give its id to a component. The engine loads the file for you.
@@ -35,7 +35,7 @@ To show the mesh, give its id to a component. The engine loads the file for you.
 ```cpp
 if (CrateMesh.IsValid())
 {
-    Entity.AddComponent<FStaticMeshComponent>({.Mesh = CrateMesh});
+    Entity.AddComponent<FStaticMeshComponent>().Mesh = CrateMesh;
 }
 ```
 
@@ -84,14 +84,14 @@ Each type belongs to the module that loads it. The module registers the type in 
 A module that loads a new type registers it in the `Register` of its `F<Module>AssetTypes`, which the module's `Register` calls:
 
 ```cpp
-AssetTypes.Register({
-    .Name = FAudioAssetTypes::Sound,
-    .Extensions = {"wav", "ogg"},
-    .Icon = EUIIcon::Music,
-    .Hue = EUIHue::Violet,
-    .Tone = EUITone::Accent,
-    .Order = 4,
-});
+FAssetTypeDesc SoundDesc;
+SoundDesc.Name = FAudioAssetTypes::Sound;
+SoundDesc.Extensions = {"wav", "ogg"};
+SoundDesc.Icon = EUIIcon::Music;
+SoundDesc.Hue = EUIHue::Violet;
+SoundDesc.Tone = EUITone::Accent;
+SoundDesc.Order = 4;
+AssetTypes.Register(SoundDesc);
 ```
 
 The extensions tell the import which files are assets of the type. `bTextReferences` marks TOML text that can name other assets by id, so the reference search reads it. The icon, hue, tone and summary are how the **Content Browser** and the **Asset Viewer** show it. Two types cannot have the same name or extension, and each `AssetType` marker of a registered component must name a registered type. The engine checks this at startup.

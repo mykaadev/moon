@@ -84,7 +84,7 @@ TArray<uint8> FCookedFile::WriteMesh(const FMeshData& Data, uint64 Key)
 TResult<FMeshData> FCookedFile::ReadMesh(TArrayView<const uint8> Bytes, uint64 Key)
 {
     ENGINE_RETURN_IF_ERROR(CheckHeader(Bytes, MeshTag, Key, "mesh"));
-    FBinary::FReader Reader{Bytes, HeaderSize};
+    FBinary::FReader Reader = FBinary::FReader(Bytes, HeaderSize);
     FMeshData Data;
     if (!FBinary::Read(Reader, Data) || Reader.GetLeft() != 0 || !IsWhole(Data))
     {
@@ -106,7 +106,7 @@ TArray<uint8> FCookedFile::WriteImages(const TArray<FImage>& Images, const TArra
 TResult<TArray<FImage>> FCookedFile::ReadImages(TArrayView<const uint8> Bytes, uint64 Key, TArray<FString>& OutWarnings)
 {
     ENGINE_RETURN_IF_ERROR(CheckHeader(Bytes, ImagesTag, Key, "images"));
-    FBinary::FReader Reader{Bytes, HeaderSize};
+    FBinary::FReader Reader = FBinary::FReader(Bytes, HeaderSize);
     TArray<FImage> Images;
     TArray<FString> Warnings;
     if (!FBinary::Read(Reader, Images) || !FBinary::Read(Reader, Warnings) || Reader.GetLeft() != 0
@@ -133,7 +133,7 @@ void FCookedFile::SealHeader(TArray<uint8>& Bytes)
 
 TResult<void> FCookedFile::CheckHeader(TArrayView<const uint8> Bytes, uint64 Tag, uint64 Key, FStringView Type)
 {
-    FBinary::FReader Reader{Bytes};
+    FBinary::FReader Reader = FBinary::FReader(Bytes);
     uint64 FileTag = 0;
     uint64 FileKey = 0;
     uint64 FileSum = 0;

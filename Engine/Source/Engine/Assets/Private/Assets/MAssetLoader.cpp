@@ -9,7 +9,7 @@
 #include "Meshes/Library/FGltfFile.h"
 #include "Meshes/Library/FMeshes.h"
 
-static constexpr FLogCategory LogAssetLoader{"Assets"};
+static constexpr FLogCategory LogAssetLoader = FLogCategory("Assets");
 
 // What a mesh's read hands back, or why it failed. Only the job writes it, and only before it is done
 struct FMeshRead final

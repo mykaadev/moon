@@ -87,7 +87,7 @@ MGltfData::~MGltfData()
 TResult<void> MGltfData::Open(FStringView FilePath)
 {
     const FString Path(FilePath);
-    cgltf_options Options{};
+    cgltf_options Options;
     if (cgltf_parse_file(&Options, Path.GetCStr(), &Data) != cgltf_result_success)
     {
         return MakeError("Cannot read the glTF model '{}'.", FilePath);
@@ -326,7 +326,7 @@ FTransform FGltfReader::ToEngineTransform(const FMatrix44& Matrix)
     // The engine's axes are glTF's turned and mirrored: its X, Y and Z are glTF's Z, -X and Y
     const FVector Columns[3] = {
         ToEngine(Matrix.GetColumn(2), 1.0f), ToEngine(-Matrix.GetColumn(0), 1.0f), ToEngine(Matrix.GetColumn(1), 1.0f)};
-    FVector Scale{Columns[0].Length(), Columns[1].Length(), Columns[2].Length()};
+    FVector Scale = FVector(Columns[0].Length(), Columns[1].Length(), Columns[2].Length());
     if (FVector::DotProduct(Columns[0], FVector::CrossProduct(Columns[1], Columns[2])) < 0.0f)
     {
         Scale.X = -Scale.X;

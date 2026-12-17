@@ -313,7 +313,7 @@ TEST_CASE("A module's assets are found beside the project's, whose own win by na
     const FAssetId ModuleCrate = Add(Module, "Shapes/Crate.glb", "Mesh");
     const FAssetId ModuleCone = Add(Module, "Shapes/Cone.glb", "Mesh");
     const FAssetId ModuleBlock = Add(Module, "Prefabs/Block/Block.prefab", "Prefab");
-    const TArray<FModuleContent> Modules{{"Blocks", FString(Module.GetPath())}};
+    const TArray<FModuleContent> Modules = {{"Blocks", FString(Module.GetPath())}};
 
     const TResult<TUniquePtr<MAssetRegistry>> Created =
         MAssetRegistry::Create(Project.GetPath(), FAssetsTestTypes::Get(), Modules);

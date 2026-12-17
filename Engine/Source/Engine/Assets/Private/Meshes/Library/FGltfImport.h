@@ -23,7 +23,7 @@ struct FGltfRun final
     int32 VertexCount = 0;
 
     /** Three per triangle, each naming a corner among the mesh's */
-    TArray<uint32> Indices{};
+    TArray<uint32> Indices;
 };
 
 // The lists of one glTF primitive's corners, each null when the file gives none
@@ -49,16 +49,16 @@ struct FGltfImport final
     const struct cgltf_data* Data = nullptr;
 
     /** The mesh it becomes */
-    FMeshData Mesh{};
+    FMeshData Mesh;
 
     /** The triangles of each primitive, in the order of the nodes */
-    TArray<FGltfRun> Runs{};
+    TArray<FGltfRun> Runs;
 
     /** For each part, its node's world matrix inverted, in the file's axes and meters */
-    TArray<FMatrix44> PartInverses{};
+    TArray<FMatrix44> PartInverses;
 
     /** For each corner, 1 when the file gives its tangent */
-    TArray<uint8> FileTangents{};
+    TArray<uint8> FileTangents;
 
     /** True when a material has a normal map, so every corner needs a tangent */
     bool bTangents = false;
@@ -77,7 +77,7 @@ struct FGltfTangents final
     const TArray<uint8>& FileTangents;
 
     /** Three corners per triangle that has a corner without a tangent from the file, wound for MikkTSpace */
-    TArray<uint32> Faces{};
+    TArray<uint32> Faces;
 
     /** Constructor */
     FGltfTangents(FMeshData& InMesh, const TArray<uint8>& InFileTangents, TArray<uint32> InFaces)

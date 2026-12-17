@@ -33,8 +33,8 @@ public: // Functions
         Material.Layers = {{}};
         Material.ColorMap = FAssetId::New();
         Data.Materials = {Material, {}};
-        Data.Nodes = {{"Body", -1, FTransform{}, false}, {"PART_Dish", 0, FTransform{}, false},
-            {"Socket", 1, FTransform{}, true}};
+        Data.Nodes = {{"Body", -1, FTransform(), false}, {"PART_Dish", 0, FTransform(), false},
+            {"Socket", 1, FTransform(), true}};
         Data.Nodes[1].Transform.Location = FVector(0.0f, 0.0f, 100.0f);
         Data.Parts = {{1, -1, FVector(-1.0f, 0.0f, 0.0f), FVector(1.0f, 2.0f, 3.0f)}};
         FMeshLight Light;
@@ -315,10 +315,7 @@ TEST_CASE("assets.ReadCooked comes from the command line and keeps its value aft
     const char* Arguments[] = {"Game", "-assets.ReadCooked=false"};
     const MCommandLine CommandLine = MCommandLine::Parse(2, Arguments);
     Settings.LoadCommandLine(CommandLine);
-    FSettingStructDesc Desc;
-    Desc.Prefix = FString(FAssetSettings::Prefix);
-    Desc.Section = "Assets";
-    const FAssetSettings& Values = Settings.Register<FAssetSettings>(Desc);
+    const FAssetSettings& Values = Settings.Register<FAssetSettings>();
     CHECK_FALSE(Values.bReadCooked);
     CHECK(Settings.SetValue("assets.ReadCooked", "true", ESettingLayer::Console).IsError());
     CHECK_FALSE(Values.bReadCooked);

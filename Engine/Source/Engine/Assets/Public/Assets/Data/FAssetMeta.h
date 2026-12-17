@@ -28,5 +28,5 @@ public: // Variables
     FString Type;
 
     /** How a mesh is imported; the defaults for every other type */
-    FMeshImportSettings Import{};
+    FMeshImportSettings Import;
 };

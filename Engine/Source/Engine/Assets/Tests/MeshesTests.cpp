@@ -58,7 +58,7 @@ public: // Functions
     }
 
     /** A corner at Position whose surface faces Normal */
-    [[nodiscard]] static FMeshVertex MakeVertex(const FVector& Position, const FVector& Normal = FVector{})
+    [[nodiscard]] static FMeshVertex MakeVertex(const FVector& Position, const FVector& Normal = FVector())
     {
         FMeshVertex Vertex;
         Vertex.Position = Position;
@@ -85,13 +85,13 @@ TEST_CASE("A line meets the same nearest triangle through the tree of boxes as b
     FMeshData Mesh;
     for (int32 Triangle = 0; Triangle < 1000; ++Triangle)
     {
-        const FVector Center{Random.FloatInRange(-100.0f, 100.0f), Random.FloatInRange(-100.0f, 100.0f),
-            Random.FloatInRange(-100.0f, 100.0f)};
+        const FVector Center = FVector(Random.FloatInRange(-100.0f, 100.0f), Random.FloatInRange(-100.0f, 100.0f),
+            Random.FloatInRange(-100.0f, 100.0f));
         for (int32 Corner = 0; Corner < 3; ++Corner)
         {
             Mesh.Vertices.Add(FMeshesTest::MakeVertex(Center
-                + FVector{Random.FloatInRange(-10.0f, 10.0f), Random.FloatInRange(-10.0f, 10.0f),
-                    Random.FloatInRange(-10.0f, 10.0f)}));
+                + FVector(Random.FloatInRange(-10.0f, 10.0f), Random.FloatInRange(-10.0f, 10.0f),
+                    Random.FloatInRange(-10.0f, 10.0f))));
             Mesh.Indices.Add(static_cast<uint32>(Mesh.Vertices.Num() - 1));
         }
     }
@@ -106,9 +106,9 @@ TEST_CASE("A line meets the same nearest triangle through the tree of boxes as b
     int32 Hits = 0;
     for (int32 Line = 0; Line < 500; ++Line)
     {
-        const FVector Start{Random.FloatInRange(-300.0f, 300.0f), Random.FloatInRange(-300.0f, 300.0f), 300.0f};
-        const FVector Toward{Random.FloatInRange(-100.0f, 100.0f), Random.FloatInRange(-100.0f, 100.0f),
-            Random.FloatInRange(-100.0f, 100.0f)};
+        const FVector Start = FVector(Random.FloatInRange(-300.0f, 300.0f), Random.FloatInRange(-300.0f, 300.0f), 300.0f);
+        const FVector Toward = FVector(Random.FloatInRange(-100.0f, 100.0f), Random.FloatInRange(-100.0f, 100.0f),
+            Random.FloatInRange(-100.0f, 100.0f));
         const FVector Direction = (Toward - Start).GetSafeNormal();
         const TOptional<float> Fast = FMeshes::Raycast(Mesh, Start, Direction, FLT_MAX);
         const TOptional<float> Slow = FMeshesTest::RaycastEvery(Mesh, Start, Direction);
@@ -129,7 +129,7 @@ TEST_CASE("A line meets the same nearest triangle through the tree of boxes as b
     int32 DownHits = 0;
     for (int32 Line = 0; Line < 200; ++Line)
     {
-        const FVector Start{Random.FloatInRange(-100.0f, 100.0f), Random.FloatInRange(-100.0f, 100.0f), 300.0f};
+        const FVector Start = FVector(Random.FloatInRange(-100.0f, 100.0f), Random.FloatInRange(-100.0f, 100.0f), 300.0f);
         const TOptional<float> Fast = FMeshes::Raycast(Mesh, Start, {0.0f, 0.0f, -1.0f}, FLT_MAX);
         const TOptional<float> Slow = FMeshesTest::RaycastEvery(Mesh, Start, {0.0f, 0.0f, -1.0f});
         REQUIRE(Fast.IsSet() == Slow.IsSet());
@@ -144,7 +144,7 @@ TEST_CASE("A line meets the same nearest triangle through the tree of boxes as b
 
 TEST_CASE("A line meets a box where it enters it, at 0 from inside, and misses one beside or behind it")
 {
-    const FVector Start{-1000.0f, 0.0f, 0.0f};
+    const FVector Start = FVector(-1000.0f, 0.0f, 0.0f);
     const FVector Inverse = FMeshes::GetInverse({1.0f, 0.0f, 0.0f});
     const TOptional<float> Enter =
         FMeshes::IntersectBox(Start, Inverse, {-50.0f, -50.0f, -50.0f}, {50.0f, 50.0f, 50.0f}, FLT_MAX);
@@ -286,9 +286,9 @@ TEST_CASE("A node's place adds up the places of the nodes above it")
 
 TEST_CASE("The nearest point of a triangle lies on the corner, edge or face nearest to the point")
 {
-    const FVector A{0.0f, 0.0f, 0.0f};
-    const FVector B{10.0f, 0.0f, 0.0f};
-    const FVector C{0.0f, 10.0f, 0.0f};
+    const FVector A = FVector(0.0f, 0.0f, 0.0f);
+    const FVector B = FVector(10.0f, 0.0f, 0.0f);
+    const FVector C = FVector(0.0f, 10.0f, 0.0f);
     const auto Closest = [&](const FVector& Point)
     {
         return FMeshes::GetClosestOnTriangle(Point, A, B, C);
@@ -313,13 +313,13 @@ TEST_CASE("The nearest point of a triangle lies on the corner, edge or face near
     int32 Far = 0;
     for (int32 Trial = 0; Trial < 2000; ++Trial)
     {
-        const FVector Start{Random.FloatInRange(-50.0f, 50.0f), Random.FloatInRange(-50.0f, 50.0f), 0.0f};
-        const FVector Along{Random.FloatInRange(-1.0f, 1.0f), Random.FloatInRange(-1.0f, 1.0f), 0.5f};
+        const FVector Start = FVector(Random.FloatInRange(-50.0f, 50.0f), Random.FloatInRange(-50.0f, 50.0f), 0.0f);
+        const FVector Along = FVector(Random.FloatInRange(-1.0f, 1.0f), Random.FloatInRange(-1.0f, 1.0f), 0.5f);
         const FVector First = Start + Along * Random.FloatInRange(-40.0f, 40.0f);
         const FVector Second = Start + Along * Random.FloatInRange(-40.0f, 40.0f);
         const FVector Third = Start + Along * Random.FloatInRange(-40.0f, 40.0f);
-        const FVector Point{Random.FloatInRange(-100.0f, 100.0f), Random.FloatInRange(-100.0f, 100.0f),
-            Random.FloatInRange(-100.0f, 100.0f)};
+        const FVector Point = FVector(Random.FloatInRange(-100.0f, 100.0f), Random.FloatInRange(-100.0f, 100.0f),
+            Random.FloatInRange(-100.0f, 100.0f));
         const float Nearest = FMath::Min(FMath::Min(FMeshesTest::GetSegmentDistance(Point, First, Second),
                                              FMeshesTest::GetSegmentDistance(Point, First, Third)),
             FMeshesTest::GetSegmentDistance(Point, Second, Third));
@@ -332,8 +332,8 @@ TEST_CASE("The nearest point of a triangle lies on the corner, edge or face near
 TEST_CASE("A ball made in code stands on the origin, round and facing outward")
 {
     const FMeshData Ball = FMeshes::MakeBall(50.0f);
-    CHECK((Ball.BoundsMin - FVector{-50.0f, -50.0f, 0.0f}).Length() < 0.01f);
-    CHECK((Ball.BoundsMax - FVector{50.0f, 50.0f, 100.0f}).Length() < 0.01f);
+    CHECK((Ball.BoundsMin - FVector(-50.0f, -50.0f, 0.0f)).Length() < 0.01f);
+    CHECK((Ball.BoundsMax - FVector(50.0f, 50.0f, 100.0f)).Length() < 0.01f);
     CHECK(FMeshImportTest::FacesItsNormals(Ball));
     for (const FMeshVertex& Corner : Ball.Vertices)
     {

@@ -91,15 +91,14 @@ FMeshMaterial FMaterials::MakeMeshMaterial(const FMaterial& Material)
 {
     const FLinearColor Light = FLinearColor::FromColor(Material.Emissive);
     const float Strength = Material.EmissiveStrength;
-    FLinearColor Color = FLinearColor::FromColor(Material.Color);
-    Color.A = 1.0f;
-    return {
-        .BaseColor = Color,
-        .Metallic = Material.Metallic,
-        .Roughness = Material.Roughness,
-        .Emissive = {Light.R * Strength, Light.G * Strength, Light.B * Strength, 0.0f},
-        .bDoubleSided = false,
-        .LineColor = Material.LineColor,
-        .Square = FMath::Max(Material.Square, 0.0f),
-    };
+    FMeshMaterial Surface;
+    Surface.BaseColor = FLinearColor::FromColor(Material.Color);
+    Surface.BaseColor.A = 1.0f;
+    Surface.Metallic = Material.Metallic;
+    Surface.Roughness = Material.Roughness;
+    Surface.Emissive = FLinearColor(Light.R * Strength, Light.G * Strength, Light.B * Strength, 0.0f);
+    Surface.bDoubleSided = false;
+    Surface.LineColor = Material.LineColor;
+    Surface.Square = FMath::Max(Material.Square, 0.0f);
+    return Surface;
 }

@@ -49,7 +49,7 @@ struct FImages::FSrgbTable final
         FSrgbTable Table;
         for (int32 Value = 0; Value < 256; ++Value)
         {
-            Table.ToLinear[Value] = FLinearColor::FromColor(FColor{static_cast<uint8>(Value), 0, 0, 255}).R;
+            Table.ToLinear[Value] = FLinearColor::FromColor(FColor(static_cast<uint8>(Value), 0, 0, 255)).R;
         }
         for (int32 Value = 0; Value < 255; ++Value)
         {

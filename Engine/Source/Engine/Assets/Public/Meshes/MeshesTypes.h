@@ -10,20 +10,20 @@
 struct FMeshVertex final
 {
     /** Where it is, in centimeters */
-    FVector Position{};
+    FVector Position;
 
     /** The direction the surface faces */
-    FVector Normal{};
+    FVector Normal;
 
     /** The point of the texture, from 0 to 1 across and down */
-    FVector2 TextureCoordinate{};
+    FVector2 TextureCoordinate;
 };
 
 // The direction a corner's texture runs across the surface, for normal maps
 struct FMeshTangent final
 {
     /** The direction in which the texture's U grows, along the surface */
-    FVector Direction{};
+    FVector Direction;
 
     /** 1 or -1: the direction toward the top of the image, where V shrinks, is Sign times the cross product of the
      *  normal and Direction */
@@ -59,17 +59,17 @@ struct MSTRUCT(DisplayName("Material Layer")) FMaterialLayer final
 {
     /** The color image, display-encoded; empty for white */
     MPROPERTY(EditAnywhere, AssetType(FAssetsAssetTypes::Texture))
-    FAssetId BaseColor{};
+    FAssetId BaseColor;
 
     /** The normal map, its tilt in red and green; empty for a flat surface */
     MPROPERTY(EditAnywhere, AssetType(FAssetsAssetTypes::Texture))
-    FAssetId Normal{};
+    FAssetId Normal;
 
     /** The image with ambient occlusion in red, roughness in green and metalness in blue; empty for a fully rough,
      *  unoccluded non-metal */
     MPROPERTY(EditAnywhere, AssetType(FAssetsAssetTypes::Texture), DisplayName("ORM"),
         Tooltip("Ambient occlusion in red, roughness in green, metalness in blue. Empty: fully rough, not metal"))
-    FAssetId Orm{};
+    FAssetId Orm;
 
     /** How many times the images repeat across the mesh's texture coordinates */
     MPROPERTY(EditAnywhere, ClampMin(0.001f), Tooltip("How many times the images repeat across the whole surface"))
@@ -83,7 +83,7 @@ struct MSTRUCT(DisplayName("Material Layer")) FMaterialLayer final
 struct FMeshMaterial final
 {
     /** The color of diffuse light for non-metals, of reflections for metals; linear */
-    FLinearColor BaseColor{1.0f, 1.0f, 1.0f, 1.0f};
+    FLinearColor BaseColor = FLinearColor(1.0f, 1.0f, 1.0f, 1.0f);
 
     /** 0 for non-metals, 1 for metals */
     float Metallic = 0.0f;
@@ -92,7 +92,7 @@ struct FMeshMaterial final
     float Roughness = 0.5f;
 
     /** The light the surface gives off itself, in nits */
-    FLinearColor Emissive{0.0f, 0.0f, 0.0f, 0.0f};
+    FLinearColor Emissive = FLinearColor(0.0f, 0.0f, 0.0f, 0.0f);
 
     /** The image among the mesh's that the base color multiplies, its alpha the coverage, or -1 */
     int32 BaseColorImage = -1;
@@ -129,15 +129,15 @@ struct FMeshMaterial final
 
     /** Up to MaxLayers surfaces blended by LayerWeights; with any, they give the color, roughness, metalness, occlusion
      *  and normal, which the values above multiply */
-    TArray<FMaterialLayer> Layers{};
+    TArray<FMaterialLayer> Layers;
 
     /** The image asset whose red, green, blue and alpha weigh the layers in order across the mesh's texture
      *  coordinates; empty weighs them equally */
-    FAssetId LayerWeights{};
+    FAssetId LayerWeights;
 
     /** A display-encoded image asset that multiplies the base color across the mesh's texture coordinates, in place of
      *  BaseColorImage; empty for none */
-    FAssetId ColorMap{};
+    FAssetId ColorMap;
 
     /** The color of the lines of a grid on the surface, display-encoded; its alpha is how much they cover the base color */
     FColor LineColor = FColor::Black();
@@ -172,13 +172,13 @@ struct FMeshSection final
 struct FMeshNode final
 {
     /** The name it has in the file */
-    FString Name{};
+    FString Name;
 
     /** The node it hangs from among the mesh's, or -1 at the top */
     int32 Parent = -1;
 
     /** Where it is relative to its parent, or to the mesh at the top, in centimeters, in the rest pose */
-    FTransform Transform{};
+    FTransform Transform;
 
     /** True for a node with no triangles and no children: a point to attach things to */
     bool bSocket = false;
@@ -195,21 +195,21 @@ struct FMeshPart final
     int32 Parent = -1;
 
     /** The corners of the box around its full detail with the smallest and the largest coordinates, in its own space */
-    FVector BoundsMin{};
-    FVector BoundsMax{};
+    FVector BoundsMin;
+    FVector BoundsMax;
 };
 
 // A lamp inside a mesh, such as a headlight, lit wherever the mesh is drawn
 struct FMeshLight final
 {
     /** Where it is in the mesh, in centimeters */
-    FVector Position{};
+    FVector Position;
 
     /** The direction it shines along in the mesh, for a spot light */
-    FVector Direction{1.0f, 0.0f, 0.0f};
+    FVector Direction = FVector(1.0f, 0.0f, 0.0f);
 
     /** Its color, linear */
-    FLinearColor Color{1.0f, 1.0f, 1.0f, 1.0f};
+    FLinearColor Color = FLinearColor(1.0f, 1.0f, 1.0f, 1.0f);
 
     /** How bright it is along its axis, in candela */
     float Intensity = 100.0f;
@@ -246,21 +246,21 @@ struct FMeshCollision final
     int32 Part = -1;
 
     /** The corners of the shape's triangles, in the node's space, in centimeters */
-    TArray<FVector> Points{};
+    TArray<FVector> Points;
 };
 
 // A box in a mesh's tree of boxes around its triangles, for finding the triangles a line meets
 struct FMeshBvhNode final
 {
     /** The corners of the box, in the mesh's space */
-    FVector Min{};
+    FVector Min;
 
     /** With Count above 0, the first of its triangles among the tree's; otherwise its first child, followed by the
      *  second */
     int32 FirstOrChild = 0;
 
     /** The other corner of the box */
-    FVector Max{};
+    FVector Max;
 
     /** How many triangles it holds; 0 for a box that holds two boxes */
     int32 Count = 0;

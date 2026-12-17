@@ -18,14 +18,14 @@ public: // Functions
 
 public: // Variables
     /** Authored values: .toml */
-    static constexpr FName Data{"Data"};
+    static constexpr FName Data = FName("Data");
 
     /** An image: .png */
-    static constexpr FName Texture{"Texture"};
+    static constexpr FName Texture = FName("Texture");
 
     /** A 3D model with its materials: .gltf or .glb */
-    static constexpr FName Mesh{"Mesh"};
+    static constexpr FName Mesh = FName("Mesh");
 
     /** How a surface looks: .material */
-    static constexpr FName Material{"Material"};
+    static constexpr FName Material = FName("Material");
 };

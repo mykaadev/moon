@@ -158,7 +158,7 @@ TEST_CASE("Normals turn with the inverse transpose of a node's matrix, and a mir
         const FMeshData Mesh = FMeshImportTest::Load(Path);
         const TArray<FString>& Warnings = Mesh.Warnings;
         CHECK(Warnings.IsEmpty());
-        const FVector Expected = FVector{1.0f, -0.5f, 1.0f}.GetSafeNormal();
+        const FVector Expected = FVector(1.0f, -0.5f, 1.0f).GetSafeNormal();
         for (const FMeshVertex& Vertex : Mesh.Vertices)
         {
             CHECK(Vertex.Normal.Equals(Expected, 0.001f));
@@ -175,7 +175,7 @@ TEST_CASE("Normals turn with the inverse transpose of a node's matrix, and a mir
         const TArray<FString>& Warnings = Mesh.Warnings;
         REQUIRE(Warnings.Num() == 1);
         CHECK(Warnings[0].Contains("mirrored"));
-        const FVector Expected = FVector{1.0f, 1.0f, 1.0f}.GetSafeNormal();
+        const FVector Expected = FVector(1.0f, 1.0f, 1.0f).GetSafeNormal();
         CHECK(Mesh.Vertices[0].Normal.Equals(Expected, 0.001f));
         CHECK(FMeshImportTest::FacesItsNormals(Mesh));
     }

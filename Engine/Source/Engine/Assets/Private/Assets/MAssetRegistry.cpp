@@ -5,7 +5,7 @@
 #include "FileSystem/Library/FPath.h"
 #include "FileSystem/MFileWatcher.h"
 
-static constexpr FLogCategory LogAssetRegistry{"Assets"};
+static constexpr FLogCategory LogAssetRegistry = FLogCategory("Assets");
 
 /** What the path people see for the project's own assets starts with */
 static constexpr FStringView ProjectRoot = "Content";
@@ -379,7 +379,7 @@ TResult<void> MAssetRegistry::ScanFolder(FStringView Directory, FStringView Modu
         }
 
         const FAssetTypeDesc* const Type = AssetTypes.FindDesc(FName::FromRuntime(Meta->Type));
-        Entries.Add(Meta->Id, FAssetEntry{Meta->Id, Type != nullptr ? Type->Name : GetUnknownType(Meta->Type), SourcePath, FString(Module)});
+        Entries.Add(Meta->Id, FAssetEntry(Meta->Id, Type != nullptr ? Type->Name : GetUnknownType(Meta->Type), SourcePath, FString(Module)));
     }
     return {};
 }

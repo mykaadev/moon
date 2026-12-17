@@ -15,7 +15,7 @@ template <typename AssetClass>
 struct TAssetRef final
 {
     /** The asset's id; invalid for an empty reference */
-    FAssetId Id{};
+    FAssetId Id;
 
     /** True when the reference names an asset */
     [[nodiscard]] bool IsSet() const { return Id.IsValid(); }
@@ -43,7 +43,7 @@ struct TPropertyType<TAssetRef<AssetClass>>
     [[nodiscard]] static TOptional<TAssetRef<AssetClass>> FromText(FStringView Text)
     {
         const TOptional<FAssetId> Id = FAssetId::Parse(Text);
-        return Id.IsSet() ? TOptional<TAssetRef<AssetClass>>(TAssetRef<AssetClass>{Id.GetValue()})
+        return Id.IsSet() ? TOptional<TAssetRef<AssetClass>>(TAssetRef<AssetClass>(Id.GetValue()))
                           : TOptional<TAssetRef<AssetClass>>();
     }
 };

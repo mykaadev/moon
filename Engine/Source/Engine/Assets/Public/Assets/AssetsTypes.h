@@ -12,13 +12,13 @@ struct FAssetEntry final
     FAssetId Id;
 
     /** The type of asset, the name of its registered type, such as "Texture" */
-    FName Type{};
+    FName Type;
 
     /** The source file, such as Content/Sprites/Ship.png */
     FString SourcePath;
 
     /** The module whose Content folder holds it, such as "Blockout"; empty for the project's own */
-    FString Module{};
+    FString Module;
 };
 
 // One type of asset, which the module that owns it registers in MAssetTypes
@@ -41,16 +41,16 @@ public: // Functions
 
 public: // Variables
     /** The name written in .meta files, such as "Texture"; compared without regard to case */
-    FName Name{};
+    FName Name;
 
     /** The extensions of its source files, without the dot, such as "wav" and "ogg" */
-    TArray<FStringView> Extensions{};
+    TArray<FStringView> Extensions;
 
     /** The name people see, such as "Input"; the name when empty */
-    FStringView Label{};
+    FStringView Label;
 
     /** The word in messages, such as "input actions"; the name in lowercase when empty */
-    FStringView Noun{};
+    FStringView Noun;
 
     /** Whether an asset in a folder of its own name is shown and found as that folder, such as a scene */
     bool bFolderAsset = false;
@@ -68,7 +68,7 @@ public: // Variables
     EUITone Tone = EUITone::Muted;
 
     /** A line about an asset of the type for people, such as "a 3D model"; empty for none */
-    FStringView Summary{};
+    FStringView Summary;
 
     /** Where the type sits in lists of types, lower first */
     int32 Order = 0;

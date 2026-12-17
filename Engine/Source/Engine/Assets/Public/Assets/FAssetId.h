@@ -11,16 +11,16 @@ struct FAssetId final
 {
 public: // Functions
     /** A new, unique asset id */
-    [[nodiscard]] static FAssetId New() { return FAssetId{FGuid::NewGuid()}; }
+    [[nodiscard]] static FAssetId New() { return FAssetId(FGuid::NewGuid()); }
 
     /** An asset id made from Hash alone, never the empty id: content named by its hash keeps its id */
-    [[nodiscard]] static FAssetId FromHash(uint64 Hash) { return FAssetId{FGuid::FromHash(Hash)}; }
+    [[nodiscard]] static FAssetId FromHash(uint64 Hash) { return FAssetId(FGuid::FromHash(Hash)); }
 
     /** Reads the text form of a GUID. Empty when Text is not one */
     [[nodiscard]] static TOptional<FAssetId> Parse(FStringView Text)
     {
         const TOptional<FGuid> Guid = FGuid::Parse(Text);
-        return Guid.IsSet() ? TOptional<FAssetId>(FAssetId{Guid.GetValue()}) : TOptional<FAssetId>();
+        return Guid.IsSet() ? TOptional<FAssetId>(FAssetId(Guid.GetValue())) : TOptional<FAssetId>();
     }
 
     /**

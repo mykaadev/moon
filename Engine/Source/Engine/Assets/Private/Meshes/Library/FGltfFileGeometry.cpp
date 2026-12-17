@@ -232,14 +232,14 @@ void FGltfReader::MakeTangents(FGltfImport& Import)
     {
         return;
     }
-    SMikkTSpaceInterface Interface{};
+    SMikkTSpaceInterface Interface;
     Interface.m_getNumFaces = &FGltfTangents::GetFaceCount;
     Interface.m_getNumVerticesOfFace = &FGltfTangents::GetCornerCount;
     Interface.m_getPosition = &FGltfTangents::GetPosition;
     Interface.m_getNormal = &FGltfTangents::GetNormal;
     Interface.m_getTexCoord = &FGltfTangents::GetTextureCoordinate;
     Interface.m_setTSpaceBasic = &FGltfTangents::SetTangent;
-    SMikkTSpaceContext Mikk{};
+    SMikkTSpaceContext Mikk;
     Mikk.m_pInterface = &Interface;
     Mikk.m_pUserData = &Tangents;
     if (genTangSpaceDefault(&Mikk) == 0)
@@ -321,7 +321,7 @@ void FGltfTangents::SetTangent(const SMikkTSpaceContext* Mikk, const float Tange
     if (Into.FileTangents[Index] == 0)
     {
         FMeshTangent Made;
-        Made.Direction = FVector{Tangent[0], Tangent[1], Tangent[2]}.GetSafeNormal();
+        Made.Direction = FVector(Tangent[0], Tangent[1], Tangent[2]).GetSafeNormal();
         Made.Sign = Sign < 0.0f ? -1.0f : 1.0f;
         Into.Mesh.Tangents[Index] = Made;
     }
