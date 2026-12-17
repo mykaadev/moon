@@ -17,7 +17,7 @@ class FEditorScripts final
 public: // Functions
     FEditorScripts() = delete;
 
-    /** Registers script.run, script.wait, script.key, script.type, script.expect and capture.screenshot through Tool */
+    /** Registers script.run, script.wait, script.key, script.type, script.mouse, script.expect and capture.screenshot through Tool */
     static void RegisterCommands(class MEditorTool& Tool, class MEditor& Editor);
 
     /** Starts running the command file Path; with bExitWhenDone, the editor closes once it ran, with exit code 1 when
@@ -57,6 +57,9 @@ private:
 
     /** Types text of Arguments through the window, for script.type */
     static TResult<struct FCommandResult> RunType(class MEditor& Editor, const class MCommandArguments& Arguments);
+
+    /** Moves the mouse to at of Arguments, over a panel when they name one, and clicks as do says, for script.mouse */
+    static TResult<struct FCommandResult> RunMouse(class MEditor& Editor, const class MCommandArguments& Arguments);
 
     /** Saves the picture that Arguments ask for, for capture.screenshot */
     static TResult<struct FCommandResult> RunScreenshot(class MEditor& Editor, const class MCommandArguments& Arguments);

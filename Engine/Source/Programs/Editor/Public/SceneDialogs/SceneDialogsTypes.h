@@ -11,6 +11,7 @@ enum class ESceneDialogsPending : uint8
     New,
     Open,
     Quit,
+    CloseTab,
 };
 
 // A scene of the project, as Open Scene and the Outliner's scene list show it

@@ -11,6 +11,9 @@
 #include "UI/Widgets/SUI.h"
 #include "World/FWorldAssetTypes.h"
 
+// How many unsaved objects of a document a dialog names
+static constexpr int32 MaxListedNames = 6;
+
 void FSceneDialogs::New(MEditor& Editor)
 {
     GetData(Editor).Pending = ESceneDialogsPending::New;
@@ -29,6 +32,26 @@ void FSceneDialogs::Quit(MEditor& Editor)
 {
     GetData(Editor).Pending = ESceneDialogsPending::Quit;
     AskOrRun(Editor);
+}
+
+void FSceneDialogs::CloseTab(MEditor& Editor, int32 Index)
+{
+    FSceneDialogsData& Data = GetData(Editor);
+    Data.Pending = ESceneDialogsPending::CloseTab;
+    Data.PendingTab = Index;
+    AskOrRun(Editor);
+}
+
+TArray<MEditorDocument*> FSceneDialogs::GetClosing(MEditor& Editor)
+{
+    const FSceneDialogsData& Data = GetData(Editor);
+    const TArray<MEditorDocument*> Documents = Editor.GetDocuments();
+    if (Data.Pending == ESceneDialogsPending::Quit)
+    {
+        return Documents;
+    }
+    const int32 Index = Data.Pending == ESceneDialogsPending::CloseTab ? Data.PendingTab : 0;
+    return Documents.IsValidIndex(Index) ? TArray<MEditorDocument*>{Documents[Index]} : TArray<MEditorDocument*>();
 }
 
 void FSceneDialogs::ShowOpen(MEditor& Editor)
@@ -106,7 +129,6 @@ void FSceneDialogs::RunSaveAll(MEditor& Editor, bool bForce)
 
 bool FSceneDialogs::FindConflicts(MEditor& Editor)
 {
-    // The first six objects of each document
     FUnsavedSummary Found;
     TArray<FString> Documents;
     for (MEditorDocument* const Document : Editor.GetDocuments())
@@ -117,12 +139,7 @@ bool FSceneDialogs::FindConflicts(MEditor& Editor)
             continue;
         }
         Documents.Add(Document->GetFile().GetName());
-        Found.List.Append(FString::Format("{}{}  ", Found.List.IsEmpty() ? "" : "\n", Documents.Last()));
-        for (int32 Index = 0; Index < Names.Num() && Index < 6; ++Index)
-        {
-            Found.List.Append(FString::Format("{}{}", Index == 0 ? "" : ", ", Names[Index]));
-        }
-        Found.List.Append(Names.Num() > 6 ? FString::Format(" and {} more", Names.Num() - 6) : FString());
+        AddNames(Found.List, Documents.Last(), Names);
     }
     Found.Summary = FString::Format("Another program changed {} while you had unsaved changes. Save Mine writes the "
                                     "objects you changed over the files and takes the other changes. Reload from Disk "
@@ -150,19 +167,35 @@ FString FSceneDialogs::TakeDialogToOpen(MEditor& Editor)
 
 FUnsavedSummary FSceneDialogs::DescribeUnsaved(MEditor& Editor)
 {
-    // The scene and the names of its unsaved objects, the first six of them
-    MSceneDocument& Scene = Editor.GetSceneDocument();
-    const TArray<FString> Names = Scene.GetUnsavedNames();
+    // Each document with the names of its unsaved objects, the first six of them
     FUnsavedSummary Summary;
-    Summary.Summary = FString::Format("{} in {} {} unsaved changes.",
-        FString::FormatCount(Names.Num(), "object", "objects"), Scene.GetName(), Names.Num() == 1 ? "has" : "have");
-    Summary.List = Scene.IsUntitled() ? FString("Untitled ") : FString::Format("{}  ", Scene.GetName());
-    for (int32 Index = 0; Index < Names.Num() && Index < 6; ++Index)
+    TArray<FString> Where;
+    int32 Count = 0;
+    for (MEditorDocument* const Document : GetClosing(Editor))
     {
-        Summary.List.Append(FString::Format("{}{}", Index == 0 ? "" : ", ", Names[Index]));
+        MSceneDocument& File = Document->GetFile();
+        const TArray<FString> Names = File.GetUnsavedNames();
+        if (Names.IsEmpty())
+        {
+            continue;
+        }
+        Count += Names.Num();
+        Where.Add(File.GetName());
+        AddNames(Summary.List, File.GetName(), Names);
     }
-    Summary.List.Append(Names.Num() > 6 ? FString::Format(" and {} more", Names.Num() - 6) : FString());
+    Summary.Summary = FString::Format("{} in {} {} unsaved changes.", FString::FormatCount(Count, "object", "objects"),
+        FString::Join(Where, ", "), Count == 1 ? "has" : "have");
     return Summary;
+}
+
+void FSceneDialogs::AddNames(FString& List, FStringView Document, const TArray<FString>& Names)
+{
+    List.Append(FString::Format("{}{}  ", List.IsEmpty() ? "" : "\n", Document));
+    for (int32 Index = 0; Index < Names.Num() && Index < MaxListedNames; ++Index)
+    {
+        List.Append(FString::Format("{}{}", Index == 0 ? "" : ", ", Names[Index]));
+    }
+    List.Append(Names.Num() > MaxListedNames ? FString::Format(" and {} more", Names.Num() - MaxListedNames) : FString());
 }
 
 void FSceneDialogs::Discard(MEditor& Editor)
@@ -251,15 +284,10 @@ void FSceneDialogs::OpenChosen(MEditor& Editor)
 
 void FSceneDialogs::AskOrRun(MEditor& Editor)
 {
-    // Quitting loses every open document's changes; the other actions only the scene's
-    int32 Unsaved = Editor.GetSceneDocument().GetUnsavedCount();
-    if (GetData(Editor).Pending == ESceneDialogsPending::Quit)
+    int32 Unsaved = 0;
+    for (MEditorDocument* const Document : GetClosing(Editor))
     {
-        Unsaved = 0;
-        for (MEditorDocument* const Document : Editor.GetDocuments())
-        {
-            Unsaved += Document->GetFile().GetUnsavedCount();
-        }
+        Unsaved += Document->GetFile().GetUnsavedCount();
     }
     if (Unsaved > 0 && FEditorScripts::IsRunning(Editor))
     {
@@ -292,6 +320,9 @@ void FSceneDialogs::RunPending(MEditor& Editor)
         break;
     case ESceneDialogsPending::Quit:
         Editor.GetApplication().RequestExit();
+        break;
+    case ESceneDialogsPending::CloseTab:
+        Editor.CloseDocument(Data.PendingTab);
         break;
     case ESceneDialogsPending::Open:
     {

@@ -31,6 +31,9 @@ public: // Functions
     /** Quits the editor, after asking when the open scene has unsaved changes */
     static void Quit(class MEditor& Editor);
 
+    /** Closes the prefab tab Index, after asking when it has unsaved changes */
+    static void CloseTab(class MEditor& Editor, int32 Index);
+
     /** Shows the Open Scene dialog, with the first scene chosen */
     static void ShowOpen(class MEditor& Editor);
 
@@ -54,7 +57,7 @@ public: // Functions
     /** The dialog to open in this frame, once, or empty */
     [[nodiscard]] static FString TakeDialogToOpen(class MEditor& Editor);
 
-    /** What would be lost if the scene closed now */
+    /** What the waiting action would lose: the unsaved objects of each document that it closes */
     [[nodiscard]] static FUnsavedSummary DescribeUnsaved(class MEditor& Editor);
 
     /** Throws the unsaved changes away and does what waited */
@@ -88,11 +91,17 @@ public: // Functions
     static void OpenChosen(class MEditor& Editor);
 
 private:
+    /** The documents that the waiting action closes: all of them for Quit, the tab for CloseTab, else the scene */
+    [[nodiscard]] static TArray<class MEditorDocument*> GetClosing(class MEditor& Editor);
+
     /** Runs file.saveAll, with --force when bForce, then does what waited for it, which a failed save stops */
     static void RunSaveAll(class MEditor& Editor, bool bForce);
 
     /** Finds the documents that both this editor and another program changed; false when there are none */
     [[nodiscard]] static bool FindConflicts(class MEditor& Editor);
+
+    /** Adds a line to List: Document and the first of Names */
+    static void AddNames(FString& List, FStringView Document, const TArray<FString>& Names);
 
     /** Asks before the waiting action when the scene has unsaved changes, or runs it now */
     static void AskOrRun(class MEditor& Editor);

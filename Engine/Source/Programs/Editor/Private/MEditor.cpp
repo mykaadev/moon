@@ -248,6 +248,7 @@ void MEditor::Play(bool bSimulate, TOptional<FVector> Start)
 
     // The game plays the scene, so the scene's tab shows
     ActivateDocument(0);
+    KeepSelection();
 
     // The play world starts as a copy of the edit world, as a saved scene would load; the game fills the rest in its OnStart
     CopyIntoPlayWorld(Documents[0]->GetWorld());
@@ -257,6 +258,7 @@ void MEditor::Play(bool bSimulate, TOptional<FVector> Start)
     FLog::Info(LogEditor, "{} {}.", bSimulate ? "Simulating" : "Playing", ProjectName);
     Game->OnStart(*Application);
     SetEjected(bSimulate);
+    ShowKeptSelection();
 }
 
 void MEditor::SimulatePrefab()
@@ -265,9 +267,11 @@ void MEditor::SimulatePrefab()
     {
         return;
     }
+    KeepSelection();
     CopyIntoPlayWorld(Documents[ActiveDocument]->GetWorld());
     bSimulatingPrefab = true;
     SetEjected(false);
+    ShowKeptSelection();
     FLog::Info(LogEditor, "Simulating {}.", GetActiveFile().GetName());
 }
 
@@ -345,6 +349,7 @@ void MEditor::Stop()
         bSimulatingPrefab = false;
         bPaused = false;
         SetEjected(false);
+        ShowKeptSelection();
         FLog::Info(LogEditor, "Stopped the simulation; its world is gone.");
         return;
     }
@@ -363,6 +368,7 @@ void MEditor::Stop()
     bPaused = false;
     SetEjected(false);
     Application->SetPlayStart({});
+    ShowKeptSelection();
     FLog::Info(LogEditor, "Stopped {}; the play world is gone.", ProjectName);
 }
 
@@ -401,10 +407,33 @@ void MEditor::ActivateDocument(int32 Index)
     {
         Stop();
     }
+    KeepSelection();
     ActiveDocument = Index;
     Commands->SetHistory(Documents[Index]->GetTransactions());
-    SetSelection({}, {});
+    ShowKeptSelection();
     ++ActivationCount;
+}
+
+void MEditor::KeepSelection()
+{
+    if (IsPlaying() || !Documents.IsValidIndex(ActiveDocument))
+    {
+        return;
+    }
+    MEditorDocument& Document = *Documents[ActiveDocument];
+    Document.SelectedFolder = SelectedFolder;
+    Document.Selected.SetNum(0);
+    for (const MEntity Entity : GetSelectedEntities())
+    {
+        Document.Selected.Add(Entity.GetId());
+    }
+}
+
+void MEditor::ShowKeptSelection()
+{
+    // While the game plays, the same entities of its own world
+    const MEditorDocument& Document = *Documents[ActiveDocument];
+    SetSelection(FindByIds(GetShownWorld(), Document.Selected), Document.SelectedFolder);
 }
 
 TResult<int32> MEditor::OpenPrefabDocument(FStringView File)
@@ -447,6 +476,7 @@ void MEditor::CloseDocument(int32 Index)
     {
         Stop();
     }
+    KeepSelection();
     const int32 Next = ActiveDocument == Index ? Index - 1 : (ActiveDocument > Index ? ActiveDocument - 1 : ActiveDocument);
     ActiveDocument = 0;
     Commands->SetHistory(Documents[0]->GetTransactions());

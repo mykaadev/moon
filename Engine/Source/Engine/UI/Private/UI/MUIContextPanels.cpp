@@ -69,6 +69,15 @@ bool MUIContext::IsPanelInFront(FName Id) const
     return Window->DockNode == nullptr ? !Window->Collapsed : Window->DockNode->VisibleWindow == Window;
 }
 
+TOptional<FVector2> MUIContext::FindPanelOrigin(FName Id) const
+{
+    if (!IsPanelInFront(Id))
+    {
+        return {};
+    }
+    return FUIImGui::FromVec2(ImGui::FindWindowByName(FUIDockTrees::GetWindowName(FindPanel(Id)->Desc).GetCStr())->Pos);
+}
+
 FName MUIContext::FindPanelInFrontOf(FName Id) const
 {
     const FUIPanel* const Panel = FindPanel(Id);

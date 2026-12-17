@@ -96,15 +96,6 @@ public: // Functions
     /** Shows the document of tab Index in the panels */
     static void ActivateDocument(class MEditor& Editor, int32 Index);
 
-    /** Closes the prefab tab Index; one with unsaved changes waits until ConfirmClose. True when it waits */
-    [[nodiscard]] static bool RequestClose(FViewportData& Data, class MEditor& Editor, int32 Index);
-
-    /** Closes the tab that waits, losing its unsaved changes; or forgets it, when bClose is false */
-    static void ConfirmClose(FViewportData& Data, class MEditor& Editor, bool bClose);
-
-    /** The name of the tab that waits to close */
-    [[nodiscard]] static FString GetPendingCloseName(const FViewportData& Data, class MEditor& Editor);
-
     /** True while snap Snap is on: 0 location, 1 rotation, 2 scale */
     [[nodiscard]] static bool IsSnapping(const FViewportData& Data, int32 Snap);
 

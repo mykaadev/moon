@@ -64,7 +64,7 @@ A command is a block of data: an id, a title, a shortcut, its inputs, and the fu
 
 ## MEditor::Play
 
-<!-- stop {"id": "play", "file": "Engine/Source/Programs/Editor/Private/MEditor.cpp", "from": "void MEditor::Play(", "to": null, "mark": ["CopyIntoPlayWorld", "Game = CreateGame();", "Game->OnStart"], "checked": "c1442d8bdccc"} -->
+<!-- stop {"id": "play", "file": "Engine/Source/Programs/Editor/Private/MEditor.cpp", "from": "void MEditor::Play(", "to": null, "mark": ["CopyIntoPlayWorld", "Game = CreateGame();", "Game->OnStart"], "checked": "69eb39b3d704"} -->
 
 The editor copies the scene into the play world, makes the game, and starts it.
 
@@ -104,7 +104,7 @@ The viewport draws the game with the same function as the game program. What you
 
 ## MEditor::Stop
 
-<!-- stop {"id": "stop", "file": "Engine/Source/Programs/Editor/Private/MEditor.cpp", "from": "void MEditor::Stop()", "to": null, "mark": ["Game->OnShutdown", "ResetWorld();", "Game.Reset();"], "checked": "d0846f502b69"} -->
+<!-- stop {"id": "stop", "file": "Engine/Source/Programs/Editor/Private/MEditor.cpp", "from": "void MEditor::Stop()", "to": null, "mark": ["Game->OnShutdown", "ResetWorld();", "Game.Reset();"], "checked": "b216715e658e"} -->
 
 The editor shuts down the game, removes its world and its input actions, and then deletes the game. The game goes last because behaviors in its world can still use it.
 

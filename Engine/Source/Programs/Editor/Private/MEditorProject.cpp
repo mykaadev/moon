@@ -232,20 +232,31 @@ FString MEditor::GetProjectFile() const
     return FPath::Combine(FPath::GetDirectory(Content), FString::Format("{}.{}", ProjectName, FProjectDescriptor::FileExtension));
 }
 
+TResult<void> MEditor::SaveBeforeRestart()
+{
+    if (!HasUnsavedChanges())
+    {
+        return {};
+    }
+    if (GetSceneDocument().IsUntitled())
+    {
+        return MakeError("Give the scene a name first (Ctrl S): the editor reopens the files as they are on disk.");
+    }
+    ENGINE_RETURN_IF_ERROR(Commands->Run("file.saveAll", {}, EChangeSource::Editor));
+    return {};
+}
+
 TResult<FCommandResult> MEditor::Restart(bool bRebuild)
 {
     if (IsPlaying())
     {
         return MakeError("Stop the game first.");
     }
-    if (HasUnsavedChanges())
-    {
-        return MakeError("Save first (Ctrl S): the editor reopens the files as they are on disk.");
-    }
     if (FEditorBuilds::IsBuilding(*this))
     {
         return MakeError("A build is running already.");
     }
+    ENGINE_RETURN_IF_ERROR(SaveBeforeRestart());
     ENGINE_RETURN_IF_ERROR(FEditorSessions::Save(FEditorSessions::Capture(*this), ProjectName));
 
     // The editor's own configuration, built with the engine's script, starts the new editor when it succeeds

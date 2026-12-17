@@ -170,7 +170,7 @@ public: // Functions
     /** The index of the document that the panels show */
     [[nodiscard]] int32 GetActiveDocument() const override { return ActiveDocument; }
 
-    /** Shows the document Index in the panels: the commands work on it, and the selection starts empty */
+    /** Shows the document Index in the panels: the commands work on it, and what was selected in it is selected again */
     void ActivateDocument(int32 Index);
 
     /**
@@ -248,6 +248,12 @@ private: // Functions
     /** Selects Entities, the last one primary, or the folder Folder; counts a change when it differs from before */
     void SetSelection(TArray<MEntity> Entities, FStringView Folder);
 
+    /** Remembers the selection in the active document, until its tab shows again or Stop; not while playing */
+    void KeepSelection();
+
+    /** Selects again what the active document remembers, in the world that the panels show */
+    void ShowKeptSelection();
+
     /** Fills the play world, made fresh, with copies of the objects of World */
     void CopyIntoPlayWorld(MWorld& World);
 
@@ -294,7 +300,7 @@ private: // Functions
     /** Registers the commands that find assets: the Content Browser, opening, browsing to one and copying its id */
     void RegisterAssetCommands();
 
-    /** Registers the panel, layout and quit commands */
+    /** Registers the panel, layout, tab and quit commands */
     void RegisterWindowCommands();
 
     /** Registers each command in the console by its id, and the console's select */
@@ -357,9 +363,12 @@ private: // Functions
     /** Writes the open scene into the project file as its startup scene */
     TResult<FCommandResult> SetStartupScene();
 
+    /** Saves every open document, as the editor that starts next reads the files. Fails for a scene without a name */
+    TResult<void> SaveBeforeRestart();
+
     /**
-     * Writes what the editor shows into the session file, then starts the editor again, which reopens it; with
-     * bRebuild, builds the editor first. Fails while playing or with unsaved changes
+     * Saves everything, writes what the editor shows into the session file, then starts the editor again, which reopens
+     * it; with bRebuild, builds the editor first. Fails while playing
      */
     TResult<FCommandResult> Restart(bool bRebuild);
 

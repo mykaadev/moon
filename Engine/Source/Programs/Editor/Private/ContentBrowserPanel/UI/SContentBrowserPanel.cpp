@@ -51,6 +51,7 @@ void SContentBrowserPanel::BrowseTo(FAssetId Id)
 void SContentBrowserPanel::Draw()
 {
     SMenuList::Notify(FContentBrowser::Update(Data, Editor));
+    RunKeys();
     DrawToolBar();
 
     // Three columns: the folders, the tiles and the selected asset's details, with a bar between each that a drag moves
@@ -74,6 +75,24 @@ void SContentBrowserPanel::Draw()
     FContentBrowser::SetDetailsWidth(Data, Editor, Details / Scale, bDetailsDone);
     SUI::SameLine(0.0f);
     DrawDetails(Details, Room.Y);
+}
+
+void SContentBrowserPanel::RunKeys()
+{
+    if (!SUI::IsPanelFocused())
+    {
+        return;
+    }
+
+    // Held, so that Del here never deletes the entity selected in the scene
+    for (const FContentKeyView& Key : FContentBrowser::GetKeys(Editor))
+    {
+        SUI::HoldShortcut(Key.Keys);
+        if (SUI::IsShortcutPressed(Key.Keys))
+        {
+            SMenuList::Notify(FContentBrowser::RunKey(Data, Editor, Key.Action));
+        }
+    }
 }
 
 void SContentBrowserPanel::DrawToolBar()

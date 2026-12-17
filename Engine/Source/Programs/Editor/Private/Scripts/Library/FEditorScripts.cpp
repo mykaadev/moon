@@ -21,6 +21,7 @@
 #include "Profiling/Library/FTrace.h"
 #include "ProjectSettingsPanel/Data/FProjectSettingsData.h"
 #include "ProjectSettingsPanel/Library/FProjectSettings.h"
+#include "Reflection/Library/FPropertyText.h"
 #include "Rendering/MRenderer.h"
 #include "SceneEditing/MSceneDocument.h"
 #include "Scripts/MScriptsTool.h"
@@ -90,6 +91,20 @@ void FEditorScripts::RegisterCommands(MEditorTool& Tool, MEditor& Editor)
     };
     Tool.RegisterCommand(MoveTemp(TypeCommand));
 
+    FCommandDesc MouseCommand("script.mouse", "Use the Mouse");
+    MouseCommand.Category = "Script";
+    MouseCommand.Description =
+        "Moves the mouse over a panel and clicks, as a hand would: left, right or double, or only down, up or move for a "
+        "drag over several lines. Keys held with script.key --down count.";
+    MouseCommand.Inputs.Add(FCommandInput::MakeRequired("at", "x,y", "Points from the panel's top left corner, such as 120,60"));
+    MouseCommand.Inputs.Add(FCommandInput::MakeOptional("panel", "panel id", "left out: from the window's corner"));
+    MouseCommand.Inputs.Add(FCommandInput::MakeOptional("do", "left | right | double | down | up | move", "left out: left"));
+    MouseCommand.Run = [&Editor](const MCommandArguments& Arguments)
+    {
+        return RunMouse(Editor, Arguments);
+    };
+    Tool.RegisterCommand(MoveTemp(MouseCommand));
+
     RegisterExpect(Tool, Editor);
 
     FCommandDesc ScreenshotCommand("capture.screenshot", "Capture Screenshot");
@@ -122,6 +137,8 @@ void FEditorScripts::RegisterExpect(MEditorTool& Tool, MEditor& Editor)
         "moved; with --missing, unless it is not: a check that the lines before it did what they should.";
     TArray<FCommandInput>& Inputs = ExpectCommand.Inputs;
     Inputs.Add(FCommandInput::MakeOptional("entity", "entity", "The entity's name or #number"));
+    Inputs.Add(FCommandInput::MakeOptional("path", "property", "With --entity: a property such as Transform.Local.Location"));
+    Inputs.Add(FCommandInput::MakeOptional("value", "value", "With --path: what the property holds, such as [0, 150, 0]"));
     Inputs.Add(FCommandInput::MakeOptional("menu", "text",
         "File, Edit, Entity, Window, Help, Build, Play, Details or Content for its More menu, ContentFilter for the "
         "Content Browser's filter, Outliner or Viewport for the selection's right-click menu, or ViewportGround for empty "
@@ -220,6 +237,48 @@ TResult<FCommandResult> FEditorScripts::RunType(MEditor& Editor, const MCommandA
     const FString& Text = Arguments.GetArgument("text");
     Editor.GetApplication().GetSubsystem<MWindow>().QueueText(Text);
     return FCommandResult(FString::Format("Typed '{}'.", Text));
+}
+
+TResult<FCommandResult> FEditorScripts::RunMouse(MEditor& Editor, const MCommandArguments& Arguments)
+{
+    const TArray<FString> Numbers = Arguments.GetArgument("at").Split(",", true);
+    const TOptional<double> X = Numbers.Num() == 2 ? Numbers[0].View().TrimStartAndEnd().ToDouble() : TOptional<double>();
+    const TOptional<double> Y = Numbers.Num() == 2 ? Numbers[1].View().TrimStartAndEnd().ToDouble() : TOptional<double>();
+    if (!X.IsSet() || !Y.IsSet())
+    {
+        return MakeError("--at takes two numbers, such as --at=120,60, not '{}'.", Arguments.GetArgument("at"));
+    }
+    FVector2 Place = FVector2(static_cast<float>(X.GetValue()), static_cast<float>(Y.GetValue()));
+    MUIContext& UI = Editor.GetApplication().GetUI();
+    if (const FString* const Panel = Arguments.FindArgument("panel"))
+    {
+        const TOptional<FVector2> Origin = UI.FindPanelOrigin(FName::FromRuntime(*Panel));
+        if (!Origin.IsSet())
+        {
+            return MakeError("The panel '{}' does not show.", *Panel);
+        }
+        Place += Origin.GetValue();
+    }
+
+    // The UI takes one change of the mouse a frame, so a whole click can be given at once
+    const FString What = Arguments.GetArgumentOr("do", "left");
+    const bool bRight = What == "right";
+    const int32 Clicks = What == "double" ? 2 : (What == "left" || bRight ? 1 : 0);
+    if (Clicks == 0 && What != "down" && What != "up" && What != "move")
+    {
+        return MakeError("--do takes left, right, double, down, up or move, not '{}'.", What);
+    }
+    UI.AddMousePosition(Place);
+    for (int32 Index = 0; Index < Clicks; ++Index)
+    {
+        UI.AddMouseButton(bRight, true);
+        UI.AddMouseButton(bRight, false);
+    }
+    if (What == "down" || What == "up")
+    {
+        UI.AddMouseButton(false, What == "down");
+    }
+    return FCommandResult(FString::Format("Mouse {} at {:.0f}, {:.0f}.", What, Place.X, Place.Y));
 }
 
 TResult<FCommandResult> FEditorScripts::RunScreenshot(MEditor& Editor, const MCommandArguments& Arguments)
@@ -375,6 +434,21 @@ TResult<FCommandResult> FEditorScripts::Expect(MEditor& Editor, const MCommandAr
                 return MakeError("Expected the {} at {}, but it is at {}.", What, *Place, FoundIndex);
             }
         }
+    }
+    else if (const FString* const Path = Arguments.FindArgument("path"))
+    {
+        const TResult<MEntity> Entity = FWorldCommands::FindEntity(Editor.GetShownWorld(), Arguments.GetArgumentOr("entity", ""));
+        ENGINE_RETURN_IF_ERROR(Entity);
+        const TResult<FPropertyTarget> Target = FWorldCommands::FindProperty(Editor.GetApplication().GetComponentTypes(), *Entity, *Path);
+        ENGINE_RETURN_IF_ERROR(Target);
+        const FString Held = FPropertyText::WriteValue(*Target->Property, Target->Property->GetAddress(Target->Object));
+        const FString Wanted = Arguments.GetArgumentOr("value", "");
+        if ((Held == Wanted) == Arguments.IsOn("missing"))
+        {
+            return MakeError("Expected {} of '{}' {}to be {}, but it is {}.", *Path, Entity->GetName(),
+                Arguments.IsOn("missing") ? "not " : "", Wanted, Held);
+        }
+        return FCommandResult(FString::Format("{} is {}.", *Path, Held));
     }
     else if (const FString* const Reference = Arguments.FindArgument("entity"))
     {

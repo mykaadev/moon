@@ -13,6 +13,9 @@ struct FSceneDialogsData final
     /** The scene that Open waits to open */
     FString PendingReference;
 
+    /** The document that CloseTab waits to close */
+    int32 PendingTab = -1;
+
     /** The dialog to open in the next frame, or empty */
     FString OpenNext;
 

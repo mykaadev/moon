@@ -9,6 +9,9 @@ class FDetailsSteps final
 public: // Functions
     FDetailsSteps() = delete;
 
+    /** The least that a number must change by to count as changed, which angles made from a rotation again do not reach */
+    static constexpr float NumberTolerance = 1.0e-3f;
+
     /** The part names of the mesh Mesh, read in the background the first time; unset while it is being read, empty when it cannot be */
     [[nodiscard]] static TOptional<TArray<FString>> GetMeshParts(class MAssetLoader& Loader, const FAssetId& Mesh);
 
@@ -38,6 +41,18 @@ public: // Functions
 
     /** True when the selected entities hold different values at the property Path */
     [[nodiscard]] static bool IsMixed(const FDetailsData& Data, class MEditor& Editor, const FString& Path);
+
+    /** Remembers the value at Path of Entity before the grid writes it, once a frame, so AfterEdit can tell what changed */
+    static void KeepBefore(FDetailsData& Data, class MEditor& Editor, MEntity Entity, const FString& Path, bool bReset);
+
+    /** The numbers of Target's value as the grid shows them, a rotation as its three angles; empty for a value that is not several numbers */
+    [[nodiscard]] static TArray<float> GetNumbers(const struct FPropertyTarget& Target);
+
+    /** Writes numbers that GetNumbers gave back into Target's value */
+    static void SetNumbers(const struct FPropertyTarget& Target, const TArray<float>& Numbers);
+
+    /** Gives To what Change changed in From: the whole value, or only the numbers that differ from before */
+    static void CopyChange(const FDetailsChangedValue& Change, const struct FPropertyTarget& From, const struct FPropertyTarget& To);
 
     /** The property menu's Reset to Default for the property Target at Path of the entity Reference; its tooltip names the default */
     [[nodiscard]] static FMenuItem GetResetItem(

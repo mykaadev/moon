@@ -207,3 +207,13 @@ enum class EContentAction : uint8
     ToggleType, // Value: the type's name, as .meta files write it
     ClearFilters,
 };
+
+// Keys that act on the selected asset while the Content Browser has the keyboard, and on the selected entity elsewhere
+struct FContentKeyView final
+{
+    /** What the keys do to the asset */
+    EContentAction Action = EContentAction::Open;
+
+    /** The keys, such as "Ctrl D", the ones that the user gave the same action on entities */
+    FString Keys;
+};

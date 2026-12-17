@@ -66,9 +66,6 @@ struct FViewportData final
      */
     TFunction<void()> WaitingLook{};
 
-    /** The prefab tab that waits for "close without saving" to be confirmed; -1 for none */
-    int32 PendingClose = -1;
-
     /** How the played game's last picture was seen, in the pane's points; unset without a camera */
     TOptional<FCameraView> PlayView;
 

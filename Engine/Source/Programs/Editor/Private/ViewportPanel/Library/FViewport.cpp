@@ -358,37 +358,6 @@ void FViewport::ActivateDocument(MEditor& Editor, int32 Index)
     }
 }
 
-bool FViewport::RequestClose(FViewportData& Data, MEditor& Editor, int32 Index)
-{
-    const TArray<MEditorDocument*> Documents = Editor.GetDocuments();
-    if (Index <= 0 || !Documents.IsValidIndex(Index))
-    {
-        return false;
-    }
-    if (Documents[Index]->GetFile().GetUnsavedCount() > 0)
-    {
-        Data.PendingClose = Index;
-        return true;
-    }
-    Editor.CloseDocument(Index);
-    return false;
-}
-
-void FViewport::ConfirmClose(FViewportData& Data, MEditor& Editor, bool bClose)
-{
-    if (bClose)
-    {
-        Editor.CloseDocument(Data.PendingClose);
-    }
-    Data.PendingClose = -1;
-}
-
-FString FViewport::GetPendingCloseName(const FViewportData& Data, MEditor& Editor)
-{
-    const TArray<MEditorDocument*> Documents = Editor.GetDocuments();
-    return Documents.IsValidIndex(Data.PendingClose) ? Documents[Data.PendingClose]->GetFile().GetName() : FString();
-}
-
 void FViewport::OpenOtherScene(MEditor& Editor)
 {
     FSceneDialogs::ShowOpen(Editor);

@@ -138,6 +138,9 @@ public: // Functions
     /** Draws the panels, the dialogs and the notifications above everything else, saves the layout when it changed, and ends the frame. Returns what the renderer draws */
     [[nodiscard]] struct ImDrawData* EndFrame();
 
+    /** Where the panel Id begins, in window points, for an automated run's click inside it; unset while it does not show */
+    [[nodiscard]] TOptional<FVector2> FindPanelOrigin(FName Id) const;
+
     /** Moves the UI's mouse to Position, in window points, as an automated run's click does */
     void AddMousePosition(FVector2 Position);
 

@@ -125,6 +125,12 @@ public: // Functions
     /** Runs what was chosen in the asset, filter or ⋯ menu; the text to show, empty for none */
     [[nodiscard]] static TResult<FString> RunMenuItem(FContentBrowserData& Data, class MEditor& Editor, const FMenuItem& Item);
 
+    /** The keys that the panel keeps from the scene while it has the keyboard */
+    [[nodiscard]] static TArray<FContentKeyView> GetKeys(class MEditor& Editor);
+
+    /** Does to the selected asset what its keys ask; nothing without one. No text to show, or why it cannot */
+    [[nodiscard]] static TResult<FString> RunKey(FContentBrowserData& Data, class MEditor& Editor, EContentAction Action);
+
     // The selected asset
 
     /** Its type, name and path, what was said about the last change, its rename and delete, and what points at it and what it points at */

@@ -27,8 +27,8 @@ struct FDetailsData final
     /** The selection the revealed paths belong to */
     TArray<MEntity> RevealedFor;
 
-    /** The paths changed while the current component's grid drew, which go to the other selected entities */
-    TArray<FString> ChangedNow;
+    /** The values changed while the current component's grid drew, which go to the other selected entities */
+    TArray<FDetailsChangedValue> ChangedNow;
 
     /** The entity whose property label was right-clicked */
     MEntity ContextEntity;

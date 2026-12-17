@@ -32,6 +32,9 @@ private:
     /** Draws the panel */
     void Draw();
 
+    /** Takes the keys that act on the selected asset, while the panel has the keyboard */
+    void RunKeys();
+
     /** Draws the breadcrumb, the search, the filter, Import… and ⋯ */
     void DrawToolBar();
 

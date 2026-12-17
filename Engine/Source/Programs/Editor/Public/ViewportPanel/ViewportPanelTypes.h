@@ -95,6 +95,9 @@ struct FDraggedEntity final
 
     /** Its world transform when the drag began */
     FTransform StartWorld;
+
+    /** Its local scale when the drag began */
+    FVector StartScale = FVector::One();
 };
 
 // A drag of the gizmo: the part held, the entities under it, and how things were when it began
@@ -103,14 +106,11 @@ struct FGizmoDrag final
     /** The part being dragged; None while no drag runs */
     EGizmoPart Part = EGizmoPart::None;
 
-    /** The entities the drag changes, the one the gizmo sits on first, then the others a move carries along */
+    /** The entities the drag changes, the one the gizmo sits on first, then the other selected ones */
     TArray<FDraggedEntity> Entities;
 
     /** Where the press was, in pixels of the picture */
     FVector2 Start;
-
-    /** The gizmo entity's local transform when the drag began */
-    FTransform StartLocal;
 
     /** Where the gizmo was and which way it pointed when the drag began */
     FGizmoFrame Frame;

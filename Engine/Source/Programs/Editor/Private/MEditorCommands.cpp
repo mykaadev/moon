@@ -263,7 +263,7 @@ void MEditor::RegisterRestartCommands()
     RestartCommand.Category = "Build";
     RestartCommand.Description =
         "Starts the editor again, as after building it elsewhere, reopening the scene, the prefab tabs, the selection "
-        "and the views. Needs everything saved.";
+        "and the views. Saves everything first.";
     RestartCommand.CanRun = [this]()
     {
         return CanEdit();
@@ -278,7 +278,7 @@ void MEditor::RegisterRestartCommands()
     RebuildCommand.Category = "Build";
     RebuildCommand.Description =
         "Builds the editor with the project's code, then starts it again, reopening the scene, the prefab tabs, the "
-        "selection and the views. Needs everything saved.";
+        "selection and the views. Saves everything first.";
     RebuildCommand.Shortcut = "Ctrl Alt R";
     RebuildCommand.CanRun = [this]()
     {
@@ -294,17 +294,14 @@ void MEditor::RegisterRestartCommands()
     CodeCommand.Category = "Build";
     CodeCommand.Description =
         "Gives the project a module for C++ code in its Source folder, then builds the editor with it and starts it again. "
-        "From then on, the project is built before it opens. Needs everything saved.";
+        "From then on, the project is built before it opens. Saves everything first.";
     CodeCommand.CanRun = [this]()
     {
         return CanEdit() && !FEditorBuilds::IsBuilding(*this);
     };
     CodeCommand.Run = [this](const MCommandArguments&) -> TResult<FCommandResult>
     {
-        if (HasUnsavedChanges())
-        {
-            return MakeError("Save first (Ctrl S): the editor reopens the files as they are on disk.");
-        }
+        ENGINE_RETURN_IF_ERROR(SaveBeforeRestart());
         ENGINE_RETURN_IF_ERROR(FProjects::AddCode(FPath::GetDirectory(GetProjectFile()), ProjectName, ENGINE_DIRECTORY));
         return Restart(true);
     };
@@ -506,6 +503,36 @@ void MEditor::RegisterWindowCommands()
         return RunCheckLayouts();
     };
     Commands->Register(MoveTemp(LayoutCommand));
+
+    FCommandDesc CloseCommand("file.close", "Close Tab");
+    CloseCommand.Category = "File";
+    CloseCommand.Description = "Closes the prefab tab in front, after asking when it has unsaved changes. The scene's tab stays.";
+    CloseCommand.Shortcut = "Ctrl W";
+    CloseCommand.CanRun = [this]()
+    {
+        return CanEdit() && ActiveDocument > 0;
+    };
+    CloseCommand.Run = [this](const MCommandArguments&)
+    {
+        FSceneDialogs::CloseTab(*this, ActiveDocument);
+        return FCommandResult();
+    };
+    Commands->Register(MoveTemp(CloseCommand));
+
+    FCommandDesc NextCommand("view.nextTab", "Next Tab");
+    NextCommand.Category = "View";
+    NextCommand.Description = "Shows the next open document, and after the last one the scene again.";
+    NextCommand.Shortcut = "Ctrl Tab";
+    NextCommand.CanRun = [this]()
+    {
+        return CanEdit() && Documents.Num() > 1;
+    };
+    NextCommand.Run = [this](const MCommandArguments&)
+    {
+        ActivateDocument((ActiveDocument + 1) % Documents.Num());
+        return FCommandResult(FString::Format("Showing {}.", GetActiveFile().GetName()));
+    };
+    Commands->Register(MoveTemp(NextCommand));
 
     FCommandDesc QuitCommand("file.quit", "Quit");
     QuitCommand.Category = "File";

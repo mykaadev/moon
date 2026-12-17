@@ -64,6 +64,12 @@ private:
     /** The dragged entity's local scale for a stretch to Mouse, snapped */
     [[nodiscard]] static FVector GetDragScale(const FViewportData& Data, FVector2 Mouse);
 
+    /** Takes the other dragged entities along as the gizmo's entity goes to World: by the same distance, or with bTurn by the same turn around it */
+    static void MoveOthers(const FGizmoDrag& Drag, const FTransform& World, bool bTurn);
+
+    /** Stretches the other dragged entities, and the gaps between them, as much as Scale stretched the gizmo's entity */
+    static void ScaleOthers(const FGizmoDrag& Drag, const FVector& Scale);
+
     /** How far the drag moved across the plane through its start that faces Across; unset when the eye looks along the plane */
     [[nodiscard]] static TOptional<FVector> GetPlaneMove(const FViewportData& Data, const FVector& Across, FVector2 Mouse);
 

@@ -105,6 +105,52 @@ TResult<FString> FContentBrowser::RunMenuItem(FContentBrowserData& Data, MEditor
     return FString();
 }
 
+TArray<FContentKeyView> FContentBrowser::GetKeys(MEditor& Editor)
+{
+    // The same keys as for entities, also when the user changed them
+    struct FPair
+    {
+        FStringView Command;
+        EContentAction Action;
+    };
+    static constexpr FPair Pairs[] = {
+        {"entity.delete", EContentAction::Delete},
+        {"entity.rename", EContentAction::Rename},
+        {"entity.duplicate", EContentAction::Duplicate},
+    };
+    TArray<FContentKeyView> Keys;
+    for (const FPair& Pair : Pairs)
+    {
+        const FCommandDesc* const Command = Editor.GetCommands().FindCommand(Pair.Command);
+        if (Command != nullptr && !Command->Shortcut.IsEmpty())
+        {
+            FContentKeyView Key;
+            Key.Action = Pair.Action;
+            Key.Keys = Command->Shortcut;
+            Keys.Add(MoveTemp(Key));
+        }
+    }
+    return Keys;
+}
+
+TResult<FString> FContentBrowser::RunKey(FContentBrowserData& Data, MEditor& Editor, EContentAction Action)
+{
+    const FAssetEntry* const Entry = Editor.GetApplication().GetSubsystem<MAssetRegistry>().FindAsset(Data.Selected);
+    if (Entry == nullptr)
+    {
+        return FString();
+    }
+    if (Editor.IsPlaying())
+    {
+        return MakeError("Stop playing to change {}.", MAssetRegistry::GetDisplayName(*Entry));
+    }
+    if (Action != EContentAction::Duplicate)
+    {
+        ENGINE_RETURN_IF_ERROR(MAssetRegistry::CheckCanChange(*Entry));
+    }
+    return FContentBrowserSteps::RunAssetAction(Data, Editor, Action);
+}
+
 FContentDetailsView FContentBrowser::GetDetails(FContentBrowserData& Data, MEditor& Editor)
 {
     FContentDetailsView View;

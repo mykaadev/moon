@@ -174,8 +174,9 @@ void FDetails::AfterEdit(FDetailsData& Data, MEditor& Editor)
     const TArray<MEntity> Selected = Editor.GetSelectedEntities();
     const MEntity Primary = Editor.GetSelection();
     const MComponentRegistry& Types = Editor.GetApplication().GetComponentTypes();
-    for (const FString& Path : Data.ChangedNow)
+    for (const FDetailsChangedValue& Change : Data.ChangedNow)
     {
+        const FString& Path = Change.Path;
         const TResult<FPropertyTarget> Own = FWorldCommands::FindProperty(Types, Primary, Path);
         for (const MEntity Other : Selected)
         {
@@ -186,7 +187,7 @@ void FDetails::AfterEdit(FDetailsData& Data, MEditor& Editor)
             const TResult<FPropertyTarget> Theirs = FWorldCommands::FindProperty(Types, Other, Path);
             if (Own.IsOk() && Theirs.IsOk())
             {
-                FReflection::Copy(*Own->Property, Theirs->Object, Own->Object);
+                FDetailsSteps::CopyChange(Change, *Own, *Theirs);
             }
         }
         if (Selected.Num() > 1)

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "World/FEntityId.h"
 
 // One document open in the editor, in a tab of its own: a world, its undo history, and the
 // scene or prefab file it shows. The first document is always the scene; prefabs open beside it
@@ -27,6 +28,13 @@ public: // Functions
 
     /** The scene or prefab file */
     [[nodiscard]] class MSceneDocument& GetFile() const { return *File; }
+
+public: // Variables
+    /** What was selected when the panels last showed the document, by lasting ids, the primary one last */
+    TArray<FEntityId> Selected;
+
+    /** The Outliner folder that was selected then, or empty */
+    FString SelectedFolder;
 
 private: // Variables
     /** The world */

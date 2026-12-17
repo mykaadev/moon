@@ -10,6 +10,7 @@
 #include "Components/Data/Components.h"
 #include "ContentBrowserPanel/Library/FContentBrowser.h"
 #include "DetailsPanel/Library/FDetails.h"
+#include "Documents/MEditorDocument.h"
 #include "FileSystem/Library/FFileSystem.h"
 #include "FileSystem/Library/FPath.h"
 #include "HistoryPanel/Library/FHistory.h"
@@ -130,6 +131,9 @@ TResult<FString> FMainWindow::RunMenuItem(MEditor& Editor, const FMenuItem& Item
     case EMainWindowAction::SaveAll:
         FSceneDialogs::SaveAll(Editor);
         break;
+    case EMainWindowAction::ShowSaveAs:
+        FSceneDialogs::ShowSaveAs(Editor);
+        break;
     case EMainWindowAction::FocusPanel:
         Editor.GetApplication().GetUI().FocusPanel(FName::FromRuntime(Item.Value));
         break;
@@ -184,14 +188,24 @@ void FMainWindow::PressPlay(MEditor& Editor)
 
 FToolbarView FMainWindow::GetToolbar(MEditor& Editor)
 {
-    const int32 Unsaved = Editor.GetActiveFile().GetUnsavedCount();
+    // Save All saves every open document, so it counts them all
+    int32 Unsaved = 0;
+    TArray<FString> Where;
+    for (MEditorDocument* const Document : Editor.GetDocuments())
+    {
+        if (const int32 Count = Document->GetFile().GetUnsavedCount(); Count > 0)
+        {
+            Unsaved += Count;
+            Where.Add(Document->GetFile().GetName());
+        }
+    }
     const bool bBuilding = FEditorBuilds::IsBuilding(Editor);
     FToolbarView View;
     View.SaveLabel = Unsaved > 0 ? FString::Format("Save All {}", Unsaved) : FString("Save All");
     View.bCanSave = Unsaved > 0;
     View.SaveTooltip = Unsaved > 0 ? FString::Format("Save All (Ctrl S)\n{} unsaved in {}",
-                                         FString::FormatCount(Unsaved, "object", "objects"), Editor.GetActiveFile().GetName())
-                                   : FString::Format("Save All (Ctrl S)\n{} is saved", Editor.GetActiveFile().GetName());
+                                         FString::FormatCount(Unsaved, "object", "objects"), FString::Join(Where, ", "))
+                                   : FString("Save All (Ctrl S)\nEverything is saved");
     View.Configuration = FString::Format("{}  {}", FEditorBuilds::GetConfiguration(Editor), SUI::IconText(EUIIcon::ChevronDown));
     View.BuildLabel = FString(bBuilding ? FStringView("Cancel Build") : FStringView("Build & Run"));
     View.bBuilding = bBuilding;
@@ -217,15 +231,15 @@ FStatusBarView FMainWindow::GetStatusBar(MEditor& Editor)
     {
         View.State = "Building";
     }
-    else if (Build != nullptr && Build->GetState() == EBuildState::Failed)
-    {
-        View.State = "Build failed";
-        View.StateTone = EUITone::Error;
-    }
     else if (Editor.IsPlaying())
     {
         View.State = Editor.IsPaused() ? "Paused" : "Playing";
         View.StateTone = EUITone::Warning;
+    }
+    else if (Build != nullptr && Build->GetState() == EBuildState::Failed)
+    {
+        View.State = "Build failed";
+        View.StateTone = EUITone::Error;
     }
 
     // The scene and its entities; its settings object is not one of the entities people placed
@@ -323,7 +337,11 @@ TArray<FMenuItem> FMainWindow::BuildFileMenu(MEditor& Editor)
     Items.Add(Action("Open Scene\xE2\x80\xA6", EMainWindowAction::ShowOpenScene, {}, bCanEdit, false, "Ctrl O"));
     Items.Add(FMenus::Separator());
     Items.Add(Action("Save All", EMainWindowAction::SaveAll, {}, true, false, "Ctrl S"));
+    Items.Add(Action("Save Scene as\xE2\x80\xA6", EMainWindowAction::ShowSaveAs, {}, bCanEdit));
     Items.Add(FMenus::Separator());
+    Items.Add(FMenus::Command(Editor, "scene.setStartup"));
+    Items.Add(FMenus::Separator());
+    Items.Add(FMenus::Command(Editor, "file.close"));
     Items.Add(FMenus::Command(Editor, "file.quit"));
     return Items;
 }

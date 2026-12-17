@@ -10,6 +10,7 @@
 
 #include <SDL3/SDL_events.h>
 #include <imgui_impl_sdl3.h>
+#include <imgui_internal.h>
 
 TResult<TUniquePtr<MUIContext>> MUIContext::Create(MSettings& Settings, MUIPanelRegistry& Panels, MWindow& Window)
 {
@@ -19,6 +20,10 @@ TResult<TUniquePtr<MUIContext>> MUIContext::Create(MSettings& Settings, MUIPanel
     ImGuiIO& Io = ImGui::GetIO();
     Io.ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard | ImGuiConfigFlags_DockingEnable;
     Io.IniFilename = nullptr;
+
+    // Ctrl Tab belongs to the program, which shows its next document with it
+    ImGui::GetCurrentContext()->ConfigNavWindowingKeyNext = ImGuiKey_None;
+    ImGui::GetCurrentContext()->ConfigNavWindowingKeyPrev = ImGuiKey_None;
     Context->RegisterSettings();
     Context->Style = Context->MakeSettingsStyle();
     Context->TextFont = FUIFonts::AddTextFont();

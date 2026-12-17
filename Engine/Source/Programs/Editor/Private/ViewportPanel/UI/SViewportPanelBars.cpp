@@ -1,5 +1,6 @@
 #include "Debug/MDebugDraw.h"
 #include "MEditor.h"
+#include "SceneDialogs/Library/FSceneDialogs.h"
 #include "UI/Widgets/SUI.h"
 #include "UI/Widgets/SUICanvas.h"
 #include "ViewportPanel/Library/FViewport.h"
@@ -16,14 +17,6 @@ void SViewportPanel::DrawSceneStrip()
     const FSceneStripView Strip = FViewport::GetSceneStrip(Data, Editor);
     DrawDocumentTabs(Strip);
 
-    // A prefab with unsaved changes asks before its tab closes
-    const EUIConfirm Answer = SUI::ConfirmDialog("Viewport.CloseDocument",
-        FString::Format("Close {} without saving?", FViewport::GetPendingCloseName(Data, Editor)),
-        "Its changes are lost. Save All (Ctrl S) keeps them and updates its instances.", "Close", EUIButton::Danger);
-    if (Answer != EUIConfirm::Waiting)
-    {
-        FViewport::ConfirmClose(Data, Editor, Answer == EUIConfirm::Confirmed);
-    }
     if (Strip.Prefab.bShown)
     {
         DrawPrefabStrip(Strip.Prefab);
@@ -101,11 +94,11 @@ float SViewportPanel::DrawDocumentTab(const SUICanvas& Canvas, const FDocumentTa
         return Width;
     }
     OutTooltip = Tab.Tooltip;
-    if (Canvas.WasClicked() && bOverClose && FViewport::RequestClose(Data, Editor, Index))
+    if (Canvas.WasClicked() && bOverClose)
     {
-        SUI::OpenConfirm("Viewport.CloseDocument");
+        FSceneDialogs::CloseTab(Editor, Index);
     }
-    else if (Canvas.WasClicked() && !bOverClose)
+    else if (Canvas.WasClicked())
     {
         FViewport::ActivateDocument(Editor, Index);
     }

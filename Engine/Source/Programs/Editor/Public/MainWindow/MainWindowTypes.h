@@ -20,6 +20,7 @@ enum class EMainWindowAction : uint8
     NewScene,         // A new scene
     ShowOpenScene,    // The open-scene dialog
     SaveAll,          // Saves every open document
+    ShowSaveAs,       // The Save Scene as dialog
     FocusPanel,       // Shows the panel whose id is Value
     TogglePanel,      // Closes the panel whose id is Value when it is in front, otherwise shows it
     AddComponent,     // Opens the Details' menu of components to add

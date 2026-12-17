@@ -64,28 +64,70 @@ bool FViewportEdits::UpdateDrag(FViewportData& Data, MEditor& Editor, const FVie
         Drag.bTransaction = true;
     }
 
-    // Scale writes the local scale; move and rotate the world place, the others a move carries going by the same
-    // distance, each under its own parent
+    // Scale writes the local scale; move and rotate the world place. The other selected entities follow as one group
     if (Data.Tool == EViewportTool::Scale)
     {
         Transform->Local.Scale = GetDragScale(Data, Mouse);
         Transform->bTeleport = true;
+        ScaleOthers(Drag, Transform->Local.Scale);
     }
     else
     {
-        const FVector Start = Drag.Entities[0].StartWorld.Location;
         const FTransform World = Data.Tool == EViewportTool::Move ? GetDragMove(Data, Mouse) : GetDragRotation(Data, Mouse);
+
+        // The others go first: when one is the parent of the gizmo's entity, the entity is placed under where that now is
+        MoveOthers(Drag, World, Data.Tool == EViewportTool::Rotate);
+        Editor.GetShownWorld().RefreshTransforms();
         SetWorldPlace(Entity, World.Location, World.Rotation);
-        for (int32 Index = 1; Index < Drag.Entities.Num(); ++Index)
-        {
-            if (const FDraggedEntity& Other = Drag.Entities[Index]; Other.Entity.IsValid())
-            {
-                SetWorldPlace(Other.Entity, Other.StartWorld.Location + (World.Location - Start));
-            }
-        }
     }
     Editor.GetShownWorld().RefreshTransforms();
     return true;
+}
+
+void FViewportEdits::MoveOthers(const FGizmoDrag& Drag, const FTransform& World, bool bTurn)
+{
+    // By the same distance, or around the gizmo by the same turn
+    const FTransform& Start = Drag.Entities[0].StartWorld;
+    const FQuat Turn = World.Rotation * Start.Rotation.Inverse();
+    for (int32 Index = 1; Index < Drag.Entities.Num(); ++Index)
+    {
+        const FDraggedEntity& Other = Drag.Entities[Index];
+        if (!Other.Entity.IsValid())
+        {
+            continue;
+        }
+        const FVector Offset = Other.StartWorld.Location - Start.Location;
+        if (bTurn)
+        {
+            SetWorldPlace(Other.Entity, World.Location + Turn.RotateVector(Offset), (Turn * Other.StartWorld.Rotation).GetNormalized());
+        }
+        else
+        {
+            SetWorldPlace(Other.Entity, World.Location + Offset);
+        }
+    }
+}
+
+void FViewportEdits::ScaleOthers(const FGizmoDrag& Drag, const FVector& Scale)
+{
+    // Each stretches as much as the gizmo's entity did, and the gaps between them along its axes as well
+    const FDraggedEntity& Main = Drag.Entities[0];
+    FVector Factor = FVector::One();
+    for (int32 Axis = 0; Axis < 3; ++Axis)
+    {
+        Factor[Axis] = FMath::IsNearlyZero(Main.StartScale[Axis]) ? 1.0f : Scale[Axis] / Main.StartScale[Axis];
+    }
+    for (int32 Index = 1; Index < Drag.Entities.Num(); ++Index)
+    {
+        const FDraggedEntity& Other = Drag.Entities[Index];
+        if (!Other.Entity.IsValid())
+        {
+            continue;
+        }
+        const FVector Offset = Main.StartWorld.Rotation.Inverse().RotateVector(Other.StartWorld.Location - Main.StartWorld.Location);
+        SetWorldPlace(Other.Entity, Main.StartWorld.Location + Main.StartWorld.Rotation.RotateVector(Offset * Factor));
+        Other.Entity.EditComponent<FTransformComponent>().Local.Scale = Other.StartScale * Factor;
+    }
 }
 
 void FViewportEdits::HoverGizmo(FViewportData& Data, MEditor& Editor, const FViewportInput& Input, MEntity Entity,
@@ -110,21 +152,18 @@ void FViewportEdits::HoverGizmo(FViewportData& Data, MEditor& Editor, const FVie
     }
     FGizmoDrag Drag;
     Drag.Part = Data.Hovered;
-    Drag.Entities = {{Entity, Transform.World}};
+    Drag.Entities = {{Entity, Transform.World, Transform.Local.Scale}};
     Drag.Start = Mouse;
-    Drag.StartLocal = Transform.Local;
     Drag.Frame = Frame;
     Data.Drag = MoveTemp(Drag);
 
-    // A move carries the other selected entities along; one whose parent is selected too moves with its parent
-    if (Data.Tool == EViewportTool::Move)
+    // The other selected entities follow; one whose parent is selected too follows its parent
+    for (const MEntity Other : GetSelectionRoots(Editor))
     {
-        for (const MEntity Other : GetSelectionRoots(Editor))
+        if (Other != Entity)
         {
-            if (Other != Entity)
-            {
-                Data.Drag.Entities.Add({Other, Other.GetComponent<FTransformComponent>().World});
-            }
+            const FTransformComponent& Place = Other.GetComponent<FTransformComponent>();
+            Data.Drag.Entities.Add({Other, Place.World, Place.Local.Scale});
         }
     }
 }
@@ -214,7 +253,7 @@ FVector FViewportEdits::GetDragScale(const FViewportData& Data, FVector2 Mouse)
     const FGizmoDrag& Drag = Data.Drag;
     const FCameraView Camera = Pane.View.GetCameraView();
     const FVector Start = Drag.Entities[0].StartWorld.Location;
-    const FVector& StartScale = Drag.StartLocal.Scale;
+    const FVector& StartScale = Drag.Entities[0].StartScale;
     const int32 AxisIndex = FViewportGizmo::GetAxisIndex(Drag.Part);
     const float Length = FMath::Max(Drag.Frame.Length, 1.0e-3f);
     FVector Scale = StartScale;
