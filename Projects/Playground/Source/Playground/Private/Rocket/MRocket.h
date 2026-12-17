@@ -5,10 +5,7 @@
 #include "Math/FDoubleVector.h"
 #include "World/MBehavior.h"
 
-// A rocket that the player can fly to space and back. Put it on an entity with a Seat, a Body 3D of fixed rotation and a
-// Collider 3D, its feet at the entity. A child named Figure leans as it flies, and a child named Flame burns under it.
-// It hovers when no key is down, and its top speed grows with the height: slow at the ground, fast in the empty sky.
-// It knows the place where the game starts it as its pad, and flies back there by itself with the action FlyHome
+// A rocket the player can fly to space and back; needs a Seat and a Body 3D
 class MRocket final : public MBehavior
 {
 public: // Functions
@@ -19,7 +16,7 @@ public: // Functions
     void OnDisable() override;
     //~ End MBehavior
 
-    /** Flies until the next call: InSide along the ground, up to 1 long, and InUp from -1, down, to 1, up */
+    /** Flies until the next call: InSide along the ground, up to 1 long, and InUp -1 to 1 */
     void Fly(const FVector& InSide, float InUp);
 
     /** Flies back to the pad and lands, until Fly asks for something else */

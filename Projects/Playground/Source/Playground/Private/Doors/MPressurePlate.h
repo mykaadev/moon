@@ -4,8 +4,7 @@
 #include "World/FEntityRef.h"
 #include "World/MBehavior.h"
 
-// Opens a door while something stands on it: the player, or a crate. Put it on an entity with a Collider 3D that
-// is a sensor. The door is an entity with a Mover that does not loop
+// Opens a door while something stands on it; needs a sensor Collider 3D and a Mover
 class MPressurePlate final : public MBehavior
 {
 public: // Functions

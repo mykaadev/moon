@@ -3,7 +3,7 @@
 #include "CoreMinimal.h"
 #include "World/MBehavior.h"
 
-// Shows a text on the screen while the player is near. Put it on an entity with a Collider 3D that is a sensor
+// Shows a text on the screen while the player is near
 class MHint final : public MBehavior
 {
 public: // Functions

@@ -19,7 +19,7 @@ static constexpr float Approach = 0.8f;
 /** The slowest it lands, in centimeters per second */
 static constexpr float LandSpeed = 150.0f;
 
-/** How high above the pad it flies home at least, in centimeters, and for each centimeter of way left */
+/** How high above the pad it flies home at least, in centimeters */
 static constexpr float HomeHeight = 6000.0f;
 static constexpr float HomeClimb = 0.3f;
 

@@ -98,7 +98,7 @@ public: // Functions
         return true;
     }
 
-    /** Drives Cart to Point, in centimeters, until the number of coins found is Coins. False when it does not get there */
+    /** Drives Cart to Point, in centimeters, until Coins are found; false when it fails */
     [[nodiscard]] bool DriveTo(MCart& Cart, const FVector2& Point, int32 Coins)
     {
         const auto DriveOn = [this, &Cart, &Point, Coins]()

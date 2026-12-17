@@ -4,8 +4,7 @@
 #include "CoreMinimal.h"
 #include "World/MBehavior.h"
 
-// The pad that finishes the round when the player steps on it with all coins. Put it on an entity with a
-// Static Mesh and a Collider 3D that is a sensor. It changes its color when the last coin is found
+// The pad that finishes the round when the player steps on it with all coins
 class MGoal final : public MBehavior
 {
 public: // Functions

@@ -4,9 +4,7 @@
 #include "Input/InputTypes.h"
 #include "World/MBehavior.h"
 
-// A cart that the player can drive. Put it on an entity with a Seat, a Body 3D and a Collider 3D, with one child for each
-// wheel that has a Body 3D, a Collider 3D and a Wheel 3D. The action Move drives. Without a driver it brakes, so it stays
-// where it is
+// A cart the player can drive; needs a Seat, a Body 3D, a Collider 3D and wheel children
 class MCart final : public MBehavior
 {
 public: // Functions
@@ -16,7 +14,7 @@ public: // Functions
     void OnFixedUpdate(float FixedDeltaTime) override;
     //~ End MBehavior
 
-    /** Drives until the next call: InThrottle from -1, back, to 1, forward, and InSteer from -1, left, to 1, right */
+    /** Drives until the next call: InThrottle from -1 to 1 and InSteer from -1 to 1 */
     void Drive(float InThrottle, float InSteer);
 
 private: // Variables

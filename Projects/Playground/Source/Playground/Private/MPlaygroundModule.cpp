@@ -11,7 +11,7 @@
 #include "Round/MRound.h"
 #include "Seats/MSeat.h"
 
-// The game's module: registers its behaviors, its settings and the round, so the editor can add, show and save them
+// The game's module: registers its behaviors, settings and the round for the editor
 class MPlaygroundModule final : public MModule
 {
 public: // Functions

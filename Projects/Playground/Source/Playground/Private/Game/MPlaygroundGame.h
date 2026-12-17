@@ -4,8 +4,7 @@
 #include "CoreMinimal.h"
 #include "Input/InputTypes.h"
 
-// Playground: find the coins of the valley, then step on the pad in the middle. The level and its parts do the
-// work; this class draws the HUD, quits, and starts the next round
+// Playground: find the valley's coins, then step on the pad
 class MPlaygroundGame final : public MGame
 {
 public: // Functions

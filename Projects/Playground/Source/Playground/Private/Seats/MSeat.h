@@ -6,11 +6,7 @@
 #include "Input/InputTypes.h"
 #include "World/MBehavior.h"
 
-// The seat of something that the player can use, such as a cart or a rocket. The action Use gets the player in and out.
-// Give the entity a child with a Camera and a Follow Camera, switched off: the player sees through it from the seat
-//
-//     MSeat* const Seat = FindBehavior<MSeat>();
-//     if (Seat != nullptr && Seat->HasDriver())
+// The seat of something the player can use, such as a cart or rocket
 class MSeat final : public MBehavior
 {
 public: // Functions
@@ -90,6 +86,6 @@ private: // Variables
     /** True when the driver cannot get out */
     bool bLocked = false;
 
-    /** True when the player was near in the last frame, so one press never leaves one seat and enters the next */
+    /** True when the player was near in the last frame */
     bool bWasNear = false;
 };

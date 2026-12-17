@@ -4,8 +4,7 @@
 #include "CoreMinimal.h"
 #include "World/MBehavior.h"
 
-// A coin to find. Put it on an entity with a Collider 3D that is a sensor. Its picture is a child, so that the
-// picture can turn while the sensor stays still
+// A coin to find; needs a sensor Collider 3D, and its picture is a child that can turn
 class MCoin final : public MBehavior
 {
 public: // Functions

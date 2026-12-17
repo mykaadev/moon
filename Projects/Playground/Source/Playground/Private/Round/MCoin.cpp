@@ -28,7 +28,7 @@ void MCoin::OnTouchBegin(const FTouch3D& Touch)
         Sounds->Play(Sound);
     }
 
-    // Off at once: a cart touches it with its body and its wheels in the same step, and it counts one time
+    // Off at once: a cart touches it with body and wheels in one step, and it counts once
     GetEntity().SetActive(false);
     GetEntity().Destroy();
 }

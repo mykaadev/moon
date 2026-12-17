@@ -4,10 +4,7 @@
 #include "World/MSubsystem.h"
 #include "World/MWorld.h"
 
-// One round of the game, which each world makes for itself: the coins found, the time and the hint on the screen.
-// The parts of the level tell it what happens, and the HUD reads it
-//
-//     GetWorld().FindSubsystem<MRound>()->CollectCoin();
+// One round of the game, made per world: coins found, time and the on-screen hint
 class MRound final : public MSubsystem
 {
 public: // Functions
