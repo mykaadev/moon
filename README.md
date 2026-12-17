@@ -33,7 +33,7 @@
 moon is a game engine with its own editor, renderer and physics. You make a game in the editor, and add C++ code when you want more.
 
 <div align="center">
- <img src="Engine/Docs/Images/RocketNight.jpg" alt="A rocket in a valley at night, under the moon and the Milky Way, drawn by moon" width="750">
+ <img src="Engine/Docs/Images/Editor.png" alt="The editor, with a rocket in front of the sun" width="750">
 </div>
 
 ## 📦 Features
@@ -49,7 +49,7 @@ moon is a game engine with its own editor, renderer and physics. You make a game
 - **Insights**: A profiler that helps you debug performance.
 
 <div align="center">
- <a href="Engine/Docs/Images/Editor.png"><img src="Engine/Docs/Images/Editor.png" alt="The editor, with a rocket in front of the sun" height="125"></a>
+ <a href="Engine/Docs/Images/RocketNight.jpg"><img src="Engine/Docs/Images/RocketNight.jpg" alt="A rocket at night, under the moon and the Milky Way" height="125"></a>
  <a href="Engine/Docs/Images/LightShafts.jpg"><img src="Engine/Docs/Images/LightShafts.jpg" alt="Sunlight between tall trunks in fog" height="125"></a>
  <a href="Engine/Docs/Images/Sunset.jpg"><img src="Engine/Docs/Images/Sunset.jpg" alt="Clouds that glow at sunset" height="125"></a>
  <br>
