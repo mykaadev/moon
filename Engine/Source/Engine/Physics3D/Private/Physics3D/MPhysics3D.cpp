@@ -26,11 +26,11 @@ void MPhysics3D::RegisterComponents(MComponentRegistry& Types)
 
 void MPhysics3D::RegisterSubsystem(MComponentRegistry& Types)
 {
-    Types.RegisterSubsystem<MPhysics3D>({
-        .Group = ETickGroup::Physics,
-        .UsedWith = {&FReflection::GetStruct<FBody3DComponent>(), &FReflection::GetStruct<FCollider3DComponent>()},
-        .bInEditor = true,
-    });
+    FSubsystemType Type;
+    Type.Group = ETickGroup::Physics;
+    Type.UsedWith = {&FReflection::GetStruct<FBody3DComponent>(), &FReflection::GetStruct<FCollider3DComponent>()};
+    Type.bInEditor = true;
+    Types.RegisterSubsystem<MPhysics3D>(MoveTemp(Type));
 }
 
 MPhysics3D::MPhysics3D()
@@ -324,7 +324,7 @@ void MPhysics3D::ChangeBody(FBody& Body, const FBody3DComponent* Settings,
     // A new shape makes the shapes again, a scaled one included, and so does a mesh's collision at a new scale, from another
     // mesh, or on a body that stops or starts being static, which trades triangles for a hull; the material is set on the shapes there are
     const bool bMesh = NewCollider.IsSet() && NewCollider->Shape == ECollider3DShape::Mesh;
-    const FMeshKey MeshKey = bMesh ? MCollisions::GetMeshKey(Body.Entity, *NewCollider) : FMeshKey{};
+    const FMeshKey MeshKey = bMesh ? MCollisions::GetMeshKey(Body.Entity, *NewCollider) : FMeshKey();
     const bool bMeshChanged = bMesh
         && (Body.Transform.Scale != Scale || Body.MeshKey != MeshKey
             || (OldType == b3_staticBody) != (Type == b3_staticBody));
@@ -398,7 +398,7 @@ TArray<int32> MPhysics3D::FindMovedBodies()
         }
         FBody& Body = Bodies[*Index];
         const bool bDriven = Body.Settings->Type == EBody3DType::Kinematic && !Body.bTargeted
-            && (Body.Settings->Velocity != FVector{} || Body.Settings->AngularVelocity != FVector{});
+            && (Body.Settings->Velocity != FVector() || Body.Settings->AngularVelocity != FVector());
         if (Body.Settings->Type == EBody3DType::Dynamic || bDriven)
         {
             Moved.Add(*Index);

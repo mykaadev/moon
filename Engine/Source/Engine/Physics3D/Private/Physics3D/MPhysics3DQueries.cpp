@@ -34,16 +34,22 @@ TOptional<FHit3D> MPhysics3D::CastRay(const FVector& From, const FVector& To, ME
 TOptional<FHit3D> MPhysics3D::CastSphere(
     const FVector& From, const FVector& To, float Radius, MEntity Ignored, uint64 Layers) const
 {
-    const b3Vec3 Center{0.0f, 0.0f, 0.0f};
-    const b3ShapeProxy Ball{.points = &Center, .count = 1, .radius = FBox3D::ToMeters(Radius)};
+    const b3Vec3 Center = b3Vec3(0.0f, 0.0f, 0.0f);
+    b3ShapeProxy Ball;
+    Ball.points = &Center;
+    Ball.count = 1;
+    Ball.radius = FBox3D::ToMeters(Radius);
     return CastProxy(From, To, &Ball, Ignored, Layers);
 }
 
 TArray<MEntity> MPhysics3D::OverlapSphere(const FVector& Center, float Radius, uint64 Layers) const
 {
-    const b3Vec3 Middle{0.0f, 0.0f, 0.0f};
-    return OverlapProxy(
-        Center, b3ShapeProxy{.points = &Middle, .count = 1, .radius = FBox3D::ToMeters(Radius)}, Layers);
+    const b3Vec3 Middle = b3Vec3(0.0f, 0.0f, 0.0f);
+    b3ShapeProxy Ball;
+    Ball.points = &Middle;
+    Ball.count = 1;
+    Ball.radius = FBox3D::ToMeters(Radius);
+    return OverlapProxy(Center, Ball, Layers);
 }
 
 TArray<MEntity> MPhysics3D::OverlapBox(
@@ -55,7 +61,10 @@ TArray<MEntity> MPhysics3D::OverlapBox(
     {
         Corners[Corner] = FBox3D::ToMeters(Rotation.RotateVector((Size * 0.5f).GetBoxCorner(Corner)));
     }
-    return OverlapProxy(Center, b3ShapeProxy{.points = Corners.GetData(), .count = Corners.Num(), .radius = 0.0f}, Layers);
+    b3ShapeProxy Box;
+    Box.points = Corners.GetData();
+    Box.count = Corners.Num();
+    return OverlapProxy(Center, Box, Layers);
 }
 
 TOptional<FHit3D> MPhysics3D::CastProxy(
@@ -70,10 +79,12 @@ TOptional<FHit3D> MPhysics3D::CastProxy(
     {
         return {};
     }
-    return FHit3D{.Entity = Entity,
-        .Point = FBox3D::FromPosition(Origin, Cast.Point),
-        .Normal = FBox3D::FromDirection(Cast.Normal),
-        .Distance = Path.Length() * Cast.Fraction};
+    FHit3D Hit;
+    Hit.Entity = Entity;
+    Hit.Point = FBox3D::FromPosition(Origin, Cast.Point);
+    Hit.Normal = FBox3D::FromDirection(Cast.Normal);
+    Hit.Distance = Path.Length() * Cast.Fraction;
+    return Hit;
 }
 
 TArray<MEntity> MPhysics3D::OverlapProxy(const FVector& Center, const b3ShapeProxy& Proxy, uint64 Layers) const

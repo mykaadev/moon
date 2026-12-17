@@ -4,21 +4,18 @@ TEST_CASE("A body of several shapes begins and stops touching once, however many
 {
     // Two boxes and a ball, all resting on the ground at once
     FMeshData Mesh = MPhysics3DTest::MakeBoxes({{0.0f, 0.0f, 0.0f}}, 50.0f);
-    Mesh.Nodes.Add(
-        {.Name = "COL_Box_Ahead", .Transform = {.Location = {200.0f, 0.0f, 0.0f}, .Rotation = FQuat::Identity()}});
-    Mesh.Nodes.Add(
-        {.Name = "COL_Sphere_Behind", .Transform = {.Location = {-200.0f, 0.0f, 0.0f}, .Rotation = FQuat::Identity()}});
-    Mesh.Collision.Add({.Shape = EMeshCollisionShape::Box, .Node = -1, .Points = MPhysics3DTest::MakeCorners(50.0f)});
-    Mesh.Collision.Add({.Shape = EMeshCollisionShape::Box, .Node = 0, .Points = MPhysics3DTest::MakeCorners(50.0f)});
-    Mesh.Collision.Add(
-        {.Shape = EMeshCollisionShape::Sphere, .Node = 1, .Points = MPhysics3DTest::MakeBall(50.0f, 0.0f)});
+    MPhysics3DTest::AddNode(Mesh, "COL_Box_Ahead", {200.0f, 0.0f, 0.0f});
+    MPhysics3DTest::AddNode(Mesh, "COL_Sphere_Behind", {-200.0f, 0.0f, 0.0f});
+    MPhysics3DTest::AddPiece(Mesh, EMeshCollisionShape::Box, MPhysics3DTest::MakeCorners(50.0f));
+    MPhysics3DTest::AddPiece(Mesh, EMeshCollisionShape::Box, MPhysics3DTest::MakeCorners(50.0f), 0);
+    MPhysics3DTest::AddPiece(Mesh, EMeshCollisionShape::Sphere, MPhysics3DTest::MakeBall(50.0f, 0.0f), 1);
     const FAssetId Cart = FAssetId::New();
     const MPhysics3DTest Test({0.0f, 0.0f, -980.0f});
     Test.Loader->AddMeshData(Cart, MoveTemp(Mesh));
     const MEntity Ground = Test.MakeGround();
     const MEntity Body = Test.Make("Cart", {0.0f, 0.0f, 100.0f});
     Body.AddComponent<FBody3DComponent>();
-    Body.AddComponent<FCollider3DComponent>({.Shape = ECollider3DShape::Mesh, .Mesh = Cart});
+    Body.AddComponent(MPhysics3DTest::MakeMeshCollider(Cart));
     MPhysics3DTestGate& Bumper = Body.AddBehavior<MPhysics3DTestGate>();
     Test.Step(60);
     CHECK(Test.Physics.GetShapeCount(Body) == 3);
@@ -41,12 +38,12 @@ TEST_CASE("Behaviors hear touches begin and end: two bodies, and a body that goe
 {
     const MPhysics3DTest Test;
     const MEntity Zone = Test.Make("Zone", {200.0f, 0.0f, 0.0f});
-    Zone.AddComponent<FCollider3DComponent>({.Radius = 60.0f, .bSensor = true});
+    Zone.AddComponent(MPhysics3DTest::MakeSensorCollider(60.0f));
     const MEntity Rover = Test.Make("Rover", {0.0f, 0.0f, 0.0f});
-    Rover.AddComponent<FBody3DComponent>({.Velocity = {600.0f, 0.0f, 0.0f}});
-    Rover.AddComponent<FCollider3DComponent>({.Radius = 20.0f});
+    Rover.AddComponent<FBody3DComponent>().Velocity = {600.0f, 0.0f, 0.0f};
+    Rover.AddComponent<FCollider3DComponent>().Radius = 20.0f;
     const MEntity Wall = Test.Make("Wall", {800.0f, 0.0f, 0.0f});
-    Wall.AddComponent<FCollider3DComponent>({.Shape = ECollider3DShape::Box, .Size = {100.0f, 1000.0f, 1000.0f}});
+    Wall.AddComponent(MPhysics3DTest::MakeBoxCollider({100.0f, 1000.0f, 1000.0f}));
     MPhysics3DTestGate& Gate = Zone.AddBehavior<MPhysics3DTestGate>();
     MPhysics3DTestGate& Bumper = Rover.AddBehavior<MPhysics3DTestGate>();
 
@@ -81,10 +78,10 @@ TEST_CASE(
 {
     const MPhysics3DTest Test;
     const MEntity Zone = Test.Make("Zone", {});
-    Zone.AddComponent<FCollider3DComponent>({.Radius = 100.0f, .bSensor = true});
+    Zone.AddComponent(MPhysics3DTest::MakeSensorCollider(100.0f));
     const MEntity Ball = Test.Make("Ball", {});
     Ball.AddComponent<FBody3DComponent>();
-    Ball.AddComponent<FCollider3DComponent>({.Radius = 20.0f});
+    Ball.AddComponent<FCollider3DComponent>().Radius = 20.0f;
     MPhysics3DTestGate& Gate = Zone.AddBehavior<MPhysics3DTestGate>();
     Test.Step(2);
     CHECK(Gate.Entered == 1);
@@ -111,9 +108,9 @@ TEST_CASE("Ray and sphere casts hit the first collider, and overlaps find collid
     const MPhysics3DTest Test;
     const MEntity Ground = Test.MakeGround();
     const MEntity Ball = Test.Make("Ball", {0.0f, 0.0f, 100.0f});
-    Ball.AddComponent<FCollider3DComponent>({.Radius = 50.0f});
+    Ball.AddComponent<FCollider3DComponent>().Radius = 50.0f;
     const MEntity Zone = Test.Make("Zone", {0.0f, 0.0f, 500.0f});
-    Zone.AddComponent<FCollider3DComponent>({.Radius = 50.0f, .bSensor = true});
+    Zone.AddComponent(MPhysics3DTest::MakeSensorCollider(50.0f));
     Test.Step();
 
     const TOptional<FHit3D> Hit = Test.Physics.CastRay({0.0f, 0.0f, 1000.0f}, {0.0f, 0.0f, -1000.0f});
@@ -145,7 +142,10 @@ TEST_CASE("Casts and overlaps meet only the layers they ask for, and a layer cha
     const MPhysics3DTest Test;
     const MEntity Ground = Test.MakeGround();
     const MEntity Rover = Test.Make("Rover", {0.0f, 0.0f, 100.0f});
-    Rover.AddComponent<FCollider3DComponent>({.Radius = 50.0f, .Layer = "Vehicle"});
+    FCollider3DComponent Collider;
+    Collider.Radius = 50.0f;
+    Collider.Layer = "Vehicle";
+    Rover.AddComponent(Collider);
     Test.Step();
     CHECK(Test.Physics.GetLayerMask("Default") == 1);
     CHECK(Test.Physics.GetLayerMask("Vehicle") == 2);
@@ -180,7 +180,10 @@ TEST_CASE("Only colliders give layers their bits: a query of a name no collider 
     for (int32 Layer = 1; Layer <= MPhysics3D::MaxLayers; ++Layer)
     {
         const MEntity Entity = Test.Make("Ball", {static_cast<float>(Layer) * 200.0f, 0.0f, 0.0f});
-        Entity.AddComponent<FCollider3DComponent>({.Radius = 50.0f, .Layer = FString::Format("Layer{}", Layer)});
+        FCollider3DComponent Collider;
+        Collider.Radius = 50.0f;
+        Collider.Layer = FString::Format("Layer{}", Layer);
+        Entity.AddComponent(Collider);
     }
     CHECK(Test.Physics.GetLayerMask("Ghost") == 0);
     Test.Step();
@@ -206,11 +209,11 @@ TEST_CASE("Only bodies with Body 3D Events report touches, from the middle of wh
     const MEntity Ground = Test.MakeGround();
     const MEntity Crate = Test.Make("Crate", {300.0f, 0.0f, 100.0f});
     Crate.AddComponent<FBody3DComponent>();
-    Crate.AddComponent<FCollider3DComponent>({.Shape = ECollider3DShape::Box, .Size = {100.0f, 100.0f, 100.0f}});
+    Crate.AddComponent(MPhysics3DTest::MakeBoxCollider({100.0f, 100.0f, 100.0f}));
     Crate.AddComponent<FBody3DEvents>();
     const MEntity Ball = Test.Make("Ball", {-300.0f, 0.0f, 100.0f});
     Ball.AddComponent<FBody3DComponent>();
-    Ball.AddComponent<FCollider3DComponent>({.Radius = 50.0f});
+    Ball.AddComponent<FCollider3DComponent>().Radius = 50.0f;
 
     // The crate lands flat: its touch is at the middle of its face, not at a corner
     TOptional<FContact3D> Landed;

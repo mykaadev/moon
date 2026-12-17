@@ -332,7 +332,7 @@ TEST_CASE("Physics3D - an impulse changes a body's velocity by itself over the m
     CHECK(Crate.GetComponent<FBody3DComponent>().Velocity.X == doctest::Approx(100.0f));
 
     // To the side of the middle it turns too: forward at the right edge turns it from right toward back, below zero
-    Test.Physics.AddImpulseAt(Crate, {100000.0f, 0.0f, 0.0f}, MPhysics3DTest::GetLocation(Crate) + FVector{0.0f, 50.0f, 0.0f});
+    Test.Physics.AddImpulseAt(Crate, {100000.0f, 0.0f, 0.0f}, MPhysics3DTest::GetLocation(Crate) + FVector(0.0f, 50.0f, 0.0f));
     Test.Step();
     CHECK(Crate.GetComponent<FBody3DComponent>().AngularVelocity.Z < -10.0f);
 }
@@ -359,7 +359,7 @@ TEST_CASE("Physics3D - a force pushes a sleeping body for as long as it is given
     for (int32 Step = 0; Step < 10; ++Step)
     {
         Test.Physics.AddForceAt(
-            Crate, {120000.0f, 0.0f, 0.0f}, MPhysics3DTest::GetLocation(Crate) + FVector{0.0f, 50.0f, 0.0f});
+            Crate, {120000.0f, 0.0f, 0.0f}, MPhysics3DTest::GetLocation(Crate) + FVector(0.0f, 50.0f, 0.0f));
         Test.Step();
     }
     CHECK(Crate.GetComponent<FBody3DComponent>().Velocity.X == doctest::Approx(20.0f).epsilon(0.02));

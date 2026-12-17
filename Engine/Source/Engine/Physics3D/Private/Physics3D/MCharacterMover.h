@@ -23,7 +23,7 @@ public: // Types
         FVector Point;
 
         /** The direction the shape's surface faces there, of length 1 */
-        FVector Normal{0.0f, 0.0f, 1.0f};
+        FVector Normal = FVector(0.0f, 0.0f, 1.0f);
     };
 
 public: // Functions
@@ -115,10 +115,10 @@ private: // Variables
     FCharacterMove3D Move;
 
     /** The capsule around its middle, in meters */
-    b3Capsule Capsule{};
+    b3Capsule Capsule = b3Capsule();
 
     /** The shapes on the layers that stop it */
-    b3QueryFilter Filter{};
+    b3QueryFilter Filter = b3QueryFilter();
 
     /** The least upward part of the direction of a surface it can stand on */
     float StandableUp = 0.0f;

@@ -8,7 +8,7 @@
 #include <box3d/box3d.h>
 
 /** The log category of the 3D physics */
-inline constexpr FLogCategory LogPhysics3D{"Physics3D"};
+inline constexpr FLogCategory LogPhysics3D = FLogCategory("Physics3D");
 
 // Between the engine's measures and the physics': centimeters and meters, degrees and
 // radians, positions relative to the engine's origin and world positions in double precision.
@@ -27,8 +27,8 @@ public: // Types
 
         /** The closest hit so far: the shape, where, which way, and how far along, from 0 to 1 */
         b3ShapeId Shape = b3_nullShapeId;
-        b3Pos Point{};
-        b3Vec3 Normal{};
+        b3Pos Point = b3Pos();
+        b3Vec3 Normal = b3Vec3();
         float Fraction = 1.0f;
     };
 

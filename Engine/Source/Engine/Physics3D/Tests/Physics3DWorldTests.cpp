@@ -4,15 +4,20 @@ TEST_CASE("Shifting the origin keeps bodies, velocities and touches, and bodies 
 {
     // A ball rests on the ground a kilometer out, and another rolls along it
     const MPhysics3DTest Test({0.0f, 0.0f, -162.0f});
-    const FVector Out{100000.0f, 0.0f, 0.0f};
-    const MEntity Ground = Test.Make("Ground", Out + FVector{0.0f, 0.0f, -50.0f});
-    Ground.AddComponent<FCollider3DComponent>({.Shape = ECollider3DShape::Box, .Size = {10000.0f, 10000.0f, 100.0f}});
-    const MEntity Ball = Test.Make("Ball", Out + FVector{0.0f, 0.0f, 50.0f});
+    const FVector Out = FVector(100000.0f, 0.0f, 0.0f);
+    const MEntity Ground = Test.Make("Ground", Out + FVector(0.0f, 0.0f, -50.0f));
+    Ground.AddComponent(MPhysics3DTest::MakeBoxCollider({10000.0f, 10000.0f, 100.0f}));
+    const MEntity Ball = Test.Make("Ball", Out + FVector(0.0f, 0.0f, 50.0f));
     Ball.AddComponent<FBody3DComponent>();
-    Ball.AddComponent<FCollider3DComponent>({.Radius = 50.0f});
-    const MEntity Puck = Test.Make("Puck", Out + FVector{0.0f, 1000.0f, 20.0f});
-    Puck.AddComponent<FBody3DComponent>({.Velocity = {100.0f, 0.0f, 0.0f}, .bFixedRotation = true});
-    Puck.AddComponent<FCollider3DComponent>({.Shape = ECollider3DShape::Box, .Size = {40.0f, 40.0f, 40.0f}, .Friction = 0.0f});
+    Ball.AddComponent<FCollider3DComponent>().Radius = 50.0f;
+    const MEntity Puck = Test.Make("Puck", Out + FVector(0.0f, 1000.0f, 20.0f));
+    FBody3DComponent Sliding;
+    Sliding.Velocity = {100.0f, 0.0f, 0.0f};
+    Sliding.bFixedRotation = true;
+    Puck.AddComponent(Sliding);
+    FCollider3DComponent Slippery = MPhysics3DTest::MakeBoxCollider({40.0f, 40.0f, 40.0f});
+    Slippery.Friction = 0.0f;
+    Puck.AddComponent(Slippery);
     MPhysics3DTestGate& Gate = Ball.AddBehavior<MPhysics3DTestGate>();
     Test.Step(120);
     REQUIRE(Test.Physics.IsTouching(Ball, Ground));
@@ -39,7 +44,7 @@ TEST_CASE("Shifting the origin keeps bodies, velocities and touches, and bodies 
     const MEntity Far = Test.Make("Far", {0.0f, -1000.0f, 300.0f});
     Far.AddComponent<FBody3DComponent>();
     Far.AddComponent<FBody3DEvents>();
-    Far.AddComponent<FCollider3DComponent>({.Radius = 50.0f});
+    Far.AddComponent<FCollider3DComponent>().Radius = 50.0f;
     Test.Step(600);
     CHECK(MPhysics3DTest::GetLocation(Far).Z == doctest::Approx(50.0f).epsilon(0.01));
     CHECK(FMath::Abs(MPhysics3DTest::GetLocation(Far).X) < 0.1f);
@@ -57,10 +62,10 @@ TEST_CASE("The physics' debug categories draw 3D lines: colliders from their com
     World->AddSubsystem<MPhysics3D>(ETickGroup::Physics);
     const MEntity Wall = World->CreateEntity("Wall");
     Wall.AddComponent<FTransformComponent>();
-    Wall.AddComponent<FCollider3DComponent>({.Shape = ECollider3DShape::Box});
+    Wall.AddComponent<FCollider3DComponent>().Shape = ECollider3DShape::Box;
     const MEntity Zone = World->CreateEntity("Zone");
     Zone.AddComponent<FTransformComponent>();
-    Zone.AddComponent<FCollider3DComponent>({.bSensor = true});
+    Zone.AddComponent<FCollider3DComponent>().bSensor = true;
     World->RefreshTransforms();
     TArray<FDebugShape> Shapes;
     FPhysics3DDebug::AddColliderShapes(Debug, *World, 1.0f, Shapes);
@@ -82,7 +87,7 @@ TEST_CASE("The physics' debug categories draw 3D lines: colliders from their com
     const MEntity Probe = World->CreateEntity("Probe");
     Probe.AddComponent<FTransformComponent>();
     Probe.EditComponent<FTransformComponent>().Local.Location = {0.0f, 1000.0f, 0.0f};
-    Probe.AddComponent<FBody3DComponent>({.Velocity = {100.0f, 0.0f, 0.0f}});
+    Probe.AddComponent<FBody3DComponent>().Velocity = {100.0f, 0.0f, 0.0f};
     Debug.SetShown(MDebugCategories::Velocities, true);
     World->FixedUpdate(1.0f / 60.0f);
     bool bVelocity = false;
@@ -119,7 +124,7 @@ TEST_CASE("The physics gives the same result, to the bit, with workers and witho
                     static_cast<float>((Index / 10) % 10) * 60.0f - 300.0f,
                     100.0f + static_cast<float>(Index / 100) * 70.0f});
             Ball.AddComponent<FBody3DComponent>();
-            Ball.AddComponent<FCollider3DComponent>({.Radius = 25.0f + static_cast<float>(Index % 3)});
+            Ball.AddComponent<FCollider3DComponent>().Radius = 25.0f + static_cast<float>(Index % 3);
             Balls.Add(Ball);
         }
         Test.Step(120);
@@ -159,10 +164,10 @@ TEST_CASE("The collision of many meshes is made on workers before the first step
                 Mesh, MPhysics3DTest::MakeBoxes({{-Half * 2.0f, 0.0f, 0.0f}, {Half * 2.0f, 0.0f, 0.0f}}, Half));
             const float X = static_cast<float>(Index) * 500.0f;
             const MEntity Still = Test.Make("Still", {X, 0.0f, 0.0f});
-            Still.AddComponent<FCollider3DComponent>({.Shape = ECollider3DShape::Mesh, .Mesh = Mesh});
+            Still.AddComponent(MPhysics3DTest::MakeMeshCollider(Mesh));
             const MEntity Fall = Test.Make("Fall", {X, 2000.0f, 0.0f});
             Fall.AddComponent<FBody3DComponent>();
-            Fall.AddComponent<FCollider3DComponent>({.Shape = ECollider3DShape::Mesh, .Mesh = Mesh});
+            Fall.AddComponent(MPhysics3DTest::MakeMeshCollider(Mesh));
             Falling.Add(Fall);
         }
         Test.Step();
@@ -207,7 +212,7 @@ TEST_CASE(
         const MEntity Box = Test.Make("Box",
             {static_cast<float>(Index % 200) * 200.0f - 20000.0f, static_cast<float>(Index / 200) * 200.0f - 10000.0f,
                 -1000.0f});
-        Box.AddComponent<FCollider3DComponent>({.Shape = ECollider3DShape::Box, .Size = {100.0f, 100.0f, 100.0f}});
+        Box.AddComponent(MPhysics3DTest::MakeBoxCollider({100.0f, 100.0f, 100.0f}));
     }
     for (int32 Index = 0; Index < 300; ++Index)
     {
@@ -215,7 +220,7 @@ TEST_CASE(
             {static_cast<float>(Index % 20) * 150.0f - 1500.0f, static_cast<float>(Index / 20) * 150.0f - 1100.0f,
                 100.0f});
         Ball.AddComponent<FBody3DComponent>();
-        Ball.AddComponent<FCollider3DComponent>({.Radius = 25.0f});
+        Ball.AddComponent<FCollider3DComponent>().Radius = 25.0f;
     }
     const uint64 Start = FTrace::Now();
     Test.Step();

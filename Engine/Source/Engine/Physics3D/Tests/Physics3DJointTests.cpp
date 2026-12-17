@@ -8,21 +8,27 @@ TEST_CASE("Wheels on a rover's body spin with their motor and drive it forward, 
         Test.MakeGround();
         const MEntity Rover = Test.Make("Rover", {0.0f, 0.0f, 60.0f});
         Rover.AddComponent<FBody3DComponent>();
-        Rover.AddComponent<FCollider3DComponent>(
-            {.Shape = ECollider3DShape::Box, .Size = {200.0f, 120.0f, 30.0f}, .Density = 200.0f});
+        FCollider3DComponent Chassis = MPhysics3DTest::MakeBoxCollider({200.0f, 120.0f, 30.0f});
+        Chassis.Density = 200.0f;
+        Rover.AddComponent(Chassis);
+        FCollider3DComponent Tire;
+        Tire.Radius = 30.0f;
+        Tire.Density = 500.0f;
+        Tire.Friction = 1.0f;
+        FWheel3DComponent Driven;
+        Driven.MotorSpeed = 360.0f;
+        Driven.MaxMotorTorque = 100.0f;
         TArray<MEntity> Wheels;
-        for (const FVector Place : {FVector{70.0f, 80.0f, -25.0f}, FVector{70.0f, -80.0f, -25.0f},
-                 FVector{-70.0f, 80.0f, -25.0f}, FVector{-70.0f, -80.0f, -25.0f}})
+        for (const FVector Place : {FVector(70.0f, 80.0f, -25.0f), FVector(70.0f, -80.0f, -25.0f),
+                 FVector(-70.0f, 80.0f, -25.0f), FVector(-70.0f, -80.0f, -25.0f)})
         {
             const MEntity Wheel = Test.Make("Wheel", Place);
             CHECK(Wheel.SetParent(Rover));
             Wheel.AddComponent<FBody3DComponent>();
-            Wheel.AddComponent<FCollider3DComponent>({.Radius = 30.0f, .Density = 500.0f, .Friction = 1.0f});
-            const bool bFront = Place.X > 0.0f;
-            Wheel.AddComponent<FWheel3DComponent>({.MotorSpeed = 360.0f,
-                .MaxMotorTorque = 100.0f,
-                .bSteering = bFront,
-                .SteeringAngle = bSteer && bFront ? 20.0f : 0.0f});
+            Wheel.AddComponent(Tire);
+            Driven.bSteering = Place.X > 0.0f;
+            Driven.SteeringAngle = bSteer && Driven.bSteering ? 20.0f : 0.0f;
+            Wheel.AddComponent(Driven);
             Wheels.Add(Wheel);
         }
         Test.Step(180);
@@ -34,10 +40,12 @@ TEST_CASE("Wheels on a rover's body spin with their motor and drive it forward, 
             FVector WheelOffset;
         };
         const FTransform Body = Rover.ComputeWorldTransform();
-        return FResult{.Location = Body.Location,
-            .Facing = Body.Rotation.RotateVector(FVector::Forward()),
-            .Spin = Test.Physics.GetWheelSpinSpeed(Wheels[2]),
-            .WheelOffset = Wheels[2].GetComponent<FTransformComponent>().Local.Location};
+        FResult Result;
+        Result.Location = Body.Location;
+        Result.Facing = Body.Rotation.RotateVector(FVector::Forward());
+        Result.Spin = Test.Physics.GetWheelSpinSpeed(Wheels[2]);
+        Result.WheelOffset = Wheels[2].GetComponent<FTransformComponent>().Local.Location;
+        return Result;
     };
 
     // Straight on: 360 degrees a second on wheels of 30 cm radius is about 188 cm/s
@@ -66,17 +74,25 @@ TEST_CASE("A wheel's motor torque changes every step without moving where the wh
         Test.MakeGround();
         const MEntity Rover = Test.Make("Rover", {0.0f, 0.0f, 60.0f});
         Rover.AddComponent<FBody3DComponent>();
-        Rover.AddComponent<FCollider3DComponent>(
-            {.Shape = ECollider3DShape::Box, .Size = {200.0f, 120.0f, 30.0f}, .Density = 200.0f});
+        FCollider3DComponent Chassis = MPhysics3DTest::MakeBoxCollider({200.0f, 120.0f, 30.0f});
+        Chassis.Density = 200.0f;
+        Rover.AddComponent(Chassis);
+        FCollider3DComponent Tire;
+        Tire.Radius = 30.0f;
+        Tire.Density = 500.0f;
+        Tire.Friction = 1.0f;
+        FWheel3DComponent Driven;
+        Driven.MotorSpeed = 360.0f;
+        Driven.MaxMotorTorque = 100.0f;
         TArray<MEntity> Wheels;
-        for (const FVector Place : {FVector{70.0f, 80.0f, -25.0f}, FVector{70.0f, -80.0f, -25.0f},
-                 FVector{-70.0f, 80.0f, -25.0f}, FVector{-70.0f, -80.0f, -25.0f}})
+        for (const FVector Place : {FVector(70.0f, 80.0f, -25.0f), FVector(70.0f, -80.0f, -25.0f),
+                 FVector(-70.0f, 80.0f, -25.0f), FVector(-70.0f, -80.0f, -25.0f)})
         {
             const MEntity Wheel = Test.Make("Wheel", Place);
             CHECK(Wheel.SetParent(Rover));
             Wheel.AddComponent<FBody3DComponent>();
-            Wheel.AddComponent<FCollider3DComponent>({.Radius = 30.0f, .Density = 500.0f, .Friction = 1.0f});
-            Wheel.AddComponent<FWheel3DComponent>({.MotorSpeed = 360.0f, .MaxMotorTorque = 100.0f});
+            Wheel.AddComponent(Tire);
+            Wheel.AddComponent(Driven);
             Wheels.Add(Wheel);
         }
         for (int32 Step = 0; Step < 180; ++Step)
@@ -87,7 +103,7 @@ TEST_CASE("A wheel's motor torque changes every step without moving where the wh
             }
             Test.Step();
         }
-        return FVector2{MPhysics3DTest::GetLocation(Rover).Z, Wheels[2].GetComponent<FTransformComponent>().Local.Location.Z};
+        return FVector2(MPhysics3DTest::GetLocation(Rover).Z, Wheels[2].GetComponent<FTransformComponent>().Local.Location.Z);
     };
 
     // The suspension holds the rover at the same height either way: the wheels stay where they were put
@@ -104,27 +120,34 @@ TEST_CASE("A hinge to the world swings about its axis and keeps its pivot; limit
     {
         const MEntity Arm = Test.Make("Arm", {0.0f, 0.0f, 300.0f});
         Arm.AddComponent<FBody3DComponent>();
-        Arm.AddComponent<FCollider3DComponent>(
-            {.Shape = ECollider3DShape::Box, .Size = {100.0f, 10.0f, 10.0f}, .Offset = {50.0f, 0.0f, 0.0f}});
-        Arm.AddComponent<FJoint3DComponent>(Joint);
+        FCollider3DComponent Ahead = MPhysics3DTest::MakeBoxCollider({100.0f, 10.0f, 10.0f});
+        Ahead.Offset = {50.0f, 0.0f, 0.0f};
+        Arm.AddComponent(Ahead);
+        Arm.AddComponent(Joint);
         return Arm;
     };
 
     // Free: it swings down, and its pivot stays where it was
     {
         const MPhysics3DTest Test({0.0f, 0.0f, -980.0f});
-        const MEntity Arm = MakeArm(Test, {.Axis = FVector::Right()});
+        FJoint3DComponent Free;
+        Free.Axis = FVector::Right();
+        const MEntity Arm = MakeArm(Test, Free);
         Test.Step(30);
         const FTransform Placed = Arm.ComputeWorldTransform();
-        CHECK((Placed.Location - FVector{0.0f, 0.0f, 300.0f}).Length() < 1.0f);
+        CHECK((Placed.Location - FVector(0.0f, 0.0f, 300.0f)).Length() < 1.0f);
         CHECK(Placed.Rotation.RotateVector(FVector::Forward()).Z < -0.5f);
     }
 
     // Limited to 30 degrees down, it stops there
     {
         const MPhysics3DTest Test({0.0f, 0.0f, -980.0f});
-        const MEntity Arm =
-            MakeArm(Test, {.Axis = FVector::Right(), .bLimited = true, .LowerAngle = -30.0f, .UpperAngle = 30.0f});
+        FJoint3DComponent Limited;
+        Limited.Axis = FVector::Right();
+        Limited.bLimited = true;
+        Limited.LowerAngle = -30.0f;
+        Limited.UpperAngle = 30.0f;
+        const MEntity Arm = MakeArm(Test, Limited);
         Test.Step(120);
         const float Down = FMath::RadiansToDegrees(
             FMath::Asin(-Arm.ComputeWorldTransform().Rotation.RotateVector(FVector::Forward()).Z));
@@ -134,11 +157,15 @@ TEST_CASE("A hinge to the world swings about its axis and keeps its pivot; limit
     // Without gravity, a motor of 90 degrees a second about up turns forward toward right in a second
     {
         const MPhysics3DTest Test;
-        const MEntity Arm = MakeArm(Test, {.Axis = FVector::Up(), .MotorSpeed = 90.0f, .MaxMotorTorque = 1000.0f});
+        FJoint3DComponent Driven;
+        Driven.Axis = FVector::Up();
+        Driven.MotorSpeed = 90.0f;
+        Driven.MaxMotorTorque = 1000.0f;
+        const MEntity Arm = MakeArm(Test, Driven);
         Test.Step(60);
         const FTransform Placed = Arm.ComputeWorldTransform();
         CHECK(Placed.Rotation.RotateVector(FVector::Forward()).Y > 0.98f);
-        CHECK((Placed.Location - FVector{0.0f, 0.0f, 300.0f}).Length() < 1.0f);
+        CHECK((Placed.Location - FVector(0.0f, 0.0f, 300.0f)).Length() < 1.0f);
 
         // A new speed turns it back, on the same joint
         Arm.EditComponent<FJoint3DComponent>().MotorSpeed = -90.0f;
@@ -154,13 +181,19 @@ TEST_CASE("A hinge's axis and limits are in the entity's own frame, under a turn
     const MEntity Base = Test.Make("Base", {0.0f, 0.0f, 300.0f});
     Base.EditComponent<FTransformComponent>().Local.Rotation =
         FQuat::FromAxisAngle(FVector::Up(), FMath::DegreesToRadians(90.0f));
-    Base.AddComponent<FCollider3DComponent>({.Radius = 5.0f});
+    Base.AddComponent<FCollider3DComponent>().Radius = 5.0f;
     const MEntity Arm = Test.Make("Arm", {});
     CHECK(Arm.SetParent(Base));
     Arm.AddComponent<FBody3DComponent>();
-    Arm.AddComponent<FCollider3DComponent>(
-        {.Shape = ECollider3DShape::Box, .Size = {100.0f, 10.0f, 10.0f}, .Offset = {50.0f, 0.0f, 0.0f}});
-    Arm.AddComponent<FJoint3DComponent>({.Axis = FVector::Right(), .bLimited = true, .LowerAngle = -30.0f, .UpperAngle = 30.0f});
+    FCollider3DComponent OutAhead = MPhysics3DTest::MakeBoxCollider({100.0f, 10.0f, 10.0f});
+    OutAhead.Offset = {50.0f, 0.0f, 0.0f};
+    Arm.AddComponent(OutAhead);
+    FJoint3DComponent Limited;
+    Limited.Axis = FVector::Right();
+    Limited.bLimited = true;
+    Limited.LowerAngle = -30.0f;
+    Limited.UpperAngle = 30.0f;
+    Arm.AddComponent(Limited);
     Test.Step(120);
 
     // It stops 30 degrees down, still in the plane of the base's forward, with its pivot in place
@@ -168,8 +201,8 @@ TEST_CASE("A hinge's axis and limits are in the entity's own frame, under a turn
     const FVector Ahead = Placed.Rotation.RotateVector(FVector::Forward());
     const FVector BaseAhead = Base.ComputeWorldTransform().Rotation.RotateVector(FVector::Forward());
     CHECK(FMath::RadiansToDegrees(FMath::Asin(-Ahead.Z)) == doctest::Approx(30.0f).epsilon(0.08));
-    CHECK(FVector::DotProduct(FVector{Ahead.X, Ahead.Y, 0.0f}.GetSafeNormal(), BaseAhead) > 0.99f);
-    CHECK((Placed.Location - FVector{0.0f, 0.0f, 300.0f}).Length() < 1.0f);
+    CHECK(FVector::DotProduct(FVector(Ahead.X, Ahead.Y, 0.0f).GetSafeNormal(), BaseAhead) > 0.99f);
+    CHECK((Placed.Location - FVector(0.0f, 0.0f, 300.0f)).Length() < 1.0f);
 }
 
 TEST_CASE("A fixed joint holds a body on its parent's body, or on another entity's, and lets go when it goes")
@@ -178,29 +211,32 @@ TEST_CASE("A fixed joint holds a body on its parent's body, or on another entity
     {
         const MPhysics3DTest Test;
         const MEntity Cart = Test.Make("Cart", {});
-        Cart.AddComponent<FBody3DComponent>({.Velocity = {100.0f, 0.0f, 50.0f}});
-        Cart.AddComponent<FCollider3DComponent>({.Shape = ECollider3DShape::Box});
+        Cart.AddComponent<FBody3DComponent>().Velocity = {100.0f, 0.0f, 50.0f};
+        Cart.AddComponent<FCollider3DComponent>().Shape = ECollider3DShape::Box;
         const MEntity Load = Test.Make("Load", {0.0f, 0.0f, 100.0f});
         CHECK(Load.SetParent(Cart));
-        Load.AddComponent<FBody3DComponent>({.Velocity = {100.0f, 0.0f, 50.0f}});
-        Load.AddComponent<FCollider3DComponent>({.Shape = ECollider3DShape::Box, .Size = {50.0f, 50.0f, 50.0f}});
-        Load.AddComponent<FJoint3DComponent>({.Type = EJoint3DType::Fixed});
+        Load.AddComponent<FBody3DComponent>().Velocity = {100.0f, 0.0f, 50.0f};
+        Load.AddComponent(MPhysics3DTest::MakeBoxCollider({50.0f, 50.0f, 50.0f}));
+        Load.AddComponent<FJoint3DComponent>().Type = EJoint3DType::Fixed;
         Test.Step(60);
         CHECK(MPhysics3DTest::GetLocation(Cart).X > 90.0f);
-        CHECK((Load.GetComponent<FTransformComponent>().Local.Location - FVector{0.0f, 0.0f, 100.0f}).Length() < 1.0f);
+        CHECK((Load.GetComponent<FTransformComponent>().Local.Location - FVector(0.0f, 0.0f, 100.0f)).Length() < 1.0f);
     }
 
     // On a post that Other names, under gravity: the sign hangs where it was put, until the post goes
     const MPhysics3DTest Test({0.0f, 0.0f, -980.0f});
     const MEntity Post = Test.Make("Post", {0.0f, 0.0f, 200.0f});
     Post.SetId(FEntityId::New());
-    Post.AddComponent<FCollider3DComponent>({.Shape = ECollider3DShape::Box, .Size = {10.0f, 10.0f, 400.0f}});
+    Post.AddComponent(MPhysics3DTest::MakeBoxCollider({10.0f, 10.0f, 400.0f}));
     const MEntity Sign = Test.Make("Sign", {30.0f, 0.0f, 300.0f});
     Sign.AddComponent<FBody3DComponent>();
-    Sign.AddComponent<FCollider3DComponent>({.Shape = ECollider3DShape::Box, .Size = {40.0f, 4.0f, 30.0f}});
-    Sign.AddComponent<FJoint3DComponent>({.Type = EJoint3DType::Fixed, .Other = FEntityRef::To(Post)});
+    Sign.AddComponent(MPhysics3DTest::MakeBoxCollider({40.0f, 4.0f, 30.0f}));
+    FJoint3DComponent Held;
+    Held.Type = EJoint3DType::Fixed;
+    Held.Other = FEntityRef::To(Post);
+    Sign.AddComponent(Held);
     Test.Step(60);
-    CHECK((MPhysics3DTest::GetLocation(Sign) - FVector{30.0f, 0.0f, 300.0f}).Length() < 1.0f);
+    CHECK((MPhysics3DTest::GetLocation(Sign) - FVector(30.0f, 0.0f, 300.0f)).Length() < 1.0f);
     Post.Destroy();
     Test.Step(30);
     CHECK(MPhysics3DTest::GetLocation(Sign).Z < 250.0f);
@@ -213,18 +249,21 @@ TEST_CASE("A joint whose other entity has no body yet waits, and holds once that
     Post.SetId(FEntityId::New());
     const MEntity Sign = Test.Make("Sign", {30.0f, 0.0f, 300.0f});
     Sign.AddComponent<FBody3DComponent>();
-    Sign.AddComponent<FCollider3DComponent>({.Shape = ECollider3DShape::Box, .Size = {40.0f, 4.0f, 30.0f}});
-    Sign.AddComponent<FJoint3DComponent>({.Type = EJoint3DType::Fixed, .Other = FEntityRef::To(Post)});
+    Sign.AddComponent(MPhysics3DTest::MakeBoxCollider({40.0f, 4.0f, 30.0f}));
+    FJoint3DComponent Held;
+    Held.Type = EJoint3DType::Fixed;
+    Held.Other = FEntityRef::To(Post);
+    Sign.AddComponent(Held);
     Test.Step(10);
     CHECK(MPhysics3DTest::GetLocation(Sign).Z < 295.0f);
 
     // Given a body, the post holds the sign near where it was then, without the sign being touched
-    Post.AddComponent<FCollider3DComponent>({.Shape = ECollider3DShape::Box, .Size = {10.0f, 10.0f, 400.0f}});
+    Post.AddComponent(MPhysics3DTest::MakeBoxCollider({10.0f, 10.0f, 400.0f}));
     Test.Step(30);
-    const FVector Held = MPhysics3DTest::GetLocation(Sign);
+    const FVector HeldAt = MPhysics3DTest::GetLocation(Sign);
     Test.Step(30);
-    CHECK(Held.Z > 250.0f);
-    CHECK((MPhysics3DTest::GetLocation(Sign) - Held).Length() < 1.0f);
+    CHECK(HeldAt.Z > 250.0f);
+    CHECK((MPhysics3DTest::GetLocation(Sign) - HeldAt).Length() < 1.0f);
 }
 
 TEST_CASE("A joint follows its component: removed, the body falls; a new type makes it again; a parent's new body "
@@ -235,17 +274,17 @@ TEST_CASE("A joint follows its component: removed, the body falls; a new type ma
     const MEntity Lamp = Test.Make("Lamp", {0.0f, 0.0f, -50.0f});
     CHECK(Lamp.SetParent(Holder));
     Lamp.AddComponent<FBody3DComponent>();
-    Lamp.AddComponent<FCollider3DComponent>({.Radius = 10.0f});
-    Lamp.AddComponent<FJoint3DComponent>({.Type = EJoint3DType::Fixed});
+    Lamp.AddComponent<FCollider3DComponent>().Radius = 10.0f;
+    Lamp.AddComponent<FJoint3DComponent>().Type = EJoint3DType::Fixed;
     Test.Step(30);
     CHECK(MPhysics3DTest::GetLocation(Lamp).Z == doctest::Approx(450.0f).epsilon(0.002));
 
     // A parent with a body of its own: the joint holds on to it instead of the world, and both fall together
     Holder.AddComponent<FBody3DComponent>();
-    Holder.AddComponent<FCollider3DComponent>({.Radius = 10.0f});
+    Holder.AddComponent<FCollider3DComponent>().Radius = 10.0f;
     Test.Step(30);
     CHECK(MPhysics3DTest::GetLocation(Holder).Z < 480.0f);
-    CHECK((Lamp.GetComponent<FTransformComponent>().Local.Location - FVector{0.0f, 0.0f, -50.0f}).Length() < 1.0f);
+    CHECK((Lamp.GetComponent<FTransformComponent>().Local.Location - FVector(0.0f, 0.0f, -50.0f)).Length() < 1.0f);
 
     // The holder made static again: a hinge about right lets the lamp swing, but not fall
     Holder.EditComponent<FBody3DComponent>().Type = EBody3DType::Static;
@@ -281,7 +320,7 @@ TEST_CASE("Debug drawing shows a joint's line to its other body, and a hinge's a
     FPhysics3DDebug::AddColliderShapes(Debug, *World, 1.0f, Shapes);
     CHECK(Shapes.IsEmpty());
 
-    Door.AddComponent<FJoint3DComponent>({.Type = EJoint3DType::Fixed});
+    Door.AddComponent<FJoint3DComponent>().Type = EJoint3DType::Fixed;
     FPhysics3DDebug::AddColliderShapes(Debug, *World, 1.0f, Shapes);
     CHECK(Shapes.Num() == 1);
 

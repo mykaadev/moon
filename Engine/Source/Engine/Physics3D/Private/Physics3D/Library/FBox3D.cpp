@@ -56,7 +56,7 @@ b3Pos FBox3D::ToPosition(const FDoubleVector& Origin, const FVector& Location)
 FVector FBox3D::FromPosition(const FDoubleVector& Origin, b3Pos Position)
 {
     // The difference stays in double precision until it is small
-    const FDoubleVector Offset{Position.x - Origin.X, Position.y - Origin.Y, Position.z - Origin.Z};
+    const FDoubleVector Offset = FDoubleVector(Position.x - Origin.X, Position.y - Origin.Y, Position.z - Origin.Z);
     return (Offset * static_cast<double>(CentimetersPerMeter)).ToVector();
 }
 
@@ -115,7 +115,7 @@ b3WorldTransform FBox3D::GetBodyPlacement(
     }
 
     // A quarter turn about X lays the field's up axis, y, along Z, and its rows, z, along -Y
-    const FVector Corner = Collider->Offset + FVector{-Collider->Size.X * 0.5f, Collider->Size.Y * 0.5f, 0.0f};
+    const FVector Corner = Collider->Offset + FVector(-Collider->Size.X * 0.5f, Collider->Size.Y * 0.5f, 0.0f);
     const FQuat Lay = FQuat::FromAxisAngle(FVector::Forward(), FMath::Pi * 0.5f);
     return {ToPosition(Origin, Placed.Location + Placed.Rotation.RotateVector(Corner)), ToQuat(Placed.Rotation * Lay)};
 }
@@ -147,11 +147,16 @@ void FBox3D::AddRoundShape(b3BodyId Id, const b3ShapeDef& Shape, b3Vec3 Start, b
 {
     if (Start.x == End.x && Start.y == End.y && Start.z == End.z)
     {
-        const b3Sphere Sphere{.center = Start, .radius = Radius};
+        b3Sphere Sphere;
+        Sphere.center = Start;
+        Sphere.radius = Radius;
         b3CreateSphereShape(Id, &Shape, &Sphere);
         return;
     }
-    const b3Capsule Capsule{.center1 = Start, .center2 = End, .radius = Radius};
+    b3Capsule Capsule;
+    Capsule.center1 = Start;
+    Capsule.center2 = End;
+    Capsule.radius = Radius;
     b3CreateCapsuleShape(Id, &Shape, &Capsule);
 }
 
@@ -192,7 +197,10 @@ b3WheelJointDef FBox3D::MakeWheelJointDef(const FWheel3DComponent& Wheel, uint32
     const FTransform& Placed, b3BodyId Parent, const FTransform& ParentPlaced)
 {
     // The frame on the parent springs along x, the parent's up axis, and turns about z, its right axis
-    const b3Matrix3 Axes{.cx = {0.0f, 0.0f, 1.0f}, .cy = {1.0f, 0.0f, 0.0f}, .cz = {0.0f, 1.0f, 0.0f}};
+    b3Matrix3 Axes;
+    Axes.cx = {0.0f, 0.0f, 1.0f};
+    Axes.cy = {1.0f, 0.0f, 0.0f};
+    Axes.cz = {0.0f, 1.0f, 0.0f};
     const b3Quat FrameOnParent = b3MakeQuatFromMatrix(&Axes);
     const float Travel = Wheel.SuspensionFrequency > 0.0f ? ToMeters(Wheel.SuspensionTravel) : 0.0f;
     const float MaxSteering = FMath::DegreesToRadians(Wheel.MaxSteeringAngle);
@@ -302,8 +310,8 @@ bool FBox3D::OnOverlap(b3ShapeId Shape, void* Context)
 void FBox3D::SetChangedSettings(
     b3BodyId Id, const TOptional<FBody3DComponent>& Old, const TOptional<FBody3DComponent>& New)
 {
-    const FBody3DComponent Was = Old.Get(FBody3DComponent{});
-    const FBody3DComponent Now = New.Get(FBody3DComponent{});
+    const FBody3DComponent Was = Old.Get(FBody3DComponent());
+    const FBody3DComponent Now = New.Get(FBody3DComponent());
     if (Now.LinearDamping != Was.LinearDamping)
     {
         b3Body_SetLinearDamping(Id, Now.LinearDamping);
@@ -379,12 +387,12 @@ double FBox3D::GetInertiaDensityScale(b3BodyId Id)
     // The inertia of the shapes about their common center of mass, summed in double precision as Box3D sums it in single
     TArray<b3MassData> Masses;
     double Mass = 0.0;
-    FDoubleVector Center{};
+    FDoubleVector Center;
     for (const b3ShapeId Shape : GetShapes(Id))
     {
         const b3MassData& Data = Masses.Emplace(b3Shape_ComputeMassData(Shape));
         Mass += Data.mass;
-        Center += FDoubleVector{Data.center.x, Data.center.y, Data.center.z} * static_cast<double>(Data.mass);
+        Center += FDoubleVector(Data.center.x, Data.center.y, Data.center.z) * static_cast<double>(Data.mass);
     }
     if (Mass <= 0.0)
     {
@@ -460,7 +468,7 @@ b3MeshData* FBox3D::MakeTriangles(const FMeshData& Mesh, int32 Part)
     }
 
     // Corners split for their normals or texture are joined, so neighboring triangles share edges and a body slides across them smoothly
-    b3MeshDef Definition{};
+    b3MeshDef Definition;
     Definition.vertices = Corners.GetData();
     Definition.indices = Indices.GetData();
     Definition.vertexCount = Corners.Num();
@@ -498,9 +506,8 @@ b3HeightFieldData* FBox3D::MakeHeightField(const FGrayImage& Map, const FCollide
             }
         }
     }
-    const FVector2 Cell{
-        Collider.Size.X / static_cast<float>(Map.Height - 1), Collider.Size.Y / static_cast<float>(Map.Width - 1)};
-    b3HeightFieldDef Field{};
+    const FVector2 Cell = FVector2(Collider.Size.X / static_cast<float>(Map.Height - 1), Collider.Size.Y / static_cast<float>(Map.Width - 1));
+    b3HeightFieldDef Field;
     Field.heights = Heights.GetData();
     Field.materialIndices = Cells.IsEmpty() ? nullptr : Cells.GetData();
     Field.scale = {ToMeters(Cell.X), 1.0f, ToMeters(Cell.Y)};
@@ -541,7 +548,7 @@ void FBox3D::GetTouchPlace(const b3ContactBeginTouchEvent& Event, b3Pos& OutPoin
         return;
     }
     const b3Manifold& Manifold = Data.manifolds[Deepest];
-    b3Vec3 Sum{0.0f, 0.0f, 0.0f};
+    b3Vec3 Sum = b3Vec3(0.0f, 0.0f, 0.0f);
     for (int32 Corner = 0; Corner < Manifold.pointCount; ++Corner)
     {
         Sum = b3Add(Sum, Manifold.points[Corner].anchorA);

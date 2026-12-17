@@ -27,7 +27,7 @@ struct MSTRUCT(DisplayName("Physics 3D")) FPhysics3DSettings final
     MPROPERTY(EditAnywhere,
         Tooltip("Pulls every dynamic body, in cm/s\xC2\xB2: (0, 0, -980) on Earth, (0, 0, -162) on the Moon, zero in "
                 "space"))
-    FVector Gravity{0.0f, 0.0f, -980.0f};
+    FVector Gravity = FVector(0.0f, 0.0f, -980.0f);
 
     /** The fastest any body moves, in centimeters per second. A low limit keeps piles and joints calm */
     MPROPERTY(EditAnywhere, ClampMin(1.0f), Tooltip("The fastest any body moves, in cm/s. Raise it for a rocket"))
@@ -49,13 +49,13 @@ struct MSTRUCT(DisplayName("Body 3D")) FBody3DComponent final
 
     /** The velocity, in centimeters per second */
     MPROPERTY(EditAnywhere, Tooltip("In cm/s. Gameplay sets it to steer the body"))
-    FVector Velocity{};
+    FVector Velocity;
 
     /** How fast the body turns about the world's X, Y and Z axes, in degrees per second */
     MPROPERTY(EditAnywhere,
         Tooltip("In degrees per second about the world's X, Y and Z axes. About Z, a positive speed turns forward "
                 "toward right"))
-    FVector AngularVelocity{};
+    FVector AngularVelocity;
 
     /** How fast the velocity fades on its own, per second: 0 keeps it */
     MPROPERTY(EditAnywhere, ClampMin(0.0f))
@@ -97,26 +97,26 @@ struct MSTRUCT(DisplayName("Collider 3D")) FCollider3DComponent final
 
     /** The size of a box along the entity's forward, right and up axes, in centimeters; for a height field, X and Y are its size across */
     MPROPERTY(EditAnywhere, ClampMin(0.1f), Units("cm"), EditCondition("Shape == Box | HeightField"))
-    FVector Size{100.0f, 100.0f, 100.0f};
+    FVector Size = FVector(100.0f, 100.0f, 100.0f);
 
     /** Where the shape's center is, from the entity, in centimeters along its forward, right and up axes; a mesh's collision sits where its art is */
     MPROPERTY(EditAnywhere, Units("cm"), EditCondition("Shape == Sphere | Box | Capsule | HeightField"))
-    FVector Offset{};
+    FVector Offset;
 
     /** The mesh whose collision the shape is, an asset id; none for the entity's Static Mesh */
     MPROPERTY(
         EditAnywhere, AssetType(FAssetsAssetTypes::Mesh), EditCondition("Shape == Mesh"), Tooltip("Empty for the entity's Static Mesh"))
-    FAssetId Mesh{};
+    FAssetId Mesh;
 
     /** The 16-bit grayscale image of a height field, an asset id: its top row lies along the back edge (-X), its left column along the right edge (+Y) */
     MPROPERTY(EditAnywhere, AssetType(FAssetsAssetTypes::Texture), EditCondition("Shape == HeightField"),
         Tooltip("16-bit grayscale PNG. Its top row is the back edge (-X), its left column the right edge (+Y)"))
-    FAssetId HeightMap{};
+    FAssetId HeightMap;
 
     /** The heights that black and white stand for in a height field, from the entity, in centimeters */
     MPROPERTY(EditAnywhere, Units("cm"), EditCondition("Shape == HeightField"),
         Tooltip("The heights of black (X) and white (Y), from the entity"))
-    FVector2 HeightRange{0.0f, 1000.0f};
+    FVector2 HeightRange = FVector2(0.0f, 1000.0f);
 
     /** How heavy the shape is for its size, in kilograms per cubic meter: water is 1000; a dynamic body's mass comes from it */
     MPROPERTY(EditAnywhere, ClampMin(0.0f))
@@ -132,7 +132,7 @@ struct MSTRUCT(DisplayName("Collider 3D")) FCollider3DComponent final
 
     /** The layer the shape is on, a name such as "Vehicle": casts and overlaps can leave layers out */
     MPROPERTY(EditAnywhere, Tooltip("A name, such as Vehicle. Casts and overlaps can leave a layer out"))
-    FString Layer{"Default"};
+    FString Layer = FString("Default");
 
     /** True for a sensor, which touches nothing and only notices the bodies inside it */
     MPROPERTY(EditAnywhere, Tooltip("Touches nothing; it only notices the bodies inside it"))
@@ -206,7 +206,7 @@ struct MSTRUCT(DisplayName("Joint 3D")) FJoint3DComponent final
 
     /** The entity whose body the joint holds on to; empty for the parent's body, or the world */
     MPROPERTY(EditAnywhere, Tooltip("Empty for the parent's body, or the world when the parent has none"))
-    FEntityRef Other{};
+    FEntityRef Other;
 
     /** The axis a hinge turns about, through the entity, along its forward, right and up axes */
     MPROPERTY(EditAnywhere, EditCondition("Type == Hinge"),

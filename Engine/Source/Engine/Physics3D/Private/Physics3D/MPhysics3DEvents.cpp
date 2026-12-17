@@ -27,11 +27,10 @@ void MPhysics3D::ReadContactEvents()
         {
             continue;
         }
-        b3Pos Point{};
-        b3Vec3 Normal{};
+        b3Pos Point;
+        b3Vec3 Normal;
         FBox3D::GetTouchPlace(Event, Point, Normal);
-        Contacts.Add(
-            {.A = A, .B = B, .Point = FBox3D::FromPosition(Origin, Point), .Normal = FBox3D::FromDirection(Normal)});
+        Contacts.Add(FContact3D(A, B, FBox3D::FromPosition(Origin, Point), FBox3D::FromDirection(Normal)));
     }
     for (int32 Index = 0; Index < Touches.endCount; ++Index)
     {
@@ -52,10 +51,9 @@ void MPhysics3D::ReadSensorEvents()
         {
             const b3Pos SensorCenter = b3Body_GetPosition(b3Shape_GetBody(Event.sensorShapeId));
             const b3Pos VisitorCenter = b3Body_GetPosition(b3Shape_GetBody(Event.visitorShapeId));
-            Contacts.Add({.A = Sensor,
-                .B = Visitor,
-                .Point = FBox3D::FromPosition(Origin, VisitorCenter),
-                .Normal = FBox3D::FromDirection(b3Normalize(b3SubPos(VisitorCenter, SensorCenter)))});
+            const b3Vec3 Normal = b3Normalize(b3SubPos(VisitorCenter, SensorCenter));
+            Contacts.Add(FContact3D(
+                Sensor, Visitor, FBox3D::FromPosition(Origin, VisitorCenter), FBox3D::FromDirection(Normal)));
         }
     }
     for (int32 Index = 0; Index < Sensors.endCount; ++Index)
@@ -76,7 +74,7 @@ void MPhysics3D::EndForgottenTouches()
             ++Index;
             continue;
         }
-        Ended.Add({.A = Touching[Index].A, .B = Touching[Index].B, .Point = FVector{}, .Normal = FVector{}});
+        Ended.Add(Touching[Index]);
         Touching.RemoveAt(Index);
     }
 }
@@ -97,7 +95,7 @@ bool MPhysics3D::SetTouching(MEntity A, MEntity B, bool bTouching)
             {
                 return false;
             }
-            Ended.Add({.A = Touch.A, .B = Touch.B, .Point = FVector{}, .Normal = FVector{}});
+            Ended.Add(Touch);
             Touching.RemoveAt(Index);
             return true;
         }
@@ -106,7 +104,11 @@ bool MPhysics3D::SetTouching(MEntity A, MEntity B, bool bTouching)
     {
         return false;
     }
-    Touching.Add({.A = A, .B = B, .ShapePairs = 1});
+    FTouch Began;
+    Began.A = A;
+    Began.B = B;
+    Began.ShapePairs = 1;
+    Touching.Add(Began);
     return true;
 }
 
@@ -116,11 +118,11 @@ void MPhysics3D::FireEvents(MWorld& World)
     const TArray<FContact3D> Began(Contacts);
     for (const FContact3D& Contact : Began)
     {
-        FireTouchBegin(World, Contact.A, {.Other = Contact.B, .Point = Contact.Point, .Normal = Contact.Normal});
-        FireTouchBegin(World, Contact.B, {.Other = Contact.A, .Point = Contact.Point, .Normal = -Contact.Normal});
+        FireTouchBegin(World, Contact.A, FTouch3D(Contact.B, Contact.Point, Contact.Normal));
+        FireTouchBegin(World, Contact.B, FTouch3D(Contact.A, Contact.Point, -Contact.Normal));
     }
-    const TArray<FContact3D> Stopped(Ended);
-    for (const FContact3D& Pair : Stopped)
+    const TArray<FTouch> Stopped(Ended);
+    for (const FTouch& Pair : Stopped)
     {
         FireTouchEnd(World, Pair.A, Pair.B);
         FireTouchEnd(World, Pair.B, Pair.A);

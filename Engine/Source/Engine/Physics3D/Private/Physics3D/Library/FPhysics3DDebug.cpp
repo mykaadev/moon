@@ -167,7 +167,9 @@ void FPhysics3DDebug::AddMeshCollision(
         return;
     }
     const FColor Drawn = Physics.HasArtCollision(Entity) ? Color : FColor::Lerp(Color, FColor::Black(), MadeDimming);
-    const FTransform Placed{.Location = Where.Location, .Rotation = Where.Rotation};
+    FTransform Placed;
+    Placed.Location = Where.Location;
+    Placed.Rotation = Where.Rotation;
     for (const b3ShapeId Shape : FBox3D::GetShapes(b3LoadBodyId(BodyId)))
     {
         AddShape(Out, Drawn, b3StoreShapeId(Shape), Placed);
@@ -289,21 +291,20 @@ void FPhysics3DDebug::AddHeightField(const MPhysics3D* Physics, const FCollider3
     const float Highest = Collider.HeightRange.Y;
     if (Map == nullptr || Map->Height < 2 || Map->Width < 2 || Highest <= Lowest)
     {
-        const FVector Size{Collider.Size.X, Collider.Size.Y, FMath::Max(Highest - Lowest, 0.0f)};
+        const FVector Size = FVector(Collider.Size.X, Collider.Size.Y, FMath::Max(Highest - Lowest, 0.0f));
         FDebugLines::AddBox(Out, Color,
             Where.Location + Where.Rotation.RotateVector(Collider.Offset + FVector::Up() * ((Lowest + Highest) * 0.5f)),
             Size, Where.Rotation);
         return;
     }
-    const FVector2 Cell{
-        Collider.Size.X / static_cast<float>(Map->Height - 1), Collider.Size.Y / static_cast<float>(Map->Width - 1)};
+    const FVector2 Cell = FVector2(Collider.Size.X / static_cast<float>(Map->Height - 1), Collider.Size.Y / static_cast<float>(Map->Width - 1));
     const auto PointAt = [&Collider, &Where, Map, Cell](int32 Row, int32 Column)
     {
         const float Height = Map->GetHeight(Column, Row, Collider.HeightRange);
         return Where.Location
             + Where.Rotation.RotateVector(Collider.Offset
-                + FVector{-Collider.Size.X * 0.5f + Cell.X * static_cast<float>(Row),
-                    Collider.Size.Y * 0.5f - Cell.Y * static_cast<float>(Column), Height});
+                + FVector(-Collider.Size.X * 0.5f + Cell.X * static_cast<float>(Row),
+                    Collider.Size.Y * 0.5f - Cell.Y * static_cast<float>(Column), Height));
     };
     // A line leaves out the steps that start in a hole, judged by the cell after the step's first point
     const auto IsHole = [Map](int32 Row, int32 Column)

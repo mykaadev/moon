@@ -27,7 +27,7 @@ public: // Functions
     {
         const MEntity Settings = World->CreateEntity("World Settings");
         Settings.AddComponent<FSceneSettingsComponent>();
-        Settings.AddComponent<FPhysics3DSettings>({.Gravity = Gravity});
+        Settings.AddComponent<FPhysics3DSettings>().Gravity = Gravity;
     }
 
     /** An entity at Location, in centimeters */
@@ -43,8 +43,56 @@ public: // Functions
     MEntity MakeGround(float Height = 0.0f, FVector Size = {10000.0f, 10000.0f, 100.0f}) const
     {
         const MEntity Ground = Make("Ground", {0.0f, 0.0f, Height - Size.Z * 0.5f});
-        Ground.AddComponent<FCollider3DComponent>({.Shape = ECollider3DShape::Box, .Size = Size});
+        Ground.AddComponent(MakeBoxCollider(Size));
         return Ground;
+    }
+
+    /** A box collider of Size, in centimeters */
+    [[nodiscard]] static FCollider3DComponent MakeBoxCollider(const FVector& Size)
+    {
+        FCollider3DComponent Collider;
+        Collider.Shape = ECollider3DShape::Box;
+        Collider.Size = Size;
+        return Collider;
+    }
+
+    /** A capsule collider of Radius, standing Height tall from end to end, in centimeters */
+    [[nodiscard]] static FCollider3DComponent MakeCapsuleCollider(float Radius, float Height)
+    {
+        FCollider3DComponent Collider;
+        Collider.Shape = ECollider3DShape::Capsule;
+        Collider.Radius = Radius;
+        Collider.Height = Height;
+        return Collider;
+    }
+
+    /** A collider of the collision of Mesh */
+    [[nodiscard]] static FCollider3DComponent MakeMeshCollider(FAssetId Mesh)
+    {
+        FCollider3DComponent Collider;
+        Collider.Shape = ECollider3DShape::Mesh;
+        Collider.Mesh = Mesh;
+        return Collider;
+    }
+
+    /** A height field of the image HeightMap, Size across, with black and white at the heights of HeightRange, in centimeters */
+    [[nodiscard]] static FCollider3DComponent MakeFieldCollider(FAssetId HeightMap, FVector2 Size, FVector2 HeightRange)
+    {
+        FCollider3DComponent Collider;
+        Collider.Shape = ECollider3DShape::HeightField;
+        Collider.Size = {Size.X, Size.Y, 0.0f};
+        Collider.HeightMap = HeightMap;
+        Collider.HeightRange = HeightRange;
+        return Collider;
+    }
+
+    /** A ball of Radius, in centimeters, that only notices what is inside it */
+    [[nodiscard]] static FCollider3DComponent MakeSensorCollider(float Radius)
+    {
+        FCollider3DComponent Collider;
+        Collider.Radius = Radius;
+        Collider.bSensor = true;
+        return Collider;
     }
 
     /** A world whose session holds Loader, and Jobs when not null */
@@ -76,7 +124,9 @@ public: // Functions
         FMeshData Mesh;
         for (const FVector& Point : Points)
         {
-            Mesh.Vertices.Add({.Position = Point});
+            FMeshVertex Vertex;
+            Vertex.Position = Point;
+            Mesh.Vertices.Add(Vertex);
         }
         for (int32 Index = 0; Index < Points.Num(); ++Index)
         {
@@ -84,8 +134,36 @@ public: // Functions
             Mesh.Indices.Add(static_cast<uint32>((Index + 1) % Points.Num()));
             Mesh.Indices.Add(static_cast<uint32>((Index + 2) % Points.Num()));
         }
-        Mesh.Sections.Add({.IndexCount = static_cast<uint32>(Mesh.Indices.Num())});
+        AddSection(Mesh);
         return Mesh;
+    }
+
+    /** Adds to Mesh a section of all its indices */
+    static void AddSection(FMeshData& Mesh)
+    {
+        FMeshSection Section;
+        Section.IndexCount = static_cast<uint32>(Mesh.Indices.Num());
+        Mesh.Sections.Add(Section);
+    }
+
+    /** Adds to Mesh a node named Name at Location, in centimeters, under the node Parent, or at the top for -1 */
+    static void AddNode(FMeshData& Mesh, FStringView Name, const FVector& Location, int32 Parent = -1)
+    {
+        FMeshNode Node;
+        Node.Name = FString(Name);
+        Node.Parent = Parent;
+        Node.Transform.Location = Location;
+        Mesh.Nodes.Add(MoveTemp(Node));
+    }
+
+    /** Adds to Mesh a collision piece of Shape around Points, placed by the node Node, or by the mesh itself for -1 */
+    static void AddPiece(FMeshData& Mesh, EMeshCollisionShape Shape, TArray<FVector> Points, int32 Node = -1)
+    {
+        FMeshCollision Piece;
+        Piece.Shape = Shape;
+        Piece.Node = Node;
+        Piece.Points = MoveTemp(Points);
+        Mesh.Collision.Add(MoveTemp(Piece));
     }
 
     /** The eight corners of a cube of Half on each side of the origin */
@@ -94,7 +172,7 @@ public: // Functions
         TArray<FVector> Corners;
         for (int32 Corner = 0; Corner < 8; ++Corner)
         {
-            Corners.Add(FVector{Half, Half, Half}.GetBoxCorner(Corner));
+            Corners.Add(FVector(Half, Half, Half).GetBoxCorner(Corner));
         }
         return Corners;
     }
@@ -109,11 +187,11 @@ public: // Functions
             for (int32 Step = 0; Step < Steps; ++Step)
             {
                 const float Around = 2.0f * FMath::Pi * static_cast<float>(Step) / static_cast<float>(Steps);
-                const FVector Point = FVector{FMath::Sin(Polar) * FMath::Cos(Around),
-                                          FMath::Sin(Polar) * FMath::Sin(Around), FMath::Cos(Polar)}
+                const FVector Point = FVector(FMath::Sin(Polar) * FMath::Cos(Around),
+                                          FMath::Sin(Polar) * FMath::Sin(Around), FMath::Cos(Polar))
                     * Radius;
                 const float Apart = Point.X > 0.001f ? HalfLength : (Point.X < -0.001f ? -HalfLength : 0.0f);
-                Points.Add(Point + FVector{Apart, 0.0f, 0.0f});
+                Points.Add(Point + FVector(Apart, 0.0f, 0.0f));
             }
         }
         Points.Add({0.0f, 0.0f, Radius});
@@ -132,14 +210,16 @@ public: // Functions
             const uint32 First = static_cast<uint32>(Mesh.Vertices.Num());
             for (const FVector& Corner : MakeCorners(Half))
             {
-                Mesh.Vertices.Add({.Position = Center + Corner});
+                FMeshVertex Vertex;
+                Vertex.Position = Center + Corner;
+                Mesh.Vertices.Add(Vertex);
             }
             for (const uint32 Index : Faces)
             {
                 Mesh.Indices.Add(First + Index);
             }
         }
-        Mesh.Sections.Add({.IndexCount = static_cast<uint32>(Mesh.Indices.Num())});
+        AddSection(Mesh);
         return Mesh;
     }
 

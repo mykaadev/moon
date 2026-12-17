@@ -21,7 +21,7 @@ void MPhysics3D::MakeBody(FBody& Body, const FTransform& WorldTransform)
     Body.bListens = Body.Entity.HasComponent<FBody3DEvents>();
     Body.MeshKey = Collider != nullptr && Collider->Shape == ECollider3DShape::Mesh
         ? MCollisions::GetMeshKey(Body.Entity, *Collider)
-        : FMeshKey{};
+        : FMeshKey();
     Body.Transform = WorldTransform;
     if (Settings != nullptr && Settings->Type != EBody3DType::Static && Collider != nullptr
         && Collider->Shape == ECollider3DShape::HeightField)
@@ -223,8 +223,8 @@ void MPhysics3D::MakeShape(FBody& Body, const FCollider3DComponent& Collider)
         // A capsule no taller than its width is a ball
         const float Reach = Collider.Height * 0.5f - Collider.Radius;
         const float HalfLength = Reach * 2.0f < MinCapsuleLength ? 0.0f : FBox3D::ToMeters(Reach);
-        const b3Vec3 Start{Offset.x, Offset.y, Offset.z - HalfLength};
-        const b3Vec3 End{Offset.x, Offset.y, Offset.z + HalfLength};
+        const b3Vec3 Start = b3Vec3(Offset.x, Offset.y, Offset.z - HalfLength);
+        const b3Vec3 End = b3Vec3(Offset.x, Offset.y, Offset.z + HalfLength);
         FBox3D::AddRoundShape(Id, Shape, Start, End, FBox3D::ToMeters(Collider.Radius));
         return;
     }
@@ -280,7 +280,7 @@ void MPhysics3D::MakeHeightFieldShape(FBody& Body, const FCollider3DComponent& C
     }
     if (Map->Height < 2 || Map->Width < 2 || Collider.HeightRange.Y <= Collider.HeightRange.X)
     {
-        Collisions->Report({.Id = Collider.HeightMap}, Body.Entity,
+        Collisions->Report(FMeshKey(Collider.HeightMap), Body.Entity,
             "A height field needs an image of at least 2 by 2 pixels, and a Height Range whose Y is above its X.");
         return;
     }
@@ -352,7 +352,9 @@ void MPhysics3D::MakeMeshShapes(FBody& Body, const b3ShapeDef& Shape)
 void MPhysics3D::AddHullShape(const FBody& Body, const b3HullData* Hull, const b3ShapeDef& Shape)
 {
     // A hull follows the entity's scale exactly, at any scale, even a mirrored one
-    const b3Transform Unmoved{.p = b3Vec3_zero, .q = b3Quat_identity};
+    b3Transform Unmoved;
+    Unmoved.p = b3Vec3_zero;
+    Unmoved.q = b3Quat_identity;
     const b3ShapeId Made = b3CreateTransformedHullShape(
         b3LoadBodyId(Body.BodyId), &Shape, Hull, Unmoved, FBox3D::ToDirection(Body.Transform.Scale));
     if (B3_IS_NULL(Made))

@@ -173,8 +173,18 @@ private: // Types
     /** A mesh asset whose collision a collider uses, and the part of it the entity draws */
     struct FMeshKey
     {
+        /** Constructor */
+        FMeshKey() = default;
+
+        /** Constructor */
+        explicit FMeshKey(FAssetId InId, uint64 InPart = 0)
+            : Id(InId),
+              Part(InPart)
+        {
+        }
+
         /** The mesh asset */
-        FAssetId Id{};
+        FAssetId Id;
 
         /** The number that names the part, as the mesh library gives it; 0 for the mesh's body */
         uint64 Part = 0;
@@ -217,7 +227,7 @@ private: // Types
         TOptional<FJoint3DComponent> Joint;
 
         /** The mesh and part whose collision a Mesh collider's shapes come from; none for other shapes */
-        FMeshKey MeshKey{};
+        FMeshKey MeshKey;
 
         /** The world transform that the physics last took or wrote; its scale is the one a mesh's collision follows */
         FTransform Transform;
@@ -498,7 +508,7 @@ private: // Variables
     TArray<FTouch> Touching;
 
     /** The pairs that stopped touching in the last step */
-    TArray<FContact3D> Ended;
+    TArray<FTouch> Ended;
 
     /** The gravity the physics world has, in centimeters per second squared */
     FVector Gravity;
@@ -507,7 +517,7 @@ private: // Variables
     float MaxSpeed = 0.0f;
 
     /** Where the engine's origin is in the physics world, in meters */
-    FDoubleVector Origin{};
+    FDoubleVector Origin;
 
     /** True once a height field was destroyed, until the images no field uses are let go */
     bool bHeightFieldsDestroyed = false;

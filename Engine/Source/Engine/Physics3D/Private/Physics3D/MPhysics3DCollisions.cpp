@@ -279,7 +279,7 @@ bool MPhysics3D::MCollisions::FitRoundPiece(const FMeshCollision& Source, const 
     }
     const FVector Center = (Min + Max) * 0.5f;
     const FVector Half = (Max - Min) * 0.5f;
-    FVector Axis{};
+    FVector Axis;
     float Radius = (Half.X + Half.Y + Half.Z) / 3.0f;
     float Reach = 0.0f;
     if (Source.Shape == EMeshCollisionShape::Capsule)
@@ -314,9 +314,9 @@ MPhysics3D::FMeshKey MPhysics3D::MCollisions::GetMeshKey(MEntity Entity, const F
 {
     // The part the entity draws moves with the entity, so its collision does too
     const FStaticMeshComponent* const Mesh = Entity.FindComponent<FStaticMeshComponent>();
-    const FAssetId Id = Collider.Mesh.IsValid() ? Collider.Mesh : (Mesh != nullptr ? Mesh->Mesh : FAssetId{});
+    const FAssetId Id = Collider.Mesh.IsValid() ? Collider.Mesh : (Mesh != nullptr ? Mesh->Mesh : FAssetId());
     const bool bPart = Mesh != nullptr && Mesh->Mesh == Id && !Mesh->Part.IsEmpty();
-    return {.Id = Id, .Part = bPart ? FMeshes::GetPartKey(Mesh->Part) : 0};
+    return FMeshKey(Id, bPart ? FMeshes::GetPartKey(Mesh->Part) : 0);
 }
 
 void MPhysics3D::MCollisions::Report(FMeshKey Key, MEntity Entity, FStringView Why)
@@ -334,13 +334,13 @@ const FGrayImage* MPhysics3D::MCollisions::LoadHeightMap(FAssetId Id, MEntity En
 {
     if (Loader == nullptr)
     {
-        Report({.Id = Id}, Entity, "The physics has no asset loader.");
+        Report(FMeshKey(Id), Entity, "The physics has no asset loader.");
         return nullptr;
     }
     const TResult<TSharedPtr<const FGrayImage>> Loaded = Loader->LoadHeightMap(Id);
     if (Loaded.IsError())
     {
-        Report({.Id = Id}, Entity, Loaded.GetError().Message);
+        Report(FMeshKey(Id), Entity, Loaded.GetError().Message);
         return nullptr;
     }
 
@@ -349,7 +349,7 @@ const FGrayImage* MPhysics3D::MCollisions::LoadHeightMap(FAssetId Id, MEntity En
     if (Held != Loaded.GetValue())
     {
         Held = Loaded.GetValue();
-        FailedAssets.Remove({.Id = Id});
+        FailedAssets.Remove(FMeshKey(Id));
     }
     return Held.Get();
 }

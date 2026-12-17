@@ -6,6 +6,18 @@
 // Two bodies that began to touch during a step, or a body that went into a sensor
 struct FContact3D final
 {
+    /** Constructor */
+    FContact3D() = default;
+
+    /** Constructor */
+    FContact3D(MEntity InA, MEntity InB, const FVector& InPoint, const FVector& InNormal)
+        : A(InA),
+          B(InB),
+          Point(InPoint),
+          Normal(InNormal)
+    {
+    }
+
     /** One of them; the sensor, when there is one */
     MEntity A;
 
@@ -22,6 +34,17 @@ struct FContact3D final
 // A touch as one of the two entities sees it
 struct FTouch3D final
 {
+    /** Constructor */
+    FTouch3D() = default;
+
+    /** Constructor */
+    FTouch3D(MEntity InOther, const FVector& InPoint, const FVector& InNormal)
+        : Other(InOther),
+          Point(InPoint),
+          Normal(InNormal)
+    {
+    }
+
     /** The other entity */
     MEntity Other;
 
@@ -95,7 +118,7 @@ struct FCharacterMoved3D final
     MEntity Ground;
 
     /** The direction the ground faces, of length 1; up in the air */
-    FVector GroundNormal{0.0f, 0.0f, 1.0f};
+    FVector GroundNormal = FVector(0.0f, 0.0f, 1.0f);
 
     /** What it ran into on the way, each entity once, with the direction its surface faces. Distance stays 0 */
     TArray<FHit3D> Touches;

@@ -100,7 +100,7 @@ void MCharacterMover::Walk(float DeltaTime)
 void MCharacterMover::Fly(float DeltaTime)
 {
     // Sideways first, where a slope too steep to stand on is a wall, so no speed turns into climbing it
-    const FVector Level{Velocity.X, Velocity.Y, 0.0f};
+    const FVector Level = FVector(Velocity.X, Velocity.Y, 0.0f);
     Location = Slide(Location, Level * DeltaTime, true);
     const FVector Along = Clip(Level);
 
@@ -118,7 +118,7 @@ void MCharacterMover::Fly(float DeltaTime)
     }
     const FVector Upward = FVector::Up() * Velocity.Z;
     Location = Slide(Location, Upward * DeltaTime, false);
-    Velocity = FVector{Along.X, Along.Y, 0.0f} + Clip(Upward);
+    Velocity = FVector(Along.X, Along.Y, 0.0f) + Clip(Upward);
 }
 
 TOptional<MCharacterMover::FStand> MCharacterMover::StepUp(const FVector& From, const FVector& Delta)
@@ -167,8 +167,8 @@ FVector MCharacterMover::Slide(const FVector& From, const FVector& Delta, bool b
 TOptional<MCharacterMover::FStand> MCharacterMover::Drop(const FVector& From, float Distance) const
 {
     // A ball a little smaller than the capsule's foot goes down to the first surface
-    const b3Vec3 Center{0.0f, 0.0f, 0.0f};
-    b3ShapeProxy Ball{};
+    const b3Vec3 Center = b3Vec3(0.0f, 0.0f, 0.0f);
+    b3ShapeProxy Ball;
     Ball.points = &Center;
     Ball.count = 1;
     Ball.radius = FBox3D::ToMeters(FMath::Max(Move.Radius - Skin, Move.Radius * 0.5f));
@@ -200,7 +200,7 @@ TOptional<MCharacterMover::FStand> MCharacterMover::Drop(const FVector& From, fl
 
 FVector MCharacterMover::GetFacing(const FMet& Met) const
 {
-    const FVector Outward = FVector{Met.Normal.X, Met.Normal.Y, 0.0f}.GetSafeNormal();
+    const FVector Outward = FVector(Met.Normal.X, Met.Normal.Y, 0.0f).GetSafeNormal();
     const FVector Above = Met.Point - Outward + FVector::Up() * Skin;
     const FBox3D::FCast Face =
         FBox3D::Cast(World, Origin, Above, FVector::Up() * (-2.0f * Skin), nullptr, Filter, IgnoredBody);
@@ -230,7 +230,7 @@ void MCharacterMover::GatherPlanes(const FVector& Place, bool bWalking)
         {
             continue;
         }
-        const FVector Upright{Source.Normal.X, Source.Normal.Y, 0.0f};
+        const FVector Upright = FVector(Source.Normal.X, Source.Normal.Y, 0.0f);
         const bool bWall = IsWall(Place, Source);
         Planes[Index].clipVelocity = bWall;
         if (bWall && Upright.LengthSquared() > 0.01f)
@@ -266,7 +266,7 @@ bool MCharacterMover::OnPlanes(b3ShapeId Shape, const b3PlaneResult* Results, in
         Source.Point = FBox3D::FromMeters(Results[Index].point);
         Source.Normal = FBox3D::FromDirection(Results[Index].plane.normal);
 
-        b3CollisionPlane Plane{};
+        b3CollisionPlane Plane;
         Plane.plane = Results[Index].plane;
         Plane.pushLimit = FLT_MAX;
         Plane.clipVelocity = true;

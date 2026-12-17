@@ -27,9 +27,9 @@ The crate falls onto the floor. The same crate in code:
 
 ```cpp
 const MEntity Crate = World.CreateEntity("Crate");
-Crate.AddComponent<FTransformComponent>({.Local = {.Location = {0.0f, 0.0f, 500.0f}}});
+Crate.AddComponent<FTransformComponent>().Local.Location = FVector(0.0f, 0.0f, 500.0f);
 Crate.AddComponent<FBody3DComponent>();
-Crate.AddComponent<FCollider3DComponent>({.Shape = ECollider3DShape::Box, .Size = {100.0f, 100.0f, 100.0f}});
+Crate.AddComponent<FCollider3DComponent>().Shape = ECollider3DShape::Box;
 ```
 
 ## Choose a shape
