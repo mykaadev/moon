@@ -94,6 +94,23 @@ private: // Types
         float AngularVelocity = 0.0f;
     };
 
+    /** A touching pair, and how many of their shapes touch */
+    struct FTouch
+    {
+        /** True when the pair is A and B, in either order */
+        [[nodiscard]] bool IsPair(MEntity InA, MEntity InB) const
+        {
+            return (A == InA && B == InB) || (A == InB && B == InA);
+        }
+
+        /** The two entities, in the order they began to touch */
+        MEntity A;
+        MEntity B;
+
+        /** How many pairs of their shapes touch: two sensors inside each other touch once */
+        int32 ShapePairs = 0;
+    };
+
 private: // Functions
     /** Makes the Box2D world, which splits its step over Jobs when they have workers */
     void MakePhysicsWorld();
@@ -113,17 +130,23 @@ private: // Functions
     /** Destroys Body's physics body, and forgets what it touched */
     void DestroyBody(const FBody& Body);
 
+    /** Counts Entity's touching pairs again from zero, after its shape left: a pair whose shapes touch again after the next step goes on without events, any other ends */
+    void ForgetTouches(MEntity Entity);
+
     /** Writes where each moving body ended up, and its velocity, into its entity */
     void WriteToEntities();
 
     /** Reads the contacts and sensor events of the step */
     void ReadEvents(MWorld& World);
 
+    /** Ends each forgotten pair whose shapes did not begin touching again */
+    void EndForgottenTouches();
+
     /** Draws the recent contacts and the velocities, when the world's debug drawing shows them */
     void DrawDebug(MWorld& World);
 
-    /** Adds or removes the pair A, B from what touches; a pair that stops touching is kept in Ended */
-    void SetTouching(MEntity A, MEntity B, bool bTouching);
+    /** Counts one pair of shapes of A and B that began or stopped touching; returns true when A and B began or stopped touching as a whole. A pair that stops touching is kept in Ended */
+    bool SetTouching(MEntity A, MEntity B, bool bTouching);
 
     /** Fires the touch events of the entities whose touches began or ended in the step */
     void FireEvents(MWorld& World);
@@ -133,9 +156,6 @@ private: // Functions
 
     /** Fires Entity's touch end event with Other, when it has one and Other is still there */
     static void FireTouchEnd(MWorld& World, MEntity Entity, MEntity Other);
-
-    /** True when Pair is A and B, in either order */
-    [[nodiscard]] static bool IsPair(const FContact2D& Pair, MEntity A, MEntity B);
 
     /** True when Entity should have a body: it is there, switched on, with a transform and a Body 2D or Collider 2D */
     [[nodiscard]] static bool WantsBody(MEntity Entity);
@@ -169,10 +189,10 @@ private: // Variables
     TArray<FContact2D> Contacts;
 
     /** The pairs that touch now, in the order they began to */
-    TArray<FContact2D> Touching;
+    TArray<FTouch> Touching;
 
     /** The pairs that stopped touching in the last step */
-    TArray<FContact2D> Ended;
+    TArray<FTouch> Ended;
 
     /** The gravity the physics world has, in centimeters per second squared */
     FVector2 Gravity;

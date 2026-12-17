@@ -19,11 +19,11 @@ void MPhysics2D::RegisterComponents(MComponentRegistry& Types)
 
 void MPhysics2D::RegisterSubsystem(MComponentRegistry& Types)
 {
-    Types.RegisterSubsystem<MPhysics2D>({
-        .Group = ETickGroup::Physics,
-        .UsedWith = {&FReflection::GetStruct<FBody2DComponent>(), &FReflection::GetStruct<FCollider2DComponent>()},
-        .bInEditor = true,
-    });
+    FSubsystemType Type;
+    Type.Group = ETickGroup::Physics;
+    Type.UsedWith = {&FReflection::GetStruct<FBody2DComponent>(), &FReflection::GetStruct<FCollider2DComponent>()};
+    Type.bInEditor = true;
+    Types.RegisterSubsystem<MPhysics2D>(MoveTemp(Type));
 }
 
 void MPhysics2D::Initialize(MSession& Session)
@@ -226,7 +226,7 @@ void MPhysics2D::MakeBody(FBody& Body, const FTransform& WorldTransform)
     Body.Collider =
         Collider != nullptr ? TOptional<FCollider2DComponent>(*Collider) : TOptional<FCollider2DComponent>();
     Body.Transform = WorldTransform;
-    Body.Velocity = Settings != nullptr ? Settings->Velocity : FVector2{};
+    Body.Velocity = Settings != nullptr ? Settings->Velocity : FVector2();
     Body.AngularVelocity = Settings != nullptr ? Settings->AngularVelocity : 0.0f;
 
     // The body where the entity is, with its settings and its shape; a collider alone is a static body
@@ -242,11 +242,17 @@ void MPhysics2D::DestroyBody(const FBody& Body)
     {
         b2DestroyBody(b2LoadBodyId(Body.BodyId));
     }
-    for (int32 Index = Touching.Num() - 1; Index >= 0; --Index)
+    ForgetTouches(Body.Entity);
+}
+
+void MPhysics2D::ForgetTouches(MEntity Entity)
+{
+    // Box2D reports the old shape's ends without its body, so each pair counts again from the begins of the next step
+    for (FTouch& Touch : Touching)
     {
-        if (Touching[Index].A == Body.Entity || Touching[Index].B == Body.Entity)
+        if (Touch.A == Entity || Touch.B == Entity)
         {
-            Touching.RemoveAt(Index);
+            Touch.ShapePairs = 0;
         }
     }
 }
@@ -292,28 +298,52 @@ void MPhysics2D::WriteToEntities()
     }
 }
 
-bool MPhysics2D::IsPair(const FContact2D& Pair, MEntity A, MEntity B)
+bool MPhysics2D::SetTouching(MEntity A, MEntity B, bool bTouching)
 {
-    return (Pair.A == A && Pair.B == B) || (Pair.A == B && Pair.B == A);
-}
-
-void MPhysics2D::SetTouching(MEntity A, MEntity B, bool bTouching)
-{
+    if (!A.IsValid() || !B.IsValid())
+    {
+        return false;
+    }
     for (int32 Index = 0; Index < Touching.Num(); ++Index)
     {
-        if (IsPair(Touching[Index], A, B))
+        FTouch& Touch = Touching[Index];
+        if (Touch.IsPair(A, B))
         {
-            if (!bTouching)
+            Touch.ShapePairs += bTouching ? 1 : -1;
+            if (Touch.ShapePairs > 0)
             {
-                Ended.Add(Touching[Index]);
-                Touching.RemoveAt(Index);
+                return false;
             }
-            return;
+            Ended.Add(Touch);
+            Touching.RemoveAt(Index);
+            return true;
         }
     }
-    if (bTouching)
+    if (!bTouching)
     {
-        Touching.Add({.A = A, .B = B, .Point = FVector2{}, .Normal = FVector2{}});
+        return false;
+    }
+    FTouch Began;
+    Began.A = A;
+    Began.B = B;
+    Began.ShapePairs = 1;
+    Touching.Add(Began);
+    return true;
+}
+
+void MPhysics2D::EndForgottenTouches()
+{
+    // Its entity was destroyed or switched off, or its shape was made again apart
+    int32 Index = 0;
+    while (Index < Touching.Num())
+    {
+        if (Touching[Index].ShapePairs > 0)
+        {
+            ++Index;
+            continue;
+        }
+        Ended.Add(Touching[Index]);
+        Touching.RemoveAt(Index);
     }
 }
 
@@ -329,10 +359,9 @@ void MPhysics2D::ReadEvents(MWorld& World)
     {
         const MEntity A = FBox2D::FindEntity(World, Event.shapeIdA);
         const MEntity B = FBox2D::FindEntity(World, Event.shapeIdB);
-        if (A.IsValid() && B.IsValid())
+        if (SetTouching(A, B, true))
         {
             Contacts.Add(FBox2D::MakeContact(A, B, Event));
-            SetTouching(A, B, true);
         }
     }
     for (const b2ContactEndTouchEvent& Event :
@@ -346,10 +375,9 @@ void MPhysics2D::ReadEvents(MWorld& World)
     {
         const MEntity Sensor = FBox2D::FindEntity(World, Event.sensorShapeId);
         const MEntity Visitor = FBox2D::FindEntity(World, Event.visitorShapeId);
-        if (Sensor.IsValid() && Visitor.IsValid())
+        if (SetTouching(Sensor, Visitor, true))
         {
             Contacts.Add(FBox2D::MakeSensorContact(Sensor, Visitor, Event));
-            SetTouching(Sensor, Visitor, true);
         }
     }
     for (const b2SensorEndTouchEvent& Event :
@@ -358,6 +386,7 @@ void MPhysics2D::ReadEvents(MWorld& World)
         SetTouching(
             FBox2D::FindEntity(World, Event.sensorShapeId), FBox2D::FindEntity(World, Event.visitorShapeId), false);
     }
+    EndForgottenTouches();
 }
 
 void MPhysics2D::FireEvents(MWorld& World)
@@ -366,11 +395,11 @@ void MPhysics2D::FireEvents(MWorld& World)
     const TArray<FContact2D> Began(Contacts);
     for (const FContact2D& Contact : Began)
     {
-        FireTouchBegin(World, Contact.A, {.Other = Contact.B, .Point = Contact.Point, .Normal = Contact.Normal});
-        FireTouchBegin(World, Contact.B, {.Other = Contact.A, .Point = Contact.Point, .Normal = -Contact.Normal});
+        FireTouchBegin(World, Contact.A, FTouch2D(Contact.B, Contact.Point, Contact.Normal));
+        FireTouchBegin(World, Contact.B, FTouch2D(Contact.A, Contact.Point, -Contact.Normal));
     }
-    const TArray<FContact2D> Stopped(Ended);
-    for (const FContact2D& Pair : Stopped)
+    const TArray<FTouch> Stopped(Ended);
+    for (const FTouch& Pair : Stopped)
     {
         FireTouchEnd(World, Pair.A, Pair.B);
         FireTouchEnd(World, Pair.B, Pair.A);
@@ -395,28 +424,24 @@ void MPhysics2D::FireTouchEnd(MWorld& World, MEntity Entity, MEntity Other)
 
 bool MPhysics2D::IsTouching(MEntity A, MEntity B) const
 {
-    for (const FContact2D& Pair : Touching)
+    return Touching.ContainsByPredicate([A, B](const FTouch& Touch)
     {
-        if (IsPair(Pair, A, B))
-        {
-            return true;
-        }
-    }
-    return false;
+        return Touch.IsPair(A, B);
+    });
 }
 
 TArray<MEntity> MPhysics2D::GetTouching(MEntity Entity) const
 {
     TArray<MEntity> Found;
-    for (const FContact2D& Pair : Touching)
+    for (const FTouch& Touch : Touching)
     {
-        if (Pair.A == Entity)
+        if (Touch.A == Entity)
         {
-            Found.Add(Pair.B);
+            Found.Add(Touch.B);
         }
-        else if (Pair.B == Entity)
+        else if (Touch.B == Entity)
         {
-            Found.Add(Pair.A);
+            Found.Add(Touch.A);
         }
     }
     return Found;
