@@ -1,6 +1,5 @@
 #pragma once
 
-#include "Assets/FAssetId.h"
 #include "Commands/MCommandHistory.h"
 #include "Components/Data/Components.h"
 #include "CoreMinimal.h"
@@ -103,10 +102,10 @@ private: // Types
         const struct FStructInfo* Struct = nullptr;
 
         /** Its name on the entity, such as "Sprite" or "Spinner-2" */
-        FString Key{};
+        FString Key;
 
         /** Its values that differ from the defaults */
-        FString Text{};
+        FString Text;
 
         [[nodiscard]] bool operator==(const FComponentState& Other) const = default;
     };
@@ -118,31 +117,28 @@ private: // Types
         bool bAlive = false;
 
         /** The name, to make the entity again */
-        FString Name{};
+        FString Name;
 
         /** The lasting id */
-        FEntityId Id{};
+        FEntityId Id;
 
         /** The Outliner folder */
-        FString Folder{};
+        FString Folder;
 
-        /** The prefab of the instance it is part of, its path there and the instance's root; an invalid prefab when it
-         *  is not part of one */
-        FAssetId Prefab{};
-        FString PrefabPath{};
-        FEntityId PrefabRoot{};
+        /** Its link to its prefab, whole; not set when it is not part of an instance */
+        TOptional<FPrefabLinkComponent> Link;
 
         /** What its object file says that the scene could not use; not set when there is nothing */
-        TOptional<FUnreadObjectComponent> Unread{};
+        TOptional<FUnreadObjectComponent> Unread;
 
         /** The entity's own switch */
         bool bActiveSelf = true;
 
         /** The parent's lasting id; invalid when it has no parent */
-        FEntityId Parent{};
+        FEntityId Parent;
 
         /** The registered components */
-        TArray<FComponentState> Components{};
+        TArray<FComponentState> Components;
 
         [[nodiscard]] bool operator==(const FEntityState& Other) const = default;
     };
@@ -151,16 +147,16 @@ private: // Types
     struct FRecord
     {
         /** What History shows */
-        FTransactionInfo Info{};
+        FTransactionInfo Info;
 
         /** Each entity before the change */
-        TArray<FEntityState> Before{};
+        TArray<FEntityState> Before;
 
         /** Each entity after it, in the same order */
-        TArray<FEntityState> After{};
+        TArray<FEntityState> After;
 
         /** Its parts outside the world, in the order they were made */
-        TArray<FTransactionStep> Steps{};
+        TArray<FTransactionStep> Steps;
     };
 
 private: // Functions

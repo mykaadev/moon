@@ -6,7 +6,7 @@
 #include "Profiling/Library/FTrace.h"
 #include "Reflection/Library/FPropertyText.h"
 
-static constexpr FLogCategory LogTransactions{"Transactions"};
+static constexpr FLogCategory LogTransactions = FLogCategory("Transactions");
 
 MTransactions::MTransactions(MWorld& InWorld, const MComponentRegistry& InTypes)
     : World(InWorld), Types(InTypes)
@@ -36,8 +36,10 @@ void MTransactions::Begin(FStringView Title, EChangeSource Source)
 {
     if (Depth == 0)
     {
-        const double Seconds = static_cast<double>(FTrace::Now()) * 1.0e-9;
-        Open = FRecord{.Info = {.Title = FString(Title), .Source = Source, .Time = Seconds}};
+        Open = FRecord();
+        Open.Info.Title = FString(Title);
+        Open.Info.Source = Source;
+        Open.Info.Time = static_cast<double>(FTrace::Now()) * 1.0e-9;
     }
     ++Depth;
 }
@@ -51,7 +53,7 @@ void MTransactions::Modify(MEntity Entity)
 
     // The entity and everything under it, since destroying it takes its children along; generated
     // entities are left out, since what made them makes them again
-    TArray<MEntity> Family{Entity};
+    TArray<MEntity> Family = {Entity};
     for (int32 Index = 0; Index < Family.Num(); ++Index)
     {
         for (const MEntity Child : Family[Index].GetChildren())
@@ -205,13 +207,14 @@ MTransactions::FEntityState MTransactions::Capture(MEntity Entity)
     {
         Entity.SetId(FEntityId::New());
     }
-    FEntityState State{
-        .bAlive = true, .Name = FString(Entity.GetName()), .Id = Entity.GetId(), .Folder = FString(Entity.GetFolder())};
+    FEntityState State;
+    State.bAlive = true;
+    State.Name = FString(Entity.GetName());
+    State.Id = Entity.GetId();
+    State.Folder = FString(Entity.GetFolder());
     if (const FPrefabLinkComponent* const Link = Entity.FindComponent<FPrefabLinkComponent>())
     {
-        State.Prefab = Link->Prefab;
-        State.PrefabPath = Link->Path;
-        State.PrefabRoot = Link->Root;
+        State.Link = *Link;
     }
     if (const FUnreadObjectComponent* const Unread = Entity.FindComponent<FUnreadObjectComponent>())
     {
@@ -228,8 +231,11 @@ MTransactions::FEntityState MTransactions::Capture(MEntity Entity)
     }
     for (const FComponentPart& Part : Types.GetParts(Entity))
     {
-        const FString Text = FPropertyText::Write(*Part.Type->Struct, Part.Object);
-        State.Components.Add({.Struct = Part.Type->Struct, .Key = Part.Key, .Text = Text});
+        FComponentState Component;
+        Component.Struct = Part.Type->Struct;
+        Component.Key = Part.Key;
+        Component.Text = FPropertyText::Write(*Part.Type->Struct, Part.Object);
+        State.Components.Add(MoveTemp(Component));
     }
     return State;
 }
@@ -319,19 +325,11 @@ void MTransactions::ApplyPlacement(MEntity Entity, const FEntityState& State)
     {
         Entity.SetFolder(State.Folder);
     }
-    if (State.Prefab.IsValid())
+    if (State.Link.IsSet())
     {
-        const FPrefabLinkComponent Wanted{.Prefab = State.Prefab, .Path = State.PrefabPath, .Root = State.PrefabRoot};
-        if (FPrefabLinkComponent* const Link = Entity.FindComponentToEdit<FPrefabLinkComponent>())
-        {
-            *Link = Wanted;
-        }
-        else
-        {
-            Entity.AddComponent<FPrefabLinkComponent>(Wanted);
-        }
+        Entity.FindOrAddComponent<FPrefabLinkComponent>() = *State.Link;
     }
-    else if (Entity.HasComponent<FPrefabLinkComponent>())
+    else
     {
         Entity.RemoveComponent<FPrefabLinkComponent>();
     }
