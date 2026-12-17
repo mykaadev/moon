@@ -5,6 +5,7 @@
 #include "UI/Data/FUIDockTree.h"
 #include "UI/Data/FUIFont.h"
 #include "UI/Data/FUILayout.h"
+#include "UI/Data/FUIMenuSearch.h"
 #include "UI/Data/FUINotifyAction.h"
 #include "UI/Data/FUIStyle.h"
 #include "UI/Library/FUIStyles.h"
@@ -143,6 +144,9 @@ public: // Functions
 private: // Functions
     // The widgets read the fonts, the style and the panels
     friend class SUI;
+
+    // The search of the open menu keeps its words here
+    friend class SUIMenuSearch;
 
     // The dialog and the notifications read and change the layout and notification state
     friend class SUIOverlays;
@@ -334,6 +338,9 @@ private: // Variables
 
     /** The panels that the UI draws, which the registries own */
     MUIPanelRegistry& Panels;
+
+    /** The search of the open menu */
+    FUIMenuSearch MenuSearch;
 
     /** The widgets drawn, while the UI inspector looks */
     MUIWidgetRecorder Recorder;

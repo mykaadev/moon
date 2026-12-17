@@ -410,6 +410,11 @@ bool SUI::SearchBox(FStringView Id, FString& Text, FStringView Hint, FUISite Sit
     const float ClearWidth = bHasText ? ImGui::GetFrameHeight() + ImGui::GetStyle().ItemInnerSpacing.x : 0.0f;
     ImGui::SetNextItemWidth(ImGui::CalcItemWidth() - ClearWidth);
     bool bChanged = TextField(Id, Text, IconLabel(EUIIcon::Search, Hint));
+    if (ImGui::IsItemActive())
+    {
+        // Up and Down choose in the list below, and the keyboard stays here
+        ImGui::GetCurrentContext()->ActiveIdUsingNavDirMask |= (1 << ImGuiDir_Up) | (1 << ImGuiDir_Down);
+    }
     if (bHasText)
     {
         ImGui::SameLine(0.0f, ImGui::GetStyle().ItemInnerSpacing.x);

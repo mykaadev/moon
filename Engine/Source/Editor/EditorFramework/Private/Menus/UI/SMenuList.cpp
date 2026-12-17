@@ -2,6 +2,7 @@
 
 #include "EditorContext/MEditorContext.h"
 #include "UI/Widgets/SUI.h"
+#include "UI/Widgets/SUIMenuSearch.h"
 
 FMenuChoice SMenuList::Draw(TArrayView<const FMenuItem> Items)
 {
@@ -68,6 +69,44 @@ FMenuChoice SMenuList::Draw(TArrayView<const FMenuItem> Items)
             bEntered = SUI::WasEntered();
             break;
         }
+    }
+    return Choice;
+}
+
+FMenuChoice SMenuList::DrawSearched(TArrayView<const FMenuItem> Items, FStringView Hint)
+{
+    FMenuChoice Choice;
+    {
+        SUIMenuSearch Search(Hint, SUI::Scaled(250.0f));
+        FStringView Section;
+        for (int32 Index = 0; Index < Items.Num(); ++Index)
+        {
+            // A section shows with its first row that matches
+            const FMenuItem& Item = Items[Index];
+            if (Item.Type == EMenuItemType::Section)
+            {
+                Section = Item.Label;
+                continue;
+            }
+            if (!Search.Shows(Item.Label))
+            {
+                continue;
+            }
+            if (!Section.IsEmpty())
+            {
+                SUI::SectionLabel(Section);
+                Section = FStringView();
+            }
+            const bool bClicked = DrawChoosable(Item);
+            if (Search.WasPicked() || bClicked)
+            {
+                Choice.Index = Index;
+            }
+        }
+    }
+    if (Choice.IsSet())
+    {
+        SUI::ClosePopup();
     }
     return Choice;
 }

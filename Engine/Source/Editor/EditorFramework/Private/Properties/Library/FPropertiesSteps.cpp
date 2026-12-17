@@ -283,6 +283,7 @@ void FPropertiesSteps::DescribeAssetPicker(FPropertyPickerView& View, const FPro
         ? FString::Format("Missing asset {}: it was deleted, or its .meta file is gone.", Asset.ToString())
         : Entry != nullptr ? Context.Assets->Describe(*Entry)
                            : FString();
+    View.SearchHint = FString("Search assets");
     View.Choices.Add(FString("None"));
     View.Chosen = Asset.IsValid() ? IndexNone : 0;
     const bool bPictured = static_cast<bool>(Context.DescribeAsset);
@@ -338,6 +339,7 @@ void FPropertiesSteps::DescribeEntityPicker(FPropertyPickerView& View, const FPr
     View.Label = !Reference.IsSet() ? FString("None") : (Entity.IsValid() ? FString(Entity.GetName()) : FString("Missing entity"));
     View.Tooltip = View.bMissing ? FString("No entity of this world has this id")
                                  : FString("An entity, kept by its id, so it survives renames, saving and Play");
+    View.SearchHint = FString("Search entities");
     View.Choices.Add(FString("None"));
     View.Chosen = Reference.IsSet() ? IndexNone : 0;
     for (const MEntity Candidate : GetEntityChoices(*Row.Property, Context))

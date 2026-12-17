@@ -57,6 +57,9 @@ private:
     [[nodiscard]] static bool DrawPicker(FStringView Id, EUIIcon Icon, FColor IconColor, FStringView Label, bool bMissing, float Width,
         const FAssetThumbnailView* Thumbnail, bool bWelcome, FUIDrop& OutDrop);
 
-    /** Draws an asset picker's menu with pictures; returns the index picked */
-    [[nodiscard]] static int32 DrawAssetMenu(FStringView Id, const FPropertyPickerView& Picker);
+    /** Draws what a picker can be, with a search when it has one; returns the index picked */
+    [[nodiscard]] static int32 DrawPickerMenu(FStringView Id, const FPropertyPickerView& Picker);
+
+    /** Draws an asset of a picker, with its picture and type; true when clicked */
+    [[nodiscard]] static bool DrawAssetRow(FStringView Id, const FPropertyPickerView& Picker, int32 Index);
 };

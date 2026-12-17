@@ -227,6 +227,7 @@ All of these are functions of `SUI`.
 | A layout | `SameLine`, `Space`, `Separator`, `BeginRegion`, `BeginTabs` |
 | A list | `BeginProperties`, `BeginTable`, `BeginLog` |
 | A menu | `BeginMenu`, `MenuItem` |
+| A long menu with a search | `SUIMenuSearch` |
 | A message | `Tooltip`, `Notify`, `OpenConfirm` |
 
 Use `ValueField` for all text that you keep. It returns `EUIFieldEvent::Submitted` once, when the person leaves the field. `Esc` gives back the old text. `FUIValueField::Check` tells why a text cannot be used, and the field shows that reason:

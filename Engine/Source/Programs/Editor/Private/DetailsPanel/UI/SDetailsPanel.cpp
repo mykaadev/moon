@@ -185,7 +185,11 @@ void SDetailsPanel::DrawToolBar()
     SUI::Tooltip("Add a component");
     if (SUI::BeginPopupMenu("AddComponent"))
     {
-        DrawMenu(FDetails::BuildAddMenu(Editor));
+        const TArray<FMenuItem> Items = FDetails::BuildAddMenu(Editor);
+        if (const FMenuChoice Choice = SMenuList::DrawSearched(Items, "Search components"); Choice.IsSet())
+        {
+            SMenuList::Notify(FDetails::RunMenuItem(Data, Editor, Items[Choice.Index]));
+        }
         SUI::EndPopupMenu();
     }
 }

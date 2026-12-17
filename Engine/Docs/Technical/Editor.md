@@ -119,8 +119,10 @@ Press `End` to put the selected entity on the floor below it.
 ### Change components
 
 1. Select an entity.
-2. In **Details**, click **Add** and select a component or a behavior.
+2. In **Details**, click **Add**, type part of a name, such as `light`, and press `Enter`.
 3. Change its values.
+
+The fields for an asset and for an entity open the same kind of list. The arrow keys move in it, and `Esc` closes it.
 
 Right-click a value to copy it, paste it, or set it back to its default. To remove a component, use the menu on its header.
 

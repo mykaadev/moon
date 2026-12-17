@@ -13,6 +13,9 @@ public: // Functions
     /** Draws Items; the item chosen in this frame, or the field typed in, or nothing */
     [[nodiscard]] static FMenuChoice Draw(TArrayView<const FMenuItem> Items);
 
+    /** Draws sections of Items under a search; for a long menu that people know by name */
+    [[nodiscard]] static FMenuChoice DrawSearched(TArrayView<const FMenuItem> Items, FStringView Hint);
+
     /** Draws Items, hands the item chosen in this frame to Run, and shows what Run answers as a notice */
     static void DrawAndRun(TArrayView<const FMenuItem> Items, const TFunction<TResult<FString>(const FMenuItem&, const FMenuChoice&)>& Run);
 

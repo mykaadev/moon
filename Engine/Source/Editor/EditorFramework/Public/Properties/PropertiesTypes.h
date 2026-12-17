@@ -155,6 +155,9 @@ struct FPropertyPickerView final
     /** The entry in use, or IndexNone */
     int32 Chosen = IndexNone;
 
+    /** What the menu's search says while it is empty; a short menu has no search */
+    FString SearchHint;
+
     /** For assets, when the grid can picture them: a picture for each entry; empty otherwise */
     TArray<FAssetThumbnailView> Thumbnails;
 
