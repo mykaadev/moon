@@ -73,7 +73,7 @@ void FEditorScripts::RegisterCommands(MEditorTool& Tool, MEditor& Editor)
     KeyCommand.Category = "Script";
     KeyCommand.Description = "Presses a key and lets go, as a hand would, through the window's events; with --down it stays "
                              "held until a line with --up lets go.";
-    KeyCommand.Inputs.Add(FCommandInput::MakeRequired("key", "text", "The key, such as W, Space, Return, Shift or Ctrl Shift N"));
+    KeyCommand.Inputs.Add(FCommandInput::MakeRequired("key", "text", "The key, such as W, Space, Enter, Shift or Ctrl Shift N"));
     KeyCommand.Inputs.Add(FCommandInput::MakeOptional("down", "bool", "Only press it, and hold it"));
     KeyCommand.Inputs.Add(FCommandInput::MakeOptional("up", "bool", "Only let go of it"));
     KeyCommand.Run = [&Editor](const MCommandArguments& Arguments)
@@ -150,7 +150,7 @@ void FEditorScripts::RegisterExpect(MEditorTool& Tool, MEditor& Editor)
     ExpectCommand.Description =
         "Fails unless the open scene has an entity of that name, a menu of the main window has an item of that name, that "
         "entity is selected, a setting or a property holds that value, the Content Browser has that asset selected, that document or panel is in front, the panels "
-        "show, a sound plays, frames wait for the display, Project Settings lists that section, or that playing entity "
+        "show, the game plays, a sound plays, frames wait for the display, Project Settings lists that section, or that playing entity "
         "moved; with --missing, unless it is not: a check that the lines before it did what they should.";
     TArray<FCommandInput>& Inputs = ExpectCommand.Inputs;
     Inputs.Add(FCommandInput::MakeOptional("entity", "entity", "The entity's name or #number"));
@@ -175,6 +175,7 @@ void FEditorScripts::RegisterExpect(MEditorTool& Tool, MEditor& Editor)
     Inputs.Add(FCommandInput::MakeOptional(
         "front", "panel id", "A panel that is open and in front of its dock, such as Scene.History"));
     Inputs.Add(FCommandInput::MakeOptional("panels", "bool", "Expect the panels shown; with --missing, hidden"));
+    Inputs.Add(FCommandInput::MakeOptional("playing", "bool", "Expect the game or a simulation playing; with --missing, stopped"));
     Inputs.Add(FCommandInput::MakeOptional("sound", "bool", "Expect a sound playing; with --missing, none"));
     Inputs.Add(FCommandInput::MakeOptional("vsync", "bool", "Expect frames to wait for the display; with --missing, not"));
     Inputs.Add(FCommandInput::MakeOptional("section", "text",
@@ -280,8 +281,18 @@ TResult<FCommandResult> FEditorScripts::RunKey(MEditor& Editor, const MCommandAr
             }
         }
     }
-    const bool bModifier = Last == "Ctrl" || Last == "Shift" || Last == "Alt";
-    Keys.Add(bModifier ? FString::Format("Left {}", Last) : FString(Last));
+    // The platform has other names for some keys than the menus
+    static constexpr struct
+    {
+        FStringView Shown;
+        FStringView Platform;
+    } Names[] = {{"Ctrl", "Left Ctrl"}, {"Shift", "Left Shift"},
+        {"Alt", "Left Alt"}, {"Esc", "Escape"}, {"Del", "Delete"}, {"Enter", "Return"}};
+    for (const auto& Name : Names)
+    {
+        Last = Last == Name.Shown ? Name.Platform : Last;
+    }
+    Keys.Add(FString(Last));
     for (int32 Index = 0; Index < Keys.Num() && !bUp; ++Index)
     {
         ENGINE_RETURN_IF_ERROR(Window.QueueKey(Keys[Index], true));
@@ -590,6 +601,11 @@ TResult<FCommandResult> FEditorScripts::Expect(MEditor& Editor, const MCommandAr
     {
         What = FString("panels shown");
         bFound = Editor.GetApplication().GetUI().ArePanelsVisible();
+    }
+    else if (Arguments.IsOn("playing"))
+    {
+        What = FString("game playing");
+        bFound = Editor.IsPlaying();
     }
     else if (Arguments.IsOn("sound"))
     {

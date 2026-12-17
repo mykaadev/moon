@@ -55,6 +55,9 @@ private:
     /** Notes where a drag in the play world left the entities, for Stop to offer */
     static void NotePlayChanges(const FViewportData& Data, class MEditor& Editor);
 
+    /** Takes the gizmo's drag back, so what it moved is where it was */
+    static void CancelDrag(FViewportData& Data, class MEditor& Editor);
+
     /** Ends the gizmo's drag, closing its undo step when one is open */
     static void EndDrag(FViewportData& Data, class MEditor& Editor);
 

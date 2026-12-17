@@ -44,6 +44,9 @@ public: // Functions
     [[nodiscard]] static float GetNextSize(TArrayView<const float> Sizes, float Size, bool bLarger);
 
 private:
+    /** What Snap is: its names, its unit and its sizes */
+    [[nodiscard]] static const struct FViewportSnapInfo& GetInfo(EViewportSnap Snap);
+
     /** view.snapSize: switches a snap on with a size */
     [[nodiscard]] static TResult<FCommandResult> RunSize(
         FViewportData& Data, class MEditor& Editor, const class MCommandArguments& Arguments);

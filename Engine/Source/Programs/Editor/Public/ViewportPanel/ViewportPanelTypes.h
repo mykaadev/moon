@@ -125,8 +125,8 @@ struct FDraggedEntity final
     /** Its world transform when the drag began */
     FTransform StartWorld;
 
-    /** Its local scale when the drag began */
-    FVector StartScale = FVector::One();
+    /** Its local transform when the drag began */
+    FTransform StartLocal;
 };
 
 // A drag of the gizmo: the part held, the entities under it, and how things were when it began

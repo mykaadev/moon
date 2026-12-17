@@ -220,21 +220,31 @@ void FViewportMenus::AddDebugItems(TArray<FMenuItem>& Items, MEditor& Editor)
         return;
     }
 
-    // The view modes, then the debug drawing, by group: a mode is chosen, the rest switch, the same as the console's show
-    FString Group;
+    // Modules add to each other's groups, so a group's categories are gathered under one header
+    TArray<FString> Groups;
     for (const FDebugCategory& Category : Debug->GetCategories())
     {
-        if (Category.Group != Group)
+        Groups.AddUnique(Category.Group);
+    }
+
+    // The view modes, then the debug drawing: a mode is chosen, the rest switch, the same as the console's show
+    for (const FString& Group : Groups)
+    {
+        Items.Add(FMenus::Header(Group));
+        for (const FDebugCategory& Category : Debug->GetCategories())
         {
-            Group = Category.Group;
-            Items.Add(FMenus::Header(Group));
+            if (Category.Group != Group)
+            {
+                continue;
+            }
+            const FStringView Name = Category.Name.GetText();
+            FMenuItem Item = Category.bMode
+                ? FMenus::Command(Editor, "view.mode", MCommandArguments().SetArgument("mode", Name), Category.Label)
+                : FMenus::Action(Category.Label, EViewportAction::ToggleDebug, false, true, Name);
+            Item.bChecked = Debug->IsShown(Name);
+            Item.Tooltip = FString::Format("show {}", Name);
+            Items.Add(MoveTemp(Item));
         }
-        FMenuItem Item = Category.bMode
-            ? FMenus::Command(Editor, "view.mode", MCommandArguments().SetArgument("mode", Category.Name.GetText()), Category.Label)
-            : FMenus::Action(Category.Label, EViewportAction::ToggleDebug, false, true, Category.Name.GetText());
-        Item.bChecked = Debug->IsShown(Category.Name.GetText());
-        Item.Tooltip = FString::Format("show {}", Category.Name.GetText());
-        Items.Add(MoveTemp(Item));
     }
 }
 

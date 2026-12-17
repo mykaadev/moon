@@ -7,6 +7,7 @@
 #include "MEditor.h"
 #include "PlayChanges/Library/FPlayChanges.h"
 #include "Transactions/MTransactions.h"
+#include "UI/Widgets/SUI.h"
 #include "ViewportPanel/Library/FViewportCommands.h"
 #include "ViewportPanel/Library/FViewportGizmo.h"
 #include "ViewportPanel/Library/FViewportNavigation.h"
@@ -43,6 +44,14 @@ bool FViewportEdits::UpdateDrag(FViewportData& Data, MEditor& Editor, const FVie
     if (Drag.Part == EGizmoPart::None)
     {
         return false;
+    }
+
+    // Esc takes the drag back, and does nothing else while a handle is held
+    SUI::HoldShortcut("Esc");
+    if (SUI::IsShortcutPressed("Esc", true))
+    {
+        CancelDrag(Data, Editor);
+        return true;
     }
 
     // The drag ends when the button comes up
@@ -118,7 +127,7 @@ void FViewportEdits::ScaleOthers(const FGizmoDrag& Drag, const FVector& Scale)
     FVector Factor = FVector::One();
     for (int32 Axis = 0; Axis < 3; ++Axis)
     {
-        Factor[Axis] = FMath::IsNearlyZero(Main.StartScale[Axis]) ? 1.0f : Scale[Axis] / Main.StartScale[Axis];
+        Factor[Axis] = FMath::IsNearlyZero(Main.StartLocal.Scale[Axis]) ? 1.0f : Scale[Axis] / Main.StartLocal.Scale[Axis];
     }
     for (int32 Index = 1; Index < Drag.Entities.Num(); ++Index)
     {
@@ -129,7 +138,7 @@ void FViewportEdits::ScaleOthers(const FGizmoDrag& Drag, const FVector& Scale)
         }
         const FVector Offset = Main.StartWorld.Rotation.Inverse().RotateVector(Other.StartWorld.Location - Main.StartWorld.Location);
         SetWorldPlace(Other.Entity, Main.StartWorld.Location + Main.StartWorld.Rotation.RotateVector(Offset * Factor));
-        Other.Entity.EditComponent<FTransformComponent>().Local.Scale = Other.StartScale * Factor;
+        Other.Entity.EditComponent<FTransformComponent>().Local.Scale = Other.StartLocal.Scale * Factor;
     }
 }
 
@@ -155,7 +164,7 @@ void FViewportEdits::HoverGizmo(FViewportData& Data, MEditor& Editor, const FVie
     }
     FGizmoDrag Drag;
     Drag.Part = Data.Hovered;
-    Drag.Entities = {FDraggedEntity(Entity, Transform.World, Transform.Local.Scale)};
+    Drag.Entities = {FDraggedEntity(Entity, Transform.World, Transform.Local)};
     Drag.Start = Mouse;
     Drag.Frame = Frame;
     Data.Drag = MoveTemp(Drag);
@@ -166,9 +175,27 @@ void FViewportEdits::HoverGizmo(FViewportData& Data, MEditor& Editor, const FVie
         if (Other != Entity)
         {
             const FTransformComponent& Place = Other.GetComponent<FTransformComponent>();
-            Data.Drag.Entities.Add(FDraggedEntity(Other, Place.World, Place.Local.Scale));
+            Data.Drag.Entities.Add(FDraggedEntity(Other, Place.World, Place.Local));
         }
     }
+}
+
+void FViewportEdits::CancelDrag(FViewportData& Data, MEditor& Editor)
+{
+    for (const FDraggedEntity& Dragged : Data.Drag.Entities)
+    {
+        if (Dragged.Entity.IsValid())
+        {
+            FTransformComponent& Transform = Dragged.Entity.EditComponent<FTransformComponent>();
+            Transform.Local = Dragged.StartLocal;
+            Transform.bTeleport = true;
+        }
+    }
+    Editor.GetShownWorld().RefreshTransforms();
+
+    // Everything is as it was, so the undo step closes empty and is not kept, and Stop has no change to offer
+    Data.Drag.bMoved = false;
+    EndDrag(Data, Editor);
 }
 
 void FViewportEdits::EndDrag(FViewportData& Data, MEditor& Editor)
@@ -284,7 +311,7 @@ FVector FViewportEdits::GetDragScale(const FViewportData& Data, FVector2 Mouse)
     const FGizmoDrag& Drag = Data.Drag;
     const FCameraView Camera = Pane.View.GetCameraView();
     const FVector Start = Drag.Entities[0].StartWorld.Location;
-    const FVector& StartScale = Drag.Entities[0].StartScale;
+    const FVector& StartScale = Drag.Entities[0].StartLocal.Scale;
     const int32 AxisIndex = FViewportGizmo::GetAxisIndex(Drag.Part);
     const float Length = FMath::Max(Drag.Frame.Length, 1.0e-3f);
     FVector Scale = StartScale;

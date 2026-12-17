@@ -1,0 +1,106 @@
+# Esc takes back what is in the hand, and only then stops the game. The scene is never saved, so the test leaves the
+# project as it was
+scene.open --scene=Scenes/Rendering/LightReference
+entity.create --name=First --location=[0, 400, 100]
+entity.create --name=Second --location=[0, 600, 100]
+select First, Second
+view.snapSize --snap=location --size=100
+script.wait --frames=4
+# The gizmo's arrow, let go: both moved
+script.mouse --panel=Scene.Viewport --at=1318,414 --do=move
+script.wait --frames=3
+script.mouse --panel=Scene.Viewport --at=1318,414 --do=down
+script.wait --frames=3
+script.mouse --panel=Scene.Viewport --at=1218,414 --do=move
+script.wait --frames=3
+script.mouse --panel=Scene.Viewport --at=1218,414 --do=up
+script.wait --frames=3
+script.expect --entity=First --path=Transform.Local.Location --value=[0.0, 300.0, 100.0]
+script.expect --entity=Second --path=Transform.Local.Location --value=[0.0, 500.0, 100.0]
+edit.undo
+script.wait --frames=3
+# The same move with Esc before the button comes up: both are where they were, and there is no new step to undo
+script.mouse --panel=Scene.Viewport --at=1318,414 --do=down
+script.wait --frames=3
+script.mouse --panel=Scene.Viewport --at=1218,414 --do=move
+script.wait --frames=3
+script.expect --entity=First --path=Transform.Local.Location --value=[0.0, 300.0, 100.0]
+script.key Esc
+script.wait --frames=3
+script.mouse --panel=Scene.Viewport --at=1180,414 --do=move
+script.wait --frames=3
+script.mouse --panel=Scene.Viewport --at=1180,414 --do=up
+script.wait --frames=3
+script.expect --entity=First --path=Transform.Local.Location --value=[0.0, 400.0, 100.0]
+script.expect --entity=Second --path=Transform.Local.Location --value=[0.0, 600.0, 100.0]
+edit.redo
+script.expect --entity=First --path=Transform.Local.Location --value=[0.0, 300.0, 100.0]
+edit.undo
+# A number dragged in Details, for both at once
+script.mouse --panel=Scene.Details --at=250,159 --do=move
+script.wait --frames=3
+script.mouse --panel=Scene.Details --at=250,159 --do=down
+script.wait --frames=3
+script.mouse --panel=Scene.Details --at=330,159 --do=move
+script.wait --frames=3
+script.expect --entity=First --path=Transform.Local.Scale --value=[1.0, 1.0, 1.0] --missing
+script.expect --entity=Second --path=Transform.Local.Scale --value=[1.0, 1.0, 1.0] --missing
+script.key Esc
+script.wait --frames=3
+script.mouse --panel=Scene.Details --at=330,159 --do=up
+script.wait --frames=3
+script.expect --entity=First --path=Transform.Local.Scale --value=[1.0, 1.0, 1.0]
+script.expect --entity=Second --path=Transform.Local.Scale --value=[1.0, 1.0, 1.0]
+# An asset dragged over the scene lands nowhere
+content.browse --asset=Meshes/CellCard
+script.wait --frames=6
+script.mouse --panel=Assets.ContentBrowser --at=223,79 --do=down
+script.wait --frames=3
+script.mouse --panel=Assets.ContentBrowser --at=260,40 --do=move
+script.wait --frames=3
+script.mouse --panel=Scene.Viewport --at=500,500 --do=move
+script.wait --frames=3
+script.key Esc
+script.wait --frames=3
+script.mouse --panel=Scene.Viewport --at=500,500 --do=up
+script.wait --frames=4
+script.expect --entity=CellCard --missing
+# The game goes on through all of it: a menu that closes, a handle and a number that go back
+select Second
+play.start
+script.wait --frames=5
+script.key F8
+script.wait --frames=4
+script.mouse --panel=Scene.Viewport --at=1355,68
+script.wait --frames=4
+script.key Esc
+script.wait --frames=4
+script.expect --playing
+script.mouse --panel=Scene.Viewport --at=1318,414 --do=move
+script.wait --frames=3
+script.mouse --panel=Scene.Viewport --at=1318,414 --do=down
+script.wait --frames=3
+script.mouse --panel=Scene.Viewport --at=1218,414 --do=move
+script.wait --frames=3
+script.expect --entity=Second --moved
+script.key Esc
+script.wait --frames=3
+script.mouse --panel=Scene.Viewport --at=1218,414 --do=up
+script.wait --frames=3
+script.expect --playing
+script.expect --entity=Second --path=Transform.Local.Location --value=[0.0, 600.0, 100.0]
+script.mouse --panel=Scene.Details --at=250,183 --do=down
+script.wait --frames=3
+script.mouse --panel=Scene.Details --at=330,183 --do=move
+script.wait --frames=3
+script.expect --entity=Second --path=Transform.Local.Scale --value=[1.0, 1.0, 1.0] --missing
+script.key Esc
+script.wait --frames=3
+script.mouse --panel=Scene.Details --at=330,183 --do=up
+script.wait --frames=3
+script.expect --playing
+script.expect --entity=Second --path=Transform.Local.Scale --value=[1.0, 1.0, 1.0]
+# With nothing in the hand it stops the game
+script.key Esc
+script.wait --frames=4
+script.expect --playing --missing

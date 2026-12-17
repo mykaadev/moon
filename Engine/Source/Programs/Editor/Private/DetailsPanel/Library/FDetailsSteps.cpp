@@ -48,6 +48,15 @@ void FDetailsSteps::BeginEdit(FDetailsData& Data, MEditor& Editor, MEntity Entit
     Data.Edit = MoveTemp(Edit);
 }
 
+void FDetailsSteps::CancelEdit(FDetailsData& Data, MEditor& Editor)
+{
+    if (Data.Edit.IsSet())
+    {
+        Data.Edit.Reset();
+        Editor.GetTransactions().Cancel();
+    }
+}
+
 void FDetailsSteps::EndEdit(FDetailsData& Data, MEditor& Editor)
 {
     if (!Data.Edit.IsSet())

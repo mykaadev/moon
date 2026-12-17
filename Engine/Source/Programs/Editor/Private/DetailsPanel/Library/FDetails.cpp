@@ -35,7 +35,17 @@ void FDetails::BeginFrame(FDetailsData& Data, MEditor& Editor)
 
 void FDetails::EndFrame(FDetailsData& Data, MEditor& Editor, bool bFieldHeld)
 {
-    if (Data.Edit.IsSet() && !bFieldHeld)
+    if (!Data.Edit.IsSet() || bFieldHeld)
+    {
+        return;
+    }
+
+    // Esc lets go of the field and takes the edit back, for every entity it changed
+    if (SUI::IsShortcutPressed("Esc", true))
+    {
+        FDetailsSteps::CancelEdit(Data, Editor);
+    }
+    else
     {
         FDetailsSteps::EndEdit(Data, Editor);
     }

@@ -18,6 +18,9 @@ public: // Functions
     /** Opens a transaction for an edit of Entity, with the other entities edited together, unless one is open or the game plays */
     static void BeginEdit(FDetailsData& Data, class MEditor& Editor, MEntity Entity, FStringView Title);
 
+    /** Takes the edit back, for every entity it changed, and leaves no undo step */
+    static void CancelEdit(FDetailsData& Data, class MEditor& Editor);
+
     /** Closes the edit's transaction, with the commands that make the same change, with the values it ended with */
     static void EndEdit(FDetailsData& Data, class MEditor& Editor);
 

@@ -51,8 +51,7 @@ static constexpr FViewportSnapInfo SnapInfos[] = {
         {0.01f, 0.05f, 0.1f, 0.125f, 0.25f, 0.5f, 1.0f, 2.0f}},
 };
 
-// What Snap is
-static constexpr const FViewportSnapInfo& GetInfo(EViewportSnap Snap)
+const FViewportSnapInfo& FViewportSnaps::GetInfo(EViewportSnap Snap)
 {
     return SnapInfos[static_cast<int32>(Snap)];
 }
