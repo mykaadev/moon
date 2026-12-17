@@ -8,7 +8,7 @@
 
 // The texture coordinates of a quad that shows a whole texture, corner by corner clockwise from the top left
 static constexpr TStaticArray<FVector2, 4> UnitQuadCoordinates = {
-    {0.0f, 0.0f}, {1.0f, 0.0f}, {1.0f, 1.0f}, {0.0f, 1.0f}};
+    FVector2(0.0f, 0.0f), FVector2(1.0f, 0.0f), FVector2(1.0f, 1.0f), FVector2(0.0f, 1.0f)};
 
 void MRenderer::SetCamera(const FCameraView& InCamera)
 {
@@ -23,7 +23,7 @@ void MRenderer::SetViewMode(ESceneViewMode Mode)
 void MRenderer::FillRect(FVector2 Position, FVector2 Size, FColor Color)
 {
     const TStaticArray<FVector2, 4> Corners = {
-        Position, {Position.X + Size.X, Position.Y}, Position + Size, {Position.X, Position.Y + Size.Y}};
+        Position, FVector2(Position.X + Size.X, Position.Y), Position + Size, FVector2(Position.X, Position.Y + Size.Y)};
     AddQuad(Corners, UnitQuadCoordinates, Color, 0);
 }
 
@@ -106,7 +106,8 @@ void MRenderer::DrawTexturePart(const MTexture& Texture, FVector2 SourcePosition
     const FVector2 Center = TargetPosition + Half;
     const float Cosine = FMath::Cos(-RotationRadians);
     const float Sine = FMath::Sin(-RotationRadians);
-    const FVector2 Offsets[4] = {{-Half.X, -Half.Y}, {Half.X, -Half.Y}, {Half.X, Half.Y}, {-Half.X, Half.Y}};
+    const FVector2 Offsets[4] = {FVector2(-Half.X, -Half.Y), FVector2(Half.X, -Half.Y), FVector2(Half.X, Half.Y),
+        FVector2(-Half.X, Half.Y)};
     TStaticArray<FVector2, 4> Corners;
     for (int32 Corner = 0; Corner < 4; ++Corner)
     {
@@ -116,7 +117,7 @@ void MRenderer::DrawTexturePart(const MTexture& Texture, FVector2 SourcePosition
     const FVector2 TextureSize = Texture.GetSize();
     const FVector2 Min = FVector2(SourcePosition.X / TextureSize.X, SourcePosition.Y / TextureSize.Y);
     const FVector2 Max = FVector2((SourcePosition.X + SourceSize.X) / TextureSize.X, (SourcePosition.Y + SourceSize.Y) / TextureSize.Y);
-    const TStaticArray<FVector2, 4> Coordinates = {Min, {Max.X, Min.Y}, Max, {Min.X, Max.Y}};
+    const TStaticArray<FVector2, 4> Coordinates = {Min, FVector2(Max.X, Min.Y), Max, FVector2(Min.X, Max.Y)};
     AddQuad(Corners, Coordinates, Tint, Texture.Image->TextureIndex);
 }
 

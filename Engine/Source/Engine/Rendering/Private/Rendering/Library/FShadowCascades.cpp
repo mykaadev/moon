@@ -177,7 +177,7 @@ FVector FShadowCascades::GetSunDirection(const FSceneView& View, bool bSnapped)
     const TStaticArray<int32, 2> Steps = GetSunSteps(View);
     const float Yaw = FMath::DegreesToRadians(static_cast<float>(Steps[0]) * 0.1f);
     const float Pitch = FMath::DegreesToRadians(static_cast<float>(Steps[1]) * 0.1f);
-    return {FMath::Cos(Pitch) * FMath::Cos(Yaw), FMath::Cos(Pitch) * FMath::Sin(Yaw), FMath::Sin(Pitch)};
+    return FVector(FMath::Cos(Pitch) * FMath::Cos(Yaw), FMath::Cos(Pitch) * FMath::Sin(Yaw), FMath::Sin(Pitch));
 }
 
 bool FShadowCascades::HasSameKey(const FShadowCascade& A, const FShadowCascade& B)
@@ -369,7 +369,7 @@ void FShadowCascades::AddPlane(const FVector& Direction, const FVector& Point, c
     {
         Normal = -Normal;
     }
-    OutPlanes[Count++] = {Normal, Margin - FVector::DotProduct(Normal, Point)};
+    OutPlanes[Count++] = FPlane(Normal, Margin - FVector::DotProduct(Normal, Point));
 }
 
 uint64 FShadowCascades::GetRectRegions(int32 FirstColumn, int32 LastColumn, int32 FirstRow, int32 LastRow)

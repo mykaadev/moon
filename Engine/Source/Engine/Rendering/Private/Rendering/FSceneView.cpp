@@ -25,7 +25,7 @@ FVector2 FSceneView::GetShownSize(FVector2 ViewportSize, float Depth) const
     if (IsPerspective())
     {
         const float Height = 2.0f * Depth * GetTanHalfFieldOfView();
-        return {Height * Aspect, Height};
+        return FVector2(Height * Aspect, Height);
     }
 
     // Without perspective, the view's shorter side shows ViewSize

@@ -15,7 +15,7 @@ TResult<TUniquePtr<FVulkanImage>> MVulkanDevice::CreateImage(
 {
     TUniquePtr<FVulkanImage> Image = MakeUnique<FVulkanImage>();
     Image->Format = Format;
-    Image->Extent = {FMath::Max(Width, 1u), FMath::Max(Height, 1u)};
+    Image->Extent = VkExtent2D(FMath::Max(Width, 1u), FMath::Max(Height, 1u));
     Image->Serial = NextImageSerial++;
     Image->MipLevels = FMath::Max(MipLevels, 1u);
     VkImageCreateInfo ImageInfo;

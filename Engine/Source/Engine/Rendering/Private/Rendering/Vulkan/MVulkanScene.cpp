@@ -538,6 +538,6 @@ TUniquePtr<Type> MVulkanScene::Made(TResult<TUniquePtr<Type>> Result)
 
 VkExtent2D MVulkanScene::GetSize(const FDrawScene& Scene)
 {
-    return {static_cast<uint32>(FMath::Max(Scene.ViewportSize.X, 1.0f)),
-        static_cast<uint32>(FMath::Max(Scene.ViewportSize.Y, 1.0f))};
+    return VkExtent2D(static_cast<uint32>(FMath::Max(Scene.ViewportSize.X, 1.0f)),
+        static_cast<uint32>(FMath::Max(Scene.ViewportSize.Y, 1.0f)));
 }

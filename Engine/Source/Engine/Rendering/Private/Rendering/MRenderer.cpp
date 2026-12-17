@@ -140,7 +140,7 @@ void MRenderer::BeginFrame(float DeltaTime)
 {
     const FVector2 Pixels = Window.GetSizeInPixels();
     Frames->BeginFrame(
-        {static_cast<uint32>(FMath::Max(Pixels.X, 1.0f)), static_cast<uint32>(FMath::Max(Pixels.Y, 1.0f))});
+        VkExtent2D(static_cast<uint32>(FMath::Max(Pixels.X, 1.0f)), static_cast<uint32>(FMath::Max(Pixels.Y, 1.0f))));
     ViewMode = ESceneViewMode::Lit;
     ReleasedScenes.Clear();
     FrameSeconds = DeltaTime;

@@ -9,7 +9,7 @@
 //   world   centimeters, Y pointing up, seen through the camera: the game world
 //
 //     Renderer.SetCamera(Camera);
-//     Renderer.DrawSprite(*ShipTexture, ShipPosition, {120.0f, 120.0f}, ShipAngle);
+//     Renderer.DrawSprite(*ShipTexture, ShipPosition, FVector2(120.0f, 120.0f), ShipAngle);
 //
 // Rotations are in radians, counterclockwise as seen on the screen
 class MRenderer final

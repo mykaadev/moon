@@ -147,7 +147,7 @@ void MMeshTracker::Consider(
     float EmissiveScale = Mesh->EmissiveScale;
     if (!bActive)
     {
-        Tint = {static_cast<uint8>(Tint.R / 3), static_cast<uint8>(Tint.G / 3), static_cast<uint8>(Tint.B / 3), Tint.A};
+        Tint = FColor(static_cast<uint8>(Tint.R / 3), static_cast<uint8>(Tint.G / 3), static_cast<uint8>(Tint.B / 3), Tint.A);
         EmissiveScale = 0.0f;
     }
     FRenderMesh Drawn;

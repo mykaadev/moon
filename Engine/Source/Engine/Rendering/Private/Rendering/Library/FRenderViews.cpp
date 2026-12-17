@@ -28,7 +28,7 @@ static constexpr uint32 FalseColors[] = {
 
 // What each layer of surface adds to a pixel in Complexity, in display space: one layer is dark
 // red, four are red, eight orange, sixteen yellow, and past sixty-four every channel is full
-static constexpr FColor ComplexityRamp[] = {{64, 20, 5, 255}};
+static constexpr FColor ComplexityRamp[] = {FColor(64, 20, 5, 255)};
 
 // The mip level view's colors, from full size to the eighth level and smaller
 static constexpr FColor MipRamp[] = {
@@ -347,7 +347,7 @@ FColor FRenderViews::GetHashColor(uint32 Value)
     {
         return static_cast<uint8>(64 + ((Hash >> Shift) & 0xFF) * 191 / 255);
     };
-    return {Channel(8), Channel(16), Channel(24), 255};
+    return FColor(Channel(8), Channel(16), Channel(24), 255);
 }
 
 bool FRenderViews::HasSceneLight(ESceneViewMode Mode)
@@ -368,7 +368,7 @@ FColor FRenderViews::GetComplexityColor(int32 Layers)
     {
         return static_cast<uint8>(FMath::Min(static_cast<int32>(Channel) * FMath::Max(Layers, 0), 255));
     };
-    return {Add(Step.R), Add(Step.G), Add(Step.B), 255};
+    return FColor(Add(Step.R), Add(Step.G), Add(Step.B), 255);
 }
 
 FColor FRenderViews::GetFalseColor(int32 Stop)

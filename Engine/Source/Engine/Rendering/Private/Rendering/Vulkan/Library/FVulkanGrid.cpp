@@ -65,8 +65,8 @@ FGridConstants FVulkanGrid::MakeConstants(const FVulkanScenePass& Pass, FVector2
 
 FVector FVulkanGrid::ToPlane(const FRenderGrid& Grid, const FVector& Vector)
 {
-    return {FVector::DotProduct(Vector, Grid.AxisX), FVector::DotProduct(Vector, Grid.AxisY),
-        FVector::DotProduct(Vector, FVector::CrossProduct(Grid.AxisX, Grid.AxisY))};
+    return FVector(FVector::DotProduct(Vector, Grid.AxisX), FVector::DotProduct(Vector, Grid.AxisY),
+        FVector::DotProduct(Vector, FVector::CrossProduct(Grid.AxisX, Grid.AxisY)));
 }
 
 double FVulkanGrid::GetDistance(const FRenderGrid& Grid, const FVector& Location, const FVector& Side)

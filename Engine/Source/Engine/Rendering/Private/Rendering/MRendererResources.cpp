@@ -43,7 +43,7 @@ TResult<TUniquePtr<MTexture>> MRenderer::CreateTexture(const FImage& Image, FStr
     GpuImage->bSharpPixels = Image.bSharpPixels;
     Device->AddTexture(*GpuImage);
     return TUniquePtr<MTexture>(
-        new MTexture(*Store, MoveTemp(GpuImage), {static_cast<float>(Image.Width), static_cast<float>(Image.Height)}));
+        new MTexture(*Store, MoveTemp(GpuImage), FVector2(static_cast<float>(Image.Width), static_cast<float>(Image.Height))));
 }
 
 TArray<FResidentTexture> MRenderer::GetResidentTextures() const
@@ -83,7 +83,7 @@ TResult<TUniquePtr<MTexture>> MRenderer::CreateRenderTarget(FVector2 Size)
     }
     Device->AddTexture(Image);
     return TUniquePtr<MTexture>(
-        new MTexture(*Store, MoveTemp(GpuImage), {static_cast<float>(Width), static_cast<float>(Height)}));
+        new MTexture(*Store, MoveTemp(GpuImage), FVector2(static_cast<float>(Width), static_cast<float>(Height))));
 }
 
 bool MRenderer::FitRenderTarget(TUniquePtr<MTexture>& Texture, FVector2 Size)

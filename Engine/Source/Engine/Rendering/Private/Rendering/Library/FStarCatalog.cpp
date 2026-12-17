@@ -175,7 +175,7 @@ static FVector GetDirection(float Hours, float Degrees)
 {
     const float Around = FMath::DegreesToRadians(Hours * 15.0f);
     const float North = FMath::DegreesToRadians(Degrees);
-    return {FMath::Cos(North) * FMath::Cos(Around), -FMath::Cos(North) * FMath::Sin(Around), FMath::Sin(North)};
+    return FVector(FMath::Cos(North) * FMath::Cos(Around), -FMath::Cos(North) * FMath::Sin(Around), FMath::Sin(North));
 }
 
 /** The color of a star of Redness, as bright as white: that of a glowing body as hot as the star */
@@ -214,7 +214,8 @@ TArray<FStarCatalog::FStar> FStarCatalog::MakeStars()
     for (const FChartStar& Star : BrightStars)
     {
         const FVector Direction = GetDirection(Star.Hours, Star.Degrees);
-        Add({FVector::DotProduct(Direction, Galaxy.X), FVector::DotProduct(Direction, Galaxy.Y), FVector::DotProduct(Direction, Galaxy.Z)},
+        Add(FVector(FVector::DotProduct(Direction, Galaxy.X), FVector::DotProduct(Direction, Galaxy.Y),
+            FVector::DotProduct(Direction, Galaxy.Z)),
             Star.Magnitude, Star.Redness);
     }
 
@@ -231,7 +232,7 @@ TArray<FStarCatalog::FStar> FStarCatalog::MakeStars()
         const float Out = FMath::Sqrt(1.0f - North * North);
         const float Steps = FMath::Pow(3.0f, LastDim - FirstDim);
         const float Magnitude = FirstDim + FMath::Log(1.0f + Random.Fraction() * (Steps - 1.0f)) / FMath::Log(3.0f);
-        Add({Out * FMath::Cos(Around), Out * FMath::Sin(Around), North}, Magnitude, Random.FloatInRange(-0.2f, 1.6f));
+        Add(FVector(Out * FMath::Cos(Around), Out * FMath::Sin(Around), North), Magnitude, Random.FloatInRange(-0.2f, 1.6f));
     }
     return Stars;
 }

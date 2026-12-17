@@ -334,5 +334,5 @@ void FVulkanShadows::RecordKeptCascade(
 
 VkOffset2D FVulkanShadows::GetTileOrigin(int32 Tile, int32 TileSide)
 {
-    return {(Tile % 2) * TileSide, (Tile / 2) * TileSide};
+    return VkOffset2D((Tile % 2) * TileSide, (Tile / 2) * TileSide);
 }

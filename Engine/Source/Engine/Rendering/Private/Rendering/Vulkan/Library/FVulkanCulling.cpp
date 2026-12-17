@@ -197,7 +197,7 @@ void FVulkanCulling::ReadCounts(MVulkanDevice& Device, TArrayView<FVulkanViewSlo
 VkExtent2D FVulkanCulling::GetPyramidLevelSize(VkExtent2D Size, uint32 Level)
 {
     // Rounded up, so an odd edge keeps its last pixel
-    return {(Size.width + (2u << Level) - 1) >> (Level + 1), (Size.height + (2u << Level) - 1) >> (Level + 1)};
+    return VkExtent2D((Size.width + (2u << Level) - 1) >> (Level + 1), (Size.height + (2u << Level) - 1) >> (Level + 1));
 }
 
 uint32 FVulkanCulling::GetPyramidLevels(VkExtent2D Size, uint32& OutLevelCount, uint32 (&OutStarts)[MaxPyramidLevels])

@@ -68,7 +68,7 @@ void SViewOverlay::DrawLegend(const SUICanvas& Canvas, FUIFont Font, const FDebu
         TitleSize.Y + SwatchSize.Y + TitleSize.Y + Padding * 4.0f);
     const FVector2 BoxPosition = FVector2((Canvas.GetSize().X - BoxSize.X) * 0.5f, Canvas.GetSize().Y - BoxSize.Y - Padding);
     Canvas.FillRect(BoxPosition, BoxPosition + BoxSize, FColor::Black().WithAlpha(190));
-    Canvas.Text(Font, LegendFontSize, {BoxPosition.X + (BoxSize.X - TitleSize.X) * 0.5f, BoxPosition.Y + Padding},
+    Canvas.Text(Font, LegendFontSize, FVector2(BoxPosition.X + (BoxSize.X - TitleSize.X) * 0.5f, BoxPosition.Y + Padding),
         Title, FColor::White());
     const float SwatchTop = BoxPosition.Y + Padding * 2.0f + TitleSize.Y;
     const float SwatchLeft = BoxPosition.X + (BoxSize.X - SwatchesWidth) * 0.5f;
@@ -79,7 +79,7 @@ void SViewOverlay::DrawLegend(const SUICanvas& Canvas, FUIFont Font, const FDebu
         Canvas.FillRect(Swatch, Swatch + FVector2(Width, SwatchSize.Y), Entry.Color);
         const FVector2 LabelSize = SUICanvas::MeasureText(Font, LegendFontSize, Entry.Label);
         Canvas.Text(Font, LegendFontSize,
-            {Swatch.X + (Width - LabelSize.X) * 0.5f, SwatchTop + SwatchSize.Y + Padding}, Entry.Label,
+            FVector2(Swatch.X + (Width - LabelSize.X) * 0.5f, SwatchTop + SwatchSize.Y + Padding), Entry.Label,
             FColor::White());
     }
 }
@@ -95,8 +95,8 @@ void SViewOverlay::DrawProbe(const SUICanvas& Canvas, FUIFont Font, FVector2 At,
     const FVector2 BoxPosition = FVector2(FMath::Clamp(At.X + Offset.X, 0.0f, FMath::Max(Canvas.GetSize().X - BoxSize.X, 0.0f)),
         FMath::Clamp(At.Y + Offset.Y, 0.0f, FMath::Max(Canvas.GetSize().Y - BoxSize.Y, 0.0f)));
     Canvas.FillRect(BoxPosition, BoxPosition + BoxSize, FColor::Black().WithAlpha(190));
-    Canvas.FillRect({At.X - 4.0f, At.Y}, {At.X + 5.0f, At.Y + 1.0f}, FColor::White());
-    Canvas.FillRect({At.X, At.Y - 4.0f}, {At.X + 1.0f, At.Y + 5.0f}, FColor::White());
+    Canvas.FillRect(FVector2(At.X - 4.0f, At.Y), FVector2(At.X + 5.0f, At.Y + 1.0f), FColor::White());
+    Canvas.FillRect(FVector2(At.X, At.Y - 4.0f), FVector2(At.X + 1.0f, At.Y + 5.0f), FColor::White());
 
     // A swatch of the reading's false color, then the reading
     const FVector2 Swatch = BoxPosition + FVector2(Padding, (BoxSize.Y - SwatchSize.Y) * 0.5f);

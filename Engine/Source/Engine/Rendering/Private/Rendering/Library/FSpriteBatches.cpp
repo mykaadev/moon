@@ -35,9 +35,9 @@ void FSpriteBatches::AddQuad(TArray<FRenderVertex>& Vertices, TArray<int32>& Ind
     FVector2 Max = FVector2(1.0f, 1.0f);
     if (Sprite.RegionSize.X > 0.0f && Sprite.RegionSize.Y > 0.0f && TextureSize.X > 0.0f && TextureSize.Y > 0.0f)
     {
-        Min = {Sprite.RegionPosition.X / TextureSize.X, Sprite.RegionPosition.Y / TextureSize.Y};
-        Max = {(Sprite.RegionPosition.X + Sprite.RegionSize.X) / TextureSize.X,
-            (Sprite.RegionPosition.Y + Sprite.RegionSize.Y) / TextureSize.Y};
+        Min = FVector2(Sprite.RegionPosition.X / TextureSize.X, Sprite.RegionPosition.Y / TextureSize.Y);
+        Max = FVector2((Sprite.RegionPosition.X + Sprite.RegionSize.X) / TextureSize.X,
+            (Sprite.RegionPosition.Y + Sprite.RegionSize.Y) / TextureSize.Y);
     }
 
     // Clockwise from the top left corner
