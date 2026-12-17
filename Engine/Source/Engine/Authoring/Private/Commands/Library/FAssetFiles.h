@@ -27,6 +27,10 @@ public: // Functions
     /** The texts of Entry that may name other assets, as an open document has them */
     [[nodiscard]] static FAssetTexts ReadTexts(const FAssetEntry& Entry, const FAuthoringCommandContext& Context);
 
+    /** Gives Visit every place that may name assets, but not the assets Skipped */
+    static void VisitSources(const FAuthoringCommandContext& Context, TArrayView<const FAssetId> Skipped,
+        const TFunction<void(const FAssetTexts& Texts, const FString& Where, FAssetId Holder)>& Visit);
+
     /** The objects of Document as they would be saved now */
     [[nodiscard]] static FAssetTexts ReadDocument(const class MSceneDocument& Document);
 

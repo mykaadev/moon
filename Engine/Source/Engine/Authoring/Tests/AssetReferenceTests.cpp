@@ -169,6 +169,34 @@ TEST_CASE("Unsaved changes in an open prefab count, and so does an untitled scen
     CHECK_FALSE(Users.References[0].Holder.IsValid());
 }
 
+TEST_CASE("The links are the same as a search for each asset finds, and one to a missing asset stays")
+{
+    MAuthoringTestProject Project;
+    const FAssetId Sheet = FReferenceTest::Write(Project, "Sheet.png", "Texture", "image");
+    const FAssetId Walk = FReferenceTest::Write(
+        Project, "Walk.flipbook", "Flipbook", FString::Format("[Flipbook]\nTexture = \"{}\"\n", Sheet));
+    const FGuid Gone = FGuid::NewGuid();
+    const FAssetId Lost = FReferenceTest::Write(
+        Project, "Lost.flipbook", "Flipbook", FString::Format("[Flipbook]\nTexture = \"{}\"\n", Gone));
+    const FAuthoringCommandContext Context = FReferenceTest::MakeContext(Project);
+    const FAssetLinks Found = FAssetCommands::FindLinks(Context);
+    for (const FAssetEntry& Entry : Context.Assets->GetEntries())
+    {
+        int32 Links = 0;
+        for (const FAssetLink& Link : Found.Links)
+        {
+            Links += Link.Used == Entry.Id ? 1 : 0;
+        }
+        CHECK(Links == FAssetCommands::FindUsers(Entry.Id, Context).References.Num());
+    }
+    const auto Has = [&Found](FAssetId Holder, FAssetId Used)
+    {
+        return Found.Links.ContainsByPredicate([&](const FAssetLink& Link) { return Link.From.Holder == Holder && Link.Used == Used; });
+    };
+    CHECK(Has(Walk, Sheet));
+    CHECK(Has(Lost, FAssetId(Gone)));
+}
+
 TEST_CASE("A copy of an asset does not take over its users")
 {
     MAuthoringTestProject Project;

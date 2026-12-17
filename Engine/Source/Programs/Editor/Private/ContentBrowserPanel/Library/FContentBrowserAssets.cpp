@@ -105,6 +105,7 @@ TArray<FMenuItem> FContentBrowser::BuildAssetMenu(const FContentBrowserData& Dat
     Add("Show in File Manager", EContentAction::ShowInFileManager, true);
     if (Entry != nullptr && bOne)
     {
+        Items.Add(FMenus::Command(Editor, "asset.references", MCommandArguments().SetArgument("asset", Entry->Id.ToString())));
         FMenus::AddExtensions(Items, Editor, FEditorMenus::ContentBrowserContext.GetText(), MCommandArguments().SetArgument("asset", Entry->Id.ToString()));
     }
     Items.Add(FMenus::Separator());

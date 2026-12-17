@@ -58,6 +58,35 @@ FAssetTexts FAssetFiles::ReadTexts(const FAssetEntry& Entry, const FAuthoringCom
     return Texts;
 }
 
+void FAssetFiles::VisitSources(const FAuthoringCommandContext& Context, TArrayView<const FAssetId> Skipped,
+    const TFunction<void(const FAssetTexts& Texts, const FString& Where, FAssetId Holder)>& Visit)
+{
+    for (const FAssetEntry& Entry : Context.Assets->GetEntries())
+    {
+        if (!Skipped.Contains(Entry.Id))
+        {
+            Visit(ReadTexts(Entry, Context), Context.Assets->GetDisplayPath(Entry), Entry.Id);
+        }
+    }
+
+    // An untitled scene has no file yet, but its entities count
+    for (const MSceneDocument* const Document : GetDocuments(Context))
+    {
+        if (Document->IsUntitled())
+        {
+            Visit(ReadDocument(*Document), "Untitled scene", FAssetId());
+        }
+    }
+
+    // The project file names the startup scene, the input actions and the game settings
+    if (!Context.ProjectFile.IsEmpty())
+    {
+        FAssetTexts Texts;
+        ReadInto(Texts, Context.ProjectFile);
+        Visit(Texts, "Project Settings", FAssetId());
+    }
+}
+
 FAssetTexts FAssetFiles::ReadDocument(const MSceneDocument& Document)
 {
     FAssetTexts Texts;

@@ -30,6 +30,7 @@
 #include "PrefabInstancesPanel/UI/SPrefabInstancesPanel.h"
 #include "ProblemsPanel/MProblemsTool.h"
 #include "ProjectSettingsPanel/UI/SProjectSettingsPanel.h"
+#include "ReferencesPanel/UI/SReferencesPanel.h"
 #include "SceneDialogs/MSceneDialogsTool.h"
 #include "Scripts/MScriptsTool.h"
 #include "SoundEditor/MSoundAssetEditor.h"
@@ -69,6 +70,7 @@ public: // Functions
         RegisterTool<MPlayChangesTool>(Tools);
         RegisterTool<MProblemsTool>(Tools);
         RegisterTool<SPrefabInstancesPanel>(Tools);
+        RegisterTool<SReferencesPanel>(Tools);
         RegisterTool<SAudioMixerPanel>(Tools);
         RegisterTool<SLightsPanel>(Tools);
         RegisterTool<SPhysicsPanel>(Tools);

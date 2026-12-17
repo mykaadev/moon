@@ -211,33 +211,45 @@ FAssetUsers FAssetCommands::FindUsers(TArrayView<const FAssetId> Ids, const FAut
             Users.Unread.Add(FUnreadAsset(Where, MoveTemp(Reason), Holder));
         }
     };
-    for (const FAssetEntry& Entry : Context.Assets->GetEntries())
-    {
-        if (!Ids.Contains(Entry.Id))
-        {
-            AddFrom(FAssetFiles::ReadTexts(Entry, Context), Context.Assets->GetDisplayPath(Entry), Entry.Id);
-        }
-    }
-
-    // An untitled scene has no file yet, but its entities count
-    for (const MSceneDocument* const Document : FAssetFiles::GetDocuments(Context))
-    {
-        if (Document->IsUntitled())
-        {
-            AddFrom(FAssetFiles::ReadDocument(*Document), "Untitled scene", FAssetId());
-        }
-    }
-
-    // The project file names the startup scene, the input actions and the game settings
-    if (!Context.ProjectFile.IsEmpty())
-    {
-        FAssetTexts Texts;
-        FAssetFiles::ReadInto(Texts, Context.ProjectFile);
-        AddFrom(Texts, "Project Settings", FAssetId());
-    }
+    FAssetFiles::VisitSources(Context, Ids, AddFrom);
     return Users;
 }
 
+FAssetLinks FAssetCommands::FindLinks(const FAuthoringCommandContext& Context)
+{
+    FAssetLinks Links;
+    if (Context.Assets == nullptr)
+    {
+        return Links;
+    }
+    const auto AddFrom = [&Links, &Context](const FAssetTexts& Texts, const FString& Where, FAssetId Holder)
+    {
+        FString Reason = Texts.Unread;
+        for (const FString& Text : Texts.Texts)
+        {
+            const TResult<TArray<FFoundId>> Found = FAssetFiles::FindIds(Texts, Text, Context);
+            if (Found.IsError())
+            {
+                Reason = Found.GetError().Message;
+                continue;
+            }
+            for (const FFoundId& Use : *Found)
+            {
+                if (const FAssetId Used = FAssetId(Use.Id); Used != Holder)
+                {
+                    Links.Links.Add(FAssetLink(FAssetReference(
+                        Texts.bObjects ? FString::Format("{}{}{}", Where, ObjectMark, Use.ObjectName) : Where, Use.Field, Holder), Used));
+                }
+            }
+        }
+        if (!Reason.IsEmpty())
+        {
+            Links.Unread.Add(FUnreadAsset(Where, MoveTemp(Reason), Holder));
+        }
+    };
+    FAssetFiles::VisitSources(Context, {}, AddFrom);
+    return Links;
+}
 TArray<FAssetId> FAssetCommands::FindDependencies(FAssetId Id, const FAuthoringCommandContext& Context)
 {
     TArray<FAssetId> Dependencies;

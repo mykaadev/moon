@@ -41,6 +41,7 @@ A small window with the moon shows at once. It names the step that the editor is
 | **Audio Mixer** | Set the volume of the music, the effects and the interface, and see what plays |
 | **Lights** | See each light of the scene in one table. Change its values there, or turn it off. |
 | **Physics** | See each body, and what touches now. Use it while the game plays. |
+| **Reference Viewer** | See what an asset uses, and what uses it, before you delete it |
 | **Debug Draw** | Draw colliders, light ranges and more over the scene. **None** turns all of it off. |
 | An asset's tab | Look at a mesh or a sound. Cut a texture into sprites. Change a flipbook, a material, the keys of an input file, the values of a data file or the widgets of a game screen. Double-click the asset in the **Content Browser**. |
 
@@ -209,6 +210,15 @@ The menu next to **Play** also has **Play from Here** and **Time Scale**.
 
 - To see new code in the editor, press `Ctrl S` to save, then `Ctrl Alt R`. The editor builds, starts again, and opens the same scene.
 - To build only the game and start it in its own window, press `Ctrl F5`.
+
+## See what uses an asset
+
+1. Right-click the asset in the Content Browser.
+2. Select **Show References**.
+
+The asset is in the middle. What uses it is on the left, and what it uses is on the right. Click a box to move to that asset.
+
+A red box is an asset that is gone. Select the asset that points at it, and pick another one there.
 
 ## Test your game
 
