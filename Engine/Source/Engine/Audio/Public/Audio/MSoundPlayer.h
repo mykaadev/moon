@@ -5,15 +5,7 @@
 #include "CoreMinimal.h"
 #include "World/MSubsystem.h"
 
-// Plays the sounds of a world, which its behaviors name as sound cues; it loads each sound
-// once. The listener stands at the world's camera. Its sounds hold while the world is paused,
-// and stop when the world goes. It plays through the audio of its world's session; a world
-// without the session's audio plays nothing
-//
-//     if (MSoundPlayer* const Sounds = GetWorld().FindSubsystem<MSoundPlayer>())
-//     {
-//         Sounds->Play(HitSound);
-//     }
+// Plays a world's sounds through its session's audio; plays nothing without that audio
 class MSoundPlayer final : public MSubsystem
 {
 public: // Functions
@@ -23,7 +15,7 @@ public: // Functions
     /** A player that plays nothing until Initialize */
     MSoundPlayer() = default;
 
-    /** Finds the session's audio, which plays the sounds, and its assets, which hold their files; without both, it plays nothing */
+    /** Finds the session's audio and assets; plays nothing without both */
     void Initialize(class MSession& Session) override;
 
     /** Stops the world's sounds */
@@ -35,8 +27,7 @@ public: // Functions
     /** Places the listener at the world's camera, and lets go of sounds that ended */
     void OnUpdate(MWorld& World, float DeltaTime) override;
 
-    /** Starts Cue, at Position when set, at its volume times VolumeScale; an invalid handle when it has no sound or the
-     *  sound cannot load */
+    /** Starts Cue at Position when set; an invalid handle when it has no sound or fails to load */
     FSoundHandle Play(const FSoundCue& Cue, TOptional<FVector2> Position = {}, float VolumeScale = 1.0f);
 
     /** Starts Cue as a loop in Handle while bOn, and stops it when not */
@@ -74,7 +65,7 @@ private: // Variables
     /** Finds the sounds' files; null when the session has none */
     const class MAssetRegistry* Assets = nullptr;
 
-    /** Keeps the world's sounds alive between plays; the audio's cache decides which version is current */
+    /** Keeps the world's sounds alive between plays */
     TMap<FAssetId, TSharedPtr<MSound>> Loaded;
 
     /** The sounds the world started that may still play */

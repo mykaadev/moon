@@ -8,7 +8,7 @@
 #include "Modules/MRegistries.h"
 #include "Settings/MSettings.h"
 
-// The audio: the sound asset type, the session's audio, its volume settings, and the subsystem that plays the sounds of a scene
+// The audio module: sound asset type, session audio, volume settings and the sound player
 class MAudioModule final : public MModule
 {
 public: // Functions

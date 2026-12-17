@@ -143,8 +143,7 @@ FSoundHandle MAudio::Play(const TSharedPtr<MSound>& Sound, const FSoundParams& P
     Voice.bLoop = Params.bLoop;
     PlaceSamples(Voice);
 
-    // A stream that turns the samples' format into the device's. A loop starts with two copies, so it never runs dry
-    // between frames
+    // A stream that converts the samples to the device's format; a loop starts with two copies
     if (Device != 0)
     {
         SDL_AudioSpec Recorded;
@@ -354,8 +353,7 @@ void MAudio::SetMasterVolume(float Volume)
 
 void MAudio::Update(float DeltaTime)
 {
-    // A loop gets another copy once less than one is left, placed again from where it is now; a
-    // placed sound's loudness follows the listener; a sound that played out goes
+    // Refills loops when under one copy is left, follows the listener, and drops finished sounds
     for (int32 Index = Voices.Num() - 1; Index >= 0; --Index)
     {
         FVoice& Voice = Voices[Index];

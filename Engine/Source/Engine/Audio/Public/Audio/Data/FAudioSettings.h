@@ -3,8 +3,7 @@
 #include "CoreMinimal.h"
 #include "Reflection/PropertyMarkers.h"
 
-// The volumes of the audio, the settings audio.Volume and one per standard bus, such as
-// audio.MusicVolume. The audio reads them as it starts and after each change
+// The audio volumes: audio.Volume and one setting per standard bus
 struct FAudioSettings final
 {
     /** The area of these settings */

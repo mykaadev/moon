@@ -121,8 +121,7 @@ TSharedPtr<MSound> MSoundPlayer::FindSound(const TAssetRef<MSound>& Reference)
     {
         return nullptr;
     }
-    // Audio owns the lookup and invalidates it when the asset changes. The world keeps the
-    // returned sound alive between plays, so a short effect is not read again each time.
+    // Audio owns the lookup; the world keeps the sound alive so short effects are not reloaded
     TResult<TSharedPtr<MSound>> Sound = Audio->LoadSound(*Assets, Reference.Id);
     if (Sound.IsError())
     {

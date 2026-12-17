@@ -5,22 +5,7 @@
 #include "CoreMinimal.h"
 #include "World/MSubsystem.h"
 
-// Loads and plays sounds through the computer's default audio device. Any number of sounds play
-// at once, each at its own volume, once or in a loop, and all of them at the master volume.
-// Without an audio device, the sounds still start and end on time, silently, so a game behaves
-// the same. A subsystem of the session, which opens the device as it starts and keeps the sounds
-// going after each frame's world
-//
-//     MAudio& Audio = Application.GetSubsystem<MAudio>();
-//     const TResult<TSharedPtr<MSound>> HitSound = Audio.LoadSound(Application.GetSubsystem<MAssetRegistry>(), HitId);
-//     FSoundParams Hit;
-//     Hit.Volume = 0.8f;
-//     Audio.Play(HitSound.GetValue(), Hit);
-//     FSoundParams Loop;
-//     Loop.Volume = 0.5f;
-//     Loop.bLoop = true;
-//     const FSoundHandle Engine = Audio.Play(EngineSound, Loop);
-//     Audio.Stop(Engine);
+// Loads and plays sounds on the default device; without one, sounds still run silently
 class MAudio final : public MSubsystem
 {
 public: // Functions
@@ -36,8 +21,7 @@ public: // Functions
     MAudio(const MAudio&) = delete;
     MAudio& operator=(const MAudio&) = delete;
 
-    /** Opens the default audio device, without which the audio plays silently, finds the session's asset registry,
-     *  and takes its volumes from the session's settings */
+    /** Opens the default audio device and takes the volumes from settings */
     void Initialize(class MSession& Session) override;
 
     /** Takes the volumes again after a setting of FAudioSettings changed */
@@ -46,12 +30,10 @@ public: // Functions
     /** Stops every sound and closes the device */
     void Deinitialize() override;
 
-    /** Forgets the loaded sounds whose files changed, then keeps the loops going and lets finished sounds go, with the
-     *  frame's real time DeltaTime */
+    /** Forgets sounds whose files changed, keeps loops going and drops finished sounds */
     void OnFrame(float DeltaTime) override;
 
-    /** The sound asset Id of Assets, loaded once: loading it again returns the same sound while anything still holds
-     *  it */
+    /** The sound asset Id of Assets, loaded once while anything still holds it */
     [[nodiscard]] TResult<TSharedPtr<class MSound>> LoadSound(const class MAssetRegistry& Assets, FAssetId Id);
 
     /** Starts Sound with Params, and returns its handle; an invalid handle when Sound is null */
@@ -87,14 +69,13 @@ public: // Functions
     /** How loud the bus Bus plays; 1 for a bus never set */
     [[nodiscard]] float GetBusVolume(FStringView Bus) const;
 
-    /** Places the listener, such as at the camera, in centimeters on the scene's plane; placed sounds are heard from
-     *  there */
+    /** Places the listener in centimeters on the scene's plane, such as at the camera */
     void SetListener(FVector2 Position) { Listener = Position; }
 
     /** Sets how far placed sounds carry */
     void SetHearing(const FAudioHearing& InHearing) { Hearing = InHearing; }
 
-    /** Moves the placed sound Handle; its side changes the next time a loop repeats, its loudness at once */
+    /** Moves the placed sound Handle */
     void SetPosition(FSoundHandle Handle, FVector2 Position);
 
     /** True when sounds reach an audio device; false when they play silently */
@@ -125,8 +106,7 @@ private: // Types
         /** Where it sounds, or unset for a sound with no place */
         TOptional<FVector2> Position;
 
-        /** For a placed sound, its samples as 32-bit stereo with its side's speaker gains; empty plays the sound's own
-         *  samples */
+        /** For a placed sound, its 32-bit stereo samples with side gains; empty plays the originals */
         TArray<uint8> Placed;
 
         /** True while it loops */
@@ -140,7 +120,7 @@ private: // Types
     };
 
 private:
-    /** Sets the master and bus volumes from the session's FAudioSettings, when the session has settings */
+    /** Sets the master and bus volumes from the session's FAudioSettings */
     void ApplySettings();
 
     /** Stops every sound, closes the device and stops SDL's audio when this object started it */
@@ -155,7 +135,7 @@ private:
     /** Queues one copy of Voice's samples on its stream */
     static void QueueSamples(const FVoice& Voice);
 
-    /** The gain of Voice's stream: its volume, its bus's, the master volume and, when placed, its distance */
+    /** The gain of Voice's stream */
     [[nodiscard]] float GetGain(const FVoice& Voice) const;
 
     /** Sets Voice's stream to its gain now, when it has a stream */
@@ -189,7 +169,7 @@ private: // Variables
     /** The volume of each bus that was set, by name */
     TMap<FString, float> BusVolumes;
 
-    /** The session's asset registry, whose changed sound files are forgotten each frame; null before Initialize */
+    /** The session's asset registry, whose changed sound files are forgotten */
     const class MAssetRegistry* AssetRegistry = nullptr;
 
     /** The session's settings, which hold FAudioSettings; null without settings or before Initialize */

@@ -5,9 +5,7 @@
 
 class MAssetTypes;
 
-// The types of asset that the audio owns: their names, as .meta files write them
-//
-//     const TArray<FAssetEntry> Found = Registry.GetEntries(FAudioAssetTypes::Sound);
+// The asset types the audio owns, named as .meta files write them
 struct FAudioAssetTypes final
 {
 public: // Functions
