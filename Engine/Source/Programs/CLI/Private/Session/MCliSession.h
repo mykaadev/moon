@@ -38,6 +38,12 @@ public: // Functions
     [[nodiscard]] MSceneDocument& GetScene() const { return *Scene; }
 
 private:
+    /** What the authoring commands work on, as in the editor; a command without --entity uses the last entity made or named */
+    [[nodiscard]] struct FAuthoringCommandContext MakeCommandContext();
+
+    /** Imports new files and reads the content folder again after a command changed it */
+    void Rescan();
+
     /** Every command by category, or one command's inputs */
     [[nodiscard]] FString Help(FStringView Id) const;
 

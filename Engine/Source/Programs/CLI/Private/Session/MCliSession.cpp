@@ -10,7 +10,7 @@
 #include "Json/Library/FJsonWriter.h"
 #include "World/FWorldAssetTypes.h"
 
-static constexpr FLogCategory LogCli{"CLI"};
+static constexpr FLogCategory LogCli = FLogCategory("CLI");
 
 MCliSession::MCliSession(FStringView InContentDirectory, FStringView InProjectFile, bool bInJson)
     : ContentDirectory(InContentDirectory), ProjectFile(InProjectFile), bJson(bInJson)
@@ -36,41 +36,44 @@ TResult<void> MCliSession::Start()
     Prefabs = &Session.AddSubsystem<MPrefabLibrary>(EFramePhase::BeforeRender);
     Session.Start();
     Scene = MakeUnique<MSceneDocument>(*Transactions, Types, ContentDirectory, Prefabs);
+    FAuthoringCommands::RegisterAll(Commands, MakeCommandContext());
+    return {};
+}
 
-    // The same commands as the editor's; a command without --entity uses the last entity made or named
-    const auto Rescan = [this]()
-    {
-        (void)FAssetImporter::ImportNewFiles(ContentDirectory, Assets->GetAssetTypes());
-        if (const TResult<void> Scanned = Assets->Rescan(); Scanned.IsError())
-        {
-            FLog::Warning(LogCli, "The content folder cannot be read again: {}", Scanned.GetError().Message);
-        }
-    };
-    const auto Select = [this](MEntity Entity)
-    {
-        Selection = Entity;
-    };
-    const auto GetScene = [this]() -> MSceneDocument&
+FAuthoringCommandContext MCliSession::MakeCommandContext()
+{
+    FAuthoringCommandContext Context;
+    Context.GetScene = [this]() -> MSceneDocument&
     {
         return *Scene;
     };
-    const auto GetSelection = [this]()
+    Context.Assets = Assets.Get();
+    Context.Types = &Registries.GetRegistry<MComponentRegistry>();
+    Context.Prefabs = Prefabs;
+    Context.Meshes = Meshes.Get();
+    Context.ProjectFile = ProjectFile;
+    Context.OnFilesChanged = [this]()
+    {
+        Rescan();
+    };
+    Context.GetSelection = [this]()
     {
         return Selection;
     };
-    FAuthoringCommands::RegisterAll(Commands,
-        {
-            .GetScene = GetScene,
-            .Assets = Assets.Get(),
-            .Types = &Types,
-            .Prefabs = Prefabs,
-            .Meshes = Meshes.Get(),
-            .ProjectFile = ProjectFile,
-            .OnFilesChanged = Rescan,
-            .GetSelection = GetSelection,
-            .Select = Select,
-        });
-    return {};
+    Context.Select = [this](MEntity Entity)
+    {
+        Selection = Entity;
+    };
+    return Context;
+}
+
+void MCliSession::Rescan()
+{
+    (void)FAssetImporter::ImportNewFiles(ContentDirectory, Assets->GetAssetTypes());
+    if (const TResult<void> Scanned = Assets->Rescan(); Scanned.IsError())
+    {
+        FLog::Warning(LogCli, "The content folder cannot be read again: {}", Scanned.GetError().Message);
+    }
 }
 
 TResult<void> MCliSession::OpenScene(FApplicationDesc& Desc)
@@ -138,7 +141,7 @@ FString MCliSession::Help(FStringView Id) const
         {
             return FString::Format("There is no command '{}'. \"help\" lists them.", Id);
         }
-        TArray<FString> Lines{MCommands::GetUsage(*Command),
+        TArray<FString> Lines = {MCommands::GetUsage(*Command),
             FString::Format("{} \xE2\x80\x94 {}", Command->Title, Command->Description)};
         for (const FCommandInput& Input : Command->Inputs)
         {
