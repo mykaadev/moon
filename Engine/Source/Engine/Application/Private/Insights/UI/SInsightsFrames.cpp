@@ -226,8 +226,8 @@ int32 SInsightsFrames::DrawZones(const SUICanvas& Canvas, const FInsightsData& D
             return Lane.Thread == Zone.Thread;
         });
         const float Y0 = LaneTop[LaneIndex] + SUI::Scaled(4.0f) + static_cast<float>(Zone.Depth) * SUI::Scaled(RowHeight);
-        const FVector2 Min{X0, Y0};
-        const FVector2 Max{FMath::Max(X1, X0 + 1.0f), Y0 + ZoneHeight};
+        const FVector2 Min = FVector2(X0, Y0);
+        const FVector2 Max = FVector2(FMath::Max(X1, X0 + 1.0f), Y0 + ZoneHeight);
 
         const FStringView Name(Zone.Name);
         const bool bDimmed = !Data.HighlightedTimer.IsEmpty() && Name != Data.HighlightedTimer;
@@ -242,7 +242,7 @@ int32 SInsightsFrames::DrawZones(const SUICanvas& Canvas, const FInsightsData& D
         const float Room = Max.X - Min.X - SUI::Scaled(8.0f);
         if (Room >= SUI::Scaled(6.0f))
         {
-            const FVector2 TextPosition{Min.X + SUI::Scaled(4.0f), Min.Y + (ZoneHeight - SUI::GetLineHeight(EUIFont::Small)) * 0.5f};
+            const FVector2 TextPosition = FVector2(Min.X + SUI::Scaled(4.0f), Min.Y + (ZoneHeight - SUI::GetLineHeight(EUIFont::Small)) * 0.5f);
             Canvas.TextInBox(TextPosition, {Max.X - SUI::Scaled(4.0f), Max.Y}, SUI::MeasureText(Label, EUIFont::Small) <= Room ? FStringView(Label) : Name, Colors.Text);
         }
         if (Canvas.IsHovered() && Mouse.X >= Min.X && Mouse.X <= Max.X && Mouse.Y >= Min.Y && Mouse.Y <= Max.Y)
@@ -310,7 +310,8 @@ void SInsightsFrames::DrawTimers(FInsightsData& Data)
     SUI::SameLine();
     SUI::TextInFont("Click a timer to pick out its zones in the timeline.", EUIFont::Small, EUITone::Faint);
 
-    static constexpr FUIColumn Columns[] = {{"Timer"}, {"Count", 70.0f}, {"Inclusive", 90.0f}, {"Exclusive", 90.0f}, {"Average", 80.0f}, {"Max", 80.0f}};
+    static constexpr FUIColumn Columns[] = {FUIColumn::Stretched("Timer"), FUIColumn::Fixed("Count", 70.0f), FUIColumn::Fixed("Inclusive", 90.0f),
+        FUIColumn::Fixed("Exclusive", 90.0f), FUIColumn::Fixed("Average", 80.0f), FUIColumn::Fixed("Max", 80.0f)};
     if (!SUI::BeginTable("Timers", Columns))
     {
         return;
@@ -388,7 +389,7 @@ void SInsightsFrames::DrawCounterRow(FInsightsData& Data, const FInsightsCounter
     {
         const float X = GraphLeft + GraphWidth * static_cast<float>(Place) / static_cast<float>(FMath::Max(Counter.Values.Num() - 1, 1));
         const float Y = Size.Y - SUI::Scaled(4.0f) - static_cast<float>(Number / FMath::Max(Counter.Max, 1.0e-9)) * (Size.Y - SUI::Scaled(8.0f));
-        return FVector2{X, Y};
+        return FVector2(X, Y);
     };
     TOptional<FVector2> Previous;
     for (int32 Place = 0; Place < Counter.Values.Num(); ++Place)
@@ -429,7 +430,7 @@ void SInsightsFrames::DrawLog(FInsightsData& Data)
         SUI::Text("No log lines in these frames. The Log channel records them while it is on.", EUITone::Faint);
         return;
     }
-    static constexpr FUIColumn Columns[] = {{"Frame", 80.0f}, {"Category", 120.0f}, {"Message"}};
+    static constexpr FUIColumn Columns[] = {FUIColumn::Fixed("Frame", 80.0f), FUIColumn::Fixed("Category", 120.0f), FUIColumn::Stretched("Message")};
     if (!SUI::BeginTable("Log", Columns))
     {
         return;

@@ -32,7 +32,7 @@
 #include "UI/MUIPanelRegistry.h"
 #include "World/FWorldAssetTypes.h"
 
-static constexpr FLogCategory LogApplication{"Application"};
+static constexpr FLogCategory LogApplication = FLogCategory("Application");
 
 #if defined(__SANITIZE_ADDRESS__)
 // Graphics drivers free a few allocations only at exit and unload first, so their leaks show as
@@ -74,13 +74,13 @@ MApplication::MApplication(const FApplicationDesc& InDesc)
 
 TResult<void> MApplication::StartPlatform()
 {
-    TResult<TUniquePtr<MWindow>> NewWindow = MWindow::Create({
-        .Title = Desc.Title,
-        .Width = Desc.WindowWidth,
-        .Height = Desc.WindowHeight,
-        .bGpuSurface = true,
-        .bOffscreen = Desc.bOffscreen,
-    });
+    FWindowDesc WindowDesc;
+    WindowDesc.Title = Desc.Title;
+    WindowDesc.Width = Desc.WindowWidth;
+    WindowDesc.Height = Desc.WindowHeight;
+    WindowDesc.bGpuSurface = true;
+    WindowDesc.bOffscreen = Desc.bOffscreen;
+    TResult<TUniquePtr<MWindow>> NewWindow = MWindow::Create(WindowDesc);
     ENGINE_RETURN_IF_ERROR(NewWindow);
     Window = NewWindow.StealValue();
 

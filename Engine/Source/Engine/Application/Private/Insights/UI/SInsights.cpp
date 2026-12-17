@@ -11,7 +11,7 @@
     #include "UI/Widgets/SUI.h"
     #include "UI/Widgets/SUICanvas.h"
 
-static constexpr FLogCategory LogInsights{"Insights"};
+static constexpr FLogCategory LogInsights = FLogCategory("Insights");
 
 SInsights::SInsights(MApplication& InApplication)
     : Application(InApplication)
@@ -25,19 +25,17 @@ SInsights::~SInsights()
 
 void SInsights::Start()
 {
-    Application.GetUI().GetPanels().Register({
-        .Id = FApplicationPanels::Insights,
-        .Title = "Insights",
-        .Group = FUIPanelGroups::Debug,
-        .MenuOrder = 20,
-        .Icon = EUIIcon::History,
-        .DefaultDock = EUIDock::Bottom,
-        .bOpenByDefault = false,
-        .Draw = [this]()
+    FUIPanelDesc Insights(FApplicationPanels::Insights, "Insights");
+    Insights.Group = FUIPanelGroups::Debug;
+    Insights.MenuOrder = 20;
+    Insights.Icon = EUIIcon::History;
+    Insights.DefaultDock = EUIDock::Bottom;
+    Insights.bOpenByDefault = false;
+    Insights.Draw = [this]()
     {
         DrawPanel();
-    },
-    });
+    };
+    Application.GetUI().GetPanels().Register(MoveTemp(Insights));
     RegisterCommands();
     if (const TResult<void> Started = FInsights::Start(Data, Application); Started.IsError())
     {
@@ -74,19 +72,20 @@ void SInsights::Update()
 void SInsights::RegisterCommands()
 {
     MConsole& Target = Application.GetConsole();
-    Target.RegisterCommand({
-        .Name = FString(CommandNames[0]),
-        .Description = "Save the frames Insights shows as an .mtrace file in the traces folder",
-        .Run = [this](MConsole& Out, TArrayView<const FString>)
+    FConsoleCommandDesc SaveCommand;
+    SaveCommand.Name = FString(CommandNames[0]);
+    SaveCommand.Description = "Save the frames Insights shows as an .mtrace file in the traces folder";
+    SaveCommand.Run = [this](MConsole& Out, TArrayView<const FString>)
     {
         Out.PrintResult(FInsights::SaveTrace(Data), "Saved");
-    },
-    });
-    Target.RegisterCommand({
-        .Name = FString(CommandNames[1]),
-        .Arguments = "<file>",
-        .Description = "Show a saved trace in Insights: a path, or a name in the traces folder",
-        .Run = [this](MConsole& Out, TArrayView<const FString> Arguments)
+    };
+    Target.RegisterCommand(MoveTemp(SaveCommand));
+
+    FConsoleCommandDesc OpenCommand;
+    OpenCommand.Name = FString(CommandNames[1]);
+    OpenCommand.Arguments = "<file>";
+    OpenCommand.Description = "Show a saved trace in Insights: a path, or a name in the traces folder";
+    OpenCommand.Run = [this](MConsole& Out, TArrayView<const FString> Arguments)
     {
         if (Arguments.IsEmpty())
         {
@@ -95,24 +94,26 @@ void SInsights::RegisterCommands()
         }
         Out.PrintResult(FInsights::OpenTrace(Data, Arguments[0]), FString::Format("Showing {}", Arguments[0]));
         Application.GetUI().FocusPanel(FApplicationPanels::Insights);
-    },
-    });
-    Target.RegisterCommand({
-        .Name = FString(CommandNames[2]),
-        .Description = "Write the frames Insights shows as a Chrome trace JSON file, for chrome://tracing and Perfetto",
-        .Run = [this](MConsole& Out, TArrayView<const FString>)
+    };
+    Target.RegisterCommand(MoveTemp(OpenCommand));
+
+    FConsoleCommandDesc ExportCommand;
+    ExportCommand.Name = FString(CommandNames[2]);
+    ExportCommand.Description = "Write the frames Insights shows as a Chrome trace JSON file, for chrome://tracing and Perfetto";
+    ExportCommand.Run = [this](MConsole& Out, TArrayView<const FString>)
     {
         Out.PrintResult(FInsights::ExportTrace(Data), "Exported");
-    },
-    });
-    Target.RegisterCommand({
-        .Name = FString(CommandNames[3]),
-        .Description = "Show this program's trace in Insights again",
-        .Run = [this](MConsole&, TArrayView<const FString>)
+    };
+    Target.RegisterCommand(MoveTemp(ExportCommand));
+
+    FConsoleCommandDesc LiveCommand;
+    LiveCommand.Name = FString(CommandNames[3]);
+    LiveCommand.Description = "Show this program's trace in Insights again";
+    LiveCommand.Run = [this](MConsole&, TArrayView<const FString>)
     {
         FInsights::ShowLiveTrace(Data);
-    },
-    });
+    };
+    Target.RegisterCommand(MoveTemp(LiveCommand));
 }
 
 void SInsights::DrawPanel()
@@ -303,7 +304,7 @@ void SInsights::DrawDetails(float Width, float Height)
     }
     SUI::Heading(Details.Title);
 
-    static constexpr FUIColumn Columns[] = {{"Fact", 110.0f}, {"Value"}};
+    static constexpr FUIColumn Columns[] = {FUIColumn::Fixed("Fact", 110.0f), FUIColumn::Stretched("Value")};
     if (!Details.Facts.IsEmpty() && SUI::BeginTable("Facts", Columns, SUI::GetTableHeight(Details.Facts.Num(), false), false))
     {
         for (const FInsightsFact& Fact : Details.Facts)
@@ -341,7 +342,7 @@ void SInsights::DrawChildren(TArrayView<const int32> Children)
     SUI::Space(6.0f);
     SUI::SectionLabel("Children");
     const FTraceFrame* const Frame = FInsights::GetSelectedFrame(Data);
-    static constexpr FUIColumn Columns[] = {{"Name"}, {"Time", 70.0f}};
+    static constexpr FUIColumn Columns[] = {FUIColumn::Stretched("Name"), FUIColumn::Fixed("Time", 70.0f)};
     if (Frame != nullptr && SUI::BeginTable("Children", Columns, SUI::GetTableHeight(Children.Num(), false), false))
     {
         for (const int32 Child : Children)

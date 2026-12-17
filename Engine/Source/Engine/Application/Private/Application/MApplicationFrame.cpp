@@ -24,7 +24,7 @@
 #include "UI/Widgets/SUI.h"
 #include "UI/Widgets/SUICanvas.h"
 
-static constexpr FLogCategory LogApplication{"Application"};
+static constexpr FLogCategory LogApplication = FLogCategory("Application");
 
 int32 MApplication::Run(MApplicationClient& Client)
 {

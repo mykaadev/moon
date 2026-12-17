@@ -8,7 +8,7 @@
 #include "Project/Library/FGameProjectLocator.h"
 #include "Projects/Library/FProjects.h"
 
-static constexpr FLogCategory LogGameProgram{"GameProgram"};
+static constexpr FLogCategory LogGameProgram = FLogCategory("GameProgram");
 
 TResult<FApplicationDesc> MakeProjectApplicationDesc(const MCommandLine& CommandLine, FStringView ProjectName)
 {

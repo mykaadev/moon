@@ -10,6 +10,9 @@ struct FLogSettings final
     /** The area of these settings */
     static constexpr FStringView Prefix = "log";
 
+    /** The section of the settings panels that shows them */
+    static constexpr FStringView Section = "Logging";
+
     /** The full name of Level's setting, for the command line */
     static constexpr FStringView LevelName = "log.Level";
 

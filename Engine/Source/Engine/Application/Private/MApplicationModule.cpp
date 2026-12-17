@@ -12,8 +12,8 @@ public: // Functions
     void Register(MRegistries& Registries) override
     {
         MSettings& Settings = Registries.GetRegistry<MSettings>();
-        static_cast<void>(Settings.Register<FTimeSettings>({.Prefix = FString(FTimeSettings::Prefix), .Section = "Physics"}));
-        static_cast<void>(Settings.Register<FLogSettings>({.Prefix = FString(FLogSettings::Prefix), .Section = "Logging"}));
+        static_cast<void>(Settings.Register<FTimeSettings>());
+        static_cast<void>(Settings.Register<FLogSettings>());
         FApplicationDeveloper::Register(Registries);
     }
 };

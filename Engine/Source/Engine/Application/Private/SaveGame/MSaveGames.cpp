@@ -23,7 +23,9 @@ MSaveGames::MSaveGames(FString InDirectory)
 TResult<void> MSaveGames::SaveStruct(FStringView Slot, const FStructInfo& Struct, const void* Object)
 {
     ENGINE_RETURN_IF_ERROR(CheckSlotName(Slot));
-    const FSaveGameHeader Header{.Type = Struct.Name, .Format = FileFormat};
+    FSaveGameHeader Header;
+    Header.Type = Struct.Name;
+    Header.Format = FileFormat;
     const FString Text = FString::Format("{}\n[Values]\n{}", FPropertyText::WriteDocument(FReflection::GetStruct<FSaveGameHeader>(), &Header, "SaveGame"), FPropertyText::Write(Struct, Object, true, "Values"));
     if (Directory.IsEmpty())
     {

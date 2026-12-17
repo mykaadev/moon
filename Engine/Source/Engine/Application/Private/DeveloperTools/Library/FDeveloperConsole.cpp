@@ -12,31 +12,33 @@
 void FDeveloperConsole::Start(FDeveloperConsoleData& Data, MApplication& Application)
 {
     MConsole& Console = Application.GetConsole();
-    Console.RegisterCommand({
-        .Name = "stat fps",
-        .Description = "Show or hide the frame rate",
-        .Run = [&Data](MConsole&, TArrayView<const FString>)
+    FConsoleCommandDesc FrameRate;
+    FrameRate.Name = "stat fps";
+    FrameRate.Description = "Show or hide the frame rate";
+    FrameRate.Run = [&Data](MConsole&, TArrayView<const FString>)
     {
         Data.bShowFrameRate = !Data.bShowFrameRate;
-    },
-    });
-    Console.RegisterCommand({
-        .Name = "stat unit",
-        .Description = "Show or hide the frame, game, render and UI times",
-        .Run = [&Data](MConsole&, TArrayView<const FString>)
+    };
+    Console.RegisterCommand(MoveTemp(FrameRate));
+
+    FConsoleCommandDesc FrameTimes;
+    FrameTimes.Name = "stat unit";
+    FrameTimes.Description = "Show or hide the frame, game, render and UI times";
+    FrameTimes.Run = [&Data](MConsole&, TArrayView<const FString>)
     {
         Data.bShowFrameTimes = !Data.bShowFrameTimes;
-    },
-    });
-    Console.RegisterCommand({
-        .Name = "stat none",
-        .Description = "Hide the stats",
-        .Run = [&Data](MConsole&, TArrayView<const FString>)
+    };
+    Console.RegisterCommand(MoveTemp(FrameTimes));
+
+    FConsoleCommandDesc HideStats;
+    HideStats.Name = "stat none";
+    HideStats.Description = "Hide the stats";
+    HideStats.Run = [&Data](MConsole&, TArrayView<const FString>)
     {
         Data.bShowFrameRate = false;
         Data.bShowFrameTimes = false;
-    },
-    });
+    };
+    Console.RegisterCommand(MoveTemp(HideStats));
 
     Console.Print(FString::Format("{} \xC2\xB7 {} \xC2\xB7 console ready. Type help.", Application.GetTitle(), FBuild::GetConfigurationName()), EConsoleTone::Muted);
     Data.bStarted = true;

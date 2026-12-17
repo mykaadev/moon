@@ -75,6 +75,16 @@ public: // Functions
     /** Logs the summary, writes the report of Program to ReportPath, or among the user's benchmarks when it is empty, and the trace of the last frames beside it */
     void Finish(FStringView Program, FStringView ReportPath) const;
 
+private:
+    /** The average, the percentiles and the slowest time of Phase over the measured frames */
+    [[nodiscard]] FBenchmarkTimes MakeTimes(EBenchmarkPhase Phase) const;
+
+    /** The times that the table Table of a report's Root holds; OutMissing as ReadValue sets it */
+    [[nodiscard]] static FBenchmarkTimes ReadTimes(const class FTomlNode& Root, const FString& Table, FString& OutMissing);
+
+    /** The value at Key of a report's Root; the first key that is not there goes into OutMissing */
+    [[nodiscard]] static class FTomlNode ReadValue(const class FTomlNode& Root, FStringView Key, FString& OutMissing);
+
 private: // Variables
     /** The frames to measure */
     int32 MeasuredFrames = 0;

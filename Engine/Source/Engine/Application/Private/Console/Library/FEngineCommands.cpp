@@ -7,40 +7,42 @@
 #include "Settings/MSettings.h"
 #include "World/Data/FWorldDebugSettings.h"
 
-static constexpr FLogCategory LogApplication{"Application"};
+static constexpr FLogCategory LogApplication = FLogCategory("Application");
 
 void FEngineCommands::Register(MApplication& Application)
 {
     MConsole& Console = Application.GetConsole();
 #if !ENGINE_BUILD_SHIPPING
-    Console.RegisterCommand({
-        .Name = "show",
-        .Arguments = "[category | mode | all | none]",
-        .Description = "Switch a type of debug drawing on or off, such as colliders or contacts, or choose a view mode, such as unlit; alone, list them",
-        .Run = Bind(Application, &Show),
-    });
-    Console.RegisterCommand({
-        .Name = "camera",
-        .Arguments = "[name]",
-        .Description = "View the world through the camera with this name; alone, list the cameras",
-        .bCheat = true,
-        .Run = Bind(Application, &Camera),
-    });
-    Console.RegisterCommand({
-        .Name = "exposure",
-        .Arguments = "auto | <exposure value>",
-        .Description = "Make the view camera's exposure automatic, or fix it at an exposure value such as 15 for a sunny day",
-        .bCheat = true,
-        .Run = Bind(Application, &Exposure),
-    });
+    FConsoleCommandDesc ShowCommand;
+    ShowCommand.Name = "show";
+    ShowCommand.Arguments = "[category | mode | all | none]";
+    ShowCommand.Description = "Switch a type of debug drawing on or off, such as colliders or contacts, or choose a view mode, such as unlit; alone, list them";
+    ShowCommand.Run = Bind(Application, &Show);
+    Console.RegisterCommand(MoveTemp(ShowCommand));
+
+    FConsoleCommandDesc CameraCommand;
+    CameraCommand.Name = "camera";
+    CameraCommand.Arguments = "[name]";
+    CameraCommand.Description = "View the world through the camera with this name; alone, list the cameras";
+    CameraCommand.bCheat = true;
+    CameraCommand.Run = Bind(Application, &Camera);
+    Console.RegisterCommand(MoveTemp(CameraCommand));
+
+    FConsoleCommandDesc ExposureCommand;
+    ExposureCommand.Name = "exposure";
+    ExposureCommand.Arguments = "auto | <exposure value>";
+    ExposureCommand.Description = "Make the view camera's exposure automatic, or fix it at an exposure value such as 15 for a sunny day";
+    ExposureCommand.bCheat = true;
+    ExposureCommand.Run = Bind(Application, &Exposure);
+    Console.RegisterCommand(MoveTemp(ExposureCommand));
 #endif
-    Console.RegisterCommand({
-        .Name = "slomo",
-        .Arguments = "<scale>",
-        .Description = "Set p.TimeScale: 0.5 is half speed, 1 is normal",
-        .bCheat = true,
-        .Run = Bind(Application, &Slomo),
-    });
+    FConsoleCommandDesc SlomoCommand;
+    SlomoCommand.Name = "slomo";
+    SlomoCommand.Arguments = "<scale>";
+    SlomoCommand.Description = "Set p.TimeScale: 0.5 is half speed, 1 is normal";
+    SlomoCommand.bCheat = true;
+    SlomoCommand.Run = Bind(Application, &Slomo);
+    Console.RegisterCommand(MoveTemp(SlomoCommand));
 }
 
 TFunction<void(MConsole&, TArrayView<const FString>)> FEngineCommands::Bind(MApplication& Application, void (*Command)(MApplication&, MConsole&, TArrayView<const FString>))

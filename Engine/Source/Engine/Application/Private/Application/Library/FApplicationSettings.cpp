@@ -12,7 +12,7 @@
 #include "Settings/MSettings.h"
 #include "UI/MUIContext.h"
 
-static constexpr FLogCategory LogApplication{"Application"};
+static constexpr FLogCategory LogApplication = FLogCategory("Application");
 
 void FApplicationSettings::LoadFiles(MSettings& Settings, const FApplicationDesc& Desc)
 {

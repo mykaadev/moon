@@ -20,20 +20,18 @@ void MOutputLogTool::Initialize(MSession& Session)
         return;
     }
     FLog::AddListener(*this);
-    Panels->Register({
-        .Id = FApplicationPanels::Output,
-        .Title = "Output Log",
-        .Group = FUIPanelGroups::Debug,
-        .bMainSection = true,
-        .MenuOrder = 40,
-        .Icon = EUIIcon::Terminal,
-        .DefaultDock = EUIDock::Bottom,
-        .bOpenByDefault = true,
-        .Draw = [this]()
+    FUIPanelDesc OutputLog(FApplicationPanels::Output, "Output Log");
+    OutputLog.Group = FUIPanelGroups::Debug;
+    OutputLog.bMainSection = true;
+    OutputLog.MenuOrder = 40;
+    OutputLog.Icon = EUIIcon::Terminal;
+    OutputLog.DefaultDock = EUIDock::Bottom;
+    OutputLog.bOpenByDefault = true;
+    OutputLog.Draw = [this]()
     {
         Panel.Draw();
-    },
-    });
+    };
+    Panels->Register(MoveTemp(OutputLog));
 }
 
 void MOutputLogTool::Deinitialize()

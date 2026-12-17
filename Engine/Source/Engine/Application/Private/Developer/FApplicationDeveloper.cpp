@@ -8,6 +8,8 @@
 void FApplicationDeveloper::Register(MRegistries& Registries)
 {
     MComponentRegistry& Components = Registries.GetRegistry<MComponentRegistry>();
-    Components.RegisterSubsystem<MStatsTool>({.Scope = ESubsystemScope::Session});
-    Components.RegisterSubsystem<MOutputLogTool>({.Scope = ESubsystemScope::Session});
+    FSubsystemType Tool;
+    Tool.Scope = ESubsystemScope::Session;
+    Components.RegisterSubsystem<MStatsTool>(Tool);
+    Components.RegisterSubsystem<MOutputLogTool>(Tool);
 }

@@ -26,19 +26,17 @@ void MStatsTool::Initialize(MSession& Session)
         return;
     }
     Panels = SessionPanels;
-    Panels->Register({
-        .Id = FApplicationPanels::Stats,
-        .Title = "Stats",
-        .Group = FUIPanelGroups::Debug,
-        .MenuOrder = 10,
-        .Icon = EUIIcon::Info,
-        .DefaultDock = EUIDock::Right,
-        .bOpenByDefault = true,
-        .Draw = [this]()
+    FUIPanelDesc Stats(FApplicationPanels::Stats, "Stats");
+    Stats.Group = FUIPanelGroups::Debug;
+    Stats.MenuOrder = 10;
+    Stats.Icon = EUIIcon::Info;
+    Stats.DefaultDock = EUIDock::Right;
+    Stats.bOpenByDefault = true;
+    Stats.Draw = [this]()
     {
         Panel.Draw();
-    },
-    });
+    };
+    Panels->Register(MoveTemp(Stats));
 }
 
 void MStatsTool::Deinitialize()

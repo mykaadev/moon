@@ -99,6 +99,9 @@ public: // Functions
     [[nodiscard]] static FInsightsWindow GetWindow(const FInsightsData& Data, const FTraceFrame& Frame);
 
 private:
+    /** The row of Channel, shown as Name, which costs little while on */
+    [[nodiscard]] static FInsightsChannel MakeChannel(FStringView Name, ETraceChannel Channel);
+
     /** Shows Recording from Path, with nothing selected */
     static void Show(FInsightsData& Data, MTraceRecording Recording, FStringView Path, bool bLive);
 

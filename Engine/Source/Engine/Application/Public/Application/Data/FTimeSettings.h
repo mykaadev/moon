@@ -9,6 +9,9 @@ struct FTimeSettings final
     /** The area of these settings */
     static constexpr FStringView Prefix = "p";
 
+    /** The section of the settings panels that shows them */
+    static constexpr FStringView Section = "Physics";
+
     /** The full name of TimeScale's setting, for the console */
     static constexpr FStringView TimeScaleName = "p.TimeScale";
 

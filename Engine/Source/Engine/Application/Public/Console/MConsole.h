@@ -7,8 +7,13 @@
 // The console: it runs commands, and reads and changes settings for the session. Typing a
 // setting's name shows its value; the name and a value sets it in the console layer:
 //
-//     Console.RegisterCommand({.Name = "give ore", .Arguments = "<count>", .Description = "Add ore", .bCheat = true,
-//         .Run = [this](MConsole& Console, TArrayView<const FString> Arguments) { ... }});
+//     FConsoleCommandDesc GiveOre;
+//     GiveOre.Name = "give ore";
+//     GiveOre.Arguments = "<count>";
+//     GiveOre.Description = "Add ore";
+//     GiveOre.bCheat = true;
+//     GiveOre.Run = [this](MConsole& Output, TArrayView<const FString> Arguments) { ... };
+//     Console.RegisterCommand(MoveTemp(GiveOre));
 //     Console.Execute("r.VSync false");
 //     Console.Execute("give ore 5");
 //
@@ -74,6 +79,18 @@ public: // Functions
 private:
     /** Adds help, cvars, reset and clear */
     void RegisterOwnCommands();
+
+    /** help: prints the names of Console's commands */
+    static void ListCommands(MConsole& Console, TArrayView<const FString> Arguments);
+
+    /** cvars <prefix>: prints the settings whose names start with the prefix, or all of them */
+    static void ListSettings(MConsole& Console, TArrayView<const FString> Arguments);
+
+    /** reset <setting>: undoes the console's change to a setting */
+    static void ResetSetting(MConsole& Console, TArrayView<const FString> Arguments);
+
+    /** clear: removes Console's output */
+    static void ClearOutput(MConsole& Console, TArrayView<const FString> Arguments);
 
     /** The command whose name the most leading words of Words match, and how many words that is; null when none matches */
     [[nodiscard]] const FConsoleCommandDesc* FindCommand(TArrayView<const FString> Words, int32& NameWordCount) const;

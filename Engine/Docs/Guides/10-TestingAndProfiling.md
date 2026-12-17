@@ -25,7 +25,7 @@ TEST_CASE("Spin turns its entity")
 {
     TUniquePtr<MWorld> World = MWorld::Create();
     MEntity Coin = World->CreateEntity("Coin");
-    Coin.AddComponent<FTransformComponent>({});
+    Coin.AddComponent<FTransformComponent>();
     Coin.AddBehavior<MSpin>().Speed = 90.0f;
 
     World->Update(1.0f);

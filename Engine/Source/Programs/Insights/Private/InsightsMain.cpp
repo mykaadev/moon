@@ -5,7 +5,7 @@
 #include "CoreMinimal.h"
 #include "Misc/MCommandLine.h"
 
-static constexpr FLogCategory LogInsightsMain{"Insights"};
+static constexpr FLogCategory LogInsightsMain = FLogCategory("Insights");
 
 /**
  * The Insights viewer: the engine's profiler over the whole window, for saved traces (.mtrace

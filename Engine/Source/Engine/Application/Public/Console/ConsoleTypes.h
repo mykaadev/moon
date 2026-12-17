@@ -38,13 +38,13 @@ struct FConsoleLine final
 struct FConsoleCommandDesc final
 {
     /** One or more words, such as "stat fps". The console matches the longest name that the typed words start with */
-    FString Name{};
+    FString Name;
 
     /** What follows the name, for help, such as "<count>". Empty when the command takes nothing */
-    FString Arguments{};
+    FString Arguments;
 
     /** One line about what it does */
-    FString Description{};
+    FString Description;
 
     /** True for a cheat. Shipping builds refuse it */
     bool bCheat = false;

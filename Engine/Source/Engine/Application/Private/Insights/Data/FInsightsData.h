@@ -62,6 +62,15 @@ struct FInsightsChannel final
 // A track of the timeline: one thread's zones
 struct FInsightsLane final
 {
+    /** The main thread's track */
+    FInsightsLane() = default;
+
+    /** The track of the thread InThread, with one row */
+    explicit FInsightsLane(int32 InThread)
+        : Thread(InThread)
+    {
+    }
+
     /** The thread whose zones it shows */
     int32 Thread = 0;
 
@@ -72,6 +81,17 @@ struct FInsightsLane final
 // A line of facts in the Details column
 struct FInsightsFact final
 {
+    /** A fact without a label yet */
+    FInsightsFact() = default;
+
+    /** What the fact is and its value, which bInWarning marks as a warning */
+    FInsightsFact(FStringView InLabel, FString InValue, bool bInWarning = false)
+        : Label(InLabel)
+        , Value(MoveTemp(InValue))
+        , bWarning(bInWarning)
+    {
+    }
+
     /** What it is */
     FString Label;
 
@@ -85,6 +105,16 @@ struct FInsightsFact final
 // A part of the frame budget bar
 struct FInsightsBudgetPart final
 {
+    /** A part without a name yet */
+    FInsightsBudgetPart() = default;
+
+    /** The part of the zones named InName, which took InMilliseconds */
+    FInsightsBudgetPart(FStringView InName, double InMilliseconds)
+        : Name(InName)
+        , Milliseconds(InMilliseconds)
+    {
+    }
+
     /** The zone's name */
     FString Name;
 
@@ -127,6 +157,16 @@ struct FInsightsCounter final
 // A log line with the frame it was written in
 struct FInsightsLogLine final
 {
+    /** No line yet */
+    FInsightsLogLine() = default;
+
+    /** The line InMessage of the frame with the number InFrame */
+    FInsightsLogLine(uint64 InFrame, const FTraceMessage* InMessage)
+        : Frame(InFrame)
+        , Message(InMessage)
+    {
+    }
+
     /** The frame's number */
     uint64 Frame = 0;
 
@@ -137,6 +177,16 @@ struct FInsightsLogLine final
 // The part of a frame the timeline shows, in milliseconds into the frame
 struct FInsightsWindow final
 {
+    /** The first millisecond */
+    FInsightsWindow() = default;
+
+    /** The part from InStart to InEnd */
+    FInsightsWindow(double InStart, double InEnd)
+        : Start(InStart)
+        , End(InEnd)
+    {
+    }
+
     /** Where it starts */
     double Start = 0.0;
 

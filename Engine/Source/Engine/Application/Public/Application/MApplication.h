@@ -144,7 +144,7 @@ public: // Functions
     template <typename SettingsType>
     [[nodiscard]] TResult<SettingsType> ReadGameSettings() const
     {
-        SettingsType Values{};
+        SettingsType Values = SettingsType();
         ENGINE_RETURN_IF_ERROR(ReadGameSettings(GameSettings, FReflection::GetStruct<SettingsType>(), &Values));
         return Values;
     }
@@ -284,7 +284,7 @@ private: // Variables
     TOptional<FFrozenCulling> FrozenCulling;
 
     /** The console, which changes the settings */
-    MConsole Console{Settings};
+    MConsole Console = MConsole(Settings);
 
     /** The window */
     TUniquePtr<class MWindow> Window;

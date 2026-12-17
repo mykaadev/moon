@@ -5,27 +5,27 @@
 TResult<TArray<FScriptedClick>> FScriptedClicks::Parse(FStringView Text)
 {
     TArray<FScriptedClick> Clicks;
-    for (const FString& Click : FString(Text).Split(";", true))
+    for (const FString& ClickText : FString(Text).Split(";", true))
     {
-        const TArray<FString> FrameAndRest = Click.Split(":", true);
+        const TArray<FString> FrameAndRest = ClickText.Split(":", true);
         const TArray<FString> Parts = FrameAndRest.Num() == 2 ? FrameAndRest[1].Split(",", true) : TArray<FString>();
         const TOptional<int64> Frame = FrameAndRest.IsEmpty() ? TOptional<int64>() : FrameAndRest[0].View().ToInt64();
         const TOptional<double> X = Parts.Num() >= 2 ? Parts[0].View().ToDouble() : TOptional<double>();
         const TOptional<double> Y = Parts.Num() >= 2 ? Parts[1].View().ToDouble() : TOptional<double>();
         if (!Frame.IsSet() || !X.IsSet() || !Y.IsSet() || Frame.GetValue() < 0)
         {
-            return MakeError("-Click takes frame:x,y, or frame:x,y, then right, move, down or up, separated by ';', such as -Click=40:1200,300,right. '{}' is not one.", Click);
+            return MakeError("-Click takes frame:x,y, or frame:x,y, then right, move, down or up, separated by ';', such as -Click=40:1200,300,right. '{}' is not one.", ClickText);
         }
         const TOptional<EScriptedClickType> Type = ParseType(Parts.Num() >= 3 ? Parts[2].View() : FStringView());
         if (!Type.IsSet() || Parts.Num() > 3)
         {
-            return MakeError("-Click ends each click with nothing, right, move, down or up, such as -Click=40:1200,300,right. '{}' is not one.", Click);
+            return MakeError("-Click ends each click with nothing, right, move, down or up, such as -Click=40:1200,300,right. '{}' is not one.", ClickText);
         }
-        Clicks.Add({
-            .Frame = static_cast<uint64>(Frame.GetValue()),
-            .Position = {static_cast<float>(X.GetValue()), static_cast<float>(Y.GetValue())},
-            .Type = Type.GetValue(),
-        });
+        FScriptedClick Click;
+        Click.Frame = static_cast<uint64>(Frame.GetValue());
+        Click.Position = FVector2(static_cast<float>(X.GetValue()), static_cast<float>(Y.GetValue()));
+        Click.Type = Type.GetValue();
+        Clicks.Add(Click);
     }
     return Clicks;
 }

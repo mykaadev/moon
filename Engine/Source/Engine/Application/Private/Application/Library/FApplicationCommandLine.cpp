@@ -11,7 +11,7 @@
 #include "Rendering/Library/FGoldenImages.h"
 #include "World/FWorldAssetTypes.h"
 
-static constexpr FLogCategory LogApplication{"Application"};
+static constexpr FLogCategory LogApplication = FLogCategory("Application");
 
 void FApplicationCommandLine::ResolveStartupScene(FApplicationDesc& Desc, const MAssetRegistry& Assets)
 {

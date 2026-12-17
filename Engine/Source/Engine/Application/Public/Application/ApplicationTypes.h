@@ -28,7 +28,7 @@ struct FScriptedClick final
     uint64 Frame = 0;
 
     /** Where, in window points */
-    FVector2 Position{};
+    FVector2 Position;
 
     /** What it does */
     EScriptedClickType Type = EScriptedClickType::Left;

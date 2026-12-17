@@ -64,13 +64,13 @@ TArray<FInsightsSession> FInsightsLink::GetSessions(const FInsightsData& Data, d
         }
         const bool bLive = Now - Watch.ChangedSeconds <= AliveSeconds;
         const FString Base = FPath::GetBaseFileName(Path);
-        Sessions.Add({
-            .Name = Base.Len() > 9 ? Base.LeftChop(9) : Base,
-            .Detail = bLive ? FString::Format("live \xC2\xB7 {}", Base.Right(8)) : FString("ended"),
-            .Path = Path,
-            .Type = bLive ? EInsightsSessionType::Live : EInsightsSessionType::Ended,
-            .bShown = Data.ShownPath == Path,
-        });
+        FInsightsSession Session;
+        Session.Name = Base.Len() > 9 ? Base.LeftChop(9) : Base;
+        Session.Detail = bLive ? FString::Format("live \xC2\xB7 {}", Base.Right(8)) : FString("ended");
+        Session.Path = Path;
+        Session.Type = bLive ? EInsightsSessionType::Live : EInsightsSessionType::Ended;
+        Session.bShown = Data.ShownPath == Path;
+        Sessions.Add(MoveTemp(Session));
     }
     Sessions.Sort([](const FInsightsSession& First, const FInsightsSession& Second)
     {

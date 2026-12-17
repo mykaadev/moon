@@ -24,19 +24,17 @@ SDeveloperConsole::~SDeveloperConsole()
 void SDeveloperConsole::Start()
 {
     FDeveloperConsole::Start(Data, Application);
-    Application.GetUI().GetPanels().Register({
-        .Id = FApplicationPanels::ConsoleVariables,
-        .Title = "Console Variables",
-        .Group = FUIPanelGroups::Debug,
-        .MenuOrder = 30,
-        .Icon = EUIIcon::Settings,
-        .DefaultDock = EUIDock::Bottom,
-        .bOpenByDefault = false,
-        .Draw = [this]()
+    FUIPanelDesc Variables(FApplicationPanels::ConsoleVariables, "Console Variables");
+    Variables.Group = FUIPanelGroups::Debug;
+    Variables.MenuOrder = 30;
+    Variables.Icon = EUIIcon::Settings;
+    Variables.DefaultDock = EUIDock::Bottom;
+    Variables.bOpenByDefault = false;
+    Variables.Draw = [this]()
     {
         DrawVariablesPanel();
-    },
-    });
+    };
+    Application.GetUI().GetPanels().Register(MoveTemp(Variables));
 }
 
 void SDeveloperConsole::Stop()
@@ -116,7 +114,7 @@ void SDeveloperConsole::DrawConsole()
 void SDeveloperConsole::DrawSuggestions(float Top)
 {
     // Under the typed text, in the columns name, type, value and description
-    static constexpr FUIColumn Columns[] = {{"Name", 170.0f}, {"Type", 70.0f}, {"Value", 70.0f}, {"Description", 0.0f, 1.0f}};
+    static constexpr FUIColumn Columns[] = {FUIColumn::Fixed("Name", 170.0f), FUIColumn::Fixed("Type", 70.0f), FUIColumn::Fixed("Value", 70.0f), FUIColumn::Stretched("Description")};
     const float Width = FMath::Min(SUI::Scaled(520.0f), SUI::GetWorkSize().X - SUI::Scaled(34.0f));
     SUI::BeginOverlay("ConsoleSuggestions", {SUI::GetWorkPosition().X + SUI::Scaled(24.0f), Top - SUI::Scaled(2.0f)}, {Width, 0.0f}, EUIOverlay::Popup, true);
     if (SUI::BeginTable("Suggestions", Columns, SUI::GetTableHeight(Data.Suggestions.Num(), false), false))
@@ -156,7 +154,7 @@ void SDeveloperConsole::DrawStats()
 
     // The top-right corner of the game, between the docked panels and below the console
     const float Top = FMath::Max(SUI::GetCentralPosition().Y, Data.bOpen ? ConsoleBottom : 0.0f);
-    const FVector2 Position{SUI::GetCentralPosition().X + SUI::GetCentralSize().X - Width - SUI::Scaled(10.0f), Top + SUI::Scaled(10.0f)};
+    const FVector2 Position = FVector2(SUI::GetCentralPosition().X + SUI::GetCentralSize().X - Width - SUI::Scaled(10.0f), Top + SUI::Scaled(10.0f));
     SUI::BeginOverlay("Stats", Position, {Width, 0.0f}, EUIOverlay::Corner, false);
     for (const FString& Line : Lines)
     {
@@ -182,7 +180,8 @@ void SDeveloperConsole::DrawVariablesPanel()
         FDeveloperConsole::SetVariableType(Data, Type);
     }
 
-    static constexpr FUIColumn Columns[] = {{"Name", 0.0f, 1.3f}, {"Value", 0.0f, 1.0f}, {"Default", 80.0f}, {"Set by", 104.0f}, {"Flags", 90.0f}};
+    static constexpr FUIColumn Columns[] = {FUIColumn::Stretched("Name", 1.3f), FUIColumn::Stretched("Value"), FUIColumn::Fixed("Default", 80.0f),
+        FUIColumn::Fixed("Set by", 104.0f), FUIColumn::Fixed("Flags", 90.0f)};
     const float FooterHeight = SUI::GetLineHeight(EUIFont::Text) + SUI::GetItemSpacing().Y * 4.0f + SUI::Scaled(8.0f);
     if (SUI::BeginTable("Variables", Columns, SUI::GetAvailableSize().Y - FooterHeight))
     {

@@ -50,13 +50,12 @@ void FInsights::MarkPanelDrawn(FInsightsData& Data)
 TArray<FInsightsSession> FInsights::GetSessions(const FInsightsData& Data, const MApplication& Application)
 {
     TArray<FInsightsSession> Sessions;
-    Sessions.Add({
-        .Name = FString::Format("{} \xC2\xB7 this program", Application.GetTitle()),
-        .Detail = Data.ShownPath.IsEmpty() && Data.bFollowing ? FString("recording") : FString("live"),
-        .Path = FString(),
-        .Type = EInsightsSessionType::ThisProgram,
-        .bShown = Data.ShownPath.IsEmpty(),
-    });
+    FInsightsSession ThisProgram;
+    ThisProgram.Name = FString::Format("{} \xC2\xB7 this program", Application.GetTitle());
+    ThisProgram.Detail = Data.ShownPath.IsEmpty() && Data.bFollowing ? FString("recording") : FString("live");
+    ThisProgram.Type = EInsightsSessionType::ThisProgram;
+    ThisProgram.bShown = Data.ShownPath.IsEmpty();
+    Sessions.Add(MoveTemp(ThisProgram));
     Sessions.Append(FInsightsLink::GetSessions(Data, Application.GetRunSeconds()));
     const TResult<FString> Folder = GetTracesDirectory();
     const TResult<TArray<FString>> Files = Folder.IsOk() ? FFileSystem::ListFiles(Folder.GetValue()) : TResult<TArray<FString>>(Folder.GetError());
@@ -67,7 +66,13 @@ TArray<FInsightsSession> FInsights::GetSessions(const FInsightsData& Data, const
             const FString& File = (*Files)[Index];
             if (File.EndsWith(FString::Format(".{}", MTraceRecording::FileExtension)))
             {
-                Sessions.Add({.Name = FPath::GetBaseFileName(File), .Detail = "saved trace", .Path = File, .Type = EInsightsSessionType::Saved, .bShown = Data.ShownPath == File});
+                FInsightsSession Saved;
+                Saved.Name = FPath::GetBaseFileName(File);
+                Saved.Detail = "saved trace";
+                Saved.Path = File;
+                Saved.Type = EInsightsSessionType::Saved;
+                Saved.bShown = Data.ShownPath == File;
+                Sessions.Add(MoveTemp(Saved));
             }
         }
     }
@@ -147,13 +152,29 @@ bool FInsights::CanFollow(const FInsightsData& Data)
 
 TArray<FInsightsChannel> FInsights::GetChannels()
 {
-    return {
-        {.Name = "Frames", .Cost = "always", .Channel = {}, .bOn = true},
-        {.Name = "CPU", .Cost = "low", .Channel = ETraceChannel::Cpu, .bOn = FTrace::IsChannelOn(ETraceChannel::Cpu)},
-        {.Name = "Counters", .Cost = "low", .Channel = ETraceChannel::Counters, .bOn = FTrace::IsChannelOn(ETraceChannel::Counters)},
-        {.Name = "Log", .Cost = "low", .Channel = ETraceChannel::Log, .bOn = FTrace::IsChannelOn(ETraceChannel::Log)},
-        {.Name = "GPU", .Cost = "low", .Channel = ETraceChannel::Gpu, .bOn = FTrace::IsChannelOn(ETraceChannel::Gpu)},
-    };
+    // Frames are always recorded, so they have no channel to switch
+    FInsightsChannel Frames;
+    Frames.Name = "Frames";
+    Frames.Cost = "always";
+    Frames.bOn = true;
+
+    TArray<FInsightsChannel> Channels;
+    Channels.Add(Frames);
+    Channels.Add(MakeChannel("CPU", ETraceChannel::Cpu));
+    Channels.Add(MakeChannel("Counters", ETraceChannel::Counters));
+    Channels.Add(MakeChannel("Log", ETraceChannel::Log));
+    Channels.Add(MakeChannel("GPU", ETraceChannel::Gpu));
+    return Channels;
+}
+
+FInsightsChannel FInsights::MakeChannel(FStringView Name, ETraceChannel Channel)
+{
+    FInsightsChannel Row;
+    Row.Name = Name;
+    Row.Cost = "low";
+    Row.Channel = Channel;
+    Row.bOn = FTrace::IsChannelOn(Channel);
+    return Row;
 }
 
 TResult<FString> FInsights::GetTracesDirectory()
@@ -309,11 +330,11 @@ FInsightsWindow FInsights::GetWindow(const FInsightsData& Data, const FTraceFram
     const double Length = FMath::Max(GetSpanMilliseconds(Frame), 0.001);
     if (Data.Zoom <= 1.0)
     {
-        return {.Start = 0.0, .End = Length};
+        return FInsightsWindow(0.0, Length);
     }
     const double Width = Length / Data.Zoom;
     const double Center = FMath::Clamp(Data.WindowCenter, Width * 0.5, Length - Width * 0.5);
-    return {.Start = Center - Width * 0.5, .End = Center + Width * 0.5};
+    return FInsightsWindow(Center - Width * 0.5, Center + Width * 0.5);
 }
 
 void FInsights::Show(FInsightsData& Data, MTraceRecording Recording, FStringView Path, bool bLive)

@@ -14,7 +14,7 @@
 #include "Rendering/MRenderer.h"
 #include "UI/MUIContext.h"
 
-static constexpr FLogCategory LogApplication{"Application"};
+static constexpr FLogCategory LogApplication = FLogCategory("Application");
 
 /** The frames a picture of a panel waits for the panel to come to the front */
 static constexpr int32 MaxPanelWaitFrames = 3;
@@ -32,14 +32,18 @@ MFrameCapture::~MFrameCapture() = default;
 
 void MFrameCapture::AddPicture(FStringView Path, FStringView PanelId, FStringView Reference, TFunction<void(TResult<void>)> OnSaved)
 {
-    FString HiddenPanelId;
+    FPicture Picture;
+    Picture.Path = FString(Path);
+    Picture.PanelId = FString(PanelId);
+    Picture.Reference = FString(Reference);
+    Picture.OnSaved = MoveTemp(OnSaved);
     const FName Panel = FName::FromRuntime(PanelId);
     if (!PanelId.IsEmpty() && !Application.GetUI().IsPanelShown(Panel))
     {
-        HiddenPanelId = FString(Application.GetUI().FindPanelInFrontOf(Panel).GetText());
+        Picture.HiddenPanelId = FString(Application.GetUI().FindPanelInFrontOf(Panel).GetText());
         Application.GetUI().FocusPanel(Panel);
     }
-    Pictures.Add({.Path = FString(Path), .PanelId = FString(PanelId), .Reference = FString(Reference), .HiddenPanelId = MoveTemp(HiddenPanelId), .OnSaved = MoveTemp(OnSaved)});
+    Pictures.Add(MoveTemp(Picture));
 }
 
 void MFrameCapture::SavePictures()
