@@ -149,6 +149,25 @@ struct FRenderMoon final
     FLinearColor Light;
 };
 
+// The layer of clouds that a view sees in its sky
+struct FRenderClouds final
+{
+    /** How much of the sky they cover, from 0 to 1, how thick they are, and how large each is, as times the usual */
+    float Coverage = 0.4f;
+    float Density = 1.0f;
+    float Size = 1.0f;
+
+    /** How high above the sky's ground their bottoms are, and how high the tallest get above that, in kilometers */
+    float Bottom = 1.5f;
+    float Thickness = 1.5f;
+
+    /** Where the eye is over them, which the wind moves, in kilometers */
+    FVector2 Place;
+
+    /** True when they throw shadows */
+    bool bCastShadows = true;
+};
+
 // The air that a view sees the sky through, worked out on the GPU from how it scatters the sun's light
 //
 //     FRenderSky Sky;
@@ -162,9 +181,10 @@ struct FRenderSky final
     FVector SunDirection = FVector(0.0f, 0.0f, -1.0f);
     FLinearColor SunLight;
 
-    /** The stars and the moon; unset for none */
+    /** The stars, the moon and the clouds; unset for none */
     TOptional<FRenderStars> Stars;
     TOptional<FRenderMoon> Moon;
+    TOptional<FRenderClouds> Clouds;
 
     /** True when the view's own sun is the moon */
     bool bMoonlight = false;

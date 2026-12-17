@@ -160,6 +160,9 @@ private: // Variables
     /** The stars and the Milky Way that every view draws */
     FVulkanNightSky NightSky;
 
+    /** The noise that every view's clouds are made of */
+    FVulkanCloudNoise CloudNoise;
+
     /** The sun's shadow map that every view draws its cascades into: four tiles, two across and two down */
     TUniquePtr<struct FVulkanImage> ShadowMap;
 };

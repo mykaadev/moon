@@ -11,6 +11,10 @@
 
 #include "Shaders/Bloom.layout.h"
 #include "Shaders/Bloom.spv.h"
+#include "Shaders/CloudMarch.layout.h"
+#include "Shaders/CloudMarch.spv.h"
+#include "Shaders/CloudNoise.layout.h"
+#include "Shaders/CloudNoise.spv.h"
 #include "Shaders/Cull.layout.h"
 #include "Shaders/Cull.spv.h"
 #include "Shaders/Exposure.layout.h"
@@ -51,6 +55,7 @@
 // Each struct the scene's shaders read places its fields where those shaders do; a failure names the struct
 static_assert(FShaderLayout::Matches<FSceneConstants>(MeshLayout, "FSceneConstants"));
 static_assert(FShaderLayout::Matches<FCascadeConstants>(MeshLayout, "FCascade"));
+static_assert(FShaderLayout::Matches<FCloudConstants>(MeshLayout, "FClouds"));
 static_assert(FShaderLayout::Matches<MInstanceScene::FPrimitive>(MeshLayout, "FPrimitive"));
 static_assert(FShaderLayout::Matches<MInstanceScene::FSection>(MeshLayout, "FSection"));
 static_assert(FShaderLayout::Matches<FDrawLight>(MeshLayout, "FLight"));
@@ -92,6 +97,9 @@ static_assert(FShaderLayout::Matches<FStarCatalog::FStar>(StarsLayout, "FStar"))
 static_assert(FShaderLayout::Matches<FSceneConstants>(StarsLayout, "FSceneConstants"));
 static_assert(FShaderLayout::Matches<FFogConstants>(FogLayout, "FFogConstants"));
 static_assert(FShaderLayout::Matches<FSceneConstants>(FogLayout, "FSceneConstants"));
+static_assert(FShaderLayout::Matches<FCloudNoiseConstants>(CloudNoiseLayout, "FCloudNoiseConstants"));
+static_assert(FShaderLayout::Matches<FCloudMarchConstants>(CloudMarchLayout, "FCloudMarchConstants"));
+static_assert(FShaderLayout::Matches<FSceneConstants>(CloudMarchLayout, "FSceneConstants"));
 
 TResult<TUniquePtr<MVulkanScenePipelines>> MVulkanScenePipelines::Create(MVulkanDevice& InDevice)
 {
@@ -277,6 +285,12 @@ void MVulkanScenePipelines::DescribeAir()
     FPipelineDesc& Fog = AddFullScreen(EScenePipeline::Fog, "Fog", FogCode, Light);
     Fog.Fragment = "FogMain";
     Fog.Blend = EBlend::Through;
+
+    const FShaderCode Clouds = FShaderCode("CloudMarch", CloudMarchSpirv);
+    AddFullScreen(EScenePipeline::CloudNoise, "Clouds' noise", FShaderCode("CloudNoise", CloudNoiseSpirv), CloudNoiseFormat);
+    AddFullScreen(EScenePipeline::CloudShadow, "Clouds' shadow", Clouds, CloudShadowFormat).Fragment = "ShadowMain";
+    AddFullScreen(EScenePipeline::CloudMarch, "Clouds", Clouds, Light).Fragment = "MarchMain";
+    AddFullScreen(EScenePipeline::CloudSmooth, "Clouds smoothed", Clouds, Light).Fragment = "SmoothMain";
 }
 
 FPipelineDesc& MVulkanScenePipelines::Add(EScenePipeline Pipeline, const char* Label, const FShaderCode& Shader)

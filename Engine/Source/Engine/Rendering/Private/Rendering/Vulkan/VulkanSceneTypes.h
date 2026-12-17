@@ -48,6 +48,24 @@ struct FVulkanViewSlot final
     TUniquePtr<struct FVulkanBuffer> Occlusion;
 };
 
+// What the image of the clouds' shadow was made for, so it is made again only when that changes
+struct FVulkanCloudShadowKey final
+{
+    /** Where its middle is, and how the light leans, as the shaders read them */
+    FVector2 Middle;
+    FVector2 Lean;
+
+    /** The clouds' coverage, density, size, bottom and thickness */
+    float Coverage = 0.0f;
+    float Density = 0.0f;
+    float Size = 0.0f;
+    float Bottom = 0.0f;
+    float Thickness = 0.0f;
+
+    /** True when every part is the same */
+    [[nodiscard]] bool operator==(const FVulkanCloudShadowKey&) const = default;
+};
+
 // What one view keeps from frame to frame
 struct FVulkanViewState final
 {
@@ -101,6 +119,11 @@ struct FVulkanViewState final
     /** The air its tables were made for; unset to make them again */
     TOptional<FRenderSky> SkyAir;
 
+    /** How much of the light of the meshes comes through the clouds around the eye, and what it was made for; unset to make it
+     *  again. Made the first time the view has clouds with shadows */
+    TUniquePtr<struct FVulkanImage> CloudShadow;
+    TOptional<FVulkanCloudShadowKey> CloudShadowKey;
+
     /** The last frame its farthest cascade was cached */
     uint64 CachedFrame = 0;
 
@@ -139,6 +162,10 @@ struct FVulkanSceneImages final
     TUniquePtr<struct FVulkanImage> MarchedShafts;
     TUniquePtr<struct FVulkanImage> Shafts;
 
+    /** The clouds, marched and then smoothed, half the size; made the first time a view has clouds */
+    TUniquePtr<struct FVulkanImage> MarchedClouds;
+    TUniquePtr<struct FVulkanImage> Clouds;
+
     /** The last frame a view used them */
     uint64 LastFrame = 0;
 };
@@ -152,6 +179,18 @@ struct FVulkanNightSky final
 
     /** The picture of the Milky Way, and whether it is drawn */
     TUniquePtr<struct FVulkanImage> MilkyWay;
+    bool bDrawn = false;
+};
+
+// The noise that the clouds of every view are made of, made when a view first has some
+struct FVulkanCloudNoise final
+{
+    /** Where there are clouds and how tall, and the two volumes of their shapes, laid flat */
+    TUniquePtr<struct FVulkanImage> Weather;
+    TUniquePtr<struct FVulkanImage> Shape;
+    TUniquePtr<struct FVulkanImage> Detail;
+
+    /** Whether they are drawn */
     bool bDrawn = false;
 };
 
@@ -193,8 +232,9 @@ struct FVulkanScenePass final
     FVulkanSceneImages* Images = nullptr;
     const FVulkanGpuScene* Gpu = nullptr;
 
-    /** The stars and the Milky Way that every view shares; owned by the scene renderer */
+    /** The stars and the Milky Way, and the noise of the clouds, that every view shares; owned by the scene renderer */
     FVulkanNightSky* NightSky = nullptr;
+    FVulkanCloudNoise* CloudNoise = nullptr;
 
     /** The scene's batches in drawing order, each a draw in every view culling sees */
     TArrayView<const MInstanceScene::FBatch> Batches;
@@ -205,6 +245,9 @@ struct FVulkanScenePass final
     /** The frame in flight's slot, and the frame's number */
     int32 Slot = 0;
     uint64 Frame = 0;
+
+    /** True when the image of the clouds' shadow is made again this frame */
+    bool bCloudShadowChanged = false;
 
     /** True when the camera's meshes are drawn in two passes, the second after occlusion culling */
     bool bTwoPasses = false;

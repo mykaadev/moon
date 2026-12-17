@@ -22,6 +22,8 @@ engine_shaders(Rendering
     "${CMAKE_CURRENT_SOURCE_DIR}/Shaders/Stars.slang"
     "${CMAKE_CURRENT_SOURCE_DIR}/Shaders/MilkyWay.slang"
     "${CMAKE_CURRENT_SOURCE_DIR}/Shaders/Fog.slang"
+    "${CMAKE_CURRENT_SOURCE_DIR}/Shaders/CloudNoise.slang"
+    "${CMAKE_CURRENT_SOURCE_DIR}/Shaders/CloudMarch.slang"
 )
 
 # The tests also check the renderer's barrier planner and mesh pages, which are private and written in Vulkan's terms

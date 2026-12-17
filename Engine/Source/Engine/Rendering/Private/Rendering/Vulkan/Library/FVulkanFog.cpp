@@ -2,6 +2,7 @@
 
 #include "Rendering/Data/FDrawList.h"
 #include "Rendering/Vulkan/FVulkanBarriers.h"
+#include "Rendering/Vulkan/Library/FVulkanClouds.h"
 #include "Rendering/Vulkan/Library/FVulkanSceneDraws.h"
 #include "Rendering/Vulkan/Library/FVulkanSky.h"
 #include "Rendering/Vulkan/MGpuZone.h"
@@ -25,7 +26,7 @@ void FVulkanFog::Record(FVulkanScenePass& Pass, const FVulkanShadowFrame& Shadow
 {
     const FSceneView& View = Pass.Scene->View;
     const bool bHaze = View.Sky.IsSet() && View.Sky.GetValue().bFadeDistance;
-    if (!FVulkanSky::ShowsAir(*Pass.Scene) || (!bHaze && !View.Fog.IsSet()))
+    if (!FVulkanSky::ShowsAir(*Pass.Scene) || (!bHaze && !View.Fog.IsSet() && !FVulkanClouds::IsDrawn(*Pass.Scene)))
     {
         return;
     }

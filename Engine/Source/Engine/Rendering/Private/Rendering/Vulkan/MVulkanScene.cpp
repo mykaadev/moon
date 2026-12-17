@@ -2,6 +2,7 @@
 
 #include "Rendering/Data/FDrawList.h"
 #include "Rendering/Vulkan/FVulkanBarriers.h"
+#include "Rendering/Vulkan/Library/FVulkanClouds.h"
 #include "Rendering/Vulkan/Library/FVulkanCulling.h"
 #include "Rendering/Vulkan/Library/FVulkanFog.h"
 #include "Rendering/Vulkan/Library/FVulkanGrid.h"
@@ -45,6 +46,7 @@ MVulkanScene::~MVulkanScene()
     ReleaseUnused(Images, 0, ~0ull);
     ReleaseUnused(GpuScenes, 0, ~0ull);
     ReleaseMembers(NightSky);
+    ReleaseMembers(CloudNoise);
     Device.ReleaseLater(MoveTemp(ShadowMap));
 }
 
@@ -178,6 +180,14 @@ TResult<void> MVulkanScene::ReloadShader(FStringView Name, TArrayView<const uint
     {
         NightSky.bDrawn = false;
     }
+    if (Name == "CloudNoise" || Name == "CloudMarch")
+    {
+        CloudNoise.bDrawn = false;
+        for (auto& [Key, State] : Views)
+        {
+            State.CloudShadowKey.Reset();
+        }
+    }
     return {};
 }
 
@@ -206,6 +216,7 @@ FVulkanScenePass MVulkanScene::MakePass(VkCommandBuffer Commands, MVulkanFrames&
     Pass.State = &State;
     Pass.Images = &Set;
     Pass.NightSky = &NightSky;
+    Pass.CloudNoise = &CloudNoise;
     Pass.Size = GetSize(Scene);
     Pass.Slot = static_cast<int32>(State.LastFrame % FramesInFlight);
     Pass.Frame = State.LastFrame;
@@ -249,6 +260,7 @@ void MVulkanScene::RecordLit(FVulkanScenePass& Pass, MInstanceScene& Instances)
     FVulkanSky::RecordTables(Pass);
     FVulkanSky::RecordLight(Pass);
     FVulkanNight::RecordMilkyWay(Pass);
+    FVulkanClouds::RecordShadow(Pass);
     FCullConstants Cull;
     if (bDraws)
     {
@@ -257,6 +269,7 @@ void MVulkanScene::RecordLit(FVulkanScenePass& Pass, MInstanceScene& Instances)
     }
     FVulkanMeshPass::Record(Pass, Shadows, Cull);
     FVulkanCulling::Finish(Pass, Instances, bDraws);
+    FVulkanClouds::Record(Pass);
     FVulkanFog::Record(Pass, Shadows);
     FVulkanPostProcess::RecordExposure(Pass);
     FVulkanPostProcess::RecordBloom(Pass);

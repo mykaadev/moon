@@ -60,6 +60,12 @@ enum class EScenePipeline : uint8
     FogSmooth,
     Fog,
 
+    /** The images of the clouds' noise, their shadow, and the clouds, marched and then smoothed */
+    CloudNoise,
+    CloudShadow,
+    CloudMarch,
+    CloudSmooth,
+
     /** 2D sprites drawn over what is there, and 2D layers added to it */
     Sprites,
     SpriteLayers,
@@ -114,6 +120,10 @@ public: // Functions
     /** The format of the share of the picture that is fog in shadow, and how near the surface behind it is */
     static constexpr VkFormat FogShaftsFormat = VK_FORMAT_R16G16_SFLOAT;
 
+    /** The formats of the images of the clouds' noise, and of the share of light that comes through them */
+    static constexpr VkFormat CloudNoiseFormat = VK_FORMAT_R8G8_UNORM;
+    static constexpr VkFormat CloudShadowFormat = VK_FORMAT_R8_UNORM;
+
     /** The bytes of push constants the layout takes */
     static constexpr uint32 PushConstantBytes = 128;
 
@@ -150,7 +160,7 @@ private: // Functions
     /** Describes the pipelines that draw meshes, into the scene's light, shadow maps and the outline's mask */
     void DescribeMeshes();
 
-    /** Describes the pipelines of the sky, the night and the fog */
+    /** Describes the pipelines of the sky, the night, the fog and the clouds */
     void DescribeAir();
 
     /** Describes Pipeline, made from Shader and named Label; gives the description, to write what is its own */

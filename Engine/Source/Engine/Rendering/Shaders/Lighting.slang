@@ -10,6 +10,7 @@
 //     ...
 //     const float3 Luminance = ShadeSurface(Surface, Draw.Scene);
 
+import Clouds;
 import Common;
 import Instance;
 
@@ -143,6 +144,9 @@ struct FSceneConstants
     // shader writes it
     float3 NightAir;
     uint Unused12;
+
+    // The clouds
+    FClouds Clouds;
 };
 
 // One point of a surface, as lighting sees it
@@ -367,7 +371,7 @@ float3 ShadeSurface(FSurface Surface, FSceneConstants* Scene)
     if (Shadow > 0.0)
     {
         const float3 Reflected = Response(Normal, Surface.BaseColor, Metallic, Alpha2, F0, ToEye, NdotV, ToSun);
-        Outgoing = Reflected * Scene.SunLight * (NdotL * Shadow);
+        Outgoing = Reflected * Scene.SunLight * (NdotL * Shadow * GetCloudShadow(Scene.Clouds, Surface.Position - Scene.Eye));
     }
 
     // The point and spot lights, unshadowed; a light behind the triangle gives nothing

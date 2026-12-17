@@ -63,6 +63,53 @@ struct FCascadeConstants final
 };
 static_assert(sizeof(FCascadeConstants) == 112, "The mesh shader reads 112 bytes per cascade");
 
+// The clouds of a view as the shaders read them, in kilometers
+struct FCloudConstants final
+{
+    /** Toward the light that the clouds get, and 1 when that is the moon's */
+    FVector Sun = FVector(0.0f, 0.0f, 1.0f);
+    uint32 Moonlight = 0;
+
+    /** That light on the ground at noon, in lux, and how much of the sky the clouds cover; 0 for no clouds */
+    FVector SunLight;
+    float Coverage = 0.0f;
+
+    /** Where the eye is over the images of the noise, and where the middle of the shadow's image is */
+    FVector2 Place;
+    FVector2 ShadowMiddle;
+
+    /** How high above the ground the layer starts, how high it is, how thick its clouds are and how large */
+    float Bottom = 0.0f;
+    float Thickness = 1.0f;
+    float Density = 1.0f;
+    float Size = 1.0f;
+
+    /** How far a ray toward the light of the meshes moves sideways as it rises by 1, how high the eye is above the ground,
+     *  and the mean share of light that comes through the layer */
+    FVector2 Lean;
+    float EyeHeight = 0.0f;
+    float MeanLight = 1.0f;
+
+    /** The images of the noise, and of the light that comes through the layer; 0 for no shadow */
+    uint32 Weather = 0;
+    uint32 Shape = 0;
+    uint32 Detail = 0;
+    uint32 Shadow = 0;
+
+    /** The clouds of the view, 0 for none, the table of the light that the ground gets from the sky, and how much the
+     *  shadow's image counts: 1 for a high sun, 0 for a low one */
+    uint32 Image = 0;
+    uint32 GroundLight = 0;
+    float ShadowShare = 0.0f;
+    uint32 Unused0 = 0;
+
+    /** Where the eye is over the image of the regions, from 0 to 1 */
+    FVector2 Region;
+    uint32 Unused1 = 0;
+    uint32 Unused2 = 0;
+};
+static_assert(sizeof(FCloudConstants) == 128, "The shaders read 128 bytes of clouds");
+
 // The scene's constants as the mesh shader reads them
 struct FSceneConstants final
 {
@@ -137,8 +184,11 @@ struct FSceneConstants final
     /** The glow of the air by the moon and the stars, in nits, which the sky light's shader writes */
     FVector NightAir;
     uint32 Unused12 = 0;
+
+    /** The clouds */
+    FCloudConstants Clouds;
 };
-static_assert(sizeof(FSceneConstants) == 2464, "The mesh shader reads 2464 bytes of scene constants");
+static_assert(sizeof(FSceneConstants) == 2592, "The mesh shader reads 2592 bytes of scene constants");
 
 // What the mesh shader gets
 struct FMeshConstants final
@@ -607,6 +657,35 @@ struct FFogConstants final
 
     /** 1 when the fog glows around the sun everywhere, 0 for only over the sky and far surfaces */
     uint32 Glow = 0;
+};
+
+// What the shader that makes the images of the clouds' noise gets
+struct FCloudNoiseConstants final
+{
+    /** How many texels the volume has to each side; 0 for the weather */
+    uint32 Size = 0;
+};
+
+// What the clouds' shaders get
+struct FCloudMarchConstants final
+{
+    /** Where the scene's constants are */
+    VkDeviceAddress Scene = 0;
+
+    /** How high the eye is above the ground, and the planet's radius, in kilometers */
+    float Height = 0.0f;
+    float PlanetRadius = 0.0f;
+
+    /** Where the middle of the picture looks, and the scene's depth image */
+    FVector Forward;
+    uint32 Depth = 0;
+
+    /** The way from the picture's middle to its right edge, and to its top edge, a centimeter in front of the eye, with the
+     *  nearest distance seen, in centimeters, and the marched image, for smoothing it */
+    FVector Right;
+    float NearClip = 0.0f;
+    FVector Up;
+    uint32 Marched = 0;
 };
 
 // What the bloom shaders get

@@ -41,10 +41,10 @@ public: // Functions
     /** Toward the sun of Sky, of length 1 */
     [[nodiscard]] static FVector GetSunDirection(const FRenderSky& Sky);
 
-private: // Functions
-    /** Makes the images of the tables */
+    /** Makes the images of the tables, for what names them before they are recorded; nothing when they exist */
     static void ReserveTables(class MVulkanDevice& Device, FVulkanViewState& State);
 
+private: // Functions
     /** Records the table Target, then readies it to be read */
     static void RecordTable(FVulkanScenePass& Pass, struct FVulkanImage& Target, EScenePipeline Pipeline,
         const struct FSkyTableConstants& Constants);
