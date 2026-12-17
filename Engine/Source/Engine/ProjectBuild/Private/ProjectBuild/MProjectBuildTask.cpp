@@ -164,7 +164,7 @@ void MProjectBuildTask::TrimLog(FString& Log, int32& Taken, int32 MaxLength)
         Taken = FMath::Max(0, Taken - Dropped);
         return;
     }
-    // Untaken text was cut inside a line: the rest of that line is a fragment, so reading starts after it
+    // Untaken text was cut inside a line, so reading starts after that fragment
     const int32 LineEnd = Log.Find("\n");
     Taken = LineEnd < 0 ? Log.Len() : LineEnd + 1;
 }
@@ -230,7 +230,7 @@ void MProjectBuildTask::Cancel()
 
 void MProjectBuildTask::StartImport()
 {
-    // The game never imports: new content files get their .meta files before it sees the content folder
+    // The game never imports: new content files get their .meta files first
     FProcessDesc Import;
     Import.Arguments = GetProgram("CLI");
     Import.WorkingDirectory = ProjectDirectory;
