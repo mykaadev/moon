@@ -35,7 +35,7 @@ static partial class SourceCheck
 
             // Text in quotes may hold braces, and the templates write {{ProjectName}} in names
             string Code = Quoted().Replace(Line.Replace("{{ProjectName}}", "Name"), "");
-            if (Named().IsMatch(Code) || Variable().IsMatch(Code) || Temporary().IsMatch(Code))
+            if (Named().IsMatch(Code) || Variable().IsMatch(Code) || Temporary().IsMatch(Code) || Unnamed().IsMatch(Code))
             {
                 Wrong.Add($"{Name}:{Number}: {Line.Trim()}");
             }
@@ -74,6 +74,10 @@ static partial class SourceCheck
     /** A type with braces after it */
     [GeneratedRegex(@"(^|[^A-Za-z0-9_:<])F[A-Z][A-Za-z0-9_]*\{")]
     private static partial Regex Temporary();
+
+    /** Braces without a type: two to four floats where one value goes, or anything given to a variable of an F type. A row of a table, after another row, is fine */
+    [GeneratedRegex(@"(\breturn|\(|(?<!\}),|\.[A-Za-z_]+ =)[ \t]*\{-?[0-9.]+f(, -?[0-9.]+f){1,3}\}|^[ \t/]*(?:(?:static|const|constexpr) )*F[A-Z][A-Za-z0-9_:]* [A-Za-z_][A-Za-z0-9_]* = \{")]
+    private static partial Regex Unnamed();
 
     [GeneratedRegex(@"^[ \t]+(?:Vk|Vma|b2|b3|SDL_|cgltf_)[A-Za-z0-9_]* ([A-Za-z_][A-Za-z0-9_]*);$")]
     private static partial Regex Struct();
