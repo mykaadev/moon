@@ -7,6 +7,7 @@
 #include "CommandPalette/UI/SCommandPalette.h"
 #include "ContentBrowserPanel/UI/SContentBrowserPanel.h"
 #include "DataEditor/MDataAssetEditor.h"
+#include "DebugDrawPanel/UI/SDebugDrawPanel.h"
 #include "DetailsPanel/UI/SDetailsPanel.h"
 #include "EditorRegistries/MAssetEditors.h"
 #include "EditorRegistries/MEditorTools.h"
@@ -16,12 +17,14 @@
 #include "ImportDialog/MImportDialogTool.h"
 #include "Input/FInputAssetTypes.h"
 #include "InputEditor/MInputAssetEditor.h"
+#include "LightsPanel/UI/SLightsPanel.h"
 #include "MEditor.h"
 #include "MainWindow/MMainWindowTool.h"
 #include "MainWindow/UI/SEditorStatusBar.h"
 #include "Modules/MModule.h"
 #include "Modules/MRegistries.h"
 #include "OutlinerPanel/UI/SOutlinerPanel.h"
+#include "PhysicsPanel/UI/SPhysicsPanel.h"
 #include "PlayChanges/MPlayChangesTool.h"
 #include "PrefabInstancesPanel/UI/SPrefabInstancesPanel.h"
 #include "ProblemsPanel/MProblemsTool.h"
@@ -64,6 +67,9 @@ public: // Functions
         RegisterTool<MProblemsTool>(Tools);
         RegisterTool<SPrefabInstancesPanel>(Tools);
         RegisterTool<SAudioMixerPanel>(Tools);
+        RegisterTool<SLightsPanel>(Tools);
+        RegisterTool<SPhysicsPanel>(Tools);
+        RegisterTool<SDebugDrawPanel>(Tools);
         RegisterTool<SProjectSettingsPanel>(Tools);
 
         // Command files run last each frame, once the tasks advanced

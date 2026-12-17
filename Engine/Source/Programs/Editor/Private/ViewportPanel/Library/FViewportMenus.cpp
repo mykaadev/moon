@@ -4,6 +4,7 @@
 #include "Commands/Library/FWorldCommands.h"
 #include "Commands/MCommandArguments.h"
 #include "Common/Library/FAssetPlacement.h"
+#include "Common/Library/FDebugToggles.h"
 #include "Common/Library/FEntityIcons.h"
 #include "Common/Library/FSelectionCommands.h"
 #include "Components/Data/Components.h"
@@ -221,15 +222,8 @@ void FViewportMenus::AddDebugItems(TArray<FMenuItem>& Items, MEditor& Editor)
         return;
     }
 
-    // Modules add to each other's groups, so a group's categories are gathered under one header
-    TArray<FString> Groups;
-    for (const FDebugCategory& Category : Debug->GetCategories())
-    {
-        Groups.AddUnique(Category.Group);
-    }
-
     // The view modes, then the debug drawing: a mode is chosen, the rest switch
-    for (const FString& Group : Groups)
+    for (const FString& Group : FDebugToggles::GetGroups(*Debug))
     {
         Items.Add(FMenus::Header(Group));
         for (const FDebugCategory& Category : Debug->GetCategories())
@@ -397,12 +391,7 @@ TResult<FString> FViewportMenus::RunMenuItem(FViewportData& Data, MEditor& Edito
         SaveShown(Data, Editor);
         break;
     case EViewportAction::ToggleDebug:
-        if (MDebugDraw* const Debug = Editor.GetDebugDraw())
-        {
-            // The debug drawing that is on lasts between runs
-            Debug->SetShown(Item.Value, !Debug->IsShown(Item.Value));
-            Editor.GetApplication().SetUserSetting("debug.Show", Debug->GetShownList());
-        }
+        FDebugToggles::Toggle(Editor, Item.Value);
         break;
     }
     return FString();

@@ -2,6 +2,7 @@
 
 #include "Components/Data/Components.h"
 #include "Components/MComponentRegistry.h"
+#include "Debug/Data/FDebugBodies.h"
 #include "Debug/MDebugCategories.h"
 #include "Debug/MDebugDraw.h"
 #include "Jobs/MJobSystem.h"
@@ -445,6 +446,27 @@ TArray<MEntity> MPhysics2D::GetTouching(MEntity Entity) const
         }
     }
     return Found;
+}
+
+void MPhysics2D::AddDebugBodies(FDebugBodies& Out) const
+{
+    for (const FBody& Body : Bodies)
+    {
+        const b2BodyId Id = b2LoadBodyId(Body.BodyId);
+        FDebugBody Found;
+        Found.Entity = Body.Entity;
+        Found.bAwake = b2Body_GetType(Id) != b2_staticBody && b2Body_IsAwake(Id);
+        Out.Bodies.Add(Found);
+    }
+    for (const FTouch& Touch : Touching)
+    {
+        // The sensor comes first, then what is in it
+        const FCollider2DComponent* const Second = Touch.B.FindComponent<FCollider2DComponent>();
+        const bool bSwap = Second != nullptr && Second->bSensor;
+        const MEntity First = bSwap ? Touch.B : Touch.A;
+        const FCollider2DComponent* const Collider = First.FindComponent<FCollider2DComponent>();
+        Out.Contacts.Add(FDebugContact(First, bSwap ? Touch.A : Touch.B, Collider != nullptr && Collider->bSensor));
+    }
 }
 
 void MPhysics2D::DrawDebug(MWorld& World)

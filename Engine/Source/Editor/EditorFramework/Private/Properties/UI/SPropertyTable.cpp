@@ -8,17 +8,22 @@
 // The width of the column with the names, in UI pixels
 static constexpr float NameWidth = 170.0f;
 
+// What a switch before the name adds to it
+static constexpr float SwitchWidth = 36.0f;
+
 FPropertyTableEvent SPropertyTable::Draw(FStringView Id, TArrayView<const FPropertyTableRow> Rows, const FPropertyGridContext& Context,
     float Height, const TFunction<void(int32 Row, const FPropertyEdit& Edit)>& OnBeforeEdit)
 {
     FPropertyTableEvent Event;
     TArray<FPropertyColumnView> Properties = FProperties::BuildColumns(Rows);
-    Properties.RemoveAll([&Context](const FPropertyColumnView& Column)
+    const FString HiddenPart = FString::Format("{}.", Context.HiddenProperty);
+    Properties.RemoveAll([&Context, &HiddenPart](const FPropertyColumnView& Column)
     {
-        return Column.Path == Context.HiddenProperty;
+        return Column.Path == Context.HiddenProperty || Column.Path.StartsWith(HiddenPart);
     });
+    const bool bSwitches = Rows.Num() > 0 && Rows[0].bOn.IsSet();
     TArray<FUIColumn> Columns;
-    Columns.Add(FUIColumn::Fixed("Name", NameWidth));
+    Columns.Add(FUIColumn::Fixed("Name", NameWidth + (bSwitches ? SwitchWidth : 0.0f)));
     for (const FPropertyColumnView& Column : Properties)
     {
         Columns.Add(FUIColumn::Fixed(Column.Label, Column.Width));
@@ -43,9 +48,15 @@ FPropertyTableEvent SPropertyTable::Draw(FStringView Id, TArrayView<const FPrope
         }
         Event.Opened = SUI::WasDoubleClicked() ? Index : Event.Opened;
         Event.Menu = SUI::WasRightClicked() ? Index : Event.Menu;
+        bool bOn = Row.bOn.Get(true);
+        if (Row.bOn.IsSet())
+        {
+            Event.Toggled = SUI::Switch(FString::Format("##{}.On", RowId), bOn) ? Index : Event.Toggled;
+            SUI::SameLine();
+        }
         SUI::Icon(Row.Icon, Row.Color);
         SUI::SameLine();
-        SUI::TextClipped(Row.Name, SUI::GetAvailableSize().X);
+        SUI::TextClipped(Row.Name, SUI::GetAvailableSize().X, bOn ? EUITone::Normal : EUITone::Faint);
 
         // The properties of the row's own type, in their columns; the others stay empty
         const TArray<FPropertyRowView> Values = FProperties::BuildRows(RowId, *Row.Struct, Row.Object, Context);

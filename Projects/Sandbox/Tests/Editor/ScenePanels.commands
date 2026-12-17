@@ -1,0 +1,45 @@
+# The Lights, Physics and Debug Draw panels: turn a light off, select a body, draw its shape
+scene.open --scene=LocalLights
+script.wait --frames=20
+panel.show --panel=Scene.Lights
+script.wait --frames=10
+capture.screenshot --file=ScenePanels/Lights.png --panel=Scene.Lights
+script.mouse --panel=Scene.Lights --at=28,95
+script.wait --frames=4
+capture.screenshot --file=ScenePanels/LightOff.png --panel=Scene.Lights
+edit.undo
+script.wait --frames=4
+# A changed value is one undo step
+script.mouse --panel=Scene.Lights --at=270,118 --do=double
+script.wait --frames=3
+script.key Ctrl A
+script.type 250
+script.key Return
+script.wait --frames=4
+script.expect --entity=Lamp Near --path=PointLight.Intensity --value=250.0
+edit.undo
+script.wait --frames=4
+script.expect --entity=Lamp Near --path=PointLight.Intensity --value=100.0
+# The physics while the game runs
+scene.open --scene=CrateStacks --discard
+play.start
+script.wait --frames=40
+panel.show --panel=Debug.Physics
+script.wait --frames=10
+script.mouse --panel=Debug.Physics --at=98,38
+script.wait --frames=2
+capture.screenshot --file=ScenePanels/Bodies.png --panel=Debug.Physics
+script.mouse --panel=Debug.Physics --at=97,89
+script.wait --frames=4
+capture.screenshot --file=ScenePanels/Contacts.png --panel=Debug.Physics
+script.mouse --panel=Debug.Physics --at=100,152
+script.wait --frames=4
+capture.screenshot --file=ScenePanels/Window.png --panel=window
+panel.show --panel=Debug.DebugDraw
+script.wait --frames=10
+capture.screenshot --file=ScenePanels/DebugDraw.png --panel=Debug.DebugDraw
+# None takes every drawing off again
+script.expect --setting=debug.Show --value=colliders
+script.mouse --panel=Debug.DebugDraw --at=440,38
+script.wait --frames=3
+script.expect --setting=debug.Show --value=

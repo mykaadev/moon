@@ -1,0 +1,33 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include "World/MEntity.h"
+
+// One property that an edit of an entity changed
+struct FEntityChange final
+{
+    /** The component and the property, such as "Sprite.Size" */
+    FString Path;
+
+    /** True when it went back to its default */
+    bool bReset = false;
+
+    /** True when the value it went back to is the prefab's */
+    bool bFromPrefab = false;
+};
+
+// A change of an entity's values in a panel: one transaction, open while a field is held
+struct FEntityEdit final
+{
+    /** The entity */
+    MEntity Entity;
+
+    /** How commands named the entity when the edit began */
+    FString Reference;
+
+    /** The other selected entities, which take the same changes */
+    TArray<MEntity> Others;
+
+    /** The properties that changed */
+    TArray<FEntityChange> Changes;
+};

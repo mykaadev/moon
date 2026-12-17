@@ -1,4 +1,5 @@
 #include "Components/Data/Components.h"
+#include "Debug/Data/FDebugBodies.h"
 #include "Debug/MDebugCategories.h"
 #include "Debug/MDebugDraw.h"
 #include "Jobs/MJobSystem.h"
@@ -580,4 +581,33 @@ TEST_CASE("On the side plane, gravity pulls along world -Z and the depth is kept
     CHECK(Location.Z == doctest::Approx(500.0f - 122.5f).epsilon(0.02));
     CHECK(Location.Y == doctest::Approx(40.0f));
     CHECK(Location.X == 7.0f);
+}
+
+TEST_CASE("Tools list each 2D body with if it is awake, each touch once, and what a sensor holds")
+{
+    const FPhysicsTest Test;
+    const MEntity Wall = Test.Make("Wall", FVector2(200.0f, 0.0f));
+    Wall.AddComponent(FPhysicsTest::MakeBoxCollider(FVector2(100.0f, 100.0f)));
+    const MEntity Crate = Test.Make("Crate", FVector2(95.0f, 0.0f));
+    Crate.AddComponent<FBody2DComponent>().Velocity = FVector2(60.0f, 0.0f);
+    Crate.AddComponent(FPhysicsTest::MakeBoxCollider(FVector2(100.0f, 100.0f)));
+    const MEntity Zone = Test.Make("Zone", FVector2(60.0f, 0.0f));
+    Zone.AddComponent(FPhysicsTest::MakeSensorCollider(40.0f));
+    Test.Step(10);
+    FDebugBodies Found;
+    Test.Physics.AddDebugBodies(Found);
+    REQUIRE(Found.Bodies.Num() == 3);
+    for (const FDebugBody& Body : Found.Bodies)
+    {
+        CHECK_FALSE(Body.b3D);
+        CHECK(Body.bAwake == (Body.Entity == Crate));
+    }
+    REQUIRE(Found.Contacts.Num() == 2);
+    for (const FDebugContact& Contact : Found.Contacts)
+    {
+        // The sensor is first; the two that bump are in either order
+        CHECK(Contact.A == (Contact.bSensor ? Zone : (Contact.B == Wall ? Crate : Wall)));
+        CHECK((Contact.B == Crate || !Contact.bSensor));
+    }
+    CHECK(Found.Contacts[0].bSensor != Found.Contacts[1].bSensor);
 }

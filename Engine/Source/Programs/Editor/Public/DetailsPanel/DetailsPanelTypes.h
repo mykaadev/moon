@@ -5,19 +5,6 @@
 #include "UI/UITypes.h"
 #include "World/MEntity.h"
 
-// One property that a Details edit changed
-struct FDetailsChange final
-{
-    /** The component and the property, such as "Sprite.Size" */
-    FString Path;
-
-    /** True when it went back to its default */
-    bool bReset = false;
-
-    /** True when the value it went back to is the prefab's */
-    bool bFromPrefab = false;
-};
-
 // A value the current component's grid changes this frame, on its way to other entities
 struct FDetailsChangedValue final
 {
@@ -26,23 +13,6 @@ struct FDetailsChangedValue final
 
     /** The numbers a value of several numbers had before; empty when the whole value goes */
     TArray<float> Before;
-};
-
-// A change being made in Details: one transaction, open while a field is held
-struct FDetailsEdit final
-{
-    /** The entity */
-    MEntity Entity;
-
-    /** How commands named the entity when the edit began */
-    FString Reference;
-
-    /** The other selected entities, which take the same changes */
-    TArray<MEntity> Others;
-
-
-    /** The properties that changed */
-    TArray<FDetailsChange> Changes;
 };
 
 // What Details shows

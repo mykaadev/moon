@@ -278,7 +278,7 @@ bool SPropertyGrid::DrawFloat(const FPropertyRowView& Row, float Width, const FP
     {
         const float NumberWidth = FMath::Min(SUI::Scaled(64.0f), Width * 0.35f);
         SUI::SetNextWidth(Width - NumberWidth - SUI::GetItemSpacing().X);
-        bEdited = SUI::SliderFloat(FString::Format("{}.Slider", Id), Edited, Options.Min, Options.Max, Options.Decimals);
+        bEdited = SUI::SliderFloat(FString::Format("{}.Slider", Id), Edited, Options.Min, Options.Max, Options.Decimals, false);
         SUI::SameLine();
         SUI::SetNextWidth(NumberWidth);
         Options.Speed = 0.01f;

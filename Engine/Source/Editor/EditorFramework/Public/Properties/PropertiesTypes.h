@@ -52,7 +52,7 @@ struct FPropertyGridContext final
     /** Only the properties whose names hold this text, or every one when empty */
     FStringView Search;
 
-    /** A property of the drawn struct, by its name, that the grid leaves out; empty for none */
+    /** A property of the drawn struct, by its name, left out with all in it; empty for none */
     FStringView HiddenProperty;
 
     /** True to leave out what is as Base has it, or as the defaults do without a Base */
@@ -160,6 +160,9 @@ struct FPropertyTableRow final
 
     /** True when the values only show */
     bool bReadOnly = false;
+
+    /** Whether the switch before the name is on; unset for a table without switches */
+    TOptional<bool> bOn;
 };
 
 // A column of a table of objects: one property
@@ -189,6 +192,9 @@ struct FPropertyTableEvent final
 
     /** The row that was right-clicked */
     int32 Menu = IndexNone;
+
+    /** The row whose switch was clicked */
+    int32 Toggled = IndexNone;
 };
 
 // The label of a picker field (an enum, an asset or an entity), and the menu it opens

@@ -182,9 +182,15 @@ bool SUI::Switch(FStringView Label, bool& bValue, FUISite Site)
     const float KnobX = bValue ? Min.x + TrackSize.x - TrackSize.y * 0.5f : Min.x + TrackSize.y * 0.5f;
     DrawList->AddCircleFilled(ImVec2(KnobX, Top + TrackSize.y * 0.5f), KnobRadius, FUIImGui::ToU32(bValue ? Colors.OnAccent : Colors.Text));
 
-    ImGui::SameLine(0.0f, Scaled(8.0f));
-    ImGui::AlignTextToFramePadding();
-    Text(Label);
+    // What follows ## is the id alone
+    const int32 IdStart = Label.Find("##");
+    const FStringView Shown = IdStart != IndexNone ? Label.Left(IdStart) : Label;
+    if (!Shown.IsEmpty())
+    {
+        ImGui::SameLine(0.0f, Scaled(8.0f));
+        ImGui::AlignTextToFramePadding();
+        Text(Shown);
+    }
     return bPressed;
 }
 
@@ -538,14 +544,16 @@ bool SUI::DragFloat(FStringView Id, float& Value, const FUIDragFloat& Options, F
     return bChanged;
 }
 
-bool SUI::SliderFloat(FStringView Id, float& Value, float Min, float Max, int32 Decimals, FUISite Site)
+bool SUI::SliderFloat(FStringView Id, float& Value, float Min, float Max, int32 Decimals, bool bShowNumber, FUISite Site)
 {
     const FUIRecordScope Record("SliderFloat", Id, "Field, Accent, Text, FramePadding, Rounding", Site);
     const FString Label = FString::Format("##{}", Id);
     const FString Format = FString::Format("%.{}f", Decimals);
     const float Before = Value;
+    ImGui::PushStyleColor(ImGuiCol_Text, bShowNumber ? ImGui::GetColorU32(ImGuiCol_Text) : IM_COL32(0, 0, 0, 0));
     const bool bChanged =
         ImGui::SliderFloat(Label.GetCStr(), &Value, Min, Max, Format.GetCStr(), ImGuiSliderFlags_AlwaysClamp);
+    ImGui::PopStyleColor();
     return TakeBackOnEscape(Label, Value, Before) || bChanged;
 }
 

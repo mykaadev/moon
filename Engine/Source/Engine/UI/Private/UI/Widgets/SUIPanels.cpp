@@ -254,7 +254,7 @@ void SUI::EndLog(bool bFollow)
 bool SUI::BeginTabs(FStringView Id)
 {
     const FString Name(Id);
-    return ImGui::BeginTabBar(Name.GetCStr());
+    return ImGui::BeginTabBar(Name.GetCStr(), ImGuiTabBarFlags_DrawSelectedOverline);
 }
 
 bool SUI::BeginTab(FStringView Label)

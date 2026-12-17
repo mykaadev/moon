@@ -1,6 +1,7 @@
 #include "DetailsPanel/UI/SDetailsPanel.h"
 
 #include "Commands/Library/FWorldCommands.h"
+#include "Common/Library/FEntityEdits.h"
 #include "DetailsPanel/Library/FDetails.h"
 #include "MEditor.h"
 #include "Menus/FEditorMenus.h"
@@ -104,7 +105,7 @@ void SDetailsPanel::DrawHeader()
     bool bActive = Header.bActive;
     if (SUI::Switch("Active", bActive))
     {
-        FDetails::SetActive(Editor, bActive);
+        FEntityEdits::SetActive(Editor, Editor.GetSelection(), bActive);
     }
     SUI::Tooltip(Header.ActiveTooltip);
     SUI::SameLine();

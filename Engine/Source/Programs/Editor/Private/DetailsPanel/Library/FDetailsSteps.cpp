@@ -5,6 +5,7 @@
 #include "Commands/Library/FWorldCommands.h"
 #include "Common/Library/FEditorFields.h"
 #include "Common/Library/FEditorText.h"
+#include "Common/Library/FEntityEdits.h"
 #include "Components/Data/Components.h"
 #include "Components/MComponentRegistry.h"
 #include "FileSystem/Library/FPath.h"
@@ -12,93 +13,8 @@
 #include "Prefabs/MPrefabLibrary.h"
 #include "Properties/Library/FProperties.h"
 #include "Reflection/Library/FPropertyText.h"
-#include "Transactions/MTransactions.h"
 #include "UI/Widgets/SUI.h"
 #include "World/MBehavior.h"
-
-
-void FDetailsSteps::BeginEdit(FDetailsData& Data, MEditor& Editor, MEntity Entity, FStringView Title)
-{
-    if (Data.Edit.IsSet() || Editor.IsPlaying())
-    {
-        return;
-    }
-    MTransactions& Transactions = Editor.GetTransactions();
-    Transactions.Begin(Title, EChangeSource::Editor);
-    Transactions.Modify(Entity);
-    for (const MEntity Other : Data.EditOthers)
-    {
-        Transactions.Modify(Other);
-    }
-    FDetailsEdit Edit;
-    Edit.Entity = Entity;
-    Edit.Reference = FWorldCommands::GetReference(Entity);
-    Edit.Others = Data.EditOthers;
-    Data.Edit = MoveTemp(Edit);
-}
-
-void FDetailsSteps::CancelEdit(FDetailsData& Data, MEditor& Editor)
-{
-    if (Data.Edit.IsSet())
-    {
-        Data.Edit.Reset();
-        Editor.GetTransactions().Cancel();
-    }
-}
-
-void FDetailsSteps::EndEdit(FDetailsData& Data, MEditor& Editor)
-{
-    if (!Data.Edit.IsSet())
-    {
-        return;
-    }
-    MTransactions& Transactions = Editor.GetTransactions();
-    const FDetailsEdit Ended = MoveTemp(Data.Edit.GetValue());
-    Data.Edit.Reset();
-    if (!Transactions.IsOpen())
-    {
-        return;
-    }
-    if (Ended.Entity.IsValid())
-    {
-        for (const FString& Line : GetChangeCommands(Editor, Ended))
-        {
-            Transactions.AddCommand(Line);
-        }
-    }
-    Transactions.End();
-}
-
-TArray<FString> FDetailsSteps::GetChangeCommands(MEditor& Editor, const FDetailsEdit& Ended)
-{
-    TArray<FString> Lines;
-    TArray<MEntity> Edited = {Ended.Entity};
-    Edited.Append(Ended.Others);
-    for (const MEntity Target : Edited)
-    {
-        if (!Target.IsValid())
-        {
-            continue;
-        }
-        const FString Reference = Target == Ended.Entity ? Ended.Reference : FWorldCommands::GetReference(Target);
-        for (const FDetailsChange& Change : Ended.Changes)
-        {
-            const TResult<FPropertyTarget> Property =
-                FWorldCommands::FindProperty(Editor.GetApplication().GetComponentTypes(), Target, Change.Path);
-            if (Property.IsError() || Property->Property->Type == EPropertyType::Struct)
-            {
-                continue;
-            }
-            const FString Line = Change.bReset
-                ? FString::Format("{} --entity={} --path={}", Change.bFromPrefab ? "prefab.revert" : "property.reset",
-                      Reference, Change.Path)
-                : FString::Format("property.set --entity={} --path={} --value={}", Reference, Change.Path,
-                      FPropertyText::WriteValue(*Property->Property, Property->Property->GetAddress(Property->Object)));
-            Lines.AddUnique(Line);
-        }
-    }
-    return Lines;
-}
 
 void FDetailsSteps::AddOrRemove(MEditor& Editor, MEntity Entity, FStringView Name, bool bAdd)
 {
@@ -197,22 +113,12 @@ void FDetailsSteps::AddEditHooks(
     {
         const FString Full = FString::Format("{}.{}", ComponentName, Change.Path);
         KeepBefore(Data, Editor, Entity, Full, Change.bReset);
-
-        // The grid writes the values itself, so the world hears of the change here, in play too
-        Entity.MarkChanged();
-        for (const MEntity Other : Data.EditOthers)
-        {
-            Other.MarkChanged();
-        }
-        BeginEdit(Data, Editor, Entity, Change.bReset ? FString::Format("Reset {}", Full) : FString::Format("Edit {}", ComponentName));
-        if (Data.Edit.IsSet())
-        {
-            FDetailsChange Made;
-            Made.Path = Full;
-            Made.bReset = Change.bReset;
-            Made.bFromPrefab = bFromPrefab;
-            Data.Edit->Changes.Add(MoveTemp(Made));
-        }
+        FEntityChange Made;
+        Made.Path = Full;
+        Made.bReset = Change.bReset;
+        Made.bFromPrefab = bFromPrefab;
+        const FString Title = Change.bReset ? FString::Format("Reset {}", Full) : FString::Format("Edit {}", ComponentName);
+        FEntityEdits::Record(Data.Edit, Editor, Entity, Data.EditOthers, Title, MoveTemp(Made));
     };
 }
 

@@ -166,6 +166,8 @@ The viewport of the editor also has **Grid**, **Sprites**, **Icons**, **Camera f
 
 The grid stays in one place in the world, so you can measure with it. A small square is 1 meter wide and a large one is 10 meters wide. Squares of 10 centimeters show when you are near, and squares of 100 meters when you are far. The colored lines are the axes through the origin.
 
+The **Debug Draw** panel has the same overlays in one list. **All** and **None** set them at once.
+
 The **Show** menu of the editor saves its overlays in the `debug.Show` setting, which the world module registers as `FWorldDebugSettings`. The session's debug drawing reads it as it starts and after each change. The console and the view modes change only this run.
 
 [2D Rendering](Rendering.md) shows how to add an overlay of your own.

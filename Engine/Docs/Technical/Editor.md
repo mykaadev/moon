@@ -39,6 +39,9 @@ A small window with the moon shows at once. It names the step that the editor is
 | **History** | See each change, and undo it |
 | **Scenes** | See all scenes of the project |
 | **Audio Mixer** | Set the volume of the music, the effects and the interface, and see what plays |
+| **Lights** | See each light of the scene in one table. Change its values there, or turn it off. |
+| **Physics** | See each body, and what touches now. Use it while the game plays. |
+| **Debug Draw** | Draw colliders, light ranges and more over the scene. **None** turns all of it off. |
 | An asset's tab | Look at a mesh or a sound. Cut a texture into sprites. Change a flipbook, a material, the keys of an input file, the values of a data file or the widgets of a game screen. Double-click the asset in the **Content Browser**. |
 
 Each open asset has its own tab beside the **Viewport**. `Ctrl Tab` shows the next tab. `Ctrl W`, the cross or a middle click closes one.
@@ -53,7 +56,7 @@ A panel can also float over the window. Drag its tab out, or right-click the tab
 | Maximize | Fills the whole window. The same button, or a double click on the title bar, brings it back. |
 | Close | Closes it. In a dialog, this is **Cancel**. |
 
-To open a closed panel, use the **Window** menu. To open **History**, select **Edit > Undo History…**. To open **Scenes**, press `Ctrl K` and run `panel.show --panel=Scene.Scenes`.
+To open a closed panel, use the **Window** menu. In **Lights** and **Physics**, click a row to select its entity, or double-click it to see it in the viewport. To open **History**, select **Edit > Undo History…**. To open **Scenes**, press `Ctrl K` and run `panel.show --panel=Scene.Scenes`.
 
 ## Find anything
 

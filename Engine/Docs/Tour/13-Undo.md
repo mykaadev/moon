@@ -44,19 +44,19 @@ The panel draws a grid with the properties of each component. The grid calls OnB
 
 ## Before a value changes
 
-<!-- stop {"id": "edit-hook", "file": "Engine/Source/Programs/Editor/Private/DetailsPanel/Library/FDetailsSteps.cpp", "from": "Block.OnBeforeEdit = [", "to": "    };", "mark": ["MarkChanged", "BeginEdit("], "checked": "c047585465c7"} -->
+<!-- stop {"id": "edit-hook", "file": "Engine/Source/Programs/Editor/Private/DetailsPanel/Library/FDetailsSteps.cpp", "from": "Block.OnBeforeEdit = [", "to": "    };", "mark": ["KeepBefore(", "FEntityEdits::Record("], "checked": "b3509a371f1d"} -->
 
-The editor marks the entity as changed, so that the picture follows. Then it starts an undo step, while the old value is still there.
+Details gives the change to the library that records edits, while the old value is still there. Other panels with fields, such as Lights, use the same library.
 
 [`Engine/Source/Programs/Editor/Private/DetailsPanel/Library/FDetailsSteps.cpp`](../../Source/Programs/Editor/Private/DetailsPanel/Library/FDetailsSteps.cpp)
 
 ## Beginning an undo step
 
-<!-- stop {"id": "begin-edit", "file": "Engine/Source/Programs/Editor/Private/DetailsPanel/Library/FDetailsSteps.cpp", "from": "void FDetailsSteps::BeginEdit(", "to": null, "mark": ["Editor.IsPlaying()", "Transactions.Begin", "Transactions.Modify(Entity)"], "checked": "5832b6b29f0d"} -->
+<!-- stop {"id": "begin-edit", "file": "Engine/Source/Programs/Editor/Private/Common/Library/FEntityEdits.cpp", "from": "void FEntityEdits::Record(", "to": null, "mark": ["MarkChanged", "Editor.IsPlaying()", "Begin("], "checked": "ac20cf69ba9c"} -->
 
-The undo step records the entity before the change. While you drag a slider, the step stays open, so one drag is one undo step. Text that you type is written once, when you leave the field, so it is one step too.
+The editor marks the entity as changed, so that the picture follows. Then it opens an undo step, which keeps the entity as it was. While you drag a slider, the step stays open, so one drag is one undo step. Text that you type is written once, when you leave the field, so it is one step too.
 
-[`Engine/Source/Programs/Editor/Private/DetailsPanel/Library/FDetailsSteps.cpp`](../../Source/Programs/Editor/Private/DetailsPanel/Library/FDetailsSteps.cpp)
+[`Engine/Source/Programs/Editor/Private/Common/Library/FEntityEdits.cpp`](../../Source/Programs/Editor/Private/Common/Library/FEntityEdits.cpp)
 
 ## Capturing an entity
 

@@ -31,9 +31,6 @@ public: // Functions
     /** Gives the entity a new name */
     static void Rename(class MEditor& Editor, FStringView Name);
 
-    /** Switches the entity on or off */
-    static void SetActive(class MEditor& Editor, bool bActive);
-
     /** Takes the entity back to its prefab's values */
     static void RevertToPrefab(class MEditor& Editor);
 

@@ -13,6 +13,9 @@ bool FPropertiesSteps::IsUnchanged(const FStructInfo& Struct, const FPropertyInf
     return Base != nullptr ? FReflection::IsEqual(Property, Object, Base) : FReflection::IsDefault(Struct, Property, Object);
 }
 
+// About the width of a letter of a column's title, in UI pixels
+static constexpr float LetterWidth = 6.5f;
+
 bool FPropertiesSteps::IsShown(
     const FStructInfo& Struct, const FPropertyInfo& Property, const void* Object, const FPropertyGridContext& Context)
 {
@@ -127,7 +130,7 @@ void FPropertiesSteps::AddColumns(TArray<FPropertyColumnView>& Columns, FStringV
         FPropertyColumnView Column;
         Column.Path = MoveTemp(Path);
         Column.Label = Property.DisplayName;
-        Column.Width = GetColumnWidth(Property);
+        Column.Width = FMath::Max(GetColumnWidth(Property), static_cast<float>(Column.Label.Len()) * LetterWidth);
         Columns.Add(MoveTemp(Column));
     }
 }

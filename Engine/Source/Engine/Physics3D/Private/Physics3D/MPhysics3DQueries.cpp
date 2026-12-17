@@ -1,5 +1,6 @@
 #include "Physics3D/MPhysics3D.h"
 
+#include "Debug/Data/FDebugBodies.h"
 #include "Physics3D/Library/FBox3D.h"
 #include "Physics3D/MCharacterMover.h"
 
@@ -24,6 +25,49 @@ MEntity MPhysics3D::FindShapeEntity(uint64 ShapeId) const
         return MEntity();
     }
     return FindBodyEntity(b3StoreBodyId(b3Shape_GetBody(Shape)));
+}
+
+void MPhysics3D::AddDebugBodies(FDebugBodies& Out) const
+{
+    TArray<b3ContactData> Held;
+    TArray<MEntity> Others;
+    for (const FBody& Body : Bodies)
+    {
+        const b3BodyId Id = b3LoadBodyId(Body.BodyId);
+        FDebugBody Found;
+        Found.Entity = Body.Entity;
+        Found.bAwake = b3Body_GetType(Id) != b3_staticBody && b3Body_IsAwake(Id);
+        Found.b3D = true;
+        Out.Bodies.Add(Found);
+
+        // Both bodies of a contact have it, so the body of its first shape adds the pair, once
+        Others.SetNum(0);
+        Held.SetNum(b3Body_GetContactCapacity(Id));
+        const int32 Count = b3Body_GetContactData(Id, Held.GetData(), Held.Num());
+        for (int32 Index = 0; Index < Count; ++Index)
+        {
+            if (Held[Index].manifoldCount > 0 && FindShapeEntity(b3StoreShapeId(Held[Index].shapeIdA)) == Body.Entity)
+            {
+                Others.AddUnique(FindShapeEntity(b3StoreShapeId(Held[Index].shapeIdB)));
+            }
+        }
+        for (const MEntity Other : Others)
+        {
+            Out.Contacts.Add(FDebugContact(Body.Entity, Other));
+        }
+    }
+
+    // A sensor has no contacts, so what is in it comes from the touches that games hear of
+    for (const FTouch& Touch : Touching)
+    {
+        const FCollider3DComponent* const A = Touch.A.FindComponent<FCollider3DComponent>();
+        const FCollider3DComponent* const B = Touch.B.FindComponent<FCollider3DComponent>();
+        const bool bSecond = B != nullptr && B->bSensor;
+        if (bSecond || (A != nullptr && A->bSensor))
+        {
+            Out.Contacts.Add(FDebugContact(bSecond ? Touch.B : Touch.A, bSecond ? Touch.A : Touch.B, true));
+        }
+    }
 }
 
 TOptional<FHit3D> MPhysics3D::CastRay(const FVector& From, const FVector& To, MEntity Ignored, uint64 Layers) const

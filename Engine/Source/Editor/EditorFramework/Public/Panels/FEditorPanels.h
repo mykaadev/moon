@@ -24,11 +24,20 @@ struct FEditorPanels final
     /** The Prefab Instances panel, the instances of the open prefab */
     static constexpr FName PrefabInstances = FName("Scene.PrefabInstances");
 
+    /** The Lights panel, every light of the scene */
+    static constexpr FName Lights = FName("Scene.Lights");
+
     /** The Problems panel, the content checks' findings */
     static constexpr FName Problems = FName("Debug.Problems");
 
     /** The Audio Mixer, the volumes and the sounds that play */
     static constexpr FName AudioMixer = FName("Debug.AudioMixer");
+
+    /** The Physics panel, the bodies and what touches */
+    static constexpr FName Physics = FName("Debug.Physics");
+
+    /** The Debug Draw panel, the kinds of debug drawing */
+    static constexpr FName DebugDraw = FName("Debug.DebugDraw");
 
     /** The Content Browser, the project's assets */
     static constexpr FName ContentBrowser = FName("Assets.ContentBrowser");

@@ -178,8 +178,8 @@ public: // Functions
     /** Draws a curve as a small graph Width pixels wide that opens a curve editor */
     static bool CurveField(FStringView Id, struct FCurve& Value, float Width);
 
-    /** Draws a slider from Min to Max showing the value with Decimals digits */
-    static bool SliderFloat(FStringView Id, float& Value, float Min, float Max, int32 Decimals = 2, FUISite Site = FUISite::Here());
+    /** Draws a slider from Min to Max in steps of Decimals digits, with the number on it */
+    static bool SliderFloat(FStringView Id, float& Value, float Min, float Max, int32 Decimals = 2, bool bShowNumber = true, FUISite Site = FUISite::Here());
 
     /** Makes the next field Width pixels wide; a negative width leaves that many free */
     static void SetNextWidth(float Width);

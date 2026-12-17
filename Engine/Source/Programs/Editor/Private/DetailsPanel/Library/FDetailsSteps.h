@@ -12,19 +12,6 @@ public: // Functions
     /** The least a number must change by to count as changed */
     static constexpr float NumberTolerance = 1.0e-3f;
 
-
-    /** Opens a transaction for an edit of Entity, unless one is open or the game plays */
-    static void BeginEdit(FDetailsData& Data, class MEditor& Editor, MEntity Entity, FStringView Title);
-
-    /** Takes the edit back, for every entity it changed, and leaves no undo step */
-    static void CancelEdit(FDetailsData& Data, class MEditor& Editor);
-
-    /** Closes the edit's transaction, with the commands that make the same change */
-    static void EndEdit(FDetailsData& Data, class MEditor& Editor);
-
-    /** The commands that redo the changes of Ended on every entity it edited */
-    [[nodiscard]] static TArray<FString> GetChangeCommands(class MEditor& Editor, const FDetailsEdit& Ended);
-
     /** Adds or removes a component: at once in play, through an undoable command in edit */
     static void AddOrRemove(class MEditor& Editor, MEntity Entity, FStringView Name, bool bAdd);
 
