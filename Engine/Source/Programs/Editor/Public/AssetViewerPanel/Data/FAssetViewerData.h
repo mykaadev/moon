@@ -1,18 +1,19 @@
 #pragma once
 
+#include "AssetEditors/Data/FAssetFieldsData.h"
+#include "AssetEditors/MAssetEditor.h"
 #include "Assets/Data/FAssetMeta.h"
 #include "Assets/FAssetId.h"
 #include "Audio/MAudio.h"
 #include "Commands/AuthoringCommandsTypes.h"
 #include "CoreMinimal.h"
 #include "Debug/DebugTypes.h"
-#include "InputEditor/Data/FInputEditorData.h"
 #include "Materials/Data/FMaterial.h"
 #include "Strings/FName.h"
 #include "ViewportPanel/Data/FViewportData.h"
 #include "World/MWorld.h"
 
-// The Asset Viewer's state: the one source of truth, written by its library
+// The state of one open asset's tab: the one source of truth, written by its library
 struct FAssetViewerData final
 {
     /** The asset shown; invalid before one is opened */
@@ -60,8 +61,8 @@ struct FAssetViewerData final
     /** The count of reloaded assets that Material was read at */
     uint32 MaterialReadAt = 0;
 
-    /** The shown .input file, for changing it; without an asset for other types */
-    FInputEditorData Input;
+    /** The editor that a module gives the asset's type; null for what the viewer shows itself */
+    TUniquePtr<MAssetEditor> AssetEditor;
 
     /** The size of the asset's file in bytes; unset when it cannot be read */
     TOptional<uint64> FileBytes;
@@ -72,11 +73,8 @@ struct FAssetViewerData final
     /** The change count Users was read at */
     uint64 ReferencesAt = 0;
 
-    /** The text the facts column is filtered by */
-    FString Search;
-
-    /** The facts column's sections that are folded shut, by name */
-    TArray<FString> Folded;
+    /** The state of the facts column: its search and folded sections */
+    FAssetFieldsData Fields;
 
     /** A frame cache remade each frame: the collision, socket and bounds lines, points and names */
     TArray<FDebugShape> Shapes;

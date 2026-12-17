@@ -52,7 +52,7 @@ enum class EDetailsPage : uint8
     Folder,  // An Outliner folder
     One,     // One entity
     Many,    // Several entities
-    Asset,   // The Asset Viewer is in front, with its own facts
+    Asset,   // The tab of an asset hides the viewport, with its own facts
 };
 
 // The top of Details for one entity: its name, Active, and its prefab

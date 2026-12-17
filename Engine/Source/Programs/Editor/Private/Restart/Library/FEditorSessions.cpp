@@ -1,14 +1,17 @@
 #include "Restart/Library/FEditorSessions.h"
 
 #include "Application/MApplication.h"
+#include "AssetTabs/MAssetTabsTool.h"
 #include "Assets/MAssetRegistry.h"
 #include "Common/Library/FEditorUserFiles.h"
 #include "Documents/MEditorDocument.h"
 #include "FileSystem/Library/FFileSystem.h"
 #include "MEditor.h"
+#include "Panels/FEditorPanels.h"
 #include "Reflection/Library/FPropertyText.h"
 #include "Reflection/Library/FReflection.h"
 #include "SceneEditing/MSceneDocument.h"
+#include "UI/MUIContext.h"
 #include "ViewportPanel/UI/SViewportPanel.h"
 
 // The log category of the session's messages
@@ -23,6 +26,7 @@ FEditorSession FEditorSessions::Capture(MEditor& Editor)
     {
         Session.Prefabs.Add(Documents[Index]->GetFile().GetAssetId());
     }
+    Session.Assets = Editor.GetTool<MAssetTabsTool>().GetOpen();
     Session.ActiveDocument = Editor.GetActiveDocument();
     for (const MEntity Entity : Editor.GetSelectedEntities())
     {
@@ -75,7 +79,15 @@ void FEditorSessions::Open(MEditor& Editor, const FEditorSession& Session)
 void FEditorSessions::Show(MEditor& Editor, const FEditorSession& Session)
 {
     const int32 DocumentCount = Editor.GetDocuments().Num();
+    for (const FAssetId Asset : Session.Assets)
+    {
+        if (const TResult<FCommandResult> Opened = Editor.GetTool<MAssetTabsTool>().Open(Asset.ToString()); Opened.IsError())
+        {
+            FLog::Warning(LogEditorSessions, "{}", Opened.GetError().Message);
+        }
+    }
     Editor.ActivateDocument(FMath::Clamp(Session.ActiveDocument, 0, DocumentCount - 1));
+    Editor.GetApplication().GetUI().FocusPanel(FEditorPanels::Viewport);
 
     // The selection, skipping the entities that are gone
     TArray<MEntity> Entities;

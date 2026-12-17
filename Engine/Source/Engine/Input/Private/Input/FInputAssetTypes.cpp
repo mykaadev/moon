@@ -15,5 +15,6 @@ void FInputAssetTypes::Register(MAssetTypes& AssetTypes)
     InputDesc.Tone = EUITone::Warning;
     InputDesc.Summary = "input contexts, actions and bindings";
     InputDesc.Order = 7;
+    InputDesc.NewText = FStringView("[Contexts.Play]\n");
     AssetTypes.Register(InputDesc);
 }

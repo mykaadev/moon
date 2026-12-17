@@ -65,6 +65,9 @@ public: // Functions
     /** The import settings that every asset of the type Type in Folder has */
     [[nodiscard]] static FAssetMeta FindAlike(FStringView Folder, FName Type, const FAuthoringCommandContext& Context);
 
+    /** The type named Name, when a new asset of it can be made */
+    [[nodiscard]] static TResult<const FAssetTypeDesc*> FindNewType(FStringView Name, const FAuthoringCommandContext& Context);
+
     /** asset.create */
     [[nodiscard]] static TResult<FCommandResult> Create(
         const MCommandArguments& Arguments, const FAuthoringCommandContext& Context);

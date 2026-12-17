@@ -206,17 +206,41 @@ void FContentBrowser::Import(FContentBrowserData& Data, MEditor& Editor, FAssetI
     const TArray<FString> Extensions = Registry.GetAssetTypes().GetFileExtensions();
     Data.ImportDialog.OpenFiles(Window, "Every file that can be an asset", FString::Join(Extensions, ";"));
 }
-TArray<FMenuItem> FContentBrowser::BuildMoreMenu(const FContentBrowserData& Data)
+TArray<FMenuItem> FContentBrowser::BuildMoreMenu(const FContentBrowserData& Data, MEditor& Editor)
 {
-    return {
-        FMenus::Action("New Folder", EContentAction::NewFolder),
-        FMenus::Separator(),
-        FMenus::SubmenuBegin("Tile Size"),
-        FMenus::Action("Small", EContentAction::TilesSmall, Data.TileSize == EContentTileSize::Small, true),
-        FMenus::Action("Medium", EContentAction::TilesMedium, Data.TileSize == EContentTileSize::Medium, true),
-        FMenus::Action("Large", EContentAction::TilesLarge, Data.TileSize == EContentTileSize::Large, true),
-        FMenus::SubmenuEnd(),
-    };
+    TArray<FMenuItem> Items;
+    AddNewItems(Items, Data, Editor);
+    Items.Add(FMenus::Separator());
+    Items.Add(FMenus::SubmenuBegin("Tile Size"));
+    Items.Add(FMenus::Action("Small", EContentAction::TilesSmall, Data.TileSize == EContentTileSize::Small, true));
+    Items.Add(FMenus::Action("Medium", EContentAction::TilesMedium, Data.TileSize == EContentTileSize::Medium, true));
+    Items.Add(FMenus::Action("Large", EContentAction::TilesLarge, Data.TileSize == EContentTileSize::Large, true));
+    Items.Add(FMenus::SubmenuEnd());
+    return Items;
+}
+
+void FContentBrowser::AddNewItems(TArray<FMenuItem>& Items, const FContentBrowserData& Data, MEditor& Editor)
+{
+    // What goes into the shown folder; a module's folder takes nothing
+    const bool bOwn = !Editor.IsPlaying() && FContentBrowserSteps::IsInFolder(Data.Folder, FContentBrowserSteps::ProjectRoot);
+    FMenuItem Folder = FMenus::Action("New Folder", EContentAction::NewFolder, false, bOwn, {}, "command: folder.create");
+    for (const FContentKeyView& Key : GetKeys(Editor))
+    {
+        if (Key.Action == EContentAction::NewFolder)
+        {
+            Folder.Shortcut = Key.Keys;
+        }
+    }
+    Items.Add(MoveTemp(Folder));
+    Items.Add(FMenus::SubmenuBegin("New", bOwn));
+    for (const FAssetTypeDesc* const Type : Editor.GetApplication().GetSubsystem<MAssetRegistry>().GetAssetTypes().GetSorted())
+    {
+        if (Type->NewText.IsSet())
+        {
+            Items.Add(FMenus::Action(Type->GetLabel(), EContentAction::NewAsset, false, bOwn, Type->Name.GetText(), Type->Summary));
+        }
+    }
+    Items.Add(FMenus::SubmenuEnd());
 }
 
 void FContentBrowser::SetFoldersWidth(FContentBrowserData& Data, MEditor& Editor, float Width, bool bDone)

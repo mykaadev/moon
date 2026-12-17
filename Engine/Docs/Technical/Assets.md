@@ -94,11 +94,33 @@ SoundDesc.Order = 4;
 AssetTypes.Register(SoundDesc);
 ```
 
-The extensions tell the import which files are assets of the type. `bTextReferences` marks TOML text that can name other assets by id, so the reference search reads it. Set it for each type that you read with `LoadText`. The icon, hue, tone and summary are how the **Content Browser** and the **Asset Viewer** show it. Two types cannot have the same name or extension, and each `AssetType` marker of a registered component must name a registered type. The engine checks this at startup.
+The extensions tell the import which files are assets of the type. `bTextReferences` marks TOML text that can name other assets by id, so the reference search reads it. Set it for each type that you read with `LoadText`. The icon, hue, tone and summary are how the **Content Browser** and the tab of an open asset show it. `NewText` is the text of a new file: set it, and the type is in the **New** menu. Two types cannot have the same name or extension, and each `AssetType` marker of a registered component must name a registered type. The engine checks this at startup.
+
+An open asset shows a preview and its facts. For more, an editor module gives the type an editor of its own: a class made from `MAssetEditor`, registered in `MAssetEditors`:
+
+```cpp
+FAssetEditorDesc Desc;
+Desc.Type = FQuestAssetTypes::Quest;
+Desc.Create = [](MEditorContext& Editor, FAssetId Asset) -> TUniquePtr<MAssetEditor>
+{
+    return MakeUnique<MQuestEditor>(Editor, Asset);
+};
+Registries.GetRegistry<MAssetEditors>().Register(MoveTemp(Desc));
+```
+
+`DrawView` draws the asset, and `DrawFields` draws the fields beside it. The tab saves a change when the field is let go.
 
 New files get their `.meta` files from the programs that link the project's modules: the editor, and `<Project>CLI` when it starts. The game never imports, so a build that starts the game first runs `<Project>CLI` with no command.
 
 ## Common tasks
+
+### Make a new asset
+
+1. Open a folder in the **Content Browser**.
+2. Right-click the empty ground and select **New**, then a type, such as **Material**.
+3. Type its name and press `Enter`. Double-click it to open it.
+
+`Ctrl Z` takes it away again. A command file uses `asset.create Steel --type=Material --folder=Content/Materials`.
 
 ### Import files
 
@@ -113,20 +135,20 @@ The editor copies the files into the folder. Undo with `Ctrl Z` takes them all a
 | To do this | Do this |
 | --- | --- |
 | Use a new version of a file | Drop it again in the same folder, or right-click the asset and select **Replace File…** |
-| Change how it is imported | Double-click it, then change the **Import** section of the **Asset Viewer** |
+| Change how it is imported | Double-click it, then change the **Import** section of its tab |
 
 A new version keeps the id and the settings, so everything that uses the asset shows the new one at once. For a new file, the window starts with the settings that the other files of its type in the folder have, when those are all the same.
 
 ### Change how a file is imported
 
-You can do this at any time after the import, in the **Import** section of the **Asset Viewer**:
+You can do this at any time after the import, in the **Import** section of the asset's tab:
 
 | Type | Setting | Use it for |
 | --- | --- | --- |
 | Mesh | **Scale** | A model with the wrong size. `0.01` is right for a model made in centimeters |
 | Texture | **Sharp Pixels** | Pixel art: each pixel stays a sharp square |
 
-The change shows in the open scenes at once, and `Ctrl Z` takes it back. The **Asset Viewer** asks about a mesh longer than 100 m or smaller than 2 cm, with one button that fixes it.
+The change shows in the open scenes at once, and `Ctrl Z` takes it back. The tab asks about a mesh longer than 100 m or smaller than 2 cm, with one button that fixes it.
 
 The settings are in the `.meta` file, only when they differ from the defaults:
 

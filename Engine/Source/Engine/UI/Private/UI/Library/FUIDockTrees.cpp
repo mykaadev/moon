@@ -12,6 +12,9 @@ static constexpr float MinSideWidth = 280.0f;
 // The lowest a row above or below the central area gets when a layout is built, in design pixels
 static constexpr float MinSideHeight = 160.0f;
 
+// What the window id of an open file's tab starts with
+static constexpr FStringView DocumentMark = "File:";
+
 void FUIDockTrees::Build(const FUILayout& Layout, uint32 DockSpaceId, const MUIPanelRegistry& Panels, float Scale,
     FUIDockTree& Tree, TArray<FName>& Docked, TArray<FName>& ActiveTabs)
 {
@@ -313,7 +316,7 @@ void FUIDockTrees::CaptureLeaf(const FUIDockTree& Tree, uint32 NodeId, FUILayout
             Leaf.Tabs.AddUnique(FString(GetPanelId(Window->Name)));
         }
     }
-    if (Node.VisibleWindow != nullptr && Leaf.Tabs.Num() > 1)
+    if (Node.VisibleWindow != nullptr && Leaf.Tabs.Num() > 1 && !GetPanelId(Node.VisibleWindow->Name).IsEmpty())
     {
         Leaf.Active = FString(GetPanelId(Node.VisibleWindow->Name));
     }
@@ -336,12 +339,18 @@ void FUIDockTrees::CaptureLeaf(const FUIDockTree& Tree, uint32 NodeId, FUILayout
 FString FUIDockTrees::GetWindowName(const FUIPanelDesc& Desc)
 {
     // The part after ### is the window's identity, so the title before it may change, as a count does
+    if (Desc.bDocument)
+    {
+        return FString::Format("{}###{}{}", Desc.Title, DocumentMark, Desc.Id.GetText());
+    }
     const int32 Count = Desc.GetCount ? Desc.GetCount() : 0;
     return Count > 0 ? FString::Format("{}  {}###{}", Desc.Title, Count, Desc.Id.GetText()) : FString::Format("{}###{}", Desc.Title, Desc.Id.GetText());
 }
 
 FStringView FUIDockTrees::GetPanelId(FStringView WindowName)
 {
+    // The tab of an open file is no part of a layout
     const int32 Separator = WindowName.Find("###");
-    return Separator == IndexNone ? FStringView() : WindowName.RightChop(Separator + 3);
+    const FStringView Id = Separator == IndexNone ? FStringView() : WindowName.RightChop(Separator + 3);
+    return Id.StartsWith(DocumentMark) ? FStringView() : Id;
 }

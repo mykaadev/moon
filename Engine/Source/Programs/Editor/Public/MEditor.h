@@ -94,7 +94,7 @@ public: // Functions
     /** Every selected entity that still exists, the primary one last */
     [[nodiscard]] TArray<MEntity> GetSelectedEntities() const override;
 
-    /** The asset the Asset Viewer shows while it hides the viewport; none otherwise */
+    /** The asset whose tab hides the viewport; none otherwise */
     [[nodiscard]] FAssetId FindViewedAsset() const;
 
     /** The asset Browse to Asset shows when none is named; the reason when there is none */
@@ -338,6 +338,9 @@ private: // Functions
 
     /** Puts the id of asset of Arguments, or of the browsed one, on the clipboard, for asset.copyid */
     TResult<FCommandResult> RunCopyAssetId(const MCommandArguments& Arguments);
+
+    /** view.nextTab */
+    [[nodiscard]] TResult<FCommandResult> RunNextTab();
 
     /** Brings panel of Arguments to the front, for panel.show */
     TResult<FCommandResult> RunShowPanel(const MCommandArguments& Arguments);

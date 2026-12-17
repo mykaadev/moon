@@ -17,10 +17,10 @@ public: // Functions
     /** Ends the open edit when the field that made it is let go; bFieldHeld from the UI */
     static void EndFrame(FDetailsData& Data, class MEditor& Editor, bool bFieldHeld);
 
-    /** What Details shows: the Asset Viewer's note while it is in front, else the selection */
+    /** What Details shows: a note while an asset's tab hides the viewport, else the selection */
     [[nodiscard]] static EDetailsPage GetPage(class MEditor& Editor);
 
-    /** The line Details shows while the Asset Viewer is in front */
+    /** The line Details shows while an asset's tab hides the viewport */
     [[nodiscard]] static FString GetViewedAssetText(class MEditor& Editor);
 
     // One entity

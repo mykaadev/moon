@@ -418,7 +418,7 @@ TResult<TArray<FMenuItem>> FEditorScripts::BuildMenu(MEditor& Editor, FStringVie
     }
     if (Name.Equals("Content", ECaseSensitivity::Insensitive))
     {
-        return FContentBrowser::BuildMoreMenu(FContentBrowserData());
+        return FContentBrowser::BuildMoreMenu(FContentBrowserData(), Editor);
     }
     if (Name.Equals("ContentFilter", ECaseSensitivity::Insensitive))
     {

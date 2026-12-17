@@ -7,26 +7,20 @@
 #include "Meshes/Data/FMeshData.h"
 #include "Rendering/Data/FRenderFrame.h"
 
-// The Asset Viewer's library: one asset on its own with a column of facts
+// The library of an open asset's tab: the asset on its own with a column of facts
 class FAssetViewer final
 {
 public: // Functions
     FAssetViewer() = delete;
 
-    /** Registers asset.view, which opens the panel on an asset, through Tool */
-    static void Start(class MEditorTool& Tool, FAssetViewerData& Data, class MEditor& Editor);
+    /** Opens the asset of Entry into Data, with a preview world or its type's own editor */
+    static void Open(FAssetViewerData& Data, class MEditor& Editor, const FAssetEntry& Entry);
 
-    /** Stops the sound and lets the preview world go */
+    /** Saves what waits, stops the sound and lets the preview world go */
     static void Stop(FAssetViewerData& Data, class MEditor& Editor);
-
-    /** Opens Asset, a name, a path in Content or an id, in the viewer in a new preview world */
-    static TResult<FCommandResult> Open(FAssetViewerData& Data, class MEditor& Editor, FStringView Asset);
-
     /** Plays the shown sound once, stopping it first if it plays */
     [[nodiscard]] static TResult<FString> PlaySound(FAssetViewerData& Data, class MEditor& Editor);
 
-    /** False when the asset belongs to a module, so its values are only shown */
-    [[nodiscard]] static bool CanChange(const FAssetViewerData& Data, class MEditor& Editor);
 
     /** Reads how the shown asset is imported into Data */
     static void ReadImport(FAssetViewerData& Data, class MEditor& Editor);
@@ -87,7 +81,7 @@ public: // Functions
     /** Runs an item of the ⋯ menu on the shown asset; the text to show, empty for none */
     [[nodiscard]] static TResult<FString> RunAssetMenuItem(const FAssetViewerData& Data, class MEditor& Editor, const FMenuItem& Item);
 
-    /** Empties the viewer when its asset is gone and rereads file size and material values */
+    /** Rereads what changed outside the tab; Data has no asset any more once it is gone */
     static void Refresh(FAssetViewerData& Data, class MEditor& Editor);
 
     /** The facts column: Asset, type details, then Used By; a section shows only with rows */
@@ -95,9 +89,6 @@ public: // Functions
 
     /** Adds Mesh's Geometry, LODs, Materials, Collision and Warnings to Sections */
     static void AddMeshFacts(TArray<FAssetFactSectionView>& Sections, const FMeshData& Mesh, const FAssetViewerData& Data);
-
-    /** Folds the facts section Name shut, or opens it when it is folded */
-    static void ToggleFolded(FAssetViewerData& Data, FStringView Name);
 
     /** The background color of the preview's picture, near black as the scene view's */
     [[nodiscard]] static FColor GetBackground();

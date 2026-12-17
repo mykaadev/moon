@@ -1,0 +1,45 @@
+# Each open asset has a tab of its own, beside the scene's. Opening it again shows that tab, Ctrl Tab goes round them, and
+# Ctrl W closes the one in front. New makes an asset of any type that the editor can write
+asset.open Meshes/CellCard
+asset.open Terrain/Tint
+script.wait --frames=6
+script.expect --front=Asset.Terrain/Tint.png
+asset.open Meshes/CellCard
+script.wait --frames=6
+script.expect --front=Asset.Meshes/CellCard.glb
+script.expect --front=Asset.Terrain/Tint.png --missing
+capture.screenshot --file=AssetTabs/Two.png --panel=window
+view.nextTab
+script.wait --frames=6
+script.expect --front=Asset.Terrain/Tint.png
+view.nextTab
+script.wait --frames=6
+script.expect --front=Scene.Viewport
+view.nextTab
+script.wait --frames=6
+script.expect --front=Asset.Meshes/CellCard.glb
+file.close
+script.wait --frames=6
+script.expect --front=Asset.Meshes/CellCard.glb --missing
+asset.open Terrain/Tint
+script.wait --frames=6
+script.key Ctrl W
+script.wait --frames=6
+script.expect --front=Scene.Viewport
+# New offers what can be made, and the new asset opens like any other
+script.expect --menu=Content --item=Scene
+script.expect --menu=Content --item=Material
+script.expect --menu=Content --item=Input
+asset.create Trial --type=Material --folder=Content/Trial
+script.wait --frames=10
+asset.open Trial/Trial
+script.wait --frames=6
+script.expect --front=Asset.Trial/Trial.material
+# A renamed asset keeps its tab, and a deleted one loses it
+asset.rename Trial/Trial --name=Steel
+script.wait --frames=10
+script.expect --front=Asset.Trial/Trial.material
+capture.screenshot --file=AssetTabs/Renamed.png --panel=window
+folder.delete --folder=Content/Trial --force
+script.wait --frames=10
+script.expect --front=Asset.Trial/Trial.material --missing

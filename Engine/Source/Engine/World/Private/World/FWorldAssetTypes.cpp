@@ -14,6 +14,8 @@ void FWorldAssetTypes::Register(MAssetTypes& AssetTypes)
     SceneDesc.Hue = EUIHue::Blue;
     SceneDesc.Tone = EUITone::Accent;
     SceneDesc.Order = 0;
+    SceneDesc.NewText = FStringView("[Scene]\nFormat = 1\n");
+    static_assert(FScene::FileFormat == 1);
     AssetTypes.Register(MoveTemp(SceneDesc));
 
     FAssetTypeDesc PrefabDesc;

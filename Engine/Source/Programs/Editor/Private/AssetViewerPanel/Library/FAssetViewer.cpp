@@ -1,6 +1,7 @@
 #include "AssetViewerPanel/Library/FAssetViewer.h"
 
 #include "Application/MApplication.h"
+#include "AssetEditors/UI/SAssetFields.h"
 #include "Assets/FAssetsAssetTypes.h"
 #include "Assets/Library/FAssetMetaFile.h"
 #include "Assets/MAssetLoader.h"
@@ -8,21 +9,17 @@
 #include "Audio/FAudioAssetTypes.h"
 #include "Audio/MAudio.h"
 #include "Commands/Library/FAssetCommands.h"
-#include "Commands/MCommands.h"
 #include "Common/Library/FEditorText.h"
 #include "Components/Data/Components.h"
 #include "Debug/Library/FDebugLines.h"
 #include "Debug/MDebugCategories.h"
 #include "Debug/MDebugDraw.h"
+#include "EditorRegistries/MAssetEditors.h"
 #include "FileSystem/Library/FFileSystem.h"
 #include "FileSystem/Library/FPath.h"
-#include "Input/FInputAssetTypes.h"
-#include "InputEditor/Library/FInputEditor.h"
 #include "MEditor.h"
 #include "Materials/Library/FMaterials.h"
 #include "Meshes/Library/FMeshes.h"
-#include "Panels/FEditorPanels.h"
-#include "Panels/MEditorTool.h"
 #include "Physics3D/Library/FPhysics3DDebug.h"
 #include "Platform/Library/FPlatformShell.h"
 #include "Rendering/MRenderAssets.h"
@@ -63,59 +60,8 @@ static_assert(GetArrayCount(ShapePluralNames) == ShapeTypes && static_cast<int32
 // The preview's background, near black as the scene view's
 static constexpr FColor BackgroundColor = FColor::FromHex(0x0B0D11);
 
-void FAssetViewer::Start(MEditorTool& Tool, FAssetViewerData& Data, MEditor& Editor)
-{
-    FCommandDesc View = FCommandDesc("asset.view", "View Asset");
-    View.Category = "Asset";
-    View.Description = "Opens an asset other than a scene or prefab in the Asset Viewer: a mesh in a world of its own, "
-                       "a texture's picture, a sound with Play, and what any asset holds and what uses it.";
-    View.Inputs = {FCommandInput::MakeRequired(
-        "asset", "asset", "The asset's name, its path in Content such as Meshes/Rover, or its id")};
-    View.Run = [&Data, &Editor](const MCommandArguments& Arguments)
-    {
-        return Open(Data, Editor, Arguments.GetArgument("asset"));
-    };
-    Tool.RegisterCommand(MoveTemp(View));
-
-    FCommandDesc Play = FCommandDesc("asset.play", "Play Sound");
-    Play.Category = "Asset";
-    Play.Description = "Plays the sound open in the Asset Viewer once, as its Play button does.";
-    Play.Run = [&Data, &Editor](const MCommandArguments&) -> TResult<FCommandResult>
-    {
-        if (Data.Type != FAudioAssetTypes::Sound || !Data.Asset.IsValid())
-        {
-            return MakeError("The Asset Viewer has no sound open: open one first, such as asset.view Sounds/Hit.wav.");
-        }
-        ENGINE_RETURN_IF_ERROR(PlaySound(Data, Editor));
-        return FCommandResult(FString::Format("Playing {}.", GetTitle(Data, Editor)));
-    };
-    Tool.RegisterCommand(MoveTemp(Play));
-}
-
 void FAssetViewer::Stop(FAssetViewerData& Data, MEditor& Editor)
 {
-    Editor.GetApplication().GetSubsystem<MAudio>().Stop(Data.Hearing);
-    Data.Preview.Reset();
-    Data.Input.Tried.Reset();
-}
-
-TResult<FCommandResult> FAssetViewer::Open(FAssetViewerData& Data, MEditor& Editor, FStringView Asset)
-{
-    // Scenes and prefabs open where they are edited, so a name shared with one finds the other type
-    const MAssetRegistry& Registry = Editor.GetApplication().GetSubsystem<MAssetRegistry>();
-    TArray<FName> Viewable;
-    for (const FAssetTypeDesc* const Type : Registry.GetAssetTypes().GetSorted())
-    {
-        if (!Type->bFolderAsset)
-        {
-            Viewable.Add(Type->Name);
-        }
-    }
-    const TResult<FAssetEntry> Found = Registry.Resolve(Asset, Viewable);
-    ENGINE_RETURN_IF_ERROR(Found);
-    const FAssetEntry& Entry = Found.GetValue();
-    const FString Name = MAssetRegistry::GetDisplayName(Entry);
-
     // A change of what was shown until now is kept
     if (Data.bMaterialChanged)
     {
@@ -125,23 +71,32 @@ TResult<FCommandResult> FAssetViewer::Open(FAssetViewerData& Data, MEditor& Edit
     {
         (void)SaveImport(Data, Editor);
     }
-    if (Data.Input.bChanged)
+    if (Data.AssetEditor.IsValid() && Data.AssetEditor->HasChange())
     {
-        (void)FInputEditor::Save(Data.Input, Editor, "Change Input");
+        (void)Data.AssetEditor->Save();
     }
-
-    // The asset with its file size and referrers; a mesh in its own world, a material on a ball
     Editor.GetApplication().GetSubsystem<MAudio>().Stop(Data.Hearing);
+    Data.Preview.Reset();
+    Data.AssetEditor.Reset();
+}
+
+void FAssetViewer::Open(FAssetViewerData& Data, MEditor& Editor, const FAssetEntry& Entry)
+{
+    // The asset with its file size and referrers; a mesh in its own world, a material on a ball
+    const FString Name = MAssetRegistry::GetDisplayName(Entry);
     Data.Asset = Entry.Id;
     Data.Type = Entry.Type;
+    Data.Fields.bReadOnly = MAssetRegistry::CheckCanChange(Entry).IsError();
     Data.FileBytes = FFileSystem::GetFileSize(Entry.SourcePath);
     Data.Users = FAssetCommands::FindUsers(Entry.Id, Editor.GetAuthoringContext());
     Data.ReferencesAt = Editor.GetTransactions().GetChangeCount();
-    Data.Search = FString();
-    Data.Preview.Reset();
     ReadImport(Data, Editor);
     ReadMaterial(Data, Editor);
-    FInputEditor::Open(Data.Input, Editor, Entry.Type == FInputAssetTypes::InputActions ? Entry.Id : FAssetId());
+    const FAssetEditorDesc* const Own = Editor.GetApplication().GetRegistries().GetRegistry<MAssetEditors>().FindDesc(Entry.Type);
+    if (Own != nullptr)
+    {
+        Data.AssetEditor = Own->Create(Editor, Entry.Id);
+    }
     MAssetLoader& Loader = Editor.GetApplication().GetSubsystem<MAssetLoader>();
     if (Entry.Type == FAssetsAssetTypes::Mesh)
     {
@@ -159,13 +114,9 @@ TResult<FCommandResult> FAssetViewer::Open(FAssetViewerData& Data, MEditor& Edit
     {
         Editor.GetApplication().GetSubsystem<MRenderAssets>().RequestMesh(GetShownMesh(Data));
         Loader.RequestMeshData(GetShownMesh(Data));
-        Data.FramedSize = FVector();
         Data.View.GetPane().View.SwitchView(EEditorView::Perspective, Data.View.GetPane().PictureSize);
     }
-    Editor.GetApplication().GetUI().FocusPanel(FEditorPanels::AssetViewer);
-    return FCommandResult(FString::Format("Opened {}.", Name));
 }
-
 TResult<FString> FAssetViewer::PlaySound(FAssetViewerData& Data, MEditor& Editor)
 {
     MAudio& Audio = Editor.GetApplication().GetSubsystem<MAudio>();
@@ -177,12 +128,6 @@ TResult<FString> FAssetViewer::PlaySound(FAssetViewerData& Data, MEditor& Editor
     }
     Data.Hearing = Audio.Play(Sound);
     return FString();
-}
-
-bool FAssetViewer::CanChange(const FAssetViewerData& Data, MEditor& Editor)
-{
-    const FAssetEntry* const Entry = Editor.GetApplication().GetSubsystem<MAssetRegistry>().FindAsset(Data.Asset);
-    return Entry != nullptr && MAssetRegistry::CheckCanChange(*Entry).IsOk();
 }
 
 void FAssetViewer::ReadImport(FAssetViewerData& Data, MEditor& Editor)
@@ -225,7 +170,7 @@ TOptional<FAssetSizeHintView> FAssetViewer::FindSizeHint(const FAssetViewerData&
 {
     const TSharedPtr<const FMeshData> Mesh =
         Data.Type == FAssetsAssetTypes::Mesh ? FindMesh(Data, Editor) : TSharedPtr<const FMeshData>();
-    if (!Mesh.IsValid() || !CanChange(Data, Editor))
+    if (!Mesh.IsValid() || Data.Fields.bReadOnly)
     {
         return {};
     }
@@ -549,19 +494,14 @@ void FAssetViewer::Refresh(FAssetViewerData& Data, MEditor& Editor)
         return;
     }
 
-    // An asset that went away leaves the viewer empty, its sound silent
+    // An asset that went away has its tab closed by the tool
     const FAssetEntry* const Entry = Editor.GetApplication().GetSubsystem<MAssetRegistry>().FindAsset(Data.Asset);
     if (Entry == nullptr)
     {
-        Editor.GetApplication().GetSubsystem<MAudio>().Stop(Data.Hearing);
         Data.Asset = FAssetId();
-        Data.Preview.Reset();
-        Data.Users = FAssetUsers();
-        Data.FileBytes.Reset();
-        Data.Material.Reset();
         Data.bMaterialChanged = false;
         Data.bImportChanged = false;
-        FInputEditor::Open(Data.Input, Editor, FAssetId());
+        Data.AssetEditor.Reset();
         return;
     }
 
@@ -588,9 +528,9 @@ void FAssetViewer::Refresh(FAssetViewerData& Data, MEditor& Editor)
             Editor.GetApplication().GetSubsystem<MAssetRegistry>().PollSoon();
         }
     }
-    if (Data.Input.Asset.IsValid() && !Data.Input.bChanged && (bChanges || bFile))
+    if (Data.AssetEditor.IsValid() && !Data.AssetEditor->HasChange() && (bChanges || bFile))
     {
-        FInputEditor::Read(Data.Input, Editor);
+        Data.AssetEditor->Read();
     }
     if (!bChanges)
     {
@@ -657,12 +597,12 @@ TArray<FAssetFactSectionView> FAssetViewer::GetFacts(const FAssetViewerData& Dat
     TArray<FAssetFactSectionView> Shown;
     for (FAssetFactSectionView& Section : Sections)
     {
-        if (!Data.Search.IsEmpty() && !Section.Name.Contains(Data.Search, ECaseSensitivity::Insensitive))
+        if (!Data.Fields.Search.IsEmpty() && !Section.Name.Contains(Data.Fields.Search, ECaseSensitivity::Insensitive))
         {
             TArray<FAssetFactView> Kept;
             for (const FAssetFactView& Fact : Section.Facts)
             {
-                if (Fact.Label.Contains(Data.Search, ECaseSensitivity::Insensitive) || Fact.Value.Contains(Data.Search, ECaseSensitivity::Insensitive))
+                if (Fact.Label.Contains(Data.Fields.Search, ECaseSensitivity::Insensitive) || Fact.Value.Contains(Data.Fields.Search, ECaseSensitivity::Insensitive))
                 {
                     Kept.Add(Fact);
                 }
@@ -671,23 +611,11 @@ TArray<FAssetFactSectionView> FAssetViewer::GetFacts(const FAssetViewerData& Dat
         }
         if (!Section.Facts.IsEmpty())
         {
-            Section.bFolded = Data.Search.IsEmpty() && Data.Folded.Contains(Section.Name);
+            Section.bFolded = SAssetFields::IsFolded(Data.Fields, Section.Name);
             Shown.Add(MoveTemp(Section));
         }
     }
     return Shown;
-}
-
-void FAssetViewer::ToggleFolded(FAssetViewerData& Data, FStringView Name)
-{
-    if (Data.Folded.Contains(FString(Name)))
-    {
-        Data.Folded.Remove(FString(Name));
-    }
-    else
-    {
-        Data.Folded.Add(FString(Name));
-    }
 }
 
 FColor FAssetViewer::GetBackground()

@@ -390,6 +390,24 @@ FAssetMeta FAssetFiles::FindAlike(FStringView Folder, FName Type, const FAuthori
     return Shared.Get(FAssetMeta());
 }
 
+TResult<const FAssetTypeDesc*> FAssetFiles::FindNewType(FStringView Name, const FAuthoringCommandContext& Context)
+{
+    TArray<FString> Names;
+    for (const FAssetTypeDesc* const Type : Context.Assets->GetAssetTypes().GetSorted())
+    {
+        if (!Type->NewText.IsSet())
+        {
+            continue;
+        }
+        if (Type->Name.GetText().Equals(Name, ECaseSensitivity::Insensitive))
+        {
+            return Type;
+        }
+        Names.Add(FString(Type->Name.GetText()));
+    }
+    return MakeError("No new asset of the type '{}' can be made. These can: {}.", Name, FString::Join(Names, ", "));
+}
+
 TResult<FCommandResult> FAssetFiles::Create(const MCommandArguments& Arguments, const FAuthoringCommandContext& Context)
 {
     if (Context.Assets == nullptr)
@@ -398,7 +416,10 @@ TResult<FCommandResult> FAssetFiles::Create(const MCommandArguments& Arguments, 
     }
     const FString& Name = Arguments.GetArgument("name");
     ENGINE_RETURN_IF_ERROR(FAssetCommands::CheckName(Name, "a file"));
-    const FString Contents = Arguments.GetArgumentOr("text", "");
+    const TResult<const FAssetTypeDesc*> Found = FindNewType(Arguments.GetArgumentOr("type", FAssetsAssetTypes::Data.GetText()), Context);
+    ENGINE_RETURN_IF_ERROR(Found);
+    const FAssetTypeDesc& Type = **Found;
+    const FString Contents = Arguments.GetArgumentOr("text", *Type.NewText);
     if (const TResult<FTomlNode> Parsed = FTomlNode::Parse(Contents, Name); Parsed.IsError())
     {
         return MakeError("The text is not TOML: {}", Parsed.GetError().Message);
@@ -406,16 +427,26 @@ TResult<FCommandResult> FAssetFiles::Create(const MCommandArguments& Arguments, 
     const TResult<FString> Folder = GetFolder(Arguments, Context);
     ENGINE_RETURN_IF_ERROR(Folder);
     ENGINE_RETURN_IF_ERROR(FFileSystem::CreateDirectories(*Folder));
+    const FString Dot = FString::Format(".{}", Type.Extensions[0]);
     FAssetMove Made;
-    Made.After = FAssetChangeFile::FindFreePath(*Folder, Name, ".toml");
+    Made.Type = FAssetMoves::GetMoveType(Type.Name, Context);
+    Made.After = FAssetChangeFile::FindFreePath(*Folder, Name, Type.bFolderAsset ? FStringView() : FStringView(Dot));
+    if (Type.bFolderAsset)
+    {
+        Made.After = FPath::Combine(Made.After, FString::Format("{}{}", FPath::GetFileName(Made.After), Dot));
+    }
     const FString Target = Made.After;
     TArray<FAssetMove> Moves;
     ENGINE_RETURN_IF_ERROR(FAssetMoves::Make(Moves, MoveTemp(Made), Context));
+    if (const TResult<void> Ready = FFileSystem::CreateDirectories(FPath::GetDirectory(Target)); Ready.IsError())
+    {
+        return FAssetMoves::Fail(Ready.GetError(), Context);
+    }
     if (const TResult<void> Written = FFileSystem::WriteTextFile(Target, Contents); Written.IsError())
     {
         return FAssetMoves::Fail(Written.GetError(), Context);
     }
-    const TResult<FAssetMeta> Meta = FAssetMetaFile::Create(Target, FAssetsAssetTypes::Data.GetText());
+    const TResult<FAssetMeta> Meta = FAssetMetaFile::Create(Target, Type.Name.GetText());
     if (Meta.IsError())
     {
         return FAssetMoves::Fail(Meta.GetError(), Context);

@@ -206,7 +206,7 @@ The editor closes at the end. Its exit code is `1` if a line failed, and the rep
 | `capture.screenshot --file=A.png --panel=window` | Save a picture of the full window |
 | `capture.screenshot --file=A.png --matches=Pictures/A.png` | Save a picture, then fail if it does not look like the stored one. The path of the stored picture starts at the folder of the script |
 | `play.start`, `play.stop` | Start or stop the game |
-| `asset.view Sounds/Hit.wav`, `asset.play` | Open a sound in the Asset Viewer and play it |
+| `asset.view Sounds/Hit.wav`, `asset.play` | Open a sound in its own tab and play it |
 | `select Rock` | Select an entity |
 | `panel.show --panel=Scene.Viewport` | Show a panel |
 | `layout.check` | Fail when one of the editor's layout presets names a panel that no panel has (other programs' presets are not checked) |

@@ -160,6 +160,18 @@ TResult<FString> FContentBrowserSteps::MakeFolder(FContentBrowserData& Data, MEd
     return StartRename(Data, Editor);
 }
 
+TResult<FString> FContentBrowserSteps::MakeAsset(FContentBrowserData& Data, MEditor& Editor, FStringView Type)
+{
+    const FAssetTypeDesc* const Desc =
+        Editor.GetApplication().GetSubsystem<MAssetRegistry>().GetAssetTypes().FindDesc(FName::FromRuntime(Type));
+    const FString Name = FString::Format("New {}", Desc != nullptr ? Desc->GetLabel() : Type);
+    const TResult<FCommandResult> Made = RunCommand(Data, Editor, "asset.create",
+        MCommandArguments().SetArgument("name", Name).SetArgument("type", Type).SetArgument("folder", Data.Folder));
+    ENGINE_RETURN_IF_ERROR(Made);
+    FContentBrowser::BrowseTo(Data, Editor, FAssetId(Made->Asset));
+    return StartRename(Data, Editor);
+}
+
 TResult<FString> FContentBrowserSteps::Undo(FContentBrowserData& Data, MEditor& Editor, bool bRedo)
 {
     const TResult<FCommandResult> Done = RunCommand(Data, Editor, bRedo ? "asset.redo" : "asset.undo", {});

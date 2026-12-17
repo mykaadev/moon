@@ -48,7 +48,7 @@ The editor makes each tool that the modules registered, in their order: the menu
 
 ## MEditorTool::RegisterPanel
 
-<!-- stop {"id": "panel-start", "file": "Engine/Source/Editor/EditorFramework/Private/Panels/MEditorTool.cpp", "from": "void MEditorTool::RegisterPanel(", "to": null, "mark": ["PanelIds.Add", "Panels.Register"], "checked": "dd23ebff8802"} -->
+<!-- stop {"id": "panel-start", "file": "Engine/Source/Editor/EditorFramework/Private/Panels/MEditorTool.cpp", "from": "void MEditorTool::RegisterPanel(", "to": null, "mark": ["PanelIds.Add", "Panels.Register"], "checked": "1aaf5fa57315"} -->
 
 Each tool calls this function for each of its panels. It adds the panel to the panel registry and keeps its id, so the panel goes when the tool goes.
 

@@ -54,8 +54,11 @@ void MUIPanelRegistry::Unregister(FName Id)
     }
 
     // Keep the state, so the panel opens the same way when it registers again
-    (Panel->bOpen ? SavedOpen : SavedClosed).Add(FString(Panel->Desc.Id.GetText()));
-    (Panel->bOpen ? SavedClosed : SavedOpen).Remove(FString(Panel->Desc.Id.GetText()));
+    if (!Panel->Desc.bDocument)
+    {
+        (Panel->bOpen ? SavedOpen : SavedClosed).Add(FString(Panel->Desc.Id.GetText()));
+        (Panel->bOpen ? SavedClosed : SavedOpen).Remove(FString(Panel->Desc.Id.GetText()));
+    }
     Panels.RemoveAt(static_cast<int32>(Panel - Panels.GetData()));
     ++Revision;
 }
@@ -67,6 +70,14 @@ void MUIPanelRegistry::SetOpen(FName Id, bool bOpen)
     {
         Panel->bOpen = bOpen;
         ++Revision;
+    }
+}
+
+void MUIPanelRegistry::SetTitle(FName Id, FStringView Title)
+{
+    if (FUIPanel* const Panel = FindPanel(Id); Panel != nullptr && Panel->Desc.Title != Title)
+    {
+        Panel->Desc.Title = FString(Title);
     }
 }
 
@@ -125,6 +136,10 @@ FUIPanelState MUIPanelRegistry::SaveState() const
     TSet<FString> Closed = SavedClosed;
     for (const FUIPanel& Panel : Panels)
     {
+        if (Panel.Desc.bDocument)
+        {
+            continue;
+        }
         (Panel.bOpen ? Open : Closed).Add(FString(Panel.Desc.Id.GetText()));
         (Panel.bOpen ? Closed : Open).Remove(FString(Panel.Desc.Id.GetText()));
     }

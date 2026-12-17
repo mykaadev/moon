@@ -53,7 +53,7 @@ Color = "#4D84BCFF"
 
 `BasedOn` is the asset id of the other material, from its `.meta` file. When you save a material file, the open scene shows the change, also on the materials that are based on it.
 
-You can also change the values in the editor. Double-click the material in the **Content Browser** to open it in the **Asset Viewer**. An arrow is beside each value that the material changes. Select it to go back to the value of `BasedOn`. The picture shows the material on a ball, 2 m wide, and the ball and the scene follow the value as you drag it. The editor saves the file when you release the mouse button. Ctrl+Z takes the change back, as it does a change of the scene. A material of a module cannot change: duplicate it into your project first.
+You can also change the values in the editor. Double-click the material in the **Content Browser** to open it in its own tab. An arrow is beside each value that the material changes. Select it to go back to the value of `BasedOn`. The picture shows the material on a ball, 2 m wide, and the ball and the scene follow the value as you drag it. The editor saves the file when you release the mouse button. Ctrl+Z takes the change back, as it does a change of the scene. A material of a module cannot change: duplicate it into your project first.
 
 ### Draw a grid on a mesh
 
@@ -76,7 +76,7 @@ Set them in your 3D editor, and the engine reads them on import:
 | Double-sided | Yes |
 | Alpha blend, for glass or water | No. The engine draws it as an alpha mask at 50% |
 
-If a model uses something that the engine cannot draw, the **Asset Viewer** shows a warning. Double-click the mesh to open it there.
+If a model uses something that the engine cannot draw, the tab of the mesh shows a warning. Double-click the mesh to open its tab.
 
 When you save the model file again, the open scene shows the new version.
 

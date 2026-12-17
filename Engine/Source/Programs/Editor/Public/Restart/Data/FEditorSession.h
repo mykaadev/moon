@@ -16,6 +16,10 @@ struct FEditorSession final
     MPROPERTY()
     TArray<FAssetId> Prefabs;
 
+    /** The other assets open in tabs */
+    MPROPERTY()
+    TArray<FAssetId> Assets;
+
     /** The index of the active tab: 0 for the scene, then the prefabs in order */
     MPROPERTY()
     int32 ActiveDocument = 0;

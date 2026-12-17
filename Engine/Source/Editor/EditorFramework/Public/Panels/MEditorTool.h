@@ -33,6 +33,9 @@ protected:
     /** Registers the panel Desc, which the tool removes when it goes */
     void RegisterPanel(FUIPanelDesc Desc);
 
+    /** Removes the panel Id, such as the tab of an asset that was closed */
+    void UnregisterPanel(FName Id);
+
 private: // Variables
     /** The registry that holds the tool's panels */
     class MUIPanelRegistry& Panels;

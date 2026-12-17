@@ -1,12 +1,15 @@
-#include "AssetViewerPanel/UI/SAssetViewerPanel.h"
+#include "AssetTabs/MAssetTabsTool.h"
 #include "Autosave/MAutosaveTool.h"
 #include "Builds/MBuildsTool.h"
 #include "CommandPalette/UI/SCommandPalette.h"
 #include "ContentBrowserPanel/UI/SContentBrowserPanel.h"
 #include "DetailsPanel/UI/SDetailsPanel.h"
+#include "EditorRegistries/MAssetEditors.h"
 #include "EditorRegistries/MEditorTools.h"
 #include "HistoryPanel/UI/SHistoryPanel.h"
 #include "ImportDialog/MImportDialogTool.h"
+#include "Input/FInputAssetTypes.h"
+#include "InputEditor/MInputAssetEditor.h"
 #include "MEditor.h"
 #include "MainWindow/MMainWindowTool.h"
 #include "MainWindow/UI/SEditorStatusBar.h"
@@ -44,7 +47,7 @@ public: // Functions
         RegisterTool<SOutlinerPanel>(Tools);
         RegisterTool<SDetailsPanel>(Tools);
         RegisterTool<SContentBrowserPanel>(Tools);
-        RegisterTool<SAssetViewerPanel>(Tools);
+        RegisterTool<MAssetTabsTool>(Tools);
         RegisterTool<SHistoryPanel>(Tools);
         RegisterTool<MPlayChangesTool>(Tools);
         RegisterTool<MProblemsTool>(Tools);
@@ -53,6 +56,9 @@ public: // Functions
 
         // Command files run last each frame, once the tasks advanced
         RegisterTool<MScriptsTool>(Tools);
+
+        MAssetEditors& AssetEditors = Registries.GetRegistry<MAssetEditors>();
+        RegisterAssetEditor<MInputAssetEditor>(AssetEditors, FInputAssetTypes::InputActions);
     }
 
 private: // Functions
@@ -67,6 +73,19 @@ private: // Functions
             return MakeUnique<ToolType>(static_cast<MEditor&>(Editor));
         };
         Tools.Register(MoveTemp(Desc));
+    }
+
+    /** Registers EditorType as what a tab shows for the assets of Type */
+    template <typename EditorType>
+    static void RegisterAssetEditor(MAssetEditors& AssetEditors, FName Type)
+    {
+        FAssetEditorDesc Desc;
+        Desc.Type = Type;
+        Desc.Create = [](MEditorContext& Editor, FAssetId Asset) -> TUniquePtr<MAssetEditor>
+        {
+            return MakeUnique<EditorType>(static_cast<MEditor&>(Editor), Asset);
+        };
+        AssetEditors.Register(MoveTemp(Desc));
     }
 };
 

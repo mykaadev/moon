@@ -106,6 +106,9 @@ public: // Functions
     /** Makes a folder in the shown one and starts typing its name */
     [[nodiscard]] static TResult<FString> MakeFolder(FContentBrowserData& Data, class MEditor& Editor);
 
+    /** Makes a new asset of Type in the shown folder and starts typing its name */
+    [[nodiscard]] static TResult<FString> MakeAsset(FContentBrowserData& Data, class MEditor& Editor, FStringView Type);
+
     /** Takes back the latest change of files, or with bRedo makes it again */
     [[nodiscard]] static TResult<FString> Undo(FContentBrowserData& Data, class MEditor& Editor, bool bRedo);
 

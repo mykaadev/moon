@@ -67,7 +67,7 @@ EDetailsPage FDetails::GetPage(MEditor& Editor)
 FString FDetails::GetViewedAssetText(MEditor& Editor)
 {
     const FAssetEntry* const Entry = Editor.GetApplication().GetSubsystem<MAssetRegistry>().FindAsset(Editor.FindViewedAsset());
-    return Entry != nullptr ? FString::Format("{}'s details are in the Asset Viewer, beside its preview.", MAssetRegistry::GetDisplayName(*Entry))
+    return Entry != nullptr ? FString::Format("{}'s details are in its tab, beside its preview.", MAssetRegistry::GetDisplayName(*Entry))
                             : FString();
 }
 

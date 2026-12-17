@@ -30,8 +30,6 @@ struct FEditorPanels final
     /** The Content Browser, the project's assets */
     static constexpr FName ContentBrowser = FName("Assets.ContentBrowser");
 
-    /** The Asset Viewer, which shows an asset that has no editor of its own */
-    static constexpr FName AssetViewer = FName("Assets.Viewer");
 
     /** The Project Settings window */
     static constexpr FName ProjectSettings = FName("Editor.ProjectSettings");

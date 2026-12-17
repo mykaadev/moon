@@ -4,7 +4,7 @@
 #include "CoreMinimal.h"
 #include "Strings/FName.h"
 
-// One row of the Asset Viewer's facts column: a label and value, a warning, or a user
+// One row of an asset's facts column: a label and value, a warning, or a user
 struct FAssetFactView final
 {
     /** The row's name, such as "Triangles"; empty for a warning, which takes the whole row */
@@ -23,7 +23,7 @@ struct FAssetFactView final
     FName UserType;
 };
 
-// A section of the Asset Viewer's facts column, such as Geometry, with its rows
+// A section of an asset's facts column, such as Geometry, with its rows
 struct FAssetFactSectionView final
 {
     /** A section without a name yet */
@@ -58,7 +58,7 @@ struct FAssetSizeHintView final
     float Factor = 1.0f;
 };
 
-// What an item of the Asset Viewer's ⋯ menu does to the shown asset
+// What an item of an asset tab's ⋯ menu does to the shown asset
 enum class EAssetViewerAction : uint8
 {
     CopyPath,        // Puts its path in Content on the clipboard

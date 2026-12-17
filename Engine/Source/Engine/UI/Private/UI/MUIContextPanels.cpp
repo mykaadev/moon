@@ -159,6 +159,7 @@ void MUIContext::BuildPendingLayout(uint32 DockSpaceId)
 void MUIContext::DrawPanel(const FUIPanel& Panel)
 {
     const FUIPanelDesc& Desc = Panel.Desc;
+    const FName Id = Desc.Id;
     ImGui::SetNextWindowSize(ImVec2(Desc.DefaultSize.X * GetScale(), Desc.DefaultSize.Y * GetScale()), ImGuiCond_FirstUseEver);
     PlaceFloatingPanel(Desc);
     const bool bFocus = PanelsToFocus.Contains(Desc.Id);
@@ -182,7 +183,8 @@ void MUIContext::DrawPanel(const FUIPanel& Panel)
     {
         ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0.0f, ImGui::GetStyle().WindowPadding.y));
     }
-    const bool bVisible = ImGui::Begin(FUIDockTrees::GetWindowName(Desc).GetCStr(), nullptr, Flags);
+    bool bOpen = true;
+    const bool bVisible = ImGui::Begin(FUIDockTrees::GetWindowName(Desc).GetCStr(), Desc.bDocument ? &bOpen : nullptr, Flags);
     if (Desc.bEdgeToEdge)
     {
         ImGui::PopStyleVar();
@@ -219,6 +221,10 @@ void MUIContext::DrawPanel(const FUIPanel& Panel)
         }
     }
     ImGui::End();
+    if (!bOpen)
+    {
+        Panels.SetOpen(Id, false);
+    }
 }
 
 void MUIContext::PlaceFloatingPanel(const FUIPanelDesc& Desc)

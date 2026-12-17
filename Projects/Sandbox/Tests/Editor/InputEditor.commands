@@ -1,4 +1,4 @@
-# An action is made, gets its key by pressing it, and can be changed and taken back, all in the Asset Viewer. The test
+# An action is made, gets its key by pressing it, and can be changed and taken back, all in its tab. The test
 # works on a copy in a folder of its own, which it deletes at the end. Its keys are ones that nothing else there uses
 asset.duplicate --asset=Input/Sandbox --folder=Content/Trial
 asset.view Trial/Sandbox
@@ -59,4 +59,4 @@ script.expect --asset=Trial/Sandbox --holds=Actions.EnterHouse]
 script.expect --asset=Trial/Sandbox --holds=OpenDoor --missing
 folder.delete --folder=Content/Trial --force
 script.wait --frames=10
-script.expect --front=Assets.Viewer
+script.expect --front=Asset.Trial/Sandbox.input --missing

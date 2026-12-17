@@ -48,9 +48,8 @@ TArray<FMenuItem> FContentBrowser::BuildAssetMenu(const FContentBrowserData& Dat
     };
     if (bGround)
     {
-        // What goes into the shown folder; a module's folder takes nothing
         const bool bOwn = bCanEdit && FContentBrowserSteps::IsInFolder(Data.Folder, FContentBrowserSteps::ProjectRoot);
-        Add("New Folder", EContentAction::NewFolder, bOwn, "command: folder.create");
+        AddNewItems(Items, Data, Editor);
         Add("Import\xE2\x80\xA6", EContentAction::Import, bCanEdit, "command: asset.import");
         Items.Add(FMenus::Separator());
         Add("Paste", EContentAction::Paste, bOwn, "Copies the assets on the clipboard here, or moves the ones that were cut");
@@ -160,6 +159,8 @@ TResult<FString> FContentBrowser::RunMenuItem(FContentBrowserData& Data, MEditor
     case EContentAction::ClearFilters:
         FContentBrowserSteps::RunViewAction(Data, Editor, Action, Item.Value);
         return FString();
+    case EContentAction::NewAsset:
+        return FContentBrowserSteps::MakeAsset(Data, Editor, Item.Value);
     default:
         return Run(Data, Editor, Action);
     }

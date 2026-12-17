@@ -74,8 +74,11 @@ public: // Functions
     /** Opens the dialog that picks files to import, or the one file that takes the place of Replacing */
     static void Import(FContentBrowserData& Data, class MEditor& Editor, FAssetId Replacing = FAssetId());
 
-    /** The ⋯ menu: the tile size */
-    [[nodiscard]] static TArray<FMenuItem> BuildMoreMenu(const FContentBrowserData& Data);
+    /** The menu behind the dots: New Folder, New and the tile size */
+    [[nodiscard]] static TArray<FMenuItem> BuildMoreMenu(const FContentBrowserData& Data, class MEditor& Editor);
+
+    /** Adds New Folder and the New menu, with each type that an asset can be made of */
+    static void AddNewItems(TArray<FMenuItem>& Items, const FContentBrowserData& Data, class MEditor& Editor);
 
     // The columns
 

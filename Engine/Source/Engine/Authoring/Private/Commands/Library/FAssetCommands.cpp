@@ -37,14 +37,15 @@ void FAssetCommands::Register(MCommands& Commands, const FAuthoringCommandContex
     Import.Run = MCommands::Bind(&FAssetFiles::Import, Context);
     Commands.Register(MoveTemp(Import));
 
-    FCommandDesc Create("asset.create", "Create Data Asset");
+    FCommandDesc Create("asset.create", "New Asset");
     Create.Category = "Asset";
-    Create.Description = "Writes text into a new .toml file in a folder of Content and makes it a data asset with a "
-        "new id; a file of that name there already gets _2 after it.";
+    Create.Description = "Makes a new asset with a new id in a folder of Content: a scene, a data asset, a material or "
+        "any other type that the editor can make. A name that is taken gets _2 after it.";
     Create.Inputs = {
-        FCommandInput::MakeRequired("name", "text", "The file's name, without .toml"),
+        FCommandInput::MakeRequired("name", "text", "The file's name, without its extension"),
         Folder,
-        FCommandInput::MakeOptional("text", "text", "The file's TOML text; left out, an empty file"),
+        FCommandInput::MakeOptional("type", "asset type", "Such as Material; left out, Data"),
+        FCommandInput::MakeOptional("text", "text", "The file's TOML text; left out, that of a new one"),
     };
     Create.CanRun = Context.CanEdit;
     Create.Run = MCommands::Bind(&FAssetFiles::Create, Context);
