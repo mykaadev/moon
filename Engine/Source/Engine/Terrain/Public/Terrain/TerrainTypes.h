@@ -2,7 +2,7 @@
 
 #include "CoreMinimal.h"
 
-// An area as a flat capsule in a terrain's space: a circle of Radius around Start, stretched to End
+// An area as a flat capsule in a terrain's space
 struct FAreaCapsule final
 {
     /** The center of the round end at the area's entity, in centimeters */

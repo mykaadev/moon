@@ -6,11 +6,7 @@
 #include "Meshes/MeshesTypes.h"
 #include "Reflection/PropertyMarkers.h"
 
-// A flat area under a terrain that cuts the terrain's ground away inside it, such as a cave
-// mouth: a circle around the entity, stretched along its forward axis into a strip with round ends
-//
-//     CaveMouth.SetParent(Terrain);
-//     CaveMouth.AddComponent<FAreaComponent>().Radius = 800.0f;
+// A flat area under a terrain that cuts away ground inside it
 struct MSTRUCT(DisplayName("Area")) FAreaComponent final
 {
     /** The radius of the circle, or half the strip's width, in centimeters */
@@ -22,17 +18,7 @@ struct MSTRUCT(DisplayName("Area")) FAreaComponent final
     float Length = 0.0f;
 };
 
-// Ground made from a 16-bit grayscale height image, Size across and centered on the entity: the
-// image's top row is the back edge (-X), its left column the right edge (+Y), and black and white
-// stand for the heights HeightRange.X and HeightRange.Y. It draws as square chunks of ChunkQuads
-// cells, each with simpler levels of detail for the distance, and collides as a height field.
-// Areas among its children cut its ground away
-//
-//     FTerrainComponent Hills;
-//     Hills.Heights = HeightImage;
-//     Hills.Size = FVector2(50000.0f, 50000.0f);
-//     Hills.HeightRange = FVector2(-2000.0f, 1200.0f);
-//     Ground.AddComponent(Hills);
+// Ground from a 16-bit grayscale height image, centered on the entity
 struct MSTRUCT(DisplayName("Terrain")) FTerrainComponent final
 {
     /** The heights, a 16-bit grayscale image */
@@ -55,7 +41,7 @@ struct MSTRUCT(DisplayName("Terrain")) FTerrainComponent final
                 "choice of detail"))
     int32 ChunkQuads = 64;
 
-    /** The material under the layers, whose colors multiply its own, such as one with a grid; empty for plain white */
+    /** The material under the layers; empty for plain white */
     MPROPERTY(EditAnywhere, Category("Material"), AssetType(FAssetsAssetTypes::Material),
         Tooltip("The material under the layers, such as Blockout for a grid on the ground. The layers multiply its color"))
     FAssetId Material;
@@ -65,7 +51,7 @@ struct MSTRUCT(DisplayName("Terrain")) FTerrainComponent final
         Tooltip("Up to four surfaces blended by Layer Weights. Tiling counts repeats across the whole terrain"))
     TArray<FMaterialLayer> Layers;
 
-    /** The image whose red, green, blue and alpha weigh the layers in order, stretched over the whole terrain; empty weighs them equally */
+    /** The image whose red, green, blue and alpha weigh layers 1 to 4 over the terrain */
     MPROPERTY(EditAnywhere, Category("Material"), AssetType(FAssetsAssetTypes::Texture),
         Tooltip("Red, green, blue and alpha weigh layers 1 to 4, stretched over the whole terrain"))
     FAssetId LayerWeights;

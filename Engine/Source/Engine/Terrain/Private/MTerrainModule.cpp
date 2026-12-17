@@ -5,8 +5,7 @@
 #include "Terrain/Library/FAreas.h"
 #include "Terrain/MTerrain.h"
 
-// The height-map terrain and the areas that cut holes in it: their components, subsystem and
-// debug category
+// The height-map terrain and hole areas: components, subsystem and debug category
 class MTerrainModule final : public MModule
 {
 public: // Functions

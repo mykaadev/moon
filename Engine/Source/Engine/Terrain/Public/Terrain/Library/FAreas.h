@@ -4,11 +4,7 @@
 #include "Terrain/TerrainTypes.h"
 #include "World/MEntity.h"
 
-// Questions about the areas that cut holes in a terrain, in the terrain's flat space: which
-// areas there are, how far a point lies from one, and its outline
-//
-//     const TArray<FAreaCapsule> Holes = FAreas::GatherHoles(Terrain);
-//     const bool bInside = FAreas::SignedDistance(Holes[0], FVector2(1200.0f, -300.0f)) < 0.0f;
+// Questions about the areas that cut holes in a terrain
 class FAreas final
 {
 public: // Functions
@@ -23,7 +19,7 @@ public: // Functions
     /** How far Point lies outside Area, in centimeters; below 0 inside it */
     [[nodiscard]] static float SignedDistance(const FAreaCapsule& Area, FVector2 Point);
 
-    /** The closed outline of Area as points no more than Spacing apart, going around once; the first point is not repeated */
+    /** The closed outline of Area as points at most Spacing apart */
     [[nodiscard]] static TArray<FVector2> GetOutline(const FAreaCapsule& Area, float Spacing);
 
 public: // Variables

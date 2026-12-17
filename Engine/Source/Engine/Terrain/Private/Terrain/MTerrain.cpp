@@ -20,7 +20,7 @@
 
 static constexpr FLogCategory LogTerrain = FLogCategory("Terrain");
 
-/** How far apart the areas overlay's outline points are, and how far above the ground they float, in centimeters */
+/** The spacing of the area outline points, and how far above the ground they float */
 static constexpr float AreaLineSpacing = 150.0f;
 static constexpr float AreaLineLift = 25.0f;
 
@@ -272,8 +272,7 @@ void MTerrain::Make(FMade& Made, uint64 Inputs, uint64 Shape, TArrayView<const F
 void MTerrain::MakeGround(
     FMade& Made, uint64 Shape, const TSharedPtr<const FGrayImage>& OldGround, TArrayView<const FAreaCapsule> HoleAreas)
 {
-    // The heights themselves, or a copy with the holes cut in, which the collider, the chunks and
-    // anything placed on the terrain all read
+    // The heights, or a copy with holes cut in, read by the collider, chunks and placed objects
     const MEntity Source = Made.Terrain;
     const FTerrainComponent& Terrain = Source.GetComponent<FTerrainComponent>();
     const FGrayImage& Heights = *Made.Heights;
@@ -320,9 +319,7 @@ void MTerrain::MakeGround(
 
 void MTerrain::MakeChunks(FMade& Made, uint64 Shape)
 {
-    // Each chunk's mesh is named by what it is made from, its own holes and the material included,
-    // so only the chunks a change reaches are built again, and a mesh another world built is used
-    // as it is
+    // Names each chunk mesh by its inputs so only changed chunks rebuild
     const FTerrainComponent& Terrain = Made.Terrain.GetComponent<FTerrainComponent>();
     const int32 ChunkQuads = FTerrainChunks::GetChunkQuads(Terrain.ChunkQuads);
     const uint64 MaterialHash = GetSurfaceHash(Made.Surface);

@@ -6,8 +6,7 @@
 // The fewest cells a side that a coarser level of detail keeps
 static constexpr int32 MinLodQuads = 4;
 
-// The part of a cell's size that a skirt reaches below the deepest gap it hides, so even
-// neighbors that meet exactly leave no sparkle between them
+// How far a skirt reaches below the deepest hidden gap
 static constexpr float SkirtMargin = 0.05f;
 
 int32 FTerrainChunks::GetChunkCount(int32 Samples, int32 ChunkQuads)
@@ -104,8 +103,7 @@ bool FTerrainChunks::AddGrid(FMeshData& Data, const FGrayImage& Heights, FVector
 
 float FTerrainChunks::AddLodErrors(FMeshData& Data, int32 Quads, TArrayView<const int32> Steps)
 {
-    // How far each level's surface strays from the samples, everywhere and along the edges, where
-    // two neighbors at any levels can differ by at most the sum of their strays
+    // How far each level's surface strays from the samples
     const auto HeightAt = [&Data, Quads](int32 I, int32 J)
     {
         return Data.Vertices[GetGridIndex(I, J, Quads)].Position.Z;
@@ -155,7 +153,7 @@ void FTerrainChunks::AddSkirt(FMeshData& Data, int32 Quads, float Depth)
 void FTerrainChunks::AddLevel(FMeshData& Data, const FGrayImage& Heights, int32 FirstColumn, int32 FirstRow,
     int32 Quads, int32 Step, int32 Level, uint32 FirstSkirt)
 {
-    // The level's triangles, then its skirt, facing up and outward; the full level leaves out the holes
+    // The level's triangles, then its skirt, facing up and outward
     const uint32 FirstIndex = static_cast<uint32>(Data.Indices.Num());
     for (int32 J = 0; J < Quads; J += Step)
     {
@@ -169,7 +167,7 @@ void FTerrainChunks::AddLevel(FMeshData& Data, const FGrayImage& Heights, int32 
             const uint32 TopRight = GetGridIndex(I + Step, J, Quads);
             const uint32 BottomLeft = GetGridIndex(I, J + Step, Quads);
             const uint32 BottomRight = GetGridIndex(I + Step, J + Step, Quads);
-            // Seen from above, a front face turns clockwise in X and Y, since the engine's axes are left-handed
+            // Seen from above, a front face turns clockwise in X and Y
             Data.Indices.Append({TopLeft, BottomLeft, TopRight, BottomRight, TopRight, BottomLeft});
         }
     }
@@ -312,7 +310,7 @@ float FTerrainChunks::GetSampleHeight(const FGrayImage& Heights, FVector2 Height
 FVector FTerrainChunks::GetSampleNormal(
     const FGrayImage& Heights, FVector2 Size, FVector2 HeightRange, int32 Column, int32 Row)
 {
-    // Central differences, one-sided at the image's edges; X grows with the row, Y shrinks with the column
+    // Central differences, one-sided at the image's edges
     const FVector2 Cell = GetCellSize(Heights, Size);
     const int32 Left = FMath::Max(Column - 1, 0);
     const int32 Right = FMath::Min(Column + 1, Heights.Width - 1);
