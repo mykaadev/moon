@@ -1,6 +1,6 @@
 # 4. Adding Content
 
-**Guide 4 of 13** · Previous: [Using the Editor](03-UsingTheEditor.md) · Next: [Your First Behavior](05-YourFirstBehavior.md)
+**Guide 4 of 12** · Previous: [Using the Editor](03-UsingTheEditor.md) · Next: [Your First Behavior](05-YourFirstBehavior.md)
 
 In this guide, you give the game its pictures: a ship and a coin. At the end you see both of them on the screen.
 

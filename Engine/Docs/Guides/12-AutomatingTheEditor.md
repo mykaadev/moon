@@ -1,6 +1,6 @@
 # 12. Automating the Editor
 
-**Guide 12 of 13** · Previous: [Sharing a Game](11-SharingAGame.md) · Next: [Learning Selene](13-LearningSelene.md)
+**Guide 12 of 12** · Previous: [Sharing a Game](11-SharingAGame.md)
 
 In this guide, you change a scene without the mouse. This is useful when you must do the same job many times.
 
@@ -93,4 +93,4 @@ You can change and check scenes from a script. [Command line](../Technical/Comma
 
 ## Next
 
-[Guide 13: Learning Selene](13-LearningSelene.md)
+You finished the guides. [The docs](../README.md) list the technical pages for each part of the engine.

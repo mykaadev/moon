@@ -24,7 +24,6 @@ The guides are one course. You make a small game, and each guide adds one part t
 | 10 | [Testing and Profiling](Guides/10-TestingAndProfiling.md) | test your code and measure its speed |
 | 11 | [Sharing a Game](Guides/11-SharingAGame.md) | pack the game for a friend |
 | 12 | [Automating the Editor](Guides/12-AutomatingTheEditor.md) | operate the editor from a script |
-| 13 | [Learning Selene](Guides/13-LearningSelene.md) | see how moon draws thousands of meshes, in four experiments |
 
 ## Technical pages
 
@@ -66,7 +65,6 @@ The guides are one course. You make a small game, and each guide adds one part t
 | [Terrain](Technical/Terrain.md) | large ground, and the rocks and plants on it |
 | [View Modes](Technical/Views.md) | views that show how a scene is drawn |
 | [Inside the Renderer](Technical/Renderer.md) | how the renderer works, and how to change it |
-| [Selene](Technical/Selene.md) | virtual geometry, in development |
 
 ### Physics
 

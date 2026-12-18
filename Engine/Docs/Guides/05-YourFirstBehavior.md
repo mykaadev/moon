@@ -1,6 +1,6 @@
 # 5. Your First Behavior
 
-**Guide 5 of 13** · Previous: [Adding Content](04-AddingContent.md) · Next: [Reading Input](06-ReadingInput.md)
+**Guide 5 of 12** · Previous: [Adding Content](04-AddingContent.md) · Next: [Reading Input](06-ReadingInput.md)
 
 In this guide, you write your first code: a script that makes the coin spin. A script on an entity is a **behavior**.
 

@@ -1,6 +1,6 @@
 # 8. Making a Prefab
 
-**Guide 8 of 13** · Previous: [Making Things Collide](07-MakingThingsCollide.md) · Next: [Showing a Score](09-ShowingAScore.md)
+**Guide 8 of 12** · Previous: [Making Things Collide](07-MakingThingsCollide.md) · Next: [Showing a Score](09-ShowingAScore.md)
 
 In this guide, you turn the coin into a prefab and fill the scene with coins.
 

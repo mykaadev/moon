@@ -1,6 +1,6 @@
 # 10. Testing and Profiling
 
-**Guide 10 of 13** · Previous: [Showing a Score](09-ShowingAScore.md) · Next: [Sharing a Game](11-SharingAGame.md)
+**Guide 10 of 12** · Previous: [Showing a Score](09-ShowingAScore.md) · Next: [Sharing a Game](11-SharingAGame.md)
 
 In this guide, you check two things about your game: that the code is correct, and that the game is fast.
 

@@ -1,6 +1,6 @@
 # 11. Sharing a Game
 
-**Guide 11 of 13** · Previous: [Testing and Profiling](10-TestingAndProfiling.md) · Next: [Automating the Editor](12-AutomatingTheEditor.md)
+**Guide 11 of 12** · Previous: [Testing and Profiling](10-TestingAndProfiling.md) · Next: [Automating the Editor](12-AutomatingTheEditor.md)
 
 In this guide, you make a zip of CoinPilot that a friend can play.
 

@@ -1,6 +1,6 @@
 # 3. Using the Editor
 
-**Guide 3 of 13** · Previous: [Creating a Project](02-CreatingAProject.md) · Next: [Adding Content](04-AddingContent.md)
+**Guide 3 of 12** · Previous: [Creating a Project](02-CreatingAProject.md) · Next: [Adding Content](04-AddingContent.md)
 
 In this guide, you open CoinPilot in the Editor and make its first scene. A **scene** is one place in your game, such as a level or a menu.
 

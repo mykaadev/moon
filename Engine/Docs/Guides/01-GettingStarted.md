@@ -1,6 +1,6 @@
 # 1. Getting Started
 
-**Guide 1 of 13** · Next: [Creating a Project](02-CreatingAProject.md)
+**Guide 1 of 12** · Next: [Creating a Project](02-CreatingAProject.md)
 
 In this guide, you build moon and play a sample game. You need about half an hour, and most of it is the computer's work.
 

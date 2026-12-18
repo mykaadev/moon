@@ -1,6 +1,6 @@
 # 7. Making Things Collide
 
-**Guide 7 of 13** · Previous: [Reading Input](06-ReadingInput.md) · Next: [Making a Prefab](08-MakingAPrefab.md)
+**Guide 7 of 12** · Previous: [Reading Input](06-ReadingInput.md) · Next: [Making a Prefab](08-MakingAPrefab.md)
 
 In this guide, the ship collects the coin when they touch.
 

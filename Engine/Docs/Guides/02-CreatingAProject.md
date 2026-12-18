@@ -1,6 +1,6 @@
 # 2. Creating a Project
 
-**Guide 2 of 13** · Previous: [Getting Started](01-GettingStarted.md) · Next: [Using the Editor](03-UsingTheEditor.md)
+**Guide 2 of 12** · Previous: [Getting Started](01-GettingStarted.md) · Next: [Using the Editor](03-UsingTheEditor.md)
 
 In this guide, you make a new project called *CoinPilot* and open it. It is an empty game for now, but it is yours.
 

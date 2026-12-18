@@ -1,6 +1,6 @@
 # 6. Reading Input
 
-**Guide 6 of 13** · Previous: [Your First Behavior](05-YourFirstBehavior.md) · Next: [Making Things Collide](07-MakingThingsCollide.md)
+**Guide 6 of 12** · Previous: [Your First Behavior](05-YourFirstBehavior.md) · Next: [Making Things Collide](07-MakingThingsCollide.md)
 
 In this guide, you fly the ship with `WASD`.
 

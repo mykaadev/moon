@@ -1,6 +1,6 @@
 # 9. Showing a Score
 
-**Guide 9 of 13** · Previous: [Making a Prefab](08-MakingAPrefab.md) · Next: [Testing and Profiling](10-TestingAndProfiling.md)
+**Guide 9 of 12** · Previous: [Making a Prefab](08-MakingAPrefab.md) · Next: [Testing and Profiling](10-TestingAndProfiling.md)
 
 In this guide, you finish the game. The screen shows the number of coins, and each coin makes a sound.
 
