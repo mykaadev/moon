@@ -37,14 +37,23 @@ CoinPilot is a 2D game that you see from above, so make the Viewport show that.
 
 In this view, the Y axis goes to the right and the X axis goes up.
 
-## 3. Add a camera
+## 3. Make a camera
 
 Each thing in a scene is an **entity**. An entity has **components**, and each component gives it one ability. A Sprite component shows a picture, for example. A Camera component decides what the player sees.
 
+Make an entity, then give it a camera:
+
 1. Right-click in the Viewport.
-2. Select **Place Here > Camera**.
-3. Find **Transform** in Details. This component holds the place of the entity.
-4. Set **Location** to `0`, `0`, `0`.
+2. Select **Place Here > Empty Entity**. The Outliner shows a new entity called *Entity*.
+3. Press `F2`, type `Camera` and press `Enter`.
+4. Find **Transform** in Details. Each entity has this component, which holds its place.
+5. Set **Location** to `0`, `0`, `0`.
+6. Click **Add Component** and select **Camera**.
+
+The entity now has two components, and the Viewport shows the camera's frame.
+
+> [!TIP]
+> **Place Here > Camera** does steps 2 and 6 in one click.
 
 ## 4. Save the scene
 
@@ -52,13 +61,19 @@ Each thing in a scene is an **entity**. An entity has **components**, and each c
 2. Type `Field` as the name.
 3. Click **Save**.
 
-Now tell moon to start the game in this scene:
+## 5. Choose the first scene
 
-4. Press `Ctrl K`. This opens one search for assets, commands, settings and entities.
-5. Type `startup`.
-6. Select **Set as Startup Scene** and press `Enter`.
+A game starts in one scene, its **startup scene**. Make it *Field*:
 
-## 5. Play
+1. Select **Edit > Settings**, or press `Ctrl ,`.
+2. Click **Scenes & Startup** on the left.
+3. Click the box next to **Startup Scene** and select **Field**.
+4. Close Settings.
+
+> [!TIP]
+> Each button and menu item in the Editor is a **command**. Press `Ctrl K` to search them all by name. Type `startup` and you find **Set as Startup Scene**, which does steps 1 to 3 for the open scene.
+
+## 6. Play
 
 1. Click **Play** at the top of the window, or press `Alt P`.
 2. Press `Escape` to stop.
