@@ -49,7 +49,7 @@
 *.swp
 
 # Solutions and code editor settings that the build writes
-*.slnx
+*.sln
 /Projects/*/.vscode/
 .idea/
 

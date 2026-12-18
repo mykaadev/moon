@@ -7,12 +7,13 @@ namespace MoonBuild;
 // Writes the solution of the engine or of a project, plus what VS Code needs
 static class Solution
 {
+    /** The kinds of project a solution knows: C++, and C# of the new kind */
+    const string CppType = "8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942";
+    const string CSharpType = "9A19103F-16F7-4668-BE54-9A1E7A4F7556";
+
     public static void Write(SourceTree Tree)
     {
         string Name = Tree.ProjectName ?? "Moon";
-        List<string> Lines = ["<Solution>", "  <Configurations>"];
-        Lines.AddRange(Enum.GetNames<Configuration>().Select(Each => $"    <BuildType Name=\"{Each}\" />"));
-        Lines.AddRange(["    <Platform Name=\"x64\" />", "  </Configurations>"]);
         List<Unit> Code = [.. Tree.Units.Where(Each => !Each.IsLibrary && Each.Kind != UnitKind.Tests && Directory.Exists($"{Each.Directory}/Private"))];
         List<Unit> Modules = [.. Code.Where(Each => Each.Kind != UnitKind.Program)];
 
@@ -31,7 +32,6 @@ static class Solution
             Written.Add(WriteProject(Tree, $"{Name}Editor", Modules, $"{Name}Editor", $"{Name}Editor"));
             Written.Add(WriteProject(Tree, $"{Name}Game", [], $"{Name}Game", Name));
         }
-        Lines.AddRange(Written.Select(Each => $"  <Project Path=\"{Each}\" />"));
 
         // A project of an older solution would stay a target in the code editor
         string Folder = $"{Tree.Folder}/Intermediate/Solution";
@@ -39,14 +39,38 @@ static class Solution
         {
             File.Delete(Old);
         }
+        File.Delete($"{Tree.Folder}/{Name}.slnx");
+
+        // Only the widest target builds with the solution, as two builds at once share a folder
+        string Built = Tree.ProjectName == null ? "Engine" : $"{Name}Editor";
+        StringBuilder Text = new("\nMicrosoft Visual Studio Solution File, Format Version 12.00\n# Visual Studio Version 17\n"
+            + "VisualStudioVersion = 17.0.31903.59\nMinimumVisualStudioVersion = 10.0.40219.1\n");
+        StringBuilder Mapped = new();
+        foreach (string Each in Written)
+        {
+            string Target = Path.GetFileNameWithoutExtension(Each), Id = MakeId(Target);
+            Text.Append($"Project(\"{{{CppType}}}\") = \"{Target}\", \"{Each.Replace('/', '\\')}\", \"{{{Id}}}\"\nEndProject\n");
+            foreach (string Configuration in Enum.GetNames<Configuration>())
+            {
+                Mapped.Append($"\t\t{{{Id}}}.{Configuration}|x64.ActiveCfg = {Configuration}|x64\n" + (Target == Built ? $"\t\t{{{Id}}}.{Configuration}|x64.Build.0 = {Configuration}|x64\n" : ""));
+            }
+        }
 
         // Code editors need a .NET of the computer for C#, not the one inside the engine
         if (Tree.ProjectName == null && !Files.Full(Environment.ProcessPath!).StartsWith($"{Tree.Folder}/", StringComparison.OrdinalIgnoreCase))
         {
-            Lines.Add("  <Project Path=\"Source/Programs/MoonBuild/MoonBuild.csproj\" />");
+            string Id = MakeId("MoonBuild.csproj");
+            Text.Append($"Project(\"{{{CSharpType}}}\") = \"MoonBuild\", \"Source\\Programs\\MoonBuild\\MoonBuild.csproj\", \"{{{Id}}}\"\nEndProject\n");
+            foreach (string Configuration in Enum.GetNames<Configuration>())
+            {
+                Mapped.Append($"\t\t{{{Id}}}.{Configuration}|x64.ActiveCfg = {(Configuration == "Debug" ? "Debug" : "Release")}|Any CPU\n");
+            }
         }
-        Lines.Add("</Solution>");
-        Files.WriteIfChanged($"{Tree.Folder}/{Name}.slnx", string.Join("\n", Lines) + "\n");
+        Text.Append("Global\n\tGlobalSection(SolutionConfigurationPlatforms) = preSolution\n");
+        Text.Append(string.Concat(Enum.GetNames<Configuration>().Select(Each => $"\t\t{Each}|x64 = {Each}|x64\n")));
+        Text.Append($"\tEndGlobalSection\n\tGlobalSection(ProjectConfigurationPlatforms) = postSolution\n{Mapped}\tEndGlobalSection\n"
+            + "\tGlobalSection(SolutionProperties) = preSolution\n\t\tHideSolutionNode = FALSE\n\tEndGlobalSection\nEndGlobal\n");
+        Files.WriteIfChanged($"{Tree.Folder}/{Name}.sln", Text.ToString().Replace("\n", "\r\n"));
         if (Tree.ProjectName != null)
         {
             WriteVsCode(Tree);

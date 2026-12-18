@@ -68,18 +68,18 @@ Each build writes a solution, so your code editor knows the code:
 
 | You use | Open |
 | --- | --- |
-| Rider or Visual Studio | `Sandbox.slnx` in the folder of the project, or `Engine\Moon.slnx` for the engine |
+| Rider or Visual Studio | `Sandbox.sln` in the folder of the project, or `Engine\Moon.sln` for the engine |
 | Visual Studio Code | The folder of the project. `Ctrl Shift B` builds it, and `F5` starts the editor of the game in a debugger. |
 
 Select `Development`, then one of these, and press the Run button:
 
 | Solution | Select | It starts |
 | --- | --- | --- |
-| `Moon.slnx` | `Launcher` | The Launcher, which opens your projects |
-| `Moon.slnx` | `Insights` | The [profiler](Profiling.md) |
-| `Moon.slnx` | `Engine` | Builds the whole engine, then starts the Launcher. It holds the code of every module. |
-| `Sandbox.slnx` | `SandboxEditor` | The editor, with the project open. It holds the code of the project. |
-| `Sandbox.slnx` | `SandboxGame` | The game |
+| `Moon.sln` | `Launcher` | The Launcher, which opens your projects |
+| `Moon.sln` | `Insights` | The [profiler](Profiling.md) |
+| `Moon.sln` | `Engine` | Builds the whole engine, then starts the Launcher. It holds the code of every module. |
+| `Sandbox.sln` | `SandboxEditor` | The editor, with the project open. It holds the code of the project. |
+| `Sandbox.sln` | `SandboxGame` | The game |
 
 To step through code, use Visual Studio Code with GDB. Rider and Visual Studio cannot read the debug data of GCC.
 
