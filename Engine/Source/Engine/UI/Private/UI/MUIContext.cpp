@@ -1,6 +1,8 @@
 #include "UI/MUIContext.h"
 
 #include "FileSystem/Library/FFileSystem.h"
+#include "FileSystem/Library/FPath.h"
+#include "Reflection/Library/FPropertyText.h"
 #include "Platform/MWindow.h"
 #include "UI/Library/FUIFonts.h"
 #include "UI/Library/FUIImGui.h"
@@ -25,6 +27,7 @@ TResult<TUniquePtr<MUIContext>> MUIContext::Create(MSettings& Settings, MUIPanel
     ImGui::GetCurrentContext()->ConfigNavWindowingKeyNext = ImGuiKey_None;
     ImGui::GetCurrentContext()->ConfigNavWindowingKeyPrev = ImGuiKey_None;
     Context->RegisterSettings();
+    Context->LoadUserColors();
     Context->Style = Context->MakeSettingsStyle();
     Context->TextFont = FUIFonts::AddTextFont();
     Context->StrongFont = FUIFonts::AddStrongFont();
@@ -195,7 +198,7 @@ void MUIContext::RegisterSettings()
     FSettingDesc DensityDesc;
     DensityDesc.Name = "ui.Density";
     DensityDesc.Description = "Compact or comfortable rows in tool panels";
-    DensityDesc.Section = "Appearance";
+    DensityDesc.Section = FString(SettingsSection);
     DensityDesc.Options = DensityNames;
     DensityDesc.bPreference = true;
     DensityDesc.OnChanged = [this]()
@@ -206,7 +209,7 @@ void MUIContext::RegisterSettings()
     FSettingDesc ScaleDesc;
     ScaleDesc.Name = "ui.Scale";
     ScaleDesc.Description = "The size of tool panels on top of the display scale, such as 1.25";
-    ScaleDesc.Section = "Appearance";
+    ScaleDesc.Section = FString(SettingsSection);
     ScaleDesc.bPreference = true;
     ScaleDesc.OnChanged = [this]()
     {
@@ -218,7 +221,68 @@ void MUIContext::RegisterSettings()
 FUIStyle MUIContext::MakeSettingsStyle() const
 {
     const EUIDensity Density = FUIStyles::FindDensity(DensitySetting.Get()).Get(EUIDensity::Compact);
-    return FUIStyles::Make(Density, FMath::Clamp(ScaleSetting.Get(), FUIStyles::MinScale, FUIStyles::MaxScale));
+    FUIStyle Made = FUIStyles::Make(Density, FMath::Clamp(ScaleSetting.Get(), FUIStyles::MinScale, FUIStyles::MaxScale));
+    Made.Colors = UserColors;
+    return Made;
+}
+
+void MUIContext::SetUserColors(const FUIColors& Colors)
+{
+    UserColors = Colors;
+    Style.Colors = Colors;
+    ApplyStyle();
+    SaveUserColors();
+}
+
+void MUIContext::ResetUserColors()
+{
+    SetUserColors(FUIColors());
+}
+
+void MUIContext::LoadUserColors()
+{
+    const FString File = GetUserColorsFile();
+    if (File.IsEmpty() || !FFileSystem::IsFile(File))
+    {
+        return;
+    }
+    const TResult<FString> Text = FFileSystem::ReadTextFile(File);
+    FUIColors Read;
+    if (Text.IsError() || FPropertyText::ReadDocument(FReflection::GetStruct<FUIColors>(), &Read, Text.GetValue(), "Colors").IsError())
+    {
+        // A broken file leaves the default colors, and the next change writes it again
+        return;
+    }
+    UserColors = Read;
+}
+
+void MUIContext::SaveUserColors()
+{
+    const FString File = GetUserColorsFile();
+    if (File.IsEmpty())
+    {
+        return;
+    }
+    const FStructInfo& Struct = FReflection::GetStruct<FUIColors>();
+    const FUIColors Defaults;
+    if (FPropertyText::WriteDifferences(Struct, &UserColors, &Defaults).IsEmpty())
+    {
+        if (FFileSystem::IsFile(File))
+        {
+            static_cast<void>(FFileSystem::DeleteFile(File));
+        }
+        return;
+    }
+    if (const TResult<void> Written = FFileSystem::WriteTextFile(File, FPropertyText::WriteDocument(Struct, &UserColors, "Colors")); Written.IsError())
+    {
+        Notify(EUINotify::Error, Written.GetError().Message);
+    }
+}
+
+FString MUIContext::GetUserColorsFile() const
+{
+    const FString& UserFile = Settings->GetFile(ESettingLayer::User);
+    return UserFile.IsEmpty() ? FString() : FPath::Combine(FPath::GetDirectory(UserFile), "Colors.toml");
 }
 
 void MUIContext::SetUserValue(FStringView Name, FStringView Value)

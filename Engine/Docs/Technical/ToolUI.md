@@ -190,7 +190,7 @@ Hold the mouse over a tree row to mark its widget. A widget without a label, suc
 
 A game screen records too: the screen, then each widget by its name, with its anchor, style, text, value and flags as the file writes them. Its **Asset** line is its table in the `.widget` file, and **Drawn by** is the line of code that drew it. A screen drawn behind the panels is behind every window. UI that draws without widgets records itself with `MUIWidgetRecorder::AddWidget`, through `SUI::FindRecording`.
 
-The **Style** section lists the tokens that the shown widget reads, such as `Accent` or `FramePadding`, with their values. Type a new value to see it at once: a color as `#RRGGBB` or `#RRGGBBAA`, a padding as `8, 6`, a size as `3`. A value that is not valid shows in red and changes nothing. A dot marks each changed token. Its reset button, or **Reset All**, puts the values back. Changes last until the program closes and are never written to the theme.
+The **Style** section lists the tokens that the shown widget reads, such as `Accent` or `FramePadding`, with their values. Type a new value to see it at once: a color as `#RRGGBB` or `#RRGGBBAA`, a padding as `8, 6`, a size as `3`. A value that is not valid shows in red and changes nothing. A dot marks each changed token. Its reset button, or **Reset All**, puts the values back. Changes last until the program closes and are not saved. To keep a color, set it under Colors in Settings.
 
 From the console: `ui.style --token=Accent --value=#FF66AA` changes a token, `ui.style --token=Accent` resets it, and `ui.style` resets all. Tokens are the properties of `FUIColors` and `FUIMetrics`, found by name.
 
@@ -276,6 +276,12 @@ The last parameter of most widgets is `Site`, the line of code that draws the wi
 | --- | --- | --- |
 | `ui.Scale` | `1` | The size of all panels |
 | `ui.Density` | `Compact` | `Compact` or `Comfortable` |
+
+### Colors
+
+Each person picks their own colors in **Settings › Appearance**, under **Colors**. Click Blue, Iris, Azure or Silver for the accent. Below them, every color is listed by group, with a swatch, its hex value and a reset arrow. Text colors show their contrast on a panel, in red under 4.5:1. A change shows at once. **Reset Colors** puts all of them back.
+
+The colors are saved in `Colors.toml`, in the folder of your user settings, as the lines of `FUIColors` that differ from the defaults. The editor, the Launcher and Insights all read this one file when they start. Runs without a user settings file, such as tests, do not read or write it. In code, `MUIContext::SetUserColors` changes them and `GetUserColors` reads them.
 
 ## How it works
 

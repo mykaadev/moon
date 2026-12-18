@@ -8,6 +8,7 @@
 #include "Settings/MSettings.h"
 #include "UI/Data/FUIPanelGroups.h"
 #include "UI/Data/FUIPanels.h"
+#include "UI/MUIContext.h"
 #include "UI/MUIPanelRegistry.h"
 
 void FUIDeveloper::Register(MRegistries& Registries)
@@ -17,7 +18,7 @@ void FUIDeveloper::Register(MRegistries& Registries)
     FSettingDesc CodeEditorDesc;
     CodeEditorDesc.Name = FString(FUIInspector::CodeEditorSetting);
     CodeEditorDesc.Description = "The code editor that opens a widget's line of code: a command line where {File} and {Line} stand for the line";
-    CodeEditorDesc.Section = "Appearance";
+    CodeEditorDesc.Section = FString(MUIContext::SettingsSection);
     CodeEditorDesc.bPreference = true;
     const TSetting<FString> CodeEditor = Registries.GetRegistry<MSettings>().Register<FString>(CodeEditorDesc, FString("code --goto {File}:{Line}"));
     const TSharedPtr<MUIInspectorTool> Tool = MakeShared<MUIInspectorTool>(Panels, CodeEditor);

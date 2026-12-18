@@ -8,6 +8,9 @@
 #include "Panels/FEditorPanels.h"
 #include "ProjectSettingsPanel/Library/FProjectSettings.h"
 #include "Properties/UI/SPropertyGrid.h"
+#include "Reflection/Library/FReflection.h"
+#include "UI/Library/FUIColorGroups.h"
+#include "UI/MUIContext.h"
 #include "UI/Widgets/SUI.h"
 #include "UI/Widgets/SUIScopes.h"
 
@@ -136,6 +139,129 @@ void SProjectSettingsPanel::DrawSettings(const TArray<FSettingsSectionView>& Sec
     {
         SUI::Text(FProjectSettings::GetNoRowsText(Data), EUITone::Faint);
     }
+
+    // Colors are the user's own, for every program, so they sit with the other looks
+    if (FProjectSettings::GetSearch(Data).IsEmpty() && Data.Section == MUIContext::SettingsSection)
+    {
+        DrawColors();
+    }
+}
+
+void SProjectSettingsPanel::DrawColors()
+{
+    MUIContext* const Context = MUIContext::FindCurrent();
+    if (Context == nullptr)
+    {
+        return;
+    }
+    FUIColors Colors = Context->GetUserColors();
+    const FUIColors Defaults;
+    bool bChanged = false;
+    SUI::Space();
+    SUI::SectionLabel("Colors");
+
+    // One click picks an accent; the Accent row below takes any other
+    for (const FUIAccent& Accent : FUIColorGroups::GetAccents())
+    {
+        if (SUI::ToggleChip(Accent.Name, Accent.Name, Accent.Color, Colors.Accent == Accent.Color))
+        {
+            Colors.Accent = Accent.Color;
+            bChanged = true;
+        }
+        SUI::SameLine(4.0f);
+    }
+    SUI::SameLine();
+    SUI::AlignRight(SUI::MeasureText("Reset Colors") + SUI::Scaled(24.0f));
+    {
+        const bool bAllDefault = Colors == Defaults;
+        const SUIDisabledScope Disabled(bAllDefault);
+        if (SUI::Button("Reset Colors"))
+        {
+            Context->ResetUserColors();
+            SUI::Notify(EUINotify::Success, "Every color is back to its default.");
+            return;
+        }
+        SUI::Tooltip(bAllDefault ? "Every color is already the default." : "Puts every color back to its default, in every program.");
+    }
+    DrawColorPreview();
+
+    // Every color, by group; text colors show their contrast on a panel
+    SUI::Space();
+    SUI::SearchBox("ColorSearch", Data.ColorSearch, "Search colors");
+    const FStructInfo& Struct = FReflection::GetStruct<FUIColors>();
+    for (const FStringView Group : FUIColorGroups::GetGroups())
+    {
+        TArray<const FPropertyInfo*> Shown;
+        for (const FPropertyInfo& Property : Struct.Properties)
+        {
+            if (FUIColorGroups::GetGroup(Property.Name) == Group && (Data.ColorSearch.IsEmpty() || Property.DisplayName.Contains(Data.ColorSearch, ECaseSensitivity::Insensitive)))
+            {
+                Shown.Add(&Property);
+            }
+        }
+        if (Shown.IsEmpty())
+        {
+            continue;
+        }
+        SUI::Space();
+        SUI::SectionLabel(Group);
+        if (!SUI::BeginProperties(FString::Format("Colors{}", Group)))
+        {
+            continue;
+        }
+        for (const FPropertyInfo* const Property : Shown)
+        {
+            const SUIIdScope Scope(Property->Name);
+            FColor& Value = Property->GetValue<FColor>(&Colors);
+            const FColor Default = Property->GetValue<FColor>(&Defaults);
+            SUI::Property(Property->DisplayName, Value != Default);
+            SUI::Tooltip(Property->Tooltip);
+            SUI::SetNextWidth(SUI::Scaled(150.0f));
+            bChanged |= SUI::ColorHexField(Property->Name, Value);
+            if (FUIColorGroups::IsTextColor(Property->Name))
+            {
+                const float Contrast = FColor::GetContrastRatio(Value, Colors.Panel);
+                SUI::SameLine(8.0f);
+                SUI::Tag(FString::Format("{:.1f}:1", Contrast), Contrast < FUIColorGroups::MinTextContrast ? EUITone::Error : EUITone::Faint);
+            }
+            SUI::SameLine();
+            SUI::AlignRight(SUI::GetFieldHeight());
+            const SUIDisabledScope Disabled(Value == Default);
+            if (SUI::IconButton(EUIIcon::RotateCcw, Value == Default ? FString("This color is the default.") : FString::Format("Put back {}", Default.ToText())))
+            {
+                Value = Default;
+                bChanged = true;
+            }
+        }
+        SUI::EndProperties();
+    }
+    if (bChanged)
+    {
+        Context->SetUserColors(Colors);
+    }
+}
+
+void SProjectSettingsPanel::DrawColorPreview()
+{
+    // The editor already wears the colors, so this card only gathers the parts in one place
+    SUI::Space();
+    SUI::BeginFramedGroup();
+    static_cast<void>(SUI::Button("Primary", EUIButton::Primary));
+    SUI::SameLine();
+    static_cast<void>(SUI::Button("Secondary"));
+    SUI::SameLine();
+    static_cast<void>(SUI::Button("Delete", EUIButton::Danger));
+    SUI::SameLine(12.0f);
+    SUI::Tag("Chip", EUITone::Accent);
+    SUI::SameLine(4.0f);
+    SUI::Tag("Warning", EUITone::Warning);
+    SUI::Text("Text, then a label and a hint:");
+    SUI::SameLine();
+    SUI::Text("Label", EUITone::Muted);
+    SUI::SameLine();
+    SUI::Text("Hint", EUITone::Faint);
+    const FUIStyle& Style = SUI::GetStyle();
+    SUI::EndFramedGroup(Style.Colors.Panel, Style.Colors.Line);
 }
 
 void SProjectSettingsPanel::DrawSetting(const FSettingRowView& Row)

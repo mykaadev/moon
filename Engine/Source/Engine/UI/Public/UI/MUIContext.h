@@ -17,6 +17,10 @@
 // The UI layer of one application, over the ImGui context it owns
 class MUIContext final
 {
+public: // Variables
+    /** The settings section of the UI's looks: density, scale and colors */
+    static constexpr FStringView SettingsSection = "Appearance";
+
 public: // Functions
     /** Creates the ImGui context, loads fonts, registers ui.Density and ui.Scale in Settings */
     [[nodiscard]] static TResult<TUniquePtr<MUIContext>> Create(class MSettings& Settings, MUIPanelRegistry& Panels,
@@ -36,6 +40,15 @@ public: // Functions
 
     /** Uses the user's scale Scale from now on, and keeps it as the user's choice */
     void SetScale(float Scale);
+
+    /** The colors this user picked; every program that draws a UI shares them */
+    [[nodiscard]] const FUIColors& GetUserColors() const { return UserColors; }
+
+    /** Uses Colors from now on, and keeps them for this user in every program */
+    void SetUserColors(const FUIColors& Colors);
+
+    /** Puts every color back to its default and forgets the user's colors */
+    void ResetUserColors();
 
     /** Changes the display scale, for example when the window moves to another monitor */
     void SetDisplayScale(float InDisplayScale);
@@ -195,6 +208,15 @@ private: // Functions
     /** The style that the settings ask for */
     [[nodiscard]] FUIStyle MakeSettingsStyle() const;
 
+    /** Reads the user's colors from their file, when this run has a user settings file */
+    void LoadUserColors();
+
+    /** Writes the user's colors to their file, or removes it when none differ from the defaults */
+    void SaveUserColors();
+
+    /** The file of the user's colors, beside the user's settings; empty for runs without one */
+    [[nodiscard]] FString GetUserColorsFile() const;
+
     /** Sets the user's value of the setting Name, and saves the user's settings file when there is one */
     void SetUserValue(FStringView Name, FStringView Value);
 
@@ -306,6 +328,9 @@ private: // Variables
 
     /** ui.Scale: the user's UI scale, on top of the display scale */
     TSetting<float> ScaleSetting;
+
+    /** The colors the user picked, put into every style the settings make */
+    FUIColors UserColors;
 
     /** Seconds that a notification stays on screen */
     static constexpr float NotificationSeconds = 4.0f;

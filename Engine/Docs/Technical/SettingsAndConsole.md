@@ -216,6 +216,8 @@ ENGINE_RETURN_IF_ERROR(Settings);
 | `ui.Density` | `Compact` | The rows of the tool panels: `Compact` or `Comfortable` |
 | `ui.Scale` | `1` | The size of the tool panels, from `0.5` to `3` |
 
+The colors of the tool panels are not settings: each person picks them under **Settings › Appearance › Colors**. See [Tool UI](ToolUI.md#colors).
+
 Each area is a settings struct of the module that owns it: `FRenderSettings`, `FTimeSettings`, `FAudioSettings`, `FAssetSettings`, `FLogSettings` and `FWorldDebugSettings`. The editor adds its own settings, which start with `editor.` and `keys.`.
 
 ### Console commands

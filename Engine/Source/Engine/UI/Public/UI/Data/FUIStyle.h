@@ -6,6 +6,9 @@
 // UI colors: dark graphite surfaces, one accent and status colors
 struct FUIColors final
 {
+    /** True when every color equals Other's */
+    [[nodiscard]] bool operator==(const FUIColors& Other) const = default;
+
     /** Title bars and sidebars */
     MPROPERTY()
     FColor Chrome = FColor::FromHex(0x0C0E11);

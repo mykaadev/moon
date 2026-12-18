@@ -16,6 +16,9 @@ struct FProjectSettingsData final
     /** Text that names, descriptions and sections must contain */
     FString Search;
 
+    /** The text that filters the colors on the Appearance page */
+    FString ColorSearch;
+
     /** Show only values that a layer changed */
     bool bModifiedOnly = false;
 

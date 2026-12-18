@@ -97,3 +97,11 @@ Each open panel draws itself again in each frame. Before its first draw, a panel
 The viewport draws a world into an image, and the panel shows that image. During play, it draws the game. At other times, it draws the scene that you edit.
 
 [`Engine/Source/Programs/Editor/Private/ViewportPanel/UI/SViewportPanelRendering.cpp`](../../Source/Programs/Editor/Private/ViewportPanel/UI/SViewportPanelRendering.cpp)
+
+## Your own colors
+
+<!-- stop {"id": "ui-colors", "file": "Engine/Source/Engine/UI/Private/UI/MUIContext.cpp", "from": "void MUIContext::SetUserColors(", "to": null, "mark": ["ApplyStyle();", "SaveUserColors();"], "checked": "7ae06ca9ff4b"} -->
+
+The colors that a person picks in Settings go into the style at once, then into one small file beside their settings. Every program that draws panels reads that file when it starts, so the Launcher and Insights look the same as the editor.
+
+[`Engine/Source/Engine/UI/Private/UI/MUIContext.cpp`](../../Source/Engine/UI/Private/UI/MUIContext.cpp)

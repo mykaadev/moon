@@ -35,6 +35,12 @@ private:
     /** Draws a setting's value field: a check, choices or text */
     void DrawSettingField(const FSettingRowView& Row);
 
+    /** Draws the user's colors: accents, a preview, then every color by group */
+    void DrawColors();
+
+    /** Draws a small card in the colors being edited: buttons, a chip, a row and a field */
+    void DrawColorPreview();
+
     /** Draws the project file's General fields, or its Scenes & Startup fields */
     void DrawProjectFile(bool bGeneral);
 
