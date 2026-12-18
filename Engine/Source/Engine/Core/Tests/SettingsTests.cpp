@@ -38,10 +38,10 @@ TEST_CASE("Values are checked against the type and the options of their setting"
     FSettingDesc ScaleDesc;
     ScaleDesc.Name = "ui.Scale";
     const TSetting<float> Scale = Settings.Register<float>(ScaleDesc, 1.0f);
-    FSettingDesc DensityDesc;
-    DensityDesc.Name = "ui.Density";
-    DensityDesc.Options = {"Compact", "Comfortable"};
-    const TSetting<FString> Density = Settings.Register<FString>(DensityDesc, FString("Compact"));
+    FSettingDesc QualityDesc;
+    QualityDesc.Name = "r.Quality";
+    QualityDesc.Options = {"Low", "High"};
+    const TSetting<FString> Quality = Settings.Register<FString>(QualityDesc, FString("Low"));
 
     CHECK(Settings.SetValue("p.MaxStepsPerFrame", "8", ESettingLayer::Console).IsOk());
     CHECK(Steps.Get() == 8);
@@ -50,11 +50,11 @@ TEST_CASE("Values are checked against the type and the options of their setting"
     CHECK(Scale.Get() == doctest::Approx(1.25f));
     CHECK(Settings.SetValue("ui.Scale", "big", ESettingLayer::Console).IsError());
 
-    CHECK(Settings.SetValue("ui.Density", "comfortable", ESettingLayer::Console).IsOk());
-    CHECK(Density.Get() == "Comfortable");
-    const TResult<void> Wrong = Settings.SetValue("ui.Density", "Roomy", ESettingLayer::Console);
+    CHECK(Settings.SetValue("r.Quality", "high", ESettingLayer::Console).IsOk());
+    CHECK(Quality.Get() == "High");
+    const TResult<void> Wrong = Settings.SetValue("r.Quality", "Medium", ESettingLayer::Console);
     REQUIRE(Wrong.IsError());
-    CHECK(Wrong.GetError().Message.Contains("Compact, Comfortable"));
+    CHECK(Wrong.GetError().Message.Contains("Low, High"));
     CHECK(Settings.SetValue("ui.Missing", "1", ESettingLayer::Console).IsError());
 }
 

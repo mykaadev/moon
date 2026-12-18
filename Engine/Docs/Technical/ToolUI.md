@@ -224,7 +224,7 @@ See [Editor](Editor.md) for the whole example.
 | `bListed` | on | The editor's **Window** menu shows the panel. Turn it off for a panel that other places open |
 | `ToggleCommand` | none | The command that opens and closes the panel. The editor's **Window** menu shows this command and its keys |
 | `Icon` | none | The icon on the tab |
-| `DefaultDock` | `Right` | The first place of the panel: `Left`, `Right`, `RightTop`, `RightBottom`, `Bottom`, `Center` or `Floating` |
+| `DefaultDock` | `Right` | Where the panel docks when it is open by default, or after **Reset to Default Place**: `Left`, `Right`, `RightTop`, `RightBottom`, `Bottom`, `Center` or `Floating`. Other panels open floating |
 | `DefaultSize` | `320, 240` | The size of the panel the first time that it floats |
 | `bOpenByDefault` | off | The panel is open the first time |
 | `bCanClose` | on | The user can close the panel |
@@ -275,7 +275,6 @@ The last parameter of most widgets is `Site`, the line of code that draws the wi
 | Setting | Default | Meaning |
 | --- | --- | --- |
 | `ui.Scale` | `1` | The size of all panels |
-| `ui.Density` | `Compact` | `Compact` or `Comfortable` |
 
 ### Colors
 

@@ -8,7 +8,7 @@ asset.play
 script.wait --frames=4
 capture.screenshot --file=AudioMixer/Playing.png --panel=Asset.Sounds/Thrust.wav
 # The Music fader, saved once when it is let go
-panel.show --panel=Debug.AudioMixer
+panel.show --panel=Debug.AudioMixer --dock=Bottom
 script.wait --frames=10
 script.mouse --panel=Debug.AudioMixer --at=166,90 --do=move
 script.wait --frames=2

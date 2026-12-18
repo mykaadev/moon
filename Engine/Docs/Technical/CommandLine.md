@@ -215,7 +215,7 @@ The editor closes at the end. Its exit code is `1` if a line failed, and the rep
 | `test.run`, `test.stop` | Run the tests of the project. `--failed` runs only those that failed |
 | `build.share` | Make the zip for a friend |
 | `select Rock` | Select an entity |
-| `panel.show --panel=Scene.Viewport` | Show a panel |
+| `panel.show --panel=Scene.Viewport` | Show a panel. Add `--dock=Bottom` to dock it, or `--dock=Floating` |
 | `layout.check` | Fail when one of the editor's layout presets names a panel that no panel has (other programs' presets are not checked) |
 | `view.mode wireframe` | Change the [view](Views.md) |
 

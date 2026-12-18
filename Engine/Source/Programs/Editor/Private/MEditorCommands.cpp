@@ -558,8 +558,9 @@ void MEditor::RegisterWindowCommands()
 {
     FCommandDesc PanelCommand("panel.show", "Show Panel");
     PanelCommand.Category = "View";
-    PanelCommand.Description = "Opens a panel and brings it to the front.";
+    PanelCommand.Description = "Opens a panel and brings it to the front; --dock puts it in a dock, such as Bottom, or Floating.";
     PanelCommand.Inputs.Add(FCommandInput::MakeRequired("panel", "panel id", ""));
+    PanelCommand.Inputs.Add(FCommandInput::MakeOptional("dock", "dock", "Where it goes: Left, Right, RightTop, RightBottom, Bottom, Center or Floating"));
     PanelCommand.Run = [this](const MCommandArguments& Arguments)
     {
         return RunShowPanel(Arguments);
@@ -647,6 +648,15 @@ TResult<FCommandResult> MEditor::RunShowPanel(const MCommandArguments& Arguments
     if (UI.GetPanels().FindDesc(FName::FromRuntime(Id)) == nullptr)
     {
         return MakeError("No panel has the id '{}'. The Window menu lists the panels.", Id);
+    }
+    if (const FString* const DockName = Arguments.FindArgument("dock"); DockName != nullptr && !DockName->IsEmpty())
+    {
+        const TOptional<EUIDock> Dock = FUILayouts::FindDock(*DockName);
+        if (!Dock.IsSet())
+        {
+            return MakeError("'{}' is no dock. Write Left, Right, RightTop, RightBottom, Bottom, Center or Floating.", *DockName);
+        }
+        UI.MovePanel(FName::FromRuntime(Id), Dock.GetValue());
     }
     UI.FocusPanel(FName::FromRuntime(Id));
     return FCommandResult(FString::Format("Showed {}.", Id));

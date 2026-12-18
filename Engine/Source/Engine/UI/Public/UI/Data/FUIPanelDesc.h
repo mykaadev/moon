@@ -44,7 +44,7 @@ struct FUIPanelDesc final
     /** The icon in menus */
     EUIIcon Icon = EUIIcon::None;
 
-    /** Where the panel goes in the default layout */
+    /** Where the panel docks when open by default, or on Reset to Default Place; other panels open floating */
     EUIDock DefaultDock = EUIDock::Right;
 
     /** The size, in design pixels, of the panel the first time it floats */

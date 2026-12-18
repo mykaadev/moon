@@ -41,13 +41,13 @@ void MUIContext::FocusPanel(FName Id)
         LayoutBaseline.Clear();
     }
 
-    // A closed panel opens where it was; when that place is gone, at its default dock
+    // A closed panel opens where it was; when that place is gone, it floats
     if (!Panel->bOpen && bDockTreeBuilt)
     {
         const ImGuiWindow* const Window = ImGui::FindWindowByName(FUIDockTrees::GetWindowName(Panel->Desc).GetCStr());
         if (Window != nullptr && Window->DockId != 0 && ImGui::DockBuilderGetNode(Window->DockId) == nullptr)
         {
-            MovePanel(Id, Panel->Desc.DefaultDock);
+            MovePanel(Id, Panel->Desc.bDocument ? Panel->Desc.DefaultDock : EUIDock::Floating);
         }
     }
     Panels.SetOpen(Id, true);
@@ -299,11 +299,12 @@ void MUIContext::PlacePanels(uint32 DockSpaceId)
         PanelsToFocus.Add(Panel->Desc.Id);
         if (Dock == EUIDock::Floating)
         {
-            const FVector2 Size = FVector2(360.0f, 260.0f);
+            const FVector2 Size = Panel->Desc.DefaultSize;
             PendingFloating.Add(Panel->Desc.Id, FUILayoutFloating(FString(Panel->Desc.Id.GetText()), GetFloatPosition(Panel->Desc, Size), Size));
         }
         else
         {
+            PendingFloating.Remove(Panel->Desc.Id);
             const uint32 Node = FUIDockTrees::EnsureNode(Docks, DockSpaceId, Dock, GetScale());
             ImGui::DockBuilderDockWindow(FUIDockTrees::GetWindowName(Panel->Desc).GetCStr(), Node);
         }
@@ -313,7 +314,7 @@ void MUIContext::PlacePanels(uint32 DockSpaceId)
 
 void MUIContext::PlaceNewPanels(uint32 DockSpaceId)
 {
-    // Panels the layout does not place go where it keeps their id, or the default dock
+    // Panels the layout does not place go where it keeps their id; the default ones and files dock, the rest float
     for (const FUIPanel& Panel : Panels.GetPanels())
     {
         if (PlacedPanels.Contains(Panel.Desc.Id))
@@ -325,10 +326,14 @@ void MUIContext::PlaceNewPanels(uint32 DockSpaceId)
         {
             ImGui::DockBuilderDockWindow(FUIDockTrees::GetWindowName(Panel.Desc).GetCStr(), KeptNode);
         }
-        else if (Panel.Desc.DefaultDock != EUIDock::Floating)
+        else if (Panel.Desc.DefaultDock != EUIDock::Floating && (Panel.Desc.bOpenByDefault || Panel.Desc.bDocument))
         {
             const uint32 Node = FUIDockTrees::EnsureNode(Docks, DockSpaceId, Panel.Desc.DefaultDock, GetScale());
             ImGui::DockBuilderDockWindow(FUIDockTrees::GetWindowName(Panel.Desc).GetCStr(), Node);
+        }
+        else
+        {
+            PendingFloating.Add(Panel.Desc.Id, FUILayoutFloating(FString(Panel.Desc.Id.GetText()), GetFloatPosition(Panel.Desc, Panel.Desc.DefaultSize), Panel.Desc.DefaultSize));
         }
     }
 }

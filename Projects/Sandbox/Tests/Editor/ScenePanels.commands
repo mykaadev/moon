@@ -1,7 +1,7 @@
 # The Lights, Physics and Debug Draw panels: turn a light off, select a body, draw its shape
 scene.open --scene=LocalLights
 script.wait --frames=20
-panel.show --panel=Scene.Lights
+panel.show --panel=Scene.Lights --dock=Bottom
 script.wait --frames=10
 capture.screenshot --file=ScenePanels/Lights.png --panel=Scene.Lights
 script.mouse --panel=Scene.Lights --at=28,95
@@ -24,7 +24,7 @@ script.expect --entity=Lamp Near --path=PointLight.Intensity --value=100.0
 scene.open --scene=CrateStacks --discard
 play.start
 script.wait --frames=40
-panel.show --panel=Debug.Physics
+panel.show --panel=Debug.Physics --dock=Bottom
 script.wait --frames=10
 script.mouse --panel=Debug.Physics --at=98,38
 script.wait --frames=2
@@ -35,7 +35,7 @@ capture.screenshot --file=ScenePanels/Contacts.png --panel=Debug.Physics
 script.mouse --panel=Debug.Physics --at=100,152
 script.wait --frames=4
 capture.screenshot --file=ScenePanels/Window.png --panel=window
-panel.show --panel=Debug.DebugDraw
+panel.show --panel=Debug.DebugDraw --dock=Right
 script.wait --frames=10
 capture.screenshot --file=ScenePanels/DebugDraw.png --panel=Debug.DebugDraw
 # None takes every drawing off again

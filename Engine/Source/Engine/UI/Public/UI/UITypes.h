@@ -116,13 +116,6 @@ enum class EUIWindowSize : uint8
     Maximized, // Over the whole main window
 };
 
-// How much space the UI uses
-enum class EUIDensity : uint8
-{
-    Compact,     // 22 px rows and 20 px fields: the default
-    Comfortable, // 26 px rows and fields, for touchpads and large screens
-};
-
 // Where a panel sits in the default layout
 enum class EUIDock : uint8
 {

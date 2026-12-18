@@ -18,11 +18,11 @@
 class MUIContext final
 {
 public: // Variables
-    /** The settings section of the UI's looks: density, scale and colors */
+    /** The settings section of the UI's looks: scale and colors */
     static constexpr FStringView SettingsSection = "Appearance";
 
 public: // Functions
-    /** Creates the ImGui context, loads fonts, registers ui.Density and ui.Scale in Settings */
+    /** Creates the ImGui context, loads fonts, registers ui.Scale in Settings */
     [[nodiscard]] static TResult<TUniquePtr<MUIContext>> Create(class MSettings& Settings, MUIPanelRegistry& Panels,
         class MWindow& Window);
 
@@ -34,9 +34,6 @@ public: // Functions
 
     /** Changes the look for this run only, such as in a test */
     void SetStyle(const FUIStyle& InStyle);
-
-    /** Uses Density from now on, and keeps it as the user's choice */
-    void SetDensity(EUIDensity Density);
 
     /** Uses the user's scale Scale from now on, and keeps it as the user's choice */
     void SetScale(float Scale);
@@ -202,7 +199,7 @@ private: // Functions
     /** Counts down the notifications' time on screen and removes those whose time is up */
     void ExpireNotifications();
 
-    /** Registers ui.Density and ui.Scale; a change to either, from any layer, changes the look */
+    /** Registers ui.Scale; a change from any layer changes the look */
     void RegisterSettings();
 
     /** The style that the settings ask for */
@@ -322,9 +319,6 @@ private: // Variables
 
     /** The application's settings, where the UI keeps its own; they outlive the context */
     class MSettings* Settings = nullptr;
-
-    /** ui.Density: compact or comfortable rows */
-    TSetting<FString> DensitySetting;
 
     /** ui.Scale: the user's UI scale, on top of the display scale */
     TSetting<float> ScaleSetting;

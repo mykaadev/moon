@@ -62,7 +62,6 @@ MUIContext::MUIContext(MSettings& InSettings, MUIPanelRegistry& InPanels, float 
 MUIContext::~MUIContext()
 {
     SaveSettings();
-    Settings->Unregister("ui.Density");
     Settings->Unregister("ui.Scale");
     if (PlatformWindow != nullptr)
     {
@@ -178,11 +177,6 @@ void MUIContext::SetStyle(const FUIStyle& InStyle)
     ApplyStyle();
 }
 
-void MUIContext::SetDensity(EUIDensity Density)
-{
-    SetUserValue("ui.Density", FUIStyles::GetDensityName(Density));
-}
-
 void MUIContext::SetScale(float Scale)
 {
     SetUserValue("ui.Scale", FString::Format("{}", FMath::Clamp(Scale, FUIStyles::MinScale, FUIStyles::MaxScale)));
@@ -190,22 +184,6 @@ void MUIContext::SetScale(float Scale)
 
 void MUIContext::RegisterSettings()
 {
-    TArray<FString> DensityNames;
-    for (const EUIDensity Density : FUIStyles::GetDensities())
-    {
-        DensityNames.Add(FString(FUIStyles::GetDensityName(Density)));
-    }
-    FSettingDesc DensityDesc;
-    DensityDesc.Name = "ui.Density";
-    DensityDesc.Description = "Compact or comfortable rows in tool panels";
-    DensityDesc.Section = FString(SettingsSection);
-    DensityDesc.Options = DensityNames;
-    DensityDesc.bPreference = true;
-    DensityDesc.OnChanged = [this]()
-    {
-        SetStyle(MakeSettingsStyle());
-    };
-    DensitySetting = Settings->Register<FString>(DensityDesc, FString(FUIStyles::GetDensityName(EUIDensity::Compact)));
     FSettingDesc ScaleDesc;
     ScaleDesc.Name = "ui.Scale";
     ScaleDesc.Description = "The size of tool panels on top of the display scale, such as 1.25";
@@ -220,8 +198,7 @@ void MUIContext::RegisterSettings()
 
 FUIStyle MUIContext::MakeSettingsStyle() const
 {
-    const EUIDensity Density = FUIStyles::FindDensity(DensitySetting.Get()).Get(EUIDensity::Compact);
-    FUIStyle Made = FUIStyles::Make(Density, FMath::Clamp(ScaleSetting.Get(), FUIStyles::MinScale, FUIStyles::MaxScale));
+    FUIStyle Made = FUIStyles::Make(FMath::Clamp(ScaleSetting.Get(), FUIStyles::MinScale, FUIStyles::MaxScale));
     Made.Colors = UserColors;
     return Made;
 }

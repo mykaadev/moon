@@ -44,9 +44,9 @@ struct FViewportSnapInfo
 // The snaps, in the order of EViewportSnap
 static constexpr FViewportSnapInfo SnapInfos[] = {
     {"location", "editor.SnapLocation", "The steps that the gizmo moves in, in centimeters", "Snap location to", " cm", "",
-        EUIIcon::Grid, 16.0f, {1.0f, 5.0f, 10.0f, 16.0f, 32.0f, 50.0f, 64.0f, 100.0f}},
+        EUIIcon::Grid, 1.0f, {1.0f, 5.0f, 10.0f, 16.0f, 32.0f, 50.0f, 64.0f, 100.0f}},
     {"rotation", "editor.SnapRotation", "The steps that the gizmo turns in, in degrees", "Snap rotation to", "\xC2\xB0",
-        "\xC2\xB0", EUIIcon::RotateCw, 15.0f, {1.0f, 5.0f, 10.0f, 15.0f, 22.5f, 30.0f, 45.0f, 90.0f}},
+        "\xC2\xB0", EUIIcon::RotateCw, 1.0f, {1.0f, 5.0f, 10.0f, 15.0f, 22.5f, 30.0f, 45.0f, 90.0f}},
     {"scale", "editor.SnapScale", "The steps that the gizmo scales in", "Snap scale to", "", "", EUIIcon::Scaling, 0.25f,
         {0.01f, 0.05f, 0.1f, 0.125f, 0.25f, 0.5f, 1.0f, 2.0f}},
 };

@@ -375,9 +375,6 @@ struct FUIStyle final
     /** The sizes */
     FUIMetrics Metrics;
 
-    /** The density that Metrics follow */
-    EUIDensity Density = EUIDensity::Compact;
-
     /** The user's UI scale on top of the display scale, such as 1, 1.25 or 1.5 */
     float Scale = 1.0f;
 };

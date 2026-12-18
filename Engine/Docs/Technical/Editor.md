@@ -44,7 +44,7 @@ A panel can also float over the window. Drag its tab out, or right-click the tab
 | Maximize | Fills the whole window. The same button, or a double click on the title bar, brings it back. |
 | Close | Closes it. In a dialog, this is **Cancel**. |
 
-To open a closed panel, use the **Window** menu. **Lights**, **Physics**, **Tests** and the other tools are in **Window > Debug**. In **Lights** and **Physics**, click a row to select its entity, or double-click it to see it in the viewport. To open **History**, select **Edit > Undo History**. To open **Scenes**, press `Ctrl K` and run `panel.show --panel=Scene.Scenes`.
+To open a closed panel, use the **Window** menu. It opens floating; drag its title onto a dock to dock it. **Lights**, **Physics**, **Tests** and the other tools are in **Window > Debug**. In **Lights** and **Physics**, click a row to select its entity, or double-click it to see it in the viewport. To open **History**, select **Edit > Undo History**. To open **Scenes**, press `Ctrl K` and run `panel.show --panel=Scene.Scenes`.
 
 ## Find anything
 
@@ -143,7 +143,7 @@ The toolbar also has these controls:
 
 | Control | Use |
 | --- | --- |
-| **16**, **15°**, **0.25** | Turn the snap on or off: the grid in centimeters, the angle, and the scale. Right-click one to choose its size |
+| **1**, **1°**, **0.25** | Turn the snap on or off: the grid in centimeters, the angle, and the scale. Right-click one to choose its size |
 | **World** or **Local** | Use the axes of the world or of the entity |
 
 Press `End` to put the selected entity on the floor below it.

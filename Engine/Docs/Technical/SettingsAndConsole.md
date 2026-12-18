@@ -213,7 +213,6 @@ ENGINE_RETURN_IF_ERROR(Settings);
 | `assets.ReadCooked` | `true` | Read models from their cooked data when it is there. Read at the start. Picture tests read the source files |
 | `log.Level` | `Info` | The least important message in the log: `Verbose`, `Info`, `Warning` or `Error`. `-Verbose` sets `Verbose` |
 | `debug.Show` | empty | The debug drawing that is on, such as `colliders,contacts` |
-| `ui.Density` | `Compact` | The rows of the tool panels: `Compact` or `Comfortable` |
 | `ui.Scale` | `1` | The size of the tool panels, from `0.5` to `3` |
 
 The colors of the tool panels are not settings: each person picks them under **Settings › Appearance › Colors**. See [Tool UI](ToolUI.md#colors).

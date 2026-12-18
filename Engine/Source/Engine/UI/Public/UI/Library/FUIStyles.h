@@ -11,11 +11,8 @@ class FUIStyles final
 public: // Functions
     FUIStyles() = delete;
 
-    /** The default look at Density, with Scale on top of the display scale */
-    [[nodiscard]] static FUIStyle Make(EUIDensity Density = EUIDensity::Compact, float Scale = 1.0f);
-
-    /** The sizes of Density */
-    [[nodiscard]] static FUIMetrics GetMetrics(EUIDensity Density);
+    /** The default look, with Scale on top of the display scale */
+    [[nodiscard]] static FUIStyle Make(float Scale = 1.0f);
 
     /** Style's text color of Tone */
     [[nodiscard]] static FColor GetToneColor(const FUIStyle& Style, EUITone Tone);
@@ -41,15 +38,6 @@ public: // Functions
     /** The tone a notification of Type is shown in */
     [[nodiscard]] static EUITone GetNotifyTone(EUINotify Type);
 
-    /** The densities people can choose, in menu order */
-    [[nodiscard]] static TArrayView<const EUIDensity> GetDensities();
-
-    /** The name of Density, as settings and menus write it, such as "Comfortable" */
-    [[nodiscard]] static FStringView GetDensityName(EUIDensity Density);
-
-    /** The density named Name, compared without regard to case; empty for an unknown name */
-    [[nodiscard]] static TOptional<EUIDensity> FindDensity(FStringView Name);
-
     /** The user scales people can choose, in menu order, such as 1.25 */
     [[nodiscard]] static TArrayView<const float> GetScales();
 
@@ -61,9 +49,6 @@ public: // Variables
     static constexpr float MaxScale = 3.0f;
 
 private: // Variables
-    /** The densities people can choose, in menu order */
-    static constexpr EUIDensity Densities[] = {EUIDensity::Compact, EUIDensity::Comfortable};
-
     /** The user scales people can choose, in menu order */
     static constexpr float Scales[] = {1.0f, 1.25f, 1.5f};
 
