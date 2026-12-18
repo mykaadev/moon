@@ -177,9 +177,10 @@ Use `Ctrl X`, `Ctrl C`, `Ctrl V`, `Ctrl D` and `Del`. You cannot delete one enti
 
 1. Press `Alt P`. The game plays in the viewport.
 2. Press `F8`, or click **Free the View** in the top bar, to move the view freely while the game runs. Do it again to go back to the game.
-3. Press `Esc` to stop.
+3. Press `Shift F1` to free the mouse from the game, so you can click the editor's buttons. Click the game to give it back.
+4. Press `Esc` to stop.
 
-The editor plays a copy of the scene. When you stop, all changes that the game made are gone.
+The editor plays a copy of the scene. A game that quits, such as with `QuitGame` on `Escape`, stops Play too; the editor stays open. When you stop, all changes that the game made are gone.
 
 ### Keep a value that you changed while playing
 
@@ -323,6 +324,7 @@ To change a shortcut, open **Edit > Settings > Keyboard Shortcuts**, click its k
 | `Alt P` | Play |
 | `Esc` | Take back the typing or the drag, or close the menu. With none of them, stop |
 | `F8` | Change between the game and the free view |
+| `Shift F1` | Free the mouse from the game; a click on the game takes it back |
 | `Ctrl F5` | Build the game and run it |
 | `Ctrl Shift B` | Build |
 | `Ctrl Alt R` | Build the editor and start it again |

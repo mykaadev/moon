@@ -152,7 +152,7 @@ void MInput::BeginFrame()
     Current.MouseButtons = HeldMouseButtons;
     MouseMotion = {};
     Current.MouseWheel = 0.0f;
-    bMouseCaptured = bCaptureAsked;
+    bMouseCaptured = bCaptureAsked && !bMouseFreed;
     bCaptureAsked = false;
     AskWindowHold();
 }

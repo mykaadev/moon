@@ -80,7 +80,7 @@ public: // Functions
     {
         if (Application.GetSubsystem<MInput>().WasKeyPressed(EKey::Escape))
         {
-            Application.RequestExit();
+            Application.QuitGame();
         }
         const MEntity Ship = Application.GetWorld().FindEntity("Ship");
         if (const MShip* Pilot = Ship.IsValid() ? Ship.FindBehavior<MShip>() : nullptr)
@@ -111,7 +111,7 @@ IMPLEMENT_GAME(MCoinPilotGame)
 Read it from the top:
 
 - `OnStart` runs one time. It loads the widget.
-- `OnUpdate` runs for each frame. It closes the game when you press `Escape`, and puts the number of coins into the text.
+- `OnUpdate` runs for each frame. `QuitGame` ends the game when you press `Escape`; in the Editor, that stops Play. It also puts the number of coins into the text.
 - `OnDrawUI` draws the score over the scene.
 - `IMPLEMENT_GAME` tells the build which class is the game.
 

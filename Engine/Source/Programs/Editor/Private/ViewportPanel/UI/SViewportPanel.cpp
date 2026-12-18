@@ -177,6 +177,12 @@ bool SViewportPanel::DrawPane(int32 Index, FVector2 Size, bool bSplit)
     {
         FViewport::ActivatePane(Data, Index);
     }
+
+    // A click on the game gives it back the mouse that Free the Mouse took
+    if (bViewingGame && Canvas.WasPressed())
+    {
+        Editor.GetApplication().GetSubsystem<MInput>().SetMouseFreed(false);
+    }
     if (bSplit && Index == Data.ActivePane && !Editor.IsPlaying())
     {
         Canvas.StrokeRect(FVector2(0.5f, 0.5f), Size - FVector2(0.5f, 0.5f), SUI::GetStyle().Colors.Accent, 1.0f);
@@ -198,8 +204,8 @@ bool SViewportPanel::HandlePaneInput(const SUICanvas& Canvas, bool bOverNavigati
     const FViewportInput Input = FViewportNavigation::ReadInput(Canvas, Editor);
     const bool bDragging = Input.bDraggingLeft || Input.bDraggingRight || Input.bDraggingMiddle;
 
-    // While a button holds the picture or the mouse is held, its keys fly or play
-    if ((bDragging && !bViewingGame) || Editor.GetApplication().GetSubsystem<MInput>().IsMouseCaptured())
+    // While a button holds the picture or the mouse flies the view, its keys fly; in Play, the Play keys still listen
+    if ((bDragging && !bViewingGame) || (!Editor.IsPlaying() && Editor.GetApplication().GetSubsystem<MInput>().IsMouseCaptured()))
     {
         SUI::HoldShortcuts();
     }

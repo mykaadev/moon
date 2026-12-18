@@ -14,6 +14,7 @@
 #include "ContentBrowserPanel/UI/SContentBrowserPanel.h"
 #include "Documents/MEditorDocument.h"
 #include "FileSystem/Library/FPath.h"
+#include "Input/MInput.h"
 #include "Panels/FEditorPanels.h"
 #include "ProjectBuild/Library/FProjectCode.h"
 #include "Projects/Library/FProjects.h"
@@ -144,6 +145,23 @@ void MEditor::RegisterPlayCommands()
         return RunEject();
     };
     Commands->Register(MoveTemp(EjectCommand));
+
+    FCommandDesc FreeMouseCommand("play.freeMouse", "Free the Mouse");
+    FreeMouseCommand.Category = "Play";
+    FreeMouseCommand.Description = "While playing, lets go of the mouse so the editor's buttons can be clicked; a click on the game takes it back.";
+    FreeMouseCommand.Shortcut = "Shift F1";
+    FreeMouseCommand.CanRun = [this]()
+    {
+        return IsPlaying();
+    };
+    FreeMouseCommand.Run = [this](const MCommandArguments&)
+    {
+        MInput& Input = Application->GetSubsystem<MInput>();
+        Input.SetMouseFreed(!Input.IsMouseFreed());
+        return FCommandResult(Input.IsMouseFreed() ? FString("The mouse is free; click the game to give it back.")
+                                                   : FString("The game has the mouse again."));
+    };
+    Commands->Register(MoveTemp(FreeMouseCommand));
 
     FCommandDesc TimeScaleCommand("play.timeScale", "Set Game Speed");
     TimeScaleCommand.Category = "Play";

@@ -174,6 +174,12 @@ void MApplication::UpdateFrame(MApplicationClient& Client, float DeltaTime, floa
 {
     ENGINE_TRACE_SCOPE("Update");
     Client.OnUpdate(*this, GameDeltaTime);
+    if (GameQuit.IsSet())
+    {
+        const int32 Code = GameQuit.GetValue();
+        GameQuit.Reset();
+        Client.OnQuitGame(*this, Code);
+    }
     if (bWorldRunning)
     {
         ENGINE_TRACE_SCOPE("World.Update");

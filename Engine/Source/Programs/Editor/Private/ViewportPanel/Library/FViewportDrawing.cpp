@@ -7,6 +7,7 @@
 #include "Flipbooks/Components/FlipbookComponents.h"
 #include "Flipbooks/Library/FFlipbooks.h"
 #include "Flipbooks/MFlipbookLibrary.h"
+#include "Input/MInput.h"
 #include "MEditor.h"
 #include "Profiling/MTraceScope.h"
 #include "Rendering/MTexture.h"
@@ -331,7 +332,11 @@ FStringView FViewportDrawing::GetBanner(MEditor& Editor)
     {
         return "Simulating the prefab \xC2\xB7 Stop offers to keep what you change";
     }
-    return "Playing in editor \xC2\xB7 Stop offers to keep what you change";
+    if (Editor.GetApplication().GetSubsystem<MInput>().IsMouseFreed())
+    {
+        return "Mouse freed \xC2\xB7 click the game to give it back";
+    }
+    return "Playing in editor \xC2\xB7 Esc stops \xC2\xB7 Shift F1 frees the mouse";
 }
 
 FPlayOverlayView FViewportDrawing::GetPlayOverlay(const FViewportData& Data, MEditor& Editor)

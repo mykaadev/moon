@@ -338,6 +338,19 @@ void MApplication::CancelPictures()
     FrameCapture->CancelPictures();
 }
 
+void MApplicationClient::OnQuitGame(MApplication& Application, int32 ExitCode)
+{
+    Application.RequestExit(ExitCode);
+}
+
+void MApplication::QuitGame(int32 InExitCode)
+{
+    if (!GameQuit.IsSet())
+    {
+        GameQuit = InExitCode;
+    }
+}
+
 void MApplication::RequestExit(int32 InExitCode)
 {
     bExitRequested = true;

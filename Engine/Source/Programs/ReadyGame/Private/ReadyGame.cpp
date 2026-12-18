@@ -30,7 +30,7 @@ void MReadyGame::OnUpdate(MApplication& Application, float /*DeltaTime*/)
 {
     if (Application.GetSubsystem<MInput>().WasKeyPressed(EKey::Escape))
     {
-        Application.RequestExit();
+        Application.QuitGame();
     }
 }
 

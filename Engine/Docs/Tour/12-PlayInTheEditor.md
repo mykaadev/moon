@@ -104,8 +104,8 @@ The viewport draws the game with the same function as the game program. What you
 
 ## MEditor::Stop
 
-<!-- stop {"id": "stop", "file": "Engine/Source/Programs/Editor/Private/MEditor.cpp", "from": "void MEditor::Stop()", "to": null, "mark": ["Game->OnShutdown", "ResetWorld();", "Game.Reset();"], "checked": "3608932e6070"} -->
+<!-- stop {"id": "stop", "file": "Engine/Source/Programs/Editor/Private/MEditor.cpp", "from": "void MEditor::Stop()", "to": null, "mark": ["Game->OnShutdown", "ResetWorld();", "Game.Reset();"], "checked": "29a207dbfa28"} -->
 
-The editor shuts down the game, removes its world and its input actions, and then deletes the game. The game goes last because behaviors in its world can still use it.
+The editor shuts down the game, removes its world and its input actions, gives back a freed mouse, and then deletes the game. The game goes last because behaviors in its world can still use it.
 
 [`Engine/Source/Programs/Editor/Private/MEditor.cpp`](../../Source/Programs/Editor/Private/MEditor.cpp)

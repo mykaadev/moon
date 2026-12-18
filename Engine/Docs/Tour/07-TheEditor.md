@@ -68,9 +68,9 @@ The editor opens the startup scene of the project. If there is none, if it comes
 
 ## UpdateFrame
 
-<!-- stop {"id": "update", "file": "Engine/Source/Engine/Application/Private/Application/MApplicationFrame.cpp", "from": "void MApplication::UpdateFrame(", "to": null, "mark": ["Client.OnUpdate", "GameWorld->Update"], "checked": "2a517614c43d"} -->
+<!-- stop {"id": "update", "file": "Engine/Source/Engine/Application/Private/Application/MApplicationFrame.cpp", "from": "void MApplication::UpdateFrame(", "to": null, "mark": ["Client.OnUpdate", "GameWorld->Update"], "checked": "fa2f5d23ab39"} -->
 
-This function runs one time in each frame. It updates the client, then the world, then the session subsystems that run after the world, such as the sound.
+This function runs one time in each frame. It updates the client, then the world, then the session subsystems that run after the world, such as the sound. If the game called QuitGame, the client hears it here: a game alone exits, and the editor stops Play.
 
 [`Engine/Source/Engine/Application/Private/Application/MApplicationFrame.cpp`](../../Source/Engine/Application/Private/Application/MApplicationFrame.cpp)
 

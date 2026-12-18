@@ -27,7 +27,7 @@ void MPlaygroundGame::OnStart(MApplication& Application)
     if (const TResult<void> Ready = SetUp(Application); Ready.IsError())
     {
         FLog::Error(LogPlayground, "{}", Ready.GetError().Message);
-        Application.RequestExit(1);
+        Application.QuitGame(1);
         return;
     }
 
@@ -62,7 +62,7 @@ void MPlaygroundGame::OnUpdate(MApplication& Application, float /*DeltaTime*/)
     const MInput& Input = Application.GetSubsystem<MInput>();
     if (Input.WasActionPressed(QuitAction))
     {
-        Application.RequestExit();
+        Application.QuitGame();
     }
     const MRound* const Round = Application.GetWorld().FindSubsystem<MRound>();
     if (Round != nullptr && Round->IsFinished() && Input.WasActionPressed(RestartAction))

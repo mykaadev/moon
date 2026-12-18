@@ -39,6 +39,9 @@ public: // Functions
     /** Finishes the current frame, then leaves Run; a nonzero ExitCode reports a failure */
     void RequestExit(int32 InExitCode = 0);
 
+    /** Ends the game after this update: a game on its own exits, a game playing in the editor stops */
+    void QuitGame(int32 InExitCode = 0);
+
     /** Saves this frame to the PNG Path once drawn: the whole window, or only panel PanelId */
     void SavePicture(
         FStringView Path, FStringView PanelId = {}, FStringView Reference = {}, TFunction<void(TResult<void>)> OnSaved = {});
@@ -315,6 +318,9 @@ private: // Variables
 
     /** True once RequestExit was called */
     bool bExitRequested = false;
+
+    /** The exit code a game gave QuitGame this frame, until the client hears it */
+    TOptional<int32> GameQuit;
 
     /** What Run returns: 0, or the first nonzero code given to RequestExit */
     int32 ExitCode = 0;

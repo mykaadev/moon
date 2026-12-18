@@ -47,6 +47,12 @@ public: // Functions
     /** True while the mouse is held, from the frame after the request */
     [[nodiscard]] bool IsMouseCaptured() const { return bMouseCaptured; }
 
+    /** While freed, the mouse is never held, so a tool around the game can be clicked */
+    void SetMouseFreed(bool bFreed) { bMouseFreed = bFreed; }
+
+    /** True while the mouse is freed from the game */
+    [[nodiscard]] bool IsMouseFreed() const { return bMouseFreed; }
+
     /** Adds the contexts and actions of an .input file */
     TResult<void> AddActions(const FInputActionSet& Set);
 
@@ -207,6 +213,9 @@ private: // Variables
 
     /** True while the mouse is held */
     bool bMouseCaptured = false;
+
+    /** True while the mouse is freed from the game */
+    bool bMouseFreed = false;
 
     /** The window whose events the input reads, or null */
     class MWindow* Window = nullptr;

@@ -164,6 +164,14 @@ void MEditor::OnWorldReset()
     SetSelection({}, SelectedFolder);
 }
 
+void MEditor::OnQuitGame(MApplication&, int32 /*ExitCode*/)
+{
+    if (IsPlaying())
+    {
+        Stop();
+    }
+}
+
 bool MEditor::OnCloseRequested(MApplication&)
 {
     // Unsaved work in any open document is asked about first
@@ -347,6 +355,7 @@ void MEditor::Stop()
     {
         Application->ResetWorld();
         Application->GetSubsystem<MInput>().ClearActions();
+        Application->GetSubsystem<MInput>().SetMouseFreed(false);
         Application->SetWorldRunning(true);
         bSimulatingPrefab = false;
         bPaused = false;
@@ -364,6 +373,7 @@ void MEditor::Stop()
     Game->OnShutdown(*Application);
     Application->ResetWorld();
     Application->GetSubsystem<MInput>().ClearActions();
+    Application->GetSubsystem<MInput>().SetMouseFreed(false);
     Application->SetWorldRunning(true);
     Game.Reset();
     bPaused = false;

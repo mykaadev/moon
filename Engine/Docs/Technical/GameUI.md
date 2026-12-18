@@ -186,7 +186,7 @@ if (Chosen == "Play")
 }
 else if (Chosen == "Quit")
 {
-    Application.RequestExit();
+    Application.QuitGame();
 }
 ```
 

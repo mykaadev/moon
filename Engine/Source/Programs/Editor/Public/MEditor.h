@@ -34,6 +34,9 @@ public: // Functions
     void OnRender(class MRenderer& Renderer) override;
     void OnWorldReset() override;
     bool OnCloseRequested(class MApplication& InApplication) override;
+
+    /** A game that quits stops Play; the editor stays open */
+    void OnQuitGame(class MApplication& InApplication, int32 ExitCode) override;
     void OnShutdown(class MApplication& InApplication) override;
 
     /** True while the open documents' worlds still make something the viewport will show */

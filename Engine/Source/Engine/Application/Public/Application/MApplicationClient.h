@@ -30,6 +30,9 @@ public: // Functions
     /** Called before the game's world is replaced, while its entities exist */
     virtual void OnWorldReset() {}
 
+    /** Called after an update in which the game called QuitGame; the default exits */
+    virtual void OnQuitGame(class MApplication& Application, int32 ExitCode);
+
     /** Called when the user closes the window; return true to quit; RequestExit does not call it */
     virtual bool OnCloseRequested(class MApplication& /*Application*/) { return true; }
 

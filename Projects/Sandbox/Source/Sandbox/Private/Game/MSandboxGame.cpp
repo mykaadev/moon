@@ -31,7 +31,7 @@ void MSandboxGame::OnStart(MApplication& Application)
     if (const TResult<void> InputReady = SetUpInput(Application); InputReady.IsError())
     {
         FLog::Error(LogSandbox, "{}", InputReady.GetError().Message);
-        Application.RequestExit(1);
+        Application.QuitGame(1);
         return;
     }
 
@@ -74,7 +74,7 @@ void MSandboxGame::SetUpScenes(MApplication& Application)
     if (Open.IsSet() && Opened == IndexNone)
     {
         FLog::Error(LogSandbox, "-Open names no scene: '{}'. Write it Feature/Name, as Shadows/CutoutShadow.", Open.GetValue());
-        Application.RequestExit(1);
+        Application.QuitGame(1);
         return;
     }
     if (Opened != IndexNone)
@@ -106,7 +106,7 @@ void MSandboxGame::StartSceneBenchmarks(MApplication& Application)
     if (Measured.IsEmpty())
     {
         FLog::Error(LogSandbox, "-Only names no scene: '{}'.", Only);
-        Application.RequestExit(1);
+        Application.QuitGame(1);
         return;
     }
 
@@ -118,7 +118,7 @@ void MSandboxGame::StartSceneBenchmarks(MApplication& Application)
     if (const TResult<void> Made = FFileSystem::CreateDirectories(Folder); Made.IsError())
     {
         FLog::Error(LogSandbox, "The benchmark folder cannot be made: {}", Made.GetError().Message);
-        Application.RequestExit(1);
+        Application.QuitGame(1);
         return;
     }
     FLog::Info(LogSandbox, "Measuring {} scenes for {} seconds each, into '{}'.", Measured.Num(), Seconds, Folder);
@@ -232,14 +232,14 @@ void MSandboxGame::OnUpdate(MApplication& Application, float)
     const MInput& Input = Application.GetSubsystem<MInput>();
     if (Input.WasActionPressed(QuitAction))
     {
-        Application.RequestExit();
+        Application.QuitGame();
         return;
     }
     if (BenchmarkRun.IsValid())
     {
         if (BenchmarkRun->Update())
         {
-            Application.RequestExit(BenchmarkRun->Finish() ? 0 : 1);
+            Application.QuitGame(BenchmarkRun->Finish() ? 0 : 1);
         }
         FSystem::Sleep(BenchmarkWaitSeconds);
         return;
