@@ -1,5 +1,17 @@
+# Build output
 Intermediate/
 Binaries/
 Saved/
-.vscode/
+
+# Solutions and code editor settings, each person's own
 *.sln
+*.slnx
+.vscode/
+.vs/
+.idea/
+*.user
+
+# Files the operating system leaves
+.DS_Store
+Thumbs.db
+desktop.ini

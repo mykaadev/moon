@@ -1,69 +1,56 @@
-# Prerequisites
-*.d
+# Build output of the engine and of each project
+Intermediate/
+Binaries/
+Saved/
+[Bb]uild/
+[Bb]uild-*/
 
-# Compiled Object files
-*.slo
-*.lo
+# Compiler and linker files
+*.d
 *.o
 *.obj
-
-# Precompiled Headers
 *.gch
 *.pch
-
-# Linker files
 *.ilk
-
-# Debugger Files
 *.pdb
-
-# Compiled Dynamic libraries
-*.so
-*.dylib
-*.dll
-*.so.*
-
-# Fortran module files
-*.mod
-*.smod
-
-# Compiled Static libraries
-*.lai
-*.la
+*.dwo
 *.a
 *.lib
-
-# Executables
+*.so
+*.so.*
+*.dll
+*.dylib
 *.exe
 *.out
 *.app
 
-# Build directories
-[Bb]uild/
-[Bb]uild-*/
+# Solutions and project files the build writes
+*.sln
+*.slnx
+*.vcxproj
+*.vcxproj.*
+*.user
+
+# Code editor settings, each person's own
+.vscode/
+.vs/
+.idea/
+*.code-workspace
+.cache/
+
+# Files the operating system leaves
+.DS_Store
+Thumbs.db
+desktop.ini
 
 # Temporary files
 *.tmp
 *.log
 *.bak
 *.swp
-
-# Solutions and code editor settings that the build writes
-*.sln
-/Projects/*/.vscode/
-.idea/
-
-# debug information files
-*.dwo
-
-# test output & cache
 Testing/
-.cache/
 
-# Engine and project build output
-Intermediate/
-Binaries/
-Saved/
+# Local tools and notes
 /graphify-out
 /.graphifyignore
 /Engine/Docs/.vaultite
