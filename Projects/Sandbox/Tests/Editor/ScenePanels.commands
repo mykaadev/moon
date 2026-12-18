@@ -39,7 +39,7 @@ panel.show --panel=Debug.DebugDraw --dock=Right
 script.wait --frames=10
 capture.screenshot --file=ScenePanels/DebugDraw.png --panel=Debug.DebugDraw
 # None takes every drawing off again
-script.expect --setting=debug.Show --value=colliders,lights,probe
+script.expect --setting=debug.Show --value=colliders,lights
 script.mouse --panel=Debug.DebugDraw --at=440,38
 script.wait --frames=3
 script.expect --setting=debug.Show --value=

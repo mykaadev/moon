@@ -153,7 +153,7 @@ These modes show the meshes that cost time because they change.
 
 ## Overlays
 
-The editor shows **Brightness Probe** and **Light Ranges** until you turn them off. A game shows neither unless you turn it on.
+The editor shows **Light Ranges** until you turn them off. A game does not show them unless you turn them on.
 
 | Command | Name | Shows |
 |---|---|---|

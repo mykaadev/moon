@@ -44,8 +44,7 @@ void FDebugToggles::ShowEditorDefaults(MEditor& Editor)
     {
         return;
     }
-    Editor.GetApplication().SetUserSetting(FWorldDebugSettings::ShowName,
-        FString::Format("{},{}", FRenderViews::RangesCategory, FRenderViews::ProbeCategory));
+    Editor.GetApplication().SetUserSetting(FWorldDebugSettings::ShowName, FString(FRenderViews::RangesCategory));
 }
 
 void FDebugToggles::Save(MEditor& Editor)
