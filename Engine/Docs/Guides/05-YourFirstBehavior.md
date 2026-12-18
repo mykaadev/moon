@@ -13,6 +13,8 @@ In this guide, you write your first code: a script that makes the coin spin. A s
 
 Your project has no code yet.
 
+<img src="Images/G05-AddCode.png" align="right" width="240" alt="The Development menu, with Add C++ Code and Restart at the bottom">
+
 1. Click **Development**, at the top right of the Editor, and select **Add C++ Code and Restart**.
 
 The Editor makes a folder `Source`, builds it, and opens again at the same scene. The first time, this takes about a minute.
@@ -85,10 +87,14 @@ The Editor builds your code, closes, and opens again at the same scene. If the c
 
 1. Select *Coin* in the Outliner.
 2. Click **Add Component** in Details.
-3. Select **Spin**, below **Behaviors**.
+<img src="Images/G05-AddSpin.png" align="right" width="300" alt="The Add Component list filtered by Spin, with Spinner and Spin below Behaviors">
+
+3. Type `Spin` and select **Spin**, below **Behaviors**. **Spinner** is the engine's own, so skip it.
 4. Press `Alt P`.
 
 The coin spins.
+
+<img src="Images/G05-Spin.png" align="right" width="300" alt="The coin's Details, with Transform, Sprite and the Spin behavior">
 
 5. Press `Escape` to stop.
 6. Change **Speed** in Details and play again.
