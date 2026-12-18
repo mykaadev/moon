@@ -12,10 +12,15 @@ In this guide, you give the game its pictures: a ship and a coin. At the end you
 
 You do not have to draw anything. A ship and a coin come with this guide.
 
+<img src="Images/G04-Import.png" align="right" width="300" alt="The Import 2 Files window, with Ship.png and Coin.png and the Import button">
+
 1. In the Content Browser, press `Ctrl Shift N` and call the new folder `Sprites`.
 2. Double-click `Sprites` to open it.
 3. Open the folder `Engine\Docs\Guides\Files` in File Explorer.
 4. Drag `Ship.png` and `Coin.png` from there onto the Editor.
+5. The Editor lists the two files. Click **Import**.
+
+<img src="Images/G04-Assets.png" align="right" width="300" alt="The Content Browser's Sprites folder, with the coin and the ship">
 
 The two pictures are there. A file in `Content` is an **asset**. The **Import…** button brings files in too.
 
@@ -32,6 +37,8 @@ The new entity has a **Sprite** component, which shows the picture. All sizes in
 
 ## 3. Place the coin
 
+<img src="Images/G04-Scene.png" align="right" width="300" alt="The ship in the middle of the Viewport and the coin to its right">
+
 1. Drag `Coin` into the Viewport, to the right of the ship.
 2. Make sure that the coin is inside the camera's frame. The frame shows what the player sees.
 3. Press `Ctrl S` to save.
@@ -40,6 +47,8 @@ The new entity has a **Sprite** component, which shows the picture. All sizes in
 > Press `Ctrl Z` to undo a change. Press `F` to move the view to the selected entity.
 
 ## 4. Play
+
+<img src="Images/G04-Play.png" align="right" width="300" alt="The game playing in the Viewport, with the ship and the coin">
 
 1. Press `Alt P`.
 

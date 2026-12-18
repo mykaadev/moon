@@ -28,12 +28,13 @@ If you close a panel by accident, open it again from the **Window** menu.
 
 ## 2. Look from above
 
-CoinPilot is a 2D game that you see from above, so make the Viewport show that.
+<img src="Images/G03-View.png" align="right" width="240" alt="The view menu, with Look at 2D Plane ticked">
 
-1. Click the view button in the Viewport's toolbar. It shows the current view, such as *Perspective*.
-2. Select **Look at 2D Plane**.
-3. Turn the mouse wheel to zoom.
-4. Hold the right mouse button and drag to move the view.
+CoinPilot is a 2D game that you see from above. A new 2D project already shows it that way: the view button in the Viewport's toolbar says **2D Plane**.
+
+1. If it says *Perspective*, click it and select **Look at 2D Plane**.
+2. Turn the mouse wheel to zoom.
+3. Hold the right mouse button and drag to move the view.
 
 In this view, the Y axis goes to the right and the X axis goes up.
 
@@ -43,6 +44,8 @@ Each thing in a scene is an **entity**. An entity has **components**, and each c
 
 Make an entity, then give it a camera:
 
+<img src="Images/G03-PlaceHere.png" align="right" width="240" alt="The Place Here menu, with Empty Entity at the top">
+
 1. Right-click in the Viewport.
 2. Select **Place Here > Empty Entity**. The Outliner shows a new entity called *Entity*.
 3. Press `F2`, type `Camera` and press `Enter`.
@@ -50,7 +53,11 @@ Make an entity, then give it a camera:
 5. Set **Location** to `0`, `0`, `0`.
 6. Click **Add Component** and select **Camera**.
 
-The entity now has two components, and the Viewport shows the camera's frame.
+<img src="Images/G03-AddComponent.png" align="right" width="300" alt="The Add Component list, with Sprite and Camera at the top">
+
+<img src="Images/G03-Camera.png" align="right" width="300" alt="The camera's frame in the Viewport, 1778 by 1000">
+
+The entity now has two components, and the Viewport shows the camera's frame. The frame is what the player sees.
 
 > [!TIP]
 > **Place Here > Camera** does steps 2 and 6 in one click.
@@ -58,12 +65,14 @@ The entity now has two components, and the Viewport shows the camera's frame.
 ## 4. Save the scene
 
 1. Press `Ctrl S`.
-2. Type `Field` as the name.
+2. Replace the name with `Field`.
 3. Click **Save**.
 
 ## 5. Choose the first scene
 
 A game starts in one scene, its **startup scene**. Make it *Field*:
+
+<img src="Images/G03-StartupScene.png" align="right" width="320" alt="Settings, Scenes & Startup, with Field in the Startup Scene list">
 
 1. Select **Edit > Settings**, or press `Ctrl ,`.
 2. Click **Scenes & Startup** on the left.
