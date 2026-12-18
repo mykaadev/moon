@@ -232,8 +232,12 @@ float SUI::GetDialogWidth()
 bool SUI::BeginTopDialog(FStringView Id)
 {
     const ImGuiViewport* const Viewport = ImGui::GetMainViewport();
-    ImGui::SetNextWindowPos(
-        ImVec2(Viewport->GetCenter().x, Viewport->Pos.y + Scaled(40.0f)), ImGuiCond_Always, ImVec2(0.5f, 0.0f));
+    return BeginTopDialog(Id, FVector2(Viewport->GetCenter().x, Viewport->Pos.y + Scaled(40.0f)), FVector2(0.5f, 0.0f));
+}
+
+bool SUI::BeginTopDialog(FStringView Id, FVector2 At, FVector2 Pivot)
+{
+    ImGui::SetNextWindowPos(ImVec2(At.X, At.Y), ImGuiCond_Always, ImVec2(Pivot.X, Pivot.Y));
     ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0.0f, Scaled(4.0f)));
     ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding, Scaled(6.0f));
     ImGui::PushStyleColor(ImGuiCol_Border, FUIImGui::ToVec4(GetStyle().Colors.PopupLine));

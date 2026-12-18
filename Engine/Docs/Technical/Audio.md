@@ -197,7 +197,7 @@ The two bars of a strip show the left and the right speaker. Green is good, and 
 
 ### Log the sounds
 
-Type `log.Level Verbose` in the console. The log then shows each sound that starts.
+Type `log.Level Verbose` in the command bar. The log then shows each sound that starts.
 
 On a computer with no audio device, sounds are silent but start and end at the usual time. The game does not change.
 

@@ -1,5 +1,7 @@
 #include "Console/MConsole.h"
 
+static constexpr FLogCategory LogConsole = FLogCategory("Console");
+
 MConsole::MConsole(MSettings& InSettings)
     : Settings(InSettings)
 {
@@ -77,6 +79,8 @@ void MConsole::Execute(FStringView Line)
 
 void MConsole::Print(FStringView Text, EConsoleTone Tone)
 {
+    // The Output Log shows the answers too, as the console has no window of its own
+    FLog::Info(LogConsole, "{}", Text);
     Lines.Add(FConsoleLine(FString(Text), Tone));
     ++PrintCount;
     while (Lines.Num() > MaxLines)

@@ -85,7 +85,7 @@ The Editor runs one line after the other, then it closes. `script.expect Ship` f
 The program's exit code is 1 when a line fails. So a script can stop when something is wrong.
 
 > [!TIP]
-> To learn the name of a command, press `Ctrl K` in the Editor and search for it.
+> To learn the name of a command, search for it in the top bar of the Editor.
 
 ## Result
 

@@ -1,7 +1,7 @@
 #include "MainWindow/UI/SEditorToolbar.h"
 
 #include "Application/MApplication.h"
-#include "CommandPalette/UI/SCommandPalette.h"
+#include "CommandBar/MCommandBarTool.h"
 #include "MEditor.h"
 #include "MainWindow/Library/FMainWindow.h"
 #include "Menus/UI/SMenuList.h"
@@ -28,23 +28,23 @@ void SEditorToolbar::Draw()
 
         // The play controls sit in the middle of the room that the end of the bar leaves
         const FToolbarView Bar = FMainWindow::GetToolbar(Editor);
-        const float PaletteWidth = SUI::Scaled(240.0f);
-        const float EndWidth = PaletteWidth + SUI::GetButtonWidth(Bar.SaveLabel, EUIIcon::Save)
+        const float BarWidth = SUI::Scaled(240.0f);
+        const float EndWidth = BarWidth + SUI::GetButtonWidth(Bar.SaveLabel, EUIIcon::Save)
             + SUI::GetButtonWidth(Bar.BuildLabel, EUIIcon::Hammer) + SUI::GetButtonWidth(Bar.Configuration)
             + SUI::GetItemSpacing().X * 3.0f + SUI::Scaled(1.0f);
         DrawPlayControls(EndWidth);
-        DrawBarEnd(Bar, EndWidth, PaletteWidth);
+        DrawBarEnd(Bar, EndWidth, BarWidth);
         SUI::EndMainMenuBar();
     }
     DrawDialogs();
 }
 
-void SEditorToolbar::DrawBarEnd(const FToolbarView& Bar, float EndWidth, float PaletteWidth)
+void SEditorToolbar::DrawBarEnd(const FToolbarView& Bar, float EndWidth, float BarWidth)
 {
     SUI::SameLine();
     SUI::AlignRight(EndWidth);
     SUI::AlignMiddle(SUI::GetFieldHeight() - SUI::Scaled(2.0f));
-    DrawPaletteButton(PaletteWidth);
+    Editor.GetTool<MCommandBarTool>().DrawField(BarWidth);
     SUI::SameLine();
     SUI::AlignMiddle(SUI::GetFieldHeight());
     {
@@ -177,30 +177,6 @@ void SEditorToolbar::DrawPlayControls(float EndWidth)
         SUI::Tooltip("Stop (Esc)");
     }
     SUI::EndFramedGroup(Colors.Field, Play.bPlaying ? FColor::FromHex(0x6B5326) : Colors.LineSoft);
-}
-
-void SEditorToolbar::DrawPaletteButton(float Width)
-{
-    // A field-like button that opens the command palette, with its shortcut at the end
-    const FUIColors& Colors = SUI::GetStyle().Colors;
-    const SUICanvas Canvas("Toolbar.Palette", FVector2(Width, SUI::GetFieldHeight() - SUI::Scaled(2.0f)));
-    const FVector2 Size = Canvas.GetSize();
-    Canvas.FillRect(FVector2(0.0f, 0.0f), Size, Canvas.IsHovered() ? Colors.Hover : Colors.Field, SUI::Scaled(3.0f));
-    Canvas.StrokeRect(FVector2(0.0f, 0.0f), Size, Colors.ControlLine, 1.0f, SUI::Scaled(3.0f));
-    const float TextTop = (Size.Y - SUI::GetLineHeight(EUIFont::Text)) * 0.5f;
-    Canvas.Text(FVector2(SUI::Scaled(7.0f), TextTop),
-        FString::Format("{}  Search or run\xE2\x80\xA6", SUI::IconText(EUIIcon::Search)), Colors.TextFaint);
-    {
-        const SUIFontScope Font(EUIFont::MonoSmall);
-        const float KeysWidth = SUI::MeasureText("Ctrl K", EUIFont::MonoSmall);
-        Canvas.Text(FVector2(Size.X - KeysWidth - SUI::Scaled(7.0f), (Size.Y - SUI::GetLineHeight(EUIFont::MonoSmall)) * 0.5f),
-            "Ctrl K", Colors.TextFaint);
-    }
-    if (Canvas.WasClicked())
-    {
-        Editor.GetTool<SCommandPalette>().Open();
-    }
-    SUI::Tooltip("Search or Run (Ctrl K)\n> commands \xC2\xB7 / assets \xC2\xB7 @ entities");
 }
 
 void SEditorToolbar::DrawDialogs()

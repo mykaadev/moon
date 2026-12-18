@@ -80,7 +80,7 @@ A game starts in one scene, its **startup scene**. Make it *Field*:
 4. Close Settings.
 
 > [!TIP]
-> Each button and menu item in the Editor is a **command**. Press `Ctrl K` to search them all by name. Type `startup` and you find **Set as Startup Scene**, which does steps 1 to 3 for the open scene.
+> Each button and menu item in the Editor is a **command**. Click **Search or run** in the top bar to search them all by name. Type `startup` and you find **Set as Startup Scene**, which does steps 1 to 3 for the open scene.
 
 ## 6. Play
 

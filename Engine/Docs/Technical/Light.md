@@ -64,7 +64,7 @@ Set `Exposure.Compensation` on the camera. Each step of +1 doubles the brightnes
 | 7 | A room with lamps |
 | -2 | Moonlight |
 
-A higher value makes the picture darker. To find a good value, type `exposure 12` in the console. Type `exposure auto` to go back.
+A higher value makes the picture darker. To find a good value, type `exposure 12` in the command bar. Type `exposure auto` to go back.
 
 ### Choose the look of bright colors
 

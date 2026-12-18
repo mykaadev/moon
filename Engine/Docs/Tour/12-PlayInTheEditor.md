@@ -42,7 +42,7 @@ Play copies the scene into a second world and runs the game there. Stop removes 
 
 <!-- stop {"id": "press-play", "file": "Engine/Source/Programs/Editor/Private/MainWindow/Library/FMainWindow.cpp", "from": "void FMainWindow::PressPlay(", "to": null, "mark": ["play.start"], "checked": "31ca6ecc550d"} -->
 
-The button only runs a command. The keyboard shortcut and the command palette run the same command.
+The button only runs a command. The keyboard shortcut and the command bar run the same command.
 
 [`Engine/Source/Programs/Editor/Private/MainWindow/Library/FMainWindow.cpp`](../../Source/Programs/Editor/Private/MainWindow/Library/FMainWindow.cpp)
 

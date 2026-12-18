@@ -14,7 +14,7 @@ A frame must take less than 16.7 ms for 60 frames in each second, or 8.3 ms for 
 
 ### 1. Look at the frame times
 
-Press `` ` `` to open the console and type `stat unit`. The game shows these times:
+Press `` ` `` to open the command bar and type `stat unit`. The game shows these times:
 
 | Line | Time for |
 | --- | --- |

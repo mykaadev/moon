@@ -47,7 +47,7 @@ void SRecoveryDialog::Draw(FAutosaveData& Data, MEditor& Editor)
     if (bLater)
     {
         Data.bAskLater = true;
-        SUI::Notify(EUINotify::Info, "The unsaved work is kept. Ctrl K, Restore Unsaved Work asks again.");
+        SUI::Notify(EUINotify::Info, "The unsaved work is kept. Search or run Restore Unsaved Work in the top bar to see it again.");
     }
     else if (bDiscard)
     {

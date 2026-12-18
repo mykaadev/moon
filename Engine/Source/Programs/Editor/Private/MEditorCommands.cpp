@@ -4,7 +4,7 @@
 #include "AssetTabs/MAssetTabsTool.h"
 #include "Assets/MAssetRegistry.h"
 #include "Builds/Library/FEditorBuilds.h"
-#include "CommandPalette/UI/SCommandPalette.h"
+#include "CommandBar/MCommandBarTool.h"
 #include "Commands/Library/FAuthoringCommands.h"
 #include "Commands/Library/FWorldCommands.h"
 #include "Common/Library/FAssetPlacement.h"
@@ -85,17 +85,16 @@ void MEditor::RegisterEditCommands()
     };
     Commands->Register(MoveTemp(HistoryCommand));
 
-    FCommandDesc PaletteCommand("palette.open", "Search or Run");
-    PaletteCommand.Category = "Edit";
-    PaletteCommand.Description = "Opens the palette, which finds assets, commands, settings, panels and entities.";
-    PaletteCommand.Shortcut = "Ctrl K";
-    PaletteCommand.Inputs.Add(FCommandInput::MakeOptional("search", "text", "What to search for, such as \"@Crate\""));
-    PaletteCommand.Run = [this](const MCommandArguments& Arguments)
+    FCommandDesc BarCommand("bar.open", "Search or Run");
+    BarCommand.Category = "Edit";
+    BarCommand.Description = "Opens the command bar, which finds assets, commands, settings, panels and entities. Backtick opens it too.";
+    BarCommand.Inputs.Add(FCommandInput::MakeOptional("search", "text", "What to search for, such as \"@Crate\""));
+    BarCommand.Run = [this](const MCommandArguments& Arguments)
     {
-        GetTool<SCommandPalette>().Open(Arguments.GetArgumentOr("search", ""));
+        GetTool<MCommandBarTool>().Open(Arguments.GetArgumentOr("search", ""));
         return FCommandResult();
     };
-    Commands->Register(MoveTemp(PaletteCommand));
+    Commands->Register(MoveTemp(BarCommand));
 }
 
 TResult<FCommandResult> MEditor::RunUndo()
@@ -493,7 +492,7 @@ TResult<FCommandResult> MEditor::RunOpenAsset(const MCommandArguments& Arguments
     const TResult<FAssetEntry> Entry = Application->GetSubsystem<MAssetRegistry>().Resolve(Arguments.GetArgument("asset"));
     ENGINE_RETURN_IF_ERROR(Entry);
     const FString Id = Entry->Id.ToString();
-    GetTool<SCommandPalette>().NoteOpened(Entry->Id);
+    GetTool<MCommandBarTool>().NoteOpened(Entry->Id);
     if (Entry->Type != FWorldAssetTypes::Scene && Entry->Type != FWorldAssetTypes::Prefab)
     {
         return Commands->Run("asset.view", MCommandArguments().SetArgument("asset", Id), EChangeSource::Editor);

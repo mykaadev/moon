@@ -1,6 +1,6 @@
-# The suggestions open while a person types, and the keyboard stays in the console
+# The rows show while a person types; running a line closes the bar
 script.wait --frames=6
-script.key `
+script.mouse --at=1440,16
 script.wait --frames=4
 script.type editor.FlySp
 script.wait --frames=4
@@ -10,6 +10,8 @@ script.key Return
 script.wait --frames=4
 script.expect --setting=editor.FlySpeed --value=1234
 # Tab completes the name, and typing goes on
+script.mouse --at=1440,16
+script.wait --frames=4
 script.type editor.FlySp
 script.wait --frames=4
 script.key Tab
@@ -19,12 +21,10 @@ script.wait --frames=4
 script.key Return
 script.wait --frames=4
 script.expect --setting=editor.FlySpeed --value=2345
-# So does a click on the suggestion
-script.type editor.FlySp
+# A whole typed line runs too
+script.mouse --at=1440,16
 script.wait --frames=4
-script.mouse --at=90,572
-script.wait --frames=4
-script.type 3456
+script.type editor.FlySpeed 3456
 script.wait --frames=4
 script.key Return
 script.wait --frames=4

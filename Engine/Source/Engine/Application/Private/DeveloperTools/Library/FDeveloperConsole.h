@@ -19,27 +19,6 @@ public: // Functions
     /** Removes the stat and exposure commands */
     static void Stop(FDeveloperConsoleData& Data, class MApplication& Application);
 
-    /** Opens or closes the strip on the toggle key and updates suggestions; call once per frame */
-    static void Update(FDeveloperConsoleData& Data, class MApplication& Application);
-
-    /** Takes what the input field holds now; Before is what it held before the frame's typing */
-    static void SetInput(FDeveloperConsoleData& Data, FStringView Input, FStringView Before);
-
-    /** Runs what is typed, and clears the input */
-    static void Submit(FDeveloperConsoleData& Data, class MApplication& Application);
-
-    /** Closes the strip */
-    static void Close(FDeveloperConsoleData& Data);
-
-    /** Puts the suggestion Index into the input */
-    static void PickSuggestion(FDeveloperConsoleData& Data, int32 Index);
-
-    /** Tab completes, Up and Down choose a suggestion or walk the history */
-    [[nodiscard]] static TOptional<FString> OnFieldKey(FDeveloperConsoleData& Data, class MApplication& Application, EUIFieldKey Key);
-
-    /** Marks the input's focus request as handled */
-    static void FocusHandled(FDeveloperConsoleData& Data);
-
     /** True while the stats corner shows */
     [[nodiscard]] static bool IsStatsShown(const FDeveloperConsoleData& Data);
 

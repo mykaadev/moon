@@ -3,26 +3,13 @@
 #include "CoreMinimal.h"
 #include "UI/UITypes.h"
 
-// What a row of the palette stands for
-enum class EPaletteKind : uint8
+// One row of the command bar
+struct FCommandBarItem final
 {
-    Asset,   // Id: the asset's id; opens it
-    Command, // Id: the command's id; runs it
-    Setting, // Id: the setting's name; shows it in Settings
-    Section, // Id: the name of a section of Settings; shows it
-    Panel,   // Id: the panel's id; shows it
-    Entity,  // Id: the entity's reference; selects and frames it
-    Line,    // Id: the typed line; runs it
-    Text,    // Id: text that takes the place of the typed line
-};
+    /** What it stands for, which its source reads, such as "Command" or "Asset" */
+    FName Kind;
 
-// One row of the palette
-struct FPaletteItem final
-{
-    /** What it stands for */
-    EPaletteKind Kind = EPaletteKind::Command;
-
-    /** What choosing it uses, as EPaletteKind says */
+    /** What choosing it uses, as its kind says */
     FString Id;
 
     /** Its name */
@@ -33,6 +20,9 @@ struct FPaletteItem final
 
     /** Its keys */
     FString Key;
+
+    /** The line Tab writes for it, or empty to go by its kind */
+    FString Fill;
 
     /** A line about it, for its tooltip */
     FString Tip;
@@ -57,4 +47,17 @@ struct FPaletteItem final
 
     /** Its place among the matches, lower first */
     int32 Rank = 0;
+};
+
+// The kinds of rows the command bar itself runs
+struct FCommandBarKinds final
+{
+    /** Id: a command's id; runs it */
+    static constexpr FName Command = FName("Command");
+
+    /** Id: a typed line; runs it */
+    static constexpr FName Line = FName("Line");
+
+    /** Id: text that takes the place of the typed line */
+    static constexpr FName Text = FName("Text");
 };

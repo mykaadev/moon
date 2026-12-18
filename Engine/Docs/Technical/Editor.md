@@ -44,11 +44,11 @@ A panel can also float over the window. Drag its tab out, or right-click the tab
 | Maximize | Fills the whole window. The same button, or a double click on the title bar, brings it back. |
 | Close | Closes it. In a dialog, this is **Cancel**. |
 
-To open a closed panel, use the **Window** menu. It opens floating; drag its title onto a dock to dock it. **Lights**, **Physics**, **Tests** and the other tools are in **Window > Debug**. In **Lights** and **Physics**, click a row to select its entity, or double-click it to see it in the viewport. To open **History**, select **Edit > Undo History**. To open **Scenes**, press `Ctrl K` and run `panel.show --panel=Scene.Scenes`.
+To open a closed panel, use the **Window** menu. It opens floating; drag its title onto a dock to dock it. **Lights**, **Physics**, **Tests** and the other tools are in **Window > Debug**. In **Lights** and **Physics**, click a row to select its entity, or double-click it to see it in the viewport. To open **History**, select **Edit > Undo History**. To open **Scenes**, search **Scenes** in the top bar.
 
 ## Find anything
 
-Press `Ctrl K` and type. One search finds assets, commands, settings, panels and entities. `Enter` opens the chosen row, or runs it.
+Click **Search or run** in the top bar and type. One search finds assets, commands, settings, panels and entities. `Enter` opens the chosen row, or runs it. A game opens the same bar with `` ` ``, the key below Escape; the editor leaves that key to you.
 
 | Type | To search |
 | --- | --- |
@@ -267,7 +267,7 @@ If the editor or the computer stops during a move, the next start takes the move
 The editor copies unsaved work to `Saved/Autosave.toml` of the project every 2 minutes, and before each Play. It never writes over your scenes.
 
 1. Open the project again after a crash. The editor lists the unsaved work.
-2. Press `Enter` to restore it, or select **Discard Unsaved Work**. To decide later, close the question: press `Ctrl K` and run **Restore Unsaved Work** to see it again.
+2. Press `Enter` to restore it, or select **Discard Unsaved Work**. To decide later, close the question: search **Restore Unsaved Work** in the top bar to see it again.
 3. Save when you are happy with it. `Ctrl Z` takes the restored work away again.
 
 To change how often, set **Autosave Interval** in Settings. With two editors on one project, only the first one copies.
@@ -306,7 +306,6 @@ To change a shortcut, open **Edit > Settings > Keyboard Shortcuts**, click its k
 | `Ctrl Alt Z`, `Ctrl Alt Y` | The selection before, the selection after |
 | `Ctrl G`, `Ctrl Shift G` | Group, ungroup |
 | `Ctrl Shift N` | Create an entity |
-| `Ctrl K` | Find an asset, a command, a setting, a panel or an entity |
 | `Ctrl ,` | Settings |
 | **Viewport** | |
 | `Q`, `W`, `E`, `R` | Select, move, rotate, scale |
@@ -343,7 +342,7 @@ To change a shortcut, open **Edit > Settings > Keyboard Shortcuts**, click its k
 
 ## Add a command
 
-A command is a new function of the editor. It has a name in the `Ctrl K` list, works in the console, and can have a menu item and a shortcut.
+A command is a new function of the editor. It has a name in the top bar's search, runs as a typed line, and can have a menu item and a shortcut.
 
 Register it in the module class of your game. If you have that class already, add only the function `Register`:
 
@@ -486,7 +485,7 @@ Editor.RunCommand("entity.create", MCommandArguments().SetArgument("name", "Rock
 | Type | Responsibility |
 | --- | --- |
 | `MEditor` | Holds the open documents, the selection and the tools |
-| `MEditorTool` | The base of each tool: it registers its panels and commands, removes them when it goes, and can update each frame and draw bars and dialogs over the panels (`DrawOverlay`). Some tools have no panel, such as the menu bar, the status bar, the command palette, the builds and the copies of unsaved work |
+| `MEditorTool` | The base of each tool: it registers its panels and commands, removes them when it goes, and can update each frame and draw bars and dialogs over the panels (`DrawOverlay`). Some tools have no panel, such as the menu bar, the status bar, the command bar, the builds and the copies of unsaved work |
 | `MEditorTools` | The registry of the tools, which editor modules fill in `Register` |
 | `MEditorContext` | What a panel can ask of the editor: commands, undo, the selection, the documents |
 | `FMainWindow` | Makes the menus of the top bar |

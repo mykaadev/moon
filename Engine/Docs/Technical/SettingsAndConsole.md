@@ -1,19 +1,19 @@
 # Settings and Console
 
-A setting is a value with a name that you can change without a new build, such as `r.VSync`. You change it in a file, on the command line, or in the console while the game runs. The console also runs commands, such as `slomo 0.5`.
+A setting is a value with a name that you can change without a new build, such as `r.VSync`. You change it in a file, on the command line, or in the command bar while the game runs. The command bar also runs commands, such as `slomo 0.5`.
 
 ## Change a setting
 
-### In the console
+### In the command bar
 
-1. Run the game and press the grave accent key, below Escape.
+1. Run the game and press the grave accent key, below Escape. In the editor, click **Search or run** in the top bar.
 2. Type the name of the setting and a value, then press Enter. A list shows the names that fit: `Tab` takes the chosen one, and `Up` and `Down` choose another.
 
 ```text
 r.VSync false
 ```
 
-The change ends when the game closes. The console is in Debug and Development builds only.
+The change ends when the game closes. The command bar is in Debug and Development builds only. What a line prints also goes to the **Output Log**.
 
 | Type this | To do this |
 | --- | --- |
@@ -23,9 +23,9 @@ The change ends when the game closes. The console is in Debug and Development bu
 | `cvars r.` | List the settings that start with `r.` |
 | `help` | List the commands |
 
-Tab completes a name. The up and down arrow keys show the lines that you typed before.
+Tab completes a name. In an empty bar, the up arrow brings back the last line, and the list shows the lines you ran lately.
 
-To see all settings in a table, open **Window > Debug > Console Variables** in the editor. Its button **Save Changes to User** keeps your console changes for the next run.
+To see all settings in a table, open **Window > Debug > Console Variables** in the editor. Its button **Save Changes to User** keeps your changes from the command bar for the next run.
 
 ### In a file
 

@@ -4,8 +4,6 @@
 
     #include "Application/MApplication.h"
     #include "Console/MConsole.h"
-    #include "Input/MInput.h"
-    #include "Misc/Library/FBuild.h"
     #include "Profiling/Library/FTrace.h"
     #include "Settings/MSettings.h"
 
@@ -40,7 +38,6 @@ void FDeveloperConsole::Start(FDeveloperConsoleData& Data, MApplication& Applica
     };
     Console.RegisterCommand(MoveTemp(HideStats));
 
-    Console.Print(FString::Format("{} \xC2\xB7 {} \xC2\xB7 console ready. Type help.", Application.GetTitle(), FBuild::GetConfigurationName()), EConsoleTone::Muted);
     Data.bStarted = true;
 }
 
@@ -55,102 +52,6 @@ void FDeveloperConsole::Stop(FDeveloperConsoleData& Data, MApplication& Applicat
     Console.UnregisterCommand("stat unit");
     Console.UnregisterCommand("stat none");
     Data.bStarted = false;
-}
-
-void FDeveloperConsole::Update(FDeveloperConsoleData& Data, MApplication& Application)
-{
-    Data.bJustOpened = false;
-    if (Data.ToggleKey.IsSet() && Application.GetSubsystem<MInput>().WasKeyPressed(Data.ToggleKey.GetValue()))
-    {
-        Data.bOpen = !Data.bOpen;
-        Data.bJustOpened = Data.bOpen;
-        Data.bFocusInput = Data.bOpen;
-    }
-
-    // The suggestions follow what was typed by the last frame, so Tab completes what the user sees
-    if (Data.bOpen)
-    {
-        Data.Suggestions = Application.GetConsole().GetSuggestions(Data.Input, FDeveloperConsoleData::MaxSuggestions);
-        Data.SelectedSuggestion = FMath::Clamp(Data.SelectedSuggestion, 0, FMath::Max(Data.Suggestions.Num() - 1, 0));
-    }
-}
-
-void FDeveloperConsole::SetInput(FDeveloperConsoleData& Data, FStringView Input, FStringView Before)
-{
-    // The key that opened the console does not type into it
-    if (Data.bJustOpened)
-    {
-        Data.Input = FString(Before);
-        return;
-    }
-    if (Input != Data.Input)
-    {
-        Data.SelectedSuggestion = 0;
-    }
-    Data.Input = FString(Input);
-}
-
-void FDeveloperConsole::Submit(FDeveloperConsoleData& Data, MApplication& Application)
-{
-    Application.GetConsole().Execute(Data.Input);
-    Data.Input.Clear();
-    Data.HistoryIndex = -1;
-    Data.SelectedSuggestion = 0;
-    Data.bFocusInput = true;
-}
-
-void FDeveloperConsole::Close(FDeveloperConsoleData& Data)
-{
-    Data.bOpen = false;
-}
-
-void FDeveloperConsole::PickSuggestion(FDeveloperConsoleData& Data, int32 Index)
-{
-    if (!Data.Suggestions.IsValidIndex(Index))
-    {
-        return;
-    }
-    Data.Input = Data.Suggestions[Index].Completion;
-    Data.SelectedSuggestion = 0;
-    Data.bFocusInput = true;
-}
-
-TOptional<FString> FDeveloperConsole::OnFieldKey(FDeveloperConsoleData& Data, MApplication& Application, EUIFieldKey Key)
-{
-    if (Key == EUIFieldKey::Tab)
-    {
-        if (Data.Suggestions.IsEmpty())
-        {
-            return {};
-        }
-        const FString Completion = Data.Suggestions[Data.SelectedSuggestion].Completion;
-        Data.SelectedSuggestion = 0;
-        return Completion;
-    }
-
-    // With suggestions, Up and Down choose among them; without, they walk the history
-    if (!Data.Suggestions.IsEmpty())
-    {
-        Data.SelectedSuggestion = FMath::Clamp(Data.SelectedSuggestion + (Key == EUIFieldKey::Up ? -1 : 1), 0, Data.Suggestions.Num() - 1);
-        return {};
-    }
-    const TArray<FString>& History = Application.GetConsole().GetHistory();
-    if (Key == EUIFieldKey::Up && Data.HistoryIndex + 1 < History.Num())
-    {
-        ++Data.HistoryIndex;
-        return History[Data.HistoryIndex];
-    }
-    if (Key == EUIFieldKey::Down && Data.HistoryIndex >= 0)
-    {
-        --Data.HistoryIndex;
-        return Data.HistoryIndex >= 0 ? History[Data.HistoryIndex] : FString();
-    }
-    return {};
-}
-
-void FDeveloperConsole::FocusHandled(FDeveloperConsoleData& Data)
-{
-    Data.bFocusInput = false;
 }
 
 bool FDeveloperConsole::IsStatsShown(const FDeveloperConsoleData& Data)

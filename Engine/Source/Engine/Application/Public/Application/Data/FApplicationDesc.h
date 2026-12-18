@@ -95,8 +95,8 @@ struct FApplicationDesc final
     /** False when the client draws the world itself, as the editor's viewport does */
     bool bDrawWorld = true;
 
-    /** The key that opens the console in Debug and Development builds, or empty for none */
-    TOptional<EKey> ConsoleKey = EKey::Grave;
+    /** The key that opens the command bar in Debug and Development builds, or empty for none */
+    TOptional<EKey> CommandBarKey = EKey::Grave;
 
     /** The base name of the user's panel layout and settings files; the title when empty */
     FString UserFileName;

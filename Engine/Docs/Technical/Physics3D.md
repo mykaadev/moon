@@ -296,7 +296,7 @@ void MPatrol::OnOriginShifted(const FVector& Offset)
 
 ## Debug
 
-In the editor, open **Show** in the viewport and turn on **Static Colliders**, **Moving Bodies** or **Triggers**. In a game, open the console and type `show colliders`, `show bodies` or `show triggers`. `show contacts` and `show velocities` also help.
+In the editor, open **Show** in the viewport and turn on **Static Colliders**, **Moving Bodies** or **Triggers**. In a game, open the command bar and type `show colliders`, `show bodies` or `show triggers`. `show contacts` and `show velocities` also help.
 
 The **Physics** panel lists each body with its type, shape and speed, and if it is awake. Its **Contacts** tab lists what touches now. Open it with **Window > Debug > Physics**.
 

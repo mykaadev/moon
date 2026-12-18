@@ -111,7 +111,7 @@ You can also add components and child entities to an instance.
 | Return one value to the value of the prefab | Right-click the property and select **Revert to**, followed by the name of the prefab |
 | Return the entity to the prefab | Select **Revert to Prefab** in **Details** |
 | Give all your overrides to the prefab | Select **Apply to Prefab** in **Details** |
-| See all instances and their overrides | Press `Ctrl K` and run `panel.show --panel=Scene.PrefabInstances` |
+| See all instances and their overrides | Search **Prefab Instances** in the top bar |
 | Disconnect an instance from its prefab | Select **Unpack Prefab** in **Details** |
 
 You cannot delete an entity or a component that comes from the prefab. Turn the entity off instead.

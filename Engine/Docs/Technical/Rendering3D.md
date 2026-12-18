@@ -119,7 +119,7 @@ You can add up to seven copies. The engine uses the simplest one that looks the 
 
 The `r.LodError` setting controls how much error is acceptable, in pixels. The default is 1. A higher value is faster and less exact. A value of 0 always draws the full mesh.
 
-To see which level each mesh uses, type `show lod` in the console.
+To see which level each mesh uses, type `show lod` in the command bar.
 
 ### Move a part of a model
 

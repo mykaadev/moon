@@ -533,6 +533,9 @@ public: // Functions
     /** Starts a dialog like BeginDialog at the window's top, without padding; a click beside it closes it */
     [[nodiscard]] static bool BeginTopDialog(FStringView Id);
 
+    /** Starts a dialog like BeginTopDialog whose Pivot, such as its top right, sits At a point of the window */
+    [[nodiscard]] static bool BeginTopDialog(FStringView Id, FVector2 At, FVector2 Pivot);
+
     /** Ends BeginDialog */
     static void EndDialog();
 

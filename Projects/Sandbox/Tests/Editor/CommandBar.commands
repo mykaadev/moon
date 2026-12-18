@@ -1,17 +1,17 @@
-# One search finds everything, with the keys a person presses
+# One bar finds everything: a click on the top bar opens it
 scene.open --scene=Scenes/Rendering/LightReference
 script.wait --frames=6
 # An entity by its name: Enter selects it
-script.key Ctrl K
+script.mouse --at=1440,16
 script.wait --frames=4
 script.type @crate
 script.wait --frames=4
-capture.screenshot --file=Palette/Entities.png --panel=window
+capture.screenshot --file=CommandBar/Entities.png --panel=window
 script.key Return
 script.wait --frames=4
 script.expect --selected=Crate
 # A panel, and the arrow keys choose among the rows
-script.key Ctrl K
+script.mouse --at=1440,16
 script.wait --frames=4
 script.type history
 script.wait --frames=4
@@ -19,23 +19,23 @@ script.key Return
 script.wait --frames=6
 script.expect --front=Scene.History
 # A command by part of its name, or by the first letters of its words
-script.key Ctrl K
+script.mouse --at=1440,16
 script.wait --frames=4
 script.type >none
 script.wait --frames=4
-capture.screenshot --file=Palette/Commands.png --panel=window
+capture.screenshot --file=CommandBar/Commands.png --panel=window
 script.key Return
 script.wait --frames=4
 script.expect --selected=Crate --missing
 # A command that needs a value waits for it in the search
 select Crate
-script.key Ctrl K
+script.mouse --at=1440,16
 script.wait --frames=4
 script.type >entity.rename
 script.wait --frames=4
 script.key Return
 script.wait --frames=4
-capture.screenshot --file=Palette/Line.png --panel=window
+capture.screenshot --file=CommandBar/Line.png --panel=window
 script.type Box
 script.wait --frames=4
 script.key Return
@@ -44,7 +44,7 @@ script.expect --entity=Box
 edit.undo
 script.expect --entity=Crate
 # Up brings the last line back; Escape clears it, and Escape again closes
-script.key Ctrl K
+script.mouse --at=1440,16
 script.wait --frames=4
 script.key Up
 script.wait --frames=4
@@ -52,17 +52,17 @@ script.key Return
 script.wait --frames=4
 script.expect --entity=Box
 edit.undo
-script.key Ctrl K
+script.mouse --at=1440,16
 script.wait --frames=4
 script.type zzz
 script.wait --frames=2
 script.key Escape
 script.wait --frames=4
-capture.screenshot --file=Palette/Open.png --panel=window
+capture.screenshot --file=CommandBar/Open.png --panel=window
 script.key Escape
 script.wait --frames=4
 # An asset opens
-script.key Ctrl K
+script.mouse --at=1440,16
 script.wait --frames=4
 script.type /locallights
 script.wait --frames=4
@@ -70,11 +70,25 @@ script.key Return
 script.wait --frames=20
 script.expect --entity=Crate --missing
 # A setting opens in Settings
-script.key Ctrl K
+script.mouse --at=1440,16
 script.wait --frames=4
 script.type snap loc
 script.wait --frames=4
-capture.screenshot --file=Palette/Setting.png --panel=window
+capture.screenshot --file=CommandBar/Setting.png --panel=window
 script.key Return
 script.wait --frames=8
 script.expect --front=Editor.ProjectSettings
+# A console command runs from it, Escape closes it, and backtick does not open it in the editor
+script.mouse --at=1440,16
+script.wait --frames=4
+script.type stat fps
+script.wait --frames=4
+script.key Return
+script.wait --frames=4
+script.key Escape
+script.wait --frames=4
+script.key Escape
+script.wait --frames=4
+script.key `
+script.wait --frames=4
+capture.screenshot --file=CommandBar/Closed.png --panel=window

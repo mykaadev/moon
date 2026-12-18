@@ -26,11 +26,8 @@ private:
     /** Draws Play and its options, and Step and Stop while the game plays */
     void DrawPlayControls(float EndWidth);
 
-    /** Draws the end of the bar, EndWidth pixels wide, with a palette button PaletteWidth wide */
-    void DrawBarEnd(const FToolbarView& Bar, float EndWidth, float PaletteWidth);
-
-    /** Draws the field-like button that opens the command palette, Width pixels wide */
-    void DrawPaletteButton(float Width);
+    /** Draws the end of the bar, EndWidth pixels wide, with the command bar BarWidth wide */
+    void DrawBarEnd(const FToolbarView& Bar, float EndWidth, float BarWidth);
 
     /** Opens a dialog the library asked for, and draws the dialogs */
     void DrawDialogs();

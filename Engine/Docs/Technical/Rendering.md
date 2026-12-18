@@ -187,7 +187,7 @@ if (MDebugDraw* const Debug = World.FindSubsystem<MDebugDraw>())
 }
 ```
 
-A category is off at the start. To see it, type `show ai.paths` in the console, or turn on **AI Paths** in the **Show** menu of the viewport.
+A category is off at the start. To see it, type `show ai.paths` in the command bar, or turn on **AI Paths** in the **Show** menu of the viewport.
 
 A shape stays until the next fixed step. To keep it longer, give a number of seconds as the last argument.
 A mode with `BarOrder` above 0 is also a button on the viewport's bar. Categories with `bCollision` switch together with the viewport's **Collision** toggle.

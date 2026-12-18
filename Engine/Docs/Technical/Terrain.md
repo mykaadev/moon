@@ -92,7 +92,7 @@ The chunks are child entities. The engine makes them again when you change a set
 
 ## Debug
 
-Type `show areas` in the console to see the outline of each hole. `show colliders` draws the collision of the ground. If the ground does not appear, read the log. It tells you the cause.
+Type `show areas` in the command bar to see the outline of each hole. `show colliders` draws the collision of the ground. If the ground does not appear, read the log. It tells you the cause.
 
 ## Limits
 

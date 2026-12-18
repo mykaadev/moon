@@ -192,7 +192,7 @@ TResult<void> MApplication::StartUI()
     UIContext = NewUIContext.StealValue();
 
     // The keys of the developer tools reach the input while the UI has the keyboard
-    const TOptional<EKey> DeveloperKeys[] = {Desc.DeveloperKey, Desc.ConsoleKey};
+    const TOptional<EKey> DeveloperKeys[] = {Desc.DeveloperKey, Desc.CommandBarKey};
     TArray<EKey> ToolKeys;
     for (const TOptional<EKey>& Key : DeveloperKeys)
     {
@@ -210,6 +210,15 @@ TResult<void> MApplication::StartUI()
     UIContext->SetDefaultLayout(Desc.DefaultLayout);
     UIContext->ApplyCommandLine(Desc.CommandLine);
     return Renderer->StartUI();
+}
+
+SCommandBar* MApplication::GetCommandBar()
+{
+#if !ENGINE_BUILD_SHIPPING
+    return DeveloperTools.IsValid() ? &DeveloperTools->GetCommandBar() : nullptr;
+#else
+    return nullptr;
+#endif
 }
 
 MApplication::~MApplication()

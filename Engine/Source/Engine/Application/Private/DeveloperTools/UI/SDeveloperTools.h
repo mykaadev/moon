@@ -1,5 +1,6 @@
 #pragma once
 
+#include "CommandBar/UI/SCommandBar.h"
 #include "CoreMinimal.h"
 #include "DeveloperTools/Data/FDeveloperToolsData.h"
 #include "DeveloperTools/UI/SDeveloperConsole.h"
@@ -11,8 +12,8 @@
 class SDeveloperTools final
 {
 public: // Functions
-    /** The overlay of InApplication, shown and hidden by InToggleKey, with the console on InConsoleKey */
-    SDeveloperTools(class MApplication& InApplication, TOptional<EKey> InToggleKey, TOptional<EKey> InConsoleKey);
+    /** The overlay of InApplication, shown and hidden by InToggleKey, with the command bar on InBarKey */
+    SDeveloperTools(class MApplication& InApplication, TOptional<EKey> InToggleKey, TOptional<EKey> InBarKey);
 
     /** Starts the developer tools the description asks for; null when it turns them off */
     [[nodiscard]] static TUniquePtr<SDeveloperTools> Create(class MApplication& Application, const struct FApplicationDesc& Desc);
@@ -23,8 +24,11 @@ public: // Functions
     SDeveloperTools(const SDeveloperTools&) = delete;
     SDeveloperTools& operator=(const SDeveloperTools&) = delete;
 
-    /** Shows or hides the overlay on its key, and draws the menu bar and console */
+    /** Shows or hides the overlay on its key, and draws the menu bar, the command bar and the stats */
     void Update();
+
+    /** The command bar */
+    [[nodiscard]] SCommandBar& GetCommandBar() { return CommandBar; }
 
 private:
     /** Adds the panels and starts the console and Insights */
@@ -40,7 +44,10 @@ private: // Variables
     /** The overlay's state, which only the FDeveloperTools library writes */
     FDeveloperToolsData Data;
 
-    /** The console and the Console Variables panel */
+    /** The command bar */
+    SCommandBar CommandBar;
+
+    /** The stats corner and the Console Variables panel */
     SDeveloperConsole Console;
 
     /** The Insights panel */

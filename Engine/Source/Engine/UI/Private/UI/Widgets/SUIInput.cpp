@@ -279,6 +279,7 @@ int32 SUI::FindKey(FStringView Name)
         {",", ImGuiKey_Comma},
         {"[", ImGuiKey_LeftBracket},
         {"]", ImGuiKey_RightBracket},
+        {"`", ImGuiKey_GraveAccent},
     };
     for (const FNamedKey& Named : NamedKeys)
     {

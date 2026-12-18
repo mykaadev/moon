@@ -8,7 +8,7 @@ Use them to find out why something looks wrong or draws slowly.
 
 In the editor, click a mode in the bar at the top of the viewport: **Lit**, **Unlit**, **Wireframe**, **Lighting**, or **Complexity**. The **Show** menu has the rest, and all the overlays.
 
-In a game, press the `` ` `` key to open the console, and type a command:
+In a game, press the `` ` `` key to open the command bar, and type a command:
 
 | Command | Effect |
 |---|---|

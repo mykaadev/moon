@@ -1,23 +1,28 @@
 #pragma once
 
-#include "Assets/FAssetId.h"
-#include "CommandPalette/CommandPaletteTypes.h"
+#include "CommandBar/CommandBarTypes.h"
 #include "CoreMinimal.h"
 
-// The command palette's state
-struct FPaletteData final
+// The command bar's state
+struct FCommandBarData final
 {
-    /** True when the palette must open in the next frame */
+    /** True while the bar takes typing and shows its rows */
+    bool bOpen = false;
+
+    /** True when the bar must open in the next frame */
     bool bOpenNext = false;
 
     /** True when the search must take the keyboard */
     bool bFocusSearch = false;
 
+    /** True when opening the bar freed the mouse, so closing gives it back */
+    bool bFreedMouse = false;
+
     /** The search text */
     FString Query;
 
     /** The rows of the search, found again only when it changes */
-    TArray<FPaletteItem> Items;
+    TArray<FCommandBarItem> Items;
 
     /** True when the rows must be found again */
     bool bStale = true;
@@ -34,9 +39,10 @@ struct FPaletteData final
     /** The lines that ran from here, newest first */
     TArray<FString> Lines;
 
-    /** The assets that were opened, newest first */
-    TArray<FAssetId> Recent;
+    /** What the last run said, and whether it failed */
+    FString Message;
+    bool bMessageFailed = false;
 
-    /** True once Recent was read from the user's file */
-    bool bRecentRead = false;
+    /** When the message came, from FSystem::GetMonotonicNanoseconds */
+    uint64 MessageTime = 0;
 };

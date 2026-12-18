@@ -5,7 +5,7 @@
 #include "Autosave/MAutosaveTool.h"
 #include "Builds/MBuildsTool.h"
 #include "Builds/UI/SShareGamePanel.h"
-#include "CommandPalette/UI/SCommandPalette.h"
+#include "CommandBar/MCommandBarTool.h"
 #include "ContentBrowserPanel/UI/SContentBrowserPanel.h"
 #include "DataEditor/MDataAssetEditor.h"
 #include "DebugDrawPanel/UI/SDebugDrawPanel.h"
@@ -53,7 +53,7 @@ public: // Functions
         MEditorTools& Tools = Registries.GetRegistry<MEditorTools>();
         RegisterTool<MMainWindowTool>(Tools);
         RegisterTool<SEditorStatusBar>(Tools);
-        RegisterTool<SCommandPalette>(Tools);
+        RegisterTool<MCommandBarTool>(Tools);
         RegisterTool<MImportDialogTool>(Tools);
         RegisterTool<MSceneDialogsTool>(Tools);
         RegisterTool<MAutosaveTool>(Tools);

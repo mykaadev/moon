@@ -10,10 +10,9 @@
     #include "UI/MUIContext.h"
     #include "UI/Widgets/SUI.h"
 
-SDeveloperConsole::SDeveloperConsole(MApplication& InApplication, TOptional<EKey> InToggleKey)
+SDeveloperConsole::SDeveloperConsole(MApplication& InApplication)
     : Application(InApplication)
 {
-    Data.ToggleKey = InToggleKey;
 }
 
 SDeveloperConsole::~SDeveloperConsole()
@@ -48,98 +47,10 @@ void SDeveloperConsole::Stop()
 
 void SDeveloperConsole::Update()
 {
-    FDeveloperConsole::Update(Data, Application);
-    if (Data.bOpen)
-    {
-        DrawConsole();
-    }
     if (FDeveloperConsole::IsStatsShown(Data))
     {
         DrawStats();
     }
-}
-
-void SDeveloperConsole::DrawConsole()
-{
-    // A see-through strip over the top half of the game, with an accent edge below
-    const FVector2 WorkPosition = SUI::GetWorkPosition();
-    const FVector2 WorkSize = SUI::GetWorkSize();
-    const float Height = FMath::Max(WorkSize.Y * 0.52f, SUI::Scaled(220.0f));
-    ConsoleBottom = WorkPosition.Y + Height;
-    SUI::BeginOverlay("Console", WorkPosition, FVector2(WorkSize.X, Height), EUIOverlay::Strip, true);
-    const float InputHeight = SUI::GetItemSpacing().Y * 3.0f + SUI::Scaled(2.0f) + SUI::GetFieldHeight(EUIFont::Mono) + SUI::Scaled(2.0f);
-    SUI::BeginLog("Output", FVector2(0.0f, SUI::GetAvailableSize().Y - InputHeight), EUILog::Plain);
-    for (const FConsoleLine& Line : Application.GetConsole().GetLines())
-    {
-        SUI::LogLine(Line.Text, GetLineTone(Line.Tone));
-    }
-    SUI::EndLog(true);
-
-    // The input line: a rule above it, the prompt and the field
-    SUI::Separator();
-    SUI::Space(2.0f);
-    SUI::Indent(10.0f);
-    {
-        const SUIFontScope Mono(EUIFont::Mono);
-        SUI::AlignToFields();
-        SUI::Text("\xE2\x80\xBA", EUITone::Accent);
-    }
-    SUI::SameLine(8.0f);
-    const FString Before = Data.Input;
-    FString Input = Data.Input;
-    const EUIFieldEvent Event = SUI::CommandField("Input", Input, "Type a command or variable. Tab completes, \xE2\x86\x91 \xE2\x86\x93 history", Data.bFocusInput,
-        [this](EUIFieldKey Key)
-    {
-        return FDeveloperConsole::OnFieldKey(Data, Application, Key);
-    });
-    SUI::Unindent(10.0f);
-    FDeveloperConsole::FocusHandled(Data);
-    FDeveloperConsole::SetInput(Data, Input, Before);
-    if (Event == EUIFieldEvent::Submitted)
-    {
-        FDeveloperConsole::Submit(Data, Application);
-    }
-    else if (Event == EUIFieldEvent::Cancelled)
-    {
-        FDeveloperConsole::Close(Data);
-    }
-    SUI::EndOverlay();
-
-    if (Data.bOpen && !Data.Suggestions.IsEmpty())
-    {
-        DrawSuggestions(WorkPosition.Y + Height);
-    }
-}
-
-void SDeveloperConsole::DrawSuggestions(float Top)
-{
-    // Under the typed text, in the columns name, type, value and description
-    static constexpr FUIColumn Columns[] = {FUIColumn::Fixed("Name", 170.0f), FUIColumn::Fixed("Type", 70.0f), FUIColumn::Fixed("Value", 70.0f), FUIColumn::Stretched("Description")};
-    const float Width = FMath::Min(SUI::Scaled(520.0f), SUI::GetWorkSize().X - SUI::Scaled(34.0f));
-    SUI::BeginOverlay("ConsoleSuggestions", FVector2(SUI::GetWorkPosition().X + SUI::Scaled(24.0f),
-        Top - SUI::Scaled(2.0f)), FVector2(Width, 0.0f), EUIOverlay::Popup, true);
-    if (SUI::BeginTable("Suggestions", Columns, SUI::GetTableHeight(Data.Suggestions.Num(), false), false))
-    {
-        for (int32 Index = 0; Index < Data.Suggestions.Num(); ++Index)
-        {
-            const FConsoleSuggestion& Suggestion = Data.Suggestions[Index];
-            SUI::TableRow();
-            SUI::TableColumn();
-            if (SUI::SelectableRow(Suggestion.Label, Index == Data.SelectedSuggestion))
-            {
-                FDeveloperConsole::PickSuggestion(Data, Index);
-            }
-            SUI::TextMono(Suggestion.Label);
-            SUI::TableColumn();
-            SUI::TextInFont(Suggestion.Type, EUIFont::MonoSmall, EUITone::Code);
-            SUI::TableColumn();
-            SUI::TextMono(Suggestion.Value, EUITone::Warning);
-            SUI::TableColumn();
-            SUI::TextInFont(Suggestion.Description, EUIFont::Small, EUITone::Faint);
-        }
-        SUI::EndTable();
-    }
-    SUI::EndOverlay();
 }
 
 void SDeveloperConsole::DrawStats()
@@ -153,8 +64,8 @@ void SDeveloperConsole::DrawStats()
     }
     Width += SUI::Scaled(18.0f);
 
-    // The top-right corner of the game, between the docked panels and below the console
-    const float Top = FMath::Max(SUI::GetCentralPosition().Y, Data.bOpen ? ConsoleBottom : 0.0f);
+    // The top-right corner of the game, between the docked panels
+    const float Top = SUI::GetCentralPosition().Y;
     const FVector2 Position = FVector2(SUI::GetCentralPosition().X + SUI::GetCentralSize().X - Width - SUI::Scaled(10.0f), Top + SUI::Scaled(10.0f));
     SUI::BeginOverlay("Stats", Position, FVector2(Width, 0.0f), EUIOverlay::Corner, false);
     for (const FString& Line : Lines)
@@ -313,20 +224,6 @@ void SDeveloperConsole::DrawValueEditor(const FSettingInfo& Setting)
     {
         Apply(Text);
     }
-}
-
-EUITone SDeveloperConsole::GetLineTone(EConsoleTone Tone)
-{
-    switch (Tone)
-    {
-    case EConsoleTone::Normal:  return EUITone::Muted;
-    case EConsoleTone::Input:   return EUITone::Normal;
-    case EConsoleTone::Muted:   return EUITone::Faint;
-    case EConsoleTone::Success: return EUITone::Ok;
-    case EConsoleTone::Warning: return EUITone::Warning;
-    case EConsoleTone::Error:   return EUITone::Error;
-    }
-    return EUITone::Normal;
 }
 
 EUITone SDeveloperConsole::GetLayerTone(ESettingLayer Layer)

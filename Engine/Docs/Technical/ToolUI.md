@@ -177,7 +177,7 @@ The title bar has minimize, maximize and close. `DialogButtons` reads the close 
 
 The UI inspector records each widget that is drawn: its type, its box, its state, the style tokens that it reads, and the file and line that drew it. It records only while its panel is open.
 
-1. In the console, type `ui.inspect` to open the **UI Inspector** panel.
+1. In the command bar, type `ui.inspect` to open the **UI Inspector** panel.
 2. Type `ui.inspect --at=120,48` to pick the widget at that point. The command names it and the windows and containers that hold it.
 3. Add `--file=Widget.txt` to write each of them with its box, state, style tokens and line of code.
 4. Type `ui.inspect` again to close it.
@@ -194,7 +194,7 @@ The **Style** section lists the tokens that the shown widget reads, such as `Acc
 
 From the console: `ui.style --token=Accent --value=#FF66AA` changes a token, `ui.style --token=Accent` resets it, and `ui.style` resets all. Tokens are the properties of `FUIColors` and `FUIMetrics`, found by name.
 
-To open the line of code, click **Open Code**, click the line in the facts, or press Ctrl Shift O (the `ui.code` command). For a game widget, this is its line in the `.widget` file. The setting `ui.CodeEditor` names the code editor as a command line, where `{File}` and `{Line}` stand for the line. The default is `code --goto {File}:{Line}`. Set your own in your user settings, or in the console for this run. Put quotes around a program with spaces in its path, such as `"C:\Program Files\MyEditor\editor.exe" --line {Line} {File}`. Without that program, the file opens in the program that Windows uses for it.
+To open the line of code, click **Open Code**, click the line in the facts, or press Ctrl Shift O (the `ui.code` command). For a game widget, this is its line in the `.widget` file. The setting `ui.CodeEditor` names the code editor as a command line, where `{File}` and `{Line}` stand for the line. The default is `code --goto {File}:{Line}`. Set your own in your user settings, or in the command bar for this run. Put quotes around a program with spaces in its path, such as `"C:\Program Files\MyEditor\editor.exe" --line {Line} {File}`. Without that program, the file opens in the program that Windows uses for it.
 
 A panel that reads a key that is also a command's shortcut calls `SUI::HoldShortcut` with the keys each frame. A panel that takes the whole keyboard, such as a flying viewport, calls `SUI::HoldShortcuts`. The command then does not run, so Esc ends a pick and does not stop play. `SUI::FindPressedCommand` finds the command whose shortcut was pressed. The editor runs it, and in a game the developer overlay runs it, so Ctrl Shift C and Ctrl Shift O also work in games.
 
@@ -300,7 +300,8 @@ The colors are saved in `Colors.toml`, in the folder of your user settings, as t
 | `MUIPanelRegistry` | Holds all panels |
 | `MUIContext` | Owns the UI and its layouts |
 | `MUIWidgetRecorder` | Records the widgets of each frame for the UI inspector |
-| `SDeveloperTools` | Shows the panels on top of a game, with the menu bar and the console |
+| `SDeveloperTools` | Shows the panels on top of a game, with the menu bar and the command bar |
+| `SCommandBar`, `MCommandBarSource` | The one command bar; a source adds rows, such as the editor's assets and entities |
 | `MStatsTool`, `MOutputLogTool` | Session subsystems that add the Stats and Output Log panels |
 | `MEditorTool` | The base of a tool of the editor, which registers its panels |
 

@@ -72,6 +72,9 @@ public: // Functions
     /** The console: its commands, the engine's and the game's, and its output */
     [[nodiscard]] MConsole& GetConsole() { return Console; }
 
+    /** The command bar of the developer tools; null in Shipping or without them */
+    [[nodiscard]] class SCommandBar* GetCommandBar();
+
     /** The modules linked into the program that have startup code, in dependency order */
     [[nodiscard]] const TArray<TUniquePtr<class MModule>>& GetModules() const { return Modules; }
 
