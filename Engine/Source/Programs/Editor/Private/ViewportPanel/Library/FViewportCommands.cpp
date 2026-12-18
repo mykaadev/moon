@@ -127,7 +127,7 @@ void FViewportCommands::RegisterLooks(MEditorTool& Tool, FViewportData& Data, ME
     };
     Tool.RegisterCommand(MoveTemp(ModeCommand));
 
-    FCommandDesc FocusCommand("view.focus", "Frame");
+    FCommandDesc FocusCommand("view.focus", "Frame Selection");
     FocusCommand.Category = "Viewport";
     FocusCommand.Description = "Moves the view smoothly until the selected entities fill it.";
     FocusCommand.Shortcut = "F";
@@ -142,7 +142,7 @@ void FViewportCommands::RegisterLooks(MEditorTool& Tool, FViewportData& Data, ME
     };
     RegisterViewCommand(Tool, Data, Editor, MoveTemp(FocusCommand));
 
-    FCommandDesc PlaneCommand("view.plane", "2D Plane");
+    FCommandDesc PlaneCommand("view.plane", "Look at 2D Plane");
     PlaneCommand.Category = "Viewport";
     PlaneCommand.Description = "Looks at the scene's 2D plane without perspective: from the top for a top-down scene, from "
                                "the front for a side view.";
@@ -278,10 +278,9 @@ void FViewportCommands::RegisterEdits(MEditorTool& Tool, FViewportData& Data, ME
     };
     Tool.RegisterCommand(MoveTemp(FloorCommand));
 
-    FCommandDesc CameraCommand("view.cameraFromView", "Camera from View");
+    FCommandDesc CameraCommand("view.cameraFromView", "Add Camera Here");
     CameraCommand.Category = "Viewport";
-    CameraCommand.Description =
-        "Adds a camera entity that sees what the view sees, with the same lens, and selects it.";
+    CameraCommand.Description = "Adds a camera that sees what the view sees, and selects it.";
     CameraCommand.CanRun = [&Editor]()
     {
         return Editor.CanEdit();
@@ -292,7 +291,7 @@ void FViewportCommands::RegisterEdits(MEditorTool& Tool, FViewportData& Data, ME
     };
     RegisterViewCommand(Tool, Data, Editor, MoveTemp(CameraCommand));
 
-    FCommandDesc SpaceCommand("view.space", "Toggle Gizmo Space");
+    FCommandDesc SpaceCommand("view.space", "Switch Gizmo: World / Local");
     SpaceCommand.Category = "Viewport";
     SpaceCommand.Description = "Switches the gizmo's handles between the world's axes and the selection's own.";
     SpaceCommand.Run = [&Data](const MCommandArguments&)
@@ -306,10 +305,9 @@ void FViewportCommands::RegisterEdits(MEditorTool& Tool, FViewportData& Data, ME
 
 void FViewportCommands::RegisterPiloting(MEditorTool& Tool, FViewportData& Data, MEditor& Editor)
 {
-    FCommandDesc PilotCommand("view.pilot", "Pilot Camera");
+    FCommandDesc PilotCommand("view.pilot", "Look Through Camera");
     PilotCommand.Category = "Viewport";
-    PilotCommand.Description = "Looks through a camera entity: the view takes its place and lens, and moving or zooming "
-                               "the view moves the camera, one undo step per move.";
+    PilotCommand.Description = "Moving the view moves the camera; each move is an undo step.";
     PilotCommand.Inputs.Add(FCommandInput::MakeOptional("entity", "entity", "The camera; left out, the selection"));
     PilotCommand.CanRun = [&Editor]()
     {
@@ -321,7 +319,7 @@ void FViewportCommands::RegisterPiloting(MEditorTool& Tool, FViewportData& Data,
     };
     RegisterViewCommand(Tool, Data, Editor, MoveTemp(PilotCommand));
 
-    FCommandDesc StopCommand("view.stopPiloting", "Stop Piloting");
+    FCommandDesc StopCommand("view.stopPiloting", "Stop Looking Through Camera");
     StopCommand.Category = "Viewport";
     StopCommand.Description = "Stops looking through the piloted camera; it stays where the view left it.";
     StopCommand.CanRun = [&Data]()
@@ -344,10 +342,10 @@ TResult<FCommandResult> FViewportCommands::RunPilot(FViewportData& Data, MEditor
     ENGINE_RETURN_IF_ERROR(Found);
     if (!Found->IsValid() || !Found->HasComponent<FCameraComponent>() || !Found->HasComponent<FTransformComponent>())
     {
-        return MakeError("Piloting needs an entity with a Camera and a Transform.");
+        return MakeError("Looking through a camera needs an entity with a Camera and a Transform.");
     }
     FViewportEdits::Pilot(Data, Editor, *Found);
-    return FCommandResult(FString::Format("Piloting '{}': moving the view moves it.", Found->GetName()));
+    return FCommandResult(FString::Format("Looking through '{}': moving the view moves it.", Found->GetName()));
 }
 
 void FViewportCommands::RegisterViewCommand(MEditorTool& Tool, FViewportData& Data, MEditor& Editor, FCommandDesc Command)

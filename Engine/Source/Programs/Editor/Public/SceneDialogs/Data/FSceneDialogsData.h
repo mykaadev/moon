@@ -22,7 +22,7 @@ struct FSceneDialogsData final
     /** What both this editor and another program changed, which the "Changed on disk" dialog shows */
     FUnsavedSummary Conflicts;
 
-    /** The name typed in Save Scene as */
+    /** The name typed in Save Scene As */
     FString Name;
 
     /** The scene chosen in Open Scene */

@@ -3,7 +3,7 @@ asset.references --asset=Bricks
 script.wait --frames=5
 script.expect --front=Editor.References
 capture.screenshot --file=ReferenceViewer/Material.png --panel=Editor.References
-script.mouse --panel=Editor.References --at=215,40
+script.mouse --panel=Editor.References --at=246,40
 script.wait --frames=5
 script.mouse --panel=Editor.References --at=1120,145
 script.wait --frames=5

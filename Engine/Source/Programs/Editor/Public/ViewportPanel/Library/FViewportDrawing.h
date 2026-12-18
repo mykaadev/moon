@@ -39,7 +39,7 @@ public: // Functions
     [[nodiscard]] static FPlayOverlayView GetPlayOverlay(const FViewportData& Data, class MEditor& Editor);
 
 private:
-    /** The line that says how the game plays: ejected, paused, a prefab simulated or the game played */
+    /** The line that says how the game plays: view freed, paused, a prefab simulated or the game played */
     [[nodiscard]] static FStringView GetBanner(class MEditor& Editor);
 
     /** The sprites of World on the shown world's plane, sorted for drawing */

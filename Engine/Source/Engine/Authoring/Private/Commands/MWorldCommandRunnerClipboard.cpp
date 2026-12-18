@@ -158,7 +158,7 @@ void MWorldCommandRunner::RegisterClipboardCommands(MCommands& Commands, const T
 
     FCommandDesc Paste("edit.paste", "Paste");
     Paste.Category = "Edit";
-    Paste.Description = "Makes the copied entities again, with new ids, where they were or beside what stands there, or under --parent.";
+    Paste.Description = "Makes the copied entities again, with new ids, where they were or beside what stands there, or under a chosen parent.";
     Paste.Shortcut = "Ctrl V";
     Paste.Inputs = {FCommandInput::MakeOptional("parent", "entity", "The entity to paste under")};
     FAuthoringCommands::RegisterEdit(Commands, MoveTemp(Paste), Runner->Context,

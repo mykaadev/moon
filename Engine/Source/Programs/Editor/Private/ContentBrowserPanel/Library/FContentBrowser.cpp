@@ -223,7 +223,7 @@ void FContentBrowser::AddNewItems(TArray<FMenuItem>& Items, const FContentBrowse
 {
     // What goes into the shown folder; a module's folder takes nothing
     const bool bOwn = !Editor.IsPlaying() && FContentBrowserSteps::IsInFolder(Data.Folder, FContentBrowserSteps::ProjectRoot);
-    FMenuItem Folder = FMenus::Action("New Folder", EContentAction::NewFolder, false, bOwn, {}, "command: folder.create");
+    FMenuItem Folder = FMenus::Action("New Folder", EContentAction::NewFolder, false, bOwn, {}, "Makes an empty folder here.");
     for (const FContentKeyView& Key : GetKeys(Editor))
     {
         if (Key.Action == EContentAction::NewFolder)

@@ -10,7 +10,7 @@
 SPrefabInstancesPanel::SPrefabInstancesPanel(MEditor& InEditor)
     : MEditorTool(InEditor), Editor(InEditor)
 {
-    FUIPanelDesc InstancesPanel(FEditorPanels::PrefabInstances, "Instances");
+    FUIPanelDesc InstancesPanel(FEditorPanels::PrefabInstances, "Prefab Instances");
     InstancesPanel.Group = FUIPanelGroups::Scene;
     InstancesPanel.bMainSection = true;
     InstancesPanel.bListed = false;
@@ -93,7 +93,7 @@ void SPrefabInstancesPanel::DrawInstance(const FPrefabInstanceView& Instance, in
     if (Instance.bInOpenScene)
     {
         SUI::SameLine();
-        if (SUI::Button(FString::Format("Select##Instance{}", Index), EUIButton::Ghost))
+        if (SUI::Button(FString::Format("Select Instance##Instance{}", Index), EUIButton::Ghost))
         {
             FPrefabInstances::Select(Data, Editor, Index);
         }
@@ -127,16 +127,16 @@ void SPrefabInstancesPanel::DrawOverrides(const FPrefabInstanceView& Instance, i
         SUI::TableColumn();
         SUI::TextInFont(Override.InstanceValue, EUIFont::MonoSmall, EUITone::Code);
         SUI::TableColumn();
-        if (SUI::Button(FString::Format("Revert##Override{}_{}", Index, Row), EUIButton::Outline))
+        if (SUI::Button(FString::Format("Revert to Prefab##Override{}_{}", Index, Row), EUIButton::Outline))
         {
             FPrefabInstances::Revert(Data, Editor, Index, Row);
         }
-        SUI::Tooltip("Takes the prefab's value back. command: prefab.revert --path");
+        SUI::Tooltip("Revert to Prefab\nTakes the prefab's value back.");
         SUI::SameLine();
         if (SUI::Button(FString::Format("Apply to Prefab##Override{}_{}", Index, Row), EUIButton::Outline))
         {
             FPrefabInstances::Apply(Data, Editor, Index, Row);
         }
-        SUI::Tooltip("Makes this the prefab's value for every instance that did not override it. command: prefab.apply --path");
+        SUI::Tooltip("Apply to Prefab\nEvery instance that kept this value changes too.");
     }
 }

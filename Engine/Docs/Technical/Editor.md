@@ -29,14 +29,14 @@ A small window with the moon shows at once. It names the step that the editor is
 | **Physics** | See each body, and what touches now. Use it while the game plays. |
 | **Reference Viewer** | See what an asset uses, and what uses it, before you delete it |
 | **Tests** | Run the tests of your game, and see why one failed |
-| **Debug Draw** | Draw colliders, light ranges and more over the scene. **None** turns all of it off. |
+| **Debug Draw** | Draw colliders, light ranges and more over the scene. **Hide All** turns all of it off. |
 | An asset's tab | Look at a mesh or a sound. Cut a texture into sprites. Change a flipbook, a material, the keys of an input file, the values of a data file or the widgets of a game screen. Double-click the asset in the **Content Browser**. |
 
 Each open asset has its own tab beside the **Viewport**. `Ctrl Tab` shows the next tab. `Ctrl W`, the cross or a middle click closes one.
 
 Drag the tab of a panel to move the panel. To keep your arrangement, use **Window > Layout > Save Layout As…**. To go back to the first one, use **Window > Layout > Reset to Default**.
 
-A panel can also float over the window. Drag its tab out, or right-click the tab and select **Float**. Each floating window and dialog has three buttons:
+A panel can also float over the window. Drag its tab out, or right-click the tab and select **Float Panel**. Each floating window and dialog has three buttons:
 
 | Button | What it does |
 | --- | --- |
@@ -44,7 +44,7 @@ A panel can also float over the window. Drag its tab out, or right-click the tab
 | Maximize | Fills the whole window. The same button, or a double click on the title bar, brings it back. |
 | Close | Closes it. In a dialog, this is **Cancel**. |
 
-To open a closed panel, use the **Window** menu. **Lights**, **Physics**, **Tests** and the other tools are in **Window > Debug**. In **Lights** and **Physics**, click a row to select its entity, or double-click it to see it in the viewport. To open **History**, select **Edit > Undo History…**. To open **Scenes**, press `Ctrl K` and run `panel.show --panel=Scene.Scenes`.
+To open a closed panel, use the **Window** menu. **Lights**, **Physics**, **Tests** and the other tools are in **Window > Debug**. In **Lights** and **Physics**, click a row to select its entity, or double-click it to see it in the viewport. To open **History**, select **Edit > Undo History**. To open **Scenes**, press `Ctrl K` and run `panel.show --panel=Scene.Scenes`.
 
 ## Find anything
 
@@ -61,7 +61,7 @@ A command that needs a value waits for it: type the value and press `Enter`. `Up
 
 ## Look around
 
-The view button in the viewport toolbar changes between the perspective view and **2D Plane**. Both show the same scene: the 2D view looks straight at it and never turns.
+The view button in the viewport toolbar changes between the perspective view and **Look at 2D Plane**. Both show the same scene: the 2D view looks straight at it and never turns.
 
 ### In 3D
 
@@ -151,7 +151,7 @@ Press `End` to put the selected entity on the floor below it.
 ### Change components
 
 1. Select an entity.
-2. In **Details**, click **Add**, type part of a name, such as `light`, and press `Enter`.
+2. In **Details**, click **Add Component**, type part of a name, such as `light`, and press `Enter`.
 3. Change its values.
 
 The fields for an asset and for an entity open the same kind of list. The arrow keys move in it, and `Esc` closes it.
@@ -167,7 +167,7 @@ The menu on a component's header does the same for all its values:
 
 ### Put a camera where you look
 
-Use **Camera from View** to make a camera at your view. To move a camera that exists, right-click it and select **Pilot**. The camera then follows your view until you click **Stop Piloting**.
+Use **Add Camera Here** to make a camera at your view. To move a camera that exists, right-click it and select **Look Through Camera**. The camera then follows your view until you click **Stop Looking Through Camera**.
 
 ### Copy and delete
 
@@ -176,7 +176,7 @@ Use `Ctrl X`, `Ctrl C`, `Ctrl V`, `Ctrl D` and `Del`. You cannot delete one enti
 ## Play
 
 1. Press `Alt P`. The game plays in the viewport.
-2. Press `F8`, or click **Eject** in the top bar, to move the view freely while the game runs. Do it again to go back to the game.
+2. Press `F8`, or click **Free the View** in the top bar, to move the view freely while the game runs. Do it again to go back to the game.
 3. Press `Esc` to stop.
 
 The editor plays a copy of the scene. When you stop, all changes that the game made are gone.
@@ -187,11 +187,11 @@ The editor plays a copy of the scene. When you stop, all changes that the game m
 2. Press `Esc`. A notice shows what you changed.
 3. Press **Keep**. The scene takes your values, as one undo step.
 
-The notice goes after 12 seconds. **Keep Play Changes** in the menu next to **Play** does the same until you play again. It keeps only values. Entities and components that you add or remove while playing are gone.
+The notice goes after 12 seconds. **Keep Changes Made While Playing** in the menu next to **Play** does the same until you play again. It keeps only values. Entities and components that you add or remove while playing are gone.
 
-While you play, **Pause** and **Step** in the top bar help you look at one moment.
+While you play, **Pause** and **Step One Frame** in the top bar help you look at one moment.
 
-The menu next to **Play** also has **Play from Here** and **Time Scale**.
+The menu next to **Play** also has **Play from Here** and **Game Speed**.
 
 ### Play after a code change
 
@@ -228,11 +228,11 @@ You can close the panel while the tests run. The status bar shows how far they a
 
 ## Share your game
 
-1. Open the menu to the right of **Build & Run** and select **Share Game**.
+1. Open the menu to the right of **Build & Run Game** and select **Share Game**.
 2. Wait for the five steps: check, build, pack, try and zip.
-3. Select **Open Folder** and send the zip.
+3. Select **Show Shared Game** and send the zip.
 
-A step that fails says why. **Show Where** opens the place to fix it.
+A step that fails says why. **Show the Problem** opens the place to fix it.
 
 | To change | Go to **Edit > Settings** |
 | --- | --- |
@@ -249,11 +249,11 @@ If another program changes the files of an open scene or prefab, such as a versi
 
 | Button | Effect |
 | --- | --- |
-| **Save Mine** | Saves the objects that you changed over the files, and takes all other changes from the disk |
-| **Reload from Disk** | Opens the files again. You lose your changes in these documents |
+| **Overwrite with My Changes** | Saves the objects that you changed over the files, and takes all other changes from the disk |
+| **Discard Mine and Reload** | Opens the files again. You lose your changes in these documents |
 | **Cancel** | Saves nothing |
 
-After **Save Mine** or **Reload from Disk**, the undo history of a document that opened again is empty.
+After **Overwrite with My Changes** or **Discard Mine and Reload**, the undo history of a document that opened again is empty.
 
 `Ctrl Z` and `Ctrl Y` undo and redo. Each tab has its own history.
 
@@ -266,7 +266,7 @@ If the editor or the computer stops during a move, the next start takes the move
 The editor copies unsaved work to `Saved/Autosave.toml` of the project every 2 minutes, and before each Play. It never writes over your scenes.
 
 1. Open the project again after a crash. The editor lists the unsaved work.
-2. Press `Enter` to restore it, or select **Discard**. To decide later, close the question: press `Ctrl K` and run **Restore Unsaved Work** to see it again.
+2. Press `Enter` to restore it, or select **Discard Unsaved Work**. To decide later, close the question: press `Ctrl K` and run **Restore Unsaved Work** to see it again.
 3. Save when you are happy with it. `Ctrl Z` takes the restored work away again.
 
 To change how often, set **Autosave Interval** in Settings. With two editors on one project, only the first one copies.
@@ -287,7 +287,7 @@ A setting has no undo step. Its reset button gives back the default.
 
 ## Keyboard shortcuts
 
-To change a shortcut, open **Edit > Settings… > Keyboard Shortcuts**, click its keys and press new ones.
+To change a shortcut, open **Edit > Settings > Keyboard Shortcuts**, click its keys and press new ones.
 
 | Keys | What they do |
 | --- | --- |
@@ -337,7 +337,7 @@ To change a shortcut, open **Edit > Settings… > Keyboard Shortcuts**, click it
 
 ## Settings
 
-**Edit > Settings…** shows the settings of the project and of the editor. **Write to** selects who gets a change: all persons on the project, one platform, or only you. The settings of the editor are always only for you. Refer to [Settings and Console](SettingsAndConsole.md).
+**Edit > Settings** shows the settings of the project and of the editor. **Write to** selects who gets a change: all persons on the project, one platform, or only you. The settings of the editor are always only for you. Refer to [Settings and Console](SettingsAndConsole.md).
 
 ## Add a command
 

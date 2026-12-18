@@ -11,10 +11,9 @@
 
 void FProjectSettings::RegisterCommands(MEditorTool& Tool, FProjectSettingsData& Data, MEditor& Editor)
 {
-    FCommandDesc Open = FCommandDesc("settings.open", "Settings\xE2\x80\xA6");
+    FCommandDesc Open = FCommandDesc("settings.open", "Settings");
     Open.Category = "Edit";
-    Open.Description = "Opens Settings on a section, such as --section=Rendering or "
-                       "--section=\"Keyboard Shortcuts\".";
+    Open.Description = "Opens the settings of the project and of the editor.";
     Open.Shortcut = "Ctrl ,";
     Open.Inputs = {FCommandInput::MakeOptional("section", "text", "The section to show; left out, General"),
         FCommandInput::MakeOptional("search", "text", "Shows only the settings with this in their name")};

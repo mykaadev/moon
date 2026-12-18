@@ -59,8 +59,8 @@ void SWidgetEditor::DrawList(FVector2 Size)
     SUI::BeginRegion("WidgetEditor.List", Size, true);
     SUI::TextInFont("Widgets", EUIFont::Strong);
     SUI::SameLine();
-    SUI::AlignRight(SUI::GetButtonWidth("Add", EUIIcon::Plus));
-    if (SUI::Button("Add", EUIButton::Ghost, EUIIcon::Plus))
+    SUI::AlignRight(SUI::GetButtonWidth("Add Widget", EUIIcon::Plus));
+    if (SUI::Button("Add Widget", EUIButton::Ghost, EUIIcon::Plus))
     {
         OpenMenu = AddMenuId;
     }

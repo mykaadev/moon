@@ -31,7 +31,7 @@ A **style** is a font, a size and a color with a name. A **widget** file is a sc
 
 4. Go back to the `UI` folder, select **New > Widget**, and call it `Hud` too.
 5. Double-click it, and select `Hud` in **Styles**, below **Screen**.
-6. Click **Add** and select **Text**. Set its values:
+6. Click **Add Widget** and select **Text**. Set its values:
 
 | Field | Value |
 | --- | --- |

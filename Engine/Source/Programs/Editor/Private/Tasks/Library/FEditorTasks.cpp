@@ -25,7 +25,7 @@ void FEditorTasks::RegisterCommands(MEditorTool& Tool, MEditor& Editor)
     FCommandDesc CancelCommand("task.cancel", "Cancel Background Task");
     CancelCommand.Category = "Task";
     CancelCommand.Description =
-        "Stops the background task numbered --id; left out, stops every task that can be stopped.";
+        "Stops a background task, or every task that can be stopped.";
     CancelCommand.Inputs.Add(
         FCommandInput::MakeOptional("id", "number", "The task's number, as task.list prints it"));
     CancelCommand.Run = [&Editor](const MCommandArguments& Arguments)

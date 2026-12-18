@@ -31,12 +31,12 @@ void SRecoveryDialog::Draw(FAutosaveData& Data, MEditor& Editor)
 
     // Enter restores; no key throws the work away
     SUI::Space(12.0f);
-    SUI::AlignRight(SUI::GetButtonWidth("Restore") + SUI::GetButtonWidth("Discard") + SUI::GetItemSpacing().X);
-    const bool bRestore = SUI::Button("Restore", EUIButton::Primary) || SUI::IsShortcutPressed("Enter", true);
-    SUI::Tooltip("Restore (Enter)\nOpens what was open, with the unsaved work. The files stay as they are until you save.");
+    SUI::AlignRight(SUI::GetButtonWidth("Restore Unsaved Work") + SUI::GetButtonWidth("Discard Unsaved Work") + SUI::GetItemSpacing().X);
+    const bool bRestore = SUI::Button("Restore Unsaved Work", EUIButton::Primary) || SUI::IsShortcutPressed("Enter", true);
+    SUI::Tooltip("Restore Unsaved Work (Enter)\nOpens what was open, with the unsaved work. The files stay as they are until you save.");
     SUI::SameLine();
-    const bool bDiscard = SUI::Button("Discard", EUIButton::Danger);
-    SUI::Tooltip("Discard\nThrows the unsaved work away and keeps the files as saved.");
+    const bool bDiscard = SUI::Button("Discard Unsaved Work", EUIButton::Danger);
+    SUI::Tooltip("Discard Unsaved Work\nDeletes the recovered copy. This cannot be undone.");
     const bool bLater = SUI::WasDialogClosed();
     if (bRestore || bDiscard || bLater)
     {

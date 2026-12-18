@@ -26,9 +26,9 @@ void FEditorBuilds::RegisterCommands(MEditorTool& Tool, MEditor& Editor)
         return !IsBuilding(Editor);
     };
 
-    FCommandDesc RunCommand("build.run", "Build & Run");
+    FCommandDesc RunCommand("build.run", "Build & Run Game");
     RunCommand.Category = "Build";
-    RunCommand.Description = "Builds the game with the chosen configuration, then starts it in its own window.";
+    RunCommand.Description = "Builds the game (can take minutes), then opens it in its own window.";
     RunCommand.Shortcut = "Ctrl F5";
     RunCommand.CanRun = CanBuild;
     RunCommand.Run = [&Editor](const MCommandArguments&)
@@ -302,7 +302,7 @@ void FEditorBuilds::ReadLines(TArray<FString>& Errors, TArrayView<const FString>
 void FEditorBuilds::NotifyShared(MEditor& Editor)
 {
     FUINotifyAction Action;
-    Action.Label = "Open Folder";
+    Action.Label = "Show Shared Game";
     Action.Run = [&Editor]()
     {
         if (const TResult<void> Opened = OpenShareFolder(Editor); Opened.IsError())

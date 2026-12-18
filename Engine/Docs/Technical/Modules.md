@@ -19,7 +19,7 @@ Source/Weather/
 
 ## Make a module
 
-To give a project its first module, select **Development > Add C++ Code** in the editor. A second one is useful when a part of your game becomes large, or when you want to use it in another project.
+To give a project its first module, select **Development > Add C++ Code and Restart** in the editor. A second one is useful when a part of your game becomes large, or when you want to use it in another project.
 
 1. In your project, make the folder `Source/Weather`.
 
@@ -69,7 +69,7 @@ To give a project its first module, select **Development > Add C++ Code** in the
 
 5. To use `FRainComponent` in your game module, add `"Weather"` to the `Dependencies` of the game module.
 
-6. Build the project. In the editor, **Add** in the **Details** panel shows the new component. To learn more about components, refer to [World](World.md) and [Properties](Reflection.md).
+6. Build the project. In the editor, **Add Component** in the **Details** panel shows the new component. To learn more about components, refer to [World](World.md) and [Properties](Reflection.md).
 
 ## Use another module
 
@@ -355,7 +355,7 @@ The command-line program of a project uses the same order. Refer to [Command Lin
 
 | Problem | Cause |
 | --- | --- |
-| **Add** in **Details** does not show your component | `Register` does not register it, or the editor is not built again |
+| **Add Component** in **Details** does not show your component | `Register` does not register it, or the editor is not built again |
 | The module class never runs | The file does not have the name `Private/M<Module>Module.cpp`, or `IMPLEMENT_MODULE` is missing |
 | "Weather uses 'Wrld', which does not exist. Did you mean 'World'?" | The name in `Weather.cs` is incorrect |
 | "Weather uses 'EditorFramework', which only editors have." | A runtime module uses an editor module. Move the code to an editor module, or make the class an `EditorModule`. |

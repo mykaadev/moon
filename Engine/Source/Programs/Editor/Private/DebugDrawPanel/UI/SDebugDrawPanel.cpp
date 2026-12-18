@@ -28,17 +28,17 @@ void SDebugDrawPanel::Draw()
         SUI::Text("This editor draws nothing over the scene.", EUITone::Faint);
         return;
     }
-    const float Buttons = SUI::GetButtonWidth("All") + SUI::GetButtonWidth("None") + SUI::GetItemSpacing().X * 2.0f;
+    const float Buttons = SUI::GetButtonWidth("Show All") + SUI::GetButtonWidth("Hide All") + SUI::GetItemSpacing().X * 2.0f;
     SUI::SetNextWidth(SUI::GetAvailableSize().X - Buttons);
     (void)SUI::SearchBox("DebugDraw.Search", Search, "Search");
     SUI::SameLine();
-    if (SUI::Button("All"))
+    if (SUI::Button("Show All"))
     {
         FDebugToggles::SetAll(Editor, true);
     }
     SUI::Tooltip("Draw every kind");
     SUI::SameLine();
-    if (SUI::Button("None"))
+    if (SUI::Button("Hide All"))
     {
         FDebugToggles::SetAll(Editor, false);
     }

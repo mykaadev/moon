@@ -40,7 +40,7 @@ struct FUnsavedSummary final
     FString List;
 };
 
-// What a name typed in Save Scene as gives: whether it can be used, and the line under the field
+// What a name typed in Save Scene As gives: whether it can be used, and the line under the field
 struct FSceneNameCheck final
 {
     /** True when the name can be used */

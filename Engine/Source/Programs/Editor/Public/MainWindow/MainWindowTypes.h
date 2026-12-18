@@ -20,7 +20,7 @@ enum class EMainWindowAction : uint8
     NewScene,         // A new scene
     ShowOpenScene,    // The open-scene dialog
     SaveAll,          // Saves every open document
-    ShowSaveAs,       // The Save Scene as dialog
+    ShowSaveAs,       // The Save Scene As dialog
     FocusPanel,       // Shows the panel whose id is Value
     TogglePanel,      // Closes the panel whose id is Value when it is in front, otherwise shows it
     AddComponent,     // Opens the Details' menu of components to add
@@ -57,7 +57,7 @@ struct FPlayControlsView final
     bool bPlaying = false;
 };
 
-// The end of the bar: Save, the configuration, Build & Run
+// The end of the bar: Save, the configuration, Build & Run Game
 struct FToolbarView final
 {
     /** Save, with the count of unsaved changes */
@@ -72,7 +72,7 @@ struct FToolbarView final
     /** The build configuration with its menu arrow */
     FString Configuration;
 
-    /** Build & Run, or Cancel Build */
+    /** Build & Run Game, or Cancel Build */
     FString BuildLabel;
 
     /** Whether a build runs */

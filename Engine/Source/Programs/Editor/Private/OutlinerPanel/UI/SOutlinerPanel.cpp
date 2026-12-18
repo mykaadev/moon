@@ -268,7 +268,7 @@ void SOutlinerPanel::DrawEntityRow(const FOutlinerEntityView& Row, int32 Depth)
 
     // Visible in the viewport: an eye that hides it there, in the editor only
     const FUIColors& Colors = SUI::GetStyle().Colors;
-    if (SUI::IconButton(Row.bHidden ? EUIIcon::EyeOff : EUIIcon::Eye, "Visible in viewport (editor only)",
+    if (SUI::IconButton(Row.bHidden ? EUIIcon::EyeOff : EUIIcon::Eye, Row.bHidden ? "Show in Editor\nOnly hides it here; the game still draws it." : "Hide in Editor\nOnly hides it here; the game still draws it.",
             Row.bHidden ? Colors.TextMuted : Colors.TextFaint))
     {
         FOutliner::ToggleHidden(Editor, Row.Entity);
@@ -376,7 +376,7 @@ void SOutlinerPanel::DrawScenes()
         FOutliner::NewScene(Editor);
     }
     SUI::SameLine();
-    if (SUI::Button("Save Scene as\xE2\x80\xA6", EUIButton::Ghost))
+    if (SUI::Button("Save Scene As\xE2\x80\xA6", EUIButton::Ghost))
     {
         FOutliner::SaveSceneAs(Editor);
     }

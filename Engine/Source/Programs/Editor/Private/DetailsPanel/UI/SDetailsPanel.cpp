@@ -129,6 +129,15 @@ void SDetailsPanel::DrawMoreButton()
     }
 }
 
+void SDetailsPanel::SameLineIfFits(FStringView Label)
+{
+    SUI::SameLine(4.0f);
+    if (SUI::GetAvailableSize().X < SUI::GetButtonWidth(Label))
+    {
+        SUI::Space(0.0f);
+    }
+}
+
 void SDetailsPanel::DrawPrefabBar(const FDetailsHeaderView& Header)
 {
     SUI::Tag(Header.PrefabTag, EUITone::Code);
@@ -140,27 +149,27 @@ void SDetailsPanel::DrawPrefabBar(const FDetailsHeaderView& Header)
         SUI::TextInFont(Header.PartOf, EUIFont::Small, EUITone::Faint);
     }
     const SUIDisabledScope Disabled(!Header.bCanUsePrefab);
-    if (SUI::Button("Browse to Asset", EUIButton::Ghost))
+    SameLineIfFits("Show in Content Browser");
+    if (SUI::Button("Show in Content Browser", EUIButton::Ghost))
     {
         (void)Editor.RunCommand("content.browse");
     }
-    SUI::SameLine(4.0f);
-    if (SUI::Button("Revert", EUIButton::Ghost))
+    if (SUI::Button("Revert to Prefab", EUIButton::Ghost))
     {
         FDetails::RevertToPrefab(Editor);
     }
     SUI::Tooltip(Header.RevertTooltip);
     if (Header.bCanApply)
     {
-        SUI::SameLine(4.0f);
-        if (SUI::Button("Apply", EUIButton::Secondary))
+        SameLineIfFits("Apply to Prefab");
+        if (SUI::Button("Apply to Prefab", EUIButton::Secondary))
         {
             SMenuList::Notify(FDetails::ApplyToPrefab(Editor));
         }
-        SUI::Tooltip("Write this instance's values into the prefab; every other instance follows them where it did not change a value");
+        SUI::Tooltip("Apply to Prefab\nChanges the prefab and every instance that kept its value.");
     }
-    SUI::SameLine(4.0f);
-    if (SUI::Button("Unpack", EUIButton::Ghost))
+    SameLineIfFits("Unpack Prefab");
+    if (SUI::Button("Unpack Prefab", EUIButton::Ghost))
     {
         FDetails::Unpack(Editor);
     }
@@ -170,7 +179,7 @@ void SDetailsPanel::DrawPrefabBar(const FDetailsHeaderView& Header)
 void SDetailsPanel::DrawToolBar()
 {
     // The search, and Add with its menu
-    const float AddWidth = SUI::GetButtonWidth("Add", EUIIcon::Plus);
+    const float AddWidth = SUI::GetButtonWidth("Add Component", EUIIcon::Plus);
     SUI::SetNextWidth(SUI::GetAvailableSize().X - AddWidth - SUI::GetItemSpacing().X);
     FString Search = FDetails::GetSearch(Data);
     if (SUI::SearchBox("Properties", Search, "Search properties"))
@@ -178,7 +187,7 @@ void SDetailsPanel::DrawToolBar()
         FDetails::SetSearch(Data, Search);
     }
     SUI::SameLine();
-    if (SUI::Button("Add", EUIButton::Secondary, EUIIcon::Plus) || Data.bOpenAddMenu)
+    if (SUI::Button("Add Component", EUIButton::Secondary, EUIIcon::Plus) || Data.bOpenAddMenu)
     {
         Data.bOpenAddMenu = false;
         SUI::OpenPopupMenu("AddComponent");
@@ -228,7 +237,7 @@ void SDetailsPanel::DrawComponents(const FDetailsComponentsView& View)
 
 bool SDetailsPanel::DrawComponentHeader(const FDetailsComponentView& Block)
 {
-    if (SUI::IconButton(Block.bFolded ? EUIIcon::ChevronRight : EUIIcon::ChevronDown, Block.bFolded ? "Show its properties" : "Fold it"))
+    if (SUI::IconButton(Block.bFolded ? EUIIcon::ChevronRight : EUIIcon::ChevronDown, Block.bFolded ? "Expand" : "Collapse"))
     {
         FDetails::ToggleFolded(Data, Block.Key);
     }

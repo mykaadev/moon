@@ -25,7 +25,7 @@ In this guide, you make a new project called *CoinPilot* and open it. It is an e
 ## 2. Run it
 
 1. Select **CoinPilot** on the **Projects** page.
-2. Click **Run**.
+2. Click **Play Game**.
 
 A dark, empty window opens. That is correct: a new game has nothing to show.
 

@@ -3,7 +3,7 @@
 #include "CoreMinimal.h"
 #include "MainWindow/MainWindowTypes.h"
 
-// Draws the editor's menu bar: menus, play controls, palette, Save, Build & Run
+// Draws the editor's menu bar: menus, play controls, palette, Save, Build & Run Game
 class SEditorToolbar final
 {
 public: // Functions

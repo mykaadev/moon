@@ -437,7 +437,7 @@ void MUIContext::DrawTabMenu(const FUIPanel& Panel)
     {
         MovePanel(Id, EUIDock::Bottom);
     }
-    if (SUI::MenuItem("Float", "", false, !IsAt(EUIDock::Floating)))
+    if (SUI::MenuItem("Float Panel", "", false, !IsAt(EUIDock::Floating)))
     {
         MovePanel(Id, EUIDock::Floating);
     }

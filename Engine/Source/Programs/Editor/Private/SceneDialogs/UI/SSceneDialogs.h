@@ -2,7 +2,7 @@
 
 #include "CoreMinimal.h"
 
-// Draws the editor's scene dialogs: Open Scene, Save Scene as, save before closing
+// Draws the editor's scene dialogs: Open Scene, Save Scene As, save before closing
 class SSceneDialogs final
 {
 public: // Functions
@@ -19,7 +19,7 @@ private:
     /** Draws "Changed on disk" while it is open */
     void DrawConflictPrompt();
 
-    /** Draws Save Scene as while it is open */
+    /** Draws Save Scene As while it is open */
     void DrawSaveAs();
 
     /** Draws Open Scene while it is open */

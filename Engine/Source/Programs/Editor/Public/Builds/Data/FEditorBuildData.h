@@ -16,7 +16,7 @@ struct FEditorBuildData final
     /** True while a build runs that restarts the editor once it is done */
     bool bRestartAfterBuild = false;
 
-    /** The configuration of Build and Build & Run */
+    /** The configuration of Build and Build & Run Game */
     TSetting<FString> Configuration;
 
     /** The first lines of the latest build that report errors */

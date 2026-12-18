@@ -105,7 +105,7 @@ TResult<void> FCook::CompressImages(TArray<FImage>& Images, FStringView SourcePa
         TResult<FImage> Encoded = EncodeBc7(Image, Jobs);
         if (Encoded.IsError())
         {
-            return MakeError("'{}' cannot be cooked: {}", SourcePath, Encoded.GetError().Message);
+            return MakeError("'{}' cannot be prepared for fast loading: {}", SourcePath, Encoded.GetError().Message);
         }
         Image = Encoded.StealValue();
     }

@@ -67,7 +67,7 @@ void SProjectSettingsPanel::DrawBar()
         FProjectSettings::SetSearch(Data, Search);
     }
     SUI::SameLine();
-    if (SUI::Button("Not Default", FProjectSettings::IsModifiedOnly(Data) ? EUIButton::Outline : EUIButton::Ghost))
+    if (SUI::Button("Changed Only", FProjectSettings::IsModifiedOnly(Data) ? EUIButton::Outline : EUIButton::Ghost))
     {
         FProjectSettings::ToggleModifiedOnly(Data);
     }

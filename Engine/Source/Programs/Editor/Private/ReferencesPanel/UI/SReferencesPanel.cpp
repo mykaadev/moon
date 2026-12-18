@@ -65,7 +65,7 @@ void SReferencesPanel::DrawBar()
         }
     }
     SUI::SameLine();
-    if (SUI::Button("Pick Asset", EUIButton::Outline, EUIIcon::Search))
+    if (SUI::Button("Choose Asset\xE2\x80\xA6", EUIButton::Outline, EUIIcon::Search))
     {
         SUI::OpenPopupMenu("References.Pick");
     }

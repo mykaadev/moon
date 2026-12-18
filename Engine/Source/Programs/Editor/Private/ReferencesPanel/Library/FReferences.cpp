@@ -23,7 +23,7 @@ void FReferences::RegisterCommands(MEditorTool& Tool, FReferencesData& Data, MEd
 {
     FCommandDesc Command("asset.references", "Show References");
     Command.Category = "Asset";
-    Command.Description = "Shows what uses an asset and what it uses, as a graph. Without --asset, the one selected in the Content Browser.";
+    Command.Description = "Shows, as a graph, what uses the selected asset and what it uses.";
     Command.Inputs = {FCommandInput::MakeOptional(
         "asset", "asset", "The asset's name, its path in Content, or its id; left out, the selected one")};
     Command.Run = [&Data, &Editor](const MCommandArguments& Arguments) -> TResult<FCommandResult>

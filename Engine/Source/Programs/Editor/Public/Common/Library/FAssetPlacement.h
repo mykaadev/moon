@@ -25,7 +25,7 @@ public: // Functions
     /** The asset a drag carries, by the id it carries; null when no asset has it */
     [[nodiscard]] static const struct FAssetEntry* FindDragged(class MEditor& Editor, FStringView Payload);
 
-    /** The asset Entity shows with Browse to Asset, or the reason when there is none */
+    /** The asset Entity shows with Show in Content Browser, or the reason when there is none */
     [[nodiscard]] static TResult<FAssetId> FindAssetOf(MEntity Entity);
 
     /** The root of the prefab open in the editor, which placed things go under */

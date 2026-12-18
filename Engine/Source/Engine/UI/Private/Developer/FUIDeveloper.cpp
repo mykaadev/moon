@@ -43,8 +43,7 @@ void FUIDeveloper::Register(MRegistries& Registries)
         FCommandInput::MakeOptional("file", "path", "With --at: writes the description to this file");
     FCommandDesc Inspect = FCommandDesc(InspectCommand, "UI Inspector");
     Inspect.Category = "UI";
-    Inspect.Description = "Opens or closes the UI inspector, which records every widget drawn while it is open. With --at, "
-                          "picks the widget at that point in the last frame and describes it and every container that holds it.";
+    Inspect.Description = "Opens or closes the UI inspector, which records every widget drawn while it is open.";
     Inspect.Inputs = {At, File};
     Inspect.Run = [Tool](const MCommandArguments& Arguments)
     {
@@ -66,7 +65,7 @@ void FUIDeveloper::Register(MRegistries& Registries)
     FCommandDesc Code = FCommandDesc("ui.code", "Open Code");
     Code.Category = "UI";
     Code.Description = "Opens the line of the file that lays out the widget the open UI inspector shows, else the line of code "
-                       "that drew it, in the code editor that the setting ui.CodeEditor names.";
+                       "that drew it, in your code editor.";
     Code.Shortcut = "Ctrl Shift O";
     Code.Run = [Tool](const MCommandArguments&)
     {

@@ -358,8 +358,8 @@ void MWorldCommandRunner::RegisterEntityCommands(MCommands& Commands, const TSha
 
     FCommandDesc Duplicate("entity.duplicate", "Duplicate");
     Duplicate.Category = "Entity";
-    Duplicate.Description = "Adds a copy of an entity and its registered components, under the same parent; without "
-        "--entity, a copy of each selected entity.";
+    Duplicate.Description = "Adds a copy of an entity and its registered components, under the same parent; with no "
+        "entity named, a copy of each selected entity.";
     Duplicate.Shortcut = "Ctrl D";
     Duplicate.Inputs = {Entity, FWorldCommands::GetEntitiesInput()};
     FAuthoringCommands::RegisterEdit(Commands, MoveTemp(Duplicate), Context,
@@ -400,10 +400,9 @@ void MWorldCommandRunner::RegisterEntityCommands(MCommands& Commands, const TSha
     FAuthoringCommands::RegisterEdit(Commands, MoveTemp(MoveToFolder), Context,
         MCommands::Bind(Runner, &MWorldCommandRunner::MoveToFolder));
 
-    FCommandDesc SetActive("entity.setActive", "Set Active");
+    FCommandDesc SetActive("entity.setActive", "Turn Entity On or Off");
     SetActive.Category = "Entity";
-    SetActive.Description = "Switches an entity on or off. An entity that is off is not drawn, nor are its children, "
-        "and their behaviors do not run.";
+    SetActive.Description = "Off: not drawn, children too, behaviors stop.";
     SetActive.Inputs = {Entity, FCommandInput::MakeRequired("active", "bool", "")};
     FAuthoringCommands::RegisterEdit(Commands, MoveTemp(SetActive), Context,
         MCommands::Bind(Runner, &MWorldCommandRunner::SetActive));

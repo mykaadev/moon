@@ -33,9 +33,9 @@ void MAutosaveTool::CopyBefore()
 
 void MAutosaveTool::RegisterCommands()
 {
-    FCommandDesc Copy("file.autosave", "Copy Unsaved Work");
+    FCommandDesc Copy("file.autosave", "Back Up Unsaved Work Now");
     Copy.Category = "File";
-    Copy.Description = "Copies the unsaved work to the project's Saved folder now, apart from the real files.";
+    Copy.Description = "Saves a safety copy in Saved; your files do not change.";
     Copy.CanRun = [this]()
     {
         return !Data.Found.IsSet() && !Editor.IsPlaying();

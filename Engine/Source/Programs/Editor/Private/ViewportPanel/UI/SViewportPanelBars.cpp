@@ -133,7 +133,7 @@ void SViewportPanel::DrawDocumentTab(
 
 void SViewportPanel::DrawPrefabStrip(const FPrefabStripView& Prefab)
 {
-    if (SUI::Button("Browse to Asset", EUIButton::Ghost))
+    if (SUI::Button("Show in Content Browser", EUIButton::Ghost))
     {
         (void)Editor.RunCommand("content.browse");
     }
@@ -166,11 +166,11 @@ void SViewportPanel::DrawPilotStrip(const FSceneStripView& Strip)
 {
     SUI::Icon(Strip.PilotedIcon, Strip.PilotedColor);
     SUI::SameLine();
-    SUI::TextInFont(FString::Format("Piloting {}", Strip.Piloted), EUIFont::Small, EUITone::Accent);
+    SUI::TextInFont(FString::Format("Looking through {}", Strip.Piloted), EUIFont::Small, EUITone::Accent);
     SUI::SameLine();
     SUI::TextInFont("moving or zooming the view moves the camera", EUIFont::Small, EUITone::Faint);
     SUI::SameLine();
-    if (SUI::Button("Stop Piloting", EUIButton::Ghost, EUIIcon::X))
+    if (SUI::Button("Stop Looking Through Camera", EUIButton::Ghost, EUIIcon::X))
     {
         (void)Editor.RunCommand("view.stopPiloting");
     }

@@ -70,11 +70,11 @@ void SSpriteEditor::DrawBar(FVector2 PictureSize)
     }
     else
     {
-        if (SUI::Button("Cut", EUIButton::Primary))
+        if (SUI::Button("Slice Picture", EUIButton::Primary))
         {
             SMenuList::Notify(FSpriteEditor::CutPicture(Data, Editor));
         }
-        SUI::Tooltip("Cuts the whole picture. A piece in its old place keeps its name and pivot");
+        SUI::Tooltip("Splits the picture into pieces by the grid or by shape.");
     }
     SUI::SameLine();
     if (Data.Cut == static_cast<int32>(ESpriteCut::Grid))

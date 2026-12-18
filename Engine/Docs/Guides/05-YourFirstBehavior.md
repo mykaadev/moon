@@ -13,11 +13,11 @@ In this guide, you write your first code: a script that makes the coin spin. A s
 
 Your project has no code yet.
 
-1. Click **Development**, at the top right of the Editor, and select **Add C++ Code**.
+1. Click **Development**, at the top right of the Editor, and select **Add C++ Code and Restart**.
 
 The Editor makes a folder `Source`, builds it, and opens again at the same scene. The first time, this takes about a minute.
 
-2. Click **Development** again and select **Open Code**. It opens `CoinPilot.sln` in Rider or Visual Studio, or the folder in Visual Studio Code.
+2. Click **Development** again and select **Open Code in IDE**. It opens `CoinPilot.sln` in Rider or Visual Studio, or the folder in Visual Studio Code.
 
 These are the new files:
 
@@ -92,7 +92,7 @@ void Register(MRegistries& Registries) override
 The Editor runs the code that it was built with, so it needs a new build.
 
 1. Save the scene in the Editor with `Ctrl S`.
-2. Press `Ctrl Alt R`. This is the **Rebuild and Restart** command.
+2. Press `Ctrl Alt R`. This is the **Build Code and Restart Editor** command.
 
 The Editor builds your code, closes, and opens again at the same scene. If the code has a mistake, the Output Log shows the line.
 
@@ -102,7 +102,7 @@ The Editor builds your code, closes, and opens again at the same scene. If the c
 ## 5. Add it to the coin
 
 1. Select *Coin* in the Outliner.
-2. Click **Add** in Details.
+2. Click **Add Component** in Details.
 3. Select **Spin**, below **Behaviors**.
 4. Press `Alt P`.
 

@@ -81,7 +81,7 @@ Select `Development`, then one of these, and press the Run button:
 | `Sandbox.sln` | `SandboxEditor` | The editor, with the project open. It holds the code of the project. |
 | `Sandbox.sln` | `SandboxGame` | The game |
 
-To open the code with one click, select **Development > Open Code** in the editor, or **More (…) > Open Code** in the Launcher. It writes the solution and opens it in your program for `.sln` files. Without one, it opens the folder in Visual Studio Code.
+To open the code with one click, select **Development > Open Code in IDE** in the editor, or **More (…) > Open Code in IDE** in the Launcher. It writes the solution and opens it in your program for `.sln` files. Without one, it opens the folder in Visual Studio Code.
 
 To step through code, use Visual Studio Code with GDB. Rider and Visual Studio cannot read the debug data of GCC.
 
@@ -98,7 +98,7 @@ To make a project, click **New Project** in the Launcher. It contains these file
 | `Config/` | The [settings](SettingsAndConsole.md) of the project, if it changes any |
 | `Source/` | The [modules](Modules.md) of the game, if it has C++ code |
 
-To add C++ code, select **Development > Add C++ Code** in the editor. It makes the first module and opens the editor again. After that, the same place says **Open Code**.
+To add C++ code, select **Development > Add C++ Code and Restart** in the editor. It makes the first module and opens the editor again. After that, the same place says **Open Code in IDE**.
 
 The build adds two folders. You can delete them:
 

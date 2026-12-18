@@ -109,10 +109,10 @@ You can also add components and child entities to an instance.
 | To | Do this |
 | --- | --- |
 | Return one value to the value of the prefab | Right-click the property and select **Revert to**, followed by the name of the prefab |
-| Return the entity to the prefab | Select **Revert** in **Details** |
-| Give all your overrides to the prefab | Select **Apply** in **Details** |
+| Return the entity to the prefab | Select **Revert to Prefab** in **Details** |
+| Give all your overrides to the prefab | Select **Apply to Prefab** in **Details** |
 | See all instances and their overrides | Press `Ctrl K` and run `panel.show --panel=Scene.PrefabInstances` |
-| Disconnect an instance from its prefab | Select **Unpack** in **Details** |
+| Disconnect an instance from its prefab | Select **Unpack Prefab** in **Details** |
 
 You cannot delete an entity or a component that comes from the prefab. Turn the entity off instead.
 
@@ -120,7 +120,7 @@ You cannot delete an entity or a component that comes from the prefab. Turn the 
 
 Double-click the prefab in the **Content Browser**. It opens in its own tab. When you save it, each instance takes the new values that it did not override.
 
-**Apply** on an instance changes the prefab and all its other instances at one time. `Ctrl Z` takes back the prefab and the instances together, and `Ctrl Y` applies the change again. If another program changed the files of the prefab after that, the undo stops with a message and changes nothing.
+**Apply to Prefab** on an instance changes the prefab and all its other instances at one time. `Ctrl Z` takes back the prefab and the instances together, and `Ctrl Y` applies the change again. If another program changed the files of the prefab after that, the undo stops with a message and changes nothing.
 
 ### Open a scene when a prefab is missing
 
@@ -234,7 +234,7 @@ Tint = "#FF8040FF"
 
 - One bad value in an object file, such as text in a number, stops the load of the whole scene. The log names the entity and the value.
 - The engine skips a component that no module registers, and the log shows a warning. If you then save that entity in the editor, its values are lost.
-- If you remove an entity from a prefab, the overrides of that entity stay in the files of the instances, with no effect. **Unpack** removes them.
+- If you remove an entity from a prefab, the overrides of that entity stay in the files of the instances, with no effect. **Unpack Prefab** removes them.
 - A prefab must have one root. Two entities without a parent give an error.
 
 ## Source

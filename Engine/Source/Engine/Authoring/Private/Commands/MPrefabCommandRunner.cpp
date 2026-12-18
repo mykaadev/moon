@@ -35,7 +35,7 @@ void MPrefabCommandRunner::RegisterCommands(MCommands& Commands, const TSharedPt
 
     FCommandDesc Apply("prefab.apply", "Apply Overrides to Prefab");
     Apply.Category = "Prefab";
-    Apply.Description = "Writes an instance's values into its prefab, or one property of an entity with --path; every "
+    Apply.Description = "Writes an instance's values, or one of its properties, into its prefab; every "
         "other instance follows them where it did not change a value itself. Undo takes back the instances and the "
         "prefab's files together.";
     Apply.Inputs = {
@@ -49,7 +49,7 @@ void MPrefabCommandRunner::RegisterCommands(MCommands& Commands, const TSharedPt
     FCommandDesc Revert("prefab.revert", "Revert to Prefab");
     Revert.Category = "Prefab";
     Revert.Description = "Takes an entity of an instance back to its prefab's values: every value but a root's place, "
-        "or one property with --path.";
+        "or one property.";
     Revert.Inputs = {
         Entity,
         FCommandInput::MakeOptional("path", "property path", "Such as Sprite.Tint; left out, every value"),
@@ -57,10 +57,9 @@ void MPrefabCommandRunner::RegisterCommands(MCommands& Commands, const TSharedPt
     FAuthoringCommands::RegisterEdit(Commands, MoveTemp(Revert), Context,
         MCommands::Bind(Runner, &MPrefabCommandRunner::Revert));
 
-    FCommandDesc Unpack("prefab.unpack", "Unpack");
+    FCommandDesc Unpack("prefab.unpack", "Unpack Prefab Instance");
     Unpack.Category = "Prefab";
-    Unpack.Description = "Makes an instance's entities plain entities, which no longer follow the prefab; the "
-        "instances it held stay instances.";
+    Unpack.Description = "Its entities stop following the prefab.";
     Unpack.Inputs = {Entity};
     FAuthoringCommands::RegisterEdit(Commands, MoveTemp(Unpack), Context,
         MCommands::Bind(Runner, &MPrefabCommandRunner::Unpack));

@@ -9,7 +9,7 @@
 void SProjectBrowser::DrawNewProjectView(FProjectBrowserData& Data, MApplication& Application)
 {
     SUI::Space(4.0f);
-    if (SUI::Button("‹"))
+    if (SUI::Button("‹ Projects"))
     {
         FProjectBrowser::SetView(Data, EBrowserView::Projects);
     }
@@ -62,6 +62,7 @@ void SProjectBrowser::DrawNewProjectForm(FProjectBrowserData& Data, MApplication
         {
             FProjectBrowser::CreateProject(Data);
         }
+        SUI::Tooltip("Copies the template into the folder. Open it from the list.");
     }
     SUI::SameLine();
     if (SUI::Button("Cancel"))
@@ -185,7 +186,7 @@ bool SProjectBrowser::DrawTemplateDetails(const FProjectBrowserData& Data, const
     SUI::TextWrapped(Template.Description, EUITone::Muted);
     SUI::TextInFont(Folder, EUIFont::MonoSmall, EUITone::Faint);
     SUI::Tooltip(Template.Directory);
-    const bool bUse = SUI::Button("Use This Template");
+    const bool bUse = SUI::Button("New Project from Template");
     SUI::EndPanel();
     return bUse;
 }

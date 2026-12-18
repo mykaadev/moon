@@ -49,7 +49,7 @@ You see the ship and the coin. They do not move yet, because nothing tells them 
 
 You can also see them in the real game:
 
-3. Click **Build & Run** at the top right.
+3. Click **Build & Run Game** at the top right.
 
 ## Result
 

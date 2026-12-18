@@ -33,7 +33,7 @@ public: // Functions
         return Item;
     }
 
-    /** Browse to Asset for Asset; unavailable with the reason on an error */
+    /** Show in Content Browser for Asset; unavailable with the reason on an error */
     [[nodiscard]] static FMenuItem BrowseToAsset(class MEditorContext& Editor, const TResult<FAssetId>& Asset);
 
     /** An item that cannot be chosen, with Why as its tooltip */

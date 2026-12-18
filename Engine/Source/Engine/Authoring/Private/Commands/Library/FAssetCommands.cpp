@@ -80,18 +80,18 @@ void FAssetCommands::Register(MCommands& Commands, const FAuthoringCommandContex
 
     FCommandDesc Delete("asset.delete", "Delete Asset");
     Delete.Category = "Asset";
-    Delete.Description = "Moves an asset's files to the project's Saved/Deleted folder, from where asset.undo brings "
-        "them back. Refuses while something points at it, unless --force is given.";
+    Delete.Description = "Moves an asset's files to the project's Saved/Deleted folder, from where Undo File Change "
+        "brings them back. Refuses while something points at it, unless forced.";
     Delete.Inputs = {Assets, FCommandInput::MakeOptional("force", "bool", "Delete even when references will break")};
     Delete.bDestructive = true;
     Delete.CanRun = Context.CanEdit;
     Delete.Run = MCommands::Bind(&FAssetFiles::Delete, Context);
     Commands.Register(MoveTemp(Delete));
 
-    FCommandDesc Undo("asset.undo", "Undo Asset Change");
+    FCommandDesc Undo("asset.undo", "Undo File Change");
     Undo.Category = "Asset";
     Undo.Description = "Takes back the latest import, copy, rename, move or delete of assets or folders. The scene's own "
-        "history is apart: edit.undo.";
+        "history is apart: Undo.";
     Undo.CanRun = [CanEdit = Context.CanEdit, History = Context.AssetHistory]()
     {
         return History != nullptr && !History->Done.IsEmpty() && (!CanEdit || CanEdit());
@@ -99,9 +99,9 @@ void FAssetCommands::Register(MCommands& Commands, const FAuthoringCommandContex
     Undo.Run = MCommands::Bind(&FAssetMoves::Undo, Context);
     Commands.Register(MoveTemp(Undo));
 
-    FCommandDesc Redo("asset.redo", "Redo Asset Change");
+    FCommandDesc Redo("asset.redo", "Redo File Change");
     Redo.Category = "Asset";
-    Redo.Description = "Makes the change of assets again that asset.undo took back.";
+    Redo.Description = "Does again the last file change that was undone.";
     Redo.CanRun = [CanEdit = Context.CanEdit, History = Context.AssetHistory]()
     {
         return History != nullptr && !History->Undone.IsEmpty() && (!CanEdit || CanEdit());
@@ -110,10 +110,9 @@ void FAssetCommands::Register(MCommands& Commands, const FAuthoringCommandContex
     Commands.Register(MoveTemp(Redo));
     RegisterFolders(Commands, Context);
 
-    FCommandDesc Cook("asset.cook", "Cook Assets");
+    FCommandDesc Cook("asset.cook", "Prepare Models for Fast Loading");
     Cook.Category = "Asset";
-    Cook.Description = "Cooks one model, or every model of the project: reads each .glb as loading would and "
-        "compresses its images, so loads read the result instead. Models already cooked as they are now are skipped.";
+    Cook.Description = "Compresses model images; can take minutes.";
     Cook.Inputs = {
         FCommandInput::MakeOptional("asset", "asset",
             "The model's name, its path in Content, or its id; left out, every model"),
@@ -146,7 +145,7 @@ void FAssetCommands::RegisterFolders(MCommands& Commands, const FAuthoringComman
     FCommandDesc Delete("folder.delete", "Delete Folder");
     Delete.Category = "Asset";
     Delete.Description = "Moves a folder of Content with everything in it to the project's Saved/Deleted folder, from "
-        "where asset.undo brings it back. Refuses while something outside points at one of its assets, unless --force is given.";
+        "where Undo File Change brings it back. Refuses while something outside points at one of its assets, unless forced.";
     Delete.Inputs = {Folder, FCommandInput::MakeOptional("force", "bool", "Delete even when references will break")};
     Delete.bDestructive = true;
     Delete.CanRun = Context.CanEdit;

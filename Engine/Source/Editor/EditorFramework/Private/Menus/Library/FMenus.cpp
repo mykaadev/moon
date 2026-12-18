@@ -30,7 +30,7 @@ FMenuItem FMenus::Command(MEditorContext& Editor, FStringView Id, const MCommand
     Item.Shortcut = Desc->Shortcut;
     Item.bEnabled = !Desc->CanRun || Desc->CanRun();
     Item.Tooltip = Item.bEnabled
-        ? FString::Format("{}\ncommand: {}", Desc->Description, Id)
+        ? Desc->Description
         : FString(Editor.IsPlaying() ? FStringView("Not while the game plays: press Stop first")
                                      : FStringView("This cannot run now"));
     return Item;
@@ -55,7 +55,7 @@ FMenuItem FMenus::BrowseToAsset(MEditorContext& Editor, const TResult<FAssetId>&
     const FStringView Keys = Desc != nullptr ? FStringView(Desc->Shortcut) : FStringView();
     if (Asset.IsError())
     {
-        return Unavailable(Desc != nullptr ? FStringView(Desc->Title) : FStringView("Browse to Asset"), Asset.GetError().Message, Keys);
+        return Unavailable(Desc != nullptr ? FStringView(Desc->Title) : FStringView("Show in Content Browser"), Asset.GetError().Message, Keys);
     }
     return Command(Editor, "content.browse", MCommandArguments().SetArgument("asset", Asset->ToString()));
 }

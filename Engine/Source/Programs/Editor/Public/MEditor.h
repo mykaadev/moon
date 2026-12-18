@@ -97,7 +97,7 @@ public: // Functions
     /** The asset whose tab hides the viewport; none otherwise */
     [[nodiscard]] FAssetId FindViewedAsset() const;
 
-    /** The asset Browse to Asset shows when none is named; the reason when there is none */
+    /** The asset Show in Content Browser shows when none is named; the reason when there is none */
     [[nodiscard]] TResult<FAssetId> FindBrowseTarget() const;
 
     /** The asset of the scene or prefab File, or null while it is untitled or not imported yet */
@@ -285,7 +285,7 @@ private: // Functions
     /** Registers undo, redo and the command palette */
     void RegisterEditCommands();
 
-    /** Registers Play, Eject and the time scale */
+    /** Registers Play, Free the View and the game speed */
     void RegisterPlayCommands();
 
     /** Registers pause, step, stop and the prefab simulation */

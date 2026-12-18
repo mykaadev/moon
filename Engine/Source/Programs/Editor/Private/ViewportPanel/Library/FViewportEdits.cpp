@@ -498,7 +498,7 @@ void FViewportEdits::UpdatePilot(FViewportData& Data, MEditor& Editor, bool bMou
         return;
     }
     const MEntity Piloted[] = {Camera};
-    BeginEdit(Editor, FString::Format("Pilot {}", Camera.GetName()), Piloted);
+    BeginEdit(Editor, FString::Format("Look Through {}", Camera.GetName()), Piloted);
     WriteCamera(Data, Editor.GetTransactions(), Camera);
     EndEdit(Editor, Piloted);
     Data.PilotPose = Pane.View.GetPose();
@@ -512,7 +512,7 @@ TResult<FCommandResult> FViewportEdits::CreateCameraFromView(FViewportData& Data
     }
 
     // One undo step: the entity, its camera, and its place and lens
-    BeginEdit(Editor, "Camera from View", {});
+    BeginEdit(Editor, "Add Camera Here", {});
     MCommandArguments Create = MCommandArguments().SetArgument("name", "Camera");
     if (const MEntity Root = FAssetPlacement::FindPrefabRoot(Editor); Root.IsValid())
     {

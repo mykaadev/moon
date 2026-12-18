@@ -164,12 +164,12 @@ TResult<FCommandResult> FAssetFiles::Cook(const MCommandArguments& Arguments, co
     }
     const int32 UpToDate = Models->Num() - Cooked - Failures.Num();
     const FString Summary = FString::Format(
-        "Cooked {} of {} models ({} up to date), {:.2f} MB to {:.2f} MB, in {:.1f} s", Cooked, Models->Num(), UpToDate,
+        "Prepared {} of {} models for fast loading ({} up to date), {:.2f} MB to {:.2f} MB, in {:.1f} s", Cooked, Models->Num(), UpToDate,
         static_cast<double>(SourceBytes) / BytesPerMegabyte, static_cast<double>(CookedBytes) / BytesPerMegabyte,
         Milliseconds / 1000.0);
     if (!Failures.IsEmpty())
     {
-        return MakeError("{}; {} could not be cooked: {}", Summary, Failures.Num(), FString::Join(Failures, "; "));
+        return MakeError("{}; {} could not be prepared: {}", Summary, Failures.Num(), FString::Join(Failures, "; "));
     }
     return FCommandResult(Summary);
 }
@@ -179,7 +179,7 @@ TResult<TArray<FString>> FAssetFiles::GetModelsToCook(
 {
     if (Context.Assets == nullptr)
     {
-        return MakeError("There is no project, so there is nothing to cook.");
+        return MakeError("There is no project, so there are no models to prepare.");
     }
     TArray<FString> Models;
     if (const FString Asset = Arguments.GetArgumentOr("asset", ""); !Asset.IsEmpty())
@@ -188,7 +188,7 @@ TResult<TArray<FString>> FAssetFiles::GetModelsToCook(
         ENGINE_RETURN_IF_ERROR(Entry);
         if (Entry->Type != FAssetsAssetTypes::Mesh || !FCookedFile::CanCook(Entry->SourcePath))
         {
-            return MakeError("'{}' is not a .glb model, and only those are cooked.", Asset);
+            return MakeError("'{}' is not a .glb model, and only those are prepared for fast loading.", Asset);
         }
         Models.Add(Entry->SourcePath);
         return Models;

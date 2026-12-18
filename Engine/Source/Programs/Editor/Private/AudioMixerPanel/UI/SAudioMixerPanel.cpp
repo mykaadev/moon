@@ -81,7 +81,7 @@ void SAudioMixerPanel::DrawStrip(const FAudioStripView& Strip, int32 Index, floa
     DrawFader(Strip, Index, FVector2(SUI::Scaled(StripWidth), FMath::Max(Height - Rest, SUI::Scaled(LeastFader))));
 
     // Mute, then the volume
-    if (SUI::Button("M", Strip.bMuted ? EUIButton::Alert : EUIButton::Secondary))
+    if (SUI::Button("Mute", Strip.bMuted ? EUIButton::Alert : EUIButton::Secondary))
     {
         FAudioMixer::ToggleMute(Editor, Index);
     }
@@ -171,15 +171,15 @@ void SAudioMixerPanel::DrawFader(const FAudioStripView& Strip, int32 Index, FVec
 
 void SAudioMixerPanel::DrawSounds(const FAudioMixerView& View)
 {
-    const float ResetWidth = SUI::GetButtonWidth("Reset");
+    const float ResetWidth = SUI::GetButtonWidth("Reset All Volumes");
     SUI::SetNextWidth(SUI::GetAvailableSize().X - ResetWidth - SUI::GetItemSpacing().X);
     (void)SUI::SearchBox("AudioMixer.Search", Data.Search, "Search sounds");
     SUI::SameLine();
-    if (SUI::Button("Reset"))
+    if (SUI::Button("Reset All Volumes"))
     {
         SMenuList::Notify(FAudioMixer::Reset(Data, Editor));
     }
-    SUI::Tooltip("Every volume back to its default, nothing muted");
+    SUI::Tooltip("Every volume back to default, saved in the project.");
     SUI::TextInFont(View.Summary, EUIFont::Small, EUITone::Faint);
     if (View.Sounds.IsEmpty())
     {

@@ -12,7 +12,7 @@ In this guide, you make a zip of CoinPilot that a friend can play.
 
 1. Click **Development**, at the top right of the Editor, and select **Share Game**.
 2. Wait for the notice *CoinPilot.zip is ready to share*. The first time takes a few minutes, the next ones some seconds.
-3. Click **Open Folder**.
+3. Click **Show Shared Game**.
 
 Send `CoinPilot.zip` to your friend.
 

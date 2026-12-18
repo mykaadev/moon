@@ -254,11 +254,9 @@ void MWorldCommandRunner::RegisterComponentCommands(MCommands& Commands, const T
         return Runner->AddOrRemove(Arguments, false);
     });
 
-    FCommandDesc AddParts("mesh.addparts", "Add Part Entities");
+    FCommandDesc AddParts("mesh.addparts", "Split Mesh into Parts");
     AddParts.Category = "Entity";
-    AddParts.Description = "Gives an entity that draws a mesh one child per part of the mesh (its PART_ pieces), each "
-        "at the part's rest place and drawing only that part, so it can move on its own. Parts that have an entity "
-        "already are skipped.";
+    AddParts.Description = "Adds one child entity per mesh part.";
     AddParts.Inputs = {Entity};
     FAuthoringCommands::RegisterEdit(Commands, MoveTemp(AddParts), Context,
         MCommands::Bind(Runner, &MWorldCommandRunner::AddParts));

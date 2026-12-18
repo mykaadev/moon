@@ -16,7 +16,7 @@ A **prefab** is an entity that you keep as an asset. Each copy that you place is
 2. Select **Make Prefab**.
 3. Find the new prefab in the Content Browser, in `Prefabs/Coin`.
 
-The coin in your scene is now the first instance. Details shows some new buttons for it, such as **Apply** and **Revert**.
+The coin in your scene is now the first instance. Details shows some new buttons for it, such as **Apply to Prefab** and **Revert to Prefab**.
 
 ## 2. Place more coins
 
@@ -54,8 +54,8 @@ Only that coin spins fast. You have three choices for a change like this:
 | Choice | What happens |
 | --- | --- |
 | Do nothing | Only this instance keeps the change |
-| **Apply** | The prefab gets the change, and so do all the instances |
-| **Revert** | The instance becomes the same as the prefab again |
+| **Apply to Prefab** | The prefab gets the change, and so do all the instances |
+| **Revert to Prefab** | The instance becomes the same as the prefab again |
 
 4. Save the scene.
 

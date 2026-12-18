@@ -136,7 +136,7 @@ void MWorldCommandRunner::RegisterValueCommands(MCommands& Commands, const TShar
 
     FCommandDesc Paste("component.paste", "Paste Values");
     Paste.Category = "Component";
-    Paste.Description = "Gives a component the values that component.copy took from another of its kind.";
+    Paste.Description = "Gives a component the values that Copy Component took from another of its kind.";
     Paste.Inputs = {Entity, Component};
     FAuthoringCommands::RegisterEdit(Commands, MoveTemp(Paste), Context,
         MCommands::Bind(Runner, &MWorldCommandRunner::PasteValues));
@@ -148,9 +148,9 @@ void MWorldCommandRunner::RegisterValueCommands(MCommands& Commands, const TShar
     FAuthoringCommands::RegisterEdit(Commands, MoveTemp(Reset), Context,
         MCommands::Bind(Runner, &MWorldCommandRunner::ResetValues));
 
-    FCommandDesc Move("component.move", "Move Behavior");
+    FCommandDesc Move("component.move", "Change Behavior Order");
     Move.Category = "Component";
-    Move.Description = "Makes a behavior run earlier or later than the others of its entity.";
+    Move.Description = "Runs it earlier or later than the others.";
     Move.Inputs = {Entity, Component, FCommandInput::MakeRequired("to", "up | down", "Up runs earlier")};
     FAuthoringCommands::RegisterEdit(Commands, MoveTemp(Move), Context,
         MCommands::Bind(Runner, &MWorldCommandRunner::MoveBehavior));

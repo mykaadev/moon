@@ -56,7 +56,7 @@ All editor commands run through this function. It checks the inputs, checks that
 
 ## The play.start command
 
-<!-- stop {"id": "play-command", "file": "Engine/Source/Programs/Editor/Private/MEditorCommands.cpp", "from": "FCommandDesc PlayCommand(\"play.start\"", "to": 18, "mark": ["\"play.start\"", ".Shortcut", "RunPlay("], "checked": "13a712f664e9"} -->
+<!-- stop {"id": "play-command", "file": "Engine/Source/Programs/Editor/Private/MEditorCommands.cpp", "from": "FCommandDesc PlayCommand(\"play.start\"", "to": 18, "mark": ["\"play.start\"", ".Shortcut", "RunPlay("], "checked": "4b9438c1e84e"} -->
 
 A command is a block of data: an id, a title, a shortcut, its inputs, and the function to run.
 

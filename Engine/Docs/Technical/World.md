@@ -76,7 +76,7 @@ A type that you do not register works in code, but the editor does not show it a
 
 1. Build the project and open it in the editor.
 2. Select an entity.
-3. In the **Details** panel, select **Add**, then **Balloon**.
+3. In the **Details** panel, select **Add Component**, then **Balloon**.
 4. Select **Play**.
 
 The entity rises. Change **Speed** in the **Details** panel to make it rise faster.

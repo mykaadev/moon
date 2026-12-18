@@ -52,7 +52,7 @@ The depth of an entity does not change the order.
 One image can hold many sprites, such as all the poses of a character.
 
 1. Double-click the texture in the **Content Browser**.
-2. Set **Cell Size** in the **Grid** section, and press **Cut**.
+2. Set **Cell Size** in the **Grid** section, and press **Slice Picture**.
 3. Click a piece to change its name or its pivot. The table below the picture lists all of them.
 
 | Way to cut | Use it for |

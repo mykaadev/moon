@@ -3,13 +3,13 @@
 #include "Builds/Data/FEditorBuildData.h"
 #include "CoreMinimal.h"
 
-// The editor's project builds: Build & Run builds and starts the game
+// The editor's project builds: Build & Run Game builds and starts the game
 class FEditorBuilds final
 {
 public: // Functions
     FEditorBuilds() = delete;
 
-    /** Registers Build & Run, Build, Share Game and Cancel Build with Tool */
+    /** Registers Build & Run Game, Build, Share Game and Cancel Build with Tool */
     static void RegisterCommands(class MEditorTool& Tool, class MEditor& Editor);
 
     /** Builds the game with the build configuration, then starts it when bRun */
@@ -36,7 +36,7 @@ public: // Functions
     /** True while a build runs */
     [[nodiscard]] static bool IsBuilding(const class MEditor& Editor);
 
-    /** The configuration that Build and Build & Run use: Debug, Development or Shipping */
+    /** The configuration that Build and Build & Run Game use: Debug, Development or Shipping */
     [[nodiscard]] static FString GetConfiguration(const class MEditor& Editor);
 
     /** The latest build, running or ended, or null before the first one */
@@ -45,7 +45,7 @@ public: // Functions
     /** The first error lines of the latest build */
     [[nodiscard]] static const TArray<FString>& GetErrors(const class MEditor& Editor);
 
-    /** Sets the configuration that Build and Build & Run use, for this run and the next */
+    /** Sets the configuration that Build and Build & Run Game use, for this run and the next */
     static void SetConfiguration(class MEditor& Editor, FStringView Configuration);
 
     /** Logs the compiler's errors and warnings among Lines, keeping the first in Errors */

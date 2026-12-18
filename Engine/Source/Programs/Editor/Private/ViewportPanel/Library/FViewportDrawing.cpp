@@ -317,11 +317,11 @@ FStringView FViewportDrawing::GetBanner(MEditor& Editor)
 {
     if (Editor.IsEjected() && Editor.IsPaused())
     {
-        return "Ejected and paused \xC2\xB7 F8 gives the game its view and controls";
+        return "View freed and paused \xC2\xB7 F8 returns to the game";
     }
     if (Editor.IsEjected())
     {
-        return "Ejected \xC2\xB7 the game runs without its controls \xC2\xB7 F8 gives them back";
+        return "View freed \xC2\xB7 the game runs without its controls \xC2\xB7 F8 returns to the game";
     }
     if (Editor.IsPaused())
     {

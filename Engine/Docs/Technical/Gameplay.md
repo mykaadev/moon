@@ -10,7 +10,7 @@ Change it from there. The parts of the level are the prefabs in `Content/Prefabs
 
 ## Use the parts in your game
 
-The parts are in the **Add** menu of **Details**. A new project has them already.
+The parts are in the **Add Component** menu of **Details**. A new project has them already.
 
 If your game has C++ code and the parts are not there, add `"Gameplay"` to the `Dependencies` in `Source/MyGame/MyGame.cs`, and build.
 

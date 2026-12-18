@@ -73,7 +73,7 @@ void MEditor::RegisterEditCommands()
     };
     Commands->Register(MoveTemp(RedoCommand));
 
-    FCommandDesc HistoryCommand("edit.history", "Undo History\xE2\x80\xA6");
+    FCommandDesc HistoryCommand("edit.history", "Undo History");
     HistoryCommand.Category = "Edit";
     HistoryCommand.Description = "Shows every change of the document in front, to go back to one.";
     HistoryCommand.Shortcut = "Ctrl H";
@@ -116,8 +116,7 @@ void MEditor::RegisterPlayCommands()
     FCommandDesc PlayCommand("play.start", "Play in Viewport");
     PlayCommand.Category = "Play";
     PlayCommand.Description =
-        "Runs the game in the viewport, in a world of its own. The edit world stays as it is. --simulate runs it "
-        "without the game's controls, with the view free; --here starts the player in the middle of the view.";
+        "Runs the game in the viewport, in a world of its own. The edit world stays as it is.";
     PlayCommand.Shortcut = "Alt P";
     PlayCommand.Inputs.Add(
         FCommandInput::MakeOptional("simulate", "bool", "Run the world without giving the game its controls"));
@@ -132,10 +131,9 @@ void MEditor::RegisterPlayCommands()
     };
     Commands->Register(MoveTemp(PlayCommand));
 
-    FCommandDesc EjectCommand("play.eject", "Eject or Possess");
+    FCommandDesc EjectCommand("play.eject", "Free the View");
     EjectCommand.Category = "Play";
-    EjectCommand.Description = "While the game plays, leaves its camera for the editor's free view, muting its controls; "
-                               "again, gives the game its view and controls back.";
+    EjectCommand.Description = "While playing, leaves the game camera to look around; again to return.";
     EjectCommand.Shortcut = "F8";
     EjectCommand.CanRun = [this]()
     {
@@ -147,10 +145,9 @@ void MEditor::RegisterPlayCommands()
     };
     Commands->Register(MoveTemp(EjectCommand));
 
-    FCommandDesc TimeScaleCommand("play.timeScale", "Set Time Scale");
+    FCommandDesc TimeScaleCommand("play.timeScale", "Set Game Speed");
     TimeScaleCommand.Category = "Play";
-    TimeScaleCommand.Description =
-        "Sets how fast game time runs, for this run of the editor: 0.5 is half speed, 1 is normal.";
+    TimeScaleCommand.Description = "0.5 is half speed. Resets when the editor closes.";
     TimeScaleCommand.Inputs.Add(FCommandInput::MakeRequired("scale", "number", "From 0 to 10"));
     TimeScaleCommand.Run = [this](const MCommandArguments& Arguments)
     {
@@ -169,8 +166,8 @@ TResult<FCommandResult> MEditor::RunPlay(const MCommandArguments& Arguments)
 TResult<FCommandResult> MEditor::RunEject()
 {
     SetEjected(!bEjected);
-    return FCommandResult(bEjected ? FString("Ejected: the view is free, and the game's controls are muted.")
-                                   : FString("Possessed: the game has its view and controls."));
+    return FCommandResult(bEjected ? FString("The view is free, and the game's controls are muted.")
+                                   : FString("The game has its view and controls back."));
 }
 
 TResult<FCommandResult> MEditor::RunTimeScale(const MCommandArguments& Arguments)
@@ -179,10 +176,10 @@ TResult<FCommandResult> MEditor::RunTimeScale(const MCommandArguments& Arguments
     const TOptional<double> Scale = Typed.ToDouble();
     if (!Scale.IsSet() || Scale.GetValue() < 0.0 || Scale.GetValue() > 10.0)
     {
-        return MakeError("The time scale must be a number from 0 to 10, not '{}'.", Typed);
+        return MakeError("The game speed must be a number from 0 to 10, not '{}'.", Typed);
     }
     SetTimeScale(static_cast<float>(Scale.GetValue()));
-    return FCommandResult(FString::Format("Time scale {}.", GetTimeScale()));
+    return FCommandResult(FString::Format("Game speed {}.", GetTimeScale()));
 }
 
 void MEditor::RegisterRunCommands()
@@ -202,7 +199,7 @@ void MEditor::RegisterRunCommands()
     };
     Commands->Register(MoveTemp(PauseCommand));
 
-    FCommandDesc StepCommand("play.step", "Step");
+    FCommandDesc StepCommand("play.step", "Step One Frame");
     StepCommand.Category = "Play";
     StepCommand.Description = "While paused, runs the game for one fixed step.";
     StepCommand.CanRun = [this]()
@@ -275,11 +272,9 @@ void MEditor::RegisterProjectCommands()
 
 void MEditor::RegisterRestartCommands()
 {
-    FCommandDesc RestartCommand("editor.restart", "Restart Editor");
+    FCommandDesc RestartCommand("editor.restart", "Save and Restart Editor");
     RestartCommand.Category = "Build";
-    RestartCommand.Description =
-        "Starts the editor again, as after building it elsewhere, reopening the scene, the prefab tabs, the selection "
-        "and the views. Saves everything first.";
+    RestartCommand.Description = "Saves all, then reopens your scene, tabs and selection.";
     RestartCommand.CanRun = [this]()
     {
         return CanEdit();
@@ -290,11 +285,9 @@ void MEditor::RegisterRestartCommands()
     };
     Commands->Register(MoveTemp(RestartCommand));
 
-    FCommandDesc RebuildCommand("editor.rebuildRestart", "Rebuild and Restart");
+    FCommandDesc RebuildCommand("editor.rebuildRestart", "Build Code and Restart Editor");
     RebuildCommand.Category = "Build";
-    RebuildCommand.Description =
-        "Builds the editor with the project's code, then starts it again, reopening the scene, the prefab tabs, the "
-        "selection and the views. Saves everything first.";
+    RebuildCommand.Description = "Saves all, builds your C++ (can take minutes), reopens your scene and tabs.";
     RebuildCommand.Shortcut = "Ctrl Alt R";
     RebuildCommand.CanRun = [this]()
     {
@@ -306,11 +299,9 @@ void MEditor::RegisterRestartCommands()
     };
     Commands->Register(MoveTemp(RebuildCommand));
 
-    FCommandDesc CodeCommand("editor.addCode", "Add C++ Code");
+    FCommandDesc CodeCommand("editor.addCode", "Add C++ Code and Restart");
     CodeCommand.Category = "Build";
-    CodeCommand.Description =
-        "Gives the project a module for C++ code in its Source folder, then builds the editor with it and starts it again. "
-        "From then on, the project is built before it opens. Saves everything first.";
+    CodeCommand.Description = "Saves all, adds a Source module, builds the editor (a few minutes), restarts.";
     CodeCommand.CanRun = [this]()
     {
         return CanEdit() && !FEditorBuilds::IsBuilding(*this);
@@ -324,9 +315,9 @@ void MEditor::RegisterRestartCommands()
     Commands->Register(MoveTemp(CodeCommand));
 
     // Writes the solution in the background, then hands it to the code editor
-    FCommandDesc OpenCodeCommand("editor.openCode", "Open Code");
+    FCommandDesc OpenCodeCommand("editor.openCode", "Open Code in IDE");
     OpenCodeCommand.Category = "Build";
-    OpenCodeCommand.Description = "Writes the project's solution with its newest files, then opens it in Rider or Visual Studio, or the folder in VS Code.";
+    OpenCodeCommand.Description = "Writes the solution, then opens Rider, Visual Studio or VS Code.";
     OpenCodeCommand.CanRun = [this]()
     {
         return FProjects::HasCode(FPath::GetDirectory(GetProjectFile()));
@@ -438,11 +429,11 @@ void MEditor::RegisterAssetCommands()
     };
     Commands->Register(MoveTemp(OpenCommand));
 
-    FCommandDesc BrowseCommand("content.browse", "Browse to Asset");
+    FCommandDesc BrowseCommand("content.browse", "Show in Content Browser");
     BrowseCommand.Category = "Asset";
     BrowseCommand.Description =
-        "Shows an asset in the Content Browser: its folder, with the asset selected and scrolled to. Without --asset, "
-        "the asset whose tab hides the viewport, else the selected entity's, else the open prefab's.";
+        "Shows an asset in the Content Browser, selected: the asset whose tab is in front, else the selected "
+        "entity's, else the open prefab's.";
     BrowseCommand.Shortcut = "Ctrl B";
     BrowseCommand.Inputs.Add(FCommandInput::MakeOptional("asset", "asset",
         "The asset's name, its path in Content such as Meshes/Rover, or its id; left out, the one in front"));
@@ -549,7 +540,7 @@ void MEditor::RegisterWindowCommands()
 {
     FCommandDesc PanelCommand("panel.show", "Show Panel");
     PanelCommand.Category = "View";
-    PanelCommand.Description = "Opens a panel and brings it to the front, such as --panel=Scene.History.";
+    PanelCommand.Description = "Opens a panel and brings it to the front.";
     PanelCommand.Inputs.Add(FCommandInput::MakeRequired("panel", "panel id", ""));
     PanelCommand.Run = [this](const MCommandArguments& Arguments)
     {

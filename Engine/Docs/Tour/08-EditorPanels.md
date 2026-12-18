@@ -56,7 +56,7 @@ The registry keeps the list of panels. Two panels cannot have the same id, and t
 
 ## A panel's Draw
 
-<!-- stop {"id": "panel-draw", "file": "Engine/Source/Programs/Editor/Private/ProblemsPanel/UI/SProblemsPanel.cpp", "from": "void SProblemsPanel::Draw()", "to": null, "mark": ["FProblems::GetViews", "if (SUI::Button", "FProblems::Select"], "checked": "37622df03359"} -->
+<!-- stop {"id": "panel-draw", "file": "Engine/Source/Programs/Editor/Private/ProblemsPanel/UI/SProblemsPanel.cpp", "from": "void SProblemsPanel::Draw()", "to": null, "mark": ["FProblems::GetViews", "if (SUI::Button", "FProblems::Select"], "checked": "2c2515e5398e"} -->
 
 SUI::Button draws a button, and returns true when you click it. The panel only draws, and the library FProblems does the work.
 

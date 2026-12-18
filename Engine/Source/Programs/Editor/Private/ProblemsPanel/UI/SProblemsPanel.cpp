@@ -26,7 +26,7 @@ void SProblemsPanel::Draw()
         SUI::SameLine(4.0f);
         SUI::Text(Problem.Detail, EUITone::Muted);
         SUI::SameLine();
-        if (SUI::Button(FString::Format("Select##Problem{}", Problem.Index), EUIButton::Ghost))
+        if (SUI::Button(FString::Format("Select Entity##Problem{}", Problem.Index), EUIButton::Ghost))
         {
             FProblems::Select(Editor, Problem.Index);
         }

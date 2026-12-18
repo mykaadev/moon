@@ -166,10 +166,13 @@ void SInputEditor::DrawKey(const FInputRowView& Row, int32 Index)
     }
     SUI::Tooltip("Click, then press another key");
     SUI::SameLine(2.0f);
-    if (SUI::IconButton(EUIIcon::ChevronDown, FString::Format("Choose from a List##{}", Index)))
     {
-        FInputEditor::Select(Data, EInputList::Keys, Index);
-        OpenMenu = InputMenuId;
+        const SUIIdScope Scope(FString::Format("Key.{}", Index));
+        if (SUI::IconButton(EUIIcon::ChevronDown, "Choose from a List"))
+        {
+            FInputEditor::Select(Data, EInputList::Keys, Index);
+            OpenMenu = InputMenuId;
+        }
     }
 
     // What it drives: a click turns to the next way
@@ -189,7 +192,8 @@ void SInputEditor::DrawKey(const FInputRowView& Row, int32 Index)
     SUI::TableColumn();
     SUI::TextInFont(Row.Detail, EUIFont::Small, EUITone::Faint);
     SUI::TableColumn();
-    if (SUI::IconButton(EUIIcon::X, FString::Format("Delete Key##{}", Index)))
+    const SUIIdScope Scope(FString::Format("Key.{}", Index));
+    if (SUI::IconButton(EUIIcon::X, "Remove This Binding\nRemoves this key from the action."))
     {
         FInputEditor::Select(Data, EInputList::Keys, Index);
         SMenuList::Notify(FInputEditor::Delete(Data, Editor, EInputList::Keys));

@@ -50,13 +50,15 @@ TArray<FMenuItem> FContentBrowser::BuildAssetMenu(const FContentBrowserData& Dat
     {
         const bool bOwn = bCanEdit && FContentBrowserSteps::IsInFolder(Data.Folder, FContentBrowserSteps::ProjectRoot);
         AddNewItems(Items, Data, Editor);
-        Add("Import\xE2\x80\xA6", EContentAction::Import, bCanEdit, "command: asset.import");
+        Add("Import\xE2\x80\xA6", EContentAction::Import, bCanEdit, "Copies files into this folder as new assets.");
         Items.Add(FMenus::Separator());
         Add("Paste", EContentAction::Paste, bOwn, "Copies the assets on the clipboard here, or moves the ones that were cut");
         Add("Select All", EContentAction::SelectAll, true);
         Items.Add(FMenus::Separator());
-        Add("Undo Asset Change", EContentAction::Undo, Editor.GetCommands().CanRun("asset.undo"), "command: asset.undo");
-        Add("Redo Asset Change", EContentAction::Redo, Editor.GetCommands().CanRun("asset.redo"), "command: asset.redo");
+        Add("Undo File Change", EContentAction::Undo, Editor.GetCommands().CanRun("asset.undo"),
+            "Takes back the last import, rename, move or delete in Content.");
+        Add("Redo File Change", EContentAction::Redo, Editor.GetCommands().CanRun("asset.redo"),
+            "Does again the last file change that was undone.");
         Items.Add(FMenus::Separator());
         Add("Show in File Manager", EContentAction::ShowInFileManager, true);
         return Items;
@@ -88,10 +90,10 @@ TArray<FMenuItem> FContentBrowser::BuildAssetMenu(const FContentBrowserData& Dat
     }
 
     // Changing, finding, and the delete last
-    Add("Rename", EContentAction::Rename, bChanges && bOne, Explain(bFolder ? "command: folder.move" : "command: asset.rename"));
+    Add("Rename", EContentAction::Rename, bChanges && bOne, Explain(bFolder ? "Renames the folder; every reference keeps working." : "Renames the file; every reference keeps working."));
     if (!bFolder)
     {
-        Add("Duplicate", EContentAction::Duplicate, bCanEdit, "command: asset.duplicate");
+        Add("Duplicate", EContentAction::Duplicate, bCanEdit, "Makes a copy beside it, named _2.");
         Add("Cut", EContentAction::Cut, bChanges, Explain("Paste then moves it to the folder that shows"));
         Add("Copy", EContentAction::Copy, true);
     }
@@ -121,7 +123,7 @@ void FContentBrowser::AddOpenItems(
     const bool bEditedElsewhere = Entry.Type == FWorldAssetTypes::Scene || Entry.Type == FWorldAssetTypes::Prefab;
     const bool bCanOpen = !bEditedElsewhere || bCanChange;
     FMenuItem Open = FMenus::Action("Open", EContentAction::Open, false, bCanOpen, {},
-        bCanOpen ? FString("command: asset.open") : FString(WhyNot));
+        bCanOpen ? FString("A scene replaces the open one; other assets open in a tab.") : FString(WhyNot));
     Open.Shortcut = "Enter";
     Items.Add(MoveTemp(Open));
     if (Entry.Type == FWorldAssetTypes::Scene)
@@ -130,12 +132,11 @@ void FContentBrowser::AddOpenItems(
         const bool bOpen = FPath::Normalize(Entry.SourcePath) == FPath::Normalize(Editor.GetActiveFile().GetSceneFile());
         Items.Add(FMenus::Action("Place in Scene", EContentAction::PlaceInScene, false, bCanEdit && !bOpen, {},
             bOpen ? "This scene is open: a scene cannot hold itself."
-                  : "Places this scene as an instance: its entities under a new root, without its World Settings. "
-                    "command: prefab.place"));
+                  : "Places this scene as an instance: its entities under a new root, without its World Settings."));
     }
     else if (Entry.Type == FWorldAssetTypes::Prefab)
     {
-        Items.Add(FMenus::Action("Place in Scene", EContentAction::PlaceInScene, false, bCanEdit, {}, "command: prefab.place"));
+        Items.Add(FMenus::Action("Place in Scene", EContentAction::PlaceInScene, false, bCanEdit, {}, "Places an instance of this prefab in the scene."));
     }
     else if (Entry.Type == FAssetsAssetTypes::Mesh || Entry.Type == FAssetsAssetTypes::Texture || Entry.Type == FWorldAssetTypes::Flipbook)
     {

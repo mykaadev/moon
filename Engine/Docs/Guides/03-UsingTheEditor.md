@@ -31,7 +31,7 @@ If you close a panel by accident, open it again from the **Window** menu.
 CoinPilot is a 2D game that you see from above, so make the Viewport show that.
 
 1. Click the view button in the Viewport's toolbar. It shows the current view, such as *Perspective*.
-2. Select **2D Plane**.
+2. Select **Look at 2D Plane**.
 3. Turn the mouse wheel to zoom.
 4. Hold the right mouse button and drag to move the view.
 

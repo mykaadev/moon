@@ -117,7 +117,7 @@ void SProjectBrowser::DrawToolchain(const FProjectBrowserData& Data)
 void SProjectBrowser::DrawProjectsView(FProjectBrowserData& Data, MApplication& Application)
 {
     // One row: the title and the count, then the search and the actions on the right
-    static constexpr FStringView OpenOtherLabel = "Open Other…";
+    static constexpr FStringView OpenOtherLabel = "Open Project File…";
     SUI::Space(4.0f);
     SUI::Title("Projects");
     SUI::SameLine(10.0f);
@@ -146,6 +146,7 @@ void SProjectBrowser::DrawProjectsView(FProjectBrowserData& Data, MApplication& 
         {
             FProjectBrowser::OpenOther(Data, Application);
         }
+        SUI::Tooltip("Picks a .project file and opens it in the editor.");
     }
     SUI::SameLine();
     if (SUI::Button("New Project", EUIButton::Primary, EUIIcon::Plus))
@@ -182,7 +183,7 @@ void SProjectBrowser::DrawProjectList(FProjectBrowserData& Data, FVector2 Size)
     if (Data.Projects.IsEmpty())
     {
         SUI::Space(8.0f);
-        SUI::TextWrapped("No projects yet. Create one with New Project, or open an existing .project file with Open Other…", EUITone::Muted);
+        SUI::TextWrapped("No projects yet. Create one with New Project, or open an existing .project file with Open Project File…", EUITone::Muted);
         SUI::EndPanel();
         return;
     }
@@ -318,11 +319,11 @@ void SProjectBrowser::DrawConfiguration(FProjectBrowserData& Data)
 
 bool SProjectBrowser::DrawProjectActions(FProjectBrowserData& Data, MApplication& Application, const FProjectEntry& Project)
 {
-    // Build & Run, or Locate Folder when the project is gone; then the editor and the other actions
+    // Open in Editor, or Find Project File when the project is gone; then the game and the other actions
     if (!Project.bExists)
     {
         const SUIDisabledScope Disabled(FProjectBrowser::IsChoosingProject(Data));
-        if (SUI::WideButton("Locate Folder…"))
+        if (SUI::WideButton("Find Project File…"))
         {
             FProjectBrowser::LocateSelectedProject(Data, Application);
         }
@@ -331,32 +332,39 @@ bool SProjectBrowser::DrawProjectActions(FProjectBrowserData& Data, MApplication
     else
     {
         const SUIDisabledScope Disabled(FProjectBrowser::IsBuilding(Data));
-        if (SUI::WideButton(FProjectBrowser::IsBuilding(Data) ? "Building…" : (Project.bHasCode ? "Build & Run" : "Run"), EUIButton::Primary, EUIIcon::Play))
+        if (SUI::WideButton(FProjectBrowser::IsBuilding(Data) ? "Building…" : "Open in Editor", EUIButton::Primary))
         {
-            FProjectBrowser::OpenProject(Data, Project.File);
+            FProjectBrowser::OpenProject(Data, Project.File, EBuildTarget::Editor);
         }
+        SUI::Tooltip("Opens the project's editor. A project with C++ is built first. Shipping builds have no editor, so a Development build opens.");
     }
     const float MoreWidth = SUI::GetFieldHeight() + SUI::GetItemSpacing().X;
     {
         const SUIDisabledScope Disabled(!Project.bExists || FProjectBrowser::IsBuilding(Data));
-        if (SUI::WideButton("Open in Editor", EUIButton::Secondary, EUIIcon::None, MoreWidth))
+        if (SUI::WideButton(Project.bHasCode ? "Build and Play Game" : "Play Game", EUIButton::Secondary, EUIIcon::Play, MoreWidth))
         {
-            FProjectBrowser::OpenProject(Data, Project.File, EBuildTarget::Editor);
+            FProjectBrowser::OpenProject(Data, Project.File);
         }
     }
-    SUI::Tooltip("Opens the project's editor. A project with C++ is built first. Shipping builds have no editor, so a Development build opens.");
+    SUI::Tooltip(Project.bHasCode ? "Builds your C++ (can take minutes), then starts the game." : "Starts the game in its own window.");
     SUI::SameLine();
-    if (SUI::IconButton(EUIIcon::Ellipsis, "More", EUIButton::Secondary))
+    if (SUI::IconButton(EUIIcon::Ellipsis,
+            Project.bHasCode ? "More: Open Code in IDE, Show in File Manager, Remove from List" : "More: Show in File Manager, Remove from List",
+            EUIButton::Secondary))
     {
         SUI::OpenPopupMenu("ProjectActions");
     }
     if (SUI::BeginPopupMenu("ProjectActions"))
     {
-        if (Project.bHasCode && SUI::MenuItem("Open Code", "", false, Project.bExists && !FProjectBrowser::IsBuilding(Data)))
+        if (Project.bHasCode)
         {
-            FProjectBrowser::OpenSelectedCode(Data);
+            if (SUI::MenuItem("Open Code in IDE", "", false, Project.bExists && !FProjectBrowser::IsBuilding(Data)))
+            {
+                FProjectBrowser::OpenSelectedCode(Data);
+            }
+            SUI::Tooltip("Writes the solution, then opens your IDE.");
         }
-        if (SUI::MenuItem("Show in Folder", "", false, Project.bExists))
+        if (SUI::MenuItem("Show in File Manager", "", false, Project.bExists))
         {
             FProjectBrowser::ShowSelectedInFolder(Data);
         }
@@ -367,7 +375,7 @@ bool SProjectBrowser::DrawProjectActions(FProjectBrowserData& Data, MApplication
         SUI::EndPopupMenu();
     }
     if (SUI::ConfirmDialog("RemoveProject", FString::Format("Remove {} from the list?", Project.Name),
-            "The launcher forgets the project. Its files stay where they are, and Open Other… brings it back.", "Remove", EUIButton::Danger)
+            "The launcher forgets the project. Its files stay where they are, and Open Project File… brings it back.", "Remove", EUIButton::Danger)
         == EUIConfirm::Confirmed)
     {
         FProjectBrowser::RemoveSelectedProject(Data);

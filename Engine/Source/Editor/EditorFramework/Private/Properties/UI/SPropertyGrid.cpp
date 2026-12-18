@@ -323,7 +323,7 @@ bool SPropertyGrid::DrawChoices(const FPropertyRowView& Row, const FPropertyGrid
     // An asset dragged from the Content Browser that the field takes; set on drop
     const TOptional<FString> Dragged = SUI::GetDragged(FEditorMenus::AssetDrag.GetText());
     const bool bWelcome = Dragged.IsSet() && FProperties::CanDrop(Row, Context, Dragged.GetValue());
-    // An asset field ends with Browse to Asset, which shows the asset in the Content Browser
+    // An asset field ends with a Show in Content Browser button
     const bool bBrowse = Property.Type == EPropertyType::AssetId && Context.OnBrowseAsset;
     const float BrowseWidth = bBrowse ? SUI::GetFieldHeight() + SUI::GetItemSpacing().X : 0.0f;
     FUIDrop Drop;
@@ -364,7 +364,7 @@ void SPropertyGrid::DrawBrowseButton(const FPropertyRowView& Row, const FPropert
     const SUIIdScope Scope(Row.Id);
     SUI::SameLine();
     const SUIDisabledScope Disabled(!bKnown);
-    if (SUI::IconButton(EUIIcon::Search, bKnown ? "Browse to Asset" : "No asset to browse to: pick one first."))
+    if (SUI::IconButton(EUIIcon::Search, bKnown ? "Show in Content Browser" : "No asset to show: pick one first."))
     {
         Context.OnBrowseAsset(Asset);
     }

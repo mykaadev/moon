@@ -20,7 +20,7 @@ The game UI is what the player sees on top of the game: the score, the health ba
 1. In the **Content Browser**, select **New**, then **Style**. Double-click it, and set the font, the size and the colors of each style.
 2. Select **New**, then **Widget**. Double-click it.
 3. In the **Screen** section, select your style file in **Styles**.
-4. Click **Add**, and select **Text** or **Bar**. Drag the widget on the picture. The handle changes its size.
+4. Click **Add Widget**, and select **Text** or **Bar**. Drag the widget on the picture. The handle changes its size.
 5. Select its **Anchor**: the corner or the side that it stays at on every screen.
 
 ![The widget editor: the list of widgets, the screen, and the fields of the chosen one](Images/Editor-WidgetEditor.png)
@@ -271,7 +271,7 @@ Register it in your module:
 Registries.GetRegistry<MWidgetTypes>().Register<MSpeedDial>();
 ```
 
-It is now in the **Add** menu, and its properties are fields in the editor. `AddNames` tells which names it reads, so `Vehicle.Speed` works in it too. In the file it is `Type = "Custom"`, with `Class = "SpeedDial"` and `Values = { Value = "Speed" }`.
+It is now in the **Add Widget** menu, and its properties are fields in the editor. `AddNames` tells which names it reads, so `Vehicle.Speed` works in it too. In the file it is `Type = "Custom"`, with `Class = "SpeedDial"` and `Values = { Value = "Speed" }`.
 
 ### Draw without a widget
 

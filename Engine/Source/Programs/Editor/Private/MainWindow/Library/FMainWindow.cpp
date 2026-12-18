@@ -101,7 +101,7 @@ TArray<FMenuItem> FMainWindow::BuildPlayOptions(MEditor& Editor)
     Items.Add(MoveTemp(FromHere));
     Items.Add(FMenus::Command(Editor, "play.keep"));
     Items.Add(FMenus::Separator());
-    Items.Add(FMenus::SubmenuBegin("Time Scale"));
+    Items.Add(FMenus::SubmenuBegin("Game Speed"));
     const float Current = Editor.GetTimeScale();
     for (const FStringView Scale : {"0.1", "0.25", "0.5", "1", "2"})
     {
@@ -204,16 +204,16 @@ FToolbarView FMainWindow::GetToolbar(MEditor& Editor)
     }
     const bool bBuilding = FEditorBuilds::IsBuilding(Editor);
     FToolbarView View;
-    View.SaveLabel = Unsaved > 0 ? FString::Format("Save All {}", Unsaved) : FString("Save All");
+    View.SaveLabel = Unsaved > 0 ? FString::Format("Save All ({})", Unsaved) : FString("Save All");
     View.bCanSave = Unsaved > 0;
     View.SaveTooltip = Unsaved > 0 ? FString::Format("Save All (Ctrl S)\n{} unsaved in {}",
                                          FString::FormatCount(Unsaved, "object", "objects"), FString::Join(Where, ", "))
                                    : FString("Save All (Ctrl S)\nEverything is saved");
     View.Configuration = FString::Format("{}  {}", FEditorBuilds::GetConfiguration(Editor), SUI::IconText(EUIIcon::ChevronDown));
-    View.BuildLabel = FString(bBuilding ? FStringView("Cancel Build") : FStringView("Build & Run"));
+    View.BuildLabel = FString(bBuilding ? FStringView("Cancel Build") : FStringView("Build & Run Game"));
     View.bBuilding = bBuilding;
     View.BuildTooltip = bBuilding ? FString("Stop the running build")
-                                  : FString::Format("Build & Run (Ctrl F5)\nBuilds the game ({}) and starts it in its own window",
+                                  : FString::Format("Build & Run Game (Ctrl F5)\nBuilds the game ({}), which can take minutes, then opens it in its own window.",
                                         FEditorBuilds::GetConfiguration(Editor));
     return View;
 }
@@ -340,10 +340,12 @@ TArray<FMenuItem> FMainWindow::BuildFileMenu(MEditor& Editor)
     TArray<FMenuItem> Items;
     const bool bCanEdit = !Editor.IsPlaying();
     Items.Add(Action("New Scene", EMainWindowAction::NewScene, {}, bCanEdit, false, "Ctrl N"));
+    Items.Last().Tooltip = "Starts an empty scene. Undo history is cleared.";
     Items.Add(Action("Open Scene\xE2\x80\xA6", EMainWindowAction::ShowOpenScene, {}, bCanEdit, false, "Ctrl O"));
+    Items.Last().Tooltip = "Replaces the open scene. Undo history is cleared.";
     Items.Add(FMenus::Separator());
     Items.Add(Action("Save All", EMainWindowAction::SaveAll, {}, true, false, "Ctrl S"));
-    Items.Add(Action("Save Scene as\xE2\x80\xA6", EMainWindowAction::ShowSaveAs, {}, bCanEdit));
+    Items.Add(Action("Save Scene As\xE2\x80\xA6", EMainWindowAction::ShowSaveAs, {}, bCanEdit));
     Items.Add(FMenus::Separator());
     Items.Add(FMenus::Command(Editor, "scene.setStartup"));
     Items.Add(FMenus::Separator());
@@ -477,7 +479,8 @@ TArray<FMenuItem> FMainWindow::BuildBuildMenu(MEditor& Editor)
 TArray<FMenuItem> FMainWindow::BuildHelpMenu()
 {
     TArray<FMenuItem> Items;
-    Items.Add(Action("Documentation", EMainWindowAction::OpenDocument, "Docs/README.md"));
+    Items.Add(Action("Open Documentation", EMainWindowAction::OpenDocument, "Docs/README.md"));
+    Items.Last().Tooltip = "Opens in your Markdown viewer.";
     Items.Add(Action("About Moon", EMainWindowAction::ShowAbout));
     return Items;
 }

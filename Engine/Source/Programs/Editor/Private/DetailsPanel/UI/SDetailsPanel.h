@@ -32,7 +32,10 @@ private:
     /** Draws an instance's prefab, and what moves values between the two */
     void DrawPrefabBar(const FDetailsHeaderView& Header);
 
-    /** Draws the search and Add */
+    /** Puts the next button, named Label, beside the last one when it fits, else on a new row */
+    static void SameLineIfFits(FStringView Label);
+
+    /** Draws the search and Add Component */
     void DrawToolBar();
 
     /** Draws the components of View and the property menu */

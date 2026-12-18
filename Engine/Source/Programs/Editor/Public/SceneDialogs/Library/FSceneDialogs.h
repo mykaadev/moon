@@ -12,7 +12,7 @@ public: // Functions
     /** The id of the "Save changes before closing?" dialog */
     static constexpr FStringView SavePromptId = "Scene.SavePrompt";
 
-    /** The id of the Save Scene as dialog */
+    /** The id of the Save Scene As dialog */
     static constexpr FStringView SaveAsDialogId = "Scene.SaveAs";
 
     /** The id of the Open Scene dialog */
@@ -48,7 +48,7 @@ public: // Functions
     /** The documents and objects that both this editor and another program changed */
     [[nodiscard]] static const FUnsavedSummary& GetConflicts(class MEditor& Editor);
 
-    /** Shows the Save Scene as dialog, with a name to start from */
+    /** Shows the Save Scene As dialog, with a name to start from */
     static void ShowSaveAs(class MEditor& Editor);
 
     /** The dialog to open in this frame, once, or empty */
@@ -63,10 +63,10 @@ public: // Functions
     /** Forgets what waited, as Cancel does */
     static void Cancel(class MEditor& Editor);
 
-    /** The name typed in Save Scene as */
+    /** The name typed in Save Scene As */
     [[nodiscard]] static const FString& GetName(class MEditor& Editor);
 
-    /** Keeps the name typed in Save Scene as */
+    /** Keeps the name typed in Save Scene As */
     static void SetName(class MEditor& Editor, FStringView Name);
 
     /** Whether the typed name can be used, and what the line under the field says */

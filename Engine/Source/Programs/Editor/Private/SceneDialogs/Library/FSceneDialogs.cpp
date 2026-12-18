@@ -141,9 +141,9 @@ bool FSceneDialogs::FindConflicts(MEditor& Editor)
         Documents.Add(Document->GetFile().GetName());
         AddNames(Found.List, Documents.Last(), Names);
     }
-    Found.Summary = FString::Format("Another program changed {} while you had unsaved changes. Save Mine writes the "
-                                    "objects you changed over the files and takes the other changes. Reload from Disk "
-                                    "loses your changes.",
+    Found.Summary = FString::Format("Another program changed {} while you had unsaved changes. Overwrite with My "
+                                    "Changes writes the objects you changed over the files and takes the other changes. "
+                                    "Discard Mine and Reload loses your changes.",
         FString::Join(Documents, ", "));
     GetData(Editor).Conflicts = MoveTemp(Found);
     return !Documents.IsEmpty();

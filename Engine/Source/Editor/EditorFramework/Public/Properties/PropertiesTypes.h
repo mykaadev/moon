@@ -70,7 +70,7 @@ struct FPropertyGridContext final
     /** Told when "Multiple Values" is clicked, with its path */
     TFunction<void(FStringView Path)> OnRevealMixed{};
 
-    /** Called when Browse to Asset is clicked, with the field's asset; null leaves the button out */
+    /** Called when Show in Content Browser is clicked, with the field's asset; null leaves the button out */
     TFunction<void(const struct FAssetId& Asset)> OnBrowseAsset{};
 };
 

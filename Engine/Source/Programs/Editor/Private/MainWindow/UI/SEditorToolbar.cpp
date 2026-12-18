@@ -56,7 +56,7 @@ void SEditorToolbar::DrawBarEnd(const FToolbarView& Bar, float EndWidth, float P
     }
     SUI::Tooltip(Bar.SaveTooltip);
 
-    // Build & Run, and beside it the configuration that opens the build menu
+    // Build & Run Game, and beside it the configuration that opens the build menu
     SUI::SameLine();
     SUI::AlignMiddle(SUI::GetFieldHeight());
     if (SUI::Button(Bar.BuildLabel, Bar.bBuilding ? EUIButton::Danger : EUIButton::Secondary, EUIIcon::Hammer))
@@ -70,7 +70,7 @@ void SEditorToolbar::DrawBarEnd(const FToolbarView& Bar, float EndWidth, float P
     {
         SUI::OpenPopupMenu("Toolbar.Build");
     }
-    SUI::Tooltip("Build (Ctrl Shift B) and configuration");
+    SUI::Tooltip("Build type for Build & Run Game. Click for Build, Share Game and the types.");
     if (SUI::BeginPopupMenu("Toolbar.Build"))
     {
         DrawMenu(FMainWindow::BuildMenu(Editor, EMainMenu::Build));
@@ -118,7 +118,7 @@ void SEditorToolbar::DrawMenu(const TArray<FMenuItem>& Items)
 
 void SEditorToolbar::DrawPlayControls(float EndWidth)
 {
-    // The group sits in the middle of the bar; Eject, Step and Stop show only while the game plays
+    // The group sits in the middle of the bar; Free the View, Step and Stop show only while the game plays
     const FPlayControlsView Play = FMainWindow::GetPlayControls(Editor);
     const float PlayWidth = FMath::Max(SUI::GetButtonWidth(Play.PlayLabel, Play.PlayIcon), SUI::Scaled(66.0f));
     const float IconWidth = SUI::GetFieldHeight();
@@ -157,7 +157,7 @@ void SEditorToolbar::DrawPlayControls(float EndWidth)
             Editor.RunCommand("play.eject");
         }
         SUI::Tooltip(Play.bEjected ? FStringView("Back to the game (F8)\nThe game gets its view and controls back.")
-                                   : FStringView("Eject (F8)\nMove the view freely while the game runs."));
+                                   : FStringView("Free the View (F8)\nLeaves the game camera to look around."));
         SUI::SameLine(2.0f);
         {
             const SUIDisabledScope Disabled(!Play.bCanStep);
@@ -167,7 +167,7 @@ void SEditorToolbar::DrawPlayControls(float EndWidth)
                 Editor.RunCommand("play.step");
             }
         }
-        SUI::Tooltip(Play.bCanStep ? FStringView("Step\nRuns the game for one frame.") : FStringView("Step\nPause first."));
+        SUI::Tooltip(Play.bCanStep ? FStringView("Step One Frame\nRuns the game for one frame.") : FStringView("Step One Frame\nPause first."));
         SUI::SameLine(2.0f);
         SUI::AlignMiddle(SUI::GetFieldHeight());
         if (SUI::ToolButton("", EUIIcon::Square, EUITone::Error))

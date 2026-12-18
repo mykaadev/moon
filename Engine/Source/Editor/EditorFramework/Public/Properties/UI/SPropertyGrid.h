@@ -44,7 +44,7 @@ private:
     [[nodiscard]] static bool DrawChoices(const FPropertyRowView& Row, const FPropertyGridContext& Context, float Width,
         const FPropertyEditFunction& OnBeforeEdit);
 
-    /** Draws Browse to Asset beside the asset field Row */
+    /** Draws Show in Content Browser beside the asset field Row */
     static void DrawBrowseButton(const struct FPropertyRowView& Row, const struct FPropertyGridContext& Context);
 
     /** Draws an element row's right-click menu to remove or move it; true when the list changed */

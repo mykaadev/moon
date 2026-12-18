@@ -83,7 +83,7 @@ public: // Functions
     [[nodiscard]] static TResult<FString> RunMenuItem(
         FAssetViewerData& Data, class MEditor& Editor, const FMenuItem& Item);
 
-    /** The ⋯ menu of the shown asset: Browse to Asset, Copy Path, Show in File Manager */
+    /** The ⋯ menu of the shown asset: Show in Content Browser, Copy Path, Show in File Manager */
     [[nodiscard]] static TArray<FMenuItem> BuildAssetMenu(const FAssetViewerData& Data, class MEditor& Editor);
 
     /** Runs an item of the ⋯ menu on the shown asset; the text to show, empty for none */

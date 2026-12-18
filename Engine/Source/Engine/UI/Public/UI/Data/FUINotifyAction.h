@@ -2,7 +2,7 @@
 
 #include "CoreMinimal.h"
 
-// The button of a notice, such as Keep or Open Folder
+// The button of a notice, such as Keep or Show Shared Game
 struct FUINotifyAction final
 {
     /** What the button says; empty for a notice without one */

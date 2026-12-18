@@ -190,8 +190,8 @@ Open **Window > Debug > Audio Mixer**, then press **Play**. Each bus has a strip
 | --- | --- |
 | Change a volume | Drag the fader. The editor saves the setting in your project. |
 | Go to full volume | Double-click the fader |
-| Silence a bus | Click **M**. The editor does not save this. |
-| Take everything back | Click **Reset** |
+| Silence a bus | Click **Mute**. The editor does not save this. |
+| Take everything back | Click **Reset All Volumes** |
 
 The two bars of a strip show the left and the right speaker. Green is good, and red is too loud. The list on the right shows each sound that plays, with its bus, volume, distance and side.
 

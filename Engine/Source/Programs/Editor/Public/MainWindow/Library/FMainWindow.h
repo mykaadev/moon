@@ -29,10 +29,10 @@ public: // Functions
     /** Plays, or pauses while playing */
     static void PressPlay(class MEditor& Editor);
 
-    /** The end of the bar: Save, then Build & Run with the configuration */
+    /** The end of the bar: Save, then Build & Run Game with the configuration */
     [[nodiscard]] static FToolbarView GetToolbar(class MEditor& Editor);
 
-    /** Starts Build & Run, or cancels the running build */
+    /** Starts Build & Run Game, or cancels the running build */
     static void PressBuild(class MEditor& Editor);
 
     /** The status bar */
@@ -76,7 +76,7 @@ private: // Functions
     /** The Window menu: the listed panels of the editor's groups, then Debug */
     [[nodiscard]] static TArray<FMenuItem> BuildWindowMenu(class MEditor& Editor);
 
-    /** The menu of Build & Run: Build, the configurations and the restarts */
+    /** The menu of Build & Run Game: Build, the configurations and the restarts */
     [[nodiscard]] static TArray<FMenuItem> BuildBuildMenu(class MEditor& Editor);
 
     /** The Help menu: the documents and About */

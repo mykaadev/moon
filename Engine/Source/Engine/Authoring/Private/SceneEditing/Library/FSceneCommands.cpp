@@ -14,16 +14,16 @@ void FSceneCommands::Register(MCommands& Commands, const FAuthoringCommandContex
 
     FCommandDesc New("scene.new", "New Scene");
     New.Category = "Scene";
-    New.Description = "Starts an empty scene without a file. The undo history starts again.";
+    New.Description = "Starts an empty scene. Undo history is cleared.";
     New.Shortcut = "Ctrl N";
     New.Inputs = {Discard};
     New.CanRun = Context.CanEdit;
     New.Run = MCommands::Bind(&FSceneCommands::New, Context);
     Commands.Register(MoveTemp(New));
 
-    FCommandDesc Open("scene.open", "Open Scene");
+    FCommandDesc Open("scene.open", "Open Scene\xE2\x80\xA6");
     Open.Category = "Scene";
-    Open.Description = "Loads a scene into the edit world, in place of the open one. The undo history starts again.";
+    Open.Description = "Replaces the open scene. Undo history is cleared.";
     Open.Shortcut = "Ctrl O";
     Open.Inputs = {
         FCommandInput::MakeRequired("scene", "asset",
@@ -34,7 +34,7 @@ void FSceneCommands::Register(MCommands& Commands, const FAuthoringCommandContex
     Open.Run = MCommands::Bind(&FSceneCommands::Open, Context);
     Commands.Register(MoveTemp(Open));
 
-    FCommandDesc SaveAs("scene.saveAs", "Save Scene as");
+    FCommandDesc SaveAs("scene.saveAs", "Save Scene As\xE2\x80\xA6");
     SaveAs.Category = "Scene";
     SaveAs.Description = "Gives the scene a file, Scenes/Name/Name.scene, and writes every object.";
     SaveAs.Inputs = {FCommandInput::MakeRequired("name", "text", "Letters, digits, _ and -, starting with a letter")};

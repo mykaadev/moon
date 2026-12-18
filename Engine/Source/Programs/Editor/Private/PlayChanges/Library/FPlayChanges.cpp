@@ -13,10 +13,9 @@
 
 void FPlayChanges::RegisterCommands(MEditorTool& Tool, MEditor& Editor)
 {
-    FCommandDesc Command("play.keep", "Keep Play Changes");
+    FCommandDesc Command("play.keep", "Keep Changes Made While Playing");
     Command.Category = "Play";
-    Command.Description = "Sets the values that you changed by hand while the game played in the scene, as one undo step. "
-                          "What the game changed itself stays out.";
+    Command.Description = "Copies your hand changes into the scene as one undo step.";
     Command.CanRun = [&Editor]()
     {
         return Editor.CanEdit() && !GetDifferent(Editor).IsEmpty();
@@ -107,7 +106,7 @@ TResult<FCommandResult> FPlayChanges::Keep(MEditor& Editor)
     MTransactions& Transactions = Editor.GetTransactions();
     int32 Kept = 0;
     TOptional<FError> Failed;
-    Transactions.Begin("Keep Play Changes", EChangeSource::Editor);
+    Transactions.Begin("Keep Changes Made While Playing", EChangeSource::Editor);
     for (const FPlayChange& Change : Changes)
     {
         const MEntity Entity = Transactions.GetWorld().FindById(Change.Entity);

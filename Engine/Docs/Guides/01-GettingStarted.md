@@ -46,7 +46,7 @@ If the build stops, read the last lines in the terminal. Usually the network fai
 
 1. Select **Playground** in the list.
 2. Select **Development**. This is the usual type of build: fast, and with the tools to find mistakes.
-3. Click **Build & Run**.
+3. Click **Build and Play Game**.
 
 The **Output** area shows the build. Then the game opens:
 

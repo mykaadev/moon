@@ -310,7 +310,7 @@ void SAssetViewerPanel::DrawBar()
         }
         SUI::SameLine(4.0f);
     }
-    if (SUI::IconButton(EUIIcon::Ellipsis, "More\nBrowse to Asset, Copy Path, Show in File Manager and Open in Default App.", EUIButton::Ghost))
+    if (SUI::IconButton(EUIIcon::Ellipsis, "More\nShow in Content Browser, Copy Path, Show in File Manager and Open in Default App.", EUIButton::Ghost))
     {
         SUI::OpenPopupMenu("AssetViewer.More");
     }

@@ -311,7 +311,7 @@ void FViewportMenus::AddSelectionItems(TArray<FMenuItem>& Items, MEditor& Editor
     Items.Add(FMenus::Command(Editor, "view.focus"));
     if (Selected.HasComponent<FCameraComponent>() && Selected.HasComponent<FTransformComponent>())
     {
-        Items.Add(FMenus::Command(Editor, "view.pilot", MCommandArguments().SetArgument("entity", Reference), "Pilot"));
+        Items.Add(FMenus::Command(Editor, "view.pilot", MCommandArguments().SetArgument("entity", Reference)));
     }
     Items.Add(FMenus::Separator());
     Items.Add(FMenus::Command(Editor, "entity.duplicate"));

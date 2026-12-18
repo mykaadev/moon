@@ -40,11 +40,13 @@ void SSceneDialogs::DrawConflictPrompt()
 
     // No key saves over the other changes; Esc cancels
     SUI::Space(12.0f);
-    SUI::AlignRight(SUI::GetButtonWidth("Save Mine") + SUI::GetButtonWidth("Reload from Disk")
+    SUI::AlignRight(SUI::GetButtonWidth("Overwrite with My Changes") + SUI::GetButtonWidth("Discard Mine and Reload")
         + SUI::GetButtonWidth("Cancel") + SUI::GetItemSpacing().X * 2.0f);
-    const bool bSave = SUI::Button("Save Mine", EUIButton::Danger);
+    const bool bSave = SUI::Button("Overwrite with My Changes", EUIButton::Danger);
+    SUI::Tooltip("Overwrite with My Changes\nWrites your version; the disk changes to the objects you changed are lost.");
     SUI::SameLine();
-    const bool bReload = SUI::Button("Reload from Disk", EUIButton::Danger);
+    const bool bReload = SUI::Button("Discard Mine and Reload", EUIButton::Danger);
+    SUI::Tooltip("Discard Mine and Reload\nLoads the disk version; your unsaved changes are lost.");
     SUI::SameLine();
     const bool bCancel = SUI::Button("Cancel", EUIButton::Ghost) || SUI::IsShortcutPressed("Esc", true) || SUI::WasDialogClosed();
     if (bSave || bReload || bCancel)
@@ -110,7 +112,7 @@ void SSceneDialogs::DrawOpen()
     const TArray<FSceneChoice> Scenes = FSceneDialogs::GetScenes(Editor);
     if (Scenes.IsEmpty())
     {
-        SUI::TextWrapped("The project has no scenes yet. Save the open one with Save Scene as.", EUITone::Faint);
+        SUI::TextWrapped("The project has no scenes yet. Save the open one with Save Scene As.", EUITone::Faint);
     }
     const FAssetId Chosen = FSceneDialogs::GetChosen(Editor);
     for (const FSceneChoice& Scene : Scenes)

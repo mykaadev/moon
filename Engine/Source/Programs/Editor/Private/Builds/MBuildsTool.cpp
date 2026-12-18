@@ -17,7 +17,7 @@ MBuildsTool::MBuildsTool(MEditor& InEditor)
     }
     FSettingDesc ConfigurationSetting;
     ConfigurationSetting.Name = "editor.BuildConfiguration";
-    ConfigurationSetting.Description = "The configuration that the editor's Build and Build & Run use";
+    ConfigurationSetting.Description = "The configuration that the editor's Build and Build & Run Game use";
     ConfigurationSetting.Section = "Editor";
     ConfigurationSetting.Options = MoveTemp(Configurations);
     ConfigurationSetting.bPreference = true;

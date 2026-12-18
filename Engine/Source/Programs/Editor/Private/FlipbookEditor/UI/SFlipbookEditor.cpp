@@ -58,7 +58,7 @@ void SFlipbookEditor::Draw(FVector2 Size)
 void SFlipbookEditor::DrawBar()
 {
     static constexpr FStringView SpeedNames[] = {"0.5\xC3\x97", "1\xC3\x97", "2\xC3\x97"};
-    if (SUI::IconButton(EUIIcon::ChevronLeft, "One step back  (Left)"))
+    if (SUI::IconButton(EUIIcon::ChevronLeft, "Previous Frame  (Left)"))
     {
         FFlipbookEditor::StepBy(Data, -1);
     }
@@ -68,7 +68,7 @@ void SFlipbookEditor::DrawBar()
         FFlipbookEditor::TogglePlay(Data);
     }
     SUI::SameLine();
-    if (SUI::IconButton(EUIIcon::ChevronRight, "One step on  (Right)"))
+    if (SUI::IconButton(EUIIcon::ChevronRight, "Next Frame  (Right)"))
     {
         FFlipbookEditor::StepBy(Data, 1);
     }
@@ -180,12 +180,12 @@ void SFlipbookEditor::DrawTimeline(FVector2 Size)
     if (FFlipbookEditor::FindChosen(Data) != nullptr)
     {
         SUI::SameLine();
-        if (SUI::IconButton(EUIIcon::ChevronLeft, "Move the chosen frame back"))
+        if (SUI::IconButton(EUIIcon::ChevronLeft, "Move Frame Earlier"))
         {
             FFlipbookEditor::Move(Data, -1);
         }
         SUI::SameLine();
-        if (SUI::IconButton(EUIIcon::ChevronRight, "Move the chosen frame on"))
+        if (SUI::IconButton(EUIIcon::ChevronRight, "Move Frame Later"))
         {
             FFlipbookEditor::Move(Data, 1);
         }

@@ -44,7 +44,7 @@ static constexpr int32 MaxTaskSeconds = 1800;
 
 void FEditorScripts::RegisterCommands(MEditorTool& Tool, MEditor& Editor)
 {
-    FCommandDesc RunCommand("script.run", "Run a Command File");
+    FCommandDesc RunCommand("script.run", "Script: Run a Command File");
     RunCommand.Category = "Script";
     RunCommand.Description = "Runs a text file of console lines, one a frame, each once the scene has loaded. Lines that "
                              "start with # are comments.";
@@ -55,7 +55,7 @@ void FEditorScripts::RegisterCommands(MEditorTool& Tool, MEditor& Editor)
     };
     Tool.RegisterCommand(MoveTemp(RunCommand));
 
-    FCommandDesc WaitCommand("script.wait", "Wait");
+    FCommandDesc WaitCommand("script.wait", "Script: Wait");
     WaitCommand.Category = "Script";
     WaitCommand.Description =
         "Makes the running command file wait before its next line: a number of frames, such as for an effect to settle, "
@@ -69,7 +69,7 @@ void FEditorScripts::RegisterCommands(MEditorTool& Tool, MEditor& Editor)
     };
     Tool.RegisterCommand(MoveTemp(WaitCommand));
 
-    FCommandDesc KeyCommand("script.key", "Press a Key");
+    FCommandDesc KeyCommand("script.key", "Script: Press a Key");
     KeyCommand.Category = "Script";
     KeyCommand.Description = "Presses a key and lets go, as a hand would, through the window's events; with --down it stays "
                              "held until a line with --up lets go.";
@@ -82,7 +82,7 @@ void FEditorScripts::RegisterCommands(MEditorTool& Tool, MEditor& Editor)
     };
     Tool.RegisterCommand(MoveTemp(KeyCommand));
 
-    FCommandDesc TypeCommand("script.type", "Type Text");
+    FCommandDesc TypeCommand("script.type", "Script: Type Text");
     TypeCommand.Category = "Script";
     TypeCommand.Description =
         "Types text, as a hand would, through the window's events, into the field being edited.";
@@ -93,7 +93,7 @@ void FEditorScripts::RegisterCommands(MEditorTool& Tool, MEditor& Editor)
     };
     Tool.RegisterCommand(MoveTemp(TypeCommand));
 
-    FCommandDesc DropCommand("script.drop", "Drop a File");
+    FCommandDesc DropCommand("script.drop", "Script: Drop a File");
     DropCommand.Category = "Script";
     DropCommand.Description = "Drops a file on the window, as a hand would from the file manager.";
     DropCommand.Inputs.Add(FCommandInput::MakeRequired("file", "path", "A relative path starts at the running command file"));
@@ -105,7 +105,7 @@ void FEditorScripts::RegisterCommands(MEditorTool& Tool, MEditor& Editor)
     };
     Tool.RegisterCommand(MoveTemp(DropCommand));
 
-    FCommandDesc MouseCommand("script.mouse", "Use the Mouse");
+    FCommandDesc MouseCommand("script.mouse", "Script: Use the Mouse");
     MouseCommand.Category = "Script";
     MouseCommand.Description =
         "Moves the mouse over a panel and clicks, as a hand would: left, right, middle or double, or only down, up or move "
@@ -145,7 +145,7 @@ void FEditorScripts::RegisterCommands(MEditorTool& Tool, MEditor& Editor)
 
 void FEditorScripts::RegisterExpect(MEditorTool& Tool, MEditor& Editor)
 {
-    FCommandDesc ExpectCommand("script.expect", "Expect");
+    FCommandDesc ExpectCommand("script.expect", "Script: Check a Condition");
     ExpectCommand.Category = "Script";
     ExpectCommand.Description =
         "Fails unless the open scene has an entity of that name, a menu of the main window has an item of that name, that "

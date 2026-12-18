@@ -48,30 +48,35 @@ void SShareGamePanel::DrawGame(const FShareGameView& View)
     SUI::EndGroup();
 
     // The buttons stand at the right edge
-    const FStringView Main = View.bBuilding ? FStringView("Cancel") : FStringView("Share Game");
+    const FStringView Main = View.bBuilding ? FStringView("Cancel Build") : FStringView("Share Game");
     const float Gap = SUI::GetItemSpacing().X;
     SUI::SameLine();
-    SUI::AlignRight(SUI::GetButtonWidth("Change") + SUI::GetButtonWidth("Open Folder") + SUI::GetButtonWidth(Main) + Gap * 2.0f);
-    if (SUI::Button("Change", EUIButton::Ghost))
+    SUI::AlignRight(SUI::GetButtonWidth("Edit Name & Icon") + SUI::GetButtonWidth("Show Shared Game") + SUI::GetButtonWidth(Main) + Gap * 2.0f);
+    if (SUI::Button("Edit Name & Icon", EUIButton::Ghost))
     {
         Run("settings.open --section=General");
     }
-    SUI::Tooltip("The icon, the name and the version, in Settings");
+    SUI::Tooltip("Opens Settings > General.");
     SUI::SameLine();
     {
         const SUIDisabledScope Disabled(!View.bShared || View.bBuilding);
-        if (SUI::Button("Open Folder", EUIButton::Secondary))
+        if (SUI::Button("Show Shared Game", EUIButton::Secondary))
         {
             if (const TResult<void> Opened = FEditorBuilds::OpenShareFolder(Editor); Opened.IsError())
             {
                 SUI::Notify(EUINotify::Error, Opened.GetError().Message);
             }
         }
+        SUI::Tooltip("Opens the folder with the zip.");
     }
     SUI::SameLine();
     if (SUI::Button(Main, View.bBuilding ? EUIButton::Outline : EUIButton::Primary))
     {
         Run(View.bBuilding ? "build.cancel" : "build.share");
+    }
+    if (!View.bBuilding)
+    {
+        SUI::Tooltip("Saves all, checks, builds, zips. Can take minutes.");
     }
 }
 
@@ -116,7 +121,7 @@ void SShareGamePanel::DrawErrors(const FShareGameView& View)
     {
         SUI::TextWrapped(Error, EUITone::Error);
     }
-    if (!View.Fix.IsEmpty() && SUI::Button("Show Where", EUIButton::Outline, EUIIcon::ExternalLink))
+    if (!View.Fix.IsEmpty() && SUI::Button("Show the Problem", EUIButton::Outline, EUIIcon::ExternalLink))
     {
         Run(View.Fix);
     }
