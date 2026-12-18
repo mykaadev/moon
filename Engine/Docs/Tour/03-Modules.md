@@ -48,33 +48,33 @@ Each module file ends with this line. It defines the function that the generated
 
 ## Registering
 
-<!-- stop {"id": "mod-all", "file": "Engine/Source/Engine/Core/Private/Modules/MModule.cpp", "from": "void MModule::RegisterAll(", "to": "FLog::Info", "mark": ["Register(Registries)", "ValidateAndFreeze()"], "checked": "05bfd70ceede"} -->
+<!-- stop {"id": "mod-all", "file": "Engine/Source/Engine/Core/Private/Modules/MModule.cpp", "from": "void MModule::RegisterAll(", "to": "FLog::Info", "mark": ["Register(Registries)", "ValidateAndFreeze()"], "checked": "c52abc7d8d73"} -->
 
-Each module registers what it adds: its types, settings and debug categories too. Then the registries check the entries and close, so every type is known before the first world starts.
+Each module registers what it adds. First come the components and behaviors that the build found in its headers, then its own Register: subsystems, settings and debug categories. Then the registries check the entries and close, so every type is known before the first world starts.
 
 [`Engine/Source/Engine/Core/Private/Modules/MModule.cpp`](../../Source/Engine/Core/Private/Modules/MModule.cpp)
 
 ## A game's module
 
-<!-- stop {"id": "mod-game", "file": "Engine/Templates/Code/Source/__ProjectName__/Private/M__ProjectName__Module.cpp", "from": "class M{{ProjectName}}Module", "to": "IMPLEMENT_MODULE", "mark": ["Register(", "IMPLEMENT_MODULE"], "checked": "5fa595fbf450"} -->
+<!-- stop {"id": "mod-game", "file": "Engine/Templates/Code/Source/__ProjectName__/Private/M__ProjectName__Module.cpp", "from": "class M{{ProjectName}}Module", "to": "IMPLEMENT_MODULE", "mark": ["Register(", "IMPLEMENT_MODULE"], "checked": "93934183757d"} -->
 
-This is the module that a project gets with its first C++ code. Register your components and behaviors here, and the editor can show and save them.
+This is the module that a project gets with its first C++ code. Its components and behaviors register themselves, so Register is only for what takes settings, such as a subsystem.
 
 [`Engine/Templates/Code/Source/__ProjectName__/Private/M__ProjectName__Module.cpp`](../../Templates/Code/Source/__ProjectName__/Private/M__ProjectName__Module.cpp)
 
 ## A module's types
 
-<!-- stop {"id": "types-list", "file": "Engine/Source/Engine/Physics3D/Private/Physics3D/MPhysics3D.cpp", "from": "void MPhysics3D::RegisterComponents(", "to": null, "mark": ["Types.Register<"], "checked": "fafc901f09e4"} -->
+<!-- stop {"id": "types-list", "file": "Engine/Source/Programs/MoonBuild/Generated.cs", "from": "public static void AddFoundTypes(", "to": "Unit.bFoundTypes = true;", "mark": ["FindTypes(Text)", "RegisterFoundBehavior", "RegisterFoundComponent"], "checked": "b6b90493ffd9"} -->
 
-These lines add the components of 3D physics. After that, scenes can load them and the editor can show them.
+Nobody lists a module's types by hand. The build reads the module's headers and writes one file that registers each behavior and component they define. Then scenes can load them and the editor can show them.
 
-[`Engine/Source/Engine/Physics3D/Private/Physics3D/MPhysics3D.cpp`](../../Source/Engine/Physics3D/Private/Physics3D/MPhysics3D.cpp)
+[`Engine/Source/Programs/MoonBuild/Generated.cs`](../../Source/Programs/MoonBuild/Generated.cs)
 
 ## An engine module
 
-<!-- stop {"id": "mod-physics", "file": "Engine/Source/Engine/Physics3D/Private/MPhysics3DModule.cpp", "from": "class MPhysics3DModule", "to": "IMPLEMENT_MODULE", "mark": ["Register(", "RegisterSubsystem(", "IMPLEMENT_MODULE"], "checked": "e96237bc25a2"} -->
+<!-- stop {"id": "mod-physics", "file": "Engine/Source/Engine/Physics3D/Private/MPhysics3DModule.cpp", "from": "class MPhysics3DModule", "to": "IMPLEMENT_MODULE", "mark": ["Register(", "RegisterSubsystem(", "IMPLEMENT_MODULE"], "checked": "893968c996aa"} -->
 
-An engine module has the same form as a game module. Register adds the components of 3D physics and its simulation.
+An engine module has the same form as a game module. Register adds the scene settings of 3D physics and its simulation; its components register themselves.
 
 [`Engine/Source/Engine/Physics3D/Private/MPhysics3DModule.cpp`](../../Source/Engine/Physics3D/Private/MPhysics3DModule.cpp)
 

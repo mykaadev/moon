@@ -47,20 +47,17 @@ To give a project its first module, select **Development > Add C++ Code and Rest
    };
    ```
 
-4. Add `Private/MWeatherModule.cpp`. The file must have the name of the module between `M` and `Module`:
+4. Add `Private/MWeatherModule.cpp`. The file must have the name of the module between `M` and `Module`. It registers what takes settings, such as subsystems; the build registers `FRainComponent` by itself:
 
    ```cpp
-   #include "Components/MComponentRegistry.h"
    #include "Modules/MModule.h"
    #include "Modules/MRegistries.h"
-   #include "Weather/FRainComponent.h"
 
    class MWeatherModule final : public MModule
    {
    public:
-       void Register(MRegistries& Registries) override
+       void Register(MRegistries& /*Registries*/) override
        {
-           Registries.GetRegistry<MComponentRegistry>().Register<FRainComponent>();
        }
    };
 
@@ -128,11 +125,15 @@ Your module class overrides one function, `Register`. In it, you add commands, p
 void Register(MRegistries& Registries) override
 {
     MComponentRegistry& Types = Registries.GetRegistry<MComponentRegistry>();
-    Types.Register<FRainComponent>();                  // A component or a behavior
     Types.RegisterSceneSettings<FWeatherSettings>();   // Values that each scene has once
     Types.RegisterStruct<FWeatherGameSettings>();      // Values in a data file
 }
 ```
+
+Components and behaviors need no line. When it builds, the build finds each one that a header of the module defines, and registers it just before the module's `Register`:
+
+1. A behavior: a class that derives from `MBehavior`, is not abstract, and has a constructor without arguments.
+2. A component: a struct whose name ends in `Component` and that has at least one `MPROPERTY`.
 
 The registries freeze after all `Register` calls. A type registered later stops the program.
 

@@ -2,6 +2,7 @@
 
 #include "Assets/MAssetTypes.h"
 #include "Components/Data/Components.h"
+#include "Flipbooks/Components/FlipbookComponents.h"
 #include "Modules/MRegistries.h"
 #include "Reflection/Library/FPropertyText.h"
 #include "Strings/Library/FChar.h"
@@ -20,6 +21,7 @@ MComponentRegistry::MComponentRegistry()
     Register<FPointLightComponent>();
     Register<FSpotLightComponent>();
     RegisterSceneSettings<FSceneSettingsComponent>();
+    Register<FFlipbookComponent>();
 }
 
 void MComponentRegistry::CopyParts(MEntity From, MEntity To, const TMap<FEntityId, FEntityId>& Ids) const

@@ -59,22 +59,13 @@ void MBalloon::OnFixedUpdate(float FixedDeltaTime)
 
 `MPROPERTY` shows `Speed` in the editor and saves it with the scene. [Properties](Reflection.md) tells you more.
 
-### 2. Register the class
+### 2. Build
 
-Open the module file of your game, such as `Source/MyGame/Private/MMyGameModule.cpp`. Add one line for each component and behavior:
-
-```cpp
-void Register(MRegistries& Registries) override
-{
-    Registries.GetRegistry<MComponentRegistry>().Register<MBalloon>();
-}
-```
-
-A type that you do not register works in code, but the editor does not show it and scenes do not save it.
+Build the project. There is nothing else to write: the build finds each behavior and component in your module's headers and registers it. The editor then shows it, and scenes save it. A behavior must not be abstract and needs a constructor without arguments.
 
 ### 3. Add it to an entity
 
-1. Build the project and open it in the editor.
+1. Open the project in the editor.
 2. Select an entity.
 3. In the **Details** panel, select **Add Component**, then **Balloon**.
 4. Select **Play**.
@@ -95,7 +86,7 @@ struct FHealthComponent final
 };
 ```
 
-Register it as you register a behavior. Keep data that only one behavior uses in that behavior. [Modules](Modules.md#choose-what-to-write) tells you when to write a component, a behavior or a subsystem.
+The build registers it by itself, because its name ends in `Component`. Keep data that only one behavior uses in that behavior. [Modules](Modules.md#choose-what-to-write) tells you when to write a component, a behavior or a subsystem.
 
 ### Read and change components
 

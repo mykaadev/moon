@@ -22,7 +22,7 @@ private: // Variables
 
 Build the project. The **Details** panel now shows **Speed**, in the group **Motion**. The editor makes the name from the variable: `OpenDelay` shows as **Open Delay**, and `bLocked` shows as **Locked**.
 
-You must also register the component or the behavior. [World](World.md) shows you how.
+The build registers the component or the behavior by itself. [World](World.md) says which types it finds.
 
 The value in your code, `200.0f`, is the default. A scene saves only the values that are different from the default. If you change the default in code, each entity that did not change the value gets the new default.
 

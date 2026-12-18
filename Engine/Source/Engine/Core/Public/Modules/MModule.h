@@ -16,7 +16,7 @@ struct FModuleContent final
 class MModule
 {
 public: // Functions
-    /** Makes one of each linked module with startup code, in dependency order */
+    /** Makes one of each linked module with startup code or found types, in dependency order */
     [[nodiscard]] static TArray<TUniquePtr<MModule>> CreateLinked();
 
     /** The Content folders of the linked modules in dependency order */
@@ -37,6 +37,9 @@ public: // Functions
 private: // Variables
     /** The module's name, which CreateLinked sets */
     FString Name;
+
+    /** Registers the components and behaviors that the module's headers define; the build writes it, CreateLinked sets it */
+    void (*RegisterTypes)(class MRegistries& Registries) = nullptr;
 };
 
 // The name of the function that makes the module Name

@@ -10,9 +10,6 @@
 class MPhysics2D final : public MSubsystem
 {
 public: // Functions
-    /** Registers the physics' components and scene settings with Types */
-    static void RegisterComponents(class MComponentRegistry& Types);
-
     /** Registers the subsystem with Types, which worlds make with their first Body 2D or Collider 2D */
     static void RegisterSubsystem(class MComponentRegistry& Types);
 

@@ -24,7 +24,7 @@ These are the new files:
 | File | What it is |
 | --- | --- |
 | `Source/CoinPilot/CoinPilot.cs` | The parts of the engine that your game uses |
-| `Source/CoinPilot/Private/MCoinPilotModule.cpp` | The list of the types that your code adds |
+| `Source/CoinPilot/Private/MCoinPilotModule.cpp` | The game's module, for things that start with the game |
 
 > [!TIP]
 > Names in moon start with a letter that shows their type. `M` is a class with its own state, `F` is plain data, and `E` is a list of choices.
@@ -61,33 +61,15 @@ public: // Variables
 
 Read it from the top:
 
-- moon calls `OnUpdate` for each picture that the game draws. `DeltaTime` is the time since the last one, in seconds.
+- moon calls `OnUpdate` for each frame that the game draws. `DeltaTime` is the time since the last frame, in seconds.
 - `GetEntity()` is the entity that has this behavior.
 - `EditComponent<FTransformComponent>()` gets a component that you want to change.
-- The last line turns the entity by a small angle around the Z axis, which points at you.
-- `MPROPERTY(EditAnywhere)` shows the variable in the Editor.
+- The last line turns the entity by a small angle around the Z axis, which points at the camera.
+- `MPROPERTY(EditAnywhere)` shows the variable in the Details panel, where you can change it.
 
-## 3. Register the behavior
+You do not have to tell moon about `MSpin`. When it builds, moon finds each behavior and component in your headers, and adds it to the editor.
 
-moon must know that the behavior exists.
-
-1. Open `MCoinPilotModule.cpp`.
-2. Add this line at the top of the file:
-
-```cpp
-#include "Behaviors/MSpin.h"
-```
-
-3. Replace the `Register` function:
-
-```cpp
-void Register(MRegistries& Registries) override
-{
-    Registries.GetRegistry<MComponentRegistry>().Register<MSpin>();
-}
-```
-
-## 4. Build again
+## 3. Build again
 
 The Editor runs the code that it was built with, so it needs a new build.
 
@@ -99,7 +81,7 @@ The Editor builds your code, closes, and opens again at the same scene. If the c
 > [!TIP]
 > You will do this after each change of the code. Remember `Ctrl S`, then `Ctrl Alt R`.
 
-## 5. Add it to the coin
+## 4. Add it to the coin
 
 1. Select *Coin* in the Outliner.
 2. Click **Add Component** in Details.

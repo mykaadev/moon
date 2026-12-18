@@ -100,6 +100,26 @@ public: // Functions
     /** The registered structs of settings, in the order they were registered */
     [[nodiscard]] const TArray<const FStructInfo*>& GetStructs() const { return Structs; }
 
+    /** Adds BehaviorType when it is a behavior that tools can add; the build calls this for each M class a module's headers define */
+    template <typename BehaviorType>
+    void RegisterFoundBehavior()
+    {
+        if constexpr (TIsDerivedFrom<BehaviorType, MBehavior> && !std::is_same_v<BehaviorType, MBehavior> && !std::is_abstract_v<BehaviorType> && requires { BehaviorType(); })
+        {
+            Register<BehaviorType>();
+        }
+    }
+
+    /** Adds ComponentType when reflection sees it; the build calls this for each F...Component struct a module's headers define */
+    template <typename ComponentType>
+    void RegisterFoundComponent()
+    {
+        if constexpr (!TIsDerivedFrom<ComponentType, MBehavior> && FReflection::IsReflected<ComponentType>())
+        {
+            Register<ComponentType>();
+        }
+    }
+
     /** Adds a struct of settings that each scene holds once */
     template <typename SettingsType>
     void RegisterSceneSettings()

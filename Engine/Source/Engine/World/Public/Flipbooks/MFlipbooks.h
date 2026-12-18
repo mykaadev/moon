@@ -8,9 +8,6 @@
 class MFlipbooks final : public MSubsystem
 {
 public: // Functions
-    /** Registers the Flipbook component with Types */
-    static void RegisterComponents(class MComponentRegistry& Types);
-
     /** Registers the subsystem with Types, which worlds make with their first Flipbook */
     static void RegisterSubsystem(class MComponentRegistry& Types);
 

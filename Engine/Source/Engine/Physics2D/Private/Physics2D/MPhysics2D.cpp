@@ -11,13 +11,6 @@
 #include "Profiling/Library/FTrace.h"
 #include "Scenes/Library/FScene.h"
 
-void MPhysics2D::RegisterComponents(MComponentRegistry& Types)
-{
-    Types.Register<FBody2DComponent>();
-    Types.Register<FCollider2DComponent>();
-    Types.RegisterSceneSettings<FPhysics2DSettings>();
-}
-
 void MPhysics2D::RegisterSubsystem(MComponentRegistry& Types)
 {
     FSubsystemType Type;

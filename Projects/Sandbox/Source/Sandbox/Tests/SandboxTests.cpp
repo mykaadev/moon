@@ -9,7 +9,6 @@
 #include "Misc/FGuid.h"
 #include "Modules/FTestRegistries.h"
 #include "Modules/MRegistries.h"
-#include "Physics3D/MPhysics3D.h"
 #include "Platform/Library/FPlatformPaths.h"
 #include "SceneMenu/Library/FSandboxSceneList.h"
 
@@ -17,8 +16,7 @@
 
 TEST_CASE("Every mesh of the Sandbox content works in the physics")
 {
-    MComponentRegistry Types;
-    MPhysics3D::RegisterComponents(Types);
+    const MComponentRegistry& Types = FTestRegistries::GetLinked().GetRegistry<MComponentRegistry>();
     MJobSystem Jobs(3);
     const FString ContentDirectory = FPath::Combine(FPlatformPaths::GetExecutableDirectory(), "../../Content");
     const TResult<int32> Checked = FPhysics3DContentCheck::CheckFolder(ContentDirectory, FTestRegistries::GetLinked().GetRegistry<MAssetTypes>(), Types, &Jobs);

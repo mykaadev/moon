@@ -24,12 +24,6 @@ static constexpr FLogCategory LogTerrain = FLogCategory("Terrain");
 static constexpr float AreaLineSpacing = 150.0f;
 static constexpr float AreaLineLift = 25.0f;
 
-void MTerrain::RegisterComponents(MComponentRegistry& Types)
-{
-    Types.Register<FTerrainComponent>();
-    Types.Register<FAreaComponent>();
-}
-
 void MTerrain::RegisterSubsystem(MComponentRegistry& Types)
 {
     FSubsystemType Type;

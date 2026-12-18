@@ -38,7 +38,7 @@ The engine loads this file each time the game starts, because the project names 
 class MShip final : public MBehavior
 {
 public: // Functions
-    void OnStart() override
+    void OnSetup() override
     {
         Input = GetWorld().FindSubsystem<MInput>();
         if (Input != nullptr)
@@ -70,10 +70,9 @@ private: // Variables
 };
 ```
 
-`ActivateContext` turns the keys of *Play* on. Then the code sets the speed of the ship's **body**, and the physics moves it. Physics runs at a fixed rate, so the code uses `OnFixedUpdate`.
+`OnSetup` runs one time, before the first frame. It finds the input and its *Move* action, so each step only reads them. `ActivateContext` turns the keys of *Play* on. Then the code sets the speed of the ship's **body**, and the physics moves it. Physics runs at a fixed rate, so the code uses `OnFixedUpdate`.
 
-2. Add the include and `Registries.GetRegistry<MComponentRegistry>().Register<MShip>();` to `MCoinPilotModule.cpp`, as you did for `MSpin`.
-3. Save the scene, then press `Ctrl Alt R`.
+2. Save the scene, then press `Ctrl Alt R`.
 
 ## 3. Set up the ship
 

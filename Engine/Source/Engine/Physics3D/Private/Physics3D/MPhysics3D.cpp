@@ -15,15 +15,6 @@
 
 #include <box3d/box3d.h>
 
-void MPhysics3D::RegisterComponents(MComponentRegistry& Types)
-{
-    Types.Register<FBody3DComponent>();
-    Types.Register<FCollider3DComponent>();
-    Types.Register<FWheel3DComponent>();
-    Types.Register<FJoint3DComponent>();
-    Types.RegisterSceneSettings<FPhysics3DSettings>();
-}
-
 void MPhysics3D::RegisterSubsystem(MComponentRegistry& Types)
 {
     FSubsystemType Type;

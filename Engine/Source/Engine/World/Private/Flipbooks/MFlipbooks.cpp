@@ -7,11 +7,6 @@
 #include "Flipbooks/MFlipbookLibrary.h"
 #include "World/MWorld.h"
 
-void MFlipbooks::RegisterComponents(MComponentRegistry& Types)
-{
-    Types.Register<FFlipbookComponent>();
-}
-
 void MFlipbooks::RegisterSubsystem(MComponentRegistry& Types)
 {
     FSubsystemType Type;

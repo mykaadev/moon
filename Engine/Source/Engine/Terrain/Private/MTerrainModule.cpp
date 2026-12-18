@@ -5,14 +5,13 @@
 #include "Terrain/Library/FAreas.h"
 #include "Terrain/MTerrain.h"
 
-// The height-map terrain and hole areas: components, subsystem and debug category
+// The height-map terrain and hole areas: subsystem and debug category; its components register themselves
 class MTerrainModule final : public MModule
 {
 public: // Functions
     void Register(MRegistries& Registries) override
     {
         MComponentRegistry& Types = Registries.GetRegistry<MComponentRegistry>();
-        MTerrain::RegisterComponents(Types);
         MTerrain::RegisterSubsystem(Types);
         FAreas::RegisterCategory(Registries.GetRegistry<MDebugCategories>());
     }

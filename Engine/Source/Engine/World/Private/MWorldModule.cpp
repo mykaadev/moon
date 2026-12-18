@@ -23,7 +23,6 @@ public: // Functions
         FWorldAssetTypes::Register(Registries.GetRegistry<MAssetTypes>());
         MComponentRegistry& Types = Registries.AddRegistry<MComponentRegistry>();
         Registries.AddRegistry<MDebugCategories>().RegisterPhysics();
-        MFlipbooks::RegisterComponents(Types);
 #if !ENGINE_BUILD_SHIPPING
         static_cast<void>(Registries.GetRegistry<MSettings>().Register<FWorldDebugSettings>());
 #endif

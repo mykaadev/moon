@@ -8,9 +8,6 @@
 class MAtmosphere final : public MSubsystem
 {
 public: // Functions
-    /** Registers the sky, night, cloud and fog components with Types */
-    static void RegisterComponents(class MComponentRegistry& Types);
-
     /** Registers the subsystem that worlds with any of them make, in games and editors */
     static void RegisterSubsystem(class MComponentRegistry& Types);
 

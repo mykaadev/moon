@@ -58,8 +58,7 @@ public: // Functions
 
 `OnSetup` runs one time. It asks the physics to call `OnTouchBegin` when something touches the coin. `Touch.Other` is the entity that touched it. If that entity is a ship, the ship gets one coin and the coin disappears.
 
-2. Register `MCoin` in `MCoinPilotModule.cpp`.
-3. Save the scene, then press `Ctrl Alt R`.
+2. Save the scene, then press `Ctrl Alt R`.
 
 ## 3. Add the colliders
 

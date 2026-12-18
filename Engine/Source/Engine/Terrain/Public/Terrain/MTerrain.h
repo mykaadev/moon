@@ -13,9 +13,6 @@
 class MTerrain final : public MSubsystem
 {
 public: // Functions
-    /** Registers the terrain's and the areas' components with Types */
-    static void RegisterComponents(class MComponentRegistry& Types);
-
     /** Registers the subsystem that worlds with a terrain make, in games and editors */
     static void RegisterSubsystem(class MComponentRegistry& Types);
 

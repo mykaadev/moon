@@ -62,6 +62,9 @@ class Unit
     /** The name of the program's file, which is another than Name for a game */
     public string FileName;
 
+    /** True when its headers define components or behaviors, and the build wrote the file that registers them */
+    public bool bFoundTypes;
+
     public Unit(string Name, UnitKind Kind, string Directory, SourceTree Tree)
     {
         this.Name = Name;

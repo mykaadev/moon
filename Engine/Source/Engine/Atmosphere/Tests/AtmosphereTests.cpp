@@ -8,6 +8,9 @@
 
 #include <doctest/doctest.h>
 
+// Written by the build: registers the components that Atmosphere's headers define
+void RegisterTypesOfAtmosphere(MComponentRegistry& Types);
+
 // A world of the editor whose registered types hold the sky, and what its views see
 class MAtmosphereTest final
 {
@@ -15,7 +18,7 @@ public: // Functions
     /** Constructor */
     MAtmosphereTest()
     {
-        MAtmosphere::RegisterComponents(Types);
+        RegisterTypesOfAtmosphere(Types);
         MAtmosphere::RegisterSubsystem(Types);
         World = MWorld::Create(&Types, EWorldType::Edit);
     }
@@ -192,7 +195,7 @@ TEST_CASE("Clouds show in a sky, counted from its ground, and not without one or
 TEST_CASE("The wind moves the clouds along their forward arrow in a game, and a new wind moves them on from there")
 {
     MComponentRegistry Types;
-    MAtmosphere::RegisterComponents(Types);
+    RegisterTypesOfAtmosphere(Types);
     MAtmosphere::RegisterSubsystem(Types);
     const TUniquePtr<MWorld> World = MWorld::Create(&Types, EWorldType::Game);
     const MEntity Sky = World->CreateEntity("Sky");

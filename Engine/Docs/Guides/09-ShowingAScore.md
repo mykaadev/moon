@@ -111,7 +111,7 @@ IMPLEMENT_GAME(MCoinPilotGame)
 Read it from the top:
 
 - `OnStart` runs one time. It loads the widget.
-- `OnUpdate` runs for each picture. It closes the game when you press `Escape`, and puts the number of coins into the text.
+- `OnUpdate` runs for each frame. It closes the game when you press `Escape`, and puts the number of coins into the text.
 - `OnDrawUI` draws the score over the scene.
 - `IMPLEMENT_GAME` tells the build which class is the game.
 

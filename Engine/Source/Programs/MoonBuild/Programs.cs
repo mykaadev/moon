@@ -11,6 +11,10 @@ static class Programs
     /** Adds the programs of Tree to its units, and the code that tells each program what it is made of */
     public static void Add(SourceTree Tree)
     {
+        foreach (Unit Each in Tree.Units.ToList())
+        {
+            Generated.AddFoundTypes(Each, GetFolder(Tree), Tree.Configuration);
+        }
         if (Tree.ProjectName != null)
         {
             List<Unit> Game = [.. Tree.GetModules(false)], All = [.. Tree.GetModules(true)];
@@ -20,7 +24,7 @@ static class Programs
         {
             // The ready-made ones have every part of the engine that adds something to a game
             List<Unit> Template = [.. Tree.Units.Where(Each => Each.Name == Templates.ModuleName)];
-            List<Unit> Parts = [.. Tree.GetModules(false).Where(Each => Each.Kind == UnitKind.Module && (Generated.HasStartupCode(Each) || Generated.HasContent(Each)))];
+            List<Unit> Parts = [.. Tree.GetModules(false).Where(Each => Each.Kind == UnitKind.Module && (Generated.HasStartupCode(Each) || Generated.HasContent(Each) || Each.bFoundTypes))];
             AddThree(Tree, ReadyGame, ReadyEditor, ReadyCommandLine, "", Parts, Parts);
             if (Template.Count > 0)
             {

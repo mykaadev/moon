@@ -17,15 +17,6 @@ static constexpr float MoonRadius = 0.26f;
 // The least share of a full moon's light that casts shadows
 static constexpr float LeastShadowShare = 0.001f;
 
-void MAtmosphere::RegisterComponents(MComponentRegistry& Types)
-{
-    Types.Register<FSkyComponent>();
-    Types.Register<FStarsComponent>();
-    Types.Register<FMoonComponent>();
-    Types.Register<FCloudsComponent>();
-    Types.Register<FFogComponent>();
-}
-
 void MAtmosphere::RegisterSubsystem(MComponentRegistry& Types)
 {
     FSubsystemType Type;

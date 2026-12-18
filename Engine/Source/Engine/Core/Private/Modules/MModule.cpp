@@ -10,6 +10,10 @@ void MModule::RegisterAll(const TArray<TUniquePtr<MModule>>& Modules, MRegistrie
     for (const TUniquePtr<MModule>& Module : Modules)
     {
         Registries.RegisteringModule = Module->GetName();
+        if (Module->RegisterTypes != nullptr)
+        {
+            Module->RegisterTypes(Registries);
+        }
         Module->Register(Registries);
         Names.Add(Module->GetName());
     }
