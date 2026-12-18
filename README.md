@@ -68,17 +68,14 @@ There is nothing to install. The first build downloads the C++ compiler and .NET
 
 ## 🛠️ Installation
 1. **Clone** or download this repository.
-2. Open a terminal in its folder.
-3. Build the engine and open the Launcher. The first build takes a few minutes:
+2. Double-click `Engine\LaunchMoon.bat`. The first time, it builds the engine, which takes a few minutes; then it opens the Launcher.
 
-```bat
-Engine\Build.bat --run
-```
+`Engine\BuildEngine.bat` builds the engine again after a change, without opening anything.
 
 ## 🚀 Getting Started
 Click **New Project** in the Launcher, then **Open in Editor**. A new project has no C++ code, so it opens at once. It can be in any folder, and a double click on its `.project` file opens it too.
 
-To build and run one of the samples without the Launcher:
+To build and run one of the samples without the Launcher, open a terminal in the repository's folder:
 
 ```bat
 Engine\Build.bat --project Projects\Playground --run

@@ -10,7 +10,7 @@ A project without C++ code needs no build. With code, the build compiles its mod
 
 <!-- stop {"id": "build-bat", "file": "Engine/Build.bat", "from": "call :FindCompiler", "to": "set \"Result=%errorlevel%\"", "mark": ["call :FindCompiler", "call :FindDotNet", "\"%DotNet%\" \"%Tool%\" %*"], "checked": "e76af1cb3474"} -->
 
-One command builds everything. It finds the C++ compiler and .NET, or downloads them one time. Then it starts the build tool, which is a C# program of the engine.
+One command builds everything. It finds the C++ compiler and .NET, or downloads them one time. Then it starts the build tool, which is a C# program of the engine. Beside it, `LaunchMoon.bat` is the door for people: the first time it runs `BuildEngine.bat`, which calls this file, then it opens the Launcher.
 
 [`Engine/Build.bat`](../../Build.bat)
 

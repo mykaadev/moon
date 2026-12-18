@@ -11,7 +11,7 @@ Try to answer each question before you open the answer.
 ## Before you start
 
 - Finish [guide 1](01-GettingStarted.md).
-- Build and start the Sandbox, moon's collection of test scenes:
+- Build and start the Sandbox, moon's collection of test scenes. In File Explorer, right-click the `moon` folder, select **Open in Terminal**, and run:
 
 ```bat
 Engine\Build.bat --project Projects\Sandbox --run

@@ -22,25 +22,20 @@ You can make scenes without any code. From guide 5 you write C++, so you must kn
 
 The folder that contains `Engine` is the `moon` folder of this course. If you use Git, clone the repository instead.
 
-## 2. Build the Launcher
+## 2. Open the Launcher
 
 The **Launcher** is the program that makes, builds and opens your games.
 
-1. Open the `moon` folder in File Explorer.
-2. Right-click an empty place in it and select **Open in Terminal**. Each command in this course runs here.
-3. Build the Launcher and open it:
+1. Open the `moon` folder in File Explorer, then the `Engine` folder.
+2. Double-click `LaunchMoon.bat`.
 
-```bat
-Engine\Build.bat --run
-```
-
-The first build downloads the tools and some libraries, about 600 MB, and compiles the engine. This takes several minutes, and happens one time.
+The first time, moon is not built yet, so `LaunchMoon.bat` builds it first. It downloads the tools and some libraries, about 600 MB, and compiles the engine. This takes several minutes, and happens one time. After that, `LaunchMoon.bat` opens the Launcher at once.
 
 When the build is complete, the Launcher opens. Its **Projects** page shows the sample games:
 
 ![The Launcher with a list of projects on the left and the selected project's buttons on the right](Images/Guide-Launcher.png)
 
-If the build stops, read the last lines in the terminal. Usually the network failed, and it is enough to run the command again.
+If the build stops, its window stays open. Read the last lines: usually the network failed, and it is enough to run `LaunchMoon.bat` again.
 
 ## 3. Play a sample
 

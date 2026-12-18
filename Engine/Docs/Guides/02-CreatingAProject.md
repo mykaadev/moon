@@ -7,7 +7,7 @@ In this guide, you make a new project called *CoinPilot* and open it. It is an e
 ## Before you start
 
 - Finish [guide 1](01-GettingStarted.md).
-- Open the Launcher. If you closed it, run `Engine\Build.bat --run` again.
+- Open the Launcher. If you closed it, double-click `Engine\LaunchMoon.bat`.
 
 ## 1. Make the project
 

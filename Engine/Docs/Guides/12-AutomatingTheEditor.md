@@ -10,7 +10,7 @@ Almost everything in the Editor is a **command**. A click on **Save All** runs t
 
 - Use the project from [guide 8](08-MakingAPrefab.md) or later. The examples need its coin prefab.
 - Save the scene and close the Editor.
-- Build the project, to get its command-line tool:
+- Build the project, to get its command-line tool. In File Explorer, right-click the `moon` folder, select **Open in Terminal**, and run:
 
 ```powershell
 Engine\Build.bat --project Projects\CoinPilot

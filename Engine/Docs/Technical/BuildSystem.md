@@ -7,11 +7,7 @@ One command does all of it, `Engine\Build.bat`. There is nothing to install: the
 ## Build and run
 
 1. Go to the folder that contains `Engine`.
-2. Build the engine and open the Launcher:
-
-   ```bat
-   Engine\Build.bat --run
-   ```
+2. Open the Launcher with `Engine\LaunchMoon.bat`. When nothing is built yet, it runs `Engine\BuildEngine.bat` first, which is `Engine\Build.bat` for the engine and the Launcher.
 
 3. Build a project and run its game:
 
@@ -228,5 +224,7 @@ Use only a library with one of these licenses: MIT, BSD, zlib, ISC, Boost, Apach
 | File | Responsibility |
 | --- | --- |
 | `Engine/Build.bat` | Finds or gets the compiler and .NET, then starts the build tool |
+| `Engine/BuildEngine.bat` | Builds the engine and the Launcher, and waits on an error so it can be read |
+| `Engine/LaunchMoon.bat` | Opens the Launcher, after `BuildEngine.bat` when nothing is built yet |
 | `Engine/Source/Programs/MoonBuild` | The build tool, a C# program |
 | `Engine/ThirdParty/Libraries.cs` | The libraries |
