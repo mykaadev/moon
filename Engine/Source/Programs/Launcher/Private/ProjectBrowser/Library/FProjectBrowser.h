@@ -75,6 +75,9 @@ public: // Functions
     /** Opens the selected project's folder in the system's file viewer */
     static void ShowSelectedInFolder(FProjectBrowserData& Data);
 
+    /** Writes the selected project's solution, then opens it in the code editor */
+    static void OpenSelectedCode(FProjectBrowserData& Data);
+
     /** Opens the engine's documentation in the system's viewer */
     static void OpenDocumentation(FProjectBrowserData& Data);
 

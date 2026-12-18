@@ -11,6 +11,7 @@
 #include "Platform/MWindow.h"
 #include "ProjectBrowser/Library/FLauncherSettingsFile.h"
 #include "ProjectBrowser/Library/FProjectBrowserText.h"
+#include "ProjectBuild/Library/FProjectCode.h"
 #include "Projects/Library/FProjects.h"
 #include "Rendering/MRenderer.h"
 
@@ -57,6 +58,20 @@ bool FProjectBrowser::Update(FProjectBrowserData& Data)
     RefreshLogLines(Data);
     if (!bWasBuilding || Data.OpenTask->IsBuilding())
     {
+        return false;
+    }
+    if (!Data.CodeProjectFile.IsEmpty())
+    {
+        // The solution is written: the code editor opens, and the Launcher stays
+        const FString ProjectFile = MoveTemp(Data.CodeProjectFile);
+        Data.CodeProjectFile.Clear();
+        if (Data.OpenTask->GetState() != EBuildState::Succeeded)
+        {
+            Data.Notices.Add(FBrowserNotice(EUINotify::Error, Data.OpenTask->GetStatus()));
+            return false;
+        }
+        const TResult<FString> Opened = FProjectCode::Open(ProjectFile);
+        Data.Notices.Add(Opened.IsOk() ? FBrowserNotice(EUINotify::Success, Opened.GetValue()) : FBrowserNotice(EUINotify::Error, Opened.GetError().Message));
         return false;
     }
     if (Data.OpenTask->GetState() == EBuildState::Failed)
@@ -302,6 +317,27 @@ void FProjectBrowser::RemoveSelectedProject(FProjectBrowserData& Data)
     SaveSettings(Data);
     RefreshProjects(Data);
     Data.SelectedProject = Data.Projects.IsEmpty() ? IndexNone : 0;
+}
+
+void FProjectBrowser::OpenSelectedCode(FProjectBrowserData& Data)
+{
+    const FProjectEntry* const Project = GetSelectedProject(Data);
+    if (Project == nullptr || !Project->bExists || IsBuilding(Data))
+    {
+        return;
+    }
+    TResult<TUniquePtr<MProjectBuildTask>> Task = FProjectCode::Start(Data.EngineDirectory, Project->File);
+    if (Task.IsError())
+    {
+        ShowError(Data, Task.GetError().Message);
+        return;
+    }
+    Data.CodeProjectFile = Project->File;
+    Data.OpenTask = Task.StealValue();
+    Data.LogLines.Clear();
+    Data.LogLength = 0;
+    Data.OutputNote.Clear();
+    RefreshLogLines(Data);
 }
 
 void FProjectBrowser::ShowSelectedInFolder(FProjectBrowserData& Data)

@@ -61,6 +61,9 @@ struct FProjectBrowserData final
     /** The build that opens a project, while it runs and after */
     TUniquePtr<MProjectBuildTask> OpenTask;
 
+    /** The project whose code opens once its solution is written; empty for any other build */
+    FString CodeProjectFile;
+
     /** The folder of the project whose last build failed */
     FString FailedProjectDirectory;
 

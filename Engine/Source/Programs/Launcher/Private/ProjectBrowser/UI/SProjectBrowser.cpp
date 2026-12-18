@@ -352,6 +352,10 @@ bool SProjectBrowser::DrawProjectActions(FProjectBrowserData& Data, MApplication
     }
     if (SUI::BeginPopupMenu("ProjectActions"))
     {
+        if (Project.bHasCode && SUI::MenuItem("Open Code", "", false, Project.bExists && !FProjectBrowser::IsBuilding(Data)))
+        {
+            FProjectBrowser::OpenSelectedCode(Data);
+        }
         if (SUI::MenuItem("Show in Folder", "", false, Project.bExists))
         {
             FProjectBrowser::ShowSelectedInFolder(Data);

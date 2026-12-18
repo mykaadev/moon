@@ -52,6 +52,16 @@ TResult<void> FPlatformShell::SetClassValue([[maybe_unused]] FStringView Key, [[
     return {};
 }
 
+bool FPlatformShell::HasProgramFor([[maybe_unused]] FStringView Extension)
+{
+#if defined(_WIN32)
+    const FString Key = FString::Format(".{}", Extension);
+    return RegGetValueA(HKEY_CLASSES_ROOT, Key.GetCStr(), nullptr, RRF_RT_REG_SZ, nullptr, nullptr, nullptr) == ERROR_SUCCESS;
+#else
+    return false;
+#endif
+}
+
 TResult<void> FPlatformShell::OpenFile(FStringView Path)
 {
     const FString Absolute = FPath::MakeAbsolute(Path);

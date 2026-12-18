@@ -468,11 +468,9 @@ TArray<FMenuItem> FMainWindow::BuildBuildMenu(MEditor& Editor)
     Items.Add(FMenus::Separator());
     Items.Add(FMenus::Command(Editor, "editor.restart"));
     Items.Add(FMenus::Command(Editor, "editor.rebuildRestart"));
-    if (!FProjects::HasCode(FPath::GetDirectory(Editor.GetProjectFile())))
-    {
-        Items.Add(FMenus::Separator());
-        Items.Add(FMenus::Command(Editor, "editor.addCode"));
-    }
+    // A project without C++ gets its code here; one with C++ opens it here
+    Items.Add(FMenus::Separator());
+    Items.Add(FMenus::Command(Editor, FProjects::HasCode(FPath::GetDirectory(Editor.GetProjectFile())) ? "editor.openCode" : "editor.addCode"));
     return Items;
 }
 

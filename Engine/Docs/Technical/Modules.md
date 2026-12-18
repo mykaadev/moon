@@ -19,7 +19,7 @@ Source/Weather/
 
 ## Make a module
 
-To give a project its first module, open the menu to the right of **Build & Run** in the editor and select **Add C++ Code**. A second one is useful when a part of your game becomes large, or when you want to use it in another project.
+To give a project its first module, select **Development > Add C++ Code** in the editor. A second one is useful when a part of your game becomes large, or when you want to use it in another project.
 
 1. In your project, make the folder `Source/Weather`.
 

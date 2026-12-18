@@ -93,3 +93,11 @@ Each test is a program that ends with a good or a bad result. Those that open no
 A shared game is the Shipping program with its content in one folder. The tool leaves out the scenes that you did not pick, and writes the icon and the name into the program. Then it starts the game from that folder. Only a game that starts becomes a zip.
 
 [`Engine/Source/Programs/MoonBuild/Shared.cs`](../../Source/Programs/MoonBuild/Shared.cs)
+
+## Opening the code
+
+<!-- stop {"id": "open-code", "file": "Engine/Source/Engine/ProjectBuild/Private/ProjectBuild/Library/FProjectCode.cpp", "from": "TResult<FString> FProjectCode::Open(", "to": null, "mark": ["FPlatformShell::HasProgramFor(\"sln\")", "FindVsCode()"], "checked": "706d733d4e03"} -->
+
+Open Code in the editor and the Launcher first writes the solution with the build tool. Then it asks Windows which program opens `.sln` files. With none, it opens the folder in Visual Studio Code.
+
+[`Engine/Source/Engine/ProjectBuild/Private/ProjectBuild/Library/FProjectCode.cpp`](../../Source/Engine/ProjectBuild/Private/ProjectBuild/Library/FProjectCode.cpp)

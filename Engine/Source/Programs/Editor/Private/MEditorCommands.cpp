@@ -15,10 +15,12 @@
 #include "Documents/MEditorDocument.h"
 #include "FileSystem/Library/FPath.h"
 #include "Panels/FEditorPanels.h"
+#include "ProjectBuild/Library/FProjectCode.h"
 #include "Projects/Library/FProjects.h"
 #include "SceneDialogs/Library/FSceneDialogs.h"
 #include "SceneEditing/MSceneDocument.h"
 #include "Settings/MSettings.h"
+#include "Tasks/Library/FEditorTasks.h"
 #include "UI/Library/FUILayouts.h"
 #include "UI/MUIContext.h"
 #include "UI/Widgets/SUI.h"
@@ -320,6 +322,52 @@ void MEditor::RegisterRestartCommands()
         return Restart(true);
     };
     Commands->Register(MoveTemp(CodeCommand));
+
+    // Writes the solution in the background, then hands it to the code editor
+    FCommandDesc OpenCodeCommand("editor.openCode", "Open Code");
+    OpenCodeCommand.Category = "Build";
+    OpenCodeCommand.Description = "Writes the project's solution with its newest files, then opens it in Rider or Visual Studio, or the folder in VS Code.";
+    OpenCodeCommand.CanRun = [this]()
+    {
+        return FProjects::HasCode(FPath::GetDirectory(GetProjectFile()));
+    };
+    OpenCodeCommand.Run = [this](const MCommandArguments&) -> TResult<FCommandResult>
+    {
+        TResult<TUniquePtr<MProjectBuildTask>> Started = FProjectCode::Start(ENGINE_DIRECTORY, GetProjectFile());
+        ENGINE_RETURN_IF_ERROR(Started);
+        const TSharedPtr<TUniquePtr<MProjectBuildTask>> Writing = MakeShared<TUniquePtr<MProjectBuildTask>>(Started.StealValue());
+        FEditorTask Task;
+        Task.Text = FString::Format("Writing the solution of {}", ProjectName);
+        Task.Update = [Writing, File = GetProjectFile()](FEditorTask& Shown)
+        {
+            MProjectBuildTask& Build = **Writing;
+            Build.Update();
+            if (Build.IsBuilding())
+            {
+                return true;
+            }
+            if (Build.GetState() != EBuildState::Succeeded)
+            {
+                Shown.Error = Build.GetStatus();
+                return false;
+            }
+            const TResult<FString> Opened = FProjectCode::Open(File);
+            if (Opened.IsError())
+            {
+                Shown.Error = Opened.GetError().Message;
+                return false;
+            }
+            SUI::Notify(EUINotify::Success, Opened.GetValue());
+            return false;
+        };
+        Task.Cancel = [Writing]()
+        {
+            (*Writing)->Cancel();
+        };
+        FEditorTasks::Start(*this, MoveTemp(Task));
+        return FCommandResult(FString::Format("Writing the solution of {}...", ProjectName));
+    };
+    Commands->Register(MoveTemp(OpenCodeCommand));
 }
 
 FAssetId MEditor::FindViewedAsset() const
