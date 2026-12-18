@@ -364,6 +364,15 @@ void SViewportPanel::DrawOverlays(const SUICanvas& Canvas, FVector2 Size)
         SUICanvas Legend(Canvas.GetOrigin(), FVector2(Size.X, FMath::Max(Size.Y - Footer, 0.0f)), EUICanvasLayer::CurrentPanel);
         SViewOverlay::DrawLegend(Legend, Editor.GetApplication().GetUI().GetToolFont(EUIFont::MonoSmall), *Mode);
     }
+
+    // The brightness probe reads the pixel under the mouse, as it does in Play
+    const MTexture* const Picture = GetPicture(Data.CurrentPane);
+    if (Debug != nullptr && Picture != nullptr)
+    {
+        FViewport::SetProbePixel(Data, SViewOverlay::DrawProbeUnderMouse(Canvas, Editor.GetApplication().GetUI().GetToolFont(EUIFont::MonoSmall), *Debug,
+            Editor.GetApplication().GetRegistries().GetRegistry<MRenderViews>(), Editor.GetApplication().GetSubsystem<MRenderer>(),
+            FVector2::One() * SUI::GetPixelDensity(), Picture));
+    }
 }
 
 bool SViewportPanel::DrawNavigation(const SUICanvas& Canvas, FVector2 Size)

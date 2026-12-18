@@ -3,6 +3,9 @@
 #include "Application/MApplication.h"
 #include "Debug/MDebugDraw.h"
 #include "MEditor.h"
+#include "Rendering/Library/FRenderViews.h"
+#include "Settings/MSettings.h"
+#include "World/Data/FWorldDebugSettings.h"
 
 TArray<FString> FDebugToggles::GetGroups(const MDebugDraw& Debug)
 {
@@ -31,6 +34,18 @@ void FDebugToggles::SetAll(MEditor& Editor, bool bShown)
         Debug->SetAllShown(bShown);
         Save(Editor);
     }
+}
+
+void FDebugToggles::ShowEditorDefaults(MEditor& Editor)
+{
+    // The editor's own user file keeps it, so a game never shows them
+    const TOptional<FSettingInfo> Show = Editor.GetApplication().GetSubsystem<MSettings>().FindSetting(FWorldDebugSettings::ShowName);
+    if (!Show.IsSet() || Show.GetValue().Source != ESettingLayer::Default)
+    {
+        return;
+    }
+    Editor.GetApplication().SetUserSetting(FWorldDebugSettings::ShowName,
+        FString::Format("{},{}", FRenderViews::RangesCategory, FRenderViews::ProbeCategory));
 }
 
 void FDebugToggles::Save(MEditor& Editor)

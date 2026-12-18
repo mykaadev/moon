@@ -10,6 +10,12 @@
 
 // The size of the legend's text, and of each swatch, in points
 static constexpr float LegendFontSize = 12.0f;
+
+// The size of the probe's reading, larger than a legend so it is seen at a glance
+static constexpr float ProbeFontSize = 14.0f;
+
+// How far the probe's cross reaches from the mouse, in pixels
+static constexpr float ProbeArm = 9.0f;
 static constexpr FVector2 SwatchSize = FVector2(30.0f, 14.0f);
 
 // The space around the legend and the probe's reading, in points
@@ -22,7 +28,11 @@ TOptional<FVector2> SViewOverlay::Draw(const SUICanvas& Canvas, FUIFont Font, co
         DrawLegend(Canvas, Font, *Mode);
     }
     STextureOverlay::DrawIfShown(Canvas, Font, Debug, Renderer);
+    return DrawProbeUnderMouse(Canvas, Font, Debug, Views, Renderer, PixelScale, Picture);
+}
 
+TOptional<FVector2> SViewOverlay::DrawProbeUnderMouse(const SUICanvas& Canvas, FUIFont Font, const MDebugDraw& Debug, const MRenderViews& Views, MRenderer& Renderer, FVector2 PixelScale, const MTexture* Picture)
+{
     // The probe reads the pixel under the mouse; its reading comes back a frame or two later
     const FVector2 Mouse = Canvas.GetMousePosition();
     const FVector2 Size = Canvas.GetSize();
@@ -87,16 +97,20 @@ void SViewOverlay::DrawLegend(const SUICanvas& Canvas, FUIFont Font, const FDebu
 void SViewOverlay::DrawProbe(const SUICanvas& Canvas, FUIFont Font, FVector2 At, const TOptional<FLightProbe>& Probe)
 {
     const FString Line = Probe.IsSet() ? FRenderViews::Describe(Probe.GetValue()) : FString("probe: lit modes only");
-    const FVector2 TextSize = SUICanvas::MeasureText(Font, LegendFontSize, Line);
+    const FVector2 TextSize = SUICanvas::MeasureText(Font, ProbeFontSize, Line);
     const FVector2 BoxSize = TextSize + FVector2(Padding * 3.0f + SwatchSize.Y, Padding * 2.0f);
 
     // Below and right of the mouse, kept inside the area
     const FVector2 Offset = FVector2(16.0f, 16.0f);
     const FVector2 BoxPosition = FVector2(FMath::Clamp(At.X + Offset.X, 0.0f, FMath::Max(Canvas.GetSize().X - BoxSize.X, 0.0f)),
         FMath::Clamp(At.Y + Offset.Y, 0.0f, FMath::Max(Canvas.GetSize().Y - BoxSize.Y, 0.0f)));
-    Canvas.FillRect(BoxPosition, BoxPosition + BoxSize, FColor::Black().WithAlpha(190));
-    Canvas.FillRect(FVector2(At.X - 4.0f, At.Y), FVector2(At.X + 5.0f, At.Y + 1.0f), FColor::White());
-    Canvas.FillRect(FVector2(At.X, At.Y - 4.0f), FVector2(At.X + 1.0f, At.Y + 5.0f), FColor::White());
+    Canvas.FillRect(BoxPosition, BoxPosition + BoxSize, FColor::Black().WithAlpha(210));
+
+    // A white cross with a dark edge, seen on light and dark pixels alike
+    Canvas.FillRect(FVector2(At.X - ProbeArm - 1.0f, At.Y - 1.0f), FVector2(At.X + ProbeArm + 2.0f, At.Y + 2.0f), FColor::Black().WithAlpha(200));
+    Canvas.FillRect(FVector2(At.X - 1.0f, At.Y - ProbeArm - 1.0f), FVector2(At.X + 2.0f, At.Y + ProbeArm + 2.0f), FColor::Black().WithAlpha(200));
+    Canvas.FillRect(FVector2(At.X - ProbeArm, At.Y), FVector2(At.X + ProbeArm + 1.0f, At.Y + 1.0f), FColor::White());
+    Canvas.FillRect(FVector2(At.X, At.Y - ProbeArm), FVector2(At.X + 1.0f, At.Y + ProbeArm + 1.0f), FColor::White());
 
     // A swatch of the reading's false color, then the reading
     const FVector2 Swatch = BoxPosition + FVector2(Padding, (BoxSize.Y - SwatchSize.Y) * 0.5f);
@@ -104,5 +118,5 @@ void SViewOverlay::DrawProbe(const SUICanvas& Canvas, FUIFont Font, FVector2 At,
         Probe.IsSet() ? FRenderViews::GetFalseColor(static_cast<int32>(FMath::Round(Probe.GetValue().Stops)))
                       : FColor::FromHex(0x737373));
     Canvas.Text(
-        Font, LegendFontSize, BoxPosition + FVector2(Padding * 2.0f + SwatchSize.Y, Padding), Line, FColor::White());
+        Font, ProbeFontSize, BoxPosition + FVector2(Padding * 2.0f + SwatchSize.Y, Padding), Line, FColor::White());
 }

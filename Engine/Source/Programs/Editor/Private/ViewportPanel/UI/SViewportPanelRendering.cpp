@@ -165,6 +165,10 @@ void SViewportPanel::RenderScene(MRenderer& Renderer, const FRenderViewDesc& Mod
     UseMeshRules(true);
     WorldRenderer->DrawMeshes(World, Frame, Data.DropPreview.Get());
     FRenderViews::DrawFrozenCulling(Frozen, World, Renderer);
+    if (Data.ProbePixel.IsSet())
+    {
+        Renderer.RequestLightProbe(Data.ProbePixel.GetValue());
+    }
     WorldRenderer->DrawDebug(Frame);
 }
 

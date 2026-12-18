@@ -5,6 +5,7 @@
 #include "Assets/MAssetRegistry.h"
 #include "Autosave/MAutosaveTool.h"
 #include "Commands/Library/FWorldCommands.h"
+#include "Common/Library/FDebugToggles.h"
 #include "Components/Data/Components.h"
 #include "Console/MConsole.h"
 #include "Debug/MDebugDraw.h"
@@ -54,6 +55,7 @@ void MEditor::OnStart(MApplication& InApplication)
     Commands->SetHistory(Documents[0]->GetTransactions());
     OnSceneFilesAdded();
     CreateTools();
+    FDebugToggles::ShowEditorDefaults(*this);
     FLog::Info(LogEditor, "Editing {}. Play runs the game in the viewport.", ProjectName);
     RegisterCommands();
     RegisterShortcutSettings();

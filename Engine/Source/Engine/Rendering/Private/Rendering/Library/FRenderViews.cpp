@@ -75,8 +75,16 @@ static constexpr int32 ComplexityLegendLayers[] = {1, 2, 4, 8, 16, 32, 64};
 // The color of the frozen culling frustum's lines
 static constexpr FColor FrozenColor = FColor::FromHex(0x4FD1E6);
 
-// The color the reach of lights is drawn in
-static constexpr FColor RangeColor = FColor::FromHex(0xF29E4C);
+// The color the reach of lights is drawn in, and its bright part
+static constexpr FColor RangeColor = FColor::FromHex(0xFFA64D);
+static constexpr FColor BrightRangeColor = FColor::FromHex(0xFFE08A);
+
+// The thickness of the lines of the reach and of its bright part, in pixels
+static constexpr float RangeThickness = 1.5f;
+static constexpr float BrightRangeThickness = 2.5f;
+
+// How opaque a range's lines are where the scene hides them
+static constexpr uint8 HiddenRangeAlpha = 80;
 
 // The color of the mesh parts overlay and its legend of drawn parts
 static constexpr FColor PartColor = FColor::FromHex(0x86A9F4);
@@ -258,6 +266,7 @@ void FRenderViews::DrawFrozenCulling(const TOptional<FFrozenCulling>& Frozen, co
 void FRenderViews::DrawLightRange(MRenderer& Renderer, const FRenderLight& Light)
 {
     const float Range = Light.Range;
+    const float Bright = GetBrightRange(Light, BrightLux);
 
     // Two directions across the axis, square to it and to each other
     const FVector Axis = Light.Direction.GetSafeNormal();
@@ -265,41 +274,74 @@ void FRenderViews::DrawLightRange(MRenderer& Renderer, const FRenderLight& Light
         FVector::CrossProduct(Axis, FMath::Abs(Axis.Z) < 0.9f ? FVector::Up() : FVector::Forward()).GetSafeNormal();
     const FVector Across = FVector::CrossProduct(Axis, Side);
 
-    // A point light: three circles of its ball
+    // A point light: three circles where it ends, and three where it is still bright
     if (Light.CosOuter < -1.0f)
     {
-        DrawCircle(Renderer, Light.Position, Axis, Side, Range);
-        DrawCircle(Renderer, Light.Position, Axis, Across, Range);
-        DrawCircle(Renderer, Light.Position, Side, Across, Range);
+        const FVector Planes[3][2] = {{Axis, Side}, {Axis, Across}, {Side, Across}};
+        for (const auto& Plane : Planes)
+        {
+            DrawCircle(Renderer, Light.Position, Plane[0], Plane[1], Range, RangeColor, RangeThickness);
+            DrawCircle(Renderer, Light.Position, Plane[0], Plane[1], Bright, BrightRangeColor, BrightRangeThickness);
+        }
         return;
     }
 
-    // A spot light: the rim of each cone at the range, and four lines to the outer rim
+    // A spot light: the outer cone to where it ends, and the inner cone to where it is still bright
     const float CosOuter = FMath::Max(Light.CosOuter, 0.0f);
     const float CosInner = Light.CosInner;
     const float SinOuter = FMath::Sqrt(1.0f - CosOuter * CosOuter);
     const float SinInner = FMath::Sqrt(1.0f - CosInner * CosInner);
-    DrawCircle(Renderer, Light.Position + Axis * (Range * CosOuter), Side, Across, Range * SinOuter);
-    DrawCircle(Renderer, Light.Position + Axis * (Range * CosInner), Side, Across, Range * SinInner);
-    const FVector Rim = Light.Position + Axis * (Range * CosOuter);
+    DrawCircle(Renderer, Light.Position + Axis * (Range * CosOuter), Side, Across, Range * SinOuter, RangeColor, RangeThickness);
+    DrawCircle(Renderer, Light.Position + Axis * (Bright * CosInner), Side, Across, Bright * SinInner, BrightRangeColor,
+        BrightRangeThickness);
     const FVector Corners[4] = {Side, Across, -Side, -Across};
     for (const FVector& Corner : Corners)
     {
-        Renderer.DrawLine3D(Light.Position, Rim + Corner * (Range * SinOuter), RangeColor);
+        DrawRangeLine(Renderer, Light.Position, Light.Position + (Axis * CosOuter + Corner * SinOuter) * Range, RangeColor, RangeThickness);
+        DrawRangeLine(Renderer, Light.Position, Light.Position + (Axis * CosInner + Corner * SinInner) * Bright, BrightRangeColor,
+            BrightRangeThickness);
     }
 }
 
-void FRenderViews::DrawCircle(
-    MRenderer& Renderer, const FVector& Center, const FVector& A, const FVector& B, float Radius)
+float FRenderViews::GetBrightRange(const FRenderLight& Light, float Lux)
 {
-    static constexpr int32 Segments = 32;
+    // The shader's falloff: inverse square, faded to zero at the range; it only falls, so halving finds it
+    const float Candela = FMath::Max(Light.Intensity.R, FMath::Max(Light.Intensity.G, Light.Intensity.B));
+    const auto Illuminance = [&Light, Candela](float Distance)
+    {
+        const float Distance2 = FMath::Max(Distance * Distance, 1.0f);
+        const float Ratio2 = Distance2 / (Light.Range * Light.Range);
+        const float Window = FMath::Clamp(1.0f - Ratio2 * Ratio2, 0.0f, 1.0f);
+        return Candela * (10000.0f / Distance2) * Window * Window;
+    };
+    float Near = 0.0f;
+    float Far = Light.Range;
+    for (int32 Step = 0; Step < 24; ++Step)
+    {
+        const float Middle = (Near + Far) * 0.5f;
+        (Illuminance(Middle) >= Lux ? Near : Far) = Middle;
+    }
+    return Near;
+}
+
+void FRenderViews::DrawCircle(MRenderer& Renderer, const FVector& Center, const FVector& A, const FVector& B,
+    float Radius, FColor Color, float Thickness)
+{
+    static constexpr int32 Segments = 48;
     const TArray<FVector2> Ring = FDebugShapes::GetCirclePoints(Segments);
     for (int32 Index = 0; Index + 1 < Ring.Num(); ++Index)
     {
         const FVector From = Center + (A * Ring[Index].X + B * Ring[Index].Y) * Radius;
         const FVector To = Center + (A * Ring[Index + 1].X + B * Ring[Index + 1].Y) * Radius;
-        Renderer.DrawLine3D(From, To, RangeColor);
+        DrawRangeLine(Renderer, From, To, Color, Thickness);
     }
+}
+
+void FRenderViews::DrawRangeLine(MRenderer& Renderer, const FVector& From, const FVector& To, FColor Color, float Thickness)
+{
+    // Faint where walls hide it, so a range is seen through them; full where it is in the open
+    Renderer.DrawLine3D(From, To, Color.WithAlpha(HiddenRangeAlpha), 1.0f, EDepthTest::OnTop);
+    Renderer.DrawLine3D(From, To, Color, Thickness);
 }
 
 TStaticArray<FPlane, 6> FRenderViews::GetCullPlanes(const FSceneView& View, const FMatrix44& ViewProjection)

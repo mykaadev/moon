@@ -153,10 +153,12 @@ These modes show the meshes that cost time because they change.
 
 ## Overlays
 
+The editor shows **Brightness Probe** and **Light Ranges** until you turn them off. A game shows neither unless you turn it on.
+
 | Command | Name | Shows |
 |---|---|---|
-| `show probe` | **Brightness Probe** | The brightness under the mouse. Works in the Lit, Lighting, and Exposure modes |
-| `show lights` | **Light Ranges** | The range of each lamp, in orange |
+| `show probe` | **Brightness Probe** | The brightness under the mouse, in edit mode and in Play. Works in the Lit, Lighting, and Exposure modes |
+| `show lights` | **Light Ranges** | Where each lamp ends, in orange, and where it still gives 10 lux, in yellow. Lines behind walls are faint |
 | `show culling.freeze` | **Frozen Culling** | Keeps the current set of visible meshes, so you can fly out and see what the engine skips |
 | `show shadow.volumes` | **Cascade Volumes** | The area of each shadow cascade |
 | `show parts` | **Mesh Parts** | The parts of models. Red is a name that is not in the model. Orange is a part that no entity draws |

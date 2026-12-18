@@ -29,8 +29,14 @@ public: // Functions
     static void DrawFrozenCulling(
         const TOptional<FFrozenCulling>& Frozen, const class MWorld& World, class MRenderer& Renderer);
 
-    /** Draws where Light reaches with Renderer's depth-tested lines */
+    /** Draws where Light is bright and where it ends with Renderer's depth-tested lines */
     static void DrawLightRange(class MRenderer& Renderer, const FRenderLight& Light);
+
+    /** How far Light still gives Lux lux, in centimeters, with the shader's falloff; at most its range */
+    [[nodiscard]] static float GetBrightRange(const FRenderLight& Light, float Lux);
+
+    /** The illuminance that drawn ranges mark as bright, in lux */
+    static constexpr float BrightLux = 10.0f;
 
     /** The six planes View's camera culls by, facing in, relative to its eye */
     [[nodiscard]] static TStaticArray<FPlane, 6> GetCullPlanes(const FSceneView& View, const FMatrix44& ViewProjection);
@@ -57,9 +63,12 @@ public: // Functions
     [[nodiscard]] static FColor GetHashColor(uint32 Value);
 
 private:
-    /** Draws a depth-tested circle around Center of Radius in the plane of A and B */
-    static void DrawCircle(
-        class MRenderer& Renderer, const FVector& Center, const FVector& A, const FVector& B, float Radius);
+    /** Draws a range's line: full where it is seen, faint where the scene hides it */
+    static void DrawRangeLine(class MRenderer& Renderer, const FVector& From, const FVector& To, FColor Color, float Thickness);
+
+    /** Draws a range's circle around Center of Radius in the plane of A and B, in Color and Thickness pixels */
+    static void DrawCircle(class MRenderer& Renderer, const FVector& Center, const FVector& A, const FVector& B,
+        float Radius, FColor Color, float Thickness);
 
     /** The false-color legend's label for Stop: its signed number, or "<" and ">" past the ramp's ends */
     [[nodiscard]] static FString GetStopLabel(int32 Stop);

@@ -14,6 +14,9 @@ public: // Functions
     /** Draws every view tool Debug shows over Canvas's area */
     static TOptional<FVector2> Draw(const class SUICanvas& Canvas, FUIFont Font, const class MDebugDraw& Debug, const class MRenderViews& Views, class MRenderer& Renderer, FVector2 PixelScale, const class MTexture* Picture = nullptr);
 
+    /** Draws the probe's reading of the pixel under the mouse when Debug shows it; returns the pixel it reads */
+    static TOptional<FVector2> DrawProbeUnderMouse(const class SUICanvas& Canvas, FUIFont Font, const class MDebugDraw& Debug, const class MRenderViews& Views, class MRenderer& Renderer, FVector2 PixelScale, const class MTexture* Picture = nullptr);
+
     /** Draws Mode's legend along the bottom of Canvas's area; nothing without a legend */
     static void DrawLegend(const class SUICanvas& Canvas, FUIFont Font, const struct FDebugCategory& Mode);
 
