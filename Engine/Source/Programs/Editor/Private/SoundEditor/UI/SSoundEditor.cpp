@@ -43,7 +43,7 @@ void SSoundEditor::DrawBar(const MSound& Sound)
         SUI::HoldShortcut("Space");
     }
     const bool bPressed = SUI::Button(bPlaying ? "Stop" : "Play", EUIButton::Secondary, bPlaying ? EUIIcon::Square : EUIIcon::Play);
-    SUI::Tooltip(bPlaying ? "Stop (Space)" : "Play (Space)");
+    SUI::Tooltip(bPlaying ? "Stop (Space)\nStops the sound." : "Play (Space)\nPlays the sound.");
     if (bPressed || (bSpace && SUI::IsShortcutPressed("Space")))
     {
         if (bPlaying)
@@ -61,6 +61,7 @@ void SSoundEditor::DrawBar(const MSound& Sound)
     {
         FSoundEditor::SetLoop(Data, Editor, bLoop);
     }
+    SUI::Tooltip("Loop\nPlays the sound again each time it ends.");
     SUI::SameLine();
     SUI::AlignToFields();
     SUI::TextMono(FString::Format("{} / {}", FSoundEditor::FormatTime(FSoundEditor::GetTime(Data, Editor)),

@@ -86,8 +86,10 @@ void SDeveloperConsole::DrawVariablesPanel()
         FDeveloperConsole::SetVariableFilter(Data, Filter);
     }
     SUI::SameLine();
+    static constexpr FStringView EntryTypeTips[] = {"All\nShows every setting.", "Cheat\nShows only settings that count as cheats.",
+        "Read at start\nShows only settings that are read once, when the game starts."};
     int32 Type = Data.VariableTypeFilter;
-    if (SUI::Segmented("Type", EntryTypes, Type))
+    if (SUI::Segmented("Type", EntryTypes, Type, EntryTypeTips))
     {
         FDeveloperConsole::SetVariableType(Data, Type);
     }
@@ -174,7 +176,7 @@ void SDeveloperConsole::DrawVariablesFooter()
             }
         }
     }
-    SUI::Tooltip(bHasUserFile ? "Moves the console's changes into your user settings file." : "This run keeps no user settings, so there is nowhere to save.");
+    SUI::Tooltip(bHasUserFile ? "Save Changes to User\nMoves the console's changes into your user settings file." : "Save Changes to User\nThis run keeps no user settings, so there is nowhere to save.");
 }
 
 void SDeveloperConsole::DrawValueEditor(const FSettingInfo& Setting)
@@ -195,18 +197,26 @@ void SDeveloperConsole::DrawValueEditor(const FSettingInfo& Setting)
         {
             Apply(bValue ? "true" : "false");
         }
+        SUI::Tooltip(FString::Format("{}\nTurns this setting on or off until the game quits.", Setting.Name));
         return;
     }
     if (!Setting.Options.IsEmpty())
     {
         TArray<FStringView> Options;
+        TArray<FString> Tips;
         int32 Selected = 0;
         for (int32 Index = 0; Index < Setting.Options.Num(); ++Index)
         {
             Options.Add(Setting.Options[Index]);
+            Tips.Add(FString::Format("{}\nSets {} to this value until the game quits.", Setting.Options[Index], Setting.Name));
             Selected = Setting.Options[Index] == Setting.Value ? Index : Selected;
         }
-        if (SUI::Segmented(Setting.Name, Options, Selected))
+        TArray<FStringView> TipViews;
+        for (const FString& Tip : Tips)
+        {
+            TipViews.Add(Tip);
+        }
+        if (SUI::Segmented(Setting.Name, Options, Selected, TipViews))
         {
             Apply(Setting.Options[Selected]);
         }

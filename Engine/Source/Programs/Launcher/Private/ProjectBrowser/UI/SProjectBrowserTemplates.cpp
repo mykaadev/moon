@@ -62,13 +62,14 @@ void SProjectBrowser::DrawNewProjectForm(FProjectBrowserData& Data, MApplication
         {
             FProjectBrowser::CreateProject(Data);
         }
-        SUI::Tooltip("Copies the template into the folder. Open it from the list.");
+        SUI::Tooltip("Create Project\nCopies the template into the folder. Open it from the list.");
     }
     SUI::SameLine();
     if (SUI::Button("Cancel"))
     {
         FProjectBrowser::SetView(Data, EBrowserView::Projects);
     }
+    SUI::Tooltip("Cancel\nGoes back to the list of projects without making one.");
     SUI::EndPanel();
 }
 
@@ -112,6 +113,7 @@ void SProjectBrowser::DrawNewProjectFolder(FProjectBrowserData& Data, MApplicati
         {
             FProjectBrowser::BrowseNewProjectFolder(Data, Application);
         }
+        SUI::Tooltip("Browse\nPicks the folder the new project goes in.");
     }
     SUI::Space(4.0f);
 }
@@ -187,6 +189,7 @@ bool SProjectBrowser::DrawTemplateDetails(const FProjectBrowserData& Data, const
     SUI::TextInFont(Folder, EUIFont::MonoSmall, EUITone::Faint);
     SUI::Tooltip(Template.Directory);
     const bool bUse = SUI::Button("New Project from Template");
+    SUI::Tooltip(FString::Format("New Project from Template\nStarts a new project as a copy of {}.", Template.Name));
     SUI::EndPanel();
     return bUse;
 }

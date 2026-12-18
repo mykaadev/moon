@@ -123,6 +123,8 @@ void SInputEditor::DrawRow(EInputList List, const FInputRowView& Row, int32 Inde
             FInputEditor::Select(Data, List, Index);
             OpenMenu = RowMenuId;
         }
+        SUI::Tooltip(FString::Format("{}\n{}", Row.Name.IsEmpty() ? FString("Key") : Row.Name,
+            bKeys ? "Click to select. Double-click to press a new key. Right-click for more." : "Click to select. Double-click to rename. Right-click for more."));
     }
     if (List != EInputList::Contexts)
     {

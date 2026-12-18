@@ -3,7 +3,7 @@
 #include "Builds/BuildsTypes.h"
 #include "CoreMinimal.h"
 
-// What the Share Game window shows, from the project file and the latest share
+// What the Zip Project window shows, from the project file and the latest share
 class FShareGame final
 {
 public: // Functions

@@ -84,7 +84,7 @@ script.wait --frames=3
 script.type snapToFloor
 script.wait --frames=5
 script.expect --setting=keys.view.snapToFloor --value=End
-script.mouse --panel=Editor.ProjectSettings --at=1250,149
+script.mouse --panel=Editor.ProjectSettings --at=1250,132
 script.wait --frames=4
 script.key F8
 script.wait --frames=4

@@ -28,6 +28,8 @@ static constexpr float WheelZoom = 1.2f;
 
 // The pivots that most pieces use, in the order of the buttons
 static constexpr FStringView PivotNames[] = {"Bottom", "Center", "Top Left"};
+static constexpr FStringView PivotTips[] = {"Bottom\nThe sprite stands on its point, at the middle of its bottom edge.",
+    "Center\nThe sprite's point is its middle.", "Top Left\nThe sprite's point is its top left corner."};
 static constexpr FVector2 Pivots[] = {FVector2(0.5f, 1.0f), FVector2(0.5f, 0.5f), FVector2(0.0f, 0.0f)};
 
 SSpriteEditor::SSpriteEditor(MEditor& InEditor, FSpriteEditorData& InData)
@@ -59,7 +61,8 @@ void SSpriteEditor::Draw(FVector2 Size)
 void SSpriteEditor::DrawBar(FVector2 PictureSize)
 {
     static constexpr FStringView Cuts[] = {"Grid", "Auto", "By Hand"};
-    static constexpr FStringView CutTips[] = {"Equal cells", "A box around each thing that is drawn", "Boxes that you draw"};
+    static constexpr FStringView CutTips[] = {"Grid\nCuts the picture into equal cells.", "Auto\nPuts a box around each thing that is drawn.",
+        "By Hand\nCuts only the boxes that you draw."};
     SUI::AlignToFields();
     (void)SUI::Segmented("SpriteEditor.Cut", Cuts, Data.Cut, CutTips);
     SUI::SameLine();
@@ -288,7 +291,7 @@ void SSpriteEditor::DrawPivots()
         Now = Chosen->Pivot == Pivots[Index] ? Index : Now;
     }
     SUI::Indent(24.0f);
-    if (SUI::Segmented("SpriteEditor.Pivot", PivotNames, Now))
+    if (SUI::Segmented("SpriteEditor.Pivot", PivotNames, Now, PivotTips))
     {
         FSpriteEditor::SetPivot(Data, Pivots[Now]);
     }

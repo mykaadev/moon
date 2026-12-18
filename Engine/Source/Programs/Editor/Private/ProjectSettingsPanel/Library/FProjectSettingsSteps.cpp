@@ -76,10 +76,10 @@ EUITone FProjectSettingsSteps::GetLayerTone(ESettingLayer Layer)
     return EUITone::Muted;
 }
 
-ESettingLayer FProjectSettingsSteps::GetTarget(const FProjectSettingsData& Data, MEditor& Editor, FStringView Name)
+ESettingLayer FProjectSettingsSteps::GetTarget(MEditor& Editor, FStringView Name)
 {
     const TOptional<FSettingInfo> Info = Editor.GetApplication().GetSubsystem<MSettings>().FindSetting(Name);
-    return Info.IsSet() && Info->bPreference ? ESettingLayer::User : Data.Target;
+    return Info.IsSet() && Info->bPreference ? ESettingLayer::User : ESettingLayer::Project;
 }
 
 
@@ -121,7 +121,7 @@ void FProjectSettingsSteps::DescribeAsset(MEditor& Editor, FAssetId Id, FName Ty
 bool FProjectSettingsSteps::IsListed(const FProjectSettingsData& Data, const FSettingInfo& Info)
 {
     const FString Section = GetSectionOf(Info);
-    if (Section == MEditor::ShortcutsSection || (Data.bModifiedOnly && Info.Source == ESettingLayer::Default))
+    if (Section == MEditor::ShortcutsSection)
     {
         return false;
     }
@@ -167,16 +167,10 @@ void FProjectSettingsSteps::AddLayers(FSettingRowView& Row, MEditor& Editor, con
         }
         const ESettingLayer Type = static_cast<ESettingLayer>(Layer);
         const bool bInUse = Type == Info.Source;
-        const FString& File = Editor.GetApplication().GetSubsystem<MSettings>().GetFile(Type);
-        FString Note("in use");
-        if (!bInUse)
-        {
-            Note = File.IsEmpty() ? FString("overridden") : FString::Format("overridden \xC2\xB7 {}", FPath::GetFileName(File));
-        }
         FSettingLayerView View;
         View.Label = FString::Format("   {}", GetLayerLabel(Editor, Type));
         View.Value = Info.LayerValues[Layer].GetValue();
-        View.Note = MoveTemp(Note);
+        View.Note = FString(bInUse ? "in use" : "overridden");
         View.bInUse = bInUse;
         Row.Layers.Add(MoveTemp(View));
     }

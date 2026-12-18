@@ -23,24 +23,6 @@ public: // Functions
     /** Sets the search text, as the user types it */
     static void SetSearch(FProjectSettingsData& Data, FStringView Text) { Data.Search = FString(Text); }
 
-    /** True while only changed values show */
-    [[nodiscard]] static bool IsModifiedOnly(const FProjectSettingsData& Data) { return Data.bModifiedOnly; }
-
-    /** Shows only changed values, or every value again */
-    static void ToggleModifiedOnly(FProjectSettingsData& Data) { Data.bModifiedOnly = !Data.bModifiedOnly; }
-
-    /** The names of the layers project changes can go to */
-    [[nodiscard]] static TArray<FString> GetTargets(class MEditor& Editor);
-
-    /** What each layer project changes can go to means */
-    [[nodiscard]] static TArray<FString> GetTargetTooltips();
-
-    /** The layer project changes go to */
-    [[nodiscard]] static ESettingLayer GetTarget(const FProjectSettingsData& Data) { return Data.Target; }
-
-    /** Chooses the layer project changes go to: the project's, the platform's or the user's */
-    static void SetTarget(FProjectSettingsData& Data, ESettingLayer Layer) { Data.Target = Layer; }
-
     // The sections and the page
 
     /** The sections, from the registered settings, with the shown one marked */
@@ -55,37 +37,31 @@ public: // Functions
     /** The right side's heading: the section's name, or what the search matches */
     [[nodiscard]] static FString GetHeading(const FProjectSettingsData& Data);
 
-    /** Where changes to the shown settings go, as a line for people */
-    [[nodiscard]] static FString DescribeTarget(
-        const FProjectSettingsData& Data, class MEditor& Editor, const TArray<FSettingsSectionView>& Sections);
-
     /** The rows of the shown settings: the section's, or every match of the search */
     [[nodiscard]] static TArray<FSettingRowView> GetSettingRows(const FProjectSettingsData& Data, class MEditor& Editor);
 
     /** What the page says when no row shows */
-    [[nodiscard]] static FStringView GetNoRowsText(const FProjectSettingsData& Data);
+    [[nodiscard]] static FStringView GetNoRowsText();
 
     // A setting's row
 
     /** Sets the setting Name to Text in the layer its row writes to, and saves the layer's file */
-    [[nodiscard]] static TResult<FString> SetValue(const FProjectSettingsData& Data, class MEditor& Editor, FStringView Name, FStringView Text);
+    [[nodiscard]] static TResult<FString> SetValue(class MEditor& Editor, FStringView Name, FStringView Text);
 
     /** Turns a check setting on or off, from its row */
-    [[nodiscard]] static TResult<FString> SetOn(const FProjectSettingsData& Data, class MEditor& Editor, const FSettingRowView& Row, bool bOn);
+    [[nodiscard]] static TResult<FString> SetOn(class MEditor& Editor, const FSettingRowView& Row, bool bOn);
 
     /** Sets a choices setting to its Choice-th value, from its row */
-    [[nodiscard]] static TResult<FString> SetChoice(
-        const FProjectSettingsData& Data, class MEditor& Editor, const FSettingRowView& Row, int32 Choice);
+    [[nodiscard]] static TResult<FString> SetChoice(class MEditor& Editor, const FSettingRowView& Row, int32 Choice);
 
     /** Why Text cannot be the setting's value */
     [[nodiscard]] static TResult<void> CheckText(class MEditor& Editor, const FSettingRowView& Row, FStringView Text);
 
     /** Writes the text typed for a setting */
-    [[nodiscard]] static TResult<FString> SetText(const FProjectSettingsData& Data, class MEditor& Editor,
-        const FSettingRowView& Row, FStringView Text);
+    [[nodiscard]] static TResult<FString> SetText(class MEditor& Editor, const FSettingRowView& Row, FStringView Text);
 
     /** Takes the setting's value out of the layer its row writes to */
-    [[nodiscard]] static TResult<FString> Reset(const FProjectSettingsData& Data, class MEditor& Editor, FStringView Name);
+    [[nodiscard]] static TResult<FString> Reset(class MEditor& Editor, FStringView Name);
 
     /** Shows what each layer holds for the setting, or folds it */
     static void ToggleUnfolded(FProjectSettingsData& Data, FStringView Name);

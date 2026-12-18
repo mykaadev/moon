@@ -48,10 +48,12 @@ FPropertyTableEvent SPropertyTable::Draw(FStringView Id, TArrayView<const FPrope
         }
         Event.Opened = SUI::WasDoubleClicked() ? Index : Event.Opened;
         Event.Menu = SUI::WasRightClicked() ? Index : Event.Menu;
+        SUI::Tooltip(FString::Format("{}\nClick to select it; its values are in the columns to the right.", Row.Name));
         bool bOn = Row.bOn.Get(true);
         if (Row.bOn.IsSet())
         {
             Event.Toggled = SUI::Switch(FString::Format("##{}.On", RowId), bOn) ? Index : Event.Toggled;
+            SUI::Tooltip(FString::Format("{}\nTurns it on or off.", Row.Name));
             SUI::SameLine();
         }
         SUI::Icon(Row.Icon, Row.Color);

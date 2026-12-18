@@ -19,12 +19,6 @@ struct FProjectSettingsData final
     /** The text that filters the colors on the Appearance page */
     FString ColorSearch;
 
-    /** Show only values that a layer changed */
-    bool bModifiedOnly = false;
-
-    /** Where changes to project settings go: the project's, the platform's or the user's layer */
-    ESettingLayer Target = ESettingLayer::Project;
-
     /** The settings whose layers are unfolded */
     TArray<FString> Unfolded;
 

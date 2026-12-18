@@ -214,6 +214,7 @@ bool SUICurveEditor::DrawShapes(FCurve& Value)
         Value = FCurve::MakeLine(MinTime, MinValue, MaxTime, MaxValue);
         bChanged = true;
     }
+    SUI::Tooltip("Line\nReplaces the curve with a straight line from start to end.");
     SUI::SameLine();
     if (SUI::Button("Ease", EUIButton::Outline))
     {
@@ -226,6 +227,7 @@ bool SUICurveEditor::DrawShapes(FCurve& Value)
         Value.Keys = {Start, End};
         bChanged = true;
     }
+    SUI::Tooltip("Ease\nReplaces the curve with a smooth rise that starts and ends slowly.");
     SUI::SameLine();
     if (SUI::Button("Flat", EUIButton::Outline))
     {
@@ -236,6 +238,7 @@ bool SUICurveEditor::DrawShapes(FCurve& Value)
         Value.Keys = {Flat};
         bChanged = true;
     }
+    SUI::Tooltip("Flat\nReplaces the curve with one value that never changes.");
     return bChanged;
 }
 

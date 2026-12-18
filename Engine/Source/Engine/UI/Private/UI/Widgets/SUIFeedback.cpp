@@ -20,14 +20,29 @@ void SUI::Tooltip(FStringView Text)
     {
         Recorder->NameLastWidget(Text);
     }
-    if (ImGui::IsItemHovered(ImGuiHoveredFlags_ForTooltip | ImGuiHoveredFlags_AllowWhenDisabled))
+    if (Text.IsEmpty() || !BeginTooltipPanel())
     {
-        ImGui::BeginTooltip();
-        ImGui::PushTextWrapPos(Scaled(320.0f));
-        ImGui::TextUnformatted(FUIImGui::Begin(Text), FUIImGui::End(Text));
-        ImGui::PopTextWrapPos();
-        ImGui::EndTooltip();
+        return;
     }
+
+    // The first line names what it does; the lines after it explain, quieter
+    const int32 Break = Text.Find("\n");
+    const FStringView Title = Break == IndexNone ? Text : Text.Left(Break);
+    const FStringView Rest = Break == IndexNone ? FStringView() : Text.Mid(Break + 1);
+    ImGui::PushTextWrapPos(Scaled(320.0f));
+    ImGui::PushStyleColor(ImGuiCol_Text, FUIImGui::ToVec4(GetStyle().Colors.Text));
+    ImGui::TextUnformatted(FUIImGui::Begin(Title), FUIImGui::End(Title));
+    ImGui::PopStyleColor();
+    if (!Rest.IsEmpty())
+    {
+        ImGui::Dummy(ImVec2(0.0f, Scaled(2.0f)));
+        const SUIFontScope Font(EUIFont::Small);
+        ImGui::PushStyleColor(ImGuiCol_Text, FUIImGui::ToVec4(GetStyle().Colors.TextMuted));
+        ImGui::TextUnformatted(FUIImGui::Begin(Rest), FUIImGui::End(Rest));
+        ImGui::PopStyleColor();
+    }
+    ImGui::PopTextWrapPos();
+    EndTooltipPanel();
 }
 
 bool SUI::BeginTooltipPanel()
@@ -36,7 +51,13 @@ bool SUI::BeginTooltipPanel()
     {
         return false;
     }
+
+    // One look for every tooltip: room around the text and the popup's line
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(Scaled(9.0f), Scaled(7.0f)));
+    ImGui::PushStyleColor(ImGuiCol_Border, FUIImGui::ToVec4(GetStyle().Colors.PopupLine));
     ImGui::BeginTooltip();
+    ImGui::PopStyleColor();
+    ImGui::PopStyleVar();
     return true;
 }
 

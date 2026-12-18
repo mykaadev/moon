@@ -30,6 +30,7 @@ void SProblemsPanel::Draw()
         {
             FProblems::Select(Editor, Problem.Index);
         }
+        SUI::Tooltip(FString::Format("Select Entity\nSelects {} so you can fix it.", Problem.Name));
         if (!Problem.FixLine.IsEmpty())
         {
             SUI::SameLine();
@@ -40,7 +41,7 @@ void SProblemsPanel::Draw()
                     SUI::Notify(EUINotify::Warning, Error.GetValue());
                 }
             }
-            SUI::Tooltip(Problem.FixLine);
+            SUI::Tooltip(FString::Format("{}\nFixes it with the command {}", Problem.FixLabel, Problem.FixLine));
         }
     }
 }

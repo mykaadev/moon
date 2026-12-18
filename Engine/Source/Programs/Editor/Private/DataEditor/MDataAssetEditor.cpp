@@ -66,7 +66,9 @@ void MDataAssetEditor::DrawChoices()
     SUI::TextInFont("What does it hold?", EUIFont::Strong);
     for (int32 Index = 0; Index < Structs.Num(); ++Index)
     {
-        if (SUI::Button(Structs[Index]->DisplayName))
+        const bool bChosen = SUI::Button(Structs[Index]->DisplayName);
+        SUI::Tooltip(FString::Format("{}\nMakes this file hold the values of this data type.", Structs[Index]->DisplayName));
+        if (bChosen)
         {
             SMenuList::Notify(FDataEditor::ChooseStruct(Data, Editor, Index));
             return;
@@ -81,7 +83,9 @@ void MDataAssetEditor::DrawTable()
     SUI::TextInFont(FString::Format("{} \xC2\xB7 {}", Data.Struct->DisplayName, Data.Files.Num()), EUIFont::Strong);
     SUI::SameLine();
     SUI::AlignRight(SUI::GetButtonWidth(New, EUIIcon::Plus));
-    if (SUI::Button(New, EUIButton::Secondary, EUIIcon::Plus))
+    const bool bNew = SUI::Button(New, EUIButton::Secondary, EUIIcon::Plus);
+    SUI::Tooltip(FString::Format("{}\nMakes another file of this type beside this one, and opens it.", New));
+    if (bNew)
     {
         SMenuList::Notify(FDataEditor::MakeAnother(Data, Editor));
         return;

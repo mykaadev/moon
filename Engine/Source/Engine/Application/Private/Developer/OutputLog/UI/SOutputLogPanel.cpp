@@ -15,8 +15,10 @@ void SOutputLogPanel::Draw()
 
     // The levels, the filter, Clear, and how many lines show
     static constexpr FStringView Levels[] = {"All", "Warnings", "Errors"};
+    static constexpr FStringView LevelTips[] = {"All\nShows every line of the log.", "Warnings\nShows only warnings and errors.",
+        "Errors\nShows only errors."};
     int32 Level = Tool.GetData().LevelFilter;
-    if (SUI::Segmented("Level", Levels, Level))
+    if (SUI::Segmented("Level", Levels, Level, LevelTips))
     {
         FOutputLog::SetLevel(Tool.GetData(), Level);
     }

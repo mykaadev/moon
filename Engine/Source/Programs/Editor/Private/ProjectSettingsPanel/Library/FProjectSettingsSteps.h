@@ -24,7 +24,7 @@ public: // Functions
     [[nodiscard]] static EUITone GetLayerTone(ESettingLayer Layer);
 
     /** The layer that changes to the setting Name go to: the user's file for preferences */
-    [[nodiscard]] static ESettingLayer GetTarget(const FProjectSettingsData& Data, class MEditor& Editor, FStringView Name);
+    [[nodiscard]] static ESettingLayer GetTarget(class MEditor& Editor, FStringView Name);
 
 
     /** The label of the asset Id in a project field's button, and the choices of Type */

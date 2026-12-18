@@ -45,7 +45,7 @@ void SProjectSettingsPanel::Draw()
     switch (FProjectSettings::GetPage(Data))
     {
     case ESettingsPage::Settings:
-        DrawSettings(Sections);
+        DrawSettings();
         break;
     case ESettingsPage::General:
     case ESettingsPage::MapsStartup:
@@ -66,31 +66,6 @@ void SProjectSettingsPanel::DrawBar()
     {
         FProjectSettings::SetSearch(Data, Search);
     }
-    SUI::SameLine();
-    if (SUI::Button("Changed Only", FProjectSettings::IsModifiedOnly(Data) ? EUIButton::Outline : EUIButton::Ghost))
-    {
-        FProjectSettings::ToggleModifiedOnly(Data);
-    }
-    SUI::Tooltip("Show only the values that a layer changed");
-    SUI::SameLine(16.0f);
-    SUI::Text("Write to", EUITone::Muted);
-    SUI::SameLine();
-    const TArray<FString> TargetLabels = FProjectSettings::GetTargets(Editor);
-    const TArray<FString> TargetTips = FProjectSettings::GetTargetTooltips();
-    const FStringView Targets[] = {TargetLabels[0], TargetLabels[1], TargetLabels[2]};
-    const FStringView Tips[] = {TargetTips[0], TargetTips[1], TargetTips[2]};
-    static constexpr ESettingLayer Layers[] = {ESettingLayer::Project, ESettingLayer::Platform, ESettingLayer::User};
-    int32 Target = 0;
-    while (Target < 2 && Layers[Target] != FProjectSettings::GetTarget(Data))
-    {
-        ++Target;
-    }
-    if (SUI::Segmented("Target", Targets, Target, Tips))
-    {
-        FProjectSettings::SetTarget(Data, Layers[Target]);
-    }
-    SUI::SameLine();
-    SUI::TextInFont("Editor settings always go to your own file", EUIFont::Small, EUITone::Faint);
 }
 
 void SProjectSettingsPanel::DrawSections(const TArray<FSettingsSectionView>& Sections, float Height)
@@ -113,9 +88,8 @@ void SProjectSettingsPanel::DrawSections(const TArray<FSettingsSectionView>& Sec
     SUI::EndRegion();
 }
 
-void SProjectSettingsPanel::DrawSettings(const TArray<FSettingsSectionView>& Sections)
+void SProjectSettingsPanel::DrawSettings()
 {
-    SUI::TextInFont(FProjectSettings::DescribeTarget(Data, Editor, Sections), EUIFont::Small, EUITone::Faint);
     const TArray<FSettingRowView> Rows = FProjectSettings::GetSettingRows(Data, Editor);
     if (SUI::BeginProperties("Settings"))
     {
@@ -137,7 +111,7 @@ void SProjectSettingsPanel::DrawSettings(const TArray<FSettingsSectionView>& Sec
     }
     if (Rows.IsEmpty() && Shortcuts.IsEmpty())
     {
-        SUI::Text(FProjectSettings::GetNoRowsText(Data), EUITone::Faint);
+        SUI::Text(FProjectSettings::GetNoRowsText(), EUITone::Faint);
     }
 
     // Colors are the user's own, for every program, so they sit with the other looks
@@ -247,10 +221,13 @@ void SProjectSettingsPanel::DrawColorPreview()
     SUI::Space();
     SUI::BeginFramedGroup();
     static_cast<void>(SUI::Button("Primary", EUIButton::Primary));
+    SUI::Tooltip("Primary\nA sample button that shows the colors; it does nothing.");
     SUI::SameLine();
     static_cast<void>(SUI::Button("Secondary"));
+    SUI::Tooltip("Secondary\nA sample button that shows the colors; it does nothing.");
     SUI::SameLine();
     static_cast<void>(SUI::Button("Delete", EUIButton::Danger));
+    SUI::Tooltip("Delete\nA sample button that shows the colors; it does nothing.");
     SUI::SameLine(12.0f);
     SUI::Tag("Chip", EUITone::Accent);
     SUI::SameLine(4.0f);
@@ -293,7 +270,7 @@ void SProjectSettingsPanel::DrawSetting(const FSettingRowView& Row)
         const SUIDisabledScope Disabled(!Row.bCanReset);
         if (SUI::IconButton(EUIIcon::RotateCcw, Row.ResetTooltip))
         {
-            SMenuList::Notify(FProjectSettings::Reset(Data, Editor, Row.Name));
+            SMenuList::Notify(FProjectSettings::Reset(Editor, Row.Name));
         }
     }
     SUI::SameLine();
@@ -324,21 +301,29 @@ void SProjectSettingsPanel::DrawSettingField(const FSettingRowView& Row)
         bool bOn = Row.bOn;
         if (SUI::Checkbox(FString::Format("##{}", Row.Name), bOn))
         {
-            SMenuList::Notify(FProjectSettings::SetOn(Data, Editor, Row, bOn));
+            SMenuList::Notify(FProjectSettings::SetOn(Editor, Row, bOn));
         }
+        SUI::Tooltip(Row.Tooltip);
         break;
     }
     case ESettingField::Choices:
     {
         TArray<FStringView> Choices;
+        TArray<FString> Tips;
         for (const FString& Choice : Row.Choices)
         {
             Choices.Add(Choice);
+            Tips.Add(FString::Format("{}\nSets {} to this value.", Choice, Row.DisplayName));
+        }
+        TArray<FStringView> TipViews;
+        for (const FString& Tip : Tips)
+        {
+            TipViews.Add(Tip);
         }
         int32 Chosen = Row.Chosen;
-        if (SUI::Segmented(Row.Name, Choices, Chosen))
+        if (SUI::Segmented(Row.Name, Choices, Chosen, TipViews))
         {
-            SMenuList::Notify(FProjectSettings::SetChoice(Data, Editor, Row, Chosen));
+            SMenuList::Notify(FProjectSettings::SetChoice(Editor, Row, Chosen));
         }
         break;
     }
@@ -352,7 +337,7 @@ void SProjectSettingsPanel::DrawSettingField(const FSettingRowView& Row)
         };
         if (SUI::ValueField(Row.Name, Text, Options) == EUIFieldEvent::Submitted && Text != Row.Text)
         {
-            SMenuList::Notify(FProjectSettings::SetText(Data, Editor, Row, Text));
+            SMenuList::Notify(FProjectSettings::SetText(Editor, Row, Text));
         }
         break;
     }
@@ -368,7 +353,6 @@ void SProjectSettingsPanel::DrawProjectFile(bool bGeneral)
         SUI::TextWrapped(File.Error, EUITone::Error);
         return;
     }
-    SUI::TextInFont(File.SavedIn, EUIFont::Small, EUITone::Faint);
     if (!SUI::BeginProperties("Project"))
     {
         return;
@@ -417,7 +401,7 @@ void SProjectSettingsPanel::DrawProjectFile(bool bGeneral)
 
 void SProjectSettingsPanel::DrawSharedScenes(const FProjectFileView& File)
 {
-    SUI::Heading("Scenes in a Shared Game");
+    SUI::Heading("Scenes in the Zip");
     SUI::Text(File.bEveryScene ? "Every scene goes in, new ones too." : "Only the ticked scenes go in, with what they use.", EUITone::Faint);
     static constexpr FUIColumn Columns[] = {FUIColumn::Stretched("Scene")};
     if (!SUI::BeginTable("SharedScenes", Columns, SUI::GetTableHeight(FMath::Min(File.SharedScenes.Num(), 8), false), false))
@@ -454,6 +438,7 @@ void SProjectSettingsPanel::DrawGameSettings(const FProjectFileView& File)
             {
                 SMenuList::Notify(FProjectSettings::CreateGameSettings(Data, Editor, Index));
             }
+            SUI::Tooltip(FString::Format("Create {}\nWrites a game settings file with default values and makes the project use it.", File.CreatableSettings[Index]));
         }
         return;
     }

@@ -186,6 +186,7 @@ void SOutlinerPanel::DrawEmptyNote(const FOutlinerList& List)
     {
         FOutliner::ClearFilters(Data);
     }
+    SUI::Tooltip("Clear Filters\nTurns every filter off and clears the search.");
 }
 
 void SOutlinerPanel::DrawFoot(const FOutlinerList& List)
@@ -225,6 +226,7 @@ void SOutlinerPanel::DrawFolderRow(const FOutlinerFolderView& Folder)
         ContextFolder = Folder.Folder;
         OpenMenu = FolderMenuId;
     }
+    SUI::Tooltip(FString::Format("{}\nClick to select the folder. Right-click for more.", Folder.Folder));
     SUI::TableColumn();
     if (SUI::IconButton(Folder.bFolded ? EUIIcon::ChevronRight : EUIIcon::ChevronDown, Folder.bFolded ? "Expand" : "Collapse"))
     {
@@ -261,6 +263,7 @@ void SOutlinerPanel::DrawEntityRow(const FOutlinerEntityView& Row, int32 Depth)
         ContextEntity = Row.Entity;
         OpenMenu = EntityMenuId;
     }
+    SUI::Tooltip(FString::Format("{}\nClick to select. Ctrl or Shift adds to the selection. Right-click for more.", Row.Name));
     if (Row.bUnsaved)
     {
         SUI::MarkRowChanged();
@@ -375,9 +378,11 @@ void SOutlinerPanel::DrawScenes()
     {
         FOutliner::NewScene(Editor);
     }
+    SUI::Tooltip("New Scene (Ctrl N)\nStarts an empty scene, and asks first when work would be lost.");
     SUI::SameLine();
     if (SUI::Button("Save Scene As\xE2\x80\xA6", EUIButton::Ghost))
     {
         FOutliner::SaveSceneAs(Editor);
     }
+    SUI::Tooltip("Save Scene As\nAsks for a new name and saves the open scene under it.");
 }

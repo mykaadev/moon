@@ -146,13 +146,14 @@ void SProjectBrowser::DrawProjectsView(FProjectBrowserData& Data, MApplication& 
         {
             FProjectBrowser::OpenOther(Data, Application);
         }
-        SUI::Tooltip("Picks a .project file and opens it in the editor.");
+        SUI::Tooltip("Open Project File\nPicks a .project file and opens it in the editor.");
     }
     SUI::SameLine();
     if (SUI::Button("New Project", EUIButton::Primary, EUIIcon::Plus))
     {
         FProjectBrowser::SetView(Data, EBrowserView::NewProject);
     }
+    SUI::Tooltip("New Project\nShows the templates to start a new project from.");
     SUI::Space(6.0f);
 
     // Each panel is followed by the item spacing, so the heights leave room for it
@@ -225,6 +226,7 @@ void SProjectBrowser::DrawProjectRow(FProjectBrowserData& Data, int32 Index)
     {
         FProjectBrowser::OpenProject(Data, Project.File, EBuildTarget::Editor);
     }
+    SUI::Tooltip(FString::Format("{}\nClick to select. Double-click to open it in the editor.", Project.Name));
 
     SUI::AlignMiddle(SUI::Scaled(30.0f));
     if (const uint64 Icon = FProjectBrowser::GetIconId(Data, Project); Icon != 0)
@@ -304,9 +306,9 @@ void SProjectBrowser::DrawConfiguration(FProjectBrowserData& Data)
     // The configuration takes the whole width, without a label
     int32 Configuration = FProjectBrowser::GetConfiguration(Data);
     static constexpr FStringView ConfigurationTips[] = {
-        "Sanitizers on: slow, but catches memory bugs.",
-        "Optimized, with checks and debug UI.",
-        "What players get: no debug UI and no checks.",
+        "Debug\nSlow, but catches memory bugs.",
+        "Development\nFast, with checks and the debug tools.",
+        "Shipping\nWhat players get: no debug tools and no checks.",
     };
     {
         const SUIDisabledScope Disabled(FProjectBrowser::IsBuilding(Data));
@@ -456,6 +458,7 @@ void SProjectBrowser::DrawOutput(FProjectBrowserData& Data, FVector2 Size)
         {
             FProjectBrowser::CancelBuild(Data);
         }
+        SUI::Tooltip("Cancel Build\nStops the build that is running.");
     }
     SUI::Separator();
 

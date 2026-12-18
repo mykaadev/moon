@@ -26,8 +26,8 @@ private:
     /** Draws Sections, grouped, Height pixels tall */
     void DrawSections(const TArray<struct FSettingsSectionView>& Sections, float Height);
 
-    /** Draws the shown settings; Sections tell where their changes go */
-    void DrawSettings(const TArray<struct FSettingsSectionView>& Sections);
+    /** Draws the shown settings */
+    void DrawSettings();
 
     /** Draws one setting's row */
     void DrawSetting(const FSettingRowView& Row);

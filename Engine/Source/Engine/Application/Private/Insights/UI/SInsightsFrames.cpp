@@ -307,8 +307,10 @@ float SInsightsFrames::GetLaneHeight(const FInsightsLane& Lane)
 void SInsightsFrames::DrawTimers(FInsightsData& Data)
 {
     static constexpr FStringView Ranges[] = {"This frame", "40 frames"};
+    static constexpr FStringView RangeTips[] = {"This frame\nCounts the timers of the selected frame only.",
+        "40 frames\nAdds up the timers over the 40 frames around the selected one."};
     int32 Range = Data.bTimersOverFrames ? 1 : 0;
-    if (SUI::Segmented("TimerRange", Ranges, Range))
+    if (SUI::Segmented("TimerRange", Ranges, Range, RangeTips))
     {
         FInsights::SetTimersOverFrames(Data, Range == 1);
     }
@@ -336,6 +338,7 @@ void SInsightsFrames::DrawTimers(FInsightsData& Data)
         {
             FInsights::HighlightTimer(Data, Timer.Name);
         }
+        SUI::Tooltip(FString::Format("{}\nPicks out this timer's zones in the timeline.", Timer.Name));
         SUI::Swatch(FInsightsStats::GetZoneColor(SUI::GetStyle(), Timer.Name));
         SUI::SameLine(6.0f);
         SUI::Text(Timer.Name);
@@ -452,6 +455,7 @@ void SInsightsFrames::DrawLog(FInsightsData& Data)
         {
             FInsights::SelectFrame(Data, Line.Frame);
         }
+        SUI::Tooltip(FString::Format("Frame {}\nSelects the frame this line was written in.", Line.Frame));
         SUI::TextMono(FString::Format("F{}", Line.Frame), EUITone::Faint);
         SUI::TableColumn();
         SUI::TextMono(Line.Message->Category, Tone == EUITone::Normal ? EUITone::Muted : Tone);

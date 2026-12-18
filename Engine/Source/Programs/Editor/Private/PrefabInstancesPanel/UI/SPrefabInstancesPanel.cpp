@@ -72,7 +72,10 @@ void SPrefabInstancesPanel::DrawInstance(const FPrefabInstanceView& Instance, in
 {
     SUI::TableRow();
     SUI::TableColumn();
-    if (SUI::SelectableRow(FString::Format("Instance{}", Index), Instance.bExpanded) && Instance.bInOpenScene)
+    const bool bClicked = SUI::SelectableRow(FString::Format("Instance{}", Index), Instance.bExpanded);
+    SUI::Tooltip(FString::Format("{}\n{}", Instance.Name,
+        Instance.bInOpenScene ? "Click to show or hide the values this instance changes." : "Open its scene to see the values it changes."));
+    if (bClicked && Instance.bInOpenScene)
     {
         FPrefabInstances::ToggleExpanded(Data, Editor, Index);
     }
@@ -97,6 +100,7 @@ void SPrefabInstancesPanel::DrawInstance(const FPrefabInstanceView& Instance, in
         {
             FPrefabInstances::Select(Data, Editor, Index);
         }
+        SUI::Tooltip("Select Instance\nSelects this instance in the open scene.");
     }
 }
 

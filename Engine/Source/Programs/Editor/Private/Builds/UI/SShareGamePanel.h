@@ -5,7 +5,7 @@
 #include "Panels/FEditorPanels.h"
 #include "Panels/MEditorTool.h"
 
-// The Share Game window: what goes out, each step, and why one stopped
+// The Zip Project window: what goes out, each step, and why one stopped
 class SShareGamePanel final : public MEditorTool
 {
 public: // Functions

@@ -9,7 +9,7 @@ class FEditorBuilds final
 public: // Functions
     FEditorBuilds() = delete;
 
-    /** Registers Build & Run Game, Build, Share Game and Cancel Build with Tool */
+    /** Registers Build & Run Game, Build, Zip Project and Cancel Build with Tool */
     static void RegisterCommands(class MEditorTool& Tool, class MEditor& Editor);
 
     /** Builds the game with the build configuration, then starts it when bRun */
@@ -18,10 +18,10 @@ public: // Functions
     /** Saves everything, then makes the game's folder and zip; fails without a startup scene */
     static TResult<void> Share(class MEditor& Editor, bool bForce);
 
-    /** The steps of the latest Share Game, or all of them waiting */
+    /** The steps of the latest Zip Project, or all of them waiting */
     [[nodiscard]] static TArray<FShareStep> GetShareSteps(const class MEditor& Editor);
 
-    /** The command that shows where to fix what stopped Share Game; empty for none */
+    /** The command that shows where to fix what stopped Zip Project; empty for none */
     [[nodiscard]] static const FString& GetShareFix(const class MEditor& Editor);
 
     /** Opens the folder of the shared game */

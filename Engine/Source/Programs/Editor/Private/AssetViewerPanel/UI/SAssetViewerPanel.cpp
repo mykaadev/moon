@@ -182,6 +182,7 @@ void SAssetViewerPanel::DrawImport(const FImportSettings& Import, SAssetFields& 
         {
             SMenuList::Notify(FAssetViewer::ScaleImport(Data, Editor, Hint->Factor));
         }
+        SUI::Tooltip(FString::Format("{}\nImports the model again at the new size.", Hint->Fix));
     }
 }
 
@@ -308,6 +309,7 @@ void SAssetViewerPanel::DrawBar()
         {
             SUI::OpenPopupMenu("AssetViewer.Show");
         }
+        SUI::Tooltip("Show\nOpens a menu of what the preview draws.");
         SUI::SameLine(4.0f);
     }
     if (SUI::IconButton(EUIIcon::Ellipsis, "More\nShow in Content Browser, Copy Path, Show in File Manager and Open in Default App.", EUIButton::Ghost))
@@ -340,7 +342,9 @@ void SAssetViewerPanel::DrawMaterialBar()
 {
     SUI::SameLine(16.0f);
     int32 Shape = Data.Shape == EMaterialShape::Mesh ? IndexNone : static_cast<int32>(Data.Shape);
-    if (SUI::Segmented("AssetViewer.Shape", FAssetViewer::MaterialShapes, Shape))
+    static constexpr FStringView ShapeTips[] = {"Sphere\nShows the material on a sphere.", "Cube\nShows the material on a cube.",
+        "Plane\nShows the material on a flat plane.", "Cylinder\nShows the material on a cylinder."};
+    if (SUI::Segmented("AssetViewer.Shape", FAssetViewer::MaterialShapes, Shape, ShapeTips))
     {
         FAssetViewer::ShowOn(Data, Editor, static_cast<EMaterialShape>(Shape));
     }
@@ -350,10 +354,10 @@ void SAssetViewerPanel::DrawMaterialBar()
     {
         SUI::OpenPopupMenu("AssetViewer.Mesh");
     }
-    SUI::Tooltip("Shows the material on a mesh of the project");
+    SUI::Tooltip("Mesh\nPicks a mesh of the project to show the material on.");
     SUI::SameLine(16.0f);
     const FStringView Lights[] = {"Studio", "Scene"};
-    const FStringView LightTips[] = {"The same light for every material", "The sun and the sky of the open scene"};
+    const FStringView LightTips[] = {"Studio\nLights the preview the same way for every material.", "Scene\nLights the preview with the sun and sky of the open scene."};
     int32 Light = Data.bSceneLight ? 1 : 0;
     if (SUI::Segmented("AssetViewer.Light", Lights, Light, LightTips))
     {

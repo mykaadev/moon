@@ -177,9 +177,6 @@ struct FProjectFileView final
     /** Empty when the file reads; otherwise why it does not */
     FString Error;
 
-    /** The line that says which file the fields are saved in */
-    FString SavedIn;
-
     /** The project's name */
     FString Name;
 

@@ -48,6 +48,7 @@ void SImportDialog::Draw()
         {
             FImportDialog::Scale(Data, Hint->Factor);
         }
+        SUI::Tooltip(FString::Format("{}\nChanges the import scale of the new models.", Hint->Fix));
     }
     const EUIConfirm Answer = SUI::DialogButtons("Import", EUIButton::Primary, true, bTakeKeys);
     if (Answer != EUIConfirm::Waiting)

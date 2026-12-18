@@ -13,7 +13,7 @@ static constexpr float IconSize = 40.0f;
 SShareGamePanel::SShareGamePanel(MEditor& InEditor)
     : MEditorTool(InEditor), Editor(InEditor)
 {
-    FUIPanelDesc Panel(FEditorPanels::ShareGame, "Share Game");
+    FUIPanelDesc Panel(FEditorPanels::ShareGame, "Zip Project");
     Panel.Group = FUIPanelGroups::Editor;
     Panel.Icon = EUIIcon::Package;
     Panel.DefaultSize = FVector2(720.0f, 380.0f);
@@ -48,10 +48,10 @@ void SShareGamePanel::DrawGame(const FShareGameView& View)
     SUI::EndGroup();
 
     // The buttons stand at the right edge
-    const FStringView Main = View.bBuilding ? FStringView("Cancel Build") : FStringView("Share Game");
+    const FStringView Main = View.bBuilding ? FStringView("Cancel Build") : FStringView("Zip Project");
     const float Gap = SUI::GetItemSpacing().X;
     SUI::SameLine();
-    SUI::AlignRight(SUI::GetButtonWidth("Edit Name & Icon") + SUI::GetButtonWidth("Show Shared Game") + SUI::GetButtonWidth(Main) + Gap * 2.0f);
+    SUI::AlignRight(SUI::GetButtonWidth("Edit Name & Icon") + SUI::GetButtonWidth("Show Zip") + SUI::GetButtonWidth(Main) + Gap * 2.0f);
     if (SUI::Button("Edit Name & Icon", EUIButton::Ghost))
     {
         Run("settings.open --section=General");
@@ -60,7 +60,7 @@ void SShareGamePanel::DrawGame(const FShareGameView& View)
     SUI::SameLine();
     {
         const SUIDisabledScope Disabled(!View.bShared || View.bBuilding);
-        if (SUI::Button("Show Shared Game", EUIButton::Secondary))
+        if (SUI::Button("Show Zip", EUIButton::Secondary))
         {
             if (const TResult<void> Opened = FEditorBuilds::OpenShareFolder(Editor); Opened.IsError())
             {
@@ -121,10 +121,15 @@ void SShareGamePanel::DrawErrors(const FShareGameView& View)
     {
         SUI::TextWrapped(Error, EUITone::Error);
     }
-    if (!View.Fix.IsEmpty() && SUI::Button("Show the Problem", EUIButton::Outline, EUIIcon::ExternalLink))
+    if (View.Fix.IsEmpty())
+    {
+        return;
+    }
+    if (SUI::Button("Show the Problem", EUIButton::Outline, EUIIcon::ExternalLink))
     {
         Run(View.Fix);
     }
+    SUI::Tooltip("Show the Problem\nOpens the place you need to fix before trying again.");
 }
 
 void SShareGamePanel::Run(FStringView Line)

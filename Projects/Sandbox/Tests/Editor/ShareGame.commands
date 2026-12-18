@@ -1,4 +1,4 @@
-# The Share Game window and the settings of what goes in a shared game
+# The Zip Project window and the settings of what goes in the zip
 script.wait --frames=20
 panel.show --panel=Editor.ShareGame
 script.wait --frames=6

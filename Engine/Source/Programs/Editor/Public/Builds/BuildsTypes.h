@@ -2,7 +2,7 @@
 
 #include "CoreMinimal.h"
 
-// Where a step of Share Game is
+// Where a step of Zip Project is
 enum class EShareState : uint8
 {
     Waiting, // It did not start
@@ -11,7 +11,7 @@ enum class EShareState : uint8
     Failed,  // It stopped the share
 };
 
-// One step of Share Game, as its window shows it
+// One step of Zip Project, as its window shows it
 struct FShareStep final
 {
     /** Its name, as the build tool writes it */
@@ -33,7 +33,7 @@ struct FShareStep final
     double Seconds = 0.0;
 };
 
-// What the Share Game window shows
+// What the Zip Project window shows
 struct FShareGameView final
 {
     /** The name that players see */

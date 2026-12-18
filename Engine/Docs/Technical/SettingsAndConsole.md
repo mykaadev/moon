@@ -39,7 +39,7 @@ VSync = false
 MusicVolume = 0.5
 ```
 
-In the editor, **Edit > Settings** writes these files for you. Select the file with **Write to**.
+In the editor, **Edit > Settings** writes these files for you: the project file for the game, your own file for the editor. A platform file you edit by hand.
 
 ### On the command line
 

@@ -3,7 +3,7 @@
 #include "Builds/BuildsTypes.h"
 #include "CoreMinimal.h"
 
-// Follows the steps of Share Game in the lines that the build tool writes
+// Follows the steps of Zip Project in the lines that the build tool writes
 class FShareSteps final
 {
 public: // Functions

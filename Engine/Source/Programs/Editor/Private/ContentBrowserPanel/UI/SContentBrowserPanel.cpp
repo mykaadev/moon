@@ -147,6 +147,7 @@ void SContentBrowserPanel::DrawCrumbs()
         {
             FContentBrowser::ShowFolder(Data, Crumbs[Index].Path);
         }
+        SUI::Tooltip(FString::Format("{}\nShows this folder. Drop assets or folders on it to move them here.", Crumbs[Index].Label));
         TakeDrop(SUI::GetDrop(FEditorMenus::AssetDrag.GetText()), SUI::GetDrop(FolderDrag), Crumbs[Index].Path);
     }
 }
@@ -518,23 +519,24 @@ void SContentBrowserPanel::DrawAssetButtons(const FContentDetailsView& Details)
     SUI::Space(4.0f);
     const bool bKept = !Details.KeptText.IsEmpty();
     TOptional<EContentAction> Action;
-    const auto Button = [&Action](FStringView Label, EContentAction Does, EUIButton Type = EUIButton::Secondary)
+    const auto Button = [&Action](FStringView Label, FStringView Tip, EContentAction Does, EUIButton Type = EUIButton::Secondary)
     {
         if (SUI::Button(Label, Type))
         {
             Action = Does;
         }
+        SUI::Tooltip(Tip);
         SUI::SameLine(4.0f);
     };
     {
         const SUIDisabledScope Disabled(!Details.bCanEdit);
         if (Details.bCanRename && !bKept)
         {
-            Button("Rename", EContentAction::Rename);
+            Button("Rename", "Rename\nGives it a new name; every reference keeps working.", EContentAction::Rename);
         }
         if (!Details.TypeTag.Equals("FOLDER"))
         {
-            Button("Duplicate", EContentAction::Duplicate);
+            Button("Duplicate", "Duplicate\nMakes a copy beside it, named _2.", EContentAction::Duplicate);
         }
         if (!bKept)
         {
@@ -543,8 +545,9 @@ void SContentBrowserPanel::DrawAssetButtons(const FContentDetailsView& Details)
                 FContentBrowser::SetMoveTarget(Data, Data.Folder);
                 SUI::OpenPopupMenu("Content.Move");
             }
+            SUI::Tooltip("Move\nPicks a folder to move it to; every reference keeps working.");
             SUI::SameLine(4.0f);
-            Button("Delete", EContentAction::Delete, EUIButton::Danger);
+            Button("Delete", "Delete\nMoves it to Saved/Deleted, and asks first when references would break.", EContentAction::Delete, EUIButton::Danger);
         }
     }
     SUI::Space(0.0f);
@@ -637,7 +640,9 @@ void SContentBrowserPanel::DrawMoveMenu()
     }
     const bool bEntered = SUI::WasEntered();
     SUI::SameLine();
-    if (SUI::Button("Move", EUIButton::Primary) || bEntered)
+    const bool bMove = SUI::Button("Move", EUIButton::Primary);
+    SUI::Tooltip("Move (Enter)\nMoves it to the folder you typed, and makes the folder if it is new.");
+    if (bMove || bEntered)
     {
         Target = Typed;
         SUI::ClosePopup();
@@ -660,11 +665,13 @@ void SContentBrowserPanel::DrawDeleteConfirm(const FContentDetailsView& Details)
         SUI::TextInFont(FString::Format("\xE2\x80\xA2 {} ({})", Reference.Where, Reference.Field), EUIFont::Small, EUITone::Normal);
     }
     const bool bConfirmed = SUI::Button("Delete Anyway", EUIButton::Danger);
+    SUI::Tooltip("Delete Anyway\nDeletes it even though the references above will break.");
     SUI::SameLine();
     if (SUI::Button("Cancel", EUIButton::Ghost))
     {
         FContentBrowser::CancelDelete(Data);
     }
+    SUI::Tooltip("Cancel\nKeeps it and closes this question.");
     const FUIColors& Colors = SUI::GetStyle().Colors;
     SUI::EndFramedGroup(Colors.Raised, Colors.DangerLine);
     if (bConfirmed)

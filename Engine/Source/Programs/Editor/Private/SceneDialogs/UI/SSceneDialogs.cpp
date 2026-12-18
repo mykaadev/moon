@@ -49,6 +49,7 @@ void SSceneDialogs::DrawConflictPrompt()
     SUI::Tooltip("Discard Mine and Reload\nLoads the disk version; your unsaved changes are lost.");
     SUI::SameLine();
     const bool bCancel = SUI::Button("Cancel", EUIButton::Ghost) || SUI::IsShortcutPressed("Esc", true) || SUI::WasDialogClosed();
+    SUI::Tooltip("Cancel (Esc)\nKeeps your changes unsaved and does nothing to the files.");
     if (bSave || bReload || bCancel)
     {
         SUI::CloseDialog();
@@ -155,10 +156,13 @@ void SSceneDialogs::DrawSavePrompt()
     SUI::AlignRight(SUI::GetButtonWidth("Save All") + SUI::GetButtonWidth("Don't Save") + SUI::GetButtonWidth("Cancel")
         + SUI::GetItemSpacing().X * 2.0f);
     const bool bSave = SUI::Button("Save All", EUIButton::Primary) || SUI::IsShortcutPressed("Enter", true);
+    SUI::Tooltip("Save All (Enter)\nSaves every change, then goes on.");
     SUI::SameLine();
     const bool bDiscard = SUI::Button("Don't Save", EUIButton::Danger);
+    SUI::Tooltip("Don't Save\nThrows the unsaved changes away, then goes on.");
     SUI::SameLine();
     const bool bCancel = SUI::Button("Cancel", EUIButton::Ghost) || SUI::IsShortcutPressed("Esc", true) || SUI::WasDialogClosed();
+    SUI::Tooltip("Cancel (Esc)\nStays here and keeps the changes unsaved.");
     if (bSave || bDiscard || bCancel)
     {
         SUI::CloseDialog();

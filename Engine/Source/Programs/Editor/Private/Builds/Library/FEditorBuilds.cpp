@@ -48,7 +48,7 @@ void FEditorBuilds::RegisterCommands(MEditorTool& Tool, MEditor& Editor)
     };
     Tool.RegisterCommand(MoveTemp(BuildCommand));
 
-    FCommandDesc ShareCommand("build.share", "Share Game");
+    FCommandDesc ShareCommand("build.share", "Zip Project");
     ShareCommand.Category = "Build";
     ShareCommand.Description = "Makes a folder and a zip of the game that you can send to a friend. Saves and checks everything first.";
     ShareCommand.Inputs = {FCommandInput::MakeOptional("force", "bool", "Share it even when the open scene has problems")};
@@ -302,7 +302,7 @@ void FEditorBuilds::ReadLines(TArray<FString>& Errors, TArrayView<const FString>
 void FEditorBuilds::NotifyShared(MEditor& Editor)
 {
     FUINotifyAction Action;
-    Action.Label = "Show Shared Game";
+    Action.Label = "Show Zip";
     Action.Run = [&Editor]()
     {
         if (const TResult<void> Opened = OpenShareFolder(Editor); Opened.IsError())

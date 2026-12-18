@@ -144,6 +144,7 @@ bool SUIOverlays::DrawNotificationCard(const MUIContext& Context, MUIContext::FN
         const float Height = SUI::GetFieldHeight();
         ImGui::SetCursorScreenPos(ImVec2(Max.x - Padding.x - Width, (Min.y + Max.y - Height) * 0.5f));
         bClicked = SUI::Button(FString::Format("{}##{}", Notification.Action.Label, Notification.Text), EUIButton::Primary);
+        SUI::Tooltip(FString::Format("{}\nDoes what the button says, then closes this notice.", Notification.Action.Label));
         if (ImGui::IsMouseHoveringRect(Min, Max))
         {
             Notification.TimeLeft = FMath::Max(Notification.TimeLeft, MUIContext::NotificationSeconds);

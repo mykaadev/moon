@@ -174,6 +174,7 @@ void SViewportPanel::DrawPilotStrip(const FSceneStripView& Strip)
     {
         (void)Editor.RunCommand("view.stopPiloting");
     }
+    SUI::Tooltip("Stop Looking Through Camera\nGives the viewport back its own view; the camera stays where it is.");
 }
 
 void SViewportPanel::DrawToolBar()
@@ -249,7 +250,7 @@ void SViewportPanel::DrawModeBar()
     {
         Mode = Category->Name == FName::FromRuntime(ModeOn) ? Labels.Num() : Mode;
         Labels.Add(Category->Label);
-        Tips.Add(FString::Format("show {}", Category->Name.GetText()));
+        Tips.Add(FString::Format("{}\nDraws the view in this mode; the command bar runs it as show {}", Category->Label, Category->Name.GetText()));
     }
     TArray<FStringView> TipViews;
     for (const FString& Tip : Tips)
@@ -271,6 +272,7 @@ void SViewportPanel::DrawModeBar()
     {
         SUI::OpenPopupMenu("Viewport.Show");
     }
+    SUI::Tooltip("Show\nOpens a menu of what the viewport draws.");
     if (SUI::BeginPopupMenu("Viewport.Show"))
     {
         DrawMenu(FViewportMenus::BuildShowMenu(Data, Editor));
@@ -281,7 +283,7 @@ void SViewportPanel::DrawModeBar()
     {
         SUI::OpenPopupMenu("Viewport.Layout");
     }
-    SUI::Tooltip("Layout: one, two or four panes");
+    SUI::Tooltip("Layout\nSplits the viewport into one, two or four panes.");
     if (SUI::BeginPopupMenu("Viewport.Layout"))
     {
         DrawMenu(FViewportMenus::BuildLayoutMenu(Data, Editor));

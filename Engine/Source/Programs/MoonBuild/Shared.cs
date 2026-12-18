@@ -5,7 +5,7 @@ namespace MoonBuild;
 // Makes the folder and the zip that a player gets
 static class Shared
 {
-    /** Says that the step Name of a share starts, as the editor's Share Game window reads it */
+    /** Says that the step Name of a share starts, as the editor's Zip Project window reads it */
     public static void BeginStep(string Name) => Console.WriteLine($"Share step: {Name}");
 
     /** Says how the step that runs went */

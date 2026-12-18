@@ -70,7 +70,7 @@ void SEditorToolbar::DrawBarEnd(const FToolbarView& Bar, float EndWidth, float B
     {
         SUI::OpenPopupMenu("Toolbar.Build");
     }
-    SUI::Tooltip("Build type for Build & Run Game. Click for Build, Share Game and the types.");
+    SUI::Tooltip("Build type for Build & Run Game. Click for Build, Zip Project and the types.");
     if (SUI::BeginPopupMenu("Toolbar.Build"))
     {
         DrawMenu(FMainWindow::BuildMenu(Editor, EMainMenu::Build));
@@ -207,13 +207,17 @@ void SEditorToolbar::DrawBuildFailedDialog()
         }
         SUI::Space(12.0f);
         SUI::AlignRight(SUI::GetButtonWidth("Show Output") + SUI::GetButtonWidth("Close") + SUI::GetItemSpacing().X);
-        if (SUI::Button("Show Output", EUIButton::Primary))
+        const bool bShowOutput = SUI::Button("Show Output", EUIButton::Primary);
+        SUI::Tooltip("Show Output\nOpens the Output Log with the full build messages.");
+        if (bShowOutput)
         {
             Editor.GetApplication().GetUI().FocusPanel("Debug.Output");
             SUI::CloseDialog();
         }
         SUI::SameLine();
-        if (SUI::Button("Close", EUIButton::Ghost) || SUI::IsShortcutPressed("Esc", true) || SUI::WasDialogClosed())
+        const bool bClose = SUI::Button("Close", EUIButton::Ghost);
+        SUI::Tooltip("Close (Esc)\nCloses this message.");
+        if (bClose || SUI::IsShortcutPressed("Esc", true) || SUI::WasDialogClosed())
         {
             SUI::CloseDialog();
         }

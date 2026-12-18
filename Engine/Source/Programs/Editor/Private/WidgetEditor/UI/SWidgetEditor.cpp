@@ -99,6 +99,7 @@ void SWidgetEditor::DrawRow(int32 Index)
         Data.Selected = Index;
         OpenMenu = WidgetMenuId;
     }
+    SUI::Tooltip(FString::Format("{}\nClick to select. Drag onto another widget to put it inside. Right-click for more.", Node.Name));
     if (SUI::BeginDragSource(WidgetDrag, FString::Format("{}", Index)))
     {
         SUI::Text(Node.Name);
@@ -162,6 +163,7 @@ void SWidgetEditor::DrawPreviewValue(const FWidgetPreviewView& Name)
         break;
     case EWidgetBinding::Flag:
         (void)SUI::Checkbox(Id, *Data.Preview.Flags.Find(Text));
+        SUI::Tooltip(FString::Format("{}\nTurns this value on or off in the preview only.", Text));
         break;
     case EWidgetBinding::Color:
     {

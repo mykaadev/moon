@@ -69,6 +69,7 @@ void SReferencesPanel::DrawBar()
     {
         SUI::OpenPopupMenu("References.Pick");
     }
+    SUI::Tooltip("Choose Asset\nPicks the asset whose links this panel shows.");
     if (SUI::BeginPopupMenu("References.Pick"))
     {
         const TArray<FMenuItem> Items = FReferences::BuildAssetMenu(Data, Editor);
@@ -84,14 +85,16 @@ void SReferencesPanel::DrawBar()
     SUI::Text("Levels", EUITone::Muted);
     SUI::SameLine();
     static constexpr FStringView Levels[] = {"1", "2"};
-    static constexpr FStringView Tooltips[] = {"Only its own links", "Also the links of what it links to"};
+    static constexpr FStringView Tooltips[] = {"1 Level\nShows only the asset's own links.", "2 Levels\nAlso shows the links of what it links to."};
     int32 Level = Data.Depth - 1;
     bool bChanged = SUI::Segmented("References.Levels", Levels, Level, Tooltips);
     Data.Depth = Level + 1;
     SUI::SameLine(12.0f);
     bChanged |= SUI::Checkbox("Used By", Data.bUsers);
+    SUI::Tooltip("Used By\nShows the assets that use this one, on the left.");
     SUI::SameLine(12.0f);
     bChanged |= SUI::Checkbox("Uses", Data.bUses);
+    SUI::Tooltip("Uses\nShows the assets this one uses, on the right.");
     SUI::SameLine(12.0f);
     if (SUI::IconButton(EUIIcon::RefreshCw, "Read the links again, with what is not saved yet"))
     {
@@ -246,11 +249,13 @@ void SReferencesPanel::DrawDetails(FVector2 Size)
         {
             (void)Editor.RunCommand("asset.open", Asset);
         }
+        SUI::Tooltip("Open\nOpens the asset in its editor.");
         SUI::SameLine();
         if (SUI::Button("Show in Content Browser", EUIButton::Outline))
         {
             (void)Editor.RunCommand("content.browse", Asset);
         }
+        SUI::Tooltip("Show in Content Browser\nShows the asset in its folder in the Content Browser.");
     }
     SUI::EndPanel();
 }

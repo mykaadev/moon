@@ -42,17 +42,6 @@ void FProjectSettings::Show(FProjectSettingsData& Data, MEditor& Editor, FString
     Editor.GetApplication().GetUI().FocusPanel(FEditorPanels::ProjectSettings);
 }
 
-TArray<FString> FProjectSettings::GetTargets(MEditor& Editor)
-{
-    return {FString("Project"), FProjectSettingsSteps::GetLayerLabel(Editor, ESettingLayer::Platform), FString("User")};
-}
-
-TArray<FString> FProjectSettings::GetTargetTooltips()
-{
-    return {FString("Config/Project.toml: the whole team shares it"), FString("Config/Platforms: this platform only"),
-        FString("Your own file, on this machine only")};
-}
-
 TArray<FSettingsSectionView> FProjectSettings::GetSections(const FProjectSettingsData& Data, MEditor& Editor)
 {
     // The project file first, then each section of settings; the sections of preferences last
@@ -113,19 +102,6 @@ FString FProjectSettings::GetHeading(const FProjectSettingsData& Data)
     return Data.Search.IsEmpty() ? Data.Section : FString::Format("Settings that match \"{}\"", Data.Search);
 }
 
-FString FProjectSettings::DescribeTarget(const FProjectSettingsData& Data, MEditor& Editor, const TArray<FSettingsSectionView>& Sections)
-{
-    const FSettingsSectionView* const Shown = Sections.FindByPredicate([](const FSettingsSectionView& Section)
-    {
-        return Section.bSelected;
-    });
-    const ESettingLayer Target = Shown != nullptr && Shown->bPreference ? ESettingLayer::User : Data.Target;
-    const FString& File = Editor.GetApplication().GetSubsystem<MSettings>().GetFile(Target);
-    return File.IsEmpty() ? FString::Format("Changes go to the {} layer for this run only: it has no file",
-                                FProjectSettingsSteps::GetLayerLabel(Editor, Target))
-                          : FString::Format("Changes go to {}", File);
-}
-
 TArray<FSettingRowView> FProjectSettings::GetSettingRows(const FProjectSettingsData& Data, MEditor& Editor)
 {
     TArray<FSettingRowView> Rows;
@@ -135,7 +111,7 @@ TArray<FSettingRowView> FProjectSettings::GetSettingRows(const FProjectSettingsD
         {
             continue;
         }
-        const ESettingLayer Target = Info.bPreference ? ESettingLayer::User : Data.Target;
+        const ESettingLayer Target = Info.bPreference ? ESettingLayer::User : ESettingLayer::Project;
         FSettingRowView Row;
         Row.Name = Info.Name;
         Row.DisplayName = FProjectSettingsSteps::GetDisplayName(Info.Name);
@@ -158,29 +134,29 @@ TArray<FSettingRowView> FProjectSettings::GetSettingRows(const FProjectSettingsD
     return Rows;
 }
 
-FStringView FProjectSettings::GetNoRowsText(const FProjectSettingsData& Data)
+FStringView FProjectSettings::GetNoRowsText()
 {
-    return Data.bModifiedOnly ? FStringView("No value here differs from its default.") : FStringView("No setting matches.");
+    return "No setting matches.";
 }
 
-TResult<FString> FProjectSettings::SetValue(const FProjectSettingsData& Data, MEditor& Editor, FStringView Name, FStringView Text)
+TResult<FString> FProjectSettings::SetValue(MEditor& Editor, FStringView Name, FStringView Text)
 {
-    ENGINE_RETURN_IF_ERROR(Editor.GetApplication().SetSetting(Name, Text, FProjectSettingsSteps::GetTarget(Data, Editor, Name)));
+    ENGINE_RETURN_IF_ERROR(Editor.GetApplication().SetSetting(Name, Text, FProjectSettingsSteps::GetTarget(Editor, Name)));
     return FString();
 }
 
-TResult<FString> FProjectSettings::SetOn(const FProjectSettingsData& Data, MEditor& Editor, const FSettingRowView& Row, bool bOn)
+TResult<FString> FProjectSettings::SetOn(MEditor& Editor, const FSettingRowView& Row, bool bOn)
 {
-    return SetValue(Data, Editor, Row.Name, bOn ? "true" : "false");
+    return SetValue(Editor, Row.Name, bOn ? "true" : "false");
 }
 
-TResult<FString> FProjectSettings::SetChoice(const FProjectSettingsData& Data, MEditor& Editor, const FSettingRowView& Row, int32 Choice)
+TResult<FString> FProjectSettings::SetChoice(MEditor& Editor, const FSettingRowView& Row, int32 Choice)
 {
     if (Choice < 0 || Choice >= Row.Choices.Num())
     {
         return FString();
     }
-    return SetValue(Data, Editor, Row.Name, Row.Choices[Choice]);
+    return SetValue(Editor, Row.Name, Row.Choices[Choice]);
 }
 
 TResult<void> FProjectSettings::CheckText(MEditor& Editor, const FSettingRowView& Row, FStringView Text)
@@ -188,14 +164,14 @@ TResult<void> FProjectSettings::CheckText(MEditor& Editor, const FSettingRowView
     return Editor.GetApplication().GetSubsystem<MSettings>().CheckValue(Row.Name, Text);
 }
 
-TResult<FString> FProjectSettings::SetText(const FProjectSettingsData& Data, MEditor& Editor, const FSettingRowView& Row, FStringView Text)
+TResult<FString> FProjectSettings::SetText(MEditor& Editor, const FSettingRowView& Row, FStringView Text)
 {
-    return SetValue(Data, Editor, Row.Name, Text);
+    return SetValue(Editor, Row.Name, Text);
 }
 
-TResult<FString> FProjectSettings::Reset(const FProjectSettingsData& Data, MEditor& Editor, FStringView Name)
+TResult<FString> FProjectSettings::Reset(MEditor& Editor, FStringView Name)
 {
-    ENGINE_RETURN_IF_ERROR(Editor.GetApplication().ResetSetting(Name, FProjectSettingsSteps::GetTarget(Data, Editor, Name)));
+    ENGINE_RETURN_IF_ERROR(Editor.GetApplication().ResetSetting(Name, FProjectSettingsSteps::GetTarget(Editor, Name)));
     return FString();
 }
 
@@ -231,7 +207,7 @@ TArray<FShortcutRowView> FProjectSettings::GetShortcutRows(const FProjectSetting
             || Command.Title.Contains(Data.Search, ECaseSensitivity::Insensitive)
             || Command.Id.Contains(Data.Search, ECaseSensitivity::Insensitive)
             || Command.Shortcut.Contains(Data.Search, ECaseSensitivity::Insensitive);
-        if (!bMatches || (Data.bModifiedOnly && Info->Source == ESettingLayer::Default))
+        if (!bMatches)
         {
             continue;
         }

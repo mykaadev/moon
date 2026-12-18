@@ -302,6 +302,7 @@ void SInsights::DrawDetails(float Width, float Height)
         {
             FInsights::SelectZone(Data, IndexNone);
         }
+        SUI::Tooltip("Back to Frame\nClears the picked zone and shows the whole frame again.");
         SUI::SameLine();
     }
     SUI::Heading(Details.Title);
@@ -357,6 +358,7 @@ void SInsights::DrawChildren(TArrayView<const int32> Children)
             {
                 FInsights::SelectZone(Data, Child);
             }
+            SUI::Tooltip(FString::Format("{}\nPicks this zone to show its details.", Zone.Name));
             SUI::Swatch(FInsightsStats::GetZoneColor(SUI::GetStyle(), Zone.Name));
             SUI::SameLine(6.0f);
             SUI::Text(Zone.Name);

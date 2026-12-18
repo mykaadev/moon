@@ -116,7 +116,7 @@ A project with no C++ code uses `MoonGame.exe`, `MoonEditor.exe` and `MoonCLI.ex
 
 ### The files that a player gets
 
-`--share` builds the game in `Shipping`, puts it in one folder, starts that copy to see that it works, and makes the zip. In the editor, this is [Share Game](Editor.md#share-your-game).
+`--share` builds the game in `Shipping`, puts it in one folder, starts that copy to see that it works, and makes the zip. In the editor, this is [Zip Project](Editor.md#zip-your-project).
 
 ```
 Moon Walk/

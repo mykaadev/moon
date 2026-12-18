@@ -171,5 +171,6 @@ void SPhysicsPanel::DrawRow(FStringView Id, MEntity Entity)
     {
         (void)Editor.RunCommand("view.focus");
     }
+    SUI::Tooltip(FString::Format("{}\nClick to select. Double-click to look at it in the viewport.", Entity.GetName()));
     DrawName(Entity);
 }

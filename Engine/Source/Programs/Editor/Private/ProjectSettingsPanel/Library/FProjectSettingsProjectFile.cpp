@@ -24,7 +24,6 @@ FProjectFileView FProjectSettings::GetProjectFile(MEditor& Editor)
         View.Error = Loaded.GetError().Message;
         return View;
     }
-    View.SavedIn = FString::Format("Saved in {}", File);
     View.Name = Loaded->Name;
     View.Title = Loaded->Title;
     FProjectSettingsSteps::DescribeAsset(Editor, Loaded->Icon, FAssetsAssetTypes::Texture, View.IconLabel, View.Icons);

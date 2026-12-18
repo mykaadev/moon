@@ -71,10 +71,15 @@ void STestsPanel::DrawBar()
         {
             FTests::Stop(Data);
         }
+        SUI::Tooltip("Stop\nStops the tests that are running.");
     }
-    else if (SUI::Button("Run All", EUIButton::Primary, EUIIcon::Play))
+    else
     {
-        Run(ETestPick::All);
+        if (SUI::Button("Run All", EUIButton::Primary, EUIIcon::Play))
+        {
+            Run(ETestPick::All);
+        }
+        SUI::Tooltip("Run All\nRuns every test in the list.");
     }
     SUI::SameLine();
     {
@@ -83,6 +88,7 @@ void STestsPanel::DrawBar()
         {
             Run(ETestPick::Picked);
         }
+        SUI::Tooltip("Run Picked\nRuns only the tests you ticked.");
     }
     SUI::SameLine();
     {
@@ -91,12 +97,13 @@ void STestsPanel::DrawBar()
         {
             Run(ETestPick::Failed);
         }
+        SUI::Tooltip("Run Failed\nRuns again only the tests that failed.");
     }
     SUI::SameLine();
     {
         const SUIDisabledScope Disabled(bBusy);
         static constexpr FStringView Whose[] = {"Game", "Engine"};
-        static constexpr FStringView Tooltips[] = {"The tests of this project", "The tests of the engine itself"};
+        static constexpr FStringView Tooltips[] = {"Game\nLists the tests of this project.", "Engine\nLists the tests of the engine itself."};
         int32 Chosen = Data.bEngine ? 1 : 0;
         if (SUI::Segmented("Whose", Whose, Chosen, Tooltips))
         {
@@ -164,6 +171,7 @@ void STestsPanel::DrawGroup(FStringView Group)
     {
         FTests::Pick(Data, Group, bPicked);
     }
+    SUI::Tooltip(FString::Format("{}\nTicks or unticks every test in this group.", Group));
     SUI::SameLine(6.0f);
     SUI::TextInFont(Group, EUIFont::Strong);
     SUI::SameLine(6.0f);
@@ -180,9 +188,11 @@ void STestsPanel::DrawTest(FTestEntry& Test)
     {
         Data.Selected = Test.Name;
     }
+    SUI::Tooltip(FString::Format("{}\nShows what this test does and how it went.", Test.Title));
     SUI::Space(14.0f);
     SUI::SameLine();
     (void)SUI::Checkbox("##Picked", Test.bPicked);
+    SUI::Tooltip("Pick\nTicks this test for Run Picked.");
     SUI::SameLine(6.0f);
     const bool bGood = Test.State == ETestState::Good;
     const bool bFailed = Test.State == ETestState::Failed;

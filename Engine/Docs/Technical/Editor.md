@@ -227,11 +227,11 @@ A red box is an asset that is gone. Select the asset that points at it, and pick
 
 You can close the panel while the tests run. The status bar shows how far they are.
 
-## Share your game
+## Zip your project
 
-1. Open the menu to the right of **Build & Run Game** and select **Share Game**.
+1. Open the menu to the right of **Build & Run Game** and select **Zip Project**.
 2. Wait for the five steps: check, build, pack, try and zip.
-3. Select **Show Shared Game** and send the zip.
+3. Select **Show Zip** and send the zip.
 
 A step that fails says why. **Show the Problem** opens the place to fix it.
 
@@ -338,7 +338,7 @@ To change a shortcut, open **Edit > Settings > Keyboard Shortcuts**, click its k
 
 ## Settings
 
-**Edit > Settings** shows the settings of the project and of the editor. **Write to** selects who gets a change: all persons on the project, one platform, or only you. The settings of the editor are always only for you. Refer to [Settings and Console](SettingsAndConsole.md).
+**Edit > Settings** shows the settings of the project and of the editor. A setting of the game goes to the project file, which all persons on the project share. A setting of the editor goes to your own file. Refer to [Settings and Console](SettingsAndConsole.md).
 
 ## Add a command
 
