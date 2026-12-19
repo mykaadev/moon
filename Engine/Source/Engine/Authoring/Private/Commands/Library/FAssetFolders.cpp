@@ -57,9 +57,20 @@ TResult<FCommandResult> FAssetFolders::Delete(const MCommandArguments& Arguments
     const TResult<FString> Broken = FAssetFiles::CheckReferences(Assets, Arguments, Context);
     ENGINE_RETURN_IF_ERROR(Broken);
     const FString Path = FPath::Combine(Context.Assets->GetContentDirectory(), *Folder);
-    const FAssetMove Move = FAssetMoves::MakeDelete(Path, EAssetMoveType::Folder, Context);
+    TArray<FAssetMove> Moves;
+    Moves.Add(FAssetMoves::MakeDelete(Path, EAssetMoveType::Folder, Context));
+
+    // The entity folders of its scenes and prefabs go with it
+    for (const FAssetEntry& Entry : Assets)
+    {
+        const FString Owned = FAssetFiles::GetOwnFolder(Entry, Context);
+        if (!Owned.IsEmpty() && FFileSystem::IsDirectory(Owned))
+        {
+            Moves.Add(FAssetMoves::MakeDelete(Owned, EAssetMoveType::Folder, Context));
+        }
+    }
     const FString Label = FString::Format("Delete {}", FPath::GetFileName(*Folder));
-    ENGINE_RETURN_IF_ERROR(FAssetMoves::Run(Label, {Move}, FAssetId(), Context));
+    ENGINE_RETURN_IF_ERROR(FAssetMoves::Run(Label, MoveTemp(Moves), FAssetId(), Context));
     return FCommandResult(FString::Format("Deleted Content/{} with {}: it is in Saved/Deleted.{}", *Folder,
         FString::FormatCount(Assets.Num(), "asset", "assets"), *Broken));
 }

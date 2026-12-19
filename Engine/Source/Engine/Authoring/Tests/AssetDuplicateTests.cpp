@@ -30,3 +30,15 @@ TEST_CASE("A duplicated scene is an asset of its own that the project loads")
     CHECK(Project.Document->GetAssetId() != Original);
     CHECK(Project.World->FindById(Root).IsValid());
 }
+
+TEST_CASE("Deleting a folder takes the entity files of its prefabs with it, and undo brings them back")
+{
+    MAuthoringTestProject Project;
+    REQUIRE(Project.Run("asset.duplicate Prefabs/Rock --folder=Copies").IsOk());
+    const FString Entities = MAuthoringTestProject::GetEntities(FPath::Combine(Project.Content, "Copies/Rock.asset"));
+    REQUIRE(FFileSystem::IsDirectory(Entities));
+    REQUIRE(Project.Run("folder.delete Copies --force").IsOk());
+    CHECK_FALSE(FFileSystem::Exists(FPath::GetDirectory(Entities)));
+    REQUIRE(Project.Run("asset.undo").IsOk());
+    CHECK(FScene::ReadObjectTexts(Entities)->Num() > 0);
+}
