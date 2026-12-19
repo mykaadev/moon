@@ -20,13 +20,14 @@ public: // Functions
     {
         MGltfTestModel Model;
         const int32 Positions = Model.AddFloats({Size, 0, 0, 0, Size, 0, 0, 0, Size}, 3);
-        const FString Gltf = Model.Save(Directory.GetPath(), "Rock",
+        // Each size has its own data file, as Windows refuses a write to a file that a read has open
+        const FString Gltf = Model.Save(Directory.GetPath(), FString::Format("Rock{}", static_cast<int32>(Size)),
             FString::Format(R"("scene": 0, "scenes": [{{"nodes": [0]}}], "nodes": [{{"mesh": 0}}],
             "meshes": [{{"primitives": [{{"attributes": {{"POSITION": {}}}, "mode": 4}},
             {{"attributes": {{"POSITION": {}}}, "mode": 1}}]}}])",
                 Positions, Positions));
 
-        // The model's text goes into its asset file, and its data stays in Rock.bin beside it
+        // The model's text goes into its asset file, and its data stays in the .bin beside it
         Directory.WriteAsset("Rock.asset", "Mesh", Rock, *FFileSystem::ReadTextFile(Gltf));
         REQUIRE(FFileSystem::DeleteFile(Gltf).IsOk());
     }

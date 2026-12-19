@@ -14,6 +14,9 @@ static class MoonBuild
     static bool bTest, bRun, bShare, bClean, bFiles, bList;
     static Configuration Chosen = Configuration.Development;
 
+    /** The longest engine folder whose deepest build files stay under the 260 letters of Windows */
+    const int MaxEngineFolder = 70;
+
     static int Main(string[] Arguments)
     {
         try
@@ -29,6 +32,13 @@ static class MoonBuild
                 return IsOld;
             }
             Read(Arguments);
+
+            // Windows refuses paths over 260 letters, and the deepest build files sit 175 below the engine
+            if (EngineFolder.Length > MaxEngineFolder)
+            {
+                Console.Error.WriteLine($"Warning: the engine's folder is {EngineFolder.Length} letters long, and some build files will fail. "
+                    + $"Move moon to a folder of at most {MaxEngineFolder} letters, such as C:\\moon.");
+            }
             return Build(EngineFolder) ? 0 : 1;
         }
         catch (BuildException Error)

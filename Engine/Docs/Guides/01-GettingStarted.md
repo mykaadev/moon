@@ -18,7 +18,7 @@ You can make scenes without any code. From guide 5 you write C++, so you must kn
 
 1. Open [moon on GitHub](https://github.com/mykaadev/moon).
 2. Click **Code**, then **Download ZIP**.
-3. Unpack the file, for example into your `Documents` folder.
+3. Unpack the file, for example into your `Documents` folder. Keep the path short, such as `C:\moon`: Windows refuses paths over 260 letters, and the build's files sit deep inside. The build warns you when the path is too long.
 
 The folder that contains `Engine` is the `moon` folder of this course. If you use Git, clone the repository instead.
 
