@@ -83,13 +83,14 @@ set "DOTNET_ROOT=%ToolchainRoot%\%Name%"
 exit /b 0
 
 rem Gets an archive once, checks it, and unpacks it: <name> <what it is> <kind of hash> <hash> <address>
+rem Windows' own curl and tar: GNU tar of Git or MSYS2 reads "E:" as a network host
 :Download
 set "Archive=%ToolchainRoot%\%~1.zip"
 set "Partial=%ToolchainRoot%\%~1.partial"
 if not exist "%ToolchainRoot%" mkdir "%ToolchainRoot%"
 call :CheckHash "%Archive%" %3 %4 || (
     echo Downloading %~2, once.
-    curl.exe -L --fail --retry 3 --progress-bar -o "%Archive%" "%~5" || goto DownloadFailed
+    "%SystemRoot%\System32\curl.exe" -L --fail --retry 3 --progress-bar -o "%Archive%" "%~5" || goto DownloadFailed
     call :CheckHash "%Archive%" %3 %4 || (
         echo The file that arrived is not the one the engine knows. 1>&2
         del /q "%Archive%"
@@ -99,7 +100,7 @@ call :CheckHash "%Archive%" %3 %4 || (
 echo Unpacking...
 if exist "%Partial%" rmdir /s /q "%Partial%"
 mkdir "%Partial%"
-tar -xf "%Archive%" -C "%Partial%" || goto DownloadFailed
+"%SystemRoot%\System32\tar.exe" -xf "%Archive%" -C "%Partial%" || goto DownloadFailed
 move "%Partial%" "%ToolchainRoot%\%~1" >nul || goto DownloadFailed
 del /q "%Archive%"
 exit /b 0
