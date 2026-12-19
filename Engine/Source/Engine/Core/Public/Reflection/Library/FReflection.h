@@ -156,11 +156,11 @@ private:
         (ApplyTypeSpecifier(List, Specifiers), ...);
     }
 
-    /** Gives Property its name, its place in the code and what its MPROPERTY says */
+    /** Gives Property its name and what its MPROPERTY says */
     template <typename... SpecifierTypes>
-    static void SetProperty(FMemberList& List, FPropertyInfo& Property, FStringView Name, FStringView File, int32 Line, const SpecifierTypes&... Specifiers)
+    static void SetProperty(FMemberList& List, FPropertyInfo& Property, FStringView Name, const SpecifierTypes&... Specifiers)
     {
-        BeginProperty(List, Property, Name, File, Line);
+        BeginProperty(List, Property, Name);
         (ApplySpecifier(List, Property, Specifiers), ...);
         EndProperty(List, Property);
     }
@@ -172,7 +172,7 @@ private:
     static void ApplyTypeSpecifier(FMemberList& List, const FPropertySpecifier& Specifier);
 
     /** Starts the facts of Property */
-    static void BeginProperty(FMemberList& List, FPropertyInfo& Property, FStringView Name, FStringView File, int32 Line);
+    static void BeginProperty(FMemberList& List, FPropertyInfo& Property, FStringView Name);
 
     /** Applies one specifier to Property */
     static void ApplySpecifier(FMemberList& List, FPropertyInfo& Property, const FPropertySpecifier& Specifier);

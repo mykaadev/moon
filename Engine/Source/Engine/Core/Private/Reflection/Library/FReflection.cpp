@@ -174,11 +174,9 @@ void FReflection::ApplyTypeSpecifier(FMemberList& List, const FPropertySpecifier
     }
 }
 
-void FReflection::BeginProperty(FMemberList& List, FPropertyInfo& Property, FStringView Name, FStringView File, int32 Line)
+void FReflection::BeginProperty(FMemberList& List, FPropertyInfo& Property, FStringView Name)
 {
     Property.Name = FString(Name);
-    Property.SourceFile = FString(File);
-    Property.SourceLine = Line;
     List.Conditions.Add(FString());
 }
 

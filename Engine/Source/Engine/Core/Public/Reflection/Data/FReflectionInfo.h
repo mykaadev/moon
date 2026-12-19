@@ -62,10 +62,6 @@ public: // Variables
     /** The values of that property, as numbers, that show it: 1 or 0 for a bool */
     TArray<int64> ConditionValues;
 
-    /** The source file and line where the member is declared, or empty and 0 without reflection */
-    FString SourceFile;
-    int32 SourceLine = 0;
-
     /** What it holds */
     EPropertyType Type = EPropertyType::Bool;
 

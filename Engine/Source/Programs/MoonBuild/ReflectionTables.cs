@@ -179,7 +179,7 @@ static partial class ReflectionTables
             Tags.Append($"template struct TReflectedMember<{Tag}, {Type.Qualified}, &{Owner.Qualified}::{Member.Name}>;\n");
             Tags.Append(End(Condition)).Append(End(Type.Condition)).Append('\n');
             Bodies.Append(Begin(Condition));
-            Bodies.Append($"    SetProperty(List, ReachMember({Tag}(), List), \"{Member.Name}\", \"{Owner.File}\", {Member.Line}{GetSpecifiers(Member.Specifiers)});\n");
+            Bodies.Append($"    SetProperty(List, ReachMember({Tag}(), List), \"{Member.Name}\"{GetSpecifiers(Member.Specifiers)});\n");
             Bodies.Append(End(Condition));
         }
         Bodies.Append("}\n").Append(End(Type.Condition)).Append('\n');

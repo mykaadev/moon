@@ -230,7 +230,7 @@ for (const FPropertyInfo& Property : FReflection::GetStruct<FHealthComponent>().
 ## How it works
 
 1. The compiler sees `MPROPERTY` and `MSTRUCT` as nothing. The build reads them from your headers.
-2. For each module, the build writes `<Module>Reflection.cpp`: one table for each type, with its properties, their specifiers and their lines of code.
+2. For each module, the build writes `<Module>Reflection.cpp`: one table for each type, with its properties and their specifiers.
 3. The first call of `GetStruct` runs the table once, with the properties of the base classes first.
 4. The editor, the scenes, the prefabs and the save games all use this list.
 

@@ -7,9 +7,6 @@ class HeaderMember
 {
     public string Name = "";
 
-    /** The line of its name, counted from 1 */
-    public int Line;
-
     /** What its MPROPERTY says, each as written */
     public List<string> Specifiers = [];
 
@@ -643,7 +640,7 @@ static class HeaderReader
             {
                 throw new BuildException($"{File}({Line}): the build cannot find the member's name after MPROPERTY.");
             }
-            Current.Type.Members.Add(new HeaderMember { Name = Name, Line = NameLine, Specifiers = Specifiers, Condition = NameLine < Conditions.Length ? Conditions[NameLine] : null });
+            Current.Type.Members.Add(new HeaderMember { Name = Name, Specifiers = Specifiers, Condition = NameLine < Conditions.Length ? Conditions[NameLine] : null });
         }
 
         /** The arguments of the brackets at Place, each as written, and moves past them */
