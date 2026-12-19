@@ -4,6 +4,7 @@ Binaries/
 Saved/
 [Bb]uild/
 [Bb]uild-*/
+obj/
 
 # Compiler and linker files
 *.d
