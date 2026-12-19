@@ -1,3 +1,5 @@
+using System.Text.RegularExpressions;
+
 namespace MoonBuild;
 
 // A property that a header marks with MPROPERTY
@@ -10,6 +12,9 @@ class HeaderMember
 
     /** What its MPROPERTY says, each as written */
     public List<string> Specifiers = [];
+
+    /** The #if it sits in, or null */
+    public string? Condition;
 }
 
 // A class or struct that a header defines
@@ -31,6 +36,9 @@ class HeaderType
 
     /** True for a class template, which reflection cannot describe */
     public bool bTemplate;
+
+    /** The #if it sits in, or null */
+    public string? Condition;
 }
 
 // An enum that a header defines, which code outside it can name
@@ -40,6 +48,12 @@ class HeaderEnum
     public string Qualified = "";
     public string File = "";
     public List<string> Values = [];
+
+    /** The #if each value sits in, or null */
+    public List<string?> ValueConditions = [];
+
+    /** The #if it sits in, or null */
+    public string? Condition;
 }
 
 // What one header defines: its types, enums and marked members
@@ -76,16 +90,72 @@ static class HeaderReader
         {
             return Facts;
         }
-        string Clean = Blank(Text);
+        List<(int Line, string Text)> Directives = [];
+        string Clean = Blank(Text, Directives);
         List<Token> Tokens = Split(Clean);
-        new Parser(File, Clean, Tokens, Facts).Run();
+        new Parser(File, Clean, Tokens, Facts, GetConditions(Directives, Clean.Count(Each => Each == '\n') + 2)).Run();
         return Facts;
     }
 
-    /** Text with comments, preprocessor lines and string contents' newlines kept as they are but blanked */
-    static string Blank(string Text)
+    /** The #if conditions that hold on each line, joined with &&, or null where none does */
+    static string?[] GetConditions(List<(int Line, string Text)> Directives, int LineCount)
+    {
+        string?[] Conditions = new string?[LineCount];
+        // Each open #if: the conditions of its earlier branches, which fail, and its branch's own, if any
+        List<(List<string> Failed, string? Holds)> Open = [];
+        int Line = 1;
+        for (int Index = 0; Index <= Directives.Count; ++Index)
+        {
+            List<string> Parts = [];
+            foreach ((List<string> Failed, string? Holds) in Open)
+            {
+                Parts.AddRange(Failed.Select(Each => $"!({Each})"));
+                if (Holds != null)
+                {
+                    Parts.Add($"({Holds})");
+                }
+            }
+            int Until = Math.Min(Index < Directives.Count ? Directives[Index].Line : LineCount, LineCount);
+            for (; Line < Until; ++Line)
+            {
+                Conditions[Line] = Parts.Count > 0 ? string.Join(" && ", Parts) : null;
+            }
+            if (Index == Directives.Count)
+            {
+                break;
+            }
+            string Directive = Directives[Index].Text;
+            int Space = Directive.IndexOf(' ');
+            string Kind = Space < 0 ? Directive : Directive[..Space], Rest = Space < 0 ? "" : Directive[(Space + 1)..];
+            if (Kind is "if" or "ifdef" or "ifndef")
+            {
+                // An include guard holds everywhere, so it adds nothing
+                bool bGuard = Kind == "ifndef" && Index + 1 < Directives.Count && Directives[Index + 1].Text == $"define {Rest}";
+                Open.Add(([], bGuard ? null : Kind == "if" ? Rest : Kind == "ifdef" ? $"defined({Rest})" : $"!defined({Rest})"));
+            }
+            else if ((Kind == "elif" || Kind == "else") && Open.Count > 0)
+            {
+                (List<string> Failed, string? Holds) = Open[^1];
+                List<string> Now = [.. Failed];
+                if (Holds != null)
+                {
+                    Now.Add(Holds);
+                }
+                Open[^1] = (Now, Kind == "elif" ? Rest : null);
+            }
+            else if (Kind == "endif" && Open.Count > 0)
+            {
+                Open.RemoveAt(Open.Count - 1);
+            }
+        }
+        return Conditions;
+    }
+
+    /** Text with comments, preprocessor lines and string contents' newlines kept as they are but blanked; each preprocessor line goes to Directives */
+    static string Blank(string Text, List<(int Line, string Text)> Directives)
     {
         char[] Chars = Text.ToCharArray();
+        int Counted = 0, Lines = 1;
         int Index = 0;
         bool bLineStart = true;
         while (Index < Chars.Length)
@@ -114,7 +184,12 @@ static class HeaderReader
             }
             else if (Each == '#' && bLineStart)
             {
-                // A preprocessor line, with its continuations
+                // A preprocessor line, with its continuations, kept without comments
+                for (; Counted < Index; ++Counted)
+                {
+                    Lines += Chars[Counted] == '\n' ? 1 : 0;
+                }
+                int Start = Index;
                 while (Index < Chars.Length && Chars[Index] != '\n')
                 {
                     if (Chars[Index] == '\\' && Index + 1 < Chars.Length && Chars[Index + 1] == '\n')
@@ -129,6 +204,8 @@ static class HeaderReader
                     Chars[Index] = Chars[Index] == '\n' ? '\n' : ' ';
                     ++Index;
                 }
+                string Directive = Regex.Replace(Text[(Start + 1)..Index], @"\\\r?\n|/\*.*?\*/|//.*", " ");
+                Directives.Add((Lines, Regex.Replace(Directive, @"\s+", " ").Trim()));
             }
             else if (Each == '"' && Index > 0 && Chars[Index - 1] == 'R')
             {
@@ -237,7 +314,7 @@ static class HeaderReader
     }
 
     // Walks the tokens of one header with a stack of namespaces and classes
-    sealed class Parser(string File, string Text, List<Token> Tokens, HeaderFacts Facts)
+    sealed class Parser(string File, string Text, List<Token> Tokens, HeaderFacts Facts, string?[] Conditions)
     {
         sealed class Scope
         {
@@ -252,6 +329,9 @@ static class HeaderReader
         bool bTemplate;
 
         string At(int Offset = 0) => Place + Offset < Tokens.Count ? Tokens[Place + Offset].Text : "";
+
+        /** The #if that the token at Place sits in, or null */
+        string? GetCondition() => Place < Tokens.Count && Tokens[Place].Line < Conditions.Length ? Conditions[Tokens[Place].Line] : null;
 
         public void Run()
         {
@@ -415,10 +495,11 @@ static class HeaderReader
                 // A declaration or a use of the type, not its definition
                 return;
             }
+            string? Condition = GetCondition();
             ++Place;
             Scope Outer = Scopes[^1];
             string Qualified = string.Join("::", Scopes.Select(Each => Each.Name).Where(Each => Each != "").Append(Name));
-            HeaderType Type = new() { Name = Name, Qualified = Qualified, File = File, Bases = Bases, Specifiers = Specifiers, bTemplate = bIsTemplate || Scopes.Any(Each => Each.Type?.bTemplate == true) };
+            HeaderType Type = new() { Name = Name, Qualified = Qualified, File = File, Bases = Bases, Specifiers = Specifiers, bTemplate = bIsTemplate || Scopes.Any(Each => Each.Type?.bTemplate == true), Condition = Condition };
             bool bReachable = Outer.bReachable && Outer.bPublic;
             if (Outer.bReachable)
             {
@@ -481,8 +562,10 @@ static class HeaderReader
             {
                 return;
             }
+            string? Condition = GetCondition();
             ++Place;
             List<string> Values = [];
+            List<string?> ValueConditions = [];
             bool bExpectName = true;
             int Depth = 0;
             while (Place < Tokens.Count && !(Depth == 0 && At() == "}"))
@@ -503,6 +586,7 @@ static class HeaderReader
                 else if (Depth == 0 && bExpectName && IsName(Each))
                 {
                     Values.Add(Each);
+                    ValueConditions.Add(GetCondition());
                     bExpectName = false;
                 }
                 ++Place;
@@ -512,7 +596,7 @@ static class HeaderReader
             if (Name != "" && Current.bReachable && Current.bPublic && Current.Type?.bTemplate != true)
             {
                 string Qualified = string.Join("::", Scopes.Select(Each => Each.Name).Where(Each => Each != "").Append(Name));
-                Facts.Enums.Add(new HeaderEnum { Name = Name, Qualified = Qualified, File = File, Values = Values });
+                Facts.Enums.Add(new HeaderEnum { Name = Name, Qualified = Qualified, File = File, Values = Values, ValueConditions = ValueConditions, Condition = Condition });
             }
         }
 
@@ -559,7 +643,7 @@ static class HeaderReader
             {
                 throw new BuildException($"{File}({Line}): the build cannot find the member's name after MPROPERTY.");
             }
-            Current.Type.Members.Add(new HeaderMember { Name = Name, Line = NameLine, Specifiers = Specifiers });
+            Current.Type.Members.Add(new HeaderMember { Name = Name, Line = NameLine, Specifiers = Specifiers, Condition = NameLine < Conditions.Length ? Conditions[NameLine] : null });
         }
 
         /** The arguments of the brackets at Place, each as written, and moves past them */

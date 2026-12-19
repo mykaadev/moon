@@ -161,3 +161,10 @@ TEST_CASE("Display names put spaces between words and drop naming prefixes")
     CHECK(FReflection::MakeTypeDisplayName("FMiningRunComponent") == "Mining Run");
     CHECK(FReflection::MakeTypeDisplayName("Component") == "Component");
 }
+
+TEST_CASE("Properties follow the #if branches of their header")
+{
+    const FStructInfo& Branches = FReflection::GetStruct<FReflectedBranches>();
+    REQUIRE(Branches.Properties.Num() == 1);
+    CHECK(Branches.Properties[0].Name == "Kept");
+}

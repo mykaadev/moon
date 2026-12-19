@@ -56,7 +56,7 @@ The free camera of the engine is a behavior. It overrides the events that it nee
 
 ## MPROPERTY and reflection
 
-<!-- stop {"id": "describe", "file": "Engine/Source/Programs/MoonBuild/ReflectionTables.cs", "from": "    static void WriteType(", "to": "        Bodies.Append(\"}\\n\\n\");", "mark": ["DescribeMembers<", "TReflectedMember<", "SetProperty(List"], "checked": "f256a10e6e9b"} -->
+<!-- stop {"id": "describe", "file": "Engine/Source/Programs/MoonBuild/ReflectionTables.cs", "from": "    static void WriteType(", "to": "        Bodies.Append(\"}\\n\").Append(End(Type.Condition))", "mark": ["DescribeMembers<", "TReflectedMember<", "SetProperty(List"], "checked": "acc88579a86f"} -->
 
 The build reads each MPROPERTY from your headers and writes a table for each type: its name, its properties and their specifiers. The compiler sees the marks as nothing. `FReflection::GetStruct` runs the table once, the first time a tool asks.
 

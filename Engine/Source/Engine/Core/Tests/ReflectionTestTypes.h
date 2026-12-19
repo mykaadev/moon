@@ -69,3 +69,18 @@ struct FReflectedShaped final
     MPROPERTY(EditAnywhere)
     TArray<FReflectedSpot> Spots;
 };
+
+// A type whose properties sit in #if branches, as the compiler sees them
+struct FReflectedBranches final
+{
+#if 0
+    MPROPERTY(EditAnywhere)
+    int32 Gone = 0;
+#elif 1
+    MPROPERTY(EditAnywhere)
+    int32 Kept = 0;
+#else
+    MPROPERTY(EditAnywhere)
+    int32 Other = 0;
+#endif
+};

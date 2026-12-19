@@ -168,27 +168,43 @@ static partial class ReflectionTables
     static void WriteType(HeaderType Type, List<(HeaderType Owner, HeaderMember Member)> Members, StringBuilder Tags, StringBuilder Bodies)
     {
         string Key = Type.Qualified.Replace("::", "_");
-        Bodies.Append($"template <>\nvoid FReflection::DescribeMembers<{Type.Qualified}>(FMemberList& List)\n{{\n");
+        Bodies.Append(Begin(Type.Condition)).Append($"template <>\nvoid FReflection::DescribeMembers<{Type.Qualified}>(FMemberList& List)\n{{\n");
         Bodies.Append($"    SetType(List, \"{Type.Name}\"{GetSpecifiers(Type.Specifiers ?? [])});\n");
         foreach ((HeaderType Owner, HeaderMember Member) in Members)
         {
             string Tag = $"FReflected_{Key}_{Member.Name}";
+            string? Condition = Member.Condition != Type.Condition ? Member.Condition : null;
+            Tags.Append(Begin(Type.Condition)).Append(Begin(Condition));
             Tags.Append($"struct {Tag} final\n{{\n    friend FPropertyInfo& ReachMember({Tag}, FMemberList& List);\n}};\n");
-            Tags.Append($"template struct TReflectedMember<{Tag}, {Type.Qualified}, &{Owner.Qualified}::{Member.Name}>;\n\n");
+            Tags.Append($"template struct TReflectedMember<{Tag}, {Type.Qualified}, &{Owner.Qualified}::{Member.Name}>;\n");
+            Tags.Append(End(Condition)).Append(End(Type.Condition)).Append('\n');
+            Bodies.Append(Begin(Condition));
             Bodies.Append($"    SetProperty(List, ReachMember({Tag}(), List), \"{Member.Name}\", \"{Owner.File}\", {Member.Line}{GetSpecifiers(Member.Specifiers)});\n");
+            Bodies.Append(End(Condition));
         }
-        Bodies.Append("}\n\n");
+        Bodies.Append("}\n").Append(End(Type.Condition)).Append('\n');
     }
 
     static void WriteEnum(HeaderEnum Enum, StringBuilder Bodies)
     {
-        Bodies.Append($"template <>\nvoid FReflection::DescribeEnumerators<{Enum.Qualified}>(FEnumInfo& Info)\n{{\n    Info.Name = \"{Enum.Name}\";\n");
-        foreach (string Value in Enum.Values.Where(Each => Each != "Count"))
+        Bodies.Append(Begin(Enum.Condition)).Append($"template <>\nvoid FReflection::DescribeEnumerators<{Enum.Qualified}>(FEnumInfo& Info)\n{{\n    Info.Name = \"{Enum.Name}\";\n");
+        for (int Index = 0; Index < Enum.Values.Count; ++Index)
         {
-            Bodies.Append($"    Info.Names.Add(\"{Value}\");\n    Info.Values.Add(static_cast<int64>({Enum.Qualified}::{Value}));\n");
+            if (Enum.Values[Index] != "Count")
+            {
+                string? Condition = Enum.ValueConditions[Index] != Enum.Condition ? Enum.ValueConditions[Index] : null;
+                Bodies.Append(Begin(Condition));
+                Bodies.Append($"    Info.Names.Add(\"{Enum.Values[Index]}\");\n    Info.Values.Add(static_cast<int64>({Enum.Qualified}::{Enum.Values[Index]}));\n");
+                Bodies.Append(End(Condition));
+            }
         }
-        Bodies.Append("}\n\n");
+        Bodies.Append("}\n").Append(End(Enum.Condition)).Append('\n');
     }
+
+    /** The #if line of Condition, as its header has it; nothing without one; an inner one only when it differs */
+    static string Begin(string? Condition) => Condition != null ? $"#if {Condition}\n" : "";
+
+    static string End(string? Condition) => Condition != null ? "#endif\n" : "";
 
     /** The specifiers as arguments, each named in FPropertySpecifiers */
     static string GetSpecifiers(List<string> Specifiers) => string.Concat(Specifiers.Select(Each => $", FPropertySpecifiers::{Each}"));

@@ -234,7 +234,7 @@ for (const FPropertyInfo& Property : FReflection::GetStruct<FHealthComponent>().
 3. The first call of `GetStruct` runs the table once, with the properties of the base classes first.
 4. The editor, the scenes, the prefabs and the save games all use this list.
 
-Private and protected properties work too. Enums get a table of their values.
+Private and protected properties work too. Enums get a table of their values. A type, property or value inside `#if` gets the same `#if` in the table.
 
 ## Rules
 
