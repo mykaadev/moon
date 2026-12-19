@@ -8,9 +8,9 @@ The game UI is what the player sees on top of the game: the score, the health ba
 
 | Term | Meaning |
 | --- | --- |
-| Screen | One `.widget` file, such as a HUD or a menu |
+| Screen | One widget asset, such as a HUD or a menu |
 | Widget | One item on a screen: a text, a bar, an image, a button or a panel |
-| Style | A font, a size and colors with a name. A `.style` file holds the styles |
+| Style | A font, a size and colors with a name. A style asset holds the styles |
 | Binding | A value that the screen shows by name, such as `Score` or `Health.Current` |
 
 ## Make a HUD
@@ -91,9 +91,9 @@ You can edit both files while the game runs. The screen changes when you save.
 
 ## The files
 
-You can also write both files as text. The editor keeps the comment at the top.
+You can also write both as text. A `.style` or `.widget` file that you put in `Content` becomes a `.asset` file, and its text goes below the `#~ data` line. The editor keeps the comment at the top.
 
-Put a font in your project, such as `Content/Fonts/Main.ttf`, which becomes `Main.asset`. Then make the file `Content/UI/Game.style`. Replace the id with the id of your font: right-click it in the Content Browser and select **Copy Id**.
+Put a font in your project, such as `Content/Fonts/Main.ttf`, which becomes `Main.asset`. Then make the file `Content/UI/Game.style`, which becomes `Game.asset`. Replace the id with the id of your font: right-click it in the Content Browser and select **Copy Id**.
 
 ```toml
 [[Style]]
@@ -110,7 +110,7 @@ Fill = "#4FC3F7FF"
 
 Colors are red, green, blue and alpha.
 
-Make the file `Content/UI/Hud.widget`. Replace the id with the id of your style file.
+Make the file `Content/UI/Hud.widget`, which becomes `Hud.asset`. Replace the id with the id of your style.
 
 ```toml
 [Widget]
@@ -329,7 +329,7 @@ In the `[Widget]` section, `Styles` is the id of the style file. `Height` is the
 - If a name in **Preview Values** has a warning, the component has no such property. Point at it to see why.
 - If a widget does not find its style after you rename the style, select the style again.
 - If a file has an error, the screen keeps its last correct version. The log tells you what is wrong.
-- To find a widget on the screen, open the UI inspector (`ui.inspect`) and pick it. It shows the widget's anchor, text, style and flags, and **Open Code** opens its line in the `.widget` file. See [Tool UI](ToolUI.md).
+- To find a widget on the screen, open the UI inspector (`ui.inspect`) and pick it. It shows the widget's anchor, text, style and flags, and **Open Code** opens its line in the widget's `.asset` file. See [Tool UI](ToolUI.md).
 
 ## Source
 
@@ -340,7 +340,7 @@ In the `[Widget]` section, `Styles` is the id of the style file. `Height` is the
 | `FWidgetPaths` | Finds the values that components give by name |
 | `MWidget`, `MWidgetTypes` | A widget that your class draws, and the list of those classes |
 | `MWidgetAssetEditor`, `MStyleAssetEditor` | The tabs of both files in the editor |
-| `FWidgetTree`, `FWidgetStyleSet` | The contents of a `.widget` and a `.style` file |
+| `FWidgetTree`, `FWidgetStyleSet` | The contents of a widget and a style asset |
 | `SUICanvas` | Draws shapes and text |
 
 The module is in `Engine/Source/Engine/GameUI`.

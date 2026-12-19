@@ -39,7 +39,7 @@ Open the folder `Projects\CoinPilot`. A new project is small:
 CoinPilot/
 ├─ CoinPilot.project          the name and the settings of the game
 └─ Content/                   pictures, sounds and everything that is not code
-   └─ Input/Play.input        the keys of the player
+   └─ Input/Play.asset        the keys of the player
 ```
 
 There is no code yet, so there is nothing to build. You add code in [guide 5](05-YourFirstBehavior.md).

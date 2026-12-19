@@ -208,7 +208,7 @@ When the target jumps to a place far away, the camera jumps too.
 A free camera flies through the scene, to look around or to take pictures. The place where the camera starts is the place of the entity. The player must see the world through it.
 
 1. Add an entity with a **Camera** and a **Free Camera**. Do not give it a parent.
-2. In your `.input` file, add the context `FreeCamera` with these actions. `Projects/Sandbox/Content/Input/Sandbox.input` has an example.
+2. In your input asset, add the context `FreeCamera` with these actions. `Projects/Sandbox/Content/Input/Sandbox.asset` has an example.
 
 | Action | Type | Effect |
 | --- | --- | --- |

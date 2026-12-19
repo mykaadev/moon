@@ -33,7 +33,7 @@ Set `Tint` on the Static Mesh component. It multiplies the color of the material
 
 ### Give a mesh another material
 
-A model comes with its own materials. To draw it with one of yours, make a `.material` file in `Content`:
+A model comes with its own materials. To draw it with one of yours, make a `.material` file in `Content`. It becomes a `.asset` file:
 
 ```toml
 [Material]
@@ -186,7 +186,7 @@ For ground that covers kilometers, see [Terrain](Terrain.md).
 | Property | Default | Effect |
 |---|---|---|
 | `Mesh` | none | The model file |
-| `Material` | none | The `.material` file that covers the whole mesh. Empty draws the materials of the model |
+| `Material` | none | The material asset that covers the whole mesh. Empty draws the materials of the model |
 | `Part` | empty | The part to draw. Empty draws the body |
 | `Tint` | white | Multiplies the base color |
 | `EmissiveScale` | 1 | Multiplies the emitted light. 0 also turns off the lights in the model |

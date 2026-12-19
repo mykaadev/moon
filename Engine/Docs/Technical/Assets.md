@@ -232,7 +232,7 @@ const TSharedPtr<MTexture> Texture = Assets.FindTexture(Id);
 
 ### Make models load faster
 
-Type `asset.cook` in the command bar of the editor. This stores each `.glb` in a form that loads faster, in `Intermediate/Cooked`. Your game uses the stored data while it matches the model, and the original file after the model changes.
+Type `asset.cook` in the command bar of the editor. This stores each mesh in a form that loads faster, in `Intermediate/Cooked`. Your game uses the stored data while it matches the model, and the original file after the model changes.
 
 Cooking is optional. Your game runs the same without it.
 

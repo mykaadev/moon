@@ -9,7 +9,7 @@ The input system connects keys, the mouse and gamepads to your game. You give ea
 | Action | Something that the player can do, with a name and a value |
 | Binding | One key, button, stick or mouse movement that drives an action |
 | Context | A group of actions that you turn on and off together, such as `Flight` or `Menu` |
-| Input file | A `.input` file in `Content/` that holds the contexts, actions and bindings |
+| Input asset | A `.asset` file in `Content/` that holds the contexts, actions and bindings |
 
 ## Add an action
 
@@ -30,7 +30,7 @@ That is all: the editor saves each change at once, and `Ctrl Z` takes it back. T
 | Change when a key fires, a dead zone or a scale | Click its row, then use the **Key** section |
 | Rename or delete | `F2` or `Del` |
 
-The result is the file `Content/Input/Play.input`, which you can also write by hand:
+The result is the file `Content/Input/Play.asset`. You can also write its text by hand, below the `#~ data` line:
 
 ```toml
 [Contexts.Play]
@@ -262,8 +262,8 @@ Open **Window > Debug > Input Monitor** in the editor or in the developer overla
 | --- | --- |
 | `MInput` | Holds the state of the devices and gives the actions to the game |
 | `MInputActions` | Calculates the actions from the contexts and bindings |
-| `FInputActionFile` | Reads, checks and writes `.input` files |
-| `FInputEditor` | The input editor, in the tab of an `.input` file. It tries the actions with an `MInput` of its own, so the game's input is not touched |
+| `FInputActionFile` | Reads, checks and writes the text of input assets |
+| `FInputEditor` | The input editor, in the tab of an input asset. It tries the actions with an `MInput` of its own, so the game's input is not touched |
 | `MInputMonitorTool` | The Input Monitor: a session subsystem that keeps the newest action events and adds the panel |
 
 The module is in `Engine/Source/Engine/Input`.

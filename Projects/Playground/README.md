@@ -70,7 +70,7 @@ The rocket hovers when you press nothing. You can get out when it stands.
 | A subsystem that holds the rules | `MRound` |
 | Lights | The sun, the sky light, and the lamps in the store, the hut and the cellar |
 | Sounds | The coins, the finish, and the engines of the cart and the rocket |
-| Input actions | `Content/Input/Playground.input` |
+| Input actions | `Content/Input/Playground.asset` |
 | Game UI | `Content/UI` |
 
 ## Where things are

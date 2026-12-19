@@ -12,15 +12,17 @@ In this guide, you finish the game. The screen shows the number of coins, and ea
 
 1. Open `Projects\Playground\Content` in File Explorer. This sample game has both.
 2. Make the folders `Fonts`, `Sounds` and `UI` in `Projects\CoinPilot\Content`.
-3. Copy `JetBrainsMono-Bold.ttf` and its license, `JetBrainsMono-OFL.txt`, from its `Fonts` folder into yours.
-4. Copy `Coin.wav` from its `Sounds` folder into yours.
+3. Copy `JetBrainsMono-Bold.asset` and its license, `JetBrainsMono-OFL.txt`, from its `Fonts` folder into yours.
+4. Copy `Coin.asset` from its `Sounds` folder into yours.
+
+Each `.asset` file holds the whole font or sound, so a copy is all that the game needs.
 
 ## 2. Design the score
 
 A **style** is a font, a size and a color with a name. A **widget** file is a screen: it puts texts and pictures in front of the game.
 
 1. Open the `UI` folder in the Content Browser.
-2. Right-click the empty ground, select **New > Style**, and call it `Hud`.
+2. Right-click the empty ground, select **New > Style**, and call it `HudStyle`.
 3. Double-click it. Click the row *Text*, and set three values on the right:
 
 | Field | Value |
@@ -29,8 +31,8 @@ A **style** is a font, a size and a color with a name. A **widget** file is a sc
 | **Font** | `JetBrainsMono-Bold` |
 | **Font Size** | `32` |
 
-4. Go back to the `UI` folder, select **New > Widget**, and call it `Hud` too.
-5. Double-click it, and select `Hud` in **Styles**, below **Screen**.
+4. Go back to the `UI` folder, select **New > Widget**, and call it `Hud`. Two assets in one folder need two names.
+5. Double-click it, and select `HudStyle` in **Styles**, below **Screen**.
 6. Click **Add Widget** and select **Text**. Set its values:
 
 | Field | Value |

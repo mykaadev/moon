@@ -211,7 +211,7 @@ In a Shipping build `MDebugDraw` is there but empty: it has no categories and ke
 
 | Property | Default | Effect |
 |---|---|---|
-| `Flipbook` | none | The `.flipbook` file to play |
+| `Flipbook` | none | The flipbook asset to play |
 | `Speed` | 1 | 2 plays it at double speed |
 | `bPlaying` | true | Plays or pauses |
 
