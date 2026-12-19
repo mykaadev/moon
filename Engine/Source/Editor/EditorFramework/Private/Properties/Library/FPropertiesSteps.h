@@ -89,4 +89,7 @@ public: // Functions
 
     /** The assets a property's picker offers, by file name, in its menu's order after None */
     [[nodiscard]] static TArray<FAssetEntry> GetAssetChoices(const FPropertyInfo& Property, const FPropertyGridContext& Context);
+
+    /** The assets of Type, or all when empty, by name */
+    [[nodiscard]] static TArray<FAssetEntry> GetAssetChoices(FName Type, const FPropertyGridContext& Context);
 };

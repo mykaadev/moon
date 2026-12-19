@@ -337,46 +337,7 @@ void FPropertiesSteps::DescribeEnumPicker(FPropertyPickerView& View, const FProp
 
 void FPropertiesSteps::DescribeAssetPicker(FPropertyPickerView& View, const FPropertyRowView& Row, const FPropertyGridContext& Context)
 {
-    const FPropertyInfo& Property = *Row.Property;
-    const FAssetId& Asset = FProperties::Read<FAssetId>(Row);
-    const FAssetEntry* const Entry = Context.Assets != nullptr && Asset.IsValid() ? Context.Assets->FindAsset(Asset) : nullptr;
-    View.bMissing = Asset.IsValid() && Entry == nullptr;
-    View.Label = !Asset.IsValid()
-        ? FString("None")
-        : (Entry != nullptr ? MAssetRegistry::GetDisplayName(*Entry) : FString("Missing"));
-    View.Tooltip = View.bMissing
-        ? FString::Format("Missing asset {}: it was deleted, or its .meta file is gone.", Asset.ToString())
-        : Entry != nullptr ? Context.Assets->Describe(*Entry)
-                           : FString();
-    View.SearchHint = FString("Search assets");
-    View.Choices.Add(FString("None"));
-    View.Chosen = Asset.IsValid() ? IndexNone : 0;
-    const bool bPictured = static_cast<bool>(Context.DescribeAsset);
-    if (bPictured)
-    {
-        FAssetThumbnailView NoAsset;
-        NoAsset.Color = FColor::FromHex(0x8A919E);
-        NoAsset.Background = FColor::FromHex(0x1B1E24);
-        NoAsset.Icon = EUIIcon::X;
-        View.Thumbnails.Add(MoveTemp(NoAsset));
-        View.Notes.Add(Property.AssetType.IsEmpty() ? FString("No asset") : FString::Format("No {}", Property.AssetType));
-        View.Paths.Add(FString());
-        if (Entry != nullptr)
-        {
-            View.Current = Context.DescribeAsset(*Entry);
-        }
-    }
-    for (const FAssetEntry& Candidate : GetAssetChoices(Property, Context))
-    {
-        View.Chosen = Candidate.Id == Asset ? View.Choices.Num() : View.Chosen;
-        View.Choices.Add(MAssetRegistry::GetDisplayName(Candidate));
-        if (bPictured)
-        {
-            View.Thumbnails.Add(Context.DescribeAsset(Candidate));
-            View.Notes.Add(Context.Assets->GetLabel(Candidate.Type));
-            View.Paths.Add(Context.Assets->GetDisplayPath(Candidate));
-        }
-    }
+    View = FProperties::DescribeAssets(GetAssetType(*Row.Property), FProperties::Read<FAssetId>(Row), Context);
 }
 
 TOptional<TArray<FString>> FPropertiesSteps::GetTextChoices(const FPropertyRowView& Row, const FPropertyGridContext& Context)
@@ -432,12 +393,16 @@ void FPropertiesSteps::DescribeEntityPicker(FPropertyPickerView& View, const FPr
 
 TArray<FAssetEntry> FPropertiesSteps::GetAssetChoices(const FPropertyInfo& Property, const FPropertyGridContext& Context)
 {
+    return GetAssetChoices(GetAssetType(Property), Context);
+}
+
+TArray<FAssetEntry> FPropertiesSteps::GetAssetChoices(FName Type, const FPropertyGridContext& Context)
+{
     TArray<FAssetEntry> Choices;
     if (Context.Assets == nullptr)
     {
         return Choices;
     }
-    const FName Type = GetAssetType(Property);
     for (const FAssetEntry& Candidate : Context.Assets->GetEntries())
     {
         if (Type.IsEmpty() || Candidate.Type == Type)

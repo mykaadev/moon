@@ -1,6 +1,10 @@
 #include "SceneDialogs/UI/SSceneDialogs.h"
 
+#include "Common/Library/FEditorFields.h"
 #include "MEditor.h"
+#include "Properties/Library/FProperties.h"
+#include "Properties/UI/SAssetPicker.h"
+#include "World/FWorldAssetTypes.h"
 #include "SceneDialogs/Library/FSceneDialogs.h"
 #include "UI/Widgets/SUI.h"
 #include "UI/Widgets/SUICanvas.h"
@@ -110,17 +114,16 @@ void SSceneDialogs::DrawOpen()
     {
         return;
     }
-    const TArray<FSceneChoice> Scenes = FSceneDialogs::GetScenes(Editor);
-    if (Scenes.IsEmpty())
+    const FPropertyPickerView Scenes = FProperties::DescribeAssets(FWorldAssetTypes::Scene, FSceneDialogs::GetChosen(Editor), FEditorFields::MakeContext(Editor), false);
+    if (Scenes.Choices.IsEmpty())
     {
         SUI::TextWrapped("The project has no scenes yet. Save the open one with Save Scene As.", EUITone::Faint);
     }
-    const FAssetId Chosen = FSceneDialogs::GetChosen(Editor);
-    for (const FSceneChoice& Scene : Scenes)
+    for (int32 Index = 0; Index < Scenes.Choices.Num(); ++Index)
     {
-        if (SUI::MenuItem(Scene.Path, "", Scene.Id == Chosen))
+        if (SAssetPicker::DrawRow("SceneDialogs.Open", Scenes, Index))
         {
-            FSceneDialogs::Choose(Editor, Scene.Id);
+            FSceneDialogs::Choose(Editor, Scenes.Assets[Index]);
         }
     }
     const EUIConfirm Answer = SUI::DialogButtons("Open", EUIButton::Primary, FSceneDialogs::GetChosen(Editor).IsValid());

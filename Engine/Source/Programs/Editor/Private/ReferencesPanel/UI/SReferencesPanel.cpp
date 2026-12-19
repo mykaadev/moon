@@ -3,8 +3,10 @@
 #include "Application/MApplication.h"
 #include "Assets/MAssetRegistry.h"
 #include "Commands/MCommandArguments.h"
+#include "Common/Library/FEditorFields.h"
 #include "MEditor.h"
-#include "Menus/UI/SMenuList.h"
+#include "Properties/Library/FProperties.h"
+#include "Properties/UI/SAssetPicker.h"
 #include "ReferencesPanel/Library/FReferences.h"
 #include "UI/Widgets/SUI.h"
 #include "UI/Widgets/SUICanvas.h"
@@ -65,20 +67,17 @@ void SReferencesPanel::DrawBar()
         }
     }
     SUI::SameLine();
-    if (SUI::Button("Choose Asset\xE2\x80\xA6", EUIButton::Outline, EUIIcon::Search))
+    // Any asset of the project, with the one asset picker
+    FPropertyPickerView Assets = FProperties::DescribeAssets(FName(), Data.Asset, FEditorFields::MakeContext(Editor), false);
+    if (!Data.Asset.IsValid())
     {
-        SUI::OpenPopupMenu("References.Pick");
+        Assets.Label = FString("Choose Asset\xE2\x80\xA6");
     }
-    SUI::Tooltip("Choose Asset\nPicks the asset whose links this panel shows.");
-    if (SUI::BeginPopupMenu("References.Pick"))
+    Assets.Tooltip = FString("Choose Asset\nPicks the asset whose links this panel shows.");
+    const int32 Picked = SAssetPicker::Draw("References.Pick", Assets, EUIIcon::Search, SUI::GetStyle().Colors.TextMuted, SUI::Scaled(200.0f));
+    if (Picked != IndexNone)
     {
-        const TArray<FMenuItem> Items = FReferences::BuildAssetMenu(Data, Editor);
-        const FMenuChoice Choice = SMenuList::DrawSearched(Items, "Search assets");
-        if (const TOptional<FAssetId> Picked = Choice.IsSet() ? FAssetId::Parse(Items[Choice.Index].Value) : TOptional<FAssetId>(); Picked.IsSet())
-        {
-            FReferences::Show(Data, Editor, Picked.GetValue());
-        }
-        SUI::EndPopupMenu();
+        FReferences::Show(Data, Editor, Assets.Assets[Picked]);
     }
     SUI::SameLine(12.0f);
     SUI::AlignToFields();

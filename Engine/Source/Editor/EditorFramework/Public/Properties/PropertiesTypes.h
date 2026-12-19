@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Assets/FAssetId.h"
 #include "Reflection/ReflectionTypes.h"
 #include "Thumbnails/ThumbnailsTypes.h"
 #include "UI/UITypes.h"
@@ -229,4 +230,7 @@ struct FPropertyPickerView final
 
     /** For an asset, the picture of the one in use */
     TOptional<FAssetThumbnailView> Current;
+
+    /** For assets, each entry's asset; none for the None entry */
+    TArray<FAssetId> Assets;
 };

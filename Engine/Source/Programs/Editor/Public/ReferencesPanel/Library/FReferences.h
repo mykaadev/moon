@@ -28,8 +28,6 @@ public: // Functions
     /** Makes the boxes and the lines around the picked asset */
     static void Build(FReferencesData& Data, class MEditor& Editor);
 
-    /** Every asset of the project as a menu, its id in the value */
-    [[nodiscard]] static TArray<FMenuItem> BuildAssetMenu(const FReferencesData& Data, class MEditor& Editor);
 
     /** The names of what uses the picked asset, or of what it uses; each once */
     [[nodiscard]] static TArray<FString> GetNames(const FReferencesData& Data, int32 Column);

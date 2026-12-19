@@ -7,7 +7,9 @@
 #include "Commands/MCommandArguments.h"
 #include "Components/MComponentRegistry.h"
 #include "Input/FInputAssetTypes.h"
+#include "Common/Library/FEditorFields.h"
 #include "MEditor.h"
+#include "Properties/Library/FProperties.h"
 #include "Projects/Library/FProjects.h"
 #include "Rendering/MTexture.h"
 #include "Reflection/Library/FPropertyText.h"
@@ -26,25 +28,23 @@ FProjectFileView FProjectSettings::GetProjectFile(MEditor& Editor)
     }
     View.Name = Loaded->Name;
     View.Title = Loaded->Title;
-    FProjectSettingsSteps::DescribeAsset(Editor, Loaded->Icon, FAssetsAssetTypes::Texture, View.IconLabel, View.Icons);
-    const TSharedPtr<MTexture> Icon = Loaded->Icon.IsValid() ? FAssetThumbnails::FindPicture(Editor, Loaded->Icon) : nullptr;
-    View.IconId = Icon.IsValid() ? Icon->GetUITextureId() : 0;
+    const FPropertyGridContext Context = FEditorFields::MakeContext(Editor);
+    View.Icon = FProperties::DescribeAssets(FAssetsAssetTypes::Texture, Loaded->Icon, Context);
     View.Version = Loaded->Version;
     View.Description = Loaded->Description;
-    FProjectSettingsSteps::DescribeAsset(Editor, Loaded->StartupScene, FWorldAssetTypes::Scene, View.StartupSceneLabel, View.Scenes);
+    View.StartupScene = FProperties::DescribeAssets(FWorldAssetTypes::Scene, Loaded->StartupScene, Context);
     View.bEveryScene = Loaded->Scenes.IsEmpty();
-    for (const FAssetChoiceView& Scene : View.Scenes)
+    for (int32 Index = 1; Index < View.StartupScene.Assets.Num(); ++Index)
     {
-        if (Scene.Id.IsValid())
-        {
-            FAssetChoiceView& Shared = View.SharedScenes.Emplace(Scene);
-            Shared.bChosen = Loaded->HasScene(Scene.Id);
-            Shared.bLocked = Scene.Id == Loaded->StartupScene;
-        }
+        FAssetChoiceView& Shared = View.SharedScenes.Emplace();
+        Shared.Id = View.StartupScene.Assets[Index];
+        Shared.Label = View.StartupScene.Choices[Index];
+        Shared.Path = View.StartupScene.Paths.IsValidIndex(Index) ? View.StartupScene.Paths[Index] : FString();
+        Shared.bChosen = Loaded->HasScene(Shared.Id);
+        Shared.bLocked = Shared.Id == Loaded->StartupScene;
     }
-    FProjectSettingsSteps::DescribeAsset(
-        Editor, Loaded->InputActions, FInputAssetTypes::InputActions, View.InputActionsLabel, View.InputFiles);
-    FProjectSettingsSteps::DescribeAsset(Editor, Loaded->GameSettings, FAssetsAssetTypes::Data, View.GameSettingsLabel, View.DataFiles);
+    View.InputActions = FProperties::DescribeAssets(FInputAssetTypes::InputActions, Loaded->InputActions, Context);
+    View.GameSettings = FProperties::DescribeAssets(FAssetsAssetTypes::Data, Loaded->GameSettings, Context);
     if (!Loaded->GameSettings.IsValid())
     {
         for (const FStructInfo* const Struct : Editor.GetApplication().GetComponentTypes().GetStructs())

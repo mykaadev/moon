@@ -13,7 +13,9 @@
 #include "MEditor.h"
 #include "Menus/FEditorMenus.h"
 #include "Menus/UI/SMenuList.h"
+#include "Properties/Library/FProperties.h"
 #include "Properties/PropertiesTypes.h"
+#include "Properties/UI/SAssetPicker.h"
 #include "Rendering/Library/FDebugShapes.h"
 #include "Rendering/Library/FRenderViews.h"
 #include "Rendering/MRenderAssets.h"
@@ -349,12 +351,18 @@ void SAssetViewerPanel::DrawMaterialBar()
         FAssetViewer::ShowOn(Data, Editor, static_cast<EMaterialShape>(Shape));
     }
     SUI::SameLine();
-    const FAssetEntry* const Mesh = Data.ShapeMesh.IsValid() ? Editor.GetApplication().GetSubsystem<MAssetRegistry>().FindAsset(Data.ShapeMesh) : nullptr;
-    if (SUI::Button(FString::Format("{}  {}", Mesh != nullptr ? MAssetRegistry::GetDisplayName(*Mesh) : FString("Mesh"), SUI::IconText(EUIIcon::ChevronDown)), EUIButton::Ghost))
+    // A mesh of the project to show the material on, with the one asset picker
+    FPropertyPickerView Meshes = FProperties::DescribeAssets(FAssetsAssetTypes::Mesh, Data.ShapeMesh, FEditorFields::MakeContext(Editor), false);
+    if (!Data.ShapeMesh.IsValid())
     {
-        SUI::OpenPopupMenu("AssetViewer.Mesh");
+        Meshes.Label = FString("Mesh");
     }
-    SUI::Tooltip("Mesh\nPicks a mesh of the project to show the material on.");
+    Meshes.Tooltip = FString("Mesh\nPicks a mesh of the project to show the material on.");
+    const int32 Picked = SAssetPicker::Draw("AssetViewer.Mesh", Meshes, EUIIcon::Box, SUI::GetStyle().Colors.TypeMesh, SUI::Scaled(170.0f));
+    if (Picked != IndexNone)
+    {
+        FAssetViewer::ShowOn(Data, Editor, EMaterialShape::Mesh, Meshes.Assets[Picked]);
+    }
     SUI::SameLine(16.0f);
     const FStringView Lights[] = {"Studio", "Scene"};
     const FStringView LightTips[] = {"Studio\nLights the preview the same way for every material.", "Scene\nLights the preview with the sun and sky of the open scene."};
@@ -362,16 +370,6 @@ void SAssetViewerPanel::DrawMaterialBar()
     if (SUI::Segmented("AssetViewer.Light", Lights, Light, LightTips))
     {
         Data.bSceneLight = Light == 1;
-    }
-    if (SUI::BeginPopupMenu("AssetViewer.Mesh"))
-    {
-        const TArray<FMenuItem> Items = FAssetViewer::BuildMeshMenu(Data, Editor);
-        const FMenuChoice Choice = SMenuList::DrawSearched(Items, "Search meshes");
-        if (const TOptional<FAssetId> Picked = Choice.IsSet() ? FAssetId::Parse(Items[Choice.Index].Value) : TOptional<FAssetId>(); Picked.IsSet())
-        {
-            FAssetViewer::ShowOn(Data, Editor, EMaterialShape::Mesh, Picked.GetValue());
-        }
-        SUI::EndPopupMenu();
     }
 }
 

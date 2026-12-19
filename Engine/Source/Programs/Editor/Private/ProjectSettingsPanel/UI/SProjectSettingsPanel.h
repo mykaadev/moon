@@ -53,8 +53,8 @@ private:
     /** Draws a project file's text field */
     void DrawProjectText(FStringView Label, EProjectField Field, FStringView Value);
 
-    /** Draws a project file's asset field, as a button with a menu of Choices */
-    void DrawProjectAsset(FStringView Id, EProjectField Field, FStringView Label, const TArray<FAssetChoiceView>& Choices, EUIIcon Icon);
+    /** Draws a project file's asset field with the one asset picker */
+    void DrawProjectAsset(FStringView Id, EProjectField Field, const struct FPropertyPickerView& Picker, EUIIcon Icon);
 
     /** Draws the commands with their keys */
     void DrawShortcuts();

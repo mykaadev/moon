@@ -2,11 +2,13 @@
 
 #include "Application/MApplication.h"
 #include "Assets/MAssetRegistry.h"
+#include "Common/Library/FEditorFields.h"
 #include "MEditor.h"
 #include "Menus/FEditorMenus.h"
 #include "Menus/UI/SMenuList.h"
 #include "Panels/FEditorPanels.h"
 #include "ProjectSettingsPanel/Library/FProjectSettings.h"
+#include "Properties/UI/SAssetPicker.h"
 #include "Properties/UI/SPropertyGrid.h"
 #include "Reflection/Library/FReflection.h"
 #include "UI/Library/FUIColorGroups.h"
@@ -367,27 +369,22 @@ void SProjectSettingsPanel::DrawProjectFile(bool bGeneral)
         DrawProjectText("Title", EProjectField::Title, File.Title);
         SUI::Tooltip("The name that players see; empty for the project's name");
         SUI::Property("Icon");
-        if (File.IconId != 0)
-        {
-            SUI::Image(File.IconId, FVector2(SUI::GetLineHeight(EUIFont::Text), SUI::GetLineHeight(EUIFont::Text)) * 1.5f);
-            SUI::SameLine(6.0f);
-        }
-        DrawProjectAsset("Icon", EProjectField::Icon, File.IconLabel, File.Icons, EUIIcon::Image);
-        SUI::Tooltip("The picture of the game in Windows and in the Launcher; a square one of 256 pixels is best");
+        SUI::Tooltip("Icon\nThe picture of the game in Windows and in the Launcher; a square one of 256 pixels is best.");
+        DrawProjectAsset("Icon", EProjectField::Icon, File.Icon, EUIIcon::Image);
         DrawProjectText("Version", EProjectField::Version, File.Version);
         DrawProjectText("Description", EProjectField::Description, File.Description);
     }
     else
     {
         SUI::Property("Startup Scene");
-        DrawProjectAsset("StartupScene", EProjectField::StartupScene, File.StartupSceneLabel, File.Scenes, EUIIcon::Map);
-        SUI::Tooltip("The scene the game starts in, and the editor opens; File \xE2\x86\x92 Set as Startup Scene picks the open one");
+        SUI::Tooltip("Startup Scene\nThe scene the game starts in, and the editor opens; File \xE2\x86\x92 Set as Startup Scene picks the open one.");
+        DrawProjectAsset("StartupScene", EProjectField::StartupScene, File.StartupScene, EUIIcon::Map);
         SUI::Property("Input Actions");
-        DrawProjectAsset("InputActions", EProjectField::InputActions, File.InputActionsLabel, File.InputFiles, EUIIcon::File);
-        SUI::Tooltip("The .input file with the player's actions, which are there when the game starts");
+        SUI::Tooltip("Input Actions\nThe .input file with the player's actions, which are there when the game starts.");
+        DrawProjectAsset("InputActions", EProjectField::InputActions, File.InputActions, EUIIcon::File);
         SUI::Property("Game Settings");
-        DrawProjectAsset("GameSettings", EProjectField::GameSettings, File.GameSettingsLabel, File.DataFiles, EUIIcon::File);
-        SUI::Tooltip("The data file of the game's settings, which the game reads when it starts; edited below");
+        SUI::Tooltip("Game Settings\nThe data file of the game's settings, which the game reads when it starts; edited below.");
+        DrawProjectAsset("GameSettings", EProjectField::GameSettings, File.GameSettings, EUIIcon::File);
         SUI::Property("Default 2D Plane");
         SUI::Text("each scene's own, in World Settings", EUITone::Faint);
     }
@@ -442,8 +439,7 @@ void SProjectSettingsPanel::DrawGameSettings(const FProjectFileView& File)
         }
         return;
     }
-    FPropertyGridContext Context;
-    Context.Assets = &Editor.GetApplication().GetSubsystem<MAssetRegistry>();
+    const FPropertyGridContext Context = FEditorFields::MakeContext(Editor);
     const TResult<void> Result = FProjectSettings::EditGameSettings(Data, Editor, SUI::IsFieldChanging(),
         [&Context](const FStructInfo& Struct, void* Object)
     {
@@ -466,29 +462,12 @@ void SProjectSettingsPanel::DrawProjectText(FStringView Label, EProjectField Fie
     }
 }
 
-void SProjectSettingsPanel::DrawProjectAsset(
-    FStringView Id, EProjectField Field, FStringView Label, const TArray<FAssetChoiceView>& Choices, EUIIcon Icon)
+void SProjectSettingsPanel::DrawProjectAsset(FStringView Id, EProjectField Field, const FPropertyPickerView& Picker, EUIIcon Icon)
 {
-    const FString MenuId = FString::Format("{}.Menu", Id);
-    if (SUI::Button(FString::Format("{}##{}", Label, Id), EUIButton::Secondary, Icon))
+    const int32 Picked = SAssetPicker::Draw(Id, Picker, Icon, SUI::GetStyle().Colors.TextMuted, FMath::Min(SUI::GetAvailableSize().X, SUI::Scaled(280.0f)));
+    if (Picked != IndexNone && Picker.Assets.IsValidIndex(Picked))
     {
-        SUI::OpenPopupMenu(MenuId);
-    }
-    if (SUI::BeginPopupMenu(MenuId))
-    {
-        for (const FAssetChoiceView& Choice : Choices)
-        {
-            const bool bPicked = SUI::MenuItem(Choice.Label, "", Choice.bChosen);
-            if (!Choice.Path.IsEmpty())
-            {
-                SUI::Tooltip(Choice.Path);
-            }
-            if (bPicked)
-            {
-                SMenuList::Notify(FProjectSettings::SetProjectAsset(Data, Editor, Field, Choice.Id));
-            }
-        }
-        SUI::EndPopupMenu();
+        SMenuList::Notify(FProjectSettings::SetProjectAsset(Data, Editor, Field, Picker.Assets[Picked]));
     }
 }
 

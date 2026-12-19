@@ -82,42 +82,6 @@ ESettingLayer FProjectSettingsSteps::GetTarget(MEditor& Editor, FStringView Name
     return Info.IsSet() && Info->bPreference ? ESettingLayer::User : ESettingLayer::Project;
 }
 
-
-void FProjectSettingsSteps::DescribeAsset(MEditor& Editor, FAssetId Id, FName Type, FString& OutLabel,
-    TArray<FAssetChoiceView>& OutChoices)
-{
-    const MAssetRegistry& Registry = Editor.GetApplication().GetSubsystem<MAssetRegistry>();
-    const FAssetEntry* const Entry = Id.IsValid() ? Registry.FindAsset(Id) : nullptr;
-    if (!Id.IsValid())
-    {
-        OutLabel = FString("None");
-    }
-    else if (Entry != nullptr)
-    {
-        OutLabel = MAssetRegistry::GetDisplayName(*Entry);
-    }
-    else
-    {
-        OutLabel = FString("Missing");
-    }
-    FAssetChoiceView None;
-    None.Label = "None";
-    None.bChosen = !Id.IsValid();
-    OutChoices.Add(MoveTemp(None));
-    for (const FAssetEntry& Candidate : Registry.GetEntries())
-    {
-        if (Candidate.Type == Type)
-        {
-            FAssetChoiceView Choice;
-            Choice.Id = Candidate.Id;
-            Choice.Label = MAssetRegistry::GetDisplayName(Candidate);
-            Choice.Path = Registry.GetDisplayPath(Candidate);
-            Choice.bChosen = Candidate.Id == Id;
-            OutChoices.Add(MoveTemp(Choice));
-        }
-    }
-}
-
 bool FProjectSettingsSteps::IsListed(const FProjectSettingsData& Data, const FSettingInfo& Info)
 {
     const FString Section = GetSectionOf(Info);

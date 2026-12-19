@@ -53,14 +53,4 @@ private:
     /** Draws Count numbers side by side, each with its axis's color; true when one changed */
     [[nodiscard]] static bool DrawNumbers(FStringView Id, float* Values, int32 Count, float Speed, FStringView Unit,
         const FPropertyInfo& Property, float Width);
-
-    /** Draws a field-like button with an icon or thumbnail and Label; true when clicked */
-    [[nodiscard]] static bool DrawPicker(FStringView Id, EUIIcon Icon, FColor IconColor, FStringView Label, bool bMissing, float Width,
-        const FAssetThumbnailView* Thumbnail, bool bWelcome, FUIDrop& OutDrop);
-
-    /** Draws what a picker can be, with a search when it has one; returns the index picked */
-    [[nodiscard]] static int32 DrawPickerMenu(FStringView Id, const FPropertyPickerView& Picker);
-
-    /** Draws an asset of a picker, with its picture and type; true when clicked */
-    [[nodiscard]] static bool DrawAssetRow(FStringView Id, const FPropertyPickerView& Picker, int32 Index);
 };

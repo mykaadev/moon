@@ -22,6 +22,9 @@ public: // Functions
     /** True when at least one property of Object shows with Context's search and filter */
     [[nodiscard]] static bool HasShown(const FStructInfo& Struct, const void* Object, const FPropertyGridContext& Context);
 
+    /** A picker of the assets of Type, or of all when empty, with Current in use; None first when bNone */
+    [[nodiscard]] static FPropertyPickerView DescribeAssets(FName Type, const FAssetId& Current, const FPropertyGridContext& Context, bool bNone = true);
+
     /** What a picker row shows, and the menu of choices */
     [[nodiscard]] static FPropertyPickerView DescribePicker(const FPropertyRowView& Row, const FPropertyGridContext& Context);
 

@@ -198,18 +198,6 @@ FReferenceNode FReferences::MakeNode(MEditor& Editor, FAssetId Id, FStringView W
     return Node;
 }
 
-TArray<FMenuItem> FReferences::BuildAssetMenu(const FReferencesData& Data, MEditor& Editor)
-{
-    TArray<FMenuItem> Items;
-    const MAssetRegistry& Assets = Editor.GetApplication().GetSubsystem<MAssetRegistry>();
-    for (const FAssetEntry& Entry : Assets.GetEntries())
-    {
-        Items.Add(FMenus::Action(MAssetRegistry::GetDisplayName(Entry), EMenuItemType::Action, Entry.Id == Data.Asset, true,
-            Entry.Id.ToString(), Assets.GetDisplayPath(Entry)));
-    }
-    return Items;
-}
-
 TArray<FString> FReferences::GetNames(const FReferencesData& Data, int32 Column)
 {
     TArray<FString> Names;

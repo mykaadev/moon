@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Properties/PropertiesTypes.h"
 #include "UI/UITypes.h"
 
 // A section of Project Settings, as the list on the left shows it
@@ -183,14 +184,8 @@ struct FProjectFileView final
     /** The name that players see, as typed */
     FString Title;
 
-    /** The icon's file name, "None", or a missing id */
-    FString IconLabel;
-
-    /** The icon, as the UI draws it; 0 when it has none */
-    uint64 IconId = 0;
-
-    /** The pictures the icon can be */
-    TArray<FAssetChoiceView> Icons;
+    /** The picker of the icon, a texture */
+    FPropertyPickerView Icon;
 
     /** The version, as typed */
     FString Version;
@@ -198,11 +193,8 @@ struct FProjectFileView final
     /** The description, as typed */
     FString Description;
 
-    /** The startup scene's file name, "None", or a missing id */
-    FString StartupSceneLabel;
-
-    /** The scenes the startup scene can be */
-    TArray<FAssetChoiceView> Scenes;
+    /** The picker of the startup scene */
+    FPropertyPickerView StartupScene;
 
     /** Every scene, chosen when a shared game has it */
     TArray<FAssetChoiceView> SharedScenes;
@@ -210,17 +202,11 @@ struct FProjectFileView final
     /** True when a shared game has every scene, new ones too */
     bool bEveryScene = false;
 
-    /** The input file's name, "None", or a missing id */
-    FString InputActionsLabel;
+    /** The picker of the .input file of the player's actions */
+    FPropertyPickerView InputActions;
 
-    /** The .input files the input actions can be */
-    TArray<FAssetChoiceView> InputFiles;
-
-    /** The game settings file's name, "None", or a missing id */
-    FString GameSettingsLabel;
-
-    /** The data files the game settings can be */
-    TArray<FAssetChoiceView> DataFiles;
+    /** The picker of the game settings data file */
+    FPropertyPickerView GameSettings;
 
     /** The registered game settings structs Create can make a file of */
     TArray<FString> CreatableSettings;

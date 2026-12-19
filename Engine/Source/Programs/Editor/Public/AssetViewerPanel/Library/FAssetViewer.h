@@ -50,8 +50,6 @@ public: // Functions
     /** Shows the material on Shape, or on the project's Mesh */
     static void ShowOn(FAssetViewerData& Data, class MEditor& Editor, EMaterialShape Shape, FAssetId Mesh = {});
 
-    /** The project's meshes to show the material on; each item's value is the mesh's id */
-    [[nodiscard]] static TArray<FMenuItem> BuildMeshMenu(const FAssetViewerData& Data, class MEditor& Editor);
 
     /** The shown texture's picture; null for other types or before it is read */
     [[nodiscard]] static TSharedPtr<class MTexture> FindPicture(const FAssetViewerData& Data, class MEditor& Editor);

@@ -72,7 +72,7 @@ The entity now has two components, and the Viewport shows the camera's frame. Th
 
 A game starts in one scene, its **startup scene**. Make it *Field*:
 
-<img src="Images/G03-StartupScene.png" align="right" width="320" alt="Settings, Scenes & Startup, with Field in the Startup Scene list">
+<img src="Images/G03-StartupScene.png" align="right" width="400" alt="Settings, Scenes & Startup, with the Startup Scene picker open on Field">
 
 1. Select **Edit > Settings**, or press `Ctrl ,`.
 2. Click **Scenes & Startup** on the left.

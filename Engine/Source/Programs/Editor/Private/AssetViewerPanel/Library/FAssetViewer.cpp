@@ -279,16 +279,6 @@ FMeshData FAssetViewer::MakeShape(EMaterialShape Shape)
     return FMeshes::MakeBall(ShapeRadius);
 }
 
-TArray<FMenuItem> FAssetViewer::BuildMeshMenu(const FAssetViewerData& Data, MEditor& Editor)
-{
-    TArray<FMenuItem> Items;
-    for (const FAssetEntry& Entry : Editor.GetApplication().GetSubsystem<MAssetRegistry>().GetEntries(FAssetsAssetTypes::Mesh))
-    {
-        Items.Add(FMenus::Action(MAssetRegistry::GetDisplayName(Entry), EMaterialShape::Mesh, Entry.Id == Data.ShapeMesh, true, Entry.Id.ToString()));
-    }
-    return Items;
-}
-
 TUniquePtr<MWorld> FAssetViewer::MakePreview(FAssetId Mesh, FStringView Name, FAssetId Material)
 {
     TUniquePtr<MWorld> Preview = MWorld::Create();

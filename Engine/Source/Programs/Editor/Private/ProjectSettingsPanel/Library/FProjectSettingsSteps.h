@@ -27,8 +27,6 @@ public: // Functions
     [[nodiscard]] static ESettingLayer GetTarget(class MEditor& Editor, FStringView Name);
 
 
-    /** The label of the asset Id in a project field's button, and the choices of Type */
-    static void DescribeAsset(class MEditor& Editor, FAssetId Id, FName Type, FString& OutLabel, TArray<FAssetChoiceView>& OutChoices);
 
     /** True when Info shows: in the section or matching the search */
     [[nodiscard]] static bool IsListed(const FProjectSettingsData& Data, const struct FSettingInfo& Info);

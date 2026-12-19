@@ -156,6 +156,8 @@ Press `End` to put the selected entity on the floor below it.
 
 The fields for an asset and for an entity open the same kind of list. The arrow keys move in it, and `Esc` closes it.
 
+Every asset field looks the same, in Details, Settings and the other panels. It shows a small picture of the asset, and its list shows each asset with a picture and its type. Rest the mouse on one to see it large. You can also drag an asset from the Content Browser onto the field.
+
 Right-click a value to copy it, paste it, or set it back to its default.
 
 The menu on a component's header does the same for all its values:
