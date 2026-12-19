@@ -79,7 +79,7 @@ void SUIInspectorPanel::DrawToolbar()
     if (bShown)
     {
         SUI::Tooltip(FString::Format("Open Code (Ctrl Shift O)\n{}:{} in {}", FUIInspector::GetShortFile(Data.ShownFile), Data.ShownLine,
-            FCodeEditor::GetName(Tool.GetCodeEditor())));
+            FCodeEditor::GetName(Tool.GetSettings())));
     }
     if (bOpen)
     {

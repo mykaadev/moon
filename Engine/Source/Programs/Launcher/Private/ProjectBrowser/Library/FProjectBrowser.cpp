@@ -44,7 +44,7 @@ void FProjectBrowser::Start(FProjectBrowserData& Data, FStringView EngineDirecto
     }
 }
 
-bool FProjectBrowser::Update(FProjectBrowserData& Data)
+bool FProjectBrowser::Update(FProjectBrowserData& Data, const MSettings& Settings)
 {
     TakeDialogResults(Data);
     if (!Data.OpenTask.IsValid())
@@ -68,7 +68,7 @@ bool FProjectBrowser::Update(FProjectBrowserData& Data)
             Data.Notices.Add(FBrowserNotice(EUINotify::Error, Data.OpenTask->GetStatus()));
             return false;
         }
-        const TResult<FString> Opened = FProjectCode::Open(ProjectFile);
+        const TResult<FString> Opened = FProjectCode::Open(Settings, ProjectFile);
         Data.Notices.Add(Opened.IsOk() ? FBrowserNotice(EUINotify::Success, Opened.GetValue()) : FBrowserNotice(EUINotify::Error, Opened.GetError().Message));
         return false;
     }

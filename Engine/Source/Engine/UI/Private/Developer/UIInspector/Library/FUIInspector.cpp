@@ -104,13 +104,13 @@ FString FUIInspector::DescribePath(TArrayView<const FUIWidgetRecord> Widgets, TA
     return Text;
 }
 
-TResult<FString> FUIInspector::OpenCode(FStringView CodeEditor, FStringView File, int32 Line)
+TResult<FString> FUIInspector::OpenCode(const MSettings& Settings, FStringView File, int32 Line)
 {
     if (Line == 0)
     {
         return MakeError("No widget is picked. Pick one, then open its code.");
     }
-    return FCodeEditor::Open(CodeEditor, File, Line);
+    return FCodeEditor::OpenLine(Settings, File, Line);
 }
 
 void FUIInspector::SetShown(FUIInspectorData& Data, const FUIWidgetRecord* Widget)

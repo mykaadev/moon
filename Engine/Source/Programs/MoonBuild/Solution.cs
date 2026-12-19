@@ -14,7 +14,7 @@ static class Solution
     public static void Write(SourceTree Tree)
     {
         string Name = Tree.ProjectName ?? "Moon";
-        List<Unit> Code = [.. Tree.Units.Where(Each => !Each.IsLibrary && Each.Kind != UnitKind.Tests && Directory.Exists($"{Each.Directory}/Private"))];
+        List<Unit> Code = GetCode(Tree);
         List<Unit> Modules = [.. Code.Where(Each => Each.Kind != UnitKind.Program)];
 
         // Each target starts a program, F5 the first; the modules go with Engine or the editor
@@ -31,6 +31,9 @@ static class Solution
         {
             Written.Add(WriteProject(Tree, $"{Name}Editor", Modules, $"{Name}Editor", $"{Name}Editor"));
             Written.Add(WriteProject(Tree, $"{Name}Game", [], $"{Name}Game", Name));
+
+            // The engine's code, to read and step through; it starts the project's editor
+            Written.Add(WriteProject(Tree, "Engine", GetCode(Tree.Engine), $"{Name}Editor", $"{Name}Editor"));
         }
 
         // A project of an older solution would stay a target in the code editor
@@ -119,6 +122,9 @@ static class Solution
         Files.WriteIfChanged($"{Tree.Folder}/{Place}", Text.ToString());
         return Place;
     }
+
+    /** The units of a tree with code of their own, without libraries and tests */
+    static List<Unit> GetCode(SourceTree Tree) => [.. Tree.Units.Where(Each => !Each.IsLibrary && Each.Kind != UnitKind.Tests && Directory.Exists($"{Each.Directory}/Private"))];
 
     /** The line that takes a file of Visual Studio into a project, where there is one */
     static string GetImport(string Name) => $"  <Import Project=\"$(VCTargetsPath)\\{Name}\" Condition=\"Exists('$(VCTargetsPath)\\{Name}')\" />\n";

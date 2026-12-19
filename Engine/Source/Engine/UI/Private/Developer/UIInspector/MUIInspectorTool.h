@@ -9,8 +9,8 @@
 class MUIInspectorTool final
 {
 public: // Functions
-    /** The tool of the panels in InPanels, which opens code in the editor that InCodeEditor names */
-    MUIInspectorTool(class MUIPanelRegistry& InPanels, TSetting<FString> InCodeEditor);
+    /** The tool of the panels in InPanels, which opens code in the editor that InSettings name */
+    MUIInspectorTool(class MUIPanelRegistry& InPanels, const class MSettings& InSettings);
 
     /** Starts recording, applies the changed tokens and draws the panel, each frame while it is open */
     void Draw();
@@ -21,8 +21,8 @@ public: // Functions
     /** The widgets the last frame recorded; empty before the first */
     [[nodiscard]] TArrayView<const struct FUIWidgetRecord> GetLastFrame() const;
 
-    /** The code editor's command line, or empty when none is set */
-    [[nodiscard]] FString GetCodeEditor() const;
+    /** The settings, which name the code editor */
+    [[nodiscard]] const class MSettings& GetSettings() const;
 
     /** Runs ui.inspect: opens or closes the panel, or picks the widget at a point */
     [[nodiscard]] TResult<struct FCommandResult> RunInspect(const class MCommandArguments& Arguments);
@@ -70,8 +70,8 @@ private: // Variables
     /** The panels, among them the inspector's */
     class MUIPanelRegistry& Panels;
 
-    /** The setting that names the code editor */
-    TSetting<FString> CodeEditor;
+    /** The settings, which name the code editor */
+    const class MSettings& Settings;
 
     /** What the inspector picked and changed; only the FUIInspector library writes it */
     FUIInspectorData Data;

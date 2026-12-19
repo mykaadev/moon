@@ -96,8 +96,8 @@ A shared game is the Shipping program with its content in one folder. The tool l
 
 ## Opening the code
 
-<!-- stop {"id": "open-code", "file": "Engine/Source/Engine/ProjectBuild/Private/ProjectBuild/Library/FProjectCode.cpp", "from": "TResult<FString> FProjectCode::Open(", "to": null, "mark": ["FPlatformShell::HasProgramFor(\"sln\")", "FindVsCode()"], "checked": "706d733d4e03"} -->
+<!-- stop {"id": "open-code", "file": "Engine/Source/Engine/Platform/Private/Platform/Library/FCodeEditor.cpp", "from": "TResult<FString> FCodeEditor::OpenSolution(", "to": null, "mark": ["FPlatformShell::HasProgramFor(\"sln\")", "FindProgram(Chosen)"], "checked": "40fab17d999b"} -->
 
-Open Code in IDE, in the editor and the Launcher, first writes the solution with the build tool. Then it asks Windows which program opens `.sln` files. With none, it opens the folder in Visual Studio Code.
+Open Code in IDE, in the editor and the Launcher, first writes the solution with the build tool. Then it opens it in the code editor picked in the settings. Automatic asks Windows which program opens `.sln` files; with none, it opens the folder in Visual Studio Code.
 
-[`Engine/Source/Engine/ProjectBuild/Private/ProjectBuild/Library/FProjectCode.cpp`](../../Source/Engine/ProjectBuild/Private/ProjectBuild/Library/FProjectCode.cpp)
+[`Engine/Source/Engine/Platform/Private/Platform/Library/FCodeEditor.cpp`](../../Source/Engine/Platform/Private/Platform/Library/FCodeEditor.cpp)

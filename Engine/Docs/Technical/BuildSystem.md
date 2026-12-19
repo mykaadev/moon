@@ -76,8 +76,18 @@ Select `Development`, then one of these, and press the Run button:
 | `Moon.sln` | `Engine` | Builds the whole engine, then starts the Launcher. It holds the code of every module. |
 | `Sandbox.sln` | `SandboxEditor` | The editor, with the project open. It holds the code of the project. |
 | `Sandbox.sln` | `SandboxGame` | The game |
+| `Sandbox.sln` | `Engine` | Builds the editor, then starts it with the project open. It holds the code of every engine module and program, so you can read it and stop in it. |
 
-To open the code with one click, select **Development > Open Code in IDE** in the editor, or **More (…) > Open Code in IDE** in the Launcher. It writes the solution and opens it in your program for `.sln` files. Without one, it opens the folder in Visual Studio Code.
+To open the code with one click, select **Development > Open Code in IDE** in the editor, or **More (…) > Open Code in IDE** in the Launcher. It writes the solution and opens it in the code editor of **Settings > Editor > Code Editor**:
+
+| Code Editor | Opens |
+| --- | --- |
+| Automatic | The solution in your program for `.sln` files. Without one, the folder in Visual Studio Code. |
+| Rider or Visual Studio | The solution |
+| VS Code | The folder of the project |
+| Command | Your own command line, from **Code Editor Command**. `{File}` stands for the solution, `{Line}` for a line. |
+
+The same setting opens a line of code from the [UI inspector](ToolUI.md).
 
 To step through code, use Visual Studio Code with GDB. Rider and Visual Studio cannot read the debug data of GCC.
 

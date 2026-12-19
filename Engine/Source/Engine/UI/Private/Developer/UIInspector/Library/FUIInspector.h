@@ -11,8 +11,6 @@
 class FUIInspector final
 {
 public: // Variables
-    /** The setting that names the code editor: a command line with {File} and {Line} */
-    static constexpr FStringView CodeEditorSetting = FStringView("ui.CodeEditor");
 
 public: // Functions
     FUIInspector() = delete;
@@ -32,8 +30,8 @@ public: // Functions
     /** One line per Path widget, outermost first */
     [[nodiscard]] static FString DescribePath(TArrayView<const FUIWidgetRecord> Widgets, TArrayView<const int32> Path);
 
-    /** Opens Line of File with the CodeEditor command line. Returns what it opened, for people */
-    [[nodiscard]] static TResult<FString> OpenCode(FStringView CodeEditor, FStringView File, int32 Line);
+    /** Opens Line of File in the code editor that Settings name. Returns what it opened, for people */
+    [[nodiscard]] static TResult<FString> OpenCode(const class MSettings& Settings, FStringView File, int32 Line);
 
     /** Keeps the line Open Code opens for Widget in Data; none for null */
     static void SetShown(FUIInspectorData& Data, const FUIWidgetRecord* Widget);

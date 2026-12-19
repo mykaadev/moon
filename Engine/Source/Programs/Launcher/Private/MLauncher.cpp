@@ -1,6 +1,7 @@
 #include "MLauncher.h"
 
 #include "Application/MApplication.h"
+#include "Settings/MSettings.h"
 #include "ProjectBrowser/Library/FProjectBrowser.h"
 #include "ProjectBrowser/UI/SProjectBrowser.h"
 #include "Rendering/MRenderer.h"
@@ -17,7 +18,7 @@ void MLauncher::OnStart(MApplication& /*Application*/)
 
 void MLauncher::OnUpdate(MApplication& Application, float /*DeltaTime*/)
 {
-    if (FProjectBrowser::Update(Data))
+    if (FProjectBrowser::Update(Data, Application.GetSubsystem<MSettings>()))
     {
         Application.RequestExit();
     }

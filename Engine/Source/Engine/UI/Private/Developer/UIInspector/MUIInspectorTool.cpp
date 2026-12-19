@@ -10,8 +10,8 @@
 #include "UI/MUIPanelRegistry.h"
 #include "UI/MUIWidgetRecorder.h"
 
-MUIInspectorTool::MUIInspectorTool(MUIPanelRegistry& InPanels, TSetting<FString> InCodeEditor)
-    : Panels(InPanels), CodeEditor(InCodeEditor), Panel(*this)
+MUIInspectorTool::MUIInspectorTool(MUIPanelRegistry& InPanels, const MSettings& InSettings)
+    : Panels(InPanels), Settings(InSettings), Panel(*this)
 {
 }
 
@@ -39,9 +39,9 @@ TArrayView<const FUIWidgetRecord> MUIInspectorTool::GetLastFrame() const
     return Context != nullptr ? Context->GetRecorder().GetLastFrame() : TArrayView<const FUIWidgetRecord>();
 }
 
-FString MUIInspectorTool::GetCodeEditor() const
+const MSettings& MUIInspectorTool::GetSettings() const
 {
-    return CodeEditor.IsValid() ? CodeEditor.Get() : FString();
+    return Settings;
 }
 
 TResult<FCommandResult> MUIInspectorTool::RunInspect(const MCommandArguments& Arguments)
@@ -214,5 +214,5 @@ void MUIInspectorTool::ResetTokens()
 
 TResult<FString> MUIInspectorTool::OpenCode(FStringView File, int32 Line) const
 {
-    return FUIInspector::OpenCode(GetCodeEditor(), File, Line);
+    return FUIInspector::OpenCode(Settings, File, Line);
 }

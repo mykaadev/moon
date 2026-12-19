@@ -12,8 +12,8 @@ public: // Functions
     /** Reads the settings, fills the project list, finds templates and opens ProjectFile */
     static void Start(FProjectBrowserData& Data, FStringView EngineDirectory, FStringView SettingsPath, FStringView ProjectFile);
 
-    /** Takes what the dialogs chose and follows the build; true when the project's program started */
-    [[nodiscard]] static bool Update(FProjectBrowserData& Data);
+    /** Takes what the dialogs chose and follows the build, Settings naming the code editor; true when the project's program started */
+    [[nodiscard]] static bool Update(FProjectBrowserData& Data, const class MSettings& Settings);
 
     /** Hands over the messages waiting to be shown, and forgets them */
     [[nodiscard]] static TArray<FBrowserNotice> TakeNotices(FProjectBrowserData& Data);

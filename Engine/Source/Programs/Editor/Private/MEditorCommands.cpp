@@ -334,7 +334,7 @@ void MEditor::RegisterRestartCommands()
     // Writes the solution in the background, then hands it to the code editor
     FCommandDesc OpenCodeCommand("editor.openCode", "Open Code in IDE");
     OpenCodeCommand.Category = "Build";
-    OpenCodeCommand.Description = "Writes the solution, then opens Rider, Visual Studio or VS Code.";
+    OpenCodeCommand.Description = "Writes the solution, then opens it in the code editor picked in Settings > Editor.";
     OpenCodeCommand.CanRun = [this]()
     {
         return FProjects::HasCode(FPath::GetDirectory(GetProjectFile()));
@@ -346,7 +346,7 @@ void MEditor::RegisterRestartCommands()
         const TSharedPtr<TUniquePtr<MProjectBuildTask>> Writing = MakeShared<TUniquePtr<MProjectBuildTask>>(Started.StealValue());
         FEditorTask Task;
         Task.Text = FString::Format("Writing the solution of {}", ProjectName);
-        Task.Update = [Writing, File = GetProjectFile()](FEditorTask& Shown)
+        Task.Update = [this, Writing, File = GetProjectFile()](FEditorTask& Shown)
         {
             MProjectBuildTask& Build = **Writing;
             Build.Update();
@@ -359,7 +359,7 @@ void MEditor::RegisterRestartCommands()
                 Shown.Error = Build.GetStatus();
                 return false;
             }
-            const TResult<FString> Opened = FProjectCode::Open(File);
+            const TResult<FString> Opened = FProjectCode::Open(Application->GetSubsystem<MSettings>(), File);
             if (Opened.IsError())
             {
                 Shown.Error = Opened.GetError().Message;

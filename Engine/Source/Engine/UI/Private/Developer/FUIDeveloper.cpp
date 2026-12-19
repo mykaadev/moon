@@ -5,6 +5,7 @@
 #include "Developer/UIInspector/Library/FUIInspector.h"
 #include "Developer/UIInspector/MUIInspectorTool.h"
 #include "Modules/MRegistries.h"
+#include "Platform/Library/FCodeEditor.h"
 #include "Settings/MSettings.h"
 #include "UI/Data/FUIPanelGroups.h"
 #include "UI/Data/FUIPanels.h"
@@ -15,13 +16,9 @@ void FUIDeveloper::Register(MRegistries& Registries)
 {
     // The panel and the commands share the tool, so it lives as long as the last of them
     MUIPanelRegistry& Panels = Registries.GetRegistry<MUIPanelRegistry>();
-    FSettingDesc CodeEditorDesc;
-    CodeEditorDesc.Name = FString(FUIInspector::CodeEditorSetting);
-    CodeEditorDesc.Description = "The code editor that opens a widget's line of code: a command line where {File} and {Line} stand for the line";
-    CodeEditorDesc.Section = FString(MUIContext::SettingsSection);
-    CodeEditorDesc.bPreference = true;
-    const TSetting<FString> CodeEditor = Registries.GetRegistry<MSettings>().Register<FString>(CodeEditorDesc, FString("code --goto {File}:{Line}"));
-    const TSharedPtr<MUIInspectorTool> Tool = MakeShared<MUIInspectorTool>(Panels, CodeEditor);
+    MSettings& Settings = Registries.GetRegistry<MSettings>();
+    FCodeEditor::Register(Settings);
+    const TSharedPtr<MUIInspectorTool> Tool = MakeShared<MUIInspectorTool>(Panels, Settings);
 
     FUIPanelDesc Panel = FUIPanelDesc(FUIPanels::Inspector, "UI Inspector");
     Panel.Group = FUIPanelGroups::Debug;
