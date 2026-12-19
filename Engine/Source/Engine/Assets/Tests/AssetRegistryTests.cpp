@@ -36,6 +36,13 @@ TEST_CASE("An asset file holds its head, then its data byte for byte")
     CHECK(FAssetFile::LoadMetaOf(Path).TextureImport.bSharpPixels);
 }
 
+TEST_CASE("An asset file's data starts on the line after its mark")
+{
+    CHECK(FAssetFile::GetDataLine("[Asset]\nId = \"1\"\n#~ data\n[Widget]\n") == 4);
+    CHECK(FAssetFile::GetDataLine("[Asset]\r\n#~ data\r\nA") == 3);
+    CHECK(FAssetFile::GetDataLine("[Widget]\n") == 1);
+}
+
 #if !ENGINE_BUILD_SHIPPING
 TEST_CASE("The asset registry reports an asset removed and restored under the same id")
 {

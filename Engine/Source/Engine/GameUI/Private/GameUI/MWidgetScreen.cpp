@@ -1,8 +1,10 @@
 #include "GameUI/MWidgetScreen.h"
 
 #include "Application/MApplication.h"
+#include "Assets/Library/FAssetFile.h"
 #include "Assets/MAssetRegistry.h"
 #include "FileSystem/FileSystemTypes.h"
+#include "FileSystem/Library/FFileSystem.h"
 #include "FileSystem/Library/FPath.h"
 #include "GameUI/FGameUIAssetTypes.h"
 #include "GameUI/Library/FWidgetFile.h"
@@ -34,11 +36,19 @@ TResult<void> MWidgetScreen::Reload()
     const MAssetRegistry& Registry = Assets.GetRegistry();
     const TResult<FString> Path = Registry.FindFile(WidgetId, FGameUIAssetTypes::Widget);
     ENGINE_RETURN_IF_ERROR(Path);
-    const TResult<FString> Text = Registry.LoadText(WidgetId, FGameUIAssetTypes::Widget);
-    ENGINE_RETURN_IF_ERROR(Text);
-    TResult<FWidgetTree> Parsed = FWidgetFile::ParseTree(
-        Text.GetValue(), FPath::GetFileName(Path.GetValue()), Application.GetRegistries().GetRegistry<MWidgetTypes>());
+    const TResult<FString> Whole = FFileSystem::ReadTextFile(Path.GetValue());
+    ENGINE_RETURN_IF_ERROR(Whole);
+    TResult<FWidgetTree> Parsed = FWidgetFile::ParseTree(FAssetFile::GetData(*Whole), FPath::GetFileName(Path.GetValue()),
+        Application.GetRegistries().GetRegistry<MWidgetTypes>());
     ENGINE_RETURN_IF_ERROR(Parsed);
+
+    // Lines count from the top of the asset file, where Open Code finds them
+    const int32 Skipped = FAssetFile::GetDataLine(*Whole) - 1;
+    Parsed->Line += Parsed->Line > 0 ? Skipped : 0;
+    for (FWidgetNode& Node : Parsed->Nodes)
+    {
+        Node.Line += Node.Line > 0 ? Skipped : 0;
+    }
     FWidgetStyleSet NewStyles;
     FString NewStyleFile;
     ENGINE_RETURN_IF_ERROR(ReadStyles(Parsed->Styles, NewStyles, NewStyleFile));

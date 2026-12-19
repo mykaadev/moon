@@ -116,6 +116,17 @@ FStringView FAssetFile::GetData(FStringView Whole)
     return Whole;
 }
 
+int32 FAssetFile::GetDataLine(FStringView Whole)
+{
+    const FStringView Head = Whole.Left(Whole.Len() - GetData(Whole).Len());
+    int32 Line = 1;
+    for (int32 Index = 0; Index < Head.Len(); ++Index)
+    {
+        Line += Head[Index] == '\n' ? 1 : 0;
+    }
+    return Line;
+}
+
 TResult<void> FAssetFile::Save(FStringView Path, const FAssetMeta& Meta, FStringView Data)
 {
     return FFileSystem::WriteTextFile(Path, MakeText(Meta, Data));

@@ -30,6 +30,9 @@ public: // Functions
     /** The data part of Whole, the text of a whole asset file; all of it when it has no head */
     [[nodiscard]] static FStringView GetData(FStringView Whole);
 
+    /** The line of Whole, counted from 1, on which its data starts */
+    [[nodiscard]] static int32 GetDataLine(FStringView Whole);
+
     /** Writes the asset file Path with Meta and Data, and replaces it when it exists */
     static TResult<void> Save(FStringView Path, const FAssetMeta& Meta, FStringView Data);
 
