@@ -8,7 +8,6 @@
 #include <type_traits>
 #include <utility>
 
-// Writes and reads values as bytes, struct by member, failing safely on cut-short data
 // Whether a type is a TStaticArray
 template <typename Type>
 struct TIsBinaryFixedArray
@@ -22,6 +21,7 @@ struct TIsBinaryFixedArray<TStaticArray<ElementType, Count, IndicesType>>
     static constexpr bool bValue = true;
 };
 
+// Writes and reads values as bytes, struct by member, failing safely on cut-short data
 class FBinary final
 {
 public: // Types

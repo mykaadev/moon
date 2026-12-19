@@ -1,7 +1,6 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "Reflection/PropertyMarkers.h"
 
 // How a mesh is imported, saved in its asset file under [Import]; only non-defaults are written
 struct MSTRUCT(DisplayName("Import")) FMeshImportSettings final

@@ -4,7 +4,6 @@
 #include "Assets/FAssetsAssetTypes.h"
 #include "CoreMinimal.h"
 #include "Physics3D/Physics3DTypes.h"
-#include "Reflection/PropertyMarkers.h"
 #include "World/FEntityRef.h"
 #include "World/TBehaviorEvent.h"
 

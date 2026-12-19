@@ -1,12 +1,7 @@
 #pragma once
 
-#include "Components/Data/Components.h"
-#include "Components/MComponentRegistry.h"
-#include "FileSystem/Library/FFileSystem.h"
-#include "FileSystem/Library/FPath.h"
-#include "Scenes/Library/FScene.h"
 #include "World/FEntityRef.h"
-#include "World/FWorldAssetTypes.h"
+#include "World/MBehavior.h"
 #include "World/TBehaviorRef.h"
 
 // A component that points at another entity

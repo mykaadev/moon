@@ -1,7 +1,6 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "Reflection/PropertyMarkers.h"
 
 // How the application steps time, such as p.TimeScale. The application reads them each frame
 struct FTimeSettings final

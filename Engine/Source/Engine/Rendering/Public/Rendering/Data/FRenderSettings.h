@@ -1,7 +1,6 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "Reflection/PropertyMarkers.h"
 
 // The renderer's settings, such as r.VSync, read as it starts and after each change
 struct FRenderSettings final

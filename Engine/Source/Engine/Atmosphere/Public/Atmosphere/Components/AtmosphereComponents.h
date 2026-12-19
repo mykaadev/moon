@@ -2,7 +2,6 @@
 
 #include "CoreMinimal.h"
 #include "Math/FColor.h"
-#include "Reflection/PropertyMarkers.h"
 
 // The air around the world, lit through the same entity's Directional Light; a scene has one
 struct MSTRUCT(DisplayName("Sky"), Tooltip("A sky with real colors. It needs a Directional Light on the same entity: rotate it to change the time of day. The ground is at the entity's height")) FSkyComponent final

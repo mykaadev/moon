@@ -6,7 +6,6 @@
 #include "GameUI/Data/FWidgetObject.h"
 #include "GameUI/FGameUIAssetTypes.h"
 #include "GameUI/GameUITypes.h"
-#include "Reflection/PropertyMarkers.h"
 
 // One widget of a screen, as a .widget file describes it
 struct FWidgetNode final

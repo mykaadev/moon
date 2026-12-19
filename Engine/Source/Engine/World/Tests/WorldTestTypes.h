@@ -1,11 +1,6 @@
 #pragma once
 
-#include "Components/Data/Components.h"
-#include "Components/MComponentRegistry.h"
-#include "Settings/MSettings.h"
-#include "World/FScenePlane.h"
-#include "World/MWorld.h"
-#include "World/TBehaviorEvent.h"
+#include "World/MBehavior.h"
 
 // A component with a number, for the tests
 struct FCounterComponent final

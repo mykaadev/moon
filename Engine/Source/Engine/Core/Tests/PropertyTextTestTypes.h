@@ -1,7 +1,6 @@
 #pragma once
 
-#include "Reflection/Library/FPropertyText.h"
-#include <cstring>
+#include "CoreMinimal.h"
 
 // How big a thing is
 enum class ESavedSize : uint8

@@ -1,10 +1,7 @@
 #pragma once
 
-#include "Components/Data/Components.h"
-#include "Components/MComponentRegistry.h"
-#include "Reflection/Library/FPropertyText.h"
+#include "CoreMinimal.h"
 #include "World/FEntityRef.h"
-#include "World/MWorld.h"
 
 // One stop of FRegistryTestGameSettings' list
 struct FRegistryTestStop final

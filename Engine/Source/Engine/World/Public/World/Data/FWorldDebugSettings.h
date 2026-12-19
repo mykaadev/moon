@@ -1,7 +1,6 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "Reflection/PropertyMarkers.h"
 
 // The debug drawing settings, such as debug.Show, read when the session starts
 struct FWorldDebugSettings final

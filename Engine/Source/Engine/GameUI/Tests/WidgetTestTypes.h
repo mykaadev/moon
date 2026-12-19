@@ -1,14 +1,7 @@
 #pragma once
 
-#include "Components/Data/Components.h"
-#include "Components/MComponentRegistry.h"
 #include "CoreMinimal.h"
-#include "GameUI/Library/FWidgetFile.h"
-#include "GameUI/Library/FWidgetLayout.h"
-#include "GameUI/Library/FWidgetPaths.h"
-#include "GameUI/Library/FWidgetTrees.h"
-#include "GameUI/MWidgetTypes.h"
-#include "World/MWorld.h"
+#include "GameUI/MWidget.h"
 
 // A widget that a game draws, with one value to set
 class MTestDial final : public MWidget

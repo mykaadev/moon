@@ -1,7 +1,6 @@
 #pragma once
 
-#include "Settings/MSettings.h"
-#include "TestHelpers.h"
+#include "CoreMinimal.h"
 
 // How well the sounds of the test settings mix
 enum class ETestQuality : uint8

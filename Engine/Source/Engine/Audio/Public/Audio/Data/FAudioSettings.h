@@ -1,7 +1,6 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "Reflection/PropertyMarkers.h"
 
 // The audio volumes: audio.Volume and one setting per standard bus
 struct FAudioSettings final

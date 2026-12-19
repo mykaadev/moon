@@ -1,7 +1,6 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "Reflection/PropertyMarkers.h"
 
 // What the log writes, such as log.Level; applied at start and after each change
 struct FLogSettings final

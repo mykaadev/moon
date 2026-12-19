@@ -1,7 +1,6 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "Reflection/PropertyMarkers.h"
 
 // How the assets load, the settings assets.*. The loader reads them once, as it starts
 struct FAssetSettings final

@@ -4,7 +4,6 @@
 #include "CoreMinimal.h"
 #include "GameUI/FGameUIAssetTypes.h"
 #include "Math/FColor.h"
-#include "Reflection/PropertyMarkers.h"
 
 // One look of widgets, as a .style file names it
 struct FWidgetStyle final

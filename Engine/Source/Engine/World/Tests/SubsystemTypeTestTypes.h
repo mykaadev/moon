@@ -1,9 +1,6 @@
 #pragma once
 
-#include "Components/Data/Components.h"
-#include "Components/MComponentRegistry.h"
 #include "World/MBehavior.h"
-#include "World/MWorld.h"
 
 // A component that a registered test subsystem is used with
 struct FUsedTestComponent final

@@ -4,7 +4,6 @@
 #include "Assets/FAssetsAssetTypes.h"
 #include "CoreMinimal.h"
 #include "Math/FLinearColor.h"
-#include "Reflection/PropertyMarkers.h"
 
 // A corner of a mesh's triangles
 struct FMeshVertex final

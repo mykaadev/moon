@@ -3,7 +3,6 @@
 #include "Assets/FAssetId.h"
 #include "Assets/FAssetsAssetTypes.h"
 #include "CoreMinimal.h"
-#include "Reflection/PropertyMarkers.h"
 
 // How a surface looks, as a .material file holds it
 struct MSTRUCT(DisplayName("Material")) FMaterial final

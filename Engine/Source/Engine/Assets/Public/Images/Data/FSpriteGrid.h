@@ -1,7 +1,6 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "Reflection/PropertyMarkers.h"
 
 // Equal cells on a picture, to cut it into pieces
 struct MSTRUCT(DisplayName("Grid")) FSpriteGrid final

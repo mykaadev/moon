@@ -4,7 +4,6 @@
 #include "Assets/FAssetsAssetTypes.h"
 #include "CoreMinimal.h"
 #include "Meshes/MeshesTypes.h"
-#include "Reflection/PropertyMarkers.h"
 
 // A flat area under a terrain that cuts away ground inside it
 struct MSTRUCT(DisplayName("Area")) FAreaComponent final

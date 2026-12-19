@@ -28,6 +28,8 @@
 #include "Profiling/Library/FTrace.h"
 #include "Profiling/MTraceScope.h"
 
+#include "Reflection/PropertyMarkers.h"
+
 #include "Threading/MMutex.h"
 #include "Threading/TAtomic.h"
 

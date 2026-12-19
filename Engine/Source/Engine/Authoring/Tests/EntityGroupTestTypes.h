@@ -1,6 +1,5 @@
 #pragma once
 
-#include "MAuthoringTestProject.h"
 #include "World/MBehavior.h"
 
 // Two behaviors whose order a test changes

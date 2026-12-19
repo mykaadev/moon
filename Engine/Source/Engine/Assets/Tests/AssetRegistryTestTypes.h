@@ -1,10 +1,7 @@
 #pragma once
 
-#include "Assets/Library/FAssetFile.h"
-#include "Assets/MAssetRegistry.h"
-#include "AssetsTestHelpers.h"
-#include "Misc/Library/FSystem.h"
-#include "Reflection/Library/FPropertyText.h"
+#include "Assets/FAssetId.h"
+#include "CoreMinimal.h"
 
 // A reflected type that holds an asset
 struct FSavedAssetUser final

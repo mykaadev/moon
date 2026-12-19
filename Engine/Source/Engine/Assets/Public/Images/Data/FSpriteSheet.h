@@ -1,7 +1,6 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "Reflection/PropertyMarkers.h"
 
 // One piece of a picture, which a sprite shows by its name
 struct MSTRUCT(DisplayName("Piece")) FSpritePiece final

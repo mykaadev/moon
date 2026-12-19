@@ -2,7 +2,6 @@
 
 #include "CoreMinimal.h"
 #include "Physics2D/Physics2DTypes.h"
-#include "Reflection/PropertyMarkers.h"
 #include "World/TBehaviorEvent.h"
 
 // What happens to an entity's body, for behaviors to bind to. Never saved
