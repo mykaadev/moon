@@ -1,21 +1,22 @@
 # Assets
 
-An asset is a file that your game uses, such as an image, a sound or a 3D model. You put the file in the `Content` folder of your project, and the engine gives it an id. Scenes and code refer to that id, so you can rename or move the file and nothing breaks.
+An asset is a `.asset` file in the `Content` folder of your project, such as an image, a sound or a 3D model. It holds the asset's id and a copy of the file you imported. Scenes and code refer to that id, so you can rename or move the asset and nothing breaks.
 
 ## Add an asset
 
 1. Copy the file into the `Content` folder, for example `Content/Meshes/Crate.glb`.
 2. Open the project in the editor.
 
-The asset appears in the **Content Browser**. The editor also makes a small file next to it, `Crate.glb.meta`, which contains the id:
+The asset appears in the **Content Browser**. The editor turns the file into `Crate.asset`, which starts with the id, then holds the model:
 
 ```toml
 [Asset]
 Id = "81cb7ff6-a93d-4d3b-968f-9e3f1ea39577"
 Type = "Mesh"
+#~ data
 ```
 
-Put the `.meta` file in version control together with the asset. If you lose it, the asset gets a new id and all references to it break.
+`Content` holds only `.asset` files, so the id can never be lost or split from its asset. The **Import** button keeps the path of the file you imported in `Source`, to import it again later.
 
 A module can bring assets too. They are in a folder with the name of the module, and you can use them but not change them. Refer to [Modules](Modules.md#give-a-module-its-own-assets).
 
@@ -64,15 +65,15 @@ if (Crate.IsError())
 
 ## Types of asset
 
-| Type | Files | What it is |
+| Type | Imported from | What it is |
 | --- | --- | --- |
 | `Texture` | `.png` | An image. See [2D Rendering](Rendering.md#cut-a-texture-into-pieces) to cut it into sprites |
 | `Mesh` | `.glb`, `.gltf` | A 3D model with its materials |
 | `Material` | `.material` | The look of a surface. See [3D Rendering](Rendering3D.md#give-a-mesh-another-material) |
 | `Sound` | `.wav`, `.ogg` | A sound or music |
 | `Font` | `.ttf` | A font |
-| `Scene` | `.scene` | A place in your game. See [Scenes and Prefabs](ScenesAndPrefabs.md) |
-| `Prefab` | `.prefab` | A group of entities to place many times |
+| `Scene` | made in the editor | A place in your game. See [Scenes and Prefabs](ScenesAndPrefabs.md) |
+| `Prefab` | made in the editor | A group of entities to place many times |
 | `InputActions` | `.input` | The keys of your game |
 | `Widget` | `.widget` | A screen of game UI |
 | `Style` | `.style` | The fonts and colors of game UI |
@@ -112,7 +113,7 @@ Registries.GetRegistry<MAssetEditors>().Register(MoveTemp(Desc));
 
 `DrawView` draws the asset, and `DrawFields` draws the fields beside it. The tab saves a change when the field is let go.
 
-New files get their `.meta` files from the programs that link the project's modules: the editor, and `<Project>CLI` when it starts. The game never imports, so a build that starts the game first runs `<Project>CLI` with no command.
+A new file in `Content` becomes a `.asset` file in the programs that link the project's modules: the editor, and `<Project>CLI` when it starts. The game never imports, so a build that starts the game first runs `<Project>CLI` with no command.
 
 ## Common tasks
 
@@ -174,7 +175,7 @@ You can do this at any time after the import, in the **Import** section of the a
 
 The change shows in the open scenes at once, and `Ctrl Z` takes it back. The tab asks about a mesh longer than 100 m or smaller than 2 cm, with one button that fixes it.
 
-The settings are in the `.meta` file, only when they differ from the defaults:
+The settings are in the head of the `.asset` file, only when they differ from the defaults:
 
 ```toml
 [Import]
@@ -197,11 +198,9 @@ To take a change back, press `Ctrl Z` in the **Content Browser**. References sta
 
 The editor asks before a delete only if something uses the asset, and shows what uses it. Changes that you did not save count too. If a file cannot be read, the editor shows it and asks, because the file can use the asset. The files go to the `Saved/Deleted` folder of the project.
 
-If you work outside the editor, always move the file and its `.meta` file together.
+CAUTION: Do not copy a `.asset` file outside the editor. Two assets with the same id prevent the project from opening. To copy an asset, use **Duplicate**, which gives the copy a new id.
 
-CAUTION: Do not copy a `.meta` file. Two assets with the same id prevent the project from opening. To copy an asset, use **Duplicate**.
-
-**Duplicate** copies the complete folder of a scene or prefab. If the folder also has a different asset in it, such as a mesh, **Duplicate** stops with the name of that asset and copies nothing. Move that asset to a different folder first.
+**Duplicate** on a scene or prefab also copies its entity files. Refer to [Scenes and Prefabs](ScenesAndPrefabs.md#files).
 
 ### Find what uses an asset
 
@@ -243,15 +242,15 @@ A game needs some assets that belong to no entity, such as its first menu. Put t
 
 ## How it works
 
-1. At startup, each module registers its types of asset. Then `MAssetRegistry` reads all `.meta` files in `Content`.
+1. At startup, each module registers its types of asset. Then `MAssetRegistry` reads the head of each `.asset` file in `Content`.
 2. It keeps a list of ids with the path of each file.
 3. When something uses an id, the engine finds the path, loads the file and keeps the result in memory.
 4. When a file changes on disk, the engine loads it again. Shipping builds do not do this.
 
 ## Limits
 
-- If one `.meta` file is incorrect or its asset is missing, the project does not start. The message lists each problem.
-- A `.meta` file whose type no linked module registers keeps its asset under that raw type name, with one warning per type. The asset is listed and found, and `asset.*` commands save its file back unchanged.
+- If the head of one `.asset` file is incorrect, the project does not start. The message lists each problem.
+- An `.asset` file whose type no linked module registers keeps its asset under that raw type name, with one warning per type. The asset is listed and found, and `asset.*` commands save its file back unchanged.
 - You cannot rename, move or delete the scene that is open.
 
 ## Source

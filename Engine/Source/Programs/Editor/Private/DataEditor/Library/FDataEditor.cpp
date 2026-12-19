@@ -187,6 +187,6 @@ TResult<FString> FDataEditor::Write(MEditor& Editor, FAssetId Asset, const FStru
     ENGINE_RETURN_IF_ERROR(Before);
     const FString Name = MAssetRegistry::GetDisplayName(*Entry);
     ENGINE_RETURN_IF_ERROR(FFileEdits::Change(Editor.GetTransactions(), FString::Format("Change {}", Name), EChangeSource::Editor,
-        Entry->SourcePath, FDataFiles::Write(Struct, Values, *Before)));
+        Entry->File, FDataFiles::Write(Struct, Values, *Before)));
     return FString::Format("Saved {}.", Name);
 }

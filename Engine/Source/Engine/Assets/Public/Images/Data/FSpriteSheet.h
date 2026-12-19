@@ -23,7 +23,7 @@ struct MSTRUCT(DisplayName("Piece")) FSpritePiece final
     FVector2 Pivot = FVector2(0.5f, 0.5f);
 };
 
-// How sprites use a picture, saved in its .meta under [Sprites]
+// How sprites use a picture, saved in its asset file under [Sprites]
 struct MSTRUCT(DisplayName("Sprites")) FSpriteSheet final
 {
     /** How large a pixel is in the world, in centimeters, for a sprite that is placed */

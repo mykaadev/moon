@@ -138,7 +138,7 @@ TResult<void> MApplication::StartProject()
     WorldRenderer = MakeUnique<MWorldRenderer>(Session.GetSubsystem<MRenderAssets>(), Session.GetSubsystem<MAssetLoader>(), *Renderer);
     if (Desc.GameSettings.IsValid())
     {
-        if (const TResult<FString> Found = AssetRegistry->FindSourcePath(Desc.GameSettings, FAssetsAssetTypes::Data); Found.IsError())
+        if (const TResult<FString> Found = AssetRegistry->FindFile(Desc.GameSettings, FAssetsAssetTypes::Data); Found.IsError())
         {
             return MakeError("Cannot find the game settings of the project: {}", Found.GetError().Message);
         }
@@ -286,9 +286,10 @@ TResult<int32> MApplication::LoadScene(FAssetId Scene)
 {
     // The mesh data of the scene before is freed, unless something still holds it
     AssetLoader->ReleaseUnused();
-    const TResult<FString> SceneFile = AssetRegistry->FindSourcePath(Scene, FWorldAssetTypes::Scene);
+    const TResult<FString> SceneFile = AssetRegistry->FindFile(Scene, FWorldAssetTypes::Scene);
     ENGINE_RETURN_IF_ERROR(SceneFile);
-    const TResult<int32> Loaded = FScene::Load(*GameWorld, GetComponentTypes(), *SceneFile, &Session.GetSubsystem<MPrefabLibrary>());
+    const FString Entities = FScene::GetEntitiesDirectory(*AssetRegistry, *AssetRegistry->FindAsset(Scene));
+    const TResult<int32> Loaded = FScene::Load(*GameWorld, GetComponentTypes(), Entities, &Session.GetSubsystem<MPrefabLibrary>());
     if (Loaded.IsOk())
     {
         ApplySceneBackground();

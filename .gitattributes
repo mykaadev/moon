@@ -1,0 +1,5 @@
+# Asset files keep their bytes as written: pictures, sounds and models sit inside them
+*.asset -text
+
+# Entity files keep the line ends that the engine writes
+*.entity text eol=lf

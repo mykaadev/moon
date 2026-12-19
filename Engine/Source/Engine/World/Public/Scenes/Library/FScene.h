@@ -1,25 +1,47 @@
 #pragma once
 
+#include "Assets/FAssetId.h"
 #include "CoreMinimal.h"
 #include "World/MWorld.h"
 
-// Scenes on disk: a folder holding the scene file and one file per authored entity
+// Scenes on disk: an asset file, and each authored entity in Content/<scene id>/__Entities__/<entity id>.entity
 class FScene final
 {
 public: // Functions
     FScene() = delete;
 
-    /** The Objects folder of the scene whose file is SceneFile */
-    [[nodiscard]] static FString GetObjectsDirectory(FStringView SceneFile);
+    /** True for the types whose data is objects: scenes and prefabs */
+    [[nodiscard]] static bool HoldsObjects(FName Type);
 
-    /** The file of the object with Id in the scene SceneFile */
-    [[nodiscard]] static FString GetObjectFile(FStringView SceneFile, FEntityId Id);
-
-    /** True for a .toml object file of a scene or prefab, in an Objects folder */
-    [[nodiscard]] static bool IsObjectFile(FStringView Path);
-
-    /** The text of a new scene file */
+    /** The first line of a new scene's data */
     [[nodiscard]] static FString MakeSceneFileText();
+
+    /** The folder of the entity files of the scene or prefab Id, in the content folder ContentRoot */
+    [[nodiscard]] static FString GetEntitiesDirectory(FStringView ContentRoot, const FAssetId& Id);
+
+    /** The folder of the entity files of the scene or prefab Entry */
+    [[nodiscard]] static FString GetEntitiesDirectory(const class MAssetRegistry& Assets, const struct FAssetEntry& Entry);
+
+    /** The entity file of the entity Id in Directory */
+    [[nodiscard]] static FString GetEntityFile(FStringView Directory, FEntityId Id);
+
+    /** True when Path is an entity file */
+    [[nodiscard]] static bool IsEntityFile(FStringView Path);
+
+    /** The scene or prefab whose entity files hold Path; invalid for another file */
+    [[nodiscard]] static FAssetId GetOwner(FStringView Path);
+
+    /** Object with line breaks as one \n and one at its end, as files compare it */
+    [[nodiscard]] static FString Tidy(FStringView Object);
+
+    /** The id that the text of an object names; empty when it names none */
+    [[nodiscard]] static FString GetObjectId(FStringView Object);
+
+    /** Writes a new scene or prefab of Type at Path with Objects in ContentRoot, keeping Id when it is valid; its id */
+    static TResult<FAssetId> CreateFile(FStringView Path, FName Type, FStringView ContentRoot, TArrayView<const FString> Objects, FAssetId Id = FAssetId());
+
+    /** Makes the entity files of Directory Objects, one per object, and deletes the others */
+    static TResult<void> WriteObjects(FStringView Directory, TArrayView<const FString> Objects);
 
     /** The object file text of Entity; an instance root writes only its differences */
     [[nodiscard]] static FString WriteObject(MEntity Entity, const class MComponentRegistry& Types, class MPrefabLibrary* Prefabs = nullptr);
@@ -45,14 +67,11 @@ public: // Functions
     /** Reads Objects as ReadObjects does, but as new entities with new ids */
     static TResult<TArray<MEntity>> ReadObjectsAsNew(MWorld& World, const class MComponentRegistry& Types, TArrayView<const FString> Objects, class MPrefabLibrary* Prefabs = nullptr);
 
-    /** The object files of the scene SceneFile, sorted; empty for a scene without objects */
-    [[nodiscard]] static TResult<TArray<FString>> ListObjectFiles(FStringView SceneFile);
+    /** The texts of the entity files in Directory, in the order of their ids; none when it is not there */
+    [[nodiscard]] static TResult<TArray<FString>> ReadObjectTexts(FStringView Directory);
 
-    /** The texts of the object files of the scene SceneFile, sorted by file name */
-    [[nodiscard]] static TResult<TArray<FString>> ReadObjectFiles(FStringView SceneFile);
-
-    /** Adds the entities of the scene SceneFile to World, reading instances through Prefabs */
-    static TResult<int32> Load(MWorld& World, const class MComponentRegistry& Types, FStringView SceneFile, class MPrefabLibrary* Prefabs = nullptr);
+    /** Adds the entities of the entity files in Directory to World, reading instances through Prefabs */
+    static TResult<int32> Load(MWorld& World, const class MComponentRegistry& Types, FStringView Directory, class MPrefabLibrary* Prefabs = nullptr);
 
     /** The entity of World that holds the scene's settings, or an invalid handle */
     [[nodiscard]] static MEntity FindSettings(MWorld& World);
@@ -69,11 +88,12 @@ public: // Functions
     /** The version of the object file format that this engine writes */
     static constexpr int32 FileFormat = 1;
 
-    /** The extension of scene files, without the dot */
-    static constexpr FStringView FileExtension = "scene";
+    /** The extension of entity files, without the dot */
+    static constexpr FStringView EntityExtension = "entity";
 
-    /** The extension of object files, without the dot */
-    static constexpr FStringView ObjectExtension = "toml";
+    /** The folder in a scene's id folder that holds its entity files */
+    static constexpr FStringView EntitiesFolder = "__Entities__";
+
 
     /** The log category of scene reading and writing */
     static constexpr FLogCategory LogScene = FLogCategory("Scene");

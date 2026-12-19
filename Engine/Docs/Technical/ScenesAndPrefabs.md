@@ -6,8 +6,8 @@ A scene is a saved group of entities, such as a level or a menu. A prefab is an 
 
 | Term | Meaning |
 | --- | --- |
-| Scene | A `.scene` file and the entities that load with it |
-| Prefab | A `.prefab` file with one root entity and its children |
+| Scene | A `.asset` file and the entities that load with it |
+| Prefab | A `.asset` file with one root entity and its children |
 | Instance | A copy of a prefab in a scene or a game. It stays connected to the prefab |
 | Override | A value that you changed on one instance |
 
@@ -164,20 +164,23 @@ The library reads the files of a prefab at its first use. To read them before th
 
 ### Files
 
-A scene and a prefab have the same layout: a folder, with one file for each entity.
+A scene and a prefab have the same layout: one `.asset` file, and one `.entity` file for each entity in a folder named by the asset's id.
 
 ```text
-Content/Scenes/Arena/
-├── Arena.scene
-├── Arena.scene.meta
-└── Objects/
-    ├── ea3b9f24-4ea5-42b4-83fe-a34c820cba11.toml
-    └── 5c1e02aa-9a1f-4c55-8f7e-0d2b6b1aa9f0.toml
+Content/
+├── Scenes/
+│   └── Arena.asset
+└── 3c5f1e2a-7d04-4f9b-9a61-2b8e0c4d7f15/
+    └── __Entities__/
+        ├── ea3b9f24-4ea5-42b4-83fe-a34c820cba11.entity
+        └── 5c1e02aa-9a1f-4c55-8f7e-0d2b6b1aa9f0.entity
 ```
 
-Because each entity has its own file, two people can work on the same scene in version control. The `.meta` file holds the id of the [asset](Assets.md).
+Because each entity has its own file, two people can work on the same scene in version control. A rename or a move changes only the `.asset` file, as the entities follow its id. The **Content Browser** shows the scene, not its id folder.
 
-An object file holds only the values that are different from the defaults:
+A prefab with five entities has five `.entity` files. A scene saves a placed prefab as one file: its root, with only the values you changed.
+
+An entity file holds only the values that are different from the defaults:
 
 ```toml
 [Object]

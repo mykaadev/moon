@@ -8,24 +8,24 @@
 #include "Scenes/Library/FScene.h"
 #include "Transactions/Library/FFileEdits.h"
 
-TResult<void> MPrefabCommandRunner::SavePrefab(const FString& File, MWorld& PrefabWorld) const
+TResult<void> MPrefabCommandRunner::SavePrefab(const FString& Entities, MWorld& PrefabWorld) const
 {
     for (const MEntity Object : FScene::GetObjectEntities(PrefabWorld))
     {
         const FString Text = FScene::WriteObject(Object, *Context.Types, Context.Prefabs);
-        ENGINE_RETURN_IF_ERROR(FFileSystem::WriteTextFile(FScene::GetObjectFile(File, Object.GetId()), Text));
+        ENGINE_RETURN_IF_ERROR(FFileSystem::WriteTextFile(FScene::GetEntityFile(Entities, Object.GetId()), Text));
     }
     return {};
 }
 
 TResult<TArray<FFileEdit>> MPrefabCommandRunner::FindEdits(
-    const FString& File, MWorld& PrefabWorld) const
+    const FString& Entities, MWorld& PrefabWorld) const
 {
     TArray<FFileEdit> Edits;
     for (const MEntity Object : FScene::GetObjectEntities(PrefabWorld))
     {
         FFileEdit Edit;
-        Edit.Path = FScene::GetObjectFile(File, Object.GetId());
+        Edit.Path = FScene::GetEntityFile(Entities, Object.GetId());
         TResult<FString> Before = FFileSystem::ReadTextFile(Edit.Path);
         ENGINE_RETURN_IF_ERROR(Before);
         Edit.Before = Before.StealValue();
@@ -83,7 +83,7 @@ TResult<FCommandResult> MPrefabCommandRunner::Apply(const MCommandArguments& Arg
         ENGINE_RETURN_IF_ERROR(MAssetRegistry::CheckCanChange(*Entry));
     }
     ENGINE_RETURN_IF_ERROR(CheckWhole(Root));
-    const TResult<FString> File = Context.Prefabs->GetFile(Prefab);
+    const TResult<FString> File = Context.Prefabs->GetEntitiesDirectory(Prefab);
     ENGINE_RETURN_IF_ERROR(File);
     MWorld* const PrefabWorld = Context.Prefabs->GetWorld(Prefab);
     if (PrefabWorld == nullptr)

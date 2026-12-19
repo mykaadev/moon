@@ -1,5 +1,6 @@
 #include "Images/Library/FImageFile.h"
 
+#include "Assets/Library/FAssetFile.h"
 #include "FileSystem/Library/FFileSystem.h"
 #include "Images/Library/FImages.h"
 
@@ -8,7 +9,7 @@
 
 TResult<FImage> FImageFile::Load(FStringView FilePath)
 {
-    const TResult<TArray<uint8>> Bytes = FFileSystem::ReadBinaryFile(FilePath);
+    const TResult<TArray<uint8>> Bytes = FAssetFile::ReadBytes(FilePath);
     ENGINE_RETURN_IF_ERROR(Bytes);
     return Decode(Bytes.GetValue(), FilePath);
 }
@@ -39,7 +40,7 @@ TResult<FImage> FImageFile::Decode(TArrayView<const uint8> Bytes, FStringView Na
 
 TResult<FGrayImage> FImageFile::LoadGray(FStringView FilePath)
 {
-    const TResult<TArray<uint8>> Bytes = FFileSystem::ReadBinaryFile(FilePath);
+    const TResult<TArray<uint8>> Bytes = FAssetFile::ReadBytes(FilePath);
     ENGINE_RETURN_IF_ERROR(Bytes);
     int Width = 0;
     int Height = 0;

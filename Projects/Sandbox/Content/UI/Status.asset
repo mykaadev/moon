@@ -1,0 +1,50 @@
+[Asset]
+Id = "3c1c4d12-6a1e-4a53-9f0a-2d7b5c7d1e02"
+Type = "Widget"
+#~ data
+# A status screen that uses each kind of widget
+
+[Widget]
+Styles = "3c1c4d12-6a1e-4a53-9f0a-2d7b5c7d1e01"
+
+[[Node]]
+Name = "Box"
+Style = "Box"
+Offset = [24.0, 24.0]
+Size = [320.0, 120.0]
+
+[[Node]]
+Name = "Title"
+Type = "Text"
+Parent = "Box"
+Style = "Title"
+Text = "{Title}"
+Offset = [16.0, 12.0]
+
+[[Node]]
+Name = "Health"
+Type = "Bar"
+Parent = "Box"
+Style = "Bar"
+Anchor = "Bottom"
+Offset = [0.0, 20.0]
+Size = [288.0, 14.0]
+Value = "Health"
+
+[[Node]]
+Name = "Speed"
+Type = "Custom"
+Class = "SandboxDial"
+Anchor = "BottomRight"
+Offset = [24.0, 24.0]
+Size = [140.0, 140.0]
+Values = { Value = "Speed" }
+
+[[Node]]
+Name = "Hint"
+Type = "Text"
+Style = "Small"
+Text = "Field of view {Camera.FieldOfView}"
+Anchor = "Bottom"
+Offset = [0.0, 30.0]
+Visible = "HasHint"

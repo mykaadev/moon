@@ -25,7 +25,7 @@ You do not have to draw anything. A ship and a coin come with this guide.
 The two pictures are there. A file in `Content` is an **asset**. The **Import…** button brings files in too.
 
 > [!NOTE]
-> The Editor makes a `.meta` file for each asset. It holds the asset's id, which scenes use to find the asset. Always keep the two files together.
+> The Editor turns each file into a `.asset` file. It holds the asset's id, which scenes use to find the asset, and a copy of the file.
 
 ## 2. Place the ship
 

@@ -1,4 +1,4 @@
-#include "Assets/Library/FAssetMetaFile.h"
+#include "Assets/Library/FAssetFile.h"
 #include "AssetsTestHelpers.h"
 #include "FileSystem/Library/FPath.h"
 #include "Images/Library/FSpriteSheets.h"
@@ -78,10 +78,10 @@ TEST_CASE("A picture that is cut again keeps the names and pivots of its pieces"
     CHECK(FSpriteSheets::MakeName(Again, "Jump", 2) == "Jump");
 }
 
-TEST_CASE("A texture's .meta keeps its pieces and the size of a pixel")
+TEST_CASE("A texture's head keeps its pieces and the size of a pixel")
 {
     const MTemporaryDirectory Temporary;
-    const FString MetaPath = FAssetMetaFile::GetMetaPath(FPath::Combine(Temporary.GetPath(), "Hero.png"));
+    const FString MetaPath = FPath::Combine(Temporary.GetPath(), "Hero.asset");
     FAssetMeta Meta;
     Meta.Id = FAssetId::New();
     Meta.Type = "Texture";
@@ -90,8 +90,8 @@ TEST_CASE("A texture's .meta keeps its pieces and the size of a pixel")
     Piece.Name = "Jump";
     Piece.Position = FVector2(16.0f, 32.0f);
     Piece.Size = FVector2(16.0f, 24.0f);
-    REQUIRE(FAssetMetaFile::Save(Meta, MetaPath).IsOk());
-    const TResult<FAssetMeta> Read = FAssetMetaFile::Load(MetaPath);
+    REQUIRE(FAssetFile::Save(MetaPath, Meta, "image").IsOk());
+    const TResult<FAssetMeta> Read = FAssetFile::LoadMeta(MetaPath);
     REQUIRE(Read.IsOk());
     CHECK(Read->Sprites.PixelSize == 4.0f);
     REQUIRE(Read->Sprites.Pieces.Num() == 1);

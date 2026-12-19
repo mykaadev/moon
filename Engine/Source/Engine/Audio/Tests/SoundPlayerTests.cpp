@@ -1,3 +1,4 @@
+#include "Assets/Library/FAssetFile.h"
 #include "Assets/MAssetRegistry.h"
 #include "Assets/MAssetTypes.h"
 #include "Audio/FAudioAssetTypes.h"
@@ -28,10 +29,13 @@ TEST_CASE("A world sound follows reloads and retries a repaired file")
         'd', 'a', 't', 'a', 2, 0, 0, 0, 0, 0,
     };
     static constexpr uint8 Broken[] = {'b', 'r', 'o', 'k', 'e', 'n'};
-    const FString SoundFile = FPath::Combine(Directory, "Sound.wav");
-    const FAssetId Id = FAssetId::New();
-    REQUIRE(FFileSystem::WriteBinaryFile(SoundFile, Wav).IsOk());
-    REQUIRE(FFileSystem::WriteTextFile(SoundFile + ".meta", FString::Format("[Asset]\nId = \"{}\"\nType = \"Sound\"\n", Id)).IsOk());
+    const FString SoundFile = FPath::Combine(Directory, "Sound.asset");
+    FAssetMeta Meta;
+    Meta.Id = FAssetId::New();
+    Meta.Type = "Sound";
+    const FAssetId Id = Meta.Id;
+    const FString WavData = FString(reinterpret_cast<const char*>(Wav), static_cast<int32>(sizeof(Wav)));
+    REQUIRE(FAssetFile::Save(SoundFile, Meta, WavData).IsOk());
 
     MAssetTypes Types;
     FAudioAssetTypes::Register(Types);
@@ -73,17 +77,17 @@ TEST_CASE("A world sound follows reloads and retries a repaired file")
         return false;
     };
 
-    REQUIRE(FFileSystem::WriteBinaryFile(SoundFile, Broken).IsOk());
+    REQUIRE(FAssetFile::SaveData(SoundFile, FString(reinterpret_cast<const char*>(Broken), static_cast<int32>(sizeof(Broken)))).IsOk());
     REQUIRE(Changed());
     CHECK_FALSE(Player.Play(Cue).IsValid());
-    REQUIRE(FFileSystem::WriteBinaryFile(SoundFile, Wav).IsOk());
+    REQUIRE(FAssetFile::SaveData(SoundFile, WavData).IsOk());
     REQUIRE(Changed());
     CHECK(Player.Play(Cue).IsValid());
 
     REQUIRE(FFileSystem::DeleteFile(SoundFile).IsOk());
     REQUIRE(Changed());
     CHECK_FALSE(Player.Play(Cue).IsValid());
-    REQUIRE(FFileSystem::WriteBinaryFile(SoundFile, Wav).IsOk());
+    REQUIRE(FAssetFile::Save(SoundFile, Meta, WavData).IsOk());
     REQUIRE(Changed());
     CHECK(Player.Play(Cue).IsValid());
 }

@@ -87,4 +87,4 @@ The rocket hovers when you press nothing. You can get out when it stands.
 | `Tests` | The picture test and the editor test |
 | `Content` | The [assets](Content/README.md) |
 
-To change the valley without code, open `Content/Scenes/Valley/Valley.scene` in the editor.
+To change the valley without code, open `Content/Scenes/Valley` in the editor.

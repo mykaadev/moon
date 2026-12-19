@@ -38,25 +38,28 @@ public: // Functions
     /** The content files that changed outside the program, as the last PollChanges found them */
     [[nodiscard]] const TArray<FFileChange>& GetChangedFiles() const { return ChangedFiles; }
 
-    /** The ids whose source changed in the last PollChanges */
+    /** The ids whose file changed in the last PollChanges */
     [[nodiscard]] const TArray<FAssetId>& GetChangedAssets() const { return ChangedAssets; }
 
-    /** The text of asset Id's file, read now after checking it is of type Expected */
+    /** The text of asset Id's data, read now after checking it is of type Expected */
     [[nodiscard]] TResult<FString> LoadText(FAssetId Id, FName Expected) const;
+
+    /** The data of asset Id, read now after checking it is of type Expected */
+    [[nodiscard]] TResult<TArray<uint8>> LoadData(FAssetId Id, FName Expected) const;
 
     /** The asset with Id, or null when there is none */
     [[nodiscard]] const FAssetEntry* FindAsset(FAssetId Id) const { return Entries.Find(Id); }
 
-    /** The source file of the asset Id, checked to be of the type Expected */
-    [[nodiscard]] TResult<FString> FindSourcePath(FAssetId Id, FName Expected) const;
+    /** The file of the asset Id, checked to be of the type Expected */
+    [[nodiscard]] TResult<FString> FindFile(FAssetId Id, FName Expected) const;
 
     /** Number of assets */
     [[nodiscard]] int32 Num() const { return Entries.Num(); }
 
-    /** Every asset, sorted by source path, for tools that list them */
+    /** Every asset, sorted by file, for tools that list them */
     [[nodiscard]] TArray<FAssetEntry> GetEntries() const;
 
-    /** Every asset of the type Type, sorted by source path */
+    /** Every asset of the type Type, sorted by file */
     [[nodiscard]] TArray<FAssetEntry> GetEntries(FName Type) const;
 
     /** The project's content folder, where new assets go */
@@ -71,8 +74,11 @@ public: // Functions
     /** What the path people see for Entry starts with: "Content", or the name of its module */
     [[nodiscard]] static FString GetRootName(const FAssetEntry& Entry);
 
-    /** The path of Entry in its content folder, such as "Sprites/Ship.png" */
+    /** The path of Entry in its content folder, such as "Sprites/Ship.asset" */
     [[nodiscard]] FString GetContentPath(const FAssetEntry& Entry) const;
+
+    /** The content folder that holds Entry: the project's, or its module's */
+    [[nodiscard]] FString GetContentRoot(const FAssetEntry& Entry) const;
 
     /** The path people see for Entry, such as "Content/Meshes/Crate" */
     [[nodiscard]] FString GetDisplayPath(const FAssetEntry& Entry) const;
@@ -98,9 +104,6 @@ public: // Functions
     /** The name people see for Type, such as "Input" for input actions */
     [[nodiscard]] FString GetLabel(FName Type) const;
 
-    /** Whether assets of Type are folders of objects with their file inside, such as a scene */
-    [[nodiscard]] bool IsFolderAsset(FName Type) const;
-
     /** The types the registry knows */
     [[nodiscard]] const MAssetTypes& GetAssetTypes() const { return AssetTypes; }
 
@@ -111,8 +114,14 @@ private:
     /** Adds the assets of Directory; problems go to Problems */
     TResult<void> ScanFolder(FStringView Directory, FStringView Module, TArray<FString>& Problems);
 
-    /** True when Wanted names the asset at Path, by name or path, or by folder for a folder asset */
-    [[nodiscard]] static bool IsNamedBy(FStringView Path, bool bFolderAsset, FStringView Wanted);
+    /** True when Wanted names the asset at Path, by name or path */
+    [[nodiscard]] static bool IsNamedBy(FStringView Path, FStringView Wanted);
+
+    /** The project asset whose own folder, Content/<asset id>, holds Path; invalid when none does */
+    [[nodiscard]] FAssetId FindOwner(FStringView Path) const;
+
+    /** True when the asset file Path names another id or type than the scan found */
+    [[nodiscard]] bool HasNewHead(FStringView Path) const;
 
     /** The name of Type, a type no module registered, kept by the registry */
     [[nodiscard]] FName GetUnknownType(const FString& Type);
@@ -142,6 +151,6 @@ private: // Variables
     /** The files that changed, as the last PollChanges found them */
     TArray<FFileChange> ChangedFiles;
 
-    /** The assets whose source files changed, as the last PollChanges found them */
+    /** The assets whose files changed, as the last PollChanges found them */
     TArray<FAssetId> ChangedAssets;
 };

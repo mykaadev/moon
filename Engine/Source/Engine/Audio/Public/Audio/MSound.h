@@ -8,7 +8,7 @@
 class MSound final
 {
 public: // Functions
-    /** Reads the .wav or .ogg file at Path */
+    /** Reads the sound at Path: an asset file, or a .wav or .ogg file */
     [[nodiscard]] static TResult<TUniquePtr<MSound>> Load(FStringView Path);
 
     /** Frees the samples */
@@ -36,8 +36,8 @@ private:
     /** How many bytes one sample of every channel takes */
     [[nodiscard]] int32 GetFrameBytes() const;
 
-    /** Decodes the Ogg Vorbis file at Path into 16-bit samples */
-    [[nodiscard]] static TResult<TUniquePtr<MSound>> LoadOgg(FStringView Path);
+    /** Decodes Bytes, the Ogg Vorbis file at Path, into 16-bit samples */
+    [[nodiscard]] static TResult<TUniquePtr<MSound>> LoadOgg(TArrayView<const uint8> Bytes, FStringView Path);
 
     // The audio plays the samples
     friend class MAudio;

@@ -3,7 +3,7 @@
 #include "AssetsTestHelpers.h"
 #include "Jobs/MJobSystem.h"
 
-// A content folder with one triangle model, a fake image file and their .meta files
+// A content folder with one triangle model and a fake image, each an asset file
 class FAssetLoaderTest final
 {
 public: // Functions
@@ -11,9 +11,7 @@ public: // Functions
     FAssetLoaderTest()
     {
         WriteRock(1.0f);
-        Directory.WriteFile("Heights.png", "not an image");
-        Directory.WriteFile("Rock.gltf.meta", FString::Format("[Asset]\nId = \"{}\"\nType = \"Mesh\"\n", Rock));
-        Directory.WriteFile("Heights.png.meta", FString::Format("[Asset]\nId = \"{}\"\nType = \"Texture\"\n", Heights));
+        Directory.WriteAsset("Heights.asset", "Texture", Heights, "not an image");
         Registry = MAssetRegistry::Create(Directory.GetPath(), FAssetsTestTypes::Get()).StealValue();
     }
 
@@ -22,11 +20,15 @@ public: // Functions
     {
         MGltfTestModel Model;
         const int32 Positions = Model.AddFloats({Size, 0, 0, 0, Size, 0, 0, 0, Size}, 3);
-        (void)Model.Save(Directory.GetPath(), "Rock",
+        const FString Gltf = Model.Save(Directory.GetPath(), "Rock",
             FString::Format(R"("scene": 0, "scenes": [{{"nodes": [0]}}], "nodes": [{{"mesh": 0}}],
             "meshes": [{{"primitives": [{{"attributes": {{"POSITION": {}}}, "mode": 4}},
             {{"attributes": {{"POSITION": {}}}, "mode": 1}}]}}])",
                 Positions, Positions));
+
+        // The model's text goes into its asset file, and its data stays in Rock.bin beside it
+        Directory.WriteAsset("Rock.asset", "Mesh", Rock, *FFileSystem::ReadTextFile(Gltf));
+        REQUIRE(FFileSystem::DeleteFile(Gltf).IsOk());
     }
 
 public: // Variables
@@ -202,7 +204,7 @@ TEST_CASE("The loader reads a released mesh that still draws again when its file
 
     // A broken file fails once; the failure is kept, and a scene change forgets it
     Loader.ReleaseUnused();
-    Test.Directory.WriteFile("Rock.gltf", "not a model");
+    Test.Directory.WriteAsset("Rock.asset", "Mesh", Test.Rock, "not a model");
     REQUIRE(Loader.LoadMeshData(Test.Rock).IsError());
     Test.WriteRock(5.0f);
     CHECK(Loader.LoadMeshData(Test.Rock).IsError());

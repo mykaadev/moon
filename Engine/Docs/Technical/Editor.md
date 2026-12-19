@@ -260,7 +260,7 @@ After **Overwrite with My Changes** or **Discard Mine and Reload**, the undo his
 
 `Ctrl Z` and `Ctrl Y` undo and redo. Each tab has its own history.
 
-A deleted asset goes to the folder `Saved/Deleted` of the project. To get it back, click the Content Browser and press `Ctrl Z`. After a restart, move its files back by hand, together with the `.meta` file.
+A deleted asset goes to the folder `Saved/Deleted` of the project. To get it back, click the Content Browser and press `Ctrl Z`. After a restart, move its `.asset` file back by hand. A scene or prefab also has its id folder there.
 
 If the editor or the computer stops during a move, the next start takes the move back. No asset loses its id.
 

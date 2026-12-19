@@ -110,7 +110,7 @@ void FAssetThumbnails::ForgetChanged(MEditor& Editor)
     {
         for (const FAssetEntry& Entry : Editor.GetApplication().GetSubsystem<MAssetRegistry>().GetEntries())
         {
-            if (Entry.Type == FAudioAssetTypes::Sound && FPath::Normalize(Entry.SourcePath) == Change.Path)
+            if (Entry.Type == FAudioAssetTypes::Sound && FPath::Normalize(Entry.File) == Change.Path)
             {
                 Data.Sounds.Remove(Entry.Id);
                 Data.Waveforms.Remove(Entry.Id);

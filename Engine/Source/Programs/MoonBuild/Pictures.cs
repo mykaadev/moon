@@ -13,9 +13,11 @@ static class Pictures
         StartupInput Input = new(1, 0, 0, 0);
         Check(GdiplusStartup(out nint Token, in Input, 0), File);
         string Place = Path.Combine(Path.GetTempPath(), $"Icon-{Guid.NewGuid()}.png");
+        string Picked = Path.Combine(Path.GetTempPath(), $"Icon-{Guid.NewGuid()}-Picked");
         try
         {
-            Check(GdipLoadImageFromFile(Path.GetFullPath(File), out nint Picture), File);
+            System.IO.File.WriteAllBytes(Picked, ReadData(File));
+            Check(GdipLoadImageFromFile(Picked, out nint Picture), File);
             List<byte[]> Made = [.. Sizes.Select(Size => MakeIcon(Picture, Size, Place, File))];
             GdipDisposeImage(Picture);
             return Made;
@@ -23,8 +25,18 @@ static class Pictures
         finally
         {
             System.IO.File.Delete(Place);
+            System.IO.File.Delete(Picked);
             GdiplusShutdown(Token);
         }
+    }
+
+    /** The bytes after the line #~ data of the asset file File: the picture it holds */
+    static byte[] ReadData(string File)
+    {
+        byte[] Whole = System.IO.File.ReadAllBytes(File);
+        byte[] Mark = System.Text.Encoding.ASCII.GetBytes("#~ data\n");
+        int Found = Whole.AsSpan().IndexOf(Mark);
+        return Found < 0 ? Whole : Whole[(Found + Mark.Length)..];
     }
 
     static byte[] MakeIcon(nint Picture, int Size, string Place, string File)

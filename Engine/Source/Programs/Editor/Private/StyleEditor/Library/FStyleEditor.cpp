@@ -50,7 +50,7 @@ TResult<FString> FStyleEditor::Save(FStyleEditorData& Data, MEditor& Editor)
     TResult<void> Written = MAssetRegistry::CheckCanChange(*Entry);
     if (Written.IsOk() && Before.IsOk())
     {
-        Written = FFileEdits::Change(Editor.GetTransactions(), FString::Format("Change {}", Name), EChangeSource::Editor, Entry->SourcePath,
+        Written = FFileEdits::Change(Editor.GetTransactions(), FString::Format("Change {}", Name), EChangeSource::Editor, Entry->File,
             FWidgetFile::WriteStyles(Data.Set, FTomlNode::ReadComment(*Before)));
     }
 

@@ -1,7 +1,7 @@
 #include "Assets/MAssetLoader.h"
 
 #include "Assets/FAssetsAssetTypes.h"
-#include "Assets/Library/FAssetMetaFile.h"
+#include "Assets/Library/FAssetFile.h"
 #include "Assets/Library/FCookedFile.h"
 #include "Assets/MAssetRegistry.h"
 #include "FileSystem/Library/FFileSystem.h"
@@ -111,7 +111,7 @@ TResult<TSharedPtr<const FGrayImage>> MAssetLoader::LoadHeightMap(FAssetId Id)
     }
     if (Entry.Error.IsEmpty())
     {
-        const TResult<FString> Path = Registry.FindSourcePath(Id, FAssetsAssetTypes::Texture);
+        const TResult<FString> Path = Registry.FindFile(Id, FAssetsAssetTypes::Texture);
         TResult<FGrayImage> Read =
             Path.IsOk() ? FImageFile::LoadGray(Path.GetValue()) : TResult<FGrayImage>(Path.GetError());
         if (Read.IsOk())
@@ -272,7 +272,7 @@ void MAssetLoader::StartRead(FAssetId Id, FMeshEntry& Entry, bool bData, bool bI
     Read->bData = bData;
     Read->bImages = bImages;
     Entry.Read = Read;
-    const TResult<FString> Path = Registry.FindSourcePath(Id, FAssetsAssetTypes::Mesh);
+    const TResult<FString> Path = Registry.FindFile(Id, FAssetsAssetTypes::Mesh);
     if (Path.IsError())
     {
         Read->Error = Path.GetError().Message;
@@ -310,7 +310,7 @@ void MAssetLoader::ReadOnWorker(
     }
     if (Read.bData && !Read.Data.IsSet())
     {
-        TResult<FMeshData> Data = FGltfFile::Load(File, FAssetMetaFile::LoadOf(File).MeshImport.Scale);
+        TResult<FMeshData> Data = FGltfFile::Load(File, FAssetFile::LoadMetaOf(File).MeshImport.Scale);
         if (Data.IsError())
         {
             Read.Error = Data.GetError().Message;

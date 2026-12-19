@@ -1,6 +1,6 @@
 #include "Sprites/MSpriteSheets.h"
 
-#include "Assets/Library/FAssetMetaFile.h"
+#include "Assets/Library/FAssetFile.h"
 #include "Assets/MAssetRegistry.h"
 #include "Components/MComponentRegistry.h"
 #include "World/MSession.h"
@@ -56,7 +56,7 @@ const MSpriteSheets::FReadSheet& MSpriteSheets::Read(FAssetId Texture)
     FReadSheet New;
     if (const FAssetEntry* const Entry = Assets->FindAsset(Texture))
     {
-        New.Sheet = FAssetMetaFile::LoadOf(Entry->SourcePath).Sprites;
+        New.Sheet = FAssetFile::LoadMetaOf(Entry->File).Sprites;
     }
     for (int32 Index = 0; Index < New.Sheet.Pieces.Num(); ++Index)
     {

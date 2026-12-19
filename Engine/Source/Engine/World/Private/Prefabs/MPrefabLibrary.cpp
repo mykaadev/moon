@@ -1,5 +1,6 @@
 #include "Prefabs/MPrefabLibrary.h"
 
+#include "Assets/Library/FAssetFile.h"
 #include "Assets/MAssetRegistry.h"
 #include "Components/Data/Components.h"
 #include "Components/MComponentRegistry.h"
@@ -36,9 +37,15 @@ TResult<FString> MPrefabLibrary::GetFile(FAssetId Prefab) const
     }
     if (Entry->Type != FWorldAssetTypes::Prefab && Entry->Type != FWorldAssetTypes::Scene)
     {
-        return MakeError("'{}' is neither a prefab nor a scene.", Entry->SourcePath);
+        return MakeError("'{}' is neither a prefab nor a scene.", Entry->File);
     }
-    return Entry->SourcePath;
+    return Entry->File;
+}
+
+TResult<FString> MPrefabLibrary::GetEntitiesDirectory(FAssetId Prefab) const
+{
+    ENGINE_RETURN_IF_ERROR(GetFile(Prefab));
+    return FScene::GetEntitiesDirectory(*Assets, *Assets->FindAsset(Prefab));
 }
 
 bool MPrefabLibrary::IsScene(FAssetId Prefab) const
@@ -75,7 +82,9 @@ TResult<void> MPrefabLibrary::Read(FAssetId Prefab, FLoadedPrefab& Into)
 {
     const TResult<FString> File = GetFile(Prefab);
     ENGINE_RETURN_IF_ERROR(File);
-    const TResult<TArray<FString>> Texts = FScene::ReadObjectFiles(*File);
+    const TResult<FString> EntityFolder = GetEntitiesDirectory(Prefab);
+    ENGINE_RETURN_IF_ERROR(EntityFolder);
+    const TResult<TArray<FString>> Texts = FScene::ReadObjectTexts(*EntityFolder);
     ENGINE_RETURN_IF_ERROR(Texts);
 
     // The objects, with the instances among them made through this library
@@ -210,7 +219,7 @@ void MPrefabLibrary::OnFrame([[maybe_unused]] float DeltaTime)
 {
     for (const FFileChange& Change : Assets->GetChangedFiles())
     {
-        if (Change.Path.EndsWith(".toml") || Change.Path.EndsWith(".prefab") || Change.Path.EndsWith(".scene"))
+        if (FScene::IsEntityFile(Change.Path) || FAssetFile::IsAssetPath(Change.Path))
         {
             if (OnFilesChanged)
             {

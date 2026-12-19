@@ -78,7 +78,7 @@ The reports go into a new folder in `Saved/Benchmarks`.
 
 ## Add a scene
 
-1. In the editor, save a new scene as `Content/Scenes/<Feature>/<Name>/<Name>.scene`.
+1. In the editor, save a new scene as `Content/Scenes/<Feature>/<Name>`.
 2. Add a camera with a **Free Camera** behavior.
 3. Add an entity with a **Stress Grid** behavior, and set its mesh and count.
 

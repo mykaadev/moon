@@ -74,7 +74,7 @@ TResult<FString> FInputEditor::Save(FInputEditorData& Data, MEditor& Editor, FSt
         return MakeError("The asset is gone.");
     }
     const FString Name = MAssetRegistry::GetDisplayName(*Entry);
-    const FString Path = Entry->SourcePath;
+    const FString Path = Entry->File;
     const FString After = FInputActionFile::Write(Data.Set, Data.Comment);
     TResult<void> Saved = MAssetRegistry::CheckCanChange(*Entry);
     if (const TResult<FInputActionSet> Checked = FInputActionFile::Parse(After, Name); Saved.IsOk() && Checked.IsError())

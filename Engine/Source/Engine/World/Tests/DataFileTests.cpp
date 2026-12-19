@@ -1,4 +1,5 @@
 #include "Assets/FAssetsAssetTypes.h"
+#include "Assets/Library/FAssetFile.h"
 #include "Assets/MAssetRegistry.h"
 #include "Assets/MAssetTypes.h"
 #include "Components/MComponentRegistry.h"
@@ -26,16 +27,18 @@ struct FDataTestItem final
 TEST_CASE("A data file is read once into its struct, and again after it changed")
 {
     const FString Directory = FPath::Combine(FFileSystem::GetTempDirectory(), FString::Format("MoonDataTest-{}", FGuid::NewGuid()));
-    const auto WriteFile = [&Directory](FStringView Name, FStringView Text)
+    const auto WriteFile = [&Directory](FStringView Name, const FAssetId& Id, FStringView Text)
     {
-        REQUIRE(FFileSystem::WriteTextFile(FPath::Combine(Directory, Name), Text).IsOk());
+        FAssetMeta Meta;
+        Meta.Id = Id;
+        Meta.Type = "Data";
+        REQUIRE(FFileSystem::CreateDirectories(Directory).IsOk());
+        REQUIRE(FAssetFile::Save(FPath::Combine(Directory, Name), Meta, Text).IsOk());
     };
     const FAssetId Id = FAssetId::New();
     const FAssetId Broken = FAssetId::New();
-    WriteFile("Iron.toml", "[DataTestItem]\nPrice = 25\nNames = [\"Iron\", \"Ore\"]\n");
-    WriteFile("Iron.toml.meta", FString::Format("[Asset]\nId = \"{}\"\nType = \"Data\"\n", Id));
-    WriteFile("Bad.toml", "[Other]\nPrice = 25\n");
-    WriteFile("Bad.toml.meta", FString::Format("[Asset]\nId = \"{}\"\nType = \"Data\"\n", Broken));
+    WriteFile("Iron.asset", Id, "[DataTestItem]\nPrice = 25\nNames = [\"Iron\", \"Ore\"]\n");
+    WriteFile("Bad.asset", Broken, "[Other]\nPrice = 25\n");
     MAssetTypes AssetTypes;
     FAssetsAssetTypes::Register(AssetTypes);
     const TUniquePtr<MAssetRegistry> Registry = MAssetRegistry::Create(Directory, AssetTypes).StealValue();
@@ -53,7 +56,7 @@ TEST_CASE("A data file is read once into its struct, and again after it changed"
     CHECK(Library.Find<FDataTestItem>(Broken) == nullptr);
 
     // The library forgets what the registry says changed
-    WriteFile("Iron.toml", "[DataTestItem]\nPrice = 4000\n");
+    WriteFile("Iron.asset", Id, "[DataTestItem]\nPrice = 4000\n");
     for (int32 Try = 0; Try < 500 && !Registry->GetChangedAssets().Contains(Id); ++Try)
     {
         FSystem::Sleep(0.01);

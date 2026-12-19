@@ -1,7 +1,7 @@
 #include "SpriteEditor/Library/FSpriteEditor.h"
 
 #include "Application/MApplication.h"
-#include "Assets/Library/FAssetMetaFile.h"
+#include "Assets/Library/FAssetFile.h"
 #include "Assets/MAssetRegistry.h"
 #include "Commands/MCommandArguments.h"
 #include "Common/Library/FAssetMetaEdits.h"
@@ -23,7 +23,7 @@ static constexpr float SmallestDrawn = 2.0f;
 void FSpriteEditor::Read(FSpriteEditorData& Data, MEditor& Editor)
 {
     const FAssetEntry* const Entry = Editor.GetApplication().GetSubsystem<MAssetRegistry>().FindAsset(Data.Asset);
-    Data.Sheet = Entry != nullptr ? FAssetMetaFile::LoadOf(Entry->SourcePath).Sprites : FSpriteSheet();
+    Data.Sheet = Entry != nullptr ? FAssetFile::LoadMetaOf(Entry->File).Sprites : FSpriteSheet();
     Data.bChanged = false;
     Data.Drag = ESpriteDrag::None;
     Data.Image = nullptr;
@@ -71,7 +71,7 @@ TResult<void> FSpriteEditor::ReadImage(FSpriteEditorData& Data, MEditor& Editor)
     {
         return MakeError("The asset is gone.");
     }
-    TResult<FImage> Loaded = FImageFile::Load(Entry->SourcePath);
+    TResult<FImage> Loaded = FImageFile::Load(Entry->File);
     ENGINE_RETURN_IF_ERROR(Loaded);
     Data.Image = MakeShared<FImage>(Loaded.StealValue());
     return {};

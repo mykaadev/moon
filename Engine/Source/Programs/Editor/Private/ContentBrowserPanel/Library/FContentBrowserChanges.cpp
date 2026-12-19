@@ -185,9 +185,7 @@ TResult<FString> FContentBrowserSteps::ShowInFileManager(const FContentBrowserDa
     const MAssetRegistry& Registry = Editor.GetApplication().GetSubsystem<MAssetRegistry>();
     if (const FAssetEntry* const Entry = Registry.FindAsset(Data.Selected))
     {
-        const FString Directory = FPath::GetDirectory(Entry->SourcePath);
-        ENGINE_RETURN_IF_ERROR(
-            FPlatformShell::OpenFile(Registry.IsFolderAsset(Entry->Type) ? FPath::GetDirectory(Directory) : Directory));
+        ENGINE_RETURN_IF_ERROR(FPlatformShell::OpenFile(FPath::GetDirectory(Entry->File)));
         return FString();
     }
 

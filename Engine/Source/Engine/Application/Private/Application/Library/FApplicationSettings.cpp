@@ -2,9 +2,9 @@
 
 #include "Application/Data/FApplicationDesc.h"
 #include "Assets/FAssetsAssetTypes.h"
+#include "Assets/Library/FAssetFile.h"
 #include "Assets/MAssetRegistry.h"
 #include "DataFiles/Library/FDataFiles.h"
-#include "FileSystem/Library/FFileSystem.h"
 #include "FileSystem/Library/FPath.h"
 #include "Platform/Library/FPlatformPaths.h"
 #include "Reflection/Library/FReflection.h"
@@ -94,9 +94,9 @@ TResult<const FStructInfo*> FApplicationSettings::FindGameSettingsStruct(const M
     {
         return MakeError("The project names no game settings file.");
     }
-    const TResult<FString> File = Registry.FindSourcePath(GameSettings, FAssetsAssetTypes::Data);
+    const TResult<FString> File = Registry.FindFile(GameSettings, FAssetsAssetTypes::Data);
     ENGINE_RETURN_IF_ERROR(File);
-    const TResult<FString> Text = FFileSystem::ReadTextFile(File.GetValue());
+    const TResult<FString> Text = FAssetFile::LoadText(File.GetValue());
     ENGINE_RETURN_IF_ERROR(Text);
     return FDataFiles::FindStruct(Types, *Text, *File);
 }
@@ -107,9 +107,9 @@ TResult<void> FApplicationSettings::ReadGameSettings(const MAssetRegistry& Regis
     {
         return MakeError("The project names no game settings file.");
     }
-    const TResult<FString> File = Registry.FindSourcePath(GameSettings, FAssetsAssetTypes::Data);
+    const TResult<FString> File = Registry.FindFile(GameSettings, FAssetsAssetTypes::Data);
     ENGINE_RETURN_IF_ERROR(File);
-    const TResult<FString> Text = FFileSystem::ReadTextFile(File.GetValue());
+    const TResult<FString> Text = FAssetFile::LoadText(File.GetValue());
     ENGINE_RETURN_IF_ERROR(Text);
     return FDataFiles::Read(Struct, OutValues, *Text, *File);
 }
@@ -120,9 +120,9 @@ TResult<void> FApplicationSettings::WriteGameSettings(const MAssetRegistry& Regi
     {
         return MakeError("The project names no game settings file.");
     }
-    const TResult<FString> File = Registry.FindSourcePath(GameSettings, FAssetsAssetTypes::Data);
+    const TResult<FString> File = Registry.FindFile(GameSettings, FAssetsAssetTypes::Data);
     ENGINE_RETURN_IF_ERROR(File);
     ENGINE_RETURN_IF_ERROR(MAssetRegistry::CheckCanChange(*Registry.FindAsset(GameSettings)));
-    const TResult<FString> Before = FFileSystem::ReadTextFile(*File);
-    return FFileSystem::WriteTextFile(*File, FDataFiles::Write(Struct, Values, Before.IsOk() ? FStringView(*Before) : FStringView()));
+    const TResult<FString> Before = FAssetFile::LoadText(*File);
+    return FAssetFile::SaveData(*File, FDataFiles::Write(Struct, Values, Before.IsOk() ? FStringView(*Before) : FStringView()));
 }

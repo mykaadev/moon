@@ -26,9 +26,6 @@ public: // Functions
     /** The move that puts the files at Source in Saved/Deleted, under the same path and a free name */
     [[nodiscard]] static FAssetMove MakeDelete(FStringView Source, EAssetMoveType Type, const FAuthoringCommandContext& Context);
 
-    /** How the files of an asset of the type Type move */
-    [[nodiscard]] static EAssetMoveType GetMoveType(FName Type, const FAuthoringCommandContext& Context);
-
     /** Fails when Path, or a file under it, is open in a tab, whose document would keep the old path */
     [[nodiscard]] static TResult<void> CheckNotOpen(FStringView Path, EAssetMoveType Type, const FAuthoringCommandContext& Context);
 
@@ -53,9 +50,6 @@ private: // Functions
 
     /** Moves the files from Before to After, which CheckMove allowed; Fail can undo a half move */
     [[nodiscard]] static TResult<void> MoveOne(const FAssetMove& Move);
-
-    /** Moves the file at From and its .meta to To */
-    [[nodiscard]] static TResult<void> MoveWithMeta(FStringView From, FStringView To);
 
     /** Takes the latest change of From to the other list, back or forth with bRedo */
     [[nodiscard]] static TResult<FCommandResult> Replay(bool bRedo, const FAuthoringCommandContext& Context);

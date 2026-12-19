@@ -3,29 +3,29 @@ scene.open --scene=Scenes/Rendering/LightReference
 asset.duplicate --asset=Materials/Bricks --folder=Content/Trial
 asset.open Trial/Bricks
 script.wait --frames=10
-script.expect --asset=Trial/Bricks.material --holds=Tiling = 2.0
+script.expect --asset=Trial/Bricks --holds=Tiling = 2.0
 
 # Tiling: a typed value is saved, and undo brings the old one back
-script.mouse --panel=Asset.Trial/Bricks.material --at=1328,516 --do=double
+script.mouse --panel=Asset.Trial/Bricks --at=1328,516 --do=double
 script.wait --frames=4
 script.key Ctrl A
 script.type 4
 script.key Return
 script.wait --frames=10
-script.expect --asset=Trial/Bricks.material --holds=Tiling = 4
-capture.screenshot --file=MaterialEditor/Tiled.png --panel=Asset.Trial/Bricks.material
+script.expect --asset=Trial/Bricks --holds=Tiling = 4
+capture.screenshot --file=MaterialEditor/Tiled.png --panel=Asset.Trial/Bricks
 edit.undo
 script.wait --frames=10
-script.expect --asset=Trial/Bricks.material --holds=Tiling = 2.0
+script.expect --asset=Trial/Bricks --holds=Tiling = 2.0
 
 # On a cube over squares, with only the values the material changes
-script.mouse --panel=Asset.Trial/Bricks.material --at=138,38
+script.mouse --panel=Asset.Trial/Bricks --at=138,38
 script.wait --frames=4
-script.mouse --panel=Asset.Trial/Bricks.material --at=1360,38
+script.mouse --panel=Asset.Trial/Bricks --at=1360,38
 script.wait --frames=4
-script.mouse --panel=Asset.Trial/Bricks.material --at=1410,101
+script.mouse --panel=Asset.Trial/Bricks --at=1410,101
 script.wait --frames=4
-script.mouse --panel=Asset.Trial/Bricks.material --at=1141,234
+script.mouse --panel=Asset.Trial/Bricks --at=1141,234
 script.wait --frames=10
-capture.screenshot --file=MaterialEditor/Cube.png --panel=Asset.Trial/Bricks.material
+capture.screenshot --file=MaterialEditor/Cube.png --panel=Asset.Trial/Bricks
 folder.delete --folder=Content/Trial --force

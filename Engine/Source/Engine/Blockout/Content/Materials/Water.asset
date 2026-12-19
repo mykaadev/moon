@@ -1,0 +1,7 @@
+[Asset]
+Id = "2042e6d9-5667-4a72-96cd-59326edd4cee"
+Type = "Material"
+#~ data
+[Material]
+BasedOn = "9e311ed3-c9b1-416f-9074-aee744207418"
+Color = "#5AA5D6FF"

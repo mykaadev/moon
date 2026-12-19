@@ -1,0 +1,9 @@
+[Asset]
+Id = "665f1125-a298-421f-a1be-20f834093f17"
+Type = "Data"
+#~ data
+[SandboxItem]
+Title = "Moon Crystal"
+Price = 120
+Rarity = "Legendary"
+Icon = "5edd062f-6bd5-4928-adda-84358982d807"

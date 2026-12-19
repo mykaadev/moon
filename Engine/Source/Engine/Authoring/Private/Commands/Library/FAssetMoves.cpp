@@ -1,6 +1,6 @@
 #include "Commands/Library/FAssetMoves.h"
 
-#include "Assets/Library/FAssetMetaFile.h"
+#include "Assets/Library/FAssetFile.h"
 #include "Commands/Library/FAssetChangeFile.h"
 #include "FileSystem/Library/FFileSystem.h"
 #include "FileSystem/Library/FPath.h"
@@ -58,20 +58,11 @@ FError FAssetMoves::Fail(const FError& Error, const FAuthoringCommandContext& Co
 
 FAssetMove FAssetMoves::MakeDelete(FStringView Source, EAssetMoveType Type, const FAuthoringCommandContext& Context)
 {
-    // What is moved: the file, or the folder that holds a scene's file
-    const bool bFolderAsset = Type == EAssetMoveType::FolderAsset;
-    const FString Free = FAssetChangeFile::FindDeletedPath(Context.Assets->GetContentDirectory(),
-        bFolderAsset ? FPath::GetDirectory(Source) : FString(Source), Type == EAssetMoveType::File);
     FAssetMove Move;
     Move.Before = FString(Source);
-    Move.After = bFolderAsset ? FPath::Combine(Free, FPath::GetFileName(Source)) : Free;
+    Move.After = FAssetChangeFile::FindDeletedPath(Context.Assets->GetContentDirectory(), Source, Type == EAssetMoveType::File);
     Move.Type = Type;
     return Move;
-}
-
-EAssetMoveType FAssetMoves::GetMoveType(FName Type, const FAuthoringCommandContext& Context)
-{
-    return Context.Assets->IsFolderAsset(Type) ? EAssetMoveType::FolderAsset : EAssetMoveType::File;
 }
 
 TResult<void> FAssetMoves::CheckNotOpen(
@@ -205,18 +196,16 @@ TResult<void> FAssetMoves::MoveAll(
 
 TResult<void> FAssetMoves::CheckMove(const FAssetMove& Move)
 {
-    const bool bFolderAsset = Move.Type == EAssetMoveType::FolderAsset;
-    const FString Moved = bFolderAsset ? FPath::GetDirectory(Move.Before) : Move.Before;
-    const FString Target = bFolderAsset ? FPath::GetDirectory(Move.After) : Move.After;
+    const FString& Moved = Move.Before;
+    const FString& Target = Move.After;
     if (!FFileSystem::Exists(Moved))
     {
         return MakeError("There is nothing at '{}' any more.", Moved);
     }
 
     // A name that changes only its capitals is the same file to the disk
-    const bool bFile = Move.Type == EAssetMoveType::File;
     const bool bSame = FPath::Normalize(Moved).Equals(FPath::Normalize(Target), ECaseSensitivity::Insensitive);
-    if (!bSame && (FFileSystem::Exists(Target) || (bFile && FFileSystem::Exists(FAssetMetaFile::GetMetaPath(Target)))))
+    if (!bSame && FFileSystem::Exists(Target))
     {
         return MakeError("'{}' exists already.", Target);
     }
@@ -225,25 +214,9 @@ TResult<void> FAssetMoves::CheckMove(const FAssetMove& Move)
 
 TResult<void> FAssetMoves::MoveOne(const FAssetMove& Move)
 {
-    // A scene moves as its folder, whose file and .meta then take the new name
-    const bool bFolderAsset = Move.Type == EAssetMoveType::FolderAsset;
-    const FString Moved = bFolderAsset ? FPath::GetDirectory(Move.Before) : Move.Before;
-    const FString Target = bFolderAsset ? FPath::GetDirectory(Move.After) : Move.After;
-    ENGINE_RETURN_IF_ERROR(FFileSystem::CreateDirectories(FPath::GetDirectory(Target)));
-    if (Move.Type == EAssetMoveType::File)
-    {
-        return MoveWithMeta(Moved, Target);
-    }
-    ENGINE_RETURN_IF_ERROR(FFileSystem::Move(Moved, Target));
-    const FString File = FPath::GetFileName(Move.Before);
-    return !bFolderAsset || File == FPath::GetFileName(Move.After) ? TResult<void>()
-                                                                   : MoveWithMeta(FPath::Combine(Target, File), Move.After);
-}
-
-TResult<void> FAssetMoves::MoveWithMeta(FStringView From, FStringView To)
-{
-    ENGINE_RETURN_IF_ERROR(FFileSystem::Move(From, To));
-    return FFileSystem::Move(FAssetMetaFile::GetMetaPath(From), FAssetMetaFile::GetMetaPath(To));
+    // An asset is one file, so it moves alone
+    ENGINE_RETURN_IF_ERROR(FFileSystem::CreateDirectories(FPath::GetDirectory(Move.After)));
+    return FFileSystem::Move(Move.Before, Move.After);
 }
 
 void FAssetMoves::Remember(FAssetChange Change, const FAuthoringCommandContext& Context)

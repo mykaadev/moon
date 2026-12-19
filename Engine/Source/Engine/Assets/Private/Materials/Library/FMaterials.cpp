@@ -1,5 +1,6 @@
 #include "Materials/Library/FMaterials.h"
 
+#include "Assets/Library/FAssetFile.h"
 #include "Assets/MAssetRegistry.h"
 #include "FileSystem/Library/FFileSystem.h"
 #include "Meshes/MeshesTypes.h"
@@ -78,11 +79,11 @@ TResult<FMaterial> FMaterials::Save(
     ENGINE_RETURN_IF_ERROR(Before);
     const FAssetEntry& Entry = *Registry.FindAsset(Id);
     ENGINE_RETURN_IF_ERROR(MAssetRegistry::CheckCanChange(Entry));
-    ENGINE_RETURN_IF_ERROR(FFileSystem::WriteTextFile(Entry.SourcePath, Write(Material, Base)));
+    ENGINE_RETURN_IF_ERROR(FAssetFile::SaveData(Entry.File, Write(Material, Base)));
     TResult<FMaterial> Saved = Load(Registry, Id);
     if (Saved.IsError())
     {
-        ENGINE_RETURN_IF_ERROR(FFileSystem::WriteTextFile(Entry.SourcePath, Before.GetValue()));
+        ENGINE_RETURN_IF_ERROR(FAssetFile::SaveData(Entry.File, Before.GetValue()));
     }
     return Saved;
 }

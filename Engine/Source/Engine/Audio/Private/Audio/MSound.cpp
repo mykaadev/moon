@@ -1,6 +1,6 @@
 #include "Audio/MSound.h"
 
-#include "FileSystem/Library/FFileSystem.h"
+#include "Assets/Library/FAssetFile.h"
 #include "Misc/Library/FMemory.h"
 
 #include <SDL3/SDL.h>
@@ -15,29 +15,31 @@ static constexpr float LevelSeconds = 0.03f;
 
 TResult<TUniquePtr<MSound>> MSound::Load(FStringView Path)
 {
-    if (Path.EndsWith(".ogg", ECaseSensitivity::Insensitive))
+    // An asset file holds the sound's file; an Ogg file starts with OggS
+    const TResult<TArray<uint8>> Bytes = FAssetFile::ReadBytes(Path);
+    ENGINE_RETURN_IF_ERROR(Bytes);
+    if (Bytes->Num() >= 4 && FStringView(reinterpret_cast<const char*>(Bytes->GetData()), 4) == "OggS")
     {
-        return LoadOgg(Path);
+        return LoadOgg(Bytes.GetValue(), Path);
     }
     SDL_AudioSpec Spec;
     Uint8* Samples = nullptr;
     Uint32 ByteCount = 0;
-    if (!SDL_LoadWAV(FString(Path).GetCStr(), &Spec, &Samples, &ByteCount))
+    SDL_IOStream* const Stream = SDL_IOFromConstMem(Bytes->GetData(), static_cast<size_t>(Bytes->Num()));
+    if (Stream == nullptr || !SDL_LoadWAV_IO(Stream, true, &Spec, &Samples, &ByteCount))
     {
         return MakeError("The sound '{}' cannot be read: {}", Path, SDL_GetError());
     }
     return TUniquePtr<MSound>(new MSound(Samples, ByteCount, static_cast<int32>(Spec.format), Spec.channels, Spec.freq));
 }
 
-TResult<TUniquePtr<MSound>> MSound::LoadOgg(FStringView Path)
+TResult<TUniquePtr<MSound>> MSound::LoadOgg(TArrayView<const uint8> Bytes, FStringView Path)
 {
     // The whole file decodes at once into 16-bit samples, which SDL's memory then keeps
-    const TResult<TArray<uint8>> Bytes = FFileSystem::ReadBinaryFile(Path);
-    ENGINE_RETURN_IF_ERROR(Bytes);
     int Channels = 0;
     int SampleRate = 0;
     short* Decoded = nullptr;
-    const int Frames = stb_vorbis_decode_memory(Bytes->GetData(), Bytes->Num(), &Channels, &SampleRate, &Decoded);
+    const int Frames = stb_vorbis_decode_memory(Bytes.GetData(), Bytes.Num(), &Channels, &SampleRate, &Decoded);
     if (Frames <= 0 || Decoded == nullptr)
     {
         std::free(Decoded);

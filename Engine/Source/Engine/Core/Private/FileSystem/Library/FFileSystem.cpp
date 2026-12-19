@@ -65,6 +65,35 @@ TResult<FString> FFileSystem::ReadTextFile(FStringView Path)
     return FString(MoveTemp(Contents));
 }
 
+TResult<FString> FFileSystem::ReadTextFileUntil(FStringView Path, FStringView Mark)
+{
+    std::ifstream File(FStdPathConversion::ToStdPath(Path), std::ios::binary);
+    if (!File)
+    {
+        return MakeError("Cannot open '{}' for reading. Make sure that the file exists.", Path);
+    }
+
+    // Line by line, so a large file is read only up to its mark
+    const std::string_view Wanted(Mark.GetData(), static_cast<size_t>(Mark.Len()));
+    std::string Contents;
+    std::string Line;
+    while (std::getline(File, Line))
+    {
+        const std::string_view Trimmed = !Line.empty() && Line.back() == '\r' ? std::string_view(Line).substr(0, Line.size() - 1) : std::string_view(Line);
+        if (Trimmed == Wanted)
+        {
+            break;
+        }
+        Contents += Line;
+        Contents += '\n';
+    }
+    if (File.bad())
+    {
+        return MakeError("Cannot read '{}'.", Path);
+    }
+    return FString(MoveTemp(Contents));
+}
+
 TResult<TArray<uint8>> FFileSystem::ReadBinaryFile(FStringView Path)
 {
     std::ifstream File(FStdPathConversion::ToStdPath(Path), std::ios::binary | std::ios::ate);

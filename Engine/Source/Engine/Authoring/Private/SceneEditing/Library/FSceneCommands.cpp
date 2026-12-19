@@ -77,7 +77,7 @@ TResult<FString> FSceneCommands::FindFile(FStringView Text, FName Type, const FA
     const TResult<FAssetEntry> Entry = Context.Assets->Resolve(Text, Type);
     ENGINE_RETURN_IF_ERROR(Entry);
     ENGINE_RETURN_IF_ERROR(MAssetRegistry::CheckCanChange(*Entry));
-    return Entry->SourcePath;
+    return Entry->File;
 }
 
 TResult<FCommandResult> FSceneCommands::New(

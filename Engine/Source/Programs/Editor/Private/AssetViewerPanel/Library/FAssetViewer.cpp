@@ -3,7 +3,7 @@
 #include "Application/MApplication.h"
 #include "AssetEditors/UI/SAssetFields.h"
 #include "Assets/FAssetsAssetTypes.h"
-#include "Assets/Library/FAssetMetaFile.h"
+#include "Assets/Library/FAssetFile.h"
 #include "Assets/MAssetLoader.h"
 #include "Assets/MAssetRegistry.h"
 #include "Audio/FAudioAssetTypes.h"
@@ -27,6 +27,7 @@
 #include "Rendering/MRenderAssets.h"
 #include "Rendering/MTexture.h"
 #include "SceneEditing/MSceneDocument.h"
+#include "Scenes/Library/FScene.h"
 #include "Thumbnails/Library/FAssetThumbnails.h"
 #include "Transactions/Library/FFileEdits.h"
 #include "Transactions/MTransactions.h"
@@ -88,7 +89,7 @@ void FAssetViewer::Open(FAssetViewerData& Data, MEditor& Editor, const FAssetEnt
     Data.Asset = Entry.Id;
     Data.Type = Entry.Type;
     Data.Fields.bReadOnly = MAssetRegistry::CheckCanChange(Entry).IsError();
-    Data.FileBytes = FFileSystem::GetFileSize(Entry.SourcePath);
+    Data.FileBytes = FFileSystem::GetFileSize(Entry.File);
     Data.Users = FAssetCommands::FindUsers(Entry.Id, Editor.GetAuthoringContext());
     Data.ReferencesAt = Editor.GetTransactions().GetChangeCount();
     ReadImport(Data, Editor);
@@ -116,7 +117,7 @@ void FAssetViewer::Open(FAssetViewerData& Data, MEditor& Editor, const FAssetEnt
 void FAssetViewer::ReadImport(FAssetViewerData& Data, MEditor& Editor)
 {
     const FAssetEntry* const Entry = Editor.GetApplication().GetSubsystem<MAssetRegistry>().FindAsset(Data.Asset);
-    Data.Meta = Entry != nullptr ? FAssetMetaFile::LoadOf(Entry->SourcePath) : FAssetMeta();
+    Data.Meta = Entry != nullptr ? FAssetFile::LoadMetaOf(Entry->File) : FAssetMeta();
     Data.bImportChanged = false;
 }
 
@@ -185,7 +186,7 @@ void FAssetViewer::ReadMaterial(FAssetViewerData& Data, MEditor& Editor)
         return;
     }
     Data.Material = Own;
-    Data.FileBytes = FFileSystem::GetFileSize(Registry.FindAsset(Data.Asset)->SourcePath);
+    Data.FileBytes = FFileSystem::GetFileSize(Registry.FindAsset(Data.Asset)->File);
     const TResult<FMaterial> Base = Own.BasedOn.IsValid() ? FMaterials::Load(Registry, Own.BasedOn) : TResult<FMaterial>(FMaterial());
     const TResult<FMaterial> Whole = FMaterials::Load(Registry, Data.Asset);
     if (Base.IsOk() && Whole.IsOk())
@@ -218,7 +219,7 @@ TResult<FString> FAssetViewer::SaveMaterial(FAssetViewerData& Data, MEditor& Edi
     if (const TResult<FString> After = Registry.LoadText(Data.Asset, FAssetsAssetTypes::Material); Before.IsOk() && After.IsOk())
     {
         FFileEdit Edit;
-        Edit.Path = Registry.FindAsset(Data.Asset)->SourcePath;
+        Edit.Path = Registry.FindAsset(Data.Asset)->File;
         Edit.Before = *Before;
         Edit.After = *After;
         FFileEdits::Record(Editor.GetTransactions(), FString::Format("Change {}", GetTitle(Data, Editor)), EChangeSource::Editor, {Edit});
@@ -499,12 +500,12 @@ TResult<FString> FAssetViewer::RunAssetMenuItem(const FAssetViewerData& Data, ME
         SUI::CopyToClipboard(Registry.GetDisplayPath(*Entry));
         return FString("Copied the path.");
     case EAssetViewerAction::ShowInFileManager:
-        ENGINE_RETURN_IF_ERROR(FPlatformShell::OpenFile(FPath::GetDirectory(Entry->SourcePath)));
+        ENGINE_RETURN_IF_ERROR(FPlatformShell::OpenFile(FPath::GetDirectory(Entry->File)));
         break;
     case EAssetViewerAction::OpenInApp:
         // The other program could save over it
         ENGINE_RETURN_IF_ERROR(MAssetRegistry::CheckCanChange(*Entry));
-        ENGINE_RETURN_IF_ERROR(FPlatformShell::OpenFile(Entry->SourcePath));
+        ENGINE_RETURN_IF_ERROR(FPlatformShell::OpenFile(Entry->File));
         break;
     }
     return FString();
@@ -566,7 +567,7 @@ void FAssetViewer::Refresh(FAssetViewerData& Data, MEditor& Editor)
         return;
     }
     Data.ReferencesAt = Changes;
-    Data.FileBytes = FFileSystem::GetFileSize(Entry->SourcePath);
+    Data.FileBytes = FFileSystem::GetFileSize(Entry->File);
     Data.Users = FAssetCommands::FindUsers(Data.Asset, Editor.GetAuthoringContext());
 }
 
@@ -807,7 +808,7 @@ FAssetFactSectionView FAssetViewer::MakeUsers(const FAssetViewerData& Data, MEdi
     for (int32 Index = 0; Index < Users.Facts.Num(); ++Index)
     {
         FAssetFactView& User = Users.Facts[Index];
-        const FString Uses = Assets.IsFolderAsset(User.UserType) ? FString::FormatCount(Counts[Index], "entity", "entities")
+        const FString Uses = FScene::HoldsObjects(User.UserType) ? FString::FormatCount(Counts[Index], "entity", "entities")
                                                                  : FString::FormatCount(Counts[Index], "field", "fields");
         User.Tooltip = FString::Format("Open {} ({}){}{}", User.Value, Assets.GetLabel(User.UserType), FEditorText::Separator, Uses);
     }

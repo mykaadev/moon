@@ -142,6 +142,9 @@ public: // Functions
 private: // Variables
     /** The parsed file, or null before Open */
     struct cgltf_data* Data = nullptr;
+
+    /** The file's bytes, which the parsed file points into */
+    TArray<uint8> Bytes;
 };
 
 // The steps that read a parsed glTF file into a mesh

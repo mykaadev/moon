@@ -14,6 +14,9 @@ struct FFileEdit final
 
     /** Its text after it */
     FString After;
+
+    /** True when the text is an asset file's head, else its data; a file of another kind is whole */
+    bool bHead = false;
 };
 
 // A part of a change that lies outside the world, such as files that a command wrote

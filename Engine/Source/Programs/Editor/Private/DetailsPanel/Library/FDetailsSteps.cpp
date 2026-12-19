@@ -346,7 +346,7 @@ TOptional<FMenuItem> FDetailsSteps::GetPrefabItem(
     {
         return {};
     }
-    const FString Label = FString::Format("Revert to {}", FPath::GetBaseFileName(Prefab->SourcePath));
+    const FString Label = FString::Format("Revert to {}", FPath::GetBaseFileName(Prefab->File));
     if (FReflection::IsEqual(*Target.Property, Target.Object, PrefabValue->Object))
     {
         return FMenus::Unavailable(Label, "It already has that value.");

@@ -4,14 +4,14 @@ scene.open --scene=Scenes/Rendering/LightReference
 asset.open Terrain/Tint
 script.wait --frames=3
 script.expect --entity=Tint --missing
-capture.screenshot --file=OpenAsset/Texture.png --panel=Asset.Terrain/Tint.png
-asset.open --asset=Sounds/Hit.wav
-asset.open --asset=Input/Sandbox.input
+capture.screenshot --file=OpenAsset/Texture.png --panel=Asset.Terrain/Tint
+asset.open --asset=Sounds/Hit
+asset.open --asset=Input/Sandbox
 script.wait --frames=3
-capture.screenshot --file=OpenAsset/Input.png --panel=Asset.Input/Sandbox.input
+capture.screenshot --file=OpenAsset/Input.png --panel=Asset.Input/Sandbox
 asset.open Blockout/Materials/Danger
 script.wait --frames=5
-capture.screenshot --file=OpenAsset/Material.png --panel=Asset.Materials/Danger.material
+capture.screenshot --file=OpenAsset/Material.png --panel=Asset.Materials/Danger
 asset.open Meshes/CellCard
 script.wait --frames=5
 script.expect --entity=CellCard --missing

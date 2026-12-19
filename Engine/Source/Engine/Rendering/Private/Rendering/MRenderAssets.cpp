@@ -1,7 +1,7 @@
 #include "Rendering/MRenderAssets.h"
 
 #include "Assets/FAssetsAssetTypes.h"
-#include "Assets/Library/FAssetMetaFile.h"
+#include "Assets/Library/FAssetFile.h"
 #include "Assets/MAssetLoader.h"
 #include "Assets/MAssetRegistry.h"
 #include "Components/MComponentRegistry.h"
@@ -83,12 +83,12 @@ TResult<TSharedPtr<MTexture>> MRenderAssets::LoadTexture(FAssetId Id)
         }
     }
 
-    const TResult<FString> SourcePath = Registry->FindSourcePath(Id, FAssetsAssetTypes::Texture);
+    const TResult<FString> SourcePath = Registry->FindFile(Id, FAssetsAssetTypes::Texture);
     ENGINE_RETURN_IF_ERROR(SourcePath);
 
     TResult<FImage> Image = FImageFile::Load(SourcePath.GetValue());
     ENGINE_RETURN_IF_ERROR(Image);
-    Image->bSharpPixels = FAssetMetaFile::LoadOf(SourcePath.GetValue()).TextureImport.bSharpPixels;
+    Image->bSharpPixels = FAssetFile::LoadMetaOf(SourcePath.GetValue()).TextureImport.bSharpPixels;
     TResult<TUniquePtr<MTexture>> Loaded = Renderer->CreateTexture(Image.GetValue(), GetDebugName(Id));
     ENGINE_RETURN_IF_ERROR(Loaded);
     TSharedPtr<MTexture> Texture(Loaded.StealValue());
@@ -109,7 +109,7 @@ void MRenderAssets::RequestTexture(FAssetId Id)
     {
         return;
     }
-    const TResult<FString> SourcePath = Registry->FindSourcePath(Id, FAssetsAssetTypes::Texture);
+    const TResult<FString> SourcePath = Registry->FindFile(Id, FAssetsAssetTypes::Texture);
     if (SourcePath.IsError())
     {
         FLog::Error(LogRenderAssets, "A texture cannot be loaded: {}", SourcePath.GetError().Message);
@@ -139,7 +139,7 @@ void MRenderAssets::StartDecode(FAssetId Id, FStringView Path, ETextureUse Use, 
             Result->Error = Image.GetError().Message;
             return;
         }
-        Image->bSharpPixels = FAssetMetaFile::LoadOf(File).TextureImport.bSharpPixels;
+        Image->bSharpPixels = FAssetFile::LoadMetaOf(File).TextureImport.bSharpPixels;
         if (Use != ETextureUse::Sprite)
         {
             Image->bSrgb = Use == ETextureUse::MeshColor;
@@ -172,7 +172,7 @@ TArray<FAssetId> MRenderAssets::RequestImages(TArrayView<const FMeshMaterial> Su
                 return;
             }
         }
-        const TResult<FString> SourcePath = Registry->FindSourcePath(Id, FAssetsAssetTypes::Texture);
+        const TResult<FString> SourcePath = Registry->FindFile(Id, FAssetsAssetTypes::Texture);
         if (SourcePath.IsError())
         {
             FLog::Error(LogRenderAssets, "A material's image cannot be loaded: {}", SourcePath.GetError().Message);
@@ -556,7 +556,7 @@ void MRenderAssets::ApplyChanges()
             });
             if (bLoaded || bPending)
             {
-                StartDecode(Id, FPath::Normalize(Entry->SourcePath), ETextureUse::Sprite, bLoaded);
+                StartDecode(Id, FPath::Normalize(Entry->File), ETextureUse::Sprite, bLoaded);
             }
             ReloadMaterialImage(Id);
         }
@@ -580,6 +580,6 @@ void MRenderAssets::ApplyChanges()
 FString MRenderAssets::GetDebugName(FAssetId Id) const
 {
     const FAssetEntry* const Entry = Registry->FindAsset(Id);
-    return Entry != nullptr && !Entry->SourcePath.IsEmpty() ? FPath::GetFileName(Entry->SourcePath)
+    return Entry != nullptr && !Entry->File.IsEmpty() ? FPath::GetFileName(Entry->File)
                                                             : FString::Format("{}", Id);
 }

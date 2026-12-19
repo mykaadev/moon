@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Assets/FAssetsAssetTypes.h"
+#include "Assets/Library/FAssetFile.h"
 #include "Assets/MAssetTypes.h"
 #include "CoreMinimal.h"
 #include "FileSystem/Library/FFileSystem.h"
@@ -43,6 +44,15 @@ public: // Functions
         const FString File = FPath::Combine(Path, RelativePath);
         REQUIRE(FFileSystem::CreateDirectories(FPath::GetDirectory(File)).IsOk());
         REQUIRE(FFileSystem::WriteTextFile(File, Text).IsOk());
+    }
+
+    /** Writes an asset file at RelativePath of Type with Id and Data */
+    void WriteAsset(FStringView RelativePath, FStringView Type, const FAssetId& Id, FStringView Data = "bytes") const
+    {
+        FAssetMeta Meta;
+        Meta.Id = Id;
+        Meta.Type = FString(Type);
+        WriteFile(RelativePath, FAssetFile::MakeText(Meta, Data));
     }
 
 private: // Variables
@@ -191,10 +201,10 @@ public: // Functions
     }
 
 public: // Variables
-    /** A scene, a folder asset */
+    /** A scene */
     static constexpr FName Scene = FName("Scene");
 
-    /** A prefab, a folder asset */
+    /** A prefab */
     static constexpr FName Prefab = FName("Prefab");
 
 private:
@@ -205,13 +215,9 @@ private:
         FAssetsAssetTypes::Register(*AssetTypes);
         FAssetTypeDesc SceneDesc;
         SceneDesc.Name = Scene;
-        SceneDesc.Extensions = {"scene"};
-        SceneDesc.bFolderAsset = true;
         AssetTypes->Register(SceneDesc);
         FAssetTypeDesc PrefabDesc;
         PrefabDesc.Name = Prefab;
-        PrefabDesc.Extensions = {"prefab"};
-        PrefabDesc.bFolderAsset = true;
         AssetTypes->Register(PrefabDesc);
         return AssetTypes;
     }

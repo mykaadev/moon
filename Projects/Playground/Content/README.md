@@ -7,15 +7,15 @@
 | `Input` | The input actions and their keys |
 | `UI` | The HUD and its style |
 | `Settings` | The values that the game class needs |
-| `Meshes` | The rock, and the parts of the rocket, one for each color. `MakeMeshes.py` makes them |
+| `Meshes` | The rock, and the parts of the rocket, one for each color |
 | `Materials` | The flame of the rocket. Everything else uses the material `Blockout/Materials/Blockout` with a **Tint** |
 | `Terrain` | The heights of the valley, the three ground images, and the image with the place of each |
 | `Sounds` | The sounds |
 | `Fonts` | JetBrains Mono Bold |
 
-In `Terrain/ValleyLayers.png`, red is grass, green is rock and blue is dirt.
+In `Terrain/ValleyLayers`, red is grass, green is rock and blue is dirt.
 
-Each asset has a `.meta` file beside it with its id. When you move or rename a file, move or rename its `.meta` file too.
+Each asset is one `.asset` file that holds its id. A scene or prefab keeps its entities in a folder named by its id. Move and rename assets in the Content Browser.
 
 ## Credits
 

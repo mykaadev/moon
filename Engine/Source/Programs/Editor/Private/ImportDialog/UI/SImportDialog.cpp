@@ -1,6 +1,6 @@
 #include "ImportDialog/UI/SImportDialog.h"
 
-#include "Assets/Library/FAssetMetaFile.h"
+#include "Assets/Library/FAssetFile.h"
 #include "Assets/MAssetRegistry.h"
 #include "Assets/MAssetTypes.h"
 #include "FileSystem/Library/FPath.h"
@@ -105,7 +105,7 @@ void SImportDialog::DrawFiles()
 
 void SImportDialog::DrawSettings(FAssetMeta& Settings)
 {
-    const FImportSettings Import = FAssetMetaFile::FindImport(Settings);
+    const FImportSettings Import = FAssetFile::FindImport(Settings);
     const FAssetTypeDesc* const Type = Editor.GetApplication().GetSubsystem<MAssetRegistry>().GetAssetTypes().FindDesc(
         FName::FromRuntime(Settings.Type));
     SUI::Space(8.0f);

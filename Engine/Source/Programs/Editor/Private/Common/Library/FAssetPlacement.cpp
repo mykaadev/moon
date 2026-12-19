@@ -38,7 +38,7 @@ bool FAssetPlacement::CanPlace(MEditor& Editor, const FAssetEntry& Entry)
     }
     if (Entry.Type == FWorldAssetTypes::Scene)
     {
-        return !Editor.IsPlaying() && FPath::Normalize(Entry.SourcePath) != FPath::Normalize(Editor.GetActiveFile().GetSceneFile());
+        return !Editor.IsPlaying() && FPath::Normalize(Entry.File) != FPath::Normalize(Editor.GetActiveFile().GetSceneFile());
     }
     return false;
 }

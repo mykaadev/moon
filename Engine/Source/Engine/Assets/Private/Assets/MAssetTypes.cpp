@@ -36,10 +36,7 @@ TArray<FString> MAssetTypes::GetFileExtensions() const
     {
         for (const FStringView Extension : Type->Extensions)
         {
-            if (!Type->bFolderAsset)
-            {
-                Extensions.Add(FString(Extension));
-            }
+            Extensions.Add(FString(Extension));
         }
     }
     return Extensions;

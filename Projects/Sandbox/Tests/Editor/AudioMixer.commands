@@ -1,12 +1,12 @@
 # A sound plays from where a click sought it; the mixer drags a volume, mutes a group and takes both back
-asset.open Sounds/Thrust.wav
+asset.open Sounds/Thrust
 script.wait --frames=10
-script.mouse --panel=Asset.Sounds/Thrust.wav --at=600,300
+script.mouse --panel=Asset.Sounds/Thrust --at=600,300
 script.wait --frames=3
-capture.screenshot --file=AudioMixer/Sought.png --panel=Asset.Sounds/Thrust.wav
+capture.screenshot --file=AudioMixer/Sought.png --panel=Asset.Sounds/Thrust
 asset.play
 script.wait --frames=4
-capture.screenshot --file=AudioMixer/Playing.png --panel=Asset.Sounds/Thrust.wav
+capture.screenshot --file=AudioMixer/Playing.png --panel=Asset.Sounds/Thrust
 # The Music fader, saved once when it is let go
 panel.show --panel=Debug.AudioMixer --dock=Bottom
 script.wait --frames=10

@@ -73,10 +73,10 @@ int32 FPhysics3DContentCheck::CheckMeshes(
         const TResult<TSharedPtr<const FMeshData>> Data = Loader.LoadMeshData(Entry.Id);
         if (!Data.IsOk())
         {
-            Problems += FString::Format("{}: {}\n", Entry.SourcePath, Data.GetError().Message);
+            Problems += FString::Format("{}: {}\n", Entry.File, Data.GetError().Message);
             continue;
         }
-        Checks.Add(PlaceMesh(*World, Entry.SourcePath, Entry.Id, *Data.GetValue(), Cursor));
+        Checks.Add(PlaceMesh(*World, Entry.File, Entry.Id, *Data.GetValue(), Cursor));
     }
     DropBalls(*World, Physics, Checks);
     for (const FMeshCheck& Check : Checks)
@@ -208,10 +208,10 @@ int32 FPhysics3DContentCheck::CheckHeightFields(
         TUniquePtr<MWorld> World = MWorld::Create();
         if (Entry.Type == FWorldAssetTypes::Scene)
         {
-            const TResult<int32> Loaded = FScene::Load(*World, Types, Entry.SourcePath, &Prefabs);
+            const TResult<int32> Loaded = FScene::Load(*World, Types, FScene::GetEntitiesDirectory(Assets, Entry), &Prefabs);
             if (!Loaded.IsOk())
             {
-                Problems += FString::Format("{}: {}\n", Entry.SourcePath, Loaded.GetError().Message);
+                Problems += FString::Format("{}: {}\n", Entry.File, Loaded.GetError().Message);
                 continue;
             }
         }
@@ -220,7 +220,7 @@ int32 FPhysics3DContentCheck::CheckHeightFields(
             const TResult<MEntity> Placed = Prefabs.Instantiate(*World, Entry.Id);
             if (!Placed.IsOk())
             {
-                Problems += FString::Format("{}: {}\n", Entry.SourcePath, Placed.GetError().Message);
+                Problems += FString::Format("{}: {}\n", Entry.File, Placed.GetError().Message);
                 continue;
             }
         }
@@ -233,7 +233,7 @@ int32 FPhysics3DContentCheck::CheckHeightFields(
             }
             Checked.Add(Collider.HeightMap);
             CheckHeightField(Collider, Entity.ComputeWorldTransform(),
-                FString::Format("{} ({})", Entry.SourcePath, Entity.GetName()), Loader, Problems);
+                FString::Format("{} ({})", Entry.File, Entity.GetName()), Loader, Problems);
         });
     }
     return Checked.Num();

@@ -6,18 +6,19 @@
 #include "Images/Data/FTextureImportSettings.h"
 #include "Meshes/Data/FMeshImportSettings.h"
 
-// The companion file that gives a source file its asset identity
+// The head of an asset file: who the asset is, where it came from and how it is imported
 struct FAssetMeta final
 {
 public: // Variables
-    /** The extension of meta files, without the dot */
-    static constexpr FStringView FileExtension = "meta";
 
     /** The identity of the asset */
     FAssetId Id;
 
     /** The type of asset as written, such as "Texture" */
     FString Type;
+
+    /** The file it was imported from, read again by Reimport; empty for an asset made here */
+    FString Source;
 
     /** How a mesh is imported; the defaults for every other type */
     FMeshImportSettings MeshImport;

@@ -24,35 +24,35 @@ The engine gives each content file an id and a type, loads it, and reloads it wh
 
 ## Finding the assets
 
-<!-- stop {"id": "rescan", "file": "Engine/Source/Engine/Assets/Private/Assets/MAssetRegistry.cpp", "from": "TResult<void> MAssetRegistry::ScanFolder(", "to": null, "mark": ["ListFiles(Directory", "IsMetaPath", "AssetTypes.FindDesc", "Entries.Add"], "checked": "c1d42944fda1"} -->
+<!-- stop {"id": "rescan", "file": "Engine/Source/Engine/Assets/Private/Assets/MAssetRegistry.cpp", "from": "TResult<void> MAssetRegistry::ScanFolder(", "to": null, "mark": ["ListFiles(Directory", "IsAssetPath", "AssetTypes.FindDesc", "Entries.Add"], "checked": "d2aa73aa390c"} -->
 
-Each asset has a .meta file beside it with its id and type. The registry reads all of them, so you can move or rename a file and nothing loses it. Rescan calls this for the Content folder of the project, then for the one of each module that has assets. If no module registered the type, the registry keeps the asset under that type name and warns once per type.
+Each asset is one .asset file: a head with its id and type, then its data. The registry reads every head, so you can move or rename a file and nothing loses it. Rescan calls this for the Content folder of the project, then for the one of each module that has assets. If no module registered the type, the registry keeps the asset under that type name and warns once per type.
 
 [`Engine/Source/Engine/Assets/Private/Assets/MAssetRegistry.cpp`](../../Source/Engine/Assets/Private/Assets/MAssetRegistry.cpp)
 
 ## The asset types
 
-<!-- stop {"id": "asset-type", "file": "Engine/Source/Engine/Assets/Public/Assets/AssetsTypes.h", "from": "struct FAssetTypeDesc final", "to": "int32 Order", "mark": ["FName Name", "Extensions", "bFolderAsset"], "checked": "b26b88b1c126"} -->
+<!-- stop {"id": "asset-type", "file": "Engine/Source/Engine/Assets/Public/Assets/AssetsTypes.h", "from": "struct FAssetTypeDesc final", "to": "int32 Order", "mark": ["FName Name", "Extensions"], "checked": "0917e1eed1bd"} -->
 
-A type of asset is a desc: its name in .meta files, the extensions of its files, how tools show it, and the text of a new one. The module that loads a type registers it, so the engine has no fixed list of types.
+A type of asset is a desc: its name in asset heads, the extensions of the files it imports, how tools show it, and the text of a new one. The module that loads a type registers it, so the engine has no fixed list of types.
 
 [`Engine/Source/Engine/Assets/Public/Assets/AssetsTypes.h`](../../Source/Engine/Assets/Public/Assets/AssetsTypes.h)
 
 ## AssetTypes and files
 
-<!-- stop {"id": "type-register", "file": "Engine/Source/Engine/World/Private/World/FWorldAssetTypes.cpp", "from": "void FWorldAssetTypes::Register", "to": null, "mark": ["FScene::FileExtension", "bFolderAsset = true"], "checked": "cb03e64f7a22"} -->
+<!-- stop {"id": "type-register", "file": "Engine/Source/Engine/World/Private/World/FWorldAssetTypes.cpp", "from": "void FWorldAssetTypes::Register", "to": null, "mark": ["SceneDesc.NewText", "PrefabDesc"], "checked": "f5996f1dd252"} -->
 
-The world registers its types with their extensions, and with the text that a new scene starts with. A scene and a prefab are folders, with their objects beside the file. If two types claim one extension, the startup check fails.
+The world registers its types, and the text that a new scene starts with. A scene and a prefab keep their entities in a folder named by their id. If two types claim one extension, the startup check fails.
 
 [`Engine/Source/Engine/World/Private/World/FWorldAssetTypes.cpp`](../../Source/Engine/World/Private/World/FWorldAssetTypes.cpp)
 
 ## Importing
 
-<!-- stop {"id": "importer", "file": "Engine/Source/Engine/Authoring/Private/AssetImport/Library/FAssetImporter.cpp", "from": "TResult<int32> FAssetImporter::ImportNewFiles", "to": "return Created", "mark": ["FindByExtension", "GetMetaPath", "FAssetMetaFile::Create"], "checked": "214c08557f7c"} -->
+<!-- stop {"id": "importer", "file": "Engine/Source/Engine/Authoring/Private/AssetImport/Library/FAssetImporter.cpp", "from": "TResult<int32> FAssetImporter::ImportNewFiles", "to": "return Created", "mark": ["FindByExtension", "IsEntityFile", "FAssetFile::Create"], "checked": "7ffaf9a94539"} -->
 
-When you add a file whose extension a registered type claims, the importer writes a .meta file for it with a new id. The file is then an asset. The importer skips other extensions and logs each one time.
+When you add a file whose extension a registered type claims, the importer turns it into a .asset file with a new id. The importer skips other extensions and logs each one time.
 
-First it takes back a move of asset files that a crash cut off. Without this, a file that lost its `.meta` would get a new id, and the scenes that use it would lose it.
+First it takes back a move of asset files that a crash cut off. Without this, an asset cut off halfway through a move would be lost, and the scenes that use it would lose it.
 
 [`Engine/Source/Engine/Authoring/Private/AssetImport/Library/FAssetImporter.cpp`](../../Source/Engine/Authoring/Private/AssetImport/Library/FAssetImporter.cpp)
 
@@ -90,7 +90,7 @@ The type of the asset selects the editor. Scenes and prefabs open where you edit
 
 ## An open asset's tab
 
-<!-- stop {"id": "asset-viewer", "file": "Engine/Source/Programs/Editor/Private/AssetViewerPanel/Library/FAssetViewer.cpp", "from": "void FAssetViewer::Open(", "to": null, "mark": ["Data.Asset =", "GetRegistry<MAssetEditors>", "Own->Create", "MakePreview"], "checked": "859e7f5ef593"} -->
+<!-- stop {"id": "asset-viewer", "file": "Engine/Source/Programs/Editor/Private/AssetViewerPanel/Library/FAssetViewer.cpp", "from": "void FAssetViewer::Open(", "to": null, "mark": ["Data.Asset =", "GetRegistry<MAssetEditors>", "Own->Create", "MakePreview"], "checked": "1a8724de9423"} -->
 
 The tab shows an asset with its file size and the things that use it. If a module registered an editor for the type, the tab shows that editor. A texture opens in one that cuts it into sprites, and a flipbook in one with a timeline. A mesh gets a small world of its own, so that you can see it in 3D. A material sits on a ball, another shape or a mesh in such a world, beside its values, which you can change.
 

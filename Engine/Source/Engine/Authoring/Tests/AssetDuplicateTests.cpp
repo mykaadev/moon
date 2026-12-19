@@ -1,21 +1,21 @@
 #include "MAuthoringTestProject.h"
 
-TEST_CASE("Duplicating a scene that holds another asset in its folder is refused before anything is written")
+TEST_CASE("Duplicating a scene gives it a new id and copies its entity files")
 {
     MAuthoringTestProject Project;
     (void)Project.Place("Rock");
     REQUIRE(Project.Run("scene.saveAs Arena").IsOk());
-    const FString Folder = FPath::GetDirectory(Project.Document->GetSceneFile());
-    const FString Mesh = FPath::Combine(Folder, "Meshes/Crate.glb");
-    REQUIRE(FFileSystem::WriteTextFile(Mesh, "mesh").IsOk());
-    (void)MAuthoringTestProject::WriteMeta(Mesh, "Mesh");
-    REQUIRE(Project.Registry->Rescan().IsOk());
-
     const TResult<FCommandResult> Duplicated = Project.Run("asset.duplicate Scenes/Arena");
-    REQUIRE(Duplicated.IsError());
-    CHECK(Duplicated.GetError().Message.Contains("Meshes/Crate.glb"));
-    CHECK_FALSE(FFileSystem::Exists(FPath::Combine(Project.Content, "Scenes/Arena_2")));
-    CHECK(Project.Registry->Rescan().IsOk());
+    REQUIRE(Duplicated.IsOk());
+    const FString Copy = FPath::Combine(Project.Content, "Scenes/Arena_2.asset");
+    REQUIRE(FFileSystem::IsFile(Copy));
+    CHECK(FAssetFile::LoadMetaOf(Copy).Id == FAssetId(Duplicated->Asset));
+    CHECK(FAssetFile::LoadMetaOf(Copy).Id != FAssetFile::LoadMetaOf(Project.Document->GetSceneFile()).Id);
+    CHECK(*FAssetFile::LoadText(Copy) == *FAssetFile::LoadText(Project.Document->GetSceneFile()));
+    const TResult<TArray<FString>> Copied = FScene::ReadObjectTexts(MAuthoringTestProject::GetEntities(Copy));
+    REQUIRE(Copied.IsOk());
+    CHECK(Copied->Num() > 0);
+    CHECK(*Copied == *FScene::ReadObjectTexts(Project.Document->GetEntitiesDirectory()));
 }
 
 TEST_CASE("A duplicated scene is an asset of its own that the project loads")

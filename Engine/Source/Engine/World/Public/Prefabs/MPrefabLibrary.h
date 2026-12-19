@@ -30,6 +30,9 @@ public: // Functions
     /** The file of Prefab: a prefab, or a scene placed as an instance */
     [[nodiscard]] TResult<FString> GetFile(FAssetId Prefab) const;
 
+    /** The folder of the entity files of Prefab */
+    [[nodiscard]] TResult<FString> GetEntitiesDirectory(FAssetId Prefab) const;
+
     /** The world that holds Prefab's entities; null when it cannot be read */
     [[nodiscard]] MWorld* GetWorld(FAssetId Prefab);
 
@@ -66,14 +69,11 @@ public: // Functions
     /** The path of Entity, an entity of a prefab's world whose root has the id PrefabRoot */
     [[nodiscard]] static FString MakePath(MEntity Entity, FEntityId PrefabRoot);
 
-    /** The text of a new prefab file */
+    /** The first line of a new prefab's data */
     [[nodiscard]] static FString MakePrefabFileText();
 
     /** The version of the prefab file format */
     static constexpr int32 FileFormat = 1;
-
-    /** The extension of prefab files, without the dot */
-    static constexpr FStringView FileExtension = "prefab";
 
 private: // Types
     /** An entity of a prefab with its path in it */

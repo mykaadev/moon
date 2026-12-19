@@ -119,7 +119,7 @@ TResult<TSharedPtr<MSound>> MAudio::LoadSound(const MAssetRegistry& Assets, FAss
             return Alive;
         }
     }
-    const TResult<FString> SourcePath = Assets.FindSourcePath(Id, FAudioAssetTypes::Sound);
+    const TResult<FString> SourcePath = Assets.FindFile(Id, FAudioAssetTypes::Sound);
     ENGINE_RETURN_IF_ERROR(SourcePath);
     TResult<TUniquePtr<MSound>> Loaded = MSound::Load(SourcePath.GetValue());
     ENGINE_RETURN_IF_ERROR(Loaded);

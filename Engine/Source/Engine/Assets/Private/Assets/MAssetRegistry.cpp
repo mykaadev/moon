@@ -1,6 +1,6 @@
 #include "Assets/MAssetRegistry.h"
 
-#include "Assets/Library/FAssetMetaFile.h"
+#include "Assets/Library/FAssetFile.h"
 #include "FileSystem/Library/FFileSystem.h"
 #include "FileSystem/Library/FPath.h"
 #include "FileSystem/MFileWatcher.h"
@@ -59,11 +59,16 @@ void MAssetRegistry::PollChanges()
         return;
     }
 
-    // New, moved or removed files, and changed .meta files, change the index
+    // A file in an asset's own folder, such as a scene's entity, changes that asset and not the index
     bool bRescan = false;
     for (const FFileChange& Change : ChangedFiles)
     {
-        bRescan = bRescan || Change.Change != EFileChange::Modified || Change.Path.EndsWith(".meta");
+        if (const FAssetId Owner = FindOwner(Change.Path); Owner.IsValid())
+        {
+            ChangedAssets.AddUnique(Owner);
+            continue;
+        }
+        bRescan = bRescan || Change.Change != EFileChange::Modified || HasNewHead(Change.Path);
     }
     if (bRescan)
     {
@@ -76,7 +81,7 @@ void MAssetRegistry::PollChanges()
         for (const auto& [Id, Old] : Before)
         {
             const FAssetEntry* const Now = FindAsset(Id);
-            if (Now == nullptr || Now->Type != Old.Type || FPath::Normalize(Now->SourcePath) != FPath::Normalize(Old.SourcePath))
+            if (Now == nullptr || Now->Type != Old.Type || FPath::Normalize(Now->File) != FPath::Normalize(Old.File))
             {
                 ChangedAssets.AddUnique(Id);
             }
@@ -100,14 +105,27 @@ void MAssetRegistry::PollChanges()
         }
         for (const FAssetEntry& Entry : Sorted)
         {
-            // Its .meta file holds how it is imported
-            const FString Source = FPath::Normalize(Entry.SourcePath);
-            if (Source == Change.Path || FAssetMetaFile::GetMetaPath(Source) == Change.Path)
+            if (FPath::Normalize(Entry.File) == Change.Path)
             {
                 ChangedAssets.AddUnique(Entry.Id);
             }
         }
     }
+}
+
+FAssetId MAssetRegistry::FindOwner(FStringView Path) const
+{
+    // Content/<asset id>/...: the first folder in Content names the asset
+    const FString File = FPath::Normalize(Path);
+    const FString Root = FString::Format("{}/", FPath::Normalize(ContentDirectory));
+    if (!File.StartsWith(Root, ECaseSensitivity::Insensitive))
+    {
+        return FAssetId();
+    }
+    const FStringView Inside = File.View().Mid(Root.Len());
+    const int32 Slash = Inside.Find("/");
+    const TOptional<FAssetId> Id = Slash == IndexNone ? TOptional<FAssetId>() : FAssetId::Parse(Inside.Left(Slash));
+    return Id.IsSet() && Entries.Contains(*Id) ? *Id : FAssetId();
 }
 
 void MAssetRegistry::PollSoon()
@@ -124,9 +142,29 @@ TResult<FString> MAssetRegistry::LoadText(FAssetId Id, FName Expected) const
     const FAssetTypeDesc* const Type = AssetTypes.FindDesc(Expected);
     ENGINE_CHECKF(Type == nullptr || Type->bTextReferences, "The asset type '{}' is read as text: set its bTextReferences.",
         Expected.GetText());
-    const TResult<FString> Path = FindSourcePath(Id, Expected);
+    const TResult<FString> Path = FindFile(Id, Expected);
     ENGINE_RETURN_IF_ERROR(Path);
-    return FFileSystem::ReadTextFile(Path.GetValue());
+    return FAssetFile::LoadText(Path.GetValue());
+}
+
+TResult<TArray<uint8>> MAssetRegistry::LoadData(FAssetId Id, FName Expected) const
+{
+    const TResult<FString> Path = FindFile(Id, Expected);
+    ENGINE_RETURN_IF_ERROR(Path);
+    return FAssetFile::LoadData(Path.GetValue());
+}
+
+bool MAssetRegistry::HasNewHead(FStringView Path) const
+{
+    // Only an asset file has a head; a bad head is found by the scan
+    if (!FAssetFile::IsAssetPath(Path))
+    {
+        return false;
+    }
+    const TResult<FAssetMeta> Meta = FAssetFile::LoadMeta(Path);
+    const FAssetEntry* const Entry = Meta.IsOk() ? FindAsset(Meta->Id) : nullptr;
+    return Entry == nullptr || FPath::Normalize(Entry->File) != FPath::Normalize(Path)
+        || !Entry->Type.GetText().Equals(Meta->Type, ECaseSensitivity::Insensitive);
 }
 
 TArray<FAssetEntry> MAssetRegistry::GetEntries() const
@@ -139,7 +177,7 @@ TArray<FAssetEntry> MAssetRegistry::GetEntries() const
     }
     Sorted.Sort([](const FAssetEntry& Left, const FAssetEntry& Right)
     {
-        return Left.SourcePath < Right.SourcePath;
+        return Left.File < Right.File;
     });
     return Sorted;
 }
@@ -168,14 +206,19 @@ FString MAssetRegistry::GetRootName(const FAssetEntry& Entry)
     return Entry.Module.IsEmpty() ? FString(ProjectRoot) : Entry.Module;
 }
 
-FString MAssetRegistry::GetContentPath(const FAssetEntry& Entry) const
+FString MAssetRegistry::GetContentRoot(const FAssetEntry& Entry) const
 {
     const FModuleContent* const Module = ModuleContent.FindByPredicate([&Entry](const FModuleContent& Candidate)
     {
         return Candidate.Module == Entry.Module;
     });
-    const FString Content = FPath::Normalize(Module != nullptr ? Module->Directory : ContentDirectory);
-    const FString Source = FPath::Normalize(Entry.SourcePath);
+    return FPath::Normalize(Module != nullptr ? Module->Directory : ContentDirectory);
+}
+
+FString MAssetRegistry::GetContentPath(const FAssetEntry& Entry) const
+{
+    const FString Content = GetContentRoot(Entry);
+    const FString Source = FPath::Normalize(Entry.File);
     const FString Prefix = FString::Format("{}/", Content);
     return Source.StartsWith(Prefix, ECaseSensitivity::Insensitive) ? FString(Source.View().Mid(Prefix.Len())) : Source;
 }
@@ -184,17 +227,13 @@ FString MAssetRegistry::GetDisplayPath(const FAssetEntry& Entry) const
 {
     const FString Root = GetRootName(Entry);
     const FString Folder = FPath::GetDirectory(GetContentPath(Entry));
-    if (IsFolderAsset(Entry.Type) && FPath::GetFileName(Folder) == GetDisplayName(Entry))
-    {
-        return FString::Format("{}/{}", Root, Folder);
-    }
     return Folder.IsEmpty() ? FString::Format("{}/{}", Root, GetDisplayName(Entry))
                             : FString::Format("{}/{}/{}", Root, Folder, GetDisplayName(Entry));
 }
 
 FString MAssetRegistry::GetDisplayName(const FAssetEntry& Entry)
 {
-    return FPath::GetBaseFileName(Entry.SourcePath);
+    return FPath::GetBaseFileName(Entry.File);
 }
 
 FString MAssetRegistry::Describe(const FAssetEntry& Entry) const
@@ -213,12 +252,6 @@ FString MAssetRegistry::GetLabel(FName Type) const
 {
     const FAssetTypeDesc* const Desc = AssetTypes.FindDesc(Type);
     return FString(Desc != nullptr ? Desc->GetLabel() : Type.GetText());
-}
-
-bool MAssetRegistry::IsFolderAsset(FName Type) const
-{
-    const FAssetTypeDesc* const Desc = AssetTypes.FindDesc(Type);
-    return Desc != nullptr && Desc->bFolderAsset;
 }
 
 TResult<FAssetEntry> MAssetRegistry::Resolve(FStringView Text, TArrayView<const FName> Wanted) const
@@ -278,7 +311,7 @@ TResult<FAssetEntry> MAssetRegistry::Resolve(FStringView Text, TArrayView<const 
         const FString ContentPath = GetContentPath(Entry);
         if (!Entry.Module.IsEmpty())
         {
-            if (!bProjectOnly && IsNamedBy(FString::Format("{}/{}", Entry.Module, ContentPath), IsFolderAsset(Entry.Type), Path))
+            if (!bProjectOnly && IsNamedBy(FString::Format("{}/{}", Entry.Module, ContentPath), Path))
             {
                 ModuleMatches.Add(Entry);
             }
@@ -288,7 +321,7 @@ TResult<FAssetEntry> MAssetRegistry::Resolve(FStringView Text, TArrayView<const 
         {
             return Entry;
         }
-        if (IsNamedBy(ContentPath, IsFolderAsset(Entry.Type), Path))
+        if (IsNamedBy(ContentPath, Path))
         {
             Matches.Add(Entry);
         }
@@ -314,7 +347,7 @@ TResult<FAssetEntry> MAssetRegistry::Resolve(FStringView Text, TArrayView<const 
     return MakeError("'{}' names {} assets: {}. Give its path.", Path, Matches.Num(), FString::Join(Paths, ", "));
 }
 
-bool MAssetRegistry::IsNamedBy(FStringView Path, bool bFolderAsset, FStringView Wanted)
+bool MAssetRegistry::IsNamedBy(FStringView Path, FStringView Wanted)
 {
     const FString Name = FPath::GetBaseFileName(Path);
     if (!Wanted.Contains("/"))
@@ -326,8 +359,7 @@ bool MAssetRegistry::IsNamedBy(FStringView Path, bool bFolderAsset, FStringView 
     const FString Folder = FPath::GetDirectory(Path);
     const FString WithoutExtension = Folder.IsEmpty() ? Name : FString::Format("{}/{}", Folder, Name);
     return Wanted.Equals(Path, ECaseSensitivity::Insensitive)
-        || Wanted.Equals(WithoutExtension, ECaseSensitivity::Insensitive)
-        || (bFolderAsset && Wanted.Equals(Folder, ECaseSensitivity::Insensitive));
+        || Wanted.Equals(WithoutExtension, ECaseSensitivity::Insensitive);
 }
 
 TResult<void> MAssetRegistry::Rescan()
@@ -359,13 +391,13 @@ TResult<void> MAssetRegistry::ScanFolder(FStringView Directory, FStringView Modu
     ENGINE_RETURN_IF_ERROR(Files);
     for (const FString& File : Files.GetValue())
     {
-        if (!FAssetMetaFile::IsMetaPath(File))
+        if (!FAssetFile::IsAssetPath(File))
         {
             continue;
         }
 
         TArray<FString> Warnings;
-        const TResult<FAssetMeta> Meta = FAssetMetaFile::Load(File, &Warnings);
+        const TResult<FAssetMeta> Meta = FAssetFile::LoadMeta(File, &Warnings);
         for (const FString& Warning : Warnings)
         {
             FLog::Warning(LogAssetRegistry, "{}", Warning);
@@ -376,24 +408,15 @@ TResult<void> MAssetRegistry::ScanFolder(FStringView Directory, FStringView Modu
             continue;
         }
 
-        const FString SourcePath = File.LeftChop(FAssetMeta::FileExtension.Len() + 1);
-        if (!FFileSystem::IsFile(SourcePath))
-        {
-            Problems.Add(
-                FString::Format("'{}' describes '{}', which does not exist. Restore the file or delete the .meta file.",
-                    File, SourcePath));
-            continue;
-        }
-
         if (const FAssetEntry* const Existing = Entries.Find(Meta->Id))
         {
             Problems.Add(FString::Format("'{}' and '{}' have the same asset id {}. Give one of them a new id.",
-                Existing->SourcePath, SourcePath, Meta->Id));
+                Existing->File, File, Meta->Id));
             continue;
         }
 
         const FAssetTypeDesc* const Type = AssetTypes.FindDesc(FName::FromRuntime(Meta->Type));
-        Entries.Add(Meta->Id, FAssetEntry(Meta->Id, Type != nullptr ? Type->Name : GetUnknownType(Meta->Type), SourcePath, FString(Module)));
+        Entries.Add(Meta->Id, FAssetEntry(Meta->Id, Type != nullptr ? Type->Name : GetUnknownType(Meta->Type), File, FString(Module)));
     }
     return {};
 }
@@ -413,19 +436,19 @@ FName MAssetRegistry::GetUnknownType(const FString& Type)
     return FName::FromRuntime(*UnknownTypes.Last());
 }
 
-TResult<FString> MAssetRegistry::FindSourcePath(FAssetId Id, FName Expected) const
+TResult<FString> MAssetRegistry::FindFile(FAssetId Id, FName Expected) const
 {
     const FAssetEntry* const Entry = FindAsset(Id);
     if (Entry == nullptr)
     {
         return MakeError(
-            "No asset has the id {}. Check the id, that the asset's .meta file is in '{}', and that the project links the "
+            "No asset has the id {}. Check the id, that the asset's file is in '{}', and that the project links the "
             "module it came from, if any.", Id, ContentDirectory);
     }
     if (Entry->Type != Expected)
     {
-        return MakeError("The asset {} ('{}') is a {}, not a {}.", Id, Entry->SourcePath, Entry->Type.GetText(),
+        return MakeError("The asset {} ('{}') is a {}, not a {}.", Id, Entry->File, Entry->Type.GetText(),
             Expected.GetText());
     }
-    return Entry->SourcePath;
+    return Entry->File;
 }

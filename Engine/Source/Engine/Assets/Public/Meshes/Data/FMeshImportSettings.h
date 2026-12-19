@@ -3,7 +3,7 @@
 #include "CoreMinimal.h"
 #include "Reflection/PropertyMarkers.h"
 
-// How a mesh is imported, saved in its .meta under [Import]; only non-defaults are written
+// How a mesh is imported, saved in its asset file under [Import]; only non-defaults are written
 struct MSTRUCT(DisplayName("Import")) FMeshImportSettings final
 {
     /** How many times larger the mesh is than its file says, which is in meters */

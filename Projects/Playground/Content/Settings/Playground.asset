@@ -1,0 +1,6 @@
+[Asset]
+Id = "ab146471-b433-40fd-8493-934e7dc3a402"
+Type = "Data"
+#~ data
+[PlaygroundGameSettings]
+Hud = "b7e25db0-5900-47e6-9adf-04dd89a05c96"

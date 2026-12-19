@@ -1,4 +1,4 @@
-#include "Assets/Library/FAssetMetaFile.h"
+#include "Assets/Library/FAssetFile.h"
 #include "Assets/MAssetRegistry.h"
 #include "Assets/MAssetTypes.h"
 #include "Components/Data/Components.h"
@@ -39,6 +39,15 @@ public: // Variables
 };
 
 // A content folder with the prefab Prefabs/Rock: a rock sprite that spins, with a crystal child
+/** Puts Object in the entity folder of the scene or prefab file File, in the content folder Root, in place of the object with its id */
+static void ReplaceObject(FStringView Root, FStringView File, FStringView Object)
+{
+    const FString Entities = FScene::GetEntitiesDirectory(Root, FAssetFile::LoadMetaOf(File).Id);
+    const TOptional<FEntityId> Id = FEntityId::Parse(FScene::GetObjectId(Object));
+    REQUIRE(Id.IsSet());
+    REQUIRE(FFileSystem::WriteTextFile(FScene::GetEntityFile(Entities, *Id), FScene::Tidy(Object)).IsOk());
+}
+
 class FPrefabTestContent final
 {
 public: // Functions
@@ -67,17 +76,9 @@ public: // Functions
             Rock.FindBehavior<MPrefabTestSpin>()->Note = Crystal.GetId().ToString();
         }
         CrystalSource = Crystal.GetId();
-        REQUIRE(FFileSystem::CreateDirectories(FScene::GetObjectsDirectory(PrefabFile)).IsOk());
-        REQUIRE(FFileSystem::WriteTextFile(PrefabFile, MPrefabLibrary::MakePrefabFileText()).IsOk());
-        for (const MEntity Entity : {Rock, Crystal})
-        {
-            REQUIRE(FFileSystem::WriteTextFile(FScene::GetObjectFile(PrefabFile, Entity.GetId()), FScene::WriteObject(Entity, Types)).IsOk());
-        }
+        const FString Objects[] = {FScene::WriteObject(Rock, Types), FScene::WriteObject(Crystal, Types)};
+        REQUIRE(FScene::CreateFile(PrefabFile, FWorldAssetTypes::Prefab, Content, Objects, PrefabId).IsOk());
         RockSource = Rock.GetId();
-        FAssetMeta Meta;
-        Meta.Id = PrefabId;
-        Meta.Type = "Prefab";
-        REQUIRE(FAssetMetaFile::Save(Meta, FAssetMetaFile::GetMetaPath(PrefabFile)).IsOk());
         TResult<TUniquePtr<MAssetRegistry>> Created = MAssetRegistry::Create(Content, FTestRegistries::GetLinked().GetRegistry<MAssetTypes>());
         REQUIRE(Created.IsOk());
         Registry = Created.StealValue();
@@ -94,7 +95,7 @@ public: // Functions
 
 public: // Variables
     FString Content = FPath::Combine(FFileSystem::GetTempDirectory(), FString::Format("EngineTests-{}", FGuid::NewGuid()));
-    FString PrefabFile = FPath::Combine(Content, "Prefabs/Rock/Rock.prefab");
+    FString PrefabFile = FPath::Combine(Content, "Prefabs/Rock.asset");
     FAssetId PrefabId = FAssetId::New();
     FEntityId RockSource;
     FEntityId CrystalSource;
@@ -160,7 +161,7 @@ TEST_CASE("A scene saves only an instance's differences, and a prefab change rea
     // The prefab's tint changes on disk; read back, only the untouched instance follows it
     const MEntity Source = Test.Library->FindPath(Test.PrefabId, "");
     Source.EditComponent<FSpriteComponent>().Tint = FColor::FromHex(0x00FF00);
-    REQUIRE(FFileSystem::WriteTextFile(FScene::GetObjectFile(Test.PrefabFile, Test.RockSource), FScene::WriteObject(Source, Test.Types)).IsOk());
+    ReplaceObject(Test.Content, Test.PrefabFile, FScene::WriteObject(Source, Test.Types));
     Test.Library->Forget();
     const TUniquePtr<MWorld> Loaded = MWorld::Create();
     const FString Texts[] = {ChangedText, UntouchedText};
@@ -193,7 +194,7 @@ TEST_CASE("An instance's behavior has the prefab's values, saves only what it ch
     // The prefab's speed changes on disk; read back, only the untouched instance follows it
     const MEntity Source = Test.Library->FindPath(Test.PrefabId, "");
     Source.FindBehavior<MPrefabTestSpin>()->Speed = 60.0f;
-    REQUIRE(FFileSystem::WriteTextFile(FScene::GetObjectFile(Test.PrefabFile, Test.RockSource), FScene::WriteObject(Source, Test.Types)).IsOk());
+    ReplaceObject(Test.Content, Test.PrefabFile, FScene::WriteObject(Source, Test.Types));
     Test.Library->Forget();
     const TUniquePtr<MWorld> Loaded = MWorld::Create();
     const FString Texts[] = {ChangedText, UntouchedText};
@@ -249,20 +250,18 @@ TEST_CASE("Prefabs nest, a change to the inner prefab reaches through, and a sce
     Cluster.AddComponent<FTransformComponent>();
     const MEntity Inner = *Test.Library->Instantiate(*Making, Test.PrefabId, Cluster);
     MPrefabLibrary::GetInstanceEntities(Inner)[1].EditComponent<FSpriteComponent>().Tint = FColor::FromHex(0x0000FF);
-    const FString ClusterFile = FPath::Combine(Test.Content, "Prefabs/Cluster/Cluster.prefab");
-    REQUIRE(FFileSystem::CreateDirectories(FScene::GetObjectsDirectory(ClusterFile)).IsOk());
-    REQUIRE(FFileSystem::WriteTextFile(ClusterFile, MPrefabLibrary::MakePrefabFileText()).IsOk());
+    const FString ClusterFile = FPath::Combine(Test.Content, "Prefabs/Cluster.asset");
+    TArray<FString> ClusterObjects;
     for (const MEntity Object : FScene::GetObjectEntities(*Making))
     {
-        REQUIRE(FFileSystem::WriteTextFile(FScene::GetObjectFile(ClusterFile, Object.GetId()), FScene::WriteObject(Object, Test.Types, Test.Library)).IsOk());
+        ClusterObjects.Add(FScene::WriteObject(Object, Test.Types, Test.Library));
     }
     FAssetMeta Meta;
     Meta.Id = FAssetId::New();
-    Meta.Type = "Prefab";
-    REQUIRE(FAssetMetaFile::Save(Meta, FAssetMetaFile::GetMetaPath(ClusterFile)).IsOk());
+    REQUIRE(FScene::CreateFile(ClusterFile, FWorldAssetTypes::Prefab, Test.Content, ClusterObjects, Meta.Id).IsOk());
 
     // The Arena scene: its settings, a plain entity and a Rock instance
-    const FString ArenaFile = FPath::Combine(Test.Content, "Scenes/Arena/Arena.scene");
+    const FString ArenaFile = FPath::Combine(Test.Content, "Scenes/Arena.asset");
     const TUniquePtr<MWorld> Arena = MWorld::Create();
     const MEntity Settings = Arena->CreateEntity("World Settings");
     Settings.SetId(FEntityId::New());
@@ -271,16 +270,14 @@ TEST_CASE("Prefabs nest, a change to the inner prefab reaches through, and a sce
     Floor.SetId(FEntityId::New());
     Floor.AddComponent<FTransformComponent>();
     (void)*Test.Library->Instantiate(*Arena, Test.PrefabId);
-    REQUIRE(FFileSystem::CreateDirectories(FScene::GetObjectsDirectory(ArenaFile)).IsOk());
-    REQUIRE(FFileSystem::WriteTextFile(ArenaFile, FScene::MakeSceneFileText()).IsOk());
+    TArray<FString> ArenaObjects;
     for (const MEntity Object : FScene::GetObjectEntities(*Arena))
     {
-        REQUIRE(FFileSystem::WriteTextFile(FScene::GetObjectFile(ArenaFile, Object.GetId()), FScene::WriteObject(Object, Test.Types, Test.Library)).IsOk());
+        ArenaObjects.Add(FScene::WriteObject(Object, Test.Types, Test.Library));
     }
     FAssetMeta ArenaMeta;
     ArenaMeta.Id = FAssetId::New();
-    ArenaMeta.Type = "Scene";
-    REQUIRE(FAssetMetaFile::Save(ArenaMeta, FAssetMetaFile::GetMetaPath(ArenaFile)).IsOk());
+    REQUIRE(FScene::CreateFile(ArenaFile, FWorldAssetTypes::Scene, Test.Content, ArenaObjects, ArenaMeta.Id).IsOk());
     REQUIRE(Test.Registry->Rescan().IsOk());
 
     // An instance of Cluster holds the rock and its crystal, all of them part of the Cluster instance
@@ -294,7 +291,7 @@ TEST_CASE("Prefabs nest, a change to the inner prefab reaches through, and a sce
     // The Rock prefab turns green on disk: the cluster's rock follows, its crystal stays
     const MEntity RockSource = Test.Library->FindPath(Test.PrefabId, "");
     RockSource.EditComponent<FSpriteComponent>().Tint = FColor::FromHex(0x00FF00);
-    REQUIRE(FFileSystem::WriteTextFile(FScene::GetObjectFile(Test.PrefabFile, Test.RockSource), FScene::WriteObject(RockSource, Test.Types)).IsOk());
+    ReplaceObject(Test.Content, Test.PrefabFile, FScene::WriteObject(RockSource, Test.Types));
     Test.Library->Forget();
     const TUniquePtr<MWorld> Next = MWorld::Create();
     const TArray<MEntity> NextMembers = MPrefabLibrary::GetInstanceEntities(*Test.Library->Instantiate(*Next, Meta.Id));

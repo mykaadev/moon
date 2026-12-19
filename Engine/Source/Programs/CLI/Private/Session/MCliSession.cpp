@@ -92,7 +92,7 @@ TResult<void> MCliSession::OpenScene(FApplicationDesc& Desc)
             return MakeError("-Scene: {}", Entry.GetError().Message);
         }
         ENGINE_RETURN_IF_ERROR(MAssetRegistry::CheckCanChange(*Entry));
-        ENGINE_RETURN_IF_ERROR(Scene->Open(Entry->SourcePath));
+        ENGINE_RETURN_IF_ERROR(Scene->Open(Entry->File));
         Desc.StartupScene = Entry->Id;
         Desc.StartupSceneName.Clear();
         return {};
@@ -105,7 +105,7 @@ TResult<void> MCliSession::OpenScene(FApplicationDesc& Desc)
         Scene->New();
         return {};
     }
-    ENGINE_RETURN_IF_ERROR(Scene->Open(Entry->SourcePath));
+    ENGINE_RETURN_IF_ERROR(Scene->Open(Entry->File));
     return {};
 }
 

@@ -64,7 +64,7 @@ A request returns immediately and does not wait for the file. If two entities as
 
 ## Handing it to a worker
 
-<!-- stop {"id": "mesh-start", "file": "Engine/Source/Engine/Assets/Private/Assets/MAssetLoader.cpp", "from": "void MAssetLoader::StartRead(", "to": null, "mark": ["FindSourcePath", "ReadOnWorker", "Jobs->Start"], "checked": "6f274227fbcb"} -->
+<!-- stop {"id": "mesh-start", "file": "Engine/Source/Engine/Assets/Private/Assets/MAssetLoader.cpp", "from": "void MAssetLoader::StartRead(", "to": null, "mark": ["FindFile", "ReadOnWorker", "Jobs->Start"], "checked": "391a92657d75"} -->
 
 The engine finds the file of the mesh and gives the work to a worker thread. The worker writes to its own result, so it does not disturb the game.
 
@@ -72,9 +72,9 @@ The engine finds the file of the mesh and gives the work to a worker thread. The
 
 ## Reading on a worker
 
-<!-- stop {"id": "mesh-worker", "file": "Engine/Source/Engine/Assets/Private/Assets/MAssetLoader.cpp", "from": "void MAssetLoader::ReadOnWorker(", "to": null, "mark": ["ReadCooked", "FGltfFile::Load"], "checked": "65983bff2865"} -->
+<!-- stop {"id": "mesh-worker", "file": "Engine/Source/Engine/Assets/Private/Assets/MAssetLoader.cpp", "from": "void MAssetLoader::ReadOnWorker(", "to": null, "mark": ["ReadCooked", "FGltfFile::Load"], "checked": "8d048b72c66f"} -->
 
-The worker first tries the cooked file, which is faster to read. If there is none, it reads the original glTF file.
+The worker first tries the cooked file, which is faster to read. If there is none, it reads the glTF inside the asset file.
 
 [`Engine/Source/Engine/Assets/Private/Assets/MAssetLoader.cpp`](../../Source/Engine/Assets/Private/Assets/MAssetLoader.cpp)
 
@@ -88,8 +88,8 @@ The main thread takes the result from the worker, and the mesh is ready to draw.
 
 ## Files that change
 
-<!-- stop {"id": "poll", "file": "Engine/Source/Engine/Assets/Private/Assets/MAssetRegistry.cpp", "from": "void MAssetRegistry::PollChanges()", "to": null, "mark": ["Watcher->Poll()", "Rescan()", "ChangedAssets.Add"], "checked": "a7cb566a31be"} -->
+<!-- stop {"id": "poll", "file": "Engine/Source/Engine/Assets/Private/Assets/MAssetRegistry.cpp", "from": "void MAssetRegistry::PollChanges()", "to": null, "mark": ["Watcher->Poll()", "Rescan()", "ChangedAssets.Add"], "checked": "ddfad63c14c3"} -->
 
-When a file in the content folder or its `.meta` file changes, its asset goes on a list. Each cache reads the list and loads the new file.
+When an asset file changes, or an entity file of a scene or prefab, its asset goes on a list. Each cache reads the list and loads the new file.
 
 [`Engine/Source/Engine/Assets/Private/Assets/MAssetRegistry.cpp`](../../Source/Engine/Assets/Private/Assets/MAssetRegistry.cpp)

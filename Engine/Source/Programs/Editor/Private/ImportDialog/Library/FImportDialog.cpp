@@ -3,7 +3,7 @@
 #include "Application/MApplication.h"
 #include "AssetViewerPanel/Library/FAssetViewer.h"
 #include "Assets/FAssetsAssetTypes.h"
-#include "Assets/Library/FAssetMetaFile.h"
+#include "Assets/Library/FAssetFile.h"
 #include "Assets/MAssetRegistry.h"
 #include "Commands/Library/FAssetCommands.h"
 #include "Common/Library/FEditorText.h"
@@ -64,7 +64,7 @@ TResult<FString> FImportDialog::Open(FImportDialogData& Data, MEditor& Editor, c
     for (const FAssetImport& File : *Imports)
     {
         FAssetMeta Meta = File.Meta;
-        if (!File.Replaced.IsSet() && FAssetMetaFile::FindImport(Meta).Struct != nullptr && CountNew(Data, Meta) == 0)
+        if (!File.Replaced.IsSet() && FAssetFile::FindImport(Meta).Struct != nullptr && CountNew(Data, Meta) == 0)
         {
             Data.Settings.Add(MoveTemp(Meta));
         }
@@ -89,7 +89,7 @@ TResult<FString> FImportDialog::Import(FImportDialogData& Data, MEditor& Editor)
         FString Text;
         for (FAssetMeta& Meta : Data.Settings)
         {
-            const FImportSettings Import = FAssetMetaFile::FindImport(Meta);
+            const FImportSettings Import = FAssetFile::FindImport(Meta);
             Text += FPropertyText::Write(*Import.Struct, Import.Values);
         }
         Arguments.SetArgument("settings", Text);

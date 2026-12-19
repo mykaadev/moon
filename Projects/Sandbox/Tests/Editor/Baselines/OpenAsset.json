@@ -22,17 +22,17 @@
       "message": "There is no entity \u0027Tint\u0027, as expected."
     },
     {
-      "line": "capture.screenshot --file=OpenAsset/Texture.png --panel=Asset.Terrain/Tint.png",
+      "line": "capture.screenshot --file=OpenAsset/Texture.png --panel=Asset.Terrain/Tint",
       "ok": true,
       "message": "Saving a picture to \u0027OpenAsset/Texture.png\u0027. Saved a picture to \u0027OpenAsset/Texture.png\u0027."
     },
     {
-      "line": "asset.open --asset=Sounds/Hit.wav",
+      "line": "asset.open --asset=Sounds/Hit",
       "ok": true,
       "message": "Opened Hit."
     },
     {
-      "line": "asset.open --asset=Input/Sandbox.input",
+      "line": "asset.open --asset=Input/Sandbox",
       "ok": true,
       "message": "Opened Sandbox."
     },
@@ -42,7 +42,7 @@
       "message": "Waiting for 3 frames."
     },
     {
-      "line": "capture.screenshot --file=OpenAsset/Input.png --panel=Asset.Input/Sandbox.input",
+      "line": "capture.screenshot --file=OpenAsset/Input.png --panel=Asset.Input/Sandbox",
       "ok": true,
       "message": "Saving a picture to \u0027OpenAsset/Input.png\u0027. Saved a picture to \u0027OpenAsset/Input.png\u0027."
     },
@@ -57,7 +57,7 @@
       "message": "Waiting for 5 frames."
     },
     {
-      "line": "capture.screenshot --file=OpenAsset/Material.png --panel=Asset.Materials/Danger.material",
+      "line": "capture.screenshot --file=OpenAsset/Material.png --panel=Asset.Materials/Danger",
       "ok": true,
       "message": "Saving a picture to \u0027OpenAsset/Material.png\u0027. Saved a picture to \u0027OpenAsset/Material.png\u0027."
     },

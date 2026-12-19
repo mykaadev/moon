@@ -146,8 +146,8 @@ public: // Functions
     /** Presses or lets go of the UI's left or right mouse button, as an automated run's click does */
     void AddMouseButton(bool bRight, bool bDown);
 
-    /** The font of TrueType file Path, added to the atlas on first use */
-    [[nodiscard]] FUIFont FindOrAddFont(FStringView Path);
+    /** The TrueType font named Key, added to the atlas from what Read gives on first use */
+    [[nodiscard]] FUIFont FindOrAddFont(FStringView Key, const TFunction<TResult<TArray<uint8>>()>& Read);
 
     /** One of the tools' fonts, for drawing with a canvas */
     [[nodiscard]] FUIFont GetToolFont(EUIFont Font) const { return FUIFont(GetFont(Font)); }

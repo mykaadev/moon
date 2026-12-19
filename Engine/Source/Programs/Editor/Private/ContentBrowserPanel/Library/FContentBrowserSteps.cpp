@@ -28,8 +28,7 @@ TResult<FString> FContentBrowserSteps::OpenAsset(MEditor& Editor, const FAssetEn
 FString FContentBrowserSteps::GetFolderOf(MEditor& Editor, const FAssetEntry& Entry)
 {
     const MAssetRegistry& Registry = Editor.GetApplication().GetSubsystem<MAssetRegistry>();
-    const FString Directory = FPath::GetDirectory(FPath::Combine(MAssetRegistry::GetRootName(Entry), Registry.GetContentPath(Entry)));
-    return Registry.IsFolderAsset(Entry.Type) ? FPath::GetDirectory(Directory) : Directory;
+    return FPath::GetDirectory(FPath::Combine(MAssetRegistry::GetRootName(Entry), Registry.GetContentPath(Entry)));
 }
 
 bool FContentBrowserSteps::IsInFolder(FStringView Path, FStringView Folder)
@@ -53,10 +52,10 @@ FString FContentBrowserSteps::Describe(MEditor& Editor, const FAssetEntry& Entry
     }
     if (Entry.Type == FWorldAssetTypes::Prefab || Entry.Type == FWorldAssetTypes::Scene)
     {
-        const TResult<TArray<FString>> Files = FFileSystem::ListFiles(FScene::GetObjectsDirectory(Entry.SourcePath));
-        const int32 Count = Files.IsOk() ? Files->Num() : 0;
-        return Entry.Type == FWorldAssetTypes::Prefab ? FString::FormatCount(Count, "entity", "entities")
-                                                      : FString::Format("{} object {}", Count, Count == 1 ? "file" : "files");
+        const MAssetRegistry& Assets = Editor.GetApplication().GetSubsystem<MAssetRegistry>();
+        const FString Entities = FScene::GetEntitiesDirectory(Assets, Entry);
+        const TResult<TArray<FString>> Files = FFileSystem::IsDirectory(Entities) ? FFileSystem::ListFiles(Entities) : TResult<TArray<FString>>(TArray<FString>());
+        return FString::FormatCount(Files.IsOk() ? Files->Num() : 0, "entity", "entities");
     }
     const FAssetTypeDesc* const Type = Editor.GetApplication().GetSubsystem<MAssetRegistry>().GetAssetTypes().FindDesc(Entry.Type);
     return Type != nullptr ? FString(Type->Summary) : FString();

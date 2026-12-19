@@ -52,7 +52,7 @@ void FEditorSessions::Open(MEditor& Editor, const FEditorSession& Session)
     const FAssetEntry* const Scene = Registry.FindAsset(Session.Scene);
     if (Scene != nullptr && MAssetRegistry::CheckCanChange(*Scene).IsOk() && Session.Scene != Editor.GetSceneDocument().GetAssetId())
     {
-        if (const TResult<int32> Opened = Editor.GetSceneDocument().Open(Scene->SourcePath); Opened.IsError())
+        if (const TResult<int32> Opened = Editor.GetSceneDocument().Open(Scene->File); Opened.IsError())
         {
             FLog::Warning(LogEditorSessions, "{}", Opened.GetError().Message);
         }
@@ -69,7 +69,7 @@ void FEditorSessions::Open(MEditor& Editor, const FEditorSession& Session)
         {
             continue;
         }
-        if (const TResult<int32> Opened = Editor.OpenPrefabDocument(Entry->SourcePath); Opened.IsError())
+        if (const TResult<int32> Opened = Editor.OpenPrefabDocument(Entry->File); Opened.IsError())
         {
             FLog::Warning(LogEditorSessions, "{}", Opened.GetError().Message);
         }

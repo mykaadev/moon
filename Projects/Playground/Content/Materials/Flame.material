@@ -1,6 +1,0 @@
-[Material]
-BasedOn = "9e311ed3-c9b1-416f-9074-aee744207418"
-Color = "#FFB060FF"
-Emissive = "#FF9A3CFF"
-EmissiveStrength = 30000.0
-Square = 0.0

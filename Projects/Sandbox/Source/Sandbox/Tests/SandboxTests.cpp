@@ -1,3 +1,4 @@
+#include "Assets/Library/FAssetFile.h"
 #include "Assets/MAssetTypes.h"
 #include "Benchmark/MBenchmark.h"
 #include "Benchmarks/Library/FSceneBenchmarkReport.h"
@@ -40,7 +41,7 @@ TEST_CASE("A test bench scene is found by its path, in any case")
     CHECK(FSandboxSceneList::GetPath(Scenes[0]) == "Lights/LocalLights");
 }
 
-TEST_CASE("Every test bench scene sits at Scenes/<Feature>/<Name>/<Name>.scene, and no two share a path")
+TEST_CASE("Every test bench scene sits at Scenes/<Feature>/<Name>.asset, and no two share a path")
 {
     const FString ScenesDirectory = FPath::Normalize(FPath::Combine(FPlatformPaths::GetExecutableDirectory(), "../../Content/Scenes"));
     const TResult<TArray<FString>> Files = FFileSystem::ListFiles(ScenesDirectory, true);
@@ -48,16 +49,11 @@ TEST_CASE("Every test bench scene sits at Scenes/<Feature>/<Name>/<Name>.scene, 
     TArray<FString> Paths;
     for (const FString& File : Files.GetValue())
     {
-        if (FPath::GetDottedExtension(File) != ".scene")
-        {
-            continue;
-        }
-        const FString SceneFolder = FPath::GetDirectory(File);
-        const FString FeatureFolder = FPath::GetDirectory(SceneFolder);
         INFO(doctest::String(File.GetCStr()));
-        CHECK(FPath::GetBaseFileName(File) == FPath::GetFileName(SceneFolder));
+        CHECK(FAssetFile::LoadMetaOf(File).Type == "Scene");
+        const FString FeatureFolder = FPath::GetDirectory(File);
         CHECK(FPath::Normalize(FPath::GetDirectory(FeatureFolder)) == ScenesDirectory);
-        const FString Path = FString::Format("{}/{}", FPath::GetFileName(FeatureFolder), FPath::GetFileName(SceneFolder)).ToLower();
+        const FString Path = FString::Format("{}/{}", FPath::GetFileName(FeatureFolder), FPath::GetBaseFileName(File)).ToLower();
         CHECK_FALSE(Paths.Contains(Path));
         Paths.Add(Path);
     }

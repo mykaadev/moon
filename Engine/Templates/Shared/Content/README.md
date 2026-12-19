@@ -1,8 +1,8 @@
 # Content
 
-Put the files of your game in this folder.
+Put the files of your game in this folder. The editor turns each one into a `.asset` file with its id.
 
-| Content | Files |
+| Content | Imported from |
 | --- | --- |
 | Images | `.png` |
 | 3D models | `.gltf`, `.glb` |
@@ -10,6 +10,6 @@ Put the files of your game in this folder.
 | Fonts | `.ttf` |
 | Data | `.toml` |
 | Input actions | `.input` |
-| Scenes and prefabs | `.scene`, `.prefab` |
+| Scenes and prefabs | Made in the editor |
 
-The editor makes a `.meta` file beside each asset, with its id. Keep the two files together. The Content Browser moves and renames both for you.
+A scene or a prefab keeps its entities in a folder named by its id, which the Content Browser hides. Move and rename assets in the Content Browser.

@@ -8,8 +8,6 @@ void FWorldAssetTypes::Register(MAssetTypes& AssetTypes)
 {
     FAssetTypeDesc SceneDesc;
     SceneDesc.Name = Scene;
-    SceneDesc.Extensions = {FScene::FileExtension};
-    SceneDesc.bFolderAsset = true;
     SceneDesc.Icon = EUIIcon::Map;
     SceneDesc.Hue = EUIHue::Blue;
     SceneDesc.Tone = EUITone::Accent;
@@ -20,8 +18,6 @@ void FWorldAssetTypes::Register(MAssetTypes& AssetTypes)
 
     FAssetTypeDesc PrefabDesc;
     PrefabDesc.Name = Prefab;
-    PrefabDesc.Extensions = {MPrefabLibrary::FileExtension};
-    PrefabDesc.bFolderAsset = true;
     PrefabDesc.Icon = EUIIcon::Layers;
     PrefabDesc.Hue = EUIHue::Cyan;
     PrefabDesc.Tone = EUITone::Code;

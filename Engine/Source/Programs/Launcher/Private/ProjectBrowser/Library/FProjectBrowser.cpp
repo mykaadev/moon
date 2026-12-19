@@ -1,7 +1,7 @@
 #include "ProjectBrowser/Library/FProjectBrowser.h"
 
 #include "Application/MApplication.h"
-#include "Assets/Library/FAssetMetaFile.h"
+#include "Assets/Library/FAssetFile.h"
 #include "FileSystem/Library/FFileSystem.h"
 #include "FileSystem/Library/FPath.h"
 #include "Images/Library/FImageFile.h"
@@ -17,9 +17,6 @@
 #include "Rendering/MRenderer.h"
 
 static constexpr FLogCategory LogLauncher = FLogCategory("Launcher");
-
-// The kinds of picture that a project icon can be
-static constexpr FStringView IconExtensions[] = {"png", "jpg", "jpeg"};
 
 void FProjectBrowser::Start(FProjectBrowserData& Data, FStringView EngineDirectory, FStringView SettingsPath, FStringView ProjectFile)
 {
@@ -451,7 +448,7 @@ void FProjectBrowser::RefreshProjects(FProjectBrowserData& Data)
                 Project.Id = Descriptor->Id.ToString();
                 Project.Version = Descriptor->Version;
                 Project.bHasStartupScene = Descriptor->StartupScene.IsValid();
-                Project.IconFile = FAssetMetaFile::FindFile(FPath::Combine(Project.Directory, "Content"), Descriptor->Icon, IconExtensions);
+                Project.IconFile = FAssetFile::FindFile(FPath::Combine(Project.Directory, "Content"), Descriptor->Icon);
             }
         }
         Data.Projects.Add(MoveTemp(Project));

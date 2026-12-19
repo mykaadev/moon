@@ -2,7 +2,7 @@
 # and keep it when they come again. The test works in a folder of its own, which it deletes at the end
 asset.duplicate --asset=Meshes/CellCard --folder=Content/Trial
 content.browse --asset=Trial/CellCard
-script.drop --file=../../Content/Terrain/Tint.png
+script.drop --file=Files/Tint.png
 script.wait --frames=6
 script.expect --asset=Trial/Tint --missing
 # Esc brings nothing in
@@ -10,7 +10,7 @@ script.key Esc
 script.wait --frames=6
 script.expect --asset=Trial/Tint --missing
 # One click keeps the pixels sharp, and Enter imports it without opening it as well
-script.drop --file=../../Content/Terrain/Tint.png
+script.drop --file=Files/Tint.png
 script.wait --frames=6
 script.mouse --at=943,595
 script.wait --frames=4
@@ -21,18 +21,18 @@ script.expect --asset=Trial/Tint --path=bSharpPixels --value=true
 script.expect --front=Scene.Viewport
 # The same file again has nothing to choose, so it takes its place at once, also while another panel is in front
 panel.show Debug.Output
-script.drop --file=../../Content/Terrain/Tint.png
+script.drop --file=Files/Tint.png
 script.wait --frames=10
 script.expect --asset=Trial/Tint_2 --missing
 script.expect --asset=Trial/Tint --path=bSharpPixels --value=true
 # A new one next to it starts with the same settings
-script.drop --file=../../Content/Terrain/Heights.png
+script.drop --file=Files/Heights.png
 script.wait --frames=6
 script.key Enter
 script.wait --frames=6
 script.expect --asset=Trial/Heights --path=bSharpPixels --value=true
 # A model: the Enter that ends the number is the number's own, and the question about its size puts it right
-script.drop --file=../../Content/Meshes/Rock.glb
+script.drop --file=Files/Rock.glb
 script.wait --frames=30
 script.mouse --at=1051,595 --do=double
 script.wait --frames=4

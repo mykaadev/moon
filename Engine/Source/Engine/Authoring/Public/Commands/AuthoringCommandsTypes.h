@@ -128,15 +128,14 @@ struct FAssetImport final
 // What a move of an asset's files takes with it
 enum class EAssetMoveType : uint8
 {
-    File,        // The source file and its .meta
-    FolderAsset, // The folder of a scene or a prefab, which takes the name of its file
-    Folder,      // A folder of Content with everything in it
+    File,   // The asset file
+    Folder, // A folder of Content with everything in it
 };
 
 // Files of Content that go from one path to another, which the same move takes back
 struct FAssetMove final
 {
-    /** The path before: the source file or folder; empty for a new asset */
+    /** The path before: the asset file or folder; empty for a new asset */
     FString Before;
 
     /** The path after */

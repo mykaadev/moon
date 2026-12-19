@@ -1,4 +1,5 @@
 #include "Assets/FAssetsAssetTypes.h"
+#include "Assets/Library/FAssetFile.h"
 #include "Assets/MAssetLoader.h"
 #include "Assets/MAssetRegistry.h"
 #include "Assets/MAssetTypes.h"
@@ -73,22 +74,28 @@ TEST_CASE("A synchronous texture load joins a pending request")
         FString Path;
         ~FCleanup() { (void)FFileSystem::DeleteDirectoryRecursively(Path); }
     } Cleanup{Directory};
-    const FString File = FPath::Combine(Directory, "Pixel.png");
+    const FString File = FPath::Combine(Directory, "Pixel.asset");
+    const auto SaveTexture = [](FStringView Path, const FAssetId& Id, FStringView Data)
+    {
+        FAssetMeta Meta;
+        Meta.Id = Id;
+        Meta.Type = "Texture";
+        REQUIRE(FAssetFile::Save(Path, Meta, Data).IsOk());
+    };
     FImage Pixel;
     Pixel.Width = 1;
     Pixel.Height = 1;
     Pixel.Pixels = {255, 0, 0, 255};
-    REQUIRE(FImageFile::SavePng(File, Pixel).IsOk());
+    const FString Png = FPath::Combine(Directory, "Pixel.png");
+    REQUIRE(FImageFile::SavePng(Png, Pixel).IsOk());
+    const FString PngData = *FFileSystem::ReadTextFile(Png);
+    REQUIRE(FFileSystem::DeleteFile(Png).IsOk());
     const FAssetId Id = FAssetId::New();
-    REQUIRE(FFileSystem::WriteTextFile(File + ".meta", FString::Format("[Asset]\nId = \"{}\"\nType = \"Texture\"\n", Id)).IsOk());
+    SaveTexture(File, Id, PngData);
     const FAssetId BrokenId = FAssetId::New();
-    const FString BrokenFile = FPath::Combine(Directory, "Broken.png");
-    REQUIRE(FFileSystem::WriteTextFile(BrokenFile, "not an image").IsOk());
-    REQUIRE(FFileSystem::WriteTextFile(BrokenFile + ".meta", FString::Format("[Asset]\nId = \"{}\"\nType = \"Texture\"\n", BrokenId)).IsOk());
+    SaveTexture(FPath::Combine(Directory, "Broken.asset"), BrokenId, "not an image");
     const FAssetId PendingId = FAssetId::New();
-    const FString PendingFile = FPath::Combine(Directory, "Pending.png");
-    REQUIRE(FImageFile::SavePng(PendingFile, Pixel).IsOk());
-    REQUIRE(FFileSystem::WriteTextFile(PendingFile + ".meta", FString::Format("[Asset]\nId = \"{}\"\nType = \"Texture\"\n", PendingId)).IsOk());
+    SaveTexture(FPath::Combine(Directory, "Pending.asset"), PendingId, PngData);
     MAssetTypes Types;
     FAssetsAssetTypes::Register(Types);
     TResult<TUniquePtr<MAssetRegistry>> Registry = MAssetRegistry::Create(Directory, Types);
@@ -134,16 +141,18 @@ TEST_CASE("A synchronous texture load joins a pending request")
         return false;
     };
     Assets.RequestTexture(PendingId);
-    REQUIRE(FFileSystem::WriteTextFile(PendingFile, "not an image anymore").IsOk());
+    REQUIRE(FAssetFile::SaveData(FPath::Combine(Directory, "Pending.asset"), "not an image anymore").IsOk());
     REQUIRE(Changed(PendingId));
     CHECK_FALSE(Assets.FindTexture(PendingId).IsValid());
     CHECK(Assets.LoadTexture(PendingId).IsError());
 
-    REQUIRE(FFileSystem::DeleteFile(File).IsOk());
+    const FString PixelAsset = FPath::Combine(Directory, "Pixel.asset");
+    const FString Whole = *FFileSystem::ReadTextFile(PixelAsset);
+    REQUIRE(FFileSystem::DeleteFile(PixelAsset).IsOk());
     REQUIRE(Changed(Id));
     CHECK_FALSE(Assets.FindTexture(Id).IsValid());
     CHECK(Assets.LoadTexture(Id).IsError());
-    REQUIRE(FImageFile::SavePng(File, Pixel).IsOk());
+    REQUIRE(FFileSystem::WriteTextFile(PixelAsset, Whole).IsOk());
     REQUIRE(Changed(Id));
     const TResult<TSharedPtr<MTexture>> Restored = Assets.LoadTexture(Id);
     REQUIRE(Restored.IsOk());
@@ -166,12 +175,18 @@ TEST_CASE("A changed material is a new one for every material based on it, and t
         FString Path;
         ~FCleanup() { (void)FFileSystem::DeleteDirectoryRecursively(Path); }
     } Cleanup{Directory};
-    const auto GetPath = [&Directory](FStringView Name) { return FPath::Combine(Directory, FString::Format("{}.material", Name)); };
-    const auto Write = [&GetPath](FStringView Name, FStringView Values)
+    const auto GetPath = [&Directory](FStringView Name) { return FPath::Combine(Directory, FString::Format("{}.asset", Name)); };
+    const auto SaveMaterial = [&GetPath](FStringView Name, const FAssetId& Id, FStringView Values)
+    {
+        FAssetMeta Meta;
+        Meta.Id = Id;
+        Meta.Type = "Material";
+        REQUIRE(FAssetFile::Save(GetPath(Name), Meta, FString::Format("[Material]\n{}", Values)).IsOk());
+    };
+    const auto Write = [&SaveMaterial](FStringView Name, FStringView Values)
     {
         const FAssetId Id = FAssetId::New();
-        REQUIRE(FFileSystem::WriteTextFile(GetPath(Name), FString::Format("[Material]\n{}", Values)).IsOk());
-        REQUIRE(FFileSystem::WriteTextFile(GetPath(Name) + ".meta", FString::Format("[Asset]\nId = \"{}\"\nType = \"Material\"\n", Id)).IsOk());
+        SaveMaterial(Name, Id, Values);
         return Id;
     };
     const FAssetId Main = Write("Main", "Roughness = 0.5\n");
@@ -215,7 +230,7 @@ TEST_CASE("A changed material is a new one for every material based on it, and t
     CHECK_FALSE(Assets.FindMaterial(FAssetId::New()).IsValid());
 
     // The main one was never asked for, yet the one based on it follows it
-    REQUIRE(FFileSystem::WriteTextFile(GetPath("Main"), "[Material]\nRoughness = 0.75\n").IsOk());
+    REQUIRE(FAssetFile::SaveData(FPath::Combine(Directory, "Main.asset"), "[Material]\nRoughness = 0.75\n").IsOk());
     REQUIRE(Changed(Main));
     const TSharedPtr<MMaterial> SecondBased = Assets.FindMaterial(Based);
     REQUIRE(SecondBased.IsValid());
@@ -231,7 +246,7 @@ TEST_CASE("A changed material is a new one for every material based on it, and t
     CHECK(Assets.FindMaterialValues(Other)->Metallic == 0.25f);
     Assets.ShowMaterial(Other, Tried);
     CHECK(Assets.GetReloads() == 2);
-    REQUIRE(FFileSystem::WriteTextFile(GetPath("Other"), "[Material]\nMetallic = 0.75\n").IsOk());
+    REQUIRE(FAssetFile::SaveData(FPath::Combine(Directory, "Other.asset"), "[Material]\nMetallic = 0.75\n").IsOk());
     REQUIRE(Changed(Other));
     CHECK(Assets.FindMaterialValues(Other)->Metallic == 0.75f);
     CHECK(Assets.GetReloads() == 3);
@@ -241,7 +256,7 @@ TEST_CASE("A changed material is a new one for every material based on it, and t
     REQUIRE(Changed(Based));
     CHECK_FALSE(Assets.FindMaterial(Based).IsValid());
     CHECK(Assets.GetReloads() == 4);
-    REQUIRE(FFileSystem::WriteTextFile(GetPath("Based"), FString::Format("[Material]\nBasedOn = \"{}\"\n", Main)).IsOk());
+    SaveMaterial("Based", Based, FString::Format("BasedOn = \"{}\"\n", Main));
     REQUIRE(Changed(Based));
     CHECK(Assets.FindMaterial(Based).IsValid());
 }

@@ -187,7 +187,7 @@ TEST_CASE("A cooked file that is cut short, damaged, of another type or for anot
     CHECK(Warnings.IsEmpty());
 }
 
-TEST_CASE("The cook key changes with any byte of the source or its .meta")
+TEST_CASE("The cook key changes with any byte of the source or its settings")
 {
     const TArray<uint8> Source = {1, 2, 3, 4, 5, 6, 7, 8};
     const TArray<uint8> Meta = {'a', '=', '1'};
@@ -230,6 +230,7 @@ TEST_CASE("Cooked files are named by their key in the cooked data folder, and on
         == FPath::Combine("Cache", "6d/6da38a889844922e.mesh"));
     CHECK(FCookedFile::GetPath("Cache", 0x0Aull, "images") == FPath::Combine("Cache", "00/000000000000000a.images"));
     CHECK(FCookedFile::CanCook("Content/Rover.GLB"));
+    CHECK(FCookedFile::CanCook("Content/Rover.asset"));
     CHECK_FALSE(FCookedFile::CanCook("Content/Rock.gltf"));
     CHECK_FALSE(FCookedFile::GetDirectory("Project/Content").IsEmpty());
 }
@@ -242,11 +243,10 @@ TEST_CASE("The loader reads a model's cooked data when it matches the model, and
     };
     const MTemporaryDirectory Project;
     const FString Content = FPath::Combine(Project.GetPath(), "Content");
-    const FString Model = FPath::Combine(Content, "Pebble.glb");
+    const FString Model = FPath::Combine(Content, "Pebble.asset");
     const FAssetId Id = FAssetId::New();
-    REQUIRE(FFileSystem::CreateDirectories(Content).IsOk());
-    REQUIRE(FFileSystem::WriteBinaryFile(Model, Pebble).IsOk());
-    Project.WriteFile("Content/Pebble.glb.meta", FString::Format("[Asset]\nId = \"{}\"\nType = \"Mesh\"\n", Id));
+    const FString Bytes(reinterpret_cast<const char*>(Pebble), static_cast<int32>(sizeof(Pebble)));
+    Project.WriteAsset("Content/Pebble.asset", "Mesh", Id, Bytes);
     const TUniquePtr<MAssetRegistry> Registry = MAssetRegistry::Create(Content, FAssetsTestTypes::Get()).StealValue();
     const TResult<FMeshData> Source = FGltfFile::Load(Model);
     REQUIRE(Source.IsOk());
@@ -300,8 +300,7 @@ TEST_CASE("The loader reads a model's cooked data when it matches the model, and
         CHECK(Loader.GetCookedMisses() == 1);
     }
     REQUIRE(FFileSystem::WriteBinaryFile(MeshFile, Cooked).IsOk());
-    Project.WriteFile(
-        "Content/Pebble.glb.meta", FString::Format("[Asset]\nId = \"{}\"\nType = \"Mesh\"\n# changed\n", Id));
+    Project.WriteFile("Content/Pebble.asset", FString::Format("[Asset]\nId = \"{}\"\nType = \"Mesh\"\n# changed\n#~ data\n{}", Id, Bytes));
     {
         MAssetLoader Loader(*Registry, nullptr);
         const TResult<TSharedPtr<const FMeshData>> Data = Loader.LoadMeshData(Id);

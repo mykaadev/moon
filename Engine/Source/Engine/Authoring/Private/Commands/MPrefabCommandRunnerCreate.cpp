@@ -1,6 +1,6 @@
 #include "Commands/MPrefabCommandRunner.h"
 
-#include "Assets/Library/FAssetMetaFile.h"
+#include "Assets/Library/FAssetFile.h"
 #include "Assets/MAssetRegistry.h"
 #include "Commands/Library/FAssetCommands.h"
 #include "Commands/Library/FWorldCommands.h"
@@ -37,13 +37,12 @@ TResult<FCommandResult> MPrefabCommandRunner::Create(const MCommandArguments& Ar
             return MakeError("'{}' has no id: it was made by the game while it plays.", Entity.GetName());
         }
     }
-    const FString Directory = FPath::Combine(FPath::Combine(Context.Assets->GetContentDirectory(), Folder), Name);
-    if (FFileSystem::Exists(Directory))
+    const FString File = FAssetFile::GetPath(FPath::Combine(Context.Assets->GetContentDirectory(), Folder), Name);
+    if (FFileSystem::Exists(File))
     {
         return MakeError("Content/{}/{} exists already: choose another name.", Folder, Name);
     }
     TMap<FEntityId, FEntityId> InstanceIds;
-    const FString File = FPath::Combine(Directory, FString::Format("{}.{}", Name, MPrefabLibrary::FileExtension));
     const TResult<FAssetId> Prefab = WritePrefab(File, Name, Entities, InstanceIds);
     ENGINE_RETURN_IF_ERROR(Prefab);
 
@@ -84,12 +83,11 @@ TResult<FAssetId> MPrefabCommandRunner::WritePrefab(const FString& File, const F
         Transform->Local.Location = FVector::Zero();
     }
 
-    // The prefab's files, and its .meta with a new id
-    ENGINE_RETURN_IF_ERROR(FFileSystem::CreateDirectories(FScene::GetObjectsDirectory(File)));
-    ENGINE_RETURN_IF_ERROR(FFileSystem::WriteTextFile(File, MPrefabLibrary::MakePrefabFileText()));
-    ENGINE_RETURN_IF_ERROR(SavePrefab(File, *Scratch));
-    const TResult<FAssetMeta> Meta = FAssetMetaFile::Create(File, FWorldAssetTypes::Prefab.GetText());
-    ENGINE_RETURN_IF_ERROR(Meta);
+    // The prefab's file, with a new id
+    const FString Content = Context.Assets->GetContentDirectory();
+    const TResult<FAssetId> PrefabId = FScene::CreateFile(File, FWorldAssetTypes::Prefab, Content, TArrayView<const FString>());
+    ENGINE_RETURN_IF_ERROR(PrefabId);
+    ENGINE_RETURN_IF_ERROR(SavePrefab(FScene::GetEntitiesDirectory(Content, *PrefabId), *Scratch));
     if (Context.OnFilesChanged)
     {
         Context.OnFilesChanged();
@@ -105,7 +103,7 @@ TResult<FAssetId> MPrefabCommandRunner::WritePrefab(const FString& File, const F
             InstanceIds.Add(OldId, NewId);
         }
     }
-    return Meta->Id;
+    return *PrefabId;
 }
 
 TResult<MEntity> MPrefabCommandRunner::ReplaceWithInstance(

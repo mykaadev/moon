@@ -43,6 +43,9 @@ public: // Functions
 
     /** Every open scene and prefab; none for a tool without one */
     [[nodiscard]] static TArray<const class MSceneDocument*> GetDocuments(const FAuthoringCommandContext& Context);
+    /** asset.reimport: imports the asset again from its Source, as asset.import --asset does */
+    [[nodiscard]] static TResult<FCommandResult> Reimport(const MCommandArguments& Arguments, const FAuthoringCommandContext& Context);
+
     /** asset.import */
     [[nodiscard]] static TResult<FCommandResult> Import(
         const MCommandArguments& Arguments, const FAuthoringCommandContext& Context);
@@ -58,6 +61,9 @@ public: // Functions
     /** Makes File an asset in Folder or in its replaced one's place */
     [[nodiscard]] static TResult<FAssetId> ImportOne(const FAssetImport& File, FStringView Folder,
         const FAuthoringCommandContext& Context, TArray<FAssetMove>& OutMoves);
+
+    /** Fails for a file that cannot be one asset file, such as a .gltf with its data in other files */
+    [[nodiscard]] static TResult<void> CheckImportable(FStringView Source);
 
     /** Gives each new file the import settings in Text and defaults otherwise */
     [[nodiscard]] static TResult<void> SetImport(TArray<FAssetImport>& Files, FStringView Text);
@@ -88,12 +94,12 @@ public: // Functions
     [[nodiscard]] static TResult<FAssetId> DuplicateOne(const FAssetEntry& Entry, FStringView Folder,
         const FAuthoringCommandContext& Context, TArray<FAssetMove>& OutMoves);
 
+    /** The folder named by Entry's id that holds its entity files; empty for a type without them */
+    [[nodiscard]] static FString GetOwnFolder(const FAssetEntry& Entry, const FAuthoringCommandContext& Context);
+
     /** Copies Entry's files into Folder under a free name and adds the moves to OutMoves */
     [[nodiscard]] static TResult<void> CopyFiles(const FAssetEntry& Entry, FStringView Folder,
         const FAuthoringCommandContext& Context, TArray<FAssetMove>& OutMoves);
-
-    /** Fails when Entry's folder holds another asset whose id a copy would duplicate */
-    [[nodiscard]] static TResult<void> CheckFolderCopy(const FAssetEntry& Entry);
 
     /** asset.move */
     [[nodiscard]] static TResult<FCommandResult> Move(

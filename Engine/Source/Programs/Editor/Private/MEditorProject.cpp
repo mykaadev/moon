@@ -2,6 +2,7 @@
 
 #include "Application/MApplication.h"
 #include "AssetImport/Library/FAssetImporter.h"
+#include "Assets/Library/FAssetFile.h"
 #include "Assets/MAssetLoader.h"
 #include "Assets/MAssetRegistry.h"
 #include "Builds/Library/FEditorBuilds.h"
@@ -13,11 +14,13 @@
 #include "Platform/Library/FPlatformPaths.h"
 #include "Platform/MProcess.h"
 #include "Prefabs/MPrefabLibrary.h"
+#include "Scenes/Library/FScene.h"
 #include "Projects/Library/FProjects.h"
 #include "Restart/Library/FEditorSessions.h"
 #include "SceneEditing/MSceneDocument.h"
 #include "Thumbnails/Library/FAssetThumbnails.h"
 #include "UI/Widgets/SUI.h"
+#include "World/FWorldAssetTypes.h"
 
 void MEditor::FollowContentChanges()
 {
@@ -47,10 +50,10 @@ void MEditor::FollowContentChanges()
         (void)ReopenChangedDocument(Index, Changes);
     }
 
-    // A document opened before its .meta file was written takes its asset id once the file is there
+    // A document whose asset file changed takes its asset id again
     const auto IsMetaFile = [](const FFileChange& Change)
     {
-        return Change.Path.EndsWith(".meta");
+        return FAssetFile::IsAssetPath(Change.Path);
     };
     if (Changes.ContainsByPredicate(IsMetaFile))
     {
@@ -63,17 +66,20 @@ void MEditor::FollowContentChanges()
 
 void MEditor::FollowChangedPrefabs()
 {
-    // Changed prefab files are Prefabs/Ship/Objects/<id>.toml beside a .prefab file in Prefabs/Ship
-    const auto IsPrefabFile = [](const FFileChange& Change)
+    // A changed prefab is its asset file or one of its entity files
+    const MAssetRegistry& Assets = Application->GetSubsystem<MAssetRegistry>();
+    const auto IsPrefabFile = [&Assets](const FFileChange& Change)
     {
-        const TResult<TArray<FString>> Files = FFileSystem::ListFiles(FPath::GetDirectory(FPath::GetDirectory(Change.Path)));
-        return Files.IsOk() && Files->ContainsByPredicate([](const FString& File)
+        if (FScene::IsEntityFile(Change.Path))
         {
-            return FPath::GetExtension(File).Equals(MPrefabLibrary::FileExtension, ECaseSensitivity::Insensitive);
-        });
+            const FAssetEntry* const Owner = Assets.FindAsset(FScene::GetOwner(Change.Path));
+            return Owner != nullptr && Owner->Type == FWorldAssetTypes::Prefab;
+        }
+        return FAssetFile::IsAssetPath(Change.Path) && FFileSystem::IsFile(Change.Path)
+            && FAssetFile::LoadMetaOf(Change.Path).Type == FWorldAssetTypes::Prefab.GetText();
     };
     MPrefabLibrary& Prefabs = Application->GetSubsystem<MPrefabLibrary>();
-    if (!Application->GetSubsystem<MAssetRegistry>().GetChangedFiles().ContainsByPredicate(IsPrefabFile))
+    if (!Assets.GetChangedFiles().ContainsByPredicate(IsPrefabFile))
     {
         Prefabs.Forget();
         return;
@@ -290,7 +296,7 @@ TResult<FCommandResult> MEditor::SetStartupScene()
     TOptional<FAssetId> Scene;
     for (const FAssetEntry& Entry : Registry.GetEntries())
     {
-        if (FPath::Normalize(Entry.SourcePath) == SceneFile)
+        if (FPath::Normalize(Entry.File) == SceneFile)
         {
             Scene = Entry.Id;
         }
@@ -326,7 +332,7 @@ void MEditor::OpenFirstScene()
         GetSceneDocument().New();
         return;
     }
-    const FString File = Entry->SourcePath;
+    const FString File = Entry->File;
     Application->ShowStartStep(FString::Format("Loading the scene {}", FPath::GetBaseFileName(File)), 0.75f);
     if (const TResult<int32> Opened = GetSceneDocument().Open(File); Opened.IsError())
     {

@@ -1,6 +1,6 @@
 #include "SceneEditing/MSceneDocument.h"
 
-#include "Assets/Library/FAssetMetaFile.h"
+#include "Assets/Library/FAssetFile.h"
 #include "Commands/Library/FWorldCommands.h"
 #include "Components/Data/Components.h"
 #include "Components/MComponentRegistry.h"
@@ -45,6 +45,7 @@ void MSceneDocument::Clear()
     Transactions.Clear();
     SceneFile.Clear();
     AssetId = FAssetId();
+    EntitiesDirectory = FString();
     Saved = TMap<FString, FString>();
     OnDisk = TMap<FString, FString>();
 }
@@ -52,8 +53,8 @@ void MSceneDocument::Clear()
 bool MSceneDocument::IsChangedOnDisk(FStringView Path) const
 {
     // Only the document's own object files, named by their objects' ids
-    if (SceneFile.IsEmpty() || !FScene::IsObjectFile(Path)
-        || FPath::Normalize(FPath::GetDirectory(Path)) != FPath::Normalize(FScene::GetObjectsDirectory(SceneFile)))
+    if (SceneFile.IsEmpty() || !FScene::IsEntityFile(Path)
+        || FPath::Normalize(FPath::GetDirectory(Path)) != FPath::Normalize(EntitiesDirectory))
     {
         return false;
     }
@@ -85,12 +86,13 @@ TResult<int32> MSceneDocument::Open(FStringView InFile)
 {
     // The file is copied first: it may be this document's own file, which Clear resets
     const FString File(InFile);
-    const EDocumentType NewType = FPath::GetExtension(File).Equals(MPrefabLibrary::FileExtension, ECaseSensitivity::Insensitive)
-        ? EDocumentType::Prefab
-        : EDocumentType::Scene;
+    const TResult<FAssetMeta> Meta = FAssetFile::LoadMeta(File);
+    ENGINE_RETURN_IF_ERROR(Meta);
+    const EDocumentType NewType = FName::FromRuntime(Meta->Type) == FWorldAssetTypes::Prefab ? EDocumentType::Prefab : EDocumentType::Scene;
     // Read before the objects, so a change in between counts as not in the document
-    TMap<FString, FString> Disk = ReadDisk(File);
-    const TResult<TArray<FString>> Texts = FScene::ReadObjectFiles(File);
+    const FString EntityFolder = FScene::GetEntitiesDirectory(FindContentRoot(File, Meta->Id), Meta->Id);
+    TMap<FString, FString> Disk = ReadDisk(EntityFolder);
+    const TResult<TArray<FString>> Texts = FScene::ReadObjectTexts(EntityFolder);
     ENGINE_RETURN_IF_ERROR(Texts);
 
     // The world empties first; a scene that fails to load stays empty and untitled
@@ -136,7 +138,7 @@ TResult<int32> MSceneDocument::Save(bool bForce)
     }
 
     // What other programs changed in the files that were not written is not in the world yet
-    if (bForce && ReadDisk(SceneFile) != OnDisk)
+    if (bForce && ReadDisk(EntitiesDirectory) != OnDisk)
     {
         ENGINE_RETURN_IF_ERROR(Open(SceneFile));
     }
@@ -156,7 +158,7 @@ TArray<FString> MSceneDocument::GetConflicts()
         return Names;
     }
     const TMap<FString, FString> Now = WriteObjects();
-    const TMap<FString, FString> Disk = ReadDisk(SceneFile);
+    const TMap<FString, FString> Disk = ReadDisk(EntitiesDirectory);
     for (const auto& [Id, Text] : Disk)
     {
         const FString* const Known = OnDisk.Find(Id);
@@ -203,13 +205,11 @@ TResult<int32> MSceneDocument::SaveAs(FStringView Name)
     ENGINE_RETURN_IF_ERROR(ValidateName(Name));
     const FString Reference = FString::Format("Scenes/{}", Name);
     const FString File = GetSceneFile(ContentDirectory, Reference);
-    if (FFileSystem::Exists(FPath::GetDirectory(File)))
+    if (FFileSystem::Exists(File))
     {
         return MakeError("'{}' exists already; choose another name.", Reference);
     }
-    ENGINE_RETURN_IF_ERROR(FFileSystem::CreateDirectories(FScene::GetObjectsDirectory(File)));
-    ENGINE_RETURN_IF_ERROR(FFileSystem::WriteTextFile(File, FScene::MakeSceneFileText()));
-    ENGINE_RETURN_IF_ERROR(FAssetMetaFile::Create(File, FWorldAssetTypes::Scene.GetText()));
+    ENGINE_RETURN_IF_ERROR(FScene::CreateFile(File, FWorldAssetTypes::Scene, ContentDirectory, TArrayView<const FString>()));
     SceneFile = File;
     ReadAssetId();
     Saved = TMap<FString, FString>();
@@ -219,18 +219,14 @@ TResult<int32> MSceneDocument::SaveAs(FStringView Name)
 
 TResult<void> MSceneDocument::WriteDocumentFile()
 {
-    ENGINE_RETURN_IF_ERROR(FFileSystem::CreateDirectories(FScene::GetObjectsDirectory(SceneFile)));
-    ENGINE_RETURN_IF_ERROR(FFileSystem::WriteTextFile(
-        SceneFile, IsPrefab() ? MPrefabLibrary::MakePrefabFileText() : FScene::MakeSceneFileText()));
-    const FString MetaFile = FAssetMetaFile::GetMetaPath(SceneFile);
-    if (AssetId.IsValid() && !FFileSystem::IsFile(MetaFile))
-    {
-        const FName MetaType = IsPrefab() ? FWorldAssetTypes::Prefab : FWorldAssetTypes::Scene;
-        FAssetMeta Meta;
-        Meta.Id = AssetId;
-        Meta.Type = FString(MetaType.GetText());
-        ENGINE_RETURN_IF_ERROR(FAssetMetaFile::Save(Meta, MetaFile));
-    }
+    // The file is made again with the id it had, so what used it still finds it
+    const FName FileType = IsPrefab() ? FWorldAssetTypes::Prefab : FWorldAssetTypes::Scene;
+    FAssetMeta Meta;
+    Meta.Id = AssetId.IsValid() ? AssetId : FAssetId::New();
+    Meta.Type = FString(FileType.GetText());
+    ENGINE_RETURN_IF_ERROR(FFileSystem::CreateDirectories(FPath::GetDirectory(SceneFile)));
+    ENGINE_RETURN_IF_ERROR(FAssetFile::Save(SceneFile, Meta, IsPrefab() ? MPrefabLibrary::MakePrefabFileText() : FScene::MakeSceneFileText()));
+    ReadAssetId();
     Saved = TMap<FString, FString>();
     return {};
 }
@@ -457,20 +453,36 @@ void MSceneDocument::EnsureSettings()
 
 FString MSceneDocument::GetPrefabFile(FStringView ContentDirectory, FStringView Reference)
 {
-    return FPath::Combine(
-        FPath::Combine(ContentDirectory, Reference), FString::Format("{}.prefab", FPath::GetFileName(Reference)));
+    return GetSceneFile(ContentDirectory, Reference);
 }
 
 FString MSceneDocument::GetSceneFile(FStringView ContentDirectory, FStringView Reference)
 {
-    return FPath::Combine(FPath::Combine(ContentDirectory, Reference),
-        FString::Format("{}.{}", FPath::GetFileName(Reference), FScene::FileExtension));
+    return FAssetFile::GetPath(FPath::GetDirectory(FPath::Combine(ContentDirectory, Reference)), FPath::GetFileName(Reference));
 }
 
 void MSceneDocument::ReadAssetId()
 {
-    const TResult<FAssetMeta> Meta = FAssetMetaFile::Load(FAssetMetaFile::GetMetaPath(SceneFile));
+    const TResult<FAssetMeta> Meta = FAssetFile::LoadMeta(SceneFile);
     AssetId = Meta.IsOk() ? Meta->Id : FAssetId();
+    EntitiesDirectory = AssetId.IsValid() ? FScene::GetEntitiesDirectory(FindContentRoot(SceneFile, AssetId), AssetId) : FString();
+}
+
+FString MSceneDocument::FindContentRoot(FStringView File, const FAssetId& Id) const
+{
+    // The content folder that holds File and the entity folder of Id; the project's when none does yet
+    for (FString Folder = FPath::GetDirectory(File); !Folder.IsEmpty(); Folder = FPath::GetDirectory(Folder))
+    {
+        if (FFileSystem::IsDirectory(FScene::GetEntitiesDirectory(Folder, Id)))
+        {
+            return Folder;
+        }
+        if (FPath::GetDirectory(Folder) == Folder)
+        {
+            break;
+        }
+    }
+    return ContentDirectory;
 }
 
 TResult<void> MSceneDocument::ValidateName(FStringView Name)
@@ -510,6 +522,7 @@ TResult<int32> MSceneDocument::WriteChanges()
             continue;
         }
         const FString File = GetObjectFile(Id);
+        ENGINE_RETURN_IF_ERROR(FFileSystem::CreateDirectories(EntitiesDirectory));
         ENGINE_RETURN_IF_ERROR(FFileSystem::WriteTextFile(File, Text));
         Saved.Add(Id, Text);
         OnDisk.Add(Id, Text);
@@ -538,13 +551,13 @@ TResult<int32> MSceneDocument::WriteChanges()
     return Changed;
 }
 
-TMap<FString, FString> MSceneDocument::ReadDisk(FStringView File)
+TMap<FString, FString> MSceneDocument::ReadDisk(FStringView Directory)
 {
     TMap<FString, FString> Texts;
-    const TResult<TArray<FString>> Files = FFileSystem::ListFiles(FScene::GetObjectsDirectory(File));
+    const TResult<TArray<FString>> Files = FFileSystem::IsDirectory(Directory) ? FFileSystem::ListFiles(Directory) : TResult<TArray<FString>>(TArray<FString>());
     for (const FString& Path : Files.IsOk() ? *Files : TArray<FString>())
     {
-        if (FScene::IsObjectFile(Path))
+        if (FScene::IsEntityFile(Path))
         {
             Texts.Add(FPath::GetBaseFileName(Path), ReadDiskText(Path));
         }
@@ -567,6 +580,5 @@ FString MSceneDocument::ReadObjectName(FStringView Text, FStringView Id)
 
 FString MSceneDocument::GetObjectFile(FStringView Id) const
 {
-    const FString FileName = FString::Format("{}.{}", Id, FScene::ObjectExtension);
-    return FPath::Combine(FScene::GetObjectsDirectory(SceneFile), FileName);
+    return FPath::Combine(EntitiesDirectory, FString::Format("{}.{}", Id, FScene::EntityExtension));
 }

@@ -1,5 +1,6 @@
 #include "Meshes/Library/FGltfFile.h"
 
+#include "Assets/Library/FAssetFile.h"
 #include "FileSystem/Library/FPath.h"
 #include "Images/Library/FImages.h"
 #include "Meshes/Library/FGltfImport.h"
@@ -87,9 +88,13 @@ MGltfData::~MGltfData()
 
 TResult<void> MGltfData::Open(FStringView FilePath)
 {
+    // The bytes stay while the parse points into them; an asset file holds the model's file
     const FString Path(FilePath);
-    cgltf_options Options;
-    if (cgltf_parse_file(&Options, Path.GetCStr(), &Data) != cgltf_result_success)
+    TResult<TArray<uint8>> Read = FAssetFile::ReadBytes(FilePath);
+    ENGINE_RETURN_IF_ERROR(Read);
+    Bytes = Read.StealValue();
+    cgltf_options Options = cgltf_options();
+    if (cgltf_parse(&Options, Bytes.GetData(), static_cast<cgltf_size>(Bytes.Num()), &Data) != cgltf_result_success)
     {
         return MakeError("Cannot read the glTF model '{}'.", FilePath);
     }

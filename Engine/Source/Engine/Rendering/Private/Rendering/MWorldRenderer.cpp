@@ -236,7 +236,7 @@ void MWorldRenderer::SendMesh(const FRenderMesh& Mesh)
         MissingParts.Add(HashCombine(Mesh.Mesh.GetTypeHash(), Mesh.PartKey));
         const FAssetEntry* const Asset = Assets.GetRegistry().FindAsset(Mesh.Mesh);
         FLog::Warning(LogWorldRenderer, "An entity names a part that the mesh '{}' does not have, so it draws nothing.",
-            Asset != nullptr ? Asset->SourcePath : Mesh.Mesh.ToString());
+            Asset != nullptr ? Asset->File : Mesh.Mesh.ToString());
     }
     const TSharedPtr<MMaterial> Material =
         Mesh.Material.IsValid() ? Assets.FindMaterial(Mesh.Material) : TSharedPtr<MMaterial>();

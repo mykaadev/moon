@@ -1,9 +1,8 @@
 #include "Common/Library/FAssetMetaEdits.h"
 
 #include "Application/MApplication.h"
-#include "Assets/Library/FAssetMetaFile.h"
+#include "Assets/Library/FAssetFile.h"
 #include "Assets/MAssetRegistry.h"
-#include "FileSystem/Library/FFileSystem.h"
 #include "MEditor.h"
 #include "Transactions/Library/FFileEdits.h"
 
@@ -18,14 +17,15 @@ TResult<void> FAssetMetaEdits::Change(
     }
     ENGINE_RETURN_IF_ERROR(MAssetRegistry::CheckCanChange(*Entry));
     FFileEdit File;
-    File.Path = FAssetMetaFile::GetMetaPath(Entry->SourcePath);
-    const TResult<FString> Before = FFileSystem::ReadTextFile(File.Path);
+    File.Path = Entry->File;
+    File.bHead = true;
+    const TResult<FString> Before = FAssetFile::LoadHead(File.Path);
     ENGINE_RETURN_IF_ERROR(Before);
-    TResult<FAssetMeta> Meta = FAssetMetaFile::Load(File.Path);
+    TResult<FAssetMeta> Meta = FAssetFile::LoadMeta(File.Path);
     ENGINE_RETURN_IF_ERROR(Meta);
     Edit(*Meta);
-    ENGINE_RETURN_IF_ERROR(FAssetMetaFile::Save(*Meta, File.Path));
-    const TResult<FString> After = FFileSystem::ReadTextFile(File.Path);
+    ENGINE_RETURN_IF_ERROR(FAssetFile::SaveMeta(File.Path, *Meta));
+    const TResult<FString> After = FAssetFile::LoadHead(File.Path);
     ENGINE_RETURN_IF_ERROR(After);
     if (*Before != *After)
     {

@@ -107,13 +107,12 @@ TEST_CASE("A prefab that goes missing while its instance is open keeps the insta
 {
     MAuthoringTestProject Project;
     const FChangedRock Rock(Project);
-    const FString File = Project.GetObjectFile(Rock.RootId);
-    const FString Before = *FFileSystem::ReadTextFile(File);
+    const FString Before = Project.ReadObject(Rock.RootId);
     Project.HidePrefab("Rock", true);
     CHECK(Project.Document->GetUnsavedNames().IsEmpty());
     REQUIRE(Project.Run("property.set --entity=Rock --path=Transform.Local.Location --value=[50, 0, 0]").IsOk());
     REQUIRE(Project.Run("file.saveAll").IsOk());
-    const FString Saved = *FFileSystem::ReadTextFile(File);
+    const FString Saved = Project.ReadObject(Rock.RootId);
     CHECK(Saved == Before.Replace("[10.0, 0.0, 0.0]", "[50.0, 0.0, 0.0]"));
     Project.HidePrefab("Rock", false);
     Project.Reopen();
@@ -137,9 +136,9 @@ TEST_CASE("A broken prefab inside another one does not lose what a scene's insta
     Crystal.SetName("Big Crystal");
     REQUIRE(Project.Run("scene.saveAs Arena").IsOk());
 
-    // One object file of Rock is not TOML for a while
-    const FString Objects = FScene::GetObjectsDirectory(Project.GetPrefabFile("Rock"));
-    const FString RockFile = (*FFileSystem::ListFiles(Objects))[0];
+    // One entity file of Rock is not TOML for a while
+    const FString Entities = MAuthoringTestProject::GetEntities(Project.GetPrefabFile("Rock"));
+    const FString RockFile = (*FFileSystem::ListFiles(Entities))[0];
     const FString Good = *FFileSystem::ReadTextFile(RockFile);
     REQUIRE(FFileSystem::WriteTextFile(RockFile, "<<<<<<< HEAD").IsOk());
     Project.ReadContentAgain();
@@ -147,7 +146,7 @@ TEST_CASE("A broken prefab inside another one does not lose what a scene's insta
     // Saved from the scene that was open already, then from the scene opened without the rock
     REQUIRE(Project.Run("entity.rename --entity=Hill --name=Mound").IsOk());
     REQUIRE(Project.Run("file.saveAll").IsOk());
-    CHECK(FFileSystem::ReadTextFile(Project.GetObjectFile(HillId))->Contains("Big Crystal"));
+    CHECK(Project.ReadObject(HillId).Contains("Big Crystal"));
     Project.Reopen();
     REQUIRE(Project.Run("entity.rename --entity=Mound --name=Hill").IsOk());
     REQUIRE(Project.Run("file.saveAll").IsOk());

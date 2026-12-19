@@ -6,8 +6,10 @@
 #include "Assets/MAssetTypes.h"
 #include "Audio/FAudioAssetTypes.h"
 #include "Commands/MCommands.h"
+#include "FileSystem/Library/FPath.h"
 #include "MEditor.h"
 #include "Panels/FEditorPanels.h"
+#include "Scenes/Library/FScene.h"
 #include "UI/MUIContext.h"
 
 MAssetTabsTool::MAssetTabsTool(MEditor& InEditor)
@@ -74,7 +76,7 @@ TResult<FCommandResult> MAssetTabsTool::Open(FStringView Asset)
     TArray<FName> Viewable;
     for (const FAssetTypeDesc* const Type : Registry.GetAssetTypes().GetSorted())
     {
-        if (!Type->bFolderAsset)
+        if (!FScene::HoldsObjects(Type->Name))
         {
             Viewable.Add(Type->Name);
         }
@@ -98,7 +100,9 @@ TResult<FCommandResult> MAssetTabsTool::Open(FStringView Asset)
 void MAssetTabsTool::ShowNew(SAssetViewerPanel& Tab, const FAssetEntry& Entry)
 {
     const MAssetRegistry& Registry = Editor.GetApplication().GetSubsystem<MAssetRegistry>();
-    const FString Path = FString::Format("Asset.{}", Registry.GetContentPath(Entry));
+    // Scripts and saved layouts name the tab by the asset's path without .asset
+    const FString Content = Registry.GetContentPath(Entry);
+    const FString Path = FString::Format("Asset.{}", FPath::Combine(FPath::GetDirectory(Content), FPath::GetBaseFileName(Content)));
     FUIPanelDesc Panel = FUIPanelDesc(Tab.GetPanelId(), Tab.GetTitle());
     Panel.OldIds = {FName::FromRuntime(Path)};
     Panel.bDocument = true;

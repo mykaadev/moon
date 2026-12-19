@@ -51,7 +51,7 @@ BasedOn = "c8553d00-1111-4222-8333-444455556666"
 Color = "#4D84BCFF"
 ```
 
-`BasedOn` is the asset id of the other material, from its `.meta` file. When you save a material file, the open scene shows the change, also on the materials that are based on it.
+`BasedOn` is the asset id of the other material, from the head of its `.asset` file. When you save a material file, the open scene shows the change, also on the materials that are based on it.
 
 You can also change the values in the editor. Double-click the material in the **Content Browser** to open it in its own tab. An arrow is beside each value that the material changes. Select it to go back to the value of `BasedOn`.
 

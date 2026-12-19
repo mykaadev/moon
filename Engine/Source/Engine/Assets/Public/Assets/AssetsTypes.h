@@ -14,8 +14,8 @@ struct FAssetEntry final
     /** The type of asset, the name of its registered type, such as "Texture" */
     FName Type;
 
-    /** The source file, such as Content/Sprites/Ship.png */
-    FString SourcePath;
+    /** The asset file, such as Content/Sprites/Ship.asset */
+    FString File;
 
     /** The module whose Content folder holds it, such as "Blockout"; empty for the project's own */
     FString Module;
@@ -32,10 +32,10 @@ public: // Functions
     [[nodiscard]] FString GetNoun() const { return Noun.IsEmpty() ? FString(Name.GetText()).ToLower() : FString(Noun); }
 
 public: // Variables
-    /** The name written in .meta files, such as "Texture"; compared without regard to case */
+    /** The name written in asset files, such as "Texture"; compared without regard to case */
     FName Name;
 
-    /** The extensions of its source files, without the dot, such as "wav" and "ogg" */
+    /** The extensions of the files it imports, without the dot, such as "wav" and "ogg"; none for one made only here */
     TArray<FStringView> Extensions;
 
     /** The name people see, such as "Input"; the name when empty */
@@ -44,8 +44,6 @@ public: // Variables
     /** The word in messages, such as "input actions"; the name in lowercase when empty */
     FStringView Noun;
 
-    /** Whether an asset in a folder of its own name is shown and found as that folder, such as a scene */
-    bool bFolderAsset = false;
 
     /** Whether its file is TOML that can name other assets by id */
     bool bTextReferences = false;

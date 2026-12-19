@@ -1,11 +1,14 @@
 #include "Scenes/Library/FScene.h"
 
+#include "Assets/Library/FAssetFile.h"
+#include "Assets/MAssetRegistry.h"
 #include "Components/Data/Components.h"
 #include "Components/MComponentRegistry.h"
 #include "FileSystem/Library/FFileSystem.h"
 #include "FileSystem/Library/FPath.h"
 #include "Prefabs/MPrefabLibrary.h"
 #include "Scenes/Library/FSceneText.h"
+#include "World/FWorldAssetTypes.h"
 
 MEntity FScene::FindSettings(MWorld& World)
 {
@@ -18,35 +21,111 @@ MEntity FScene::FindSettings(MWorld& World)
     return Found;
 }
 
-FString FScene::GetObjectsDirectory(FStringView SceneFile)
+bool FScene::HoldsObjects(FName Type)
 {
-    return FPath::Combine(FPath::GetDirectory(SceneFile), "Objects");
-}
-
-FString FScene::GetObjectFile(FStringView SceneFile, FEntityId Id)
-{
-    return FPath::Combine(GetObjectsDirectory(SceneFile), FString::Format("{}.{}", Id.ToString(), ObjectExtension));
-}
-
-bool FScene::IsObjectFile(FStringView Path)
-{
-    const FString Directory = FPath::GetDirectory(Path);
-    if (!FPath::GetExtension(Path).Equals(ObjectExtension, ECaseSensitivity::Insensitive) || FPath::GetFileName(Directory) != "Objects")
-    {
-        return false;
-    }
-    const auto IsSceneOrPrefab = [](const FString& Sibling)
-    {
-        const FString Extension = FPath::GetExtension(Sibling);
-        return Extension.Equals(FileExtension, ECaseSensitivity::Insensitive) || Extension.Equals(MPrefabLibrary::FileExtension, ECaseSensitivity::Insensitive);
-    };
-    const TResult<TArray<FString>> Siblings = FFileSystem::ListFiles(FPath::GetDirectory(Directory));
-    return Siblings.IsOk() && Siblings->ContainsByPredicate(IsSceneOrPrefab);
+    return Type == FWorldAssetTypes::Scene || Type == FWorldAssetTypes::Prefab;
 }
 
 FString FScene::MakeSceneFileText()
 {
     return FString::Format("[Scene]\nFormat = {}\n", FileFormat);
+}
+
+FString FScene::GetEntitiesDirectory(FStringView ContentRoot, const FAssetId& Id)
+{
+    return FPath::Combine(FPath::Combine(ContentRoot, Id.ToString()), EntitiesFolder);
+}
+
+FString FScene::GetEntitiesDirectory(const MAssetRegistry& Assets, const FAssetEntry& Entry)
+{
+    return GetEntitiesDirectory(Assets.GetContentRoot(Entry), Entry.Id);
+}
+
+FString FScene::GetEntityFile(FStringView Directory, FEntityId Id)
+{
+    return FPath::Combine(Directory, FString::Format("{}.{}", Id.ToString(), EntityExtension));
+}
+
+bool FScene::IsEntityFile(FStringView Path)
+{
+    return FPath::GetExtension(Path).Equals(EntityExtension, ECaseSensitivity::Insensitive);
+}
+
+FAssetId FScene::GetOwner(FStringView Path)
+{
+    // Content/<scene id>/__Entities__/<entity id>.entity
+    const FString Entities = FPath::GetDirectory(FPath::Normalize(Path));
+    if (!IsEntityFile(Path) || FPath::GetFileName(Entities) != EntitiesFolder)
+    {
+        return FAssetId();
+    }
+    return FAssetId::Parse(FPath::GetFileName(FPath::GetDirectory(Entities))).Get(FAssetId());
+}
+
+FString FScene::Tidy(FStringView Object)
+{
+    FString Text = FString(Object).Replace("\r\n", "\n");
+    while (Text.EndsWith("\n") || Text.EndsWith(" "))
+    {
+        Text = Text.LeftChop(1);
+    }
+    return Text.IsEmpty() ? Text : Text + "\n";
+}
+
+FString FScene::GetObjectId(FStringView Object)
+{
+    // The id is the first Id line after [Object]
+    const int32 Found = Object.Find("\nId = \"");
+    if (Found == IndexNone)
+    {
+        return FString();
+    }
+    const int32 Start = Found + 7;
+    const int32 End = Object.Find("\"", ECaseSensitivity::Sensitive, Start);
+    return End == IndexNone ? FString() : FString(Object.Mid(Start, End - Start));
+}
+
+TResult<FAssetId> FScene::CreateFile(FStringView Path, FName Type, FStringView ContentRoot, TArrayView<const FString> Objects, FAssetId Id)
+{
+    FAssetMeta Meta;
+    Meta.Id = Id.IsValid() ? Id : FAssetId::New();
+    Meta.Type = FString(Type.GetText());
+    const FString Head = Type == FWorldAssetTypes::Prefab ? MPrefabLibrary::MakePrefabFileText() : MakeSceneFileText();
+    ENGINE_RETURN_IF_ERROR(FFileSystem::CreateDirectories(FPath::GetDirectory(Path)));
+    ENGINE_RETURN_IF_ERROR(WriteObjects(GetEntitiesDirectory(ContentRoot, Meta.Id), Objects));
+    ENGINE_RETURN_IF_ERROR(FAssetFile::Save(Path, Meta, Head));
+    return Meta.Id;
+}
+
+TResult<void> FScene::WriteObjects(FStringView Directory, TArrayView<const FString> Objects)
+{
+    // Each object in the file of its id; a file whose object is gone goes too
+    TArray<FString> Written;
+    for (const FString& Object : Objects)
+    {
+        const TOptional<FEntityId> Id = FEntityId::Parse(GetObjectId(Object));
+        if (!Id.IsSet())
+        {
+            return MakeError("An object to save names no id: {}", Object.View().Left(80));
+        }
+        Written.Add(FPath::Normalize(GetEntityFile(Directory, *Id)));
+        ENGINE_RETURN_IF_ERROR(FFileSystem::CreateDirectories(Directory));
+        ENGINE_RETURN_IF_ERROR(FFileSystem::WriteTextFile(Written.Last(), Tidy(Object)));
+    }
+    if (!FFileSystem::IsDirectory(Directory))
+    {
+        return {};
+    }
+    const TResult<TArray<FString>> Files = FFileSystem::ListFiles(Directory);
+    ENGINE_RETURN_IF_ERROR(Files);
+    for (const FString& File : *Files)
+    {
+        if (IsEntityFile(File) && !Written.Contains(FPath::Normalize(File)))
+        {
+            ENGINE_RETURN_IF_ERROR(FFileSystem::DeleteFile(File));
+        }
+    }
+    return {};
 }
 
 FString FScene::WriteEntity(MEntity Entity, const MComponentRegistry& Types)
@@ -263,49 +342,38 @@ TResult<TArray<MEntity>> FScene::ReadEntities(MWorld& World, const MComponentReg
     return Entities;
 }
 
-TResult<TArray<FString>> FScene::ListObjectFiles(FStringView SceneFile)
+TResult<TArray<FString>> FScene::ReadObjectTexts(FStringView Directory)
 {
-    const FString Directory = GetObjectsDirectory(SceneFile);
+    // A scene without entities has no folder
+    TArray<FString> Objects;
     if (!FFileSystem::IsDirectory(Directory))
     {
-        return TArray<FString>();
+        return Objects;
     }
     TResult<TArray<FString>> Files = FFileSystem::ListFiles(Directory);
     ENGINE_RETURN_IF_ERROR(Files);
-    Files->RemoveAll([](const FString& File)
-    {
-        return !FPath::GetExtension(File).Equals(ObjectExtension, ECaseSensitivity::Insensitive);
-    });
     Files->Sort();
-    return Files;
-}
-
-TResult<TArray<FString>> FScene::ReadObjectFiles(FStringView SceneFile)
-{
-    if (!FFileSystem::IsFile(SceneFile))
-    {
-        return MakeError("There is no scene file '{}'.", SceneFile);
-    }
-    const TResult<TArray<FString>> Files = ListObjectFiles(SceneFile);
-    ENGINE_RETURN_IF_ERROR(Files);
-    TArray<FString> Texts;
     for (const FString& File : *Files)
     {
+        if (!IsEntityFile(File))
+        {
+            continue;
+        }
         TResult<FString> Text = FFileSystem::ReadTextFile(File);
         ENGINE_RETURN_IF_ERROR(Text);
-        Texts.Add(MoveTemp(*Text));
+        Objects.Add(Text.StealValue());
     }
-    return Texts;
+    return Objects;
 }
 
-TResult<int32> FScene::Load(MWorld& World, const MComponentRegistry& Types, FStringView SceneFile, MPrefabLibrary* Prefabs)
+TResult<int32> FScene::Load(MWorld& World, const MComponentRegistry& Types, FStringView Directory, MPrefabLibrary* Prefabs)
 {
-    const TResult<TArray<FString>> Texts = ReadObjectFiles(SceneFile);
+    const TResult<TArray<FString>> Texts = ReadObjectTexts(Directory);
     ENGINE_RETURN_IF_ERROR(Texts);
     const TResult<TArray<MEntity>> Entities = ReadObjects(World, Types, *Texts, Prefabs);
     if (Entities.IsError())
     {
-        return MakeError("The scene '{}' cannot load: {}", FPath::GetBaseFileName(SceneFile), Entities.GetError().Message);
+        return MakeError("The scene cannot load: {}", Entities.GetError().Message);
     }
     return Entities->Num();
 }

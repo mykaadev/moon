@@ -35,11 +35,11 @@ private: // Functions
         return FWorldCommands::GetEntity(GetWorld(), Arguments, {});
     }
 
-    /** Writes every object of PrefabWorld into the new prefab whose file is File */
-    [[nodiscard]] TResult<void> SavePrefab(const FString& File, MWorld& PrefabWorld) const;
+    /** Writes every object of PrefabWorld into the entity folder Entities */
+    [[nodiscard]] TResult<void> SavePrefab(const FString& Entities, MWorld& PrefabWorld) const;
 
-    /** The object files of the prefab whose file is File that differ from the objects of PrefabWorld */
-    [[nodiscard]] TResult<TArray<FFileEdit>> FindEdits(const FString& File, MWorld& PrefabWorld) const;
+    /** The entity files in Entities that differ from the objects of PrefabWorld */
+    [[nodiscard]] TResult<TArray<FFileEdit>> FindEdits(const FString& Entities, MWorld& PrefabWorld) const;
 
     /** Fails when Entity is of an instance that was opened without its prefab, which is only its root */
     [[nodiscard]] static TResult<void> CheckWhole(MEntity Entity);

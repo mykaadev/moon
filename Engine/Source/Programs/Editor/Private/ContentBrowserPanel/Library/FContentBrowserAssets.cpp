@@ -11,6 +11,7 @@
 #include "MEditor.h"
 #include "Menus/FEditorMenus.h"
 #include "SceneEditing/MSceneDocument.h"
+#include "Scenes/Library/FScene.h"
 #include "UI/Widgets/SUI.h"
 #include "World/FWorldAssetTypes.h"
 
@@ -97,7 +98,7 @@ TArray<FMenuItem> FContentBrowser::BuildAssetMenu(const FContentBrowserData& Dat
         Add("Cut", EContentAction::Cut, bChanges, Explain("Paste then moves it to the folder that shows"));
         Add("Copy", EContentAction::Copy, true);
     }
-    if (Entry != nullptr && bOne && !Editor.GetApplication().GetSubsystem<MAssetRegistry>().IsFolderAsset(Entry->Type))
+    if (Entry != nullptr && bOne && !FScene::HoldsObjects(Entry->Type))
     {
         Add("Replace File\xE2\x80\xA6", EContentAction::Replace, bChanges,
             Explain("Picks a new version of its file; its settings and everything that uses it stay"));
@@ -129,7 +130,7 @@ void FContentBrowser::AddOpenItems(
     if (Entry.Type == FWorldAssetTypes::Scene)
     {
         // A scene goes into another as an instance; not into itself
-        const bool bOpen = FPath::Normalize(Entry.SourcePath) == FPath::Normalize(Editor.GetActiveFile().GetSceneFile());
+        const bool bOpen = FPath::Normalize(Entry.File) == FPath::Normalize(Editor.GetActiveFile().GetSceneFile());
         Items.Add(FMenus::Action("Place in Scene", EContentAction::PlaceInScene, false, bCanEdit && !bOpen, {},
             bOpen ? "This scene is open: a scene cannot hold itself."
                   : "Places this scene as an instance: its entities under a new root, without its World Settings."));

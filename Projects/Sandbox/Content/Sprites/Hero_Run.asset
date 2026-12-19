@@ -1,0 +1,26 @@
+[Asset]
+Id = "51b306ed-447e-4a9e-8d49-94273bd2f08b"
+Type = "Flipbook"
+#~ data
+[Flipbook]
+Texture = "6a86178a-034f-420f-ab64-c1ec2c37bfa3"
+
+[[Flipbook.Frames]]
+Piece = "Hero_Run_0"
+
+[[Flipbook.Frames]]
+Piece = "Hero_Run_1"
+Event = "Footstep"
+
+[[Flipbook.Frames]]
+Piece = "Hero_Run_2"
+
+[[Flipbook.Frames]]
+Piece = "Hero_Run_3"
+
+[[Flipbook.Frames]]
+Piece = "Hero_Run_4"
+Event = "Footstep"
+
+[[Flipbook.Frames]]
+Piece = "Hero_Run_5"

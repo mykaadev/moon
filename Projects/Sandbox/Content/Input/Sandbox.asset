@@ -1,0 +1,95 @@
+[Asset]
+Id = "78e5ee1a-773c-4ab5-8c25-a4060863ca0b"
+Type = "InputActions"
+#~ data
+# The Sandbox's controls. Game is always on, the game turns Square on while it shows the square,
+# and a camera with a Free Camera turns FreeCamera on while it flies. Gamepad inputs are named by
+# position: South is A on an Xbox pad
+
+[Contexts.Game]
+Priority = 0
+Description = "Always"
+
+[Contexts.Game.Actions.Quit]
+Description = "Leave the game"
+Bindings = [
+    { Input = "Keyboard.Escape", Trigger = "Pressed" },
+    { Input = "Gamepad.Back", Trigger = "Pressed" },
+]
+
+[Contexts.Game.Actions.SceneMenu]
+Description = "Open or close the scene menu"
+Bindings = [
+    { Input = "Keyboard.Tab", Trigger = "Pressed" },
+    { Input = "Gamepad.Start", Trigger = "Pressed" },
+]
+
+[Contexts.Square]
+Priority = 5
+Description = "While the square shows"
+
+[Contexts.Square.Actions.SquareMove]
+Type = "Axis2D"
+Description = "Move the square: X right, Y up"
+Bindings = [
+    { Input = "Keyboard.D" },
+    { Input = "Keyboard.Right" },
+    { Input = "Keyboard.A", bNegate = true },
+    { Input = "Keyboard.Left", bNegate = true },
+    { Input = "Keyboard.W", Axis = "Y" },
+    { Input = "Keyboard.Up", Axis = "Y" },
+    { Input = "Keyboard.S", Axis = "Y", bNegate = true },
+    { Input = "Keyboard.Down", Axis = "Y", bNegate = true },
+    { Input = "Gamepad.LeftStick", DeadZone = 0.15 },
+]
+
+[Contexts.Square.Actions.SquareColor]
+Description = "Change the square's color"
+Bindings = [
+    { Input = "Keyboard.Space", Trigger = "Pressed" },
+    { Input = "Gamepad.South", Trigger = "Pressed" },
+]
+
+[Contexts.FreeCamera]
+Priority = 5
+Description = "While a free camera flies"
+
+[Contexts.FreeCamera.Actions.FreeCameraMove]
+Type = "Axis2D"
+Description = "Fly the camera: Y forward, X right"
+Bindings = [
+    { Input = "Keyboard.D" },
+    { Input = "Keyboard.A", bNegate = true },
+    { Input = "Keyboard.W", Axis = "Y" },
+    { Input = "Keyboard.S", Axis = "Y", bNegate = true },
+    { Input = "Gamepad.LeftStick", DeadZone = 0.15 },
+]
+
+[Contexts.FreeCamera.Actions.FreeCameraLift]
+Type = "Axis1D"
+Description = "Fly the camera up and down"
+Bindings = [
+    { Input = "Keyboard.E" },
+    { Input = "Keyboard.Q", bNegate = true },
+    { Input = "Gamepad.RightShoulder" },
+    { Input = "Gamepad.LeftShoulder", bNegate = true },
+]
+
+[Contexts.FreeCamera.Actions.FreeCameraLook]
+Type = "Axis2D"
+Description = "Turn the camera: X right, Y up"
+Bindings = [
+    { Input = "Keyboard.Right" },
+    { Input = "Keyboard.Left", bNegate = true },
+    { Input = "Keyboard.Up", Axis = "Y" },
+    { Input = "Keyboard.Down", Axis = "Y", bNegate = true },
+    { Input = "Gamepad.RightStick", DeadZone = 0.15 },
+]
+
+[Contexts.FreeCamera.Actions.FreeCameraFast]
+Description = "Fly faster"
+Bindings = [
+    { Input = "Keyboard.LeftShift" },
+    { Input = "Keyboard.RightShift" },
+    { Input = "Gamepad.RightTrigger", DeadZone = 0.3 },
+]

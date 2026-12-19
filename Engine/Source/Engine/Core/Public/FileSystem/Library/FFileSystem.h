@@ -30,6 +30,9 @@ public: // Functions
     /** The whole file as text */
     [[nodiscard]] static TResult<FString> ReadTextFile(FStringView Path);
 
+    /** The text of Path before its first line that is Mark, or all of it when none is */
+    [[nodiscard]] static TResult<FString> ReadTextFileUntil(FStringView Path, FStringView Mark);
+
     /** Replaces the file's contents with Text via a temporary file */
     static TResult<void> WriteTextFile(FStringView Path, FStringView Text);
 

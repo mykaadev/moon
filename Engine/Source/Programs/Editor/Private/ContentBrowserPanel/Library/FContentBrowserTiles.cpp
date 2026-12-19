@@ -118,15 +118,9 @@ void FContentBrowserSteps::AddFoldersIn(
     }
     for (const FString& Child : *Found)
     {
-        // The folder of a scene or a prefab is the asset, not a place to go to
+        // A folder named by an asset id holds that asset's entity files, which the browser shows as the asset
         const FString Name = FPath::GetFileName(Child);
-        bool bAsset = false;
-        for (const FAssetTypeDesc* const Type : Editor.GetApplication().GetSubsystem<MAssetRegistry>().GetAssetTypes().GetSorted())
-        {
-            bAsset |= Type->bFolderAsset && !Type->Extensions.IsEmpty()
-                && FFileSystem::IsFile(FPath::Combine(Child, FString::Format("{}.{}", Name, Type->Extensions[0])));
-        }
-        if (bAsset || Name.StartsWith("."))
+        if (Name.StartsWith(".") || FAssetId::Parse(Name).IsSet())
         {
             continue;
         }

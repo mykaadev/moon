@@ -3,20 +3,20 @@ asset.duplicate --asset=UI/Status --folder=Content/Trial
 asset.view Trial/Status
 script.wait --frames=20
 # The bar follows the mouse
-script.mouse --panel=Asset.Trial/Status.widget --at=350,237 --do=down
+script.mouse --panel=Asset.Trial/Status --at=350,237 --do=down
 script.wait --frames=3
-script.mouse --panel=Asset.Trial/Status.widget --at=380,207 --do=move
+script.mouse --panel=Asset.Trial/Status --at=380,207 --do=move
 script.wait --frames=3
-script.mouse --panel=Asset.Trial/Status.widget --at=380,207 --do=up
+script.mouse --panel=Asset.Trial/Status --at=380,207 --do=up
 script.wait --frames=10
 script.expect --asset=Trial/Status --holds=Offset = [45.0, 65.0]
 script.expect --asset=Trial/Status --holds=# A status screen that uses each kind of widget
 # Its handle makes it longer on both sides, as it keeps to the middle
-script.mouse --panel=Asset.Trial/Status.widget --at=510,203 --do=down
+script.mouse --panel=Asset.Trial/Status --at=510,203 --do=down
 script.wait --frames=3
-script.mouse --panel=Asset.Trial/Status.widget --at=530,203 --do=move
+script.mouse --panel=Asset.Trial/Status --at=530,203 --do=move
 script.wait --frames=3
-script.mouse --panel=Asset.Trial/Status.widget --at=530,203 --do=up
+script.mouse --panel=Asset.Trial/Status --at=530,203 --do=up
 script.wait --frames=10
 script.expect --asset=Trial/Status --holds=Size = [288.0, 14.0] --missing
 edit.undo
@@ -33,35 +33,35 @@ script.expect --asset=Trial/Status --holds=Name = "Health2"
 script.key Del
 script.wait --frames=10
 script.expect --asset=Trial/Status --holds=Name = "Health2" --missing
-capture.screenshot --file=WidgetEditor/Edited.png --panel=Asset.Trial/Status.widget
+capture.screenshot --file=WidgetEditor/Edited.png --panel=Asset.Trial/Status
 # The menu adds a widget
-script.mouse --panel=Asset.Trial/Status.widget --at=208,69
+script.mouse --panel=Asset.Trial/Status --at=208,69
 script.wait --frames=6
-capture.screenshot --file=WidgetEditor/Add.png --panel=Asset.Trial/Status.widget
-script.mouse --panel=Asset.Trial/Status.widget --at=256,182
+capture.screenshot --file=WidgetEditor/Add.png --panel=Asset.Trial/Status
+script.mouse --panel=Asset.Trial/Status --at=256,182
 script.wait --frames=10
 script.expect --asset=Trial/Status --holds=Name = "Button"
 # The anchor puts it at that place
-script.mouse --panel=Asset.Trial/Status.widget --at=1321,238
+script.mouse --panel=Asset.Trial/Status --at=1321,238
 script.wait --frames=10
 script.expect --asset=Trial/Status --holds=Anchor = "TopRight"
 # A widget of the game has fields of its own
-script.mouse --panel=Asset.Trial/Status.widget --at=60,164
+script.mouse --panel=Asset.Trial/Status --at=60,164
 script.wait --frames=6
-capture.screenshot --file=WidgetEditor/Dial.png --panel=Asset.Trial/Status.widget
+capture.screenshot --file=WidgetEditor/Dial.png --panel=Asset.Trial/Status
 # The styles are a table
-asset.duplicate --asset=UI/Status.style --folder=Content/Trial
-asset.view Trial/Status.style
+asset.duplicate --asset=UI/StatusStyle --folder=Content/Trial
+asset.view Trial/StatusStyle
 script.wait --frames=12
-script.mouse --panel=Asset.Trial/Status.style --at=60,160
+script.mouse --panel=Asset.Trial/StatusStyle --at=60,160
 script.wait --frames=6
-capture.screenshot --file=WidgetEditor/Styles.png --panel=Asset.Trial/Status.style
-script.mouse --panel=Asset.Trial/Status.style --at=1074,69
+capture.screenshot --file=WidgetEditor/Styles.png --panel=Asset.Trial/StatusStyle
+script.mouse --panel=Asset.Trial/StatusStyle --at=1074,69
 script.wait --frames=10
-script.expect --asset=Trial/Status.style --holds=Name = "Box2"
-script.expect --asset=Trial/Status.style --holds=# The looks of the status screen
+script.expect --asset=Trial/StatusStyle --holds=Name = "Box2"
+script.expect --asset=Trial/StatusStyle --holds=# The looks of the status screen
 script.key Del
 script.wait --frames=10
-script.expect --asset=Trial/Status.style --holds=Name = "Box2" --missing
+script.expect --asset=Trial/StatusStyle --holds=Name = "Box2" --missing
 folder.delete --folder=Content/Trial --force
 script.wait --frames=10

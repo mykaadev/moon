@@ -93,7 +93,7 @@ You can edit both files while the game runs. The screen changes when you save.
 
 You can also write both files as text. The editor keeps the comment at the top.
 
-Put a font in your project, such as `Content/Fonts/Main.ttf`. Then make the file `Content/UI/Game.style`. Replace the id with the id of your font, which is in the file `Main.ttf.meta`.
+Put a font in your project, such as `Content/Fonts/Main.ttf`, which becomes `Main.asset`. Then make the file `Content/UI/Game.style`. Replace the id with the id of your font: right-click it in the Content Browser and select **Copy Id**.
 
 ```toml
 [[Style]]

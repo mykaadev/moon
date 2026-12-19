@@ -146,6 +146,7 @@ Binaries/Development/MyGameCLI "help property.set"
 | `prefab.unpack <entity>` | Make the entity independent of its prefab |
 | `asset.create <name> --type=Material` | Make a new asset. Input: `--folder` |
 | `asset.import <file>` | Copy a file into `Content/`. Put a vertical bar between several. `--replace` gives a file with the same name the new contents, and it keeps its id |
+| `asset.reimport <asset>` | Import the asset again from the file it was imported from. It keeps its id and settings |
 | `asset.rename Rock --name=Stone`, `asset.move <asset>`, `asset.delete <asset>` | Change the file of an asset. References stay correct |
 | `asset.duplicate <asset>` | Copy an asset. It fails for a scene or prefab whose folder has a different asset in it |
 | `asset.cook` | Prepare models so that they load faster |

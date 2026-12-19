@@ -9,10 +9,17 @@ static FString WriteOutside(const MAuthoringTestProject& Project, FStringView Na
     return File;
 }
 
-/** The text of the file at Path in Content */
+/** The data of the asset file at Path in Content */
 static FString ReadInside(const MAuthoringTestProject& Project, FStringView Path)
 {
-    const TResult<FString> Text = FFileSystem::ReadTextFile(FPath::Combine(Project.Content, Path));
+    const TResult<FString> Text = FAssetFile::LoadText(FPath::Combine(Project.Content, Path));
+    return Text.IsOk() ? *Text : FString();
+}
+
+/** The head of the asset file at Path in Content */
+static FString ReadHead(const MAuthoringTestProject& Project, FStringView Path)
+{
+    const TResult<FString> Text = FAssetFile::LoadHead(FPath::Combine(Project.Content, Path));
     return Text.IsOk() ? *Text : FString();
 }
 
@@ -25,11 +32,27 @@ TEST_CASE("Several files are imported, and go, as one step")
         Project.Run(FString::Format("asset.import --file={}|{} --folder=Art", Hero, Speeds));
     REQUIRE(Imported.IsOk());
     CHECK(Imported->Message == "Imported 2 files.");
-    CHECK(ReadInside(Project, "Art/Hero.png") == "hero");
-    CHECK(ReadInside(Project, "Art/Speeds.toml") == "Fast = 1\n");
+    CHECK(ReadInside(Project, "Art/Hero.asset") == "hero");
+    CHECK(ReadInside(Project, "Art/Speeds.asset") == "Fast = 1\n");
+    CHECK(FAssetFile::LoadMetaOf(FPath::Combine(Project.Content, "Art/Hero.asset")).Source == FPath::Normalize(Hero));
+    CHECK_FALSE(FFileSystem::Exists(FPath::Combine(Project.Content, "Art/Hero.png")));
     REQUIRE(Project.Run("asset.undo").IsOk());
-    CHECK(ReadInside(Project, "Art/Hero.png").IsEmpty());
+    CHECK(ReadInside(Project, "Art/Hero.asset").IsEmpty());
     CHECK(Project.Run("asset.undo").IsError());
+}
+
+TEST_CASE("Reimport reads the file again from where it was imported, keeping the asset's id")
+{
+    MAuthoringTestProject Project;
+    const FString Speeds = WriteOutside(Project, "Speeds.toml", "Fast = 1\n");
+    const TResult<FCommandResult> Imported = Project.Run(FString::Format("asset.import --file={} --folder=Art", Speeds));
+    REQUIRE(Imported.IsOk());
+    REQUIRE(FFileSystem::WriteTextFile(Speeds, "Fast = 2\n").IsOk());
+    REQUIRE(Project.Run("asset.reimport Art/Speeds").IsOk());
+    CHECK(ReadInside(Project, "Art/Speeds.asset") == "Fast = 2\n");
+    CHECK(FAssetFile::LoadMetaOf(FPath::Combine(Project.Content, "Art/Speeds.asset")).Id == FAssetId(Imported->Asset));
+    REQUIRE(FFileSystem::DeleteFile(Speeds).IsOk());
+    CHECK(Project.Run("asset.reimport Art/Speeds").GetError().Message.Contains("which is gone"));
 }
 
 TEST_CASE("One file that cannot be an asset stops the whole import, and the message names the types that can")
@@ -41,7 +64,7 @@ TEST_CASE("One file that cannot be an asset stops the whole import, and the mess
     REQUIRE(Imported.IsError());
     CHECK(Imported.GetError().Message.Contains("Notes.xyz"));
     CHECK(Imported.GetError().Message.Contains("png"));
-    CHECK(ReadInside(Project, "Hero.png").IsEmpty());
+    CHECK(ReadInside(Project, "Hero.asset").IsEmpty());
 }
 
 TEST_CASE("New files take the settings given with them, each the ones of its type, and nothing else")
@@ -51,26 +74,26 @@ TEST_CASE("New files take the settings given with them, each the ones of its typ
     const FString Rock = WriteOutside(Project, "Rock.glb", "rock");
     const FString Line = FString::Format("asset.import --file={}|{} --folder=Art", Hero, Rock);
     REQUIRE(Project.Run(Line + " --settings=Scale=0.01").IsOk());
-    CHECK(ReadInside(Project, "Art/Rock.glb.meta").Contains("Scale = 0.01"));
-    CHECK_FALSE(ReadInside(Project, "Art/Hero.png.meta").Contains("Import"));
+    CHECK(ReadHead(Project, "Art/Rock.asset").Contains("Scale = 0.01"));
+    CHECK_FALSE(ReadHead(Project, "Art/Hero.asset").Contains("Import"));
 
     // The next ones are imported as these neighbors, unless their settings say something else
     REQUIRE(Project.Run(Line).IsOk());
-    CHECK(ReadInside(Project, "Art/Rock_2.glb.meta").Contains("Scale = 0.01"));
+    CHECK(ReadHead(Project, "Art/Rock_2.asset").Contains("Scale = 0.01"));
     REQUIRE(Project.Run(Line + " --settings=bSharpPixels=true").IsOk());
-    CHECK(ReadInside(Project, "Art/Hero_3.png.meta").Contains("bSharpPixels = true"));
-    CHECK_FALSE(ReadInside(Project, "Art/Rock_3.glb.meta").Contains("Scale"));
+    CHECK(ReadHead(Project, "Art/Hero_3.asset").Contains("bSharpPixels = true"));
+    CHECK_FALSE(ReadHead(Project, "Art/Rock_3.asset").Contains("Scale"));
 
     // Empty settings are the defaults, whatever the neighbors have
     const FString Plain = FString::Format("asset.import --file={} --folder=Small", Rock);
     REQUIRE(Project.Run(Plain + " --settings=Scale=0.01").IsOk());
     REQUIRE(Project.Run(Plain + " --settings=").IsOk());
-    CHECK_FALSE(ReadInside(Project, "Small/Rock_2.glb.meta").Contains("Scale"));
+    CHECK_FALSE(ReadHead(Project, "Small/Rock_2.asset").Contains("Scale"));
 
     // A setting that none of them has stops the import
     CHECK(Project.Run(Line + " --settings=Weight=2").IsError());
     CHECK(Project.Run(Line + " --settings=Scale=").IsError());
-    CHECK(ReadInside(Project, "Art/Hero_4.png").IsEmpty());
+    CHECK(ReadInside(Project, "Art/Hero_4.asset").IsEmpty());
 }
 
 TEST_CASE("Importing a file again replaces the asset of its name, which keeps its id and settings, and undo brings the old one back")
@@ -79,11 +102,11 @@ TEST_CASE("Importing a file again replaces the asset of its name, which keeps it
     FString Hero = WriteOutside(Project, "Hero.png", "old");
     const TResult<FCommandResult> First = Project.Run(FString::Format("asset.import --file={} --folder=Art", Hero));
     REQUIRE(First.IsOk());
-    const FString MetaPath = FPath::Combine(Project.Content, "Art/Hero.png.meta");
-    TResult<FAssetMeta> Meta = FAssetMetaFile::Load(MetaPath);
+    const FString MetaPath = FPath::Combine(Project.Content, "Art/Hero.asset");
+    TResult<FAssetMeta> Meta = FAssetFile::LoadMeta(MetaPath);
     REQUIRE(Meta.IsOk());
     Meta->TextureImport.bSharpPixels = true;
-    REQUIRE(FAssetMetaFile::Save(*Meta, MetaPath).IsOk());
+    REQUIRE(FAssetFile::SaveMeta(MetaPath, *Meta).IsOk());
 
     Hero = WriteOutside(Project, "Hero.png", "new");
     const TResult<FCommandResult> Again =
@@ -91,17 +114,17 @@ TEST_CASE("Importing a file again replaces the asset of its name, which keeps it
     REQUIRE(Again.IsOk());
     CHECK(Again->Message == "Replaced Hero.");
     CHECK(Again->Asset == First->Asset);
-    CHECK(ReadInside(Project, "Art/Hero.png") == "new");
-    CHECK(FAssetMetaFile::LoadOf(FPath::Combine(Project.Content, "Art/Hero.png")).TextureImport.bSharpPixels);
+    CHECK(ReadInside(Project, "Art/Hero.asset") == "new");
+    CHECK(FAssetFile::LoadMetaOf(FPath::Combine(Project.Content, "Art/Hero.asset")).TextureImport.bSharpPixels);
     REQUIRE(Project.Run("asset.undo").IsOk());
-    CHECK(ReadInside(Project, "Art/Hero.png") == "old");
+    CHECK(ReadInside(Project, "Art/Hero.asset") == "old");
     REQUIRE(Project.Run("asset.redo").IsOk());
-    CHECK(ReadInside(Project, "Art/Hero.png") == "new");
+    CHECK(ReadInside(Project, "Art/Hero.asset") == "new");
     CHECK(Project.Registry->FindAsset(FAssetId(First->Asset)) != nullptr);
 
     // Without --replace it is a second asset
     REQUIRE(Project.Run(FString::Format("asset.import --file={} --folder=Art", Hero)).IsOk());
-    CHECK(ReadInside(Project, "Art/Hero_2.png") == "new");
+    CHECK(ReadInside(Project, "Art/Hero_2.asset") == "new");
 }
 
 TEST_CASE("A file of another name takes the place of the asset that is named, which has to be of its type")
@@ -111,13 +134,13 @@ TEST_CASE("A file of another name takes the place of the asset that is named, wh
     REQUIRE(Project.Run(FString::Format("asset.import --file={}", Hero)).IsOk());
     const FString Version = WriteOutside(Project, "Hero final.png", "final");
     REQUIRE(Project.Run(FString::Format("asset.import --file={} --asset=Hero", Version)).IsOk());
-    CHECK(ReadInside(Project, "Hero.png") == "final");
+    CHECK(ReadInside(Project, "Hero.asset") == "final");
     const FString Speeds = WriteOutside(Project, "Speeds.toml", "Fast = 1\n");
     CHECK(Project.Run(FString::Format("asset.import --file={} --asset=Hero", Speeds)).IsError());
-    CHECK(ReadInside(Project, "Hero.png") == "final");
+    CHECK(ReadInside(Project, "Hero.asset") == "final");
 
     // The asset's own file is not a new version of it
-    CHECK(Project.Run(FString::Format("asset.import --file={} --asset=Hero", FPath::Combine(Project.Content, "Hero.png"))).IsError());
+    CHECK(Project.Run(FString::Format("asset.import --file={} --asset=Hero", FPath::Combine(Project.Content, "Hero.asset"))).IsError());
 }
 
 TEST_CASE("A new picture is imported as the others of its folder, unless those differ")
@@ -128,19 +151,19 @@ TEST_CASE("A new picture is imported as the others of its folder, unless those d
     const FString Three = WriteOutside(Project, "Three.png", "three");
     const auto IsSharp = [&Project](FStringView Name)
     {
-        return FAssetMetaFile::LoadOf(FPath::Combine(Project.Content, FString::Format("Art/{}.png", Name))).TextureImport.bSharpPixels;
+        return FAssetFile::LoadMetaOf(FPath::Combine(Project.Content, FString::Format("Art/{}.asset", Name))).TextureImport.bSharpPixels;
     };
     REQUIRE(Project.Run(FString::Format("asset.import --file={} --folder=Art", One)).IsOk());
     CHECK_FALSE(IsSharp("One"));
-    const FString MetaPath = FPath::Combine(Project.Content, "Art/One.png.meta");
-    TResult<FAssetMeta> Meta = FAssetMetaFile::Load(MetaPath);
+    const FString MetaPath = FPath::Combine(Project.Content, "Art/One.asset");
+    TResult<FAssetMeta> Meta = FAssetFile::LoadMeta(MetaPath);
     REQUIRE(Meta.IsOk());
     Meta->TextureImport.bSharpPixels = true;
-    REQUIRE(FAssetMetaFile::Save(*Meta, MetaPath).IsOk());
+    REQUIRE(FAssetFile::SaveMeta(MetaPath, *Meta).IsOk());
     REQUIRE(Project.Run(FString::Format("asset.import --file={} --folder=Art", Two)).IsOk());
     CHECK(IsSharp("Two"));
     Meta->TextureImport.bSharpPixels = false;
-    REQUIRE(FAssetMetaFile::Save(*Meta, MetaPath).IsOk());
+    REQUIRE(FAssetFile::SaveMeta(MetaPath, *Meta).IsOk());
     REQUIRE(Project.Run(FString::Format("asset.import --file={} --folder=Art", Three)).IsOk());
     CHECK_FALSE(IsSharp("Three"));
 }

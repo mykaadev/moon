@@ -42,9 +42,8 @@ public: // Functions
     [[nodiscard]] static TResult<void> CheckRename(
         const struct FAssetEntry& Entry, FStringView Name, const class MAssetRegistry& Assets);
 
-    /** The source file of the asset Entry once it is called Name */
-    [[nodiscard]] static FString GetRenamedPath(
-        const struct FAssetEntry& Entry, FStringView Name, const class MAssetRegistry& Assets);
+    /** The asset file of the asset Entry once it is called Name */
+    [[nodiscard]] static FString GetRenamedPath(const struct FAssetEntry& Entry, FStringView Name);
 
     /** Normalizes Folder under Content; errors on a path leaving Content */
     [[nodiscard]] static TResult<FString> CheckFolder(FStringView Folder, const class MAssetRegistry& Assets);

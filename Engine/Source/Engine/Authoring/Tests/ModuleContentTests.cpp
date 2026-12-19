@@ -10,17 +10,14 @@ public: // Functions
     /** Constructor */
     MModuleContentProject()
     {
-        const FString Values = FPath::Combine(Project.ModuleContent, "Data/Values.toml");
-        REQUIRE(FFileSystem::WriteTextFile(Values, "Speed = 3\n").IsOk());
-        ValuesId = MAuthoringTestProject::WriteMeta(Values, "Data");
+        ValuesId = MAuthoringTestProject::WriteAsset(FPath::Combine(Project.ModuleContent, "Data/Values.asset"), "Data", "Speed = 3\n");
 
-        const FString Tile = FPath::Combine(Project.ModuleContent, "Prefabs/Tile");
-        REQUIRE(FFileSystem::CreateDirectories(FPath::GetDirectory(Tile)).IsOk());
-        REQUIRE(FFileSystem::CopyDirectory(FPath::GetDirectory(Project.GetPrefabFile("Rock")), Tile).IsOk());
-        const FString TileFile = FPath::Combine(Tile, "Tile.prefab");
-        REQUIRE(FFileSystem::Move(FPath::Combine(Tile, "Rock.prefab"), TileFile).IsOk());
-        REQUIRE(FFileSystem::DeleteFile(FPath::Combine(Tile, "Rock.prefab.meta")).IsOk());
-        TileId = MAuthoringTestProject::WriteMeta(TileFile, "Prefab");
+        // The prefab Tile holds the objects of Rock under an id of its own
+        const TResult<TArray<FString>> Rock = FScene::ReadObjectTexts(MAuthoringTestProject::GetEntities(Project.GetPrefabFile("Rock")));
+        REQUIRE(Rock.IsOk());
+        const TResult<FAssetId> Tile = FScene::CreateFile(FPath::Combine(Project.ModuleContent, "Prefabs/Tile.asset"), FWorldAssetTypes::Prefab, Project.ModuleContent, *Rock);
+        REQUIRE(Tile.IsOk());
+        TileId = *Tile;
         Project.ReadContentAgain();
         Files = ReadModule();
     }
@@ -78,7 +75,7 @@ TEST_CASE("Duplicating a module's asset makes a copy in the same folder of the p
     REQUIRE(Copy != nullptr);
     CHECK(Copy->Id != Kit.ValuesId);
     CHECK(Kit.Project.Registry->GetDisplayPath(*Copy) == "Content/Data/Values");
-    CHECK(*FFileSystem::ReadTextFile(Copy->SourcePath) == "Speed = 3\n");
+    CHECK(*FAssetFile::LoadText(Copy->File) == "Speed = 3\n");
 
     // The project's copy is now the one found by name
     CHECK(Kit.Project.Run("asset.rename Values --name=Own").IsOk());
@@ -98,11 +95,11 @@ TEST_CASE("A folder may be given as people see it, starting with Content")
 {
     MAuthoringTestProject Project;
     REQUIRE(Project.Run("asset.create Table --folder=Content/Data").IsOk());
-    CHECK(FFileSystem::IsFile(FPath::Combine(Project.Content, "Data/Table.toml")));
+    CHECK(FFileSystem::IsFile(FPath::Combine(Project.Content, "Data/Table.asset")));
     const TResult<FCommandResult> Moved = Project.Run("asset.move Table --folder=Content");
     REQUIRE(Moved.IsOk());
     CHECK(Moved->Message == "Moved Table to Content.");
-    CHECK(FFileSystem::IsFile(FPath::Combine(Project.Content, "Table.toml")));
+    CHECK(FFileSystem::IsFile(FPath::Combine(Project.Content, "Table.asset")));
 
     // Nothing new goes into a module, and a project's folder with its name is given in full
     for (const FString& Line : {FString("asset.move Table --folder=Kit"), FString("asset.create Other --folder=Kit/Data")})
@@ -113,10 +110,10 @@ TEST_CASE("A folder may be given as people see it, starting with Content")
         CHECK(Refused.GetError().Message.Contains("belongs to the module Kit"));
     }
     CHECK(Project.Run("asset.move Table --folder=Content/Kit").IsOk());
-    CHECK(FFileSystem::IsFile(FPath::Combine(Project.Content, "Kit/Table.toml")));
+    CHECK(FFileSystem::IsFile(FPath::Combine(Project.Content, "Kit/Table.asset")));
 }
 
-TEST_CASE("The assets of the engine's modules have their .meta, since no project makes one there, and work in the physics")
+TEST_CASE("The assets of the engine's modules are asset files, since no project converts them, and work in the physics")
 {
     const MRegistries& Linked = FTestRegistries::GetLinked();
     int32 Found = 0;
@@ -131,12 +128,16 @@ TEST_CASE("The assets of the engine's modules have their .meta, since no project
         }
         for (const FString& File : *FFileSystem::ListFiles(Content, true))
         {
+            // An asset file, or an entity file in the folder of a scene's or prefab's id
             INFO(File);
-            if (!FAssetMetaFile::IsMetaPath(File) && !FScene::IsObjectFile(File))
+            if (FScene::IsEntityFile(File))
             {
-                CHECK(FAssetMetaFile::Load(FAssetMetaFile::GetMetaPath(File)).IsOk());
-                ++Found;
+                CHECK(FScene::GetOwner(File).IsValid());
+                continue;
             }
+            CHECK(FAssetFile::IsAssetPath(File));
+            CHECK(FAssetFile::LoadMeta(File).IsOk());
+            ++Found;
         }
         const TResult<int32> Checked =
             FPhysics3DContentCheck::CheckFolder(Content, Linked.GetRegistry<MAssetTypes>(), Linked.GetRegistry<MComponentRegistry>());

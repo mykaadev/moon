@@ -81,7 +81,7 @@ Two modules must not use each other. If they do, move the code that both need in
 A module can bring assets, such as models, prefabs and sounds. A project that links the module can use them. A project that does not link it does not see them.
 
 1. Make the folder `Content` in the module, for example `Source/Weather/Content/Meshes`.
-2. Put each asset in it together with its `.meta`. The easy way: add the asset to a project first, so that the editor makes the `.meta`, then move both files.
+2. Put each `.asset` file in it. The easy way: add the asset to a project first, so that the editor makes the `.asset` file, then move it. Move a scene's or prefab's id folder too.
 3. Build a project that links the module.
 
 The **Content Browser** then shows a folder with the name of the module, below `Content`. Code and scenes use the assets by their id, like all others. To find one by its path, start with the name of the module: `Weather/Meshes/Cloud`.

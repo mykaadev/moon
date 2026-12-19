@@ -1,6 +1,5 @@
 #include "Commands/Library/FAssetChangeFile.h"
 
-#include "Assets/Library/FAssetMetaFile.h"
 #include "Commands/Library/FWorldCommands.h"
 #include "FileSystem/Library/FFileSystem.h"
 #include "FileSystem/Library/FPath.h"
@@ -8,7 +7,7 @@
 #include "Toml/Library/FTomlWriter.h"
 
 /** The names of EAssetMoveType in the file, by its values */
-static constexpr FStringView TypeNames[] = {"File", "FolderAsset", "Folder"};
+static constexpr FStringView TypeNames[] = {"File", "Folder"};
 
 TResult<void> FAssetChangeFile::Write(FStringView ContentDirectory, TArrayView<const FAssetMove> Moves)
 {
@@ -75,7 +74,7 @@ FString FAssetChangeFile::FindFreePath(FStringView Directory, FStringView Base, 
         [&](FStringView Candidate)
     {
         const FString Path = GetPath(Candidate);
-        return FFileSystem::Exists(Path) || FFileSystem::Exists(FAssetMetaFile::GetMetaPath(Path));
+        return FFileSystem::Exists(Path);
     });
     return GetPath(Name);
 }
@@ -125,28 +124,12 @@ TResult<TArray<FAssetMove>> FAssetChangeFile::Read(FStringView File, FStringView
 
 TResult<void> FAssetChangeFile::TakeBackOne(const FAssetMove& Move, FStringView ContentDirectory)
 {
-    const bool bFile = Move.Type == EAssetMoveType::File;
-    const bool bFolderAsset = Move.Type == EAssetMoveType::FolderAsset;
-    const FString After = bFolderAsset ? FPath::GetDirectory(Move.After) : Move.After;
+    // Something new, perhaps half of it, goes to the deleted files
     if (Move.Before.IsEmpty())
     {
-        // Something new, perhaps half of it
-        const FString Deleted = FindDeletedPath(ContentDirectory, After, bFile);
-        return bFile ? PutBackWithMeta(After, Deleted) : PutBack(After, Deleted);
+        return PutBack(Move.After, FindDeletedPath(ContentDirectory, Move.After, Move.Type == EAssetMoveType::File));
     }
-    if (bFile)
-    {
-        return PutBackWithMeta(After, Move.Before);
-    }
-    if (!bFolderAsset)
-    {
-        return PutBack(After, Move.Before);
-    }
-
-    // The folder, then the file in it and its .meta
-    const FString Before = FPath::GetDirectory(Move.Before);
-    ENGINE_RETURN_IF_ERROR(PutBack(After, Before));
-    return PutBackWithMeta(FPath::Combine(Before, FPath::GetFileName(Move.After)), Move.Before);
+    return PutBack(Move.After, Move.Before);
 }
 
 TResult<void> FAssetChangeFile::PutBack(FStringView From, FStringView To)
@@ -159,10 +142,4 @@ TResult<void> FAssetChangeFile::PutBack(FStringView From, FStringView To)
     }
     ENGINE_RETURN_IF_ERROR(FFileSystem::CreateDirectories(FPath::GetDirectory(To)));
     return FFileSystem::Move(From, To);
-}
-
-TResult<void> FAssetChangeFile::PutBackWithMeta(FStringView From, FStringView To)
-{
-    ENGINE_RETURN_IF_ERROR(PutBack(From, To));
-    return PutBack(FAssetMetaFile::GetMetaPath(From), FAssetMetaFile::GetMetaPath(To));
 }

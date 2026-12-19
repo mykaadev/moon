@@ -306,20 +306,20 @@ void MUIContext::Notify(EUINotify Type, FStringView Text, FUINotifyAction Action
     Notifications.Add(MoveTemp(Notification));
 }
 
-FUIFont MUIContext::FindOrAddFont(FStringView Path)
+FUIFont MUIContext::FindOrAddFont(FStringView Key, const TFunction<TResult<TArray<uint8>>()>& Read)
 {
-    if (const FUIFont* const Found = FileFonts.Find(FString(Path)))
+    if (const FUIFont* const Found = FileFonts.Find(FString(Key)))
     {
         return *Found;
     }
-    const TResult<TArray<uint8>> Data = FFileSystem::ReadBinaryFile(Path);
+    const TResult<TArray<uint8>> Data = Read();
     if (Data.IsError())
     {
         return {};
     }
     FUIFont Font;
     Font.Font = FUIFonts::AddFileFont(Data.GetValue());
-    FileFonts.Add(FString(Path), Font);
+    FileFonts.Add(FString(Key), Font);
     return Font;
 }
 

@@ -86,15 +86,6 @@ TResult<void> FAssetFolders::CheckIsFolder(FStringView Folder, const FAuthoringC
     {
         return MakeError("There is no folder Content/{}.", Folder);
     }
-
-    // A scene's folder is the scene: its own commands keep the names inside right
-    for (const FAssetEntry& Entry : Context.Assets->GetEntries())
-    {
-        if (Context.Assets->IsFolderAsset(Entry.Type) && FPath::Normalize(FPath::GetDirectory(Entry.SourcePath)) == Path)
-        {
-            return MakeError("Content/{} is {}, not a folder: change it as an asset.", Folder, MAssetRegistry::GetDisplayName(Entry));
-        }
-    }
     return {};
 }
 
@@ -104,7 +95,7 @@ TArray<FAssetEntry> FAssetFolders::GetAssetsIn(FStringView Folder, const FAuthor
     TArray<FAssetEntry> Assets;
     for (const FAssetEntry& Entry : Context.Assets->GetEntries())
     {
-        if (FPath::Normalize(Entry.SourcePath).StartsWith(Start))
+        if (FPath::Normalize(Entry.File).StartsWith(Start))
         {
             Assets.Add(Entry);
         }

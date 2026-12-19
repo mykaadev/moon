@@ -20,7 +20,7 @@ public: // Functions
     /** The key of the data cooked from the model file Source and Meta */
     [[nodiscard]] static uint64 GetKey(TArrayView<const uint8> Source, TArrayView<const uint8> Meta);
 
-    /** The key of the model at SourcePath, read with its .meta */
+    /** The key of the model at SourcePath, an asset file or a model file */
     [[nodiscard]] static TResult<uint64> ReadKey(FStringView SourcePath, TArray<uint8>* OutSource = nullptr);
 
     /** True for a model that can be cooked: a .glb, which holds all its data in one file */

@@ -3,6 +3,7 @@
 #include "FileSystem/Library/FFileSystem.h"
 #include "FileSystem/Library/FPath.h"
 #include "Scenes/Library/FScene.h"
+#include "World/FWorldAssetTypes.h"
 #include "World/FEntityRef.h"
 
 #include "World/TBehaviorRef.h"
@@ -14,10 +15,11 @@ class FSceneTestFolder final
 {
 public: // Functions
     FSceneTestFolder()
-        : Root(FPath::Combine(FFileSystem::GetTempDirectory(), FString::Format("EngineTests-{}", FGuid::NewGuid()))), SceneFile(FPath::Combine(Root, "Scenes/Arena/Arena.scene"))
+        : Root(FPath::Combine(FFileSystem::GetTempDirectory(), FString::Format("EngineTests-{}", FGuid::NewGuid()))), SceneFile(FPath::Combine(Root, "Scenes/Arena.asset"))
     {
-        REQUIRE(FFileSystem::CreateDirectories(FScene::GetObjectsDirectory(SceneFile)).IsOk());
-        REQUIRE(FFileSystem::WriteTextFile(SceneFile, FScene::MakeSceneFileText()).IsOk());
+        const TResult<FAssetId> Id = FScene::CreateFile(SceneFile, FWorldAssetTypes::Scene, Root, TArrayView<const FString>());
+        REQUIRE(Id.IsOk());
+        Entities = FScene::GetEntitiesDirectory(Root, *Id);
     }
 
     ~FSceneTestFolder() { (void)FFileSystem::DeleteDirectoryRecursively(Root); }
@@ -25,18 +27,21 @@ public: // Functions
     FSceneTestFolder(const FSceneTestFolder&) = delete;
     FSceneTestFolder& operator=(const FSceneTestFolder&) = delete;
 
-    /** Writes the object file of each authored entity of World */
+    /** Writes each authored entity of World into the scene's entity files */
     void Save(MWorld& World, const MComponentRegistry& Types) const
     {
+        TArray<FString> Objects;
         for (const MEntity Entity : World.GetAuthoredEntities())
         {
-            REQUIRE(FFileSystem::WriteTextFile(FScene::GetObjectFile(SceneFile, Entity.GetId()), FScene::WriteObject(Entity, Types)).IsOk());
+            Objects.Add(FScene::WriteObject(Entity, Types));
         }
+        REQUIRE(FScene::WriteObjects(Entities, Objects).IsOk());
     }
 
 public: // Variables
     FString Root;
     FString SceneFile;
+    FString Entities;
 };
 
 // A component that points at another entity
@@ -141,7 +146,7 @@ TEST_CASE("A scene saves each authored entity as its own file, and loads back to
 
     // Only the authored entities load, with their components, parents and references
     TUniquePtr<MWorld> Loaded = MWorld::Create();
-    const TResult<int32> Count = FScene::Load(*Loaded, Types, Folder.SceneFile);
+    const TResult<int32> Count = FScene::Load(*Loaded, Types, Folder.Entities);
     REQUIRE(Count.IsOk());
     CHECK(*Count == 3);
     CHECK_FALSE(Loaded->FindEntity(Spark.GetName()).IsValid());
@@ -157,18 +162,15 @@ TEST_CASE("A scene saves each authored entity as its own file, and loads back to
     CHECK_FALSE(LoadedFlame.HasComponent<FSpriteComponent>());
     CHECK(Loaded->FindById(Turret.GetId()).GetComponent<FSceneTestTarget>().Target.Resolve(*Loaded) == LoadedShip);
 
-    // Saved again, every file is the same
+    // Saved again, every object is the same
+    const TResult<TArray<FString>> OnDisk = FScene::ReadObjectTexts(Folder.Entities);
+    REQUIRE(OnDisk.IsOk());
     for (const MEntity Entity : Loaded->GetAuthoredEntities())
     {
-        const TResult<FString> OnDisk = FFileSystem::ReadTextFile(FScene::GetObjectFile(Folder.SceneFile, Entity.GetId()));
-        REQUIRE(OnDisk.IsOk());
-        CHECK(FScene::WriteObject(Entity, Types) == *OnDisk);
+        CHECK(OnDisk->Contains(FScene::Tidy(FScene::WriteObject(Entity, Types))));
     }
-
-    CHECK(FScene::IsObjectFile(FScene::GetObjectFile(Folder.SceneFile, Ship.GetId())));
-    CHECK_FALSE(FScene::IsObjectFile(Folder.SceneFile));
-    CHECK(FScene::Load(*Loaded, Types, Folder.SceneFile).IsError());
-    CHECK(FScene::Load(*Loaded, Types, FPath::Combine(Folder.Root, "Scenes/Missing/Missing.scene")).IsError());
+    CHECK(FScene::Load(*Loaded, Types, Folder.Entities).IsError());
+    CHECK(*FScene::Load(*Loaded, Types, FScene::GetEntitiesDirectory(Folder.Root, FAssetId::New())) == 0);
 }
 
 TEST_CASE("Loading skips components that no type is registered for, and refuses what is not an object")

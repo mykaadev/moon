@@ -3,7 +3,7 @@
 #include "Application/MApplication.h"
 #include "AssetViewerPanel/Library/FAssetViewer.h"
 #include "AssetEditors/UI/SAssetFields.h"
-#include "Assets/Library/FAssetMetaFile.h"
+#include "Assets/Library/FAssetFile.h"
 #include "Assets/MAssetLoader.h"
 #include "Assets/MAssetRegistry.h"
 #include "Assets/MAssetTypes.h"
@@ -148,7 +148,7 @@ void SAssetViewerPanel::DrawFacts(FVector2 Size)
     DrawSections(FAssetViewer::GetFacts(Data, Editor), Width);
     SAssetFields Fields = SAssetFields(Data.Fields, Width);
 
-    if (const FImportSettings Import = FAssetMetaFile::FindImport(Data.Meta); Import.Struct != nullptr)
+    if (const FImportSettings Import = FAssetFile::FindImport(Data.Meta); Import.Struct != nullptr)
     {
         DrawImport(Import, Fields);
     }

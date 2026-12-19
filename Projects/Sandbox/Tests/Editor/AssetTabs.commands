@@ -3,24 +3,24 @@
 asset.open Meshes/CellCard
 asset.open Terrain/Tint
 script.wait --frames=6
-script.expect --front=Asset.Terrain/Tint.png
+script.expect --front=Asset.Terrain/Tint
 asset.open Meshes/CellCard
 script.wait --frames=6
-script.expect --front=Asset.Meshes/CellCard.glb
-script.expect --front=Asset.Terrain/Tint.png --missing
+script.expect --front=Asset.Meshes/CellCard
+script.expect --front=Asset.Terrain/Tint --missing
 capture.screenshot --file=AssetTabs/Two.png --panel=window
 view.nextTab
 script.wait --frames=6
-script.expect --front=Asset.Terrain/Tint.png
+script.expect --front=Asset.Terrain/Tint
 view.nextTab
 script.wait --frames=6
 script.expect --front=Scene.Viewport
 view.nextTab
 script.wait --frames=6
-script.expect --front=Asset.Meshes/CellCard.glb
+script.expect --front=Asset.Meshes/CellCard
 file.close
 script.wait --frames=6
-script.expect --front=Asset.Meshes/CellCard.glb --missing
+script.expect --front=Asset.Meshes/CellCard --missing
 asset.open Terrain/Tint
 script.wait --frames=6
 script.key Ctrl W
@@ -34,12 +34,12 @@ asset.create Trial --type=Material --folder=Content/Trial
 script.wait --frames=10
 asset.open Trial/Trial
 script.wait --frames=6
-script.expect --front=Asset.Trial/Trial.material
+script.expect --front=Asset.Trial/Trial
 # A renamed asset keeps its tab, and a deleted one loses it
 asset.rename Trial/Trial --name=Steel
 script.wait --frames=10
-script.expect --front=Asset.Trial/Trial.material
+script.expect --front=Asset.Trial/Trial
 capture.screenshot --file=AssetTabs/Renamed.png --panel=window
 folder.delete --folder=Content/Trial --force
 script.wait --frames=10
-script.expect --front=Asset.Trial/Trial.material --missing
+script.expect --front=Asset.Trial/Trial --missing

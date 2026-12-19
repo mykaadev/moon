@@ -32,7 +32,7 @@ TResult<void> MWidgetScreen::Reload()
 {
     // The widgets, then the styles they name, then a font for each style
     const MAssetRegistry& Registry = Assets.GetRegistry();
-    const TResult<FString> Path = Registry.FindSourcePath(WidgetId, FGameUIAssetTypes::Widget);
+    const TResult<FString> Path = Registry.FindFile(WidgetId, FGameUIAssetTypes::Widget);
     ENGINE_RETURN_IF_ERROR(Path);
     const TResult<FString> Text = Registry.LoadText(WidgetId, FGameUIAssetTypes::Widget);
     ENGINE_RETURN_IF_ERROR(Text);
@@ -79,7 +79,7 @@ TResult<void> MWidgetScreen::ReadStyles(FAssetId StylesId, FWidgetStyleSet& OutS
     const MAssetRegistry& Registry = Assets.GetRegistry();
     const TResult<FString> StyleText = Registry.LoadText(StylesId, FGameUIAssetTypes::Style);
     ENGINE_RETURN_IF_ERROR(StyleText);
-    const TResult<FString> StylePath = Registry.FindSourcePath(StylesId, FGameUIAssetTypes::Style);
+    const TResult<FString> StylePath = Registry.FindFile(StylesId, FGameUIAssetTypes::Style);
     OutStyleFile = StylePath.IsOk() ? FPath::Normalize(StylePath.GetValue()) : FString();
     TResult<FWidgetStyleSet> Parsed = FWidgetFile::ParseStyles(StyleText.GetValue(), FPath::GetFileName(OutStyleFile));
     ENGINE_RETURN_IF_ERROR(Parsed);
@@ -96,8 +96,12 @@ TResult<TMap<FString, FUIFont>> MWidgetScreen::LoadFonts(const FWidgetStyleSet& 
         {
             continue;
         }
-        const TResult<FString> FontPath = Assets.GetRegistry().FindSourcePath(Style.Font, FGameUIAssetTypes::Font);
-        const FUIFont Font = FontPath.IsOk() ? UI.FindOrAddFont(FontPath.GetValue()) : FUIFont();
+        const MAssetRegistry& Registry = Assets.GetRegistry();
+        const FAssetId FontId = Style.Font;
+        const FUIFont Font = UI.FindOrAddFont(FontId.ToString(), [&Registry, FontId]()
+        {
+            return Registry.LoadData(FontId, FGameUIAssetTypes::Font);
+        });
         if (!Font.IsValid())
         {
             return MakeError("The style '{}' names a font that cannot be read.", Style.Name);

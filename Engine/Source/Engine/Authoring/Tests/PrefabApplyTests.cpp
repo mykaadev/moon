@@ -10,8 +10,7 @@ struct FApplyState final
         {
             Entities.Add(Entity.GetId(), FScene::WriteEntity(Entity, Project.Types));
         }
-        const FString Objects = FScene::GetObjectsDirectory(Project.GetPrefabFile("Rock"));
-        for (const FString& File : *FFileSystem::ListFiles(Objects))
+        for (const FString& File : *FFileSystem::ListFiles(MAuthoringTestProject::GetEntities(Project.GetPrefabFile("Rock"))))
         {
             Files.Add(File, *FFileSystem::ReadTextFile(File));
         }
@@ -22,7 +21,7 @@ struct FApplyState final
     /** The values of each entity, by its id */
     TMap<FEntityId, FString> Entities;
 
-    /** The text of each object file of the prefab, by its path */
+    /** The text of each entity file of the prefab, by its path */
     TMap<FString, FString> Files;
 };
 
@@ -70,10 +69,10 @@ TEST_CASE("Undoing an apply is refused when the prefab's files changed since, an
     REQUIRE(Project.Run(FString::Format("prefab.apply --entity=#{} --path=Sprite.Tint", Changed.GetNumber())).IsOk());
 
     // Another program edits the prefab after the apply
-    const FString RootFile = FScene::GetObjectFile(
-        Project.GetPrefabFile("Rock"), Project.Library->FindPath(Project.RockId, "").GetId());
-    const FString Edited = FFileSystem::ReadTextFile(RootFile)->Replace("Tint = \"#FF0000FF\"", "Tint = \"#00FF00FF\"");
-    REQUIRE(FFileSystem::WriteTextFile(RootFile, Edited).IsOk());
+    const FString RockFile = Project.GetPrefabFile("Rock");
+    const FEntityId RootId = Project.Library->FindPath(Project.RockId, "").GetId();
+    const FString Edited = MAuthoringTestProject::ReadObject(RockFile, RootId).Replace("Tint = \"#FF0000FF\"", "Tint = \"#00FF00FF\"");
+    MAuthoringTestProject::WriteObject(RockFile, RootId, Edited);
     const FApplyState State(Project);
     const int32 Done = Project.Transactions.GetDoneCount();
     (void)Project.Transactions.Undo();

@@ -1,3 +1,4 @@
+#include "Assets/Library/FAssetFile.h"
 #include "Application/Data/FApplicationDesc.h"
 #include "Application/Library/FApplicationCommandLine.h"
 #include "FileSystem/Library/FFileSystem.h"
@@ -17,9 +18,10 @@ TEST_CASE("An explicit missing CLI scene never falls back to the startup scene")
     } Cleanup{Directory};
 
     const FAssetId Id = FAssetId::New();
-    const FString File = FPath::Combine(Directory, "Arena/Arena.scene");
-    REQUIRE(FFileSystem::WriteTextFile(File, "[Scene]\nFormat = 1\n").IsOk());
-    REQUIRE(FFileSystem::WriteTextFile(File + ".meta", FString::Format("[Asset]\nId = \"{}\"\nType = \"Scene\"\n", Id)).IsOk());
+    FAssetMeta Meta;
+    Meta.Id = Id;
+    Meta.Type = "Scene";
+    REQUIRE(FAssetFile::Save(FPath::Combine(Directory, "Arena.asset"), Meta, "[Scene]\nFormat = 1\n").IsOk());
     MCliSession Session(Directory, "", false);
     REQUIRE(Session.Start().IsOk());
 

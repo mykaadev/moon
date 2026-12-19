@@ -1,7 +1,7 @@
 #pragma once
 
 #include "Assets/FAssetsAssetTypes.h"
-#include "Assets/Library/FAssetMetaFile.h"
+#include "Assets/Library/FAssetFile.h"
 #include "Assets/MAssetRegistry.h"
 #include "Assets/MAssetTypes.h"
 #include "Commands/Library/FAuthoringCommands.h"
@@ -91,20 +91,21 @@ public: // Functions
     /** Writes the entities of Source as the prefab Name; its id */
     FAssetId WritePrefab(FStringView Name, MWorld& Source)
     {
-        const FString File = GetPrefabFile(Name);
-        REQUIRE(FFileSystem::WriteTextFile(File, MPrefabLibrary::MakePrefabFileText()).IsOk());
+        TArray<FString> Objects;
         for (const MEntity Entity : FScene::GetObjectEntities(Source))
         {
-            const FString Text = FScene::WriteObject(Entity, Types, Library);
-            REQUIRE(FFileSystem::WriteTextFile(FScene::GetObjectFile(File, Entity.GetId()), Text).IsOk());
+            Objects.Add(FScene::WriteObject(Entity, Types, Library));
         }
-        return WriteMeta(File, "Prefab");
+        const TResult<FAssetId> Id = FScene::CreateFile(GetPrefabFile(Name), FWorldAssetTypes::Prefab, Content, Objects);
+        REQUIRE(Id.IsOk());
+        return *Id;
     }
 
-    /** Writes the .meta of the asset file File with the type Type; its new id */
-    static FAssetId WriteMeta(FStringView File, FStringView Type)
+    /** Writes the asset file Path of the type Type holding Data; its new id */
+    static FAssetId WriteAsset(FStringView Path, FStringView Type, FStringView Data)
     {
-        const TResult<FAssetMeta> Meta = FAssetMetaFile::Create(File, Type);
+        REQUIRE(FFileSystem::CreateDirectories(FPath::GetDirectory(Path)).IsOk());
+        const TResult<FAssetMeta> Meta = FAssetFile::Create(Path, Type, Data);
         REQUIRE(Meta.IsOk());
         return Meta->Id;
     }
@@ -115,11 +116,42 @@ public: // Functions
         return MSceneDocument::GetPrefabFile(Content, FString::Format("Prefabs/{}", Name));
     }
 
-    /** The object file of the open document's object with Id */
-    [[nodiscard]] FString GetObjectFile(FEntityId Id) const
+    /** The entity folder of the scene or prefab file File, in the Content folder above it */
+    [[nodiscard]] static FString GetEntities(FStringView File)
     {
-        return FScene::GetObjectFile(Document->GetSceneFile(), Id);
+        FString Root = FPath::GetDirectory(File);
+        while (!Root.IsEmpty() && FPath::GetFileName(Root) != "Content")
+        {
+            Root = FPath::GetDirectory(Root);
+        }
+        return FScene::GetEntitiesDirectory(Root, FAssetFile::LoadMetaOf(File).Id);
     }
+
+    /** The text of the object with Id in the scene or prefab file File; empty when it has none */
+    [[nodiscard]] static FString ReadObject(FStringView File, FEntityId Id)
+    {
+        const FString Path = FScene::GetEntityFile(GetEntities(File), Id);
+        return FFileSystem::IsFile(Path) ? *FFileSystem::ReadTextFile(Path) : FString();
+    }
+
+    /** Writes Text as the object with Id of the file File, or takes it out when Text is empty, as another program would */
+    static void WriteObject(FStringView File, FEntityId Id, FStringView Text)
+    {
+        const FString Path = FScene::GetEntityFile(GetEntities(File), Id);
+        if (Text.IsEmpty())
+        {
+            REQUIRE(FFileSystem::DeleteFile(Path).IsOk());
+            return;
+        }
+        REQUIRE(FFileSystem::CreateDirectories(FPath::GetDirectory(Path)).IsOk());
+        REQUIRE(FFileSystem::WriteTextFile(Path, Text).IsOk());
+    }
+
+    /** The text of the open document's object with Id in its file */
+    [[nodiscard]] FString ReadObject(FEntityId Id) const { return ReadObject(Document->GetSceneFile(), Id); }
+
+    /** Writes Text as the open document's object with Id in its file; empty takes it out */
+    void WriteObject(FEntityId Id, FStringView Text) const { WriteObject(Document->GetSceneFile(), Id, Text); }
 
     /** Runs the command line Line */
     TResult<FCommandResult> Run(FStringView Line) { return Commands.RunLine(Line, EChangeSource::Tool); }
@@ -132,12 +164,12 @@ public: // Functions
         return FWorldCommands::GetResultEntity(*World, *Placed);
     }
 
-    /** Moves the prefab Name's folder out of or back into the project */
+    /** Moves the prefab Name's file out of or back into the project */
     void HidePrefab(FStringView Name, bool bHide)
     {
-        const FString Folder = FPath::GetDirectory(GetPrefabFile(Name));
-        const FString Hidden = FPath::Combine(Directory, FString::Format("Hidden-{}", Name));
-        REQUIRE(FFileSystem::Move(bHide ? Folder : Hidden, bHide ? Hidden : Folder).IsOk());
+        const FString File = GetPrefabFile(Name);
+        const FString Hidden = FPath::Combine(Directory, FString::Format("Hidden-{}.asset", Name));
+        REQUIRE(FFileSystem::Move(bHide ? File : Hidden, bHide ? Hidden : File).IsOk());
         ReadContentAgain();
     }
 

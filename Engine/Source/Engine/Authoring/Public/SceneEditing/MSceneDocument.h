@@ -60,6 +60,9 @@ public: // Functions
     /** The scene file, or empty for an untitled scene */
     [[nodiscard]] const FString& GetSceneFile() const { return SceneFile; }
 
+    /** The folder of the document's entity files, or empty when untitled */
+    [[nodiscard]] const FString& GetEntitiesDirectory() const { return EntitiesDirectory; }
+
     /** The asset id of the scene or prefab file, from its .meta file; invalid for an untitled scene */
     [[nodiscard]] FAssetId GetAssetId() const { return AssetId; }
 
@@ -118,8 +121,11 @@ private: // Functions
     /** Rewrites the document's file and .meta with the same id */
     TResult<void> WriteDocumentFile();
 
-    /** The text of each object file beside the document file File now, by the object's id */
-    [[nodiscard]] static TMap<FString, FString> ReadDisk(FStringView File);
+    /** The text of each entity file in Directory now, by the object's id */
+    [[nodiscard]] static TMap<FString, FString> ReadDisk(FStringView Directory);
+
+    /** The content folder that holds File and the entity folder of Id; the project's when none does */
+    [[nodiscard]] FString FindContentRoot(FStringView File, const FAssetId& Id) const;
 
     /** The object file Path's text with \n line ends; empty when unreadable */
     [[nodiscard]] static FString ReadDiskText(FStringView Path);
@@ -157,6 +163,9 @@ private: // Variables
 
     /** The asset id of the scene file, or invalid */
     FAssetId AssetId;
+
+    /** The folder of the scene's entity files, or empty */
+    FString EntitiesDirectory;
 
     /** Each object's text as it was last loaded or saved, by its id */
     TMap<FString, FString> Saved;

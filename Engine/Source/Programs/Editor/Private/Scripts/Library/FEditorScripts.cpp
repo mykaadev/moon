@@ -1,7 +1,7 @@
 #include "Scripts/Library/FEditorScripts.h"
 
 #include "Application/MApplication.h"
-#include "Assets/Library/FAssetMetaFile.h"
+#include "Assets/Library/FAssetFile.h"
 #include "Assets/MAssetRegistry.h"
 #include "Audio/MAudio.h"
 #include "Commands/Library/FWorldCommands.h"
@@ -199,8 +199,8 @@ TResult<FCommandResult> FEditorScripts::ExpectImport(MEditor& Editor, const MCom
     const TResult<FAssetEntry> Entry =
         Editor.GetApplication().GetSubsystem<MAssetRegistry>().Resolve(Arguments.GetArgument("asset"));
     ENGINE_RETURN_IF_ERROR(Entry);
-    FAssetMeta Meta = FAssetMetaFile::LoadOf(Entry->SourcePath);
-    const FImportSettings Import = FAssetMetaFile::FindImport(Meta);
+    FAssetMeta Meta = FAssetFile::LoadMetaOf(Entry->File);
+    const FImportSettings Import = FAssetFile::FindImport(Meta);
     const FString& Path = Arguments.GetArgument("path");
     const FPropertyInfo* const Property = Import.Struct != nullptr ? FReflection::FindProperty(*Import.Struct, Path) : nullptr;
     if (Property == nullptr)
@@ -578,12 +578,9 @@ TResult<FCommandResult> FEditorScripts::Expect(MEditor& Editor, const MCommandAr
         ENGINE_RETURN_IF_ERROR(Entry);
         What = FString::Format("text '{}' in {}", *Holds, MAssetRegistry::GetDisplayName(*Entry));
 
-        // A picture is no text, and what the editor knows of it is in its .meta
-        for (const FString& File : {Entry->SourcePath, FAssetMetaFile::GetMetaPath(Entry->SourcePath)})
-        {
-            const TResult<FString> Text = FFileSystem::ReadTextFile(File);
-            bFound = bFound || (Text.IsOk() && Text->Contains(*Holds));
-        }
+        // The asset file holds its head and its data
+        const TResult<FString> Text = FFileSystem::ReadTextFile(Entry->File);
+        bFound = Text.IsOk() && Text->Contains(*Holds);
     }
     else if (const FString* const Known = Arguments.FindArgument("asset"))
     {

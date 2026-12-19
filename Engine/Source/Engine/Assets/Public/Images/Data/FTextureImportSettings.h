@@ -3,7 +3,7 @@
 #include "CoreMinimal.h"
 #include "Reflection/PropertyMarkers.h"
 
-// How a picture is imported, saved in its .meta under [Import]
+// How a picture is imported, saved in its asset file under [Import]
 struct MSTRUCT(DisplayName("Import")) FTextureImportSettings final
 {
     /** True when the picture keeps square pixels where shown larger */

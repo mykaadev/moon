@@ -14,8 +14,6 @@ class GameContent
         public readonly HashSet<string> Uses = [];
     }
 
-    // Files without text to look for ids in
-    static readonly string[] Plain = [".png", ".jpg", ".jpeg", ".tga", ".bmp", ".hdr", ".exr", ".glb", ".bin", ".wav", ".ogg", ".mp3", ".flac", ".ttf", ".otf"];
     static readonly Regex IdPattern = new("[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}", RegexOptions.Compiled);
 
     readonly Dictionary<string, Asset> Assets = [];
@@ -24,37 +22,33 @@ class GameContent
     /** Finds the assets of the project in Project, and what each uses */
     public GameContent(string Project)
     {
+        // Each .asset file starts with its head: its id and type, then the line #~ data
         Folder = $"{Project}/Content";
         List<string> All = Files.Find(Folder);
-        Dictionary<string, Asset> ByFile = [], ByFolder = [];
-        foreach (string Meta in All.Where(Each => Each.EndsWith(".meta")))
+        foreach (string Name in All.Where(Each => Each.EndsWith(".asset")))
         {
-            string Text = File.ReadAllText(Meta), Name = Meta[..^".meta".Length];
-            Match Id = Regex.Match(Text, "^Id\\s*=\\s*\"([^\"]+)\"", RegexOptions.Multiline);
+            string Text = File.ReadAllText(Name, System.Text.Encoding.Latin1);
+            int Data = Text.IndexOf("#~ data", StringComparison.Ordinal);
+            string Head = Data < 0 ? Text : Text[..Data];
+            Match Id = Regex.Match(Head, "^Id\\s*=\\s*\"([^\"]+)\"", RegexOptions.Multiline);
             if (!Id.Success)
             {
                 continue;
             }
-            Asset Found = new() { Id = Id.Groups[1].Value.ToLowerInvariant(), File = Name, bScene = Name.EndsWith(".scene") };
+            Asset Found = new() { Id = Id.Groups[1].Value.ToLowerInvariant(), File = Name, bScene = Regex.IsMatch(Head, "^Type\\s*=\\s*\"Scene\"", RegexOptions.Multiline) };
+            Found.Files.Add(Name);
+            Found.Uses.UnionWith(IdPattern.Matches(Text).Select(Each => Each.Value.ToLowerInvariant()));
             Assets[Found.Id] = Found;
-            ByFile[Meta] = ByFile[Name] = Found;
-            if (Found.bScene || Name.EndsWith(".prefab"))
-            {
-                ByFolder[Path.GetDirectoryName(Name)!.Replace('\\', '/')] = Found;
-            }
         }
-        foreach (string Name in All)
+
+        // The entities of a scene or a prefab are in Content/<its id>/__Entities__
+        foreach (string Name in All.Where(Each => Each.EndsWith(".entity")))
         {
-            // The objects of a scene or a prefab are in a folder beside it
-            int Objects = Name.IndexOf("/Objects/", StringComparison.Ordinal);
-            if (!ByFile.TryGetValue(Name, out Asset? Owner) && (Objects < 0 || !ByFolder.TryGetValue(Name[..Objects], out Owner)))
+            string Owner = Path.GetFileName(Path.GetDirectoryName(Path.GetDirectoryName(Name))!).ToLowerInvariant();
+            if (Assets.TryGetValue(Owner, out Asset? Found))
             {
-                continue;
-            }
-            Owner.Files.Add(Name);
-            if (!Plain.Contains(Path.GetExtension(Name).ToLowerInvariant()))
-            {
-                Owner.Uses.UnionWith(IdPattern.Matches(File.ReadAllText(Name)).Select(Each => Each.Value.ToLowerInvariant()));
+                Found.Files.Add(Name);
+                Found.Uses.UnionWith(IdPattern.Matches(File.ReadAllText(Name)).Select(Each => Each.Value.ToLowerInvariant()));
             }
         }
     }

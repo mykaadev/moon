@@ -5,7 +5,7 @@
 
 class MAssetTypes;
 
-// The types of asset that Assets owns, named as .meta files write them
+// The types of asset that Assets owns, named as asset files write them
 struct FAssetsAssetTypes final
 {
 public: // Functions

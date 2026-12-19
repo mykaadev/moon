@@ -1,0 +1,9 @@
+[Object]
+Id = "d46126d5-43ac-4db6-9eca-aa4122bd4bbf"
+Name = "Marker"
+Format = 1
+
+[Components.Transform]
+
+[Components.StaticMesh]
+Mesh = "08021b42-dda3-4325-8dfa-a3a978b69d34"

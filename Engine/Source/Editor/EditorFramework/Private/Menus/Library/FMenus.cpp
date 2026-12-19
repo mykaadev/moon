@@ -142,7 +142,7 @@ void FMenus::AddEditPrefab(TArray<FMenuItem>& Items, MEditorContext& Editor, MEn
     if (Prefab != nullptr && Prefab->Type == FWorldAssetTypes::Prefab)
     {
         Items.Add(Command(Editor, "prefab.edit", MCommandArguments().SetArgument("prefab", Link->Prefab.ToString()),
-            FString::Format("Edit {}", FPath::GetBaseFileName(Prefab->SourcePath))));
+            FString::Format("Edit {}", FPath::GetBaseFileName(Prefab->File))));
     }
 }
 

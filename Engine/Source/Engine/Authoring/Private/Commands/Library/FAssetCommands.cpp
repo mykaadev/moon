@@ -37,6 +37,14 @@ void FAssetCommands::Register(MCommands& Commands, const FAuthoringCommandContex
     Import.Run = MCommands::Bind(&FAssetFiles::Import, Context);
     Commands.Register(MoveTemp(Import));
 
+    FCommandDesc Reimport("asset.reimport", "Reimport Asset");
+    Reimport.Category = "Asset";
+    Reimport.Description = "Imports an asset again from the file it was imported from, keeping its id and settings.";
+    Reimport.Inputs = {Asset};
+    Reimport.CanRun = Context.CanEdit;
+    Reimport.Run = MCommands::Bind(&FAssetFiles::Reimport, Context);
+    Commands.Register(MoveTemp(Reimport));
+
     FCommandDesc Create("asset.create", "New Asset");
     Create.Category = "Asset";
     Create.Description = "Makes a new asset with a new id in a folder of Content: a scene, a data asset, a material or "
@@ -291,21 +299,17 @@ TResult<void> FAssetCommands::CheckName(FStringView Name, FStringView Noun)
 TResult<void> FAssetCommands::CheckRename(const FAssetEntry& Entry, FStringView Name, const MAssetRegistry& Assets)
 {
     ENGINE_RETURN_IF_ERROR(CheckName(Name, "a file"));
-    const FString Path = FPath::Normalize(GetRenamedPath(Entry, Name, Assets));
+    const FString Path = FPath::Normalize(GetRenamedPath(Entry, Name));
     const bool bTaken = Assets.GetEntries().ContainsByPredicate([&Entry, &Path](const FAssetEntry& Other)
     {
-        return Other.Id != Entry.Id && Path.Equals(FPath::Normalize(Other.SourcePath), ECaseSensitivity::Insensitive);
+        return Other.Id != Entry.Id && Path.Equals(FPath::Normalize(Other.File), ECaseSensitivity::Insensitive);
     });
     return bTaken ? MakeError("There is already a file named {} here.", Name) : TResult<void>();
 }
 
-FString FAssetCommands::GetRenamedPath(const FAssetEntry& Entry, FStringView Name, const MAssetRegistry& Assets)
+FString FAssetCommands::GetRenamedPath(const FAssetEntry& Entry, FStringView Name)
 {
-    // A scene's folder takes the new name too
-    const FString FileName = FString::Format("{}{}", Name, FPath::GetDottedExtension(Entry.SourcePath));
-    const FString Directory = FPath::GetDirectory(Entry.SourcePath);
-    return Assets.IsFolderAsset(Entry.Type) ? FPath::Combine(FPath::Combine(FPath::GetDirectory(Directory), Name), FileName)
-                                            : FPath::Combine(Directory, FileName);
+    return FPath::Combine(FPath::GetDirectory(Entry.File), FString::Format("{}{}", Name, FPath::GetDottedExtension(Entry.File)));
 }
 
 TResult<FString> FAssetCommands::CheckFolder(FStringView Folder, const MAssetRegistry& Assets)

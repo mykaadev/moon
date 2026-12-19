@@ -37,11 +37,11 @@ TEST_CASE("A new asset takes a free name, goes away with undo, and needs a type 
     MAuthoringTestProject Project;
     REQUIRE(Project.Run("asset.create Level --type=Scene").IsOk());
     REQUIRE(Project.Run("asset.create Level --type=scene").IsOk());
-    const FString Second = FPath::Combine(Project.Content, "Level_2/Level_2.scene");
+    const FString Second = FPath::Combine(Project.Content, "Level_2.asset");
     CHECK(FFileSystem::IsFile(Second));
     REQUIRE(Project.Run("asset.undo").IsOk());
     CHECK_FALSE(FFileSystem::Exists(Second));
-    CHECK(FFileSystem::IsFile(FPath::Combine(Project.Content, "Level/Level.scene")));
+    CHECK(FFileSystem::IsFile(FPath::Combine(Project.Content, "Level.asset")));
 
     const TResult<FCommandResult> Refused = Project.Run("asset.create Crate --type=Mesh");
     REQUIRE(Refused.IsError());

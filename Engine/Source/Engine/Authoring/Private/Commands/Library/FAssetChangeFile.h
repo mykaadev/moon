@@ -37,6 +37,4 @@ private: // Functions
     /** Moves the file or folder at From to To, when From is there and To is not */
     [[nodiscard]] static TResult<void> PutBack(FStringView From, FStringView To);
 
-    /** Moves the file at From and its .meta to To, each when it is there and has no other in its place */
-    [[nodiscard]] static TResult<void> PutBackWithMeta(FStringView From, FStringView To);
 };

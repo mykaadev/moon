@@ -1,5 +1,6 @@
 #include "Assets/Library/FCookedFile.h"
 
+#include "Assets/Library/FAssetFile.h"
 #include "Binary/Library/FBinary.h"
 #include "FileSystem/Library/FFileSystem.h"
 #include "FileSystem/Library/FPath.h"
@@ -28,17 +29,10 @@ uint64 FCookedFile::GetKey(TArrayView<const uint8> Source, TArrayView<const uint
 
 TResult<uint64> FCookedFile::ReadKey(FStringView SourcePath, TArray<uint8>* OutSource)
 {
+    // An asset file holds its import settings, so the whole file is the key
     TResult<TArray<uint8>> Source = FFileSystem::ReadBinaryFile(SourcePath);
     ENGINE_RETURN_IF_ERROR(Source);
-    const FString MetaPath = FString::Format("{}.meta", SourcePath);
-    TArray<uint8> Meta;
-    if (FFileSystem::IsFile(MetaPath))
-    {
-        TResult<TArray<uint8>> Read = FFileSystem::ReadBinaryFile(MetaPath);
-        ENGINE_RETURN_IF_ERROR(Read);
-        Meta = Read.StealValue();
-    }
-    const uint64 Key = GetKey(Source.GetValue(), Meta);
+    const uint64 Key = GetKey(Source.GetValue(), TArrayView<const uint8>());
     if (OutSource != nullptr)
     {
         *OutSource = Source.StealValue();
@@ -48,7 +42,7 @@ TResult<uint64> FCookedFile::ReadKey(FStringView SourcePath, TArray<uint8>* OutS
 
 bool FCookedFile::CanCook(FStringView SourcePath)
 {
-    return SourcePath.EndsWith(".glb", ECaseSensitivity::Insensitive);
+    return FAssetFile::IsAssetPath(SourcePath) || SourcePath.EndsWith(".glb", ECaseSensitivity::Insensitive);
 }
 
 FString FCookedFile::GetDirectory(FStringView ContentDirectory)
@@ -143,7 +137,7 @@ TResult<void> FCookedFile::CheckHeader(TArrayView<const uint8> Bytes, uint64 Tag
     }
     if (!FBinary::Read(Reader, FileKey) || FileKey != Key)
     {
-        return MakeError("The cooked {} were made from another source, .meta or engine version.", Type);
+        return MakeError("The cooked {} were made from another asset file or engine version.", Type);
     }
 
     // A file of the right length can still hold a changed byte; the sum over the rest finds it

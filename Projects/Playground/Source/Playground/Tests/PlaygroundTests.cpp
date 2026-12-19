@@ -16,6 +16,7 @@
 #include "Round/MRound.h"
 #include "Scenes/Library/FScene.h"
 #include "Seats/MSeat.h"
+#include "World/FWorldAssetTypes.h"
 #include "World/MSession.h"
 #include "World/MWorld.h"
 
@@ -42,7 +43,9 @@ public: // Functions
         MPrefabLibrary& Prefabs = Session.AddSubsystem<MPrefabLibrary>(EFramePhase::BeforeRender);
         Session.Start();
         World = MWorld::Create(&Types, EWorldType::Game, &Session);
-        REQUIRE(FScene::Load(*World, Types, FPath::Combine(Content, "Scenes/Valley/Valley.scene"), &Prefabs).IsOk());
+        const TResult<FAssetEntry> Valley = Assets->Resolve("Scenes/Valley", FWorldAssetTypes::Scene);
+        REQUIRE(Valley.IsOk());
+        REQUIRE(FScene::Load(*World, Types, FScene::GetEntitiesDirectory(*Assets, *Valley), &Prefabs).IsOk());
         Round = World->FindSubsystem<MRound>();
         REQUIRE(Round != nullptr);
         Step();

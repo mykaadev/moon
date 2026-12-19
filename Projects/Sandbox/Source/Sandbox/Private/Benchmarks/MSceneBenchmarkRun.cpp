@@ -192,9 +192,9 @@ void MSceneBenchmarkRun::Cook()
     TArray<FString> Models;
     for (const FAssetEntry& Entry : Assets.GetEntries())
     {
-        if (Entry.Type == FAssetsAssetTypes::Mesh && FCookedFile::CanCook(Entry.SourcePath))
+        if (Entry.Type == FAssetsAssetTypes::Mesh && FCookedFile::CanCook(Entry.File))
         {
-            Models.Add(Entry.SourcePath);
+            Models.Add(Entry.File);
         }
     }
 
