@@ -21,7 +21,6 @@ ImGuiWindowFlags SUIWindowBar::PlaceNext(MUIContext& Context, ImGuiID Id)
     {
         return ImGuiWindowFlags_NoCollapse;
     }
-    const ImGuiViewport* const Viewport = ImGui::GetMainViewport();
     switch (State->Size)
     {
     case EUIWindowSize::Minimized:
@@ -29,8 +28,8 @@ ImGuiWindowFlags SUIWindowBar::PlaceNext(MUIContext& Context, ImGuiID Id)
         ImGui::SetNextWindowCollapsed(true, ImGuiCond_Always);
         return ImGuiWindowFlags_NoResize;
     case EUIWindowSize::Maximized:
-        ImGui::SetNextWindowPos(Viewport->WorkPos, ImGuiCond_Always);
-        ImGui::SetNextWindowSize(Viewport->WorkSize, ImGuiCond_Always);
+        ImGui::SetNextWindowPos(GetFullArea().Min, ImGuiCond_Always);
+        ImGui::SetNextWindowSize(GetFullArea().GetSize(), ImGuiCond_Always);
         return ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoMove;
     case EUIWindowSize::Normal:
         break;
@@ -113,15 +112,14 @@ bool SUIWindowBar::DrawDock(MUIContext& Context, ImGuiDockNode& Root)
     {
         return Press == EPress::Close;
     }
-    const ImGuiViewport* const Viewport = ImGui::GetMainViewport();
     switch (State->Size)
     {
     case EUIWindowSize::Minimized:
         ImGui::DockBuilderSetNodeSize(Root.ID, ImVec2(State->Extent.X, BarHeight + 1.0f));
         break;
     case EUIWindowSize::Maximized:
-        ImGui::DockBuilderSetNodePos(Root.ID, Viewport->WorkPos);
-        ImGui::DockBuilderSetNodeSize(Root.ID, Viewport->WorkSize);
+        ImGui::DockBuilderSetNodePos(Root.ID, GetFullArea().Min);
+        ImGui::DockBuilderSetNodeSize(Root.ID, GetFullArea().GetSize());
         break;
     case EUIWindowSize::Normal:
         EachDock(Root, [State](ImGuiDockNode& Node)
@@ -237,6 +235,18 @@ EUIWindowSize SUIWindowBar::GetNext(EUIWindowSize Size, EPress Press)
 {
     const EUIWindowSize Asked = Press == EPress::Minimize ? EUIWindowSize::Minimized : EUIWindowSize::Maximized;
     return Size == Asked ? EUIWindowSize::Normal : Asked;
+}
+
+ImRect SUIWindowBar::GetFullArea()
+{
+    // The documents' area, so the main window's bars and panels stay in view
+    const ImGuiDockNode* const Central = ImGui::DockBuilderGetCentralNode(MUIContext::GetDockSpaceId());
+    if (Central != nullptr && Central->IsVisible && Central->Size.x > 0.0f && Central->Size.y > 0.0f)
+    {
+        return ImRect(Central->Pos, ImVec2(Central->Pos.x + Central->Size.x, Central->Pos.y + Central->Size.y));
+    }
+    const ImGuiViewport* const Viewport = ImGui::GetMainViewport();
+    return ImRect(Viewport->WorkPos, ImVec2(Viewport->WorkPos.x + Viewport->WorkSize.x, Viewport->WorkPos.y + Viewport->WorkSize.y));
 }
 
 ImGuiDockNode& SUIWindowBar::FindCorner(ImGuiDockNode& Node)

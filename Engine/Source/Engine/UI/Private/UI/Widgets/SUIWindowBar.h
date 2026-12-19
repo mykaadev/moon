@@ -5,7 +5,7 @@
 
 #include <imgui_internal.h>
 
-// The minimize, maximize and close buttons that every window over the main one has in its title bar
+// The minimize, maximize and close buttons that every window over the main one has; maximized, it fills the documents' area
 class SUIWindowBar final
 {
 public: // Functions
@@ -45,6 +45,9 @@ private: // Functions
 
     /** The size after Press */
     [[nodiscard]] static EUIWindowSize GetNext(EUIWindowSize Size, EPress Press);
+
+    /** Where a maximized window goes: the documents' area of the main window */
+    [[nodiscard]] static ImRect GetFullArea();
 
     /** The dock at the top right of the tree under Node, where the buttons go */
     [[nodiscard]] static ImGuiDockNode& FindCorner(ImGuiDockNode& Node);

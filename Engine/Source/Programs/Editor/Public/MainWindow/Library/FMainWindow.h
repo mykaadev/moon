@@ -38,6 +38,33 @@ public: // Functions
     /** The status bar */
     [[nodiscard]] static FStatusBarView GetStatusBar(class MEditor& Editor);
 
+    /** The documents' row: the open scenes and prefabs, then the panels in the documents' area */
+    [[nodiscard]] static FDocumentRowView GetDocumentRow(class MEditor& Editor);
+
+    /** Brings Tab to the front */
+    static void ShowTab(class MEditor& Editor, const FDocumentRowTab& Tab);
+
+    /** Closes Tab */
+    static void CloseTab(class MEditor& Editor, const FDocumentRowTab& Tab);
+
+    /** Closes every closable tab of Row but Kept */
+    static void CloseOtherTabs(class MEditor& Editor, const FDocumentRowView& Row, int32 Kept);
+
+    /** Moves Tab's panel out into a window of its own; a scene or prefab stays */
+    static void UndockTab(class MEditor& Editor, const FDocumentRowTab& Tab);
+
+    /** How far the documents' row is scrolled, in pixels */
+    [[nodiscard]] static float GetTabScroll(const class MEditor& Editor);
+
+    /** Notes that the mouse went down on tab Index */
+    static void PressTab(class MEditor& Editor, int32 Index);
+
+    /** Follows the pressed tab while the mouse is held: out of the row, Outside, it undocks */
+    static void DragTab(class MEditor& Editor, const FDocumentRowView& Row, bool bHeld, bool bOutside);
+
+    /** Scrolls the row by Wheel notches and to tab Active; returns how much of Room the tabs fill */
+    static float ScrollTabs(class MEditor& Editor, TArrayView<const float> Widths, int32 Active, float Room, float Wheel);
+
     /** The configuration and the compiler that built this editor, such as "Debug · GCC 16.2" */
     [[nodiscard]] static FString GetBuildText();
 
@@ -58,6 +85,10 @@ public: // Functions
 
     /** What About says */
     [[nodiscard]] static FAboutView GetAbout(class MEditor& Editor);
+
+private: // Variables
+    /** How far one notch of the wheel scrolls the documents' row, in pixels */
+    static constexpr float TabWheelStep = 60.0f;
 
 private: // Functions
     /** An item of the main window's own */

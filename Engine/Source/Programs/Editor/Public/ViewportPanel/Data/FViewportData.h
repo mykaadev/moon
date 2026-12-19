@@ -79,11 +79,6 @@ struct FViewportData final
     /** The settings that keep the size of each snap's steps, by EViewportSnap */
     TSetting<float> SnapSizes[static_cast<int32>(EViewportSnap::Count)];
 
-    /** How far the strip of document tabs is scrolled, in pixels */
-    float TabScroll = 0.0f;
-
-    /** What the strip last came to rest on: the tab in front, and the room the tabs had */
-    FViewportTabRest TabRest;
 
     /** The shown things, and the setting that keeps them */
     bool bShowGrid = true;

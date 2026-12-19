@@ -18,6 +18,8 @@ A scene is a saved group of entities, such as a level or a menu. A prefab is an 
 
 The editor saves the prefab in `Content/Prefabs`. Your entity is now its first instance. To place more, drag the prefab from the **Content Browser** into the viewport.
 
+In the **Outliner**, an instance is one folded row. Click its arrow to see its parts.
+
 ## Spawn a prefab from code
 
 ### 1. Make a property for the prefab

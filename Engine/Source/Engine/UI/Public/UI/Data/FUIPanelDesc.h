@@ -59,6 +59,12 @@ struct FUIPanelDesc final
     /** True for the tab of an open file: it has a close button, and layouts leave it out */
     bool bDocument = false;
 
+    /** True for the panel that shows the open scene */
+    bool bShowsScene = false;
+
+    /** True for a panel about the scene, which hides while another document is in front */
+    bool bSceneOnly = false;
+
     /** True for a panel that leaves the keyboard to the program while focused */
     bool bPassesKeys = false;
 

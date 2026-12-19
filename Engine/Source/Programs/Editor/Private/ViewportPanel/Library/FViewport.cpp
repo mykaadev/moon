@@ -26,7 +26,6 @@
 #include "World/FScenePlane.h"
 
 // How far one notch of the wheel moves the strip of tabs, in pixels
-static constexpr float TabWheelStep = 60.0f;
 
 // The settings the viewport keeps between runs
 static constexpr FStringView ViewportSettings[] = {
@@ -216,7 +215,6 @@ void FViewport::UpdateHover(FViewportData& Data, MEditor& Editor, const FViewpor
 FSceneStripView FViewport::GetSceneStrip(const FViewportData& Data, MEditor& Editor)
 {
     FSceneStripView Strip;
-    Strip.bCanOpenOther = !Editor.IsPlaying();
     if (const MEntity Piloted =
             Data.Piloted.IsValid() && !Editor.IsPlaying() ? Editor.GetShownWorld().FindById(Data.Piloted) : MEntity();
         Piloted.IsValid())
@@ -231,27 +229,6 @@ FSceneStripView FViewport::GetSceneStrip(const FViewportData& Data, MEditor& Edi
         Strip.Prefab.bCollision = FViewportMenus::IsCollisionShown(Editor.GetDebugDraw());
         Strip.Prefab.bPivot = Data.bShowPivot;
         Strip.Prefab.bSimulating = Editor.IsSimulatingPrefab();
-    }
-    const TArray<MEditorDocument*> Documents = Editor.GetDocuments();
-    for (int32 Index = 0; Index < Documents.Num(); ++Index)
-    {
-        MSceneDocument& File = Documents[Index]->GetFile();
-        const bool bPrefab = File.IsPrefab();
-        const FAssetEntry* const Asset = Editor.FindDocumentAsset(File);
-        FDocumentTabView Tab;
-        Tab.Name = File.GetName();
-        Tab.bActive = Index == Editor.GetActiveDocument();
-        Tab.bUnsaved = File.GetUnsavedCount() > 0;
-        Tab.bCanClose = bPrefab && !Editor.IsPlaying();
-        if (bPrefab)
-        {
-            Tab.Tooltip = Asset != nullptr ? Editor.GetApplication().GetSubsystem<MAssetRegistry>().Describe(*Asset) : File.GetName();
-        }
-        else
-        {
-            Tab.Tooltip = Editor.IsPlaying() ? "The scene being played" : "The open scene; + opens another one";
-        }
-        Strip.Tabs.Add(MoveTemp(Tab));
     }
     return Strip;
 }
@@ -362,30 +339,6 @@ void FViewport::ActivateDocument(MEditor& Editor, int32 Index)
 void FViewport::OpenOtherScene(MEditor& Editor)
 {
     FSceneDialogs::ShowOpen(Editor);
-}
-
-float FViewport::ScrollTabs(FViewportData& Data, TArrayView<const float> Widths, int32 Active, float Room, float Wheel)
-{
-    float Total = 0.0f;
-    float Left = 0.0f;
-    for (int32 Index = 0; Index < Widths.Num(); ++Index)
-    {
-        Left = Index == Active ? Total : Left;
-        Total += Widths[Index];
-    }
-
-    // A change of the front tab or of the tabs' room brings the front tab into view
-    FViewportTabRest Rest;
-    Rest.Active = Active;
-    Rest.Room = Room;
-    Data.TabScroll -= Wheel * TabWheelStep;
-    if (!(Rest == Data.TabRest) && Active >= 0 && Active < Widths.Num())
-    {
-        Data.TabRest = Rest;
-        Data.TabScroll = FMath::Min(FMath::Max(Data.TabScroll, Left + Widths[Active] - Room), Left);
-    }
-    Data.TabScroll = FMath::Clamp(Data.TabScroll, 0.0f, FMath::Max(Total - Room, 0.0f));
-    return FMath::Min(Total, Room);
 }
 
 FString FViewport::DescribeDrop(MEditor& Editor, FStringView Payload)

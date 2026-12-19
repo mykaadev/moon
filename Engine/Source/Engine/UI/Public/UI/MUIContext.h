@@ -86,6 +86,12 @@ public: // Functions
     /** True when the panel Id is open and shown: its tab is the front one, or it floats */
     [[nodiscard]] bool IsPanelInFront(FName Id) const;
 
+    /** The panels in the documents' area, the middle of the main window, in their order */
+    [[nodiscard]] TArray<FName> GetDocumentPanels() const;
+
+    /** The panel in front of the documents' area; none when it is empty */
+    [[nodiscard]] FName GetFrontDocumentPanel() const;
+
     /** The panel in front of the dock that holds the panel Id */
     [[nodiscard]] FName FindPanelInFrontOf(FName Id) const;
 
@@ -237,6 +243,15 @@ private: // Functions
 
     /** Builds the layout asked for since the last frame, or the default layout in the first frame */
     void BuildPendingLayout(uint32 DockSpaceId);
+
+    /** True when the panel Desc sits in the documents' area, or goes there when it first shows */
+    [[nodiscard]] bool IsInMiddle(const FUIPanelDesc& Desc) const;
+
+    /** True when the panel Desc is not drawn: behind the documents' front one, or about a scene that another document hides */
+    [[nodiscard]] bool IsSteppedAside(const FUIPanelDesc& Desc) const;
+
+    /** Lists the panels of the documents' area and picks its front one when it has none */
+    void UpdateMiddle();
 
     /** Draws the open panel Panel in its window */
     void DrawPanel(const FUIPanel& Panel);
@@ -421,6 +436,12 @@ private: // Variables
 
     /** Ids of the panels to bring to the front in the next frame */
     TSet<FName> PanelsToFocus;
+
+    /** The panel in front of the documents' area: the only one of them drawn */
+    FName MiddleFront;
+
+    /** The panels of the documents' area, in the order they came */
+    TArray<FName> MiddleOrder;
 
     /** Panels to move in the next frame, and where to */
     TMap<FName, EUIDock> PendingMoves;

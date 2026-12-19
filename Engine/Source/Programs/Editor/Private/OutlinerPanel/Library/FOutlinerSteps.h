@@ -43,6 +43,15 @@ public: // Functions
     /** Folds every entity with children and every folder of the list in Data */
     static void FoldAll(FOutlinerData& Data);
 
+    /** True for the root of a placed prefab, which shows as one line until it is opened */
+    [[nodiscard]] static bool IsInstanceRoot(MEntity Entity);
+
+    /** True when Entity's line hides the lines under it */
+    [[nodiscard]] static bool IsFolded(const FOutlinerData& Data, MEntity Entity);
+
+    /** Folds or unfolds Entity's line */
+    static void SetFolded(FOutlinerData& Data, MEntity Entity, bool bFolded);
+
     /** Adds to List the line of row Index, Depth steps in, then its children's unless folded */
     static void AddLine(const FOutlinerData& Data, FOutlinerList& List, int32 Index, int32 Depth, bool bTree);
 

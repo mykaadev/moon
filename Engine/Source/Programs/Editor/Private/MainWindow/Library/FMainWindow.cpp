@@ -27,10 +27,12 @@
 #include "ProjectBuild/MProjectBuildTask.h"
 #include "ProjectSettingsPanel/Library/FProjectSettings.h"
 #include "Projects/Library/FProjects.h"
+#include "AssetTabs/MAssetTabsTool.h"
 #include "SceneDialogs/Library/FSceneDialogs.h"
 #include "SceneEditing/MSceneDocument.h"
 #include "Transactions/MTransactions.h"
 #include "UI/MUIContext.h"
+#include "UI/Library/FUIStyles.h"
 #include "UI/MUIPanelRegistry.h"
 #include "UI/Widgets/SUI.h"
 #include "ViewportPanel/Library/FViewport.h"
@@ -223,6 +225,169 @@ void FMainWindow::PressBuild(MEditor& Editor)
 {
     const bool bBuilding = FEditorBuilds::IsBuilding(Editor);
     Editor.RunCommand(bBuilding ? "build.cancel" : "build.run");
+}
+
+FDocumentRowView FMainWindow::GetDocumentRow(MEditor& Editor)
+{
+    // The scene and its prefabs show in the viewport, which is in front when no other document is
+    const MUIContext& UI = Editor.GetApplication().GetUI();
+    const FUIColors& Colors = SUI::GetStyle().Colors;
+    const FName Front = UI.GetFrontDocumentPanel();
+    const bool bSceneInFront = Front.IsEmpty() || Front == FEditorPanels::Viewport;
+    FDocumentRowView Row;
+    Row.bCanOpenOther = !Editor.IsPlaying();
+    const TArray<MEditorDocument*> Documents = Editor.GetDocuments();
+    for (int32 Index = 0; Index < Documents.Num(); ++Index)
+    {
+        MSceneDocument& File = Documents[Index]->GetFile();
+        const bool bPrefab = File.IsPrefab();
+        const FAssetEntry* const Asset = Editor.FindDocumentAsset(File);
+        FDocumentRowTab Tab;
+        Tab.Name = File.GetName();
+        Tab.Icon = bPrefab ? EUIIcon::Layers : EUIIcon::Map;
+        Tab.IconColor = bPrefab ? Colors.Code : Colors.TypeScene;
+        Tab.bActive = bSceneInFront && Index == Editor.GetActiveDocument();
+        Tab.bUnsaved = File.GetUnsavedCount() > 0;
+        Tab.bCanClose = bPrefab && !Editor.IsPlaying();
+        Tab.Document = Index;
+        if (bPrefab)
+        {
+            Tab.Tooltip = Asset != nullptr ? Editor.GetApplication().GetSubsystem<MAssetRegistry>().Describe(*Asset) : File.GetName();
+        }
+        else
+        {
+            Tab.Tooltip = Editor.IsPlaying() ? "The scene being played" : "The open scene; + opens another one";
+        }
+        Row.Tabs.Add(MoveTemp(Tab));
+    }
+
+    // Then every other panel in the documents' area
+    const MAssetRegistry& Registry = Editor.GetApplication().GetSubsystem<MAssetRegistry>();
+    const MAssetTabsTool* const AssetTabs = Editor.FindTool<MAssetTabsTool>();
+    for (const FName Id : UI.GetDocumentPanels())
+    {
+        const FUIPanel* const Panel = UI.GetPanels().FindPanel(Id);
+        if (Id == FEditorPanels::Viewport || Panel == nullptr)
+        {
+            continue;
+        }
+        FDocumentRowTab Tab;
+        Tab.Name = Panel->Desc.Title;
+        Tab.Icon = Panel->Desc.Icon;
+        Tab.IconColor = Colors.TextMuted;
+        Tab.bActive = Id == Front;
+        Tab.bCanClose = Panel->Desc.bCanClose;
+        Tab.Tooltip = Panel->Desc.Title;
+        Tab.Panel = Id;
+        const FAssetEntry* const Asset = AssetTabs != nullptr ? Registry.FindAsset(AssetTabs->FindAsset(Id)) : nullptr;
+        if (const FAssetTypeDesc* const Type = Asset != nullptr ? Registry.GetAssetTypes().FindDesc(Asset->Type) : nullptr)
+        {
+            Tab.Name = MAssetRegistry::GetDisplayName(*Asset);
+            Tab.Icon = Type->Icon;
+            Tab.IconColor = FUIStyles::GetHueColor(SUI::GetStyle(), Type->Hue);
+            Tab.Tooltip = Registry.Describe(*Asset);
+        }
+        Row.Tabs.Add(MoveTemp(Tab));
+    }
+    return Row;
+}
+
+void FMainWindow::ShowTab(MEditor& Editor, const FDocumentRowTab& Tab)
+{
+    if (Tab.Document != IndexNone)
+    {
+        FViewport::ActivateDocument(Editor, Tab.Document);
+        Editor.GetApplication().GetUI().FocusPanel(FEditorPanels::Viewport);
+        return;
+    }
+    Editor.GetApplication().GetUI().FocusPanel(Tab.Panel);
+}
+
+void FMainWindow::CloseTab(MEditor& Editor, const FDocumentRowTab& Tab)
+{
+    if (!Tab.bCanClose)
+    {
+        return;
+    }
+    if (Tab.Document != IndexNone)
+    {
+        FSceneDialogs::CloseTab(Editor, Tab.Document);
+        return;
+    }
+    Editor.GetApplication().GetUI().GetPanels().SetOpen(Tab.Panel, false);
+}
+
+void FMainWindow::CloseOtherTabs(MEditor& Editor, const FDocumentRowView& Row, int32 Kept)
+{
+    // From the end, so that closing a document leaves the indices before it as they are
+    for (int32 Index = Row.Tabs.Num() - 1; Index >= 0; --Index)
+    {
+        if (Index != Kept)
+        {
+            CloseTab(Editor, Row.Tabs[Index]);
+        }
+    }
+}
+
+void FMainWindow::UndockTab(MEditor& Editor, const FDocumentRowTab& Tab)
+{
+    if (Tab.Document == IndexNone)
+    {
+        MUIContext& UI = Editor.GetApplication().GetUI();
+        UI.MovePanel(Tab.Panel, EUIDock::Floating);
+        UI.FocusPanel(Tab.Panel);
+    }
+}
+
+float FMainWindow::GetTabScroll(const MEditor& Editor)
+{
+    return GetData(Editor).TabScroll;
+}
+
+void FMainWindow::PressTab(MEditor& Editor, int32 Index)
+{
+    GetData(Editor).PressedTab = Index;
+}
+
+void FMainWindow::DragTab(MEditor& Editor, const FDocumentRowView& Row, bool bHeld, bool bOutside)
+{
+    // A tab pressed and dragged down out of the row comes out into a window of its own
+    int32& Pressed = GetData(Editor).PressedTab;
+    if (!bHeld)
+    {
+        Pressed = IndexNone;
+        return;
+    }
+    if (bOutside && Row.Tabs.IsValidIndex(Pressed))
+    {
+        UndockTab(Editor, Row.Tabs[Pressed]);
+        Pressed = IndexNone;
+    }
+}
+
+float FMainWindow::ScrollTabs(MEditor& Editor, TArrayView<const float> Widths, int32 Active, float Room, float Wheel)
+{
+    FMainWindowData& Data = GetData(Editor);
+    float Total = 0.0f;
+    float Left = 0.0f;
+    for (int32 Index = 0; Index < Widths.Num(); ++Index)
+    {
+        Left = Index == Active ? Total : Left;
+        Total += Widths[Index];
+    }
+
+    // A change of the front tab or of the tabs' room brings the front tab into view
+    FDocumentRowRest Rest;
+    Rest.Active = Active;
+    Rest.Room = Room;
+    Data.TabScroll -= Wheel * TabWheelStep;
+    if (Rest != Data.TabRest && Active >= 0 && Active < Widths.Num())
+    {
+        Data.TabRest = Rest;
+        Data.TabScroll = FMath::Min(FMath::Max(Data.TabScroll, Left + Widths[Active] - Room), Left);
+    }
+    Data.TabScroll = FMath::Clamp(Data.TabScroll, 0.0f, FMath::Max(Total - Room, 0.0f));
+    return FMath::Min(Total, Room);
 }
 
 FStatusBarView FMainWindow::GetStatusBar(MEditor& Editor)

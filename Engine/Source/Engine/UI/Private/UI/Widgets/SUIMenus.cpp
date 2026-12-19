@@ -35,21 +35,37 @@ void SUI::EndMainMenuBar()
     ImGui::EndMainMenuBar();
 }
 
-bool SUI::BeginBottomBar(FStringView Id, float Height, EUISurface Surface)
+// A side bar of the main viewport on the side Side, Padding inside its edges
+static bool BeginViewportBar(FStringView Id, float Height, EUISurface Surface, ImGuiDir Side, ImVec2 Padding)
 {
-    // A side bar of the main viewport: ImGui takes its height out of the work area
-    const FUIColors& Colors = GetStyle().Colors;
-    ImGui::PushStyleColor(ImGuiCol_WindowBg, FUIImGui::ToVec4(FUIStyles::GetSurfaceColor(GetStyle(), Surface)));
-    ImGui::PushStyleColor(ImGuiCol_MenuBarBg, FUIImGui::ToVec4(FUIStyles::GetSurfaceColor(GetStyle(), Surface)));
+    // ImGui takes its height out of the work area
+    const FUIColors& Colors = SUI::GetStyle().Colors;
+    ImGui::PushStyleColor(ImGuiCol_WindowBg, FUIImGui::ToVec4(FUIStyles::GetSurfaceColor(SUI::GetStyle(), Surface)));
+    ImGui::PushStyleColor(ImGuiCol_MenuBarBg, FUIImGui::ToVec4(FUIStyles::GetSurfaceColor(SUI::GetStyle(), Surface)));
     ImGui::PushStyleColor(ImGuiCol_Border, FUIImGui::ToVec4(Colors.Line));
-    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(Scaled(8.0f), Scaled(3.0f)));
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, Padding);
     ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 1.0f);
     const FString Name = FString::Format("##{}", Id);
     const ImGuiWindowFlags Flags = ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoScrollWithMouse;
-    const bool bOpen = ImGui::BeginViewportSideBar(Name.GetCStr(), ImGui::GetMainViewport(), ImGuiDir_Down, Scaled(Height), Flags);
+    const bool bOpen = ImGui::BeginViewportSideBar(Name.GetCStr(), ImGui::GetMainViewport(), Side, SUI::Scaled(Height), Flags);
     ImGui::PopStyleVar(2);
     ImGui::PopStyleColor(3);
     return bOpen;
+}
+
+bool SUI::BeginBottomBar(FStringView Id, float Height, EUISurface Surface)
+{
+    return BeginViewportBar(Id, Height, Surface, ImGuiDir_Down, ImVec2(Scaled(8.0f), Scaled(3.0f)));
+}
+
+bool SUI::BeginTopBar(FStringView Id, float Height, EUISurface Surface)
+{
+    return BeginViewportBar(Id, Height, Surface, ImGuiDir_Up, ImVec2(0.0f, 0.0f));
+}
+
+void SUI::EndTopBar()
+{
+    ImGui::End();
 }
 
 void SUI::EndBottomBar()

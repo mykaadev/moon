@@ -181,6 +181,10 @@ TResult<FString> FOutliner::RunMenuItem(FOutlinerData& Data, MEditor& Editor, co
     case EOutlinerAction::UnfoldAll:
         Data.FoldedEntities.SetNum(0);
         Data.FoldedFolders.SetNum(0);
+        for (const FOutlinerRow& Row : Data.List.Rows)
+        {
+            FOutlinerSteps::SetFolded(Data, Row.Entity, false);
+        }
         break;
     case EOutlinerAction::ClearFilters:
         FOutliner::ClearFilters(Data);

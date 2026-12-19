@@ -10,17 +10,9 @@
 #include "ViewportPanel/Library/FViewportSnaps.h"
 #include "ViewportPanel/UI/SViewportPanel.h"
 
-// The width of a closable tab's ×, in unscaled pixels
-static constexpr float TabClosePixels = 18.0f;
-
-// The width of the + after the tabs, in unscaled pixels
-static constexpr float PlusPixels = 28.0f;
-
 void SViewportPanel::DrawSceneStrip()
 {
     const FSceneStripView Strip = FViewport::GetSceneStrip(Data, Editor);
-    DrawDocumentTabs(Strip);
-
     if (Strip.Prefab.bShown)
     {
         DrawPrefabStrip(Strip.Prefab);
@@ -28,106 +20,6 @@ void SViewportPanel::DrawSceneStrip()
     if (!Strip.Piloted.IsEmpty())
     {
         DrawPilotStrip(Strip);
-    }
-}
-
-void SViewportPanel::DrawDocumentTabs(const FSceneStripView& Strip)
-{
-    const FUIColors& Colors = SUI::GetStyle().Colors;
-    FString Tooltip;
-    {
-        const SUICanvas Canvas("SceneStrip", FVector2(SUI::GetAvailableSize().X, SUI::Scaled(26.0f)));
-        const FVector2 Size = Canvas.GetSize();
-        const FVector2 Mouse = Canvas.GetMousePosition();
-        Canvas.FillRect(FVector2(0.0f, 0.0f), Size, Colors.Base);
-        Canvas.Line(FVector2(0.0f, Size.Y - 0.5f), FVector2(Size.X, Size.Y - 0.5f), Colors.LineSoft);
-
-        // The tabs keep room for + after them, and scroll with the wheel when they need more
-        TArray<float> Widths;
-        int32 Active = IndexNone;
-        for (const FDocumentTabView& Tab : Strip.Tabs)
-        {
-            Active = Tab.bActive ? Widths.Num() : Active;
-            Widths.Add(GetTabWidth(Tab));
-        }
-        const float Room = FMath::Max(Size.X - SUI::Scaled(PlusPixels), 0.0f);
-        const float End = FViewport::ScrollTabs(Data, Widths, Active, Room, Canvas.GetWheel());
-        float Left = -Data.TabScroll;
-        for (int32 Index = 0; Index < Strip.Tabs.Num(); ++Index)
-        {
-            const float Right = Left + Widths[Index];
-            if (Right > 0.0f && Left < End)
-            {
-                const bool bHovered = Canvas.IsHovered() && Mouse.X >= Left && Mouse.X < FMath::Min(Right, End);
-                DrawDocumentTab(Canvas, Strip.Tabs[Index], Index, Left, Widths[Index], bHovered);
-                Tooltip = bHovered ? Strip.Tabs[Index].Tooltip : Tooltip;
-            }
-            Left = Right;
-        }
-
-        // Then + opens another scene, over the tabs that do not fit
-        const bool bOverPlus = Canvas.IsHovered() && Mouse.X > End && Mouse.X < End + SUI::Scaled(PlusPixels);
-        Canvas.FillRect(FVector2(End, 0.0f), FVector2(Size.X, Size.Y - 1.0f), Colors.Base);
-        Canvas.Text(FVector2(End + SUI::Scaled(10.0f), (Size.Y - SUI::GetLineHeight(EUIFont::Text)) * 0.5f), "+",
-            bOverPlus ? Colors.Text : Colors.TextMuted);
-        if (bOverPlus)
-        {
-            Tooltip = "Open another scene";
-        }
-        if (Canvas.WasClicked() && bOverPlus && Strip.bCanOpenOther)
-        {
-            FViewport::OpenOtherScene(Editor);
-        }
-    }
-    SUI::Tooltip(Tooltip);
-}
-
-float SViewportPanel::GetTabWidth(const FDocumentTabView& Tab)
-{
-    return SUI::MeasureText(Tab.Name) + SUI::Scaled(Tab.bCanClose ? 40.0f + TabClosePixels : 40.0f);
-}
-
-void SViewportPanel::DrawDocumentTab(
-    const SUICanvas& Canvas, const FDocumentTabView& Tab, int32 Index, float Left, float Width, bool bHovered)
-{
-    // An icon, the name, the unsaved mark, and × on a closable tab
-    const FUIColors& Colors = SUI::GetStyle().Colors;
-    const FVector2 Size = Canvas.GetSize();
-    const FVector2 Mouse = Canvas.GetMousePosition();
-    const float TextTop = (Size.Y - SUI::GetLineHeight(EUIFont::Text)) * 0.5f;
-    const float CloseWidth = SUI::Scaled(TabClosePixels);
-    Canvas.FillRect(FVector2(Left, 0.0f), FVector2(Left + Width, Size.Y),
-        Tab.bActive ? Colors.Panel : (bHovered ? Colors.Hover : Colors.Base));
-    if (Tab.bActive)
-    {
-        Canvas.FillRect(FVector2(Left, 0.0f), FVector2(Left + Width, SUI::Scaled(2.0f)), Colors.Accent);
-    }
-    if (Tab.bUnsaved)
-    {
-        Canvas.FillCircle(FVector2(Left + SUI::Scaled(4.0f), Size.Y * 0.5f), SUI::Scaled(2.5f), Colors.Accent);
-    }
-    Canvas.Line(FVector2(Left + Width - 0.5f, SUI::Scaled(5.0f)),
-        FVector2(Left + Width - 0.5f, Size.Y - SUI::Scaled(5.0f)), Colors.LineSoft);
-    const FColor TypeColor = Tab.bCanClose ? Colors.Code : Colors.TypeScene;
-    Canvas.Text(FVector2(Left + SUI::Scaled(10.0f), TextTop), SUI::IconText(Tab.bCanClose ? EUIIcon::Layers : EUIIcon::Map),
-        Tab.bActive ? TypeColor : FColor::Lerp(Colors.Base, TypeColor, 0.6f));
-    Canvas.Text(FVector2(Left + SUI::Scaled(28.0f), TextTop), Tab.Name, Tab.bActive ? Colors.Text : Colors.TextMuted);
-    const bool bOverClose = Tab.bCanClose && bHovered && Mouse.X >= Left + Width - CloseWidth - SUI::Scaled(4.0f);
-    if (Tab.bCanClose)
-    {
-        Canvas.Text(FVector2(Left + Width - CloseWidth, TextTop), "\xC3\x97", bOverClose ? Colors.Text : Colors.TextFaint);
-    }
-    if (!bHovered)
-    {
-        return;
-    }
-    if ((Canvas.WasClicked() && bOverClose) || (Canvas.WasMiddleClicked() && Tab.bCanClose))
-    {
-        FSceneDialogs::CloseTab(Editor, Index);
-    }
-    else if (Canvas.WasClicked())
-    {
-        FViewport::ActivateDocument(Editor, Index);
     }
 }
 

@@ -18,4 +18,13 @@ struct FMainWindowData final
 
     /** Whether the branch was looked for */
     bool bBranchFound = false;
+
+    /** How far the documents' row is scrolled, in pixels */
+    float TabScroll = 0.0f;
+
+    /** What the row last came to rest on */
+    FDocumentRowRest TabRest;
+
+    /** The tab that the mouse went down on, while it is held; IndexNone otherwise */
+    int32 PressedTab = IndexNone;
 };

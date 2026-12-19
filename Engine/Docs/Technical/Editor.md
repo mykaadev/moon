@@ -12,7 +12,7 @@ A small window with the moon shows at once. It names the step that the editor is
 
 ## The window
 
-![The editor: the Viewport in the middle, the Outliner above Details on the right, and the Content Browser, the Output Log and Problems below](../Images/Editor.png)
+![The editor: the row of open documents under the top bar, the Viewport in the middle, the Outliner above Details on the right, and the Content Browser, the Output Log and Problems below](../Images/Editor.png)
 
 | Panel | What you do in it |
 | --- | --- |
@@ -32,7 +32,11 @@ A small window with the moon shows at once. It names the step that the editor is
 | **Debug Draw** | Draw colliders, light ranges and more over the scene. **Hide All** turns all of it off. |
 | An asset's tab | Look at a mesh or a sound. Cut a texture into sprites. Change a flipbook, a material, the keys of an input file, the values of a data file or the widgets of a game screen. Double-click the asset in the **Content Browser**. |
 
-Each open asset has its own tab beside the **Viewport**. `Ctrl Tab` shows the next tab. `Ctrl W`, the cross or a middle click closes one.
+The row under the top bar has a tab for each open document: the scene first, then its open prefabs and assets. `Ctrl Tab` shows the next tab. `Ctrl W`, the cross or a middle click closes one. **+** opens another scene. When there are more tabs than room, turn the wheel over the row.
+
+While an asset is in front, the **Outliner** and **Details** step aside, and the asset fills their room. They come back with the scene's tab.
+
+To give an asset its own window, drag its tab down out of the row, or right-click the tab and select **Undock**. The scene and its prefabs stay in the main window.
 
 Drag the tab of a panel to move the panel. To keep your arrangement, use **Window > Layout > Save Layout As…**. To go back to the first one, use **Window > Layout > Reset to Default**.
 
@@ -41,7 +45,7 @@ A panel can also float over the window. Drag its tab out, or right-click the tab
 | Button | What it does |
 | --- | --- |
 | Minimize | Rolls it up to its title bar. The same button brings it back. |
-| Maximize | Fills the whole window. The same button, or a double click on the title bar, brings it back. |
+| Maximize | Fills the room of the documents, under their row. The same button, or a double click on the title bar, brings it back. |
 | Close | Closes it. In a dialog, this is **Cancel**. |
 
 To open a closed panel, use the **Window** menu. It opens floating; drag its title onto a dock to dock it. **Lights**, **Physics**, **Tests** and the other tools are in **Window > Debug**. In **Lights** and **Physics**, click a row to select its entity, or double-click it to see it in the viewport. To open **History**, select **Edit > Undo History**. To open **Scenes**, search **Scenes** in the top bar.
@@ -110,6 +114,8 @@ A prefab opens in its own tab, next to the scene. To learn about the two, refer 
 
 Click an entity in the viewport or in the **Outliner**. Hold `Ctrl` to add or remove one. In the **Outliner**, hold `Shift` to select all entities between two clicks.
 
+A prefab instance is one row in the **Outliner**, folded. Click its arrow to see its parts.
+
 **Edit > Select** has the rest: all, none, the others, and the selection you had before. Right-click an entity and use **Select Same** to get every entity of its type or with its asset.
 
 ### Group entities
@@ -159,6 +165,8 @@ The fields for an asset and for an entity open the same kind of list. The arrow 
 Every asset field looks the same, in Details, Settings and the other panels. It shows a small picture of the asset, and its list shows each asset with a picture and its type. Rest the mouse on one to see it large. You can also drag an asset from the Content Browser onto the field.
 
 Right-click a value to copy it, paste it, or set it back to its default.
+
+A value made of several values, such as **Local** in **Transform**, has an arrow that folds it. Its values sit one step to the right.
 
 The menu on a component's header does the same for all its values:
 

@@ -30,10 +30,10 @@ public: // Functions
     /** Finds the entity a click in the current pane would select, for its faint outline */
     static void UpdateHover(FViewportData& Data, class MEditor& Editor, const FViewportInput& Input, bool bOverPicture);
 
-    /** The tabs over the picture */
+    /** The strips over the picture */
     [[nodiscard]] static FSceneStripView GetSceneStrip(const FViewportData& Data, class MEditor& Editor);
 
-    /** Opens another scene, from the tabs' + */
+    /** Opens another scene, from the documents' + */
     static void OpenOtherScene(class MEditor& Editor);
 
     /** How many panes the layout shows */
@@ -83,9 +83,6 @@ public: // Functions
 
     /** Shows the document of tab Index in the panels */
     static void ActivateDocument(class MEditor& Editor, int32 Index);
-
-    /** Scrolls the tab strip by Wheel notches and to tab Active; returns how much Room is filled */
-    static float ScrollTabs(FViewportData& Data, TArrayView<const float> Widths, int32 Active, float Room, float Wheel);
 
     /** True while the gizmo's handles follow the selection's own axes, not the world's */
     [[nodiscard]] static bool IsLocalSpace(const FViewportData& Data) { return Data.Space == EGizmoSpace::Local; }

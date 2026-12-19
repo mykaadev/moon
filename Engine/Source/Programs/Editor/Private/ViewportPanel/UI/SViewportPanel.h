@@ -89,18 +89,8 @@ private:
     /** Draws the view's name, which opens the pane's view menu, from LeftMiddle */
     [[nodiscard]] bool DrawViewLabel(const class SUICanvas& Canvas, FVector2 LeftMiddle);
 
-    /** Draws the strip with a tab for each open document, then the prefab strips */
+    /** Draws the strips over the picture: the active prefab's, and the piloted camera's */
     void DrawSceneStrip();
-
-    /** Draws a tab for each open document and the + that opens another scene */
-    void DrawDocumentTabs(const FSceneStripView& Strip);
-
-    /** The width of Tab: its icon, its name and the room of its close mark */
-    [[nodiscard]] static float GetTabWidth(const FDocumentTabView& Tab);
-
-    /** Draws document tab Index from Left, Width wide, and acts on its clicks while the mouse is on it */
-    void DrawDocumentTab(const class SUICanvas& Canvas, const FDocumentTabView& Tab, int32 Index, float Left, float Width,
-        bool bHovered);
 
     /** Draws the strip under the tabs while a prefab tab is active */
     void DrawPrefabStrip(const FPrefabStripView& Prefab);

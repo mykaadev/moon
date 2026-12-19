@@ -14,6 +14,7 @@ SDetailsPanel::SDetailsPanel(MEditor& InEditor)
     : MEditorTool(InEditor), Editor(InEditor)
 {
     FUIPanelDesc Panel = FUIPanelDesc(FEditorPanels::Details, "Details");
+    Panel.bSceneOnly = true;
     Panel.OldIds = {"Level.Details", "Scene.WorldSettings", "Level.WorldSettings"};
     Panel.Group = FUIPanelGroups::Scene;
     Panel.bMainSection = true;

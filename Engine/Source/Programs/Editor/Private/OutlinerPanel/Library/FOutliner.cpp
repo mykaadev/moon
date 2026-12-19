@@ -145,7 +145,7 @@ void FOutliner::UnfoldTo(FOutlinerData& Data, MEntity Entity)
     MEntity Root = Entity;
     for (MEntity Parent = Entity.GetParent(); Parent.IsValid(); Parent = Parent.GetParent())
     {
-        Data.FoldedEntities.Remove(Parent.GetNumber());
+        FOutlinerSteps::SetFolded(Data, Parent, false);
         Root = Parent;
     }
     if (Data.bShowFolders)
@@ -342,10 +342,7 @@ void FOutliner::ToggleHidden(MEditor& Editor, MEntity Entity)
 
 void FOutliner::ToggleFolded(FOutlinerData& Data, MEntity Entity)
 {
-    if (Data.FoldedEntities.Remove(Entity.GetNumber()) == 0)
-    {
-        Data.FoldedEntities.Add(Entity.GetNumber());
-    }
+    FOutlinerSteps::SetFolded(Data, Entity, !FOutlinerSteps::IsFolded(Data, Entity));
 }
 
 void FOutliner::ToggleFolded(FOutlinerData& Data, FStringView Folder)

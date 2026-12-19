@@ -7,7 +7,7 @@ script.wait --frames=10
 script.mouse --at=1201,231
 script.wait --frames=4
 capture.screenshot --file=WindowButtons/Maximized.png --panel=window
-script.mouse --at=1881,40
+script.mouse --at=1399,68
 script.wait --frames=4
 script.mouse --at=1175,231
 script.wait --frames=4
@@ -18,7 +18,7 @@ script.expect --front=Debug.UIInspector
 # A double click on the title bar is the maximize button
 script.mouse --at=920,231 --do=double
 script.wait --frames=4
-script.mouse --at=1881,40
+script.mouse --at=1399,68
 script.wait --frames=4
 # Problems floats, and its title bar is dropped on the inspector, which makes a group of tabs
 script.mouse --at=239,768 --do=right
@@ -46,7 +46,7 @@ script.wait --frames=4
 script.mouse --at=1201,231
 script.wait --frames=4
 capture.screenshot --file=WindowButtons/GroupMaximized.png --panel=window
-script.mouse --at=1881,40
+script.mouse --at=1399,68
 script.wait --frames=4
 capture.screenshot --file=WindowButtons/GroupBack.png --panel=window
 # Close takes the whole group away
@@ -71,7 +71,7 @@ script.mouse --at=1125,339
 script.wait --frames=4
 script.mouse --at=1151,339
 script.wait --frames=4
-script.mouse --at=1903,40
+script.mouse --at=1425,68
 script.wait --frames=4
 script.expect --entity=Lamp
 # The closed question waits, and can be asked again

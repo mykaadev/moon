@@ -5,9 +5,9 @@ script.wait --frames=20
 script.key Space
 script.wait --frames=4
 # The second frame, longer, then one place on
-script.mouse --panel=Asset.Trial/Hero_Run --at=125,660
+script.mouse --panel=Asset.Trial/Hero_Run --at=125,639
 script.wait --frames=4
-script.mouse --panel=Asset.Trial/Hero_Run --at=1340,404 --do=double
+script.mouse --panel=Asset.Trial/Hero_Run --at=1822,383 --do=double
 script.wait --frames=4
 script.key Ctrl A
 script.type 3
@@ -15,7 +15,7 @@ script.key Return
 script.wait --frames=10
 script.expect --asset=Trial/Hero_Run --holds=Length = 3
 capture.screenshot --file=FlipbookEditor/Longer.png --panel=Asset.Trial/Hero_Run
-script.mouse --panel=Asset.Trial/Hero_Run --at=224,557
+script.mouse --panel=Asset.Trial/Hero_Run --at=224,536
 script.wait --frames=10
 capture.screenshot --file=FlipbookEditor/Moved.png --panel=Asset.Trial/Hero_Run
 edit.undo
@@ -29,15 +29,15 @@ capture.screenshot --file=FlipbookEditor/Copied.png --panel=Asset.Trial/Hero_Run
 script.key Del
 script.wait --frames=10
 # Every piece of the picture, from the menu
-script.mouse --panel=Asset.Trial/Hero_Run --at=126,557
+script.mouse --panel=Asset.Trial/Hero_Run --at=126,536
 script.wait --frames=6
 capture.screenshot --file=FlipbookEditor/Menu.png --panel=Asset.Trial/Hero_Run
-script.mouse --panel=Asset.Trial/Hero_Run --at=190,574
+script.mouse --panel=Asset.Trial/Hero_Run --at=190,553
 script.wait --frames=10
 script.expect --asset=Trial/Hero_Run --holds=Piece = "Hero_Attack_3"
-script.mouse --panel=Asset.Trial/Hero_Run --at=210,70
+script.mouse --panel=Asset.Trial/Hero_Run --at=210,49
 script.wait --frames=4
-script.mouse --panel=Asset.Trial/Hero_Run --at=304,70
+script.mouse --panel=Asset.Trial/Hero_Run --at=304,49
 script.wait --frames=6
 capture.screenshot --file=FlipbookEditor/All.png --panel=Asset.Trial/Hero_Run
 folder.delete --folder=Content/Trial --force

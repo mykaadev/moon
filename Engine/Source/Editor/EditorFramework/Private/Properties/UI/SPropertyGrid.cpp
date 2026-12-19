@@ -22,20 +22,29 @@ bool SPropertyGrid::Draw(FStringView Id, const FStructInfo& Struct, void* Object
         return false;
     }
     bool bChanged = false;
+    int32 FoldedDepth = IndexNone;
     for (const FPropertyRowView& Row : FProperties::BuildRows(Id, Struct, Object, Context))
     {
+        // The rows under a folded struct stay hidden
+        if (FoldedDepth != IndexNone && Row.Depth > FoldedDepth)
+        {
+            continue;
+        }
+        FoldedDepth = IndexNone;
         if (Row.Type == EPropertyRow::Category)
         {
             SUI::TableRow();
             SUI::TableColumn();
+            SUI::Indent(GetIndent(Row));
             SUI::TextInFont(Row.Label, EUIFont::Section, EUITone::Faint);
+            SUI::Unindent(GetIndent(Row));
             continue;
         }
         bChanged = DrawLabel(Row, Context, OnBeforeEdit) || bChanged;
         switch (Row.Type)
         {
         case EPropertyRow::Struct:
-            SUI::Text(Row.Text, EUITone::Faint);
+            FoldedDepth = GetFoldedRows().Contains(Row.Id) ? Row.Depth : IndexNone;
             break;
         case EPropertyRow::ReadOnly:
             DrawReadOnly(Row);
@@ -62,8 +71,34 @@ bool SPropertyGrid::DrawLabel(const FPropertyRowView& Row, const FPropertyGridCo
     // Reads the label before the value's cell begins, which forgets it
     SUI::TableRow();
     SUI::TableColumn();
-    SUI::Text(Row.Label, EUITone::Muted);
-    const bool bRightClicked = SUI::WasRightClicked();
+    SUI::Indent(GetIndent(Row));
+    bool bRightClicked = false;
+    if (Row.Type == EPropertyRow::Struct)
+    {
+        // A struct's row folds the rows under it
+        const bool bFolded = GetFoldedRows().Contains(Row.Id);
+        const SUIIdScope FoldScope(Row.Id);
+        if (SUI::IconButton(bFolded ? EUIIcon::ChevronRight : EUIIcon::ChevronDown, bFolded ? "Unfold" : "Fold"))
+        {
+            if (bFolded)
+            {
+                GetFoldedRows().Remove(Row.Id);
+            }
+            else
+            {
+                GetFoldedRows().Add(Row.Id);
+            }
+        }
+        SUI::SameLine(2.0f);
+        SUI::Text(Row.Label);
+        bRightClicked = SUI::WasRightClicked();
+    }
+    else
+    {
+        SUI::Text(Row.Label, EUITone::Muted);
+        bRightClicked = SUI::WasRightClicked();
+    }
+    SUI::Unindent(GetIndent(Row));
     if (!Row.Tooltip.IsEmpty())
     {
         SUI::Tooltip(Row.Tooltip);
@@ -82,6 +117,17 @@ bool SPropertyGrid::DrawLabel(const FPropertyRowView& Row, const FPropertyGridCo
         }
     }
     return Row.ElementIndex != IndexNone && DrawElementMenu(ElementMenuId, Row, OnBeforeEdit);
+}
+
+float SPropertyGrid::GetIndent(const FPropertyRowView& Row)
+{
+    return static_cast<float>(Row.Depth) * 12.0f;
+}
+
+TSet<FString>& SPropertyGrid::GetFoldedRows()
+{
+    static TSet<FString> Folded;
+    return Folded;
 }
 
 void SPropertyGrid::DrawReadOnly(const FPropertyRowView& Row)

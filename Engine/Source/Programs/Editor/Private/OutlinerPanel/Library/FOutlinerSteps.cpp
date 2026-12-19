@@ -154,6 +154,7 @@ void FOutlinerSteps::FoldAll(FOutlinerData& Data)
 {
     // Every parent and every folder of a root, hidden folders too
     Data.FoldedEntities.SetNum(0);
+    Data.OpenPrefabs.SetNum(0);
     for (const FOutlinerRow& Row : Data.List.Rows)
     {
         if (Data.List.Children.Find(Row.Entity.GetNumber()) != nullptr)
@@ -164,6 +165,28 @@ void FOutlinerSteps::FoldAll(FOutlinerData& Data)
     Data.FoldedFolders = GetRootFolders(Data.List);
 }
 
+bool FOutlinerSteps::IsInstanceRoot(MEntity Entity)
+{
+    const FPrefabLinkComponent* const Link = Entity.FindComponent<FPrefabLinkComponent>();
+    return Link != nullptr && Link->Path.IsEmpty();
+}
+
+bool FOutlinerSteps::IsFolded(const FOutlinerData& Data, MEntity Entity)
+{
+    return IsInstanceRoot(Entity) ? !Data.OpenPrefabs.Contains(Entity.GetNumber()) : Data.FoldedEntities.Contains(Entity.GetNumber());
+}
+
+void FOutlinerSteps::SetFolded(FOutlinerData& Data, MEntity Entity, bool bFolded)
+{
+    TArray<uint32>& List = IsInstanceRoot(Entity) ? Data.OpenPrefabs : Data.FoldedEntities;
+    const bool bListed = IsInstanceRoot(Entity) ? !bFolded : bFolded;
+    List.Remove(Entity.GetNumber());
+    if (bListed)
+    {
+        List.Add(Entity.GetNumber());
+    }
+}
+
 void FOutlinerSteps::AddLine(const FOutlinerData& Data, FOutlinerList& List, int32 Index, int32 Depth, bool bTree)
 {
     const FOutlinerRow& Row = List.Rows[Index];
@@ -172,7 +195,7 @@ void FOutlinerSteps::AddLine(const FOutlinerData& Data, FOutlinerList& List, int
         return;
     }
     const TArray<int32>* const Children = bTree ? List.Children.Find(Row.Entity.GetNumber()) : nullptr;
-    const bool bFolded = Data.FoldedEntities.Contains(Row.Entity.GetNumber());
+    const bool bFolded = IsFolded(Data, Row.Entity);
     FOutlinerLine Line;
     Line.Depth = Depth;
     Line.Index = Index;

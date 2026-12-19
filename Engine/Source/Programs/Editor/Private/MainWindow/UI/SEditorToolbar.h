@@ -2,8 +2,9 @@
 
 #include "CoreMinimal.h"
 #include "MainWindow/MainWindowTypes.h"
+#include "MainWindow/UI/SDocumentRow.h"
 
-// Draws the editor's menu bar: menus, play controls, palette, Save, Build & Run Game
+// Draws the editor's menu bar: menus, play controls, palette, Save, Build & Run Game; then the documents' row
 class SEditorToolbar final
 {
 public: // Functions
@@ -41,4 +42,7 @@ private:
 private: // Variables
     /** The editor */
     class MEditor& Editor;
+
+    /** The row of documents under the bar */
+    SDocumentRow Row;
 };

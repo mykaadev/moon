@@ -229,6 +229,8 @@ See [Editor](Editor.md) for the whole example.
 | `bOpenByDefault` | off | The panel is open the first time |
 | `bCanClose` | on | The user can close the panel |
 | `bEdgeToEdge` | off | Removes the space around the content |
+| `bShowsScene` | off | The panel shows the open scene, as the Viewport does. With it in front of the documents' area, the panels about the scene stay |
+| `bSceneOnly` | off | The panel is about the open scene, as the Outliner is. It steps aside while another document is in front |
 | `GetCount` | none | A function that returns a number to show on the tab |
 | `Create` | none | A function that runs once, before the first `Draw` |
 | `Draw` | necessary | The function that draws the panel |
@@ -285,6 +287,8 @@ The colors are saved in `Colors.ini`, in the folder of your user settings, as th
 ## How it works
 
 `SUI` draws with the Dear ImGui library, but the rest of the engine does not use that library directly. This keeps all panels in one style. Use only `SUI` and `SUICanvas` in your panels.
+
+The middle of the main window is the documents' area. A panel docked there has no tab of its own: the row under the top bar shows it, and only the one in front draws. `MUIContext::GetDocumentPanels` lists them, in their order.
 
 ## Limits
 

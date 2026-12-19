@@ -11,7 +11,7 @@
 #include "UI/Widgets/SUICanvas.h"
 
 SEditorToolbar::SEditorToolbar(MEditor& InEditor)
-    : Editor(InEditor)
+    : Editor(InEditor), Row(InEditor)
 {
 }
 
@@ -36,6 +36,7 @@ void SEditorToolbar::Draw()
         DrawBarEnd(Bar, EndWidth, BarWidth);
         SUI::EndMainMenuBar();
     }
+    Row.Draw();
     DrawDialogs();
 }
 

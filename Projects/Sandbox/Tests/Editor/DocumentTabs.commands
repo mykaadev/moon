@@ -1,6 +1,11 @@
-# More prefabs are open than the strip of tabs has room for: the one in front shows, the wheel reaches the rest, and the
+# More prefabs are open than the row of documents has room for: the one in front shows, the wheel reaches the rest, and the
 # middle button closes one. The test works in a folder of its own, which it deletes at the end
 scene.open --scene=Scenes/Rendering/LightReference
+asset.duplicate --asset=Prefabs/Editor/Marker --folder=Content/Trial
+asset.duplicate --asset=Prefabs/Editor/Marker --folder=Content/Trial
+asset.duplicate --asset=Prefabs/Editor/Marker --folder=Content/Trial
+asset.duplicate --asset=Prefabs/Editor/Marker --folder=Content/Trial
+asset.duplicate --asset=Prefabs/Editor/Marker --folder=Content/Trial
 asset.duplicate --asset=Prefabs/Editor/Marker --folder=Content/Trial
 asset.duplicate --asset=Prefabs/Editor/Marker --folder=Content/Trial
 asset.duplicate --asset=Prefabs/Editor/Marker --folder=Content/Trial
@@ -27,12 +32,17 @@ prefab.edit --prefab=Trial/Marker_10
 prefab.edit --prefab=Trial/Marker_11
 prefab.edit --prefab=Trial/Marker_12
 prefab.edit --prefab=Trial/Marker_13
+prefab.edit --prefab=Trial/Marker_14
+prefab.edit --prefab=Trial/Marker_15
+prefab.edit --prefab=Trial/Marker_16
+prefab.edit --prefab=Trial/Marker_17
+prefab.edit --prefab=Trial/Marker_18
 script.wait --frames=5
-script.expect --document=Marker_13
-# The strip shows the end; the wheel goes back to the scene's tab at its start
-script.mouse --panel=Scene.Viewport --at=400,40 --wheel=30
+script.expect --document=Marker_18
+# The row shows the end; the wheel goes back to the scene's tab at its start
+script.mouse --at=600,44 --wheel=30
 script.wait --frames=5
-script.mouse --panel=Scene.Viewport --at=60,40
+script.mouse --at=60,44
 script.wait --frames=5
 script.expect --document=LightReference
 # The keys go round the tabs, and each one comes into view
@@ -60,37 +70,57 @@ script.key Ctrl Tab
 script.wait --frames=3
 script.key Ctrl Tab
 script.wait --frames=3
-script.expect --document=Marker_13
-script.mouse --panel=Scene.Viewport --at=1340,40
+script.key Ctrl Tab
+script.wait --frames=3
+script.key Ctrl Tab
+script.wait --frames=3
+script.key Ctrl Tab
+script.wait --frames=3
+script.key Ctrl Tab
+script.wait --frames=3
+script.key Ctrl Tab
+script.wait --frames=3
+script.expect --document=Marker_18
+script.mouse --at=1840,44
 script.wait --frames=5
-script.expect --document=Marker_13
-script.mouse --panel=Scene.Viewport --at=400,40 --wheel=30
+script.expect --document=Marker_18
+script.mouse --at=600,44 --wheel=30
 script.wait --frames=5
-script.mouse --panel=Scene.Viewport --at=60,40
+script.mouse --at=60,44
 script.wait --frames=5
-script.mouse --panel=Scene.Viewport --at=190,40 --do=middle
+script.mouse --at=190,44 --do=middle
 script.wait --frames=3
-script.mouse --panel=Scene.Viewport --at=190,40 --do=middle
+script.mouse --at=190,44 --do=middle
 script.wait --frames=3
-script.mouse --panel=Scene.Viewport --at=190,40 --do=middle
+script.mouse --at=190,44 --do=middle
 script.wait --frames=3
-script.mouse --panel=Scene.Viewport --at=190,40 --do=middle
+script.mouse --at=190,44 --do=middle
 script.wait --frames=3
-script.mouse --panel=Scene.Viewport --at=190,40 --do=middle
+script.mouse --at=190,44 --do=middle
 script.wait --frames=3
-script.mouse --panel=Scene.Viewport --at=190,40 --do=middle
+script.mouse --at=190,44 --do=middle
 script.wait --frames=3
-script.mouse --panel=Scene.Viewport --at=190,40 --do=middle
+script.mouse --at=190,44 --do=middle
 script.wait --frames=3
-script.mouse --panel=Scene.Viewport --at=190,40 --do=middle
+script.mouse --at=190,44 --do=middle
 script.wait --frames=3
-script.mouse --panel=Scene.Viewport --at=190,40 --do=middle
+script.mouse --at=190,44 --do=middle
 script.wait --frames=3
-script.mouse --panel=Scene.Viewport --at=190,40 --do=middle
+script.mouse --at=190,44 --do=middle
 script.wait --frames=3
-script.mouse --panel=Scene.Viewport --at=190,40 --do=middle
+script.mouse --at=190,44 --do=middle
 script.wait --frames=3
-script.mouse --panel=Scene.Viewport --at=190,40 --do=middle
+script.mouse --at=190,44 --do=middle
+script.wait --frames=3
+script.mouse --at=190,44 --do=middle
+script.wait --frames=3
+script.mouse --at=190,44 --do=middle
+script.wait --frames=3
+script.mouse --at=190,44 --do=middle
+script.wait --frames=3
+script.mouse --at=190,44 --do=middle
+script.wait --frames=3
+script.mouse --at=190,44 --do=middle
 script.wait --frames=3
 script.expect --document=LightReference
 folder.delete --folder=Content/Trial --force

@@ -412,6 +412,11 @@ TArray<MEditorDocument*> MEditor::GetDocuments() const
 
 void MEditor::ActivateDocument(int32 Index)
 {
+    // A scene or prefab shows in the viewport, which comes in front of any other document
+    if (Documents.IsValidIndex(Index))
+    {
+        Application->GetUI().FocusPanel(FEditorPanels::Viewport);
+    }
     if (!Documents.IsValidIndex(Index) || Index == ActiveDocument)
     {
         return;

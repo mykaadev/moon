@@ -52,6 +52,10 @@ void MUIContext::FocusPanel(FName Id)
     }
     Panels.SetOpen(Id, true);
     PanelsToFocus.Add(Panel->Desc.Id);
+    if (IsInMiddle(Panel->Desc))
+    {
+        MiddleFront = Panel->Desc.Id;
+    }
 }
 
 bool MUIContext::IsPanelInFront(FName Id) const
@@ -61,12 +65,92 @@ bool MUIContext::IsPanelInFront(FName Id) const
     {
         return false;
     }
+    if (IsSteppedAside(Panel->Desc))
+    {
+        return false;
+    }
+    if (MiddleOrder.Contains(Panel->Desc.Id))
+    {
+        return true;
+    }
     const ImGuiWindow* const Window = ImGui::FindWindowByName(FUIDockTrees::GetWindowName(Panel->Desc).GetCStr());
     if (Window == nullptr)
     {
         return false;
     }
     return Window->DockNode == nullptr ? !Window->Collapsed : Window->DockNode->VisibleWindow == Window;
+}
+
+TArray<FName> MUIContext::GetDocumentPanels() const
+{
+    TArray<FName> Ids;
+    for (const FName Id : MiddleOrder)
+    {
+        if (const FUIPanel* const Panel = FindPanel(Id); Panel != nullptr && Panel->bOpen)
+        {
+            Ids.Add(Id);
+        }
+    }
+    return Ids;
+}
+
+FName MUIContext::GetFrontDocumentPanel() const
+{
+    return MiddleOrder.Contains(MiddleFront) ? MiddleFront : FName();
+}
+
+bool MUIContext::IsInMiddle(const FUIPanelDesc& Desc) const
+{
+    const ImGuiDockNode* const Central = ImGui::DockBuilderGetCentralNode(GetDockSpaceId());
+    if (Central == nullptr || PendingFloating.Contains(Desc.Id))
+    {
+        return false;
+    }
+
+    // A window keeps its dock's id while it is not drawn, so the documents behind the front one stay there
+    const ImGuiWindow* const Window = ImGui::FindWindowByName(FUIDockTrees::GetWindowName(Desc).GetCStr());
+    return Window != nullptr ? Window->DockId == Central->ID : Desc.DefaultDock == EUIDock::Center;
+}
+
+bool MUIContext::IsSteppedAside(const FUIPanelDesc& Desc) const
+{
+    // Another document in front of the scene takes the room of the panels about the scene; the list is this frame's
+    if (Desc.bSceneOnly)
+    {
+        const FUIPanel* const Front = FindPanel(MiddleFront);
+        if (Front != nullptr && !Front->Desc.bShowsScene && MiddleOrder.Contains(MiddleFront))
+        {
+            return true;
+        }
+    }
+    return Desc.Id != MiddleFront && MiddleOrder.Contains(Desc.Id);
+}
+
+void MUIContext::UpdateMiddle()
+{
+    TArray<FName> Order;
+    for (const FName Id : MiddleOrder)
+    {
+        if (const FUIPanel* const Panel = FindPanel(Id); Panel != nullptr && Panel->bOpen && IsInMiddle(Panel->Desc))
+        {
+            Order.Add(Id);
+        }
+    }
+    // A panel that comes into the area later opens in front, as a new tab would
+    const bool bStarted = !MiddleOrder.IsEmpty();
+    for (const FUIPanel& Panel : Panels.GetPanels())
+    {
+        if (Panel.bOpen && !Order.Contains(Panel.Desc.Id) && IsInMiddle(Panel.Desc))
+        {
+            Order.Add(Panel.Desc.Id);
+            MiddleFront = bStarted ? Panel.Desc.Id : MiddleFront;
+        }
+    }
+    MiddleOrder = MoveTemp(Order);
+    if (!MiddleOrder.Contains(MiddleFront))
+    {
+        MiddleFront = MiddleOrder.IsEmpty() ? FName() : MiddleOrder[0];
+    }
 }
 
 TOptional<FVector2> MUIContext::FindPanelOrigin(FName Id) const
@@ -109,12 +193,15 @@ void MUIContext::DrawPanels()
     BuildPendingLayout(DockSpaceId);
     PlacePanels(DockSpaceId);
     ImGui::DockSpaceOverViewport(DockSpaceId, ImGui::GetMainViewport(), ImGuiDockNodeFlags_PassthruCentralNode);
+    UpdateMiddle();
 
     // By index: a panel's drawing may register more panels
     const TArray<FUIPanel>& List = Panels.GetPanels();
     for (int32 Index = 0; Index < List.Num(); ++Index)
     {
-        if (!List[Index].bOpen)
+        // Of the documents' area only the front panel draws, as the row above it shows the others
+        const FUIPanelDesc& Desc = List[Index].Desc;
+        if (!List[Index].bOpen || IsSteppedAside(Desc))
         {
             continue;
         }
@@ -186,9 +273,12 @@ void MUIContext::DrawPanel(const FUIPanel& Panel)
         NoteFrontTab(Desc);
     }
 
-    // Docking places windows through in-memory settings; tabs are only titles
+    // Docking places windows through in-memory settings; tabs are only titles, and the documents' row names the middle ones
+    const ImGuiWindow* const Last = ImGui::FindWindowByID(WindowId);
+    const bool bInMiddle = Last != nullptr && Last->DockNode != nullptr && Last->DockNode->IsCentralNode();
     ImGuiWindowClass Class;
-    Class.DockNodeFlagsOverrideSet = ImGuiDockNodeFlags_NoWindowMenuButton | ImGuiDockNodeFlags_NoCloseButton;
+    Class.DockNodeFlagsOverrideSet = ImGuiDockNodeFlags_NoWindowMenuButton | ImGuiDockNodeFlags_NoCloseButton
+        | (bInMiddle ? static_cast<ImGuiDockNodeFlags>(ImGuiDockNodeFlags_NoTabBar) : ImGuiDockNodeFlags_None);
     ImGui::SetNextWindowClass(&Class);
     const bool bBehind = !bFocus && PanelsBehind.Contains(Desc.Id);
     const ImGuiWindowFlags Flags = Placed | (Desc.bPassesKeys ? ImGuiWindowFlags_NoNavInputs : ImGuiWindowFlags_None)
@@ -421,6 +511,12 @@ void MUIContext::DrawTabMenu(const FUIPanel& Panel)
         const SUIFontScope Scope(EUIFont::Small);
         SUI::Text(Panel.Desc.Title, EUITone::Faint);
     }
+    // A document out in a window of its own goes back to the documents' row
+    if (Panel.Desc.bDocument && IsAt(EUIDock::Floating) && SUI::MenuItem("Dock"))
+    {
+        MovePanel(Id, EUIDock::Center);
+        FocusPanel(Id);
+    }
     if (SUI::MenuItem("Close", "", false, Panel.Desc.bCanClose))
     {
         Panels.SetOpen(Id, false);
@@ -496,7 +592,7 @@ TOptional<EUIDock> MUIContext::GetPanelDock(const FUIPanelDesc& Desc) const
 bool MUIContext::IsPanelShown(FName Id) const
 {
     const FUIPanel* const Panel = FindPanel(Id);
-    if (Panel == nullptr || !Panel->bOpen)
+    if (Panel == nullptr || !Panel->bOpen || IsSteppedAside(Panel->Desc))
     {
         return false;
     }

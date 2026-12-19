@@ -49,6 +49,7 @@ SViewportPanel::SViewportPanel(MEditor& InEditor)
     Panel.bOpenByDefault = true;
     Panel.bCanClose = false;
     Panel.bPassesKeys = true;
+    Panel.bShowsScene = true;
     Panel.Draw = [this]()
     {
         Draw();

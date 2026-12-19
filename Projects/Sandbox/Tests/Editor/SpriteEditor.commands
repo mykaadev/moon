@@ -3,20 +3,20 @@ asset.duplicate --asset=Sprites/Hero --folder=Content/Trial
 asset.view Trial/Hero
 script.wait --frames=20
 # Cut again, each piece keeps its name and pivot
-script.mouse --panel=Asset.Trial/Hero --at=180,70
+script.mouse --panel=Asset.Trial/Hero --at=180,49
 script.wait --frames=12
 script.expect --asset=Trial/Hero --holds=Name = "Hero_Jump_1"
 script.expect --asset=Trial/Hero --holds=Pivot = [0.5, 1.0]
 # The run, from its first frame to its last, with its feet in the corner and back
-script.mouse --panel=Asset.Trial/Hero --at=360,230
+script.mouse --panel=Asset.Trial/Hero --at=604,207
 script.wait --frames=4
 script.key Shift --down
 script.wait --frames=2
-script.mouse --panel=Asset.Trial/Hero --at=657,230
+script.mouse --panel=Asset.Trial/Hero --at=897,207
 script.wait --frames=4
 script.key Shift --up
 script.wait --frames=2
-script.mouse --panel=Asset.Trial/Hero --at=1293,607
+script.mouse --panel=Asset.Trial/Hero --at=1775,586
 script.wait --frames=10
 capture.screenshot --file=SpriteEditor/Chosen.png --panel=Asset.Trial/Hero
 script.expect --asset=Trial/Hero --holds=Pivot = [0.0, 0.0]
@@ -24,13 +24,13 @@ edit.undo
 script.wait --frames=10
 script.expect --asset=Trial/Hero --holds=Pivot = [0.0, 0.0] --missing
 # By hand: a box where nothing is
-script.mouse --panel=Asset.Trial/Hero --at=126,70
+script.mouse --panel=Asset.Trial/Hero --at=126,49
 script.wait --frames=4
-script.mouse --panel=Asset.Trial/Hero --at=700,120 --do=down
+script.mouse --panel=Asset.Trial/Hero --at=939,99 --do=down
 script.wait --frames=3
-script.mouse --panel=Asset.Trial/Hero --at=760,180 --do=move
+script.mouse --panel=Asset.Trial/Hero --at=998,158 --do=move
 script.wait --frames=3
-script.mouse --panel=Asset.Trial/Hero --at=760,180 --do=up
+script.mouse --panel=Asset.Trial/Hero --at=998,158 --do=up
 script.wait --frames=10
 capture.screenshot --file=SpriteEditor/ByHand.png --panel=Asset.Trial/Hero
 script.expect --asset=Trial/Hero --holds=Name = "Hero_17"
@@ -38,9 +38,9 @@ script.key Del
 script.wait --frames=10
 script.expect --asset=Trial/Hero --holds=Name = "Hero_17" --missing
 # By its shapes, each piece is as small as what it holds
-script.mouse --panel=Asset.Trial/Hero --at=74,70
+script.mouse --panel=Asset.Trial/Hero --at=74,49
 script.wait --frames=4
-script.mouse --panel=Asset.Trial/Hero --at=180,70
+script.mouse --panel=Asset.Trial/Hero --at=180,49
 script.wait --frames=12
 capture.screenshot --file=SpriteEditor/Shapes.png --panel=Asset.Trial/Hero
 script.expect --asset=Trial/Hero --holds=Size = [32.0, 48.0] --missing
@@ -48,15 +48,15 @@ edit.undo
 script.wait --frames=10
 script.expect --asset=Trial/Hero --holds=Size = [32.0, 48.0]
 # A flipbook of the run opens in its own tab
-script.mouse --panel=Asset.Trial/Hero --at=360,230
+script.mouse --panel=Asset.Trial/Hero --at=604,207
 script.wait --frames=4
 script.key Shift --down
 script.wait --frames=2
-script.mouse --panel=Asset.Trial/Hero --at=657,230
+script.mouse --panel=Asset.Trial/Hero --at=897,207
 script.wait --frames=4
 script.key Shift --up
 script.wait --frames=2
-script.mouse --panel=Asset.Trial/Hero --at=1040,499
+script.mouse --panel=Asset.Trial/Hero --at=1522,473
 script.wait --frames=20
 script.expect --front=Asset.Trial/Hero_Run
 script.expect --asset=Trial/Hero_Run --holds=Piece = "Hero_Run_5"

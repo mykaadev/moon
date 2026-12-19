@@ -184,7 +184,8 @@ void FPropertiesSteps::AddElementRows(TArray<FPropertyRowView>& Rows, FStringVie
 {
     void* const Element = List.GetElement(ListValue, Index);
     FPropertyRowView Row;
-    Row.Label = FString::Format("{:{}}[{}]", "", Depth * 3, Index);
+    Row.Label = FString::Format("[{}]", Index);
+    Row.Depth = Depth;
     Row.Path = FString::Format("{}[{}]", ListPath, Index);
     Row.Id = FString::Format("{}.{}", ListId, Index);
     Row.Property = &List.Element;
@@ -272,7 +273,8 @@ void FPropertiesSteps::AddPropertyRows(TArray<FPropertyRowView>& Rows, FStringVi
     int32 Depth)
 {
     FPropertyRowView Row;
-    Row.Label = FString::Format("{:{}}{}", "", Depth * 3, Property.DisplayName);
+    Row.Label = FString(Property.DisplayName);
+    Row.Depth = Depth;
     Row.Tooltip = Property.Tooltip;
     Row.Path = FString::Format("{}{}", PathPrefix, Property.Name);
     Row.Id = FString::Format("{}.{}", Id, Property.Name);
@@ -319,6 +321,7 @@ void FPropertiesSteps::AddRows(TArray<FPropertyRowView>& Rows, FStringView Id, F
                 FPropertyRowView Header;
                 Header.Type = EPropertyRow::Category;
                 Header.Label = Category.ToUpper();
+                Header.Depth = Depth;
                 Rows.Add(MoveTemp(Header));
                 bHeaderAdded = true;
             }

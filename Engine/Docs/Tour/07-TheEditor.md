@@ -84,9 +84,9 @@ The editor updates its tools, runs its shortcuts and lets each tool draw its bar
 
 ## Drawing the panels
 
-<!-- stop {"id": "draw-panels", "file": "Engine/Source/Engine/UI/Private/UI/MUIContextPanels.cpp", "from": "void MUIContext::DrawPanels()", "to": null, "mark": ["DockSpaceOverViewport", "Panels.CreateOnce(Id)", "DrawPanel(*Panel)"], "checked": "d4a1ed2fba0e"} -->
+<!-- stop {"id": "draw-panels", "file": "Engine/Source/Engine/UI/Private/UI/MUIContextPanels.cpp", "from": "void MUIContext::DrawPanels()", "to": null, "mark": ["DockSpaceOverViewport", "IsSteppedAside(Desc)", "Panels.CreateOnce(Id)", "DrawPanel(*Panel)"], "checked": "f4708d2d962e"} -->
 
-Each open panel draws itself again in each frame. Before its first draw, a panel runs its Create once. A panel reads the current data each time, so it always shows the correct values. At the end, each floating group of tabs gets its minimize, maximize and close buttons.
+Each open panel draws itself again in each frame. Before its first draw, a panel runs its Create once. A panel reads the current data each time, so it always shows the correct values. Of the documents in the middle, only the one in front draws; while it is not the scene, the panels about the scene step aside. At the end, each floating group of tabs gets its minimize, maximize and close buttons.
 
 [`Engine/Source/Engine/UI/Private/UI/MUIContextPanels.cpp`](../../Source/Engine/UI/Private/UI/MUIContextPanels.cpp)
 

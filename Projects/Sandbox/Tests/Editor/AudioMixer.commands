@@ -1,7 +1,7 @@
 # A sound plays from where a click sought it; the mixer drags a volume, mutes a group and takes both back
 asset.open Sounds/Thrust
 script.wait --frames=10
-script.mouse --panel=Asset.Sounds/Thrust --at=600,300
+script.mouse --panel=Asset.Sounds/Thrust --at=600,279
 script.wait --frames=3
 capture.screenshot --file=AudioMixer/Sought.png --panel=Asset.Sounds/Thrust
 asset.play

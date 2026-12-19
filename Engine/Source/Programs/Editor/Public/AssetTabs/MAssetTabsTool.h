@@ -33,6 +33,9 @@ public: // Functions
     /** The assets that are open, in the order they were opened */
     [[nodiscard]] TArray<FAssetId> GetOpen() const;
 
+    /** The asset that the tab panel Panel shows; none for another panel */
+    [[nodiscard]] FAssetId FindAsset(FName Panel) const;
+
     /** The asset whose tab hides the viewport; invalid for none */
     [[nodiscard]] FAssetId FindViewed() const;
 

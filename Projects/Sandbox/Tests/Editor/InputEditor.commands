@@ -4,7 +4,7 @@ asset.duplicate --asset=Input/Sandbox --folder=Content/Trial
 asset.view Trial/Sandbox
 script.wait --frames=10
 # A new action asks for its key as soon as it has a name
-script.mouse --at=626,99
+script.mouse --at=906,106
 script.wait --frames=6
 script.type open door
 script.wait --frames=4
@@ -15,23 +15,23 @@ script.key P
 script.wait --frames=10
 script.expect --asset=Trial/Sandbox --holds={ Input = "Keyboard.P" }
 # Another key for it: a mouse button that presses the waiting key itself
-script.mouse --at=1098,99
+script.mouse --at=1580,106
 script.wait --frames=6
-script.mouse --at=814,148 --do=move
+script.mouse --at=1174,155 --do=move
 script.wait --frames=6
-script.mouse --at=814,148 --do=right
+script.mouse --at=1174,155 --do=right
 script.wait --frames=10
 script.expect --asset=Trial/Sandbox --holds="Mouse.Right"
 # A click beside the waiting key leaves it
-script.mouse --at=1098,99
+script.mouse --at=1580,106
 script.wait --frames=6
-script.mouse --at=814,500
+script.mouse --at=1174,507
 script.wait --frames=6
 script.key K
 script.wait --frames=6
 script.expect --asset=Trial/Sandbox --holds="Keyboard.K" --missing
 # A click on a key asks for another one, which takes its place
-script.mouse --at=790,125
+script.mouse --at=1140,132
 script.wait --frames=6
 script.key Backspace
 script.wait --frames=10
@@ -45,7 +45,7 @@ script.key Ctrl Z
 script.wait --frames=10
 script.expect --asset=Trial/Sandbox --holds="Keyboard.Backspace"
 # F2 gives the chosen action another name
-script.mouse --at=365,217
+script.mouse --at=525,224
 script.wait --frames=6
 script.key F2
 script.wait --frames=6

@@ -51,13 +51,13 @@ script.expect --asset=Trial/Rock --missing
 # A mesh gets another size, the question about a size that looks wrong puts it right, and undo takes each step back
 asset.view Trial/CellCard
 script.wait --frames=10
-script.mouse --at=1342,467 --do=double
+script.mouse --at=1824,474 --do=double
 script.wait --frames=4
 script.type 1000
 script.key Return
 script.wait --frames=60
 script.expect --asset=Trial/CellCard --path=Scale --value=1000.0
-script.mouse --at=1200,512
+script.mouse --at=1688,519
 script.wait --frames=60
 script.expect --asset=Trial/CellCard --path=Scale --value=10.0
 script.key Ctrl Z

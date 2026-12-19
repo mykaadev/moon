@@ -428,6 +428,12 @@ public: // Functions
     /** Ends BeginBottomBar */
     static void EndBottomBar();
 
+    /** Starts a bar Height pixels tall under the bars above it, on Surface, with no padding */
+    [[nodiscard]] static bool BeginTopBar(FStringView Id, float Height, EUISurface Surface);
+
+    /** Ends BeginTopBar */
+    static void EndTopBar();
+
     /** Draws the program's name in bold at the start of the menu bar */
     static void MenuBarBrand(FStringView Name);
 

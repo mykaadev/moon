@@ -50,23 +50,23 @@ entity.delete
 edit.paste
 script.expect --entity=RowD --path=Transform.Local.Location --value=[0.0, 600.0, 100.0]
 # A right click on a snap picks its size, and ] takes the next one; the gizmo then moves in those steps
-script.mouse --panel=Scene.Viewport --at=155,68 --do=right
+script.mouse --panel=Scene.Viewport --at=155,17 --do=right
 script.wait --frames=5
-script.mouse --panel=Scene.Viewport --at=200,228
+script.mouse --panel=Scene.Viewport --at=180,182
 script.wait --frames=5
 script.expect --setting=editor.SnapLocation --value=64
 script.key ]
 script.wait --frames=3
 script.expect --setting=editor.SnapLocation --value=100
-script.mouse --panel=Scene.Viewport --at=1318,414 --do=move
+script.mouse --panel=Scene.Viewport --at=1341,375 --do=move
 script.wait --frames=3
-script.mouse --panel=Scene.Viewport --at=1318,414 --do=down
+script.mouse --panel=Scene.Viewport --at=1341,375 --do=down
 script.wait --frames=3
-script.mouse --panel=Scene.Viewport --at=1260,414 --do=move
+script.mouse --panel=Scene.Viewport --at=1280,375 --do=move
 script.wait --frames=3
-script.mouse --panel=Scene.Viewport --at=1218,414 --do=move
+script.mouse --panel=Scene.Viewport --at=1237,375 --do=move
 script.wait --frames=3
-script.mouse --panel=Scene.Viewport --at=1218,414 --do=up
+script.mouse --panel=Scene.Viewport --at=1237,375 --do=up
 script.wait --frames=4
 script.expect --entity=RowD --path=Transform.Local.Location --value=[0.0, 500.0, 100.0]
 script.key [
@@ -79,12 +79,12 @@ script.expect --setting=editor.FlySpeed --value=2000
 # The settings' search finds a command's keys too, and takes new ones there
 panel.show --panel=Editor.ProjectSettings --dock=Center
 script.wait --frames=5
-script.mouse --panel=Editor.ProjectSettings --at=150,38
+script.mouse --panel=Editor.ProjectSettings --at=150,17
 script.wait --frames=3
 script.type snapToFloor
 script.wait --frames=5
 script.expect --setting=keys.view.snapToFloor --value=End
-script.mouse --panel=Editor.ProjectSettings --at=1250,132
+script.mouse --panel=Editor.ProjectSettings --at=1732,111
 script.wait --frames=4
 script.key F8
 script.wait --frames=4

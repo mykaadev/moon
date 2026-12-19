@@ -20,6 +20,12 @@ public: // Functions
         const FPropertyEditFunction& OnBeforeEdit);
 
 private:
+    /** The room before a row's label: 12 px for each level */
+    [[nodiscard]] static float GetIndent(const FPropertyRowView& Row);
+
+    /** The ids of the struct rows folded shut, for the whole run */
+    [[nodiscard]] static TSet<FString>& GetFoldedRows();
+
     /** Draws a row's label with its tooltip; true when its menu changed the list */
     static bool DrawLabel(const FPropertyRowView& Row, const FPropertyGridContext& Context, const FPropertyEditFunction& OnBeforeEdit);
 

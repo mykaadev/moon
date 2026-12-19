@@ -335,38 +335,7 @@ struct FNavigationBall final
     bool bCurrent = false;
 };
 
-// The tab over the picture: the open scene and the type of its view
-struct FDocumentTabView final
-{
-    /** The document's name, such as "Moon" or "Ship" */
-    FString Name;
-
-    /** True for the document the panels show */
-    bool bActive = false;
-
-    /** True when it has changes that are not saved */
-    bool bUnsaved = false;
-
-    /** True when it can close: a prefab's tab */
-    bool bCanClose = false;
-
-    /** What the tab is, for its tooltip */
-    FString Tooltip;
-};
-
-// What the strip of tabs last came to rest on
-struct FViewportTabRest final
-{
-    [[nodiscard]] bool operator==(const FViewportTabRest& Other) const = default;
-
-    /** The tab in front */
-    int32 Active = -1;
-
-    /** The room the tabs had, in pixels */
-    float Room = 0.0f;
-};
-
-// The strip under the tabs while a prefab's tab is active
+// The strip over the viewport while a prefab's tab is active
 struct FPrefabStripView final
 {
     /** True while a prefab's tab is active */
@@ -382,17 +351,11 @@ struct FPrefabStripView final
     bool bSimulating = false;
 };
 
-// The strip above the viewport: a tab for each open document, and + to open another scene
+// The strips above the viewport: the active prefab's, and the camera that the view pilots
 struct FSceneStripView final
 {
     /** The active prefab's strip */
     FPrefabStripView Prefab;
-
-    /** The tabs, the scene first */
-    TArray<FDocumentTabView> Tabs;
-
-    /** True when + can open another scene */
-    bool bCanOpenOther = false;
 
     /** The name of the camera entity the view pilots; empty when it pilots none */
     FString Piloted;

@@ -1,0 +1,30 @@
+# A prefab shows as one row: its parts stay folded until its arrow opens them. An asset in front hides the panels about
+# the scene. The test works in a folder of its own, which it deletes at the end
+scene.new
+entity.create Wagon --location=[0, 400, 100]
+entity.create Wheel --parent=Wagon --location=[0, 0, 0]
+prefab.create Wagon --folder=Content/Trial
+select Wagon
+script.wait --frames=8
+# Folded, nothing is under the prefab's row
+script.mouse --panel=Scene.Outliner --at=200,87
+script.wait --frames=4
+script.expect --selected=Wheel --missing
+# Its arrow opens it, and its part shows under it
+script.mouse --panel=Scene.Outliner --at=50,64
+script.wait --frames=4
+script.mouse --panel=Scene.Outliner --at=200,87
+script.wait --frames=4
+script.expect --selected=Wheel
+# An asset in front hides the Outliner and Details, and the scene's tab brings them back
+asset.view Materials/Bricks
+script.wait --frames=6
+script.expect --front=Asset.Materials/Bricks
+script.expect --front=Scene.Outliner --missing
+script.expect --front=Scene.Details --missing
+script.mouse --at=60,44
+script.wait --frames=6
+script.expect --front=Scene.Outliner
+script.expect --front=Scene.Details
+folder.delete --folder=Content/Trial --force
+script.wait --frames=10

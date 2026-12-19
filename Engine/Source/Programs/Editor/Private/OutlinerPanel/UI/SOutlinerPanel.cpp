@@ -20,6 +20,7 @@ SOutlinerPanel::SOutlinerPanel(MEditor& InEditor)
 {
     FOutliner::RegisterCommands(*this, Data, Editor);
     FUIPanelDesc OutlinerPanel = FUIPanelDesc(FEditorPanels::Outliner, "Outliner");
+    OutlinerPanel.bSceneOnly = true;
     OutlinerPanel.OldIds = {"Level.Outliner"};
     OutlinerPanel.Group = FUIPanelGroups::Scene;
     OutlinerPanel.bMainSection = true;
@@ -295,8 +296,7 @@ void SOutlinerPanel::DrawEntityRow(const FOutlinerEntityView& Row, int32 Depth)
 
 void SOutlinerPanel::DrawEntityLabel(const FOutlinerEntityView& Row, int32 Depth)
 {
-    // A line down each level, a fold arrow, the icon, the name and a problem sign
-    SUI::IndentGuides(Depth, 14.0f);
+    // An indent for each level, a fold arrow, the icon, the name and a problem sign
     SUI::Indent(static_cast<float>(Depth) * 14.0f);
     const float ArrowRoom = SUI::GetFieldHeight() / SUI::Scaled(1.0f) + 2.0f;
     if (Row.bHasChildren)

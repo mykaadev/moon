@@ -92,8 +92,11 @@ struct FPropertyRowView final
     /** What the row is */
     EPropertyRow Type = EPropertyRow::Value;
 
-    /** The label, indented by its depth */
+    /** The label */
     FString Label;
+
+    /** How deep in structs and lists the row is; 0 at the top */
+    int32 Depth = 0;
 
     /** The label's tooltip */
     FString Tooltip;

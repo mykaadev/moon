@@ -128,6 +128,18 @@ void MAssetTabsTool::Close(FAssetId Asset)
     }
 }
 
+FAssetId MAssetTabsTool::FindAsset(FName Panel) const
+{
+    for (const TUniquePtr<SAssetViewerPanel>& Tab : Tabs)
+    {
+        if (Tab->GetPanelId() == Panel)
+        {
+            return Tab->GetAsset();
+        }
+    }
+    return {};
+}
+
 TArray<FAssetId> MAssetTabsTool::GetOpen() const
 {
     TArray<FAssetId> Open;

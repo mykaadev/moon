@@ -126,3 +126,56 @@ struct FAboutView final
     /** The engine's folder */
     FString EngineFolder;
 };
+
+// One tab of the documents' row: an open scene or prefab, or another panel in the documents' area
+struct FDocumentRowTab final
+{
+    /** The name on the tab */
+    FString Name;
+
+    /** The icon before the name */
+    EUIIcon Icon = EUIIcon::Map;
+
+    /** The icon's color */
+    FColor IconColor;
+
+    /** True for the tab in front */
+    bool bActive = false;
+
+    /** True when it has changes that are not saved */
+    bool bUnsaved = false;
+
+    /** True when it can close */
+    bool bCanClose = false;
+
+    /** The tab's tooltip */
+    FString Tooltip;
+
+    /** The scene or prefab document it shows, or IndexNone for a panel */
+    int32 Document = IndexNone;
+
+    /** The panel it shows, for a tab that is not a document */
+    FName Panel;
+};
+
+// The row under the main bar: a tab for each document of the main window, and + to open another scene
+struct FDocumentRowView final
+{
+    /** The tabs: the scene, its prefabs, then the other documents */
+    TArray<FDocumentRowTab> Tabs;
+
+    /** True when + can open another scene */
+    bool bCanOpenOther = false;
+};
+
+// What the documents' row last came to rest on
+struct FDocumentRowRest final
+{
+    [[nodiscard]] bool operator==(const FDocumentRowRest& Other) const = default;
+
+    /** The tab in front */
+    int32 Active = IndexNone;
+
+    /** The room the tabs had, in pixels */
+    float Room = 0.0f;
+};
