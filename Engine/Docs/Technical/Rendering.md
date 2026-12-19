@@ -4,7 +4,7 @@ In `moon`, a 2D scene is made of sprites on a flat plane, seen through a camera.
 You add components to entities, and the engine draws them.
 This page shows how to draw sprites, play animations, move the camera, and write text on the screen.
 
-![A 2D game: a ship and ore near a space station](Images/Reference-Rendering.png)
+![A 2D game: a ship among coins, with the score in the corner](Images/Reference-Rendering.png)
 
 ## Show a sprite
 

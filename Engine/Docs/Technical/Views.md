@@ -75,7 +75,7 @@ Aim for green on the thing that the player must look at.
 | Yellow | 16 |
 | White | 64 or more |
 
-![Far trees and rocks in bright yellow, and the near floor in dark red](../Images/ViewComplexity.jpg)
+![Rows of crates and walls: the far ones bright yellow, the near floor dark red](../Images/ViewComplexity.jpg)
 
 Large yellow or white areas are slow. Look for many sprites or meshes on top of each other.
 
