@@ -152,7 +152,7 @@ TArray<FString> FUILayouts::GetNames(FStringView Directory)
         {
             for (const FString& File : Files.GetValue())
             {
-                if (FPath::GetExtension(File).Equals("toml", ECaseSensitivity::Insensitive))
+                if (FPath::GetExtension(File).Equals("ini", ECaseSensitivity::Insensitive))
                 {
                     Saved.AddUnique(FPath::GetBaseFileName(File));
                 }
@@ -290,7 +290,7 @@ const FUILayouts::FPreset* FUILayouts::FindPreset(FStringView Name)
 
 FString FUILayouts::GetFilePath(FStringView Name, FStringView Directory)
 {
-    return FPath::Combine(Directory, FString::Format("{}.toml", Name));
+    return FPath::Combine(Directory, FString::Format("{}.ini", Name));
 }
 
 TResult<FUILayoutNode> FUILayouts::ReadNode(const FTomlNode& Table, FStringView FileName)

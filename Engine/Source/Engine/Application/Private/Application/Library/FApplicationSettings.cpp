@@ -24,8 +24,8 @@ void FApplicationSettings::LoadFiles(MSettings& Settings, const FApplicationDesc
     };
     if (!Desc.ConfigDirectory.IsEmpty())
     {
-        LoadFile(ESettingLayer::Project, FPath::Combine(Desc.ConfigDirectory, "Project.toml"));
-        LoadFile(ESettingLayer::Platform, FPath::Combine(Desc.ConfigDirectory, FString::Format("Platforms/{}.toml", FPlatformPaths::GetPlatformName())));
+        LoadFile(ESettingLayer::Project, FPath::Combine(Desc.ConfigDirectory, "Project.ini"));
+        LoadFile(ESettingLayer::Platform, FPath::Combine(Desc.ConfigDirectory, FString::Format("Platforms/{}.ini", FPlatformPaths::GetPlatformName())));
     }
 #if !ENGINE_BUILD_SHIPPING
     // Shipping builds skip user development settings
@@ -85,7 +85,7 @@ TResult<FString> FApplicationSettings::GetUserFile(const FApplicationDesc& Desc,
     const TResult<FString> UserData = FPlatformPaths::GetUserDataDirectory("Engine");
     ENGINE_RETURN_IF_ERROR(UserData);
     const FString& Name = Desc.UserFileName.IsEmpty() ? Desc.Title : Desc.UserFileName;
-    return FPath::Combine(UserData.GetValue(), FString::Format("{}/{}.toml", Folder, Name));
+    return FPath::Combine(UserData.GetValue(), FString::Format("{}/{}.ini", Folder, Name));
 }
 
 TResult<const FStructInfo*> FApplicationSettings::FindGameSettingsStruct(const MAssetRegistry& Registry, const MComponentRegistry& Types, FAssetId GameSettings)

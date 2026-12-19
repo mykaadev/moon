@@ -94,7 +94,7 @@ int main(int ArgumentCount, char** Arguments)
         const TResult<FString> UserData = FPlatformPaths::GetUserDataDirectory("Engine");
         if (UserData.IsOk())
         {
-            SettingsPath = FPath::Combine(UserData.GetValue(), "Launcher.toml");
+            SettingsPath = FPath::Combine(UserData.GetValue(), "Launcher.ini");
         }
         else
         {

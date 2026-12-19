@@ -209,7 +209,7 @@ static class Generated
         int Index = 0;
         foreach (Unit Owner in Linked.Where(Each => !Each.IsLibrary).Prepend(Program))
         {
-            foreach (string Each in Files.Find($"{Owner.Directory}/Config/Layouts", ".toml"))
+            foreach (string Each in Files.Find($"{Owner.Directory}/Config/Layouts", ".ini"))
             {
                 Arrays.Append($"static constexpr unsigned char LayoutPreset{Index}[] = {{\n#embed \"{Each}\"\n}};\n\n");
                 Entries.Append($"        {{\"{Owner.Name}/Config/Layouts/{Path.GetFileName(Each)}\", "

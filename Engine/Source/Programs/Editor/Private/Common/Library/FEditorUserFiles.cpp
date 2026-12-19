@@ -8,7 +8,7 @@ TResult<FString> FEditorUserFiles::GetFile(FStringView Folder, FStringView Proje
 {
     const TResult<FString> UserData = FPlatformPaths::GetUserDataDirectory("Engine");
     ENGINE_RETURN_IF_ERROR(UserData);
-    return FPath::Combine(UserData.GetValue(), FString::Format("{}/{}Editor.toml", Folder, ProjectName));
+    return FPath::Combine(UserData.GetValue(), FString::Format("{}/{}Editor.ini", Folder, ProjectName));
 }
 
 TResult<void> FEditorUserFiles::Save(FStringView Folder, FStringView ProjectName, FStringView Text)

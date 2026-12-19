@@ -24,10 +24,10 @@ public: // Functions
     /** The path of the file of the saved layout Name in Directory */
     [[nodiscard]] static FString GetFilePath(FStringView Name, FStringView Directory);
 
-    /** The layout Name: a preset, or else the file Name.toml in Directory. Directory may be empty */
+    /** The layout Name: a preset, or else the file Name.ini in Directory. Directory may be empty */
     [[nodiscard]] static TResult<FUILayout> FindLayout(FStringView Name, FStringView Directory);
 
-    /** Writes Layout to Layout.Name.toml in Directory, creating the directory when missing */
+    /** Writes Layout to Layout.Name.ini in Directory, creating the directory when missing */
     [[nodiscard]] static TResult<void> Save(const FUILayout& Layout, FStringView Directory);
 
     /** The names of the presets in menu order, then of the layouts saved in Directory, sorted */

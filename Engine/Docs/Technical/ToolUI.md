@@ -62,7 +62,7 @@ Do this when the game ends:
 
 You can drag a panel by its tab to a different place. The engine saves the layout.
 
-A preset layout is a `.toml` file in a module's or a program's `Config/Layouts/` folder. The build embeds in each program the presets of that program and of the modules it links. No code registers them, and a game gets no editor preset. The file's `[Layout]` table must give its `Name` and its `Order` in **Window > Layout**. Both are unique, and a missing or broken one stops the program. The file names panels by their ids. The ids of the engine's developer panels are in `FApplicationPanels`. The editor command `layout.check` fails when a preset names an id that no registered panel has.
+A preset layout is an `.ini` file, with TOML inside, in a module's or a program's `Config/Layouts/` folder. The build embeds in each program the presets of that program and of the modules it links. No code registers them, and a game gets no editor preset. The file's `[Layout]` table must give its `Name` and its `Order` in **Window > Layout**. Both are unique, and a missing or broken one stops the program. The file names panels by their ids. The ids of the engine's developer panels are in `FApplicationPanels`. The editor command `layout.check` fails when a preset names an id that no registered panel has.
 
 ## Common tasks
 
@@ -280,7 +280,7 @@ The last parameter of most widgets is `Site`, the line of code that draws the wi
 
 Each person picks their own colors in **Settings › Appearance**, under **Colors**. Click Blue, Iris, Azure or Silver for the accent. Below them, every color is listed by group, with a swatch, its hex value and a reset arrow. Text colors show their contrast on a panel, in red under 4.5:1. A change shows at once. **Reset Colors** puts all of them back.
 
-The colors are saved in `Colors.toml`, in the folder of your user settings, as the lines of `FUIColors` that differ from the defaults. The editor, the Launcher and Insights all read this one file when they start. Runs without a user settings file, such as tests, do not read or write it. In code, `MUIContext::SetUserColors` changes them and `GetUserColors` reads them.
+The colors are saved in `Colors.ini`, in the folder of your user settings, as the lines of `FUIColors` that differ from the defaults. The editor, the Launcher and Insights all read this one file when they start. Runs without a user settings file, such as tests, do not read or write it. In code, `MUIContext::SetUserColors` changes them and `GetUserColors` reads them.
 
 ## How it works
 

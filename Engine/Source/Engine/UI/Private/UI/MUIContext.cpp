@@ -259,7 +259,7 @@ void MUIContext::SaveUserColors()
 FString MUIContext::GetUserColorsFile() const
 {
     const FString& UserFile = Settings->GetFile(ESettingLayer::User);
-    return UserFile.IsEmpty() ? FString() : FPath::Combine(FPath::GetDirectory(UserFile), "Colors.toml");
+    return UserFile.IsEmpty() ? FString() : FPath::Combine(FPath::GetDirectory(UserFile), "Colors.ini");
 }
 
 void MUIContext::SetUserValue(FStringView Name, FStringView Value)

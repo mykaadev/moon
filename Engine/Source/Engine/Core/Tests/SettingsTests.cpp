@@ -107,7 +107,7 @@ TEST_CASE("OnChanged runs when the value changes, not when it is registered or s
 TEST_CASE("A settings file keeps its values through a save and a load, including values no code has registered")
 {
     const MTemporaryDirectory Directory;
-    const FString File = FPath::Combine(Directory.GetPath(), "User.toml");
+    const FString File = FPath::Combine(Directory.GetPath(), "User.ini");
     {
         MSettings Settings;
         REQUIRE(Settings.LoadFile(ESettingLayer::User, File).IsOk());
@@ -150,23 +150,23 @@ TEST_CASE("A settings file keeps its values through a save and a load, including
 TEST_CASE("A broken settings file is refused with its line, and a missing one is an empty layer")
 {
     const MTemporaryDirectory Directory;
-    const FString Broken = FPath::Combine(Directory.GetPath(), "Broken.toml");
+    const FString Broken = FPath::Combine(Directory.GetPath(), "Broken.ini");
     REQUIRE(FFileSystem::WriteTextFile(Broken, "[r]\nVSync = \n").IsOk());
 
     MSettings Settings;
     const TResult<void> Loaded = Settings.LoadFile(ESettingLayer::Project, Broken);
     REQUIRE(Loaded.IsError());
-    CHECK(Loaded.GetError().Message.Contains("Broken.toml:2"));
+    CHECK(Loaded.GetError().Message.Contains("Broken.ini:2"));
 
-    CHECK(Settings.LoadFile(ESettingLayer::Platform, FPath::Combine(Directory.GetPath(), "Missing.toml")).IsOk());
+    CHECK(Settings.LoadFile(ESettingLayer::Platform, FPath::Combine(Directory.GetPath(), "Missing.ini")).IsOk());
     CHECK_FALSE(Settings.HasValues(ESettingLayer::Platform));
-    CHECK(Settings.GetFile(ESettingLayer::Platform).EndsWith("Missing.toml"));
+    CHECK(Settings.GetFile(ESettingLayer::Platform).EndsWith("Missing.ini"));
 }
 
 TEST_CASE("A settings file goes away with its last value")
 {
     const MTemporaryDirectory Directory;
-    const FString File = FPath::Combine(Directory.GetPath(), "Project.toml");
+    const FString File = FPath::Combine(Directory.GetPath(), "Project.ini");
     MSettings Settings;
     FSettingDesc Desc;
     Desc.Name = "audio.Volume";

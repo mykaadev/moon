@@ -29,7 +29,7 @@ To see all settings in a table, open **Window > Debug > Console Variables** in t
 
 ### In a file
 
-Make `Config/Project.toml` in your project. The part before the dot is the table, and the part after the dot is the key:
+Make `Config/Project.ini` in your project. Settings files end in `.ini` and hold TOML. The part before the dot is the table, and the part after the dot is the key:
 
 ```toml
 [r]
@@ -66,13 +66,13 @@ A setting can have a value in many places. The last one in this table wins:
 | Layer | Where | Who uses it |
 | --- | --- | --- |
 | Default | Your code | All |
-| Project | `Config/Project.toml` | The whole team |
-| Platform | `Config/Platforms/Linux.toml` or `Windows.toml` | All who run on this system |
+| Project | `Config/Project.ini` | The whole team |
+| Platform | `Config/Platforms/Linux.ini` or `Windows.ini` | All who run on this system |
 | User | A file on your computer | You only. Shipping builds and automated runs do not read it |
 | Command line | `-r.VSync=false` | This run only |
 | Console | Typed in the console | This run only |
 
-The file of the user layer is in `~/.local/share/Engine/Settings/` on Linux and `%APPDATA%\Engine\Settings\` on Windows. The game and its editor have different files, such as `Playground.toml` and `PlaygroundEditor.toml`.
+The file of the user layer is in `~/.local/share/Engine/Settings/` on Linux and `%APPDATA%\Engine\Settings\` on Windows. The game and its editor have different files, such as `Playground.ini` and `PlaygroundEditor.ini`.
 
 ## Add your own setting
 
