@@ -72,9 +72,9 @@ public: // Functions
 8. Add the **Coin** behavior.
 9. Save the scene.
 
-Sometimes it helps to see the shapes. Here is a rock, with a circle for its collider:
+Sometimes it helps to see the shapes. Turn on **Show > Static Colliders** and **Show > Moving Bodies** in the Viewport. Here is the ship, with a circle for its collider:
 
-![A round rock with a thin circle around it, next to the values of its collider](Images/Guide-Collide.png)
+![The ship with a thin circle around it, next to the values of its Collider 2D](Images/Guide-Collide.png)
 
 ## 4. Play
 
