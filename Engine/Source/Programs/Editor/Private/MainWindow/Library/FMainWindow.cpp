@@ -20,6 +20,7 @@
 #include "Menus/FEditorMenus.h"
 #include "OutlinerPanel/Library/FOutliner.h"
 #include "Panels/FEditorPanels.h"
+#include "Misc/Library/FBuild.h"
 #include "Platform/Library/FPlatformShell.h"
 #include "PrefabInstancesPanel/Library/FPrefabInstances.h"
 #include "ProblemsPanel/Library/FProblems.h"
@@ -156,7 +157,7 @@ TResult<FString> FMainWindow::RunMenuItem(MEditor& Editor, const FMenuItem& Item
         FEditorBuilds::SetConfiguration(Editor, Item.Value);
         break;
     case EMainWindowAction::OpenDocument:
-        ENGINE_RETURN_IF_ERROR(FPlatformShell::OpenFile(FPath::Combine(ENGINE_DIRECTORY, Item.Value)));
+        ENGINE_RETURN_IF_ERROR(FPlatformShell::OpenUrl(Item.Value));
         break;
     case EMainWindowAction::ShowAbout:
         GetData(Editor).bOpenAbout = true;
@@ -479,8 +480,8 @@ TArray<FMenuItem> FMainWindow::BuildBuildMenu(MEditor& Editor)
 TArray<FMenuItem> FMainWindow::BuildHelpMenu()
 {
     TArray<FMenuItem> Items;
-    Items.Add(Action("Open Documentation", EMainWindowAction::OpenDocument, "Docs/README.md"));
-    Items.Last().Tooltip = "Opens in your Markdown viewer.";
+    Items.Add(Action("Open Documentation", EMainWindowAction::OpenDocument, FString(FBuild::DocumentationUrl)));
+    Items.Last().Tooltip = "Open Documentation\nOpens the moon website in your browser.";
     Items.Add(Action("About Moon", EMainWindowAction::ShowAbout));
     return Items;
 }

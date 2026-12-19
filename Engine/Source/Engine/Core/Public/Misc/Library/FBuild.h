@@ -19,4 +19,7 @@ public: // Functions
         return "Shipping";
 #endif
     }
+
+    /** The engine's website, with its documentation */
+    static constexpr FStringView DocumentationUrl = "https://mykaadev.github.io/moon/";
 };

@@ -7,6 +7,7 @@
 #include "Images/Library/FImageFile.h"
 #include "Misc/Library/FSystem.h"
 #include "Platform/Library/FPlatformPaths.h"
+#include "Misc/Library/FBuild.h"
 #include "Platform/Library/FPlatformShell.h"
 #include "Platform/MWindow.h"
 #include "ProjectBrowser/Library/FLauncherSettingsFile.h"
@@ -355,7 +356,7 @@ void FProjectBrowser::ShowSelectedInFolder(FProjectBrowserData& Data)
 
 void FProjectBrowser::OpenDocumentation(FProjectBrowserData& Data)
 {
-    if (const TResult<void> Opened = FPlatformShell::OpenFile(FPath::Combine(Data.EngineDirectory, "Docs/README.md")); Opened.IsError())
+    if (const TResult<void> Opened = FPlatformShell::OpenUrl(FBuild::DocumentationUrl); Opened.IsError())
     {
         ShowError(Data, Opened.GetError().Message);
     }

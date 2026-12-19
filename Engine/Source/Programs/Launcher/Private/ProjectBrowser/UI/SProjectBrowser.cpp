@@ -79,7 +79,7 @@ void SProjectBrowser::DrawSidebar(FProjectBrowserData& Data, bool bCompact)
     const bool bOpenDocs = bCompact ? SUI::IconButton(EUIIcon::BookOpen, "Documentation") : SUI::NavItem(EUIIcon::BookOpen, "Documentation", false);
     if (!bCompact)
     {
-        SUI::Tooltip("Opens the engine documentation in your Markdown viewer.");
+        SUI::Tooltip("Documentation\nOpens the moon website in your browser.");
     }
     if (bOpenDocs)
     {
