@@ -29,7 +29,7 @@ The **Launcher** is the program that makes, builds and opens your games.
 1. Open the `moon` folder in File Explorer, then the `Engine` folder.
 2. Double-click `LaunchMoon.bat`.
 
-The first time, moon is not built yet, so `LaunchMoon.bat` builds it first. It downloads the tools and some libraries, about 600 MB, and compiles the engine. This takes several minutes, and happens one time. After that, `LaunchMoon.bat` opens the Launcher at once.
+The first time, moon is not built yet, so `LaunchMoon.bat` builds it first. It downloads the tools and some libraries, about 750 MB, and compiles the engine. This takes several minutes, and happens one time. After that, `LaunchMoon.bat` opens the Launcher at once.
 
 When the build is complete, the Launcher opens. Its **Projects** page shows the sample games:
 

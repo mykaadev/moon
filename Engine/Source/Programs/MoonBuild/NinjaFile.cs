@@ -47,14 +47,14 @@ class NinjaFile
     {
         string Tool = typeof(NinjaFile).Assembly.Location.Replace('\\', '/');
         string DotNet = Environment.ProcessPath!.Replace('\\', '/');
-        string Compile = "$flags -fdiagnostics-color=always -MD -MF $out.d -c $in -o $out";
+        string Compile = $"{Toolchain.SystemFlags} $flags -fdiagnostics-color=always -MD -MF $out.d -c $in -o $out";
         Text.Append("# Generated file. Changes are overwritten on the next build.\n\nninja_required_version = 1.10\nbuilddir = .\n\n");
-        Text.Append($"rule cpp\n  command = g++ {Toolchain.GetFlags(Tree.Configuration)} {Toolchain.CppFlags} {Compile}\n  deps = gcc\n  depfile = $out.d\n  description = Compiling $name\n\n");
-        Text.Append($"rule c\n  command = gcc {Toolchain.GetFlags(Tree.Configuration)} {Compile}\n  deps = gcc\n  depfile = $out.d\n  description = Compiling $name\n\n");
-        Text.Append("rule archive\n  command = cmd /c \"(if exist $old del $old) && ar qcs --thin $out @$out.rsp\"\n  rspfile = $out.rsp\n  rspfile_content = $in\n  description = Collecting $name\n\n");
+        Text.Append($"rule cpp\n  command = {Toolchain.CppCompiler} {Toolchain.GetFlags(Tree.Configuration)} {Toolchain.CppFlags} {Compile}\n  deps = gcc\n  depfile = $out.d\n  description = Compiling $name\n\n");
+        Text.Append($"rule c\n  command = {Toolchain.CCompiler} {Toolchain.GetFlags(Tree.Configuration)} {Compile}\n  deps = gcc\n  depfile = $out.d\n  description = Compiling $name\n\n");
+        Text.Append($"rule archive\n  command = cmd /c \"(if exist $old del $old) && {Toolchain.Archiver} qcs --thin $out @$out.rsp\"\n  rspfile = $out.rsp\n  rspfile_content = $in\n  description = Collecting $name\n\n");
 
         // Windows allows renaming a running program but not writing it, so the editor can rebuild
-        Text.Append($"rule link\n  command = cmd /c \"(if exist $old move /y $old $old.old >nul) && g++ {Toolchain.GetFlags(Tree.Configuration)} -o $out @$out.rsp {Toolchain.LinkFlags} $system && (if exist $old.old del /q $old.old >nul 2>nul & ver >nul)\"\n"
+        Text.Append($"rule link\n  command = cmd /c \"(if exist $old move /y $old $old.old >nul) && {Toolchain.CppCompiler} {Toolchain.GetFlags(Tree.Configuration)} -o $out @$out.rsp {Toolchain.GetLinkFlags(Tree.Configuration)} $system && (if exist $old.old del /q $old.old >nul 2>nul & ver >nul)\"\n"
             + "  rspfile = $out.rsp\n  rspfile_content = $in $archives\n  description = Linking $name\n\n");
         Text.Append($"rule shader\n  command = {Escape(Quote(Toolchain.GetShaderCompiler(Tree.Engine.Folder)))} $in -target spirv -fvk-use-entrypoint-name -O2 -o $spirv "
             + "-reflection-json $reflection -depfile $spirv.d\n  depfile = $spirv.d\n  description = Compiling the shader $name\n\n");
@@ -81,7 +81,7 @@ class NinjaFile
                 Dictionary<string, string> Command = [];
                 Command["directory"] = Tree.BuildFolder;
                 Command["file"] = Source;
-                Command["command"] = $"g++ {Toolchain.GetFlags(Tree.Configuration)} {Toolchain.CppFlags} {Flags}{Own} -c \"{Source}\"";
+                Command["command"] = $"{Toolchain.CppCompiler} {Toolchain.GetFlags(Tree.Configuration)} {Toolchain.CppFlags} {Toolchain.SystemFlags} {Flags}{Own} -c \"{Source}\"";
                 Commands.Add(Command);
             }
         }
@@ -114,7 +114,7 @@ class NinjaFile
             + $"build {Unit.Name}: phony {EscapePath(GetProgram(Unit))}\n");
     }
 
-    /** Writes the commands of the shaders of Unit */
+    /** Writes the commands of the shaders of Unit; a new build tool embeds them again, as it writes the headers */
     string WriteShaders(Unit Unit)
     {
         string Headers = "";
@@ -123,7 +123,7 @@ class NinjaFile
             string Name = Path.GetFileNameWithoutExtension(Source);
             string Base = $"Generated/Shaders/{Name}";
             Text.Append($"build {Base}.spv {Base}.json: shader {EscapePath(Source)}\n  spirv = {Base}.spv\n  reflection = {Base}.json\n  name = {Name}\n"
-                + $"build {Base}.spv.h {Base}.layout.h: embed {Base}.spv {Base}.json\n  name = {Name}\n");
+                + $"build {Base}.spv.h {Base}.layout.h: embed {Base}.spv {Base}.json | {EscapePath(typeof(NinjaFile).Assembly.Location.Replace('\\', '/'))}\n  name = {Name}\n");
             Headers += $" {Base}.spv.h {Base}.layout.h";
         }
         return Headers;

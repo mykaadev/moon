@@ -66,7 +66,7 @@ static class Generated
     }
 
     /** Writes the file that registers the components and behaviors Unit's headers define, and adds it to Unit */
-    public static void AddFoundTypes(Unit Unit, string Folder, Configuration Configuration)
+    public static void AddFoundTypes(Unit Unit, string Folder)
     {
         // World's own parts are listed in its registry, which also hides its inner components
         if (Unit.Kind is not (UnitKind.Module or UnitKind.EditorModule or UnitKind.Game) || Unit.Name == "World" || !Unit.GetLinked().Any(Each => Each.Name == "World"))
@@ -74,26 +74,28 @@ static class Generated
             return;
         }
         StringBuilder Includes = new(), Calls = new();
-        foreach (string Root in new[] { $"{Unit.Directory}/Public", $"{Unit.Directory}/Private" })
+        foreach (string Each in ReflectionTables.GetHeaders(Unit))
         {
-            IEnumerable<string> Headers = Files.Find(Root, ".h").Where(Each => Configuration != Configuration.Shipping || !Each.Contains("/Private/Developer/"));
-            foreach (string Each in Headers.Order(StringComparer.Ordinal))
+            // Inner types and templates are not registered by themselves
+            List<HeaderType> Types = [.. HeaderReader.Get(Each).Types.Where(Type => !Type.Qualified.Contains("::") && ReflectionTables.HasTable(Type, Unit))];
+            List<string> Lines = [];
+            foreach (HeaderType Type in Types)
             {
-                string Text = File.ReadAllText(Each);
-                if (!Text.Contains("MPROPERTY") && !Text.Contains("MBehavior"))
+                bool bBehavior = ReflectionTables.IsBehavior(Type, Unit);
+                if (bBehavior && Type.Name.Length > 1 && Type.Name[0] == 'M' && char.IsUpper(Type.Name[1]))
                 {
-                    continue;
+                    Lines.Add($"    Types.RegisterFoundBehavior<{Type.Name}>();\n");
                 }
-                List<string> Names = FindTypes(Text);
-                if (Names.Count == 0)
+                else if (!bBehavior && Type.Name.StartsWith('F') && Type.Name.EndsWith("Component"))
                 {
-                    continue;
+                    Lines.Add($"    Types.RegisterFoundComponent<{Type.Name}>();\n");
                 }
-                Includes.Append($"#include \"{Each[(Root.Length + 1)..]}\"\n");
-                foreach (string Name in Names)
-                {
-                    Calls.Append(Name.StartsWith('M') ? $"    Types.RegisterFoundBehavior<{Name}>();\n" : $"    Types.RegisterFoundComponent<{Name}>();\n");
-                }
+            }
+            if (Lines.Count > 0)
+            {
+                string Root = new[] { "Public", "Private" }.Select(Folder => $"{Unit.Directory}/{Folder}/").First(Each.StartsWith);
+                Includes.Append($"#include \"{Each[Root.Length..]}\"\n");
+                Calls.Append(string.Concat(Lines));
             }
         }
         if (Calls.Length == 0)
@@ -112,67 +114,6 @@ static class Generated
             + $"void RegisterModuleTypesOf{Unit.Name}(MRegistries& Registries)\n{{\n    RegisterTypesOf{Unit.Name}(Registries.GetRegistry<MComponentRegistry>());\n}}\n");
         Unit.Sources.Add(TypesFile);
         Unit.bFoundTypes = true;
-    }
-
-    /** The M classes and F...Component structs that Text defines at the start of a line, not in a template */
-    static List<string> FindTypes(string Text)
-    {
-        List<string> Names = [];
-        string[] Lines = Text.Split('\n');
-        for (int Index = 0; Index < Lines.Length; ++Index)
-        {
-            string Line = Lines[Index].TrimEnd();
-            string Kind = Line.StartsWith("class ") ? "class " : Line.StartsWith("struct ") ? "struct " : "";
-            if (Kind == "" || Line.EndsWith(';') || (Index > 0 && Lines[Index - 1].TrimStart().StartsWith("template")))
-            {
-                continue;
-            }
-            string Name = ReadName(Line[Kind.Length..]);
-            if ((Name.StartsWith('M') && Name.Length > 1 && char.IsUpper(Name[1])) || (Name.StartsWith('F') && Name.EndsWith("Component")))
-            {
-                Names.Add(Name);
-            }
-        }
-        return Names;
-    }
-
-    /** The name at the start of Rest, after an MSTRUCT(...) whose strings may hold brackets */
-    static string ReadName(string Rest)
-    {
-        int Place = 0;
-        if (Rest.StartsWith("MSTRUCT("))
-        {
-            int Depth = 0;
-            bool bInString = false;
-            for (; Place < Rest.Length; ++Place)
-            {
-                char Each = Rest[Place];
-                if (bInString)
-                {
-                    bInString = !(Each == '"' && Rest[Place - 1] != '\\');
-                }
-                else if (Each == '"')
-                {
-                    bInString = true;
-                }
-                else if (Each == '(')
-                {
-                    ++Depth;
-                }
-                else if (Each == ')' && --Depth == 0)
-                {
-                    ++Place;
-                    break;
-                }
-            }
-        }
-        string After = Rest[Place..].TrimStart();
-        int End = 0;
-        while (End < After.Length && (char.IsLetterOrDigit(After[End]) || After[End] == '_'))
-        {
-            ++End;
-        }
-        return After[..End];
     }
 
     /** The names a project may not take, as the engine has a part with that name */

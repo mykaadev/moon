@@ -12,31 +12,9 @@
 #include "World/FEntityRef.h"
 #include "World/FWorldAssetTypes.h"
 #include "World/MSession.h"
+#include "PrefabTestTypes.h"
 
 #include <doctest/doctest.h>
-
-// A behavior that turns its entity, which the rock prefab has
-class MPrefabTestSpin final : public MBehavior
-{
-public: // Functions
-    void OnFixedUpdate(float FixedDeltaTime) override { Angle += Speed * FixedDeltaTime; }
-
-public: // Variables
-    /** Degrees per second */
-    MPROPERTY(EditAnywhere)
-    float Speed = 90.0f;
-
-    /** What it turns around */
-    MPROPERTY(EditAnywhere)
-    FEntityRef Around;
-
-    /** A note, which may hold any text */
-    MPROPERTY(EditAnywhere)
-    FString Note;
-
-    /** How far it has turned */
-    float Angle = 0.0f;
-};
 
 // A content folder with the prefab Prefabs/Rock: a rock sprite that spins, with a crystal child
 /** Puts Object in the entity folder of the scene or prefab file File, in the content folder Root, in place of the object with its id */

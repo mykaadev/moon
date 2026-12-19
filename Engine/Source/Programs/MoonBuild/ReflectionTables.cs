@@ -1,0 +1,198 @@
+using System.Text;
+using System.Text.RegularExpressions;
+
+namespace MoonBuild;
+
+// The reflection tables of each unit, written from what its headers mark with MPROPERTY and MSTRUCT
+static partial class ReflectionTables
+{
+    const string Header = "// Generated file. Changes are overwritten on the next build.\n\n";
+
+    /** The types of every unit of a tree, by their own name */
+    sealed class TypeIndex
+    {
+        public readonly Dictionary<string, List<(HeaderType Type, Unit Unit)>> ByName = [];
+
+        public void Add(HeaderType Type, Unit Unit)
+        {
+            if (!ByName.TryGetValue(Type.Name, out List<(HeaderType, Unit)>? Found))
+            {
+                Found = [];
+                ByName[Type.Name] = Found;
+            }
+            Found.Add((Type, Unit));
+        }
+
+        /** The type that the base Name of Type means: one in the same file or unit first */
+        public HeaderType? Find(string Name, HeaderType From, Unit Unit)
+        {
+            if (!ByName.TryGetValue(Name, out List<(HeaderType Type, Unit Unit)>? Found))
+            {
+                return null;
+            }
+            return Found.FirstOrDefault(Each => Each.Type.File == From.File).Type
+                ?? Found.FirstOrDefault(Each => Each.Unit == Unit).Type
+                ?? Found.FirstOrDefault(Each => Each.Unit.Kind != UnitKind.Tests).Type;
+        }
+    }
+
+    /** The headers of Unit that the build reads for reflection */
+    public static List<string> GetHeaders(Unit Unit)
+    {
+        if (Unit.IsLibrary || (Unit.Kind == UnitKind.Program && !Directory.Exists($"{Unit.Directory}/Private")))
+        {
+            return [];
+        }
+        bool bShipping = Unit.Tree.Configuration == Configuration.Shipping;
+        string[] Roots = Unit.Kind == UnitKind.Tests ? [$"{Unit.Directory}/Tests"] : [$"{Unit.Directory}/Public", $"{Unit.Directory}/Private"];
+        return [.. Roots.SelectMany(Root => Files.Find(Root, ".h")).Where(Each => !bShipping || !Each.Contains("/Private/Developer/")).Order(StringComparer.Ordinal)];
+    }
+
+    /** Writes the tables of every unit of Tree that has reflected types or enums, and adds each to its unit */
+    public static void Add(SourceTree Tree, string Folder)
+    {
+        Index = new();
+        foreach (Unit Each in Tree.Known.Values.Concat(Tree.Units).Distinct())
+        {
+            foreach (string File in GetHeaders(Each))
+            {
+                foreach (HeaderType Type in HeaderReader.Get(File).Types)
+                {
+                    Index.Add(Type, Each);
+                }
+            }
+        }
+        List<string> Wrong = [];
+        foreach (Unit Each in Tree.Units)
+        {
+            CheckSources(Each, Wrong);
+        }
+        if (Wrong.Count > 0)
+        {
+            throw new BuildException(string.Join("\n", Wrong));
+        }
+        foreach (Unit Each in Tree.Units.ToList())
+        {
+            Write(Each, Folder);
+        }
+    }
+
+    /** The types of the tree whose tables are being written */
+    static TypeIndex Index = new();
+
+    /** True when Type is MBehavior or derives from it */
+    public static bool IsBehavior(HeaderType Type, Unit Unit) => DerivesFrom(Type, "MBehavior", Unit, 0);
+
+    /** True when the build writes a table for Type: it has properties, an MSTRUCT, or is a behavior */
+    public static bool HasTable(HeaderType Type, Unit Unit) => !Type.bTemplate && (GetMembers(Type, Unit).Count > 0 || Type.Specifiers != null || IsBehavior(Type, Unit));
+
+    static bool DerivesFrom(HeaderType Type, string Name, Unit Unit, int Depth)
+    {
+        if (Type.Name == Name)
+        {
+            return true;
+        }
+        return Depth < 32 && Type.Bases.Any(Base => Base == Name || (Index.Find(Base, Type, Unit) is HeaderType Found && Found != Type && DerivesFrom(Found, Name, Unit, Depth + 1)));
+    }
+
+    /** The members of Type with those of its bases first, each with the type that declares it */
+    static List<(HeaderType Owner, HeaderMember Member)> GetMembers(HeaderType Type, Unit Unit, int Depth = 0)
+    {
+        List<(HeaderType, HeaderMember)> Members = [];
+        if (Depth < 32)
+        {
+            foreach (string Base in Type.Bases)
+            {
+                if (Index.Find(Base, Type, Unit) is HeaderType Found && Found != Type)
+                {
+                    Members.AddRange(GetMembers(Found, Unit, Depth + 1));
+                }
+            }
+        }
+        Members.AddRange(Type.Members.Select(Each => (Type, Each)));
+        return Members;
+    }
+
+    /** Stops at an MPROPERTY in a .cpp file, which the build does not read */
+    static void CheckSources(Unit Unit, List<string> Wrong)
+    {
+        foreach (string Source in Unit.Sources.Where(Each => Each.StartsWith(Unit.Directory + "/")))
+        {
+            string Text = File.ReadAllText(Source);
+            Match Found = MarkedLine().Match(Text);
+            if (Found.Success)
+            {
+                int Line = Text[..Found.Index].Count(Each => Each == '\n') + 1;
+                Wrong.Add($"{Source}({Line}): MPROPERTY and MSTRUCT work in headers only. Move the type to a .h file beside it.");
+            }
+        }
+    }
+
+    static void Write(Unit Unit, string Folder)
+    {
+        List<string> Headers = GetHeaders(Unit);
+        if (Headers.Count == 0 || (Unit.Name != "Core" && !Unit.GetLinked().Any(Each => Each.Name == "Core")))
+        {
+            return;
+        }
+        StringBuilder Includes = new(), Tags = new(), Bodies = new();
+        foreach (string File in Headers)
+        {
+            HeaderFacts Facts = HeaderReader.Get(File);
+            bool bUsed = false;
+            foreach (HeaderType Type in Facts.Types.Where(Each => HasTable(Each, Unit)))
+            {
+                bUsed = true;
+                WriteType(Type, GetMembers(Type, Unit), Tags, Bodies);
+            }
+            foreach (HeaderEnum Enum in Facts.Enums)
+            {
+                bUsed = true;
+                WriteEnum(Enum, Bodies);
+            }
+            if (bUsed)
+            {
+                string Root = new[] { "Public", "Private", "Tests" }.Select(Each => $"{Unit.Directory}/{Each}/").First(File.StartsWith);
+                Includes.Append($"#include \"{File[Root.Length..]}\"\n");
+            }
+        }
+        if (Bodies.Length == 0)
+        {
+            return;
+        }
+        string TablesFile = $"{Folder}/{Unit.Name}Reflection.cpp";
+        Files.WriteIfChanged(TablesFile, $"{Header}#include \"Reflection/Library/FReflection.h\"\n{Includes}\n{Tags}{Bodies}");
+        Unit.Sources.Add(TablesFile);
+    }
+
+    static void WriteType(HeaderType Type, List<(HeaderType Owner, HeaderMember Member)> Members, StringBuilder Tags, StringBuilder Bodies)
+    {
+        string Key = Type.Qualified.Replace("::", "_");
+        Bodies.Append($"template <>\nvoid FReflection::DescribeMembers<{Type.Qualified}>(FMemberList& List)\n{{\n");
+        Bodies.Append($"    SetType(List, \"{Type.Name}\"{GetSpecifiers(Type.Specifiers ?? [])});\n");
+        foreach ((HeaderType Owner, HeaderMember Member) in Members)
+        {
+            string Tag = $"FReflected_{Key}_{Member.Name}";
+            Tags.Append($"struct {Tag} final\n{{\n    friend FPropertyInfo& ReachMember({Tag}, FMemberList& List);\n}};\n");
+            Tags.Append($"template struct TReflectedMember<{Tag}, {Type.Qualified}, &{Owner.Qualified}::{Member.Name}>;\n\n");
+            Bodies.Append($"    SetProperty(List, ReachMember({Tag}(), List), \"{Member.Name}\", \"{Owner.File}\", {Member.Line}{GetSpecifiers(Member.Specifiers)});\n");
+        }
+        Bodies.Append("}\n\n");
+    }
+
+    static void WriteEnum(HeaderEnum Enum, StringBuilder Bodies)
+    {
+        Bodies.Append($"template <>\nvoid FReflection::DescribeEnumerators<{Enum.Qualified}>(FEnumInfo& Info)\n{{\n    Info.Name = \"{Enum.Name}\";\n");
+        foreach (string Value in Enum.Values.Where(Each => Each != "Count"))
+        {
+            Bodies.Append($"    Info.Names.Add(\"{Value}\");\n    Info.Values.Add(static_cast<int64>({Enum.Qualified}::{Value}));\n");
+        }
+        Bodies.Append("}\n\n");
+    }
+
+    /** The specifiers as arguments, each named in FPropertySpecifiers */
+    static string GetSpecifiers(List<string> Specifiers) => string.Concat(Specifiers.Select(Each => $", FPropertySpecifiers::{Each}"));
+
+    [GeneratedRegex(@"^[ \t]*(?:MPROPERTY\(|(?:struct|class)[ \t]+MSTRUCT\()", RegexOptions.Multiline)]
+    private static partial Regex MarkedLine();
+}

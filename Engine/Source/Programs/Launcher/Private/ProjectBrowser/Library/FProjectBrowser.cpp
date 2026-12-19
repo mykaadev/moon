@@ -568,15 +568,8 @@ FString FProjectBrowser::GetDefaultNewProjectFolder(const FProjectBrowserData& D
 
 TArray<FToolchainLine> FProjectBrowser::GetToolchain()
 {
-#if defined(__cpp_impl_reflection)
-    static constexpr FStringView Reflection = "reflection on";
-    static constexpr bool bReflection = true;
-#else
-    static constexpr FStringView Reflection = "reflection off";
-    static constexpr bool bReflection = false;
-#endif
     TArray<FToolchainLine> Lines;
-    Lines.Add(FToolchainLine(FString::Format("GCC {}.{} · {}", __GNUC__, __GNUC_MINOR__, Reflection), bReflection));
+    Lines.Add(FToolchainLine(FString::Format("Clang {}.{}", __clang_major__, __clang_minor__), true));
     return Lines;
 }
 

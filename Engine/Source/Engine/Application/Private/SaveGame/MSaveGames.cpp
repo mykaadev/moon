@@ -3,17 +3,8 @@
 #include "FileSystem/Library/FFileSystem.h"
 #include "FileSystem/Library/FPath.h"
 #include "Reflection/Library/FPropertyText.h"
+#include "SaveGame/Data/FSaveGameHeader.h"
 #include "Strings/Library/FChar.h"
-
-// The header of a save file: the type of the struct it holds, and the file layout's version
-struct MSTRUCT() FSaveGameHeader final
-{
-    MPROPERTY()
-    FString Type;
-
-    MPROPERTY()
-    int32 Format = 0;
-};
 
 MSaveGames::MSaveGames(FString InDirectory)
     : Directory(MoveTemp(InDirectory))

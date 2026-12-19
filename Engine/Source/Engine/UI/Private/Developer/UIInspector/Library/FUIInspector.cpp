@@ -81,7 +81,11 @@ FString FUIInspector::DescribePath(TArrayView<const FUIWidgetRecord> Widgets, TA
     for (int32 Depth = 0; Depth < Path.Num(); ++Depth)
     {
         const FUIWidgetRecord& Widget = Widgets[Path[Depth]];
-        const FString Indent = FString::Format("{:{}}", "", Depth * 2);
+        FString Indent;
+        for (int32 Step = 0; Step < Depth; ++Step)
+        {
+            Indent.Append("  ");
+        }
         Text.Append(FString::Format("{}{} '{}'\n", Indent, Widget.Type, Widget.Id));
         Text.Append(FString::Format("{}  Box     {:.0f}, {:.0f} · {:.0f} × {:.0f}\n", Indent, Widget.Min.X, Widget.Min.Y,
             Widget.Max.X - Widget.Min.X, Widget.Max.Y - Widget.Min.Y));

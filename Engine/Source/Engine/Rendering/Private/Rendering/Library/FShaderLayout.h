@@ -1,7 +1,9 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "Reflection/PropertyMarkers.h"
+#include "Templates/TMemberTypes.h"
+
+#include <array>
 
 // Checks while compiling that a C++ struct places fields where its shader's struct does
 class FShaderLayout final
@@ -18,58 +20,85 @@ public: // Types
 
         /** Its offset from the struct's start, in bytes */
         uint32 Offset = 0;
+
+        /** Its size in bytes */
+        uint32 Size = 0;
+    };
+
+    /** Where one C++ member lies */
+    struct FPlace
+    {
+        /** Its offset from the struct's start, in bytes */
+        uint32 Offset = 0;
+
+        /** Its size in bytes */
+        uint32 Size = 0;
     };
 
 public: // Functions
     FShaderLayout() = delete;
 
-    /** True when every field of Type lies where the shader struct ShaderStruct has it */
+    /** True when each field of the shader struct ShaderStruct, but padding, has a member of Type at its offset that ends before the next */
     template <typename Type, size_t Count>
     [[nodiscard]] static consteval bool Matches(const FField (&Fields)[Count], FStringView ShaderStruct)
     {
-#if ENGINE_WITH_REFLECTION
-        int32 Matched = 0;
-        for (const std::meta::info Member :
-            std::meta::nonstatic_data_members_of(^^Type, std::meta::access_context::unchecked()))
-        {
-            const FStringView Name(std::meta::identifier_of(Member));
-            if (IsPadding(Name))
-            {
-                continue;
-            }
-            // Copied by value, as constant evaluation rejects checked builds' null tests on references
-            bool bFound = false;
-            uint32 Offset = 0;
-            for (size_t Index = 0; Index < Count; ++Index)
-            {
-                const FField Field = Fields[Index];
-                if (ShaderStruct == FStringView(Field.Struct) && Name == FStringView(Field.Name))
-                {
-                    bFound = true;
-                    Offset = Field.Offset;
-                }
-            }
-            if (!bFound || Offset != std::meta::offset_of(Member).bytes)
-            {
-                return false;
-            }
-            ++Matched;
-        }
-        int32 ShaderFields = 0;
-        for (size_t Index = 0; Index < Count; ++Index)
-        {
-            const FField Field = Fields[Index];
-            ShaderFields += ShaderStruct == FStringView(Field.Struct) && !IsPadding(Field.Name) ? 1 : 0;
-        }
-        return Matched == ShaderFields && ShaderFields > 0;
-#else
-        (void)Fields;
-        (void)ShaderStruct;
-        return true;
-#endif
+        return MatchesPlaces(Fields, ShaderStruct, GetPlaces(TMemberTypes<Type>()));
     }
 
 private:
+    /** The places that members of MemberTypes take in a struct, each aligned after the one before */
+    template <typename... MemberTypes>
+    [[nodiscard]] static consteval std::array<FPlace, sizeof...(MemberTypes)> GetPlaces(TTypeList<MemberTypes...>)
+    {
+        std::array<FPlace, sizeof...(MemberTypes)> Places = std::array<FPlace, sizeof...(MemberTypes)>();
+        uint32 End = 0;
+        size_t Index = 0;
+        ((End = (End + alignof(MemberTypes) - 1) / alignof(MemberTypes) * alignof(MemberTypes), Places[Index++] = FPlace(End, sizeof(MemberTypes)), End += sizeof(MemberTypes)), ...);
+        return Places;
+    }
+
+    /** True when each field of ShaderStruct but padding has a member at its offset that ends before the next field */
+    template <size_t Count, size_t MemberCount>
+    [[nodiscard]] static consteval bool MatchesPlaces(const FField (&Fields)[Count], FStringView ShaderStruct, const std::array<FPlace, MemberCount>& Places)
+    {
+        int32 Checked = 0;
+        for (size_t Index = 0; Index < Count; ++Index)
+        {
+            // Copied by value, as constant evaluation rejects checked builds' null tests on references
+            const FField Field = Fields[Index];
+            if (ShaderStruct != FStringView(Field.Struct) || IsPadding(Field.Name))
+            {
+                continue;
+            }
+            uint32 Gap = Field.Size;
+            for (size_t Next = Index + 1; Next < Count; ++Next)
+            {
+                const FField After = Fields[Next];
+                if (ShaderStruct != FStringView(After.Struct))
+                {
+                    continue;
+                }
+                if (!IsPadding(After.Name))
+                {
+                    Gap = After.Offset - Field.Offset;
+                    break;
+                }
+                Gap = After.Offset + After.Size - Field.Offset;
+            }
+            bool bFound = false;
+            for (const FPlace& Place : Places)
+            {
+                bFound = bFound || (Place.Offset == Field.Offset && Place.Size <= Gap);
+            }
+            if (!bFound)
+            {
+                return false;
+            }
+            ++Checked;
+        }
+        return Checked > 0;
+    }
+
     /** True for a field that only pads */
     [[nodiscard]] static consteval bool IsPadding(FStringView Name) { return Name.StartsWith("Unused"); }
 };

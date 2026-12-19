@@ -5,22 +5,30 @@ namespace MoonBuild;
 // The programs the build runs, and the flags of each configuration
 static class Toolchain
 {
-    /** The flags of the engine's own code and games, for the same replay on all computers */
-    public const string OwnFlags = "-freflection -ffp-contract=off -ftrivial-auto-var-init=zero -Wall -Wextra -Wshadow";
+    /** The flags of the engine's own code and games, for the same replay on all computers; #embed is C++26, so no warning */
+    public const string OwnFlags = "-ffp-contract=off -ftrivial-auto-var-init=zero -Wall -Wextra -Wshadow -Wno-c23-extensions";
 
     /** The language of C++ files, also for libraries */
     public const string CppFlags = "-std=c++26";
 
-    /** -static: programs start without the compiler's files beside them */
-    public const string LinkFlags = "-static";
+    /** Windows 10 and newer, whose functions such as GetDpiForWindow the headers then declare */
+    public const string SystemFlags = "-D_WIN32_WINNT=0x0A00";
+
+    /** The C++ and C compilers, the archiver and the linker: Clang and LLVM's own */
+    public const string CppCompiler = "clang++";
+    public const string CCompiler = "clang";
+    public const string Archiver = "llvm-ar";
+
+    /** -static: programs start without the compiler's files beside them; -pthread: the threads library; a .pdb beside each for debuggers */
+    public static string GetLinkFlags(Configuration Configuration) => Configuration == Configuration.Shipping ? "-fuse-ld=lld -static -pthread" : "-fuse-ld=lld -static -pthread -Wl,--pdb=";
 
     public static string GetShaderCompiler(string EngineFolder) => $"{Libraries.GetFolder(EngineFolder, "Slang")}/bin/slangc.exe";
 
-    /** Debug shows each value while stepping; Development knows each function's line only */
+    /** Debug shows each value while stepping; Development knows each line only; both in the PDB format */
     public static string GetFlags(Configuration Configuration) => Configuration switch
     {
-        Configuration.Debug => "-g",
-        Configuration.Development => "-O2 -g1",
+        Configuration.Debug => "-g -gcodeview",
+        Configuration.Development => "-O2 -gline-tables-only -gcodeview",
         _ => "-O2 -DNDEBUG",
     };
 

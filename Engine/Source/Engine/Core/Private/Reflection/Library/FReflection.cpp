@@ -159,3 +159,110 @@ bool FReflection::IsConditionMet(const FStructInfo& Struct, const FPropertyInfo&
     const int64 Number = Sibling.Type == EPropertyType::Bool ? (*static_cast<const bool*>(Value) ? 1 : 0) : Sibling.Enum->GetValue(Value);
     return Property.ConditionValues.Contains(Number);
 }
+
+void FReflection::SetTypeName(FMemberList& List, FStringView Name)
+{
+    List.Info.Name = FString(Name);
+    List.Info.DisplayName = MakeTypeDisplayName(Name);
+}
+
+void FReflection::ApplyTypeSpecifier(FMemberList& List, const FPropertySpecifier& Specifier)
+{
+    if (Specifier.Kind == EPropertySpecifier::DisplayName)
+    {
+        List.Info.DisplayName = FString(Specifier.Text);
+    }
+}
+
+void FReflection::BeginProperty(FMemberList& List, FPropertyInfo& Property, FStringView Name, FStringView File, int32 Line)
+{
+    Property.Name = FString(Name);
+    Property.SourceFile = FString(File);
+    Property.SourceLine = Line;
+    List.Conditions.Add(FString());
+}
+
+void FReflection::ApplySpecifier(FMemberList& List, FPropertyInfo& Property, const FPropertySpecifier& Specifier)
+{
+    const FString Text = FString(Specifier.Text);
+    switch (Specifier.Kind)
+    {
+    case EPropertySpecifier::EditAnywhere:
+        Property.bEditable = true;
+        Property.bVisible = true;
+        break;
+    case EPropertySpecifier::VisibleAnywhere:
+        Property.bVisible = true;
+        break;
+    case EPropertySpecifier::Transient:
+        Property.bTransient = true;
+        break;
+    case EPropertySpecifier::SaveGame:
+        Property.bSaveGame = true;
+        break;
+    case EPropertySpecifier::Setting:
+        Property.bSetting = true;
+        break;
+    case EPropertySpecifier::Cheat:
+        Property.bCheat = true;
+        break;
+    case EPropertySpecifier::ReadAtStart:
+        Property.bReadAtStart = true;
+        break;
+    case EPropertySpecifier::Category:
+        Property.Category = Text;
+        break;
+    case EPropertySpecifier::DisplayName:
+        Property.DisplayName = Text;
+        break;
+    case EPropertySpecifier::Tooltip:
+        Property.Tooltip = Text;
+        break;
+    case EPropertySpecifier::Redirect:
+        Property.Redirect = Text;
+        break;
+    case EPropertySpecifier::AssetType:
+        Property.AssetType = Text;
+        break;
+    case EPropertySpecifier::EditCondition:
+        List.Conditions.Last() = Text;
+        break;
+    case EPropertySpecifier::Units:
+        Property.Units = Text;
+        break;
+    case EPropertySpecifier::MeshPartOf:
+        Property.MeshPartOf = Text;
+        break;
+    case EPropertySpecifier::ClampMin:
+        Property.ClampMin = Specifier.Number;
+        break;
+    case EPropertySpecifier::ClampMax:
+        Property.ClampMax = Specifier.Number;
+        break;
+    }
+}
+
+void FReflection::EndProperty(FMemberList& List, FPropertyInfo& Property)
+{
+    if (Property.DisplayName.IsEmpty())
+    {
+        Property.DisplayName = MakePropertyDisplayName(Property.Name, Property.Type == EPropertyType::Bool);
+    }
+    FListInfo* const ListInfo = List.LastList;
+    if (ListInfo == nullptr)
+    {
+        return;
+    }
+    ListInfo->Element.Name = Property.Name;
+    ListInfo->Element.DisplayName = Property.DisplayName;
+    ListInfo->Element.Units = Property.Units;
+    ListInfo->Element.ClampMin = Property.ClampMin;
+    ListInfo->Element.ClampMax = Property.ClampMax;
+    ListInfo->Element.bEditable = Property.bEditable;
+    ListInfo->Element.bVisible = Property.bVisible;
+    if (!Property.AssetType.IsEmpty())
+    {
+        ListInfo->Element.AssetType = Property.AssetType;
+    }
+    Property.AssetType = ListInfo->Element.AssetType;
+}

@@ -2,24 +2,9 @@
 #include "Components/MComponentRegistry.h"
 #include "World/MBehavior.h"
 #include "World/MWorld.h"
+#include "SubsystemTypeTestTypes.h"
 
 #include <doctest/doctest.h>
-
-// A component that a registered test subsystem is used with
-struct FUsedTestComponent final
-{
-    /** A number, so reflection describes the type */
-    MPROPERTY(EditAnywhere)
-    int32 Value = 0;
-};
-
-// A second component, with a subsystem registered before the first's
-struct FOtherUsedTestComponent final
-{
-    /** A number, so reflection describes the type */
-    MPROPERTY(EditAnywhere)
-    int32 Value = 0;
-};
 
 // A subsystem that writes its name into the shared log each fixed step and each editor frame
 class MLoggingSubsystem : public MSubsystem
@@ -199,14 +184,6 @@ TEST_CASE("An Edit world makes only the subsystems made for the editor, and runs
     CHECK(Test.Log == TArray<FString>{"Used edit"});
 }
 
-// A component whose entity gets Count generated children
-struct FGeneratorTestComponent final
-{
-    /** How many children it gets */
-    MPROPERTY(EditAnywhere)
-    int32 Count = 2;
-};
-
 // Makes the generated children of every changed generator between edits, as a terrain does
 class MGeneratorTestSubsystem final : public MSubsystem
 {
@@ -242,18 +219,6 @@ public: // Functions
 private: // Variables
     /** The list of changed generators */
     int32 Changes = IndexNone;
-};
-
-// A behavior that counts its steps and frames
-class MCountingTestBehavior final : public MBehavior
-{
-public: // Functions
-    void OnFixedUpdate(float) override { ++Calls; }
-    void OnUpdate(float) override { ++Calls; }
-
-public: // Variables
-    /** How many times it ran */
-    int32 Calls = 0;
 };
 
 // A registry with the generator and its subsystem

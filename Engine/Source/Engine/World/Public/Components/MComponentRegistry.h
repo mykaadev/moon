@@ -22,11 +22,10 @@ public: // Functions
     MComponentRegistry(const MComponentRegistry&) = delete;
     MComponentRegistry& operator=(const MComponentRegistry&) = delete;
 
-    /** Adds ComponentType, a reflected struct or an argument-free behavior */
+    /** Adds ComponentType, a reflected struct or an argument-free behavior; a type without a table is a link error */
     template <typename ComponentType>
     void Register()
     {
-        static_assert(FReflection::IsReflected<ComponentType>(), "Only a component with at least one MPROPERTY, or a behavior, can be registered.");
         const FStructInfo& Struct = FReflection::GetStruct<ComponentType>();
         CheckRegister(FName::FromRuntime(Struct.Name), nullptr, FStringView());
         if (FindComponentType(Struct.Name) != nullptr)
@@ -88,7 +87,6 @@ public: // Functions
     template <typename SettingsType>
     void RegisterStruct()
     {
-        static_assert(FReflection::IsReflected<SettingsType>(), "Only a struct with at least one MPROPERTY can be registered.");
         const FStructInfo& Struct = FReflection::GetStruct<SettingsType>();
         CheckRegister(FName::FromRuntime(Struct.Name), nullptr, FStringView());
         Structs.AddUnique(&Struct);
@@ -110,11 +108,11 @@ public: // Functions
         }
     }
 
-    /** Adds ComponentType when reflection sees it; the build calls this for each F...Component struct a module's headers define */
+    /** Adds ComponentType unless it is a behavior; the build calls this for each reflected F...Component struct a module's headers define */
     template <typename ComponentType>
     void RegisterFoundComponent()
     {
-        if constexpr (!TIsDerivedFrom<ComponentType, MBehavior> && FReflection::IsReflected<ComponentType>())
+        if constexpr (!TIsDerivedFrom<ComponentType, MBehavior>)
         {
             Register<ComponentType>();
         }

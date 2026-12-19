@@ -90,7 +90,7 @@ struct MSTRUCT(DisplayName("World Settings")) FSceneSettingsComponent final
 };
 
 // Marks an entity of a prefab instance: prefab, source place and instance root
-struct FPrefabLinkComponent final
+struct MSTRUCT() FPrefabLinkComponent final
 {
     /** The prefab asset, or a scene placed as an instance */
     FAssetId Prefab;

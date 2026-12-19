@@ -229,26 +229,30 @@ for (const FPropertyInfo& Property : FReflection::GetStruct<FHealthComponent>().
 
 ## How it works
 
-1. `MPROPERTY` becomes a C++26 annotation on the variable. There is no generated code.
-2. `FReflection` reads the annotations of a type when the compiler builds your code.
-3. The first call of `GetStruct` makes a list of the properties, with the properties of the base classes first.
+1. The compiler sees `MPROPERTY` and `MSTRUCT` as nothing. The build reads them from your headers.
+2. For each module, the build writes `<Module>Reflection.cpp`: one table for each type, with its properties, their specifiers and their lines of code.
+3. The first call of `GetStruct` runs the table once, with the properties of the base classes first.
 4. The editor, the scenes, the prefabs and the save games all use this list.
 
-A code editor that does not know C++26 reflection ignores the markers.
+Private and protected properties work too. Enums get a table of their values.
 
-## Limits
+## Rules
 
-- You cannot register a component that has no property.
+- Put a type with `MPROPERTY` or `MSTRUCT` in a header. The build stops at one in a `.cpp` file.
+- A component without properties needs `MSTRUCT()` before its name, so tools can register it.
 - A type with properties needs a constructor without arguments.
+- A class template cannot have properties.
+- A type that has no table is a link error that names it: `undefined symbol: FReflection::DescribeMembers<FMyType>`. Give it `MSTRUCT()`.
 
 ## Source
 
 | Type | Responsibility |
 | --- | --- |
 | `PropertyMarkers.h` | The markers and their specifiers |
-| `FReflection` | Makes the list of properties of a type |
+| `FReflection` | Makes the list of properties of a type from its table |
+| `HeaderReader`, `ReflectionTables` | In the build tool: read the markers and write the tables |
 | `FPropertyInfo`, `FStructInfo`, `FEnumInfo` | Describe one property, one type or one enum |
 | `FPropertyText` | Reads and writes properties as text |
 | `TPropertyType` | Specialize it to make a property of your own value type |
 
-The code is in `Engine/Source/Engine/Core`, in `Reflection`.
+The code is in `Engine/Source/Engine/Core`, in `Reflection`, and in `Engine/Source/Programs/MoonBuild`.

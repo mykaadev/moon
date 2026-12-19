@@ -31,7 +31,7 @@ static class Shaders
         }
         Files.WriteIfChanged(Base + ".layout.h",
             $"#pragma once\n// Made from {Name}.slang while building\n#include \"Rendering/Library/FShaderLayout.h\"\n"
-            + $"inline constexpr FShaderLayout::FField {Name}Layout[] = {{\n{Lines}    {{\"\", \"\", 0}},\n}};\n");
+            + $"inline constexpr FShaderLayout::FField {Name}Layout[] = {{\n{Lines}    {{\"\", \"\", 0, 0}},\n}};\n");
     }
 
     /** Adds the fields of the structs that Type holds, through pointers, arrays and buffers */
@@ -61,7 +61,8 @@ static class Shaders
             {
                 if (Field.TryGetProperty("binding", out JsonElement Binding) && Binding.TryGetProperty("offset", out JsonElement Offset))
                 {
-                    Lines.Append($"    {{\"{Struct}\", \"{Field.GetProperty("name").GetString()}\", {Offset.GetInt32()}}},\n");
+                    int Size = Binding.TryGetProperty("size", out JsonElement Bytes) ? Bytes.GetInt32() : 0;
+                    Lines.Append($"    {{\"{Struct}\", \"{Field.GetProperty("name").GetString()}\", {Offset.GetInt32()}, {Size}}},\n");
                 }
                 AddFields(Field.GetProperty("type"), Seen, Lines);
             }

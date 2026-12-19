@@ -64,7 +64,7 @@ moon is a game engine with its own editor, renderer and physics. You make a game
 - Windows 10 or 11
 - A graphics card that supports Vulkan
 
-There is nothing to install. The first build downloads the C++ compiler and .NET, about 560 MB, into `Engine\Intermediate\Toolchain`.
+There is nothing to install. The first build downloads the C++ compiler and .NET, about 700 MB, into `Engine\Intermediate\Toolchain`.
 
 ## 🛠️ Installation
 1. **Clone** or download this repository.

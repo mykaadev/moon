@@ -358,10 +358,10 @@ const FGrayImage* MPhysics3D::MCollisions::FindHeightMap(FAssetId Id) const
     return Held != nullptr ? Held->Get() : nullptr;
 }
 
-void MPhysics3D::MCollisions::ReleaseHeightMaps(TArrayView<const FBody> Bodies)
+void MPhysics3D::MCollisions::ReleaseHeightMaps(TArrayView<const FBody> Live)
 {
     TSet<FAssetId> Used;
-    for (const FBody& Body : Bodies)
+    for (const FBody& Body : Live)
     {
         if (Body.HeightField != nullptr && Body.Collider.IsSet())
         {

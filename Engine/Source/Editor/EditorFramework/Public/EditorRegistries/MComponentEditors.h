@@ -13,7 +13,6 @@ public: // Functions
     template <typename ComponentType>
     void Register(FComponentEditorDesc Desc)
     {
-        static_assert(FReflection::IsReflected<ComponentType>(), "Only a reflected component can have component editor parts.");
         Desc.Component = FName::FromRuntime(FReflection::GetStruct<ComponentType>().Name);
         TKeyedRegistry::Register(MoveTemp(Desc));
     }

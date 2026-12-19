@@ -40,7 +40,7 @@ A behavior is a C++ class that runs on an entity. The editor shows its propertie
 
 ## Register<T>()
 
-<!-- stop {"id": "register-type", "file": "Engine/Source/Engine/World/Public/Components/MComponentRegistry.h", "from": "void Register()", "to": 24, "mark": ["GetStruct<ComponentType>", "TIsDerivedFrom<ComponentType, MBehavior>", "Type.Find = &FindOn"], "checked": "9cfbe5d5c43a"} -->
+<!-- stop {"id": "register-type", "file": "Engine/Source/Engine/World/Public/Components/MComponentRegistry.h", "from": "void Register()", "to": 24, "mark": ["GetStruct<ComponentType>", "TIsDerivedFrom<ComponentType, MBehavior>", "Type.Find = &FindOn"], "checked": "0a45bd57c8a5"} -->
 
 The registry stores how to find, add and remove one type on an entity. With that, the editor and the scene loader can use a component by its name.
 
@@ -56,11 +56,11 @@ The free camera of the engine is a behavior. It overrides the events that it nee
 
 ## MPROPERTY and reflection
 
-<!-- stop {"id": "describe", "file": "Engine/Source/Engine/Core/Public/Reflection/Library/FReflection.h", "from": "template for (constexpr std::meta::info Member", "to": "Property.Category =", "mark": ["template for", "annotations_of_with_type", "DescribeValue", "identifier_of(Member)"], "checked": "8143f4552780"} -->
+<!-- stop {"id": "describe", "file": "Engine/Source/Programs/MoonBuild/ReflectionTables.cs", "from": "    static void WriteType(", "to": "        Bodies.Append(\"}\\n\\n\");", "mark": ["DescribeMembers<", "TReflectedMember<", "SetProperty(List"], "checked": "f256a10e6e9b"} -->
 
-The compiler runs this loop. It uses C++26 reflection to find each member with the MPROPERTY mark, and stores its name, type and category. The engine does not need a separate code generator.
+The build reads each MPROPERTY from your headers and writes a table for each type: its name, its properties and their specifiers. The compiler sees the marks as nothing. `FReflection::GetStruct` runs the table once, the first time a tool asks.
 
-[`Engine/Source/Engine/Core/Public/Reflection/Library/FReflection.h`](../../Source/Engine/Core/Public/Reflection/Library/FReflection.h)
+[`Engine/Source/Programs/MoonBuild/ReflectionTables.cs`](../../Source/Programs/MoonBuild/ReflectionTables.cs)
 
 ## The Details panel
 

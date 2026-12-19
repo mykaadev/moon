@@ -1,179 +1,112 @@
 #pragma once
 
-// The markers that make members and types visible to the engine's reflection
+// The markers that make members and types visible to the engine's reflection; the build reads them
 
 #include "CoreTypes.h"
 #include "Strings/FName.h"
+#include "Strings/FStringView.h"
 
-// 1 when this compiler reads the markers: GCC with -freflection
-#if defined(__cpp_impl_reflection) && !defined(__clang__)
-    #define ENGINE_WITH_REFLECTION 1
-#else
-    #define ENGINE_WITH_REFLECTION 0
-#endif
+/** Makes a member visible to reflection; without specifiers it is saved but not shown */
+#define MPROPERTY(...)
 
-#if ENGINE_WITH_REFLECTION
-    #include <meta>
-    #include <source_location>
-    #include <string_view>
+/** Gives a type specifiers, such as DisplayName("Health") */
+#define MSTRUCT(...)
 
-// The specifiers that MPROPERTY and MSTRUCT take, looked up here to avoid name clashes
+// What a specifier of MPROPERTY or MSTRUCT says
+enum class EPropertySpecifier : uint8
+{
+    EditAnywhere,    // shown and edited in the editor
+    VisibleAnywhere, // shown in the editor, read-only
+    Transient,       // never saved
+    SaveGame,        // saved only to save games
+    Setting,         // a setting: files, the command line and the console change it
+    Cheat,           // a setting that Shipping builds keep at its default
+    ReadAtStart,     // a setting read once, at start
+    Category,        // the group the property shows under
+    DisplayName,     // the name shown in place of the member's or the type's own
+    Tooltip,         // the text shown when the mouse rests on it
+    Redirect,        // the member's previous name, for old files
+    AssetType,       // the type of asset an asset id may hold
+    EditCondition,   // the sibling bool or enum value that shows the property in the editor
+    Units,           // the unit a number is in, shown next to it
+    MeshPartOf,      // the sibling asset id whose mesh's parts a string names
+    ClampMin,        // the smallest value the editor accepts
+    ClampMax,        // the largest value the editor accepts
+};
+
+// One specifier of MPROPERTY or MSTRUCT, with its text or number
+struct FPropertySpecifier final
+{
+    constexpr explicit FPropertySpecifier(EPropertySpecifier InKind, FStringView InText = FStringView(), float InNumber = 0.0f)
+        : Kind(InKind)
+        , Text(InText)
+        , Number(InNumber)
+    {
+    }
+
+    /** What it says */
+    EPropertySpecifier Kind;
+
+    /** Its text, in static storage */
+    FStringView Text;
+
+    /** Its number, for a limit */
+    float Number;
+};
+
+// The specifiers that MPROPERTY and MSTRUCT take; the build's tables name them here
 struct FPropertySpecifiers final
 {
-public:
-    /** Marks a member as a property; every MPROPERTY carries it */
-    struct FProperty final
-    {
-    };
-
-    /** Shown and edited in the editor */
-    struct FEditAnywhere final
-    {
-    };
-
-    /** Shown in the editor, read-only */
-    struct FVisibleAnywhere final
-    {
-    };
-
-    /** Never saved */
-    struct FTransient final
-    {
-    };
-
-    /** Saved only to save games */
-    struct FSaveGame final
-    {
-    };
-
-    /** A setting of a settings struct: files, the command line and the console change it */
-    struct FSetting final
-    {
-    };
-
-    /** A setting that is a cheat: Shipping builds keep its default */
-    struct FCheat final
-    {
-    };
-
-    /** A setting read once, at start: the console cannot change it */
-    struct FReadAtStart final
-    {
-    };
-
-    /** What a text specifier says */
-    enum class ETextType : uint8
-    {
-        Category,    // the group the property shows under
-        DisplayName, // the name shown in place of the member's or the type's own
-        Tooltip,     // the text shown when the mouse rests on it
-        Redirect,    // the member's previous name, for old files
-        AssetType,   // the type of asset an asset id may hold, by the name .meta files write
-        EditCondition, // the sibling bool or enum value that shows the property in the editor
-        Units,       // the unit a number is in, shown next to it
-        MeshPartOf,  // the sibling asset id whose mesh's parts a string names
-    };
-
-    /** A text specifier */
-    struct FText final
-    {
-        /** What it says */
-        ETextType Type = ETextType::Category;
-
-        /** The text, in static storage */
-        const char* Value = "";
-    };
-
-    /** A limit on a number */
-    struct FLimit final
-    {
-        /** True for ClampMax, false for ClampMin */
-        bool bMax = false;
-
-        /** The limit */
-        float Value = 0.0f;
-    };
-
 public: // Variables
-    /** Marks a member as a property */
-    static constexpr FProperty Property = FProperty();
-
     /** Shown and edited in the editor */
-    static constexpr FEditAnywhere EditAnywhere = FEditAnywhere();
+    static constexpr FPropertySpecifier EditAnywhere = FPropertySpecifier(EPropertySpecifier::EditAnywhere);
 
     /** Shown in the editor, read-only */
-    static constexpr FVisibleAnywhere VisibleAnywhere = FVisibleAnywhere();
+    static constexpr FPropertySpecifier VisibleAnywhere = FPropertySpecifier(EPropertySpecifier::VisibleAnywhere);
 
     /** Never saved */
-    static constexpr FTransient Transient = FTransient();
+    static constexpr FPropertySpecifier Transient = FPropertySpecifier(EPropertySpecifier::Transient);
 
     /** Saved only to save games */
-    static constexpr FSaveGame SaveGame = FSaveGame();
+    static constexpr FPropertySpecifier SaveGame = FPropertySpecifier(EPropertySpecifier::SaveGame);
 
     /** A setting of a settings struct */
-    static constexpr FSetting Setting = FSetting();
+    static constexpr FPropertySpecifier Setting = FPropertySpecifier(EPropertySpecifier::Setting);
 
     /** A setting that is a cheat */
-    static constexpr FCheat Cheat = FCheat();
+    static constexpr FPropertySpecifier Cheat = FPropertySpecifier(EPropertySpecifier::Cheat);
 
     /** A setting read once, at start */
-    static constexpr FReadAtStart ReadAtStart = FReadAtStart();
+    static constexpr FPropertySpecifier ReadAtStart = FPropertySpecifier(EPropertySpecifier::ReadAtStart);
 
 public: // Functions
     /** The group the property shows under in the editor */
-    static consteval FText Category(const char* Name) { return MakeText(ETextType::Category, Name); }
+    static constexpr FPropertySpecifier Category(FStringView Name) { return FPropertySpecifier(EPropertySpecifier::Category, Name); }
 
     /** The name the editor shows, in place of the member's or the type's own */
-    static consteval FText DisplayName(const char* Name) { return MakeText(ETextType::DisplayName, Name); }
+    static constexpr FPropertySpecifier DisplayName(FStringView Name) { return FPropertySpecifier(EPropertySpecifier::DisplayName, Name); }
 
-    /** The text that shows when the mouse rests on the property */
-    static consteval FText Tooltip(const char* Text) { return MakeText(ETextType::Tooltip, Text); }
+    /** The text that shows when the mouse rests on the property or type */
+    static constexpr FPropertySpecifier Tooltip(FStringView Text) { return FPropertySpecifier(EPropertySpecifier::Tooltip, Text); }
 
     /** The member's previous name, so files that use it still load */
-    static consteval FText Redirect(const char* OldName) { return MakeText(ETextType::Redirect, OldName); }
+    static constexpr FPropertySpecifier Redirect(FStringView OldName) { return FPropertySpecifier(EPropertySpecifier::Redirect, OldName); }
 
     /** The type of asset an asset id may hold; the editor offers only those */
-    static consteval FText AssetType(FName Type)
-    {
-        return FText(ETextType::AssetType, std::define_static_string(std::string_view(Type.GetText().GetData(), Type.GetText().Len())));
-    }
+    static constexpr FPropertySpecifier AssetType(FName Type) { return FPropertySpecifier(EPropertySpecifier::AssetType, Type.GetText()); }
 
     /** Shows the property in the editor only when a sibling has a given value */
-    static consteval FText EditCondition(const char* Condition) { return MakeText(ETextType::EditCondition, Condition); }
+    static constexpr FPropertySpecifier EditCondition(FStringView Condition) { return FPropertySpecifier(EPropertySpecifier::EditCondition, Condition); }
 
     /** The unit a number is in, such as Units("cm"); the editor shows it next to the value */
-    static consteval FText Units(const char* Name) { return MakeText(ETextType::Units, Name); }
+    static constexpr FPropertySpecifier Units(FStringView Name) { return FPropertySpecifier(EPropertySpecifier::Units, Name); }
 
     /** For a mesh part name, the sibling asset id that holds the mesh */
-    static consteval FText MeshPartOf(const char* MeshProperty) { return MakeText(ETextType::MeshPartOf, MeshProperty); }
+    static constexpr FPropertySpecifier MeshPartOf(FStringView MeshProperty) { return FPropertySpecifier(EPropertySpecifier::MeshPartOf, MeshProperty); }
 
     /** The smallest value the editor accepts */
-    static consteval FLimit ClampMin(float Value) { return FLimit(false, Value); }
+    static constexpr FPropertySpecifier ClampMin(float Value) { return FPropertySpecifier(EPropertySpecifier::ClampMin, FStringView(), Value); }
 
     /** The largest value the editor accepts */
-    static consteval FLimit ClampMax(float Value) { return FLimit(true, Value); }
-
-private: // Functions
-    /** A text specifier of Type, with Value copied to static storage */
-    static consteval FText MakeText(ETextType Type, const char* Value) { return FText(Type, std::define_static_string(std::string_view(Value))); }
+    static constexpr FPropertySpecifier ClampMax(float Value) { return FPropertySpecifier(EPropertySpecifier::ClampMax, FStringView(), Value); }
 };
-
-    // One annotation per specifier, each looked up in FPropertySpecifiers
-    #define ENGINE_REFLECTION_SPECIFIER(Specifier) = ::FPropertySpecifiers::Specifier
-    #define ENGINE_REFLECTION_PARENS ()
-    #define ENGINE_REFLECTION_EXPAND(...) ENGINE_REFLECTION_EXPAND3(ENGINE_REFLECTION_EXPAND3(ENGINE_REFLECTION_EXPAND3(__VA_ARGS__)))
-    #define ENGINE_REFLECTION_EXPAND3(...) ENGINE_REFLECTION_EXPAND2(ENGINE_REFLECTION_EXPAND2(ENGINE_REFLECTION_EXPAND2(__VA_ARGS__)))
-    #define ENGINE_REFLECTION_EXPAND2(...) ENGINE_REFLECTION_EXPAND1(ENGINE_REFLECTION_EXPAND1(ENGINE_REFLECTION_EXPAND1(__VA_ARGS__)))
-    #define ENGINE_REFLECTION_EXPAND1(...) __VA_ARGS__
-    #define ENGINE_REFLECTION_EACH(First, ...) ENGINE_REFLECTION_SPECIFIER(First) __VA_OPT__(, ENGINE_REFLECTION_AGAIN ENGINE_REFLECTION_PARENS(__VA_ARGS__))
-    #define ENGINE_REFLECTION_AGAIN() ENGINE_REFLECTION_EACH
-
-    /** Makes a member visible to reflection; without specifiers it is saved but not shown */
-    #define MPROPERTY(...) [[ENGINE_REFLECTION_EXPAND(ENGINE_REFLECTION_EACH(Property __VA_OPT__(, ) __VA_ARGS__))]]
-
-    /** Gives a type specifiers, such as DisplayName("Health") */
-    #define MSTRUCT(...) __VA_OPT__([[ENGINE_REFLECTION_EXPAND(ENGINE_REFLECTION_EACH(__VA_ARGS__))]])
-#else
-    #define MPROPERTY(...)
-    #define MSTRUCT(...)
-#endif

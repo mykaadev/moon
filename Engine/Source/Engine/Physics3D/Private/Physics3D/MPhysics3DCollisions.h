@@ -94,8 +94,8 @@ public: // Functions
     /** The heights of the image Id while a height field holds them; null otherwise */
     [[nodiscard]] const FGrayImage* FindHeightMap(FAssetId Id) const;
 
-    /** Stops holding height images that no height field of Bodies uses */
-    void ReleaseHeightMaps(TArrayView<const FBody> Bodies);
+    /** Stops holding height images that no height field of Live uses */
+    void ReleaseHeightMaps(TArrayView<const FBody> Live);
 
     /** Logs once per asset and part that Key cannot be used for Entity's collider, and Why */
     void Report(FMeshKey Key, MEntity Entity, FStringView Why);

@@ -3,7 +3,9 @@
 #include "Assets/FAssetId.h"
 #include "CoreMinimal.h"
 #include "Panels/MEditorTool.h"
+#include "Rendering/MTexture.h"
 #include "Thumbnails/Data/FAssetThumbnailData.h"
+#include "World/MWorld.h"
 
 // What the editor loaded to picture assets, shared by panels, drawn one at a time
 class MAssetThumbnailsTool final : public MEditorTool
@@ -29,10 +31,10 @@ private: // Types
     struct FDrawnAsset final
     {
         /** The picture it is drawn into */
-        TUniquePtr<class MTexture> Picture;
+        TUniquePtr<MTexture> Picture;
 
         /** For a mesh, a world that holds only it, made while it waits */
-        TUniquePtr<class MWorld> Preview;
+        TUniquePtr<MWorld> Preview;
 
         /** True for a prefab, whose world the prefab library holds */
         bool bPrefab = false;

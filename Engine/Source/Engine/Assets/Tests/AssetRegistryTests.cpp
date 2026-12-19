@@ -3,6 +3,7 @@
 #include "AssetsTestHelpers.h"
 #include "Reflection/Library/FPropertyText.h"
 #include "Misc/Library/FSystem.h"
+#include "AssetRegistryTestTypes.h"
 
 TEST_CASE("An asset file is found by its id without a registry")
 {
@@ -231,13 +232,6 @@ TEST_CASE("A missing content directory gives an empty registry")
     REQUIRE(Registry.IsOk());
     CHECK(Registry.GetValue()->Num() == 0);
 }
-
-// A reflected type that holds an asset
-struct FSavedAssetUser final
-{
-    MPROPERTY(EditAnywhere)
-    FAssetId Texture;
-};
 
 TEST_CASE("A reflected asset id saves as its GUID text and reads back")
 {

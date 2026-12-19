@@ -4,6 +4,7 @@
 #include "Rendering/Library/FShadowCascades.h"
 #include "Rendering/MInstanceScene.h"
 #include "Rendering/RenderingTypes.h"
+#include "Rendering/Vulkan/MVulkanDevice.h"
 #include "Rendering/Vulkan/MVulkanFrames.h"
 
 #include <volk.h>
@@ -17,32 +18,32 @@ inline constexpr uint64 UnusedSceneFrames = 120;
 struct FVulkanViewSlot final
 {
     /** The scene's constants */
-    TUniquePtr<struct FVulkanBuffer> Constants;
+    TUniquePtr<FVulkanBuffer> Constants;
 
     /** The draws, each batch's draw and the sections each draw shows; camera first, then cascades */
-    TUniquePtr<struct FVulkanBuffer> DrawCommands;
-    TUniquePtr<struct FVulkanBuffer> BatchDraws;
-    TUniquePtr<struct FVulkanBuffer> Visible;
+    TUniquePtr<FVulkanBuffer> DrawCommands;
+    TUniquePtr<FVulkanBuffer> BatchDraws;
+    TUniquePtr<FVulkanBuffer> Visible;
 
     /** The views culling sees */
-    TUniquePtr<struct FVulkanBuffer> CullViews;
+    TUniquePtr<FVulkanBuffer> CullViews;
 
     /** The lines, points and billboards over the scene: how many, and how many test depth */
-    TUniquePtr<struct FVulkanBuffer> Shapes;
+    TUniquePtr<FVulkanBuffer> Shapes;
     int32 ShapeCount = 0;
     uint32 TestedShapes = 0;
 
     /** Where the probe writes, the pixel asked for, and the number it was asked under */
-    TUniquePtr<struct FVulkanBuffer> ProbeResult;
+    TUniquePtr<FVulkanBuffer> ProbeResult;
     TOptional<FVector2> ProbePixel;
     uint32 ProbeRequest = 0;
 
     /** The culling counts copied out for the CPU, and whether this frame counted */
-    TUniquePtr<struct FVulkanBuffer> VisibleCounts;
+    TUniquePtr<FVulkanBuffer> VisibleCounts;
     bool bCounted = false;
 
     /** What occlusion culling's second pass reads */
-    TUniquePtr<struct FVulkanBuffer> Occlusion;
+    TUniquePtr<FVulkanBuffer> Occlusion;
 };
 
 // What the image of the clouds' shadow was made for, so it is made again only when that changes
@@ -67,7 +68,7 @@ struct FVulkanCloudShadowKey final
 struct FVulkanViewState final
 {
     /** The exposure */
-    TUniquePtr<struct FVulkanBuffer> Exposure;
+    TUniquePtr<FVulkanBuffer> Exposure;
 
     /** What each frame in flight writes */
     FVulkanViewSlot Slots[FramesInFlight];
@@ -76,10 +77,10 @@ struct FVulkanViewState final
     TOptional<FLightProbe> Probe;
 
     /** Where culling counts the instances the camera sees and the triangles; none in Shipping */
-    TUniquePtr<struct FVulkanBuffer> VisibleCounter;
+    TUniquePtr<FVulkanBuffer> VisibleCounter;
 
     /** By primitive, whether the camera saw it; one buffer is last frame's, swapped each frame */
-    TUniquePtr<struct FVulkanBuffer> Seen[2];
+    TUniquePtr<FVulkanBuffer> Seen[2];
 
     /** Which of Seen holds last frame's answers */
     int32 LastSeen = 0;
@@ -89,7 +90,7 @@ struct FVulkanViewState final
     uint64 SeenScene = 0;
 
     /** The depth pyramid of occlusion culling, and the view size it was made for */
-    TUniquePtr<struct FVulkanBuffer> Pyramid;
+    TUniquePtr<FVulkanBuffer> Pyramid;
     VkExtent2D PyramidSize = VkExtent2D();
 
     /** The view the pyramid was drawn from, and the eye relative to the world's origin */
@@ -97,22 +98,22 @@ struct FVulkanViewState final
     FVector PyramidEye;
 
     /** The map of the farthest cascade's still casters, kept over frames, copied in each frame */
-    TUniquePtr<struct FVulkanImage> CachedMap;
+    TUniquePtr<FVulkanImage> CachedMap;
 
     /** What its cached map was last drawn for */
     MInstanceScene::FKeptMap Kept;
 
     /** The sky's tables and the view around the eye; made the first time the view has a sky */
-    TUniquePtr<struct FVulkanImage> SkyTransmittance;
-    TUniquePtr<struct FVulkanImage> SkyScattering;
-    TUniquePtr<struct FVulkanImage> SkyGroundLight;
-    TUniquePtr<struct FVulkanImage> SkyView;
+    TUniquePtr<FVulkanImage> SkyTransmittance;
+    TUniquePtr<FVulkanImage> SkyScattering;
+    TUniquePtr<FVulkanImage> SkyGroundLight;
+    TUniquePtr<FVulkanImage> SkyView;
 
     /** The air its tables were made for; unset to make them again */
     TOptional<FRenderSky> SkyAir;
 
     /** How much of the meshes' light the clouds around the eye let through */
-    TUniquePtr<struct FVulkanImage> CloudShadow;
+    TUniquePtr<FVulkanImage> CloudShadow;
     TOptional<FVulkanCloudShadowKey> CloudShadowKey;
 
     /** The last frame its farthest cascade was cached */
@@ -139,22 +140,22 @@ struct FVulkanViewState final
 struct FVulkanSceneImages final
 {
     /** Scene light and depth */
-    TUniquePtr<struct FVulkanImage> Light;
-    TUniquePtr<struct FVulkanImage> Depth;
+    TUniquePtr<FVulkanImage> Light;
+    TUniquePtr<FVulkanImage> Depth;
 
     /** The bloom chain, each image half the size of the one before; made the first time a view blooms */
-    TArray<TUniquePtr<struct FVulkanImage>> Bloom;
+    TArray<TUniquePtr<FVulkanImage>> Bloom;
 
     /** The outline's mask; made the first time a view outlines */
-    TUniquePtr<struct FVulkanImage> OutlineMask;
+    TUniquePtr<FVulkanImage> OutlineMask;
 
     /** The share of the picture that is fog in shadow, smoothed, half size; made on first shafts */
-    TUniquePtr<struct FVulkanImage> MarchedShafts;
-    TUniquePtr<struct FVulkanImage> Shafts;
+    TUniquePtr<FVulkanImage> MarchedShafts;
+    TUniquePtr<FVulkanImage> Shafts;
 
     /** The clouds, marched and then smoothed, half the size; made the first time a view has clouds */
-    TUniquePtr<struct FVulkanImage> MarchedClouds;
-    TUniquePtr<struct FVulkanImage> Clouds;
+    TUniquePtr<FVulkanImage> MarchedClouds;
+    TUniquePtr<FVulkanImage> Clouds;
 
     /** The last frame a view used them */
     uint64 LastFrame = 0;
@@ -164,11 +165,11 @@ struct FVulkanSceneImages final
 struct FVulkanNightSky final
 {
     /** The stars, as their shader reads them, and how many corners of triangles they are drawn with */
-    TUniquePtr<struct FVulkanBuffer> Stars;
+    TUniquePtr<FVulkanBuffer> Stars;
     uint32 StarCorners = 0;
 
     /** The picture of the Milky Way, and whether it is drawn */
-    TUniquePtr<struct FVulkanImage> MilkyWay;
+    TUniquePtr<FVulkanImage> MilkyWay;
     bool bDrawn = false;
 };
 
@@ -176,9 +177,9 @@ struct FVulkanNightSky final
 struct FVulkanCloudNoise final
 {
     /** Where there are clouds and how tall, and the two volumes of their shapes, laid flat */
-    TUniquePtr<struct FVulkanImage> Weather;
-    TUniquePtr<struct FVulkanImage> Shape;
-    TUniquePtr<struct FVulkanImage> Detail;
+    TUniquePtr<FVulkanImage> Weather;
+    TUniquePtr<FVulkanImage> Shape;
+    TUniquePtr<FVulkanImage> Detail;
 
     /** Whether they are drawn */
     bool bDrawn = false;
@@ -188,11 +189,11 @@ struct FVulkanCloudNoise final
 struct FVulkanGpuScene final
 {
     /** Its primitives and sections, by record */
-    TUniquePtr<struct FVulkanBuffer> Primitives;
-    TUniquePtr<struct FVulkanBuffer> Sections;
+    TUniquePtr<FVulkanBuffer> Primitives;
+    TUniquePtr<FVulkanBuffer> Sections;
 
     /** What is sent to them, one per frame in flight */
-    TUniquePtr<struct FVulkanBuffer> Staging[FramesInFlight];
+    TUniquePtr<FVulkanBuffer> Staging[FramesInFlight];
 
     /** The last frame it was sent what changed in, and the last it was drawn in */
     uint64 UploadFrame = ~0ull;

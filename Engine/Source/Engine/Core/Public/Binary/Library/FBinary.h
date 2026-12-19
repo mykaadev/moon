@@ -2,12 +2,26 @@
 
 #include "CoreMinimal.h"
 #include "Misc/Library/FMemory.h"
+#include "Templates/TMemberTypes.h"
 #include "Templates/TypeHash.h"
 
-#include <meta>
 #include <type_traits>
+#include <utility>
 
-// Writes and reads values as bytes through reflection, failing safely on cut-short data
+// Writes and reads values as bytes, struct by member, failing safely on cut-short data
+// Whether a type is a TStaticArray
+template <typename Type>
+struct TIsBinaryFixedArray
+{
+    static constexpr bool bValue = false;
+};
+
+template <typename ElementType, int32 Count, typename IndicesType>
+struct TIsBinaryFixedArray<TStaticArray<ElementType, Count, IndicesType>>
+{
+    static constexpr bool bValue = true;
+};
+
 class FBinary final
 {
 public: // Types
@@ -68,7 +82,7 @@ public: // Functions
     template <typename Type>
     [[nodiscard]] static bool Read(FReader& Reader, Type& Value);
 
-    /** The hash of Type's layout: its members' names, types and places, through every type it holds */
+    /** The hash of Type's layout: its size and its members' types in order, through every type it holds */
     template <typename Type>
     [[nodiscard]] static consteval uint64 HashLayout();
 
@@ -91,6 +105,22 @@ private: // Functions
 
     /** A hash of Text, a name, that works at compile time */
     [[nodiscard]] static consteval uint64 HashName(const char* Text);
+
+    /** The layout hash of a struct of Size bytes with the members MemberTypes */
+    template <typename... MemberTypes>
+    [[nodiscard]] static consteval uint64 HashMembers(uint64 Size, TTypeList<MemberTypes...>)
+    {
+        uint64 Hash = HashCombine(HashName("struct"), Size);
+        ((Hash = HashCombine(Hash, HashLayout<MemberTypes>())), ...);
+        return Hash;
+    }
+
+    /** True when the members MemberTypes are numbers only and fill Size bytes without gaps */
+    template <typename... MemberTypes>
+    [[nodiscard]] static consteval bool AreBlocks(size_t Size, TTypeList<MemberTypes...>)
+    {
+        return (IsBlock<MemberTypes>() && ...) && (sizeof(MemberTypes) + ... + 0) == Size;
+    }
 };
 
 template <typename Type>
@@ -135,14 +165,9 @@ void FBinary::Write(TArray<uint8>& Bytes, const Type& Value)
     }
     else
     {
-        static_assert(std::is_class_v<Type> && !std::is_union_v<Type>
-                && std::meta::bases_of(^^Type, std::meta::access_context::unchecked()).empty(),
-            "Binary data holds numbers, enums, strings, lists, fixed arrays and structs without bases");
-        template for (constexpr std::meta::info Member : std::define_static_array(
-                          std::meta::nonstatic_data_members_of(^^Type, std::meta::access_context::unchecked())))
-        {
-            Write(Bytes, Value.[:Member:]);
-        }
+        static_assert(std::is_class_v<Type> && !std::is_union_v<Type>, "Binary data holds numbers, enums, strings, lists, fixed arrays and structs");
+        const auto& [... Members] = Value;
+        (Write(Bytes, Members), ...);
     }
 }
 
@@ -191,13 +216,8 @@ bool FBinary::Read(FReader& Reader, Type& Value)
     }
     else
     {
-        bool bRead = true;
-        template for (constexpr std::meta::info Member : std::define_static_array(
-                          std::meta::nonstatic_data_members_of(^^Type, std::meta::access_context::unchecked())))
-        {
-            bRead = bRead && Read(Reader, Value.[:Member:]);
-        }
-        return bRead;
+        auto& [... Members] = Value;
+        return (Read(Reader, Members) && ...);
     }
 }
 
@@ -215,14 +235,7 @@ consteval uint64 FBinary::HashLayout()
     }
     else if constexpr (std::is_enum_v<Type>)
     {
-        uint64 Hash = HashCombine(HashName("enum"), sizeof(Type));
-        template for (constexpr std::meta::info Enumerator :
-            std::define_static_array(std::meta::enumerators_of(^^Type)))
-        {
-            Hash = HashCombine(Hash, HashName(std::define_static_string(std::meta::identifier_of(Enumerator))));
-            Hash = HashCombine(Hash, static_cast<uint64>([:Enumerator:]));
-        }
-        return Hash;
+        return HashCombine(HashName("enum"), HashLayout<std::underlying_type_t<Type>>());
     }
     else if constexpr (std::is_arithmetic_v<Type>)
     {
@@ -241,18 +254,8 @@ consteval uint64 FBinary::HashLayout()
     }
     else
     {
-        static_assert(std::is_class_v<Type> && !std::is_union_v<Type> && std::meta::has_identifier(^^Type),
-            "Binary data holds numbers, enums, strings, lists, fixed arrays and named structs");
-        uint64 Hash = HashCombine(HashName(std::define_static_string(std::meta::identifier_of(^^Type))), sizeof(Type));
-        template for (constexpr std::meta::info Member : std::define_static_array(
-                          std::meta::nonstatic_data_members_of(^^Type, std::meta::access_context::unchecked())))
-        {
-            using MemberType = typename[:std::meta::type_of(Member):];
-            Hash = HashCombine(Hash, HashName(std::define_static_string(std::meta::identifier_of(Member))));
-            Hash = HashCombine(Hash, static_cast<uint64>(std::meta::offset_of(Member).bytes));
-            Hash = HashCombine(Hash, HashLayout<MemberType>());
-        }
-        return Hash;
+        static_assert(std::is_class_v<Type> && !std::is_union_v<Type>, "Binary data holds numbers, enums, strings, lists, fixed arrays and structs");
+        return HashMembers(sizeof(Type), TMemberTypes<Type>());
     }
 }
 
@@ -317,20 +320,7 @@ consteval bool FBinary::IsBlock()
     }
     else if constexpr (std::is_class_v<Type> && std::is_trivially_copyable_v<Type>)
     {
-        if (!std::meta::bases_of(^^Type, std::meta::access_context::unchecked()).empty())
-        {
-            return false;
-        }
-        bool bNumbers = true;
-        size_t Size = 0;
-        template for (constexpr std::meta::info Member : std::define_static_array(
-                          std::meta::nonstatic_data_members_of(^^Type, std::meta::access_context::unchecked())))
-        {
-            using MemberType = typename[:std::meta::type_of(Member):];
-            bNumbers = bNumbers && IsBlock<MemberType>();
-            Size += sizeof(MemberType);
-        }
-        return bNumbers && Size == sizeof(Type);
+        return AreBlocks(sizeof(Type), TMemberTypes<Type>());
     }
     else
     {
@@ -341,8 +331,7 @@ consteval bool FBinary::IsBlock()
 template <typename Type>
 consteval bool FBinary::IsList()
 {
-    return std::meta::has_template_arguments(std::meta::dealias(^^Type))
-        && std::meta::template_of(std::meta::dealias(^^Type)) == ^^TArray;
+    return TListOf<Type>::bList;
 }
 
 template <typename Type>
@@ -354,8 +343,7 @@ consteval bool FBinary::IsFixedArray()
     }
     else
     {
-        return std::meta::has_template_arguments(std::meta::dealias(^^Type))
-            && std::meta::template_of(std::meta::dealias(^^Type)) == ^^TStaticArray;
+        return TIsBinaryFixedArray<Type>::bValue;
     }
 }
 

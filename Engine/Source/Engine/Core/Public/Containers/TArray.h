@@ -323,3 +323,17 @@ private: // Variables
     /** The elements, in order */
     std::vector<ElementType> Elements;
 };
+
+// Whether a value type is a TArray, and of what
+template <typename ValueType>
+struct TListOf
+{
+    static constexpr bool bList = false;
+};
+
+template <typename InElementType>
+struct TListOf<TArray<InElementType>>
+{
+    static constexpr bool bList = true;
+    using ElementType = InElementType;
+};

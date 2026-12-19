@@ -53,7 +53,7 @@ public: // Functions
     [[nodiscard]] uint32 GetReloads() const { return Reloads; }
 
     /** True while a worker is still reading a texture or a mesh */
-    [[nodiscard]] bool IsLoading() const;
+    [[nodiscard]] bool IsLoading() const override;
 
     /** The CPU data of meshes and height maps, shared by drawing, physics and tools */
 

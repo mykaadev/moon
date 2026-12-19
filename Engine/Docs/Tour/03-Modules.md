@@ -64,7 +64,7 @@ This is the module that a project gets with its first C++ code. Its components a
 
 ## A module's types
 
-<!-- stop {"id": "types-list", "file": "Engine/Source/Programs/MoonBuild/Generated.cs", "from": "public static void AddFoundTypes(", "to": "Unit.bFoundTypes = true;", "mark": ["FindTypes(Text)", "RegisterFoundBehavior", "RegisterFoundComponent"], "checked": "b6b90493ffd9"} -->
+<!-- stop {"id": "types-list", "file": "Engine/Source/Programs/MoonBuild/Generated.cs", "from": "public static void AddFoundTypes(", "to": "Unit.bFoundTypes = true;", "mark": ["HeaderReader.Get(Each)", "RegisterFoundBehavior", "RegisterFoundComponent"], "checked": "b37baf15e6bf"} -->
 
 Nobody lists a module's types by hand. The build reads the module's headers and writes one file that registers each behavior and component they define. Then scenes can load them and the editor can show them.
 

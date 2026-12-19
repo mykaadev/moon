@@ -437,13 +437,7 @@ FString FMainWindow::GetBuildText()
 #else
     static constexpr FStringView Configuration = "Development";
 #endif
-#if defined(__clang__)
     return FString::Format("{} \xC2\xB7 Clang {}.{}", Configuration, __clang_major__, __clang_minor__);
-#elif defined(__GNUC__)
-    return FString::Format("{} \xC2\xB7 GCC {}.{}", Configuration, __GNUC__, __GNUC_MINOR__);
-#else
-    return FString(Configuration);
-#endif
 }
 
 void FMainWindow::ShowBuildFailed(MEditor& Editor)

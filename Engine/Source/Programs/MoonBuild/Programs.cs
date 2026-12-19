@@ -11,9 +11,10 @@ static class Programs
     /** Adds the programs of Tree to its units, and the code that tells each program what it is made of */
     public static void Add(SourceTree Tree)
     {
+        ReflectionTables.Add(Tree, GetFolder(Tree));
         foreach (Unit Each in Tree.Units.ToList())
         {
-            Generated.AddFoundTypes(Each, GetFolder(Tree), Tree.Configuration);
+            Generated.AddFoundTypes(Each, GetFolder(Tree));
         }
         if (Tree.ProjectName != null)
         {

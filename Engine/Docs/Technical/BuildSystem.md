@@ -58,6 +58,8 @@ If some code must not be in the released game, put it between these lines:
 
 `ENGINE_BUILD_DEBUG` and `ENGINE_BUILD_DEVELOPMENT` work the same way.
 
+The compiler is Clang with its linker, LLD. `Debug` and `Development` write a `.pdb` file beside each program, for debuggers.
+
 ## Open the code
 
 Each build writes a solution, so your code editor knows the code:
@@ -89,7 +91,7 @@ To open the code with one click, select **Development > Open Code in IDE** in th
 
 The same setting opens a line of code from the [UI inspector](ToolUI.md).
 
-To step through code, use Visual Studio Code with GDB. Rider and Visual Studio cannot read the debug data of GCC.
+To step through code, open the solution in Rider or Visual Studio, pick **Debug**, and press F5 on `<Name>Editor`. Debug and Development builds write a `.pdb` file beside each program, which Rider, Visual Studio and Visual Studio Code read.
 
 Each build writes the solution again, so do not change it and do not add it to git. The files for Visual Studio Code are yours after the first build.
 
@@ -227,6 +229,8 @@ Use only a library with one of these licenses: MIT, BSD, zlib, ISC, Boost, Apach
 | `which does not exist. Did you mean` | Correct the name in the `Dependencies` of the module |
 | `Add "Audio" to the Dependencies of` | Do what the message says |
 | `Waiting for another build to end` | Another build runs. This one starts when it is done. |
+| `MPROPERTY and MSTRUCT work in headers only` | Move the type to a `.h` file beside the `.cpp` |
+| `undefined symbol: FReflection::DescribeMembers<...>` | Give the type `MSTRUCT()`, or a property |
 | You get errors that make no sense | Build with `--clean` |
 
 ## Source

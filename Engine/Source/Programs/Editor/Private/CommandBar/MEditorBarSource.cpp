@@ -171,7 +171,7 @@ void MEditorBarSource::AddPanels(FCommandBarSearch& Search)
 
 void MEditorBarSource::AddEntities(FCommandBarSearch& Search)
 {
-    Editor.GetShownWorld().Each<FNameComponent>([this, &Search](MEntity Entity, const FNameComponent& Name)
+    Editor.GetShownWorld().Each<FNameComponent>([&Search](MEntity Entity, const FNameComponent& Name)
     {
         // Only a match is worth its text
         int32 Rank = 0;

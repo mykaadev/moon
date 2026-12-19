@@ -5,12 +5,11 @@
 #include "CoreMinimal.h"
 #include "Misc/MCommandLine.h"
 
-static constexpr FLogCategory LogInsightsMain = FLogCategory("Insights");
-
 /** The Insights viewer: the engine's profiler for saved and live traces */
 int main(int ArgumentCount, char** Arguments)
 {
 #if ENGINE_BUILD_SHIPPING
+    static constexpr FLogCategory LogInsightsMain = FLogCategory("Insights");
     (void)ArgumentCount;
     (void)Arguments;
     FLog::Error(LogInsightsMain, "The Insights viewer needs a Debug or Development build: Shipping builds have no profiler.");

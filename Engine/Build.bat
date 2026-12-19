@@ -12,7 +12,7 @@ rem   --clean     deletes what earlier builds of this configuration made first
 rem   --files     only writes the solution
 rem
 rem The work is done by Source\Programs\MoonBuild, a C# program that this file compiles when it changed. It needs
-rem GCC 16.2 or newer, Ninja and the .NET 10 SDK. Those that are missing are downloaded once, checked, and put in
+rem Clang 23 with LLD, Ninja and the .NET 10 SDK. Those that are missing are downloaded once, checked, and put in
 rem Engine\Intermediate\Toolchain; nothing is installed
 setlocal EnableDelayedExpansion
 
@@ -45,24 +45,26 @@ echo Compiling the build tool...
 exit /b 0
 
 rem --- The compiler ---------------------------------------------------------------------------
-rem WinLibs: GCC, GDB and Ninja in one archive. For a newer one, take an x86_64 posix-seh UCRT .zip from
-rem https://github.com/brechtsanders/winlibs_mingw/releases with its SHA256, and give it a new name
+rem WinLibs with LLVM: Clang, LLD, the C++ library, debuggers and Ninja in one archive. For a newer one,
+rem take an x86_64 posix-seh UCRT LLVM .zip from https://github.com/brechtsanders/winlibs_mingw/releases
+rem with its SHA256, and give it a new name
 :FindCompiler
-set "Name=winlibs-gcc-16.2.0-ucrt-r3"
-if exist "%ToolchainRoot%\%Name%\mingw64\bin\g++.exe" goto UseCompiler
+set "Name=winlibs-gcc-16.2.0-llvm-23.1.3-ucrt-r3"
+if exist "%ToolchainRoot%\%Name%\mingw64\bin\clang++.exe" goto UseCompiler
 call :HasCompiler && exit /b 0
-call :Download %Name% "the C++ compiler, about 270 MB" SHA256 3c69305081e4a647144339a936244fcf7d3d9e558319e1ad7be2cd2886d4b6a1 "https://github.com/brechtsanders/winlibs_mingw/releases/download/16.2.0posix-23.1.3-14.0.0-ucrt-r3/winlibs-x86_64-posix-seh-gcc-16.2.0-mingw-w64ucrt-14.0.0-r3.zip" || exit /b 1
+call :Download %Name% "the C++ compiler, about 400 MB" SHA256 1f04e482797dc5f71fe2875cf2b743bfb9f5fd1de0955fdd3118438c0432ba5f "https://github.com/brechtsanders/winlibs_mingw/releases/download/16.2.0posix-23.1.3-14.0.0-ucrt-r3/winlibs-x86_64-posix-seh-gcc-16.2.0-llvm-23.1.3-mingw-w64ucrt-14.0.0-r3.zip" || exit /b 1
 :UseCompiler
 set "PATH=%ToolchainRoot%\%Name%\mingw64\bin;%PATH%"
 exit /b 0
 
-rem Succeeds when g++ 16.2 or newer and ninja are on PATH
+rem Succeeds when clang++ 23 or newer, ld.lld, llvm-ar and ninja are on PATH
 :HasCompiler
-where g++ >nul 2>nul || exit /b 1
+where clang++ >nul 2>nul || exit /b 1
+where ld.lld >nul 2>nul || exit /b 1
+where llvm-ar >nul 2>nul || exit /b 1
 where ninja >nul 2>nul || exit /b 1
-for /f "tokens=1,2 delims=." %%A in ('g++ -dumpfullversion 2^>nul') do (
-    if %%A GTR 16 exit /b 0
-    if %%A EQU 16 if %%B GEQ 2 exit /b 0
+for /f "tokens=1 delims=." %%A in ('clang++ -dumpversion 2^>nul') do (
+    if %%A GEQ 23 exit /b 0
 )
 exit /b 1
 

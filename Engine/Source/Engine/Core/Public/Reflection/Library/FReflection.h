@@ -13,14 +13,37 @@
 #include "Templates/Utility.h"
 
 #include <type_traits>
+#include <utility>
 
-// Reads types at compile time with C++26 reflection and builds each description once
+// One type's description while the build's table fills it in
+class FMemberList final
+{
+public: // Functions
+    explicit FMemberList(FStructInfo& InInfo)
+        : Info(InInfo)
+    {
+    }
+
+private: // Variables
+    friend class FReflection;
+
+    /** The description being filled in */
+    FStructInfo& Info;
+
+    /** The edit condition of each property, in order */
+    TArray<FString> Conditions;
+
+    /** The list storage of the last property added, when it is a list */
+    FListInfo* LastList = nullptr;
+};
+
+// Describes reflected types from the tables the build writes, each once
 class FReflection final
 {
 public: // Functions
     FReflection() = delete;
 
-    /** The description of Type, built at the first call. Empty when the compiler has no reflection */
+    /** The description of Type, built at the first call */
     template <typename Type>
     [[nodiscard]] static const FStructInfo& GetStruct()
     {
@@ -28,31 +51,12 @@ public: // Functions
         return Info;
     }
 
-    /** The enum EnumType's description: its values and names; empty without compiler reflection */
+    /** The enum EnumType's description: its values and names */
     template <typename EnumType>
     [[nodiscard]] static const FEnumInfo& GetEnum()
     {
         static const FEnumInfo Info = DescribeEnum<EnumType>();
         return Info;
-    }
-
-    /** True when Type, or a class it derives from, has at least one MPROPERTY */
-    template <typename Type>
-    [[nodiscard]] static consteval bool IsReflected()
-    {
-#if ENGINE_WITH_REFLECTION
-        if constexpr (std::is_class_v<Type>)
-        {
-            for (const std::meta::info Member : GetMembers(^^Type))
-            {
-                if (!std::meta::annotations_of_with_type(Member, ^^FPropertySpecifiers::FProperty).empty())
-                {
-                    return true;
-                }
-            }
-        }
-#endif
-        return false;
     }
 
     /** A property's name for people: "MaxHealth" becomes "Max Health" */
@@ -125,29 +129,56 @@ public: // Functions
     }
 
 private:
-#if ENGINE_WITH_REFLECTION
-    /** The data members of Type, with those of its base classes first */
-    [[nodiscard]] static consteval std::vector<std::meta::info> GetMembers(std::meta::info Type)
-    {
-        std::vector<std::meta::info> Members;
-        for (const std::meta::info Base : std::meta::bases_of(Type, std::meta::access_context::unchecked()))
-        {
-            for (const std::meta::info Member : GetMembers(std::meta::type_of(Base)))
-            {
-                Members.push_back(Member);
-            }
-        }
-        for (const std::meta::info Member : std::meta::nonstatic_data_members_of(Type, std::meta::access_context::unchecked()))
-        {
-            Members.push_back(Member);
-        }
-        return Members;
-    }
-#endif
+    template <typename, typename, auto>
+    friend struct TReflectedMember;
 
-    /** Builds the description of Type from its annotations */
+    /** Builds the description of Type from the build's table */
     template <typename Type>
     [[nodiscard]] static FStructInfo Describe();
+
+    /** The build's table of Type: its name and properties; a link error names a type with none */
+    template <typename Type>
+    static void DescribeMembers(FMemberList& List);
+
+    /** The build's table of the enum EnumType: its values' names and values */
+    template <typename EnumType>
+    static void DescribeEnumerators(FEnumInfo& Info);
+
+    /** Adds the property Member of Type, with what its value type says */
+    template <typename Type, auto Member>
+    [[nodiscard]] static FPropertyInfo& AddProperty(FMemberList& List);
+
+    /** Gives the type its name and what its MSTRUCT says */
+    template <typename... SpecifierTypes>
+    static void SetType(FMemberList& List, FStringView Name, const SpecifierTypes&... Specifiers)
+    {
+        SetTypeName(List, Name);
+        (ApplyTypeSpecifier(List, Specifiers), ...);
+    }
+
+    /** Gives Property its name, its place in the code and what its MPROPERTY says */
+    template <typename... SpecifierTypes>
+    static void SetProperty(FMemberList& List, FPropertyInfo& Property, FStringView Name, FStringView File, int32 Line, const SpecifierTypes&... Specifiers)
+    {
+        BeginProperty(List, Property, Name, File, Line);
+        (ApplySpecifier(List, Property, Specifiers), ...);
+        EndProperty(List, Property);
+    }
+
+    /** Names the type; its display name follows unless a specifier gives one */
+    static void SetTypeName(FMemberList& List, FStringView Name);
+
+    /** Applies a type's specifier; only DisplayName matters to a type */
+    static void ApplyTypeSpecifier(FMemberList& List, const FPropertySpecifier& Specifier);
+
+    /** Starts the facts of Property */
+    static void BeginProperty(FMemberList& List, FPropertyInfo& Property, FStringView Name, FStringView File, int32 Line);
+
+    /** Applies one specifier to Property */
+    static void ApplySpecifier(FMemberList& List, FPropertyInfo& Property, const FPropertySpecifier& Specifier);
+
+    /** Ends the facts of Property: its display name, its edit condition and a list's element */
+    static void EndProperty(FMemberList& List, FPropertyInfo& Property);
 
     /** Fills in what Property holds and how to compare and copy it, for a value of ValueType */
     template <typename ValueType>
@@ -160,11 +191,7 @@ private:
     template <typename ValueType>
     [[nodiscard]] static consteval bool IsList()
     {
-#if ENGINE_WITH_REFLECTION
-        return std::meta::has_template_arguments(std::meta::dealias(^^ValueType)) && std::meta::template_of(std::meta::dealias(^^ValueType)) == ^^TArray;
-#else
-        return false;
-#endif
+        return TListOf<ValueType>::bList;
     }
 
     /** The address of a list element, which is its own value */
@@ -268,17 +295,7 @@ private:
     [[nodiscard]] static FEnumInfo DescribeEnum()
     {
         FEnumInfo Info;
-#if ENGINE_WITH_REFLECTION
-        Info.Name = FString(FStringView(std::define_static_string(std::meta::identifier_of(^^EnumType))));
-        template for (constexpr std::meta::info Enumerator : std::define_static_array(std::meta::enumerators_of(^^EnumType)))
-        {
-            if constexpr (std::meta::identifier_of(Enumerator) != "Count")
-            {
-                Info.Names.Add(FString(FStringView(std::define_static_string(std::meta::identifier_of(Enumerator)))));
-                Info.Values.Add(static_cast<int64>([:Enumerator:]));
-            }
-        }
-#endif
+        DescribeEnumerators<EnumType>(Info);
         for (const FString& Name : Info.Names)
         {
             Info.DisplayNames.Add(SpaceWords(Name));
@@ -323,135 +340,73 @@ private:
     /** Adds spaces where a name's words begin: "MaxHealth" becomes "Max Health" */
     [[nodiscard]] static FString SpaceWords(FStringView Name);
 
-#if ENGINE_WITH_REFLECTION
     /** The address of Member in Object, an instance of Type */
-    template <typename Type, std::meta::info Member>
+    template <typename Type, auto Member>
     [[nodiscard]] static void* GetMemberAddress(void* Object)
     {
-        return &(static_cast<Type*>(Object)->[:Member:]);
+        return &(static_cast<Type*>(Object)->*Member);
     }
 
     /** The element description and functions of the list Member of Type, made once */
-    template <typename Type, std::meta::info Member>
+    template <typename Type, auto Member>
     [[nodiscard]] static FListInfo& GetListStorage()
     {
         static FListInfo List;
         return List;
     }
+};
 
-    /** The text of Entity's text specifier of Type, or empty */
-    template <std::meta::info Entity, FPropertySpecifiers::ETextType Type>
-    [[nodiscard]] static FString GetText()
+// Gives the build's tables Member of Type, which may be private: an explicit instantiation may name it
+template <typename TagType, typename Type, auto Member>
+struct TReflectedMember final
+{
+    friend FPropertyInfo& ReachMember(TagType, FMemberList& List)
     {
-        FString Text;
-        template for (constexpr std::meta::info Annotation : std::define_static_array(std::meta::annotations_of_with_type(Entity, ^^FPropertySpecifiers::FText)))
-        {
-            constexpr FPropertySpecifiers::FText Specifier = std::meta::extract<FPropertySpecifiers::FText>(Annotation);
-            if constexpr (Specifier.Type == Type)
-            {
-                Text = FString(FStringView(Specifier.Value));
-            }
-        }
-        return Text;
+        return FReflection::AddProperty<Type, Member>(List);
     }
-#endif
 };
 
 template <typename Type>
 FStructInfo FReflection::Describe()
 {
     FStructInfo Info;
-    TArray<FString> Conditions;
-#if ENGINE_WITH_REFLECTION
     static const Type Defaults = Type();
     Info.Defaults = &Defaults;
     Info.WithNew = &RunOnNew<Type>;
     Info.MakeNew = &MakeNewObject<Type>;
     Info.Destroy = &DestroyObject<Type>;
-    Info.Name = FString(FStringView(std::define_static_string(std::meta::identifier_of(^^Type))));
-    const FString TypeDisplayName = GetText<^^Type, FPropertySpecifiers::ETextType::DisplayName>();
-    Info.DisplayName = TypeDisplayName.IsEmpty() ? MakeTypeDisplayName(Info.Name) : TypeDisplayName;
-
-    template for (constexpr std::meta::info Member : std::define_static_array(GetMembers(^^Type)))
-    {
-        if constexpr (!std::meta::annotations_of_with_type(Member, ^^FPropertySpecifiers::FProperty).empty())
-        {
-            using MemberType = typename[:std::meta::type_of(Member):];
-            FPropertyInfo Property;
-            DescribeValue<MemberType>(Property);
-
-            Property.Name = FString(FStringView(std::define_static_string(std::meta::identifier_of(Member))));
-            const FString MemberDisplayName = GetText<Member, FPropertySpecifiers::ETextType::DisplayName>();
-            Property.DisplayName = MemberDisplayName.IsEmpty() ? MakePropertyDisplayName(Property.Name, Property.Type == EPropertyType::Bool) : MemberDisplayName;
-            Property.Category = GetText<Member, FPropertySpecifiers::ETextType::Category>();
-            Property.Tooltip = GetText<Member, FPropertySpecifiers::ETextType::Tooltip>();
-            Property.Redirect = GetText<Member, FPropertySpecifiers::ETextType::Redirect>();
-            Property.Units = GetText<Member, FPropertySpecifiers::ETextType::Units>();
-            Property.MeshPartOf = GetText<Member, FPropertySpecifiers::ETextType::MeshPartOf>();
-            Conditions.Add(GetText<Member, FPropertySpecifiers::ETextType::EditCondition>());
-            if (const FString AssetType = GetText<Member, FPropertySpecifiers::ETextType::AssetType>(); !AssetType.IsEmpty())
-            {
-                Property.AssetType = AssetType;
-            }
-            constexpr std::source_location Location = std::meta::source_location_of(Member);
-            Property.SourceFile = FString(FStringView(Location.file_name()));
-            Property.SourceLine = static_cast<int32>(Location.line());
-
-            constexpr bool bEditable = !std::meta::annotations_of_with_type(Member, ^^FPropertySpecifiers::FEditAnywhere).empty();
-            constexpr bool bVisible = bEditable || !std::meta::annotations_of_with_type(Member, ^^FPropertySpecifiers::FVisibleAnywhere).empty();
-            constexpr bool bTransient = !std::meta::annotations_of_with_type(Member, ^^FPropertySpecifiers::FTransient).empty();
-            constexpr bool bSaveGame = !std::meta::annotations_of_with_type(Member, ^^FPropertySpecifiers::FSaveGame).empty();
-            Property.bEditable = bEditable;
-            Property.bVisible = bVisible;
-            Property.bTransient = bTransient;
-            Property.bSaveGame = bSaveGame;
-            constexpr bool bSetting = !std::meta::annotations_of_with_type(Member, ^^FPropertySpecifiers::FSetting).empty();
-            constexpr bool bCheat = !std::meta::annotations_of_with_type(Member, ^^FPropertySpecifiers::FCheat).empty();
-            constexpr bool bReadAtStart = !std::meta::annotations_of_with_type(Member, ^^FPropertySpecifiers::FReadAtStart).empty();
-            Property.bSetting = bSetting;
-            Property.bCheat = bCheat;
-            Property.bReadAtStart = bReadAtStart;
-
-            template for (constexpr std::meta::info Annotation : std::define_static_array(std::meta::annotations_of_with_type(Member, ^^FPropertySpecifiers::FLimit)))
-            {
-                constexpr FPropertySpecifiers::FLimit Limit = std::meta::extract<FPropertySpecifiers::FLimit>(Annotation);
-                (Limit.bMax ? Property.ClampMax : Property.ClampMin) = Limit.Value;
-            }
-            Property.GetAddress = &GetMemberAddress<Type, Member>;
-
-            // A list's element shows and checks its values as the member says
-            if constexpr (IsList<MemberType>())
-            {
-                using ElementType = typename[:std::meta::template_arguments_of(std::meta::dealias(^^MemberType))[0]:];
-                static_assert(!IsList<ElementType>(), "A list of lists cannot be a property. Put the inner list in a struct.");
-                FListInfo& List = GetListStorage<Type, Member>();
-                DescribeValue<ElementType>(List.Element);
-                List.Element.Name = Property.Name;
-                List.Element.DisplayName = Property.DisplayName;
-                List.Element.Units = Property.Units;
-                List.Element.ClampMin = Property.ClampMin;
-                List.Element.ClampMax = Property.ClampMax;
-                List.Element.bEditable = Property.bEditable;
-                List.Element.bVisible = Property.bVisible;
-                if (!Property.AssetType.IsEmpty())
-                {
-                    List.Element.AssetType = Property.AssetType;
-                }
-                Property.AssetType = List.Element.AssetType;
-                List.Element.GetAddress = &GetSelf;
-                List.GetNum = &GetListNum<ElementType>;
-                List.GetElement = &GetListElement<ElementType>;
-                List.SetNum = &SetListNum<ElementType>;
-                List.MoveElement = &MoveListElement<ElementType>;
-                Property.List = &List;
-                Property.AreValuesEqual = &AreListsEqual<ElementType>;
-            }
-            Info.Properties.Add(MoveTemp(Property));
-        }
-    }
-#endif
-    ResolveConditions(Info, Conditions);
+    FMemberList List(Info);
+    DescribeMembers<Type>(List);
+    ResolveConditions(Info, List.Conditions);
     return Info;
+}
+
+template <typename Type, auto Member>
+FPropertyInfo& FReflection::AddProperty(FMemberList& List)
+{
+    using MemberType = std::remove_cvref_t<decltype(std::declval<Type&>().*Member)>;
+    FPropertyInfo& Property = List.Info.Properties.Emplace();
+    DescribeValue<MemberType>(Property);
+    Property.GetAddress = &GetMemberAddress<Type, Member>;
+    List.LastList = nullptr;
+
+    // A list's element shows and checks its values as the member says
+    if constexpr (IsList<MemberType>())
+    {
+        using ElementType = typename TListOf<MemberType>::ElementType;
+        static_assert(!IsList<ElementType>(), "A list of lists cannot be a property. Put the inner list in a struct.");
+        FListInfo& ListInfo = GetListStorage<Type, Member>();
+        DescribeValue<ElementType>(ListInfo.Element);
+        ListInfo.Element.GetAddress = &GetSelf;
+        ListInfo.GetNum = &GetListNum<ElementType>;
+        ListInfo.GetElement = &GetListElement<ElementType>;
+        ListInfo.SetNum = &SetListNum<ElementType>;
+        ListInfo.MoveElement = &MoveListElement<ElementType>;
+        Property.List = &ListInfo;
+        Property.AreValuesEqual = &AreListsEqual<ElementType>;
+        List.LastList = &ListInfo;
+    }
+    return Property;
 }
 
 template <typename ValueType>
@@ -490,7 +445,6 @@ void FReflection::DescribeValue(FPropertyInfo& Property)
     }
     else
     {
-        static_assert(IsReflected<ValueType>(), "MPROPERTY is on a member whose type reflection cannot show or save. Use a value type with a TPropertyType, an enum, a struct with properties of its own, or a TArray of one of these.");
         Property.Type = EPropertyType::Struct;
         Property.Struct = &GetStruct<ValueType>();
     }

@@ -166,11 +166,11 @@ TEST_CASE("Binary data that is cut short or damaged fails to read")
     CHECK(Short.GetRest().Num() == 2);
 }
 
-TEST_CASE("A type's layout hash is the same each time and differs between types")
+TEST_CASE("A type's layout hash is the same each time, differs between types, and keeps a renamed member's bytes")
 {
     static constexpr uint64 Point = FBinary::HashLayout<FBinaryTestPoint>();
     CHECK(Point == FBinary::HashLayout<FBinaryTestPoint>());
-    CHECK(Point != FBinary::HashLayout<FBinaryTestRenamedPoint>());
+    CHECK(Point == FBinary::HashLayout<FBinaryTestRenamedPoint>());
     CHECK(Point != FBinary::HashLayout<FBinaryTestRetypedPoint>());
     CHECK(FBinary::HashLayout<TArray<FBinaryTestPoint>>() != Point);
     CHECK(FBinary::HashLayout<FBinaryTestValue>() != FBinary::HashLayout<FBinaryTestPart>());

@@ -65,7 +65,7 @@ public: // Functions
     /** Scrolls the row by Wheel notches and to tab Active; returns how much of Room the tabs fill */
     static float ScrollTabs(class MEditor& Editor, TArrayView<const float> Widths, int32 Active, float Room, float Wheel);
 
-    /** The configuration and the compiler that built this editor, such as "Debug · GCC 16.2" */
+    /** The configuration and the compiler that built this editor, such as "Debug · Clang 23.1" */
     [[nodiscard]] static FString GetBuildText();
 
     /** Asks for the failed build's dialog in the next frame */

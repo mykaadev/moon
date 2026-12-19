@@ -157,11 +157,10 @@ static class Solution
             string Start(string Title, string Program) => $$"""
                         {
                             "name": "{{Title}}",
-                            "type": "cppdbg",
+                            "type": "cppvsdbg",
                             "request": "launch",
                             "program": "${workspaceFolder}/Binaries/Debug/{{Program}}.exe",
                             "cwd": "${workspaceFolder}",
-                            "MIMode": "gdb",
                             "preLaunchTask": "Build"
                         }
                 """.Replace("\r", "");

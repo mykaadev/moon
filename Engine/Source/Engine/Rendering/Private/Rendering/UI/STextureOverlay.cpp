@@ -78,12 +78,16 @@ TArray<FString> STextureOverlay::GetLines(TArrayView<const FResidentTexture> Tex
     for (int32 Index = 0; Index < Textures.Num() && Index < MaxRows; ++Index)
     {
         const FResidentTexture& Texture = Textures[Index];
-        const FString Name =
+        FString Name =
             Texture.Name.Len() > NameWidth ? FString::Format("...{}", Texture.Name.Right(NameWidth - 3)) : Texture.Name;
+        while (Name.Len() < NameWidth)
+        {
+            Name.AppendChar(' ');
+        }
         const FString Format =
             FString::Format("{} {}", FImages::GetFormatName(Texture.Format), Texture.bSrgb ? "sRGB" : "linear");
         const FString Size = FString::Format("{}x{}", Texture.Width, Texture.Height);
-        Lines.Add(FString::Format("{:<{}} {:<12} {:<11} {:>2} mips {:>7.2f} MB", Name, NameWidth, Format, Size,
+        Lines.Add(FString::Format("{} {:<12} {:<11} {:>2} mips {:>7.2f} MB", Name, Format, Size,
             Texture.MipCount, static_cast<double>(Texture.Bytes) / Megabyte));
     }
     if (Textures.Num() > MaxRows)

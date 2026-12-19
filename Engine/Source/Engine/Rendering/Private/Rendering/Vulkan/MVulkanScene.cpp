@@ -491,11 +491,8 @@ void MVulkanScene::ReleaseUnused(TMap<uint64, Type>& Held, uint64 KeptFrames, ui
 template <typename Type>
 void MVulkanScene::ReleaseMembers(Type& Held)
 {
-    template for (constexpr std::meta::info Member : std::define_static_array(
-                      std::meta::nonstatic_data_members_of(^^Type, std::meta::access_context::unchecked())))
-    {
-        Release(Held.[:Member:]);
-    }
+    auto& [... Members] = Held;
+    (Release(Members), ...);
 }
 
 template <typename Type>

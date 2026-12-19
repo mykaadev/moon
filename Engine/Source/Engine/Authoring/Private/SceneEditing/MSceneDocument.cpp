@@ -8,19 +8,12 @@
 #include "FileSystem/Library/FPath.h"
 #include "Prefabs/MPrefabLibrary.h"
 #include "Reflection/Library/FPropertyText.h"
+#include "SceneEditing/Data/FSceneDocumentObjectName.h"
 #include "Scenes/Library/FScene.h"
 #include "World/FWorldAssetTypes.h"
 
 /** The most objects that a refused save names */
 static constexpr int32 MaxListedConflicts = 6;
-
-// The name in an object file's [Object] table
-struct FSceneDocumentObjectName final
-{
-    /** The entity's name */
-    MPROPERTY()
-    FString Name;
-};
 
 MSceneDocument::MSceneDocument(MTransactions& InTransactions, const MComponentRegistry& InTypes,
     FStringView InContentDirectory, MPrefabLibrary* InPrefabs)
