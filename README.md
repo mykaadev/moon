@@ -113,8 +113,8 @@ Engine\Build.bat --project Projects\Sandbox --run
 | 🌔 [**Technical**](https://mykaadev.github.io/moon/technical/) | How each part of the engine works, to look things up |
 
 ## 🧭 Where moon is now
-moon is young and changes fast. That is the fun part, and it also means:
-- A change can sometimes break a project. The guides always follow the newest version.
+moon is still young, and it grows fast. That is the fun part, and it also means:
+- Things change often, and each week brings something new. The guides always follow the newest version.
 - Only Windows works for now. Linux comes later.
 - The [commits](https://github.com/mykaadev/moon/commits/main) and [issues](https://github.com/mykaadev/moon/issues) show what is being made right now.
 
