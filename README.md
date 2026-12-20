@@ -3,7 +3,7 @@
   <a href="https://mykaadev.github.io/moon/"><img src="Engine/Docs/Images/Banner.jpg" alt="moon" width="400"></a>
 </h1>
 
-<h4 align="center">A handmade game engine for 2D and 3D games, built in the open</h4>
+<h4 align="center">A game engine for 2D and 3D games, built in the open</h4>
 
 <div align="center">
     <a href="https://github.com/mykaadev/moon/commits/main"><img src="https://img.shields.io/github/last-commit/mykaadev/moon?style=plastic&logo=github&logoColor=white" alt="GitHub Last Commit"></a>
