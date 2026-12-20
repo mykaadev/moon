@@ -28,7 +28,7 @@
 </div>
 
 ## 🌙 What is moon
-moon is an indie game engine, made by one developer and shared with everyone who wants to make games with it. It has its own editor, renderer and physics, and it grows a little every day.
+moon is game engine, made with love and shared with everyone who wants to make games with it. It has its own editor, renderer and physics, and it grows a little every day.
 
 You build your game in the editor: scenes, sprites, lights, sound and screens. When you want more, you write a small C++ behavior, press `Ctrl Alt R`, and the editor builds it and opens again where you were.
 
