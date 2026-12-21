@@ -47,6 +47,9 @@ public static const uint DebugUploaded = 13;
 // Each placed mesh by whether the camera saw it last or the second pass found it
 public static const uint DebugOcclusion = 14;
 
+// How many point and spot lights reach each pixel's cell of the light grid
+public static const uint DebugLightCells = 15;
+
 // Where a pixel lies in the sun's shadow, as the shadow region ramp numbers it
 public static const uint ShadowNone = 0;
 
@@ -102,6 +105,10 @@ public struct FDebugPixel
 
     // Whether occlusion culling's second pass drew it
     public bool bSecondPass;
+
+    // How many lights its cell of the light grid names, and whether that is all it can
+    public uint LightCount;
+    public bool bLightsFull;
 };
 
 // A color of its own for Value, bright enough to read against its neighbors' colors
@@ -120,6 +127,16 @@ public float3 HashColor(uint Value)
 float3 Highlight(bool bShown, FDebugPixel Pixel, float4 Ramp[8])
 {
     return (bShown ? Ramp[0].rgb : float3(sqrt(Luminance(Pixel.BaseColor)) * 0.6)) * Pixel.Shade;
+}
+
+// The ramp's color for Count lights, one color per doubling and the last for a full cell
+float3 LightCellColor(uint Count, bool bFull, float4 Ramp[8])
+{
+    if (Count == 0)
+    {
+        return NoValue;
+    }
+    return Ramp[bFull ? 7 : min(uint(firstbithigh(Count)), 6)].rgb;
 }
 
 // The color of Pixel in the view Mode, which may draw with the colors of Ramp
@@ -151,6 +168,8 @@ public float3 DebugColor(uint Mode, FDebugPixel Pixel, float4 Ramp[8])
         return Highlight(Pixel.bUploaded, Pixel, Ramp);
     case DebugOcclusion:
         return Ramp[Pixel.bSecondPass ? 1 : 0].rgb * Pixel.Shade;
+    case DebugLightCells:
+        return LightCellColor(Pixel.LightCount, Pixel.bLightsFull, Ramp) * Pixel.Shade;
     default:
         return float3(1.0, 0.0, 1.0);
     }

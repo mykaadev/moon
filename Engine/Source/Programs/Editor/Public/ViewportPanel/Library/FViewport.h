@@ -93,6 +93,9 @@ public: // Functions
         Data.Space = Data.Space == EGizmoSpace::Local ? EGizmoSpace::World : EGizmoSpace::Local;
     }
 
+    /** True while a press on the picture is for the game: it runs in view, and its mouse is not freed */
+    [[nodiscard]] static bool IsMouseForGame(class MEditor& Editor);
+
 private:
     /** The entity under the picture pixel Screen; bWait reads unloaded mesh triangles from disk */
     [[nodiscard]] static MEntity Pick(

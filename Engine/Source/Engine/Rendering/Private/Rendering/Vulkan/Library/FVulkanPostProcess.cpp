@@ -102,11 +102,67 @@ void FVulkanPostProcess::RecordBloom(FVulkanScenePass& Pass)
     }
 }
 
+void FVulkanPostProcess::RecordPostProcesses(FVulkanScenePass& Pass)
+{
+    const int32 Count = CountPostProcesses(Pass);
+    if (Count == 0)
+    {
+        return;
+    }
+    const VkCommandBuffer Commands = Pass.Commands;
+    FVulkanSceneImages& Images = *Pass.Images;
+    const MGpuZone Zone(*Pass.Frames, Commands, "GPU.PostProcess");
+    ReservePost(*Pass.Device, Images);
+
+    // The tonemapped picture first; then each pass reads the last picture and writes the other image
+    FVulkanBarriers::Use(Commands, Pass.Frame, FGpuAccess(*Images.Post[0], EGpuUse::ColorTarget));
+    FVulkanSceneDraws::DrawOver(Pass, *Images.Post[0], EScenePipeline::TonemapImage, GetTonemapConstants(Pass), false);
+    int32 Done = 0;
+    for (const FPostProcessRun& Run : Pass.Scene->View.PostProcesses)
+    {
+        if (!HasPipeline(Pass, Run))
+        {
+            continue;
+        }
+        FVulkanImage& Source = *Images.Post[Done % 2];
+        FVulkanImage& Target = *Images.Post[(Done + 1) % 2];
+        const FGpuAccess Used[] = {FGpuAccess(Source, EGpuUse::ShaderRead), FGpuAccess(Target, EGpuUse::ColorTarget)};
+        FVulkanBarriers::Use(Commands, Pass.Frame, Used);
+        FPostProcessConstants Constants;
+        Constants.Input.Texture = Source.TextureIndex;
+        Constants.Input.Frame = static_cast<uint32>(Pass.Frame);
+        Constants.Input.Size =
+            FVector2(static_cast<float>(Source.Extent.width), static_cast<float>(Source.Extent.height));
+        Constants.Parameters = Run.Parameters;
+        FVulkanSceneDraws::DrawPostProcess(Pass, Target, Run.Pass, Constants);
+        ++Done;
+    }
+    FVulkanBarriers::Use(Commands, Pass.Frame, FGpuAccess(*Images.Post[Done % 2], EGpuUse::ShaderRead));
+}
+
 void FVulkanPostProcess::DrawTonemap(FVulkanScenePass& Pass)
+{
+    const FVulkanSceneImages& Images = *Pass.Images;
+    FVulkanSceneDraws::SetSceneViewport(Pass);
+
+    // With post processes, their last picture is already tonemapped
+    if (const int32 Count = CountPostProcesses(Pass); Count > 0 && Images.Post[Count % 2].IsValid())
+    {
+        const FVulkanImage& Last = *Images.Post[Count % 2];
+        FPostProcessInput Input;
+        Input.Texture = Last.TextureIndex;
+        Input.Frame = static_cast<uint32>(Pass.Frame);
+        Input.Size = FVector2(static_cast<float>(Last.Extent.width), static_cast<float>(Last.Extent.height));
+        FVulkanSceneDraws::Draw(Pass, EScenePipeline::PostComposite, Input);
+        return;
+    }
+    FVulkanSceneDraws::Draw(Pass, EScenePipeline::Tonemap, GetTonemapConstants(Pass));
+}
+
+FTonemapConstants FVulkanPostProcess::GetTonemapConstants(const FVulkanScenePass& Pass)
 {
     const FDrawScene& Scene = *Pass.Scene;
     const FVulkanSceneImages& Images = *Pass.Images;
-    FVulkanSceneDraws::SetSceneViewport(Pass);
     const bool bBloom = HasBloom(Scene) && !Images.Bloom.IsEmpty();
     FTonemapConstants Constants;
     Constants.Exposure = Pass.State->Exposure->Address;
@@ -116,7 +172,38 @@ void FVulkanPostProcess::DrawTonemap(FVulkanScenePass& Pass)
     Constants.BloomLevels = static_cast<uint32>(Images.Bloom.Num());
     Constants.BloomIntensity = FMath::Clamp(Scene.View.BloomIntensity, 0.0f, 1.0f);
     Constants.ViewMode = GetTonemapMode(Scene.View.ViewMode);
-    FVulkanSceneDraws::Draw(Pass, EScenePipeline::Tonemap, Constants);
+    return Constants;
+}
+
+int32 FVulkanPostProcess::CountPostProcesses(const FVulkanScenePass& Pass)
+{
+    const FSceneView& View = Pass.Scene->View;
+    if (View.ViewMode != ESceneViewMode::Lit)
+    {
+        return 0;
+    }
+    int32 Count = 0;
+    for (const FPostProcessRun& Run : View.PostProcesses)
+    {
+        Count += HasPipeline(Pass, Run) ? 1 : 0;
+    }
+    return Count;
+}
+
+bool FVulkanPostProcess::HasPipeline(const FVulkanScenePass& Pass, const FPostProcessRun& Run)
+{
+    return Run.Pass >= 0 && Run.Pass < Pass.Pipelines->GetPostProcessCount();
+}
+
+void FVulkanPostProcess::ReservePost(MVulkanDevice& Device, FVulkanSceneImages& Images)
+{
+    for (TUniquePtr<FVulkanImage>& Picture : Images.Post)
+    {
+        if (!Picture.IsValid())
+        {
+            Picture = Device.MakeTarget(Images.Light->Extent, MVulkanFrames::ColorFormat, "Post process");
+        }
+    }
 }
 
 void FVulkanPostProcess::ReadProbe(MVulkanDevice& Device, FVulkanViewSlot& InFlight, TOptional<FLightProbe>& OutProbe)
@@ -165,6 +252,7 @@ ETonemapMode FVulkanPostProcess::GetTonemapMode(ESceneViewMode Mode)
     case ESceneViewMode::Lod:
     case ESceneViewMode::Uploaded:
     case ESceneViewMode::Occlusion:
+    case ESceneViewMode::LightCells:
         return ETonemapMode::Display;
     }
     return ETonemapMode::Lit;

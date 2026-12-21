@@ -1,0 +1,64 @@
+# The brushes of the Terrain panel sculpt the ground in the viewport. A stroke is one step to undo, and Esc takes it back
+scene.new
+view.perspective
+entity.create --name=TrialGround --location=[0, 0, 0]
+component.add --entity=TrialGround --component=Terrain
+property.set --entity=TrialGround --path=Terrain.Size --value=[4000, 4000]
+panel.show Scene.Terrain
+select TrialGround
+script.wait --frames=10
+view.focus
+script.wait --frames=100
+# While sculpting is off, the left button leaves the ground alone
+script.mouse --panel=Scene.Viewport --at=650,360 --do=move
+script.wait --frames=3
+script.mouse --panel=Scene.Viewport --at=650,360 --do=down
+script.wait --frames=20
+script.mouse --panel=Scene.Viewport --at=650,360 --do=up
+script.wait --frames=3
+script.expect --asset=Terrain/TrialGround Sculpt --missing
+select TrialGround
+# The first stroke makes the file that keeps it
+terrain.brush --kind=Raise --radius=500 --strength=1
+terrain.sculpt --on=true
+script.mouse --panel=Scene.Viewport --at=650,360 --do=down
+script.wait --frames=200
+script.mouse --panel=Scene.Viewport --at=600,350 --do=move
+script.wait --frames=20
+script.mouse --panel=Scene.Viewport --at=600,350 --do=up
+script.wait --frames=6
+script.expect --asset=Terrain/TrialGround Sculpt --holds=SLCT
+script.expect --selected=TrialGround
+capture.screenshot --file=SculptTerrain/Raised.png --panel=window
+edit.undo
+script.wait --frames=6
+script.expect --asset=Terrain/TrialGround Sculpt --holds=SLCT --missing
+edit.redo
+script.wait --frames=6
+script.expect --asset=Terrain/TrialGround Sculpt --holds=SLCT
+edit.undo
+script.wait --frames=6
+# Esc takes back the stroke going on, and the next one still works
+script.mouse --panel=Scene.Viewport --at=650,360 --do=down
+script.wait --frames=30
+script.key Escape
+script.wait --frames=6
+script.mouse --panel=Scene.Viewport --at=650,360 --do=up
+script.wait --frames=6
+# Every brush works on its own, from a command too
+terrain.stroke --entity=TrialGround --from=0,-800 --to=0,800 --time=1
+script.expect --asset=Terrain/TrialGround Sculpt --holds=SLCT
+script.expect --asset=Terrain/TrialGround Sculpt_2 --missing
+terrain.brush --kind=Noise --bumps=300
+terrain.stroke --entity=TrialGround --from=600,0 --time=1
+terrain.brush --kind=Flatten
+terrain.stroke --entity=TrialGround --from=-800,0 --to=800,0 --time=1
+terrain.brush --kind=Smooth
+terrain.stroke --entity=TrialGround --from=600,0 --time=1
+terrain.brush --kind=Lower --radius=300
+terrain.stroke --entity=TrialGround --from=-1000,-1000 --to=-1000,1000 --time=1
+script.wait --frames=30
+capture.screenshot --file=SculptTerrain/Brushes.png --panel=window
+terrain.sculpt --on=false
+asset.delete Terrain/TrialGround Sculpt --force
+script.wait --frames=6

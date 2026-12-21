@@ -4,6 +4,7 @@ import Common;
 import DebugViews;
 import GridPattern;
 import Instance;
+import LightGrid;
 import Lighting;
 
 struct FMeshConstants
@@ -317,6 +318,8 @@ FDebugPixel MakeDebugPixel(FVertexOutput Input, FSurface Surface, uint Mode)
         Pixel.MipLevel = WrappedTextures[NonUniformResourceIndex(Material.BaseColorTexture)]
                              .CalculateLevelOfDetail(Coordinate);
     }
+    Pixel.LightCount = FindLights(Draw.Scene.LightGrid, Input.WorldPosition).y;
+    Pixel.bLightsFull = Pixel.LightCount >= Draw.Scene.LightGrid.MaxCellLights;
     Pixel.Cascade = NoCascade;
     Pixel.Region = ShadowNone;
     if (Mode == DebugShadowCascades || Mode == DebugShadowRegions)

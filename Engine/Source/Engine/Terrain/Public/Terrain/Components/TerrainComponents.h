@@ -4,6 +4,7 @@
 #include "Assets/FAssetsAssetTypes.h"
 #include "CoreMinimal.h"
 #include "Meshes/MeshesTypes.h"
+#include "Terrain/FTerrainAssetTypes.h"
 
 // A flat area under a terrain that cuts away ground inside it
 struct MSTRUCT(DisplayName("Area")) FAreaComponent final
@@ -17,14 +18,25 @@ struct MSTRUCT(DisplayName("Area")) FAreaComponent final
     float Length = 0.0f;
 };
 
-// Ground from a 16-bit grayscale height image, centered on the entity
+// Ground to stand on, centered on the entity: a height image or flat, with what brushes changed on top
 struct MSTRUCT(DisplayName("Terrain")) FTerrainComponent final
 {
-    /** The heights, a 16-bit grayscale image */
+    /** The heights, a 16-bit grayscale image; empty for flat ground */
     MPROPERTY(EditAnywhere, AssetType(FAssetsAssetTypes::Texture),
         Tooltip("16-bit grayscale PNG. Its top row is the back edge (-X), its left column the right edge (+Y). Best "
-                "2^n + 1 pixels a side, such as 513"))
+                "2^n + 1 pixels a side, such as 513. Empty: flat ground"))
     FAssetId Heights;
+
+    /** What brushes changed, on top of the heights; empty for nothing */
+    MPROPERTY(EditAnywhere, AssetType(FTerrainAssetTypes::Sculpt),
+        Tooltip("What the brushes of the Terrain panel changed. The first stroke makes it"))
+    FAssetId Sculpt;
+
+    /** The samples along each side of ground without a height image; a sculpt keeps the number it began with */
+    MPROPERTY(EditAnywhere, ClampMin(5), ClampMax(4097),
+        Tooltip("How many points the ground has along each side when there is no height image. A sculpt keeps the "
+                "number it began with"))
+    int32 Resolution = 257;
 
     /** How far it reaches along X and Y, in centimeters */
     MPROPERTY(EditAnywhere, ClampMin(1.0f), Units("cm"))
@@ -39,6 +51,13 @@ struct MSTRUCT(DisplayName("Terrain")) FTerrainComponent final
         Tooltip("Cells along a chunk's side, a power of two. Larger chunks mean fewer draws, smaller ones a finer "
                 "choice of detail"))
     int32 ChunkQuads = 64;
+
+    /** The most pixels a chunk may stray in a large picture before its finer levels are in memory; 0 keeps all */
+    MPROPERTY(EditAnywhere, ClampMin(0.0f), Units("px"),
+        Tooltip("Chunks far from the camera leave out of memory the levels of detail that change a picture 2160 pixels "
+                "high by less than this. 1 looks the same as all of it. For large terrains. 0 keeps every level. "
+                "Collision always has the full shape"))
+    float DetailError = 0.0f;
 
     /** The material under the layers; empty for plain white */
     MPROPERTY(EditAnywhere, Category("Material"), AssetType(FAssetsAssetTypes::Material),

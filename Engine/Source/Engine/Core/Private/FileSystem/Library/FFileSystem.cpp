@@ -130,8 +130,8 @@ TResult<void> FFileSystem::WriteTextFile(FStringView Path, FStringView Text)
             return MakeError("Cannot create the directory of '{}': {}.", Path, Error.message());
         }
     }
-    std::filesystem::path Temporary = Target;
-    Temporary += FStdPathConversion::ToStdPath(FString::Format(".{}.tmp", FGuid::NewGuid()));
+    // Without the target's name, so that a path near the 260 characters of Windows still has room for it
+    const std::filesystem::path Temporary = Target.parent_path() / FStdPathConversion::ToStdPath(FString::Format("{}.tmp", FGuid::NewGuid()));
 
     {
         std::ofstream File(Temporary, std::ios::binary | std::ios::trunc);

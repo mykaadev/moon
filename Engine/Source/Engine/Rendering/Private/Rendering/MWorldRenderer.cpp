@@ -221,10 +221,15 @@ void MWorldRenderer::DrawBox(const FTransform& World, const FVector& Min, const 
 
 void MWorldRenderer::SendMesh(const FRenderMesh& Mesh)
 {
-    const TSharedPtr<MStaticMesh> Found = Assets.FindMesh(Mesh.Mesh);
+    // A mesh made in code is there at once, so one that replaces another leaves no gap
+    TSharedPtr<MStaticMesh> Found = Assets.FindMesh(Mesh.Mesh);
     if (!Found.IsValid())
     {
         Assets.RequestMesh(Mesh.Mesh);
+        Found = Assets.FindMesh(Mesh.Mesh);
+    }
+    if (!Found.IsValid())
+    {
         Renderer.RemoveInstance(InstanceScene, Mesh.Slot);
         Pending.Add(Mesh.Slot, Mesh);
         Lit.Remove(Mesh.Slot);

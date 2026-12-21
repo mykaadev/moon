@@ -3,7 +3,7 @@
 #include "CoreMinimal.h"
 #include "Rendering/Data/FDrawList.h"
 
-// Picks the point and spot lights a view draws, keeping the nearest to bound per-pixel cost
+// Picks the point and spot lights a view draws: those that reach it, nearest first
 class FLightCulling final
 {
 public: // Functions
@@ -17,5 +17,5 @@ public: // Functions
 
 public: // Variables
     /** The most lights one view draws */
-    static constexpr int32 MaxLights = 32;
+    static constexpr int32 MaxLights = 4096;
 };

@@ -148,6 +148,16 @@ void FVulkanSceneDraws::DrawOver(FVulkanScenePass& Pass, FVulkanImage& Target, E
     vkCmdEndRendering(Pass.Commands);
 }
 
+void FVulkanSceneDraws::DrawPostProcess(
+    FVulkanScenePass& Pass, FVulkanImage& Target, int32 Index, const FPostProcessConstants& Constants)
+{
+    BeginOver(Pass, Target, false);
+    Pass.Pipelines->BindPostProcess(Pass.Commands, Index);
+    Pass.Pipelines->PushConstants(Pass.Commands, Constants);
+    DrawBound(Pass, 3, 1);
+    vkCmdEndRendering(Pass.Commands);
+}
+
 void FVulkanSceneDraws::DrawBound(FVulkanScenePass& Pass, uint32 Corners, uint32 Instances)
 {
     vkCmdDraw(Pass.Commands, Corners, Instances, 0, 0);

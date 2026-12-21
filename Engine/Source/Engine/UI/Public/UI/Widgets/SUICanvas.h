@@ -66,6 +66,9 @@ public: // Functions
     /** The mouse position, in points from the top-left corner of the canvas */
     [[nodiscard]] FVector2 GetMousePosition() const;
 
+    /** Shares the mouse over the canvas, and the keys while a button holds it, with the game; call it every frame */
+    void ShareInput() const;
+
     /** Draws a texture from Min to Max, tinted and turned by Angle radians */
     void Image(uint64 TextureId, FVector2 Min, FVector2 Max, FColor Tint = FColor::White(), float Angle = 0.0f) const;
 

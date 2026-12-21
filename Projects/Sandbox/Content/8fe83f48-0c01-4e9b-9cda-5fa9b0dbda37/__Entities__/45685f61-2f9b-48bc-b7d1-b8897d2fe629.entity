@@ -1,0 +1,17 @@
+[Object]
+Id = "45685f61-2f9b-48bc-b7d1-b8897d2fe629"
+Name = "Camera"
+Format = 1
+Folder = "Setup"
+
+[Components.Transform]
+Local.Location = [-800, 0.0, 700]
+Local.Rotation = [0.0, 0.0871557, 0.0, 0.9961947]
+
+[Components.Camera]
+Projection = "Perspective"
+FieldOfView = 55.0
+Exposure.bAutomatic = false
+Exposure.ExposureValue = 4.0
+
+[Components.FreeCamera]

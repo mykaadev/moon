@@ -143,7 +143,10 @@ if (MBenchmark* const Benchmark = Application.GetBenchmark())
 | `Render.GpuDraws` | Draw calls for meshes |
 | `Render.SpriteBatches` | Draw calls for sprites |
 | `Render.InstancesUploaded` | Meshes that the CPU sent to the GPU |
+| `Render.Lights.Visible` | Lamps that reach into the views |
 | `Render.Lights.Dropped` | Lamps that are too many to draw |
+| `Render.Lights.MostInCell` | The most lamps in one cell of the light grid |
+| `Render.Lights.FullCells` | Cells with too many lamps, which leave some out |
 | `Render.TextureMemory` | Memory of the textures, in MB |
 
 ## Limits

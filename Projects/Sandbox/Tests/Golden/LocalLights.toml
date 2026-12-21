@@ -1,0 +1,8 @@
+# Point and spot lights over white cards: their falloff, their ends and the edges of the spots' cones
+[Golden]
+Scene = "b448029d-fdd5-49b0-b49b-939479325adb"
+Frames = 20
+Width = 640
+Height = 360
+Tolerance = 6
+MaxDifferentPercent = 0.2

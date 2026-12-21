@@ -56,6 +56,7 @@ The reports go into a new folder in `Saved/Benchmarks`.
 | `CullingAndLod/CrateField` | 10,000 crates and pillars and 1,000 spheres on a square of 400 m |
 | `CullingAndLod/OcclusionWall` | The same field, behind a wall |
 | `Input/Square` | A square that you move |
+| `Lights/LightField` | 1,024 point lights over 4,096 crates, seen from low above |
 | `Lights/LocalLights` | Point and spot lights |
 | `Lights/ManyLights` | 256 point lights |
 | `Lights/SkyLight` | The sky light |

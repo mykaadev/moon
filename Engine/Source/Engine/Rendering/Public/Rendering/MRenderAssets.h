@@ -34,7 +34,7 @@ public: // Functions
     /** The mesh of the asset Id, read now if it is not loaded yet */
     [[nodiscard]] TResult<TSharedPtr<class MStaticMesh>> LoadMesh(FAssetId Id);
 
-    /** Starts reading mesh Id on a worker, unless loaded, loading or failed */
+    /** Starts reading mesh Id on a worker, unless loaded, loading or failed; one made in code is ready at once */
     void RequestMesh(FAssetId Id);
 
     /** The mesh Id when it is loaded, else null */
@@ -144,6 +144,9 @@ private: // Functions
 
     /** Turns the meshes whose data and images are read into meshes */
     void FinishMeshes();
+
+    /** Turns the mesh Id into one that draws, or notes that it failed; false while its data or images are missing */
+    [[nodiscard]] bool FinishMesh(FAssetId Id);
 
     /** A mesh of the asset Id from Data and its embedded Images */
     [[nodiscard]] TResult<TUniquePtr<class MStaticMesh>> MakeMesh(

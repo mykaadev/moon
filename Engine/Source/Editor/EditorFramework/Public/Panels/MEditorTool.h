@@ -2,6 +2,7 @@
 
 #include "Commands/CommandsTypes.h"
 #include "CoreMinimal.h"
+#include "Panels/Data/FToolViewInput.h"
 #include "UI/Data/FUIPanelDesc.h"
 
 // A tool of the editor, such as the Viewport; made at start and destroyed in reverse at stop
@@ -22,6 +23,12 @@ public: // Functions
 
     /** Draws what the tool shows into its pictures once a frame after layout; nothing by default */
     virtual void Render(class MRenderer& /*Renderer*/) {}
+
+    /** Uses the mouse over the viewport, each frame; true keeps the left button from selecting. False by default */
+    virtual bool HandleViewInput(const FToolViewInput& /*Input*/) { return false; }
+
+    /** Adds what the tool shows in the viewport's scene, such as the ring of a brush; nothing by default */
+    virtual void AddViewShapes(TArray<struct FDebugShape>& /*Out*/) const {}
 
     /** Registers the command Desc, which the tool removes when it goes */
     void RegisterCommand(FCommandDesc Desc);

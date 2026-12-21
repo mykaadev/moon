@@ -17,6 +17,7 @@
 #include "Rendering/Data/FRenderFrame.h"
 #include "Rendering/Library/FDebugShapes.h"
 #include "Rendering/Library/FRenderFrames.h"
+#include "Rendering/MPostProcesses.h"
 #include "Rendering/MRenderAssets.h"
 #include "Rendering/MRenderViews.h"
 #include "Rendering/MRenderer.h"
@@ -234,6 +235,7 @@ void MApplication::DrawWorld(MApplicationClient& Client)
     FGameDrawOptions Options;
     Options.Alpha = GetFixedStepAlpha();
     Options.PictureSize = GamePixels;
+    Options.PostProcesses = &Registries.GetRegistry<MPostProcesses>();
     const FRenderFrame Frame = FGameDrawing::Draw(Client, *GameWorld, Debug, Views, *Renderer, *WorldRenderer, Options, FrozenCulling);
     Renderer->ResetViewport();
     SUICanvas Canvas(GamePosition, GameSize, EUICanvasLayer::BehindPanels);

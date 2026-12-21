@@ -25,6 +25,7 @@
 #include "Platform/MSplash.h"
 #include "Platform/MWindow.h"
 #include "Prefabs/MPrefabLibrary.h"
+#include "Rendering/MPostProcesses.h"
 #include "Rendering/MRenderAssets.h"
 #include "Rendering/MRenderer.h"
 #include "Rendering/MWorldRenderer.h"
@@ -105,6 +106,7 @@ TResult<void> MApplication::StartPlatform()
     TResult<TUniquePtr<MRenderer>> NewRenderer = MRenderer::Create(*Window, Settings, Desc.bValidation);
     ENGINE_RETURN_IF_ERROR(NewRenderer);
     Renderer = NewRenderer.StealValue();
+    ENGINE_RETURN_IF_ERROR(Renderer->AddPostProcesses(Registries.GetRegistry<MPostProcesses>()));
     Jobs = MakeUnique<MJobSystem>(MJobSystem::GetDefaultWorkerCount());
     return {};
 }

@@ -1,6 +1,7 @@
 #include "Rendering/Vulkan/MVulkanScene.h"
 
 #include "Rendering/Data/FDrawList.h"
+#include "Rendering/Data/FPostProcessDesc.h"
 #include "Rendering/Vulkan/FVulkanBarriers.h"
 #include "Rendering/Vulkan/Library/FVulkanClouds.h"
 #include "Rendering/Vulkan/Library/FVulkanCulling.h"
@@ -155,6 +156,11 @@ TOptional<FLightProbe> MVulkanScene::GetLightProbe(uint64 TargetSerial) const
     return Latest->Probe;
 }
 
+TResult<void> MVulkanScene::AddPostProcess(const FPostProcessDesc& Desc)
+{
+    return Pipelines->AddPostProcess(Desc);
+}
+
 TResult<void> MVulkanScene::ReloadShader(FStringView Name, TArrayView<const uint32> Spirv)
 {
     ENGINE_RETURN_IF_ERROR(Pipelines->Reload(Name, Spirv));
@@ -280,6 +286,9 @@ void MVulkanScene::RecordLit(FVulkanScenePass& Pass, MInstanceScene& Instances)
         FGpuAccess(*Pass.State->Exposure, EGpuUse::ShaderRead),
     };
     FVulkanBarriers::Use(Pass.Commands, Pass.Frame, Composited);
+
+    // The post processes read the tonemapped light, so they come once it is ready
+    FVulkanPostProcess::RecordPostProcesses(Pass);
 }
 
 void MVulkanScene::UploadShapes(FVulkanScenePass& Pass, const FVulkanShadowFrame& Shadows)

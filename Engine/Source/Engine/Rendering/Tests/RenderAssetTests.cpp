@@ -7,12 +7,14 @@
 #include "FileSystem/Library/FPath.h"
 #include "Images/Library/FImageFile.h"
 #include "Jobs/MJobSystem.h"
+#include "Meshes/Library/FMeshes.h"
 #include "Misc/Library/FSystem.h"
 #include "Platform/MWindow.h"
 #include "Rendering/Data/FRenderSettings.h"
 #include "Rendering/MMaterial.h"
 #include "Rendering/MRenderAssets.h"
 #include "Rendering/MRenderer.h"
+#include "Rendering/MStaticMesh.h"
 #include "Rendering/MTexture.h"
 #include "Settings/MSettings.h"
 #include "World/MSession.h"
@@ -261,3 +263,30 @@ TEST_CASE("A changed material is a new one for every material based on it, and t
     CHECK(Assets.FindMaterial(Based).IsValid());
 }
 #endif
+
+TEST_CASE("A mesh made in code draws in the frame that asks for it, so one that replaces another leaves no gap")
+{
+    const FTestRenderer Test;
+    if (!Test.Renderer.IsValid())
+    {
+        return;
+    }
+    MAssetTypes Types;
+    FAssetsAssetTypes::Register(Types);
+    const TUniquePtr<MAssetRegistry> Registry = MAssetRegistry::Create("RenderAssetTests-NoContent", Types).StealValue();
+    MJobSystem Jobs(0);
+    MAssetLoader Loader(*Registry, &Jobs);
+    MSession Session;
+    Session.Seed(*Test.Renderer);
+    Session.Seed(Jobs);
+    Session.Seed(*Registry);
+    Session.Seed(Loader);
+    MRenderAssets Assets;
+    Assets.Initialize(Session);
+    const FAssetId Id = FAssetId::New();
+    Loader.AddMeshData(Id, FMeshes::MakeBox(100.0f));
+    CHECK_FALSE(Assets.FindMesh(Id).IsValid());
+    Assets.RequestMesh(Id);
+    CHECK(Assets.FindMesh(Id).IsValid());
+    CHECK_FALSE(Assets.IsLoading());
+}

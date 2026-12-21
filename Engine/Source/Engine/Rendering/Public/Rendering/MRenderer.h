@@ -18,6 +18,9 @@ public: // Functions
     MRenderer(const MRenderer&) = delete;
     MRenderer& operator=(const MRenderer&) = delete;
 
+    /** Makes the pipelines of every pass in PostProcesses, whose index each run names; call once, after Create */
+    TResult<void> AddPostProcesses(const class MPostProcesses& PostProcesses);
+
     /** True when frames wait for the display, as r.VSync asks */
     [[nodiscard]] bool IsVSync() const;
 
@@ -212,6 +215,10 @@ private: // Types
 
         /** The point and spot lights left out because their view had too many */
         int32 DroppedLights = 0;
+
+        /** The most lights that reach one cell of a view's light grid, and the cells with too many */
+        int32 MostLightsInCell = 0;
+        int32 FullLightCells = 0;
     };
 
 private:

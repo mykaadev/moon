@@ -20,6 +20,11 @@ struct FVulkanViewSlot final
     /** The scene's constants */
     TUniquePtr<FVulkanBuffer> Constants;
 
+    /** The point and spot lights, the cells of their grid, and the lights each cell names */
+    TUniquePtr<FVulkanBuffer> Lights;
+    TUniquePtr<FVulkanBuffer> LightCells;
+    TUniquePtr<FVulkanBuffer> LightNames;
+
     /** The draws, each batch's draw and the sections each draw shows; camera first, then cascades */
     TUniquePtr<FVulkanBuffer> DrawCommands;
     TUniquePtr<FVulkanBuffer> BatchDraws;
@@ -145,6 +150,9 @@ struct FVulkanSceneImages final
 
     /** The bloom chain, each image half the size of the one before; made the first time a view blooms */
     TArray<TUniquePtr<FVulkanImage>> Bloom;
+
+    /** The pictures the post processes read and write in turn, in the target's format; made on the first one */
+    TUniquePtr<FVulkanImage> Post[2];
 
     /** The outline's mask; made the first time a view outlines */
     TUniquePtr<FVulkanImage> OutlineMask;

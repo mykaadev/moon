@@ -18,7 +18,10 @@ public: // Functions
     /** Records the view's bloom chain when the scene blooms: down, then back up */
     static void RecordBloom(FVulkanScenePass& Pass);
 
-    /** Draws the view's light tonemapped over the target. Recorded inside the target's rendering */
+    /** Tonemaps the view's light into an image and runs the view's post processes over it, when it has some */
+    static void RecordPostProcesses(FVulkanScenePass& Pass);
+
+    /** Draws the view's light tonemapped, or its last post process, over the target. Inside the target's rendering */
     static void DrawTonemap(FVulkanScenePass& Pass);
 
     /** Reads into OutProbe the light the view's probe asked for, if it asked */
@@ -28,6 +31,18 @@ public: // Functions
     [[nodiscard]] static ETonemapMode GetTonemapMode(ESceneViewMode Mode);
 
 private:
+    /** What the tonemap reads for the view */
+    [[nodiscard]] static FTonemapConstants GetTonemapConstants(const FVulkanScenePass& Pass);
+
+    /** How many of the view's post processes run: those that a pipeline was made for, in the lit view */
+    [[nodiscard]] static int32 CountPostProcesses(const FVulkanScenePass& Pass);
+
+    /** Whether the post process Run has a pipeline */
+    [[nodiscard]] static bool HasPipeline(const FVulkanScenePass& Pass, const FPostProcessRun& Run);
+
+    /** Makes Images' two post process pictures once, the size of the light */
+    static void ReservePost(class MVulkanDevice& Device, FVulkanSceneImages& Images);
+
     /** True when the scene's light is spread by bloom */
     [[nodiscard]] static bool HasBloom(const struct FDrawScene& Scene);
 

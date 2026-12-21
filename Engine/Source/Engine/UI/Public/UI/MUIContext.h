@@ -146,6 +146,9 @@ public: // Functions
     /** Where panel Id begins in window points, for an automated click */
     [[nodiscard]] TOptional<FVector2> FindPanelOrigin(FName Id) const;
 
+    /** Lets the mouse's presses and wheel reach the listeners after the UI until the next frame begins */
+    void PassMouse() { bPassesMouse = true; }
+
     /** Moves the UI's mouse to Position, in window points, as an automated run's click does */
     void AddMousePosition(FVector2 Position);
 
@@ -319,6 +322,9 @@ private: // Variables
 
     /** The id of the context's listener on the window's events */
     uint32 EventListenerId = 0;
+
+    /** True when something drawn in this frame passes the mouse on */
+    bool bPassesMouse = false;
 
     /** The fonts added from files, by path */
     TMap<FString, FUIFont> FileFonts;

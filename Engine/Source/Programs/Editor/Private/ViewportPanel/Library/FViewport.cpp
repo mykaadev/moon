@@ -7,6 +7,7 @@
 #include "Common/Library/FEntityIcons.h"
 #include "Components/Data/Components.h"
 #include "Documents/MEditorDocument.h"
+#include "Input/MInput.h"
 #include "MEditor.h"
 #include "Profiling/MTraceScope.h"
 #include "Rendering/Library/FRenderFrames.h"
@@ -143,9 +144,9 @@ bool FViewport::HandleInput(FViewportData& Data, MEditor& Editor, const FViewpor
         FViewportNavigation::Navigate(Data, Editor, Editor.GetShownWorld(), Input);
     }
 
-    // A click picks the entity alone; with Ctrl, it joins or leaves the selection
+    // A click picks the entity alone; with Ctrl, it joins or leaves the selection. A running game has its clicks to itself
     const bool bOrbitClick = Input.bAlt && !bViewingGame;
-    if (Input.bClicked && !bGizmo && !bOverNavigation && !bOrbitClick)
+    if (Input.bClicked && !IsMouseForGame(Editor) && !bGizmo && !bOverNavigation && !bOrbitClick)
     {
         if (bViewingGame)
         {
@@ -455,6 +456,11 @@ MEntity FViewport::Pick(FViewportData& Data, MEditor& Editor, FVector2 Screen, c
     };
     Editor.GetShownWorld().Each<FTransformComponent>(Consider);
     return Best;
+}
+
+bool FViewport::IsMouseForGame(MEditor& Editor)
+{
+    return Editor.IsViewingGame() && !Editor.IsPaused() && !Editor.GetApplication().GetSubsystem<MInput>().IsMouseFreed();
 }
 
 MEntity FViewport::PickInPlay(const FViewportData& Data, MEditor& Editor, FVector2 Mouse)

@@ -190,6 +190,8 @@ Use `Ctrl X`, `Ctrl C`, `Ctrl V`, `Ctrl D` and `Del`. You cannot delete one enti
 3. Press `Shift F1` to free the mouse from the game, so you can click the editor's buttons. Click the game to give it back.
 4. Press `Esc` to stop.
 
+While the game runs in the viewport, it gets the mouse buttons and the wheel over its picture, also when it never holds the mouse. The panels, menus and toolbars keep theirs. A click in the running game does not select. To select an entity with a click, press **Pause** or `Shift F1` first, then click the entity. After `Shift F1`, that click also gives the mouse back to the game.
+
 The editor plays a copy of the scene. A game that quits, such as with `QuitGame` on `Escape`, stops Play too; the editor stays open. When you stop, all changes that the game made are gone.
 
 ### Keep a value that you changed while playing
@@ -481,6 +483,15 @@ If the panel needs the selection or the open scene, make it an editor tool in yo
    The editor makes each registered tool when it starts, in this order, and destroys it when it stops. The panels and commands that the tool registered (`RegisterPanel`, `RegisterCommand`) go with it.
 
 3. Build the project and start its editor. The panel is in the **Window** menu, with the other scene panels.
+
+To work on the scene with the mouse, such as with a brush, override two functions of `MEditorTool`:
+
+| Function | Use |
+| --- | --- |
+| `HandleViewInput(Input)` | Gets the sight line under the mouse and the left button, each frame. Return true to keep the button from selecting and from moving the gizmo |
+| `AddViewShapes(Out)` | Adds lines and shapes to the scene in the viewport, such as the ring of a brush |
+
+The Terrain panel works this way. See `STerrainPanel` and `FTerrainStrokes` in `Engine/Source/Editor/TerrainEditor`.
 
 A panel must change the scene only through commands, or the user cannot undo the change:
 

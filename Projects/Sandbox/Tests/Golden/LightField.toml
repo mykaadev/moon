@@ -1,0 +1,9 @@
+# A thousand point lights seen from low above. A cell that misses a light shows as a dark block with
+# straight edges; the far half of the field was black while a view drew 32 lights only
+[Golden]
+Scene = "8fe83f48-0c01-4e9b-9cda-5fa9b0dbda37"
+Frames = 20
+Width = 640
+Height = 360
+Tolerance = 6
+MaxDifferentPercent = 0.2

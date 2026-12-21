@@ -3,6 +3,7 @@
 import Clouds;
 import Common;
 import Instance;
+import LightGrid;
 
 // One cascade of the sun's shadow map
 struct FCascade
@@ -31,25 +32,7 @@ struct FCascade
     float SplitDistance;
 };
 
-// A point or spot light, placed relative to the eye
-struct FLight
-{
-    // Where it is, and how far it reaches in centimeters
-    float3 Position;
-    float Range;
-
-    // The direction it shines along, and the cosine of the angle from it where its light ends
-    float3 Direction;
-    float CosOuter;
-
-    // Its brightness along its axis in candela times color, and its full-light cosine
-    float3 Intensity;
-    float CosInner;
-};
-
-// The most point and spot lights one view draws
-static const uint MaxLights = 32;
-
+// What every pass of one view reads
 struct FSceneConstants
 {
     // World to clip space, by column
@@ -88,17 +71,17 @@ struct FSceneConstants
     // 1 for a view without perspective
     uint Orthographic;
 
-    // How many point and spot lights the view draws, and what the debug entry point shows
-    uint LightCount;
+    // What the debug entry point shows
     uint ViewMode;
     uint Unused5;
     uint Unused6;
+    uint Unused13;
 
     // The colors the debug entry point draws with, in display space
     float4 Ramp[8];
 
-    // Those lights, nearest the eye first
-    FLight Lights[MaxLights];
+    // The point and spot lights, and which of them reach each part of the view
+    FLightGrid LightGrid;
 
     // Toward the sky's sun, its noon ground light in lux, and the star brightness
     float3 SkySunDirection;
@@ -342,10 +325,12 @@ float3 ShadeSurface(FSurface Surface, FSceneConstants* Scene)
         Outgoing = Reflected * Scene.SunLight * (NdotL * Shadow * GetCloudShadow(Scene.Clouds, Surface.Position - Scene.Eye));
     }
 
-    // The point and spot lights, unshadowed; a light behind the triangle gives nothing
-    for (uint Index = 0; Index < Scene.LightCount; ++Index)
+    // The point and spot lights that reach the surface's cell, unshadowed; one behind the triangle gives nothing
+    const FLightGrid LightGrid = Scene.LightGrid;
+    const uint2 Found = FindLights(LightGrid, Surface.Position);
+    for (uint Index = 0; Index < Found.y; ++Index)
     {
-        const FLight Light = Scene.Lights[Index];
+        const FLight Light = GetLight(LightGrid, Found, Index);
         const float3 Offset = Surface.Position - Light.Position;
         if (dot(Offset, Offset) >= Light.Range * Light.Range)
         {

@@ -12,7 +12,7 @@ FRenderFrame FGameDrawing::Draw(MApplicationClient& Client, MWorld& World, const
     MWorldRenderer& WorldRenderer, const FGameDrawOptions& Options, TOptional<FFrozenCulling>& Frozen)
 {
     // The world's frame as plain data, then drawing reads only that
-    FRenderFrame Frame = FRenderFrames::Build(World, Options.Alpha, Debug, &Views);
+    FRenderFrame Frame = FRenderFrames::Build(World, Options.Alpha, Debug, &Views, Options.PostProcesses);
     FRenderViews::FreezeCulling(Debug, World, Options.PictureSize, Frame.Scene, Frozen);
     Renderer.Clear(FRenderViews::GetBackground(Frame.Scene.ViewMode, Renderer.GetClearColor()));
     if (Options.bEmptyCamera)

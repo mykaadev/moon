@@ -1,0 +1,268 @@
+#include "Terrain/Library/FTerrainBrushes.h"
+
+#include "Noise/Library/FNoise.h"
+#include "Terrain/Library/FTerrainSculpts.h"
+#include "Terrain/Library/FTerrainSurface.h"
+
+/** How fast Smooth, Flatten and Erase work at full strength: the higher, the sooner they are done */
+static constexpr float SettleRate = 8.0f;
+
+/** The share of the radius that Smooth looks away for wide bumps */
+static constexpr float SmoothReach = 0.12f;
+
+/** The share of the radius that Noise moves the ground each second at full strength */
+static constexpr float NoiseHeight = 0.5f;
+
+/** The share of the radius between two touches of a stroke */
+static constexpr float StrokeSpacing = 0.25f;
+
+/** The longest that one touch works, in seconds, so a stroke does the same at any frame rate */
+static constexpr float LongestTouch = 1.0f / 30.0f;
+
+/** The most touches that one move of the mouse makes */
+static constexpr int32 MostTouches = 256;
+
+FTerrainRect FTerrainBrushes::Apply(
+    const FTerrainGround& Ground, const FTerrainBrush& Brush, const FTerrainStamp& Stamp, FTerrainSculpt& Sculpt)
+{
+    FWork Work = Gather(Ground, Brush, Stamp.Center);
+    if (Work.Rect.IsEmpty() || Brush.Strength <= 0.0f || Stamp.Time <= 0.0f)
+    {
+        return FTerrainRect();
+    }
+    const TArray<FVector> Before = Work.Points;
+    const FVector Push = Brush.Push == ETerrainPush::Up ? FVector::Up() : GetNormal(Ground, Stamp.Center, Brush.Radius);
+    const float Rate = SettleRate * Brush.Strength * Stamp.Time;
+    const float Move = Brush.Strength * Brush.Radius * Stamp.Time;
+    TArray<FVector> Offsets = FTerrainSculpts::Read(Sculpt, Work.Rect);
+    if (Brush.Kind == ETerrainBrush::Smooth)
+    {
+        // Wide bumps first, then what lies between neighbors
+        const FVector2 Cell = FTerrainSurface::GetCellSize(Ground);
+        const int32 Wide = FMath::RoundToInt(Brush.Radius * SmoothReach / FMath::Max(Cell.X, Cell.Y));
+        if (Wide > 1)
+        {
+            Smooth(Work, Ground, Wide, Rate);
+        }
+        Smooth(Work, Ground, 1, Rate);
+    }
+    FNoiseSettings Bumps;
+    Bumps.Scale = FMath::Max(Brush.NoiseScale, 1.0f);
+    for (int32 Index = 0; Index < Work.Points.Num(); ++Index)
+    {
+        const float Weight = Work.Weights[Index];
+        if (Weight <= 0.0f)
+        {
+            continue;
+        }
+        FVector& Point = Work.Points[Index];
+        switch (Brush.Kind)
+        {
+        case ETerrainBrush::Raise:
+            Point += Push * (Move * Weight);
+            break;
+        case ETerrainBrush::Lower:
+            Point -= Push * (Move * Weight);
+            break;
+        case ETerrainBrush::Smooth:
+            break;
+        case ETerrainBrush::Flatten:
+        {
+            const FVector Facing = Brush.Push == ETerrainPush::Up ? FVector::Up() : Stamp.PlaneNormal;
+            Point -= Facing * (FVector::DotProduct(Point - Stamp.PlanePoint, Facing) * GetShare(Rate, Weight));
+            break;
+        }
+        case ETerrainBrush::Noise:
+            Point += Push * (FNoise::Sample(Bumps, Stamp.Seed, Point) * Move * NoiseHeight * Weight);
+            break;
+        case ETerrainBrush::Erase:
+            Point -= Offsets[Index] * GetShare(Rate, Weight);
+            break;
+        }
+    }
+    for (int32 Index = 0; Index < Offsets.Num(); ++Index)
+    {
+        Offsets[Index] += Work.Points[Index] - Before[Index];
+
+        // What is left of an erased sample is gone at once, so its tile can go too
+        if (Brush.Kind == ETerrainBrush::Erase && Work.Weights[Index] > 0.0f && Offsets[Index].Length() < 0.1f)
+        {
+            Offsets[Index] = FVector::Zero();
+        }
+    }
+    FTerrainSculpts::Write(Sculpt, Work.Rect, Offsets);
+    return Work.Rect;
+}
+
+void FTerrainBrushes::ApplyLine(
+    FTerrainGround& Ground, const FTerrainBrush& Brush, const FVector& From, const FTerrainStamp& Stamp)
+{
+    const float Spacing = FMath::Max(Brush.Radius * StrokeSpacing, 1.0f);
+    const float Wanted = FMath::Max((Stamp.Center - From).Length() / Spacing, Stamp.Time / LongestTouch - 0.01f);
+    const int32 Touches =
+        static_cast<int32>(FMath::Clamp(FMath::Ceil(Wanted), 1.0f, static_cast<float>(MostTouches)));
+    FTerrainStamp Touch = Stamp;
+    Touch.Time = Stamp.Time / static_cast<float>(Touches);
+    for (int32 Index = 1; Index <= Touches; ++Index)
+    {
+        Touch.Center = From + (Stamp.Center - From) * (static_cast<float>(Index) / static_cast<float>(Touches));
+        FTerrainSculpt Sculpt =
+            Ground.Sculpt.IsValid() ? *Ground.Sculpt : FTerrainSculpt(Ground.Columns, Ground.Rows);
+        (void)Apply(Ground, Brush, Touch, Sculpt);
+        Ground.Sculpt = MakeShared<const FTerrainSculpt>(MoveTemp(Sculpt));
+    }
+}
+
+float FTerrainBrushes::GetWeight(const FTerrainBrush& Brush, float Distance)
+{
+    const float Along = Distance / FMath::Max(Brush.Radius, 0.01f);
+    const float Fade = FMath::Clamp(Brush.Falloff, 0.0f, 1.0f);
+    if (Along >= 1.0f)
+    {
+        return 0.0f;
+    }
+    if (Along <= 1.0f - Fade)
+    {
+        return 1.0f;
+    }
+    const float Left = (1.0f - Along) / Fade;
+    return Left * Left * (3.0f - 2.0f * Left);
+}
+
+FVector FTerrainBrushes::GetNormal(const FTerrainGround& Ground, const FVector& Center, float Radius)
+{
+    // Weighed toward the middle, so the push turns slowly as the brush moves
+    FTerrainBrush Brush;
+    Brush.Push = ETerrainPush::Normal;
+    Brush.Radius = Radius;
+    Brush.Falloff = 1.0f;
+    const FWork Work = Gather(Ground, Brush, Center);
+    FVector Sum;
+    for (int32 Index = 0; Index < Work.Points.Num(); ++Index)
+    {
+        if (Work.Weights[Index] > 0.0f)
+        {
+            Sum += FTerrainSurface::GetNormal(Ground, Work.Rect.Column + Index % Work.Rect.Columns,
+                       Work.Rect.Row + Index / Work.Rect.Columns)
+                * Work.Weights[Index];
+        }
+    }
+    const FVector Normal = Sum.GetSafeNormal();
+    return Normal.IsNearlyZero() ? FVector::Up() : Normal;
+}
+
+FStringView FTerrainBrushes::GetName(ETerrainBrush Kind)
+{
+    switch (Kind)
+    {
+    case ETerrainBrush::Raise:
+        return "Raise";
+    case ETerrainBrush::Lower:
+        return "Lower";
+    case ETerrainBrush::Smooth:
+        return "Smooth";
+    case ETerrainBrush::Flatten:
+        return "Flatten";
+    case ETerrainBrush::Noise:
+        return "Noise";
+    case ETerrainBrush::Erase:
+        return "Erase";
+    }
+    return "Raise";
+}
+
+TOptional<ETerrainBrush> FTerrainBrushes::FindKind(FStringView Name)
+{
+    for (const ETerrainBrush Kind : Kinds)
+    {
+        if (GetName(Kind).Equals(Name, ECaseSensitivity::Insensitive))
+        {
+            return Kind;
+        }
+    }
+    return {};
+}
+
+FTerrainBrushes::FWork FTerrainBrushes::Gather(
+    const FTerrainGround& Ground, const FTerrainBrush& Brush, const FVector& Center)
+{
+    FWork Work;
+    if (FTerrainSurface::IsValid(Ground))
+    {
+        Work.Rect = FTerrainSurface::FindRect(Ground, Center, Brush.Radius);
+    }
+    if (Work.Rect.IsEmpty())
+    {
+        return Work;
+    }
+    Work.Points.Reserve(Work.Rect.Columns * Work.Rect.Rows);
+    Work.Weights.Reserve(Work.Rect.Columns * Work.Rect.Rows);
+    for (int32 Row = 0; Row < Work.Rect.Rows; ++Row)
+    {
+        for (int32 Column = 0; Column < Work.Rect.Columns; ++Column)
+        {
+            const FVector Point = FTerrainSurface::GetPoint(Ground, Work.Rect.Column + Column, Work.Rect.Row + Row);
+            Work.Points.Add(Point);
+
+            // Seen from above for a push up or down, so ground that rises under the brush does not leave it
+            const FVector Away = Point - Center;
+            const bool bFlat = Brush.Push == ETerrainPush::Up;
+            Work.Weights.Add(GetWeight(Brush, bFlat ? FVector2(Away.X, Away.Y).Length() : Away.Length()));
+        }
+    }
+    return Work;
+}
+
+void FTerrainBrushes::Smooth(FWork& Work, const FTerrainGround& Ground, int32 Step, float Rate)
+{
+    const FTerrainRect& Rect = Work.Rect;
+    const TArray<FVector> From = Work.Points;
+    const auto At = [&Rect, &From, &Ground](int32 Column, int32 Row)
+    {
+        const bool bInside = Column >= 0 && Row >= 0 && Column < Rect.Columns && Row < Rect.Rows;
+        return bInside ? From[Row * Rect.Columns + Column]
+                       : FTerrainSurface::GetPoint(Ground, Rect.Column + Column, Rect.Row + Row);
+    };
+    for (int32 Row = 0; Row < Rect.Rows; ++Row)
+    {
+        for (int32 Column = 0; Column < Rect.Columns; ++Column)
+        {
+            const int32 Index = Row * Rect.Columns + Column;
+            if (Work.Weights[Index] <= 0.0f)
+            {
+                continue;
+            }
+
+            // Pairs on both sides, so flat ground stays still and the border does not creep inward
+            FVector Sum;
+            float Count = 0.0f;
+            const int32 GridColumn = Rect.Column + Column;
+            const int32 GridRow = Rect.Row + Row;
+            if (GridColumn >= Step && GridColumn + Step < Ground.Columns)
+            {
+                Sum += At(Column - Step, Row) + At(Column + Step, Row);
+                Count += 2.0f;
+            }
+            if (GridRow >= Step && GridRow + Step < Ground.Rows)
+            {
+                Sum += At(Column, Row - Step) + At(Column, Row + Step);
+                Count += 2.0f;
+            }
+            if (Count == 0.0f)
+            {
+                continue;
+            }
+            FVector Move = (Sum / Count - From[Index]) * GetShare(Rate, Work.Weights[Index]);
+
+            // Samples in even rows only drift sideways by rounding, which would make the ground lean by nothing
+            Move.X = FMath::Abs(Move.X) < 0.01f ? 0.0f : Move.X;
+            Move.Y = FMath::Abs(Move.Y) < 0.01f ? 0.0f : Move.Y;
+            Work.Points[Index] += Move;
+        }
+    }
+}
+
+float FTerrainBrushes::GetShare(float Rate, float Weight)
+{
+    return 1.0f - FMath::Exp(-Rate * Weight);
+}

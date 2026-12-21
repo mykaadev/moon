@@ -6,4 +6,4 @@ Folder = "Setup"
 
 [Components.SceneSettings]
 Background = "#000000FF"
-Notes = "Many point lights: 1024 crates in a 60 m grid at night, with a 100 cd light 1.5 m above every fourth one, 256 in all. The renderer keeps the lights nearest the camera and counts the rest as dropped."
+Notes = "Many point lights: 1024 crates in a 60 m grid at night, with a 100 cd light 1.5 m above every fourth one, 256 in all. All of them light the scene; the light grid gives each pixel only those near it."

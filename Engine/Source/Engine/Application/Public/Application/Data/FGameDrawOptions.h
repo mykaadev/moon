@@ -16,4 +16,7 @@ struct FGameDrawOptions final
 
     /** A pixel, from the picture's top-left corner, whose light is read back once the GPU has drawn it */
     TOptional<FVector2> ProbePixel;
+
+    /** The passes modules add after the tonemap; none when null */
+    const class MPostProcesses* PostProcesses = nullptr;
 };

@@ -1,5 +1,6 @@
 #include "Rendering/Vulkan/Library/FVulkanCulling.h"
 
+#include "Meshes/Data/FDetailView.h"
 #include "Rendering/Data/FDrawList.h"
 #include "Rendering/Library/FRenderViews.h"
 #include "Rendering/Library/FShadowCascades.h"
@@ -224,14 +225,16 @@ uint32 FVulkanCulling::GetPyramidLevels(VkExtent2D Size, uint32& OutLevelCount, 
 
 void FVulkanCulling::WriteViews(FVulkanScenePass& Pass, const FVulkanShadowFrame& Shadows)
 {
-    // The camera allows LodError pixels; with perspective a pixel grows with distance
+    // The camera allows LodError pixels, and is the origin of what it draws
     const FDrawScene& Scene = *Pass.Scene;
-    const bool bPerspective = Scene.View.IsPerspective();
     const float PixelSize =
         Scene.View.GetShownSize(Scene.ViewportSize, 1.0f).Y / FMath::Max(Scene.ViewportSize.Y, 1.0f);
+    const FDetailView Detail = Scene.View.IsPerspective()
+        ? FDetailView::Perspective(FVector::Zero(), PixelSize, Scene.LodError)
+        : FDetailView::Orthographic(PixelSize, Scene.LodError);
     FCullView Camera;
-    Camera.LodBase = bPerspective ? 0.0f : PixelSize * Scene.LodError;
-    Camera.LodPerDistance = bPerspective ? PixelSize * Scene.LodError : 0.0f;
+    Camera.LodBase = Detail.Base;
+    Camera.LodPerDistance = Detail.PerDistance;
     Camera.PlaneCount = 6;
     const TStaticArray<FPlane, 6> CameraPlanes = FRenderViews::GetCullPlanes(Scene.View, Scene.ViewProjection);
     for (int32 Plane = 0; Plane < CameraPlanes.Num(); ++Plane)

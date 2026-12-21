@@ -1,0 +1,9 @@
+# The same field in the view that colors each pixel by how many lights its cell of the light grid has
+[Golden]
+Scene = "8fe83f48-0c01-4e9b-9cda-5fa9b0dbda37"
+Frames = 20
+Width = 640
+Height = 360
+Exec = "show lights.cells"
+Tolerance = 6
+MaxDifferentPercent = 0.2

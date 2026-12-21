@@ -90,11 +90,13 @@ static class Programs
         }
         List<Unit> Content = Made.GetLinked();
         string Create = GetCreateFunction(GameModules, out string Include);
-        Unit Framework = Tree.Known["EditorFramework"];
+
+        // The editor modules of the engine, such as the terrain's brushes, are in every editor
+        IEnumerable<Unit> Tools = Tree.Engine.Units.Where(Each => Each.Kind == UnitKind.EditorModule && Each.Directory.Contains("/Source/Editor/"));
         AddOne(Tree, Editor, Editor, "EditorShell", Include, $"RunEditorShell(ArgumentCount, Arguments, \"{ProjectName}\", &{Create})",
-            [Tree.Known["EditorShell"], Tree.Known["ReadyGame"], .. AllModules, Framework], Content);
+            [Tree.Known["EditorShell"], Tree.Known["ReadyGame"], .. AllModules, .. Tools], Content);
         AddOne(Tree, CommandLine, CommandLine, "CliProgram", "", $"RunCliProgram(ArgumentCount, Arguments, \"{ProjectName}\")",
-            [Tree.Known["CliProgram"], .. AllModules, Framework], Content);
+            [Tree.Known["CliProgram"], .. AllModules, .. Tools], Content);
     }
 
     static Unit AddGame(SourceTree Tree, string Name, string ProjectName, List<Unit> Modules)

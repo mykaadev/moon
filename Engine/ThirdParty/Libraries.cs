@@ -200,7 +200,7 @@ class Bc7enc : Library
     string[] Include = ["."];
 }
 
-// Cuts meshes into clusters and makes simpler ones. Only the cook uses it
+// Cuts meshes into clusters and makes simpler ones, for the cook and for MeshPartition
 class Meshoptimizer : Library
 {
     string Address = "https://raw.githubusercontent.com/zeux/meshoptimizer/9e1f07b159d3cb777f1c67ed31fc11fd117986f4/src";

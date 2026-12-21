@@ -5,6 +5,7 @@
 #include "Rendering/Vulkan/FVulkanBarriers.h"
 #include "Rendering/Vulkan/Library/FVulkanClouds.h"
 #include "Rendering/Vulkan/Library/FVulkanCulling.h"
+#include "Rendering/Vulkan/Library/FVulkanLightGrid.h"
 #include "Rendering/Vulkan/Library/FVulkanNight.h"
 #include "Rendering/Vulkan/Library/FVulkanPipelines.h"
 #include "Rendering/Vulkan/Library/FVulkanSceneDraws.h"
@@ -49,13 +50,7 @@ void FVulkanMeshPass::WriteConstants(FVulkanScenePass& Pass, const FVulkanShadow
             FLinearColor(Color.R / 255.0f, Color.G / 255.0f, Color.B / 255.0f, Color.A / 255.0f);
     }
 
-    // The renderer already kept at most the budget; the bound only guards the fixed array
-    const int32 LightCount = FMath::Min(Scene.Lights.Num(), FLightCulling::MaxLights);
-    Constants.LightCount = static_cast<uint32>(LightCount);
-    for (int32 Index = 0; Index < LightCount; ++Index)
-    {
-        Constants.Lights[Index] = Scene.Lights[Index];
-    }
+    FVulkanLightGrid::WriteConstants(Pass, Constants.LightGrid);
     FVulkanNight::WriteConstants(Pass, Constants);
     FVulkanClouds::WriteConstants(Pass, Constants.Clouds);
     FVulkanBuffer& Buffer = *Pass.GetSlot().Constants;
@@ -97,6 +92,7 @@ EScenePipeline FVulkanMeshPass::GetPipeline(ESceneViewMode Mode)
     case ESceneViewMode::Lod:
     case ESceneViewMode::Uploaded:
     case ESceneViewMode::Occlusion:
+    case ESceneViewMode::LightCells:
         return EScenePipeline::MeshDebug;
     }
     return EScenePipeline::Mesh;

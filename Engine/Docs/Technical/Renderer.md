@@ -15,6 +15,7 @@ To only use the renderer, read [3D Rendering](Rendering3D.md).
 | Section | The triangles of a primitive that use one material |
 | Cascade | One of the shadow maps of the sun |
 | Barrier | Tells the GPU to finish one use of an image or a buffer before the next use |
+| Light grid | Cells over the view, which each name the point and spot lights that reach them |
 
 ## A frame
 
@@ -25,7 +26,7 @@ FRenderFrame       camera, lights, sprites, shapes
   |
 FDrawList          what to draw, in order
   |
-3D passes          culling, shadows, meshes, exposure, bloom
+3D passes          culling, shadows, meshes, exposure, bloom, post processes
   |
 Target             tonemap, sprites, debug shapes
   |
@@ -57,7 +58,8 @@ The CPU can prepare one frame while the GPU draws the one before it.
 | Fog | `GPU.Fog`, `GPU.LightShafts` | Haze, fog, beams of sunlight and the clouds over the picture. See [Fog and haze](Fog.md) |
 | Exposure | `GPU.Exposure` | The brightness of the picture |
 | Bloom | `GPU.Bloom` | The glow |
-| Tonemap | `GPU.Tonemap` | The final colors, in the target |
+| Post processes | `GPU.PostProcess` | The tonemapped picture in an image, then changed by each pass that modules add. Only when the view runs some |
+| Tonemap | `GPU.Tonemap` | The final colors, in the target. With post processes, the last picture they made |
 
 The grid of the editor, sprites, debug shapes, and the UI draw into the target after the tonemap. The grid is one triangle over the picture. Its shader, `Grid.slang`, works out where each pixel sees the ground and which lines are there, so nothing is made on the CPU. `GridPattern.slang` draws the lines. The mesh shader uses it too, for materials with a grid. The zone is `GPU.Grid`.
 
@@ -88,6 +90,37 @@ Occlusion culling then skips the meshes that are behind other meshes. It works i
 2. It makes a depth pyramid: a chain of smaller depth images, which each keep the farthest depth.
 3. It tests all other meshes against the pyramid, and draws the ones that are visible.
 
+## How point and spot lights work
+
+A pixel does not test every lamp of the scene. It reads only the lamps near it, from a light grid:
+
+1. `FLightCulling` keeps the lights that reach the view, nearest first. A view draws at most 4096.
+2. `FLightGrids` divides the view into cells: 16 columns, 9 rows and 24 slices in depth. The slices go from the nearest light to the farthest. With perspective each slice is deeper than the one before it, so near and far cells look about the same size. Without perspective all slices are equally deep.
+3. Each cell gets a list of the lights that reach it. A spot light counts only in the cells near its cone.
+4. `FVulkanLightGrid` sends the lights, the cells and the lists to the GPU. The buffers grow when they must.
+5. The shader finds the cell of its pixel, and adds the lights of that cell.
+
+This happens on the CPU, once for each view and each frame, in the zone `Render.LightGrid`. Each view has its own grid, so the views of the editor do not share cells.
+
+| Limit | Value | Past it |
+|---|---|---|
+| Lights in a view | 4096 | The farthest are not drawn. `Render.Lights.Dropped` counts them |
+| Lights in a cell | 256 | The cell keeps the nearest to the camera, so a block of the picture can be too dark. `Render.Lights.FullCells` counts these cells, and `show lights.cells` shows them in white |
+
+The grid does not know meshes. A shader that has the constants of the scene can read it at any point in the view, for example to light fog:
+
+```slang
+import LightGrid;
+
+const uint2 Found = FindLights(Scene.LightGrid, Position);
+for (uint Index = 0; Index < Found.y; ++Index)
+{
+    const FLight Light = GetLight(Scene.LightGrid, Found, Index);
+}
+```
+
+`Position` is relative to the eye. A cell also names lights that only come close, so test the range of each light.
+
 ## Shaders
 
 The shaders are Slang files in `Engine/Source/Engine/Rendering/Shaders`. The build compiles them and puts them into the program.
@@ -101,8 +134,12 @@ Some files have no entry point, because other shaders import them:
 | `Common.slang` | Helper functions |
 | `Instance.slang` | The layout of primitives, sections, and materials |
 | `Lighting.slang` | Light and shadows |
+| `LightGrid.slang` | The point and spot lights that reach a point |
 | `Atmosphere.slang` | The air of the sky |
 | `DebugViews.slang` | The colors of the view modes |
+| `PostProcess.slang` | What a module's post process reads: `FPostProcessInput`, `FPostProcessConstants`, `ReadPicture` and `ReadPixel`. It imports `Common` for you |
+
+A module's own shaders can import these files too. The build looks for them in the engine's `Shaders` folder.
 
 A struct that C++ sends to a shader exists in both languages. A `static_assert` with `FShaderLayout::Matches` stops the build if the two differ. If you change such a struct, build again.
 
@@ -153,6 +190,93 @@ If the pass needs an image of its own, make it with `MVulkanDevice::MakeTarget`:
 - Put it in `FVulkanSceneImages` if its content is for one frame.
 - Put it in `FVulkanViewState` if the next frame needs it.
 
+## Add a post process from a module
+
+A post process changes the finished picture, for example to grade its colors or to give a game a pixel look. A module adds one without changing the engine. It runs after the tonemap, on display colors, and every pass reads the picture that the pass before it made.
+
+This example adds `Posterize`, which keeps fewer shades of each color.
+
+1. Put the shader in your module's `Shaders` folder, as `Shaders/Posterize.slang`. Two modules cannot have shaders with the same name: the build stops and names both.
+
+   ```slang
+   // Fewer shades of each color
+   import PostProcess;
+
+   struct FPosterize
+   {
+       float Shades;
+   };
+
+   [[vk::push_constant]]
+   ConstantBuffer<FPostProcessConstants<FPosterize>> Constants;
+
+   [shader("vertex")]
+   FScreenOutput VertexMain(uint Vertex : SV_VertexID)
+   {
+       return ScreenTriangle(Vertex);
+   }
+
+   // The colors come premultiplied by their opacity, and go out the same way
+   [shader("fragment")]
+   float4 FragmentMain(FScreenOutput Input) : SV_Target
+   {
+       const float4 Picture = ReadPicture(Constants.Input, Input.TextureCoordinate);
+       const float Steps = max(Constants.Own.Shades - 1.0, 1.0);
+       return float4(round(Picture.rgb * Steps) / Steps, Picture.a);
+   }
+   ```
+
+2. Build. The build makes `Shaders/Posterize.spv.h` and `Shaders/Posterize.layout.h`.
+3. Write the same struct in C++, and check that the two match:
+
+   ```cpp
+   #include "Rendering/Library/FShaderLayout.h"
+   #include "Shaders/Posterize.layout.h"
+   #include "Shaders/Posterize.spv.h"
+
+   struct FPosterize final
+   {
+       float Shades = 8.0f;
+   };
+   static_assert(FShaderLayout::Matches<FPosterize>(PosterizeLayout, "FPosterize"));
+   ```
+
+4. Register the pass in your module's `Register`. `Gather` runs once a frame for the view's camera. It says if the pass runs and fills what the shader reads. Keep the settings on a component of your own on the camera, so the editor shows them:
+
+   ```cpp
+   FPostProcessDesc Posterize;
+   Posterize.Name = "game.posterize";
+   Posterize.Label = "Posterize";
+   Posterize.Shader = "Posterize";
+   Posterize.Spirv = PosterizeSpirv;
+   Posterize.Gather = [](MWorld&, MEntity Camera, FPostProcessParameters& Out)
+   {
+       const FPosterizeComponent* const Look = Camera.FindComponent<FPosterizeComponent>();
+       if (Look == nullptr || Look->Shades < 2)
+       {
+           return false;
+       }
+       FPosterize Parameters;
+       Parameters.Shades = static_cast<float>(Look->Shades);
+       Out.Set(Parameters);
+       return true;
+   };
+   Registries.GetRegistry<MPostProcesses>().Register(MoveTemp(Posterize));
+   ```
+
+The renderer makes the pipelines of every registered pass when it starts. A shader that does not compile into a pipeline stops the start, with the pass's name in the error.
+
+- `FPostProcessInput` holds the picture's texture, its size in pixels, and the frame's number, for patterns that change every frame.
+- The colors are in the target's 8-bit format, premultiplied by opacity. Opacity is 0 where the scene has nothing, so the background behind the scene still shows. Write colors back the same way.
+- Your struct may have up to 96 bytes. `FPostProcessParameters::Set` checks it when you build.
+- `Order` sets which pass runs first: lower first. Passes with the same order run in the order their modules registered them.
+- Post processes run in the lit view of the game, also when the editor plays it. They do not run in a view mode, because a view mode shows the scene's own values, and they do not run in the editor's edit view, which has no game camera.
+
+What a post process cannot do yet:
+
+- Read the depth or the scene's light. It reads only the picture.
+- Reload while the program runs. A module's shader changes when you build again; only the engine's own shaders reload when you save them.
+
 ## Add a view mode
 
 A mode that draws with an output the shaders already have is one registration in a module's `Register`:
@@ -191,8 +315,10 @@ The mode then appears in the **Show** menu and in the `show` command. [View Mode
 | `MVulkanFrames` | Records and sends the GPU commands |
 | `MVulkanScene` | Runs the 3D passes |
 | `FVulkanCulling`, `FVulkanShadows`, `FVulkanMeshPass`, `FVulkanSky`, `FVulkanFog`, `FVulkanPostProcess` | The passes |
-| `MVulkanScenePipelines` | The shaders and pipelines of the 3D passes |
+| `MVulkanScenePipelines` | The shaders and pipelines of the 3D passes, and of the post processes that modules add |
+| `MPostProcesses`, `FPostProcessDesc` | The post processes that modules register |
 | `MVulkanAssetStore` | Meshes, materials, and textures on the GPU |
+| `FLightCulling`, `FLightGrids` | The point and spot lights of a view, and the cells that they reach |
 | `FVulkanBarriers` | The barriers |
 | `MShaderReloader` | Compiles a shader again after you save it |
 

@@ -37,6 +37,35 @@ TEST_CASE("Projects - a new project gets the shared files and those of its templ
     CHECK(FFileSystem::DeleteDirectoryRecursively(Root).IsOk());
 }
 
+TEST_CASE("Projects - a new project gets the entity folders of its template, also deep in a disk")
+{
+    const FString Root = FPath::Combine(FFileSystem::GetTempDirectory(), FString::Format("MoonEntityTest-{}", FGuid::NewGuid()));
+    const FString Templates = FPath::Combine(Root, "Templates");
+    const FString Entity = FString::Format("Content/{}/__Entities__/{}.entity", FGuid::NewGuid(), FGuid::NewGuid());
+    REQUIRE(FFileSystem::WriteTextFile(FPath::Combine(Templates, "Walk/Template.toml"), "[Template]\nName = \"Walk\"\n").IsOk());
+    REQUIRE(FFileSystem::WriteTextFile(FPath::Combine(Templates, "Walk/__ProjectName__.project"), "[Project]\n").IsOk());
+    REQUIRE(FFileSystem::WriteTextFile(FPath::Combine(FPath::Combine(Templates, "Walk"), Entity), "Name = \"{{ProjectName}}\"\n").IsOk());
+    const TResult<TArray<FProjectTemplate>> Found = FProjects::FindTemplates(Templates);
+    REQUIRE(Found.IsOk());
+    REQUIRE(Found->Num() == 1);
+
+    // The entity's path gets 250 characters, just under the 260 that Windows allows
+    FString Deep = FPath::Combine(Root, "Deep");
+    while (FPath::Combine(FPath::Combine(Deep, "Hills"), Entity).Len() < 250)
+    {
+        Deep += "p";
+    }
+    for (const FString& Location : {Root, Deep})
+    {
+        const TResult<FString> Project = FProjects::CreateFromTemplate((*Found)[0], "Hills", Location, "Engine");
+        REQUIRE(Project.IsOk());
+        const TResult<FString> Text = FFileSystem::ReadTextFile(FPath::Combine(FPath::Combine(Location, "Hills"), Entity));
+        REQUIRE(Text.IsOk());
+        CHECK(Text.GetValue() == "Name = \"Hills\"\n");
+    }
+    CHECK(FFileSystem::DeleteDirectoryRecursively(Root).IsOk());
+}
+
 TEST_CASE("Projects - a project has no code until it is given a module, and gets one only once")
 {
     const FString Root = FPath::Combine(FFileSystem::GetTempDirectory(), FString::Format("MoonCodeTest-{}", FGuid::NewGuid()));

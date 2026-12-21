@@ -1,4 +1,4 @@
 class Terrain : Module
 {
-    string[] Dependencies = ["Core", "Assets", "World", "Physics3D"];
+    string[] Dependencies = ["Core", "Assets", "World", "Physics3D", "MeshPartition", "ProceduralContent"];
 }

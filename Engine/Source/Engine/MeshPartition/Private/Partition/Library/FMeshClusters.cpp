@@ -1,0 +1,394 @@
+#include "Partition/Library/FMeshClusters.h"
+
+#include "Meshes/Library/FMeshes.h"
+#include "Misc/Library/FHash.h"
+
+#include <meshoptimizer.h>
+
+/** The most triangles and corners that meshoptimizer puts in one cluster */
+static constexpr int32 MostSmallTriangles = 512;
+static constexpr int32 MostSmallCorners = 256;
+
+/** How much clusters that face one way count over full ones, from 0 to 1 */
+static constexpr float ConeWeight = 0.25f;
+
+/** A level of detail with more than this share of the triangles before it is not worth having */
+static constexpr float WorthwhileShare = 0.8f;
+
+/** An error so large that only the wanted count ends a simplification */
+static constexpr float AnyError = 1.0e15f;
+
+FMeshClusterSet FMeshClusters::Split(const FMeshData& Data, int32 MaxTriangles)
+{
+    // One section at a time, so a cluster has one material, one part and one level of detail
+    FMeshClusterSet Set;
+    const int32 Most = FMath::Clamp(MaxTriangles, 1, MostSmallTriangles);
+    for (int32 Index = 0; Index < Data.Sections.Num(); ++Index)
+    {
+        const FMeshSection& Section = Data.Sections[Index];
+        const TArray<int32> Triangles = GetTriangles(Data, Section);
+        if (Triangles.IsEmpty())
+        {
+            continue;
+        }
+        const int32 First = Set.Clusters.Num();
+        SplitSmall(Set, Data, Triangles, Most);
+        for (int32 Cluster = First; Cluster < Set.Clusters.Num(); ++Cluster)
+        {
+            Set.Clusters[Cluster].Section = Index;
+            Set.Clusters[Cluster].Error =
+                Data.LodErrors.IsValidIndex(Section.Lod) ? Data.LodErrors[Section.Lod] : 0.0f;
+            Measure(Set.Clusters[Cluster], Set, Data);
+        }
+    }
+    return Set;
+}
+
+FMeshClusterSet FMeshClusters::SplitPieces(const FMeshData& Data, int32 MaxTriangles)
+{
+    FMeshClusterSet Set;
+    TArray<int32> Triangles = FMeshes::GetFullTriangles(Data);
+    if (Triangles.IsEmpty() || MaxTriangles < 1)
+    {
+        return Set;
+    }
+    Set.Triangles.Reserve(Triangles.Num());
+    SplitLarge(Set, Data, MoveTemp(Triangles), MaxTriangles);
+    for (FMeshCluster& Piece : Set.Clusters)
+    {
+        Measure(Piece, Set, Data);
+    }
+    return Set;
+}
+
+TArray<int32> FMeshClusters::GetTriangles(const FMeshData& Data, const FMeshSection& Section)
+{
+    // A corner out of range leaves its triangle out
+    TArray<int32> Triangles;
+    const int32 Last =
+        FMath::Min(static_cast<int32>((Section.FirstIndex + Section.IndexCount) / 3), Data.Indices.Num() / 3);
+    for (int32 Triangle = static_cast<int32>(Section.FirstIndex / 3); Triangle < Last; ++Triangle)
+    {
+        const uint32 Highest = FMath::Max(GetCorner(Data, Triangle, 0),
+            FMath::Max(GetCorner(Data, Triangle, 1), GetCorner(Data, Triangle, 2)));
+        if (Highest < static_cast<uint32>(Data.Vertices.Num()))
+        {
+            Triangles.Add(Triangle);
+        }
+    }
+    return Triangles;
+}
+
+void FMeshClusters::SplitSmall(
+    FMeshClusterSet& Set, const FMeshData& Data, TArrayView<const int32> Triangles, int32 MaxTriangles)
+{
+    // Meshoptimizer gives corners back, so each triangle is found again by them
+    TArray<uint32> Indices;
+    Indices.Reserve(Triangles.Num() * 3);
+    TMap<uint64, TArray<int32>> ByCorners;
+    const auto GetKey = [](uint32 A, uint32 B, uint32 C)
+    {
+        const uint32 Low = FMath::Min(A, FMath::Min(B, C));
+        const uint32 High = FMath::Max(A, FMath::Max(B, C));
+        return HashCombine(HashCombine(Low, A ^ B ^ C ^ Low ^ High), High);
+    };
+    for (const int32 Triangle : Triangles)
+    {
+        const uint32 A = GetCorner(Data, Triangle, 0);
+        const uint32 B = GetCorner(Data, Triangle, 1);
+        const uint32 C = GetCorner(Data, Triangle, 2);
+        Indices.Append({A, B, C});
+        ByCorners.FindOrAdd(GetKey(A, B, C)).Add(Triangle);
+    }
+    const size_t IndexCount = static_cast<size_t>(Indices.Num());
+    const size_t Most = static_cast<size_t>(MaxTriangles);
+    const size_t Bound = meshopt_buildMeshletsBound(IndexCount, MostSmallCorners, Most);
+    TArray<meshopt_Meshlet> Pieces;
+    Pieces.SetNum(static_cast<int32>(Bound));
+    TArray<uint32> Corners;
+    Corners.SetNum(Indices.Num());
+    TArray<uint8> Locals;
+    Locals.SetNum(Indices.Num());
+    const size_t Count = meshopt_buildMeshlets(Pieces.GetData(), Corners.GetData(), Locals.GetData(), Indices.GetData(),
+        IndexCount, &Data.Vertices[0].Position.X, static_cast<size_t>(Data.Vertices.Num()), sizeof(FMeshVertex),
+        MostSmallCorners, Most, ConeWeight);
+    for (int32 Index = 0; Index < static_cast<int32>(Count); ++Index)
+    {
+        const meshopt_Meshlet& Piece = Pieces[Index];
+        FMeshCluster Cluster;
+        Cluster.FirstTriangle = Set.Triangles.Num();
+        Cluster.TriangleCount = static_cast<int32>(Piece.triangle_count);
+        for (uint32 Local = 0; Local < Piece.triangle_count; ++Local)
+        {
+            const auto At = [&Piece, &Corners, &Locals, Local](uint32 Corner)
+            {
+                const uint8 Place = Locals[static_cast<int32>(Piece.triangle_offset + Local * 3 + Corner)];
+                return Corners[static_cast<int32>(Piece.vertex_offset + Place)];
+            };
+            Set.Triangles.Add(ByCorners.FindChecked(GetKey(At(0), At(1), At(2))).Pop());
+        }
+        Set.Clusters.Add(Cluster);
+    }
+}
+
+void FMeshClusters::SplitLarge(FMeshClusterSet& Set, const FMeshData& Data, TArray<int32> Triangles, int32 MaxTriangles)
+{
+    if (Triangles.Num() <= MaxTriangles)
+    {
+        FMeshCluster Cluster;
+        Cluster.FirstTriangle = Set.Triangles.Num();
+        Cluster.TriangleCount = Triangles.Num();
+        Set.Triangles.Append(Triangles);
+        Set.Clusters.Add(Cluster);
+        return;
+    }
+
+    // Halved along the longest side of the box around the triangles' middles
+    FVector Min = GetMiddle(Data, Triangles[0]);
+    FVector Max = Min;
+    for (const int32 Triangle : Triangles)
+    {
+        const FVector Middle = GetMiddle(Data, Triangle);
+        Min = FVector::Min(Min, Middle);
+        Max = FVector::Max(Max, Middle);
+    }
+    const FVector Size = Max - Min;
+    const int32 Axis = Size.X >= Size.Y && Size.X >= Size.Z ? 0 : (Size.Y >= Size.Z ? 1 : 2);
+    Triangles.StableSort([&Data, Axis](int32 A, int32 B)
+    {
+        return GetMiddle(Data, A)[Axis] < GetMiddle(Data, B)[Axis];
+    });
+    const int32 Half = Triangles.Num() / 2;
+    TArray<int32> High;
+    High.Append(Triangles.GetData() + Half, Triangles.Num() - Half);
+    Triangles.SetNum(Half);
+    SplitLarge(Set, Data, MoveTemp(Triangles), MaxTriangles);
+    SplitLarge(Set, Data, MoveTemp(High), MaxTriangles);
+}
+
+void FMeshClusters::Measure(FMeshCluster& Cluster, const FMeshClusterSet& Set, const FMeshData& Data)
+{
+    static constexpr int32 FloatsPerCorner = 8;
+    TArray<float> Values;
+    Values.Reserve(Cluster.TriangleCount * 3 * FloatsPerCorner);
+    TArray<FVector> Facings;
+    Facings.Reserve(Cluster.TriangleCount);
+    FVector Sum;
+    for (int32 Index = 0; Index < Cluster.TriangleCount; ++Index)
+    {
+        const int32 Triangle = Set.Triangles[Cluster.FirstTriangle + Index];
+        FVector Places[3];
+        for (int32 Corner = 0; Corner < 3; ++Corner)
+        {
+            const FMeshVertex& Vertex = Data.Vertices[static_cast<int32>(GetCorner(Data, Triangle, Corner))];
+            const FVector& Position = Vertex.Position;
+            Places[Corner] = Position;
+            const bool bFirst = Index == 0 && Corner == 0;
+            Cluster.BoundsMin = bFirst ? Position : FVector::Min(Cluster.BoundsMin, Position);
+            Cluster.BoundsMax = bFirst ? Position : FVector::Max(Cluster.BoundsMax, Position);
+            Values.Append({Position.X, Position.Y, Position.Z, Vertex.Normal.X, Vertex.Normal.Y, Vertex.Normal.Z,
+                Vertex.TextureCoordinate.X, Vertex.TextureCoordinate.Y});
+        }
+
+        // Seen from its front, a triangle turns so that its cross product points away
+        const FVector Facing =
+            FVector::CrossProduct(Places[2] - Places[0], Places[1] - Places[0]).GetSafeNormal(0.0f);
+        if (!Facing.IsNearlyZero())
+        {
+            Facings.Add(Facing);
+            Sum += Facing;
+        }
+    }
+    Cluster.Center = (Cluster.BoundsMin + Cluster.BoundsMax) * 0.5f;
+    Cluster.Radius = 0.0f;
+    for (int32 Corner = 0; Corner < Values.Num(); Corner += FloatsPerCorner)
+    {
+        const FVector Position(Values[Corner], Values[Corner + 1], Values[Corner + 2]);
+        Cluster.Radius = FMath::Max(Cluster.Radius, (Position - Cluster.Center).Length());
+    }
+    Cluster.Key = FHash::Floats(static_cast<uint64>(Cluster.TriangleCount), Values);
+
+    // The cutoff is the sine of the widest angle to the axis, or 1 when a triangle turns past its side
+    Cluster.ConeAxis = Sum.GetSafeNormal(0.0f);
+    Cluster.ConeCutoff = 1.0f;
+    float Least = Cluster.ConeAxis.IsNearlyZero() ? 0.0f : 1.0f;
+    for (const FVector& Facing : Facings)
+    {
+        Least = FMath::Min(Least, FVector::DotProduct(Facing, Cluster.ConeAxis));
+    }
+    if (Least > 0.0f && !Facings.IsEmpty())
+    {
+        Cluster.ConeCutoff = FMath::Sqrt(FMath::Max(1.0f - Least * Least, 0.0f));
+    }
+}
+
+TArray<int32> FMeshClusters::Update(FMeshClusterSet& Set, const FMeshData& Data, const FVector& Min, const FVector& Max)
+{
+    TArray<int32> Changed;
+    for (const int32 Index : FindInBox(Set, Min, Max))
+    {
+        FMeshCluster& Cluster = Set.Clusters[Index];
+        const uint64 Before = Cluster.Key;
+        Measure(Cluster, Set, Data);
+        if (Cluster.Key != Before)
+        {
+            Changed.Add(Index);
+        }
+    }
+    return Changed;
+}
+
+TArray<int32> FMeshClusters::FindInBox(const FMeshClusterSet& Set, const FVector& Min, const FVector& Max)
+{
+    TArray<int32> Found;
+    for (int32 Index = 0; Index < Set.Clusters.Num(); ++Index)
+    {
+        const FMeshCluster& Cluster = Set.Clusters[Index];
+        if (Cluster.BoundsMin.X <= Max.X && Cluster.BoundsMax.X >= Min.X && Cluster.BoundsMin.Y <= Max.Y
+            && Cluster.BoundsMax.Y >= Min.Y && Cluster.BoundsMin.Z <= Max.Z && Cluster.BoundsMax.Z >= Min.Z)
+        {
+            Found.Add(Index);
+        }
+    }
+    return Found;
+}
+
+bool FMeshClusters::FacesAway(const FMeshCluster& Cluster, const FVector& Eye)
+{
+    if (Cluster.ConeCutoff >= 1.0f)
+    {
+        return false;
+    }
+    const FVector Toward = Cluster.Center - Eye;
+    return FVector::DotProduct(Toward, Cluster.ConeAxis) >= Cluster.ConeCutoff * Toward.Length() + Cluster.Radius;
+}
+
+FMeshData FMeshClusters::MakeMesh(const FMeshData& Data, const FMeshClusterSet& Set, int32 Index, int32 Levels)
+{
+    FMeshData Mesh;
+    if (!Set.Clusters.IsValidIndex(Index))
+    {
+        return Mesh;
+    }
+    const FMeshCluster& Cluster = Set.Clusters[Index];
+    const TArray<int32> Materials = GetMaterials(Data);
+    TArray<int32> Triangles;
+    Triangles.Append(Set.Triangles.GetData() + Cluster.FirstTriangle, Cluster.TriangleCount);
+    Triangles.StableSort([&Materials](int32 A, int32 B)
+    {
+        return Materials[A] < Materials[B];
+    });
+
+    // Only the corners it uses, each once, and one section for each material
+    TMap<uint32, uint32> Places;
+    const bool bTangents = Data.Tangents.Num() == Data.Vertices.Num();
+    for (const int32 Triangle : Triangles)
+    {
+        if (Mesh.Sections.IsEmpty() || Mesh.Sections.Last().Material != Materials[Triangle])
+        {
+            FMeshSection Section;
+            Section.FirstIndex = static_cast<uint32>(Mesh.Indices.Num());
+            Section.Material = Materials[Triangle];
+            Mesh.Sections.Add(Section);
+        }
+        for (int32 Corner = 0; Corner < 3; ++Corner)
+        {
+            const uint32 From = GetCorner(Data, Triangle, Corner);
+            const uint32* const Known = Places.Find(From);
+            uint32 Place = Known != nullptr ? *Known : 0;
+            if (Known == nullptr)
+            {
+                Place = static_cast<uint32>(Mesh.Vertices.Num());
+                Places.Add(From, Place);
+                Mesh.Vertices.Add(Data.Vertices[static_cast<int32>(From)]);
+                if (bTangents)
+                {
+                    Mesh.Tangents.Add(Data.Tangents[static_cast<int32>(From)]);
+                }
+            }
+            Mesh.Indices.Add(Place);
+        }
+        Mesh.Sections.Last().IndexCount += 3;
+    }
+    Mesh.Materials = Data.Materials;
+    Mesh.Images = Data.Images;
+    Mesh.LodErrors.Add(0.0f);
+    for (int32 Level = 1; Level < Levels && AddLevel(Mesh, Level); ++Level)
+    {
+    }
+    FMeshes::Finish(Mesh);
+    Mesh.GridOffset = Data.BoundsMin + Data.GridOffset - Mesh.BoundsMin;
+    return Mesh;
+}
+
+bool FMeshClusters::AddLevel(FMeshData& Mesh, int32 Level)
+{
+    TArray<FMeshSection> Before;
+    for (const FMeshSection& Section : Mesh.Sections)
+    {
+        if (Section.Lod == Level - 1)
+        {
+            Before.Add(Section);
+        }
+    }
+    TArray<FMeshSection> Sections;
+    TArray<uint32> Indices;
+    uint32 Had = 0;
+    float Error = 0.0f;
+    for (const FMeshSection& Section : Before)
+    {
+        // The border stays, so neighbors fit whatever level each shows
+        TArray<uint32> Simple;
+        Simple.SetNum(static_cast<int32>(Section.IndexCount));
+        float SectionError = 0.0f;
+        const size_t Count = meshopt_simplify(Simple.GetData(), &Mesh.Indices[static_cast<int32>(Section.FirstIndex)],
+            Section.IndexCount, &Mesh.Vertices[0].Position.X, static_cast<size_t>(Mesh.Vertices.Num()),
+            sizeof(FMeshVertex), Section.IndexCount / 6 * 3, AnyError,
+            meshopt_SimplifyLockBorder | meshopt_SimplifyErrorAbsolute, &SectionError);
+        FMeshSection Made = Section;
+        Made.Lod = Level;
+        Made.FirstIndex = static_cast<uint32>(Mesh.Indices.Num() + Indices.Num());
+        Made.IndexCount = static_cast<uint32>(Count);
+        Sections.Add(Made);
+        Indices.Append(Simple.GetData(), static_cast<int32>(Count));
+        Had += Section.IndexCount;
+        Error = FMath::Max(Error, SectionError);
+    }
+    if (static_cast<float>(Indices.Num()) > static_cast<float>(Had) * WorthwhileShare)
+    {
+        return false;
+    }
+    Mesh.Indices.Append(Indices);
+    Mesh.Sections.Append(Sections);
+
+    // Each level starts from the one before, so its error adds up
+    Mesh.LodErrors.Add(Mesh.LodErrors.Last() + Error);
+    return true;
+}
+
+FVector FMeshClusters::GetMiddle(const FMeshData& Data, int32 Triangle)
+{
+    return Data.Vertices[static_cast<int32>(GetCorner(Data, Triangle, 0))].Position
+        + Data.Vertices[static_cast<int32>(GetCorner(Data, Triangle, 1))].Position
+        + Data.Vertices[static_cast<int32>(GetCorner(Data, Triangle, 2))].Position;
+}
+
+uint32 FMeshClusters::GetCorner(const FMeshData& Data, int32 Triangle, int32 Corner)
+{
+    return Data.Indices[Triangle * 3 + Corner];
+}
+
+TArray<int32> FMeshClusters::GetMaterials(const FMeshData& Data)
+{
+    TArray<int32> Materials;
+    Materials.SetNum(Data.Indices.Num() / 3, 0);
+    for (const FMeshSection& Section : Data.Sections)
+    {
+        const int32 Last = FMath::Min(static_cast<int32>((Section.FirstIndex + Section.IndexCount) / 3), Materials.Num());
+        for (int32 Triangle = static_cast<int32>(Section.FirstIndex / 3); Triangle < Last; ++Triangle)
+        {
+            Materials[Triangle] = Section.Material;
+        }
+    }
+    return Materials;
+}

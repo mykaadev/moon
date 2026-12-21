@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "Math/FLinearColor.h"
 #include "Math/FMatrix44.h"
+#include "Rendering/Data/FLightGrid.h"
 #include "Rendering/RenderingTypes.h"
 
 // A corner of a triangle as the GPU reads it
@@ -121,6 +122,9 @@ struct FDrawScene final
 
     /** The point and spot lights; once submitted, only those reaching the view, nearest first */
     TArray<FDrawLight> Lights;
+
+    /** Which of those lights reach each part of the view; made once submitted */
+    FLightGrid LightGrid;
 
     /** The lines, points and billboards over the scene */
     TArray<FDrawShape> Shapes;

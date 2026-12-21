@@ -1,6 +1,7 @@
 #include "Rendering/Vulkan/MVulkanScenePipelines.h"
 
 #include "Meshes/Data/FMeshData.h"
+#include "Rendering/Data/FPostProcessDesc.h"
 #include "Rendering/Library/FShaderLayout.h"
 #include "Rendering/Library/FStarCatalog.h"
 #include "Rendering/MInstanceScene.h"
@@ -30,6 +31,8 @@
 #include "Shaders/MilkyWay.spv.h"
 #include "Shaders/Outline.layout.h"
 #include "Shaders/Outline.spv.h"
+#include "Shaders/PostComposite.layout.h"
+#include "Shaders/PostComposite.spv.h"
 #include "Shaders/OutlineMask.layout.h"
 #include "Shaders/OutlineMask.spv.h"
 #include "Shaders/Probe.layout.h"
@@ -58,6 +61,7 @@ static_assert(FShaderLayout::Matches<FCascadeConstants>(MeshLayout, "FCascade"))
 static_assert(FShaderLayout::Matches<FCloudConstants>(MeshLayout, "FClouds"));
 static_assert(FShaderLayout::Matches<MInstanceScene::FPrimitive>(MeshLayout, "FPrimitive"));
 static_assert(FShaderLayout::Matches<MInstanceScene::FSection>(MeshLayout, "FSection"));
+static_assert(FShaderLayout::Matches<FLightGridConstants>(MeshLayout, "FLightGrid"));
 static_assert(FShaderLayout::Matches<FDrawLight>(MeshLayout, "FLight"));
 static_assert(FShaderLayout::Matches<FExposureState>(MeshLayout, "FExposure"));
 static_assert(FShaderLayout::Matches<FMeshConstants>(MeshLayout, "FMeshConstants"));
@@ -77,6 +81,7 @@ static_assert(FShaderLayout::Matches<MInstanceScene::FSection>(ShadowLayout, "FS
 static_assert(FShaderLayout::Matches<FShadowConstants>(ShadowLayout, "FShadowConstants"));
 static_assert(FShaderLayout::Matches<FGpuMaterial>(ShadowLayout, "FMaterial"));
 static_assert(FShaderLayout::Matches<FTonemapConstants>(TonemapLayout, "FTonemapConstants"));
+static_assert(FShaderLayout::Matches<FPostProcessInput>(PostCompositeLayout, "FPostProcessInput"));
 static_assert(FShaderLayout::Matches<FBloomConstants>(BloomLayout, "FBloomConstants"));
 static_assert(FShaderLayout::Matches<FExposureConstants>(ExposureLayout, "FExposureConstants"));
 static_assert(FShaderLayout::Matches<FProbeConstants>(ProbeLayout, "FProbeConstants"));
@@ -120,6 +125,10 @@ MVulkanScenePipelines::~MVulkanScenePipelines()
     {
         vkDestroyPipeline(Handle, Pipeline, nullptr);
     }
+    for (const TUniquePtr<FPostPipeline>& Post : PostProcesses)
+    {
+        vkDestroyPipeline(Handle, Post->Handle, nullptr);
+    }
     vkDestroyPipelineLayout(Handle, Layout, nullptr);
 }
 
@@ -136,22 +145,38 @@ void MVulkanScenePipelines::Bind(VkCommandBuffer Commands, EScenePipeline Pipeli
 TResult<void> MVulkanScenePipelines::Reload(FStringView Name, TArrayView<const uint32> Spirv)
 {
     // Every pipeline of the file is made again, and all of them change, or none
-    TArray<int32> Matching;
-    TArray<VkPipeline> Created;
-    TResult<void> Result;
+    TArray<FPipelineDesc*> MatchingDescs;
+    TArray<VkPipeline*> Matching;
     for (int32 Index = 0; Index < static_cast<int32>(EScenePipeline::Count); ++Index)
     {
-        if (FStringView(Descs[Index].Shader) != Name)
+        if (FStringView(Descs[Index].Shader) == Name)
         {
-            continue;
+            MatchingDescs.Add(&Descs[Index]);
+            Matching.Add(&Handles[Index]);
         }
-        TResult<VkPipeline> Made = FVulkanPipelines::Create(Device, Descs[Index], Spirv, Layout);
+    }
+    for (const TUniquePtr<FPostPipeline>& Post : PostProcesses)
+    {
+        if (Post->Shader.View() == Name)
+        {
+            MatchingDescs.Add(&Post->Desc);
+            Matching.Add(&Post->Handle);
+        }
+    }
+    if (Matching.IsEmpty())
+    {
+        return MakeError("No pipeline uses the shader {}.", Name);
+    }
+    TArray<VkPipeline> Created;
+    TResult<void> Result;
+    for (const FPipelineDesc* Desc : MatchingDescs)
+    {
+        TResult<VkPipeline> Made = FVulkanPipelines::Create(Device, *Desc, Spirv, Layout);
         if (Made.IsError())
         {
             Result = Made.GetError();
             break;
         }
-        Matching.Add(Index);
         Created.Add(Made.GetValue());
     }
     const VkDevice Handle = Device.GetDevice();
@@ -163,17 +188,47 @@ TResult<void> MVulkanScenePipelines::Reload(FStringView Name, TArrayView<const u
         }
         return Result;
     }
-    if (Matching.IsEmpty())
-    {
-        return MakeError("No pipeline uses the shader {}.", Name);
-    }
     vkDeviceWaitIdle(Handle);
     for (int32 Made = 0; Made < Matching.Num(); ++Made)
     {
-        vkDestroyPipeline(Handle, Handles[Matching[Made]], nullptr);
-        Handles[Matching[Made]] = Created[Made];
+        vkDestroyPipeline(Handle, *Matching[Made], nullptr);
+        *Matching[Made] = Created[Made];
     }
     return {};
+}
+
+TResult<void> MVulkanScenePipelines::AddPostProcess(const FPostProcessDesc& Desc)
+{
+    if (Desc.Spirv.IsEmpty())
+    {
+        return MakeError("The post process {} has no SPIR-V.", Desc.Name.GetText());
+    }
+
+    // Drawn over a whole image of the target's format, each pixel replaced
+    TUniquePtr<FPostPipeline> Post = MakeUnique<FPostPipeline>();
+    Post->Shader = Desc.Shader;
+    Post->Label = Desc.Label.IsEmpty() ? FString(Desc.Name.GetText()) : Desc.Label;
+    Post->Fragment = Desc.Fragment;
+    Post->Desc.Shader = Post->Shader.GetCStr();
+    Post->Desc.Spirv = Desc.Spirv;
+    Post->Desc.Fragment = Post->Fragment.GetCStr();
+    Post->Desc.Color = MVulkanFrames::ColorFormat;
+    Post->Desc.Label = Post->Label.GetCStr();
+    TResult<VkPipeline> Made = FVulkanPipelines::Create(Device, Post->Desc, Desc.Spirv, Layout);
+    if (Made.IsError())
+    {
+        return MakeError("Cannot make the post process {}: {}", Desc.Name.GetText(), Made.GetError().Message);
+    }
+    Post->Handle = Made.GetValue();
+    PostProcesses.Add(MoveTemp(Post));
+    return {};
+}
+
+void MVulkanScenePipelines::BindPostProcess(VkCommandBuffer Commands, int32 Index) const
+{
+    const VkDescriptorSet TextureSet = Device.GetTextureSet();
+    vkCmdBindPipeline(Commands, VK_PIPELINE_BIND_POINT_GRAPHICS, PostProcesses[Index]->Handle);
+    vkCmdBindDescriptorSets(Commands, VK_PIPELINE_BIND_POINT_GRAPHICS, Layout, 0, 1, &TextureSet, 0, nullptr);
 }
 
 TResult<void> MVulkanScenePipelines::CreateAll()
@@ -206,6 +261,9 @@ void MVulkanScenePipelines::DescribeAll()
     static constexpr VkFormat Target = MVulkanFrames::ColorFormat;
     DescribeMeshes();
     DescribeAir();
+
+    // The picture the post processes start from: replaced whole, in the target's format
+    AddFullScreen(EScenePipeline::TonemapImage, "Tonemap into an image", FShaderCode("Tonemap", TonemapSpirv), Target);
     AddCompute(EScenePipeline::Cull, "Culling", FShaderCode("Cull", CullSpirv), "CullMain");
     AddCompute(EScenePipeline::Hzb, "Depth pyramid", FShaderCode("Hzb", HzbSpirv), "HzbMain");
     AddCompute(EScenePipeline::Exposure, "Exposure", FShaderCode("Exposure", ExposureSpirv), "MeasureMain");
@@ -218,8 +276,10 @@ void MVulkanScenePipelines::DescribeAll()
     Upsample.Blend = EBlend::Add;
 
     // Drawn over the target
-    AddFullScreen(EScenePipeline::Tonemap, "Tonemap", FShaderCode("Tonemap", TonemapSpirv), Target).Blend =
-        EBlend::Over;
+    const FShaderCode Tonemap = FShaderCode("Tonemap", TonemapSpirv);
+    AddFullScreen(EScenePipeline::Tonemap, "Tonemap", Tonemap, Target).Blend = EBlend::Over;
+    AddFullScreen(EScenePipeline::PostComposite, "Post processes", FShaderCode("PostComposite", PostCompositeSpirv),
+        Target).Blend = EBlend::Over;
     AddFullScreen(EScenePipeline::Shapes, "Shapes", FShaderCode("Shapes", ShapesSpirv), Target).Blend = EBlend::Over;
     AddFullScreen(EScenePipeline::Outline, "Outline", FShaderCode("Outline", OutlineSpirv), Target).Blend =
         EBlend::Over;

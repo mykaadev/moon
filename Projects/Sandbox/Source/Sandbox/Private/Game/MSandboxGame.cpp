@@ -201,6 +201,7 @@ TResult<void> MSandboxGame::SetUpInput(MApplication& Application)
     ColorAction = Input.FindAction("SquareColor");
     SceneMenuAction = Input.FindAction("SceneMenu");
     Input.ActivateContext(GameContext);
+    Input.ActivateContext(PointerContext);
     return {};
 }
 

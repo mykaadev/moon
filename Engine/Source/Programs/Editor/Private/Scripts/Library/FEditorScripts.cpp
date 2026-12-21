@@ -11,6 +11,7 @@
 #include "DetailsPanel/Library/FDetails.h"
 #include "FileSystem/Library/FFileSystem.h"
 #include "FileSystem/Library/FPath.h"
+#include "Input/MInput.h"
 #include "MEditor.h"
 #include "MainWindow/Library/FMainWindow.h"
 #include "Misc/Library/FSystem.h"
@@ -150,7 +151,7 @@ void FEditorScripts::RegisterExpect(MEditorTool& Tool, MEditor& Editor)
     ExpectCommand.Description =
         "Fails unless the open scene has an entity of that name, a menu of the main window has an item of that name, that "
         "entity is selected, a setting or a property holds that value, the Content Browser has that asset selected, that document or panel is in front, the panels "
-        "show, the game plays, a sound plays, frames wait for the display, Project Settings lists that section, or that playing entity "
+        "show, the game plays, an input action fires, a sound plays, frames wait for the display, Project Settings lists that section, or that playing entity "
         "moved; with --missing, unless it is not: a check that the lines before it did what they should.";
     TArray<FCommandInput>& Inputs = ExpectCommand.Inputs;
     Inputs.Add(FCommandInput::MakeOptional("entity", "entity", "The entity's name or #number"));
@@ -176,6 +177,7 @@ void FEditorScripts::RegisterExpect(MEditorTool& Tool, MEditor& Editor)
         "front", "panel id", "A panel that is open and in front of its dock, such as Scene.History"));
     Inputs.Add(FCommandInput::MakeOptional("panels", "bool", "Expect the panels shown; with --missing, hidden"));
     Inputs.Add(FCommandInput::MakeOptional("playing", "bool", "Expect the game or a simulation playing; with --missing, stopped"));
+    Inputs.Add(FCommandInput::MakeOptional("action", "text", "While playing: an input action of the game that fires in this frame, such as Fire"));
     Inputs.Add(FCommandInput::MakeOptional("sound", "bool", "Expect a sound playing; with --missing, none"));
     Inputs.Add(FCommandInput::MakeOptional("vsync", "bool", "Expect frames to wait for the display; with --missing, not"));
     Inputs.Add(FCommandInput::MakeOptional("section", "text",
@@ -607,6 +609,17 @@ TResult<FCommandResult> FEditorScripts::Expect(MEditor& Editor, const MCommandAr
         What = FString("game playing");
         bFound = Editor.IsPlaying();
     }
+    else if (const FString* const Action = Arguments.FindArgument("action"))
+    {
+        const MInput& Input = Editor.GetApplication().GetSubsystem<MInput>();
+        const FInputActionId Id = Input.FindAction(*Action);
+        if (!Id.IsValid())
+        {
+            return MakeError("The game has no input action '{}'; its actions are there only while it plays.", *Action);
+        }
+        What = FString::Format("input action '{}' firing", *Action);
+        bFound = Input.IsActionActive(Id);
+    }
     else if (Arguments.IsOn("sound"))
     {
         What = FString("sound playing");
@@ -630,7 +643,7 @@ TResult<FCommandResult> FEditorScripts::Expect(MEditor& Editor, const MCommandAr
     }
     else
     {
-        return MakeError("script.expect needs --entity, --selected, --browsed, --asset, --document, --front, --panels, --sound, --vsync, --section, or --menu "
+        return MakeError("script.expect needs --entity, --selected, --browsed, --asset, --document, --front, --panels, --action, --sound, --vsync, --section, or --menu "
                          "with --item.");
     }
 

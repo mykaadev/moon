@@ -3,6 +3,7 @@
 #include "Modules/MRegistries.h"
 #include "Rendering/Data/FRenderSettings.h"
 #include "Rendering/Library/FRenderViews.h"
+#include "Rendering/MPostProcesses.h"
 #include "Rendering/MRenderAssets.h"
 #include "Rendering/MRenderViews.h"
 #include "Settings/MSettings.h"
@@ -15,6 +16,7 @@ public: // Functions
     {
         MRenderAssets::RegisterSubsystem(Registries.GetRegistry<MComponentRegistry>());
         Registries.AddRegistry<MRenderViews>();
+        Registries.AddRegistry<MPostProcesses>();
         FRenderViews::RegisterViews(Registries);
         static_cast<void>(Registries.GetRegistry<MSettings>().Register<FRenderSettings>());
     }

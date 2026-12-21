@@ -1,6 +1,7 @@
 #include "Rendering/Vulkan/MVulkanFrames.h"
 
 #include "Rendering/Data/FDrawList.h"
+#include "Rendering/Data/FPostProcessDesc.h"
 #include "Rendering/RenderingTypes.h"
 #include "Rendering/Vulkan/FVulkanBarriers.h"
 #include "Rendering/Vulkan/Library/FVulkanPipelines.h"
@@ -8,6 +9,11 @@
 #include "Rendering/Vulkan/MVulkanDevice.h"
 #include "Rendering/Vulkan/MVulkanScene.h"
 #include "Rendering/Vulkan/MVulkanScenePipelines.h"
+
+TResult<void> MVulkanFrames::AddPostProcess(const FPostProcessDesc& Desc)
+{
+    return Scene->AddPostProcess(Desc);
+}
 
 TResult<void> MVulkanFrames::ReloadShader(FStringView Name, TArrayView<const uint32> Spirv)
 {

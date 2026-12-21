@@ -4,13 +4,15 @@
 #include "Debug/MDebugDraw.h"
 #include "Meshes/MeshesTypes.h"
 #include "Rendering/Library/FRenderViews.h"
+#include "Rendering/MPostProcesses.h"
 #include "Rendering/MRenderViews.h"
 #include "Scenes/Library/FScene.h"
 #include "Sprites/MSpriteSheets.h"
 #include "World/FScenePlane.h"
 #include "World/MWorld.h"
 
-FRenderFrame FRenderFrames::Build(MWorld& World, float Alpha, const MDebugDraw* Debug, const MRenderViews* Views)
+FRenderFrame FRenderFrames::Build(
+    MWorld& World, float Alpha, const MDebugDraw* Debug, const MRenderViews* Views, const MPostProcesses* PostProcesses)
 {
     FRenderFrame Frame;
     Frame.Alpha = Alpha;
@@ -22,6 +24,12 @@ FRenderFrame FRenderFrames::Build(MWorld& World, float Alpha, const MDebugDraw* 
     Frame.bSeveralSuns = Found.SunCount > 1;
     Frame.bSeveralSkies = Found.SkyCount > 1;
     AddLocalLights(World, Alpha, Frame.Lights);
+
+    // A view mode shows the scene's own colors, which a post process would change
+    if (PostProcesses != nullptr && Frame.Scene.ViewMode == ESceneViewMode::Lit && Frame.Camera.bValid)
+    {
+        AddPostProcesses(World, World.FindViewCamera(), *PostProcesses, Frame.Scene);
+    }
 
     Frame.bLightRanges = Debug != nullptr && Debug->IsShown(FRenderViews::RangesCategory);
     Frame.bPartBoxes = Debug != nullptr && Debug->IsShown(FRenderViews::PartsCategory);
@@ -39,6 +47,28 @@ FRenderFrame FRenderFrames::Build(MWorld& World, float Alpha, const MDebugDraw* 
     Frame.bScene = Frame.bScene || World.HasAny<FStaticMeshComponent>()
         || (Frame.Camera.bValid && Frame.Scene.IsPerspective());
     return Frame;
+}
+
+void FRenderFrames::AddPostProcesses(MWorld& World, MEntity Camera, const MPostProcesses& PostProcesses, FSceneView& View)
+{
+    const TArray<FPostProcessDesc>& Descs = PostProcesses.GetAll();
+    for (int32 Index = 0; Index < Descs.Num(); ++Index)
+    {
+        FPostProcessRun Run;
+        Run.Pass = Index;
+        if (Descs[Index].Gather.IsSet() && Descs[Index].Gather(World, Camera, Run.Parameters))
+        {
+            View.PostProcesses.Add(Run);
+        }
+    }
+
+    // By order, then by when each registered
+    View.PostProcesses.Sort([&Descs](const FPostProcessRun& Left, const FPostProcessRun& Right)
+    {
+        const int32 LeftOrder = Descs[Left.Pass].Order;
+        const int32 RightOrder = Descs[Right.Pass].Order;
+        return LeftOrder != RightOrder ? LeftOrder < RightOrder : Left.Pass < Right.Pass;
+    });
 }
 
 void FRenderFrames::AddSprites(

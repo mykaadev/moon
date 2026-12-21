@@ -65,6 +65,9 @@ private:
     /** Hands the mouse and keys over the active pane to the viewport */
     [[nodiscard]] bool HandlePaneInput(const class SUICanvas& Canvas, bool bOverNavigation);
 
+    /** Hands the mouse over the active pane to the other tools; true when one of them takes the left button */
+    [[nodiscard]] bool ShareMouseWithTools(const class SUICanvas& Canvas, const struct FViewportInput& Input, bool bOverNavigation);
+
     /** Draws the game's debug words and UI over pane Index's picture */
     void DrawGameUI(const class SUICanvas& Canvas, int32 Index);
 
@@ -161,6 +164,9 @@ private: // Variables
 
     /** Each badge picture's texture, by picture */
     TStaticArray<TUniquePtr<class MTexture>, static_cast<int32>(EBadgePicture::Count)> BadgeTextures;
+
+    /** True while a tool, such as a brush, takes the left button over the active pane */
+    bool bToolMouse = false;
 
     /** The badge textures' size in pixels; 0 before they are made */
     int32 BadgeTextureSize = 0;

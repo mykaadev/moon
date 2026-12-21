@@ -47,6 +47,10 @@ public: // Functions
     /** The same for a Pipeline that takes no constants */
     static void DrawOver(FVulkanScenePass& Pass, struct FVulkanImage& Target, EScenePipeline Pipeline, bool bLoad);
 
+    /** Draws the post process Index over the whole of Target, replacing what it holds */
+    static void DrawPostProcess(
+        FVulkanScenePass& Pass, struct FVulkanImage& Target, int32 Index, const struct FPostProcessConstants& Constants);
+
     /** Records the compute pipeline Pipeline with its Constants, over Groups groups across and down */
     template <typename ConstantsType>
     static void Dispatch(FVulkanScenePass& Pass, EScenePipeline Pipeline, const ConstantsType& Constants,

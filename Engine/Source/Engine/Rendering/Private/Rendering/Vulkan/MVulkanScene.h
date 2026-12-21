@@ -44,6 +44,9 @@ public: // Functions
     /** The light last read back from a scene drawn into the target TargetSerial */
     [[nodiscard]] TOptional<FLightProbe> GetLightProbe(uint64 TargetSerial) const;
 
+    /** Makes the pipeline of a pass after the tonemap; passes are numbered in the order they are added */
+    TResult<void> AddPostProcess(const struct FPostProcessDesc& Desc);
+
     /** Uses the shader Name for every pipeline made from it; an error keeps the old ones */
     TResult<void> ReloadShader(FStringView Name, TArrayView<const uint32> Spirv);
 

@@ -3,13 +3,14 @@
 #include "Assets/FAssetId.h"
 #include "CoreMinimal.h"
 #include "Images/Data/FGrayImage.h"
-#include "Jobs/JobsTypes.h"
-#include "Meshes/Data/FMeshData.h"
-#include "Threading/TAtomic.h"
+#include "Meshes/MeshesTypes.h"
+#include "Partition/MMeshPartition.h"
+#include "Terrain/Data/FTerrainGround.h"
+#include "Terrain/MTerrainSculpts.h"
 #include "World/MEntity.h"
 #include "World/MSubsystem.h"
 
-// Makes each Terrain's generated, unsaved ground
+// Makes each Terrain's generated, unsaved ground: chunks that are each built on their own, and what bodies stand on
 class MTerrain final : public MSubsystem
 {
 public: // Functions
@@ -33,40 +34,17 @@ public: // Functions
     /** True while the workers still build the chunks of a terrain */
     [[nodiscard]] bool IsLoading() const override;
 
+    /** The ground of Terrain as it was last made, with its holes; null before that */
+    [[nodiscard]] TSharedPtr<const FTerrainGround> FindGround(MEntity Terrain) const;
+
+    /** How many chunks of Terrain were built so far, to see how little a change costs */
+    [[nodiscard]] int32 GetBuildCount(MEntity Terrain) const;
+
 public: // Variables
-    /** The Key of a terrain's generated child that collides */
+    /** The Key of a terrain's generated child that collides as a height field */
     static constexpr uint64 ColliderKey = ~uint64{0};
 
 private: // Types
-    /** What the workers build for one terrain, and when they finished */
-    struct FBuild final
-    {
-        /** The heights the chunks are made from, with their holes */
-        TSharedPtr<const FGrayImage> Heights;
-
-        /** The terrain's size and heights, and the cells along a chunk's side */
-        FVector2 Size;
-        FVector2 HeightRange;
-        int32 ChunkQuads = 0;
-
-        /** How many chunks lie along a row */
-        int32 ChunksAcross = 0;
-
-        /** The material every chunk draws with */
-        FMeshMaterial Material;
-
-        /** The chunks to build, by number, and what each became */
-        TArray<int32> Chunks;
-        TArray<FMeshData> Meshes;
-
-        /** The chunks not built yet; the worker that builds the last one sets Ended */
-        TAtomic<int32> Left = 0;
-
-        /** When the build started, and when its last chunk was done, on the trace clock */
-        uint64 Started = 0;
-        uint64 Ended = 0;
-    };
-
     /** One terrain and what was made for it */
     struct FMade final
     {
@@ -76,25 +54,42 @@ private: // Types
         /** A hash of everything the ground was made from; 0 before it is made */
         uint64 Inputs = 0;
 
-        /** The terrain's height image, and the hash of its pixels */
-        TSharedPtr<const FGrayImage> Heights;
+        /** A hash of what places the chunks; a new one replaces them all together */
+        uint64 Layout = 0;
+
+        /** The squares along a chunk's side, and the chunks along a row and a column of the grid */
+        int32 ChunkQuads = 0;
+        int32 Across = 0;
+        int32 Down = 0;
+
+        /** The ground the chunks are made from */
+        TSharedPtr<const FTerrainGround> Ground;
+
+        /** The hash of the height image's pixels, and the image it belongs to */
         uint64 PixelHash = 0;
+        TSharedPtr<const FGrayImage> Hashed;
 
-        /** The heights with the holes cut into them, which the ground is made from */
-        TSharedPtr<const FGrayImage> Ground;
+        /** The hash of the sculpt, and the sculpt it belongs to */
+        uint64 SculptKey = 0;
+        TSharedPtr<const FTerrainSculpt> Keyed;
 
-        /** The mesh of each chunk, by number, once its children show it; held in the loader */
-        TArray<FAssetId> Chunks;
+        /** The holes and what they were made from, and a hash of those in each chunk */
+        uint64 HolesKey = 0;
+        TSharedPtr<const TArray<uint8>> Holes;
+        TArray<uint64> ChunkHoles;
 
-        /** What each chunk's mesh will be once the running build is done; held in the loader */
-        TArray<FAssetId> Wanted;
+        /** The chunks that show, and those that take their place once they are all built */
+        TUniquePtr<MMeshPartition> Chunks;
+        TUniquePtr<MMeshPartition> NextChunks;
 
-        /** The id of Ground when it has holes; held in the loader */
+        /** What bodies stand on in each chunk; null while the height image does that */
+        TUniquePtr<MMeshPartition> Collision;
+
+        /** The id of the height image with holes that collides; held in the loader */
         FAssetId Collider;
 
-        /** The running build, and what it fills in */
-        FJobHandle Job;
-        TSharedPtr<FBuild> Build;
+        /** The sculpt that it holds */
+        FAssetId Sculpt;
 
         /** The material its Surface was read from */
         FAssetId Material;
@@ -113,8 +108,11 @@ private: // Functions
     /** Remakes the ground of each World terrain whose inputs changed and releases what went away */
     void Refresh(class MWorld& World);
 
-    /** Loads Made's heights and hashes their pixels when new */
-    [[nodiscard]] bool LoadHeights(FMade& Made);
+    /** Remakes Made's ground when its inputs changed */
+    void RefreshTerrain(class MWorld& World, FMade& Made, bool bReload);
+
+    /** Finds Made's ground, without its holes; false, with the reason in the log, when there is none */
+    [[nodiscard]] bool ReadGround(FMade& Made, FTerrainGround& Ground);
 
     /** Makes Made's Surface from its material and layers */
     void UpdateSurface(FMade& Made, bool bReload) const;
@@ -122,38 +120,44 @@ private: // Functions
     /** Moves the images of the material that Made's Surface holds into its Images */
     static void TakeImages(FMade& Made);
 
-    /** Makes Made's ground, collider and chunks with HoleAreas holes */
-    void Make(FMade& Made, uint64 Inputs, uint64 Shape, TArrayView<const struct FAreaCapsule> HoleAreas);
+    /** Cuts HoleAreas holes into Ground, unless they are the ones it had */
+    static void CutHoles(FMade& Made, FTerrainGround& Ground, TArrayView<const struct FAreaCapsule> HoleAreas);
 
-    /** Cuts HoleAreas holes into Made's ground, reusing OldGround when equal */
-    void MakeGround(FMade& Made, uint64 Shape, const TSharedPtr<const FGrayImage>& OldGround,
-        TArrayView<const struct FAreaCapsule> HoleAreas);
+    /** Names the chunks to draw by what they are made from, and has the ones that changed built */
+    void SetChunks(FMade& Made);
 
-    /** Names each chunk of Made's ground by its inputs */
-    void MakeChunks(FMade& Made, uint64 Shape);
+    /** Makes what bodies stand on: the height image where it is the whole ground, else a mesh for each chunk */
+    void SetCollision(class MWorld& World, FMade& Made);
 
-    /** Builds the chunks of Build on the workers, or at once without them */
-    void StartBuild(FMade& Made, TSharedPtr<FBuild> Build);
+    /** Makes Made's child that collides as a height field, or destroys it when Heights is empty */
+    void SetHeightField(FMade& Made, FAssetId Heights);
 
-    /** Shows the built chunks of each finished build */
+    /** Gives Made's child for chunk Chunk the shape that was built for it to collide with */
+    static void SetChunkCollider(const FMade& Made, int32 Chunk);
+
+    /** Has Made's child for chunk Chunk draw the mesh that was built for it */
+    static void ShowChunk(const FMade& Made, int32 Chunk);
+
+    /** Takes the chunks that were built, and shows them */
     void FinishBuilds();
 
-    /** Points Made's chunk children at Wanted: updates, adds and destroys them */
-    void ShowChunks(FMade& Made);
+    /** The pieces of Made's partitions, one for each chunk, with keys that continue Seed */
+    [[nodiscard]] static TArray<FMeshPiece> MakePieces(const FMade& Made, uint64 Seed);
 
-    /** Makes Held the ids Ids, holding them in the loader and letting go of the ones held before */
-    void Hold(TArray<FAssetId>& Held, TArray<FAssetId> Ids);
+    /** Tells Made's chunks which camera of World looks at them */
+    static void SetViews(class MWorld& World, FMade& Made);
 
-    /** Lets go of every id Made holds in the loader */
+    /** Made's child for chunk Chunk, at its place */
+    [[nodiscard]] static MEntity FindChunk(const FMade& Made, int32 Chunk);
+
+    /** Lets go of everything Made holds */
     void ReleaseAll(FMade& Made);
 
-    /** A hash of what gives Terrain's ground its shape */
-    [[nodiscard]] static uint64 GetShapeHash(
-        const struct FTerrainComponent& Terrain, const FGrayImage& Heights, uint64 PixelHash);
+    /** The terrain of Entity, or null */
+    [[nodiscard]] const FMade* FindMade(MEntity Entity) const;
 
-    /** A hash of everything Terrain's ground is made from; never 0 */
-    [[nodiscard]] static uint64 GetInputsHash(const struct FTerrainComponent& Terrain, uint64 Shape,
-        const FMeshMaterial& Surface, TArrayView<const struct FAreaCapsule> HoleAreas);
+    /** A hash of what gives chunk Chunk of Made its shape, continuing Seed */
+    [[nodiscard]] static uint64 GetChunkKey(const FMade& Made, uint64 Seed, int32 Chunk);
 
     /** A hash of what sets Surface apart from the surfaces of other terrains */
     [[nodiscard]] static uint64 GetSurfaceHash(const FMeshMaterial& Surface);
@@ -170,6 +174,15 @@ private: // Variables
 
     /** Keeps what is made; the application owns it */
     class MAssetLoader* Loader = nullptr;
+
+    /** Holds the sculpts: the session's, or OwnSculpts */
+    MTerrainSculpts* Sculpts = nullptr;
+
+    /** Holds the sculpts in a session that has no subsystem for them */
+    TUniquePtr<MTerrainSculpts> OwnSculpts;
+
+    /** The change of the sculpts that the terrains were last made from */
+    uint64 SeenSculpts = 0;
 
     /** The terrains seen, with what was made for them */
     TArray<FMade> Terrains;

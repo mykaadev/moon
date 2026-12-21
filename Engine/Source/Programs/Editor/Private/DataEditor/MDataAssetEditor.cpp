@@ -64,7 +64,8 @@ void MDataAssetEditor::DrawChoices()
         return;
     }
     SUI::TextInFont("What does it hold?", EUIFont::Strong);
-    for (int32 Index = 0; Index < Structs.Num(); ++Index)
+    // The engine's modules add their types before the game does, so the last ones, the game's own, are shown first
+    for (int32 Index = Structs.Num() - 1; Index >= 0; --Index)
     {
         const bool bChosen = SUI::Button(Structs[Index]->DisplayName);
         SUI::Tooltip(FString::Format("{}\nMakes this file hold the values of this data type.", Structs[Index]->DisplayName));

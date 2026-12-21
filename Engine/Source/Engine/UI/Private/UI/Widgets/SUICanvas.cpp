@@ -2,6 +2,7 @@
 
 #include "Strings/Library/FChar.h"
 #include "UI/Library/FUIImGui.h"
+#include "UI/MUIContext.h"
 #include "UI/Widgets/SUI.h"
 
 #include <imgui_internal.h>
@@ -90,6 +91,21 @@ FVector2 SUICanvas::GetMouseDelta() const
 float SUICanvas::GetWheel() const
 {
     return bHovered ? ImGui::GetIO().MouseWheel : 0.0f;
+}
+
+void SUICanvas::ShareInput() const
+{
+    // A panel or popup in front of the canvas keeps its own input: the canvas is not hovered there
+    if (MUIContext* const Context = MUIContext::FindCurrent(); Context != nullptr && (bHovered || bActive))
+    {
+        Context->PassMouse();
+    }
+
+    // A held widget takes the keyboard, but a held picture of the game has no use for it
+    if (bActive)
+    {
+        ImGui::SetNextFrameWantCaptureKeyboard(false);
+    }
 }
 
 void SUICanvas::Image(uint64 TextureId, FVector2 Min, FVector2 Max, FColor Tint, float Angle) const

@@ -126,6 +126,20 @@ If a texture is never red, even close to the camera, you can make the file small
 
 See [Shadows](Shadows.md).
 
+## Lights per Cell
+
+`show lights.cells` shows how many point and spot lights the engine tests for each pixel.
+
+| Color | Lamps |
+|---|---|
+| Gray | None |
+| Purple | 1 |
+| Blue, cyan, green | 2 to 3, 4 to 7, 8 to 15 |
+| Yellow, orange, red | 16 to 31, 32 to 63, 64 or more |
+| White | 256 or more. The engine leaves some out |
+
+The blocks that you see are the cells of the light grid. See [Inside the Renderer](Renderer.md#how-point-and-spot-lights-work).
+
 ## Draws and Instances
 
 `show draws` gives one color to each GPU draw. Meshes or sprites with the same color draw together, which is fast.

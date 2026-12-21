@@ -199,6 +199,7 @@ The editor closes at the end. Its exit code is `1` if a line failed, and the rep
 | `script.expect --entity=Rock --missing` | Fail if there is one |
 | `script.expect --selected=Rock` | Fail if this entity is not selected |
 | `script.expect --entity=Camera --moved` | While playing, fail if the entity has not moved from its place in the scene |
+| `script.expect --action=Fire` | While playing, fail if this input action of the game does not fire in this frame. Hold a button with `script.mouse --do=down` to check it |
 | `script.expect --sound` | Fail if no sound plays |
 | `script.expect --vsync` | Fail unless frames wait for the display, as `r.VSync` asks |
 | `script.key --key=W` | Press a key and let go, through the window events. `--down` or `--up` does one half |

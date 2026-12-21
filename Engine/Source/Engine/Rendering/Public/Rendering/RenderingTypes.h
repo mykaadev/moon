@@ -11,6 +11,9 @@
 #include "Math/FTransform.h"
 #include "Math/FVector.h"
 
+#include <cstring>
+#include <type_traits>
+
 // A corner of a triangle that MRenderer::DrawTriangles draws
 struct FRenderVertex final
 {
@@ -71,6 +74,9 @@ enum class ESceneViewMode : uint8
 
     /** The meshes seen last frame, and those occlusion culling's second test found */
     Occlusion,
+
+    /** How many point and spot lights reach each pixel's cell of the light grid */
+    LightCells,
 };
 
 // The scene's light at one pixel of a view, read back from the GPU
@@ -222,6 +228,35 @@ struct FRenderFog final
     bool bLightShafts = true;
 };
 
+// What one module's post process reads this frame, after FPostProcessInput: a struct of its own, as bytes
+struct FPostProcessParameters final
+{
+    /** The most bytes it may hold: what the push constants leave after the input */
+    static constexpr int32 MaxBytes = 96;
+
+    /** Copies Value in; it must be plain data laid out as the shader's struct, at most MaxBytes */
+    template <typename ValueType>
+    void Set(const ValueType& Value)
+    {
+        static_assert(std::is_trivially_copyable_v<ValueType>, "A post process reads plain data.");
+        static_assert(sizeof(ValueType) <= MaxBytes, "A post process reads at most 96 bytes.");
+        std::memcpy(Bytes, &Value, sizeof(ValueType));
+    }
+
+    /** The bytes, zero past what Set copied */
+    alignas(16) uint8 Bytes[MaxBytes] = {};
+};
+
+// A post process that runs for a view this frame
+struct FPostProcessRun final
+{
+    /** Its index in MPostProcesses' descs */
+    int32 Pass = 0;
+
+    /** What its shader reads */
+    FPostProcessParameters Parameters;
+};
+
 // How a 3D scene is seen and lit: the eye, its lens and exposure, the sun and the sky
 struct FSceneView final
 {
@@ -266,6 +301,9 @@ struct FSceneView final
 
     /** The share of the scene's light that bloom spreads around, from 0 to 1 */
     float BloomIntensity = 0.04f;
+
+    /** The post processes that run after the tonemap, in order; only the lit view runs them */
+    TArray<FPostProcessRun> PostProcesses;
 
     /** True when the sun casts shadows */
     bool bSunShadows = false;

@@ -330,7 +330,12 @@ void MRenderAssets::RequestMesh(FAssetId Id)
         return;
     }
     Loader->RequestMeshData(Id, true);
-    PendingMeshes.Add(Id);
+
+    // Data that is there already, such as a mesh made in code, need not wait for the next frame
+    if (!FinishMesh(Id))
+    {
+        PendingMeshes.Add(Id);
+    }
 }
 
 TSharedPtr<MStaticMesh> MRenderAssets::FindMesh(FAssetId Id) const
@@ -346,43 +351,49 @@ void MRenderAssets::FinishMeshes()
 {
     for (int32 Index = PendingMeshes.Num() - 1; Index >= 0; --Index)
     {
-        const FAssetId Id = PendingMeshes[Index];
-        if (Loader->IsLoading(Id))
+        if (FinishMesh(PendingMeshes[Index]))
         {
-            continue;
-        }
-
-        // A mesh waits for the image assets its materials name
-        if (const TSharedPtr<const FMeshData> Read = Loader->FindMeshData(Id);
-            Read.IsValid() && !RequestImages(Read->Materials).IsEmpty())
-        {
-            continue;
-        }
-        PendingMeshes.RemoveAt(Index);
-
-        // The loader logged why a read failed; a mesh that is loaded keeps drawing as it was
-        const TOptional<TArray<FImage>> Images = Loader->TakeImages(Id);
-        const TSharedPtr<const FMeshData> Data = Loader->FindMeshData(Id);
-        if (!Images.IsSet() || !Data.IsValid())
-        {
-            if (!Meshes.Contains(Id))
-            {
-                FailedMeshes.Add(Id);
-            }
-            continue;
-        }
-        TResult<TUniquePtr<MStaticMesh>> Created = MakeMesh(Id, *Data, Images.GetValue());
-        if (Created.IsOk())
-        {
-            Reloads += Meshes.Contains(Id) ? 1 : 0;
-            Meshes.Add(Id, TSharedPtr<MStaticMesh>(Created.StealValue()));
-        }
-        else
-        {
-            FLog::Error(LogRenderAssets, "A mesh cannot be loaded: {}", Created.GetError().Message);
-            FailedMeshes.Add(Id);
+            PendingMeshes.RemoveAt(Index);
         }
     }
+}
+
+bool MRenderAssets::FinishMesh(FAssetId Id)
+{
+    if (Loader->IsLoading(Id))
+    {
+        return false;
+    }
+
+    // A mesh waits for the image assets its materials name
+    const TSharedPtr<const FMeshData> Data = Loader->FindMeshData(Id);
+    if (Data.IsValid() && !RequestImages(Data->Materials).IsEmpty())
+    {
+        return false;
+    }
+
+    // The loader logged why a read failed; a mesh that is loaded keeps drawing as it was
+    const TOptional<TArray<FImage>> Images = Loader->TakeImages(Id);
+    if (!Images.IsSet() || !Data.IsValid())
+    {
+        if (!Meshes.Contains(Id))
+        {
+            FailedMeshes.Add(Id);
+        }
+        return true;
+    }
+    TResult<TUniquePtr<MStaticMesh>> Created = MakeMesh(Id, *Data, Images.GetValue());
+    if (Created.IsOk())
+    {
+        Reloads += Meshes.Contains(Id) ? 1 : 0;
+        Meshes.Add(Id, TSharedPtr<MStaticMesh>(Created.StealValue()));
+    }
+    else
+    {
+        FLog::Error(LogRenderAssets, "A mesh cannot be loaded: {}", Created.GetError().Message);
+        FailedMeshes.Add(Id);
+    }
+    return true;
 }
 
 TResult<TUniquePtr<MStaticMesh>> MRenderAssets::MakeMesh(

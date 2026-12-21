@@ -153,7 +153,7 @@ To compare or turn off lights, open **Window > Debug > Lights**. Each light of t
 ## Limits
 
 - Only the sun casts shadows. Lamps and the sky shine through walls.
-- A view shows at most 32 lamps. The nearest ones win.
+- A view shows at most 4096 lamps, and at most 256 reach one place. The nearest ones win. See [Use many lamps](Rendering3D.md#use-many-lamps).
 - Light does not bounce from one surface to another.
 
 ## Source

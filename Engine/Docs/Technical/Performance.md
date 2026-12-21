@@ -17,7 +17,7 @@ The column **See it** gives a [view](Views.md) to type in the console, a counter
 | Scene on the GPU | The CPU sends only the meshes that changed | A mesh that moves in each frame is sent in each frame | `show uploaded`, `Render.InstancesUploaded` |
 | Sprite batches | One draw call draws many sprites | Only sprites that follow each other in the draw order and have the same texture | `show draws`, `Render.SpriteBatches` |
 | Mip levels | A distant texture uses less memory bandwidth and does not flicker | One third more memory. Not for sprites | `show mips` |
-| Lamp limit | At most 32 point and spot lights draw in a view | The farthest lamps disappear | `show lights`, `Render.Lights.Dropped` |
+| Light grid | A pixel tests only the lamps that reach its part of the view | Many lamps in one place are still slow. At most 4096 in a view, and 256 in one cell | `show lights.cells`, `Render.Lights.Dropped`, `Render.Lights.FullCells` |
 | No debug shapes in Shipping | A Shipping frame does not ask the subsystems for debug shapes | Shipping cannot show colliders or other debug shapes | `show colliders` outside Shipping |
 | Frames in flight | The CPU prepares a frame while the GPU draws the one before | The picture is one frame late | The GPU row in Insights |
 
@@ -101,7 +101,7 @@ The CPU and the GPU work at the same time, and the slower one sets the frame rat
 - Type `show complexity`. Where many transparent things overlap, use fewer.
 - Type `show lod`. Give detailed meshes [levels of detail](Rendering3D.md).
 - Turn off `bCastShadows` on small objects, and decrease `Shadows.Distance` or `Shadows.Resolution`. See [Shadows](Shadows.md).
-- Use fewer lamps, with shorter ranges.
+- Type `show lights.cells`. Where it is orange or red, use fewer lamps, or shorter ranges.
 - Use cut-out materials only where necessary. They also make shadows slower.
 
 ### 4. If there are too many draw calls

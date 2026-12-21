@@ -157,6 +157,22 @@ The camera looks along the forward axis of its entity. These properties are for 
 
 With perspective, there is no maximum distance.
 
+### Change the look of the picture
+
+Each camera's `Exposure` and `BloomIntensity` change how the light turns into colors. For a look of your own, such as fewer colors or big pixels, a module adds a post process: a shader that changes the finished picture. [Add a post process from a module](Renderer.md#add-a-post-process-from-a-module) shows how.
+
+### Use many lamps
+
+A scene can have hundreds of point and spot lights. Each pixel reads only the lamps that reach its part of the view, so a lamp costs time only where it shines. A view draws up to 4096 lamps.
+
+What costs time is many lamps in one place:
+
+1. Type `show lights.cells` in the console. The colors show how many lamps reach each part of the picture.
+2. Where you see orange or red, decrease the `Range` of the lamps, or use fewer.
+3. White means 256 or more lamps in one place. The engine then leaves some out.
+
+Point and spot lights cast no shadows.
+
 ### Build a large world
 
 Numbers lose precision far from the origin of the world, and movement starts to shake. The engine can move the origin to the camera:
@@ -234,6 +250,7 @@ The rendering module registers these settings as the struct `FRenderSettings`, i
 | You see | Cause |
 |---|---|
 | A black mesh | The scene has no light, or the exposure is wrong |
+| A block of the picture is too dark | More than 256 lamps reach that place. See [Use many lamps](#use-many-lamps) |
 | No mesh | The mesh is not loaded yet, `bVisible` is off, or `Part` has a name that is not in the file. The log shows a warning for a wrong name |
 | A solid mesh that must be transparent | The engine does not support alpha blend |
 | A wrong size | The 3D editor did not export in meters, the unit of glTF |

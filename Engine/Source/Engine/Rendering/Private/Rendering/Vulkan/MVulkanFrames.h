@@ -39,6 +39,9 @@ public: // Functions
     /** Shows the submitted frame in the window, if there is one */
     void Present();
 
+    /** Makes the pipeline of a pass after the tonemap; passes are numbered in the order they are added */
+    TResult<void> AddPostProcess(const struct FPostProcessDesc& Desc);
+
     /** Uses the shader Name from now on; on an error the old one stays */
     TResult<void> ReloadShader(FStringView Name, TArrayView<const uint32> Spirv);
 

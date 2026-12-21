@@ -25,9 +25,13 @@ public: // Types
 public: // Functions
     FRenderFrames() = delete;
 
-    /** Builds World's frame blended Alpha between steps, with Debug shapes when set */
-    [[nodiscard]] static FRenderFrame Build(
-        class MWorld& World, float Alpha, const class MDebugDraw* Debug, const class MRenderViews* Views);
+    /** Builds World's frame blended Alpha between steps, with Debug shapes and PostProcesses when set */
+    [[nodiscard]] static FRenderFrame Build(class MWorld& World, float Alpha, const class MDebugDraw* Debug,
+        const class MRenderViews* Views, const class MPostProcesses* PostProcesses = nullptr);
+
+    /** Adds to View the post processes whose Gather runs for Camera, in their order */
+    static void AddPostProcesses(
+        class MWorld& World, MEntity Camera, const class MPostProcesses& PostProcesses, FSceneView& View);
 
     /** Adds the debug shapes of World's subsystems and Debug to Frame, placed at Alpha */
     static void AddDebugShapes(const class MDebugDraw& Debug, class MWorld& World, float Alpha, struct FRenderFrame& Frame);

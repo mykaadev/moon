@@ -21,8 +21,12 @@ enum class EScenePipeline : uint8
     MeshWire,
     MeshComplexity,
 
-    /** The scene's light tonemapped over the target */
+    /** The scene's light tonemapped over the target, or into an image for the post processes */
     Tonemap,
+    TonemapImage,
+
+    /** The post processes' last image over the target */
+    PostComposite,
 
     /** The bloom chain's steps down and up */
     Downsample,
@@ -101,6 +105,15 @@ public: // Functions
     /** Uses the shader Name for every pipeline made from it, after waiting for the GPU */
     TResult<void> Reload(FStringView Name, TArrayView<const uint32> Spirv);
 
+    /** Makes the pipeline of a pass after the tonemap, numbered by how many came before it */
+    TResult<void> AddPostProcess(const struct FPostProcessDesc& Desc);
+
+    /** Binds the post process Index with the texture array */
+    void BindPostProcess(VkCommandBuffer Commands, int32 Index) const;
+
+    /** How many post processes there are */
+    [[nodiscard]] int32 GetPostProcessCount() const { return PostProcesses.Num(); }
+
     /** The format of the image of scene light */
     static constexpr VkFormat LightFormat = VK_FORMAT_R16G16B16A16_SFLOAT;
 
@@ -136,6 +149,19 @@ private: // Types
 
         /** Its SPIR-V */
         TArrayView<const uint32> Spirv;
+    };
+
+    // A pass a module added after the tonemap, with the names its description points at
+    struct FPostPipeline final
+    {
+        /** The shader file's name, the pipeline's name and its fragment entry point */
+        FString Shader;
+        FString Label;
+        FString Fragment;
+
+        /** How it is made, and the pipeline */
+        FPipelineDesc Desc;
+        VkPipeline Handle = VK_NULL_HANDLE;
     };
 
 private: // Functions
@@ -182,4 +208,7 @@ private: // Variables
     /** How every pipeline is made, and the pipeline itself, by EScenePipeline */
     FPipelineDesc Descs[static_cast<int32>(EScenePipeline::Count)];
     VkPipeline Handles[static_cast<int32>(EScenePipeline::Count)] = {};
+
+    /** The passes modules added after the tonemap, by the index their runs name */
+    TArray<TUniquePtr<FPostPipeline>> PostProcesses;
 };

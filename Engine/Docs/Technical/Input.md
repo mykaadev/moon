@@ -240,7 +240,7 @@ A key name is a position on a US keyboard. A gamepad button name is also a posit
 
 `MInput` is a session subsystem that the Input module registers. It runs in the `BeginFrame` phase, so actions follow real time also when no world runs. In each frame, these steps happen before the world updates:
 
-1. The window sends its events to the UI, then to `MInput`. The window records whether the UI keeps the keyboard or the mouse, and `MInput` skips those presses. Releases and the developer keys always reach it.
+1. The window sends its events to the UI, then to `MInput`. The window records whether the UI keeps the keyboard or the mouse, and `MInput` skips those presses. The game's picture in the editor is a panel too, but it shares its input with the game while the game runs, through `SUICanvas::ShareInput`. Releases and the developer keys always reach it.
 2. It reads the gamepad.
 3. It reads the active contexts, from the highest priority to the lowest.
 4. It adds the values of all bindings that fire, and limits the sum to the range of the action type. A `Delta` action has no limit.

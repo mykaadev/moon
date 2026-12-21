@@ -66,6 +66,19 @@ static constexpr FStringView UploadedLabels[] = {"Sent", "Kept"};
 static constexpr FColor OcclusionRamp[] = {FColor::FromHex(0x4C8DF2), FColor::FromHex(0xF29E4C)};
 static constexpr FStringView OcclusionLabels[] = {"Seen last frame", "Found this frame"};
 
+// The colors and labels of the light grid view: how many lights a cell has, then a cell with too many
+static constexpr FColor LightCellRamp[] = {
+    FColor::FromHex(0x4B1D78),
+    FColor::FromHex(0x2F78DE),
+    FColor::FromHex(0x2AB0C8),
+    FColor::FromHex(0x4CB848),
+    FColor::FromHex(0xE6D04A),
+    FColor::FromHex(0xF08C2E),
+    FColor::FromHex(0xE04848),
+    FColor::FromHex(0xFFFFFF),
+};
+static constexpr FStringView LightCellLabels[] = {"1", "2-3", "4-7", "8-15", "16-31", "32-63", "64+", "Full"};
+
 // The color the shaders give pixels that a ramp has no color for: no texture, or past the shadows
 static constexpr FColor NoValueColor = FColor::FromHex(0x737373);
 
@@ -143,6 +156,12 @@ void FRenderViews::RegisterViews(MRegistries& Registries)
     Occlusion.Ramp = OcclusionRamp;
     Occlusion.Labels = OcclusionLabels;
     AddMode(Registries, MoveTemp(Occlusion));
+
+    FRenderViewDesc LightCells("lights.cells", "Lights per Cell", ESceneViewMode::LightCells);
+    LightCells.Ramp = LightCellRamp;
+    LightCells.Labels = LightCellLabels;
+    LightCells.bNoValue = true;
+    AddMode(Registries, MoveTemp(LightCells));
 
     MDebugCategories& Categories = Registries.GetRegistry<MDebugCategories>();
     Categories.Register(

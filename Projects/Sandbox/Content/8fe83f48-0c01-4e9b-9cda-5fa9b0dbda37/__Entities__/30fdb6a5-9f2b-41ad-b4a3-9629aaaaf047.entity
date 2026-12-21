@@ -1,0 +1,9 @@
+[Object]
+Id = "30fdb6a5-9f2b-41ad-b4a3-9629aaaaf047"
+Name = "World Settings"
+Format = 1
+Folder = "Setup"
+
+[Components.SceneSettings]
+Background = "#000000FF"
+Notes = "A thousand point lights seen from low above: 4096 crates in a 120 m grid at night, with a 100 cd light 1.5 m above every fourth one, 1024 in all. Each ends at 6 m, so about eight reach any place. The light grid gives each pixel only the lights near it. Show Lights per Cell to see them."

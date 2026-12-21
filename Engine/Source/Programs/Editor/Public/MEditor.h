@@ -236,6 +236,9 @@ public: // Functions
         return *Tool;
     }
 
+    /** The tools, in the order they were registered */
+    [[nodiscard]] const TArray<TUniquePtr<class MEditorTool>>& GetTools() const { return Tools; }
+
     /** The application; valid from OnStart to OnShutdown */
     [[nodiscard]] class MApplication& GetApplication() const override;
 

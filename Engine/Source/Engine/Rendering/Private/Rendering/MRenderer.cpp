@@ -6,7 +6,9 @@
 #include "Rendering/Data/FDrawList.h"
 #include "Rendering/Data/FRenderSettings.h"
 #include "Rendering/Library/FLightCulling.h"
+#include "Rendering/Library/FLightGrids.h"
 #include "Rendering/MInstanceScene.h"
+#include "Rendering/MPostProcesses.h"
 #include "Rendering/MShaderReloader.h"
 #include "Rendering/MTexture.h"
 #include "Rendering/Vulkan/MVulkanAssetStore.h"
@@ -95,6 +97,15 @@ MRenderer::~MRenderer()
     White.Reset();
     Store.Reset();
     Device.Reset();
+}
+
+TResult<void> MRenderer::AddPostProcesses(const MPostProcesses& PostProcesses)
+{
+    for (const FPostProcessDesc& Desc : PostProcesses.GetAll())
+    {
+        ENGINE_RETURN_IF_ERROR(Frames->AddPostProcess(Desc));
+    }
+    return {};
 }
 
 bool MRenderer::IsVSync() const
@@ -192,6 +203,8 @@ void MRenderer::EndFrame()
     ENGINE_TRACE_COUNTER("Render.MaskedDraws", Stats.MaskedDraws);
     ENGINE_TRACE_COUNTER("Render.Lights.Visible", Stats.VisibleLights);
     ENGINE_TRACE_COUNTER("Render.Lights.Dropped", Stats.DroppedLights);
+    ENGINE_TRACE_COUNTER("Render.Lights.MostInCell", Stats.MostLightsInCell);
+    ENGINE_TRACE_COUNTER("Render.Lights.FullCells", Stats.FullLightCells);
     ENGINE_TRACE_COUNTER("Render.Materials", Store->GetMaterialBytes());
 }
 
@@ -285,11 +298,15 @@ void MRenderer::Submit(bool bReadBack)
                 Stats.MaskedDraws += (Batch.Run.State & MInstanceScene::StateMasked) != 0 ? Batch.Count : 0;
             }
 
-            // Each view keeps the lights that reach into it, as many as its budget allows
+            // Each view keeps the lights that reach into it, sorted into the cells of its grid
             int32 Dropped = 0;
             FLightCulling::Select(Scene.Lights, Scene.ViewProjection.GetViewPlanes(), Dropped);
             Stats.VisibleLights += Scene.Lights.Num();
             Stats.DroppedLights += Dropped;
+            Scene.LightGrid = FLightGrids::Build(
+                Scene.Lights, Scene.ViewProjection, Scene.View.GetForward(), Scene.View.IsPerspective());
+            Stats.MostLightsInCell = FMath::Max(Stats.MostLightsInCell, Scene.LightGrid.MostInCell);
+            Stats.FullLightCells += Scene.LightGrid.FullCells;
         }
     }
     Frames->Submit(*DrawList, UI, bReadBack);

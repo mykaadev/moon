@@ -266,8 +266,8 @@ void MInput::OnWindowEvent(const SDL_Event& Event)
 
     case SDL_EVENT_MOUSE_BUTTON_DOWN:
     case SDL_EVENT_MOUSE_BUTTON_UP:
-        // Clicks on the tools' panels do not reach gameplay; releases always do
-        if (bHearsAll || !Window->IsMouseTaken() || !Event.button.down)
+        // Clicks on the tools' panels do not reach gameplay, unless it holds the mouse; releases always do
+        if (bHearsAll || bMouseCaptured || !Window->IsMouseTaken() || !Event.button.down)
         {
             OnMouseButtonEvent(Event.button.button, Event.button.down);
         }

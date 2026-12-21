@@ -179,11 +179,6 @@ bool SViewportPanel::DrawPane(int32 Index, FVector2 Size, bool bSplit)
         FViewport::ActivatePane(Data, Index);
     }
 
-    // A click on the game gives it back the mouse that Free the Mouse took
-    if (bViewingGame && Canvas.WasPressed())
-    {
-        Editor.GetApplication().GetSubsystem<MInput>().SetMouseFreed(false);
-    }
     if (bSplit && Index == Data.ActivePane && !Editor.IsPlaying())
     {
         Canvas.StrokeRect(FVector2(0.5f, 0.5f), Size - FVector2(0.5f, 0.5f), SUI::GetStyle().Colors.Accent, 1.0f);
@@ -193,22 +188,40 @@ bool SViewportPanel::DrawPane(int32 Index, FVector2 Size, bool bSplit)
     const bool bOverNavigation = !bViewingGame && DrawNavigation(Canvas, Size);
     const bool bOpenMenu = Index == Data.ActivePane && HandlePaneInput(Canvas, bOverNavigation);
 
+    // A click on the game gives it back the mouse that Free the Mouse took; from the next press on, the game hears it
+    if (bViewingGame && Canvas.WasPressed())
+    {
+        Editor.GetApplication().GetSubsystem<MInput>().SetMouseFreed(false);
+    }
+    if (FViewport::IsMouseForGame(Editor))
+    {
+        Canvas.ShareInput();
+    }
+
     // Any pane under the mouse marks what a click there would select
     FViewport::UpdateHover(Data, Editor, FViewportNavigation::ReadInput(Canvas, Editor),
-        Canvas.IsHovered() && !bOverNavigation && !bViewingGame);
+        Canvas.IsHovered() && !bOverNavigation && !bViewingGame && !bToolMouse);
     return bOpenMenu;
 }
 
 bool SViewportPanel::HandlePaneInput(const SUICanvas& Canvas, bool bOverNavigation)
 {
     const bool bViewingGame = Editor.IsViewingGame();
-    const FViewportInput Input = FViewportNavigation::ReadInput(Canvas, Editor);
+    FViewportInput Input = FViewportNavigation::ReadInput(Canvas, Editor);
     const bool bDragging = Input.bDraggingLeft || Input.bDraggingRight || Input.bDraggingMiddle;
 
     // While a button holds the picture or the mouse flies the view, its keys fly; in Play, the Play keys still listen
     if ((bDragging && !bViewingGame) || (!Editor.IsPlaying() && Editor.GetApplication().GetSubsystem<MInput>().IsMouseCaptured()))
     {
         SUI::HoldShortcuts();
+    }
+
+    // A tool that works on the scene, such as a brush, takes the left button from the gizmo and the selection
+    bToolMouse = ShareMouseWithTools(Canvas, Input, bOverNavigation);
+    if (bToolMouse)
+    {
+        Input.bClicked = false;
+        Input.bDraggingLeft = false;
     }
     const bool bOpenMenu = FViewport::HandleInput(Data, Editor, Input, bOverNavigation);
 
@@ -219,6 +232,30 @@ bool SViewportPanel::HandlePaneInput(const SUICanvas& Canvas, bool bOverNavigati
     }
     FViewportEdits::UpdatePilot(Data, Editor, bDragging || Input.Wheel != 0.0f);
     return bOpenMenu;
+}
+
+bool SViewportPanel::ShareMouseWithTools(const SUICanvas& Canvas, const FViewportInput& Input, bool bOverNavigation)
+{
+    // Not while the game shows, the gizmo is held, or the view moves: then the tools see the mouse elsewhere
+    const bool bFree = !Editor.IsViewingGame() && Data.Drag.Part == EGizmoPart::None && !Data.bFlying && !Data.bOrbiting
+        && !Data.bDiscHeld && !Input.bAlt && !Input.bDraggingRight && !Input.bDraggingMiddle;
+    const FViewportPane& Pane = Data.GetPane();
+    const FViewRay Ray =
+        FViewportGizmo::GetRay(Pane.View.GetCameraView(), Pane.PictureSize, Input.Mouse * Data.Density);
+    FToolViewInput View;
+    View.RayStart = Ray.Start;
+    View.RayDirection = Ray.Direction;
+    View.bOver = bFree && Canvas.IsHovered() && !bOverNavigation;
+    View.bHeld = bFree && Input.bDraggingLeft;
+    View.bShift = SUI::IsShiftDown();
+    View.bCtrl = Input.bCtrl;
+    View.DeltaTime = FViewportNavigation::GetFrameSeconds(Editor);
+    bool bTaken = false;
+    for (const TUniquePtr<MEditorTool>& Tool : Editor.GetTools())
+    {
+        bTaken = Tool->HandleViewInput(View) || bTaken;
+    }
+    return bTaken;
 }
 
 void SViewportPanel::DrawGameUI(const SUICanvas& Canvas, int32 Index)
@@ -345,6 +382,10 @@ void SViewportPanel::DrawOverlays(const SUICanvas& Canvas, FVector2 Size)
     }
 
     // The gizmo of the tool on the selection: arrows, rings or boxes, with squares between the axes
+    if (bToolMouse)
+    {
+        Overlay.GizmoShapes.Clear();
+    }
     for (const FGizmoShape& Shape : Overlay.GizmoShapes)
     {
         if (Shape.bFilled)

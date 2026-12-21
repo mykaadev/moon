@@ -56,7 +56,9 @@ class NinjaFile
         // Windows allows renaming a running program but not writing it, so the editor can rebuild
         Text.Append($"rule link\n  command = cmd /c \"(if exist $old move /y $old $old.old >nul) && {Toolchain.CppCompiler} {Toolchain.GetFlags(Tree.Configuration)} -o $out @$out.rsp {Toolchain.GetLinkFlags(Tree.Configuration)} $system && (if exist $old.old del /q $old.old >nul 2>nul & ver >nul)\"\n"
             + "  rspfile = $out.rsp\n  rspfile_content = $in $archives\n  description = Linking $name\n\n");
-        Text.Append($"rule shader\n  command = {Escape(Quote(Toolchain.GetShaderCompiler(Tree.Engine.Folder)))} $in -target spirv -fvk-use-entrypoint-name -O2 -o $spirv "
+        // Every module's shaders may import the engine's: Common, PostProcess and the rest
+        string EngineShaders = $"{Tree.Engine.Folder}/Source/Engine/Rendering/Shaders";
+        Text.Append($"rule shader\n  command = {Escape(Quote(Toolchain.GetShaderCompiler(Tree.Engine.Folder)))} $in -I {Escape(Quote(EngineShaders))} -target spirv -fvk-use-entrypoint-name -O2 -o $spirv "
             + "-reflection-json $reflection -depfile $spirv.d\n  depfile = $spirv.d\n  description = Compiling the shader $name\n\n");
         Text.Append($"rule embed\n  command = {Escape(Quote(DotNet))} {Escape(Quote(Tool))} embed $name $in\n  restat = 1\n  description = Embedding the shader $name\n\n");
     }

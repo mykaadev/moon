@@ -7,6 +7,7 @@
 #include "Rendering/Library/FDebugShapes.h"
 #include "Rendering/Library/FRenderFrames.h"
 #include "Rendering/Library/FRenderViews.h"
+#include "Rendering/MPostProcesses.h"
 #include "Rendering/MRenderViews.h"
 #include "Rendering/MRenderer.h"
 #include "Rendering/MTexture.h"
@@ -78,6 +79,7 @@ void SViewportPanel::RenderGame(MRenderer& Renderer, MGame& Game, FVector2 Pictu
     Options.PictureSize = PictureSize;
     Options.bEmptyCamera = true;
     Options.ProbePixel = Data.ProbePixel;
+    Options.PostProcesses = &Editor.GetApplication().GetRegistries().GetRegistry<MPostProcesses>();
     UseMeshRules(false);
     const FRenderFrame Frame = FGameDrawing::Draw(Game, World, Editor.GetDebugDraw(),
         Editor.GetApplication().GetRegistries().GetRegistry<MRenderViews>(), Renderer, *WorldRenderer, Options, Frozen);
@@ -225,6 +227,15 @@ void SViewportPanel::DrawSceneOverlay(MRenderer& Renderer)
         {
             FDebugShapes::Draw(Renderer, Plane, Line);
         }
+    }
+    TArray<FDebugShape> ToolShapes;
+    for (const TUniquePtr<MEditorTool>& Tool : Editor.GetTools())
+    {
+        Tool->AddViewShapes(ToolShapes);
+    }
+    for (const FDebugShape& Shape : ToolShapes)
+    {
+        FDebugShapes::Draw(Renderer, Plane, Shape);
     }
     DrawMarkers(Renderer);
 }

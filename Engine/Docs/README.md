@@ -49,6 +49,7 @@ The guides are one course. You make a small game, and each guide adds one part t
 | [Game UI](Technical/GameUI.md) | menus and the HUD |
 | [Audio](Technical/Audio.md) | sounds and music |
 | [Save Games](Technical/SaveGames.md) | how to keep the progress of a player |
+| [Procedural Content](Technical/ProceduralContent.md) | noise, scatter, caves, rivers and structures that code makes from a seed |
 | [Settings and Console](Technical/SettingsAndConsole.md) | options, console commands and launch arguments |
 
 ### Graphics
@@ -62,7 +63,8 @@ The guides are one course. You make a small game, and each guide adds one part t
 | [Clouds](Technical/Clouds.md) | a layer of clouds, their weather and shadows |
 | [Fog and haze](Technical/Fog.md) | distance, fog and beams of sunlight |
 | [Shadows](Technical/Shadows.md) | how to set up shadows and correct their problems |
-| [Terrain](Technical/Terrain.md) | large ground, and the rocks and plants on it |
+| [Terrain](Technical/Terrain.md) | large ground that you sculpt with brushes, start from an image or make in code |
+| [Mesh Partition](Technical/MeshPartition.md) | meshes cut into clusters, and large surfaces kept as pieces that build and simplify on their own |
 | [View Modes](Technical/Views.md) | views that show how a scene is drawn |
 | [Inside the Renderer](Technical/Renderer.md) | how the renderer works, and how to change it |
 

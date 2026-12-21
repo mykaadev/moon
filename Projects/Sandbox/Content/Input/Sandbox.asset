@@ -93,3 +93,20 @@ Bindings = [
     { Input = "Keyboard.RightShift" },
     { Input = "Gamepad.RightTrigger", DeadZone = 0.3 },
 ]
+
+[Contexts.Pointer]
+Priority = 0
+Description = "Always; the mouse is never held for these"
+
+[Contexts.Pointer.Actions.Point]
+Description = "Press with a free cursor"
+Bindings = [
+    { Input = "Mouse.Left" },
+]
+
+[Contexts.Pointer.Actions.PointScroll]
+Type = "Delta1D"
+Description = "Turn the wheel with a free cursor"
+Bindings = [
+    { Input = "Mouse.Wheel" },
+]

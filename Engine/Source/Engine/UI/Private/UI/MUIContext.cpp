@@ -75,6 +75,7 @@ MUIContext::~MUIContext()
 void MUIContext::BeginFrame()
 {
     ImGui_ImplSDL3_NewFrame();
+    bPassesMouse = false;
 
     // A press that leaves a field waits one frame, so the field writes before anything changes
     ImGuiContext& Frame = *ImGui::GetCurrentContext();
@@ -152,9 +153,9 @@ ImDrawData* MUIContext::EndFrame()
 
 void MUIContext::OnWindowEvent(const SDL_Event& Event)
 {
-    // The listeners after the UI skip the presses it keeps
+    // The listeners after the UI skip the presses it keeps; a game's picture in a panel passes them on
     const ImGuiIO& IO = ImGui::GetIO();
-    PlatformWindow->SetInputTaken(IO.WantCaptureKeyboard, IO.WantCaptureMouse);
+    PlatformWindow->SetInputTaken(IO.WantCaptureKeyboard, IO.WantCaptureMouse && !bPassesMouse);
     if (!PlatformWindow->IsHoldingMouse() || Event.type != SDL_EVENT_MOUSE_MOTION)
     {
         ImGui_ImplSDL3_ProcessEvent(&Event);

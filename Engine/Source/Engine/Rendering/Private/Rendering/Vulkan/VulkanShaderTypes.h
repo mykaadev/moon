@@ -2,8 +2,9 @@
 
 #include "CoreMinimal.h"
 #include "Rendering/Data/FDrawList.h"
-#include "Rendering/Library/FLightCulling.h"
+#include "Rendering/Data/FLightGrid.h"
 
+#include <cstddef>
 #include <volk.h>
 
 // The structs the 3D scene's shaders read and write, field for field
@@ -106,6 +107,42 @@ struct FCloudConstants final
 };
 static_assert(sizeof(FCloudConstants) == 128, "The shaders read 128 bytes of clouds");
 
+// The grid of a view's lights as the shaders read it
+struct FLightGridConstants final
+{
+    /** The rows X, Y and W of the matrix from eye-relative world space to clip space */
+    float ClipX[4] = {};
+    float ClipY[4] = {};
+    float ClipW[4] = {};
+
+    /** Which way the eye looks; the slice of a depth is SliceOffset plus SliceScale times it */
+    FVector Forward;
+    float SliceScale = 0.0f;
+    float SliceOffset = 0.0f;
+
+    /** 1 when the slices follow the log2 of the depth */
+    uint32 LogSlices = 0;
+
+    /** How many lights the view has; with none the addresses below are 0 */
+    uint32 LightCount = 0;
+
+    /** The most lights one cell names, and how many cells there are */
+    uint32 MaxCellLights = FLightGrid::MaxCellLights;
+    uint32 Columns = FLightGrid::Columns;
+    uint32 Rows = FLightGrid::Rows;
+    uint32 Slices = FLightGrid::Slices;
+
+    /** Nothing before this slice is lit */
+    float LowestSlice = 0.0f;
+
+    /** Where the lights are, nearest the eye first, then the cells, then the lights that each cell names */
+    VkDeviceAddress Lights = 0;
+    VkDeviceAddress Cells = 0;
+    VkDeviceAddress Names = 0;
+    uint32 Unused0[2] = {};
+};
+static_assert(sizeof(FLightGridConstants) == 128, "The shaders read 128 bytes of light grid");
+
 // The scene's constants as the mesh shader reads them
 struct FSceneConstants final
 {
@@ -138,16 +175,15 @@ struct FSceneConstants final
     /** 1 for a view without perspective */
     uint32 Orthographic = 0;
 
-    /** How many point and spot lights the view draws, and the view mode, numbered as ESceneViewMode */
-    uint32 LightCount = 0;
+    /** The view mode, numbered as ESceneViewMode */
     uint32 ViewMode = 0;
-    uint32 Unused[2] = {};
+    uint32 Unused[3] = {};
 
     /** The colors the debug entry point draws with, in display space */
     FLinearColor Ramp[8];
 
-    /** Those lights, nearest the eye first */
-    FDrawLight Lights[FLightCulling::MaxLights];
+    /** The point and spot lights, and which of them reach each part of the view */
+    FLightGridConstants LightGrid;
 
     /** Direction of the sky's sun, and the brightness of the stars and Milky Way */
     FVector SkySunDirection;
@@ -182,7 +218,7 @@ struct FSceneConstants final
     /** The clouds */
     FCloudConstants Clouds;
 };
-static_assert(sizeof(FSceneConstants) == 2592, "The mesh shader reads 2592 bytes of scene constants");
+static_assert(sizeof(FSceneConstants) == 1184, "The mesh shader reads 1184 bytes of scene constants");
 
 // What the mesh shader gets
 struct FMeshConstants final
@@ -400,6 +436,30 @@ struct FTonemapConstants final
     /** How the image is shown */
     ETonemapMode ViewMode = ETonemapMode::Lit;
 };
+
+// What every post process reads first: the picture the passes before it made
+struct FPostProcessInput final
+{
+    /** The picture's texture index */
+    uint32 Texture = 0;
+
+    /** The frame's number */
+    uint32 Frame = 0;
+
+    /** The picture's size, in pixels */
+    FVector2 Size;
+};
+
+// What a post process's shader gets: the input, then its own parameters, as PostProcess.slang lays them out
+struct FPostProcessConstants final
+{
+    /** The picture so far */
+    FPostProcessInput Input;
+
+    /** What its Gather filled */
+    FPostProcessParameters Parameters;
+};
+static_assert(offsetof(FPostProcessConstants, Parameters) == sizeof(FPostProcessInput), "The parameters follow the input.");
 
 // What the shapes shader gets
 struct FShapeConstants final

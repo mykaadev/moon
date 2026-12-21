@@ -72,6 +72,9 @@ private: // Variables
     /** The input context that is always on: Quit */
     static constexpr FStringView GameContext = "Game";
 
+    /** The input context for the mouse with a free cursor, always on: Point, PointScroll */
+    static constexpr FStringView PointerContext = "Pointer";
+
     /** The input context while the square shows: SquareMove, SquareColor */
     static constexpr FStringView SquareContext = "Square";
 

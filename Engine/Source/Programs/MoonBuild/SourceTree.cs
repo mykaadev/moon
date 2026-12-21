@@ -174,6 +174,17 @@ partial class SourceTree
         {
             throw new BuildException($"There are two modules with the name '{Unit.Name}': {Known[Unit.Name].Directory} and {Unit.Directory}");
         }
+
+        // Each shader's headers are named for its file alone, so two modules cannot share a name
+        foreach (string Shader in Unit.Shaders)
+        {
+            string Name = Path.GetFileNameWithoutExtension(Shader);
+            Unit? Other = Known.Values.FirstOrDefault(Each => Each != Unit && Each.Shaders.Any(Their => Path.GetFileNameWithoutExtension(Their) == Name));
+            if (Other != null)
+            {
+                throw new BuildException($"{Unit.Name} and {Other.Name} both have a shader named {Name}.slang; rename one of them.");
+            }
+        }
         Units.Add(Unit);
     }
 

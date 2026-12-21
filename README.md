@@ -64,7 +64,7 @@ You build your game in the editor: scenes, sprites, lights, sound and screens. W
 **🎨 See it**
 - **Renderer**: Vulkan, with lights in real-world units, sun shadows, exposure and bloom.
 - **Sky**: Sunsets, clouds, fog with light shafts, stars and a moon, from the ground up to space.
-- **Terrain**: Hills from a height map, with layers of material and holes for caves.
+- **Terrain**: Hills that you sculpt with brushes, start from a height map or make in code, with layers of material and holes for caves.
 - **Big scenes**: Thousands of copies of a model on screen, and nothing drawn that is hidden.
 
 **🎮 Play it**
