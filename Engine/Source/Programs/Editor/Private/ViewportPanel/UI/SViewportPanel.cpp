@@ -342,28 +342,7 @@ void SViewportPanel::DrawPlayOverlay(const SUICanvas& Canvas, FVector2 Size)
 {
     // An amber frame, a banner and the stats
     const FUIColors& Colors = SUI::GetStyle().Colors;
-    const FPlayOverlayView Play = FViewportDrawing::GetPlayOverlay(Data, Editor);
-    Canvas.StrokeRect(FVector2(1.0f, 1.0f), Size - FVector2(1.0f, 1.0f), Colors.Warning, SUI::Scaled(2.0f));
-    const SUIFontScope Font(EUIFont::Small);
-    const float Width = SUI::MeasureText(Play.Banner, EUIFont::Small) + SUI::Scaled(30.0f);
-    const float Height = SUI::GetLineHeight(EUIFont::Small) + SUI::Scaled(6.0f);
-    const FVector2 Min = FVector2((Size.X - Width) * 0.5f, SUI::Scaled(8.0f));
-    Canvas.FillRect(Min, Min + FVector2(Width, Height), FColor(40, 30, 12, 235), Height * 0.5f);
-    Canvas.StrokeRect(Min, Min + FVector2(Width, Height), FColor::FromHex(0x6B5326), 1.0f, Height * 0.5f);
-    Canvas.FillCircle(Min + FVector2(SUI::Scaled(12.0f), Height * 0.5f), SUI::Scaled(3.0f), Colors.Warning);
-    Canvas.Text(Min + FVector2(SUI::Scaled(20.0f), SUI::Scaled(3.0f)), Play.Banner, FColor::FromHex(0xF2CC8F));
-    const SUIFontScope Mono(EUIFont::MonoSmall);
-    const float StatsWidth = SUI::MeasureText("entities  00000", EUIFont::MonoSmall) + SUI::Scaled(16.0f);
-    const float StatsHeight = SUI::GetLineHeight(EUIFont::MonoSmall) * static_cast<float>(Play.Stats.Num()) + SUI::Scaled(12.0f);
-    const FVector2 StatsMin = FVector2(Size.X - StatsWidth - SUI::Scaled(8.0f), SUI::Scaled(8.0f));
-    Canvas.FillRect(StatsMin, StatsMin + FVector2(StatsWidth, StatsHeight), Colors.Chrome.WithAlpha(230), SUI::Scaled(3.0f));
-    Canvas.StrokeRect(StatsMin, StatsMin + FVector2(StatsWidth, StatsHeight), Colors.ControlLine, 1.0f, SUI::Scaled(3.0f));
-    float Line = StatsMin.Y + SUI::Scaled(6.0f);
-    for (const FString& Text : Play.Stats)
-    {
-        Canvas.Text(FVector2(StatsMin.X + SUI::Scaled(8.0f), Line), Text, Colors.TextMuted);
-        Line += SUI::GetLineHeight(EUIFont::MonoSmall);
-    }
+    Canvas.StrokeRect(FVector2(1.0f, 1.0f), Size - FVector2(1.0f, 1.0f), Colors.Warning, SUI::Scaled(1.0f));
 }
 
 void SViewportPanel::DrawOverlays(const SUICanvas& Canvas, FVector2 Size)
@@ -371,8 +350,7 @@ void SViewportPanel::DrawOverlays(const SUICanvas& Canvas, FVector2 Size)
     // Made once for the pane: the renderer draws its lines and markers, the canvas its words
     const FUIColors& Colors = SUI::GetStyle().Colors;
     FViewportOverlayView& Overlay = PaneRenders[Data.CurrentPane].Overlay;
-    Overlay = FViewportDrawing::GetOverlay(
-        Data, Editor, Colors.Accent, Colors.TextFaint, Colors.TextMuted);
+    Overlay = FViewportDrawing::GetOverlay(Data, Editor, Colors.Accent, Colors.TextFaint, Colors.TextMuted);
     {
         const SUIFontScope Font(EUIFont::MonoSmall);
         for (const FOverlayText& Text : Overlay.Texts)

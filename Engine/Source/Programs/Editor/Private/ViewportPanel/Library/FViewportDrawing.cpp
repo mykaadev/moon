@@ -28,8 +28,7 @@ TArray<FSpriteQuad> FViewportDrawing::GatherSprites(FViewportData& Data, MEditor
     return Quads;
 }
 
-TArray<FSpriteQuad> FViewportDrawing::GatherDropPreview(
-    FViewportData& Data, MEditor& Editor, const TFunction<const MTexture*(FAssetId)>& Find)
+TArray<FSpriteQuad> FViewportDrawing::GatherDropPreview(FViewportData& Data, MEditor& Editor, const TFunction<const MTexture*(FAssetId)>& Find)
 {
     if (!Data.DropPreview.IsValid())
     {
@@ -43,14 +42,12 @@ TArray<FSpriteQuad> FViewportDrawing::GatherDropPreview(
     return Quads;
 }
 
-TArray<FSpriteQuad> FViewportDrawing::GatherWorldSprites(FViewportData& Data, MEditor& Editor, MWorld& World,
-    bool bEditWorld, const TFunction<const MTexture*(FAssetId)>& Find)
+TArray<FSpriteQuad> FViewportDrawing::GatherWorldSprites(FViewportData& Data, MEditor& Editor, MWorld& World, bool bEditWorld, const TFunction<const MTexture*(FAssetId)>& Find)
 {
     FViewportPane& Pane = Data.GetPane();
     const FScenePlane Plane = FScenePlane::Of(Editor.GetShownWorld());
     TArray<FSpriteQuad> Quads;
-    const auto AddSprite = [&Pane, &Editor, &Plane, bEditWorld, &Find, &Quads](
-                               MEntity Entity, const FSpriteComponent& Sprite, const FTransformComponent& Transform)
+    const auto AddSprite = [&Pane, &Editor, &Plane, bEditWorld, &Find, &Quads](MEntity Entity, const FSpriteComponent& Sprite, const FTransformComponent& Transform)
     {
         if (!Sprite.bVisible || (bEditWorld && !Editor.IsPlaying() && Editor.IsHiddenInEditor(Entity)))
         {
@@ -120,8 +117,7 @@ TArray<FSpriteQuad> FViewportDrawing::GatherWorldSprites(FViewportData& Data, ME
     return Quads;
 }
 
-TStaticArray<FVector2, 4> FViewportDrawing::GetSpriteCorners(
-    const FScenePlane& Plane, const FSpriteComponent& Sprite, const FTransformComponent& Transform, const FSpritePiece* Piece)
+TStaticArray<FVector2, 4> FViewportDrawing::GetSpriteCorners(const FScenePlane& Plane, const FSpriteComponent& Sprite, const FTransformComponent& Transform, const FSpritePiece* Piece)
 {
     // As the world renderer draws it: the texture's width along the entity's forward axis
     const float Angle = Plane.ToPlaneAngle(Transform.World.Rotation);
@@ -253,8 +249,7 @@ FViewportOverlayView FViewportDrawing::GetMarks(const FViewportData& Data, MEdit
     return Marks;
 }
 
-FViewportOverlayView FViewportDrawing::GetOverlay(
-    const FViewportData& Data, MEditor& Editor, FColor Accent, FColor Faint, FColor Muted)
+FViewportOverlayView FViewportDrawing::GetOverlay(const FViewportData& Data, MEditor& Editor, FColor Accent, FColor Faint, FColor Muted)
 {
     const FViewportPane& Pane = Data.GetPane();
     ENGINE_TRACE_SCOPE("Editor.Overlay");
@@ -314,58 +309,13 @@ FViewportOverlayView FViewportDrawing::GetOverlay(
     return Overlay;
 }
 
-FStringView FViewportDrawing::GetBanner(MEditor& Editor)
-{
-    if (Editor.IsEjected() && Editor.IsPaused())
-    {
-        return "View freed and paused \xC2\xB7 F8 returns to the game";
-    }
-    if (Editor.IsEjected())
-    {
-        return "View freed \xC2\xB7 the game runs without its controls \xC2\xB7 F8 returns to the game";
-    }
-    if (Editor.IsPaused())
-    {
-        return "Paused \xC2\xB7 step one frame at a time";
-    }
-    if (Editor.IsSimulatingPrefab())
-    {
-        return "Simulating the prefab \xC2\xB7 Stop offers to keep what you change";
-    }
-    if (Editor.GetApplication().GetSubsystem<MInput>().IsMouseFreed())
-    {
-        return "Mouse freed \xC2\xB7 click the game to give it back";
-    }
-    return "Playing in editor \xC2\xB7 Esc stops \xC2\xB7 Shift F1 frees the mouse";
-}
-
-FPlayOverlayView FViewportDrawing::GetPlayOverlay(const FViewportData& Data, MEditor& Editor)
-{
-    MApplication& Application = Editor.GetApplication();
-    const float FrameRate = Application.GetFrameRate();
-    FPlayOverlayView View;
-    View.Banner = FString(GetBanner(Editor));
-    View.Stats = {
-        FString::Format("fps       {}",
-            Editor.IsPaused() || FrameRate <= 0.0f ? FString("\xE2\x80\x94") : FString::Format("{:.0f}", FrameRate)),
-        FString::Format("fixed     {:.0f} Hz", 1.0f / Application.GetFixedDeltaTime()),
-        FString::Format("speed     {}\xC3\x97", Application.GetTimeScale()),
-        FString::Format("frame     {}", Application.GetFrameCount()),
-        FString::Format("entities  {}", Editor.GetShownWorld().GetEntityCount()),
-        FString::Format("sprites   {}", Data.DrawnSprites),
-    };
-    return View;
-}
-
-void FViewportDrawing::AddCameraFrames(
-    FViewportOverlayView& Overlay, const FViewportData& Data, MEditor& Editor, FColor Accent, FColor Faint)
+void FViewportDrawing::AddCameraFrames(FViewportOverlayView& Overlay, const FViewportData& Data, MEditor& Editor, FColor Accent, FColor Faint)
 {
     // In the flat views the frames are always seen; in perspective the scene hides them
     MWorld& World = Editor.GetShownWorld();
     const FScenePlane Plane = FScenePlane::Of(World);
     const bool bOnTop = Data.GetPane().View.GetPose().IsOrthographic();
-    const auto AddCamera = [&Overlay, &Data, &Editor, &Plane, bOnTop, Accent, Faint](
-                               MEntity Entity, const FCameraComponent& Camera, const FTransformComponent& Transform)
+    const auto AddCamera = [&Overlay, &Data, &Editor, &Plane, bOnTop, Accent, Faint](MEntity Entity, const FCameraComponent& Camera, const FTransformComponent& Transform)
     {
         // A camera with perspective shows its frustum when selected instead
         if (Camera.Projection == ECameraProjection::Perspective)
@@ -376,8 +326,7 @@ void FViewportDrawing::AddCameraFrames(
         const float HalfWidth = HalfHeight * 16.0f / 9.0f;
         const FVector2 Center = Plane.ToPlane(Transform.World.Location);
         const float CameraDepth = Plane.GetDepth(Transform.World.Location);
-        const FVector2 Offsets[] = {FVector2(-HalfWidth, HalfHeight), FVector2(HalfWidth, HalfHeight),
-            FVector2(HalfWidth, -HalfHeight), FVector2(-HalfWidth, -HalfHeight)};
+        const FVector2 Offsets[] = {FVector2(-HalfWidth, HalfHeight), FVector2(HalfWidth, HalfHeight), FVector2(HalfWidth, -HalfHeight), FVector2(-HalfWidth, -HalfHeight)};
         const FColor Color = Editor.IsSelected(Entity) ? Accent : Faint.WithAlpha(150);
         TStaticArray<FVector, 4> Corners;
         for (int32 Index = 0; Index < 4; ++Index)
@@ -395,8 +344,7 @@ void FViewportDrawing::AddCameraFrames(
     World.Each<FCameraComponent, FTransformComponent>(AddCamera);
 }
 
-void FViewportDrawing::AddFrame(
-    TArray<FDebugShape>& Lines, TArrayView<const FVector> Corners, FColor Color, float Thickness, bool bOnTop)
+void FViewportDrawing::AddFrame(TArray<FDebugShape>& Lines, TArrayView<const FVector> Corners, FColor Color, float Thickness, bool bOnTop)
 {
     const int32 First = Lines.Num();
     FDebugLines::AddLoop(Lines, Color, Corners, Thickness);

@@ -303,16 +303,6 @@ struct FViewportOverlayView final
     TArray<FGizmoShape> GizmoShapes;
 };
 
-// What the picture shows while the game plays
-struct FPlayOverlayView final
-{
-    /** The line across the top */
-    FString Banner;
-
-    /** Numbers shown under the banner, one line each */
-    TArray<FString> Stats;
-};
-
 // A ball of the navigation disc: its axis, color, label and the view it picks
 struct FNavigationBall final
 {
