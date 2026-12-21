@@ -26,9 +26,9 @@ The column **See it** gives a [view](Views.md) to type in the console, a counter
 
 | Method | Benefit | Cost or limit | See it |
 | --- | --- | --- | --- |
-| Cascades | Sharp shadows near the camera, and less work far from it | The scene draws one time for each cascade | `show cascades` |
-| Cached far shadows | The engine keeps the far cascade, and draws again only the regions that changed | More GPU memory. No benefit while the sun turns or the camera moves quickly | `show shadow.regions`, `r.ShadowCache` |
-| Shadow culling | Skips meshes that cannot cast into the view, and meshes that are too small to see | A very small object can lose its shadow | `show shadow.volumes` |
+| Shadow pages | Shadows are as sharp as the screen can show, at any distance. Only the parts in view exist | A full map makes all shadows softer | `show shadow.levels` |
+| Kept shadows | The engine draws again only the pages that changed or came into view | No benefit while the sun turns quickly | `show shadow.updates`, `r.ShadowCache` |
+| Shadow culling | Skips meshes and clusters that touch no page of the frame, and meshes that are too small to see | A very small object can lose its shadow | `Render.ShadowDraws` |
 | Simpler shadow meshes | Shadows also use levels of detail | Needs the levels of detail of the mesh | `Render.ShadowTriangles` |
 
 ## World

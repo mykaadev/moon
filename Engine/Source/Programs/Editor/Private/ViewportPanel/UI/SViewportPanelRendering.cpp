@@ -153,7 +153,6 @@ void SViewportPanel::RenderScene(MRenderer& Renderer, const FRenderViewDesc& Mod
     });
     Frame.bLightRanges = Debug != nullptr && Debug->IsShown(FRenderViews::RangesCategory);
     Frame.bPartBoxes = Debug != nullptr && Debug->IsShown(FRenderViews::PartsCategory);
-    Frame.Scene.bCascadeVolumes = Debug != nullptr && Debug->IsShown(FRenderViews::VolumesCategory);
     Frame.Plane = FScenePlane::Of(World);
     if (Debug != nullptr)
     {

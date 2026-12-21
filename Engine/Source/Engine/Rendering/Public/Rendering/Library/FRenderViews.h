@@ -41,9 +41,6 @@ public: // Functions
     /** The six planes View's camera culls by, facing in, relative to its eye */
     [[nodiscard]] static TStaticArray<FPlane, 6> GetCullPlanes(const FSceneView& View, const FMatrix44& ViewProjection);
 
-    /** The colors of the shadow cascades, from the nearest */
-    [[nodiscard]] static TArrayView<const FColor> GetCascadeColors();
-
     /** True when a view in Mode holds the scene's light that the probe reads */
     [[nodiscard]] static bool HasSceneLight(ESceneViewMode Mode);
 
@@ -79,9 +76,6 @@ public: // Variables
 
     /** The light ranges overlay's name, as the console's show and the setting debug.Show write it */
     static constexpr FStringView RangesCategory = "lights";
-
-    /** The cascade volumes overlay's name, as the console's show and the setting debug.Show write it */
-    static constexpr FStringView VolumesCategory = "shadow.volumes";
 
     /** The frozen culling overlay's name, as the console's show and the setting debug.Show write it */
     static constexpr FStringView FreezeCategory = "culling.freeze";

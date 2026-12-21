@@ -1,0 +1,9 @@
+[Object]
+Id = "ed0e2961-75ce-5db3-b44e-6316b8fb19ed"
+Name = "World Settings"
+Format = 1
+Folder = "Setup"
+
+[Components.SceneSettings]
+Background = "#9DB8D9FF"
+Notes = "A sun that turns 5 degrees each second over 2500 crates and pillars: no shadow stands still, so all of them are drawn in every frame."

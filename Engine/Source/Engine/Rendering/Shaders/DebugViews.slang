@@ -29,11 +29,11 @@ public static const uint DebugInstances = 7;
 // The mip level each pixel's texture reads, as the ramp's colors from full size on
 public static const uint DebugMipLevels = 8;
 
-// Which of the sun's shadow cascades holds each pixel, as the ramp's colors from the nearest on
-public static const uint DebugShadowCascades = 9;
+// The level of shadow pages that each pixel reads, as the ramp's colors from the sharpest on
+public static const uint DebugShadowLevels = 9;
 
-// Whether each pixel's shadow region was drawn this frame, as the ramp's colors
-public static const uint DebugShadowRegions = 10;
+// Whether each pixel's shadow page was drawn this frame, as the ramp's colors
+public static const uint DebugShadowUpdates = 10;
 
 // Each placed mesh that moved this step in the ramp's first color, over the others in gray
 public static const uint DebugMoved = 11;
@@ -62,28 +62,28 @@ public static const uint DebugLodError = 18;
 // Each block of clusters, which culling can skip as one, in a color of its own
 public static const uint DebugClusterBlocks = 19;
 
+// Each shadow page in a color of its own
+public static const uint DebugShadowPages = 20;
+
 // The cluster of a pixel whose mesh is drawn whole
 public static const uint NoCluster = 0xFFFFFFFFu;
 
-// Where a pixel lies in the sun's shadow, as the shadow region ramp numbers it
+// What a pixel's shadow page is, as the ramp of the shadow updates numbers it
 public static const uint ShadowNone = 0;
 
-// In a cascade drawn every frame
-public static const uint ShadowEveryFrame = 1;
+// Kept from the frames before
+public static const uint ShadowKept = 1;
 
-// In the kept cascade, which did not draw its region this frame
-public static const uint ShadowKept = 2;
+// Drawn this frame
+public static const uint ShadowRedrawn = 2;
 
-// In the kept cascade, which drew its region again this frame
-public static const uint ShadowRedrawn = 3;
+// One of a coarser level, as the one it needs is not there yet
+public static const uint ShadowCoarser = 3;
 
-// On a shadow caster moving lately, which the kept cascade draws each frame
-public static const uint ShadowMoving = 4;
+// The level of a pixel that no shadow page holds
+public static const uint NoShadowLevel = 0xFFFFFFFFu;
 
-// The cascade of a pixel that no shadow cascade holds
-public static const uint NoCascade = 4;
-
-// The color of pixels with no texture in the mip view and past the cascade shadows
+// The color of pixels with no texture in the mip view and past the shadows
 static const float3 NoValue = float3(0x73, 0x73, 0x73) / 255.0;
 
 // What the debug entry points know of one pixel
@@ -102,9 +102,10 @@ public struct FDebugPixel
     // The mip level its texture reads; below 0 without a texture
     public float MipLevel;
 
-    // The nearest shadow cascade that holds it, or NoCascade, and where it lies in the shadow
-    public uint Cascade;
-    public uint Region;
+    // The shadow page it reads: its level, or NoShadowLevel, its place in the pool, and what it is
+    public uint ShadowLevel;
+    public uint ShadowPage;
+    public uint ShadowState;
 
     // Whether its placed mesh moved this step
     public bool bMoved;
@@ -115,9 +116,6 @@ public struct FDebugPixel
 
     // Whether its placed mesh was sent to the GPU this frame
     public bool bUploaded;
-
-    // Whether its placed mesh casts shadows and moved lately
-    public bool bMovingCaster;
 
     // Whether occlusion culling's second pass drew it
     public bool bSecondPass;
@@ -182,10 +180,12 @@ public float3 DebugColor(uint Mode, FDebugPixel Pixel, float4 Ramp[8])
         return HashColor(Pixel.Instance) * Pixel.Shade;
     case DebugMipLevels:
         return (Pixel.MipLevel < 0.0 ? NoValue : Ramp[min(uint(Pixel.MipLevel), 7)].rgb) * Pixel.Shade;
-    case DebugShadowCascades:
-        return (Pixel.Cascade < NoCascade ? Ramp[Pixel.Cascade].rgb : NoValue) * Pixel.Shade;
-    case DebugShadowRegions:
-        return Ramp[Pixel.bMovingCaster ? ShadowMoving : Pixel.Region].rgb * Pixel.Shade;
+    case DebugShadowLevels:
+        return (Pixel.ShadowLevel == NoShadowLevel ? NoValue : Ramp[Pixel.ShadowLevel % 8].rgb) * Pixel.Shade;
+    case DebugShadowPages:
+        return (Pixel.ShadowLevel == NoShadowLevel ? NoValue : HashColor(Pixel.ShadowPage)) * Pixel.Shade;
+    case DebugShadowUpdates:
+        return Ramp[Pixel.ShadowState].rgb * Pixel.Shade;
     case DebugMoved:
         return Highlight(Pixel.bMoved, Pixel, Ramp);
     case DebugLod:

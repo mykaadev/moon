@@ -11,7 +11,10 @@ class FVulkanCulling final
 public: // Functions
     FVulkanCulling() = delete;
 
-    /** Culls the camera and each shadow view of Shadows into their draws */
+    /** Starts the view's counts at zero, in GPU memory */
+    static void ResetCounts(FVulkanScenePass& Pass);
+
+    /** Culls the camera and the shadow pages of Shadows into their draws */
     static FCullConstants Record(
         FVulkanScenePass& Pass, const class MInstanceScene& Instances, const FVulkanShadowFrame& Shadows);
 
@@ -35,12 +38,11 @@ public: // Functions
     [[nodiscard]] static FDetailView GetDetailView(const struct FDrawScene& Scene, float Pixels);
 
 private:
-    /** Writes the views culling sees this frame: the camera, then each shadow view of Shadows */
+    /** Writes the views culling sees this frame: the camera, then each level of the pages of Shadows */
     static void WriteViews(FVulkanScenePass& Pass, const FVulkanShadowFrame& Shadows);
 
-    /** The culling view of the shadow view ShadowView of Shadows, made from the camera's view Camera */
-    [[nodiscard]] static FCullView MakeShadowView(
-        FVulkanScenePass& Pass, const FVulkanShadowFrame& Shadows, const FCullView& Camera, int32 ShadowView);
+    /** The culling view of level Level of the shadow pages of Shadows */
+    [[nodiscard]] static FCullView MakeShadowView(const FVulkanShadowFrame& Shadows, int32 Level);
 
     /** Makes the occlusion culling buffers ready, with everything seen when nothing was */
     static void PrepareOcclusion(FVulkanScenePass& Pass, const class MInstanceScene& Instances);

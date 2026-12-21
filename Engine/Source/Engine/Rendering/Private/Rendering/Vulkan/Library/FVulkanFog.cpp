@@ -4,6 +4,7 @@
 #include "Rendering/Vulkan/FVulkanBarriers.h"
 #include "Rendering/Vulkan/Library/FVulkanClouds.h"
 #include "Rendering/Vulkan/Library/FVulkanSceneDraws.h"
+#include "Rendering/Vulkan/Library/FVulkanShadows.h"
 #include "Rendering/Vulkan/Library/FVulkanSky.h"
 #include "Rendering/Vulkan/MGpuZone.h"
 #include "Rendering/Vulkan/MVulkanDevice.h"
@@ -35,9 +36,9 @@ void FVulkanFog::Record(FVulkanScenePass& Pass, const FVulkanShadowFrame& Shadow
         FGpuAccess(*Pass.Images->Depth, EGpuUse::ShaderRead), FGpuAccess(*Pass.State->Exposure, EGpuUse::ShaderRead)};
     FVulkanBarriers::Use(Pass.Commands, Pass.Frame, Seen);
     FFogConstants Constants = GetConstants(Pass);
-    if (View.Fog.IsSet() && View.Fog.GetValue().bLightShafts && Shadows.CascadeCount > 0)
+    if (View.Fog.IsSet() && View.Fog.GetValue().bLightShafts && Shadows.bDrawn)
     {
-        RecordShafts(Pass, Shadows, Constants);
+        RecordShafts(Pass, Constants);
     }
     FVulkanImage& Light = *Pass.Images->Light;
     FVulkanBarriers::Use(Pass.Commands, Pass.Frame, FGpuAccess(Light, EGpuUse::ColorTarget));
@@ -79,7 +80,7 @@ FFogConstants FVulkanFog::GetConstants(const FVulkanScenePass& Pass)
     return Constants;
 }
 
-void FVulkanFog::RecordShafts(FVulkanScenePass& Pass, const FVulkanShadowFrame& Shadows, FFogConstants& Constants)
+void FVulkanFog::RecordShafts(FVulkanScenePass& Pass, FFogConstants& Constants)
 {
     FVulkanSceneImages& Images = *Pass.Images;
     if (!Images.Shafts.IsValid())
@@ -90,9 +91,10 @@ void FVulkanFog::RecordShafts(FVulkanScenePass& Pass, const FVulkanShadowFrame& 
         Images.Shafts = Pass.Device->MakeTarget(Half, MVulkanScenePipelines::FogShaftsFormat, "Light shafts");
     }
     const MGpuZone Zone(*Pass.Frames, Pass.Commands, "GPU.LightShafts");
-    const FGpuAccess Marched[] = {
-        FGpuAccess(*Shadows.Map, EGpuUse::ShaderRead), FGpuAccess(*Images.MarchedShafts, EGpuUse::ColorTarget)};
-    FVulkanBarriers::Use(Pass.Commands, Pass.Frame, Marched);
+    FGpuAccess Marched[3] = {FGpuAccess(*Images.MarchedShafts, EGpuUse::ColorTarget)};
+    int32 MarchedCount = 1;
+    FVulkanShadows::AddReadAccesses(Pass, Marched, MarchedCount);
+    FVulkanBarriers::Use(Pass.Commands, Pass.Frame, TArrayView<const FGpuAccess>(Marched, MarchedCount));
     FVulkanSceneDraws::DrawOver(Pass, *Images.MarchedShafts, EScenePipeline::FogMarch, Constants, false);
 
     const FGpuAccess Smoothed[] = {

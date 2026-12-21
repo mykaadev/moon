@@ -1,13 +1,12 @@
-// Shadow maps: the depth of each caster as the sun sees it, with reversed depth
+// The sun's shadow map: the depth of each caster as the sun sees it, with reversed depth. Casters are drawn into tiles
+// of several pages, and the pages drawn this frame are then copied into the pool
 
 import Common;
 import Instance;
+import ShadowPages;
 
 struct FShadowConstants
 {
-    // Eye-relative world space to the cascade's clip space, by column
-    float4 ViewProjection[4];
-
     // The eye, relative to the world's origin
     float3 Eye;
     uint Unused;
@@ -15,21 +14,30 @@ struct FShadowConstants
     FPrimitive* Primitives;
     FSection* Sections;
 
-    // The sections each draw shows, after culling
-    uint* Visible;
+    // Which caster goes into which tile, by instance
+    FShadowInstance* Instances;
 
     // Every mesh's materials, by slot
     FMaterial* Materials;
+    FShadowPages* Pages;
 };
 
 [[vk::push_constant]]
 ConstantBuffer<FShadowConstants> Constants;
 
+// A caster's point in its tile
+struct FCasterPoint
+{
+    float4 Position : SV_Position;
+
+    // How far inside its tile's four edges it is; what lies outside is cut off
+    float Edges[4] : SV_ClipDistance;
+};
+
 // A cut-out caster's point, as its fragment stage reads it
 struct FMaskedOutput
 {
-    // Where it lies in the cascade's clip space
-    float4 Position : SV_Position;
+    FCasterPoint Point;
 
     // The texture coordinate, already moved onto the instance's cell
     float2 TextureCoordinate : TEXCOORD0;
@@ -38,34 +46,48 @@ struct FMaskedOutput
     nointerpolation uint Section : SECTION;
 };
 
-// Point in the cascade's clip space of Position on Section
-float4 PlaceCaster(FSection Section, float3 Position)
+// Position on Section, in the tile of Block
+FCasterPoint PlaceCaster(FSection Section, uint Block, float3 Position)
 {
+    FShadowPages* Pages = Constants.Pages;
+    const uint Number = Block & 0xFFFFu;
+    const uint Level = Number / ShadowBlocksPerLevel;
+    const uint InLevel = Number % ShadowBlocksPerLevel;
+    const int2 InSquare = int2(InLevel % ShadowBlocksAcross, InLevel / ShadowBlocksAcross) * ShadowBlockPages
+                          - GetBlockShift(Pages, Level);
     const float3 World = PlacePoint(Constants.Primitives[Section.Primitive], Constants.Eye, Position);
-    float4 Clip = Transform(Constants.ViewProjection, float4(World, 1.0));
+    const float2 Inside = GetShadowPlace(Pages, Level, World) + float2(ShadowPagesAcross / 2 - InSquare);
+    const float2 Texel = ShadowPageBorder + Inside * ShadowPageInside;
 
-    // Casters between the sun and the cascade's box are flattened onto its sun side
-    Clip.z = min(Clip.z, Clip.w);
-    return Clip;
+    // Casters nearer to the sun than the depth reaches are flattened onto its sun side
+    FCasterPoint Point;
+    Point.Position = float4((GetTileCorner(Block >> 16) + Texel) * Pages.TilesTexel * 2.0 - 1.0,
+                            min(GetShadowDepth(Pages, dot(Pages.Along, World), 0), 1.0), 1.0);
+    Point.Edges[0] = Texel.x;
+    Point.Edges[1] = Texel.y;
+    Point.Edges[2] = ShadowTileTexels - Texel.x;
+    Point.Edges[3] = ShadowTileTexels - Texel.y;
+    return Point;
 }
 
 [shader("vertex")]
-float4 VertexMain(float3 Position : POSITION, uint Slot : SV_VulkanInstanceID) : SV_Position
+FCasterPoint VertexMain(float3 Position : POSITION, uint Slot : SV_VulkanInstanceID)
 {
-    return PlaceCaster(Constants.Sections[Constants.Visible[Slot]], Position);
+    const FShadowInstance Drawn = Constants.Instances[Slot];
+    return PlaceCaster(Constants.Sections[Drawn.Section], Drawn.Block, Position);
 }
 
 [shader("vertex")]
 FMaskedOutput MaskedVertexMain(FVertexInput Input, uint Slot : SV_VulkanInstanceID)
 {
-    const uint Index = Constants.Visible[Slot];
-    const FSection Section = Constants.Sections[Index];
+    const FShadowInstance Drawn = Constants.Instances[Slot];
+    const FSection Section = Constants.Sections[Drawn.Section];
     FMaskedOutput Output;
-    Output.Position = PlaceCaster(Section, Input.Position);
+    Output.Point = PlaceCaster(Section, Drawn.Block, Input.Position);
     const FMaterial Material = Constants.Materials[Section.Material];
     const uint Cell = Constants.Primitives[Section.Primitive].Cell;
     Output.TextureCoordinate = CellCoordinate(Input.TextureCoordinate, Material, Cell);
-    Output.Section = Index;
+    Output.Section = Drawn.Section;
     return Output;
 }
 
@@ -81,4 +103,43 @@ void MaskedFragmentMain(FMaskedOutput Input)
     {
         discard;
     }
+}
+
+// A corner of a page that is copied out of its tile
+struct FCopyOutput
+{
+    float4 Position : SV_Position;
+
+    // From a texel of the pool to the one of the tiles; x is less than -1e6 for a page without a tile
+    nointerpolation float2 ToTile : TILE;
+};
+
+[shader("vertex")]
+FCopyOutput CopyVertexMain(uint Vertex : SV_VertexID, uint Slot : SV_VulkanInstanceID)
+{
+    static const float2 Corners[6] = {float2(0, 0), float2(1, 0), float2(0, 1), float2(0, 1), float2(1, 0), float2(1, 1)};
+    FShadowPages* Pages = Constants.Pages;
+    const uint Index = Pages.Drawn[Slot];
+    const FShadowPage Page = Pages.Pages[Index];
+    const uint Level = (Page.Owner - 1) / ShadowPagesPerLevel;
+    const int2 InSquare = Page.FromEye + ShadowPagesAcross / 2;
+    const int2 InBlock = (InSquare + GetBlockShift(Pages, Level)) & (ShadowBlockPages - 1);
+    const uint Tile = Pages.Blocks[GetShadowBlock(Pages, Level, InSquare)];
+    const float2 Corner = GetPageCorner(Index);
+    FCopyOutput Output;
+    Output.Position = float4((Corner + Corners[Vertex] * ShadowPageTexels) * Pages.PoolTexel * 2.0 - 1.0, 0.0, 1.0);
+    Output.ToTile =
+        Tile == 0 ? float2(-1e9) : GetTileCorner(Tile - 1) + float2(InBlock) * ShadowPageInside - Corner;
+    return Output;
+}
+
+[shader("fragment")]
+float CopyFragmentMain(FCopyOutput Input) : SV_Depth
+{
+    if (Input.ToTile.x < -1e6)
+    {
+        return 0.0;
+    }
+    const int2 Texel = int2(Input.Position.xy + Input.ToTile);
+    return DepthMaps[NonUniformResourceIndex(Constants.Pages.Tiles)].Load(int3(Texel, 0));
 }

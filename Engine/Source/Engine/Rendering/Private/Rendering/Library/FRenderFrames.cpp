@@ -33,7 +33,6 @@ FRenderFrame FRenderFrames::Build(
 
     Frame.bLightRanges = Debug != nullptr && Debug->IsShown(FRenderViews::RangesCategory);
     Frame.bPartBoxes = Debug != nullptr && Debug->IsShown(FRenderViews::PartsCategory);
-    Frame.Scene.bCascadeVolumes = Debug != nullptr && Debug->IsShown(FRenderViews::VolumesCategory);
 
     AddSprites(World, Frame.Plane, Alpha, Frame.Sprites);
 

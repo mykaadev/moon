@@ -78,6 +78,7 @@ The reports go into a new folder in `Saved/Benchmarks`.
 | `Shadows/CellSwitchShadow` | A shadow that changes with its image |
 | `Shadows/CutoutShadow` | The shadow of a material with holes |
 | `Shadows/MovingCasters` | 2,500 objects that move and cast shadows |
+| `Shadows/TurningSun` | A sun that turns over 2,500 objects, so all shadows are drawn in each frame |
 | `Terrain/Hills` | A terrain of 400 m |
 | `UI/NameTags` | 2,500 name tags, with 500 objects that move |
 | `Views/ViewTour` | Each debug view, one after the other |
@@ -102,6 +103,7 @@ The scene shows in the scene menu and in the benchmarks.
 | **Camera Path** | Moves the camera during a benchmark |
 | **View Tour** | Runs a list of console commands, one after the other |
 | **Cell Switch** | Changes the image cell of a mesh after a time |
+| **Turntable** | Turns its entity |
 
 ### Stress Grid
 
@@ -139,6 +141,7 @@ The scene shows in the scene menu and in the benchmarks.
 | | `Seconds` | 1 s | Time for each command |
 | **Cell Switch** | `Cell` | 1 | The image cell to show |
 | | `AfterSeconds` | 1 s | Time before the change |
+| **Turntable** | `DegreesPerSecond` | 10° | How far it turns in each second |
 
 Put **Sound Swarm** and **Name Tag Load** on the same entity as a **Stress Grid**.
 

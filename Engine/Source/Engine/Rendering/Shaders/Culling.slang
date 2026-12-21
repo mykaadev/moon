@@ -3,6 +3,7 @@ module Culling;
 
 import Common;
 import Instance;
+import ShadowPages;
 
 // One indirect indexed draw, as the GPU reads it, and the run of draws it is issued in
 public struct FDrawCommand
@@ -44,7 +45,10 @@ public struct FCullView
 
     // The flags FlagMask must leave
     public uint FlagMatch;
-    public uint Unused[2];
+
+    // 1 plus the level of shadow pages it draws; 0 for the camera
+    public uint ShadowLevel;
+    public uint Unused;
 
     // With w 1 where it looks from, relative to the eye; with w 0 the direction it looks along
     public float4 Viewer;
@@ -56,17 +60,17 @@ public struct FCullCounts
     // The instances the camera sees
     public uint VisibleInstances;
 
-    // The triangles of what the camera sees, and of what the shadow cascades see
+    // The triangles of what the camera sees, and of what the shadow pages draw
     public uint Triangles;
     public uint ShadowTriangles;
 
-    // The shadow cascades' draws that have an instance
+    // The draws into shadow pages
     public uint ShadowDraws;
 
     // The sections the first pass did not draw that the depth pyramid hides
     public uint Occluded;
 
-    // The clusters the camera draws, and those the shadow cascades draw
+    // The clusters the camera draws, and those the levels of shadow pages draw
     public uint Clusters;
     public uint ShadowClusters;
 
@@ -81,6 +85,14 @@ public struct FCullCounts
     // The clusters tested one by one for every view, and the blocks tested before them
     public uint ClustersTested;
     public uint BlocksTested;
+
+    // The shadow pages drawn, those the camera sees, and those it sees that got no page
+    public uint ShadowPagesDrawn;
+    public uint ShadowPagesSeen;
+    public uint ShadowPagesMissing;
+
+    // The tiles that casters were drawn into for them
+    public uint ShadowTiles;
 };
 
 // What the second pass of occlusion culling tests against
@@ -210,6 +222,11 @@ public struct FClusterWork
     // How many single clusters there is room for
     public uint SingleCapacity;
 
+    // Which caster goes into which tile of shadow pages, how many there are, and how many there is room for
+    public FShadowInstance* ShadowInstances;
+    public FShadowInstanceCount* ShadowInstanceCount;
+    public uint ShadowCapacity;
+
     // How many centimeters a pixel of the camera covers: at any distance, and on top for each centimeter of it
     public float PixelBase;
     public float PixelPerDistance;
@@ -244,6 +261,9 @@ public struct FClusterCullConstants
 
     // The eye, relative to the world's origin
     public float3 Eye;
+
+    // The pages of the sun's shadow map; null without shadows
+    public FShadowPages* Shadows;
 };
 
 // Takes Count places in the list that Dispatch starts groups for, each of GroupSize places, and gives the first
@@ -352,9 +372,14 @@ public bool IsOccluded(FOcclusion* Occlusion, float3 Eye, float4 Sphere)
     return Nearest < Farthest;
 }
 
-// True when Sphere, relative to the eye, lies at least partly inside every one of View's planes
-public bool IsInView(FCullView View, float4 Sphere)
+// True when Sphere, relative to the eye, lies at least partly inside every one of View's planes, or for a level of
+// shadow pages in one that is drawn
+public bool IsInView(FCullView View, FShadowPages* Shadows, float4 Sphere)
 {
+    if (View.ShadowLevel != 0)
+    {
+        return TouchesDrawnPage(Shadows, GetShadowRect(Shadows, View.ShadowLevel - 1, Sphere));
+    }
     for (uint Plane = 0; Plane < View.PlaneCount; ++Plane)
     {
         if (dot(View.Planes[Plane].xyz, Sphere.xyz) + View.Planes[Plane].w < -Sphere.w)
@@ -363,4 +388,99 @@ public bool IsInView(FCullView View, float4 Sphere)
         }
     }
     return true;
+}
+
+// The blocks of pages of a level, from Low to High, that Rect touches
+public struct FShadowBlockRect
+{
+    public uint2 Low;
+    public uint2 High;
+};
+
+public FShadowBlockRect GetBlockRect(FShadowPages* Shadows, FShadowRect Rect)
+{
+    const int2 Shift = GetBlockShift(Shadows, Rect.Level);
+    FShadowBlockRect Blocks;
+    Blocks.Low = uint2(Rect.Low + Shift) / uint(ShadowBlockPages);
+    Blocks.High = uint2(Rect.High + Shift) / uint(ShadowBlockPages);
+    return Blocks;
+}
+
+// Adds the draw of triangles of section Section into every one of Blocks of level Level that draws a page this frame
+public void AddShadowDraw(FClusterWork* Work, FShadowPages* Shadows, FCullCounts* Counts, uint Level,
+                          FShadowBlockRect Blocks, uint Section, uint Bin, uint IndexCount, uint FirstIndex,
+                          int VertexOffset)
+{
+    uint Count = 0;
+    for (uint Row = Blocks.Low.y; Row <= Blocks.High.y; ++Row)
+    {
+        for (uint Column = Blocks.Low.x; Column <= Blocks.High.x; ++Column)
+        {
+            const uint Block = Level * ShadowBlocksPerLevel + Row * ShadowBlocksAcross + Column;
+            Count += Shadows.Blocks[Block] != 0 ? 1 : 0;
+        }
+    }
+    if (Count == 0)
+    {
+        return;
+    }
+
+    // One add for all threads of the wave
+    const uint Before = WavePrefixSum(Count);
+    const uint All = WaveActiveSum(Count);
+    uint First = 0;
+    if (WaveIsFirstLane())
+    {
+        InterlockedAdd(Work.ShadowInstanceCount->Used, All, First);
+    }
+    First = WaveReadLaneFirst(First) + Before;
+    uint Place;
+    InterlockedAdd(Work.Bins[Bin].Count, 1u, Place);
+
+    // What does not fit is drawn next frame, with fewer pages at once
+    const bool bPlaced = Place < Work.Bins[Bin].Capacity;
+    const bool bFits = bPlaced && First + Count <= Work.ShadowCapacity;
+    if (!bFits)
+    {
+        Work.ShadowInstanceCount->Dropped = 1;
+    }
+    if (bPlaced)
+    {
+        FClusterDraw Draw;
+        Draw.IndexCount = IndexCount;
+        Draw.InstanceCount = bFits ? Count : 0;
+        Draw.FirstIndex = FirstIndex;
+        Draw.VertexOffset = VertexOffset;
+        Draw.FirstInstance = bFits ? First : 0;
+        Work.Draws[Work.Bins[Bin].First + Place] = Draw;
+    }
+    if (Counts != nullptr)
+    {
+        const uint Triangles = WaveActiveSum(bFits ? IndexCount / 3 * Count : 0u);
+        const uint Draws = WaveActiveCountBits(bFits);
+        if (WaveIsFirstLane())
+        {
+            InterlockedAdd(Counts->ShadowTriangles, Triangles);
+            InterlockedAdd(Counts->ShadowDraws, Draws);
+        }
+    }
+    if (!bFits)
+    {
+        return;
+    }
+    for (uint Row = Blocks.Low.y; Row <= Blocks.High.y; ++Row)
+    {
+        for (uint Column = Blocks.Low.x; Column <= Blocks.High.x; ++Column)
+        {
+            const uint Block = Level * ShadowBlocksPerLevel + Row * ShadowBlocksAcross + Column;
+            const uint Tile = Shadows.Blocks[Block];
+            if (Tile != 0)
+            {
+                FShadowInstance Instance;
+                Instance.Section = Section;
+                Instance.Block = Block | ((Tile - 1) << 16);
+                Work.ShadowInstances[First++] = Instance;
+            }
+        }
+    }
 }

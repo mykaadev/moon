@@ -13,7 +13,7 @@ To only use the renderer, read [3D Rendering](Rendering3D.md).
 | Target | The image that the final picture goes into |
 | Primitive | One placed mesh, as the GPU sees it: its transform, bounds, tint, and flags |
 | Section | The triangles of a primitive that use one material |
-| Cascade | One of the shadow maps of the sun |
+| Shadow page | A small square of the shadow map of the sun. Only the pages in view exist. See [Shadows](Shadows.md#how-it-works) |
 | Barrier | Tells the GPU to finish one use of an image or a buffer before the next use |
 | Light grid | Cells over the view, which each name the point and spot lights that reach them |
 
@@ -50,7 +50,7 @@ The CPU can prepare one frame while the GPU draws the one before it.
 | Upload | | The meshes that changed go to the GPU |
 | Sky tables | `GPU.SkyTables`, `GPU.SkyLight` | The sky around the camera, and its light. Only with a [Sky](Sky.md) |
 | Culling | `GPU.Culling` | The list of meshes to draw |
-| Shadows | `GPU.Shadows` | The shadow maps |
+| Shadows | `GPU.Shadows` | The pages of the shadow map that changed or came into view |
 | Clouds' shadow | `GPU.CloudShadow` | How much light the clouds let through. Only made again after a change |
 | Meshes | `GPU.Meshes` | The light of each pixel, and the depth |
 | Sky | `GPU.Sky`, `GPU.Stars` | The sky, where no mesh is, and the stars over it |
@@ -80,7 +80,7 @@ Because all meshes share the same buffers, the GPU can draw many of them with on
 
 The CPU does not decide which meshes to draw. The `Cull` compute shader does it for each section:
 
-1. It compares the bounding sphere with the view of the camera and of each cascade.
+1. It compares the bounding sphere with the view of the camera, and with the shadow pages that are drawn in this frame.
 2. It chooses the simplest level of detail with an error below `r.LodError` pixels.
 3. It writes a draw command.
 

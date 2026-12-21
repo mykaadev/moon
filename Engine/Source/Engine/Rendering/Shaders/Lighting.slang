@@ -4,33 +4,7 @@ import Clouds;
 import Common;
 import Instance;
 import LightGrid;
-
-// One cascade of the sun's shadow map
-struct FCascade
-{
-    // Eye-relative world space to the cascade's clip space, by column
-    float4 ViewProjection[4];
-
-    // Where its tile lies in the shared map: offset, then size, as shares of the map
-    float4 Tile;
-
-    // Centimeters across one texel, depth per centimeter, and one texel as a tile share
-    float TexelSize;
-    float DepthPerCentimeter;
-    float TileTexel;
-
-    // Its map
-    uint TextureIndex;
-
-    // For the kept cascade, the regions of its map drawn again this frame
-    uint2 RedrawnRegions;
-
-    // 1 for the kept cascade, whose still casters are drawn only where they changed
-    uint Kept;
-
-    // How far along the view it reaches, in centimeters
-    float SplitDistance;
-};
+import ShadowPages;
 
 // What every pass of one view reads
 struct FSceneConstants
@@ -56,12 +30,9 @@ struct FSceneConstants
     float3 AmbientGround;
     float Unused4;
 
-    // The sun's shadow cascades, nearest first
-    FCascade Cascades[4];
-
-    // Which way the eye looks, and how many cascades there are; 0 for no shadows
+    // Which way the eye looks
     float3 ViewForward;
-    uint CascadeCount;
+    uint Unused5;
 
     // How far shadows reach in centimeters, and the biases in texels
     float ShadowDistance;
@@ -73,9 +44,10 @@ struct FSceneConstants
 
     // What the debug entry point shows
     uint ViewMode;
-    uint Unused5;
     uint Unused6;
-    uint Unused13;
+
+    // The pages of the sun's shadow map; null for no shadows
+    FShadowPages* Shadows;
 
     // The colors the debug entry point draws with, in display space
     float4 Ramp[8];
@@ -145,9 +117,6 @@ struct FSurface
     float3 Emissive;
 };
 
-// The share of a cascade's tile, at its edges, over which it blends into the next cascade
-static const float CascadeBlend = 0.08;
-
 // The share of the shadow distance over which shadows fade out
 static const float ShadowFade = 0.1;
 
@@ -161,92 +130,71 @@ float GetShadowDistance(FSceneConstants* Scene, float3 Position)
     return Scene.Orthographic != 0 ? abs(Along) * 2.0 : Along;
 }
 
-// Where Position lands in cascade Index; false outside the tile
-bool PlaceInCascade(FSceneConstants* Scene, uint Index, float3 Position, float3 Normal,
-                    out float4 Clip, out float2 Local, out float Edge)
+// The share of the four texels around Place in the pool that Reference is not behind
+float CompareShadow(FShadowPages* Pages, float2 Place, float Reference)
 {
-    const FCascade Cascade = Scene.Cascades[Index];
-    const float3 Moved = Position + Normal * (Scene.NormalBias * Cascade.TexelSize);
-    Clip = Transform(Cascade.ViewProjection, float4(Moved, 1.0));
-    Local = Clip.xy * 0.5 + 0.5;
-    Edge = min(min(Local.x, 1.0 - Local.x), min(Local.y, 1.0 - Local.y)) - 3.0 * Cascade.TileTexel;
-    return Edge > 0.0 && Clip.z > 0.0;
+    return DepthMaps[NonUniformResourceIndex(Pages.Map)].SampleCmpLevelZero(Place, Reference);
 }
 
-// The nearest cascade Index that holds Position; false past the shadows
-bool SelectCascade(FSceneConstants* Scene, float3 Position, float3 Normal,
-                   out uint Index, out float4 Clip, out float2 Local, out float Edge)
+// How much of the sun reaches Position, from the sharpest page at level Level or above, filtered over about four
+// texels
+float SampleShadow(FSceneConstants* Scene, uint Level, float3 Position, float3 Normal, float Slope)
 {
-    Clip = float4(0.0);
-    Local = float2(0.0);
-    Edge = 0.0;
-    Index = 0;
-    const float Distance = GetShadowDistance(Scene, Position);
-    if (Distance >= Scene.ShadowDistance)
+    FShadowPages* Pages = Scene.Shadows;
+    const FShadowPlace Place = FindShadowPage(Pages, Level, Position);
+    if (Place.Entry == 0)
     {
-        return false;
+        return 1.0;
     }
-    for (; Index < Scene.CascadeCount; ++Index)
-    {
-        if (Scene.Orthographic == 0 && Distance > Scene.Cascades[Index].SplitDistance)
-        {
-            continue;
-        }
-        if (PlaceInCascade(Scene, Index, Position, Normal, Clip, Local, Edge))
-        {
-            return true;
-        }
-    }
-    return false;
-}
 
-// How much of the sun reaches a point in cascade Index, filtered over about four texels
-float SampleCascade(FSceneConstants* Scene, uint Index, float4 Clip, float2 Local, float Slope)
-{
-    const FCascade Cascade = Scene.Cascades[Index];
+    // Moved out along the normal, by less than the page's border, so it stays on the page
+    const float TexelSize = Pages.Levels[Place.Level].TexelSize;
+    const float3 Out = Normal * Scene.NormalBias;
+    const float2 Texel = GetPageCorner(Place.Entry & 0xFFFu) + ShadowPageBorder + Place.Inside * ShadowPageInside
+                         + float2(dot(Pages.Right, Out), dot(Pages.Down, Out));
 
     // Reversed depth: lit where its depth is at least the map's, biased by the slope
-    const float Reference = Clip.z + Scene.DepthBias * (1.0 + Slope) * Cascade.TexelSize * Cascade.DepthPerCentimeter;
-    const float2 Point = Cascade.Tile.xy + Local * Cascade.Tile.zw;
-    const float2 MapTexel = Cascade.TileTexel * Cascade.Tile.zw;
-    float Sum = 0.0;
-    for (int Y = -1; Y <= 1; ++Y)
-    {
-        for (int X = -1; X <= 1; ++X)
-        {
-            const float2 Place = Point + float2(X, Y) * MapTexel;
-            Sum += DepthMaps[NonUniformResourceIndex(Cascade.TextureIndex)].SampleCmpLevelZero(Place, Reference);
-        }
-    }
+    const float Along = dot(Pages.Along, Position + Out * TexelSize);
+    const float Reference = GetShadowDepth(Pages, Along, GetCellsAway(Pages, Place.Entry))
+                            + Scene.DepthBias * (1.0 + Slope) * TexelSize * Pages.DepthPerCentimeter;
+
+    // The mean of three by three blended samples, taken with four: each sits between two texels, where blending weighs
+    // them as the nine would
+    const float2 Share = frac(Texel - 0.5);
+    const float2 Middle = floor(Texel - 0.5) + 0.5;
+    const float2 LowWeight = 2.0 - Share;
+    const float2 HighWeight = 1.0 + Share;
+    const float2 Low = (Middle - 1.0 + 1.0 / LowWeight) * Pages.PoolTexel;
+    const float2 High = (Middle + 1.0 + Share / HighWeight) * Pages.PoolTexel;
+    const float Sum = LowWeight.y
+                          * (LowWeight.x * CompareShadow(Pages, Low, Reference)
+                             + HighWeight.x * CompareShadow(Pages, float2(High.x, Low.y), Reference))
+                      + HighWeight.y
+                            * (LowWeight.x * CompareShadow(Pages, float2(Low.x, High.y), Reference)
+                               + HighWeight.x * CompareShadow(Pages, High, Reference));
     return Sum / 9.0;
 }
 
 // How much of the sun reaches Position, from 0 in full shadow to 1
 float SunShadow(FSceneConstants* Scene, float3 Position, float3 Normal, float NdotL)
 {
-    uint Index;
-    float4 Clip;
-    float2 Local;
-    float Edge;
-    if (!SelectCascade(Scene, Position, Normal, Index, Clip, Local, Edge))
+    const float Left = Scene.ShadowDistance - GetShadowDistance(Scene, Position);
+    if (Scene.Shadows == nullptr || Left <= 0.0)
     {
         return 1.0;
     }
     const float Slope = min(sqrt(saturate(1.0 - NdotL * NdotL)) / max(NdotL, 0.05), MaxSlope);
-    float Lit = SampleCascade(Scene, Index, Clip, Local, Slope);
+    const float Level = GetShadowLevel(Scene.Shadows, Position, Scene.Shadows.State->Bias);
+    const uint Sharp = uint(Level);
+    float Lit = SampleShadow(Scene, Sharp, Position, Normal, Slope);
 
-    // Near the tile's edge it blends into the next cascade, so the change in sharpness has no seam
-    float4 NextClip;
-    float2 NextLocal;
-    float NextEdge;
-    if (Edge < CascadeBlend && Index + 1 < Scene.CascadeCount
-        && PlaceInCascade(Scene, Index + 1, Position, Normal, NextClip, NextLocal, NextEdge))
+    // Before a level ends it blends into the next one, so the change in sharpness has no seam
+    const float Blend = (Level - float(Sharp) - 1.0 + ShadowLevelBlend) / ShadowLevelBlend;
+    if (Blend > 0.0 && Sharp + 1 < Scene.Shadows.LevelCount)
     {
-        Lit = lerp(SampleCascade(Scene, Index + 1, NextClip, NextLocal, Slope), Lit, Edge / CascadeBlend);
+        Lit = lerp(Lit, SampleShadow(Scene, Sharp + 1, Position, Normal, Slope), Blend);
     }
-    const float Left = Scene.ShadowDistance - GetShadowDistance(Scene, Position);
-    const float Fade = saturate(Left / (ShadowFade * Scene.ShadowDistance));
-    return lerp(1.0, Lit, Fade);
+    return lerp(1.0, Lit, saturate(Left / (ShadowFade * Scene.ShadowDistance)));
 }
 
 // The all-around light arriving from Direction in nits

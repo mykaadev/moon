@@ -22,6 +22,7 @@ static constexpr VkBool32 VkPhysicalDeviceFeatures::* NeededFeatures[] = {
     &VkPhysicalDeviceFeatures::samplerAnisotropy,
     &VkPhysicalDeviceFeatures::textureCompressionBC,
     &VkPhysicalDeviceFeatures::shaderInt64,
+    &VkPhysicalDeviceFeatures::shaderClipDistance,
 };
 static constexpr VkBool32 VkPhysicalDeviceVulkan12Features::* NeededFeatures12[] = {
     &VkPhysicalDeviceVulkan12Features::drawIndirectCount,

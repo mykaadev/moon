@@ -1,7 +1,6 @@
 #include "Rendering/MInstanceScene.h"
 
 #include "Math/FMatrix44.h"
-#include "Rendering/Library/FShadowCascades.h"
 #include "Rendering/MMaterial.h"
 #include "Rendering/MStaticMesh.h"
 #include "Rendering/RenderingTypes.h"
@@ -136,16 +135,8 @@ void MInstanceScene::Set(int32 Slot, const TSharedPtr<const MStaticMesh>& Mesh,
     const bool bPlaced = FirstSections[Slot] != IndexNone;
     const bool bSameSections = HasSameSections(Slot, InSections, Primitive.Flags);
     const bool bSamePlace = bPlaced && bSameSections && HasSamePlace(Old, Primitive);
-    uint32 Moving = bPlaced ? Old.Flags & FlagMovingLately : 0u;
     if (!bSamePlace)
     {
-        // A mesh placed elsewhere soon after its last move is moving
-        if (bPlaced && Moving == 0 && ChangeSerial - MoveSerials[Slot] <= MovingWindow)
-        {
-            Moving = FlagMovingLately;
-            MovingRecords.Add(Slot);
-        }
-        MoveSerials[Slot] = ChangeSerial;
         MarkCaster(Slot);
     }
     if (!bSameSections)
@@ -156,7 +147,6 @@ void MInstanceScene::Set(int32 Slot, const TSharedPtr<const MStaticMesh>& Mesh,
     Meshes[Slot] = Mesh;
     Materials[Slot] = Material;
     Primitives[Slot] = Primitive;
-    Primitives[Slot].Flags |= Moving;
     MarkChanged(Slot, ChangedPrimitives, PrimitiveMarks);
     if (!bSamePlace)
     {
@@ -225,28 +215,6 @@ void MInstanceScene::FinishChanges()
     FinishedCasters = MoveTemp(ChangedCasters);
     ChangedCasters.Clear();
     ++ChangeSerial;
-
-    // What stayed put for the whole window rejoins the still casters, drawn where it stopped
-    MovingCasterCount = 0;
-    int32 Kept = 0;
-    for (const int32 Index : MovingRecords)
-    {
-        FPrimitive& Primitive = Primitives[Index];
-        if ((Primitive.Flags & FlagMovingLately) == 0)
-        {
-            continue;
-        }
-        MovingCasterCount += (Primitive.Flags & FlagCastsShadows) != 0 ? 1 : 0;
-        if (ChangeSerial - MoveSerials[Index] > MovingWindow)
-        {
-            Primitive.Flags &= ~FlagMovingLately;
-            MarkChanged(Index, ChangedPrimitives, PrimitiveMarks);
-            MarkCaster(Index);
-            continue;
-        }
-        MovingRecords[Kept++] = Index;
-    }
-    MovingRecords.SetNum(Kept);
 }
 
 TArrayView<const int32> MInstanceScene::GetBatchOrder()
@@ -344,7 +312,6 @@ void MInstanceScene::AddPrimitives(int32 Index)
         Materials.Add({});
         FirstSections.Add(IndexNone);
         PrimitiveMarks.Add(0);
-        MoveSerials.Add(0);
     }
 }
 
@@ -399,8 +366,7 @@ void MInstanceScene::MarkChanged(int32 Index, TArray<int32>& Changed, TArray<uin
 void MInstanceScene::MarkCaster(int32 Index)
 {
     const FPrimitive& Primitive = Primitives[Index];
-    if (FirstSections[Index] != IndexNone
-        && (Primitive.Flags & (FlagCastsShadows | FlagMovingLately)) == FlagCastsShadows)
+    if (FirstSections[Index] != IndexNone && (Primitive.Flags & FlagCastsShadows) != 0)
     {
         FSphere Caster;
         Caster.Center = FVector(Primitive.Sphere[0], Primitive.Sphere[1], Primitive.Sphere[2]);
@@ -439,27 +405,4 @@ uint64 MInstanceScene::GetBatchKey(int32 Page, uint32 FirstIndex, uint8 State)
 {
     // Three bits of state, then 32 of first index, then the page
     return (static_cast<uint64>(Page) << 35) | (static_cast<uint64>(FirstIndex) << 3) | State;
-}
-
-uint64 MInstanceScene::GetChangedRegions(
-    const FKeptMap& Kept, const FShadowCascade& Cascade, const FVector& Eye, float LodTexels) const
-{
-    // The map heard every change when it was drawn for this scene and missed none
-    const bool bHeard = Kept.Scene == Serial && Kept.Changes + 1 == ChangeSerial;
-    if (!bHeard || Kept.LodTexels != LodTexels || !FShadowCascades::HasSameKey(Kept.Cascade, Cascade))
-    {
-        return ~0ull;
-    }
-
-    // A caster that came, went or changed is drawn again where it was and where it is
-    const float MinRadius = FShadowCascades::GetMinCasterRadius(Cascade);
-    uint64 Regions = 0;
-    for (const FSphere& Sphere : FinishedCasters)
-    {
-        if (Sphere.Radius >= MinRadius)
-        {
-            Regions |= FShadowCascades::GetRegions(Cascade, Sphere.Center - Eye, Sphere.Radius);
-        }
-    }
-    return Regions;
 }

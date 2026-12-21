@@ -246,8 +246,9 @@ ETonemapMode FVulkanPostProcess::GetTonemapMode(ESceneViewMode Mode)
     case ESceneViewMode::Draws:
     case ESceneViewMode::Instances:
     case ESceneViewMode::MipLevels:
-    case ESceneViewMode::ShadowCascades:
-    case ESceneViewMode::ShadowRegions:
+    case ESceneViewMode::ShadowLevels:
+    case ESceneViewMode::ShadowUpdates:
+    case ESceneViewMode::ShadowPages:
     case ESceneViewMode::Moved:
     case ESceneViewMode::Lod:
     case ESceneViewMode::Uploaded:

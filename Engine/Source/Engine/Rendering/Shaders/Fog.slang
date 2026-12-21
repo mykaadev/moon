@@ -5,6 +5,7 @@ import Clouds;
 import Common;
 import HalfSize;
 import Lighting;
+import ShadowPages;
 
 struct FFogConstants
 {
@@ -122,18 +123,22 @@ float GetShaftNearness(float Depth)
 float GetShade(float3 Position)
 {
     FSceneConstants* Scene = Constants.Scene;
-    uint Index;
-    float4 Clip;
-    float2 Local;
-    float Edge;
-    if (!SelectCascade(Scene, Position, float3(0.0), Index, Clip, Local, Edge))
+    const float Left = Scene.ShadowDistance - GetShadowDistance(Scene, Position);
+    if (Scene.Shadows == nullptr || Left <= 0.0)
     {
         return 0.0;
     }
-    const FCascade Cascade = Scene.Cascades[Index];
-    const float2 Place = Cascade.Tile.xy + Local * Cascade.Tile.zw;
-    const float Lit = DepthMaps[NonUniformResourceIndex(Cascade.TextureIndex)].SampleCmpLevelZero(Place, Clip.z);
-    const float Left = Scene.ShadowDistance - GetShadowDistance(Scene, Position);
+    FShadowPages* Pages = Scene.Shadows;
+    const FShadowPlace Place =
+        FindShadowPage(Pages, uint(GetShadowLevel(Pages, Position, Pages.State->Bias)), Position);
+    if (Place.Entry == 0)
+    {
+        return 0.0;
+    }
+    const float2 Texel = GetPageCorner(Place.Entry & 0xFFFu) + ShadowPageBorder + Place.Inside * ShadowPageInside;
+    const float Depth = GetShadowDepth(Pages, dot(Pages.Along, Position), GetCellsAway(Pages, Place.Entry));
+    const float Lit =
+        DepthMaps[NonUniformResourceIndex(Pages.Map)].SampleCmpLevelZero(Texel * Pages.PoolTexel, Depth);
     return (1.0 - Lit) * saturate(Left / (ShadowFade * Scene.ShadowDistance));
 }
 

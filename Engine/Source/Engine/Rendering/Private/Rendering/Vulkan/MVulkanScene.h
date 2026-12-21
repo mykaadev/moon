@@ -72,9 +72,6 @@ private:
     /** Records the passes of a scene with meshes: shadows, culling, meshes, exposure and bloom */
     void RecordLit(FVulkanScenePass& Pass, class MInstanceScene& Instances);
 
-    /** Writes the view's shapes and the cascade volumes when they are shown */
-    static void UploadShapes(FVulkanScenePass& Pass, const FVulkanShadowFrame& Shadows);
-
     /** The GPU copy of Instances, made the first time, with its changes sent once in frame Frame */
     FVulkanGpuScene& FindGpuScene(VkCommandBuffer Commands, class MInstanceScene& Instances, uint64 Frame);
 
@@ -144,7 +141,4 @@ private: // Variables
 
     /** The noise that every view's clouds are made of */
     FVulkanCloudNoise CloudNoise;
-
-    /** The sun's shadow map that every view draws its cascades into */
-    TUniquePtr<struct FVulkanImage> ShadowMap;
 };

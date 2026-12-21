@@ -142,6 +142,14 @@ void FVulkanSceneDraws::DrawBatches(FVulkanScenePass& Pass, int32 FirstCommand, 
         vkCmdBindVertexBuffers(Commands, 0, bPositions ? 1 : 2, Streams, Offsets);
         vkCmdBindIndexBuffer(Commands, Page.Indices->Buffer, 0, VK_INDEX_TYPE_UINT32);
 
+        // Casters are drawn into the pages they lie in, which culling makes draws of its own for
+        if (bShadows)
+        {
+            FVulkanClusters::Draw(Pass, FirstCommand + Start);
+            Start = End;
+            continue;
+        }
+
         // The run's first draw holds how many of its draws culling left work in; the rest are not issued
         const VkDeviceSize Offset = static_cast<VkDeviceSize>(FirstCommand + Start) * sizeof(FDrawCommand);
         const VkBuffer Draws = Pass.GetSlot().DrawCommands->Buffer;

@@ -4,6 +4,7 @@
 import Common;
 import Culling;
 import Instance;
+import ShadowPages;
 
 struct FCullConstants
 {
@@ -32,8 +33,11 @@ struct FCullConstants
     // What occlusion culling reads and writes; null without it
     FOcclusion* Occlusion;
 
-    // What the culling of clusters reads and writes; null when no mesh has clusters
+    // What the culling of clusters reads and writes; null when no mesh has clusters and none casts a shadow
     FClusterWork* Clusters;
+
+    // The pages of the sun's shadow map; null without shadows
+    FShadowPages* Shadows;
 };
 
 [[vk::push_constant]]
@@ -170,8 +174,8 @@ bool AddTasks(uint View, uint Target, FBatchDraw Batch, uint Index, uint Cluster
     return true;
 }
 
-// Adds section Index to draw Draw of view ViewIndex; true for the first instance
-bool AddToDraw(uint ViewIndex, uint Draw, uint Index)
+// Adds section Index to draw Draw of view ViewIndex
+void AddToDraw(uint ViewIndex, uint Draw, uint Index)
 {
     const uint Command = ViewIndex * Constants.BatchCount + Draw;
     uint Slot;
@@ -182,11 +186,10 @@ bool AddToDraw(uint ViewIndex, uint Draw, uint Index)
         const uint RunStart = Constants.Commands[Command].RunStart;
         InterlockedMax(Constants.Commands[ViewIndex * Constants.BatchCount + RunStart].DrawCount, Draw - RunStart + 1);
     }
-    return Slot == 0;
 }
 
-// Counts what a view kept, one add per thread wave; bFirst marks a draw's first instance
-void CountKept(bool bCamera, uint Command, bool bFirst)
+// Counts what the camera kept, one add per thread wave
+void CountKept(uint Command)
 {
     if (Constants.Counts == nullptr)
     {
@@ -194,28 +197,16 @@ void CountKept(bool bCamera, uint Command, bool bFirst)
     }
     const uint Kept = WaveActiveCountBits(true);
     const uint Triangles = WaveActiveSum(Constants.Commands[Command].IndexCount / 3);
-    const uint Draws = WaveActiveCountBits(bFirst);
-    if (!WaveIsFirstLane())
-    {
-        return;
-    }
-    if (bCamera)
+    if (WaveIsFirstLane())
     {
         InterlockedAdd(Constants.Counts->VisibleInstances, Kept);
         InterlockedAdd(Constants.Counts->Triangles, Triangles);
     }
-    else
-    {
-        InterlockedAdd(Constants.Counts->ShadowTriangles, Triangles);
-        InterlockedAdd(Constants.Counts->ShadowDraws, Draws);
-    }
 }
 
-[shader("compute")]
-[numthreads(64, 1, 1)]
-void CullMain(uint3 Thread : SV_DispatchThreadID)
+// Tests section Index for the view SeenBy, 0 for the camera and else 1 plus a level of shadow pages
+void CullSection(uint Index, uint SeenBy)
 {
-    const uint Index = Thread.x;
     if (Index >= Constants.Count)
     {
         return;
@@ -225,7 +216,7 @@ void CullMain(uint3 Thread : SV_DispatchThreadID)
     {
         return;
     }
-    const FCullView View = Constants.Views[Thread.y];
+    const FCullView View = Constants.Views[SeenBy];
     const FPrimitive Primitive = Constants.Primitives[Section.Primitive];
     const float4 Sphere = float4(Primitive.Sphere.xyz - Constants.Eye, Primitive.Sphere.w);
     if ((Primitive.Flags & View.FlagMask) != View.FlagMatch || Sphere.w < View.MinRadius)
@@ -234,7 +225,7 @@ void CullMain(uint3 Thread : SV_DispatchThreadID)
     }
     FOcclusion* Occlusion = Constants.Occlusion;
     const FBatchDraw Batch = Constants.Draws[Section.Batch];
-    const bool bSelene = Constants.Clusters != nullptr && (Primitive.Flags & InstanceKeepsRoundEdges) == 0;
+    const bool bSelene = (Primitive.Flags & InstanceKeepsRoundEdges) == 0;
     const bool bClusters = bSelene && Batch.ClusterCount > 0;
 
     // The clusters of the full mesh show every level, so levels made by hand are left out
@@ -244,8 +235,8 @@ void CullMain(uint3 Thread : SV_DispatchThreadID)
     }
 
     // A view of what is culled shows the clusters of meshes that are culled whole, too
-    const bool bShowCulled = bClusters && Thread.y == 0 && Constants.Pass != 1 && Constants.Clusters.ShowCulled != 0;
-    const bool bInView = IsInView(View, Sphere);
+    const bool bShowCulled = bClusters && SeenBy == 0 && Constants.Pass != 1 && Constants.Clusters.ShowCulled != 0;
+    const bool bInView = IsInView(View, Constants.Shadows, Sphere);
     if (!bInView && !bShowCulled)
     {
         return;
@@ -257,8 +248,9 @@ void CullMain(uint3 Thread : SV_DispatchThreadID)
     }
 
     // The first pass draws what the camera saw last frame; the second tests the rest
-    uint ViewIndex = Thread.y;
-    if (Constants.Pass == 1 && Thread.y == 0 && Occlusion.LastSeen[Section.Primitive] == 0)
+    // All levels of shadow pages share the draws after the camera's
+    uint ViewIndex = min(SeenBy, 1u);
+    if (Constants.Pass == 1 && SeenBy == 0 && Occlusion.LastSeen[Section.Primitive] == 0)
     {
         return;
     }
@@ -274,14 +266,40 @@ void CullMain(uint3 Thread : SV_DispatchThreadID)
         bNew = Seen == SeenNewly;
         ViewIndex = Occlusion.SecondView;
     }
-    if (bClusters && AddTasks(Thread.y, ViewIndex, Batch, Index, CountClusters(View, Primitive, Batch)))
+    if (bClusters && AddTasks(SeenBy, ViewIndex, Batch, Index, CountClusters(View, Primitive, Batch)))
     {
-        if (Thread.y == 0 && bNew && Constants.Counts != nullptr)
+        if (SeenBy == 0 && bNew && Constants.Counts != nullptr)
         {
             InterlockedAdd(Constants.Counts->VisibleInstances, 1);
         }
         return;
     }
-    const bool bFirst = AddToDraw(ViewIndex, Batch.Draw, Index);
-    CountKept(Thread.y == 0, ViewIndex * Constants.BatchCount + Batch.Draw, bFirst);
+    const uint Command = ViewIndex * Constants.BatchCount + Batch.Draw;
+    if (SeenBy != 0)
+    {
+        const FDrawCommand Whole = Constants.Commands[Command];
+        const FShadowRect Rect = GetShadowRect(Constants.Shadows, SeenBy - 1, Sphere);
+        AddShadowDraw(Constants.Clusters, Constants.Shadows, Constants.Counts, SeenBy - 1,
+                      GetBlockRect(Constants.Shadows, Rect), Index, Whole.Bin, Whole.IndexCount, Whole.FirstIndex,
+                      Whole.VertexOffset);
+        return;
+    }
+    AddToDraw(ViewIndex, Batch.Draw, Index);
+    CountKept(Command);
+}
+
+// The camera, for each section
+[shader("compute")]
+[numthreads(64, 1, 1)]
+void CullMain(uint3 Thread : SV_DispatchThreadID)
+{
+    CullSection(Thread.x, 0);
+}
+
+// The levels of shadow pages that draw something this frame, for each section
+[shader("compute")]
+[numthreads(64, 1, 1)]
+void ShadowCullMain(uint3 Thread : SV_DispatchThreadID)
+{
+    CullSection(Thread.x, 1 + Constants.Shadows.Counts->DrawnLevels[Thread.y]);
 }

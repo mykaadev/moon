@@ -239,7 +239,7 @@ In C++, the values are the struct `FMaterial`, and `FMaterials` reads and writes
 | `r.OcclusionCulling` | true | Does not draw meshes that other meshes hide |
 | `r.Selene` | true | Draws meshes that have clusters cluster by cluster. See [Selene](Selene.md) |
 | `r.MostClusters` | 1048576 | The most clusters that one view has room for, its shadows included |
-| `r.ShadowCache` | true | Keeps the far shadows from frame to frame |
+| `r.ShadowCache` | true | Keeps shadows from frame to frame |
 | `r.FastClouds` | false | Draws the [clouds](Clouds.md) with fewer steps |
 | `r.VSync` | true | Waits for the display between frames |
 

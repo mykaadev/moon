@@ -43,6 +43,10 @@
 #include "Shaders/Probe.spv.h"
 #include "Shaders/Shadow.layout.h"
 #include "Shaders/Shadow.spv.h"
+#include "Shaders/ShadowMark.layout.h"
+#include "Shaders/ShadowMark.spv.h"
+#include "Shaders/ShadowUpdate.layout.h"
+#include "Shaders/ShadowUpdate.spv.h"
 #include "Shaders/Shapes.layout.h"
 #include "Shaders/Shapes.spv.h"
 #include "Shaders/Sky.layout.h"
@@ -61,7 +65,8 @@
 
 // Each struct the scene's shaders read places its fields where they do
 static_assert(FShaderLayout::Matches<FSceneConstants>(MeshLayout, "FSceneConstants"));
-static_assert(FShaderLayout::Matches<FCascadeConstants>(MeshLayout, "FCascade"));
+static_assert(FShaderLayout::Matches<FShadowPageConstants>(MeshLayout, "FShadowPages"));
+static_assert(FShaderLayout::Matches<FShadowLevelConstants>(MeshLayout, "FShadowLevel"));
 static_assert(FShaderLayout::Matches<FCloudConstants>(MeshLayout, "FClouds"));
 static_assert(FShaderLayout::Matches<MInstanceScene::FPrimitive>(MeshLayout, "FPrimitive"));
 static_assert(FShaderLayout::Matches<MInstanceScene::FSection>(MeshLayout, "FSection"));
@@ -94,6 +99,15 @@ static_assert(FShaderLayout::Matches<FHzbConstants>(HzbLayout, "FHzbConstants"))
 static_assert(FShaderLayout::Matches<MInstanceScene::FPrimitive>(ShadowLayout, "FPrimitive"));
 static_assert(FShaderLayout::Matches<MInstanceScene::FSection>(ShadowLayout, "FSection"));
 static_assert(FShaderLayout::Matches<FShadowConstants>(ShadowLayout, "FShadowConstants"));
+static_assert(FShaderLayout::Matches<FShadowPageConstants>(ShadowLayout, "FShadowPages"));
+static_assert(FShaderLayout::Matches<FShadowInstance>(ShadowLayout, "FShadowInstance"));
+static_assert(FShaderLayout::Matches<FShadowUpdateConstants>(ShadowUpdateLayout, "FShadowUpdateConstants"));
+static_assert(FShaderLayout::Matches<FShadowArgs>(ShadowUpdateLayout, "FShadowArgs"));
+static_assert(FShaderLayout::Matches<FShadowPageRecord>(ShadowUpdateLayout, "FShadowPage"));
+static_assert(FShaderLayout::Matches<FShadowPageCounts>(ShadowUpdateLayout, "FShadowPageCounts"));
+static_assert(FShaderLayout::Matches<FShadowPageState>(ShadowUpdateLayout, "FShadowPageState"));
+static_assert(FShaderLayout::Matches<FShadowInstanceCount>(ShadowUpdateLayout, "FShadowInstanceCount"));
+static_assert(FShaderLayout::Matches<FShadowMarkConstants>(ShadowMarkLayout, "FShadowMarkConstants"));
 static_assert(FShaderLayout::Matches<FGpuMaterial>(ShadowLayout, "FMaterial"));
 static_assert(FShaderLayout::Matches<FTonemapConstants>(TonemapLayout, "FTonemapConstants"));
 static_assert(FShaderLayout::Matches<FPostProcessInput>(PostCompositeLayout, "FPostProcessInput"));
@@ -280,6 +294,7 @@ void MVulkanScenePipelines::DescribeAll()
     // The picture the post processes start from: replaced whole, in the target's format
     AddFullScreen(EScenePipeline::TonemapImage, "Tonemap into an image", FShaderCode("Tonemap", TonemapSpirv), Target);
     AddCompute(EScenePipeline::Cull, "Culling", FShaderCode("Cull", CullSpirv), "CullMain");
+    AddCompute(EScenePipeline::ShadowCull, "Culling for shadows", FShaderCode("Cull", CullSpirv), "ShadowCullMain");
     AddCompute(EScenePipeline::BlockCull, "Culling of cluster blocks", FShaderCode("BlockCull", BlockCullSpirv),
         "BlockCullMain");
     AddCompute(EScenePipeline::ClusterCull, "Culling of clusters", FShaderCode("ClusterCull", ClusterCullSpirv),
@@ -289,6 +304,16 @@ void MVulkanScenePipelines::DescribeAll()
     AddCompute(EScenePipeline::Hzb, "Depth pyramid", FShaderCode("Hzb", HzbSpirv), "HzbMain");
     AddCompute(EScenePipeline::Exposure, "Exposure", FShaderCode("Exposure", ExposureSpirv), "MeasureMain");
     AddCompute(EScenePipeline::Probe, "Probe", FShaderCode("Probe", ProbeSpirv), "ProbeMain");
+
+    const FShaderCode Update = FShaderCode("ShadowUpdate", ShadowUpdateSpirv);
+    AddCompute(EScenePipeline::ShadowChange, "Shadow pages changed", Update, "ChangeMain");
+    AddCompute(EScenePipeline::ShadowKeep, "Shadow pages kept", Update, "KeepMain");
+    AddCompute(EScenePipeline::ShadowAsk, "Shadow pages asked for", Update, "AskMain");
+    AddCompute(EScenePipeline::ShadowPlan, "Shadow pages planned", Update, "PlanMain");
+    AddCompute(EScenePipeline::ShadowOffer, "Shadow pages offered", Update, "OfferMain");
+    AddCompute(EScenePipeline::ShadowGive, "Shadow pages given", Update, "GiveMain");
+    AddCompute(EScenePipeline::ShadowTile, "Shadow tiles given", Update, "TileMain");
+    AddCompute(EScenePipeline::ShadowMark, "Shadow pages marked", FShaderCode("ShadowMark", ShadowMarkSpirv), "MarkMain");
 
     const FShaderCode Bloom = FShaderCode("Bloom", BloomSpirv);
     AddFullScreen(EScenePipeline::Downsample, "Bloom down", Bloom, LightFormat).Fragment = "DownsampleMain";
@@ -338,6 +363,11 @@ void MVulkanScenePipelines::DescribeMeshes()
     MaskedShadow.Fragment = "MaskedFragmentMain";
     MaskedShadow.Input = EVertexInput::Mesh;
     MaskedShadow.Depth = DepthFormat;
+    FPipelineDesc& ShadowCopy = Add(EScenePipeline::ShadowCopy, "Shadow pages copied", ShadowCode);
+    ShadowCopy.Vertex = "CopyVertexMain";
+    ShadowCopy.Fragment = "CopyFragmentMain";
+    ShadowCopy.Depth = DepthFormat;
+    ShadowCopy.bReplaceDepth = true;
 
     FPipelineDesc& OutlineMask =
         Add(EScenePipeline::OutlineMask, "Outline mask", FShaderCode("OutlineMask", OutlineMaskSpirv));

@@ -15,13 +15,12 @@ public: // Functions
     static void WriteConstants(FVulkanScenePass& Pass, const FVulkanShadowFrame& Shadows);
 
     /** Records the meshes into the scene light and depth images, culled with Cull */
-    static void Record(FVulkanScenePass& Pass, const FVulkanShadowFrame& Shadows, const struct FCullConstants& Cull);
+    static void Record(FVulkanScenePass& Pass, const struct FCullConstants& Cull);
 
     /** The pipeline that draws the meshes in the view Mode */
     [[nodiscard]] static EScenePipeline GetPipeline(ESceneViewMode Mode);
 
 private:
     /** Records one pass of the meshes, MeshPass 0 or 1, the second drawn over the first */
-    static void RecordPass(FVulkanScenePass& Pass, const FVulkanShadowFrame& Shadows,
-        const struct FCullConstants& Cull, int32 MeshPass);
+    static void RecordPass(FVulkanScenePass& Pass, const struct FCullConstants& Cull, int32 MeshPass);
 };

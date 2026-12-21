@@ -5,7 +5,6 @@ module Instance;
 public static const uint InstanceCastsShadows = 1;
 public static const uint InstanceMoved = 2;
 public static const uint InstanceMirrored = 4;
-public static const uint InstanceMovingLately = 8;
 public static const uint InstanceKeepsRoundEdges = 16;
 
 // One placed mesh

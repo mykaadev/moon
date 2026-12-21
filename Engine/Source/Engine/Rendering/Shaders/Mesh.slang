@@ -7,6 +7,7 @@ import GridPattern;
 import Instance;
 import LightGrid;
 import Lighting;
+import ShadowPages;
 
 struct FMeshConstants
 {
@@ -278,28 +279,23 @@ float4 MaskedMain(FVertexOutput Input, bool bFrontFace : SV_IsFrontFace) : SV_Ta
     return Lit(EvaluateSurface(Input, bFrontFace, true));
 }
 
-// Where Position lies in the sun's shadow: its cascade and whether its region was drawn
-void FindCascade(float3 Position, float3 Normal, out uint Cascade, out uint Region)
+// Which level of shadow pages Position reads, and whether its page was drawn this frame
+void FindShadow(float3 Position, inout FDebugPixel Pixel)
 {
-    float4 Clip;
-    float2 Local;
-    float Edge;
-    if (!SelectCascade(Draw.Scene, Position, Normal, Cascade, Clip, Local, Edge))
+    FShadowPages* Pages = Draw.Scene.Shadows;
+    if (Pages == nullptr || GetShadowDistance(Draw.Scene, Position) >= Draw.Scene.ShadowDistance)
     {
-        Cascade = NoCascade;
-        Region = ShadowNone;
         return;
     }
-    const FCascade Candidate = Draw.Scene.Cascades[Cascade];
-    if (Candidate.Kept == 0)
+    const uint Level = uint(GetShadowLevel(Pages, Position, Pages.State->Bias));
+    const FShadowPlace Place = FindShadowPage(Pages, Level, Position);
+    if (Place.Entry != 0)
     {
-        Region = ShadowEveryFrame;
-        return;
+        Pixel.ShadowLevel = Place.Level;
+        Pixel.ShadowPage = Place.Entry & 0xFFFu;
+        Pixel.ShadowState = Place.Level != Level ? ShadowCoarser
+                                                 : ((Place.Entry & ShadowEntryDrawn) != 0 ? ShadowRedrawn : ShadowKept);
     }
-    const uint2 Cell = min(uint2(Local * 8.0), uint2(7));
-    const uint Bit = Cell.y * 8 + Cell.x;
-    const uint Word = Bit < 32 ? Candidate.RedrawnRegions.x : Candidate.RedrawnRegions.y;
-    Region = ((Word >> (Bit % 32)) & 1) != 0 ? ShadowRedrawn : ShadowKept;
 }
 
 // The view the scene's constants name, in place of the lit scene. Cut-out pixels stay cut out
@@ -366,8 +362,6 @@ FDebugPixel MakeDebugPixel(FVertexOutput Input, uint Shown, FSurface Surface, ui
     Pixel.bMoved = (Instance.Flags & InstanceMoved) != 0;
     Pixel.bUploaded = Instance.UploadFrame == Draw.Frame;
     Pixel.bSecondPass = Draw.Pass == 2;
-    const uint MovingCaster = InstanceCastsShadows | InstanceMovingLately;
-    Pixel.bMovingCaster = (Instance.Flags & MovingCaster) == MovingCaster;
 
     // The mip level the sampler reads of the base color image, anisotropic filtering included
     Pixel.MipLevel = -1.0;
@@ -383,11 +377,12 @@ FDebugPixel MakeDebugPixel(FVertexOutput Input, uint Shown, FSurface Surface, ui
     FindDetail(Section, Instance, Shown, Pixel);
     Pixel.Cluster = Shown == NoCluster ? NoCluster : Shown & ((1u << ClusterReasonShift) - 1);
     Pixel.ClusterReason = Shown >> ClusterReasonShift;
-    Pixel.Cascade = NoCascade;
-    Pixel.Region = ShadowNone;
-    if (Mode == DebugShadowCascades || Mode == DebugShadowRegions)
+    Pixel.ShadowLevel = NoShadowLevel;
+    Pixel.ShadowPage = 0;
+    Pixel.ShadowState = ShadowNone;
+    if (Mode == DebugShadowLevels || Mode == DebugShadowPages || Mode == DebugShadowUpdates)
     {
-        FindCascade(Input.WorldPosition, Surface.VertexNormal, Pixel.Cascade, Pixel.Region);
+        FindShadow(Input.WorldPosition, Pixel);
     }
     return Pixel;
 }

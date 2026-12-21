@@ -54,17 +54,8 @@ public: // Functions
     /** Counts Count draw calls recorded into the frame */
     void CountDraws(int32 Count) { Counts.GpuDraws += Count; }
 
-    /** Counts Count shadow cascades drawn in the frame */
-    void CountCascades(int32 Count) { Counts.CascadesDrawn += Count; }
-
     /** Counts Count draw calls of cut-out shadow casters recorded into the frame */
     void CountMaskedShadowDraws(int32 Count) { Counts.MaskedShadowDraws += Count; }
-
-    /** Counts Count regions of cached shadow maps drawn in the frame */
-    void CountShadowRegions(int32 Count) { Counts.ShadowRegionsDrawn += Count; }
-
-    /** Counts Count moving shadow casters drawn over cached shadow maps in the frame */
-    void CountMovingCasters(int32 Count) { Counts.ShadowMovingCasters += Count; }
 
     /** The light last read back from the scene drawn into Target */
     [[nodiscard]] TOptional<struct FLightProbe> GetLightProbe(const struct FVulkanImage* Target) const;
@@ -148,17 +139,8 @@ private: // Types
         /** Draw calls */
         int32 GpuDraws = 0;
 
-        /** Shadow cascades */
-        int32 CascadesDrawn = 0;
-
         /** Draw calls of cut-out shadow casters, which read their base color */
         int32 MaskedShadowDraws = 0;
-
-        /** Regions of cached shadow maps */
-        int32 ShadowRegionsDrawn = 0;
-
-        /** Moving shadow casters drawn over cached shadow maps */
-        int32 ShadowMovingCasters = 0;
     };
 
     /** The most timestamps a frame takes: two per timed region */

@@ -3,16 +3,26 @@
 #include "Meshes/Data/FDetailView.h"
 #include "Rendering/Data/FDrawList.h"
 #include "Rendering/Library/FRenderViews.h"
-#include "Rendering/Library/FShadowCascades.h"
 #include "Rendering/Vulkan/FVulkanBarriers.h"
 #include "Rendering/Vulkan/Library/FVulkanClusters.h"
 #include "Rendering/Vulkan/Library/FVulkanSceneDraws.h"
+#include "Rendering/Vulkan/Library/FVulkanShadows.h"
 #include "Rendering/Vulkan/MGpuZone.h"
 #include "Rendering/Vulkan/MVulkanDevice.h"
 #include "Rendering/Vulkan/MVulkanFrames.h"
 #include "Rendering/Vulkan/MVulkanScenePipelines.h"
 
 #include <cstring>
+
+void FVulkanCulling::ResetCounts(FVulkanScenePass& Pass)
+{
+    FVulkanBuffer* const Counter = Pass.State->VisibleCounter.Get();
+    if (Counter != nullptr)
+    {
+        FVulkanBarriers::Use(Pass.Commands, Pass.Frame, FGpuAccess(*Counter, EGpuUse::TransferWrite));
+        vkCmdFillBuffer(Pass.Commands, Counter->Buffer, 0, sizeof(FCullCounts), 0);
+    }
+}
 
 FCullConstants FVulkanCulling::Record(
     FVulkanScenePass& Pass, const MInstanceScene& Instances, const FVulkanShadowFrame& Shadows)
@@ -24,21 +34,14 @@ FCullConstants FVulkanCulling::Record(
     FVulkanViewSlot& InFlight = Pass.GetSlot();
     const MGpuZone Zone(*Pass.Frames, Commands, "GPU.Culling");
     WriteViews(Pass, Shadows);
-
-    // The camera's count starts at zero in GPU memory
     FVulkanBuffer* const Counter = State.VisibleCounter.Get();
-    if (Counter != nullptr)
-    {
-        FVulkanBarriers::Use(Commands, Pass.Frame, FGpuAccess(*Counter, EGpuUse::TransferWrite));
-        vkCmdFillBuffer(Commands, Counter->Buffer, 0, sizeof(FCullCounts), 0);
-    }
     if (bTwoPasses)
     {
         PrepareOcclusion(Pass, Instances);
     }
     const VkDeviceAddress Clusters = FVulkanClusters::Prepare(Pass);
     FVulkanClusters::ResetTasks(Pass);
-    FGpuAccess Culled[6] = {
+    FGpuAccess Culled[10] = {
         FGpuAccess(*Gpu.Primitives, EGpuUse::ShaderRead),
         FGpuAccess(*Gpu.Sections, EGpuUse::ShaderRead),
         FGpuAccess(*InFlight.DrawCommands, EGpuUse::ShaderWrite),
@@ -49,6 +52,7 @@ FCullConstants FVulkanCulling::Record(
     {
         Culled[CulledCount++] = FGpuAccess(*Counter, EGpuUse::ShaderWrite);
     }
+    FVulkanShadows::AddCullAccesses(Pass, Culled, CulledCount);
     if (bTwoPasses)
     {
         Culled[CulledCount++] = FGpuAccess(*State.Seen[State.LastSeen], EGpuUse::ShaderRead);
@@ -68,6 +72,7 @@ FCullConstants FVulkanCulling::Record(
     Cull.Pass = bTwoPasses ? 1u : 0u;
     Cull.Occlusion = bTwoPasses ? InFlight.Occlusion->Address : 0;
     Cull.Clusters = Clusters;
+    Cull.Shadows = Shadows.Pages;
     if (bTwoPasses)
     {
         // The first pass reads only last frame's answers, which stay where the second pass reads them too
@@ -77,8 +82,10 @@ FCullConstants FVulkanCulling::Record(
         Occlusion.LastSeen = State.Seen[State.LastSeen]->Address;
         Occlusion.Seen = State.Seen[1 - State.LastSeen]->Address;
     }
-    FVulkanSceneDraws::Dispatch(Pass, EScenePipeline::Cull, Cull,
-        VkExtent2D((Cull.Count + 63) / 64, static_cast<uint32>(1 + Shadows.ViewCount)));
+    FVulkanSceneDraws::Dispatch(Pass, EScenePipeline::Cull, Cull, VkExtent2D((Cull.Count + 63) / 64, 1));
+
+    // The casters go into other draws, so they do not wait for the camera's
+    FVulkanShadows::Cull(Pass, Cull);
     FVulkanClusters::Record(Pass, Cull);
     return Cull;
 }
@@ -178,6 +185,10 @@ void FVulkanCulling::ReadCounts(MVulkanDevice& Device, TArrayView<FVulkanViewSlo
     uint64 ClustersFull = 0;
     uint64 ClustersTested = 0;
     uint64 BlocksTested = 0;
+    uint64 PagesDrawn = 0;
+    uint64 PagesSeen = 0;
+    uint64 PagesMissing = 0;
+    uint64 ShadowTiles = 0;
     for (FVulkanViewSlot* const InFlight : Finished)
     {
         if (!InFlight->bCounted || !InFlight->VisibleCounts.IsValid())
@@ -201,6 +212,10 @@ void FVulkanCulling::ReadCounts(MVulkanDevice& Device, TArrayView<FVulkanViewSlo
         ClustersFull += Counts.ClustersFull;
         ClustersTested += Counts.ClustersTested;
         BlocksTested += Counts.BlocksTested;
+        PagesDrawn += Counts.ShadowPagesDrawn;
+        PagesSeen += Counts.ShadowPagesSeen;
+        PagesMissing += Counts.ShadowPagesMissing;
+        ShadowTiles += Counts.ShadowTiles;
         InFlight->bCounted = false;
         bCounted = true;
     }
@@ -219,6 +234,10 @@ void FVulkanCulling::ReadCounts(MVulkanDevice& Device, TArrayView<FVulkanViewSlo
         ENGINE_TRACE_COUNTER("Render.Clusters.DrawnWhole", ClustersFull);
         ENGINE_TRACE_COUNTER("Render.Clusters.Tested", ClustersTested);
         ENGINE_TRACE_COUNTER("Render.Clusters.BlocksTested", BlocksTested);
+        ENGINE_TRACE_COUNTER("Render.ShadowPages.Drawn", PagesDrawn);
+        ENGINE_TRACE_COUNTER("Render.ShadowPages.Seen", PagesSeen);
+        ENGINE_TRACE_COUNTER("Render.ShadowPages.Missing", PagesMissing);
+        ENGINE_TRACE_COUNTER("Render.ShadowPages.Tiles", ShadowTiles);
     }
 #else
     (void)Device;
@@ -274,9 +293,9 @@ void FVulkanCulling::WriteViews(FVulkanScenePass& Pass, const FVulkanShadowFrame
     FVulkanBuffer& Buffer = *Pass.GetSlot().CullViews;
     FCullView* const Views = static_cast<FCullView*>(Buffer.Mapped);
     Views[0] = Camera;
-    for (int32 ShadowView = 0; ShadowView < Shadows.ViewCount; ++ShadowView)
+    for (int32 Level = 0; Level < Shadows.LevelCount; ++Level)
     {
-        Views[1 + ShadowView] = MakeShadowView(Pass, Shadows, Camera, ShadowView);
+        Views[1 + Level] = MakeShadowView(Shadows, Level);
     }
     Pass.Device->FlushBuffer(Buffer);
 }
@@ -290,53 +309,18 @@ FDetailView FVulkanCulling::GetDetailView(const FDrawScene& Scene, float Pixels)
                                       : FDetailView::Orthographic(PixelSize, Pixels);
 }
 
-FCullView FVulkanCulling::MakeShadowView(
-    FVulkanScenePass& Pass, const FVulkanShadowFrame& Shadows, const FCullView& Camera, int32 ShadowView)
+FCullView FVulkanCulling::MakeShadowView(const FVulkanShadowFrame& Shadows, int32 Level)
 {
-    // The views past the shared cascades are the kept one's
-    const FSceneView& View = Pass.Scene->View;
-    const int32 Index = FMath::Min(ShadowView, Shadows.SharedCount);
-    const FShadowCascade& Cascade = Shadows.Cascades[Index];
-    const bool bKept = Index == Shadows.SharedCount;
-    const bool bMovingView = Shadows.bDrawMoving && ShadowView == Shadows.ViewCount - 1;
-    FCullView Culled = Camera;
-    Culled.FlagMask = MInstanceScene::FlagCastsShadows | (bKept ? MInstanceScene::FlagMovingLately : 0u);
-    Culled.FlagMatch = MInstanceScene::FlagCastsShadows | (bMovingView ? MInstanceScene::FlagMovingLately : 0u);
-    Culled.MinRadius = FShadowCascades::GetMinCasterRadius(Cascade);
-    Culled.Viewer = Shadows.Sun;
-    Culled.ViewerW = 0.0f;
-    if ((!bKept || bMovingView) && View.IsPerspective())
-    {
-        // A cascade drawn each frame shades only its part of the view and the part before it
-        const TStaticArray<FVector, 8> Corners =
-            FShadowCascades::GetCasterSlice(View, Shadows.Aspect, Shadows.Cascades, Index);
-        const float Margin =
-            (static_cast<float>(FShadowCascades::EdgeTexels) + FMath::Max(View.Shadows.NormalBias, 0.0f))
-            * Cascade.TexelSize;
-        Culled.PlaneCount =
-            static_cast<uint32>(FShadowCascades::GetCasterPlanes(Corners, -Shadows.Sun, Margin, Culled.Planes));
-    }
-    else
-    {
-        // The sun-side plane is left open, as casters between the sun and the box still cast
-        const bool bPart = bKept && !bMovingView && !Shadows.bWholeCached;
-        const FMatrix44 ViewProjection = bPart
-            ? FShadowCascades::GetAreaViewProjection(Cascade, Shadows.CachedArea, Shadows.Resolution)
-            : Cascade.ViewProjection;
-        const TStaticArray<FPlane, 6> Box = ViewProjection.GetViewPlanes();
-        for (int32 Plane = 0; Plane < Box.Num(); ++Plane)
-        {
-            Culled.Planes[Plane] = Plane == 4 ? FPlane(FVector::Zero(), 1.0f) : Box[Plane];
-        }
-    }
-
-    // The kept map outlives camera moves, so its still casters allow the same error everywhere
-    if (bKept && !bMovingView)
-    {
-        Culled.LodBase = Shadows.KeptLodTexels * Cascade.TexelSize;
-        Culled.LodPerDistance = 0.0f;
-    }
-    return Culled;
+    // Pages outlive the camera's moves, so their casters allow the same error everywhere
+    const float Texel = FShadowPages::GetTexelSize(Level);
+    FCullView View;
+    View.FlagMask = MInstanceScene::FlagCastsShadows;
+    View.FlagMatch = MInstanceScene::FlagCastsShadows;
+    View.MinRadius = 0.5f * Texel;
+    View.LodBase = Shadows.CasterTexels * Texel;
+    View.Viewer = Shadows.Sun;
+    View.ShadowLevel = static_cast<uint32>(1 + Level);
+    return View;
 }
 
 void FVulkanCulling::PrepareOcclusion(FVulkanScenePass& Pass, const MInstanceScene& Instances)

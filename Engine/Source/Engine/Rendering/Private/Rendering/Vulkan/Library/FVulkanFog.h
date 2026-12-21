@@ -21,5 +21,5 @@ private: // Functions
     [[nodiscard]] static struct FFogConstants GetConstants(const FVulkanScenePass& Pass);
 
     /** Records the share of the picture that is fog in shadow, for Constants to read */
-    static void RecordShafts(FVulkanScenePass& Pass, const FVulkanShadowFrame& Shadows, struct FFogConstants& Constants);
+    static void RecordShafts(FVulkanScenePass& Pass, struct FFogConstants& Constants);
 };

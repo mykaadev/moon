@@ -91,7 +91,7 @@ Haze and fog are added in one step, after the meshes and the sky.
 1. **Amount.** How much haze and fog is between the camera and a pixel has an exact formula. There are no steps or bands at any distance.
 2. **Haze.** A mesh gets a part of the light of the sky behind it. The part grows with the distance, until the mesh has the color of the sky.
 3. **Fog.** The fog sends on the light of the sun, mostly forward, and the mean light of the sky.
-4. **Beams.** In an image of half the size, the engine looks at 24 points along the way to each pixel. It asks the shadow maps if the sun shines there. It smooths the result, and takes the part in shadow away from the fog.
+4. **Beams.** In an image of half the size, the engine looks at 24 points along the way to each pixel. It asks the shadow map if the sun shines there. It uses the pages that the picture needs, and coarser ones between them. It smooths the result, and takes the part in shadow away from the fog.
 
 No step uses older frames, so a moving camera leaves no trails.
 

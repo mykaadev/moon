@@ -20,6 +20,10 @@
 
 #include <cstring>
 
+// The most texels a surface moves out along its normal before shadow tests: less than the border of a shadow page,
+// as filtering reads a texel and a half more
+static constexpr float MostNormalBias = 2.4f;
+
 void FVulkanMeshPass::WriteConstants(FVulkanScenePass& Pass, const FVulkanShadowFrame& Shadows)
 {
     const FDrawScene& Scene = *Pass.Scene;
@@ -32,7 +36,8 @@ void FVulkanMeshPass::WriteConstants(FVulkanScenePass& Pass, const FVulkanShadow
     Constants.ViewForward = View.GetForward();
     Constants.ShadowDistance = View.Shadows.Distance;
     Constants.DepthBias = View.Shadows.DepthBias;
-    Constants.NormalBias = View.Shadows.NormalBias;
+    Constants.NormalBias = FMath::Clamp(View.Shadows.NormalBias, 0.0f, MostNormalBias);
+    Constants.Shadows = Shadows.Pages;
     Constants.Orthographic = View.IsPerspective() ? 0u : 1u;
     Constants.ViewMode = static_cast<uint32>(View.ViewMode);
 
@@ -40,7 +45,6 @@ void FVulkanMeshPass::WriteConstants(FVulkanScenePass& Pass, const FVulkanShadow
     const float SunOnGround = FMath::Max(-View.SunDirection.GetSafeNormal().Z, 0.0f) / FMath::Pi;
     Constants.AmbientSky = View.SkyLight;
     Constants.AmbientGround = View.GroundAlbedo * (View.SunLight * SunOnGround + View.SkyLight);
-    FVulkanShadows::WriteCascades(Shadows, Constants);
 
     // The places past the ramp's end hold zeros
     const TArrayView<const FColor> Ramp = View.Ramp;
@@ -59,15 +63,15 @@ void FVulkanMeshPass::WriteConstants(FVulkanScenePass& Pass, const FVulkanShadow
     Pass.Device->FlushBuffer(Buffer);
 }
 
-void FVulkanMeshPass::Record(FVulkanScenePass& Pass, const FVulkanShadowFrame& Shadows, const FCullConstants& Cull)
+void FVulkanMeshPass::Record(FVulkanScenePass& Pass, const FCullConstants& Cull)
 {
     // Occlusion culling draws last frame's seen meshes first, then what the second pass finds
     const MGpuZone Zone(*Pass.Frames, Pass.Commands, "GPU.Meshes");
-    RecordPass(Pass, Shadows, Cull, 0);
+    RecordPass(Pass, Cull, 0);
     if (Pass.bTwoPasses)
     {
         FVulkanCulling::RecordSecondPass(Pass, Cull);
-        RecordPass(Pass, Shadows, Cull, 1);
+        RecordPass(Pass, Cull, 1);
     }
 }
 
@@ -87,8 +91,9 @@ EScenePipeline FVulkanMeshPass::GetPipeline(ESceneViewMode Mode)
     case ESceneViewMode::Draws:
     case ESceneViewMode::Instances:
     case ESceneViewMode::MipLevels:
-    case ESceneViewMode::ShadowCascades:
-    case ESceneViewMode::ShadowRegions:
+    case ESceneViewMode::ShadowLevels:
+    case ESceneViewMode::ShadowUpdates:
+    case ESceneViewMode::ShadowPages:
     case ESceneViewMode::Moved:
     case ESceneViewMode::Lod:
     case ESceneViewMode::Uploaded:
@@ -103,15 +108,14 @@ EScenePipeline FVulkanMeshPass::GetPipeline(ESceneViewMode Mode)
     return EScenePipeline::Mesh;
 }
 
-void FVulkanMeshPass::RecordPass(FVulkanScenePass& Pass, const FVulkanShadowFrame& Shadows,
-    const FCullConstants& Cull, int32 MeshPass)
+void FVulkanMeshPass::RecordPass(FVulkanScenePass& Pass, const FCullConstants& Cull, int32 MeshPass)
 {
     const VkCommandBuffer Commands = Pass.Commands;
     const FVulkanViewState& State = *Pass.State;
     const FVulkanSceneImages& Images = *Pass.Images;
     const FVulkanGpuScene& Gpu = *Pass.Gpu;
     const bool bDraws = !Pass.Batches.IsEmpty();
-    FGpuAccess Accesses[11] = {
+    FGpuAccess Accesses[12] = {
         FGpuAccess(*Images.Light, EGpuUse::ColorTarget),
         FGpuAccess(*Images.Depth, EGpuUse::DepthTarget),
         FGpuAccess(*State.Exposure, EGpuUse::ShaderRead),
@@ -125,10 +129,7 @@ void FVulkanMeshPass::RecordPass(FVulkanScenePass& Pass, const FVulkanShadowFram
         Accesses[AccessCount++] = FGpuAccess(*Gpu.Sections, EGpuUse::ShaderRead);
         FVulkanClusters::AddAccesses(Pass, Accesses, AccessCount);
     }
-    if (Shadows.CascadeCount > 0)
-    {
-        Accesses[AccessCount++] = FGpuAccess(*Shadows.Map, EGpuUse::ShaderRead);
-    }
+    FVulkanShadows::AddReadAccesses(Pass, Accesses, AccessCount);
     FVulkanBarriers::Use(Commands, Pass.Frame, TArrayView<const FGpuAccess>(Accesses, AccessCount));
 
     // The second pass draws over the first

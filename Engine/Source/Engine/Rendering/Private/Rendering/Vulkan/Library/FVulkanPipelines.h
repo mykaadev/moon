@@ -55,6 +55,9 @@ struct FPipelineDesc final
     /** False to draw every triangle over the depth target without testing or writing depth */
     bool bDepthTest = true;
 
+    /** True to write depth whatever is there */
+    bool bReplaceDepth = false;
+
     /** Its name in GPU debuggers */
     const char* Label = "";
 };

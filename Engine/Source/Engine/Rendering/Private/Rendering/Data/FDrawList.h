@@ -105,7 +105,7 @@ struct FDrawScene final
     /** Seconds since the last frame, for automatic exposure and the shadow cache */
     float DeltaTime = 0.0f;
 
-    /** True when the farthest shadow cascade may be kept over frames */
+    /** True when the pages of the sun's shadow map are kept over frames */
     bool bShadowCache = true;
 
     /** True to draw the clouds with fewer steps */

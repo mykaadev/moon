@@ -4,6 +4,7 @@
 import Common;
 import Culling;
 import Instance;
+import ShadowPages;
 
 [[vk::push_constant]]
 ConstantBuffer<FClusterCullConstants> Constants;
@@ -31,7 +32,7 @@ bool MayShow(FClusterTask Task, uint Index, uint ClusterCount)
     const float3 Axes = AxisLengths(Primitive);
     const float4 Sphere = float4(PlacePoint(Primitive, Constants.Eye, Block.Center),
                                  Block.Radius * sqrt(max(Axes.x, max(Axes.y, Axes.z))));
-    if (!IsInView(View, Sphere))
+    if (!IsInView(View, Constants.Shadows, Sphere))
     {
         return false;
     }

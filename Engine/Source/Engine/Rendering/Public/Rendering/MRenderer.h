@@ -314,7 +314,7 @@ private: // Variables
     /** True once the frame was sent to the GPU */
     bool bSubmitted = false;
 
-    /** True when the farthest shadow cascade may be kept over frames */
+    /** True when the pages of the sun's shadow map are kept over frames */
     bool bShadowCache = true;
 
     /** True to draw the clouds with fewer steps */

@@ -140,10 +140,7 @@ void MVulkanFrames::Submit(const FDrawList& List, ImDrawData* UI, bool bReadBack
     SubmitCommands(Slot);
 
     ENGINE_TRACE_COUNTER("Render.GpuDraws", Counts.GpuDraws);
-    ENGINE_TRACE_COUNTER("Render.CascadesDrawn", Counts.CascadesDrawn);
     ENGINE_TRACE_COUNTER("Render.MaskedShadowDraws", Counts.MaskedShadowDraws);
-    ENGINE_TRACE_COUNTER("Render.ShadowRegionsDrawn", Counts.ShadowRegionsDrawn);
-    ENGINE_TRACE_COUNTER("Render.ShadowMovingCasters", Counts.ShadowMovingCasters);
 }
 
 void MVulkanFrames::UploadDrawList(FFrameSlot& Slot, const FDrawList& List)

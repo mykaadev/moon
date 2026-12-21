@@ -29,12 +29,12 @@ A Shipping build has no view modes.
 | Question | View |
 |---|---|
 | Why is this too dark or too bright? | `exposure`, `probe` |
-| Why does this shadow look bad? | `cascades` |
+| Why does this shadow look bad? | `shadow.levels`, `shadow.pages` |
 | Why is the frame slow? | `complexity`, `draws`, `lod`, `occlusion` |
 | Does this mesh draw in clusters, and which of them does the engine skip? | `clusters`, `clusterblocks`, `clustercull` |
 | How exact is the shape of this far mesh? | `lod`, `loderror` |
 | Is this texture too large? | `mips`, `textures` |
-| Why does something change each frame? | `moved`, `uploaded`, `shadow.regions` |
+| Why does something change each frame? | `moved`, `uploaded`, `shadow.updates` |
 | Are the parts of this model set up? | `parts` |
 
 To measure how long a frame takes, see [Profiling](Profiling.md).
@@ -121,25 +121,24 @@ Each texture has smaller versions of itself, named mip levels. `show mips` shows
 
 If a texture is never red, even close to the camera, you can make the file smaller.
 
-## Shadow Cascades
+## Shadows
 
-`show cascades` shows which shadow map each pixel uses: red is the first, then green, blue, and yellow. Gray has no shadow map.
+Three views show the shadow map of the sun, which has levels and pages. See [Shadows](Shadows.md#how-it-works).
 
-![Hills in bands of color: red near the camera, then green, blue, yellow and gray](../Images/ViewShadows.jpg)
+`show shadow.levels` shows which level each pixel uses. The legend has the width of one texel of the map. The sharpest levels are near the camera. After the eighth level, 16 cm, the colors start again with red. Gray has no shadow.
 
-## Shadow Regions Redrawn
+![A field of crates and pillars in bands of color, from the sharpest level near the camera to coarse ones far away](../Images/ViewShadows.jpg)
 
-`show shadow.regions` shows how the engine updates the far shadows.
+`show shadow.pages` gives each page its own color. A page is about as large as 128 pixels on the screen, less on surfaces that the sun hits at an angle.
+
+`show shadow.updates` shows what the engine did with the pages in this frame:
 
 | Color | Meaning |
 |---|---|
-| Green | The engine kept this region |
-| Red | The engine drew this region again |
-| Yellow | A mesh that moves casts this shadow |
-| Blue | A close cascade, which the engine draws in every frame |
-| Gray | No shadow map |
-
-See [Shadows](Shadows.md).
+| Green | The engine kept this page |
+| Red | The engine drew this page |
+| Yellow | The page of the right level is not there yet, so the pixel uses a coarser one |
+| Gray | No shadow |
 
 ## Lights per Cell
 
@@ -209,7 +208,6 @@ The editor shows **Light Ranges** until you turn them off. A game does not show 
 | `show probe` | **Brightness Probe** | The brightness under the mouse, in edit mode and in Play. Works in the Lit, Lighting, and Exposure modes |
 | `show lights` | **Light Ranges** | Where each lamp ends, in orange, and where it still gives 10 lux, in yellow. Lines behind walls are faint |
 | `show culling.freeze` | **Frozen Culling** | Keeps the current set of visible meshes, so you can fly out and see what the engine skips |
-| `show shadow.volumes` | **Cascade Volumes** | The area of each shadow cascade |
 | `show parts` | **Mesh Parts** | The parts of models. Red is a name that is not in the model. Orange is a part that no entity draws |
 | `show textures` | **Resident Textures** | The textures in GPU memory, with the largest first |
 | `show colliders` | **Static Colliders** | Collision shapes that do not move |

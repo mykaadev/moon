@@ -1,7 +1,6 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "Rendering/Data/FShadowCascade.h"
 
 // The meshes one scene draws, kept by the renderer between frames in records the GPU reads
 class MInstanceScene final
@@ -25,7 +24,7 @@ public: // Types
         /** The number its caller gave it, which lasts from frame to frame */
         uint32 Id = 0;
 
-        /** FlagCastsShadows, FlagMoved, FlagMirrored, FlagMovingLately and FlagKeepsRoundEdges */
+        /** FlagCastsShadows, FlagMoved, FlagMirrored and FlagKeepsRoundEdges */
         uint32 Flags = 0;
 
         /** Which cell of its materials' numbered images it shows */
@@ -121,20 +120,6 @@ public: // Types
         float Radius = 0.0f;
     };
 
-    /** What a kept shadow map was last drawn for */
-    struct FKeptMap final
-    {
-        /** The cascade it was drawn for, whose key it keeps */
-        FShadowCascade Cascade;
-
-        /** The scene whose casters it holds, and that scene's change serial when it was drawn */
-        uint64 Scene = 0;
-        uint64 Changes = 0;
-
-        /** The level-of-detail error its casters were drawn with, in its texels */
-        float LodTexels = -1.0f;
-    };
-
 public: // Functions
     /** An empty scene named InSerial, a number no other scene has */
     explicit MInstanceScene(uint64 InSerial);
@@ -181,12 +166,8 @@ public: // Functions
     [[nodiscard]] TArrayView<const int32> GetChangedPrimitives() const { return ChangedPrimitives; }
     [[nodiscard]] TArrayView<const int32> GetChangedSections() const { return ChangedSections; }
 
-    /** Spheres of still casters that changed in the last FinishChanges, old and new places */
+    /** Spheres of casters that changed in the last FinishChanges, old and new places */
     [[nodiscard]] TArrayView<const FSphere> GetChangedCasters() const { return FinishedCasters; }
-
-    /** The regions of Cascade's kept map to draw again now; all of them when the map is stale */
-    [[nodiscard]] uint64 GetChangedRegions(
-        const FKeptMap& Kept, const FShadowCascade& Cascade, const FVector& Eye, float LodTexels) const;
 
     /** How many sections are drawn, and how many of them cast shadows */
     [[nodiscard]] int32 GetSectionCount() const { return SectionCount; }
@@ -194,9 +175,6 @@ public: // Functions
 
     /** How many words of 32 bits hold a bit for each cluster of each section */
     [[nodiscard]] int32 GetSeenWordCount() const { return SeenWordCount; }
-
-    /** How many shadow casters were moving lately when the last FinishChanges was called */
-    [[nodiscard]] int32 GetMovingCasterCount() const { return MovingCasterCount; }
 
 public: // Variables
     /** A primitive flag: it casts the sun's shadows */
@@ -208,14 +186,8 @@ public: // Variables
     /** A primitive flag: its transform mirrors it, which turns its triangles' winding around */
     static constexpr uint32 FlagMirrored = 4;
 
-    /** A primitive flag: it moved lately, so it is drawn over the kept shadow map each frame */
-    static constexpr uint32 FlagMovingLately = 8;
-
     /** A primitive flag: it is a cube whose round edges keep their width under any scale */
     static constexpr uint32 FlagKeepsRoundEdges = 16;
-
-    /** How many FinishChanges after its last move a mesh counts as moving lately */
-    static constexpr uint64 MovingWindow = 8;
 
     /** A batch state bit: its material shows both sides of each triangle */
     static constexpr uint8 StateTwoSided = 1;
@@ -292,9 +264,6 @@ private: // Variables
     TArray<int32> FirstSections;
     TArray<uint8> PrimitiveMarks;
 
-    /** By primitive record: the ChangeSerial it was last placed somewhere else in */
-    TArray<uint64> MoveSerials;
-
     /** By section record: GPU data, the next section of its primitive, and a changed flag */
     TArray<FSection> Sections;
     TArray<int32> NextSections;
@@ -316,9 +285,6 @@ private: // Variables
     int32 SeenWordCount = 0;
     TMap<uint32, TArray<uint32>> FreeSeenRuns;
 
-    /** The primitive records moving lately, each once */
-    TArray<int32> MovingRecords;
-
     /** What changed since FinishChanges */
     TArray<int32> ChangedPrimitives;
     TArray<int32> ChangedSections;
@@ -330,7 +296,4 @@ private: // Variables
     /** How many sections are drawn, and how many of them cast shadows */
     int32 SectionCount = 0;
     int32 CasterCount = 0;
-
-    /** How many shadow casters were moving lately when FinishChanges was last called */
-    int32 MovingCasterCount = 0;
 };

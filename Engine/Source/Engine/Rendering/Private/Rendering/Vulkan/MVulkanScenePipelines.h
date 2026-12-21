@@ -16,6 +16,9 @@ enum class EScenePipeline : uint8
     Shadow,
     MaskedShadow,
 
+    /** Shadow pages copied out of the tiles that casters are drawn into */
+    ShadowCopy,
+
     /** Meshes in a debug view mode, their edges, and their layers added up */
     MeshDebug,
     MeshWire,
@@ -34,6 +37,7 @@ enum class EScenePipeline : uint8
 
     /** Culling, that of clusters, the depth pyramid, the exposure measure and the light probe, in compute */
     Cull,
+    ShadowCull,
     BlockCull,
     ClusterCull,
     SingleCull,
@@ -41,8 +45,19 @@ enum class EScenePipeline : uint8
     Exposure,
     Probe,
 
+    /** The steps that keep the shadow pages, in their order, and the marking of those the camera sees */
+    ShadowChange,
+    ShadowKeep,
+    ShadowAsk,
+    ShadowPlan,
+    ShadowOffer,
+    ShadowGive,
+    ShadowTile,
+    ShadowMark,
+
     /** Lines, points and billboards over the scene */
     Shapes,
+
     /** The outlined meshes into their mask, and the outline drawn from it over the target */
     OutlineMask,
     Outline,

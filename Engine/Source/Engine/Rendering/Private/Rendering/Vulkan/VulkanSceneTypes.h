@@ -1,7 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "Rendering/Library/FShadowCascades.h"
+#include "Rendering/Library/FShadowPages.h"
 #include "Rendering/MInstanceScene.h"
 #include "Rendering/RenderingTypes.h"
 #include "Rendering/Vulkan/MVulkanDevice.h"
@@ -11,7 +11,7 @@
 
 // What the 3D scene keeps on the GPU between frames, and what one view's drawing shares
 
-/** Frames a view, a scene's GPU copy or a kept shadow map may go unused before it is released */
+/** Frames a view, a scene's GPU copy or a view's shadow pages may go unused before it is released */
 inline constexpr uint64 UnusedSceneFrames = 120;
 
 // What one view writes in one frame in flight, kept until that frame's slot comes round again
@@ -25,13 +25,17 @@ struct FVulkanViewSlot final
     TUniquePtr<FVulkanBuffer> LightCells;
     TUniquePtr<FVulkanBuffer> LightNames;
 
-    /** The draws, each batch's draw and the sections each draw shows; camera first, then cascades */
+    /** The draws, each batch's draw and the sections each draw shows; camera first, then shadows */
     TUniquePtr<FVulkanBuffer> DrawCommands;
     TUniquePtr<FVulkanBuffer> BatchDraws;
     TUniquePtr<FVulkanBuffer> Visible;
 
     /** The views culling sees */
     TUniquePtr<FVulkanBuffer> CullViews;
+
+    /** The shadow map's layout, and the casters that changed */
+    TUniquePtr<FVulkanBuffer> ShadowPages;
+    TUniquePtr<FVulkanBuffer> ChangedCasters;
 
     /** The lines, points and billboards over the scene: how many, and how many test depth */
     TUniquePtr<FVulkanBuffer> Shapes;
@@ -71,6 +75,23 @@ struct FVulkanCloudShadowKey final
 
     /** True when every part is the same */
     [[nodiscard]] bool operator==(const FVulkanCloudShadowKey&) const = default;
+};
+
+// What the shadow pages of a view were last kept for
+struct FVulkanShadowKey final
+{
+    /** The scene, its change serial, the light's direction, how far shadows reach, the levels and pages */
+    uint64 Scene = 0;
+    uint64 Changes = 0;
+    FVector Sun;
+    float Distance = 0.0f;
+    int32 LevelCount = 0;
+    int32 PageCount = 0;
+    FShadowPageLevel Levels[FShadowPages::MaxLevels];
+
+    /** How far casters may stray, in texels, and whether they are drawn in clusters */
+    float CasterTexels = 0.0f;
+    bool bSelene = false;
 };
 
 // What one view keeps from frame to frame
@@ -121,11 +142,25 @@ struct FVulkanViewState final
     FMatrix44 PyramidViewProjection;
     FVector PyramidEye;
 
-    /** The map of the farthest cascade's still casters, kept over frames, copied in each frame */
-    TUniquePtr<FVulkanImage> CachedMap;
+    /** The pool of shadow pages, what the GPU knows of them, and what it starts and draws for them */
+    TUniquePtr<FVulkanImage> ShadowMap;
+    TUniquePtr<FVulkanBuffer> ShadowMemory;
+    TUniquePtr<FVulkanBuffer> ShadowArgs;
 
-    /** What its cached map was last drawn for */
-    MInstanceScene::FKeptMap Kept;
+    /** The casters of each tile of shadow pages drawn, and how many */
+    TUniquePtr<FVulkanBuffer> ShadowInstances;
+    TUniquePtr<FVulkanBuffer> ShadowInstanceCount;
+
+    /** What the shadow pages were kept for; unset to draw them all again */
+    TOptional<FVulkanShadowKey> ShadowKey;
+
+    /** The last frame it had shadows in */
+    uint64 ShadowFrame = 0;
+
+    /** The light's direction in steps last frame, and the seconds since its last step and between the last two */
+    FVector SunStep;
+    float SinceSunStep = 1.0e9f;
+    float BetweenSunSteps = 1.0e9f;
 
     /** The sky's tables and the view around the eye; made the first time the view has a sky */
     TUniquePtr<FVulkanImage> SkyTransmittance;
@@ -139,19 +174,6 @@ struct FVulkanViewState final
     /** How much of the meshes' light the clouds around the eye let through */
     TUniquePtr<FVulkanImage> CloudShadow;
     TOptional<FVulkanCloudShadowKey> CloudShadowKey;
-
-    /** The last frame its farthest cascade was cached */
-    uint64 CachedFrame = 0;
-
-    /** True once its kept map could not be made: it then draws the farthest cascade every frame */
-    bool bCachedMapFailed = false;
-
-    /** The farthest cascade's cache key last frame */
-    FShadowCascade LastKey;
-
-    /** Seconds since the key last changed, and between its last two changes; large before any change */
-    float SinceKeyChange = 1.0e9f;
-    float BetweenKeyChanges = 1.0e9f;
 
     /** The target it is drawn into: its serial, 0 for the frame */
     uint64 TargetSerial = 0;
@@ -183,6 +205,9 @@ struct FVulkanSceneImages final
     /** The clouds, marched and then smoothed, half the size; made the first time a view has clouds */
     TUniquePtr<FVulkanImage> MarchedClouds;
     TUniquePtr<FVulkanImage> Clouds;
+
+    /** The tiles that casters are drawn into before their shadow pages are copied out; made on first shadows */
+    TUniquePtr<FVulkanImage> ShadowTiles;
 
     /** The last frame a view used them */
     uint64 LastFrame = 0;
@@ -230,7 +255,7 @@ struct FVulkanGpuScene final
 // The room one view's cluster culling has in one frame
 struct FVulkanClusterPlan final
 {
-    /** The bins, one per run of draws with clusters of each view culling sees; none without clusters */
+    /** The bins, one per run of draws with clusters, and per run that casts shadows */
     TArray<struct FClusterBin> Bins;
 
     /** By draw of every view in order: the bin of the run it starts, or -1 */
@@ -241,11 +266,17 @@ struct FVulkanClusterPlan final
     uint32 TaskCapacity = 0;
     uint32 SingleCapacity = 0;
 
+    /** How many casters in shadow pages there is room for: each counts once per tile */
+    uint32 ShadowCapacity = 0;
+
+    /** True when some mesh is drawn in clusters */
+    bool bClusters = false;
+
     /** Where the clusters' sections start in the list of visible sections */
     uint32 FirstVisible = 0;
 
-    /** True when some mesh is drawn in clusters */
-    [[nodiscard]] bool HasClusters() const { return !RunBins.IsEmpty(); }
+    /** True when culling makes draws of its own: of clusters, or into shadow pages */
+    [[nodiscard]] bool HasBins() const { return !RunBins.IsEmpty(); }
 };
 
 // What every pass of one view's drawing in one frame shares
@@ -293,8 +324,14 @@ struct FVulkanScenePass final
     /** True when the camera's meshes are drawn in two passes, the second after occlusion culling */
     bool bTwoPasses = false;
 
-    /** The culling view of the camera's second pass: after the camera's and every shadow view's */
+    /** The camera's second set of draws: after its first and that of the shadow pages */
     int32 SecondView = 0;
+
+    /** How many levels of shadow pages culling sees, 0 without shadows */
+    int32 ShadowLevels = 0;
+
+    /** How many section records the scene has, free ones too */
+    int32 SectionCount = 0;
 
     /** What the view writes in this frame in flight */
     [[nodiscard]] FVulkanViewSlot& GetSlot() const { return State->Slots[Slot]; }
@@ -306,45 +343,30 @@ struct FVulkanScenePass final
     }
 };
 
-// The sun's shadows of one view in one frame: which cascades it draws and how
+// The sun's shadows of one view in one frame
 struct FVulkanShadowFrame final
 {
-    /** The cascades, nearest first, and how many of them are drawn; the kept one, if any, last */
-    TArray<FShadowCascade> Cascades;
-    int32 CascadeCount = 0;
-
-    /** How many cascades are drawn whole into the shared map each frame: all but the kept one */
-    int32 SharedCount = 0;
-
-    /** Each cascade's side, in texels */
-    int32 Resolution = 0;
-
-    /** The view's width over its height */
-    float Aspect = 1.0f;
+    /** True when the view has shadows; the rest holds only then, but for the light's direction */
+    bool bDrawn = false;
 
     /** The direction the sunlight travels */
     FVector Sun;
 
-    /** True when the farthest cascade's still casters are kept in the view's own map over frames */
-    bool bCacheFar = false;
+    /** How many levels of pages and how many pages there are */
+    int32 LevelCount = 0;
+    int32 PageCount = 0;
 
-    /** The regions of the kept map drawn again this frame, as bits */
-    uint64 DrawnRegions = 0;
-    int32 CachedRegions = 0;
-    FShadowMapArea CachedArea;
+    /** How far casters may stray from their full mesh, in texels */
+    float CasterTexels = 0.0f;
 
-    /** True when the kept map is drawn again whole */
-    bool bWholeCached = false;
+    /** How many casters changed */
+    int32 ChangedCount = 0;
 
-    /** True when moving casters are drawn over the kept cascade */
-    bool bDrawMoving = false;
+    /** True when no page of last frame holds, when nothing of it does, and when the light turned */
+    bool bForgetPages = false;
+    bool bForgetAll = false;
+    bool bTurned = false;
 
-    /** The level-of-detail error the kept map's still casters allow, in its texels */
-    float KeptLodTexels = 0.0f;
-
-    /** How many views culling sees for shadows */
-    int32 ViewCount = 0;
-
-    /** The map every view draws its cascades into; owned by the scene renderer */
-    struct FVulkanImage* Map = nullptr;
+    /** Where FShadowPageConstants is */
+    VkDeviceAddress Pages = 0;
 };

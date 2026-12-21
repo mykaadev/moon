@@ -3,17 +3,15 @@
 #include "CoreMinimal.h"
 #include "Rendering/Data/FDrawList.h"
 #include "Rendering/Data/FLightGrid.h"
+#include "Rendering/Library/FShadowPages.h"
 
 #include <cstddef>
 #include <volk.h>
 
 // The structs the 3D scene's shaders read and write, field for field
 
-/** The most cascades the sun's shadows have */
-inline constexpr int32 MaxShadowCascades = 4;
-
-/** The most views culling sees: the camera, each cascade, and moving casters */
-inline constexpr int32 MaxCullViews = 2 + MaxShadowCascades;
+/** The most views culling sees: the camera and each level of shadow pages */
+inline constexpr int32 MaxCullViews = 1 + FShadowPages::MaxLevels;
 
 /** The most levels a depth pyramid has: enough for views 65536 pixels across */
 inline constexpr uint32 MaxPyramidLevels = 16;
@@ -34,33 +32,198 @@ enum class ETonemapMode : uint32
     Display,
 };
 
-// One cascade of the sun's shadow map as the mesh shader reads it
-struct FCascadeConstants final
+// One level of shadow pages as the shaders read it
+struct FShadowLevelConstants final
 {
-    /** Eye-relative world space to the cascade's clip space */
-    FMatrix44 ViewProjection;
+    /** Where the eye lies inside its page, now and last frame */
+    FVector2 EyePlace;
+    FVector2 LastEyePlace;
 
-    /** Where its tile lies in its map: offset, then size, as shares of the map */
-    float Tile[4] = {};
+    /** The page the eye is in, now and last frame */
+    int32 EyePage[2] = {};
+    int32 LastEyePage[2] = {};
 
-    /** Centimeters across one texel, depth per centimeter, and one texel as a tile share */
+    /** Centimeters across one texel, and across the inside of one page */
     float TexelSize = 0.0f;
-    float DepthPerCentimeter = 0.0f;
-    float TileTexel = 0.0f;
-
-    /** Its map's texture index */
-    uint32 TextureIndex = 0;
-
-    /** For the kept cascade, the map regions drawn again: bit Row * 8 + Column, low word first */
-    uint32 RedrawnRegions[2] = {};
-
-    /** 1 for the kept cascade, whose still casters are drawn only where they changed */
-    uint32 Kept = 0;
-
-    /** How far along the view it reaches, in centimeters */
-    float SplitDistance = 0.0f;
+    float PageSize = 0.0f;
 };
-static_assert(sizeof(FCascadeConstants) == 112, "The mesh shader reads 112 bytes per cascade");
+static_assert(sizeof(FShadowLevelConstants) == 40, "The shaders read 40 bytes per level of shadow pages");
+
+// One page of the pool; the GPU alone writes it
+struct FShadowPageRecord final
+{
+    /** 1 plus its place in the table, how long the camera has not seen it, and how far from the eye it is */
+    uint32 Owner = 0;
+    uint32 Age = 0;
+    int32 FromEye[2] = {};
+};
+
+// What the update of the shadow pages counts; the GPU alone writes it
+struct FShadowPageCounts final
+{
+    /** The pages to draw again, those asked for and given, and those the camera sees */
+    uint32 Redrawn = 0;
+    uint32 Asked = 0;
+    uint32 Given = 0;
+    uint32 Wanted = 0;
+
+    /** Pages by age, and where each age starts */
+    uint32 Ages[8] = {};
+    uint32 AgePlaces[8] = {};
+
+    /** By level: what is asked, where it starts and what is drawn; then the levels drawn */
+    uint32 LevelAsks[16] = {};
+    uint32 LevelPlaces[16] = {};
+    uint32 LevelDrawn[16] = {};
+    uint32 DrawnLevels[16] = {};
+};
+
+// What the shadow pages keep between frames; the GPU alone writes it
+struct FShadowPageState final
+{
+    /** By how many levels all shadows are coarser, now and next frame */
+    float Bias = 0.0f;
+    float NextBias = 0.0f;
+
+    /** The most pages drawn in a frame, and how many the last one drew */
+    uint32 Budget = 0;
+    uint32 Drawn = 0;
+
+    /** How many tiles the last frame needed */
+    uint32 Tiles = 0;
+
+    /** For how many frames in a row they were too few */
+    uint32 ShortFrames = 0;
+};
+
+// How many casters' instances the shadow pages of a frame need, and whether some did not fit
+struct FShadowInstanceCount final
+{
+    uint32 Used = 0;
+    uint32 Dropped = 0;
+};
+
+// One caster in one block of shadow pages: the block's number, and in the high half its tile
+struct FShadowInstance final
+{
+    uint32 Section = 0;
+    uint32 Block = 0;
+};
+
+// The sun's shadow map of a view as the shaders read it
+struct FShadowPageConstants final
+{
+    /** The axes of the map, how many levels and pages it has, and its texture */
+    FVector Right;
+    uint32 LevelCount = 0;
+    FVector Down;
+    uint32 PageCount = 0;
+    FVector Along;
+    uint32 Map = 0;
+
+    /** One texel as a share of the pool */
+    FVector2 PoolTexel;
+
+    /** How depth is told, as FShadowPages::FDepthCell */
+    float DepthPerCentimeter = 0.0f;
+    int32 DepthCell = 0;
+    float DepthCellSize = 0.0f;
+    float EyeDepth = 0.0f;
+
+    /** How wide a shadow's texels may be: at any distance, and on top for each centimeter of it */
+    float DetailBase = 0.0f;
+    float DetailPerDistance = 0.0f;
+
+    /** The texture that holds the tiles, how many there are, and one of its texels as a share of it */
+    uint32 Tiles = 0;
+    uint32 TileCount = 0;
+    FVector2 TilesTexel;
+
+    /** Where the parts of the pages' memory are */
+    VkDeviceAddress Table = 0;
+    VkDeviceAddress Marks = 0;
+    VkDeviceAddress Pages = 0;
+    VkDeviceAddress Rows = 0;
+    VkDeviceAddress ChangedRows = 0;
+    VkDeviceAddress Blocks = 0;
+    VkDeviceAddress Asking = 0;
+    VkDeviceAddress Offered = 0;
+    VkDeviceAddress Drawn = 0;
+    VkDeviceAddress Counts = 0;
+    VkDeviceAddress State = 0;
+    VkDeviceAddress InstanceCount = 0;
+
+    /** The levels, the sharpest first */
+    FShadowLevelConstants Levels[FShadowPages::MaxLevels];
+};
+
+// What the update of the shadow pages starts and draws, as the GPU reads it
+struct FShadowArgs final
+{
+    /** The groups that give pages */
+    uint32 GiveGroups[3] = {};
+    uint32 Unused = 0;
+
+    /** The groups that cull the casters */
+    uint32 CullGroups[3] = {};
+
+    /** The draw that copies the pages out of their tiles */
+    uint32 CopyCorners = 0;
+    uint32 CopyPages = 0;
+    uint32 CopyFirstCorner = 0;
+    uint32 CopyFirstPage = 0;
+};
+
+// What the update of the shadow pages gets
+struct FShadowUpdateConstants final
+{
+    /** Where FShadowPageConstants, FShadowArgs and the changed casters' spheres are, and how many spheres */
+    VkDeviceAddress Pages = 0;
+    VkDeviceAddress Args = 0;
+    VkDeviceAddress Changed = 0;
+    uint32 ChangedCount = 0;
+
+    /** How many section records culling looks at */
+    uint32 SectionCount = 0;
+
+    /** The eye, relative to the world's origin */
+    FVector Eye;
+
+    /** 1 when the light turned */
+    uint32 Turned = 0;
+
+    /** Where culling counts, or zero */
+    VkDeviceAddress Totals = 0;
+};
+
+// What the marking of the shadow pages gets
+struct FShadowMarkConstants final
+{
+    /** Where FShadowPageConstants is */
+    VkDeviceAddress Pages = 0;
+
+    /** The depth image, and which pixel of each square of Step pixels is looked at */
+    uint32 Depth = 0;
+    uint32 Step = 1;
+    uint32 Offset[2] = {};
+
+    /** The view's size, and how many threads look past each edge */
+    VkExtent2D Size = VkExtent2D();
+    uint32 Margin[2] = {};
+    uint32 Unused[2] = {};
+
+    /** Which way the eye looks, and half the picture one centimeter away */
+    FVector Forward;
+    float NearClip = 0.0f;
+    FVector Right;
+
+    /** How far shadows reach, in centimeters */
+    float Distance = 0.0f;
+    FVector Up;
+
+    /** For a view without perspective, half of how deep it reaches; else 0 */
+    float OrthographicDepth = 0.0f;
+};
 
 // The clouds of a view as the shaders read them, in kilometers
 struct FCloudConstants final
@@ -160,12 +323,9 @@ struct FSceneConstants final
     FLinearColor AmbientSky;
     FLinearColor AmbientGround;
 
-    /** The sun's shadow cascades, nearest first */
-    FCascadeConstants Cascades[MaxShadowCascades];
-
-    /** Which way the eye looks, and how many cascades there are */
+    /** Which way the eye looks */
     FVector ViewForward;
-    uint32 CascadeCount = 0;
+    uint32 Unused5 = 0;
 
     /** How far shadows reach in centimeters, and the biases in texels */
     float ShadowDistance = 0.0f;
@@ -177,7 +337,10 @@ struct FSceneConstants final
 
     /** The view mode, numbered as ESceneViewMode */
     uint32 ViewMode = 0;
-    uint32 Unused[3] = {};
+    uint32 Unused6 = 0;
+
+    /** Where FShadowPageConstants is, or zero for no shadows */
+    VkDeviceAddress Shadows = 0;
 
     /** The colors the debug entry point draws with, in display space */
     FLinearColor Ramp[8];
@@ -218,7 +381,7 @@ struct FSceneConstants final
     /** The clouds */
     FCloudConstants Clouds;
 };
-static_assert(sizeof(FSceneConstants) == 1184, "The mesh shader reads 1184 bytes of scene constants");
+static_assert(sizeof(FSceneConstants) == 736, "The mesh shader reads 736 bytes of scene constants");
 
 // What the mesh shader gets
 struct FMeshConstants final
@@ -251,18 +414,16 @@ struct FMeshConstants final
 // What the shadow shader gets
 struct FShadowConstants final
 {
-    /** Eye-relative world space to the cascade's clip space */
-    FMatrix44 ViewProjection;
-
     /** The eye, relative to the world's origin */
     FVector Eye;
     uint32 Unused = 0;
 
-    /** Where the primitives, the sections, the visible lists and the materials are */
+    /** Where the primitives, the sections, the casters of each tile, the materials and the pages are */
     VkDeviceAddress Primitives = 0;
     VkDeviceAddress Sections = 0;
-    VkDeviceAddress Visible = 0;
+    VkDeviceAddress Instances = 0;
     VkDeviceAddress Materials = 0;
+    VkDeviceAddress Pages = 0;
 };
 
 // One view as the culling shader reads it
@@ -286,7 +447,10 @@ struct FCullView final
 
     /** The flags FlagMask must leave */
     uint32 FlagMatch = 0;
-    uint32 Unused[2] = {};
+
+    /** 1 plus the level of shadow pages it draws; 0 for the camera */
+    uint32 ShadowLevel = 0;
+    uint32 Unused = 0;
 
     /** With W 1 where it looks from, relative to the eye; with W 0 the direction it looks along */
     FVector Viewer;
@@ -379,6 +543,9 @@ struct FCullConstants final
 
     /** Where FClusterWork is; zero when no mesh is drawn in clusters */
     VkDeviceAddress Clusters = 0;
+
+    /** Where FShadowPageConstants is, or zero without shadows */
+    VkDeviceAddress Shadows = 0;
 };
 
 // What the second pass of occlusion culling tests against
@@ -559,6 +726,11 @@ struct FClusterWork final
     /** How many single clusters there is room for */
     uint32 SingleCapacity = 0;
 
+    /** Where the casters of each tile of shadow pages and their count are, and how many there is room for */
+    VkDeviceAddress ShadowInstances = 0;
+    VkDeviceAddress ShadowInstanceCount = 0;
+    uint32 ShadowCapacity = 0;
+
     /** How many centimeters a pixel of the camera covers: at any distance, and on top for each centimeter of it */
     float PixelBase = 0.0f;
     float PixelPerDistance = 0.0f;
@@ -590,6 +762,9 @@ struct FClusterCullConstants final
 
     /** The eye, relative to the world's origin */
     FVector Eye;
+
+    /** Where FShadowPageConstants is, or zero without shadows */
+    VkDeviceAddress Shadows = 0;
 };
 
 // What the depth pyramid shader gets
@@ -617,17 +792,17 @@ struct FCullCounts final
     /** The instances the camera sees */
     uint32 VisibleInstances = 0;
 
-    /** The triangles of what the camera sees, and of what the shadow cascades see */
+    /** The triangles of what the camera sees, and of what the shadow pages draw */
     uint32 Triangles = 0;
     uint32 ShadowTriangles = 0;
 
-    /** The shadow cascades' draws that have an instance */
+    /** The draws into shadow pages */
     uint32 ShadowDraws = 0;
 
     /** The sections the first pass did not draw that the depth pyramid hides */
     uint32 Occluded = 0;
 
-    /** The clusters the camera draws, and those the shadow cascades draw */
+    /** The clusters the camera draws, and those the levels of shadow pages draw */
     uint32 Clusters = 0;
     uint32 ShadowClusters = 0;
 
@@ -642,6 +817,14 @@ struct FCullCounts final
     /** The clusters tested one by one for every view, and the blocks tested before them */
     uint32 ClustersTested = 0;
     uint32 BlocksTested = 0;
+
+    /** The shadow pages drawn, those the camera sees, and those it sees that got no page */
+    uint32 ShadowPagesDrawn = 0;
+    uint32 ShadowPagesSeen = 0;
+    uint32 ShadowPagesMissing = 0;
+
+    /** The tiles that casters were drawn into for them */
+    uint32 ShadowTiles = 0;
 };
 
 // What the tonemap shader gets

@@ -44,15 +44,14 @@ static constexpr FStringView MipLabels[] = {"0", "1", "2", "3", "4", "5", "6", "
 // The level of detail view's labels: the full mesh, then each simpler level
 static constexpr FStringView LodLabels[] = {"Full", "1", "2", "3", "4", "5", "6", "7 and up"};
 
-// The shadow cascade view's colors, from the nearest cascade
-static constexpr FColor CascadeRamp[] = {
-    FColor::FromHex(0xDE3A2E), FColor::FromHex(0x4CB848), FColor::FromHex(0x2F78DE), FColor::FromHex(0xE6D04A)};
-static constexpr FStringView CascadeLabels[] = {"1", "2", "3", "4"};
+// The labels of the shadow level view: how wide a texel of each level is
+static constexpr FStringView ShadowLevelLabels[] = {
+    "1.25 mm", "2.5 mm", "5 mm", "1 cm", "2 cm", "4 cm", "8 cm", "16 cm"};
 
-// The shadow region view's colors, one per region state
-static constexpr FColor RegionRamp[] = {FColor::FromHex(0x737373), FColor::FromHex(0x2F78DE), FColor::FromHex(0x4CB848),
-    FColor::FromHex(0xDE3A2E), FColor::FromHex(0xE8B321)};
-static constexpr FStringView RegionLabels[] = {"None", "Every frame", "Kept", "Redrawn", "Moving caster"};
+// The shadow update view's colors, one per state of a page
+static constexpr FColor ShadowUpdateRamp[] = {
+    FColor::FromHex(0x737373), FColor::FromHex(0x4CB848), FColor::FromHex(0xDE3A2E), FColor::FromHex(0xE8B321)};
+static constexpr FStringView ShadowUpdateLabels[] = {"None", "Kept", "Drawn", "Not sharp yet"};
 
 // The moved view's colors: what moved this step, and the gray of what stayed still
 static constexpr FColor MovedRamp[] = {FColor::FromHex(0xF2332A), FColor::FromHex(0x737373)};
@@ -134,16 +133,20 @@ void FRenderViews::RegisterViews(MRegistries& Registries)
     Mips.bNoValue = true;
     AddMode(Registries, MoveTemp(Mips));
 
-    FRenderViewDesc Cascades("cascades", "Shadow Cascades", ESceneViewMode::ShadowCascades);
-    Cascades.Ramp = CascadeRamp;
-    Cascades.Labels = CascadeLabels;
-    Cascades.bNoValue = true;
-    AddMode(Registries, MoveTemp(Cascades));
+    FRenderViewDesc ShadowLevels("shadow.levels", "Shadow Levels", ESceneViewMode::ShadowLevels);
+    ShadowLevels.Ramp = MipRamp;
+    ShadowLevels.Labels = ShadowLevelLabels;
+    ShadowLevels.bNoValue = true;
+    AddMode(Registries, MoveTemp(ShadowLevels));
 
-    FRenderViewDesc Regions("shadow.regions", "Shadow Regions Redrawn", ESceneViewMode::ShadowRegions);
-    Regions.Ramp = RegionRamp;
-    Regions.Labels = RegionLabels;
-    AddMode(Registries, MoveTemp(Regions));
+    FRenderViewDesc ShadowPages("shadow.pages", "Shadow Pages", ESceneViewMode::ShadowPages);
+    ShadowPages.bNoValue = true;
+    AddMode(Registries, MoveTemp(ShadowPages));
+
+    FRenderViewDesc ShadowUpdates("shadow.updates", "Shadow Pages Drawn", ESceneViewMode::ShadowUpdates);
+    ShadowUpdates.Ramp = ShadowUpdateRamp;
+    ShadowUpdates.Labels = ShadowUpdateLabels;
+    AddMode(Registries, MoveTemp(ShadowUpdates));
 
     FRenderViewDesc Moved("moved", "Moved", ESceneViewMode::Moved);
     Moved.Ramp = MovedRamp;
@@ -196,8 +199,6 @@ void FRenderViews::RegisterViews(MRegistries& Registries)
         FDebugCategory(FName::FromRuntime(ProbeCategory), "Brightness Probe", "Light", FColor::FromHex(0xE6D04A)));
     Categories.Register(FDebugCategory(FName::FromRuntime(RangesCategory), "Light Ranges", "Light", RangeColor));
     Categories.Register(FDebugCategory(FName::FromRuntime(FreezeCategory), "Frozen Culling", "Rendering", FrozenColor));
-    Categories.Register(
-        FDebugCategory(FName::FromRuntime(VolumesCategory), "Cascade Volumes", "Rendering", CascadeRamp[0]));
 
     FDebugCategory Parts(FName::FromRuntime(PartsCategory), "Mesh Parts", "Meshes", PartColor);
     Parts.Legend.Add(FDebugLegendEntry(PartColor, "Drawn, a color each"));
@@ -411,11 +412,6 @@ void FRenderViews::SetMode(const FRenderViewDesc& Mode, FSceneView& View)
 {
     View.ViewMode = Mode.Output;
     View.Ramp = Mode.Ramp;
-}
-
-TArrayView<const FColor> FRenderViews::GetCascadeColors()
-{
-    return CascadeRamp;
 }
 
 FColor FRenderViews::GetHashColor(uint32 Value)

@@ -11,4 +11,3 @@ Local.Rotation = [0.0, 0.3826834, 0.0, 0.9238795]
 [Components.DirectionalLight]
 Illuminance = 10000.0
 Shadows.Distance = 1000.0
-Shadows.CascadeCount = 2

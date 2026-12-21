@@ -1,0 +1,13 @@
+[Object]
+Id = "82eded65-a413-52bb-b46b-2607b6b5b0fd"
+Name = "Stress Grid"
+Format = 1
+
+[Components.Transform]
+Local.Location = [0.0, 0.0, 0.0]
+
+[Components.StressGrid]
+Mesh = "08021b42-dda3-4325-8dfa-a3a978b69d34"
+AlternateMesh = "dc874dd2-5a09-4ede-aee5-7ae51dcbc470"
+Count = 2500
+Size = 10000.0

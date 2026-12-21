@@ -4,6 +4,7 @@
 import Common;
 import Culling;
 import Instance;
+import ShadowPages;
 
 [[vk::push_constant]]
 ConstantBuffer<FClusterCullConstants> Constants;
@@ -67,7 +68,6 @@ void Count(bool bCamera, bool bLast, bool bKept, uint Reason, uint Triangles)
     const uint Kept = WaveActiveCountBits(bKept && bCamera);
     const uint KeptTriangles = WaveActiveSum(bKept && bCamera ? Triangles : 0u);
     const uint ShadowKept = WaveActiveCountBits(bKept && !bCamera);
-    const uint ShadowTriangles = WaveActiveSum(bKept && !bCamera ? Triangles : 0u);
     const bool bWhy = bCamera && bLast;
     const uint Outside = WaveActiveCountBits(bWhy && Reason == ClusterOutside);
     const uint Away = WaveActiveCountBits(bWhy && Reason == ClusterFacingAway);
@@ -79,7 +79,6 @@ void Count(bool bCamera, bool bLast, bool bKept, uint Reason, uint Triangles)
     InterlockedAdd(Constants.Counts->Clusters, Kept);
     InterlockedAdd(Constants.Counts->Triangles, KeptTriangles);
     InterlockedAdd(Constants.Counts->ShadowClusters, ShadowKept);
-    InterlockedAdd(Constants.Counts->ShadowTriangles, ShadowTriangles);
     InterlockedAdd(Constants.Counts->ClustersOutside, Outside);
     InterlockedAdd(Constants.Counts->ClustersFacingAway, Away);
     InterlockedAdd(Constants.Counts->ClustersHidden, Hidden);
@@ -94,8 +93,16 @@ static const uint ClusterOtherLevel = 4;
 // Where the clusters drawn before each one end, so that neighbors in the index buffer are known
 groupshared uint IndexEnds[64];
 
-// By cluster the group tests: its section and views, as one group may test clusters of several meshes
-groupshared uint2 Owners[64];
+// By cluster the group tests: its section, its views, and the blocks of shadow pages it may lie in
+groupshared uint3 Owners[64];
+
+// The sphere around Cluster of Primitive, relative to the eye
+float4 GetSphere(FPrimitive Primitive, FCluster Cluster)
+{
+    const float3 Axes = AxisLengths(Primitive);
+    return float4(PlacePoint(Primitive, Constants.Eye, Cluster.Center),
+                  Cluster.Radius * sqrt(max(Axes.x, max(Axes.y, Axes.z))));
+}
 
 // Tests cluster Index of section SectionIndex for Views; gives why it is not drawn, and whether this pass draws it
 bool IsDrawn(uint SectionIndex, uint Index, uint Views, out uint Reason)
@@ -114,12 +121,10 @@ bool IsDrawn(uint SectionIndex, uint Index, uint Views, out uint Reason)
         Reason = ClusterOtherLevel;
         return false;
     }
-    const float3 Axes = AxisLengths(Primitive);
-    const float4 Sphere = float4(PlacePoint(Primitive, Constants.Eye, Cluster.Center),
-                                 Cluster.Radius * sqrt(max(Axes.x, max(Axes.y, Axes.z))));
+    const float4 Sphere = GetSphere(Primitive, Cluster);
 
     // Whether it is in view and faces the viewer is the same in both passes of occlusion culling
-    if (!IsInView(View, Sphere))
+    if (!IsInView(View, Constants.Shadows, Sphere))
     {
         Reason = ClusterOutside;
     }
@@ -185,13 +190,23 @@ void CullCluster(uint Local, bool bTested, uint SectionIndex, uint Index, uint V
     }
     uint FirstIndex = 0;
     IndexEnds[Local] = 0xFFFFFFFFu;
-    Owners[Local] = uint2(SectionIndex, Views);
+    FShadowBlockRect Blocks = {};
+    uint PackedBlocks = 0;
+    const uint ShadowLevel = Constants.Views[Views & 0xFFFFu].ShadowLevel;
     if (bDrawn)
     {
-        const FCluster Cluster = Constants.Batches[Constants.Sections[SectionIndex].Batch].Clusters[Index];
+        const FSection Section = Constants.Sections[SectionIndex];
+        const FCluster Cluster = Constants.Batches[Section.Batch].Clusters[Index];
         FirstIndex = Cluster.FirstIndex;
         IndexEnds[Local] = FirstIndex + Cluster.IndexCount;
+        if (ShadowLevel != 0)
+        {
+            const float4 Sphere = GetSphere(Constants.Primitives[Section.Primitive], Cluster);
+            Blocks = GetBlockRect(Constants.Shadows, GetShadowRect(Constants.Shadows, ShadowLevel - 1, Sphere));
+            PackedBlocks = Blocks.Low.x | (Blocks.Low.y << 5) | (Blocks.High.x << 10) | (Blocks.High.y << 15);
+        }
     }
+    Owners[Local] = uint3(SectionIndex, Views, PackedBlocks);
     DrawnClusters[Local] = bDrawn ? FirstIndex + 1 : 0;
     GroupMemoryBarrierWithGroupSync();
 
@@ -212,6 +227,12 @@ void CullCluster(uint Local, bool bTested, uint SectionIndex, uint Index, uint V
     const uint Command =
         (Views >> 16) * Constants.BatchCount + Constants.Batches[Constants.Sections[SectionIndex].Batch].Draw;
     const uint Bin = Constants.Commands[Command].Bin;
+    if (ShadowLevel != 0)
+    {
+        AddShadowDraw(Work, Constants.Shadows, Constants.Counts, ShadowLevel - 1, Blocks, SectionIndex, Bin,
+                      IndexEnds[Last] - FirstIndex, FirstIndex, Constants.Commands[Command].VertexOffset);
+        return;
+    }
     uint First = 0;
     if (WaveActiveAllEqual(Bin))
     {

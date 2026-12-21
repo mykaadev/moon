@@ -253,7 +253,7 @@ struct FDirectionalLightComponent final
     MPROPERTY(EditAnywhere, Category("Shadows"))
     bool bCastShadows = true;
 
-    /** How its shadows are cut into cascades and drawn */
+    /** How its shadows are drawn */
     MPROPERTY(EditAnywhere, Category("Shadows"))
     FShadowSettings Shadows;
 };

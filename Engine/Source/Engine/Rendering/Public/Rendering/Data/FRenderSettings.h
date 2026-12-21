@@ -18,8 +18,8 @@ struct FRenderSettings final
     MPROPERTY(Setting, Tooltip("Wait for the display between frames"))
     bool bVSync = true;
 
-    /** True when the farthest shadow cascade may be kept over frames */
-    MPROPERTY(Setting, Tooltip("Keep the farthest shadow cascade over frames, drawing again only where its casters changed"))
+    /** True when the pages of the sun's shadow map are kept over frames */
+    MPROPERTY(Setting, Tooltip("Keep the pages of the sun's shadow map over frames, drawing again only where casters changed"))
     bool bShadowCache = true;
 
     /** True when the camera skips meshes hidden behind others */

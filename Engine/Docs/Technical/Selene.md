@@ -29,7 +29,7 @@ A cluster has up to 128 triangles that lie together. For each one the GPU asks:
 | Do all its triangles show their backs? | Skipped |
 | Is it behind other things? | Skipped. Perspective cameras only |
 
-Each shadow cascade asks the first two questions for itself. It asks the second one only for a **closed** mesh, one without holes in its surface, because the back of an open mesh casts a shadow too. The engine finds this out when it cooks the mesh.
+The shadows ask the first two questions too. "Outside" then means that the cluster touches no [part of the shadow map](Shadows.md#how-it-works) that is drawn in this frame. They ask the second one only for a **closed** mesh, one without holes in its surface, because the back of an open mesh casts a shadow too. The engine finds this out when it cooks the mesh.
 
 A mesh with thousands of clusters would take long to ask them all. So the engine first asks for **blocks** of 64 clusters that lie together. When a block does not show, all its clusters are skipped at once.
 
@@ -57,43 +57,39 @@ If the model file has levels made by hand, such as `Rock_LOD1`, Selene uses its 
 
 Measured with the scenes of the [Sandbox](../../../Projects/Sandbox/README.md), at 1280 x 720 on an RTX 3050 Laptop, in a Development build. The columns show the same mesh with `r.Selene` off, with clusters but always the full detail (`r.LodError 0`), and with clusters that get simpler (the default).
 
-"Culling" is the time to find what shows, in all views, with the depth pyramid. "Meshes" and "Shadows" are the time to draw it.
+"Culling" is the time to find what shows. Nothing moves in these scenes, so their [shadows](Shadows.md#what-costs-time) are not drawn again and take under 0.1 ms. The graphics chip runs slower when it has little to do, so times near 1 ms change by up to a quarter from run to run.
 
 **`Selene/Clusters`**: 24 cliffs of 130,000 triangles, close to the camera and in front of each other.
 
 | | Without | Full detail | Default |
 | --- | --- | --- | --- |
 | Triangles in the picture | 3.17 million | 0.59 million | 0.35 million |
-| Triangles in the shadows | 5.35 million | 3.39 million | 1.36 million |
-| Culling | 0.06 ms | 0.23 ms | 0.21 ms |
-| Meshes | 1.55 ms | 0.70 ms | 0.56 ms |
-| Shadows | 2.26 ms | 1.49 ms | 0.74 ms |
-| Whole frame on the GPU | **4.05 ms** | **2.60 ms** | **1.70 ms** |
+| Whole frame on the GPU | **2.17 ms** | **1.32 ms** | **1.38 ms** |
+
+Here the simpler clusters bring nothing: the time goes into the pixels, not into the triangles.
 
 **`Selene/SmallMeshes`**: 10,000 boulders of 2,000 triangles, most of them only a few pixels large.
 
 | | Without | Full detail | Default |
 | --- | --- | --- | --- |
 | Triangles in the picture | 20.3 million | 14.1 million | 1.3 million |
-| Culling | 0.07 ms | 0.85 ms | 0.16 ms |
-| Meshes | 7.15 ms | 5.24 ms | 0.61 ms |
-| Whole frame on the GPU | **7.65 ms** | **6.52 ms** | **1.20 ms** |
+| Whole frame on the GPU | **7.54 ms** | **6.05 ms** | **1.32 ms** |
 
 **`Selene/ClusterField`**: copies of a rock with a million triangles, on a square kilometer. Without Selene this scene is far too much for the GPU, so do not turn it off there.
 
 | Copies | Triangles in the scene | Triangles in the picture | Culling | Whole frame on the GPU |
 | --- | --- | --- | --- | --- |
-| 250 | 250 million | 0.10 million | 0.14 ms | 0.81 ms |
-| 1,000 | 1 billion | 0.22 million | 0.16 ms | 1.06 ms |
-| 4,000 | 4 billion | 0.70 million | 0.20 ms | 1.46 ms |
-| 16,000 | 16 billion | 2.59 million | 0.61 ms | 3.69 ms |
-| 40,000 | 40 billion | 6.08 million | 1.34 ms | 7.63 ms |
+| 250 | 250 million | 0.10 million | 0.06 ms | 0.82 ms |
+| 1,000 | 1 billion | 0.22 million | 0.06 ms | 0.81 ms |
+| 4,000 | 4 billion | 0.70 million | 0.09 ms | 1.31 ms |
+| 16,000 | 16 billion | 2.59 million | 0.36 ms | 3.36 ms |
+| 40,000 | 40 billion | 6.08 million | 0.81 ms | 6.92 ms |
 
 The cost grows much slower than the scene, but it does grow. Each far rock still needs at least one cluster of about 100 triangles, and each one is tested on its own.
 
-**`Selene/GiantRocks`**: 64 of the same rocks, five times as large, with the camera between them. The frame takes 1.31 ms for 0.41 million triangles in the picture.
+**`Selene/GiantRocks`**: 64 of the same rocks, five times as large, with the camera between them. The frame takes 1.17 ms for 0.41 million triangles in the picture.
 
-Two things keep the tests cheap. Each was measured on its own, as the whole frame on the GPU:
+Two things keep the tests cheap. Each was measured on its own when it was made, as the whole frame on the GPU, before shadows had pages:
 
 | | `GiantRocks` | `SmallMeshes` | 40,000 copies in `ClusterField` |
 | --- | --- | --- | --- |
@@ -105,7 +101,7 @@ Blocks help large meshes close by, where most clusters are out of view. Testing 
 
 Selene helps less, or not at all, when:
 
-- **The mesh is small or simple.** Culling its clusters costs about as much as drawing them. In `Selene/Shapes`, with six meshes near the camera, the frame takes 1.25 ms without Selene and 1.22 ms with it, which is no real difference.
+- **The mesh is small or simple.** Culling its clusters costs about as much as drawing them. In `Selene/Shapes`, with six meshes near the camera, the frame takes from 0.7 to 1.0 ms with Selene and without it. There is no clear difference.
 - **Everything shows, close to the camera.** Then all of the full mesh is drawn, and the tests come on top.
 - **The surface is very rough.** The triangles of a cluster then face many ways, so few clusters show only backs. In `Selene/Clusters` this skips one cluster in sixty.
 
@@ -144,7 +140,7 @@ With a perspective camera, steps 2 to 5 run two times, as for whole meshes. The 
 
 A cluster's cone is tested in the space of its mesh, so it is right for a mesh that is stretched or mirrored.
 
-**Why neighbors share a draw.** Three ways to draw the visible clusters were measured, on the shadows of `Selene/Clusters` at full detail. Without clusters they take 2.25 ms:
+**Why neighbors share a draw.** Three ways to draw the visible clusters were measured, on the shadows of `Selene/Clusters` at full detail, when these were still drawn whole in each frame. Without clusters they take 2.25 ms:
 
 | Way | Shadows |
 | --- | --- |

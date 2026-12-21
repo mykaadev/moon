@@ -48,7 +48,6 @@ MVulkanScene::~MVulkanScene()
     ReleaseUnused(GpuScenes, 0, ~0ull);
     ReleaseMembers(NightSky);
     ReleaseMembers(CloudNoise);
-    Device.ReleaseLater(MoveTemp(ShadowMap));
 }
 
 void MVulkanScene::Record(VkCommandBuffer Commands, MVulkanFrames& Frames, const FDrawScene& Scene, uint64 ViewKey,
@@ -66,7 +65,7 @@ void MVulkanScene::Record(VkCommandBuffer Commands, MVulkanFrames& Frames, const
     Pass.GetSlot().ProbePixel.Reset();
     if (IsEmpty(Scene))
     {
-        State.Kept = {};
+        State.ShadowKey.Reset();
         State.bSeenValid = false;
         FVulkanShapes::Upload(Device, Pass.GetSlot(), Scene.Shapes);
         RecordEmpty(Pass);
@@ -165,12 +164,12 @@ TResult<void> MVulkanScene::ReloadShader(FStringView Name, TArrayView<const uint
 {
     ENGINE_RETURN_IF_ERROR(Pipelines->Reload(Name, Spirv));
 
-    // A new shadow or culling shader may draw other casters, so every kept map is drawn again whole
-    if (Name == "Shadow" || Name == "Cull" || Name == "BlockCull" || Name == "ClusterCull")
+    // A new shadow or culling shader may draw other casters, so every shadow page is drawn again
+    if (Name == "Shadow" || Name == "ShadowUpdate" || Name == "ShadowMark" || Name == "Cull" || Name == "BlockCull" || Name == "ClusterCull")
     {
         for (auto& [Key, State] : Views)
         {
-            State.Kept = {};
+            State.ShadowKey.Reset();
         }
     }
     if (Name == "SkyTables")
@@ -246,19 +245,21 @@ void MVulkanScene::RecordEmpty(FVulkanScenePass& Pass)
 void MVulkanScene::RecordLit(FVulkanScenePass& Pass, MInstanceScene& Instances)
 {
     const FDrawScene& Scene = *Pass.Scene;
-    const FVulkanShadowFrame Shadows = FVulkanShadows::Plan(Pass, Instances, ShadowMap);
+    const FVulkanShadowFrame Shadows = FVulkanShadows::Plan(Pass, Instances);
+    Pass.ShadowLevels = Shadows.LevelCount;
+    Pass.SectionCount = Instances.GetSections().Num();
     FVulkanMeshPass::WriteConstants(Pass, Shadows);
 
-    // The draws: a set for the camera and each shadow view, with the second pass's set last
+    // The draws: a set for the camera and one for the shadow pages, with the second pass's set last
     const bool bOcclusion = Scene.bOcclusionCulling && Scene.View.IsPerspective();
-    Pass.SecondView = 1 + Shadows.ViewCount;
+    Pass.SecondView = Shadows.bDrawn ? 2 : 1;
     const TArray<MInstanceScene::FBatch> Batches =
         FVulkanSceneDraws::WriteDraws(Pass, Instances, Pass.SecondView + (bOcclusion ? 1 : 0), bOcclusion);
     Pass.Batches = Batches;
     const bool bDraws = !Batches.IsEmpty();
     Pass.bTwoPasses = bOcclusion && bDraws;
 
-    // Then culled on the GPU, for the camera and each cascade drawn
+    // Then culled on the GPU, for the camera and the shadow pages drawn
     const MGpuZone Zone(*Pass.Frames, Pass.Commands, "GPU.Scene");
     FVulkanSky::RecordTables(Pass);
     FVulkanSky::RecordLight(Pass);
@@ -267,17 +268,20 @@ void MVulkanScene::RecordLit(FVulkanScenePass& Pass, MInstanceScene& Instances)
     FCullConstants Cull;
     if (bDraws)
     {
+        FVulkanCulling::ResetCounts(Pass);
+        FVulkanShadows::RecordPages(Pass, Shadows);
         Cull = FVulkanCulling::Record(Pass, Instances, Shadows);
-        FVulkanShadows::Record(Pass, Instances, Shadows);
+        FVulkanShadows::Record(Pass, Shadows);
     }
-    FVulkanMeshPass::Record(Pass, Shadows, Cull);
+    FVulkanMeshPass::Record(Pass, Cull);
+    FVulkanShadows::Mark(Pass, Shadows);
     FVulkanCulling::Finish(Pass, Instances, bDraws);
     FVulkanClouds::Record(Pass);
     FVulkanFog::Record(Pass, Shadows);
     FVulkanPostProcess::RecordExposure(Pass);
     FVulkanPostProcess::RecordBloom(Pass);
     FVulkanOutline::RecordMask(Pass, Instances);
-    UploadShapes(Pass, Shadows);
+    FVulkanShapes::Upload(Device, Pass.GetSlot(), Scene.Shapes);
 
     // What the tonemap and the shapes read, ready before the target's drawing starts
     const FGpuAccess Composited[] = {
@@ -289,24 +293,6 @@ void MVulkanScene::RecordLit(FVulkanScenePass& Pass, MInstanceScene& Instances)
 
     // The post processes read the tonemapped light, so they come once it is ready
     FVulkanPostProcess::RecordPostProcesses(Pass);
-}
-
-void MVulkanScene::UploadShapes(FVulkanScenePass& Pass, const FVulkanShadowFrame& Shadows)
-{
-    const FDrawScene& Scene = *Pass.Scene;
-    TArray<FDrawShape> Volumes;
-    if (Scene.View.bCascadeVolumes && Scene.View.IsPerspective())
-    {
-        FVulkanShadows::AddCascadeVolumes(Pass, Shadows, Volumes);
-    }
-    if (Volumes.IsEmpty())
-    {
-        FVulkanShapes::Upload(*Pass.Device, Pass.GetSlot(), Scene.Shapes);
-        return;
-    }
-    TArray<FDrawShape> Shapes = Scene.Shapes;
-    Shapes.Append(Volumes);
-    FVulkanShapes::Upload(*Pass.Device, Pass.GetSlot(), Shapes);
 }
 
 FVulkanGpuScene& MVulkanScene::FindGpuScene(VkCommandBuffer Commands, MInstanceScene& Instances, uint64 Frame)

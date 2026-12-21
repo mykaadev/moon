@@ -57,11 +57,11 @@ enum class ESceneViewMode : uint8
     /** The mip level each pixel's texture reads, from full size through smaller and smaller */
     MipLevels,
 
-    /** Which of the sun's shadow cascades holds each pixel */
-    ShadowCascades,
+    /** The level of the sun's shadow map each pixel reads, from the sharpest through wider and wider texels */
+    ShadowLevels,
 
-    /** Which regions of the kept shadow cascade were drawn again this frame */
-    ShadowRegions,
+    /** Whether the page of the shadow map each pixel reads was drawn this frame or kept */
+    ShadowUpdates,
 
     /** The meshes that moved this step in red, over the others in gray */
     Moved,
@@ -89,6 +89,9 @@ enum class ESceneViewMode : uint8
 
     /** Each block of clusters, which culling can skip as one, in a color of its own */
     ClusterBlocks,
+
+    /** Each page of the sun's shadow map in a color of its own */
+    ShadowPages,
 };
 
 // The scene's light at one pixel of a view, read back from the GPU
@@ -320,7 +323,7 @@ struct FSceneView final
     /** True when the sun casts shadows */
     bool bSunShadows = false;
 
-    /** How the sun's shadows are cut into cascades and drawn */
+    /** How the sun's shadows are drawn */
     FShadowSettings Shadows;
 
     /** What the view shows */
@@ -328,9 +331,6 @@ struct FSceneView final
 
     /** The colors the view mode's shaders draw with, in display space; none for a mode without a ramp */
     TArrayView<const FColor> Ramp = {};
-
-    /** True to draw each cascade's culling volume over the scene */
-    bool bCascadeVolumes = false;
 
     /** World to clip space relative to another eye, to cull by; unset to cull by what it sees */
     TOptional<FMatrix44> CullViewProjection;

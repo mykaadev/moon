@@ -62,24 +62,16 @@ struct FExposureSettings final
     ETonemapper Tonemapper = ETonemapper::AgX;
 };
 
-// How the sun's cascaded shadows are cut into cascades and drawn
+// How the sun's shadows are drawn
 struct FShadowSettings final
 {
     /** How far from the camera shadows reach, in centimeters */
     MPROPERTY(EditAnywhere, ClampMin(100.0f))
     float Distance = 20000.0f;
 
-    /** How many cascades split that distance; more keep near shadows sharp further out */
-    MPROPERTY(EditAnywhere, ClampMin(1), ClampMax(4))
-    int32 CascadeCount = 4;
-
-    /** How cascades split: 0 even lengths, 1 lengths growing by one factor */
-    MPROPERTY(EditAnywhere, ClampMin(0.0f), ClampMax(1.0f))
-    float CascadeDistribution = 0.8f;
-
-    /** Texels across each cascade's shadow map */
-    MPROPERTY(EditAnywhere, ClampMin(256), ClampMax(4096))
-    int32 Resolution = 2048;
+    /** How many shadow texels a pixel gets across: 1 is as sharp as the screen, and less is softer and costs less */
+    MPROPERTY(EditAnywhere, ClampMin(0.1f), ClampMax(4.0f))
+    float Sharpness = 1.0f;
 
     /** Moves surfaces toward the sun before shadow tests, in shadow texels */
     MPROPERTY(EditAnywhere, ClampMin(0.0f))

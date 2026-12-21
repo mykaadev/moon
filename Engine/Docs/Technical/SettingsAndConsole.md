@@ -205,7 +205,7 @@ ENGINE_RETURN_IF_ERROR(Settings);
 | `r.OcclusionCulling` | `true` | Do not draw meshes that other things hide |
 | `r.Selene` | `true` | Draw meshes with [clusters](Selene.md) cluster by cluster, skip those that do not show, and use simpler ones far away |
 | `r.MostClusters` | `1048576` | The most clusters that one view has room for, its shadows included. Meshes that do not fit draw whole |
-| `r.ShadowCache` | `true` | Keep the far shadows from frame to frame |
+| `r.ShadowCache` | `true` | Keep shadows from frame to frame |
 | `r.FastClouds` | `false` | Draw the clouds with fewer steps, for slower computers |
 | `p.FixedStepRate` | `60` | Fixed steps in each second. Read at the start |
 | `p.MaxStepsPerFrame` | `5` | The most fixed steps in one frame |
