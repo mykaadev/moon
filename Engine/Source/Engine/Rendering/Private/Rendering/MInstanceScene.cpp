@@ -112,6 +112,7 @@ TArray<MInstanceScene::FMeshSection> MInstanceScene::MakeSections(
             Run.MostShown = static_cast<uint32>(Section.MostShown);
             Run.Groups = Mesh.Range->ClusterGroups + static_cast<uint64>(Section.FirstGroup) * sizeof(FGpuClusterGroup);
             Run.GroupCount = static_cast<uint32>(Section.GroupCount);
+            Run.Blocks = Mesh.Range->ClusterBlocks + static_cast<uint64>(Section.FirstBlock) * sizeof(FGpuClusterBlock);
             Run.DetailCenter = Section.DetailCenter;
             Run.DetailRadius = Section.DetailRadius;
         }

@@ -82,9 +82,12 @@ private: // Types
         /** How many of them the full mesh has, the most that one view can show */
         int32 MostShown = 0;
 
-        /** Its groups of clusters among the mesh's, and the sphere around their spheres */
+        /** Its groups of clusters among the mesh's, and its first block of clusters */
         int32 FirstGroup = 0;
         int32 GroupCount = 0;
+        int32 FirstBlock = 0;
+
+        /** The sphere around the spheres of its groups */
         FVector DetailCenter;
         float DetailRadius = 0.0f;
 

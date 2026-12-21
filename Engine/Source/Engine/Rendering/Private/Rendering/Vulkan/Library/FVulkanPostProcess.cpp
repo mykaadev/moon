@@ -256,6 +256,7 @@ ETonemapMode FVulkanPostProcess::GetTonemapMode(ESceneViewMode Mode)
     case ESceneViewMode::Clusters:
     case ESceneViewMode::ClusterCull:
     case ESceneViewMode::LodError:
+    case ESceneViewMode::ClusterBlocks:
         return ETonemapMode::Display;
     }
     return ETonemapMode::Lit;

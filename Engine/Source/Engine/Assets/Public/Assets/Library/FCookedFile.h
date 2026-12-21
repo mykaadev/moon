@@ -9,7 +9,7 @@ class FCookedFile final
 {
 public: // Constants
     /** Raised by hand when the file format or the cooked data changes, so old cooks stop matching */
-    static constexpr uint32 ImportVersion = 9;
+    static constexpr uint32 ImportVersion = 10;
 
     /** How hard cooking searches for each image block's best encoding, 0 (fastest) to 4 */
     static constexpr uint32 Bc7Level = 0;

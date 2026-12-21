@@ -19,6 +19,9 @@ private: // Functions
     /** The rock's mesh: a ball with ridges and dents */
     [[nodiscard]] static struct FMeshData MakeRock(int32 Side);
 
+    /** Where line Index of a side of the cube lies, from -1 to 1, so that the lines are spread evenly on the ball */
+    [[nodiscard]] static float GetSpread(int32 Index, int32 Side);
+
     /** Where the rock's surface lies in the direction Way from its middle */
     [[nodiscard]] static FVector GetSurface(const FVector& Way);
 

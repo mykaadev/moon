@@ -72,6 +72,7 @@ The reports go into a new folder in `Saved/Benchmarks`.
 | `Selene/ClusterField` | 4,000 copies of a rock with a million triangles, which code makes at the start. Keep `r.Selene` on here |
 | `Selene/ClusterCulling` | Which clusters the engine skips and why, seen from the side |
 | `Selene/Clusters` | 24 cliffs of 130,000 triangles, with crates behind them |
+| `Selene/GiantRocks` | 64 large rocks with a million triangles each, with the camera between them. Keep `r.Selene` on here |
 | `Selene/Shapes` | Open, mirrored, stretched and flat meshes in clusters |
 | `Selene/SmallMeshes` | 10,000 boulders of 2,000 triangles |
 | `Shadows/CellSwitchShadow` | A shadow that changes with its image |

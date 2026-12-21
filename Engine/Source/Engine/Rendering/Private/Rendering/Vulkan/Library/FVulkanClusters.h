@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Meshes/Library/FMeshDetail.h"
 #include "Rendering/MInstanceScene.h"
 #include "Rendering/Vulkan/FVulkanBarriers.h"
 #include "Rendering/Vulkan/VulkanSceneTypes.h"
@@ -42,9 +43,15 @@ public: // Variables
     static constexpr uint32 MostTasks = 65535 * 8;
 
     /** How many clusters one group of the culling shader tests */
-    static constexpr uint32 ClustersPerTask = 64;
+    static constexpr uint32 ClustersPerTask = FMeshDetail::BlockSize;
 
-private:
+private: // Functions
+    /** Culls whole blocks of clusters, which adds the tasks for the clusters of the others */
+    static void RecordBlocks(FVulkanScenePass& Pass, const FCullConstants& Cull);
+
+    /** What both shaders get, from what the culling of whole meshes got */
+    [[nodiscard]] static FClusterCullConstants GetConstants(const FCullConstants& Cull);
+
     /** True when the view shows which cluster each pixel belongs to */
     [[nodiscard]] static bool IsShown(const FVulkanScenePass& Pass);
 };

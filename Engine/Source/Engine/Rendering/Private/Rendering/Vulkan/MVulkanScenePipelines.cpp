@@ -10,6 +10,8 @@
 #include "Rendering/Vulkan/MVulkanFrames.h"
 #include "Rendering/Vulkan/VulkanShaderTypes.h"
 
+#include "Shaders/BlockCull.layout.h"
+#include "Shaders/BlockCull.spv.h"
 #include "Shaders/Bloom.layout.h"
 #include "Shaders/Bloom.spv.h"
 #include "Shaders/CloudMarch.layout.h"
@@ -82,6 +84,8 @@ static_assert(FShaderLayout::Matches<FClusterTask>(CullLayout, "FClusterTask"));
 static_assert(FShaderLayout::Matches<FClusterBin>(CullLayout, "FClusterBin"));
 static_assert(FShaderLayout::Matches<FClusterDispatch>(CullLayout, "FClusterDispatch"));
 static_assert(FShaderLayout::Matches<FClusterCullConstants>(ClusterCullLayout, "FClusterCullConstants"));
+static_assert(FShaderLayout::Matches<FClusterCullConstants>(BlockCullLayout, "FClusterCullConstants"));
+static_assert(FShaderLayout::Matches<FGpuClusterBlock>(BlockCullLayout, "FClusterBlock"));
 static_assert(FShaderLayout::Matches<FGpuCluster>(ClusterCullLayout, "FCluster"));
 static_assert(FShaderLayout::Matches<FGpuClusterGroup>(ClusterCullLayout, "FClusterGroup"));
 static_assert(FShaderLayout::Matches<FClusterDraw>(ClusterCullLayout, "FClusterDraw"));
@@ -275,6 +279,8 @@ void MVulkanScenePipelines::DescribeAll()
     // The picture the post processes start from: replaced whole, in the target's format
     AddFullScreen(EScenePipeline::TonemapImage, "Tonemap into an image", FShaderCode("Tonemap", TonemapSpirv), Target);
     AddCompute(EScenePipeline::Cull, "Culling", FShaderCode("Cull", CullSpirv), "CullMain");
+    AddCompute(EScenePipeline::BlockCull, "Culling of cluster blocks", FShaderCode("BlockCull", BlockCullSpirv),
+        "BlockCullMain");
     AddCompute(EScenePipeline::ClusterCull, "Culling of clusters", FShaderCode("ClusterCull", ClusterCullSpirv),
         "ClusterCullMain");
     AddCompute(EScenePipeline::Hzb, "Depth pyramid", FShaderCode("Hzb", HzbSpirv), "HzbMain");

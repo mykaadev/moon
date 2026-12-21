@@ -144,6 +144,8 @@ if (FMeshDetail::IsClusterShown(Mesh, Index, View))
 
 `Cut` keeps the triangles of each section in one row, so you can still draw the mesh whole. The simpler triangles come after all sections.
 
+The simplest groups come first in each section, so a far view reads only the first clusters. After those, groups that lie together in space also lie together in the list. `FMeshDetail::GetClusterBlocks` gives the blocks of 64 clusters that follow each other, and `FMeshDetail::MayShowBlock` tells if a view can show any cluster of one.
+
 `Cut` makes no levels for materials with holes. Where two materials meet, the border stays as it is.
 
 ## Reference

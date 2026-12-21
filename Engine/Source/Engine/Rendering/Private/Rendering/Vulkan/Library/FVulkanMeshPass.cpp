@@ -97,6 +97,7 @@ EScenePipeline FVulkanMeshPass::GetPipeline(ESceneViewMode Mode)
     case ESceneViewMode::Clusters:
     case ESceneViewMode::ClusterCull:
     case ESceneViewMode::LodError:
+    case ESceneViewMode::ClusterBlocks:
         return EScenePipeline::MeshDebug;
     }
     return EScenePipeline::Mesh;

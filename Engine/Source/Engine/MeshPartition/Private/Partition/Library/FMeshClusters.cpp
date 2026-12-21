@@ -1,5 +1,6 @@
 #include "Partition/Library/FMeshClusters.h"
 
+#include "Meshes/Library/FMeshDetail.h"
 #include "Meshes/Library/FMeshes.h"
 #include "Misc/Library/FHash.h"
 #include "Partition/Library/FClusterLevels.h"
@@ -63,18 +64,67 @@ void FMeshClusters::Cut(FMeshData& Data, MJobSystem* Jobs)
     FMeshes::Finish(Data);
 }
 
+uint64 FMeshClusters::GetOrderKey(const FMeshClusterGroup& Group, const FVector& Min, const FVector& Max)
+{
+    // One step for each doubling of the error, then the bits of the place in turn: x, y, z, x, y, z and so on
+    const float Doublings = Group.Error > 0.0f ? FMath::Floor(FMath::Log2(Group.Error)) : -MostDoublings;
+    uint64 Key = static_cast<uint64>(MostDoublings - FMath::Clamp(Doublings, -MostDoublings, MostDoublings));
+    const FVector Size = Max - Min;
+    const float Longest = FMath::Max(FMath::Max(Size.X, FMath::Max(Size.Y, Size.Z)), 1.0e-6f);
+    const FVector Place = (Group.Center - Min) / Longest;
+    const float Steps = static_cast<float>((1 << PlaceBits) - 1);
+    for (int32 Bit = PlaceBits - 1; Bit >= 0; --Bit)
+    {
+        for (const float Along : {Place.X, Place.Y, Place.Z})
+        {
+            Key = (Key << 1) | ((static_cast<uint64>(FMath::Clamp(Along, 0.0f, 1.0f) * Steps) >> Bit) & 1);
+        }
+    }
+    return Key;
+}
+
 void FMeshClusters::PutInOrder(FMeshData& Data, const FMeshClusterSet& Set, TArrayView<const FMeshClusterGroup> Groups)
 {
     // The groups that stray most come first, so the clusters that a far view needs are the first ones of a section
     TArray<int32> GroupOrder;
+    TArray<uint64> Keys;
+    FVector Min = Groups.IsEmpty() ? FVector() : Groups[0].Center;
+    FVector Max = Min;
     for (int32 Index = 0; Index < Groups.Num(); ++Index)
     {
         GroupOrder.Add(Index);
+        Min = FVector::Min(Min, Groups[Index].Center);
+        Max = FVector::Max(Max, Groups[Index].Center);
+    }
+    for (const FMeshClusterGroup& Group : Groups)
+    {
+        Keys.Add(GetOrderKey(Group, Min, Max));
     }
     GroupOrder.StableSort([&Groups](int32 A, int32 B)
     {
         return Groups[A].Section != Groups[B].Section ? Groups[A].Section < Groups[B].Section
                                                       : Groups[A].Error > Groups[B].Error;
+    });
+
+    // After the first block, neighbors among those that stray about as much lie side by side, so that whole blocks
+    // are out of sight
+    TArray<int32> Counts;
+    TArray<int32> Before;
+    Counts.SetNum(Groups.Num());
+    Before.SetNum(Data.Sections.Num());
+    for (const FMeshCluster& Cluster : Set.Clusters)
+    {
+        ++(Cluster.Parent == -1 ? Before[Cluster.Section] : Counts[Cluster.Parent]);
+    }
+    for (int32 Rank = 0; Rank < GroupOrder.Num(); ++Rank)
+    {
+        const int32 Index = GroupOrder[Rank];
+        Keys[Index] = Before[Groups[Index].Section] < FMeshDetail::BlockSize ? static_cast<uint64>(Rank) : Keys[Index];
+        Before[Groups[Index].Section] += Counts[Index];
+    }
+    GroupOrder.StableSort([&Groups, &Keys](int32 A, int32 B)
+    {
+        return Groups[A].Section != Groups[B].Section ? Groups[A].Section < Groups[B].Section : Keys[A] < Keys[B];
     });
     TArray<int32> Ranks;
     Ranks.SetNum(Groups.Num());

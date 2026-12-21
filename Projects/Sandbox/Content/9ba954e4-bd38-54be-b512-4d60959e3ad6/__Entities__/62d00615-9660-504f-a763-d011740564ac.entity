@@ -1,0 +1,9 @@
+[Object]
+Id = "62d00615-9660-504f-a763-d011740564ac"
+Name = "World Settings"
+Format = 1
+Folder = "Setup"
+
+[Components.SceneSettings]
+Background = "#9DB8D9FF"
+Notes = "Rocks as large as houses, 64 of them with a million triangles each, around the camera. Every one is near, so all of its clusters could show, and the engine must find those that do."

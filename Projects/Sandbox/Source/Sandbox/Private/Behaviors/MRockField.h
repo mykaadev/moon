@@ -24,4 +24,8 @@ private: // Variables
     /** The side of the square the copies fill */
     MPROPERTY(EditAnywhere, ClampMin(1.0f), Units("cm"))
     float Size = 100000.0f;
+
+    /** How many times as large as the rock each copy is, on average */
+    MPROPERTY(EditAnywhere, ClampMin(0.01f), ClampMax(1000.0f))
+    float Scale = 1.0f;
 };

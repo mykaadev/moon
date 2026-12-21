@@ -31,7 +31,9 @@ A cluster has up to 128 triangles that lie together. For each one the GPU asks:
 
 Each shadow cascade asks the first two questions for itself. It asks the second one only for a **closed** mesh, one without holes in its surface, because the back of an open mesh casts a shadow too. The engine finds this out when it cooks the mesh.
 
-`show clusters` shows the clusters. `show clustercull` shows which of them are skipped, and why. See [View Modes](Views.md#clusters-and-cluster-culling).
+A mesh with thousands of clusters would take long to ask them all. So the engine first asks for **blocks** of 64 clusters that lie together. When a block does not show, all its clusters are skipped at once.
+
+`show clusters` shows the clusters, and `show clusterblocks` the blocks. `show clustercull` shows which clusters are skipped, and why. See [View Modes](Views.md#clusters-and-cluster-culling).
 
 ## How detail changes with distance
 
@@ -86,13 +88,23 @@ Measured with the scenes of the [Sandbox](../../../Projects/Sandbox/README.md), 
 
 The cost grows much slower than the scene, but it does grow. Each far rock still needs at least one cluster of about 100 triangles, and each one is tested on its own.
 
+**`Selene/GiantRocks`**: 64 of the same rocks, five times as large, with the camera between them. Here most of the clusters are close by and out of view. The columns show the engine before it tested blocks, and now.
+
+| | Each cluster alone | Blocks first |
+| --- | --- | --- |
+| Culling of the picture and the shadows | 0.36 ms | 0.08 ms |
+| Occlusion culling | 0.16 ms | 0.11 ms |
+| Whole frame on the GPU | **1.67 ms** | **1.28 ms** |
+
+Blocks help only large meshes close by. In `Selene/Clusters` the frame is 0.03 ms faster. In `Selene/SmallMeshes` and `Selene/ClusterField` the difference is 0.01 ms or less, as their far meshes need only a few clusters each.
+
 Selene helps less, or not at all, when:
 
 - **The mesh is small or simple.** Culling its clusters costs about as much as drawing them. In `Selene/Shapes`, with six meshes near the camera, the frame takes 1.08 ms without Selene and 0.98 ms with it.
 - **Everything shows, close to the camera.** Then all of the full mesh is drawn, and the tests come on top.
 - **The surface is very rough.** The triangles of a cluster then face many ways, so few clusters show only backs. In `Selene/Clusters` this skips one cluster in sixty.
 
-It also takes space. The simpler clusters add about as many triangles as the full mesh has, so the index buffer is twice as large. Each cluster takes 48 bytes and each group 32 bytes. The cooked file of a cliff is 8.0 MB, and was 6.3 MB without simpler clusters. Each cluster that a view could draw needs 24 bytes of room.
+It also takes space. The simpler clusters add about as many triangles as the full mesh has, so the index buffer is twice as large. Each cluster takes 48 bytes, each group 32 bytes and each block 48 bytes. The cooked file of a cliff is 8.0 MB, and was 6.3 MB without simpler clusters. Each cluster that a view could draw needs 24 bytes of room.
 
 Cooking takes longer: about 4 seconds for a mesh with a million triangles.
 
@@ -112,16 +124,18 @@ A mesh that does not fit in that room draws whole, so nothing goes missing. The 
 | `Render.Clusters`, `Render.Clusters.Shadows` | Clusters drawn in the picture and in the shadows |
 | `Render.Clusters.Outside`, `.FacingAway`, `.Hidden` | Clusters of the camera that were skipped, by reason |
 | `Render.Clusters.DrawnWhole` | Meshes drawn whole because there was no room |
+| `Render.Clusters.Tested`, `.BlocksTested` | Clusters and blocks that the GPU tested, for all views. A cluster in a skipped block is in no other counter |
 | `GPU.Culling.Clusters` | The time to test the clusters. The camera's second test is in `GPU.Meshes.Occlusion` |
 
 ## How it works
 
 1. `FMeshClusters::Cut` cuts the mesh when it is cooked. It puts the triangles in the order of their clusters, so each cluster is one range of the index buffer. Then it makes simpler clusters from groups of clusters, again and again, until few are left. See [Clusters with levels](MeshPartition.md#clusters-with-levels). The cooked file keeps a sphere, a cone of directions and the two groups of each cluster.
-2. `Cull.slang` tests whole meshes, as for any mesh. For a mesh with clusters it writes **tasks** instead of a draw. A task is up to 64 clusters of one mesh for one view. The simplest clusters come first in the list, so a far mesh needs only the first few of its tasks. A quick search finds how many.
-3. `ClusterCull.slang` runs one group for each task. It first tests if the cluster has the right level: it is good enough, and the next simpler one is not. Then it tests if the cluster shows, and writes one draw for each row of clusters that follow each other.
-4. One indirect call draws all of them, for each view and each kind of material. The vertex and pixel shaders are the ones of every other mesh, so all view modes work.
+2. `Cull.slang` tests whole meshes, as for any mesh. For a mesh with clusters it writes **tasks** instead of a draw. A task is up to 64 clusters of one mesh for one view. The simplest clusters come first in the list, so a far mesh needs only the first few of them. A quick search finds how many. A mesh that needs more than two blocks gets tasks of 64 blocks instead.
+3. `BlockCull.slang` tests those blocks. A block has a sphere around its clusters, and the largest and the smallest error of their levels. So one test tells that all of them are out of view, hidden, too fine or too simple. Each other block becomes a task of 64 clusters.
+4. `ClusterCull.slang` runs one group for each task of clusters. It first tests if the cluster has the right level: it is good enough, and the next simpler one is not. Then it tests if the cluster shows, and writes one draw for each row of clusters that follow each other.
+5. One indirect call draws all of them, for each view and each kind of material. The vertex and pixel shaders are the ones of every other mesh, so all view modes work.
 
-With a perspective camera, steps 2 to 4 run two times, as for whole meshes. The first time draws what the camera saw in the last frame. The second time tests everything against the depth of that, and draws what is new. Each cluster of each placed mesh has its own bit for this, so one half of a cliff can be hidden while the other half shows.
+With a perspective camera, steps 2 to 5 run two times, as for whole meshes. The first time draws what the camera saw in the last frame. The second time tests everything against the depth of that, and draws what is new. Each cluster of each placed mesh has its own bit for this, so one half of a cliff can be hidden while the other half shows. The first time skips a block when none of its bits is set.
 
 A cluster's cone is tested in the space of its mesh, so it is right for a mesh that is stretched or mirrored.
 

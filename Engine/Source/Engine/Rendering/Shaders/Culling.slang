@@ -77,6 +77,10 @@ public struct FCullCounts
 
     // The sections drawn whole because the lists of clusters were full
     public uint ClustersFull;
+
+    // The clusters tested one by one for every view, and the blocks tested before them
+    public uint ClustersTested;
+    public uint BlocksTested;
 };
 
 // What the second pass of occlusion culling tests against
@@ -109,14 +113,14 @@ public struct FOcclusion
     public uint* Seen;
 };
 
-// Up to 64 clusters of one section for one view to test
+// Up to 64 clusters, or blocks of clusters, of one section for one view to test
 public struct FClusterTask
 {
-    // The section, and its first cluster to test among its own
+    // The section, and the first cluster or block to test among its own
     public uint Section;
-    public uint FirstCluster;
+    public uint First;
 
-    // How many clusters; 0 for a task that did not fit
+    // How many clusters or blocks
     public uint Count;
 
     // The view culling sees in the low 16 bits, and the view it draws into in the high ones
@@ -138,13 +142,16 @@ public struct FClusterBin
 // The most groups that one side of a compute dispatch can have on every GPU; more go into the next row
 public static const uint MostGroupsAcross = 65535;
 
-// How many groups of cluster culling to start, as the GPU reads it, and how many tasks were asked for
+// How many groups of a culling shader to start, as the GPU reads it
 public struct FClusterDispatch
 {
     public uint GroupsX;
     public uint GroupsY;
     public uint GroupsZ;
-    public uint Reserved;
+
+    // How many tasks the groups have, and how many all meshes could need, which must fit
+    public uint Used;
+    public uint Asked;
 };
 
 // One indirect indexed draw of one cluster, or of several that follow each other
@@ -162,6 +169,10 @@ public struct FClusterWork
 {
     public FClusterTask* Tasks;
     public FClusterDispatch* Dispatch;
+
+    // The tasks that test whole blocks of clusters, and what starts them
+    public FClusterTask* BlockTasks;
+    public FClusterDispatch* BlockDispatch;
     public FClusterBin* Bins;
     public FClusterDraw* Draws;
 
@@ -187,6 +198,48 @@ public struct FClusterWork
     public float PixelPerDistance;
 };
 
+// What the shaders that cull clusters and blocks of clusters get
+public struct FClusterCullConstants
+{
+    public FPrimitive* Primitives;
+    public FSection* Sections;
+
+    // The draws of whole meshes, which know the cluster bin of their run
+    public FDrawCommand* Commands;
+    public uint* Visible;
+    public FCullView* Views;
+
+    // By batch: its clusters
+    public FBatchDraw* Batches;
+
+    // Where culling counts what it lets through; null for no count
+    public FCullCounts* Counts;
+
+    // What occlusion culling reads and writes; null without it
+    public FOcclusion* Occlusion;
+    public FClusterWork* Work;
+
+    // 0 to cull every view once; 1 and 2 for occlusion culling's passes
+    public uint Pass;
+
+    // How many draws each view has
+    public uint BatchCount;
+
+    // The eye, relative to the world's origin
+    public float3 Eye;
+};
+
+// Takes Count places in the list of tasks that Dispatch starts, and gives the first
+public uint TakeTasks(FClusterDispatch* Dispatch, uint Count)
+{
+    uint First;
+    InterlockedAdd(Dispatch->Used, Count, First);
+    const uint End = First + Count;
+    InterlockedMax(Dispatch->GroupsX, min(End, MostGroupsAcross));
+    InterlockedMax(Dispatch->GroupsY, (End + MostGroupsAcross - 1) / MostGroupsAcross);
+    return First;
+}
+
 // Why the camera does not draw a cluster, in the high bits of FClusterWork's Shown
 public static const uint ClusterDrawn = 0;
 public static const uint ClusterOutside = 1;
@@ -203,6 +256,18 @@ public float GetAllowedError(FCullView View, FPrimitive Primitive, float3 Eye, f
     precise const float Distance = max(length(PlacePoint(Primitive, Eye, Center)) - Radius * Scale, 0.0);
     precise const float Allowed = (View.LodBase + View.LodPerDistance * Distance) / max(Scale, 1e-6);
     return Allowed;
+}
+
+// True when View may show clusters of Block, a block of Primitive, at their level of detail
+public bool MayShowBlock(FCullView View, FPrimitive Primitive, float3 Eye, FClusterBlock Block)
+{
+    // The near side of the sphere allows least, its far side most; a little is left over for rounding
+    const float3 Axes = AxisLengths(Primitive);
+    const float Scale = sqrt(max(Axes.x, max(Axes.y, Axes.z)));
+    const float Farthest = length(PlacePoint(Primitive, Eye, Block.DetailCenter)) + Block.DetailRadius * Scale;
+    const float Least = GetAllowedError(View, Primitive, Eye, Block.DetailCenter, Block.DetailRadius);
+    const float Most = (View.LodBase + View.LodPerDistance * Farthest) / max(Scale, 1e-6);
+    return Block.MostError > Least * 0.999 && Block.LeastError <= Most * 1.001;
 }
 
 // The farthest depth in level Level of the pyramid at Texel

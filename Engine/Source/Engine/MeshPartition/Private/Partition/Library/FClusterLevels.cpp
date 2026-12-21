@@ -1,6 +1,7 @@
 #include "Partition/Library/FClusterLevels.h"
 
 #include "Jobs/MJobSystem.h"
+#include "Meshes/Library/FMeshDetail.h"
 #include "Partition/Library/FMeshClusters.h"
 
 #include <meshoptimizer.h>
@@ -19,9 +20,6 @@ static constexpr size_t AttributeCount = 5;
 
 /** How far a normal that turns by 1 counts as straying, as a share of a triangle's side */
 static constexpr float NormalWeight = 0.5f;
-
-/** How much larger than what it holds a group's sphere is, so that rounding leaves nothing out */
-static constexpr float SphereMargin = 1.0001f;
 
 void FClusterLevels::Add(FMeshData& Data, FMeshClusterSet& Set, TArray<FMeshClusterGroup>& Groups, MJobSystem* Jobs)
 {
@@ -322,16 +320,7 @@ FMeshClusterGroup FClusterLevels::MakeGroup(
             Group.Center = Center;
             Group.Radius = Radius;
         }
-
-        // The smallest sphere around both: from the far side of one to the far side of the other
-        const FVector Way = Center - Group.Center;
-        const float Distance = Way.Length();
-        if (Distance + Radius > Group.Radius)
-        {
-            const float Whole = FMath::Max((Distance + Radius + Group.Radius) * 0.5f, Radius);
-            Group.Center += Distance > 0.0f ? Way * ((Whole - Group.Radius) / Distance) : FVector::Zero();
-            Group.Radius = Whole * SphereMargin;
-        }
+        FMeshDetail::Enclose(Group.Center, Group.Radius, Center, Radius);
         Group.Error = FMath::Max(Group.Error, Cluster.Error);
         Group.Section = Cluster.Section;
     }

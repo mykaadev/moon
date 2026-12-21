@@ -166,7 +166,7 @@ TResult<void> MVulkanScene::ReloadShader(FStringView Name, TArrayView<const uint
     ENGINE_RETURN_IF_ERROR(Pipelines->Reload(Name, Spirv));
 
     // A new shadow or culling shader may draw other casters, so every kept map is drawn again whole
-    if (Name == "Shadow" || Name == "Cull" || Name == "ClusterCull")
+    if (Name == "Shadow" || Name == "Cull" || Name == "BlockCull" || Name == "ClusterCull")
     {
         for (auto& [Key, State] : Views)
         {

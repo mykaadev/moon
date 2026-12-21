@@ -22,8 +22,8 @@ void MRockField::OnStart()
         FTransform& Local = Copy.AddComponent<FTransformComponent>().Local;
         Local.Location = Origin + FVector(Row * Spacing, Column * Spacing, 0.0f);
         Local.Rotation = FQuat::FromAxisAngle(FVector::Up(), Turn);
-        const float Scale = 1.0f + 0.35f * FMath::Sin(Turn * 3.1f);
-        Local.Scale = FVector(Scale, Scale, Scale);
+        const float Larger = Scale * (1.0f + 0.35f * FMath::Sin(Turn * 3.1f));
+        Local.Scale = FVector(Larger, Larger, Larger);
         Copy.AddComponent<FStaticMeshComponent>().Mesh = Rock;
     }
 }

@@ -2,6 +2,8 @@
 
 #include "Images/Data/FImage.h"
 #include "Meshes/Data/FMeshCluster.h"
+#include "Meshes/Data/FMeshData.h"
+#include "Meshes/Library/FMeshDetail.h"
 #include "Meshes/MeshesTypes.h"
 #include "Rendering/Vulkan/MVulkanDevice.h"
 #include "Rendering/Vulkan/VulkanShaderTypes.h"
@@ -59,7 +61,7 @@ MVulkanAssetStore::~MVulkanAssetStore()
 
 TResult<FMeshRange> MVulkanAssetStore::AllocateMesh(TArrayView<const FMeshVertex> Vertices,
     TArrayView<const FMeshTangent> Tangents, TArrayView<const uint32> Indices, TArrayView<const FGpuMaterial> Materials,
-    TArrayView<const FMeshCluster> Clusters, TArrayView<const FMeshClusterGroup> Groups)
+    const FMeshData* Clustered)
 {
     FMeshRange Range;
     Range.Serial = NextMeshSerial++;
@@ -72,9 +74,9 @@ TResult<FMeshRange> MVulkanAssetStore::AllocateMesh(TArrayView<const FMeshVertex
     {
         Result = UploadMesh(Range, Vertices, Tangents, Indices, Materials);
     }
-    if (Result.IsOk() && !Clusters.IsEmpty())
+    if (Result.IsOk() && Clustered != nullptr)
     {
-        Result = UploadClusters(Range, Clusters, Groups);
+        Result = UploadClusters(Range, *Clustered);
     }
     if (Result.IsError())
     {
@@ -191,9 +193,11 @@ TResult<void> MVulkanAssetStore::UploadMesh(const FMeshRange& Range, TArrayView<
     return Device.Upload(Data, Copies);
 }
 
-TResult<void> MVulkanAssetStore::UploadClusters(
-    FMeshRange& Range, TArrayView<const FMeshCluster> Clusters, TArrayView<const FMeshClusterGroup> Groups)
+TResult<void> MVulkanAssetStore::UploadClusters(FMeshRange& Range, const FMeshData& Data)
 {
+    const TArray<FMeshCluster>& Clusters = Data.Clusters;
+    const TArray<FMeshClusterGroup>& Groups = Data.ClusterGroups;
+
     // The shaders count clusters and groups within their section, those of a section lie in a row
     TMap<int32, int32> FirstClusters;
     TMap<int32, int32> FirstGroups;
@@ -209,13 +213,16 @@ TResult<void> MVulkanAssetStore::UploadClusters(
     TArray<FGpuClusterGroup> GroupRecords;
     Records.Reserve(Clusters.Num());
     GroupRecords.Reserve(Groups.Num());
-    for (const FMeshClusterGroup& Group : Groups)
+    const TArray<float> LaterErrors = FMeshDetail::GetLaterErrors(Data);
+    for (int32 Index = 0; Index < Groups.Num(); ++Index)
     {
+        const FMeshClusterGroup& Group = Groups[Index];
         FGpuClusterGroup Record;
         Record.Center = Group.Center;
         Record.Radius = Group.Radius;
         Record.Error = Group.Error;
         Record.FirstCluster = static_cast<uint32>(Group.FirstCluster - FirstClusters.FindChecked(Group.Section));
+        Record.LaterError = LaterErrors[Index];
         GroupRecords.Add(Record);
     }
     for (const FMeshCluster& Cluster : Clusters)
@@ -239,18 +246,33 @@ TResult<void> MVulkanAssetStore::UploadClusters(
         }
         Records.Add(Record);
     }
+    TArray<FGpuClusterBlock> BlockRecords;
+    for (const FMeshClusterBlock& Block : FMeshDetail::GetClusterBlocks(Data))
+    {
+        FGpuClusterBlock Record;
+        Record.Center = Block.Center;
+        Record.Radius = Block.Radius;
+        Record.DetailCenter = Block.DetailCenter;
+        Record.DetailRadius = Block.DetailRadius;
+        Record.MostError = Block.MostError;
+        Record.LeastError = Block.LeastError;
+        BlockRecords.Add(Record);
+    }
     const uint64 ClusterBytes = static_cast<uint64>(Records.Num()) * sizeof(FGpuCluster);
     const uint64 GroupBytes = static_cast<uint64>(GroupRecords.Num()) * sizeof(FGpuClusterGroup);
+    const uint64 BlockBytes = static_cast<uint64>(BlockRecords.Num()) * sizeof(FGpuClusterBlock);
     TArray<uint8> Bytes;
     Bytes.Append(reinterpret_cast<const uint8*>(Records.GetData()), static_cast<int32>(ClusterBytes));
     Bytes.Append(reinterpret_cast<const uint8*>(GroupRecords.GetData()), static_cast<int32>(GroupBytes));
+    Bytes.Append(reinterpret_cast<const uint8*>(BlockRecords.GetData()), static_cast<int32>(BlockBytes));
     TResult<TUniquePtr<FVulkanBuffer>> Buffer = Device.CreateBuffer(
-        ClusterBytes + GroupBytes, VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, false, "Mesh clusters");
+        ClusterBytes + GroupBytes + BlockBytes, VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, false, "Mesh clusters");
     ENGINE_RETURN_IF_ERROR(Buffer);
     TUniquePtr<FVulkanBuffer> Made = Buffer.StealValue();
     ENGINE_RETURN_IF_ERROR(Device.Upload(*Made, Bytes, 0));
     Range.Clusters = Made->Address;
     Range.ClusterGroups = Made->Address + ClusterBytes;
+    Range.ClusterBlocks = Range.ClusterGroups + GroupBytes;
     ClusterBuffers.Add(Range.Serial, MoveTemp(Made));
     return {};
 }

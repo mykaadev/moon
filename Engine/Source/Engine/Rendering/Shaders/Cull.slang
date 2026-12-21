@@ -79,8 +79,11 @@ uint FindSeen(FOcclusion* Occlusion, FSection Section, float4 Sphere)
     return Occlusion.LastSeen[Section.Primitive] == 0 ? SeenNewly : SeenAgain;
 }
 
-// How many of Batch's clusters View may show of Primitive: the first ones, as those whose simpler copy is
-// good enough even at the nearest point of the mesh come last
+// Up to this many blocks of a mesh go to the cluster culling at once: a test of their own would cost more
+static const uint FewBlocks = 2;
+
+// How many of Batch's clusters View may show of Primitive: the first ones, as those whose simpler copy is good enough
+// even at the nearest point of the mesh come last
 uint CountClusters(FCullView View, FPrimitive Primitive, FBatchDraw Batch)
 {
     if (Batch.GroupCount == 0)
@@ -94,7 +97,7 @@ uint CountClusters(FCullView View, FPrimitive Primitive, FBatchDraw Batch)
     while (Low < High)
     {
         const uint Middle = (Low + High) / 2;
-        if (Batch.Groups[Middle].Error > Allowed)
+        if (Batch.Groups[Middle].LaterError > Allowed)
         {
             Low = Middle + 1;
         }
@@ -112,38 +115,40 @@ bool AddTasks(uint View, uint Target, FBatchDraw Batch, uint Index, uint Cluster
 {
     FClusterWork* Work = Constants.Clusters;
     const uint Bin = Constants.Commands[Target * Constants.BatchCount + Batch.Draw].Bin;
+    const uint BlockCount = (ClusterCount + BlockSize - 1) / BlockSize;
     const uint MostShown = min(ClusterCount, Batch.MostShown);
     uint Before;
     InterlockedAdd(Work.Bins[Bin].Reserved, MostShown, Before);
     bool bFits = Before + MostShown <= Work.Bins[Bin].Capacity;
     if (bFits)
     {
-        const uint TaskCount = (ClusterCount + 63) / 64;
-        InterlockedAdd(Work.Dispatch->Reserved, TaskCount, Before);
-        bFits = Before + TaskCount <= Work.TaskCapacity;
-
-        // Places taken at the end of a full list get empty tasks
-        const uint End = min(Before + TaskCount, Work.TaskCapacity);
-        for (uint Place = Before; Place < End; ++Place)
-        {
-            FClusterTask Task;
-            Task.Section = Index;
-            Task.FirstCluster = (Place - Before) * 64;
-            Task.Count = bFits ? min(ClusterCount - Task.FirstCluster, 64u) : 0;
-            Task.Views = View | (Target << 16);
-            Work.Tasks[Place] = Task;
-        }
-        if (Before < End)
-        {
-            InterlockedMax(Work.Dispatch->GroupsX, min(End, MostGroupsAcross));
-            InterlockedMax(Work.Dispatch->GroupsY, (End + MostGroupsAcross - 1) / MostGroupsAcross);
-        }
+        // Every block could need a task, so the tasks that the test of blocks adds always fit
+        InterlockedAdd(Work.Dispatch->Asked, BlockCount, Before);
+        bFits = Before + BlockCount <= Work.TaskCapacity;
     }
-    if (!bFits && Constants.Counts != nullptr)
+    if (!bFits)
     {
-        InterlockedAdd(Constants.Counts->ClustersFull, 1);
+        if (Constants.Counts != nullptr)
+        {
+            InterlockedAdd(Constants.Counts->ClustersFull, 1);
+        }
+        return false;
     }
-    return bFits;
+    const bool bBlocks = BlockCount > FewBlocks;
+    const uint Total = bBlocks ? BlockCount : ClusterCount;
+    const uint TaskCount = (Total + 63) / 64;
+    FClusterTask* Tasks = bBlocks ? Work.BlockTasks : Work.Tasks;
+    const uint First = TakeTasks(bBlocks ? Work.BlockDispatch : Work.Dispatch, TaskCount);
+    for (uint Place = 0; Place < TaskCount; ++Place)
+    {
+        FClusterTask Task;
+        Task.Section = Index;
+        Task.First = Place * 64;
+        Task.Count = min(Total - Task.First, 64u);
+        Task.Views = View | (Target << 16);
+        Tasks[First + Place] = Task;
+    }
+    return true;
 }
 
 // Adds section Index to draw Draw of view ViewIndex; true for the first instance

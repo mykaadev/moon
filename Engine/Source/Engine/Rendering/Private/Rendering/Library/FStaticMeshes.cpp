@@ -1,6 +1,7 @@
 #include "Rendering/Library/FStaticMeshes.h"
 
 #include "Meshes/Data/FMeshData.h"
+#include "Meshes/Library/FMeshDetail.h"
 #include "Meshes/Library/FMeshes.h"
 #include "Rendering/MStaticMesh.h"
 #include "Rendering/MTexture.h"
@@ -19,7 +20,7 @@ TResult<void> FStaticMeshes::Fill(MStaticMesh& Mesh, const FMeshData& Data, TArr
         ? TArrayView<const FMeshTangent>(Data.Tangents)
         : TArrayView<const FMeshTangent>();
     TResult<FMeshRange> Range = Mesh.Store->AllocateMesh(
-        Data.Vertices, Tangents, Data.Indices, Materials, Data.Clusters, Data.ClusterGroups);
+        Data.Vertices, Tangents, Data.Indices, Materials, Data.Clusters.IsEmpty() ? nullptr : &Data);
     if (Range.IsError())
     {
         return MakeError("Cannot place the mesh '{}' in GPU memory: {}", Name, Range.GetError().Message);
@@ -75,7 +76,7 @@ TArray<int32> FStaticMeshes::GetDrawnLevels(const FMeshData& Data, FStringView N
 TArray<FGpuMaterial> FStaticMeshes::AddSections(const FMeshData& Data, const TArray<int32>& Levels,
     TArrayView<const uint32> ImageTextures, const FFindAssetTexture& FindAssetTexture, MStaticMesh& Mesh)
 {
-    // The clusters of a section lie side by side, and so do their groups
+    // The clusters of a section lie side by side, and so do their groups and blocks
     TArray<MStaticMesh::FSection> Cut;
     Cut.SetNum(Data.Sections.Num());
     for (int32 Index = 0; Index < Data.Clusters.Num(); ++Index)
@@ -85,16 +86,24 @@ TArray<FGpuMaterial> FStaticMeshes::AddSections(const FMeshData& Data, const TAr
         ++Section.ClusterCount;
         Section.MostShown += Data.Clusters[Index].Level == 0 ? 1 : 0;
     }
-    for (int32 Index = 0; Index < Data.ClusterGroups.Num(); ++Index)
+    for (int32 Index = Data.ClusterGroups.Num() - 1; Index >= 0; --Index)
     {
-        // The first group strays most, so its sphere is about the largest; it grows until it holds the others
-        const FMeshClusterGroup& Group = Data.ClusterGroups[Index];
-        MStaticMesh::FSection& Section = Cut[Group.Section];
-        Section.FirstGroup = Section.GroupCount == 0 ? Index : Section.FirstGroup;
-        Section.DetailCenter = Section.GroupCount == 0 ? Group.Center : Section.DetailCenter;
-        Section.DetailRadius =
-            FMath::Max(Section.DetailRadius, (Group.Center - Section.DetailCenter).Length() + Group.Radius);
+        MStaticMesh::FSection& Section = Cut[Data.ClusterGroups[Index].Section];
+        Section.FirstGroup = Index;
         ++Section.GroupCount;
+    }
+    const TArray<FMeshClusterBlock> Blocks = FMeshDetail::GetClusterBlocks(Data);
+    for (int32 Index = 0; Index < Blocks.Num(); ++Index)
+    {
+        const FMeshClusterBlock& Block = Blocks[Index];
+        MStaticMesh::FSection& Section = Cut[Block.Section];
+        if (Block.FirstCluster == Section.FirstCluster)
+        {
+            Section.FirstBlock = Index;
+            Section.DetailCenter = Block.DetailCenter;
+            Section.DetailRadius = Block.DetailRadius;
+        }
+        FMeshDetail::Enclose(Section.DetailCenter, Section.DetailRadius, Block.DetailCenter, Block.DetailRadius);
     }
     Mesh.bClusterLevels = !Data.ClusterGroups.IsEmpty();
 

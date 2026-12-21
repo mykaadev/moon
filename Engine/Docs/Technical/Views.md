@@ -31,7 +31,7 @@ A Shipping build has no view modes.
 | Why is this too dark or too bright? | `exposure`, `probe` |
 | Why does this shadow look bad? | `cascades` |
 | Why is the frame slow? | `complexity`, `draws`, `lod`, `occlusion` |
-| Does this mesh draw in clusters, and which of them does the engine skip? | `clusters`, `clustercull` |
+| Does this mesh draw in clusters, and which of them does the engine skip? | `clusters`, `clusterblocks`, `clustercull` |
 | How exact is the shape of this far mesh? | `lod`, `loderror` |
 | Is this texture too large? | `mips`, `textures` |
 | Why does something change each frame? | `moved`, `uploaded`, `shadow.regions` |
@@ -175,6 +175,8 @@ The blocks that you see are the cells of the light grid. See [Inside the Rendere
 These modes show the parts that a mesh with [Selene](Selene.md) is cut into.
 
 `show clusters` gives one color to each cluster. A mesh that draws whole is gray.
+
+`show clusterblocks` gives one color to each block of 64 clusters. The engine tests a block first, and its clusters only when the block can show. So a block should be one patch of the mesh, not many small spots.
 
 `show clustercull` shows what the engine does with each cluster. It draws the skipped clusters too, so you can see them.
 

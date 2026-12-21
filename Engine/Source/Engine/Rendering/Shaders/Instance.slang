@@ -86,13 +86,33 @@ public struct FClusterGroup
     // How far their simpler copy strays from the full mesh, in centimeters
     public float Error;
 
-    // The first of them among their section's clusters
-    public uint FirstCluster;
-
     // The level of detail of their simpler copy
     public uint Level;
-    public uint Unused;
+
+    // The first of them among their section's clusters, and the most error of this group and all after it
+    public uint FirstCluster;
+    public float LaterError;
 };
+
+// Up to BlockSize clusters of one section side by side, skipped by one test when none of them can show
+public struct FClusterBlock
+{
+    // The sphere around its clusters, in the mesh's own space
+    public float3 Center;
+    public float Radius;
+
+    // The sphere whose distance decides for the levels of its clusters
+    public float3 DetailCenter;
+    public float DetailRadius;
+
+    // The most error of what is simpler than its clusters, and the least of the clusters themselves
+    public float MostError;
+    public float LeastError;
+    public uint2 Unused;
+};
+
+// How many clusters each block has, but the last of a section
+public static const uint BlockSize = 64;
 
 // The group of a cluster of the full mesh, and the group that takes the place of the simplest ones
 public static const uint NoGroup = 0xFFFFFFFFu;
@@ -128,10 +148,11 @@ public struct FBatchDraw
     // The most of them that one view can show: those of the full mesh
     public uint MostShown;
 
-    // The groups of its clusters, the one that strays most first
+
+    // The groups and the blocks of its clusters, and how many groups
     public uint GroupCount;
     public FClusterGroup* Groups;
-    public uint2 Unused;
+    public FClusterBlock* Blocks;
 
     // The sphere around the spheres of all its groups, in the mesh's own space
     public float3 DetailCenter;

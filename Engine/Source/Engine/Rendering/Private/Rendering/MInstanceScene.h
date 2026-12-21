@@ -91,8 +91,9 @@ public: // Types
         /** The most of its clusters that one view can show: those of the full mesh */
         uint32 MostShown = 0;
 
-        /** Where the groups of its clusters are in GPU memory, and how many; 0 when they have no simpler ones */
+        /** Where the groups and the blocks of its clusters are in GPU memory, and how many groups */
         uint64 Groups = 0;
+        uint64 Blocks = 0;
         uint32 GroupCount = 0;
 
         /** The sphere around the spheres of all its groups, in the mesh's own space */

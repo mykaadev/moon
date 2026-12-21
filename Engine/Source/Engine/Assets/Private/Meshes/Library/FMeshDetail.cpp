@@ -39,3 +39,72 @@ bool FMeshDetail::IsClusterShown(const FMeshData& Data, int32 Cluster, const FDe
     const FMeshCluster& Shown = Data.Clusters[Cluster];
     return (Shown.Group == -1 || IsSimpler(Shown.Group)) && (Shown.Parent == -1 || !IsSimpler(Shown.Parent));
 }
+
+TArray<FMeshClusterBlock> FMeshDetail::GetClusterBlocks(const FMeshData& Data)
+{
+    TArray<FMeshClusterBlock> Blocks;
+    for (int32 Index = 0; Index < Data.Clusters.Num(); ++Index)
+    {
+        // The sphere of the group a cluster is in holds that of the group it was made from
+        const FMeshCluster& Cluster = Data.Clusters[Index];
+        const int32 Group = Cluster.Parent != -1 ? Cluster.Parent : Cluster.Group;
+        const FVector DetailCenter = Group != -1 ? Data.ClusterGroups[Group].Center : Cluster.Center;
+        const float DetailRadius = Group != -1 ? Data.ClusterGroups[Group].Radius : Cluster.Radius;
+        if (Blocks.IsEmpty() || Blocks.Last().Section != Cluster.Section || Blocks.Last().ClusterCount == BlockSize)
+        {
+            FMeshClusterBlock Added;
+            Added.Section = Cluster.Section;
+            Added.FirstCluster = Index;
+            Added.Center = Cluster.Center;
+            Added.Radius = Cluster.Radius;
+            Added.DetailCenter = DetailCenter;
+            Added.DetailRadius = DetailRadius;
+            Added.LeastError = FMath::MaxFloat;
+            Blocks.Add(Added);
+        }
+        FMeshClusterBlock& Block = Blocks.Last();
+        ++Block.ClusterCount;
+        Enclose(Block.Center, Block.Radius, Cluster.Center, Cluster.Radius);
+        Enclose(Block.DetailCenter, Block.DetailRadius, DetailCenter, DetailRadius);
+        const float Simpler = Cluster.Parent != -1 ? Data.ClusterGroups[Cluster.Parent].Error : FMath::MaxFloat;
+        const float Own = Cluster.Group != -1 ? Data.ClusterGroups[Cluster.Group].Error : 0.0f;
+        Block.MostError = FMath::Max(Block.MostError, Simpler);
+        Block.LeastError = FMath::Min(Block.LeastError, Own);
+    }
+    return Blocks;
+}
+
+TArray<float> FMeshDetail::GetLaterErrors(const FMeshData& Data)
+{
+    TArray<float> Errors;
+    Errors.SetNum(Data.ClusterGroups.Num());
+    for (int32 Index = Errors.Num() - 1; Index >= 0; --Index)
+    {
+        const FMeshClusterGroup& Group = Data.ClusterGroups[Index];
+        const bool bLast = Index + 1 == Errors.Num() || Data.ClusterGroups[Index + 1].Section != Group.Section;
+        Errors[Index] = bLast ? Group.Error : FMath::Max(Group.Error, Errors[Index + 1]);
+    }
+    return Errors;
+}
+
+bool FMeshDetail::MayShowBlock(const FMeshClusterBlock& Block, const FDetailView& View)
+{
+    // The near side of the sphere allows least, its far side most
+    const float Farthest = (Block.DetailCenter - View.Eye).Length() + Block.DetailRadius;
+    const float Least = View.GetAllowedError(Block.DetailCenter, Block.DetailRadius);
+    const float Most = View.Base + View.PerDistance * Farthest;
+    return Block.MostError > Least * (1.0f - ErrorMargin) && Block.LeastError <= Most * (1.0f + ErrorMargin);
+}
+
+void FMeshDetail::Enclose(FVector& Center, float& Radius, const FVector& Other, float OtherRadius)
+{
+    // From the far side of one to the far side of the other
+    const FVector Way = Other - Center;
+    const float Distance = Way.Length();
+    if (Distance + OtherRadius > Radius)
+    {
+        const float Whole = FMath::Max((Distance + OtherRadius + Radius) * 0.5f, OtherRadius);
+        Center += Distance > 0.0f ? Way * ((Whole - Radius) / Distance) : FVector::Zero();
+        Radius = Whole * SphereMargin;
+    }
+}

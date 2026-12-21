@@ -336,10 +336,11 @@ struct FBatchDraw final
     /** The most of them that one view can show */
     uint32 MostShown = 0;
 
-    /** How many groups its clusters have, and where they are, the one that strays most first */
+
+    /** How many groups its clusters have, and where the groups and the blocks are */
     uint32 GroupCount = 0;
     VkDeviceAddress Groups = 0;
-    uint32 Unused[2] = {};
+    VkDeviceAddress Blocks = 0;
 
     /** The sphere around the spheres of all its groups, in the mesh's own space */
     FVector DetailCenter;
@@ -442,19 +443,39 @@ struct FGpuClusterGroup final
     /** How far their simpler copy strays from the full mesh, in centimeters */
     float Error = 0.0f;
 
-    /** The first of them among their section's clusters, and the level of detail of their simpler copy */
-    uint32 FirstCluster = 0;
+    /** The level of detail of their simpler copy */
     uint32 Level = 0;
-    uint32 Unused = 0;
+
+    /** The first of them among their section's clusters, and the most error of this group and all after it */
+    uint32 FirstCluster = 0;
+    float LaterError = 0.0f;
 };
 static_assert(sizeof(FGpuClusterGroup) == 32, "The culling shader reads 32 bytes per group of clusters");
 
-// Up to ClustersPerTask clusters of one section for one view to test; the GPU alone writes and reads them
+// Clusters of one section side by side, skipped by one test when none of them can show
+struct FGpuClusterBlock final
+{
+    /** The sphere around its clusters, in the mesh's own space */
+    FVector Center;
+    float Radius = 0.0f;
+
+    /** The sphere whose distance decides for the levels of its clusters */
+    FVector DetailCenter;
+    float DetailRadius = 0.0f;
+
+    /** The errors that decide for its clusters' levels, as FMeshClusterBlock has them */
+    float MostError = 0.0f;
+    float LeastError = 0.0f;
+    uint32 Unused[2] = {};
+};
+static_assert(sizeof(FGpuClusterBlock) == 48, "The culling shader reads 48 bytes per block of clusters");
+
+// Up to ClustersPerTask clusters, or blocks of clusters, of one section for one view to test; the GPU alone writes and reads them
 struct FClusterTask final
 {
-    /** The section, its first cluster to test, how many, and the views it is culled for and drawn into */
+    /** The section, its first cluster or block to test, how many, and the views it is culled for and drawn into */
     uint32 Section = 0;
-    uint32 FirstCluster = 0;
+    uint32 First = 0;
     uint32 Count = 0;
     uint32 Views = 0;
 };
@@ -471,14 +492,15 @@ struct FClusterBin final
     uint32 Count = 0;
 };
 
-// How many groups of cluster culling to start, as indirect dispatch reads it
+// How many groups of a culling shader to start, as indirect dispatch reads it
 struct FClusterDispatch final
 {
-    /** The groups each way, and how many tasks were asked for */
+    /** The groups each way, how many tasks they have, and how many all meshes could need, which must fit */
     uint32 GroupsX = 0;
     uint32 GroupsY = 1;
     uint32 GroupsZ = 1;
-    uint32 Reserved = 0;
+    uint32 Used = 0;
+    uint32 Asked = 0;
 };
 
 // One indirect indexed draw of one cluster, or of several that follow each other
@@ -496,9 +518,13 @@ static_assert(sizeof(FClusterDraw) == sizeof(VkDrawIndexedIndirectCommand), "Ind
 // What the culling of clusters reads and writes in one frame of one view
 struct FClusterWork final
 {
-    /** Where the tasks, their dispatch, the bins and the cluster draws are */
+    /** Where the tasks that test clusters and those that test blocks are, each with its dispatch */
     VkDeviceAddress Tasks = 0;
     VkDeviceAddress Dispatch = 0;
+    VkDeviceAddress BlockTasks = 0;
+    VkDeviceAddress BlockDispatch = 0;
+
+    /** Where the bins and the cluster draws are */
     VkDeviceAddress Bins = 0;
     VkDeviceAddress Draws = 0;
 
@@ -524,7 +550,7 @@ struct FClusterWork final
     float PixelPerDistance = 0.0f;
 };
 
-// What the cluster culling shader gets
+// What the shaders that cull clusters and blocks of clusters get
 struct FClusterCullConstants final
 {
     /** Where the primitives, the sections, the draws of whole meshes, the visible lists and the views are */
@@ -598,6 +624,10 @@ struct FCullCounts final
 
     /** The sections drawn whole because the lists of clusters were full */
     uint32 ClustersFull = 0;
+
+    /** The clusters tested one by one for every view, and the blocks tested before them */
+    uint32 ClustersTested = 0;
+    uint32 BlocksTested = 0;
 };
 
 // What the tonemap shader gets

@@ -59,6 +59,9 @@ public static const uint DebugClusterCull = 17;
 // How far each pixel's level of detail strays from the full mesh, in pixels
 public static const uint DebugLodError = 18;
 
+// Each block of clusters, which culling can skip as one, in a color of its own
+public static const uint DebugClusterBlocks = 19;
+
 // The cluster of a pixel whose mesh is drawn whole
 public static const uint NoCluster = 0xFFFFFFFFu;
 
@@ -197,6 +200,8 @@ public float3 DebugColor(uint Mode, FDebugPixel Pixel, float4 Ramp[8])
         return (Pixel.Cluster == NoCluster ? NoValue : HashColor(Pixel.Cluster + Pixel.Draw * 7919)) * Pixel.Shade;
     case DebugClusterCull:
         return (Pixel.Cluster == NoCluster ? NoValue : Ramp[Pixel.ClusterReason].rgb) * Pixel.Shade;
+    case DebugClusterBlocks:
+        return (Pixel.Cluster == NoCluster ? NoValue : HashColor(Pixel.Cluster / 64 + Pixel.Draw * 7919)) * Pixel.Shade;
     case DebugLodError:
         return LodErrorColor(Pixel.LodError, Ramp) * Pixel.Shade;
     default:

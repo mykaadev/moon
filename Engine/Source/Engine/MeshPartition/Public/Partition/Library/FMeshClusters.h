@@ -56,6 +56,9 @@ private: // Functions
     /** Adds the clusters of Triangles, halved along their longest side until they are small enough */
     static void SplitLarge(FMeshClusterSet& Set, const FMeshData& Data, TArray<int32> Triangles, int32 MaxTriangles);
 
+    /** Sorts Group among those with centers from Min to Max: those that stray most first, then by place */
+    [[nodiscard]] static uint64 GetOrderKey(const FMeshClusterGroup& Group, const FVector& Min, const FVector& Max);
+
     /** Fills Data's clusters and groups from Set and Groups, sorted for drawing, and its indices in their order */
     static void PutInOrder(FMeshData& Data, const FMeshClusterSet& Set, TArrayView<const FMeshClusterGroup> Groups);
 
@@ -77,4 +80,11 @@ private: // Functions
 
     /** Adds a simpler level of detail of Mesh made from its last one; false when it would save too little */
     [[nodiscard]] static bool AddLevel(FMeshData& Mesh, int32 Level);
+
+private: // Variables
+    /** Into how many steps, as a power of 2, the longest side of a mesh is cut to sort groups by their place */
+    static constexpr int32 PlaceBits = 10;
+
+    /** How often an error is doubled or halved from 1 centimeter at most when groups are sorted by it */
+    static constexpr float MostDoublings = 100.0f;
 };

@@ -94,9 +94,13 @@ struct FVulkanViewState final
     /** By cluster of each placed mesh, a bit for whether the camera saw it; swapped with Seen */
     TUniquePtr<FVulkanBuffer> SeenClusters[2];
 
-    /** What the GPU culls clusters with: tasks, how many, the draws made, and what a debug view shows of them */
+    /** What the GPU culls blocks of clusters with, then clusters: tasks and how many */
+    TUniquePtr<FVulkanBuffer> BlockTasks;
+    TUniquePtr<FVulkanBuffer> BlockDispatch;
     TUniquePtr<FVulkanBuffer> ClusterTasks;
     TUniquePtr<FVulkanBuffer> ClusterDispatch;
+
+    /** The draws of clusters that culling makes, and what a debug view shows of them */
     TUniquePtr<FVulkanBuffer> ClusterDraws;
     TUniquePtr<FVulkanBuffer> ClusterShown;
 

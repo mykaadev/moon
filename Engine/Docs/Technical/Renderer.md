@@ -90,7 +90,7 @@ Occlusion culling then skips the meshes that are behind other meshes. It works i
 2. It makes a depth pyramid: a chain of smaller depth images, which each keep the farthest depth.
 3. It tests all other meshes against the pyramid, and draws the ones that are visible.
 
-A mesh with [Selene](Selene.md) on is culled in small parts, its clusters, with the same tests. A second compute shader, `ClusterCull`, does this after `Cull`.
+A mesh with [Selene](Selene.md) on is culled in small parts, its clusters, with the same tests. Two more compute shaders do this after `Cull`: `BlockCull` tests blocks of 64 clusters, and `ClusterCull` the clusters of the blocks that are left.
 
 ## How point and spot lights work
 

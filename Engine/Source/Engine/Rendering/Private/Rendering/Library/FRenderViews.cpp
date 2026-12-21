@@ -181,6 +181,10 @@ void FRenderViews::RegisterViews(MRegistries& Registries)
     Clusters.bNoValue = true;
     AddMode(Registries, MoveTemp(Clusters));
 
+    FRenderViewDesc Blocks("clusterblocks", "Cluster Blocks", ESceneViewMode::ClusterBlocks);
+    Blocks.bNoValue = true;
+    AddMode(Registries, MoveTemp(Blocks));
+
     FRenderViewDesc ClusterCull("clustercull", "Cluster Culling", ESceneViewMode::ClusterCull);
     ClusterCull.Ramp = ClusterCullRamp;
     ClusterCull.Labels = ClusterCullLabels;

@@ -233,18 +233,76 @@ TEST_CASE("The error of clusters is about the distance that they stray from the 
 
 TEST_CASE("The clusters a far view shows come first among those of their section")
 {
-    // The GPU looks only at the clusters before the first group that is good enough for the whole mesh
     FMeshData Ring = FClusterLevelTest::MakeRing(192, 96, 3);
     FMeshClusters::Cut(Ring);
     for (int32 Index = 1; Index < Ring.ClusterGroups.Num(); ++Index)
     {
+        // Groups that stray about as much are sorted by place, so one may stray up to twice as much as one before it
         const FMeshClusterGroup& Last = Ring.ClusterGroups[Index - 1];
         const FMeshClusterGroup& Group = Ring.ClusterGroups[Index];
-        CHECK((Group.Section > Last.Section || Group.Error <= Last.Error));
+        CHECK((Group.Section > Last.Section || Group.Error < Last.Error * 2.0f));
         CHECK((Group.Section > Last.Section || Group.FirstCluster == Last.FirstCluster + Last.ClusterCount));
     }
     for (int32 Index = 1; Index < Ring.Clusters.Num(); ++Index)
     {
         CHECK(Ring.Clusters[Index].Section >= Ring.Clusters[Index - 1].Section);
     }
+}
+
+TEST_CASE("A block of clusters is skipped only when none of them shows")
+{
+    FMeshData Ring = FClusterLevelTest::MakeRing(384, 192, 2);
+    FMeshClusters::Cut(Ring);
+    const TArray<FMeshClusterBlock> Blocks = FMeshDetail::GetClusterBlocks(Ring);
+
+    // Every cluster is in one block, inside of its sphere
+    int32 Next = 0;
+    FVector Center = Blocks[0].DetailCenter;
+    float Radius = Blocks[0].DetailRadius;
+    for (const FMeshClusterBlock& Block : Blocks)
+    {
+        FMeshDetail::Enclose(Center, Radius, Block.DetailCenter, Block.DetailRadius);
+        CHECK(Block.FirstCluster == Next);
+        CHECK((Block.ClusterCount > 0 && Block.ClusterCount <= FMeshDetail::BlockSize));
+        Next += Block.ClusterCount;
+        for (int32 Index = Block.FirstCluster; Index < Next; ++Index)
+        {
+            const FMeshCluster& Cluster = Ring.Clusters[Index];
+            CHECK(Cluster.Section == Block.Section);
+            CHECK((Cluster.Center - Block.Center).Length() + Cluster.Radius <= Block.Radius * 1.0001f);
+        }
+    }
+    CHECK(Next == Ring.Clusters.Num());
+
+    // From close by to far away, what the test of blocks skips shows nothing, and it skips a good part. The errors
+    // of the groups tell where the clusters that show end
+    const TArray<float> LaterErrors = FMeshDetail::GetLaterErrors(Ring);
+    int32 Tested = 0;
+    int32 Skipped = 0;
+    for (int32 Step = 0; Step < 40; ++Step)
+    {
+        const float Distance = 300.0f * FMath::Pow(1.2f, static_cast<float>(Step));
+        const FVector Way(FMath::Cos(static_cast<float>(Step)), FMath::Sin(static_cast<float>(Step)), 0.3f);
+        const FDetailView View = FDetailView::Perspective(Way * Distance, 0.0016f, 1.0f);
+        for (const FMeshClusterBlock& Block : Blocks)
+        {
+            const bool bMayShow = FMeshDetail::MayShowBlock(Block, View);
+            Tested += 1;
+            Skipped += bMayShow ? 0 : 1;
+            for (int32 Index = Block.FirstCluster; Index < Block.FirstCluster + Block.ClusterCount; ++Index)
+            {
+                const bool bShown = FMeshDetail::IsClusterShown(Ring, Index, View);
+                CHECK((!bShown || bMayShow));
+            }
+        }
+        for (int32 Index = 0; Index < Ring.ClusterGroups.Num(); ++Index)
+        {
+            const FMeshClusterGroup& Group = Ring.ClusterGroups[Index];
+            if (LaterErrors[Index] <= View.GetAllowedError(Center, Radius))
+            {
+                CHECK(!FMeshDetail::IsClusterShown(Ring, Group.FirstCluster, View));
+            }
+        }
+    }
+    CHECK(Skipped > Tested / 3);
 }

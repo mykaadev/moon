@@ -31,14 +31,14 @@ FMeshData MRockMaker::MakeRock(int32 Side)
     const int32 Corners = Side + 1;
     for (int32 Index = 0; Index < 6 * Corners * Corners; ++Index)
     {
-        // A point on a side of a cube, moved onto the ball; tangents spread the points evenly
+        // A point on a side of a cube, moved onto the ball; tangents spread the points evenly. Where two sides meet,
+        // both must get the same numbers to the last bit, or the rock would come apart there when it gets simpler
         const int32 Face = Index / (Corners * Corners);
-        const float U = FMath::Tan((static_cast<float>(Index % Corners) / static_cast<float>(Side) - 0.5f) * FMath::Pi * 0.5f);
-        const float V = FMath::Tan(
-            (static_cast<float>(Index / Corners % Corners) / static_cast<float>(Side) - 0.5f) * FMath::Pi * 0.5f);
+        const float U = GetSpread(Index % Corners, Side);
+        const float V = GetSpread(Index / Corners % Corners, Side);
         const float Out = Face % 2 == 0 ? 1.0f : -1.0f;
         const FVector Places[] = {FVector(Out, U * Out, V), FVector(V, Out, U * Out), FVector(U * Out, V, Out)};
-        const FVector Way = Places[Face / 2].GetSafeNormal();
+        const FVector Way = Places[Face / 2] / FMath::Sqrt(1.0f + (U * U + V * V));
 
         // The surface's slope, from two points close by
         const FVector First = FVector::CrossProduct(FMath::Abs(Way.Z) < 0.9f ? FVector::Up() : FVector(1.0f, 0.0f, 0.0f), Way).GetSafeNormal();
@@ -66,6 +66,16 @@ FMeshData MRockMaker::MakeRock(int32 Side)
     Stone.Roughness = 0.9f;
     Data.Materials.Add(Stone);
     return Data;
+}
+
+float MRockMaker::GetSpread(int32 Index, int32 Side)
+{
+    // Whole numbers first, so that both ends and both halves mirror each other exactly
+    if (Index == 0 || Index == Side)
+    {
+        return Index == 0 ? -1.0f : 1.0f;
+    }
+    return FMath::Tan(static_cast<float>(2 * Index - Side) / static_cast<float>(Side) * FMath::Pi * 0.25f);
 }
 
 FVector MRockMaker::GetSurface(const FVector& Way)

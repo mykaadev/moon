@@ -176,6 +176,8 @@ void FVulkanCulling::ReadCounts(MVulkanDevice& Device, TArrayView<FVulkanViewSlo
     uint64 ClustersFacingAway = 0;
     uint64 ClustersHidden = 0;
     uint64 ClustersFull = 0;
+    uint64 ClustersTested = 0;
+    uint64 BlocksTested = 0;
     for (FVulkanViewSlot* const InFlight : Finished)
     {
         if (!InFlight->bCounted || !InFlight->VisibleCounts.IsValid())
@@ -197,6 +199,8 @@ void FVulkanCulling::ReadCounts(MVulkanDevice& Device, TArrayView<FVulkanViewSlo
         ClustersFacingAway += Counts.ClustersFacingAway;
         ClustersHidden += Counts.ClustersHidden;
         ClustersFull += Counts.ClustersFull;
+        ClustersTested += Counts.ClustersTested;
+        BlocksTested += Counts.BlocksTested;
         InFlight->bCounted = false;
         bCounted = true;
     }
@@ -213,6 +217,8 @@ void FVulkanCulling::ReadCounts(MVulkanDevice& Device, TArrayView<FVulkanViewSlo
         ENGINE_TRACE_COUNTER("Render.Clusters.FacingAway", ClustersFacingAway);
         ENGINE_TRACE_COUNTER("Render.Clusters.Hidden", ClustersHidden);
         ENGINE_TRACE_COUNTER("Render.Clusters.DrawnWhole", ClustersFull);
+        ENGINE_TRACE_COUNTER("Render.Clusters.Tested", ClustersTested);
+        ENGINE_TRACE_COUNTER("Render.Clusters.BlocksTested", BlocksTested);
     }
 #else
     (void)Device;

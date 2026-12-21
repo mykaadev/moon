@@ -60,6 +60,29 @@ struct FMeshClusterGroup final
     int32 Section = -1;
 };
 
+// Clusters of one section side by side in memory and mostly in space, so that one test can skip them all
+struct FMeshClusterBlock final
+{
+    /** The section, and the block's first cluster among the mesh's and how many follow each other */
+    int32 Section = -1;
+    int32 FirstCluster = 0;
+    int32 ClusterCount = 0;
+
+    /** The sphere around its clusters */
+    FVector Center;
+    float Radius = 0.0f;
+
+    /** The sphere around the spheres of the groups its clusters are in, whose distance decides for their levels */
+    FVector DetailCenter;
+    float DetailRadius = 0.0f;
+
+    /** The most error of what is simpler than its clusters: when a view allows this, none of them shows */
+    float MostError = 0.0f;
+
+    /** The least error of its clusters: when a view allows less, all are too simple */
+    float LeastError = 0.0f;
+};
+
 // The clusters of a mesh
 struct FMeshClusterSet final
 {

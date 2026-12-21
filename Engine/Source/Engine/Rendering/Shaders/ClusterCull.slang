@@ -5,36 +5,6 @@ import Common;
 import Culling;
 import Instance;
 
-struct FClusterCullConstants
-{
-    FPrimitive* Primitives;
-    FSection* Sections;
-
-    // The draws of whole meshes, which know the cluster bin of their run
-    FDrawCommand* Commands;
-    uint* Visible;
-    FCullView* Views;
-
-    // By batch: its clusters
-    FBatchDraw* Batches;
-
-    // Where culling counts what it lets through; null for no count
-    FCullCounts* Counts;
-
-    // What occlusion culling reads and writes; null without it
-    FOcclusion* Occlusion;
-    FClusterWork* Work;
-
-    // 0 to cull every view once; 1 and 2 for occlusion culling's passes
-    uint Pass;
-
-    // How many draws each view has
-    uint BatchCount;
-
-    // The eye, relative to the world's origin
-    float3 Eye;
-};
-
 [[vk::push_constant]]
 ConstantBuffer<FClusterCullConstants> Constants;
 
@@ -138,7 +108,7 @@ bool IsDrawn(FClusterTask Task, uint Local, out uint Reason)
     const FSection Section = Constants.Sections[Task.Section];
     const FPrimitive Primitive = Constants.Primitives[Section.Primitive];
     const FBatchDraw Batch = Constants.Batches[Section.Batch];
-    const uint Index = Task.FirstCluster + Local;
+    const uint Index = Task.First + Local;
     const FCluster Cluster = Batch.Clusters[Index];
     const FCullView View = Constants.Views[ViewIndex];
     if (!IsLevelShown(View, Primitive, Batch, Cluster))
@@ -205,7 +175,7 @@ void ClusterCullMain(uint3 Group : SV_GroupID, uint Local : SV_GroupIndex)
 
     // The last row of groups is seldom full
     FClusterTask Task = {};
-    if (TaskIndex < min(Work.Dispatch->Reserved, Work.TaskCapacity))
+    if (TaskIndex < min(Work.Dispatch->Used, Work.TaskCapacity))
     {
         Task = Work.Tasks[TaskIndex];
     }
@@ -215,8 +185,12 @@ void ClusterCullMain(uint3 Group : SV_GroupID, uint Local : SV_GroupIndex)
     {
         bDrawn = IsDrawn(Task, Local, Reason);
     }
+    if (Constants.Counts != nullptr && Local == 0)
+    {
+        InterlockedAdd(Constants.Counts->ClustersTested, Task.Count);
+    }
     const FBatchDraw Batch = Constants.Batches[Constants.Sections[Task.Section].Batch];
-    const uint Index = Task.FirstCluster + Local;
+    const uint Index = Task.First + Local;
     uint FirstIndex = 0;
     IndexEnds[Local] = 0xFFFFFFFFu;
     if (bDrawn)

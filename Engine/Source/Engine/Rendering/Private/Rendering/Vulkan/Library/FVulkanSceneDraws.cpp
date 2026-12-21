@@ -59,6 +59,7 @@ TArray<MInstanceScene::FBatch> FVulkanSceneDraws::WriteDraws(
             BatchDraw.MostShown = Batch.Run.MostShown;
             BatchDraw.Groups = Batch.Run.Groups;
             BatchDraw.GroupCount = Batch.Run.GroupCount;
+            BatchDraw.Blocks = Batch.Run.Blocks;
             BatchDraw.DetailCenter = Batch.Run.DetailCenter;
             BatchDraw.DetailRadius = Batch.Run.DetailRadius;
         }

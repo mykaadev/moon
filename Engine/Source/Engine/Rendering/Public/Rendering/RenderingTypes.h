@@ -86,6 +86,9 @@ enum class ESceneViewMode : uint8
 
     /** How many pixels each cluster or mesh strays from its full shape at the level of detail it draws */
     LodError,
+
+    /** Each block of clusters, which culling can skip as one, in a color of its own */
+    ClusterBlocks,
 };
 
 // The scene's light at one pixel of a view, read back from the GPU
