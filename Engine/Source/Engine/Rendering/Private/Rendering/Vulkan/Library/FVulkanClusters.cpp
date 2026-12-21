@@ -43,6 +43,7 @@ void FVulkanClusters::Plan(FVulkanScenePass& Pass, TArrayView<const MInstanceSce
     TArray<uint64> Asked;
     uint64 AllAsked = 0;
     uint64 Tasks = 0;
+    uint64 Singles = 0;
     for (int32 View = 0; View < ViewCount; ++View)
     {
         const bool bSecond = bSecondCamera && View == ViewCount - 1;
@@ -59,6 +60,7 @@ void FVulkanClusters::Plan(FVulkanScenePass& Pass, TArrayView<const MInstanceSce
                     const uint64 Count = static_cast<uint64>(Batches[Index].Count);
                     const uint32 Each = Batches[Index].Run.ClusterCount;
                     Clusters += Count * Batches[Index].Run.MostShown;
+                    Singles += bSecond ? 0 : Count * FMath::Min(Each, FewClusters);
                     Tasks += bSecond ? 0 : Count * ((Each + ClustersPerTask - 1) / ClustersPerTask);
                 }
             }
@@ -84,6 +86,9 @@ void FVulkanClusters::Plan(FVulkanScenePass& Pass, TArrayView<const MInstanceSce
         Plan.Bins.Add(Bin);
     }
     Plan.TaskCapacity = static_cast<uint32>(FMath::Min<uint64>(Tasks, MostTasks));
+
+    // Few meshes need that many, and those past the half become tasks
+    Plan.SingleCapacity = static_cast<uint32>(FMath::Min<uint64>(Singles / 2 + FewClusters, MostSingles));
 }
 
 VkDeviceAddress FVulkanClusters::Prepare(FVulkanScenePass& Pass)
@@ -108,6 +113,9 @@ VkDeviceAddress FVulkanClusters::Prepare(FVulkanScenePass& Pass)
     Device.ReserveBuffer(State.BlockTasks, (static_cast<uint64>(Plan.TaskCapacity) / 2 + 1) * sizeof(FClusterTask),
         Storage, false, "Cluster block tasks");
     Device.ReserveBuffer(State.BlockDispatch, sizeof(FClusterDispatch), Indirect, false, "Cluster block dispatch");
+    Device.ReserveBuffer(State.SingleClusters, static_cast<uint64>(Plan.SingleCapacity) * sizeof(FSingleCluster),
+        Storage, false, "Single clusters");
+    Device.ReserveBuffer(State.SingleDispatch, sizeof(FClusterDispatch), Indirect, false, "Single cluster dispatch");
     Device.ReserveBuffer(State.ClusterDraws, Draws * sizeof(FClusterDraw), Indirect, false, "Cluster draws");
     Device.ReserveBuffer(InFlight.ClusterBins, BinBytes, Indirect, true, "Cluster bins");
     Device.ReserveBuffer(InFlight.ClusterWork, sizeof(FClusterWork), Storage, true, "Cluster work");
@@ -123,6 +131,8 @@ VkDeviceAddress FVulkanClusters::Prepare(FVulkanScenePass& Pass)
     Work.Dispatch = State.ClusterDispatch->Address;
     Work.BlockTasks = State.BlockTasks->Address;
     Work.BlockDispatch = State.BlockDispatch->Address;
+    Work.Singles = State.SingleClusters->Address;
+    Work.SingleDispatch = State.SingleDispatch->Address;
     Work.Bins = InFlight.ClusterBins->Address;
     Work.Draws = State.ClusterDraws->Address;
     Work.Shown = IsShown(Pass) ? State.ClusterShown->Address : 0;
@@ -132,6 +142,7 @@ VkDeviceAddress FVulkanClusters::Prepare(FVulkanScenePass& Pass)
         Work.Seen = State.SeenClusters[1 - State.LastSeen]->Address;
     }
     Work.TaskCapacity = Plan.TaskCapacity;
+    Work.SingleCapacity = Plan.SingleCapacity;
     Work.FirstVisible = Plan.FirstVisible;
     Work.ShowCulled = Pass.Scene->View.ViewMode == ESceneViewMode::ClusterCull ? 1u : 0u;
     const FDetailView Pixel = FVulkanCulling::GetDetailView(*Pass.Scene, 1.0f);
@@ -176,16 +187,20 @@ void FVulkanClusters::ResetTasks(FVulkanScenePass& Pass)
     const FGpuAccess Emptied[] = {
         FGpuAccess(*State.ClusterDispatch, EGpuUse::TransferWrite),
         FGpuAccess(*State.BlockDispatch, EGpuUse::TransferWrite),
+        FGpuAccess(*State.SingleDispatch, EGpuUse::TransferWrite),
     };
     FVulkanBarriers::Use(Pass.Commands, Pass.Frame, Emptied);
     const FClusterDispatch Empty;
     vkCmdUpdateBuffer(Pass.Commands, State.ClusterDispatch->Buffer, 0, sizeof(Empty), &Empty);
     vkCmdUpdateBuffer(Pass.Commands, State.BlockDispatch->Buffer, 0, sizeof(Empty), &Empty);
+    vkCmdUpdateBuffer(Pass.Commands, State.SingleDispatch->Buffer, 0, sizeof(Empty), &Empty);
     const FGpuAccess Filled[] = {
         FGpuAccess(*State.ClusterDispatch, EGpuUse::ShaderWrite),
         FGpuAccess(*State.ClusterTasks, EGpuUse::ShaderWrite),
         FGpuAccess(*State.BlockDispatch, EGpuUse::ShaderWrite),
         FGpuAccess(*State.BlockTasks, EGpuUse::ShaderWrite),
+        FGpuAccess(*State.SingleDispatch, EGpuUse::ShaderWrite),
+        FGpuAccess(*State.SingleClusters, EGpuUse::ShaderWrite),
         FGpuAccess(*Pass.GetSlot().ClusterBins, EGpuUse::ShaderWrite),
     };
     FVulkanBarriers::Use(Pass.Commands, Pass.Frame, Filled);
@@ -251,8 +266,10 @@ void FVulkanClusters::Record(FVulkanScenePass& Pass, const FCullConstants& Cull)
     const MGpuZone Zone(*Pass.Frames, Pass.Commands, "GPU.Culling.Clusters");
     RecordBlocks(Pass, Cull);
 
-    // The shader reads the dispatch too, which the barrier of the tasks covers
-    FGpuAccess Accesses[14] = {
+    // The shaders read the dispatches too, which the barriers of the tasks and single clusters cover
+    FGpuAccess Accesses[16] = {
+        FGpuAccess(*State.SingleClusters, EGpuUse::ShaderRead),
+        FGpuAccess(*State.SingleDispatch, EGpuUse::IndirectRead),
         FGpuAccess(*State.ClusterTasks, EGpuUse::ShaderRead),
         FGpuAccess(*State.ClusterDispatch, EGpuUse::IndirectRead),
         FGpuAccess(*State.ClusterDraws, EGpuUse::ShaderWrite),
@@ -262,7 +279,7 @@ void FVulkanClusters::Record(FVulkanScenePass& Pass, const FCullConstants& Cull)
         FGpuAccess(*Pass.Gpu->Primitives, EGpuUse::ShaderRead),
         FGpuAccess(*Pass.Gpu->Sections, EGpuUse::ShaderRead),
     };
-    int32 Count = 8;
+    int32 Count = 10;
     if (State.VisibleCounter.IsValid())
     {
         Accesses[Count++] = FGpuAccess(*State.VisibleCounter, EGpuUse::ShaderWrite);
@@ -287,6 +304,11 @@ void FVulkanClusters::Record(FVulkanScenePass& Pass, const FCullConstants& Cull)
     Pass.Pipelines->Bind(Pass.Commands, EScenePipeline::ClusterCull);
     Pass.Pipelines->PushConstants(Pass.Commands, Constants);
     vkCmdDispatchIndirect(Pass.Commands, State.ClusterDispatch->Buffer, 0);
+
+    // Both add to the same bins at different places, so neither waits for the other
+    Pass.Pipelines->Bind(Pass.Commands, EScenePipeline::SingleCull);
+    Pass.Pipelines->PushConstants(Pass.Commands, Constants);
+    vkCmdDispatchIndirect(Pass.Commands, State.SingleDispatch->Buffer, 0);
 }
 
 void FVulkanClusters::AddAccesses(const FVulkanScenePass& Pass, TArrayView<FGpuAccess> Accesses, int32& Count)

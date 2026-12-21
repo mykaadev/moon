@@ -45,6 +45,12 @@ public: // Variables
     /** How many clusters one group of the culling shader tests */
     static constexpr uint32 ClustersPerTask = FMeshDetail::BlockSize;
 
+    /** A mesh that shows up to so many clusters has them tested beside those of other meshes */
+    static constexpr uint32 FewClusters = 16;
+
+    /** The most of those tested at once: 32 MB */
+    static constexpr uint32 MostSingles = 4 * 1024 * 1024;
+
 private: // Functions
     /** Culls whole blocks of clusters, which adds the tasks for the clusters of the others */
     static void RecordBlocks(FVulkanScenePass& Pass, const FCullConstants& Cull);

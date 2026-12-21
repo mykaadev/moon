@@ -94,11 +94,13 @@ struct FVulkanViewState final
     /** By cluster of each placed mesh, a bit for whether the camera saw it; swapped with Seen */
     TUniquePtr<FVulkanBuffer> SeenClusters[2];
 
-    /** What the GPU culls blocks of clusters with, then clusters: tasks and how many */
+    /** What the GPU culls blocks of clusters with, then clusters: tasks or single clusters, and how many */
     TUniquePtr<FVulkanBuffer> BlockTasks;
     TUniquePtr<FVulkanBuffer> BlockDispatch;
     TUniquePtr<FVulkanBuffer> ClusterTasks;
     TUniquePtr<FVulkanBuffer> ClusterDispatch;
+    TUniquePtr<FVulkanBuffer> SingleClusters;
+    TUniquePtr<FVulkanBuffer> SingleDispatch;
 
     /** The draws of clusters that culling makes, and what a debug view shows of them */
     TUniquePtr<FVulkanBuffer> ClusterDraws;
@@ -234,9 +236,10 @@ struct FVulkanClusterPlan final
     /** By draw of every view in order: the bin of the run it starts, or -1 */
     TArray<int32> RunBins;
 
-    /** How many cluster draws and tasks there is room for */
+    /** How many cluster draws, tasks and single clusters there is room for */
     uint32 DrawCapacity = 0;
     uint32 TaskCapacity = 0;
+    uint32 SingleCapacity = 0;
 
     /** Where the clusters' sections start in the list of visible sections */
     uint32 FirstVisible = 0;

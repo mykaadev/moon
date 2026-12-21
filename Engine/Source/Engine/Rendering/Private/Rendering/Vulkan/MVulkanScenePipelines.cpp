@@ -81,6 +81,7 @@ static_assert(FShaderLayout::Matches<FCullConstants>(CullLayout, "FCullConstants
 static_assert(FShaderLayout::Matches<FOcclusion>(CullLayout, "FOcclusion"));
 static_assert(FShaderLayout::Matches<FClusterWork>(CullLayout, "FClusterWork"));
 static_assert(FShaderLayout::Matches<FClusterTask>(CullLayout, "FClusterTask"));
+static_assert(FShaderLayout::Matches<FSingleCluster>(CullLayout, "FSingleCluster"));
 static_assert(FShaderLayout::Matches<FClusterBin>(CullLayout, "FClusterBin"));
 static_assert(FShaderLayout::Matches<FClusterDispatch>(CullLayout, "FClusterDispatch"));
 static_assert(FShaderLayout::Matches<FClusterCullConstants>(ClusterCullLayout, "FClusterCullConstants"));
@@ -283,6 +284,8 @@ void MVulkanScenePipelines::DescribeAll()
         "BlockCullMain");
     AddCompute(EScenePipeline::ClusterCull, "Culling of clusters", FShaderCode("ClusterCull", ClusterCullSpirv),
         "ClusterCullMain");
+    AddCompute(EScenePipeline::SingleCull, "Culling of single clusters", FShaderCode("ClusterCull", ClusterCullSpirv),
+        "SingleCullMain");
     AddCompute(EScenePipeline::Hzb, "Depth pyramid", FShaderCode("Hzb", HzbSpirv), "HzbMain");
     AddCompute(EScenePipeline::Exposure, "Exposure", FShaderCode("Exposure", ExposureSpirv), "MeasureMain");
     AddCompute(EScenePipeline::Probe, "Probe", FShaderCode("Probe", ProbeSpirv), "ProbeMain");

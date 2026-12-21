@@ -57,50 +57,55 @@ If the model file has levels made by hand, such as `Rock_LOD1`, Selene uses its 
 
 Measured with the scenes of the [Sandbox](../../../Projects/Sandbox/README.md), at 1280 x 720 on an RTX 3050 Laptop, in a Development build. The columns show the same mesh with `r.Selene` off, with clusters but always the full detail (`r.LodError 0`), and with clusters that get simpler (the default).
 
+"Culling" is the time to find what shows, in all views, with the depth pyramid. "Meshes" and "Shadows" are the time to draw it.
+
 **`Selene/Clusters`**: 24 cliffs of 130,000 triangles, close to the camera and in front of each other.
 
 | | Without | Full detail | Default |
 | --- | --- | --- | --- |
 | Triangles in the picture | 3.17 million | 0.59 million | 0.35 million |
 | Triangles in the shadows | 5.35 million | 3.39 million | 1.36 million |
-| Culling | 0.01 ms | 0.23 ms | 0.15 ms |
-| Meshes | 1.55 ms | 0.82 ms | 0.66 ms |
-| Shadows | 2.25 ms | 1.48 ms | 0.73 ms |
-| Whole frame on the GPU | **4.00 ms** | **2.66 ms** | **1.70 ms** |
+| Culling | 0.06 ms | 0.23 ms | 0.21 ms |
+| Meshes | 1.55 ms | 0.70 ms | 0.56 ms |
+| Shadows | 2.26 ms | 1.49 ms | 0.74 ms |
+| Whole frame on the GPU | **4.05 ms** | **2.60 ms** | **1.70 ms** |
 
 **`Selene/SmallMeshes`**: 10,000 boulders of 2,000 triangles, most of them only a few pixels large.
 
 | | Without | Full detail | Default |
 | --- | --- | --- | --- |
-| Triangles in the picture | 20.3 million | 14.0 million | 1.3 million |
-| Culling | 0.03 ms | 0.72 ms | 0.42 ms |
-| Meshes | 7.17 ms | 5.65 ms | 0.89 ms |
-| Whole frame on the GPU | **7.62 ms** | **6.47 ms** | **1.55 ms** |
+| Triangles in the picture | 20.3 million | 14.1 million | 1.3 million |
+| Culling | 0.07 ms | 0.85 ms | 0.16 ms |
+| Meshes | 7.15 ms | 5.24 ms | 0.61 ms |
+| Whole frame on the GPU | **7.65 ms** | **6.52 ms** | **1.20 ms** |
 
 **`Selene/ClusterField`**: copies of a rock with a million triangles, on a square kilometer. Without Selene this scene is far too much for the GPU, so do not turn it off there.
 
 | Copies | Triangles in the scene | Triangles in the picture | Culling | Whole frame on the GPU |
 | --- | --- | --- | --- | --- |
-| 250 | 250 million | 0.10 million | 0.03 ms | 0.81 ms |
-| 1,000 | 1 billion | 0.22 million | 0.07 ms | 0.94 ms |
-| 4,000 | 4 billion | 0.72 million | 0.16 ms | 1.57 ms |
-| 16,000 | 16 billion | 2.64 million | 0.59 ms | 4.08 ms |
+| 250 | 250 million | 0.10 million | 0.14 ms | 0.81 ms |
+| 1,000 | 1 billion | 0.22 million | 0.16 ms | 1.06 ms |
+| 4,000 | 4 billion | 0.70 million | 0.20 ms | 1.46 ms |
+| 16,000 | 16 billion | 2.59 million | 0.61 ms | 3.69 ms |
+| 40,000 | 40 billion | 6.08 million | 1.34 ms | 7.63 ms |
 
 The cost grows much slower than the scene, but it does grow. Each far rock still needs at least one cluster of about 100 triangles, and each one is tested on its own.
 
-**`Selene/GiantRocks`**: 64 of the same rocks, five times as large, with the camera between them. Here most of the clusters are close by and out of view. The columns show the engine before it tested blocks, and now.
+**`Selene/GiantRocks`**: 64 of the same rocks, five times as large, with the camera between them. The frame takes 1.31 ms for 0.41 million triangles in the picture.
 
-| | Each cluster alone | Blocks first |
-| --- | --- | --- |
-| Culling of the picture and the shadows | 0.36 ms | 0.08 ms |
-| Occlusion culling | 0.16 ms | 0.11 ms |
-| Whole frame on the GPU | **1.67 ms** | **1.28 ms** |
+Two things keep the tests cheap. Each was measured on its own, as the whole frame on the GPU:
 
-Blocks help only large meshes close by. In `Selene/Clusters` the frame is 0.03 ms faster. In `Selene/SmallMeshes` and `Selene/ClusterField` the difference is 0.01 ms or less, as their far meshes need only a few clusters each.
+| | `GiantRocks` | `SmallMeshes` | 40,000 copies in `ClusterField` |
+| --- | --- | --- | --- |
+| Each cluster and each mesh alone | 1.67 ms | 1.58 ms | 11.4 ms |
+| Blocks of clusters first | 1.28 ms | 1.57 ms | 8.63 ms |
+| And small meshes tested together | 1.31 ms | 1.19 ms | 7.63 ms |
+
+Blocks help large meshes close by, where most clusters are out of view. Testing small meshes together helps scenes with thousands of far meshes. The first step in `ClusterField` is mostly a better rock: its seams were closed at the same time, so its far copies use fewer triangles.
 
 Selene helps less, or not at all, when:
 
-- **The mesh is small or simple.** Culling its clusters costs about as much as drawing them. In `Selene/Shapes`, with six meshes near the camera, the frame takes 1.08 ms without Selene and 0.98 ms with it.
+- **The mesh is small or simple.** Culling its clusters costs about as much as drawing them. In `Selene/Shapes`, with six meshes near the camera, the frame takes 1.25 ms without Selene and 1.22 ms with it, which is no real difference.
 - **Everything shows, close to the camera.** Then all of the full mesh is drawn, and the tests come on top.
 - **The surface is very rough.** The triangles of a cluster then face many ways, so few clusters show only backs. In `Selene/Clusters` this skips one cluster in sixty.
 
@@ -130,9 +135,9 @@ A mesh that does not fit in that room draws whole, so nothing goes missing. The 
 ## How it works
 
 1. `FMeshClusters::Cut` cuts the mesh when it is cooked. It puts the triangles in the order of their clusters, so each cluster is one range of the index buffer. Then it makes simpler clusters from groups of clusters, again and again, until few are left. See [Clusters with levels](MeshPartition.md#clusters-with-levels). The cooked file keeps a sphere, a cone of directions and the two groups of each cluster.
-2. `Cull.slang` tests whole meshes, as for any mesh. For a mesh with clusters it writes **tasks** instead of a draw. A task is up to 64 clusters of one mesh for one view. The simplest clusters come first in the list, so a far mesh needs only the first few of them. A quick search finds how many. A mesh that needs more than two blocks gets tasks of 64 blocks instead.
+2. `Cull.slang` tests whole meshes, as for any mesh. For a mesh with clusters it writes **tasks** instead of a draw. A task is up to 64 clusters of one mesh for one view. The simplest clusters come first in the list, so a far mesh needs only the first few of them. A quick search finds how many. A mesh that needs more than two blocks gets tasks of 64 blocks instead. A mesh that needs 16 clusters or fewer, as most far ones do, puts them in a list of **single clusters**.
 3. `BlockCull.slang` tests those blocks. A block has a sphere around its clusters, and the largest and the smallest error of their levels. So one test tells that all of them are out of view, hidden, too fine or too simple. Each other block becomes a task of 64 clusters.
-4. `ClusterCull.slang` runs one group for each task of clusters. It first tests if the cluster has the right level: it is good enough, and the next simpler one is not. Then it tests if the cluster shows, and writes one draw for each row of clusters that follow each other.
+4. `ClusterCull.slang` runs one group for each task of clusters, and one for each 64 single clusters, whatever mesh they come from. So no group of the GPU runs almost empty. It first tests if the cluster has the right level: it is good enough, and the next simpler one is not. Then it tests if the cluster shows, and writes one draw for each row of clusters that follow each other.
 5. One indirect call draws all of them, for each view and each kind of material. The vertex and pixel shaders are the ones of every other mesh, so all view modes work.
 
 With a perspective camera, steps 2 to 5 run two times, as for whole meshes. The first time draws what the camera saw in the last frame. The second time tests everything against the depth of that, and draws what is new. Each cluster of each placed mesh has its own bit for this, so one half of a cliff can be hidden while the other half shows. The first time skips a block when none of its bits is set.

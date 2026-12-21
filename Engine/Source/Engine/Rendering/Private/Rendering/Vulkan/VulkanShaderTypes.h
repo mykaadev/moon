@@ -480,6 +480,14 @@ struct FClusterTask final
     uint32 Views = 0;
 };
 
+// One cluster of a mesh that shows only a few, to test beside those of other meshes; the GPU alone uses them
+struct FSingleCluster final
+{
+    /** The section, and its cluster and views in the bits of one number */
+    uint32 Section = 0;
+    uint32 Packed = 0;
+};
+
 // The clusters that one run of draws of one view shows
 struct FClusterBin final
 {
@@ -524,6 +532,10 @@ struct FClusterWork final
     VkDeviceAddress BlockTasks = 0;
     VkDeviceAddress BlockDispatch = 0;
 
+    /** Where the single clusters to test are, and their dispatch */
+    VkDeviceAddress Singles = 0;
+    VkDeviceAddress SingleDispatch = 0;
+
     /** Where the bins and the cluster draws are */
     VkDeviceAddress Bins = 0;
     VkDeviceAddress Draws = 0;
@@ -543,7 +555,9 @@ struct FClusterWork final
 
     /** 1 to draw the clusters that the camera culls too */
     uint32 ShowCulled = 0;
-    uint32 Unused = 0;
+
+    /** How many single clusters there is room for */
+    uint32 SingleCapacity = 0;
 
     /** How many centimeters a pixel of the camera covers: at any distance, and on top for each centimeter of it */
     float PixelBase = 0.0f;

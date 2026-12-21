@@ -36,6 +36,7 @@ enum class EScenePipeline : uint8
     Cull,
     BlockCull,
     ClusterCull,
+    SingleCull,
     Hzb,
     Exposure,
     Probe,

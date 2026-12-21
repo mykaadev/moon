@@ -127,6 +127,17 @@ public struct FClusterTask
     public uint Views;
 };
 
+// One cluster of a mesh that shows only a few, to test beside those of other meshes
+public struct FSingleCluster
+{
+    // The section
+    public uint Section;
+
+    // Its place among the section's clusters in the low 6 bits, then 13 bits for the view culling sees and 13 for
+    // the view it draws into
+    public uint Packed;
+};
+
 // The clusters that one run of draws of one view shows
 public struct FClusterBin
 {
@@ -173,6 +184,10 @@ public struct FClusterWork
     // The tasks that test whole blocks of clusters, and what starts them
     public FClusterTask* BlockTasks;
     public FClusterDispatch* BlockDispatch;
+
+    // The single clusters to test, and what starts them
+    public FSingleCluster* Singles;
+    public FClusterDispatch* SingleDispatch;
     public FClusterBin* Bins;
     public FClusterDraw* Draws;
 
@@ -191,7 +206,9 @@ public struct FClusterWork
 
     // 1 to draw the clusters that the camera culls too, to see which and why
     public uint ShowCulled;
-    public uint Unused;
+
+    // How many single clusters there is room for
+    public uint SingleCapacity;
 
     // How many centimeters a pixel of the camera covers: at any distance, and on top for each centimeter of it
     public float PixelBase;
@@ -229,12 +246,12 @@ public struct FClusterCullConstants
     public float3 Eye;
 };
 
-// Takes Count places in the list of tasks that Dispatch starts, and gives the first
-public uint TakeTasks(FClusterDispatch* Dispatch, uint Count)
+// Takes Count places in the list that Dispatch starts groups for, each of GroupSize places, and gives the first
+public uint TakePlaces(FClusterDispatch* Dispatch, uint Count, uint GroupSize)
 {
     uint First;
     InterlockedAdd(Dispatch->Used, Count, First);
-    const uint End = First + Count;
+    const uint End = (First + Count + GroupSize - 1) / GroupSize;
     InterlockedMax(Dispatch->GroupsX, min(End, MostGroupsAcross));
     InterlockedMax(Dispatch->GroupsY, (End + MostGroupsAcross - 1) / MostGroupsAcross);
     return First;

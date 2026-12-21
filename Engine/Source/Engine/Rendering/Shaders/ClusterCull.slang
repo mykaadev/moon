@@ -57,39 +57,35 @@ bool IsLevelShown(FCullView View, FPrimitive Primitive, FBatchDraw Batch, FClust
            && (Cluster.Parent == NoGroup || !IsSimpler(View, Primitive, Batch, Cluster.Parent));
 }
 
-// Counts what the group did in one add per number
+// Counts what the threads of a wave did in one add per number
 void Count(bool bCamera, bool bLast, bool bKept, uint Reason, uint Triangles)
 {
     if (Constants.Counts == nullptr)
     {
         return;
     }
-    const uint Kept = WaveActiveCountBits(bKept);
-    const uint KeptTriangles = WaveActiveSum(bKept ? Triangles : 0u);
-    const uint Outside = WaveActiveCountBits(Reason == ClusterOutside);
-    const uint Away = WaveActiveCountBits(Reason == ClusterFacingAway);
-    const uint Hidden = WaveActiveCountBits(Reason == ClusterHidden);
+    const uint Kept = WaveActiveCountBits(bKept && bCamera);
+    const uint KeptTriangles = WaveActiveSum(bKept && bCamera ? Triangles : 0u);
+    const uint ShadowKept = WaveActiveCountBits(bKept && !bCamera);
+    const uint ShadowTriangles = WaveActiveSum(bKept && !bCamera ? Triangles : 0u);
+    const bool bWhy = bCamera && bLast;
+    const uint Outside = WaveActiveCountBits(bWhy && Reason == ClusterOutside);
+    const uint Away = WaveActiveCountBits(bWhy && Reason == ClusterFacingAway);
+    const uint Hidden = WaveActiveCountBits(bWhy && Reason == ClusterHidden);
     if (!WaveIsFirstLane())
     {
         return;
     }
-    if (!bCamera)
-    {
-        InterlockedAdd(Constants.Counts->ShadowClusters, Kept);
-        InterlockedAdd(Constants.Counts->ShadowTriangles, KeptTriangles);
-        return;
-    }
     InterlockedAdd(Constants.Counts->Clusters, Kept);
     InterlockedAdd(Constants.Counts->Triangles, KeptTriangles);
-    if (bLast)
-    {
-        InterlockedAdd(Constants.Counts->ClustersOutside, Outside);
-        InterlockedAdd(Constants.Counts->ClustersFacingAway, Away);
-        InterlockedAdd(Constants.Counts->ClustersHidden, Hidden);
-    }
+    InterlockedAdd(Constants.Counts->ShadowClusters, ShadowKept);
+    InterlockedAdd(Constants.Counts->ShadowTriangles, ShadowTriangles);
+    InterlockedAdd(Constants.Counts->ClustersOutside, Outside);
+    InterlockedAdd(Constants.Counts->ClustersFacingAway, Away);
+    InterlockedAdd(Constants.Counts->ClustersHidden, Hidden);
 }
 
-// By cluster of the group's task: its first index plus 1 when it is drawn, else 0
+// By cluster the group tests: its first index plus 1 when it is drawn, else 0
 groupshared uint DrawnClusters[64];
 
 // Why a cluster is not drawn, besides what a view of culling shows: another level of detail takes its place
@@ -98,17 +94,19 @@ static const uint ClusterOtherLevel = 4;
 // Where the clusters drawn before each one end, so that neighbors in the index buffer are known
 groupshared uint IndexEnds[64];
 
-// Tests the cluster at Local of Task; gives why it is not drawn, and whether this pass draws it
-bool IsDrawn(FClusterTask Task, uint Local, out uint Reason)
+// By cluster the group tests: its section and views, as one group may test clusters of several meshes
+groupshared uint2 Owners[64];
+
+// Tests cluster Index of section SectionIndex for Views; gives why it is not drawn, and whether this pass draws it
+bool IsDrawn(uint SectionIndex, uint Index, uint Views, out uint Reason)
 {
     FClusterWork* Work = Constants.Work;
     Reason = ClusterDrawn;
-    const uint ViewIndex = Task.Views & 0xFFFFu;
+    const uint ViewIndex = Views & 0xFFFFu;
     const bool bCamera = ViewIndex == 0;
-    const FSection Section = Constants.Sections[Task.Section];
+    const FSection Section = Constants.Sections[SectionIndex];
     const FPrimitive Primitive = Constants.Primitives[Section.Primitive];
     const FBatchDraw Batch = Constants.Batches[Section.Batch];
-    const uint Index = Task.First + Local;
     const FCluster Cluster = Batch.Clusters[Index];
     const FCullView View = Constants.Views[ViewIndex];
     if (!IsLevelShown(View, Primitive, Batch, Cluster))
@@ -163,39 +161,34 @@ bool IsDrawn(FClusterTask Task, uint Local, out uint Reason)
 // True when the cluster at Local is drawn right after the one before it in the index buffer
 bool Follows(uint Local)
 {
-    return DrawnClusters[Local] != 0 && DrawnClusters[Local] == IndexEnds[Local - 1] + 1;
+    return DrawnClusters[Local] != 0 && DrawnClusters[Local] == IndexEnds[Local - 1] + 1
+           && all(Owners[Local] == Owners[Local - 1]);
 }
 
-[shader("compute")]
-[numthreads(64, 1, 1)]
-void ClusterCullMain(uint3 Group : SV_GroupID, uint Local : SV_GroupIndex)
+// Tests cluster Index of section SectionIndex for Views and adds its draw; nothing when bTested is false
+void CullCluster(uint Local, bool bTested, uint SectionIndex, uint Index, uint Views)
 {
     FClusterWork* Work = Constants.Work;
-    const uint TaskIndex = Group.y * MostGroupsAcross + Group.x;
-
-    // The last row of groups is seldom full
-    FClusterTask Task = {};
-    if (TaskIndex < min(Work.Dispatch->Used, Work.TaskCapacity))
-    {
-        Task = Work.Tasks[TaskIndex];
-    }
     uint Reason = ClusterDrawn;
     bool bDrawn = false;
-    if (Local < Task.Count)
+    if (bTested)
     {
-        bDrawn = IsDrawn(Task, Local, Reason);
+        bDrawn = IsDrawn(SectionIndex, Index, Views, Reason);
+        if (Constants.Counts != nullptr)
+        {
+            const uint Tested = WaveActiveCountBits(true);
+            if (WaveIsFirstLane())
+            {
+                InterlockedAdd(Constants.Counts->ClustersTested, Tested);
+            }
+        }
     }
-    if (Constants.Counts != nullptr && Local == 0)
-    {
-        InterlockedAdd(Constants.Counts->ClustersTested, Task.Count);
-    }
-    const FBatchDraw Batch = Constants.Batches[Constants.Sections[Task.Section].Batch];
-    const uint Index = Task.First + Local;
     uint FirstIndex = 0;
     IndexEnds[Local] = 0xFFFFFFFFu;
+    Owners[Local] = uint2(SectionIndex, Views);
     if (bDrawn)
     {
-        const FCluster Cluster = Batch.Clusters[Index];
+        const FCluster Cluster = Constants.Batches[Constants.Sections[SectionIndex].Batch].Clusters[Index];
         FirstIndex = Cluster.FirstIndex;
         IndexEnds[Local] = FirstIndex + Cluster.IndexCount;
     }
@@ -205,18 +198,7 @@ void ClusterCullMain(uint3 Group : SV_GroupID, uint Local : SV_GroupIndex)
     // Drawn clusters that follow each other in the index buffer share one draw, which costs the GPU less than a
     // draw for each. A view of clusters must know them apart
     const bool bShown = Work.Shown != nullptr;
-    const bool bStarts = bDrawn && (bShown || Local == 0 || !Follows(Local));
-    const uint Starts = WaveActiveCountBits(bStarts);
-    const uint Before = WavePrefixCountBits(bStarts);
-    const uint Command = (Task.Views >> 16) * Constants.BatchCount + Batch.Draw;
-    const uint Bin = Constants.Commands[Command].Bin;
-    uint First = 0;
-    if (WaveIsFirstLane() && Starts > 0)
-    {
-        InterlockedAdd(Work.Bins[Bin].Count, Starts, First);
-    }
-    First = WaveReadLaneFirst(First);
-    if (!bStarts)
+    if (!bDrawn || (!bShown && Local > 0 && Follows(Local)))
     {
         return;
     }
@@ -225,7 +207,27 @@ void ClusterCullMain(uint3 Group : SV_GroupID, uint Local : SV_GroupIndex)
     {
         ++Last;
     }
-    const uint Place = Work.Bins[Bin].First + First + Before;
+
+    // One add for all threads of the wave when their draws go into the same bin, as they mostly do
+    const uint Command =
+        (Views >> 16) * Constants.BatchCount + Constants.Batches[Constants.Sections[SectionIndex].Batch].Draw;
+    const uint Bin = Constants.Commands[Command].Bin;
+    uint First = 0;
+    if (WaveActiveAllEqual(Bin))
+    {
+        const uint Starts = WaveActiveCountBits(true);
+        const uint Before = WavePrefixCountBits(true);
+        if (WaveIsFirstLane())
+        {
+            InterlockedAdd(Work.Bins[Bin].Count, Starts, First);
+        }
+        First = WaveReadLaneFirst(First) + Before;
+    }
+    else
+    {
+        InterlockedAdd(Work.Bins[Bin].Count, 1u, First);
+    }
+    const uint Place = Work.Bins[Bin].First + First;
     FClusterDraw Draw;
     Draw.IndexCount = IndexEnds[Last] - FirstIndex;
     Draw.InstanceCount = 1;
@@ -233,9 +235,42 @@ void ClusterCullMain(uint3 Group : SV_GroupID, uint Local : SV_GroupIndex)
     Draw.VertexOffset = Constants.Commands[Command].VertexOffset;
     Draw.FirstInstance = Work.FirstVisible + Place;
     Work.Draws[Place] = Draw;
-    Constants.Visible[Work.FirstVisible + Place] = Task.Section;
-    if (Work.Shown != nullptr)
+    Constants.Visible[Work.FirstVisible + Place] = SectionIndex;
+    if (bShown)
     {
         Work.Shown[Place] = Index | (Reason << ClusterReasonShift);
     }
+}
+
+// Each group tests the clusters of one task
+[shader("compute")]
+[numthreads(64, 1, 1)]
+void ClusterCullMain(uint3 Group : SV_GroupID, uint Local : SV_GroupIndex)
+{
+    // The last row of groups is seldom full
+    FClusterWork* Work = Constants.Work;
+    const uint TaskIndex = Group.y * MostGroupsAcross + Group.x;
+    FClusterTask Task = {};
+    if (TaskIndex < Work.Dispatch->Used)
+    {
+        Task = Work.Tasks[TaskIndex];
+    }
+    CullCluster(Local, Local < Task.Count, Task.Section, Task.First + Local, Task.Views);
+}
+
+// Each group tests 64 single clusters, of as many meshes as they come from
+[shader("compute")]
+[numthreads(64, 1, 1)]
+void SingleCullMain(uint3 Group : SV_GroupID, uint Local : SV_GroupIndex)
+{
+    FClusterWork* Work = Constants.Work;
+    const uint Place = (Group.y * MostGroupsAcross + Group.x) * 64 + Local;
+    const bool bTested = Place < Work.SingleDispatch->Used;
+    FSingleCluster Single = {};
+    if (bTested)
+    {
+        Single = Work.Singles[Place];
+    }
+    CullCluster(Local, bTested, Single.Section, Single.Packed & 63u,
+                ((Single.Packed >> 6) & 0x1FFFu) | ((Single.Packed >> 19) << 16));
 }

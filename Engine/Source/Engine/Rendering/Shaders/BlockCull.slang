@@ -78,7 +78,7 @@ void BlockCullMain(uint3 Group : SV_GroupID, uint Local : SV_GroupIndex)
     uint First = 0;
     if (WaveIsFirstLane())
     {
-        First = TakeTasks(Work.Dispatch, Kept);
+        First = TakePlaces(Work.Dispatch, Kept, 1);
     }
     FClusterTask Added;
     Added.Section = Task.Section;

@@ -82,6 +82,9 @@ uint FindSeen(FOcclusion* Occlusion, FSection Section, float4 Sphere)
 // Up to this many blocks of a mesh go to the cluster culling at once: a test of their own would cost more
 static const uint FewBlocks = 2;
 
+// Up to this many clusters of a mesh are tested beside those of other meshes, as a group of their own is mostly empty
+static const uint FewClusters = 16;
+
 // How many of Batch's clusters View may show of Primitive: the first ones, as those whose simpler copy is good enough
 // even at the nearest point of the mesh come last
 uint CountClusters(FCullView View, FPrimitive Primitive, FBatchDraw Batch)
@@ -120,6 +123,22 @@ bool AddTasks(uint View, uint Target, FBatchDraw Batch, uint Index, uint Cluster
     uint Before;
     InterlockedAdd(Work.Bins[Bin].Reserved, MostShown, Before);
     bool bFits = Before + MostShown <= Work.Bins[Bin].Capacity;
+    if (bFits && ClusterCount <= FewClusters)
+    {
+        InterlockedAdd(Work.SingleDispatch->Asked, ClusterCount, Before);
+        if (Before + ClusterCount <= Work.SingleCapacity)
+        {
+            const uint Start = TakePlaces(Work.SingleDispatch, ClusterCount, 64);
+            for (uint Cluster = 0; Cluster < ClusterCount; ++Cluster)
+            {
+                FSingleCluster Single;
+                Single.Section = Index;
+                Single.Packed = Cluster | (View << 6) | (Target << 19);
+                Work.Singles[Start + Cluster] = Single;
+            }
+            return true;
+        }
+    }
     if (bFits)
     {
         // Every block could need a task, so the tasks that the test of blocks adds always fit
@@ -138,7 +157,7 @@ bool AddTasks(uint View, uint Target, FBatchDraw Batch, uint Index, uint Cluster
     const uint Total = bBlocks ? BlockCount : ClusterCount;
     const uint TaskCount = (Total + 63) / 64;
     FClusterTask* Tasks = bBlocks ? Work.BlockTasks : Work.Tasks;
-    const uint First = TakeTasks(bBlocks ? Work.BlockDispatch : Work.Dispatch, TaskCount);
+    const uint First = TakePlaces(bBlocks ? Work.BlockDispatch : Work.Dispatch, TaskCount, 1);
     for (uint Place = 0; Place < TaskCount; ++Place)
     {
         FClusterTask Task;
