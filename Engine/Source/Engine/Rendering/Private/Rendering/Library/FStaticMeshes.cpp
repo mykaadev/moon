@@ -18,7 +18,7 @@ TResult<void> FStaticMeshes::Fill(MStaticMesh& Mesh, const FMeshData& Data, TArr
     const TArrayView<const FMeshTangent> Tangents = Data.Tangents.Num() == Data.Vertices.Num()
         ? TArrayView<const FMeshTangent>(Data.Tangents)
         : TArrayView<const FMeshTangent>();
-    TResult<FMeshRange> Range = Mesh.Store->AllocateMesh(Data.Vertices, Tangents, Data.Indices, Materials);
+    TResult<FMeshRange> Range = Mesh.Store->AllocateMesh(Data.Vertices, Tangents, Data.Indices, Materials, Data.Clusters);
     if (Range.IsError())
     {
         return MakeError("Cannot place the mesh '{}' in GPU memory: {}", Name, Range.GetError().Message);
@@ -74,10 +74,23 @@ TArray<int32> FStaticMeshes::GetDrawnLevels(const FMeshData& Data, FStringView N
 TArray<FGpuMaterial> FStaticMeshes::AddSections(const FMeshData& Data, const TArray<int32>& Levels,
     TArrayView<const uint32> ImageTextures, const FFindAssetTexture& FindAssetTexture, MStaticMesh& Mesh)
 {
+    // The clusters of a section lie side by side
+    TArray<int32> FirstClusters;
+    TArray<int32> ClusterCounts;
+    FirstClusters.SetNum(Data.Sections.Num(), 0);
+    ClusterCounts.SetNum(Data.Sections.Num(), 0);
+    for (int32 Index = 0; Index < Data.Clusters.Num(); ++Index)
+    {
+        const int32 Section = Data.Clusters[Index].Section;
+        FirstClusters[Section] = ClusterCounts[Section] == 0 ? Index : FirstClusters[Section];
+        ++ClusterCounts[Section];
+    }
+
     // One material slot per section, side by side, filled once
     TArray<FGpuMaterial> Materials;
-    for (const FMeshSection& Section : Data.Sections)
+    for (int32 Index = 0; Index < Data.Sections.Num(); ++Index)
     {
+        const FMeshSection& Section = Data.Sections[Index];
         const int32 Lod = FMeshes::HasTriangles(Data, Section) ? Levels.Find(FMath::Max(Section.Lod, 0)) : IndexNone;
         if (Lod == IndexNone)
         {
@@ -93,6 +106,9 @@ TArray<FGpuMaterial> FStaticMeshes::AddSections(const FMeshData& Data, const TAr
         Drawn.bMasked = Material.AlphaCutoff > 0.0f;
         Drawn.bTwoSided = Material.bDoubleSided;
         Drawn.Part = Data.Parts.IsValidIndex(Section.Part) ? Section.Part : -1;
+        Drawn.FirstCluster = FirstClusters[Index];
+        Drawn.ClusterCount = ClusterCounts[Index];
+        Drawn.bClosed = Section.bClosed;
         Mesh.Sections.Add(Drawn);
         Mesh.TriangleCount += Lod == 0 ? static_cast<int32>(Section.IndexCount / 3) : 0;
         Mesh.LodCount = FMath::Max(Mesh.LodCount, Lod + 1);

@@ -1,0 +1,9 @@
+[Object]
+Id = "35ed1d19-3f9b-5ca4-af7c-e4edfaa11112"
+Name = "World Settings"
+Format = 1
+Folder = "Setup"
+
+[Components.SceneSettings]
+Background = "#9DB8D9FF"
+Notes = "Meshes in clusters that are easy to draw wrong: open shells, of which the sun reaches the back of the triangles, one mirrored, one stretched, one pressed flat, and a closed rock. With and without Selene they must look the same."

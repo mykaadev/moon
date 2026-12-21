@@ -161,6 +161,9 @@ struct FMeshSection final
 
     /** The part it belongs to among the mesh's, or -1 for the body */
     int32 Part = -1;
+
+    /** True when its part's triangles at its level close a solid, so no light finds a back first; found by the cook */
+    bool bClosed = false;
 };
 
 // A named place in a mesh's tree of parts, as the modeling tool made it

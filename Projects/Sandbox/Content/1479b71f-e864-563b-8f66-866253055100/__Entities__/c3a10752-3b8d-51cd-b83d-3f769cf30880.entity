@@ -1,0 +1,16 @@
+[Object]
+Id = "c3a10752-3b8d-51cd-b83d-3f769cf30880"
+Name = "Above"
+Format = 1
+Folder = "Setup"
+
+[Components.Transform]
+Local.Location = [3200.0, 1500.0, 3200.0]
+Local.Rotation = [-0.3928774, -0.1052712, 0.8824172, -0.2364430]
+
+[Components.Camera]
+Priority = -1
+Projection = "Perspective"
+FieldOfView = 60.0
+Exposure.bAutomatic = false
+Exposure.ExposureValue = 14.0

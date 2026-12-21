@@ -1,0 +1,10 @@
+# The same meshes with a camera without perspective
+[Golden]
+Scene = "75230036-1c70-528e-a9d6-11a41fecbb30"
+Frames = 60
+Width = 640
+Height = 360
+Arguments = "-assets.ReadCooked=true"
+Exec = "camera Map"
+Tolerance = 6
+MaxDifferentPercent = 0.5

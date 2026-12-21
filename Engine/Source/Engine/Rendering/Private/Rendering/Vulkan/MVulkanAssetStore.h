@@ -28,6 +28,9 @@ struct FMeshRange final
 
     /** The material buffer's record of its slots; null without materials */
     VmaVirtualAllocation Materials = VK_NULL_HANDLE;
+
+    /** Where its clusters are, as FGpuCluster; zero when it always draws whole */
+    VkDeviceAddress Clusters = 0;
 };
 
 // What lit drawing reads of a vertex besides its position, in the mesh pages' second stream
@@ -76,10 +79,10 @@ public: // Functions
     MVulkanAssetStore(const MVulkanAssetStore&) = delete;
     MVulkanAssetStore& operator=(const MVulkanAssetStore&) = delete;
 
-    /** Places a mesh and its Materials in GPU buffers; only on the device's thread */
+    /** Places a mesh with its Materials and Clusters in GPU buffers; only on the device's thread */
     [[nodiscard]] TResult<FMeshRange> AllocateMesh(TArrayView<const struct FMeshVertex> Vertices,
         TArrayView<const struct FMeshTangent> Tangents, TArrayView<const uint32> Indices,
-        TArrayView<const FGpuMaterial> Materials = {});
+        TArrayView<const FGpuMaterial> Materials = {}, TArrayView<const struct FMeshCluster> Clusters = {});
 
     /** Places Material alone in the material buffer; only on the thread that made the device */
     [[nodiscard]] TResult<FMeshRange> AllocateMaterial(const FGpuMaterial& Material);
@@ -123,6 +126,9 @@ private:
         TArrayView<const struct FMeshTangent> Tangents, TArrayView<const uint32> Indices,
         TArrayView<const FGpuMaterial> Materials);
 
+    /** Places Clusters of the mesh at Range in a buffer of their own; waits for the GPU */
+    TResult<void> UploadClusters(FMeshRange& Range, TArrayView<const struct FMeshCluster> Clusters);
+
     /** Gives Range's space and material slots back now */
     void FreeMesh(const FMeshRange& Range);
 
@@ -148,6 +154,9 @@ private: // Variables
 
     /** The serial the next placed mesh gets */
     uint32 NextMeshSerial = 1;
+
+    /** The clusters of the meshes that have some, by the mesh's serial */
+    TMap<uint32, TUniquePtr<FVulkanBuffer>> ClusterBuffers;
 
     /** Every placed mesh's materials, and which of its slots are taken */
     TUniquePtr<FVulkanBuffer> MaterialBuffer;

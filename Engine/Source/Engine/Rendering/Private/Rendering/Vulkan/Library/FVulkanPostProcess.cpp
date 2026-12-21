@@ -253,6 +253,8 @@ ETonemapMode FVulkanPostProcess::GetTonemapMode(ESceneViewMode Mode)
     case ESceneViewMode::Uploaded:
     case ESceneViewMode::Occlusion:
     case ESceneViewMode::LightCells:
+    case ESceneViewMode::Clusters:
+    case ESceneViewMode::ClusterCull:
         return ETonemapMode::Display;
     }
     return ETonemapMode::Lit;

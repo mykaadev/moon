@@ -4,6 +4,7 @@
 #include "Rendering/Library/FRenderViews.h"
 #include "Rendering/Library/FShadowCascades.h"
 #include "Rendering/Vulkan/FVulkanBarriers.h"
+#include "Rendering/Vulkan/Library/FVulkanClusters.h"
 #include "Rendering/Vulkan/Library/FVulkanPipelines.h"
 #include "Rendering/Vulkan/Library/FVulkanSceneDraws.h"
 #include "Rendering/Vulkan/MGpuZone.h"
@@ -243,14 +244,16 @@ void FVulkanShadows::RecordCascades(FVulkanScenePass& Pass, const FVulkanShadowF
     const bool bWhole = Area.offset.x == 0 && Area.offset.y == 0 && Area.extent.width == Map.Extent.width
         && Area.extent.height == Map.Extent.height;
     ENGINE_CHECKF(bWhole || Map.LastUse != EGpuUse::None, "A part of a shadow map is drawn before the whole of it.");
-    const FGpuAccess Drawn[] = {
+    FGpuAccess Drawn[8] = {
         FGpuAccess(Map, EGpuUse::DepthTarget),
         FGpuAccess(*Pass.GetSlot().DrawCommands, EGpuUse::IndirectRead),
         FGpuAccess(*Pass.GetSlot().Visible, EGpuUse::ShaderRead),
         FGpuAccess(*Pass.Gpu->Primitives, EGpuUse::ShaderRead),
         FGpuAccess(*Pass.Gpu->Sections, EGpuUse::ShaderRead),
     };
-    FVulkanBarriers::Use(Commands, Pass.Frame, Drawn);
+    int32 DrawnCount = 5;
+    FVulkanClusters::AddAccesses(Pass, Drawn, DrawnCount);
+    FVulkanBarriers::Use(Commands, Pass.Frame, TArrayView<const FGpuAccess>(Drawn, DrawnCount));
     FVulkanPipelines::BeginRendering(
         Commands, Area, VK_NULL_HANDLE, Map.View, bKeep ? VK_ATTACHMENT_LOAD_OP_LOAD : VK_ATTACHMENT_LOAD_OP_CLEAR);
 

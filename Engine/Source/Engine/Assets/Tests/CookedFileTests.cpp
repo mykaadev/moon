@@ -23,6 +23,16 @@ public: // Functions
         Data.Indices = {0, 1, 2};
         Data.Tangents = {{FVector(1.0f, 0.0f, 0.0f), -1.0f}, {}, {}};
         Data.Sections = {{0, 3, 0, 0, -1}, {0, 3, 1, 1, 0}};
+        Data.Sections[0].bClosed = true;
+        FMeshCluster Cluster;
+        Cluster.TriangleCount = 1;
+        Cluster.Section = 0;
+        Cluster.Center = FVector(0.0f, 1.0f, 1.5f);
+        Cluster.Radius = 2.0f;
+        Cluster.ConeAxis = FVector(0.0f, 0.0f, 1.0f);
+        Cluster.ConeCutoff = 0.25f;
+        Cluster.Key = 0x1234567890ABCDEFull;
+        Data.Clusters = {Cluster};
         FMeshMaterial Material;
         Material.BaseColor = FLinearColor(0.5f, 0.25f, 1.0f, 1.0f);
         Material.Metallic = 1.0f;
@@ -89,6 +99,11 @@ TEST_CASE("A cooked mesh reads back exactly as it was written")
     CHECK(Copy.Vertices[0].TextureCoordinate.Y == 0.75f);
     CHECK(Copy.Tangents[0].Sign == -1.0f);
     CHECK(Copy.Sections[1].Part == 0);
+    CHECK(Copy.Sections[0].bClosed);
+    CHECK_FALSE(Copy.Sections[1].bClosed);
+    REQUIRE(Copy.Clusters.Num() == 1);
+    CHECK(Copy.Clusters[0].ConeCutoff == 0.25f);
+    CHECK(Copy.Clusters[0].Key == 0x1234567890ABCDEFull);
     CHECK(Copy.Materials[0].NormalImage == 2);
     CHECK(Copy.Materials[0].Layers.Num() == 1);
     CHECK(Copy.Materials[0].ColorMap == Data.Materials[0].ColorMap);
@@ -169,6 +184,18 @@ TEST_CASE("A cooked file that is cut short, damaged, of another type or for anot
     Broken.Sections[1].Part = 1;
     CHECK(IsRefused(Broken));
     Broken = FCookedFileTest::MakeMesh();
+    Broken.Clusters[0].Section = 2;
+    CHECK(IsRefused(Broken));
+    Broken = FCookedFileTest::MakeMesh();
+    Broken.Clusters[0].TriangleCount = 2;
+    CHECK(IsRefused(Broken));
+    Broken = FCookedFileTest::MakeMesh();
+    Broken.Clusters[0].FirstTriangle = 1;
+    CHECK(IsRefused(Broken));
+    Broken = FCookedFileTest::MakeMesh();
+    Broken.Clusters.Add(Broken.Clusters[0]);
+    CHECK(IsRefused(Broken));
+    Broken = FCookedFileTest::MakeMesh();
     Broken.Parts[0].Node = 3;
     CHECK(IsRefused(Broken));
     Broken = FCookedFileTest::MakeMesh();
@@ -211,7 +238,7 @@ TEST_CASE("A model cooks to the same bytes as before, so a change to reading mod
     static constexpr uint8 Pebble[] = {
 #embed "Data/Pebble.glb"
     };
-    static constexpr uint64 Golden = 0x5C39BFA4EAD654B3ull;
+    static constexpr uint64 Golden = 0x14D00BEC4433E1FCull;
     const MTemporaryDirectory Directory;
     const FString Path = FPath::Combine(Directory.GetPath(), "Pebble.glb");
     REQUIRE(FFileSystem::WriteBinaryFile(Path, Pebble).IsOk());

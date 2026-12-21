@@ -1,0 +1,9 @@
+# A wall of large rocks in clusters, with more rocks and crates hidden behind it
+[Golden]
+Scene = "dedcf053-84ac-567a-98f3-a8c3d09b50c3"
+Frames = 60
+Width = 640
+Height = 360
+Arguments = "-assets.ReadCooked=true"
+Tolerance = 6
+MaxDifferentPercent = 0.5

@@ -1,0 +1,9 @@
+# Meshes in clusters that are easy to draw wrong: open, mirrored, stretched and flat ones, and the shadows of their backs. The picture was drawn without clusters, which must not show
+[Golden]
+Scene = "75230036-1c70-528e-a9d6-11a41fecbb30"
+Frames = 60
+Width = 640
+Height = 360
+Arguments = "-assets.ReadCooked=true"
+Tolerance = 6
+MaxDifferentPercent = 0.5

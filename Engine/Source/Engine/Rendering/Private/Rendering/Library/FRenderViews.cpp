@@ -79,6 +79,11 @@ static constexpr FColor LightCellRamp[] = {
 };
 static constexpr FStringView LightCellLabels[] = {"1", "2-3", "4-7", "8-15", "16-31", "32-63", "64+", "Full"};
 
+// The colors and labels of the cluster culling view, one per answer of the culling shader
+static constexpr FColor ClusterCullRamp[] = {FColor::FromHex(0x4CB848), FColor::FromHex(0x2F78DE),
+    FColor::FromHex(0xF08C2E), FColor::FromHex(0xDE3A2E)};
+static constexpr FStringView ClusterCullLabels[] = {"Drawn", "Outside", "Facing away", "Hidden"};
+
 // The color the shaders give pixels that a ramp has no color for: no texture, or past the shadows
 static constexpr FColor NoValueColor = FColor::FromHex(0x737373);
 
@@ -162,6 +167,16 @@ void FRenderViews::RegisterViews(MRegistries& Registries)
     LightCells.Labels = LightCellLabels;
     LightCells.bNoValue = true;
     AddMode(Registries, MoveTemp(LightCells));
+
+    FRenderViewDesc Clusters("clusters", "Clusters", ESceneViewMode::Clusters);
+    Clusters.bNoValue = true;
+    AddMode(Registries, MoveTemp(Clusters));
+
+    FRenderViewDesc ClusterCull("clustercull", "Cluster Culling", ESceneViewMode::ClusterCull);
+    ClusterCull.Ramp = ClusterCullRamp;
+    ClusterCull.Labels = ClusterCullLabels;
+    ClusterCull.bNoValue = true;
+    AddMode(Registries, MoveTemp(ClusterCull));
 
     MDebugCategories& Categories = Registries.GetRegistry<MDebugCategories>();
     Categories.Register(

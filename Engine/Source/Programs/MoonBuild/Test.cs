@@ -24,7 +24,10 @@ class Test
     /** Gives what is wrong in the text of the program, or null */
     readonly Func<string, string?>? Check;
 
-    public Test(string Name, string Program, string[] Arguments, string Screen = "", string? Output = null, Func<string, string?>? Check = null)
+    /** What must be done once before the test, which gives what went wrong, or null; null for nothing */
+    readonly Lazy<string?>? Before;
+
+    public Test(string Name, string Program, string[] Arguments, string Screen = "", string? Output = null, Func<string, string?>? Check = null, Lazy<string?>? Before = null)
     {
         this.Name = Name;
         this.Program = Program;
@@ -32,6 +35,7 @@ class Test
         this.Screen = Screen;
         this.Output = Output;
         this.Check = Check;
+        this.Before = Before;
     }
 
     /** True for a test that opens no window, of which many run at once */
@@ -40,6 +44,10 @@ class Test
     /** Runs the test. Gives what went wrong, or null */
     public string? Run()
     {
+        if (Before?.Value is string Unready)
+        {
+            return Unready;
+        }
         if (Output != null)
         {
             if (Directory.Exists(Output))

@@ -5,6 +5,7 @@
 #include "Assets/Library/FCookedFile.h"
 #include "Assets/MAssetRegistry.h"
 #include "FileSystem/Library/FFileSystem.h"
+#include "FileSystem/Library/FPath.h"
 #include "Images/Library/FImageFile.h"
 #include "Jobs/MJobSystem.h"
 #include "Meshes/Library/FGltfFile.h"
@@ -310,11 +311,18 @@ void MAssetLoader::ReadOnWorker(
     }
     if (Read.bData && !Read.Data.IsSet())
     {
-        TResult<FMeshData> Data = FGltfFile::Load(File, FAssetFile::LoadMetaOf(File).MeshImport.Scale);
+        const FMeshImportSettings Settings = FAssetFile::LoadMetaOf(File).MeshImport;
+        TResult<FMeshData> Data = FGltfFile::Load(File, Settings.Scale);
         if (Data.IsError())
         {
             Read.Error = Data.GetError().Message;
             return;
+        }
+        if (Settings.bSelene)
+        {
+            Data.GetValue().Warnings.Add(FString::Format(
+                "It has Selene on but no clusters, so it draws whole. Run 'asset.cook {}' to make them.",
+                FPath::GetBaseFileName(File)));
         }
         Read.Data = Data.StealValue();
     }

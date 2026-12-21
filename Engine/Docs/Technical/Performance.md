@@ -12,6 +12,7 @@ The column **See it** gives a [view](Views.md) to type in the console, a counter
 | --- | --- | --- | --- |
 | GPU culling | The GPU skips each part of a mesh that is out of view. The CPU does not test objects | Does not apply to sprites | `show culling.freeze` |
 | Occlusion culling | Skips meshes that are behind other things | An extra GPU pass. Perspective cameras only | `show occlusion`, `r.OcclusionCulling` |
+| [Selene](Selene.md) clusters | Skips the parts of a dense mesh that are out of view, face away or are hidden | Little or no gain for small meshes, and when most of the mesh shows. The mesh must be cooked | `show clustercull`, `r.Selene` |
 | Levels of detail | A distant mesh uses fewer triangles | You must make the simpler versions. Terrain makes its own | `show lod`, `r.LodError` |
 | Instances | One draw call draws all copies of a mesh | The copies must have the same mesh and material | `show draws`, `show instances` |
 | Scene on the GPU | The CPU sends only the meshes that changed | A mesh that moves in each frame is sent in each frame | `show uploaded`, `Render.InstancesUploaded` |
@@ -100,6 +101,7 @@ The CPU and the GPU work at the same time, and the slower one sets the frame rat
 
 - Type `show complexity`. Where many transparent things overlap, use fewer.
 - Type `show lod`. Give detailed meshes [levels of detail](Rendering3D.md).
+- Turn on [Selene](Selene.md) for meshes with many thousands of triangles.
 - Turn off `bCastShadows` on small objects, and decrease `Shadows.Distance` or `Shadows.Resolution`. See [Shadows](Shadows.md).
 - Type `show lights.cells`. Where it is orange or red, use fewer lamps, or shorter ranges.
 - Use cut-out materials only where necessary. They also make shadows slower.

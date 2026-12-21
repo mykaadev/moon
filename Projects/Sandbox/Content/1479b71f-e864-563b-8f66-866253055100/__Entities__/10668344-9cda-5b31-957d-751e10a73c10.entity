@@ -1,0 +1,16 @@
+[Object]
+Id = "10668344-9cda-5b31-957d-751e10a73c10"
+Name = "Side"
+Format = 1
+Folder = "Setup"
+
+[Components.Transform]
+Local.Location = [-1500.0, -3600.0, 1300.0]
+Local.Rotation = [-0.0805697, 0.1340905, 0.5086971, 0.8466141]
+
+[Components.Camera]
+Priority = -1
+Projection = "Perspective"
+FieldOfView = 60.0
+Exposure.bAutomatic = false
+Exposure.ExposureValue = 14.0

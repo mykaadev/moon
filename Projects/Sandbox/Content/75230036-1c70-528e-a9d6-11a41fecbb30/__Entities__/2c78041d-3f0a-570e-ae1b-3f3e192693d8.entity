@@ -1,0 +1,12 @@
+[Object]
+Id = "2c78041d-3f0a-570e-ae1b-3f3e192693d8"
+Name = "Closed Rock"
+Format = 1
+
+[Components.Transform]
+Local.Location = [-500.0, -250.0, 0.0]
+Local.Rotation = [-0.0000000, 0.0000000, 0.3420201, 0.9396926]
+Local.Scale = [2.0, 2.4, 1.6]
+
+[Components.StaticMesh]
+Mesh = "4b6e79be-458e-52cd-a11b-640972490871"

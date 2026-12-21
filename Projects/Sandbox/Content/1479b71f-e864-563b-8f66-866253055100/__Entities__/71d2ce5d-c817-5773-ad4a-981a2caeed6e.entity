@@ -1,0 +1,13 @@
+[Object]
+Id = "71d2ce5d-c817-5773-ad4a-981a2caeed6e"
+Name = "World Settings"
+Format = 1
+Folder = "Setup"
+
+[Components.SceneSettings]
+Background = "#9DB8D9FF"
+Notes = "What the culling of clusters skips: culling freezes, and then the camera goes around the cliffs. Green clusters are drawn, blue ones are outside of the view, orange ones face away and red ones are hidden."
+
+[Components.ViewTour]
+Commands = ["show clustercull", "show culling.freeze", "camera Side", "camera Above", "camera Camera", "show culling.freeze"]
+Seconds = 1.0

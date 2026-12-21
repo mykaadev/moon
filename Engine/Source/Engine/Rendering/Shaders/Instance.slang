@@ -50,7 +50,32 @@ public struct FSection
 
     // Its level of detail in the low 8 bits, how many levels its mesh has in the next 8
     public uint Lod;
+
+    // Where the bits start that say which of its clusters the camera saw, in words of 32
+    public uint SeenClusters;
 };
+
+// One cluster of a mesh: up to 128 triangles side by side
+public struct FCluster
+{
+    // The sphere around it, in the mesh's own space
+    public float3 Center;
+    public float Radius;
+
+    // The direction its triangles face, and the sine of how far they turn from it; 1 when every way
+    public float3 ConeAxis;
+    public float ConeCutoff;
+
+    // Its indices in its mesh page
+    public uint FirstIndex;
+    public uint IndexCount;
+    public uint2 Unused;
+};
+
+// The bits of a batch's cluster flags: its clusters may be left out when they face away from the
+// camera, and when they face away from the sun
+public static const uint ClusterConeCamera = 1;
+public static const uint ClusterConeShadow = 2;
 
 // One draw of a scene: a run of one mesh's triangles, with every section that shows it
 public struct FBatchDraw
@@ -64,6 +89,11 @@ public struct FBatchDraw
     // How far its level strays from the full mesh, and how far the next simpler one does
     public float LodError;
     public float NextLodError;
+
+    // Its triangles' clusters, how many, and what may be left out of them, as ClusterCone bits
+    public FCluster* Clusters;
+    public uint ClusterCount;
+    public uint ClusterFlags;
     public uint2 Unused;
 };
 

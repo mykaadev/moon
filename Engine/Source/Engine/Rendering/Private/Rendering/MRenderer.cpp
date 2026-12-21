@@ -119,6 +119,8 @@ void MRenderer::ApplySettings()
     bShadowCache = Values.bShadowCache;
     bFastClouds = Values.bFastClouds;
     bOcclusionCulling = Values.bOcclusionCulling;
+    bSelene = Values.bSelene;
+    MostClusters = FMath::Clamp(Values.MostClusters, 0, 16 * 1024 * 1024);
     LodError = FMath::Max(Values.LodError, 0.0f);
     if (Swapchain.IsValid())
     {

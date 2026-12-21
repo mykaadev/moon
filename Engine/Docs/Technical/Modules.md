@@ -306,7 +306,7 @@ The subsystem finds the audio, the asset loader, the jobs and the other systems 
 | `Rendering` | Draws the world | `World`, `UI`, `Platform` |
 | `GameUI` | The menus and the HUD of a game | `Input`, `Rendering`, `UI` |
 | `Application` | The main loop and `MGame` | All modules above but `MeshPartition`, `Terrain`, `Atmosphere`, `Gameplay`, `ProceduralContent`, `Blockout` and `GameUI` |
-| `Authoring` | Changes scenes, imports assets, undo | `World`, `Physics3D` |
+| `Authoring` | Changes scenes, imports assets, undo | `World`, `Physics3D`, `MeshPartition` |
 | `Projects` | Reads and makes project files | `Assets` |
 | `ProjectBuild` | Builds a project from the editor or the Launcher | `Platform`, `Projects`, `Authoring` |
 | `EditorFramework` | The base of the editor: panels, menus, the property grid, the editor registries | `Application`, `Authoring` |

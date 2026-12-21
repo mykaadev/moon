@@ -573,18 +573,23 @@ void MRenderAssets::ApplyChanges()
         }
         else if (Entry->Type == FAssetsAssetTypes::Mesh)
         {
-            // Read again, with its images when it draws; the old mesh draws until the new one is ready
-            FailedMeshes.Remove(Id);
-            if (FindMesh(Id).IsValid() || PendingMeshes.Contains(Id))
-            {
-                Loader->Reload(Id, true);
-                PendingMeshes.AddUnique(Id);
-            }
-            else
-            {
-                Loader->Reload(Id);
-            }
+            ReloadMesh(Id);
         }
+    }
+}
+
+void MRenderAssets::ReloadMesh(FAssetId Id)
+{
+    // Read again, with its images when it draws; the old mesh draws until the new one is ready
+    FailedMeshes.Remove(Id);
+    if (FindMesh(Id).IsValid() || PendingMeshes.Contains(Id))
+    {
+        Loader->Reload(Id, true);
+        PendingMeshes.AddUnique(Id);
+    }
+    else
+    {
+        Loader->Reload(Id);
     }
 }
 

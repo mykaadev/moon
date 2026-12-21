@@ -1,0 +1,12 @@
+[Object]
+Id = "1316b855-71d5-5980-9473-9731642c3f0c"
+Name = "Mirrored Shell"
+Format = 1
+
+[Components.Transform]
+Local.Location = [0.0, 50.0, 0.0]
+Local.Rotation = [-0.0000000, -0.0000000, 0.9848078, -0.1736482]
+Local.Scale = [1.0, -1.0, 1.0]
+
+[Components.StaticMesh]
+Mesh = "8da5f9a7-7a66-5940-9c88-c244f3786d83"

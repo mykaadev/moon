@@ -144,6 +144,7 @@ TResult<void> MVulkanDevice::PickPhysicalDevice()
             Name = Properties.deviceName;
             TimestampPeriod = Properties.limits.timestampPeriod;
             MaxImageSize = Properties.limits.maxImageDimension2D;
+            MaxIndirectDraws = Properties.limits.maxDrawIndirectCount;
             MaxAnisotropy = Properties.limits.maxSamplerAnisotropy;
             bTimestamps = GetList<VkQueueFamilyProperties>(vkGetPhysicalDeviceQueueFamilyProperties, Candidate)[Family]
                               .timestampValidBits

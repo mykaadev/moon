@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Meshes/Data/FMeshCluster.h"
 #include "Meshes/MeshesTypes.h"
 
 // A 3D model as the CPU holds it: triangles, materials, nodes, lamps and collision shapes
@@ -20,6 +21,9 @@ struct FMeshData final
 
     /** The most each level of detail strays from the full mesh, in centimeters */
     TArray<float> LodErrors;
+
+    /** The clusters it is drawn in, each a run of its triangles and those of a section in a row; none when it is not cut */
+    TArray<FMeshCluster> Clusters;
 
     /** The materials */
     TArray<FMeshMaterial> Materials;

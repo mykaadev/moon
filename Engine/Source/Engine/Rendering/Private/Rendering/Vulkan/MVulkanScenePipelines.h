@@ -32,8 +32,9 @@ enum class EScenePipeline : uint8
     Downsample,
     Upsample,
 
-    /** Culling, the depth pyramid, the exposure measure and the light probe, in compute */
+    /** Culling, that of clusters, the depth pyramid, the exposure measure and the light probe, in compute */
     Cull,
+    ClusterCull,
     Hzb,
     Exposure,
     Probe,

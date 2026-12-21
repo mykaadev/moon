@@ -1,0 +1,9 @@
+[Object]
+Id = "594314d9-b07f-5c3e-801b-b89d0640d8ea"
+Name = "World Settings"
+Format = 1
+Folder = "Setup"
+
+[Components.SceneSettings]
+Background = "#9DB8D9FF"
+Notes = "Mesh clusters: a cliff wall of 24 rocks with 130,000 triangles each, 2,500 crates behind it, and a low sun. Most triangles face away, are outside of the picture or are behind the rocks in front, so the clusters that hold them are not drawn. Show Clusters to see them."

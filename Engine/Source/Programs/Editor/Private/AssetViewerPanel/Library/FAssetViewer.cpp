@@ -2,8 +2,10 @@
 
 #include "Application/MApplication.h"
 #include "AssetEditors/UI/SAssetFields.h"
+#include "AssetImport/Library/FCook.h"
 #include "Assets/FAssetsAssetTypes.h"
 #include "Assets/Library/FAssetFile.h"
+#include "Assets/Library/FCookedFile.h"
 #include "Assets/MAssetLoader.h"
 #include "Assets/MAssetRegistry.h"
 #include "Audio/FAudioAssetTypes.h"
@@ -18,6 +20,7 @@
 #include "EditorRegistries/MAssetEditors.h"
 #include "FileSystem/Library/FFileSystem.h"
 #include "FileSystem/Library/FPath.h"
+#include "Jobs/MJobSystem.h"
 #include "MEditor.h"
 #include "Materials/Library/FMaterials.h"
 #include "Meshes/Library/FMeshes.h"
@@ -28,6 +31,7 @@
 #include "Rendering/MTexture.h"
 #include "SceneEditing/MSceneDocument.h"
 #include "Scenes/Library/FScene.h"
+#include "Tasks/Library/FEditorTasks.h"
 #include "Thumbnails/Library/FAssetThumbnails.h"
 #include "Transactions/Library/FFileEdits.h"
 #include "Transactions/MTransactions.h"
@@ -131,7 +135,45 @@ TResult<FString> FAssetViewer::SaveImport(FAssetViewerData& Data, MEditor& Edito
         Meta.MeshImport = Data.Meta.MeshImport;
         Meta.TextureImport = Data.Meta.TextureImport;
     }));
+    CookClusters(Editor, Data.Asset);
     return FString::Format("Saved the import settings of {}.", Title);
+}
+
+void FAssetViewer::CookClusters(MEditor& Editor, FAssetId Id)
+{
+    // The clusters are part of the cooked data alone, so the mesh draws whole until it is there
+    const MAssetRegistry& Registry = Editor.GetApplication().GetSubsystem<MAssetRegistry>();
+    const FAssetEntry* const Entry = Registry.FindAsset(Id);
+    if (Entry == nullptr || Entry->Type != FAssetsAssetTypes::Mesh || !FCookedFile::CanCook(Entry->File)
+        || !FAssetFile::LoadMetaOf(Entry->File).MeshImport.bSelene)
+    {
+        return;
+    }
+    MJobSystem& Jobs = Editor.GetApplication().GetSubsystem<MJobSystem>();
+    const TSharedPtr<TOptional<TResult<FCook::FReport>>> Report = MakeShared<TOptional<TResult<FCook::FReport>>>();
+    const FJobHandle Job = Jobs.Start(1, 1,
+        [Report, &Jobs, File = Entry->File, Folder = FCookedFile::GetDirectory(Registry.GetContentDirectory())](
+            int32, int32, int32)
+        {
+            Report->Emplace(FCook::CookModel(File, Folder, Jobs));
+        });
+    FEditorTask Task;
+    Task.Text = FString::Format("Cutting {} into clusters", FPath::GetBaseFileName(Entry->File));
+    Task.Update = [&Editor, Report, Job, Id](FEditorTask& Running)
+    {
+        if (!MJobSystem::IsDone(Job))
+        {
+            return true;
+        }
+        if (Report->GetValue().IsError())
+        {
+            Running.Error = Report->GetValue().GetError().Message;
+            return false;
+        }
+        Editor.GetApplication().GetSubsystem<MRenderAssets>().ReloadMesh(Id);
+        return false;
+    };
+    FEditorTasks::Start(Editor, MoveTemp(Task));
 }
 
 TOptional<FAssetSizeHintView> FAssetViewer::FindSizeHint(const FAssetViewerData& Data, MEditor& Editor)

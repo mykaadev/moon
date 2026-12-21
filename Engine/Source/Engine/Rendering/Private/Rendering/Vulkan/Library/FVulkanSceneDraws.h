@@ -11,11 +11,11 @@ class FVulkanSceneDraws final
 public: // Functions
     FVulkanSceneDraws() = delete;
 
-    /** Writes one set of draws per view and gives the batches in drawing order */
+    /** Writes one set of draws per view, plans the room for clusters, and gives the batches in drawing order */
     [[nodiscard]] static TArray<MInstanceScene::FBatch> WriteDraws(
         FVulkanScenePass& Pass, MInstanceScene& Instances, int32 ViewCount, bool bSecondCamera);
 
-    /** Records one view's draws from FirstCommand with Pipeline: one call per run of batches */
+    /** Records one view's draws from FirstCommand with Pipeline: one call per run of batches, one more for clusters */
     static void DrawBatches(FVulkanScenePass& Pass, int32 FirstCommand, EScenePipeline Pipeline);
 
     /** Limits drawing to the scene's part of the target; gives that part's size, at least one pixel */
@@ -61,15 +61,15 @@ public: // Functions
         vkCmdDispatch(Pass.Commands, Groups.width, Groups.height, 1);
     }
 
+    /** Where the run of Batches from Start ends; bShadows counts only the cut-out state bit */
+    [[nodiscard]] static int32 GetRunEnd(TArrayView<const MInstanceScene::FBatch> Batches, int32 Start, bool bShadows);
+
 private:
     /** Records and counts one draw of the pipeline bound last, with Instances times Corners corners */
     static void DrawBound(FVulkanScenePass& Pass, uint32 Corners, uint32 Instances);
 
     /** Starts drawing into the whole of Target; with bLoad it keeps what Target holds */
     static void BeginOver(FVulkanScenePass& Pass, struct FVulkanImage& Target, bool bLoad);
-
-    /** Where the run of Batches from Start ends; bShadows counts only the cut-out state bit */
-    [[nodiscard]] static int32 GetRunEnd(TArrayView<const MInstanceScene::FBatch> Batches, int32 Start, bool bShadows);
 
     /** Marks each of one view's draws from FirstDraw on with the draw that starts its run */
     static void MarkRuns(TArrayView<const MInstanceScene::FBatch> Batches, bool bShadows,

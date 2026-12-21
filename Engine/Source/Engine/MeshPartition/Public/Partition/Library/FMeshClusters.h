@@ -13,6 +13,9 @@ public: // Functions
     /** The clusters of every section of Data, each of at most MaxTriangles triangles, up to 512, of one section */
     [[nodiscard]] static FMeshClusterSet Split(const FMeshData& Data, int32 MaxTriangles = SmallCluster);
 
+    /** Cuts Data into clusters drawn on their own: puts its triangles in their order and fills its Clusters */
+    static void Cut(FMeshData& Data);
+
     /** The pieces of Data's full mesh, without its parts, each of at most MaxTriangles triangles of any material */
     [[nodiscard]] static FMeshClusterSet SplitPieces(const FMeshData& Data, int32 MaxTriangles);
 
@@ -44,6 +47,16 @@ private: // Functions
 
     /** Sets the box, the sphere, the cone and the key of Cluster from its triangles */
     static void Measure(FMeshCluster& Cluster, const FMeshClusterSet& Set, const FMeshData& Data);
+
+    /** Marks the sections of Data whose triangles close a solid with the others of their part and level */
+    static void MarkClosed(FMeshData& Data);
+
+    /** True when the triangles of Sections of Data close solids whose fronts are outside */
+    [[nodiscard]] static bool IsClosed(
+        const FMeshData& Data, TArrayView<const int32> Sections, TArrayView<const int32> Places);
+
+    /** By corner of Data, a number that corners at the same place share */
+    [[nodiscard]] static TArray<int32> GetPlaces(const FMeshData& Data);
 
     /** The middle of Data's triangle Triangle, times 3 */
     [[nodiscard]] static FVector GetMiddle(const FMeshData& Data, int32 Triangle);

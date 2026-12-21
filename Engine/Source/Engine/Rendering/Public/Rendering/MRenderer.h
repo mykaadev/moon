@@ -323,6 +323,12 @@ private: // Variables
     /** True when the camera skips meshes hidden behind others */
     bool bOcclusionCulling = true;
 
+    /** True when meshes cut into clusters draw only the clusters in sight */
+    bool bSelene = true;
+
+    /** The most clusters that one view has room for, its shadows included */
+    int32 MostClusters = 1048576;
+
     /** The most pixels a simpler level of detail may stray from the full mesh on screen */
     float LodError = 1.0f;
 

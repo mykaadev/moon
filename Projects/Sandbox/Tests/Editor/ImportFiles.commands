@@ -34,13 +34,13 @@ script.expect --asset=Trial/Heights --path=bSharpPixels --value=true
 # A model: the Enter that ends the number is the number's own, and the question about its size puts it right
 script.drop --file=Files/Rock.glb
 script.wait --frames=30
-script.mouse --at=1051,595 --do=double
+script.mouse --at=1051,583 --do=double
 script.wait --frames=4
 script.type 1000
 script.key Enter
 script.wait --frames=6
 script.expect --asset=Trial/Rock --missing
-script.mouse --at=823,649
+script.mouse --at=823,660
 script.wait --frames=6
 script.key Enter
 script.wait --frames=10
@@ -57,7 +57,7 @@ script.type 1000
 script.key Return
 script.wait --frames=60
 script.expect --asset=Trial/CellCard --path=Scale --value=1000.0
-script.mouse --at=1688,519
+script.mouse --at=1688,542
 script.wait --frames=60
 script.expect --asset=Trial/CellCard --path=Scale --value=10.0
 script.key Ctrl Z
@@ -66,5 +66,9 @@ script.expect --asset=Trial/CellCard --path=Scale --value=1000.0
 script.key Ctrl Z
 script.wait --frames=6
 script.expect --asset=Trial/CellCard --path=Scale --value=1.0
+# Selene turned on cuts the mesh into clusters in the background, and the mesh stays in the tab
+script.mouse --at=1755,497
+script.wait --frames=60
+script.expect --asset=Trial/CellCard --path=bSelene --value=true
 folder.delete --folder=Content/Trial --force
 script.expect --asset=Trial/Tint --missing

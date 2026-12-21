@@ -64,6 +64,7 @@ The guides are one course. You make a small game, and each guide adds one part t
 | [Fog and haze](Technical/Fog.md) | distance, fog and beams of sunlight |
 | [Shadows](Technical/Shadows.md) | how to set up shadows and correct their problems |
 | [Terrain](Technical/Terrain.md) | large ground that you sculpt with brushes, start from an image or make in code |
+| [Selene](Technical/Selene.md) | meshes with very many triangles, drawn in small parts so that only what shows costs time |
 | [Mesh Partition](Technical/MeshPartition.md) | meshes cut into clusters, and large surfaces kept as pieces that build and simplify on their own |
 | [View Modes](Technical/Views.md) | views that show how a scene is drawn |
 | [Inside the Renderer](Technical/Renderer.md) | how the renderer works, and how to change it |

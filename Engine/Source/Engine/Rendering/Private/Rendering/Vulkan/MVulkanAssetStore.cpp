@@ -1,6 +1,7 @@
 #include "Rendering/Vulkan/MVulkanAssetStore.h"
 
 #include "Images/Data/FImage.h"
+#include "Meshes/Data/FMeshCluster.h"
 #include "Meshes/MeshesTypes.h"
 #include "Rendering/Vulkan/MVulkanDevice.h"
 #include "Rendering/Vulkan/VulkanShaderTypes.h"
@@ -43,6 +44,11 @@ MVulkanAssetStore::~MVulkanAssetStore()
         DestroyMeshPage(*Page);
     }
     MeshPages.Clear();
+    for (auto& [Serial, Clusters] : ClusterBuffers)
+    {
+        Device.ReleaseLater(MoveTemp(Clusters));
+    }
+    ClusterBuffers.Clear();
     Device.ReleaseLater(MoveTemp(MaterialBuffer));
     if (MaterialSpace != VK_NULL_HANDLE)
     {
@@ -52,9 +58,11 @@ MVulkanAssetStore::~MVulkanAssetStore()
 }
 
 TResult<FMeshRange> MVulkanAssetStore::AllocateMesh(TArrayView<const FMeshVertex> Vertices,
-    TArrayView<const FMeshTangent> Tangents, TArrayView<const uint32> Indices, TArrayView<const FGpuMaterial> Materials)
+    TArrayView<const FMeshTangent> Tangents, TArrayView<const uint32> Indices, TArrayView<const FGpuMaterial> Materials,
+    TArrayView<const FMeshCluster> Clusters)
 {
     FMeshRange Range;
+    Range.Serial = NextMeshSerial++;
     TResult<void> Result = AllocateMaterials(Range, Materials.Num());
     if (Result.IsOk())
     {
@@ -64,12 +72,15 @@ TResult<FMeshRange> MVulkanAssetStore::AllocateMesh(TArrayView<const FMeshVertex
     {
         Result = UploadMesh(Range, Vertices, Tangents, Indices, Materials);
     }
+    if (Result.IsOk() && !Clusters.IsEmpty())
+    {
+        Result = UploadClusters(Range, Clusters);
+    }
     if (Result.IsError())
     {
         FreeMesh(Range);
         return Result.GetError();
     }
-    Range.Serial = NextMeshSerial++;
     return Range;
 }
 
@@ -180,6 +191,33 @@ TResult<void> MVulkanAssetStore::UploadMesh(const FMeshRange& Range, TArrayView<
     return Device.Upload(Data, Copies);
 }
 
+TResult<void> MVulkanAssetStore::UploadClusters(FMeshRange& Range, TArrayView<const FMeshCluster> Clusters)
+{
+    TArray<FGpuCluster> Records;
+    Records.Reserve(Clusters.Num());
+    for (const FMeshCluster& Cluster : Clusters)
+    {
+        FGpuCluster Record;
+        Record.Center = Cluster.Center;
+        Record.Radius = Cluster.Radius;
+        Record.ConeAxis = Cluster.ConeAxis;
+        Record.ConeCutoff = Cluster.ConeCutoff;
+        Record.FirstIndex = Range.FirstIndex + static_cast<uint32>(Cluster.FirstTriangle) * 3;
+        Record.IndexCount = static_cast<uint32>(Cluster.TriangleCount) * 3;
+        Records.Add(Record);
+    }
+    const uint64 Bytes = static_cast<uint64>(Records.Num()) * sizeof(FGpuCluster);
+    TResult<TUniquePtr<FVulkanBuffer>> Buffer =
+        Device.CreateBuffer(Bytes, VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, false, "Mesh clusters");
+    ENGINE_RETURN_IF_ERROR(Buffer);
+    TUniquePtr<FVulkanBuffer> Made = Buffer.StealValue();
+    ENGINE_RETURN_IF_ERROR(Device.Upload(*Made,
+        TArrayView<const uint8>(reinterpret_cast<const uint8*>(Records.GetData()), static_cast<int32>(Bytes)), 0));
+    Range.Clusters = Made->Address;
+    ClusterBuffers.Add(Range.Serial, MoveTemp(Made));
+    return {};
+}
+
 void MVulkanAssetStore::FreeMesh(const FMeshRange& Range)
 {
     if (Range.Page >= 0)
@@ -195,6 +233,11 @@ void MVulkanAssetStore::FreeMesh(const FMeshRange& Range)
 
 void MVulkanAssetStore::ReleaseLater(const FMeshRange& Range)
 {
+    if (TUniquePtr<FVulkanBuffer>* const Clusters = ClusterBuffers.Find(Range.Serial))
+    {
+        Device.ReleaseLater(MoveTemp(*Clusters));
+        ClusterBuffers.Remove(Range.Serial);
+    }
     if (Range.Page >= 0 || Range.Materials != VK_NULL_HANDLE)
     {
         Device.ReleaseLater([this, Range]

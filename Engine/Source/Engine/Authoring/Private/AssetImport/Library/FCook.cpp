@@ -8,6 +8,7 @@
 #include "Jobs/MJobSystem.h"
 #include "Meshes/Library/FGltfFile.h"
 #include "Misc/Library/FMemory.h"
+#include "Partition/Library/FMeshClusters.h"
 
 #include <bc7enc.h>
 
@@ -31,8 +32,15 @@ TResult<FCook::FReport> FCook::CookModel(FStringView SourcePath, FStringView Dir
     }
 
     // Read exactly as a load from the source does, then compress the images it decoded
-    TResult<FMeshData> Data = FGltfFile::Load(SourcePath, FAssetFile::LoadMetaOf(SourcePath).MeshImport.Scale);
+    const FMeshImportSettings Settings = FAssetFile::LoadMetaOf(SourcePath).MeshImport;
+    TResult<FMeshData> Data = FGltfFile::Load(SourcePath, Settings.Scale);
     ENGINE_RETURN_IF_ERROR(Data);
+    if (Settings.bSelene)
+    {
+        ENGINE_TRACE_SCOPE("Cook.Clusters");
+        FMeshClusters::Cut(Data.GetValue());
+        Report.Clusters = Data.GetValue().Clusters.Num();
+    }
     TArray<FString> Warnings;
     TResult<TArray<FImage>> Images = FGltfFile::LoadImages(SourcePath, Data.GetValue().Images, Warnings);
     ENGINE_RETURN_IF_ERROR(Images);
@@ -145,9 +153,10 @@ FString FCook::Describe(const FReport& Report)
     {
         return FString::Format("{}: up to date ({:.0f} ms)", Name, Report.Milliseconds);
     }
-    return FString::Format("{}: {:.2f} MB cooked to {:.2f} MB in {:.0f} ms", Name,
+    const FString Clusters = Report.Clusters > 0 ? FString::Format(", in {} clusters", Report.Clusters) : FString();
+    return FString::Format("{}: {:.2f} MB cooked to {:.2f} MB in {:.0f} ms{}", Name,
         static_cast<double>(Report.SourceBytes) / 1048576.0, static_cast<double>(Report.CookedBytes) / 1048576.0,
-        Report.Milliseconds);
+        Report.Milliseconds, Clusters);
 }
 
 bool FCook::IsUpToDate(FStringView MeshPath, FStringView ImagesPath, uint64 Key)

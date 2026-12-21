@@ -5,6 +5,7 @@
 #include "Rendering/Library/FRenderViews.h"
 #include "Rendering/Library/FShadowCascades.h"
 #include "Rendering/Vulkan/FVulkanBarriers.h"
+#include "Rendering/Vulkan/Library/FVulkanClusters.h"
 #include "Rendering/Vulkan/Library/FVulkanSceneDraws.h"
 #include "Rendering/Vulkan/MGpuZone.h"
 #include "Rendering/Vulkan/MVulkanDevice.h"
@@ -35,6 +36,8 @@ FCullConstants FVulkanCulling::Record(
     {
         PrepareOcclusion(Pass, Instances);
     }
+    const VkDeviceAddress Clusters = FVulkanClusters::Prepare(Pass);
+    FVulkanClusters::ResetTasks(Pass);
     FGpuAccess Culled[6] = {
         FGpuAccess(*Gpu.Primitives, EGpuUse::ShaderRead),
         FGpuAccess(*Gpu.Sections, EGpuUse::ShaderRead),
@@ -64,6 +67,7 @@ FCullConstants FVulkanCulling::Record(
     Cull.Eye = Pass.Scene->View.Eye;
     Cull.Pass = bTwoPasses ? 1u : 0u;
     Cull.Occlusion = bTwoPasses ? InFlight.Occlusion->Address : 0;
+    Cull.Clusters = Clusters;
     if (bTwoPasses)
     {
         // The first pass reads only last frame's answers, which stay where the second pass reads them too
@@ -75,6 +79,7 @@ FCullConstants FVulkanCulling::Record(
     }
     FVulkanSceneDraws::Dispatch(Pass, EScenePipeline::Cull, Cull,
         VkExtent2D((Cull.Count + 63) / 64, static_cast<uint32>(1 + Shadows.ViewCount)));
+    FVulkanClusters::Record(Pass, Cull);
     return Cull;
 }
 
@@ -105,6 +110,7 @@ void FVulkanCulling::RecordSecondPass(FVulkanScenePass& Pass, const FCullConstan
     Pass.Device->FlushBuffer(*InFlight.Occlusion);
 
     // The camera culled again into its second set of draws
+    FVulkanClusters::ResetTasks(Pass);
     FGpuAccess Culled[8] = {
         FGpuAccess(*State.Pyramid, EGpuUse::ShaderRead),
         FGpuAccess(*State.Seen[State.LastSeen], EGpuUse::ShaderRead),
@@ -123,6 +129,7 @@ void FVulkanCulling::RecordSecondPass(FVulkanScenePass& Pass, const FCullConstan
     FCullConstants Second = Cull;
     Second.Pass = 2;
     FVulkanSceneDraws::Dispatch(Pass, EScenePipeline::Cull, Second, VkExtent2D((Second.Count + 63) / 64, 1));
+    FVulkanClusters::Record(Pass, Second);
 }
 
 void FVulkanCulling::Finish(FVulkanScenePass& Pass, const MInstanceScene& Instances, bool bDrew)
@@ -163,6 +170,12 @@ void FVulkanCulling::ReadCounts(MVulkanDevice& Device, TArrayView<FVulkanViewSlo
     uint64 ShadowTriangles = 0;
     uint64 ShadowDraws = 0;
     uint64 Occluded = 0;
+    uint64 Clusters = 0;
+    uint64 ShadowClusters = 0;
+    uint64 ClustersOutside = 0;
+    uint64 ClustersFacingAway = 0;
+    uint64 ClustersHidden = 0;
+    uint64 ClustersFull = 0;
     for (FVulkanViewSlot* const InFlight : Finished)
     {
         if (!InFlight->bCounted || !InFlight->VisibleCounts.IsValid())
@@ -178,6 +191,12 @@ void FVulkanCulling::ReadCounts(MVulkanDevice& Device, TArrayView<FVulkanViewSlo
         ShadowTriangles += Counts.ShadowTriangles;
         ShadowDraws += Counts.ShadowDraws;
         Occluded += Counts.Occluded;
+        Clusters += Counts.Clusters;
+        ShadowClusters += Counts.ShadowClusters;
+        ClustersOutside += Counts.ClustersOutside;
+        ClustersFacingAway += Counts.ClustersFacingAway;
+        ClustersHidden += Counts.ClustersHidden;
+        ClustersFull += Counts.ClustersFull;
         InFlight->bCounted = false;
         bCounted = true;
     }
@@ -188,6 +207,12 @@ void FVulkanCulling::ReadCounts(MVulkanDevice& Device, TArrayView<FVulkanViewSlo
         ENGINE_TRACE_COUNTER("Render.ShadowTriangles", ShadowTriangles);
         ENGINE_TRACE_COUNTER("Render.ShadowDraws", ShadowDraws);
         ENGINE_TRACE_COUNTER("Render.Occluded", Occluded);
+        ENGINE_TRACE_COUNTER("Render.Clusters", Clusters);
+        ENGINE_TRACE_COUNTER("Render.Clusters.Shadows", ShadowClusters);
+        ENGINE_TRACE_COUNTER("Render.Clusters.Outside", ClustersOutside);
+        ENGINE_TRACE_COUNTER("Render.Clusters.FacingAway", ClustersFacingAway);
+        ENGINE_TRACE_COUNTER("Render.Clusters.Hidden", ClustersHidden);
+        ENGINE_TRACE_COUNTER("Render.Clusters.DrawnWhole", ClustersFull);
     }
 #else
     (void)Device;
@@ -236,6 +261,10 @@ void FVulkanCulling::WriteViews(FVulkanScenePass& Pass, const FVulkanShadowFrame
     Camera.LodBase = Detail.Base;
     Camera.LodPerDistance = Detail.PerDistance;
     Camera.PlaneCount = 6;
+
+    // Frozen culling keeps looking from where it froze
+    Camera.Viewer = Scene.View.IsPerspective() ? -Scene.View.CullEyeOffset : Scene.View.GetForward();
+    Camera.ViewerW = Scene.View.IsPerspective() ? 1.0f : 0.0f;
     const TStaticArray<FPlane, 6> CameraPlanes = FRenderViews::GetCullPlanes(Scene.View, Scene.ViewProjection);
     for (int32 Plane = 0; Plane < CameraPlanes.Num(); ++Plane)
     {
@@ -264,6 +293,8 @@ FCullView FVulkanCulling::MakeShadowView(
     Culled.FlagMask = MInstanceScene::FlagCastsShadows | (bKept ? MInstanceScene::FlagMovingLately : 0u);
     Culled.FlagMatch = MInstanceScene::FlagCastsShadows | (bMovingView ? MInstanceScene::FlagMovingLately : 0u);
     Culled.MinRadius = FShadowCascades::GetMinCasterRadius(Cascade);
+    Culled.Viewer = Shadows.Sun;
+    Culled.ViewerW = 0.0f;
     if ((!bKept || bMovingView) && View.IsPerspective())
     {
         // A cascade drawn each frame shades only its part of the view and the part before it
@@ -321,6 +352,8 @@ void FVulkanCulling::PrepareOcclusion(FVulkanScenePass& Pass, const MInstanceSce
     {
         vkCmdFillBuffer(Pass.Commands, Last.Buffer, 0, VK_WHOLE_SIZE, 1);
     }
+
+    FVulkanClusters::PrepareSeen(Pass, Instances, bLastCleared);
 
     // This frame's answers start unseen; the second pass marks each primitive it finds
     vkCmdFillBuffer(Pass.Commands, This.Buffer, 0, VK_WHOLE_SIZE, 0);

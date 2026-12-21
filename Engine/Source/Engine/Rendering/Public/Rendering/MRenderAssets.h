@@ -52,6 +52,9 @@ public: // Functions
     /** How many loaded meshes and materials were replaced, so holders know to look again */
     [[nodiscard]] uint32 GetReloads() const { return Reloads; }
 
+    /** Reads the mesh Id again, as when its cooked data was made; the old one draws until the new one is ready */
+    void ReloadMesh(FAssetId Id);
+
     /** True while a worker is still reading a texture or a mesh */
     [[nodiscard]] bool IsLoading() const override;
 

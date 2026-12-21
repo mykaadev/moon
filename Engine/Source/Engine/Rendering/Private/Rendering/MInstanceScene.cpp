@@ -6,6 +6,7 @@
 #include "Rendering/MStaticMesh.h"
 #include "Rendering/RenderingTypes.h"
 #include "Rendering/Vulkan/MVulkanAssetStore.h"
+#include "Rendering/Vulkan/VulkanShaderTypes.h"
 
 #include <cfloat>
 
@@ -101,6 +102,14 @@ TArray<MInstanceScene::FMeshSection> MInstanceScene::MakeSections(
         Run.NextLodError =
             bLast || !Mesh.LodErrors.IsValidIndex(Section.Lod + 1) ? FLT_MAX : Mesh.LodErrors[Section.Lod + 1];
         Run.Corner = Corner;
+
+        // A single cluster is the whole run, which is culled as a mesh already
+        if (Section.ClusterCount > 1)
+        {
+            Run.Clusters = Mesh.Range->Clusters + static_cast<uint64>(Section.FirstCluster) * sizeof(FGpuCluster);
+            Run.ClusterCount = static_cast<uint32>(Section.ClusterCount);
+            Run.ClusterFlags = (Section.bTwoSided ? 0u : ConeCamera) | (Section.bClosed ? ConeShadow : 0u);
+        }
         Sections.Add(Run);
     }
     return Sections;
@@ -160,6 +169,7 @@ void MInstanceScene::AddSections(int32 Slot, TArrayView<const FMeshSection> InSe
         Placed.Batch = static_cast<uint32>(Batch);
         Placed.Material = Section.Material;
         Placed.Lod = Section.Lod;
+        Placed.SeenClusters = TakeSeenWords(Section.ClusterCount);
         MarkChanged(Record, ChangedSections, SectionMarks);
         (Last == IndexNone ? FirstSections[Slot] : NextSections[Last]) = Record;
         Last = Record;
@@ -268,6 +278,7 @@ void MInstanceScene::FreeSections(int32 Index)
     {
         // A batch left without sections is free for another run
         FBatch& Batch = Batches[static_cast<int32>(Sections[Record].Batch)];
+        FreeSeenWords(Sections[Record].SeenClusters, Batch.Run.ClusterCount);
         if (--Batch.Count == 0)
         {
             BatchNumbers.Remove(GetBatchKey(Batch.Run.Page, Batch.Run.FirstIndex, Batch.Run.State));
@@ -303,7 +314,7 @@ bool MInstanceScene::HasSameSections(int32 Index, TArrayView<const FMeshSection>
         }
         const FBatch& Batch = Batches[static_cast<int32>(Sections[Record].Batch)];
         const bool bSame = Batch.Run.Page == Section.Page && Batch.Run.FirstIndex == Section.FirstIndex
-            && Batch.Run.State == (Section.State | Mirrored) && Sections[Record].Material == Section.Material
+            && Batch.Run.State == (Section.State | Mirrored) && Batch.Run.Clusters == Section.Clusters && Sections[Record].Material == Section.Material
             && Sections[Record].Lod == Section.Lod;
         if (!bSame)
         {
@@ -337,6 +348,33 @@ int32 MInstanceScene::TakeSection()
     NextSections.Add(IndexNone);
     SectionMarks.Add(0);
     return Sections.Num() - 1;
+}
+
+uint32 MInstanceScene::TakeSeenWords(uint32 ClusterCount)
+{
+    const uint32 Words = (ClusterCount + 31) / 32;
+    if (Words == 0)
+    {
+        return 0;
+    }
+
+    // The bits of the mesh that had a freed run may be left in it: the camera then tests a cluster it need not
+    TArray<uint32>* const Free = FreeSeenRuns.Find(Words);
+    if (Free != nullptr && !Free->IsEmpty())
+    {
+        return Free->Pop();
+    }
+    const uint32 First = static_cast<uint32>(SeenWordCount);
+    SeenWordCount += static_cast<int32>(Words);
+    return First;
+}
+
+void MInstanceScene::FreeSeenWords(uint32 First, uint32 ClusterCount)
+{
+    if (ClusterCount > 0)
+    {
+        FreeSeenRuns.FindOrAdd((ClusterCount + 31) / 32).Add(First);
+    }
 }
 
 void MInstanceScene::MarkChanged(int32 Index, TArray<int32>& Changed, TArray<uint8>& Marks)

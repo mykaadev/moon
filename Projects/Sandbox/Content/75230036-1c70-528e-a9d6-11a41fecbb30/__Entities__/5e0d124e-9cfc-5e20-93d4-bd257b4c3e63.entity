@@ -1,0 +1,12 @@
+[Object]
+Id = "5e0d124e-9cfc-5e20-93d4-bd257b4c3e63"
+Name = "Flat Shell"
+Format = 1
+
+[Components.Transform]
+Local.Location = [-450.0, 480.0, 1.0]
+Local.Rotation = [-0.0000000, -0.0000000, 0.9848078, -0.1736482]
+Local.Scale = [0.9, 0.9, 0.02]
+
+[Components.StaticMesh]
+Mesh = "8da5f9a7-7a66-5940-9c88-c244f3786d83"

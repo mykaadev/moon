@@ -127,15 +127,20 @@ static partial class TestList
         Tests.Add(new Test($"{Name}Game.Benchmark", Game, ["-Benchmark=1", "-assets.ReadCooked=false", $"-BenchmarkReport={Output}/Benchmark/Benchmark.toml"],
             "dummy", $"{Output}/Benchmark"));
 
+        // Meshes with Selene on draw whole until they are cooked, so those are cooked before the first picture
+        string Cli = $"{Programs}/{Name}CLI.exe";
+        Lazy<string?> Cooked = new(() => File.Exists(Cli) ? new Test($"{Name}CLI.Cook", Cli, ["asset.cook --selene"]).Run() : null);
+
         // Each Tests/Golden/<Test>.toml draws a scene and compares it with <Test>.png beside it
-        foreach (string File in Files.Find($"{Tree.Folder}/Tests/Golden", ".toml"))
+        foreach (string Golden in Files.Find($"{Tree.Folder}/Tests/Golden", ".toml"))
         {
             // A Shipping game has no console and takes no test options
-            if (Tree.Configuration == Configuration.Shipping && NeedsDeveloper().IsMatch(System.IO.File.ReadAllText(File)))
+            if (Tree.Configuration == Configuration.Shipping && NeedsDeveloper().IsMatch(File.ReadAllText(Golden)))
             {
                 continue;
             }
-            Tests.Add(new Test($"{Name}Game.Golden.{Path.GetFileNameWithoutExtension(File)}", Game, [$"-Golden={File}", $"-GoldenOutput={Output}/Golden"], "offscreen"));
+            Tests.Add(new Test($"{Name}Game.Golden.{Path.GetFileNameWithoutExtension(Golden)}", Game, [$"-Golden={Golden}", $"-GoldenOutput={Output}/Golden"],
+                "offscreen", null, null, Cooked));
         }
         if (Tree.Configuration == Configuration.Shipping)
         {
@@ -152,7 +157,7 @@ static partial class TestList
             Tests.Add(new Test($"{Name}Editor.Script.{Script}", Editor, [$"-RunFile={File}", $"-RunReport={Report}"], "offscreen", $"{Output}/Editor/{Script}",
                 _ => Test.CompareReport(Report, Baseline)));
         }
-        Tests.Add(new Test($"{Name}CLI.Smoke", $"{Programs}/{Name}CLI.exe", ["help", "entity.list"]));
+        Tests.Add(new Test($"{Name}CLI.Smoke", Cli, ["help", "entity.list"]));
     }
 
     const string Programs_Game = "MoonGame";

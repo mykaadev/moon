@@ -139,6 +139,7 @@ if (MBenchmark* const Benchmark = Application.GetBenchmark())
 | `Physics2D.AwakeBodies`, `Physics3D.AwakeBodies` | Bodies that are not asleep |
 | `Render.VisibleInstances` | Meshes that the GPU draws |
 | `Render.Occluded` | Meshes that are hidden, so the GPU skips them |
+| `Render.Clusters` and the counters below it | What [Selene](Selene.md#counters) draws and skips |
 | `Render.Triangles`, `Render.ShadowTriangles` | Triangles in the picture and in the shadows |
 | `Render.GpuDraws` | Draw calls for meshes |
 | `Render.SpriteBatches` | Draw calls for sprites |

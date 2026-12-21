@@ -77,6 +77,12 @@ enum class ESceneViewMode : uint8
 
     /** How many point and spot lights reach each pixel's cell of the light grid */
     LightCells,
+
+    /** Each cluster in a color of its own, over the meshes drawn whole in gray */
+    Clusters,
+
+    /** The clusters the camera draws, and those it culls by why; for a camera with frozen culling */
+    ClusterCull,
 };
 
 // The scene's light at one pixel of a view, read back from the GPU

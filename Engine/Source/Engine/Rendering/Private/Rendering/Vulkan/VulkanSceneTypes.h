@@ -49,6 +49,10 @@ struct FVulkanViewSlot final
 
     /** What occlusion culling's second pass reads */
     TUniquePtr<FVulkanBuffer> Occlusion;
+
+    /** What the culling of clusters reads: FClusterWork, and the bins its draws go into */
+    TUniquePtr<FVulkanBuffer> ClusterWork;
+    TUniquePtr<FVulkanBuffer> ClusterBins;
 };
 
 // What the image of the clouds' shadow was made for, so it is made again only when that changes
@@ -86,6 +90,15 @@ struct FVulkanViewState final
 
     /** By primitive, whether the camera saw it; one buffer is last frame's, swapped each frame */
     TUniquePtr<FVulkanBuffer> Seen[2];
+
+    /** By cluster of each placed mesh, a bit for whether the camera saw it; swapped with Seen */
+    TUniquePtr<FVulkanBuffer> SeenClusters[2];
+
+    /** What the GPU culls clusters with: tasks, how many, the draws made, and what a debug view shows of them */
+    TUniquePtr<FVulkanBuffer> ClusterTasks;
+    TUniquePtr<FVulkanBuffer> ClusterDispatch;
+    TUniquePtr<FVulkanBuffer> ClusterDraws;
+    TUniquePtr<FVulkanBuffer> ClusterShown;
 
     /** Which of Seen holds last frame's answers */
     int32 LastSeen = 0;
@@ -208,6 +221,26 @@ struct FVulkanGpuScene final
     uint64 LastFrame = 0;
 };
 
+// The room one view's cluster culling has in one frame
+struct FVulkanClusterPlan final
+{
+    /** The bins, one per run of draws with clusters of each view culling sees; none without clusters */
+    TArray<struct FClusterBin> Bins;
+
+    /** By draw of every view in order: the bin of the run it starts, or -1 */
+    TArray<int32> RunBins;
+
+    /** How many cluster draws and tasks there is room for */
+    uint32 DrawCapacity = 0;
+    uint32 TaskCapacity = 0;
+
+    /** Where the clusters' sections start in the list of visible sections */
+    uint32 FirstVisible = 0;
+
+    /** True when some mesh is drawn in clusters */
+    [[nodiscard]] bool HasClusters() const { return !RunBins.IsEmpty(); }
+};
+
 // What every pass of one view's drawing in one frame shares
 struct FVulkanScenePass final
 {
@@ -236,6 +269,9 @@ struct FVulkanScenePass final
 
     /** The scene's batches in drawing order, each a draw in every view culling sees */
     TArrayView<const MInstanceScene::FBatch> Batches;
+
+    /** The room for clusters in this frame */
+    FVulkanClusterPlan Clusters;
 
     /** The view's size, in pixels */
     VkExtent2D Size = VkExtent2D();

@@ -243,6 +243,9 @@ struct FMeshConstants final
 
     /** Where each batch's FBatchDraw is */
     VkDeviceAddress Batches = 0;
+
+    /** Where FClusterWork is, which the debug views read; zero when no mesh is drawn in clusters */
+    VkDeviceAddress Clusters = 0;
 };
 
 // What the shadow shader gets
@@ -284,8 +287,12 @@ struct FCullView final
     /** The flags FlagMask must leave */
     uint32 FlagMatch = 0;
     uint32 Unused[2] = {};
+
+    /** With W 1 where it looks from, relative to the eye; with W 0 the direction it looks along */
+    FVector Viewer;
+    float ViewerW = 0.0f;
 };
-static_assert(sizeof(FCullView) == 224, "The culling shader reads 224 bytes per view");
+static_assert(sizeof(FCullView) == 240, "The culling shader reads 240 bytes per view");
 
 // One indirect indexed draw, as the GPU reads it, and the run of draws it is issued in
 struct FDrawCommand final
@@ -302,7 +309,9 @@ struct FDrawCommand final
 
     /** On a run's first draw: how many draws the GPU issues; culling raises it from 0 */
     uint32 DrawCount = 0;
-    uint32 Unused = 0;
+
+    /** Where the clusters of its run's meshes go, among the cluster bins */
+    uint32 Bin = 0;
 };
 static_assert(sizeof(FDrawCommand) == 32, "The culling shader reads 32 bytes per draw");
 
@@ -318,9 +327,14 @@ struct FBatchDraw final
     /** How far its level of detail strays from the full mesh, and the next level, in centimeters */
     float LodError = 0.0f;
     float NextLodError = 0.0f;
+
+    /** Where its triangles' clusters are, how many, and what may be left out of them, as Cone flags */
+    VkDeviceAddress Clusters = 0;
+    uint32 ClusterCount = 0;
+    uint32 ClusterFlags = 0;
     uint32 Unused[2] = {};
 };
-static_assert(sizeof(FBatchDraw) == 32, "The culling and mesh shaders read 32 bytes per batch");
+static_assert(sizeof(FBatchDraw) == 48, "The culling and mesh shaders read 48 bytes per batch");
 
 // What the culling shader gets
 struct FCullConstants final
@@ -350,6 +364,9 @@ struct FCullConstants final
 
     /** Where FOcclusion is; zero without occlusion culling */
     VkDeviceAddress Occlusion = 0;
+
+    /** Where FClusterWork is; zero when no mesh is drawn in clusters */
+    VkDeviceAddress Clusters = 0;
 };
 
 // What the second pass of occlusion culling tests against
@@ -378,6 +395,123 @@ struct FOcclusion final
     VkDeviceAddress Pyramid = 0;
     VkDeviceAddress LastSeen = 0;
     VkDeviceAddress Seen = 0;
+};
+
+// One cluster of a mesh as the culling shader reads it
+struct FGpuCluster final
+{
+    /** The sphere around it, in the mesh's own space */
+    FVector Center;
+    float Radius = 0.0f;
+
+    /** The direction its triangles face, and the sine of how far they turn from it; 1 when every way */
+    FVector ConeAxis;
+    float ConeCutoff = 1.0f;
+
+    /** Its indices in its mesh page */
+    uint32 FirstIndex = 0;
+    uint32 IndexCount = 0;
+    uint32 Unused[2] = {};
+};
+static_assert(sizeof(FGpuCluster) == 48, "The culling shader reads 48 bytes per cluster");
+
+// Up to ClustersPerTask clusters of one section for one view to test; the GPU alone writes and reads them
+struct FClusterTask final
+{
+    /** The section, its first cluster to test, how many, and the views it is culled for and drawn into */
+    uint32 Section = 0;
+    uint32 FirstCluster = 0;
+    uint32 Count = 0;
+    uint32 Views = 0;
+};
+
+// The clusters that one run of draws of one view shows
+struct FClusterBin final
+{
+    /** Its first draw among the cluster draws, and how many it has room for */
+    uint32 First = 0;
+    uint32 Capacity = 0;
+
+    /** How many places its meshes asked for, and how many draws show its clusters; culling raises them from 0 */
+    uint32 Reserved = 0;
+    uint32 Count = 0;
+};
+
+// How many groups of cluster culling to start, as indirect dispatch reads it
+struct FClusterDispatch final
+{
+    /** The groups each way, and how many tasks were asked for */
+    uint32 GroupsX = 0;
+    uint32 GroupsY = 1;
+    uint32 GroupsZ = 1;
+    uint32 Reserved = 0;
+};
+
+// One indirect indexed draw of one cluster, or of several that follow each other
+struct FClusterDraw final
+{
+    /** The draw, as indirect drawing reads it */
+    uint32 IndexCount = 0;
+    uint32 InstanceCount = 0;
+    uint32 FirstIndex = 0;
+    int32 VertexOffset = 0;
+    uint32 FirstInstance = 0;
+};
+static_assert(sizeof(FClusterDraw) == sizeof(VkDrawIndexedIndirectCommand), "Indirect drawing reads cluster draws");
+
+// What the culling of clusters reads and writes in one frame of one view
+struct FClusterWork final
+{
+    /** Where the tasks, their dispatch, the bins and the cluster draws are */
+    VkDeviceAddress Tasks = 0;
+    VkDeviceAddress Dispatch = 0;
+    VkDeviceAddress Bins = 0;
+    VkDeviceAddress Draws = 0;
+
+    /** By draw, which cluster it shows and why it was culled; zero unless a debug view asks */
+    VkDeviceAddress Shown = 0;
+
+    /** Bits of the clusters that the camera saw last frame, and this frame */
+    VkDeviceAddress LastSeen = 0;
+    VkDeviceAddress Seen = 0;
+
+    /** How many tasks there is room for */
+    uint32 TaskCapacity = 0;
+
+    /** Where the clusters' sections start in the list of visible sections */
+    uint32 FirstVisible = 0;
+
+    /** 1 to draw the clusters that the camera culls too */
+    uint32 ShowCulled = 0;
+    uint32 Unused = 0;
+};
+
+// What the cluster culling shader gets
+struct FClusterCullConstants final
+{
+    /** Where the primitives, the sections, the draws of whole meshes, the visible lists and the views are */
+    VkDeviceAddress Primitives = 0;
+    VkDeviceAddress Sections = 0;
+    VkDeviceAddress Commands = 0;
+    VkDeviceAddress Visible = 0;
+    VkDeviceAddress Views = 0;
+
+    /** Where each batch's FBatchDraw is */
+    VkDeviceAddress Batches = 0;
+
+    /** Where culling counts, FOcclusion and FClusterWork are; zero for no count and no occlusion */
+    VkDeviceAddress Counts = 0;
+    VkDeviceAddress Occlusion = 0;
+    VkDeviceAddress Work = 0;
+
+    /** 0 culls every view once; 1 and 2 are occlusion culling's two passes */
+    uint32 Pass = 0;
+
+    /** How many draws each view has */
+    uint32 BatchCount = 0;
+
+    /** The eye, relative to the world's origin */
+    FVector Eye;
 };
 
 // What the depth pyramid shader gets
@@ -414,6 +548,18 @@ struct FCullCounts final
 
     /** The sections the first pass did not draw that the depth pyramid hides */
     uint32 Occluded = 0;
+
+    /** The clusters the camera draws, and those the shadow cascades draw */
+    uint32 Clusters = 0;
+    uint32 ShadowClusters = 0;
+
+    /** The camera's clusters that are outside of its view, that face away, and that the pyramid hides */
+    uint32 ClustersOutside = 0;
+    uint32 ClustersFacingAway = 0;
+    uint32 ClustersHidden = 0;
+
+    /** The sections drawn whole because the lists of clusters were full */
+    uint32 ClustersFull = 0;
 };
 
 // What the tonemap shader gets

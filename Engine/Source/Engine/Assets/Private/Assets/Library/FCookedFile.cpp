@@ -166,6 +166,27 @@ bool FCookedFile::IsWhole(const FMeshData& Data)
             return false;
         }
     }
+    // The clusters hold every triangle once, in order, each inside its section
+    uint64 NextIndex = 0;
+    for (const FMeshCluster& Cluster : Data.Clusters)
+    {
+        if (!Data.Sections.IsValidIndex(Cluster.Section) || Cluster.FirstTriangle < 0 || Cluster.TriangleCount < 1)
+        {
+            return false;
+        }
+        const FMeshSection& Section = Data.Sections[Cluster.Section];
+        const uint64 First = NextIndex;
+        NextIndex += static_cast<uint64>(Cluster.TriangleCount) * 3;
+        if (static_cast<uint64>(Cluster.FirstTriangle) * 3 != First || First < Section.FirstIndex
+            || NextIndex > static_cast<uint64>(Section.FirstIndex) + Section.IndexCount)
+        {
+            return false;
+        }
+    }
+    if (!Data.Clusters.IsEmpty() && NextIndex != static_cast<uint64>(Data.Indices.Num()))
+    {
+        return false;
+    }
     for (const FMeshNode& Node : Data.Nodes)
     {
         if (Node.Parent < -1 || Node.Parent >= Data.Nodes.Num())

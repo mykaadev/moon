@@ -1,0 +1,12 @@
+[Object]
+Id = "2324297c-eaa1-5d6a-bc28-d54f2cad65db"
+Name = "Open Shell"
+Format = 1
+
+[Components.Transform]
+Local.Location = [0.0, -650.0, 0.0]
+Local.Rotation = [-0.0000000, -0.0000000, 0.9848078, -0.1736482]
+Local.Scale = [1.0, 1.0, 1.0]
+
+[Components.StaticMesh]
+Mesh = "8da5f9a7-7a66-5940-9c88-c244f3786d83"

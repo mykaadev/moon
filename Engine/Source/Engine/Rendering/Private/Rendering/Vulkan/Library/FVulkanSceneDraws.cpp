@@ -1,6 +1,7 @@
 #include "Rendering/Vulkan/Library/FVulkanSceneDraws.h"
 
 #include "Rendering/Vulkan/FVulkanBarriers.h"
+#include "Rendering/Vulkan/Library/FVulkanClusters.h"
 #include "Rendering/Vulkan/Library/FVulkanPipelines.h"
 #include "Rendering/Vulkan/MVulkanAssetStore.h"
 #include "Rendering/Vulkan/MVulkanDevice.h"
@@ -27,8 +28,6 @@ TArray<MInstanceScene::FBatch> FVulkanSceneDraws::WriteDraws(
     const TArrayView<const MInstanceScene::FBatch> All = Instances.GetBatches();
     const uint64 Count = static_cast<uint64>(Instances.GetSectionCount());
     const uint64 Lists = static_cast<uint64>(ViewCount);
-    Device.ReserveBuffer(InFlight.Visible, Lists * Count * sizeof(uint32), VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, false,
-        "Visible sections");
     Device.ReserveBuffer(InFlight.DrawCommands, Lists * static_cast<uint64>(BatchCount) * sizeof(FDrawCommand),
         VK_BUFFER_USAGE_STORAGE_BUFFER_BIT | VK_BUFFER_USAGE_INDIRECT_BUFFER_BIT, true, "Draws");
     Device.ReserveBuffer(InFlight.BatchDraws, static_cast<uint64>(All.Num()) * sizeof(FBatchDraw),
@@ -53,6 +52,12 @@ TArray<MInstanceScene::FBatch> FVulkanSceneDraws::WriteDraws(
         BatchDraw.Draw = static_cast<uint32>(Draw);
         BatchDraw.LodError = Batch.Run.LodError;
         BatchDraw.NextLodError = Batch.Run.NextLodError;
+        if (FVulkanClusters::HasClusters(Pass, Batch))
+        {
+            BatchDraw.Clusters = Batch.Run.Clusters;
+            BatchDraw.ClusterCount = Batch.Run.ClusterCount;
+            BatchDraw.ClusterFlags = Batch.Run.ClusterFlags;
+        }
         BatchDraws[Order[Draw]] = BatchDraw;
         FirstInstance += static_cast<uint32>(Batch.Count);
         Batches.Add(Batch);
@@ -71,6 +76,12 @@ TArray<MInstanceScene::FBatch> FVulkanSceneDraws::WriteDraws(
         const bool bCamera = bSecondCamera && View == ViewCount - 1;
         MarkRuns(Batches, !bCamera, Draws, View * BatchCount);
     }
+
+    // The clusters' sections follow those of every view
+    FVulkanClusters::Plan(Pass, Batches, ViewCount, bSecondCamera, Draws);
+    Pass.Clusters.FirstVisible = static_cast<uint32>(Lists * Count);
+    Device.ReserveBuffer(InFlight.Visible, (Lists * Count + Pass.Clusters.DrawCapacity) * sizeof(uint32),
+        VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, false, "Visible sections");
     FDrawCommand* const Mapped = static_cast<FDrawCommand*>(InFlight.DrawCommands->Mapped);
     for (int32 Draw = 0; Draw < Draws.Num(); ++Draw)
     {
@@ -131,6 +142,7 @@ void FVulkanSceneDraws::DrawBatches(FVulkanScenePass& Pass, int32 FirstCommand, 
         vkCmdDrawIndexedIndirectCount(Commands, Draws, Offset, Draws, Offset + offsetof(FDrawCommand, DrawCount),
             static_cast<uint32>(End - Start), sizeof(FDrawCommand));
         Pass.Frames->CountDraws(1);
+        FVulkanClusters::Draw(Pass, FirstCommand + Start);
         Start = End;
     }
 }

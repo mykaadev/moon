@@ -124,6 +124,7 @@ void FAssetCommands::Register(MCommands& Commands, const FAuthoringCommandContex
     Cook.Inputs = {
         FCommandInput::MakeOptional("asset", "asset",
             "The model's name, its path in Content, or its id; left out, every model"),
+        FCommandInput::MakeOptional("selene", "bool", "Only the models with Selene on, which draw whole until they are cooked"),
     };
     Cook.Run = MCommands::Bind(&FAssetFiles::Cook, Context);
     Commands.Register(MoveTemp(Cook));

@@ -1,0 +1,12 @@
+[Object]
+Id = "a926ef6f-9c79-5bd6-835f-c0e82d16d73b"
+Name = "Stretched Shell"
+Format = 1
+
+[Components.Transform]
+Local.Location = [500.0, 900.0, 0.0]
+Local.Rotation = [-0.0000000, 0.0000000, 0.9659258, 0.2588190]
+Local.Scale = [0.5, 2.2, 1.4]
+
+[Components.StaticMesh]
+Mesh = "8da5f9a7-7a66-5940-9c88-c244f3786d83"

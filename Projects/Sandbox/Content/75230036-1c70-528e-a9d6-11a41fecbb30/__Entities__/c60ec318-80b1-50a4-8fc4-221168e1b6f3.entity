@@ -1,0 +1,16 @@
+[Object]
+Id = "c60ec318-80b1-50a4-8fc4-221168e1b6f3"
+Name = "Map"
+Format = 1
+Folder = "Setup"
+
+[Components.Transform]
+Local.Location = [-1200.0, -900.0, 1500.0]
+Local.Rotation = [-0.1166732, 0.3388436, 0.3039441, 0.8827176]
+
+[Components.Camera]
+Priority = -1
+Projection = "Orthographic"
+ViewSize = 1900.0
+Exposure.bAutomatic = false
+Exposure.ExposureValue = 14.0

@@ -1,95 +1,9 @@
-// Culling: adds each section in view to its view's draw lists, with occlusion in two passes
+// Culling: adds each section in view to its view's draw lists, with occlusion in two passes. A section
+// with clusters becomes tasks for the culling of clusters instead
 
 import Common;
+import Culling;
 import Instance;
-
-// One indirect indexed draw, as the GPU reads it, and the run of draws it is issued in
-struct FDrawCommand
-{
-    uint IndexCount;
-    uint InstanceCount;
-    uint FirstIndex;
-    int VertexOffset;
-    uint FirstInstance;
-
-    // The draw that starts its run, counted within its view
-    uint RunStart;
-
-    // On a run's first draw: how many of the run's draws the GPU issues
-    uint DrawCount;
-    uint Unused;
-};
-
-// What one view sees
-struct FCullView
-{
-    // Its planes, pointing in: a point is inside when dot(Plane.xyz, Point) + Plane.w >= 0
-    float4 Planes[12];
-
-    // Only primitives whose flags, masked by FlagMask, equal FlagMatch count
-    uint FlagMask;
-
-    // Casters with a smaller bounding radius cover less than a texel and are skipped
-    float MinRadius;
-
-    // How far a simpler level of detail may stray, in centimeters
-    float LodBase;
-    float LodPerDistance;
-
-    // How many of Planes it tests
-    uint PlaneCount;
-
-    // The flags FlagMask must leave
-    uint FlagMatch;
-    uint Unused[2];
-};
-
-// What culling counts
-struct FCullCounts
-{
-    // The instances the camera sees
-    uint VisibleInstances;
-
-    // The triangles of what the camera sees, and of what the shadow cascades see
-    uint Triangles;
-    uint ShadowTriangles;
-
-    // The shadow cascades' draws that have an instance
-    uint ShadowDraws;
-
-    // The sections the first pass did not draw that the depth pyramid hides
-    uint Occluded;
-};
-
-// What the second pass of occlusion culling tests against
-struct FOcclusion
-{
-    // Eye-relative world space to the camera's clip space when the pyramid was drawn, by column
-    float4 ViewProjection[4];
-
-    // The eye the pyramid was drawn from, relative to the world's origin
-    float3 Eye;
-
-    // How many levels the pyramid has
-    uint LevelCount;
-
-    // The size of the view, in pixels
-    uint2 Size;
-
-    // The view the second pass writes its draws into
-    uint SecondView;
-    uint Unused;
-
-    // Where each level starts in Pyramid, by level, four to an element
-    uint4 LevelStarts[4];
-
-    // The pyramid: level n holds the farthest depth of each block of 2^(n+1) pixels
-    float* Pyramid;
-
-    // By primitive: 1 if the camera saw it last frame, and this frame's answers
-    uint* LastSeen;
-    uint* Seen;
-};
 
 struct FCullConstants
 {
@@ -117,71 +31,13 @@ struct FCullConstants
 
     // What occlusion culling reads and writes; null without it
     FOcclusion* Occlusion;
+
+    // What the culling of clusters reads and writes; null when no mesh has clusters
+    FClusterWork* Clusters;
 };
 
 [[vk::push_constant]]
 ConstantBuffer<FCullConstants> Constants;
-
-// The farthest depth in level Level of the pyramid at Texel
-float PyramidDepth(FOcclusion* Occlusion, uint Level, uint2 Texel)
-{
-    const uint Width = (Occlusion.Size.x + (2u << Level) - 1) >> (Level + 1);
-    return Occlusion.Pyramid[Occlusion.LevelStarts[Level / 4][Level % 4] + Texel.y * Width + Texel.x];
-}
-
-// True when the box around Sphere lies behind what the depth pyramid holds
-bool IsOccluded(FOcclusion* Occlusion, float4 Sphere)
-{
-    const float3 Center = Sphere.xyz + Constants.Eye - Occlusion.Eye;
-    float2 Low = float2(1.0e30, 1.0e30);
-    float2 High = float2(-1.0e30, -1.0e30);
-    float Nearest = 0.0;
-    for (uint Corner = 0; Corner < 8; ++Corner)
-    {
-        const float3 Side = float3((Corner & 1) != 0 ? 1.0 : -1.0,
-                                   (Corner & 2) != 0 ? 1.0 : -1.0,
-                                   (Corner & 4) != 0 ? 1.0 : -1.0);
-        const float4 Clip = Transform(Occlusion.ViewProjection, float4(Center + Side * Sphere.w, 1.0));
-        if (Clip.w <= 0.0 || Clip.z >= Clip.w)
-        {
-            return false;
-        }
-        const float3 Device = Clip.xyz / Clip.w;
-        Low = min(Low, Device.xy);
-        High = max(High, Device.xy);
-        Nearest = max(Nearest, Device.z);
-    }
-
-    // The pixels it covers, then the smallest level where they span two texels or fewer each way
-    const float2 Size = float2(Occlusion.Size);
-    const uint2 First = uint2(clamp((Low * 0.5 + 0.5) * Size, float2(0.0, 0.0), Size - 1.0));
-    const uint2 Last = uint2(clamp((High * 0.5 + 0.5) * Size, float2(0.0, 0.0), Size - 1.0));
-    uint Level = 0;
-    while (Level + 1 < Occlusion.LevelCount && any(((Last >> (Level + 1)) - (First >> (Level + 1))) > 1u))
-    {
-        ++Level;
-    }
-    const uint2 Low2 = First >> (Level + 1);
-    const uint2 High2 = Last >> (Level + 1);
-    const float Farthest = min(min(PyramidDepth(Occlusion, Level, Low2),
-                                   PyramidDepth(Occlusion, Level, uint2(High2.x, Low2.y))),
-                               min(PyramidDepth(Occlusion, Level, uint2(Low2.x, High2.y)),
-                                   PyramidDepth(Occlusion, Level, High2)));
-    return Nearest < Farthest;
-}
-
-// True when Sphere, relative to the eye, lies at least partly inside every one of View's planes
-bool IsInView(FCullView View, float4 Sphere)
-{
-    for (uint Plane = 0; Plane < View.PlaneCount; ++Plane)
-    {
-        if (dot(View.Planes[Plane].xyz, Sphere.xyz) + View.Planes[Plane].w < -Sphere.w)
-        {
-            return false;
-        }
-    }
-    return true;
-}
 
 // True when Batch holds the level that View shows of Primitive
 bool IsLevelShown(FCullView View, FPrimitive Primitive, FSection Section, FBatchDraw Batch, float4 Sphere)
@@ -197,10 +53,15 @@ bool IsLevelShown(FCullView View, FPrimitive Primitive, FSection Section, FBatch
     return !(Allowed < Batch.LodError || Allowed >= Batch.NextLodError);
 }
 
-// Occlusion culling's second pass: marks Section seen; true when newly seen
-bool IsNewlySeen(FOcclusion* Occlusion, FSection Section, float4 Sphere)
+// What occlusion culling's second pass finds about a placed mesh
+static const uint SeenNot = 0;
+static const uint SeenAgain = 1;
+static const uint SeenNewly = 2;
+
+// Occlusion culling's second pass: marks Section seen when nothing hides it
+uint FindSeen(FOcclusion* Occlusion, FSection Section, float4 Sphere)
 {
-    const bool bOccluded = IsOccluded(Occlusion, Sphere);
+    const bool bOccluded = IsOccluded(Occlusion, Constants.Eye, Sphere);
     if (bOccluded)
     {
         // Counted only when the first pass did not draw it already
@@ -212,10 +73,48 @@ bool IsNewlySeen(FOcclusion* Occlusion, FSection Section, float4 Sphere)
                 InterlockedAdd(Constants.Counts->Occluded, Hidden);
             }
         }
-        return false;
+        return SeenNot;
     }
     InterlockedOr(Occlusion.Seen[Section.Primitive], 1u);
-    return Occlusion.LastSeen[Section.Primitive] == 0;
+    return Occlusion.LastSeen[Section.Primitive] == 0 ? SeenNewly : SeenAgain;
+}
+
+// Adds tasks that test Batch's clusters of section Index for view View, drawn into view Target;
+// false when they do not fit, so the section is drawn whole and nothing goes missing
+bool AddTasks(uint View, uint Target, FBatchDraw Batch, uint Index)
+{
+    FClusterWork* Work = Constants.Clusters;
+    const uint Bin = Constants.Commands[Target * Constants.BatchCount + Batch.Draw].Bin;
+    uint Before;
+    InterlockedAdd(Work.Bins[Bin].Reserved, Batch.ClusterCount, Before);
+    bool bFits = Before + Batch.ClusterCount <= Work.Bins[Bin].Capacity;
+    if (bFits)
+    {
+        const uint TaskCount = (Batch.ClusterCount + 63) / 64;
+        InterlockedAdd(Work.Dispatch->Reserved, TaskCount, Before);
+        bFits = Before + TaskCount <= Work.TaskCapacity;
+
+        // Places taken at the end of a full list get empty tasks
+        const uint End = min(Before + TaskCount, Work.TaskCapacity);
+        for (uint Place = Before; Place < End; ++Place)
+        {
+            FClusterTask Task;
+            Task.Section = Index;
+            Task.FirstCluster = (Place - Before) * 64;
+            Task.Count = bFits ? min(Batch.ClusterCount - Task.FirstCluster, 64u) : 0;
+            Task.Views = View | (Target << 16);
+            Work.Tasks[Place] = Task;
+        }
+        if (Before < End)
+        {
+            InterlockedMax(Work.Dispatch->GroupsX, End);
+        }
+    }
+    if (!bFits && Constants.Counts != nullptr)
+    {
+        InterlockedAdd(Constants.Counts->ClustersFull, 1);
+    }
+    return bFits;
 }
 
 // Adds section Index to draw Draw of view ViewIndex; true for the first instance
@@ -281,11 +180,17 @@ void CullMain(uint3 Thread : SV_DispatchThreadID)
         return;
     }
     FOcclusion* Occlusion = Constants.Occlusion;
-    if (!IsInView(View, Sphere))
+    const FBatchDraw Batch = Constants.Draws[Section.Batch];
+    const bool bClusters = Constants.Clusters != nullptr && Batch.ClusterCount > 0
+                           && (Primitive.Flags & InstanceKeepsRoundEdges) == 0;
+
+    // A view of what is culled shows the clusters of meshes that are culled whole, too
+    const bool bShowCulled = bClusters && Thread.y == 0 && Constants.Pass != 1 && Constants.Clusters.ShowCulled != 0;
+    const bool bInView = IsInView(View, Sphere);
+    if (!bInView && !bShowCulled)
     {
         return;
     }
-    const FBatchDraw Batch = Constants.Draws[Section.Batch];
     if (!IsLevelShown(View, Primitive, Section, Batch, Sphere))
     {
         return;
@@ -297,13 +202,25 @@ void CullMain(uint3 Thread : SV_DispatchThreadID)
     {
         return;
     }
+    bool bNew = bInView;
     if (Constants.Pass == 2)
     {
-        if (!IsNewlySeen(Occlusion, Section, Sphere))
+        // A mesh seen before may show clusters it did not show then
+        const uint Seen = bInView ? FindSeen(Occlusion, Section, Sphere) : SeenNot;
+        if (Seen != SeenNewly && !(bClusters && Seen == SeenAgain) && !bShowCulled)
         {
             return;
         }
+        bNew = Seen == SeenNewly;
         ViewIndex = Occlusion.SecondView;
+    }
+    if (bClusters && AddTasks(Thread.y, ViewIndex, Batch, Index))
+    {
+        if (Thread.y == 0 && bNew && Constants.Counts != nullptr)
+        {
+            InterlockedAdd(Constants.Counts->VisibleInstances, 1);
+        }
+        return;
     }
     const bool bFirst = AddToDraw(ViewIndex, Batch.Draw, Index);
     CountKept(Thread.y == 0, ViewIndex * Constants.BatchCount + Batch.Draw, bFirst);

@@ -1,0 +1,261 @@
+#include "Rendering/Vulkan/Library/FVulkanClusters.h"
+
+#include "Rendering/Data/FDrawList.h"
+#include "Rendering/Vulkan/Library/FVulkanSceneDraws.h"
+#include "Rendering/Vulkan/MGpuZone.h"
+#include "Rendering/Vulkan/MVulkanDevice.h"
+#include "Rendering/Vulkan/MVulkanFrames.h"
+#include "Rendering/Vulkan/MVulkanScenePipelines.h"
+
+#include <cstddef>
+#include <cstring>
+
+bool FVulkanClusters::HasClusters(const FVulkanScenePass& Pass, const MInstanceScene::FBatch& Batch)
+{
+    // Pixels cut out of a surface leave holes that its clusters know nothing of
+    return Pass.Scene->bSelene && Batch.Run.ClusterCount > 0 && (Batch.Run.State & MInstanceScene::StateMasked) == 0;
+}
+
+bool FVulkanClusters::IsShown(const FVulkanScenePass& Pass)
+{
+    const ESceneViewMode Mode = Pass.Scene->View.ViewMode;
+    return Mode == ESceneViewMode::Clusters || Mode == ESceneViewMode::ClusterCull;
+}
+
+void FVulkanClusters::Plan(FVulkanScenePass& Pass, TArrayView<const MInstanceScene::FBatch> Batches, int32 ViewCount,
+    bool bSecondCamera, TArray<FDrawCommand>& Draws)
+{
+    FVulkanClusterPlan& Plan = Pass.Clusters;
+    bool bAny = false;
+    for (const MInstanceScene::FBatch& Batch : Batches)
+    {
+        bAny = bAny || HasClusters(Pass, Batch);
+    }
+    if (!bAny)
+    {
+        return;
+    }
+
+    // Each run asks for room for every cluster of its meshes, as a view may see all of them
+    Plan.RunBins.SetNum(Draws.Num(), IndexNone);
+    TArray<uint64> Asked;
+    uint64 AllAsked = 0;
+    uint64 Tasks = 0;
+    for (int32 View = 0; View < ViewCount; ++View)
+    {
+        const bool bSecond = bSecondCamera && View == ViewCount - 1;
+        const int32 First = View * Batches.Num();
+        for (int32 Start = 0; Start < Batches.Num();)
+        {
+            const int32 End = FVulkanSceneDraws::GetRunEnd(Batches, Start, View > 0 && !bSecond);
+            uint64 Clusters = 0;
+            for (int32 Index = Start; Index < End; ++Index)
+            {
+                Draws[First + Index].Bin = static_cast<uint32>(Asked.Num());
+                if (HasClusters(Pass, Batches[Index]))
+                {
+                    const uint64 Count = static_cast<uint64>(Batches[Index].Count);
+                    const uint32 Each = Batches[Index].Run.ClusterCount;
+                    Clusters += Count * Each;
+                    Tasks += bSecond ? 0 : Count * ((Each + ClustersPerTask - 1) / ClustersPerTask);
+                }
+            }
+            if (Clusters > 0)
+            {
+                Plan.RunBins[First + Start] = Asked.Num();
+                Clusters = FMath::Min<uint64>(Clusters, Pass.Device->GetMaxIndirectDraws());
+                Asked.Add(Clusters);
+                AllAsked += Clusters;
+            }
+            Start = End;
+        }
+    }
+
+    // When they ask for too much, each gets its share, and what does not fit is drawn whole
+    const uint64 Most = static_cast<uint64>(Pass.Scene->MostClusters);
+    for (const uint64 Clusters : Asked)
+    {
+        FClusterBin Bin;
+        Bin.First = Plan.DrawCapacity;
+        Bin.Capacity = static_cast<uint32>(AllAsked <= Most ? Clusters : Clusters * Most / AllAsked);
+        Plan.DrawCapacity += Bin.Capacity;
+        Plan.Bins.Add(Bin);
+    }
+    Plan.TaskCapacity = static_cast<uint32>(FMath::Min<uint64>(Tasks, MostTasks));
+}
+
+VkDeviceAddress FVulkanClusters::Prepare(FVulkanScenePass& Pass)
+{
+    const FVulkanClusterPlan& Plan = Pass.Clusters;
+    if (!Plan.HasClusters())
+    {
+        return 0;
+    }
+    MVulkanDevice& Device = *Pass.Device;
+    FVulkanViewState& State = *Pass.State;
+    FVulkanViewSlot& InFlight = Pass.GetSlot();
+    static constexpr VkBufferUsageFlags Storage = VK_BUFFER_USAGE_STORAGE_BUFFER_BIT;
+    static constexpr VkBufferUsageFlags Indirect = Storage | VK_BUFFER_USAGE_INDIRECT_BUFFER_BIT;
+    const uint64 Draws = Plan.DrawCapacity;
+    const uint64 BinBytes = static_cast<uint64>(Plan.Bins.Num()) * sizeof(FClusterBin);
+    Device.ReserveBuffer(State.ClusterTasks, static_cast<uint64>(Plan.TaskCapacity) * sizeof(FClusterTask), Storage,
+        false, "Cluster tasks");
+    Device.ReserveBuffer(State.ClusterDispatch, sizeof(FClusterDispatch), Indirect, false, "Cluster dispatch");
+    Device.ReserveBuffer(State.ClusterDraws, Draws * sizeof(FClusterDraw), Indirect, false, "Cluster draws");
+    Device.ReserveBuffer(InFlight.ClusterBins, BinBytes, Indirect, true, "Cluster bins");
+    Device.ReserveBuffer(InFlight.ClusterWork, sizeof(FClusterWork), Storage, true, "Cluster work");
+    if (IsShown(Pass))
+    {
+        Device.ReserveBuffer(State.ClusterShown, Draws * sizeof(uint32), Storage, false, "Shown clusters");
+    }
+    std::memcpy(InFlight.ClusterBins->Mapped, Plan.Bins.GetData(), BinBytes);
+    Device.FlushBuffer(*InFlight.ClusterBins);
+
+    FClusterWork Work;
+    Work.Tasks = State.ClusterTasks->Address;
+    Work.Dispatch = State.ClusterDispatch->Address;
+    Work.Bins = InFlight.ClusterBins->Address;
+    Work.Draws = State.ClusterDraws->Address;
+    Work.Shown = IsShown(Pass) ? State.ClusterShown->Address : 0;
+    if (Pass.bTwoPasses)
+    {
+        Work.LastSeen = State.SeenClusters[State.LastSeen]->Address;
+        Work.Seen = State.SeenClusters[1 - State.LastSeen]->Address;
+    }
+    Work.TaskCapacity = Plan.TaskCapacity;
+    Work.FirstVisible = Plan.FirstVisible;
+    Work.ShowCulled = Pass.Scene->View.ViewMode == ESceneViewMode::ClusterCull ? 1u : 0u;
+    std::memcpy(InFlight.ClusterWork->Mapped, &Work, sizeof(Work));
+    Device.FlushBuffer(*InFlight.ClusterWork);
+    return InFlight.ClusterWork->Address;
+}
+
+void FVulkanClusters::PrepareSeen(FVulkanScenePass& Pass, const MInstanceScene& Instances, bool bForget)
+{
+    if (!Pass.Clusters.HasClusters())
+    {
+        return;
+    }
+    FVulkanViewState& State = *Pass.State;
+    const uint64 Bytes = static_cast<uint64>(Instances.GetSeenWordCount()) * sizeof(uint32);
+    const bool bRemadeFirst = Pass.Device->ReserveBuffer(
+        State.SeenClusters[0], Bytes, VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, false, "Clusters seen last frame");
+    const bool bRemadeSecond = Pass.Device->ReserveBuffer(
+        State.SeenClusters[1], Bytes, VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, false, "Clusters seen this frame");
+    FVulkanBuffer& Last = *State.SeenClusters[State.LastSeen];
+    FVulkanBuffer& This = *State.SeenClusters[1 - State.LastSeen];
+    const FGpuAccess Cleared[] = {FGpuAccess(This, EGpuUse::TransferWrite), FGpuAccess(Last, EGpuUse::TransferWrite)};
+    const bool bFill = bForget || bRemadeFirst || bRemadeSecond;
+    FVulkanBarriers::Use(Pass.Commands, Pass.Frame, TArrayView<const FGpuAccess>(Cleared, bFill ? 2 : 1));
+    if (bFill)
+    {
+        vkCmdFillBuffer(Pass.Commands, Last.Buffer, 0, VK_WHOLE_SIZE, 0xFFFFFFFFu);
+    }
+    vkCmdFillBuffer(Pass.Commands, This.Buffer, 0, VK_WHOLE_SIZE, 0);
+}
+
+void FVulkanClusters::ResetTasks(FVulkanScenePass& Pass)
+{
+    if (!Pass.Clusters.HasClusters())
+    {
+        return;
+    }
+    FVulkanViewState& State = *Pass.State;
+    FVulkanBarriers::Use(Pass.Commands, Pass.Frame, FGpuAccess(*State.ClusterDispatch, EGpuUse::TransferWrite));
+    const FClusterDispatch Empty;
+    vkCmdUpdateBuffer(Pass.Commands, State.ClusterDispatch->Buffer, 0, sizeof(Empty), &Empty);
+    const FGpuAccess Filled[] = {
+        FGpuAccess(*State.ClusterDispatch, EGpuUse::ShaderWrite),
+        FGpuAccess(*State.ClusterTasks, EGpuUse::ShaderWrite),
+        FGpuAccess(*Pass.GetSlot().ClusterBins, EGpuUse::ShaderWrite),
+    };
+    FVulkanBarriers::Use(Pass.Commands, Pass.Frame, Filled);
+}
+
+void FVulkanClusters::Record(FVulkanScenePass& Pass, const FCullConstants& Cull)
+{
+    if (!Pass.Clusters.HasClusters())
+    {
+        return;
+    }
+    FVulkanViewState& State = *Pass.State;
+    FVulkanViewSlot& InFlight = Pass.GetSlot();
+    const MGpuZone Zone(*Pass.Frames, Pass.Commands, "GPU.Culling.Clusters");
+    FGpuAccess Accesses[14] = {
+        FGpuAccess(*State.ClusterTasks, EGpuUse::ShaderRead),
+        FGpuAccess(*State.ClusterDispatch, EGpuUse::IndirectRead),
+        FGpuAccess(*State.ClusterDraws, EGpuUse::ShaderWrite),
+        FGpuAccess(*InFlight.ClusterBins, EGpuUse::ShaderWrite),
+        FGpuAccess(*InFlight.Visible, EGpuUse::ShaderWrite),
+        FGpuAccess(*InFlight.DrawCommands, EGpuUse::ShaderRead),
+        FGpuAccess(*Pass.Gpu->Primitives, EGpuUse::ShaderRead),
+        FGpuAccess(*Pass.Gpu->Sections, EGpuUse::ShaderRead),
+    };
+    int32 Count = 8;
+    if (State.VisibleCounter.IsValid())
+    {
+        Accesses[Count++] = FGpuAccess(*State.VisibleCounter, EGpuUse::ShaderWrite);
+    }
+    if (Cull.Pass != 0)
+    {
+        Accesses[Count++] = FGpuAccess(*State.SeenClusters[State.LastSeen], EGpuUse::ShaderRead);
+        Accesses[Count++] = FGpuAccess(*State.Seen[State.LastSeen], EGpuUse::ShaderRead);
+    }
+    if (Cull.Pass == 2)
+    {
+        Accesses[Count++] = FGpuAccess(*State.SeenClusters[1 - State.LastSeen], EGpuUse::ShaderWrite);
+        Accesses[Count++] = FGpuAccess(*State.Pyramid, EGpuUse::ShaderRead);
+    }
+    if (IsShown(Pass))
+    {
+        Accesses[Count++] = FGpuAccess(*State.ClusterShown, EGpuUse::ShaderWrite);
+    }
+    FVulkanBarriers::Use(Pass.Commands, Pass.Frame, TArrayView<const FGpuAccess>(Accesses, Count));
+
+    FClusterCullConstants Constants;
+    Constants.Primitives = Cull.Primitives;
+    Constants.Sections = Cull.Sections;
+    Constants.Commands = Cull.Commands;
+    Constants.Visible = Cull.Visible;
+    Constants.Views = Cull.Views;
+    Constants.Batches = Cull.Draws;
+    Constants.Counts = Cull.Counts;
+    Constants.Occlusion = Cull.Occlusion;
+    Constants.Work = Cull.Clusters;
+    Constants.Eye = Cull.Eye;
+    Constants.Pass = Cull.Pass;
+    Constants.BatchCount = Cull.BatchCount;
+    Pass.Pipelines->Bind(Pass.Commands, EScenePipeline::ClusterCull);
+    Pass.Pipelines->PushConstants(Pass.Commands, Constants);
+    vkCmdDispatchIndirect(Pass.Commands, State.ClusterDispatch->Buffer, 0);
+}
+
+void FVulkanClusters::AddAccesses(const FVulkanScenePass& Pass, TArrayView<FGpuAccess> Accesses, int32& Count)
+{
+    if (!Pass.Clusters.HasClusters())
+    {
+        return;
+    }
+    Accesses[Count++] = FGpuAccess(*Pass.State->ClusterDraws, EGpuUse::IndirectRead);
+    Accesses[Count++] = FGpuAccess(*Pass.GetSlot().ClusterBins, EGpuUse::IndirectRead);
+    if (IsShown(Pass))
+    {
+        Accesses[Count++] = FGpuAccess(*Pass.State->ClusterShown, EGpuUse::ShaderRead);
+    }
+}
+
+void FVulkanClusters::Draw(FVulkanScenePass& Pass, int32 Command)
+{
+    const FVulkanClusterPlan& Plan = Pass.Clusters;
+    if (!Plan.HasClusters() || Plan.RunBins[Command] == IndexNone)
+    {
+        return;
+    }
+    const int32 Index = Plan.RunBins[Command];
+    const FClusterBin& Bin = Plan.Bins[Index];
+    const VkDeviceSize Counts = static_cast<VkDeviceSize>(Index) * sizeof(FClusterBin) + offsetof(FClusterBin, Count);
+    vkCmdDrawIndexedIndirectCount(Pass.Commands, Pass.State->ClusterDraws->Buffer,
+        static_cast<VkDeviceSize>(Bin.First) * sizeof(FClusterDraw), Pass.GetSlot().ClusterBins->Buffer, Counts,
+        Bin.Capacity, sizeof(FClusterDraw));
+    Pass.Frames->CountDraws(1);
+}

@@ -1,0 +1,13 @@
+[Object]
+Id = "53eaa2d3-d4a7-5b19-92a6-128886dc2a6a"
+Name = "Cliff 2-6"
+Format = 1
+Folder = "Cliffs"
+
+[Components.Transform]
+Local.Location = [1000.0, 1650.0, -80.0]
+Local.Rotation = [0.0000000, 0.0000000, -0.1558837, 0.9877754]
+Local.Scale = [1.0, 1.0, 1.16]
+
+[Components.StaticMesh]
+Mesh = "7e3ee54d-d967-5fba-86cd-a204d8d20fef"

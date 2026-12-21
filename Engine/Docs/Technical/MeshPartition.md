@@ -11,7 +11,7 @@ There are two sizes of part:
 | **Piece** | Thousands of triangles. Each piece is a mesh | A surface that changes, or that is too large to keep in full detail |
 | **Cluster** | Up to 128 triangles. A mesh has many clusters | Data for a graphics card, to skip or simplify small parts of a mesh |
 
-The engine makes and measures clusters, but the renderer does not draw them one by one yet. See [Limits](#limits).
+The renderer draws clusters for meshes with [Selene](Selene.md) on. Pieces draw as whole meshes. See [Limits](#limits).
 
 To use it, add `"MeshPartition"` to the `Dependencies` of your module.
 
@@ -139,6 +139,7 @@ After you move points of the mesh, call `Update` with the box around the change.
 | --- | --- |
 | `Split(Mesh, MaxTriangles)` | The clusters of a mesh. At most 512 triangles in each |
 | `SplitPieces(Mesh, MaxTriangles)` | The pieces of the full mesh |
+| `Cut(Mesh)` | Cuts a mesh for drawing: puts its triangles in the order of their clusters, and keeps the clusters in the mesh |
 | `Update(Set, Mesh, Min, Max)` | Measures the clusters in a box again. Gives those that changed |
 | `FindInBox(Set, Min, Max)` | The clusters that touch a box |
 | `FacesAway(Cluster, Eye)` | True when a camera at `Eye` sees only the backs of its triangles |
@@ -146,7 +147,7 @@ After you move points of the mesh, call `Update` with the box around the change.
 
 ## Limits
 
-- The renderer draws each piece as a mesh. It does not cull or simplify clusters of 128 triangles on the graphics card yet, and a cooked mesh does not hold clusters yet.
+- The renderer draws each piece as a whole mesh. Only a cooked mesh with [Selene](Selene.md) on draws in clusters.
 - A piece that changes is built in full first, because its errors are not known before. Then it is built again with less detail if it is far away.
 - `Update` of `FMeshClusters` does not follow a mesh that gets or loses triangles.
 - The meshes are in memory. The partition does not read them from disk piece by piece.

@@ -69,6 +69,10 @@ The reports go into a new folder in `Saved/Benchmarks`.
 | `Physics3D/CrateStacks` | 200 stacks of 10 crates that fall |
 | `Rendering/LightReference` | A reference to compare light with |
 | `Rendering/SphereField` | 2,500 spheres with many triangles |
+| `Selene/ClusterCulling` | Which clusters the engine skips and why, seen from the side |
+| `Selene/Clusters` | 24 cliffs of 130,000 triangles, with crates behind them |
+| `Selene/Shapes` | Open, mirrored, stretched and flat meshes in clusters |
+| `Selene/SmallMeshes` | 10,000 boulders of 2,000 triangles |
 | `Shadows/CellSwitchShadow` | A shadow that changes with its image |
 | `Shadows/CutoutShadow` | The shadow of a material with holes |
 | `Shadows/MovingCasters` | 2,500 objects that move and cast shadows |

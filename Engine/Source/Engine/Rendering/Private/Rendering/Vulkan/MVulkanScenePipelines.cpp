@@ -16,6 +16,8 @@
 #include "Shaders/CloudMarch.spv.h"
 #include "Shaders/CloudNoise.layout.h"
 #include "Shaders/CloudNoise.spv.h"
+#include "Shaders/ClusterCull.layout.h"
+#include "Shaders/ClusterCull.spv.h"
 #include "Shaders/Cull.layout.h"
 #include "Shaders/Cull.spv.h"
 #include "Shaders/Exposure.layout.h"
@@ -75,6 +77,13 @@ static_assert(FShaderLayout::Matches<FCullCounts>(CullLayout, "FCullCounts"));
 static_assert(FShaderLayout::Matches<FBatchDraw>(CullLayout, "FBatchDraw"));
 static_assert(FShaderLayout::Matches<FCullConstants>(CullLayout, "FCullConstants"));
 static_assert(FShaderLayout::Matches<FOcclusion>(CullLayout, "FOcclusion"));
+static_assert(FShaderLayout::Matches<FClusterWork>(CullLayout, "FClusterWork"));
+static_assert(FShaderLayout::Matches<FClusterTask>(CullLayout, "FClusterTask"));
+static_assert(FShaderLayout::Matches<FClusterBin>(CullLayout, "FClusterBin"));
+static_assert(FShaderLayout::Matches<FClusterDispatch>(CullLayout, "FClusterDispatch"));
+static_assert(FShaderLayout::Matches<FClusterCullConstants>(ClusterCullLayout, "FClusterCullConstants"));
+static_assert(FShaderLayout::Matches<FGpuCluster>(ClusterCullLayout, "FCluster"));
+static_assert(FShaderLayout::Matches<FClusterDraw>(ClusterCullLayout, "FClusterDraw"));
 static_assert(FShaderLayout::Matches<FHzbConstants>(HzbLayout, "FHzbConstants"));
 static_assert(FShaderLayout::Matches<MInstanceScene::FPrimitive>(ShadowLayout, "FPrimitive"));
 static_assert(FShaderLayout::Matches<MInstanceScene::FSection>(ShadowLayout, "FSection"));
@@ -265,6 +274,8 @@ void MVulkanScenePipelines::DescribeAll()
     // The picture the post processes start from: replaced whole, in the target's format
     AddFullScreen(EScenePipeline::TonemapImage, "Tonemap into an image", FShaderCode("Tonemap", TonemapSpirv), Target);
     AddCompute(EScenePipeline::Cull, "Culling", FShaderCode("Cull", CullSpirv), "CullMain");
+    AddCompute(EScenePipeline::ClusterCull, "Culling of clusters", FShaderCode("ClusterCull", ClusterCullSpirv),
+        "ClusterCullMain");
     AddCompute(EScenePipeline::Hzb, "Depth pyramid", FShaderCode("Hzb", HzbSpirv), "HzbMain");
     AddCompute(EScenePipeline::Exposure, "Exposure", FShaderCode("Exposure", ExposureSpirv), "MeasureMain");
     AddCompute(EScenePipeline::Probe, "Probe", FShaderCode("Probe", ProbeSpirv), "ProbeMain");
@@ -299,9 +310,12 @@ void MVulkanScenePipelines::DescribeMeshes()
 {
     AddMesh(EScenePipeline::Mesh, "Meshes", "FragmentMain");
     AddMesh(EScenePipeline::MaskedMesh, "Masked meshes", "MaskedMain");
-    AddMesh(EScenePipeline::MeshDebug, "Meshes in a view mode", "FragmentDebug");
-    AddMesh(EScenePipeline::MeshWire, "Meshes' edges", "FragmentDebug").bWire = true;
+    AddMesh(EScenePipeline::MeshDebug, "Meshes in a view mode", "FragmentDebug").Vertex = "DebugVertexMain";
+    FPipelineDesc& Wire = AddMesh(EScenePipeline::MeshWire, "Meshes' edges", "FragmentDebug");
+    Wire.Vertex = "DebugVertexMain";
+    Wire.bWire = true;
     FPipelineDesc& Complexity = AddMesh(EScenePipeline::MeshComplexity, "Meshes' layers", "FragmentDebug");
+    Complexity.Vertex = "DebugVertexMain";
     Complexity.Blend = EBlend::Add;
     Complexity.bDepthTest = false;
 

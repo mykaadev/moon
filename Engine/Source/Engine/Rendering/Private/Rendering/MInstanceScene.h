@@ -49,6 +49,9 @@ public: // Types
 
         /** Its level of detail in the low 8 bits, how many levels its mesh has in the next 8 */
         uint32 Lod = 0;
+
+        /** Where the bits start that say which of its clusters the camera saw, in words of 32 */
+        uint32 SeenClusters = 0;
     };
 
     /** A run of a mesh's triangles, as a placed mesh is given them */
@@ -77,6 +80,13 @@ public: // Types
 
         /** The lowest corner of the box around its part, in the mesh's own space */
         FVector Corner;
+
+        /** Where the clusters of its triangles are in GPU memory, and how many; 0 to always draw it whole */
+        uint64 Clusters = 0;
+        uint32 ClusterCount = 0;
+
+        /** Which clusters that face away may be left out, as ConeCamera and ConeShadow bits */
+        uint32 ClusterFlags = 0;
     };
 
     /** One draw: every section of one run of one mesh, drawn the same way */
@@ -170,6 +180,9 @@ public: // Functions
     [[nodiscard]] int32 GetSectionCount() const { return SectionCount; }
     [[nodiscard]] int32 GetCasterCount() const { return CasterCount; }
 
+    /** How many words of 32 bits hold a bit for each cluster of each section */
+    [[nodiscard]] int32 GetSeenWordCount() const { return SeenWordCount; }
+
     /** How many shadow casters were moving lately when the last FinishChanges was called */
     [[nodiscard]] int32 GetMovingCasterCount() const { return MovingCasterCount; }
 
@@ -201,6 +214,12 @@ public: // Variables
     /** A batch state bit: the material cuts out pixels below an alpha cutoff */
     static constexpr uint8 StateMasked = 4;
 
+    /** A cluster flag: its material shows one side, so the camera skips clusters that face away */
+    static constexpr uint32 ConeCamera = 1;
+
+    /** A cluster flag: it closes a solid, so shadows skip clusters that face away from the light */
+    static constexpr uint32 ConeShadow = 2;
+
     /** The primitive of a free section */
     static constexpr uint32 FreeRecord = 0xFFFFFFFFu;
 
@@ -222,6 +241,12 @@ private: // Functions
 
     /** A free section record, or a new one */
     int32 TakeSection();
+
+    /** The first of enough words in a row for a bit per cluster of ClusterCount */
+    uint32 TakeSeenWords(uint32 ClusterCount);
+
+    /** Gives back what TakeSeenWords gave for ClusterCount clusters */
+    void FreeSeenWords(uint32 First, uint32 ClusterCount);
 
     /** Lists Index in Changed, once: its mark in Marks is 1 while listed */
     static void MarkChanged(int32 Index, TArray<int32>& Changed, TArray<uint8>& Marks);
@@ -268,6 +293,10 @@ private: // Variables
     /** The free section records and batch numbers, the last freed given out first */
     TArray<int32> FreeSectionRecords;
     TArray<int32> FreeBatches;
+
+    /** How many words hold the clusters' bits, and by run length the first words of the free runs */
+    int32 SeenWordCount = 0;
+    TMap<uint32, TArray<uint32>> FreeSeenRuns;
 
     /** The primitive records moving lately, each once */
     TArray<int32> MovingRecords;

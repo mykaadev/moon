@@ -132,6 +132,9 @@ public: // Functions
     /** The widest and tallest image the GPU takes, in pixels */
     [[nodiscard]] uint32 GetMaxImageSize() const { return MaxImageSize; }
 
+    /** The most draws one indirect call may issue */
+    [[nodiscard]] uint32 GetMaxIndirectDraws() const { return MaxIndirectDraws; }
+
     /** True when the GPU can time its work */
     [[nodiscard]] bool CanTimestamp() const { return bTimestamps; }
 
@@ -356,6 +359,9 @@ private: // Variables
 
     /** The widest and tallest image the GPU takes, in pixels */
     uint32 MaxImageSize = 4096;
+
+    /** The most draws one indirect call may issue */
+    uint32 MaxIndirectDraws = 65535;
 
     /** How many samples along a slanted view textures take at most */
     float MaxAnisotropy = 1.0f;

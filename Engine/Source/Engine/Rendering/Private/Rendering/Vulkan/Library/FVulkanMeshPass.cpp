@@ -4,6 +4,7 @@
 #include "Rendering/Library/FRenderViews.h"
 #include "Rendering/Vulkan/FVulkanBarriers.h"
 #include "Rendering/Vulkan/Library/FVulkanClouds.h"
+#include "Rendering/Vulkan/Library/FVulkanClusters.h"
 #include "Rendering/Vulkan/Library/FVulkanCulling.h"
 #include "Rendering/Vulkan/Library/FVulkanLightGrid.h"
 #include "Rendering/Vulkan/Library/FVulkanNight.h"
@@ -93,6 +94,8 @@ EScenePipeline FVulkanMeshPass::GetPipeline(ESceneViewMode Mode)
     case ESceneViewMode::Uploaded:
     case ESceneViewMode::Occlusion:
     case ESceneViewMode::LightCells:
+    case ESceneViewMode::Clusters:
+    case ESceneViewMode::ClusterCull:
         return EScenePipeline::MeshDebug;
     }
     return EScenePipeline::Mesh;
@@ -106,7 +109,7 @@ void FVulkanMeshPass::RecordPass(FVulkanScenePass& Pass, const FVulkanShadowFram
     const FVulkanSceneImages& Images = *Pass.Images;
     const FVulkanGpuScene& Gpu = *Pass.Gpu;
     const bool bDraws = !Pass.Batches.IsEmpty();
-    FGpuAccess Accesses[9] = {
+    FGpuAccess Accesses[11] = {
         FGpuAccess(*Images.Light, EGpuUse::ColorTarget),
         FGpuAccess(*Images.Depth, EGpuUse::DepthTarget),
         FGpuAccess(*State.Exposure, EGpuUse::ShaderRead),
@@ -118,6 +121,7 @@ void FVulkanMeshPass::RecordPass(FVulkanScenePass& Pass, const FVulkanShadowFram
         Accesses[AccessCount++] = FGpuAccess(*Pass.GetSlot().Visible, EGpuUse::ShaderRead);
         Accesses[AccessCount++] = FGpuAccess(*Gpu.Primitives, EGpuUse::ShaderRead);
         Accesses[AccessCount++] = FGpuAccess(*Gpu.Sections, EGpuUse::ShaderRead);
+        FVulkanClusters::AddAccesses(Pass, Accesses, AccessCount);
     }
     if (Shadows.CascadeCount > 0)
     {
@@ -142,6 +146,7 @@ void FVulkanMeshPass::RecordPass(FVulkanScenePass& Pass, const FVulkanShadowFram
         Constants.Frame = static_cast<uint32>(Pass.Frame);
         Constants.Pass = MeshPass == 0 ? Cull.Pass : 2u;
         Constants.Batches = Pass.GetSlot().BatchDraws->Address;
+        Constants.Clusters = Cull.Clusters;
         Pass.Pipelines->PushConstants(Commands, Constants);
     }
     FVulkanSceneDraws::DrawBatches(

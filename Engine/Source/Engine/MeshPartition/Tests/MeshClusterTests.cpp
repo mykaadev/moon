@@ -38,6 +38,49 @@ public: // Functions
         }
         CHECK(Next == FMeshes::GetFullTriangles(Data).Num());
     }
+
+    /** The corners of Triangle of Data, one after the other, as positions */
+    [[nodiscard]] static TArray<FVector> GetCorners(const FMeshData& Data, int32 Triangle)
+    {
+        TArray<FVector> Corners;
+        for (int32 Corner = 0; Corner < 3; ++Corner)
+        {
+            Corners.Add(Data.Vertices[static_cast<int32>(Data.Indices[Triangle * 3 + Corner])].Position);
+        }
+        return Corners;
+    }
+
+    /** The boxes First and Second as one mesh of one section */
+    [[nodiscard]] static FMeshData Join(const FMeshData& First, const FMeshData& Second)
+    {
+        FMeshData Both = First;
+        for (const uint32 Index : Second.Indices)
+        {
+            Both.Indices.Add(Index + static_cast<uint32>(First.Vertices.Num()));
+        }
+        Both.Vertices.Append(Second.Vertices);
+        Both.Sections[0].IndexCount = static_cast<uint32>(Both.Indices.Num());
+        FMeshes::Finish(Both);
+        return Both;
+    }
+
+    /** Data with its triangles turned inside out */
+    [[nodiscard]] static FMeshData TurnAround(FMeshData Data)
+    {
+        for (int32 Index = 0; Index < Data.Indices.Num(); Index += 3)
+        {
+            Swap(Data.Indices[Index + 1], Data.Indices[Index + 2]);
+        }
+        return Data;
+    }
+
+    /** True when Data's only section closes a solid once it is cut */
+    [[nodiscard]] static bool IsClosed(FMeshData Data)
+    {
+        FMeshClusters::Cut(Data);
+        REQUIRE(Data.Sections.Num() == 1);
+        return Data.Sections[0].bClosed;
+    }
 };
 
 TEST_CASE("A mesh splits into clusters and into pieces that hold each triangle once")
@@ -197,4 +240,169 @@ TEST_CASE("The same mesh splits into the same clusters")
     {
         CHECK(First.Clusters[Index].Key == Second.Clusters[Index].Key);
     }
+}
+
+TEST_CASE("Cutting a mesh orders its triangles by cluster and changes none of them")
+{
+    // Two levels in two sections, the second a smaller copy of the first
+    const FMeshData Ball = FMeshes::MakeBall(100.0f);
+    FMeshData Mesh = Ball;
+    FMeshSection Simple = Mesh.Sections[0];
+    Simple.FirstIndex = static_cast<uint32>(Mesh.Indices.Num());
+    Simple.IndexCount = Simple.IndexCount / 6 * 3;
+    Simple.Lod = 1;
+    Mesh.Indices.Append(Ball.Indices.GetData(), static_cast<int32>(Simple.IndexCount));
+    Mesh.Sections.Add(Simple);
+    Mesh.LodErrors.SetNum(2);
+    Mesh.LodErrors[1] = 2.0f;
+    const FMeshData Before = Mesh;
+    FMeshClusters::Cut(Mesh);
+    CHECK(Mesh.Sections.Num() == 2);
+    CHECK(Mesh.LodErrors == Before.LodErrors);
+    CHECK(Mesh.BoundsMax == Before.BoundsMax);
+    CHECK(Mesh.Vertices.Num() == Before.Vertices.Num());
+    REQUIRE(Mesh.Indices.Num() == Before.Indices.Num());
+
+    // The clusters fill each section from its first triangle to its last
+    int32 Next = 0;
+    for (const FMeshCluster& Cluster : Mesh.Clusters)
+    {
+        const FMeshSection& Section = Mesh.Sections[Cluster.Section];
+        CHECK(Cluster.FirstTriangle == Next);
+        CHECK(static_cast<uint32>(Next * 3) >= Section.FirstIndex);
+        Next += Cluster.TriangleCount;
+        CHECK(static_cast<uint32>(Next * 3) <= Section.FirstIndex + Section.IndexCount);
+        CHECK(Cluster.Error == Mesh.LodErrors[Section.Lod]);
+    }
+    CHECK(Next * 3 == Mesh.Indices.Num());
+
+    // Each section has the triangles it had, each with its corners in the same order
+    for (int32 Index = 0; Index < 2; ++Index)
+    {
+        CHECK(Mesh.Sections[Index].IndexCount == Before.Sections[Index].IndexCount);
+        TArray<uint64> Triangles[2];
+        for (int32 Side = 0; Side < 2; ++Side)
+        {
+            const FMeshData& Data = Side == 0 ? Before : Mesh;
+            const FMeshSection& Section = Data.Sections[Index];
+            for (uint32 At = Section.FirstIndex; At < Section.FirstIndex + Section.IndexCount; At += 3)
+            {
+                const uint32* const Corners = &Data.Indices[static_cast<int32>(At)];
+                Triangles[Side].Add((static_cast<uint64>(Corners[0]) << 42) | (static_cast<uint64>(Corners[1]) << 21) | Corners[2]);
+            }
+            Triangles[Side].Sort();
+        }
+        CHECK(Triangles[0] == Triangles[1]);
+    }
+
+    // The tree of boxes names the triangles where they are now
+    CHECK(Mesh.BvhTriangles.Num() == FMeshes::GetFullTriangles(Mesh).Num());
+    CHECK(FMeshes::GetFullTriangles(Mesh).Num() == FMeshes::GetFullTriangles(Before).Num());
+}
+
+TEST_CASE("Only a solid with its fronts outside counts as closed")
+{
+    const FMeshData Box = FMeshes::MakeBox(100.0f);
+    CHECK(FMeshClusterTest::IsClosed(Box));
+    CHECK_FALSE(FMeshClusterTest::IsClosed(FMeshes::MakePlane(100.0f)));
+    CHECK_FALSE(FMeshClusterTest::IsClosed(FMeshClusterTest::TurnAround(Box)));
+
+    // Without one triangle light gets in
+    FMeshData Open = Box;
+    Open.Indices.SetNum(Open.Indices.Num() - 3);
+    Open.Sections[0].IndexCount -= 3;
+    CHECK_FALSE(FMeshClusterTest::IsClosed(Open));
+
+    // One box apart from another is closed when both are
+    FMeshData Far = FMeshes::MakeBox(30.0f);
+    for (FMeshVertex& Vertex : Far.Vertices)
+    {
+        Vertex.Position.X += 500.0f;
+    }
+    CHECK(FMeshClusterTest::IsClosed(FMeshClusterTest::Join(Box, Far)));
+    CHECK_FALSE(FMeshClusterTest::IsClosed(FMeshClusterTest::Join(Box, FMeshClusterTest::TurnAround(Far))));
+
+    // A material with holes lets light through
+    FMeshData Holes = Box;
+    Holes.Materials[0].AlphaCutoff = 0.5f;
+    CHECK_FALSE(FMeshClusterTest::IsClosed(Holes));
+}
+
+TEST_CASE("No cluster that faces away has a triangle that shows its front, from any side")
+{
+    // A lumpy ball, so that clusters bend both ways
+    FMeshData Lump = FMeshes::MakeBall(100.0f);
+    for (FMeshVertex& Vertex : Lump.Vertices)
+    {
+        const FVector& Place = Vertex.Position;
+        Vertex.Position += Vertex.Normal
+            * (12.0f * FMath::Sin(Place.X * 0.11f) * FMath::Cos(Place.Y * 0.09f) * FMath::Sin(Place.Z * 0.1f + 1.0f));
+    }
+    FMeshClusters::Cut(Lump);
+    int32 Hidden = 0;
+    int32 Wrong = 0;
+    for (int32 Step = 0; Step < 200; ++Step)
+    {
+        // Places spread over balls around it, near and far
+        const float Height = 1.0f - 2.0f * (static_cast<float>(Step) + 0.5f) / 200.0f;
+        const float Turn = static_cast<float>(Step) * 2.39996f;
+        const float Wide = FMath::Sqrt(1.0f - Height * Height);
+        const FVector Way(Wide * FMath::Cos(Turn), Wide * FMath::Sin(Turn), Height);
+        const FVector Eye = FVector(0.0f, 0.0f, 100.0f) + Way * (130.0f + static_cast<float>(Step % 7) * 400.0f);
+        for (const FMeshCluster& Cluster : Lump.Clusters)
+        {
+            if (!FMeshClusters::FacesAway(Cluster, Eye))
+            {
+                continue;
+            }
+            ++Hidden;
+            for (int32 Index = 0; Index < Cluster.TriangleCount; ++Index)
+            {
+                const TArray<FVector> Corners = FMeshClusterTest::GetCorners(Lump, Cluster.FirstTriangle + Index);
+                const FVector Front = FVector::CrossProduct(Corners[2] - Corners[0], Corners[1] - Corners[0]);
+                Wrong += FVector::DotProduct(Front, Eye - Corners[0]) > 0.01f * Front.Length() ? 1 : 0;
+            }
+        }
+    }
+    CHECK(Hidden > 1000);
+    CHECK(Wrong == 0);
+}
+
+TEST_CASE("A cut mesh stays as it was when cooked meshes keep their version")
+{
+    // A sheet with bumps at whole numbers, so every computer makes the same one
+    static constexpr int32 Cells = 40;
+    FMeshData Sheet;
+    for (int32 Place = 0; Place < (Cells + 1) * (Cells + 1); ++Place)
+    {
+        const int32 X = Place % (Cells + 1);
+        const int32 Y = Place / (Cells + 1);
+        FMeshVertex Vertex;
+        Vertex.Position = FVector(static_cast<float>(X * 8), static_cast<float>(Y * 8), static_cast<float>(X * Y % 7));
+        Vertex.Normal = FVector::Up();
+        Sheet.Vertices.Add(Vertex);
+        if (X < Cells && Y < Cells)
+        {
+            const uint32 At = static_cast<uint32>(Place);
+            const uint32 Next = At + static_cast<uint32>(Cells + 1);
+            Sheet.Indices.Append({At, Next, At + 1, Next + 1, At + 1, Next});
+        }
+    }
+    FMeshSection Section;
+    Section.IndexCount = static_cast<uint32>(Sheet.Indices.Num());
+    Sheet.Sections.Add(Section);
+    FMeshes::Finish(Sheet);
+    FMeshClusters::Cut(Sheet);
+
+    // When this changes, cooked files hold other clusters than a new cook: raise FCookedFile::ImportVersion
+    uint64 Hash = static_cast<uint64>(Sheet.Clusters.Num());
+    for (const uint32 Index : Sheet.Indices)
+    {
+        Hash = HashCombine(Hash, static_cast<uint64>(Index));
+    }
+    for (const FMeshCluster& Cluster : Sheet.Clusters)
+    {
+        Hash = HashCombine(Hash, Cluster.Key);
+    }
+    CHECK(Hash == 0x10EE3A100CCCD98Cull);
 }

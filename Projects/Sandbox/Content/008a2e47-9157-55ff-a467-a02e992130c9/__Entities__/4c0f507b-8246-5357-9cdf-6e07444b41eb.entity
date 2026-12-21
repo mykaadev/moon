@@ -1,0 +1,9 @@
+[Object]
+Id = "4c0f507b-8246-5357-9cdf-6e07444b41eb"
+Name = "World Settings"
+Format = 1
+Folder = "Setup"
+
+[Components.SceneSettings]
+Background = "#9DB8D9FF"
+Notes = "What clusters cost where they cannot help much: 10,000 boulders of about 2,000 triangles, most of them only a few pixels large."

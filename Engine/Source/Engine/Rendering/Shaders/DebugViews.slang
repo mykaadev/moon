@@ -50,6 +50,15 @@ public static const uint DebugOcclusion = 14;
 // How many point and spot lights reach each pixel's cell of the light grid
 public static const uint DebugLightCells = 15;
 
+// Each cluster in a color of its own
+public static const uint DebugClusters = 16;
+
+// Each cluster by whether the camera draws it, or why it does not
+public static const uint DebugClusterCull = 17;
+
+// The cluster of a pixel whose mesh is drawn whole
+public static const uint NoCluster = 0xFFFFFFFFu;
+
 // Where a pixel lies in the sun's shadow, as the shadow region ramp numbers it
 public static const uint ShadowNone = 0;
 
@@ -109,6 +118,10 @@ public struct FDebugPixel
     // How many lights its cell of the light grid names, and whether that is all it can
     public uint LightCount;
     public bool bLightsFull;
+
+    // Its cluster among its section's, or NoCluster, and why the camera culled it, as Cluster values
+    public uint Cluster;
+    public uint ClusterReason;
 };
 
 // A color of its own for Value, bright enough to read against its neighbors' colors
@@ -170,6 +183,10 @@ public float3 DebugColor(uint Mode, FDebugPixel Pixel, float4 Ramp[8])
         return Ramp[Pixel.bSecondPass ? 1 : 0].rgb * Pixel.Shade;
     case DebugLightCells:
         return LightCellColor(Pixel.LightCount, Pixel.bLightsFull, Ramp) * Pixel.Shade;
+    case DebugClusters:
+        return (Pixel.Cluster == NoCluster ? NoValue : HashColor(Pixel.Cluster + Pixel.Draw * 7919)) * Pixel.Shade;
+    case DebugClusterCull:
+        return (Pixel.Cluster == NoCluster ? NoValue : Ramp[Pixel.ClusterReason].rgb) * Pixel.Shade;
     default:
         return float3(1.0, 0.0, 1.0);
     }

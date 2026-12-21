@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.IO.Compression;
 
 namespace MoonBuild;
@@ -39,13 +40,15 @@ static class Shared
         Files.Mirror($"{Project}/Config", $"{Folder}/Config");
         Files.Mirror($"{Built}/{Generated.ShippedContent}", $"{Folder}/{Generated.ShippedContent}");
 
+        string Whole = CookSelene(Project, Name, Folder);
+
         // Always a fresh copy, as the icon is written into it
         File.Copy($"{Built}/{Name}.exe", Program, true);
         string? Icon = Facts.Icon == "" ? null : Content.FindFile(Facts.Icon) ?? throw new BuildException("error: The icon of the game is missing. Choose another one in Settings, General.");
         ProgramStamp.Write(Program, Facts, Icon);
         List<string> All = Files.Find(Folder);
         string Without = Scenes == 0 ? "" : $", without {Scenes} {(Scenes == 1 ? "scene" : "scenes")}";
-        EndStep($"{All.Count} files, {GetSize(All.Sum(Each => new FileInfo(Each).Length))}{Without}");
+        EndStep($"{All.Count} files, {GetSize(All.Sum(Each => new FileInfo(Each).Length))}{Without}{Whole}");
 
         // Only a start from the copy shows that it needs nothing else of this computer
         BeginStep("Try");
@@ -61,6 +64,53 @@ static class Shared
         ZipFile.CreateFromDirectory(Folder, Zip, CompressionLevel.Optimal, true);
         EndStep($"{Path.GetFileName(Zip)}, {GetSize(new FileInfo(Zip).Length)}");
         Console.WriteLine($"Ready to share: {Zip}");
+    }
+
+    /**
+     * Puts the clusters of the meshes with Selene on into the game in Folder, as a game cannot make them.
+     * Gives what a player misses, or nothing
+     */
+    static string CookSelene(string Project, string Name, string Folder)
+    {
+        string Cooked = $"{Folder}/Intermediate/Cooked";
+        if (Directory.Exists(Cooked))
+        {
+            Directory.Delete(Cooked, true);
+        }
+        if (!Files.Find($"{Project}/Content", ".asset").Any(HasSelene))
+        {
+            return "";
+        }
+
+        // The tool of the project, or the one that opens every project: what was built last knows today's format
+        string Engine = Files.Full(AppContext.BaseDirectory, "../..");
+        string[] Tools = [$"{Project}/Binaries/{Configuration.Development}/{Name}CLI.exe", $"{Engine}/Binaries/{Configuration.Development}/{Programs.ReadyCommandLine}.exe"];
+        string? Tool = Tools.Where(File.Exists).MaxBy(File.GetLastWriteTimeUtc);
+        if (Tool == null)
+        {
+            return ". Meshes with Selene draw whole: build the project for Development, then share again";
+        }
+        ProcessStartInfo Info = new(Tool, [$"-Project={Project}/{Name}.project", "asset.cook --selene"]);
+        Info.RedirectStandardOutput = true;
+        Info.Environment["MOON_COOKED_DATA"] = Cooked;
+        using Process Started = Process.Start(Info)!;
+        string Text = Started.StandardOutput.ReadToEnd();
+        Started.WaitForExit();
+        return Started.ExitCode == 0 ? "" : throw new BuildException($"{Text}\nerror: The meshes with Selene cannot be prepared.");
+    }
+
+    /** True when the head of the asset file at Name turns Selene on */
+    static bool HasSelene(string Name)
+    {
+        using StreamReader Reader = new(Name, System.Text.Encoding.Latin1);
+        while (Reader.ReadLine() is string Line && !Line.StartsWith("#~ data"))
+        {
+            if (Line.Replace(" ", "") == "bSelene=true")
+            {
+                return true;
+            }
+        }
+        return false;
     }
 
     static string GetSize(long Bytes) => FormattableString.Invariant($"{Bytes / 1048576.0:0.0} MB");

@@ -149,7 +149,7 @@ Binaries/Development/MyGameCLI "help property.set"
 | `asset.reimport <asset>` | Import the asset again from the file it was imported from. It keeps its id and settings |
 | `asset.rename Rock --name=Stone`, `asset.move <asset>`, `asset.delete <asset>` | Change the file of an asset. References stay correct |
 | `asset.duplicate <asset>` | Copy an asset. It fails for a scene or prefab whose folder has a different asset in it |
-| `asset.cook` | Prepare models so that they load faster |
+| `asset.cook` | Prepare models so that they load faster. `--selene` prepares only the models with [Selene](Selene.md) on |
 
 Your modules can add commands. The CLI and the editor then show them in the same lists. See [Modules](Modules.md).
 

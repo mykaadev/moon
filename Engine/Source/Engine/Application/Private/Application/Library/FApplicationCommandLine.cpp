@@ -136,10 +136,11 @@ TResult<void> FApplicationCommandLine::ApplyGolden(FApplicationDesc& Desc, const
     Desc.ExitAfterFrames = Desc.Golden->Frames;
     Desc.WindowWidth = Desc.Golden->Width;
     Desc.WindowHeight = Desc.Golden->Height;
-    Desc.CommandLine.AddArguments(Desc.Golden->Arguments);
 
-    // Golden-image tests read the sources, so the pixels never depend on what a machine has cooked
+    // Golden-image tests read the sources, so the pixels never depend on what a machine has cooked. A test of
+    // cooked data turns it on again with its own arguments
     Desc.CommandLine.AddArguments(FString::Format("-{}=false", FAssetSettings::ReadCookedName));
+    Desc.CommandLine.AddArguments(Desc.Golden->Arguments);
     const TOptional<FString> Output = CommandLine.GetValue("GoldenOutput");
     Desc.GoldenOutputDirectory = Output.IsSet() ? Output.GetValue() : FFileSystem::GetTempDirectory();
     return {};

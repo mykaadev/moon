@@ -1,0 +1,10 @@
+# Which clusters culling skips and why, with culling frozen and the camera beside the cliffs
+[Golden]
+Scene = "1479b71f-e864-563b-8f66-866253055100"
+Frames = 200
+Width = 640
+Height = 360
+NeedsConsole = true
+Arguments = "-assets.ReadCooked=true"
+Tolerance = 6
+MaxDifferentPercent = 0.5

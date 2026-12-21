@@ -19,6 +19,9 @@ public: // Types
         /** The size of its cooked files, in bytes */
         int64 CookedBytes = 0;
 
+        /** How many clusters its mesh was cut into; 0 when it draws whole or was up to date */
+        int32 Clusters = 0;
+
         /** True when its cooked files were already there and whole, so nothing was done */
         bool bUpToDate = false;
 

@@ -74,6 +74,13 @@ private: // Types
 
         /** The part it belongs to among the mesh's, or -1 for the body */
         int32 Part = -1;
+
+        /** Its clusters among the mesh's; none when it always draws whole */
+        int32 FirstCluster = 0;
+        int32 ClusterCount = 0;
+
+        /** True when it closes a solid with the others of its part and level */
+        bool bClosed = false;
     };
 
 private:

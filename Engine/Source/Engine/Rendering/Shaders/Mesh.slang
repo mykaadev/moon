@@ -1,6 +1,7 @@
 // Meshes drawn with instance transforms and materials, lit in physical units
 
 import Common;
+import Culling;
 import DebugViews;
 import GridPattern;
 import Instance;
@@ -30,6 +31,9 @@ struct FMeshConstants
 
     // By batch: the draw of its sections
     FBatchDraw* Batches;
+
+    // The clusters drawn, which the debug views read; null when no mesh is drawn in clusters
+    FClusterWork* Clusters;
 };
 
 [[vk::push_constant]]
@@ -60,6 +64,31 @@ FVertexOutput VertexMain(FVertexInput Input, uint Slot : SV_VulkanInstanceID)
     Output.Tangent = float4(PlaceVector(Primitive, Input.Tangent.xyz), Input.Tangent.w);
     Output.TextureCoordinate = Input.TextureCoordinate;
     Output.Instance = Index;
+    return Output;
+}
+
+// What the debug views read of a vertex
+struct FDebugVertex
+{
+    FVertexOutput Vertex;
+
+    // Its cluster among its section's, with why the camera culled it in the high bits; or NoCluster
+    nointerpolation uint Shown : SHOWN;
+};
+
+[shader("vertex")]
+FDebugVertex DebugVertexMain(FVertexInput Input, uint Slot : SV_VulkanInstanceID)
+{
+    FDebugVertex Output;
+    Output.Vertex = VertexMain(Input, Slot);
+    Output.Shown = NoCluster;
+
+    // The clusters' places follow those of meshes drawn whole
+    FClusterWork* Work = Draw.Clusters;
+    if (Work != nullptr && Work.Shown != nullptr && Slot >= Work.FirstVisible)
+    {
+        Output.Shown = Work.Shown[Slot - Work.FirstVisible];
+    }
     return Output;
 }
 
@@ -275,8 +304,9 @@ void FindCascade(float3 Position, float3 Normal, out uint Cascade, out uint Regi
 
 // The view the scene's constants name, in place of the lit scene. Cut-out pixels stay cut out
 [shader("fragment")]
-float4 FragmentDebug(FVertexOutput Input, bool bFrontFace : SV_IsFrontFace) : SV_Target
+float4 FragmentDebug(FDebugVertex Debug, bool bFrontFace : SV_IsFrontFace) : SV_Target
 {
+    const FVertexOutput Input = Debug.Vertex;
     FSurface Surface = EvaluateSurface(Input, bFrontFace, true);
     const uint Mode = Draw.Scene.ViewMode;
     if (Mode == DebugLighting)
@@ -289,11 +319,11 @@ float4 FragmentDebug(FVertexOutput Input, bool bFrontFace : SV_IsFrontFace) : SV
         Surface.Emissive = float3(0.0);
         return Lit(Surface);
     }
-    return float4(DebugColor(Mode, MakeDebugPixel(Input, Surface, Mode), Draw.Scene.Ramp), 1.0);
+    return float4(DebugColor(Mode, MakeDebugPixel(Input, Debug.Shown, Surface, Mode), Draw.Scene.Ramp), 1.0);
 }
 
-// What the view Mode needs to know of Input's pixel, whose surface is Surface
-FDebugPixel MakeDebugPixel(FVertexOutput Input, FSurface Surface, uint Mode)
+// What the view Mode needs to know of Input's pixel, whose surface is Surface and whose cluster is Shown
+FDebugPixel MakeDebugPixel(FVertexOutput Input, uint Shown, FSurface Surface, uint Mode)
 {
     const FSection Section = Draw.Sections[Input.Instance];
     const FPrimitive Instance = Draw.Primitives[Section.Primitive];
@@ -320,6 +350,8 @@ FDebugPixel MakeDebugPixel(FVertexOutput Input, FSurface Surface, uint Mode)
     }
     Pixel.LightCount = FindLights(Draw.Scene.LightGrid, Input.WorldPosition).y;
     Pixel.bLightsFull = Pixel.LightCount >= Draw.Scene.LightGrid.MaxCellLights;
+    Pixel.Cluster = Shown == NoCluster ? NoCluster : Shown & ((1u << ClusterReasonShift) - 1);
+    Pixel.ClusterReason = Shown >> ClusterReasonShift;
     Pixel.Cascade = NoCascade;
     Pixel.Region = ShadowNone;
     if (Mode == DebugShadowCascades || Mode == DebugShadowRegions)
