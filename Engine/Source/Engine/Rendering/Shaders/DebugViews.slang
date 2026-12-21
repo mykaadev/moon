@@ -38,7 +38,7 @@ public static const uint DebugShadowRegions = 10;
 // Each placed mesh that moved this step in the ramp's first color, over the others in gray
 public static const uint DebugMoved = 11;
 
-// Each placed mesh in the ramp's color of the level of detail it draws
+// Each cluster, or placed mesh drawn whole, in the ramp's color of the level of detail it draws
 public static const uint DebugLod = 12;
 
 // Each placed mesh sent to the GPU this frame in the ramp's first color, over the others in gray
@@ -55,6 +55,9 @@ public static const uint DebugClusters = 16;
 
 // Each cluster by whether the camera draws it, or why it does not
 public static const uint DebugClusterCull = 17;
+
+// How far each pixel's level of detail strays from the full mesh, in pixels
+public static const uint DebugLodError = 18;
 
 // The cluster of a pixel whose mesh is drawn whole
 public static const uint NoCluster = 0xFFFFFFFFu;
@@ -103,8 +106,9 @@ public struct FDebugPixel
     // Whether its placed mesh moved this step
     public bool bMoved;
 
-    // The level of detail its placed mesh draws
+    // The level of detail its cluster or placed mesh draws, and how many pixels that strays from the full mesh
     public uint Lod;
+    public float LodError;
 
     // Whether its placed mesh was sent to the GPU this frame
     public bool bUploaded;
@@ -152,6 +156,12 @@ float3 LightCellColor(uint Count, bool bFull, float4 Ramp[8])
     return Ramp[bFull ? 7 : min(uint(firstbithigh(Count)), 6)].rgb;
 }
 
+// The ramp's color for a level that strays Error pixels: none for the full mesh, then one color per doubling
+float3 LodErrorColor(float Error, float4 Ramp[8])
+{
+    return Error <= 0.0 ? NoValue : Ramp[clamp(int(floor(log2(Error))) + 4, 0, 6)].rgb;
+}
+
 // The color of Pixel in the view Mode, which may draw with the colors of Ramp
 public float3 DebugColor(uint Mode, FDebugPixel Pixel, float4 Ramp[8])
 {
@@ -187,6 +197,8 @@ public float3 DebugColor(uint Mode, FDebugPixel Pixel, float4 Ramp[8])
         return (Pixel.Cluster == NoCluster ? NoValue : HashColor(Pixel.Cluster + Pixel.Draw * 7919)) * Pixel.Shade;
     case DebugClusterCull:
         return (Pixel.Cluster == NoCluster ? NoValue : Ramp[Pixel.ClusterReason].rgb) * Pixel.Shade;
+    case DebugLodError:
+        return LodErrorColor(Pixel.LodError, Ramp) * Pixel.Shade;
     default:
         return float3(1.0, 0.0, 1.0);
     }

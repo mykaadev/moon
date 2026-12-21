@@ -25,6 +25,9 @@ struct FMeshData final
     /** The clusters it is drawn in, each a run of its triangles and those of a section in a row; none when it is not cut */
     TArray<FMeshCluster> Clusters;
 
+    /** The groups of clusters with simpler copies, those of a section in a row, the one that strays most first */
+    TArray<FMeshClusterGroup> ClusterGroups;
+
     /** The materials */
     TArray<FMeshMaterial> Materials;
 

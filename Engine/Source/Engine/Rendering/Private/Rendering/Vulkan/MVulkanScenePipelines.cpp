@@ -83,6 +83,7 @@ static_assert(FShaderLayout::Matches<FClusterBin>(CullLayout, "FClusterBin"));
 static_assert(FShaderLayout::Matches<FClusterDispatch>(CullLayout, "FClusterDispatch"));
 static_assert(FShaderLayout::Matches<FClusterCullConstants>(ClusterCullLayout, "FClusterCullConstants"));
 static_assert(FShaderLayout::Matches<FGpuCluster>(ClusterCullLayout, "FCluster"));
+static_assert(FShaderLayout::Matches<FGpuClusterGroup>(ClusterCullLayout, "FClusterGroup"));
 static_assert(FShaderLayout::Matches<FClusterDraw>(ClusterCullLayout, "FClusterDraw"));
 static_assert(FShaderLayout::Matches<FHzbConstants>(HzbLayout, "FHzbConstants"));
 static_assert(FShaderLayout::Matches<MInstanceScene::FPrimitive>(ShadowLayout, "FPrimitive"));

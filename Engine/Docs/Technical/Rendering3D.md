@@ -109,13 +109,13 @@ One mesh can show different images, such as numbers on doors:
 
 ### Add levels of detail
 
-A far mesh does not need all its triangles. Add simpler copies to the model file and name them after the mesh:
+A far mesh does not need all its triangles. The easy way is [Selene](Selene.md), which makes its simpler versions itself. You can also make them by hand. Add simpler copies to the model file and name them after the mesh:
 
 - `Rock`
 - `Rock_LOD1`
 - `Rock_LOD2`
 
-You can add up to seven copies. The engine uses the simplest one that looks the same from the current distance.
+You can add up to seven copies. The engine uses the simplest one that looks the same from the current distance. A mesh with Selene uses its own versions instead of yours.
 
 The `r.LodError` setting controls how much error is acceptable, in pixels. The default is 1. A higher value is faster and less exact. A value of 0 always draws the full mesh.
 

@@ -18,7 +18,8 @@ TResult<void> FStaticMeshes::Fill(MStaticMesh& Mesh, const FMeshData& Data, TArr
     const TArrayView<const FMeshTangent> Tangents = Data.Tangents.Num() == Data.Vertices.Num()
         ? TArrayView<const FMeshTangent>(Data.Tangents)
         : TArrayView<const FMeshTangent>();
-    TResult<FMeshRange> Range = Mesh.Store->AllocateMesh(Data.Vertices, Tangents, Data.Indices, Materials, Data.Clusters);
+    TResult<FMeshRange> Range = Mesh.Store->AllocateMesh(
+        Data.Vertices, Tangents, Data.Indices, Materials, Data.Clusters, Data.ClusterGroups);
     if (Range.IsError())
     {
         return MakeError("Cannot place the mesh '{}' in GPU memory: {}", Name, Range.GetError().Message);
@@ -74,17 +75,28 @@ TArray<int32> FStaticMeshes::GetDrawnLevels(const FMeshData& Data, FStringView N
 TArray<FGpuMaterial> FStaticMeshes::AddSections(const FMeshData& Data, const TArray<int32>& Levels,
     TArrayView<const uint32> ImageTextures, const FFindAssetTexture& FindAssetTexture, MStaticMesh& Mesh)
 {
-    // The clusters of a section lie side by side
-    TArray<int32> FirstClusters;
-    TArray<int32> ClusterCounts;
-    FirstClusters.SetNum(Data.Sections.Num(), 0);
-    ClusterCounts.SetNum(Data.Sections.Num(), 0);
+    // The clusters of a section lie side by side, and so do their groups
+    TArray<MStaticMesh::FSection> Cut;
+    Cut.SetNum(Data.Sections.Num());
     for (int32 Index = 0; Index < Data.Clusters.Num(); ++Index)
     {
-        const int32 Section = Data.Clusters[Index].Section;
-        FirstClusters[Section] = ClusterCounts[Section] == 0 ? Index : FirstClusters[Section];
-        ++ClusterCounts[Section];
+        MStaticMesh::FSection& Section = Cut[Data.Clusters[Index].Section];
+        Section.FirstCluster = Section.ClusterCount == 0 ? Index : Section.FirstCluster;
+        ++Section.ClusterCount;
+        Section.MostShown += Data.Clusters[Index].Level == 0 ? 1 : 0;
     }
+    for (int32 Index = 0; Index < Data.ClusterGroups.Num(); ++Index)
+    {
+        // The first group strays most, so its sphere is about the largest; it grows until it holds the others
+        const FMeshClusterGroup& Group = Data.ClusterGroups[Index];
+        MStaticMesh::FSection& Section = Cut[Group.Section];
+        Section.FirstGroup = Section.GroupCount == 0 ? Index : Section.FirstGroup;
+        Section.DetailCenter = Section.GroupCount == 0 ? Group.Center : Section.DetailCenter;
+        Section.DetailRadius =
+            FMath::Max(Section.DetailRadius, (Group.Center - Section.DetailCenter).Length() + Group.Radius);
+        ++Section.GroupCount;
+    }
+    Mesh.bClusterLevels = !Data.ClusterGroups.IsEmpty();
 
     // One material slot per section, side by side, filled once
     TArray<FGpuMaterial> Materials;
@@ -98,7 +110,7 @@ TArray<FGpuMaterial> FStaticMeshes::AddSections(const FMeshData& Data, const TAr
         }
         const FMeshMaterial Material =
             Data.Materials.IsValidIndex(Section.Material) ? Data.Materials[Section.Material] : FMeshMaterial();
-        MStaticMesh::FSection Drawn;
+        MStaticMesh::FSection Drawn = Cut[Index];
         Drawn.FirstIndex = Section.FirstIndex;
         Drawn.IndexCount = Section.IndexCount;
         Drawn.Material = AddMaterial(Material, ImageTextures, FindAssetTexture, Mesh, Materials);
@@ -106,8 +118,6 @@ TArray<FGpuMaterial> FStaticMeshes::AddSections(const FMeshData& Data, const TAr
         Drawn.bMasked = Material.AlphaCutoff > 0.0f;
         Drawn.bTwoSided = Material.bDoubleSided;
         Drawn.Part = Data.Parts.IsValidIndex(Section.Part) ? Section.Part : -1;
-        Drawn.FirstCluster = FirstClusters[Index];
-        Drawn.ClusterCount = ClusterCounts[Index];
         Drawn.bClosed = Section.bClosed;
         Mesh.Sections.Add(Drawn);
         Mesh.TriangleCount += Lod == 0 ? static_cast<int32>(Section.IndexCount / 3) : 0;

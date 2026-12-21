@@ -1,0 +1,9 @@
+[Object]
+Id = "d492aae3-6cb7-5d36-9359-6f4fc8d505ab"
+Name = "World Settings"
+Format = 1
+Folder = "Setup"
+
+[Components.SceneSettings]
+Background = "#9DB8D9FF"
+Notes = "Four billion triangles: 4,000 copies of a rock with a million triangles each. Clusters with levels draw only what the picture can show, so more copies hardly cost more. The rock is made at the start."

@@ -38,8 +38,8 @@ public: // Functions
     static void Draw(FVulkanScenePass& Pass, int32 Command);
 
 public: // Variables
-    /** The most groups of clusters culled at once: what every GPU can start in one call */
-    static constexpr uint32 MostTasks = 65535;
+    /** The most groups of clusters culled at once: 8 rows of the most that every GPU can start side by side */
+    static constexpr uint32 MostTasks = 65535 * 8;
 
     /** How many clusters one group of the culling shader tests */
     static constexpr uint32 ClustersPerTask = 64;

@@ -32,6 +32,7 @@ A Shipping build has no view modes.
 | Why does this shadow look bad? | `cascades` |
 | Why is the frame slow? | `complexity`, `draws`, `lod`, `occlusion` |
 | Does this mesh draw in clusters, and which of them does the engine skip? | `clusters`, `clustercull` |
+| How exact is the shape of this far mesh? | `lod`, `loderror` |
 | Is this texture too large? | `mips`, `textures` |
 | Why does something change each frame? | `moved`, `uploaded`, `shadow.regions` |
 | Are the parts of this model set up? | `parts` |
@@ -82,7 +83,7 @@ Large yellow or white areas are slow. Look for many sprites or meshes on top of 
 
 ## Levels of Detail
 
-`show lod` shows which version of a mesh the GPU uses.
+`show lod` shows which version of a mesh the GPU uses. A mesh with [Selene](Selene.md) has a color for each cluster, because its near side can use more triangles than its far side.
 
 | Color | Version |
 |---|---|
@@ -90,9 +91,22 @@ Large yellow or white areas are slow. Look for many sprites or meshes on top of 
 | Orange | Level 1 |
 | Yellow | Level 2 |
 | Green | Level 3 |
-| Cyan, blue, violet, purple | Levels 4 to 7 |
+| Cyan, blue, violet, purple | Levels 4 to 7. Purple is also any level above 7 |
 
-A small, far mesh in red needs levels of detail. See [3D Rendering](Rendering3D.md).
+A small, far mesh in red needs levels of detail. Turn on [Selene](Selene.md) for it, or [make simpler copies](Rendering3D.md).
+
+## Pixels Astray
+
+`show loderror` shows how far each cluster or mesh is from its full shape, in pixels.
+
+| Color | Error |
+|---|---|
+| Gray | None. This is the full mesh |
+| Violet, blue, cyan, green | Less than 1 pixel |
+| Yellow | From 1 to 2 pixels |
+| Orange, red | More than 2 pixels |
+
+With the default `r.LodError` of 1 nothing is yellow, orange or red. If a mesh is, it has no simpler version that is good enough, or `r.LodError` is higher.
 
 ## Mip Levels
 

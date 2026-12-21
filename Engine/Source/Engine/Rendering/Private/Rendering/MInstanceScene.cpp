@@ -109,6 +109,15 @@ TArray<MInstanceScene::FMeshSection> MInstanceScene::MakeSections(
             Run.Clusters = Mesh.Range->Clusters + static_cast<uint64>(Section.FirstCluster) * sizeof(FGpuCluster);
             Run.ClusterCount = static_cast<uint32>(Section.ClusterCount);
             Run.ClusterFlags = (Section.bTwoSided ? 0u : ConeCamera) | (Section.bClosed ? ConeShadow : 0u);
+            Run.MostShown = static_cast<uint32>(Section.MostShown);
+            Run.Groups = Mesh.Range->ClusterGroups + static_cast<uint64>(Section.FirstGroup) * sizeof(FGpuClusterGroup);
+            Run.GroupCount = static_cast<uint32>(Section.GroupCount);
+            Run.DetailCenter = Section.DetailCenter;
+            Run.DetailRadius = Section.DetailRadius;
+        }
+        if (Mesh.bClusterLevels)
+        {
+            Run.ClusterFlags |= Section.Lod == 0 ? HasLevels : Replaced;
         }
         Sections.Add(Run);
     }

@@ -56,8 +56,13 @@ TArray<MInstanceScene::FBatch> FVulkanSceneDraws::WriteDraws(
         {
             BatchDraw.Clusters = Batch.Run.Clusters;
             BatchDraw.ClusterCount = Batch.Run.ClusterCount;
-            BatchDraw.ClusterFlags = Batch.Run.ClusterFlags;
+            BatchDraw.MostShown = Batch.Run.MostShown;
+            BatchDraw.Groups = Batch.Run.Groups;
+            BatchDraw.GroupCount = Batch.Run.GroupCount;
+            BatchDraw.DetailCenter = Batch.Run.DetailCenter;
+            BatchDraw.DetailRadius = Batch.Run.DetailRadius;
         }
+        BatchDraw.ClusterFlags = Pass.Scene->bSelene ? Batch.Run.ClusterFlags : 0;
         BatchDraws[Order[Draw]] = BatchDraw;
         FirstInstance += static_cast<uint32>(Batch.Count);
         Batches.Add(Batch);

@@ -2,6 +2,7 @@
 
 #include "Meshes/Library/FMeshes.h"
 #include "Misc/Library/FHash.h"
+#include "Partition/Library/FClusterLevels.h"
 
 #include <meshoptimizer.h>
 
@@ -44,39 +45,119 @@ FMeshClusterSet FMeshClusters::Split(const FMeshData& Data, int32 MaxTriangles)
     return Set;
 }
 
-void FMeshClusters::Cut(FMeshData& Data)
+void FMeshClusters::Cut(FMeshData& Data, MJobSystem* Jobs)
 {
-    const FMeshClusterSet Set = Split(Data);
+    FMeshClusterSet Set = Split(Data);
     Data.Clusters.Clear();
+    Data.ClusterGroups.Clear();
     if (Set.Clusters.IsEmpty())
     {
         return;
     }
+    MarkClosed(Data);
+    TArray<FMeshClusterGroup> Groups;
+    FClusterLevels::Add(Data, Set, Groups, Jobs);
+    PutInOrder(Data, Set, Groups);
 
-    // The triangles of each cluster in a row, and those of each section too, as its clusters are
-    TArray<uint32> Indices;
-    Indices.Reserve(Set.Triangles.Num() * 3);
-    for (const int32 Triangle : Set.Triangles)
+    // The tree of boxes names triangles by number, so it is made again
+    FMeshes::Finish(Data);
+}
+
+void FMeshClusters::PutInOrder(FMeshData& Data, const FMeshClusterSet& Set, TArrayView<const FMeshClusterGroup> Groups)
+{
+    // The groups that stray most come first, so the clusters that a far view needs are the first ones of a section
+    TArray<int32> GroupOrder;
+    for (int32 Index = 0; Index < Groups.Num(); ++Index)
     {
-        Indices.Append({GetCorner(Data, Triangle, 0), GetCorner(Data, Triangle, 1), GetCorner(Data, Triangle, 2)});
+        GroupOrder.Add(Index);
     }
+    GroupOrder.StableSort([&Groups](int32 A, int32 B)
+    {
+        return Groups[A].Section != Groups[B].Section ? Groups[A].Section < Groups[B].Section
+                                                      : Groups[A].Error > Groups[B].Error;
+    });
+    TArray<int32> Ranks;
+    Ranks.SetNum(Groups.Num());
+    for (int32 Rank = 0; Rank < GroupOrder.Num(); ++Rank)
+    {
+        Ranks[GroupOrder[Rank]] = Rank;
+        Data.ClusterGroups.Add(Groups[GroupOrder[Rank]]);
+    }
+
+    // Those that nothing simpler replaces come before all others. Levels made by hand are drawn whole
+    const auto GetRank = [&Set, &Ranks](int32 Cluster)
+    {
+        const int32 Parent = Set.Clusters[Cluster].Parent;
+        return Parent == -1 ? -1 : Ranks[Parent];
+    };
+    TArray<int32> Order;
+    for (int32 Index = 0; Index < Set.Clusters.Num(); ++Index)
+    {
+        Order.Add(Index);
+    }
+    Order.StableSort([&Set, &GetRank](int32 A, int32 B)
+    {
+        const int32 SectionA = Set.Clusters[A].Section;
+        const int32 SectionB = Set.Clusters[B].Section;
+        return SectionA != SectionB ? SectionA < SectionB : GetRank(A) < GetRank(B);
+    });
+
+    // First the full triangles of each section in a row, as it is drawn whole too, then the simpler ones
+    TArray<uint32> Indices;
+    TArray<int32> Firsts;
+    Firsts.SetNum(Set.Clusters.Num());
+    const auto AddTriangles = [&Data, &Set, &Indices, &Firsts](int32 Index)
+    {
+        const FMeshCluster& Cluster = Set.Clusters[Index];
+        Firsts[Index] = Indices.Num() / 3;
+        for (int32 Place = 0; Place < Cluster.TriangleCount; ++Place)
+        {
+            const int32 Triangle = Set.Triangles[Cluster.FirstTriangle + Place];
+            Indices.Append({GetCorner(Data, Triangle, 0), GetCorner(Data, Triangle, 1), GetCorner(Data, Triangle, 2)});
+        }
+    };
     for (FMeshSection& Section : Data.Sections)
     {
         Section.FirstIndex = 0;
         Section.IndexCount = 0;
     }
-    for (const FMeshCluster& Cluster : Set.Clusters)
+    for (const int32 Index : Order)
     {
-        FMeshSection& Section = Data.Sections[Cluster.Section];
-        Section.FirstIndex = Section.IndexCount == 0 ? static_cast<uint32>(Cluster.FirstTriangle * 3) : Section.FirstIndex;
-        Section.IndexCount += static_cast<uint32>(Cluster.TriangleCount * 3);
+        const FMeshCluster& Cluster = Set.Clusters[Index];
+        if (Cluster.Level == 0)
+        {
+            FMeshSection& Section = Data.Sections[Cluster.Section];
+            Section.FirstIndex = Section.IndexCount == 0 ? static_cast<uint32>(Indices.Num()) : Section.FirstIndex;
+            Section.IndexCount += static_cast<uint32>(Cluster.TriangleCount * 3);
+            AddTriangles(Index);
+        }
+    }
+    for (const int32 Index : Order)
+    {
+        if (Set.Clusters[Index].Level > 0)
+        {
+            AddTriangles(Index);
+        }
+    }
+    for (const int32 Index : Order)
+    {
+        FMeshCluster Cluster = Set.Clusters[Index];
+        if (!Groups.IsEmpty() && Data.Sections[Cluster.Section].Lod > 0)
+        {
+            continue;
+        }
+        Cluster.FirstTriangle = Firsts[Index];
+        Cluster.Group = Cluster.Group == -1 ? -1 : Ranks[Cluster.Group];
+        Cluster.Parent = Cluster.Parent == -1 ? -1 : Ranks[Cluster.Parent];
+        if (Cluster.Parent != -1)
+        {
+            FMeshClusterGroup& Group = Data.ClusterGroups[Cluster.Parent];
+            Group.FirstCluster = Group.ClusterCount == 0 ? Data.Clusters.Num() : Group.FirstCluster;
+            ++Group.ClusterCount;
+        }
+        Data.Clusters.Add(Cluster);
     }
     Data.Indices = MoveTemp(Indices);
-    Data.Clusters = Set.Clusters;
-    MarkClosed(Data);
-
-    // The tree of boxes names triangles by number, so it is made again
-    FMeshes::Finish(Data);
 }
 
 FMeshClusterSet FMeshClusters::SplitPieces(const FMeshData& Data, int32 MaxTriangles)
@@ -117,7 +198,7 @@ TArray<int32> FMeshClusters::GetTriangles(const FMeshData& Data, const FMeshSect
 void FMeshClusters::SplitSmall(
     FMeshClusterSet& Set, const FMeshData& Data, TArrayView<const int32> Triangles, int32 MaxTriangles)
 {
-    // Meshoptimizer gives corners back, so each triangle is found again by them
+    // The clusters come back by corner, so each triangle is found again by them
     TArray<uint32> Indices;
     Indices.Reserve(Triangles.Num() * 3);
     TMap<uint64, TArray<int32>> ByCorners;
@@ -135,35 +216,50 @@ void FMeshClusters::SplitSmall(
         Indices.Append({A, B, C});
         ByCorners.FindOrAdd(GetKey(A, B, C)).Add(Triangle);
     }
+    TArray<int32> Counts;
+    const TArray<uint32> Ordered = Order(Data.Vertices, Indices, MaxTriangles, Counts);
+    int32 Corner = 0;
+    for (const int32 Count : Counts)
+    {
+        FMeshCluster Cluster;
+        Cluster.FirstTriangle = Set.Triangles.Num();
+        Cluster.TriangleCount = Count;
+        for (int32 Index = 0; Index < Count; ++Index, Corner += 3)
+        {
+            Set.Triangles.Add(
+                ByCorners.FindChecked(GetKey(Ordered[Corner], Ordered[Corner + 1], Ordered[Corner + 2])).Pop());
+        }
+        Set.Clusters.Add(Cluster);
+    }
+}
+
+TArray<uint32> FMeshClusters::Order(TArrayView<const FMeshVertex> Vertices, TArrayView<const uint32> Indices,
+    int32 MaxTriangles, TArray<int32>& OutCounts)
+{
     const size_t IndexCount = static_cast<size_t>(Indices.Num());
     const size_t Most = static_cast<size_t>(MaxTriangles);
-    const size_t Bound = meshopt_buildMeshletsBound(IndexCount, MostSmallCorners, Most);
     TArray<meshopt_Meshlet> Pieces;
-    Pieces.SetNum(static_cast<int32>(Bound));
+    Pieces.SetNum(static_cast<int32>(meshopt_buildMeshletsBound(IndexCount, MostSmallCorners, Most)));
     TArray<uint32> Corners;
     Corners.SetNum(Indices.Num());
     TArray<uint8> Locals;
     Locals.SetNum(Indices.Num());
     const size_t Count = meshopt_buildMeshlets(Pieces.GetData(), Corners.GetData(), Locals.GetData(), Indices.GetData(),
-        IndexCount, &Data.Vertices[0].Position.X, static_cast<size_t>(Data.Vertices.Num()), sizeof(FMeshVertex),
+        IndexCount, &Vertices[0].Position.X, static_cast<size_t>(Vertices.Num()), sizeof(FMeshVertex),
         MostSmallCorners, Most, ConeWeight);
+    TArray<uint32> Ordered;
+    Ordered.Reserve(Indices.Num());
     for (int32 Index = 0; Index < static_cast<int32>(Count); ++Index)
     {
         const meshopt_Meshlet& Piece = Pieces[Index];
-        FMeshCluster Cluster;
-        Cluster.FirstTriangle = Set.Triangles.Num();
-        Cluster.TriangleCount = static_cast<int32>(Piece.triangle_count);
-        for (uint32 Local = 0; Local < Piece.triangle_count; ++Local)
+        OutCounts.Add(static_cast<int32>(Piece.triangle_count));
+        for (uint32 Local = 0; Local < Piece.triangle_count * 3; ++Local)
         {
-            const auto At = [&Piece, &Corners, &Locals, Local](uint32 Corner)
-            {
-                const uint8 Place = Locals[static_cast<int32>(Piece.triangle_offset + Local * 3 + Corner)];
-                return Corners[static_cast<int32>(Piece.vertex_offset + Place)];
-            };
-            Set.Triangles.Add(ByCorners.FindChecked(GetKey(At(0), At(1), At(2))).Pop());
+            const uint8 Place = Locals[static_cast<int32>(Piece.triangle_offset + Local)];
+            Ordered.Add(Corners[static_cast<int32>(Piece.vertex_offset + Place)]);
         }
-        Set.Clusters.Add(Cluster);
     }
+    return Ordered;
 }
 
 void FMeshClusters::SplitLarge(FMeshClusterSet& Set, const FMeshData& Data, TArray<int32> Triangles, int32 MaxTriangles)
@@ -403,7 +499,7 @@ bool FMeshClusters::AddLevel(FMeshData& Mesh, int32 Level)
 
 void FMeshClusters::MarkClosed(FMeshData& Data)
 {
-    const TArray<int32> Places = GetPlaces(Data);
+    const TArray<uint32> Places = GetPlaces(Data);
     TArray<uint8> Done;
     Done.SetNum(Data.Sections.Num(), 0);
     for (int32 First = 0; First < Data.Sections.Num(); ++First)
@@ -436,7 +532,7 @@ void FMeshClusters::MarkClosed(FMeshData& Data)
     }
 }
 
-bool FMeshClusters::IsClosed(const FMeshData& Data, TArrayView<const int32> Sections, TArrayView<const int32> Places)
+bool FMeshClusters::IsClosed(const FMeshData& Data, TArrayView<const int32> Sections, TArrayView<const uint32> Places)
 {
     // Each edge must have one triangle on each side, which run along it in opposite directions
     TMap<uint64, int32> Edges;
@@ -462,7 +558,7 @@ bool FMeshClusters::IsClosed(const FMeshData& Data, TArrayView<const int32> Sect
             int32 Corners[3];
             for (int32 Corner = 0; Corner < 3; ++Corner)
             {
-                Corners[Corner] = Places[static_cast<int32>(GetCorner(Data, Triangle, Corner))];
+                Corners[Corner] = static_cast<int32>(Places[static_cast<int32>(GetCorner(Data, Triangle, Corner))]);
             }
             if (Corners[0] == Corners[1] || Corners[1] == Corners[2] || Corners[2] == Corners[0])
             {
@@ -500,7 +596,7 @@ bool FMeshClusters::IsClosed(const FMeshData& Data, TArrayView<const int32> Sect
         const FVector& B = Data.Vertices[static_cast<int32>(GetCorner(Data, Triangle, 1))].Position;
         const FVector& C = Data.Vertices[static_cast<int32>(GetCorner(Data, Triangle, 2))].Position;
         const FVector Middle = A - (Data.BoundsMin + Data.BoundsMax) * 0.5f;
-        Volumes.FindOrAdd(FindShell(Places[static_cast<int32>(GetCorner(Data, Triangle, 0))])) +=
+        Volumes.FindOrAdd(FindShell(static_cast<int32>(Places[static_cast<int32>(GetCorner(Data, Triangle, 0))]))) +=
             static_cast<double>(FVector::DotProduct(Middle, FVector::CrossProduct(C - A, B - A)));
     }
     for (const auto& [Shell, Volume] : Volumes)
@@ -513,28 +609,29 @@ bool FMeshClusters::IsClosed(const FMeshData& Data, TArrayView<const int32> Sect
     return !Triangles.IsEmpty();
 }
 
-TArray<int32> FMeshClusters::GetPlaces(const FMeshData& Data)
+TArray<uint32> FMeshClusters::GetPlaces(const FMeshData& Data)
 {
-    // Corners split by a seam or a hard edge lie at one place; sorted, they are neighbors
-    TArray<int32> Order;
+    // Sorted by place, and by number where the place is the same, so the first corner of each place leads
+    TArray<uint32> Order;
     Order.Reserve(Data.Vertices.Num());
     for (int32 Index = 0; Index < Data.Vertices.Num(); ++Index)
     {
-        Order.Add(Index);
+        Order.Add(static_cast<uint32>(Index));
     }
-    Order.Sort([&Data](int32 Left, int32 Right)
+    Order.Sort([&Data](uint32 Left, uint32 Right)
     {
-        const FVector& A = Data.Vertices[Left].Position;
-        const FVector& B = Data.Vertices[Right].Position;
-        return A.X != B.X ? A.X < B.X : (A.Y != B.Y ? A.Y < B.Y : A.Z < B.Z);
+        const FVector& A = Data.Vertices[static_cast<int32>(Left)].Position;
+        const FVector& B = Data.Vertices[static_cast<int32>(Right)].Position;
+        return A.X != B.X ? A.X < B.X : (A.Y != B.Y ? A.Y < B.Y : (A.Z != B.Z ? A.Z < B.Z : Left < Right));
     });
-    TArray<int32> Places;
+    TArray<uint32> Places;
     Places.SetNum(Order.Num());
+    uint32 First = 0;
     for (int32 Index = 0; Index < Order.Num(); ++Index)
     {
-        const bool bSame =
-            Index > 0 && Data.Vertices[Order[Index]].Position == Data.Vertices[Order[Index - 1]].Position;
-        Places[Order[Index]] = bSame ? Places[Order[Index - 1]] : Index;
+        const FVector& Place = Data.Vertices[static_cast<int32>(Order[Index])].Position;
+        First = Index > 0 && Place == Data.Vertices[static_cast<int32>(First)].Position ? First : Order[Index];
+        Places[static_cast<int32>(Order[Index])] = First;
     }
     return Places;
 }

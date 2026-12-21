@@ -79,6 +79,15 @@ private: // Types
         int32 FirstCluster = 0;
         int32 ClusterCount = 0;
 
+        /** How many of them the full mesh has, the most that one view can show */
+        int32 MostShown = 0;
+
+        /** Its groups of clusters among the mesh's, and the sphere around their spheres */
+        int32 FirstGroup = 0;
+        int32 GroupCount = 0;
+        FVector DetailCenter;
+        float DetailRadius = 0.0f;
+
         /** True when it closes a solid with the others of its part and level */
         bool bClosed = false;
     };
@@ -95,6 +104,9 @@ private:
 private: // Variables
     /** The store that gives its space back */
     class MVulkanAssetStore* Store = nullptr;
+
+    /** True when its clusters hold every level of detail, so that levels made by hand are left out with them */
+    bool bClusterLevels = false;
 
     /** Where its corners and indices lie among the GPU's mesh pages */
     TUniquePtr<struct FMeshRange> Range;

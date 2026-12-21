@@ -148,6 +148,52 @@ TResult<void> FCookedFile::CheckHeader(TArrayView<const uint8> Bytes, uint64 Tag
     return {};
 }
 
+bool FCookedFile::AreClustersWhole(const FMeshData& Data)
+{
+    // The clusters of the full mesh fill each section that has any, one after the other
+    TArray<uint32> Filled;
+    Filled.SetNum(Data.Sections.Num(), 0);
+    const int32 GroupCount = Data.ClusterGroups.Num();
+    for (const FMeshCluster& Cluster : Data.Clusters)
+    {
+        const uint64 First = static_cast<uint64>(static_cast<uint32>(Cluster.FirstTriangle)) * 3;
+        const uint64 Count = static_cast<uint64>(static_cast<uint32>(Cluster.TriangleCount)) * 3;
+        if (!Data.Sections.IsValidIndex(Cluster.Section) || Cluster.FirstTriangle < 0 || Cluster.TriangleCount < 1
+            || First + Count > static_cast<uint64>(Data.Indices.Num()) || Cluster.Group < -1
+            || Cluster.Group >= GroupCount || Cluster.Parent < -1 || Cluster.Parent >= GroupCount
+            || (Cluster.Level == 0) != (Cluster.Group == -1))
+        {
+            return false;
+        }
+        if ((Cluster.Group != -1 && Data.ClusterGroups[Cluster.Group].Section != Cluster.Section)
+            || (Cluster.Parent != -1 && Data.ClusterGroups[Cluster.Parent].Section != Cluster.Section))
+        {
+            return false;
+        }
+        if (Cluster.Level == 0)
+        {
+            uint32& Place = Filled[Cluster.Section];
+            if (First != static_cast<uint64>(Data.Sections[Cluster.Section].FirstIndex) + Place)
+            {
+                return false;
+            }
+            Place += static_cast<uint32>(Count);
+        }
+    }
+    for (int32 Index = 0; Index < Data.Sections.Num(); ++Index)
+    {
+        if (Filled[Index] != 0 && Filled[Index] != Data.Sections[Index].IndexCount)
+        {
+            return false;
+        }
+    }
+    return !Data.ClusterGroups.ContainsByPredicate([&Data](const FMeshClusterGroup& Group)
+    {
+        return !Data.Sections.IsValidIndex(Group.Section) || Group.FirstCluster < 0 || Group.ClusterCount < 1
+            || Group.ClusterCount > Data.Clusters.Num() - Group.FirstCluster;
+    });
+}
+
 bool FCookedFile::IsWhole(const FMeshData& Data)
 {
     const uint32 VertexCount = static_cast<uint32>(Data.Vertices.Num());
@@ -166,24 +212,7 @@ bool FCookedFile::IsWhole(const FMeshData& Data)
             return false;
         }
     }
-    // The clusters hold every triangle once, in order, each inside its section
-    uint64 NextIndex = 0;
-    for (const FMeshCluster& Cluster : Data.Clusters)
-    {
-        if (!Data.Sections.IsValidIndex(Cluster.Section) || Cluster.FirstTriangle < 0 || Cluster.TriangleCount < 1)
-        {
-            return false;
-        }
-        const FMeshSection& Section = Data.Sections[Cluster.Section];
-        const uint64 First = NextIndex;
-        NextIndex += static_cast<uint64>(Cluster.TriangleCount) * 3;
-        if (static_cast<uint64>(Cluster.FirstTriangle) * 3 != First || First < Section.FirstIndex
-            || NextIndex > static_cast<uint64>(Section.FirstIndex) + Section.IndexCount)
-        {
-            return false;
-        }
-    }
-    if (!Data.Clusters.IsEmpty() && NextIndex != static_cast<uint64>(Data.Indices.Num()))
+    if (!AreClustersWhole(Data))
     {
         return false;
     }

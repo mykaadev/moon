@@ -59,7 +59,7 @@ MVulkanAssetStore::~MVulkanAssetStore()
 
 TResult<FMeshRange> MVulkanAssetStore::AllocateMesh(TArrayView<const FMeshVertex> Vertices,
     TArrayView<const FMeshTangent> Tangents, TArrayView<const uint32> Indices, TArrayView<const FGpuMaterial> Materials,
-    TArrayView<const FMeshCluster> Clusters)
+    TArrayView<const FMeshCluster> Clusters, TArrayView<const FMeshClusterGroup> Groups)
 {
     FMeshRange Range;
     Range.Serial = NextMeshSerial++;
@@ -74,7 +74,7 @@ TResult<FMeshRange> MVulkanAssetStore::AllocateMesh(TArrayView<const FMeshVertex
     }
     if (Result.IsOk() && !Clusters.IsEmpty())
     {
-        Result = UploadClusters(Range, Clusters);
+        Result = UploadClusters(Range, Clusters, Groups);
     }
     if (Result.IsError())
     {
@@ -191,10 +191,33 @@ TResult<void> MVulkanAssetStore::UploadMesh(const FMeshRange& Range, TArrayView<
     return Device.Upload(Data, Copies);
 }
 
-TResult<void> MVulkanAssetStore::UploadClusters(FMeshRange& Range, TArrayView<const FMeshCluster> Clusters)
+TResult<void> MVulkanAssetStore::UploadClusters(
+    FMeshRange& Range, TArrayView<const FMeshCluster> Clusters, TArrayView<const FMeshClusterGroup> Groups)
 {
+    // The shaders count clusters and groups within their section, those of a section lie in a row
+    TMap<int32, int32> FirstClusters;
+    TMap<int32, int32> FirstGroups;
+    for (int32 Index = Clusters.Num() - 1; Index >= 0; --Index)
+    {
+        FirstClusters.FindOrAdd(Clusters[Index].Section) = Index;
+    }
+    for (int32 Index = Groups.Num() - 1; Index >= 0; --Index)
+    {
+        FirstGroups.FindOrAdd(Groups[Index].Section) = Index;
+    }
     TArray<FGpuCluster> Records;
+    TArray<FGpuClusterGroup> GroupRecords;
     Records.Reserve(Clusters.Num());
+    GroupRecords.Reserve(Groups.Num());
+    for (const FMeshClusterGroup& Group : Groups)
+    {
+        FGpuClusterGroup Record;
+        Record.Center = Group.Center;
+        Record.Radius = Group.Radius;
+        Record.Error = Group.Error;
+        Record.FirstCluster = static_cast<uint32>(Group.FirstCluster - FirstClusters.FindChecked(Group.Section));
+        GroupRecords.Add(Record);
+    }
     for (const FMeshCluster& Cluster : Clusters)
     {
         FGpuCluster Record;
@@ -204,16 +227,30 @@ TResult<void> MVulkanAssetStore::UploadClusters(FMeshRange& Range, TArrayView<co
         Record.ConeCutoff = Cluster.ConeCutoff;
         Record.FirstIndex = Range.FirstIndex + static_cast<uint32>(Cluster.FirstTriangle) * 3;
         Record.IndexCount = static_cast<uint32>(Cluster.TriangleCount) * 3;
+        const int32* const FirstGroup = FirstGroups.Find(Cluster.Section);
+        if (Cluster.Group != -1 && FirstGroup != nullptr)
+        {
+            Record.Group = static_cast<uint32>(Cluster.Group - *FirstGroup);
+            GroupRecords[Cluster.Group].Level = static_cast<uint32>(Cluster.Level);
+        }
+        if (Cluster.Parent != -1 && FirstGroup != nullptr)
+        {
+            Record.Parent = static_cast<uint32>(Cluster.Parent - *FirstGroup);
+        }
         Records.Add(Record);
     }
-    const uint64 Bytes = static_cast<uint64>(Records.Num()) * sizeof(FGpuCluster);
-    TResult<TUniquePtr<FVulkanBuffer>> Buffer =
-        Device.CreateBuffer(Bytes, VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, false, "Mesh clusters");
+    const uint64 ClusterBytes = static_cast<uint64>(Records.Num()) * sizeof(FGpuCluster);
+    const uint64 GroupBytes = static_cast<uint64>(GroupRecords.Num()) * sizeof(FGpuClusterGroup);
+    TArray<uint8> Bytes;
+    Bytes.Append(reinterpret_cast<const uint8*>(Records.GetData()), static_cast<int32>(ClusterBytes));
+    Bytes.Append(reinterpret_cast<const uint8*>(GroupRecords.GetData()), static_cast<int32>(GroupBytes));
+    TResult<TUniquePtr<FVulkanBuffer>> Buffer = Device.CreateBuffer(
+        ClusterBytes + GroupBytes, VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, false, "Mesh clusters");
     ENGINE_RETURN_IF_ERROR(Buffer);
     TUniquePtr<FVulkanBuffer> Made = Buffer.StealValue();
-    ENGINE_RETURN_IF_ERROR(Device.Upload(*Made,
-        TArrayView<const uint8>(reinterpret_cast<const uint8*>(Records.GetData()), static_cast<int32>(Bytes)), 0));
+    ENGINE_RETURN_IF_ERROR(Device.Upload(*Made, Bytes, 0));
     Range.Clusters = Made->Address;
+    Range.ClusterGroups = Made->Address + ClusterBytes;
     ClusterBuffers.Add(Range.Serial, MoveTemp(Made));
     return {};
 }

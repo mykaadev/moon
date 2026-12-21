@@ -19,6 +19,9 @@ public: // Functions
     /** The same when level Current shows now: a simpler one comes a little late, so it does not flip at a limit */
     [[nodiscard]] static int32 PickLevel(TArrayView<const float> Errors, float Allowed, int32 Current);
 
+    /** True when View shows cluster Cluster of Data: it strays little enough, and what is simpler strays too much */
+    [[nodiscard]] static bool IsClusterShown(const struct FMeshData& Data, int32 Cluster, const FDetailView& View);
+
 public: // Variables
     /** The share of the allowed error that a simpler level must stay below to take over */
     static constexpr float Slack = 0.15f;

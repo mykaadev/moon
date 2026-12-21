@@ -66,7 +66,7 @@ enum class ESceneViewMode : uint8
     /** The meshes that moved this step in red, over the others in gray */
     Moved,
 
-    /** The level of detail each mesh draws, from the full mesh through simpler and simpler */
+    /** The level of detail each cluster or mesh draws, from the full mesh through simpler and simpler */
     Lod,
 
     /** The meshes sent to the GPU this frame in orange, over the others in gray */
@@ -83,6 +83,9 @@ enum class ESceneViewMode : uint8
 
     /** The clusters the camera draws, and those it culls by why; for a camera with frozen culling */
     ClusterCull,
+
+    /** How many pixels each cluster or mesh strays from its full shape at the level of detail it draws */
+    LodError,
 };
 
 // The scene's light at one pixel of a view, read back from the GPU

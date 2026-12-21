@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Meshes/Data/FDetailView.h"
 #include "Rendering/Vulkan/VulkanSceneTypes.h"
 #include "Rendering/Vulkan/VulkanShaderTypes.h"
 
@@ -29,6 +30,9 @@ public: // Functions
 
     /** Gives the level count of a depth pyramid and where each starts; returns the float total */
     static uint32 GetPyramidLevels(VkExtent2D Size, uint32& OutLevelCount, uint32 (&OutStarts)[MaxPyramidLevels]);
+
+    /** The error that Scene's camera allows a surface near its eye, when it may stray Pixels pixels */
+    [[nodiscard]] static FDetailView GetDetailView(const struct FDrawScene& Scene, float Pixels);
 
 private:
     /** Writes the views culling sees this frame: the camera, then each shadow view of Shadows */

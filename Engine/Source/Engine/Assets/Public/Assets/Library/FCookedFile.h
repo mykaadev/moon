@@ -9,7 +9,7 @@ class FCookedFile final
 {
 public: // Constants
     /** Raised by hand when the file format or the cooked data changes, so old cooks stop matching */
-    static constexpr uint32 ImportVersion = 8;
+    static constexpr uint32 ImportVersion = 9;
 
     /** How hard cooking searches for each image block's best encoding, 0 (fastest) to 4 */
     static constexpr uint32 Bc7Level = 0;
@@ -59,6 +59,9 @@ private: // Functions
     /** Checks the file in Bytes holds Tag, Type and Key, and its hash matches */
     [[nodiscard]] static TResult<void> CheckHeader(
         TArrayView<const uint8> Bytes, uint64 Tag, uint64 Key, FStringView Type);
+
+    /** True when Data's clusters fill the sections that have any, and name groups and triangles it has */
+    [[nodiscard]] static bool AreClustersWhole(const FMeshData& Data);
 
     /** True when every index Data holds names a vertex, index, node, part or triangle it has */
     [[nodiscard]] static bool IsWhole(const FMeshData& Data);

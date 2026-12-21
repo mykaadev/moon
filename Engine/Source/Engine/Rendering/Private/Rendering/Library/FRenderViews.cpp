@@ -42,7 +42,7 @@ static constexpr FColor MipRamp[] = {
 static constexpr FStringView MipLabels[] = {"0", "1", "2", "3", "4", "5", "6", "7+"};
 
 // The level of detail view's labels: the full mesh, then each simpler level
-static constexpr FStringView LodLabels[] = {"Full", "1", "2", "3", "4", "5", "6", "7"};
+static constexpr FStringView LodLabels[] = {"Full", "1", "2", "3", "4", "5", "6", "7 and up"};
 
 // The shadow cascade view's colors, from the nearest cascade
 static constexpr FColor CascadeRamp[] = {
@@ -83,6 +83,9 @@ static constexpr FStringView LightCellLabels[] = {"1", "2-3", "4-7", "8-15", "16
 static constexpr FColor ClusterCullRamp[] = {FColor::FromHex(0x4CB848), FColor::FromHex(0x2F78DE),
     FColor::FromHex(0xF08C2E), FColor::FromHex(0xDE3A2E)};
 static constexpr FStringView ClusterCullLabels[] = {"Drawn", "Outside", "Facing away", "Hidden"};
+
+// The labels of the view of how many pixels a level of detail strays, in the light grid view's colors
+static constexpr FStringView LodErrorLabels[] = {"< 1/8", "1/8", "1/4", "1/2", "1", "2", "4 and more"};
 
 // The color the shaders give pixels that a ramp has no color for: no texture, or past the shadows
 static constexpr FColor NoValueColor = FColor::FromHex(0x737373);
@@ -151,6 +154,12 @@ void FRenderViews::RegisterViews(MRegistries& Registries)
     Levels.Ramp = MipRamp;
     Levels.Labels = LodLabels;
     AddMode(Registries, MoveTemp(Levels));
+
+    FRenderViewDesc LevelErrors("loderror", "Pixels Astray", ESceneViewMode::LodError);
+    LevelErrors.Ramp = LightCellRamp;
+    LevelErrors.Labels = LodErrorLabels;
+    LevelErrors.bNoValue = true;
+    AddMode(Registries, MoveTemp(LevelErrors));
 
     FRenderViewDesc Uploaded("uploaded", "Instances Uploaded", ESceneViewMode::Uploaded);
     Uploaded.Ramp = UploadedRamp;

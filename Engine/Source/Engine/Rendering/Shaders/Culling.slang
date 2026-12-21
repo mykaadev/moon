@@ -2,6 +2,7 @@
 module Culling;
 
 import Common;
+import Instance;
 
 // One indirect indexed draw, as the GPU reads it, and the run of draws it is issued in
 public struct FDrawCommand
@@ -134,6 +135,9 @@ public struct FClusterBin
     public uint Count;
 };
 
+// The most groups that one side of a compute dispatch can have on every GPU; more go into the next row
+public static const uint MostGroupsAcross = 65535;
+
 // How many groups of cluster culling to start, as the GPU reads it, and how many tasks were asked for
 public struct FClusterDispatch
 {
@@ -177,6 +181,10 @@ public struct FClusterWork
     // 1 to draw the clusters that the camera culls too, to see which and why
     public uint ShowCulled;
     public uint Unused;
+
+    // How many centimeters a pixel of the camera covers: at any distance, and on top for each centimeter of it
+    public float PixelBase;
+    public float PixelPerDistance;
 };
 
 // Why the camera does not draw a cluster, in the high bits of FClusterWork's Shown
@@ -185,6 +193,17 @@ public static const uint ClusterOutside = 1;
 public static const uint ClusterFacingAway = 2;
 public static const uint ClusterHidden = 3;
 public static const uint ClusterReasonShift = 30;
+
+// How far a surface of Primitive in the sphere at Center may stray for View, in the mesh's own centimeters.
+// Precise, so that all who ask about the same sphere get the same answer to the last bit
+public float GetAllowedError(FCullView View, FPrimitive Primitive, float3 Eye, float3 Center, float Radius)
+{
+    const float3 Axes = AxisLengths(Primitive);
+    precise const float Scale = sqrt(max(Axes.x, max(Axes.y, Axes.z)));
+    precise const float Distance = max(length(PlacePoint(Primitive, Eye, Center)) - Radius * Scale, 0.0);
+    precise const float Allowed = (View.LodBase + View.LodPerDistance * Distance) / max(Scale, 1e-6);
+    return Allowed;
+}
 
 // The farthest depth in level Level of the pyramid at Texel
 float PyramidDepth(FOcclusion* Occlusion, uint Level, uint2 Texel)
@@ -196,24 +215,41 @@ float PyramidDepth(FOcclusion* Occlusion, uint Level, uint2 Texel)
 // True when the box around Sphere, relative to Eye, lies behind what the depth pyramid holds
 public bool IsOccluded(FOcclusion* Occlusion, float3 Eye, float4 Sphere)
 {
-    const float3 Center = Sphere.xyz + Eye - Occlusion.Eye;
-    float2 Low = float2(1.0e30, 1.0e30);
-    float2 High = float2(-1.0e30, -1.0e30);
-    float Nearest = 0.0;
-    for (uint Corner = 0; Corner < 8; ++Corner)
+    const float4 Center = float4(Sphere.xyz + Eye - Occlusion.Eye, 1.0);
+    const float4 Clip = Transform(Occlusion.ViewProjection, Center);
+
+    // The way the camera looks, and how clip space's axes lie to it
+    float4 Rows[3];
+    for (uint Row = 0; Row < 3; ++Row)
     {
-        const float3 Side = float3((Corner & 1) != 0 ? 1.0 : -1.0,
-                                   (Corner & 2) != 0 ? 1.0 : -1.0,
-                                   (Corner & 4) != 0 ? 1.0 : -1.0);
-        const float4 Clip = Transform(Occlusion.ViewProjection, float4(Center + Side * Sphere.w, 1.0));
-        if (Clip.w <= 0.0 || Clip.z >= Clip.w)
-        {
-            return false;
-        }
-        const float3 Device = Clip.xyz / Clip.w;
-        Low = min(Low, Device.xy);
-        High = max(High, Device.xy);
-        Nearest = max(Nearest, Device.z);
+        const uint From = Row == 2 ? 3 : Row;
+        Rows[Row] = float4(Occlusion.ViewProjection[0][From], Occlusion.ViewProjection[1][From],
+                           Occlusion.ViewProjection[2][From], 0.0);
+    }
+    const float3 Ahead = Rows[2].xyz;
+
+    // The depth of its nearest point; not behind anything when that is before the near plane
+    const float3 Depths = float3(Occlusion.ViewProjection[0].z, Occlusion.ViewProjection[1].z,
+                                 Occlusion.ViewProjection[2].z);
+    const float Front = Clip.w - Sphere.w;
+    const float FrontDepth = Clip.z - dot(Depths, Ahead) * Sphere.w;
+    if (Front <= 0.0 || FrontDepth >= Front)
+    {
+        return false;
+    }
+    const float Nearest = FrontDepth / Front;
+
+    // The lines from the eye that touch it on each side, seen from above and from the side
+    float2 Low;
+    float2 High;
+    for (uint Axis = 0; Axis < 2; ++Axis)
+    {
+        const float Shift = dot(Rows[Axis].xyz, Ahead);
+        const float Scale = length(Rows[Axis].xyz - Ahead * Shift);
+        const float Aside = (Clip[Axis] - Shift * Clip.w) / Scale;
+        const float Touch = sqrt(max(Aside * Aside + Clip.w * Clip.w - Sphere.w * Sphere.w, 0.0));
+        Low[Axis] = Shift + Scale * (Aside * Touch - Clip.w * Sphere.w) / (Clip.w * Touch + Aside * Sphere.w);
+        High[Axis] = Shift + Scale * (Aside * Touch + Clip.w * Sphere.w) / (Clip.w * Touch - Aside * Sphere.w);
     }
 
     // The pixels it covers, then the smallest level where they span two texels or fewer each way

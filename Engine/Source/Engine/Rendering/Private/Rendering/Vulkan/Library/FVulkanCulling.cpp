@@ -250,13 +250,8 @@ uint32 FVulkanCulling::GetPyramidLevels(VkExtent2D Size, uint32& OutLevelCount, 
 
 void FVulkanCulling::WriteViews(FVulkanScenePass& Pass, const FVulkanShadowFrame& Shadows)
 {
-    // The camera allows LodError pixels, and is the origin of what it draws
     const FDrawScene& Scene = *Pass.Scene;
-    const float PixelSize =
-        Scene.View.GetShownSize(Scene.ViewportSize, 1.0f).Y / FMath::Max(Scene.ViewportSize.Y, 1.0f);
-    const FDetailView Detail = Scene.View.IsPerspective()
-        ? FDetailView::Perspective(FVector::Zero(), PixelSize, Scene.LodError)
-        : FDetailView::Orthographic(PixelSize, Scene.LodError);
+    const FDetailView Detail = GetDetailView(Scene, Scene.LodError);
     FCullView Camera;
     Camera.LodBase = Detail.Base;
     Camera.LodPerDistance = Detail.PerDistance;
@@ -278,6 +273,15 @@ void FVulkanCulling::WriteViews(FVulkanScenePass& Pass, const FVulkanShadowFrame
         Views[1 + ShadowView] = MakeShadowView(Pass, Shadows, Camera, ShadowView);
     }
     Pass.Device->FlushBuffer(Buffer);
+}
+
+FDetailView FVulkanCulling::GetDetailView(const FDrawScene& Scene, float Pixels)
+{
+    // The camera is the origin of what it draws
+    const float PixelSize =
+        Scene.View.GetShownSize(Scene.ViewportSize, 1.0f).Y / FMath::Max(Scene.ViewportSize.Y, 1.0f);
+    return Scene.View.IsPerspective() ? FDetailView::Perspective(FVector::Zero(), PixelSize, Pixels)
+                                      : FDetailView::Orthographic(PixelSize, Pixels);
 }
 
 FCullView FVulkanCulling::MakeShadowView(

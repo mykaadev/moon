@@ -69,13 +69,43 @@ public struct FCluster
     // Its indices in its mesh page
     public uint FirstIndex;
     public uint IndexCount;
-    public uint2 Unused;
+
+    // Among its section's groups: the finer one it is a simpler copy of, and the one it is in that simpler
+    // clusters can take the place of; NoGroup without one
+    public uint Group;
+    public uint Parent;
 };
+
+// Clusters side by side that simpler ones take the place of, all at once
+public struct FClusterGroup
+{
+    // The sphere whose distance decides for all of them, in the mesh's own space
+    public float3 Center;
+    public float Radius;
+
+    // How far their simpler copy strays from the full mesh, in centimeters
+    public float Error;
+
+    // The first of them among their section's clusters
+    public uint FirstCluster;
+
+    // The level of detail of their simpler copy
+    public uint Level;
+    public uint Unused;
+};
+
+// The group of a cluster of the full mesh, and the group that takes the place of the simplest ones
+public static const uint NoGroup = 0xFFFFFFFFu;
 
 // The bits of a batch's cluster flags: its clusters may be left out when they face away from the
 // camera, and when they face away from the sun
 public static const uint ClusterConeCamera = 1;
 public static const uint ClusterConeShadow = 2;
+
+// Its clusters hold every level of detail, so it is shown at any distance; and a level made by hand that
+// such clusters take the place of
+public static const uint ClusterLevels = 4;
+public static const uint ClusterReplaced = 8;
 
 // One draw of a scene: a run of one mesh's triangles, with every section that shows it
 public struct FBatchDraw
@@ -94,7 +124,18 @@ public struct FBatchDraw
     public FCluster* Clusters;
     public uint ClusterCount;
     public uint ClusterFlags;
+
+    // The most of them that one view can show: those of the full mesh
+    public uint MostShown;
+
+    // The groups of its clusters, the one that strays most first
+    public uint GroupCount;
+    public FClusterGroup* Groups;
     public uint2 Unused;
+
+    // The sphere around the spheres of all its groups, in the mesh's own space
+    public float3 DetailCenter;
+    public float DetailRadius;
 };
 
 // The section record of a free section

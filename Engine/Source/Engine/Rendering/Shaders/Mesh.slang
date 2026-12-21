@@ -322,6 +322,37 @@ float4 FragmentDebug(FDebugVertex Debug, bool bFrontFace : SV_IsFrontFace) : SV_
     return float4(DebugColor(Mode, MakeDebugPixel(Input, Debug.Shown, Surface, Mode), Draw.Scene.Ramp), 1.0);
 }
 
+// Sets which level of detail Pixel shows, and how many pixels that level strays from the full mesh
+void FindDetail(FSection Section, FPrimitive Primitive, uint Shown, inout FDebugPixel Pixel)
+{
+    const FBatchDraw Batch = Draw.Batches[Section.Batch];
+    const float3 Axes = AxisLengths(Primitive);
+    const float Scale = sqrt(max(Axes.x, max(Axes.y, Axes.z)));
+    float Error = Batch.LodError * Scale;
+    float Distance = length(Primitive.Sphere.xyz - Draw.Eye) - Primitive.Sphere.w;
+    Pixel.Lod = Section.Lod & 0xFFu;
+    if (Shown != NoCluster)
+    {
+        // A cluster of the full mesh has no group and strays by nothing
+        const uint Group = Batch.Clusters[Shown & ((1u << ClusterReasonShift) - 1)].Group;
+        Pixel.Lod = 0;
+        Error = 0.0;
+        if (Group != NoGroup)
+        {
+            const FClusterGroup Finer = Batch.Groups[Group];
+            Pixel.Lod = Finer.Level;
+            Error = Finer.Error * Scale;
+            Distance = length(PlacePoint(Primitive, Draw.Eye, Finer.Center)) - Finer.Radius * Scale;
+        }
+    }
+    Pixel.LodError = 0.0;
+    if (Draw.Clusters != nullptr && Error > 0.0)
+    {
+        Pixel.LodError =
+            Error / max(Draw.Clusters.PixelBase + Draw.Clusters.PixelPerDistance * max(Distance, 0.0), 1e-9);
+    }
+}
+
 // What the view Mode needs to know of Input's pixel, whose surface is Surface and whose cluster is Shown
 FDebugPixel MakeDebugPixel(FVertexOutput Input, uint Shown, FSurface Surface, uint Mode)
 {
@@ -333,7 +364,6 @@ FDebugPixel MakeDebugPixel(FVertexOutput Input, uint Shown, FSurface Surface, ui
     Pixel.Draw = Section.Batch;
     Pixel.Instance = Instance.Id;
     Pixel.bMoved = (Instance.Flags & InstanceMoved) != 0;
-    Pixel.Lod = Section.Lod & 0xFFu;
     Pixel.bUploaded = Instance.UploadFrame == Draw.Frame;
     Pixel.bSecondPass = Draw.Pass == 2;
     const uint MovingCaster = InstanceCastsShadows | InstanceMovingLately;
@@ -350,6 +380,7 @@ FDebugPixel MakeDebugPixel(FVertexOutput Input, uint Shown, FSurface Surface, ui
     }
     Pixel.LightCount = FindLights(Draw.Scene.LightGrid, Input.WorldPosition).y;
     Pixel.bLightsFull = Pixel.LightCount >= Draw.Scene.LightGrid.MaxCellLights;
+    FindDetail(Section, Instance, Shown, Pixel);
     Pixel.Cluster = Shown == NoCluster ? NoCluster : Shown & ((1u << ClusterReasonShift) - 1);
     Pixel.ClusterReason = Shown >> ClusterReasonShift;
     Pixel.Cascade = NoCascade;

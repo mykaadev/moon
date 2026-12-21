@@ -261,20 +261,30 @@ TEST_CASE("Cutting a mesh orders its triangles by cluster and changes none of th
     CHECK(Mesh.LodErrors == Before.LodErrors);
     CHECK(Mesh.BoundsMax == Before.BoundsMax);
     CHECK(Mesh.Vertices.Num() == Before.Vertices.Num());
-    REQUIRE(Mesh.Indices.Num() == Before.Indices.Num());
 
-    // The clusters fill each section from its first triangle to its last
+    // The clusters of the full mesh fill its section from the first triangle to the last. The level made by hand
+    // has none, and what the clusters make simpler lies after all sections
+    REQUIRE(Mesh.Indices.Num() > Before.Indices.Num());
     int32 Next = 0;
+    int32 Simpler = 0;
     for (const FMeshCluster& Cluster : Mesh.Clusters)
     {
-        const FMeshSection& Section = Mesh.Sections[Cluster.Section];
-        CHECK(Cluster.FirstTriangle == Next);
-        CHECK(static_cast<uint32>(Next * 3) >= Section.FirstIndex);
-        Next += Cluster.TriangleCount;
-        CHECK(static_cast<uint32>(Next * 3) <= Section.FirstIndex + Section.IndexCount);
-        CHECK(Cluster.Error == Mesh.LodErrors[Section.Lod]);
+        CHECK(Cluster.Section == 0);
+        if (Cluster.Level == 0)
+        {
+            CHECK(Cluster.FirstTriangle == Next);
+            CHECK(Cluster.Error == 0.0f);
+            Next += Cluster.TriangleCount;
+        }
+        else
+        {
+            CHECK(Cluster.FirstTriangle * 3 >= Before.Indices.Num());
+            CHECK(Cluster.Error > 0.0f);
+            Simpler += Cluster.TriangleCount;
+        }
     }
-    CHECK(Next * 3 == Mesh.Indices.Num());
+    CHECK(static_cast<uint32>(Next * 3) == Mesh.Sections[0].IndexCount);
+    CHECK(Before.Indices.Num() + Simpler * 3 == Mesh.Indices.Num());
 
     // Each section has the triangles it had, each with its corners in the same order
     for (int32 Index = 0; Index < 2; ++Index)
@@ -404,5 +414,5 @@ TEST_CASE("A cut mesh stays as it was when cooked meshes keep their version")
     {
         Hash = HashCombine(Hash, Cluster.Key);
     }
-    CHECK(Hash == 0x10EE3A100CCCD98Cull);
+    CHECK(Hash == 0xD1ECBD74F81FAD55ull);
 }

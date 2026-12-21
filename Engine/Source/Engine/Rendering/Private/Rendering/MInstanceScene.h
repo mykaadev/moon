@@ -85,8 +85,19 @@ public: // Types
         uint64 Clusters = 0;
         uint32 ClusterCount = 0;
 
-        /** Which clusters that face away may be left out, as ConeCamera and ConeShadow bits */
+        /** What holds for its clusters, as ConeCamera, ConeShadow, HasLevels and Replaced bits */
         uint32 ClusterFlags = 0;
+
+        /** The most of its clusters that one view can show: those of the full mesh */
+        uint32 MostShown = 0;
+
+        /** Where the groups of its clusters are in GPU memory, and how many; 0 when they have no simpler ones */
+        uint64 Groups = 0;
+        uint32 GroupCount = 0;
+
+        /** The sphere around the spheres of all its groups, in the mesh's own space */
+        FVector DetailCenter;
+        float DetailRadius = 0.0f;
     };
 
     /** One draw: every section of one run of one mesh, drawn the same way */
@@ -219,6 +230,12 @@ public: // Variables
 
     /** A cluster flag: it closes a solid, so shadows skip clusters that face away from the light */
     static constexpr uint32 ConeShadow = 2;
+
+    /** The cluster flag of a run that shows at any distance, as its clusters hold every level of detail */
+    static constexpr uint32 HasLevels = 4;
+
+    /** The cluster flag of a level made by hand that clusters with levels take the place of */
+    static constexpr uint32 Replaced = 8;
 
     /** The primitive of a free section */
     static constexpr uint32 FreeRecord = 0xFFFFFFFFu;

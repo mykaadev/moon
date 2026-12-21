@@ -328,13 +328,24 @@ struct FBatchDraw final
     float LodError = 0.0f;
     float NextLodError = 0.0f;
 
-    /** Where its triangles' clusters are, how many, and what may be left out of them, as Cone flags */
+    /** Where its triangles' clusters are, how many, and what holds for them, as MInstanceScene's cluster flags */
     VkDeviceAddress Clusters = 0;
     uint32 ClusterCount = 0;
     uint32 ClusterFlags = 0;
+
+    /** The most of them that one view can show */
+    uint32 MostShown = 0;
+
+    /** How many groups its clusters have, and where they are, the one that strays most first */
+    uint32 GroupCount = 0;
+    VkDeviceAddress Groups = 0;
     uint32 Unused[2] = {};
+
+    /** The sphere around the spheres of all its groups, in the mesh's own space */
+    FVector DetailCenter;
+    float DetailRadius = 0.0f;
 };
-static_assert(sizeof(FBatchDraw) == 48, "The culling and mesh shaders read 48 bytes per batch");
+static_assert(sizeof(FBatchDraw) == 80, "The culling and mesh shaders read 80 bytes per batch");
 
 // What the culling shader gets
 struct FCullConstants final
@@ -411,9 +422,32 @@ struct FGpuCluster final
     /** Its indices in its mesh page */
     uint32 FirstIndex = 0;
     uint32 IndexCount = 0;
-    uint32 Unused[2] = {};
+
+    /** Among its section's groups, the one it is a simpler copy of and the one it is in; NoGroup without one */
+    uint32 Group = NoGroup;
+    uint32 Parent = NoGroup;
+
+    /** The number of no group */
+    static constexpr uint32 NoGroup = 0xFFFFFFFFu;
 };
 static_assert(sizeof(FGpuCluster) == 48, "The culling shader reads 48 bytes per cluster");
+
+// Clusters side by side that simpler ones take the place of, all at once
+struct FGpuClusterGroup final
+{
+    /** The sphere whose distance decides for all of them, in the mesh's own space */
+    FVector Center;
+    float Radius = 0.0f;
+
+    /** How far their simpler copy strays from the full mesh, in centimeters */
+    float Error = 0.0f;
+
+    /** The first of them among their section's clusters, and the level of detail of their simpler copy */
+    uint32 FirstCluster = 0;
+    uint32 Level = 0;
+    uint32 Unused = 0;
+};
+static_assert(sizeof(FGpuClusterGroup) == 32, "The culling shader reads 32 bytes per group of clusters");
 
 // Up to ClustersPerTask clusters of one section for one view to test; the GPU alone writes and reads them
 struct FClusterTask final
@@ -484,6 +518,10 @@ struct FClusterWork final
     /** 1 to draw the clusters that the camera culls too */
     uint32 ShowCulled = 0;
     uint32 Unused = 0;
+
+    /** How many centimeters a pixel of the camera covers: at any distance, and on top for each centimeter of it */
+    float PixelBase = 0.0f;
+    float PixelPerDistance = 0.0f;
 };
 
 // What the cluster culling shader gets

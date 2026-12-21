@@ -1,5 +1,5 @@
 // Culling of clusters: each group tests up to 64 clusters of one placed mesh for one view and adds a draw
-// for each one the view sees
+// for each one the view sees at the level of detail it allows
 
 import Common;
 import Culling;
@@ -72,6 +72,21 @@ bool FacesAway(FPrimitive Primitive, FCluster Cluster, float4 Viewer)
                   >= (Cluster.ConeCutoff + 1e-4) * length(Along) + (Viewer.w > 0.0 ? Cluster.Radius : 0.0);
 }
 
+// True when View shows the simpler copy of the group Asked of Batch, a batch of Primitive
+bool IsSimpler(FCullView View, FPrimitive Primitive, FBatchDraw Batch, uint Asked)
+{
+    const FClusterGroup Group = Batch.Groups[Asked];
+    return Group.Error <= GetAllowedError(View, Primitive, Constants.Eye, Group.Center, Group.Radius);
+}
+
+// True when View shows Cluster at its level: it is simple enough, and what is simpler strays too far. A group's
+// clusters and its simpler copy ask the same question, so one of them shows and no gap opens
+bool IsLevelShown(FCullView View, FPrimitive Primitive, FBatchDraw Batch, FCluster Cluster)
+{
+    return (Cluster.Group == NoGroup || IsSimpler(View, Primitive, Batch, Cluster.Group))
+           && (Cluster.Parent == NoGroup || !IsSimpler(View, Primitive, Batch, Cluster.Parent));
+}
+
 // Counts what the group did in one add per number
 void Count(bool bCamera, bool bLast, bool bKept, uint Reason, uint Triangles)
 {
@@ -104,8 +119,14 @@ void Count(bool bCamera, bool bLast, bool bKept, uint Reason, uint Triangles)
     }
 }
 
-// By cluster of the group's task: 1 when it is drawn
+// By cluster of the group's task: its first index plus 1 when it is drawn, else 0
 groupshared uint DrawnClusters[64];
+
+// Why a cluster is not drawn, besides what a view of culling shows: another level of detail takes its place
+static const uint ClusterOtherLevel = 4;
+
+// Where the clusters drawn before each one end, so that neighbors in the index buffer are known
+groupshared uint IndexEnds[64];
 
 // Tests the cluster at Local of Task; gives why it is not drawn, and whether this pass draws it
 bool IsDrawn(FClusterTask Task, uint Local, out uint Reason)
@@ -120,6 +141,11 @@ bool IsDrawn(FClusterTask Task, uint Local, out uint Reason)
     const uint Index = Task.FirstCluster + Local;
     const FCluster Cluster = Batch.Clusters[Index];
     const FCullView View = Constants.Views[ViewIndex];
+    if (!IsLevelShown(View, Primitive, Batch, Cluster))
+    {
+        Reason = ClusterOtherLevel;
+        return false;
+    }
     const float3 Axes = AxisLengths(Primitive);
     const float4 Sphere = float4(PlacePoint(Primitive, Constants.Eye, Cluster.Center),
                                  Cluster.Radius * sqrt(max(Axes.x, max(Axes.y, Axes.z))));
@@ -164,28 +190,50 @@ bool IsDrawn(FClusterTask Task, uint Local, out uint Reason)
     return bKept || (bCamera && bLast && Reason != ClusterDrawn && Work.ShowCulled != 0);
 }
 
+// True when the cluster at Local is drawn right after the one before it in the index buffer
+bool Follows(uint Local)
+{
+    return DrawnClusters[Local] != 0 && DrawnClusters[Local] == IndexEnds[Local - 1] + 1;
+}
+
 [shader("compute")]
 [numthreads(64, 1, 1)]
 void ClusterCullMain(uint3 Group : SV_GroupID, uint Local : SV_GroupIndex)
 {
     FClusterWork* Work = Constants.Work;
-    const FClusterTask Task = Work.Tasks[Group.x];
+    const uint TaskIndex = Group.y * MostGroupsAcross + Group.x;
+
+    // The last row of groups is seldom full
+    FClusterTask Task = {};
+    if (TaskIndex < min(Work.Dispatch->Reserved, Work.TaskCapacity))
+    {
+        Task = Work.Tasks[TaskIndex];
+    }
     uint Reason = ClusterDrawn;
     bool bDrawn = false;
     if (Local < Task.Count)
     {
         bDrawn = IsDrawn(Task, Local, Reason);
     }
-    DrawnClusters[Local] = bDrawn ? 1 : 0;
+    const FBatchDraw Batch = Constants.Batches[Constants.Sections[Task.Section].Batch];
+    const uint Index = Task.FirstCluster + Local;
+    uint FirstIndex = 0;
+    IndexEnds[Local] = 0xFFFFFFFFu;
+    if (bDrawn)
+    {
+        const FCluster Cluster = Batch.Clusters[Index];
+        FirstIndex = Cluster.FirstIndex;
+        IndexEnds[Local] = FirstIndex + Cluster.IndexCount;
+    }
+    DrawnClusters[Local] = bDrawn ? FirstIndex + 1 : 0;
     GroupMemoryBarrierWithGroupSync();
 
-    // The clusters of a mesh follow each other in the index buffer, so drawn ones side by side share one draw,
-    // which costs the GPU less than a draw for each. A view of clusters must know them apart
+    // Drawn clusters that follow each other in the index buffer share one draw, which costs the GPU less than a
+    // draw for each. A view of clusters must know them apart
     const bool bShown = Work.Shown != nullptr;
-    const bool bStarts = bDrawn && (bShown || Local == 0 || DrawnClusters[Local - 1] == 0);
+    const bool bStarts = bDrawn && (bShown || Local == 0 || !Follows(Local));
     const uint Starts = WaveActiveCountBits(bStarts);
     const uint Before = WavePrefixCountBits(bStarts);
-    const FBatchDraw Batch = Constants.Batches[Constants.Sections[Task.Section].Batch];
     const uint Command = (Task.Views >> 16) * Constants.BatchCount + Batch.Draw;
     const uint Bin = Constants.Commands[Command].Bin;
     uint First = 0;
@@ -199,16 +247,13 @@ void ClusterCullMain(uint3 Group : SV_GroupID, uint Local : SV_GroupIndex)
         return;
     }
     uint Last = Local;
-    while (!bShown && Last < 63 && DrawnClusters[Last + 1] != 0)
+    while (!bShown && Last < 63 && Follows(Last + 1))
     {
         ++Last;
     }
-    const uint Index = Task.FirstCluster + Local;
-    const FCluster End = Batch.Clusters[Task.FirstCluster + Last];
-    const uint FirstIndex = Batch.Clusters[Index].FirstIndex;
     const uint Place = Work.Bins[Bin].First + First + Before;
     FClusterDraw Draw;
-    Draw.IndexCount = End.FirstIndex + End.IndexCount - FirstIndex;
+    Draw.IndexCount = IndexEnds[Last] - FirstIndex;
     Draw.InstanceCount = 1;
     Draw.FirstIndex = FirstIndex;
     Draw.VertexOffset = Constants.Commands[Command].VertexOffset;

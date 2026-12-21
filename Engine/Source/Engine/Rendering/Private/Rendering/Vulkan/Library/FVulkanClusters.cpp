@@ -1,6 +1,7 @@
 #include "Rendering/Vulkan/Library/FVulkanClusters.h"
 
 #include "Rendering/Data/FDrawList.h"
+#include "Rendering/Vulkan/Library/FVulkanCulling.h"
 #include "Rendering/Vulkan/Library/FVulkanSceneDraws.h"
 #include "Rendering/Vulkan/MGpuZone.h"
 #include "Rendering/Vulkan/MVulkanDevice.h"
@@ -19,7 +20,8 @@ bool FVulkanClusters::HasClusters(const FVulkanScenePass& Pass, const MInstanceS
 bool FVulkanClusters::IsShown(const FVulkanScenePass& Pass)
 {
     const ESceneViewMode Mode = Pass.Scene->View.ViewMode;
-    return Mode == ESceneViewMode::Clusters || Mode == ESceneViewMode::ClusterCull;
+    return Mode == ESceneViewMode::Clusters || Mode == ESceneViewMode::ClusterCull || Mode == ESceneViewMode::Lod
+        || Mode == ESceneViewMode::LodError;
 }
 
 void FVulkanClusters::Plan(FVulkanScenePass& Pass, TArrayView<const MInstanceScene::FBatch> Batches, int32 ViewCount,
@@ -36,7 +38,7 @@ void FVulkanClusters::Plan(FVulkanScenePass& Pass, TArrayView<const MInstanceSce
         return;
     }
 
-    // Each run asks for room for every cluster of its meshes, as a view may see all of them
+    // Each run asks for room for every cluster of its full meshes, as a view may see all of them
     Plan.RunBins.SetNum(Draws.Num(), IndexNone);
     TArray<uint64> Asked;
     uint64 AllAsked = 0;
@@ -56,7 +58,7 @@ void FVulkanClusters::Plan(FVulkanScenePass& Pass, TArrayView<const MInstanceSce
                 {
                     const uint64 Count = static_cast<uint64>(Batches[Index].Count);
                     const uint32 Each = Batches[Index].Run.ClusterCount;
-                    Clusters += Count * Each;
+                    Clusters += Count * Batches[Index].Run.MostShown;
                     Tasks += bSecond ? 0 : Count * ((Each + ClustersPerTask - 1) / ClustersPerTask);
                 }
             }
@@ -125,6 +127,9 @@ VkDeviceAddress FVulkanClusters::Prepare(FVulkanScenePass& Pass)
     Work.TaskCapacity = Plan.TaskCapacity;
     Work.FirstVisible = Plan.FirstVisible;
     Work.ShowCulled = Pass.Scene->View.ViewMode == ESceneViewMode::ClusterCull ? 1u : 0u;
+    const FDetailView Pixel = FVulkanCulling::GetDetailView(*Pass.Scene, 1.0f);
+    Work.PixelBase = Pixel.Base;
+    Work.PixelPerDistance = Pixel.PerDistance;
     std::memcpy(InFlight.ClusterWork->Mapped, &Work, sizeof(Work));
     Device.FlushBuffer(*InFlight.ClusterWork);
     return InFlight.ClusterWork->Address;
@@ -181,6 +186,7 @@ void FVulkanClusters::Record(FVulkanScenePass& Pass, const FCullConstants& Cull)
     FVulkanViewState& State = *Pass.State;
     FVulkanViewSlot& InFlight = Pass.GetSlot();
     const MGpuZone Zone(*Pass.Frames, Pass.Commands, "GPU.Culling.Clusters");
+    // The shader reads the dispatch too, which the barrier of the tasks covers
     FGpuAccess Accesses[14] = {
         FGpuAccess(*State.ClusterTasks, EGpuUse::ShaderRead),
         FGpuAccess(*State.ClusterDispatch, EGpuUse::IndirectRead),

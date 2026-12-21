@@ -13,8 +13,16 @@ public: // Functions
     /** The clusters of every section of Data, each of at most MaxTriangles triangles, up to 512, of one section */
     [[nodiscard]] static FMeshClusterSet Split(const FMeshData& Data, int32 MaxTriangles = SmallCluster);
 
-    /** Cuts Data into clusters drawn on their own: puts its triangles in their order and fills its Clusters */
-    static void Cut(FMeshData& Data);
+    /** Cuts Data into clusters drawn on their own, with simpler ones for what is far away: puts its triangles in their
+     * order and fills its Clusters and ClusterGroups. Shares the work among Jobs when given */
+    static void Cut(FMeshData& Data, class MJobSystem* Jobs = nullptr);
+
+    /** Sets the box, the sphere, the cone and the key of Cluster from its triangles */
+    static void Measure(FMeshCluster& Cluster, const FMeshClusterSet& Set, const FMeshData& Data);
+
+    /** The triangles of Indices cluster by cluster, each of at most MaxTriangles; OutCounts gets how many each has */
+    [[nodiscard]] static TArray<uint32> Order(TArrayView<const FMeshVertex> Vertices, TArrayView<const uint32> Indices,
+        int32 MaxTriangles, TArray<int32>& OutCounts);
 
     /** The pieces of Data's full mesh, without its parts, each of at most MaxTriangles triangles of any material */
     [[nodiscard]] static FMeshClusterSet SplitPieces(const FMeshData& Data, int32 MaxTriangles);
@@ -31,6 +39,9 @@ public: // Functions
     /** Cluster Index of Set as a mesh with up to Levels levels of detail; its border stays the same in each */
     [[nodiscard]] static FMeshData MakeMesh(const FMeshData& Data, const FMeshClusterSet& Set, int32 Index, int32 Levels);
 
+    /** By corner of Data, the first corner at the same place, as a seam or a hard edge splits corners */
+    [[nodiscard]] static TArray<uint32> GetPlaces(const FMeshData& Data);
+
 public: // Variables
     /** The triangles of a cluster that a graphics card draws at once */
     static constexpr int32 SmallCluster = 128;
@@ -45,18 +56,15 @@ private: // Functions
     /** Adds the clusters of Triangles, halved along their longest side until they are small enough */
     static void SplitLarge(FMeshClusterSet& Set, const FMeshData& Data, TArray<int32> Triangles, int32 MaxTriangles);
 
-    /** Sets the box, the sphere, the cone and the key of Cluster from its triangles */
-    static void Measure(FMeshCluster& Cluster, const FMeshClusterSet& Set, const FMeshData& Data);
+    /** Fills Data's clusters and groups from Set and Groups, sorted for drawing, and its indices in their order */
+    static void PutInOrder(FMeshData& Data, const FMeshClusterSet& Set, TArrayView<const FMeshClusterGroup> Groups);
 
     /** Marks the sections of Data whose triangles close a solid with the others of their part and level */
     static void MarkClosed(FMeshData& Data);
 
     /** True when the triangles of Sections of Data close solids whose fronts are outside */
     [[nodiscard]] static bool IsClosed(
-        const FMeshData& Data, TArrayView<const int32> Sections, TArrayView<const int32> Places);
-
-    /** By corner of Data, a number that corners at the same place share */
-    [[nodiscard]] static TArray<int32> GetPlaces(const FMeshData& Data);
+        const FMeshData& Data, TArrayView<const int32> Sections, TArrayView<const uint32> Places);
 
     /** The middle of Data's triangle Triangle, times 3 */
     [[nodiscard]] static FVector GetMiddle(const FMeshData& Data, int32 Triangle);

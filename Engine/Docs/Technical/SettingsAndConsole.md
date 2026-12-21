@@ -203,7 +203,7 @@ ENGINE_RETURN_IF_ERROR(Settings);
 | `r.VSync` | `true` | Wait for the display between frames |
 | `r.LodError` | `1` | The error in pixels that a simpler mesh can have. `0` draws only full meshes |
 | `r.OcclusionCulling` | `true` | Do not draw meshes that other things hide |
-| `r.Selene` | `true` | Draw meshes with [clusters](Selene.md) cluster by cluster, and skip those that do not show |
+| `r.Selene` | `true` | Draw meshes with [clusters](Selene.md) cluster by cluster, skip those that do not show, and use simpler ones far away |
 | `r.MostClusters` | `1048576` | The most clusters that one view has room for, its shadows included. Meshes that do not fit draw whole |
 | `r.ShadowCache` | `true` | Keep the far shadows from frame to frame |
 | `r.FastClouds` | `false` | Draw the clouds with fewer steps, for slower computers |

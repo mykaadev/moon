@@ -38,7 +38,7 @@ TResult<FCook::FReport> FCook::CookModel(FStringView SourcePath, FStringView Dir
     if (Settings.bSelene)
     {
         ENGINE_TRACE_SCOPE("Cook.Clusters");
-        FMeshClusters::Cut(Data.GetValue());
+        FMeshClusters::Cut(Data.GetValue(), &Jobs);
         Report.Clusters = Data.GetValue().Clusters.Num();
     }
     TArray<FString> Warnings;

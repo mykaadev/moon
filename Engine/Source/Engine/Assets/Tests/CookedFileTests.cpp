@@ -32,7 +32,19 @@ public: // Functions
         Cluster.ConeAxis = FVector(0.0f, 0.0f, 1.0f);
         Cluster.ConeCutoff = 0.25f;
         Cluster.Key = 0x1234567890ABCDEFull;
-        Data.Clusters = {Cluster};
+        Cluster.Parent = 0;
+        FMeshCluster Simpler = Cluster;
+        Simpler.Level = 1;
+        Simpler.Group = 0;
+        Simpler.Parent = -1;
+        Simpler.Error = 0.5f;
+        Data.Clusters = {Cluster, Simpler};
+        FMeshClusterGroup Group;
+        Group.Radius = 3.0f;
+        Group.Error = 0.5f;
+        Group.ClusterCount = 1;
+        Group.Section = 0;
+        Data.ClusterGroups = {Group};
         FMeshMaterial Material;
         Material.BaseColor = FLinearColor(0.5f, 0.25f, 1.0f, 1.0f);
         Material.Metallic = 1.0f;
@@ -101,7 +113,13 @@ TEST_CASE("A cooked mesh reads back exactly as it was written")
     CHECK(Copy.Sections[1].Part == 0);
     CHECK(Copy.Sections[0].bClosed);
     CHECK_FALSE(Copy.Sections[1].bClosed);
-    REQUIRE(Copy.Clusters.Num() == 1);
+    REQUIRE(Copy.Clusters.Num() == 2);
+    CHECK(Copy.Clusters[0].Parent == 0);
+    CHECK(Copy.Clusters[1].Group == 0);
+    CHECK(Copy.Clusters[1].Level == 1);
+    REQUIRE(Copy.ClusterGroups.Num() == 1);
+    CHECK(Copy.ClusterGroups[0].Error == 0.5f);
+    CHECK(Copy.ClusterGroups[0].Radius == 3.0f);
     CHECK(Copy.Clusters[0].ConeCutoff == 0.25f);
     CHECK(Copy.Clusters[0].Key == 0x1234567890ABCDEFull);
     CHECK(Copy.Materials[0].NormalImage == 2);
@@ -196,6 +214,21 @@ TEST_CASE("A cooked file that is cut short, damaged, of another type or for anot
     Broken.Clusters.Add(Broken.Clusters[0]);
     CHECK(IsRefused(Broken));
     Broken = FCookedFileTest::MakeMesh();
+    Broken.Clusters[0].Parent = 1;
+    CHECK(IsRefused(Broken));
+    Broken = FCookedFileTest::MakeMesh();
+    Broken.Clusters[1].Group = -1;
+    CHECK(IsRefused(Broken));
+    Broken = FCookedFileTest::MakeMesh();
+    Broken.Clusters[1].FirstTriangle = 1;
+    CHECK(IsRefused(Broken));
+    Broken = FCookedFileTest::MakeMesh();
+    Broken.ClusterGroups[0].ClusterCount = 3;
+    CHECK(IsRefused(Broken));
+    Broken = FCookedFileTest::MakeMesh();
+    Broken.ClusterGroups[0].Section = 1;
+    CHECK(IsRefused(Broken));
+    Broken = FCookedFileTest::MakeMesh();
     Broken.Parts[0].Node = 3;
     CHECK(IsRefused(Broken));
     Broken = FCookedFileTest::MakeMesh();
@@ -238,7 +271,7 @@ TEST_CASE("A model cooks to the same bytes as before, so a change to reading mod
     static constexpr uint8 Pebble[] = {
 #embed "Data/Pebble.glb"
     };
-    static constexpr uint64 Golden = 0x14D00BEC4433E1FCull;
+    static constexpr uint64 Golden = 0xBBF13458D03D8108ull;
     const MTemporaryDirectory Directory;
     const FString Path = FPath::Combine(Directory.GetPath(), "Pebble.glb");
     REQUIRE(FFileSystem::WriteBinaryFile(Path, Pebble).IsOk());

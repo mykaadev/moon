@@ -69,6 +69,7 @@ The reports go into a new folder in `Saved/Benchmarks`.
 | `Physics3D/CrateStacks` | 200 stacks of 10 crates that fall |
 | `Rendering/LightReference` | A reference to compare light with |
 | `Rendering/SphereField` | 2,500 spheres with many triangles |
+| `Selene/ClusterField` | 4,000 copies of a rock with a million triangles, which code makes at the start. Keep `r.Selene` on here |
 | `Selene/ClusterCulling` | Which clusters the engine skips and why, seen from the side |
 | `Selene/Clusters` | 24 cliffs of 130,000 triangles, with crates behind them |
 | `Selene/Shapes` | Open, mirrored, stretched and flat meshes in clusters |
@@ -94,6 +95,7 @@ The scene shows in the scene menu and in the benchmarks.
 | Behavior | What it does |
 | --- | --- |
 | **Stress Grid** | Puts many copies of a mesh on a grid. It can move, replace or light them, or give them bodies |
+| **Rock Field** | Makes a very detailed rock in code, and puts many copies of it on a field |
 | **Sound Swarm** | Plays loops and short sounds at the copies of the grid |
 | **Name Tag Load** | Puts a name tag and a bar above copies of the grid |
 | **Camera Path** | Moves the camera during a benchmark |

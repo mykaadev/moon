@@ -1,0 +1,17 @@
+[Object]
+Id = "cac26013-aa32-520c-90ae-5abb02731453"
+Name = "Camera"
+Format = 1
+Folder = "Setup"
+
+[Components.Transform]
+Local.Location = [-2500.0, 0.0, 1500.0]
+Local.Rotation = [-0.0000000, 0.1045285, 0.0000000, 0.9945219]
+
+[Components.Camera]
+Projection = "Perspective"
+FieldOfView = 55.0
+Exposure.bAutomatic = false
+Exposure.ExposureValue = 14.0
+
+[Components.FreeCamera]

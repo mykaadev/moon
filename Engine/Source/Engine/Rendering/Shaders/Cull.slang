@@ -79,18 +79,46 @@ uint FindSeen(FOcclusion* Occlusion, FSection Section, float4 Sphere)
     return Occlusion.LastSeen[Section.Primitive] == 0 ? SeenNewly : SeenAgain;
 }
 
-// Adds tasks that test Batch's clusters of section Index for view View, drawn into view Target;
-// false when they do not fit, so the section is drawn whole and nothing goes missing
-bool AddTasks(uint View, uint Target, FBatchDraw Batch, uint Index)
+// How many of Batch's clusters View may show of Primitive: the first ones, as those whose simpler copy is
+// good enough even at the nearest point of the mesh come last
+uint CountClusters(FCullView View, FPrimitive Primitive, FBatchDraw Batch)
+{
+    if (Batch.GroupCount == 0)
+    {
+        return Batch.ClusterCount;
+    }
+    const float Allowed =
+        0.999 * GetAllowedError(View, Primitive, Constants.Eye, Batch.DetailCenter, Batch.DetailRadius);
+    uint Low = 0;
+    uint High = Batch.GroupCount;
+    while (Low < High)
+    {
+        const uint Middle = (Low + High) / 2;
+        if (Batch.Groups[Middle].Error > Allowed)
+        {
+            Low = Middle + 1;
+        }
+        else
+        {
+            High = Middle;
+        }
+    }
+    return Low < Batch.GroupCount ? Batch.Groups[Low].FirstCluster : Batch.ClusterCount;
+}
+
+// Adds tasks that test the first ClusterCount clusters of section Index of Batch for view View, drawn into view
+// Target; false when they do not fit, so the section is drawn whole and nothing goes missing
+bool AddTasks(uint View, uint Target, FBatchDraw Batch, uint Index, uint ClusterCount)
 {
     FClusterWork* Work = Constants.Clusters;
     const uint Bin = Constants.Commands[Target * Constants.BatchCount + Batch.Draw].Bin;
+    const uint MostShown = min(ClusterCount, Batch.MostShown);
     uint Before;
-    InterlockedAdd(Work.Bins[Bin].Reserved, Batch.ClusterCount, Before);
-    bool bFits = Before + Batch.ClusterCount <= Work.Bins[Bin].Capacity;
+    InterlockedAdd(Work.Bins[Bin].Reserved, MostShown, Before);
+    bool bFits = Before + MostShown <= Work.Bins[Bin].Capacity;
     if (bFits)
     {
-        const uint TaskCount = (Batch.ClusterCount + 63) / 64;
+        const uint TaskCount = (ClusterCount + 63) / 64;
         InterlockedAdd(Work.Dispatch->Reserved, TaskCount, Before);
         bFits = Before + TaskCount <= Work.TaskCapacity;
 
@@ -101,13 +129,14 @@ bool AddTasks(uint View, uint Target, FBatchDraw Batch, uint Index)
             FClusterTask Task;
             Task.Section = Index;
             Task.FirstCluster = (Place - Before) * 64;
-            Task.Count = bFits ? min(Batch.ClusterCount - Task.FirstCluster, 64u) : 0;
+            Task.Count = bFits ? min(ClusterCount - Task.FirstCluster, 64u) : 0;
             Task.Views = View | (Target << 16);
             Work.Tasks[Place] = Task;
         }
         if (Before < End)
         {
-            InterlockedMax(Work.Dispatch->GroupsX, End);
+            InterlockedMax(Work.Dispatch->GroupsX, min(End, MostGroupsAcross));
+            InterlockedMax(Work.Dispatch->GroupsY, (End + MostGroupsAcross - 1) / MostGroupsAcross);
         }
     }
     if (!bFits && Constants.Counts != nullptr)
@@ -181,8 +210,14 @@ void CullMain(uint3 Thread : SV_DispatchThreadID)
     }
     FOcclusion* Occlusion = Constants.Occlusion;
     const FBatchDraw Batch = Constants.Draws[Section.Batch];
-    const bool bClusters = Constants.Clusters != nullptr && Batch.ClusterCount > 0
-                           && (Primitive.Flags & InstanceKeepsRoundEdges) == 0;
+    const bool bSelene = Constants.Clusters != nullptr && (Primitive.Flags & InstanceKeepsRoundEdges) == 0;
+    const bool bClusters = bSelene && Batch.ClusterCount > 0;
+
+    // The clusters of the full mesh show every level, so levels made by hand are left out
+    if (bSelene && (Batch.ClusterFlags & ClusterReplaced) != 0)
+    {
+        return;
+    }
 
     // A view of what is culled shows the clusters of meshes that are culled whole, too
     const bool bShowCulled = bClusters && Thread.y == 0 && Constants.Pass != 1 && Constants.Clusters.ShowCulled != 0;
@@ -191,7 +226,8 @@ void CullMain(uint3 Thread : SV_DispatchThreadID)
     {
         return;
     }
-    if (!IsLevelShown(View, Primitive, Section, Batch, Sphere))
+    if (!(bSelene && (Batch.ClusterFlags & ClusterLevels) != 0)
+        && !IsLevelShown(View, Primitive, Section, Batch, Sphere))
     {
         return;
     }
@@ -214,7 +250,7 @@ void CullMain(uint3 Thread : SV_DispatchThreadID)
         bNew = Seen == SeenNewly;
         ViewIndex = Occlusion.SecondView;
     }
-    if (bClusters && AddTasks(Thread.y, ViewIndex, Batch, Index))
+    if (bClusters && AddTasks(Thread.y, ViewIndex, Batch, Index, CountClusters(View, Primitive, Batch)))
     {
         if (Thread.y == 0 && bNew && Constants.Counts != nullptr)
         {
