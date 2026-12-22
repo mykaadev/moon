@@ -86,6 +86,14 @@ static constexpr FStringView ClusterCullLabels[] = {"Drawn", "Outside", "Facing 
 // The labels of the view of how many pixels a level of detail strays, in the light grid view's colors
 static constexpr FStringView LodErrorLabels[] = {"< 1/8", "1/8", "1/4", "1/2", "1", "2", "4 and more"};
 
+// The labels of the view of how many pixels a frame moves things, in the light grid view's colors
+static constexpr FStringView VelocityLabels[] = {"< 1/2", "1/2", "1", "2", "4", "8", "16 and more"};
+
+// The colors and labels of the view of what smoothing kept of the frames before
+static constexpr FColor HistoryRamp[] = {FColor::FromHex(0x4CB848), FColor::FromHex(0xE6D04A),
+    FColor::FromHex(0xF08C2E), FColor::FromHex(0xDE3A2E)};
+static constexpr FStringView HistoryLabels[] = {"All", "Nearly all", "Some", "None"};
+
 // The color the shaders give pixels that a ramp has no color for: no texture, or past the shadows
 static constexpr FColor NoValueColor = FColor::FromHex(0x737373);
 
@@ -193,6 +201,17 @@ void FRenderViews::RegisterViews(MRegistries& Registries)
     ClusterCull.Labels = ClusterCullLabels;
     ClusterCull.bNoValue = true;
     AddMode(Registries, MoveTemp(ClusterCull));
+
+    FRenderViewDesc Velocity("velocity", "Velocity", ESceneViewMode::Velocity);
+    Velocity.Ramp = LightCellRamp;
+    Velocity.Labels = VelocityLabels;
+    Velocity.bNoValue = true;
+    AddMode(Registries, MoveTemp(Velocity));
+
+    FRenderViewDesc History("history", "Smoothing History", ESceneViewMode::History);
+    History.Ramp = HistoryRamp;
+    History.Labels = HistoryLabels;
+    AddMode(Registries, MoveTemp(History));
 
     MDebugCategories& Categories = Registries.GetRegistry<MDebugCategories>();
     Categories.Register(
@@ -431,7 +450,7 @@ FColor FRenderViews::GetHashColor(uint32 Value)
 bool FRenderViews::HasSceneLight(ESceneViewMode Mode)
 {
     return Mode == ESceneViewMode::Lit || Mode == ESceneViewMode::Lighting
-        || Mode == ESceneViewMode::ExposureFalseColor;
+        || Mode == ESceneViewMode::ExposureFalseColor || Mode == ESceneViewMode::History;
 }
 
 FColor FRenderViews::GetBackground(ESceneViewMode Mode, FColor Usual)

@@ -12,6 +12,14 @@ enum class EScenePipeline : uint8
     Mesh,
     MaskedMesh,
 
+    /** The same meshes, which also write how far each pixel moved, for views whose edges are smoothed */
+    MovingMesh,
+    MovingMaskedMesh,
+
+    /** The smoothing of edges over frames, and the view of how much of the past it kept */
+    AntiAlias,
+    AntiAliasView,
+
     /** Shadow casters by their positions alone, and casters that cut out pixels by their texture */
     Shadow,
     MaskedShadow,
@@ -137,6 +145,12 @@ public: // Functions
 
     /** The format of depth: 1 at the near plane, toward 0 far away */
     static constexpr VkFormat DepthFormat = VK_FORMAT_D32_SFLOAT;
+
+    /** The format of how far each pixel moved, in pixels */
+    static constexpr VkFormat VelocityFormat = VK_FORMAT_R16G16_SFLOAT;
+
+    /** The format of the marks of pixels that show something thin */
+    static constexpr VkFormat ThinMarkFormat = VK_FORMAT_R8_UNORM;
 
     /** The format of the outline's mask: each outline's cover and whether the scene shows it */
     static constexpr VkFormat OutlineMaskFormat = VK_FORMAT_R8G8B8A8_UNORM;

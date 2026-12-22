@@ -60,6 +60,8 @@ FGridConstants FVulkanGrid::MakeConstants(const FVulkanScenePass& Pass, FVector2
     Constants.DepthTexture = Pass.Images->Depth->TextureIndex;
     Constants.Orthographic = bPerspective ? 0u : 1u;
     Constants.Least = FMath::Max(Grid.Scale, 1.0f);
+    Constants.ShiftX = Pass.GetShift().X;
+    Constants.ShiftY = Pass.GetShift().Y;
     return Constants;
 }
 

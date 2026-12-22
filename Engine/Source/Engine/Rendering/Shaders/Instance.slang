@@ -172,6 +172,25 @@ public float3 PlacePoint(FPrimitive Primitive, float3 Eye, float3 Point)
     return Place + PlaceVector(Primitive, Point);
 }
 
+// Where the point Place of Primitive was when Primitive was as Last says; both relative to Eye
+public float3 MovePoint(FPrimitive Primitive, FPrimitive Last, float3 Eye, float3 Place)
+{
+    const float3 First = Primitive.Rows[0].xyz;
+    const float3 Second = Primitive.Rows[1].xyz;
+    const float3 Third = Primitive.Rows[2].xyz;
+    const float3 Away = Place - (float3(Primitive.Rows[0].w, Primitive.Rows[1].w, Primitive.Rows[2].w) - Eye);
+
+    // Back into the mesh's own space by the inverse of its turn and scale
+    const float3 Across = cross(Second, Third);
+    const float Volume = dot(First, Across);
+    if (Volume == 0.0)
+    {
+        return Place;
+    }
+    const float3 Point = (Across * Away.x + cross(Third, First) * Away.y + cross(First, Second) * Away.z) / Volume;
+    return float3(Last.Rows[0].w, Last.Rows[1].w, Last.Rows[2].w) - Eye + PlaceVector(Last, Point);
+}
+
 // Moves a round-edge cube's point so scaling stretches its middle, not its edges
 float3 KeepRoundEdges(FPrimitive Primitive, float3 Point)
 {

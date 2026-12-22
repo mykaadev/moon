@@ -92,6 +92,12 @@ enum class ESceneViewMode : uint8
 
     /** Each page of the sun's shadow map in a color of its own */
     ShadowPages,
+
+    /** How far each pixel moved on the picture since last frame, in pixels */
+    Velocity,
+
+    /** How much of the frames before each pixel kept when its edges were smoothed */
+    History,
 };
 
 // The scene's light at one pixel of a view, read back from the GPU

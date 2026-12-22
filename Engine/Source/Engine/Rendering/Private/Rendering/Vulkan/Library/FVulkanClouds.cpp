@@ -228,7 +228,7 @@ FCloudMarchConstants FVulkanClouds::GetConstants(const FVulkanScenePass& Pass)
     Constants.Scene = Pass.GetSlot().Constants->Address;
     Constants.Height = FVulkanSky::GetHeight(Sky);
     Constants.PlanetRadius = Sky.PlanetRadius;
-    Constants.Forward = View.GetForward();
+    Constants.Forward = Pass.Forward;
     Constants.Depth = Pass.Images->Depth->TextureIndex;
     Constants.Right = View.GetPictureRight(Size);
     Constants.NearClip = FMath::Max(View.NearClip, 0.01f);

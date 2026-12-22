@@ -52,10 +52,11 @@ The CPU can prepare one frame while the GPU draws the one before it.
 | Culling | `GPU.Culling` | The list of meshes to draw |
 | Shadows | `GPU.Shadows` | The pages of the shadow map that changed or came into view |
 | Clouds' shadow | `GPU.CloudShadow` | How much light the clouds let through. Only made again after a change |
-| Meshes | `GPU.Meshes` | The light of each pixel, and the depth |
+| Meshes | `GPU.Meshes` | The light of each pixel, the depth, and how far the meshes that moved did so |
 | Sky | `GPU.Sky`, `GPU.Stars` | The sky, where no mesh is, and the stars over it |
 | Clouds | `GPU.Clouds` | The clouds, in an image of half the size. See [Clouds](Clouds.md) |
 | Fog | `GPU.Fog`, `GPU.LightShafts` | Haze, fog, beams of sunlight and the clouds over the picture. See [Fog and haze](Fog.md) |
+| Smooth edges | `GPU.AntiAliasing` | The frame, blended into the ones before. See [Smooth Edges](AntiAliasing.md) |
 | Exposure | `GPU.Exposure` | The brightness of the picture |
 | Bloom | `GPU.Bloom` | The glow |
 | Post processes | `GPU.PostProcess` | The tonemapped picture in an image, then changed by each pass that modules add. Only when the view runs some |

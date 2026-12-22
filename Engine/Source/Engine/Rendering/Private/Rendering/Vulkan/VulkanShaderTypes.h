@@ -380,8 +380,17 @@ struct FSceneConstants final
 
     /** The clouds */
     FCloudConstants Clouds;
+
+    /** World to clip space last frame, seen from last frame's eye, and how far the eye moved since */
+    FMatrix44 LastViewProjection;
+    FVector EyeMoved;
+    uint32 Unused13 = 0;
+
+    /** The picture's size, and how far this frame draws the scene to the right and down, in pixels */
+    FVector2 PictureSize;
+    FVector2 Shift;
 };
-static_assert(sizeof(FSceneConstants) == 736, "The mesh shader reads 736 bytes of scene constants");
+static_assert(sizeof(FSceneConstants) == 832, "The mesh shader reads 832 bytes of scene constants");
 
 // What the mesh shader gets
 struct FMeshConstants final
@@ -409,6 +418,9 @@ struct FMeshConstants final
 
     /** Where FClusterWork is, which the debug views read; zero when no mesh is drawn in clusters */
     VkDeviceAddress Clusters = 0;
+
+    /** Where the primitives sent this frame are as they were before it */
+    VkDeviceAddress LastPrimitives = 0;
 };
 
 // What the shadow shader gets
@@ -878,11 +890,11 @@ struct FShapeConstants final
     /** Eye-relative world space to clip space */
     FMatrix44 ViewProjection;
 
-    /** Which way is right and up for the eye */
+    /** Which way is right and up for the eye, and how far the depth image is drawn aside, as a share of the picture */
     FVector Right;
-    float Unused0 = 0.0f;
+    float ShiftX = 0.0f;
     FVector Up;
-    float Unused1 = 0.0f;
+    float ShiftY = 0.0f;
 
     /** Where the shapes are */
     VkDeviceAddress Shapes = 0;
@@ -925,6 +937,35 @@ struct FOutlineMaskConstants final
 
     /** 1 for a view without perspective */
     uint32 Orthographic = 0;
+
+    /** How far the depth image is drawn aside, as a share of the picture */
+    FVector2 Shift;
+};
+
+// What the smoothing of edges gets
+struct FAntiAliasConstants final
+{
+    /** Where the scene's constants and the exposure are */
+    VkDeviceAddress Scene = 0;
+    VkDeviceAddress Exposure = 0;
+
+    /** The ray through the middle of the picture, and from there to its right and top edge, with this frame's images */
+    FVector Forward;
+    uint32 Light = 0;
+    FVector Right;
+    uint32 Depth = 0;
+    FVector Up;
+    uint32 Velocity = 0;
+
+    /** The picture that last frame left, and which of its pixels show something thin */
+    uint32 History = 0;
+    uint32 Thin = 0;
+
+    /** The share of this frame in the new picture */
+    float Share = 1.0f;
+
+    /** How far the near plane is from the eye, in centimeters */
+    float NearClip = 0.0f;
 };
 
 // What the outline shader gets
@@ -978,6 +1019,10 @@ struct FGridConstants final
 
     /** The least width of a line, in pixels */
     float Least = 0.0f;
+
+    /** How far the depth image is drawn aside, as a share of the picture */
+    float ShiftX = 0.0f;
+    float ShiftY = 0.0f;
 };
 
 // What the shaders of the sky's tables get

@@ -135,7 +135,10 @@ float4 FragmentMain(FScreenOutput Input) : SV_Target
     {
         return Scene.a < 0.5 ? float4(0.0) : float4(saturate(Scene.rgb), 1.0);
     }
-    float3 Light = Scene.rgb;
+
+    // A pixel on the edge of nothing holds the light of the part that is covered
+    const float Cover = saturate(Scene.a);
+    float3 Light = Scene.rgb / (Cover > 0.0 ? Cover : 1.0);
     if (Constants.Bloom != 0)
     {
         const float3 Summed = Textures[NonUniformResourceIndex(Constants.Bloom)]
@@ -146,11 +149,11 @@ float4 FragmentMain(FScreenOutput Input) : SV_Target
     }
     const float3 Exposed = Light * Constants.Exposure.Scale;
     const float3 Display = Constants.Tonemapper == 0 ? AgX(Exposed) : PbrNeutral(Exposed);
-    if (Scene.a < 0.5)
+    if (Cover <= 0.0)
     {
         // Where the scene has nothing, only the glow is added, less what black maps to
         const float3 Black = Constants.Tonemapper == 0 ? AgX(float3(0.0)) : PbrNeutral(float3(0.0));
         return float4(max(Display - Black, 0.0), 0.0);
     }
-    return float4(Display, 1.0);
+    return float4(Display * Cover, Cover);
 }

@@ -1,0 +1,9 @@
+# Which pixels keep the picture of the frames before
+[Golden]
+Scene = "413747c0-7e5a-5967-b363-b8266b610a44"
+Frames = 60
+Width = 640
+Height = 360
+Exec = "show history"
+Tolerance = 6
+MaxDifferentPercent = 0.5

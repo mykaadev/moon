@@ -20,6 +20,7 @@ The column **See it** gives a [view](Views.md) to type in the console, a counter
 | Mip levels | A distant texture uses less memory bandwidth and does not flicker | One third more memory. Not for sprites | `show mips` |
 | Light grid | A pixel tests only the lamps that reach its part of the view | Many lamps in one place are still slow. At most 4096 in a view, and 256 in one cell | `show lights.cells`, `Render.Lights.Dropped`, `Render.Lights.FullCells` |
 | No debug shapes in Shipping | A Shipping frame does not ask the subsystems for debug shapes | Shipping cannot show colliders or other debug shapes | `show colliders` outside Shipping |
+| [Smooth edges](AntiAliasing.md) over frames | Each pixel gets the quality of many samples for the price of one | An extra GPU pass that grows with the number of pixels. The first frames after a cut are not smooth | `show history`, `GPU.AntiAliasing`, `r.AntiAliasing` |
 | Frames in flight | The CPU prepares a frame while the GPU draws the one before | The picture is one frame late | The GPU row in Insights |
 
 ## Shadows
@@ -104,6 +105,7 @@ The CPU and the GPU work at the same time, and the slower one sets the frame rat
 - Turn on [Selene](Selene.md) for meshes with many thousands of triangles.
 - Turn off `bCastShadows` on small objects, and decrease `Shadows.Distance` or `Shadows.Resolution`. See [Shadows](Shadows.md).
 - Type `show lights.cells`. Where it is orange or red, use fewer lamps, or shorter ranges.
+- If `GPU.AntiAliasing` is wide on a slow computer, turn off `r.AntiAliasing`. See [Smooth Edges](AntiAliasing.md).
 - Use cut-out materials only where necessary. They also make shadows slower.
 
 ### 4. If there are too many draw calls

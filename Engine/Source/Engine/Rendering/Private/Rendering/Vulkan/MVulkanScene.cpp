@@ -3,6 +3,7 @@
 #include "Rendering/Data/FDrawList.h"
 #include "Rendering/Data/FPostProcessDesc.h"
 #include "Rendering/Vulkan/FVulkanBarriers.h"
+#include "Rendering/Vulkan/Library/FVulkanAntiAliasing.h"
 #include "Rendering/Vulkan/Library/FVulkanClouds.h"
 #include "Rendering/Vulkan/Library/FVulkanCulling.h"
 #include "Rendering/Vulkan/Library/FVulkanFog.h"
@@ -67,6 +68,9 @@ void MVulkanScene::Record(VkCommandBuffer Commands, MVulkanFrames& Frames, const
     {
         State.ShadowKey.Reset();
         State.bSeenValid = false;
+        State.bSmoothed = false;
+        State.Shift = FVector2();
+        State.HistoryFrames = 0;
         FVulkanShapes::Upload(Device, Pass.GetSlot(), Scene.Shapes);
         RecordEmpty(Pass);
         return;
@@ -221,6 +225,8 @@ FVulkanScenePass MVulkanScene::MakePass(VkCommandBuffer Commands, MVulkanFrames&
     Pass.NightSky = &NightSky;
     Pass.CloudNoise = &CloudNoise;
     Pass.Size = GetSize(Scene);
+    Pass.ViewProjection = Scene.ViewProjection;
+    Pass.Forward = Scene.View.GetForward();
     Pass.Slot = static_cast<int32>(State.LastFrame % FramesInFlight);
     Pass.Frame = State.LastFrame;
     return Pass;
@@ -245,6 +251,7 @@ void MVulkanScene::RecordEmpty(FVulkanScenePass& Pass)
 void MVulkanScene::RecordLit(FVulkanScenePass& Pass, MInstanceScene& Instances)
 {
     const FDrawScene& Scene = *Pass.Scene;
+    FVulkanAntiAliasing::Plan(Pass, Instances);
     const FVulkanShadowFrame Shadows = FVulkanShadows::Plan(Pass, Instances);
     Pass.ShadowLevels = Shadows.LevelCount;
     Pass.SectionCount = Instances.GetSections().Num();
@@ -278,6 +285,7 @@ void MVulkanScene::RecordLit(FVulkanScenePass& Pass, MInstanceScene& Instances)
     FVulkanCulling::Finish(Pass, Instances, bDraws);
     FVulkanClouds::Record(Pass);
     FVulkanFog::Record(Pass, Shadows);
+    FVulkanAntiAliasing::Record(Pass);
     FVulkanPostProcess::RecordExposure(Pass);
     FVulkanPostProcess::RecordBloom(Pass);
     FVulkanOutline::RecordMask(Pass, Instances);
@@ -285,7 +293,7 @@ void MVulkanScene::RecordLit(FVulkanScenePass& Pass, MInstanceScene& Instances)
 
     // What the tonemap and the shapes read, ready before the target's drawing starts
     const FGpuAccess Composited[] = {
-        FGpuAccess(*Pass.Images->Light, EGpuUse::ShaderRead),
+        FGpuAccess(Pass.GetLight(), EGpuUse::ShaderRead),
         FGpuAccess(*Pass.Images->Depth, EGpuUse::ShaderRead),
         FGpuAccess(*Pass.State->Exposure, EGpuUse::ShaderRead),
     };
@@ -320,7 +328,9 @@ void MVulkanScene::UploadGpuScene(
     static constexpr VkBufferUsageFlags CopyUsage =
         VK_BUFFER_USAGE_STORAGE_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT;
     const bool bNewPrimitives = Device.ReserveBuffer(Gpu.Primitives,
-        static_cast<uint64>(Primitives.Num()) * sizeof(FPrimitive), CopyUsage, false, "Primitives", 2.0f);
+        static_cast<uint64>(Primitives.Num()) * sizeof(FPrimitive), CopyUsage | VK_BUFFER_USAGE_TRANSFER_SRC_BIT, false,
+        "Primitives", 2.0f);
+    Device.ReserveBuffer(Gpu.LastPrimitives, Gpu.Primitives->Size, CopyUsage, false, "Last primitives");
     const bool bNewSections = Device.ReserveBuffer(
         Gpu.Sections, static_cast<uint64>(Sections.Num()) * sizeof(FSection), CopyUsage, false, "Sections", 2.0f);
     const bool bWhole = bNewPrimitives || bNewSections;
@@ -355,6 +365,7 @@ void MVulkanScene::UploadGpuScene(
         StagedPrimitives[Staged].UploadFrame = static_cast<uint32>(Frame);
     }
     Device.FlushBuffer(Staging);
+    CopyLastPrimitives(Commands, Gpu, Staging, PrimitiveCopies, bWhole, Frame);
     const FGpuAccess Written[] = {
         FGpuAccess(*Gpu.Primitives, EGpuUse::TransferWrite), FGpuAccess(*Gpu.Sections, EGpuUse::TransferWrite)};
     FVulkanBarriers::Use(Commands, Frame, Written);
@@ -368,6 +379,34 @@ void MVulkanScene::UploadGpuScene(
         vkCmdCopyBuffer(Commands, Staging.Buffer, Gpu.Sections->Buffer, static_cast<uint32>(SectionCopies.Num()),
             SectionCopies.GetData());
     }
+}
+
+void MVulkanScene::CopyLastPrimitives(VkCommandBuffer Commands, FVulkanGpuScene& Gpu, const FVulkanBuffer& Staging,
+    TArrayView<const VkBufferCopy> Copies, bool bWhole, uint64 Frame)
+{
+    if (Copies.IsEmpty())
+    {
+        return;
+    }
+    if (bWhole)
+    {
+        // The records of a new copy have no past, so for this frame nothing moved
+        FVulkanBarriers::Use(Commands, Frame, FGpuAccess(*Gpu.LastPrimitives, EGpuUse::TransferWrite));
+        vkCmdCopyBuffer(Commands, Staging.Buffer, Gpu.LastPrimitives->Buffer, static_cast<uint32>(Copies.Num()),
+            Copies.GetData());
+        return;
+    }
+    TArray<VkBufferCopy> Kept;
+    Kept.Reserve(Copies.Num());
+    for (const VkBufferCopy& Copy : Copies)
+    {
+        Kept.Add(VkBufferCopy(Copy.dstOffset, Copy.dstOffset, Copy.size));
+    }
+    const FGpuAccess Used[] = {
+        FGpuAccess(*Gpu.Primitives, EGpuUse::TransferRead), FGpuAccess(*Gpu.LastPrimitives, EGpuUse::TransferWrite)};
+    FVulkanBarriers::Use(Commands, Frame, Used);
+    vkCmdCopyBuffer(Commands, Gpu.Primitives->Buffer, Gpu.LastPrimitives->Buffer, static_cast<uint32>(Kept.Num()),
+        Kept.GetData());
 }
 
 template <typename Type>

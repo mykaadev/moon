@@ -37,6 +37,10 @@ struct FGridConstants
 
     // The least width of a line, in pixels
     float Least;
+
+    // How far the depth image is drawn aside, as a share of the picture
+    float ShiftX;
+    float ShiftY;
 };
 
 [[vk::push_constant]]
@@ -95,6 +99,7 @@ float4 FragmentMain(FScreenOutput Input) : SV_Target
     // Seen where the plane is at least as near as the scene
     const float Depth = Flat ? Constants.Depth : Constants.Depth / Along;
     const float2 Place = (Input.Position.xy - Constants.ViewportPosition) / Constants.ViewportSize;
-    Color.a *= SceneShows(Constants.DepthTexture, Place, Depth, Flat ? ShapeSlackFlat : Depth * ShapeSlack);
+    const float2 Shift = float2(Constants.ShiftX, Constants.ShiftY);
+    Color.a *= SceneShows(Constants.DepthTexture, Place + Shift, Depth, Flat ? ShapeSlackFlat : Depth * ShapeSlack);
     return float4(Color.rgb * Color.a, Color.a);
 }

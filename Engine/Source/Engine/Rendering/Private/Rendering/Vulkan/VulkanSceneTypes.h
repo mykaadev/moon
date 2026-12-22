@@ -175,6 +175,24 @@ struct FVulkanViewState final
     TUniquePtr<FVulkanImage> CloudShadow;
     TOptional<FVulkanCloudShadowKey> CloudShadowKey;
 
+    /** The smoothed picture of this frame and the last, which pixels show something thin, how many frames are in it, of which scene
+        and of which start */
+    TUniquePtr<FVulkanImage> History[2];
+    TUniquePtr<FVulkanImage> ThinMarks[2];
+    int32 LastHistory = 0;
+    uint32 HistoryFrames = 0;
+    uint64 HistoryScene = 0;
+    uint32 HistoryStart = 0;
+
+    /** True when the view's edges are smoothed; how far its picture is drawn aside, in pixels, and the next one's number */
+    bool bSmoothed = false;
+    FVector2 Shift;
+    uint32 ShiftFrame = 0;
+
+    /** What the view was last drawn with, without the shift, and its eye; unset before its first frame */
+    TOptional<FMatrix44> LastViewProjection;
+    FVector LastEye;
+
     /** The target it is drawn into: its serial, 0 for the frame */
     uint64 TargetSerial = 0;
 
@@ -188,6 +206,12 @@ struct FVulkanSceneImages final
     /** Scene light and depth */
     TUniquePtr<FVulkanImage> Light;
     TUniquePtr<FVulkanImage> Depth;
+
+    /** How far each pixel moved since last frame, in pixels; made the first time a view is smoothed */
+    TUniquePtr<FVulkanImage> Velocity;
+
+    /** What the view of the smoothing's history shows; made on its first frame */
+    TUniquePtr<FVulkanImage> HistoryView;
 
     /** The bloom chain, each image half the size of the one before; made the first time a view blooms */
     TArray<TUniquePtr<FVulkanImage>> Bloom;
@@ -243,6 +267,9 @@ struct FVulkanGpuScene final
     /** Its primitives and sections, by record */
     TUniquePtr<FVulkanBuffer> Primitives;
     TUniquePtr<FVulkanBuffer> Sections;
+
+    /** The primitives sent this frame as they were before it, by record; the others are old */
+    TUniquePtr<FVulkanBuffer> LastPrimitives;
 
     /** What is sent to them, one per frame in flight */
     TUniquePtr<FVulkanBuffer> Staging[FramesInFlight];
@@ -314,6 +341,12 @@ struct FVulkanScenePass final
     /** The view's size, in pixels */
     VkExtent2D Size = VkExtent2D();
 
+    /** Eye-relative world space to clip space, as this frame's depth is drawn: moved aside for a smoothed view */
+    FMatrix44 ViewProjection;
+
+    /** The ray through the middle of the picture, moved aside the same way */
+    FVector Forward;
+
     /** The frame in flight's slot, and the frame's number */
     int32 Slot = 0;
     uint64 Frame = 0;
@@ -335,6 +368,18 @@ struct FVulkanScenePass final
 
     /** What the view writes in this frame in flight */
     [[nodiscard]] FVulkanViewSlot& GetSlot() const { return State->Slots[Slot]; }
+
+    /** The light that the picture is made from: smoothed when the view is */
+    [[nodiscard]] FVulkanImage& GetLight() const
+    {
+        return State->bSmoothed ? *State->History[State->LastHistory] : *Images->Light;
+    }
+
+    /** How far the picture is drawn aside, as a share of its size */
+    [[nodiscard]] FVector2 GetShift() const
+    {
+        return FVector2(State->Shift.X / static_cast<float>(Size.width), State->Shift.Y / static_cast<float>(Size.height));
+    }
 
     /** The view's size as a vector, in pixels */
     [[nodiscard]] FVector2 GetViewSize() const

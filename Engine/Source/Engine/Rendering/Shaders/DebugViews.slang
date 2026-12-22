@@ -65,6 +65,9 @@ public static const uint DebugClusterBlocks = 19;
 // Each shadow page in a color of its own
 public static const uint DebugShadowPages = 20;
 
+// How far each pixel moved on the picture since last frame, as the ramp's colors
+public static const uint DebugVelocity = 21;
+
 // The cluster of a pixel whose mesh is drawn whole
 public static const uint NoCluster = 0xFFFFFFFFu;
 
@@ -127,6 +130,9 @@ public struct FDebugPixel
     // Its cluster among its section's, or NoCluster, and why the camera culled it, as Cluster values
     public uint Cluster;
     public uint ClusterReason;
+
+    // How far it moved on the picture since last frame, in pixels
+    public float Speed;
 };
 
 // A color of its own for Value, bright enough to read against its neighbors' colors
@@ -161,6 +167,12 @@ float3 LightCellColor(uint Count, bool bFull, float4 Ramp[8])
 float3 LodErrorColor(float Error, float4 Ramp[8])
 {
     return Error <= 0.0 ? NoValue : Ramp[clamp(int(floor(log2(Error))) + 4, 0, 6)].rgb;
+}
+
+// The ramp's color for a pixel that moved Speed pixels: none for a still one, then one color per doubling
+float3 SpeedColor(float Speed, float4 Ramp[8])
+{
+    return Speed < 0.02 ? NoValue : Ramp[clamp(int(floor(log2(Speed))) + 2, 0, 6)].rgb;
 }
 
 // The color of Pixel in the view Mode, which may draw with the colors of Ramp
@@ -204,6 +216,8 @@ public float3 DebugColor(uint Mode, FDebugPixel Pixel, float4 Ramp[8])
         return (Pixel.Cluster == NoCluster ? NoValue : HashColor(Pixel.Cluster / 64 + Pixel.Draw * 7919)) * Pixel.Shade;
     case DebugLodError:
         return LodErrorColor(Pixel.LodError, Ramp) * Pixel.Shade;
+    case DebugVelocity:
+        return SpeedColor(Pixel.Speed, Ramp) * Pixel.Shade;
     default:
         return float3(1.0, 0.0, 1.0);
     }

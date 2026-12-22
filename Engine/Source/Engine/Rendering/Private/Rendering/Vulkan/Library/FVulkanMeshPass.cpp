@@ -3,6 +3,7 @@
 #include "Rendering/Data/FDrawList.h"
 #include "Rendering/Library/FRenderViews.h"
 #include "Rendering/Vulkan/FVulkanBarriers.h"
+#include "Rendering/Vulkan/Library/FVulkanAntiAliasing.h"
 #include "Rendering/Vulkan/Library/FVulkanClouds.h"
 #include "Rendering/Vulkan/Library/FVulkanClusters.h"
 #include "Rendering/Vulkan/Library/FVulkanCulling.h"
@@ -29,7 +30,7 @@ void FVulkanMeshPass::WriteConstants(FVulkanScenePass& Pass, const FVulkanShadow
     const FDrawScene& Scene = *Pass.Scene;
     const FSceneView& View = Scene.View;
     FSceneConstants Constants;
-    Constants.ViewProjection = Scene.ViewProjection;
+    Constants.ViewProjection = Pass.ViewProjection;
     Constants.SunDirection = Shadows.Sun;
     Constants.SunLight = View.SunLight;
     Constants.SunLight.A = 0.0f;
@@ -58,6 +59,7 @@ void FVulkanMeshPass::WriteConstants(FVulkanScenePass& Pass, const FVulkanShadow
     FVulkanLightGrid::WriteConstants(Pass, Constants.LightGrid);
     FVulkanNight::WriteConstants(Pass, Constants);
     FVulkanClouds::WriteConstants(Pass, Constants.Clouds);
+    FVulkanAntiAliasing::WriteConstants(Pass, Constants);
     FVulkanBuffer& Buffer = *Pass.GetSlot().Constants;
     std::memcpy(Buffer.Mapped, &Constants, sizeof(Constants));
     Pass.Device->FlushBuffer(Buffer);
@@ -81,6 +83,7 @@ EScenePipeline FVulkanMeshPass::GetPipeline(ESceneViewMode Mode)
     {
     case ESceneViewMode::Lit:
     case ESceneViewMode::ExposureFalseColor:
+    case ESceneViewMode::History:
         return EScenePipeline::Mesh;
     case ESceneViewMode::Wireframe:
         return EScenePipeline::MeshWire;
@@ -103,6 +106,7 @@ EScenePipeline FVulkanMeshPass::GetPipeline(ESceneViewMode Mode)
     case ESceneViewMode::ClusterCull:
     case ESceneViewMode::LodError:
     case ESceneViewMode::ClusterBlocks:
+    case ESceneViewMode::Velocity:
         return EScenePipeline::MeshDebug;
     }
     return EScenePipeline::Mesh;
@@ -115,7 +119,7 @@ void FVulkanMeshPass::RecordPass(FVulkanScenePass& Pass, const FCullConstants& C
     const FVulkanSceneImages& Images = *Pass.Images;
     const FVulkanGpuScene& Gpu = *Pass.Gpu;
     const bool bDraws = !Pass.Batches.IsEmpty();
-    FGpuAccess Accesses[12] = {
+    FGpuAccess Accesses[14] = {
         FGpuAccess(*Images.Light, EGpuUse::ColorTarget),
         FGpuAccess(*Images.Depth, EGpuUse::DepthTarget),
         FGpuAccess(*State.Exposure, EGpuUse::ShaderRead),
@@ -127,14 +131,19 @@ void FVulkanMeshPass::RecordPass(FVulkanScenePass& Pass, const FCullConstants& C
         Accesses[AccessCount++] = FGpuAccess(*Pass.GetSlot().Visible, EGpuUse::ShaderRead);
         Accesses[AccessCount++] = FGpuAccess(*Gpu.Primitives, EGpuUse::ShaderRead);
         Accesses[AccessCount++] = FGpuAccess(*Gpu.Sections, EGpuUse::ShaderRead);
+        Accesses[AccessCount++] = FGpuAccess(*Gpu.LastPrimitives, EGpuUse::ShaderRead);
         FVulkanClusters::AddAccesses(Pass, Accesses, AccessCount);
     }
     FVulkanShadows::AddReadAccesses(Pass, Accesses, AccessCount);
+    FVulkanAntiAliasing::AddAccesses(Pass, Accesses, AccessCount);
     FVulkanBarriers::Use(Commands, Pass.Frame, TArrayView<const FGpuAccess>(Accesses, AccessCount));
 
     // The second pass draws over the first
-    FVulkanPipelines::BeginRendering(Commands, VkRect2D(VkOffset2D(0, 0), Pass.Size), Images.Light->View,
-        Images.Depth->View, MeshPass == 0 ? VK_ATTACHMENT_LOAD_OP_CLEAR : VK_ATTACHMENT_LOAD_OP_LOAD);
+    const VkRect2D Area = VkRect2D(VkOffset2D(0, 0), Pass.Size);
+    const bool bSmoothed = State.bSmoothed;
+    FVulkanPipelines::BeginRendering(Commands, Area, Images.Light->View, Images.Depth->View,
+        MeshPass == 0 ? VK_ATTACHMENT_LOAD_OP_CLEAR : VK_ATTACHMENT_LOAD_OP_LOAD, VkClearColorValue(),
+        bSmoothed ? Images.Velocity->View : VK_NULL_HANDLE);
     FVulkanPipelines::SetFullViewport(Commands, Pass.Size);
     if (bDraws)
     {
@@ -150,14 +159,27 @@ void FVulkanMeshPass::RecordPass(FVulkanScenePass& Pass, const FCullConstants& C
         Constants.Pass = MeshPass == 0 ? Cull.Pass : 2u;
         Constants.Batches = Pass.GetSlot().BatchDraws->Address;
         Constants.Clusters = Cull.Clusters;
+        Constants.LastPrimitives = Gpu.LastPrimitives->Address;
         Pass.Pipelines->PushConstants(Commands, Constants);
     }
-    FVulkanSceneDraws::DrawBatches(
-        Pass, MeshPass == 0 ? 0 : Pass.SecondView * Pass.Batches.Num(), GetPipeline(Pass.Scene->View.ViewMode));
+    const EScenePipeline Pipeline = GetPipeline(Pass.Scene->View.ViewMode);
+    FVulkanSceneDraws::DrawBatches(Pass, MeshPass == 0 ? 0 : Pass.SecondView * Pass.Batches.Num(),
+        bSmoothed && Pipeline == EScenePipeline::Mesh ? EScenePipeline::MovingMesh : Pipeline);
 
     // The sky last, so it is worked out only where no mesh of either pass is, and the stars over it
     if (MeshPass == 1 || !Pass.bTwoPasses)
     {
+        if (bSmoothed)
+        {
+            // The sky's pipelines write no velocity, so they draw without its image
+            vkCmdEndRendering(Commands);
+            const FGpuAccess Drawn[] = {
+                FGpuAccess(*Images.Light, EGpuUse::ColorTarget), FGpuAccess(*Images.Depth, EGpuUse::DepthTarget)};
+            FVulkanBarriers::Use(Commands, Pass.Frame, Drawn);
+            FVulkanPipelines::BeginRendering(
+                Commands, Area, Images.Light->View, Images.Depth->View, VK_ATTACHMENT_LOAD_OP_LOAD);
+            FVulkanPipelines::SetFullViewport(Commands, Pass.Size);
+        }
         FVulkanSky::Draw(Pass);
         FVulkanNight::DrawStars(Pass);
     }

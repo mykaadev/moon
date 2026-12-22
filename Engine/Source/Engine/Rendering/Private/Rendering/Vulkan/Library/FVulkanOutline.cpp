@@ -117,6 +117,7 @@ void FVulkanOutline::DrawSections(
     Constants.Size = Pass.GetViewSize();
     Constants.DepthTexture = Pass.Images->Depth->TextureIndex;
     Constants.Orthographic = Scene.View.IsPerspective() ? 0u : 1u;
+    Constants.Shift = Pass.GetShift();
     Pass.Pipelines->PushConstants(Commands, Constants);
 
     // One draw per section; the mesh page is bound again only when it changes

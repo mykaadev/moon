@@ -22,6 +22,8 @@ void MRenderer::StartScene(const FSceneView& View, int32 InstanceScene)
     Scene.bFastClouds = bFastClouds;
     Scene.bOcclusionCulling = bOcclusionCulling;
     Scene.bSelene = bSelene;
+    Scene.bAntiAliasing = bAntiAliasing;
+    Scene.SmoothingStart = SmoothingStart;
     Scene.MostClusters = MostClusters;
     Scene.LodError = LodError;
     Scene.Instances = &GetInstanceScene(InstanceScene);

@@ -240,6 +240,7 @@ In C++, the values are the struct `FMaterial`, and `FMaterials` reads and writes
 | `r.Selene` | true | Draws meshes that have clusters cluster by cluster. See [Selene](Selene.md) |
 | `r.MostClusters` | 1048576 | The most clusters that one view has room for, its shadows included |
 | `r.ShadowCache` | true | Keeps shadows from frame to frame |
+| `r.AntiAliasing` | true | [Smooths the edges](AntiAliasing.md) of views with perspective |
 | `r.FastClouds` | false | Draws the [clouds](Clouds.md) with fewer steps |
 | `r.VSync` | true | Waits for the display between frames |
 

@@ -74,6 +74,7 @@ The reports go into a new folder in `Saved/Benchmarks`.
 | `Selene/Clusters` | 24 cliffs of 130,000 triangles, with crates behind them |
 | `Selene/GiantRocks` | 64 large rocks with a million triangles each, with the camera between them. Keep `r.Selene` on here |
 | `Selene/Shapes` | Open, mirrored, stretched and flat meshes in clusters |
+| `Selene/Shimmer` | Wires, a fence and small rocks, which flicker without smooth edges |
 | `Selene/SmallMeshes` | 10,000 boulders of 2,000 triangles |
 | `Shadows/CellSwitchShadow` | A shadow that changes with its image |
 | `Shadows/CutoutShadow` | The shadow of a material with holes |

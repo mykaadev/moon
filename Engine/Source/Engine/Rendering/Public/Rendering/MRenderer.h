@@ -65,6 +65,9 @@ public: // Functions
     [[nodiscard]] TResult<TUniquePtr<class MMaterial>> CreateMaterial(
         const struct FMeshMaterial& Material, const FFindAssetTexture& FindAssetTexture);
 
+    /** Forgets the frames that smooth edges, in every view, so the frames from now on alone make the picture */
+    void RestartSmoothing() { ++SmoothingStart; }
+
     /** Starts a 3D scene in the current target, seen and lit as View says */
     void StartScene(const struct FSceneView& View, int32 InstanceScene);
 
@@ -325,6 +328,12 @@ private: // Variables
 
     /** True when meshes cut into clusters draw only the clusters in sight */
     bool bSelene = true;
+
+    /** True when edges are smoothed over frames */
+    bool bAntiAliasing = true;
+
+    /** How often RestartSmoothing was called */
+    uint32 SmoothingStart = 0;
 
     /** The most clusters that one view has room for, its shadows included */
     int32 MostClusters = 1048576;

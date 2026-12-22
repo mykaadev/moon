@@ -19,7 +19,7 @@ void FVulkanPostProcess::RecordExposure(FVulkanScenePass& Pass)
     const FDrawScene& Scene = *Pass.Scene;
     const FSceneView& View = Scene.View;
     FVulkanViewState& State = *Pass.State;
-    FVulkanImage& Light = *Pass.Images->Light;
+    FVulkanImage& Light = Pass.GetLight();
     const MGpuZone Zone(*Pass.Frames, Commands, "GPU.Exposure");
     const FGpuAccess Measured[] = {
         FGpuAccess(Light, EGpuUse::ShaderRead), FGpuAccess(*State.Exposure, EGpuUse::ShaderWrite)};
@@ -83,7 +83,7 @@ void FVulkanPostProcess::RecordBloom(FVulkanScenePass& Pass)
         const bool bDown = Step < Levels;
         const int32 Level = bDown ? Step : 2 * Levels - 2 - Step;
         FVulkanImage& Source =
-            bDown ? (Level == 0 ? *Images.Light : *Images.Bloom[Level - 1]) : *Images.Bloom[Level + 1];
+            bDown ? (Level == 0 ? Pass.GetLight() : *Images.Bloom[Level - 1]) : *Images.Bloom[Level + 1];
         FVulkanImage& Target = *Images.Bloom[Level];
         const FGpuAccess Used[] = {
             FGpuAccess(Source, EGpuUse::ShaderRead), FGpuAccess(Target, EGpuUse::ColorTarget)};
@@ -166,7 +166,8 @@ FTonemapConstants FVulkanPostProcess::GetTonemapConstants(const FVulkanScenePass
     const bool bBloom = HasBloom(Scene) && !Images.Bloom.IsEmpty();
     FTonemapConstants Constants;
     Constants.Exposure = Pass.State->Exposure->Address;
-    Constants.Texture = Images.Light->TextureIndex;
+    const bool bHistory = Scene.View.ViewMode == ESceneViewMode::History && Pass.State->bSmoothed;
+    Constants.Texture = bHistory ? Images.HistoryView->TextureIndex : Pass.GetLight().TextureIndex;
     Constants.Tonemapper = Scene.View.Exposure.Tonemapper == ETonemapper::AgX ? 0u : 1u;
     Constants.Bloom = bBloom ? Images.Bloom[0]->TextureIndex : 0u;
     Constants.BloomLevels = static_cast<uint32>(Images.Bloom.Num());
@@ -258,6 +259,8 @@ ETonemapMode FVulkanPostProcess::GetTonemapMode(ESceneViewMode Mode)
     case ESceneViewMode::ClusterCull:
     case ESceneViewMode::LodError:
     case ESceneViewMode::ClusterBlocks:
+    case ESceneViewMode::Velocity:
+    case ESceneViewMode::History:
         return ETonemapMode::Display;
     }
     return ETonemapMode::Lit;

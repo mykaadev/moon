@@ -10,6 +10,8 @@
 #include "Rendering/Vulkan/MVulkanFrames.h"
 #include "Rendering/Vulkan/VulkanShaderTypes.h"
 
+#include "Shaders/AntiAlias.layout.h"
+#include "Shaders/AntiAlias.spv.h"
 #include "Shaders/BlockCull.layout.h"
 #include "Shaders/BlockCull.spv.h"
 #include "Shaders/Bloom.layout.h"
@@ -109,6 +111,8 @@ static_assert(FShaderLayout::Matches<FShadowPageState>(ShadowUpdateLayout, "FSha
 static_assert(FShaderLayout::Matches<FShadowInstanceCount>(ShadowUpdateLayout, "FShadowInstanceCount"));
 static_assert(FShaderLayout::Matches<FShadowMarkConstants>(ShadowMarkLayout, "FShadowMarkConstants"));
 static_assert(FShaderLayout::Matches<FGpuMaterial>(ShadowLayout, "FMaterial"));
+static_assert(FShaderLayout::Matches<FAntiAliasConstants>(AntiAliasLayout, "FAntiAliasConstants"));
+static_assert(FShaderLayout::Matches<FSceneConstants>(AntiAliasLayout, "FSceneConstants"));
 static_assert(FShaderLayout::Matches<FTonemapConstants>(TonemapLayout, "FTonemapConstants"));
 static_assert(FShaderLayout::Matches<FPostProcessInput>(PostCompositeLayout, "FPostProcessInput"));
 static_assert(FShaderLayout::Matches<FBloomConstants>(BloomLayout, "FBloomConstants"));
@@ -315,6 +319,10 @@ void MVulkanScenePipelines::DescribeAll()
     AddCompute(EScenePipeline::ShadowTile, "Shadow tiles given", Update, "TileMain");
     AddCompute(EScenePipeline::ShadowMark, "Shadow pages marked", FShaderCode("ShadowMark", ShadowMarkSpirv), "MarkMain");
 
+    const FShaderCode AntiAlias = FShaderCode("AntiAlias", AntiAliasSpirv);
+    AddFullScreen(EScenePipeline::AntiAlias, "Anti-aliasing", AntiAlias, LightFormat).Second = ThinMarkFormat;
+    AddFullScreen(EScenePipeline::AntiAliasView, "Anti-aliasing history", AntiAlias, LightFormat).Fragment = "ViewMain";
+
     const FShaderCode Bloom = FShaderCode("Bloom", BloomSpirv);
     AddFullScreen(EScenePipeline::Downsample, "Bloom down", Bloom, LightFormat).Fragment = "DownsampleMain";
     FPipelineDesc& Upsample = AddFullScreen(EScenePipeline::Upsample, "Bloom up", Bloom, LightFormat);
@@ -345,6 +353,8 @@ void MVulkanScenePipelines::DescribeMeshes()
 {
     AddMesh(EScenePipeline::Mesh, "Meshes", "FragmentMain");
     AddMesh(EScenePipeline::MaskedMesh, "Masked meshes", "MaskedMain");
+    AddMesh(EScenePipeline::MovingMesh, "Moving meshes", "MovingMain").Second = VelocityFormat;
+    AddMesh(EScenePipeline::MovingMaskedMesh, "Moving masked meshes", "MovingMaskedMain").Second = VelocityFormat;
     AddMesh(EScenePipeline::MeshDebug, "Meshes in a view mode", "FragmentDebug").Vertex = "DebugVertexMain";
     FPipelineDesc& Wire = AddMesh(EScenePipeline::MeshWire, "Meshes' edges", "FragmentDebug");
     Wire.Vertex = "DebugVertexMain";

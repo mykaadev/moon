@@ -78,6 +78,10 @@ private:
     /** Sends Instances' changes to its GPU copy in frame Frame; all of it when the copy is new */
     void UploadGpuScene(VkCommandBuffer Commands, class MInstanceScene& Instances, FVulkanGpuScene& Gpu, uint64 Frame);
 
+    /** Keeps the primitives that Copies replaces as they are now, so shaders know where each was last frame */
+    static void CopyLastPrimitives(VkCommandBuffer Commands, FVulkanGpuScene& Gpu, const FVulkanBuffer& Staging,
+        TArrayView<const VkBufferCopy> Copies, bool bWhole, uint64 Frame);
+
     /** Writes the changed records into Staging; gives the copies moving each run to its place */
     template <typename Type>
     [[nodiscard]] static TArray<VkBufferCopy> Stage(TArrayView<const Type> Records, TArrayView<const int32> Changed,

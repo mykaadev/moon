@@ -443,7 +443,7 @@ void FVulkanShadows::Mark(FVulkanScenePass& Pass, const FVulkanShadowFrame& Shad
     const uint32 Down = (Pass.Size.height + Step - 1) / Step;
     Constants.Margin[0] = Across / MarginPart;
     Constants.Margin[1] = Down / MarginPart;
-    Constants.Forward = View.GetForward();
+    Constants.Forward = Pass.Forward;
     Constants.NearClip = FMath::Max(View.NearClip, 0.01f);
     Constants.Right = View.GetPictureRight(Size);
     Constants.Distance = View.Shadows.Distance;

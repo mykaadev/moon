@@ -103,7 +103,7 @@ void FVulkanCulling::RecordSecondPass(FVulkanScenePass& Pass, const FCullConstan
     if (!bFrozen || !State.Pyramid.IsValid() || !bSameSize)
     {
         RecordPyramid(Pass, *Pass.Images->Depth);
-        State.PyramidViewProjection = Pass.Scene->ViewProjection;
+        State.PyramidViewProjection = Pass.ViewProjection;
         State.PyramidEye = Pass.Scene->View.Eye;
     }
 

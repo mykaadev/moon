@@ -1,0 +1,12 @@
+[Object]
+Id = "08a6c653-54c4-5cdc-89a4-b35207840128"
+Name = "Rocks"
+Format = 1
+
+[Components.Transform]
+Local.Location = [3400.0, 0.0, 0.0]
+
+[Components.StressGrid]
+Mesh = "4b6e79be-458e-52cd-a11b-640972490871"
+Count = 900
+Size = 5400.0

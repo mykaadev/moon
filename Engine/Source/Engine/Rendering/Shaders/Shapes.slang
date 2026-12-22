@@ -30,9 +30,11 @@ struct FShapeConstants
     // Eye-relative world space to clip space, by column
     float4 ViewProjection[4];
 
-    // Which way is right and up for the eye; the fourth values are unused
-    float4 Right;
-    float4 Up;
+    // Which way is right and up for the eye, and how far the depth image is drawn aside, as a share of the picture
+    float3 Right;
+    float ShiftX;
+    float3 Up;
+    float ShiftY;
 
     // The shapes
     FShape* Shapes;
@@ -91,7 +93,7 @@ FVertexOutput VertexMain(uint Vertex : SV_VertexID, uint Index : SV_InstanceID)
     if (Shape.Type == ShapeBillboard)
     {
         // A square facing the eye
-        const float3 Across = Constants.Right.xyz * Corner.x + Constants.Up.xyz * Corner.y;
+        const float3 Across = Constants.Right * Corner.x + Constants.Up * Corner.y;
         const float3 Place = Shape.From + Across * (Shape.Size * 0.5);
         Output.Position = Transform(Constants.ViewProjection, float4(Place, 1.0));
         return Output;
@@ -147,7 +149,8 @@ float4 FragmentMain(FVertexOutput Input) : SV_Target
         const float Depth = Input.Position.z;
         const float Slack = Constants.Orthographic != 0 ? ShapeSlackFlat : Depth * ShapeSlack;
         const float2 Place = (Input.Position.xy - Constants.ViewportPosition) / Constants.ViewportSize;
-        Color.a *= SceneShows(Constants.DepthTexture, Place, Depth, Slack);
+        const float2 Shift = float2(Constants.ShiftX, Constants.ShiftY);
+        Color.a *= SceneShows(Constants.DepthTexture, Place + Shift, Depth, Slack);
     }
     return float4(Color.rgb * Color.a, Color.a);
 }

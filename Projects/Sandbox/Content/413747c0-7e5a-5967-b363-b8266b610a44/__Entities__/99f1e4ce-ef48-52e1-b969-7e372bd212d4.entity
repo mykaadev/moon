@@ -1,0 +1,14 @@
+[Object]
+Id = "99f1e4ce-ef48-52e1-b969-7e372bd212d4"
+Name = "Turning Fence"
+Format = 1
+
+[Components.Transform]
+Local.Location = [-350.0, -60.0, 110.0]
+Local.Scale = [1.4, 1.4, 1.4]
+
+[Components.StaticMesh]
+Mesh = "961dfa97-356d-4616-ad76-aafe747f3ab0"
+
+[Components.Turntable]
+DegreesPerSecond = 40.0

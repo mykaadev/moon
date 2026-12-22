@@ -6,6 +6,9 @@ import Instance;
 import LightGrid;
 import ShadowPages;
 
+// The velocity of a pixel whose mesh stood still, so only the view may have moved it
+static const float OnlyViewMoved = 60000.0;
+
 // What every pass of one view reads
 struct FSceneConstants
 {
@@ -87,6 +90,15 @@ struct FSceneConstants
 
     // The clouds
     FClouds Clouds;
+
+    // World to clip space last frame, by column, seen from last frame's eye, and how far the eye moved since
+    float4 LastViewProjection[4];
+    float3 EyeMoved;
+    uint Unused13;
+
+    // The picture's size, and how far this frame draws the scene to the right and down, in pixels
+    float2 PictureSize;
+    float2 Shift;
 };
 
 // One point of a surface, as lighting sees it

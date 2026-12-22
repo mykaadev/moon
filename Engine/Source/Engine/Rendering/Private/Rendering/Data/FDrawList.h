@@ -117,6 +117,12 @@ struct FDrawScene final
     /** True when meshes cut into clusters draw only the clusters in sight */
     bool bSelene = true;
 
+    /** True when edges are smoothed over frames */
+    bool bAntiAliasing = true;
+
+    /** Which start of the smoothing this is; a view with the history of another one starts anew */
+    uint32 SmoothingStart = 0;
+
     /** The most clusters that the view has room for, its shadows included */
     int32 MostClusters = 1048576;
 

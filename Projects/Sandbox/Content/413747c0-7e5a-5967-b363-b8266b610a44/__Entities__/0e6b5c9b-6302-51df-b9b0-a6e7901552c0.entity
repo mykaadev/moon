@@ -1,0 +1,12 @@
+[Object]
+Id = "0e6b5c9b-6302-51df-b9b0-a6e7901552c0"
+Name = "Post 1"
+Format = 1
+Folder = "Wires"
+
+[Components.Transform]
+Local.Location = [500.0, -2000.0, 300.0]
+Local.Scale = [0.12, 0.12, 6.0]
+
+[Components.StaticMesh]
+Mesh = "08021b42-dda3-4325-8dfa-a3a978b69d34"

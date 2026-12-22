@@ -35,6 +35,7 @@ A Shipping build has no view modes.
 | How exact is the shape of this far mesh? | `lod`, `loderror` |
 | Is this texture too large? | `mips`, `textures` |
 | Why does something change each frame? | `moved`, `uploaded`, `shadow.updates` |
+| Why does this edge flicker, or leave a trail? | `velocity`, `history` |
 | Are the parts of this model set up? | `parts` |
 
 To measure how long a frame takes, see [Profiling](Profiling.md).
@@ -198,6 +199,32 @@ These modes show the meshes that cost time because they change.
 | `show moved` | Red | The mesh moved in this step |
 | `show uploaded` | Orange | The CPU sent the mesh to the GPU in this frame |
 | Both | Gray | The mesh did not change |
+
+## Velocity
+
+`show velocity` shows how far each pixel of a moving mesh moved since the last frame. [Smooth edges](AntiAliasing.md) need this.
+
+| Color | Pixels |
+|---|---|
+| Gray | The mesh did not move by itself. The camera can still move it on the screen |
+| Purple, blue | Less than 1 |
+| Cyan, green, yellow | From 1 to 8 |
+| Orange, red | 8 or more |
+
+A mesh that moves but stays gray leaves a trail.
+
+## Smoothing History
+
+`show history` shows how much of the frames before each pixel kept.
+
+| Color | Kept |
+|---|---|
+| Green | All |
+| Yellow | Nearly all |
+| Orange | Some. The rest did not fit to the pixels around it |
+| Red | None. The pixel came into view in this frame |
+
+Orange along the edges of things that move is normal.
 
 ## Overlays
 

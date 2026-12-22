@@ -1,0 +1,13 @@
+[Object]
+Id = "8d5c7d5d-0760-5fbc-90d2-f038958f5912"
+Name = "Wire 5"
+Format = 1
+Folder = "Wires"
+
+[Components.Transform]
+Local.Location = [500.0, 0.0, 458.0]
+Local.Rotation = [0.0050000, 0.0000000, 0.0000000, 0.9999875]
+Local.Scale = [0.012, 42.0, 0.012]
+
+[Components.StaticMesh]
+Mesh = "08021b42-dda3-4325-8dfa-a3a978b69d34"

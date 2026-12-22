@@ -107,7 +107,7 @@ void FVulkanSky::Draw(FVulkanScenePass& Pass)
     Constants.Height = GetHeight(View.Sky.GetValue());
     Constants.PlanetRadius = View.Sky.GetValue().PlanetRadius;
     Constants.ShowGround = View.Sky.GetValue().bShowGround ? 1u : 0u;
-    Constants.Forward = View.GetForward();
+    Constants.Forward = Pass.Forward;
     Constants.Transmittance = Pass.State->SkyTransmittance->TextureIndex;
     Constants.Right = View.GetPictureRight(Size);
     Constants.SkyView = Pass.State->SkyView->TextureIndex;

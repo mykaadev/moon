@@ -237,6 +237,10 @@ EScenePipeline FVulkanSceneDraws::GetRunPipeline(EScenePipeline Pipeline, bool b
     {
         return EScenePipeline::MaskedMesh;
     }
+    if (bMasked && Pipeline == EScenePipeline::MovingMesh)
+    {
+        return EScenePipeline::MovingMaskedMesh;
+    }
     return Pipeline;
 }
 

@@ -1,0 +1,9 @@
+[Object]
+Id = "ba156fbd-4b29-507a-aa2e-002a62da33fe"
+Name = "World Settings"
+Format = 1
+Folder = "Setup"
+
+[Components.SceneSettings]
+Background = "#9DB8D9FF"
+Notes = "Things thinner than a pixel: wires, a picket fence and dense rocks, with a camera that drifts sideways and a fence that turns. Edges must neither crawl nor flicker, and nothing may leave a trail."

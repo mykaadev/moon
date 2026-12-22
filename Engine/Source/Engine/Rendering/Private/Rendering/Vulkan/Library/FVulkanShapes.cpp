@@ -58,6 +58,8 @@ void FVulkanShapes::Draw(FVulkanScenePass& Pass, uint32 First, uint32 Count)
     Constants.ViewProjection = Scene.ViewProjection;
     Constants.Right = Scene.View.Rotation.RotateVector(FVector::Right());
     Constants.Up = Scene.View.Rotation.RotateVector(FVector::Up());
+    Constants.ShiftX = Pass.GetShift().X;
+    Constants.ShiftY = Pass.GetShift().Y;
     Constants.Shapes = Pass.GetSlot().Shapes->Address + static_cast<VkDeviceAddress>(First) * sizeof(FDrawShape);
     Constants.ViewportPosition = Scene.ViewportPosition;
     Constants.ViewportSize = Size;

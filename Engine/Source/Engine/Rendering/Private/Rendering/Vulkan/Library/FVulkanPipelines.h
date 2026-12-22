@@ -46,6 +46,9 @@ struct FPipelineDesc final
     VkFormat Color = VK_FORMAT_UNDEFINED;
     VkFormat Depth = VK_FORMAT_UNDEFINED;
 
+    /** The format of a second color target, which is never blended; undefined for none */
+    VkFormat Second = VK_FORMAT_UNDEFINED;
+
     /** How a graphics pipeline writes its color */
     EBlend Blend = EBlend::None;
 
@@ -72,9 +75,10 @@ public: // Functions
     [[nodiscard]] static TResult<VkPipeline> Create(const class MVulkanDevice& Device, const FPipelineDesc& Desc,
         TArrayView<const uint32> Spirv, VkPipelineLayout Layout);
 
-    /** Starts drawing into Area of Color and Depth, either VK_NULL_HANDLE for none */
+    /** Starts drawing into Area of Color, Depth and Second, a second color; VK_NULL_HANDLE for none */
     static void BeginRendering(VkCommandBuffer Commands, VkRect2D Area, VkImageView Color, VkImageView Depth,
-        VkAttachmentLoadOp Load, const VkClearColorValue& Clear = VkClearColorValue());
+        VkAttachmentLoadOp Load, const VkClearColorValue& Clear = VkClearColorValue(),
+        VkImageView Second = VK_NULL_HANDLE);
 
     /** Draws into the whole of a target Size pixels large from now on */
     static void SetFullViewport(VkCommandBuffer Commands, VkExtent2D Size);

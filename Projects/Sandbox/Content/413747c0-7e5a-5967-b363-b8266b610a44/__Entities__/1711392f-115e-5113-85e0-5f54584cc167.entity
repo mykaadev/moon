@@ -1,0 +1,12 @@
+[Object]
+Id = "1711392f-115e-5113-85e0-5f54584cc167"
+Name = "Rail 1"
+Format = 1
+Folder = "Fence"
+
+[Components.Transform]
+Local.Location = [-97.0, -20.0, 35.0]
+Local.Scale = [0.02, 16.8, 0.06]
+
+[Components.StaticMesh]
+Mesh = "08021b42-dda3-4325-8dfa-a3a978b69d34"

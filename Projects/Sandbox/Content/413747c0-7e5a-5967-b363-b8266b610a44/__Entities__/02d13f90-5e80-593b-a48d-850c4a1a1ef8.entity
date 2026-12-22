@@ -1,0 +1,12 @@
+[Object]
+Id = "02d13f90-5e80-593b-a48d-850c4a1a1ef8"
+Name = "Picket 14"
+Format = 1
+Folder = "Fence"
+
+[Components.Transform]
+Local.Location = [-100.0, -502.0, 60.0]
+Local.Scale = [0.02, 0.05, 1.2]
+
+[Components.StaticMesh]
+Mesh = "08021b42-dda3-4325-8dfa-a3a978b69d34"

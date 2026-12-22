@@ -35,10 +35,16 @@ struct FMeshConstants
 
     // The clusters drawn, which the debug views read; null when no mesh is drawn in clusters
     FClusterWork* Clusters;
+
+    // The primitives sent this frame as they were before it, by number; the others are old
+    FPrimitive* LastPrimitives;
 };
 
 [[vk::push_constant]]
 ConstantBuffer<FMeshConstants> Draw;
+
+// The velocity of a pixel that last frame could not see
+static const float NeverSeen = 30000.0;
 
 struct FVertexOutput
 {
@@ -265,6 +271,64 @@ float4 Lit(FSurface Surface)
     return float4(ShadeSurface(Surface, Draw.Scene) * Draw.Exposure.Exposure, 1.0);
 }
 
+// What the smoothing of edges needs to know of how Input's pixel moved: only a mesh sent this frame moved by itself
+float2 GetOwnVelocity(FVertexOutput Input)
+{
+    const bool bSent = Draw.Primitives[Draw.Sections[Input.Instance].Primitive].UploadFrame == Draw.Frame;
+    return bSent ? GetVelocity(Input) : float2(OnlyViewMoved);
+}
+
+// How far what Input's pixel shows moved on the picture since last frame, in pixels
+float2 GetVelocity(FVertexOutput Input)
+{
+    const uint Index = Draw.Sections[Input.Instance].Primitive;
+    const FPrimitive Primitive = Draw.Primitives[Index];
+    FSceneConstants* Scene = Draw.Scene;
+    float3 Before = Input.WorldPosition + Scene.EyeMoved;
+    if (Primitive.UploadFrame == Draw.Frame)
+    {
+        // A record that another mesh had before says nothing of this one
+        const FPrimitive Last = Draw.LastPrimitives[Index];
+        if (Last.Id == Primitive.Id)
+        {
+            Before = MovePoint(Primitive, Last, Draw.Eye, Input.WorldPosition) + Scene.EyeMoved;
+        }
+    }
+    const float4 Clip = Transform(Scene.LastViewProjection, float4(Before, 1.0));
+    if (Clip.w <= 0.0)
+    {
+        return float2(NeverSeen);
+    }
+    return Input.Position.xy - Scene.Shift - (Clip.xy / Clip.w * 0.5 + 0.5) * Scene.PictureSize;
+}
+
+// The lit scene, and how far each pixel moved
+struct FMovingPixel
+{
+    float4 Light : SV_Target0;
+    float2 Velocity : SV_Target1;
+};
+
+// The lit scene of a view whose edges are smoothed
+[shader("fragment")]
+FMovingPixel MovingMain(FVertexOutput Input, bool bFrontFace : SV_IsFrontFace)
+{
+    FMovingPixel Pixel;
+    Pixel.Light = Lit(EvaluateSurface(Input, bFrontFace, false));
+    Pixel.Velocity = GetOwnVelocity(Input);
+    return Pixel;
+}
+
+// The same for materials that cut out pixels
+[shader("fragment")]
+FMovingPixel MovingMaskedMain(FVertexOutput Input, bool bFrontFace : SV_IsFrontFace)
+{
+    FMovingPixel Pixel;
+    Pixel.Light = Lit(EvaluateSurface(Input, bFrontFace, true));
+    Pixel.Velocity = GetOwnVelocity(Input);
+    return Pixel;
+}
+
 // The lit scene
 [shader("fragment")]
 float4 FragmentMain(FVertexOutput Input, bool bFrontFace : SV_IsFrontFace) : SV_Target
@@ -375,6 +439,7 @@ FDebugPixel MakeDebugPixel(FVertexOutput Input, uint Shown, FSurface Surface, ui
     Pixel.LightCount = FindLights(Draw.Scene.LightGrid, Input.WorldPosition).y;
     Pixel.bLightsFull = Pixel.LightCount >= Draw.Scene.LightGrid.MaxCellLights;
     FindDetail(Section, Instance, Shown, Pixel);
+    Pixel.Speed = Mode == DebugVelocity ? length(GetVelocity(Input)) : 0.0;
     Pixel.Cluster = Shown == NoCluster ? NoCluster : Shown & ((1u << ClusterReasonShift) - 1);
     Pixel.ClusterReason = Shown >> ClusterReasonShift;
     Pixel.ShadowLevel = NoShadowLevel;

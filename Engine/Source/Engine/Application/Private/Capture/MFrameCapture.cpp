@@ -174,6 +174,9 @@ bool MFrameCapture::IsLastFrame(TOptional<MLoadWait>& LoadWait)
             Fail(FString::Format("Golden image {}: the first assets still load after {:.0f} seconds.", Desc.Golden->Name, LoadWait->GetSeconds()));
         }
         LastFrame = Desc.ExitAfterFrames.GetValue() + (LoadWait.IsSet() ? LoadWait->GetHeldFrames() : 0);
+
+        // How many frames the assets took differs from run to run, and must not show in the picture
+        Application.GetSubsystem<MRenderer>().RestartSmoothing();
     }
     if (Application.GetFrameCount() < LastFrame.GetValue())
     {

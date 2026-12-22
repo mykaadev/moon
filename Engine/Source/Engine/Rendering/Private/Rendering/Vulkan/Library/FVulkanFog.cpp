@@ -52,7 +52,7 @@ FFogConstants FVulkanFog::GetConstants(const FVulkanScenePass& Pass)
     FFogConstants Constants;
     Constants.Scene = Pass.GetSlot().Constants->Address;
     Constants.Exposure = Pass.State->Exposure->Address;
-    Constants.Forward = View.GetForward();
+    Constants.Forward = Pass.Forward;
     Constants.Depth = Pass.Images->Depth->TextureIndex;
     Constants.Right = View.GetPictureRight(Size);
     Constants.Up = View.GetPictureUp(Size);

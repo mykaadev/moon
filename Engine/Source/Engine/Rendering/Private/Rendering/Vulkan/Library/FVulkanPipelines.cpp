@@ -50,11 +50,13 @@ TResult<VkPipeline> FVulkanPipelines::CreateGraphics(
     DepthState.depthWriteEnable = DepthState.depthTestEnable;
     DepthState.depthCompareOp = Desc.bReplaceDepth ? VK_COMPARE_OP_ALWAYS : VK_COMPARE_OP_GREATER_OR_EQUAL;
     const bool bColor = Desc.Color != VK_FORMAT_UNDEFINED;
-    const VkPipelineColorBlendAttachmentState Blend = GetBlend(Desc.Blend);
+    const uint32 ColorCount = !bColor ? 0u : (Desc.Second != VK_FORMAT_UNDEFINED ? 2u : 1u);
+    const VkPipelineColorBlendAttachmentState Blends[] = {GetBlend(Desc.Blend), GetBlend(EBlend::None)};
+    const VkFormat ColorFormats[] = {Desc.Color, Desc.Second};
     VkPipelineColorBlendStateCreateInfo BlendState;
     BlendState.sType = VK_STRUCTURE_TYPE_PIPELINE_COLOR_BLEND_STATE_CREATE_INFO;
-    BlendState.attachmentCount = bColor ? 1u : 0u;
-    BlendState.pAttachments = &Blend;
+    BlendState.attachmentCount = ColorCount;
+    BlendState.pAttachments = Blends;
     const VkDynamicState DynamicStates[] = {
         VK_DYNAMIC_STATE_VIEWPORT, VK_DYNAMIC_STATE_SCISSOR, VK_DYNAMIC_STATE_CULL_MODE, VK_DYNAMIC_STATE_FRONT_FACE};
     VkPipelineDynamicStateCreateInfo Dynamic;
@@ -63,8 +65,8 @@ TResult<VkPipeline> FVulkanPipelines::CreateGraphics(
     Dynamic.pDynamicStates = DynamicStates;
     VkPipelineRenderingCreateInfo RenderingInfo;
     RenderingInfo.sType = VK_STRUCTURE_TYPE_PIPELINE_RENDERING_CREATE_INFO;
-    RenderingInfo.colorAttachmentCount = bColor ? 1u : 0u;
-    RenderingInfo.pColorAttachmentFormats = &Desc.Color;
+    RenderingInfo.colorAttachmentCount = ColorCount;
+    RenderingInfo.pColorAttachmentFormats = ColorFormats;
     RenderingInfo.depthAttachmentFormat = Desc.Depth;
     VkGraphicsPipelineCreateInfo PipelineInfo;
     PipelineInfo.sType = VK_STRUCTURE_TYPE_GRAPHICS_PIPELINE_CREATE_INFO;
@@ -175,22 +177,24 @@ VkPipelineColorBlendAttachmentState FVulkanPipelines::GetBlend(EBlend Blend)
 }
 
 void FVulkanPipelines::BeginRendering(VkCommandBuffer Commands, VkRect2D Area, VkImageView Color, VkImageView Depth,
-    VkAttachmentLoadOp Load, const VkClearColorValue& Clear)
+    VkAttachmentLoadOp Load, const VkClearColorValue& Clear, VkImageView Second)
 {
     VkClearValue ColorClear;
     ColorClear.color = Clear;
     VkClearValue DepthClear;
     DepthClear.depthStencil = VkClearDepthStencilValue(0.0f, 0);
-    const VkRenderingAttachmentInfo ColorAttachment =
-        GetAttachment(Color, VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL, Load, ColorClear);
+    const VkRenderingAttachmentInfo ColorAttachments[] = {
+        GetAttachment(Color, VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL, Load, ColorClear),
+        GetAttachment(Second, VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL, Load, ColorClear),
+    };
     const VkRenderingAttachmentInfo DepthAttachment =
         GetAttachment(Depth, VK_IMAGE_LAYOUT_DEPTH_ATTACHMENT_OPTIMAL, Load, DepthClear);
     VkRenderingInfo Rendering;
     Rendering.sType = VK_STRUCTURE_TYPE_RENDERING_INFO;
     Rendering.renderArea = Area;
     Rendering.layerCount = 1;
-    Rendering.colorAttachmentCount = Color != VK_NULL_HANDLE ? 1u : 0u;
-    Rendering.pColorAttachments = Color != VK_NULL_HANDLE ? &ColorAttachment : nullptr;
+    Rendering.colorAttachmentCount = Color == VK_NULL_HANDLE ? 0u : (Second != VK_NULL_HANDLE ? 2u : 1u);
+    Rendering.pColorAttachments = Color != VK_NULL_HANDLE ? ColorAttachments : nullptr;
     Rendering.pDepthAttachment = Depth != VK_NULL_HANDLE ? &DepthAttachment : nullptr;
     vkCmdBeginRendering(Commands, &Rendering);
 }

@@ -38,6 +38,10 @@ struct FRenderSettings final
     MPROPERTY(Setting, Tooltip("The most pixels a simpler level of detail may stray from the full mesh on screen; 0 draws only full meshes"))
     float LodError = 1.0f;
 
+    /** True when the edges of 3D views with perspective are smoothed over frames */
+    MPROPERTY(Setting, Tooltip("Smooth the edges of 3D views with perspective, by blending each frame into the ones before"))
+    bool bAntiAliasing = true;
+
     /** True to draw the clouds with fewer steps */
     MPROPERTY(Setting, Tooltip("Draw the clouds with fewer steps, for slower computers. Their edges look rougher"))
     bool bFastClouds = false;
