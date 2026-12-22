@@ -22,10 +22,16 @@ public: // Functions
     /** True when at least one property of Object shows with Context's search and filter */
     [[nodiscard]] static bool HasShown(const FStructInfo& Struct, const void* Object, const FPropertyGridContext& Context);
 
+    /** What an asset field with Current shows while its menu is closed: a picker without choices, cheap to make */
+    [[nodiscard]] static FPropertyPickerView DescribeAssetField(const FAssetId& Current, const FPropertyGridContext& Context);
+
     /** A picker of the assets of Type, or of all when empty, with Current in use; None first when bNone */
     [[nodiscard]] static FPropertyPickerView DescribeAssets(FName Type, const FAssetId& Current, const FPropertyGridContext& Context, bool bNone = true);
 
-    /** What a picker row shows, and the menu of choices */
+    /** What a picker row shows while its menu is closed; asset and entity rows leave the choices out */
+    [[nodiscard]] static FPropertyPickerView DescribeField(const FPropertyRowView& Row, const FPropertyGridContext& Context);
+
+    /** What a picker row shows, and the menu of choices; make it only while the menu is open */
     [[nodiscard]] static FPropertyPickerView DescribePicker(const FPropertyRowView& Row, const FPropertyGridContext& Context);
 
     /** True when the row is an asset field that takes the asset whose id is Payload: one of its type */

@@ -29,22 +29,23 @@ FProjectFileView FProjectSettings::GetProjectFile(MEditor& Editor)
     View.Name = Loaded->Name;
     View.Title = Loaded->Title;
     const FPropertyGridContext Context = FEditorFields::MakeContext(Editor);
-    View.Icon = FProperties::DescribeAssets(FAssetsAssetTypes::Texture, Loaded->Icon, Context);
+    View.Icon = FProperties::DescribeAssetField(Loaded->Icon, Context);
     View.Version = Loaded->Version;
     View.Description = Loaded->Description;
-    View.StartupScene = FProperties::DescribeAssets(FWorldAssetTypes::Scene, Loaded->StartupScene, Context);
+    View.StartupScene = FProperties::DescribeAssetField(Loaded->StartupScene, Context);
+    const FPropertyPickerView Scenes = FProperties::DescribeAssets(FWorldAssetTypes::Scene, Loaded->StartupScene, Context);
     View.bEveryScene = Loaded->Scenes.IsEmpty();
-    for (int32 Index = 1; Index < View.StartupScene.Assets.Num(); ++Index)
+    for (int32 Index = 1; Index < Scenes.Assets.Num(); ++Index)
     {
         FAssetChoiceView& Shared = View.SharedScenes.Emplace();
-        Shared.Id = View.StartupScene.Assets[Index];
-        Shared.Label = View.StartupScene.Choices[Index];
-        Shared.Path = View.StartupScene.Paths.IsValidIndex(Index) ? View.StartupScene.Paths[Index] : FString();
+        Shared.Id = Scenes.Assets[Index];
+        Shared.Label = Scenes.Choices[Index];
+        Shared.Path = Scenes.Paths.IsValidIndex(Index) ? Scenes.Paths[Index] : FString();
         Shared.bChosen = Loaded->HasScene(Shared.Id);
         Shared.bLocked = Shared.Id == Loaded->StartupScene;
     }
-    View.InputActions = FProperties::DescribeAssets(FInputAssetTypes::InputActions, Loaded->InputActions, Context);
-    View.GameSettings = FProperties::DescribeAssets(FAssetsAssetTypes::Data, Loaded->GameSettings, Context);
+    View.InputActions = FProperties::DescribeAssetField(Loaded->InputActions, Context);
+    View.GameSettings = FProperties::DescribeAssetField(Loaded->GameSettings, Context);
     if (!Loaded->GameSettings.IsValid())
     {
         for (const FStructInfo* const Struct : Editor.GetApplication().GetComponentTypes().GetStructs())
@@ -53,6 +54,32 @@ FProjectFileView FProjectSettings::GetProjectFile(MEditor& Editor)
         }
     }
     return View;
+}
+
+FPropertyPickerView FProjectSettings::DescribeProjectAssets(MEditor& Editor, EProjectField Field)
+{
+    const TResult<FProjectDescriptor> Loaded = FProjects::LoadDescriptor(Editor.GetProjectFile());
+    if (Loaded.IsError())
+    {
+        return FPropertyPickerView();
+    }
+    const FPropertyGridContext Context = FEditorFields::MakeContext(Editor);
+    switch (Field)
+    {
+    case EProjectField::Icon:
+        return FProperties::DescribeAssets(FAssetsAssetTypes::Texture, Loaded->Icon, Context);
+    case EProjectField::StartupScene:
+        return FProperties::DescribeAssets(FWorldAssetTypes::Scene, Loaded->StartupScene, Context);
+    case EProjectField::InputActions:
+        return FProperties::DescribeAssets(FInputAssetTypes::InputActions, Loaded->InputActions, Context);
+    case EProjectField::GameSettings:
+        return FProperties::DescribeAssets(FAssetsAssetTypes::Data, Loaded->GameSettings, Context);
+    case EProjectField::Title:
+    case EProjectField::Version:
+    case EProjectField::Description:
+        break;
+    }
+    return FPropertyPickerView();
 }
 
 TResult<FString> FProjectSettings::SetProjectField(MEditor& Editor, EProjectField Field, FStringView Text)

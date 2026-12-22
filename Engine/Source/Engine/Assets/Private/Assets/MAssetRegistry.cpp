@@ -167,6 +167,14 @@ bool MAssetRegistry::HasNewHead(FStringView Path) const
         || !Entry->Type.GetText().Equals(Meta->Type, ECaseSensitivity::Insensitive);
 }
 
+static void SortByFile(TArray<FAssetEntry>& Entries)
+{
+    Entries.Sort([](const FAssetEntry& Left, const FAssetEntry& Right)
+    {
+        return Left.File < Right.File;
+    });
+}
+
 TArray<FAssetEntry> MAssetRegistry::GetEntries() const
 {
     TArray<FAssetEntry> Sorted;
@@ -175,20 +183,21 @@ TArray<FAssetEntry> MAssetRegistry::GetEntries() const
     {
         Sorted.Add(Entry);
     }
-    Sorted.Sort([](const FAssetEntry& Left, const FAssetEntry& Right)
-    {
-        return Left.File < Right.File;
-    });
+    SortByFile(Sorted);
     return Sorted;
 }
 
 TArray<FAssetEntry> MAssetRegistry::GetEntries(FName Type) const
 {
-    TArray<FAssetEntry> OfType = GetEntries();
-    OfType.RemoveAll([Type](const FAssetEntry& Entry)
+    TArray<FAssetEntry> OfType;
+    for (const auto& [Id, Entry] : Entries)
     {
-        return Entry.Type != Type;
-    });
+        if (Entry.Type == Type)
+        {
+            OfType.Add(Entry);
+        }
+    }
+    SortByFile(OfType);
     return OfType;
 }
 

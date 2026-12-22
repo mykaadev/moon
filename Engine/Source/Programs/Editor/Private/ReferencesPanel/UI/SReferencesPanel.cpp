@@ -68,16 +68,22 @@ void SReferencesPanel::DrawBar()
     }
     SUI::SameLine();
     // Any asset of the project, with the one asset picker
-    FPropertyPickerView Assets = FProperties::DescribeAssets(FName(), Data.Asset, FEditorFields::MakeContext(Editor), false);
+    const FPropertyGridContext Context = FEditorFields::MakeContext(Editor);
+    FPropertyPickerView Asset = FProperties::DescribeAssetField(Data.Asset, Context);
     if (!Data.Asset.IsValid())
     {
-        Assets.Label = FString("Choose Asset\xE2\x80\xA6");
+        Asset.Label = FString("Choose Asset\xE2\x80\xA6");
     }
-    Assets.Tooltip = FString("Choose Asset\nPicks the asset whose links this panel shows.");
-    const int32 Picked = SAssetPicker::Draw("References.Pick", Assets, EUIIcon::Search, SUI::GetStyle().Colors.TextMuted, SUI::Scaled(200.0f));
-    if (Picked != IndexNone)
+    Asset.Tooltip = FString("Choose Asset\nPicks the asset whose links this panel shows.");
+    const TFunction<FPropertyPickerView()> GetAssets = [this, &Context]()
     {
-        FReferences::Show(Data, Editor, Assets.Assets[Picked]);
+        return FProperties::DescribeAssets(FName(), Data.Asset, Context, false);
+    };
+    const TOptional<FAssetId> Picked = SAssetPicker::Draw(
+        "References.Pick", Asset, GetAssets, EUIIcon::Search, SUI::GetStyle().Colors.TextMuted, SUI::Scaled(200.0f));
+    if (Picked.IsSet())
+    {
+        FReferences::Show(Data, Editor, Picked.GetValue());
     }
     SUI::SameLine(12.0f);
     SUI::AlignToFields();

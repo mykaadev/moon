@@ -346,10 +346,10 @@ bool SPropertyGrid::DrawFloat(const FPropertyRowView& Row, float Width, const FP
 bool SPropertyGrid::DrawChoices(const FPropertyRowView& Row, const FPropertyGridContext& Context, float Width,
     const FPropertyEditFunction& OnBeforeEdit)
 {
-    // The value's name, and a menu of what it can be
+    // The value's name, and a menu of what it can be; the choices are made only while the menu is open
     const FPropertyInfo& Property = *Row.Property;
     const FStringView Id = Row.Id;
-    const FPropertyPickerView Picker = FProperties::DescribePicker(Row, Context);
+    const FPropertyPickerView Picker = FProperties::DescribeField(Row, Context);
     // An entity field shows the plain entity icon, an asset field its type's icon in the type's color
     const FUIColors& Colors = SUI::GetStyle().Colors;
     EUIIcon Icon = EUIIcon::Box;
@@ -395,7 +395,7 @@ bool SPropertyGrid::DrawChoices(const FPropertyRowView& Row, const FPropertyGrid
     {
         return false;
     }
-    const int32 Picked = SAssetPicker::DrawMenu(Id, Picker);
+    const int32 Picked = SAssetPicker::DrawMenu(Id, FProperties::DescribePicker(Row, Context));
     if (Picked != IndexNone)
     {
         SUI::ClosePopup();

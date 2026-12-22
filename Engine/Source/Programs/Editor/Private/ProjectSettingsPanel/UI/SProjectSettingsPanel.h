@@ -54,7 +54,7 @@ private:
     void DrawProjectText(FStringView Label, EProjectField Field, FStringView Value);
 
     /** Draws a project file's asset field with the one asset picker */
-    void DrawProjectAsset(FStringView Id, EProjectField Field, const struct FPropertyPickerView& Picker, EUIIcon Icon);
+    void DrawProjectAsset(FStringView Id, EProjectField Field, const struct FPropertyPickerView& Asset, EUIIcon Icon);
 
     /** Draws the commands with their keys */
     void DrawShortcuts();

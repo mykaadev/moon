@@ -84,6 +84,9 @@ public: // Functions
     /** Describes a mesh part picker: the part name and a menu of the mesh's parts */
     static void DescribePartPicker(FPropertyPickerView& View, const FPropertyRowView& Row, const FPropertyGridContext& Context);
 
+    /** An entity field while its menu is closed: the entity's name, and no choices */
+    [[nodiscard]] static FPropertyPickerView DescribeEntityField(const FPropertyRowView& Row, const FPropertyGridContext& Context);
+
     /** An entity picker: the entity's name, and a menu of the world's authored entities */
     static void DescribeEntityPicker(FPropertyPickerView& View, const FPropertyRowView& Row, const FPropertyGridContext& Context);
 

@@ -11,8 +11,10 @@ class SAssetPicker final
 public: // Functions
     SAssetPicker() = delete;
 
-    /** Draws Picker's field Width pixels wide and its menu while open; the index picked or dropped, or IndexNone */
-    [[nodiscard]] static int32 Draw(FStringView Id, const FPropertyPickerView& Picker, EUIIcon Icon, FColor IconColor, float Width);
+    /** Draws Field, Width pixels wide, and its menu while open; returns the asset picked or dropped, unset for none.
+        GetPicker makes the choices, and runs only while the menu is open or an asset is dragged */
+    [[nodiscard]] static TOptional<FAssetId> Draw(FStringView Id, const FPropertyPickerView& Field,
+        const TFunction<FPropertyPickerView()>& GetPicker, EUIIcon Icon, FColor IconColor, float Width);
 
     /** Draws a field-like button with an icon or thumbnail and Label; true when clicked */
     [[nodiscard]] static bool DrawField(FStringView Id, EUIIcon Icon, FColor IconColor, FStringView Label, bool bMissing, float Width,
@@ -25,6 +27,6 @@ public: // Functions
     [[nodiscard]] static bool DrawRow(FStringView Id, const FPropertyPickerView& Picker, int32 Index);
 
 private: // Functions
-    /** The index of the asset dragged over the window when Picker has it; IndexNone when not */
-    [[nodiscard]] static int32 FindDragged(const FPropertyPickerView& Picker);
+    /** The asset dragged over the window when the picker that GetPicker makes has it; unset when not */
+    [[nodiscard]] static TOptional<FAssetId> FindDragged(const TFunction<FPropertyPickerView()>& GetPicker);
 };

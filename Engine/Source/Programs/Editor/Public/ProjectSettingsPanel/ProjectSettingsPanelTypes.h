@@ -184,7 +184,7 @@ struct FProjectFileView final
     /** The name that players see, as typed */
     FString Title;
 
-    /** The picker of the icon, a texture */
+    /** The closed field of the icon, a texture */
     FPropertyPickerView Icon;
 
     /** The version, as typed */
@@ -193,7 +193,7 @@ struct FProjectFileView final
     /** The description, as typed */
     FString Description;
 
-    /** The picker of the startup scene */
+    /** The closed field of the startup scene */
     FPropertyPickerView StartupScene;
 
     /** Every scene, chosen when a shared game has it */
@@ -202,10 +202,10 @@ struct FProjectFileView final
     /** True when a shared game has every scene, new ones too */
     bool bEveryScene = false;
 
-    /** The picker of the .input file of the player's actions */
+    /** The closed field of the .input file of the player's actions */
     FPropertyPickerView InputActions;
 
-    /** The picker of the game settings data file */
+    /** The closed field of the game settings data file */
     FPropertyPickerView GameSettings;
 
     /** The registered game settings structs Create can make a file of */

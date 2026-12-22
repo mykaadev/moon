@@ -213,7 +213,7 @@ struct FPropertyPickerView final
     /** The field's tooltip */
     FString Tooltip;
 
-    /** The menu's entries */
+    /** The menu's entries; none when only the closed field is described */
     TArray<FString> Choices;
 
     /** The entry in use, or IndexNone */

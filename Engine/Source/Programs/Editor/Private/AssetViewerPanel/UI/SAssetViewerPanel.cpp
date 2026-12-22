@@ -352,16 +352,22 @@ void SAssetViewerPanel::DrawMaterialBar()
     }
     SUI::SameLine();
     // A mesh of the project to show the material on, with the one asset picker
-    FPropertyPickerView Meshes = FProperties::DescribeAssets(FAssetsAssetTypes::Mesh, Data.ShapeMesh, FEditorFields::MakeContext(Editor), false);
+    const FPropertyGridContext Context = FEditorFields::MakeContext(Editor);
+    FPropertyPickerView Mesh = FProperties::DescribeAssetField(Data.ShapeMesh, Context);
     if (!Data.ShapeMesh.IsValid())
     {
-        Meshes.Label = FString("Mesh");
+        Mesh.Label = FString("Mesh");
     }
-    Meshes.Tooltip = FString("Mesh\nPicks a mesh of the project to show the material on.");
-    const int32 Picked = SAssetPicker::Draw("AssetViewer.Mesh", Meshes, EUIIcon::Box, SUI::GetStyle().Colors.TypeMesh, SUI::Scaled(170.0f));
-    if (Picked != IndexNone)
+    Mesh.Tooltip = FString("Mesh\nPicks a mesh of the project to show the material on.");
+    const TFunction<FPropertyPickerView()> GetMeshes = [this, &Context]()
     {
-        FAssetViewer::ShowOn(Data, Editor, EMaterialShape::Mesh, Meshes.Assets[Picked]);
+        return FProperties::DescribeAssets(FAssetsAssetTypes::Mesh, Data.ShapeMesh, Context, false);
+    };
+    const TOptional<FAssetId> Picked = SAssetPicker::Draw(
+        "AssetViewer.Mesh", Mesh, GetMeshes, EUIIcon::Box, SUI::GetStyle().Colors.TypeMesh, SUI::Scaled(170.0f));
+    if (Picked.IsSet())
+    {
+        FAssetViewer::ShowOn(Data, Editor, EMaterialShape::Mesh, Picked.GetValue());
     }
     SUI::SameLine(16.0f);
     const FStringView Lights[] = {"Studio", "Scene"};

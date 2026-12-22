@@ -462,12 +462,17 @@ void SProjectSettingsPanel::DrawProjectText(FStringView Label, EProjectField Fie
     }
 }
 
-void SProjectSettingsPanel::DrawProjectAsset(FStringView Id, EProjectField Field, const FPropertyPickerView& Picker, EUIIcon Icon)
+void SProjectSettingsPanel::DrawProjectAsset(FStringView Id, EProjectField Field, const FPropertyPickerView& Asset, EUIIcon Icon)
 {
-    const int32 Picked = SAssetPicker::Draw(Id, Picker, Icon, SUI::GetStyle().Colors.TextMuted, FMath::Min(SUI::GetAvailableSize().X, SUI::Scaled(280.0f)));
-    if (Picked != IndexNone && Picker.Assets.IsValidIndex(Picked))
+    const TFunction<FPropertyPickerView()> GetAssets = [this, Field]()
     {
-        SMenuList::Notify(FProjectSettings::SetProjectAsset(Data, Editor, Field, Picker.Assets[Picked]));
+        return FProjectSettings::DescribeProjectAssets(Editor, Field);
+    };
+    const TOptional<FAssetId> Picked = SAssetPicker::Draw(
+        Id, Asset, GetAssets, Icon, SUI::GetStyle().Colors.TextMuted, FMath::Min(SUI::GetAvailableSize().X, SUI::Scaled(280.0f)));
+    if (Picked.IsSet())
+    {
+        SMenuList::Notify(FProjectSettings::SetProjectAsset(Data, Editor, Field, Picked.GetValue()));
     }
 }
 

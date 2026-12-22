@@ -7,36 +7,38 @@
 #include "UI/Widgets/SUIMenuSearch.h"
 #include "UI/Widgets/SUIScopes.h"
 
-int32 SAssetPicker::Draw(FStringView Id, const FPropertyPickerView& Picker, EUIIcon Icon, FColor IconColor, float Width)
+TOptional<FAssetId> SAssetPicker::Draw(FStringView Id, const FPropertyPickerView& Field,
+    const TFunction<FPropertyPickerView()>& GetPicker, EUIIcon Icon, FColor IconColor, float Width)
 {
     // The field, then its menu while open; a pick closes the menu
     const FString MenuId = FString::Format("{}.Choices", Id);
-    const int32 Dragged = FindDragged(Picker);
+    const TOptional<FAssetId> Dragged = FindDragged(GetPicker);
     FUIDrop Drop;
-    if (DrawField(FString::Format("{}.Picker", Id), Icon, IconColor, Picker.Label, Picker.bMissing, Width,
-            Picker.Current.IsSet() ? &Picker.Current.GetValue() : nullptr, Dragged != IndexNone, Drop))
+    if (DrawField(FString::Format("{}.Picker", Id), Icon, IconColor, Field.Label, Field.bMissing, Width,
+            Field.Current.IsSet() ? &Field.Current.GetValue() : nullptr, Dragged.IsSet(), Drop))
     {
         SUI::OpenPopupMenu(MenuId);
     }
-    if (!Picker.Tooltip.IsEmpty())
+    if (!Field.Tooltip.IsEmpty())
     {
-        SUI::Tooltip(Picker.Tooltip);
+        SUI::Tooltip(Field.Tooltip);
     }
-    if (Drop.bDropped && Dragged != IndexNone)
+    if (Drop.bDropped && Dragged.IsSet())
     {
         return Dragged;
     }
     if (!SUI::BeginPopupMenu(MenuId))
     {
-        return IndexNone;
+        return {};
     }
+    const FPropertyPickerView Picker = GetPicker();
     const int32 Picked = DrawMenu(Id, Picker);
     if (Picked != IndexNone)
     {
         SUI::ClosePopup();
     }
     SUI::EndPopupMenu();
-    return Picked;
+    return Picker.Assets.IsValidIndex(Picked) ? TOptional<FAssetId>(Picker.Assets[Picked]) : TOptional<FAssetId>();
 }
 
 bool SAssetPicker::DrawField(FStringView Id, EUIIcon Icon, FColor IconColor, FStringView Label, bool bMissing, float Width,
@@ -155,10 +157,10 @@ bool SAssetPicker::DrawRow(FStringView Id, const FPropertyPickerView& Picker, in
     return bClicked;
 }
 
-int32 SAssetPicker::FindDragged(const FPropertyPickerView& Picker)
+TOptional<FAssetId> SAssetPicker::FindDragged(const TFunction<FPropertyPickerView()>& GetPicker)
 {
     // An asset dragged from the Content Browser that is one of the picker's
     const TOptional<FString> Dragged = SUI::GetDragged(FEditorMenus::AssetDrag.GetText());
     const TOptional<FAssetId> Id = Dragged.IsSet() ? FAssetId::Parse(Dragged.GetValue()) : TOptional<FAssetId>();
-    return Id.IsSet() && Id->IsValid() ? Picker.Assets.Find(Id.GetValue()) : IndexNone;
+    return Id.IsSet() && Id->IsValid() && GetPicker().Assets.Contains(Id.GetValue()) ? Id : TOptional<FAssetId>();
 }

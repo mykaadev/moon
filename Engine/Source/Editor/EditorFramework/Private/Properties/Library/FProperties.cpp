@@ -66,7 +66,7 @@ bool FProperties::HasShown(const FStructInfo& Struct, const void* Object, const 
     return false;
 }
 
-FPropertyPickerView FProperties::DescribeAssets(FName Type, const FAssetId& Current, const FPropertyGridContext& Context, bool bNone)
+FPropertyPickerView FProperties::DescribeAssetField(const FAssetId& Current, const FPropertyGridContext& Context)
 {
     FPropertyPickerView View;
     const FAssetEntry* const Entry = Context.Assets != nullptr && Current.IsValid() ? Context.Assets->FindAsset(Current) : nullptr;
@@ -77,11 +77,17 @@ FPropertyPickerView FProperties::DescribeAssets(FName Type, const FAssetId& Curr
         : Entry != nullptr ? Context.Assets->Describe(*Entry)
                            : FString();
     View.SearchHint = FString("Search assets");
-    const bool bPictured = static_cast<bool>(Context.DescribeAsset);
-    if (bPictured && Entry != nullptr)
+    if (Context.DescribeAsset && Entry != nullptr)
     {
         View.Current = Context.DescribeAsset(*Entry);
     }
+    return View;
+}
+
+FPropertyPickerView FProperties::DescribeAssets(FName Type, const FAssetId& Current, const FPropertyGridContext& Context, bool bNone)
+{
+    FPropertyPickerView View = DescribeAssetField(Current, Context);
+    const bool bPictured = static_cast<bool>(Context.DescribeAsset);
 
     // None first, with a crossed tile, then each asset by name
     if (bNone)
@@ -113,6 +119,20 @@ FPropertyPickerView FProperties::DescribeAssets(FName Type, const FAssetId& Curr
         }
     }
     return View;
+}
+
+FPropertyPickerView FProperties::DescribeField(const FPropertyRowView& Row, const FPropertyGridContext& Context)
+{
+    // The assets and the entities grow with the project, so only an open menu lists them
+    if (Row.Property->Type == EPropertyType::AssetId)
+    {
+        return DescribeAssetField(Read<FAssetId>(Row), Context);
+    }
+    if (Row.Property->Type == EPropertyType::EntityRef)
+    {
+        return FPropertiesSteps::DescribeEntityField(Row, Context);
+    }
+    return DescribePicker(Row, Context);
 }
 
 FPropertyPickerView FProperties::DescribePicker(const FPropertyRowView& Row, const FPropertyGridContext& Context)

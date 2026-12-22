@@ -376,8 +376,9 @@ void FPropertiesSteps::DescribePartPicker(FPropertyPickerView& View, const FProp
         : FString("Body draws the mesh without its parts; a part draws only that piece, moved by this entity");
 }
 
-void FPropertiesSteps::DescribeEntityPicker(FPropertyPickerView& View, const FPropertyRowView& Row, const FPropertyGridContext& Context)
+FPropertyPickerView FPropertiesSteps::DescribeEntityField(const FPropertyRowView& Row, const FPropertyGridContext& Context)
 {
+    FPropertyPickerView View;
     const FEntityRef& Reference = FProperties::Read<FEntityRef>(Row);
     const MEntity Entity = Context.World != nullptr ? Reference.Resolve(*Context.World) : MEntity();
     View.bMissing = Reference.IsSet() && !Entity.IsValid();
@@ -385,6 +386,14 @@ void FPropertiesSteps::DescribeEntityPicker(FPropertyPickerView& View, const FPr
     View.Tooltip = View.bMissing ? FString("No entity of this world has this id")
                                  : FString("An entity, kept by its id, so it survives renames, saving and Play");
     View.SearchHint = FString("Search entities");
+    return View;
+}
+
+void FPropertiesSteps::DescribeEntityPicker(FPropertyPickerView& View, const FPropertyRowView& Row, const FPropertyGridContext& Context)
+{
+    const FEntityRef& Reference = FProperties::Read<FEntityRef>(Row);
+    const MEntity Entity = Context.World != nullptr ? Reference.Resolve(*Context.World) : MEntity();
+    View = DescribeEntityField(Row, Context);
     View.Choices.Add(FString("None"));
     View.Chosen = Reference.IsSet() ? IndexNone : 0;
     for (const MEntity Candidate : GetEntityChoices(*Row.Property, Context))
@@ -406,16 +415,24 @@ TArray<FAssetEntry> FPropertiesSteps::GetAssetChoices(FName Type, const FPropert
     {
         return Choices;
     }
-    for (const FAssetEntry& Candidate : Context.Assets->GetEntries())
+
+    // Each name is made once; assets with one name stay in the order of their files
+    const TArray<FAssetEntry> Entries = Type.IsEmpty() ? Context.Assets->GetEntries() : Context.Assets->GetEntries(Type);
+    TArray<FString> Names;
+    TArray<int32> Order;
+    for (int32 Index = 0; Index < Entries.Num(); ++Index)
     {
-        if (Type.IsEmpty() || Candidate.Type == Type)
-        {
-            Choices.Add(Candidate);
-        }
+        Names.Add(MAssetRegistry::GetDisplayName(Entries[Index]));
+        Order.Add(Index);
     }
-    Choices.Sort([](const FAssetEntry& A, const FAssetEntry& B)
+    Order.Sort([&Names](int32 A, int32 B)
     {
-        return MAssetRegistry::GetDisplayName(A) < MAssetRegistry::GetDisplayName(B);
+        return Names[A] == Names[B] ? A < B : Names[A] < Names[B];
     });
+    Choices.Reserve(Entries.Num());
+    for (const int32 Index : Order)
+    {
+        Choices.Add(Entries[Index]);
+    }
     return Choices;
 }
