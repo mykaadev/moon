@@ -54,6 +54,7 @@ void MAssetRegistry::PollChanges(MJobSystem* Jobs)
     {
         return;
     }
+    ENGINE_TRACE_SCOPE("Assets.PollChanges");
     ChangedFiles = Watcher->Poll();
     if (ChangedFiles.IsEmpty())
     {

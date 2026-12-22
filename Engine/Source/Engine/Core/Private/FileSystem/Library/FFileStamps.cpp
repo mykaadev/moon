@@ -1,0 +1,93 @@
+#include "FileSystem/Library/FFileStamps.h"
+
+#include "FileSystem/Library/FFileSystem.h"
+#include "FileSystem/Library/FPath.h"
+#include "FileSystem/Library/FStdPathConversion.h"
+
+#if defined(_WIN32)
+    #include <windows.h>
+
+/** The stamp of a file with a time and a size, as Windows gives them */
+static uint64 MakeStamp(const FILETIME& Time, DWORD SizeHigh, DWORD SizeLow)
+{
+    const uint64 Ticks = (static_cast<uint64>(Time.dwHighDateTime) << 32) | Time.dwLowDateTime;
+    return HashCombine(Ticks, (static_cast<uint64>(SizeHigh) << 32) | SizeLow);
+}
+#endif
+
+void FFileStamps::List(FStringView Folder, TMap<FString, uint64>& OutStamps)
+{
+#if defined(_WIN32)
+    // One listing has the times and sizes of a whole folder, where asking for each file opens it
+    WIN32_FIND_DATAW Found;
+    const std::filesystem::path Pattern = FStdPathConversion::ToStdPath(FPath::Combine(Folder, "*"));
+    const HANDLE Search = FindFirstFileExW(Pattern.c_str(), FindExInfoBasic, &Found, FindExSearchNameMatch, nullptr, FIND_FIRST_EX_LARGE_FETCH);
+    if (Search == INVALID_HANDLE_VALUE)
+    {
+        return;
+    }
+    do
+    {
+        const std::wstring_view Name = Found.cFileName;
+        if (Name == L"." || Name == L"..")
+        {
+            continue;
+        }
+        const FString Path = FPath::Combine(Folder, FStdPathConversion::FromStdPath(std::filesystem::path(Name)));
+        if ((Found.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) == 0)
+        {
+            OutStamps.Add(Path, MakeStamp(Found.ftLastWriteTime, Found.nFileSizeHigh, Found.nFileSizeLow));
+            continue;
+        }
+
+        // A link to a folder can lead back up, so it is not followed
+        const bool bLink = (Found.dwFileAttributes & FILE_ATTRIBUTE_REPARSE_POINT) != 0
+            && (Found.dwReserved0 == IO_REPARSE_TAG_SYMLINK || Found.dwReserved0 == IO_REPARSE_TAG_MOUNT_POINT);
+        if (!bLink)
+        {
+            List(Path, OutStamps);
+        }
+    } while (FindNextFileW(Search, &Found) != 0);
+    FindClose(Search);
+#else
+    if (const TResult<TArray<FString>> Files = FFileSystem::ListFiles(Folder, true); Files.IsOk())
+    {
+        for (const FString& File : Files.GetValue())
+        {
+            const FString Path = FPath::Normalize(File);
+            OutStamps.Add(Path, FFileSystem::GetChangeStamp(Path).Get(0));
+        }
+    }
+#endif
+}
+
+FFileState FFileStamps::Find(FStringView Path)
+{
+    FFileState State;
+#if defined(_WIN32)
+    // The name as it is on the disk, as a new spelling of a name is another file to who looks it up
+    const std::filesystem::path Wide = FStdPathConversion::ToStdPath(Path);
+    WIN32_FIND_DATAW Found;
+    const HANDLE Search = FindFirstFileW(Wide.c_str(), &Found);
+    if (Search == INVALID_HANDLE_VALUE)
+    {
+        return State;
+    }
+    FindClose(Search);
+
+    // The file itself knows its time before its folder does
+    WIN32_FILE_ATTRIBUTE_DATA Data;
+    if (Wide.filename() != Found.cFileName || GetFileAttributesExW(Wide.c_str(), GetFileExInfoStandard, &Data) == 0)
+    {
+        return State;
+    }
+    State.bExists = true;
+    State.bFolder = (Data.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) != 0;
+    State.Stamp = State.bFolder ? 0 : MakeStamp(Data.ftLastWriteTime, Data.nFileSizeHigh, Data.nFileSizeLow);
+#else
+    State.bFolder = FFileSystem::IsDirectory(Path);
+    State.bExists = State.bFolder || FFileSystem::IsFile(Path);
+    State.Stamp = State.bExists && !State.bFolder ? FFileSystem::GetChangeStamp(Path).Get(0) : 0;
+#endif
+    return State;
+}

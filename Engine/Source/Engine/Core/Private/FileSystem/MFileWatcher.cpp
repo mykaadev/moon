@@ -1,7 +1,9 @@
 #include "FileSystem/MFileWatcher.h"
 
+#include "FileSystem/Library/FFileStamps.h"
 #include "FileSystem/Library/FFileSystem.h"
 #include "FileSystem/Library/FPath.h"
+#include "FileSystem/MFolderEvents.h"
 #include "Misc/Library/FSystem.h"
 
 #if defined(__linux__)
@@ -17,7 +19,10 @@ TResult<TUniquePtr<MFileWatcher>> MFileWatcher::Create(FStringView Directory, bo
         return MakeError("Cannot watch '{}': it is not a folder.", Directory);
     }
     TUniquePtr<MFileWatcher> Watcher(new MFileWatcher(Directory));
-    (void)bCompareStamps;
+    if (!bCompareStamps)
+    {
+        Watcher->Events = MFolderEvents::Create(Watcher->Directory);
+    }
 #if defined(__linux__)
     Watcher->Handle = bCompareStamps ? -1 : inotify_init1(IN_NONBLOCK | IN_CLOEXEC);
     if (Watcher->Handle >= 0)
@@ -25,7 +30,7 @@ TResult<TUniquePtr<MFileWatcher>> MFileWatcher::Create(FStringView Directory, bo
         Watcher->WatchFolders(Directory);
     }
 #endif
-    Watcher->Stamps = Watcher->TakeStamps();
+    Watcher->Stamps = Watcher->TakeStamps(Watcher->Directory);
     Watcher->ComparedAt = FSystem::GetMonotonicNanoseconds();
     return Watcher;
 }
@@ -51,6 +56,10 @@ TArray<FFileChange> MFileWatcher::Poll()
     if (Handle >= 0)
     {
         ReadEvents(Changes);
+    }
+    else if (Events.IsValid())
+    {
+        ReadFolderEvents(Changes);
     }
     else
     {
@@ -96,18 +105,101 @@ void MFileWatcher::AddFolder(FStringView Folder, TArray<FFileChange>& Changes)
     }
 }
 
-TMap<FString, uint64> MFileWatcher::TakeStamps() const
+bool MFileWatcher::UsesSystemEvents() const
+{
+    return Handle >= 0 || Events.IsValid();
+}
+
+TMap<FString, uint64> MFileWatcher::TakeStamps(FStringView Folder) const
 {
     TMap<FString, uint64> Taken;
-    if (const TResult<TArray<FString>> Files = FFileSystem::ListFiles(Directory, true); Files.IsOk())
+    if (Handle < 0)
+    {
+        FFileStamps::List(Folder, Taken);
+    }
+    else if (const TResult<TArray<FString>> Files = FFileSystem::ListFiles(Folder, true); Files.IsOk())
     {
         for (const FString& File : Files.GetValue())
         {
-            const FString Path = FPath::Normalize(File);
-            Taken.Add(Path, Handle >= 0 ? 0 : FFileSystem::GetChangeStamp(Path).Get(0));
+            Taken.Add(FPath::Normalize(File), 0);
         }
     }
     return Taken;
+}
+
+void MFileWatcher::ReadFolderEvents(TArray<FFileChange>& Changes)
+{
+    // Without events, all is compared from now on, first what the last events missed
+    const uint64 Now = FSystem::GetMonotonicNanoseconds();
+    TArray<FFolderEvent> New;
+    if (!Events->Read(New))
+    {
+        Events.Reset();
+        Touched.Clear();
+        ComparedAt = 0;
+        CompareStamps(Changes);
+        return;
+    }
+    for (const FFolderEvent& Event : New)
+    {
+        FTouched& Path = Touched.FindOrAdd(Event.Path);
+        Path.Order = Path.Order == 0 ? ++TouchedCount : Path.Order;
+        Path.SeenAt = Now;
+        Path.bAppeared = Path.bAppeared || Event.bAppeared;
+    }
+    if (Touched.IsEmpty())
+    {
+        ComparedAt = Now;
+        return;
+    }
+
+    // A program that writes a file in parts is left to finish, unless somebody wants all changes now
+    static constexpr uint64 QuietTime = 100'000'000ull;
+    TArray<FString> Ready;
+    for (const auto& [Path, Touch] : Touched)
+    {
+        if (ComparedAt == 0 || Now - Touch.SeenAt >= QuietTime)
+        {
+            Ready.Add(Path);
+        }
+    }
+    ComparedAt = Now;
+    Ready.Sort([this](const FString& A, const FString& B)
+    {
+        return Touched.Find(A)->Order < Touched.Find(B)->Order;
+    });
+    for (const FString& Path : Ready)
+    {
+        const bool bAppeared = Touched.Find(Path)->bAppeared;
+        Touched.Remove(Path);
+        CheckPath(Path, bAppeared, Changes);
+    }
+}
+
+void MFileWatcher::CheckPath(FStringView Path, bool bAppeared, TArray<FFileChange>& Changes)
+{
+    // Events only say where to look: what is there now decides
+    const FString Key(Path);
+    const FFileState State = FFileStamps::Find(Path);
+    const uint64* const Before = Stamps.Find(Key);
+    if (State.bExists && !State.bFolder)
+    {
+        if (Before == nullptr || *Before != State.Stamp)
+        {
+            AddChange(Changes, Path, Before == nullptr ? EFileChange::Added : EFileChange::Modified);
+            Stamps.Add(Key, State.Stamp);
+        }
+    }
+    else if (Before != nullptr)
+    {
+        AddChange(Changes, Path, EFileChange::Removed);
+        Stamps.Remove(Key);
+    }
+    else if (!State.bExists || bAppeared)
+    {
+        // A folder that came, went or got another name has one event for all that is in it
+        CompareFolder(Path, Changes);
+    }
 }
 
 void MFileWatcher::ReadEvents(TArray<FFileChange>& Changes)
@@ -174,7 +266,12 @@ void MFileWatcher::CompareStamps(TArray<FFileChange>& Changes)
         return;
     }
     ComparedAt = Now;
-    const TMap<FString, uint64> Current = TakeStamps();
+    CompareFolder(Directory, Changes);
+}
+
+void MFileWatcher::CompareFolder(FStringView Folder, TArray<FFileChange>& Changes)
+{
+    const TMap<FString, uint64> Current = TakeStamps(Folder);
     for (const auto& [Path, Stamp] : Current)
     {
         const uint64* const Before = Stamps.Find(Path);
@@ -187,14 +284,24 @@ void MFileWatcher::CompareStamps(TArray<FFileChange>& Changes)
             AddChange(Changes, Path, EFileChange::Modified);
         }
     }
+    const FString Inside = FString::Format("{}/", Folder);
+    TArray<FString> Gone;
     for (const auto& [Path, Stamp] : Stamps)
     {
-        if (!Current.Contains(Path))
+        if (Path.StartsWith(Inside) && !Current.Contains(Path))
         {
-            AddChange(Changes, Path, EFileChange::Removed);
+            Gone.Add(Path);
         }
     }
-    Stamps = Current;
+    for (const FString& Path : Gone)
+    {
+        AddChange(Changes, Path, EFileChange::Removed);
+        Stamps.Remove(Path);
+    }
+    for (const auto& [Path, Stamp] : Current)
+    {
+        Stamps.Add(Path, Stamp);
+    }
 }
 
 void MFileWatcher::AddChange(TArray<FFileChange>& Changes, FStringView Path, EFileChange Change)

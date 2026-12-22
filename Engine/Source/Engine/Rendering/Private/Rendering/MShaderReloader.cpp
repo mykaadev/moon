@@ -48,6 +48,7 @@ MShaderReloader::~MShaderReloader()
 
 TArray<MShaderReloader::FCompiled> MShaderReloader::Update()
 {
+    ENGINE_TRACE_SCOPE("Shaders.PollChanges");
     for (const FFileChange& Change : Watcher->Poll())
     {
         if (Change.Change != EFileChange::Removed && Change.Path.EndsWith(".slang"))
