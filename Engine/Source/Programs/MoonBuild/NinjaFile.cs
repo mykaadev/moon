@@ -6,6 +6,9 @@ namespace MoonBuild;
 // Writes the commands that make the units of a tree, for Ninja
 class NinjaFile
 {
+    /** Where the headers of shaders are in the build folder */
+    public const string ShaderHeaders = "Generated/Shaders";
+
     readonly SourceTree Tree;
     readonly string Version;
     readonly StringBuilder Text = new();
@@ -27,6 +30,13 @@ class NinjaFile
 
     /** The same for the units of any tree, as a program of Tree finds it */
     string FindArchive(Unit Unit) => Unit.Tree == Tree ? GetArchive(Unit) : $"{Unit.Tree.BuildFolder}/{GetArchive(Unit)}";
+
+    /** The object of Source, a file of Unit, in the build folder */
+    public static string GetObject(Unit Unit, string Source)
+    {
+        string Place = Source.StartsWith(Unit.Directory + "/") ? Source[(Unit.Directory.Length + 1)..] : "Generated/" + Path.GetFileName(Source);
+        return $"Objects/{Unit.Name}/{Place}.o";
+    }
 
     /** Writes build.ninja, and compile_commands.json, which code editors read to know the code */
     public static void Write(SourceTree Tree, string Version)
@@ -72,8 +82,7 @@ class NinjaFile
         foreach (string Source in Unit.Sources)
         {
             bool bCpp = Source.EndsWith(".cpp");
-            string Place = Source.StartsWith(Unit.Directory + "/") ? Source[(Unit.Directory.Length + 1)..] : "Generated/" + Path.GetFileName(Source);
-            string Object = $"Objects/{Unit.Name}/{Place}.o";
+            string Object = GetObject(Unit, Source);
             Objects.Add(Object);
             string Own = Path.GetFileName(Source) == $"M{Unit.Name}Module.cpp" ? $" -DENGINE_MODULE_NAME={Unit.Name}" : "";
             Text.Append($"build {EscapePath(Object)}: {(bCpp ? "cpp" : "c")} {EscapePath(Source)}{(Headers == "" ? "" : " ||" + Headers)}\n"
@@ -123,7 +132,7 @@ class NinjaFile
         foreach (string Source in Unit.Shaders)
         {
             string Name = Path.GetFileNameWithoutExtension(Source);
-            string Base = $"Generated/Shaders/{Name}";
+            string Base = $"{ShaderHeaders}/{Name}";
             Text.Append($"build {Base}.spv {Base}.json: shader {EscapePath(Source)}\n  spirv = {Base}.spv\n  reflection = {Base}.json\n  name = {Name}\n"
                 + $"build {Base}.spv.h {Base}.layout.h: embed {Base}.spv {Base}.json | {EscapePath(typeof(NinjaFile).Assembly.Location.Replace('\\', '/'))}\n  name = {Name}\n");
             Headers += $" {Base}.spv.h {Base}.layout.h";
@@ -140,7 +149,9 @@ class NinjaFile
             Defines = Toolchain.GetDefines(Tree.Configuration, Version).Concat(Defines);
         }
         List<string> Flags = [.. Defines.Distinct().Select(Each => Quote("-D" + Each.Replace("\"", "\\\"")))];
-        Flags.AddRange(Unit.PrivateInclude.Concat(Unit.Include).Select(Each => "-I" + Quote(Each)));
+
+        // Ninja knows the headers of shaders by their place in the build folder, so the compiler must name them so too
+        Flags.AddRange(Unit.PrivateInclude.Concat(Unit.Include).Select(Each => "-I" + Quote(Each == $"{Tree.BuildFolder}/Generated" ? "Generated" : Each)));
         Flags.AddRange(Seen.Where(Each => !Each.IsLibrary).SelectMany(Each => Each.Include).Select(Each => "-I" + Quote(Each)));
 
         // Messages name the file of the code. A player must not see the folders of this computer in them

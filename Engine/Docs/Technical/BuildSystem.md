@@ -195,6 +195,8 @@ Shaders are in the Slang language, in the folder `Shaders` of a module.
 1. Add the file, for example `Engine/Source/Engine/Rendering/Shaders/Snow.slang`.
 2. Build. In the code of the module, include `Shaders/Snow.spv.h`. The compiled shader is the array `SnowSpirv`.
 
+A build after a change of the shader, or of a shader that it imports, also compiles the code that includes it.
+
 When you change a shader while the game or the editor runs, the program compiles it again and shows the result. This does not work in `Shipping`.
 
 ### Add a library

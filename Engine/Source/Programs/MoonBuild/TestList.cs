@@ -5,8 +5,67 @@ namespace MoonBuild;
 // Finds the tests of a tree and runs them
 static partial class TestList
 {
-    // The check that is no program: the engine makes no value with braces
-    const string Initializers = "Engine.Initializers";
+    /** A check of the code or of the build that is no program. Run gives what is wrong, or null */
+    record Check(string Name, Func<string?> Run);
+
+    static List<Check> GetChecks(SourceTree Tree)
+    {
+        List<Check> Checks = [];
+        if (Tree.ProjectName == null)
+        {
+            Checks.Add(new Check("Engine.Initializers", () => CheckInitializers(Tree)));
+        }
+        if (Tree.Units.Any(Each => Each.Shaders.Count > 0))
+        {
+            Checks.Add(new Check($"{Tree.ProjectName ?? "Engine"}.ShaderHeaders", () => CheckShaderHeaders(Tree)));
+        }
+        return Checks;
+    }
+
+    /** The engine makes no value with braces */
+    static string? CheckInitializers(SourceTree Tree)
+    {
+        List<string> Wrong = SourceCheck.Run(Tree.Folder);
+        return Wrong.Count == 0 ? null : "Make these values with a constructor, or a variable that is written to:\n" + string.Join("\n", Wrong);
+    }
+
+    /** Ninja knows the headers of shaders that the code was compiled with, so a changed shader compiles that code again */
+    static string? CheckShaderHeaders(SourceTree Tree)
+    {
+        List<string> Objects = [.. Tree.Units.Where(Each => Each.Shaders.Count > 0).SelectMany(Unit => Unit.Sources
+            .Where(Each => ShaderInclude().IsMatch(File.ReadAllText(Each))).Select(Each => NinjaFile.GetObject(Unit, Each)))];
+        if (Objects.Count == 0)
+        {
+            return null;
+        }
+
+        // An object's line, then a line for each file it was made from, after spaces
+        HashSet<string> Good = [];
+        List<string> Wrong = [];
+        string Object = "";
+        int Ended = Toolchain.Run("ninja", ["-C", Tree.BuildFolder, "-t", "deps", .. Objects], Tree.Folder, Line =>
+        {
+            string File = Line.Trim();
+            if (!Line.StartsWith(' '))
+            {
+                Object = Line.Split(": #deps")[0];
+            }
+            else if (File.StartsWith($"{NinjaFile.ShaderHeaders}/"))
+            {
+                Good.Add(Object);
+            }
+            else if (File.Contains($"/{NinjaFile.ShaderHeaders}/"))
+            {
+                Wrong.Add($"{Object} was made with {File}, a name that Ninja does not know the header by.");
+            }
+        });
+        if (Ended != 0)
+        {
+            return $"Ninja ended with {Ended}.";
+        }
+        Wrong.AddRange(Objects.Where(Each => !Good.Contains(Each)).Select(Each => $"{Each} does not wait for the shader that it includes."));
+        return Wrong.Count == 0 ? null : string.Join("\n", Wrong);
+    }
 
     /** Writes the name of each test of Tree, as the Tests panel of the editor reads it */
     public static void Print(SourceTree Tree)
@@ -17,7 +76,7 @@ static partial class TestList
         }
     }
 
-    static List<string> GetNames(SourceTree Tree, List<Test> Tests) => [.. Tree.ProjectName == null ? [Initializers] : Array.Empty<string>(), .. Tests.Select(Each => Each.Name)];
+    static List<string> GetNames(SourceTree Tree, List<Test> Tests) => [.. GetChecks(Tree).Select(Each => Each.Name), .. Tests.Select(Each => Each.Name)];
 
     /** The names that Filter asks for: names after commas, or parts of names */
     static HashSet<string> Choose(List<string> Names, string Filter)
@@ -38,8 +97,8 @@ static partial class TestList
         List<Test> Tests = [.. All.Where(Each => Chosen.Contains(Each.Name))];
         List<string> Failed = [];
         int Done = 0;
-        bool bBraces = Chosen.Contains(Initializers);
-        int Count = Tests.Count + (bBraces ? 1 : 0);
+        List<Check> Checks = [.. GetChecks(Tree).Where(Each => Chosen.Contains(Each.Name))];
+        int Count = Tests.Count + Checks.Count;
         void Show(string Name, string? Wrong, TimeSpan Took)
         {
             lock (Failed)
@@ -52,24 +111,21 @@ static partial class TestList
                 }
             }
         }
-        void RunOne(Test Each)
+        void RunOne(string Name, Func<string?> Run)
         {
             long Start = System.Diagnostics.Stopwatch.GetTimestamp();
-            string? Wrong = Each.Run();
-            Show(Each.Name, Wrong, System.Diagnostics.Stopwatch.GetElapsedTime(Start));
+            string? Wrong = Run();
+            Show(Name, Wrong, System.Diagnostics.Stopwatch.GetElapsedTime(Start));
         }
 
-        if (bBraces)
+        foreach (Check Each in Checks)
         {
-            long Start = System.Diagnostics.Stopwatch.GetTimestamp();
-            List<string> Wrong = SourceCheck.Run(Tree.Folder);
-            Show(Initializers, Wrong.Count == 0 ? null : "Make these values with a constructor, or a variable that is written to:\n"
-                + string.Join("\n", Wrong), System.Diagnostics.Stopwatch.GetElapsedTime(Start));
+            RunOne(Each.Name, Each.Run);
         }
-        Parallel.ForEach(Tests.Where(Each => Each.IsQuick), RunOne);
+        Parallel.ForEach(Tests.Where(Each => Each.IsQuick), Each => RunOne(Each.Name, Each.Run));
         foreach (Test Each in Tests.Where(Each => !Each.IsQuick))
         {
-            RunOne(Each);
+            RunOne(Each.Name, Each.Run);
         }
         Console.WriteLine(Failed.Count == 0 ? $"All {Count} tests are good." : $"{Failed.Count} of {Count} tests failed: {string.Join(", ", Failed)}");
         return Failed.Count == 0;
@@ -161,6 +217,9 @@ static partial class TestList
     }
 
     const string Programs_Game = "MoonGame";
+
+    [GeneratedRegex(@"^[ \t]*#[ \t]*include[ \t]*""Shaders/[^""]+\.(spv|layout)\.h""", RegexOptions.Multiline)]
+    private static partial Regex ShaderInclude();
 
     [GeneratedRegex("^Name = \"(.*)\"", RegexOptions.Multiline)]
     private static partial Regex TemplateName();

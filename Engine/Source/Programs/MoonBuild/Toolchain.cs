@@ -41,14 +41,19 @@ static class Toolchain
         $"ENGINE_VERSION_TEXT=\"{Version}\"",
     ];
 
-    /** Runs Program with Arguments in Folder, its output going to ours. Gives its exit code */
-    public static int Run(string Program, IEnumerable<string> Arguments, string Folder)
+    /** Runs Program with Arguments in Folder and gives its exit code. Written gets each line of its output, which goes to ours without it */
+    public static int Run(string Program, IEnumerable<string> Arguments, string Folder, Action<string>? Written = null)
     {
         ProcessStartInfo Info = new(Program, Arguments);
         Info.WorkingDirectory = Folder;
+        Info.RedirectStandardOutput = Written != null;
         try
         {
             using Process Started = Process.Start(Info)!;
+            while (Written != null && Started.StandardOutput.ReadLine() is string Line)
+            {
+                Written(Line);
+            }
             Started.WaitForExit();
             return Started.ExitCode;
         }
