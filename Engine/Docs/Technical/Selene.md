@@ -2,22 +2,26 @@
 
 Selene draws a mesh in small parts, called **clusters**. The GPU skips each cluster that you cannot see, and uses simpler clusters for what is far away. A mesh then costs what the picture can show of it, and not what it has.
 
-Use Selene for meshes with many triangles: rocks, cliffs, statues, buildings. You do not make levels of detail for them. The engine makes them when it cooks the mesh.
+Every mesh that you import uses Selene. You do not make levels of detail. The engine makes them when it cooks the mesh.
 
-## Turn it on
+## When a mesh gets its clusters
 
-1. Double-click the mesh in the asset browser.
-2. In the **Import** section of its tab, turn on **Selene**.
+The editor cuts a mesh into clusters in the background, the first time that it reads the mesh and after each change. The mesh draws whole until its clusters are ready. The task shows in the status bar.
 
-The editor cuts the mesh in the background. It shows the new version when it is ready.
-
-In a script or on a build machine, cook the models:
+When you [share](../Guides/11-SharingAGame.md) a game, its meshes are cooked too. On a build machine, or before you start a game without the editor, cook the models yourself:
 
 ```powershell
 Binaries\Development\MyGameCLI.exe "asset.cook --selene"
 ```
 
-This cooks only the models with Selene on. A mesh with Selene on but no cooked data still draws, whole, and the log tells you to cook it.
+This skips the models that are cooked already, and those with Selene off. A mesh with no cooked data still draws, whole, and the log tells you to cook it.
+
+## Turn it off for a mesh
+
+1. Double-click the mesh in the asset browser.
+2. In the **Import** section of its tab, turn off **Selene**.
+
+Do this to use levels of detail that you made by hand, or when a [measurement](#what-it-gives-and-what-it-costs) shows that the mesh is faster without it.
 
 ## What the engine skips
 
@@ -51,7 +55,7 @@ Shadows use the detail of the camera, so a mesh and its shadow have the same sha
 
 `show lod` gives each cluster the color of its level. `show loderror` shows how many pixels it is away from the full mesh. See [View Modes](Views.md#levels-of-detail).
 
-If the model file has levels made by hand, such as `Rock_LOD1`, Selene uses its own. Yours draw when `r.Selene` is off.
+If the model file has levels made by hand, such as `Rock_LOD1`, Selene uses its own. Yours draw when Selene is off for that mesh, or when `r.Selene` is off.
 
 ## What it gives and what it costs
 
@@ -102,7 +106,7 @@ Blocks help large meshes close by, where most clusters are out of view. Testing 
 Selene helps less, or not at all, when:
 
 - **The mesh is small or simple.** Culling its clusters costs about as much as drawing them. In `Selene/Shapes`, with six meshes near the camera, the frame takes from 0.7 to 1.0 ms with Selene and without it. There is no clear difference.
-- **Everything shows, close to the camera.** Then all of the full mesh is drawn, and the tests come on top.
+- **Everything shows, close to the camera.** Then all of the full mesh is drawn, and the tests come on top. In `Shadows/MovingCasters`, with cubes and a ground of a few triangles, the frame takes 2.7 ms with Selene on for every mesh and 2.0 ms without it.
 - **The surface is very rough.** The triangles of a cluster then face many ways, so few clusters show only backs. In `Selene/Clusters` this skips one cluster in sixty.
 
 It also takes space. The simpler clusters add about as many triangles as the full mesh has, so the index buffer is twice as large. Each cluster takes 48 bytes, each group 32 bytes and each block 48 bytes. The cooked file of a cliff is 8.0 MB, and was 6.3 MB without simpler clusters. Each cluster that a view could draw needs 24 bytes of room.

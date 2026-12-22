@@ -188,29 +188,29 @@ TEST_CASE("A mesh's import settings go under [Import] only when they differ from
     const TResult<FString> Plain = FFileSystem::ReadTextFile(MetaPath);
     REQUIRE(Plain.IsOk());
     CHECK_FALSE(Plain->Contains("[Import]"));
-    const TResult<FAssetMeta> Off = FAssetFile::LoadMeta(MetaPath);
-    REQUIRE(Off.IsOk());
-    CHECK_FALSE(Off->MeshImport.bSelene);
-
-    Rock.MeshImport.bSelene = true;
-    REQUIRE(FAssetFile::SaveMeta(MetaPath, Rock).IsOk());
-    const TResult<FString> Text = FFileSystem::ReadTextFile(MetaPath);
-    REQUIRE(Text.IsOk());
-    CHECK(Text->Contains("[Import]\nbSelene = true"));
     const TResult<FAssetMeta> On = FAssetFile::LoadMeta(MetaPath);
     REQUIRE(On.IsOk());
     CHECK(On->MeshImport.bSelene);
+
+    Rock.MeshImport.bSelene = false;
+    REQUIRE(FAssetFile::SaveMeta(MetaPath, Rock).IsOk());
+    const TResult<FString> Text = FFileSystem::ReadTextFile(MetaPath);
+    REQUIRE(Text.IsOk());
+    CHECK(Text->Contains("[Import]\nbSelene = false"));
+    const TResult<FAssetMeta> Off = FAssetFile::LoadMeta(MetaPath);
+    REQUIRE(Off.IsOk());
+    CHECK_FALSE(Off->MeshImport.bSelene);
 
     // A picture has its own, and takes none of a mesh's
     FAssetMeta Picture;
     Picture.Id = FAssetId::New();
     Picture.Type = "Texture";
-    Picture.MeshImport.bSelene = true;
+    Picture.MeshImport.bSelene = false;
     Picture.TextureImport.bSharpPixels = true;
     REQUIRE(FAssetFile::SaveMeta(MetaPath, Picture).IsOk());
     const TResult<FAssetMeta> Read = FAssetFile::LoadMeta(MetaPath);
     REQUIRE(Read.IsOk());
-    CHECK_FALSE(Read->MeshImport.bSelene);
+    CHECK(Read->MeshImport.bSelene);
     CHECK(Read->TextureImport.bSharpPixels);
 }
 
@@ -226,15 +226,15 @@ TEST_CASE("A mesh whose [Import] cannot be read keeps its id, with the default s
     const TResult<FAssetMeta> Bad = FAssetFile::LoadMeta(MetaPath, &Warnings);
     REQUIRE(Bad.IsOk());
     CHECK(Bad->Id == Id);
-    CHECK_FALSE(Bad->MeshImport.bSelene);
+    CHECK(Bad->MeshImport.bSelene);
     CHECK(Warnings.Num() == 1);
 
     // A key it does not know is named, and the rest still reads
-    REQUIRE(FFileSystem::WriteTextFile(MetaPath, Header + "bSelene = true\nbSlene = true\n#~ data\n").IsOk());
+    REQUIRE(FFileSystem::WriteTextFile(MetaPath, Header + "bSelene = false\nbSlene = true\n#~ data\n").IsOk());
     Warnings.Clear();
     const TResult<FAssetMeta> Typo = FAssetFile::LoadMeta(MetaPath, &Warnings);
     REQUIRE(Typo.IsOk());
-    CHECK(Typo->MeshImport.bSelene);
+    CHECK_FALSE(Typo->MeshImport.bSelene);
     REQUIRE(Warnings.Num() == 1);
     CHECK(Warnings[0].Contains("bSlene"));
 }

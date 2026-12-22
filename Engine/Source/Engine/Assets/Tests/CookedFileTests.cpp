@@ -326,6 +326,7 @@ TEST_CASE("The loader reads a model's cooked data when it matches the model, and
         REQUIRE(Data.IsOk());
         CHECK((*Data)->Warnings.Contains("Read from the cooked data."));
         CHECK(Loader.GetCookedHits() == 1);
+        CHECK(Loader.TakeUncut().IsEmpty());
     }
 
     // With bReadCooked off, the loader reads the source whatever cooked data is there
@@ -337,6 +338,7 @@ TEST_CASE("The loader reads a model's cooked data when it matches the model, and
         REQUIRE(Data.IsOk());
         CHECK_FALSE((*Data)->Warnings.Contains("Read from the cooked data."));
         CHECK(Loader.GetCookedHits() == 0);
+        CHECK(Loader.TakeUncut().IsEmpty());
     }
 
     // Images that were not cooked come from the source; the data still comes from the cooked file
@@ -349,7 +351,7 @@ TEST_CASE("The loader reads a model's cooked data when it matches the model, and
         CHECK(Loader.TakeImages(Id).IsSet());
     }
 
-    // A damaged file, or a changed model, falls back to the source
+    // A damaged file, or a changed model, falls back to the source, and the loader tells once that it wants a cook
     const TArray<uint8> Damaged = {1, 2, 3};
     REQUIRE(FFileSystem::WriteBinaryFile(MeshFile, Damaged).IsOk());
     {
@@ -358,6 +360,8 @@ TEST_CASE("The loader reads a model's cooked data when it matches the model, and
         REQUIRE(Data.IsOk());
         CHECK_FALSE((*Data)->Warnings.Contains("Read from the cooked data."));
         CHECK(Loader.GetCookedMisses() == 1);
+        CHECK(Loader.TakeUncut() == TArray<FAssetId>{Id});
+        CHECK(Loader.TakeUncut().IsEmpty());
     }
     REQUIRE(FFileSystem::WriteBinaryFile(MeshFile, Cooked).IsOk());
     Project.WriteFile("Content/Pebble.asset", FString::Format("[Asset]\nId = \"{}\"\nType = \"Mesh\"\n# changed\n#~ data\n{}", Id, Bytes));

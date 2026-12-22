@@ -155,7 +155,7 @@ static partial class TestList
             string Report = $"{Output}/Editor/{Script}/Report.json";
             string Baseline = $"{Tree.Folder}/Tests/Editor/Baselines/{Script}.json";
             Tests.Add(new Test($"{Name}Editor.Script.{Script}", Editor, [$"-RunFile={File}", $"-RunReport={Report}"], "offscreen", $"{Output}/Editor/{Script}",
-                _ => Test.CompareReport(Report, Baseline)));
+                _ => Test.CompareReport(Report, Baseline), Cooked));
         }
         Tests.Add(new Test($"{Name}CLI.Smoke", Cli, ["help", "entity.list"]));
     }

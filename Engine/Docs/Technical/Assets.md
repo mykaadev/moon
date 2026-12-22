@@ -260,9 +260,9 @@ const TSharedPtr<MTexture> Texture = Assets.FindTexture(Id);
 
 ### Make models load faster
 
-Type `asset.cook` in the command bar of the editor. This stores each mesh in a form that loads faster, in `Intermediate/Cooked`. Your game uses the stored data while it matches the model, and the original file after the model changes.
+The editor cooks each mesh the first time that it reads it: it stores the mesh in a form that loads faster, with its [clusters](Selene.md), in `Intermediate/Cooked`. Your game uses the stored data while it matches the model, and the original file after the model changes.
 
-Cooking is optional. Your game runs the same without it.
+Type `asset.cook` in the command bar to cook every mesh of the project at once. Your game also runs without cooked data, but it loads slower and draws each mesh whole.
 
 ### Give a whole game its assets
 

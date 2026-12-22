@@ -213,7 +213,7 @@ ENGINE_RETURN_IF_ERROR(Settings);
 | `p.TimeScale` | `1` | The speed of the game, from `0` to `10`. A cheat |
 | `audio.Volume` | `1` | The volume of all sounds, from `0` to `1` |
 | `audio.MusicVolume`, `audio.EffectsVolume`, `audio.UIVolume` | `1` | The volume of one type of sound |
-| `assets.ReadCooked` | `true` | Read models from their cooked data when it is there. Read at the start. Picture tests read the source files |
+| `assets.ReadCooked` | `true` | Read models from their cooked data when it is there. Read at the start |
 | `log.Level` | `Info` | The least important message in the log: `Verbose`, `Info`, `Warning` or `Error`. `-Verbose` sets `Verbose` |
 | `debug.Show` | empty | The debug drawing that is on, such as `colliders,contacts` |
 | `ui.Scale` | `1` | The size of the tool panels, from `0.5` to `3` |

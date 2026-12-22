@@ -12,8 +12,8 @@ struct MSTRUCT(DisplayName("Import")) FMeshImportSettings final
 
     /** True when the cook cuts the mesh into clusters, of which only those in sight are drawn */
     MPROPERTY(EditAnywhere, DisplayName("Selene"),
-        Tooltip("Cut the mesh into small groups of triangles, draw only the groups in sight, and use simpler ones far away. For meshes with many thousand triangles"))
-    bool bSelene = false;
+        Tooltip("Cut the mesh into small groups of triangles, draw only the groups in sight, and use simpler ones far away"))
+    bool bSelene = true;
 
     /** True when both import the mesh the same way */
     [[nodiscard]] bool operator==(const FMeshImportSettings& Other) const = default;

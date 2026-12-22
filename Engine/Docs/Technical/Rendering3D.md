@@ -109,7 +109,7 @@ One mesh can show different images, such as numbers on doors:
 
 ### Add levels of detail
 
-A far mesh does not need all its triangles. The easy way is [Selene](Selene.md), which makes its simpler versions itself. You can also make them by hand. Add simpler copies to the model file and name them after the mesh:
+A far mesh does not need all its triangles. [Selene](Selene.md) is on for each mesh you import and makes its simpler versions itself. You can also turn it off for a mesh and make them by hand. Add simpler copies to the model file and name them after the mesh:
 
 - `Rock`
 - `Rock_LOD1`

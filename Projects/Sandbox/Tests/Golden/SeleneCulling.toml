@@ -5,6 +5,5 @@ Frames = 200
 Width = 640
 Height = 360
 NeedsConsole = true
-Arguments = "-assets.ReadCooked=true"
 Tolerance = 6
 MaxDifferentPercent = 0.5

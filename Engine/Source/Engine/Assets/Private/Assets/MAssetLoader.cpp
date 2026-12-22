@@ -34,6 +34,9 @@ struct FMeshRead final
     /** True when it decodes the images */
     bool bImages = false;
 
+    /** True when Selene is on for the mesh, but its clusters are not cooked */
+    bool bUncut = false;
+
     /** Set when cooked data was looked for: true when everything it read came from it */
     TOptional<bool> bCookedHit;
 };
@@ -170,6 +173,13 @@ TArray<FAssetId> MAssetLoader::TakeRemoved()
 {
     TArray<FAssetId> Taken = MoveTemp(Removed);
     Removed.Clear();
+    return Taken;
+}
+
+TArray<FAssetId> MAssetLoader::TakeUncut()
+{
+    TArray<FAssetId> Taken = MoveTemp(Uncut);
+    Uncut.Clear();
     return Taken;
 }
 
@@ -318,12 +328,7 @@ void MAssetLoader::ReadOnWorker(
             Read.Error = Data.GetError().Message;
             return;
         }
-        if (Settings.bSelene)
-        {
-            Data.GetValue().Warnings.Add(FString::Format(
-                "It has Selene on but no clusters, so it draws whole. Run 'asset.cook {}' to make them.",
-                FPath::GetBaseFileName(File)));
-        }
+        Read.bUncut = Settings.bSelene && !CookedDirectory.IsEmpty();
         Read.Data = Data.StealValue();
     }
     if (Read.bImages && !Read.Images.IsSet())
@@ -403,6 +408,11 @@ void MAssetLoader::FinishRead(FAssetId Id, FMeshEntry& Entry)
         {
             FLog::Warning(LogAssetLoader, "The mesh {}: {}", Id, Warning);
         }
+    }
+    if (Read->bUncut)
+    {
+        FLog::Info(LogAssetLoader, "The mesh {} draws whole until it is cooked, by the editor or by 'asset.cook'.", Id);
+        Uncut.AddUnique(Id);
     }
     if (Read->Images.IsSet())
     {

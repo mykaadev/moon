@@ -1,7 +1,6 @@
 #include "SharedPropertiesPanel/Library/FAssetValueTypes.h"
 
 #include "Application/MApplication.h"
-#include "AssetViewerPanel/Library/FAssetViewer.h"
 #include "Assets/FAssetsAssetTypes.h"
 #include "Assets/Library/FAssetFile.h"
 #include "Assets/MAssetRegistry.h"
@@ -23,21 +22,6 @@ void FAssetValueTypes::Register(MAssetValues& Types)
         {
             return EditImport(Entry, Values);
         };
-        if (Type == FAssetsAssetTypes::Mesh)
-        {
-            Import.OnSaved = [](MEditorContext& Editor, const TArray<FAssetId>& Assets, const TArray<const FAssetValues*>& Values)
-            {
-                TArray<FAssetId> InClusters;
-                for (int32 Index = 0; Index < Assets.Num(); ++Index)
-                {
-                    if (static_cast<const FMeshImportSettings*>(Values[Index]->Values.Get())->bSelene)
-                    {
-                        InClusters.Add(Assets[Index]);
-                    }
-                }
-                FAssetViewer::CookClusters(static_cast<MEditor&>(Editor), InClusters);
-            };
-        }
         Types.Register(MoveTemp(Import));
     }
 

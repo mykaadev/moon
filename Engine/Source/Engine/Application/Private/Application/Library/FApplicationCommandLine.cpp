@@ -3,7 +3,6 @@
 #include "Application/Data/FApplicationDesc.h"
 #include "Application/Data/FLogSettings.h"
 #include "Application/MApplication.h"
-#include "Assets/Data/FAssetSettings.h"
 #include "Assets/MAssetRegistry.h"
 #include "DeveloperTools/Library/FScriptedClicks.h"
 #include "FileSystem/Library/FFileSystem.h"
@@ -136,10 +135,6 @@ TResult<void> FApplicationCommandLine::ApplyGolden(FApplicationDesc& Desc, const
     Desc.ExitAfterFrames = Desc.Golden->Frames;
     Desc.WindowWidth = Desc.Golden->Width;
     Desc.WindowHeight = Desc.Golden->Height;
-
-    // Golden-image tests read the sources, so the pixels never depend on what a machine has cooked. A test of
-    // cooked data turns it on again with its own arguments
-    Desc.CommandLine.AddArguments(FString::Format("-{}=false", FAssetSettings::ReadCookedName));
     Desc.CommandLine.AddArguments(Desc.Golden->Arguments);
     const TOptional<FString> Output = CommandLine.GetValue("GoldenOutput");
     Desc.GoldenOutputDirectory = Output.IsSet() ? Output.GetValue() : FFileSystem::GetTempDirectory();

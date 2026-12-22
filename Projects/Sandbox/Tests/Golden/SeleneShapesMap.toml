@@ -4,7 +4,7 @@ Scene = "75230036-1c70-528e-a9d6-11a41fecbb30"
 Frames = 60
 Width = 640
 Height = 360
-Arguments = "-assets.ReadCooked=true -r.LodError=0"
+Arguments = "-r.LodError=0"
 Exec = "camera Map"
 Tolerance = 6
 MaxDifferentPercent = 0.5

@@ -102,7 +102,7 @@ The CPU and the GPU work at the same time, and the slower one sets the frame rat
 
 - Type `show complexity`. Where many transparent things overlap, use fewer.
 - Type `show lod`. Give detailed meshes [levels of detail](Rendering3D.md).
-- Turn on [Selene](Selene.md) for meshes with many thousands of triangles.
+- Keep [Selene](Selene.md) on for meshes with many thousands of triangles. New meshes have it on.
 - Turn off `bCastShadows` on small objects, and decrease `Shadows.Distance` or `Shadows.Resolution`. See [Shadows](Shadows.md).
 - Type `show lights.cells`. Where it is orange or red, use fewer lamps, or shorter ranges.
 - If `GPU.AntiAliasing` is wide on a slow computer, turn off `r.AntiAliasing`. See [Smooth Edges](AntiAliasing.md).

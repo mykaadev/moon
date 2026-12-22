@@ -45,6 +45,9 @@ public: // Functions
     /** The ids that Release forgot since the last call, handed over once */
     [[nodiscard]] TArray<FAssetId> TakeRemoved();
 
+    /** The meshes with Selene on that were read without clusters since the last call, handed over once */
+    [[nodiscard]] TArray<FAssetId> TakeUncut();
+
     /** Hands over the mesh Id's images once; unset while being read or when the read failed */
     [[nodiscard]] TOptional<TArray<FImage>> TakeImages(FAssetId Id);
 
@@ -148,6 +151,9 @@ private: // Variables
 
     /** The ids made in code that were removed, until they are taken */
     TArray<FAssetId> Removed;
+
+    /** The meshes with Selene on whose clusters are not cooked, until they are taken */
+    TArray<FAssetId> Uncut;
 
     /** How many times a mesh got new data */
     uint32 MeshReads = 0;

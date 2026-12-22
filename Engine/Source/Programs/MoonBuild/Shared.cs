@@ -77,7 +77,7 @@ static class Shared
         {
             Directory.Delete(Cooked, true);
         }
-        if (!Files.Find($"{Project}/Content", ".asset").Any(HasSelene))
+        if (!Files.Find($"{Project}/Content", ".asset").Any(IsCut))
         {
             return "";
         }
@@ -99,18 +99,17 @@ static class Shared
         return Started.ExitCode == 0 ? "" : throw new BuildException($"{Text}\nerror: The meshes with Selene cannot be prepared.");
     }
 
-    /** True when the head of the asset file at Name turns Selene on */
-    static bool HasSelene(string Name)
+    /** True when the asset file at Name is a mesh, and its head does not turn Selene off */
+    static bool IsCut(string Name)
     {
         using StreamReader Reader = new(Name, System.Text.Encoding.Latin1);
+        bool bMesh = false, bSelene = true;
         while (Reader.ReadLine() is string Line && !Line.StartsWith("#~ data"))
         {
-            if (Line.Replace(" ", "") == "bSelene=true")
-            {
-                return true;
-            }
+            bMesh |= Line.Replace(" ", "") == "Type=\"Mesh\"";
+            bSelene &= Line.Replace(" ", "") != "bSelene=false";
         }
-        return false;
+        return bMesh && bSelene;
     }
 
     static string GetSize(long Bytes) => FormattableString.Invariant($"{Bytes / 1048576.0:0.0} MB");

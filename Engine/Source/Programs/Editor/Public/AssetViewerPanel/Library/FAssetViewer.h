@@ -29,9 +29,6 @@ public: // Functions
     /** Writes Data.Meta's import settings into the shown asset's .meta file as an undoable change */
     [[nodiscard]] static TResult<FString> SaveImport(FAssetViewerData& Data, class MEditor& Editor);
 
-    /** Cooks those of Assets that are meshes with Selene on, one by one in the background, then shows each in clusters */
-    static void CookClusters(class MEditor& Editor, const TArray<FAssetId>& Assets);
-
     /** What looks wrong with the shown mesh's size and how to fix it */
     [[nodiscard]] static TOptional<FAssetSizeHintView> FindSizeHint(const FAssetViewerData& Data, class MEditor& Editor);
 

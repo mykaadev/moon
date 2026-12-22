@@ -4,7 +4,7 @@ Scene = "dedcf053-84ac-567a-98f3-a8c3d09b50c3"
 Frames = 60
 Width = 640
 Height = 360
-Arguments = "-assets.ReadCooked=true -r.LodError=0"
+Arguments = "-r.LodError=0"
 Exec = "show shadow.levels"
 Tolerance = 6
 MaxDifferentPercent = 0.5

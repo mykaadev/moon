@@ -66,9 +66,9 @@ script.expect --asset=Trial/CellCard --path=Scale --value=1000.0
 script.key Ctrl Z
 script.wait --frames=6
 script.expect --asset=Trial/CellCard --path=Scale --value=1.0
-# Selene turned on cuts the mesh into clusters in the background, and the mesh stays in the tab
+# A new mesh is cut into clusters in the background. Selene turned off draws it whole, and the mesh stays in the tab
 script.mouse --at=1755,497
 script.wait --frames=60
-script.expect --asset=Trial/CellCard --path=bSelene --value=true
+script.expect --asset=Trial/CellCard --path=bSelene --value=false
 folder.delete --folder=Content/Trial --force
 script.expect --asset=Trial/Tint --missing

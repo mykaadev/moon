@@ -7,6 +7,7 @@
 #include "Builds/UI/SShareGamePanel.h"
 #include "CommandBar/MCommandBarTool.h"
 #include "ContentBrowserPanel/UI/SContentBrowserPanel.h"
+#include "Cooking/MCookingTool.h"
 #include "DataEditor/MDataAssetEditor.h"
 #include "DebugDrawPanel/UI/SDebugDrawPanel.h"
 #include "DetailsPanel/UI/SDetailsPanel.h"
@@ -62,6 +63,7 @@ public: // Functions
         RegisterTool<MAutosaveTool>(Tools);
         RegisterTool<MAssetThumbnailsTool>(Tools);
         RegisterTool<MTasksTool>(Tools);
+        RegisterTool<MCookingTool>(Tools);
         RegisterTool<MBuildsTool>(Tools);
         RegisterTool<SShareGamePanel>(Tools);
         RegisterTool<SViewportPanel>(Tools);
