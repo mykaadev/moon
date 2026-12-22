@@ -43,6 +43,9 @@ static const float MovingShare = 0.1;
 // The least spread of a color's hue, as a share of that of its brightness
 static const float LeastHueSpread = 0.25;
 
+// The least spread of the cover: a few steps of the image that holds it, so that what is solid stays so after rounding
+static const float LeastCoverSpread = 0.002;
+
 // How much brighter or darker than its neighbors something thin is, as a share
 static const float ThinContrast = 0.05;
 
@@ -206,6 +209,7 @@ FAround LookAround(int2 Pixel, int2 Last)
 
     // On an edge between two grays, a faint tint must not count as another color
     Around.Spread.yz = max(Around.Spread.yz, Around.Spread.x * LeastHueSpread);
+    Around.Spread.w = max(Around.Spread.w, LeastCoverSpread);
     return Around;
 }
 
