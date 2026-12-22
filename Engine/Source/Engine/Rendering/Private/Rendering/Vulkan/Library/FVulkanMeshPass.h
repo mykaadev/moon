@@ -20,7 +20,13 @@ public: // Functions
     /** The pipeline that draws the meshes in the view Mode */
     [[nodiscard]] static EScenePipeline GetPipeline(ESceneViewMode Mode);
 
+    /** What the shaders of the meshes get while they draw for Pass, culled with Cull */
+    [[nodiscard]] static struct FMeshConstants MakeConstants(const FVulkanScenePass& Pass, const struct FCullConstants& Cull);
+
 private:
+    /** Draws the sky and the stars where no mesh is */
+    static void RecordSky(FVulkanScenePass& Pass);
+
     /** Records one pass of the meshes, MeshPass 0 or 1, the second drawn over the first */
     static void RecordPass(FVulkanScenePass& Pass, const struct FCullConstants& Cull, int32 MeshPass);
 };

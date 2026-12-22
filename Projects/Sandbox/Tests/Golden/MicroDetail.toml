@@ -1,0 +1,8 @@
+# Triangles smaller than a pixel, seen through the visibility buffer
+[Golden]
+Scene = "5f7a4dcd-8ba8-5650-b348-9391716c055c"
+Frames = 60
+Width = 640
+Height = 360
+Tolerance = 6
+MaxDifferentPercent = 0.5

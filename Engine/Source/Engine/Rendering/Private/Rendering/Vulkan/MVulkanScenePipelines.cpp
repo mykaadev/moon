@@ -62,6 +62,8 @@
 #include "Shaders/Stars.spv.h"
 #include "Shaders/Tonemap.layout.h"
 #include "Shaders/Tonemap.spv.h"
+#include "Shaders/Visibility.layout.h"
+#include "Shaders/Visibility.spv.h"
 
 #include <cstddef>
 
@@ -78,6 +80,8 @@ static_assert(FShaderLayout::Matches<FExposureState>(MeshLayout, "FExposure"));
 static_assert(FShaderLayout::Matches<FMeshConstants>(MeshLayout, "FMeshConstants"));
 static_assert(FShaderLayout::Matches<FGpuMaterial>(MeshLayout, "FMaterial"));
 static_assert(FShaderLayout::Matches<FBatchDraw>(MeshLayout, "FBatchDraw"));
+static_assert(FShaderLayout::Matches<FMeshConstants>(VisibilityLayout, "FMeshConstants"));
+static_assert(FShaderLayout::Matches<FMeshSource>(VisibilityLayout, "FMeshSource"));
 static_assert(FShaderLayout::Matches<MInstanceScene::FPrimitive>(CullLayout, "FPrimitive"));
 static_assert(FShaderLayout::Matches<MInstanceScene::FSection>(CullLayout, "FSection"));
 static_assert(FShaderLayout::Matches<FCullView>(CullLayout, "FCullView"));
@@ -363,6 +367,25 @@ void MVulkanScenePipelines::DescribeMeshes()
     Complexity.Vertex = "DebugVertexMain";
     Complexity.Blend = EBlend::Add;
     Complexity.bDepthTest = false;
+    FPipelineDesc& Overdraw = AddMesh(EScenePipeline::MeshOverdraw, "Meshes' overdraw", "FragmentDebug");
+    Overdraw.Vertex = "DebugVertexMain";
+    Overdraw.Blend = EBlend::Add;
+
+    const FShaderCode ShownCode = FShaderCode("Visibility", VisibilitySpirv);
+    FPipelineDesc& Visible = Add(EScenePipeline::Visible, "Visibility", ShownCode);
+    Visible.Fragment = "FragmentMain";
+    Visible.Input = EVertexInput::Position;
+    Visible.bSetsFaces = true;
+    FPipelineDesc& MaskedVisible = Add(EScenePipeline::MaskedVisible, "Cut-out visibility", ShownCode);
+    MaskedVisible.Vertex = "MaskedVertexMain";
+    MaskedVisible.Fragment = "MaskedMain";
+    MaskedVisible.Input = EVertexInput::Mesh;
+    Visible.Color = MaskedVisible.Color = ShownFormat;
+    Visible.Depth = MaskedVisible.Depth = DepthFormat;
+    AddResolve(EScenePipeline::Resolve, "Light of what is visible", "ResolveMain");
+    AddResolve(EScenePipeline::MovingResolve, "Light and movement of what is visible", "MovingResolveMain").Second =
+        VelocityFormat;
+    AddResolve(EScenePipeline::DebugResolve, "What is visible in a view mode", "DebugResolveMain");
 
     const FShaderCode ShadowCode = FShaderCode("Shadow", ShadowSpirv);
     FPipelineDesc& Shadow = Add(EScenePipeline::Shadow, "Shadows", ShadowCode);
@@ -433,6 +456,14 @@ FPipelineDesc& MVulkanScenePipelines::AddMesh(EScenePipeline Pipeline, const cha
     Desc.Input = EVertexInput::Mesh;
     Desc.Color = LightFormat;
     Desc.Depth = DepthFormat;
+    return Desc;
+}
+
+FPipelineDesc& MVulkanScenePipelines::AddResolve(EScenePipeline Pipeline, const char* Label, const char* Fragment)
+{
+    FPipelineDesc& Desc = AddFullScreen(Pipeline, Label, FShaderCode("Visibility", VisibilitySpirv), LightFormat);
+    Desc.Vertex = "ResolveVertexMain";
+    Desc.Fragment = Fragment;
     return Desc;
 }
 

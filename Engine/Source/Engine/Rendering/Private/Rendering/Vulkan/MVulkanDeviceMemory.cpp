@@ -261,14 +261,15 @@ void MVulkanDevice::AddTexture(FVulkanImage& Image)
         return;
     }
 
-    // A depth map goes only where it is read compared
+    // A depth map goes only where it is read compared, whole numbers only where they are read as such
     const bool bDepth = IsDepthFormat(Image.Format);
+    const bool bNumbers = IsNumberFormat(Image.Format);
     static constexpr VkImageLayout Layout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
     const VkDescriptorImageInfo ImageInfos[] = {
         VkDescriptorImageInfo(bDepth ? ShadowSampler : (Image.bSharpPixels ? SharpSampler : Sampler), Image.View, Layout),
         VkDescriptorImageInfo(Image.bSharpPixels ? SharpRepeatSampler : RepeatSampler, Image.View, Layout),
     };
-    const uint32 Bindings[] = {bDepth ? 2u : 0u, 1u};
+    const uint32 Bindings[] = {bNumbers ? 3u : (bDepth ? 2u : 0u), 1u};
     VkWriteDescriptorSet Writes[2];
     for (int32 Index = 0; Index < 2; ++Index)
     {
@@ -278,10 +279,11 @@ void MVulkanDevice::AddTexture(FVulkanImage& Image)
         Write.dstBinding = Bindings[Index];
         Write.dstArrayElement = Image.TextureIndex;
         Write.descriptorCount = 1;
-        Write.descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
+        Write.descriptorType =
+            bNumbers ? VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE : VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
         Write.pImageInfo = &ImageInfos[Index];
     }
-    vkUpdateDescriptorSets(Device, bDepth ? 1u : 2u, Writes, 0, nullptr);
+    vkUpdateDescriptorSets(Device, bDepth || bNumbers ? 1u : 2u, Writes, 0, nullptr);
 }
 
 void MVulkanDevice::ReleaseLater(TUniquePtr<FVulkanImage> Image)

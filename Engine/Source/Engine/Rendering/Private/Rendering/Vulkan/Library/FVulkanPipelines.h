@@ -52,6 +52,9 @@ struct FPipelineDesc final
     /** How a graphics pipeline writes its color */
     EBlend Blend = EBlend::None;
 
+    /** True when which faces are drawn is set as it draws; else both sides are */
+    bool bSetsFaces = false;
+
     /** True to draw the edges of the triangles instead of filling them */
     bool bWire = false;
 

@@ -1,0 +1,9 @@
+# One color for each triangle of the same meshes
+[Golden]
+Scene = "5f7a4dcd-8ba8-5650-b348-9391716c055c"
+Frames = 60
+Width = 640
+Height = 360
+Exec = "show triangles"
+Tolerance = 6
+MaxDifferentPercent = 0.5

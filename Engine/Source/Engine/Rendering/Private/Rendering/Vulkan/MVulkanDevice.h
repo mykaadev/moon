@@ -211,6 +211,9 @@ public: // Functions
     /** True when Format holds depth */
     [[nodiscard]] static bool IsDepthFormat(VkFormat Format);
 
+    /** True when Format holds whole numbers, which shaders read as they are and never blend */
+    [[nodiscard]] static bool IsNumberFormat(VkFormat Format);
+
     /** The part of an image of Format that views and barriers cover: its depth or its colors */
     [[nodiscard]] static VkImageAspectFlags GetAspect(VkFormat Format);
 

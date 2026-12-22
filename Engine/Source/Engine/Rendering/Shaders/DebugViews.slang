@@ -68,6 +68,12 @@ public static const uint DebugShadowPages = 20;
 // How far each pixel moved on the picture since last frame, as the ramp's colors
 public static const uint DebugVelocity = 21;
 
+// How often each pixel was drawn over, as the ramp's first color added up
+public static const uint DebugOverdraw = 23;
+
+// Each triangle in a color of its own
+public static const uint DebugTriangles = 24;
+
 // The cluster of a pixel whose mesh is drawn whole
 public static const uint NoCluster = 0xFFFFFFFFu;
 
@@ -101,6 +107,9 @@ public struct FDebugPixel
     // Its draw among the scene's, and the lasting number of its placed mesh
     public uint Draw;
     public uint Instance;
+
+    // The number of its triangle among all in the view, only in the view of triangles
+    public uint Triangle;
 
     // The mip level its texture reads; below 0 without a texture
     public float MipLevel;
@@ -185,9 +194,12 @@ public float3 DebugColor(uint Mode, FDebugPixel Pixel, float4 Ramp[8])
     case DebugWireframe:
         return float3(0.323, 0.366, 0.451);
     case DebugComplexity:
+    case DebugOverdraw:
         return Ramp[0].rgb;
     case DebugDraws:
         return HashColor(Pixel.Draw) * Pixel.Shade;
+    case DebugTriangles:
+        return HashColor(Pixel.Triangle) * Pixel.Shade;
     case DebugInstances:
         return HashColor(Pixel.Instance) * Pixel.Shade;
     case DebugMipLevels:

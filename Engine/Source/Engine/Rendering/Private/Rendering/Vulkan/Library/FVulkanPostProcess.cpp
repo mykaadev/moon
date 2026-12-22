@@ -261,6 +261,8 @@ ETonemapMode FVulkanPostProcess::GetTonemapMode(ESceneViewMode Mode)
     case ESceneViewMode::ClusterBlocks:
     case ESceneViewMode::Velocity:
     case ESceneViewMode::History:
+    case ESceneViewMode::Overdraw:
+    case ESceneViewMode::Triangles:
         return ETonemapMode::Display;
     }
     return ETonemapMode::Lit;

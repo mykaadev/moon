@@ -1,0 +1,9 @@
+[Object]
+Id = "639ed8e0-81ad-59f3-a7b3-36d5efb171e7"
+Name = "World Settings"
+Format = 1
+Folder = "Setup"
+
+[Components.SceneSettings]
+Background = "#9DB8D9FF"
+Notes = "900 rocks with a million triangles each, close behind each other. Most triangles that are drawn are about as large as a pixel, and most pixels are drawn over several times, which is what the visibility buffer is for."

@@ -73,6 +73,7 @@ The reports go into a new folder in `Saved/Benchmarks`.
 | `Selene/ClusterCulling` | Which clusters the engine skips and why, seen from the side |
 | `Selene/Clusters` | 24 cliffs of 130,000 triangles, with crates behind them |
 | `Selene/GiantRocks` | 64 large rocks with a million triangles each, with the camera between them. Keep `r.Selene` on here |
+| `Selene/MicroDetail` | 900 rocks with a million triangles each, close behind each other. Most triangles are about as large as a pixel |
 | `Selene/Shapes` | Open, mirrored, stretched and flat meshes in clusters |
 | `Selene/Shimmer` | Wires, a fence and small rocks, which flicker without smooth edges |
 | `Selene/SmallMeshes` | 10,000 boulders of 2,000 triangles |

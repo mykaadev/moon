@@ -30,6 +30,9 @@ struct FVulkanViewSlot final
     TUniquePtr<FVulkanBuffer> BatchDraws;
     TUniquePtr<FVulkanBuffer> Visible;
 
+    /** Where each batch's triangles are in GPU memory */
+    TUniquePtr<FVulkanBuffer> MeshSources;
+
     /** The views culling sees */
     TUniquePtr<FVulkanBuffer> CullViews;
 
@@ -206,6 +209,9 @@ struct FVulkanSceneImages final
     /** Scene light and depth */
     TUniquePtr<FVulkanImage> Light;
     TUniquePtr<FVulkanImage> Depth;
+
+    /** The visibility buffer: which triangle each pixel shows; made the first time a view needs it */
+    TUniquePtr<FVulkanImage> Shown;
 
     /** How far each pixel moved since last frame, in pixels; made the first time a view is smoothed */
     TUniquePtr<FVulkanImage> Velocity;

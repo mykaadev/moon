@@ -117,6 +117,9 @@ struct FDrawScene final
     /** True when meshes cut into clusters draw only the clusters in sight */
     bool bSelene = true;
 
+    /** True when each pixel's light is worked out once, after all meshes are drawn */
+    bool bVisibilityBuffer = true;
+
     /** True when edges are smoothed over frames */
     bool bAntiAliasing = true;
 

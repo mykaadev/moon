@@ -18,6 +18,7 @@ The column **See it** gives a [view](Views.md) to type in the console, a counter
 | Scene on the GPU | The CPU sends only the meshes that changed | A mesh that moves in each frame is sent in each frame | `show uploaded`, `Render.InstancesUploaded` |
 | Sprite batches | One draw call draws many sprites | Only sprites that follow each other in the draw order and have the same texture | `show draws`, `Render.SpriteBatches` |
 | Mip levels | A distant texture uses less memory bandwidth and does not flicker | One third more memory. Not for sprites | `show mips` |
+| [Visibility buffer](Renderer.md#how-a-pixel-gets-its-light) | The light of a pixel is worked out once, however many meshes lie on top of each other there | An extra pass that grows with the number of pixels. Slower for thousands of tiny meshes | `GPU.Meshes.Resolve`, `r.VisibilityBuffer` |
 | Light grid | A pixel tests only the lamps that reach its part of the view | Many lamps in one place are still slow. At most 4096 in a view, and 256 in one cell | `show lights.cells`, `Render.Lights.Dropped`, `Render.Lights.FullCells` |
 | No debug shapes in Shipping | A Shipping frame does not ask the subsystems for debug shapes | Shipping cannot show colliders or other debug shapes | `show colliders` outside Shipping |
 | [Smooth edges](AntiAliasing.md) over frames | Each pixel gets the quality of many samples for the price of one | An extra GPU pass that grows with the number of pixels. The first frames after a cut are not smooth | `show history`, `GPU.AntiAliasing`, `r.AntiAliasing` |

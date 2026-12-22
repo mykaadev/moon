@@ -148,7 +148,7 @@ FColor MRenderer::GetViewColor(FColor Color, const FDrawBatch& Batch) const
         // A batch is one GPU draw; where its indices start tells it from the frame's other batches
         return FRenderViews::GetHashColor(Batch.FirstIndex).WithAlpha(Color.A);
     }
-    if (ViewMode != ESceneViewMode::Complexity)
+    if (!FRenderViews::HasLayers(ViewMode))
     {
         return Color;
     }
@@ -161,7 +161,7 @@ FDrawBatch& MRenderer::GetBatch()
     const FViewportArea Area = GetViewport();
     TArray<FDrawBatch>& Batches = DrawList->Passes.Last().Batches;
     const uint32 NextIndex = static_cast<uint32>(DrawList->Indices.Num());
-    const bool bLayers = ViewMode == ESceneViewMode::Complexity;
+    const bool bLayers = FRenderViews::HasLayers(ViewMode);
     if (!Batches.IsEmpty())
     {
         FDrawBatch& Last = Batches.Last();

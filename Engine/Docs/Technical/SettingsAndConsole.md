@@ -205,6 +205,7 @@ ENGINE_RETURN_IF_ERROR(Settings);
 | `r.OcclusionCulling` | `true` | Do not draw meshes that other things hide |
 | `r.Selene` | `true` | Draw meshes with [clusters](Selene.md) cluster by cluster, skip those that do not show, and use simpler ones far away |
 | `r.MostClusters` | `1048576` | The most clusters that one view has room for, its shadows included. Meshes that do not fit draw whole |
+| `r.VisibilityBuffer` | `true` | Work out the light of each pixel once, after all meshes are drawn. See [Inside the Renderer](Renderer.md#how-a-pixel-gets-its-light) |
 | `r.ShadowCache` | `true` | Keep shadows from frame to frame |
 | `r.AntiAliasing` | `true` | [Smooth the edges](AntiAliasing.md) of 3D views with perspective |
 | `r.FastClouds` | `false` | Draw the clouds with fewer steps, for slower computers |

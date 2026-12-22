@@ -13,6 +13,10 @@ public Sampler2D WrappedTextures[];
 [[vk::binding(2, 0)]]
 public Sampler2DShadow DepthMaps[];
 
+// Every image that holds whole numbers, by its index among the textures
+[[vk::binding(3, 0)]]
+public Texture2D<uint4> NumberImages[];
+
 // A view's exposure, kept in GPU memory from frame to frame
 public struct FExposure
 {

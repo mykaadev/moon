@@ -1,0 +1,13 @@
+[Object]
+Id = "bd5be5ce-6a70-5229-8e46-127897aa9ec3"
+Name = "Rock Field"
+Format = 1
+
+[Components.Transform]
+Local.Location = [0.0, 0.0, 0.0]
+
+[Components.RockField]
+Side = 289
+Count = 900
+Size = 9000.0
+Scale = 0.7

@@ -17,6 +17,7 @@
 #include "Rendering/Vulkan/Library/FVulkanShadows.h"
 #include "Rendering/Vulkan/Library/FVulkanShapes.h"
 #include "Rendering/Vulkan/Library/FVulkanSky.h"
+#include "Rendering/Vulkan/Library/FVulkanVisibility.h"
 #include "Rendering/Vulkan/MGpuZone.h"
 #include "Rendering/Vulkan/MVulkanDevice.h"
 #include "Rendering/Vulkan/MVulkanFrames.h"
@@ -252,6 +253,7 @@ void MVulkanScene::RecordLit(FVulkanScenePass& Pass, MInstanceScene& Instances)
 {
     const FDrawScene& Scene = *Pass.Scene;
     FVulkanAntiAliasing::Plan(Pass, Instances);
+    FVulkanVisibility::Reserve(Pass);
     const FVulkanShadowFrame Shadows = FVulkanShadows::Plan(Pass, Instances);
     Pass.ShadowLevels = Shadows.LevelCount;
     Pass.SectionCount = Instances.GetSections().Num();

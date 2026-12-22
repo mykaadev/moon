@@ -213,6 +213,12 @@ void FRenderViews::RegisterViews(MRegistries& Registries)
     History.Labels = HistoryLabels;
     AddMode(Registries, MoveTemp(History));
 
+    FRenderViewDesc Overdraw("overdraw", "Overdraw", ESceneViewMode::Overdraw);
+    Overdraw.Ramp = ComplexityRamp;
+    AddMode(Registries, MoveTemp(Overdraw));
+
+    AddMode(Registries, FRenderViewDesc("triangles", "Triangles", ESceneViewMode::Triangles));
+
     MDebugCategories& Categories = Registries.GetRegistry<MDebugCategories>();
     Categories.Register(
         FDebugCategory(FName::FromRuntime(ProbeCategory), "Brightness Probe", "Light", FColor::FromHex(0xE6D04A)));
@@ -253,7 +259,7 @@ TArray<FDebugLegendEntry> FRenderViews::GetLegend(const FRenderViewDesc& Mode)
             Legend.Add(FDebugLegendEntry(GetFalseColor(Stop), GetStopLabel(Stop)));
         }
     }
-    if (Mode.Output == ESceneViewMode::Complexity)
+    if (HasLayers(Mode.Output))
     {
         const TArrayView<const int32> AllLayers(ComplexityLegendLayers);
         for (const int32 Layers : AllLayers)
@@ -453,9 +459,14 @@ bool FRenderViews::HasSceneLight(ESceneViewMode Mode)
         || Mode == ESceneViewMode::ExposureFalseColor || Mode == ESceneViewMode::History;
 }
 
+bool FRenderViews::HasLayers(ESceneViewMode Mode)
+{
+    return Mode == ESceneViewMode::Complexity || Mode == ESceneViewMode::Overdraw;
+}
+
 FColor FRenderViews::GetBackground(ESceneViewMode Mode, FColor Usual)
 {
-    return Mode == ESceneViewMode::Complexity ? FColor::Black() : Usual;
+    return HasLayers(Mode) ? FColor::Black() : Usual;
 }
 
 FColor FRenderViews::GetComplexityColor(int32 Layers)

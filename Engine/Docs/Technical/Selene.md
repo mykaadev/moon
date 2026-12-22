@@ -61,7 +61,7 @@ If the model file has levels made by hand, such as `Rock_LOD1`, Selene uses its 
 
 Measured with the scenes of the [Sandbox](../../../Projects/Sandbox/README.md), at 1280 x 720 on an RTX 3050 Laptop, in a Development build. The columns show the same mesh with `r.Selene` off, with clusters but always the full detail (`r.LodError 0`), and with clusters that get simpler (the default).
 
-"Culling" is the time to find what shows. Nothing moves in these scenes, so their [shadows](Shadows.md#what-costs-time) are not drawn again and take under 0.1 ms. The graphics chip runs slower when it has little to do, so times near 1 ms change by up to a quarter from run to run.
+"Culling" is the time to find what shows. Nothing moves in these scenes, so their [shadows](Shadows.md#what-costs-time) are not drawn again and take under 0.1 ms. The graphics chip runs slower when it has little to do, so times near 1 ms change by up to a quarter from run to run. These tables are older than the [visibility buffer](Renderer.md#how-a-pixel-gets-its-light), which has its own.
 
 **`Selene/Clusters`**: 24 cliffs of 130,000 triangles, close to the camera and in front of each other.
 

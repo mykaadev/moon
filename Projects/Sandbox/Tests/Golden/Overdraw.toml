@@ -1,0 +1,9 @@
+# How often each pixel is drawn. Few shapes overlap here: where many do, the count depends on which the GPU draws first
+[Golden]
+Scene = "75230036-1c70-528e-a9d6-11a41fecbb30"
+Frames = 60
+Width = 640
+Height = 360
+Exec = "show overdraw"
+Tolerance = 6
+MaxDifferentPercent = 0.5

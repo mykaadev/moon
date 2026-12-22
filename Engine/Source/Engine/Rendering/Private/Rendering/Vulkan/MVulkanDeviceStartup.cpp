@@ -20,6 +20,9 @@ static constexpr VkBool32 VkPhysicalDeviceFeatures::* NeededFeatures[] = {
     &VkPhysicalDeviceFeatures::drawIndirectFirstInstance,
     &VkPhysicalDeviceFeatures::fillModeNonSolid,
     &VkPhysicalDeviceFeatures::samplerAnisotropy,
+
+    // Fragment shaders may ask for the number of their triangle only with it
+    &VkPhysicalDeviceFeatures::geometryShader,
     &VkPhysicalDeviceFeatures::textureCompressionBC,
     &VkPhysicalDeviceFeatures::shaderInt64,
     &VkPhysicalDeviceFeatures::shaderClipDistance,
@@ -359,16 +362,17 @@ TResult<void> MVulkanDevice::CreateTextureArray()
     // One array of every texture, filled as textures load; unfilled places are never read
     static constexpr VkDescriptorBindingFlags Flags = VK_DESCRIPTOR_BINDING_PARTIALLY_BOUND_BIT
         | VK_DESCRIPTOR_BINDING_UPDATE_AFTER_BIND_BIT | VK_DESCRIPTOR_BINDING_UPDATE_UNUSED_WHILE_PENDING_BIT;
-    const VkDescriptorBindingFlags BindingFlags[] = {Flags, Flags, Flags};
+    const VkDescriptorBindingFlags BindingFlags[] = {Flags, Flags, Flags, Flags};
     VkDescriptorSetLayoutBindingFlagsCreateInfo FlagsInfo;
     FlagsInfo.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_BINDING_FLAGS_CREATE_INFO;
-    FlagsInfo.bindingCount = 3;
+    FlagsInfo.bindingCount = 4;
     FlagsInfo.pBindingFlags = BindingFlags;
-    VkDescriptorSetLayoutBinding Bindings[3];
-    for (uint32 Index = 0; Index < 3; ++Index)
+    VkDescriptorSetLayoutBinding Bindings[4];
+    for (uint32 Index = 0; Index < 4; ++Index)
     {
         Bindings[Index].binding = Index;
-        Bindings[Index].descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
+        Bindings[Index].descriptorType =
+            Index == 3 ? VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE : VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
         Bindings[Index].descriptorCount = MaxTextures;
         Bindings[Index].stageFlags = VK_SHADER_STAGE_ALL;
     }
@@ -376,20 +380,22 @@ TResult<void> MVulkanDevice::CreateTextureArray()
     LayoutInfo.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_CREATE_INFO;
     LayoutInfo.pNext = &FlagsInfo;
     LayoutInfo.flags = VK_DESCRIPTOR_SET_LAYOUT_CREATE_UPDATE_AFTER_BIND_POOL_BIT;
-    LayoutInfo.bindingCount = 3;
+    LayoutInfo.bindingCount = 4;
     LayoutInfo.pBindings = Bindings;
     if (vkCreateDescriptorSetLayout(Device, &LayoutInfo, nullptr, &TextureLayout) != VK_SUCCESS)
     {
         return MakeError("Cannot create the texture array's layout.");
     }
-    const VkDescriptorPoolSize PoolSize =
-        VkDescriptorPoolSize(VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, MaxTextures * 3);
+    const VkDescriptorPoolSize PoolSizes[] = {
+        VkDescriptorPoolSize(VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, MaxTextures * 3),
+        VkDescriptorPoolSize(VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE, MaxTextures),
+    };
     VkDescriptorPoolCreateInfo PoolInfo;
     PoolInfo.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO;
     PoolInfo.flags = VK_DESCRIPTOR_POOL_CREATE_UPDATE_AFTER_BIND_BIT;
     PoolInfo.maxSets = 1;
-    PoolInfo.poolSizeCount = 1;
-    PoolInfo.pPoolSizes = &PoolSize;
+    PoolInfo.poolSizeCount = 2;
+    PoolInfo.pPoolSizes = PoolSizes;
     if (vkCreateDescriptorPool(Device, &PoolInfo, nullptr, &TexturePool) != VK_SUCCESS)
     {
         return MakeError("Cannot create the texture array's pool.");

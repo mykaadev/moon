@@ -30,7 +30,7 @@ A Shipping build has no view modes.
 |---|---|
 | Why is this too dark or too bright? | `exposure`, `probe` |
 | Why does this shadow look bad? | `shadow.levels`, `shadow.pages` |
-| Why is the frame slow? | `complexity`, `draws`, `lod`, `occlusion` |
+| Why is the frame slow? | `complexity`, `overdraw`, `triangles`, `draws`, `lod`, `occlusion` |
 | Does this mesh draw in clusters, and which of them does the engine skip? | `clusters`, `clusterblocks`, `clustercull` |
 | How exact is the shape of this far mesh? | `lod`, `loderror` |
 | Is this texture too large? | `mips`, `textures` |
@@ -81,6 +81,14 @@ Aim for green on the thing that the player must look at.
 ![Rows of crates and walls: the far ones bright yellow, the near floor dark red](../Images/ViewComplexity.jpg)
 
 Large yellow or white areas are slow. Look for many sprites or meshes on top of each other.
+
+## Overdraw
+
+`show overdraw` counts how many times the GPU works on each pixel for the meshes alone, with the colors of [Complexity](#complexity). A nearer mesh that is drawn first hides the ones behind it, so they add nothing.
+
+## Triangles
+
+`show triangles` gives one color to each triangle. When you see only noise, the triangles are smaller than a pixel. Then the mesh has more detail than the picture can show. See [Selene](Selene.md#how-detail-changes-with-distance).
 
 ## Levels of Detail
 

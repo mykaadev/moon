@@ -98,6 +98,12 @@ enum class ESceneViewMode : uint8
 
     /** How much of the frames before each pixel kept when its edges were smoothed */
     History,
+
+    /** Each time a pixel was drawn over adds one step of red */
+    Overdraw,
+
+    /** Each triangle in a color of its own */
+    Triangles,
 };
 
 // The scene's light at one pixel of a view, read back from the GPU

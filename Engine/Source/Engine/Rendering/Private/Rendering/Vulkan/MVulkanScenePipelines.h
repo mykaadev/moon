@@ -27,10 +27,20 @@ enum class EScenePipeline : uint8
     /** Shadow pages copied out of the tiles that casters are drawn into */
     ShadowCopy,
 
-    /** Meshes in a debug view mode, their edges, and their layers added up */
+    /** Which triangle each pixel shows, and the same for meshes that cut out pixels by their texture */
+    Visible,
+    MaskedVisible,
+
+    /** The light of what each pixel shows, the same with how far it moved, and a debug view mode */
+    Resolve,
+    MovingResolve,
+    DebugResolve,
+
+    /** Meshes in a debug view mode, their edges, their layers added up, and how often a pixel was drawn over */
     MeshDebug,
     MeshWire,
     MeshComplexity,
+    MeshOverdraw,
 
     /** The scene's light tonemapped over the target, or into an image for the post processes */
     Tonemap,
@@ -149,6 +159,9 @@ public: // Functions
     /** The format of how far each pixel moved, in pixels */
     static constexpr VkFormat VelocityFormat = VK_FORMAT_R16G16_SFLOAT;
 
+    /** The format of the visibility buffer: a visible section and a triangle */
+    static constexpr VkFormat ShownFormat = VK_FORMAT_R32G32_UINT;
+
     /** The format of the marks of pixels that show something thin */
     static constexpr VkFormat ThinMarkFormat = VK_FORMAT_R8_UNORM;
 
@@ -217,6 +230,9 @@ private: // Functions
 
     /** The same for lit meshes drawn with the entry point Fragment of the mesh shader */
     FPipelineDesc& AddMesh(EScenePipeline Pipeline, const char* Label, const char* Fragment);
+
+    /** The same for a pipeline that lights what the visibility buffer shows, from the entry Fragment */
+    FPipelineDesc& AddResolve(EScenePipeline Pipeline, const char* Label, const char* Fragment);
 
     /** The same for a pipeline whose shader makes its own vertices, drawn into Color */
     FPipelineDesc& AddFullScreen(

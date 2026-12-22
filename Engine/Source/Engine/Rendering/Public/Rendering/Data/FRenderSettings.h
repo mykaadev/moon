@@ -38,6 +38,10 @@ struct FRenderSettings final
     MPROPERTY(Setting, Tooltip("The most pixels a simpler level of detail may stray from the full mesh on screen; 0 draws only full meshes"))
     float LodError = 1.0f;
 
+    /** True when each pixel's light is worked out once, after all meshes are drawn */
+    MPROPERTY(Setting, Tooltip("Draw which triangle each pixel shows first, then work out each pixel's light once; false lights every triangle as it is drawn"))
+    bool bVisibilityBuffer = true;
+
     /** True when the edges of 3D views with perspective are smoothed over frames */
     MPROPERTY(Setting, Tooltip("Smooth the edges of 3D views with perspective, by blending each frame into the ones before"))
     bool bAntiAliasing = true;

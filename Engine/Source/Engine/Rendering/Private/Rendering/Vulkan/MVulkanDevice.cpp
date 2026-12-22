@@ -111,6 +111,11 @@ bool MVulkanDevice::IsDepthFormat(VkFormat Format)
         || Format == VK_FORMAT_D32_SFLOAT_S8_UINT;
 }
 
+bool MVulkanDevice::IsNumberFormat(VkFormat Format)
+{
+    return Format == VK_FORMAT_R32_UINT || Format == VK_FORMAT_R32G32_UINT;
+}
+
 VkImageAspectFlags MVulkanDevice::GetAspect(VkFormat Format)
 {
     return IsDepthFormat(Format) ? VK_IMAGE_ASPECT_DEPTH_BIT : VK_IMAGE_ASPECT_COLOR_BIT;

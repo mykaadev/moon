@@ -411,7 +411,9 @@ struct FMeshConstants final
 
     /** 2 while drawing what occlusion culling's second pass found, else 0 or 1 */
     uint32 Pass = 0;
-    uint32 Unused = 0;
+
+    /** The visibility buffer's place among the textures, for the pass that works out the light */
+    uint32 Shown = 0;
 
     /** Where each batch's FBatchDraw is */
     VkDeviceAddress Batches = 0;
@@ -421,6 +423,26 @@ struct FMeshConstants final
 
     /** Where the primitives sent this frame are as they were before it */
     VkDeviceAddress LastPrimitives = 0;
+
+    /** Where each batch's FMeshSource is */
+    VkDeviceAddress Sources = 0;
+};
+
+// Where one batch's triangles are in GPU memory, for the shaders that find a triangle by its number
+struct FMeshSource final
+{
+    /** Its page's indices */
+    VkDeviceAddress Indices = 0;
+
+    /** The positions and the other attributes of its mesh's first vertex, with the rest after them */
+    VkDeviceAddress Positions = 0;
+    VkDeviceAddress Attributes = 0;
+
+    /** Its first index in the page */
+    uint32 FirstIndex = 0;
+
+    /** 1 when its material shows both sides of each triangle */
+    uint32 TwoSided = 0;
 };
 
 // What the shadow shader gets

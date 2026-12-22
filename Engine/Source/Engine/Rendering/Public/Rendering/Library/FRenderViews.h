@@ -44,7 +44,10 @@ public: // Functions
     /** True when a view in Mode holds the scene's light that the probe reads */
     [[nodiscard]] static bool HasSceneLight(ESceneViewMode Mode);
 
-    /** What a view in Mode is cleared to: black in Complexity, otherwise Usual */
+    /** True when a view in Mode adds up what is drawn over each pixel */
+    [[nodiscard]] static bool HasLayers(ESceneViewMode Mode);
+
+    /** What a view in Mode is cleared to: black where layers add up, otherwise Usual */
     [[nodiscard]] static FColor GetBackground(ESceneViewMode Mode, FColor Usual);
 
     /** The false-color ramp's color for Stop, in whole stops from middle gray */

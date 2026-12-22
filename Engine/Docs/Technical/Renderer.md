@@ -52,7 +52,8 @@ The CPU can prepare one frame while the GPU draws the one before it.
 | Culling | `GPU.Culling` | The list of meshes to draw |
 | Shadows | `GPU.Shadows` | The pages of the shadow map that changed or came into view |
 | Clouds' shadow | `GPU.CloudShadow` | How much light the clouds let through. Only made again after a change |
-| Meshes | `GPU.Meshes` | The light of each pixel, the depth, and how far the meshes that moved did so |
+| Meshes | `GPU.Meshes` | Which triangle each pixel shows, and the depth |
+| Light | `GPU.Meshes.Resolve` | The light of each pixel, and how far the meshes that moved did so |
 | Sky | `GPU.Sky`, `GPU.Stars` | The sky, where no mesh is, and the stars over it |
 | Clouds | `GPU.Clouds` | The clouds, in an image of half the size. See [Clouds](Clouds.md) |
 | Fog | `GPU.Fog`, `GPU.LightShafts` | Haze, fog, beams of sunlight and the clouds over the picture. See [Fog and haze](Fog.md) |
@@ -92,6 +93,33 @@ Occlusion culling then skips the meshes that are behind other meshes. It works i
 3. It tests all other meshes against the pyramid, and draws the ones that are visible.
 
 A mesh with [Selene](Selene.md) on is culled in small parts, its clusters, with the same tests. Two more compute shaders do this after `Cull`: `BlockCull` tests blocks of 64 clusters, and `ClusterCull` the clusters of the blocks that are left.
+
+## How a pixel gets its light
+
+Meshes are drawn in two steps:
+
+1. `Visibility.slang` draws the triangles into the **visibility buffer**. Each pixel keeps only two numbers: which section it shows, and which triangle of it.
+2. One pass over the picture reads those numbers. For each pixel it finds the three corners of the triangle, then the texture coordinates, the material and the light.
+
+So the light of a pixel is worked out once, however many meshes were drawn on top of each other there. `MeshSurface.slang` holds the material and the light, and does not know how a pixel was found.
+
+`r.VisibilityBuffer` turns it off. The engine then works out the light while it draws each triangle, also where a nearer one covers it later. Wireframe, Complexity and Overdraw always draw that way, because they show the drawing itself.
+
+The whole frame on the GPU, in milliseconds, with scenes of the [Sandbox](../../../Projects/Sandbox/README.md) on an RTX 3050 Laptop. Each number is the middle one of three runs:
+
+| Scene | 1280 x 720, off | On | 1920 x 1080, off | On |
+| --- | --- | --- | --- | --- |
+| `MicroDetail`: triangles smaller than a pixel | 3.08 | **2.00** | 5.53 | **3.65** |
+| `MovingCasters` | 2.60 | **1.75** | | |
+| `GiantRocks` | 1.52 | **1.18** | | |
+| `Clusters` | 1.38 | **1.26** | 2.38 | **2.19** |
+| `CrateField` | 1.53 | **1.43** | 2.77 | **2.56** |
+| `LightField` | 1.22 | **1.14** | | |
+| `TurningSun` | 2.36 | **2.27** | | |
+| `OcclusionWall` | **1.04** | 1.08 | | |
+| `SmallMeshes`: 10,000 tiny meshes | **1.37** | 1.44 | **1.91** | 2.18 |
+
+The second pass costs 0.3 to 0.5 ms at 1280 x 720, and 0.7 to 1.0 ms at 1920 x 1080. The other scenes win it back, because less light is worked out twice. The last two do not, so compare both ways in a scene of your own. `GPU.Meshes.Resolve` is the time of this pass.
 
 ## How point and spot lights work
 

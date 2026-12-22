@@ -3,6 +3,7 @@
 #include "Rendering/Vulkan/FVulkanBarriers.h"
 #include "Rendering/Vulkan/Library/FVulkanClusters.h"
 #include "Rendering/Vulkan/Library/FVulkanPipelines.h"
+#include "Rendering/Vulkan/Library/FVulkanVisibility.h"
 #include "Rendering/Vulkan/MVulkanAssetStore.h"
 #include "Rendering/Vulkan/MVulkanDevice.h"
 #include "Rendering/Vulkan/MVulkanFrames.h"
@@ -95,6 +96,7 @@ TArray<MInstanceScene::FBatch> FVulkanSceneDraws::WriteDraws(
     }
     Device.FlushBuffer(*InFlight.DrawCommands);
     Device.FlushBuffer(*InFlight.BatchDraws);
+    FVulkanVisibility::WriteSources(Pass, All);
     return Batches;
 }
 
@@ -136,7 +138,7 @@ void FVulkanSceneDraws::DrawBatches(FVulkanScenePass& Pass, int32 FirstCommand, 
             vkCmdSetCullMode(Commands, bTwoSided ? VK_CULL_MODE_NONE : VK_CULL_MODE_BACK_BIT);
             vkCmdSetFrontFace(Commands, bMirrored ? VK_FRONT_FACE_CLOCKWISE : VK_FRONT_FACE_COUNTER_CLOCKWISE);
         }
-        const bool bPositions = RunPipeline == EScenePipeline::Shadow;
+        const bool bPositions = RunPipeline == EScenePipeline::Shadow || RunPipeline == EScenePipeline::Visible;
         const FMeshPage& Page = Pass.Meshes->GetMeshPage(First.Run.Page);
         const VkBuffer Streams[] = {Page.Positions->Buffer, Page.Attributes->Buffer};
         vkCmdBindVertexBuffers(Commands, 0, bPositions ? 1 : 2, Streams, Offsets);
@@ -232,6 +234,10 @@ EScenePipeline FVulkanSceneDraws::GetRunPipeline(EScenePipeline Pipeline, bool b
     if (bMasked && Pipeline == EScenePipeline::Shadow)
     {
         return EScenePipeline::MaskedShadow;
+    }
+    if (bMasked && Pipeline == EScenePipeline::Visible)
+    {
+        return EScenePipeline::MaskedVisible;
     }
     if (bMasked && Pipeline == EScenePipeline::Mesh)
     {

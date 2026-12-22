@@ -61,7 +61,7 @@ TResult<VkPipeline> FVulkanPipelines::CreateGraphics(
         VK_DYNAMIC_STATE_VIEWPORT, VK_DYNAMIC_STATE_SCISSOR, VK_DYNAMIC_STATE_CULL_MODE, VK_DYNAMIC_STATE_FRONT_FACE};
     VkPipelineDynamicStateCreateInfo Dynamic;
     Dynamic.sType = VK_STRUCTURE_TYPE_PIPELINE_DYNAMIC_STATE_CREATE_INFO;
-    Dynamic.dynamicStateCount = Desc.Input == EVertexInput::Mesh ? 4u : 2u;
+    Dynamic.dynamicStateCount = Desc.bSetsFaces || Desc.Input == EVertexInput::Mesh ? 4u : 2u;
     Dynamic.pDynamicStates = DynamicStates;
     VkPipelineRenderingCreateInfo RenderingInfo;
     RenderingInfo.sType = VK_STRUCTURE_TYPE_PIPELINE_RENDERING_CREATE_INFO;
