@@ -122,6 +122,35 @@ void FTrace::EndZone()
     Current.Zones.Add(Zone);
 }
 
+void FTrace::AddParts(uint64 StartNanoseconds, TArrayView<const FTracePart> Parts)
+{
+    if (!bIsRecording || !IsChannelOn(ETraceChannel::Cpu))
+    {
+        return;
+    }
+
+    // Where the next part of each depth begins, and where it ends at the latest: with the part that it is in
+    uint64 Starts[MaxDepth + 1];
+    uint64 Ends[MaxDepth + 1];
+    Starts[0] = StartNanoseconds;
+    Ends[0] = Now();
+    const MScopeLock Lock(Mutex);
+    for (const FTracePart& Part : Parts)
+    {
+        ENGINE_CHECKF(Part.Depth >= 0 && Part.Depth < MaxDepth, "The trace part {} has the depth {}.", Part.Name, Part.Depth);
+        FTraceZone Zone;
+        Zone.Name = Part.Name;
+        Zone.StartNanoseconds = Starts[Part.Depth];
+        Zone.EndNanoseconds = FMath::Min(Zone.StartNanoseconds + static_cast<uint64>(static_cast<double>(FMath::Max(Part.Milliseconds, 0.0f)) * 1.0e6), Ends[Part.Depth]);
+        Zone.Depth = OpenCount + Part.Depth;
+        Zone.Thread = GetThreadNumber();
+        Starts[Part.Depth] = Zone.EndNanoseconds;
+        Starts[Part.Depth + 1] = Zone.StartNanoseconds;
+        Ends[Part.Depth + 1] = Zone.EndNanoseconds;
+        Current.Zones.Add(Zone);
+    }
+}
+
 void FTrace::AddGpuZone(uint64 FrameIndex, const char* Name, uint64 StartNanoseconds, uint64 EndNanoseconds, int32 Depth)
 {
     if (!bIsRecording || !IsChannelOn(ETraceChannel::Gpu))

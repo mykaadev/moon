@@ -53,7 +53,7 @@ The column **See it** gives a [view](Views.md) to type in the console, a counter
 
 | Method | Benefit | Cost or limit | See it |
 | --- | --- | --- | --- |
-| Worker threads | The physics of one step uses many cores | Your code cannot run at that time | The worker rows in Insights |
+| Worker threads | A step with many awake bodies and contacts uses many cores. A small step runs on one, because waiting for the others takes longer | Your code cannot run at that time | `Physics3D.AwakeBodies`, `Physics3D.AwakeContacts` |
 | Sleep | Bodies at rest cost almost nothing | A touch wakes a body | `Physics2D.AwakeBodies`, `Physics3D.AwakeBodies` |
 | Shared shapes | All copies of a mesh use one collision shape | | `show colliders` |
 | Fixed steps | Physics can run less often than the picture. The engine blends between steps | A high step rate costs more in each frame | `p.FixedStepRate` |

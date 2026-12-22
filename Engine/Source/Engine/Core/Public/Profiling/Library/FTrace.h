@@ -27,6 +27,10 @@ public: // Functions
     /** Ends the zone that this thread started last */
     static void EndZone();
 
+    /** Adds a zone for each of Parts inside the open zone of this thread. The first begins at StartNanoseconds, each other
+     * one where the part before it of its depth ended */
+    static void AddParts(uint64 StartNanoseconds, TArrayView<const FTracePart> Parts);
+
     /** Adds a zone that the GPU ran to the frame FrameIndex */
     static void AddGpuZone(uint64 FrameIndex, const char* Name, uint64 StartNanoseconds, uint64 EndNanoseconds, int32 Depth);
 

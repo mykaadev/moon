@@ -118,6 +118,9 @@ public: // Functions
     /** How many substeps each step takes: more is steadier for stacks and fast bodies, and costs more */
     static constexpr int32 SubStepCount = 4;
 
+    /** From how many awake bodies and contacts on a step is split. For fewer, waiting for the workers takes longer than the step */
+    static constexpr int32 WorkToSplit = 1500;
+
 private: // Types
     /** The collision of the meshes and the heights of the images that colliders use */
     class MCollisions;
@@ -252,8 +255,11 @@ private: // Types
     };
 
 private: // Functions
-    /** Makes the Box3D world, which splits its step over Jobs when they have workers */
+    /** Makes the Box3D world, which can split its step over Jobs when they have workers */
     void MakePhysicsWorld();
+
+    /** Steps the Box3D world, on the workers when there is enough to do */
+    void StepPhysicsWorld(float FixedDeltaTime);
 
     /** Makes, changes and removes bodies to follow entities; StepTime is 0 when no step comes */
     void TakeFromEntities(MWorld& World, float StepTime);
@@ -425,6 +431,9 @@ private: // Variables
 
     /** Box3D's tasks of the current step, until Box3D finishes them */
     TArray<TUniquePtr<struct FJobHandle>> Tasks;
+
+    /** True while Box3D's tasks go to the workers; else each runs at once */
+    bool bSplitsStep = false;
 
     /** The physics world, as a stored id */
     uint32 WorldId = 0;

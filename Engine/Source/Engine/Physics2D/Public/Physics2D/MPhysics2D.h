@@ -55,6 +55,9 @@ public: // Functions
     /** How many substeps each step takes: more is steadier for stacks and fast bodies, and costs more */
     static constexpr int32 SubStepCount = 4;
 
+    /** From how many awake bodies and contacts on a step is split. For fewer, waiting for the workers takes longer than the step */
+    static constexpr int32 WorkToSplit = 4000;
+
 private: // Types
     /** A body, and what the physics last took from its entity or wrote into it */
     struct FBody
@@ -94,8 +97,11 @@ private: // Types
     };
 
 private: // Functions
-    /** Makes the Box2D world, which splits its step over Jobs when they have workers */
+    /** Makes the Box2D world, which can split its step over Jobs when they have workers */
     void MakePhysicsWorld();
+
+    /** Steps the Box2D world, on the workers when there is enough to do */
+    void StepPhysicsWorld(float FixedDeltaTime);
 
     /** Makes, changes and removes the bodies of the entities that changed */
     void TakeFromEntities(MWorld& World);
@@ -151,6 +157,9 @@ private: // Variables
 
     /** Box2D's tasks of the current step, until Box2D finishes them */
     TArray<TUniquePtr<struct FJobHandle>> Tasks;
+
+    /** True while Box2D's tasks go to the workers; else each runs at once */
+    bool bSplitsStep = false;
 
     /** The physics world, as a stored id */
     uint32 WorldId = 0;

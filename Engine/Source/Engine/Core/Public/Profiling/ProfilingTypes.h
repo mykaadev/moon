@@ -56,6 +56,19 @@ public: // Variables
     int32 Thread = 0;
 };
 
+// A part of the work in a zone that the work timed itself, such as one step of a library
+struct FTracePart final
+{
+    /** The name of its zone. A string literal */
+    const char* Name = nullptr;
+
+    /** How long it took, in milliseconds */
+    float Milliseconds = 0.0f;
+
+    /** 0 for a part of the zone, 1 for a part of the last part with 0, and so on */
+    int32 Depth = 0;
+};
+
 // A named value recorded during a frame, such as the number of sprites drawn
 struct FTraceCounter final
 {

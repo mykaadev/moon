@@ -78,6 +78,48 @@ TEST_CASE("Zones are recorded with their nesting in the frame they ran in")
     CHECK(Recorded.Counters[0].Value == doctest::Approx(12.0));
 }
 
+TEST_CASE("The parts of work that times itself become zones, one after another, inside the open zone")
+{
+    FTrace::SetRecording(true);
+    FTrace::Clear();
+    FTrace::BeginFrame();
+    uint64 Start = 0;
+    {
+        const MTraceScope Outer("Outer");
+        Start = FTrace::Now();
+        while (FTrace::Now() < Start + 4000000)
+        {
+        }
+
+        // The inner parts claim to take longer than what they are in, and the last longer than the zone
+        const FTracePart Parts[] = {FTracePart("First", 1.0f), FTracePart("Second", 2.0f), FTracePart("InnerA", 0.5f, 1), FTracePart("InnerB", 9.0f, 1), FTracePart("Third", 5000.0f)};
+        FTrace::AddParts(Start, Parts);
+    }
+    FTrace::BeginFrame();
+
+    FTraceFrame Recorded;
+    FTrace::ReadFrames([&Recorded](TArrayView<const FTraceFrame> Frames)
+    {
+        REQUIRE(!Frames.IsEmpty());
+        Recorded = Frames[Frames.Num() - 1];
+    });
+    REQUIRE(Recorded.Zones.Num() == 6);
+    const FTraceZone& Second = Recorded.Zones[1];
+    const FTraceZone& Third = Recorded.Zones[4];
+    const FTraceZone& Outer = Recorded.Zones[5];
+    CHECK(Recorded.Zones[0].StartNanoseconds == Start);
+    CHECK(Second.StartNanoseconds == Start + 1000000);
+    CHECK(Second.EndNanoseconds == Start + 3000000);
+    CHECK(Second.Depth == 1);
+    CHECK(Recorded.Zones[2].StartNanoseconds == Second.StartNanoseconds);
+    CHECK(Recorded.Zones[2].Depth == 2);
+    CHECK(Recorded.Zones[3].StartNanoseconds == Start + 1500000);
+    CHECK(Recorded.Zones[3].EndNanoseconds == Second.EndNanoseconds);
+    CHECK(Third.StartNanoseconds == Second.EndNanoseconds);
+    CHECK(Third.EndNanoseconds <= Outer.EndNanoseconds);
+    CHECK(Third.Thread == Outer.Thread);
+}
+
 TEST_CASE("Channels that are off record nothing, and log lines land in their frame")
 {
     static constexpr FLogCategory LogTraceTest = FLogCategory("TraceTest");

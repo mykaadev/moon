@@ -49,7 +49,7 @@ The **Timers** tab shows the same data as a list. Sort it by **Exclusive** to se
 | What you see | Cause | What to do |
 | --- | --- | --- |
 | `World.Update` or `World.FixedUpdate` is wide | Your behaviors or subsystems | [Add zones](#add-your-own-zones) to your code |
-| `Physics2D.Step` or `Physics3D.Step` is wide | Too many bodies that move or touch | Use fewer bodies and simpler shapes |
+| `Physics2D.Step` or `Physics3D.Step` is wide | Too many bodies that move or touch | Look at [the parts of the step](#parts-of-a-physics-step) |
 | Many `FixedUpdate` blocks in one frame | A slow frame before it | Find what made the first frame slow |
 | `Render.Record` or `Render.Upload` is wide | Too many objects that move or change | Type `show uploaded` to see them |
 | `Render.WaitForGpu` or `Present` is wide | The main thread waits for the GPU | Look at the GPU row |
@@ -129,6 +129,23 @@ if (MBenchmark* const Benchmark = Application.GetBenchmark())
 
 ## Reference
 
+### Parts of a physics step
+
+`Physics2D.Step` and `Physics3D.Step` contain these zones:
+
+| Zone | Work | If it is wide |
+| --- | --- | --- |
+| `Pairs` | Finds shapes that come near each other | Too many bodies move |
+| `Collide` | Finds where near shapes touch | Use simpler shapes |
+| `Solve` | Moves the bodies and pushes them apart. It contains the next two | |
+| `Constraints` | Contacts and joints | Use fewer bodies in one pile, and fewer joints |
+| `Move` | Gives each body its new place. Stops fast bodies at walls | Fewer fast bodies |
+| `Sensors` | Finds what is inside each sensor | Use fewer or smaller sensors |
+
+The name of the physics comes before each, such as `Physics3D.Pairs`.
+
+A step with many awake bodies and contacts is split over the worker threads: from 1500 together in 3D, and from 4000 in 2D. All parts of a split step wait for each other. While other programs use the full CPU, such as a build, a split step can take many times longer. Close them before you measure.
+
 ### Counters of the engine
 
 | Counter | Counts |
@@ -137,6 +154,7 @@ if (MBenchmark* const Benchmark = Application.GetBenchmark())
 | `World.Entities` | Entities in the world |
 | `World.TransformsChanged` | Entities that moved |
 | `Physics2D.AwakeBodies`, `Physics3D.AwakeBodies` | Bodies that are not asleep |
+| `Physics2D.AwakeContacts`, `Physics3D.AwakeContacts` | Pairs of shapes near each other, of bodies that are not asleep |
 | `Render.VisibleInstances` | Meshes that the GPU draws |
 | `Render.Occluded` | Meshes that are hidden, so the GPU skips them |
 | `Render.Clusters` and the counters below it | What [Selene](Selene.md#counters) draws and skips |

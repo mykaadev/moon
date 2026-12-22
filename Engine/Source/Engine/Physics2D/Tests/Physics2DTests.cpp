@@ -510,22 +510,22 @@ TEST_CASE("The physics' debug categories draw colliders from their components: a
 
 TEST_CASE("The physics gives the same result, to the bit, with workers and without")
 {
-    // A pile of dynamic circles falling onto a static floor
+    // A pile of dynamic circles falling onto a static floor, enough for Box2D to split its work
     const auto Run = [](MJobSystem* Jobs)
     {
         FPhysicsTest Test(FVector2(0.0f, -980.0f), Jobs);
         const MEntity Floor = Test.Make("Floor", FVector2(0.0f, -500.0f));
-        Floor.AddComponent(FPhysicsTest::MakeBoxCollider(FVector2(4000.0f, 100.0f)));
+        Floor.AddComponent(FPhysicsTest::MakeBoxCollider(FVector2(20000.0f, 100.0f)));
         TArray<MEntity> Balls;
-        for (int32 Index = 0; Index < 400; ++Index)
+        for (int32 Index = 0; Index < MPhysics2D::WorkToSplit; ++Index)
         {
             const MEntity Ball = Test.Make(
-                "Ball", FVector2(static_cast<float>(Index % 20) * 60.0f - 600.0f, static_cast<float>(Index / 20) * 60.0f));
+                "Ball", FVector2(static_cast<float>(Index % 200) * 60.0f - 6000.0f, static_cast<float>(Index / 200) * 60.0f));
             Ball.AddComponent<FBody2DComponent>().Type = EBody2DType::Dynamic;
             Ball.AddComponent<FCollider2DComponent>().Radius = 25.0f;
             Balls.Add(Ball);
         }
-        Test.Step(120);
+        Test.Step(45);
         TArray<FVector2> Positions;
         for (const MEntity Ball : Balls)
         {

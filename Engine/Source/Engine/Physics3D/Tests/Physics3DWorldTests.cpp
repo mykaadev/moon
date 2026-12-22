@@ -117,7 +117,7 @@ TEST_CASE("The physics gives the same result, to the bit, with workers and witho
         MPhysics3DTest Test(FVector(0.0f, 0.0f, -980.0f), Jobs);
         Test.MakeGround();
         TArray<MEntity> Balls;
-        for (int32 Index = 0; Index < 300; ++Index)
+        for (int32 Index = 0; Index < MPhysics3D::WorkToSplit; ++Index)
         {
             const MEntity Ball = Test.Make("Ball",
                 FVector(static_cast<float>(Index % 10) * 60.0f - 300.0f,
@@ -127,7 +127,7 @@ TEST_CASE("The physics gives the same result, to the bit, with workers and witho
             Ball.AddComponent<FCollider3DComponent>().Radius = 25.0f + static_cast<float>(Index % 3);
             Balls.Add(Ball);
         }
-        Test.Step(120);
+        Test.Step(45);
         TArray<FVector> Locations;
         for (const MEntity Ball : Balls)
         {

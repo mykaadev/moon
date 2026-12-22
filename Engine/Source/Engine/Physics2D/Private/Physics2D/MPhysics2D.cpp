@@ -31,7 +31,7 @@ void MPhysics2D::MakePhysicsWorld()
     b2WorldDef Definition = b2DefaultWorldDef();
     Definition.gravity = b2Vec2(0.0f, 0.0f);
 
-    // Box2D splits its step into one task per worker; each task runs once, on the job system
+    // Box2D splits its step into one task per worker. Each runs once: on the job system, or at once when the step is small
     if (Jobs != nullptr && Jobs->GetWorkerCount() > 0)
     {
         Definition.workerCount = Jobs->GetWorkerCount() + 1;
@@ -39,6 +39,11 @@ void MPhysics2D::MakePhysicsWorld()
         Definition.enqueueTask = [](b2TaskCallbackFcn* Task, void* TaskContext, void* UserContext) -> void*
         {
             MPhysics2D& Physics = *static_cast<MPhysics2D*>(UserContext);
+            if (!Physics.bSplitsStep)
+            {
+                Task(TaskContext);
+                return nullptr;
+            }
             return Physics.Jobs->StartTask([Task, TaskContext]()
             {
                 Task(TaskContext);
@@ -46,7 +51,7 @@ void MPhysics2D::MakePhysicsWorld()
         };
         Definition.finishTask = [](void* UserTask, void* UserContext)
         {
-            static_cast<MPhysics2D*>(UserContext)->Jobs->Wait(*static_cast<FJobHandle*>(UserTask));
+            static_cast<MPhysics2D*>(UserContext)->Jobs->WaitOwn(*static_cast<FJobHandle*>(UserTask));
         };
     }
     WorldId = b2StoreWorldId(b2CreateWorld(&Definition));
@@ -73,15 +78,34 @@ void MPhysics2D::OnOriginShifted(MWorld& World, const FVector& Offset)
     }
 }
 
+void MPhysics2D::StepPhysicsWorld(float FixedDeltaTime)
+{
+    ENGINE_TRACE_SCOPE("Physics2D.Step");
+    const b2WorldId World = b2LoadWorldId(WorldId);
+    bSplitsStep = b2World_GetAwakeBodyCount(World) + b2World_GetCounters(World).awakeContactCount >= WorkToSplit;
+    const uint64 Start = FTrace::Now();
+    b2World_Step(World, FixedDeltaTime, SubStepCount);
+    Tasks.Clear();
+
+    // Box2D times its parts itself
+    const b2Profile Profile = b2World_GetProfile(World);
+    const FTracePart Parts[] = {
+        FTracePart("Physics2D.Pairs", Profile.pairs),
+        FTracePart("Physics2D.Collide", Profile.collide),
+        FTracePart("Physics2D.Solve", Profile.solve),
+        FTracePart("Physics2D.Constraints", Profile.solverSetup + Profile.constraints, 1),
+        FTracePart("Physics2D.Move", Profile.transforms, 1),
+        FTracePart("Physics2D.Sensors", Profile.sensors),
+    };
+    FTrace::AddParts(Start, Parts);
+    ENGINE_TRACE_COUNTER("Physics2D.AwakeBodies", b2World_GetAwakeBodyCount(World));
+    ENGINE_TRACE_COUNTER("Physics2D.AwakeContacts", b2World_GetCounters(World).awakeContactCount);
+}
+
 void MPhysics2D::OnFixedUpdate(MWorld& World, float FixedDeltaTime)
 {
     TakeFromEntities(World);
-    {
-        ENGINE_TRACE_SCOPE("Physics2D.Step");
-        b2World_Step(b2LoadWorldId(WorldId), FixedDeltaTime, SubStepCount);
-        Tasks.Clear();
-        ENGINE_TRACE_COUNTER("Physics2D.AwakeBodies", b2World_GetAwakeBodyCount(b2LoadWorldId(WorldId)));
-    }
+    StepPhysicsWorld(FixedDeltaTime);
     WriteToEntities();
     ReadEvents(World);
     DrawDebug(World);

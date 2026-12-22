@@ -42,7 +42,7 @@ void MPhysics3D::MakePhysicsWorld()
     Definition.gravity = b3Vec3(0.0f, 0.0f, 0.0f);
     Definition.enableContinuous = true;
 
-    // Box3D splits its step into one task per worker; each task runs once, on the job system
+    // Box3D splits its step into one task per worker. Each runs once: on the job system, or at once when the step is small
     if (Jobs != nullptr && Jobs->GetWorkerCount() > 0)
     {
         Definition.workerCount = static_cast<uint32_t>(Jobs->GetWorkerCount() + 1);
@@ -50,6 +50,11 @@ void MPhysics3D::MakePhysicsWorld()
         Definition.enqueueTask = [](b3TaskCallback* Task, void* TaskContext, void* UserContext, const char*) -> void*
         {
             MPhysics3D& Physics = *static_cast<MPhysics3D*>(UserContext);
+            if (!Physics.bSplitsStep)
+            {
+                Task(TaskContext);
+                return nullptr;
+            }
             return Physics.Jobs->StartTask([Task, TaskContext]()
             {
                 Task(TaskContext);
@@ -57,7 +62,7 @@ void MPhysics3D::MakePhysicsWorld()
         };
         Definition.finishTask = [](void* UserTask, void* UserContext)
         {
-            static_cast<MPhysics3D*>(UserContext)->Jobs->Wait(*static_cast<FJobHandle*>(UserTask));
+            static_cast<MPhysics3D*>(UserContext)->Jobs->WaitOwn(*static_cast<FJobHandle*>(UserTask));
         };
     }
     else
@@ -80,6 +85,31 @@ MPhysics3D::~MPhysics3D()
     }
 }
 
+void MPhysics3D::StepPhysicsWorld(float FixedDeltaTime)
+{
+    ENGINE_TRACE_SCOPE("Physics3D.Step");
+    const b3WorldId World = b3LoadWorldId(WorldId);
+    bSplitsStep = b3World_GetAwakeBodyCount(World) + b3World_GetCounters(World).awakeContactCount >= WorkToSplit;
+    const uint64 Start = FTrace::Now();
+    b3World_Step(World, FixedDeltaTime, SubStepCount);
+    Tasks.Clear();
+
+    // Box3D times its parts itself
+    const b3Profile Profile = b3World_GetProfile(World);
+    const FTracePart Parts[] = {
+        FTracePart("Physics3D.Pairs", Profile.pairs),
+        FTracePart("Physics3D.Collide", Profile.collide),
+        FTracePart("Physics3D.Solve", Profile.solve),
+        FTracePart("Physics3D.Constraints", Profile.solverSetup + Profile.constraints, 1),
+        FTracePart("Physics3D.Move", Profile.transforms, 1),
+        FTracePart("Physics3D.Sensors", Profile.sensors),
+    };
+    FTrace::AddParts(Start, Parts);
+    ENGINE_TRACE_COUNTER("Physics3D.Shapes", b3World_GetCounters(World).shapeCount);
+    ENGINE_TRACE_COUNTER("Physics3D.AwakeBodies", b3World_GetAwakeBodyCount(World));
+    ENGINE_TRACE_COUNTER("Physics3D.AwakeContacts", b3World_GetCounters(World).awakeContactCount);
+}
+
 void MPhysics3D::OnFixedUpdate(MWorld& World, float FixedDeltaTime)
 {
     TakeFromEntities(World, FixedDeltaTime);
@@ -89,13 +119,7 @@ void MPhysics3D::OnFixedUpdate(MWorld& World, float FixedDeltaTime)
         bHeightFieldsDestroyed = false;
         Collisions->ReleaseHeightMaps(Bodies);
     }
-    {
-        ENGINE_TRACE_SCOPE("Physics3D.Step");
-        b3World_Step(b3LoadWorldId(WorldId), FixedDeltaTime, SubStepCount);
-        Tasks.Clear();
-        ENGINE_TRACE_COUNTER("Physics3D.Shapes", b3World_GetCounters(b3LoadWorldId(WorldId)).shapeCount);
-        ENGINE_TRACE_COUNTER("Physics3D.AwakeBodies", b3World_GetAwakeBodyCount(b3LoadWorldId(WorldId)));
-    }
+    StepPhysicsWorld(FixedDeltaTime);
     WriteToEntities();
     ReadEvents();
     DrawDebug(World);
