@@ -9,6 +9,7 @@
 #include "Console/MConsole.h"
 #include "ContentBrowserPanel/Library/FContentBrowser.h"
 #include "DetailsPanel/Library/FDetails.h"
+#include "Debug/MDebugDraw.h"
 #include "FileSystem/Library/FFileSystem.h"
 #include "FileSystem/Library/FPath.h"
 #include "Input/MInput.h"
@@ -151,7 +152,7 @@ void FEditorScripts::RegisterExpect(MEditorTool& Tool, MEditor& Editor)
     ExpectCommand.Description =
         "Fails unless the open scene has an entity of that name, a menu of the main window has an item of that name, that "
         "entity is selected, a setting or a property holds that value, the Content Browser has that asset selected, that document or panel is in front, the panels "
-        "show, the game plays, an input action fires, a sound plays, frames wait for the display, Project Settings lists that section, or that playing entity "
+        "show, the game plays, an input action fires, a sound plays, debug drawing is on, frames wait for the display, Project Settings lists that section, or that playing entity "
         "moved; with --missing, unless it is not: a check that the lines before it did what they should.";
     TArray<FCommandInput>& Inputs = ExpectCommand.Inputs;
     Inputs.Add(FCommandInput::MakeOptional("entity", "entity", "The entity's name or #number"));
@@ -179,6 +180,7 @@ void FEditorScripts::RegisterExpect(MEditorTool& Tool, MEditor& Editor)
     Inputs.Add(FCommandInput::MakeOptional("playing", "bool", "Expect the game or a simulation playing; with --missing, stopped"));
     Inputs.Add(FCommandInput::MakeOptional("action", "text", "While playing: an input action of the game that fires in this frame, such as Fire"));
     Inputs.Add(FCommandInput::MakeOptional("sound", "bool", "Expect a sound playing; with --missing, none"));
+    Inputs.Add(FCommandInput::MakeOptional("drawing", "text", "Debug drawing or a view mode that is on, such as lights or lod"));
     Inputs.Add(FCommandInput::MakeOptional("vsync", "bool", "Expect frames to wait for the display; with --missing, not"));
     Inputs.Add(FCommandInput::MakeOptional("section", "text",
         "A section of Project Settings as Group/Name, such as Project/Rendering; with --index, at that place"));
@@ -625,6 +627,16 @@ TResult<FCommandResult> FEditorScripts::Expect(MEditor& Editor, const MCommandAr
         What = FString("sound playing");
         bFound = Editor.GetApplication().GetSubsystem<MAudio>().GetPlayingCount() > 0;
     }
+    else if (const FString* const Drawing = Arguments.FindArgument("drawing"))
+    {
+        const MDebugDraw* const Debug = Editor.GetDebugDraw();
+        if (Debug == nullptr || Debug->FindCategory(*Drawing) == nullptr)
+        {
+            return MakeError("No debug drawing is named '{}'. 'show' lists them.", *Drawing);
+        }
+        What = FString::Format("debug drawing '{}' on", *Drawing);
+        bFound = Debug->IsShown(*Drawing);
+    }
     else if (Arguments.IsOn("vsync"))
     {
         What = FString("vsync");
@@ -643,7 +655,7 @@ TResult<FCommandResult> FEditorScripts::Expect(MEditor& Editor, const MCommandAr
     }
     else
     {
-        return MakeError("script.expect needs --entity, --selected, --browsed, --asset, --document, --front, --panels, --action, --sound, --vsync, --section, or --menu "
+        return MakeError("script.expect needs --entity, --selected, --browsed, --asset, --document, --front, --panels, --action, --sound, --drawing, --vsync, --section, or --menu "
                          "with --item.");
     }
 

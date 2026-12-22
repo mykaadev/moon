@@ -1,0 +1,37 @@
+# While the game plays, its view shows only the game: the editor's debug drawing and view mode stay behind, also those
+# that the user picked, and come back when the view is freed or the game stops
+scene.open --scene=Scenes/Rendering/LightReference
+script.wait --frames=3
+show lod
+script.expect --drawing=lights
+script.expect --drawing=lod
+play.start
+script.wait --frames=3
+script.expect --drawing=lights --missing
+script.expect --drawing=lod --missing
+script.expect --drawing=lit
+# What is turned on in the game shows there
+show colliders
+script.wait --frames=3
+script.expect --drawing=colliders
+# F8 frees the view, which has the editor's drawing, and gives the game back with its own
+script.key F8
+script.wait --frames=3
+script.expect --drawing=lights
+script.expect --drawing=lod
+script.expect --drawing=colliders --missing
+script.key F8
+script.wait --frames=3
+script.expect --drawing=colliders
+script.expect --drawing=lights --missing
+play.stop
+script.wait --frames=3
+script.expect --drawing=lights
+script.expect --drawing=lod
+script.expect --drawing=colliders --missing
+# The next game starts with nothing on again
+play.start
+script.wait --frames=3
+script.expect --drawing=colliders --missing
+script.expect --drawing=lights --missing
+play.stop

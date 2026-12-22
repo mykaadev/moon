@@ -230,6 +230,8 @@ Orange along the edges of things that move is normal.
 
 The editor shows **Light Ranges** until you turn them off. A game does not show them unless you turn them on.
 
+When you click **Play**, the viewport shows only the game, in the Lit mode and with no overlay. You can turn on a mode or an overlay while it plays. It lasts until the game stops. Press F8 to free the view, and the modes and overlays of the editor are back.
+
 | Command | Name | Shows |
 |---|---|---|
 | `show probe` | **Brightness Probe** | The brightness under the mouse, in edit mode and in Play. Works in the Lit, Lighting, and Exposure modes |

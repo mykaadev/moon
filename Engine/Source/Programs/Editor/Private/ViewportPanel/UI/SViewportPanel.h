@@ -80,7 +80,7 @@ private:
     /** Makes the current pane's overlay for this frame and draws its words, gizmo and legend */
     void DrawOverlays(const class SUICanvas& Canvas, FVector2 Size);
 
-    /** Draws the banner, the frame and the stats while the game plays */
+    /** Draws a frame around the picture while the game plays */
     void DrawPlayOverlay(const class SUICanvas& Canvas, FVector2 Size);
 
     /** Draws the navigation disc and the view label at the bottom left; true when the mouse is on them */
@@ -127,9 +127,6 @@ private:
 
     /** Makes WorldRenderer's meshes follow the editor's rules with bEdit, else the game's */
     void UseMeshRules(bool bEdit);
-
-    /** Draws a ring around the selection while the game shows through its camera */
-    void DrawPlaySelection(class MRenderer& Renderer);
 
     /** Draws the current pane's overlay lines and the shared marks into the scene */
     void DrawSceneOverlay(class MRenderer& Renderer);

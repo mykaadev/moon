@@ -25,9 +25,6 @@ public: // Functions
     /** The picture's background: the scene's color, or Base */
     [[nodiscard]] static FColor GetBackground(class MEditor& Editor, FColor Base);
 
-    /** The selection's marker while the game plays through a flat camera */
-    [[nodiscard]] static bool GetPlaySelection(const FViewportData& Data, class MEditor& Editor, FVector2& OutPlace, float& OutRadius);
-
     /** The marks every pane draws, such as badges, dots, the prefab's pivot and sprite bounds */
     [[nodiscard]] static FViewportOverlayView GetMarks(const FViewportData& Data, class MEditor& Editor, FColor Accent, FColor Faint);
 
@@ -35,7 +32,6 @@ public: // Functions
     [[nodiscard]] static FViewportOverlayView GetOverlay(const FViewportData& Data, class MEditor& Editor, FColor Accent, FColor Faint, FColor Muted);
 
 private:
-
     /** The sprites of World on the shown world's plane, sorted for drawing */
     [[nodiscard]] static TArray<FSpriteQuad> GatherWorldSprites(FViewportData& Data, class MEditor& Editor, class MWorld& World, bool bEditWorld, const TFunction<const class MTexture*(FAssetId)>& Find);
 

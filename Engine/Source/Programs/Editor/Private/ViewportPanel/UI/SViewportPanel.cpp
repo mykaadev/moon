@@ -340,7 +340,7 @@ void SViewportPanel::DrawDropPill(const SUICanvas& Canvas, FVector2 Size, FStrin
 
 void SViewportPanel::DrawPlayOverlay(const SUICanvas& Canvas, FVector2 Size)
 {
-    // An amber frame, a banner and the stats
+    // An amber frame
     const FUIColors& Colors = SUI::GetStyle().Colors;
     Canvas.StrokeRect(FVector2(1.0f, 1.0f), Size - FVector2(1.0f, 1.0f), Colors.Warning, SUI::Scaled(1.0f));
 }

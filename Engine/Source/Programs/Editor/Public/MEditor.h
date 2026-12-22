@@ -61,6 +61,9 @@ public: // Functions
     /** Leaves the game's camera and mutes its controls, or takes them back */
     void SetEjected(bool bInEjected);
 
+    /** True while the debug drawing is what was chosen for the running game's view, which lasts until it stops */
+    [[nodiscard]] bool IsGameDebug() const { return bGameDebug; }
+
     /** Game time for each second of real time, the setting p.TimeScale */
     [[nodiscard]] float GetTimeScale() const;
 
@@ -267,6 +270,9 @@ private: // Functions
     /** Makes each registered tool, in registration order */
     void CreateTools();
 
+    /** Gives the game's view its own debug drawing, with nothing on at first, and the editor's view its own back */
+    void SwapDebugDrawing();
+
     /** Destroys the tools in reverse registration order */
     void DestroyTools();
 
@@ -438,6 +444,13 @@ private: // Variables
 
     /** True while the view has left the game's camera */
     bool bEjected = false;
+
+    /** True while the debug drawing shows what was chosen for the game's own view, not for the editor's */
+    bool bGameDebug = false;
+
+    /** The debug drawing of the view that does not show now: the names that are on, joined by commas, and the view mode */
+    FString OtherDebugShown;
+    FString OtherDebugMode;
 
     /** The selected entities, the primary one last */
     TArray<MEntity> Selected;

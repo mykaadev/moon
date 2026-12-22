@@ -49,5 +49,10 @@ void FDebugToggles::ShowEditorDefaults(MEditor& Editor)
 
 void FDebugToggles::Save(MEditor& Editor)
 {
+    // What is chosen for a running game lasts until it stops
+    if (Editor.IsGameDebug())
+    {
+        return;
+    }
     Editor.GetApplication().SetUserSetting("debug.Show", Editor.GetDebugDraw()->GetShownList());
 }

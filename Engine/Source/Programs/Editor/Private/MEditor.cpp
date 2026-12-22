@@ -316,6 +316,25 @@ void MEditor::SetEjected(bool bInEjected)
 
     // Nobody plays a simulation, so the keys stay with the editor
     Application->GetSubsystem<MInput>().SetActionsMuted(bEjected || bSimulatingPrefab);
+    SwapDebugDrawing();
+}
+
+void MEditor::SwapDebugDrawing()
+{
+    MDebugDraw* const Debug = GetDebugDraw();
+    if (Debug == nullptr || bGameDebug == IsViewingGame())
+    {
+        return;
+    }
+    bGameDebug = IsViewingGame();
+    const FString Shown = Debug->GetShownList();
+    const FString Mode = FString(Debug->GetMode());
+    Debug->SetShownList(OtherDebugShown);
+
+    // Leaving a mode goes back to the normal picture
+    Debug->SetShown(OtherDebugMode.IsEmpty() ? Mode : OtherDebugMode, !OtherDebugMode.IsEmpty());
+    OtherDebugShown = Shown;
+    OtherDebugMode = Mode;
 }
 
 float MEditor::GetTimeScale() const
@@ -380,6 +399,10 @@ void MEditor::Stop()
     Game.Reset();
     bPaused = false;
     SetEjected(false);
+
+    // The next game starts with nothing on again
+    OtherDebugShown = FString();
+    OtherDebugMode = FString();
     Application->SetPlayStart({});
     ShowKeptSelection();
     FLog::Info(LogEditor, "Stopped {}; the play world is gone.", ProjectName);

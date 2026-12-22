@@ -175,19 +175,6 @@ FColor FViewportDrawing::GetBackground(MEditor& Editor, FColor Base)
     return SceneSettings.IsValid() ? SceneSettings.GetComponent<FSceneSettingsComponent>().Background : Base;
 }
 
-bool FViewportDrawing::GetPlaySelection(const FViewportData& Data, MEditor& Editor, FVector2& OutPlace, float& OutRadius)
-{
-    const FScenePlane Plane = FScenePlane::Of(Editor.GetShownWorld());
-    const MEntity Selected = Editor.GetSelection();
-    if (!Selected.IsValid() || !Selected.HasComponent<FTransformComponent>() || !Data.PlayView.IsSet() || !Data.PlayView.GetValue().bOrthographic)
-    {
-        return false;
-    }
-    OutPlace = Plane.ToPlane(Selected.GetComponent<FTransformComponent>().World.Location);
-    OutRadius = 9.0f / Data.PlayView.GetValue().PixelsPerCentimeter;
-    return true;
-}
-
 FViewportOverlayView FViewportDrawing::GetMarks(const FViewportData& Data, MEditor& Editor, FColor Accent, FColor Faint)
 {
     ENGINE_TRACE_SCOPE("Editor.Marks");

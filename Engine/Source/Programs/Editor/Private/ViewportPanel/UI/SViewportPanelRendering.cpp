@@ -84,7 +84,6 @@ void SViewportPanel::RenderGame(MRenderer& Renderer, MGame& Game, FVector2 Pictu
     const FRenderFrame Frame = FGameDrawing::Draw(Game, World, Editor.GetDebugDraw(),
         Editor.GetApplication().GetRegistries().GetRegistry<MRenderViews>(), Renderer, *WorldRenderer, Options, Frozen);
     FViewport::NoteGameFrame(Data, Frame, PictureSize);
-    DrawPlaySelection(Renderer);
 }
 
 void SViewportPanel::RenderEditView(MRenderer& Renderer, TOptional<FFrozenCulling>& Frozen)
@@ -192,23 +191,6 @@ void SViewportPanel::UseMeshRules(bool bEdit)
     {
         return !Editor.IsPlaying() && Editor.IsHiddenInEditor(Entity);
     }, true);
-}
-
-void SViewportPanel::DrawPlaySelection(MRenderer& Renderer)
-{
-    // A ring around the selection on the 2D plane
-    FVector2 Place;
-    float Radius = 0.0f;
-    if (FViewportDrawing::GetPlaySelection(Data, Editor, Place, Radius))
-    {
-        const FScenePlane Plane = FScenePlane::Of(Editor.GetShownWorld());
-        FDebugShape Ring;
-        Ring.Type = EDebugShape::Circle;
-        Ring.From = Plane.FromPlane(Place, 0.0f);
-        Ring.Radius = Radius;
-        Ring.Color = SUI::GetStyle().Colors.Accent;
-        FDebugShapes::Draw(Renderer, Plane, Ring);
-    }
 }
 
 void SViewportPanel::DrawSceneOverlay(MRenderer& Renderer)
