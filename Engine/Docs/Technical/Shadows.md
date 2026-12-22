@@ -30,8 +30,8 @@ Shadows.Distance = 150000.0
 | Problem | Fix |
 |---|---|
 | Soft or blocky edges | Increase `Sharpness`. If that changes nothing, the shadow map is full: see `show shadow.levels` |
-| Dark stripes on lit surfaces | Increase `DepthBias` by 0.5 |
-| Dark stripes on slopes only | Increase `NormalBias` by 0.5 |
+| Dark stripes on lit surfaces | Increase `DepthBias` by 0.25 |
+| Dark stripes on slopes only | Increase `NormalBias` by 0.25 |
 | A gap between an object and its shadow | Decrease `DepthBias` and `NormalBias` |
 | Shadows stop in the distance | Increase `Distance` |
 | Shadows are fully black | Add a Sky Light or a [Sky](Sky.md). See [Light and Exposure](Light.md) |
@@ -74,8 +74,8 @@ These properties are in the `Shadows` group of a Directional Light:
 |---|---|---|
 | `Distance` | 20000 cm | How far from the camera shadows reach |
 | `Sharpness` | 1 | How many points of the shadow map a pixel of the screen gets, along one side. From 0.1 to 4 |
-| `DepthBias` | 1 | Moves shadows away from the light to remove stripes |
-| `NormalBias` | 1.5 | Moves the point that the engine tests away from the surface, to remove stripes on slopes |
+| `DepthBias` | 0.5 | Moves shadows away from the light to remove stripes |
+| `NormalBias` | 0.5 | Moves the point that the engine tests away from the surface, to remove stripes on slopes |
 
 The `r.ShadowCache` setting keeps shadows between frames. It is on at the start. Turn it off to find out if kept shadows cause a problem.
 
@@ -90,6 +90,8 @@ The `r.ShadowCache` setting keeps shadows between frames. It is on at the start.
 ## How it works
 
 The engine draws the scene from the direction of the sun into a depth image, the shadow map. A pixel is in shadow when the map has something closer to the sun.
+
+A point of the map is about as wide as a pixel, and a surface that leans away from the sun changes its depth within it. So the engine compares each of the 16 points around a pixel with the depth that the surface itself has there. A wall then does not shade itself, and the biases can stay small. Large biases make the shadows on a wall shorter.
 
 One image that is sharp near the camera and also reaches the horizon would be far too large. So the map is **virtual**: only the parts that the camera sees exist.
 

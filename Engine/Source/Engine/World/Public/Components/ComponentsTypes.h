@@ -75,9 +75,9 @@ struct FShadowSettings final
 
     /** Moves surfaces toward the sun before shadow tests, in shadow texels */
     MPROPERTY(EditAnywhere, ClampMin(0.0f))
-    float DepthBias = 1.0f;
+    float DepthBias = 0.5f;
 
     /** Moves surfaces out along normals before shadow tests, in shadow texels */
     MPROPERTY(EditAnywhere, ClampMin(0.0f))
-    float NormalBias = 1.5f;
+    float NormalBias = 0.5f;
 };

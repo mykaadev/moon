@@ -135,17 +135,14 @@ static const float ShadowFade = 0.1;
 // The most the depth bias grows on a surface leaning away from the sun, in times the bias
 static const float MaxSlope = 4.0;
 
+// The least a surface faces the sun, from 0 to 1, when its slope is worked out
+static const float LeastFacing = 0.05;
+
 // How far Position lies along the view for the shadows
 float GetShadowDistance(FSceneConstants* Scene, float3 Position)
 {
     const float Along = dot(Position, Scene.ViewForward);
     return Scene.Orthographic != 0 ? abs(Along) * 2.0 : Along;
-}
-
-// The share of the four texels around Place in the pool that Reference is not behind
-float CompareShadow(FShadowPages* Pages, float2 Place, float Reference)
-{
-    return DepthMaps[NonUniformResourceIndex(Pages.Map)].SampleCmpLevelZero(Place, Reference);
 }
 
 // How much of the sun reaches Position, from the sharpest page at level Level or above, filtered over about four
@@ -166,24 +163,32 @@ float SampleShadow(FSceneConstants* Scene, uint Level, float3 Position, float3 N
                          + float2(dot(Pages.Right, Out), dot(Pages.Down, Out));
 
     // Reversed depth: lit where its depth is at least the map's, biased by the slope
+    const float DepthPerTexel = TexelSize * Pages.DepthPerCentimeter;
     const float Along = dot(Pages.Along, Position + Out * TexelSize);
     const float Reference = GetShadowDepth(Pages, Along, GetCellsAway(Pages, Place.Entry))
-                            + Scene.DepthBias * (1.0 + Slope) * TexelSize * Pages.DepthPerCentimeter;
+                            + Scene.DepthBias * (1.0 + Slope) * DepthPerTexel;
 
-    // The mean of three by three blended samples, taken with four: each sits between two texels, where blending weighs
-    // them as the nine would
+    // How much deeper the surface itself lies for each texel aside. A leaning wall is then compared with its own depth
+    // at every texel, and needs no large bias, which would shorten the shadows on it
+    const float2 Lean = float2(dot(Pages.Right, Normal), dot(Pages.Down, Normal))
+                        / max(-dot(Pages.Along, Normal), LeastFacing) * DepthPerTexel;
+
+    // The mean of three by three blended samples: four by four texels, of which the outer ones count in part
     const float2 Share = frac(Texel - 0.5);
-    const float2 Middle = floor(Texel - 0.5) + 0.5;
-    const float2 LowWeight = 2.0 - Share;
-    const float2 HighWeight = 1.0 + Share;
-    const float2 Low = (Middle - 1.0 + 1.0 / LowWeight) * Pages.PoolTexel;
-    const float2 High = (Middle + 1.0 + Share / HighWeight) * Pages.PoolTexel;
-    const float Sum = LowWeight.y
-                          * (LowWeight.x * CompareShadow(Pages, Low, Reference)
-                             + HighWeight.x * CompareShadow(Pages, float2(High.x, Low.y), Reference))
-                      + HighWeight.y
-                            * (LowWeight.x * CompareShadow(Pages, float2(Low.x, High.y), Reference)
-                               + HighWeight.x * CompareShadow(Pages, High, Reference));
+    const int2 First = int2(floor(Texel - 0.5)) - 1;
+    const float4 Columns = float4(1.0 - Share.x, 1.0, 1.0, Share.x);
+    const float4 Rows = float4(1.0 - Share.y, 1.0, 1.0, Share.y);
+    float Sum = 0.0;
+    for (int Y = 0; Y < 4; ++Y)
+    {
+        for (int X = 0; X < 4; ++X)
+        {
+            const int2 Read = First + int2(X, Y);
+            const float Depth = DepthMaps[NonUniformResourceIndex(Pages.Map)].Load(int3(Read, 0));
+            const float Own = Reference - dot(Lean, float2(Read) + 0.5 - Texel);
+            Sum += Own >= Depth ? Columns[X] * Rows[Y] : 0.0;
+        }
+    }
     return Sum / 9.0;
 }
 
@@ -195,7 +200,7 @@ float SunShadow(FSceneConstants* Scene, float3 Position, float3 Normal, float Nd
     {
         return 1.0;
     }
-    const float Slope = min(sqrt(saturate(1.0 - NdotL * NdotL)) / max(NdotL, 0.05), MaxSlope);
+    const float Slope = min(sqrt(saturate(1.0 - NdotL * NdotL)) / max(NdotL, LeastFacing), MaxSlope);
     const float Level = GetShadowLevel(Scene.Shadows, Position, Scene.Shadows.State->Bias);
     const uint Sharp = uint(Level);
     float Lit = SampleShadow(Scene, Sharp, Position, Normal, Slope);
