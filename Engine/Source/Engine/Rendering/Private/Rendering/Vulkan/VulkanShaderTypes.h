@@ -893,6 +893,12 @@ struct FPostProcessInput final
 
     /** The picture's size, in pixels */
     FVector2 Size;
+
+    /** Where FPostProcessScene is; 0 for a pass that does not read depth */
+    VkDeviceAddress Scene = 0;
+
+    /** The shader's own parameters start at a multiple of 16 bytes */
+    uint32 Unused[2] = {};
 };
 
 // What a post process's shader gets: the input, then its own parameters, as PostProcess.slang lays them out

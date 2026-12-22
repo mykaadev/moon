@@ -2,6 +2,7 @@
 
 #include "Meshes/Data/FMeshData.h"
 #include "Rendering/Data/FPostProcessDesc.h"
+#include "Rendering/Data/FPostProcessScene.h"
 #include "Rendering/Library/FShaderLayout.h"
 #include "Rendering/Library/FStarCatalog.h"
 #include "Rendering/MInstanceScene.h"
@@ -119,6 +120,7 @@ static_assert(FShaderLayout::Matches<FAntiAliasConstants>(AntiAliasLayout, "FAnt
 static_assert(FShaderLayout::Matches<FSceneConstants>(AntiAliasLayout, "FSceneConstants"));
 static_assert(FShaderLayout::Matches<FTonemapConstants>(TonemapLayout, "FTonemapConstants"));
 static_assert(FShaderLayout::Matches<FPostProcessInput>(PostCompositeLayout, "FPostProcessInput"));
+static_assert(FShaderLayout::Matches<FPostProcessScene>(PostCompositeLayout, "FPostProcessScene"));
 static_assert(FShaderLayout::Matches<FBloomConstants>(BloomLayout, "FBloomConstants"));
 static_assert(FShaderLayout::Matches<FExposureConstants>(ExposureLayout, "FExposureConstants"));
 static_assert(FShaderLayout::Matches<FProbeConstants>(ProbeLayout, "FProbeConstants"));
@@ -246,6 +248,7 @@ TResult<void> MVulkanScenePipelines::AddPostProcess(const FPostProcessDesc& Desc
     Post->Shader = Desc.Shader;
     Post->Label = Desc.Label.IsEmpty() ? FString(Desc.Name.GetText()) : Desc.Label;
     Post->Fragment = Desc.Fragment;
+    Post->bReadsDepth = Desc.bReadsDepth;
     Post->Desc.Shader = Post->Shader.GetCStr();
     Post->Desc.Spirv = Desc.Spirv;
     Post->Desc.Fragment = Post->Fragment.GetCStr();

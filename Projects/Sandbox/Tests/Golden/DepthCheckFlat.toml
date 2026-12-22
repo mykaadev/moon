@@ -1,0 +1,9 @@
+# The same without perspective
+[Golden]
+Scene = "b99b54b5-adf4-5aa0-ae18-78cb101b7262"
+Frames = 30
+Width = 640
+Height = 360
+Exec = "camera Flat"
+Tolerance = 6
+MaxDifferentPercent = 0.02

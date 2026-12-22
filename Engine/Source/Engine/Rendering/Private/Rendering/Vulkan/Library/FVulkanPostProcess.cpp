@@ -1,6 +1,7 @@
 #include "Rendering/Vulkan/Library/FVulkanPostProcess.h"
 
 #include "Rendering/Data/FDrawList.h"
+#include "Rendering/Library/FPostProcessScenes.h"
 #include "Rendering/Vulkan/FVulkanBarriers.h"
 #include "Rendering/Vulkan/Library/FVulkanSceneDraws.h"
 #include "Rendering/Vulkan/MGpuZone.h"
@@ -118,6 +119,7 @@ void FVulkanPostProcess::RecordPostProcesses(FVulkanScenePass& Pass)
     FVulkanBarriers::Use(Commands, Pass.Frame, FGpuAccess(*Images.Post[0], EGpuUse::ColorTarget));
     FVulkanSceneDraws::DrawOver(Pass, *Images.Post[0], EScenePipeline::TonemapImage, GetTonemapConstants(Pass), false);
     int32 Done = 0;
+    VkDeviceAddress Scene = 0;
     for (const FPostProcessRun& Run : Pass.Scene->View.PostProcesses)
     {
         if (!HasPipeline(Pass, Run))
@@ -128,11 +130,19 @@ void FVulkanPostProcess::RecordPostProcesses(FVulkanScenePass& Pass)
         FVulkanImage& Target = *Images.Post[(Done + 1) % 2];
         const FGpuAccess Used[] = {FGpuAccess(Source, EGpuUse::ShaderRead), FGpuAccess(Target, EGpuUse::ColorTarget)};
         FVulkanBarriers::Use(Commands, Pass.Frame, Used);
+
+        // Written once for the first pass that reads depth; the others keep address 0
+        const bool bReadsDepth = Pass.Pipelines->ReadsDepth(Run.Pass);
+        if (bReadsDepth && Scene == 0)
+        {
+            Scene = WriteScene(Pass);
+        }
         FPostProcessConstants Constants;
         Constants.Input.Texture = Source.TextureIndex;
         Constants.Input.Frame = static_cast<uint32>(Pass.Frame);
         Constants.Input.Size =
             FVector2(static_cast<float>(Source.Extent.width), static_cast<float>(Source.Extent.height));
+        Constants.Input.Scene = bReadsDepth ? Scene : 0;
         Constants.Parameters = Run.Parameters;
         FVulkanSceneDraws::DrawPostProcess(Pass, Target, Run.Pass, Constants);
         ++Done;
@@ -194,6 +204,17 @@ int32 FVulkanPostProcess::CountPostProcesses(const FVulkanScenePass& Pass)
 bool FVulkanPostProcess::HasPipeline(const FVulkanScenePass& Pass, const FPostProcessRun& Run)
 {
     return Run.Pass >= 0 && Run.Pass < Pass.Pipelines->GetPostProcessCount();
+}
+
+VkDeviceAddress FVulkanPostProcess::WriteScene(FVulkanScenePass& Pass)
+{
+    const FPostProcessScene Scene = FPostProcessScenes::Make(
+        Pass.Scene->View, Pass.Images->Depth->TextureIndex, Pass.GetViewSize(), Pass.GetShift());
+    TUniquePtr<FVulkanBuffer>& Buffer = Pass.GetSlot().PostProcessScene;
+    Pass.Device->ReserveBuffer(Buffer, sizeof(Scene), VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, true, "Post process scene");
+    std::memcpy(Buffer->Mapped, &Scene, sizeof(Scene));
+    Pass.Device->FlushBuffer(*Buffer);
+    return Buffer->Address;
 }
 
 void FVulkanPostProcess::ReservePost(MVulkanDevice& Device, FVulkanSceneImages& Images)

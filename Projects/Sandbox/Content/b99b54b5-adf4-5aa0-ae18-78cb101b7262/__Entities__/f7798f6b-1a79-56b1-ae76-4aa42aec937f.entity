@@ -1,0 +1,8 @@
+[Object]
+Id = "f7798f6b-1a79-56b1-ae76-4aa42aec937f"
+Name = "World Settings"
+Format = 1
+Folder = "Setup"
+
+[Components.SceneSettings]
+Notes = "A post process checks that it finds each pixel where the scene really is, a kilometer from the origin. Green is right and blue has nothing; other colors are wrong. The cameras must see only the floor and the front and top of the wall."

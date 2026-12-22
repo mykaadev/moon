@@ -1,0 +1,10 @@
+# A post process that reads the scene's depth, with smooth edges on: green where it finds the floor, and the front and top
+# of the wall, exactly where they are; blue where there is nothing. The strip on top is a pass that did not ask for depth
+# and gets none. The left half reads in blocks, as a smaller picture would
+[Golden]
+Scene = "b99b54b5-adf4-5aa0-ae18-78cb101b7262"
+Frames = 30
+Width = 640
+Height = 360
+Tolerance = 6
+MaxDifferentPercent = 0.02

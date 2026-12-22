@@ -67,6 +67,7 @@ The reports go into a new folder in `Saved/Benchmarks`.
 | `Materials/NormalMap` | A normal image |
 | `Physics2D/BouncingCrates` | 3,000 bodies between four walls |
 | `Physics3D/CrateStacks` | 200 stacks of 10 crates that fall |
+| `Rendering/DepthCheck` | A post process that reads the scene's depth and checks it. Green is right, blue has nothing, and other colors are wrong |
 | `Rendering/LightReference` | A reference to compare light with |
 | `Rendering/SphereField` | 2,500 spheres with many triangles |
 | `Selene/ClusterField` | 4,000 copies of a rock with a million triangles, which code makes at the start. Keep `r.Selene` on here |

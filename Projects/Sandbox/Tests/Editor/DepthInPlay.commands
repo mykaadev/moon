@@ -1,0 +1,9 @@
+# A post process reads the scene's depth right in the editor's play view, whose size is not the window's: the picture is
+# green and blue where Scenes/Rendering/DepthCheck finds what it expects. The edit view runs no post process. To accept a
+# new picture, copy it from the build's EditorScripts/DepthInPlay folder over the one in Pictures
+scene.open --scene=Scenes/Rendering/DepthCheck
+script.wait --frames=10
+play.start
+script.wait --frames=40
+capture.screenshot --file=Play.png --matches=Pictures/DepthInPlay.Play.png
+play.stop

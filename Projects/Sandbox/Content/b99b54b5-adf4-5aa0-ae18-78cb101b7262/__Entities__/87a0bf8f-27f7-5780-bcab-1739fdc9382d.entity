@@ -1,0 +1,22 @@
+[Object]
+Id = "87a0bf8f-27f7-5780-bcab-1739fdc9382d"
+Name = "Camera"
+Format = 1
+Folder = "Setup"
+
+[Components.Transform]
+Local.Location = [99401.9824, -60111.2428, 420.0000]
+Local.Rotation = [-0.0315771, 0.1266490, 0.2398522, 0.9619947]
+
+[Components.Camera]
+Projection = "Perspective"
+
+[Components.DepthCheck]
+First.Point = [100000.0000, -60000.0000, 0.0000]
+First.Normal = [0.0000000, 0.0000000, 1.0000000]
+Second.Point = [100234.9232, -59914.4950, 0.0000]
+Second.Normal = [-0.9396926, -0.3420201, 0.0000000]
+Third.Point = [100281.9078, -59897.3940, 300.0000]
+Third.Normal = [0.0000000, 0.0000000, 1.0000000]
+
+[Components.FreeCamera]

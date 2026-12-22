@@ -1,0 +1,13 @@
+[Object]
+Id = "d0a24c69-6641-5739-9d78-b23956ea28f8"
+Name = "Wall"
+Format = 1
+
+[Components.Transform]
+Local.Location = [100281.9078, -59897.3940, 150.0000]
+Local.Rotation = [0.0000000, 0.0000000, 0.1736482, 0.9848078]
+Local.Scale = [1.0, 8.0, 3.0]
+
+[Components.StaticMesh]
+Mesh = "4a40203b-7a97-4e2a-a2ef-15a40638ddd1"
+Material = "9e311ed3-c9b1-416f-9074-aee744207418"

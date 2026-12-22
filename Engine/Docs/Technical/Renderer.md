@@ -60,7 +60,7 @@ The CPU can prepare one frame while the GPU draws the one before it.
 | Smooth edges | `GPU.AntiAliasing` | The frame, blended into the ones before. See [Smooth Edges](AntiAliasing.md) |
 | Exposure | `GPU.Exposure` | The brightness of the picture |
 | Bloom | `GPU.Bloom` | The glow |
-| Post processes | `GPU.PostProcess` | The tonemapped picture in an image, then changed by each pass that modules add. Only when the view runs some |
+| Post processes | `GPU.PostProcess` | The tonemapped picture in an image, then changed by each pass that modules add. A pass can also read the depth. Only when the view runs some |
 | Tonemap | `GPU.Tonemap` | The final colors, in the target. With post processes, the last picture they made |
 
 The grid of the editor, sprites, debug shapes, and the UI draw into the target after the tonemap. The grid is one triangle over the picture. Its shader, `Grid.slang`, works out where each pixel sees the ground and which lines are there, so nothing is made on the CPU. `GridPattern.slang` draws the lines. The mesh shader uses it too, for materials with a grid. The zone is `GPU.Grid`.
@@ -168,7 +168,7 @@ Some files have no entry point, because other shaders import them:
 | `LightGrid.slang` | The point and spot lights that reach a point |
 | `Atmosphere.slang` | The air of the sky |
 | `DebugViews.slang` | The colors of the view modes |
-| `PostProcess.slang` | What a module's post process reads: `FPostProcessInput`, `FPostProcessConstants`, `ReadPicture` and `ReadPixel`. It imports `Common` for you |
+| `PostProcess.slang` | What a module's post process reads: `FPostProcessInput`, `FPostProcessConstants`, `ReadPicture` and `ReadPixel`, and the functions that [read the scene's depth](#read-the-scenes-depth). It imports `Common` for you |
 
 A module's own shaders can import these files too. The build looks for them in the engine's `Shaders` folder.
 
@@ -303,9 +303,58 @@ The renderer makes the pipelines of every registered pass when it starts. A shad
 - `Order` sets which pass runs first: lower first. Passes with the same order run in the order their modules registered them.
 - Post processes run in the lit view of the game, also when the editor plays it. They do not run in a view mode, because a view mode shows the scene's own values, and they do not run in the editor's edit view, which has no game camera.
 
+### Read the scene's depth
+
+A post process can find out how far away each pixel is, and where it is in the world. Use it for banks of fog, outlines, blur by distance, or a ring that runs over the ground. Set `bReadsDepth` when you register the pass:
+
+```cpp
+Scan.bReadsDepth = true;
+```
+
+A pass that does not set it costs nothing extra, and the functions below tell it that there is no scene.
+
+| Function in `PostProcess.slang` | Result |
+|---|---|
+| `HasScene(Input)` | True when the pass registered with `bReadsDepth` |
+| `ShowsNothing(Input, Coordinate)` | True where the scene has nothing: only the sky or the background |
+| `ReadDistance(Input, Coordinate)` | How far in front of the camera it is, straight ahead, in centimeters. A wall that faces the camera has the same distance all over |
+| `ReadPositionFromEye(Input, Coordinate)` | Where it is, seen from the camera, along the world's axes. Its `length` is the real distance to the camera |
+| `ReadWorldPosition(Input, Coordinate)` | Where it is in the world |
+| `ReadDepth(Input, Coordinate)` | What the depth image holds: 1 near, toward 0 far away, and 0 where the scene has nothing |
+
+`Coordinate` goes from 0 to 1 across and down, as for `ReadPicture`. This shader draws a ring that grows over the ground from the point `Center`:
+
+```slang
+struct FScan
+{
+    float3 Center;
+    float Radius;
+};
+
+[shader("fragment")]
+float4 FragmentMain(FScreenOutput Input) : SV_Target
+{
+    float4 Picture = ReadPicture(Constants.Input, Input.TextureCoordinate);
+    if (ShowsNothing(Constants.Input, Input.TextureCoordinate))
+    {
+        return Picture;
+    }
+    const float3 Place = ReadWorldPosition(Constants.Input, Input.TextureCoordinate);
+    const float Away = abs(distance(Place, Constants.Own.Center) - Constants.Own.Radius);
+    Picture.rgb += float3(0.0, 0.6, 0.5) * saturate(1.0 - Away / 50.0) * Picture.a;
+    return Picture;
+}
+```
+
+- The functions work the same with and without perspective, and with a `Coordinate` between two pixels. They give the point that the nearest pixel of the depth image shows, so it always lies on a surface.
+- Where the scene has nothing, `ReadDistance` gives `NothingDistance`, 10,000 km, and `ReadPositionFromEye` gives a point that far away along the pixel's ray.
+- Far from the world's origin, world positions are rounded: to about a millimeter at 10 km. If you can, send the shader places relative to the camera and use `ReadPositionFromEye`, which stays exact. Without perspective, depth itself is exact to about a millimeter.
+- [Smooth edges](AntiAliasing.md) draw each frame a part of a pixel aside. The functions correct for this, so positions stay on their surface. But the point that a pixel shows still moves by up to half a pixel from frame to frame, and post processes run after the smoothing. Give the edges of an effect a width of more than a pixel, or they can flicker.
+- Clouds, fog, sprites and the grid are not in the depth image. A pixel of a cloud has the depth of what is behind it.
+
 What a post process cannot do yet:
 
-- Read the depth or the scene's light. It reads only the picture.
+- Read the scene's light. It reads only the picture and the depth.
 - Reload while the program runs. A module's shader changes when you build again; only the engine's own shaders reload when you save them.
 
 ## Add a view mode

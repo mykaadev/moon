@@ -1,0 +1,13 @@
+[Object]
+Id = "0ea1b74e-9d5c-57ea-98d6-3712fbb8dbc8"
+Name = "Floor"
+Format = 1
+
+[Components.Transform]
+Local.Location = [100000.0000, -60000.0000, -10.0000]
+Local.Rotation = [0.0000000, 0.0000000, 0.1736482, 0.9848078]
+Local.Scale = [16.0, 16.0, 0.2]
+
+[Components.StaticMesh]
+Mesh = "4a40203b-7a97-4e2a-a2ef-15a40638ddd1"
+Material = "9e311ed3-c9b1-416f-9074-aee744207418"

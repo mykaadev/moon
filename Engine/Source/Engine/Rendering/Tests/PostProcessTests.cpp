@@ -1,4 +1,6 @@
 #include "Components/Data/Components.h"
+#include "Rendering/Library/FAntiAliasing.h"
+#include "Rendering/Library/FPostProcessScenes.h"
 #include "Rendering/Library/FRenderFrames.h"
 #include "Rendering/MPostProcesses.h"
 #include "World/MWorld.h"
@@ -50,6 +52,56 @@ static MEntity MakeCamera(MWorld& World)
     Camera.AddComponent<FTransformComponent>();
     Camera.AddComponent<FCameraComponent>().Projection = ECameraProjection::Perspective;
     return Camera;
+}
+
+// Where the depth Depth at Place, from 0 to 1 over the depth image, is from the eye: what ReadPositionFromEye does
+static FVector GetPositionFromEye(const FPostProcessScene& Scene, FVector2 Place, float Depth)
+{
+    const bool bFlat = Scene.OrthographicDepth > 0.0f;
+    const float Distance = bFlat ? Scene.OrthographicDepth * (1.0f - 2.0f * Depth) : Scene.NearClip / Depth;
+    const FVector2 Straight = (Place - Scene.Shift) * 2.0f - FVector2(1.0f, 1.0f);
+    return Scene.Forward * Distance + (Scene.Right * Straight.X - Scene.Up * Straight.Y) * (bFlat ? 1.0f : Distance);
+}
+
+// Draws Point, seen from the eye, with View into a depth image moved Pixels aside, and checks that Make's scene finds it
+static void CheckFindsPoint(const FSceneView& View, const FVector& Point, FVector2 Pixels, float Allowed)
+{
+    const FVector2 Size = FVector2(1280.0f, 720.0f);
+    const FVector Clip = FAntiAliasing::Shift(View.GetViewProjection(Size), Pixels, Size).TransformPoint(Point);
+    const FVector2 Place = FVector2(Clip.X * 0.5f + 0.5f, Clip.Y * 0.5f + 0.5f);
+    const FPostProcessScene Scene = FPostProcessScenes::Make(View, 7, Size, FVector2(Pixels.X / Size.X, Pixels.Y / Size.Y));
+    CHECK(Scene.Depth == 7);
+    CHECK(Scene.DepthSize == Size);
+    CHECK(Scene.Eye == View.Eye);
+    CHECK((GetPositionFromEye(Scene, Place, Clip.Z) - Point).Length() < Allowed);
+}
+
+TEST_CASE("Rendering - a post process finds what the depth image shows, moved aside or not, with and without perspective")
+{
+    FSceneView View;
+    View.Eye = FVector(100000.0f, -60000.0f, 300.0f);
+    View.Rotation = FQuat::FromAxisAngle(FVector::Up(), 0.4f) * FQuat::FromAxisAngle(FVector::Right(), 0.25f);
+    View.FieldOfView = 70.0f;
+    View.NearClip = 5.0f;
+    View.ViewSize = 900.0f;
+    for (const FVector2 Pixels : {FVector2(), FVector2(0.375f, -0.4375f)})
+    {
+        for (const FVector& Aside : {FVector(300.0f, 0.0f, 0.0f), FVector(800.0f, 350.0f, -200.0f), FVector(2000.0f, -420.0f, 380.0f)})
+        {
+            const FVector Point = View.Rotation.RotateVector(Aside);
+            View.Projection = ECameraProjection::Perspective;
+            CheckFindsPoint(View, Point, Pixels, 0.05f);
+
+            // Without perspective, depth spans twenty kilometers, so a step of it is about a millimeter
+            View.Projection = ECameraProjection::Orthographic;
+            CheckFindsPoint(View, Point, Pixels, 0.2f);
+        }
+    }
+}
+
+TEST_CASE("Rendering - a post process does not read depth unless it asks")
+{
+    CHECK_FALSE(FPostProcessDesc().bReadsDepth);
 }
 
 TEST_CASE("Rendering - post processes run by order, then as they registered, and Gather may skip one")

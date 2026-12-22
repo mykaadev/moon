@@ -1,0 +1,23 @@
+[Object]
+Id = "186b991b-b0ad-5bf3-827a-08c4672db19c"
+Name = "Flat"
+Format = 1
+Folder = "Setup"
+
+[Components.Transform]
+Local.Location = [99342.2152, -60239.4141, 600.0000]
+Local.Rotation = [-0.0111988, 0.3030794, 0.1525363, 0.9406116]
+
+[Components.Camera]
+Priority = -1
+Projection = "Orthographic"
+ViewSize = 950.0
+
+[Components.DepthCheck]
+First.Point = [100000.0000, -60000.0000, 0.0000]
+First.Normal = [0.0000000, 0.0000000, 1.0000000]
+Second.Point = [100234.9232, -59914.4950, 0.0000]
+Second.Normal = [-0.9396926, -0.3420201, 0.0000000]
+Third.Point = [100281.9078, -59897.3940, 300.0000]
+Third.Normal = [0.0000000, 0.0000000, 1.0000000]
+Allowed = 0.3

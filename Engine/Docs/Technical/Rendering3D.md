@@ -159,7 +159,7 @@ With perspective, there is no maximum distance.
 
 ### Change the look of the picture
 
-Each camera's `Exposure` and `BloomIntensity` change how the light turns into colors. For a look of your own, such as fewer colors or big pixels, a module adds a post process: a shader that changes the finished picture. [Add a post process from a module](Renderer.md#add-a-post-process-from-a-module) shows how.
+Each camera's `Exposure` and `BloomIntensity` change how the light turns into colors. For a look of your own, such as fewer colors, big pixels or outlines, a module adds a post process: a shader that changes the finished picture. It can also read how far away each pixel is. [Add a post process from a module](Renderer.md#add-a-post-process-from-a-module) shows how.
 
 ### Use many lamps
 

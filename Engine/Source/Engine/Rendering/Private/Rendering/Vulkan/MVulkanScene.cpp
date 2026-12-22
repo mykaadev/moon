@@ -301,7 +301,7 @@ void MVulkanScene::RecordLit(FVulkanScenePass& Pass, MInstanceScene& Instances)
     };
     FVulkanBarriers::Use(Pass.Commands, Pass.Frame, Composited);
 
-    // The post processes read the tonemapped light, so they come once it is ready
+    // The post processes read the tonemapped light and may read the depth, so they come once both are ready
     FVulkanPostProcess::RecordPostProcesses(Pass);
 }
 

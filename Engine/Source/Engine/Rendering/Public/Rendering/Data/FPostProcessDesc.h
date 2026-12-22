@@ -25,6 +25,9 @@ struct FPostProcessDesc final
     /** Where it runs among the others: lower first, equal ones in the order they registered */
     int32 Order = 0;
 
+    /** Whether its shader reads the scene's depth; without it HasScene is false there and nothing is prepared */
+    bool bReadsDepth = false;
+
     /**
      * Whether it runs for the view of Camera in World this frame, and with what: fills Out with what the shader
      * reads after FPostProcessInput. Called once a frame, before drawing, for a world with a camera

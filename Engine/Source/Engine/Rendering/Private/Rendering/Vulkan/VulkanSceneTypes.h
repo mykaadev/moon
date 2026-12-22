@@ -45,6 +45,9 @@ struct FVulkanViewSlot final
     int32 ShapeCount = 0;
     uint32 TestedShapes = 0;
 
+    /** What post processes read depth with; made the first time one asks */
+    TUniquePtr<FVulkanBuffer> PostProcessScene;
+
     /** Where the probe writes, the pixel asked for, and the number it was asked under */
     TUniquePtr<FVulkanBuffer> ProbeResult;
     TOptional<FVector2> ProbePixel;

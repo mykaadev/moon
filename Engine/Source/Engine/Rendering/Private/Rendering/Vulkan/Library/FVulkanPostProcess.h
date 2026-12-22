@@ -40,6 +40,9 @@ private:
     /** Whether the post process Run has a pipeline */
     [[nodiscard]] static bool HasPipeline(const FVulkanScenePass& Pass, const FPostProcessRun& Run);
 
+    /** Writes what the view's post processes read depth with, and gives its address */
+    [[nodiscard]] static VkDeviceAddress WriteScene(FVulkanScenePass& Pass);
+
     /** Makes Images' two post process pictures once, the size of the light */
     static void ReservePost(class MVulkanDevice& Device, FVulkanSceneImages& Images);
 

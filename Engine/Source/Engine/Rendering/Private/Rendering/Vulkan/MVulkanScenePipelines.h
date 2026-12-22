@@ -150,6 +150,9 @@ public: // Functions
     /** How many post processes there are */
     [[nodiscard]] int32 GetPostProcessCount() const { return PostProcesses.Num(); }
 
+    /** Whether the post process Index reads the scene's depth */
+    [[nodiscard]] bool ReadsDepth(int32 Index) const { return PostProcesses[Index]->bReadsDepth; }
+
     /** The format of the image of scene light */
     static constexpr VkFormat LightFormat = VK_FORMAT_R16G16B16A16_SFLOAT;
 
@@ -203,6 +206,9 @@ private: // Types
         FString Shader;
         FString Label;
         FString Fragment;
+
+        /** Whether it reads the scene's depth */
+        bool bReadsDepth = false;
 
         /** How it is made, and the pipeline */
         FPipelineDesc Desc;
